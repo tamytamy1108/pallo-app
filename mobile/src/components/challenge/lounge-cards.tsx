@@ -95,7 +95,8 @@ export function LoungeChallengeCard({ c }: { c: ChallengeSummary }) {
     guardMember(() => {
       sfx('tap');
       join.mutate(c.id, {
-        onSuccess: (r) => showToast(r.viewerRole === 'PENDING' ? '참여를 신청했어요 · 호스트가 승인하면 알려 드려요' : `${c.title}에 참여했어요`),
+        onSuccess: (r) =>
+          showToast(r.viewerRole === 'PENDING' ? '참여를 신청했어요 · 호스트가 승인하면 알려 드려요' : `${c.title}에 참여했어요`, seeAt({ pathname: '/challenge/[id]', params: { id: c.id } })),
         onError: (e) => showToast(apiErrorMessage(e)),
       });
     }, '챌린지에 참여하려면');

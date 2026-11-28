@@ -145,7 +145,9 @@ function Deco({ design, look, W, H, k }: { design: CardDesign; look: Look; W: nu
           <Svg style={z({ position: 'absolute', left: 18, bottom: 27 })} {...svg(W - 36, 27)}>
             <Ellipse cx={(W - 36) / 2} cy={13.5} rx={(W - 36) / 2 - 1} ry={12.5} fill={PINK} stroke={INK} strokeWidth={2} />
           </Svg>
+          {/* 색이 바뀌어 그림이 바뀌면 새로 그려요 — 웹에서 그림을 바꾸는 도중에 빈 칸으로 남는 일이 있었어요 */}
           <Image
+            key={look.bg === YELLOW ? 'purple' : 'yellow'}
             source={look.bg === YELLOW ? require('@/assets/characters/c-upright-purple.png') : require('@/assets/characters/c-upright-yellow.png')}
             contentFit="contain"
             style={z({ position: 'absolute', left: W / 2 - 24, bottom: 36, width: 74, height: 74 })}
