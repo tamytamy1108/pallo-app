@@ -44,14 +44,14 @@ export const OptStates: Story = {
     </View>
   ),
 };
-/** 정답 띠 — 맞음(듣기 · 저장) / 아쉬움 */
+/** 정답 띠 — 스터디 맵과 같은 띠 (맞음 / 오답) */
 export const FeedbackGood: Story = {
   decorators: [(Story) => <View style={{ flex: 1, justifyContent: 'flex-end' }}><Story /></View>],
-  render: () => <FeedbackFoot ok title="Nice!" sub="자연스럽게 부탁했어요" say={SAVED} ko="창가 자리로 주실 수 있나요?" source={SRC} next="다음" onNext={fn()} />,
+  render: () => <FeedbackFoot ok title="Nice!" sub="자연스럽게 부탁했어요" say={SAVED} next="계속하기" onNext={fn()} />,
 };
 export const FeedbackBad: Story = {
   decorators: [(Story) => <View style={{ flex: 1, justifyContent: 'flex-end' }}><Story /></View>],
-  render: () => <FeedbackFoot ok={false} title="Almost!" sub={`정답 · ${SAVED}`} say={SAVED} ko="창가 자리로 주실 수 있나요?" source={SRC} next="완료하기" onNext={fn()} />,
+  render: () => <FeedbackFoot ok={false} title="정답은 이거예요" sub={`정답 · ${SAVED}`} say={SAVED} next="결과 보기" onNext={fn()} />,
 };
 /** 큰 버튼 — 노랑 · 색 바꿈 + 아이콘 · 꺼짐 */
 export const Buttons: Story = {

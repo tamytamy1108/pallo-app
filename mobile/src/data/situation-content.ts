@@ -5,6 +5,12 @@
  * (SIT_LEARN 의 patterns · dialogue · talk 는 v480 부터 장면 흐름에서 안 써서 옮기지 않았어요)
  * 이 파일은 프로토타입에서 뽑아 만든 거라 손으로 고치기보다 다시 뽑는 게 좋아요.
  */
+import { BIZ_SCENES } from './scenes/biz';
+import { CAFE_SCENES } from './scenes/cafe';
+import { CAMPUS_A_SCENES } from './scenes/campus-a';
+import { CAMPUS_B_SCENES } from './scenes/campus-b';
+import { TRAVEL_A_SCENES } from './scenes/travel-a';
+import { TRAVEL_B_SCENES } from './scenes/travel-b';
 
 /** [영어 표현, 뜻, 예문] */
 export type Expr = [en: string, ko: string, example: string];
@@ -29,7 +35,7 @@ export type Q0Row = ['w', ko: string, example: string, ans: string, wrong: strin
 
 export type SceneContent = { expr: Expr[]; rp: Roleplay; bank: BankRow[]; flow: Flow; more: MoreQ[]; quiz: QuizRow[]; q0: Q0Row[] };
 
-export const SCENE_CONTENT: Record<string, SceneContent> = {
+const BASE_SCENES: Record<string, SceneContent> = {
   "travel-1": {
     expr: [
       ["Can I have a window seat?","창가 자리로 주실 수 있나요?","Can I have a window seat, please?"],
@@ -452,4 +458,15 @@ export const SCENE_CONTENT: Record<string, SceneContent> = {
       ["g","물 두 잔 주세요.","Two ___ of water, please.","glasses",["glass","glasss","glassies"],"여러 개면 복수형 · glass → glasses"],
     ],
   },
+};
+
+/** 처음 5장면(프로토타입에서 뽑은 것) + 맵별 파일(data/scenes)에 손으로 쓴 나머지 장면 */
+export const SCENE_CONTENT: Record<string, SceneContent> = {
+  ...BASE_SCENES,
+  ...TRAVEL_A_SCENES,
+  ...TRAVEL_B_SCENES,
+  ...BIZ_SCENES,
+  ...CAFE_SCENES,
+  ...CAMPUS_A_SCENES,
+  ...CAMPUS_B_SCENES,
 };

@@ -12,11 +12,11 @@
       { "no": 1, "title": "공항 체크인", "sub": "Check-in counter", "icon": "plane", "contentId": "travel-1" },
       { "no": 2, "title": "기내 주문", "sub": "On the plane", "icon": "seat", "contentId": "travel-2" },
       { "no": 3, "title": "입국 심사", "sub": "Immigration", "icon": "pass", "contentId": "travel-3" },
-      { "no": 4, "title": "택시 타기", "sub": "Taxi", "icon": "taxi", "contentId": null },
-      { "no": 5, "title": "호텔 체크인", "sub": "Hotel", "icon": "hotel", "contentId": null },
-      { "no": 6, "title": "식당 주문", "sub": "Restaurant", "icon": "food", "contentId": null },
-      { "no": 7, "title": "쇼핑 · 환불", "sub": "Shopping", "icon": "bag", "contentId": null },
-      { "no": 8, "title": "길 묻기", "sub": "Directions", "icon": "map", "contentId": null }
+      { "no": 4, "title": "택시 타기", "sub": "Taxi", "icon": "taxi", "contentId": "travel-4" },
+      { "no": 5, "title": "호텔 체크인", "sub": "Hotel", "icon": "hotel", "contentId": "travel-5" },
+      { "no": 6, "title": "식당 주문", "sub": "Restaurant", "icon": "food", "contentId": "travel-6" },
+      { "no": 7, "title": "쇼핑 · 환불", "sub": "Shopping", "icon": "bag", "contentId": "travel-7" },
+      { "no": 8, "title": "길 묻기", "sub": "Directions", "icon": "map", "contentId": "travel-8" }
     ]
   },
   {
@@ -30,10 +30,10 @@
     "about": "자기소개부터 회의 · 메일 · 협상까지",
     "scenes": [
       { "no": 1, "title": "첫 미팅 자기소개", "sub": "Introductions", "icon": "brief", "contentId": "biz-1" },
-      { "no": 2, "title": "회의에서 의견 말하기", "sub": "Meetings", "icon": "chat", "contentId": null },
-      { "no": 3, "title": "메일 · 메신저", "sub": "Email", "icon": "mail", "contentId": null },
-      { "no": 4, "title": "가격 협상", "sub": "Negotiation", "icon": "deal", "contentId": null },
-      { "no": 5, "title": "발표 Q&A", "sub": "Presentation", "icon": "mic", "contentId": null }
+      { "no": 2, "title": "회의에서 의견 말하기", "sub": "Meetings", "icon": "chat", "contentId": "biz-2" },
+      { "no": 3, "title": "메일 · 메신저", "sub": "Email", "icon": "mail", "contentId": "biz-3" },
+      { "no": 4, "title": "가격 협상", "sub": "Negotiation", "icon": "deal", "contentId": "biz-4" },
+      { "no": 5, "title": "발표 Q&A", "sub": "Presentation", "icon": "mic", "contentId": "biz-5" }
     ]
   },
   {
@@ -48,8 +48,8 @@
     "isNew": true,
     "scenes": [
       { "no": 1, "title": "주문 바꾸기", "sub": "Change my order", "icon": "coffee", "contentId": "cafe-1" },
-      { "no": 2, "title": "자리 찾기", "sub": "Find a seat", "icon": "seat", "contentId": null },
-      { "no": 3, "title": "컴플레인", "sub": "Complaint", "icon": "chat", "contentId": null }
+      { "no": 2, "title": "자리 찾기", "sub": "Find a seat", "icon": "seat", "contentId": "cafe-2" },
+      { "no": 3, "title": "컴플레인", "sub": "Complaint", "icon": "chat", "contentId": "cafe-3" }
     ]
   },
   {
@@ -62,12 +62,12 @@
     "color": "#5EA35A",
     "about": "수업 · 질문 · 조별 과제 · 동아리",
     "scenes": [
-      { "no": 1, "title": "첫 수업 자기소개", "sub": "First class", "icon": "book", "contentId": null },
-      { "no": 2, "title": "수업 중 질문", "sub": "Asking in class", "icon": "chat", "contentId": null },
-      { "no": 3, "title": "조별 과제", "sub": "Group project", "icon": "group", "contentId": null },
-      { "no": 4, "title": "도서관", "sub": "Library", "icon": "lib", "contentId": null },
-      { "no": 5, "title": "동아리 가입", "sub": "Joining a club", "icon": "star", "contentId": null },
-      { "no": 6, "title": "기숙사 생활", "sub": "Dorm life", "icon": "dorm", "contentId": null }
+      { "no": 1, "title": "첫 수업 자기소개", "sub": "First class", "icon": "book", "contentId": "campus-1" },
+      { "no": 2, "title": "수업 중 질문", "sub": "Asking in class", "icon": "chat", "contentId": "campus-2" },
+      { "no": 3, "title": "조별 과제", "sub": "Group project", "icon": "group", "contentId": "campus-3" },
+      { "no": 4, "title": "도서관", "sub": "Library", "icon": "lib", "contentId": "campus-4" },
+      { "no": 5, "title": "동아리 가입", "sub": "Joining a club", "icon": "star", "contentId": "campus-5" },
+      { "no": 6, "title": "기숙사 생활", "sub": "Dorm life", "icon": "dorm", "contentId": "campus-6" }
     ]
   },
   {
