@@ -113,7 +113,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
         <TopPart head={head.head} ask={from?.ask} card={from?.card} soundOff={soundOff} />
         {t.q ? (
           <View style={styles.card}>
-            <CardHead label={t.label || '골라요'}>
+            <CardHead>
               {t.hint ? <BulbButton on={hintOn} disabled={hintOn} label="힌트 · 지문에서 찾기" onPress={() => setHintOn(true)} /> : null}
               {t.mark ? <MarkBtn en={t.mark[0]} ko={t.mark[1]} source={rt.source} /> : null}
               {t.q.en ? <Spk text={t.q.en} soundOff={soundOff} /> : null}
@@ -140,8 +140,6 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
               </View>
             ) : null}
           </View>
-        ) : t.label ? (
-          <CardHead label={t.label} />
         ) : null}
         {t.play && !soundOff ? (
           <Pressable onPress={() => sayEn(t.play ?? '', false, 0.85)} accessibilityRole="button" style={({ pressed }) => [styles.play, pressed && styles.playOn]}>

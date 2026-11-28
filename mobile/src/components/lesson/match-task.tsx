@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSeque
 
 import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
-import { FadeUp, GhostButton, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
+import { FadeUp, GhostButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { showToast } from '@/components/ui/toast';
 import { PText } from '@/components/ui/text';
@@ -118,7 +118,6 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
           </PText>
         </View>
       </View>
-      <TaskMsg>영어와 뜻을 짝지어요 · 연속으로 맞히면 콤보</TaskMsg>
       <View style={styles.grid}>
         <View style={styles.col}>
           {Lo.map((i) => (

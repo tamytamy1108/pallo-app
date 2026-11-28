@@ -469,11 +469,6 @@ function PatternHead({ head }: { head: NonNullable<Task['head']> }) {
   const hl = head.short && cut > 0;
   return (
     <View accessibilityLabel={`${head.kicker}. ${head.pattern}, ${head.meaning}`}>
-      {!hl && (
-        <PText style={styles.headKick} color={Colors.inkSub}>
-          {head.kicker}
-        </PText>
-      )}
       {hl ? (
         <View style={styles.headRow}>
           <View>
@@ -643,7 +638,6 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap' },
   marker: { position: 'absolute', left: -2, right: -2, bottom: 1, height: 11, backgroundColor: Colors.yellow },
   headText: { fontSize: 23, lineHeight: 30 },
-  headKick: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, marginBottom: 6 },
   headPlain: { fontSize: 22 },
   meaning: { marginTop: 2, fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19 },
   dash: { marginTop: 14 },

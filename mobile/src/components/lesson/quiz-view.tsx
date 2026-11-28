@@ -295,9 +295,6 @@ function Question({
 
   return (
     <StudyLayout foot={foot} onFootH={onFootH} bodyStyle={styles.bodyTop}>
-      <PText style={styles.kick2} color={Colors.inkSub}>
-        한국어를 보고 영어로 말해요
-      </PText>
       <View style={styles.qc}>
         <View style={styles.qcTop}>
           <PText style={styles.prompt}>{item.ko}</PText>

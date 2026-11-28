@@ -101,9 +101,6 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
                 </PText>
               </View>
             </View>
-            <PText style={styles.msg} color={SUB}>
-              영어와 뜻을 짝지어요 · 연속으로 맞히면 콤보
-            </PText>
             <View style={styles.grid}>
               <View style={styles.col}>
                 {b.L.map((i) => (
