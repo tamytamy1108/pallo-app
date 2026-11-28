@@ -30,6 +30,7 @@ import type { EventProposal } from '@/api/event-proposals';
 import { useEditEventProposal, useEventCategories, useMyEventProposals, useSubmitEventProposal } from '@/api/use-event-proposals';
 import { useOpenEvent } from '@/api/use-events';
 import { sfx } from '@/lib/feedback';
+import { seeAt } from '@/lib/see';
 import { useMe } from '@/state/me';
 
 /** 카드 예시 글자 — 안 적으면 이대로 올라가요 */
@@ -155,10 +156,10 @@ function ProposeForm({ editing, again, direct }: { editing?: EventProposal; /** 
       openEv.mutate(
         { body: { ...plan, capacity: expectedAttendees }, photoUris: pics, branchName: branch.name, categoryLabel: cat },
         {
-          onSuccess: () => {
+          onSuccess: (ev) => {
             sfx('save');
             router.back();
-            showToast('이벤트를 열었어요');
+            showToast('이벤트를 열었어요', seeAt({ pathname: '/events/[id]', params: { id: ev.id } }));
           },
           onError: (e: unknown) => showToast(apiErrorMessage(e)),
         },

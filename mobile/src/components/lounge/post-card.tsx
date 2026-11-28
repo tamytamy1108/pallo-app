@@ -280,7 +280,8 @@ export function CommunityPostCard({ d }: { d: CommunityPost }) {
   const scrap = useToggleCommunityScrap();
   const [sheet, setSheet] = useState<null | 'cmt' | 'more'>(null);
   const onSave = () => {
-    showToast(d.scrappedByMe ? '저장을 취소했어요' : '라운지 저장함에 담았어요');
+    if (d.scrappedByMe) showToast('저장을 취소했어요');
+    else showToast('라운지 저장함에 담았어요', seeAt(SEE.savedPosts));
     scrap.mutate(d.id);
   };
   return (
