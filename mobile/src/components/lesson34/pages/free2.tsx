@@ -108,6 +108,9 @@ export function FreeTalk1({
   const [hint, setHint] = useState(false);
   const [turnEnd, setTurnEnd] = useState(0);
   const [now, setNow] = useState(0);
+  // 위 막대: AI가 묻는 말 수 중 몇 번째
+  const { progress } = api;
+  useEffect(() => progress(done ? C.lines.length : Math.min(i, C.lines.length), C.lines.length), [progress, done, i, C.lines.length]);
   const sendRef = useRef<(v: string) => void>(() => {});
   const speech = useSpeech({
     onText: (text) => setDraft(text),

@@ -163,7 +163,7 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
 
   return (
     <View style={styles.flex}>
-      <StudyTop title={title} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => (graded ? onLeave() : setQuit(true))} />
+      <StudyTop title={title} done={graded ? 1 : 0} total={1} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => (graded ? onLeave() : setQuit(true))} />
       <StudyLayout foot={foot}>
         <View style={styles.sit}>
           <PText style={styles.sitK}>

@@ -107,13 +107,16 @@ function TimePill({ timer }: { timer: LessonTimer }) {
   );
 }
 
+/** n/N 숫자 글꼴 (단계 화면 위 줄도 같이 써요) */
+export const COUNT = { fontFamily: Font.display, fontSize: 13, lineHeight: 17 };
+
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 2 },
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   soundOff: { backgroundColor: '#E6DEFA' },
   bar: { flex: 1, height: 16, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, backgroundColor: '#F1EBDC', overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: Colors.yellow, borderRightWidth: 2, borderColor: Colors.ink },
-  count: { fontFamily: Font.display, fontSize: 13, lineHeight: 17 },
+  count: COUNT,
   time: { minWidth: 46, height: 28, paddingHorizontal: 9, borderRadius: 14, backgroundColor: '#F1EBDC', alignItems: 'center', justifyContent: 'center' },
   timeLow: { backgroundColor: '#FFE7EE' },
   timeOver: { backgroundColor: '#EFE8D8' },

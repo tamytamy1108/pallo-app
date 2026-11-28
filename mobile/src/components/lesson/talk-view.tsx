@@ -199,7 +199,7 @@ export function TalkView({ D, C, title, source, onFinish, onLeave }: { D: Lesson
 
   return (
     <View style={styles.flex}>
-      <StudyTop title={title} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => (done ? onLeave() : setQuit(true))} />
+      <StudyTop title={title} done={Math.min(i, N)} total={N} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => (done ? onLeave() : setQuit(true))} />
       <StudyLayout foot={foot} scrollRef={scroll}>
         {head}
         {done ? (

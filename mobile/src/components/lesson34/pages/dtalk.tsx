@@ -192,6 +192,9 @@ export function DailyTalk({
   const [cm, setCm] = useState<Mode>(noSpeak ? "write" : "voice");
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  // 위 막대: DAILY TOPIC 질문 6개 중 몇 번째 (질문 고르는 동안은 0)
+  const { progress } = api;
+  useEffect(() => progress(done ? 6 : order ? Math.min(p, 6) : 0, 6), [progress, done, order, p]);
   const speech = useSpeech({ onText: (text) => setDraft(text), onProblem: (p) => showToast(SPEECH_PROBLEM_TEXT[p]) });
   // 키보드가 올라오면 아래 입력 줄을 키보드 바로 위로 올려요 (아이폰만 · 안드로이드는 화면이 줄어요)
   const kbH = useKeyboardHeight();

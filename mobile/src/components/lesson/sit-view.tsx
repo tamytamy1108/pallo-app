@@ -61,7 +61,7 @@ export function SitView({ D, skey, source, onFinish, onLeave }: { D: LessonData;
     setTalk(k);
   };
 
-  const top = <StudyTop title={talk != null ? `${Sc.talks[talk].who} 응대하기` : D.actTitle} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => setQuit(true)} />;
+  const top = <StudyTop title={talk != null ? `${Sc.talks[talk].who} 응대하기` : D.actTitle} done={Object.keys(found).length} total={Sc.talks.length} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => setQuit(true)} />;
 
   return (
     <View style={styles.flex}>
