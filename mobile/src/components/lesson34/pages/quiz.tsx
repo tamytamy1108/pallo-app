@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { useEffect, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { css, cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -36,6 +36,8 @@ const N_Q = 8;
 /**
  * 복습 스피킹 퀴즈 (프로토타입 STEP_VIEW.speak · Lv.3 은 키워드 예문 + 지문 표현 문장 8개).
  * 한국어 보고 영어로 — 단어 카드(말하기가 어려워요 기본) · 말하기 · 직접 쓰기. 단어별 채점, 빠진 단어는 분홍 칸.
+ * 단어 카드: 누르면 다음 빈칸에 바로 들어가요 · 채운 칸을 누르면 카드가 돌아가요 (일기 빈칸 채우기와 같아요).
+ * 처음 틀리면 맞은 단어는 남기고 분홍 칸만 다시 · 두 번째도 틀리면 정답을 보여 줘요 (Lv.1 · 2 스피킹 퀴즈와 같아요).
  * 힌트: 카드 · 말하기 2단계, 쓰기 3단계 (패턴 → 시작 부분 → 단어 조각). 힌트를 쓰면 맞혀도 정답 수에 안 들어가요.
  */
 export function SpeakQuiz({ ctx, items, api }: { ctx: StepCtx; items: SpeakItem[]; api: PageApi }) {
@@ -54,7 +56,9 @@ export function SpeakQuiz({ ctx, items, api }: { ctx: StepCtx; items: SpeakItem[
   const [tries, setTries] = useState(0);
   const [res, setRes] = useState<Res | null>(null);
   const [draft, setDraft] = useState('');
-  const [line, setLine] = useState<number[]>([]);
+  /** 단어 카드: 칸마다 넣은 카드 번호 (bank 기준) */
+  const [put, setPut] = useState<(number | null)[]>([]);
+  const scroll = useRef<ScrollViewInstance>(null);
   const speech = useSpeech({ onText: (text) => setDraft(text), onEnd: (text) => text.trim() && check(text.trim()), onProblem: (p) => showToast(SPEECH_PROBLEM_TEXT[p]) });
   useEffect(() => () => stopSpeaking(), []);
 
@@ -64,7 +68,41 @@ export function SpeakQuiz({ ctx, items, api }: { ctx: StepCtx; items: SpeakItem[
   const shown = res && !again;
   const hMax = mode === 'write' ? 3 : 2;
   const bank = banks[Math.min(i, order.length - 1)];
-  const text = mode === 'card' ? line.map((k) => bank[k]).join(' ') : draft;
+  const text = mode === 'card' ? put.flatMap((b) => (b == null ? [] : [bank[b]])).join(' ') : draft;
+  /** 다시 할 때 맞은 칸은 그대로 잠가 둬요 */
+  const kept = (k: number) => !!(again && res?.g.ok[k]);
+  const nextOpen = ws.findIndex((_, k) => put[k] == null && !kept(k));
+
+  // 다시 하기 안내가 아래 칸에 붙으면 화면이 줄어요 — 카드 · 칸이 가려지지 않게 끝까지 내려 줘요
+  useEffect(() => {
+    if (!again) return;
+    const tm = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 120);
+    return () => clearTimeout(tm);
+  }, [again]);
+
+  /** 맞은 칸에 정답 카드를 다시 넣은 칸 배열 (나머지는 빈칸) */
+  function keepOk(ok: boolean[] | undefined) {
+    const out: (number | null)[] = ws.map(() => null);
+    ws.forEach((w, k) => {
+      if (!ok?.[k]) return;
+      const b = bank.findIndex((x, j) => x === w && !out.includes(j));
+      out[k] = b >= 0 ? b : null;
+    });
+    return out;
+  }
+  const tapCard = (b: number) => {
+    if (nextOpen < 0 || put.includes(b)) return;
+    const nx = ws.map((_, k) => put[k] ?? null);
+    nx[nextOpen] = b;
+    setPut(nx);
+    sfx('card');
+    haptic('select');
+  };
+  const tapSlot = (k: number) => {
+    if (kept(k) || put[k] == null) return;
+    setPut(put.map((b, j) => (j === k ? null : b)));
+    sfx('back');
+  };
 
   function check(ans: string) {
     if (!ans) {
@@ -72,7 +110,7 @@ export function SpeakQuiz({ ctx, items, api }: { ctx: StepCtx; items: SpeakItem[
       return;
     }
     speech.stop();
-    const g = gradeWords(ans, it.en);
+    const g = mode === 'card' ? gradeSlots() : gradeWords(ans, it.en);
     const good = g.perfect;
     if (!tries && good && !hintUsed) setRight((r) => r + 1);
     setRes({ g, ans, rx: pickOne(good ? GOOD_REACTIONS : BAD_REACTIONS) });
@@ -81,12 +119,20 @@ export function SpeakQuiz({ ctx, items, api }: { ctx: StepCtx; items: SpeakItem[
     if (good || n >= 2) setLog((l) => [...l.slice(0, i), { k: order[i], first: !tries && good && !hintUsed, hint: hintUsed, ok: good }]);
     if (!good) {
       setDraft('');
-      setLine([]);
+      setPut(keepOk(g.ok));
     }
     sfx(good ? 'correct' : 'wrong');
     haptic(good ? 'success' : 'error');
     if (good) speak(it.en);
     else if (n >= 2 && !api.soundOff) setTimeout(() => speak(it.en), 900);
+  }
+  /** 단어 카드는 칸 자리 그대로 채점해요 (k 번째 칸에 k 번째 단어) */
+  function gradeSlots(): ReturnType<typeof gradeWords> {
+    const ok = ws.map((w, k) => {
+      const b = put[k];
+      return b != null && normCard(bank[b]) === normCard(w);
+    });
+    return { words: ws, ok, score: ok.filter(Boolean).length / ws.length, perfect: ok.every(Boolean) };
   }
   const next = () => {
     stopSpeaking();
@@ -96,30 +142,28 @@ export function SpeakQuiz({ ctx, items, api }: { ctx: StepCtx; items: SpeakItem[
     setHint(0);
     setHintUsed(false);
     setDraft('');
-    setLine([]);
+    setPut([]);
   };
 
   if (i >= order.length) return <QuizResult items={items} log={log} right={right} api={api} source={ctx.source} />;
 
-  // 힌트 단추: Lv.1 · 2 와 같은 노란 전구 (아래 모드 탭 위 오른쪽) · 누를 때마다 한 단계씩
+  // 힌트 단추: Lv.1 · 2 와 같은 노란 전구 (모드 탭 줄 오른쪽 끝 · 아래 칸을 얇게) · 누를 때마다 한 단계씩
   const hintBtn = (
-    <View style={st.hrow}>
-      <BulbButton
-        on={hint > 0}
-        n={hint || undefined}
-        disabled={hint >= hMax}
-        label={`힌트 ${hint}/${hMax}`}
-        onPress={() => {
-          setHintUsed(true);
-          setHint(Math.min(hMax, hint + 1));
-        }}
-      />
-    </View>
+    <BulbButton
+      on={hint > 0}
+      n={hint || undefined}
+      disabled={hint >= hMax}
+      label={`힌트 ${hint}/${hMax}`}
+      onPress={() => {
+        setHintUsed(true);
+        setHint(Math.min(hMax, hint + 1));
+      }}
+    />
   );
 
   return (
     <>
-      <ScrollView style={st.flex} contentContainerStyle={st.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scroll} style={st.flex} contentContainerStyle={st.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={st.top}>
           <View style={st.bar}>
             <View style={StyleSheet.flatten([st.fill, { width: `${((i + (res ? 1 : 0)) / order.length) * 100}%` }])} />
@@ -133,12 +177,17 @@ export function SpeakQuiz({ ctx, items, api }: { ctx: StepCtx; items: SpeakItem[
             {ws.map((w, k) => {
               const ok = res?.g.ok[k];
               const open = shown || (again && ok);
+              const b = mode === 'card' && !open ? put[k] : null;
               return open ? (
                 <PText key={k} style={StyleSheet.flatten([st.slotW, !ok && st.slotMiss])} color={ok ? '#1D6B3B' : PINK_INK}>
                   {w}
                 </PText>
+              ) : b != null ? (
+                <Pressable key={k} onPress={() => tapSlot(k)} accessibilityRole="button" accessibilityLabel={`${bank[b]} 빼기`} style={StyleSheet.flatten([st.wc, st.wcIn, st.wcSlot])}>
+                  <PText style={st.wcT}>{bank[b]}</PText>
+                </Pressable>
               ) : (
-                <View key={k} style={StyleSheet.flatten([st.slot, again && !ok && st.slotPink, { width: Math.max(26, Math.min(90, w.length * 9)) }])} />
+                <View key={k} style={StyleSheet.flatten([st.slot, mode === 'card' && k === nextOpen && st.slotNext, again && !ok && st.slotPink, { width: Math.max(26, Math.min(90, w.length * 9)) }])} />
               );
             })}
           </View>
@@ -191,31 +240,15 @@ export function SpeakQuiz({ ctx, items, api }: { ctx: StepCtx; items: SpeakItem[
         ) : (
           <>
             {mode === 'card' ? (
-              <>
-                <View style={st.wline}>
-                  {line.map((k, j) => (
-                    <Pressable key={`${k}-${j}`} onPress={() => setLine(line.filter((x) => x !== k))} accessibilityRole="button" style={StyleSheet.flatten([st.wc, st.wcIn])}>
-                      <PText style={st.wcT}>{bank[k]}</PText>
+              <View style={st.pool}>
+                {bank.map((w, k) =>
+                  put.includes(k) ? null : (
+                    <Pressable key={k} onPress={() => tapCard(k)} accessibilityRole="button" style={st.wc}>
+                      <PText style={st.wcT}>{w}</PText>
                     </Pressable>
-                  ))}
-                </View>
-                <View style={st.pool}>
-                  {bank.map((w, k) =>
-                    line.includes(k) ? null : (
-                      <Pressable
-                        key={k}
-                        onPress={() => {
-                          sfx('card');
-                          setLine([...line, k]);
-                        }}
-                        accessibilityRole="button"
-                        style={st.wc}>
-                        <PText style={st.wcT}>{w}</PText>
-                      </Pressable>
-                    ),
-                  )}
-                </View>
-              </>
+                  ),
+                )}
+              </View>
             ) : mode === 'voice' ? (
               <>
                 <PText style={st.said} color={draft ? Colors.ink : SUB}>
@@ -245,25 +278,29 @@ export function SpeakQuiz({ ctx, items, api }: { ctx: StepCtx; items: SpeakItem[
           <>
             {again ? (
               <EndNote good={false}>
-                <EndMsg rest="Not quite! 분홍 칸만 다시 해 봐요 · 마지막 기회예요" />
+                <EndMsg rest={`Not quite! ${res?.g.ok.some(Boolean) ? '분홍 칸만 다시 해 봐요' : '처음부터 다시 맞춰 봐요'} · 마지막 기회예요`} />
               </EndNote>
             ) : null}
-            {hintBtn}
-            <ModeTabs<Mode>
-              list={[
-                ['card', '단어 카드'],
-                ['voice', '말하기'],
-                ['write', '쓰기'],
-              ]}
-              cur={mode}
-              onPick={(k) => {
-                speech.stop();
-                setMode(k);
-                setDraft('');
-                setLine([]);
-                setHint(Math.min(hint, k === 'write' ? 3 : 2));
-              }}
-            />
+            <View style={st.tabRow}>
+              <View style={st.tabBox}>
+                <ModeTabs<Mode>
+                  list={[
+                    ['card', '단어 카드'],
+                    ['voice', '말하기'],
+                    ['write', '쓰기'],
+                  ]}
+                  cur={mode}
+                  onPick={(k) => {
+                    speech.stop();
+                    setMode(k);
+                    setDraft('');
+                    setPut(k === 'card' ? keepOk(again ? res?.g.ok : undefined) : []);
+                    setHint(Math.min(hint, k === 'write' ? 3 : 2));
+                  }}
+                />
+              </View>
+              {hintBtn}
+            </View>
             <FootRow>
               <GoBtn label="확인" onPress={() => check(text.trim())} />
             </FootRow>
@@ -392,6 +429,13 @@ const BulbIc = ({ size = 16 }: { size?: number }) => (
   </Svg>
 );
 
+/** 단어 카드 비교: 대소문자 · 문장 부호는 보지 않아요 */
+const normCard = (w: string) =>
+  w
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/[^a-z0-9']/g, '');
+
 /** 단어 카드 한 벌 (정답 단어 + 헷갈리는 단어 3개 · 프로토타입 makeWB) */
 function makeBank(en: string, items: SpeakItem[]) {
   const ws = en.split(/\s+/);
@@ -402,7 +446,8 @@ function makeBank(en: string, items: SpeakItem[]) {
 const st = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   bold: { fontFamily: Font.body900 },
-  body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 20, gap: 12 },
+  // 아래 칸 위 흐림(28)에 마지막 줄 카드가 가리지 않게 넉넉히
+  body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 44, gap: 12 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   bar: { flex: 1, height: 16, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, backgroundColor: '#F1EBDC', overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: Colors.yellow },
@@ -411,6 +456,7 @@ const st = StyleSheet.create({
   prompt: { fontFamily: Font.body900, fontSize: 20, lineHeight: 28 },
   slots: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
   slot: { height: 26, borderRadius: 7, borderWidth: 2, borderStyle: 'dashed', borderColor: '#C9C1AF' },
+  slotNext: { borderColor: Colors.inkSub },
   slotPink: { borderColor: PINK_INK, backgroundColor: '#FBE1E8' },
   slotW: { fontFamily: Font.body800, fontSize: 16, lineHeight: 26 },
   slotMiss: { backgroundColor: '#FBE1E8', borderRadius: 6, paddingHorizontal: 4 },
@@ -424,16 +470,18 @@ const st = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   chip: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   chipT: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
-  wline: { minHeight: 52, flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 10, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: '#D9D1BF' },
   pool: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   wc: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, boxShadow: `0px 3px 0px ${Colors.ink}` },
   wcIn: { backgroundColor: '#E6DEFA' },
+  wcSlot: { paddingVertical: 2, paddingHorizontal: 8, borderRadius: 8, boxShadow: 'none' },
   wcT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 20 },
   said: { minHeight: 44, fontFamily: Font.body700, fontSize: 16, lineHeight: 23, textAlign: 'center' },
   big: { alignSelf: 'center', width: 88, height: 88, borderRadius: 44, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center', boxShadow: `0px 4px 0px ${Colors.ink}` },
   bigOn: { backgroundColor: Colors.rosePink },
   ta: { minHeight: 70, borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, backgroundColor: Colors.cream, padding: 12, fontFamily: Font.body500, fontSize: 15, lineHeight: 22.5, color: Colors.ink, textAlignVertical: 'top' },
-  hrow: { flexDirection: 'row', justifyContent: 'flex-end' },
+  // 모드 탭 + 전구 한 줄 (탭 아래 여백 10 은 줄 밖으로 빼서 아래 칸을 얇게)
+  tabRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  tabBox: { flex: 1, marginBottom: -10 },
   hpT: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17 },
   // 결과 화면
   res: { alignItems: 'center', gap: 8, paddingTop: 18 },

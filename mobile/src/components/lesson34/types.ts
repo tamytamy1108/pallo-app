@@ -54,6 +54,8 @@ export type SayTask = {
   modelLabel?: string;
   modelKo?: string;
   prompt?: string;
+  /** 답하기 전에 보여 주는 넣어 볼 표현 [표현, 뜻] (2~4개) */
+  use?: [string, string][];
   prepTip?: string;
   ph?: string;
   okMsg?: string;
@@ -98,6 +100,8 @@ export type PickTask = {
   noCards?: boolean;
   mark?: [string, string];
   explain?: string;
+  /** 힌트 (전구): 정답이 들어 있는 지문 부분 [영어, 뜻] */
+  hint?: [string, string];
   footMsg?: string;
   ox?: boolean;
   /** 고른 뒤 뒤에 끼울 문제 */

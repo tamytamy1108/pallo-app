@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSeque
 import { Pressable } from '@/components/ui/pressable';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { SpeakerIcon } from '@/components/lesson/icons';
+import { BulbButton } from '@/components/lesson/lesson-ui';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -17,6 +18,10 @@ import { Ring, useCountdown } from '../ring';
 import { pickOne, shuffle } from '../text';
 import type { PickTask, SayTask } from '../types';
 import { CardHead, FootRow, GoBtn, MarkBtn, Msg, NoSpeakToggle, Spk, SUB, sayEn } from '../ui';
+
+/** 처음 틀렸을 때 말풍선 (짧은 응원) — 띠에는 할 일 · 남은 기회를 적어요 */
+const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '조금만 더!', '앗, 아쉬워요!'];
+const RETRY_TIP = ['다시 골라 봐요', '뜻을 한 번 더 떠올려 봐요', '남은 보기를 잘 살펴봐요'];
 
 /**
  * 고르기 (프로토타입 TKV.pick): 뜻 · O/X · 듣고 고르기 · 빈칸 · 말하기 대신 고르기(alt) · 제한 시간.
@@ -37,6 +42,8 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
   const [sel, setSel] = useState<number | null>(null);
   const [miss, setMiss] = useState<number[]>([]);
   const [rx] = useState(() => pickOne(GOOD_REACTIONS));
+  const [retryTip, setRetryTip] = useState(RETRY_TIP[0]);
+  const [hintOn, setHintOn] = useState(false);
   const cd = useCountdown();
   const timed = !!t.limit && !rt.noSpeak;
   const done = sel != null;
@@ -79,7 +86,8 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
     // 처음 틀리면 그 보기만 지우고 한 번 더 (시계는 계속 돌아요)
     if (!ok && !missRef.current.length) {
       setMiss([k]);
-      rt.peek(['한 번 더 골라 봐요', '기회가 한 번 남았어요!']);
+      setRetryTip(pickOne(RETRY_TIP));
+      rt.peek([pickOne(RETRY_CHEER), '한 번 더 해 봐요']);
       if (t.combo) rt.setCombo(0);
       sfx('wrong');
       haptic('error');
@@ -106,6 +114,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
         {t.q ? (
           <View style={styles.card}>
             <CardHead label={t.label || '골라요'}>
+              {t.hint ? <BulbButton on={hintOn} disabled={hintOn} label="힌트 · 지문에서 찾기" onPress={() => setHintOn(true)} /> : null}
               {t.mark ? <MarkBtn en={t.mark[0]} ko={t.mark[1]} source={rt.source} /> : null}
               {t.q.en ? <Spk text={t.q.en} soundOff={soundOff} /> : null}
             </CardHead>
@@ -121,6 +130,15 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
             {t.q.blank ? <PText style={styles.blank}>{t.q.blank}</PText> : null}
             {!t.q.big && !t.q.ex && !t.q.blank && t.q.en ? <PText style={styles.sent}>{t.q.en}</PText> : null}
             {t.q.ko ? <PText style={styles.ko}>{t.q.ko}</PText> : null}
+            {t.hint && hintOn ? (
+              <View style={styles.hint}>
+                <PText style={styles.hintT}>힌트 · 지문의 이 부분을 다시 읽어 봐요</PText>
+                <PText style={styles.hintB}>{t.hint[0]}</PText>
+                <PText style={styles.hintT} color={SUB}>
+                  {t.hint[1]}
+                </PText>
+              </View>
+            ) : null}
           </View>
         ) : t.label ? (
           <CardHead label={t.label} />
@@ -165,7 +183,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
           <>
             <FeedbackBand
               kind={right ? 'good' : 'bad'}
-              en={right ? rx[0] : sel === -1 ? 'Time’s up!' : 'Almost!'}
+              en={right ? rx[0] : sel === -1 ? 'Time’s up!' : '정답은 이거예요'}
               ko={t.explain ? t.explain : right ? '정답이에요' : `정답 · ${t.opts[t.ans] ?? ''}`}
               soundOff={soundOff}
             />
@@ -174,7 +192,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
             </FootRow>
           </>
         ) : miss.length ? (
-          <FeedbackBand kind="retry" en="Not quite!" ko="한 번 더 골라 봐요 · 기회가 한 번 남았어요" soundOff={soundOff} />
+          <FeedbackBand kind="retry" en="Not quite!" ko={`${retryTip} · 기회가 한 번 남았어요`} soundOff={soundOff} />
         ) : from ? (
           <NoSpeakToggle on={rt.noSpeak} onPress={rt.toggleNoSpeak} />
         ) : t.footMsg ? (
@@ -219,5 +237,8 @@ const styles = StyleSheet.create({
   wrong: { backgroundColor: '#F6D3DC', borderStyle: 'dashed', boxShadow: 'none', transform: [{ translateY: 4 }] },
   optT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21.75 },
   oxT: { fontFamily: Font.display, fontSize: 40, lineHeight: 48 },
+  hint: { padding: 12, borderRadius: 14, backgroundColor: '#FFF6BF', gap: 3 },
+  hintT: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
+  hintB: { fontFamily: Font.body900, fontSize: 13, lineHeight: 19 },
   footMsg: { paddingBottom: 6 },
 });

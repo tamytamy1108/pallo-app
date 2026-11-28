@@ -93,10 +93,46 @@ const warm = (D: Lv3Unit): Corner => ({
   },
 });
 
+const HINT_SKIP = new Set(['the', 'a', 'an', 'and', 'or', 'to', 'of', 'at', 'in', 'on', 'for', 'his', 'her', 'he', 'she', 'it', 'was', 'is', 'writer', 'writers', 'writer’s']);
+const hintWords = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[’']s\b/g, '')
+    .split(/[^a-z]+/)
+    .filter((w) => w.length > 1 && !HINT_SKIP.has(w))
+    .map((w) => w.replace(/(ing|ed|s)$/, ''));
+
+/**
+ * 독해 질문 힌트: 정답 보기와 낱말이 가장 많이 겹치는 지문 문장 + 바로 옆에서 함께 겹치는 문장(최대 3문장).
+ * 지문에 문단 표시가 없어서 낱말 겹침으로 골라요.
+ */
+export function passageHint(lines: [string, string][], answer: string): [string, string] | undefined {
+  const key = new Set(hintWords(answer));
+  const score = lines.map(([en]) => new Set(hintWords(en).filter((w) => key.has(w))).size);
+  const best = score.reduce((b, s, i) => (s > score[b] ? i : b), 0);
+  if (!score[best]) return undefined;
+  let from = best;
+  let to = best;
+  const near = (i: number) => i >= 0 && i < lines.length && score[i] > 0 && score[i] * 2 >= score[best];
+  while (to - from < 2 && (near(from - 1) || near(to + 1))) {
+    if (near(to + 1)) to += 1;
+    else from -= 1;
+  }
+  const part = lines.slice(from, to + 1);
+  return [part.map(([en]) => en).join(' '), part.map(([, ko]) => ko).join(' ')];
+}
+
+/** 꼬리 질문에 넣어 볼 표현: 질문 · 모범 답과 이어지는 표현부터, 모자라면 토픽 표현 순서대로 (3개) */
+const exprsToTry = (expr: [string, string][], ...about: string[]) => {
+  const near = expr.filter(([w]) => about.some((x) => phraseRe(w).test(x)));
+  return [...near, ...expr.filter((e) => !near.includes(e))].slice(0, 3);
+};
+
 /** 본학습 ③ TOPIC 이야기하기: 꼬리 질문 → 독해 질문(답 3개 중 고르기) → 표현 칸마다 내 예문 만들기 */
 const ttalk = (D: Lv3Unit): Corner => {
   const T = D.topic;
   const lineOf = (x: string) => T.lines.find(([e]) => phraseRe(x).test(e))?.[0] ?? '';
+  const followModel = 'Yes! I once forgot a new coworker’s name right after lunch. It was on the tip of my tongue, so I played it cool for a week.';
   return {
     kick: `TOPIC · ${T.title}`,
     build: () => [
@@ -106,8 +142,9 @@ const ttalk = (D: Lv3Unit): Corner => {
         ask: { en: T.follow[0], ko: T.follow[1] },
         minWords: 15,
         need: 0,
-        model: 'Yes! I once forgot a new coworker’s name right after lunch. It was on the tip of my tongue, so I played it cool for a week.',
+        model: followModel,
         prompt: `내 경험으로 ${MIN_SENT}문장 이상 말해요`,
+        use: exprsToTry(T.expr, T.follow[0], followModel),
       },
       ...T.check.map(([en, ko, model, wrong = []], i): Task34 => ({
         type: 'pick',
@@ -118,6 +155,7 @@ const ttalk = (D: Lv3Unit): Corner => {
         ans: 0,
         sayAns: model,
         noCards: true,
+        hint: passageHint(T.lines, model),
       })),
       { type: 'exprs', kick: 'TOPIC · 표현으로 예문 만들기', items: T.expr.map(([w, m]) => [w, m, lineOf(w)]), need: 3 },
     ],

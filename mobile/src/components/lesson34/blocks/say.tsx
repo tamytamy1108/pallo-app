@@ -42,6 +42,7 @@ const asFollow = (t: SayTask): SayTask =>
         model: t.follow[2],
         modelLabel: '이렇게 답할 수도 있어요',
         prompt: '1~2문장으로 짧게 이어 말해요',
+        use: undefined,
         ph: 'Because ___.',
         minWords: 3,
         oneLine: true,
@@ -52,6 +53,25 @@ const asFollow = (t: SayTask): SayTask =>
         roulette: undefined,
       }
     : t;
+
+/** 답하기 전에 넣어 볼 표현 (표현 · 뜻 한 줄씩) */
+function UseExprs({ items }: { items: [string, string][] }) {
+  return (
+    <View style={styles.use}>
+      <PText style={styles.useK} color={SUB}>
+        이 표현을 넣어 말해 봐요
+      </PText>
+      {items.map(([w, m]) => (
+        <View key={w} style={styles.useRow}>
+          <PText style={styles.useW}>{w}</PText>
+          <PText style={styles.useM} color={SUB}>
+            {m}
+          </PText>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 /**
  * 시간 제한 말하기 (프로토타입 TKV.say).
@@ -267,6 +287,7 @@ function SayInner({ task }: { task: SayTask }) {
   };
 
   const top = <TopPart head={t.head} ask={t.roulette && st.topic ? { en: st.topic.en, ko: st.topic.ko } : t.ask} card={t.card} soundOff={soundOff} />;
+  const use = t.use?.length ? <UseExprs items={t.use} /> : null;
   const modes = t.noWrite ? null : (
     <ModeTabs<Mode>
       list={[
@@ -308,6 +329,7 @@ function SayInner({ task }: { task: SayTask }) {
       <>
         <Body>
           {top}
+          {use}
           {st.append ? <CmpBox label="먼저 말한 내용" text={st.append.base} /> : null}
           {!st.append && t.split ? (
             <SplitGuide keys={t.split.keys} notes={[needSent(t) ? `${MIN_SENT}문장 이상 써야 넘어가요` : '', rt.noSpeak ? '시간 제한 없이' : ''].filter(Boolean)} />
@@ -353,6 +375,7 @@ function SayInner({ task }: { task: SayTask }) {
     <>
       <Body>
         {top}
+        {use}
         {st.append ? <CmpBox label="먼저 말한 내용" text={st.append.base} /> : null}
         {ring ? <Ring left={cd.left ?? ring.total} total={ring.total} label={ring.label} color={ring.color} /> : null}
         {!prepping && !st.append && t.split ? <SplitGuide keys={t.split.keys} notes={needSent(t) ? [`${MIN_SENT}문장 이상 말해야 넘어가요`] : []} /> : <Msg text={tip} />}
@@ -561,5 +584,10 @@ const styles = StyleSheet.create({
   said: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, textAlign: 'center', paddingHorizontal: 8 },
   ta: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, backgroundColor: Colors.cream, paddingLeft: 14, paddingRight: 54, paddingVertical: 12, fontFamily: Font.body500, fontSize: 15, lineHeight: 22.5, color: Colors.ink, textAlignVertical: 'top' },
   spin: { minHeight: 110, padding: 16, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.yellow, boxShadow: `4px 4px 0px ${Colors.ink}`, alignItems: 'center', justifyContent: 'center' },
+  use: { gap: 6 },
+  useK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
+  useRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, paddingVertical: 7, paddingHorizontal: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, backgroundColor: Colors.white },
+  useW: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
+  useM: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   spinT: { fontFamily: Font.body900, fontSize: 19, lineHeight: 26.6, textAlign: 'center' },
 });
