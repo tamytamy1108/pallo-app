@@ -7,6 +7,7 @@ import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } fro
 
 import { useBranchProgress } from '@/api/use-branch-progress';
 import { memberGate } from '@/components/common/trial-guide';
+import { FitText } from '@/components/ui/fit-text';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -559,9 +560,10 @@ export function Field({ label, value, big, divider, narrow, flex, color }: { lab
         {label}
       </PText>
       {value ? (
-        <PText style={big ? styles.fieldBig : styles.fieldValue} color={color}>
+        // 칸보다 길면 줄바꿈 대신 글자를 줄여요 (+10:57 처럼 긴 숫자)
+        <FitText style={big ? styles.fieldBig : styles.fieldValue} color={color}>
           {value}
-        </PText>
+        </FitText>
       ) : (
         // 값이 없으면 (쉬는 날 시작까지) 시간 대신 노란 달 (검은 테두리) · 쉬어요
         <View style={styles.fieldRest}>
@@ -583,7 +585,7 @@ const styles = StyleSheet.create({
   shadow: { position: 'absolute', top: 4, left: 4, right: -4, bottom: -4, backgroundColor: Colors.ink, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
   body: { borderWidth: 2.5, borderColor: Colors.ink, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, overflow: 'hidden', backgroundColor: Colors.rosePink },
   fields: { flexDirection: 'row', backgroundColor: Colors.cream, borderBottomWidth: 2, borderColor: Colors.ink },
-  field: { paddingTop: 9, paddingBottom: 10, paddingHorizontal: 12 },
+  field: { minWidth: 0, paddingTop: 9, paddingBottom: 10, paddingHorizontal: 12 },
   fieldDivider: { borderLeftWidth: 2, borderColor: Colors.ink },
   studyField: { flex: 1.2 },
   studyHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
