@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { GrowInput } from '@/components/ui/grow-input';
+import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -363,7 +364,7 @@ function SayInner({ task }: { task: SayTask }) {
           {nsIfNoTabs}
           {modes}
           <FootRow>
-            <GoBtn label="확인" disabled={!st.draft.trim()} onPress={() => evaluate(st.draft.trim(), null)} />
+            <GoBtn label="답변하기" disabled={!st.draft.trim()} onPress={() => evaluate(st.draft.trim(), null)} />
           </FootRow>
         </Foot>
       </>
@@ -590,7 +591,7 @@ const styles = StyleSheet.create({
   retryEn: { fontFamily: Font.display, fontSize: 22, lineHeight: 26.4, letterSpacing: -0.4 },
   retryKo: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, marginTop: 2 },
   said: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, textAlign: 'center', paddingHorizontal: 8 },
-  ta: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, backgroundColor: Colors.cream, paddingLeft: 14, paddingRight: 54, paddingVertical: 12, fontFamily: Font.body500, fontSize: 15, lineHeight: 22.5, color: Colors.ink, textAlignVertical: 'top' },
+  ta: { ...ANSWER_FIELD, paddingRight: 54 },
   spin: { minHeight: 110, padding: 16, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.yellow, boxShadow: `4px 4px 0px ${Colors.ink}`, alignItems: 'center', justifyContent: 'center' },
   use: { gap: 6 },
   useK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },

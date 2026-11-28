@@ -194,16 +194,16 @@ const DEB_CHECKS: CheckRule[] = [
 const sideOf = (env: CornerEnv) => answers().side[env.uk];
 const other = (k: 'A' | 'B') => (k === 'A' ? 'B' : 'A');
 
-/** 예습 FREE TALK 준비: 5개 중 2개 → 1분씩 → 답 · 이유 · 예시 · 사회적 관점 칸 */
+/** 예습 FREE TALK 준비: 5개 중 3개 → 1분씩 → 답 · 이유 · 예시 · 사회적 관점 칸 */
 const free = (D: Lv4Unit, env: CornerEnv): Corner => ({
   kick: 'FREE TALK 준비',
   build: () => [
     {
       type: 'choose',
       kick: 'FREE TALK 준비',
-      n: 2,
+      n: 3,
       items: D.free,
-      msg: '1번에서 5번으로 갈수록 질문이 깊어져요 · 2개를 골라 1분씩 말해요',
+      msg: '1번에서 5번으로 갈수록 질문이 깊어져요 · 3개를 골라 1분씩 말해요',
       make: (idx) =>
         idx.map((qi, k) => ({
           type: 'say',

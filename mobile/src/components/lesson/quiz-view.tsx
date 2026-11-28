@@ -7,7 +7,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { SentenceCard } from '@/components/lesson/bubbles';
 import { CheckIcon } from '@/components/lesson/icons';
 import { LessonModal } from '@/components/lesson/lesson-modal';
-import { BulbButton, GhostButton, MicButton, ModeTabs, YellowButton, type AnswerMode } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, BulbButton, GhostButton, MicButton, ModeTabs, YellowButton, type AnswerMode } from '@/components/lesson/lesson-ui';
 import { Peek } from '@/components/lesson/peek';
 import { StudyLayout } from '@/components/lesson/study-layout';
 import { StudyTop } from '@/components/lesson/study-top';
@@ -315,7 +315,7 @@ function Question({
                   </PText>
                 ),
               )
-            : ws.map((w, k) => <View key={k} style={StyleSheet.flatten([styles.slot, { width: Math.max(22, w.length * 10) }])} />)}
+            : ws.map((w, k) => <View key={k} style={StyleSheet.flatten([styles.slot, { width: Math.max(26, Math.min(90, w.length * 9)) }])} />)}
         </View>
       </View>
       {shown ? (
@@ -392,7 +392,8 @@ const styles = StyleSheet.create({
   slotsAns: { backgroundColor: '#FFF1F3', borderColor: '#F5C7D2' },
   lb: { flexBasis: '100%', flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 },
   lbText: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16 },
-  slot: { height: 4, borderRadius: 2, backgroundColor: '#CFC7B5', marginBottom: 6 },
+  // 답 자리: Lv.3 스피킹 퀴즈와 같은 점선 상자
+  slot: { height: 26, borderRadius: 7, borderWidth: 2, borderStyle: 'dashed', borderColor: '#C9C1AF' },
   w: { fontFamily: Font.body900, fontSize: 19, lineHeight: 26 },
   wMiss: { minWidth: 24, borderBottomWidth: 3, borderColor: '#E9789B' },
   wFill: { borderBottomWidth: 3, borderColor: '#E9789B' },
@@ -404,10 +405,10 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   chip: { height: 36, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center' },
   chipOff: { opacity: 0.3 },
-  chipText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 19 },
+  chipText: { fontFamily: Font.display, fontSize: 14, lineHeight: 19, letterSpacing: -0.2 },
   said: { minHeight: 50, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: Colors.ink },
   saidText: { fontFamily: Font.body800, fontSize: 16, lineHeight: 23, textAlign: 'center' },
-  ta: { minHeight: 70, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, backgroundColor: Colors.white, fontFamily: Font.body600, fontSize: 16, lineHeight: 23, textAlignVertical: 'top' },
+  ta: { ...ANSWER_FIELD },
   hrow: { flexDirection: 'row', justifyContent: 'flex-end' },
   problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
   react: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginBottom: 4 },

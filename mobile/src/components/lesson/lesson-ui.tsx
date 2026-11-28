@@ -22,6 +22,8 @@ export const L = {
   okBg: '#DDF3E2',
   noRed: '#D83A56',
   noBg: '#FBD5DC',
+  /** 오답 보기 글씨 */
+  noInk: '#A3243C',
   speakerBg: '#BFE4EC',
   muted: '#B9B2A3',
   disabledBg: '#EEE8DA',
@@ -90,8 +92,24 @@ export function GhostButton({ label, onPress, disabled = false, style, children 
   );
 }
 
-/** 말하기 버튼: 보라 → 듣는 중엔 분홍 + 소리 막대 */
-export function MicButton({ listening, label, disabled = false, onPress }: { listening: boolean; label: string; disabled?: boolean; onPress: () => void }) {
+/** 쓰기 칸 (모든 레벨 같은 모양): 흰 바탕 · 얇은 베이지 테두리 · 여러 줄 큰 칸 */
+export const ANSWER_FIELD = {
+  minHeight: 100,
+  paddingVertical: 12,
+  paddingHorizontal: 14,
+  borderRadius: 16,
+  borderWidth: 1.5,
+  borderColor: '#D6CDBA',
+  backgroundColor: Colors.white,
+  fontFamily: Font.body600,
+  fontSize: 15,
+  lineHeight: 22.5,
+  color: Colors.ink,
+  textAlignVertical: 'top',
+} as const;
+
+/** 말하기 버튼 (모든 레벨 같은 모양): 보라 '눌러서 말하기' → 듣는 중엔 분홍 '듣는 중' + 소리 막대. combo 는 오른쪽 작은 글씨 */
+export function MicButton({ listening, label = '눌러서 말하기', disabled = false, combo, onPress }: { listening: boolean; label?: string; disabled?: boolean; combo?: string; onPress: () => void }) {
   return (
     <Pressable
       onPress={() => {
@@ -109,6 +127,11 @@ export function MicButton({ listening, label, disabled = false, onPress }: { lis
             {listening ? '듣는 중' : label}
           </PText>
           {listening && <Wave />}
+          {combo ? (
+            <PText style={styles.micCombo} color={listening ? '#FDE7F0' : '#D9CDF3'}>
+              {combo}
+            </PText>
+          ) : null}
         </View>
       )}
     </Pressable>
@@ -292,8 +315,10 @@ const styles = StyleSheet.create({
   tab: { flex: 1, height: 40, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   tabOn: { backgroundColor: Colors.white, borderBottomWidth: 2, borderColor: '#D8CFBE' },
   tabText: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 18 },
-  bulb: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 5, backgroundColor: '#FFF6BF', alignItems: 'center', justifyContent: 'center' },
-  bulbOn: { backgroundColor: Colors.yellow },
+  micCombo: { fontFamily: Font.display, fontSize: 12, lineHeight: 16, marginLeft: 4 },
+  bulb: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 5, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
+  // 켜면 눌린 모양 (모든 레벨 노랗게 채운 전구)
+  bulbOn: { borderBottomWidth: 2, marginTop: 3 },
   bulbOff: { opacity: 0.55 },
   bulbBadge: { position: 'absolute', top: -9, right: -12, minWidth: 26, height: 20, paddingHorizontal: 6, borderRadius: 10, backgroundColor: '#8C8597', alignItems: 'center', justifyContent: 'center' },
   bulbBadgeText: { fontFamily: Font.display, fontSize: 11, lineHeight: 14 },

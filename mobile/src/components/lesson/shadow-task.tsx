@@ -436,7 +436,7 @@ export function ShadowTask({
                 setMode(m);
               }}
             />
-            {mode === 'voice' && <MicButton listening={speech.listening} label={tries ? '이어서 말하기' : '말해서 맞추기'} disabled={!speech.available} onPress={startVoice} />}
+            {mode === 'voice' && <MicButton listening={speech.listening} label="눌러서 말하기" disabled={!speech.available} onPress={startVoice} />}
           </>
         )}
       </View>

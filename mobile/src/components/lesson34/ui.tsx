@@ -7,6 +7,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpri
 import { offerChallenge } from '@/lib/chal-offer';
 import { Pressable } from '@/components/ui/pressable';
 import { BookmarkIcon, CardsIcon, MicIcon, SpeakerIcon } from '@/components/lesson/icons';
+import { MicButton } from '@/components/lesson/lesson-ui';
 import { Appear } from '@/components/ui/appear';
 import { StudyButton } from '@/components/ui/study-button';
 import { PText } from '@/components/ui/text';
@@ -412,33 +413,10 @@ const KbdIcon = ({ color }: { color: string }) => (
 );
 
 /** 넓은 말하기 키 .key.mk (보라 · 듣는 중이면 분홍 + 물결) */
-export function MicKey({ label, live, on, combo, onPress }: { label: string; live: string; on: boolean; combo?: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={on ? live : label} accessibilityState={{ selected: on }}>
-      {({ pressed }) => (
-        <View style={StyleSheet.flatten([s.mk, on && s.mkOn, pressed && s.mkPressed])}>
-          <MicIcon size={22} color={Colors.white} />
-          <PText style={s.mkT} color={Colors.white}>
-            {on ? live : label}
-          </PText>
-          {on ? <Wave /> : null}
-          {combo ? (
-            <PText style={s.mkCombo} color={on ? '#FDE7F0' : '#D9CDF3'}>
-              {combo}
-            </PText>
-          ) : null}
-        </View>
-      )}
-    </Pressable>
-  );
+export function MicKey({ on, combo, onPress }: { label?: string; live?: string; on: boolean; combo?: string; onPress: () => void }) {
+  // 모든 레벨 같은 말하기 버튼 (Lv.0~2 MicButton) · 글자는 '눌러서 말하기' / '듣는 중'
+  return <MicButton listening={on} combo={combo} onPress={onPress} />;
 }
-const Wave = () => (
-  <View style={s.wave}>
-    {[6, 12, 18, 10, 20, 14, 8, 16, 11].map((h, i) => (
-      <View key={i} style={{ width: 3, height: h, borderRadius: 2, backgroundColor: Colors.white }} />
-    ))}
-  </View>
-);
 
 /** 아래 띠의 결과 줄: 팔로(맞으면 노랑 · 아니면 보라) + 한 줄 (프로토타입 endFB) */
 export function EndNote({ good, children }: { good: boolean; children: ReactNode }) {
@@ -535,7 +513,8 @@ export const s = StyleSheet.create({
   chk: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 6 },
   chkT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   chkOn: { backgroundColor: 'transparent', textDecorationLine: 'underline', textDecorationColor: Colors.yellow },
-  bg: { fontFamily: Font.body600, fontSize: 13, lineHeight: 20.8, paddingLeft: 10, borderLeftWidth: 3, borderColor: Colors.line },
+  // 예문 상자: Lv.3 고르기 예문과 같은 회색 둥근 상자
+  bg: { fontFamily: Font.body600, fontSize: 13, lineHeight: 20.8, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#F6F1E4', overflow: 'hidden' },
   cmp: { paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16 },
   cmpBefore: { borderWidth: 2, borderStyle: 'dashed', borderColor: '#B9B2A3' },
   cmpAfter: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, boxShadow: `3px 3px 0px ${Colors.ink}` },
@@ -555,12 +534,6 @@ export const s = StyleSheet.create({
   tab: { flex: 1, height: 38, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   tabOn: { backgroundColor: Colors.white, boxShadow: '0px 2px 0px #D8CFBE' },
   tabT: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 18 },
-  mk: { height: 48, borderRadius: 24, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.purple, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 16, boxShadow: `0px 4px 0px ${Colors.ink}`, marginBottom: 6 },
-  mkOn: { backgroundColor: Colors.rosePink },
-  mkPressed: { transform: [{ translateY: 3 }], boxShadow: `0px 1px 0px ${Colors.ink}` },
-  mkT: { fontFamily: Font.body900, fontSize: 15.5, lineHeight: 22 },
-  mkCombo: { fontFamily: Font.display, fontSize: 12, lineHeight: 16, marginLeft: 'auto' },
-  wave: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   // 독해 질문 정답 띠(lesson/feedback-band)와 같은 크기로 — 띠가 두꺼워 보이지 않게
   end: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 4, marginBottom: 12 },
   endImg: { width: 88, height: 70, marginBottom: -2 },

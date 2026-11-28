@@ -3,8 +3,7 @@ import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-nat
 import Svg, { Path } from 'react-native-svg';
 
 import { GrowInput } from '@/components/ui/grow-input';
-import { MicIcon } from '@/components/lesson/icons';
-import { BulbButton } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, BulbButton, MicButton } from '@/components/lesson/lesson-ui';
 import { Appear } from '@/components/ui/appear';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
@@ -246,11 +245,8 @@ export function SpeakQuiz({ ctx, items, api }: { ctx: StepCtx; items: SpeakItem[
             ) : mode === 'voice' ? (
               <>
                 <PText style={st.said} color={draft ? Colors.ink : SUB}>
-                  {draft || (speech.listening ? '듣고 있어요…' : '')}
+                  {draft}
                 </PText>
-                <Pressable onPress={() => (speech.listening ? speech.stop() : void speech.start(ws))} accessibilityRole="button" accessibilityLabel="말하기" style={StyleSheet.flatten([st.big, speech.listening && st.bigOn])}>
-                  <MicIcon size={30} color={Colors.white} />
-                </Pressable>
               </>
             ) : (
               <GrowInput value={draft} onChangeText={setDraft} multiline placeholder="영어로 적거나 마이크로 말해 보세요" placeholderTextColor="#B9B2A3" style={st.ta} accessibilityLabel="영어로 쓰기" />
@@ -275,6 +271,8 @@ export function SpeakQuiz({ ctx, items, api }: { ctx: StepCtx; items: SpeakItem[
                 <EndMsg rest={`Not quite! ${res?.g.ok.some(Boolean) ? '분홍 칸만 다시 해 봐요' : '처음부터 다시 맞춰 봐요'} · 마지막 기회예요`} />
               </EndNote>
             ) : null}
+            {/* 전구: Lv.1 스피킹 퀴즈처럼 탭 위 오른쪽, 따로 한 줄 */}
+            <View style={st.bulbRow}>{hintBtn}</View>
             <View style={st.tabRow}>
               <View style={st.tabBox}>
                 <ModeTabs<Mode>
@@ -293,10 +291,11 @@ export function SpeakQuiz({ ctx, items, api }: { ctx: StepCtx; items: SpeakItem[
                   }}
                 />
               </View>
-              {hintBtn}
             </View>
+            {/* 말하기 모드: Lv.1 처럼 보라 [눌러서 말하기] + 노란 [답변하기] */}
+            {mode === 'voice' ? <MicButton listening={speech.listening} onPress={() => (speech.listening ? speech.stop() : void speech.start(ws))} /> : null}
             <FootRow>
-              <GoBtn label="확인" onPress={() => check(text.trim())} />
+              <GoBtn label="답변하기" onPress={() => check(text.trim())} />
             </FootRow>
           </>
         )}
@@ -407,19 +406,18 @@ const st = StyleSheet.create({
   hintB: { fontFamily: Font.body900, fontSize: 13, lineHeight: 19 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   chip: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
-  chipT: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
+  chipT: { fontFamily: Font.display, fontSize: 13, lineHeight: 18, letterSpacing: -0.2 },
   pool: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   wc: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, boxShadow: `0px 3px 0px ${Colors.ink}` },
   wcIn: { backgroundColor: '#E6DEFA' },
   wcSlot: { paddingVertical: 2, paddingHorizontal: 8, borderRadius: 8, boxShadow: 'none' },
-  wcT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 20 },
+  wcT: { fontFamily: Font.display, fontSize: 15, lineHeight: 20, letterSpacing: -0.2 },
   said: { minHeight: 44, fontFamily: Font.body700, fontSize: 16, lineHeight: 23, textAlign: 'center' },
-  big: { alignSelf: 'center', width: 88, height: 88, borderRadius: 44, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center', boxShadow: `0px 4px 0px ${Colors.ink}` },
-  bigOn: { backgroundColor: Colors.rosePink },
-  ta: { minHeight: 70, borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, backgroundColor: Colors.cream, padding: 12, fontFamily: Font.body500, fontSize: 15, lineHeight: 22.5, color: Colors.ink, textAlignVertical: 'top' },
+  ta: { ...ANSWER_FIELD },
   // 모드 탭 + 전구 한 줄 (탭 아래 여백 10 은 줄 밖으로 빼서 아래 칸을 얇게)
+  bulbRow: { alignItems: 'flex-end', marginBottom: 10 },
   tabRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  tabBox: { flex: 1, marginBottom: -10 },
+  tabBox: { flex: 1 },
   hpT: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17 },
   // 결과 화면
   res: { alignItems: 'center', gap: 8, paddingTop: 18 },

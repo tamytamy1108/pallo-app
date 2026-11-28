@@ -9,9 +9,12 @@ import {
   View,
 } from "react-native";
 
+import { BubbleSpeaker } from "@/components/lesson/chat";
+import { Waiting } from "@/components/lesson/talk-view";
 import { GrowInput } from "@/components/ui/grow-input";
 import { CheckIcon } from "@/components/lesson/icons";
 import { Pressable } from "@/components/ui/pressable";
+import { ANSWER_FIELD } from "@/components/lesson/lesson-ui";
 import { PText } from "@/components/ui/text";
 import { showToast } from "@/components/ui/toast";
 import { Font } from "@/constants/fonts";
@@ -33,7 +36,6 @@ import {
   MicKey,
   ModeTabs,
   SkipBtn,
-  Spk,
   SUB,
   sayEn,
 } from "../ui";
@@ -259,8 +261,8 @@ export function DailyTalk({
         >
           {noPre}
           <PText style={st.intro} color={SUB}>
-            AI와 오늘의 DAILY TOPIC 질문으로 이야기해요. 끌리는 질문 3개를
-            고르면 그 순서로 시작해요.
+            AI와 오늘의 DAILY TOPIC 질문으로 이야기해요. 끌리는 질문 3개에
+            별표하면 그 순서로 시작해요.
           </PText>
           {Q.map((q, i) => {
             const on = sel.includes(i);
@@ -274,9 +276,7 @@ export function DailyTalk({
               >
                 <PCard style={StyleSheet.flatten([st.q, on && st.qOn])}>
                   <View style={StyleSheet.flatten([st.star, on && st.starOn])}>
-                    <PText style={st.starT}>
-                      {on ? String(sel.indexOf(i) + 1) : ""}
-                    </PText>
+                    <PText style={st.starT}>{on ? "★" : "☆"}</PText>
                   </View>
                   <View style={st.flex}>
                     <PText style={st.qn} color={SUB}>{`Q${i + 1}`}</PText>
@@ -291,29 +291,17 @@ export function DailyTalk({
           })}
         </ScrollView>
         <PFoot>
-          <View style={st.row2}>
-            <Pressable
-              onPress={() => begin(Q.map((_, i) => i))}
-              accessibilityRole="button"
-              style={st.any}
-            >
-              <PText style={st.anyT}>그냥 시작</PText>
-            </Pressable>
-            <View style={st.flex2}>
-              <GoBtn
-                label={
-                  sel.length ? `고른 ${sel.length}개로 시작` : "질문을 골라요"
-                }
-                disabled={!sel.length}
-                onPress={() =>
-                  begin([
-                    ...sel,
-                    ...Q.map((_, i) => i).filter((i) => !sel.includes(i)),
-                  ])
-                }
-              />
-            </View>
-          </View>
+          {/* 질문 미리 보기와 같은 버튼: 별표 0/3 → 3개 고르면 시작 */}
+          <GoBtn
+            label={sel.length === 3 ? "별표 3개로 시작" : `별표 ${sel.length}/3`}
+            disabled={sel.length !== 3}
+            onPress={() =>
+              begin([
+                ...sel,
+                ...Q.map((_, i) => i).filter((i) => !sel.includes(i)),
+              ])
+            }
+          />
         </PFoot>
       </>
     );
@@ -322,8 +310,9 @@ export function DailyTalk({
   const qi = order[Math.min(p, order.length - 1)];
   const q = Q[qi];
   const answered = Object.keys(ans).length;
-  const usedN = Object.keys(used).length;
   const rev = log.slice().reverse();
+  // 마지막 AI 말 (지금 질문) — 키워드 알약을 이 말풍선 안에 보여요
+  const lastAi = rev.find((m) => !m.me);
 
   // ---- 대화 끝 · 정리 ----
   if (done) {
@@ -536,63 +525,6 @@ export function DailyTalk({
 
   return (
     <>
-      <View style={st.pinned}>
-        <View style={st.stickyWrap}>
-          <PCard style={st.qc}>
-            <View style={st.hd}>
-              <View style={st.qPill}>
-                <PText style={st.qPillT} color={Colors.white}>
-                  {extra ? "MORE" : `Q${Math.min(p + 1, 6)}`}
-                </PText>
-              </View>
-              <PText style={st.hdT} color={SUB}>{`DAILY TOPIC · ${extra ? "더 이야기하기" : `${Math.min(p + 1, 6)}/6`}`}</PText>
-              <PText style={st.hdK} color={Colors.purple}>{`키워드 ${usedN}/12`}</PText>
-            </View>
-            <View style={st.qt}>
-              <PText style={st.qcB}>{q.en}</PText>
-              <Spk text={q.en} soundOff={api.soundOff} />
-            </View>
-            <PText style={st.qe} color={SUB}>
-              {q.ko}
-            </PText>
-            {/* 키워드 알약: 누르면 뜻 · 예문이 상자 안에 펼쳐져요 */}
-            <View style={st.kws}>
-              {q.kw.map((k) => {
-                const [w] = D.keywords[k];
-                const on = !!used[w];
-                const isOpen = open === w;
-                return (
-                  <Pressable
-                    key={w}
-                    onPress={() => setOpen(isOpen ? null : w)}
-                    sound="pick"
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: isOpen }}
-                    style={StyleSheet.flatten([st.kc, on && st.kcOn, isOpen && st.kcOpen])}
-                  >
-                    {on ? <CheckIcon size={11} color="#2F6B2A" /> : null}
-                    <PText style={st.kcT} color={isOpen ? Colors.white : on ? "#2F6B2A" : Colors.purple}>
-                      {w}
-                    </PText>
-                  </Pressable>
-                );
-              })}
-            </View>
-            {q.kw.map((k) => {
-              const [w, m, ex] = D.keywords[k];
-              return open === w ? (
-                <View key={w} style={st.kx}>
-                  <PText style={st.kxB}>{w}</PText>
-                  <PText style={st.kxM} color={SUB}>
-                    {m}
-                  </PText>
-                  <PText style={st.kxE}>{ex}</PText>
-                </View>
-              ) : null;
-            })}
-          </PCard>
-        </View>
-      </View>
       {/* 대화는 아래에서부터 쌓여요 (뒤집은 목록 — 새 말이 늘 보이게) */}
       <FlatList
         inverted
@@ -603,7 +535,9 @@ export function DailyTalk({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
-          all && !extra ? (
+          !done && log.length && !log[log.length - 1].me ? (
+            <Waiting />
+          ) : all && !extra ? (
             <View style={st.more}>
               <PText style={st.moreK} color={SUB}>
                 더 이야기하고 싶은 질문
@@ -666,13 +600,54 @@ export function DailyTalk({
                 <PText style={st.who} color={SUB}>
                   팔로로
                 </PText>
-                <View style={st.aiB}>
+                <View style={StyleSheet.flatten([st.aiB, !api.soundOff && st.aiBSpk])}>
                   <PText style={st.msgT}>{m.en}</PText>
                   {m.ko ? (
                     <PText style={st.msgK} color={SUB}>
                       {m.ko}
                     </PText>
                   ) : null}
+                  {/* 지금 질문의 키워드는 말풍선 안에 (질문 카드를 따로 두지 않아요) */}
+                  {m === lastAi && !done ? (
+                    <>
+                  {/* 키워드 알약: 누르면 뜻 · 예문이 상자 안에 펼쳐져요 */}
+                  <View style={st.kws}>
+                    {q.kw.map((k) => {
+                      const [w] = D.keywords[k];
+                      const on = !!used[w];
+                      const isOpen = open === w;
+                      return (
+                        <Pressable
+                          key={w}
+                          onPress={() => setOpen(isOpen ? null : w)}
+                          sound="pick"
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: isOpen }}
+                          style={StyleSheet.flatten([st.kc, on && st.kcOn, isOpen && st.kcOpen])}
+                        >
+                          {on ? <CheckIcon size={11} color="#2F6B2A" /> : null}
+                          <PText style={st.kcT} color={isOpen ? Colors.white : on ? "#2F6B2A" : Colors.purple}>
+                            {w}
+                          </PText>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  {q.kw.map((k) => {
+                    const [w, m, ex] = D.keywords[k];
+                    return open === w ? (
+                      <View key={w} style={st.kx}>
+                        <PText style={st.kxB}>{w}</PText>
+                        <PText style={st.kxM} color={SUB}>
+                          {m}
+                        </PText>
+                        <PText style={st.kxE}>{ex}</PText>
+                      </View>
+                    ) : null;
+                  })}
+                    </>
+                  ) : null}
+                  {!api.soundOff ? <BubbleSpeaker onPress={() => sayEn(m.en, false, 0.95)} /> : null}
                 </View>
               </View>
             </View>
@@ -890,6 +865,7 @@ const st = StyleSheet.create({
     lineHeight: 16,
     marginBottom: 2,
   },
+  aiBSpk: { paddingRight: 48 },
   aiB: {
     alignSelf: "flex-start",
     paddingVertical: 10,
@@ -950,21 +926,7 @@ const st = StyleSheet.create({
     justifyContent: "center",
   },
   moreT: { fontFamily: Font.display, fontSize: 11, lineHeight: 15 },
-  ta: {
-    minHeight: 64,
-    maxHeight: 120,
-    borderWidth: 2,
-    borderColor: Colors.ink,
-    borderRadius: 16,
-    backgroundColor: Colors.cream,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontFamily: Font.body500,
-    fontSize: 15,
-    lineHeight: 22.5,
-    color: Colors.ink,
-    textAlignVertical: "top",
-  },
+  ta: { ...ANSWER_FIELD, maxHeight: 160 },
   // 받아 적은 말 (말하기 단계의 .said 와 같아요)
   said: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, textAlign: "center", paddingHorizontal: 8 },
   endT: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, textAlign: "center" },

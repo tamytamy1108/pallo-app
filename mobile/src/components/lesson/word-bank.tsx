@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
   chipDown: { borderBottomWidth: 2, marginTop: 3 },
   chipWrong: { backgroundColor: '#FBE1E8', borderStyle: 'dashed', borderColor: '#C2416B', borderBottomWidth: 2, marginTop: 3 },
   used: { backgroundColor: '#EFE8D8', borderColor: '#DCD3C1', borderBottomWidth: 2, marginTop: 3 },
-  chipText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 19 },
+  chipText: { fontFamily: Font.display, fontSize: 14, lineHeight: 19, letterSpacing: -0.2 },
   badge: { position: 'absolute', top: -9, right: -9, width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.white, backgroundColor: '#C2416B', alignItems: 'center', justifyContent: 'center' },
   clear: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 5, height: 26, marginTop: 6, paddingHorizontal: 2 },
   hidden: { opacity: 0 },

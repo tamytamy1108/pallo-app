@@ -7,6 +7,7 @@ import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { WordCard } from '@/components/lesson/word-card';
 import { Appear } from '@/components/ui/appear';
+import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
 import { PText } from '@/components/ui/text';
 import { showToast, showWarnToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -18,6 +19,7 @@ import { readLines, stopSpeaking } from '@/lib/tts';
 
 import { Body, Foot, useRunner } from '../frame';
 import { ModelCard, TopPart } from '../parts';
+import { Passage } from '../passage';
 import { words as countWords, wordRe } from '../text';
 import type { BlindTask, ChooseTask, DuoTask, ExplainTask, ReadTask, ScoreTask } from '../types';
 import { CardHead, Check, FootRow, GoBtn, IMG, MicKey, Msg, NoSpeakToggle, PINK_INK, Rich, SkipBtn, Spk, SUB, sayEn } from '../ui';
@@ -38,30 +40,35 @@ export function ExplainBlock({ task: t }: { task: ExplainTask }) {
     <>
       <Body>
         <TopPart head={t.head} soundOff={rt.soundOff} />
-        <View style={styles.exp}>
-          <PText style={styles.expK} color={Colors.purple}>
-            {t.k}
-          </PText>
-          <PText style={styles.expB}>{t.title}</PText>
-          {t.body ? (
-            <PText style={styles.expP}>
-              <Rich text={t.body} />
+        {t.listen && t.ex?.length ? (
+          // SITUATION 지문: Lv.3 지문 읽기와 같은 모양 (주황 제목 카드 · 전체 듣기 · 속도 · 흰 카드) — 번역이 없어서 한국어 단추는 없어요
+          <Passage kicker="SITUATION" title={t.title} lines={t.ex} withKo={false} soundOff={rt.soundOff} />
+        ) : (
+          <View style={styles.exp}>
+            <PText style={styles.expK} color={Colors.purple}>
+              {t.k}
             </PText>
-          ) : null}
-          {(t.ex ?? []).map(([en, ko], i) => (
-            <View key={i} style={styles.exRow}>
-              <View style={styles.flex}>
-                <PText style={styles.exEn}>{en}</PText>
-                {ko ? (
-                  <PText style={styles.exKo} color={SUB}>
-                    {ko}
-                  </PText>
-                ) : null}
+            <PText style={styles.expB}>{t.title}</PText>
+            {t.body ? (
+              <PText style={styles.expP}>
+                <Rich text={t.body} />
+              </PText>
+            ) : null}
+            {(t.ex ?? []).map(([en, ko], i) => (
+              <View key={i} style={styles.exRow}>
+                <View style={styles.flex}>
+                  <PText style={styles.exEn}>{en}</PText>
+                  {ko ? (
+                    <PText style={styles.exKo} color={SUB}>
+                      {ko}
+                    </PText>
+                  ) : null}
+                </View>
+                <Spk text={en} soundOff={rt.soundOff} />
               </View>
-              <Spk text={en} soundOff={rt.soundOff} />
-            </View>
-          ))}
-        </View>
+            ))}
+          </View>
+        )}
         {t.note ? <Msg text={t.note} /> : null}
       </Body>
       <Foot>
@@ -99,14 +106,20 @@ export function ChooseBlock({ task: t }: { task: ChooseTask }) {
             return (
               <Pressable key={i} onPress={() => tap(i)} accessibilityRole="checkbox" accessibilityState={{ checked: sel }} accessibilityLabel={q.en}>
                 {({ pressed }) => (
-                  <View style={StyleSheet.flatten([styles.opt, sel && styles.optOn, pressed && styles.pressed])}>
-                    <PText style={styles.qn} color={SUB}>{`Q${i + 1}`}</PText>
-                    <PText style={styles.qEn}>{q.en}</PText>
-                    {q.ko ? (
-                      <PText style={styles.qKo} color={SUB}>
-                        {q.ko}
-                      </PText>
-                    ) : null}
+                  <View style={StyleSheet.flatten([styles.opt, styles.optRow, sel && styles.optOn, pressed && styles.pressed])}>
+                    {/* 고르는 표시: 모든 레벨 같은 별 */}
+                    <View style={StyleSheet.flatten([styles.star, sel && styles.starOn])}>
+                      <PText style={styles.starT}>{sel ? '★' : '☆'}</PText>
+                    </View>
+                    <View style={styles.flex}>
+                      <PText style={styles.qn} color={SUB}>{`Q${i + 1}`}</PText>
+                      <PText style={styles.qEn}>{q.en}</PText>
+                      {q.ko ? (
+                        <PText style={styles.qKo} color={SUB}>
+                          {q.ko}
+                        </PText>
+                      ) : null}
+                    </View>
                   </View>
                 )}
               </Pressable>
@@ -472,6 +485,10 @@ export function ReadBlock({ task: t }: { task: ReadTask }) {
 }
 
 const styles = StyleSheet.create({
+  optRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  star: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
+  starOn: { backgroundColor: Colors.yellow },
+  starT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 20 },
   flex: { flex: 1, minWidth: 0 },
   card: { gap: 10 },
   exp: { gap: 6 },
@@ -515,7 +532,7 @@ const styles = StyleSheet.create({
   teamRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   teamI: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   teamT: { flex: 1, fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
-  ta: { minHeight: 70, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, padding: 12, fontFamily: Font.body600, fontSize: 15, lineHeight: 22, color: Colors.ink, textAlignVertical: 'top' },
+  ta: { ...ANSWER_FIELD },
   readKo: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22 },
   chain: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, minHeight: 46 },
   rule: { height: 2, backgroundColor: '#D9D1BF' },
