@@ -83,7 +83,7 @@ export function UnitSummary({ L, ls }: { L: StudyLevel; ls: Lesson }) {
         : d.kind === 'topic'
           ? [
               [`DAILY TOPIC · ${ls.title}`, '질문 6개 · 키워드 12개'],
-              [`TOPIC · ${d.topicTitle}`, '지문 낭독 · USEFUL EXPRESSIONS 6개'],
+              [`JOURNAL TOPIC · ${d.topicTitle}`, '지문 낭독 · USEFUL EXPRESSIONS 6개'],
             ]
           : [
               [`FREE TALK · ${ls.title}`, '질문 5 · SAY IT BETTER 5'],

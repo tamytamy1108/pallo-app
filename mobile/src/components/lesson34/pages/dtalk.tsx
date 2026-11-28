@@ -25,7 +25,7 @@ import { isDone, stepKey } from "@/state/progress";
 
 import { leave34, type StepCtx } from "../finish";
 import { answers, setAns } from "../store";
-import { aiFix, bitOf, notEnglish, nrm, NUDGE, sentN, wordRe, words } from "../text";
+import { aiFix, bitOf, keywordRe, naturalOf, notEnglish, nrm, NUDGE, sentN, words } from "../text";
 import {
   FootRow,
   GoBtn,
@@ -46,7 +46,12 @@ type Msg = {
   en: string;
   ko?: string;
   fixed?: string;
+  /** 고친 갈래 (줄임말 · 맞춤법 · 문법 · 대문자 · 문장부호) */
   why?: string;
+  /** 고친 자리 (cuz → because · thonk → think) */
+  edits?: string;
+  /** 이렇게 말해 봐요 · 더 자연스러운 문장 */
+  better?: string;
   kw?: Record<string, 1>;
 };
 type Mode = "voice" | "write";
@@ -106,6 +111,21 @@ function FbPart({ label, color, bar, items }: { label: string; color: string; ba
       ))}
     </View>
   );
+}
+
+/**
+ * 질문별 '이렇게 답해 봐요' (실제 앱은 AI 가 질문마다 모범 답을 써요 · 여기는 규칙):
+ * 내 답을 교정 → 더 자연스럽게 다듬은 문장 + 이 질문 키워드 중 안 쓴 것 하나의 예문.
+ * 다듬을 곳도 안 쓴 키워드도 없으면 null (이미 좋은 답이에요)
+ */
+function modelOf(q: Lv3Unit["daily"][number], mine: string, D: Lv3Unit) {
+  const fixed = aiFix(mine, D.live).text;
+  const nat = naturalOf(fixed)?.text;
+  const text = nat ?? (fixed !== nrm(mine).trim() ? fixed : "");
+  const said = nrm(mine);
+  const miss = q.kw.map((k) => D.keywords[k]).find(([w]) => !keywordRe(w).test(said));
+  const kw: [string, string] | null = miss ? [miss[0], miss[2]] : null;
+  return text || kw ? { text, kw } : null;
 }
 
 const L3_REACT = [
@@ -189,21 +209,14 @@ export function DailyTalk({
     // 누른 순간 바로 읽어요 (사파리는 누른 뒤 바로 불러야 소리가 나요)
     sayEn(m.en, api.soundOff, 0.95);
   };
-  // 예습 별표로 바로 시작했으면 들어오자마자 첫 인사를 읽어요
+  // 화면이 열리면 AI 의 첫 인사를 한 번 읽어요 (소리 끄기면 안 읽어요 · 질문 고르기부터면 begin 이 읽어요).
+  // 예전엔 같은 일을 하는 효과가 둘이라 두 번째가 첫 번째를 끊었어요 — 아이폰은 그 사이에 소리가 아예 안 날 때가 있어요
   useEffect(() => {
     const first = log[0];
-    if (order && log.length === 1 && first && !first.me) {
-      const tm = setTimeout(() => sayEn(first.en, api.soundOff, 0.95), 300);
-      return () => clearTimeout(tm);
-    }
+    if (!first || first.me) return;
+    const tm = setTimeout(() => sayEn(first.en, api.soundOff, 0.95), 350);
+    return () => clearTimeout(tm);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 들어올 때 한 번만
-  }, []);
-  useEffect(() => {
-    if (log[0]) {
-      const tm = setTimeout(() => sayEn(log[0].en, api.soundOff, 0.95), 250);
-      return () => clearTimeout(tm);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const noPre = !prep ? (
@@ -311,9 +324,13 @@ export function DailyTalk({
   // ---- 대화 끝 · 정리 ----
   if (done) {
     const mine = log.filter((m) => m.me);
-    const usedW = D.keywords.filter(([w]) => used[w]).map(([w]) => w);
-    const tip = D.keywords.find(([w]) => !used[w]);
-    const qa = Q.map((qq, i) => ({ qq, i, raw: (ans[i] ?? []).join(" "), fixed: (fxAns[i] ?? []).join(" ") })).filter((x) => x.raw);
+    const qa = Q.map((qq, i) => ({ qq, i, raw: (ans[i] ?? []).join(" "), fixed: (fxAns[i] ?? []).join(" ") }))
+      .filter((x) => x.raw)
+      .map((x) => ({ ...x, model: modelOf(x.qq, x.fixed || x.raw, D) }));
+    // 키워드는 내가 실제로 쓴 답에서만 세요 (AI 가 칭찬한 말이 아니라)
+    const saidAll = nrm(qa.map((x) => x.raw).join(" "));
+    const usedW = D.keywords.filter(([w]) => keywordRe(w).test(saidAll)).map(([w]) => w);
+    const tip = D.keywords.find(([w]) => !usedW.includes(w));
     const shortN = qa.filter((x) => sentN(x.raw) < 3).length;
     const longest = Math.max(0, ...qa.map((x) => words(x.raw)));
     const whys = [...new Set(fixes.flatMap(([, , w]) => w.split(" / ")))].slice(0, 3);
@@ -385,6 +402,20 @@ export function DailyTalk({
                   <PText style={st.qaFixB}>{x.fixed}</PText>
                 </View>
               ) : null}
+              {x.model ? (
+                <View style={st.qaUp}>
+                  <PText style={st.qaFixK} color={Colors.purple}>
+                    이렇게 답해 봐요
+                  </PText>
+                  {x.model.text ? <PText style={st.qaFixB}>{x.model.text}</PText> : null}
+                  {x.model.kw ? (
+                    <PText style={st.qaUpKw} color={SUB}>
+                      {`‘${x.model.kw[0]}’ 넣어서 한 문장 더 · `}
+                      <PText style={st.qaUpKwB}>{x.model.kw[1]}</PText>
+                    </PText>
+                  ) : null}
+                </View>
+              ) : null}
             </PCard>
           ))}
         </ScrollView>
@@ -418,18 +449,21 @@ export function DailyTalk({
     const msg: Msg = { me: true, en: v, kw: {} };
     const nextUsed = { ...used };
     D.keywords.forEach(([w]) => {
-      if (wordRe(w).test(x)) {
+      if (keywordRe(w).test(x)) {
         nextUsed[w] = 1;
         msg.kw = { ...msg.kw, [w]: 1 };
       }
     });
-    // 답 교정 (오타 · 문법 · 대문자 — 실제 앱은 AI)
+    // 답 교정 (줄임말 · 맞춤법 · 문법 · 대문자 · 문장부호 — 실제 앱은 AI) + 더 자연스러운 문장
     const F = aiFix(v, D.live);
     if (F.changed) {
       msg.fixed = F.text;
-      msg.why = F.why.join(" / ") || "문장 다듬기";
-      setFixes((f) => [...f, [v, F.text, msg.why ?? ""]]);
+      msg.why = F.tags.join(" · ") || "문장 다듬기";
+      msg.edits = F.edits.join(" · ");
+      setFixes((f) => [...f, [v, F.text, F.tags.join(" / ")]]);
     }
+    const N = naturalOf(F.text);
+    if (N) msg.better = N.text;
     setUsed(nextUsed);
     setLog((l) => [...l, msg]);
     setAnsLocal((a) => ({ ...a, [qi]: [...(a[qi] ?? []), v] }));
@@ -595,12 +629,22 @@ export function DailyTalk({
                   {m.en}
                 </PText>
               </View>
-              {m.fixed ? (
+              {m.fixed || m.better ? (
                 <View style={st.fix}>
-                  <PText style={st.fixB}>{m.fixed}</PText>
-                  <PText style={st.fixS} color={SUB}>
-                    {m.why}
-                  </PText>
+                  {m.fixed ? (
+                    <>
+                      <PText style={st.fixB}>{m.fixed}</PText>
+                      <PText style={st.fixS} color={SUB}>
+                        {m.edits ? `${m.why} · ${m.edits}` : m.why}
+                      </PText>
+                    </>
+                  ) : null}
+                  {m.better ? (
+                    <PText style={StyleSheet.flatten([st.fixS, m.fixed ? st.fixUp : null])} color={Colors.purple}>
+                      {"이렇게 말해 봐요 · "}
+                      <PText style={st.fixUpB}>{m.better}</PText>
+                    </PText>
+                  ) : null}
                 </View>
               ) : null}
             </View>
@@ -615,7 +659,7 @@ export function DailyTalk({
               </View>
               <View style={st.flex}>
                 <PText style={st.who} color={SUB}>
-                  PALLO AI
+                  팔로로
                 </PText>
                 <View style={st.aiB}>
                   <PText style={st.msgT}>{m.en}</PText>
@@ -800,6 +844,9 @@ const st = StyleSheet.create({
   qaFix: { paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, backgroundColor: "#EAF6E7", gap: 2 },
   qaFixK: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16 },
   qaFixB: { fontFamily: Font.body800, fontSize: 14.5, lineHeight: 21.75 },
+  qaUp: { paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, backgroundColor: "#F1ECFB", gap: 2 },
+  qaUpKw: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17, marginTop: 2 },
+  qaUpKwB: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17, color: Colors.ink },
   kw: { paddingTop: 4 },
   kwRow: { flexDirection: "row", alignItems: "baseline", gap: 6 },
   kwB: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19 },
@@ -881,6 +928,8 @@ const st = StyleSheet.create({
     color: "#1D6B3B",
   },
   fixS: { fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16 },
+  fixUp: { marginTop: 4 },
+  fixUpB: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17, color: Colors.ink },
   more: { gap: 6 },
   moreK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   moreRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },

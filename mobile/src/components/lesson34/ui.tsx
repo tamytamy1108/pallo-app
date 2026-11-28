@@ -137,8 +137,9 @@ export function AskBubble({ ask, soundOff }: { ask: Ask; soundOff: boolean }) {
             <Spk text={ask.en} soundOff={soundOff} />
           </View>
         </View>
-        {/* 꼬리: 흰 삼각형이 말풍선 테두리를 덮고, 두 선 끝이 테두리 한가운데에서 만나 하나로 이어져요 */}
-        <Svg pointerEvents="none" width={16} height={24} viewBox="0 0 16 24" style={s.tail}>
+        {/* 꼬리: 흰 삼각형이 말풍선 테두리를 덮고, 두 선 끝이 테두리 한가운데에서 만나 하나로 이어져요
+            · 선 두께 · 둥근 끝이 잘리지 않게 사방 2pt 여유를 둔 viewBox (-2 -2) */}
+        <Svg pointerEvents="none" width={20} height={28} viewBox="-2 -2 20 28" style={s.tail}>
           <Path d="M15 -1 L2 12 L15 25 Z" fill={Colors.white} />
           <Path d="M12 0.5 L1.8 12 L12 23.5" fill="none" stroke={Colors.ink} strokeWidth={2} strokeLinejoin="round" strokeLinecap="butt" />
         </Svg>
@@ -455,7 +456,7 @@ export const s = StyleSheet.create({
   pavT: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16 },
   bubWrap: { flex: 1, minWidth: 0, marginBottom: 28 },
   bub: { paddingVertical: 12, paddingLeft: 14, paddingRight: 52, borderWidth: 2, borderColor: Colors.ink, borderRadius: 20, backgroundColor: Colors.white, boxShadow: `3px 3px 0px ${Colors.ink}` },
-  tail: { position: 'absolute', zIndex: 2, left: -11, bottom: 14 },
+  tail: { position: 'absolute', zIndex: 2, left: -13, bottom: 12, overflow: 'visible' },
   bubEn: { fontFamily: Font.body900, fontSize: 17, lineHeight: 23.8, letterSpacing: -0.2 },
   bubKo: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18.1, marginTop: 6 },
   bubSpk: { position: 'absolute', top: 10, right: 10 },
@@ -503,8 +504,9 @@ export const s = StyleSheet.create({
   mkT: { fontFamily: Font.body900, fontSize: 15.5, lineHeight: 22 },
   mkCombo: { fontFamily: Font.display, fontSize: 12, lineHeight: 16, marginLeft: 'auto' },
   wave: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  end: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 8, marginBottom: 18 },
-  endImg: { width: 88, height: 82 },
+  // 독해 질문 정답 띠(lesson/feedback-band)와 같은 크기로 — 띠가 두꺼워 보이지 않게
+  end: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 4, marginBottom: 12 },
+  endImg: { width: 88, height: 70, marginBottom: -2 },
   endTitle: { fontFamily: Font.display, fontSize: 22, lineHeight: 26.4, letterSpacing: -0.4 },
   endSub: { marginTop: 2, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18.75 },
   row: { flexDirection: 'row', gap: 10 },

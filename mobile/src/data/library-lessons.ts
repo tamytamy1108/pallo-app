@@ -98,7 +98,7 @@ export const STUDY_LEVELS: StudyLevel[] = [
     kind: "topic",
     about: "DAILY TOPIC · AI 대화 · 지문 · 표현",
     lessons: [
-      {"no":101,"title":"The Present","sub":"DAILY TOPIC - The Present · JOURNAL TOPIC Forgotten Name","data":{"kind":"topic","topicTitle":"Forgotten Name","pdf":{"path":"assets/lv3-101-the-present.pdf","name":"PALLO Lv.3 #101 The Present.pdf","size":"748KB · 2쪽"}}},
+      {"no":101,"title":"The Present","sub":"DAILY TOPIC · The Present / JOURNAL TOPIC · Forgotten Name","data":{"kind":"topic","topicTitle":"Forgotten Name","pdf":{"path":"assets/lv3-101-the-present.pdf","name":"PALLO Lv.3 #101 The Present.pdf","size":"748KB · 2쪽"}}},
       {"no":102,"title":"Activities","sub":"JOURNAL TOPIC · Digital detox"},
       {"no":103,"title":"Hometowns","sub":"JOURNAL TOPIC · Fan Culture"},
       {"no":104,"title":"Health","sub":"DAILY TOPIC · Health"},
