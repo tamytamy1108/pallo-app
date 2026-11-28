@@ -136,6 +136,8 @@ export type PickTask = {
   ans: number;
   ox?: boolean;
   explain?: string;
+  /** 정답 설명 아래 흰 예문 카드: 앞 · 형광펜 칠할 단어 · 뒤 · 해석 (예: I am [glad]. · 나는 기뻐요) */
+  explainEx?: { pre: string; hl: string; post: string; ko: string };
   /** 전구 힌트: 답하기 전에 눌러 보는 설명 (정답은 말하지 않아요) */
   hint?: string;
   limit?: number;

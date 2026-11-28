@@ -21,6 +21,7 @@ export function FeedbackBand({
   ko,
   soundOff = false,
   say,
+  extra,
   children,
 }: {
   kind: 'good' | 'bad' | 'retry';
@@ -28,6 +29,8 @@ export function FeedbackBand({
   ko: string;
   soundOff?: boolean;
   say?: () => void;
+  /** 설명 아래 덧붙이는 것 (예: 품사 고르기 예문 카드) */
+  extra?: ReactNode;
   children?: ReactNode;
 }) {
   const good = kind === 'good';
@@ -47,6 +50,7 @@ export function FeedbackBand({
               {ko}
             </PText>
           ) : null}
+          {extra}
         </View>
         {say && !soundOff ? <SpeakerButton onPress={say} /> : null}
       </FadeUp>
