@@ -32,6 +32,8 @@ const SPEEDS: [string, number][] = [
 
 /** 예습 ② JOURNAL 지문 읽기 (프로토타입 STEP_VIEW.tread · 말하지 않아요 · 듣고 읽기만) */
 export function TopicRead({ D, api }: P) {
+  const { progress } = api;
+  useEffect(() => progress(0, 1), [progress]);
   const T = D.topic;
   const [noKo, setNoKo] = useState(false);
   // 읽기 속도: 느리게 · 보통 · 빠르게 (누를 때마다 바뀌어요 · 다음 줄부터 적용)
@@ -144,6 +146,9 @@ export function TopicRead({ D, api }: P) {
 export function Pick6({ ctx, D, api }: P) {
   const key = stepKey(ctx.lv, ctx.unit, 'pick6');
   const sel = ((useAnswers().ans[key]?.[0] as number[] | undefined) ?? []).filter((i) => i != null);
+  // 위 막대: 별표한 질문 수 / 3
+  const { progress } = api;
+  useEffect(() => progress(Math.min(sel.length, 3), 3), [progress, sel.length]);
   const tap = (i: number) => {
     if (sel.includes(i)) setAns(key, [sel.filter((x) => x !== i)]);
     else if (sel.length >= 3) {
@@ -207,6 +212,10 @@ export function BeforeAfter({ ctx, D, api }: P) {
     return Array.isArray(a) ? a : [];
   });
   const [out, setOut] = useState<null | { a: string[] }>(null);
+  // 위 막대: 다시 답한 질문 수 / 질문 수 (비교하면 다 찬 막대)
+  const { progress } = api;
+  const nAfter = idx.filter((i) => (after[i] ?? '').trim()).length;
+  useEffect(() => progress(out ? idx.length : Math.min(nAfter, idx.length), idx.length), [progress, out, nAfter, idx.length]);
   const write = (i: number, v: string) => {
     const a = [...after];
     a[i] = v;

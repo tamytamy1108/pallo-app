@@ -7,7 +7,6 @@ import { Pressable } from '@/components/ui/pressable';
 import { SentenceCard } from '@/components/lesson/bubbles';
 import { CheckIcon } from '@/components/lesson/icons';
 import { LessonModal } from '@/components/lesson/lesson-modal';
-import { ProgressBar } from '@/components/lesson/lesson-top';
 import { BulbButton, GhostButton, MicButton, ModeTabs, YellowButton, type AnswerMode } from '@/components/lesson/lesson-ui';
 import { Peek } from '@/components/lesson/peek';
 import { StudyLayout } from '@/components/lesson/study-layout';
@@ -51,7 +50,7 @@ export function QuizView({ D, skey, source, onFinish, onLeave }: { D: LessonData
   const [quit, setQuit] = useState(false);
   const [footH, setFootH] = useState(0);
   const [peek, setPeek] = useState<{ n: number; line: [string, string] } | null>(null);
-  const [answered, setAnswered] = useState(false);
+  const [, setAnswered] = useState(false);
   const n = st.order.length;
   const finished = st.i >= n;
 
@@ -75,20 +74,12 @@ export function QuizView({ D, skey, source, onFinish, onLeave }: { D: LessonData
   return (
     <View style={styles.flex}>
       <StudyTop
+        title="스피킹 퀴즈"
+        done={finished ? n : st.i}
+        total={n}
         soundOff={sound.soundOff}
         onToggleSound={sound.toggle}
         onClose={() => (finished ? onLeave() : setQuit(true))}
-        center={
-          finished ? undefined : (
-            <>
-              <ProgressBar value={(st.i + (answered ? 1 : 0)) / n} />
-              <PText style={styles.count}>
-                {st.i + 1}/{n}
-              </PText>
-            </>
-          )
-        }
-        title="스피킹 퀴즈"
       />
       {finished ? (
         <StudyLayout
@@ -392,7 +383,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', gap: 10 },
   bodyTop: { paddingTop: 26 },
-  count: { fontFamily: Font.display, fontSize: 13, lineHeight: 17 },
   kick2: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   qc: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, overflow: 'hidden', boxShadow: '4px 4px 0 #1E1A2B' },
   qcTop: { paddingVertical: 14, paddingHorizontal: 16 },

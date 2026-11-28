@@ -165,7 +165,7 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
 
   return (
     <View style={styles.flex}>
-      <StudyTop title="My Story" soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => setQuit(true)} />
+      <StudyTop title="My Story" done={St.qs.filter((_, i) => (sv.a[i] ?? '').trim()).length} total={St.qs.length} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => setQuit(true)} />
       <StudyLayout foot={foot} scrollRef={scroll}>
         <PText style={styles.intro} color={Colors.inkSub}>
           {St.ask} 질문마다 키워드만 적으면, 키워드로 내 이야기 문단을 만들어 줘요. 그 문단으로 스터디에서 말해요.

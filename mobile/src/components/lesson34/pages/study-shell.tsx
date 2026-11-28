@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
@@ -6,22 +6,31 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 import { DevSkip } from '@/components/dev-skip';
 import { Pressable } from '@/components/ui/pressable';
 import { CloseIcon, SpeakerIcon } from '@/components/lesson/icons';
+import { COUNT, ProgressBar } from '@/components/lesson/lesson-top';
 import { PText } from '@/components/ui/text';
-import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { stopSpeaking } from '@/lib/tts';
 
 import { leave34, useSoundToggle, useStepFinish, type StepCtx } from '../finish';
 
-export type PageApi = { soundOff: boolean; finish: (score?: { right: number; total: number } | null) => void };
+export type PageApi = {
+  soundOff: boolean;
+  finish: (score?: { right: number; total: number } | null) => void;
+  /** 위 진행 막대: 끝낸 수 · 전체 수 (다 끝내면 done = total) */
+  progress: (done: number, total: number) => void;
+};
 
 /**
- * 단계 화면 틀 (프로토타입 #study 위 줄): 왼쪽 X · 가운데 단계 이름 · 오른쪽 소리 버튼.
+ * 단계 화면 틀: 위 줄은 문제 진행기와 같아요 — 왼쪽 X · 진행 막대 · n/N · 오른쪽 소리 버튼 (단계 이름은 화면 읽기에만).
+ * 화면마다 api.progress(끝낸 수, 전체 수) 로 막대를 채워요.
  * 내용은 children(api) — 다 하면 api.finish() 로 축하 화면.
  */
 export function StudyShell({ ctx, title, children }: { ctx: StepCtx; title: string; children: (api: PageApi) => ReactNode }) {
   const { soundOff, toggleSound } = useSoundToggle();
   const { finish, celebrate } = useStepFinish(ctx);
+  const [prog, setProg] = useState({ done: 0, total: 1 });
+  const progress = useCallback((done: number, total: number) => setProg((p) => (p.done === done && p.total === total ? p : { done, total })), []);
+  const n = Math.max(1, prog.total);
   // 다 하면 읽던 소리부터 멈추고 축하 화면으로
   const finishQuiet: PageApi['finish'] = (sc) => {
     stopSpeaking();
@@ -29,12 +38,13 @@ export function StudyShell({ ctx, title, children }: { ctx: StepCtx; title: stri
   };
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={styles.top}>
+      <View style={styles.top} accessibilityLabel={title}>
         <Pressable onPress={leave34} accessibilityRole="button" accessibilityLabel="닫기" style={styles.icon} hitSlop={6}>
           <CloseIcon />
         </Pressable>
-        <PText style={styles.title} numberOfLines={1}>
-          {title}
+        <ProgressBar value={prog.done / n} />
+        <PText style={styles.count}>
+          {Math.min(prog.done + 1, n)}/{n}
         </PText>
         <Pressable
           onPress={toggleSound}
@@ -46,7 +56,7 @@ export function StudyShell({ ctx, title, children }: { ctx: StepCtx; title: stri
           <SpeakerIcon off={soundOff} color={soundOff ? '#5B4BA8' : Colors.ink} />
         </Pressable>
       </View>
-      <View style={styles.flex}>{children({ soundOff, finish: finishQuiet })}</View>
+      <View style={styles.flex}>{children({ soundOff, finish: finishQuiet, progress })}</View>
       {!celebrate ? <DevSkip onFinish={() => finishQuiet(null)} /> : null}
       {celebrate}
     </SafeAreaView>
@@ -56,8 +66,8 @@ export function StudyShell({ ctx, title, children }: { ctx: StepCtx; title: stri
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
   flex: { flex: 1 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 },
-  icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 4 },
+  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   off: { backgroundColor: '#E6DEFA' },
-  title: { flex: 1, textAlign: 'center', fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
+  count: COUNT,
 });

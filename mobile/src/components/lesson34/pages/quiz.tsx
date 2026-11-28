@@ -144,6 +144,8 @@ export function SpeakQuiz({ ctx, items, api }: { ctx: StepCtx; items: SpeakItem[
     setPut([]);
   };
 
+  const { progress } = api;
+  useEffect(() => progress(Math.min(i, order.length), order.length), [progress, i, order.length]);
   if (i >= order.length) return <QuizResult items={items} log={log} right={right} api={api} source={ctx.source} />;
 
   // 힌트 단추: Lv.1 · 2 와 같은 노란 전구 (모드 탭 줄 오른쪽 끝 · 아래 칸을 얇게) · 누를 때마다 한 단계씩
@@ -163,12 +165,6 @@ export function SpeakQuiz({ ctx, items, api }: { ctx: StepCtx; items: SpeakItem[
   return (
     <>
       <ScrollView ref={scroll} style={st.flex} contentContainerStyle={st.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <View style={st.top}>
-          <View style={st.bar}>
-            <View style={StyleSheet.flatten([st.fill, { width: `${((i + (res ? 1 : 0)) / order.length) * 100}%` }])} />
-          </View>
-          <PText style={st.count}>{`${i + 1}/${order.length}`}</PText>
-        </View>
         <PCard style={st.qc}>
           <PText style={st.prompt}>{it.ko}</PText>
           <View style={st.slots}>
@@ -394,10 +390,6 @@ const st = StyleSheet.create({
   bold: { fontFamily: Font.body900 },
   // 아래 칸 위 흐림(28)에 마지막 줄 카드가 가리지 않게 넉넉히
   body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 44, gap: 12 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  bar: { flex: 1, height: 16, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, backgroundColor: '#F1EBDC', overflow: 'hidden' },
-  fill: { height: '100%', backgroundColor: Colors.yellow },
-  count: { fontFamily: Font.display, fontSize: 13, lineHeight: 17 },
   qc: { paddingTop: 12, paddingHorizontal: 16, paddingBottom: 16, gap: 10 },
   prompt: { fontFamily: Font.body900, fontSize: 20, lineHeight: 28 },
   slots: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
