@@ -16,6 +16,7 @@ import { haptic, sfx } from '@/lib/feedback';
 import { shuffled } from '@/lib/words';
 import { getBest, setBest } from '@/state/progress';
 import { MarkStats } from '@/components/lesson/mark-stats';
+import { StageCard } from '@/components/lesson/celebrate';
 
 /**
  * 짝 맞추기 타임어택 (프로토타입 TKV.match): 표현 ↔ 뜻, 30초 · 연속으로 맞히면 콤보 · 최고 기록.
@@ -215,10 +216,7 @@ function MatchResult({
         </View>
       }>
       <View style={styles.res}>
-        <Image source={all ? require('@/assets/characters/c-upright-yellow.png') : require('@/assets/characters/c-tilted-yellow.png')} style={all ? styles.resChar : styles.resCharTilt} contentFit="contain" />
-        <PText style={styles.rn} accessibilityLabel={`${nDone} / ${N}`}>
-          <Count to={nDone} delay={350} /> / {N}
-        </PText>
+        <StageCard title={`${nDone} / ${N}`} sub={all ? '짝을 다 맞혔어요' : '시간이 끝났어요'} />
         <MarkStats
           items={[
             { key: 'sec', tone: 'sky', value: all ? <><Count to={sec} delay={470} />초</> : '시간 끝', label: '걸린 시간' },

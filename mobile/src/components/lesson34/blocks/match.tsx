@@ -4,7 +4,6 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 
 import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
-import { Appear } from '@/components/ui/appear';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -16,8 +15,8 @@ import { answers, setBest } from '../store';
 import { shuffle } from '../text';
 import type { MatchTask } from '../types';
 import { EndMsg, EndNote, FootRow, GoBtn, Msg, SkipBtn, SUB } from '../ui';
-import { HopStage, useCountUp } from './match-result-fx';
 import { MarkStats } from '@/components/lesson/mark-stats';
+import { StageCard } from '@/components/lesson/celebrate';
 
 /**
  * 짝 맞추기 타임어택 (프로토타입 TKV.match): 왼쪽 영어 → 오른쪽 뜻. 30초 · 콤보 · 최고 기록.
@@ -216,7 +215,6 @@ function MatchResult({ task, nDone, used, best, miss, onAgain }: { task: MatchTa
     sfx(all ? 'correct' : 'wrong');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const count = useCountUp(nDone, 150, 600);
   const [title, msg] =
     all && prev && sec < prev
       ? [`${sec}초 신기록!`, `지난 기록 ${prev}초를 깼어요`]
@@ -229,14 +227,7 @@ function MatchResult({ task, nDone, used, best, miss, onAgain }: { task: MatchTa
     <>
       <Body>
         <View style={styles.res}>
-          {/* res 가 가운데 정렬이라 감싸개가 내용 폭(0)으로 줄어요 → 꽉 채워야 무대(width 100%)가 보여요 */}
-          <Appear kind="tkRise" style={styles.stageWrap}>
-            <HopStage good={all} />
-          </Appear>
-          <View style={styles.score} accessibilityLabel={`${N}짝 중 ${nDone}짝`}>
-            <PText style={styles.rn}>{count}</PText>
-            <PText style={styles.rnOf} color={SUB}>{`/ ${N}`}</PText>
-          </View>
+          <StageCard title={`${nDone} / ${N}`} sub={all ? '짝을 다 맞혔어요' : '시간이 끝났어요'} />
           <MarkStats
             delay={500}
             items={[

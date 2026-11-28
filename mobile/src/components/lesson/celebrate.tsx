@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -153,7 +153,7 @@ export function Celebrate({
   return (
     <LayerModal visible={visible} animationType="fade" onRequestClose={onHome} statusBarTranslucent>
       <View style={StyleSheet.flatten([styles.root, { backgroundColor: full ? look.bg : Colors.cream, paddingTop: 16 + insets.top, paddingBottom: 22 + insets.bottom }])}>
-        {result.where ? <WhereBar where={result.where} dark={full && look.dark} nowColor={full && look.bg === Colors.yellow ? Colors.white : Colors.yellow} /> : null}
+        {result.where && full ? <WhereBar where={result.where} dark={full && look.dark} nowColor={full && look.bg === Colors.yellow ? Colors.white : Colors.yellow} /> : null}
         <StageView tier={tier} look={look} full={full} topInset={16 + insets.top}>
           <Rise delay={380} style={styles.words}>
             <PText style={styles.title} color={look.text} accessibilityRole="header">
@@ -213,6 +213,30 @@ export function Celebrate({
   );
 }
 
+/**
+ * 단계 안 결과 화면의 무대 칸 (축하 ① 단계 완료와 같은 모양 · 배경은 민트).
+ * 조명 · 분홍 바닥 · 팔로 통통 + 왼쪽 위 제목(점수) · 한 줄. 숫자 칸(MarkStats)은 칸 아래에 따로 둬요.
+ */
+export function StageCard({ title, sub, height = 300, bg = '#CDEBD0' }: { title: string; sub?: string; height?: number; bg?: string }) {
+  const look: Look = { bg, text: Colors.ink, light: '#FFFFFF', purple: false, dark: false };
+  return (
+    <View style={{ height, alignSelf: 'stretch' }}>
+      <StageView tier="step" look={look} full={false} topInset={0}>
+        <Rise delay={200} style={styles.words}>
+          <PText style={styles.title} color={look.text} accessibilityRole="header">
+            {title}
+          </PText>
+          {sub ? (
+            <PText style={styles.sub} color={look.text}>
+              {sub}
+            </PText>
+          ) : null}
+        </Rise>
+      </StageView>
+    </View>
+  );
+}
+
 /** 지금 어디 바: 구역마다 이름 + 단계 칸 (끝냄 보라 · 지금 노랑(노랑 무대에선 흰색) · 안 함 빈 칸 · 건너뜀 연보라) */
 function WhereBar({ where, dark, nowColor }: { where: CelebrateWhere; dark: boolean; nowColor: string }) {
   const line = dark ? Colors.white : Colors.ink;
@@ -257,16 +281,19 @@ function Rewards({ result, look }: { result: CelebrateResult; look: Look }) {
   const subC = look.dark ? '#C9BDF0' : '#3A3450';
   const hi = look.dark ? 'rgba(255,226,0,0.5)' : look.bg === Colors.yellow ? Colors.white : Colors.yellow;
   const soft = look.dark ? 'rgba(255,255,255,0.22)' : 'rgba(30,26,43,0.14)';
+  // 숫자는 0부터 차오르고, 오늘 목표는 다 차면 '달성!'으로 바뀌어요
+  const pts = useCount(result.points, 900, 800);
+  const goal = useCount(gd, 1150, 600);
   const items: { k: string; num: string; label: string; mark: string; a11y: string }[] = [];
-  if (result.points) items.push({ k: 'pt', num: `+${result.points}P`, label: '포인트', mark: hi, a11y: `포인트 ${result.points}` });
-  if (result.goalTotal) items.push({ k: 'gl', num: full ? '달성!' : `${gd}/${result.goalTotal}`, label: '오늘 목표', mark: soft, a11y: `오늘 목표 ${gd}/${result.goalTotal}` });
+  if (result.points) items.push({ k: 'pt', num: `+${pts}P`, label: '포인트', mark: hi, a11y: `포인트 ${result.points}` });
+  if (result.goalTotal) items.push({ k: 'gl', num: full && goal >= gd ? '달성!' : `${goal}/${result.goalTotal}`, label: '오늘 목표', mark: soft, a11y: `오늘 목표 ${gd}/${result.goalTotal}` });
   if (result.badge) items.push({ k: 'bd', num: result.badge.replace(/\s*배지$/, ''), label: '배지', mark: soft, a11y: result.badge });
   return (
     <View style={styles.marks}>
-      {items.map((it) => (
+      {items.map((it, i) => (
         <View key={it.k} style={styles.markItem} accessibilityLabel={it.a11y}>
           <View>
-            <View style={[styles.markLine, { backgroundColor: it.mark }]} />
+            <Sweep delay={850 + i * 180} color={it.mark} />
             <PText style={styles.markNum} color={numC}>
               {it.num}
             </PText>
@@ -278,6 +305,36 @@ function Rewards({ result, look }: { result: CelebrateResult; look: Look }) {
       ))}
     </View>
   );
+}
+
+/** 형광펜 밑줄이 왼쪽에서 오른쪽으로 쓱 그어져요 */
+function Sweep({ delay, color }: { delay: number; color: string }) {
+  const still = useReducedMotion();
+  const p = useSharedValue(still ? 1 : 0);
+  useEffect(() => {
+    if (!still) p.set(withDelay(delay, withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) })));
+  }, [still, delay, p]);
+  const a = useAnimatedStyle(() => ({ transform: [{ scaleX: p.get() }] }));
+  return <Animated.View style={[styles.markLine, { backgroundColor: color }, a]} />;
+}
+
+/** 0부터 숫자를 세어 올려요 (delay 뒤 dur 동안 · 끝으로 갈수록 천천히) */
+function useCount(to: number, delay: number, dur: number) {
+  const still = useReducedMotion();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (still || !to) return;
+    let raf = 0;
+    const t0 = Date.now() + delay;
+    const step = () => {
+      const k = Math.min(1, Math.max(0, (Date.now() - t0) / dur));
+      setN(Math.round(to * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to, delay, dur, still]);
+  return still || !to ? to : n;
 }
 
 /**
@@ -300,7 +357,8 @@ function StageView({ tier, look, full, topInset, children }: { tier: CelebrateTi
     <View style={[styles.stage, !full && [styles.stageCard, { backgroundColor: look.bg }]]} onLayout={onLayout}>
       {box ? (
         <>
-          <Svg pointerEvents="none" style={{ position: 'absolute', left: (box.w - lw) / 2, top: lightTop }} width={lw} height={lh} viewBox="0 0 100 100" preserveAspectRatio="none">
+          <SpotLight style={{ position: 'absolute', left: (box.w - lw) / 2, top: lightTop, width: lw, height: lh }}>
+          <Svg pointerEvents="none" width={lw} height={lh} viewBox="0 0 100 100" preserveAspectRatio="none">
             <Defs>
               <LinearGradient id="stageLight" x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0" stopColor={look.light} stopOpacity={0.6} />
@@ -309,6 +367,7 @@ function StageView({ tier, look, full, topInset, children }: { tier: CelebrateTi
             </Defs>
             <Polygon points="38,0 62,0 100,100 0,100" fill="url(#stageLight)" />
           </Svg>
+          </SpotLight>
           {tier === 'level' ? (
             <Pills box={box} floorY={floorY} />
           ) : (
@@ -341,6 +400,28 @@ function Floor({ look, box, floorY, card }: { look: Look; box: { w: number; h: n
   );
 }
 
+/** 조명: 탁 켜진 뒤(0.5초) 숨 쉬듯 살짝 밝아졌다 어두워져요 */
+function SpotLight({ style, children }: { style: ViewStyle; children: ReactNode }) {
+  const still = useReducedMotion();
+  const on = useSharedValue(still ? 1 : 0);
+  const pulse = useSharedValue(0);
+  useEffect(() => {
+    if (still) return;
+    on.set(withDelay(120, withSequence(withTiming(0.55, { duration: 90 }), withTiming(0.25, { duration: 90 }), withTiming(1, { duration: 320 }))));
+    pulse.set(withDelay(900, withRepeat(withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.sin) }), -1, true)));
+    return () => {
+      cancelAnimation(on);
+      cancelAnimation(pulse);
+    };
+  }, [still, on, pulse]);
+  const a = useAnimatedStyle(() => ({ opacity: on.get() * (1 - 0.18 * pulse.get()) }));
+  return (
+    <Animated.View pointerEvents="none" style={[style, a]}>
+      {children}
+    </Animated.View>
+  );
+}
+
 /** 레벨 완료의 흰 발판 3개 (지금 타임어택 결과의 발판) */
 function Pills({ box, floorY }: { box: { w: number; h: number }; floorY: number }) {
   const pw = box.w * 0.24;
@@ -368,14 +449,31 @@ function Performer({ tier, look, box, floorY, charW }: { tier: CelebrateTier; lo
 /** 제자리에서 통통 (1.4초마다) */
 function Bob({ src, left, top, w, h, still }: { src: number; left: number; top: number; w: number; h: number; still: boolean }) {
   const p = useSharedValue(0);
+  // 들어올 때: 위에서 톡 떨어져 납작하게 착지한 뒤 통통
+  const drop = useSharedValue(still ? 1 : 0);
   useEffect(() => {
     if (still) return;
-    p.set(withDelay(500, withRepeat(withTiming(1, { duration: 1400, easing: Easing.linear }), -1, false)));
-    return () => cancelAnimation(p);
-  }, [still, p]);
+    drop.set(withDelay(250, withTiming(1, { duration: 650, easing: Easing.linear })));
+    p.set(withDelay(1100, withRepeat(withTiming(1, { duration: 1400, easing: Easing.linear }), -1, false)));
+    return () => {
+      cancelAnimation(p);
+      cancelAnimation(drop);
+    };
+  }, [still, p, drop]);
   const a = useAnimatedStyle(() => {
     const t = p.get();
-    return { transform: [{ translateY: kfc(t, [0, 30, 55, 70, 100], [0, -h * 0.16, 0, 0, 0], BOB_EASE) }, { scaleX: kfc(t, [0, 55, 62, 70, 100], [1, 1, 1.07, 1, 1], BOB_EASE) }, { scaleY: kfc(t, [0, 55, 62, 70, 100], [1, 1, 0.92, 1, 1], BOB_EASE) }] };
+    const d = drop.get();
+    const dy = kfc(d, [0, 55, 75, 100], [-h * 1.6, 0, 0, 0], DROP_EASE);
+    const sx = kfc(d, [0, 55, 68, 84, 100], [0.9, 1.16, 0.95, 1.03, 1], BOB_EASE);
+    const sy = kfc(d, [0, 55, 68, 84, 100], [1.1, 0.82, 1.06, 0.98, 1], BOB_EASE);
+    return {
+      opacity: Math.min(1, d * 4),
+      transform: [
+        { translateY: dy + kfc(t, [0, 30, 55, 70, 100], [0, -h * 0.16, 0, 0, 0], BOB_EASE) },
+        { scaleX: sx * kfc(t, [0, 55, 62, 70, 100], [1, 1, 1.07, 1, 1], BOB_EASE) },
+        { scaleY: sy * kfc(t, [0, 55, 62, 70, 100], [1, 1, 0.92, 1, 1], BOB_EASE) },
+      ],
+    };
   });
   return (
     <Animated.View pointerEvents="none" style={[styles.performer, { left, top, width: w, height: h }, a]}>
@@ -384,6 +482,7 @@ function Bob({ src, left, top, w, h, still }: { src: number; left: number; top: 
   );
 }
 const BOB_EASE = Easing.bezierFn(0.42, 0, 0.58, 1);
+const DROP_EASE = Easing.bezierFn(0.55, 0, 0.9, 0.6);
 
 /** 발판 세 개 사이를 왼쪽 → 가운데 → 오른쪽 → 돌아서 다시 (3.2초) */
 function Hopper({ src, left, top, w, h, span, still }: { src: number; left: number; top: number; w: number; h: number; span: number; still: boolean }) {
@@ -599,7 +698,7 @@ const styles = StyleSheet.create({
   rewards: { position: 'absolute', left: 20, right: 16, bottom: 18, zIndex: 3 },
   marks: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: 20 },
   markItem: { gap: 2 },
-  markLine: { position: 'absolute', left: -3, right: -3, bottom: 3, height: 12, borderRadius: 3 },
+  markLine: { position: 'absolute', left: -3, right: -3, bottom: 3, height: 12, borderRadius: 3, transformOrigin: 'left' },
   markNum: { fontFamily: Font.display, fontSize: 22, lineHeight: 28 },
   markLabel: { fontFamily: Font.body800, fontSize: 12, lineHeight: 16 },
   where: { gap: 4 },
