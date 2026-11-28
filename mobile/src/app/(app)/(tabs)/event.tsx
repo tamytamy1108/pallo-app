@@ -111,12 +111,12 @@ export default function EventScreen() {
           </ScrollLock>
         </View>
       </ScrollView>
-      {/* 오픈하기: 라운지 + 버튼과 같은 자리 · 멤버는 제안서, 프로 · 매니저는 바로 열기(관리자 화면이라 나중에) */}
+      {/* 오픈하기: 라운지 + 버튼과 같은 자리 · 멤버는 제안서, 지점 관리자는 바로 열기 (events/propose?open=1) */}
       <SafeAreaInsetsContext.Consumer>
         {(insets) => (
           <Animated.View pointerEvents={fab.hidden ? 'none' : 'box-none'} style={[styles.fabAt, { bottom: Math.max(insets?.bottom ?? 0, 12) + 62 + 32 }, fab.style]}>
             <Pressable
-              onPress={() => guardMember(() => router.push('/events/propose'), '이벤트를 제안하려면')}
+              onPress={() => (staff ? router.push('/events/propose?open=1') : guardMember(() => router.push('/events/propose'), '이벤트를 제안하려면'))}
               accessibilityRole="button"
               accessibilityLabel={staff ? '이벤트 오픈하기' : '이벤트 제안하기'}
               style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}>
