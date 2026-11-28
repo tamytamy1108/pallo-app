@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { AnswerTask } from '@/components/lesson/answer-task';
 import { BuildTask } from '@/components/lesson/build-task';
 import { LessonModal } from '@/components/lesson/lesson-modal';
+import { DevSkip } from '@/components/dev-skip';
 import { LessonTop } from '@/components/lesson/lesson-top';
 import { Kicker } from '@/components/lesson/lesson-ui';
 import { MatchTask } from '@/components/lesson/match-task';
@@ -199,6 +200,7 @@ export function TaskRunner({
           goTo(0);
         }}
       />
+      <DevSkip onNext={() => (i + 1 >= tasks.length ? finish() : goTo(i + 1))} onFinish={finish} />
     </View>
   );
 }

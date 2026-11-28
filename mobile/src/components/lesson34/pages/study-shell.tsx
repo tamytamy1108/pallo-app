@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
+
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
+import { DevSkip } from '@/components/dev-skip';
 import { Pressable } from '@/components/ui/pressable';
 import { CloseIcon, SpeakerIcon } from '@/components/lesson/icons';
 import { PText } from '@/components/ui/text';
@@ -45,6 +47,7 @@ export function StudyShell({ ctx, title, children }: { ctx: StepCtx; title: stri
         </Pressable>
       </View>
       <View style={styles.flex}>{children({ soundOff, finish: finishQuiet })}</View>
+      {!celebrate ? <DevSkip onFinish={() => finishQuiet(null)} /> : null}
       {celebrate}
     </SafeAreaView>
   );

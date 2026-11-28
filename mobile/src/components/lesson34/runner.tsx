@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
+import { DevSkip } from '@/components/dev-skip';
 import { LessonTop } from '@/components/lesson/lesson-top';
 import { Peek } from '@/components/lesson/peek';
 import { ConfirmDialog } from '@/components/ui/dialog';
@@ -185,6 +186,7 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
           setAskResume(false);
         }}
       />
+      {!finished ? <DevSkip onNext={next} onFinish={done} /> : null}
       {celebrate}
     </SafeAreaView>
   );
