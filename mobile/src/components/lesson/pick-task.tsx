@@ -61,7 +61,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
     </View>
   ) : null;
   const foot = done ? (
-    <FeedbackBand kind={right ? 'good' : 'bad'} en={right ? rx[0] : '정답은 이거예요'} ko={t.explain ?? (right ? '정답이에요' : `정답 · ${P[t.ans] ?? ''}`)} soundOff={soundOff} say={right && t.ans >= 0 ? () => say(P[t.ans]) : undefined}>
+    <FeedbackBand kind={right ? 'good' : 'bad'} en={right ? rx[0] : '정답은 이거예요'} ko={t.explain ?? (right ? '정답이에요' : `정답 · ${P[t.ans] ?? ''}`)} soundOff={soundOff} say={right && t.ans >= 0 ? () => say(P[t.ans]) : undefined} extra={t.explainEx ? <ExCard ex={t.explainEx} /> : null}>
       <YellowButton label={label} onPress={next} />
     </FeedbackBand>
   ) : miss.length ? (
@@ -118,7 +118,27 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
   );
 }
 
+/** 정답 설명 아래 흰 예문 카드: 그 단어만 형광펜 + 해석 */
+function ExCard({ ex }: { ex: NonNullable<Task['explainEx']> }) {
+  return (
+    <View style={styles.exCard} accessible accessibilityLabel={`${ex.pre}${ex.hl}${ex.post} · ${ex.ko}`}>
+      <PText style={styles.exEn}>
+        {ex.pre}
+        <PText style={[styles.exEn, styles.exHl]}>{ex.hl}</PText>
+        {ex.post}
+      </PText>
+      <PText style={styles.exKo} color={Colors.inkSub}>
+        {ex.ko}
+      </PText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  exCard: { marginTop: 6, borderWidth: 2, borderColor: Colors.ink, borderRadius: 12, backgroundColor: Colors.white, paddingVertical: 7, paddingHorizontal: 12, gap: 1 },
+  exEn: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22, color: Colors.ink },
+  exHl: { backgroundColor: Colors.yellow },
+  exKo: { fontFamily: Font.body700, fontSize: 12, lineHeight: 16 },
   flex: { flex: 1 },
   card: { gap: 8 },
   cardh: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },

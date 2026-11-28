@@ -10,6 +10,8 @@ import type { AnswerTask, BuildTask, MatchTask, PickTask, ShadowTask, Task } fro
 
 /** 단어 · 문장 한 줄: [영어, 한글 발음, 뜻] */
 export type Line0 = [string, string, string];
+/** 오늘의 키워드 한 단어: [영어, 한글 발음, 뜻, (동사 · 형용사) 예문 해석에 쓰는 '~요' 꼴] */
+export type Word0 = [string, string, string, string?];
 
 /** 동사 세 가지 (교재 「동사 한눈에 보기」) */
 export type VerbKind = 'be' | 'gen' | 'aux';
@@ -34,7 +36,7 @@ export type Lesson0 = {
   title: string;
   titleKo: string;
   /** 오늘의 키워드 15 (명사 · 동사 · 형용사 5개씩) */
-  words: { noun: Line0[]; verb: Line0[]; adj: Line0[] };
+  words: { noun: Word0[]; verb: Word0[]; adj: Word0[] };
   puzzles: Puzzle[];
   story: StoryQ[];
   self: SelfGrid[];
@@ -62,18 +64,18 @@ const LV0_01: Lesson0 = {
       ['Breakfast', '브렉퍼스트', '아침밥'],
     ],
     verb: [
-      ['Eat', '잇', '먹다'],
-      ['Swim', '스윔', '수영하다'],
-      ['Watch', '워치', '보다'],
-      ['Meet', '밋', '만나다'],
-      ['Study', '스터디', '공부하다'],
+      ['Eat', '잇', '먹다', '먹어요'],
+      ['Swim', '스윔', '수영하다', '수영해요'],
+      ['Watch', '워치', '보다', '봐요'],
+      ['Meet', '밋', '만나다', '만나요'],
+      ['Study', '스터디', '공부하다', '공부해요'],
     ],
     adj: [
-      ['Happy', '해피', '행복한'],
-      ['Tired', '타이얼드', '피곤한'],
-      ['Busy', '비지', '바쁜'],
-      ['Glad', '글래드', '기쁜'],
-      ['Nice', '나이스', '좋은 · 친절한'],
+      ['Happy', '해피', '행복한', '행복해요'],
+      ['Tired', '타이얼드', '피곤한', '피곤해요'],
+      ['Busy', '비지', '바쁜', '바빠요'],
+      ['Glad', '글래드', '기쁜', '기뻐요'],
+      ['Nice', '나이스', '좋은 · 친절한', '친절해요'],
     ],
   },
   puzzles: [
@@ -230,18 +232,18 @@ const LV0_02: Lesson0 = {
       ['Head', '헤드', '머리'],
     ],
     verb: [
-      ['Sleep', '슬립', '자다'],
-      ['Drink', '드링크', '마시다'],
-      ['Rest', '레스트', '쉬다'],
-      ['Walk', '웍', '걷다'],
-      ['Feel', '필', '느끼다'],
+      ['Sleep', '슬립', '자다', '자요'],
+      ['Drink', '드링크', '마시다', '마셔요'],
+      ['Rest', '레스트', '쉬다', '쉬어요'],
+      ['Walk', '웍', '걷다', '걸어요'],
+      ['Feel', '필', '느끼다', '느껴요'],
     ],
     adj: [
-      ['Sleepy', '슬리피', '졸린'],
-      ['Sick', '식', '아픈'],
-      ['Good', '굿', '좋은'],
-      ['Fine', '파인', '괜찮은'],
-      ['Awake', '어웨이크', '깨어 있는'],
+      ['Sleepy', '슬리피', '졸린', '졸려요'],
+      ['Sick', '식', '아픈', '아파요'],
+      ['Good', '굿', '좋은', '좋아요'],
+      ['Fine', '파인', '괜찮은', '괜찮아요'],
+      ['Awake', '어웨이크', '깨어 있는', '깨어 있어요'],
     ],
   },
   puzzles: [
@@ -429,10 +431,12 @@ const words = (s: string) => s.split(/\s+/).filter(Boolean);
 /** 단어 카드에 섞을 낱말: 이 과의 모든 영어 문장 낱말 */
 const poolOf = (D: Lesson0) => [...D.self.flatMap((g) => g.rows.flatMap((r) => words(r[2]))), ...D.puzzles.flatMap((p) => words(p.base[0])), ...D.drill.flatMap((d) => words(d[0]))];
 
-const POS: { key: keyof Lesson0['words']; ko: string; d: string; why: (w: string, ko: string) => string }[] = [
-  { key: 'noun', ko: '명사', d: '사람 · 사물 · 장소의 이름', why: (w, ko) => `'${ko}'처럼 사람 · 사물 · 장소의 이름이에요. 앞에 a · the · my 를 붙여 써요 · my ${w}` },
-  { key: 'verb', ko: '동사', d: '~하다 (동작 · 생각 · 감정)', why: (w, ko) => `'${ko}'처럼 하는 일(동작 · 생각 · 감정)을 말해요. I · You 바로 뒤에 와요 · I ${w}` },
-  { key: 'adj', ko: '형용사', d: '상태 · 모양을 말하는 말 (~한)', why: (w, ko) => `'${ko}'처럼 어떤 상태 · 모양인지 말해요. am · is 뒤나 이름 앞에 와요 · I am ${w}` },
+/** 품사마다: 이름 · 뜻 · 정답 설명 한 줄 · 예문 (앞 · 그 단어 · 뒤 · 해석) */
+type PosEx = { pre: string; hl: string; post: string; ko: string };
+const POS: { key: keyof Lesson0['words']; ko: string; d: string; rule: string; ex: (w: string, ko: string, yo?: string) => PosEx }[] = [
+  { key: 'noun', ko: '명사', d: '사람 · 사물 · 장소의 이름', rule: '사람 · 사물 · 장소의 이름', ex: (w, ko) => ({ pre: 'my ', hl: w, post: '', ko: `나의 ${ko}` }) },
+  { key: 'verb', ko: '동사', d: '~하다 (동작 · 생각 · 감정)', rule: '하는 일 (동작 · 생각 · 감정)', ex: (w, ko, yo) => ({ pre: 'I ', hl: w, post: '.', ko: `나는 ${yo ?? ko}` }) },
+  { key: 'adj', ko: '형용사', d: '상태 · 모양을 말하는 말 (~한)', rule: '상태 · 모양을 말하는 말', ex: (w, ko, yo) => ({ pre: 'I am ', hl: w, post: '.', ko: `나는 ${yo ?? ko}` }) },
 ];
 /** 품사 고르기 전구 힌트: 정답은 말하지 않고 가르는 법만 */
 const POS_HINT = "뜻의 끝을 봐요 · '~하다'면 동사 · '~한 · ~운'처럼 꾸미는 말이면 형용사 · 이름이면 명사\n문장에 넣어 봐요 · I ___ (동사) · I am ___ (형용사) · my ___ (명사)";
@@ -447,7 +451,7 @@ export function keywordTasks(D: Lesson0): Task[] {
     kick: `오늘의 키워드 · ${p.ko} 5 · ${p.d}`,
   }));
   const picks: PickTask[] = POS.map((p, i) => {
-    const [en, pron, ko] = D.words[p.key][(i + 1) % 5];
+    const [en, pron, ko, yo] = D.words[p.key][(i + 1) % 5];
     return {
       type: 'pick',
       kick: '오늘의 키워드 · 품사 고르기',
@@ -455,7 +459,8 @@ export function keywordTasks(D: Lesson0): Task[] {
       q: { en, ko: `${pron} · ${ko}` },
       opts: POS.map((x) => x.ko),
       ans: i,
-      explain: `${p.ko} · ${p.why(en.toLowerCase(), ko)}`,
+      explain: `${p.ko} · ${p.rule}`,
+      explainEx: p.ex(en.toLowerCase(), ko, yo),
       hint: POS_HINT,
     };
   });

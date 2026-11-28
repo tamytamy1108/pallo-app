@@ -69,3 +69,15 @@ export const FromSpeak: Story = { args: { task: BLANK, fromSpeak: true }, parame
 /** 정답 없는 고르기 */
 export const FreeChoice: Story = { args: { task: FREE } };
 export const FreeChoicePicked: Story = { args: { task: FREE }, play: async ({ canvasElement }) => tap('Can I get a new one?', canvasElement) };
+
+/** Lv.0 품사 고르기 — 맞히면 설명 한 줄 + 흰 예문 카드 (그 단어만 형광펜 · 해석) */
+const POS_PICK: PickTaskData = {
+  type: 'pick',
+  label: '',
+  q: { en: 'Glad', ko: '글래드 · 기쁜' },
+  opts: ['명사', '동사', '형용사'],
+  ans: 2,
+  explain: '형용사 · 상태 · 모양을 말하는 말',
+  explainEx: { pre: 'I am ', hl: 'glad', post: '.', ko: '나는 기뻐요' },
+};
+export const PosExplain: Story = { args: { task: POS_PICK }, play: async ({ canvasElement }) => tap('형용사', canvasElement) };
