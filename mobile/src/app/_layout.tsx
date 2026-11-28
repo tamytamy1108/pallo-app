@@ -27,6 +27,7 @@ import { Colors } from '@/constants/theme';
 import { SCREEN, STACK_OPTIONS } from '@/lib/transitions';
 import { preloadSfx } from '@/lib/feedback';
 import { blockWebImageDrag } from '@/lib/web-no-image-drag';
+import { blockWebInputZoom } from '@/lib/web-no-input-zoom';
 import { getMyAvatar } from '@/state/avatar';
 
 SplashScreen.preventAutoHideAsync();
@@ -36,6 +37,8 @@ setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }
 preloadSfx();
 // 웹: 사진을 마우스로 끌 때 브라우저 '사진 끌어다 놓기'가 사진 순서 바꾸기 · 위치 맞추기를 끊지 않게
 blockWebImageDrag();
+// 웹(아이폰): 작은 글자 입력 칸을 누를 때 화면이 저절로 확대돼 양옆 여백이 잘리지 않게
+blockWebInputZoom();
 
 
 /**
