@@ -73,9 +73,9 @@
 - 자주 쓰는 질문 바로 넣기: 2차 참석 · 음식 알레르기 · 티셔츠 사이즈 · 실력 · 같이 오는 친구 · 룸메이트. 보기가 2개 안 되는 고르기 질문은 저장 전에 알려 줘요.
 - **설문 결과**(주최 · 매니저만, 회원에겐 안 보임): 응답 수, 보기별 막대, 짧은 답 목록, [엑셀로 받기].
 
-## 이벤트 열기 (프로 · 지점 관리자)
+## 이벤트 열기 (지점 관리자)
 
-종류 · 지점 · 제목 · 날짜 · 장소 · 정원 · 참가비(비우면 무료) · 소개 · 포스터(여러 장) · 신청 설문 → 바로 이벤트 탭에 올라가요.
+[오픈하기] → '이벤트 열기' 폼 (`app/events/propose.tsx?open=1` — 제안서와 같은 칸). 사진 · 카드 · 지점 · 장소 · 날짜(오늘 ~ 1년) · 시간 · 카테고리 · 제목 · 소개 · 정원 · 참가비를 확정 값으로 적고 [이벤트 열기] → 검토 없이 바로 이벤트 탭에 올라가요 (POST /events). 신청 설문은 아직이에요.
 
 ## 이벤트 제안 (회원)
 
@@ -103,7 +103,7 @@
 | 신청 | POST | `/events/:id/applications` (설문 답) |
 | 내 신청 · 취소 | GET / DELETE | `/me/event-applications/:id` |
 | 입금 확인 (운영) | PATCH | `/event-applications/:id` (status=paid) |
-| 이벤트 열기 | POST | `/events` (프로 · 지점 관리자) |
+| 이벤트 열기 | POST | `/events` (지점 관리자 · 앱은 붙었고 서버는 아직) |
 | 설문 결과 · 내보내기 | GET | `/events/:id/survey-results`, `/events/:id/survey-results.xlsx` |
 | 제안 · 취소 | POST / DELETE | `/event-proposals`, `/event-proposals/:id` |
 | 찜 | POST / DELETE | `/events/:id/save` |

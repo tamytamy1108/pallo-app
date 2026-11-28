@@ -28,6 +28,7 @@ import type { BranchOption } from '@/api/onboarding';
 import { useBranchOptions } from '@/api/use-onboarding';
 import type { EventProposal } from '@/api/event-proposals';
 import { useEditEventProposal, useEventCategories, useMyEventProposals, useSubmitEventProposal } from '@/api/use-event-proposals';
+import { useOpenEvent } from '@/api/use-events';
 import { sfx } from '@/lib/feedback';
 import { useMe } from '@/state/me';
 
@@ -39,6 +40,8 @@ const CAP_MAX = 300;
 const FEES = ['무료', '유료'];
 /** 1인 참가비 상한 (원) */
 const FEE_MAX = 1000000;
+/** 바로 열기 날짜 — 오늘부터 1년 안 */
+const OPEN_MAX_DAYS = 365;
 
 /**
  * 이벤트 제안 (docs/pages/06-event.md '이벤트 제안 (회원)' — 프로토타입 lgPropEvent).
@@ -48,10 +51,14 @@ const FEE_MAX = 1000000;
  * 진행 지점은 서버 지점 목록(GET /branches — 쉬는 지점은 막혀요), 카테고리는 서버 '이벤트 분류' 선택지예요.
  * 고치기: /events/propose?edit=<제안 id> — 매니저 검토 중인 내 제안만, 보낸 값이 채워진 채로 열려요 (확정 · 반려된 건 못 고쳐요).
  * 다시 제안: /events/propose?again=<반려된 제안 id> — 보낸 값이 채워진 새 제안서(날짜만 다시 골라요). 보내면 반려 카드는 목록에서 지워져요.
+ * 바로 열기: /events/propose?open=1 — 지점 관리자만 (이벤트 탭 [오픈하기]). 같은 칸에 날짜 · 시간 · 정원 · 참가비를 확정 값으로 적고 [이벤트 열기] →
+ * POST /events 로 검토 없이 이벤트 탭에 바로 올라가요 (api/use-events useOpenEvent). 관리자가 아니면 제안서로 열려요.
  */
 export default function ProposeEvent() {
-  const { edit, again } = useLocalSearchParams<{ edit?: string; again?: string }>();
+  const { edit, again, open } = useLocalSearchParams<{ edit?: string; again?: string; open?: string }>();
   const mine = useMyEventProposals();
+  const manager = useMe((m) => m.role === 'manager');
+  if (open && manager) return <ProposeForm direct />;
   if (again) {
     const from = mine.data?.find((r) => r.id === again && r.status === 'REJECTED');
     if (from) return <ProposeForm key={from.id} again={from} />;
@@ -69,7 +76,7 @@ export default function ProposeEvent() {
   );
 }
 
-function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려된 제안을 바탕으로 새로 (날짜는 비워요) */ again?: EventProposal }) {
+function ProposeForm({ editing, again, direct }: { editing?: EventProposal; /** 반려된 제안을 바탕으로 새로 (날짜는 비워요) */ again?: EventProposal; /** 지점 관리자 바로 열기 — 제안 대신 확정 값으로 이벤트를 열어요 */ direct?: boolean }) {
   const me = useMe();
   // 채워 둘 값: 고치기면 보낸 그대로, 다시 제안이면 날짜만 빼고 그대로
   const src = editing ?? again;
@@ -88,6 +95,8 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
   const create = useSubmitEventProposal();
   const update = useEditEventProposal();
   const submit = editing ? update : create;
+  const openEv = useOpenEvent();
+  const busy = direct ? openEv.isPending : submit.isPending;
   const [place, setPlace] = useState<Place | null>(() => (src?.placeName ? { name: src.placeName, addr: src.placeAddress ?? '' } : null));
   const [addr, setAddr] = useState(src?.addressDetail ?? '');
   const [date, setDate] = useState(editing?.date ?? '');
@@ -110,10 +119,10 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
   // 빠진 칸이 있으면 그 칸으로 데려가요
   const jump = useFieldJump();
   const send = () => {
-    if (submit.isPending) return;
+    if (busy) return;
     // 화면 위에서부터 (진행 지점 → 날짜 → 카테고리 → 제목 → 소개) 첫 빈칸을 알려요
     if (!branch) return jump.to('branch', '진행 지점을 골라 주세요');
-    if (!date) return jump.to('date', '희망 날짜를 골라 주세요');
+    if (!date) return jump.to('date', direct ? '날짜를 골라 주세요' : '희망 날짜를 골라 주세요');
     if (!cat) return jump.to('cat', '카테고리를 골라 주세요');
     if (!title.trim()) return jump.to('title', '제목을 적어 주세요');
     if (!body.trim()) return jump.to('body', '어떤 이벤트인지 적어 주세요');
@@ -141,6 +150,21 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
       photoUris: pics,
       branchName: branch.name,
     };
+    if (direct) {
+      const { expectedAttendees, ...plan } = input.body;
+      openEv.mutate(
+        { body: { ...plan, capacity: expectedAttendees }, photoUris: pics, branchName: branch.name, categoryLabel: cat },
+        {
+          onSuccess: () => {
+            sfx('save');
+            router.back();
+            showToast('이벤트를 열었어요');
+          },
+          onError: (e: unknown) => showToast(apiErrorMessage(e)),
+        },
+      );
+      return;
+    }
     const done = {
       onSuccess: () => {
         sfx('save');
@@ -155,15 +179,17 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
 
   return (
     <SheetPage
-      title={editing ? '이벤트 제안 수정' : '이벤트 제안하기'}
-      label={editing ? '이벤트 제안 수정' : '이벤트 제안하기'}
-      footer={<SheetButton label={submit.isPending ? '보내는 중…' : editing ? '수정 내용 보내기' : '제안 보내기'} size="foot" disabled={submit.isPending} onPress={send} />}>
+      title={direct ? '이벤트 열기' : editing ? '이벤트 제안 수정' : '이벤트 제안하기'}
+      label={direct ? '이벤트 열기' : editing ? '이벤트 제안 수정' : '이벤트 제안하기'}
+      footer={<SheetButton label={direct ? (busy ? '여는 중…' : '이벤트 열기') : busy ? '보내는 중…' : editing ? '수정 내용 보내기' : '제안 보내기'} size="foot" disabled={busy} onPress={send} />}>
       <View style={styles.note}>
         <View style={{ marginTop: 2 }}>
           <Icon name="flag" size={18} color={Colors.purple} strokeWidth={2.6} />
         </View>
         <PText style={styles.noteT}>
-          {editing
+          {direct
+            ? '지점 관리자가 연 이벤트는 검토 없이 바로 이벤트 탭에 올라가요. 날짜 · 시간 · 정원 · 참가비는 확정된 값으로 적어 주세요.'
+            : editing
             ? '매니저가 확정하기 전까지 고칠 수 있어요. 고친 내용으로 다시 검토해요.'
             : again
               ? `지난 제안 내용을 채워 뒀어요. 매니저 메모를 보고 고친 뒤 날짜를 다시 골라 주세요.${again.rejectionReason ? `\n매니저 메모 · ${again.rejectionReason}` : ''}`
@@ -178,7 +204,7 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
           hasPhoto={pics.length > 0}
           example={CARD_EX}
           square
-          listPreview={{
+          listPreview={direct ? undefined : {
             label: "이벤트 탭 '내가 제안한 이벤트'에 이렇게 보여요 · 누르기 전 모습",
             render: (c) => (
               <View pointerEvents="none">
@@ -203,11 +229,15 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
       </Field>
       <TextField label="상세 주소 · 직접 적어요 (선택)" value={addr} onChangeText={setAddr} placeholder="예) 3층 세미나실 · 입구에서 오른쪽" />
       <JumpField name="date" jump={jump}>
-        <Field label="희망 날짜" req>
-          <MonthCalendar value={date} onChange={setDate} minDays={7} maxDays={90} hint="1주 뒤부터 3달 안에서 골라요" pick={(d) => `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]}) 희망`} />
+        <Field label={direct ? '날짜' : '희망 날짜'} req>
+          {direct ? (
+            <MonthCalendar value={date} onChange={setDate} minDays={0} maxDays={OPEN_MAX_DAYS} hint="오늘부터 1년 안에서 골라요" pick={(d) => `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]})`} />
+          ) : (
+            <MonthCalendar value={date} onChange={setDate} minDays={7} maxDays={90} hint="1주 뒤부터 3달 안에서 골라요" pick={(d) => `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]}) 희망`} />
+          )}
         </Field>
       </JumpField>
-      <Field label="희망 시간 · 시작 ~ 끝" req hint="희망 날짜 · 시간은 매니저와 이야기하며 바뀔 수 있어요.">
+      <Field label={direct ? '시간 · 시작 ~ 끝' : '희망 시간 · 시작 ~ 끝'} req hint={direct ? undefined : '희망 날짜 · 시간은 매니저와 이야기하며 바뀔 수 있어요.'}>
         <TimeRange
           start={time}
           end={endTime}
@@ -236,11 +266,11 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
           <GrowInput value={body} onChangeText={setBody} multiline maxLength={500} placeholder="예) 돗자리 펴고 영어로 수다 떠는 피크닉이에요. 도시락은 각자, 게임은 제가 준비할게요." placeholderTextColor="#8C8597" style={styles.ta} accessibilityLabel="어떤 이벤트인가요?" />
         </Field>
       </JumpField>
-      <Field label="예상 인원 · 나 포함" req>
+      <Field label={direct ? '정원' : '예상 인원 · 나 포함'} req>
         <CountPicker value={cap} presets={[10, 20, 30, 40]} min={CAP_MIN} max={CAP_MAX} typable anyLabel="무관" onChange={setCap} />
       </Field>
       <JumpField name="fee" jump={jump}>
-        <Field label="참가비" req hint={fee === '유료' ? '1인 금액이에요. 매니저와 이야기하며 바뀔 수 있어요.' : undefined}>
+        <Field label="참가비" req hint={fee === '유료' ? (direct ? '1인 금액이에요.' : '1인 금액이에요. 매니저와 이야기하며 바뀔 수 있어요.') : undefined}>
           <SheetPills options={FEES} value={fee} onChange={setFee} label="참가비" />
           {fee === '유료' ? (
             <View style={styles.price}>

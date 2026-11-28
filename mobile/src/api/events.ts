@@ -2,13 +2,14 @@
  * 이벤트 탭 API — 백엔드 `MobileEventController` (`/app/api/v2/events`).
  * - GET /events       열린 이벤트 중 오늘(KST) 이후 것, 가까운 날짜순 (멤버 제안이 승인돼 열린 이벤트도 여기 나와요)
  * - GET /events/{id}  이벤트 하나 (없거나 닫혔으면 404)
+ * - POST /events      지점 관리자가 바로 열기 (docs/api/openapi.yaml createEvent · 아직 서버에 없어요 — 앱 계정 ↔ 직원 계정 연결과 함께 붙여요)
  *
  * 아직 신청 · 마감 API 는 없어요 — 참여하기 · 찜은 지금처럼 기기 안에서만 돌아요.
  * 가짜 서버(EXPO_PUBLIC_API_MOCK=1)는 이 파일의 목록을 읽어요. 제안이 승인되면(가짜 서버 mockDecideEventProposal) 여기에 한 줄 생겨요.
  */
 import { http } from './client';
 import { apiConfig } from './config';
-import type { EventProposal, EventProposalCard } from './event-proposals';
+import type { EventProposal, EventProposalBody, EventProposalCard } from './event-proposals';
 import { mock, mockNotFound } from './mock';
 
 type Opts = { signal?: AbortSignal };
@@ -103,4 +104,25 @@ export function fetchEvent(id: string, { signal }: Opts = {}): Promise<ServerEve
       return { ...e };
     });
   return http.get(`/events/${id}`, { signal });
+}
+
+/** POST /events 본문 — 제안 본문과 같은 모양, 예상 인원 대신 정원(capacity · null 이면 무관) */
+export type EventCreateBody = Omit<EventProposalBody, 'expectedAttendees'> & { capacity: number | null };
+
+let mockOpenSeq = 0;
+
+/**
+ * POST /events — 지점 관리자가 바로 열기 (제안 · 승인 없이 이벤트 탭에 바로 올라가요). 201 → 연 이벤트.
+ * 실패: 날짜(오늘 이후) · 시간 · 사진/카드 400, 그 지점 관리자가 아니면 403, 꺼진 분류 · 운영 중 아닌 지점 404.
+ * 가짜 서버는 화면이 아는 지점 · 분류 이름을 받아 남겨요 (진짜 서버는 스스로 붙여요).
+ */
+export function createEvent(body: EventCreateBody, names: { branchName: string; categoryLabel: string }): Promise<ServerEvent> {
+  if (apiConfig.useMock)
+    return mock('createEvent', () => {
+      const { photoPaths, ...rest } = body;
+      const ev: ServerEvent = { ...rest, id: `mock-open-${++mockOpenSeq}`, ...names, photos: photoPaths, host: null, mine: false, status: 'OPEN' };
+      mockEvents = [...mockEvents, ev];
+      return { ...ev };
+    });
+  return http.post('/events', body);
 }
