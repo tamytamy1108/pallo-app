@@ -179,22 +179,18 @@ const GUIDE: Record<SlotKey, [string, string]> = {
   society: ['사회적 관점', 'people'],
 };
 /**
- * 말하기 순서 안내 카드: 위 칸에 ① 답 › ② 이유 › ③ 예시 › ④ 사회적 관점 (같은 폭),
- * 아래 띠에 꼭 지킬 조건 (2문장 이상 말해야 넘어가요 · 시간 제한 없이). 긴 회색 한 줄 대신 보여요.
+ * 말하기 순서 안내 (시안 A · 스텝 선): 테두리 없이 번호 동그라미 4개를 잉크 선 하나로 잇고, 아래에 칸 이름 · 영어 실마리.
+ * 꼭 지킬 조건(2문장 이상 말해야 넘어가요)은 그 아래 보라 점 한 줄. 질문 · 타이머가 주인공이라 가볍게 보여요.
  */
 export function SplitGuide({ keys, notes }: { keys: SlotKey[]; notes: string[] }) {
+  const half = 50 / keys.length;
   return (
     <View style={s.guide} accessibilityLabel={`${keys.map((k) => GUIDE[k][0]).join(', ')} 순서로 말해요${notes.length ? ` · ${notes.join(' · ')}` : ''}`}>
       <View style={s.guideRow}>
+        {/* 첫 동그라미 가운데에서 마지막 동그라미 가운데까지 잇는 선 */}
+        <View pointerEvents="none" style={[s.guideLine, { left: `${half}%`, right: `${half}%` }]} />
         {keys.map((k, i) => (
           <View key={k} style={s.guideItem}>
-            {i > 0 ? (
-              <View style={s.guideArrow}>
-                <Svg width={9} height={9} viewBox="0 0 24 24" fill="none" stroke={Colors.ink} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round">
-                  <Path d="m9 6 6 6-6 6" />
-                </Svg>
-              </View>
-            ) : null}
             <View style={s.guideNo}>
               <PText style={s.guideNoT}>{i + 1}</PText>
             </View>
@@ -209,9 +205,7 @@ export function SplitGuide({ keys, notes }: { keys: SlotKey[]; notes: string[] }
       </View>
       {notes.length ? (
         <View style={s.guideFoot}>
-          <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={Colors.purple} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
-            <Path d="M20 6 9 17l-5-5" />
-          </Svg>
+          <View style={s.guideDot} />
           <PText style={s.guideFootT} color={Colors.purple}>
             {notes.join(' · ')}
           </PText>
@@ -526,15 +520,16 @@ export const s = StyleSheet.create({
   cardhT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, flexShrink: 1 },
   tools: { flexDirection: 'row', gap: 6 },
   msg: { fontFamily: Font.body800, fontSize: 13, lineHeight: 20.15, textAlign: 'center' },
-  guide: { alignSelf: 'stretch', maxWidth: 440, width: '100%', marginHorizontal: 'auto', borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, boxShadow: `3px 3px 0px ${Colors.ink}`, overflow: 'hidden' },
-  guideRow: { flexDirection: 'row', paddingVertical: 12, paddingHorizontal: 4 },
+  guide: { alignSelf: 'stretch', maxWidth: 440, width: '100%', marginHorizontal: 'auto', gap: 10, paddingTop: 2 },
+  guideRow: { flexDirection: 'row' },
+  guideLine: { position: 'absolute', top: 11, height: 3, borderRadius: 2, backgroundColor: Colors.ink },
   guideItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
-  guideArrow: { position: 'absolute', left: -5, top: 6 },
-  guideNo: { width: 22, height: 22, borderRadius: 11, backgroundColor: Colors.yellow, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center', marginBottom: 3 },
-  guideNoT: { fontFamily: Font.display, fontSize: 10, lineHeight: 13 },
+  guideNo: { width: 25, height: 25, borderRadius: 13, backgroundColor: Colors.yellow, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center', marginBottom: 3 },
+  guideNoT: { fontFamily: Font.display, fontSize: 10.5, lineHeight: 14 },
   guideT: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 16, letterSpacing: -0.3 },
   guideEn: { fontFamily: Font.body700, fontSize: 10.5, lineHeight: 14 },
-  guideFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 7, paddingHorizontal: 10, borderTopWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.lavender },
+  guideFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  guideDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Colors.purple },
   guideFootT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 16 },
   stars: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   starBox: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
