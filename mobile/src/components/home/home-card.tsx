@@ -6,6 +6,7 @@ import { useBranchProgress } from '@/api/use-branch-progress';
 import { openTrial } from '@/components/common/trial-guide';
 import { TrialBookingSheet, trialDaysLeft, trialShortDate, trialStage, type TrialBooking } from '@/components/common/trial-booking';
 import { Pressable } from '@/components/ui/pressable';
+import { FitText } from '@/components/ui/fit-text';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -198,9 +199,7 @@ function Cell({ label, value, big, divider, flex }: { label: string; value: stri
       <PText style={cs.fieldLabel} color={Colors.inkSub}>
         {label}
       </PText>
-      <PText style={big ? [cs.fieldBig, styles.cellBig] : cs.fieldValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-        {value}
-      </PText>
+      <FitText style={big ? [cs.fieldBig, styles.cellBig] : cs.fieldValue}>{value}</FitText>
     </View>
   );
 }

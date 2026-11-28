@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useBranchToday } from '@/api/use-branch-today';
+import { FitText } from '@/components/ui/fit-text';
 import { Pressable } from '@/components/ui/pressable';
 import { Raised } from '@/components/ui/raised';
 import { PText } from '@/components/ui/text';
@@ -122,22 +123,24 @@ export function StatCells({ cells, framed = false }: { cells: Cell[]; framed?: b
           <PText style={styles.cellL} color={c.color ?? (c.tone === 'pro' ? Colors.purple : c.tone === 'staff' ? Colors.yellow : Colors.inkSub)} numberOfLines={1}>
             {c.label}
           </PText>
-          <View style={styles.cellVRow}>
-            <PText style={styles.cellV} color={c.color ?? (c.tone === 'pro' ? Colors.purple : c.tone === 'staff' ? Colors.yellow : Colors.ink)}>
-              {c.value}
-            </PText>
-            {c.sub ? (
-              <PText style={styles.cellSub} numberOfLines={1}>
-                {c.sub}
-              </PText>
-            ) : null}
-            {/* 예정 옆 빨간 불참 — 따로 떼어 간격을 둬요 */}
-            {c.warn ? (
-              <PText style={styles.cellWarn} numberOfLines={1}>
-                {c.warn}
-              </PText>
-            ) : null}
-          </View>
+          <FitText style={styles.cellV} color={c.color ?? (c.tone === 'pro' ? Colors.purple : c.tone === 'staff' ? Colors.yellow : Colors.ink)}>
+            {c.value}
+          </FitText>
+          {/* 예정 · 불참은 숫자 아래 줄에 (숫자 옆에 두면 좁은 칸에서 '예…'처럼 잘려요) */}
+          {c.sub || c.warn ? (
+            <View style={styles.cellSubRow}>
+              {c.sub ? (
+                <PText style={styles.cellSub} numberOfLines={1}>
+                  {c.sub}
+                </PText>
+              ) : null}
+              {c.warn ? (
+                <PText style={styles.cellWarn} numberOfLines={1}>
+                  {c.warn}
+                </PText>
+              ) : null}
+            </View>
+          ) : null}
         </View>
       ))}
       {framed ? <FrameLine radius={14} /> : null}
@@ -163,11 +166,11 @@ const styles = StyleSheet.create({
   cellMember: { backgroundColor: Colors.yellow },
   cellStaff: { backgroundColor: Colors.ink },
   cellL: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16 },
-  cellVRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
+  cellSubRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6, marginTop: -2 },
   cellV: { fontFamily: Font.display, fontSize: 22, lineHeight: 28 },
-  cellSub: { flexShrink: 1, fontFamily: Font.body800, fontSize: 10, lineHeight: 14, color: Colors.inkSub },
+  cellSub: { fontFamily: Font.body800, fontSize: 10, lineHeight: 14, color: Colors.inkSub },
   // 불참: 연한 빨강 (눈에 띄되 숫자보다 앞서지 않게)
-  cellWarn: { flexShrink: 1, marginLeft: 4, fontFamily: Font.body800, fontSize: 10, lineHeight: 14, color: '#E07A7A' },
+  cellWarn: { fontFamily: Font.body800, fontSize: 10, lineHeight: 14, color: '#E07A7A' },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: Colors.lavender },
   live: { width: 9, height: 9, borderRadius: 5, backgroundColor: Colors.rosePink, borderWidth: 1.5, borderColor: Colors.ink },
   footT: { flex: 1, minWidth: 0, fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
