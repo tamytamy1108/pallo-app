@@ -27,6 +27,12 @@ type St = { mode: Mode; ph: Ph; topic?: { en: string; ko: string }; append?: { b
 /** 프리토킹 레벨은 MIN_SENT 문장 이상 · 필수 (짧은 · 정답형 · 30초 미만은 빼고) — 프로토타입 needSent */
 const needSent = (t: SayTask) => (!(t.exact || t.oneLine || (t.limit && t.limit < 30)) ? MIN_SENT : 0);
 
+/** 끝 글자에 받침이 있으면 a (이 · 을), 없으면 b (가 · 를) */
+const josa = (w: string, a: string, b: string) => {
+  const c = w.charCodeAt(w.length - 1) - 0xac00;
+  return c >= 0 && c < 11172 && c % 28 ? a : b;
+};
+
 /** 꼬리 질문으로 바꾼 문제 (프로토타입 TKV.say 맨 위 Object.assign) */
 const asFollow = (t: SayTask): SayTask =>
   t.follow
@@ -494,8 +500,10 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
     const more = miss.find((x) => /^문장 \d/.test(x));
     const sl = miss.filter((x) => !/^문장 \d/.test(x));
     if (sl.length) {
-      bold = `${sl.join(' · ')} 문장이 빠졌어요`;
-      rest = `빠진 걸 넣어 다시 답해 봐요${tail}`;
+      // 제목은 한 줄로 (칸 이름이 여럿이면 길어져서 두 줄이 됐어요): 하나면 '예시가 빠졌어요', 여럿이면 'n칸이 빠졌어요' + 이름은 아래 줄
+      const names = sl.join(' · ');
+      bold = sl.length === 1 ? `${names}${josa(names, '이', '가')} 빠졌어요` : `${sl.length}칸이 빠졌어요`;
+      rest = `${sl.length > 1 ? `${names}${josa(names, '을', '를')} ` : ''}넣어 다시 답해 봐요${tail}`;
     } else {
       bold = (more ?? '').split(' · ')[0];
       rest = ((more ?? '').split(' · ')[1] || '') + tail;
