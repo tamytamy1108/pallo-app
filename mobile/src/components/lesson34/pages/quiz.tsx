@@ -20,7 +20,7 @@ import { speak, stopSpeaking } from '@/lib/tts';
 
 import type { StepCtx } from '../finish';
 import { gradeWords, pickOne, shuffle } from '../text';
-import { CardHead, Check, EndMsg, EndNote, FootRow, GoBtn, MarkBtn, ModeTabs, PINK_INK, Spk, SUB, XMark } from '../ui';
+import { Check, EndMsg, EndNote, FootRow, GoBtn, MarkBtn, ModeTabs, PINK_INK, Spk, SUB, XMark } from '../ui';
 import { PCard, PFoot } from './common';
 import type { PageApi } from './study-shell';
 import { MarkStats } from '@/components/lesson/mark-stats';
@@ -170,7 +170,6 @@ export function SpeakQuiz({ ctx, items, api }: { ctx: StepCtx; items: SpeakItem[
           <PText style={st.count}>{`${i + 1}/${order.length}`}</PText>
         </View>
         <PCard style={st.qc}>
-          <CardHead label="한국어를 보고 영어로 말해요" />
           <PText style={st.prompt}>{it.ko}</PText>
           <View style={st.slots}>
             {ws.map((w, k) => {

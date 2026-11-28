@@ -88,15 +88,10 @@ export const Kicker = ({ text }: { text: string }) => (
   </PText>
 );
 
-/** 문제 머리 .tk-head: 작은 회색 · 큰 디스플레이 글꼴 · 뜻 · 아래 점선 */
+/** 문제 머리 .tk-head: 큰 디스플레이 글꼴 · 뜻 · 아래 점선 (위 작은 회색 안내 줄 head.k 는 보여 주지 않아요) */
 export function TkHead({ head }: { head: Head }) {
   return (
     <View style={s.head}>
-      {head.k ? (
-        <PText style={s.headK} color={SUB}>
-          {head.k}
-        </PText>
-      ) : null}
       {head.p ? <PText style={s.headP}>{head.p}</PText> : null}
       {head.m ? (
         <PText style={s.headM} color={SUB}>
@@ -150,12 +145,14 @@ export function AskBubble({ ask, soundOff }: { ask: Ask; soundOff: boolean }) {
   );
 }
 
-/** 카드 머리 .tk-cardh (왼쪽 회색 이름 · 오른쪽 도구) */
-export const CardHead = ({ label, children }: { label: string; children?: ReactNode }) => (
-  <View style={s.cardh}>
-    <PText style={s.cardhT} color={SUB}>
-      {label}
-    </PText>
+/** 카드 머리 .tk-cardh (왼쪽 회색 이름 · 오른쪽 도구). 이름이 없으면 도구만 오른쪽에 */
+export const CardHead = ({ label, children }: { label?: string; children?: ReactNode }) => (
+  <View style={[s.cardh, !label && s.cardhEnd]}>
+    {label ? (
+      <PText style={s.cardhT} color={SUB}>
+        {label}
+      </PText>
+    ) : null}
     <View style={s.tools}>{children}</View>
   </View>
 );
@@ -500,7 +497,6 @@ export const s = StyleSheet.create({
   roundYellow: { backgroundColor: Colors.yellow },
   kick: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, paddingHorizontal: 20, marginTop: 20 },
   head: { paddingBottom: 14, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: LINE },
-  headK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   headP: { fontFamily: Font.display, fontSize: 23, lineHeight: 29.9, letterSpacing: -0.5, marginTop: 6 },
   headM: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 20, marginTop: 3 },
   ask: { flexDirection: 'row', alignItems: 'flex-end', gap: 20, marginTop: 6 },
@@ -517,6 +513,7 @@ export const s = StyleSheet.create({
   bubKo: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18.1, marginTop: 6 },
   bubSpk: { position: 'absolute', top: 10, right: 10 },
   cardh: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 32 },
+  cardhEnd: { justifyContent: 'flex-end' },
   cardhT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, flexShrink: 1 },
   tools: { flexDirection: 'row', gap: 6 },
   msg: { fontFamily: Font.body800, fontSize: 13, lineHeight: 20.15, textAlign: 'center' },
