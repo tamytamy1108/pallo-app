@@ -136,6 +136,8 @@ export type PickTask = {
   ans: number;
   ox?: boolean;
   explain?: string;
+  /** 전구 힌트: 답하기 전에 눌러 보는 설명 (정답은 말하지 않아요) */
+  hint?: string;
   limit?: number;
 };
 export type Task = ShadowTask | OrderTask | RoleTask | BuildTask | MatchTask | AnswerTask | PickTask;

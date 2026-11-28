@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
@@ -12,9 +12,9 @@ import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import type { SceneWithContent } from '@/data/situation';
 
-import { Bolt, Clock, XMark } from './icons';
-import { BigBtn, Foot, Kick, PINK_INK, PressDrop, SUB, shuffle } from './parts';
+import { BigBtn, Foot, Kick, PressDrop, SUB, shuffle } from './parts';
 import { StepShell, useStepFinish } from './step-frame';
+import { MarkStats } from '@/components/lesson/mark-stats';
 
 const TIME = 30;
 
@@ -150,7 +150,6 @@ function Card({ label, en, done, sel, bad, onPress }: { label: string; en?: bool
 
 function BankEnd({ sceneId, n, N, used, best, miss, onAgain, onDone }: { sceneId: string; n: number; N: number; used: number; best: number; miss: number; onAgain: () => void; onDone: () => void }) {
   const all = n === N;
-  const stars = all ? (used <= 20 && miss <= 1 ? 3 : 2) : n >= N / 2 ? 1 : 0;
   const [prev] = useState(() => BEST[sceneId]);
   useEffect(() => {
     if (all && (!prev || used < prev)) BEST[sceneId] = used;
@@ -167,18 +166,13 @@ function BankEnd({ sceneId, n, N, used, best, miss, onAgain, onDone }: { sceneId
             {n} / {N}
           </PText>
         </Appear>
-        <View style={styles.stars} accessibilityLabel={`별 ${stars}개`}>
-          {[0, 1, 2].map((k) => (
-            <PText key={k} style={styles.star} color={k < stars ? Colors.yellow : '#E3DCCB'}>
-              ★
-            </PText>
-          ))}
-        </View>
-        <View style={styles.rs}>
-          <Stat bg="#E3EAF8" icon={<Clock />} value={all ? `${used}초` : '시간 끝'} label="걸린 시간" />
-          <Stat bg={Colors.yellow} dark icon={<Bolt />} value={`x${best}`} label="최고 콤보" tilt />
-          <Stat bg="#FBE1E8" icon={<XMark size={22} color={PINK_INK} w={2.6} />} value={String(miss)} label="틀린 짝" />
-        </View>
+        <MarkStats
+          items={[
+            { key: 'sec', tone: 'sky', value: all ? `${used}초` : '시간 끝', label: '걸린 시간' },
+            { key: 'run', tone: 'yellow', value: `${best}개`, label: '연속 정답' },
+            { key: 'miss', tone: 'pink', value: String(miss), label: '틀린 짝' },
+          ]}
+        />
       </ScrollView>
       <Foot>
         <View style={styles.endFb}>
@@ -194,16 +188,6 @@ function BankEnd({ sceneId, n, N, used, best, miss, onAgain, onDone }: { sceneId
           </View>
         </View>
       </Foot>
-    </View>
-  );
-}
-
-function Stat({ bg, icon, value, label, dark, tilt }: { bg: string; icon: ReactNode; value: string; label: string; dark?: boolean; tilt?: boolean }) {
-  return (
-    <View style={[styles.rt, { backgroundColor: bg }, tilt && { transform: [{ rotate: '-2deg' }] }]}>
-      <View style={[styles.rtIc, dark && { backgroundColor: Colors.ink }]}>{icon}</View>
-      <PText style={styles.rtB}>{value}</PText>
-      <PText style={styles.rtS}>{label}</PText>
     </View>
   );
 }

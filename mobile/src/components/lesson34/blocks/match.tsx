@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
 
 import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
@@ -17,7 +16,8 @@ import { answers, setBest } from '../store';
 import { shuffle } from '../text';
 import type { MatchTask } from '../types';
 import { EndMsg, EndNote, FootRow, GoBtn, Msg, SkipBtn, SUB } from '../ui';
-import { HopStage, PopStars, useCountUp } from './match-result-fx';
+import { HopStage, useCountUp } from './match-result-fx';
+import { MarkStats } from '@/components/lesson/mark-stats';
 
 /**
  * 짝 맞추기 타임어택 (프로토타입 TKV.match): 왼쪽 영어 → 오른쪽 뜻. 30초 · 콤보 · 최고 기록.
@@ -205,7 +205,6 @@ function MatchResult({ task, nDone, used, best, miss, onAgain }: { task: MatchTa
   const N = task.pairs.length;
   const all = nDone === N;
   const sec = all ? used : 0;
-  const stars = all ? (sec <= 20 && miss <= 1 ? 3 : 2) : nDone >= N / 2 ? 1 : 0;
   const bestKey = `${rt.bestKey}:${task.id}`;
   const [prev] = useState(() => answers().best[bestKey]);
   const marked = useRef(false);
@@ -238,12 +237,14 @@ function MatchResult({ task, nDone, used, best, miss, onAgain }: { task: MatchTa
             <PText style={styles.rn}>{count}</PText>
             <PText style={styles.rnOf} color={SUB}>{`/ ${N}`}</PText>
           </View>
-          <PopStars n={stars} delay={350} />
-          <View style={styles.rs}>
-            <ResTile tone={styles.t1} icon={<ClockIc />} value={all ? sec : null} unit="초" label="걸린 시간" delay={900} />
-            <ResTile tone={styles.t2} icon={<BoltIc />} value={best} prefix="x" label="최고 콤보" delay={1020} tilt />
-            <ResTile tone={styles.t3} icon={<MissIc />} value={miss} label="틀린 짝" delay={1140} />
-          </View>
+          <MarkStats
+            delay={500}
+            items={[
+              { key: 'sec', tone: 'sky', value: all ? `${sec}초` : '시간 끝', label: '걸린 시간' },
+              { key: 'run', tone: 'yellow', value: `${best}개`, label: '연속 정답' },
+              { key: 'miss', tone: 'pink', value: String(miss), label: '틀린 짝' },
+            ]}
+          />
         </View>
       </Body>
       <Foot>
@@ -258,34 +259,6 @@ function MatchResult({ task, nDone, used, best, miss, onAgain }: { task: MatchTa
     </>
   );
 }
-/** 결과 칸 하나: 아래에서 솟아오르고, 숫자는 0부터 올라가요. value 가 null 이면 '시간 끝' */
-function ResTile({ tone, icon, value, prefix = '', unit = '', label, delay, tilt }: { tone: object; icon: ReactNode; value: number | null; prefix?: string; unit?: string; label: string; delay: number; tilt?: boolean }) {
-  const n = useCountUp(value ?? 0, delay + 200, 650);
-  return (
-    <Appear kind="tkRise" delay={delay} style={styles.rtWrap}>
-      <View style={StyleSheet.flatten([styles.rt, tone, tilt && { transform: [{ rotate: '-2deg' }] }])}>
-        <View style={StyleSheet.flatten([styles.ic, tilt && { backgroundColor: Colors.ink }])}>{icon}</View>
-        <PText style={styles.rtB}>{value == null ? '시간 끝' : `${prefix}${n}${unit}`}</PText>
-        <PText style={styles.rtS}>{label}</PText>
-      </View>
-    </Appear>
-  );
-}
-const ClockIc = () => (
-  <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={Colors.ink} strokeWidth={2.4} strokeLinecap="round">
-    <Path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2" />
-  </Svg>
-);
-const BoltIc = () => (
-  <Svg width={18} height={18} viewBox="0 0 24 24">
-    <Path d="M13 2 4 14h7l-1 8 9-12h-7z" fill={Colors.yellow} stroke={Colors.yellow} strokeWidth={1.5} strokeLinejoin="round" />
-  </Svg>
-);
-const MissIc = () => (
-  <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#C2416B" strokeWidth={2.8} strokeLinecap="round">
-    <Path d="M6 6l12 12M18 6 6 18" />
-  </Svg>
-);
 
 const styles = StyleSheet.create({
   timer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
