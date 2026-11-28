@@ -20,10 +20,11 @@ import { PickBlock } from './pick';
 
 type Mode = 'voice' | 'write';
 type Ph = 'spin' | 'ready' | 'prep' | 'go' | 'rec' | 'res';
-type Res = { v: string; sec: number | null; checks: { l: string; on: boolean }[]; nOn: number; ok: boolean; split: Split | null; missing: string[]; late: boolean; extra?: SayExtra };
+/** short = 필수 문장 수에 모자란 문장 수 (0 이면 채웠어요) — 모자라면 다음으로 못 넘어가요 */
+type Res = { v: string; sec: number | null; checks: { l: string; on: boolean }[]; nOn: number; ok: boolean; split: Split | null; missing: string[]; late: boolean; short: number; extra?: SayExtra };
 type St = { mode: Mode; ph: Ph; topic?: { en: string; ko: string }; append?: { base: string; missing: string[] }; tries: number; draft: string; late: boolean; goT: boolean; res?: Res; follow: boolean };
 
-/** 프리토킹 레벨은 3문장 이상 (짧은 · 정답형 · 30초 미만은 빼고) — 프로토타입 needSent */
+/** 프리토킹 레벨은 MIN_SENT 문장 이상 · 필수 (짧은 · 정답형 · 30초 미만은 빼고) — 프로토타입 needSent */
 const needSent = (t: SayTask) => (!(t.exact || t.oneLine || (t.limit && t.limit < 30)) ? MIN_SENT : 0);
 
 /** 꼬리 질문으로 바꾼 문제 (프로토타입 TKV.say 맨 위 Object.assign) */
@@ -106,7 +107,9 @@ function SayInner({ task }: { task: SayTask }) {
     const missing = split ? [...split.missing] : [];
     const ns = needSent(t);
     const sn = sentN(v);
-    if (ns && sn < ns && !(split && split.size >= ns)) missing.push(`문장 ${ns - sn}개를 더 말해요 · 지금 ${sn}문장`);
+    // 문장 수는 칸 나누기(답 · 이유 · …)와 상관없이 꼭 채워야 해요 (예전엔 칸이 4개면 문장 수를 안 봤어요)
+    const short = ns && sn < ns ? ns - sn : 0;
+    if (short) missing.push(`문장 ${short}개를 더 말해요 · 지금 ${sn}문장`);
     const ok = nOn >= need && words(v) >= (t.minWords ?? 0) && !missing.length;
     rt.mark(ok);
     if (t.combo) rt.setCombo(ok && !cur.late ? rt.combo + 1 : 0);
@@ -119,7 +122,7 @@ function SayInner({ task }: { task: SayTask }) {
     }
     sfx(ok ? 'correct' : 'tap');
     haptic(ok ? 'success' : 'tap');
-    setSt((s) => ({ ...s, ph: 'res', append: undefined, tries: s.tries + 1, res: { v, sec, checks, nOn, ok, split, missing, late: s.late, extra: out?.extra } }));
+    setSt((s) => ({ ...s, ph: 'res', append: undefined, tries: s.tries + 1, res: { v, sec, checks, nOn, ok, split, missing, late: s.late, short, extra: out?.extra } }));
   };
 
   const speech = useSpeech({
@@ -307,7 +310,7 @@ function SayInner({ task }: { task: SayTask }) {
           {top}
           {st.append ? <CmpBox label="먼저 말한 내용" text={st.append.base} /> : null}
           {!st.append && t.split ? (
-            <SplitGuide keys={t.split.keys} notes={[needSent(t) ? `${MIN_SENT}문장 이상` : '', rt.noSpeak ? '시간 제한 없이' : ''].filter(Boolean)} />
+            <SplitGuide keys={t.split.keys} notes={[needSent(t) ? `${MIN_SENT}문장 이상 써야 넘어가요` : '', rt.noSpeak ? '시간 제한 없이' : ''].filter(Boolean)} />
           ) : (
             <Msg
               text={
@@ -352,7 +355,7 @@ function SayInner({ task }: { task: SayTask }) {
         {top}
         {st.append ? <CmpBox label="먼저 말한 내용" text={st.append.base} /> : null}
         {ring ? <Ring left={cd.left ?? ring.total} total={ring.total} label={ring.label} color={ring.color} /> : null}
-        {!prepping && !st.append && t.split ? <SplitGuide keys={t.split.keys} notes={needSent(t) ? [`${MIN_SENT}문장 이상`] : []} /> : <Msg text={tip} />}
+        {!prepping && !st.append && t.split ? <SplitGuide keys={t.split.keys} notes={needSent(t) ? [`${MIN_SENT}문장 이상 말해야 넘어가요`] : []} /> : <Msg text={tip} />}
         {st.ph === 'rec' || heard ? (
           <PText style={styles.said} color={heard ? Colors.ink : SUB}>
             {heard || '듣고 있어요…'}
@@ -459,7 +462,12 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
     bold = `${sIn || t.startIn}초를 넘겼어요`;
     rest = ` · ${t.combo ? '콤보가 끊겼어요' : '다음엔 더 빨리'}${tail}`;
   } else if (res.ok) rest = (t.okMsg || '좋아요! 기준을 다 채웠어요') + tail;
-  else if (miss.length) {
+  else if (res.short) {
+    // 필수 문장 수가 먼저: 이걸 채워야 넘어가요
+    const sl = miss.filter((x) => !/^문장 \d/.test(x));
+    bold = `${res.short}문장 더 ${st.mode === 'voice' ? '말해야' : '써야'} 넘어가요`;
+    rest = `${MIN_SENT}문장 이상 필수${sl.length ? ` · ${sl.join(' · ')}도 넣어 봐요` : ''}${tail}`;
+  } else if (miss.length) {
     const more = miss.find((x) => /^문장 \d/.test(x));
     const sl = miss.filter((x) => !/^문장 \d/.test(x));
     if (sl.length) {
@@ -503,7 +511,16 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
           <EndMsg title={bold} rest={rest} good={res.ok && !res.late} />
         </EndNote>
         <FootRow>
-          {re ? (
+          {res.short ? (
+            // 필수 문장 수를 못 채웠으면 넘어가기 없이: 이어서 말하기(지금 답 + 더 말한 것) · 처음부터 다시
+            <>
+              <SkipBtn label="처음부터 다시" onPress={() => onAgain({ mode: st.mode, tries: st.tries, topic: st.topic, follow: st.follow, ph: 'go', goT: true })} />
+              <GoBtn
+                label={st.mode === 'voice' ? '이어서 말하기' : '이어서 쓰기'}
+                onPress={() => onAgain({ mode: st.mode, tries: st.tries, topic: st.topic, follow: st.follow, ph: 'go', goT: true, append: { base: res.v, missing: [`문장 ${res.short}개 더`] } })}
+              />
+            </>
+          ) : re ? (
             <>
               <SkipBtn label="그냥 넘어가기" onPress={rt.next} />
               <GoBtn label="다시 답변하기" onPress={() => onAgain({ mode: st.mode, tries: st.tries, topic: st.topic, ph: 'go', goT: true })} />

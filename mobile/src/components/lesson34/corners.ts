@@ -6,7 +6,7 @@ import type { Lv3Unit, Lv4Unit, Unit34 } from '@/data/lessons34';
 import { saveExpression } from '@/state/expressions';
 
 import { answers, setAfter, setAns, setSide } from './store';
-import { escRe, gradeWords, phraseRe, sentences } from './text';
+import { escRe, gradeWords, MIN_SENT, phraseRe, sentences } from './text';
 import type { CheckRule, SayTask, Task34 } from './types';
 
 export type CornerEnv = {
@@ -107,7 +107,7 @@ const ttalk = (D: Lv3Unit): Corner => {
         minWords: 15,
         need: 0,
         model: 'Yes! I once forgot a new coworker’s name right after lunch. It was on the tip of my tongue, so I played it cool for a week.',
-        prompt: '내 경험으로 3문장 이상 말해요',
+        prompt: `내 경험으로 ${MIN_SENT}문장 이상 말해요`,
       },
       ...T.check.map(([en, ko, model, wrong = []], i): Task34 => ({
         type: 'pick',
@@ -151,7 +151,7 @@ const DEB_CHECKS: CheckRule[] = [
   ['주장 (I believe / I think)', /\bi (strongly )?(believe|think)\b/i],
   ['이유 (because)', /because|since/i],
   ['예시 (For example)', /for example|for instance/i],
-  ['3문장 이상', (v) => sentences(v) >= 3],
+  [`${MIN_SENT}문장 이상`, (v) => sentences(v) >= MIN_SENT],
 ];
 const sideOf = (env: CornerEnv) => answers().side[env.uk];
 const other = (k: 'A' | 'B') => (k === 'A' ? 'B' : 'A');
