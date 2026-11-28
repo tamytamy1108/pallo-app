@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { GrowInput } from '@/components/ui/grow-input';
 import { AskBubble } from '@/components/lesson/bubbles';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
-import { MicButton, ModeTabs, NoSpeakToggle, YellowButton, type AnswerMode } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, MicButton, ModeTabs, NoSpeakToggle, YellowButton, type AnswerMode } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say, toggleNoSpeak, useDictation } from '@/components/lesson/voice';
 import { makeWordBank, WordBank, wordBankText } from '@/components/lesson/word-bank';
@@ -73,7 +73,7 @@ export function AnswerTask({ task }: { task: Task }) {
         </PText>
       ) : null}
       {mode === 'voice' && <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available} onPress={() => mic.toggle(q.hint.split(/\s+/))} />}
-      <YellowButton label="확인" onPress={check} disabled={!text.trim()} />
+      <YellowButton label="답변하기" onPress={check} disabled={!text.trim()} />
     </>
   );
 
@@ -108,6 +108,6 @@ const styles = StyleSheet.create({
   locked: { opacity: 1 },
   said: { minHeight: 86, paddingVertical: 10, borderBottomWidth: 3, borderColor: Colors.ink },
   saidText: { fontFamily: Font.body800, fontSize: 17, lineHeight: 25 },
-  ta: { minHeight: 100, padding: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, backgroundColor: Colors.white, fontFamily: Font.body600, fontSize: 16, lineHeight: 23, textAlignVertical: 'top' },
+  ta: { ...ANSWER_FIELD },
   problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
 });

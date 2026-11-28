@@ -5,11 +5,12 @@ import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { CheckIcon, SpeakerIcon } from '@/components/lesson/icons';
 import { LessonModal } from '@/components/lesson/lesson-modal';
-import { BulbButton, GhostButton, MicButton, ModeTabs, YellowButton } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, BulbButton, GhostButton, MicButton, ModeTabs, YellowButton } from '@/components/lesson/lesson-ui';
 import { StudyLayout } from '@/components/lesson/study-layout';
 import { StudyTop } from '@/components/lesson/study-top';
 import { say, stopSay, useSoundToggle } from '@/components/lesson/voice';
 import { showToast } from '@/components/ui/toast';
+import { TimeBar } from '@/components/lesson/time-bar';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -102,7 +103,6 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
     sfx('big');
   };
   const nextSit = () => reset((ci + 1) % D.chal.length);
-  const mm = (n: number) => `0:${String(Math.max(n, 0)).padStart(2, '0')}`;
   const nUsed = graded ? graded.used.filter(Boolean).length : 0;
 
   const foot = graded ? (
@@ -174,9 +174,7 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
             오늘의 패턴을 하나 이상 넣어 {CH_SEC}초 동안 {voice ? '말해' : '적어'} 보세요.
           </PText>
         </View>
-        <PText style={styles.timer} color={over || (run && left <= 5) ? '#C2416B' : Colors.ink} accessibilityLabel={`남은 시간 ${left}초`}>
-          {mm(left)}
-        </PText>
+        <TimeBar left={left} total={CH_SEC} label={voice ? '말하는 시간' : '쓰는 시간'} />
         <GrowInput
           value={text}
           onChangeText={setText}
@@ -277,8 +275,7 @@ const styles = StyleSheet.create({
   sitK: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15 },
   sitB: { fontFamily: Font.body900, fontSize: 19, lineHeight: 27, letterSpacing: -0.3 },
   sitS: { fontFamily: Font.body700, fontSize: 13, lineHeight: 18 },
-  timer: { fontFamily: Font.display, fontSize: 44, lineHeight: 54, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  ta: { minHeight: 84, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.cream, fontFamily: Font.body500, fontSize: 15, lineHeight: 22, color: Colors.ink, textAlignVertical: 'top' },
+  ta: { ...ANSWER_FIELD },
   taOff: { opacity: 0.55 },
   taOn: { backgroundColor: Colors.white },
   over: { gap: 2, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 2, borderColor: '#C2416B', borderRadius: 22, backgroundColor: '#FFF1F3', alignItems: 'center' },

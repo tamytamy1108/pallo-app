@@ -156,7 +156,7 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
         </PText>
       ) : null}
       {kmode === 'voice' && !ready ? (
-        <MicButton listening={mic.listening} label={`Q${kq + 1} 키워드 말하기`} disabled={!mic.available} onPress={() => mic.toggle(exOf(kq).flatMap((e) => e.split(' ')))} />
+        <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available} onPress={() => mic.toggle(exOf(kq).flatMap((e) => e.split(' ')))} />
       ) : (
         <BuildButton ready={ready} onPress={build} />
       )}

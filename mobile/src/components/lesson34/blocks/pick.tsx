@@ -1,11 +1,11 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { Pressable } from '@/components/ui/pressable';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { SpeakerIcon } from '@/components/lesson/icons';
-import { BulbButton } from '@/components/lesson/lesson-ui';
+import { BulbButton, L } from '@/components/lesson/lesson-ui';
+import { Shake } from '@/components/lesson/shake';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -113,12 +113,19 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
         <TopPart head={head.head} ask={from?.ask} card={from?.card} soundOff={soundOff} />
         {t.q ? (
           <View style={styles.card}>
-            <CardHead>
-              {t.hint ? <BulbButton on={hintOn} disabled={hintOn} label="힌트 · 지문에서 찾기" onPress={() => setHintOn(true)} /> : null}
-              {t.mark ? <MarkBtn en={t.mark[0]} ko={t.mark[1]} source={rt.source} /> : null}
-              {t.q.en ? <Spk text={t.q.en} soundOff={soundOff} /> : null}
-            </CardHead>
-            {t.q.big ? <PText style={styles.big}>{t.q.big}</PText> : null}
+            {t.q.big ? (
+              // 단어 줄: 왼쪽 단어 · 맨 오른쪽 끝에 저장 · 소리 버튼
+              <View style={styles.bigRow}>
+                <PText style={[styles.big, styles.bigT]}>{t.q.big}</PText>
+                {t.mark ? <MarkBtn en={t.mark[0]} ko={t.mark[1]} source={rt.source} /> : null}
+                {t.q.en ? <Spk text={t.q.en} soundOff={soundOff} /> : null}
+              </View>
+            ) : t.mark || t.q.en ? (
+              <CardHead>
+                {t.mark ? <MarkBtn en={t.mark[0]} ko={t.mark[1]} source={rt.source} /> : null}
+                {t.q.en ? <Spk text={t.q.en} soundOff={soundOff} /> : null}
+              </CardHead>
+            ) : null}
             {t.q.ex ? (
               <View style={styles.ex}>
                 <PText style={styles.exEn}>{t.q.ex[0]}</PText>
@@ -164,7 +171,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
                 {({ pressed }) => (
                   <Shake on={isWrong}>
                     <View style={StyleSheet.flatten([styles.opt, t.ox && styles.oxOpt, isRight && styles.right, isWrong && styles.wrong, pressed && !done && styles.optOn])}>
-                      <PText style={t.ox ? styles.oxT : styles.optT} color={isWrong ? '#8A6170' : Colors.ink}>
+                      <PText style={t.ox ? styles.oxT : styles.optT} color={isWrong ? L.noInk : Colors.ink}>
                         {t.opts[i]}
                       </PText>
                     </View>
@@ -177,6 +184,12 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
         {showCards && answer ? <AnsCards sentence={answer} soundOff={soundOff} /> : null}
       </Body>
       <Foot>
+        {/* 전구 힌트: 모든 레벨처럼 아래 오른쪽, 따로 한 줄 */}
+        {t.hint && !done ? (
+          <View style={styles.bulbRow}>
+            <BulbButton on={hintOn} disabled={hintOn} label="힌트 · 지문에서 찾기" onPress={() => setHintOn(true)} />
+          </View>
+        ) : null}
         {done ? (
           <>
             <FeedbackBand
@@ -201,20 +214,10 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
   );
 }
 
-/** 틀린 보기: 좌우로 부르르 (Lv.1 단어 카드 흔들림과 같은 움직임) */
-function Shake({ on, children }: { on: boolean; children: ReactNode }) {
-  const x = useSharedValue(0);
-  const still = useReducedMotion();
-  useEffect(() => {
-    if (!on || still) return;
-    x.set(withSequence(withTiming(-8, { duration: 60 }), withTiming(8, { duration: 80 }), withTiming(-6, { duration: 70 }), withTiming(4, { duration: 60 }), withTiming(0, { duration: 60 })));
-  }, [on, still, x]);
-  const st = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
-  return <Animated.View style={st}>{children}</Animated.View>;
-}
-
 const styles = StyleSheet.create({
   card: { gap: 10, marginBottom: 14 },
+  bigRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  bigT: { flex: 1, minWidth: 0 },
   big: { fontFamily: 'Unbounded_800ExtraBold', fontSize: 24, lineHeight: 30, paddingTop: 6, paddingBottom: 2 },
   ex: { backgroundColor: '#F6F1E4', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, gap: 3, marginTop: 6 },
   exEn: { fontFamily: Font.body800, fontSize: 14.5, lineHeight: 21.75 },
@@ -232,11 +235,13 @@ const styles = StyleSheet.create({
   oxOpt: { minHeight: 96, alignItems: 'center' },
   optOn: { transform: [{ translateY: 3 }], boxShadow: `0px 1px 0px ${Colors.ink}` },
   right: { backgroundColor: Colors.yellow },
-  wrong: { backgroundColor: '#F6D3DC', borderStyle: 'dashed', boxShadow: 'none', transform: [{ translateY: 4 }] },
+  // 오답: 모든 레벨 같은 빨간 점선 + 빨간 글씨
+  wrong: { backgroundColor: L.noBg, borderColor: L.noRed, borderStyle: 'dashed', boxShadow: 'none', transform: [{ translateY: 4 }] },
   optT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21.75 },
   oxT: { fontFamily: Font.display, fontSize: 40, lineHeight: 48 },
   hint: { padding: 12, borderRadius: 14, backgroundColor: '#FFF6BF', gap: 3 },
   hintT: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
   hintB: { fontFamily: Font.body900, fontSize: 13, lineHeight: 19 },
   footMsg: { paddingBottom: 6 },
+  bulbRow: { alignItems: 'flex-end', marginBottom: 10 },
 });

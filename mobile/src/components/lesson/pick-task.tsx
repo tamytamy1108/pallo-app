@@ -5,6 +5,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { SpeakerIcon } from '@/components/lesson/icons';
 import { BulbButton, FadeUp, L, NoSpeakToggle, YellowButton } from '@/components/lesson/lesson-ui';
+import { Shake } from '@/components/lesson/shake';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say, toggleNoSpeak } from '@/components/lesson/voice';
 import { PText } from '@/components/ui/text';
@@ -14,13 +15,17 @@ import { GOOD_REACTIONS, pickOne, type PickTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { shuffled } from '@/lib/words';
 
+/** 처음 틀렸을 때 말풍선 (Lv.3·4 고르기와 같은 짧은 응원) */
+const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '조금만 더!', '앗, 아쉬워요!'];
+
 /**
  * 고르기 (프로토타입 TKV.pick): O/X · 듣고 고르기 · 빈칸 · 제한 시간.
- * 처음 틀리면 그 보기만 지우고 'Not quite! 한 번 더', 두 번째도 틀리면 정답 보기가 초록으로 바뀌고 읽어 줘요.
+ * 처음 틀리면 그 보기만 지우고 '아깝다!' 말풍선 + 'Not quite! 한 번 더', 두 번째도 틀리면 정답 보기가 노랗게 바뀌고 읽어 줘요.
+ * 정답 · 오답 모양은 Lv.3·4 고르기와 같아요 (정답 노란 칸 · 'You got it!' 류 + '정답이에요' · [다음] / 오답 빨간 점선 + 흔들림).
  * 소리 끄기면 듣고 고르기 대신 글자 보고 고르기(readAlt)로 바꿔요.
  */
 export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpeak?: boolean }) {
-  const { mark, next, isLast, soundOff, noSpeak } = useTask();
+  const { mark, next, isLast, soundOff, noSpeak, peek } = useTask();
   const t: Task = t0.play && t0.readAlt && soundOff ? { ...t0.readAlt, type: 'pick' } : t0;
   const P = t.opts;
   const [order] = useState(() => (t.ox ? P.map((_, i) => i) : shuffled(P.length)));
@@ -42,6 +47,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
     const ok = t.ans < 0 || k === t.ans;
     if (!ok && !miss.length) {
       setMiss([k]);
+      peek([pickOne(RETRY_CHEER), '한 번 더 해 봐요']);
       sfx('wrong');
       haptic('error');
       return;
@@ -53,7 +59,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
     if (!ok && t.ans >= 0) setTimeout(() => say(P[t.ans]), P[t.ans].split(/\s+/).length * 110 + 450);
   };
 
-  const label = isLast ? '완료하기' : '계속하기';
+  const label = isLast ? '완료하기' : '다음';
   // 전구 힌트는 다른 레벨처럼 아래쪽 오른편에
   const bulb = t.hint && !done ? (
     <View style={styles.bulbRow}>
@@ -61,7 +67,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
     </View>
   ) : null;
   const foot = done ? (
-    <FeedbackBand kind={right ? 'good' : 'bad'} en={right ? rx[0] : '정답은 이거예요'} ko={t.explain ?? (right ? '정답이에요' : `정답 · ${P[t.ans] ?? ''}`)} soundOff={soundOff} say={right && t.ans >= 0 ? () => say(P[t.ans]) : undefined}>
+    <FeedbackBand kind={right ? 'good' : 'bad'} en={right ? rx[0] : '정답은 이거예요'} ko={t.explain ?? (right ? '정답이에요' : `정답 · ${P[t.ans] ?? ''}`)} soundOff={soundOff}>
       <YellowButton label={label} onPress={next} />
     </FeedbackBand>
   ) : miss.length ? (
@@ -104,11 +110,13 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
           return (
             <Pressable key={i} onPress={() => pick(i)} disabled={done || miss.includes(i)} accessibilityRole="button" accessibilityLabel={P[i]} style={t.ox ? styles.flex : undefined}>
               {({ pressed }) => (
-                <View style={StyleSheet.flatten([styles.opt, t.ox && styles.optOx, isRight && styles.optRight, isWrong && styles.optWrong, pressed && styles.optDown])}>
-                  <PText style={t.ox ? styles.oxText : styles.optText} color={isWrong ? '#A3243C' : Colors.ink}>
-                    {P[i]}
-                  </PText>
-                </View>
+                <Shake on={isWrong}>
+                  <View style={StyleSheet.flatten([styles.opt, t.ox && styles.optOx, isRight && styles.optRight, isWrong && styles.optWrong, pressed && styles.optDown])}>
+                    <PText style={t.ox ? styles.oxText : styles.optText} color={isWrong ? L.noInk : Colors.ink}>
+                      {P[i]}
+                    </PText>
+                  </View>
+                </Shake>
               )}
             </Pressable>
           );
@@ -162,8 +170,8 @@ const styles = StyleSheet.create({
   opt: { minHeight: 54, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 6, backgroundColor: Colors.white, justifyContent: 'center' },
   optOx: { minHeight: 96, alignItems: 'center' },
   optDown: { borderBottomWidth: 2.5, marginTop: 3.5 },
-  optRight: { backgroundColor: L.okBg, borderColor: L.okGreen, borderBottomWidth: 2.5, marginTop: 3.5 },
-  optWrong: { backgroundColor: L.noBg, borderColor: L.noRed, borderStyle: 'dashed', borderBottomWidth: 2.5, marginTop: 3.5, opacity: 0.8 },
+  optRight: { backgroundColor: Colors.yellow, borderBottomWidth: 2.5, marginTop: 3.5 },
+  optWrong: { backgroundColor: L.noBg, borderColor: L.noRed, borderStyle: 'dashed', borderBottomWidth: 2.5, marginTop: 3.5 },
   optText: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21 },
   oxText: { fontFamily: Font.display, fontSize: 34, lineHeight: 42 },
 });

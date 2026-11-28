@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { SpeakerIcon } from '@/components/lesson/icons';
+import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -12,127 +11,34 @@ import { Colors } from '@/constants/theme';
 import type { Lv3Unit } from '@/data/lessons34';
 import { haptic, sfx } from '@/lib/feedback';
 import { stepKey } from '@/state/progress';
-import { readLines, stopSpeaking } from '@/lib/tts';
+import { stopSpeaking } from '@/lib/tts';
 
 import type { StepCtx } from '../finish';
 import { answers, setAfter, setAns, useAnswers } from '../store';
 import { sentences, words } from '../text';
-import { CmpBox, GoBtn, sayEn, Spk, SUB } from '../ui';
-import { Intro, PCard, PFoot, Stats, Tool } from './common';
+import { CmpBox, GoBtn, Spk, SUB } from '../ui';
+import { Passage } from '../passage';
+import { Intro, PCard, PFoot, Stats } from './common';
 import type { PageApi } from './study-shell';
 
 type P = { ctx: StepCtx; D: Lv3Unit; api: PageApi };
-
-/** 읽기 속도 [이름, 말 빠르기] */
-const SPEEDS: [string, number][] = [
-  ['느리게', 0.7],
-  ['보통', 0.92],
-  ['빠르게', 1.15],
-];
 
 /** 예습 ② JOURNAL 지문 읽기 (프로토타입 STEP_VIEW.tread · 말하지 않아요 · 듣고 읽기만) */
 export function TopicRead({ D, api }: P) {
   const { progress } = api;
   useEffect(() => progress(0, 1), [progress]);
   const T = D.topic;
-  const [noKo, setNoKo] = useState(false);
-  // 읽기 속도: 느리게 · 보통 · 빠르게 (누를 때마다 바뀌어요 · 다음 줄부터 적용)
-  const [speed, setSpeed] = useState(1);
-  const speedRef = useRef(1);
-  const [now, setNow] = useState<number | null>(null);
-  // 전체 듣기를 멈추는 함수 (듣는 중일 때만)
-  const cancel = useRef<(() => void) | null>(null);
-  useEffect(() => () => cancel.current?.(), []);
-  // 전체 듣기: 줄마다 차례로 읽고 지금 줄을 표시해요 (한 번 더 누르면 멈춰요).
-  // 줄 옆 듣기 단추 · 소리 끄기 · 다음으로 가면 거기서 멈춰요 (lib/tts readLines)
-  const playAll = () => {
-    if (cancel.current) {
-      cancel.current();
-      return;
-    }
-    cancel.current = readLines(
-      T.lines.map(([en]) => en),
-      {
-        rate: () => SPEEDS[speedRef.current][1],
-        onLine: setNow,
-        onFinish: () => {
-          cancel.current = null;
-          setNow(null);
-        },
-      },
-    );
-  };
   const hl = new RegExp(`(${T.expr.map(([x]) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]")).join('|')})`, 'i');
   return (
     <>
       <ScrollView style={st.flex} contentContainerStyle={st.body} showsVerticalScrollIndicator={false}>
-        <View style={st.sit}>
-          <PText style={st.sitK}>JOURNAL</PText>
-          <PText style={st.sitB}>{T.title}</PText>
-          <PText style={st.sitS}>천천히 듣고 읽어요 · 표현 6개가 나와요</PText>
-        </View>
-        <View style={st.tools}>
-          {!api.soundOff ? (
-            <Tool
-              label="전체 듣기"
-              on={now != null}
-              onPress={playAll}
-              icon={
-                <Svg width={12} height={12} viewBox="0 0 24 24">
-                  <Path d="M6 4l14 8-14 8z" fill={Colors.ink} />
-                </Svg>
-              }
-            />
-          ) : null}
-          <Tool label="한국어" on={!noKo} onPress={() => setNoKo((v) => !v)} />
-          {!api.soundOff ? (
-            <Tool
-              label={`속도 · ${SPEEDS[speed][0]}`}
-              on={speed !== 1}
-              onPress={() => {
-                const n = (speed + 1) % SPEEDS.length;
-                speedRef.current = n;
-                setSpeed(n);
-              }}
-            />
-          ) : null}
-        </View>
-        <PCard style={st.read}>
-          {T.lines.map(([e, k], i) => (
-            <View key={i} style={StyleSheet.flatten([st.line, i > 0 && st.lineTop, now === i && st.lineNow])}>
-              <View style={st.flex}>
-                <PText style={st.e}>
-                  {e.split(hl).map((part, j) =>
-                    j % 2 ? (
-                      <PText key={j} style={StyleSheet.flatten([st.e, st.hl])}>
-                        {part}
-                      </PText>
-                    ) : (
-                      part
-                    ),
-                  )}
-                </PText>
-                {!noKo ? (
-                  <PText style={st.k} color={SUB}>
-                    {k}
-                  </PText>
-                ) : null}
-              </View>
-              {!api.soundOff ? (
-                <Pressable onPress={() => sayEn(e, false, 0.92)} accessibilityRole="button" accessibilityLabel="듣기" style={st.sq}>
-                  <SpeakerIcon size={15} />
-                </Pressable>
-              ) : null}
-            </View>
-          ))}
-        </PCard>
+        <Passage kicker="JOURNAL" title={T.title} sub="천천히 듣고 읽어요 · 표현 6개가 나와요" lines={T.lines} withKo soundOff={api.soundOff} hl={hl} />
       </ScrollView>
       <PFoot>
         <GoBtn
           label="다 읽었어요"
           onPress={() => {
             // 전체 듣기 중이면 소리부터 멈춰요 (축하 화면 위로 계속 읽지 않게)
-            cancel.current?.();
             stopSpeaking();
             api.finish();
           }}
@@ -176,13 +82,6 @@ export function Pick6({ ctx, D, api }: P) {
                   <PText style={st.qe} color={SUB}>
                     {q.ko}
                   </PText>
-                  <View style={st.kws}>
-                    {q.kw.map((k) => (
-                      <PText key={k} style={st.kw} color={Colors.purple}>
-                        {D.keywords[k][0]}
-                      </PText>
-                    ))}
-                  </View>
                 </View>
               </PCard>
             </Pressable>
@@ -338,7 +237,7 @@ const st = StyleSheet.create({
   kw: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   baQ: { padding: 14, gap: 8 },
   baH: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  ta: { minHeight: 90, borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, backgroundColor: Colors.cream, paddingHorizontal: 14, paddingVertical: 12, fontFamily: Font.body500, fontSize: 15, lineHeight: 22.5, color: Colors.ink, textAlignVertical: 'top' },
+  ta: { ...ANSWER_FIELD },
   cmpOne: { gap: 10, marginTop: 8 },
   next: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 20, textAlign: 'center', marginTop: 4 },
   nextB: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 20, color: Colors.ink },

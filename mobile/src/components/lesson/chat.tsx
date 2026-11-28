@@ -41,6 +41,15 @@ export function GuestMsg({ who, en, ko, showWho = false, soundOff, onSay, fresh 
   );
 }
 
+/** 말풍선 안 오른쪽 위 파란 스피커 (모든 레벨 AI 말풍선 같은 자리) — 말풍선에 paddingRight 48 을 주고 넣어요 */
+export function BubbleSpeaker({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="다시 듣기" hitSlop={6} style={styles.say}>
+      <SpeakerIcon size={15} />
+    </Pressable>
+  );
+}
+
 export function MyMsg({ children, saved, onSave, fresh = false }: { children: ReactNode; saved?: boolean; onSave?: () => void; fresh?: boolean }) {
   return (
     <In fresh={fresh} style={styles.me}>

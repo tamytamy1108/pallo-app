@@ -3,8 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 
 import { GrowInput } from "@/components/ui/grow-input";
-import { SpeakerIcon } from "@/components/lesson/icons";
-import { BulbButton } from "@/components/lesson/lesson-ui";
+import { ANSWER_FIELD, BulbButton } from "@/components/lesson/lesson-ui";
 import { Pressable } from "@/components/ui/pressable";
 import { PText } from "@/components/ui/text";
 import { showToast } from "@/components/ui/toast";
@@ -13,12 +12,15 @@ import { Colors } from "@/constants/theme";
 import type { Lv4Unit } from "@/data/lessons34";
 import { sfx } from "@/lib/feedback";
 import { SPEECH_PROBLEM_TEXT, useSpeech } from "@/lib/speech";
+import { BubbleSpeaker } from "@/components/lesson/chat";
+import { Waiting } from "@/components/lesson/talk-view";
+import { TimeBar } from "@/components/lesson/time-bar";
 import { useLearnPrefs } from "@/state/learn-prefs";
 import { stepKey } from "@/state/progress";
 
 import type { StepCtx } from "../finish";
 import { setTalk } from "../store";
-import { fmtS, nrm, words } from "../text";
+import { nrm, words } from "../text";
 import { ChkRow, FootRow, GoBtn, MicKey, ModeTabs, PINK_INK, SUB, sayEn } from "../ui";
 import { Intro, PFoot, Stats } from "./common";
 import type { PageApi } from "./study-shell";
@@ -218,17 +220,16 @@ export function FreeTalk1({
         }
         ListHeaderComponent={
           <View style={st.tail}>
+            {/* 내 차례: 모든 레벨 AI 대화와 같은 '…' 말풍선 + 팔로 */}
+            {!done && log.length && !log[log.length - 1].me ? <Waiting /> : null}
             {!done && !noSpeak && turnEnd ? (
-              <PText style={st.turn} color={left <= 10 ? PINK_INK : SUB}>
-                {left > 0 ? "이 질문 남은 시간 " : ""}
-                <PText
-                  style={st.turnB}
-                  color={left <= 10 ? PINK_INK : Colors.ink}
-                >
-                  {left > 0 ? fmtS(left) : "시간 끝"}
+              left > 0 ? (
+                <TimeBar left={left} total={C.turnSec} label="이 질문 남은 시간" />
+              ) : (
+                <PText style={st.turn} color={PINK_INK}>
+                  시간 끝 · 한 문장으로 마무리해요
                 </PText>
-                {left > 0 ? "" : " · 한 문장으로 마무리해요"}
-              </PText>
+              )
             ) : null}
             <ChkRow
               label={`${C.mission.label} 미션 ${Math.min(nOn, C.mission.need)}/${C.mission.need}`}
@@ -275,25 +276,15 @@ export function FreeTalk1({
                 <PText style={st.who} color={SUB}>
                   {C.who}
                 </PText>
-                <View style={st.aiB}>
+                <View style={StyleSheet.flatten([st.aiB, !api.soundOff && st.aiBSpk])}>
                   <PText style={st.msgT}>{m.en}</PText>
                   {m.ko ? (
                     <PText style={st.msgK} color={SUB}>
                       {m.ko}
                     </PText>
                   ) : null}
+                  {!api.soundOff ? <BubbleSpeaker onPress={() => sayEn(m.en, false, 0.95)} /> : null}
                 </View>
-                {!api.soundOff ? (
-                  <Pressable
-                    onPress={() => sayEn(m.en, false, 0.95)}
-                    accessibilityRole="button"
-                    accessibilityLabel="듣기"
-                    style={st.say2}
-                  >
-                    <SpeakerIcon size={13} />
-                    <PText style={st.say2T}>듣기</PText>
-                  </Pressable>
-                ) : null}
               </View>
             </View>
           )
@@ -404,6 +395,7 @@ const st = StyleSheet.create({
     lineHeight: 16,
     marginBottom: 2,
   },
+  aiBSpk: { paddingRight: 48 },
   aiB: {
     alignSelf: "flex-start",
     paddingVertical: 10,
@@ -464,19 +456,5 @@ const st = StyleSheet.create({
   exT: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
   hrow: { flexDirection: "row", justifyContent: "flex-end" },
   said: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, textAlign: "center", paddingHorizontal: 8 },
-  ta: {
-    minHeight: 64,
-    maxHeight: 120,
-    borderWidth: 2,
-    borderColor: Colors.ink,
-    borderRadius: 16,
-    backgroundColor: Colors.cream,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    fontFamily: Font.body500,
-    fontSize: 15,
-    lineHeight: 22,
-    color: Colors.ink,
-    textAlignVertical: "top",
-  },
+  ta: { ...ANSWER_FIELD, maxHeight: 160 },
 });

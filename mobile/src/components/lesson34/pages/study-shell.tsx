@@ -6,6 +6,7 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 import { DevSkip } from '@/components/dev-skip';
 import { Pressable } from '@/components/ui/pressable';
 import { CloseIcon, SpeakerIcon } from '@/components/lesson/icons';
+import { LessonModal } from '@/components/lesson/lesson-modal';
 import { COUNT, ProgressBar } from '@/components/lesson/lesson-top';
 import { PText } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
@@ -29,6 +30,8 @@ export function StudyShell({ ctx, title, children }: { ctx: StepCtx; title: stri
   const { soundOff, toggleSound } = useSoundToggle();
   const { finish, celebrate } = useStepFinish(ctx);
   const [prog, setProg] = useState({ done: 0, total: 1 });
+  // X: 모든 레벨처럼 '정말 그만할까요?' 를 먼저 물어요
+  const [quit, setQuit] = useState(false);
   const progress = useCallback((done: number, total: number) => setProg((p) => (p.done === done && p.total === total ? p : { done, total })), []);
   const n = Math.max(1, prog.total);
   // 다 하면 읽던 소리부터 멈추고 축하 화면으로
@@ -39,7 +42,7 @@ export function StudyShell({ ctx, title, children }: { ctx: StepCtx; title: stri
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.top} accessibilityLabel={title}>
-        <Pressable onPress={leave34} accessibilityRole="button" accessibilityLabel="닫기" style={styles.icon} hitSlop={6}>
+        <Pressable onPress={() => (celebrate ? leave34() : setQuit(true))} accessibilityRole="button" accessibilityLabel="그만하기" style={styles.icon} hitSlop={6}>
           <CloseIcon />
         </Pressable>
         <ProgressBar value={prog.done / n} />
@@ -59,6 +62,20 @@ export function StudyShell({ ctx, title, children }: { ctx: StepCtx; title: stri
       <View style={styles.flex}>{children({ soundOff, finish: finishQuiet, progress })}</View>
       {!celebrate ? <DevSkip onFinish={() => finishQuiet(null)} /> : null}
       {celebrate}
+      <LessonModal
+        open={quit}
+        img="purple"
+        title="정말 그만할까요?"
+        desc="여기까지 한 건 저장돼요"
+        yes="계속하기"
+        no="그만하기"
+        onYes={() => setQuit(false)}
+        onNo={() => {
+          setQuit(false);
+          stopSpeaking();
+          leave34();
+        }}
+      />
     </SafeAreaView>
   );
 }

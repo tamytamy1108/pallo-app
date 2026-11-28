@@ -119,7 +119,7 @@ export const STUDY_STEPS: Record<StudyKind, Record<StageKey, Step[]>> = {
   },
   debate: {
     pre: [
-      { id: 'free', t: 'FREE TALK 준비', d: '5개 중 2개 골라 1분씩 · 사회적 관점까지', min: 6, xp: 10 },
+      { id: 'free', t: 'FREE TALK 준비', d: '5개 중 3개 골라 1분씩 · 사회적 관점까지', min: 6, xp: 10 },
       { id: 'key', t: 'KEY EXPRESSIONS', d: '뜻 타임어택 → 표현마다 10초 즉석 문장', min: 4, xp: 5 },
       { id: 'side', t: '내 입장 정하기', d: 'SITUATION 듣기 → 편 고르기 → 1분 30초 리허설', min: 5, xp: 10 },
     ],

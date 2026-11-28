@@ -7,9 +7,9 @@ import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { saveExpressionToggle } from '@/components/lesson/bubbles';
 import { GuestMsg, MarkButton, MyMsg } from '@/components/lesson/chat';
-import { CheckIcon, SendIcon } from '@/components/lesson/icons';
+import { CheckIcon } from '@/components/lesson/icons';
 import { LessonModal } from '@/components/lesson/lesson-modal';
-import { Avatar, BulbButton, MicButton, ModeTabs, YellowButton } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, Avatar, BulbButton, MicButton, ModeTabs, YellowButton } from '@/components/lesson/lesson-ui';
 import { StudyLayout } from '@/components/lesson/study-layout';
 import { StudyTop } from '@/components/lesson/study-top';
 import { say, stopSay, useDictation, useSoundToggle } from '@/components/lesson/voice';
@@ -118,14 +118,6 @@ export function TalkView({ D, C, title, source, onFinish, onLeave }: { D: Lesson
     <View style={styles.head}>
       <Avatar name={C.who} size={36} />
       <PText style={styles.headT}>{done ? `${C.who}와 이야기를 마쳤어요` : `${C.who}와 ${N}번 이야기해요`}</PText>
-      <View style={styles.dots} accessibilityLabel={`${Math.min(i + 1, N)}/${N}`}>
-        {Array.from({ length: N }, (_, k) => (
-          <View key={k} style={StyleSheet.flatten([styles.dot, k < i && styles.dotOn, k === i && styles.dotNow])} />
-        ))}
-        <PText style={styles.dotsN} color={Colors.inkSub}>
-          {Math.min(i + (done ? 0 : 1), N)}/{N}
-        </PText>
-      </View>
     </View>
   );
   const chips = (
@@ -188,10 +180,8 @@ export function TalkView({ D, C, title, source, onFinish, onLeave }: { D: Lesson
         <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available} onPress={() => mic.toggle(exs.flatMap((x) => x.split(' ')))} />
       ) : (
         <View style={styles.inp}>
-          <GrowInput value={draft} onChangeText={setDraft} placeholder="영어로 답해 보세요" placeholderTextColor="#A39C8E" style={styles.f} onSubmitEditing={() => send(draft)} submitBehavior="submit" maxLines={5} returnKeyType="send" accessibilityLabel="내 대답" />
-          <Pressable onPress={() => send(draft)} accessibilityRole="button" accessibilityLabel="보내기" style={({ pressed }) => StyleSheet.flatten([styles.send, pressed && styles.sendDown])}>
-            <SendIcon />
-          </Pressable>
+          <GrowInput value={draft} onChangeText={setDraft} multiline placeholder="영어로 답해 보세요" placeholderTextColor="#A39C8E" style={styles.f} maxLines={6} accessibilityLabel="내 대답" />
+          <YellowButton label="보내기" disabled={!draft.trim()} onPress={() => send(draft)} />
         </View>
       )}
     </>
@@ -337,8 +327,8 @@ function TalkText({ parts, patterns, fix = false, color = Colors.ink }: { parts:
   );
 }
 
-/** 내 차례: 연노랑 '…' 말풍선(점이 물결) + 통통 뛰는 팔로 */
-function Waiting() {
+/** 내 차례: 연노랑 '…' 말풍선(점이 물결) + 통통 뛰는 팔로 (모든 레벨 AI 대화에서 같이 써요) */
+export function Waiting() {
   const still = useReducedMotion();
   const hop = useSharedValue(0);
   useEffect(() => {
@@ -376,11 +366,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
   headT: { flexShrink: 1, fontFamily: Font.body900, fontSize: 16.5, lineHeight: 23 },
-  dots: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 5 },
-  dot: { width: 20, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: '#E6DFD0' },
-  dotOn: { backgroundColor: Colors.yellow },
-  dotNow: { backgroundColor: Colors.purple },
-  dotsN: { marginLeft: 3, fontFamily: Font.display, fontSize: 11, lineHeight: 15 },
   pats: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#CFC7B6', backgroundColor: Colors.white },
   chipOn: { borderStyle: 'solid', borderColor: Colors.ink, backgroundColor: Colors.yellow },
@@ -403,10 +388,8 @@ const styles = StyleSheet.create({
   exs: { gap: 6 },
   ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: '#F0E3A6', backgroundColor: '#FFF9D6' },
   exText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
-  inp: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  f: { flex: 1, minWidth: 0, minHeight: 50, paddingHorizontal: 14, paddingVertical: 13, lineHeight: 21, includeFontPadding: false, borderRadius: 16, borderWidth: 1.5, borderColor: '#D6CDBA', backgroundColor: Colors.white, fontFamily: Font.body600, fontSize: 15, color: Colors.ink },
-  send: { width: 50, height: 53, borderRadius: 25, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 5.5, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
-  sendDown: { borderBottomWidth: 2.5, marginTop: 3 },
+  inp: { gap: 10 },
+  f: { ...ANSWER_FIELD, maxHeight: 160 },
   problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
   end: { marginTop: 14, marginBottom: 22, gap: 14 },
   endH: { fontFamily: Font.display, fontSize: 22, lineHeight: 28 },
