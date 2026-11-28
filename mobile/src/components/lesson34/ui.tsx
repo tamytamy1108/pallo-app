@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { offerChallenge } from '@/lib/chal-offer';
 import { Pressable } from '@/components/ui/pressable';
@@ -12,6 +13,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
+import { useStill } from '@/lib/motion';
 import { speak, stopSpeaking } from '@/lib/tts';
 import { useIsSaved, toggleExpression } from '@/state/expressions';
 
@@ -235,18 +237,78 @@ export function Rich({ text, boldColor }: { text: string; boldColor?: string }) 
   );
 }
 
-/** 별 3개 .tk-stars */
+const STAR_PATH = 'M12 2.6l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z';
+/** 별이 하나씩 떨어지는 간격 (ms) */
+const STAR_GAP = 260;
+const STAR_FIRST = 220;
+
+/**
+ * 별 3개 .tk-stars — 빈 별이 먼저 깔리고, 받은 별이 하나씩 '콩' 떨어져요:
+ * 크게 튀었다 제자리 (살짝 돌면서) · 반짝이 6개가 퍼져요 · 별마다 틱 소리 + 가벼운 진동. 움직임 줄이기면 바로 채워진 채로.
+ */
 export const Stars = ({ n }: { n: number }) => (
   <View style={s.stars} accessibilityLabel={`별 ${n}개`}>
     {[0, 1, 2].map((i) => (
-      <Appear key={i} kind="popIn" delay={150 + i * 150}>
-        <Svg width={32} height={32} viewBox="0 0 24 24">
-          <Path d="M12 2.6l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z" fill={i < n ? Colors.yellow : '#E3DCCB'} stroke={Colors.ink} strokeWidth={1.4} strokeLinejoin="round" />
-        </Svg>
-      </Appear>
+      <StarPop key={i} on={i < n} delay={STAR_FIRST + i * STAR_GAP} />
     ))}
   </View>
 );
+
+function StarPop({ on, delay }: { on: boolean; delay: number }) {
+  const still = useStill();
+  const pop = useSharedValue(still ? 1 : 0);
+  const burst = useSharedValue(still ? 1 : 0);
+  useEffect(() => {
+    if (still) return;
+    if (!on) {
+      pop.set(withDelay(delay, withTiming(1, { duration: 220, easing: Easing.out(Easing.quad) })));
+      return;
+    }
+    pop.set(withDelay(delay, withSpring(1, { stiffness: 900, mass: 4, damping: 48 })));
+    burst.set(withDelay(delay + 60, withTiming(1, { duration: 520, easing: Easing.out(Easing.cubic) })));
+    const t = setTimeout(() => {
+      sfx('tick-hi');
+      haptic('tap');
+    }, delay + 40);
+    return () => clearTimeout(t);
+  }, [on, delay, still, pop, burst]);
+
+  const star = useAnimatedStyle(() => {
+    const p = pop.get();
+    return on
+      ? { opacity: Math.min(1, p * 2), transform: [{ scale: p }, { rotate: `${(1 - p) * -40}deg` }] }
+      : { opacity: p, transform: [{ scale: 0.85 + p * 0.15 }] };
+  });
+  return (
+    <View style={s.starBox}>
+      {on && !still ? [0, 1, 2, 3, 4, 5].map((k) => <Sparkle key={k} k={k} burst={burst} />) : null}
+      {/* 받은 별 뒤에 깔리는 빈 별 자리 (떨어지기 전에도 자리가 보여요) */}
+      {on ? (
+        <View style={s.starUnder}>
+          <Svg width={32} height={32} viewBox="0 0 24 24">
+            <Path d={STAR_PATH} fill="#E3DCCB" stroke={Colors.ink} strokeWidth={1.4} strokeLinejoin="round" />
+          </Svg>
+        </View>
+      ) : null}
+      <Animated.View style={star}>
+        <Svg width={32} height={32} viewBox="0 0 24 24">
+          <Path d={STAR_PATH} fill={on ? Colors.yellow : '#E3DCCB'} stroke={Colors.ink} strokeWidth={1.4} strokeLinejoin="round" />
+        </Svg>
+      </Animated.View>
+    </View>
+  );
+}
+
+/** 별 둘레로 퍼지는 반짝이 하나 (6개가 60° 간격) */
+function Sparkle({ k, burst }: { k: number; burst: SharedValue<number> }) {
+  const a = (k / 6) * Math.PI * 2 - Math.PI / 2;
+  const st = useAnimatedStyle(() => {
+    const b = burst.get();
+    const r = 10 + b * 16;
+    return { opacity: b > 0 && b < 1 ? 1 - b : 0, transform: [{ translateX: Math.cos(a) * r }, { translateY: Math.sin(a) * r }, { scale: 1 - b * 0.5 }] };
+  });
+  return <Animated.View pointerEvents="none" style={[s.spark, { backgroundColor: k % 2 ? Colors.yellow : Colors.rosePink }, st]} />;
+}
 
 /** 키워드 줄 .st-chk (쓴 말은 노란 밑줄) */
 export function ChkRow({ label, items, center }: { label?: string; items: { t: string; on?: boolean }[]; center?: boolean }) {
@@ -475,6 +537,9 @@ export const s = StyleSheet.create({
   guideFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 7, paddingHorizontal: 10, borderTopWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.lavender },
   guideFootT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 16 },
   stars: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  starBox: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  starUnder: { position: 'absolute', opacity: 0.55 },
+  spark: { position: 'absolute', width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: Colors.ink },
   chk: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 6 },
   chkT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   chkOn: { backgroundColor: 'transparent', textDecorationLine: 'underline', textDecorationColor: Colors.yellow },
