@@ -15,8 +15,8 @@ export const sentN = (v: string) =>
     .filter((x) => words(x) >= 2).length;
 /** 마침표로 나눈 문장 수 — 프로토타입 sentences */
 export const sentences = (s: string) => (s || '').split(/[.!?]+/).filter((x) => x.trim().split(/\s+/).length >= 2).length;
-/** 프리토킹 레벨 말하기 · 쓰기는 3문장 이상 (짧은 · 정답형 문제는 빼고) — 프로토타입 needSent */
-export const MIN_SENT = 3;
+/** 프리토킹 레벨 말하기 · 쓰기는 2문장 이상 · 필수 (짧은 · 정답형 문제는 빼고 · 2026-11-29 3 → 2, 못 채우면 다음으로 못 넘어가요) */
+export const MIN_SENT = 2;
 export const fmtS = (n: number) => `${Math.floor(Math.max(n, 0) / 60)}:${String(Math.max(n, 0) % 60).padStart(2, '0')}`;
 export const capFirst = (v: string) => String(v).replace(/(^|[.!?]\s+)([a-z])/g, (_m, p: string, c: string) => p + c.toUpperCase());
 

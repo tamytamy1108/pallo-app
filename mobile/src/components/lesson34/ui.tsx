@@ -176,41 +176,42 @@ const GUIDE: Record<SlotKey, [string, string]> = {
   society: ['사회적 관점', 'people'],
 };
 /**
- * 말하기 순서 안내: ① 답 › ② 이유 › ③ 예시 › ④ 사회적 관점 칸을 차례로 잇고, 아래에 '3문장 이상' 같은 조건을 작은 알약으로.
- * 긴 회색 한 줄(답 → 이유 → …) 대신 보여요.
+ * 말하기 순서 안내 카드: 위 칸에 ① 답 › ② 이유 › ③ 예시 › ④ 사회적 관점 (같은 폭),
+ * 아래 띠에 꼭 지킬 조건 (2문장 이상 말해야 넘어가요 · 시간 제한 없이). 긴 회색 한 줄 대신 보여요.
  */
 export function SplitGuide({ keys, notes }: { keys: SlotKey[]; notes: string[] }) {
   return (
     <View style={s.guide} accessibilityLabel={`${keys.map((k) => GUIDE[k][0]).join(', ')} 순서로 말해요${notes.length ? ` · ${notes.join(' · ')}` : ''}`}>
       <View style={s.guideRow}>
         {keys.map((k, i) => (
-          <View key={k} style={[s.guideItem, k === 'society' && s.guideWide]}>
+          <View key={k} style={s.guideItem}>
             {i > 0 ? (
-              <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={SUB} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round">
-                <Path d="m9 6 6 6-6 6" />
-              </Svg>
-            ) : null}
-            <View style={s.guideChip}>
-              <View style={s.guideNo}>
-                <PText style={s.guideNoT}>{i + 1}</PText>
+              <View style={s.guideArrow}>
+                <Svg width={9} height={9} viewBox="0 0 24 24" fill="none" stroke={Colors.ink} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round">
+                  <Path d="m9 6 6 6-6 6" />
+                </Svg>
               </View>
-              <PText style={s.guideT} numberOfLines={1}>
-                {GUIDE[k][0]}
-              </PText>
-              <PText style={s.guideEn} color={SUB} numberOfLines={1}>
-                {GUIDE[k][1]}
-              </PText>
+            ) : null}
+            <View style={s.guideNo}>
+              <PText style={s.guideNoT}>{i + 1}</PText>
             </View>
+            <PText style={s.guideT} numberOfLines={1}>
+              {GUIDE[k][0]}
+            </PText>
+            <PText style={s.guideEn} color={SUB} numberOfLines={1}>
+              {GUIDE[k][1]}
+            </PText>
           </View>
         ))}
       </View>
       {notes.length ? (
-        <View style={s.guideNotes}>
-          {notes.map((n) => (
-            <View key={n} style={s.guidePill}>
-              <PText style={s.guidePillT}>{n}</PText>
-            </View>
-          ))}
+        <View style={s.guideFoot}>
+          <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={Colors.purple} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M20 6 9 17l-5-5" />
+          </Svg>
+          <PText style={s.guideFootT} color={Colors.purple}>
+            {notes.join(' · ')}
+          </PText>
         </View>
       ) : null}
     </View>
@@ -462,18 +463,16 @@ export const s = StyleSheet.create({
   cardhT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, flexShrink: 1 },
   tools: { flexDirection: 'row', gap: 6 },
   msg: { fontFamily: Font.body800, fontSize: 13, lineHeight: 20.15, textAlign: 'center' },
-  guide: { alignSelf: 'stretch', alignItems: 'center', gap: 8 },
-  guideRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', maxWidth: 420 },
-  guideItem: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 1 },
-  guideWide: { flex: 1.3 },
-  guideChip: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingTop: 7, paddingBottom: 6, paddingHorizontal: 2, borderRadius: 14, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.white },
-  guideNo: { marginBottom: 2, width: 20, height: 20, borderRadius: 10, backgroundColor: Colors.yellow, borderWidth: 1.5, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
+  guide: { alignSelf: 'stretch', maxWidth: 440, width: '100%', marginHorizontal: 'auto', borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, boxShadow: `3px 3px 0px ${Colors.ink}`, overflow: 'hidden' },
+  guideRow: { flexDirection: 'row', paddingVertical: 12, paddingHorizontal: 4 },
+  guideItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
+  guideArrow: { position: 'absolute', left: -5, top: 6 },
+  guideNo: { width: 22, height: 22, borderRadius: 11, backgroundColor: Colors.yellow, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center', marginBottom: 3 },
   guideNoT: { fontFamily: Font.display, fontSize: 10, lineHeight: 13 },
-  guideT: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16, letterSpacing: -0.3 },
+  guideT: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 16, letterSpacing: -0.3 },
   guideEn: { fontFamily: Font.body700, fontSize: 10.5, lineHeight: 14 },
-  guideNotes: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
-  guidePill: { paddingVertical: 3, paddingHorizontal: 10, borderRadius: 11, backgroundColor: Colors.lavender },
-  guidePillT: { fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: Colors.purple },
+  guideFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 7, paddingHorizontal: 10, borderTopWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.lavender },
+  guideFootT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 16 },
   stars: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   chk: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 6 },
   chkT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
