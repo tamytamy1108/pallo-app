@@ -219,20 +219,21 @@ export function DailyTalk({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 들어올 때 한 번만
   }, []);
 
+  // 예습을 안 했을 때 안내 (질문 고르는 첫 화면에만) — [예습 하기] 는 버튼으로
   const noPre = !prep ? (
     <View style={st.nopre}>
       <PText style={st.nopreT} color="#B4233A">
-        {order
-          ? "예습을 안 했어요 · 키워드를 눌러 뜻을 봐요"
-          : "예습을 안 했어요 · 키워드를 미리 보면 더 쉬워요"}
+        예습을 안 했어요 · 키워드를 미리 보면 더 쉬워요
       </PText>
-      {!order ? (
-        <Pressable onPress={leave34} accessibilityRole="link" hitSlop={8}>
-          <PText style={st.nopreA} color={Colors.purple}>
-            예습 하기
-          </PText>
-        </Pressable>
-      ) : null}
+      <Pressable onPress={leave34} accessibilityRole="button" accessibilityLabel="예습 하러 가기" hitSlop={6}>
+        {({ pressed }) => (
+          <View style={[st.nopreBtn, pressed && st.nopreBtnDown]}>
+            <PText style={st.nopreA} color={Colors.ink}>
+              예습 하기
+            </PText>
+          </View>
+        )}
+      </Pressable>
     </View>
   ) : null;
 
@@ -533,7 +534,6 @@ export function DailyTalk({
   return (
     <>
       <View style={st.pinned}>
-        {noPre}
         <View style={st.stickyWrap}>
           <PCard style={st.qc}>
             <View style={st.hd}>
@@ -655,6 +655,8 @@ export function DailyTalk({
                   source={IMG.yellow}
                   style={st.avImg}
                   contentFit="contain"
+                  priority="high"
+                  transition={0}
                 />
               </View>
               <View style={st.flex}>
@@ -767,7 +769,9 @@ const st = StyleSheet.create({
     backgroundColor: "#FFF1F3",
   },
   nopreT: { flex: 1, fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18 },
-  nopreA: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18 },
+  nopreA: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 16 },
+  nopreBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: 2, borderBottomWidth: 4, borderColor: Colors.ink, backgroundColor: Colors.yellow },
+  nopreBtnDown: { borderBottomWidth: 2, marginTop: 2 },
   q: { flexDirection: "row", alignItems: "flex-start", gap: 12, padding: 14 },
   qOn: { backgroundColor: "#FFF6BF" },
   star: {
@@ -876,7 +880,7 @@ const st = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
-  avImg: { width: 26, height: 24 },
+  avImg: { width: 30, height: 28 },
   who: {
     fontFamily: Font.body800,
     fontSize: 11,
