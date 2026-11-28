@@ -15,7 +15,7 @@ import { savePos } from '@/state/progress';
 import { Spk } from './icons';
 import { LevelPick } from './level-pick';
 import { optionsOf, quizItems, type QuizItem, type QuizPart } from './quiz-items';
-import { BigBtn, CHEER_BOTTOM, Drop, FeedbackFoot, Foot, Kick, Opt, PressDrop, REACT_GOOD, ResultRow, ScoreCard, SUB, pick, shuffle, useSay, type OptState } from './parts';
+import { BigBtn, CHEER_BOTTOM, FeedbackFoot, Foot, Kick, Opt, PressDrop, REACT_GOOD, ResultRow, RetryFoot, ScoreCard, SUB, pick, shuffle, useSay, type OptState } from './parts';
 import { clearQuizPos, getBest, getQuizLevel, getQuizPos, pickLevel, saveBest, saveQuizPos, setQuizLevel, useLevelPicked } from './scene-store';
 import { StepShell, useStepFinish } from './step-frame';
 
@@ -147,7 +147,6 @@ function Question({ scene, item, last, onAnswered, onNext }: { scene: SceneWithC
   const [opts] = useState(() => optionsOf(item));
   const [miss, setMiss] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const [oops, setOops] = useState(0);
   const [rx] = useState(() => pick(REACT_GOOD));
 
   useEffect(() => {
@@ -166,7 +165,6 @@ function Question({ scene, item, last, onAnswered, onNext }: { scene: SceneWithC
       setMiss(o);
       sfx('wrong');
       haptic('error');
-      setOops((n) => n + 1);
       return;
     }
     setDone(o);
@@ -183,24 +181,21 @@ function Question({ scene, item, last, onAnswered, onNext }: { scene: SceneWithC
     return 'done';
   };
   const ok = done === item.ans;
-  const source = `${scene.title} · 상황 퀴즈`;
-
   return (
     <View style={styles.flex}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <Kick style={styles.kickTop}>{item.kick}</Kick>
-        <Drop dx={4} dy={4} radius={22}>
-          <View style={styles.qc}>
-            <View style={styles.qcTop}>
-              <Part part={item.top} top />
-            </View>
-            {item.q ? (
-              <View style={styles.qcQ}>
-                <Part part={item.q} />
-              </View>
-            ) : null}
+        {/* 문제는 스터디 맵 고르기처럼 칸 없이 글자로 · 빈칸 문장 · 상황 설명만 옅은 칸에 */}
+        <View style={styles.qc}>
+          <View style={styles.qcTop}>
+            <Part part={item.top} top />
           </View>
-        </Drop>
+          {item.q ? (
+            <View style={styles.qcQ}>
+              <Part part={item.q} />
+            </View>
+          ) : null}
+        </View>
         <View style={styles.opts} accessibilityLabel="보기">
           {opts.map((o, k) => (
             <Opt key={`${k}-${o}`} label={o} state={stateOf(o)} onPress={() => choose(o)} />
@@ -215,17 +210,19 @@ function Question({ scene, item, last, onAnswered, onNext }: { scene: SceneWithC
           </View>
         ) : null}
       </ScrollView>
-      {!done ? <Peek n={oops} line={oops ? ['한 번 더 골라 봐요', '기회가 한 번 남았어요!'] : null} bottom={40} /> : null}
+      {miss && !done ? (
+        <Foot>
+          <RetryFoot />
+        </Foot>
+      ) : null}
       {done ? (
         <Foot>
           <FeedbackFoot
             ok={ok}
-            title={ok ? rx[0] : 'Almost!'}
+            title={ok ? rx[0] : '정답은 이거예요'}
             sub={ok ? rx[1] : `정답 · ${item.q?.k === 'blank' ? item.mk[0] : item.ans}`}
             say={item.mk[0]}
-            ko={item.mk[1]}
-            source={source}
-            next={last ? '결과 보기' : '다음 문제'}
+            next={last ? '결과 보기' : '계속하기'}
             onNext={() => {
               sfx('tap');
               onNext();
@@ -319,12 +316,12 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 24, gap: 10 },
   resBody: { paddingTop: 14 },
   kickTop: { marginTop: 14 },
-  qc: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, overflow: 'hidden' },
-  qcTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 14, paddingHorizontal: 16 },
-  qcQ: { paddingTop: 14, paddingHorizontal: 16, paddingBottom: 16, borderTopWidth: 2, borderColor: Colors.ink, backgroundColor: '#F6F1E4' },
-  word: { flex: 1, fontFamily: Font.body900, fontSize: 26, lineHeight: 26 * 1.45, letterSpacing: -0.3 },
-  prompt: { flex: 1, fontFamily: Font.body900, fontSize: 18, lineHeight: 18 * 1.45, letterSpacing: -0.3 },
-  ctx: { flex: 1, fontFamily: Font.body700, fontSize: 15, lineHeight: 15 * 1.5 },
+  qc: { gap: 10, marginBottom: 4 },
+  qcTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  qcQ: { paddingVertical: 14, paddingHorizontal: 16, borderRadius: 16, backgroundColor: '#F1EADB' },
+  word: { flex: 1, fontFamily: Font.body900, fontSize: 26, lineHeight: 26 * 1.4, letterSpacing: -0.3 },
+  prompt: { flex: 1, fontFamily: Font.body900, fontSize: 20, lineHeight: 28, letterSpacing: -0.3 },
+  ctx: { flex: 1, fontFamily: Font.body800, fontSize: 17, lineHeight: 17 * 1.5 },
   ctxSub: { fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.5 },
   blankLine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 16 * 1.6 },
   blk: { width: 64, height: 18, borderBottomWidth: 3, borderColor: Colors.ink },

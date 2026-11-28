@@ -10,7 +10,7 @@ import type { SceneWithContent } from '@/data/situation';
 import type { Flow, Moment } from '@/data/situation-content';
 import { useLearnPrefs } from '@/state/learn-prefs';
 
-import { Avatar, BigBtn, CHEER_BOTTOM, Drop, FeedbackFoot, Foot, Opt, PINK_INK, REACT_GOOD, ResultRow, ScoreCard, SpeakRound, SUB, pick, shuffle, useSay, type OptState } from './parts';
+import { Avatar, BigBtn, CHEER_BOTTOM, Drop, FeedbackFoot, Foot, Opt, PINK_INK, REACT_GOOD, ResultRow, RetryFoot, ScoreCard, SpeakRound, SUB, pick, shuffle, useSay, type OptState } from './parts';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish } from './step-frame';
 
@@ -117,7 +117,6 @@ function BeatView({ X, M, i, L, scene, onAnswered, onNext }: { X: Flow; M: Beat[
   const [opts] = useState(() => shuffle([ans, ...shuffle(M.filter((_, k) => k !== i).map((x) => x.lv[L])).slice(0, 2)]));
   const [miss, setMiss] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const [oops, setOops] = useState(0);
   const [rx] = useState(() => pick(REACT_GOOD));
 
   useEffect(() => {
@@ -134,7 +133,6 @@ function BeatView({ X, M, i, L, scene, onAnswered, onNext }: { X: Flow; M: Beat[
       setMiss(o);
       sfx('wrong');
       haptic('error');
-      setOops((n) => n + 1);
       return;
     }
     setDone(o);
@@ -158,17 +156,19 @@ function BeatView({ X, M, i, L, scene, onAnswered, onNext }: { X: Flow; M: Beat[
           ))}
         </View>
       </ScrollView>
-      {!done ? <Peek n={oops} line={oops ? ['한 번 더 골라 봐요', '기회가 한 번 남았어요!'] : null} bottom={40} /> : null}
+      {miss && !done ? (
+        <Foot>
+          <RetryFoot />
+        </Foot>
+      ) : null}
       {done ? (
         <Foot>
           <FeedbackFoot
             ok={ok}
-            title={ok ? rx[0] : 'Almost!'}
+            title={ok ? rx[0] : '정답은 이거예요'}
             sub={ok ? rx[1] : `정답 · ${ans}`}
             say={ans}
-            ko={ansKo}
-            source={`${scene.title} · 장면 롤플레이`}
-            next={i < M.length - 1 ? '다음 상황' : '결과 보기'}
+            next={i < M.length - 1 ? '계속하기' : '결과 보기'}
             onNext={() => {
               sfx('tap');
               onNext();
