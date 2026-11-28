@@ -1,13 +1,11 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
 import { FadeUp, GhostButton, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
-import { ClockIcon, XIcon } from '@/components/lesson/icons';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { showToast } from '@/components/ui/toast';
 import { PText } from '@/components/ui/text';
@@ -17,6 +15,7 @@ import type { MatchTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { shuffled } from '@/lib/words';
 import { getBest, setBest } from '@/state/progress';
+import { MarkStats } from '@/components/lesson/mark-stats';
 
 /**
  * 짝 맞추기 타임어택 (프로토타입 TKV.match): 표현 ↔ 뜻, 30초 · 연속으로 맞히면 콤보 · 최고 기록.
@@ -187,7 +186,6 @@ function MatchResult({
 }) {
   const N = task.pairs.length;
   const all = nDone === N;
-  const stars = all ? (sec <= 20 && miss <= 1 ? 3 : 2) : nDone >= N / 2 ? 1 : 0;
   // 기록은 처음 그릴 때 한 번만 (지난 기록과 비교한 뒤 새 기록이면 남겨요)
   const [rec] = useState(() => {
     const key = `${recordKey}:${task.id}`;
@@ -221,26 +219,17 @@ function MatchResult({
         <PText style={styles.rn} accessibilityLabel={`${nDone} / ${N}`}>
           <Count to={nDone} delay={350} /> / {N}
         </PText>
-        <View style={styles.stars} accessibilityLabel={`별 ${stars}개`}>
-          {[0, 1, 2].map((i) => (
-            <Star key={i} on={i < stars} delay={350 + i * 150} />
-          ))}
-        </View>
-        <View style={styles.rs}>
-          <Tile cls="t1" delay={450} icon={<ClockIcon size={22} />} value={all ? <><Count to={sec} delay={470} />초</> : '시간 끝'} label="걸린 시간" />
-          <Tile cls="t2" delay={570} icon={<Bolt />} value={<>x<Count to={best} delay={590} /></>} label="최고 콤보" />
-          <Tile cls="t3" delay={690} icon={<XIcon size={22} color="#C2416B" w={2.6} />} value={<Count to={miss} delay={710} />} label="틀린 짝" />
-        </View>
+        <MarkStats
+          items={[
+            { key: 'sec', tone: 'sky', value: all ? <><Count to={sec} delay={470} />초</> : '시간 끝', label: '걸린 시간' },
+            { key: 'run', tone: 'yellow', value: <><Count to={best} delay={590} />개</>, label: '연속 정답', a11y: `연속 정답 ${best}개` },
+            { key: 'miss', tone: 'pink', value: <Count to={miss} delay={710} />, label: '틀린 짝', a11y: `틀린 짝 ${miss}` },
+          ]}
+        />
       </View>
     </TaskLayout>
   );
 }
-
-const Bolt = () => (
-  <Svg width={22} height={22} viewBox="0 0 24 24">
-    <Path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#FFE200" stroke="#1E1A2B" strokeWidth={2.2} strokeLinejoin="round" />
-  </Svg>
-);
 
 function useCount(to: number, delay: number) {
   const still = useReducedMotion();
@@ -263,32 +252,6 @@ function useCount(to: number, delay: number) {
 /** 세어 올라가는 숫자. 이 글자만 다시 그려지도록 따로 떼었어요 (결과 화면 전체가 매 프레임 다시 그려지지 않게) */
 function Count({ to, delay }: { to: number; delay: number }) {
   return <>{useCount(to, delay)}</>;
-}
-
-function Star({ on, delay }: { on: boolean; delay: number }) {
-  const still = useReducedMotion();
-  const p = useSharedValue(still ? 1 : 0);
-  useEffect(() => {
-    if (!still) p.set(withDelay(delay, withTiming(1, { duration: 450, easing: Easing.bezier(0.2, 0.9, 0.3, 1.3) })));
-  }, [delay, still, p]);
-  const a = useAnimatedStyle(() => ({ opacity: Math.min(1, p.get() * 1.5), transform: [{ scale: 0.4 + 0.6 * p.get() }] }));
-  return (
-    <Animated.View style={a}>
-      <Svg width={34} height={34} viewBox="0 0 24 24">
-        <Path d="M12 2.6l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.8 6.2 20.1l1.4-6.4L2.7 9.3l6.5-.7z" fill={on ? Colors.yellow : '#E3DCCB'} stroke={Colors.ink} strokeWidth={1.4} strokeLinejoin="round" />
-      </Svg>
-    </Animated.View>
-  );
-}
-
-function Tile({ cls, delay, icon, value, label }: { cls: 't1' | 't2' | 't3'; delay: number; icon: React.ReactNode; value: React.ReactNode; label: string }) {
-  return (
-    <FadeUp delay={delay} rotate={cls === 't2' ? -2 : 0} style={StyleSheet.flatten([styles.rt, cls === 't1' && styles.t1, cls === 't2' && styles.t2, cls === 't3' && styles.t3])}>
-      <View style={StyleSheet.flatten([styles.ic, cls === 't2' && styles.icInk])}>{icon}</View>
-      <PText style={styles.rtNum}>{value}</PText>
-      <PText style={styles.rtLabel}>{label}</PText>
-    </FadeUp>
-  );
 }
 
 const styles = StyleSheet.create({

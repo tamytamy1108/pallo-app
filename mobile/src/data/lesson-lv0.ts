@@ -429,11 +429,13 @@ const words = (s: string) => s.split(/\s+/).filter(Boolean);
 /** 단어 카드에 섞을 낱말: 이 과의 모든 영어 문장 낱말 */
 const poolOf = (D: Lesson0) => [...D.self.flatMap((g) => g.rows.flatMap((r) => words(r[2]))), ...D.puzzles.flatMap((p) => words(p.base[0])), ...D.drill.flatMap((d) => words(d[0]))];
 
-const POS: { key: keyof Lesson0['words']; ko: string; d: string }[] = [
-  { key: 'noun', ko: '명사', d: '사람 · 사물 · 장소의 이름' },
-  { key: 'verb', ko: '동사', d: '~하다 (동작 · 생각 · 감정)' },
-  { key: 'adj', ko: '형용사', d: '상태 · 모양을 말하는 말 (~한)' },
+const POS: { key: keyof Lesson0['words']; ko: string; d: string; why: (w: string, ko: string) => string }[] = [
+  { key: 'noun', ko: '명사', d: '사람 · 사물 · 장소의 이름', why: (w, ko) => `'${ko}'처럼 사람 · 사물 · 장소의 이름이에요. 앞에 a · the · my 를 붙여 써요 · my ${w}` },
+  { key: 'verb', ko: '동사', d: '~하다 (동작 · 생각 · 감정)', why: (w, ko) => `'${ko}'처럼 하는 일(동작 · 생각 · 감정)을 말해요. I · You 바로 뒤에 와요 · I ${w}` },
+  { key: 'adj', ko: '형용사', d: '상태 · 모양을 말하는 말 (~한)', why: (w, ko) => `'${ko}'처럼 어떤 상태 · 모양인지 말해요. am · is 뒤나 이름 앞에 와요 · I am ${w}` },
 ];
+/** 품사 고르기 전구 힌트: 정답은 말하지 않고 가르는 법만 */
+const POS_HINT = "뜻의 끝을 봐요 · '~하다'면 동사 · '~한 · ~운'처럼 꾸미는 말이면 형용사 · 이름이면 명사\n문장에 넣어 봐요 · I ___ (동사) · I am ___ (형용사) · my ___ (명사)";
 
 /** ⓪ 오늘의 키워드: 품사마다 뜻 짝 맞추기 → 품사 고르기 3문제 */
 export function keywordTasks(D: Lesson0): Task[] {
@@ -453,7 +455,8 @@ export function keywordTasks(D: Lesson0): Task[] {
       q: { en, ko: `${pron} · ${ko}` },
       opts: POS.map((x) => x.ko),
       ans: i,
-      explain: `${p.ko} · ${p.d}`,
+      explain: `${p.ko} · ${p.why(en.toLowerCase(), ko)}`,
+      hint: POS_HINT,
     };
   });
   return [...matches, ...shuffle(picks)];

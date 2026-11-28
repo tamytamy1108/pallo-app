@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { SpeakerIcon } from '@/components/lesson/icons';
-import { L, NoSpeakToggle, YellowButton } from '@/components/lesson/lesson-ui';
+import { BulbButton, L, NoSpeakToggle, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say, toggleNoSpeak } from '@/components/lesson/voice';
 import { AnswerCards } from '@/components/lesson/word-bank';
@@ -28,6 +28,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
   const [sel, setSel] = useState<number | null>(null);
   const [miss, setMiss] = useState<number[]>([]);
   const [rx] = useState(() => pickOne(GOOD_REACTIONS));
+  const [hintOn, setHintOn] = useState(false);
   const done = sel != null;
   const right = done && (t.ans < 0 ? sel >= 0 : sel === t.ans);
 
@@ -55,7 +56,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
 
   const label = isLast ? '완료하기' : '계속하기';
   const foot = done ? (
-    <FeedbackBand kind={right ? 'good' : 'bad'} en={right ? rx[0] : 'Almost!'} ko={t.explain ?? (right ? '정답이에요' : `정답 · ${P[t.ans] ?? ''}`)} soundOff={soundOff} say={right && t.ans >= 0 ? () => say(P[t.ans]) : undefined}>
+    <FeedbackBand kind={right ? 'good' : 'bad'} en={right ? rx[0] : '정답은 이거예요'} ko={t.explain ?? (right ? '정답이에요' : `정답 · ${P[t.ans] ?? ''}`)} soundOff={soundOff} say={right && t.ans >= 0 ? () => say(P[t.ans]) : undefined}>
       <YellowButton label={label} onPress={next} />
     </FeedbackBand>
   ) : miss.length ? (
@@ -68,11 +69,19 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
     <TaskLayout foot={foot}>
       {t.q ? (
         <View style={styles.card}>
-          <PText style={styles.cardh} color={Colors.inkSub}>
-            {t.label ?? '골라요'}
-          </PText>
+          <View style={styles.cardTop}>
+            <PText style={[styles.cardh, styles.flex]} color={Colors.inkSub}>
+              {t.label ?? '골라요'}
+            </PText>
+            {t.hint && !done ? <BulbButton on={hintOn} onPress={() => setHintOn(!hintOn)} label="힌트 · 고르는 법" /> : null}
+          </View>
           {t.q.en ? <PText style={styles.sent}>{t.q.en}</PText> : null}
           {t.q.ko ? <PText style={styles.ko}>{t.q.ko}</PText> : null}
+          {t.hint && hintOn && !done ? (
+            <View style={styles.hint}>
+              <PText style={styles.hintText}>{t.hint}</PText>
+            </View>
+          ) : null}
         </View>
       ) : null}
       {t.play && !soundOff ? (
@@ -107,6 +116,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   card: { gap: 8 },
   cardh: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  hint: { borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: '#FFF4B8' },
+  hintText: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 21 },
   sent: { fontFamily: Font.display, fontSize: 19, lineHeight: 27 },
   ko: { fontFamily: Font.body900, fontSize: 20, lineHeight: 28 },
   play: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 18, borderRadius: 22, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 5, backgroundColor: L.speakerBg },

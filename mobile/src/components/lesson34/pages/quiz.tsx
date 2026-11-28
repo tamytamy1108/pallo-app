@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { css, cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
@@ -22,10 +22,11 @@ import { speak, stopSpeaking } from '@/lib/tts';
 
 import type { StepCtx } from '../finish';
 import { gradeWords, pickOne, shuffle } from '../text';
-import { PopStars, useCountUp } from '../blocks/match-result-fx';
+import { useCountUp } from '../blocks/match-result-fx';
 import { CardHead, Check, EndMsg, EndNote, FootRow, GoBtn, IMG, MarkBtn, ModeTabs, PINK_INK, Spk, SUB, XMark } from '../ui';
 import { PCard, PFoot } from './common';
 import type { PageApi } from './study-shell';
+import { MarkStats } from '@/components/lesson/mark-stats';
 
 type Mode = 'card' | 'voice' | 'write';
 type Res = { g: ReturnType<typeof gradeWords>; ans: string; rx: [string, string] };
@@ -338,12 +339,14 @@ function QuizResult({ items, log, right, api, source }: { items: SpeakItem[]; lo
           <PText style={st.resL} color={SUB}>
             한 번에 맞힌 문장
           </PText>
-          <PopStars n={stars} delay={450} />
-          <View style={st.rs}>
-            <ResTile tone={st.t1} icon={<Check size={16} />} value={right} label="한 번에 맞힘" delay={900} />
-            <ResTile tone={st.t2} icon={<BulbIc />} value={nHint} label="힌트 쓴 문장" delay={1020} />
-            <ResTile tone={st.t3} icon={<XMark size={16} color={PINK_INK} />} value={nMiss} label="놓친 문장" delay={1140} />
-          </View>
+          <MarkStats
+            delay={500}
+            items={[
+              { key: 'first', tone: 'yellow', value: String(right), label: '한 번에 맞힘' },
+              { key: 'hint', tone: 'sky', value: String(nHint), label: '힌트 쓴 문장' },
+              { key: 'miss', tone: 'pink', value: String(nMiss), label: '놓친 문장' },
+            ]}
+          />
         </View>
         <Appear kind="tkRise" delay={1250}>
           <PCard style={st.list}>
@@ -379,22 +382,6 @@ function QuizResult({ items, log, right, api, source }: { items: SpeakItem[]; lo
         </FootRow>
       </PFoot>
     </>
-  );
-}
-
-/** 결과 숫자 칸 (짝 맞추기 결과 .tk-rs 와 같은 모양) · 아래에서 솟아오르고 숫자는 0부터 올라가요 */
-function ResTile({ tone, icon, value, label, delay }: { tone: object; icon: ReactNode; value: number; label: string; delay: number }) {
-  const n = useCountUp(value, delay + 200, 650);
-  return (
-    <Appear kind="tkRise" delay={delay} style={st.rtWrap}>
-      <View style={StyleSheet.flatten([st.rt, tone])}>
-        <View style={st.ic}>{icon}</View>
-        <PText style={st.rtB}>{n}</PText>
-        <PText style={st.rtS} color={SUB}>
-          {label}
-        </PText>
-      </View>
-    </Appear>
   );
 }
 
