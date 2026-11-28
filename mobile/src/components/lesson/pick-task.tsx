@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { SpeakerIcon } from '@/components/lesson/icons';
-import { BulbButton, L, NoSpeakToggle, YellowButton } from '@/components/lesson/lesson-ui';
+import { BulbButton, FadeUp, L, NoSpeakToggle, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say, toggleNoSpeak } from '@/components/lesson/voice';
 import { PText } from '@/components/ui/text';
@@ -61,7 +61,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
     </View>
   ) : null;
   const foot = done ? (
-    <FeedbackBand kind={right ? 'good' : 'bad'} en={right ? rx[0] : '정답은 이거예요'} ko={t.explain ?? (right ? '정답이에요' : `정답 · ${P[t.ans] ?? ''}`)} soundOff={soundOff} say={right && t.ans >= 0 ? () => say(P[t.ans]) : undefined} extra={t.explainEx ? <ExCard ex={t.explainEx} /> : null}>
+    <FeedbackBand kind={right ? 'good' : 'bad'} en={right ? rx[0] : '정답은 이거예요'} ko={t.explain ?? (right ? '정답이에요' : `정답 · ${P[t.ans] ?? ''}`)} soundOff={soundOff} say={right && t.ans >= 0 ? () => say(P[t.ans]) : undefined}>
       <YellowButton label={label} onPress={next} />
     </FeedbackBand>
   ) : miss.length ? (
@@ -114,14 +114,19 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
           );
         })}
       </View>
+      {done && t.explainEx ? <ExCard ex={t.explainEx} /> : null}
     </TaskLayout>
   );
 }
 
-/** 정답 설명 아래 흰 예문 카드: 그 단어만 형광펜 + 해석 */
+/** 답을 고른 뒤 보기 바로 아래 흰 예문 카드: 그 단어만 형광펜 + 해석 */
 function ExCard({ ex }: { ex: NonNullable<Task['explainEx']> }) {
   return (
-    <View style={styles.exCard} accessible accessibilityLabel={`${ex.pre}${ex.hl}${ex.post} · ${ex.ko}`}>
+    <FadeUp delay={120}>
+      <View style={styles.exCard} accessible accessibilityLabel={`예문 · ${ex.pre}${ex.hl}${ex.post} · ${ex.ko}`}>
+        <PText style={styles.exTag} color={Colors.inkSub}>
+          예문
+        </PText>
       <PText style={styles.exEn}>
         {ex.pre}
         <PText style={[styles.exEn, styles.exHl]}>{ex.hl}</PText>
@@ -130,15 +135,18 @@ function ExCard({ ex }: { ex: NonNullable<Task['explainEx']> }) {
       <PText style={styles.exKo} color={Colors.inkSub}>
         {ex.ko}
       </PText>
-    </View>
+      </View>
+    </FadeUp>
   );
 }
 
 const styles = StyleSheet.create({
-  exCard: { marginTop: 6, borderWidth: 2, borderColor: Colors.ink, borderRadius: 12, backgroundColor: Colors.white, paddingVertical: 7, paddingHorizontal: 12, gap: 1 },
-  exEn: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22, color: Colors.ink },
+  // 보기 단추와 헷갈리지 않게 테두리 없이 흰 바탕 + 작은 '예문' 이름표
+  exCard: { marginTop: 16, borderRadius: 16, backgroundColor: Colors.white, paddingTop: 10, paddingBottom: 12, paddingHorizontal: 18, alignItems: 'center' },
+  exTag: { fontFamily: Font.body800, fontSize: 11, lineHeight: 15, marginBottom: 2 },
+  exEn: { fontFamily: Font.body900, fontSize: 20, lineHeight: 28, color: Colors.ink, textAlign: 'center' },
   exHl: { backgroundColor: Colors.yellow },
-  exKo: { fontFamily: Font.body700, fontSize: 12, lineHeight: 16 },
+  exKo: { marginTop: 2, fontFamily: Font.body700, fontSize: 13, lineHeight: 18, textAlign: 'center' },
   flex: { flex: 1 },
   card: { gap: 8 },
   cardh: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
