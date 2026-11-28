@@ -6,7 +6,6 @@ import { BuildTask } from '@/components/lesson/build-task';
 import { LessonModal } from '@/components/lesson/lesson-modal';
 import { DevSkip } from '@/components/dev-skip';
 import { LessonTop } from '@/components/lesson/lesson-top';
-import { Kicker } from '@/components/lesson/lesson-ui';
 import { MatchTask } from '@/components/lesson/match-task';
 import { OrderTask } from '@/components/lesson/order-task';
 import { Peek } from '@/components/lesson/peek';
@@ -142,18 +141,12 @@ export function TaskRunner({
 
   const left = tasks.length - i;
   const timer = lim ? { start, limit: lim, result: times[i] ? { sec: times[i].sec, fast: times[i].fast } : undefined } : null;
-  // 패턴 머리가 있는 문제는 위 작은 안내를 숨겨요 (프로토타입 #lesson:has(.tk-head.pat) #lsKick)
-  const showKick = !(task.type === 'shadow' && task.head);
 
   return (
     <View style={styles.flex}>
       <LessonTop index={i} total={tasks.length} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => setQuit(true)} timer={timer} />
-      {showKick && (
-        <View style={styles.kick}>
-          <Kicker text={task.kick ?? kick} />
-        </View>
-      )}
-      <View style={StyleSheet.flatten([styles.flex, showKick && styles.bodyTop])}>
+      {/* 위 작은 안내 줄(오늘의 키워드 · 동사 5 · …)은 빼요 — 진행 막대 · 문제 안 설명으로 충분해요 */}
+      <View style={StyleSheet.flatten([styles.flex, styles.bodyTop])}>
         <TaskCtx.Provider value={api}>
           <Block key={`${i}:${nonce}`} task={task} api={api} recordKey={skey} />
         </TaskCtx.Provider>

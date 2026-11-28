@@ -4,7 +4,6 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
-import { Appear } from '@/components/ui/appear';
 import { showToast } from '@/components/ui/toast';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -15,6 +14,7 @@ import type { SceneWithContent } from '@/data/situation';
 import { BigBtn, Foot, Kick, PressDrop, SUB, shuffle } from './parts';
 import { StepShell, useStepFinish } from './step-frame';
 import { MarkStats } from '@/components/lesson/mark-stats';
+import { StageCard } from '@/components/lesson/celebrate';
 
 const TIME = 30;
 
@@ -158,14 +158,7 @@ function BankEnd({ sceneId, n, N, used, best, miss, onAgain, onDone }: { sceneId
   return (
     <View style={styles.flex}>
       <ScrollView style={styles.flex} contentContainerStyle={[styles.body, styles.res]} showsVerticalScrollIndicator={false}>
-        <Appear kind="reactHop">
-          <Image source={all ? require('@/assets/characters/c-upright-yellow.png') : require('@/assets/characters/c-tilted-yellow.png')} style={styles.resImg} contentFit="contain" />
-        </Appear>
-        <Appear kind="reactWord" delay={150}>
-          <PText style={styles.rn}>
-            {n} / {N}
-          </PText>
-        </Appear>
+        <StageCard title={`${n} / ${N}`} sub={all ? '짝을 다 맞혔어요' : '시간이 끝났어요'} />
         <MarkStats
           items={[
             { key: 'sec', tone: 'sky', value: all ? `${used}초` : '시간 끝', label: '걸린 시간' },

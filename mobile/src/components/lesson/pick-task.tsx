@@ -7,7 +7,6 @@ import { SpeakerIcon } from '@/components/lesson/icons';
 import { BulbButton, L, NoSpeakToggle, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say, toggleNoSpeak } from '@/components/lesson/voice';
-import { AnswerCards } from '@/components/lesson/word-bank';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -17,7 +16,7 @@ import { shuffled } from '@/lib/words';
 
 /**
  * 고르기 (프로토타입 TKV.pick): O/X · 듣고 고르기 · 빈칸 · 제한 시간.
- * 처음 틀리면 그 보기만 지우고 'Not quite! 한 번 더', 두 번째도 틀리면 정답이 단어 카드로 날아와 맞춰지고 읽어 줘요.
+ * 처음 틀리면 그 보기만 지우고 'Not quite! 한 번 더', 두 번째도 틀리면 정답 보기가 초록으로 바뀌고 읽어 줘요.
  * 소리 끄기면 듣고 고르기 대신 글자 보고 고르기(readAlt)로 바꿔요.
  */
 export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpeak?: boolean }) {
@@ -55,26 +54,34 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
   };
 
   const label = isLast ? '완료하기' : '계속하기';
+  // 전구 힌트는 다른 레벨처럼 아래쪽 오른편에
+  const bulb = t.hint && !done ? (
+    <View style={styles.bulbRow}>
+      <BulbButton on={hintOn} onPress={() => setHintOn(!hintOn)} label="힌트 · 고르는 법" />
+    </View>
+  ) : null;
   const foot = done ? (
     <FeedbackBand kind={right ? 'good' : 'bad'} en={right ? rx[0] : '정답은 이거예요'} ko={t.explain ?? (right ? '정답이에요' : `정답 · ${P[t.ans] ?? ''}`)} soundOff={soundOff} say={right && t.ans >= 0 ? () => say(P[t.ans]) : undefined}>
       <YellowButton label={label} onPress={next} />
     </FeedbackBand>
   ) : miss.length ? (
-    <FeedbackBand kind="retry" en="Not quite!" ko="한 번 더 골라 봐요 · 기회가 한 번 남았어요" />
+    <>
+      {bulb}
+      <FeedbackBand kind="retry" en="Not quite!" ko="한 번 더 골라 봐요 · 기회가 한 번 남았어요" />
+    </>
   ) : fromSpeak ? (
-    <NoSpeakToggle on={noSpeak} onPress={toggleNoSpeak} />
-  ) : null;
+    <>
+      {bulb}
+      <NoSpeakToggle on={noSpeak} onPress={toggleNoSpeak} />
+    </>
+  ) : (
+    bulb
+  );
 
   return (
     <TaskLayout foot={foot}>
       {t.q ? (
         <View style={styles.card}>
-          <View style={styles.cardTop}>
-            <PText style={[styles.cardh, styles.flex]} color={Colors.inkSub}>
-              {t.label ?? '골라요'}
-            </PText>
-            {t.hint && !done ? <BulbButton on={hintOn} onPress={() => setHintOn(!hintOn)} label="힌트 · 고르는 법" /> : null}
-          </View>
           {t.q.en ? <PText style={styles.sent}>{t.q.en}</PText> : null}
           {t.q.ko ? <PText style={styles.ko}>{t.q.ko}</PText> : null}
           {t.hint && hintOn && !done ? (
@@ -107,7 +114,6 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
           );
         })}
       </View>
-      {done && !right && t.ans >= 0 ? <AnswerCards sentence={P[t.ans]} soundOff={soundOff} onSay={() => say(P[t.ans])} /> : null}
     </TaskLayout>
   );
 }
@@ -116,7 +122,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   card: { gap: 8 },
   cardh: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  bulbRow: { alignItems: 'flex-end', marginBottom: 10 },
   hint: { borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: '#FFF4B8' },
   hintText: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 21 },
   sent: { fontFamily: Font.display, fontSize: 19, lineHeight: 27 },

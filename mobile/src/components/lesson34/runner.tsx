@@ -24,7 +24,7 @@ import { leave34, useSoundToggle, useStepFinish, type StepCtx } from './finish';
 import { RunnerCtx, type Runner } from './frame';
 import { dropRun, loadRun, saveRun } from './store';
 import type { LogItem, Task34 } from './types';
-import { IMG, Kicker } from './ui';
+import { IMG } from './ui';
 
 /**
  * Lv.3 · 4 코너 진행기 (프로토타입 openTasks · tkRender · tkNext · tkClose).
@@ -52,7 +52,8 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
   const [nonce, setNonce] = useState(0);
   const [askResume, setAskResume] = useState(!!snap && ctx.resume !== 'resume');
   const [askQuit, setAskQuit] = useState(false);
-  const [kickOver, setKickOver] = useState<string | null>(null);
+  // 위 작은 안내 줄은 빼요 — 블록이 바꾸는 안내(setKick)는 받기만 해요
+  const [, setKickOver] = useState<string | null>(null);
   const [combo, setCombo] = useState(0);
   // 보라 팔로 빼꼼: 2문제 연속 맞히면 응원 · 처음 틀리면 안내 (Lv.1·2 와 같은 규칙)
   const [peek, setPeek] = useState<{ n: number; line: [string, string] } | null>(null);
@@ -147,7 +148,6 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <LessonTop index={i} total={tasks.length} soundOff={soundOff} onToggleSound={toggleSound} onClose={() => setAskQuit(true)} />
-      <Kicker text={kickOver ?? t.kick ?? kick} />
       <RunnerCtx.Provider value={rt}>
         <View style={styles.flex}>
           <Block key={`${i}:${nonce}:${noSpeak ? 1 : 0}${soundOff ? 1 : 0}`} task={t} />
