@@ -143,7 +143,16 @@ function take(groups: Task[][], n: number, rnd: Rng): Task[] {
  */
 export function assemble(pools: Task[][][], stage: number, rnd: Rng): Task[] {
   const split = SPLIT[stage] ?? SPLIT[2];
-  const use = pools.slice(0, split.length);
+  // 같은 문제(같은 낱말 · 같은 문장)가 여러 단계에 있으면 한 번만
+  const seen = new Set<string>();
+  const once = (g: Task[]) =>
+    g.filter((t) => {
+      const k = sameKey(t);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  const use = pools.slice(0, split.length).map((gs) => gs.map(once).filter((g) => g.length));
   const picked = use.map((g, i) => take(g, split[i], rnd));
   const used = new Set(picked.flat());
   const spare = shuffle(
@@ -152,6 +161,21 @@ export function assemble(pools: Task[][][], stage: number, rnd: Rng): Task[] {
   );
   const all = [...picked.flat(), ...spare].slice(0, SKIP_TEST_SIZE);
   return all.map((t, i) => ({ ...t, kick: `${KICK} · ${i + 1}/${all.length}` }));
+}
+
+/** 같은 문제인지 가리는 열쇠: 문제 글자 (고르기는 묻는 말 · 문장 만들기 · 말하기는 문장) */
+function sameKey(t: Task): string {
+  switch (t.type) {
+    case 'pick':
+      return `pick|${t.head?.pattern ?? ''}|${t.q?.en ?? ''}|${t.q?.ko ?? ''}|${t.play ?? ''}`;
+    case 'build':
+    case 'shadow':
+      return `say|${t.en}`;
+    case 'order':
+      return `order|${t.lines.map((l) => l.en).join('|')}`;
+    default:
+      return `${t.type}|${JSON.stringify(t)}`;
+  }
 }
 
 /** Lv.1 · 2 패턴형 과: 구역 stage(0 ~ 2)까지 건너뛰는 테스트 10문제 */
@@ -168,8 +192,13 @@ export function skipTestTasks(D: LessonData, stage: number, rnd: Rng = Math.rand
  * - 질문에 답하기 → 예시 답이 있으면 '질문에 맞는 대답' 고르기 (다른 질문의 예시 답이 오답)
  * - 역할 고르기 · 정답 없는 고르기(질문 n개 고르기 · 편 고르기 같은 것) · 문단 따라 읽기는 빼요
  */
-export function testable(tasks: Task[], rnd: Rng): Task[] {
-  const answers = tasks.filter((t) => t.type === 'answer' && t.q.hint);
+export function testable(tasks: Task[], rnd: Rng, lesson: Spare = { answers: [], rights: [] }): Task[] {
+  const step = spareOf(tasks);
+  // 오답은 같은 단계 것부터, 보기가 3개가 안 되면 같은 과 다른 단계 것까지
+  const wrongsFrom = (own: string[], mine: string[], all: string[]) => {
+    const near = [...new Set(own.concat(mine))];
+    return near.length >= 3 ? near : near.concat(all);
+  };
   return tasks.flatMap((t): Task[] => {
     switch (t.type) {
       case 'pick':
@@ -180,12 +209,14 @@ export function testable(tasks: Task[], rnd: Rng): Task[] {
         return t.para || t.ctx ? [] : [t];
       case 'order':
         return t.lines.length <= 6 ? [t] : [];
-      case 'match':
-        return real(t.pairs.map(([a, b]) => pick(rnd, b, t.pairs.map((x) => x[1]), { label: '알맞은 짝을 골라요', q: { en: a } })));
+      case 'match': {
+        const own = t.pairs.map((x) => x[1]);
+        const wrongs = wrongsFrom(own, step.rights, lesson.rights);
+        return real(t.pairs.map(([a, b]) => pick(rnd, b, wrongs, { label: '알맞은 짝을 골라요', q: { en: a } })));
+      }
       case 'answer': {
         if (!t.q.hint) return [];
-        const others = answers.flatMap((x) => (x.type === 'answer' && x !== t ? [x.q.hint] : []));
-        const q = pick(rnd, t.q.hint, others, { label: '질문에 맞는 대답', q: { en: t.q.en, ko: t.q.ko } });
+        const q = pick(rnd, t.q.hint, wrongsFrom([], step.answers, lesson.answers), { label: '질문에 맞는 대답', q: { en: t.q.en, ko: t.q.ko } });
         return q ? [q] : [];
       }
       case 'role':
@@ -194,20 +225,38 @@ export function testable(tasks: Task[], rnd: Rng): Task[] {
   });
 }
 
+/** 오답으로 빌려 쓸 것: 질문에 답하기 예시 답 · 짝 맞추기 오른쪽 */
+type Spare = { answers: string[]; rights: string[] };
+const spareOf = (tasks: Task[]): Spare => ({
+  answers: tasks.flatMap((t) => (t.type === 'answer' && t.q.hint ? [t.q.hint] : [])),
+  rights: tasks.flatMap((t) => (t.type === 'match' ? t.pairs.map((p) => p[1]) : [])),
+});
+
 /** 구역마다 단계 문제 → 테스트 묶음 (단계 하나 = 묶음 하나) */
 export function stagePools(stepsByStage: Task[][][], rnd: Rng): Task[][][] {
-  return stepsByStage.map((steps) => steps.map((ts) => testable(ts, rnd)).filter((g) => g.length));
+  const lesson = spareOf(stepsByStage.flat(2));
+  return stepsByStage.map((steps) => steps.map((ts) => testable(ts, rnd, lesson)).filter((g) => g.length));
 }
 
 const STAGE_KEYS = ['pre', 'main', 'post'] as const;
 /** 답 저장 자리 (테스트는 답을 남기지 않아요 · 질문에 답하기는 고르기로 바뀌어서 안 써요) */
 const NO_KEY = 'skiptest';
 
+/**
+ * Lv.0 퍼즐 빈칸은 같은 문장(I ___ happy.)이 과거 · 미래로 두 번 나와요 → 무엇으로 바꾸는지(진행기 안내 줄 끝 '과거')를 문제에 적어요.
+ * 테스트는 안내 줄을 '레벨 테스트 · n/10' 으로 바꿔서 이게 없으면 답을 가를 수 없어요.
+ */
+function puzzleAsk(t: Task): Task {
+  if (t.type !== 'pick' || !t.kick?.startsWith('오늘의 퍼즐') || !t.q?.en) return t;
+  const what = t.kick.split(' · ').pop();
+  return what ? { ...t, q: { ...t.q, ko: `바꾸는 곳: ${what}` } } : t;
+}
+
 /** Lv.0 한 과: 키워드 · 퍼즐 / Our Story · 스스로 변형하기 / 문장 연습 · 프리토킹 */
 export function skipTest0(D: Lesson0, stage: number, rnd: Rng = Math.random): Task[] {
   return assemble(
     stagePools(
-      STAGE_KEYS.map((k) => BASIC_STEPS[k].map((s) => step0Tasks(D, s.id, NO_KEY))),
+      STAGE_KEYS.map((k) => BASIC_STEPS[k].map((s) => step0Tasks(D, s.id, NO_KEY).map(puzzleAsk))),
       rnd,
     ),
     stage,
