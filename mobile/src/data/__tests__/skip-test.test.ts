@@ -1,6 +1,10 @@
+import { getJaLesson, JA_LEVELS } from '@/data/ja/levels';
+import { getLesson0 } from '@/data/lesson-lv0';
 import { LV1_01 } from '@/data/lesson-lv1';
+import { findUnit34 } from '@/data/lessons34';
 import { getLesson, type Task } from '@/data/lessons';
-import { SKIP_TEST_PASS, SKIP_TEST_SIZE, skipTestPassed, skipTestTasks } from '@/data/skip-test';
+import { SKIP_TEST_PASS, SKIP_TEST_SIZE, skipTest0, skipTestJa, skipTestPassed, skipTestTasks } from '@/data/skip-test';
+import { skipTest34 } from '@/data/skip-test34';
 
 /** 늘 같은 순서로 섞이게 (작은 선형 합동 생성기) */
 const seeded = (seed: number) => () => {
@@ -62,5 +66,55 @@ describe('구간 건너뛰기 레벨 테스트', () => {
     expect(SKIP_TEST_PASS).toBe(8);
     expect(skipTestPassed(7)).toBe(false);
     expect(skipTestPassed(8)).toBe(true);
+  });
+
+  it('본학습까지 건너뛰면 본학습 문제가 더 많아요', () => {
+    const ts = skipTestTasks(LV1_01, 1, seeded(4));
+    const main = ts.filter((t) => t.type === 'build' || (t.type === 'pick' && (t.label === '알맞은 대답' || t.label === '질문에 맞는 대답'))).length;
+    expect(main).toBe(6);
+  });
+});
+
+/** 채점할 수 있는 문제인지: 정답 있는 고르기 · 문장 만들기 · 따라 말하기 · 순서 맞추기만 */
+function checkGradable(ts: Task[]) {
+  expect(ts).toHaveLength(SKIP_TEST_SIZE);
+  for (const t of ts) {
+    expect(['pick', 'build', 'shadow', 'order']).toContain(t.type);
+    if (t.type === 'pick') {
+      expect(t.ans).toBeGreaterThanOrEqual(0);
+      expect(t.ans).toBeLessThan(t.opts.length);
+      expect(new Set(t.opts).size).toBe(t.opts.length);
+    }
+  }
+}
+
+describe('모든 레벨 레벨 테스트', () => {
+  it.each([1, 2])('Lv.0 %i과 · 구역마다 10문제', (unit) => {
+    const D = getLesson0(unit);
+    expect(D).not.toBeNull();
+    if (D) [0, 1, 2].forEach((st) => checkGradable(skipTest0(D, st, seeded(st + 3))));
+  });
+
+  it.each([
+    [3, 101],
+    [4, 101],
+    [4, 102],
+  ])('Lv.%i #%i · 구역마다 10문제', (lv, no) => {
+    const U = findUnit34(lv, no);
+    expect(U).toBeTruthy();
+    if (U) [0, 1, 2].forEach((st) => checkGradable(skipTest34(U, st, seeded(st + 5))));
+  });
+
+  it('일본어: 교재가 있는 과마다 10문제 · 정답 없는 고르기(편 고르기)는 빠져요', () => {
+    let n = 0;
+    for (const L of JA_LEVELS) {
+      for (const ls of L.lessons) {
+        const D = getJaLesson(L.lv, ls.no);
+        if (!D) continue;
+        n += 1;
+        [0, 1, 2].forEach((st) => checkGradable(skipTestJa(D, st, seeded(n + st))));
+      }
+    }
+    expect(n).toBeGreaterThan(5);
   });
 });

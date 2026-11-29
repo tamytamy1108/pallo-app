@@ -1,23 +1,28 @@
 /**
- * 구간 건너뛰기 레벨 테스트 (Lv.1 · 2 패턴형 교재) — 홈 스터디 맵 구역 알약 → [테스트 보고 건너뛰기].
+ * 구간 건너뛰기 레벨 테스트 — 홈 스터디 맵 구역 알약 → [테스트 보고 건너뛰기]. 모든 레벨 (Lv.0 ~ 4 · 일본어).
  * 건너뛸 구역(예습 · 본학습 · 복습)의 그 과 콘텐츠로 10문제를 만들어요. 8개 맞히면 통과 (처음 고른 답으로 채점).
- * - 예습: 패턴 빈칸 고르기 · Word Bank 뜻 빈칸 · 대화문 다음 대사
- * - 본학습: 상황 대화 알맞은 대답 · 프리토킹 질문에 맞는 답 · 대답 문장 만들기
- * - 복습: 상황에 맞는 말 고르기 · 한국어 보고 영어로 말하기
- * 여러 구역을 건너뛰면 구역마다 나눠 내요 (예습까지 10 · 본학습까지 5 + 5 · 복습까지 4 + 3 + 3).
+ * - Lv.1 · 2 (아래 prePool · mainPool · postPool): 예습 패턴 빈칸 · Bank 뜻 · 대화문 다음 대사 / 본학습 상황 대답 · 프리토킹 대답 · 문장 만들기 / 복습 상황에 맞는 말 · 영어로 말하기
+ * - Lv.0 · 일본어: 그 구역 단계의 레슨 문제를 테스트용으로 바꿔 써요 (testable: 짝 맞추기 → 뜻 고르기 · 질문에 답하기 → 알맞은 답 고르기)
+ * - Lv.3 · 4: data/skip-test34.ts
+ * 여러 구역을 건너뛰면 구역마다 나눠 내요 (예습까지 10 · 본학습까지 4 + 6 · 복습까지 3 + 5 + 2 — 본학습이 가장 많아요).
  * 맞는 API: A5 `GET /me/progress/skip-test` (문제 받기) · 22 `POST /me/progress/skip-test` (제출) — 지금은 앱이 만들고 채점해요.
  */
+import { jaDefsFor } from '@/data/ja/levels';
+import { jaTasks } from '@/data/ja/tasks';
+import type { JaLessonContent } from '@/data/ja/types';
+import { BASIC_STEPS, step0Tasks, type Lesson0 } from '@/data/lesson-lv0';
 import { lessonPool, patRe, speakItems, type LessonData, type PickTask, type Task } from '@/data/lessons';
 
 export const SKIP_TEST_SIZE = 10;
 export const SKIP_TEST_PASS = 8;
 
 /** 구역 번호(0 예습 · 1 본학습 · 2 복습)까지 건너뛸 때 구역마다 낼 문제 수 */
-const SPLIT: Record<number, number[]> = { 0: [10], 1: [5, 5], 2: [4, 3, 3] };
+// 본학습이 레슨의 중심이라 가장 많이 내요 (2026-11-29)
+const SPLIT: Record<number, number[]> = { 0: [10], 1: [4, 6], 2: [3, 5, 2] };
 
-type Rng = () => number;
+export type Rng = () => number;
 
-const shuffle = <T>(a: readonly T[], rnd: Rng): T[] => {
+export const shuffle = <T>(a: readonly T[], rnd: Rng): T[] => {
   const b = [...a];
   for (let i = b.length - 1; i > 0; i--) {
     const j = Math.floor(rnd() * (i + 1));
@@ -37,14 +42,14 @@ function choices(right: string, wrongs: string[], rnd: Rng, n = 3): { opts: stri
   return { opts, ans: opts.indexOf(right) };
 }
 
-const KICK = '레벨 테스트';
+export const KICK = '레벨 테스트';
 
-function pick(rnd: Rng, right: string, wrongs: string[], rest: Omit<PickTask, 'type' | 'opts' | 'ans'>): PickTask | null {
+export function pick(rnd: Rng, right: string, wrongs: string[], rest: Omit<PickTask, 'type' | 'opts' | 'ans'>): PickTask | null {
   const c = choices(right, wrongs, rnd);
   return c ? { type: 'pick', kick: KICK, ...rest, ...c } : null;
 }
 
-const real = <T>(a: (T | null)[]): T[] => a.filter((x): x is T => x != null);
+export const real = <T>(a: (T | null)[]): T[] => a.filter((x): x is T => x != null);
 
 /** 예습: 패턴 빈칸 · Bank 뜻 빈칸 · 대화문 다음 대사 */
 function prePool(D: LessonData, rnd: Rng): Task[][] {
@@ -132,18 +137,100 @@ function take(groups: Task[][], n: number, rnd: Rng): Task[] {
   return out;
 }
 
-/** 구역 stage(0 ~ 2)까지 건너뛰는 테스트 10문제. 앞 구역 문제가 모자라면 다른 구역 문제로 채워요 */
-export function skipTestTasks(D: LessonData, stage: number, rnd: Rng = Math.random): Task[] {
+/**
+ * 구역마다 문제 묶음(유형 · 단계마다 한 묶음) → stage(0 ~ 2)까지 건너뛰는 테스트 10문제.
+ * pools[구역] = 묶음 목록. 앞 구역 문제가 모자라면 건너뛰는 다른 구역 문제로 채워요.
+ */
+export function assemble(pools: Task[][][], stage: number, rnd: Rng): Task[] {
   const split = SPLIT[stage] ?? SPLIT[2];
-  const pools = [prePool, mainPool, postPool].slice(0, split.length).map((f) => f(D, rnd));
-  const picked = pools.map((g, i) => take(g, split[i], rnd));
+  const use = pools.slice(0, split.length);
+  const picked = use.map((g, i) => take(g, split[i], rnd));
   const used = new Set(picked.flat());
   const spare = shuffle(
-    pools.flat(2).filter((t) => !used.has(t)),
+    use.flat(2).filter((t) => !used.has(t)),
     rnd,
   );
   const all = [...picked.flat(), ...spare].slice(0, SKIP_TEST_SIZE);
   return all.map((t, i) => ({ ...t, kick: `${KICK} · ${i + 1}/${all.length}` }));
+}
+
+/** Lv.1 · 2 패턴형 과: 구역 stage(0 ~ 2)까지 건너뛰는 테스트 10문제 */
+export function skipTestTasks(D: LessonData, stage: number, rnd: Rng = Math.random): Task[] {
+  return assemble([prePool(D, rnd), mainPool(D, rnd), postPool(D, rnd)], stage, rnd);
+}
+
+/* ───────────── 레슨 문제 → 테스트 문제 (Lv.0 · 일본어) ───────────── */
+
+/**
+ * 한 단계의 레슨 문제를 채점할 수 있는 테스트 문제로:
+ * - 고르기(정답 있는 것) · 문장 만들기 · 따라 말하기 · 짧은 순서 맞추기는 그대로
+ * - 짝 맞추기 → 짝마다 '알맞은 짝' 고르기 (뜻 · 발음)
+ * - 질문에 답하기 → 예시 답이 있으면 '질문에 맞는 대답' 고르기 (다른 질문의 예시 답이 오답)
+ * - 역할 고르기 · 정답 없는 고르기(질문 n개 고르기 · 편 고르기 같은 것) · 문단 따라 읽기는 빼요
+ */
+export function testable(tasks: Task[], rnd: Rng): Task[] {
+  const answers = tasks.filter((t) => t.type === 'answer' && t.q.hint);
+  return tasks.flatMap((t): Task[] => {
+    switch (t.type) {
+      case 'pick':
+        return t.ans >= 0 && t.opts.length > 1 ? [t] : [];
+      case 'build':
+        return [t];
+      case 'shadow':
+        return t.para || t.ctx ? [] : [t];
+      case 'order':
+        return t.lines.length <= 6 ? [t] : [];
+      case 'match':
+        return real(t.pairs.map(([a, b]) => pick(rnd, b, t.pairs.map((x) => x[1]), { label: '알맞은 짝을 골라요', q: { en: a } })));
+      case 'answer': {
+        if (!t.q.hint) return [];
+        const others = answers.flatMap((x) => (x.type === 'answer' && x !== t ? [x.q.hint] : []));
+        const q = pick(rnd, t.q.hint, others, { label: '질문에 맞는 대답', q: { en: t.q.en, ko: t.q.ko } });
+        return q ? [q] : [];
+      }
+      case 'role':
+        return [];
+    }
+  });
+}
+
+/** 구역마다 단계 문제 → 테스트 묶음 (단계 하나 = 묶음 하나) */
+export function stagePools(stepsByStage: Task[][][], rnd: Rng): Task[][][] {
+  return stepsByStage.map((steps) => steps.map((ts) => testable(ts, rnd)).filter((g) => g.length));
+}
+
+const STAGE_KEYS = ['pre', 'main', 'post'] as const;
+/** 답 저장 자리 (테스트는 답을 남기지 않아요 · 질문에 답하기는 고르기로 바뀌어서 안 써요) */
+const NO_KEY = 'skiptest';
+
+/** Lv.0 한 과: 키워드 · 퍼즐 / Our Story · 스스로 변형하기 / 문장 연습 · 프리토킹 */
+export function skipTest0(D: Lesson0, stage: number, rnd: Rng = Math.random): Task[] {
+  return assemble(
+    stagePools(
+      STAGE_KEYS.map((k) => BASIC_STEPS[k].map((s) => step0Tasks(D, s.id, NO_KEY))),
+      rnd,
+    ),
+    stage,
+    rnd,
+  );
+}
+
+/** 일본어 디베이트 의견 단계 (data/ja/steps jaDebate) */
+const OPINION_STEPS = new Set(['jr1', 'jr2', 'jshake', 'jfinal']);
+
+/** 일본어 한 과 (가나 · 패턴 · 프리토크 · 디베이트): 그 과 단계 구성 그대로 */
+export function skipTestJa(D: JaLessonContent, stage: number, rnd: Rng = Math.random): Task[] {
+  const defs = jaDefsFor(D);
+  // 디베이트 라운드 · 흔드는 질문 · 최종 입장은 내 생각을 말하는 문제라 정답이 없어요 → 답하기는 빼요 (어휘 짝 맞추기는 남아요)
+  const own = (id: string, ts: Task[]) => (OPINION_STEPS.has(id) ? ts.filter((t) => t.type !== 'answer') : ts);
+  return assemble(
+    stagePools(
+      STAGE_KEYS.map((k) => defs.filter((s) => s.stage === k).map((s) => own(s.id, jaTasks(D, s.id, NO_KEY)))),
+      rnd,
+    ),
+    stage,
+    rnd,
+  );
 }
 
 /** 처음 고른 답으로 맞힌 수 → 통과 */
