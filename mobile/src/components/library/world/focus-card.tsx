@@ -7,6 +7,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
+import { useQuizLevel } from '@/components/scene/scene-store';
 import { TierPick } from '@/components/scene/tier-pick';
 import type { QuizLevel } from '@/data/situation';
 
@@ -21,11 +22,12 @@ const ZP_EASE = Easing.bezier(0.2, 0.9, 0.3, 1.2);
 
 /**
  * 눌러서 확대했을 때 아래 카드 (프로토타입 .m3-zp).
- * 상황 장면: '장면 열기' 대신 난이도 하 · 중 · 상 — 고르면 그 난이도로 미션 익히기가 바로 열려요 (onGo 의 lv).
+ * 상황 장면: '장면 열기' 대신 난이도 글자 탭 쉬움 · 보통 · 어려움 (장면 화면과 같은 형광펜, 마지막에 고른 난이도에 칠해요) — 고르면 그 난이도로 미션 익히기가 바로 열려요 (onGo 의 lv).
  * 스터디 맵 섬(goT 있음) · 곧 열릴 장면은 버튼 하나.
  */
 export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo: (no: number, lv?: QuizLevel) => void; onClose: () => void }) {
   const [shown, setShown] = useState<CardInfo | null>(info);
+  const lv = useQuizLevel();
   const p = useSharedValue(0);
   const reduced = useReducedMotion();
   // 닫히는 동안에도 마지막 카드를 보여 줘요 (그리는 중에 바로 기억)
@@ -49,7 +51,7 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
         </PText>
       </View>
       {tiers ? (
-        <TierPick compact onPick={(t) => onGo(shown.no, t.lv)} />
+        <TierPick value={lv} onPick={(t) => onGo(shown.no, t.lv)} />
       ) : (
         <Pressable onPress={() => onGo(shown.no)} accessibilityRole="button" accessibilityLabel={go} style={({ pressed }) => [styles.zpGo, soon && styles.zpGoSoon, pressed && styles.pressed]}>
           <PText style={[styles.zpGoText, soon && { color: '#8C8597' }]}>{go}</PText>
