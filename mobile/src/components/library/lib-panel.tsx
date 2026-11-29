@@ -16,6 +16,7 @@ import { sfx } from '@/lib/feedback';
 import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
 import { isDone, stepKey, useDoneCount, useSavedPos } from '@/state/progress';
+import { useCloseOnBlur } from '@/lib/use-close-on-blur';
 
 import { levelDoneCount, sceneDone } from './library-state';
 import { openScene, openStep } from './open-step';
@@ -33,11 +34,11 @@ export function PanelCard({ children }: { children: ReactNode }) {
   );
 }
 
-function PanelHead({ title, about }: { title: string; about: string }) {
+function PanelHead({ title, about }: { title: string; about?: string }) {
   return (
     <View>
       <PText style={styles.ptitle}>{title}</PText>
-      <PText style={styles.about}>{about}</PText>
+      {about ? <PText style={styles.about}>{about}</PText> : null}
     </View>
   );
 }
@@ -63,7 +64,7 @@ export function CurrPanel({ book, focusNo, onFocusY }: { book: Book; focusNo?: n
   }, [focusNo, listY, rowY]);
   return (
     <PanelCard>
-      <PanelHead title={`${book.lab ?? book.l} · ${book.jp ? book.n : book.s}`} about={L ? L.about : '예습 · 복습 커밍순'} />
+      <PanelHead title={`${book.lab ?? book.l} · ${book.jp ? book.n : book.s}`} about={L ? undefined : '예습 · 복습 커밍순'} />
       {book.mine && L && <ContinueCard L={L} />}
       {L ? (
         <View style={styles.lessons} onLayout={(e) => setListY(e.nativeEvent.layout.y)}>
@@ -141,6 +142,7 @@ function ContinueCard({ L }: { L: StudyLevel }) {
   const cur = steps.find((s) => !isDone(stepKey(L.lv, ls.no, s.id))) ?? steps[0];
   const pos = useSavedPos(stepKey(L.lv, ls.no, cur.id));
   const [pop, setPop] = useState(false);
+  useCloseOnBlur(() => setPop(false));
   return (
     <>
       <Pressable

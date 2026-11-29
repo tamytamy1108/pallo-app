@@ -11,7 +11,7 @@ import type { LESSON_STEPS } from '@/data/mock';
 import { useIsDone, useSavedPos } from '@/state/progress';
 import { LayerModal } from '@/components/ui/sheet-stack';
 
-import { CLOSE_PATH, CoinIcon, LineIcon } from './icons';
+import { CLOSE_PATH, LineIcon } from './icons';
 import { WideButton } from './parts';
 
 type Step = (typeof LESSON_STEPS)[number];
@@ -124,9 +124,6 @@ function PointBob({ xp, still }: { xp: number; still: boolean }) {
       style={[styles.pt, still ? null : { animationName: bob, animationDuration: '1800ms', animationIterationCount: 'infinite', animationTimingFunction: 'ease-in-out' }]}
       accessible
       accessibilityLabel={`포인트 ${xp}점`}>
-      <View style={styles.coin}>
-        <CoinIcon size={30} />
-      </View>
       <PText style={styles.ptText}>+{xp}P</PText>
     </Animated.View>
   );
@@ -145,7 +142,6 @@ const styles = StyleSheet.create({
   title: { fontFamily: Font.body900, fontSize: 21, lineHeight: 28, textAlign: 'center' },
   small: { marginBottom: 8, fontFamily: Font.body700, fontSize: 13.5, lineHeight: 19, textAlign: 'center' },
   pt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 2, marginBottom: 10, alignSelf: 'center' },
-  coin: { filter: [{ dropShadow: { offsetX: 0, offsetY: 2, standardDeviation: 0, color: 'rgba(30,26,43,0.18)' } }] },
   ptText: { fontFamily: Font.display, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
   btn: { marginRight: 4, marginBottom: 4 },
   again: { height: 60, borderRadius: 30, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },

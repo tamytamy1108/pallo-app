@@ -41,8 +41,9 @@ import { useRewards } from '@/state/rewards';
 import { REWARD, rewardOfItem } from '@/data/rewards';
 import { wearReward } from '@/components/my/reward-sheet';
 import { seeAt, SEE } from '@/lib/see';
+import { sayClip, sayRuns } from '@/components/character/say-text';
 
-/** 말풍선 글자 수 (10자 넘으면 두 줄이 되어 캐릭터 얼굴을 가려요) */
+/** 말풍선 글자 수 (이모지도 한 글자 · components/character/say-text) */
 const SAY_MAX = 10;
 
 const pk = <T,>(L: readonly T[]) => L[Math.floor(Math.random() * L.length)];
@@ -284,8 +285,7 @@ export default function CustomizeScreen() {
         <PText style={styles.sayL}>캐릭터 옆 말풍선 · 10자까지</PText>
         <TextInput
           value={d.say}
-          onChangeText={(t) => edit((x) => void (x.say = t.slice(0, SAY_MAX)))}
-          maxLength={SAY_MAX}
+          onChangeText={(t) => edit((x) => void (x.say = sayClip(t, SAY_MAX)))}
           placeholder="예) 같이 말해요"
           placeholderTextColor="#9A93A6"
           autoComplete="off"
@@ -295,7 +295,7 @@ export default function CustomizeScreen() {
         <View style={styles.ideas}>
           {SAY_IDEAS.map((x) => (
             <Pressable key={x} onPress={() => edit((y) => void (y.say = x))} accessibilityRole="button" style={styles.idea}>
-              <PText style={styles.ideaT}>{x}</PText>
+              <PText style={styles.ideaT}>{sayRuns(x)}</PText>
             </Pressable>
           ))}
         </View>

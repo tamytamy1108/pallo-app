@@ -131,9 +131,9 @@ export function HeadphoneIcon({ size = 22 }: { size?: number }) {
 }
 
 /** 보라 리스닝 룸 카드 (프로토타입 .st-lrbtn) */
-export function ListenCard({ sub, onPress }: { sub: string; onPress: () => void }) {
+export function ListenCard({ sub, onPress }: { sub?: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`리스닝 룸 · ${sub}`}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={sub ? `리스닝 룸 · ${sub}` : '리스닝 룸'}>
       {({ pressed }) => (
         <Raised radius={22} pressed={pressed} style={styles.tight}>
           <View style={styles.lr}>
@@ -144,9 +144,11 @@ export function ListenCard({ sub, onPress }: { sub: string; onPress: () => void 
               <PText style={styles.lrB} color={Colors.white}>
                 리스닝 룸
               </PText>
-              <PText style={styles.lrS} numberOfLines={1}>
-                {sub}
-              </PText>
+              {sub ? (
+                <PText style={styles.lrS} numberOfLines={1}>
+                  {sub}
+                </PText>
+              ) : null}
             </View>
             <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={Colors.white} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
               <Path d="m9 6 6 6-6 6" />

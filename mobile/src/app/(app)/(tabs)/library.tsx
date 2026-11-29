@@ -75,7 +75,9 @@ export default function LibraryScreen() {
   const books = shelfQ.data?.[st.lang] ?? NO_BOOKS;
   // 지금 보는 쪽(스터디 맵 = 책장 · 상황 맵 = 맵 목록)만 기다려요
   const q = st.sitMode ? mapsQ : shelfQ;
-  const isNew = (m: SituationMap) => !!m.isNew && !st.seen[m.id];
+  // NEW 는 가장 오른쪽(가장 늦게 연) 맵에만 — 맵은 연 순서대로 왼쪽 → 오른쪽 (2026-11-29)
+  const newest = sits.at(-1)?.id;
+  const isNew = (m: SituationMap) => m.id === newest && !!m.isNew && !st.seen[m.id];
   const sitMap = st.sitMode ? (sits.find((m) => m.id === st.map) ?? sits[0]) : undefined;
   // 상황 맵을 한 번 열면 NEW 가 꺼져요
   useEffect(() => {

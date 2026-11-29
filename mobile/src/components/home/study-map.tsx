@@ -40,6 +40,7 @@ import { SeasonLayer } from './season-deco';
 import { SkipSheet } from './skip-sheet';
 import { StopPopup, type StartMode } from './stop-popup';
 import { TreasureChest } from './treasure-chest';
+import { useCloseOnBlur } from '@/lib/use-close-on-blur';
 
 const NODE = 64;
 const NODE_CUR = 78;
@@ -141,6 +142,7 @@ export function StudyMap() {
   }
   const [width, setWidth] = useState(0);
   const [popIdx, setPopIdx] = useState<number | null>(null);
+  useCloseOnBlur(() => setPopIdx(null));
   const [skipStage, setSkipStage] = useState<number | null>(null);
   const [cele, setCele] = useState<CelebrateResult | null>(null);
   // 11월 22일 ~ 12월 31일은 크리스마스 맵 · 나머지는 기기 날짜의 계절

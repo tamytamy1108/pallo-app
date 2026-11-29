@@ -646,7 +646,13 @@ function uniLibrary(S) { const sc = S.sc; lawn(sc); const g = new THREE.Group(),
   const bans = []; for (let i = -3; i <= 3; i += 2) { const [x, z] = along(-7.2, -7.2, i * 2.4); bans.push(bannerPost(sc, x, z)); }
   S.ticks.push((t) => bans.forEach((b, i) => b && clothWave(b, t, .07, 3.2, 4.5, 'x', i * 1.3)));
   libraryGarden(S, roofF);
-  crowd(sc, -7, 2, 6, 1); crowd(sc, 2, -7, 6, 0); [[-10, 6], [6, -10], [9, 4], [4, 9]].forEach(([x, z], i) => sc.add(tree(x, z, -.25, 1.7, i % 2 ? 0x5DAA5E : 0x6DBE6A))); }
+  crowd(sc, -7, 2, 6, 1); crowd(sc, 2, -7, 3, 0); walkers(S); [[-10, 6], [6, -10], [9, 4], [4, 9]].forEach(([x, z], i) => sc.add(tree(x, z, -.25, 1.7, i % 2 ? 0x5DAA5E : 0x6DBE6A))); }
+/** 캠퍼스 잔디를 오가는 학생들 (2026-11-29): 두 점 사이를 천천히 왕복 · 걷는 방향을 보고 · 걸음마다 살짝 통통 · 동작 줄이기면 서 있어요 */
+function walkers(S) { const sc = S.sc, RM = S.el.reduced, C = [0x1F4E9C, 0xE0483F, 0xF2C230, 0x2F8F5B, 0x8E6CF0];
+  const paths = [[[-1.2, -8.6], [5.2, -8.6], .42], [[5.6, -10], [-.6, -10], .36], [[3.6, -6.4], [6.8, -7.8], .3], [[-10.4, -1.6], [-10.4, 5], .38], [[-8.6, 5.6], [-4.8, 7.6], .32]];
+  const W = paths.map(([a, b, v], i) => { const p = person(a[0], a[1], C[i % C.length], 0); sc.add(p); return { p, a, b, v, L: Math.hypot(b[0] - a[0], b[1] - a[1]), ph: i * 1.7 }; });
+  S.ticks.push((t) => W.forEach(({ p, a, b, v, L, ph }) => { if (RM) return; const d = (t * v + ph) % (2 * L), back = d > L, k = (back ? 2 * L - d : d) / L;
+    p.position.set(a[0] + (b[0] - a[0]) * k, -.25 + Math.abs(Math.sin(t * 7 + ph)) * .05, a[1] + (b[1] - a[1]) * k); p.rotation.y = Math.atan2((b[0] - a[0]) * (back ? -1 : 1), (b[1] - a[1]) * (back ? -1 : 1)); p.rotation.z = Math.sin(t * 7 + ph) * .05; })); }
 // ---------- 여행 · 비즈니스 배경 ----------
 const asphaltTex = (rx, ry, base = '#5A5E65') => canvasTex(256, 256, (g, W, H) => { g.fillStyle = base; g.fillRect(0, 0, W, H); for (let i = 0; i < 600; i++) { g.fillStyle = `rgba(${rnd() > .5 ? '255,255,255' : '0,0,0'},${.03 + rnd() * .05})`; g.fillRect(rnd() * W, rnd() * H, 2, 2); } }, rx, ry);
 const ground = (sc, map, y = -.02, size = 140) => { const m = std(new THREE.PlaneGeometry(size, size), { map, roughness: .92 }, { cast: false }); m.rotation.x = -Math.PI / 2; m.position.y = y; sc.add(bgs(m)); return m; };
