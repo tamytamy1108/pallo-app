@@ -1,11 +1,24 @@
 import { Image } from 'expo-image';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Appear } from '@/components/ui/appear';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
+
+/**
+ * 두 번 틀려서 정답을 보여 줄 때 띠 문구 — 정답은 이미 노란 칸으로 보여서 답을 다시 쓰지 않아요.
+ * 짧은 응원 한 줄만 (설명 없이 · 모든 레벨 · 상황 맵 같아요).
+ */
+export const FINAL_MISS: [string, string][] = [
+  ['Next time!', ''],
+  ['Good try!', ''],
+  ['Almost there!', ''],
+  ['Keep going!', ''],
+];
+/** 문제마다 한 번 정해서 그대로 (다시 그려도 안 바뀌어요) */
+export const useFinalMiss = () => useState(() => FINAL_MISS[Math.floor(Math.random() * FINAL_MISS.length)])[0];
 
 /**
  * 정답 · 오답 띠 (프로토타입 #lesson .ls-fb · .ls-react): 바탕 그대로 + 팔로(정답 노랑 · 오답 보라)가 통 튀어 오르고

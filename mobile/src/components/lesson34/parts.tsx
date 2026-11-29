@@ -107,25 +107,34 @@ export function Marked({ text, marks, style }: { text: string; marks?: RegExp[];
 /** 칸 나누기 결과 .tk-split — 빈 칸은 분홍 점선 */
 const SPLIT_BG = [Colors.yellow, '#F6CBD6', '#D9CDF3', '#C9D6F2'];
 export function SplitView({ split }: { split: Split }) {
+  // 채운 문장은 카드로, 빈 문장은 카드 대신 한 줄 작은 칩으로 모아요 (자리를 덜 차지하게)
+  const empty = split.slots.map((x, i) => ({ ...x, i })).filter((x) => !x.text);
   return (
     <View style={styles.split}>
-      {split.slots.map((x, i) => (
-        <Appear key={x.key} kind="tkRise" delay={i * 90}>
-          <View style={StyleSheet.flatten([styles.slot, x.text ? { backgroundColor: SPLIT_BG[i], boxShadow: `3px 3px 0px ${Colors.ink}` } : styles.slotOff])}>
-            <PText style={styles.slotK}>{`문장 ${i + 1} · ${x.label}`}</PText>
-            {x.text ? (
+      {split.slots.map((x, i) =>
+        x.text ? (
+          <Appear key={x.key} kind="tkRise" delay={i * 90}>
+            <View style={StyleSheet.flatten([styles.slot, { backgroundColor: SPLIT_BG[i], boxShadow: `3px 3px 0px ${Colors.ink}` }])}>
+              <PText style={styles.slotK}>{`문장 ${i + 1} · ${x.label}`}</PText>
               <PText style={styles.slotT}>{x.text}</PText>
-            ) : (
-              <>
-                <PText style={styles.slotEm} color={PINK_INK}>
-                  이 문장이 비어 있어요
-                </PText>
-                {x.ex ? <PText style={styles.slotEx}>{`예) ${x.ex}`}</PText> : null}
-              </>
-            )}
+            </View>
+          </Appear>
+        ) : null,
+      )}
+      {empty.length ? (
+        <Appear kind="tkRise" delay={split.slots.length * 90}>
+          <View style={styles.emptyRow} accessibilityLabel={`비어 있는 문장 · ${empty.map((x) => x.label).join(', ')}`}>
+            <PText style={styles.emptyK} color={PINK_INK}>
+              더 말해 봐요
+            </PText>
+            {empty.map((x) => (
+              <View key={x.key} style={styles.emptyChip}>
+                <PText style={styles.emptyT} color={PINK_INK}>{`${x.i + 1} · ${x.label}`}</PText>
+              </View>
+            ))}
           </View>
         </Appear>
-      ))}
+      ) : null}
     </View>
   );
 }
@@ -285,6 +294,10 @@ const styles = StyleSheet.create({
   mine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 24.8 },
   hl: { backgroundColor: '#FFF1A8' },
   split: { gap: 8 },
+  emptyRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  emptyK: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, marginRight: 2 },
+  emptyChip: { paddingVertical: 3, paddingHorizontal: 9, borderRadius: 10, borderWidth: 1.5, borderStyle: 'dashed', borderColor: PINK_INK, backgroundColor: '#FFF1F3' },
+  emptyT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 16 },
   slot: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink },
   slotOff: { borderStyle: 'dashed', borderColor: PINK_INK, backgroundColor: Colors.white },
   slotK: { fontFamily: Font.display, fontSize: 10, lineHeight: 14, letterSpacing: 0.3, marginBottom: 2 },

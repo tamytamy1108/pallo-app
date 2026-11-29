@@ -5,14 +5,14 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGr
 
 import { Colors } from '@/constants/theme';
 
-import { at, Cloud, HeroImg, INK, Layer, LINE, useClock, useFrame, type SceneBox } from './kit';
+import { at, Cloud, Glow, HeroImg, HERO, INK, Layer, LINE, useClock, useFrame, type SceneBox } from './kit';
 
 const UP = Easing.bezierFn(0.2, 0.75, 0.3, 1);
 const DROP = Easing.bezierFn(0.4, 0, 0.6, 1);
 
 /** 열기구 그림 원본 크기 (풍선 · 줄 · 바구니) */
 const BW = 160;
-const BH = 272;
+const BH = 280;
 
 /** 풍선 세로 줄(경선): s = -1(왼쪽 끝) ~ 1(오른쪽 끝). 꼭대기 → 목 */
 const mer = (s: number) => ({
@@ -178,29 +178,71 @@ function Town({ t, w, top, height, k }: { t: SharedValue<number>; w: number; top
   );
 }
 
-/** 열기구: 아래에서 떠올라(2.2초) 꼭대기를 축으로 살랑 흔들려요. 팔로로는 바구니 위 */
+/** 팔로로 자리 (바구니 안 · 몸 아래 22%만 바구니 앞판 뒤로 숨어요 · 머리 · 눈 · 팔은 테 위로) */
+const RIDER_W = 62;
+const RIM_Y = 246;
+const RIDER_BOTTOM = RIM_Y + RIDER_W * (275 / 380) * 0.22;
+
+/**
+ * 열기구: 아래에서 떠올라(2.2초) 꼭대기를 축으로 살랑 흔들려요.
+ * 팔로로는 바구니 안에 타요 — 뒤(줄 · 풍선 · 바구니 안쪽) → 팔로로 → 바구니 앞판(테 · 엮은 줄) 순서로 그려 아랫몸이 앞판 뒤로 들어가요.
+ * 팔로로는 바구니 안에서 살짝 통통 뛰고, 풍선이 기울면 반대로 몸을 살짝 기울여 균형을 잡아요.
+ */
 function Balloon({ rise, sway, left, top, bk, lift }: { rise: SharedValue<number>; sway: SharedValue<number>; left: number; top: number; bk: number; lift: number }) {
+  const bounce = useClock(1700, { delay: 2300, rest: 0 });
   const upA = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - UP(rise.get())) * lift * 0.8 }] }));
   const swayA = useAnimatedStyle(() => {
     const s = Math.sin(sway.get() * Math.PI * 2);
     return { transform: [{ translateY: -6 * bk * (0.5 - 0.5 * Math.cos(sway.get() * Math.PI * 2)) }, { rotate: `${3 * s}deg` }] };
   });
+  // 바구니 안에서 살짝 통통 + 풍선이 기우는 반대로 몸을 기울여 균형
+  const riderA = useAnimatedStyle(() => {
+    const b = 0.5 - 0.5 * Math.cos(bounce.get() * Math.PI * 2);
+    return { transform: [{ translateY: -2 * b * bk }, { rotate: `${-1.8 * Math.sin(sway.get() * Math.PI * 2)}deg` }] };
+  });
   const W = BW * bk;
   const H = BH * bk;
-  const art = useMemo(() => <BalloonArt w={W} h={H} />, [W, H]);
-  const riderW = 72 * bk;
+  const back = useMemo(() => <BalloonBack w={W} h={H} />, [W, H]);
+  const front = useMemo(() => <BasketFront w={W} h={H} />, [W, H]);
+  const rw = RIDER_W * bk;
+  const rh = rw * HERO.lash.ratio;
   return (
     <Layer style={[at(left, top, W, H), upA]}>
       <Layer style={[StyleSheet.absoluteFill, styles.topOrigin, swayA]}>
-        {art}
-        {/* 바구니 테 위에 앉아요 (줄은 팔로로 뒤로 지나가요) */}
-        <HeroImg hero="lash" w={riderW} style={at(80 * bk - riderW / 2, 240 * bk - riderW * 0.72 + 3 * bk)} />
+        {back}
+        {/* 노을빛이 팔로로 뒤에서 은은하게 */}
+        <Glow w={rw * 1.6} h={rh * 1.5} color="#FFE3A0" opacity={0.75} style={at(80 * bk - rw * 0.8, RIDER_BOTTOM * bk - rh * 1.3)} />
+        <Layer style={[at(80 * bk - rw / 2, RIDER_BOTTOM * bk - rh, rw, rh), styles.bottomOrigin, riderA]}>
+          <HeroImg hero="lash" w={rw} />
+        </Layer>
+        {front}
       </Layer>
     </Layer>
   );
 }
 
-function BalloonArt({ w, h }: { w: number; h: number }) {
+/** 바구니 앞판: 테 띠 + 엮은 몸통 (팔로로 아랫몸 앞에) */
+function BasketFront({ w, h }: { w: number; h: number }) {
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { width: w, height: h }]}>
+      <Svg width={w} height={h} viewBox={`0 0 ${BW} ${BH}`}>
+        <Defs>
+          <LinearGradient id="basketWood" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#EDB46E" />
+            <Stop offset="1" stopColor="#D48F48" />
+          </LinearGradient>
+        </Defs>
+        <Path d={`M42 ${RIM_Y + 6} H118 L113 274 Q112 278 108 278 H52 Q48 278 47 274 Z`} fill="url(#basketWood)" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
+        <Path d={`M56 ${RIM_Y + 9} V276 M68 ${RIM_Y + 9} V277 M80 ${RIM_Y + 9} V277 M92 ${RIM_Y + 9} V277 M104 ${RIM_Y + 9} V276 M45 266 H115`} stroke={INK} strokeWidth={1.4} opacity={0.28} />
+        <Rect x={38} y={RIM_Y} width={84} height={9} rx={4} fill="#B9773F" stroke={INK} strokeWidth={LINE} />
+        <Path d={`M44 ${RIM_Y + 3} H116`} stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" opacity={0.35} />
+      </Svg>
+    </View>
+  );
+}
+
+/** 풍선 · 줄 · 바구니 안쪽 (팔로로 뒤) */
+function BalloonBack({ w, h }: { w: number; h: number }) {
   return (
     <Svg width={w} height={h} viewBox={`0 0 ${BW} ${BH}`}>
       <Defs>
@@ -212,13 +254,9 @@ function BalloonArt({ w, h }: { w: number; h: number }) {
           <Stop offset="0.42" stopColor="#FFFFFF" stopOpacity={0} />
           <Stop offset="1" stopColor={INK} stopOpacity={0.34} />
         </RadialGradient>
-        <LinearGradient id="basketWood" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#EDB46E" />
-          <Stop offset="1" stopColor="#D48F48" />
-        </LinearGradient>
       </Defs>
-      {/* 줄 네 가닥 (목 → 바구니) */}
-      <Path d="M66 188 L57 238 M94 188 L103 238 M74 188 L72 238 M86 188 L88 238" stroke={INK} strokeWidth={2} strokeLinecap="round" />
+      {/* 줄 네 가닥 (목 → 바구니 뒤 테) */}
+      <Path d="M66 188 L43 232 M94 188 L117 232 M74 188 L62 232 M86 188 L98 232" stroke={INK} strokeWidth={2} strokeLinecap="round" />
       {/* 풍선 천: 일곱 폭 줄무늬 + 그늘 + 반짝 */}
       <G clipPath="url(#balloonEnv)">
         {GORES.map((g) => (
@@ -235,14 +273,14 @@ function BalloonArt({ w, h }: { w: number; h: number }) {
       <Ellipse cx={33} cy={58} rx={3.2} ry={4.5} fill="#FFFFFF" opacity={0.75} />
       {/* 치마 (목 아래 천) */}
       <Path d="M62 175 L98 175 L94 190 L66 190 Z" fill={Colors.purple} stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
-      {/* 바구니: 테 + 엮은 줄 */}
-      <Path d="M56 240 H104 L100 266 Q99 270 95 270 H65 Q61 270 60 266 Z" fill="url(#basketWood)" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
-      <Path d="M67 244 V268 M76 244 V269 M85 244 V269 M94 244 V268 M58 255 H102" stroke={INK} strokeWidth={1.4} opacity={0.28} />
-      <Rect x={52} y={235} width={56} height={9} rx={4} fill="#B9773F" stroke={INK} strokeWidth={LINE} />
+      {/* 바구니 뒤 테 + 어두운 안쪽 */}
+      <Rect x={42} y={232} width={76} height={RIM_Y - 232 + 4} fill="#7E4A22" stroke={INK} strokeWidth={2} />
+      <Rect x={40} y={229} width={80} height={6} rx={3} fill="#A86A35" stroke={INK} strokeWidth={2} />
     </Svg>
   );
 }
 
 const styles = StyleSheet.create({
   topOrigin: { transformOrigin: '50% 0%' },
+  bottomOrigin: { transformOrigin: '50% 100%' },
 });

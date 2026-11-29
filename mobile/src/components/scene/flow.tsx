@@ -1,3 +1,4 @@
+import { useFinalMiss } from '@/components/lesson/feedback-band';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -109,6 +110,8 @@ function StaffBubble({ X, en, ko, show, L, revealed }: { X: Flow; en: string; ko
 }
 
 function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; M: Beat[]; i: number; L: number; scene: SceneWithContent; onAnswered: (first: boolean) => void; onMiss?: () => void; onNext: () => void }) {
+  // 두 번 틀리면: 답은 노란 칸으로 보이니 띠에는 짧은 응원만
+  const miss2 = useFinalMiss();
   const { noListen } = useLearnPrefs();
   const say = useSay();
   const m = M[i];
@@ -167,8 +170,8 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
         <Foot>
           <FeedbackFoot
             ok={ok}
-            title={ok ? rx[0] : '정답은 이거예요'}
-            sub={ok ? rx[1] : `정답 · ${ans}`}
+            title={ok ? rx[0] : miss2[0]}
+            sub={ok ? rx[1] : miss2[1]}
             say={ans}
             ko={ansKo}
             source={`${scene.title} · 장면 롤플레이`}

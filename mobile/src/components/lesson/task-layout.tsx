@@ -1,11 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { BODY_TOP } from '@/components/lesson/lesson-ui';
 import { createContext, useContext, type ReactNode, type RefObject } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
 import type { Task } from '@/data/lessons';
-import { BODY_TOP } from '@/components/lesson/lesson-ui';
 
 /** 레슨 진행기가 문제 화면에 내려 주는 것 (프로토타입 TK · tkMark · tkNext · lsPeek) */
 export type TaskApi = {

@@ -49,8 +49,11 @@ const MOVE_ID: Record<StepMove, number> = { drop: 0, pop: 1, hop: 2, wiggle: 3, 
 const ENTER_MS: Record<StepMove, number> = { drop: 650, pop: 700, hop: 700, wiggle: 750, float: 1100 };
 const LOOP_MS: Record<StepMove, number> = { drop: 1400, pop: 2600, hop: 1800, wiggle: 2400, float: 3200 };
 
-/** 단계 완료 칸의 팔로로 (발끝 기준 · burst 면 착지할 때 반짝 터져요) */
-export function StepHero({ hero, move, burst = false, left, top, w }: { hero: HeroKey; move: StepMove; burst?: boolean; left: number; top: number; w: number }) {
+/**
+ * 단계 완료 칸의 팔로로 (발끝 기준 · burst 면 착지할 때 반짝 터져요).
+ * shadow 면 분홍 바닥 위 발밑에 그림자: 팔로로가 뛰어오르면 작고 옅어지고, 착지하면 다시 커져요 (floorY = 그림자 가운데 높이).
+ */
+export function StepHero({ hero, move, burst = false, shadow = false, floorY, left, top, w }: { hero: HeroKey; move: StepMove; burst?: boolean; shadow?: boolean; floorY?: number; left: number; top: number; w: number }) {
   const still = useReducedMotion();
   const h = w * HERO[hero].ratio;
   const enter = useSharedValue(still ? 1 : 0);
@@ -66,8 +69,20 @@ export function StepHero({ hero, move, burst = false, left, top, w }: { hero: He
   }, [still, move, enter, loop]);
   const id = MOVE_ID[move];
   const a = useAnimatedStyle(() => stepStyle(id, enter.get(), loop.get(), w, h));
+  const sw = w * 0.62;
+  const sh = Math.max(8, w * 0.09);
+  const shadowA = useAnimatedStyle(() => {
+    const o = stepOffset(id, enter.get(), loop.get(), w, h);
+    // 얼마나 떴는지 (0 = 바닥 · 1 = 키의 절반 이상)
+    const up = Math.min(1, Math.max(0, -o.y / (h * 0.5)));
+    const seen = id === 0 ? Math.min(1, enter.get() * 2) : id === 3 ? 1 : Math.min(1, enter.get() * 3);
+    return { opacity: seen * (1 - 0.65 * up), transform: [{ translateX: o.x }, { scaleX: 1 - 0.45 * up }, { scaleY: 1 - 0.3 * up }] };
+  });
   return (
     <>
+      {shadow && floorY !== undefined ? (
+        <Animated.View pointerEvents="none" style={[styles.shadow, { left: left + (w - sw) / 2, top: floorY - sh / 2, width: sw, height: sh, borderRadius: sh / 2 }, shadowA]} />
+      ) : null}
       <Animated.View pointerEvents="none" style={[styles.hero, { left, top, width: w, height: h }, a]}>
         <Image source={HERO[hero].src} style={StyleSheet.absoluteFill} contentFit="contain" transition={0} accessible={false} accessibilityIgnoresInvertColors />
       </Animated.View>
@@ -79,17 +94,32 @@ export function StepHero({ hero, move, burst = false, left, top, w }: { hero: He
   );
 }
 
+/** 움직임마다 팔로로가 옮겨 간 거리 (x · y · 위가 −) — 팔로로와 그림자가 같이 써요 */
+function stepOffset(id: number, e: number, t: number, w: number, h: number) {
+  'worklet';
+  if (id === 0) return { x: 0, y: kfc(e, [0, 55, 75, 100], [-h * 1.6, 0, 0, 0], DROP_EASE) + kfc(t, [0, 30, 55, 70, 100], [0, -h * 0.16, 0, 0, 0], BOB_EASE) };
+  if (id === 3) return { x: (1 - OUT(e)) * w * 1.1, y: 0 };
+  if (id === 4) {
+    const s = OUT(e);
+    const c = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
+    return { x: 0, y: (1 - s) * h * 0.7 - h * 0.08 * s - h * 0.14 * c };
+  }
+  const enterY = kfc(e, [0, 45, 70, 100], [h * 0.2, -h * 0.17, 0, 0], HOP_EASE);
+  if (id === 1) return { x: 0, y: enterY - h * 0.07 * (0.5 - 0.5 * Math.cos(t * Math.PI * 2)) };
+  return { x: 0, y: enterY + kfc(t, [0, 40, 75, 100], [0, -h * 0.2, 0, 0], POP) };
+}
+
 function stepStyle(id: number, e: number, t: number, w: number, h: number) {
   'worklet';
+  const o = stepOffset(id, e, t, w, h);
   if (id === 0) {
     // 위에서 톡 → 납작 착지 → 1.4초마다 통
-    const dy = kfc(e, [0, 55, 75, 100], [-h * 1.6, 0, 0, 0], DROP_EASE);
     const sx = kfc(e, [0, 55, 68, 84, 100], [0.9, 1.16, 0.95, 1.03, 1], BOB_EASE);
     const sy = kfc(e, [0, 55, 68, 84, 100], [1.1, 0.82, 1.06, 0.98, 1], BOB_EASE);
     return {
       opacity: Math.min(1, e * 4),
       transform: [
-        { translateY: dy + kfc(t, [0, 30, 55, 70, 100], [0, -h * 0.16, 0, 0, 0], BOB_EASE) },
+        { translateY: o.y },
         { scaleX: sx * kfc(t, [0, 55, 62, 70, 100], [1, 1, 1.07, 1, 1], BOB_EASE) },
         { scaleY: sy * kfc(t, [0, 55, 62, 70, 100], [1, 1, 0.92, 1, 1], BOB_EASE) },
       ],
@@ -102,7 +132,7 @@ function stepStyle(id: number, e: number, t: number, w: number, h: number) {
     return {
       opacity: Math.min(1, e * 3),
       transform: [
-        { translateX: (1 - s) * w * 1.1 },
+        { translateX: o.x },
         { rotate: `${12 * (1 - s) + kf(p, [0, 18, 40, 62, 82, 100], [0, -9, 7, -4, 2, 0])}deg` },
         { scale: kf(p, [0, 18, 100], [1, 1.1, 1]) },
       ],
@@ -110,15 +140,12 @@ function stepStyle(id: number, e: number, t: number, w: number, h: number) {
   }
   if (id === 4) {
     // 아래에서 스르르 → 둥실둥실 (바닥에서 살짝 떠 있어요)
-    const s = OUT(e);
-    const c = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
     return {
-      opacity: s,
-      transform: [{ translateY: (1 - s) * h * 0.7 - h * 0.08 * s - h * 0.14 * c }, { rotate: `${4 * Math.sin(t * Math.PI * 2)}deg` }],
+      opacity: OUT(e),
+      transform: [{ translateY: o.y }, { rotate: `${4 * Math.sin(t * Math.PI * 2)}deg` }],
     };
   }
   // pop · hop: 아래에서 통 튀어나와요 (reactHop)
-  const enterY = kfc(e, [0, 45, 70, 100], [h * 0.2, -h * 0.17, 0, 0], HOP_EASE);
   const ex = kfc(e, [0, 45, 70, 100], [0.6, 1.06, 0.97, 1], HOP_EASE);
   const ey = kfc(e, [0, 45, 70, 100], [0.6, 0.95, 1.04, 1], HOP_EASE);
   if (id === 1) {
@@ -126,14 +153,14 @@ function stepStyle(id: number, e: number, t: number, w: number, h: number) {
     const c = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
     return {
       opacity: kf(e, [0, 30], [0, 1]),
-      transform: [{ translateY: enterY - h * 0.07 * c }, { rotate: `${-2.5 * c}deg` }, { scaleX: ex }, { scaleY: ey }],
+      transform: [{ translateY: o.y }, { rotate: `${-2.5 * c}deg` }, { scaleX: ex }, { scaleY: ey }],
     };
   }
   // 통 뛰고 납작 착지 (캐릭터 고르기에서 색을 바꿀 때)
   return {
     opacity: kf(e, [0, 30], [0, 1]),
     transform: [
-      { translateY: enterY + kfc(t, [0, 40, 75, 100], [0, -h * 0.2, 0, 0], POP) },
+      { translateY: o.y },
       { scaleX: ex * kf(t, [0, 75, 86, 100], [1, 1, 1.08, 1]) },
       { scaleY: ey * kf(t, [0, 75, 86, 100], [1, 1, 0.9, 1]) },
     ],
@@ -142,4 +169,5 @@ function stepStyle(id: number, e: number, t: number, w: number, h: number) {
 
 const styles = StyleSheet.create({
   hero: { position: 'absolute', zIndex: 2, transformOrigin: '50% 100%' },
+  shadow: { position: 'absolute', zIndex: 1, backgroundColor: 'rgba(30,26,43,0.32)' },
 });

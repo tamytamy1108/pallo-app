@@ -75,8 +75,22 @@ export type CelebrateResult = {
   lv?: number;
   /** 장면 연습(지도)에서 끝냈어요 — 단계 완료는 보라 칸 · 회차 완료는 종이비행기 장면 */
   scene?: boolean;
+  /** 단계 완료 칸: 뛰는 팔로로 발밑 그림자 (없으면 STEP_SHADOW). false 면 분홍 바닥만 */
+  stepShadow?: boolean;
   /** 보상 줄에 붙는 배지 이름 (레벨 완료: 'Lv.2 배지' → 'Lv.2' · 이름 '배지') */
   badge?: string;
+};
+
+/** 단계 완료 칸의 발밑 그림자 기본값 (결과마다 stepShadow 로 끌 수 있어요 · 비교 영상용) */
+export const STEP_SHADOW = true;
+/** 개발 미리보기에서만: 웹 localStorage 'pallo-dev-step-shadow' = 'off' 면 그림자 없이 (비교 영상용) */
+const devStepShadow = (): boolean | undefined => {
+  if (!__DEV__) return undefined;
+  try {
+    return globalThis.localStorage?.getItem('pallo-dev-step-shadow') === 'off' ? false : undefined;
+  } catch {
+    return undefined;
+  }
 };
 
 export const tierOf = (r: CelebrateResult): CelebrateTier => r.tier ?? (r.unitComplete ? 'session' : r.big ? 'zone' : 'step');
@@ -111,13 +125,13 @@ const CONFETTI = ['#FFE200', '#F28CB1', '#7FA7E8', '#5CBF8A', '#493087', '#FF7A5
  * 무대 모양 (등급 · 구역마다). sub: 제목 아래 한 줄 색 (없으면 text) · label: 보상 이름 색 (없으면 dark 에 따라)
  * hero · move: 단계 완료 칸의 팔로로와 움직임 · scene: 회차 완료 장면
  */
-type Look = { bg: string; text: string; light: string; purple: boolean; dark: boolean; sub?: string; label?: string; hero?: HeroKey; move?: StepMove; scene?: SessionKind };
+type Look = { bg: string; text: string; light: string; purple: boolean; dark: boolean; sub?: string; label?: string; hero?: HeroKey; move?: StepMove; shadow?: boolean; scene?: SessionKind };
 const ZONE_BG: Record<Stage, string> = { pre: Colors.yellow, main: '#F28CB1', post: '#9DC3EE' };
 function lookOf(tier: CelebrateTier, r: CelebrateResult): Look {
   // 단계 완료: 크림 화면 안 무대 칸 — 칸은 그 레벨 교재 색, 팔로로 · 움직임도 레벨마다
   if (tier === 'step') {
     const s = stepLookOf(r.lv, r.scene, r.color);
-    return { bg: s.bg, text: s.text, light: '#FFFFFF', purple: false, dark: s.dark, label: s.dark ? 'rgba(255,255,255,0.8)' : '#3A3450', hero: s.hero, move: s.move };
+    return { bg: s.bg, text: s.text, light: '#FFFFFF', purple: false, dark: s.dark, label: s.dark ? 'rgba(255,255,255,0.8)' : '#3A3450', hero: s.hero, move: s.move, shadow: r.stepShadow ?? devStepShadow() ?? STEP_SHADOW };
   }
   if (tier === 'level') return { bg: '#2A1D52', text: Colors.yellow, light: Colors.yellow, purple: false, dark: true };
   // 회차 완료: 화면 전체가 레벨마다 다른 움직이는 장면 (글자 색은 장면 밝기에 맞춰요)
@@ -269,10 +283,20 @@ export function StageCard({ title, sub, height = 300, bg = '#CDEBD0' }: { title:
   );
 }
 
-/** 지금 어디 바: 구역마다 이름 + 단계 칸 (끝냄 보라 · 지금 노랑(노랑 무대에선 흰색) · 안 함 빈 칸 · 건너뜀 연보라) */
+/**
+ * 지금 어디 바: 구역마다 이름 + 단계 칸 (끝냄 · 지금 · 안 함 · 건너뜀).
+ * 장면 위에서 튀지 않게 반투명으로 — 칸은 옅은 흰색 / 잉크로 채우고 테두리도 얇고 옅게, 이름은 조금 흐리게. 지금 칸만 또렷하게(노랑 · 노랑 무대에선 흰색).
+ */
 function WhereBar({ where, dark, nowColor }: { where: CelebrateWhere; dark: boolean; nowColor: string }) {
-  const line = dark ? Colors.white : Colors.ink;
-  const subC = dark ? '#C9BDF0' : Colors.inkSub;
+  const line = dark ? 'rgba(255,255,255,0.9)' : 'rgba(30,26,43,0.85)';
+  const subC = dark ? 'rgba(255,255,255,0.62)' : 'rgba(30,26,43,0.55)';
+  const border = dark ? 'rgba(255,255,255,0.4)' : 'rgba(30,26,43,0.28)';
+  const fill: Record<WhereCell, string> = {
+    done: dark ? 'rgba(255,255,255,0.55)' : 'rgba(30,26,43,0.38)',
+    now: nowColor,
+    skip: dark ? 'rgba(255,255,255,0.28)' : 'rgba(30,26,43,0.18)',
+    todo: dark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.3)',
+  };
   return (
     <View style={styles.where} accessibilityLabel={`지금 위치 ${where.label}${where.note ? ` · ${where.note}` : ''}`}>
       <View style={styles.whereRow}>
@@ -287,7 +311,7 @@ function WhereBar({ where, dark, nowColor }: { where: CelebrateWhere; dark: bool
                   key={i}
                   style={[
                     styles.whereCell,
-                    { borderColor: line, backgroundColor: c === 'done' ? (dark ? Colors.white : Colors.purple) : c === 'now' ? nowColor : c === 'skip' ? '#C9BDF0' : 'transparent' },
+                    { borderColor: c === 'now' ? line : border, backgroundColor: fill[c] },
                   ]}
                 />
               ))}
@@ -482,7 +506,7 @@ function Performer({ tier, look, box, floorY, charW }: { tier: CelebrateTier; lo
   const left = (box.w - charW) / 2;
   if (tier === 'step') {
     const hero = look.hero ?? 'upright';
-    return <StepHero hero={hero} move={look.move ?? 'drop'} burst={!!look.move} left={left} top={floorY - charW * HERO[hero].ratio + 4} w={charW} />;
+    return <StepHero hero={hero} move={look.move ?? 'drop'} burst={!!look.move} shadow={!!look.shadow} floorY={floorY} left={left} top={floorY - charW * HERO[hero].ratio + 4} w={charW} />;
   }
   const charH = charW * 0.72;
   const top = floorY - charH + (tier === 'level' ? -4 : 4);
@@ -714,7 +738,7 @@ const styles = StyleSheet.create({
   whereGroup: { minWidth: 0, gap: 3 },
   whereName: { fontFamily: Font.body800, fontSize: 10, lineHeight: 13, textAlign: 'center' },
   whereCells: { flexDirection: 'row', gap: 2 },
-  whereCell: { flex: 1, height: 9, borderRadius: 4, borderWidth: 1.5 },
+  whereCell: { flex: 1, height: 8, borderRadius: 4, borderWidth: 1 },
   whereLabel: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16 },
   whereNote: { fontFamily: Font.body700, fontSize: 12, lineHeight: 16 },
   pill: { position: 'absolute', height: 18, borderRadius: 9, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.white },

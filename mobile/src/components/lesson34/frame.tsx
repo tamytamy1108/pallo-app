@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { BODY_TOP } from '@/components/lesson/lesson-ui';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,7 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/constants/theme';
 
 import type { LogItem, Task34 } from './types';
-import { BODY_TOP } from '@/components/lesson/lesson-ui';
 
 /** 진행기가 문제(블록)에게 주는 것 (프로토타입 TK + tkNext · tkMark …) */
 export type Runner = {

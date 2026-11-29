@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
-import { FeedbackBand } from '@/components/lesson/feedback-band';
+import { FeedbackBand, useFinalMiss } from '@/components/lesson/feedback-band';
 import { SpeakerIcon } from '@/components/lesson/icons';
 import { BulbButton, L } from '@/components/lesson/lesson-ui';
 import { Shake } from '@/components/lesson/shake';
@@ -43,6 +43,8 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
   const [sel, setSel] = useState<number | null>(null);
   const [miss, setMiss] = useState<number[]>([]);
   const [rx] = useState(() => pickOne(GOOD_REACTIONS));
+  // 두 번 틀리면: 답은 노란 칸으로 보이니 띠에는 짧은 응원만
+  const miss2 = useFinalMiss();
   const [retryTip, setRetryTip] = useState(RETRY_TIP[0]);
   const [hintOn, setHintOn] = useState(false);
   const cd = useCountdown();
@@ -201,8 +203,8 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
           <>
             <FeedbackBand
               kind={right ? 'good' : 'bad'}
-              en={right ? rx[0] : sel === -1 ? 'Time’s up!' : '정답은 이거예요'}
-              ko={t.explain ? t.explain : right ? '정답이에요' : `정답 · ${t.opts[t.ans] ?? ''}`}
+              en={right ? rx[0] : sel === -1 ? 'Time’s up!' : miss2[0]}
+              ko={t.explain ? t.explain : right ? '정답이에요' : sel === -1 ? '' : miss2[1]}
               soundOff={soundOff}
             />
             <FootRow>
