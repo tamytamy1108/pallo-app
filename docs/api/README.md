@@ -6,7 +6,7 @@
 | 파일 | 내용 |
 |---|---|
 | [`openapi.yaml`](openapi.yaml) | API 322개: 요청 · 응답 모양, 쓰는 화면, 규칙 · 누가 부를 수 있나(역할) |
-| [`screens.md`](screens.md) | 화면 67개마다 무슨 API를 부르는지 · 지금 가짜 데이터가 어디 있는지 · 열린 질문 |
+| [`screens.md`](screens.md) | 화면 68개마다 무슨 API를 부르는지 · 지금 가짜 데이터가 어디 있는지 · 열린 질문 |
 | [`index.html`](index.html) | Swagger UI로 보기 |
 
 ## 보는 법
@@ -83,6 +83,7 @@ enum `MODIFY` 는 `schema.sql` 기준 전체 값 목록이에요. 그사이 다�
 14. **모임 주소 보이기**: 문서는 지점 스텝도 자세한 주소를 본다고 했는데 백엔드(fa6eb088c)는 호스트 · 참여자(동아리는 멤버도)만 — 지점 스텝 예외를 둘지 (2026-11-27)
 15. **꾸미기 상점**: v2 `GET /asset-catalog` 가 배경 · 효과 · 아이템의 그림 · 가격 · 보상 조건을 주니 `GET /avatar/items`(등급 · 시즌 잠김 · 판매 기간)를 따로 둘지. `GET /me/avatar` sparks 는 스파크 도메인 전까지 0 이고, 사고 저장하기(`POST /me/avatar/purchase`)도 그때 열어요 (2026-11-28)
 16. **남의 프로필 · 지난 신청 · 연기 못 하는 멤버십 (2026-11-28)**: GET /members/{code}/profile 에 함께 아는 멤버 · 역할 표시 · 차단 · 공개 범위를 넣을지 (지금은 앱 예시 값). 지난 신청(GET /me/change-requests/history)을 세 신청 표에서 합쳐 줄지 · 신청 글(txt)을 서버가 저장할지. CVVIP+ 처럼 연기가 없는 멤버십 · 사용 가능 기간(usableUntil)을 서버도 막을지 (DeferralForm blocked NOT_DEFERRABLE · USABLE_PERIOD_ENDED 제안)
+17. **일본어 교재 (2026-11-29)**: 일본어 레벨 코드를 10 + 레벨(10 ~ 14)로 둘지, 언어 + 레벨 두 칸으로 나눌지. 콘텐츠 kind 를 문서처럼 jaKana · jaPattern · jaFree · jaDebate 로 할지 (앱 타입은 지금 kana · pattern · free · debate 라 영어 pattern · debate 와 겹쳐요). Lv.0.5 를 Lv.0 한 권 뒤에 이어 붙이는 것(0.5 의 1과 = 9과)을 서버도 같게 셀지
 
 ## 앱 쪽에서 맞출 것 (프론트 할 일 — 참고)
 

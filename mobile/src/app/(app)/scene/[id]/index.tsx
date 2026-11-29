@@ -16,6 +16,7 @@ import { SCENE_STEPS, sceneIdOf, sceneStepKey, type SceneStep, type SceneWithCon
 import { clearPos, isDone, sceneKey, useSavedPos } from '@/state/progress';
 import { ChapterGate } from '@/components/common/member-lock';
 import { useCloseOnBlur } from '@/lib/use-close-on-blur';
+import { preloadSceneStep } from '@/components/library/open-step';
 
 /**
  * 상황 맵 장면 화면 (프로토타입 openStudy → showHub, 상황 맵이면 '장면' 화면).
@@ -73,6 +74,7 @@ function SceneHub({ sceneId, map, scene }: { sceneId: string; map: SituationMap;
           onListen={() => router.push(`/listening?key=${sceneId}` as Href)}
           onStep={(s) => {
             sfx('tap');
+            preloadSceneStep();
             setPop(s);
           }}
         />

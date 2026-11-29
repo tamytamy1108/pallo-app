@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { useEffect } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Platform, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,10 +9,11 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
-import { haptic, sfx } from '@/lib/feedback';
+import { sfx } from '@/lib/feedback';
 import { SCENE_STEPS, sceneIdOf, sceneListenItems, sceneStepKey, stepTitle, type Scene, type SceneStep, type SceneWithContent, type SceneStepId, type SituationMap } from '@/data/situation';
 import { useIsDone, useSavedPos } from '@/state/progress';
 import { LayerModal } from '@/components/ui/sheet-stack';
+import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 
 import { Back, Check, Chev, ChevDown, Headphones, XMark } from './icons';
 import { Drop, PressDrop, SUB } from './parts';
@@ -245,18 +246,25 @@ export function StepPopup({
     bob.set(withRepeat(withSequence(withTiming(-2, { duration: 900, easing: Easing.inOut(Easing.ease) }), withTiming(0, { duration: 900, easing: Easing.inOut(Easing.ease) })), -1));
   }, [still, step, bob]);
   const bobStyle = useAnimatedStyle(() => ({ transform: [{ translateY: bob.get() }] }));
+  const burst = useStartBurst();
+  const goRef = useRef<ViewInstance>(null);
+  const restartRef = useRef<ViewInstance>(null);
+  const charRef = useRef<ViewInstance>(null);
   if (!step) return null;
   const resume = pos != null;
   return (
     <LayerModal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.npDim}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="닫기" />
+        <Animated.View style={[styles.npWrap, burst.cardStyle]}>
         <Drop dy={6} radius={28} style={styles.npWrap}>
           <View style={styles.np} accessibilityLabel={stepTitle(step)}>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" style={styles.npX} hitSlop={6}>
               <XMark size={18} w={2.8} />
             </Pressable>
-            <Image source={done && !resume ? require('@/assets/characters/c-tilted-yellow.png') : require('@/assets/characters/c-upright-yellow.png')} style={styles.npImg} contentFit="contain" />
+            <Animated.View ref={charRef} style={[styles.npImgWrap, burst.charStyle]}>
+              <Image source={done && !resume ? require('@/assets/characters/c-tilted-yellow.png') : require('@/assets/characters/c-upright-yellow.png')} style={styles.npImg} contentFit="contain" />
+            </Animated.View>
             <PText style={styles.npK} color={SUB}>
               본학습 · {index + 1}
             </PText>
@@ -281,11 +289,11 @@ export function StepPopup({
                 <PText style={styles.npPtText}>+{step.xp}P</PText>
               </Animated.View>
             )}
+            <View ref={goRef} collapsable={false}>
             <PressDrop
               onPress={() => {
                 sfx('tap');
-                haptic('tap');
-                onGo(step.id, resume ? 'resume' : 'start');
+                burst.start(goRef, () => onGo(step.id, resume ? 'resume' : 'start'), charRef);
               }}
               dx={4}
               dy={4}
@@ -294,13 +302,19 @@ export function StepPopup({
               accessibilityLabel={resume ? '이어서 하기' : done ? '다시 하기' : '시작하기!'}>
               <PText style={styles.npBtnText}>{resume ? '이어서 하기' : done ? '다시 하기' : '시작하기!'}</PText>
             </PressDrop>
+            <StartShine right={0} />
+            </View>
             {resume ? (
-              <Pressable onPress={() => onGo(step.id, 'restart')} accessibilityRole="button" accessibilityLabel="처음부터 하기" style={styles.npSkip}>
-                <PText style={styles.npSkipText}>처음부터 하기</PText>
-              </Pressable>
+              <View ref={restartRef} collapsable={false}>
+                <Pressable onPress={() => burst.start(restartRef, () => onGo(step.id, 'restart'), charRef)} accessibilityRole="button" accessibilityLabel="처음부터 하기" style={styles.npSkip}>
+                  <PText style={styles.npSkipText}>처음부터 하기</PText>
+                </Pressable>
+              </View>
             ) : null}
           </View>
         </Drop>
+        </Animated.View>
+        {burst.layer}
       </View>
     </LayerModal>
   );
@@ -364,7 +378,8 @@ const styles = StyleSheet.create({
   npWrap: { width: '100%', maxWidth: 320 },
   np: { alignItems: 'stretch', gap: 6, paddingHorizontal: 20, paddingBottom: 16, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 28, backgroundColor: Colors.white },
   npX: { position: 'absolute', top: 12, right: 12, width: 34, height: 34, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
-  npImg: { width: 112, height: 100, alignSelf: 'center', marginTop: -54, marginBottom: 2 },
+  npImgWrap: { alignSelf: 'center', marginTop: -54, marginBottom: 2 },
+  npImg: { width: 112, height: 100 },
   npK: { textAlign: 'center', fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   npT: { textAlign: 'center', fontFamily: Font.body900, fontSize: 21, lineHeight: 29 },
   npS: { textAlign: 'center', marginBottom: 8, fontFamily: Font.body700, fontSize: 13.5, lineHeight: 19 },

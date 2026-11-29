@@ -10,6 +10,22 @@ import { clearPos, stepKey } from '@/state/progress';
 /** 레슨 화면 주소 앞부분: Lv.0 → /lesson0 (왕기초) · Lv.1 · 2 → /lesson · Lv.3 · 4 → /lesson34 · 일본어 교재 (레벨 코드 10 ~) → /lessonja */
 export const lessonBase = (lv: number) => (isJaLevel(lv) ? '/lessonja' : lv === 0 ? '/lesson0' : lv >= 3 ? '/lesson34' : '/lesson');
 
+/**
+ * 시작 팝업이 뜰 때 그 학습 화면의 코드를 미리 받아 둬요.
+ * 웹 배포판은 화면마다 코드를 따로 받아서, 처음 [시작하기!] 를 누르면 그걸 받느라 노란 막이 길어져요 (ui/start-burst).
+ * 화면을 띄우진 않아요 (타이머 · 소리는 그대로 누른 뒤에 시작). 폰 앱은 코드가 이미 다 들어 있어서 하는 일이 없어요.
+ */
+export function preloadLesson(lv: number) {
+  const base = lessonBase(lv);
+  if (base === '/lesson0') void import('@/app/(app)/lesson0/[step]');
+  else if (base === '/lesson34') void import('@/app/(app)/lesson34/[step]');
+  else void import('@/app/(app)/lesson/[step]');
+}
+/** 상황 장면 단계 화면 코드 미리 받기 (위와 같은 이유) */
+export function preloadSceneStep() {
+  void import('@/app/(app)/scene/[id]/[step]');
+}
+
 export function openStep(lv: number, unit: number, step: string, mode: 'start' | 'resume' | 'restart' = 'start') {
   if (mode === 'restart') clearPos(stepKey(lv, unit, step));
   const base = lessonBase(lv);

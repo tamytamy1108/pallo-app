@@ -17,6 +17,7 @@ import { preloadAllAvatarArt, preloadMyAvatar } from '@/components/character/pre
 import { FLAT_MAPS } from '@/components/library/world/flat-maps';
 import { TrialGuideHost } from '@/components/common/trial-guide';
 import { DevNotch } from '@/components/dev-notch';
+import { StartCurtainHost } from '@/components/ui/start-burst';
 import { ErrorState } from '@/components/ui/state-view';
 import { TightTopInsets } from '@/components/ui/safe-area';
 import { PushBannerHost } from '@/components/ui/push-banner';
@@ -118,6 +119,8 @@ function RootNavigator() {
             </Stack.Protected>
           </Stack>
         )}
+        {/* 단계 팝업 [시작하기!] → 다음 화면이 들어오는 동안 덮는 노란 막 (ui/start-burst) */}
+        <StartCurtainHost />
         {/* 어디서든 부르는 공통 창: 토스트 · 비회원 체험 안내 */}
         <TrialGuideHost />
         <ToastHost />

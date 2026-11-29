@@ -20,7 +20,19 @@ const timing = (duration: number): TransitionSpec => ({ animation: 'timing', con
 const both = (open: number, close = open) => ({ open: timing(open), close: timing(close) });
 const clamp = 'clamp' as const;
 
+/**
+ * 시작하기 노란 막(components/ui/start-burst) 뒤에서 넘어갈 땐 화면 넘김 효과를 꺼요.
+ * 노란 막에 가려서 어차피 안 보이는데, 효과가 다 끝날 때까지 노란 막이 기다려야 해서 느려져요.
+ * 잠깐(ms) 동안 새로 그려지는 화면만 효과 없이 제자리에 나타나요. 뒤로 가기는 그대로.
+ */
+let instantUntil = 0;
+export const skipNextTransition = (ms = 1000) => {
+  instantUntil = ms > 0 ? Date.now() + ms : 0;
+};
+const instant = () => Date.now() < instantUntil;
+
 const forPush: StackCardStyleInterpolator = ({ current, next, layouts: { screen } }) => {
+  if (instant()) return {};
   const enter = current.progress.interpolate({ inputRange: [0, 1], outputRange: [screen.width, 0], extrapolate: clamp });
   if (!next) {
     return {
@@ -37,9 +49,8 @@ const forPush: StackCardStyleInterpolator = ({ current, next, layouts: { screen 
   };
 };
 
-const forRise: StackCardStyleInterpolator = ({ current, layouts: { screen } }) => ({
-  cardStyle: { transform: [{ translateY: current.progress.interpolate({ inputRange: [0, 1], outputRange: [screen.height, 0], extrapolate: clamp }) }] },
-});
+const forRise: StackCardStyleInterpolator = ({ current, layouts: { screen } }) =>
+  instant() ? {} : { cardStyle: { transform: [{ translateY: current.progress.interpolate({ inputRange: [0, 1], outputRange: [screen.height, 0], extrapolate: clamp }) }] } };
 
 const forFade: StackCardStyleInterpolator = ({ current }) => ({
   cardStyle: { opacity: current.progress.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: clamp }) },

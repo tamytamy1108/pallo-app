@@ -1,6 +1,6 @@
 # 화면별 API 지도
 
-앱 `mobile/src/app/` 의 화면 67개를 하나씩 열어 **서버가 필요한 곳**을 적었어요. API 자세한 모양은 [`openapi.yaml`](openapi.yaml) (Swagger)에 있어요.
+앱 `mobile/src/app/` 의 화면 68개를 하나씩 열어 **서버가 필요한 곳**을 적었어요. API 자세한 모양은 [`openapi.yaml`](openapi.yaml) (Swagger)에 있어요.
 상태: `existing` 이미 있음 · `change` 있는 것에 필드 · 동작 추가 · `new` 새로 필요. 경로는 `/app/api/v2` 뒤에 붙어요 (새 앱 · 2026-11. 아직 v2 로 안 옮긴 예전 API 는 `/app/api/v1`, 공개 API는 `/public/api/v1`).
 
 ## 한눈에
@@ -391,6 +391,18 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 표현 저장 (JOURNAL 자동 저장 포함) | POST · DELETE /learning/expression-notes | change · existing | components/lesson34/ui.tsx · corners.ts |
 
 ⚠ Lv.3 `live` (LiveFix = [RegExp, 함수, 이유])와 `daily[].tw` (RegExp)는 JSON 으로 못 보내요. 제안: 교정은 `/ai/feedback` kind=fix 로 서버에서, 콘텐츠에는 정규식 소스 문자열(`tw`)과 치환 문자열로만 표현되는 `LiveFixRule` 만. 함수가 필요한 규칙 2개(상태동사 -ing · 빈도부사 + -ing)는 JSON 규칙으로 못 옮겨요.
+
+### 레슨 일본어 교재 — `app/lessonja/[step].tsx`
+(2026-11-29 새 화면. 교재 5권 Lv.0 (0.5 포함) · 1 · 2 · 3 · 4 — 단계: 히라가나 · 카타카나 kread · kmark · ksmall · kpuz · klisten · kshiri / 패턴 과 jpat · jdlg · jword · jex · jact · jtalk · jquiz · jvoc (+ Lv.1 · 2 jextra) / Lv.3 jwarm · jjread · jdisc · jcheck · jsample / Lv.4 jwarm · jdread · jside · jdisc · jr1 · jr2 · jshake · jfinal. 문제 카드는 영어 Lv.1 · 2 와 같은 components/lesson/task-runner, 음성 인식 언어는 lib/study-lang.ts 가 ja 로)
+| 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
+|---|---|---|---|
+| 과 · 회차 콘텐츠 받기 (JaLessonContent, kind jaKana · jaPattern · jaFree · jaDebate) | GET /lessons/{id} (id 레벨 코드 `10-1` · `11-3` · `13-19`) | new | data/ja/lv0.ts · lv05.ts · lv1a · lv1b · lv2a · lv2b · lv34.ts (api/learn.ts fetchJaLesson) |
+| 책장 일본어 칸 · 과 목록 · 과 요약 (kind ja) | GET /library/books (study.lv 10 ~ 14 · lab · lang ja) | new | data/ja/levels.ts JA_LEVELS |
+| 리스닝 룸 과 문장 | GET /library/listen-items?unit=10-3 | new | data/ja/tasks.ts jaListenItems |
+| 단계 열 때 마지막 단계 남기기 | PUT /me/progress/last | new | state/progress.ts setLastStep |
+| 단계 끝 → 포인트 · 오늘 목표 · 다음 단계 | POST /me/progress/{lessonId}/steps/{stepId}/complete | new | components/lesson/use-step-finish.ts |
+
+과 id · 진도 열쇠가 영어와 겹치지 않게 레벨 코드를 10 + 레벨로 써요. 앱 콘텐츠 타입의 kind 는 지금 영어와 같은 이름(pattern · debate)이 섞여 있어 문서는 ja 접두어로 적었어요 (README 정할 것 17).
 
 ### 상황 장면 — `app/scene/[id]/index.tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
