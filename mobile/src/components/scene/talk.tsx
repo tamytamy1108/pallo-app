@@ -23,7 +23,7 @@ import { Bulb, Check, Kbd, Mark, Mic, Send, Spk } from './icons';
 import { Avatar, BigBtn, SUB, useSay } from './parts';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
-import { blankOne, dictOf, fixParts, FT_MORE, grade, marked, missionHits } from './talk-grade';
+import { blankOne, dictOf, fixParts, FT_MORE, FT_MORE_JA, grade, isJaMis, marked, missionHits } from './talk-grade';
 
 /** 대화 기록 한 줄: 직원 말(k = 질문 번호 · say = 다시 묻기) · 내 말 · 반응 */
 type Msg = { who: 'staff'; k: number; say?: [string, string] } | { who: 'me'; en: string; k: number; retry?: boolean } | { who: 'react'; g: 'good' | 'tip' | 'ok'; en?: string; why?: string };
@@ -52,6 +52,9 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const [dict] = useState(() => dictOf(C.lines.map((l) => l[0]), C.replies, X.mis));
   const N = C.replies.length;
   const NM = X.mis.length;
+  // 일본어 상황 맵이면 안내 · 되묻기도 일본어로
+  const ja = isJaMis(X.mis);
+  const langName = ja ? '일본어' : '영어';
 
   const [i, setI] = useState(0);
   const [log, setLog] = useState<Msg[]>([{ who: 'staff', k: 0 }]);
@@ -89,7 +92,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const send = (raw: string) => {
     const v = raw.trim();
     if (!v) {
-      showToast('영어로 한마디 적어 주세요');
+      showToast(`${langName}로 한마디 적어 주세요`);
       return;
     }
     const g = grade(v, X.mis);
@@ -99,7 +102,8 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     // 약한 답: 같은 질문에서 한 번은 '조금 더 말해 줄래요?' (다음 질문으로 안 넘어가요)
     if (g.k === 'weak' && !retried.current[i]) {
       retried.current[i] = true;
-      const more = FT_MORE[i % FT_MORE.length];
+      const pool = ja ? FT_MORE_JA : FT_MORE;
+      const more = pool[i % pool.length];
       setLog((l) => [...l, { who: 'me', en: v, k: i, retry: true }, { who: 'react', g: 'tip', why: g.why }]);
       setTimeout(() => setLog((l) => [...l, { who: 'staff', k: i, say: more }]), 800);
       return;
@@ -107,7 +111,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     const before = used;
     const now = missionHits(X.mis, v);
     if (now.some((x, k) => x && !before[k])) sfx('save');
-    const rx: Msg = g.k === 'weak' ? { who: 'react', g: 'tip', en: 'Okay.', why: '다음엔 한 문장으로 말해 봐요' } : { who: 'react', g: g.k === 'good' ? 'good' : 'tip', en: g.en, why: g.why };
+    const rx: Msg = g.k === 'weak' ? { who: 'react', g: 'tip', en: ja ? 'なるほど。' : 'Okay.', why: '다음엔 한 문장으로 말해 봐요' } : { who: 'react', g: g.k === 'good' ? 'good' : 'tip', en: g.en, why: g.why };
     const ni = i + 1;
     setI(ni);
     if (ni < N) {
@@ -127,7 +131,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     }
     stopSpeaking();
     sfx('tap');
-    showToast('듣고 있어요 · 영어로 말해 보세요');
+    showToast(`듣고 있어요 · ${langName}로 말해 보세요`);
     void speech.start(C.replies[i] ?? []);
   };
 
@@ -268,14 +272,14 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
                   onChangeText={setDraft}
                   submitBehavior="submit"
                   maxLines={5}
-                  placeholder="영어로 답해 보세요"
+                  placeholder={`${langName}로 답해 보세요`}
                   placeholderTextColor="#A39C8E"
                   style={styles.field}
                   autoCapitalize="sentences"
                   autoCorrect={false}
                   returnKeyType="send"
                   onSubmitEditing={() => send(draft)}
-                  accessibilityLabel="영어로 답해 보세요"
+                  accessibilityLabel={`${langName}로 답해 보세요`}
                 />
                 <Pressable onPress={() => send(draft)} accessibilityRole="button" accessibilityLabel="보내기" style={styles.send}>
                   <Send />

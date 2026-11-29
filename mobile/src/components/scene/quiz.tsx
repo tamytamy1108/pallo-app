@@ -15,7 +15,7 @@ import { savePos } from '@/state/progress';
 
 import { Spk } from './icons';
 import { optionsOf, quizItems, type QuizItem, type QuizPart } from './quiz-items';
-import { BigBtn, CHEER_BOTTOM, FeedbackFoot, Foot, Kick, Opt, REACT_GOOD, ResultRow, RetryFoot, ScoreCard, SUB, pick, shuffle, useSay, type OptState } from './parts';
+import { BigBtn, CHEER_BOTTOM, FeedbackFoot, Foot, Kick, Opt, reactGoodFor, ResultRow, RetryFoot, ScoreCard, SUB, pick, shuffle, useSay, type OptState } from './parts';
 import { clearQuizPos, getQuizLevel, getQuizPos, saveBest, saveQuizPos, setQuizLevel } from './scene-store';
 import { sceneDoneLabel, StepShell, useStepFinish } from './step-frame';
 import { TierPick } from './tier-pick';
@@ -134,7 +134,7 @@ function Question({ onMiss, scene, item, last, onAnswered, onNext }: { scene: Sc
   const [opts] = useState(() => optionsOf(item));
   const [miss, setMiss] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const [rx] = useState(() => pick(REACT_GOOD));
+  const [rx] = useState(() => pick(reactGoodFor(item.ans)));
 
   useEffect(() => {
     if (!item.auto) return;

@@ -19,4 +19,17 @@ export const speechLocale = (lang: StudyLang = current) => (lang === 'ja' ? 'ja-
 export const studyLangKo = (lang: StudyLang = current) => (lang === 'ja' ? '일본어' : '영어');
 
 /** 가나 · 한자가 들어 있는 글인지 */
-export const hasJapanese = (s: string) => /[\u3040-\u30ff\u3400-\u9fff]/.test(s);
+export const hasJapanese = (s: string) => /[\u3005\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/.test(s);
+
+/* ---- 문장 글자로 알아보기 (상황 맵 일본어 버전): 화면이 언어를 따로 넘기지 않아도, 문장에 가나 · 한자가 있으면 일본어 ----
+ * 일본어 상황 맵 콘텐츠는 구절(文節)마다 띄어 써요 ("窓側の 席を お願いします。") — 띄어 쓴 조각이 따라 말하기 카드가 돼요. */
+export const isJaText = (s: string | null | undefined) => !!s && hasJapanese(s);
+
+/** 읽어 주기 · 음성 인식 언어 코드 (문장 글자로) */
+export const voiceCodeOf = (s: string | null | undefined) => (isJaText(s) ? 'ja-JP' : 'en-US');
+
+/** 화면 글: '영어로 말해요' · '일본어로 말해요' — 문장이 일본어거나 일본어 레슨 중이면 일본어 */
+export const langNameOf = (s: string | null | undefined) => (isJaText(s) ? '일본어' : studyLangKo());
+
+/** 일본어는 띄어쓰기를 빼고 읽어요 (구절 사이에서 끊어 읽지 않게) */
+export const forVoice = (s: string) => (isJaText(s) ? s.replace(/\s+/g, '') : s);

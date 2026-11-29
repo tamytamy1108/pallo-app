@@ -17,6 +17,7 @@ import { BigBtn, Foot, Kick, PressDrop, shuffle } from './parts';
 import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
 import { MarkStats } from '@/components/lesson/mark-stats';
 import { RaceCard } from '@/components/lesson/race-result';
+import { langNameOf } from '@/lib/study-lang';
 
 const TIME = 30;
 
@@ -64,7 +65,7 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   };
   const tapRight = (j: number) => {
     if (b.sel == null) {
-      showToast('왼쪽 영어를 먼저 골라요');
+      showToast(`왼쪽 ${langNameOf(scene.content.bank[0]?.[1])}를 먼저 골라요`);
       return;
     }
     if (j === b.sel) {

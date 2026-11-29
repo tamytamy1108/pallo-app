@@ -1265,7 +1265,8 @@ function glyph(face: FaceData, ch: string): Glyph | null {
   if (!memo) glyphMemo.set(face, (memo = new Map()));
   const hit = memo.get(ch);
   if (hit !== undefined) return hit;
-  const src = face.g[ch] ?? face.g[ch.normalize('NFD')[0] ?? ''] ?? null;
+  // 일본어 간판 글자(가나 · 한자)는 어느 글꼴이든 'jp'(Noto Sans JP · scripts/glyphs-ja.py)에서 찾아요
+  const src = face.g[ch] ?? face.g[ch.normalize('NFD')[0] ?? ''] ?? FACES.jp?.g[ch] ?? null;
   let out: Glyph | null = null;
   if (src) {
     const cmds: number[] = [];

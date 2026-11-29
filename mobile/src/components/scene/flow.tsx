@@ -11,7 +11,7 @@ import type { SceneWithContent } from '@/data/situation';
 import type { Flow, Moment } from '@/data/situation-content';
 import { useLearnPrefs } from '@/state/learn-prefs';
 
-import { Avatar, BigBtn, CHEER_BOTTOM, Drop, FeedbackFoot, Foot, Opt, PINK_INK, REACT_GOOD, ResultRow, RetryFoot, ScoreCard, SpeakRound, SUB, pick, shuffle, useSay, type OptState } from './parts';
+import { Avatar, BigBtn, CHEER_BOTTOM, Drop, FeedbackFoot, Foot, Opt, PINK_INK, reactGoodFor, ResultRow, RetryFoot, ScoreCard, SpeakRound, SUB, pick, shuffle, useSay, type OptState } from './parts';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
 
@@ -121,7 +121,7 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
   const [opts] = useState(() => shuffle([ans, ...shuffle(M.filter((_, k) => k !== i).map((x) => x.lv[L])).slice(0, 2)]));
   const [miss, setMiss] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const [rx] = useState(() => pick(REACT_GOOD));
+  const [rx] = useState(() => pick(reactGoodFor(ans)));
 
   useEffect(() => {
     const t = setTimeout(() => say(m.staff[0], L >= 3 ? 0.98 : 0.88, X.who), 350);

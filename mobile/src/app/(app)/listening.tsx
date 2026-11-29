@@ -27,6 +27,7 @@ import { sfx } from '@/lib/feedback';
 import { toggleExpression, useSavedExpressions } from '@/state/expressions';
 import { setNoListen, useLearnPrefs } from '@/state/learn-prefs';
 import { ChipScroll } from '@/components/ui/chip-scroll';
+import { langNameOf } from '@/lib/study-lang';
 import { stopSpeaking } from '@/lib/tts';
 import { seeAt, SEE } from '@/lib/see';
 
@@ -80,6 +81,8 @@ const shuffle = (n: number, seed: number) => {
 export default function ListeningScreen() {
   const endPad = useScrollEndPad();
   const { title, items: all } = useSource();
+  // 일본어 상황 맵 문장이면 '일본어 가리기' 처럼 말 이름을 바꿔요
+  const langName = langNameOf(all[0]?.en);
   const P = listenPrefs.useStore();
   const { noListen } = useLearnPrefs();
   const saved = useSavedExpressions();
@@ -216,7 +219,7 @@ export default function ListeningScreen() {
                   약 {mins}분 · 들은 문장 {state.heard.size}
                 </PText>
               </View>
-              <Pressable onPress={() => blur && player.set({ reveal: true })} disabled={!blur} accessibilityLabel={blur ? '영어 보기' : undefined}>
+              <Pressable onPress={() => blur && player.set({ reveal: true })} disabled={!blur} accessibilityLabel={blur ? `${langName} 보기` : undefined}>
                 <PText style={[styles.npE, blur && styles.npEBlur]}>{cur ? cur.en : filter === 'mark' ? '아직 저장한 문장이 없어요' : '문장이 없어요'}</PText>
               </Pressable>
               <PText style={styles.npK}>{cur ? cur.ko : '문장 옆 책갈피를 누르면 나만의 재생 목록이 생겨요'}</PText>
@@ -255,11 +258,11 @@ export default function ListeningScreen() {
         {/* 설정 칩 (기기에 남음) */}
         <ChipScroll horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow} contentContainerStyle={styles.chips} accessibilityLabel="듣기 설정">
           {chip('auto', '자동 재생', P.auto ? '켬' : '끔', !P.auto)}
-          {chip('order', '순서', LR_ORD[P.order], P.order !== 'en-ko')}
+          {chip('order', '순서', LR_ORD[P.order].replace('영어', langName), P.order !== 'en-ko')}
           {chip('gap', '따라 말하기', P.gap ? `${P.gap}초` : '끔', !!P.gap)}
           {chip('rep', '반복', `${P.rep}번`, P.rep > 1)}
           {chip('rate', '속도', LR_SPD[String(P.rate)], P.rate !== 0.92)}
-          {chip('blind', '영어 가리기', '', P.blind)}
+          {chip('blind', `${langName} 가리기`, '', P.blind)}
           {chip('shuf', '섞기', '', P.shuf)}
         </ChipScroll>
         {/* 재생 목록 칩 */}

@@ -11,6 +11,8 @@
 import type { QuizLevel } from '@/data/situation';
 import type { SceneContent } from '@/data/situation-content';
 
+import { langNameOf } from '@/lib/study-lang';
+
 import { shuffle } from './parts';
 
 /** 문제 위 칸 · 아래 칸에 들어가는 것 */
@@ -49,7 +51,7 @@ export function quizItems(c: SceneContent, lv: QuizLevel): QuizItem[] {
     return c.q0.map((row) => {
       if (row[0] === 'w') {
         const [, ko, x, ans, wr] = row;
-        return { kick: '이 단어를 영어로 하면?', top: { k: 'word', text: ko }, ans, opts: wr, mk: [x, `${ko} = ${ans}`] };
+        return { kick: `이 단어를 ${langNameOf(ans)}로 하면?`, top: { k: 'word', text: ko }, ans, opts: wr, mk: [x, `${ko} = ${ans}`] };
       }
       const [, ko, x, ans, wr, tip] = row;
       const [before, after] = x.split('___');

@@ -18,15 +18,15 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { BAD_REACTIONS, GOOD_REACTIONS, type ShadowTask as Task } from '@/data/lessons';
+import { BAD_REACTIONS, BAD_REACTIONS_JA, GOOD_REACTIONS, GOOD_REACTIONS_JA, type ShadowTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { SPEECH_PROBLEM_TEXT, useSpeech } from '@/lib/speech';
-import { matchSpeech, shuffled, wordKey } from '@/lib/words';
+import { getStudyLang, isJaText, langNameOf } from '@/lib/study-lang';
+import { matchSpeech, segmentJa, shuffled, wordKey } from '@/lib/words';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
 import { BODY_TOP } from '@/components/lesson/lesson-ui';
-import { getStudyLang, studyLangKo } from '@/lib/study-lang';
 
 const PURPLE = Colors.purple;
 const PINK = Colors.rosePink;
@@ -73,6 +73,9 @@ export function ShadowTask({
   const noSpeak = (noSpeakProp ?? prefs.noSpeak) || getStudyLang() === 'ja';
   const words = task.en.split(/\s+/);
   const N = words.length;
+  // 일본어 문장: 들린 말은 띄어쓰기가 없어서, 카드 모양대로 띄어 쓴 뒤 영어와 같은 길로 봐요
+  const ja = isJaText(task.en);
+  const prep = (t: string) => (ja ? segmentJa(t, words) : t);
   const focus = focusFlags(task.en, task.focus);
 
   const [mix] = useState(() => shuffled(N));
@@ -97,7 +100,7 @@ export function ShadowTask({
     setRetry(true);
     misses.current += 1;
     const m = misses.current;
-    if (m === 1 || m % 3 === 0) setPeek((p) => ({ n: (p?.n ?? 0) + 1, line: BAD_REACTIONS[Math.floor(Math.random() * BAD_REACTIONS.length)] }));
+    if (m === 1 || m % 3 === 0) setPeek((p) => ({ n: (p?.n ?? 0) + 1, line: (ja ? BAD_REACTIONS_JA : BAD_REACTIONS)[Math.floor(Math.random() * (ja ? BAD_REACTIONS_JA : BAD_REACTIONS).length)] }));
   };
   const latest = useRef('');
   const [said, setSaid] = useState<number[]>([]);
@@ -106,7 +109,10 @@ export function ShadowTask({
   const [shake, setShake] = useState<{ i: number; n: number } | null>(null);
   const [, setTries] = useState(0);
   const saved = useIsSaved(task.en);
-  const [reaction] = useState(() => GOOD_REACTIONS[Math.floor(Math.random() * GOOD_REACTIONS.length)]);
+  const [reaction] = useState(() => {
+    const pool = ja ? GOOD_REACTIONS_JA : GOOD_REACTIONS;
+    return pool[Math.floor(Math.random() * pool.length)];
+  });
   const linked = used.length;
   const done = linked >= N;
   const busy = useRef(false);
@@ -125,15 +131,17 @@ export function ShadowTask({
     judgedLen.current = 0;
   };
   const speech = useSpeech({
-    onText: (text, alts = []) => linkFromSpeech(bestOf(text, alts)),
+    onText: (text, alts = []) => linkFromSpeech(bestOf(prep(text), alts.map(prep))),
     // 듣기는 계속하되, 말하다 잠깐 멈추면 그때까지를 한 번으로 보고 채점해요
-    onPause: (text) => {
+    onPause: (raw) => {
+      const text = prep(raw);
       if (usedRef.current.length >= N) return;
       setTries((t) => Math.max(t, 1));
       judgeVoice(text);
       nextSegment(text);
     },
-    onEnd: (text) => {
+    onEnd: (raw) => {
+      const text = prep(raw);
       if (usedRef.current.length >= N) return;
       setTries((t) => t + 1);
       judgeVoice(text);
@@ -286,7 +294,7 @@ export function ShadowTask({
     if (!__DEV__ || Platform.OS !== 'web') return;
     Reflect.set(globalThis, '__palloSay', (t: string) => {
       devText.current = `${devText.current} ${t}`.trim();
-      const full = devText.current;
+      const full = prep(devText.current);
       setHeard(full);
       linkFromSpeech(full);
       setTries((x) => x + 1);
@@ -345,7 +353,7 @@ export function ShadowTask({
         {/* 들린 말: 말하기 모드에서만, 듣는 중이거나 방금 들린 게 있을 때 */}
         {!done && mode === 'voice' && (speech.listening || heard !== '') && (
           <PText style={styles.heard} color={Colors.inkSub} numberOfLines={2}>
-            {heard ? '들린 말 · ' : `듣고 있어요 · ${studyLangKo()}로 말해요`}
+            {heard ? '들린 말 · ' : `듣고 있어요 · ${langNameOf(task.en)}로 말해요`}
             {/* 틀리게 말한 낱말은 빨갛게 (오래 말하면 뒤쪽 12낱말만) */}
             {heard !== '' &&
               tailTokens(heard).map(({ t, i, cut }) => (

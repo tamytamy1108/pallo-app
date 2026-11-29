@@ -272,6 +272,18 @@ export const BAD_REACTIONS: [string, string][] = [
   ["Let's give it another shot!", '한 번 더 해 봐요!'],
 ];
 
+/** 일본어 문장(상황 맵 일본어 버전)일 때 */
+export const GOOD_REACTIONS_JA: [string, string][] = [
+  ['完璧！', '완벽하게 해냈어요!'],
+  ['その通り！', '딱 맞았어요!'],
+  ['よくできました！', '잘했어요, 바로 그거예요!'],
+];
+export const BAD_REACTIONS_JA: [string, string][] = [
+  ['惜しい！', '아깝다, 거의 맞았어요!'],
+  ['大丈夫、 次は できますよ！', '괜찮아요, 다음엔 맞힐 거예요!'],
+  ['もう 一回 やって みましょう！', '한 번 더 해 봐요!'],
+];
+
 /** 두 번 연속 맞히면 보라 팔로 응원 (프로토타입 CHEER.streak) */
 export const CHEER_STREAK = ['잘하고 있어요!', '오, 감 잡았네요!', '이 기세로 쭉 가요!'];
 
