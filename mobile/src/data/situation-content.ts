@@ -301,7 +301,7 @@ const BASE_SCENES: Record<string, SceneContent> = {
     rp: {
       who: "Ms. Kim", c: "#493087", title: "첫 미팅", intro: "협력사 담당자를 처음 만났어요. 인사하고, 내 역할을 소개하고, 회의를 시작해 보세요.",
       lines: [
-        ["Hi, you must be from PALLO. I’m Grace Kim.","안녕하세요, 팔로에서 오셨죠? 그레이스 김이에요."],
+        ["Hi, you must be from PALLO. I’m Tiffany Kim.","안녕하세요, 팔로에서 오셨죠? 티파니 김이에요."],
         ["Nice to meet you too. What do you do at PALLO?","저도 반가워요. 팔로에서 어떤 일을 하세요?"],
         ["Interesting! How long have you been on that team?","흥미롭네요! 그 팀에는 얼마나 계셨어요?"],
         ["Great. Shall we get started? Here’s today’s agenda.","좋아요. 시작할까요? 오늘 안건이에요.",1],
@@ -340,7 +340,7 @@ const BASE_SCENES: Record<string, SceneContent> = {
       ["Do you have any other questions for us?","더 궁금한 거 있으세요?",["No, that's all for now.","Who should I contact for details?","When is the deadline?"]],
     ],
     quiz: [
-      ["협력사 담당자를 처음 직접 만났어요. 그동안 메일로만 연락했어요.","Hi, you must be from PALLO. I'm Grace Kim.","Yes, I'm Tammy. Nice to finally meet you in person.","네, 태미예요. 드디어 직접 뵙네요.","in person",["Yes, I'm Tammy. Nice to meet you again.","Yes, I'm from PALLO. Where are you from?"],"Yes, I am PALLO's Tammy. Nice meeting.",["by person","on person"]],
+      ["협력사 담당자를 처음 직접 만났어요. 그동안 메일로만 연락했어요.","Hi, you must be from PALLO. I'm Tiffany Kim.","Yes, I'm Tammy. Nice to finally meet you in person.","네, 태미예요. 드디어 직접 뵙네요.","in person",["Yes, I'm Tammy. Nice to meet you again.","Yes, I'm from PALLO. Where are you from?"],"Yes, I am PALLO's Tammy. Nice meeting.",["by person","on person"]],
       ["무슨 일을 하는지 물어요. 아시아 팀 마케팅을 맡고 있어요.","What do you do at PALLO?","I'm in charge of marketing for the Asia team.","아시아 팀 마케팅을 맡고 있어요.","in charge of",["I'm charging marketing for the Asia team.","I work at PALLO for three years."],"My position is marketing part.",["on charge of","in change of"]],
       ["그 팀에 얼마나 있었는지 물어요. 2년쯤 됐어요.","How long have you been on that team?","About two years now.","이제 2년쯤 됐어요.","About",["For two years ago.","Two years later."],"Two year.",["Since","During"]],
       ["상대 회사 프로젝트 이야기를 미리 많이 들었어요.",null,"I've heard a lot about your project.","프로젝트 얘기 많이 들었어요.","heard",["I've told a lot about your project.","I've heard a lot of your noise."],"I listened your project much.",["hear","heared"]],
