@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
   hf: { alignItems: 'center', gap: 2 },
   hfName: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16 },
   hb: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 11, paddingLeft: 14, paddingRight: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, boxShadow: '2px 2px 0 #1E1A2B' },
-  hbTail: { position: 'absolute', left: -9, top: 18, width: 14, height: 14, backgroundColor: Colors.white, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: Colors.ink, transform: [{ rotate: '45deg' }] },
+  hbTail: { position: 'absolute', left: -8, top: 18, width: 14, height: 14, backgroundColor: Colors.white, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: Colors.ink, transform: [{ rotate: '45deg' }] },
   hbText: { flex: 1, fontFamily: Font.body800, fontSize: 15.5, lineHeight: 21 },
   hs: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   hk: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },

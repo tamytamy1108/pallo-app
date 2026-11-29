@@ -158,7 +158,7 @@ function BankEnd({ sceneId, n, N, used, best, miss, onAgain, onDone }: { sceneId
         <RaceCard nDone={n} N={N} all={all} timeUp={!all} />
         <MarkStats
           items={[
-            { key: 'sec', tone: 'sky', value: all ? `${used}초` : '시간 끝', label: '걸린 시간' },
+            { key: 'sec', tone: 'sky', value: `${used}초`, label: '걸린 시간' },
             { key: 'run', tone: 'yellow', value: `${best}개`, label: '연속 정답' },
             { key: 'miss', tone: 'pink', value: String(miss), label: '틀린 짝' },
           ]}
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   mcBad: { backgroundColor: Colors.matchBad, borderColor: Colors.matchBadLine, borderStyle: 'dashed' },
   mcText: { fontFamily: Font.body800, fontSize: 15, lineHeight: 15 * 1.3, textAlign: 'center' },
   mcEn: { fontFamily: Font.display },
-  res: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  res: { alignItems: 'center', gap: 8, paddingTop: 36, paddingHorizontal: 4 }, // 레슨 짝 맞추기 결과와 같은 자리 (위에서부터)
   resImg: { width: 130, height: 120 },
   rn: { fontFamily: Font.display, fontSize: 44, lineHeight: 52, letterSpacing: -1 },
   stars: { flexDirection: 'row', justifyContent: 'center', gap: 6 },

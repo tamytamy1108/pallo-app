@@ -123,7 +123,10 @@ export function AskBubble({ ask, soundOff }: { ask: Ask; soundOff: boolean }) {
           </PText>
         </View>
       ) : (
-        <Image source={IMG.purple3d} style={s.askChar} contentFit="contain" />
+        // 팔로로도 인물처럼 동그란 프사 칸 안에 (사용자 결정 2026-11-29 · Lv.0~2 질문 말풍선 CharFace 와 같은 모양)
+        <View style={s.charAv}>
+          <Image source={IMG.purple3d} style={s.charAvImg} contentFit="contain" />
+        </View>
       )}
       <View style={s.bubWrap}>
         <View style={s.bub}>
@@ -481,7 +484,8 @@ export const s = StyleSheet.create({
   head: { paddingBottom: 14, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: LINE },
   headM: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 20, marginTop: 3 },
   ask: { flexDirection: 'row', alignItems: 'flex-end', gap: 20, marginTop: 6 },
-  askChar: { width: 93, height: 63 },
+  charAv: { width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 6 },
+  charAvImg: { width: 54, height: 40, marginTop: 6 },
   av: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', marginBottom: 28 },
   avT: { fontFamily: Font.body900, fontSize: 16, lineHeight: 20 },
   pav: { alignItems: 'center', gap: 2 },

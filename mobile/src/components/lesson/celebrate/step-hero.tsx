@@ -26,9 +26,9 @@ export type StepLook = { bg: string; text: string; dark: boolean; hero: HeroKey;
 /** 레벨마다 (Lv.0 ~ Lv.4). 글자는 칸 색 위에서 읽히는 색 · 팔로로는 칸 색과 잘 구별되는 몸 색 */
 const LEVEL_STEP: StepLook[] = [
   { bg: '#4A82C8', text: Colors.white, dark: true, hero: 'upright', move: 'drop' },
-  { bg: '#138A9E', text: Colors.white, dark: true, hero: 'lash', move: 'pop' },
+  { bg: '#138A9E', text: Colors.white, dark: true, hero: 'lashBody', move: 'pop' }, // 스티커 테두리 없는 몸 그림 (다른 레벨 팔로로와 같은 모양)
   { bg: '#7B7FC9', text: Colors.ink, dark: false, hero: 'pink', move: 'hop' },
-  { bg: '#C77B3A', text: Colors.ink, dark: false, hero: 'green', move: 'wiggle' },
+  { bg: '#F4A86E', text: Colors.ink, dark: false, hero: 'green', move: 'wiggle' }, // 사용자 결정 (2026-11-29): 갈색 주황은 탁해서 밝은 살구색으로
   { bg: '#3B3561', text: Colors.white, dark: true, hero: 'coral', move: 'float' },
 ];
 /** 장면 연습(지도)은 보라 칸 그대로 */
