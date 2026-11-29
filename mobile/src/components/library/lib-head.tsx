@@ -22,8 +22,11 @@ export function LangBadge({ i, size = 22 }: { i: number; size?: number }) {
   );
 }
 
-/** 제목 '라이브러리' + 공부하는 언어 고르기 (프로토타입 .st-head · .st-lang · .st-lmenu). 메뉴 밖을 누르면 닫히게 open 은 화면이 가져요 */
-export function LibHead({ lang, onLang, open, setOpen }: { lang: number; onLang: (i: number) => void; open: boolean; setOpen: (o: boolean | ((x: boolean) => boolean)) => void }) {
+/**
+ * 제목 '라이브러리' + 공부하는 언어 고르기 (프로토타입 .st-head · .st-lang · .st-lmenu). 메뉴 밖을 누르면 닫히게 open 은 화면이 가져요
+ * canPick(i) = 그 언어에 열린 맵이 있는지 — 없으면 메뉴에서 흐리게 · 못 눌러요
+ */
+export function LibHead({ lang, onLang, open, setOpen, canPick }: { lang: number; onLang: (i: number) => void; open: boolean; setOpen: (o: boolean | ((x: boolean) => boolean)) => void; canPick: (i: number) => boolean }) {
   return (
     <View style={styles.head}>
       {/* 화면 제목은 영어 · 탭 버튼은 한국어 그대로 (2026-11-25) */}
@@ -54,22 +57,26 @@ export function LibHead({ lang, onLang, open, setOpen }: { lang: number; onLang:
         </Pressable>
         {open && (
           <View style={styles.menu} accessibilityRole="menu">
-            {LANGS.map((l, i) => (
-              <Pressable
-                key={l.ko}
-                accessibilityRole="menuitem"
-                accessibilityState={{ checked: i === lang }}
-                onPress={() => {
-                  setOpen(false);
-                  if (i === lang) return;
-                  sfx('tap');
-                  onLang(i);
-                }}
-                style={({ pressed }) => [styles.mItem, i === lang && styles.mOn, pressed && styles.mPressed]}>
-                <LangBadge i={i} />
-                <PText style={[styles.mText, i === lang && { fontFamily: Font.body900 }]}>{l.ko}</PText>
-              </Pressable>
-            ))}
+            {LANGS.map((l, i) => {
+              const off = i !== lang && !canPick(i);
+              return (
+                <Pressable
+                  key={l.ko}
+                  disabled={off}
+                  accessibilityRole="menuitem"
+                  accessibilityState={{ checked: i === lang, disabled: off }}
+                  onPress={() => {
+                    setOpen(false);
+                    if (i === lang) return;
+                    sfx('tap');
+                    onLang(i);
+                  }}
+                  style={({ pressed }) => [styles.mItem, i === lang && styles.mOn, pressed && !off && styles.mPressed, off && styles.mOff]}>
+                  <LangBadge i={i} />
+                  <PText style={[styles.mText, i === lang && { fontFamily: Font.body900 }]}>{l.ko}</PText>
+                </Pressable>
+              );
+            })}
           </View>
         )}
       </View>
@@ -185,6 +192,7 @@ const styles = StyleSheet.create({
   mItem: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 42, paddingHorizontal: 10, borderRadius: 11 },
   mOn: { backgroundColor: '#FFF4B8' },
   mPressed: { backgroundColor: '#F6F1E4' },
+  mOff: { opacity: 0.35 },
   mText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 19 },
   mtabs: { flexDirection: 'row', borderBottomWidth: 2, borderBottomColor: '#E2D9C7' },
   mtab: { flex: 1, height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
