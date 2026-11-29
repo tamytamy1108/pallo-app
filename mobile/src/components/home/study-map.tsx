@@ -230,11 +230,11 @@ export function StudyMap() {
     router.push(`${M.stepHref(lesson, step.id)}${resume}` as Href);
   };
 
-  /** [테스트 보고 건너뛰기] → 레벨 테스트 화면 (지금은 Lv.1 · 2 패턴형 교재 중 콘텐츠가 들어온 과만) */
+  /** [테스트 보고 건너뛰기] → 레벨 테스트 화면 (모든 레벨 · 과 콘텐츠가 들어온 과만) */
   const startSkip = (si: number) => {
     setSkipStage(null);
-    const pattern = STUDY_LEVELS.find((x) => x.lv === LV)?.kind === 'pattern';
-    if (!pattern || !(OPEN_UNITS[LV] ?? []).includes(lesson)) {
+    const hasContent = !!STUDY_LEVELS.find((x) => x.lv === LV)?.lessons.find((ls) => ls.no === lesson)?.data;
+    if (!hasContent) {
       showToast(`${M.chipLabel(lesson)} 레벨 테스트는 교재가 들어오면 열려요`);
       return;
     }
