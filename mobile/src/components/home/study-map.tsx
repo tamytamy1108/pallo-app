@@ -43,6 +43,7 @@ import { SkipSheet } from './skip-sheet';
 import { StopPopup, type StartMode } from './stop-popup';
 import { TreasureChest } from './treasure-chest';
 import { useCloseOnBlur } from '@/lib/use-close-on-blur';
+import { LangChips } from '@/components/library/lib-head';
 
 const NODE = 64;
 const NODE_CUR = 78;
@@ -58,8 +59,9 @@ const MY_LV = Number(MY_BOOK.level.replace('Lv.', ''));
 const MAP_LEVELS: StudyLevel[] = [...STUDY_LEVELS, ...JA_LEVELS];
 /** 레벨 바꾸기 시트: 언어를 먼저 고르고 그 언어의 교재 레벨을 골라요 */
 const LEVEL_GROUPS = [
-  { title: '영어', levels: STUDY_LEVELS },
-  { title: '일본어', levels: JA_LEVELS },
+  // lang = 언어 번호 (LANGS: 0 영어 · 1 일본어)
+  { lang: 0, levels: STUDY_LEVELS },
+  { lang: 1, levels: JA_LEVELS },
 ];
 /** 레벨 이름: 영어 'Lv.1' · 일본어 '일본어 Lv.0' */
 const levelText = (L: StudyLevel) => (L.lang === 'ja' ? `일본어 ${L.lab ?? ''}` : `Lv.${L.lv}`);
@@ -508,27 +510,9 @@ export function StudyMap() {
       />
       {/* 스터디 맵 · Lv 칩: 레벨 바꾸기 */}
       <Sheet open={lvOpen} onClose={() => setLvOpen(false)} title="스터디 맵 레벨" label="스터디 맵 레벨 바꾸기">
-        {/* 언어 먼저 → 그 언어의 레벨 */}
-        <View style={styles.langRow} accessibilityRole="tablist">
-          {LEVEL_GROUPS.map((g, i) => {
-            const on = i === lvLang;
-            return (
-              <Pressable
-                key={g.title}
-                onPress={() => {
-                  sfx('tap');
-                  setLvLang(i);
-                }}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`${g.title} 교재`}
-                style={({ pressed }) => StyleSheet.flatten([styles.langBtn, on && styles.langOn, pressed && styles.pillPressed])}>
-                <PText style={styles.langT} color={on ? Colors.white : Colors.ink}>
-                  {g.title}
-                </PText>
-              </Pressable>
-            );
-          })}
+        {/* 언어 먼저 → 그 언어의 레벨 (상황 맵과 같은 언어 칩) */}
+        <View style={styles.langRow}>
+          <LangChips langs={LEVEL_GROUPS.map((g) => g.lang)} current={group.lang} onPick={(i) => setLvLang(Math.max(0, LEVEL_GROUPS.findIndex((g) => g.lang === i)))} />
         </View>
         <View style={styles.lvList}>
           {group.levels.map((L) => {
@@ -753,10 +737,7 @@ const styles = StyleSheet.create({
   },
   pillPressed: { opacity: 0.7 },
   lvList: { gap: 8 },
-  langRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
-  langBtn: { flex: 1, height: 40, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
-  langOn: { backgroundColor: Colors.ink },
-  langT: { fontFamily: Font.body900, fontSize: 14, lineHeight: 19 },
+  langRow: { marginBottom: 14 },
   lvRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 16, borderWidth: 2, borderColor: Colors.line, backgroundColor: Colors.white },
   lvRowOn: { borderColor: Colors.ink, backgroundColor: Colors.yellow },
   lvDot: { width: 34, height: 34, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
