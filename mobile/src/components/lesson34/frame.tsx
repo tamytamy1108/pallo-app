@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { BODY_TOP } from '@/components/lesson/lesson-ui';
+import { BODY_GAP, BODY_TOP } from '@/components/lesson/lesson-ui';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -82,6 +82,6 @@ export const FootFade = () => (
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 12, gap: 14 },
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 12, gap: BODY_GAP },
   foot: { paddingHorizontal: 20, paddingTop: 10, backgroundColor: Colors.cream },
 });

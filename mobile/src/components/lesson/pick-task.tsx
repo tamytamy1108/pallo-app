@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { FeedbackBand, useFinalMiss } from '@/components/lesson/feedback-band';
-import { BulbButton, FadeUp, L, NoSpeakToggle, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
+import { ASK_EXTRA, BulbButton, FadeUp, L, NoSpeakToggle, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { Shake } from '@/components/lesson/shake';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say, toggleNoSpeak } from '@/components/lesson/voice';
@@ -187,8 +187,9 @@ const styles = StyleSheet.create({
   sent: { fontFamily: Font.display, fontSize: 22, lineHeight: 30 },
   listenRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   sentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  opts: { gap: 10 },
-  ox: { flexDirection: 'row', gap: 12 },
+  // 질문 → 보기: ASK_GAP (모든 레벨 같아요)
+  opts: { gap: 10, marginTop: ASK_EXTRA },
+  ox: { flexDirection: 'row', gap: 12, marginTop: ASK_EXTRA },
   opt: { minHeight: 54, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 6, backgroundColor: Colors.white, justifyContent: 'center' },
   optOx: { minHeight: 96, alignItems: 'center' },
   optDown: { borderBottomWidth: 2.5, marginTop: 3.5 },

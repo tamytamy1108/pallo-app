@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { FeedbackBand, useFinalMiss } from '@/components/lesson/feedback-band';
 import { SpeakerIcon } from '@/components/lesson/icons';
-import { BulbButton, L } from '@/components/lesson/lesson-ui';
+import { ASK_EXTRA, BulbButton, L } from '@/components/lesson/lesson-ui';
 import { Shake } from '@/components/lesson/shake';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -224,7 +224,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 10, marginBottom: 14 },
+  card: { gap: 10 },
   ex: { backgroundColor: '#F6F1E4', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, gap: 3, marginTop: 6 },
   exEn: { fontFamily: Font.body800, fontSize: 14.5, lineHeight: 21.75 },
   exKo: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
@@ -233,8 +233,9 @@ const styles = StyleSheet.create({
   ko: { fontFamily: Font.body900, fontSize: 20, lineHeight: 28, letterSpacing: -0.3 },
   play: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', width: 56, height: 56, borderRadius: 28, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.sky, boxShadow: `0px 4px 0px ${Colors.ink}` },
   playOn: { transform: [{ translateY: 3 }], boxShadow: `0px 1px 0px ${Colors.ink}` },
-  opts: { gap: 10 },
-  ox: { flexDirection: 'row', gap: 12 },
+  // 질문 → 보기: ASK_GAP (모든 레벨 같아요 · 질문 카드가 없을 때도)
+  opts: { gap: 10, marginTop: ASK_EXTRA },
+  ox: { flexDirection: 'row', gap: 12, marginTop: ASK_EXTRA },
   oxCell: { flex: 1 },
   opt: { minHeight: 54, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, boxShadow: `0px 4px 0px ${Colors.ink}`, justifyContent: 'center', marginBottom: 4 },
   oxOpt: { minHeight: 96, alignItems: 'center' },

@@ -17,6 +17,14 @@ import { haptic, sfx } from '@/lib/feedback';
  */
 /** 학습 코너 위 여백: 위 줄(X · 진행 막대) 아래 첫 내용까지 — 모든 레벨 · 모든 문제 화면 같아요 */
 export const BODY_TOP = 20;
+/** 문제 화면 본문 줄 사이 (TaskLayout · Lv.3·4 Body 같아요) */
+export const BODY_GAP = 14;
+/**
+ * 질문 → 답하는 곳(고르기 보기 · 답 칸 · 순서 줄) 사이 — 모든 레벨 · 모든 문제 같아요 (2026-11-30).
+ * 보기끼리(10)보다 확실히 넓어야 질문과 보기가 붙어 보이지 않아요. 본문 줄 사이(BODY_GAP)에 ASK_EXTRA 를 더해 맞춰요.
+ */
+export const ASK_GAP = 28;
+export const ASK_EXTRA = ASK_GAP - BODY_GAP;
 
 export const L = {
   wrong: '#C2416B',
