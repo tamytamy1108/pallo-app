@@ -549,7 +549,22 @@ export function StudyMap() {
         </View>
       </Sheet>
       <SkipSheet stage={skipStage} left={skipLeft} onClose={() => setSkipStage(null)} onStart={startSkip} />
-      {cele && <Celebrate visible result={cele} onHome={() => setCele(null)} />}
+      {cele && (
+        <Celebrate
+          visible
+          result={cele}
+          onHome={() => setCele(null)}
+          // 회차(과)를 다 끝냈으면 집 + [다음 과 보기] → 지도에서 다음 과로
+          onNextUnit={
+            cele.tier === 'session'
+              ? () => {
+                  setCele(null);
+                  if (nextNo != null) tryLesson(nextNo);
+                }
+              : undefined
+          }
+        />
+      )}
       {chestOpen && (
         <ChestCelebrate
           unit={lesson}

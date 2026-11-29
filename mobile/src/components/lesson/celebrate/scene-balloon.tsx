@@ -151,7 +151,8 @@ export const landOf = (p: number): LandKind => (p < 1 / 3 ? 'town' : p < 2 / 3 ?
  * town: 언덕 · 집 · 나무 · hills: 눈 덮인 산 + 초록 언덕 · sea: 먼 섬 + 물결 · 돛단배
  */
 function Land({ t, kind, p, w, top, height, k }: { t: SharedValue<number>; kind: LandKind; p: number; w: number; top: number; height: number; k: number }) {
-  const far = 0.12 + 0.4 * p;
+  // 마지막 과에도 바다 · 돛단배가 보상 줄 위에 보이게 (너무 멀리 내려가지 않게)
+  const far = 0.08 + 0.16 * p;
   const back = useAnimatedStyle(() => ({ transform: [{ translateY: DROP(t.get()) * height * far * 0.8 }] }));
   const front = useAnimatedStyle(() => ({ transform: [{ translateY: DROP(t.get()) * height * far }] }));
   const s = (n: number) => n * k;

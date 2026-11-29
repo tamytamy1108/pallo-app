@@ -21,14 +21,16 @@ const FLY_IN = Easing.bezierFn(0.2, 0.8, 0.3, 1);
 const TIME_AT = [0, 0.35, 0.7, 1];
 /** 하늘 (위 → 아래 다섯 칸) */
 const SKY = [
-  ['#7397DD', '#9DB9EC', '#C9D6F2', '#F2DCD3', '#F8E8DE'],
-  ['#4F8FE6', '#7FB2F0', '#B3D2F6', '#DCEAFA', '#EEF5FD'],
+  // 아침: 분홍 · 살구빛 새벽 (한낮 파랑과 확 달라요)
+  ['#8E9BE0', '#C2AEE0', '#F5B4C0', '#FFCB9C', '#FFE4B5'],
+  // 한낮: 진한 파랑
+  ['#2C78DC', '#5A9EEC', '#97C6F4', '#CBE3FA', '#E8F3FE'],
   ['#7C78CC', '#B58DCB', '#EE9FA6', '#FFC08C', '#FFDDB0'],
   ['#0F0D2E', '#1E1B4C', '#2E2B66', '#45407E', '#57508C'],
 ];
 /** 바닥 안개 (네 칸) */
 const HAZE = [
-  ['#DCE6F8', '#E2EAFA', '#FFFFFF', '#FBE8DD'],
+  ['#F7CFC6', '#FFDDC6', '#FFF1DE', '#FFE1C2'],
   ['#D6E6FA', '#E4EFFC', '#FFFFFF', '#F2F7FD'],
   ['#F2B8B0', '#FCCFB0', '#FFE6C8', '#FFD9B4'],
   ['#3A3672', '#4A4585', '#5A5494', '#625A98'],
@@ -46,11 +48,15 @@ function tintTone(base: CloudTone, p: number): CloudTone {
   return { ...base, shade, warm, white, fold: base.fold ? fold : undefined, line: base.line && base.line !== INK ? line : base.line };
 }
 
-/** 해 (무대 좌표): 아침 오른쪽 위 → 한낮 높이 → 노을엔 낮고 주황 · 밤엔 사라져요 */
+/**
+ * 해 (무대 좌표): 과마다 하늘을 가로질러 한 칸씩 — 첫 과는 왼쪽 아래(해 뜨는 곳) → 한가운데 위(한낮) → 오른쪽 아래(해 지는 곳).
+ * 뜰 때 · 질 때는 크고 주황, 한낮엔 작고 하얀 노랑 · 밤엔 사라져요.
+ */
 function sunOf(p: number) {
-  const seg = (a: number, b: number, c: number) => (p <= 0.35 ? a + (b - a) * (p / 0.35) : b + (c - b) * Math.min(1, (p - 0.35) / 0.35));
-  const [color] = mixPalettes(Math.min(p, 0.7), [0, 0.35, 0.7], [['#FFE680'], ['#FFF4B0'], ['#FF9A5A']]);
-  return { x: seg(304, 262, 338), y: seg(44, 10, 246), r: seg(15, 17, 22), color, on: Math.max(0, Math.min(1, (0.86 - p) / 0.14)) };
+  const q = Math.min(1, p / 0.76);
+  const arc = Math.sin(Math.PI * q);
+  const [color] = mixPalettes(q, [0, 0.5, 1], [['#FFA45C'], ['#FFF4B0'], ['#FF8A4A']]);
+  return { x: 30 + 300 * q, y: 246 - 236 * arc, r: 24 - 8 * arc, color, on: Math.max(0, Math.min(1, (0.86 - p) / 0.1)) };
 }
 
 /**
