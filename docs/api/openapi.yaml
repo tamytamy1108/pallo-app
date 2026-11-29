@@ -365,6 +365,16 @@ paths:
 
         - debate · follow-up: Lv.4 DEBATE 3라운드 · FOLLOW-UP — components/lesson34/corners.ts · blocks/misc.tsx (duo · AI Logan 반박)
 
+        - ja-talk: 일본어 Lv.1 · 2 話してみよう (단계 jtalk) — components/lesson/talk-view.tsx 같은 화면. 교재 질문 → 꼬리 질문 4번 · 상대는 그 과 인물(アヤカ · ルナ · ユウスケ · ケン). 대본 data/ja/chat-lv1.ts · chat-lv2.ts
+
+        - ja-chat: 일본어 Lv.3 AI 대화 (단계 jchat) — 프리토크를 꼬리 질문으로 이어 가요. 대본 data/ja/lv34.ts JA_CHAT_LV3_19
+
+        - ja-rebut: 일본어 Lv.4 3R 反論に答える (단계 jr3) — AI 가 내 입장에 반론하고, 나는 말 틀(その指摘は当たりません · たしかにその点は認めます。ただ〜)로 답해요. 대본 JA_CHAT_LV4_19
+
+        일본어 대화 (2026-11-30): text 는 일본어 (띄어쓰기 없는 자연스러운 문장 · 가나 · 한자 섞임). 응답 reply 도 일본어 반말 · 한 줄 1 ~ 2문장, 뜻(ko)을 같이 주세요.
+        Lv.1 · 2 는 reply 에 한자가 있으면 읽기(yomi, 어절 띄어쓰기를 reply 와 같게)도 주세요 — 앱이 요미가나로 그려요.
+        평가 지금 규칙(lib/words.ts gradeTalk 일본어 갈래): 기호 · 띄어쓰기 뺀 글자 5자 미만이면 weak(한 번 다시 물음) · 오늘 패턴(정규식 소스)을 쓰면 good · から/ので/けど/ため/でも/だから 로 이유를 말하면 good · 14자 이상 good · 나머지 ok. 맞춤법 고치기(fixSentence)는 일본어엔 안 해요 — AI 가 고친 문장을 주면 그대로 보여 줄게요.
+
         규칙: 앱이 대화 기록(history)과 이번 말(text)을 보내면 AI 가 다음 말 · 내 말 평가 · 고친 문장 · 미션 달성을 돌려줘요. 콘텐츠(lessonId · stepId · turn)로 질문 · 미션 · 패턴을 서버가 찾아요.
 
         Lv.1 상황 활동(D.scene.talks)은 단어 카드로 정해진 답을 맞추는 거라 AI 가 필요 없어요.
@@ -15098,9 +15108,11 @@ components:
 
         jaBasic · jaPattern: jpat jdlg jword jex jact jtalk jquiz jvoc (+ jaPattern 은 jextra) ·
 
-        jaFree: jwarm jjread jdisc jcheck jsample ·
+        jaFree: jwarm jjread jdisc jchat jcheck jsample jba ·
 
-        jaDebate: jwarm jdread jside jdisc jr1 jr2 jshake jfinal
+        jaDebate: jwarm jdread jside jdisc jr1 jr2 jr3 jshake jfinal
+
+        (2026-11-30) jtalk 는 Lv.0 · 0.5 는 답하기, Lv.1 · 2 는 AI 대화 · jchat · jr3 도 AI 대화 · jba 는 jwarm · jdisc 에서 저장한 내 답(20 /me/progress/:lesson/:step 의 answers)을 다시 보여 줘요
       enum:
         - kw
         - puz
@@ -15136,6 +15148,35 @@ components:
         - mis
         - flow
         - exq
+        - kread
+        - kmark
+        - ksmall
+        - kpuz
+        - klisten
+        - kshiri
+        - jpat
+        - jdlg
+        - jword
+        - jex
+        - jact
+        - jtalk
+        - jquiz
+        - jextra
+        - jvoc
+        - jwarm
+        - jjread
+        - jdisc
+        - jchat
+        - jcheck
+        - jsample
+        - jba
+        - jdread
+        - jside
+        - jr1
+        - jr2
+        - jr3
+        - jshake
+        - jfinal
       example: pat
     StudyStepDef:
       type: object
@@ -15972,6 +16013,13 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/JaLine"
+            free:
+              type: array
+              description: (2026-11-30) Lv.2 ACTIVITY 02 フリートーク 질문 3개 [일본어, 읽기, 뜻] — note 의 질문을 읽기 · 뜻과 함께 옮긴 것. 앱이 답하기 3개 + 自由文に挑戦 1개로 내요
+              items:
+                $ref: "#/components/schemas/JaLine"
+        chat:
+          $ref: "#/components/schemas/JaChat"
         vocab:
           type: array
           description: 과 끝 단어장
@@ -16192,6 +16240,34 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/JaWord"
+    JaChat:
+      type: object
+      description: >
+        (2026-11-30) 일본어 AI 대화 대본 (data/ja/types.ts JaChat) — /ai/talk 가 없거나 ai_unavailable 일 때 앱이 이 대본으로 대화해요.
+        상대 줄 lines = 내 차례 수 + 마무리 1줄 · replies = 내 차례마다 예시 답 2 ~ 3개 (전구 힌트).
+        Lv.1 · 2 는 과 콘텐츠 chat (jtalk) · Lv.3 은 jchat · Lv.4 는 jr3 (3R 반론).
+      x-gap: 지금 앱은 과 콘텐츠가 아니라 data/ja/chat-lv1.ts · chat-lv2.ts · lv34.ts 에 따로 둬요 (data/ja/talk.ts jaTalkOf) — 서버가 콘텐츠에 chat 을 넣어 주면 거기서 읽도록 바꿀게요
+      required:
+        - who
+        - lines
+        - replies
+      properties:
+        who:
+          type: string
+          description: 상대 이름 (교재 인물 · 사진이 없어 앱이 인물마다 다른 색 팔로를 그려요)
+          example: アヤカ
+        lines:
+          type: array
+          description: 상대 말 [일본어 (어절 띄어쓰기), 읽기, 뜻] — 마지막 줄은 마무리 인사
+          items:
+            $ref: "#/components/schemas/JaLine"
+        replies:
+          type: array
+          description: 내 차례마다 예시 답 (띄어쓰기 없는 자연스러운 일본어)
+          items:
+            type: array
+            items:
+              type: string
     BasicLessonContent:
       type: object
       description: >
@@ -17892,6 +17968,9 @@ components:
         - free-talk
         - debate
         - follow-up
+        - ja-talk
+        - ja-chat
+        - ja-rebut
       example: pattern-talk
     AiTalkRequest:
       type: object
