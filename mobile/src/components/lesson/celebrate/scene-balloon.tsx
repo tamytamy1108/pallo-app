@@ -5,7 +5,12 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGr
 
 import { Colors } from '@/constants/theme';
 
-import { at, Cloud, Glow, HeroImg, HERO, INK, Layer, LINE, useClock, useFrame, type SceneBox } from './kit';
+import { Cumulus, type CloudTone } from './cumulus';
+import { at, Glow, HeroImg, HERO, INK, Layer, LINE, useClock, useFrame, type SceneBox } from './kit';
+
+/** 노을 하늘 뭉게구름 (하늘 비행과 같은 그림 · 그늘은 분홍 라벤더, 해 쪽은 살구빛). 큰 구름만 잉크 윤곽 */
+const SUNSET_NEAR: CloudTone = { shade: '#E9C3CF', warm: '#FFDCC2', white: '#FFFFFF', line: INK, lineW: 2, fold: '#E8C2CC' };
+const SUNSET_MID: CloudTone = { shade: '#EECBD2', warm: '#FFE4CF', white: '#FFF9F4', line: '#D7A7B3', lineW: 1.4, fold: '#EFD2D7' };
 
 const UP = Easing.bezierFn(0.2, 0.75, 0.3, 1);
 const DROP = Easing.bezierFn(0.4, 0, 0.6, 1);
@@ -91,7 +96,7 @@ export function BalloonScene({ box }: { box: SceneBox }) {
         [0.3, 0.52, 96],
         [0.74, 0.78, 62],
       ].map(([x, ph, cw]) => (
-        <FallingCloud key={ph} t={fall} phase={ph} left={x * w} from={-S(80)} to={h + S(20)} cw={S(cw)} />
+        <FallingCloud key={ph} t={fall} phase={ph} left={x * w} from={-S(80)} to={h + S(20)} cw={S(cw)} seed={Math.round(ph * 100) + 7} tone={cw >= 86 ? SUNSET_NEAR : SUNSET_MID} />
       ))}
 
       <Bird t={fly} flap={flap} phase={0} y={Y(48)} w={w} size={S(24)} />
@@ -104,14 +109,14 @@ export function BalloonScene({ box }: { box: SceneBox }) {
   );
 }
 
-function FallingCloud({ t, phase, left, from, to, cw }: { t: SharedValue<number>; phase: number; left: number; from: number; to: number; cw: number }) {
+function FallingCloud({ t, phase, left, from, to, cw, seed, tone }: { t: SharedValue<number>; phase: number; left: number; from: number; to: number; cw: number; seed: number; tone: CloudTone }) {
   const a = useAnimatedStyle(() => {
     const p = (t.get() + phase) % 1;
     return { transform: [{ translateY: from + (to - from) * p }] };
   });
   return (
     <Layer style={[at(left, 0), { opacity: 0.92 }, a]}>
-      <Cloud w={cw} shade="#FFE1D2" fold="#F1B49C" />
+      <Cumulus w={cw} seed={seed} tone={tone} />
     </Layer>
   );
 }
@@ -178,10 +183,10 @@ function Town({ t, w, top, height, k }: { t: SharedValue<number>; w: number; top
   );
 }
 
-/** 팔로로 자리 (바구니 안 · 몸 아래 22%만 바구니 앞판 뒤로 숨어요 · 머리 · 눈 · 팔은 테 위로) */
+/** 팔로로 자리 (바구니 안 · 몸 아래 40%는 바구니 앞판 뒤로 · 눈과 팔은 테 위로 또렷하게) */
 const RIDER_W = 62;
 const RIM_Y = 246;
-const RIDER_BOTTOM = RIM_Y + RIDER_W * (275 / 380) * 0.22;
+const RIDER_BOTTOM = RIM_Y + RIDER_W * (332 / 520) * 0.4;
 
 /**
  * 열기구: 아래에서 떠올라(2.2초) 꼭대기를 축으로 살랑 흔들려요.
@@ -205,7 +210,7 @@ function Balloon({ rise, sway, left, top, bk, lift }: { rise: SharedValue<number
   const back = useMemo(() => <BalloonBack w={W} h={H} />, [W, H]);
   const front = useMemo(() => <BasketFront w={W} h={H} />, [W, H]);
   const rw = RIDER_W * bk;
-  const rh = rw * HERO.lash.ratio;
+  const rh = rw * HERO.lashBody.ratio;
   return (
     <Layer style={[at(left, top, W, H), upA]}>
       <Layer style={[StyleSheet.absoluteFill, styles.topOrigin, swayA]}>
@@ -213,7 +218,7 @@ function Balloon({ rise, sway, left, top, bk, lift }: { rise: SharedValue<number
         {/* 노을빛이 팔로로 뒤에서 은은하게 */}
         <Glow w={rw * 1.6} h={rh * 1.5} color="#FFE3A0" opacity={0.75} style={at(80 * bk - rw * 0.8, RIDER_BOTTOM * bk - rh * 1.3)} />
         <Layer style={[at(80 * bk - rw / 2, RIDER_BOTTOM * bk - rh, rw, rh), styles.bottomOrigin, riderA]}>
-          <HeroImg hero="lash" w={rw} />
+          <HeroImg hero="lashBody" w={rw} />
         </Layer>
         {front}
       </Layer>

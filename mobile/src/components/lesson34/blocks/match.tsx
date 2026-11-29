@@ -4,6 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 
 import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
+import { TimeBar } from '@/components/lesson/time-bar';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -15,7 +16,7 @@ import { Body, Foot, useRunner } from '../frame';
 import { answers, setBest } from '../store';
 import { shuffle } from '../text';
 import type { MatchTask } from '../types';
-import { EndMsg, EndNote, FootRow, GoBtn, Msg, SkipBtn, SUB } from '../ui';
+import { EndMsg, EndNote, FootRow, GoBtn, SkipBtn, SUB } from '../ui';
 import { MarkStats } from '@/components/lesson/mark-stats';
 import { RaceCard } from '@/components/lesson/race-result';
 
@@ -102,15 +103,16 @@ function MatchRound({ task, onAgain }: { task: MatchTask; onAgain: () => void })
   return (
     <>
       <Body>
-        <View style={styles.timer}>
-          <PText style={styles.time}>{`0:${String(Math.max(0, left)).padStart(2, '0')}`}</PText>
-          <View style={styles.bar}>
-            <View style={StyleSheet.flatten([styles.fill, { width: `${(Math.max(0, left) / task.time) * 100}%` }])} />
-          </View>
-          <View style={styles.combo}>
-            <PText style={styles.comboT} color={Colors.yellow}>{`x${combo}`}</PText>
-          </View>
-        </View>
+        <TimeBar
+          left={left}
+          total={task.time}
+          label="남은 시간"
+          trailing={
+            <View style={styles.combo}>
+              <PText style={styles.comboT} color={Colors.yellow}>{`x${combo}`}</PText>
+            </View>
+          }
+        />
         <View style={styles.grid}>
           <View style={styles.col}>
             {L.map((i) => (
@@ -127,9 +129,6 @@ function MatchRound({ task, onAgain }: { task: MatchTask; onAgain: () => void })
           </View>
         </View>
       </Body>
-      <Foot>
-        <Msg text={`${nDone}/${N} 짝`} style={styles.footMsg} />
-      </Foot>
     </>
   );
 }

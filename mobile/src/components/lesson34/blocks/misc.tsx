@@ -99,7 +99,6 @@ export function ChooseBlock({ task: t }: { task: ChooseTask }) {
     <>
       <Body>
         <TopPart head={t.head} soundOff={rt.soundOff} />
-        <Msg text={`${t.msg || `질문 ${t.items.length}개 중 ${t.n}개를 골라요`} · ${on.length}/${t.n}`} />
         <View style={styles.opts}>
           {t.items.map((q, i) => {
             const sel = on.includes(i);
@@ -254,7 +253,7 @@ export function BlindBlock({ task: t }: { task: BlindTask }) {
             ))}
           </PText>
         </View>
-        <Msg text={open ? '뜻이 궁금한 줄은 눌러서 들어요' : '어떤 일이 있었는지 · 생각이 어떻게 바뀌었는지 들어요 · 다 듣고 30초 요약'} />
+        {open ? null : <Msg text="어떤 일이 있었는지 · 생각이 어떻게 바뀌었는지 들어요 · 다 듣고 30초 요약" />}
       </Body>
       <Foot>
         <NoSpeakToggle on={rt.noSpeak} onPress={rt.toggleNoSpeak} />

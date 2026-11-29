@@ -8,6 +8,7 @@ import { GhostButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { showToast } from '@/components/ui/toast';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
+import { TimeBar } from '@/components/lesson/time-bar';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -112,22 +113,19 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
 
   return (
     <TaskLayout
-      foot={
-        <PText style={styles.footMsg} color={Colors.inkSub}>
-          {nDone}/{N} 짝
-        </PText>
-      }>
-      <View style={styles.timer}>
-        <PText style={styles.time}>0:{String(Math.max(0, left)).padStart(2, '0')}</PText>
-        <View style={styles.bar}>
-          <View style={StyleSheet.flatten([styles.barFill, { width: `${(Math.max(0, left) / time) * 100}%` }])} />
-        </View>
-        <View style={styles.combo}>
-          <PText style={styles.comboText} color={Colors.yellow}>
-            x{comboN}
-          </PText>
-        </View>
-      </View>
+      foot={null}>
+      <TimeBar
+        left={left}
+        total={time}
+        label="남은 시간"
+        trailing={
+          <View style={styles.combo}>
+            <PText style={styles.comboText} color={Colors.yellow}>
+              x{comboN}
+            </PText>
+          </View>
+        }
+      />
       <View style={styles.grid}>
         <View style={styles.col}>
           {Lo.map((i) => (

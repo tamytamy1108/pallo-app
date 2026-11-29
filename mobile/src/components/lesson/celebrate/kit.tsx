@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, useId, useMemo, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
-import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
@@ -22,6 +22,8 @@ export const HERO = {
   tilted: { src: require('@/assets/characters/c-tilted-yellow.png'), ratio: 350 / 480 },
   // 닉네임 화면 무대의 팔로로 (속눈썹 보라 스티커)
   lash: { src: require('@/assets/characters/c-purple-lash-sticker.png'), ratio: 275 / 380 },
+  // 같은 속눈썹 보라 팔로로 · 흰 스티커 테두리 없이 (장면 안에 탈 때)
+  lashBody: { src: require('@/assets/characters/av/body-purple-lash.png'), ratio: 332 / 520 },
   // 캐릭터 고르기 화면의 몸 색 그림 (520 × 332)
   pink: { src: require('@/assets/characters/av/body-pink.png'), ratio: 332 / 520 },
   green: { src: require('@/assets/characters/av/body-green.png'), ratio: 332 / 520 },
@@ -67,37 +69,6 @@ export function Layer({ style, children }: { style?: ComponentProps<typeof Anima
     <Animated.View pointerEvents="none" style={style} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {children}
     </Animated.View>
-  );
-}
-
-/** 몽글몽글 구름 (봉우리 다섯 개 · 아래로 갈수록 살짝 푸른 그늘 · 봉우리 사이 옅은 주름). viewBox 120 × 64 */
-const CLOUD_D =
-  'M20 58 C8 58 3 50 6 43 C9 36 16 33.5 21 35 C20 24 30 16.5 41 19 C45 9 57 4 68 8 C76 2.5 90 6 93 17 C103 14.5 113 23 112 33 C118 37 118.5 52 108 56 C106 57.5 104 58 101 58 Z';
-const CLOUD_FOLDS = ['M21 35 C24 37 26 40 26.5 43.5', 'M41 19 C45 22 46.5 26 46.5 30', 'M93 17 C92.5 22 90.5 25 87 27.5', 'M68 8 C66 11 65 14 65.5 17'];
-export const CLOUD_RATIO = 64 / 120;
-
-/**
- * soft: 테두리 · 주름 없는 옅은 안개 구름 — 팔로로 앞을 지나가도 검은 선이 팔로로를 자르지 않아요.
- */
-export function Cloud({ w, shade = '#DCE6F8', fold = '#A9BBE0', line = INK, soft = false, style }: { w: number; shade?: string; fold?: string; line?: string; soft?: boolean; style?: StyleProp<ViewStyle> }) {
-  const id = `cl${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const k = 120 / w;
-  return (
-    <View pointerEvents="none" style={style}>
-      <Svg width={w} height={w * CLOUD_RATIO} viewBox="-2 -2 124 68">
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FFFFFF" />
-            <Stop offset="0.5" stopColor="#FFFFFF" />
-            <Stop offset="1" stopColor={shade} />
-          </LinearGradient>
-        </Defs>
-        <Path d={CLOUD_D} fill={`url(#${id})`} stroke={soft ? undefined : line} strokeWidth={soft ? 0 : LINE * k} strokeLinejoin="round" opacity={soft ? 0.82 : 1} />
-        {(soft ? [] : CLOUD_FOLDS).map((d) => (
-          <Path key={d} d={d} fill="none" stroke={fold} strokeWidth={1.6 * k} strokeLinecap="round" opacity={0.75} />
-        ))}
-      </Svg>
-    </View>
   );
 }
 

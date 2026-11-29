@@ -48,11 +48,10 @@ export function CardView({ card, soundOff }: { card: CardBlock; soundOff: boolea
       return <CmpBox label={card.label} text={card.text} />;
     case 'plain':
       return (
-        <View style={styles.card}>
-          <CardHead label={card.label}>
-            <Spk text={card.en} soundOff={soundOff} />
-          </CardHead>
-          <PText style={styles.plain}>{card.en}</PText>
+        // 평소 표현: 위 작은 이름 줄 없이 취소선 문장이 바로 제목 · 스피커는 문장 줄 맨 오른쪽 끝
+        <View style={styles.plainRow} accessibilityLabel={`${card.label} · ${card.en}`}>
+          <PText style={[styles.plain, styles.plainT]}>{card.en}</PText>
+          <Spk text={card.en} soundOff={soundOff} />
         </View>
       );
     case 'guide':
@@ -287,6 +286,8 @@ const styles = StyleSheet.create({
   kwCard2: { backgroundColor: '#FBE1E8' },
   kwW: { fontFamily: Font.body900, fontSize: 19, lineHeight: 25, letterSpacing: -0.3 },
   kwM: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 17.5 },
+  plainRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  plainT: { flex: 1, minWidth: 0 },
   plain: { fontFamily: Font.display, fontSize: 22, lineHeight: 31.9, letterSpacing: -0.3, color: SUB, textDecorationLine: 'line-through' },
   ex: { backgroundColor: '#F6F1E4', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, gap: 3 },
   exKo: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },

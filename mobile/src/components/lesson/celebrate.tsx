@@ -75,7 +75,7 @@ export type CelebrateResult = {
   lv?: number;
   /** 장면 연습(지도)에서 끝냈어요 — 단계 완료는 보라 칸 · 회차 완료는 종이비행기 장면 */
   scene?: boolean;
-  /** 단계 완료 칸: 뛰는 팔로로 발밑 그림자 (없으면 STEP_SHADOW). false 면 분홍 바닥만 */
+  /** 단계 완료 칸 바닥 (없으면 STEP_SHADOW): true = 분홍 무대 없이 칸 바닥에 팔로로 그림자만 · false = 분홍 무대만 (그림자 없이) */
   stepShadow?: boolean;
   /** 보상 줄에 붙는 배지 이름 (레벨 완료: 'Lv.2 배지' → 'Lv.2' · 이름 '배지') */
   badge?: string;
@@ -433,7 +433,8 @@ function StageBox({ tier, look, full, topInset, children }: { tier: CelebrateTie
           {tier === 'level' ? (
             <Pills box={box} floorY={floorY} />
           ) : (
-            <Floor look={look} box={box} floorY={floorY} card={!full} />
+            // 그림자 버전 단계 완료 칸은 분홍 무대 없이 (팔로로 그림자가 바닥이 돼요)
+            look.shadow && !full ? null : <Floor look={look} box={box} floorY={floorY} card={!full} />
           )}
           {tier === 'level' ? <Confetti big /> : tier === 'zone' ? <Confetti big={false} /> : null}
           <Performer tier={tier} look={look} box={box} floorY={floorY} charW={charW} />

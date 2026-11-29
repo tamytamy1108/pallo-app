@@ -6,7 +6,8 @@ import Svg, { Circle, Defs, G, Line, LinearGradient, Path, RadialGradient, Rect,
 import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
 
-import { at, buildTrack, Cloud, HeroImg, HERO, INK, Layer, LINE, rng, trackAt, turnAt, useClock, useFrame, type SceneBox } from './kit';
+import { Cumulus, TONE } from './cumulus';
+import { at, buildTrack, HeroImg, HERO, INK, Layer, LINE, rng, trackAt, turnAt, useClock, useFrame, type SceneBox } from './kit';
 
 /** 언덕 하나 넘고 · 고리 한 바퀴 · 화면 밖으로 (시안 좌표 · 땅 높이 300) */
 const TRACK_D = 'M -70 300 L 10 300 C 52 300 72 120 128 120 C 184 120 182 300 226 300 C 274 300 352 296 352 222 C 352 146 236 146 236 222 C 236 292 304 300 430 300';
@@ -85,8 +86,8 @@ function Drift({ t, w, top, k }: { t: SharedValue<number>; w: number; top: numbe
   return (
     <Layer style={[at(0, top, w, 70 * k), a]}>
       {[-1, 0, 1].flatMap((o) => [
-        <Cloud key={`a${o}`} w={86 * k} style={at(w * 0.08 + o * w, 0)} />,
-        <Cloud key={`b${o}`} w={62 * k} style={at(w * 0.58 + o * w, 34 * k)} />,
+        <Cumulus key={`a${o}`} w={92 * k} seed={34} tone={TONE.near} style={at(w * 0.06 + o * w, 0)} />,
+        <Cumulus key={`b${o}`} w={64 * k} seed={27} tone={TONE.mid} style={at(w * 0.58 + o * w, 34 * k)} />,
       ])}
     </Layer>
   );

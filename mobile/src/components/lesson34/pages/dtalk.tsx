@@ -260,10 +260,6 @@ export function DailyTalk({
           showsVerticalScrollIndicator={false}
         >
           {noPre}
-          <PText style={st.intro} color={SUB}>
-            AI와 오늘의 DAILY TOPIC 질문으로 이야기해요. 끌리는 질문 3개에
-            별표하면 그 순서로 시작해요.
-          </PText>
           {Q.map((q, i) => {
             const on = sel.includes(i);
             return (

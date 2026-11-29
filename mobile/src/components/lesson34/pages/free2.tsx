@@ -211,13 +211,6 @@ export function FreeTalk1({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         ItemSeparatorComponent={Gap}
-        ListFooterComponent={
-          <View style={st.introWrap}>
-            <Intro
-              text={`${C.title} · 영어로 답하면 ${C.who}이 이어서 물어봐요.`}
-            />
-          </View>
-        }
         ListHeaderComponent={
           <View style={st.tail}>
             {/* 내 차례: 모든 레벨 AI 대화와 같은 '…' 말풍선 + 팔로 */}
