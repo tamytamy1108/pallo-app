@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { bookShelfQuery } from '@/api/queries';
+import { LangChips } from '@/components/library/lib-head';
 import { Pressable } from '@/components/ui/pressable';
 import { runAfterSheetClose, Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
@@ -20,7 +21,6 @@ import { useDoneCount } from '@/state/progress';
 
 /** 책장 순서 (라이브러리와 같아요: 영어 · 일본어 · 중국어 · 스페인어) */
 const LANG_INDEX = { en: 0, ja: 1, zh: 2, es: 3 } as const;
-const LANG_NAME = ['영어', '일본어', '중국어', '스페인어'] as const;
 
 /** 내 교재 레벨 (MY_BOOK.level 'Lv.1' → 1) */
 const MY_LV = Number(MY_BOOK.level.replace('Lv.', ''));
@@ -56,27 +56,8 @@ export function CourseProgressSheet({ open, onClose }: { open: boolean; onClose:
   const L = book?.study;
   return (
     <Sheet open={open} onClose={onClose} title="전체 진도" tall label="전체 진도">
-      {langs.length > 1 && (
-        <View style={styles.lvRow} accessibilityRole="tablist">
-          {langs.map((i) => {
-            const on = i === lang;
-            return (
-              <Pressable
-                key={i}
-                onPress={() => {
-                  sfx('tap');
-                  setLang(i);
-                }}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`${LANG_NAME[i]} 교재`}
-                style={[styles.lvBtn, on && styles.lvOn]}>
-                <PText style={[styles.lvT, on && styles.lvTOn]}>{LANG_NAME[i]}</PText>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
+      {/* 언어 고르기: 상황 맵과 같은 언어 칩 */}
+      {langs.length > 1 && <LangChips langs={langs} current={lang} onPick={setLang} />}
       <View style={styles.lvRow} accessibilityRole="tablist">
         {books.map((b) => {
           const name = b.lab ?? b.l;

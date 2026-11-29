@@ -13,7 +13,7 @@ import { ChipScroll } from '@/components/ui/chip-scroll';
 const NEW_PINK = '#E0486E';
 
 /** 언어 배지 (프로토타입 .g) */
-function LangBadge({ i, size = 22 }: { i: number; size?: number }) {
+export function LangBadge({ i, size = 22 }: { i: number; size?: number }) {
   const l = LANGS[i];
   return (
     <View style={[styles.g, { width: size, height: size, backgroundColor: l.color }]}>
@@ -73,6 +73,36 @@ export function LibHead({ lang, onLang, open, setOpen }: { lang: number; onLang:
           </View>
         )}
       </View>
+    </View>
+  );
+}
+
+/**
+ * 언어 고르기 칩 — 상황 맵 칩 (SitChips) 모양 + 언어 배지. 홈 스터디 맵 레벨 시트 · 마이 전체 진도에서 써요.
+ * langs = LANGS 번호들 (교재가 있는 언어만)
+ */
+export function LangChips({ langs, current, onPick }: { langs: readonly number[]; current: number; onPick: (i: number) => void }) {
+  return (
+    <View style={styles.langChips} accessibilityRole="tablist">
+      {langs.map((i) => {
+        const on = i === current;
+        return (
+          <Pressable
+            key={LANGS[i].ko}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={`${LANGS[i].ko} 교재`}
+            onPress={() => {
+              if (on) return;
+              sfx('tap');
+              onPick(i);
+            }}
+            style={({ pressed }) => [styles.chip, styles.langChip, on && styles.chipOn, pressed && styles.pressed]}>
+            <LangBadge i={i} />
+            <PText style={[styles.chipText, on && { color: Colors.white }]}>{LANGS[i].ko}</PText>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -165,6 +195,8 @@ const styles = StyleSheet.create({
   chips: { gap: 7, paddingHorizontal: 16, paddingBottom: 2 },
   chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, flexDirection: 'row', alignItems: 'center', gap: 5 },
   chipOn: { backgroundColor: Colors.ink },
+  langChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  langChip: { paddingLeft: 6, gap: 6 },
   chipSoon: { borderStyle: 'dashed', borderColor: '#9A93A6', backgroundColor: 'transparent' },
   chipText: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
   chipNew: { fontFamily: Font.display, fontSize: 9, lineHeight: 11, letterSpacing: 0.2, color: NEW_PINK },
