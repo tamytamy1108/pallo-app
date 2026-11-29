@@ -198,8 +198,11 @@ const contactShadow = (w, d, k = .75) => { const m = new THREE.Mesh(new THREE.Pl
 const weather = (g, W, H) => { const gr = g.createLinearGradient(0, H * .84, 0, H); gr.addColorStop(0, 'rgba(50,36,24,0)'); gr.addColorStop(1, 'rgba(50,36,24,.3)'); g.fillStyle = gr; g.fillRect(0, H * .84, W, H * .16);
   for (let i = 0; i < 16; i++) { g.fillStyle = `rgba(60,48,36,${.03 + rnd() * .05})`; g.fillRect(rnd() * W, rnd() * H * .25, 2 + rnd() * 3, H * (.12 + rnd() * .3)); } };
 /** 빨간 등롱 (초칭) */
-function chochin(toon = true, lit = false) { const g = new THREE.Group(), body = toon ? mesh(new THREE.SphereGeometry(.22, 16, 12), TORII_RED, { line: .02 }) : std(new THREE.SphereGeometry(.22, 16, 12), { color: TORII_RED, emissive: 0xFF6A3A, emissiveIntensity: lit ? .7 : .15, roughness: .6 });
-  body.scale.y = 1.35; g.add(body); if (!toon && lit) g.add(halo(0xFFB070, 1.5, .55)); [-.29, .29].forEach((y) => g.add(at(toon ? mesh(new THREE.CylinderGeometry(.12, .12, .07, 12), SUMI, { line: .01 }) : std(new THREE.CylinderGeometry(.12, .12, .07, 12), { color: SUMI }), 0, y, 0))); return g; }
+/** 등롱 종이: 가운데가 불빛으로 밝은 주홍 → 위아래 짙은 빨강 · 대나무 살 줄 */
+const chochinTex = (() => { let t; return () => t || (t = canvasTex(64, 128, (g, W, H) => { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#7A1410'); gr.addColorStop(.22, '#C8281E'); gr.addColorStop(.5, '#FF9A48'); gr.addColorStop(.78, '#C8281E'); gr.addColorStop(1, '#7A1410'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let y = 6; y < H; y += 9) { g.fillStyle = 'rgba(60,8,4,.35)'; g.fillRect(0, y, W, 2); } g.fillStyle = 'rgba(255,220,160,.18)'; g.fillRect(0, H * .44, W, H * .12); })); })();
+function chochin(toon = true, lit = false) { const g = new THREE.Group(), body = toon ? mesh(new THREE.SphereGeometry(.22, 16, 12), TORII_RED, { line: .02 }) : std(new THREE.SphereGeometry(.22, 16, 12), { map: chochinTex(), emissive: 0xffffff, emissiveMap: chochinTex(), emissiveIntensity: lit ? .55 : .12, roughness: .7 });
+  body.scale.y = 1.35; g.add(body); if (!toon && lit) g.add(halo(0xFF8A3C, 1.25, .38)); [-.29, .29].forEach((y) => g.add(at(toon ? mesh(new THREE.CylinderGeometry(.12, .12, .07, 12), SUMI, { line: .01 }) : std(new THREE.CylinderGeometry(.12, .12, .07, 12), { color: SUMI }), 0, y, 0))); return g; }
 /** 벚나무 — 섬 위 (만화 질감) */
 const sakura = (x, z, y = 0, s = 1) => { const g = new THREE.Group(); g.add(at(mesh(new THREE.CylinderGeometry(.1 * s, .15 * s, .7 * s, 8), 0x8A5A44, { line: .03 }), 0, .35 * s, 0));
   [[0, .95, 0, .48], [.32, .84, .16, .34], [-.3, .87, -.1, .34], [.05, 1.2, -.05, .32]].forEach(([a, b, c, r], i) => g.add(at(mesh(new THREE.IcosahedronGeometry(r * s, 1), SAKURA_C[i % 3], { line: .03 }), a * s, b * s, c * s))); return at(g, x, y, z); };
@@ -651,10 +654,12 @@ const funayaGlowTex = () => canvasTex(256, 160, (g, W, H) => { g.fillStyle = '#0
 const funayaGarageTex = () => canvasTex(256, 128, (g, W, H) => { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#1C1612'); gr.addColorStop(1, '#2E2620'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   g.fillStyle = 'rgba(120,90,60,.25)'; for (let x = 0; x < W; x += 18) g.fillRect(x, 0, 2, H * .7); g.fillStyle = '#2F5E72'; g.fillRect(0, H * .78, W, H * .22); g.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 14; i++) g.fillRect(rnd() * W, H * .8 + rnd() * H * .18, 10 + rnd() * 18, 2); });
 /** 기와 (가로 골) */
-const kawaraTex = (rx = 2, ry = 3) => canvasTex(128, 128, (g, W, H) => { g.fillStyle = '#454B55'; g.fillRect(0, 0, W, H);
-  for (let x = 0; x < W; x += 16) { const gr = g.createLinearGradient(x, 0, x + 16, 0); gr.addColorStop(0, 'rgba(18,20,26,.55)'); gr.addColorStop(.35, 'rgba(120,128,140,.35)'); gr.addColorStop(.6, 'rgba(160,168,180,.25)'); gr.addColorStop(1, 'rgba(18,20,26,.5)'); g.fillStyle = gr; g.fillRect(x, 0, 16, H); }
-  for (let y = 0; y < H; y += 16) { g.fillStyle = 'rgba(14,16,20,.5)'; g.fillRect(0, y, W, 3); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, y + 3, W, 2); }
-  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${rnd() > .5 ? '200,190,170' : '20,22,28'},${rnd() * .12})`; g.fillRect(rnd() * W, rnd() * H, 6, 6); } }, rx, ry);
+const kawaraTex = (rx = 2, ry = 3) => canvasTex(128, 128, (g, W, H) => { g.fillStyle = '#4E545E'; g.fillRect(0, 0, W, H);
+  // 둥근 수키와 (세로 줄) · 사이 골 · 단마다 아래 끝 그늘 (이부시 은회색)
+  for (let x = 0; x < W; x += 16) { g.fillStyle = '#3E434C'; g.fillRect(x, 0, 6, H); const gr = g.createLinearGradient(x + 5, 0, x + 16, 0); gr.addColorStop(0, '#454B55'); gr.addColorStop(.45, '#8E96A2'); gr.addColorStop(.7, '#6E7682'); gr.addColorStop(1, '#3A3F48'); g.fillStyle = gr; g.fillRect(x + 5, 0, 11, H); }
+  for (let y = 0; y < H; y += 32) { const sh = g.createLinearGradient(0, y, 0, y + 8); sh.addColorStop(0, 'rgba(14,16,20,.55)'); sh.addColorStop(1, 'rgba(14,16,20,0)'); g.fillStyle = sh; g.fillRect(0, y, W, 8); g.fillStyle = 'rgba(200,206,214,.35)'; g.fillRect(0, y - 2, W, 2); } }, rx, ry);
+const thatchTex = (() => { let t; return () => t || (t = canvasTex(128, 128, (g, W, H) => { g.fillStyle = '#8E7450'; g.fillRect(0, 0, W, H); for (let i = 0; i < 520; i++) { const x = rnd() * W, y = rnd() * H, l = 6 + rnd() * 14; g.strokeStyle = rnd() > .5 ? `rgba(200,170,110,${.3 + rnd() * .3})` : `rgba(70,52,30,${.25 + rnd() * .3})`; g.lineWidth = 1 + rnd(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - .5) * 2, y + l); g.stroke(); }
+  for (let y = 0; y < H; y += 32) { const sh = g.createLinearGradient(0, y, 0, y + 10); sh.addColorStop(0, 'rgba(40,28,14,.4)'); sh.addColorStop(1, 'rgba(40,28,14,0)'); g.fillStyle = sh; g.fillRect(0, y, W, 10); } }, 6, 2)); })();
 function ineBay(S, FL) { const sc = S.sc, yw = FL - .5, wood = { map: woodTexV(), color: 0xD8CCC0, roughness: .85 };
   const boatS = (c) => { const b = new THREE.Group(); b.add(at(std(new THREE.BoxGeometry(.7, .22, 1.9), { color: 0xF4F1EA, roughness: .5 }), 0, .11, 0)); b.add(at(std(new THREE.BoxGeometry(.72, .06, 1.92), { color: c }), 0, .2, 0)); b.add(at(std(new THREE.BoxGeometry(.4, .3, .4), { color: 0xE8E4DA }), 0, .38, -.3)); return b; };
   // 후나야 줄: 1층 배 차고(기둥 · 안쪽 배 · 경사로 · 부표) + 차양 + 2층 살림집(판자 / 회벽 · 장지창 · 몇 채는 난간 툇마루) + 기와 박공지붕(용마루 · 흰 박공널) · 물속 말뚝
@@ -880,23 +885,29 @@ function jaHallBuild(g) { const st = { color: 0xC9C2B4, roughness: .9 }, kw = { 
   [-6.4, -3.4, 3.4, 6.4].forEach((x) => g.add(at(toro(1.15), x, .9, 3.4)));
   return []; }
 /** 도쿄대 종합도서관 참고 (캠퍼스 시안 5): 갈색 타일 벽돌 · 아치 창 세 층 · 가운데 높은 현관 탑 (큰 아치 셋) · 낮은 검은 기와 지붕 · 은행나무 */
-const todaiLibTex = (W0 = 1024, H0 = 384) => jaFace((g, W, H, win) => { g.fillStyle = '#8A4C36'; g.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 6) for (let x = (y / 6 % 2) * 8; x < W; x += 16) { g.fillStyle = `rgba(${rnd() > .5 ? '40,16,8' : '200,130,96'},${rnd() * .2})`; g.fillRect(x, y, 15, 5); }
+const todaiLibTex = (W0 = 1024, H0 = 384, bays = 10) => jaFace((g, W, H, win) => { g.fillStyle = '#8A4C36'; g.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 6) for (let x = (y / 6 % 2) * 8; x < W; x += 16) { g.fillStyle = `rgba(${rnd() > .5 ? '40,16,8' : '200,130,96'},${rnd() * .2})`; g.fillRect(x, y, 15, 5); }
   g.fillStyle = '#D9C9AE'; g.fillRect(0, 0, W, 14); g.fillRect(0, H * .36, W, 8); g.fillRect(0, H - 40, W, 40);
-  const bays = 10; for (let b = 0; b < bays; b++) { const x = b * W / bays + 18, w = W / bays - 36; g.fillStyle = '#7A4030'; g.fillRect(b * W / bays - 5, 14, 10, H - 54);
+  for (let b = 0; b < bays; b++) { const x = b * W / bays + 18, w = W / bays - 36; g.fillStyle = '#7A4030'; g.fillRect(b * W / bays - 5, 14, 10, H - 54);
     [[34, H * .36 - 44], [H * .36 + 22, H * .3]].forEach(([y, h]) => win('sash', x, y, w, h));
     const ay = H * .7; g.fillStyle = '#6A3424'; g.beginPath(); g.moveTo(x - 4, H - 44); g.lineTo(x - 4, ay + w / 2); g.arc(x + w / 2, ay + w / 2, w / 2 + 4, Math.PI, 0); g.lineTo(x + w + 4, H - 44); g.fill(); win('shop', x, ay + w / 2, w, H - 48 - ay - w / 2); }
   shade(g, 14, 20, W, .45); }, W0, H0, .5);
 function todaiLibBuild(g) { const st = { color: 0xC9C2B4, roughness: .9 }, roofM = { map: kawaraTex(12, 2), color: 0x8A8E98, roughness: .55 }, brick = { color: 0x8A4C36, roughness: .9 }, stone = { color: 0xD9C9AE, roughness: .8 };
   [0, 1, 2].forEach((i) => g.add(at(std(new THREE.BoxGeometry(15 - i * .6, .3, 7.6 - i * .5), st), 0, .15 + i * .3, .5 + i * .2)));
-  const fy = .9, W = 12.4, D = 5.4, H = 4.6; g.add(at(faceBox(W, H, D, todaiLibTex(), brick), 0, fy + H / 2, -.6)); g.add(at(std(new THREE.BoxGeometry(W + .3, .22, D + .3), stone), 0, fy + H + .1, -.6));
+  const fy = .9, W = 12.4, D = 5.4, H = 4.6; g.add(at(faceBox(W, H, D, todaiLibTex(), todaiLibTex(512, 384, 4)), 0, fy + H / 2, -.6)); g.add(at(std(new THREE.BoxGeometry(W + .3, .22, D + .3), stone), 0, fy + H + .1, -.6));
   hipRoof(g, W, D, fy + H + .2, 1.2, roofM, .3);
   // 가운데 현관 탑: 앞으로 나온 벽돌 덩어리 · 큰 아치 셋 · 위로 솟은 작은 탑 · 돌 테두리
   const tw = new THREE.Group(), tf = jaFace((c, Wt, Ht, win) => { c.fillStyle = '#8A4C36'; c.fillRect(0, 0, Wt, Ht); for (let y = 0; y < Ht; y += 6) for (let x = (y / 6 % 2) * 8; x < Wt; x += 16) { c.fillStyle = `rgba(${rnd() > .5 ? '40,16,8' : '200,130,96'},${rnd() * .2})`; c.fillRect(x, y, 15, 5); }
-    c.fillStyle = '#D9C9AE'; c.fillRect(0, 0, Wt, 16); c.fillRect(0, Ht * .3, Wt, 10); for (let k = 0; k < 3; k++) { const w = Wt / 3 - 30, x = k * Wt / 3 + 15, ay = Ht * .46; c.fillStyle = '#D9C9AE'; c.beginPath(); c.moveTo(x - 6, Ht); c.lineTo(x - 6, ay + w / 2); c.arc(x + w / 2, ay + w / 2, w / 2 + 6, Math.PI, 0); c.lineTo(x + w + 6, Ht); c.fill(); c.fillStyle = '#3A2A24'; c.beginPath(); c.moveTo(x, Ht); c.lineTo(x, ay + w / 2); c.arc(x + w / 2, ay + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w, Ht); c.fill(); win('shop', x + 8, ay + w / 2, w - 16, Ht - ay - w / 2); }
+    c.fillStyle = '#D9C9AE'; c.fillRect(0, 0, Wt, 16); c.fillRect(0, Ht * .3, Wt, 10); for (let k = 0; k < 3; k++) { const w = Wt / 3 - 34, x = k * Wt / 3 + 17, ay = Ht * .46, cx = x + w / 2, cy = ay + w / 2;
+      c.fillStyle = '#D9C9AE'; c.beginPath(); c.moveTo(x - 9, Ht); c.lineTo(x - 9, cy); c.arc(cx, cy, w / 2 + 9, Math.PI, 0); c.lineTo(x + w + 9, Ht); c.fill(); c.strokeStyle = 'rgba(120,96,70,.5)'; c.lineWidth = 2; for (let q = 0; q <= 8; q++) { const a = Math.PI + q * Math.PI / 8; c.beginPath(); c.moveTo(cx + Math.cos(a) * w / 2, cy + Math.sin(a) * w / 2); c.lineTo(cx + Math.cos(a) * (w / 2 + 9), cy + Math.sin(a) * (w / 2 + 9)); c.stroke(); }
+      c.fillStyle = '#2E1E16'; c.beginPath(); c.moveTo(x, Ht); c.lineTo(x, cy); c.arc(cx, cy, w / 2, Math.PI, 0); c.lineTo(x + w, Ht); c.fill();
+      const fg = c.createRadialGradient(cx, cy, 2, cx, cy, w / 2 - 6); fg.addColorStop(0, '#FFE2A8'); fg.addColorStop(1, '#D89A58'); c.fillStyle = fg; c.beginPath(); c.moveTo(cx - w / 2 + 6, cy); c.arc(cx, cy, w / 2 - 6, Math.PI, 0); c.closePath(); c.fill(); c.strokeStyle = '#3A2A24'; c.lineWidth = 3; for (let q = 1; q < 6; q++) { const a = Math.PI + q * Math.PI / 6; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * (w / 2 - 6), cy + Math.sin(a) * (w / 2 - 6)); c.stroke(); } c.beginPath(); c.arc(cx, cy, 10, Math.PI, 0); c.stroke();
+      c.fillStyle = '#5A3A28'; c.fillRect(x + 6, cy + 6, w - 12, Ht - cy - 6); win('sash', x + 12, cy + 12, w / 2 - 15, Ht - cy - 40); win('sash', cx + 3, cy + 12, w / 2 - 15, Ht - cy - 40); c.fillStyle = '#C9A24A'; c.fillRect(cx - 6, cy + (Ht - cy) * .55, 4, 14); c.fillRect(cx + 2, cy + (Ht - cy) * .55, 4, 14); }
     for (let k = 0; k < 4; k++) win('sash', 30 + k * (Wt - 60) / 4 + 8, 40, (Wt - 60) / 4 - 16, Ht * .3 - 56); shade(c, 16, 18, Wt, .45); }, 512, 512, .6);
-  tw.add(at(faceBox(4.2, 6.0, 1.2, tf, brick), 0, 3.0, 0)); tw.add(at(std(new THREE.BoxGeometry(4.4, .24, 1.4), stone), 0, 6.1, 0)); tw.add(at(std(new THREE.BoxGeometry(2.0, 1.1, 1.0), brick), 0, 6.75, -.1)); tw.add(at(std(new THREE.BoxGeometry(2.2, .18, 1.2), stone), 0, 7.35, -.1));
+  tw.add(at(faceBox(4.2, 6.0, 1.2, tf, todaiLibTex(256, 512, 1)), 0, 3.0, 0)); tw.add(at(std(new THREE.BoxGeometry(4.4, .24, 1.4), stone), 0, 6.1, 0)); tw.add(at(std(new THREE.BoxGeometry(2.0, 1.1, 1.0), brick), 0, 6.75, -.1)); tw.add(at(std(new THREE.BoxGeometry(2.2, .18, 1.2), stone), 0, 7.35, -.1));
   [-1, 1].forEach((k) => tw.add(at(std(new THREE.BoxGeometry(.3, 6.5, .3), stone), k * 2.1, 3.25, .55)));
   const pl = new THREE.Mesh(new THREE.PlaneGeometry(3.0, .44), new THREE.MeshBasicMaterial({ map: plaqueTex('パルロ大学 図書館') })); pl.position.set(0, 4.55, .61); tw.add(pl); g.add(at(tw, 0, fy, -.6 + D / 2 + .55));
+  [0, 1, 2].forEach((k) => g.add(at(std(new THREE.BoxGeometry(4.8 - k * .3, .14, .9 - k * .25), stone), 0, fy + .07 + k * .14, -.6 + D / 2 + 1.55 - k * .2)));
+  [-2.7, 2.7].forEach((x) => { const lp = new THREE.Group(); lp.add(at(std(new THREE.CylinderGeometry(.06, .09, 2.4, 8), { color: 0x23262B, metalness: .5, roughness: .4 }), 0, 1.2, 0)); lp.add(at(std(new THREE.BoxGeometry(.32, .42, .32), { color: 0xFFE6B0, emissive: 0xFFB050, emissiveIntensity: .7 }), 0, 2.55, 0)); lp.add(at(std(new THREE.ConeGeometry(.28, .2, 4), { color: 0x23262B }), 0, 2.86, 0)); lp.add(at(halo(0xFFC27A, 1.4, .45), 0, 2.55, 0)); g.add(at(lp, x, fy, -.6 + D / 2 + 1.7)); });
   [-6.4, 6.4].forEach((x) => g.add(at(toro(1.15), x, .9, 3.4)));
   return []; }
 
@@ -1016,13 +1027,13 @@ function jaShop(S, g, sp, i, kwT) { const type = SHOP_TYPE_JA[i % SHOP_TYPE_JA.l
     const nor = [-.62, 0, .62].map((nx) => { const n = std(new THREE.PlaneGeometry(.58, .62, 1, 3), { color: new THREE.Color(sp[3]), roughness: .9, side: THREE.DoubleSide }); n.position.set(nx, h * .44 - .38, F + .06); g.add(n); return n; }); S.ticks.push((tt) => nor.forEach((n, k) => { n.rotation.x = Math.sin(tt * 1.6 + k + i) * .06; }));
     if (i % 2 === 0) { const by = h * .66; g.add(at(std(new THREE.BoxGeometry(W - .8, .06, .35), { color: 0x6B4630 }), 0, by, F + .12)); for (let k = 0; k <= 12; k++) g.add(at(std(new THREE.BoxGeometry(.035, .34, .035), { color: 0x4A3226 }), -(W - .8) / 2 + k * (W - .8) / 12, by + .2, F + .28)); g.add(at(std(new THREE.BoxGeometry(W - .8, .05, .05), { color: 0x4A3226 }), 0, by + .38, F + .28)); }
     fy = h * .42; }
-  if (type === 'kura') { skirt(g, 1.9, h * .38, F, roofM, .6, .4); const top = gableRoof(g, W, D, h + .05, .62, { color: 0x2E3036, roughness: .6, map: kwT }, 0xF1ECE2, .35);
+  if (type === 'kura') { skirt(g, 1.9, h * .38, F, roofM, .6, .4); const top = gableRoof(g, W, D, h + .05, .62, { color: 0x8A8E98, roughness: .55, map: kwT }, 0x3E434C, .35);
     g.add(at(std(new THREE.BoxGeometry(W + .2, .22, D + .2), { color: 0xF1ECE2, roughness: .9 }), 0, h + .02, 0)); [-1, 1].forEach((k) => { const oni = std(new THREE.BoxGeometry(.2, .55, .5), { color: 0x2E3036, roughness: .5 }); oni.position.set(k * (W / 2 + .32), top + .22, 0); g.add(oni); });
     [-1, 1].forEach((k) => g.add(at(std(new THREE.BoxGeometry(.32, .9, .06), { color: 0x26272B, roughness: .7 }), k * .63, h * .7, F + .05))); fy = h * .38; }
   if (type === 'showa') { g.add(at(std(new THREE.BoxGeometry(W - .2, .6, D - .6), { color: 0x6E7680, roughness: .6 }), 0, h - .3, -.4)); g.add(at(std(new THREE.BoxGeometry(W + .1, .14, .3), { color: 0x2E3036, roughness: .6 }), 0, h + .05, F - .1));
     const aw = std(new THREE.BoxGeometry(W - .3, .06, 1.1), { map: scallopJa(sp[3]), roughness: .8 }); aw.position.set(0, h * .4, F + .5); aw.rotation.x = .38; g.add(aw);
     [-1, 1].forEach((k) => { g.add(at(std(new THREE.SphereGeometry(.12, 10, 8), { color: 0xFFF2C8, emissive: 0xFFC478, emissiveIntensity: 1.2 }), k * (W / 2 - .35), h * .62, F + .12)); g.add(at(halo(0xFFC478, 1.1, .5), k * (W / 2 - .35), h * .62, F + .2)); }); fy = h * .4; }
-  if (type === 'chaya') { skirt(g, W + .4, h * .45, F, roofM, .9, .4); hipRoof(g, W, D, h, 1.5, { color: 0x7A6446, roughness: 1 }, .55); g.add(at(std(new THREE.BoxGeometry(1.2, .14, .14), { color: 0x4A3A2A }), 0, h + 1.5, 0));
+  if (type === 'chaya') { skirt(g, W + .4, h * .45, F, roofM, .9, .4); hipRoof(g, W, D, h, 1.5, { map: thatchTex(), roughness: 1 }, .55); g.add(at(std(new THREE.BoxGeometry(1.2, .14, .14), { color: 0x4A3A2A }), 0, h + 1.5, 0));
     [-1.75, 1.75].forEach((px) => g.add(at(chochin(false, true), px, h * .66, F + .4))); fy = h * .5; }
   if (type === 'ryokan') { skirt(g, W + .3, h * .69, F, roofM, .8, .34); skirt(g, W + .3, h * .38, F, roofM, .9, .34); hipRoof(g, W, D, h, 1.3, roofM, .5);
     g.add(at(std(new THREE.BoxGeometry(W - .6, .06, .5), { color: 0x6B4630 }), 0, h * .53, F + .22)); for (let k = 0; k <= 12; k++) g.add(at(std(new THREE.BoxGeometry(.035, .4, .035), { color: 0x2E1E14 }), -(W - .6) / 2 + k * (W - .6) / 12, h * .53 + .22, F + .44)); g.add(at(std(new THREE.BoxGeometry(W - .6, .05, .05), { color: 0x2E1E14 }), 0, h * .53 + .44, F + .44));
@@ -1039,17 +1050,20 @@ const woodTexV = (() => { let t; return () => t || (t = canvasTex(256, 256, (g, 
 const scallopJa = (c) => canvasTex(128, 64, (g, W, H) => { for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? c : '#FBF6EA'; g.fillRect(i * W / 6, 0, W / 6, H - 14); g.beginPath(); g.arc(i * W / 6 + W / 12, H - 14, W / 12, 0, Math.PI); g.fill(); } });
 /** 가게 뒤 땅: 돌길 + 뒤 마을 지붕 줄 + 나무 + 낮은 언덕 (여행 일본어) */
 const ishiTex = () => canvasTex(256, 256, (g, W, H) => { g.fillStyle = '#9C968A'; g.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 32) for (let x = (y / 32 % 2) * 24; x < W + 48; x += 48) { const l = 62 + rnd() * 12; g.fillStyle = `hsl(36, 8%, ${l}%)`; g.beginPath(); g.roundRect(x - 22, y + 2, 44, 28, 5); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x - 18, y + 5, 30, 3); } }, 40, 12);
-function jaTownBack(S) { const sc = S.sc, kw = kawaraTex(), grass = { color: 0x7FA86A, roughness: .95 };
+function jaTownBack(S) { const sc = S.sc, kw = kawaraTex(), grass = { color: 0x5E7A4E, roughness: .95 };
   const land = std(new THREE.BoxGeometry(130, .6, 64), { map: ishiTex(), roughness: .95 }, { cast: false }); land.rotation.y = ROW; const [lx, lz] = [-(23.8 + 32) * .7071, -(23.8 + 32) * .7071]; land.position.set(lx, -.15, lz); sc.add(bgs(land));
   { const curb = std(new THREE.BoxGeometry(130, .3, .3), { color: 0x7E796E, roughness: .9 }); curb.rotation.y = ROW; curb.position.set(-24.4 * .7071, .1, -24.4 * .7071); sc.add(bgs(curb)); }
   const lawnB = std(new THREE.BoxGeometry(130, .1, 40), grass, { cast: false }); lawnB.rotation.y = ROW; lawnB.position.set(-(31.5 + 20) * .7071, .2, -(31.5 + 20) * .7071); sc.add(bgs(lawnB));
-  // 뒤 마을: 크기 · 벽 · 지붕이 다른 작은 집 줄
-  const walls = [0xF1ECE2, 0x6B4A36, 0xE8DCC4, 0x4E3626, 0xF3EEE3]; for (let t = -30, k = 0; t <= 30; t += 3.3, k++) { const [x, z] = along(-24.4, -24.4, t), w = 2.4 + (k % 3) * .4, hh = 2.6 + ((k * 7) % 5) * .45, g = new THREE.Group();
-    g.add(at(std(new THREE.BoxGeometry(w, hh, 2.6), { color: walls[k % walls.length], roughness: .9 }), 0, hh / 2, 0)); g.add(at(contactShadow(w + 1.2, 3.8), 0, .01, 0)); const roofT = k % 4 === 2 ? { color: 0x7A6446, roughness: 1 } : { map: kw, roughness: .55 };
+  // 뒤 마을 두 줄: 앞줄은 낮은 집 · 뒷줄은 높은 집 (가게 사이 · 지붕 위 빈틈을 채워요) — 크기 · 벽 · 지붕이 다 달라요
+  const walls = [0xF1ECE2, 0x6B4A36, 0xE8DCC4, 0x4E3626, 0xF3EEE3, 0x8A6246];
+  [[-24.2, 2.9, 0, 2.6, .45], [-27.0, 3.1, 1.5, 3.4, .55]].forEach(([c0, step, off, hb, hv], row) => { for (let t = -32 + off, k = row * 3; t <= 32; t += step, k++) { const [x, z] = along(c0, c0, t), w = 2.3 + (k % 3) * .35, hh = hb + ((k * 7) % 5) * hv, g = new THREE.Group();
+    g.add(at(std(new THREE.BoxGeometry(w, hh, 2.6), { color: walls[k % walls.length], roughness: .9 }), 0, hh / 2, 0)); g.add(at(contactShadow(w + 1.2, 3.8), 0, .01, 0));
+    for (let f = 0; f < Math.floor(hh / 1.3); f++) [-1, 1].forEach((q) => g.add(at(new THREE.Mesh(new THREE.PlaneGeometry(.5, .45), new THREE.MeshBasicMaterial({ color: (k + f + q) % 3 ? 0xFFE2A8 : 0x5A5048 })), q * w * .25, .9 + f * 1.3, 1.31)));
+    const roofT = k % 4 === 2 ? { map: thatchTex(), roughness: 1 } : { map: kw, roughness: .55, color: [0xFFFFFF, 0xD8C8B8, 0xC4D0E0][k % 3] };
     if (k % 3 === 1) hipRoof(g, w, 2.6, hh, .9, roofT, .3); else gableRoof(g, w, 2.6, hh, .55, roofT, 0x3E434C, .25);
-    g.rotation.y = ROW; sc.add(bgs(at(g, x, .25, z))); }
-  for (let t = -28; t <= 28; t += 5.5) { const [x, z] = along(-30, -30, t + 1.6); sc.add(bgs(Math.round(t) % 2 ? pineT(x, z, .25, 1.3) : mapleT(x, z, .25, 1.2, Math.abs(Math.round(t))))); }
-  [[-22, 9], [-6, 11], [10, 10], [26, 9]].forEach(([t, r], k) => { const [x, z] = along(-40, -40, t), m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 3), new THREE.MeshLambertMaterial({ color: [0x5E8C5A, 0x6E9A5E, 0x557F52, 0x6A955C][k], flatShading: true })); m.scale.y = .42; m.position.set(x, 0, z); sc.add(bgs(m)); }); }
+    g.rotation.y = ROW; sc.add(bgs(at(g, x, .25, z))); } });
+  for (let t = -28; t <= 28; t += 5.5) { const [x, z] = along(-31.5, -31.5, t + 1.6); sc.add(bgs(Math.round(t) % 2 ? pineT(x, z, .25, 1.5) : mapleT(x, z, .25, 1.4, Math.abs(Math.round(t))))); }
+  [[-22, 9], [-6, 11], [10, 10], [26, 9]].forEach(([t, r], k) => { const [x, z] = along(-36, -36, t), m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 3), new THREE.MeshLambertMaterial({ color: [0x5E8C5A, 0x6E9A5E, 0x557F52, 0x6A955C][k], flatShading: true })); m.scale.y = .42; m.position.set(x, 0, z); sc.add(bgs(m)); }); }
 /** 일본어 맵 조명: 하늘빛 약간 줄이고 앞쪽 낮은 따뜻한 빛 (그림자 없음) → 앞면에 음영 · 따뜻한 기운 */
 function jaLight(S, { warm = 0xFFDDB0, k = .55, hemi = 1.2, pos = [14, 6, 6], back = 0 } = {}) { S.sc.traverse((o) => { if (o.isHemisphereLight) o.intensity = hemi; }); const L = new THREE.DirectionalLight(warm, k); L.position.set(...pos); S.sc.add(L); if (back) { const B = new THREE.DirectionalLight(0xC8DCFF, back); B.position.set(-12, 9, -14); S.sc.add(B); } return L; }
 
@@ -1202,7 +1216,7 @@ function bizDowntown(S) { const sc = S.sc; ground(sc, canvasTex(128, 128, (g, W,
 // ---------- 하늘 · 조명: 카페 = 2 골든아워 (연하게) · 비즈니스 = 3 해 질 녘 ----------
 const MOOD = {
   // 일본어 카페 (이네 마을): 맑은 낮 · 파란 바다 · 반짝이는 물
-  day: { sky: ['#6EC1EE', '#E9F6FC'], deco: 'sun', hemi: [0xFFFFFF, 0xB9CDB0, 1.25], sun: [0xFFF6E8, 2.05, [-12, 14, 8]], fog: 0xE4F2FA, water: ['#8ED3EE', '#4FA9D6', '#2F86B8', '255,255,255'], night: 0 },
+  day: { sky: ['#6EC1EE', '#E9F6FC'], deco: 'sun', hemi: [0xFFFFFF, 0xB9CDB0, 1.1], sun: [0xFFF6E8, 1.75, [-12, 14, 8]], fog: 0xE4F2FA, water: ['#8ED3EE', '#4FA9D6', '#2F86B8', '255,255,255'], night: 0 },
   2: { sky: ['#F9C9A2', '#FFF3E2'], deco: 'low', hemi: [0xFFF2E2, 0xC9AE92, 1.35], sun: [0xFFD6A8, 2.0, [-14, 8, 7]], fog: 0xFAE6D2, water: ['#F9CFAE', '#B4AFC4', '#6F93B4', '255,236,200'], night: 0 },
   3: { sky: ['#26336E', '#F2907A'], deco: 'dusk', hemi: [0xBCB6F0, 0x6A5A7A, .95], sun: [0xFF9C7E, 1.0, [-15, 4, 5]], fog: 0x8E7FA8, water: ['#EE9A86', '#5E5E9C', '#2C3A6E', '255,206,160'], night: .7 }
 };
@@ -1232,18 +1246,18 @@ function applyMood(S, m, fogNear = 42, fogFar = 100) { const sc = S.sc, v = new 
 BUILD.cafe = (EL, SC) => { const ja = JA;
   // 뒤 배경: 멜버른 야라 강변 (cafeRiver)
   const S = stage(EL, { half: 8.8, pos: CAM, target: new THREE.Vector3(-1.0, 6.81, -1.4), bg: bgTex('#F3A27A', '#FCE6C8', (g, W, H) => { const gl = g.createRadialGradient(W * .7, H * .35, 10, W * .7, H * .35, W * .6); gl.addColorStop(0, 'rgba(255,236,170,.9)'); gl.addColorStop(1, 'rgba(255,236,170,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H); }), az: [.2, 1.2] }), sc = S.sc;
-  cafeRiver(S); if (ja) jaLight(S, { warm: 0xFFC890, k: .3 });
+  cafeRiver(S); if (ja) jaLight(S, { warm: 0xFFC890, k: .18, hemi: 1.0 });
   // 라테 잔 받침 + 라테
-  const cup = at(mesh(new THREE.CylinderGeometry(7.6, 7.0, 1.2, 72), ja ? 0xDDD3C4 : 0xffffff, { line: .07 }), 0, -.6, 0); cup.userData.bg = 1; sc.add(cup);
+  const cup = at(mesh(new THREE.CylinderGeometry(7.6, 7.0, 1.2, 72), ja ? 0xD2C6B4 : 0xffffff, { line: .07 }), 0, -.6, 0); cup.userData.bg = 1; sc.add(cup);
   const lat = at(flat(new THREE.CircleGeometry(7.1, 72), 0xC99A6E, 1), 0, .01, 0); lat.userData.bg = 1; sc.add(lat);
   const ring = at(flat(new THREE.RingGeometry(5.6, 7.1, 72), 0xE2BE97, 1), 0, .02, 0); ring.userData.bg = 1; sc.add(ring);
   // 라테 아트 하트
   const hs = new THREE.Shape(); hs.moveTo(0, -1); hs.bezierCurveTo(-1.6, 0, -1.4, 1.3, 0, .6); hs.bezierCurveTo(1.4, 1.3, 1.6, 0, 0, -1);
   const heart = at(flat(new THREE.ShapeGeometry(hs), 0xFFF6E6, 1), 4.8, .03, 4.2); heart.rotation.z = .7; heart.scale.setScalar(.9); heart.userData.bg = 1; sc.add(heart);
   // 케이크 섬: 물결 가장자리 시트 + 크림
-  layer(sc, SHAPES.scallop, 4.9, 1.0, 0, 0xE8B77E); layer(sc, SHAPES.scallop, 4.75, .32, 1.0, ja ? 0xE4D2B6 : 0xFFF6E6, { bevel: .28 });
+  layer(sc, SHAPES.scallop, 4.9, 1.0, 0, 0xE8B77E); layer(sc, SHAPES.scallop, 4.75, .32, 1.0, ja ? 0xD6C09C : 0xFFF6E6, { bevel: .28 });
   const TOP = 1.55;
-  for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, x = Math.cos(a) * 4.6, z = -Math.sin(a) * 4.6; if (a > 4.9 && a < 6.0) continue; const s = at(mesh(new THREE.SphereGeometry(.26, 16, 12), i % 2 ? 0xE9536A : (ja ? 0xEADCC6 : 0xFFFFFF), { line: .03 }), x, TOP - .05, z); s.scale.y = .8; sc.add(s); }
+  for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, x = Math.cos(a) * 4.6, z = -Math.sin(a) * 4.6; if (a > 4.9 && a < 6.0) continue; const s = at(mesh(new THREE.SphereGeometry(.26, 16, 12), i % 2 ? 0xE9536A : (ja ? 0xDCCCB0 : 0xFFFFFF), { line: .03 }), x, TOP - .05, z); s.scale.y = .8; sc.add(s); }
   const info = stops(S, [[-2.0, 2.6], [1.0, 3.4], [3.0, .8]], TOP, SC, 0xE8C9A6, [.6, -1.2]);
   // 카페 건물: CAFÉ PALLO
   const cf = new THREE.Group(), GRN = 0x1F5A4A, CRM = 0xFFF4DE;
