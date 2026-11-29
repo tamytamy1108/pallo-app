@@ -248,6 +248,26 @@
 
 > 딥링크는 앱 안 주소 그대로예요. 비회원 · 둘째 챕터 잠금은 앱 화면이 다시 확인해요 (09-onboarding '회원 · 비회원 권한').
 
+### 일본어 교재 — 백엔드가 알아 둘 것 (2026-11-30)
+
+일본어 교재 5권(Lv.0 (0.5 포함) · 1 · 2 · 3 · 4)이 앱에 들어갔어요. 모양은 `docs/api/openapi.yaml` 의 `Ja*` 스키마 · `/lessons/{id}` · `/ai/talk` 설명에 있어요. 여기는 화면이 기대하는 규칙만 모았어요.
+
+| 무엇 | 규칙 | 앱 코드 |
+|---|---|---|
+| 레벨 코드 · id | 영어(0 ~ 4)와 안 겹치게 `10 + 레벨` (10 · 11 · 12 · 13 · 14). 과 id `10-3` · `13-19`. Lv.0.5 는 Lv.0 의 9 ~ 18과 | `data/ja/levels.ts` `JA_LV` |
+| 과 콘텐츠 | `GET /lessons/{id}` 가 `JaLessonContent` 를 그대로. 교재 PDF 값 + 앱이 채운 칸(모범 답 · 단어장 · 질문 읽기) | `data/ja/lv0.ts` … `lv34.ts` |
+| 요미가나 | 문장 · 낱말마다 **읽기(히라가나)를 따로** 줘요. 일본어와 읽기는 **어절 띄어쓰기 수가 같아야** 해요 — 앱이 어절끼리 짝지어 한자 위에 작게 그려요 (Lv.0 ~ 2). 어절 수가 다르면 그 문장엔 안 붙어요 | `data/ja/furigana.ts` |
+| 새 칸 | `talk.qs[].qYomi` (질문 읽기) · `act.rows[i][3 · 4]` (문제 · 정답 읽기, 한자 읽기 문제는 넣지 않음 — 답이 보여서) · `extra.free` (Lv.2 フリートーク 질문 3개) | `data/ja/types.ts` |
+| AI 대화 | `/ai/talk` context `ja-talk` (Lv.1 · 2 話してみよう) · `ja-chat` (Lv.3) · `ja-rebut` (Lv.4 3R). 지금은 대본(`JaChat`)으로 흉내 · 내가 뭐라 해도 다음 질문이 정해져 있어요 → AI 가 붙으면 진짜 꼬리 질문 | `data/ja/talk.ts` · `chat-lv1.ts` · `chat-lv2.ts` |
+| AI 응답 | 일본어 반말 1 ~ 2문장 + 뜻(ko). Lv.1 · 2 는 한자 읽기(yomi, 어절 수 같게)도 | `components/lesson/talk-view.tsx` |
+| Before / After | Lv.3 `jba` 는 `jwarm` · `jdisc` 단계에서 저장한 내 답을 다시 보여 줘요 → 진도 저장(20) 의 `answers` 를 단계별로 돌려줘야 해요 | `app/(app)/lessonja/[step].tsx` |
+| 최종 입장 | Lv.4 `jfinal` 의 입장 고르기(A · B · 바뀜 · 그대로)는 지금 저장 안 함 — 통계가 필요하면 저장 칸 추가 | `data/ja/tasks.ts` |
+| 소리 | 읽어 주기 · 음성 인식은 기기 ja-JP. 서버 음원이 생기면 문장마다 주소를 주세요 (영어와 같은 자리) | `lib/tts.ts` · `lib/speech.ts` |
+| 글꼴 | 가나 · 한자는 Noto Sans JP 700 · 800 (앱에 포함 · 새 패키지 `@expo-google-fonts/noto-sans-jp`) | `constants/fonts.ts` |
+| 표기 규칙 | 일본어 칸의 영문 이름은 가타카나 (YouTube → ユーチューブ · SNS → エスエヌエス). 한국어 뜻 칸은 영문 그대로 | — |
+| ⚠ 교재 원문으로 바꿀 곳 | 노래 가사 자리 3곳은 임시 예문이에요: Lv.1 2과 ACTIVITY 01 예문 끝 3줄 · Lv.1 9과 たら 예문 08 · Lv.0 18과(0.5 10과) 何 예문 07. 파일에 `임시 예문` 주석 | `data/ja/lv1a.ts` · `lv05.ts` |
+| 아직 없음 | Lv.3 · 4 는 PDF 에 있던 UNIT 19 한 회차만 · 가나 쓰기(손글씨)는 출시 뒤 | — |
+
 ## 2. 관리자 웹 API 개요 (7묶음)
 
 지금 관리자 API는 76 `/admin/reports` 하나예요. 운영자가 **앱 업데이트 없이** 바꾸는 것은 아래 일곱 묶음이에요.
