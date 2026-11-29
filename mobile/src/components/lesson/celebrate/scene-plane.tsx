@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Ellipse, Path } from 'react-native-svg';
 
 import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
 
-import { at, buildTrack, HeroImg, HERO, INK, Layer, LINE, trackAt, Twinkle, useClock, useFrame, type SceneBox, type Track } from './kit';
+import { at, buildTrack, HeroImg, HERO, INK, Layer, LINE, trackAt, turnAt, Twinkle, useClock, useFrame, type SceneBox, type Track } from './kit';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 /** 공중제비 두 번 (시안 좌표 320 × 360 → 무대 좌표로 늘려 써요) */
@@ -109,26 +109,28 @@ function Trail({ t, track, w, h }: { t: SharedValue<number>; track: Track; w: nu
 
 /**
  * 종이비행기 + 팔로로 한 덩어리: 길 위 점에 비행기 가운데를 대고, 둘이 같이 진행 방향으로 기울어요 (공중제비에선 같이 거꾸로).
- * 비행기 그림 viewBox 80 × 30 — 날개 윗선은 꼬리(2, 9) → 코(80, 13). 팔로로는 날개 가운데 위에 앉고, 발끝은 윗선에서 3 떨어져요.
+ * 비행기 그림 viewBox 80 × 30. 먼 쪽 날개 → 팔로로 → 가까운 쪽 날개 순서로 그려, 팔로로가 날개 사이에 앉아 아랫몸이 앞 날개 뒤로 들어가요.
+ * 팔로로는 공중제비에서 꺾이는 반대쪽으로 몸이 쏠려요.
  * (웹에서 Svg 의 style 위치가 안 먹어서, 그림 · 팔로로 모두 View 로 자리를 잡아요)
  */
 const PW = 80;
 const PH = 30;
 const SEAT_X = 40;
-/** 날개 윗선 높이 (x 에서) */
+/** 가까운 날개 윗선 높이 (x 에서) */
 const wingTop = (x: number) => 9 + ((x - 2) / 78) * 4;
+/** 팔로로 아랫몸이 앞 날개 뒤로 들어가는 깊이 */
+const TUCK = 5;
 
 function Plane({ t, track, k }: { t: SharedValue<number>; track: Track; k: number }) {
   const pw = PW * k;
   const ph = PH * k;
   const riderW = 46 * k;
   const riderH = riderW * HERO.upright.ratio;
-  // 날개 윗선은 꼬리 쪽이 더 높아요 → 팔로로 왼쪽 끝 아래 날개 선보다 3 위에 (발밑 어디서나 3 이상 떨어져요)
-  const seatY = (wingTop(SEAT_X - 23) - 3) * k;
+  const seatY = (wingTop(SEAT_X) + TUCK) * k;
   const gw = pw;
   const gh = riderH + (ph - seatY);
   const planeTop = gh - ph;
-  // 길 위 점 = 비행기 몸통 가운데 (날개 윗선 아래)
+  // 길 위 점 = 비행기 몸통 가운데
   const ox = SEAT_X * k;
   const oy = planeTop + 15 * k;
   const xs = track.x;
@@ -138,21 +140,41 @@ function Plane({ t, track, k }: { t: SharedValue<number>; track: Track; k: numbe
     const q = trackAt(xs, ys, as, GLIDE(Math.min(1, t.get() / FLY)));
     return { opacity: t.get() > FLY + 0.02 ? 0 : 1, transform: [{ translateX: q.x - ox }, { translateY: q.y - oy }, { rotate: `${q.a}rad` }] };
   });
+  const riderA = useAnimatedStyle(() => {
+    const turn = (turnAt(as, GLIDE(Math.min(1, t.get() / FLY))) * 180) / Math.PI;
+    return { transform: [{ rotate: `${Math.max(-12, Math.min(12, -turn * 1.4))}deg` }] };
+  });
+  const art = (part: 'back' | 'front') => (
+    <View style={at(0, planeTop, pw, ph)} pointerEvents="none">
+      <Svg width={pw} height={ph} viewBox={`0 0 ${PW} ${PH}`}>
+        {part === 'back' ? (
+          // 먼 쪽 날개 (팔로로 뒤 · 살짝 위로 보여요)
+          <Path d="M10 4 L80 13 L40 12 Z" fill="#EEF2FB" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+        ) : (
+          <>
+            <Path d="M2 9 L80 13 L32 16 Z" fill="#FFFFFF" />
+            <Path d="M32 16 L80 13 L24 28 Z" fill="#DCE3F4" />
+            {/* 팔로로가 앉은 자리 그림자 */}
+            <Ellipse cx={SEAT_X} cy={wingTop(SEAT_X) + 2.6} rx={17} ry={1.8} fill={INK} opacity={0.13} />
+            <Path d="M2 9 L80 13 L24 28 L32 16 Z" fill="none" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
+            <Path d="M32 16 L80 13" stroke={INK} strokeWidth={1.8} strokeLinecap="round" />
+          </>
+        )}
+      </Svg>
+    </View>
+  );
   return (
     <Layer style={[at(0, 0, gw, gh), { transformOrigin: [ox, oy, 0] }, a]}>
-      <View style={at(0, planeTop, pw, ph)}>
-        <Svg width={pw} height={ph} viewBox={`0 0 ${PW} ${PH}`}>
-          <Path d="M2 9 L80 13 L32 16 Z" fill="#FFFFFF" />
-          <Path d="M32 16 L80 13 L24 28 Z" fill="#DCE3F4" />
-          <Path d="M2 9 L80 13 L24 28 L32 16 Z" fill="none" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
-          <Path d="M32 16 L80 13" stroke={INK} strokeWidth={1.8} strokeLinecap="round" />
-        </Svg>
-      </View>
-      <HeroImg hero="upright" w={riderW} style={at(ox - riderW / 2, planeTop + seatY - riderH)} />
+      {art('back')}
+      <Layer style={[at(ox - riderW / 2, planeTop + seatY - riderH, riderW, riderH), styles.bottomOrigin, riderA]}>
+        <HeroImg hero="upright" w={riderW} />
+      </Layer>
+      {art('front')}
     </Layer>
   );
 }
 
 const styles = StyleSheet.create({
+  bottomOrigin: { transformOrigin: '50% 100%' },
   paper: { backgroundColor: '#E8EEFA' },
 });

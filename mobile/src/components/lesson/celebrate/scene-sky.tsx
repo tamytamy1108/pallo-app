@@ -8,7 +8,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
 
-import { at, Cloud, CLOUD_RATIO, HeroImg, HERO, INK, Layer, LINE, useClock, useFrame, type SceneBox } from './kit';
+import { at, Cloud, CLOUD_RATIO, ContactShadow, Glow, HeroImg, HERO, INK, Layer, LINE, useClock, useFrame, type SceneBox } from './kit';
 
 const FLY_IN = Easing.bezierFn(0.2, 0.8, 0.3, 1);
 
@@ -26,6 +26,7 @@ export function SkyScene({ box }: { box: SceneBox }) {
   const streak = useClock(1200, { rest: 0.5 });
   const enter = useClock(1500, { delay: 200, loop: false });
   const bob = useClock(2600, { delay: 1700, rest: 0 });
+  const mist = useClock(9000, { rest: 0.45 });
 
   const heroW = S(124);
   const heroH = heroW * HERO.tilted.ratio;
@@ -68,18 +69,22 @@ export function SkyScene({ box }: { box: SceneBox }) {
       {/* 앞 구름 둑 (바닥) */}
       <FrontBank w={w} top={bankTop} height={h - bankTop} k={F.k} />
 
-      <Flyer enter={enter} bob={bob} w={w} k={F.k} left={X(205) - heroW / 2} top={Y(150) - heroH / 2} heroW={heroW} heroH={heroH} />
+      {/* 구름 바닥에 비친 팔로로 그림자 (높이 오르면 작고 옅게) */}
+      <FloorShadow enter={enter} bob={bob} x={X(205)} y={bankTop + S(26)} w={S(110)} k={F.k} />
+      <Flyer enter={enter} bob={bob} wind={streak} w={w} k={F.k} left={X(205) - heroW / 2} top={Y(150) - heroH / 2} heroW={heroW} heroH={heroH} />
+      {/* 팔로로 앞을 지나가는 옅은 안개 구름 (테두리 없이 · 구름 속을 나는 느낌) */}
+      <Strip t={mist} w={w} top={Y(118)} items={[0.12, 0.66].map((x, i) => ({ x: x * w, y: i ? S(46) : 0, cw: S(i ? 96 : 124) }))} fade={1} soft />
     </View>
   );
 }
 
 /** 구름 띠: 화면 폭만큼 왼쪽으로 흘러가고 다시 처음부터 (세 벌을 이어 붙여 이음매가 안 보여요) */
-function Strip({ t, w, top, items, fade }: { t: SharedValue<number>; w: number; top: number; items: { x: number; y: number; cw: number }[]; fade: number }) {
+function Strip({ t, w, top, items, fade, soft = false }: { t: SharedValue<number>; w: number; top: number; items: { x: number; y: number; cw: number }[]; fade: number; soft?: boolean }) {
   const a = useAnimatedStyle(() => ({ transform: [{ translateX: -w * t.get() }] }));
   const tall = Math.max(...items.map((c) => c.y + c.cw * CLOUD_RATIO)) + 4;
   return (
     <Layer style={[at(0, top, w, tall), { opacity: fade }, a]}>
-      {[-1, 0, 1].flatMap((o) => items.map((c, i) => <Cloud key={`${o}-${i}`} w={c.cw} style={at(c.x + o * w, c.y)} />))}
+      {[-1, 0, 1].flatMap((o) => items.map((c, i) => <Cloud key={`${o}-${i}`} w={c.cw} soft={soft} style={at(c.x + o * w, c.y)} />))}
     </Layer>
   );
 }
@@ -140,23 +145,60 @@ function FrontBank({ w, top, height, k }: { w: number; top: number; height: numb
   );
 }
 
-/** 날아 들어오는 팔로로 + 현수막 (왼쪽 아래에서 기울어진 채 → 둥실) */
-function Flyer({ enter, bob, w, k, left, top, heroW, heroH }: { enter: SharedValue<number>; bob: SharedValue<number>; w: number; k: number; left: number; top: number; heroW: number; heroH: number }) {
+/** 구름 바닥 그림자: 날아 들어오며 나타나고, 팔로로가 위로 뜨면 작고 옅어져요 */
+function FloorShadow({ enter, bob, x, y, w, k }: { enter: SharedValue<number>; bob: SharedValue<number>; x: number; y: number; w: number; k: number }) {
+  const a = useAnimatedStyle(() => {
+    const e = FLY_IN(enter.get());
+    const c = 0.5 - 0.5 * Math.cos(bob.get() * Math.PI * 2);
+    return { opacity: e * (1 - 0.35 * c), transform: [{ translateX: -(1 - e) * 200 * k }, { scaleX: 1 - 0.15 * c }] };
+  });
+  return (
+    <Layer style={[at(x - w / 2, y - 7 * k, w, 14 * k), a]}>
+      <ContactShadow w={w} h={14 * k} color="#5D74B8" opacity={0.35} />
+    </Layer>
+  );
+}
+
+/**
+ * 날아 들어오는 팔로로 + 현수막 (왼쪽 아래에서 기울어진 채 → 둥실).
+ * 현수막 줄은 팔로로 왼손 끝에 이어져요 (줄 끝은 손 뒤로 숨어요). 등 뒤로 바람 자국이 흘러가고, 뒤에서 은은한 햇빛.
+ * 둥실 위로 오를 땐 몸이 살짝 들리고(뒤로 기울고), 내려올 땐 앞으로 숙여요.
+ */
+function Flyer({ enter, bob, wind, w, k, left, top, heroW, heroH }: { enter: SharedValue<number>; bob: SharedValue<number>; wind: SharedValue<number>; w: number; k: number; left: number; top: number; heroW: number; heroH: number }) {
   const inA = useAnimatedStyle(() => {
     const e = FLY_IN(enter.get());
     return { transform: [{ translateX: -(1 - e) * w * 0.95 }, { translateY: (1 - e) * 130 * k }, { rotate: `${-16 * (1 - e)}deg` }] };
   });
   const bobA = useAnimatedStyle(() => {
     const c = 0.5 - 0.5 * Math.cos(bob.get() * Math.PI * 2);
-    return { transform: [{ translateY: -14 * k * c }, { rotate: `${-4 * c}deg` }] };
+    const v = Math.sin(bob.get() * Math.PI * 2);
+    return { transform: [{ translateY: -14 * k * c }, { rotate: `${-4 * v}deg` }] };
+  });
+  const trailA = useAnimatedStyle(() => {
+    const p = wind.get();
+    return { opacity: 0.55 + 0.35 * Math.sin(p * Math.PI * 2), transform: [{ translateX: -6 * k * p }] };
   });
   const bw = 124 * k;
   const bh = 34 * k;
-  const rope = 30 * k;
+  const rope = 34 * k;
+  // 왼손 끝 (c-tilted 그림 기준 · 왼쪽 팔 끝 둥근 곳)
+  const handX = heroW * 0.08;
+  const handY = heroH * 0.47;
+  const tw = heroW * 1.1;
+  const th = heroH * 0.7;
   return (
     <Layer style={[at(left, top, heroW, heroH), inA]}>
       <Layer style={[StyleSheet.absoluteFill, bobA]}>
-        <Banner w={bw} h={bh} rope={rope} k={k} style={at(-bw - rope + 6 * k, heroH * 0.46 - bh / 2)} />
+        <Glow w={heroW * 1.5} h={heroH * 1.45} color="#FFF8DC" opacity={0.7} style={at(-heroW * 0.25, -heroH * 0.22)} />
+        {/* 바람 자국 (등 뒤 왼쪽 아래로) */}
+        <Layer style={[at(heroW * 0.32 - tw, heroH * 0.62, tw, th), trailA]}>
+          <Svg width={tw} height={th}>
+            <Path d={`M${tw} ${th * 0.18} C${tw * 0.7} ${th * 0.3} ${tw * 0.45} ${th * 0.2} ${tw * 0.12} ${th * 0.42}`} fill="none" stroke="#FFFFFF" strokeWidth={3.2 * k} strokeLinecap="round" />
+            <Path d={`M${tw * 0.92} ${th * 0.5} C${tw * 0.68} ${th * 0.6} ${tw * 0.5} ${th * 0.52} ${tw * 0.28} ${th * 0.72}`} fill="none" stroke="#FFFFFF" strokeWidth={2.4 * k} strokeLinecap="round" opacity={0.8} />
+            <Path d={`M${tw * 0.78} ${th * 0.82} C${tw * 0.64} ${th * 0.88} ${tw * 0.52} ${th * 0.86} ${tw * 0.42} ${th * 0.96}`} fill="none" stroke="#FFFFFF" strokeWidth={1.8 * k} strokeLinecap="round" opacity={0.6} />
+          </Svg>
+        </Layer>
+        <Banner w={bw} h={bh} rope={rope} k={k} style={at(handX - bw - rope, handY - bh / 2 + 2 * k)} />
         <HeroImg hero="tilted" w={heroW} />
       </Layer>
     </Layer>

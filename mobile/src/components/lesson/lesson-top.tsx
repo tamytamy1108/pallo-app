@@ -111,7 +111,8 @@ function TimePill({ timer }: { timer: LessonTimer }) {
 export const COUNT = { fontFamily: Font.display, fontSize: 13, lineHeight: 17 };
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 2 },
+  // 단계 화면 위 줄(StudyTop · StudyShell)과 같은 높이 · 여백
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 4 },
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   soundOff: { backgroundColor: '#E6DEFA' },
   bar: { flex: 1, height: 16, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, backgroundColor: '#F1EBDC', overflow: 'hidden' },

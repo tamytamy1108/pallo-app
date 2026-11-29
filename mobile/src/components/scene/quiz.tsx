@@ -1,3 +1,4 @@
+import { useFinalMiss } from '@/components/lesson/feedback-band';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -127,6 +128,8 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
 
 /* ---------- 문제 한 개 ---------- */
 function Question({ onMiss, scene, item, last, onAnswered, onNext }: { scene: SceneWithContent; item: QuizItem; last: boolean; onAnswered: (first: boolean) => void; onMiss?: () => void; onNext: () => void }) {
+  // 두 번 틀리면: 답은 노란 칸으로 보이니 띠에는 짧은 응원만
+  const miss2 = useFinalMiss();
   const say = useSay();
   const [opts] = useState(() => optionsOf(item));
   const [miss, setMiss] = useState<string | null>(null);
@@ -204,8 +207,8 @@ function Question({ onMiss, scene, item, last, onAnswered, onNext }: { scene: Sc
         <Foot>
           <FeedbackFoot
             ok={ok}
-            title={ok ? rx[0] : '정답은 이거예요'}
-            sub={ok ? rx[1] : `정답 · ${item.q?.k === 'blank' ? item.mk[0] : item.ans}`}
+            title={ok ? rx[0] : miss2[0]}
+            sub={ok ? rx[1] : miss2[1]}
             say={item.mk[0]}
             ko={item.mk[1]}
             source={`${scene.title} · 상황 퀴즈`}

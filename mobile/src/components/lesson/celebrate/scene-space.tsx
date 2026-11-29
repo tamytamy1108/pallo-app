@@ -6,25 +6,21 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGr
 import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
 
-import { at, HeroImg, INK, Layer, LINE, rng, Twinkle, useClock, useFrame, type SceneBox } from './kit';
+import { at, Glow, HeroImg, HERO, INK, Layer, LINE, rng, Twinkle, useClock, useFrame, type SceneBox } from './kit';
 
 const LIFT = Easing.bezierFn(0.45, 0, 0.3, 1);
 const OUT = Easing.bezierFn(0.16, 1, 0.3, 1);
-/** 로켓 그림 원본 (몸통 · 날개 · 분사구 · 오른쪽 옆 좌석). 로켓 몸통 가운데는 x 40 · 불꽃은 아래 따로 */
-const RW = 80;
-const RH = 152;
-/** 옆 좌석까지 넣은 그림 폭 */
-const ART_W = 128;
-/** 옆 좌석: 몸통 오른쪽 옆에 붙은 노란 발판 (윗면 y 82). 팔로로는 몸통에서 떨어져 그 위에 앉아요 */
-const SEAT_TOP = 82;
-const RIDER_X = 68;
-const RIDER_W = 52;
+/** 팔로로 그림(몸 520 × 332)에서 두 발끝 자리 (폭 · 높이 비율) — 불꽃이 여기서 나와요 */
+const FEET = [
+  { x: 0.3, y: 0.88, tilt: 16 },
+  { x: 0.66, y: 0.84, tilt: -16 },
+];
 /** 발사 시계(2.4초) 안에서: 0 ~ 30% 덜덜 · 30% 쿵 웅크렸다 · 그 뒤 슝 */
 const SHAKE = 0.3;
 
 /**
  * 우주 (Lv.4 회차 완료): 밤하늘 · 성운 · 달 · 고리 행성 · 별똥별.
- * 팔로로가 로켓을 꼭 안고 덜덜 떨다가 불꽃을 뿜으며 슝 날아올라 둥실 떠 있어요. 발사대엔 연기 뭉치가 퍼지고, 날아오르면 별이 아래로 흘러가요.
+ * 팔로로가 두 발에서 불꽃을 뿜으며 덜덜 떨다가 슝 날아올라 둥실 떠 있어요 (시안 F). 발사대엔 연기 뭉치가 퍼지고, 날아오르면 별이 아래로 흘러가요.
  */
 export function SpaceScene({ box }: { box: SceneBox }) {
   const { w, h } = box;
@@ -39,10 +35,11 @@ export function SpaceScene({ box }: { box: SceneBox }) {
   const float = useClock(6000, { rest: 0 });
 
   const padY = Y(366);
-  const rk = S(98) / RW;
-  const rocketH = RH * rk;
-  const hoverTop = Y(54);
-  const drop = padY - (hoverTop + rocketH);
+  const heroW = S(120);
+  const heroH = heroW * HERO.coral.ratio;
+  const hoverTop = Y(110);
+  // 처음엔 발끝이 발사대 위에 (발끝 = 그림 높이의 88%)
+  const drop = padY - (hoverTop + heroH * 0.88) - S(2);
   const stars = useMemo(() => {
     const r = rng(9);
     return Array.from({ length: 52 }, () => ({ x: r() * w, y: r() * h * 0.82, s: r() < 0.25 ? 1.8 : 1, o: 0.4 + r() * 0.55 }));
@@ -132,7 +129,7 @@ export function SpaceScene({ box }: { box: SceneBox }) {
         <Puff key={dx} t={launch} delay={d} x={X(180)} y={padY} dx={S(dx)} size={S(s)} />
       ))}
 
-      <Rocket launch={launch} hover={hover} flick={flick} left={X(180) - 40 * rk} top={hoverTop} rk={rk} drop={drop} />
+      <Jetter launch={launch} hover={hover} flick={flick} left={X(180) - heroW / 2} top={hoverTop} w={heroW} h={heroH} k={F.k} drop={drop} />
     </View>
   );
 }
@@ -228,113 +225,66 @@ function Puff({ t, delay, x, y, dx, size }: { t: SharedValue<number>; delay: num
   );
 }
 
-/** 로켓 + 팔로로: 덜덜 → 쿵 웅크림 → 슝 (2.4초) → 둥실. 불꽃은 깜빡깜빡, 발사 때 크게 */
-function Rocket({ launch, hover, flick, left, top, rk, drop }: { launch: SharedValue<number>; hover: SharedValue<number>; flick: SharedValue<number>; left: number; top: number; rk: number; drop: number }) {
-  const W = ART_W * rk;
-  const H = RH * rk;
-  const cx = 40 * rk;
+/**
+ * 발 불꽃 팔로로: 덜덜 → 쿵 웅크림 → 슝 (2.4초) → 둥실.
+ * 두 발끝에서 불꽃이 다리 방향으로 뿜어져요 (떨 때 작게 · 발사 순간 크게 · 떠 있을 땐 보통, 두 불꽃이 엇갈려 깜빡).
+ * 불꽃 빛이 몸 아래쪽을 따뜻하게 비추고, 슝 오를 땐 몸이 위로 늘어났다 돌아와요.
+ */
+function Jetter({ launch, hover, flick, left, top, w, h, k, drop }: { launch: SharedValue<number>; hover: SharedValue<number>; flick: SharedValue<number>; left: number; top: number; w: number; h: number; k: number; drop: number }) {
   const go = useAnimatedStyle(() => {
     const p = launch.get();
-    const jit = kf(p, [0, 4, 8, 12, 16, 20, 24, 28, 30], [0, -2, 2, -2, 2, -2, 1.5, -1, 0]) * rk;
+    const jit = kf(p, [0, 4, 8, 12, 16, 20, 24, 28, 30], [0, -2, 2, -2, 2, -2, 1.5, -1, 0]) * k;
     const lift = p <= SHAKE ? 0 : LIFT((p - SHAKE) / (1 - SHAKE));
-    const sq = kf(p, [0, 24, 30, 38, 46], [1, 1, 0.9, 1.06, 1]);
+    const sq = kf(p, [0, 24, 30, 38, 55, 70], [1, 1, 0.86, 1.1, 0.97, 1]);
     return { transform: [{ translateX: jit }, { translateY: drop * (1 - lift) }, { scaleY: sq }, { scaleX: 2 - sq }] };
   });
   const bob = useAnimatedStyle(() => {
     const c = 0.5 - 0.5 * Math.cos(hover.get() * Math.PI * 2);
-    return { transform: [{ translateY: -10 * rk * c }, { rotate: `${Math.sin(hover.get() * Math.PI * 2) * 1.6}deg` }] };
+    return { transform: [{ translateY: -10 * k * c }, { rotate: `${Math.sin(hover.get() * Math.PI * 2) * 3}deg` }] };
   });
-  // 불꽃 세기: 떨 때 작게 · 발사 순간 크게 · 떠 있을 땐 보통
-  const outer = useAnimatedStyle(() => {
+  const glow = useAnimatedStyle(() => {
     const thrust = kf(launch.get(), [0, 28, 34, 70, 100], [0.45, 0.6, 1.35, 1.1, 0.9]);
-    const f = Math.sin(flick.get() * Math.PI);
-    return { transform: [{ scaleY: thrust * (0.86 + 0.2 * f) }, { scaleX: 1 - 0.08 * f }] };
+    return { opacity: 0.45 + 0.4 * thrust * (0.85 + 0.15 * Math.sin(flick.get() * Math.PI)), transform: [{ scale: 0.8 + 0.3 * thrust }] };
   });
-  const inner = useAnimatedStyle(() => {
-    const thrust = kf(launch.get(), [0, 28, 34, 70, 100], [0.45, 0.6, 1.35, 1.1, 0.9]);
-    const f = Math.cos(flick.get() * Math.PI);
-    return { transform: [{ scaleY: thrust * (0.9 + 0.18 * Math.abs(f)) }] };
-  });
-  const art = useMemo(() => <RocketArt w={W} h={H} />, [W, H]);
-  const fw = 34 * rk;
-  const fh = 60 * rk;
-  const heroW = RIDER_W * rk;
+  const fw = w * 0.2;
+  const fh = w * 0.46;
   return (
-    <Layer style={[at(left, top, W, H), { transformOrigin: [cx, H, 0] }, go]}>
-      <Layer style={[StyleSheet.absoluteFill, bob]}>
-        <Layer style={[at(cx - fw / 2, H - 4 * rk, fw, fh), styles.topOrigin, outer]}>
-          <Svg width={fw} height={fh} viewBox="0 0 34 60">
-            <Defs>
-              <RadialGradient id="flameGlow" cx="50%" cy="35%" r="60%">
-                <Stop offset="0" stopColor="#FFE200" stopOpacity={0.6} />
-                <Stop offset="1" stopColor="#FF7A59" stopOpacity={0} />
-              </RadialGradient>
-            </Defs>
-            <Ellipse cx={17} cy={24} rx={17} ry={26} fill="url(#flameGlow)" />
-            <Path d="M5 2 L29 2 C31 18 28 36 17 58 C6 36 3 18 5 2 Z" fill="#FF7A59" stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
-          </Svg>
+    <Layer style={[at(left, top, w, h), styles.bottomOrigin, go]}>
+      <Layer style={[StyleSheet.absoluteFill, styles.bottomOrigin, bob]}>
+        {/* 불꽃 빛 (발밑 · 몸 아래쪽을 따뜻하게) */}
+        <Layer style={[at(w * 0.08, h * 0.45, w * 0.84, h * 0.9), glow]}>
+          <Glow w={w * 0.84} h={h * 0.9} color="#FFB36B" opacity={0.6} />
         </Layer>
-        <Layer style={[at(cx - (fw * 0.56) / 2, H - 2 * rk, fw * 0.56, fh * 0.66), styles.topOrigin, inner]}>
-          <Svg width={fw * 0.56} height={fh * 0.66} viewBox="0 0 19 40">
-            <Path d="M2 1 L17 1 C18 12 16 24 9.5 39 C3 24 1 12 2 1 Z" fill={Colors.yellow} />
-            <Path d="M6 1 L13 1 C13.5 8 12.5 14 9.5 22 C6.5 14 5.5 8 6 1 Z" fill="#FFFFFF" />
-          </Svg>
-        </Layer>
-        {art}
-        {/* 팔로로는 옆 좌석 위에 (몸통 · 창문 · 날개를 가리지 않아요 · 몸통 선에서 4 이상 떨어져요) */}
-        <HeroImg hero="coral" w={heroW} style={at(RIDER_X * rk, (SEAT_TOP - 1) * rk - heroW * (332 / 520))} />
+        {FEET.map((f, i) => (
+          <FootFlame key={i} launch={launch} flick={flick} phase={i * 0.5} x={w * f.x} y={h * f.y} fw={fw} fh={fh} tilt={f.tilt} />
+        ))}
+        <HeroImg hero="coral" w={w} />
       </Layer>
     </Layer>
   );
 }
 
-function RocketArt({ w, h }: { w: number; h: number }) {
-  const body = 'M40 4 C58 22 64 54 62 92 L60.5 128 Q60 134 54 134 L26 134 Q20 134 19.5 128 L18 92 C16 54 22 22 40 4 Z';
+/** 발 불꽃 하나: 바깥 주황 + 안 노랑 + 흰 심지. 발끝(위 가운데)을 축으로 다리 방향으로 기울고 깜빡여요 */
+function FootFlame({ launch, flick, phase, x, y, fw, fh, tilt }: { launch: SharedValue<number>; flick: SharedValue<number>; phase: number; x: number; y: number; fw: number; fh: number; tilt: number }) {
+  const a = useAnimatedStyle(() => {
+    const thrust = kf(launch.get(), [0, 28, 34, 70, 100], [0.45, 0.6, 1.35, 1.1, 0.9]);
+    const f = Math.abs(Math.sin((flick.get() + phase) * Math.PI));
+    return { transform: [{ rotate: `${tilt}deg` }, { scaleY: thrust * (0.84 + 0.24 * f) }, { scaleX: 1 - 0.1 * f }] };
+  });
   return (
-    <Svg width={w} height={h} viewBox={`0 0 ${ART_W} ${RH}`}>
-      <Defs>
-        <LinearGradient id="rocketBody" x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor="#E9E2F3" />
-          <Stop offset="0.35" stopColor="#FFFFFF" />
-          <Stop offset="1" stopColor="#CFC4E2" />
-        </LinearGradient>
-        <ClipPath id="rocketClip">
-          <Path d={body} />
-        </ClipPath>
-      </Defs>
-      {/* 옆 좌석 받침대 (몸통 → 발판 아래 · 날개 뒤로) */}
-      <Path d="M61 106 L98 89" stroke={INK} strokeWidth={5} strokeLinecap="round" />
-      <Path d="M61 106 L98 89" stroke="#8FA6DC" strokeWidth={2} strokeLinecap="round" />
-      {/* 날개 (뒤 두 장) */}
-      <Path d="M21 96 L5 128 Q3 135 10 135 L22 130 Z" fill={Colors.purple} stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
-      <Path d="M59 96 L75 128 Q77 135 70 135 L58 130 Z" fill={Colors.purple} stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
-      {/* 분사구 */}
-      <Path d="M28 133 L52 133 L55 146 Q55 148 53 148 L27 148 Q25 148 25 146 Z" fill="#6A5AA6" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
-      {/* 몸통 + 코 + 띠 */}
-      <Path d={body} fill="url(#rocketBody)" />
-      <G clipPath="url(#rocketClip)">
-        <Rect x={0} y={0} width={RW} height={36} fill="#FF7A59" />
-        <Path d="M0 36 Q40 42 80 36" fill="none" stroke={INK} strokeWidth={2.2} />
-        <Rect x={0} y={118} width={RW} height={20} fill="#FF7A59" />
-        <Path d="M0 118 Q40 123 80 118" fill="none" stroke={INK} strokeWidth={2.2} />
-        <Path d="M28 14 C25 26 24 40 24 54" fill="none" stroke="#FFFFFF" strokeWidth={4} strokeLinecap="round" opacity={0.7} />
-      </G>
-      <Path d={body} fill="none" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
-      {/* 창문 */}
-      <Circle cx={40} cy={58} r={11.5} fill={Colors.cream} stroke={INK} strokeWidth={LINE} />
-      <Circle cx={40} cy={58} r={7.5} fill="#8FA6DC" stroke={INK} strokeWidth={1.8} />
-      <Path d="M35.5 55 Q37 52 40 51.5" fill="none" stroke="#FFFFFF" strokeWidth={2} strokeLinecap="round" />
-      {/* 옆 좌석 발판 (몸통 옆에 붙어요) */}
-      <Path d={`M58 ${SEAT_TOP} H122 Q125 ${SEAT_TOP} 125 ${SEAT_TOP + 3} V${SEAT_TOP + 5} Q125 ${SEAT_TOP + 8} 122 ${SEAT_TOP + 8} H60 Z`} fill={Colors.yellow} stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
-      <Path d={`M66 ${SEAT_TOP + 5.5} H119`} stroke="#C9A800" strokeWidth={1.6} strokeLinecap="round" />
-      {/* 가운데 날개 (앞) */}
-      <Path d="M40 112 L44.5 140 L35.5 140 Z" fill={Colors.purple} stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
-    </Svg>
+    <Layer style={[at(x - fw / 2, y - fh * 0.12, fw, fh), styles.topOrigin, a]}>
+      <Svg width={fw} height={fh} viewBox="0 0 24 56">
+        <Path d="M3 2 L21 2 C23 18 20 34 12 54 C4 34 1 18 3 2 Z" fill="#FF7A59" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+        <Path d="M7 3 L17 3 C18 14 16 25 12 38 C8 25 6 14 7 3 Z" fill={Colors.yellow} />
+        <Path d="M10 3 L14 3 C14.5 9 13.5 14 12 21 C10.5 14 9.5 9 10 3 Z" fill="#FFFFFF" />
+      </Svg>
+    </Layer>
   );
 }
 
 const styles = StyleSheet.create({
   leftOrigin: { transformOrigin: '0% 50%' },
   topOrigin: { transformOrigin: '50% 0%' },
+  bottomOrigin: { transformOrigin: '50% 100%' },
   rush: { borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.8)' },
 });

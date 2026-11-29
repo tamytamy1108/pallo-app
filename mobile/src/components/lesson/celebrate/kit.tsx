@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, useId, useMemo, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
@@ -76,7 +76,10 @@ const CLOUD_D =
 const CLOUD_FOLDS = ['M21 35 C24 37 26 40 26.5 43.5', 'M41 19 C45 22 46.5 26 46.5 30', 'M93 17 C92.5 22 90.5 25 87 27.5', 'M68 8 C66 11 65 14 65.5 17'];
 export const CLOUD_RATIO = 64 / 120;
 
-export function Cloud({ w, shade = '#DCE6F8', fold = '#A9BBE0', line = INK, style }: { w: number; shade?: string; fold?: string; line?: string; style?: StyleProp<ViewStyle> }) {
+/**
+ * soft: 테두리 · 주름 없는 옅은 안개 구름 — 팔로로 앞을 지나가도 검은 선이 팔로로를 자르지 않아요.
+ */
+export function Cloud({ w, shade = '#DCE6F8', fold = '#A9BBE0', line = INK, soft = false, style }: { w: number; shade?: string; fold?: string; line?: string; soft?: boolean; style?: StyleProp<ViewStyle> }) {
   const id = `cl${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const k = 120 / w;
   return (
@@ -89,8 +92,8 @@ export function Cloud({ w, shade = '#DCE6F8', fold = '#A9BBE0', line = INK, styl
             <Stop offset="1" stopColor={shade} />
           </LinearGradient>
         </Defs>
-        <Path d={CLOUD_D} fill={`url(#${id})`} stroke={line} strokeWidth={LINE * k} strokeLinejoin="round" />
-        {CLOUD_FOLDS.map((d) => (
+        <Path d={CLOUD_D} fill={`url(#${id})`} stroke={soft ? undefined : line} strokeWidth={soft ? 0 : LINE * k} strokeLinejoin="round" opacity={soft ? 0.82 : 1} />
+        {(soft ? [] : CLOUD_FOLDS).map((d) => (
           <Path key={d} d={d} fill="none" stroke={fold} strokeWidth={1.6 * k} strokeLinecap="round" opacity={0.75} />
         ))}
       </Svg>
@@ -248,4 +251,36 @@ export function frameOf({ w, top, bottom }: SceneBox) {
 /** frameOf 를 장면 크기가 바뀔 때만 다시 (X · Y 함수가 매번 새로 생기지 않게) */
 export function useFrame(box: SceneBox) {
   return useMemo(() => frameOf(box), [box]);
+}
+
+/** 발밑(닿는 곳) 그림자: 가운데가 진하고 가장자리로 옅어지는 타원 */
+export function ContactShadow({ w, h, color = INK, opacity = 0.28, style }: { w: number; h: number; color?: string; opacity?: number; style?: StyleProp<ViewStyle> }) {
+  const id = `cs${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  return (
+    <View pointerEvents="none" style={style}>
+      <Svg width={w} height={h}>
+        <Defs>
+          <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={color} stopOpacity={opacity} />
+            <Stop offset="0.6" stopColor={color} stopOpacity={opacity * 0.55} />
+            <Stop offset="1" stopColor={color} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Ellipse cx={w / 2} cy={h / 2} rx={w / 2} ry={h / 2} fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+/** 몸을 감싸는 은은한 빛 (장면의 빛 색 · 팔로로 뒤에 깔아 배경과 어울리게) */
+export function Glow({ w, h, color, opacity = 0.5, style }: { w: number; h: number; color: string; opacity?: number; style?: StyleProp<ViewStyle> }) {
+  return <ContactShadow w={w} h={h} color={color} opacity={opacity} style={style} />;
+}
+
+/** 길 위에서 방향이 얼마나 빨리 바뀌는지 (+ 위로 꺾임 · − 아래로 꺾임) — 탄 팔로로가 몸을 기울이는 데 써요 */
+export function turnAt(as: number[], t: number) {
+  'worklet';
+  const n = as.length - 1;
+  const i = Math.min(Math.max(Math.round(t * n), 1), n - 1);
+  return as[i + 1] - as[i - 1];
 }

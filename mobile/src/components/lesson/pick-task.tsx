@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
-import { FeedbackBand } from '@/components/lesson/feedback-band';
+import { FeedbackBand, useFinalMiss } from '@/components/lesson/feedback-band';
 import { SpeakerIcon } from '@/components/lesson/icons';
 import { BulbButton, FadeUp, L, NoSpeakToggle, YellowButton } from '@/components/lesson/lesson-ui';
 import { Shake } from '@/components/lesson/shake';
@@ -33,6 +33,8 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
   const [sel, setSel] = useState<number | null>(null);
   const [miss, setMiss] = useState<number[]>([]);
   const [rx] = useState(() => pickOne(GOOD_REACTIONS));
+  // 두 번 틀리면: 답은 노란 칸으로 보이니 띠에는 짧은 응원만
+  const miss2 = useFinalMiss();
   const [hintOn, setHintOn] = useState(false);
   const done = sel != null;
   const right = done && (t.ans < 0 ? sel >= 0 : sel === t.ans);
@@ -68,7 +70,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
     </View>
   ) : null;
   const foot = done ? (
-    <FeedbackBand kind={right ? 'good' : 'bad'} en={right ? rx[0] : '정답은 이거예요'} ko={t.explain ?? (right ? '정답이에요' : `정답 · ${P[t.ans] ?? ''}`)} soundOff={soundOff}>
+    <FeedbackBand kind={right ? 'good' : 'bad'} en={right ? rx[0] : miss2[0]} ko={t.explain ?? (right ? '정답이에요' : miss2[1])} soundOff={soundOff}>
       <YellowButton label={label} onPress={next} />
     </FeedbackBand>
   ) : miss.length ? (

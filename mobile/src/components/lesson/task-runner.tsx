@@ -235,5 +235,6 @@ function Block({ task, api, recordKey }: { task: Task; api: TaskApi; recordKey: 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   kick: { paddingHorizontal: 20, marginTop: 20 },
-  bodyTop: { marginTop: 14 },
+  // 위 줄 아래 여백은 본문 BODY_PAD 하나로 (모든 레벨 같아요)
+  bodyTop: { marginTop: 0 },
 });

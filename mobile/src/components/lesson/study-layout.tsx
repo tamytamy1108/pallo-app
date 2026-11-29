@@ -1,10 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { BODY_TOP } from '@/components/lesson/lesson-ui';
 import type { ReactNode, RefObject } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
-import { BODY_TOP } from '@/components/lesson/lesson-ui';
 
 /**
  * 단계 화면 틀 (프로토타입 #study .st-body + .st-foot): 위는 스크롤, 아래 버튼 · 탭은 화면 맨 아래 고정.

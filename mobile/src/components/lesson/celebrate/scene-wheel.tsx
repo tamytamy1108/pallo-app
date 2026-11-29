@@ -1,19 +1,26 @@
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Easing, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import Svg, { Circle, Defs, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
 
-import { at, HeroImg, INK, Layer, LINE, rng, Twinkle, useClock, useFrame, type SceneBox } from './kit';
+import { at, HeroImg, HERO, INK, Layer, LINE, rng, Twinkle, useClock, useFrame, type SceneBox } from './kit';
 
 const CREAM = Colors.cream;
 const BULB = ['#FFE200', '#F28CB1', '#8FA6DC', '#5CBF8A'];
 const OUT = Easing.bezierFn(0.16, 1, 0.3, 1);
-/** 한 바퀴 32초 · 큰 칸(팔로로)은 왼쪽 위에서 시작해 6초쯤 맨 위에 와요 */
-const TURN_MS = 32000;
-const START_DEG = -66;
+/**
+ * 한 바퀴 40초. 고르게 돌지 않고, 팔로로가 탄 큰 곤돌라가 위쪽(잘 보이는 곳)을 지날 땐 천천히 · 아래쪽은 빨리 지나가요.
+ * 시계 0 = 큰 곤돌라가 맨 위. 각도 = 360 × (t − 0.7 · sin(2πt) / 2π) → 맨 위에선 보통 빠르기의 30%, 맨 아래에선 170%.
+ */
+const TURN_MS = 40000;
+const EASE_TURN = 0.7;
+function wheelDeg(t: number) {
+  'worklet';
+  return 360 * (t - (EASE_TURN * Math.sin(2 * Math.PI * t)) / (2 * Math.PI));
+}
 const N = 8;
 
 /**
@@ -24,7 +31,7 @@ export function WheelScene({ box }: { box: SceneBox }) {
   const { w, h } = box;
   const F = useFrame(box);
   const { S, X, Y } = F;
-  const turn = useClock(TURN_MS, { rest: -START_DEG / 360 });
+  const turn = useClock(TURN_MS, { rest: 0 });
   const tw = useClock(2400, { rest: 0 });
   const fw = useClock(3400, { rest: 0.4 });
   const blink = useClock(1000, { rest: 0 });
@@ -159,7 +166,7 @@ function Legs({ cx, cy, ground, k, w }: { cx: number; cy: number; ground: number
 }
 
 function Wheel({ t, cx, cy, R, k }: { t: SharedValue<number>; cx: number; cy: number; R: number; k: number }) {
-  const a = useAnimatedStyle(() => ({ transform: [{ rotate: `${START_DEG + 360 * t.get()}deg` }] }));
+  const a = useAnimatedStyle(() => ({ transform: [{ rotate: `${wheelDeg(t.get())}deg` }] }));
   const size = R * 2 + 24 * k;
   const c = size / 2;
   const art = useMemo(() => {
@@ -196,45 +203,88 @@ function Wheel({ t, cx, cy, R, k }: { t: SharedValue<number>; cx: number; cy: nu
   return <Layer style={[at(cx - c, cy - c, size, size), a]}>{art}</Layer>;
 }
 
-/** 곤돌라 하나: 바퀴 테의 고리에 매달려 늘 수평 · 살짝 흔들려요. 0번이 팔로로가 탄 큰 곤돌라 */
+/**
+ * 곤돌라 하나: 바퀴 테의 고리에 매달려 늘 수평 · 살짝 흔들려요. 0번이 팔로로가 탄 큰 곤돌라.
+ * 큰 곤돌라는 뒤(고리 · 지붕 · 기둥 · 불 켜진 안쪽) → 팔로로 → 앞판 순서로 그려 팔로로가 안에 앉아 있어요.
+ * 팔로로는 곤돌라가 흔들리면 반대로 살짝 기울어 균형을 잡고, 신나서 살짝 들썩여요.
+ */
 function Gondola({ t, i, cx, cy, R, k }: { t: SharedValue<number>; i: number; cx: number; cy: number; R: number; k: number }) {
   const big = i === 0;
-  const gw = (big ? 70 : 40) * k;
-  const gh = (big ? 62 : 42) * k;
+  // 큰 곤돌라: 팔로로(폭 64)가 기둥 사이에 7 이상 띄워 앉고, 앞판은 몸 아래 1/4 만 가려요
+  const gw = (big ? 92 : 40) * k;
+  const gh = (big ? 86 : 42) * k;
+  const front = (big ? 22 : 13) * k;
   const color = BULB[i % 4];
-  const base = (i / N) * 360 + START_DEG;
+  const base = (i / N) * 360;
+  const swingOf = (v: number) => {
+    'worklet';
+    return Math.sin(v * Math.PI * 2 * 9 + i) * 3.5;
+  };
   const a = useAnimatedStyle(() => {
-    const deg = base + 360 * t.get();
+    const deg = base + wheelDeg(t.get());
     const rad = (deg * Math.PI) / 180;
-    // 도는 방향 반대로 살짝 뒤처지며 흔들려요
-    const swing = Math.sin(t.get() * Math.PI * 2 * 9 + i) * 3.5;
-    return { transform: [{ translateX: cx + Math.sin(rad) * R - gw / 2 }, { translateY: cy - Math.cos(rad) * R - 3 * k }, { rotate: `${swing}deg` }] };
+    return { transform: [{ translateX: cx + Math.sin(rad) * R - gw / 2 }, { translateY: cy - Math.cos(rad) * R - 3 * k }, { rotate: `${swingOf(t.get())}deg` }] };
   });
-  const riderW = 54 * k;
+  const riderW = 64 * k;
+  const riderH = riderW * HERO.pink.ratio;
+  const hide = riderH * 0.24;
+  const riderA = useAnimatedStyle(() => {
+    // 신나서 살짝 들썩 (곤돌라 안에서) + 흔들리는 반대로 기울어 균형
+    const b = Math.abs(Math.sin(t.get() * Math.PI * 2 * 14));
+    return { transform: [{ translateY: -2.5 * k * b }, { rotate: `${-0.7 * swingOf(t.get())}deg` }] };
+  });
   return (
     <Layer style={[at(0, 0, gw, gh), styles.topOrigin, a]}>
-      <Cabin w={gw} h={gh} k={k} color={color} lit={!big} />
-      {big ? <HeroImg hero="pink" w={riderW} style={at((gw - riderW) / 2, gh - 13 * k - riderW * (332 / 520) + 2 * k)} /> : null}
+      <Cabin w={gw} h={gh} k={k} color={color} lit={!big} front={front} part={big ? 'back' : 'all'} />
+      {big ? (
+        <>
+          <Layer style={[at((gw - riderW) / 2, gh - front + hide - riderH, riderW, riderH), styles.bottomOrigin, riderA]}>
+            <HeroImg hero="pink" w={riderW} />
+          </Layer>
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            <Cabin w={gw} h={gh} k={k} color={color} lit={false} front={front} part="front" />
+          </View>
+        </>
+      ) : null}
     </Layer>
   );
 }
 
-function Cabin({ w, h, k, color, lit }: { w: number; h: number; k: number; color: string; lit: boolean }) {
+function Cabin({ w, h, k, color, lit, front, part }: { w: number; h: number; k: number; color: string; lit: boolean; front: number; part: 'all' | 'back' | 'front' }) {
   const m = 3 * k;
   const roofB = 15 * k;
-  const baseT = h - 13 * k;
+  const baseT = h - front;
+  const post = 7 * k;
+  const back = part !== 'front';
+  const fore = part !== 'back';
   return (
     <Svg width={w} height={h}>
-      {lit ? <Rect x={7 * k} y={roofB} width={w - 14 * k} height={baseT - roofB} fill="#FFE9A8" opacity={0.28} /> : null}
-      <Line x1={w / 2} y1={1.5 * k} x2={w / 2} y2={6 * k} stroke={INK} strokeWidth={2.2} />
-      <Circle cx={w / 2} cy={2.5 * k} r={2.2 * k} fill={CREAM} stroke={INK} strokeWidth={1.5} />
-      <Line x1={8 * k} y1={roofB - 1} x2={8 * k} y2={baseT + 1} stroke={INK} strokeWidth={4 * k} strokeLinecap="round" />
-      <Line x1={8 * k} y1={roofB - 1} x2={8 * k} y2={baseT + 1} stroke={CREAM} strokeWidth={1.6 * k} strokeLinecap="round" />
-      <Line x1={w - 8 * k} y1={roofB - 1} x2={w - 8 * k} y2={baseT + 1} stroke={INK} strokeWidth={4 * k} strokeLinecap="round" />
-      <Line x1={w - 8 * k} y1={roofB - 1} x2={w - 8 * k} y2={baseT + 1} stroke={CREAM} strokeWidth={1.6 * k} strokeLinecap="round" />
-      <Path d={`M${m} ${roofB} Q${m} ${6 * k} ${w / 2} ${6 * k} Q${w - m} ${6 * k} ${w - m} ${roofB} Z`} fill={color} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
-      <Path d={`M${m + 1} ${baseT} H${w - m - 1} V${h - 7 * k} Q${w - m - 1} ${h - 2} ${w - 8 * k} ${h - 2} H${8 * k} Q${m + 1} ${h - 2} ${m + 1} ${h - 7 * k} Z`} fill={color} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
-      <Line x1={m + 5 * k} y1={baseT + 3.5 * k} x2={w - m - 5 * k} y2={baseT + 3.5 * k} stroke="#FFFFFF" strokeWidth={1.6 * k} strokeLinecap="round" opacity={0.55} />
+      {back ? (
+        <>
+          {lit ? <Rect x={post} y={roofB} width={w - post * 2} height={baseT - roofB} fill="#FFE9A8" opacity={0.28} /> : null}
+          {part === 'back' ? (
+            <>
+              {/* 불 켜진 안쪽 (팔로로 뒤를 따뜻하게) */}
+              <Rect x={post} y={roofB} width={w - post * 2} height={baseT - roofB + 2} fill="#FFE9A8" opacity={0.22} />
+              <Ellipse cx={w / 2} cy={(roofB + baseT) / 2 + 4 * k} rx={(w - post * 2) * 0.5} ry={(baseT - roofB) * 0.55} fill="#FFF3C4" opacity={0.35} />
+            </>
+          ) : null}
+          <Line x1={w / 2} y1={1.5 * k} x2={w / 2} y2={6 * k} stroke={INK} strokeWidth={2.2} />
+          <Circle cx={w / 2} cy={2.5 * k} r={2.2 * k} fill={CREAM} stroke={INK} strokeWidth={1.5} />
+          <Line x1={post} y1={roofB - 1} x2={post} y2={baseT + 1} stroke={INK} strokeWidth={4 * k} strokeLinecap="round" />
+          <Line x1={post} y1={roofB - 1} x2={post} y2={baseT + 1} stroke={CREAM} strokeWidth={1.6 * k} strokeLinecap="round" />
+          <Line x1={w - post} y1={roofB - 1} x2={w - post} y2={baseT + 1} stroke={INK} strokeWidth={4 * k} strokeLinecap="round" />
+          <Line x1={w - post} y1={roofB - 1} x2={w - post} y2={baseT + 1} stroke={CREAM} strokeWidth={1.6 * k} strokeLinecap="round" />
+          <Path d={`M${m} ${roofB} Q${m} ${6 * k} ${w / 2} ${6 * k} Q${w - m} ${6 * k} ${w - m} ${roofB} Z`} fill={color} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+        </>
+      ) : null}
+      {fore ? (
+        <>
+          <Path d={`M${m + 1} ${baseT} H${w - m - 1} V${h - 7 * k} Q${w - m - 1} ${h - 2} ${w - 8 * k} ${h - 2} H${8 * k} Q${m + 1} ${h - 2} ${m + 1} ${h - 7 * k} Z`} fill={color} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+          <Line x1={m + 5 * k} y1={baseT + 3.5 * k} x2={w - m - 5 * k} y2={baseT + 3.5 * k} stroke="#FFFFFF" strokeWidth={1.6 * k} strokeLinecap="round" opacity={0.55} />
+          {part === 'front' ? <Rect x={m + 1} y={h - 9 * k} width={w - m * 2 - 2} height={5 * k} rx={2.5 * k} fill={INK} opacity={0.12} /> : null}
+        </>
+      ) : null}
     </Svg>
   );
 }
@@ -296,6 +346,7 @@ function Ground({ t, w, top, height, k }: { t: SharedValue<number>; w: number; t
 
 const styles = StyleSheet.create({
   topOrigin: { transformOrigin: '50% 0%' },
+  bottomOrigin: { transformOrigin: '50% 100%' },
   shot: { borderRadius: 3 },
   ground: { backgroundColor: '#2A2442', borderTopWidth: LINE, borderTopColor: INK },
 });

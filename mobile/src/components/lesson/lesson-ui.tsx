@@ -96,6 +96,9 @@ export function GhostButton({ label, onPress, disabled = false, style, children 
   );
 }
 
+/** 학습 화면 본문 여백 (모든 레벨 · 진행기 · 한 장 화면 같아요): 양옆 20 · 위 막대 아래 14 */
+export const BODY_PAD = { paddingHorizontal: 20, paddingTop: 14 } as const;
+
 /** 쓰기 칸 (모든 레벨 같은 모양): 흰 바탕 · 얇은 베이지 테두리 · 여러 줄 큰 칸 */
 export const ANSWER_FIELD = {
   minHeight: 100,

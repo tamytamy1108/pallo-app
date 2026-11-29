@@ -6,10 +6,15 @@ import Svg, { Circle, Defs, G, Line, LinearGradient, Path, RadialGradient, Rect,
 import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
 
-import { at, buildTrack, Cloud, HeroImg, HERO, INK, Layer, LINE, rng, trackAt, useClock, useFrame, type SceneBox } from './kit';
+import { at, buildTrack, Cloud, HeroImg, HERO, INK, Layer, LINE, rng, trackAt, turnAt, useClock, useFrame, type SceneBox } from './kit';
 
 /** 언덕 하나 넘고 · 고리 한 바퀴 · 화면 밖으로 (시안 좌표 · 땅 높이 300) */
-const TRACK_D = 'M -70 300 L 10 300 C 52 300 72 120 128 120 C 184 120 182 300 226 300 C 272 300 336 292 336 232 C 336 168 240 168 240 232 C 240 292 304 300 430 300';
+const TRACK_D = 'M -70 300 L 10 300 C 52 300 72 120 128 120 C 184 120 182 300 226 300 C 274 300 352 296 352 222 C 352 146 236 146 236 222 C 236 292 304 300 430 300';
+/** 차 그림(viewBox 66 × 58)을 무대에서 몇 배로 (팔로로가 주인공으로 보이게 크게) */
+const CAR_SCALE = 1.36;
+/** 팔로로 폭 (차 그림 단위) · 몸 아래 25%만 차 앞판(윗선 y 28) 뒤로 */
+const RIDER_VB_W = 46;
+const TUB_TOP = 28;
 const FLAGS = ['#FFE200', '#F28CB1', '#8FA6DC', '#5CBF8A'];
 const CONFETTI = ['#FFE200', '#F28CB1', '#7FA7E8', '#5CBF8A', '#493087', '#FF7A59'];
 /** 한 바퀴 5초 중 앞 88% 동안 달리고, 나머지는 화면 밖에서 쉬어요 */
@@ -169,10 +174,15 @@ function Rails({ track, w, h, groundY, k, X }: { track: ReturnType<typeof buildT
   }, [track, w, h, groundY, k, X]);
 }
 
-/** 코스터 차: 길 위 점에 바퀴 밑을 대고 진행 방향으로 기울어요 (고리에선 거꾸로 돌아요) */
+/**
+ * 코스터 차: 길 위 점에 바퀴 밑을 대고 진행 방향으로 기울어요 (고리에선 거꾸로 돌아요).
+ * 등받이 → 팔로로 → 차 앞판(통 · 줄무늬 · 바퀴) 순서로 그려 팔로로가 차 안에 앉아 있어요.
+ * 팔로로는 꺾이는 반대쪽으로 몸이 쏠리고, 언덕 꼭대기를 넘을 땐 엉덩이가 살짝 떠요 (붕 뜨는 느낌).
+ */
 function Car({ t, track, k }: { t: SharedValue<number>; track: ReturnType<typeof buildTrack>; k: number }) {
-  const cw = 66 * k;
-  const ch = 58 * k;
+  const cs = CAR_SCALE * k;
+  const cw = 66 * cs;
+  const ch = 58 * cs;
   const xs = track.x;
   const ys = track.y;
   const as = track.a;
@@ -181,22 +191,41 @@ function Car({ t, track, k }: { t: SharedValue<number>; track: ReturnType<typeof
     const q = trackAt(xs, ys, as, p);
     return {
       opacity: t.get() > RIDE ? 0 : 1,
-      transform: [{ translateX: q.x - cw / 2 }, { translateY: q.y - ch }, { rotate: `${q.a}rad` }, { translateY: -4.5 * k }],
+      transform: [{ translateX: q.x - cw / 2 }, { translateY: q.y - ch }, { rotate: `${q.a}rad` }, { translateY: -4 * k }],
     };
   });
-  const riderW = 48 * k;
+  const riderA = useAnimatedStyle(() => {
+    const p = Math.min(1, t.get() / RIDE);
+    const turn = (turnAt(as, p) * 180) / Math.PI;
+    const lean = Math.max(-14, Math.min(14, -turn * 0.9));
+    // 꼭대기 넘을 때(아래로 꺾일 때) 붕 · 골짜기에선 꾹 눌려요
+    const air = Math.max(-1, Math.min(1, turn / 8));
+    return { transform: [{ translateY: -3.5 * k * Math.max(0, air) }, { rotate: `${lean}deg` }, { scaleY: 1 - 0.06 * Math.max(0, -air) }] };
+  });
+  const riderW = RIDER_VB_W * cs;
+  const riderH = riderW * HERO.green.ratio;
+  const riderBottom = TUB_TOP * cs + riderH * 0.25;
   return (
     <Layer style={[at(0, 0, cw, ch), styles.bottomOrigin, a]}>
       <Svg width={cw} height={ch} viewBox="0 0 66 58">
-        <Circle cx={17} cy={50} r={6.5} fill={INK} />
-        <Circle cx={17} cy={50} r={2.4} fill={Colors.cream} />
-        <Circle cx={49} cy={50} r={6.5} fill={INK} />
-        <Circle cx={49} cy={50} r={2.4} fill={Colors.cream} />
-        <Path d="M4 33 Q4 28 9 28 L50 28 Q61 28 63 38 L61.5 43 Q60.5 46 57 46 L9 46 Q4 46 4 41 Z" fill="#F28CB1" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
-        <Path d="M9 38 L57 38" stroke={Colors.yellow} strokeWidth={3} strokeLinecap="round" />
-        <Circle cx={55} cy={33.5} r={2.6} fill={Colors.yellow} stroke={INK} strokeWidth={1.4} />
+        {/* 등받이 (팔로로 뒤) */}
+        <Path d="M4 30 L4 13 Q4 9 8 9 L11 9 Q15 9 15 13 L15 30 Z" fill="#D0798E" stroke={INK} strokeWidth={2.2 / CAR_SCALE} strokeLinejoin="round" />
       </Svg>
-      <HeroImg hero="green" w={riderW} style={at(8 * k, 31 * k - riderW * HERO.green.ratio)} />
+      <Layer style={[at(34 * cs - riderW / 2, riderBottom - riderH, riderW, riderH), styles.bottomOrigin, riderA]}>
+        <HeroImg hero="green" w={riderW} />
+      </Layer>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Svg width={cw} height={ch} viewBox="0 0 66 58">
+          <Circle cx={17} cy={50} r={6.5} fill={INK} />
+          <Circle cx={17} cy={50} r={2.4} fill={Colors.cream} />
+          <Circle cx={49} cy={50} r={6.5} fill={INK} />
+          <Circle cx={49} cy={50} r={2.4} fill={Colors.cream} />
+          <Path d="M4 33 Q4 28 9 28 L50 28 Q61 28 63 38 L61.5 43 Q60.5 46 57 46 L9 46 Q4 46 4 41 Z" fill="#F28CB1" stroke={INK} strokeWidth={LINE / CAR_SCALE} strokeLinejoin="round" />
+          <Path d="M8 31 L54 31" stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" opacity={0.5} />
+          <Path d="M9 38 L57 38" stroke={Colors.yellow} strokeWidth={3} strokeLinecap="round" />
+          <Circle cx={55} cy={33.5} r={2.6} fill={Colors.yellow} stroke={INK} strokeWidth={1.4} />
+        </Svg>
+      </View>
     </Layer>
   );
 }
