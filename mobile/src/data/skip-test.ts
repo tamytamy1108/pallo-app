@@ -242,21 +242,11 @@ const STAGE_KEYS = ['pre', 'main', 'post'] as const;
 /** 답 저장 자리 (테스트는 답을 남기지 않아요 · 질문에 답하기는 고르기로 바뀌어서 안 써요) */
 const NO_KEY = 'skiptest';
 
-/**
- * Lv.0 퍼즐 빈칸은 같은 문장(I ___ happy.)이 과거 · 미래로 두 번 나와요 → 무엇으로 바꾸는지(진행기 안내 줄 끝 '과거')를 문제에 적어요.
- * 테스트는 안내 줄을 '레벨 테스트 · n/10' 으로 바꿔서 이게 없으면 답을 가를 수 없어요.
- */
-function puzzleAsk(t: Task): Task {
-  if (t.type !== 'pick' || !t.kick?.startsWith('오늘의 퍼즐') || !t.q?.en) return t;
-  const what = t.kick.split(' · ').pop();
-  return what ? { ...t, q: { ...t.q, ko: `바꾸는 곳: ${what}` } } : t;
-}
-
 /** Lv.0 한 과: 키워드 · 퍼즐 / Our Story · 스스로 변형하기 / 문장 연습 · 프리토킹 */
 export function skipTest0(D: Lesson0, stage: number, rnd: Rng = Math.random): Task[] {
   return assemble(
     stagePools(
-      STAGE_KEYS.map((k) => BASIC_STEPS[k].map((s) => step0Tasks(D, s.id, NO_KEY).map(puzzleAsk))),
+      STAGE_KEYS.map((k) => BASIC_STEPS[k].map((s) => step0Tasks(D, s.id, NO_KEY))),
       rnd,
     ),
     stage,
