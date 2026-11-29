@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated, { css, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Pressable } from '@/components/ui/pressable';
@@ -10,6 +10,7 @@ import { Colors } from '@/constants/theme';
 import type { LESSON_STEPS } from '@/data/mock';
 import { useIsDone, useSavedPos } from '@/state/progress';
 import { LayerModal } from '@/components/ui/sheet-stack';
+import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 
 import { CLOSE_PATH, LineIcon } from './icons';
 import { WideButton } from './parts';
@@ -35,11 +36,16 @@ export function StopPopup({
   /** 진도 키 (state/progress stepKey) */
   stepKeyText: string;
   onClose: () => void;
-  onGo: (mode: StartMode) => void;
+  /** false 를 돌려주면 화면 이동 없음 (노란 막을 바로 걷어요) */
+  onGo: (mode: StartMode) => boolean | void;
 }) {
   const still = useReducedMotion();
   const [shown, setShown] = useState<Step | null>(step);
   const p = useSharedValue(0);
+  const burst = useStartBurst();
+  const goRef = useRef<ViewInstance>(null);
+  const restartRef = useRef<ViewInstance>(null);
+  const charRef = useRef<ViewInstance>(null);
   const done = useIsDone(stepKeyText);
   const pos = useSavedPos(stepKeyText);
   const resume = pos !== undefined;
@@ -70,14 +76,17 @@ export function StopPopup({
         <Animated.View style={[StyleSheet.absoluteFill, styles.dim, dim]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="닫기" />
         </Animated.View>
+        <Animated.View style={[styles.cardWrap, burst.cardStyle]}>
         <Animated.View style={[styles.cardWrap, card]} accessibilityViewIsModal accessibilityLabel={shown.title}>
           <View style={styles.shadow} />
           <View style={styles.card}>
-            <Image
-              source={done && !resume ? require('@/assets/characters/c-tilted-yellow.png') : require('@/assets/characters/c-upright-yellow.png')}
-              style={done && !resume ? styles.charTilted : styles.char}
-              contentFit="contain"
-            />
+            <Animated.View ref={charRef} style={[styles.charWrap, burst.charStyle]}>
+              <Image
+                source={done && !resume ? require('@/assets/characters/c-tilted-yellow.png') : require('@/assets/characters/c-upright-yellow.png')}
+                style={done && !resume ? styles.charTilted : styles.char}
+                contentFit="contain"
+              />
+            </Animated.View>
             <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="닫기" style={styles.x} hitSlop={6}>
               <LineIcon d={CLOSE_PATH} size={18} width={2.8} />
             </Pressable>
@@ -99,16 +108,26 @@ export function StopPopup({
             )}
             {resume ? (
               <>
-                <WideButton label="이어서 하기" onPress={() => onGo('resume')} style={styles.btn} />
-                <Pressable onPress={() => onGo('restart')} accessibilityRole="button" style={({ pressed }) => StyleSheet.flatten([styles.again, pressed && styles.againPressed])}>
-                  <PText style={styles.againText}>처음부터 하기</PText>
-                </Pressable>
+                <View ref={goRef} collapsable={false}>
+                  <WideButton label="이어서 하기" onPress={() => burst.start(goRef, () => onGo('resume'), charRef)} style={styles.btn} />
+                  {step ? <StartShine /> : null}
+                </View>
+                <View ref={restartRef} collapsable={false}>
+                  <Pressable onPress={() => burst.start(restartRef, () => onGo('restart'), charRef)} accessibilityRole="button" style={({ pressed }) => StyleSheet.flatten([styles.again, pressed && styles.againPressed])}>
+                    <PText style={styles.againText}>처음부터 하기</PText>
+                  </Pressable>
+                </View>
               </>
             ) : (
-              <WideButton label={done ? '다시 하기' : '시작하기!'} onPress={() => onGo('start')} style={styles.btn} />
+              <View ref={goRef} collapsable={false}>
+                <WideButton label={done ? '다시 하기' : '시작하기!'} onPress={() => burst.start(goRef, () => onGo('start'), charRef)} style={styles.btn} />
+                {step ? <StartShine /> : null}
+              </View>
             )}
           </View>
         </Animated.View>
+        </Animated.View>
+        {burst.layer}
       </View>
     </LayerModal>
   );
@@ -135,8 +154,9 @@ const styles = StyleSheet.create({
   cardWrap: { width: '100%', maxWidth: 320 },
   shadow: { position: 'absolute', left: 0, right: 0, top: 6, bottom: -6, borderRadius: 28, backgroundColor: Colors.ink },
   card: { alignItems: 'stretch', gap: 6, paddingHorizontal: 20, paddingBottom: 16, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 28, backgroundColor: Colors.white },
-  char: { width: 112, height: (112 * 306) / 480, alignSelf: 'center', marginTop: -54, marginBottom: 2 },
-  charTilted: { width: 112, height: (112 * 350) / 480, alignSelf: 'center', marginTop: -54, marginBottom: 2 },
+  charWrap: { alignSelf: 'center', marginTop: -54, marginBottom: 2 },
+  char: { width: 112, height: (112 * 306) / 480 },
+  charTilted: { width: 112, height: (112 * 350) / 480 },
   x: { position: 'absolute', top: 12, right: 12, width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   kicker: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17, textAlign: 'center' },
   title: { fontFamily: Font.body900, fontSize: 21, lineHeight: 28, textAlign: 'center' },

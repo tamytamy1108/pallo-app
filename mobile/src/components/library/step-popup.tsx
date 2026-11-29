@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -10,6 +10,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { LayerModal } from '@/components/ui/sheet-stack';
+import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 
 export type StepPopupInfo = {
   /** '예습 · 1' */
@@ -29,6 +30,10 @@ export function StepPopup({ info, onClose, onGo }: { info: StepPopupInfo | null;
   const still = useReducedMotion();
   const p = useSharedValue(0);
   const bob = useSharedValue(0);
+  const burst = useStartBurst();
+  const goRef = useRef<ViewInstance>(null);
+  const restartRef = useRef<ViewInstance>(null);
+  const charRef = useRef<ViewInstance>(null);
   useEffect(() => {
     if (!info) return;
     p.set(0);
@@ -45,8 +50,11 @@ export function StepPopup({ info, onClose, onGo }: { info: StepPopupInfo | null;
     <LayerModal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent>
       <Animated.View style={[styles.m, dim]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="닫기" />
+        <Animated.View style={[styles.cw, burst.cardStyle]}>
         <Animated.View style={[styles.c, card]} accessibilityViewIsModal accessibilityLabel={info.title}>
-          <Image source={tilted ? require('@/assets/characters/c-tilted-yellow.png') : require('@/assets/characters/c-upright-yellow.png')} style={[styles.img, { height: 112 * (tilted ? 350 / 480 : 306 / 480) }]} contentFit="contain" />
+          <Animated.View ref={charRef} style={[styles.imgWrap, burst.charStyle]}>
+            <Image source={tilted ? require('@/assets/characters/c-tilted-yellow.png') : require('@/assets/characters/c-upright-yellow.png')} style={[styles.img, { height: 112 * (tilted ? 350 / 480 : 306 / 480) }]} contentFit="contain" />
+          </Animated.View>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" style={styles.x} hitSlop={6}>
             <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={Colors.ink} strokeWidth={2.8} strokeLinecap="round">
               <Path d="M6 6l12 12M18 6 6 18" />
@@ -66,16 +74,26 @@ export function StepPopup({ info, onClose, onGo }: { info: StepPopupInfo | null;
           <View style={styles.btns}>
             {resume ? (
               <>
-                <Button wide label="이어서 하기" onPress={() => onGo('resume')} />
-                <Pressable onPress={() => onGo('restart')} accessibilityRole="button" style={({ pressed }) => [styles.skip, pressed && styles.pressed]}>
-                  <PText style={styles.skipText}>처음부터 하기</PText>
-                </Pressable>
+                <View ref={goRef} collapsable={false}>
+                  <Button wide label="이어서 하기" onPress={() => burst.start(goRef, () => onGo('resume'), charRef)} />
+                  <StartShine />
+                </View>
+                <View ref={restartRef} collapsable={false}>
+                  <Pressable onPress={() => burst.start(restartRef, () => onGo('restart'), charRef)} accessibilityRole="button" style={({ pressed }) => [styles.skip, pressed && styles.pressed]}>
+                    <PText style={styles.skipText}>처음부터 하기</PText>
+                  </Pressable>
+                </View>
               </>
             ) : (
-              <Button wide label={info.done ? '다시 하기' : '시작하기!'} onPress={() => onGo('start')} />
+              <View ref={goRef} collapsable={false}>
+                <Button wide label={info.done ? '다시 하기' : '시작하기!'} onPress={() => burst.start(goRef, () => onGo('start'), charRef)} />
+                <StartShine />
+              </View>
             )}
           </View>
         </Animated.View>
+        </Animated.View>
+        {burst.layer}
       </Animated.View>
     </LayerModal>
   );
@@ -84,7 +102,9 @@ export function StepPopup({ info, onClose, onGo }: { info: StepPopupInfo | null;
 const styles = StyleSheet.create({
   m: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   c: { width: '100%', maxWidth: 320, gap: 6, paddingHorizontal: 20, paddingBottom: 16, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 28, backgroundColor: Colors.white, boxShadow: `0 6px 0 ${Colors.ink}`, alignItems: 'stretch' },
-  img: { width: 112, marginTop: -54, marginBottom: 2, alignSelf: 'center' },
+  cw: { width: '100%', maxWidth: 320 },
+  imgWrap: { marginTop: -54, marginBottom: 2, alignSelf: 'center' },
+  img: { width: 112 },
   x: { position: 'absolute', top: 12, right: 12, width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   k: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17, color: Colors.inkSub, textAlign: 'center' },
   b: { fontFamily: Font.body900, fontSize: 21, lineHeight: 28, textAlign: 'center' },

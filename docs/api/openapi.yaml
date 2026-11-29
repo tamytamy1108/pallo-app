@@ -6264,7 +6264,7 @@ paths:
       summary: 과 · 회차 · 장면 콘텐츠 한 덩어리
       description: >
         화면: app/lesson0/[step].tsx (Lv.0) · app/lesson/[step].tsx (Lv.1 · 2) · app/lesson34/[step].tsx (Lv.3 ·
-        4) · app/scene/[id]/index.tsx · app/scene/[id]/[step].tsx (상황 장면)
+        4) · app/lessonja/[step].tsx (일본어 교재) · app/scene/[id]/index.tsx · app/scene/[id]/[step].tsx (상황 장면)
 
         언제: 단계 화면 열 때 · 같은 과의 다른 단계는 받아 둔 값 그대로 (10분 캐시)
 
@@ -6281,6 +6281,8 @@ paths:
         - debate (Lv.4) = Unit34 lv 4 (Lv4Unit)
 
         - scene = SceneContent (data/situation-content.ts)
+
+        - jaKana · jaPattern · jaFree · jaDebate (일본어 교재, id 레벨 코드 10 ~ 14 · 10-1 · 11-3 · 13-19) = JaLessonContent (data/ja/types.ts) — 앱 타입 kind 는 지금 kana · pattern · free · debate 라 이름 맞추기 필요 (README 정할 것 17)
 
         kind 는 지금 앱이 읽지 않지만 저장 · 검증 · 관리자 웹 편집기용으로 넣어 주세요 (앱은 모르는 필드를 무시해요).
 
@@ -6305,12 +6307,14 @@ paths:
         - app/lesson0/[step].tsx
         - app/lesson/[step].tsx
         - app/lesson34/[step].tsx
+        - app/lessonja/[step].tsx
         - app/scene/[id]/index.tsx
         - app/scene/[id]/[step].tsx
         - components/lesson/**
         - components/lesson34/**
         - components/scene/**
-      x-app-code: api/learn.ts fetchBasicLesson · fetchPatternLesson · fetchUnit34 · fetchSceneContent ·
+      x-app-code: api/learn.ts fetchBasicLesson · fetchPatternLesson · fetchUnit34 · fetchJaLesson · fetchSceneContent ·
+        data/ja/levels.ts getJaLesson · data/ja/lv0.ts … lv34.ts ·
         data/lesson-lv0.ts LV0_01 · LV0_02 · data/lesson-lv1.ts LV1_01 · data/lesson-lv2.ts LV2_01 ·
         data/lesson34-lv3.ts LV3_101 · data/lesson34-lv4.ts LV4_101 · LV4_HW ·
         data/situation-content.ts SCENE_CONTENT
@@ -6355,6 +6359,8 @@ paths:
 
         mine = 내가 수강 중인 교재 (지금은 Lv.1 고정) → 서버가 회원 수강 정보로 계산.
 
+        일본어 칸 (2026-11-29): 표지만 있던 4권 대신 교재 5권 (Lv.0 (0.5 포함) · 1 · 2 · 3 · 4) 이 study 와 같이 와요. 레벨 코드 study.lv 는 영어와 겹치지 않게 10 + 레벨 (10 · 11 · 12 · 13 · 14) — 과 id (/unit/10-3) · 진도 열쇠 · /lessons/{id} 가 모두 이 코드를 써요. 화면 이름은 study.lab ('Lv.0'), study.lang = ja. Lv.0.5 (Part 2) 는 Lv.0 한 권 뒤에 이어 붙여요 (0.5 의 1과 = Lv.0 9과).
+
         백엔드 관계: GET /materials/home (언어별 레벨 묶음 · PDF 교재 카드)과 같은 '교재' 를 원천으로 쓸 수 있지만, 이 화면은 시리즈 · 색 · 레벨 구성(kind) · 과 목록 · 과 요약이 필요하고
 
         /materials 의 quiz-sets(과 = 퀴즈 세트)는 권마다 따로 불러야 해서 그대로는 못 써요 → 새 응답.
@@ -6367,7 +6373,7 @@ paths:
         - components/home/study-map.tsx
         - app/listening.tsx
       x-app-code: api/learn.ts fetchBookShelf · data/library.ts BOOKS ·
-        data/library-lessons.ts STUDY_LEVELS · app/book/[id].tsx TOC_EN · TOC_JA
+        data/library-lessons.ts STUDY_LEVELS · data/ja/levels.ts JA_LEVELS · app/book/[id].tsx TOC_EN · TOC_JA
       responses:
         "200":
           description: OK
@@ -15053,12 +15059,19 @@ components:
       example: pre
     StudyKind:
       type: string
-      description: 레벨 구성 (왕기초 Lv.0 · 패턴형 Lv.1 · 2 · 토픽형 Lv.3 · 토론형 Lv.4)
+      description: >
+        레벨 구성 (왕기초 Lv.0 · 패턴형 Lv.1 · 2 · 토픽형 Lv.3 · 토론형 Lv.4).
+        일본어 교재 (data/ja/steps.ts JaKind): jaBasic (Lv.0) · jaPattern (Lv.1 · 2) · jaFree (Lv.3 프리토크 + 저널) · jaDebate (Lv.4 프리토크 + 디베이트) · jaKana (Lv.0 1 · 2과 히라가나 · 카타카나 — 과 요약의 stepKind 로만 와요)
       enum:
         - basic
         - pattern
         - topic
         - debate
+        - jaBasic
+        - jaPattern
+        - jaFree
+        - jaDebate
+        - jaKana
       example: pattern
     StudyStepId:
       type: string
@@ -15072,7 +15085,15 @@ components:
 
         scene: mis flow bank exq talk ·
 
-        basic (Lv.0): kw puz ours self drill free
+        basic (Lv.0): kw puz ours self drill free ·
+
+        jaKana: kread kmark ksmall kpuz klisten kshiri ·
+
+        jaBasic · jaPattern: jpat jdlg jword jex jact jtalk jquiz jvoc (+ jaPattern 은 jextra) ·
+
+        jaFree: jwarm jjread jdisc jcheck jsample ·
+
+        jaDebate: jwarm jdread jside jdisc jr1 jr2 jshake jfinal
       enum:
         - kw
         - puz
@@ -15347,7 +15368,17 @@ components:
       properties:
         lv:
           type: integer
+          description: 레벨 코드. 영어 0 ~ 4 · 일본어 10 + 레벨 (10 ~ 14)
           example: 1
+        lab:
+          type: string
+          description: 화면에 보이는 레벨 이름 (없으면 'Lv.' + lv) — 일본어 교재는 꼭 보내요
+          example: Lv.0
+        lang:
+          type: string
+          description: 일본어 교재면 ja (없으면 영어)
+          enum:
+            - ja
         series:
           type: string
           example: EVERYDAY ENGLISH
@@ -15418,6 +15449,7 @@ components:
         - $ref: "#/components/schemas/LessonSummaryPattern"
         - $ref: "#/components/schemas/LessonSummaryTopic"
         - $ref: "#/components/schemas/LessonSummaryDebate"
+        - $ref: "#/components/schemas/LessonSummaryJa"
       discriminator:
         propertyName: kind
         mapping:
@@ -15425,6 +15457,7 @@ components:
           pattern: "#/components/schemas/LessonSummaryPattern"
           topic: "#/components/schemas/LessonSummaryTopic"
           debate: "#/components/schemas/LessonSummaryDebate"
+          ja: "#/components/schemas/LessonSummaryJa"
     LessonSummaryBasic:
       type: object
       description: Lv.0 왕기초 — 오늘의 기본 문장 3개 (be동사 · 일반동사 · 조동사)
@@ -15522,6 +15555,46 @@ components:
           example: 콘서트는 휴대폰 금지여야 할까요?
         pdf:
           $ref: "#/components/schemas/LessonPdf"
+    LessonSummaryJa:
+      type: object
+      description: 일본어 교재 과 요약 (data/ja/levels.ts summaryOf) — 머리 글 · 줄 · 과마다 다른 단계 이름
+      required:
+        - kind
+        - head
+        - rows
+        - titles
+      properties:
+        kind:
+          type: string
+          enum:
+            - ja
+        head:
+          type: string
+          description: 요약 카드 머리 ('오늘의 패턴' · '오늘 익힐 글자' · '이번 회차')
+          example: 오늘의 패턴
+        rows:
+          type: array
+          items:
+            type: object
+            required:
+              - p
+              - m
+            properties:
+              p:
+                type: string
+                example: ～は ～です
+              m:
+                type: string
+                example: ~은/는 ~입니다
+        titles:
+          type: object
+          description: 단계 id → 이 과의 교재 활동 이름 (jact · jtalk · jextra). 없는 단계는 기본 이름
+          additionalProperties:
+            type: string
+          example:
+            jact: ACTIVITY 01 · 개념 확인
+        stepKind:
+          $ref: "#/components/schemas/StudyKind"
     LessonPdf:
       type: object
       description: 회차 자료 PDF. 지금 앱은 path(앱에 든 파일)를 써요 → textbookId 로 바꿔 POST
@@ -15604,6 +15677,10 @@ components:
         - $ref: "#/components/schemas/TopicUnitContent"
         - $ref: "#/components/schemas/DebateUnitContent"
         - $ref: "#/components/schemas/SceneLessonContent"
+        - $ref: "#/components/schemas/JaKanaLessonContent"
+        - $ref: "#/components/schemas/JaPatternLessonContent"
+        - $ref: "#/components/schemas/JaFreeUnitContent"
+        - $ref: "#/components/schemas/JaDebateUnitContent"
       discriminator:
         propertyName: kind
         mapping:
@@ -15612,6 +15689,495 @@ components:
           topic: "#/components/schemas/TopicUnitContent"
           debate: "#/components/schemas/DebateUnitContent"
           scene: "#/components/schemas/SceneLessonContent"
+          jaKana: "#/components/schemas/JaKanaLessonContent"
+          jaPattern: "#/components/schemas/JaPatternLessonContent"
+          jaFree: "#/components/schemas/JaFreeUnitContent"
+          jaDebate: "#/components/schemas/JaDebateUnitContent"
+    JaLine:
+      type: array
+      description: 일본어 문장 한 줄 [일본어 (어절 띄어쓰기 · 단어 카드가 띄어쓰기로 나뉘어요), 읽기 (히라가나 · 한자 없으면 ''), 뜻]
+      minItems: 3
+      maxItems: 3
+      items:
+        type: string
+      example:
+        - わたしは キムです。
+        - ""
+        - 저는 김입니다.
+    JaWord:
+      type: array
+      description: 일본어 낱말 [표기, 읽기 (표기가 가나면 ''), 뜻]
+      minItems: 3
+      maxItems: 3
+      items:
+        type: string
+      example:
+        - 学生
+        - がくせい
+        - 학생
+    JaFreeQ:
+      type: object
+      description: Lv.3 · 4 프리토크 질문
+      required:
+        - q
+        - qKo
+        - ex
+        - exKo
+      properties:
+        q:
+          type: string
+        qKo:
+          type: string
+        ex:
+          type: string
+          description: 예시 답
+        exKo:
+          type: string
+    JaKanaLessonContent:
+      type: object
+      description: >
+        일본어 Lv.0 1 · 2과 히라가나 · 카타카나 (data/ja/types.ts JaKanaLesson).
+        ⚠ 앱 타입의 kind 는 지금 'kana' — 영어 콘텐츠와 이름이 겹치지 않게 서버는 jaKana 로 보내 주세요 (앱이 맞출게요).
+      x-gap: 앱 JaKanaLesson.kind = 'kana' → 문서 jaKana (README 정할 것 17)
+      required:
+        - kind
+        - lv
+        - unit
+        - title
+        - titleKo
+        - script
+        - groups
+        - puzzle
+        - shiritori
+      properties:
+        kind:
+          type: string
+          enum:
+            - jaKana
+        lv:
+          type: integer
+          example: 10
+        unit:
+          type: integer
+          example: 1
+        title:
+          type: string
+        titleKo:
+          type: string
+        script:
+          type: string
+          enum:
+            - hira
+            - kata
+        groups:
+          type: array
+          description: 오십음도 · 탁음 · 반탁음 · 요음 · 촉음 · 발음 · 장음 묶음마다 낱말 [가나, 한글 발음, 뜻]
+          items:
+            type: object
+            required:
+              - title
+              - words
+            properties:
+              title:
+                type: string
+              words:
+                type: array
+                items:
+                  $ref: "#/components/schemas/JaWord"
+        puzzle:
+          type: array
+          description: 낱말 퍼즐 단서 [뜻, 정답 가나]
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items:
+              type: string
+        shiritori:
+          type: array
+          description: しりとり 끝말잇기 — 한 줄 = 이어지는 낱말 [가나, 뜻] 목록
+          items:
+            type: array
+            items:
+              type: array
+              minItems: 2
+              maxItems: 2
+              items:
+                type: string
+    JaPatternLessonContent:
+      type: object
+      description: >
+        일본어 Lv.0 (3과 ~) · 0.5 · 1 · 2 패턴 과 (data/ja/types.ts JaPatternLesson). 교재 PDF 값 그대로.
+        ⚠ 앱 타입의 kind 는 지금 'pattern' (영어 PatternLessonContent 와 겹침) → 서버는 jaPattern.
+      x-gap: 앱 JaPatternLesson.kind = 'pattern' → 문서 jaPattern (README 정할 것 17)
+      required:
+        - kind
+        - lv
+        - unit
+        - title
+        - titleKo
+        - patterns
+        - dialogue
+        - words
+        - act
+        - talk
+        - vocab
+      properties:
+        kind:
+          type: string
+          enum:
+            - jaPattern
+        lv:
+          type: integer
+          example: 11
+        unit:
+          type: integer
+          example: 1
+        title:
+          type: string
+        titleKo:
+          type: string
+        patterns:
+          type: array
+          items:
+            type: object
+            required:
+              - p
+              - m
+              - ex
+            properties:
+              p:
+                type: string
+              m:
+                type: string
+              ex:
+                type: array
+                description: 예문 연습 (교재 8개)
+                items:
+                  $ref: "#/components/schemas/JaLine"
+        dialogue:
+          type: object
+          required:
+            - cast
+            - lines
+          properties:
+            cast:
+              type: array
+              items:
+                type: string
+            lines:
+              type: array
+              description: "[인물, 일본어, 읽기, 뜻]"
+              items:
+                type: array
+                minItems: 4
+                maxItems: 4
+                items:
+                  type: string
+        words:
+          type: array
+          description: 오늘의 단어 (Lv.0 · 0.5 12개) · 활동 어휘 (Lv.1 · 2)
+          items:
+            $ref: "#/components/schemas/JaWord"
+        act:
+          type: object
+          description: ACTIVITY 01 (개념 · 오늘의 표현 · 활용 · 한자)
+          required:
+            - title
+            - note
+            - rows
+            - ex
+          properties:
+            title:
+              type: string
+            note:
+              type: string
+            rows:
+              type: array
+              description: "[문제로 보이는 말, 정답, 설명] — 보기는 다른 줄 정답에서 앱이 섞어요"
+              items:
+                type: array
+                minItems: 3
+                maxItems: 3
+                items:
+                  type: string
+            ex:
+              type: array
+              items:
+                $ref: "#/components/schemas/JaLine"
+        talk:
+          type: object
+          required:
+            - title
+            - qs
+          properties:
+            title:
+              type: string
+            qs:
+              type: array
+              items:
+                type: object
+                required:
+                  - q
+                  - qKo
+                  - frame
+                  - ex
+                  - hints
+                properties:
+                  q:
+                    type: string
+                  qKo:
+                    type: string
+                  frame:
+                    type: string
+                    description: 답 틀 (Lv.0 · 0.5, 없으면 '')
+                  ex:
+                    $ref: "#/components/schemas/JaLine"
+                  hints:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/JaWord"
+        extra:
+          type: object
+          description: ACTIVITY 02 (Lv.1 言葉を作ろう · Lv.2 実用表現 + 日本語で言ってみよう)
+          required:
+            - title
+            - note
+            - expr
+            - rows
+          properties:
+            title:
+              type: string
+            note:
+              type: string
+            expr:
+              type: array
+              items:
+                $ref: "#/components/schemas/JaWord"
+            rows:
+              type: array
+              items:
+                $ref: "#/components/schemas/JaLine"
+        vocab:
+          type: array
+          description: 과 끝 단어장
+          items:
+            $ref: "#/components/schemas/JaWord"
+    JaFreeUnitContent:
+      type: object
+      description: >
+        일본어 Lv.3 フリートーク + ジャーナル 한 회차 (data/ja/types.ts JaFreeUnit).
+        ⚠ 앱 타입의 kind 는 지금 'free' → 서버는 jaFree.
+      x-gap: 앱 JaFreeUnit.kind = 'free' → 문서 jaFree (README 정할 것 17)
+      required:
+        - kind
+        - lv
+        - unit
+        - title
+        - titleKo
+        - warm
+        - discuss
+        - journal
+      properties:
+        kind:
+          type: string
+          enum:
+            - jaFree
+        lv:
+          type: integer
+          example: 13
+        unit:
+          type: integer
+          example: 19
+        title:
+          type: string
+        titleKo:
+          type: string
+        warm:
+          type: array
+          items:
+            $ref: "#/components/schemas/JaFreeQ"
+        discuss:
+          type: array
+          items:
+            $ref: "#/components/schemas/JaFreeQ"
+        journal:
+          type: object
+          required:
+            - title
+            - titleKo
+            - lines
+            - expr
+            - check
+            - think
+          properties:
+            title:
+              type: string
+            titleKo:
+              type: string
+            lines:
+              type: array
+              description: 본문 [일본어, 뜻]
+              items:
+                type: array
+                minItems: 2
+                maxItems: 2
+                items:
+                  type: string
+            expr:
+              type: array
+              description: 今日の表現 [표현, 읽기, 뜻, 예문]
+              items:
+                type: array
+                minItems: 4
+                maxItems: 4
+                items:
+                  type: string
+            check:
+              type: array
+              description: 内容確認 [질문, 정답, 오답 보기 2개]
+              items:
+                type: array
+                minItems: 3
+                maxItems: 3
+                prefixItems:
+                  - type: string
+                  - type: string
+                  - type: array
+                    items:
+                      type: string
+            think:
+              type: array
+              items:
+                type: string
+    JaSide:
+      type: object
+      description: 디베이트 입장 하나
+      required:
+        - t
+        - ko
+        - args
+      properties:
+        t:
+          type: string
+        ko:
+          type: string
+        args:
+          type: array
+          items:
+            type: string
+    JaDebateUnitContent:
+      type: object
+      description: >
+        일본어 Lv.4 フリートーク + ディベート 한 회차 (data/ja/types.ts JaDebateUnit).
+        ⚠ 앱 타입의 kind 는 지금 'debate' (영어 DebateUnitContent 와 겹침) → 서버는 jaDebate.
+      x-gap: 앱 JaDebateUnit.kind = 'debate' → 문서 jaDebate (README 정할 것 17)
+      required:
+        - kind
+        - lv
+        - unit
+        - title
+        - titleKo
+        - warm
+        - discuss
+        - debate
+      properties:
+        kind:
+          type: string
+          enum:
+            - jaDebate
+        lv:
+          type: integer
+          example: 14
+        unit:
+          type: integer
+          example: 19
+        title:
+          type: string
+        titleKo:
+          type: string
+        warm:
+          type: array
+          items:
+            $ref: "#/components/schemas/JaFreeQ"
+        discuss:
+          type: array
+          items:
+            $ref: "#/components/schemas/JaFreeQ"
+        debate:
+          type: object
+          required:
+            - q
+            - qKo
+            - lines
+            - expr
+            - A
+            - B
+            - rounds
+            - shakeA
+            - shakeB
+            - final
+            - vocabA
+            - vocabB
+          properties:
+            q:
+              type: string
+            qKo:
+              type: string
+            lines:
+              type: array
+              description: 本文 [일본어, 뜻]
+              items:
+                type: array
+                minItems: 2
+                maxItems: 2
+                items:
+                  type: string
+            expr:
+              type: array
+              items:
+                $ref: "#/components/schemas/JaWord"
+            A:
+              $ref: "#/components/schemas/JaSide"
+            B:
+              $ref: "#/components/schemas/JaSide"
+            rounds:
+              type: array
+              items:
+                type: object
+                required:
+                  - t
+                  - rule
+                  - frames
+                properties:
+                  t:
+                    type: string
+                  rule:
+                    type: string
+                  frames:
+                    type: array
+                    items:
+                      type: string
+            shakeA:
+              type: array
+              items:
+                type: string
+            shakeB:
+              type: array
+              items:
+                type: string
+            final:
+              type: array
+              items:
+                type: string
+            vocabA:
+              type: array
+              items:
+                $ref: "#/components/schemas/JaWord"
+            vocabB:
+              type: array
+              items:
+                $ref: "#/components/schemas/JaWord"
     BasicLessonContent:
       type: object
       description: >

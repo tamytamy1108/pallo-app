@@ -12,7 +12,7 @@ import { BackButton } from '@/components/ui/back-button';
 import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
 import { LessonSheet } from '@/components/library/lesson-sheet';
-import { openStep } from '@/components/library/open-step';
+import { openStep, preloadLesson } from '@/components/library/open-step';
 import { StepPopup } from '@/components/library/step-popup';
 import { ListenCard, UnitHero, UnitSummary } from '@/components/library/unit-parts';
 import { Raised } from '@/components/ui/raised';
@@ -85,7 +85,19 @@ function UnitBody({ L, ls }: { L: StudyLevel; ls: Lesson }) {
         <StageTabs stage={stage} counts={STAGES.map((k) => `${doneIn(k)}/${steps[k].length}`)} onStage={setStage} />
         <View style={styles.steps}>
           {list.map((s, i) => (
-            <StepCard key={s.id} L={L} ls={ls} s={s} i={i} stage={stage} next={s.id === nextId} onPress={() => setPop({ s, i })} />
+            <StepCard
+              key={s.id}
+              L={L}
+              ls={ls}
+              s={s}
+              i={i}
+              stage={stage}
+              next={s.id === nextId}
+              onPress={() => {
+                preloadLesson(L.lv);
+                setPop({ s, i });
+              }}
+            />
           ))}
         </View>
       </ScrollView>

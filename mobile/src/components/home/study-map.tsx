@@ -8,7 +8,7 @@ import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { bookShelfQuery } from '@/api/queries';
 import { lockedChapter } from '@/components/common/trial-guide';
 import { pickIsland, setLib } from '@/components/library/library-state';
-import { lessonBase } from '@/components/library/open-step';
+import { lessonBase, preloadLesson } from '@/components/library/open-step';
 import { Pressable } from '@/components/ui/pressable';
 import { XmasBackLayer, XmasGarland } from '@/components/home/christmas';
 import { CurrentFx, NodeHop, Rider } from '@/components/home/map-current';
@@ -220,7 +220,7 @@ export function StudyMap() {
     setPopIdx(null);
     if (!(OPEN_UNITS[LV] ?? []).includes(lesson)) {
       showToast(`${M.chipLabel(lesson)}는 교재가 들어오면 열려요`);
-      return;
+      return false;
     }
     if (mode === 'restart') clearPos(stepKey(LV, lesson, step.id));
     setLastStep(LV, lesson, step.id);
@@ -373,7 +373,13 @@ export function StudyMap() {
                           <CurrentFx />
                         </View>
                       )}
-                      <Pressable onPress={() => setPopIdx(n.i)} accessibilityRole="button" accessibilityLabel={`${stage.label} ${step.title}${isDoneStep ? ', 완료' : ''}`}>
+                      <Pressable
+                        onPress={() => {
+                          preloadLesson(LV);
+                          setPopIdx(n.i);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${stage.label} ${step.title}${isDoneStep ? ', 완료' : ''}`}>
                         {({ pressed }) => (
                           <NodeHop on={isCur && !pressed} style={{ width: size, height: size + 5 }}>
                             <View
@@ -440,7 +446,7 @@ export function StudyMap() {
         kicker={popIdx !== null ? `${STAGES[M.stageOf(popIdx)].label} · ${M.stageOf(popIdx) + 1}-${M.steps.slice(0, popIdx).filter((s) => s.stage === M.steps[popIdx].stage).length + 1}` : ''}
         stepKeyText={popStep ? stepKey(LV, lesson, popStep.id) : ''}
         onClose={() => setPopIdx(null)}
-        onGo={(mode) => popIdx !== null && go(popIdx, mode)}
+        onGo={(mode) => (popIdx !== null ? go(popIdx, mode) : false)}
       />
       {/* 스터디 맵 · Lv 칩: 레벨 바꾸기 */}
       <Sheet open={lvOpen} onClose={() => setLvOpen(false)} title="스터디 맵 레벨" label="스터디 맵 레벨 바꾸기">

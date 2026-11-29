@@ -19,7 +19,7 @@ import { isDone, stepKey, useDoneCount, useSavedPos } from '@/state/progress';
 import { useCloseOnBlur } from '@/lib/use-close-on-blur';
 
 import { levelDoneCount, sceneDone } from './library-state';
-import { openScene, openStep } from './open-step';
+import { openScene, openStep, preloadLesson } from './open-step';
 import { StepPopup } from './step-popup';
 
 const LOCK_LINE = '#B9B2A3';
@@ -148,6 +148,7 @@ function ContinueCard({ L }: { L: StudyLevel }) {
       <Pressable
         onPress={() => {
           sfx('tap');
+          preloadLesson(L.lv);
           setPop(true);
         }}
         accessibilityRole="button"
