@@ -10,7 +10,7 @@ export const BIZ_SCENES: Record<string, SceneContent> = {
       ["Let’s move on to the next item.","다음 안건으로 넘어가죠.","We’re running out of time. Let’s move on to the next item."],
     ],
     rp: {
-      who: "Ms. Kim", c: "#1F4E79", title: "출시 일정 회의", intro: "티파니 팀과 앱 출시 일정을 정하는 회의예요. 내 의견을 말하고, 동의하거나 다른 생각을 덧붙여 보세요.",
+      who: "Ms. Lee", c: "#1F4E79", title: "출시 일정 회의", intro: "티파니 팀과 앱 출시 일정을 정하는 회의예요. 내 의견을 말하고, 동의하거나 다른 생각을 덧붙여 보세요.",
       lines: [
         ["So, we’re thinking of launching the app in March. What do you think?","그래서 3월에 앱을 출시하려고 해요. 어떻게 생각하세요?"],
         ["I see. Why do you think April is better?","그렇군요. 왜 4월이 더 낫다고 보세요?"],
@@ -264,7 +264,7 @@ export const BIZ_SCENES: Record<string, SceneContent> = {
       ["Thank you for your attention.","들어 주셔서 감사해요.","That’s all from me. Thank you for your attention."],
     ],
     rp: {
-      who: "Ms. Kim", c: "#2E3A87", title: "발표 후 질문", intro: "티파니 팀 앞에서 출시 계획 발표를 마쳤어요. 이어지는 질문에 차분히 답해 보세요.",
+      who: "Ms. Lee", c: "#2E3A87", title: "발표 후 질문", intro: "티파니 팀 앞에서 출시 계획 발표를 마쳤어요. 이어지는 질문에 차분히 답해 보세요.",
       lines: [
         ["Thanks for the presentation. Can I ask a question?","발표 감사해요. 질문해도 될까요?"],
         ["How will you measure the success of the launch?","출시 성공은 어떻게 측정할 건가요?"],
