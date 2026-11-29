@@ -21,7 +21,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
-import { STAGES, STAGE_COLOR, STAGE_KO, STUDY_STEPS, findLevel, parseUnitId, stepTitle, unitId, type StageKey, type Step, type StudyLevel, type Lesson } from '@/data/library';
+import { STAGES, STAGE_COLOR, STAGE_KO, findLevel, levelLabel, stepsOf, parseUnitId, stepTitle, unitId, type StageKey, type Step, type StudyLevel, type Lesson } from '@/data/library';
 import { sfx } from '@/lib/feedback';
 import { isDone, stepKey, useDoneCount, useIsDone, useSavedPos } from '@/state/progress';
 import { ChapterGate } from '@/components/common/member-lock';
@@ -63,7 +63,7 @@ function UnitBody({ L, ls }: { L: StudyLevel; ls: Lesson }) {
   const endPad = useScrollEndPad();
   const pull = usePullRefresh();
   useDoneCount(`${L.lv}:${ls.no}:`);
-  const steps = STUDY_STEPS[L.kind];
+  const steps = stepsOf(L, ls);
   const doneIn = (k: StageKey) => steps[k].filter((s) => isDone(stepKey(L.lv, ls.no, s.id))).length;
   // 처음 열면 아직 남은 단계가 있는 구역부터
   const [stage, setStage] = useState<StageKey>(() => STAGES.find((k) => doneIn(k) < steps[k].length) ?? 'post');
@@ -77,7 +77,7 @@ function UnitBody({ L, ls }: { L: StudyLevel; ls: Lesson }) {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <Stack.Screen options={SCREEN.push} />
-      <TopBar title={`LV.${L.lv} ${L.series}`} onList={() => setSheet(true)} />
+      <TopBar title={`${levelLabel(L).toUpperCase()} ${L.series}`} onList={() => setSheet(true)} />
       <ScrollView {...pull.scrollProps} contentContainerStyle={[styles.body, { paddingBottom: endPad }]}>
         <UnitHero L={L} ls={ls} />
         <UnitSummary L={L} ls={ls} />

@@ -9,7 +9,7 @@ import { toSituationMaps, type MapRow } from '@/data/maps';
 
 import { fetchSignupOptions } from './auth';
 import type { PageParams } from './client';
-import { fetchBasicLesson, fetchBookShelf, fetchPatternLesson, fetchSceneContent, fetchSituationMaps, fetchUnit34, lessonContentId } from './learn';
+import { fetchBasicLesson, fetchBookShelf, fetchJaLesson, fetchPatternLesson, fetchSceneContent, fetchSituationMaps, fetchUnit34, lessonContentId } from './learn';
 import { fetchLaunchPopups, fetchLoungeHighlights, fetchNotice, fetchNotices, fetchTodaySessions, fetchUnreadNotificationCount } from './home';
 import { fetchMyAvatar } from './avatar';
 import { fetchMyBadges, fetchUnseenBadges } from './badges';
@@ -282,6 +282,10 @@ export const basicLessonQuery = (unit: number) =>
 /** 18 /lessons/:id — Lv.1 · 2 한 과 */
 export const patternLessonQuery = (lv: number, unit: number) =>
   queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, unit)), queryFn: ({ signal }) => fetchPatternLesson(lv, unit, { signal }), staleTime: CONTENT_STALE_MS });
+
+/** 18 /lessons/:id — 일본어 교재 한 과 (레벨 코드 10 ~) */
+export const jaLessonQuery = (lv: number, unit: number) =>
+  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, unit)), queryFn: ({ signal }) => fetchJaLesson(lv, unit, { signal }), staleTime: CONTENT_STALE_MS });
 
 /** 18 /lessons/:id — Lv.3 · 4 한 회차 */
 export const unit34Query = (lv: 3 | 4, no: number) =>

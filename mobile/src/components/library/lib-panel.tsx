@@ -10,7 +10,7 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { STAGES, STAGE_COLOR, STAGE_KO, STUDY_STEPS, noLabel, sceneId, sceneOpen, unitId, type Book, type Lesson, type Scene, type SituationMap, type StudyLevel } from '@/data/library';
+import { STAGES, STAGE_COLOR, STAGE_KO, isSessionKind, lessonName, noLabel, stepsOf, sceneId, sceneOpen, unitId, type Book, type Lesson, type Scene, type SituationMap, type StudyLevel } from '@/data/library';
 import { SCENE_STEPS, sceneStepKey } from '@/data/situation';
 import { sfx } from '@/lib/feedback';
 import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
@@ -137,7 +137,7 @@ export function EmptyBlock({ title, sub, button, onPress }: { title: string; sub
 /** '스터디 맵 이어서': 홈 스터디 맵과 같은 지금 과(1과) · 하던 단계 팝업 (프로토타입 resumeStudy) */
 function ContinueCard({ L }: { L: StudyLevel }) {
   const ls = L.lessons[0];
-  const steps = STAGES.flatMap((k) => STUDY_STEPS[L.kind][k].map((s, i) => ({ ...s, stage: k, i })));
+  const steps = STAGES.flatMap((k) => stepsOf(L, ls)[k].map((s, i) => ({ ...s, stage: k, i })));
   const count = useDoneCount(`${L.lv}:${ls.no}:`);
   const cur = steps.find((s) => !isDone(stepKey(L.lv, ls.no, s.id))) ?? steps[0];
   const pos = useSavedPos(stepKey(L.lv, ls.no, cur.id));
@@ -155,7 +155,7 @@ function ContinueCard({ L }: { L: StudyLevel }) {
         <View style={styles.contT}>
           <PText style={styles.contSmall}>스터디 맵 이어서</PText>
           <PText style={styles.contB} numberOfLines={1}>
-            {ls.no}과 {ls.title} · {count}/{steps.length}
+            {lessonName(L, ls)} · {count}/{steps.length}
           </PText>
         </View>
         <Chevron color={Colors.ink} />
@@ -188,10 +188,10 @@ function LessonRow({ L, ls }: { L: StudyLevel; ls: Lesson }) {
               {ls.pats ? ls.pats.join(' · ') : ls.sub}
             </PText>
             <View style={styles.prog}>
-              {STAGES.filter((k) => STUDY_STEPS[L.kind][k].length).map((k) => (
+              {STAGES.filter((k) => stepsOf(L, ls)[k].length).map((k) => (
                 <View key={k} style={styles.progItem}>
                   <PText style={styles.progText}>{STAGE_KO[k]}</PText>
-                  {STUDY_STEPS[L.kind][k].map((s) => (
+                  {stepsOf(L, ls)[k].map((s) => (
                     <View key={s.id} style={[styles.dot, isDone(stepKey(L.lv, ls.no, s.id)) && { backgroundColor: STAGE_COLOR[k] }]} />
                   ))}
                 </View>
@@ -290,7 +290,7 @@ function MemberRow({ no, title, sub, onPress }: { no: string; title: string; sub
 /** 교재 첫 과를 다 끝냈는지 (비회원 '다음 챕터' 권유) */
 const levelFirstDone = (L: StudyLevel) => {
   const first = L.lessons[0];
-  return !!first && STAGES.flatMap((k) => STUDY_STEPS[L.kind][k]).every((st) => isDone(stepKey(L.lv, first.no, st.id)));
+  return !!first && STAGES.flatMap((k) => stepsOf(L, first)[k]).every((st) => isDone(stepKey(L.lv, first.no, st.id)));
 };
 
 export function Chevron({ color = Colors.inkSub, size = 18 }: { color?: string; size?: number }) {
@@ -302,7 +302,7 @@ export function Chevron({ color = Colors.inkSub, size = 18 }: { color?: string; 
 }
 
 /** 레벨 진도 '0/20과' (3D 이름표) */
-export const levelProgress = (L: StudyLevel) => `${levelDoneCount(L)}/${L.total ?? L.lessons.length}${L.kind === 'pattern' || L.kind === 'basic' ? '과' : '회'}`;
+export const levelProgress = (L: StudyLevel) => `${levelDoneCount(L)}/${L.total ?? L.lessons.length}${isSessionKind(L.kind) ? '회' : '과'}`;
 
 const styles = StyleSheet.create({
   card: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, padding: 14, gap: 12 },

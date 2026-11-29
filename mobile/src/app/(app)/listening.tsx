@@ -21,7 +21,7 @@ import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
-import { findLevel, lessonName, listenItemsOf, listenItemsOfLevel, listenItemsOfMap, parseUnitId, type ListenItem } from '@/data/library';
+import { findLevel, lessonName, levelLabel, listenItemsOf, listenItemsOfLevel, listenItemsOfMap, parseUnitId, type ListenItem } from '@/data/library';
 import { findScene, localSceneListenItems } from '@/data/situation';
 import { sfx } from '@/lib/feedback';
 import { toggleExpression, useSavedExpressions } from '@/state/expressions';
@@ -48,7 +48,7 @@ function useSource() {
     }
     if (p.level) {
       const L = shelf && findLevel(shelf, Number(p.level));
-      return { title: L ? `Lv.${L.lv} ${L.series}` : '', items: L ? listenItemsOfLevel(L) : [] };
+      return { title: L ? `${levelLabel(L)} ${L.series}` : '', items: L ? listenItemsOfLevel(L) : [] };
     }
     if (p.map) {
       const m = maps?.find((x) => x.id === p.map);

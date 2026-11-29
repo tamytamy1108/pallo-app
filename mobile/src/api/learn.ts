@@ -2,6 +2,8 @@
  * 학습 API (api-inventory 16 · 17 · 18). 가짜 서버 값은 data/maps · data/library* · data/lessons* · data/situation-content 에 있어요.
  * 진도 · 저장 · 완료(19 ~ 22) · 표현함(29) · 설정(30)은 아직 state/* 를 그대로 써요 (docs/frontend/api-layer.md 체크리스트).
  */
+import { getJaLesson } from '@/data/ja/levels';
+import type { JaLessonContent } from '@/data/ja/types';
 import { getLesson0, type Lesson0 } from '@/data/lesson-lv0';
 import { getLesson, type LessonData } from '@/data/lessons';
 import { findUnit34, type Unit34 } from '@/data/lessons34';
@@ -70,6 +72,17 @@ export function fetchUnit34(lv: 3 | 4, no: number, { signal }: Opts = {}): Promi
       return u;
     });
   return http.get(lessonPath(lessonContentId(lv, no)), { signal });
+}
+
+/** 18 GET /lessons/:id — 일본어 교재 한 과 (id = '레벨 코드-과' · 10-3 · 10.5-1 · 13-19). 없으면 ApiError(404 · isNotFound) */
+export function fetchJaLesson(lv: number, unit: number, { signal }: Opts = {}): Promise<JaLessonContent> {
+  if (apiConfig.useMock)
+    return mock('lesson', () => {
+      const D = getJaLesson(lv, unit);
+      if (!D) throw mockNotFound();
+      return D;
+    });
+  return http.get(lessonPath(lessonContentId(lv, unit)), { signal });
 }
 
 /** 18 GET /lessons/:id — 상황 장면 콘텐츠 (표현 · 롤플레이 · Bank · 퀴즈). id = 맵 데이터 장면 줄의 contentId */

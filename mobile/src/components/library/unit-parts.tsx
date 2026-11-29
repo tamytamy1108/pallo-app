@@ -8,7 +8,7 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import type { Lesson, Pdf, StudyLevel } from '@/data/library';
+import { levelLabel, type Lesson, type Pdf, type StudyLevel } from '@/data/library';
 import { sfx } from '@/lib/feedback';
 
 /** 교재 표지 (프로토타입 .mini-cover) — 과 화면은 76×102, 교재 소개는 110 폭 */
@@ -36,11 +36,11 @@ export function MiniCover({ color, n, l, s, width = 76, jp = false }: { color: s
 
 /** 위 머리: 표지 + LESSON 01 · 제목 · 한 줄 이야기 (프로토타입 .st-hero) */
 export function UnitHero({ L, ls }: { L: StudyLevel; ls: Lesson }) {
-  const kick = L.kind === 'topic' || ls.no >= 100 ? `SESSION #${ls.no}` : `LESSON ${String(ls.no).padStart(2, '0')}`;
+  const kick = L.kind === 'topic' || ls.no >= 100 ? `SESSION #${ls.no}` : L.kind === 'jaFree' || L.kind === 'jaDebate' ? `UNIT ${ls.no}` : `LESSON ${String(ls.no).padStart(2, '0')}`;
   return (
     <View style={styles.hero}>
       <Raised radius={8} style={styles.coverShadow}>
-        <MiniCover color={L.c} n="PALLO" l={`Lv.${L.lv}`} s={L.series} />
+        {L.lang === 'ja' ? <MiniCover color={L.c} n={L.series} l={levelLabel(L)} jp /> : <MiniCover color={L.c} n="PALLO" l={levelLabel(L)} s={L.series} />}
       </Raised>
       <View style={styles.heroT}>
         <PText style={styles.kick}>{kick}</PText>
@@ -78,7 +78,9 @@ export function UnitSummary({ L, ls }: { L: StudyLevel; ls: Lesson }) {
   const rows: [string, string][] =
     d.kind === 'basic'
       ? d.bases.map((b) => [b.p, b.m])
-      : d.kind === 'pattern'
+      : d.kind === 'ja'
+        ? d.rows.map((r) => [r.p, r.m])
+        : d.kind === 'pattern'
         ? d.patterns.map((p) => [p.p, p.m])
         : d.kind === 'topic'
           ? [
@@ -89,11 +91,11 @@ export function UnitSummary({ L, ls }: { L: StudyLevel; ls: Lesson }) {
               [`FREE TALK · ${ls.title}`, '질문 5 · SAY IT BETTER 5'],
               [d.q, d.qKo],
             ];
-  const pdf = d.kind === 'pattern' || d.kind === 'basic' ? undefined : d.pdf;
+  const pdf = d.kind === 'topic' || d.kind === 'debate' ? d.pdf : undefined;
   return (
     <Raised radius={22} style={styles.tight}>
       <View style={styles.sum}>
-        <PText style={styles.sumH}>{L.kind === 'basic' ? '오늘의 기본 문장' : L.kind === 'pattern' ? '오늘의 패턴' : '이번 회차'}</PText>
+        <PText style={styles.sumH}>{d.kind === 'ja' ? d.head : L.kind === 'basic' ? '오늘의 기본 문장' : L.kind === 'pattern' ? '오늘의 패턴' : '이번 회차'}</PText>
         {rows.map(([b, s], i) => (
           <View key={i} style={styles.pl}>
             <View style={styles.plI}>

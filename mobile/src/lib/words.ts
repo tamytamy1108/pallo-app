@@ -7,7 +7,7 @@ export const normalize = (s: string) =>
   s
     .toLowerCase()
     .replace(/[’‘]/g, "'")
-    .replace(/[^a-z0-9' ]+/g, ' ')
+    .replace(/[^a-z0-9' \u3005\u3040-\u30ff\u3400-\u9fff]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 

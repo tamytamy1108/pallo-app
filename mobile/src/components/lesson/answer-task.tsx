@@ -15,6 +15,7 @@ import { GOOD_REACTIONS, pickOne, type AnswerTask as Task } from '@/data/lessons
 import { haptic, sfx } from '@/lib/feedback';
 import { SPEECH_PROBLEM_TEXT } from '@/lib/speech';
 import { getStepData, setStepData } from '@/state/progress';
+import { studyLangKo } from '@/lib/study-lang';
 
 /**
  * 질문에 답하기 (프로토타입 TKV.answer): 질문 듣기 · 예시 답 → 말하기(기본) · 단어 카드 · 쓰기로 내 답.
@@ -121,7 +122,7 @@ export function AnswerTask({ task }: { task: Task }) {
             <PText style={styles.saidText}>{text}</PText>
           </View>
         ) : (
-          <GrowInput value={draft} onChangeText={setDraft} multiline placeholder="영어로 내 이야기를 적어 보세요" placeholderTextColor="#A39C8E" style={styles.ta} autoCapitalize="sentences" accessibilityLabel="내 답" />
+          <GrowInput value={draft} onChangeText={setDraft} multiline placeholder={`${studyLangKo()}로 내 이야기를 적어 보세요`} placeholderTextColor="#A39C8E" style={styles.ta} autoCapitalize="sentences" accessibilityLabel="내 답" />
         )}
       </View>
     </TaskLayout>

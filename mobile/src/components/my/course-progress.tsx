@@ -12,7 +12,7 @@ import { todayMark } from '@/components/ui/today-mark';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { MY_TEAMS, teamWeekdays, type Team } from '@/data/account';
-import { lessonName, STAGES, STUDY_STEPS, unitId, type Lesson, type StudyLevel } from '@/data/library';
+import { isSessionKind, lessonName, levelLabel, STAGES, stepsOf, unitId, type Lesson, type StudyLevel } from '@/data/library';
 import { MY_BOOK } from '@/data/mock';
 import { useMe } from '@/state/me';
 import { sfx } from '@/lib/feedback';
@@ -33,7 +33,7 @@ function classSchedule(L: StudyLevel, lessons: Lesson[]) {
   return { weeks: Math.ceil(lessons.length / WEEK_LESSONS), nowWeek: at >= 0 ? Math.floor(at / WEEK_LESSONS) + 1 : 1 };
 }
 
-const stepsPerLesson = (L: StudyLevel) => STAGES.reduce((n, s) => n + STUDY_STEPS[L.kind][s].length, 0);
+const stepsPerLesson = (L: StudyLevel) => STAGES.reduce((n, s) => n + stepsOf(L)[s].length, 0);
 
 /** 차례대로 놓인 과 (번호 순 · total 까지) */
 const orderedLessons = (L: StudyLevel) => [...L.lessons].sort((a, b) => a.no - b.no).slice(0, L.total ?? L.lessons.length);
@@ -185,7 +185,7 @@ function CourseBody({ onClose, L, lessons, steps }: { onClose: () => void; L: St
     <>
       <View style={[styles.hero, { backgroundColor: L.c }]}>
         <PText style={styles.heroK}>
-          Lv.{L.lv} · {lessons.length}{L.kind === 'pattern' || L.kind === 'basic' ? '과' : '회'} · {weeks}주 과정
+          {levelLabel(L)} · {lessons.length}{isSessionKind(L.kind) ? '회' : '과'} · {weeks}주 과정
         </PText>
         <PText style={styles.heroT}>{L.series}</PText>
         <PText style={styles.heroS}>

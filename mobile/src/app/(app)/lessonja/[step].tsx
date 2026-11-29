@@ -1,0 +1,108 @@
+import { useQuery } from '@tanstack/react-query';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
+import { apiErrorMessage, isNotFound } from '@/api/errors';
+import { jaLessonQuery } from '@/api/queries';
+import { ChapterGate } from '@/components/common/member-lock';
+import { Celebrate } from '@/components/lesson/celebrate';
+import { TaskRunner } from '@/components/lesson/task-runner';
+import { leaveLesson, useStepFinish, zoneEndOf } from '@/components/lesson/use-step-finish';
+import { Screen } from '@/components/screen';
+import { SafeAreaView } from '@/components/ui/safe-area';
+import { ErrorState, LoadingState } from '@/components/ui/state-view';
+import { PText } from '@/components/ui/text';
+import { Colors } from '@/constants/theme';
+import { JA_LEVELS, jaDefsFor } from '@/data/ja/levels';
+import type { JaStepDef } from '@/data/ja/steps';
+import { jaTasks } from '@/data/ja/tasks';
+import type { JaLessonContent } from '@/data/ja/types';
+import { setStudyLang } from '@/lib/study-lang';
+import { setLastStep, stepKey } from '@/state/progress';
+
+/**
+ * 일본어 교재 레슨 화면. 주소: /lessonja/[step]?lv=10&unit=3 (레벨 코드 · data/ja/levels JA_LV)
+ * 영어 레슨과 같은 진행기(TaskRunner) — 짝 맞추기 · 고르기 · 단어 카드 · 순서 맞추기 · 역할 연기 · 질문에 답하기.
+ * 화면이 열려 있는 동안 공부 언어 = 일본어 (음성 인식 ja-JP · 따라 말하기는 카드로 · 일본어 목소리).
+ * 과 콘텐츠는 18 `GET /lessons/:레벨코드-과` 로 받아요.
+ */
+function LessonJaScreen() {
+  const p = useLocalSearchParams<{ step: string; lv?: string; unit?: string; resume?: string }>();
+  const lv = Number(p.lv ?? 10) || 10;
+  const unit = Number(p.unit ?? 1) || 1;
+  const q = useQuery(jaLessonQuery(lv, unit));
+  useEffect(() => {
+    setStudyLang('ja');
+    return () => setStudyLang('en');
+  }, []);
+  if (q.isPending) return <LessonState><LoadingState /></LessonState>;
+  if (q.isError && !isNotFound(q.error))
+    return (
+      <LessonState>
+        <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
+      </LessonState>
+    );
+  const D = q.data;
+  const defs = D ? jaDefsFor(D) : [];
+  const step = defs.find((s) => s.id === p.step);
+  if (!D || !step) {
+    return (
+      <Screen title="준비 중">
+        <PText>교재 데이터가 들어오면 열려요.</PText>
+      </Screen>
+    );
+  }
+  return (
+    <GestureHandlerRootView style={styles.flex}>
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <StepScreen key={`${lv}:${unit}:${step.id}`} D={D} step={step} defs={defs} resume={p.resume === 'resume' || p.resume === 'restart' ? p.resume : undefined} />
+      </SafeAreaView>
+    </GestureHandlerRootView>
+  );
+}
+
+function LessonState({ children }: { children: ReactNode }) {
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      {children}
+    </SafeAreaView>
+  );
+}
+
+function StepScreen({ D, step, defs, resume }: { D: JaLessonContent; step: JaStepDef; defs: JaStepDef[]; resume?: 'resume' | 'restart' }) {
+  const { finish, cel, goHome, goNext, goNextUnit } = useStepFinish(D.lv, D.unit, step, defs);
+  const skey = stepKey(D.lv, D.unit, step.id);
+  useEffect(() => setLastStep(D.lv, D.unit, step.id), [D.lv, D.unit, step.id]);
+  const tasks = useMemo(() => jaTasks(D, step.id, `${skey}:answers`), [D, step.id, skey]);
+  const lab = JA_LEVELS.find((L) => L.lv === D.lv)?.lab ?? '';
+  const unitName = D.kind === 'free' || D.kind === 'debate' ? `UNIT ${D.unit}` : `${D.unit}과`;
+  if (!tasks.length)
+    return (
+      <Screen title="준비 중">
+        <PText>이 단계는 교재 데이터가 들어오면 열려요.</PText>
+      </Screen>
+    );
+  return (
+    <>
+      <TaskRunner skey={skey} kick={step.t} tasks={tasks} source={`일본어 ${lab} ${unitName} · ${step.t}`} resume={resume} onDone={(s) => finish(s)} onLeave={leaveLesson} zoneEnd={zoneEndOf(D.lv, D.unit, step, defs)} />
+      {cel ? <Celebrate visible result={cel.result} onHome={goHome} onNext={goNext} onNextUnit={goNextUnit} /> : null}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.cream },
+});
+
+/** 비회원은 맵마다 첫 챕터만 (components/common/member-lock ChapterGate) */
+export default function LessonJaScreenGate() {
+  const no = Number(useLocalSearchParams<{ unit?: string }>().unit ?? 1);
+  return (
+    <ChapterGate no={no} label={`${no}과`}>
+      <LessonJaScreen />
+    </ChapterGate>
+  );
+}
