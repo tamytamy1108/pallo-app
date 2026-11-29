@@ -6,7 +6,15 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, Path, Ra
 import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
 
-import { at, Glow, HeroImg, HERO, INK, Layer, LINE, rng, Twinkle, useClock, useFrame, type SceneBox, type SceneProgress } from './kit';
+import { at, Glow, HeroImg, HERO, INK, Layer, LINE, mixPalettes, rng, Twinkle, useClock, useFrame, type SceneBox, type SceneProgress } from './kit';
+
+/** 우주 하늘 (위 · 가운데 · 아래): 과마다 남색 → 보라 성운 → 청록 은하 → 자홍 성운 */
+const SPACE_SKY = [
+  ['#110E24', '#272150', '#3B3561'],
+  ['#1C0B33', '#3E1A66', '#5E2E80'],
+  ['#04172A', '#0C3A58', '#1D5F74'],
+  ['#24071F', '#55124A', '#8A2C5E'],
+];
 
 const LIFT = Easing.bezierFn(0.45, 0, 0.3, 1);
 const OUT = Easing.bezierFn(0.16, 1, 0.3, 1);
@@ -42,6 +50,7 @@ export function SpaceScene({ box, prog }: { box: SceneBox; prog: SceneProgress }
   const float = useClock(6000, { rest: 0 });
 
   const padY = Y(366);
+  const sky = useMemo(() => mixPalettes(prog.p, [0, 0.33, 0.66, 1], SPACE_SKY), [prog.p]);
   const heroW = S(120);
   const heroH = heroW * HERO.coral.ratio;
   const hoverTop = Y(110);
@@ -57,9 +66,9 @@ export function SpaceScene({ box, prog }: { box: SceneBox; prog: SceneProgress }
       <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id="spaceBg" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#110E24" />
-            <Stop offset="0.6" stopColor="#272150" />
-            <Stop offset="1" stopColor="#3B3561" />
+            <Stop offset="0" stopColor={sky[0]} />
+            <Stop offset="0.6" stopColor={sky[1]} />
+            <Stop offset="1" stopColor={sky[2]} />
           </LinearGradient>
           <RadialGradient id="nebPink" cx="50%" cy="50%" r="50%">
             <Stop offset="0" stopColor="#F28CB1" stopOpacity={0.28} />

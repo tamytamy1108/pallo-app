@@ -197,7 +197,6 @@ export function Celebrate({
   const session = tier === 'session';
   const bigShow = session && !course.prog.short;
   const quick = session && course.prog.short;
-  const milestone = bigShow && course.known ? (course.prog.i >= course.prog.n ? `마지막 ${unitWord}!` : `${course.prog.i}${unitWord} 달성!`) : '';
   // 짧은 회차 완료는 글자 · 보상 · 버튼이 빨리 (0.12 · 0.26 · 0.38초)
   const D = quick ? { words: 120, rewards: 260, acts: 380 } : { words: 380, rewards: 650, acts: 850 };
   // 단계 완료만 크림 화면 안 무대 칸 (지금 어디 바 없이) · 나머지는 화면 전체 + 지금 어디 바
@@ -232,7 +231,7 @@ export function Celebrate({
     <LayerModal visible={visible} animationType="fade" onRequestClose={onHome} statusBarTranslucent>
       <View style={StyleSheet.flatten([styles.root, { backgroundColor: full ? look.bg : Colors.cream, paddingTop: 16 + insets.top, paddingBottom: 22 + insets.bottom }])}>
         {/* 회차 완료 장면: 화면 전체 뒤에. 위(바 · 제목 · 한 줄)와 아래(보상 · 버튼)는 비워 두고 그 사이에 주인공을 놓아요 */}
-        {look.scene ? <SessionScene kind={look.scene} prog={course.prog} top={insets.top + (where ? 60 : 16) + 92 + (courseLine ? 40 : 0) + (milestone ? 34 : 0)} bottom={insets.bottom + 22 + 59 + 12 + 72} /> : null}
+        {look.scene ? <SessionScene kind={look.scene} prog={course.prog} top={insets.top + (where ? 60 : 16) + 92 + (courseLine ? 22 : 0)} bottom={insets.bottom + 22 + 59 + 12 + 72} /> : null}
         {/* 회차 완료 위 진도 바는 반투명 (장면이 주인공이에요) */}
         {where ? (
           <View style={look.scene ? styles.whereFaint : undefined}>
@@ -241,7 +240,6 @@ export function Celebrate({
         ) : null}
         <StageView tier={tier} look={look} full={full} topInset={16 + insets.top}>
           <Rise delay={D.words} style={styles.words}>
-            {milestone ? <MilestoneTag text={milestone} /> : null}
             <PText style={styles.title} color={look.text} accessibilityRole="header">
               {title}
             </PText>
@@ -250,7 +248,11 @@ export function Celebrate({
                 {sub}
               </PText>
             ) : null}
-            {courseLine ? <CourseChip label={courseLine} dark={look.dark} /> : null}
+            {courseLine ? (
+              <PText style={styles.course} color={look.sub ?? look.text} accessibilityLabel={`이 레벨 ${courseLine}`}>
+                {courseLine}
+              </PText>
+            ) : null}
           </Rise>
           <Rise delay={D.rewards} style={styles.rewards}>
             <Rewards result={result} look={look} quick={quick} />
@@ -403,30 +405,6 @@ function Rewards({ result, look, quick = false }: { result: CelebrateResult; loo
           </PText>
         </View>
       ))}
-    </View>
-  );
-}
-
-/** 회차 완료 진도 칩: 제목 아래 '3/20과' 알약 하나 */
-function CourseChip({ label, dark }: { label: string; dark: boolean }) {
-  return (
-    <View style={styles.course} accessibilityLabel={`이 레벨 ${label}`}>
-      <View style={[styles.coursePill, { borderColor: dark ? 'rgba(255,255,255,0.9)' : Colors.ink, backgroundColor: dark ? 'rgba(255,255,255,0.12)' : Colors.white }]}>
-        <PText style={styles.courseText} color={dark ? Colors.white : Colors.ink}>
-          {label}
-        </PText>
-      </View>
-    </View>
-  );
-}
-
-/** 큰 축하 표시 ('5과 달성!' · '마지막 과!'): 노란 스티커가 살짝 기울어 톡 */
-function MilestoneTag({ text }: { text: string }) {
-  return (
-    <View style={styles.tag}>
-      <PText style={styles.tagText} color={Colors.ink}>
-        {text}
-      </PText>
     </View>
   );
 }
@@ -800,11 +778,7 @@ const styles = StyleSheet.create({
   words: { position: 'absolute', left: 20, right: 20, top: 18, gap: 4, zIndex: 3 },
   title: { fontFamily: Font.body900, fontSize: 32, lineHeight: 40, letterSpacing: -1.2 },
   sub: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20, opacity: 0.85 },
-  course: { flexDirection: 'row', marginTop: 6 },
-  coursePill: { borderWidth: 2, borderRadius: 13, paddingHorizontal: 10, paddingVertical: 2 },
-  courseText: { fontFamily: Font.body900, fontSize: 14, lineHeight: 19 },
-  tag: { alignSelf: 'flex-start', marginBottom: 4, backgroundColor: Colors.yellow, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, transform: [{ rotate: '-3deg' }] },
-  tagText: { fontFamily: Font.body900, fontSize: 15, lineHeight: 20 },
+  course: { fontFamily: Font.body800, fontSize: 15, lineHeight: 20, marginTop: 2 },
   whereFaint: { opacity: 0.45 },
   rewards: { position: 'absolute', left: 20, right: 16, bottom: 18, zIndex: 3 },
   marks: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: 20 },

@@ -6,7 +6,15 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGr
 import { Colors } from '@/constants/theme';
 
 import { Cumulus, type CloudTone } from './cumulus';
-import { at, Glow, HeroImg, HERO, INK, Layer, LINE, useClock, useFrame, type SceneBox, type SceneProgress } from './kit';
+import { at, Glow, HeroImg, HERO, INK, Layer, LINE, mixPalettes, useClock, useFrame, type SceneBox, type SceneProgress } from './kit';
+
+/** 하늘 (위 · 가운데 · 아래): 과마다 금빛 아침 → 파란 낮 → 노을 → 분홍 해 질 녘 */
+const BALLOON_SKY = [
+  ['#FFD77A', '#FFEBB5', '#FFF8E2'],
+  ['#7DB6EE', '#BFDDF7', '#FFF2D6'],
+  ['#FFAE94', '#FFD3B0', '#FFF4D8'],
+  ['#C97FB8', '#F4A3A6', '#FFDDBE'],
+];
 
 /** 노을 하늘 뭉게구름 (하늘 비행과 같은 그림 · 그늘은 분홍 라벤더, 해 쪽은 살구빛). 큰 구름만 잉크 윤곽 */
 const SUNSET_NEAR: CloudTone = { shade: '#E9C3CF', warm: '#FFDCC2', white: '#FFFFFF', line: INK, lineW: 2, fold: '#E8C2CC' };
@@ -65,15 +73,16 @@ export function BalloonScene({ box, prog }: { box: SceneBox; prog: SceneProgress
 
   const bk = S(300) / BH;
   const groundTop = Y(300);
+  const sky = useMemo(() => mixPalettes(prog.p, [0, 0.33, 0.66, 1], BALLOON_SKY), [prog.p]);
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id="sunsetBg" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FFAE94" />
-            <Stop offset="0.45" stopColor="#FFD3B0" />
-            <Stop offset="1" stopColor="#FFF4D8" />
+            <Stop offset="0" stopColor={sky[0]} />
+            <Stop offset="0.45" stopColor={sky[1]} />
+            <Stop offset="1" stopColor={sky[2]} />
           </LinearGradient>
           <RadialGradient id="sunsetGlow" cx="50%" cy="50%" r="50%">
             <Stop offset="0" stopColor="#FFF3A0" stopOpacity={0.85} />

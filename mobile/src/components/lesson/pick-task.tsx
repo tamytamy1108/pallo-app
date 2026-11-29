@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { FeedbackBand, useFinalMiss } from '@/components/lesson/feedback-band';
@@ -30,8 +30,15 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
   const { mark, next, goLabel, soundOff, noSpeak, peek, oneTry } = useTask();
   // 답 버튼은 질문 아래 여백을 두고 시작해요 (엄지에 가깝게). 화면 높이로 한 번만 정해서, 답한 뒤 결과 띠가 올라와도 버튼이 움직이지 않아요.
   // 모든 문제 공통 질문 → 답 28px(ASK_EXTRA) 위에 더해요: 큰 폰(844) +120 · 중간(812) 약 +86 · 작은 폰(740 이하) +0 — 작은 폰은 틀렸을 때 나오는 보라 팔로 · 결과 띠 자리가 모자라요
+  // 질문이 길면 여백을 줄여요: 첫 보기가 화면 가운데보다 아래로 내려가지 않게. 처음 그릴 때 여백 없이 잰 자리로 한 번만 정해요 (재는 동안 보기는 잠깐 투명)
   const { height: winH } = useWindowDimensions();
-  const [optsGap] = useState(() => Math.round(Math.max(0, Math.min(120, (winH - 740) * 1.2))));
+  const [maxGap] = useState(() => Math.round(Math.max(0, Math.min(120, (winH - 740) * 1.2))));
+  const [optsGap, setOptsGap] = useState<number | null>(maxGap ? null : 0);
+  const optsRef = useRef<ViewInstance>(null);
+  const measureOpts = () => {
+    if (optsGap !== null) return;
+    optsRef.current?.measureInWindow((_x, y) => setOptsGap(Math.round(Math.max(0, Math.min(maxGap, winH / 2 - y)))));
+  };
   const t: Task = t0.play && t0.readAlt && soundOff ? { ...t0.readAlt, type: 'pick' } : t0;
   const P = t.opts;
   const [order] = useState(() => (t.ox ? P.map((_, i) => i) : shuffled(P.length)));
@@ -130,7 +137,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
           ) : null}
         </View>
       ) : null}
-      <View style={StyleSheet.flatten([t.ox ? styles.ox : styles.opts, optsGap ? { marginTop: ASK_EXTRA + optsGap } : null])}>
+      <View ref={optsRef} onLayout={measureOpts} style={StyleSheet.flatten([t.ox ? styles.ox : styles.opts, optsGap ? { marginTop: ASK_EXTRA + optsGap } : null, optsGap === null && styles.measuring])}>
         {order.map((i) => {
           const isRight = done && (i === t.ans || (t.ans < 0 && i === sel));
           const isWrong = (done && i === sel && !right) || miss.includes(i);
@@ -190,6 +197,7 @@ const styles = StyleSheet.create({
   hintText: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 21 },
   sent: { fontFamily: Font.display, fontSize: 22, lineHeight: 30 },
   listenRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  measuring: { opacity: 0 },
   sentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   // 질문 → 보기: ASK_GAP (모든 레벨 같아요)
   opts: { gap: 10, marginTop: ASK_EXTRA },
