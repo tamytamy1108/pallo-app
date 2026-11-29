@@ -10,10 +10,10 @@ jest.mock('../config', () => ({
 afterEach(() => setMockOptions({ delayMs: 0, fail: [] }));
 
 describe('학습 가짜 API (16 · 17 · 18)', () => {
-  it('16 맵 줄은 화면 모양으로 바꾸면 열린 맵 · 장면 contentId 가 나와요', async () => {
+  it('16 맵 줄은 화면 모양으로 바꾸면 열린 맵 · 장면 contentId 가 나와요 (영어 4 · 일본어 4)', async () => {
     const rows = await fetchSituationMaps();
     const { maps } = toSituationMaps(rows, new Date(2026, 10, 23));
-    expect(maps.map((m) => m.id)).toEqual(['travel', 'biz', 'cafe', 'campus']);
+    expect(maps.map((m) => m.id)).toEqual(['travel', 'biz', 'cafe', 'campus', 'ja-travel', 'ja-biz', 'ja-cafe', 'ja-campus']);
     expect(maps[0].scenes[0].contentId).toBe('travel-1');
   });
 

@@ -36,7 +36,8 @@ describe('서버 프로필 → 프로필 시트', () => {
 
   it('배지는 받은 것만 오니 모두 받은 칸(on)으로 · 그림 주소 그대로', () => {
     expect(toMemberProfileView(SERVER).badges).toEqual([
-      { code: 'first-hangout', ic: 'heart', imageUrl: 'https://cdn.example/badge-images/a.png', name: '첫 번개', desc: '번개 첫 참여', on: true },
+      // 받는 조건 · 받은 날은 남의 프로필에선 안 와요 (배지 상세 칸 · 2026-11-28)
+      { code: 'first-hangout', ic: 'heart', imageUrl: 'https://cdn.example/badge-images/a.png', name: '첫 번개', desc: '번개 첫 참여', on: true, cond: null, earnedAt: null },
     ]);
   });
 
