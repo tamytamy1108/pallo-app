@@ -13,7 +13,7 @@ const hasKanji = (s: string) => /[\u3400-\u9fff]/.test(s);
 
 describe('일본어 커리큘럼', () => {
   it('교재 5권 · 과 수 (Lv.0 = Part 1 8 + Part 2 10 · 1 20 · 2 20 · 3 · 4 샘플 회차)', () => {
-    expect(JA_LEVELS.map((L) => L.lab)).toEqual(['Lv.0', 'Lv.1', 'Lv.2', 'Lv.3', 'Lv.4']);
+    expect(JA_LEVELS.map((L) => L.lab)).toEqual(['Lv.0/0.5', 'Lv.1', 'Lv.2', 'Lv.3', 'Lv.4']);
     expect(JA_LEVELS.map((L) => L.lessons.length)).toEqual([18, 20, 20, 1, 1]);
     for (const L of JA_LEVELS) expect(L.lessons.map((ls) => ls.no)).toEqual([...L.lessons.map((ls) => ls.no)].sort((a, b) => a - b));
   });

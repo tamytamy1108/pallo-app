@@ -76,9 +76,9 @@ const lessonOf = (D: JaLessonContent): Lesson => ({
 
 const lessonsOf = (lv: number) => ALL.filter((D) => D.lv === lv).map(lessonOf);
 
-/** 일본어 교재 5권 (책장 순서 · 섬 5개) */
+/** 일본어 교재 5권 (책장 순서 · 섬 5개) · Lv.0 은 Part 2 (Lv.0.5) 까지 한 권이라 이름이 'Lv.0/0.5' */
 export const JA_LEVELS: StudyLevel[] = [
-  { lv: JA_LV['0'], lab: 'Lv.0', lang: 'ja', series: '日本語の花', c: '#1E73C2', kind: 'jaBasic', about: 'Part 1 히라가나 · 카타카나 · 기본 문장 → Part 2 동사 활용 · こそあど · 의문사', lessons: lessonsOf(JA_LV['0']) },
+  { lv: JA_LV['0'], lab: 'Lv.0/0.5', lang: 'ja', series: '日本語の花', c: '#1E73C2', kind: 'jaBasic', about: 'Part 1 히라가나 · 카타카나 · 기본 문장 → Part 2 동사 활용 · こそあど · 의문사', lessons: lessonsOf(JA_LV['0']) },
   { lv: JA_LV['1'], lab: 'Lv.1', lang: 'ja', series: '日本語の花', c: '#2A7F5A', kind: 'jaPattern', about: '패턴 3개 · 대화문 · 言葉を作ろう · 話してみよう', lessons: lessonsOf(JA_LV['1']) },
   { lv: JA_LV['2'], lab: 'Lv.2', lang: 'ja', series: '日本語の夢', c: '#7C6CC0', kind: 'jaPattern', about: '패턴 3개 · 漢字 · 実用表現 · 日本語で言ってみよう', lessons: lessonsOf(JA_LV['2']) },
   { lv: JA_LV['3'], lab: 'Lv.3', lang: 'ja', series: 'フリートーク · ジャーナル', c: '#C2416B', kind: 'jaFree', about: '프리토크 질문 8개 · 저널 읽기 · 내용 확인', lessons: lessonsOf(JA_LV['3']) },
