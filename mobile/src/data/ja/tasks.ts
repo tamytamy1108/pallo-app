@@ -46,8 +46,34 @@ const wordFace = faceOf(false);
 /** 문장: 요미가나를 다는 레벨이면 한자 위에 읽기 */
 const jaOf = (line: JaLine, furi: boolean) => (furi ? rubyLine(line) : line[0]);
 
-/** 긴 문장을 카드로: 쉼표 · 마침표 뒤에서 나눠요 (띄어쓰기가 이미 있으면 그대로) */
-export const cardText = (s: string) => (/\s/.test(s.trim()) ? s.trim() : s.replace(/([、。！？!?])(?=.)/g, '$1 ').trim());
+/**
+ * 긴 문장을 카드로 (Lv.3 · 4 처럼 띄어쓰기 없는 문장): 쉼표 · 마침표 뒤, 그리고 조사(は · が · を · に · で · と · も · へ · の · から · まで) 뒤에서
+ * 나눠요 — 한 카드가 너무 짧지(4글자 미만) 않게, 14글자가 넘으면 그 자리에서 나눠요. 띄어쓰기가 이미 있으면 그대로.
+ */
+const PARTICLE = /^(では|には|とは|から|まで|より|って|は|が|を|に|で|と|も|へ|や)/;
+/** 조사 앞이 낱말 끝(한자 · 가타카나 · 숫자 · 닫는 괄호)일 때만 조사로 봐요 — 'ようです' 의 で, 'たまりやすい' 의 や 는 낱말 안이에요 */
+const NOUN_END = /[\u3400-\u9fff\u30a0-\u30ff0-9０-９）)」』]/;
+export const cardText = (s: string) => {
+  const t = s.trim();
+  if (/\s/.test(t)) return t;
+  const out: string[] = [];
+  let cur = '';
+  for (let i = 0; i < t.length; ) {
+    const punct = /[、。！？!?）)」』]/.test(t[i]);
+    const m = punct || !NOUN_END.test(t[i - 1] ?? '') ? null : t.slice(i).match(PARTICLE);
+    const step = m ? m[0].length : 1;
+    cur += t.slice(i, i + step);
+    i += step;
+    // 문장부호 뒤는 늘, 조사 뒤는 카드가 4글자 이상일 때 · 다음이 문장부호면 붙여 둬요
+    const nextPunct = /[、。！？!?）)」』]/.test(t[i] ?? '');
+    if (!nextPunct && i < t.length && (punct || (m && cur.length >= 4) || cur.length >= 14)) {
+      out.push(cur);
+      cur = '';
+    }
+  }
+  if (cur) out.push(cur);
+  return out.join(' ');
+};
 
 /** 보기 4개: 정답 + 다른 정답에서 3개 */
 function optsOf(ans: string, others: string[], n = 4) {
@@ -186,7 +212,7 @@ function actTasks(D: JaPatternLesson): Task[] {
   const r = (t: string, y?: string) => (f && !readQuiz && y ? ruby(t, y) : t);
   const picks: PickTask[] = A.rows.map(([q, a, why, qy, ay]) => {
     const ans = r(a, ay);
-    return { type: 'pick', kick: A.title, label: '알맞은 답을 골라요', q: { en: r(q, qy) }, ...optsOf(ans, A.rows.map((x) => r(x[1], x[4]))), explain: why || `${q} → ${a}`, hint: hintOn(D.lv) || !readQuiz ? A.note : undefined };
+    return { type: 'pick', kick: A.title, label: '알맞은 답을 골라요', q: { en: r(q, qy) }, ...optsOf(ans, A.rows.map((x) => r(x[1], x[4]))), noSay: readQuiz, explain: why || `${q} → ${a}`, hint: hintOn(D.lv) || !readQuiz ? A.note : undefined };
   });
   return [...ex, ...shuffle(picks).slice(0, 10)];
 }
@@ -224,7 +250,7 @@ function vocabTasks(D: JaPatternLesson): Task[] {
   const yomis = kanji.map((w) => w[1]);
   const reads: PickTask[] = shuffle(kanji)
     .slice(0, 5)
-    .map(([w, y, ko]) => ({ type: 'pick', kick: '단어장 · 한자 읽기', label: '읽는 법을 골라요', q: { en: w, ko }, ...optsOf(y, yomis), explain: `${w} · ${y} · ${ko}`, hint: hintOn(D.lv) ? `첫 글자는 「${y[0]}」 · ${y.length}글자` : undefined }));
+    .map(([w, y, ko]) => ({ type: 'pick', kick: '단어장 · 한자 읽기', label: '읽는 법을 골라요', q: { en: w, ko }, ...optsOf(y, yomis), noSay: true, explain: `${w} · ${y} · ${ko}`, hint: hintOn(D.lv) ? `첫 글자는 「${y[0]}」 · ${y.length}글자` : undefined }));
   // 뜻 짝 맞추기는 요미가나를 달고, 한자 읽기 고르기는 한자만 (읽기가 정답이라서)
   return [...wordMatch(v, '단어장 · 뜻 짝 맞추기', 'voc', furiOn(D.lv)), ...reads];
 }
