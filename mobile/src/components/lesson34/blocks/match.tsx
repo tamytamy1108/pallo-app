@@ -17,7 +17,7 @@ import { shuffle } from '../text';
 import type { MatchTask } from '../types';
 import { EndMsg, EndNote, FootRow, GoBtn, Msg, SkipBtn, SUB } from '../ui';
 import { MarkStats } from '@/components/lesson/mark-stats';
-import { StageCard } from '@/components/lesson/celebrate';
+import { RaceCard } from '@/components/lesson/race-result';
 
 /**
  * 짝 맞추기 타임어택 (프로토타입 TKV.match): 왼쪽 영어 → 오른쪽 뜻. 30초 · 콤보 · 최고 기록.
@@ -220,7 +220,7 @@ function MatchResult({ task, nDone, used, best, miss, onAgain }: { task: MatchTa
     <>
       <Body>
         <View style={styles.res}>
-          <StageCard title={`${nDone} / ${N}`} sub={all ? '짝을 다 맞혔어요' : '시간이 끝났어요'} />
+          <RaceCard nDone={nDone} N={N} all={all} timeUp={!all} />
           <MarkStats
             delay={500}
             items={[

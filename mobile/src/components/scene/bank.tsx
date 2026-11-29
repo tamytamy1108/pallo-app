@@ -15,7 +15,7 @@ import type { SceneWithContent } from '@/data/situation';
 import { BigBtn, Foot, Kick, PressDrop, SUB, shuffle } from './parts';
 import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
 import { MarkStats } from '@/components/lesson/mark-stats';
-import { StageCard } from '@/components/lesson/celebrate';
+import { RaceCard } from '@/components/lesson/race-result';
 
 const TIME = 30;
 
@@ -156,7 +156,7 @@ function BankEnd({ sceneId, n, N, used, best, miss, onAgain, onDone }: { sceneId
   return (
     <View style={styles.flex}>
       <ScrollView style={styles.flex} contentContainerStyle={[styles.body, styles.res]} showsVerticalScrollIndicator={false}>
-        <StageCard title={`${n} / ${N}`} sub={all ? '짝을 다 맞혔어요' : '시간이 끝났어요'} />
+        <RaceCard nDone={n} N={N} all={all} timeUp={!all} />
         <MarkStats
           items={[
             { key: 'sec', tone: 'sky', value: all ? `${used}초` : '시간 끝', label: '걸린 시간' },
