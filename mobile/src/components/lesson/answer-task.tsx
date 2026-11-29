@@ -91,13 +91,6 @@ export function AnswerTask({ task }: { task: Task }) {
       {task.free ? (
         // 프리토킹: 오늘 배운 문장으로 자유롭게 · 예시 답은 전구 안에
         <>
-          <PText style={styles.msg} color={Colors.inkSub}>
-            오늘 배운 문장으로{' '}
-            <PText style={styles.msgB} color="#C2416B">
-              내 생각
-            </PText>
-            을 자유롭게 말해요
-          </PText>
           {exOn && !saved ? (
             <View style={styles.ex}>
               <PText style={styles.exK}>예시 답</PText>
@@ -107,11 +100,7 @@ export function AnswerTask({ task }: { task: Task }) {
         </>
       ) : (
         <PText style={styles.msg} color={Colors.inkSub}>
-          예시 답에서 단어를 바꿔{' '}
-          <PText style={styles.msgB} color="#C2416B">
-            내 이야기
-          </PText>
-          로 답해요 · 예) {q.hint}
+          {q.hint}
         </PText>
       )}
       <View style={saved ? styles.locked : undefined} pointerEvents={saved ? 'none' : 'auto'}>
@@ -131,7 +120,6 @@ export function AnswerTask({ task }: { task: Task }) {
 
 const styles = StyleSheet.create({
   msg: { textAlign: 'center', fontFamily: Font.body800, fontSize: 13, lineHeight: 20 },
-  msgB: { fontFamily: Font.body900, fontSize: 13, lineHeight: 20 },
   locked: { opacity: 1 },
   bulbRow: { alignItems: 'flex-end' },
   ex: { gap: 2, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: '#FFF4B8' },

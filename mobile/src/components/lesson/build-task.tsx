@@ -87,7 +87,7 @@ export function BuildTask({ task }: { task: Task }) {
 const styles = StyleSheet.create({
   card: { gap: 10 },
   cardh: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
-  ko: { fontFamily: Font.body900, fontSize: 15, lineHeight: 22 },
+  ko: { fontFamily: Font.body900, fontSize: 19, lineHeight: 27 },
   koRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   flex: { flex: 1 },
 });

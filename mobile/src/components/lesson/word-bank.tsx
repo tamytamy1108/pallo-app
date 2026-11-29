@@ -76,9 +76,7 @@ export function WordBank({
             </Pressable>
           ))
         ) : (
-          <PText style={styles.ph} color="#9A93A6">
-            단어 카드를 순서대로 눌러 문장을 만들어요
-          </PText>
+          <View style={styles.ph} />
         )}
       </View>
       <View style={styles.pool}>
@@ -206,7 +204,7 @@ function Fly({ delay, children }: { delay: number; children: React.ReactNode }) 
 const styles = StyleSheet.create({
   line: { minHeight: 46, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingTop: 5, paddingBottom: 8, borderBottomWidth: 3, borderColor: Colors.ink },
   rule: { position: 'absolute', left: 0, right: 0, top: 41, height: 1.5, backgroundColor: Colors.line },
-  ph: { fontFamily: Font.body700, fontSize: 13, lineHeight: 34 },
+  ph: { height: 34 },
   pool: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, rowGap: 8 },
   chip: { height: 36, paddingHorizontal: 11, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 5, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   chipIn: { backgroundColor: Colors.yellow },
