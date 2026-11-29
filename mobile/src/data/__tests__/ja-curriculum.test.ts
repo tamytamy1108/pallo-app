@@ -4,6 +4,7 @@ import type { JaLessonContent } from '@/data/ja/types';
 import { BOOKS, findLevel, listenItemsOf, stepsOf, STUDY_STEPS, unitId } from '@/data/library';
 import { STUDY_LEVELS } from '@/data/library-lessons';
 import { normalize } from '@/lib/words';
+import { ruby } from '@/data/ja/furigana';
 
 const all = (): JaLessonContent[] => JA_LEVELS.flatMap((L) => L.lessons.map((ls) => getJaLesson(L.lv, ls.no)).filter((D): D is JaLessonContent => !!D));
 const words = (s: string) => s.split(/\s+/).filter(Boolean);
@@ -83,5 +84,19 @@ describe('일본어 커리큘럼', () => {
     const D = getJaLesson(JA_LV['1'], 1)!;
     expect(listenItemsOf(unitId(D.lv, D.unit))).toEqual(jaListenItems(D));
     expect(listenItemsOf(unitId(D.lv, D.unit)).length).toBeGreaterThan(10);
+  });
+
+  it('요미가나: 한자 덩어리에만 읽기 · 채점은 표시를 빼고', () => {
+    expect(ruby('今 福岡で 旅行している。', 'いま ふくおかで りょこうしている。')).toBe('今《いま》 福岡《ふくおか》で 旅行《りょこう》している。');
+    expect(ruby('お腹が 空いた', 'おなかが すいた')).toBe('お腹《なか》が 空《す》いた');
+    expect(ruby('今 福岡で', 'いま')).toBe('今 福岡で');
+    expect(normalize('旅行《りょこう》している。')).toBe('旅行している');
+  });
+
+  it('Lv.2 까지 한자 질문에는 읽기가 있어요', () => {
+    for (const D of all()) {
+      if (D.kind !== 'pattern' || D.lv > JA_LV['2']) continue;
+      for (const q of D.talk.qs) if (hasKanji(q.q)) expect([q.q, (q.qYomi ?? '').length > 0]).toEqual([q.q, true]);
+    }
   });
 });

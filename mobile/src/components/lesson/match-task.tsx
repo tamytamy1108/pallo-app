@@ -18,6 +18,8 @@ import { shuffled } from '@/lib/words';
 import { getBest, setBest } from '@/state/progress';
 import { MarkStats } from '@/components/lesson/mark-stats';
 import { RaceCard } from '@/components/lesson/race-result';
+import { sayTapped } from '@/components/lesson/voice';
+import { studyLangKo } from '@/lib/study-lang';
 
 /**
  * 짝 맞추기 타임어택 (프로토타입 TKV.match): 표현 ↔ 뜻, 30초 · 연속으로 맞히면 콤보 · 최고 기록.
@@ -73,12 +75,13 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
 
   const pickL = (i: number) => {
     sfx('tap');
+    sayTapped(P[i]?.[0] ?? '');
     setBad(null);
     setSel(i);
   };
   const pickR = (j: number) => {
     if (sel == null) {
-      showToast('왼쪽 영어를 먼저 골라요');
+      showToast(`왼쪽 ${studyLangKo()}를 먼저 골라요`);
       return;
     }
     if (j === sel) {

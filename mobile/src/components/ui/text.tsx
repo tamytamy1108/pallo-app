@@ -1,5 +1,5 @@
 import { Children, type ReactNode } from 'react';
-import { Platform, StyleSheet, Text, type TextProps, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, Text, View, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -51,6 +51,87 @@ function mixKorean(children: ReactNode, hangulFont: string, letterSpacing: numbe
   });
 }
 
+/*
+ * 일본어: 앱 글꼴(Noto Sans KR)에는 가나가 없어서 가나만 기기 기본 글꼴로 얇게 나와요.
+ * 가나 · 한자 덩어리는 같은 계열 Noto Sans JP 로 — 굵기는 그 자리 글꼴에 맞춰 700 · 800 둘만.
+ */
+const JA_RUN = /([\u3000-\u303f\u3040-\u30ff\u3400-\u9fff\uff01-\uff5e]+)/;
+const HAS_KANA_KANJI = /[\u3040-\u30ff\u3400-\u9fff]/;
+const JA_FONT_HEAVY = new Set<string>([Font.display, Font.body800, Font.body900]);
+const jaFontOf = (family?: string) => (family && JA_FONT_HEAVY.has(family) ? Font.ja800 : Font.ja700);
+
+function mixJapanese(children: ReactNode, jaFont: string) {
+  return Children.map(children, (raw) => {
+    // 여러 조각이 섞인 글에선 요미가나를 얹을 수 없어서 표시만 빼요
+    const c = typeof raw === 'string' ? stripRuby(raw) : raw;
+    if (typeof c !== 'string' || !HAS_KANA_KANJI.test(c)) return c;
+    return c.split(JA_RUN).map((part, i) =>
+      i % 2 === 1 && HAS_KANA_KANJI.test(part) ? (
+        <Text key={i} style={{ fontFamily: jaFont }}>
+          {part}
+        </Text>
+      ) : (
+        part
+      ),
+    );
+  });
+}
+
+/*
+ * 요미가나: 글 안의 '漢字《かんじ》' 는 한자 위에 작은 읽기를 얹어 그려요 (data/ja/furigana 가 붙여요).
+ * 낱말(띄어쓰기) 단위로 줄바꿈 · 글자 스타일은 그대로, 자리(여백 · 정렬)는 바깥 상자로.
+ */
+const RUBY = /([^\s《》]+)《([^》]+)》/g;
+const TEXT_KEYS = new Set(['color', 'fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'letterSpacing', 'lineHeight', 'textDecorationLine', 'textDecorationColor', 'textDecorationStyle', 'textTransform']);
+
+function RubyText({ text, flat }: { text: string; flat: TextStyle }) {
+  const textStyle: TextStyle = {};
+  const boxStyle: ViewStyle = {};
+  for (const [k, v] of Object.entries(flat)) (TEXT_KEYS.has(k) ? (textStyle as Record<string, unknown>) : (boxStyle as Record<string, unknown>))[k] = v;
+  const size = textStyle.fontSize ?? 14;
+  const rubySize = Math.max(8, Math.round(size * 0.5));
+  const align = flat.textAlign === 'center' ? 'center' : flat.textAlign === 'right' ? 'flex-end' : 'flex-start';
+  const base = { ...textStyle, fontFamily: jaFontOf(textStyle.fontFamily) };
+  const plain = (t: string, key: string) =>
+    t ? (
+      <Text key={key} style={base}>
+        {mixJapanese(t, base.fontFamily)}
+      </Text>
+    ) : null;
+  const lines = text.split('\n');
+  return (
+    <View style={[boxStyle, { textAlign: undefined } as ViewStyle]} accessible accessibilityLabel={text.replace(/《[^》]*》/g, '')}>
+      {lines.map((line, li) => (
+        <View key={li} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: align, columnGap: size * 0.3 }}>
+          {line.split(/\s+/).filter(Boolean).map((tok, ti) => {
+            const parts: ReactNode[] = [];
+            let last = 0;
+            for (const m of tok.matchAll(RUBY)) {
+              parts.push(plain(tok.slice(last, m.index), `p${last}`));
+              parts.push(
+                <View key={`r${m.index}`} style={{ alignItems: 'center' }}>
+                  <Text style={{ ...base, fontFamily: Font.ja700, fontSize: rubySize, lineHeight: rubySize * 1.25, letterSpacing: 0 }}>{m[2]}</Text>
+                  {plain(m[1], `b${m.index}`)}
+                </View>,
+              );
+              last = (m.index ?? 0) + m[0].length;
+            }
+            parts.push(plain(tok.slice(last), `p${last}`));
+            return (
+              <View key={ti} style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+                {parts}
+              </View>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** 요미가나 표시(《》)를 뺀 글 — 읽어 주기 · 채점 · 화면 낭독용 */
+export const stripRuby = (s: string) => s.replace(/《[^》]*》/g, '');
+
 type Props = TextProps & { variant?: TextVariant; color?: string };
 
 // 웹: 프로토타입처럼 한글을 낱말 단위로 줄바꿈 (word-break: keep-all). RN 스타일 타입에는 없는 웹 전용 값이라 따로 둬요.
@@ -61,10 +142,15 @@ export function PText({ variant = 'body', color = Colors.ink, style, children, .
   const flat: TextStyle = StyleSheet.flatten([VARIANTS[variant] as TextStyle, WEB_KEEP_ALL, { color }, style]) ?? {};
   // 글꼴이 Unbounded 면 (variant 든 style 이든) 한글만 Noto 로 나눠요. 안 그러면 한글이 기기 기본 글꼴로 나와요
   const hangulFont = flat.fontFamily ? HANGUL_FONT[flat.fontFamily] : undefined;
+  const only = Children.toArray(children);
+  if (only.length === 1 && typeof only[0] === 'string' && only[0].includes('《')) return <RubyText text={only[0]} flat={flat} />;
+  const body = hangulFont ? mixKorean(children, hangulFont, flat.letterSpacing ?? 0) : children;
+  // 일본어 글꼴을 따로 고른 자리(닉네임 Dela Gothic · 你好)는 그대로
+  const keepFont = flat.fontFamily === Font.nameJa || flat.fontFamily === Font.zhHello;
   return (
     // hangul-word: 한글을 낱말 단위로 줄바꿈 (iOS). 웹은 WEB_KEEP_ALL, 안드로이드는 기본 동작을 따라요.
     <Text lineBreakStrategyIOS="hangul-word" {...rest} style={flat}>
-      {hangulFont ? mixKorean(children, hangulFont, flat.letterSpacing ?? 0) : children}
+      {keepFont ? body : mixJapanese(body, jaFontOf(flat.fontFamily))}
     </Text>
   );
 }

@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { FeedbackBand, useFinalMiss } from '@/components/lesson/feedback-band';
 import { SpeakerIcon } from '@/components/lesson/icons';
-import { BulbButton, FadeUp, L, NoSpeakToggle, YellowButton } from '@/components/lesson/lesson-ui';
+import { BulbButton, FadeUp, L, NoSpeakToggle, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { Shake } from '@/components/lesson/shake';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say, toggleNoSpeak } from '@/components/lesson/voice';
@@ -15,6 +15,7 @@ import { Colors } from '@/constants/theme';
 import { GOOD_REACTIONS, pickOne, type PickTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { shuffled } from '@/lib/words';
+import { getStudyLang, hasJapanese } from '@/lib/study-lang';
 
 /** 처음 틀렸을 때 말풍선 (Lv.3·4 고르기와 같은 짧은 응원) */
 const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '조금만 더!', '앗, 아쉬워요!'];
@@ -97,7 +98,12 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
       ) : null}
       {t.q ? (
         <View style={styles.card}>
-          {t.q.en ? <PText style={styles.sent}>{t.q.en}</PText> : null}
+          {t.q.en ? (
+            <View style={styles.sentRow}>
+              <PText style={StyleSheet.flatten([styles.sent, styles.flex])}>{t.q.en}</PText>
+              {!soundOff && !t.play && getStudyLang() === 'ja' && hasJapanese(t.q.en) ? <SpeakerButton onPress={() => say(t.q?.en ?? '', 0.85)} size={40} tone="sky" /> : null}
+            </View>
+          ) : null}
           {t.q.ko ? <PText style={styles.ko}>{t.q.ko}</PText> : null}
           {t.hint && hintOn && !done ? (
             <View style={styles.hint}>
@@ -107,9 +113,8 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
         </View>
       ) : null}
       {t.play && !soundOff ? (
-        <Pressable onPress={() => say(t.play ?? '', 0.85)} accessibilityRole="button" accessibilityLabel="다시 듣기" style={styles.play}>
-          <SpeakerIcon size={18} />
-          <PText style={styles.playText}>다시 듣기</PText>
+        <Pressable onPress={() => say(t.play ?? '', 0.85)} accessibilityRole="button" accessibilityLabel="다시 듣기" style={({ pressed }) => [styles.play, pressed && styles.playDown]}>
+          <SpeakerIcon size={26} />
         </Pressable>
       ) : null}
       <View style={t.ox ? styles.ox : styles.opts}>
@@ -172,8 +177,9 @@ const styles = StyleSheet.create({
   hintText: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 21 },
   sent: { fontFamily: Font.display, fontSize: 19, lineHeight: 27 },
   ko: { fontFamily: Font.body900, fontSize: 20, lineHeight: 28 },
-  play: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 18, borderRadius: 22, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 5, backgroundColor: L.speakerBg },
-  playText: { fontFamily: Font.body900, fontSize: 14, lineHeight: 19 },
+  play: { alignSelf: 'center', width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 5, backgroundColor: L.speakerBg },
+  playDown: { borderBottomWidth: 2, marginTop: 3 },
+  sentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   opts: { gap: 10 },
   ox: { flexDirection: 'row', gap: 12 },
   opt: { minHeight: 54, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 6, backgroundColor: Colors.white, justifyContent: 'center' },

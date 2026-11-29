@@ -20,8 +20,8 @@ export type JaDialogueLine = [string, string, string, string];
 export type JaAct = {
   title: string;
   note: string;
-  /** [문제로 보이는 말, 정답, 설명 (없으면 '')] — 보기는 다른 줄의 정답에서 섞어요 */
-  rows: [string, string, string][];
+  /** [문제로 보이는 말, 정답, 설명 (없으면 ''), 문제 읽기?, 정답 읽기?] — 보기는 다른 줄의 정답에서 섞어요. 읽기는 한자가 있을 때 요미가나로 */
+  rows: [string, string, string, string?, string?][];
   /** 개념 예문 (따라 읽기 · 없으면 빈 배열) */
   ex: JaLine[];
 };
@@ -29,6 +29,8 @@ export type JaAct = {
 /** 말해 보기 질문 하나 (Lv.0 · 0.5 초간단! 실전 회화 · Lv.1 · 2 話してみよう) */
 export type JaTalkQ = {
   q: string;
+  /** 질문 읽기 (한자가 있으면 · 어절 띄어쓰기 같게) — Lv.2 까지 요미가나로 */
+  qYomi?: string;
   /** 질문 뜻 (한국어) */
   qKo: string;
   /** 답 틀 (Lv.0 · 0.5: 'よく ___ から ___ が きます。' · 없으면 '') */

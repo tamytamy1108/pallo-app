@@ -33,10 +33,9 @@ function LessonJaScreen() {
   const lv = Number(p.lv ?? 10) || 10;
   const unit = Number(p.unit ?? 1) || 1;
   const q = useQuery(jaLessonQuery(lv, unit));
-  useEffect(() => {
-    setStudyLang('ja');
-    return () => setStudyLang('en');
-  }, []);
+  // 첫 화면부터 일본어로 그리게 (문제 화면이 그릴 때 언어를 읽어요) · 나가면 영어로
+  setStudyLang('ja');
+  useEffect(() => () => setStudyLang('en'), []);
   if (q.isPending) return <LessonState><LoadingState /></LessonState>;
   if (q.isError && !isNotFound(q.error))
     return (
