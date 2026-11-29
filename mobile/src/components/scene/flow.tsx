@@ -87,7 +87,7 @@ function StaffBubble({ X, en, ko, show, L, revealed }: { X: Flow; en: string; ko
   const koShown = L <= 1 || (!show && revealed);
   return (
     <View style={styles.bubRow}>
-      <Avatar who={X.who} size={46} color={X.c} />
+      <Avatar who={X.who} role={X.role} size={46} color={X.c} />
       <Drop dy={4} radius={18} style={styles.flex}>
         <View style={styles.say}>
           <PText style={styles.who} color={SUB}>

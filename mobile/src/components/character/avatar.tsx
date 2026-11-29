@@ -304,10 +304,10 @@ function SayBubble({ text, big, maxWidth, left, top }: { text: string; big: bool
 }
 
 /** 동그란 프로필 얼굴 (프로토타입 lgFace · .fc .lgf: 캐릭터를 116% 로 크게 · 위 22%) — 내 이름이면 내 캐릭터 */
-export function MemberFace({ name, size, border = 2, bg, style }: { name: string; size: number; border?: number; bg?: string; style?: StyleProp<ViewStyle> }) {
+export function MemberFace({ name, size, border = 2, bg, style, av: given }: { name: string; size: number; border?: number; bg?: string; style?: StyleProp<ViewStyle>; /** 정해 둔 꾸밈 (상황 맵 직원) — 없으면 이름으로 */ av?: Avatar }) {
   const mine = useMyAvatar();
   const bgs = useAvBgs();
-  const av = name === getMe().name ? mine : memberAvatar(name);
+  const av = given ?? (name === getMe().name ? mine : memberAvatar(name));
   const face = av.bg[0] === '#' ? av.bg : (bgs.find((b) => b.id === av.bg) ?? AV_BG.find((b) => b.id === av.bg) ?? AV_BG[0]).face;
   const inner = size - border * 2;
   return (

@@ -139,7 +139,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
       <View style={styles.flex}>
         <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" ref={scroll} style={styles.flex} contentContainerStyle={styles.body} onContentSizeChange={() => !done && log.length > 1 && scroll.current?.scrollToEnd({ animated: true })} showsVerticalScrollIndicator={false}>
           <View style={styles.head}>
-            <Avatar who={X.who} size={36} color={X.c} />
+            <Avatar who={X.who} role={X.role} size={36} color={X.c} />
             <PText style={styles.headB} numberOfLines={1}>
               {done ? `${X.who}와 이야기를 마쳤어요` : i < NM ? `${X.who}와 미션 대화` : `${X.who}와 계속 이야기해요`}
             </PText>
@@ -330,7 +330,7 @@ function Bubble({ m, X, lines }: { m: Msg; X: Flow; lines: [string, string][] })
   const L = m.say ?? lines[m.k];
   return (
     <Appear kind="rise" style={styles.staff}>
-      <Avatar who={X.who} size={40} color={X.c} />
+      <Avatar who={X.who} role={X.role} size={40} color={X.c} />
       <View style={styles.flex}>
         <View style={styles.staffB}>
           <PText style={styles.staffEn}>{L[0]}</PText>

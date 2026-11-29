@@ -9,6 +9,7 @@ import { offerChallenge } from '@/lib/chal-offer';
 import { Pressable } from '@/components/ui/pressable';
 import { Appear } from '@/components/ui/appear';
 import { MemberAvatar } from '@/components/character/member-avatar';
+import { staffLookOf } from '@/data/staff-looks';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { L, YellowButton } from '@/components/lesson/lesson-ui';
 import { StudyButton } from '@/components/ui/study-button';
@@ -301,13 +302,13 @@ const PPL: Record<string, number> = {
 
 /** 얼굴 사진 — 없는 사람은 색 동그라미 + 첫 글자 (.st-av) */
 /**
- * 직원 얼굴: 교재 인물 그림이 있으면 그 그림(Logan · Lily …), 없으면 그 이름의 팔로로 (Mick · Chloe …).
- * 팔로로는 이름으로 늘 같은 꾸밈이라 장면을 다시 열어도 같은 얼굴이에요 (data/my memberAvatar).
+ * 직원 얼굴: 교재 인물 그림이 있으면 그 그림(Logan · Lily …), 없으면 직업에 맞춰 꾸민 팔로로 (data/staff-looks).
+ * 꾸밈을 안 정해 둔 직원은 그 이름의 팔로로 (이름으로 늘 같은 꾸밈 · data/my memberAvatar).
  */
-export function Avatar({ who, size }: { who: string; size: number; color?: string }) {
+export function Avatar({ who, role, size }: { who: string; role?: string; size: number; color?: string }) {
   const src = PPL[who];
   if (src) return <Image source={src} style={[styles.av, { width: size, height: size, borderRadius: size / 2 }]} contentFit="cover" contentPosition={{ top: '12%', left: '50%' }} accessibilityLabel={who} />;
-  return <MemberAvatar name={who} size={size} />;
+  return <MemberAvatar name={who} size={size} av={role ? staffLookOf(who, role) : undefined} />;
 }
 
 /* ---------- 그만할까요? (프로토타입 stQuitAsk · .ls-m) ---------- */

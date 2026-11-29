@@ -114,7 +114,7 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
           onAgain={(lv) => {
             setQuizLevel(lv);
             start(lv);
-            showToast(`난이도 ${tierOf(lv).t}로 같은 상황을 다시 풀어요`);
+            showToast(`${tierOf(lv).name} 난이도로 같은 상황을 다시 풀어요`);
           }}
           onDone={() => finish({ right: run.right, total: N })}
         />
