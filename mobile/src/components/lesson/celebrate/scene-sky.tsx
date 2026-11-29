@@ -1,28 +1,32 @@
-import { useMemo } from 'react';
+
 import { StyleSheet, View } from 'react-native';
 import { Easing, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
 
-import { at, Cloud, CLOUD_RATIO, ContactShadow, Glow, HeroImg, HERO, INK, Layer, LINE, useClock, useFrame, type SceneBox } from './kit';
+import { CloudSea, Cumulus, CUMULUS_RATIO, seaPad, TONE, type CloudTone } from './cumulus';
+import { at, ContactShadow, Glow, HeroImg, HERO, INK, Layer, LINE, useClock, useFrame, type SceneBox } from './kit';
 
 const FLY_IN = Easing.bezierFn(0.2, 0.8, 0.3, 1);
 
 /**
- * 하늘 비행 (Lv.0 회차 완료): 파란 하늘에 먼 구름 · 가까운 구름이 다른 빠르기로 흘러가고,
- * 팔로로가 'COMPLETE!' 현수막을 끌고 왼쪽 아래에서 날아 들어와 둥실둥실. 바닥은 몽글한 구름 둑 두 겹(뒤 겹은 천천히 흘러요).
+ * 하늘 비행 (Lv.0 회차 완료): 위는 맑은 파랑 → 지평선 쪽은 옅은 복숭아빛 하늘.
+ * 뭉게구름이 세 겹 깊이로 흘러가요 — 먼 구름(작고 옅게 · 테두리 없이 · 천천히) · 중간 구름(옅은 파란 테두리) · 가까운 구름(크게 · 잉크 테두리 · 빠르게).
+ * 바닥은 봉우리가 겹겹이 이어진 구름 바다 두 줄 (뒤 줄은 옅게 흘러가고 · 앞 줄은 몸 안까지 몽글몽글). 하늘엔 가는 새털구름 몇 가닥.
+ * 팔로로가 'COMPLETE!' 현수막을 끌고 왼쪽 아래에서 날아 들어와 둥실둥실, 옅은 안개 구름이 팔로로 앞을 지나가요.
  */
 export function SkyScene({ box }: { box: SceneBox }) {
   const { w, h } = box;
   const F = useFrame(box);
   const { S, X, Y } = F;
-  const far = useClock(30000, { rest: 0 });
+  const far = useClock(36000, { rest: 0 });
+  const mid = useClock(19000, { rest: 0.3 });
   const near = useClock(11000, { rest: 0 });
-  const drift = useClock(42000, { rest: 0 });
+  const drift = useClock(48000, { rest: 0 });
   const streak = useClock(1200, { rest: 0.5 });
   const enter = useClock(1500, { delay: 200, loop: false });
   const bob = useClock(2600, { delay: 1700, rest: 0 });
@@ -30,31 +34,40 @@ export function SkyScene({ box }: { box: SceneBox }) {
 
   const heroW = S(124);
   const heroH = heroW * HERO.tilted.ratio;
-  const bankTop = Y(318);
+  const seaTop = Y(322);
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id="skyBg" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#6C8DD6" />
-            <Stop offset="0.5" stopColor="#A7BFEC" />
-            <Stop offset="1" stopColor="#E6EDFA" />
+            <Stop offset="0" stopColor="#7397DD" />
+            <Stop offset="0.38" stopColor="#9DB9EC" />
+            <Stop offset="0.62" stopColor="#C9D6F2" />
+            <Stop offset="0.8" stopColor="#F2DCD3" />
+            <Stop offset="1" stopColor="#F8E8DE" />
           </LinearGradient>
           <RadialGradient id="skySun" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.7} />
-            <Stop offset="0.45" stopColor="#FFF6D6" stopOpacity={0.28} />
+            <Stop offset="0" stopColor="#FFFBEA" stopOpacity={0.85} />
+            <Stop offset="0.35" stopColor="#FFEFD2" stopOpacity={0.35} />
             <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
           </RadialGradient>
         </Defs>
         <Rect x={0} y={0} width={w} height={h} fill="url(#skyBg)" />
-        <Rect x={w * 0.45} y={-h * 0.12} width={w * 0.8} height={w * 0.8} fill="url(#skySun)" />
+        <Rect x={w * 0.42} y={-h * 0.14} width={w * 0.9} height={w * 0.9} fill="url(#skySun)" />
+        {/* 새털구름 (가늘고 옅게) */}
+        <Ellipse cx={X(70)} cy={Y(64)} rx={S(70)} ry={S(3)} fill="#FFFFFF" opacity={0.45} />
+        <Ellipse cx={X(96)} cy={Y(72)} rx={S(44)} ry={S(2)} fill="#FFFFFF" opacity={0.35} />
+        <Ellipse cx={X(300)} cy={Y(214)} rx={S(64)} ry={S(2.6)} fill="#FFFFFF" opacity={0.4} />
+        <Ellipse cx={X(276)} cy={Y(222)} rx={S(36)} ry={S(1.8)} fill="#FFFFFF" opacity={0.32} />
       </Svg>
 
-      {/* 먼 구름 (옅게 · 천천히) */}
-      <Strip t={far} w={w} top={Y(8)} items={[0.04, 0.42, 0.74].map((x, i) => ({ x: x * w, y: i === 1 ? S(22) : 0, cw: S(i === 1 ? 64 : 84) }))} fade={0.72} />
-      {/* 뒤 구름 둑 (아주 천천히 흘러요) */}
-      <BackBank t={drift} w={w} top={bankTop - S(30)} height={h - bankTop + S(30)} k={F.k} />
+      {/* 먼 구름 (작고 옅게 · 천천히) */}
+      <Strip t={far} w={w} top={Y(4)} tone={TONE.far} fade={0.9} items={[{ x: 0.04 * w, y: S(10), cw: S(62), seed: 3 }, { x: 0.4 * w, y: 0, cw: S(48), seed: 8 }, { x: 0.7 * w, y: S(18), cw: S(70), seed: 13 }]} />
+      {/* 뒤 구름 바다 (옅게 · 아주 천천히 흘러요) */}
+      <BackSea t={drift} w={w} top={seaTop - S(30)} height={h - seaTop + S(30)} k={F.k} />
+      {/* 중간 구름 (옅은 파란 테두리) */}
+      <Strip t={mid} w={w} top={Y(186)} tone={TONE.mid} fade={1} items={[{ x: 0.08 * w, y: 0, cw: S(80), seed: 21 }, { x: 0.62 * w, y: S(14), cw: S(66), seed: 27 }]} />
       {/* 바람 줄 (팔로로 옆을 휙휙 지나가요) */}
       {[
         [130, 30, 0],
@@ -65,26 +78,26 @@ export function SkyScene({ box }: { box: SceneBox }) {
         <Streak key={y} t={streak} phase={ph} x0={X(300)} x1={X(-40)} y={Y(y)} len={S(len)} />
       ))}
       {/* 가까운 구름 (크게 · 빠르게) */}
-      <Strip t={near} w={w} top={Y(236)} items={[0.0, 0.55].map((x, i) => ({ x: x * w, y: i ? S(18) : 0, cw: S(i ? 92 : 118) }))} fade={1} />
-      {/* 앞 구름 둑 (바닥) */}
-      <FrontBank w={w} top={bankTop} height={h - bankTop} k={F.k} />
+      <Strip t={near} w={w} top={Y(238)} tone={TONE.near} fade={1} items={[{ x: 0, y: 0, cw: S(124), seed: 34 }, { x: 0.56 * w, y: S(16), cw: S(98), seed: 41 }]} />
+      {/* 앞 구름 바다 (바닥 · 봉우리가 겹겹이) */}
+      <FrontSea w={w} top={seaTop} height={h - seaTop} k={F.k} />
 
       {/* 구름 바닥에 비친 팔로로 그림자 (높이 오르면 작고 옅게) */}
-      <FloorShadow enter={enter} bob={bob} x={X(205)} y={bankTop + S(26)} w={S(110)} k={F.k} />
+      <FloorShadow enter={enter} bob={bob} x={X(205)} y={seaTop + S(30)} w={S(110)} k={F.k} />
       <Flyer enter={enter} bob={bob} wind={streak} w={w} k={F.k} left={X(205) - heroW / 2} top={Y(150) - heroH / 2} heroW={heroW} heroH={heroH} />
       {/* 팔로로 앞을 지나가는 옅은 안개 구름 (테두리 없이 · 구름 속을 나는 느낌) */}
-      <Strip t={mist} w={w} top={Y(118)} items={[0.12, 0.66].map((x, i) => ({ x: x * w, y: i ? S(46) : 0, cw: S(i ? 96 : 124) }))} fade={1} soft />
+      <Strip t={mist} w={w} top={Y(122)} tone={TONE.mist} fade={0.8} items={[{ x: 0.12 * w, y: 0, cw: S(118), seed: 52 }, { x: 0.66 * w, y: S(40), cw: S(92), seed: 57 }]} />
     </View>
   );
 }
 
 /** 구름 띠: 화면 폭만큼 왼쪽으로 흘러가고 다시 처음부터 (세 벌을 이어 붙여 이음매가 안 보여요) */
-function Strip({ t, w, top, items, fade, soft = false }: { t: SharedValue<number>; w: number; top: number; items: { x: number; y: number; cw: number }[]; fade: number; soft?: boolean }) {
+function Strip({ t, w, top, items, tone, fade }: { t: SharedValue<number>; w: number; top: number; items: { x: number; y: number; cw: number; seed: number }[]; tone: CloudTone; fade: number }) {
   const a = useAnimatedStyle(() => ({ transform: [{ translateX: -w * t.get() }] }));
-  const tall = Math.max(...items.map((c) => c.y + c.cw * CLOUD_RATIO)) + 4;
+  const tall = Math.max(...items.map((c) => c.y + c.cw * CUMULUS_RATIO)) + 4;
   return (
     <Layer style={[at(0, top, w, tall), { opacity: fade }, a]}>
-      {[-1, 0, 1].flatMap((o) => items.map((c, i) => <Cloud key={`${o}-${i}`} w={c.cw} soft={soft} style={at(c.x + o * w, c.y)} />))}
+      {[-1, 0, 1].flatMap((o) => items.map((c, i) => <Cumulus key={`${o}-${i}`} w={c.cw} seed={c.seed} tone={tone} style={at(c.x + o * w, c.y)} />))}
     </Layer>
   );
 }
@@ -98,52 +111,35 @@ function Streak({ t, phase, x0, x1, y, len }: { t: SharedValue<number>; phase: n
   return <Layer style={[at(0, y, len, 3), styles.streak, a]} />;
 }
 
-/** 구름 둑 윗선: 봉우리가 period 마다 되풀이 (x0 ~ x1) */
-function bankPath(x0: number, x1: number, period: number, top: number, bottom: number, lobes: number[], k: number) {
-  const n = lobes.length;
-  const step = period / n;
-  let d = `M${x0} ${bottom} L${x0} ${top + lobes[0] * k}`;
-  let x = x0;
-  let i = 0;
-  while (x < x1) {
-    const y0 = top + lobes[i % n] * k;
-    const y1 = top + lobes[(i + 1) % n] * k;
-    const peak = Math.min(y0, y1) - step * 0.42;
-    d += ` C${x + step * 0.02} ${peak} ${x + step * 0.98} ${peak} ${x + step} ${y1}`;
-    x += step;
-    i += 1;
-  }
-  return `${d} L${x} ${bottom} Z`;
-}
-
-function BackBank({ t, w, top, height, k }: { t: SharedValue<number>; w: number; top: number; height: number; k: number }) {
-  // 세 벌 폭(-w ~ 2w)으로 그려 두고 한 벌만큼 흘려요 (봉우리가 w 마다 되풀이라 이음매가 없어요)
-  const d = useMemo(() => bankPath(0, 3 * w, w, 18, height + 4, [10, 0, 14, 4, 12], k), [w, height, k]);
+/** 뒤 구름 바다: 세 벌 폭(-w ~ 2w)으로 그려 두고 한 벌만큼 흘려요 (봉우리가 w 마다 되풀이라 이음매가 없어요). top = 봉우리 줄 높이 */
+function BackSea({ t, w, top, height, k }: { t: SharedValue<number>; w: number; top: number; height: number; k: number }) {
   const a = useAnimatedStyle(() => ({ transform: [{ translateX: -w * t.get() }] }));
+  const rMax = 24 * k;
+  const pad = seaPad(rMax);
   return (
-    <Layer style={[at(-w, top, 3 * w, height), a]}>
-      <Svg width={3 * w} height={height}>
-        <Path d={d} fill="#D4E0F6" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
+    <Layer style={[at(-w, top - pad, 3 * w, height + pad), a]}>
+      <Svg width={3 * w} height={height + pad}>
+        <CloudSea width={3 * w} height={height + pad} period={w} rMin={14 * k} rMax={rMax} seed={61} tone={BACK_SEA} />
       </Svg>
     </Layer>
   );
 }
 
-function FrontBank({ w, top, height, k }: { w: number; top: number; height: number; k: number }) {
-  const d = useMemo(() => bankPath(-4, w + 4, (w + 8) / 1, 26, height + 4, [14, 2, 18, 6], k), [w, height, k]);
+/** 앞 구름 바다 (가만히): 큰 봉우리 두 줄 · 잉크 윤곽 · 봉우리 사이 옅은 선 */
+function FrontSea({ w, top, height, k }: { w: number; top: number; height: number; k: number }) {
+  const rMax = 34 * k;
+  const pad = seaPad(rMax);
   return (
-    <Svg width={w} height={height} style={at(0, top)} pointerEvents="none">
-      <Defs>
-        <LinearGradient id="skyBank" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#FFFFFF" />
-          <Stop offset="0.6" stopColor="#F4F7FD" />
-          <Stop offset="1" stopColor="#E1E9F8" />
-        </LinearGradient>
-      </Defs>
-      <Path d={d} fill="url(#skyBank)" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
-    </Svg>
+    <View style={at(0, top - pad, w, height + pad)} pointerEvents="none">
+      <Svg width={w} height={height + pad}>
+        <CloudSea width={w} height={height + pad} period={w + 2} rMin={20 * k} rMax={rMax} seed={73} tone={TONE.near} />
+      </Svg>
+    </View>
   );
 }
+
+/** 뒤 구름 바다 색 (앞보다 옅고 하늘색에 가깝게 · 옅은 파란 윤곽) */
+const BACK_SEA: CloudTone = { shade: '#BDCAEE', warm: '#F1DFDA', white: '#F2F5FD', line: '#9EB0DE', lineW: 1.2, fold: '#CCD6F2' };
 
 /** 구름 바닥 그림자: 날아 들어오며 나타나고, 팔로로가 위로 뜨면 작고 옅어져요 */
 function FloorShadow({ enter, bob, x, y, w, k }: { enter: SharedValue<number>; bob: SharedValue<number>; x: number; y: number; w: number; k: number }) {

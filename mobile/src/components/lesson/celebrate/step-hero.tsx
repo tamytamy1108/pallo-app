@@ -8,7 +8,7 @@ import { SparkBurst } from '@/components/onboarding/fx-spark';
 import { Colors } from '@/constants/theme';
 import { kf, kfc } from '@/lib/motion';
 
-import { HERO, type HeroKey } from './kit';
+import { ContactShadow, HERO, type HeroKey } from './kit';
 
 /**
  * 단계 완료 칸의 움직임 (닉네임 · 캐릭터 고르기 화면 무대에서 가져왔어요).
@@ -51,7 +51,7 @@ const LOOP_MS: Record<StepMove, number> = { drop: 1400, pop: 2600, hop: 1800, wi
 
 /**
  * 단계 완료 칸의 팔로로 (발끝 기준 · burst 면 착지할 때 반짝 터져요).
- * shadow 면 분홍 바닥 위 발밑에 그림자: 팔로로가 뛰어오르면 작고 옅어지고, 착지하면 다시 커져요 (floorY = 그림자 가운데 높이).
+ * shadow 면 칸 바닥(분홍 무대 없이)에 발밑 그림자: 가운데가 진하고 가장자리로 번지는 타원 · 팔로로가 뛰어오르면 작고 옅어지고, 착지하면 다시 커져요 (floorY = 그림자 가운데 높이).
  */
 export function StepHero({ hero, move, burst = false, shadow = false, floorY, left, top, w }: { hero: HeroKey; move: StepMove; burst?: boolean; shadow?: boolean; floorY?: number; left: number; top: number; w: number }) {
   const still = useReducedMotion();
@@ -69,8 +69,8 @@ export function StepHero({ hero, move, burst = false, shadow = false, floorY, le
   }, [still, move, enter, loop]);
   const id = MOVE_ID[move];
   const a = useAnimatedStyle(() => stepStyle(id, enter.get(), loop.get(), w, h));
-  const sw = w * 0.62;
-  const sh = Math.max(8, w * 0.09);
+  const sw = w * 0.72;
+  const sh = Math.max(10, w * 0.12);
   const shadowA = useAnimatedStyle(() => {
     const o = stepOffset(id, enter.get(), loop.get(), w, h);
     // 얼마나 떴는지 (0 = 바닥 · 1 = 키의 절반 이상)
@@ -81,7 +81,9 @@ export function StepHero({ hero, move, burst = false, shadow = false, floorY, le
   return (
     <>
       {shadow && floorY !== undefined ? (
-        <Animated.View pointerEvents="none" style={[styles.shadow, { left: left + (w - sw) / 2, top: floorY - sh / 2, width: sw, height: sh, borderRadius: sh / 2 }, shadowA]} />
+        <Animated.View pointerEvents="none" style={[styles.shadow, { left: left + (w - sw) / 2, top: floorY - sh / 2, width: sw, height: sh }, shadowA]}>
+          <ContactShadow w={sw} h={sh} opacity={0.42} />
+        </Animated.View>
       ) : null}
       <Animated.View pointerEvents="none" style={[styles.hero, { left, top, width: w, height: h }, a]}>
         <Image source={HERO[hero].src} style={StyleSheet.absoluteFill} contentFit="contain" transition={0} accessible={false} accessibilityIgnoresInvertColors />
@@ -169,5 +171,5 @@ function stepStyle(id: number, e: number, t: number, w: number, h: number) {
 
 const styles = StyleSheet.create({
   hero: { position: 'absolute', zIndex: 2, transformOrigin: '50% 100%' },
-  shadow: { position: 'absolute', zIndex: 1, backgroundColor: 'rgba(30,26,43,0.32)' },
+  shadow: { position: 'absolute', zIndex: 1 },
 });

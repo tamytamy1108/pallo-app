@@ -104,7 +104,7 @@ export function ShadowTask({
   const [voiced, setVoiced] = useState(0);
   const [missHere, setMissHere] = useState(0);
   const [shake, setShake] = useState<{ i: number; n: number } | null>(null);
-  const [tries, setTries] = useState(0);
+  const [, setTries] = useState(0);
   const saved = useIsSaved(task.en);
   const [reaction] = useState(() => GOOD_REACTIONS[Math.floor(Math.random() * GOOD_REACTIONS.length)]);
   const linked = used.length;
@@ -357,11 +357,6 @@ export function ShadowTask({
           </PText>
         )}
 
-        {!done && tries > 0 && linked > 0 && (
-          <PText style={styles.msg} color={PURPLE}>
-            말로 {linked}개 이었어요 · {mode === 'voice' ? '이어서 말해요' : '남은 카드를 눌러요'}
-          </PText>
-        )}
 
         {done && !task.para && (
           <Appear kind="tkRise" style={styles.sent}>

@@ -8,7 +8,6 @@ import { say } from '@/components/lesson/voice';
 import { AnswerCards, makeWordBank, WordBank, wordBankText } from '@/components/lesson/word-bank';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
 import { GOOD_REACTIONS, pickOne, type BuildTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { normalize } from '@/lib/words';
@@ -69,9 +68,6 @@ export function BuildTask({ task }: { task: Task }) {
   return (
     <TaskLayout foot={foot}>
       <View style={styles.card}>
-        <PText style={styles.cardh} color={Colors.inkSub}>
-          {task.label ?? '단어 카드로 만들어요'}
-        </PText>
         <PText style={styles.ko}>{task.ko}</PText>
       </View>
       {result && !result.ok ? (

@@ -289,7 +289,6 @@ const side = (D: Lv4Unit, env: CornerEnv): Corner => {
         opts: [`A · ${deb.A.t}`, `B · ${deb.B.t}`],
         ans: -1,
         sayAns: false,
-        footMsg: '수업에서는 인원에 맞춰 편이 바뀔 수도 있어요',
         explain: '좋아요! 이제 1차 발언을 리허설해요',
         then: (sel) => {
           const k = sel === 0 ? 'A' : 'B';
@@ -409,7 +408,7 @@ const followUp = (D: Lv4Unit, env: CornerEnv): Corner => ({
       {
         type: 'say',
         kick: 'FOLLOW-UP · ① 상대를 흔들 질문',
-        head: { k: `상대 SIDE ${op}`, p: deb[op].t, m: '상대 주장의 약한 곳을 묻는 질문을 말로 만들어요' },
+        head: { k: `상대 SIDE ${op}`, p: deb[op].t },
         card: { kind: 'bg', text: deb[op].arg },
         need: 0,
         checks: [

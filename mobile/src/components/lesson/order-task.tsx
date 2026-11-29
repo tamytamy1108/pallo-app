@@ -60,7 +60,7 @@ export function OrderTask({ task }: { task: Task }) {
     return () => clearTimeout(t);
   }, [placed.length, full]);
 
-  const msg = shown ? '이게 정답 순서예요 · 흐름을 한 번 읽어 봐요' : allRight ? '순서가 완벽해요!' : checked ? '빨간 줄은 자리가 달라요' : `섞인 ${task.what ?? '대사'}${task.what ? '을' : '를'} 순서대로 눌러 위에 쌓아요`;
+  const msg = shown ? '이게 정답 순서예요 · 흐름을 한 번 읽어 봐요' : allRight ? '순서가 완벽해요!' : checked ? '빨간 줄은 자리가 달라요' : '';
   const nNo = wrong.filter(Boolean).length;
 
   const foot = allRight ? (
@@ -114,7 +114,7 @@ export function OrderTask({ task }: { task: Task }) {
   return (
     <View style={styles.flex} onLayout={(e) => (viewH.current = e.nativeEvent.layout.height)}>
       <TaskLayout foot={foot} scrollRef={scroll} onScrollY={(y) => (scrollY.current = y)}>
-        <TaskMsg>{msg}</TaskMsg>
+        {msg ? <TaskMsg>{msg}</TaskMsg> : null}
         <View style={styles.ord} onLayout={(e) => (ordY.current = e.nativeEvent.layout.y)}>
           {placed.map((i, k) => (
             <Line key={i} who={L_[i].who} en={L_[i].en} num={String(k + 1)} state={shown ? 'ok' : checked ? (wrong[k] ? 'no' : 'ok') : 'in'} onPress={checked ? undefined : () => unplace(k)} />
@@ -122,7 +122,7 @@ export function OrderTask({ task }: { task: Task }) {
           {!full && (
             <View style={styles.slot} onLayout={(e) => (slotY.current = e.nativeEvent.layout.y)}>
               <PText style={styles.slotText} color="#9A93A6">
-                {placed.length + 1}번째 줄을 아래에서 골라요
+                {placed.length + 1}
               </PText>
             </View>
           )}

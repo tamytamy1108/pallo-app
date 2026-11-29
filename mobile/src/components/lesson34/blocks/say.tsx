@@ -373,12 +373,6 @@ function SayInner({ task }: { task: SayTask }) {
 
   // ---- 말하기 ----
   const prepping = st.ph === 'ready' || st.ph === 'prep';
-  const tip =
-    prepping
-      ? t.prepTip || '무엇을 말할지 머릿속으로 정리해요 · 주장 → 이유 → 예시'
-      : st.append
-        ? `**${st.append.missing.join(' · ')}**만 이어서 말해요`
-        : [t.prompt || '', needSent(t) ? `${MIN_SENT}문장 이상` : ''].filter(Boolean).join(' · ');
   return (
     <>
       <Body>
@@ -386,7 +380,7 @@ function SayInner({ task }: { task: SayTask }) {
         {use}
         {st.append ? <CmpBox label="먼저 말한 내용" text={st.append.base} /> : null}
         {ring ? <Ring left={cd.left ?? ring.total} total={ring.total} label={ring.label} color={ring.color} /> : null}
-        {!prepping && !st.append && t.split ? <SplitGuide keys={t.split.keys} notes={needSent(t) ? [`${MIN_SENT}문장 이상 말해야 넘어가요`] : []} /> : <Msg text={tip} />}
+        {!prepping && !st.append && t.split ? <SplitGuide keys={t.split.keys} notes={needSent(t) ? [`${MIN_SENT}문장 이상 말해야 넘어가요`] : []} /> : st.append ? <Msg text={`**${st.append.missing.join(' · ')}**만 이어서 말해요`} /> : null}
         {st.ph === 'rec' || heard ? (
           <PText style={styles.said} color={heard ? Colors.ink : SUB}>
             {heard || '듣고 있어요…'}

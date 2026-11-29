@@ -86,7 +86,6 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
     <>
       <Body>
         <TopPart soundOff={rt.soundOff} />
-        <Msg text={`표현을 넣어 내 예문을 만들어요 · ${t.need}개 이상`} />
         <View style={styles.grid}>
           {t.items.map(([w, m, ex], i) => (
             <View key={w} style={StyleSheet.flatten([styles.box, ok(i) && styles.boxOn])}>

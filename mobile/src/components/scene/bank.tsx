@@ -6,13 +6,14 @@ import { WrongBadge } from '@/components/lesson/word-card';
 import { showToast } from '@/components/ui/toast';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { matchHead } from '@/components/lesson/match-task';
+import { TimeBar } from '@/components/lesson/time-bar';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import type { SceneWithContent } from '@/data/situation';
 
-import { BigBtn, Foot, Kick, PressDrop, SUB, shuffle } from './parts';
+import { BigBtn, Foot, Kick, PressDrop, shuffle } from './parts';
 import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
 import { MarkStats } from '@/components/lesson/mark-stats';
 import { RaceCard } from '@/components/lesson/race-result';
@@ -91,17 +92,18 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
         <View style={styles.flex}>
           <ScrollView style={styles.flex} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
             <Kick>Word Bank · 30초 타임어택</Kick>
-            <View style={styles.timer}>
-              <PText style={styles.time}>0:{String(Math.max(0, left)).padStart(2, '0')}</PText>
-              <View style={styles.bar}>
-                <View style={[styles.fill, { width: `${(Math.max(0, left) / TIME) * 100}%` }]} />
-              </View>
-              <View style={styles.combo}>
-                <PText style={styles.comboText} color={Colors.yellow}>
-                  x{b.combo}
-                </PText>
-              </View>
-            </View>
+            <TimeBar
+              left={left}
+              total={TIME}
+              label="남은 시간"
+              trailing={
+                <View style={styles.combo}>
+                  <PText style={styles.comboText} color={Colors.yellow}>
+                    x{b.combo}
+                  </PText>
+                </View>
+              }
+            />
             <View style={styles.grid}>
               <View style={styles.col}>
                 {b.L.map((i) => (
@@ -115,11 +117,7 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
               </View>
             </View>
           </ScrollView>
-          <Foot>
-            <PText style={[styles.msg, styles.center]} color={SUB}>
-              {nDone}/{N} 짝
-            </PText>
-          </Foot>
+
         </View>
       )}
       {celebrate}

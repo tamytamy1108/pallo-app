@@ -86,9 +86,6 @@ export function SitView({ doneLabel = '완료하기', D, skey, source, onFinish,
         />
       ) : (
         <StudyLayout>
-          <PText style={styles.intro} color={Colors.inkSub}>
-            대화할 캐릭터를 눌러 보세요
-          </PText>
           <View style={styles.scene}>
             <Image source={PHOTOS[Sc.photo]} style={styles.photo} contentFit="cover" accessibilityLabel="호텔 로비 사진" />
             {P.map((p, i) => (
@@ -102,9 +99,6 @@ export function SitView({ doneLabel = '완료하기', D, skey, source, onFinish,
               </Pressable>
             ))}
           </View>
-          <PText style={styles.count} color={Colors.inkSub}>
-            응대한 손님 {Object.keys(found).length}/{P.length}
-          </PText>
           {hear != null && (
             <View style={styles.hear}>
               <View style={styles.hr}>

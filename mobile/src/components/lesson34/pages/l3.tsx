@@ -67,7 +67,6 @@ export function Pick6({ ctx, D, api }: P) {
   return (
     <>
       <ScrollView style={st.flex} contentContainerStyle={st.body} showsVerticalScrollIndicator={false}>
-        <Intro text="본학습에서 AI와 이야기할 질문이에요. 끌리는 질문 3개에 별표해요. 답은 아직 안 해도 돼요." />
         {D.daily.map((q, i) => {
           const on = sel.includes(i);
           return (
@@ -149,7 +148,7 @@ export function BeforeAfter({ ctx, D, api }: P) {
   return (
     <>
       <ScrollView ref={baScroll} style={st.flex} contentContainerStyle={st.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <Intro text={none ? '예습 답변이 없어요. 지금 답해도 돼요. 다음엔 예습부터 하면 성장을 비교할 수 있어요.' : '예습 때 했던 같은 질문에 다시 답해요. 수업에서 배운 표현을 넣어 보세요.'} />
+        {none ? <Intro text="예습 답변이 없어요. 지금 답해도 돼요." /> : null}
         {idx.map((i) => (
           <PCard key={i} style={st.baQ}>
             <View style={st.baH}>
