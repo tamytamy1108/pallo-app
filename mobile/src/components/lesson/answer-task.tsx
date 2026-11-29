@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { GrowInput } from '@/components/ui/grow-input';
 import { AskBubble } from '@/components/lesson/bubbles';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
-import { ANSWER_FIELD, MicButton, ModeTabs, NoSpeakToggle, YellowButton, type AnswerMode } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, BulbButton, MicButton, ModeTabs, NoSpeakToggle, YellowButton, type AnswerMode } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say, toggleNoSpeak, useDictation } from '@/components/lesson/voice';
 import { makeWordBank, WordBank, wordBankText } from '@/components/lesson/word-bank';
@@ -27,6 +27,8 @@ export function AnswerTask({ task }: { task: Task }) {
   const [wb, setWb] = useState(() => makeWordBank(q.hint, task.pool, 2));
   const [draft, setDraft] = useState('');
   const [saved, setSaved] = useState<null | [string, string]>(null);
+  // 프리토킹: 예시 답은 전구를 눌러야 보여요
+  const [exOn, setExOn] = useState(false);
   const mic = useDictation((t) => setDraft(t));
   const text = mode === 'card' ? wordBankText(wb) : mode === 'voice' ? mic.text || draft : draft;
 
@@ -57,6 +59,11 @@ export function AnswerTask({ task }: { task: Task }) {
     </FeedbackBand>
   ) : (
     <>
+      {task.free ? (
+        <View style={styles.bulbRow}>
+          <BulbButton on={exOn} onPress={() => setExOn(!exOn)} label="예시 답 보기" />
+        </View>
+      ) : null}
       <NoSpeakToggle on={noSpeak} onPress={toggleNoSpeak} />
       <ModeTabs
         tabs={[
@@ -80,13 +87,32 @@ export function AnswerTask({ task }: { task: Task }) {
   return (
     <TaskLayout foot={foot}>
       <AskBubble char="purple" en={q.en} ko={q.ko} soundOff={soundOff} onSay={() => say(q.en)} />
-      <PText style={styles.msg} color={Colors.inkSub}>
-        예시 답에서 단어를 바꿔{' '}
-        <PText style={styles.msgB} color="#C2416B">
-          내 이야기
+      {task.free ? (
+        // 프리토킹: 오늘 배운 문장으로 자유롭게 · 예시 답은 전구 안에
+        <>
+          <PText style={styles.msg} color={Colors.inkSub}>
+            오늘 배운 문장으로{' '}
+            <PText style={styles.msgB} color="#C2416B">
+              내 생각
+            </PText>
+            을 자유롭게 말해요
+          </PText>
+          {exOn && !saved ? (
+            <View style={styles.ex}>
+              <PText style={styles.exK}>예시 답</PText>
+              <PText style={styles.exT}>{q.hint}</PText>
+            </View>
+          ) : null}
+        </>
+      ) : (
+        <PText style={styles.msg} color={Colors.inkSub}>
+          예시 답에서 단어를 바꿔{' '}
+          <PText style={styles.msgB} color="#C2416B">
+            내 이야기
+          </PText>
+          로 답해요 · 예) {q.hint}
         </PText>
-        로 답해요 · 예) {q.hint}
-      </PText>
+      )}
       <View style={saved ? styles.locked : undefined} pointerEvents={saved ? 'none' : 'auto'}>
         {mode === 'card' ? (
           <WordBank wb={wb} onChange={setWb} locked={!!saved} />
@@ -106,6 +132,10 @@ const styles = StyleSheet.create({
   msg: { textAlign: 'center', fontFamily: Font.body800, fontSize: 13, lineHeight: 20 },
   msgB: { fontFamily: Font.body900, fontSize: 13, lineHeight: 20 },
   locked: { opacity: 1 },
+  bulbRow: { alignItems: 'flex-end' },
+  ex: { gap: 2, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: '#FFF4B8' },
+  exK: { fontFamily: Font.body800, fontSize: 11, lineHeight: 15 },
+  exT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22 },
   said: { minHeight: 86, paddingVertical: 10, borderBottomWidth: 3, borderColor: Colors.ink },
   saidText: { fontFamily: Font.body800, fontSize: 17, lineHeight: 25 },
   ta: { ...ANSWER_FIELD },

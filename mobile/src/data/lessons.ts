@@ -120,7 +120,8 @@ export type BuildTask = { type: 'build'; en: string; ko: string; label?: string;
 /** 짝 맞추기 타임어택 */
 export type MatchTask = { type: 'match'; id: string; pairs: [string, string][]; time: number; kick?: string };
 /** 질문에 답하기 (처음 답변으로 저장 → 복습 Before / After) */
-export type AnswerTask = { type: 'answer'; q: { en: string; ko: string; hint: string }; qi: number; key: string; kick?: string; pool: string[] };
+/** free: 프리토킹 — 예시 답을 바로 보여 주지 않고 전구(예시 답 보기) 안에 둬요 */
+export type AnswerTask = { type: 'answer'; q: { en: string; ko: string; hint: string }; qi: number; key: string; kick?: string; pool: string[]; free?: boolean };
 /** 고르기: O/X · 듣고 고르기 · 빈칸 (소리 끄기면 readAlt 로) */
 export type PickTask = {
   type: 'pick';

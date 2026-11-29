@@ -501,7 +501,7 @@ export const drillTasks = (D: Lesson0): ShadowTask[] => D.drill.map(([en, , ko],
 
 /** 프리토킹: 오늘 주제 질문 2개 */
 export const freeTasks = (D: Lesson0, key: string): AnswerTask[] =>
-  D.free.map(([en, , ko], qi) => ({ type: 'answer', q: { en, ko, hint: D.freeEx[qi] ?? '' }, qi, key, kick: `프리토킹 · Q${qi + 1}`, pool: poolOf(D) }));
+  D.free.map(([en, , ko], qi) => ({ type: 'answer', q: { en, ko, hint: D.freeEx[qi] ?? '' }, qi, key, kick: `프리토킹 · Q${qi + 1}`, pool: poolOf(D), free: true }));
 
 export function step0Tasks(D: Lesson0, id: Step0Id, key: string): Task[] {
   switch (id) {
