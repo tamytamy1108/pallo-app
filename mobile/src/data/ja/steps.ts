@@ -25,7 +25,7 @@ const PATTERN_MAIN: Step[] = [
 ];
 /** Lv.1 · 2 말해 보기: 교재 질문으로 AI 와 꼬리 질문 대화 (영어 AI 프리토킹과 같은 화면) */
 const TALK_AI: Step = { id: 'jtalk', t: '話してみよう', d: 'AI와 교재 질문으로 꼬리 질문 대화', min: 6, xp: 15 };
-const QUIZ: Step = { id: 'jquiz', t: '스피킹 퀴즈', d: '예문 듣고 뜻 고르기 · 한국어 보고 일본어로', min: 5, xp: 10 };
+const QUIZ: Step = { id: 'jquiz', t: '스피킹 퀴즈', d: '예문 보고 · 들으며 뜻 고르기 · 한국어 보고 일본어로', min: 5, xp: 10 };
 const VOCAB: Step = { id: 'jvoc', t: '단어장 복습', d: '이 과 낱말 뜻 짝 맞추기 · 한자 읽기 고르기', min: 4, xp: 10 };
 const EXTRA: Step = { id: 'jextra', t: '말하기 활동', d: '교재 ACTIVITY 02 · 표현 짝 맞추기 → 한국어 보고 일본어로', min: 6, xp: 15 };
 
