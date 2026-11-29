@@ -475,12 +475,15 @@ function puzzleOpts(p: Puzzle, ans: string) {
   return { opts, ans: opts.indexOf(ans) };
 }
 
-/** ① 오늘의 퍼즐: 동사마다 기본 문장 따라 말하기 → 바뀌는 곳 빈칸 고르기 */
+/**
+ * ① 오늘의 퍼즐: 동사마다 기본 문장 따라 말하기 → 바뀌는 곳 빈칸 고르기.
+ * 같은 빈칸 문장(I ___ happy.)이 과거 · 미래로 두 번 나와서 문제 아래에 '바꾸는 곳: 과거' 를 적어요 (안내 줄은 화면에 안 보여요).
+ */
 export function puzzleTasks(D: Lesson0): Task[] {
   return D.puzzles.flatMap((p): Task[] => {
     const kick = `오늘의 퍼즐 · ${VERB_KO[p.kind]}`;
     const base: ShadowTask = { type: 'shadow', en: p.base[0], ko: p.base[2], kick: `${kick} · 기본 문장` };
-    const rows: PickTask[] = p.rows.map((r) => ({ type: 'pick', kick: `${kick} · ${r.label}`, label: `빈칸에 들어갈 말을 골라요 · 기본 문장 ${p.base[0]}`, q: { en: r.q }, ...puzzleOpts(p, r.ans), explain: `${r.label} · ${r.tip}` }));
+    const rows: PickTask[] = p.rows.map((r) => ({ type: 'pick', kick: `${kick} · ${r.label}`, label: `빈칸에 들어갈 말을 골라요 · 기본 문장 ${p.base[0]}`, q: { en: r.q, ko: `바꾸는 곳: ${r.label}` }, ...puzzleOpts(p, r.ans), explain: `${r.label} · ${r.tip}` }));
     return [base, ...rows];
   });
 }
