@@ -1,0 +1,340 @@
+/**
+ * 일본어 레슨 진행기 문제 — 영어 레슨과 같은 문제 모양(짝 맞추기 · 고르기 · 단어 카드 · 순서 · 역할 · 답하기)으로 만들어요.
+ * 단어 카드는 띄어쓰기로 나뉘어요. 교재 Lv.0 ~ 2 문장은 어절마다 띄어 써 두었고, Lv.3 · 4 긴 문장은 쉼표 · 마침표에서 나눠요.
+ */
+import type { AnswerTask, BuildTask, MatchTask, OrderTask, PickTask, RoleTask, ShadowTask, Task } from '@/data/lessons';
+
+import type { JaDebateUnit, JaFreeQ, JaFreeUnit, JaKanaLesson, JaLessonContent, JaLine, JaPatternLesson, JaWord } from './types';
+
+const shuffle = <T>(a: T[]) => {
+  const b = [...a];
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+};
+const words = (s: string) => s.split(/\s+/).filter(Boolean);
+const chunks = <T>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+const hasKanji = (s: string) => /[\u3400-\u9fff]/.test(s);
+/** 앞면 · 뒷면이 겹치지 않게 한 번씩만 */
+function uniqBy<T>(a: T[], left: (x: T) => string, right: (x: T) => string) {
+  const L = new Set<string>();
+  const R = new Set<string>();
+  return a.filter((x) => {
+    const l = left(x);
+    const r = right(x);
+    if (!l || !r || L.has(l) || R.has(r)) return false;
+    L.add(l);
+    R.add(r);
+    return true;
+  });
+}
+
+/** 뜻 줄: 한자가 있으면 읽기를 먼저 (よみ · 뜻) */
+const koOf = ([, yomi, ko]: JaLine) => (yomi ? `${yomi}\n${ko}` : ko);
+/** 낱말 카드 앞면: 한자면 읽기를 괄호로 */
+const wordFace = ([w, yomi]: JaWord) => (yomi && yomi !== w ? `${w} (${yomi})` : w);
+
+/** 긴 문장을 카드로: 쉼표 · 마침표 뒤에서 나눠요 (띄어쓰기가 이미 있으면 그대로) */
+export const cardText = (s: string) => (/\s/.test(s.trim()) ? s.trim() : s.replace(/([、。！？!?])(?=.)/g, '$1 ').trim());
+
+/** 보기 4개: 정답 + 다른 정답에서 3개 */
+function optsOf(ans: string, others: string[], n = 4) {
+  const opts = shuffle([ans, ...shuffle([...new Set(others.filter((o) => o && o !== ans))]).slice(0, n - 1)]);
+  return { opts, ans: opts.indexOf(ans) };
+}
+
+/* ───────────── 히라가나 · 카타카나 ───────────── */
+
+const kanaGroups = (D: JaKanaLesson, re: RegExp) => D.groups.filter((g) => re.test(g.title));
+
+function kanaMatch(D: JaKanaLesson, re: RegExp, kick: string, side: 'pron' | 'ko'): Task[] {
+  return kanaGroups(D, re).flatMap((g) =>
+    chunks(uniqBy(g.words, (w) => w[0], (w) => (side === 'pron' ? w[1] : w[2])), 6).map((ws, i): MatchTask => ({
+      type: 'match',
+      id: `${g.title}-${i}`,
+      pairs: ws.map(([k, pron, ko]) => [k, side === 'pron' ? pron : ko]),
+      time: 25,
+      kick: `${kick} · ${g.title}${g.words.length > 6 ? ` ${i + 1}` : ''}`,
+    })),
+  );
+}
+
+function kanaPuzzle(D: JaKanaLesson): PickTask[] {
+  const all = D.puzzle.map(([, a]) => a);
+  return D.puzzle.map(([ko, a]) => ({ type: 'pick', kick: '낱말 퍼즐', label: '뜻에 맞는 낱말을 골라요', q: { ko }, ...optsOf(a, all), explain: `${ko} → ${a}` }));
+}
+
+function kanaListen(D: JaKanaLesson): PickTask[] {
+  const all = D.groups.flatMap((g) => g.words);
+  const ks = all.map((w) => w[0]);
+  return shuffle(all)
+    .slice(0, 10)
+    .map(([k, pron, ko]) => {
+      const o = optsOf(k, ks);
+      return { type: 'pick', kick: '듣고 고르기', label: '들리는 낱말을 골라요', play: k, ...o, explain: `${k} · ${pron} · ${ko}`, readAlt: { type: 'pick', kick: '보고 고르기', label: `'${pron}' 은 어느 글자일까요?`, ...o, explain: `${k} · ${ko}` } };
+    });
+}
+
+const kanaShiritori = (D: JaKanaLesson): OrderTask[] =>
+  D.shiritori.map((row, i) => ({ type: 'order', what: '낱말', lines: row.map(([k, ko]) => ({ who: ko, en: k })), kick: `しりとり ${i + 1} · 끝 글자로 이어지게`, after: i + 1 < D.shiritori.length ? '다음 끝말잇기예요' : undefined }));
+
+function kanaTasks(D: JaKanaLesson, id: string): Task[] {
+  switch (id) {
+    case 'kread':
+      return kanaMatch(D, /오십음/, '오십음도 읽기', 'pron');
+    case 'kmark':
+      return kanaMatch(D, /탁음|요음/, '탁음 · 반탁음 · 요음', 'pron');
+    case 'ksmall':
+      return kanaMatch(D, /촉음|발음|장음/, '촉음 · 발음 · 장음', 'ko');
+    case 'kpuz':
+      return kanaPuzzle(D);
+    case 'klisten':
+      return kanaListen(D);
+    case 'kshiri':
+      return kanaShiritori(D);
+    default:
+      return [];
+  }
+}
+
+/* ───────────── 패턴 과 ───────────── */
+
+/** 단어 카드에 섞을 낱말: 이 과 예문 · 대화 */
+const poolOf = (D: JaPatternLesson) => [...D.patterns.flatMap((p) => p.ex.flatMap((e) => words(e[0]))), ...D.dialogue.lines.flatMap((l) => words(l[1]))];
+
+/** 오늘의 패턴: 패턴마다 예문 2개 따라 말하기 */
+const patternTasks = (D: JaPatternLesson): ShadowTask[] =>
+  D.patterns.flatMap((p, pi) =>
+    p.ex.slice(0, 2).map((e, k) => ({
+      type: 'shadow' as const,
+      en: e[0],
+      ko: koOf(e),
+      kick: `오늘의 패턴 · ${p.p}`,
+      head: { kicker: `오늘의 패턴 ${pi + 1} · 예문 ${k + 1}/2`, pattern: p.p, short: p.p, meaning: p.m },
+    })),
+  );
+
+/** 대화문: 순서 맞추기 → 역할 골라 내 대사 → (4줄 넘으면) 마지막 대사 만들기 */
+function dialogueTasks(D: JaPatternLesson): Task[] {
+  const G = D.dialogue;
+  const lines = G.lines.map(([who, ja, yomi, ko]) => [who, ja, yomi ? `${yomi}\n${ko}` : ko] as [string, string, string]);
+  const pool = G.lines.flatMap((l) => words(l[1]));
+  const roles = Object.fromEntries(G.cast.map((c) => [c, c]));
+  const last = G.lines[G.lines.length - 1];
+  const out: Task[] = [
+    { type: 'order', lines: lines.map((l) => ({ who: l[0], en: l[1] })), kick: '대화문 · ① 순서 맞추기', after: '이제 역할을 골라 연기해요' },
+  ];
+  if (G.cast.length > 1) out.push({ type: 'role', cast: G.cast, roles, lines, kick: '대화문 · ② 역할 고르기', pool } satisfies RoleTask);
+  if (last) out.push({ type: 'build', en: last[1], ko: last[3], label: `마지막 대사 · ${last[0]}`, kick: '대화문 · ③ 마지막 대사 만들기', pool } satisfies BuildTask);
+  return out;
+}
+
+/** 같은 앞면 · 같은 뜻은 한 번만 (짝 맞추기에서 헷갈리지 않게) */
+const uniqWords = (ws: JaWord[]) => uniqBy(ws, wordFace, (w) => w[2]);
+
+const wordMatch = (list: JaWord[], kick: string, id: string): MatchTask[] => {
+  const ws = uniqWords(list);
+  return chunks(ws, 6).map((c, i) => ({ type: 'match', id: `${id}-${i}`, pairs: c.map((w) => [wordFace(w), w[2]]), time: 25, kick: `${kick}${ws.length > 6 ? ` · ${i + 1}/${Math.ceil(ws.length / 6)}` : ''}` }));
+};
+
+/** 예문 연습: 패턴마다 3개 · 한국어 보고 카드로 */
+const exampleTasks = (D: JaPatternLesson): BuildTask[] => {
+  const pool = poolOf(D);
+  return D.patterns.flatMap((p) => p.ex.slice(2, 5).map((e) => ({ type: 'build' as const, en: e[0], ko: e[2], label: p.p, kick: `예문 연습 · ${p.m}`, pool })));
+};
+
+/** ACTIVITY 01: 개념 예문 따라 읽기 → 문제 (보기는 다른 줄 정답) */
+function actTasks(D: JaPatternLesson): Task[] {
+  const A = D.act;
+  const answers = A.rows.map((r) => r[1]);
+  const ex: ShadowTask[] = A.ex.slice(0, 3).map((e, i) => ({ type: 'shadow', en: e[0], ko: koOf(e), kick: `${A.title} · 예문 ${i + 1}` }));
+  const picks: PickTask[] = A.rows.map(([q, a, why]) => ({ type: 'pick', kick: A.title, label: '알맞은 답을 골라요', q: { en: q }, ...optsOf(a, answers), explain: why || `${q} → ${a}`, hint: A.note }));
+  return [...ex, ...shuffle(picks).slice(0, 10)];
+}
+
+/** 말해 보기: 질문마다 모범 답을 카드로 · 내 답 저장 */
+const talkTasks = (D: JaPatternLesson, key: string): AnswerTask[] =>
+  D.talk.qs.map((q, qi) => ({
+    type: 'answer',
+    q: { en: q.q, ko: q.frame ? `${q.qKo}\n${q.frame}` : q.qKo, hint: q.ex[0] },
+    qi,
+    key,
+    kick: `${D.talk.title} · ${qi + 1}/${D.talk.qs.length}`,
+    pool: [...poolOf(D), ...q.hints.map((h) => h[0])],
+  }));
+
+/** 스피킹 퀴즈: 듣고 뜻 고르기 4 → 한국어 보고 일본어 4 */
+function quizTasks(D: JaPatternLesson): Task[] {
+  const ex = D.patterns.flatMap((p) => p.ex.slice(5).map((e) => ({ e, p })));
+  const kos = D.patterns.flatMap((p) => p.ex.map((e) => e[2]));
+  const pool = poolOf(D);
+  const s = shuffle(ex);
+  const listen: PickTask[] = s.slice(0, 4).map(({ e, p }) => {
+    const o = optsOf(e[2], kos);
+    return { type: 'pick', kick: '스피킹 퀴즈 · 듣고 뜻 고르기', label: '들리는 문장의 뜻은?', play: e[0], ...o, explain: `${e[0]} · ${p.p}`, readAlt: { type: 'pick', kick: '스피킹 퀴즈 · 읽고 뜻 고르기', label: '이 문장의 뜻은?', q: { en: e[0] }, ...o, explain: p.p } };
+  });
+  const build: BuildTask[] = s.slice(4, 8).map(({ e, p }) => ({ type: 'build', en: e[0], ko: e[2], label: p.p, kick: '스피킹 퀴즈 · 한국어 보고 일본어로', pool }));
+  return [...listen, ...build];
+}
+
+/** 단어장: 뜻 짝 맞추기 → 한자 낱말은 읽기 고르기 */
+function vocabTasks(D: JaPatternLesson): Task[] {
+  const v = D.vocab.length ? D.vocab : D.words;
+  const kanji = v.filter((w) => hasKanji(w[0]) && w[1]);
+  const yomis = kanji.map((w) => w[1]);
+  const reads: PickTask[] = shuffle(kanji)
+    .slice(0, 5)
+    .map(([w, y, ko]) => ({ type: 'pick', kick: '단어장 · 한자 읽기', label: '읽는 법을 골라요', q: { en: w, ko }, ...optsOf(y, yomis), explain: `${w} · ${y} · ${ko}` }));
+  return [...wordMatch(v.map(([w, , ko]) => [w, '', ko]), '단어장 · 뜻 짝 맞추기', 'voc'), ...reads];
+}
+
+/** ACTIVITY 02: 표현 짝 맞추기 → 한국어 보고 일본어로 */
+function extraTasks(D: JaPatternLesson): Task[] {
+  const X = D.extra;
+  if (!X) return [];
+  const pool = [...poolOf(D), ...X.rows.flatMap((r) => words(r[0]))];
+  return [
+    ...wordMatch(X.expr, X.title, 'extra'),
+    ...X.rows.map((r, i): BuildTask => ({ type: 'build', en: r[0], ko: r[2], label: `${i + 1}/${X.rows.length}`, kick: `${X.title} · 한국어 보고 일본어로`, pool })),
+  ];
+}
+
+function patternStepTasks(D: JaPatternLesson, id: string, key: string): Task[] {
+  switch (id) {
+    case 'jpat':
+      return patternTasks(D);
+    case 'jdlg':
+      return dialogueTasks(D);
+    case 'jword':
+      return wordMatch(D.words, '오늘의 단어', 'word');
+    case 'jex':
+      return exampleTasks(D);
+    case 'jact':
+      return actTasks(D);
+    case 'jtalk':
+      return talkTasks(D, key);
+    case 'jquiz':
+      return quizTasks(D);
+    case 'jextra':
+      return extraTasks(D);
+    case 'jvoc':
+      return vocabTasks(D);
+    default:
+      return [];
+  }
+}
+
+/* ───────────── Lv.3 · 4 프리토크 ───────────── */
+
+const freePool = (qs: JaFreeQ[]) => qs.flatMap((q) => words(cardText(q.ex)));
+
+const freeAnswers = (qs: JaFreeQ[], kick: string, key: string, from = 0): AnswerTask[] =>
+  qs.map((q, i) => ({ type: 'answer', q: { en: q.q, ko: q.qKo, hint: cardText(q.ex) }, qi: from + i, key, kick: `${kick} · ${i + 1}/${qs.length}`, pool: freePool(qs) }));
+
+/** 본문: 한 문장씩 카드로 이어 읽기 */
+const readLines = (lines: [string, string][], kick: string): ShadowTask[] => lines.map(([ja, ko], i) => ({ type: 'shadow', en: cardText(ja), ko, kick: `${kick} · ${i + 1}/${lines.length}` }));
+
+const sampleTasks = (D: JaFreeUnit | JaDebateUnit): ShadowTask[] =>
+  [...D.warm, ...D.discuss].map((q, i, all) => ({ type: 'shadow', en: cardText(q.ex), ko: q.exKo, kick: `모범 답 따라 말하기 · ${i + 1}/${all.length}` }));
+
+function freeTasks(D: JaFreeUnit, id: string, key: string): Task[] {
+  const J = D.journal;
+  switch (id) {
+    case 'jwarm':
+      return freeAnswers(D.warm, 'ウォームアップ', key);
+    case 'jjread':
+      return [
+        ...readLines(J.lines, `ジャーナル · ${J.title}`),
+        { type: 'match', id: 'expr', pairs: J.expr.map(([w, y, ko]) => [`${w} (${y})`, ko]), time: 20, kick: '今日の表現 · 짝 맞추기' },
+        ...J.expr.map(([w, , ko, ex]): ShadowTask => ({ type: 'shadow', en: cardText(ex), ko: `${w} · ${ko}`, kick: '今日の表現 · 예문' })),
+      ];
+    case 'jdisc':
+      return freeAnswers(D.discuss, 'ディスカッション', key, D.warm.length);
+    case 'jcheck':
+      return [
+        ...J.check.map(([q, a, wrong]): PickTask => ({ type: 'pick', kick: '内容確認', label: '본문에 맞는 답을 골라요', q: { en: q }, ...optsOf(a, wrong, 3), explain: a })),
+        ...J.think.map((q, i): AnswerTask => ({ type: 'answer', q: { en: q, ko: '', hint: '' }, qi: 20 + i, key, kick: `内容確認 · 생각 질문 ${i + 1}/${J.think.length}`, pool: J.lines.flatMap(([ja]) => words(cardText(ja))) })),
+      ];
+    case 'jsample':
+      return sampleTasks(D);
+    default:
+      return [];
+  }
+}
+
+function debateTasks(D: JaDebateUnit, id: string, key: string): Task[] {
+  const B = D.debate;
+  const argPool = [...B.A.args, ...B.B.args].flatMap((a) => words(cardText(a)));
+  const frameAns = (q: string, ko: string, hint: string, qi: number, kick: string): AnswerTask => ({ type: 'answer', q: { en: q, ko, hint: cardText(hint) }, qi, key, kick, pool: argPool });
+  switch (id) {
+    case 'jwarm':
+      return freeAnswers(D.warm, 'ウォームアップ', key);
+    case 'jdread':
+      return [...readLines(B.lines, '本文'), { type: 'match', id: 'expr', pairs: B.expr.map((w) => [wordFace(w), w[2]]), time: 25, kick: '今日の表現 · 짝 맞추기' }];
+    case 'jside':
+      return [
+        ...B.A.args.map((a, i): ShadowTask => ({ type: 'shadow', en: cardText(a), ko: `立場 A · ${B.A.ko}`, kick: `立場 A 근거 ${i + 1}/${B.A.args.length}` })),
+        ...B.B.args.map((a, i): ShadowTask => ({ type: 'shadow', en: cardText(a), ko: `立場 B · ${B.B.ko}`, kick: `立場 B 근거 ${i + 1}/${B.B.args.length}` })),
+        { type: 'pick', kick: '私の立場', label: '나는 어느 편? (중립은 고를 수 없어요)', q: { en: B.q, ko: B.qKo }, opts: [`立場 A · ${B.A.t}`, `立場 B · ${B.B.t}`], ans: -1 },
+      ];
+    case 'jdisc':
+      return freeAnswers(D.discuss, 'ディスカッション', key, D.warm.length);
+    case 'jr1': {
+      const r = B.rounds[0];
+      return [frameAns(`${r.t} — 私の立場と理由を三つ`, r.rule, `${r.frames[0]}`, 10, r.t)];
+    }
+    case 'jr2': {
+      const [, r2, r3] = B.rounds;
+      const other = [...B.A.args.slice(0, 2), ...B.B.args.slice(0, 2)];
+      return [
+        ...other.map((a, i) => frameAns(`「${a}」に反論します。`, r2?.rule ?? '', r2?.frames[i % (r2?.frames.length || 1)] ?? '', 11 + i, `${r2?.t ?? '2R'} · ${i + 1}/${other.length}`)),
+        ...(r3 ? [frameAns('あなたへの反論に答えてください。', r3.rule, r3.frames[1] ?? r3.frames[0], 15, r3.t)] : []),
+      ];
+    }
+    case 'jshake':
+      return [...B.shakeA.map((q, i) => frameAns(q, '立場 A と言った人へ', '', 16 + i, `ゆさぶり質問 · A ${i + 1}`)), ...B.shakeB.map((q, i) => frameAns(q, '立場 B と言った人へ', '', 18 + i, `ゆさぶり質問 · B ${i + 1}`))];
+    case 'jfinal':
+      return [
+        { type: 'match', id: 'vA', pairs: B.vocabA.map((w) => [wordFace(w), w[2]]), time: 25, kick: '使える語彙 · 立場 A' },
+        { type: 'match', id: 'vB', pairs: B.vocabB.map((w) => [wordFace(w), w[2]]), time: 25, kick: '使える語彙 · 立場 B' },
+        frameAns('最終質問 — 最初と今、あなたの立場は変わりましたか。', '처음 ↔ 지금 입장 · 바뀐 이유', B.final[0], 20, '最終質問'),
+      ];
+    default:
+      return [];
+  }
+}
+
+/** 단계 하나의 문제 (key = 내 답 저장 자리) */
+export function jaTasks(D: JaLessonContent, id: string, key: string): Task[] {
+  // 한 낱말짜리 문장(分かった。)은 카드로 만들 게 없어서 따라 말하기로
+  return rawTasks(D, id, key).map((t): Task => (t.type === 'build' && words(t.en).length < 2 ? { type: 'shadow', en: t.en, ko: t.ko, kick: t.kick } : t));
+}
+
+function rawTasks(D: JaLessonContent, id: string, key: string): Task[] {
+  switch (D.kind) {
+    case 'kana':
+      return kanaTasks(D, id);
+    case 'pattern':
+      return patternStepTasks(D, id, key);
+    case 'free':
+      return freeTasks(D, id, key);
+    case 'debate':
+      return debateTasks(D, id, key);
+  }
+}
+
+/** 리스닝 룸 문장 (일본어 → 뜻) */
+export function jaListenItems(D: JaLessonContent): { en: string; ko: string; tag: string }[] {
+  switch (D.kind) {
+    case 'kana':
+      return D.groups.flatMap((g) => g.words.map(([k, pron, ko]) => ({ en: k, ko: `${pron} · ${ko}`, tag: g.title })));
+    case 'pattern':
+      return [...D.dialogue.lines.map(([, ja, , ko]) => ({ en: ja, ko, tag: '대화문' })), ...D.patterns.flatMap((p) => p.ex.map(([ja, , ko]) => ({ en: ja, ko, tag: p.p })))];
+    case 'free':
+      return [...[...D.warm, ...D.discuss].map((q) => ({ en: q.ex, ko: q.exKo, tag: 'フリートーク 예시 답' })), ...D.journal.lines.map(([en, ko]) => ({ en, ko, tag: 'ジャーナル' }))];
+    case 'debate':
+      return [...D.debate.lines.map(([en, ko]) => ({ en, ko, tag: '本文' })), ...[...D.debate.A.args, ...D.debate.B.args].map((en, i) => ({ en, ko: i < D.debate.A.args.length ? D.debate.A.ko : D.debate.B.ko, tag: '立場' }))];
+  }
+}

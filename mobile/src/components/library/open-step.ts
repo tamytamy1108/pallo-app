@@ -4,10 +4,11 @@
  */
 import { router, type Href } from 'expo-router';
 
+import { isJaLevel } from '@/data/ja/levels';
 import { clearPos, stepKey } from '@/state/progress';
 
-/** 레슨 화면 주소 앞부분: Lv.0 → /lesson0 (왕기초) · Lv.1 · 2 → /lesson · Lv.3 · 4 → /lesson34 */
-export const lessonBase = (lv: number) => (lv === 0 ? '/lesson0' : lv >= 3 ? '/lesson34' : '/lesson');
+/** 레슨 화면 주소 앞부분: Lv.0 → /lesson0 (왕기초) · Lv.1 · 2 → /lesson · Lv.3 · 4 → /lesson34 · 일본어 교재 (레벨 코드 10 ~) → /lessonja */
+export const lessonBase = (lv: number) => (isJaLevel(lv) ? '/lessonja' : lv === 0 ? '/lesson0' : lv >= 3 ? '/lesson34' : '/lesson');
 
 export function openStep(lv: number, unit: number, step: string, mode: 'start' | 'resume' | 'restart' = 'start') {
   if (mode === 'restart') clearPos(stepKey(lv, unit, step));

@@ -5,7 +5,7 @@
  */
 import { createStore } from '@/lib/store';
 import { isDone, sceneKey, stepKey, useDoneCount, type LastStep } from '@/state/progress';
-import { STAGES, STUDY_STEPS, sceneId, sceneOpen, type Book, type Lesson, type SituationMap, type StudyLevel } from '@/data/library';
+import { STAGES, stepsOf, sceneId, sceneOpen, type Book, type Lesson, type SituationMap, type StudyLevel } from '@/data/library';
 
 /**
  * pick: 이번에 '교재 보기'로 고른 섬 번호 (pickAt = 고른 때). 앱을 다시 켜면 잊어요 → 최근 공부한 레벨 섬에서 시작.
@@ -48,7 +48,7 @@ export const markMapSeen = (id: string) => libStore.set((s) => (s.seen[id] ? s :
 export const useProgressVersion = () => useDoneCount('');
 
 /** 과 하나의 모든 단계를 끝냈는지 (프로토타입 lessonDone) */
-export const lessonDone = (L: StudyLevel, ls: Lesson) => STAGES.every((k) => STUDY_STEPS[L.kind][k].every((s) => isDone(stepKey(L.lv, ls.no, s.id))));
+export const lessonDone = (L: StudyLevel, ls: Lesson) => STAGES.every((k) => stepsOf(L, ls)[k].every((s) => isDone(stepKey(L.lv, ls.no, s.id))));
 /** 지금 풀어야 할 과 = 열린 과 중 아직 다 끝내지 않은 첫 과 (다 끝냈으면 마지막 열린 과 · 열린 과가 없으면 null) */
 export function nextLessonNo(L: StudyLevel) {
   const open = L.lessons.filter((ls) => ls.data);

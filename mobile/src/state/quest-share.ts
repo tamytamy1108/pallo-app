@@ -15,6 +15,7 @@ import { findScene } from '@/data/situation';
 import { createStore } from '@/lib/store';
 import { isMember } from '@/state/access';
 import { getMe } from '@/state/me';
+import { JA_LEVELS, isJaLevel } from '@/data/ja/levels';
 
 /** 이미 알린 단계 키 → 보낸 시각 */
 const sent = createStore<Record<string, number>>({}, { persist: { key: 'quest-shared' } });
@@ -38,7 +39,8 @@ export function shareQuest({ key, title, href }: { key: string; title: string; h
 
 /** 레슨 단계 이름: '1과 Cafe Complaint · 본학습' (Lv.1 은 교재 제목, 나머지는 'Lv.3 2과 · 예습') */
 export function lessonQuestTitle(lv: number, unit: number, stage: Stage) {
-  const name = lv === 1 && MY_BOOK.titles[unit] ? `${unit}과 ${MY_BOOK.titles[unit]}` : `Lv.${lv} ${unit}과`;
+  const ja = isJaLevel(lv) ? JA_LEVELS.find((L) => L.lv === lv) : undefined;
+  const name = ja ? `일본어 ${ja.lab} ${unit}과` : lv === 1 && MY_BOOK.titles[unit] ? `${unit}과 ${MY_BOOK.titles[unit]}` : `Lv.${lv} ${unit}과`;
   return `${name} · ${STAGE_KO[stage]}`;
 }
 

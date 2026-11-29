@@ -7,7 +7,7 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { unitId, type StudyLevel } from '@/data/library';
+import { isSessionKind, levelLabel, unitId, type StudyLevel } from '@/data/library';
 import { sfx } from '@/lib/feedback';
 
 import { lessonDone, useProgressVersion } from './library-state';
@@ -19,9 +19,9 @@ export function LessonSheet({ open, onClose, L, current }: { open: boolean; onCl
   return (
     <Sheet open={open} onClose={onClose} label="과 고르기" gap={8}>
       <View style={styles.hd}>
-        <PText style={styles.hdB}>{`LV.${L.lv} ${L.series}`}</PText>
+        <PText style={styles.hdB}>{`${levelLabel(L).toUpperCase()} ${L.series}`}</PText>
         <PText style={styles.hdS}>
-          {dn}/{L.lessons.length}과 끝냄
+          {dn}/{L.lessons.length}{isSessionKind(L.kind) ? '회' : '과'} 끝냄
         </PText>
       </View>
       {L.lessons.map((x) => {

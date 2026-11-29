@@ -9,6 +9,8 @@
  */
 import * as Tts from 'expo-speech';
 
+import { hasJapanese } from '@/lib/study-lang';
+
 export type SpeakEnd = 'done' | 'cancelled' | 'replaced' | 'stopped' | 'error';
 export type SpeakOpts = { language?: string; rate?: number; pitch?: number; onEnd?: (why: SpeakEnd) => void };
 
@@ -22,7 +24,7 @@ export const isSpeaking = () => current != null;
 const AFTER_STOP_MS = 80;
 
 /** 읽어 주기. 읽던 게 있으면 멈추고 이것부터 */
-export function speak(text: string, { language = 'en-US', rate = 0.92, pitch, onEnd }: SpeakOpts = {}) {
+export function speak(text: string, { language = hasJapanese(text) ? 'ja-JP' : 'en-US', rate = 0.92, pitch, onEnd }: SpeakOpts = {}) {
   const busy = current != null;
   if (busy) {
     current?.('replaced');

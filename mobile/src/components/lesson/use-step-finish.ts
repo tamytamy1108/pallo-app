@@ -5,6 +5,7 @@ import { buildWhere, type CelebrateResult } from '@/components/lesson/celebrate'
 import { stopSay } from '@/components/lesson/voice';
 import { lessonBase } from '@/components/library/open-step';
 import { nextStepAfter, STAGE_KO, type AnyStepDef } from '@/data/lessons';
+import { JA_LEVELS } from '@/data/ja/levels';
 import { STUDY_LEVELS } from '@/data/library-lessons';
 import { awardPoints } from '@/state/ledger';
 import { DAILY_GOAL, getBest, getTodayDone, isDone, markDone, setBest, stepKey } from '@/state/progress';
@@ -12,9 +13,12 @@ import { lessonQuestTitle, shareQuest } from '@/state/quest-share';
 
 export type StepScore = { right: number; total: number; timed?: number; fast?: number };
 
+/** 영어 · 일본어 교재 전부 (레벨 코드가 겹치지 않아요) */
+const ALL_LEVELS = [...STUDY_LEVELS, ...JA_LEVELS];
+
 /** 같은 레벨 교재의 다음 과 화면 주소 (/unit/레벨-과) — 마지막 과면 없음 */
 export function nextUnitHref(lv: number, unit: number) {
-  const L = STUDY_LEVELS.find((x) => x.lv === lv);
+  const L = ALL_LEVELS.find((x) => x.lv === lv);
   const nx = L?.lessons.find((l) => l.no > unit);
   return nx ? `/unit/${lv}-${nx.no}` : null;
 }
@@ -67,7 +71,7 @@ export function useStepFinish<S extends AnyStepDef>(lv: number, unit: number, st
         timed: score?.timed,
         fast: score?.fast,
         title: unitDone ? `${unit}과 완료!` : stageDone ? `${STAGE_KO[step.stage]} 완료!` : `${step.t} 완료!`,
-        color: STUDY_LEVELS.find((L) => L.lv === lv)?.c,
+        color: ALL_LEVELS.find((L) => L.lv === lv)?.c,
         lv,
         sub: unitDone ? `${defs.length}단계를 다 했어요` : stageDone && next ? `다음은 ${STAGE_KO[next.stage]} · ${next.t}` : undefined,
         big: stageDone,

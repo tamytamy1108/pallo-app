@@ -7,13 +7,16 @@
  */
 import { Colors } from '@/constants/theme';
 
+import { JA_LEVELS, getJaLesson, isJaLevel } from './ja/levels';
+import { JA_STEPS, type JaKind } from './ja/steps';
+import { jaListenItems } from './ja/tasks';
 import { BASIC_STEPS } from './lesson-lv0';
 import { STUDY_LEVELS } from './library-lessons';
 import { LISTEN_ITEMS } from './library-listen';
 import { localSceneListenItems, sceneIdOf, type Scene, type SituationMap, type SoonMap } from './situation';
 
 export type StageKey = 'pre' | 'main' | 'post';
-export type StudyKind = 'basic' | 'pattern' | 'topic' | 'debate';
+export type StudyKind = 'basic' | 'pattern' | 'topic' | 'debate' | JaKind;
 
 /** 단계 하나 (xp = 처음 끝낼 때 받는 포인트) */
 export type Step = { id: string; t: string; d: string; min: number; xp: number };
@@ -26,11 +29,17 @@ export type LessonSummary =
   | { kind: 'basic'; bases: { p: string; m: string }[] }
   | { kind: 'pattern'; patterns: { p: string; m: string }[]; bankName: string; actTitle: string }
   | { kind: 'topic'; topicTitle: string; pdf?: Pdf }
-  | { kind: 'debate'; q: string; qKo: string; pdf?: Pdf };
+  | { kind: 'debate'; q: string; qKo: string; pdf?: Pdf }
+  /** 일본어 교재 (data/ja): 요약 카드 머리 · 줄 · 과마다 다른 단계 이름 · 레벨과 다른 단계 묶음(히라가나 · 카타카나 과) */
+  | { kind: 'ja'; head: string; rows: { p: string; m: string }[]; titles: Record<string, string>; stepKind?: JaKind };
 
 export type Lesson = { no: number; title: string; sub: string; pats?: string[]; data?: LessonSummary };
 
-export type StudyLevel = { lv: number; series: string; c: string; kind: StudyKind; total?: number; about: string; lessons: Lesson[] };
+/** lv = 레벨 코드 (일본어는 10 + 레벨 · data/ja/levels) · lab = 화면에 보이는 레벨 이름 (없으면 'Lv.' + lv) · lang = 일본어 교재 */
+export type StudyLevel = { lv: number; lab?: string; lang?: 'ja'; series: string; c: string; kind: StudyKind; total?: number; about: string; lessons: Lesson[] };
+
+/** 화면에 보이는 레벨 이름: 'Lv.1' · 일본어도 'Lv.0' 처럼 */
+export const levelLabel = (L: Pick<StudyLevel, 'lv' | 'lab'>) => L.lab ?? `Lv.${L.lv}`;
 
 /** 언어별 책장의 한 권 (study 가 없으면 잠긴 섬 · 교재 소개만) */
 export type Book = { id: string; n: string; l: string; s?: string; c: string; jp?: boolean; lab?: string; study?: StudyLevel; mine?: boolean };
@@ -47,16 +56,14 @@ export const LANGS = [
   { ko: '스페인어', g: 'ES', color: Colors.langEs, ink: Colors.ink },
 ] as const;
 
-/** 가짜 서버 값: 언어별 책장 (프로토타입 LIB). 영어는 교재 5권 (Lv.0 ~ 4), 일본어는 표지만, 중국어 · 스페인어는 아직 없어요 */
+/** 가짜 서버 값: 언어별 책장 (프로토타입 LIB). 영어는 교재 5권 (Lv.0 ~ 4), 일본어는 교재 5권 (Lv.0 (0.5 포함) · 1 · 2 · 3 · 4), 중국어 · 스페인어는 아직 없어요 */
 export const BOOKS: Book[][] = [
   [
     ...STUDY_LEVELS.map((L) => ({ id: `en-${L.lv}`, n: 'PALLO', l: `Lv.${L.lv}`, s: L.series, c: L.c, study: L, mine: L.lv === 1 })),
   ],
   [
-    { id: 'ja-0', n: '日本語の花', l: 'レベル 0', c: '#1E73C2', jp: true, lab: 'Lv.0' },
-    { id: 'ja-05', n: '日本語の花', l: 'レベル 0.5', c: '#4F86C9', jp: true, lab: 'Lv.0.5' },
-    { id: 'ja-1', n: '日本語の旅', l: 'レベル 1', c: '#2A7F5A', jp: true, lab: 'Lv.1' },
-    { id: 'ja-2', n: '日本語の夢', l: 'レベル 2', c: '#7C6CC0', jp: true, lab: 'Lv.2' },
+    // 일본어 교재 5권 (data/ja/levels) — 표지 이름은 교재 PDF 표지 그대로 (Lv.2 는 속표지라 원래 이름 유지)
+    ...JA_LEVELS.map((L) => ({ id: `ja-${(L.lab ?? '').replace('Lv.', '').replace('.', '')}`, n: L.series, l: `レベル ${(L.lab ?? '').replace('Lv.', '')}`, c: L.c, jp: true, lab: L.lab, study: L })),
   ],
   [],
   [],
@@ -81,6 +88,8 @@ export const sceneOpen = (s: Scene) => !!s.contentId;
  * 단계 id 는 레슨 화면 주소에 그대로 써요 — Lv.1 · 2 의 상황 활동만 프로토타입 'act' 대신 레슨 A 경로 id 'sit'.
  */
 export const STUDY_STEPS: Record<StudyKind, Record<StageKey, Step[]>> = {
+  /** 일본어 교재 (data/ja/steps) */
+  ...JA_STEPS,
   /** Lv.0 HELLO ENGLISH (data/lesson-lv0) */
   basic: BASIC_STEPS,
   pattern: {
@@ -137,6 +146,9 @@ export const STUDY_STEPS: Record<StudyKind, Record<StageKey, Step[]>> = {
 };
 
 export const STAGES: StageKey[] = ['pre', 'main', 'post'];
+
+/** 이 과의 단계 묶음 — 보통은 레벨마다 같고, 일본어 Lv.0 히라가나 · 카타카나 과만 따로예요 */
+export const stepsOf = (L: StudyLevel, ls?: Lesson) => STUDY_STEPS[ls?.data?.kind === 'ja' && ls.data.stepKind ? ls.data.stepKind : L.kind];
 export const STAGE_KO: Record<StageKey, string> = { pre: '예습', main: '본학습', post: '복습' };
 export const STAGE_COLOR: Record<StageKey, string> = { pre: Colors.yellow, main: Colors.rosePink, post: Colors.sky };
 
@@ -152,12 +164,21 @@ export const parseUnitId = (id: string) => {
 
 /** 번호 칸 글자 (프로토타입 noLabel): 토픽형은 #54, 나머지는 두 자리 */
 export const noLabel = (L: StudyLevel, no: number) => (L.kind === 'topic' ? `#${no}` : String(no).padStart(2, '0'));
+/** 회차로 세는 교재 (영어 Lv.3 · 4 · 일본어 Lv.3 · 4) — 나머지는 '과' */
+export const isSessionKind = (k: StudyKind) => k === 'topic' || k === 'debate' || k === 'jaFree' || k === 'jaDebate';
 /** 과 이름 (프로토타입 lessonName) */
-export const lessonName = (L: StudyLevel, ls: Lesson) => (L.kind === 'topic' ? `#${ls.no} ${ls.title}` : L.kind === 'debate' ? ls.title : `${ls.no}과 ${ls.title}`);
+export const lessonName = (L: StudyLevel, ls: Lesson) =>
+  L.kind === 'topic' ? `#${ls.no} ${ls.title}` : L.kind === 'debate' ? ls.title : L.kind === 'jaFree' || L.kind === 'jaDebate' ? `UNIT ${ls.no} ${ls.title}` : `${ls.no}과 ${ls.title}`;
 /** 단계 이름 (프로토타입 stepTitle): Bank → 'Word Bank 퀴즈', 상황 활동 → 교재 활동 이름 */
-export const stepTitle = (s: Step, d?: LessonSummary) => (d?.kind === 'pattern' && s.id === 'bank' ? `${d.bankName} 퀴즈` : d?.kind === 'pattern' && s.id === 'sit' ? d.actTitle : s.t);
+export const stepTitle = (s: Step, d?: LessonSummary) =>
+  d?.kind === 'pattern' && s.id === 'bank' ? `${d.bankName} 퀴즈` : d?.kind === 'pattern' && s.id === 'sit' ? d.actTitle : d?.kind === 'ja' ? (d.titles[s.id] ?? s.t) : s.t;
 
 /** 리스닝 룸 문장 (프로토타입 lrItemsOf · lrItemsOfLevel) */
-export const listenItemsOf = (key: string) => LISTEN_ITEMS[key] ?? [];
+export const listenItemsOf = (key: string): ListenItem[] => {
+  if (LISTEN_ITEMS[key]) return LISTEN_ITEMS[key];
+  const { lv, no } = parseUnitId(key);
+  const D = isJaLevel(lv) ? getJaLesson(lv, no) : null;
+  return D ? jaListenItems(D) : [];
+};
 export const listenItemsOfLevel = (L: StudyLevel) => L.lessons.filter((ls) => ls.data).flatMap((ls) => listenItemsOf(unitId(L.lv, ls.no)));
 export const listenItemsOfMap = (m: SituationMap) => m.scenes.flatMap(localSceneListenItems);

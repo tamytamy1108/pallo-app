@@ -26,6 +26,7 @@ import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
 import { BODY_TOP } from '@/components/lesson/lesson-ui';
+import { getStudyLang, studyLangKo } from '@/lib/study-lang';
 
 const PURPLE = Colors.purple;
 const PINK = Colors.rosePink;
@@ -68,7 +69,8 @@ export function ShadowTask({
 }) {
   const insets = useSafeAreaInsets();
   const prefs = useLearnPrefs();
-  const noSpeak = noSpeakProp ?? prefs.noSpeak;
+  // 일본어는 음성 인식이 한자 · 가나를 섞어 적어서 낱말 채점이 어려워요 → 처음부터 카드로 이어요
+  const noSpeak = (noSpeakProp ?? prefs.noSpeak) || getStudyLang() === 'ja';
   const words = task.en.split(/\s+/);
   const N = words.length;
   const focus = focusFlags(task.en, task.focus);
@@ -343,7 +345,7 @@ export function ShadowTask({
         {/* 들린 말: 말하기 모드에서만, 듣는 중이거나 방금 들린 게 있을 때 */}
         {!done && mode === 'voice' && (speech.listening || heard !== '') && (
           <PText style={styles.heard} color={Colors.inkSub} numberOfLines={2}>
-            {heard ? '들린 말 · ' : '듣고 있어요 · 영어로 말해요'}
+            {heard ? '들린 말 · ' : `듣고 있어요 · ${studyLangKo()}로 말해요`}
             {/* 틀리게 말한 낱말은 빨갛게 (오래 말하면 뒤쪽 12낱말만) */}
             {heard !== '' &&
               tailTokens(heard).map(({ t, i, cut }) => (

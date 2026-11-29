@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import type { ExpoSpeechRecognitionModuleType } from 'expo-speech-recognition/build/ExpoSpeechRecognitionModule.types';
+import { speechLocale } from '@/lib/study-lang';
 
 /*
  * 말하기(음성 인식) 한 곳에 모으기.
@@ -97,7 +98,7 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
     if (!Speech) return;
     committed.current = '';
     // 웹(특히 사파리)은 continuous 가 고장 나기 쉬워서 한 문장씩 듣고, 끝나면 우리가 다시 켜요
-    Speech.start({ lang: 'en-US', interimResults: true, continuous: Platform.OS !== 'web', addsPunctuation: false, contextualStrings: hints.current, maxAlternatives: Platform.OS === 'web' ? 1 : 3 });
+    Speech.start({ lang: speechLocale(), interimResults: true, continuous: Platform.OS !== 'web', addsPunctuation: false, contextualStrings: hints.current, maxAlternatives: Platform.OS === 'web' ? 1 : 3 });
     watch();
   };
 
