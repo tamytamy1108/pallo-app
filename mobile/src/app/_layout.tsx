@@ -12,6 +12,7 @@ import { ApiProvider } from '@/api/provider';
 import { AvatarCatalogSync } from '@/api/use-avatar-catalog';
 import { MyAvatarSync } from '@/api/use-my-avatar';
 import { ForegroundPushBanner } from '@/api/use-foreground-push';
+import { PushOpenNavigator } from '@/api/use-push-open';
 import { useSession } from '@/api/session';
 import { preloadAllAvatarArt, preloadMyAvatar } from '@/components/character/preload-art';
 import { FLAT_MAPS } from '@/components/library/world/flat-maps';
@@ -127,6 +128,8 @@ function RootNavigator() {
         {/* 푸시 배너 (지점 연동 결과 · 앱이 켜져 있을 때 온 푸시): 어느 화면에 있어도 위에서 내려와요 */}
         <PushBannerHost />
         <ForegroundPushBanner />
+        {/* 폰 알림을 눌러 앱을 열면 그 알림의 화면으로 (가입까지 끝났을 때 · 아니면 기다렸다가) */}
+        <PushOpenNavigator ready={signedIn && !onboarding} />
         {/* 시즌 보상을 자동으로 받았으면 한 번 뜨는 창 (로그인 · 온보딩 뒤에만) */}
         {signedIn && !onboarding ? <RewardHost /> : null}
         {/* 꾸미기 아이템 · 배경 목록과 그림을 서버 카탈로그로 맞춰요 (state/av-catalog) */}
