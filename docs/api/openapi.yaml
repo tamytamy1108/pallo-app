@@ -9733,7 +9733,7 @@ paths:
       operationId: saveStepPosition
       summary: 멈춘 곳 저장 (이어서 하기)
       description: >
-        화면: components/lesson/task-runner.tsx · components/lesson/quiz-view.tsx
+        화면: components/lesson/task-runner.tsx · components/lesson34/quiz-runner.tsx
         · components/lesson34/runner.tsx · components/scene/quiz.tsx ·
         story-view · sit-view · answer-task
 
@@ -9748,7 +9748,7 @@ paths:
       x-inventory: "#20"
       x-screens:
         - components/lesson/task-runner.tsx
-        - components/lesson/quiz-view.tsx
+        - components/lesson34/quiz-runner.tsx
         - components/lesson/story-view.tsx
         - components/lesson/sit-view.tsx
         - components/lesson/answer-task.tsx
@@ -16185,7 +16185,7 @@ components:
           $ref: "#/components/schemas/Lv3Unit"
         sq:
           type: array
-          description: 스피킹 퀴즈 문제
+          description: 스피킹 퀴즈 문제 묶음 — 앱이 섞어 8개를 뽑아 한국어 보고 단어 카드 · 말하기로 문장 만들기 (data/lessons.ts speakQuizTasks)
           items:
             $ref: "#/components/schemas/SpeakItem"
     SpeakItem:
@@ -17011,7 +17011,7 @@ components:
             - 2
             - 3
             - 4
-          description: 상황 퀴즈(exq) 고른 난이도
+          description: 상황 퀴즈(exq) 고른 난이도의 콘텐츠 레벨 — 화면은 하 · 중 · 상 세 칸만 써요 (하=1 · 중=2 · 상=3, data/situation.ts SCENE_TIERS). 0 · 4 는 콘텐츠에만 있고 지금 화면에서는 안 보내요
     StepCompleteResult:
       type: object
       required:
@@ -17343,7 +17343,7 @@ components:
             - 2
             - 3
             - 4
-          description: 상황 장면 — 내 레벨에 맞춰 AI 말 난이도
+          description: 상황 장면 — 고른 난이도(하=1 · 중=2 · 상=3)에 맞춰 AI 말 난이도
         side:
           type: string
           enum:
