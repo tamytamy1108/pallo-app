@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { StarIcon } from '@/components/lesson/icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
@@ -108,7 +109,7 @@ export function ChooseBlock({ task: t }: { task: ChooseTask }) {
                   <View style={StyleSheet.flatten([styles.opt, styles.optRow, sel && styles.optOn, pressed && styles.pressed])}>
                     {/* 고르는 표시: 모든 레벨 같은 별 */}
                     <View style={StyleSheet.flatten([styles.star, sel && styles.starOn])}>
-                      <PText style={styles.starT}>{sel ? '★' : '☆'}</PText>
+                      <StarIcon on={sel} />
                     </View>
                     <View style={styles.flex}>
                       <PText style={styles.qn} color={SUB}>{`Q${i + 1}`}</PText>
@@ -487,7 +488,6 @@ const styles = StyleSheet.create({
   optRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   star: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   starOn: { backgroundColor: Colors.yellow },
-  starT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 20 },
   flex: { flex: 1, minWidth: 0 },
   card: { gap: 10 },
   exp: { gap: 6 },

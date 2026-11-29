@@ -19,6 +19,13 @@ export const SpeakerIcon = ({ size = 20, color = Colors.ink, off = false }: P & 
   </Svg>
 );
 
+/** 고르기 별 (칸 정가운데 · 글자 ☆ 는 글꼴마다 위치가 달라서 그림으로). on 이면 칠해요 */
+export const StarIcon = ({ size = 16, color = Colors.ink, on = false }: P & { on?: boolean }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M12 4l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 17.3 6.8 20l1-5.8-4.2-4.1 5.8-.8z" fill={on ? color : 'none'} stroke={color} strokeWidth={2.2} strokeLinejoin="round" />
+  </Svg>
+);
+
 export const MicIcon = ({ size = 20, color = Colors.ink }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" {...line(color)}>
     <Rect x={9} y={3} width={6} height={11} rx={3} />
