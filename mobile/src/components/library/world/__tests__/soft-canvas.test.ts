@@ -143,3 +143,13 @@ describe("soft-canvas 그림 결과", () => {
     );
   });
 });
+
+describe("일본어 간판 글자 (jp 글꼴)", () => {
+  it("가나 · 한자도 글꼴 폭으로 재고 칠해요 (없는 글자 폭 0.3em 이 아니라)", () => {
+    const g = new SoftCanvas(256, 64).getContext("2d");
+    g.font = "800 40px Lexend, sans-serif";
+    // Noto Sans JP 는 한 글자 1em
+    expect(g.measureText("喫茶").width).toBeCloseTo(80, 0);
+    expect(g.measureText("パン屋").width).toBeGreaterThan(100);
+  });
+});

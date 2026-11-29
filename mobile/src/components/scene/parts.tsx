@@ -20,6 +20,7 @@ import { haptic, sfx } from '@/lib/feedback';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { LayerModal } from '@/components/ui/sheet-stack';
+import { isJaText } from '@/lib/study-lang';
 import { speak } from '@/lib/tts';
 
 import { Check, Mark, Spk, XMark } from './icons';
@@ -358,6 +359,16 @@ export const REACT_GOOD: [string, string][] = [
   ['Way to go!', '잘했어요, 바로 그거예요!'],
   ["That's exactly right!", '정확히 맞아요!'],
 ];
+/** 일본어 상황 맵 칭찬 */
+export const REACT_GOOD_JA: [string, string][] = [
+  ['完璧！', '완벽하게 해냈어요!'],
+  ['その通り！', '딱 맞았어요!'],
+  ['正解です！', '맞혔어요!'],
+  ['よくできました！', '잘했어요, 바로 그거예요!'],
+  ['すごい！', '정말 잘했어요!'],
+];
+/** 문장(sample)이 일본어면 일본어 칭찬 */
+export const reactGoodFor = (sample: string) => (isJaText(sample) ? REACT_GOOD_JA : REACT_GOOD);
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },

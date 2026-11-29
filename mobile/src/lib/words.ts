@@ -1,8 +1,10 @@
 /*
  * 영어 문장 채점 도우미 (프로토타입 normS · shKey · shLinked 와 같은 규칙).
+ * 일본어 문장(상황 맵 일본어 버전)도 같은 길로 채점해요: 카드 = 띄어 쓴 구절, 들린 말은 카드에 맞춰 조각으로 나눠요 (segmentJa).
  */
+import { isJaText } from './study-lang';
 
-/** 소문자 · 따옴표 통일 · 문장부호 빼기 */
+/** 소문자 · 따옴표 통일 · 문장부호 빼기 (일본어 가나 · 한자는 남겨요) */
 export const normalize = (s: string) =>
   s
     .toLowerCase()
@@ -37,7 +39,7 @@ const NUMBERS: Record<string, string> = {
   '100': 'hundred',
 };
 /** 말 사이 군말 — 틀린 말로 보지 않아요 */
-const FILLERS = new Set(['um', 'uh', 'umm', 'uhh', 'er', 'erm', 'hmm', 'mm', 'ah', 'oh']);
+const FILLERS = new Set(['um', 'uh', 'umm', 'uhh', 'er', 'erm', 'hmm', 'mm', 'ah', 'oh', 'えー', 'ええと', 'えっと', 'あの', 'あのー', 'うーん', 'んー']);
 
 /** 줄임말은 풀어서 말해도 인정 (I'd ↔ I would) — 열쇠는 wordKey 모양 */
 const EXPANDED: Record<string, string[]> = {
@@ -136,6 +138,7 @@ function editDistance(a: string, b: string) {
 export function sameWord(s: string, w: string) {
   if (!s || !w) return false;
   if (s === w || ALIKE.get(w)?.has(s)) return true;
+  if (isJaText(w)) return sameJa(s, w);
   const ks = soundKey(s);
   const kw = soundKey(w);
   const consonants = kw.replace(/^A/, '');
@@ -146,6 +149,66 @@ export function sameWord(s: string, w: string) {
   if (w.length > 3 && s.slice(0, 4) === w.slice(0, 4)) return true;
   if (w.length >= 5) return editDistance(s, w) <= (w.length >= 8 ? 2 : 1);
   return false;
+}
+
+/* ───────────── 일본어 (상황 맵 일본어 버전) ───────────── */
+
+/** 가타카나 → 히라가나 (음성 인식이 ジュース · じゅーす 처럼 다르게 적어도 같게) */
+const toHira = (s: string) => s.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+
+/** 일본어 비교 열쇠: 문장부호 · 띄어쓰기를 빼고 히라가나로 */
+const jaKey = (s: string) => toHira(normalize(s)).replace(/[\s']/g, '');
+
+/** 몇 글자까지 틀려도 같은 구절로 볼지 (4글자마다 한 글자) */
+const jaSlack = (n: number) => Math.floor(n / 4);
+
+/** 들린 조각 s 를 카드 w 로 인정할지: 같거나, 긴 구절은 몇 글자 차이까지 */
+function sameJa(s: string, w: string) {
+  const a = jaKey(s);
+  const b = jaKey(w);
+  if (!a || !b) return false;
+  return a === b || (b.length >= 4 && editDistance(a, b) <= jaSlack(b.length));
+}
+
+/** s 의 at 부터 카드 열쇠 k 가 (조금 틀려도) 나오면 그 길이, 아니면 0 */
+function jaPrefix(s: string, at: number, k: string, fuzzy: boolean) {
+  if (s.startsWith(k, at)) return k.length;
+  if (!fuzzy || k.length < 4) return 0;
+  const slack = jaSlack(k.length);
+  for (let d = 0; d <= slack; d++)
+    for (const L of d ? [k.length - d, k.length + d] : [k.length]) {
+      if (L <= 0 || at + L > s.length) continue;
+      if (editDistance(s.slice(at, at + L), k) <= slack) return L;
+    }
+  return 0;
+}
+
+/**
+ * 띄어쓰기 없이 들린 일본어를 카드(구절) 모양대로 띄어 써요: "窓側の席をお願いします" → "窓側の 席を お願いします".
+ * 앞에서부터 카드와 똑같은 조각 → 조금 다른 조각 순으로 찾고, 어느 카드와도 안 맞는 글자는 한 덩어리(틀린 말)로 둬요.
+ * 같은 말을 몇 번 다시 나눠도 같은 결과라서, 따라 말하기 화면이 띄어쓰기로 '한 번'을 나눠도 돼요.
+ */
+export function segmentJa(said: string, words: string[]) {
+  // 비교는 히라가나로(s), 보여 주는 조각은 들린 글자 그대로(kept) — 한 글자씩 짝이 맞아요
+  const kept = [...said.toLowerCase()].filter((c) => /[a-z0-9\u3005\u3040-\u30ff\u3400-\u9fff]/.test(c)).join('');
+  const s = toHira(kept);
+  const keys = [...new Set(words.map(jaKey).filter(Boolean))].sort((a, b) => b.length - a.length);
+  const out: string[] = [];
+  let junk = '';
+  let at = 0;
+  while (at < s.length) {
+    let L = 0;
+    for (const k of keys) if ((L = jaPrefix(s, at, k, false))) break;
+    if (!L) for (const k of keys) if ((L = jaPrefix(s, at, k, true))) break;
+    if (L) {
+      if (junk) out.push(junk);
+      junk = '';
+      out.push(kept.slice(at, at + L));
+      at += L;
+    } else junk += kept[at++];
+  }
+  if (junk) out.push(junk);
+  return out.join(' ');
 }
 
 /** 두 낱말을 붙였을 때 같은 글자인지 (끝 한 글자 빠짐까지 인정): "a nice" ↔ "an iced" */
@@ -237,6 +300,8 @@ function walk(spoken: string[], words: string[], p: number, count: number, opts:
  * - wrongAt: 이어지지 못한 곳에서 대신 말한 단어 (said 를 띄어쓰기로 나눈 순번). 말이 거기서 끝났으면 null.
  */
 export function matchSpeech(said: string, words: string[], opts: { forgive?: number } = {}) {
+  // 일본어는 띄어쓰기 없이 들려요 → 카드 모양대로 조각을 나눠서 같은 길로 봐요
+  if (words.some(isJaText)) said = segmentJa(said, words);
   const tokens = said.trim().split(/\s+/).filter(Boolean);
   // 낱말마다 열쇠 (숫자는 영어 낱말로 · 빈 열쇠는 건너뛰어요)
   const keys = tokens.map((t) => {

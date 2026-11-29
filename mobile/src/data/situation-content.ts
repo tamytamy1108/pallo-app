@@ -9,6 +9,11 @@ import { BIZ_SCENES } from './scenes/biz';
 import { CAFE_SCENES } from './scenes/cafe';
 import { CAMPUS_A_SCENES } from './scenes/campus-a';
 import { CAMPUS_B_SCENES } from './scenes/campus-b';
+import { JA_BIZ_SCENES } from './scenes/ja-biz';
+import { JA_CAFE_SCENES } from './scenes/ja-cafe';
+import { JA_CAMPUS_SCENES } from './scenes/ja-campus';
+import { JA_TRAVEL_A_SCENES } from './scenes/ja-travel-a';
+import { JA_TRAVEL_B_SCENES } from './scenes/ja-travel-b';
 import { TRAVEL_A_SCENES } from './scenes/travel-a';
 import { TRAVEL_B_SCENES } from './scenes/travel-b';
 
@@ -469,4 +474,10 @@ export const SCENE_CONTENT: Record<string, SceneContent> = {
   ...CAFE_SCENES,
   ...CAMPUS_A_SCENES,
   ...CAMPUS_B_SCENES,
+  // 일본어 상황 맵 (구절마다 띄어 쓴 일본어 · 뜻은 한국어)
+  ...JA_TRAVEL_A_SCENES,
+  ...JA_TRAVEL_B_SCENES,
+  ...JA_BIZ_SCENES,
+  ...JA_CAFE_SCENES,
+  ...JA_CAMPUS_SCENES,
 };

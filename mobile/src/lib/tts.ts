@@ -9,7 +9,7 @@
  */
 import * as Tts from 'expo-speech';
 
-import { hasJapanese } from '@/lib/study-lang';
+import { forVoice, voiceCodeOf } from '@/lib/study-lang';
 
 export type SpeakEnd = 'done' | 'cancelled' | 'replaced' | 'stopped' | 'error';
 export type SpeakOpts = { language?: string; rate?: number; pitch?: number; onEnd?: (why: SpeakEnd) => void };
@@ -24,7 +24,8 @@ export const isSpeaking = () => current != null;
 const AFTER_STOP_MS = 80;
 
 /** 읽어 주기. 읽던 게 있으면 멈추고 이것부터 */
-export function speak(text: string, { language = hasJapanese(text) ? 'ja-JP' : 'en-US', rate = 0.92, pitch, onEnd }: SpeakOpts = {}) {
+/** language 를 안 주면 문장 글자로 골라요 (가나 · 한자가 있으면 ja-JP, 그 밖 → en-US) */
+export function speak(text: string, { language = voiceCodeOf(text), rate = 0.92, pitch, onEnd }: SpeakOpts = {}) {
   const busy = current != null;
   if (busy) {
     current?.('replaced');
@@ -40,7 +41,7 @@ export function speak(text: string, { language = hasJapanese(text) ? 'ja-JP' : '
   current = end;
   const send = () => {
     if (ended) return; // 기다리는 사이 멈췄거나 다른 줄이 끼어들었어요
-    Tts.speak(text.replace(/[’‘]/g, "'"), { language, rate, pitch, onDone: () => end('done'), onStopped: () => end('stopped'), onError: () => end('error') });
+    Tts.speak(forVoice(text).replace(/[’‘]/g, "'"), { language, rate, pitch, onDone: () => end('done'), onStopped: () => end('stopped'), onError: () => end('error') });
   };
   if (busy) setTimeout(send, AFTER_STOP_MS);
   else send();

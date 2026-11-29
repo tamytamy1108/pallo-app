@@ -1,18 +1,19 @@
 /**
  * 리스닝 룸 재생기 (프로토타입 lrPlay · lrSay): 영어 듣기 → 따라 말해 보세요 3·2·1 → 뜻 듣기 → 다음 문장.
- * 소리는 기기 음성(expo-speech) — 영어는 en-US, 뜻은 한국어 음성. 실서비스는 원어민 녹음(25 `/audio/:sentenceId`) 권장.
+ * 소리는 기기 음성(expo-speech) — 영어는 en-US · 일본어는 ja-JP, 뜻은 한국어 음성. 실서비스는 원어민 녹음(25 `/audio/:sentenceId`) 권장.
  * 소리 끄기(15분)면 읽지 않고 같은 길이만큼 기다리며 글로 따라가요.
  */
 import { useEffect, useRef, useState } from 'react';
 
 import type { ListenItem } from '@/data/library';
 import { getLearnPrefs } from '@/state/learn-prefs';
+import { langNameOf, voiceCodeOf } from '@/lib/study-lang';
 import { speak, stopSpeaking } from '@/lib/tts';
 
 import { listenPrefs } from './listen-prefs';
 
 /** 다 읽으면(또는 멈추거나 오류 · 너무 오래 걸리면) 끝나요. 저절로 끊긴 줄은 한 번 더 읽어요 (lib/tts) */
-function sayAsync(text: string, lang: 'en-US' | 'ko-KR', rate: number) {
+function sayAsync(text: string, lang: 'en-US' | 'ja-JP' | 'ko-KR', rate: number) {
   return new Promise<void>((resolve) => {
     let done = false;
     const end = () => {
@@ -89,14 +90,14 @@ export function useListenPlayer(list: () => ListenItem[]) {
         set({ phase: '뜻 듣기' });
         await sayAsync(it.ko, 'ko-KR', 1);
         if (!alive()) return;
-        set({ phase: '영어로 먼저 말해 보세요' });
+        set({ phase: `${langNameOf(it.en)}로 먼저 말해 보세요` });
         await wait(1800);
         if (!alive()) return;
         set({ reveal: true });
       }
       for (let r = 0; r < P.rep; r++) {
-        set({ phase: P.rep > 1 ? `영어 듣기 ${r + 1}/${P.rep}` : '영어 듣기' });
-        await sayAsync(it.en, 'en-US', P.rate);
+        set({ phase: P.rep > 1 ? `${langNameOf(it.en)} 듣기 ${r + 1}/${P.rep}` : `${langNameOf(it.en)} 듣기` });
+        await sayAsync(it.en, voiceCodeOf(it.en), P.rate);
         if (!alive()) return;
         for (let k = P.gap; k > 0; k--) {
           set({ phase: `따라 말해 보세요 · ${k}` });

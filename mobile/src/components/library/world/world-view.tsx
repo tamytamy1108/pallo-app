@@ -7,7 +7,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 import { MyCharacter } from '@/components/character/my-character';
 
 import { FocusCard } from './focus-card';
-import { FLAT_MAPS, type FlatMap } from './flat-maps';
+import { flatMapOf, type FlatMap } from './flat-maps';
 import { SafeGLView } from './safe-gl-view';
 import { BOX, HERE_H, LabelBody } from './world-labels';
 import { mountWorld, type WorldSC } from './scenes';
@@ -120,7 +120,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
   const [glKey, setGlKey] = useState(0);
   /** 만드는 동안 보여 줄 지도 사진판 (2D 사진 지도 · 이름표 · 팔로까지 같은 자리). 없으면 바탕(하늘색)만 */
   const [cover] = useState<FlatMap | null>(() => {
-    const m = FLAT_MAPS[id];
+    const m = flatMapOf(id);
     return m && sc.length <= m.stops.length ? m : null;
   });
   const drawnCb = useRef(onDrawn);

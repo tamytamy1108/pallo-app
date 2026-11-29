@@ -16,6 +16,11 @@ export const MAP_PRESETS = {
   'island-biz': { build: 'biz', stops: 5 },
   'island-cafe': { build: 'cafe', stops: 3 },
   'island-campus': { build: 'campus', stops: 6 },
+  /** 일본어 상황 맵: 같은 섬 · 같은 정류장에 일본 분위기 (벚꽃 · 도리이 · 등롱 · 일본어 간판) */
+  'island-travel-ja': { build: 'travel-ja', stops: 8 },
+  'island-biz-ja': { build: 'biz-ja', stops: 5 },
+  'island-cafe-ja': { build: 'cafe-ja', stops: 3 },
+  'island-campus-ja': { build: 'campus-ja', stops: 6 },
   /** 스터디 맵 (교재 책장 섬) — 상황 맵에는 쓰지 않아요 */
   'island-study': { build: 'study2', stops: 5 },
 } as const satisfies Record<string, MapPreset>;

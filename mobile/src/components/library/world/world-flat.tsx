@@ -7,7 +7,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 
-import { FLAT_MAPS } from './flat-maps';
+import { flatMapOf } from './flat-maps';
 import { FocusCard, type CardInfo } from './focus-card';
 import { ICO, type WorldSC } from './scenes';
 import { WorldPhoto } from './world-photo';
@@ -25,7 +25,7 @@ const ZIG_MANY = [-1, 1];
  * 이 맵의 3D 사진(flat-maps)이 있으면 사진판(3D 와 거의 같은 모습), 없거나 정류장이 사진보다 많으면 그린 지도(아래)로.
  */
 export function WorldFlat({ id, sc, onOpen }: { id: string; sc: WorldSC; onOpen: (no: number, lv?: QuizLevel) => void }) {
-  const map = FLAT_MAPS[id];
+  const map = flatMapOf(id);
   if (map && sc.length <= map.stops.length) return <WorldPhoto map={map} sc={sc} onOpen={onOpen} />;
   return <WorldSimple id={id} sc={sc} onOpen={onOpen} />;
 }

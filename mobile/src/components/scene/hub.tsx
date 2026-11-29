@@ -14,6 +14,7 @@ import { SCENE_STEPS, sceneIdOf, sceneListenItems, sceneStepKey, stepTitle, type
 import { useIsDone, useSavedPos } from '@/state/progress';
 import { LayerModal } from '@/components/ui/sheet-stack';
 import { StartShine, useStartBurst } from '@/components/ui/start-burst';
+import { langNameOf } from '@/lib/study-lang';
 
 import { Back, Check, Chev, ChevDown, Headphones, XMark } from './icons';
 import { Drop, PressDrop, SUB } from './parts';
@@ -121,7 +122,7 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
             리스닝 룸
           </PText>
           <PText style={styles.rtS} color="rgba(255,255,255,0.75)" numberOfLines={1}>
-            이 장면 문장 {items}개 · 영어→뜻 · 따라 말하기
+            이 장면 문장 {items}개 · {langNameOf(c.expr[0]?.[0])}→뜻 · 따라 말하기
           </PText>
         </View>
         <Chev color={Colors.white} />

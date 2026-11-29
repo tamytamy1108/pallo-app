@@ -3,6 +3,7 @@
  * 프로토타입은 대본이 정해진 대화예요. 실제 앱은 같은 자리에 AI 응답 · 교정을 붙여요.
  */
 import type { Mission } from '@/data/situation-content';
+import { isJaText } from '@/lib/study-lang';
 
 const FT_FILLER = new Set(['haha', 'hahaha', 'hah', 'lol', 'lmao', 'hehe', 'ok', 'okay', 'yes', 'yeah', 'yep', 'no', 'nope', 'hmm', 'hm', 'um', 'uh', 'idk', 'sure', 'maybe', 'thanks', 'thank', 'wow', 'oh', 'cool', 'nice', 'good', 'fine']);
 
@@ -13,11 +14,31 @@ const FT_WORDS = (
 const pick = <T>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 
 /** 미션 확인 정규식 (프로토타입 SV.D.patterns = 미션 3개의 re) */
-export const missionHits = (mis: Mission[], txt: string) => mis.map((m) => new RegExp(m.re, 'i').test(txt.replace(/[’]/g, "'")));
+export const missionHits = (mis: Mission[], txt: string) => {
+  // 일본어는 띄어쓰기 없이 맞춰요 (들린 말 · 쓴 말 모두)
+  const t = isJaMis(mis) ? txt.replace(/\s+/g, '') : txt.replace(/[’]/g, "'");
+  return mis.map((m) => new RegExp(m.re, 'i').test(t));
+};
+
+/** 일본어 장면인지 (미션 문장 글자로) */
+export const isJaMis = (mis: Mission[]) => mis.some((m) => isJaText(m.lv[1] ?? m.lv[0]));
 
 export type Grade = { k: 'weak' | 'good' | 'ok'; en?: string; why: string };
 
+/** 일본어 답 채점: 글자 수 · 이유(から · ので) · 미션 표현 */
+function gradeJa(v: string, mis: Mission[]): Grade {
+  const t = v.replace(/\s+/g, '');
+  const ja = (t.match(/[\u3005\u3040-\u30ff\u3400-\u9fff]/g) ?? []).length;
+  if (/[가-힣]/.test(t) && ja < 4) return { k: 'weak', why: '일본어로 답해 볼까요?' };
+  if (ja < 4 || /^(はい|いいえ|うん|ええ|そう|そうです)[。！？]*$/.test(t)) return { k: 'weak', why: '한 문장으로 답해 볼까요?' };
+  if (missionHits(mis, v).some(Boolean)) return { k: 'good', en: pick(['いいですね！', 'すばらしい！']), why: '오늘의 표현을 썼어요' };
+  if (/(から|ので|けど|でも|それで|だから)/.test(t)) return { k: 'good', en: pick(['いいですね！', 'なるほど！']), why: '이유까지 말했어요' };
+  if (ja >= 12) return { k: 'good', en: pick(['いいですね！', 'そうなんですね！']), why: '' };
+  return { k: 'ok', en: pick(['なるほど。', 'そうですか！']), why: '〜から로 이유를 붙여 보면 더 좋아요' };
+}
+
 export function grade(v: string, mis: Mission[]): Grade {
+  if (isJaMis(mis)) return gradeJa(v, mis);
   const t = v.toLowerCase().replace(/[’]/g, "'");
   const ws = t.match(/[a-z']+/g) ?? [];
   const real = ws.filter((w) => !FT_FILLER.has(w));
@@ -34,6 +55,10 @@ export function grade(v: string, mis: Mission[]): Grade {
 export const FT_MORE: [string, string][] = [
   ['Haha! Can you tell me a bit more?', '하하! 조금 더 말해 줄래요?'],
   ['Hmm, can you say it in a full sentence?', '음, 한 문장으로 말해 줄래요?'],
+];
+export const FT_MORE_JA: [string, string][] = [
+  ['ははっ！ もう 少し 教えて もらえますか？', '하하! 조금 더 말해 줄래요?'],
+  ['うーん、 一つの 文で 言って もらえますか？', '음, 한 문장으로 말해 줄래요?'],
 ];
 
 const lev = (a: string, b: string) => {
@@ -64,6 +89,8 @@ export type Piece = { t: string; fix?: string };
 
 /** 고치기: 스펠링(아는 단어와 한두 글자 차이) + 자주 틀리는 문법 몇 가지 */
 export function fixParts(text: string, dict: Set<string>): Piece[] {
+  // 일본어는 철자 고치기를 하지 않아요 (영어 낱말 사전 · 문법 규칙이라서)
+  if (isJaText(text)) return [{ t: text }];
   const parts: Piece[] = text
     .replace(/[’]/g, "'")
     .split(/(\s+)/)
@@ -129,6 +156,7 @@ export function marked(parts: Piece[], mis: Mission[]) {
 
 /** 상황 맵 힌트: 미션 핵심 단어(또는 뜻이 담긴 가장 긴 단어) 하나를 빈칸으로 (프로토타입 blankOne) */
 export function blankOne(x: string, mis?: Mission) {
+  if (isJaText(x)) return blankOneJa(x, mis);
   const STOP = /^(please|would|could|there|thanks|thank|about|really|maybe|right|sorry)$/i;
   const w = x.split(' ');
   const misRe = mis ? new RegExp(`^(${mis.re})`, 'i') : null;
@@ -145,5 +173,22 @@ export function blankOne(x: string, mis?: Mission) {
   });
   if (bi < 0) return x;
   w[bi] = w[bi].replace(/[A-Za-z'’-]+/, '____');
+  return w.join(' ');
+}
+
+/** 일본어 힌트: 미션 핵심 말이 든 구절의 그 말을, 없으면 가장 긴 구절을 빈칸으로 */
+function blankOneJa(x: string, mis?: Mission) {
+  const w = x.split(' ');
+  const re = mis ? new RegExp(mis.re) : null;
+  const hit = re ? w.findIndex((t) => re.test(t)) : -1;
+  if (hit >= 0 && re) {
+    w[hit] = w[hit].replace(re, '____');
+    return w.join(' ');
+  }
+  let bi = 0;
+  w.forEach((t, k) => {
+    if (t.replace(/[。、？！]/g, '').length > w[bi].replace(/[。、？！]/g, '').length) bi = k;
+  });
+  w[bi] = w[bi].replace(/[^。、？！]+/, '____');
   return w.join(' ');
 }

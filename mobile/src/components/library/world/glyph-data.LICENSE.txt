@@ -192,3 +192,9 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Japanese glyph outlines in glyph-data.json ("jp" face, used for Japanese map signs) come from:
+- Noto Sans JP (weight 800): https://fonts.google.com/noto/specimen/Noto+Sans+JP
+  Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+  Licensed under the SIL Open Font License, Version 1.1 (same terms as above).
+  Regenerate with mobile/scripts/glyphs-ja.py.
