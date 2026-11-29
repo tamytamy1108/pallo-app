@@ -21,7 +21,7 @@ import { getStepData, setStepData } from '@/state/progress';
  * 답은 '처음 답변'으로 저장 → 복습 Before / After 에서 비교해요. 말하기가 어려우면 처음부터 단어 카드.
  */
 export function AnswerTask({ task }: { task: Task }) {
-  const { mark, next, noSpeak, soundOff } = useTask();
+  const { mark, next, noSpeak, soundOff, goLabel } = useTask();
   const q = task.q;
   const [mode, setMode] = useState<AnswerMode>(noSpeak ? 'card' : 'voice');
   const [wb, setWb] = useState(() => makeWordBank(q.hint, task.pool, 2));
@@ -53,7 +53,7 @@ export function AnswerTask({ task }: { task: Task }) {
 
   const foot = saved ? (
     <FeedbackBand kind="good" en={saved[0]} ko="처음 답변으로 저장했어요 · 복습 Before / After에서 비교해요" soundOff={soundOff} say={() => say(draft)}>
-      <YellowButton label="계속하기" onPress={next} />
+      <YellowButton label={goLabel} onPress={next} />
     </FeedbackBand>
   ) : (
     <>

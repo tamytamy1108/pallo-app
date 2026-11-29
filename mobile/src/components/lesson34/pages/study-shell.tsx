@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
@@ -10,7 +10,9 @@ import { LessonModal } from '@/components/lesson/lesson-modal';
 import { COUNT, ProgressBar } from '@/components/lesson/lesson-top';
 import { PText } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
+import { findStep34 } from '@/data/lessons34';
 import { stopSpeaking } from '@/lib/tts';
+import { isDone, stepKey } from '@/state/progress';
 
 import { leave34, useSoundToggle, useStepFinish, type StepCtx } from '../finish';
 
@@ -19,6 +21,8 @@ export type PageApi = {
   finish: (score?: { right: number; total: number } | null) => void;
   /** 위 진행 막대: 끝낸 수 · 전체 수 (다 끝내면 done = total) */
   progress: (done: number, total: number) => void;
+  /** 단계를 끝내는 버튼: 구역이 끝나면 '완료하기', 아니면 '다음' */
+  doneLabel: string;
 };
 
 /**
@@ -34,6 +38,10 @@ export function StudyShell({ ctx, title, children }: { ctx: StepCtx; title: stri
   const [quit, setQuit] = useState(false);
   const progress = useCallback((done: number, total: number) => setProg((p) => (p.done === done && p.total === total ? p : { done, total })), []);
   const n = Math.max(1, prog.total);
+  const doneLabel = useMemo(() => {
+    const all = findStep34(ctx.lv, ctx.step.id)?.all ?? [];
+    return all.filter((s) => s.stage === ctx.step.stage && s.id !== ctx.step.id).every((s) => isDone(stepKey(ctx.lv, ctx.unit, s.id))) ? '완료하기' : '다음';
+  }, [ctx.lv, ctx.unit, ctx.step.id, ctx.step.stage]);
   // 다 하면 읽던 소리부터 멈추고 축하 화면으로
   const finishQuiet: PageApi['finish'] = (sc) => {
     stopSpeaking();
@@ -59,7 +67,7 @@ export function StudyShell({ ctx, title, children }: { ctx: StepCtx; title: stri
           <SpeakerIcon off={soundOff} color={soundOff ? '#5B4BA8' : Colors.ink} />
         </Pressable>
       </View>
-      <View style={styles.flex}>{children({ soundOff, finish: finishQuiet, progress })}</View>
+      <View style={styles.flex}>{children({ soundOff, finish: finishQuiet, progress, doneLabel })}</View>
       {!celebrate ? <DevSkip onFinish={() => finishQuiet(null)} /> : null}
       {celebrate}
       <LessonModal

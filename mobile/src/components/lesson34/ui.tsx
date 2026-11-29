@@ -437,9 +437,11 @@ export function EndMsg({ title, rest, good = false }: { title?: string; rest: st
   const [head, sub] = title ? [title, rest.replace(/^ · /, '')] : splitHead(rest);
   return (
     <View>
-      <PText style={s.endTitle} color={good ? Colors.purple : PINK_INK}>
-        {head}
-      </PText>
+      <Appear kind="reactWord" delay={100} style={s.endWord}>
+        <PText style={s.endTitle} color={good ? Colors.purple : PINK_INK}>
+          {head}
+        </PText>
+      </Appear>
       {sub ? (
         <PText style={s.endSub} color={SUB}>
           {sub}
@@ -535,9 +537,11 @@ export const s = StyleSheet.create({
   tabOn: { backgroundColor: Colors.white, boxShadow: '0px 2px 0px #D8CFBE' },
   tabT: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 18 },
   // 독해 질문 정답 띠(lesson/feedback-band)와 같은 크기로 — 띠가 두꺼워 보이지 않게
-  end: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 4, marginBottom: 12 },
+  // 리액션 띠: Lv.0~2 FeedbackBand 와 같은 크기 · 간격 (제목 25 · 버튼까지 18)
+  end: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 8, marginBottom: 18 },
   endImg: { width: 88, height: 70, marginBottom: -2 },
-  endTitle: { fontFamily: Font.display, fontSize: 22, lineHeight: 26.4, letterSpacing: -0.4 },
-  endSub: { marginTop: 2, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18.75 },
+  endTitle: { fontFamily: Font.display, fontSize: 25, lineHeight: 30, letterSpacing: -0.4 },
+  endWord: { transformOrigin: 'left bottom', alignSelf: 'flex-start' },
+  endSub: { marginTop: 2, fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
   row: { flexDirection: 'row', gap: 10 },
 });

@@ -23,6 +23,9 @@ import { QuitSheet } from './parts';
 /** 장면 화면으로 (앞 화면이 장면이면 뒤로, 주소로 바로 들어왔으면 장면 화면으로 바꿔요) */
 export const backToHub = (sceneId: string) => (router.canGoBack() ? router.back() : router.replace(`/scene/${sceneId}` as Href));
 
+/** 버튼 규칙 (레슨과 같아요): 이 단계로 장면 연습 다섯 단계가 다 끝나면 '완료하기', 아니면 '다음' */
+export const sceneDoneLabel = (sceneId: string, stepId: SceneStepId) => (SCENE_STEPS.every((s) => s.id === stepId || isDone(sceneStepKey(sceneId, s.id))) ? '완료하기' : '다음');
+
 /**
  * 단계 끝내기 (프로토타입 finishStep): 진도 기록 · 처음이면 포인트 · 다섯 단계를 다 끝내면 지도에 도장(sceneKey).
  * 축하 화면에서 '이어서 하기' = 다음 단계, 아니면 장면 화면으로.
@@ -53,7 +56,7 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
         // 다섯 단계를 다 끝낸 순간: '장면 연습 완료!' 노랑 큰 축하 (프로토타입 stageDone · stageName = '장면 연습')
         unitComplete: stamp,
         tier: stamp ? 'session' : 'step',
-        title: stamp ? '장면 연습 완료!' : undefined,
+        title: stamp ? '장면 연습 완료!' : `${step.t} 완료!`,
         sub: stamp ? '지도에 도장이 찍혔어요' : undefined,
         nextPoints: nextStep?.xp,
         where: {

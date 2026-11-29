@@ -9,7 +9,7 @@ import { basicLessonQuery } from '@/api/queries';
 import { ChapterGate } from '@/components/common/member-lock';
 import { Celebrate } from '@/components/lesson/celebrate';
 import { TaskRunner } from '@/components/lesson/task-runner';
-import { leaveLesson, useStepFinish } from '@/components/lesson/use-step-finish';
+import { leaveLesson, useStepFinish, zoneEndOf } from '@/components/lesson/use-step-finish';
 import { Screen } from '@/components/screen';
 import { SafeAreaView } from '@/components/ui/safe-area';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
@@ -61,14 +61,14 @@ function LessonState({ children }: { children: ReactNode }) {
 }
 
 function StepScreen({ D, step, resume }: { D: Lesson0; step: Step0Def; resume?: 'resume' | 'restart' }) {
-  const { finish, cel, goHome, goNext } = useStepFinish(D.lv, D.unit, step, STEP0_DEFS);
+  const { finish, cel, goHome, goNext, goNextUnit } = useStepFinish(D.lv, D.unit, step, STEP0_DEFS);
   const skey = stepKey(D.lv, D.unit, step.id);
   useEffect(() => setLastStep(D.lv, D.unit, step.id), [D.lv, D.unit, step.id]);
   const tasks = useMemo(() => step0Tasks(D, step.id, `${skey}:answers`), [D, step.id, skey]);
   return (
     <>
-      <TaskRunner skey={skey} kick={step.t} tasks={tasks} source={`Lv.0 ${D.unit}과 · ${step.t}`} resume={resume} onDone={(s) => finish(s)} onLeave={leaveLesson} />
-      {cel ? <Celebrate visible result={cel.result} onHome={goHome} onNext={goNext} /> : null}
+      <TaskRunner skey={skey} kick={step.t} tasks={tasks} source={`Lv.0 ${D.unit}과 · ${step.t}`} resume={resume} onDone={(s) => finish(s)} onLeave={leaveLesson} zoneEnd={zoneEndOf(D.lv, D.unit, step, STEP0_DEFS)} />
+      {cel ? <Celebrate visible result={cel.result} onHome={goHome} onNext={goNext} onNextUnit={goNextUnit} /> : null}
     </>
   );
 }

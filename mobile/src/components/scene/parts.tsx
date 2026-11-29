@@ -366,6 +366,7 @@ const styles = StyleSheet.create({
   square: { width: 36, height: 36, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
   opt: { minHeight: 54, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 6, backgroundColor: Colors.white, justifyContent: 'center' },
   optDown: { borderBottomWidth: 2.5, marginTop: 3.5 },
+  // 정답: 레슨 고르기와 같은 노란 칸
   optRight: { backgroundColor: Colors.yellow, borderBottomWidth: 2.5, marginTop: 3.5 },
   optWrong: { backgroundColor: L.noBg, borderColor: L.noRed, borderStyle: 'dashed', borderBottomWidth: 2.5, marginTop: 3.5, opacity: 0.8 },
   optText: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21 },

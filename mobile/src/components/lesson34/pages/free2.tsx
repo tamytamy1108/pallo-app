@@ -292,7 +292,7 @@ export function FreeTalk1({
       />
       <PFoot>
         {done ? (
-          <GoBtn label="완료하기" onPress={() => api.finish()} />
+          <GoBtn label={api.doneLabel} onPress={() => api.finish()} />
         ) : (
           <>
             {hint ? (

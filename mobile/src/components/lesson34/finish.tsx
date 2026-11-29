@@ -1,9 +1,11 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { buildWhere, Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';
+import { nextUnitHref } from '@/components/lesson/use-step-finish';
 import { STAGE_KO } from '@/data/lessons';
 import { showToast } from '@/components/ui/toast';
+import { STUDY_LEVELS } from '@/data/library-lessons';
 import { findStep34, type Stage, type Step34 } from '@/data/lessons34';
 import { sfx } from '@/lib/feedback';
 import { awardPoints } from '@/state/ledger';
@@ -67,7 +69,8 @@ export function useStepFinish(ctx: StepCtx) {
       unitComplete: unitDone,
       tier: unitDone ? 'session' : stageDone ? 'zone' : 'step',
       zone: ctx.step.stage,
-      title: unitDone ? `${ctx.unit}회 완료!` : stageDone ? `${STAGE_KO[ctx.step.stage]} 완료!` : undefined,
+      title: unitDone ? `${ctx.unit}회 완료!` : stageDone ? `${STAGE_KO[ctx.step.stage]} 완료!` : `${ctx.step.t} 완료!`,
+      color: STUDY_LEVELS.find((L) => L.lv === ctx.lv)?.c,
       sub: unitDone ? `${all.length}단계를 다 했어요` : stageDone && nx ? `다음은 ${STAGE_KO[nx.stage]} · ${nx.t}` : undefined,
       nextPoints: nx?.xp,
       where: buildWhere(all, (id) => isDone(stepKey(ctx.lv, ctx.unit, id)), ctx.step.id, ctx.step.t),
@@ -79,6 +82,7 @@ export function useStepFinish(ctx: StepCtx) {
       result={res}
       onHome={() => router.replace('/library')}
       onNext={next ? () => router.replace(lesson34Href(ctx.lv, ctx.unit, next)) : undefined}
+      onNextUnit={next ? undefined : () => router.replace((nextUnitHref(ctx.lv, ctx.unit) ?? '/library') as Href)}
     />
   ) : null;
   return { finish, celebrate, finished: res != null };

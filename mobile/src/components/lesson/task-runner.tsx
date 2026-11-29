@@ -41,7 +41,10 @@ export function TaskRunner({
   resume,
   onDone,
   onLeave,
+  zoneEnd = false,
 }: {
+  /** 이 단계를 끝내면 구역이 끝나요 → 마지막 버튼 '완료하기' (use-step-finish zoneEndOf) */
+  zoneEnd?: boolean;
   /** 진도 키 (stepKey) — 멈춘 곳 · 최고 기록 */
   skey: string;
   kick: string;
@@ -110,6 +113,7 @@ export function TaskRunner({
     index: i,
     total: tasks.length,
     isLast: i === tasks.length - 1,
+    goLabel: i === tasks.length - 1 && zoneEnd ? '완료하기' : '다음',
     soundOff: sound.soundOff,
     noSpeak,
     source,
@@ -180,7 +184,7 @@ export function TaskRunner({
         title="이어서 할까요?"
         desc={`${i}/${tasks.length}까지 했어요`}
         yes="이어서 하기"
-        no="처음부터 시작하기"
+        no="처음부터 하기"
         onYes={() => setAskResume(false)}
         onNo={() => {
           setAskResume(false);
@@ -210,7 +214,7 @@ function Block({ task, api, recordKey }: { task: Task; api: TaskApi; recordKey: 
           onMark={(ok) => api.mark(ok)}
           onFootHeight={api.setFootH}
           onNext={api.next}
-          nextLabel="다음"
+          nextLabel={api.goLabel}
         />
       );
     case 'order':

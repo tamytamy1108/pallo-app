@@ -20,7 +20,7 @@ import { shuffled } from '@/lib/words';
  * 맞은 줄 노랑 · 틀린 줄 빨강 → [정답 확인하기 / 다시 도전하기]. 쌓일 때마다 다음 빈칸이 보이게 자동으로 내려가요.
  */
 export function OrderTask({ task }: { task: Task }) {
-  const { mark, next, again } = useTask();
+  const { mark, next, again, goLabel } = useTask();
   const L_ = task.lines;
   const N = L_.length;
   const [pool, setPool] = useState(() => shuffled(N));
@@ -65,13 +65,13 @@ export function OrderTask({ task }: { task: Task }) {
 
   const foot = allRight ? (
     <FeedbackBand kind="good" en="Perfect order!" ko={task.after ?? '흐름을 다 맞췄어요'}>
-      <YellowButton label="계속하기" onPress={next} />
+      <YellowButton label={goLabel} onPress={next} />
     </FeedbackBand>
   ) : shown ? (
     <FeedbackBand kind="bad" en="Here's the order" ko="정답 순서를 기억하고 다음으로 가요">
       <View style={styles.row}>
         <GhostButton label="다시 도전하기" onPress={again} />
-        <YellowButton label="계속하기" onPress={next} style={styles.flex} />
+        <YellowButton label={goLabel} onPress={next} style={styles.flex} />
       </View>
     </FeedbackBand>
   ) : checked ? (

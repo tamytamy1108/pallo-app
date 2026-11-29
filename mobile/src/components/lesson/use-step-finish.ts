@@ -1,15 +1,31 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { buildWhere, type CelebrateResult } from '@/components/lesson/celebrate';
 import { stopSay } from '@/components/lesson/voice';
 import { lessonBase } from '@/components/library/open-step';
 import { nextStepAfter, STAGE_KO, type AnyStepDef } from '@/data/lessons';
+import { STUDY_LEVELS } from '@/data/library-lessons';
 import { awardPoints } from '@/state/ledger';
 import { DAILY_GOAL, getBest, getTodayDone, isDone, markDone, setBest, stepKey } from '@/state/progress';
 import { lessonQuestTitle, shareQuest } from '@/state/quest-share';
 
 export type StepScore = { right: number; total: number; timed?: number; fast?: number };
+
+/** 같은 레벨 교재의 다음 과 화면 주소 (/unit/레벨-과) — 마지막 과면 없음 */
+export function nextUnitHref(lv: number, unit: number) {
+  const L = STUDY_LEVELS.find((x) => x.lv === lv);
+  const nx = L?.lessons.find((l) => l.no > unit);
+  return nx ? `/unit/${lv}-${nx.no}` : null;
+}
+
+/**
+ * 이 단계를 끝내면 구역(예습 · 본학습 · 복습)이 다 끝나나요? — 같은 구역의 다른 단계를 이미 다 끝냈으면 true.
+ * 버튼 규칙: 단계 마지막 문제의 버튼은 구역이 끝나면 [완료하기], 아니면 [다음] (레벨 0~4 같아요).
+ */
+export function zoneEndOf(lv: number, unit: number, step: { id: string; stage: string }, defs: readonly { id: string; stage: string }[]) {
+  return defs.filter((s) => s.stage === step.stage && s.id !== step.id).every((s) => isDone(stepKey(lv, unit, s.id)));
+}
 
 /**
  * 단계를 끝냈을 때 (프로토타입 finishStep): 완료 기록 → 포인트(처음 끝낼 때만 +5 / +10 / +15, 더 빨리 풀면 그 차이만큼 보너스)
@@ -50,7 +66,8 @@ export function useStepFinish<S extends AnyStepDef>(lv: number, unit: number, st
         goalTotal: DAILY_GOAL,
         timed: score?.timed,
         fast: score?.fast,
-        title: unitDone ? `${unit}과 완료!` : stageDone ? `${STAGE_KO[step.stage]} 완료!` : undefined,
+        title: unitDone ? `${unit}과 완료!` : stageDone ? `${STAGE_KO[step.stage]} 완료!` : `${step.t} 완료!`,
+        color: STUDY_LEVELS.find((L) => L.lv === lv)?.c,
         sub: unitDone ? `${defs.length}단계를 다 했어요` : stageDone && next ? `다음은 ${STAGE_KO[next.stage]} · ${next.t}` : undefined,
         big: stageDone,
         unitComplete: unitDone,
@@ -75,7 +92,17 @@ export function useStepFinish<S extends AnyStepDef>(lv: number, unit: number, st
       }
     : undefined;
 
-  return { finish, cel, goHome, goNext };
+  // 과를 다 끝냈으면 [다음 과 보기] → 다음 과 화면 (없으면 라이브러리)
+  const goNextUnit = cel && !cel.next
+    ? () => {
+        setCel(null);
+        const href = nextUnitHref(lv, unit);
+        if (href) router.replace(href as Href);
+        else goHome();
+      }
+    : undefined;
+
+  return { finish, cel, goHome, goNext, goNextUnit };
 }
 
 /** 학습 화면 닫기: 앞 화면이 있으면 그리로, 주소로 바로 들어왔으면 홈으로 */

@@ -1,13 +1,13 @@
-import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
-import { FadeUp, GhostButton, YellowButton } from '@/components/lesson/lesson-ui';
+import { GhostButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { showToast } from '@/components/ui/toast';
+import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -22,8 +22,18 @@ import { StageCard } from '@/components/lesson/celebrate';
  * 짝 맞추기 타임어택 (프로토타입 TKV.match): 표현 ↔ 뜻, 30초 · 연속으로 맞히면 콤보 · 최고 기록.
  * 맞은 짝은 노랑으로 내려앉고, 틀린 짝은 분홍 점선. 결과: n / 전체 · 별 · 걸린 시간 · 최고 콤보 · 틀린 짝.
  */
+/** 짝 맞추기 결과 리액션 제목 · 한 줄 (모든 레벨 · 상황 Word Bank 같은 규칙) */
+export const matchHead = (all: boolean, sec: number, prev: number | null | undefined): [string, string] =>
+  all && prev && sec < prev
+    ? [`${sec}초 신기록!`, `지난 기록 ${prev}초를 깼어요`]
+    : all && prev
+      ? [`${sec}초`, `내 최고 기록 ${prev}초`]
+      : all
+        ? ['첫 기록!', '한 번 더 하면 더 빨라져요']
+        : ["Time's up!", prev ? `내 최고 기록 ${prev}초 · 한 번 더 해 볼까요?` : '시간이 끝났어요 · 한 번 더 해 볼까요?'];
+
 export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }) {
-  const { mark, next, again, isLast } = useTask();
+  const { mark, next, again, goLabel } = useTask();
   const P = task.pairs;
   const N = P.length;
   const time = task.time || 30;
@@ -98,7 +108,7 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
     }
   };
 
-  if (end) return <MatchResult task={task} recordKey={recordKey} sec={end.sec} nDone={end.nDone < 0 ? nDone : end.nDone} best={end.best} miss={end.miss} mark={mark} next={next} again={again} isLast={isLast} />;
+  if (end) return <MatchResult task={task} recordKey={recordKey} sec={end.sec} nDone={end.nDone < 0 ? nDone : end.nDone} best={end.best} miss={end.miss} mark={mark} next={next} again={again} goLabel={goLabel} />;
 
   return (
     <TaskLayout
@@ -171,7 +181,7 @@ function MatchResult({
   mark,
   next,
   again,
-  isLast,
+  goLabel,
 }: {
   task: Task;
   recordKey: string;
@@ -182,7 +192,7 @@ function MatchResult({
   mark: (ok: boolean, once?: boolean) => void;
   next: () => void;
   again: () => void;
-  isLast: boolean;
+  goLabel: string;
 }) {
   const N = task.pairs.length;
   const all = nDone === N;
@@ -199,20 +209,17 @@ function MatchResult({
     // 한 번만 기록해요
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const msg = all && rec && sec < rec ? `지난 기록 ${rec}초를 깼어요!` : rec ? `내 최고 기록 ${Math.min(rec, all ? sec : rec)}초` : all ? '첫 기록이에요! 한 번 더 하면 더 빨라져요' : '시간이 끝났어요 · 한 번 더 해 볼까요?';
+  const head = matchHead(all, sec, rec);
   return (
     <TaskLayout
       foot={
-        <View style={styles.endWrap}>
-          <FadeUp style={styles.endRow}>
-            <Image source={all ? require('@/assets/characters/c-upright-yellow.png') : require('@/assets/characters/c-upright-purple.png')} style={styles.endChar} contentFit="contain" />
-            <PText style={styles.endMsg}>{msg}</PText>
-          </FadeUp>
-          <FadeUp delay={70} style={styles.row}>
+        // 결과 리액션: Lv.3·4 · 상황 Word Bank 와 같은 띠 ('Time's up!' 같은 제목 + 한 줄)
+        <FeedbackBand kind={all ? 'good' : 'bad'} en={head[0]} ko={head[1]}>
+          <View style={styles.row}>
             <GhostButton label="한 번 더" onPress={again} />
-            <YellowButton label={isLast ? '완료하기' : '다음'} onPress={next} style={styles.flex} />
-          </FadeUp>
-        </View>
+            <YellowButton label={goLabel} onPress={next} style={styles.flex} />
+          </View>
+        </FeedbackBand>
       }>
       <View style={styles.res}>
         <StageCard title={`${nDone} / ${N}`} sub={all ? '짝을 다 맞혔어요' : '시간이 끝났어요'} />

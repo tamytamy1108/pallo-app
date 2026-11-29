@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Pressable } from '@/components/ui/pressable';
-import { BookmarkIcon, SpeakerIcon } from '@/components/lesson/icons';
+import { BookmarkIcon, CheckIcon, SpeakerIcon } from '@/components/lesson/icons';
 import { Avatar, L } from '@/components/lesson/lesson-ui';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -50,6 +50,46 @@ export function BubbleSpeaker({ onPress }: { onPress: () => void }) {
   );
 }
 
+/**
+ * 내 말 아래 피드백 (모든 레벨 AI 대화 같은 모양): 연보라 상자 하나에 칭찬(초록 한 줄) + 고치기(고친 문장 · 이유 · 더 좋은 말).
+ * My Story 오타 제안과 같은 연보라 바탕이에요. 없는 줄은 빼요.
+ */
+export function TalkFeedback({ praise, fixed, why, better }: { praise?: [string, string?]; fixed?: string; why?: string; better?: string }) {
+  if (!praise && !fixed && !better) return null;
+  return (
+    <In fresh style={styles.fb}>
+      {praise ? (
+        <View style={styles.fbRow}>
+          <CheckIcon size={12} color="#2F6B2A" />
+          <PText style={styles.fbGood} color="#2F6B2A">
+            {praise[0]}
+            {praise[1] ? <PText style={styles.fbSub} color="#4F7F4A">{` · ${praise[1]}`}</PText> : null}
+          </PText>
+        </View>
+      ) : null}
+      {fixed ? (
+        <View style={styles.fbFix}>
+          <PText style={styles.fbK} color="#8478B5">
+            이렇게 고쳐요
+          </PText>
+          <PText style={styles.fbB}>{fixed}</PText>
+          {why ? (
+            <PText style={styles.fbSub} color="#8478B5">
+              {why}
+            </PText>
+          ) : null}
+        </View>
+      ) : null}
+      {better ? (
+        <PText style={styles.fbSub} color="#5B4BA8">
+          {'이렇게 말해 봐요 · '}
+          <PText style={styles.fbBetter}>{better}</PText>
+        </PText>
+      ) : null}
+    </In>
+  );
+}
+
 export function MyMsg({ children, saved, onSave, fresh = false }: { children: ReactNode; saved?: boolean; onSave?: () => void; fresh?: boolean }) {
   return (
     <In fresh={fresh} style={styles.me}>
@@ -79,6 +119,14 @@ function In({ fresh, style, children }: { fresh: boolean; style: object; childre
 }
 
 const styles = StyleSheet.create({
+  fb: { alignSelf: 'flex-end', maxWidth: '90%', gap: 6, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#F3EFFB' },
+  fbRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  fbGood: { flexShrink: 1, fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
+  fbFix: { gap: 1 },
+  fbK: { fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16 },
+  fbB: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19, color: '#5B4BA8' },
+  fbSub: { fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16 },
+  fbBetter: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17, color: Colors.ink },
   msg: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, maxWidth: '90%' },
   msgCol: { flexShrink: 1, minWidth: 0 },
   who: { fontFamily: Font.body800, fontSize: 11, lineHeight: 15, marginBottom: 2 },

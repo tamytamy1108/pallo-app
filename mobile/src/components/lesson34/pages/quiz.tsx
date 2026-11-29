@@ -356,7 +356,7 @@ function QuizResult({ items, log, right, api, source }: { items: SpeakItem[]; lo
           <EndMsg rest={msg} good={stars >= 2} />
         </EndNote>
         <FootRow>
-          <GoBtn label="완료하기" onPress={() => api.finish({ right, total })} />
+          <GoBtn label={api.doneLabel} onPress={() => api.finish({ right, total })} />
         </FootRow>
       </PFoot>
     </>

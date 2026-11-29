@@ -10,6 +10,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 
+import { matchHead } from '@/components/lesson/match-task';
 import { Body, Foot, useRunner } from '../frame';
 import { answers, setBest } from '../store';
 import { shuffle } from '../text';
@@ -214,14 +215,7 @@ function MatchResult({ task, nDone, used, best, miss, onAgain }: { task: MatchTa
     sfx(all ? 'correct' : 'wrong');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [title, msg] =
-    all && prev && sec < prev
-      ? [`${sec}초 신기록!`, `지난 기록 ${prev}초를 깼어요`]
-      : all && prev
-        ? [`${sec}초`, `내 최고 기록 ${prev}초`]
-        : all
-          ? ['첫 기록!', '한 번 더 하면 더 빨라져요']
-          : ["Time's up!", prev ? `내 최고 기록 ${prev}초 · 한 번 더 해 볼까요?` : '시간이 끝났어요 · 한 번 더 해 볼까요?'];
+  const [title, msg] = matchHead(all, sec, prev);
   return (
     <>
       <Body>

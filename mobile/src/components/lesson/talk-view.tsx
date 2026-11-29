@@ -6,7 +6,7 @@ import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { saveExpressionToggle } from '@/components/lesson/bubbles';
-import { GuestMsg, MarkButton, MyMsg } from '@/components/lesson/chat';
+import { GuestMsg, MarkButton, MyMsg, TalkFeedback } from '@/components/lesson/chat';
 import { CheckIcon } from '@/components/lesson/icons';
 import { LessonModal } from '@/components/lesson/lesson-modal';
 import { ANSWER_FIELD, Avatar, BulbButton, MicButton, ModeTabs, YellowButton } from '@/components/lesson/lesson-ui';
@@ -40,7 +40,7 @@ const MORE: [string, string][] = [
  * Lily 반응: 약함 → 칭찬 없이 '한 문장으로 답해 볼까요?' + 다시 물음(다음 질문으로 안 넘어감) · 보통 'I see.' · 좋음 초록 띠.
  * 끝나면 질문-대답 타임라인: 고칠 곳은 분홍 취소선 → 초록, 대답 카드마다 표현 저장(고친 문장 그대로). 프로토타입은 대본 · 실제 앱은 AI.
  */
-export function TalkView({ D, C, title, source, onFinish, onLeave }: { D: LessonData; C: TalkConfig; title: string; source: string; onFinish: (s: { right: number; total: number }) => void; onLeave: () => void }) {
+export function TalkView({ doneLabel = '완료하기', D, C, title, source, onFinish, onLeave }: { D: LessonData; C: TalkConfig; title: string; source: string; onFinish: (s: { right: number; total: number }) => void; onLeave: () => void; /** 단계를 끝내는 버튼: 구역이 끝나면 '완료하기', 아니면 '다음' */ doneLabel?: string }) {
   const { noSpeak } = useLearnPrefs();
   const sound = useSoundToggle();
   const N = Math.min(3, C.replies.length);
@@ -135,7 +135,7 @@ export function TalkView({ D, C, title, source, onFinish, onLeave }: { D: Lesson
 
   const exs = (C.replies[i] ?? []).slice(0, 2);
   const foot = done ? (
-    <YellowButton label="완료하기" onPress={() => onFinish({ right: used.filter(Boolean).length, total: P.length || 1 })} />
+    <YellowButton label={doneLabel} onPress={() => onFinish({ right: used.filter(Boolean).length, total: P.length || 1 })} />
   ) : (
     <>
       {ex && (
@@ -229,18 +229,12 @@ export function TalkView({ D, C, title, source, onFinish, onLeave }: { D: Lesson
             <View style={styles.chat}>
               {log.map((m, k) =>
                 'react' in m ? (
-                  <View key={k} style={StyleSheet.flatten([styles.react, m.g === 'good' ? styles.reactGood : styles.reactTip])}>
-                    {m.en ? (
-                      <PText style={styles.reactB} color={m.g === 'good' ? '#2F6B2A' : Colors.ink}>
-                        {m.en}
-                      </PText>
-                    ) : null}
-                    {m.why ? (
-                      <PText style={styles.reactS} color={m.g === 'good' ? '#4F7F4A' : Colors.inkSub}>
-                        {m.why}
-                      </PText>
-                    ) : null}
-                  </View>
+                  // 내 말 아래 피드백: 모든 레벨 같은 연보라 상자 (칭찬 초록 한 줄 · 고칠 점은 보라 글씨)
+                  m.g === 'good' ? (
+                    <TalkFeedback key={k} praise={[m.en || 'Great answer!', m.why]} />
+                  ) : (
+                    <TalkFeedback key={k} better={[m.en, m.why].filter(Boolean).join(' · ')} />
+                  )
                 ) : m.who === 1 ? (
                   <GuestMsg
                     key={k}

@@ -12,6 +12,8 @@ export type TaskApi = {
   index: number;
   total: number;
   isLast: boolean;
+  /** 다음으로 가는 버튼 이름: 마지막 문제이고 구역이 끝나면 '완료하기', 아니면 '다음' (모든 레벨 같은 규칙) */
+  goLabel: string;
   soundOff: boolean;
   noSpeak: boolean;
   /** 표현 저장 출처 (예: 'Lv.1 1과 · 대화문') */
