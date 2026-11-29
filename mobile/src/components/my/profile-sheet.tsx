@@ -17,13 +17,16 @@ import { Colors } from '@/constants/theme';
 import { apiErrorMessage } from '@/api/errors';
 import { useMemberProfile, type MemberProfileView } from '@/api/use-member-profile';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
+import { AccountPage } from '@/components/account/parts';
+import { meQuery } from '@/api/queries';
+import { queryClient } from '@/api/query-client';
 import { MEMBERS, nameHash, type Avatar, type Member } from '@/data/my';
 import { sfx } from '@/lib/feedback';
 import { useMyAvatar } from '@/state/avatar';
-import { toggleFollow, useMe } from '@/state/me';
+import { getMe, toggleFollow, useMe } from '@/state/me';
 
 import { PfIcon } from './icons';
-import { ProfileMeetsSheet } from './profile-meets';
+import { profileMeets, type MeetKind } from './profile-meets';
 import { Lift } from './lift';
 import { BadgeGrid } from './my-blocks';
 import { FollowSheet, MemberRow } from './my-sheets';
@@ -32,7 +35,7 @@ import { useMemberRoleTags } from '@/components/meet/model';
 
 const SUB_LV = ['EVERYDAY ENGLISH', 'REAL ENGLISH', 'TOPIC TALK'];
 
-/** 이번 주 포인트 달리기 (프로토타입 .pf-race.t1: 육상 트랙 · 레인 1 상대 · 레인 2 나) */
+/** 누적 포인트 달리기 (프로토타입 .pf-race.t1: 육상 트랙 · 레인 1 상대 · 레인 2 나) — 이번 주 포인트에서 누적으로 바꿨어요 (2026-11-29) */
 function Race({ name, av, theirs, mine, width }: { name: string; av: Avatar; theirs: number; mine: number; width: number }) {
   const myAv = useMyAvatar();
   const mx = Math.max(theirs, mine, 1) * 1.15;
@@ -84,8 +87,9 @@ function H2({ title, right, big }: { title: string; right?: ReactNode; big?: boo
 }
 
 /**
- * 멤버 프로필 시트 (프로토타입 openProfile · #lgSheet.tall.pfs): 캐릭터 룸 · 이름 · 학습 언어 · 지점 · 가입 연도
- * · 팔로잉 · 팔로워 · 참여 중(누르면 동아리 · 번개 · 챌린지 탭) · 함께 아는 멤버 · [팔로우] → 팔로우하면 추천 멤버 · 이번 주 포인트 달리기 · 학습 현황 · 배지 · 신고 / 차단.
+ * 멤버 프로필 화면 (프로토타입 openProfile 시트 → 2026-11-29 전체 화면으로): 캐릭터 룸 · 이름 · 학습 언어 · 지점 · 가입 연도
+ * · 팔로잉 · 팔로워 · 참여 중 · 함께 아는 멤버 · [팔로우] → 팔로우하면 추천 멤버 · 누적 포인트 달리기 · 학습 현황
+ * · 참여 중인 동아리 · 챌린지 · 번개 목록 · 배지 · 신고 / 차단.
  * 라운지 · 랭킹에서 얼굴을 누르면 열려요 (/me/profile/[회원 code]).
  *
  * 서버(GET /members/{code}/profile)에서 받는 것: 캐릭터 · 이름 · 지점 · 가입 연도 · 한 줄 소개 · 언어 · 팔로잉 · 팔로워 수 · 참여 중 ·
@@ -93,38 +97,45 @@ function H2({ title, right, big }: { title: string; right?: ReactNode; big?: boo
  * TODO(고도화) 아직 예시 값: 팔로우 누르기(기기 안 상태) · 팔로잉 · 팔로워 목록 · 함께 아는 멤버 · 추천 멤버 · 참여 중 목록 · 역할 표시 ·
  * 학습 레벨 — 서버 도메인이 생기면 응답에 채우고 여기서 바꿔요. 예시 멤버(이름으로 여는 모임 · 챌린지 화면)는 실제 서버에서 찾지 못해요(404).
  */
-type ProfileSheetProps = {
+type ProfilePageProps = {
   /** 회원 code (가짜 서버는 멤버 이름) */
   id: string;
-  open: boolean;
-  onClose: () => void;
-  /** 모임 줄을 누르면 (바로 그 상세로) */
+  /** 모임 줄을 누르면 그 상세로 */
   onGo: (href: Href) => void;
-  /** 시트 안에서 다른 멤버를 누르면 (같은 시트에 그 사람으로 바꿔요) */
+  /** 다른 멤버를 누르면 그 사람 프로필로 */
   onOpen: (id: string) => void;
+  /** 차단하면 이 화면을 닫아요 */
+  onLeave: () => void;
 };
 
-export function ProfileSheet({ id, open, onClose, onGo, onOpen }: ProfileSheetProps) {
+export function ProfilePage({ id, onGo, onOpen, onLeave }: ProfilePageProps) {
   const q = useMemberProfile(id);
-  if (q.data) return <ProfileSheetBody p={q.data} open={open} onClose={onClose} onGo={onGo} onOpen={onOpen} />;
-  return (
-    <Sheet open={open} onClose={onClose} tall label="프로필">
-      {q.isError ? <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} /> : <LoadingState />}
-    </Sheet>
-  );
+  if (q.data) return <ProfileBody p={q.data} onGo={onGo} onOpen={onOpen} onLeave={onLeave} />;
+  return <AccountPage title="프로필">{q.isError ? <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} /> : <LoadingState />}</AccountPage>;
 }
 
-function ProfileSheetBody({ p, open, onClose, onGo, onOpen }: Omit<ProfileSheetProps, 'id'> & { p: MemberProfileView }) {
+/** 내 회원 code(GET /me) — 가짜 서버는 내 이름 */
+const myCode = () => queryClient.getQueryData(meQuery().queryKey)?.code ?? getMe().name;
+
+const MEET_KINDS: { k: MeetKind; label: string }[] = [
+  { k: 'club', label: '동아리' },
+  { k: 'challenge', label: '챌린지' },
+  { k: 'meet', label: '번개' },
+];
+
+function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> & { p: MemberProfileView }) {
   const name = p.name;
   const { width: winW } = useWindowDimensions();
   const me = useMe();
+  const myProfile = useMemberProfile(myCode());
   const [justFollowed, setJustFollowed] = useState(false);
   const [recHide, setRecHide] = useState<Record<string, boolean>>({});
   const [list, setList] = useState<'fing' | 'fer' | null>(null);
   const [recAll, setRecAll] = useState(false);
   const [report, setReport] = useState<'report' | 'block' | null>(null);
-  const [meets, setMeets] = useState(false);
-  const meetN = p.meetN;
+  const meetList = profileMeets(name);
+  // 숫자와 아래 목록이 같게 — 목록은 아직 예시 값(TODO(고도화) 멤버 프로필 모임 목록 API)이라 숫자도 목록에서 세요
+  const meetN = meetList.club.length + meetList.meet.length + meetList.challenge.length;
   const tags = useMemberRoleTags(name);
 
   const W = Math.min(winW, 520) - 36;
@@ -136,8 +147,8 @@ function ProfileSheetBody({ p, open, onClose, onGo, onOpen }: Omit<ProfileSheetP
   const fol = !!me.following[name];
   const mut = MEMBERS.filter((m) => m.name !== name && m.name !== me.name).slice(h % 3, (h % 3) + 3);
   const badges = p.badges;
-  const theirWk = p.stats.weekPoints;
-  const myWk = 30 + me.weekPoints;
+  const theirWk = p.stats.totalPoints;
+  const myWk = myProfile.data?.stats.totalPoints ?? 0;
   const diff = Math.abs(theirWk - myWk);
   const recs: (Member & { why: string })[] = MEMBERS.filter((m) => m.name !== name && m.name !== me.name && !me.following[m.name] && !recHide[m.name])
     .slice(0, 6)
@@ -149,7 +160,7 @@ function ProfileSheetBody({ p, open, onClose, onGo, onOpen }: Omit<ProfileSheetP
     sfx(on ? 'pick' : 'tap');
     showToast(on ? `${name}님을 팔로우했어요 · 출석 · 학습 소식을 알려 드려요` : `${name}님 팔로우를 끊었어요`);
   };
-  // 시트 안에서 다른 멤버를 누르면 같은 시트에 그 사람으로 (프로토타입 openProfile 도 내용만 바꿔요)
+  // 다른 멤버를 누르면 그 사람 프로필로
   const openOther = (n: string) => {
     setList(null);
     setRecAll(false);
@@ -159,7 +170,7 @@ function ProfileSheetBody({ p, open, onClose, onGo, onOpen }: Omit<ProfileSheetP
 
   return (
     <>
-      <Sheet open={open} onClose={onClose} tall label={`${name} 프로필`} gap={10}>
+      <AccountPage title="프로필" bodyStyle={styles.page}>
         <AvatarStage av={p.av} width={W} border big />
         <View style={styles.id}>
           {/* 이름 옆: PRO · STAFF(계정 역할) → HOST · CO-HOST(운영 중인 동아리가 있을 때만) */}
@@ -184,11 +195,11 @@ function ProfileSheetBody({ p, open, onClose, onGo, onOpen }: Omit<ProfileSheetP
             <PText style={styles.cntN}>{p.followers}</PText>
             <PText style={styles.cntS}>팔로워</PText>
           </Pressable>
-          {/* 참여 중: 동아리 · 번개 · 챌린지 (호스트인 것 포함) → 누르면 분야별 목록 시트 */}
-          <Pressable onPress={() => setMeets(true)} accessibilityRole="button" accessibilityLabel={`참여 중 ${meetN}`} style={styles.cntC}>
+          {/* 참여 중: 동아리 · 번개 · 챌린지 (호스트인 것 포함) — 목록은 아래 '참여 중' 칸에 */}
+          <View accessible accessibilityLabel={`참여 중 ${meetN}`} style={styles.cntC}>
             <PText style={styles.cntN}>{meetN}</PText>
             <PText style={styles.cntS}>참여 중</PText>
-          </Pressable>
+          </View>
         </View>
         <View style={styles.mut}>
           <View style={styles.avs}>
@@ -257,7 +268,7 @@ function ProfileSheetBody({ p, open, onClose, onGo, onOpen }: Omit<ProfileSheetP
 
         {fol && (
           <>
-            <H2 title="이번 주 포인트 달리기" right={<PText style={styles.h2B}>{diff === 0 ? `동점 · ${myWk}P` : `${diff}P 차이`}</PText>} />
+            <H2 title="누적 포인트 달리기" right={<PText style={styles.h2B}>{diff === 0 ? `동점 · ${myWk}P` : `${diff}P 차이`}</PText>} />
             <Race name={name} av={p.av} theirs={theirWk} mine={myWk} width={W} />
             <PText style={styles.tip}>
               {diff === 0 ? (
@@ -327,6 +338,44 @@ function ProfileSheetBody({ p, open, onClose, onGo, onOpen }: Omit<ProfileSheetP
           </>
         )}
 
+        {/* 참여 중인 동아리 · 챌린지 · 번개 — 시트 없이 바로 보여요 (2026-11-29) */}
+        <H2 title="참여 중" />
+        {MEET_KINDS.some(({ k }) => meetList[k].length) ? (
+          MEET_KINDS.filter(({ k }) => meetList[k].length).map(({ k, label }) => (
+            <View key={k} style={styles.mg}>
+              <PText style={styles.mgH}>{`${label} ${meetList[k].length}`}</PText>
+              <View style={styles.mgBox}>
+                {meetList[k].map((r, i) => (
+                  <Pressable
+                    key={r.key}
+                    onPress={() => {
+                      sfx('tap');
+                      onGo(r.href);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${label} ${r.title}${r.host ? ' · 호스트' : ''}`}
+                    style={({ pressed }) => [styles.mr, i > 0 && styles.line, pressed && styles.mrPressed]}>
+                    <View style={styles.mrTx}>
+                      <View style={styles.mrTitleRow}>
+                        <PText style={styles.mrT} numberOfLines={1}>
+                          {r.title}
+                        </PText>
+                        {r.host ? <RoleTag kind="host" /> : null}
+                      </View>
+                      <PText style={styles.mrS} numberOfLines={1}>
+                        {r.sub}
+                      </PText>
+                    </View>
+                    <PText style={styles.mrChev}>›</PText>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ))
+        ) : (
+          <PText style={styles.mgEmpty}>참여 중인 동아리 · 챌린지가 없어요.</PText>
+        )}
+
         {badges.length > 0 && (
           <>
             <H2 title="배지" />
@@ -345,9 +394,8 @@ function ProfileSheetBody({ p, open, onClose, onGo, onOpen }: Omit<ProfileSheetP
             </Pressable>
           ) : null}
         </View>
-      </Sheet>
+      </AccountPage>
 
-      <ProfileMeetsSheet name={name} open={meets} onClose={() => setMeets(false)} onGo={onGo} />
       <FollowSheet name={list ? name : null} tab={list ?? 'fer'} onTab={setList} onClose={() => setList(null)} onOpen={openOther} />
       <Sheet open={recAll} onClose={() => setRecAll(false)} title={`추천 멤버 ${recs.length}명`} label="추천 멤버">
         <PText style={styles.ds}>함께 아는 멤버 · 같은 세션 · 같은 동아리</PText>
@@ -369,7 +417,7 @@ function ProfileSheetBody({ p, open, onClose, onGo, onOpen }: Omit<ProfileSheetP
           target={{ kind: 'member', name }}
           onBlocked={() => {
             setReport(null);
-            onClose();
+            onLeave();
           }}
         />
       )}
@@ -378,7 +426,19 @@ function ProfileSheetBody({ p, open, onClose, onGo, onOpen }: Omit<ProfileSheetP
 }
 
 const styles = StyleSheet.create({
+  page: { paddingTop: 12, gap: 10 },
   id: { gap: 8, marginTop: 6, marginBottom: 8 },
+  mg: { gap: 6 },
+  mgH: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
+  mgBox: { paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white },
+  mr: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingVertical: 10 },
+  mrPressed: { opacity: 0.6 },
+  mrTx: { flex: 1, minWidth: 0 },
+  mrTitleRow: { flexDirection: 'row', alignItems: 'center' },
+  mrT: { flexShrink: 1, fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
+  mrS: { marginTop: 1, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
+  mrChev: { fontFamily: Font.body900, fontSize: 18, lineHeight: 22, color: Colors.inkSub },
+  mgEmpty: { paddingVertical: 14, textAlign: 'center', fontFamily: Font.body700, fontSize: 13.5, lineHeight: 20, color: Colors.inkSub },
   name: { fontFamily: Font.display, fontSize: 22, lineHeight: 26 },
   nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', rowGap: 4 },
   runS: { marginTop: -4, fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: Colors.purple },

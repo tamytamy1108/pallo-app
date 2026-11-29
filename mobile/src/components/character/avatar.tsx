@@ -12,6 +12,7 @@ import { avItem, useAvArt, useAvBgs, useStageArt, type AvArtLayer } from '@/stat
 import { getMe } from '@/state/me';
 import { useMyAvatar } from '@/state/avatar';
 
+import { sayRuns } from './say-text';
 import { AV_ART, AV_BG_ART, AV_BODY, AV_GEO, AV_HAIR_FILL, AV_HAIR_FRONT, AV_TINT, type AvRect } from './av-assets';
 
 /*
@@ -288,7 +289,8 @@ export function AvatarStage({ av, width, border = false, big = false, style }: S
         return g && g.k === 'stage' ? <AvImg key={i.id} source={AV_ART[i.id]} style={rectStyle(g.r, iw, ih)} contentFit="fill" /> : null;
       })}
       <AvatarChar av={av} width={cw} style={{ position: 'absolute', left: iw * 0.18, top: ih * 0.9 - cw * CHAR_RATIO }} />
-      {!!av.say && <SayBubble text={av.say} big={big} maxWidth={iw * 0.46} left={iw * 0.06} top={ih * 0.2} />}
+      {/* 말풍선은 무대 왼쪽 위 — 캐릭터 팔 · 손에 든 아이템보다 위에 두고, 머리(모자 · 귀)에 닿지 않게 폭을 줄였어요 (2026-11-29) */}
+      {!!av.say && <SayBubble text={av.say} big={big} maxWidth={iw * 0.4} left={iw * 0.05} top={ih * 0.06} />}
     </View>
   );
 }
@@ -297,7 +299,7 @@ export function AvatarStage({ av, width, border = false, big = false, style }: S
 function SayBubble({ text, big, maxWidth, left, top }: { text: string; big: boolean; maxWidth: number; left: number; top: number }) {
   return (
     <View style={[styles.say, { left, top, maxWidth }]}>
-      <PText style={[styles.sayText, big && styles.sayBig]}>{text}</PText>
+      <PText style={[styles.sayText, big && styles.sayBig]}>{sayRuns(text)}</PText>
       <View style={styles.sayTail} />
     </View>
   );
@@ -382,9 +384,10 @@ const styles = StyleSheet.create({
   flip: { transform: [{ scaleX: -1 }] },
   lidBox: { position: 'absolute', left: 0, top: 0, height: 0, overflow: 'hidden' },
   stage: { position: 'relative', overflow: 'hidden', borderRadius: 20, borderColor: Colors.ink },
-  say: { position: 'absolute', zIndex: 4, backgroundColor: Colors.white, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, paddingVertical: 5, paddingHorizontal: 10 },
-  sayText: { fontFamily: Font.body900, fontSize: 12, lineHeight: 15 },
-  sayBig: { fontSize: 13.5, lineHeight: 17 },
+  say: { position: 'absolute', zIndex: 4, backgroundColor: Colors.white, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, paddingVertical: 4, paddingHorizontal: 10 },
+  // 줄 높이를 글자보다 넉넉하게 (g · y 아래가 잘리지 않게 · 이모지도 들어가게)
+  sayText: { fontFamily: Font.body900, fontSize: 12, lineHeight: 18 },
+  sayBig: { fontSize: 13.5, lineHeight: 20 },
   sayTail: {
     position: 'absolute',
     right: 16,

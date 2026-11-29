@@ -14,7 +14,7 @@ import { SCENE_STEPS, sceneIdOf, sceneListenItems, sceneStepKey, stepTitle, type
 import { useIsDone, useSavedPos } from '@/state/progress';
 import { LayerModal } from '@/components/ui/sheet-stack';
 
-import { Back, Check, Chev, ChevDown, Coin, Headphones, XMark } from './icons';
+import { Back, Check, Chev, ChevDown, Headphones, XMark } from './icons';
 import { Drop, PressDrop, SUB } from './parts';
 import { setQuizLevel, useQuizLevel } from './scene-store';
 import { TierPick } from './tier-pick';
@@ -278,7 +278,6 @@ export function StepPopup({
               </PText>
             ) : (
               <Animated.View style={[styles.npPt, bobStyle]} accessibilityLabel={`포인트 ${step.xp}점`}>
-                <Coin />
                 <PText style={styles.npPtText}>+{step.xp}P</PText>
               </Animated.View>
             )}

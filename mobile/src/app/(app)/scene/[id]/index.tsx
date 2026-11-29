@@ -15,6 +15,7 @@ import { sfx } from '@/lib/feedback';
 import { SCENE_STEPS, sceneIdOf, sceneStepKey, type SceneStep, type SceneWithContent, type SituationMap } from '@/data/situation';
 import { clearPos, isDone, sceneKey, useSavedPos } from '@/state/progress';
 import { ChapterGate } from '@/components/common/member-lock';
+import { useCloseOnBlur } from '@/lib/use-close-on-blur';
 
 /**
  * 상황 맵 장면 화면 (프로토타입 openStudy → showHub, 상황 맵이면 '장면' 화면).
@@ -39,6 +40,7 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace('/libra
 function SceneHub({ sceneId, map, scene }: { sceneId: string; map: SituationMap; scene: SceneWithContent }) {
   const [sheet, setSheet] = useState(false);
   const [pop, setPop] = useState<SceneStep | null>(null);
+  useCloseOnBlur(() => setPop(null));
   const popPos = useSavedPos(pop ? sceneStepKey(sceneId, pop.id) : '');
 
   const openStep = (s: SceneStep, mode: 'start' | 'resume' | 'restart') => {

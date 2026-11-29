@@ -45,7 +45,6 @@
     "series": "CAFÉ",
     "color": "#138A9E",
     "about": "주문 · 변경 · 자리 찾기 · 컴플레인",
-    "isNew": true,
     "scenes": [
       { "no": 1, "title": "주문 바꾸기", "sub": "Change my order", "icon": "coffee", "contentId": "cafe-1" },
       { "no": 2, "title": "자리 찾기", "sub": "Find a seat", "icon": "seat", "contentId": "cafe-2" },
@@ -61,6 +60,7 @@
     "series": "CAMPUS",
     "color": "#5EA35A",
     "about": "수업 · 질문 · 조별 과제 · 동아리",
+    "isNew": true,
     "scenes": [
       { "no": 1, "title": "첫 수업 자기소개", "sub": "First class", "icon": "book", "contentId": "campus-1" },
       { "no": 2, "title": "수업 중 질문", "sub": "Asking in class", "icon": "chat", "contentId": "campus-2" },

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Back, Bolt, Bulb, Check, Chev, ChevDown, Clock, Coin, Headphones, Kbd, Mark, Mic, Send, Sound, Spk, XMark } from '@/components/scene/icons';
+import { Back, Bolt, Bulb, Check, Chev, ChevDown, Clock, Headphones, Kbd, Mark, Mic, Send, Sound, Spk, XMark } from '@/components/scene/icons';
 import { PText } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
 
@@ -47,7 +47,6 @@ export const Gallery: Story = {
       <Cell name="Send"><Send /></Cell>
       <Cell name="Clock"><Clock /></Cell>
       <Cell name="Bolt"><Bolt /></Cell>
-      <Cell name="Coin"><Coin /></Cell>
       <Cell name="Sound"><Sound /></Cell>
       <Cell name="Sound off"><Sound off /></Cell>
       <Cell name="색 바꿈"><Mic color={Colors.purple} size={24} /></Cell>

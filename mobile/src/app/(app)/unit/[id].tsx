@@ -21,17 +21,12 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
-import { STAGES, STAGE_COLOR, STAGE_KO, STUDY_STEPS, findLevel, listenItemsOf, parseUnitId, stepTitle, unitId, type StageKey, type Step, type StudyLevel, type Lesson } from '@/data/library';
+import { STAGES, STAGE_COLOR, STAGE_KO, STUDY_STEPS, findLevel, parseUnitId, stepTitle, unitId, type StageKey, type Step, type StudyLevel, type Lesson } from '@/data/library';
 import { sfx } from '@/lib/feedback';
 import { isDone, stepKey, useDoneCount, useIsDone, useSavedPos } from '@/state/progress';
 import { ChapterGate } from '@/components/common/member-lock';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
-
-const NOTE: Record<StageKey, string> = {
-  pre: '스터디 전에 해요. 수업에서 바로 말할 수 있게 표현과 내 답을 미리 준비해요.',
-  main: '스터디에서 하는 활동이에요. 못 온 날은 AI와 같은 활동을 해요.',
-  post: '스터디가 끝난 뒤 해요. 예습 때 답과 비교해서 얼마나 늘었는지 보여줘요.',
-};
+import { useCloseOnBlur } from '@/lib/use-close-on-blur';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/library'));
 
@@ -74,10 +69,9 @@ function UnitBody({ L, ls }: { L: StudyLevel; ls: Lesson }) {
   const [stage, setStage] = useState<StageKey>(() => STAGES.find((k) => doneIn(k) < steps[k].length) ?? 'post');
   const [sheet, setSheet] = useState(false);
   const [pop, setPop] = useState<{ s: Step; i: number } | null>(null);
+  useCloseOnBlur(() => setPop(null));
   const list = steps[stage];
   const nextId = list.find((s) => !isDone(stepKey(L.lv, ls.no, s.id)))?.id;
-  const items = listenItemsOf(unitId(L.lv, ls.no));
-  const unit = L.kind === 'pattern' || L.kind === 'basic' ? '과' : '회차';
   const popKey = pop ? stepKey(L.lv, ls.no, pop.s.id) : '';
 
   return (
@@ -87,9 +81,8 @@ function UnitBody({ L, ls }: { L: StudyLevel; ls: Lesson }) {
       <ScrollView {...pull.scrollProps} contentContainerStyle={[styles.body, { paddingBottom: endPad }]}>
         <UnitHero L={L} ls={ls} />
         <UnitSummary L={L} ls={ls} />
-        <ListenCard sub={`이 ${unit} 문장 ${items.length}개 · 영어→뜻 · 따라 말하기`} onPress={() => router.push(`/listening?unit=${unitId(L.lv, ls.no)}` as Href)} />
+        <ListenCard onPress={() => router.push(`/listening?unit=${unitId(L.lv, ls.no)}` as Href)} />
         <StageTabs stage={stage} counts={STAGES.map((k) => `${doneIn(k)}/${steps[k].length}`)} onStage={setStage} />
-        <PText style={styles.note}>{NOTE[stage]}</PText>
         <View style={styles.steps}>
           {list.map((s, i) => (
             <StepCard key={s.id} L={L} ls={ls} s={s} i={i} stage={stage} next={s.id === nextId} onPress={() => setPop({ s, i })} />
@@ -217,7 +210,6 @@ const styles = StyleSheet.create({
   mid: { flex: 1, height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 4 },
   midText: { flexShrink: 1, fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
   body: { paddingTop: 6, paddingHorizontal: 16, gap: 10 },
-  note: { marginTop: -4, marginHorizontal: 2, fontFamily: Font.body700, fontSize: 13, lineHeight: 20.15, color: Colors.inkSub },
   seg: { flexDirection: 'row', gap: 6, padding: 5, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   segBtn: { flex: 1, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: Colors.ink },
