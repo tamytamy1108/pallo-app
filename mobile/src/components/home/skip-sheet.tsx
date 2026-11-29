@@ -1,39 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { STAGES } from '@/data/mock';
+import { SKIP_TEST_PASS, SKIP_TEST_SIZE } from '@/data/skip-test';
 
 import { HomeSheet, SheetClose } from './home-sheet';
 import { SkipIcon } from './icons';
 import { SumRow, WideButton } from './parts';
 
 /**
- * 구간 건너뛰기 시트 (프로토타입 openSheet('skip') · renderSkipSheet · finishAct).
- * [테스트 보고 건너뛰기] → '테스트 채점 중…' → 통과하면 처음부터 그 구역까지 남은 단계가 모두 완료돼요.
- * 테스트 문항 · 통과 기준은 아직 정해지지 않아서 프로토타입처럼 1.2초 뒤 통과로 흉내 내요 (맞는 API: 22 `/me/progress/skip-test`).
+ * 구간 건너뛰기 시트 (프로토타입 openSheet('skip') · renderSkipSheet).
+ * [테스트 보고 건너뛰기] → 레벨 테스트 화면 (app/skip-test · 10문제 · 8개 맞히면 통과) → 통과하면 처음부터 그 구역까지 남은 단계가 모두 완료돼요.
  */
-export function SkipSheet({ stage, left, onClose, onPass }: { stage: number | null; left: number; onClose: () => void; onPass: (stage: number) => void }) {
-  const [grading, setGrading] = useState(false);
+export function SkipSheet({ stage, left, onClose, onStart }: { stage: number | null; left: number; onClose: () => void; onStart: (stage: number) => void }) {
+  // 닫히는 동안에도 마지막 구역 글자를 그대로 보여요
   const [shown, setShown] = useState(stage ?? 0);
-
-  // 새로 열리면 처음 상태로 (렌더 중에 이전 값과 비교해 맞춰요)
-  const [seen, setSeen] = useState<number | null>(null);
-  if (stage !== seen) {
-    setSeen(stage);
-    if (stage !== null) {
-      setShown(stage);
-      setGrading(false);
-    }
-  }
-
-  useEffect(() => {
-    if (!grading) return;
-    const t = setTimeout(() => onPass(shown), 1200);
-    return () => clearTimeout(t);
-  }, [grading, shown, onPass]);
+  if (stage !== null && stage !== shown) setShown(stage);
 
   const s = STAGES[shown];
   return (
@@ -53,12 +38,13 @@ export function SkipSheet({ stage, left, onClose, onPass }: { stage: number | nu
         <View style={styles.text}>
           <PText variant="title">{s.label}까지 건너뛰기</PText>
           <PText style={styles.desc} color={Colors.inkSub}>
-            이미 아는 내용이면 짧은 테스트로 넘어가요. 통과하면 남은 퀘스트 {left}개가 완료돼요.
+            이미 아는 내용이면 레벨 테스트로 넘어가요. {SKIP_TEST_SIZE}문제 중 {SKIP_TEST_PASS}개를 맞히면 남은 퀘스트 {left}개가 완료돼요.
           </PText>
         </View>
       </View>
+      <SumRow label="걸리는 시간" value="5분 정도" />
       <SumRow label="보상" value={`${s.label}까지 바로 이동`} />
-      <WideButton label={grading ? '테스트 채점 중…' : '테스트 보고 건너뛰기'} disabled={grading} onPress={() => setGrading(true)} style={styles.go} />
+      <WideButton label="테스트 보고 건너뛰기" onPress={() => onStart(shown)} style={styles.go} />
     </HomeSheet>
   );
 }

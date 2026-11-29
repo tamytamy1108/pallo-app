@@ -9904,13 +9904,15 @@ paths:
       description: >
         화면: components/home/skip-sheet.tsx (홈 스터디 맵 구역 알약 → '테스트 보고 건너뛰기')
 
-        지금: 문항 · 통과 기준이 정해지지 않아서 1.2초 뒤 통과로 흉내 내요. 문항 모양은 제안 (고르기 문제 · 앱 PickTask 와 같은 모양).
+        규칙: 그 과의 건너뛸 구역 콘텐츠로 10문제 (예습까지 10 · 본학습까지 5 + 5 · 복습까지 4 + 3 + 3), 문제마다 기회 한 번, passCount 8.
+
+        지금: 앱이 과 콘텐츠로 문제를 만들고 채점해요 (data/skip-test.ts · 고르기 · 문장 만들기 · 따라 말하기 = 앱 Task 모양). 서버로 옮기면 같은 규칙으로.
       x-status: new
       x-inventory: A5
       x-screens:
         - components/home/skip-sheet.tsx
         - components/home/study-map.tsx
-      x-app-code: components/home/skip-sheet.tsx setTimeout 1200
+      x-app-code: data/skip-test.ts skipTestTasks · app/skip-test.tsx
       parameters:
         - name: lesson
           in: query
@@ -10263,7 +10265,7 @@ paths:
       tags:
         - 수강 · 결제
       operationId: getMyStudyLevel
-      summary: 학습 언어 · 레벨 (교재 · 시작일 · 주차 · 레벨 테스트 결과 · 변경 요청 상태 · 다른 언어)
+      summary: 학습 언어 · 레벨 (교재 · 시작일 · 주차 · 변경 요청 상태 · 다른 언어)
       description: |
         화면: app/me/settings/langlv.tsx · 설정 '학습 언어 · 레벨' 값
         다른 언어 [체험 신청] 은 체험(trial) 화면 몫.
@@ -10271,7 +10273,7 @@ paths:
       x-screens:
         - app/me/settings/langlv.tsx
         - app/me/settings/index.tsx
-      x-app-code: data/account.ts MY_LEVEL · LEVEL_TEST · OTHER_LANGS · store.ts
+      x-app-code: data/account.ts MY_LEVEL · OTHER_LANGS · store.ts
         useLevelRequest
       responses:
         "200":
@@ -17667,8 +17669,8 @@ components:
           example: 3
         passCount:
           type: integer
-          description: 통과에 필요한 맞힌 수
-          example: 4
+          description: 통과에 필요한 맞힌 수 (10문제 중 8)
+          example: 8
         questions:
           type: array
           items:
@@ -24914,34 +24916,6 @@ components:
             - "null"
           description: 몇 주째
           example: 12
-        levelTest:
-          type:
-            - object
-            - "null"
-          description: 레벨 테스트 결과
-          properties:
-            takenOn:
-              type: string
-              format: date
-            branchName:
-              type: string
-            examiner:
-              type: string
-              example: Sophie
-            rows:
-              type: array
-              items:
-                type: object
-                required:
-                  - label
-                  - value
-                properties:
-                  label:
-                    type: string
-                    example: 말하기
-                  value:
-                    type: string
-                    example: Lv.1 상
         pendingLevelChange:
           oneOf:
             - $ref: "#/components/schemas/LevelChangeRequest"

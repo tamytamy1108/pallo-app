@@ -352,7 +352,6 @@ export const OSS_LICENSES: [string, string][] = [['Noto Sans KR', 'SIL Open Font
 /** 학습 언어 · 레벨 (프로토타입 langlvHTML) */
 export const MY_LEVEL = { book: 'Lv.1 · EVERYDAY ENGLISH', since: '2026.07.01 시작 · 지금 3과', weeks: '12주째' };
 export const OTHER_LANGS: [string, string, string][] = [['일본어', '레벨 0부터 · 영등포 · 잠실', 'ja'], ['중국어', '입문반 · 연신내', 'zh'], ['스페인어', '기초반 · 대구 달서', 'es']];
-export const LEVEL_TEST = { meta: '2026.06.24 · 영등포점 · 담당 Sophie', rows: [['말하기', 'Lv.1 상'], ['듣기', 'Lv.2 하'], ['어휘', 'Lv.1 중'], ['추천 레벨', 'Lv.1 EVERYDAY ENGLISH']] as [string, string][] };
 
 /** 내가 한 신고 (프로토타입 MYREP) */
 export const MY_REPORTS = [

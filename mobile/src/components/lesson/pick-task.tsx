@@ -26,7 +26,7 @@ const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '�
  * 소리 끄기면 듣고 고르기 대신 글자 보고 고르기(readAlt)로 바꿔요.
  */
 export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpeak?: boolean }) {
-  const { mark, next, goLabel, soundOff, noSpeak, peek } = useTask();
+  const { mark, next, goLabel, soundOff, noSpeak, peek, oneTry } = useTask();
   const t: Task = t0.play && t0.readAlt && soundOff ? { ...t0.readAlt, type: 'pick' } : t0;
   const P = t.opts;
   const [order] = useState(() => (t.ox ? P.map((_, i) => i) : shuffled(P.length)));
@@ -48,7 +48,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
 
   const pick = (k: number) => {
     const ok = t.ans < 0 || k === t.ans;
-    if (!ok && !miss.length) {
+    if (!ok && !miss.length && !oneTry) {
       setMiss([k]);
       peek([pickOne(RETRY_CHEER), '한 번 더 해 봐요']);
       sfx('wrong');

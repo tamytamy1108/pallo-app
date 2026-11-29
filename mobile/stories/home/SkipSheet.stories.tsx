@@ -5,11 +5,11 @@ import { SkipSheet } from '@/components/home/skip-sheet';
 
 import { behindSheet } from './_home';
 
-/** 구간 건너뛰기 시트 — 구역(예습 · 본학습 · 복습)마다 색 · 남은 퀘스트 수. [테스트 보고 건너뛰기] → '채점 중…' → 1.2초 뒤 onPass. */
+/** 구간 건너뛰기 시트 — 구역(예습 · 본학습 · 복습)마다 색 · 남은 퀘스트 수. 10문제 · 8개 맞히면 통과 · 5분 정도. [테스트 보고 건너뛰기] → onStart (레벨 테스트 화면 /skip-test). */
 const meta = {
   title: 'Home/SkipSheet',
   component: SkipSheet,
-  args: { stage: 0, left: 3, onClose: fn(), onPass: fn() },
+  args: { stage: 0, left: 3, onClose: fn(), onStart: fn() },
   decorators: [behindSheet],
 } satisfies Meta<typeof SkipSheet>;
 

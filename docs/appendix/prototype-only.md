@@ -35,7 +35,7 @@
 | 동작 | 프로토타입 | 실제 앱 |
 |---|---|---|
 | QR 인식 | 1.8초 뒤 자동 성공 | 카메라 + QR 해석 + 서버 기록 |
-| 구간 건너뛰기 테스트 | 1.2초 뒤 통과 | 실제 문항 · 기준 |
+| 구간 건너뛰기 테스트 | 1.2초 뒤 통과 | 레벨 테스트 10문제 · 8개 맞히면 통과 (app/skip-test · data/skip-test.ts) |
 | 음성 인식 | Web Speech API (`en-US`), Chrome · Safari만. claude.ai 공유 링크 안에선 막힐 수 있음 | 네이티브 / 서버 STT + 발음 점수 |
 | 음성 합성 | `speechSynthesis` + 기기 목소리(`CAST_VOICE`: Samantha · Karen · Aaron · Daniel) | 원어민 녹음, 인물별 목소리 |
 | 채점 · 교정 | 기기 안 규칙 (키워드 · because · For example · 단어 수 · 몇 가지 문법 · 스펠링 1~2글자) | AI 평가 · 교정 |

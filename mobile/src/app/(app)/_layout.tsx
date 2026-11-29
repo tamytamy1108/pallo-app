@@ -20,6 +20,7 @@ export default function AppLayout() {
       <Stack.Screen name="lesson34/[step]" options={SCREEN.rise} />
       <Stack.Screen name="lessonja/[step]" options={SCREEN.rise} />
       <Stack.Screen name="listening" options={SCREEN.rise} />
+      <Stack.Screen name="skip-test" options={SCREEN.rise} />
       <Stack.Screen name="story/[id]" options={SCREEN.fade} />
       {/* 뒤 화면 위에 시트 · 창만 겹쳐요 */}
       <Stack.Screen name="me/profile/[id]" options={SCREEN.overlay} />
