@@ -8,7 +8,7 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { levelLabel, type Lesson, type Pdf, type StudyLevel } from '@/data/library';
+import { coverName, levelLabel, type Lesson, type Pdf, type StudyLevel } from '@/data/library';
 import { sfx } from '@/lib/feedback';
 
 /** 교재 표지 (프로토타입 .mini-cover) — 과 화면은 76×102, 교재 소개는 110 폭 */
@@ -40,7 +40,7 @@ export function UnitHero({ L, ls }: { L: StudyLevel; ls: Lesson }) {
   return (
     <View style={styles.hero}>
       <Raised radius={8} style={styles.coverShadow}>
-        {L.lang === 'ja' ? <MiniCover color={L.c} n={L.series} l={levelLabel(L)} jp /> : <MiniCover color={L.c} n="PALLO" l={levelLabel(L)} s={L.series} />}
+        {L.lang === 'ja' ? <MiniCover color={L.c} n={coverName(L)} l={levelLabel(L)} jp /> : <MiniCover color={L.c} n="PALLO" l={levelLabel(L)} s={L.series} />}
       </Raised>
       <View style={styles.heroT}>
         <PText style={styles.kick}>{kick}</PText>

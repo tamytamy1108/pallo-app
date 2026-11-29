@@ -104,6 +104,9 @@ function kanaTasks(D: JaKanaLesson, id: string): Task[] {
 /** 단어 카드에 섞을 낱말: 이 과 예문 · 대화 */
 const poolOf = (D: JaPatternLesson) => [...D.patterns.flatMap((p) => p.ex.flatMap((e) => words(e[0]))), ...D.dialogue.lines.flatMap((l) => words(l[1]))];
 
+/** 형광펜: 머리는 ' + ' 앞을 칠해요 — '동사 + ている' 처럼 앞이 품사(한글)면 칠하지 않아요 */
+const patternTail = (p: string) => (/^[가-힣『(（]/.test(p.trim()) ? '' : p);
+
 /** 오늘의 패턴: 패턴마다 예문 2개 따라 말하기 */
 const patternTasks = (D: JaPatternLesson): ShadowTask[] =>
   D.patterns.flatMap((p, pi) =>
@@ -112,7 +115,7 @@ const patternTasks = (D: JaPatternLesson): ShadowTask[] =>
       en: e[0],
       ko: koOf(e),
       kick: `오늘의 패턴 · ${p.p}`,
-      head: { kicker: `오늘의 패턴 ${pi + 1} · 예문 ${k + 1}/2`, pattern: p.p, short: p.p, meaning: p.m },
+      head: { kicker: `오늘의 패턴 ${pi + 1} · 예문 ${k + 1}/2`, pattern: p.p, short: patternTail(p.p), meaning: p.m },
     })),
   );
 

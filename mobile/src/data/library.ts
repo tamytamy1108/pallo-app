@@ -40,6 +40,8 @@ export type StudyLevel = { lv: number; lab?: string; lang?: 'ja'; series: string
 
 /** 화면에 보이는 레벨 이름: 'Lv.1' · 일본어도 'Lv.0' 처럼 */
 export const levelLabel = (L: Pick<StudyLevel, 'lv' | 'lab'>) => L.lab ?? `Lv.${L.lv}`;
+/** 표지 이름: 'フリートーク · ジャーナル' 처럼 긴 이름은 뒤 한 마디만 (작은 표지에 들어가게) */
+export const coverName = (L: Pick<StudyLevel, 'series'>) => L.series.split(' · ').pop() ?? L.series;
 
 /** 언어별 책장의 한 권 (study 가 없으면 잠긴 섬 · 교재 소개만) */
 export type Book = { id: string; n: string; l: string; s?: string; c: string; jp?: boolean; lab?: string; study?: StudyLevel; mine?: boolean };
@@ -63,7 +65,7 @@ export const BOOKS: Book[][] = [
   ],
   [
     // 일본어 교재 5권 (data/ja/levels) — 표지 이름은 교재 PDF 표지 그대로 (Lv.2 는 속표지라 원래 이름 유지)
-    ...JA_LEVELS.map((L) => ({ id: `ja-${(L.lab ?? '').replace('Lv.', '').replace('.', '')}`, n: L.series, l: `レベル ${(L.lab ?? '').replace('Lv.', '')}`, c: L.c, jp: true, lab: L.lab, study: L })),
+    ...JA_LEVELS.map((L) => ({ id: `ja-${(L.lab ?? '').replace('Lv.', '').replace('.', '')}`, n: coverName(L), l: `レベル ${(L.lab ?? '').replace('Lv.', '')}`, c: L.c, jp: true, lab: L.lab, study: L })),
   ],
   [],
   [],
