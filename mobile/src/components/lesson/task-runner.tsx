@@ -19,6 +19,7 @@ import { CHEER_STREAK, pickOne, taskLimit, type Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { clearPos, getSavedPos, getSnapshot, savePos, saveSnapshot } from '@/state/progress';
 import { useLearnPrefs } from '@/state/learn-prefs';
+import { getStudyLang } from '@/lib/study-lang';
 
 /** 최종 점수: 문제마다 마지막 결과를 모아요 + 제한 시간 안에 맞힌 문제 수 (프로토타입 tkClose → LAST_SCORE) */
 export type TaskScore = { right: number; total: number; timed: number; fast: number };
@@ -88,7 +89,8 @@ export function TaskRunner({
   const resRef = useRef(res);
   const timesRef = useRef(times);
   const task = tasks[i];
-  const lim = taskLimit(task, noSpeak);
+  // 일본어 레슨은 늘 카드로 풀어서 영어 카드 모드와 같은 시간(1.5배)을 줘요
+  const lim = taskLimit(task, noSpeak || getStudyLang() === 'ja');
 
   // 문제를 넘길 때마다 멈춘 곳을 남겨요 — 그만하기를 누르지 않고 앱이 꺼져도(폰에서 쓸어 닫기 · 시스템 종료) 이어서 해요
   useEffect(() => {

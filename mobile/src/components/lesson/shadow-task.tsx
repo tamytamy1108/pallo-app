@@ -463,7 +463,9 @@ function focusFlags(en: string, re?: RegExp | null) {
 /** 위 머리: 패턴(노란 형광) + 뜻 + 점선 — 모든 레벨 같은 WordHead. ' + ' 앞 패턴 부분에만 형광펜, ' + ' 가 없거나 short 가 비면 형광펜 없이 */
 function PatternHead({ head }: { head: NonNullable<Task['head']> }) {
   const cut = head.pattern.indexOf(' + ');
-  return <WordHead title={head.pattern} meaning={head.meaning} hl={head.short && cut > 0 ? cut : 0} label={`${head.kicker}. ${head.pattern}, ${head.meaning}`} />;
+  // 일본어 패턴 '동사 + ている': 뒤의 일본어(short)를 칠해요
+  const tail = head.short && cut > 0 && head.pattern.endsWith(head.short) ? head.pattern.length - head.short.length : undefined;
+  return <WordHead title={head.pattern} meaning={head.meaning} hl={head.short && cut > 0 ? cut : 0} hlFrom={tail} label={`${head.kicker}. ${head.pattern}, ${head.meaning}`} />;
 }
 
 /** 이어진 카드 줄 + 다음 빈칸. 같은 줄에 붙은 카드 사이엔 잉크 연결선 */
@@ -596,7 +598,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24 },
   bodyNoHead: { gap: 14 },
-  koNoHead: { marginTop: 0, fontSize: 20, lineHeight: 28 },
+  koNoHead: { marginTop: 0 },
   para: { padding: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, gap: 10 },
   paraText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 6 },
   paraOk: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, color: Colors.inkSub },

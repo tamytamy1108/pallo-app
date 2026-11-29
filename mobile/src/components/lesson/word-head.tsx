@@ -13,11 +13,18 @@ import { Colors } from '@/constants/theme';
  * - 낱말마다 따로 칠해서 두 줄로 꺾여도 형광펜이 글자를 따라가요.
  * - right: 제목 줄 오른쪽 끝 버튼 (저장 · 듣기)
  */
-export function WordHead({ title, meaning, hl = 'all', right, label }: { title: string; meaning?: string; hl?: 'all' | number; right?: ReactNode; label?: string }) {
-  const cut = hl === 'all' ? title.length : Math.max(0, Math.min(hl, title.length));
-  const lit = title.slice(0, cut).trim();
+export function WordHead({ title, meaning, hl = 'all', hlFrom, right, label }: { title: string; meaning?: string; hl?: 'all' | number; hlFrom?: number; right?: ReactNode; label?: string }) {
+  // hlFrom: 이 글자부터 끝까지 칠해요 (일본어 패턴 '동사 + ている' 는 뒤의 일본어 부분)
+  const cut = hlFrom != null ? title.length : hl === 'all' ? title.length : Math.max(0, Math.min(hl, title.length));
+  const from = hlFrom != null ? Math.max(0, Math.min(hlFrom, title.length)) : 0;
+  const before = title.slice(0, from).trim();
+  const lit = title.slice(from, cut).trim();
   const rest = title.slice(cut).trim();
-  const words = [...(lit ? lit.split(/\s+/).map((w) => ({ w, on: true })) : []), ...(rest ? rest.split(/\s+/).map((w) => ({ w, on: false })) : [])];
+  const words = [
+    ...(before ? before.split(/\s+/).map((w) => ({ w, on: false })) : []),
+    ...(lit ? lit.split(/\s+/).map((w) => ({ w, on: true })) : []),
+    ...(rest ? rest.split(/\s+/).map((w) => ({ w, on: false })) : []),
+  ];
   return (
     <View accessible accessibilityLabel={label ?? (meaning ? `${title}, ${meaning}` : title)}>
       <View style={styles.row}>

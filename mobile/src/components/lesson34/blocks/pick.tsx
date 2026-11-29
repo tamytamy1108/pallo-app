@@ -158,9 +158,8 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
           </View>
         ) : null}
         {t.play && !soundOff ? (
-          <Pressable onPress={() => sayEn(t.play ?? '', false, 0.85)} accessibilityRole="button" style={({ pressed }) => [styles.play, pressed && styles.playOn]}>
-            <SpeakerIcon size={18} />
-            <PText style={styles.playT}>다시 듣기</PText>
+          <Pressable onPress={() => sayEn(t.play ?? '', false, 0.85)} accessibilityRole="button" accessibilityLabel="다시 듣기" style={({ pressed }) => [styles.play, pressed && styles.playOn]}>
+            <SpeakerIcon size={24} />
           </Pressable>
         ) : null}
         {timed && !done ? <Ring left={cd.left ?? t.limit ?? 0} total={t.limit ?? 1} label="남은 시간" /> : null}
@@ -231,9 +230,8 @@ const styles = StyleSheet.create({
   sent: { fontFamily: Font.display, fontSize: 19, lineHeight: 27.55, letterSpacing: -0.3 },
   blank: { fontFamily: Font.body900, fontSize: 18, lineHeight: 28, letterSpacing: -0.3 },
   ko: { fontFamily: Font.body900, fontSize: 20, lineHeight: 28, letterSpacing: -0.3 },
-  play: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, paddingHorizontal: 22, borderRadius: 26, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.sky, boxShadow: `0px 4px 0px ${Colors.ink}` },
+  play: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', width: 56, height: 56, borderRadius: 28, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.sky, boxShadow: `0px 4px 0px ${Colors.ink}` },
   playOn: { transform: [{ translateY: 3 }], boxShadow: `0px 1px 0px ${Colors.ink}` },
-  playT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 20 },
   opts: { gap: 10 },
   ox: { flexDirection: 'row', gap: 12 },
   oxCell: { flex: 1 },

@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { FeedbackBand, useFinalMiss } from '@/components/lesson/feedback-band';
-import { SpeakerIcon } from '@/components/lesson/icons';
 import { BulbButton, FadeUp, L, NoSpeakToggle, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { Shake } from '@/components/lesson/shake';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
@@ -112,10 +111,19 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
           ) : null}
         </View>
       ) : null}
-      {t.play && !soundOff ? (
-        <Pressable onPress={() => say(t.play ?? '', 0.85)} accessibilityRole="button" accessibilityLabel="다시 듣기" style={({ pressed }) => [styles.play, pressed && styles.playDown]}>
-          <SpeakerIcon size={26} />
-        </Pressable>
+      {/* 듣고 고르기: 다른 고르기 문제처럼 위 왼쪽 질문 줄 — 문장 자리에 듣기 버튼 + 질문 */}
+      {t.play && !soundOff && !t.q ? (
+        <View style={styles.card}>
+          <View style={styles.listenRow}>
+            <SpeakerButton onPress={() => say(t.play ?? '', 0.85)} size={44} tone="sky" label="다시 듣기" />
+            {t.label ? <PText style={StyleSheet.flatten([styles.sent, styles.flex])}>{t.label}</PText> : null}
+          </View>
+          {t.hint && hintOn && !done ? (
+            <View style={styles.hint}>
+              <PText style={styles.hintText}>{t.hint}</PText>
+            </View>
+          ) : null}
+        </View>
       ) : null}
       <View style={t.ox ? styles.ox : styles.opts}>
         {order.map((i) => {
@@ -176,9 +184,8 @@ const styles = StyleSheet.create({
   hint: { borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: '#FFF4B8' },
   hintText: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 21 },
   sent: { fontFamily: Font.display, fontSize: 19, lineHeight: 27 },
-  ko: { fontFamily: Font.body900, fontSize: 20, lineHeight: 28 },
-  play: { alignSelf: 'center', width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 5, backgroundColor: L.speakerBg },
-  playDown: { borderBottomWidth: 2, marginTop: 3 },
+  ko: { fontFamily: Font.body900, fontSize: 19, lineHeight: 27 },
+  listenRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   sentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   opts: { gap: 10 },
   ox: { flexDirection: 'row', gap: 12 },

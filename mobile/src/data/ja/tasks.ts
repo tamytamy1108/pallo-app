@@ -83,7 +83,7 @@ function kanaListen(D: JaKanaLesson): PickTask[] {
     .slice(0, 10)
     .map(([k, pron, ko]) => {
       const o = optsOf(k, ks);
-      return { type: 'pick', kick: '듣고 고르기', label: '들리는 낱말을 골라요', play: k, ...o, explain: `${k} · ${pron} · ${ko}`, hint: `뜻은 「${ko}」`, readAlt: { type: 'pick', kick: '보고 고르기', label: `'${pron}' 은 어느 글자일까요?`, ...o, explain: `${k} · ${ko}` } };
+      return { type: 'pick', kick: '듣고 고르기', label: '들리는 낱말은?', play: k, ...o, explain: `${k} · ${pron} · ${ko}`, hint: `뜻은 「${ko}」`, readAlt: { type: 'pick', kick: '보고 고르기', label: `'${pron}' 은 어느 글자일까요?`, ...o, explain: `${k} · ${ko}` } };
     });
 }
 
@@ -119,8 +119,16 @@ const poolOf = (D: JaPatternLesson) => {
 /** 첫 카드 힌트 (낮은 레벨): 뜻 아래 줄에 '첫 카드 · 今' */
 const firstHint = (D: JaPatternLesson, ko: string, ja: string) => (hintOn(D.lv) ? `${ko}\n첫 카드 · ${words(ja)[0] ?? ''}` : ko);
 
-/** 형광펜: 머리는 ' + ' 앞을 칠해요 — '동사 + ている' 처럼 앞이 품사(한글)면 칠하지 않아요 */
-const patternTail = (p: string) => (/^[가-힣『(（]/.test(p.trim()) ? '' : p);
+/** 형광펜: 영어처럼 패턴의 말 부분 — 일본어 패턴은 '동사 + ている' 의 뒤 'ている' (앞이 품사) */
+const patternTail = (p: string) => (/^[가-힣『(（]/.test(p.trim()) && p.includes('+') ? (p.split('+').pop()?.trim() ?? '') : '');
+/** 문장 카드 밑줄: 패턴 말이 들어 있는 카드 ('だ / です' → だ 또는 です) */
+const patternFocus = (p: string) => {
+  const alts = patternTail(p)
+    .split(/[/／]/)
+    .map((x) => x.replace(/[-~〜]/g, '').trim())
+    .filter((x) => x && !/[가-힣]/.test(x));
+  return alts.length ? new RegExp(alts.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')) : null;
+};
 
 /** 오늘의 패턴: 패턴마다 예문 2개 따라 말하기 */
 const patternTasks = (D: JaPatternLesson): ShadowTask[] =>
@@ -131,6 +139,7 @@ const patternTasks = (D: JaPatternLesson): ShadowTask[] =>
       ko: koOf(e, furiOn(D.lv)),
       kick: `오늘의 패턴 · ${p.p}`,
       head: { kicker: `오늘의 패턴 ${pi + 1} · 예문 ${k + 1}/2`, pattern: p.p, short: patternTail(p.p), meaning: p.m },
+      focus: patternFocus(p.p),
     })),
   );
 
