@@ -96,7 +96,7 @@ export function WheelScene({ box, prog }: { box: SceneBox; prog: SceneProgress }
       {/* 다리 (돌지 않아요) */}
       <Legs cx={cx} cy={cy} ground={groundTop} k={F.k} w={w} />
       {/* 바퀴 (테 · 바큇살 · 전구 · 가운데 축) */}
-      <Wheel t={turn} cx={cx} cy={cy} R={R} k={F.k} />
+      <Wheel t={turn} cx={cx} cy={cy} R={R} k={F.k} bulbs={Math.min(prog.n, 24)} litBulbs={Math.min(prog.i, 24)} />
       {Array.from({ length: N }, (_, i) => (
         <Gondola key={i} t={turn} i={i} on={i < lit} cx={cx} cy={cy} R={R} k={F.k} />
       ))}
@@ -128,7 +128,10 @@ function Legs({ cx, cy, ground, k, w }: { cx: number; cy: number; ground: number
   );
 }
 
-function Wheel({ t, cx, cy, R, k }: { t: SharedValue<number>; cx: number; cy: number; R: number; k: number }) {
+/**
+ * 바퀴. 테 안쪽 전구는 이 레벨의 과 수만큼 (최대 24) — 끝낸 과마다 하나씩 노랗게 켜지고, 남은 과는 꺼진 회색 전구예요.
+ */
+function Wheel({ t, cx, cy, R, k, bulbs, litBulbs }: { t: SharedValue<number>; cx: number; cy: number; R: number; k: number; bulbs: number; litBulbs: number }) {
   const a = useAnimatedStyle(() => ({ transform: [{ rotate: `${wheelDeg(t.get())}deg` }] }));
   const size = R * 2 + 24 * k;
   const c = size / 2;
@@ -155,14 +158,23 @@ function Wheel({ t, cx, cy, R, k }: { t: SharedValue<number>; cx: number; cy: nu
         <Circle cx={c} cy={c} r={ri} fill="none" stroke={CREAM} strokeWidth={2 * k} />
         <Circle cx={c} cy={c} r={R} fill="none" stroke={INK} strokeWidth={9 * k} />
         <Circle cx={c} cy={c} r={R} fill="none" stroke={CREAM} strokeWidth={4.5 * k} />
-        {spokes.map((p, i) => (
-          <Circle key={`b${i}`} cx={c + (p.x - c) * 0.9} cy={c + (p.y - c) * 0.9} r={3.2 * k} fill={BULB[i % 2 ? 1 : 0]} stroke={INK} strokeWidth={1.2 * k} />
-        ))}
+        {Array.from({ length: bulbs }, (_, i) => {
+          const an = (i / bulbs) * Math.PI * 2;
+          const x = c + Math.sin(an) * R * 0.9;
+          const y = c - Math.cos(an) * R * 0.9;
+          const on = i < litBulbs;
+          return (
+            <G key={`b${i}`}>
+              {on ? <Circle cx={x} cy={y} r={8 * k} fill="#FFE200" opacity={0.35} /> : null}
+              <Circle cx={x} cy={y} r={(on ? 4.4 : 3.2) * k} fill={on ? '#FFE200' : '#4A4370'} stroke={INK} strokeWidth={1.2 * k} />
+            </G>
+          );
+        })}
         <Circle cx={c} cy={c} r={16 * k} fill={Colors.yellow} stroke={INK} strokeWidth={LINE} />
         <Circle cx={c} cy={c} r={6.5 * k} fill="#F28CB1" stroke={INK} strokeWidth={2} />
       </Svg>
     );
-  }, [R, c, k, size]);
+  }, [R, c, k, size, bulbs, litBulbs]);
   return <Layer style={[at(cx - c, cy - c, size, size), a]}>{art}</Layer>;
 }
 
@@ -322,6 +334,6 @@ function Ground({ t, w, top, height, k }: { t: SharedValue<number>; w: number; t
 const styles = StyleSheet.create({
   topOrigin: { transformOrigin: '50% 0%' },
   bottomOrigin: { transformOrigin: '50% 100%' },
-  off: { opacity: 0.55 },
+  off: { opacity: 0.3 },
   ground: { backgroundColor: '#2A2442', borderTopWidth: LINE, borderTopColor: INK },
 });

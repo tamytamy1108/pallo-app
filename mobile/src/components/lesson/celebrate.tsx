@@ -190,8 +190,16 @@ export function Celebrate({
   const tier = tierOf(result);
   const course = courseOf(result);
   const look = lookOf(tier, result, course.prog);
-  // 회차 완료 아래 작은 줄: '3/20과' (Lv.3 · 4 는 회)
-  const courseLine = look.scene && look.scene !== 'plane' && course.known ? `${course.prog.i}/${course.prog.n}${result.lv === 3 || result.lv === 4 ? '회' : '과'}` : '';
+  // 회차 완료 제목 아래 진도 칩: '3/20과' + 과마다 한 칸 (Lv.3 · 4 는 회)
+  const unitWord = result.lv === 3 || result.lv === 4 ? '회' : '과';
+  const courseLine = look.scene && look.scene !== 'plane' && course.known ? `${course.prog.i}/${course.prog.n}${unitWord}` : '';
+  // 큰 축하: 5과마다 · 마지막 과 (진도를 모르는 회차 완료도 큰 축하). 나머지 회차 완료는 짧게 (약 1.5초 안에 다 자리 잡아요)
+  const session = tier === 'session';
+  const bigShow = session && !course.prog.short;
+  const quick = session && course.prog.short;
+  const milestone = bigShow && course.known ? (course.prog.i >= course.prog.n ? `마지막 ${unitWord}!` : `${course.prog.i}${unitWord} 달성!`) : '';
+  // 짧은 회차 완료는 글자 · 보상 · 버튼이 빨리 (0.12 · 0.26 · 0.38초)
+  const D = quick ? { words: 120, rewards: 260, acts: 380 } : { words: 380, rewards: 650, acts: 850 };
   // 단계 완료만 크림 화면 안 무대 칸 (지금 어디 바 없이) · 나머지는 화면 전체 + 지금 어디 바
   const full = tier !== 'step';
   const where = full ? result.where : undefined;
@@ -208,23 +216,32 @@ export function Celebrate({
 
   useEffect(() => {
     if (!visible) return;
-    sfx('fanfare');
-    haptic('success');
-  }, [visible]);
+    // 짧은 회차 완료는 팡파르 없이 가볍게 '딩'
+    sfx(quick ? 'save' : 'fanfare');
+    haptic(quick ? 'select' : 'success');
+  }, [visible, quick]);
 
   // 버튼 규칙: 다음 단계가 있으면 집 + [이어서 하기], 과 · 회차를 다 끝냈으면 집 + [다음 과 보기]
-  const nextLabel = onNext ? '이어서 하기' : onNextUnit ? '다음 과 보기' : '계속하기';
-  const go = onNext ?? onNextUnit;
+  // 회차 완료는 늘 집 + [다음 과 보기] (다음 과로 가는 길을 안 줬으면 집으로)
+  const unitEnd = session && !result.scene;
+  const nextLabel = onNext ? '이어서 하기' : onNextUnit || unitEnd ? '다음 과 보기' : '계속하기';
+  const go = onNext ?? onNextUnit ?? (unitEnd ? onHome : undefined);
   const nextBg = full && look.bg === Colors.yellow ? Colors.white : Colors.yellow;
 
   return (
     <LayerModal visible={visible} animationType="fade" onRequestClose={onHome} statusBarTranslucent>
       <View style={StyleSheet.flatten([styles.root, { backgroundColor: full ? look.bg : Colors.cream, paddingTop: 16 + insets.top, paddingBottom: 22 + insets.bottom }])}>
         {/* 회차 완료 장면: 화면 전체 뒤에. 위(바 · 제목 · 한 줄)와 아래(보상 · 버튼)는 비워 두고 그 사이에 주인공을 놓아요 */}
-        {look.scene ? <SessionScene kind={look.scene} prog={course.prog} top={insets.top + (where ? 60 : 16) + 92 + (courseLine ? 20 : 0)} bottom={insets.bottom + 22 + 59 + 12 + 72} /> : null}
-        {where ? <WhereBar where={where} dark={look.dark} nowColor={look.bg === Colors.yellow ? Colors.white : Colors.yellow} /> : null}
+        {look.scene ? <SessionScene kind={look.scene} prog={course.prog} top={insets.top + (where ? 60 : 16) + 92 + (courseLine ? 40 : 0) + (milestone ? 34 : 0)} bottom={insets.bottom + 22 + 59 + 12 + 72} /> : null}
+        {/* 회차 완료 위 진도 바는 반투명 (장면이 주인공이에요) */}
+        {where ? (
+          <View style={look.scene ? styles.whereFaint : undefined}>
+            <WhereBar where={where} dark={look.dark} nowColor={look.bg === Colors.yellow ? Colors.white : Colors.yellow} />
+          </View>
+        ) : null}
         <StageView tier={tier} look={look} full={full} topInset={16 + insets.top}>
-          <Rise delay={380} style={styles.words}>
+          <Rise delay={D.words} style={styles.words}>
+            {milestone ? <MilestoneTag text={milestone} /> : null}
             <PText style={styles.title} color={look.text} accessibilityRole="header">
               {title}
             </PText>
@@ -233,17 +250,15 @@ export function Celebrate({
                 {sub}
               </PText>
             ) : null}
-            {courseLine ? (
-              <PText style={styles.course} color={look.sub ?? look.text} accessibilityLabel={`이 레벨 ${courseLine}`}>
-                {courseLine}
-              </PText>
-            ) : null}
+            {courseLine ? <CourseChip label={courseLine} dark={look.dark} /> : null}
           </Rise>
-          <Rise delay={650} style={styles.rewards}>
-            <Rewards result={result} look={look} />
+          <Rise delay={D.rewards} style={styles.rewards}>
+            <Rewards result={result} look={look} quick={quick} />
           </Rise>
         </StageView>
-        <Rise delay={850} style={styles.acts}>
+        {/* 큰 축하(5과마다 · 마지막 과)만 화면 가득 색종이 */}
+        {bigShow ? <Confetti big /> : null}
+        <Rise delay={D.acts} style={styles.acts}>
           {go ? (
             <Pressable
               onPress={() => {
@@ -358,7 +373,7 @@ function WhereBar({ where, dark, nowColor }: { where: CelebrateWhere; dark: bool
 }
 
 /** 보상 줄 (형광펜 밑줄): 숫자 아래 굵은 색 밑줄 + 작은 이름. 포인트만 노랑 밑줄로 강조 */
-function Rewards({ result, look }: { result: CelebrateResult; look: Look }) {
+function Rewards({ result, look, quick = false }: { result: CelebrateResult; look: Look; quick?: boolean }) {
   const gd = Math.min(result.goalDone, result.goalTotal);
   const full = result.goalTotal > 0 && gd >= result.goalTotal;
   const numC = look.dark ? Colors.white : Colors.ink;
@@ -366,8 +381,9 @@ function Rewards({ result, look }: { result: CelebrateResult; look: Look }) {
   const hi = look.dark ? 'rgba(255,226,0,0.5)' : look.bg === Colors.yellow ? Colors.white : Colors.yellow;
   const soft = look.dark ? 'rgba(255,255,255,0.22)' : 'rgba(30,26,43,0.14)';
   // 숫자는 0부터 차오르고, 오늘 목표는 다 차면 '달성!'으로 바뀌어요
-  const pts = useCount(result.points, 900, 800);
-  const goal = useCount(gd, 1150, 600);
+  // 짧은 회차 완료는 숫자도 빨리 (1.1초 안에 끝나요)
+  const pts = useCount(result.points, quick ? 320 : 900, quick ? 450 : 800);
+  const goal = useCount(gd, quick ? 420 : 1150, quick ? 350 : 600);
   const items: { k: string; num: string; label: string; mark: string; a11y: string }[] = [];
   if (result.points) items.push({ k: 'pt', num: `+${pts}P`, label: '포인트', mark: hi, a11y: `포인트 ${result.points}` });
   if (result.goalTotal) items.push({ k: 'gl', num: full && goal >= gd ? '달성!' : `${goal}/${result.goalTotal}`, label: '오늘 목표', mark: soft, a11y: `오늘 목표 ${gd}/${result.goalTotal}` });
@@ -377,7 +393,7 @@ function Rewards({ result, look }: { result: CelebrateResult; look: Look }) {
       {items.map((it, i) => (
         <View key={it.k} style={styles.markItem} accessibilityLabel={it.a11y}>
           <View>
-            <Sweep delay={850 + i * 180} color={it.mark} />
+            <Sweep delay={(quick ? 300 : 850) + i * (quick ? 90 : 180)} color={it.mark} />
             <PText style={styles.markNum} color={numC}>
               {it.num}
             </PText>
@@ -387,6 +403,30 @@ function Rewards({ result, look }: { result: CelebrateResult; look: Look }) {
           </PText>
         </View>
       ))}
+    </View>
+  );
+}
+
+/** 회차 완료 진도 칩: 제목 아래 '3/20과' 알약 하나 */
+function CourseChip({ label, dark }: { label: string; dark: boolean }) {
+  return (
+    <View style={styles.course} accessibilityLabel={`이 레벨 ${label}`}>
+      <View style={[styles.coursePill, { borderColor: dark ? 'rgba(255,255,255,0.9)' : Colors.ink, backgroundColor: dark ? 'rgba(255,255,255,0.12)' : Colors.white }]}>
+        <PText style={styles.courseText} color={dark ? Colors.white : Colors.ink}>
+          {label}
+        </PText>
+      </View>
+    </View>
+  );
+}
+
+/** 큰 축하 표시 ('5과 달성!' · '마지막 과!'): 노란 스티커가 살짝 기울어 톡 */
+function MilestoneTag({ text }: { text: string }) {
+  return (
+    <View style={styles.tag}>
+      <PText style={styles.tagText} color={Colors.ink}>
+        {text}
+      </PText>
     </View>
   );
 }
@@ -760,7 +800,12 @@ const styles = StyleSheet.create({
   words: { position: 'absolute', left: 20, right: 20, top: 18, gap: 4, zIndex: 3 },
   title: { fontFamily: Font.body900, fontSize: 32, lineHeight: 40, letterSpacing: -1.2 },
   sub: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20, opacity: 0.85 },
-  course: { fontFamily: Font.body800, fontSize: 12, lineHeight: 16, opacity: 0.7 },
+  course: { flexDirection: 'row', marginTop: 6 },
+  coursePill: { borderWidth: 2, borderRadius: 13, paddingHorizontal: 10, paddingVertical: 2 },
+  courseText: { fontFamily: Font.body900, fontSize: 14, lineHeight: 19 },
+  tag: { alignSelf: 'flex-start', marginBottom: 4, backgroundColor: Colors.yellow, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, transform: [{ rotate: '-3deg' }] },
+  tagText: { fontFamily: Font.body900, fontSize: 15, lineHeight: 20 },
+  whereFaint: { opacity: 0.45 },
   rewards: { position: 'absolute', left: 20, right: 16, bottom: 18, zIndex: 3 },
   marks: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: 20 },
   markItem: { gap: 2 },
