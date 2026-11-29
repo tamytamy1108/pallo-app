@@ -56,7 +56,7 @@ const MY_LV = Number(MY_BOOK.level.replace('Lv.', ''));
 
 /** 홈 맵에서 고를 수 있는 교재: 영어 Lv.0 ~ 4 · 일본어 Lv.0 ~ 4 (레벨 코드 10 ~ 14 · data/ja/levels) */
 const MAP_LEVELS: StudyLevel[] = [...STUDY_LEVELS, ...JA_LEVELS];
-/** 레벨 바꾸기 시트: 언어마다 묶어요 */
+/** 레벨 바꾸기 시트: 언어를 먼저 고르고 그 언어의 교재 레벨을 골라요 */
 const LEVEL_GROUPS = [
   { title: '영어', levels: STUDY_LEVELS },
   { title: '일본어', levels: JA_LEVELS },
@@ -153,6 +153,11 @@ export function StudyMap() {
   // 스터디 맵 · Lv 칩으로 고른 레벨 (없으면 마지막으로 연 단계의 레벨)
   const [pickLv, setPickLv] = useState<number | null>(null);
   const [lvOpen, setLvOpen] = useState(false);
+  /** 레벨 시트에서 고른 언어 (LEVEL_GROUPS 번호) — 열 때마다 지금 맵의 언어로 */
+  const [lvLang, setLvLang] = useState(0);
+  const group = LEVEL_GROUPS[lvLang] ?? LEVEL_GROUPS[0];
+  /** 긴 이름(Lv.0/0.5)이 있는 언어는 칸을 같이 넓혀 글자 줄을 맞춰요 */
+  const wide = group.levels.some((L) => (L.lab ?? '').length > 4);
   const LV = levelMap(pickLv ?? homeLevel(last)).lv;
   // 비회원은 레벨마다 첫 챕터만 열려요 (state/access) — 잠긴 과는 칩 · 다음 챕터 버튼에서 막아요
   const allOpen = useMe((m) => canUse(m, 'allChapters'));
@@ -334,6 +339,7 @@ export function StudyMap() {
               <Pressable
                 onPress={() => {
                   sfx('tap');
+                  setLvLang(Math.max(0, LEVEL_GROUPS.findIndex((g) => g.levels.some((L) => L.lv === LV))));
                   setLvOpen(true);
                 }}
                 accessibilityRole="button"
@@ -502,41 +508,55 @@ export function StudyMap() {
       />
       {/* 스터디 맵 · Lv 칩: 레벨 바꾸기 */}
       <Sheet open={lvOpen} onClose={() => setLvOpen(false)} title="스터디 맵 레벨" label="스터디 맵 레벨 바꾸기">
-        <View style={styles.lvList}>
-          {LEVEL_GROUPS.map((g) => {
-            const wide = g.levels.some((L) => (L.lab ?? '').length > 4);
+        {/* 언어 먼저 → 그 언어의 레벨 */}
+        <View style={styles.langRow} accessibilityRole="tablist">
+          {LEVEL_GROUPS.map((g, i) => {
+            const on = i === lvLang;
             return (
-            <View key={g.title} style={styles.lvGroup}>
-              <PText style={styles.lvGroupT}>{g.title}</PText>
-              {g.levels.map((L) => {
-                const on = L.lv === LV;
-                const mine = L.lv === MY_LV && L.lang !== 'ja';
-                return (
-                  <Pressable key={L.lv} onPress={() => pickLevel(L.lv)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${levelText(L)} ${L.series}${mine ? ' · 내 교재' : ''}`}>
-                    {({ pressed }) => (
-                      <View style={StyleSheet.flatten([styles.lvRow, on && styles.lvRowOn, pressed && styles.pillPressed])}>
-                        <View style={StyleSheet.flatten([styles.lvDot, wide && styles.lvDotWide, { backgroundColor: L.c }])}>
-                          {/* 일본어 Lv.0/0.5 처럼 긴 이름은 글자를 줄여요 */}
-                          <PText style={StyleSheet.flatten([styles.lvDotT, (L.lab ?? '').length > 4 && styles.lvDotTSmall])} color={Colors.white}>
-                            {(L.lab ?? `Lv.${L.lv}`).replace('Lv.', '')}
-                          </PText>
-                        </View>
-                        <View style={styles.lvTx}>
-                          <PText style={styles.lvName} numberOfLines={1}>
-                            {L.series}
-                            {mine ? <PText style={styles.lvMine}> · 내 교재</PText> : null}
-                          </PText>
-                          <PText style={styles.lvAbout} numberOfLines={1}>
-                            {L.about}
-                          </PText>
-                        </View>
-                        {on && <PText style={styles.lvCheck}>✓</PText>}
-                      </View>
-                    )}
-                  </Pressable>
-                );
-              })}
-            </View>
+              <Pressable
+                key={g.title}
+                onPress={() => {
+                  sfx('tap');
+                  setLvLang(i);
+                }}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${g.title} 교재`}
+                style={({ pressed }) => StyleSheet.flatten([styles.langBtn, on && styles.langOn, pressed && styles.pillPressed])}>
+                <PText style={styles.langT} color={on ? Colors.white : Colors.ink}>
+                  {g.title}
+                </PText>
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={styles.lvList}>
+          {group.levels.map((L) => {
+            const on = L.lv === LV;
+            const mine = L.lv === MY_LV && L.lang !== 'ja';
+            return (
+              <Pressable key={L.lv} onPress={() => pickLevel(L.lv)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${levelText(L)} ${L.series}${mine ? ' · 내 교재' : ''}`}>
+                {({ pressed }) => (
+                  <View style={StyleSheet.flatten([styles.lvRow, on && styles.lvRowOn, pressed && styles.pillPressed])}>
+                    <View style={StyleSheet.flatten([styles.lvDot, wide && styles.lvDotWide, { backgroundColor: L.c }])}>
+                      {/* 일본어 Lv.0/0.5 처럼 긴 이름은 글자를 줄여요 */}
+                      <PText style={StyleSheet.flatten([styles.lvDotT, (L.lab ?? '').length > 4 && styles.lvDotTSmall])} color={Colors.white}>
+                        {(L.lab ?? `Lv.${L.lv}`).replace('Lv.', '')}
+                      </PText>
+                    </View>
+                    <View style={styles.lvTx}>
+                      <PText style={styles.lvName} numberOfLines={1}>
+                        {L.series}
+                        {mine ? <PText style={styles.lvMine}> · 내 교재</PText> : null}
+                      </PText>
+                      <PText style={styles.lvAbout} numberOfLines={1}>
+                        {L.about}
+                      </PText>
+                    </View>
+                    {on && <PText style={styles.lvCheck}>✓</PText>}
+                  </View>
+                )}
+              </Pressable>
             );
           })}
         </View>
@@ -732,9 +752,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pillPressed: { opacity: 0.7 },
-  lvList: { gap: 18 },
-  lvGroup: { gap: 8 },
-  lvGroupT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.inkSub, paddingHorizontal: 4 },
+  lvList: { gap: 8 },
+  langRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  langBtn: { flex: 1, height: 40, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
+  langOn: { backgroundColor: Colors.ink },
+  langT: { fontFamily: Font.body900, fontSize: 14, lineHeight: 19 },
   lvRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 16, borderWidth: 2, borderColor: Colors.line, backgroundColor: Colors.white },
   lvRowOn: { borderColor: Colors.ink, backgroundColor: Colors.yellow },
   lvDot: { width: 34, height: 34, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
