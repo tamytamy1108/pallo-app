@@ -21,7 +21,8 @@ import { Font } from '@/constants/fonts';
 import { seasonOf, XMAS } from '@/constants/season';
 import { Colors, Spacing } from '@/constants/theme';
 import { chestReward } from '@/data/home';
-import { lessonName, STUDY_STEPS } from '@/data/library';
+import { isJaLevel, JA_LEVELS } from '@/data/ja/levels';
+import { isSessionKind, lessonName, stepsOf, stepTitle, type StudyLevel } from '@/data/library';
 import { STUDY_LEVELS } from '@/data/library-lessons';
 import { MY_BOOK, STAGES } from '@/data/mock';
 import { sfx } from '@/lib/feedback';
@@ -53,44 +54,69 @@ const ZIG = [-1, 0, 1, 0]; // 왼쪽 → 가운데 → 오른쪽 → 가운데 �
 /** 내 교재 레벨 (MY_BOOK.level 'Lv.1' → 1) — 아직 아무 단계도 안 열었을 때 홈 맵 레벨 */
 const MY_LV = Number(MY_BOOK.level.replace('Lv.', ''));
 
+/** 홈 맵에서 고를 수 있는 교재: 영어 Lv.0 ~ 4 · 일본어 Lv.0 ~ 4 (레벨 코드 10 ~ 14 · data/ja/levels) */
+const MAP_LEVELS: StudyLevel[] = [...STUDY_LEVELS, ...JA_LEVELS];
+/** 레벨 바꾸기 시트: 언어마다 묶어요 */
+const LEVEL_GROUPS = [
+  { title: '영어', levels: STUDY_LEVELS },
+  { title: '일본어', levels: JA_LEVELS },
+];
+/** 레벨 이름: 영어 'Lv.1' · 일본어 '일본어 Lv.0' */
+const levelText = (L: StudyLevel) => (L.lang === 'ja' ? `일본어 ${L.lab ?? ''}` : `Lv.${L.lv}`);
+
 /**
- * 레벨 하나의 맵 재료. 맵 모양은 레벨이 달라도 같고, 정류장 수 · 이름만 그 레벨의 예습 · 본학습 · 복습 단계 (STUDY_STEPS) 그대로
- * (Lv.1 · 2 패턴형 8개 · Lv.3 토픽형 10개 · Lv.4 토론형 9개). 위 칩 = 그 레벨 교재의 과 (Lv.3 토픽 번호 · Lv.4 회차).
+ * 레벨 하나(+ 과 하나)의 맵 재료. 맵 모양은 레벨이 달라도 같고, 정류장 수 · 이름만 그 과의 예습 · 본학습 · 복습 단계 (stepsOf) 그대로
+ * (Lv.1 · 2 패턴형 8개 · Lv.3 토픽형 10개 · Lv.4 토론형 9개 · 일본어는 교재마다 · 히라가나 · 카타카나 과는 6개). 위 칩 = 그 레벨 교재의 과 (Lv.3 토픽 번호 · Lv.4 회차).
  */
-function makeLevelMap(lvWanted: number) {
-  const L = STUDY_LEVELS.find((x) => x.lv === lvWanted) ?? STUDY_LEVELS.find((x) => x.lv === MY_LV) ?? STUDY_LEVELS[0];
+function makeLevelMap(lvWanted: number, unitWanted?: number) {
+  const L = MAP_LEVELS.find((x) => x.lv === lvWanted) ?? STUDY_LEVELS.find((x) => x.lv === MY_LV) ?? STUDY_LEVELS[0];
   const lv = L.lv;
-  const steps = STAGES.flatMap((g) => STUDY_STEPS[L.kind][g.key].map((s) => ({ id: s.id, stage: g.key, title: s.t, min: s.min, xp: s.xp })));
+  const ls = L.lessons.find((x) => x.no === unitWanted) ?? L.lessons[0];
+  // 일본어는 과마다 단계 이름이 교재 활동 이름이에요 (ACTIVITY 01 · 話してみよう …)
+  const byStage = stepsOf(L, ls);
+  const steps = STAGES.flatMap((g) => byStage[g.key].map((s) => ({ id: s.id, stage: g.key, title: L.lang === 'ja' ? stepTitle(s, ls?.data) : s.t, min: s.min, xp: s.xp })));
   const units = L.lessons.map((ls) => ls.no);
+  /** 과 콘텐츠가 들어온 과인지 (레벨 테스트 · 일본어 단계 열기) */
+  const hasData = (n: number) => !!L.lessons.find((x) => x.no === n)?.data;
   /** 제목 줄 (1과 Cafe Complaint · #102 Activities · Behind the Mask) */
   const unitName = (n: number) => {
     const ls = L.lessons.find((x) => x.no === n);
     return ls ? lessonName(L, ls) : '';
   };
   /** 칩 글자 (1과 · #102 · 2회) */
-  const chipLabel = (n: number) => (L.kind === 'topic' ? `#${n}` : L.kind === 'debate' ? `${units.indexOf(n) + 1}회` : `${n}과`);
+  const chipLabel = (n: number) => (L.kind === 'topic' ? `#${n}` : L.kind === 'debate' ? `${units.indexOf(n) + 1}회` : isSessionKind(L.kind) ? `${n}회` : `${n}과`);
   /** 과의 단계마다 끝냈는지. count 는 다시 읽을 때를 알리는 값이에요 (끝낸 수가 바뀌면 새로 읽어요) */
   const readDone = (unit: number, count: number) => steps.map((s) => count > 0 && isDone(stepKey(lv, unit, s.id)));
   const stageOf = (i: number) => STAGES.findIndex((g) => g.key === steps[i].stage);
   const stepHref = (unit: number, step: string) => `${lessonBase(lv)}/${step}?lv=${lv}&unit=${unit}`;
   /** 이번 주 반 진도 (과 번호들) · 칩 글자: 패턴형 '5 & 6챕터', 토픽 · 토론형 '#101 & #102' · '1회 & 2회' */
   const week = (lv === MY_LV ? MY_BOOK.weekLessons : MY_BOOK.weekByLevel[lv]) ?? [];
-  const weekText = L.kind === 'pattern' || L.kind === 'basic' ? `${week.join(' & ')}챕터` : week.map(chipLabel).join(' & ');
+  const weekText = isSessionKind(L.kind) ? week.map(chipLabel).join(' & ') : `${week.join(' & ')}챕터`;
   /** 과 제목만 (보상 화면) */
   const unitTitle = (n: number) => L.lessons.find((x) => x.no === n)?.title ?? '';
-  return { lv, steps, units, unitName, unitTitle, chipLabel, readDone, stageOf, stepHref, week, weekText };
+  /** 회차로 세는 교재 (보상 화면 '19회 통과!') */
+  const session = isSessionKind(L.kind);
+  return { lv, L, label: levelText(L), steps, units, unitName, unitTitle, chipLabel, hasData, readDone, stageOf, stepHref, week, weekText, session };
 }
 type LevelMap = ReturnType<typeof makeLevelMap>;
-const levelMaps = new Map<number, LevelMap>();
-const levelMap = (lv: number) => {
-  const hit = levelMaps.get(lv);
+const levelMaps = new Map<string, LevelMap>();
+/** 레벨 · 과의 맵 재료 (과를 안 주면 첫 과 — 과 목록 · 칩처럼 과와 상관없는 것만 쓸 때) */
+const levelMap = (lv: number, unit?: number) => {
+  const key = `${lv}:${unit ?? ''}`;
+  const hit = levelMaps.get(key);
   if (hit) return hit;
-  const m = makeLevelMap(lv);
-  levelMaps.set(lv, m);
+  const m = makeLevelMap(lv, unit);
+  levelMaps.set(key, m);
   return m;
 };
-/** 홈 맵 레벨 = 마지막으로 연 단계의 레벨 (라이브러리 스터디 맵 · 홈 맵 · 레슨이 같은 기록) · 없으면 내 교재 레벨 */
-const homeLevel = (last: { lv: number } | null) => (last && STUDY_LEVELS.some((x) => x.lv === last.lv) ? last.lv : MY_LV);
+/** 그 레벨에서 처음 열 과: 마지막으로 연 과 (열 수 있으면) · 없으면 첫 과 */
+const startUnit = (lv: number, last: { lv: number; unit: number } | null, allOpen: boolean) => {
+  const units = levelMap(lv).units;
+  const first = units[0] ?? 1;
+  return last?.lv === lv && units.includes(last.unit) && (allOpen || last.unit === first) ? last.unit : first;
+};
+/** 홈 맵 레벨 = 마지막으로 연 단계의 레벨 (라이브러리 스터디 맵 · 홈 맵 · 레슨이 같은 기록 · 일본어 교재 포함) · 없으면 내 교재 레벨 */
+const homeLevel = (last: { lv: number } | null) => (last && MAP_LEVELS.some((x) => x.lv === last.lv) ? last.lv : MY_LV);
 
 type Point = { x: number; y: number };
 
@@ -127,20 +153,25 @@ export function StudyMap() {
   // 스터디 맵 · Lv 칩으로 고른 레벨 (없으면 마지막으로 연 단계의 레벨)
   const [pickLv, setPickLv] = useState<number | null>(null);
   const [lvOpen, setLvOpen] = useState(false);
-  const M = levelMap(pickLv ?? homeLevel(last));
-  const LV = M.lv;
+  const LV = levelMap(pickLv ?? homeLevel(last)).lv;
   // 비회원은 레벨마다 첫 챕터만 열려요 (state/access) — 잠긴 과는 칩 · 다음 챕터 버튼에서 막아요
   const allOpen = useMe((m) => canUse(m, 'allChapters'));
-  const firstUnit = M.units[0] ?? 1;
-  const isFree = (n: number) => allOpen || n === firstUnit;
-  const [lesson, setLesson] = useState(() => (last?.lv === LV && isFree(last.unit) ? last.unit : firstUnit));
+  const [lesson, setLesson] = useState(() => startUnit(LV, last, allOpen));
   const [seenAt, setSeenAt] = useState(last?.at);
   if (last && last.at !== seenAt) {
-    // 다른 곳(라이브러리)에서 새 단계를 열었으면 맵도 그 과로 옮겨요
+    // 다른 곳(라이브러리)에서 새 단계를 열었으면 맵도 그 레벨 · 과로 옮겨요
     setSeenAt(last.at);
     setPickLv(null);
-    if (last.lv === homeLevel(last) && isFree(last.unit)) setLesson(last.unit);
+    const lv2 = homeLevel(last);
+    const u = startUnit(lv2, last, allOpen);
+    if (lv2 !== LV || u === last.unit) setLesson(u);
   }
+  // 이 과의 맵 재료 (일본어 히라가나 · 카타카나 과처럼 과마다 단계가 다를 수 있어요)
+  const M = levelMap(LV, lesson);
+  const firstUnit = M.units[0] ?? 1;
+  const isFree = (n: number) => allOpen || n === firstUnit;
+  /** 그 과의 단계 목록 (과마다 다를 수 있어요) */
+  const stepsAt = (n: number) => levelMap(LV, n).steps;
   const [width, setWidth] = useState(0);
   const [popIdx, setPopIdx] = useState<number | null>(null);
   useCloseOnBlur(() => setPopIdx(null));
@@ -178,7 +209,7 @@ export function StudyMap() {
   };
   /** 이번 주 진도 칩: 이번 주 과 중 아직 다 안 끝낸 과(다 했으면 첫 과)로 넘어가고, 칩이 통통 */
   const goWeek = () => {
-    const n = M.week.find((u) => !M.steps.every((st) => isDone(stepKey(LV, u, st.id)))) ?? M.week[0];
+    const n = M.week.find((u) => !stepsAt(u).every((st) => isDone(stepKey(LV, u, st.id)))) ?? M.week[0];
     if (n == null) return;
     sfx('tap');
     tryLesson(n);
@@ -189,9 +220,8 @@ export function StudyMap() {
     sfx('tap');
     setLvOpen(false);
     if (lv === LV) return;
-    const L2 = levelMap(lv);
     setPickLv(lv);
-    setLesson(last?.lv === lv && (allOpen || last.unit === L2.units[0]) ? last.unit : (L2.units[0] ?? 1));
+    setLesson(startUnit(lv, last, allOpen));
     setPopIdx(null);
   };
 
@@ -213,13 +243,15 @@ export function StudyMap() {
   /** 챕터 칩 · 다음 챕터 · 상자의 '다음 코너로': 비회원은 둘째 챕터부터 잠김 (첫 챕터를 다 끝냈으면 '실제 대화' 권유) */
   const tryLesson = (n: number) => {
     if (isFree(n)) return pickLesson(n);
-    lockedChapter(M.chipLabel(n), M.steps.every((s) => isDone(stepKey(LV, firstUnit, s.id))));
+    lockedChapter(M.chipLabel(n), stepsAt(firstUnit).every((s) => isDone(stepKey(LV, firstUnit, s.id))));
   };
 
   const go = (i: number, mode: StartMode) => {
     const step = M.steps[i];
     setPopIdx(null);
-    if (!(OPEN_UNITS[LV] ?? []).includes(lesson)) {
+    // 일본어 교재는 과 콘텐츠가 들어온 과가 모두 열려요 (data/ja)
+    const open = (OPEN_UNITS[LV] ?? []).includes(lesson) || (isJaLevel(LV) && M.hasData(lesson));
+    if (!open) {
       showToast(`${M.chipLabel(lesson)}는 교재가 들어오면 열려요`);
       return false;
     }
@@ -230,11 +262,10 @@ export function StudyMap() {
     router.push(`${M.stepHref(lesson, step.id)}${resume}` as Href);
   };
 
-  /** [테스트 보고 건너뛰기] → 레벨 테스트 화면 (모든 레벨 · 과 콘텐츠가 들어온 과만) */
+  /** [테스트 보고 건너뛰기] → 레벨 테스트 화면 (모든 레벨 · 일본어 교재 포함 · 과 콘텐츠가 들어온 과만) */
   const startSkip = (si: number) => {
     setSkipStage(null);
-    const hasContent = !!STUDY_LEVELS.find((x) => x.lv === LV)?.lessons.find((ls) => ls.no === lesson)?.data;
-    if (!hasContent) {
+    if (!M.hasData(lesson)) {
       showToast(`${M.chipLabel(lesson)} 레벨 테스트는 교재가 들어오면 열려요`);
       return;
     }
@@ -260,9 +291,10 @@ export function StudyMap() {
       goalTotal: DAILY_GOAL,
       unitComplete: allNow,
       lv: M.lv,
+      color: M.L.c,
       tier: allNow ? 'session' : 'zone',
       zone: stage.key,
-      title: allNow ? `${lesson}${M.lv >= 3 ? '회' : '과'} 통과!` : '테스트 통과!',
+      title: allNow ? `${lesson}${M.session ? '회' : '과'} 통과!` : '테스트 통과!',
       sub: `${stage.label}까지 건너뛰었어요 · 퀘스트 ${skipped.size}개 완료`,
       where: { ...where, label: `${stage.label}까지 건너뜀` },
     });
@@ -305,12 +337,12 @@ export function StudyMap() {
                   setLvOpen(true);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`스터디 맵 Lv.${LV} · 레벨 바꾸기`}
+                accessibilityLabel={`스터디 맵 ${M.label} · 레벨 바꾸기`}
                 hitSlop={6}>
                 {({ pressed }) => (
                   <View style={StyleSheet.flatten([styles.pillDark, pressed && styles.pillPressed])}>
                     <PText style={styles.pillDarkText} color={Colors.white}>
-                      스터디 맵 · Lv.{LV} ▾
+                      스터디 맵 · {M.label} ▾
                     </PText>
                   </View>
                 )}
@@ -471,32 +503,38 @@ export function StudyMap() {
       {/* 스터디 맵 · Lv 칩: 레벨 바꾸기 */}
       <Sheet open={lvOpen} onClose={() => setLvOpen(false)} title="스터디 맵 레벨" label="스터디 맵 레벨 바꾸기">
         <View style={styles.lvList}>
-          {STUDY_LEVELS.map((L) => {
-            const on = L.lv === LV;
-            return (
-              <Pressable key={L.lv} onPress={() => pickLevel(L.lv)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Lv.${L.lv} ${L.series}${L.lv === MY_LV ? ' · 내 교재' : ''}`}>
-                {({ pressed }) => (
-                  <View style={StyleSheet.flatten([styles.lvRow, on && styles.lvRowOn, pressed && styles.pillPressed])}>
-                    <View style={StyleSheet.flatten([styles.lvDot, { backgroundColor: L.c }])}>
-                      <PText style={styles.lvDotT} color={Colors.white}>
-                        {L.lv}
-                      </PText>
-                    </View>
-                    <View style={styles.lvTx}>
-                      <PText style={styles.lvName} numberOfLines={1}>
-                        {L.series}
-                        {L.lv === MY_LV ? <PText style={styles.lvMine}> · 내 교재</PText> : null}
-                      </PText>
-                      <PText style={styles.lvAbout} numberOfLines={1}>
-                        {L.about}
-                      </PText>
-                    </View>
-                    {on && <PText style={styles.lvCheck}>✓</PText>}
-                  </View>
-                )}
-              </Pressable>
-            );
-          })}
+          {LEVEL_GROUPS.map((g) => (
+            <View key={g.title} style={styles.lvGroup}>
+              <PText style={styles.lvGroupT}>{g.title}</PText>
+              {g.levels.map((L) => {
+                const on = L.lv === LV;
+                const mine = L.lv === MY_LV && L.lang !== 'ja';
+                return (
+                  <Pressable key={L.lv} onPress={() => pickLevel(L.lv)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${levelText(L)} ${L.series}${mine ? ' · 내 교재' : ''}`}>
+                    {({ pressed }) => (
+                      <View style={StyleSheet.flatten([styles.lvRow, on && styles.lvRowOn, pressed && styles.pillPressed])}>
+                        <View style={StyleSheet.flatten([styles.lvDot, { backgroundColor: L.c }])}>
+                          <PText style={styles.lvDotT} color={Colors.white}>
+                            {(L.lab ?? `Lv.${L.lv}`).replace('Lv.', '')}
+                          </PText>
+                        </View>
+                        <View style={styles.lvTx}>
+                          <PText style={styles.lvName} numberOfLines={1}>
+                            {L.series}
+                            {mine ? <PText style={styles.lvMine}> · 내 교재</PText> : null}
+                          </PText>
+                          <PText style={styles.lvAbout} numberOfLines={1}>
+                            {L.about}
+                          </PText>
+                        </View>
+                        {on && <PText style={styles.lvCheck}>✓</PText>}
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
         </View>
       </Sheet>
       <SkipSheet stage={skipStage} left={skipLeft} onClose={() => setSkipStage(null)} onStart={startSkip} />
@@ -560,7 +598,9 @@ const wkAnim = css.create({
 function ChapChip({ M, n, on, week, locked, bounce, onPress, onLayout }: { M: LevelMap; n: number; on: boolean; week: boolean; locked: boolean; bounce: number; onPress: () => void; onLayout: (x: number, w: number) => void }) {
   const still = useStill();
   const count = useDoneCount(`${M.lv}:${n}:`);
-  const full = count >= M.steps.length;
+  // 과마다 단계 수가 다를 수 있어요 (일본어 히라가나 · 카타카나 과)
+  const total = levelMap(M.lv, n).steps.length;
+  const full = count >= total;
   const part = count > 0 && !full;
   const k = M.week.indexOf(n);
   const anim = week && bounce > 0 && !still ? wkAnim[k === 0 ? 0 : 1] : null;
@@ -571,7 +611,7 @@ function ChapChip({ M, n, on, week, locked, bounce, onPress, onLayout }: { M: Le
         onPress={onPress}
         accessibilityRole="tab"
         accessibilityState={{ selected: on }}
-        accessibilityLabel={`${M.unitName(n)}${locked ? ', 지점 회원 전용' : `, ${count}/${M.steps.length}`}${week ? ', 이번 주 스터디 진도' : ''}`}
+        accessibilityLabel={`${M.unitName(n)}${locked ? ', 지점 회원 전용' : `, ${count}/${total}`}${week ? ', 이번 주 스터디 진도' : ''}`}
         style={({ pressed }) => StyleSheet.flatten([styles.chap, week && styles.chapWeek, full && styles.chapDone, on && styles.chapOn, locked && styles.chapLocked, pressed && styles.chapPressed])}>
         {/* 비회원 잠금: 흐리게 + 자물쇠 */}
         {locked && <LineIcon d={LOCK_PATH} size={12} width={2.6} color={Colors.inkSub} />}
@@ -688,7 +728,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pillPressed: { opacity: 0.7 },
-  lvList: { gap: 8 },
+  lvList: { gap: 18 },
+  lvGroup: { gap: 8 },
+  lvGroupT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.inkSub, paddingHorizontal: 4 },
   lvRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 16, borderWidth: 2, borderColor: Colors.line, backgroundColor: Colors.white },
   lvRowOn: { borderColor: Colors.ink, backgroundColor: Colors.yellow },
   lvDot: { width: 34, height: 34, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
