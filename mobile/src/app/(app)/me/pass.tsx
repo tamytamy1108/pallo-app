@@ -96,14 +96,7 @@ function PassScreen() {
         ))}
       </Box>
       {more ? null : <TextLink label="사용 내역 더 보기 ›" onPress={() => setMore(true)} style={styles.more} />}
-      <TextLink
-        label="결제 내역 ›"
-        onPress={() => {
-          sfx('tap');
-          router.push('/me/payments');
-        }}
-        style={styles.more}
-      />
+      {/* 결제 내역 화면은 없앴어요 (2026-11-30) — 앱에서 결제하지 않아요(지점 결제 · 계좌 입금) */}
     </AccountPage>
   );
 }
