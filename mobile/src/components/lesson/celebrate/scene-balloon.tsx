@@ -1,0 +1,248 @@
+import { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Easing, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+
+import { Colors } from '@/constants/theme';
+
+import { at, Cloud, HeroImg, INK, Layer, LINE, useClock, useFrame, type SceneBox } from './kit';
+
+const UP = Easing.bezierFn(0.2, 0.75, 0.3, 1);
+const DROP = Easing.bezierFn(0.4, 0, 0.6, 1);
+
+/** 열기구 그림 원본 크기 (풍선 · 줄 · 바구니) */
+const BW = 160;
+const BH = 272;
+
+/** 풍선 세로 줄(경선): s = -1(왼쪽 끝) ~ 1(오른쪽 끝). 꼭대기 → 목 */
+const mer = (s: number) => ({
+  top: [80, 6],
+  c: [
+    [80 + 42 * s, 6, 80 + 77 * s, 42, 80 + 75 * s, 90],
+    [80 + 73 * s, 132, 80 + 27 * s, 156, 80 + 17 * s, 176],
+  ],
+});
+const n1 = (v: number) => v.toFixed(1);
+function down(s: number) {
+  const m = mer(s);
+  return m.c.map((c) => `C${c.map(n1).join(' ')}`).join(' ');
+}
+function up(s: number) {
+  // 같은 곡선을 아래 → 위로 (조절점 순서를 뒤집어요)
+  const m = mer(s);
+  const [a, b] = m.c;
+  return `C${n1(b[2])} ${n1(b[3])} ${n1(b[0])} ${n1(b[1])} ${n1(a[4])} ${n1(a[5])} C${n1(a[2])} ${n1(a[3])} ${n1(a[0])} ${n1(a[1])} 80 6`;
+}
+const ENVELOPE = `M80 6 ${down(1)} L${n1(80 - 17)} 176 ${up(-1)} Z`;
+const GORE_C = ['#FFE200', '#F28CB1', '#FFE200', '#493087', '#FFE200', '#F28CB1', '#FFE200'];
+const GORES = GORE_C.map((c, j) => {
+  const s0 = -1 + (2 * j) / GORE_C.length;
+  const s1 = -1 + (2 * (j + 1)) / GORE_C.length;
+  return { c, d: `M80 6 ${down(s0)} L${n1(80 + 17 * s1)} 176 ${up(s1)} Z` };
+});
+const SEAMS = GORE_C.slice(1).map((_, j) => `M80 6 ${down(-1 + (2 * (j + 1)) / GORE_C.length)}`);
+
+/**
+ * 열기구 (Lv.1 회차 완료): 노을 하늘 · 마을 땅이 아래로 멀어지고, 줄무늬 열기구가 아래에서 떠올라 둥실 흔들려요.
+ * 팔로로는 바구니 위에 타고, 구름이 아래로 지나가고 새 두 마리가 날아가요.
+ */
+export function BalloonScene({ box }: { box: SceneBox }) {
+  const { w, h } = box;
+  const F = useFrame(box);
+  const { S, X, Y } = F;
+  const rise = useClock(2200, { delay: 100, loop: false });
+  const sway = useClock(4400, { delay: 2200, rest: 0 });
+  const fall = useClock(8000, { rest: 0.35 });
+  const fly = useClock(10000, { rest: 0.4 });
+  const flap = useClock(460, { rest: 0 });
+
+  const bk = S(300) / BH;
+  const groundTop = Y(300);
+
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id="sunsetBg" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FFAE94" />
+            <Stop offset="0.45" stopColor="#FFD3B0" />
+            <Stop offset="1" stopColor="#FFF4D8" />
+          </LinearGradient>
+          <RadialGradient id="sunsetGlow" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#FFF3A0" stopOpacity={0.85} />
+            <Stop offset="0.4" stopColor="#FFE7A0" stopOpacity={0.35} />
+            <Stop offset="1" stopColor="#FFE7A0" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={0} y={0} width={w} height={h} fill="url(#sunsetBg)" />
+        {/* 해 + 번진 빛 */}
+        <Rect x={w - S(150)} y={Y(-60)} width={S(180)} height={S(180)} fill="url(#sunsetGlow)" />
+        <Circle cx={w - S(60)} cy={Y(30)} r={S(26)} fill={Colors.yellow} stroke={INK} strokeWidth={LINE} />
+        {/* 길게 깔린 노을 구름 */}
+        <Rect x={-S(20)} y={Y(70)} width={S(150)} height={S(9)} rx={S(4.5)} fill="#FFFFFF" opacity={0.45} />
+        <Rect x={w - S(130)} y={Y(118)} width={S(160)} height={S(8)} rx={S(4)} fill="#FFFFFF" opacity={0.4} />
+        <Rect x={S(30)} y={Y(170)} width={S(110)} height={S(7)} rx={S(3.5)} fill="#FFFFFF" opacity={0.35} />
+      </Svg>
+
+      {/* 지나가는 구름 (열기구가 올라가니 구름은 아래로) */}
+      {[
+        [0.06, 0, 86],
+        [0.62, 0.27, 70],
+        [0.3, 0.52, 96],
+        [0.74, 0.78, 62],
+      ].map(([x, ph, cw]) => (
+        <FallingCloud key={ph} t={fall} phase={ph} left={x * w} from={-S(80)} to={h + S(20)} cw={S(cw)} />
+      ))}
+
+      <Bird t={fly} flap={flap} phase={0} y={Y(48)} w={w} size={S(24)} />
+      <Bird t={fly} flap={flap} phase={0.08} y={Y(70)} w={w} size={S(18)} />
+
+      <Town t={rise} w={w} top={groundTop} height={h - groundTop} k={F.k} />
+
+      <Balloon rise={rise} sway={sway} left={X(192) - (BW * bk) / 2} top={Y(28)} bk={bk} lift={h} />
+    </View>
+  );
+}
+
+function FallingCloud({ t, phase, left, from, to, cw }: { t: SharedValue<number>; phase: number; left: number; from: number; to: number; cw: number }) {
+  const a = useAnimatedStyle(() => {
+    const p = (t.get() + phase) % 1;
+    return { transform: [{ translateY: from + (to - from) * p }] };
+  });
+  return (
+    <Layer style={[at(left, 0), { opacity: 0.92 }, a]}>
+      <Cloud w={cw} shade="#FFE1D2" fold="#F1B49C" />
+    </Layer>
+  );
+}
+
+/** 새 한 마리: 오른쪽 → 왼쪽으로 날며 날개를 파닥 */
+function Bird({ t, flap, phase, y, w, size }: { t: SharedValue<number>; flap: SharedValue<number>; phase: number; y: number; w: number; size: number }) {
+  const a = useAnimatedStyle(() => {
+    const p = (t.get() + phase) % 1;
+    return { transform: [{ translateX: w + size - (w + size * 3) * p }, { translateY: Math.sin(p * Math.PI * 4) * size * 0.25 }] };
+  });
+  const f = useAnimatedStyle(() => ({ transform: [{ scaleY: 0.45 + 0.55 * Math.abs(Math.sin(flap.get() * Math.PI)) }] }));
+  return (
+    <Layer style={[at(0, y, size, size * 0.5), a]}>
+      <Layer style={[StyleSheet.absoluteFill, f]}>
+        <Svg width={size} height={size * 0.5} viewBox="0 0 22 11">
+          <Path d="M1 3 Q6 10 11 4.5 Q16 10 21 3" fill="none" stroke={INK} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      </Layer>
+    </Layer>
+  );
+}
+
+/** 마을 땅: 언덕 두 겹 · 집 · 나무. 열기구가 떠오르는 동안 아래로 멀어져요 (뒤 언덕은 조금 느리게) */
+function Town({ t, w, top, height, k }: { t: SharedValue<number>; w: number; top: number; height: number; k: number }) {
+  const back = useAnimatedStyle(() => ({ transform: [{ translateY: DROP(t.get()) * (height + 40) * 0.8 }] }));
+  const front = useAnimatedStyle(() => ({ transform: [{ translateY: DROP(t.get()) * (height + 60 * k) }] }));
+  const s = (n: number) => n * k;
+  const g = s(34);
+  const house = (x: number, base: number, bw: number, roof: string) => (
+    <G key={x}>
+      <Rect x={x} y={base - bw * 0.8} width={bw} height={bw * 0.8} fill={Colors.cream} stroke={INK} strokeWidth={LINE} />
+      <Path d={`M${x - s(4)} ${base - bw * 0.8 + 1} L${x + bw / 2} ${base - bw * 1.45} L${x + bw + s(4)} ${base - bw * 0.8 + 1} Z`} fill={roof} stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
+      <Rect x={x + bw * 0.36} y={base - bw * 0.42} width={bw * 0.28} height={bw * 0.42} fill="#E3A35E" stroke={INK} strokeWidth={2} />
+    </G>
+  );
+  const tree = (x: number, base: number, r: number) => (
+    <G key={`t${x}`}>
+      <Rect x={x - s(2.5)} y={base - r * 1.3} width={s(5)} height={r * 1.3} fill="#B9773F" stroke={INK} strokeWidth={2} />
+      <Circle cx={x} cy={base - r * 1.5} r={r} fill="#5CBF8A" stroke={INK} strokeWidth={LINE} />
+      <Circle cx={x - r * 0.35} cy={base - r * 1.8} r={r * 0.28} fill="#FFFFFF" opacity={0.35} />
+    </G>
+  );
+  return (
+    <>
+      <Layer style={[at(0, top - s(26), w, height + s(26)), back]}>
+        <Svg width={w} height={height + s(26)}>
+          <Path d={`M-4 ${s(40)} C${w * 0.2} ${s(6)} ${w * 0.42} ${s(10)} ${w * 0.6} ${s(30)} C${w * 0.75} ${s(12)} ${w * 0.9} ${s(8)} ${w + 4} ${s(22)} V${height + s(30)} H-4 Z`} fill="#B5E3C2" stroke={INK} strokeWidth={LINE} />
+          {tree(w * 0.48, s(28), s(9))}
+          {tree(w * 0.86, s(20), s(8))}
+        </Svg>
+      </Layer>
+      <Layer style={[at(0, top, w, height), front]}>
+        <Svg width={w} height={height}>
+          <Path d={`M-4 ${g} C${w * 0.25} ${g - s(26)} ${w * 0.62} ${g - s(26)} ${w + 4} ${g} V${height + 4} H-4 Z`} fill="#8FD3A8" stroke={INK} strokeWidth={LINE} />
+          <Path d={`M${w * 0.32} ${height} C${w * 0.38} ${g + s(40)} ${w * 0.5} ${g + s(10)} ${w * 0.56} ${g - s(16)}`} fill="none" stroke="#F6E7C1" strokeWidth={s(10)} strokeLinecap="round" />
+          {house(w * 0.1, g - s(10), s(32), '#F28CB1')}
+          {house(w * 0.7, g - s(13), s(36), '#8FA6DC')}
+          {tree(w * 0.3, g - s(15), s(10))}
+          {tree(w * 0.9, g - s(4), s(9))}
+          {house(w * 0.46, g - s(19), s(24), '#FF7A59')}
+        </Svg>
+      </Layer>
+    </>
+  );
+}
+
+/** 열기구: 아래에서 떠올라(2.2초) 꼭대기를 축으로 살랑 흔들려요. 팔로로는 바구니 위 */
+function Balloon({ rise, sway, left, top, bk, lift }: { rise: SharedValue<number>; sway: SharedValue<number>; left: number; top: number; bk: number; lift: number }) {
+  const upA = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - UP(rise.get())) * lift * 0.8 }] }));
+  const swayA = useAnimatedStyle(() => {
+    const s = Math.sin(sway.get() * Math.PI * 2);
+    return { transform: [{ translateY: -6 * bk * (0.5 - 0.5 * Math.cos(sway.get() * Math.PI * 2)) }, { rotate: `${3 * s}deg` }] };
+  });
+  const W = BW * bk;
+  const H = BH * bk;
+  const art = useMemo(() => <BalloonArt w={W} h={H} />, [W, H]);
+  const riderW = 72 * bk;
+  return (
+    <Layer style={[at(left, top, W, H), upA]}>
+      <Layer style={[StyleSheet.absoluteFill, styles.topOrigin, swayA]}>
+        {art}
+        {/* 바구니 테 위에 앉아요 (줄은 팔로로 뒤로 지나가요) */}
+        <HeroImg hero="lash" w={riderW} style={at(80 * bk - riderW / 2, 240 * bk - riderW * 0.72 + 3 * bk)} />
+      </Layer>
+    </Layer>
+  );
+}
+
+function BalloonArt({ w, h }: { w: number; h: number }) {
+  return (
+    <Svg width={w} height={h} viewBox={`0 0 ${BW} ${BH}`}>
+      <Defs>
+        <ClipPath id="balloonEnv">
+          <Path d={ENVELOPE} />
+        </ClipPath>
+        <RadialGradient id="balloonShade" cx="36%" cy="30%" r="72%">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.38} />
+          <Stop offset="0.42" stopColor="#FFFFFF" stopOpacity={0} />
+          <Stop offset="1" stopColor={INK} stopOpacity={0.34} />
+        </RadialGradient>
+        <LinearGradient id="basketWood" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#EDB46E" />
+          <Stop offset="1" stopColor="#D48F48" />
+        </LinearGradient>
+      </Defs>
+      {/* 줄 네 가닥 (목 → 바구니) */}
+      <Path d="M66 188 L57 238 M94 188 L103 238 M74 188 L72 238 M86 188 L88 238" stroke={INK} strokeWidth={2} strokeLinecap="round" />
+      {/* 풍선 천: 일곱 폭 줄무늬 + 그늘 + 반짝 */}
+      <G clipPath="url(#balloonEnv)">
+        {GORES.map((g) => (
+          <Path key={g.d} d={g.d} fill={g.c} />
+        ))}
+        {SEAMS.map((d) => (
+          <Path key={d} d={d} fill="none" stroke={INK} strokeWidth={1.6} opacity={0.5} />
+        ))}
+        <Rect x={0} y={0} width={BW} height={180} fill="url(#balloonShade)" />
+        <Path d="M0 150 C40 160 120 160 160 150 L160 180 L0 180 Z" fill={INK} opacity={0.12} />
+      </G>
+      <Path d={ENVELOPE} fill="none" stroke={INK} strokeWidth={2.8} strokeLinejoin="round" />
+      <Path d="M36 46 C38 32 48 20 60 15" fill="none" stroke="#FFFFFF" strokeWidth={6} strokeLinecap="round" opacity={0.75} />
+      <Ellipse cx={33} cy={58} rx={3.2} ry={4.5} fill="#FFFFFF" opacity={0.75} />
+      {/* 치마 (목 아래 천) */}
+      <Path d="M62 175 L98 175 L94 190 L66 190 Z" fill={Colors.purple} stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
+      {/* 바구니: 테 + 엮은 줄 */}
+      <Path d="M56 240 H104 L100 266 Q99 270 95 270 H65 Q61 270 60 266 Z" fill="url(#basketWood)" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
+      <Path d="M67 244 V268 M76 244 V269 M85 244 V269 M94 244 V268 M58 255 H102" stroke={INK} strokeWidth={1.4} opacity={0.28} />
+      <Rect x={52} y={235} width={56} height={9} rx={4} fill="#B9773F" stroke={INK} strokeWidth={LINE} />
+    </Svg>
+  );
+}
+
+const styles = StyleSheet.create({
+  topOrigin: { transformOrigin: '50% 0%' },
+});

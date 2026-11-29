@@ -71,6 +71,7 @@ export function useStepFinish(ctx: StepCtx) {
       zone: ctx.step.stage,
       title: unitDone ? `${ctx.unit}회 완료!` : stageDone ? `${STAGE_KO[ctx.step.stage]} 완료!` : `${ctx.step.t} 완료!`,
       color: STUDY_LEVELS.find((L) => L.lv === ctx.lv)?.c,
+      lv: ctx.lv,
       sub: unitDone ? `${all.length}단계를 다 했어요` : stageDone && nx ? `다음은 ${STAGE_KO[nx.stage]} · ${nx.t}` : undefined,
       nextPoints: nx?.xp,
       where: buildWhere(all, (id) => isDone(stepKey(ctx.lv, ctx.unit, id)), ctx.step.id, ctx.step.t),

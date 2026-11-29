@@ -57,6 +57,8 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
         unitComplete: stamp,
         tier: stamp ? 'session' : 'step',
         title: stamp ? '장면 연습 완료!' : `${step.t} 완료!`,
+        // 장면 연습: 단계 완료는 보라 칸 · 다 끝내면 종이비행기 장면
+        scene: true,
         sub: stamp ? '지도에 도장이 찍혔어요' : undefined,
         nextPoints: nextStep?.xp,
         where: {

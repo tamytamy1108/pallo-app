@@ -244,6 +244,7 @@ export function StudyMap() {
       goalDone: Math.min(getTodayDone(), DAILY_GOAL),
       goalTotal: DAILY_GOAL,
       unitComplete: allNow,
+      lv: M.lv,
       tier: allNow ? 'session' : 'zone',
       zone: stage.key,
       title: allNow ? `${lesson}${M.lv >= 3 ? '회' : '과'} 통과!` : '테스트 통과!',

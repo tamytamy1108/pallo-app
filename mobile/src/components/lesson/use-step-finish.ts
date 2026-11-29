@@ -68,6 +68,7 @@ export function useStepFinish<S extends AnyStepDef>(lv: number, unit: number, st
         fast: score?.fast,
         title: unitDone ? `${unit}과 완료!` : stageDone ? `${STAGE_KO[step.stage]} 완료!` : `${step.t} 완료!`,
         color: STUDY_LEVELS.find((L) => L.lv === lv)?.c,
+        lv,
         sub: unitDone ? `${defs.length}단계를 다 했어요` : stageDone && next ? `다음은 ${STAGE_KO[next.stage]} · ${next.t}` : undefined,
         big: stageDone,
         unitComplete: unitDone,

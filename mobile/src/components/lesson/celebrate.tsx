@@ -26,9 +26,14 @@ import { haptic, sfx } from '@/lib/feedback';
 import { kfc } from '@/lib/motion';
 import { LayerModal } from '@/components/ui/sheet-stack';
 
+import { HERO, type HeroKey } from './celebrate/kit';
+import { SESSION_LOOK, SessionScene, sessionKindOf, type SessionKind } from './celebrate/session-scene';
+import { StepHero, stepLookOf, type StepMove } from './celebrate/step-hero';
+
 /**
  * 완료 등급 (docs 완료 화면 통일안). 위로 갈수록 화려해요.
- * step 단계 완료(칸 안 무대) · zone 구역 완료(예습 · 본학습 · 복습 · 화면 전체) · session 회차 완료(색종이) · level 레벨 완료(교재 레벨만 · 발판 점프)
+ * step 단계 완료(크림 화면 안 무대 칸 · 칸 색 · 팔로로 · 움직임이 레벨마다 달라요) · zone 구역 완료(예습 · 본학습 · 복습 · 화면 전체)
+ * session 회차 완료(레벨마다 다른 움직이는 장면 · 하늘 비행 · 열기구 · 관람차 · 롤러코스터 · 우주 · 장면 연습은 종이비행기) · level 레벨 완료(교재 레벨만 · 발판 점프)
  */
 export type CelebrateTier = 'step' | 'zone' | 'session' | 'level';
 /** 지금 어디 바 한 칸: 끝냄 · 지금(방금 끝낸 단계) · 안 함 · 건너뜀(테스트 통과) */
@@ -64,8 +69,12 @@ export type CelebrateResult = {
   zone?: Stage;
   /** 지금 어디 바 */
   where?: CelebrateWhere;
-  /** 단계 완료 화면 색 — 그 레벨 교재 색 (없으면 보라) */
+  /** 단계 완료 칸 색 — 그 레벨 교재 색 (lv 를 모를 때만 써요 · 없으면 보라) */
   color?: string;
+  /** 교재 레벨 (0~4) — 단계 완료 칸(색 · 팔로로 · 움직임)과 회차 완료 장면을 골라요 */
+  lv?: number;
+  /** 장면 연습(지도)에서 끝냈어요 — 단계 완료는 보라 칸 · 회차 완료는 종이비행기 장면 */
+  scene?: boolean;
   /** 보상 줄에 붙는 배지 이름 (레벨 완료: 'Lv.2 배지' → 'Lv.2' · 이름 '배지') */
   badge?: string;
 };
@@ -98,21 +107,32 @@ type Move = (typeof MOVES)[number];
 const RISE = Easing.bezier(0.2, 0.9, 0.3, 1.3);
 const CONFETTI = ['#FFE200', '#F28CB1', '#7FA7E8', '#5CBF8A', '#493087', '#FF7A59'];
 
-/** 무대 모양 (등급 · 구역마다) */
-type Look = { bg: string; text: string; light: string; purple: boolean; dark: boolean };
+/**
+ * 무대 모양 (등급 · 구역마다). sub: 제목 아래 한 줄 색 (없으면 text) · label: 보상 이름 색 (없으면 dark 에 따라)
+ * hero · move: 단계 완료 칸의 팔로로와 움직임 · scene: 회차 완료 장면
+ */
+type Look = { bg: string; text: string; light: string; purple: boolean; dark: boolean; sub?: string; label?: string; hero?: HeroKey; move?: StepMove; scene?: SessionKind };
 const ZONE_BG: Record<Stage, string> = { pre: Colors.yellow, main: '#F28CB1', post: '#9DC3EE' };
-function lookOf(tier: CelebrateTier, zone: Stage | undefined, color?: string): Look {
-  // 단계 완료: 화면 전체가 그 레벨 교재 색 (구역 완료와 같은 화면 · 색과 제목으로 구별)
-  if (tier === 'step') return { bg: color ?? Colors.purple, text: Colors.white, light: '#FFFFFF', purple: false, dark: true };
+function lookOf(tier: CelebrateTier, r: CelebrateResult): Look {
+  // 단계 완료: 크림 화면 안 무대 칸 — 칸은 그 레벨 교재 색, 팔로로 · 움직임도 레벨마다
+  if (tier === 'step') {
+    const s = stepLookOf(r.lv, r.scene, r.color);
+    return { bg: s.bg, text: s.text, light: '#FFFFFF', purple: false, dark: s.dark, label: s.dark ? 'rgba(255,255,255,0.8)' : '#3A3450', hero: s.hero, move: s.move };
+  }
   if (tier === 'level') return { bg: '#2A1D52', text: Colors.yellow, light: Colors.yellow, purple: false, dark: true };
-  if (tier === 'session') return { bg: '#F28CB1', text: Colors.ink, light: '#FFFFFF', purple: false, dark: false };
-  const bg = ZONE_BG[zone ?? 'pre'];
+  // 회차 완료: 화면 전체가 레벨마다 다른 움직이는 장면 (글자 색은 장면 밝기에 맞춰요)
+  if (tier === 'session') {
+    const kind = sessionKindOf(r.lv, r.scene);
+    const s = SESSION_LOOK[kind];
+    return { bg: s.bg, text: s.text, sub: s.sub, light: '#FFFFFF', purple: false, dark: s.dark, scene: kind };
+  }
+  const bg = ZONE_BG[r.zone ?? 'pre'];
   return { bg, text: Colors.ink, light: '#FFFFFF', purple: bg === Colors.yellow, dark: false };
 }
 
 /**
  * 완료(축하) 화면 — 무대 위 팔로 (docs 완료 화면 통일안 · 시안 3).
- * step: 크림 화면 안에 보라 무대 칸 · zone / session / level: 화면 전체가 무대. 글자(제목 · 한 줄 · 보상)는 무대 안 왼쪽 위 · 아래.
+ * step: 크림 화면 안에 레벨 색 무대 칸 · zone / level: 화면 전체가 무대 · session: 화면 전체가 움직이는 장면. 글자(제목 · 한 줄 · 보상)는 무대 안 왼쪽 위 · 아래.
  * 맨 위 '지금 어디 바', 아래 집 아이콘 + [이어서 하기]. 팡파르. props 는 바꾸지 않아요(늘리기만).
  */
 export function Celebrate({
@@ -134,9 +154,10 @@ export function Celebrate({
 }) {
   const insets = useSafeAreaInsets();
   const tier = tierOf(result);
-  const look = lookOf(tier, result.zone, result.color);
-  // 모든 등급이 화면 전체 무대 + 지금 어디 바 (단계 완료도 같아요)
-  const full = true;
+  const look = lookOf(tier, result);
+  // 단계 완료만 크림 화면 안 무대 칸 (지금 어디 바 없이) · 나머지는 화면 전체 + 지금 어디 바
+  const full = tier !== 'step';
+  const where = full ? result.where : undefined;
   const title = useMemo(() => {
     if (result.title) return result.title;
     const { correct, total } = result;
@@ -162,14 +183,16 @@ export function Celebrate({
   return (
     <LayerModal visible={visible} animationType="fade" onRequestClose={onHome} statusBarTranslucent>
       <View style={StyleSheet.flatten([styles.root, { backgroundColor: full ? look.bg : Colors.cream, paddingTop: 16 + insets.top, paddingBottom: 22 + insets.bottom }])}>
-        {result.where && full ? <WhereBar where={result.where} dark={full && look.dark} nowColor={full && look.bg === Colors.yellow ? Colors.white : Colors.yellow} /> : null}
+        {/* 회차 완료 장면: 화면 전체 뒤에. 위(바 · 제목 · 한 줄)와 아래(보상 · 버튼)는 비워 두고 그 사이에 주인공을 놓아요 */}
+        {look.scene ? <SessionScene kind={look.scene} top={insets.top + (where ? 60 : 16) + 92} bottom={insets.bottom + 22 + 59 + 12 + 72} /> : null}
+        {where ? <WhereBar where={where} dark={look.dark} nowColor={look.bg === Colors.yellow ? Colors.white : Colors.yellow} /> : null}
         <StageView tier={tier} look={look} full={full} topInset={16 + insets.top}>
           <Rise delay={380} style={styles.words}>
             <PText style={styles.title} color={look.text} accessibilityRole="header">
               {title}
             </PText>
             {sub ? (
-              <PText style={styles.sub} color={look.text}>
+              <PText style={styles.sub} color={look.sub ?? look.text}>
                 {sub}
               </PText>
             ) : null}
@@ -287,7 +310,7 @@ function Rewards({ result, look }: { result: CelebrateResult; look: Look }) {
   const gd = Math.min(result.goalDone, result.goalTotal);
   const full = result.goalTotal > 0 && gd >= result.goalTotal;
   const numC = look.dark ? Colors.white : Colors.ink;
-  const subC = look.dark ? '#C9BDF0' : '#3A3450';
+  const subC = look.label ?? (look.dark ? '#C9BDF0' : '#3A3450');
   const hi = look.dark ? 'rgba(255,226,0,0.5)' : look.bg === Colors.yellow ? Colors.white : Colors.yellow;
   const soft = look.dark ? 'rgba(255,255,255,0.22)' : 'rgba(30,26,43,0.14)';
   // 숫자는 0부터 차오르고, 오늘 목표는 다 차면 '달성!'으로 바뀌어요
@@ -351,6 +374,12 @@ function useCount(to: number, delay: number, dur: number) {
  * step 은 테두리 있는 칸, 그 밖은 화면 전체(조명은 화면 맨 위부터).
  */
 function StageView({ tier, look, full, topInset, children }: { tier: CelebrateTier; look: Look; full: boolean; topInset: number; children: ReactNode }) {
+  // 회차 완료는 장면(SessionScene)이 화면 전체에 그려져 있어요 — 여기선 글자만
+  if (look.scene) return <View style={styles.stage}>{children}</View>;
+  return <StageBox tier={tier} look={look} full={full} topInset={topInset}>{children}</StageBox>;
+}
+
+function StageBox({ tier, look, full, topInset, children }: { tier: CelebrateTier; look: Look; full: boolean; topInset: number; children: ReactNode }) {
   const [box, setBox] = useState<{ w: number; h: number; y: number } | null>(null);
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height, y } = e.nativeEvent.layout;
@@ -366,7 +395,7 @@ function StageView({ tier, look, full, topInset, children }: { tier: CelebrateTi
     <View style={[styles.stage, !full && [styles.stageCard, { backgroundColor: look.bg }]]} onLayout={onLayout}>
       {box ? (
         <>
-          <SpotLight style={{ position: 'absolute', left: (box.w - lw) / 2, top: lightTop, width: lw, height: lh }}>
+          <SpotLight sway={!full} style={{ position: 'absolute', left: (box.w - lw) / 2, top: lightTop, width: lw, height: lh }}>
           <Svg pointerEvents="none" width={lw} height={lh} viewBox="0 0 100 100" preserveAspectRatio="none">
             <Defs>
               <LinearGradient id="stageLight" x1="0" y1="0" x2="0" y2="1">
@@ -382,7 +411,7 @@ function StageView({ tier, look, full, topInset, children }: { tier: CelebrateTi
           ) : (
             <Floor look={look} box={box} floorY={floorY} card={!full} />
           )}
-          {tier === 'session' || tier === 'level' ? <Confetti big /> : tier === 'zone' ? <Confetti big={false} /> : null}
+          {tier === 'level' ? <Confetti big /> : tier === 'zone' ? <Confetti big={false} /> : null}
           <Performer tier={tier} look={look} box={box} floorY={floorY} charW={charW} />
         </>
       ) : null}
@@ -409,23 +438,26 @@ function Floor({ look, box, floorY, card }: { look: Look; box: { w: number; h: n
   );
 }
 
-/** 조명: 탁 켜진 뒤(0.5초) 숨 쉬듯 살짝 밝아졌다 어두워져요 */
-function SpotLight({ style, children }: { style: ViewStyle; children: ReactNode }) {
+/** 조명: 탁 켜진 뒤(0.5초) 숨 쉬듯 살짝 밝아졌다 어두워져요. sway 면 닉네임 무대 조명처럼 위를 축으로 천천히 좌우로 (2.8초) */
+function SpotLight({ style, sway = false, children }: { style: ViewStyle; sway?: boolean; children: ReactNode }) {
   const still = useReducedMotion();
   const on = useSharedValue(still ? 1 : 0);
   const pulse = useSharedValue(0);
+  const swing = useSharedValue(0.5);
   useEffect(() => {
     if (still) return;
     on.set(withDelay(120, withSequence(withTiming(0.55, { duration: 90 }), withTiming(0.25, { duration: 90 }), withTiming(1, { duration: 320 }))));
     pulse.set(withDelay(900, withRepeat(withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.sin) }), -1, true)));
+    if (sway) swing.set(withRepeat(withTiming(1, { duration: 2800, easing: Easing.inOut(Easing.ease) }), -1, true));
     return () => {
       cancelAnimation(on);
       cancelAnimation(pulse);
+      cancelAnimation(swing);
     };
-  }, [still, on, pulse]);
-  const a = useAnimatedStyle(() => ({ opacity: on.get() * (1 - 0.18 * pulse.get()) }));
+  }, [still, sway, on, pulse, swing]);
+  const a = useAnimatedStyle(() => ({ opacity: on.get() * (1 - 0.18 * pulse.get()), transform: [{ rotate: `${-3 + 6 * swing.get()}deg` }] }));
   return (
-    <Animated.View pointerEvents="none" style={[style, a]}>
+    <Animated.View pointerEvents="none" style={[style, styles.topOrigin, a]}>
       {children}
     </Animated.View>
   );
@@ -443,55 +475,22 @@ function Pills({ box, floorY }: { box: { w: number; h: number }; floorY: number 
   );
 }
 
-/** 팔로: step 은 제자리 통통 · zone / session 은 춤 · level 은 발판 사이를 뛰어다녀요 */
+/** 팔로: step 은 레벨마다 다른 팔로로 · 움직임(StepHero) · zone 은 춤 · level 은 발판 사이를 뛰어다녀요 */
 function Performer({ tier, look, box, floorY, charW }: { tier: CelebrateTier; look: Look; box: { w: number; h: number }; floorY: number; charW: number }) {
   const still = useReducedMotion();
   const poses = look.purple ? PURPLE_POSES : YELLOW_POSES;
+  const left = (box.w - charW) / 2;
+  if (tier === 'step') {
+    const hero = look.hero ?? 'upright';
+    return <StepHero hero={hero} move={look.move ?? 'drop'} burst={!!look.move} left={left} top={floorY - charW * HERO[hero].ratio + 4} w={charW} />;
+  }
   const charH = charW * 0.72;
   const top = floorY - charH + (tier === 'level' ? -4 : 4);
-  const left = (box.w - charW) / 2;
   if (tier === 'level') return <Hopper src={poses[0]} left={left} top={top} w={charW} h={charH} span={box.w * 0.32} still={still} />;
-  if (tier === 'step') return <Bob src={poses[0]} left={left} top={top} w={charW} h={charH} still={still} />;
   return <DanceFloor poses={poses} left={left} top={top} w={charW} h={charH} still={still} />;
 }
 
-/** 제자리에서 통통 (1.4초마다) */
-function Bob({ src, left, top, w, h, still }: { src: number; left: number; top: number; w: number; h: number; still: boolean }) {
-  const p = useSharedValue(0);
-  // 들어올 때: 위에서 톡 떨어져 납작하게 착지한 뒤 통통
-  const drop = useSharedValue(still ? 1 : 0);
-  useEffect(() => {
-    if (still) return;
-    drop.set(withDelay(250, withTiming(1, { duration: 650, easing: Easing.linear })));
-    p.set(withDelay(1100, withRepeat(withTiming(1, { duration: 1400, easing: Easing.linear }), -1, false)));
-    return () => {
-      cancelAnimation(p);
-      cancelAnimation(drop);
-    };
-  }, [still, p, drop]);
-  const a = useAnimatedStyle(() => {
-    const t = p.get();
-    const d = drop.get();
-    const dy = kfc(d, [0, 55, 75, 100], [-h * 1.6, 0, 0, 0], DROP_EASE);
-    const sx = kfc(d, [0, 55, 68, 84, 100], [0.9, 1.16, 0.95, 1.03, 1], BOB_EASE);
-    const sy = kfc(d, [0, 55, 68, 84, 100], [1.1, 0.82, 1.06, 0.98, 1], BOB_EASE);
-    return {
-      opacity: Math.min(1, d * 4),
-      transform: [
-        { translateY: dy + kfc(t, [0, 30, 55, 70, 100], [0, -h * 0.16, 0, 0, 0], BOB_EASE) },
-        { scaleX: sx * kfc(t, [0, 55, 62, 70, 100], [1, 1, 1.07, 1, 1], BOB_EASE) },
-        { scaleY: sy * kfc(t, [0, 55, 62, 70, 100], [1, 1, 0.92, 1, 1], BOB_EASE) },
-      ],
-    };
-  });
-  return (
-    <Animated.View pointerEvents="none" style={[styles.performer, { left, top, width: w, height: h }, a]}>
-      <Image source={src} style={styles.fill} contentFit="contain" />
-    </Animated.View>
-  );
-}
 const BOB_EASE = Easing.bezierFn(0.42, 0, 0.58, 1);
-const DROP_EASE = Easing.bezierFn(0.55, 0, 0.9, 0.6);
 
 /** 발판 세 개 사이를 왼쪽 → 가운데 → 오른쪽 → 돌아서 다시 (3.2초) */
 function Hopper({ src, left, top, w, h, span, still }: { src: number; left: number; top: number; w: number; h: number; span: number; still: boolean }) {
@@ -720,6 +719,7 @@ const styles = StyleSheet.create({
   whereNote: { fontFamily: Font.body700, fontSize: 12, lineHeight: 16 },
   pill: { position: 'absolute', height: 18, borderRadius: 9, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.white },
   performer: { position: 'absolute', zIndex: 2, transformOrigin: '50% 100%' },
+  topOrigin: { transformOrigin: '50% 0%' },
   charBox: { width: '100%', height: '100%', transformOrigin: '50% 100%' },
   acts: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 10 },
   home: { width: 54, height: 59, borderRadius: 27, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 7.5, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },

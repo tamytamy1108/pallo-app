@@ -1,0 +1,238 @@
+import { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import Svg, { Circle, Defs, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+
+import { Colors } from '@/constants/theme';
+import { kf } from '@/lib/motion';
+
+import { at, buildTrack, Cloud, HeroImg, HERO, INK, Layer, LINE, rng, trackAt, useClock, useFrame, type SceneBox } from './kit';
+
+/** 언덕 하나 넘고 · 고리 한 바퀴 · 화면 밖으로 (시안 좌표 · 땅 높이 300) */
+const TRACK_D = 'M -70 300 L 10 300 C 52 300 72 120 128 120 C 184 120 182 300 226 300 C 272 300 336 292 336 232 C 336 168 240 168 240 232 C 240 292 304 300 430 300';
+const FLAGS = ['#FFE200', '#F28CB1', '#8FA6DC', '#5CBF8A'];
+const CONFETTI = ['#FFE200', '#F28CB1', '#7FA7E8', '#5CBF8A', '#493087', '#FF7A59'];
+/** 한 바퀴 5초 중 앞 88% 동안 달리고, 나머지는 화면 밖에서 쉬어요 */
+const RIDE = 0.88;
+
+/**
+ * 롤러코스터 (Lv.3 회차 완료): 맑은 하늘 · 초록 언덕 · 삼각 깃발 줄.
+ * 팔로로를 태운 차가 언덕을 넘고(꼭대기에선 느리게 · 내리막은 빠르게) 고리를 한 바퀴 돌아 계속 달려요. 처음에 색종이 팡.
+ */
+export function CoasterScene({ box }: { box: SceneBox }) {
+  const { w, h } = box;
+  const F = useFrame(box);
+  const { S, X, Y } = F;
+  const groundY = Y(316);
+
+  const track = useMemo(() => {
+    const map = (p: [number, number]): [number, number] => [X(p[0]), Y(p[1])];
+    const top = Y(120);
+    // 높은 곳일수록 느리게 (에너지 보존 흉내 · 꼭대기에서도 멈추진 않아요)
+    return buildTrack(TRACK_D, map, 220, (_x, y) => Math.sqrt(46 * F.k + (y - top)));
+  }, [F, X, Y]);
+  // 움직임 줄이기: 언덕 꼭대기에 멈춘 장면
+  const crest = useMemo(() => {
+    let best = 0;
+    track.y.forEach((y, i) => {
+      if (track.x[i] < X(230) && y < track.y[best]) best = i;
+    });
+    return (best / (track.x.length - 1)) * RIDE;
+  }, [track, X]);
+  const ride = useClock(5000, { delay: 300, rest: crest });
+  const drift = useClock(46000, { rest: 0 });
+  const flutter = useClock(2600, { rest: 0 });
+  const pop = useClock(2200, { delay: 250, loop: false, rest: 1 });
+
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id="clearBg" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#86B3EC" />
+            <Stop offset="0.6" stopColor="#CDE0F7" />
+            <Stop offset="1" stopColor="#EEF4FC" />
+          </LinearGradient>
+          <RadialGradient id="clearSun" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#FFF6B0" stopOpacity={0.8} />
+            <Stop offset="1" stopColor="#FFF6B0" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={0} y={0} width={w} height={h} fill="url(#clearBg)" />
+        <Circle cx={X(318)} cy={Y(66)} r={S(54)} fill="url(#clearSun)" />
+        <Circle cx={X(318)} cy={Y(66)} r={S(20)} fill={Colors.yellow} stroke={INK} strokeWidth={LINE} />
+      </Svg>
+
+      <Drift t={drift} w={w} top={Y(70)} k={F.k} />
+      <Bunting t={flutter} w={w} top={Y(4)} k={F.k} />
+
+      <Hills w={w} h={h} groundY={groundY} k={F.k} X={X} Y={Y} />
+      <Rails track={track} w={w} h={h} groundY={groundY} k={F.k} X={X} />
+      <Car t={ride} track={track} k={F.k} />
+      <Confetti t={pop} x={X(180)} y={Y(318)} k={F.k} />
+    </View>
+  );
+}
+
+/** 구름 두 조각이 아주 천천히 왼쪽으로 */
+function Drift({ t, w, top, k }: { t: SharedValue<number>; w: number; top: number; k: number }) {
+  const a = useAnimatedStyle(() => ({ transform: [{ translateX: -w * t.get() }] }));
+  return (
+    <Layer style={[at(0, top, w, 70 * k), a]}>
+      {[-1, 0, 1].flatMap((o) => [
+        <Cloud key={`a${o}`} w={86 * k} style={at(w * 0.08 + o * w, 0)} />,
+        <Cloud key={`b${o}`} w={62 * k} style={at(w * 0.58 + o * w, 34 * k)} />,
+      ])}
+    </Layer>
+  );
+}
+
+/** 삼각 깃발 줄 (가운데가 처진 줄 · 바람에 살랑) */
+function Bunting({ t, w, top, k }: { t: SharedValue<number>; w: number; top: number; k: number }) {
+  const a = useAnimatedStyle(() => ({ transform: [{ rotate: `${Math.sin(t.get() * Math.PI * 2) * 1.2}deg` }, { translateY: Math.sin(t.get() * Math.PI * 4) * 1.5 * k }] }));
+  const art = useMemo(() => {
+    const sag = 20 * k;
+    const yAt = (x: number) => 6 * k + sag * 4 * (x / w) * (1 - x / w);
+    const n = 11;
+    const flags = Array.from({ length: n }, (_, i) => {
+      const x0 = ((i + 0.25) / n) * w;
+      const x1 = ((i + 0.85) / n) * w;
+      const y0 = yAt(x0);
+      const y1 = yAt(x1);
+      const mx = (x0 + x1) / 2;
+      return { d: `M${x0} ${y0} L${x1} ${y1} L${mx} ${(y0 + y1) / 2 + 20 * k} Z`, c: FLAGS[i % 4] };
+    });
+    return (
+      <Svg width={w} height={50 * k}>
+        <Path d={`M-4 ${6 * k} Q${w / 2} ${6 * k + sag * 2} ${w + 4} ${6 * k}`} fill="none" stroke={INK} strokeWidth={2} />
+        {flags.map((f, i) => (
+          <Path key={i} d={f.d} fill={f.c} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+        ))}
+      </Svg>
+    );
+  }, [w, k]);
+  return <Layer style={[at(0, top, w, 50 * k), styles.topOrigin, a]}>{art}</Layer>;
+}
+
+function Hills({ w, h, groundY, k, X, Y }: { w: number; h: number; groundY: number; k: number; X: (x: number) => number; Y: (y: number) => number }) {
+  const tree = (x: number, base: number, r: number) => (
+    <G key={x}>
+      <Rect x={x - 2.5 * k} y={base - r * 1.2} width={5 * k} height={r * 1.2} fill="#B9773F" stroke={INK} strokeWidth={1.8} />
+      <Circle cx={x} cy={base - r * 1.5} r={r} fill="#5CBF8A" stroke={INK} strokeWidth={2.2} />
+      <Circle cx={x - r * 0.35} cy={base - r * 1.85} r={r * 0.28} fill="#FFFFFF" opacity={0.35} />
+    </G>
+  );
+  return (
+    <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Path d={`M-4 ${Y(250)} C${X(40)} ${Y(206)} ${X(120)} ${Y(214)} ${X(176)} ${Y(246)} C${X(230)} ${Y(206)} ${X(320)} ${Y(198)} ${w + 4} ${Y(236)} V${h + 4} H-4 Z`} fill="#B5E3C2" stroke={INK} strokeWidth={LINE} />
+      {tree(X(26), Y(236), 9 * k)}
+      {tree(X(204), Y(232), 8 * k)}
+      {tree(X(350), Y(226), 10 * k)}
+      <Path d={`M-4 ${groundY} C${w * 0.3} ${groundY - 10 * k} ${w * 0.7} ${groundY - 10 * k} ${w + 4} ${groundY} V${h + 4} H-4 Z`} fill="#8FD3A8" stroke={INK} strokeWidth={LINE} />
+    </Svg>
+  );
+}
+
+/** 레일: 받침 기둥(엇갈린 버팀대) · 침목 · 테두리 있는 두꺼운 레일 + 반짝 줄 */
+function Rails({ track, w, h, groundY, k, X }: { track: ReturnType<typeof buildTrack>; w: number; h: number; groundY: number; k: number; X: (x: number) => number }) {
+  return useMemo(() => {
+    // 언덕 아래 기둥: 그 x 에서 레일 높이를 찾아 땅까지
+    const yAt = (x: number) => {
+      let best = 0;
+      track.x.forEach((tx, i) => {
+        if (tx < X(232) && Math.abs(tx - x) < Math.abs(track.x[best] - x)) best = i;
+      });
+      return track.y[best];
+    };
+    const posts = [44, 66, 90, 112, 128, 146, 168, 190].map((x) => ({ x: X(x), y: yAt(X(x)) + 5 * k }));
+    let braces = '';
+    for (let i = 0; i < posts.length - 1; i++) {
+      const a = posts[i];
+      const b = posts[i + 1];
+      braces += `M${a.x} ${a.y + 4 * k} L${b.x} ${groundY} M${b.x} ${b.y + 4 * k} L${a.x} ${groundY} `;
+    }
+    return (
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Path d={braces} stroke={INK} strokeWidth={1.4} opacity={0.35} />
+        {posts.map((p) => (
+          <G key={p.x}>
+            <Line x1={p.x} y1={p.y} x2={p.x} y2={groundY + 3} stroke={INK} strokeWidth={5 * k} />
+            <Line x1={p.x} y1={p.y} x2={p.x} y2={groundY + 3} stroke={Colors.cream} strokeWidth={2 * k} />
+          </G>
+        ))}
+        <Path d={track.d} fill="none" stroke={INK} strokeWidth={15 * k} strokeDasharray={`${2.5 * k} ${9 * k}`} opacity={0.55} />
+        <Path d={track.d} fill="none" stroke={INK} strokeWidth={10.5 * k} strokeLinecap="round" strokeLinejoin="round" />
+        <Path d={track.d} fill="none" stroke="#FF7A59" strokeWidth={6 * k} strokeLinecap="round" strokeLinejoin="round" />
+        <Path d={track.d} fill="none" stroke="#FFFFFF" strokeWidth={1.4 * k} strokeLinecap="round" opacity={0.6} />
+      </Svg>
+    );
+  }, [track, w, h, groundY, k, X]);
+}
+
+/** 코스터 차: 길 위 점에 바퀴 밑을 대고 진행 방향으로 기울어요 (고리에선 거꾸로 돌아요) */
+function Car({ t, track, k }: { t: SharedValue<number>; track: ReturnType<typeof buildTrack>; k: number }) {
+  const cw = 66 * k;
+  const ch = 58 * k;
+  const xs = track.x;
+  const ys = track.y;
+  const as = track.a;
+  const a = useAnimatedStyle(() => {
+    const p = Math.min(1, t.get() / RIDE);
+    const q = trackAt(xs, ys, as, p);
+    return {
+      opacity: t.get() > RIDE ? 0 : 1,
+      transform: [{ translateX: q.x - cw / 2 }, { translateY: q.y - ch }, { rotate: `${q.a}rad` }, { translateY: -4.5 * k }],
+    };
+  });
+  const riderW = 48 * k;
+  return (
+    <Layer style={[at(0, 0, cw, ch), styles.bottomOrigin, a]}>
+      <Svg width={cw} height={ch} viewBox="0 0 66 58">
+        <Circle cx={17} cy={50} r={6.5} fill={INK} />
+        <Circle cx={17} cy={50} r={2.4} fill={Colors.cream} />
+        <Circle cx={49} cy={50} r={6.5} fill={INK} />
+        <Circle cx={49} cy={50} r={2.4} fill={Colors.cream} />
+        <Path d="M4 33 Q4 28 9 28 L50 28 Q61 28 63 38 L61.5 43 Q60.5 46 57 46 L9 46 Q4 46 4 41 Z" fill="#F28CB1" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
+        <Path d="M9 38 L57 38" stroke={Colors.yellow} strokeWidth={3} strokeLinecap="round" />
+        <Circle cx={55} cy={33.5} r={2.6} fill={Colors.yellow} stroke={INK} strokeWidth={1.4} />
+      </Svg>
+      <HeroImg hero="green" w={riderW} style={at(8 * k, 31 * k - riderW * HERO.green.ratio)} />
+    </Layer>
+  );
+}
+
+/** 처음 한 번 색종이 팡 (가운데 아래에서 위로 터져 떨어져요) */
+function Confetti({ t, x, y, k }: { t: SharedValue<number>; x: number; y: number; k: number }) {
+  const bits = useMemo(() => {
+    const r = rng(19);
+    return Array.from({ length: 26 }, () => {
+      const dot = r() < 0.3;
+      return { vx: (r() - 0.5) * 320 * k, vy: -(150 + r() * 220) * k, w: dot ? 8 : 6 + r() * 6, h: dot ? 8 : 4 + r() * 3, dot, c: CONFETTI[Math.floor(r() * 6)], spin: (r() - 0.5) * 900 };
+    });
+  }, [k]);
+  return (
+    <>
+      {bits.map((b, i) => (
+        <Bit key={i} t={t} x={x} y={y} b={b} />
+      ))}
+    </>
+  );
+}
+
+function Bit({ t, x, y, b }: { t: SharedValue<number>; x: number; y: number; b: { vx: number; vy: number; w: number; h: number; dot: boolean; c: string; spin: number } }) {
+  const a = useAnimatedStyle(() => {
+    const p = t.get();
+    const s = p * 2.2;
+    return {
+      opacity: p >= 1 ? 0 : kf(p, [0, 4, 75, 100], [0, 1, 1, 0]),
+      transform: [{ translateX: x + b.vx * s * 0.9 }, { translateY: y + b.vy * s + 260 * s * s }, { rotate: `${b.spin * p}deg` }],
+    };
+  });
+  return <Layer style={[at(-b.w / 2, -b.h / 2, b.w, b.h), styles.bit, { backgroundColor: b.c, borderRadius: b.dot ? b.h / 2 : 1 }, a]} />;
+}
+
+const styles = StyleSheet.create({
+  topOrigin: { transformOrigin: '50% 0%' },
+  bottomOrigin: { transformOrigin: '50% 100%' },
+  bit: { borderWidth: 1, borderColor: INK },
+});

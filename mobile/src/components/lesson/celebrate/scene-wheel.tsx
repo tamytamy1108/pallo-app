@@ -1,0 +1,301 @@
+import { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Easing, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import Svg, { Circle, Defs, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+
+import { Colors } from '@/constants/theme';
+import { kf } from '@/lib/motion';
+
+import { at, HeroImg, INK, Layer, LINE, rng, Twinkle, useClock, useFrame, type SceneBox } from './kit';
+
+const CREAM = Colors.cream;
+const BULB = ['#FFE200', '#F28CB1', '#8FA6DC', '#5CBF8A'];
+const OUT = Easing.bezierFn(0.16, 1, 0.3, 1);
+/** 한 바퀴 32초 · 큰 칸(팔로로)은 왼쪽 위에서 시작해 6초쯤 맨 위에 와요 */
+const TURN_MS = 32000;
+const START_DEG = -66;
+const N = 8;
+
+/**
+ * 관람차 (Lv.2 회차 완료): 보라 → 분홍 밤하늘에 별이 깜빡이고 불꽃이 피어올라요.
+ * 관람차가 천천히 돌고 곤돌라는 늘 수평으로 매달려 살랑, 팔로로는 큰 곤돌라에 타 있어요. 바닥엔 번갈아 깜빡이는 줄 전구.
+ */
+export function WheelScene({ box }: { box: SceneBox }) {
+  const { w, h } = box;
+  const F = useFrame(box);
+  const { S, X, Y } = F;
+  const turn = useClock(TURN_MS, { rest: -START_DEG / 360 });
+  const tw = useClock(2400, { rest: 0 });
+  const fw = useClock(3400, { rest: 0.4 });
+  const blink = useClock(1000, { rest: 0 });
+
+  const cx = X(180);
+  const cy = Y(162);
+  const R = S(122);
+  const groundTop = Y(352);
+  const stars = useMemo(() => {
+    const r = rng(5);
+    return Array.from({ length: 38 }, () => ({ x: r() * w, y: r() * groundTop * 0.85, s: r() < 0.3 ? 1.8 : 1.1, o: 0.45 + r() * 0.5 }));
+  }, [w, groundTop]);
+
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id="nightBg" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#211C45" />
+            <Stop offset="0.48" stopColor="#4C3F86" />
+            <Stop offset="0.8" stopColor="#B676A8" />
+            <Stop offset="1" stopColor="#E792B4" />
+          </LinearGradient>
+          <RadialGradient id="wheelGlow" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#FFD6E6" stopOpacity={0.4} />
+            <Stop offset="0.6" stopColor="#F28CB1" stopOpacity={0.12} />
+            <Stop offset="1" stopColor="#F28CB1" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={0} y={0} width={w} height={h} fill="url(#nightBg)" />
+        {stars.map((s, i) => (
+          <Circle key={i} cx={s.x} cy={s.y} r={s.s} fill="#FFFFFF" opacity={s.o} />
+        ))}
+        <Circle cx={cx} cy={cy} r={R * 1.5} fill="url(#wheelGlow)" />
+      </Svg>
+
+      {[
+        [24, 36, 0],
+        [330, 70, 0.3],
+        [70, 250, 0.55],
+        [300, 230, 0.8],
+        [190, -6, 0.15],
+        [12, 160, 0.7],
+        [348, 160, 0.45],
+        [260, 10, 0.9],
+      ].map(([x, y, ph]) => (
+        <Twinkle key={`${x}-${y}`} t={tw} phase={ph} x={X(x)} y={Y(y)} size={S(ph > 0.5 ? 10 : 13)} color="#FFFFFF" />
+      ))}
+
+      {[
+        { x: 44, y: 40, c: '#FFE200', s: 44, ph: 0 },
+        { x: 318, y: 24, c: '#F28CB1', s: 50, ph: 0.28 },
+        { x: 306, y: 170, c: '#8FA6DC', s: 36, ph: 0.52 },
+        { x: 52, y: 178, c: '#5CBF8A', s: 32, ph: 0.76 },
+      ].map((f) => (
+        <Firework key={f.x} t={fw} phase={f.ph} x={X(f.x)} y={Y(f.y)} size={S(f.s)} rise={S(110)} color={f.c} />
+      ))}
+
+      {/* 다리 (돌지 않아요) */}
+      <Legs cx={cx} cy={cy} ground={groundTop} k={F.k} w={w} />
+      {/* 바퀴 (테 · 바큇살 · 전구 · 가운데 축) */}
+      <Wheel t={turn} cx={cx} cy={cy} R={R} k={F.k} />
+      {Array.from({ length: N }, (_, i) => (
+        <Gondola key={i} t={turn} i={i} cx={cx} cy={cy} R={R} k={F.k} />
+      ))}
+
+      <Ground t={blink} w={w} top={groundTop} height={h - groundTop} k={F.k} />
+    </View>
+  );
+}
+
+/** 불꽃 하나: 빛 한 점이 솟아오르다 → 열두 갈래로 퍼지며 사라져요 */
+function Firework({ t, phase, x, y, size, rise, color }: { t: SharedValue<number>; phase: number; x: number; y: number; size: number; rise: number; color: string }) {
+  const shot = useAnimatedStyle(() => {
+    const p = (t.get() + phase) % 1;
+    return { opacity: kf(p, [0, 4, 24, 26], [0, 1, 1, 0]), transform: [{ translateY: rise * (1 - OUT(Math.min(1, p / 0.25))) }] };
+  });
+  const burst = useAnimatedStyle(() => {
+    const p = (t.get() + phase) % 1;
+    const b = Math.min(1, Math.max(0, (p - 0.25) / 0.4));
+    return { opacity: p < 0.25 ? 0 : kf(b, [0, 10, 60, 100], [0, 1, 0.8, 0]), transform: [{ scale: 0.25 + 0.75 * OUT(b) }] };
+  });
+  const rays = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => {
+        const a = (i / 12) * Math.PI * 2;
+        const r0 = i % 2 ? 0.42 : 0.3;
+        const r1 = i % 2 ? 0.82 : 1;
+        return { x1: Math.cos(a) * r0, y1: Math.sin(a) * r0, x2: Math.cos(a) * r1, y2: Math.sin(a) * r1, dx: Math.cos(a) * (r1 + 0.13), dy: Math.sin(a) * (r1 + 0.13) };
+      }),
+    [],
+  );
+  const half = size;
+  return (
+    <>
+      <Layer style={[at(x - 2.5, y - 2.5, 5, 5), styles.shot, { backgroundColor: color }, shot]} />
+      <Layer style={[at(x - half, y - half, half * 2, half * 2), burst]}>
+        <Svg width={half * 2} height={half * 2} viewBox="-1.25 -1.25 2.5 2.5">
+          <Circle cx={0} cy={0} r={0.16} fill={color} opacity={0.9} />
+          {rays.map((r, i) => (
+            <G key={i}>
+              <Line x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} stroke={color} strokeWidth={0.09} strokeLinecap="round" />
+              <Circle cx={r.dx} cy={r.dy} r={0.055} fill="#FFFFFF" />
+            </G>
+          ))}
+        </Svg>
+      </Layer>
+    </>
+  );
+}
+
+function Legs({ cx, cy, ground, k, w }: { cx: number; cy: number; ground: number; k: number; w: number }) {
+  const spread = 92 * k;
+  const leg = (x: number) => {
+    // 축에서 땅까지 두께 있는 기둥 (크림 + 잉크 테두리)
+    const dx = x - cx;
+    const len = Math.hypot(dx, ground - cy);
+    const nx = ((ground - cy) / len) * 4.5 * k;
+    const ny = (-dx / len) * 4.5 * k;
+    return `M${cx + nx} ${cy + ny} L${x + nx} ${ground + 2} L${x - nx} ${ground + 2} L${cx - nx} ${cy - ny} Z`;
+  };
+  const midY = cy + (ground - cy) * 0.62;
+  const mid = (midY - cy) / (ground - cy);
+  return (
+    <Svg width={w} height={ground + 4} style={at(0, 0)} pointerEvents="none">
+      <Path d={leg(cx - spread)} fill={CREAM} stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
+      <Path d={leg(cx + spread)} fill={CREAM} stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
+      <Rect x={cx - spread * mid} y={midY - 3 * k} width={spread * mid * 2} height={6 * k} rx={3 * k} fill={CREAM} stroke={INK} strokeWidth={2} />
+      <Rect x={cx - spread - 18 * k} y={ground - 8 * k} width={(spread + 18 * k) * 2} height={12 * k} rx={5 * k} fill="#6A5AA6" stroke={INK} strokeWidth={LINE} />
+    </Svg>
+  );
+}
+
+function Wheel({ t, cx, cy, R, k }: { t: SharedValue<number>; cx: number; cy: number; R: number; k: number }) {
+  const a = useAnimatedStyle(() => ({ transform: [{ rotate: `${START_DEG + 360 * t.get()}deg` }] }));
+  const size = R * 2 + 24 * k;
+  const c = size / 2;
+  const art = useMemo(() => {
+    const ri = R * 0.8;
+    const spokes = Array.from({ length: 16 }, (_, i) => {
+      const an = (i / 16) * Math.PI * 2;
+      return { x: c + Math.sin(an) * R, y: c - Math.cos(an) * R };
+    });
+    // 바깥 테와 안 테 사이 지그재그 (트러스)
+    let truss = '';
+    for (let i = 0; i <= 32; i++) {
+      const an = (i / 32) * Math.PI * 2;
+      const r = i % 2 ? ri : R;
+      truss += `${i ? 'L' : 'M'}${(c + Math.sin(an) * r).toFixed(1)} ${(c - Math.cos(an) * r).toFixed(1)} `;
+    }
+    return (
+      <Svg width={size} height={size}>
+        {spokes.map((p, i) => (
+          <Line key={i} x1={c} y1={c} x2={p.x} y2={p.y} stroke={CREAM} strokeWidth={2.2 * k} opacity={0.92} />
+        ))}
+        <Path d={truss} fill="none" stroke={CREAM} strokeWidth={1.6 * k} opacity={0.7} strokeLinejoin="round" />
+        <Circle cx={c} cy={c} r={ri} fill="none" stroke={INK} strokeWidth={5 * k} />
+        <Circle cx={c} cy={c} r={ri} fill="none" stroke={CREAM} strokeWidth={2 * k} />
+        <Circle cx={c} cy={c} r={R} fill="none" stroke={INK} strokeWidth={9 * k} />
+        <Circle cx={c} cy={c} r={R} fill="none" stroke={CREAM} strokeWidth={4.5 * k} />
+        {spokes.map((p, i) => (
+          <Circle key={`b${i}`} cx={c + (p.x - c) * 0.9} cy={c + (p.y - c) * 0.9} r={3.2 * k} fill={BULB[i % 2 ? 1 : 0]} stroke={INK} strokeWidth={1.2 * k} />
+        ))}
+        <Circle cx={c} cy={c} r={16 * k} fill={Colors.yellow} stroke={INK} strokeWidth={LINE} />
+        <Circle cx={c} cy={c} r={6.5 * k} fill="#F28CB1" stroke={INK} strokeWidth={2} />
+      </Svg>
+    );
+  }, [R, c, k, size]);
+  return <Layer style={[at(cx - c, cy - c, size, size), a]}>{art}</Layer>;
+}
+
+/** 곤돌라 하나: 바퀴 테의 고리에 매달려 늘 수평 · 살짝 흔들려요. 0번이 팔로로가 탄 큰 곤돌라 */
+function Gondola({ t, i, cx, cy, R, k }: { t: SharedValue<number>; i: number; cx: number; cy: number; R: number; k: number }) {
+  const big = i === 0;
+  const gw = (big ? 70 : 40) * k;
+  const gh = (big ? 62 : 42) * k;
+  const color = BULB[i % 4];
+  const base = (i / N) * 360 + START_DEG;
+  const a = useAnimatedStyle(() => {
+    const deg = base + 360 * t.get();
+    const rad = (deg * Math.PI) / 180;
+    // 도는 방향 반대로 살짝 뒤처지며 흔들려요
+    const swing = Math.sin(t.get() * Math.PI * 2 * 9 + i) * 3.5;
+    return { transform: [{ translateX: cx + Math.sin(rad) * R - gw / 2 }, { translateY: cy - Math.cos(rad) * R - 3 * k }, { rotate: `${swing}deg` }] };
+  });
+  const riderW = 54 * k;
+  return (
+    <Layer style={[at(0, 0, gw, gh), styles.topOrigin, a]}>
+      <Cabin w={gw} h={gh} k={k} color={color} lit={!big} />
+      {big ? <HeroImg hero="pink" w={riderW} style={at((gw - riderW) / 2, gh - 13 * k - riderW * (332 / 520) + 2 * k)} /> : null}
+    </Layer>
+  );
+}
+
+function Cabin({ w, h, k, color, lit }: { w: number; h: number; k: number; color: string; lit: boolean }) {
+  const m = 3 * k;
+  const roofB = 15 * k;
+  const baseT = h - 13 * k;
+  return (
+    <Svg width={w} height={h}>
+      {lit ? <Rect x={7 * k} y={roofB} width={w - 14 * k} height={baseT - roofB} fill="#FFE9A8" opacity={0.28} /> : null}
+      <Line x1={w / 2} y1={1.5 * k} x2={w / 2} y2={6 * k} stroke={INK} strokeWidth={2.2} />
+      <Circle cx={w / 2} cy={2.5 * k} r={2.2 * k} fill={CREAM} stroke={INK} strokeWidth={1.5} />
+      <Line x1={8 * k} y1={roofB - 1} x2={8 * k} y2={baseT + 1} stroke={INK} strokeWidth={4 * k} strokeLinecap="round" />
+      <Line x1={8 * k} y1={roofB - 1} x2={8 * k} y2={baseT + 1} stroke={CREAM} strokeWidth={1.6 * k} strokeLinecap="round" />
+      <Line x1={w - 8 * k} y1={roofB - 1} x2={w - 8 * k} y2={baseT + 1} stroke={INK} strokeWidth={4 * k} strokeLinecap="round" />
+      <Line x1={w - 8 * k} y1={roofB - 1} x2={w - 8 * k} y2={baseT + 1} stroke={CREAM} strokeWidth={1.6 * k} strokeLinecap="round" />
+      <Path d={`M${m} ${roofB} Q${m} ${6 * k} ${w / 2} ${6 * k} Q${w - m} ${6 * k} ${w - m} ${roofB} Z`} fill={color} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+      <Path d={`M${m + 1} ${baseT} H${w - m - 1} V${h - 7 * k} Q${w - m - 1} ${h - 2} ${w - 8 * k} ${h - 2} H${8 * k} Q${m + 1} ${h - 2} ${m + 1} ${h - 7 * k} Z`} fill={color} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+      <Line x1={m + 5 * k} y1={baseT + 3.5 * k} x2={w - m - 5 * k} y2={baseT + 3.5 * k} stroke="#FFFFFF" strokeWidth={1.6 * k} strokeLinecap="round" opacity={0.55} />
+    </Svg>
+  );
+}
+
+/** 바닥: 어두운 땅 · 천막 두 채 · 줄 전구 (짝수 · 홀수 전구가 번갈아 깜빡) */
+function Ground({ t, w, top, height, k }: { t: SharedValue<number>; w: number; top: number; height: number; k: number }) {
+  const wire = useMemo(() => {
+    const y0 = 16 * k;
+    const sag = 12 * k;
+    const pts = Array.from({ length: 17 }, (_, i) => {
+      const u = i / 16;
+      const local = (u * 2) % 1;
+      return { x: u * w, y: y0 + sag * 4 * local * (1 - local) };
+    });
+    return { y0, sag, pts, d: `M0 ${y0} Q${w * 0.25} ${y0 + sag * 2} ${w * 0.5} ${y0} Q${w * 0.75} ${y0 + sag * 2} ${w} ${y0}` };
+  }, [w, k]);
+  const even = useAnimatedStyle(() => ({ opacity: t.get() < 0.5 ? 1 : 0.3 }));
+  const odd = useAnimatedStyle(() => ({ opacity: t.get() < 0.5 ? 0.3 : 1 }));
+  const bulbs = (par: number) => (
+    <Svg width={w} height={44 * k}>
+      {wire.pts
+        .filter((_, i) => i % 2 === par)
+        .map((p, i) => (
+          <G key={i}>
+            <Circle cx={p.x} cy={p.y + 6 * k} r={9 * k} fill={BULB[(i * 2 + par) % 4]} opacity={0.3} />
+            <Circle cx={p.x} cy={p.y + 6 * k} r={4.2 * k} fill={BULB[(i * 2 + par) % 4]} stroke={INK} strokeWidth={1.5} />
+          </G>
+        ))}
+    </Svg>
+  );
+  const tent = (x: number, tw: number, c: string) => {
+    const th = tw * 0.62;
+    return (
+      <G key={x}>
+        <Path d={`M${x} ${th} L${x + tw / 2} 0 L${x + tw} ${th} Z`} fill={c} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+        <Path d={`M${x + tw / 2} 0 L${x + tw * 0.32} ${th} M${x + tw / 2} 0 L${x + tw * 0.68} ${th}`} stroke="#FFFFFF" strokeWidth={4 * k} opacity={0.35} />
+        <Line x1={x + tw / 2} y1={0} x2={x + tw / 2} y2={-8 * k} stroke={INK} strokeWidth={2} />
+        <Path d={`M${x + tw / 2} ${-8 * k} l${7 * k} ${2.5 * k} l${-7 * k} ${2.5 * k} Z`} fill={Colors.yellow} stroke={INK} strokeWidth={1.4} />
+      </G>
+    );
+  };
+  return (
+    <>
+      <Svg width={w} height={60 * k} style={at(0, top - 44 * k)} pointerEvents="none">
+        <G transform={`translate(0 ${16 * k})`}>
+          {tent(-14 * k, 64 * k, '#6A5AA6')}
+          {tent(w - 56 * k, 70 * k, '#8B4F87')}
+        </G>
+      </Svg>
+      <View style={[at(0, top, w, height), styles.ground]} />
+      <Svg width={w} height={44 * k} style={at(0, top - 24 * k)} pointerEvents="none">
+        <Path d={wire.d} fill="none" stroke={INK} strokeWidth={1.8} />
+      </Svg>
+      <Layer style={[at(0, top - 24 * k), even]}>{bulbs(0)}</Layer>
+      <Layer style={[at(0, top - 24 * k), odd]}>{bulbs(1)}</Layer>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  topOrigin: { transformOrigin: '50% 0%' },
+  shot: { borderRadius: 3 },
+  ground: { backgroundColor: '#2A2442', borderTopWidth: LINE, borderTopColor: INK },
+});
