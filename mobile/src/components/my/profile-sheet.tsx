@@ -134,6 +134,10 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
   const [recAll, setRecAll] = useState(false);
   const [report, setReport] = useState<'report' | 'block' | null>(null);
   const meetList = profileMeets(name);
+  // 참여 중 탭: 처음엔 뭔가 있는 첫 분야부터
+  const [meetTab, setMeetTab] = useState<MeetKind>(() => MEET_KINDS.find(({ k }) => meetList[k].length > 0)?.k ?? 'club');
+  const meetCur = meetList[meetTab];
+  const meetLabel = MEET_KINDS.find(({ k }) => k === meetTab)?.label ?? '';
   // 숫자와 아래 목록이 같게 — 목록은 아직 예시 값(TODO(고도화) 멤버 프로필 모임 목록 API)이라 숫자도 목록에서 세요
   const meetN = meetList.club.length + meetList.meet.length + meetList.challenge.length;
   const tags = useMemberRoleTags(name);
@@ -338,42 +342,59 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
           </>
         )}
 
-        {/* 참여 중인 동아리 · 챌린지 · 번개 — 시트 없이 바로 보여요 (2026-11-29) */}
+        {/* 참여 중: 동아리 · 챌린지 · 번개 탭(밑줄) + 고른 분야 목록 한 칸 (2026-11-29) */}
         <H2 title="참여 중" />
-        {MEET_KINDS.some(({ k }) => meetList[k].length) ? (
-          MEET_KINDS.filter(({ k }) => meetList[k].length).map(({ k, label }) => (
-            <View key={k} style={styles.mg}>
-              <PText style={styles.mgH}>{`${label} ${meetList[k].length}`}</PText>
-              <View style={styles.mgBox}>
-                {meetList[k].map((r, i) => (
-                  <Pressable
-                    key={r.key}
-                    onPress={() => {
-                      sfx('tap');
-                      onGo(r.href);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${label} ${r.title}${r.host ? ' · 호스트' : ''}`}
-                    style={({ pressed }) => [styles.mr, i > 0 && styles.line, pressed && styles.mrPressed]}>
-                    <View style={styles.mrTx}>
-                      <View style={styles.mrTitleRow}>
-                        <PText style={styles.mrT} numberOfLines={1}>
-                          {r.title}
-                        </PText>
-                        {r.host ? <RoleTag kind="host" /> : null}
-                      </View>
-                      <PText style={styles.mrS} numberOfLines={1}>
-                        {r.sub}
-                      </PText>
-                    </View>
-                    <PText style={styles.mrChev}>›</PText>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          ))
+        <View style={styles.mTabs} accessibilityRole="tablist">
+          {MEET_KINDS.map(({ k, label }) => {
+            const on = meetTab === k;
+            return (
+              <Pressable
+                key={k}
+                onPress={() => {
+                  if (on) return;
+                  sfx('tap');
+                  setMeetTab(k);
+                }}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${label} ${meetList[k].length}`}
+                style={[styles.mTab, on && styles.mTabOn]}>
+                <PText style={[styles.mTabT, on && styles.mTabTOn]}>
+                  {label} <PText style={styles.mTabN}>{meetList[k].length}</PText>
+                </PText>
+              </Pressable>
+            );
+          })}
+        </View>
+        {meetCur.length ? (
+          <View style={styles.mgBox}>
+            {meetCur.map((r, i) => (
+              <Pressable
+                key={r.key}
+                onPress={() => {
+                  sfx('tap');
+                  onGo(r.href);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`${meetLabel} ${r.title}${r.host ? ' · 호스트' : ''}`}
+                style={({ pressed }) => [styles.mr, i > 0 && styles.line, pressed && styles.mrPressed]}>
+                <View style={styles.mrTx}>
+                  <View style={styles.mrTitleRow}>
+                    <PText style={styles.mrT} numberOfLines={1}>
+                      {r.title}
+                    </PText>
+                    {r.host ? <RoleTag kind="host" /> : null}
+                  </View>
+                  <PText style={styles.mrS} numberOfLines={1}>
+                    {r.sub}
+                  </PText>
+                </View>
+                <PText style={styles.mrChev}>›</PText>
+              </Pressable>
+            ))}
+          </View>
         ) : (
-          <PText style={styles.mgEmpty}>참여 중인 동아리 · 챌린지가 없어요.</PText>
+          <PText style={styles.mgEmpty}>{`참여 중인 ${meetLabel}가 없어요.`}</PText>
         )}
 
         {badges.length > 0 && (
@@ -428,8 +449,13 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
 const styles = StyleSheet.create({
   page: { paddingTop: 12, gap: 10 },
   id: { gap: 8, marginTop: 6, marginBottom: 8 },
-  mg: { gap: 6 },
-  mgH: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
+  // 팔로워 목록 시트(my-sheets FollowSheet)와 같은 밑줄 탭
+  mTabs: { flexDirection: 'row', gap: 18, borderBottomWidth: 1.5, borderColor: Colors.line },
+  mTab: { paddingTop: 4, paddingBottom: 9, marginBottom: -1.5, borderBottomWidth: 3, borderColor: 'transparent' },
+  mTabOn: { borderColor: Colors.ink },
+  mTabT: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 20, color: Colors.inkSub },
+  mTabTOn: { color: Colors.ink },
+  mTabN: { fontFamily: Font.body800, fontSize: 12, color: Colors.inkSub },
   mgBox: { paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white },
   mr: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingVertical: 10 },
   mrPressed: { opacity: 0.6 },
