@@ -8,7 +8,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { AskBubble, MyTurnBubble } from '@/components/lesson/bubbles';
 import { BookmarkIcon, CardsIcon, MicIcon, SpeakerIcon } from '@/components/lesson/icons';
 import { Peek } from '@/components/lesson/peek';
-import { say } from '@/components/lesson/voice';
+import { say, sayTapped } from '@/components/lesson/voice';
 import { WordCard } from '@/components/lesson/word-card';
 import { WordHead } from '@/components/lesson/word-head';
 import { Appear } from '@/components/ui/appear';
@@ -276,6 +276,7 @@ export function ShadowTask({
       return;
     }
     sfx('card');
+    sayTapped(words[i] ?? '');
     setUsed([...usedRef.current, i]);
     clearMissBefore(usedRef.current.length);
   }

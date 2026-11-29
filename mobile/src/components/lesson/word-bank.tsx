@@ -10,6 +10,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
+import { sayTapped } from '@/components/lesson/voice';
 
 /** 단어 카드 묶음: 정답 낱말 + 헷갈리는 낱말 n개를 섞은 카드 · 고른 순서 (프로토타입 makeWB) */
 export type WordBankState = { toks: { w: string; id: number }[]; picked: number[] };
@@ -56,6 +57,7 @@ export function WordBank({
     if (locked) return;
     if (onTap && !onTap(id)) return;
     sfx('card');
+    sayTapped(wb.toks[id]?.w ?? '');
     onChange({ ...wb, picked: [...wb.picked, id] });
   };
   return (

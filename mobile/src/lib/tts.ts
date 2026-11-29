@@ -41,7 +41,7 @@ export function speak(text: string, { language = voiceCodeOf(text), rate = 0.92,
   current = end;
   const send = () => {
     if (ended) return; // 기다리는 사이 멈췄거나 다른 줄이 끼어들었어요
-    Tts.speak(forVoice(text).replace(/[’‘]/g, "'"), { language, rate, pitch, onDone: () => end('done'), onStopped: () => end('stopped'), onError: () => end('error') });
+    Tts.speak(forVoice(text.replace(/《[^》]*》/g, '')).replace(/[’‘]/g, "'"), { language, rate, pitch, onDone: () => end('done'), onStopped: () => end('stopped'), onError: () => end('error') });
   };
   if (busy) setTimeout(send, AFTER_STOP_MS);
   else send();

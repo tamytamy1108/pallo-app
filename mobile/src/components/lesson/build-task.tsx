@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { FeedbackBand } from '@/components/lesson/feedback-band';
-import { YellowButton } from '@/components/lesson/lesson-ui';
+import { SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say } from '@/components/lesson/voice';
 import { AnswerCards, makeWordBank, WordBank, wordBankText } from '@/components/lesson/word-bank';
@@ -11,6 +11,7 @@ import { Font } from '@/constants/fonts';
 import { GOOD_REACTIONS, pickOne, type BuildTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { normalize } from '@/lib/words';
+import { getStudyLang } from '@/lib/study-lang';
 
 /**
  * 단어 카드로 문장 만들기 (프로토타입 TKV.build): 정답 단어 + 헷갈리는 단어 2개.
@@ -68,7 +69,11 @@ export function BuildTask({ task }: { task: Task }) {
   return (
     <TaskLayout foot={foot}>
       <View style={styles.card}>
-        <PText style={styles.ko}>{task.ko}</PText>
+        <View style={styles.koRow}>
+          <PText style={StyleSheet.flatten([styles.ko, styles.flex])}>{task.ko}</PText>
+          {/* 일본어: 만들 문장을 먼저 들어 볼 수 있어요 */}
+          {!soundOff && getStudyLang() === 'ja' ? <SpeakerButton onPress={() => say(task.en, 0.85)} size={40} tone="sky" /> : null}
+        </View>
       </View>
       {result && !result.ok ? (
         <AnswerCards sentence={task.en} soundOff={soundOff} onSay={() => say(task.en)} />
@@ -83,4 +88,6 @@ const styles = StyleSheet.create({
   card: { gap: 10 },
   cardh: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   ko: { fontFamily: Font.body900, fontSize: 15, lineHeight: 22 },
+  koRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  flex: { flex: 1 },
 });

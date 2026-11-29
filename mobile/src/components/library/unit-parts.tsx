@@ -17,7 +17,7 @@ export function MiniCover({ color, n, l, s, width = 76, jp = false }: { color: s
   const k = width / 76;
   return (
     <View style={[styles.cover, { width, height: (width * 102) / 76, backgroundColor: color, paddingTop: 10 * k, borderRadius: 8 }]}>
-      <PText style={[jp ? styles.coverJp : styles.coverN, { fontSize: (jp ? 14 : 18) * k, lineHeight: (jp ? 17 : 18) * k }]} color={Colors.white}>
+      <PText style={[jp ? styles.coverJp : styles.coverN, { fontSize: (jp ? 11 : 18) * k, lineHeight: (jp ? 15 : 18) * k, letterSpacing: jp ? 1.5 * k : 0, paddingHorizontal: jp ? 9 * k : 0 }]} color={Colors.white}>
         {n}
       </PText>
       <View style={[styles.coverL, { marginTop: 7 * k, paddingHorizontal: 8 * k }]}>
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   cover: { borderWidth: 2, borderColor: Colors.ink, alignItems: 'center' },
   coverShadow: { marginRight: 0, marginBottom: 0 },
   coverN: { fontFamily: SERIF },
-  coverJp: { fontFamily: Font.body700, textAlign: 'center', paddingHorizontal: 4 },
+  coverJp: { fontFamily: Font.body700, textAlign: 'center' },
   coverL: { borderWidth: 1, borderColor: Colors.white, borderRadius: 999 },
   coverLText: { fontFamily: SERIF },
   coverS: { fontFamily: SERIF, letterSpacing: 0.5, textAlign: 'center', paddingHorizontal: 4 },

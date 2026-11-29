@@ -14,6 +14,7 @@ import { Colors } from '@/constants/theme';
 import type { OrderTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { shuffled } from '@/lib/words';
+import { sayTapped } from '@/components/lesson/voice';
 
 /**
  * 줄 순서 맞추기 (프로토타입 TKV.order): 아래 섞인 줄을 순서대로 눌러(또는 위로 끌어 놓아) 위에 쌓아요.
@@ -33,6 +34,7 @@ export function OrderTask({ task }: { task: Task }) {
 
   const place = (i: number) => {
     sfx('tap');
+    sayTapped(L_[i]?.en ?? '');
     haptic('select');
     setPool((p) => p.filter((x) => x !== i));
     setPlaced((p) => [...p, i]);

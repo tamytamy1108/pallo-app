@@ -7,6 +7,7 @@ import { isJaText } from './study-lang';
 /** 소문자 · 따옴표 통일 · 문장부호 빼기 (일본어 가나 · 한자는 남겨요) */
 export const normalize = (s: string) =>
   s
+    .replace(/《[^》]*》/g, '') // 요미가나 표시는 빼고 비교
     .toLowerCase()
     .replace(/[’‘]/g, "'")
     .replace(/[^a-z0-9' \u3005\u3040-\u30ff\u3400-\u9fff]+/g, ' ')
