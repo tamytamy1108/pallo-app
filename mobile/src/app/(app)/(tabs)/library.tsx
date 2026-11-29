@@ -161,6 +161,8 @@ export default function LibraryScreen() {
   };
 
   const langLabel = LANGS[st.lang].ko;
+  // 맵이 하나도 안 열린 언어는 메뉴에서 못 골라요 (교재 섬도 상황 맵도 없음). 목록을 아직 못 받았으면 막지 않아요
+  const hasMap = (i: number) => !shelfQ.data || !mapsQ.data || !!shelfQ.data[i]?.length || allSits.some((m) => mapLang(m) === i);
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       {/* 만지거나 스크롤하는 동안은 지도 미리 만들기(화면이 잠깐 멈춤)를 미뤄요 */}
@@ -174,7 +176,7 @@ export default function LibraryScreen() {
         }} scrollEventThrottle={64}>
         {/* 언어 메뉴 밖을 누르면 닫혀요 (위 줄만 이 판보다 위에 있어요) */}
         {langOpen && <Pressable style={styles.menuBack} onPress={() => setLangOpen(false)} accessibilityLabel="닫기" />}
-        <LibHead open={langOpen} setOpen={setLangOpen} lang={st.lang} onLang={(i) => pickIsland(null, { lang: i })} />
+        <LibHead open={langOpen} setOpen={setLangOpen} lang={st.lang} onLang={(i) => pickIsland(null, { lang: i })} canPick={hasMap} />
         <MapTabs sitMode={st.sitMode} sitNew={sits.some(isNew)} onMode={(sit) => setLib({ sitMode: sit })} />
         {st.sitMode && (sits.length > 0 || soons.length > 0) && (
           <SitChips maps={sits} soons={soons} current={sitMap?.id ?? ''} isNew={isNew} onPick={(id) => setLib({ map: id })} onSoon={() => showToast('다음 상황 맵을 준비하고 있어요')} />

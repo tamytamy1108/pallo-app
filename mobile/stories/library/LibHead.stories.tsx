@@ -11,7 +11,7 @@ import { SIT_MAPS, SOON_MAPS } from './_fixtures';
 const meta = {
   title: 'Library/LibHead',
   component: LibHead,
-  args: { lang: 0, open: false, onLang: fn(), setOpen: fn() },
+  args: { lang: 0, open: false, onLang: fn(), setOpen: fn(), canPick: (i: number) => i >= 0 },
   decorators: [padded],
 } satisfies Meta<typeof LibHead>;
 
@@ -32,6 +32,12 @@ export const MenuOpen: Story = {
       </View>
     ),
   ],
+};
+
+/** 맵이 안 열린 언어(중국어 · 스페인어)는 흐리게 · 못 눌러요 */
+export const MenuSomeClosed: Story = {
+  args: { open: true, lang: 0, canPick: (i: number) => i < 2 },
+  decorators: MenuOpen.decorators,
 };
 
 /** [스터디 맵 | 상황 맵] 탭 — 스터디 · 상황 · 새 상황 맵 NEW */
