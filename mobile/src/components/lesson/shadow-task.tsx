@@ -27,6 +27,7 @@ import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
 import { BODY_TOP } from '@/components/lesson/lesson-ui';
+import { Prompt } from '@/components/lesson/prompt';
 
 const PURPLE = Colors.purple;
 const PINK = Colors.rosePink;
@@ -335,7 +336,9 @@ export function ShadowTask({
       <ScrollView style={styles.flex} contentContainerStyle={StyleSheet.flatten([styles.body, !task.head && styles.bodyNoHead])} showsVerticalScrollIndicator={false}>
         {task.head && <PatternHead head={task.head} />}
         {task.ctx && <AskBubble who={task.ctx.who} en={task.ctx.en} ko={task.ctx.ko} soundOff={soundOff} onSay={() => task.ctx && say(task.ctx.en, 0.92, task.ctx.who)} />}
-        {task.me ? <MyTurnBubble me={task.me} ko={task.ko} /> : <PText style={StyleSheet.flatten([styles.ko, !task.head && styles.koNoHead])}>{task.ko}</PText>}
+        {task.me ? <MyTurnBubble me={task.me} ko={task.ko} /> : <View style={StyleSheet.flatten([styles.ko, !task.head && styles.koNoHead])}>
+            <Prompt text={task.ko} />
+          </View>}
         {task.para && <Para para={task.para} done={done} soundOff={soundOff} saved={saved} onSave={() => save()} onSay={sayAll} />}
 
         <Chain words={words} used={used} focus={focus} done={done} />
@@ -607,7 +610,7 @@ const styles = StyleSheet.create({
   paraDot: { width: 18, height: 6, borderRadius: 3, backgroundColor: '#D7CFBF' },
   paraDim: { width: 18, height: 6, borderRadius: 3, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#CFC6B4' },
   paraTools: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
-  ko: { marginTop: 14, fontFamily: Font.body900, fontSize: 19, lineHeight: 27 },
+  ko: { marginTop: 14 },
   chain: { marginTop: 24, flexDirection: 'row', flexWrap: 'wrap', gap: 10, minHeight: 47 },
   chainItem: { flexDirection: 'row', alignItems: 'center' },
   link: { position: 'absolute', left: -12, width: 14, height: 3, marginTop: 1.5, backgroundColor: Colors.ink },

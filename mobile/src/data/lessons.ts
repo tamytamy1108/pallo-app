@@ -141,6 +141,8 @@ export type PickTask = {
   explain?: string;
   /** 정답 설명 아래 흰 예문 카드: 앞 · 형광펜 칠할 단어 · 뒤 · 해석 (예: I am [glad]. · 나는 기뻐요) */
   explainEx?: { pre: string; hl: string; post: string; ko: string };
+  /** 문제 문장 듣기 버튼을 숨겨요 (한자 읽기 문제 — 소리가 곧 정답) */
+  noSay?: boolean;
   /** 전구 힌트: 답하기 전에 눌러 보는 설명 (정답은 말하지 않아요) */
   hint?: string;
   limit?: number;

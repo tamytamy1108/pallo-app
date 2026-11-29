@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   ask: { flexDirection: 'row', alignItems: 'flex-end', gap: 20, marginTop: 6 },
   askPerson: { alignItems: 'flex-start', gap: 16 },
   face: { width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  faceImg: { width: 54, height: 40, marginTop: 6 },
+  faceImg: { width: 62, height: 46, marginTop: 4 },
   pav: { alignItems: 'center', gap: 2 },
   pavName: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16 },
   bub: { flex: 1, minWidth: 0, marginBottom: 28, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 20, backgroundColor: Colors.white, boxShadow: '3px 3px 0 #1E1A2B' },

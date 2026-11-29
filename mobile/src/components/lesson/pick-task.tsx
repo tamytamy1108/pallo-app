@@ -15,6 +15,7 @@ import { GOOD_REACTIONS, pickOne, type PickTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { shuffled } from '@/lib/words';
 import { getStudyLang, hasJapanese } from '@/lib/study-lang';
+import { Prompt } from '@/components/lesson/prompt';
 
 /** 처음 틀렸을 때 말풍선 (Lv.3·4 고르기와 같은 짧은 응원) */
 const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '조금만 더!', '앗, 아쉬워요!'];
@@ -100,10 +101,10 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
           {t.q.en ? (
             <View style={styles.sentRow}>
               <PText style={StyleSheet.flatten([styles.sent, styles.flex])}>{t.q.en}</PText>
-              {!soundOff && !t.play && getStudyLang() === 'ja' && hasJapanese(t.q.en) ? <SpeakerButton onPress={() => say(t.q?.en ?? '', 0.85)} size={40} tone="sky" /> : null}
+              {!soundOff && !t.play && !t.noSay && getStudyLang() === 'ja' && hasJapanese(t.q.en) ? <SpeakerButton onPress={() => say(t.q?.en ?? '', 0.85)} size={40} tone="sky" /> : null}
             </View>
           ) : null}
-          {t.q.ko ? <PText style={styles.ko}>{t.q.ko}</PText> : null}
+          {t.q.ko ? <Prompt text={t.q.ko} /> : null}
           {t.hint && hintOn && !done ? (
             <View style={styles.hint}>
               <PText style={styles.hintText}>{t.hint}</PText>
@@ -115,8 +116,8 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
       {t.play && !soundOff && !t.q ? (
         <View style={styles.card}>
           <View style={styles.listenRow}>
-            <SpeakerButton onPress={() => say(t.play ?? '', 0.85)} size={44} tone="sky" label="다시 듣기" />
-            {t.label ? <PText style={StyleSheet.flatten([styles.sent, styles.flex])}>{t.label}</PText> : null}
+            <PText style={StyleSheet.flatten([styles.sent, styles.flex])}>{t.label ?? ''}</PText>
+            <SpeakerButton onPress={() => say(t.play ?? '', 0.85)} size={40} tone="sky" label="다시 듣기" />
           </View>
           {t.hint && hintOn && !done ? (
             <View style={styles.hint}>
@@ -183,9 +184,8 @@ const styles = StyleSheet.create({
   bulbRow: { alignItems: 'flex-end', marginBottom: 10 },
   hint: { borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: '#FFF4B8' },
   hintText: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 21 },
-  sent: { fontFamily: Font.display, fontSize: 19, lineHeight: 27 },
-  ko: { fontFamily: Font.body900, fontSize: 19, lineHeight: 27 },
-  listenRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sent: { fontFamily: Font.display, fontSize: 22, lineHeight: 30 },
+  listenRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   sentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   opts: { gap: 10 },
   ox: { flexDirection: 'row', gap: 12 },
