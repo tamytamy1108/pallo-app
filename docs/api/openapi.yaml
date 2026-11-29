@@ -6477,7 +6477,9 @@ paths:
 
         규칙: 한 줄 = 맵 하나 (docs/frontend/map-data.md). 앱이 order 로 정렬하고, hidden 은 빼고, locked 또는 opensAt 이 아직이면 '곧 열림' 칩으로 바꿔요 (data/maps/index.ts toSituationMaps).
 
-        hidden 맵은 서버가 빼고 보내도 돼요. 장면 수가 프리셋 정류장 수를 넘으면 앱이 넘는 장면을 버리니, 관리자 웹 저장 때 막아 주세요 (island-travel 8 · island-biz 5 · island-cafe 3 · island-campus 6 · island-study 5).
+        hidden 맵은 서버가 빼고 보내도 돼요. 장면 수가 프리셋 정류장 수를 넘으면 앱이 넘는 장면을 버리니, 관리자 웹 저장 때 막아 주세요 (island-travel 8 · island-biz 5 · island-cafe 3 · island-campus 6 · island-study 5 · 일본어 맵 island-travel-ja 8 · island-biz-ja 5 · island-cafe-ja 3 · island-campus-ja 6).
+
+        일본어 상황 맵 (2026-11-29): lang ja 맵 4개(ja-travel · ja-biz · ja-cafe · ja-campus · 장면 22개)는 -ja 프리셋 = 같은 섬 · 같은 정류장에 일본 분위기. 앱이 학습 언어(lang)에 맞는 맵만 보여 줘요. 장면 문장은 구절마다 띄어 쓴 일본어 · 뜻은 한국어.
 
         맵 id 는 진도 키(travel:1:mis)에 들어가서 한 번 정하면 바꾸면 안 돼요.
 
@@ -9902,7 +9904,9 @@ paths:
       operationId: getSkipTest
       summary: 구간 건너뛰기 테스트 문제 받기
       description: >
-        화면: components/home/skip-sheet.tsx (홈 스터디 맵 구역 알약 → '테스트 보고 건너뛰기')
+        화면: components/home/skip-sheet.tsx (홈 스터디 맵 구역 알약 → '테스트 보고 건너뛰기') → app/skip-test.tsx (10문제 화면 · 2026-11-29)
+
+        문제 유형: 예습 = 패턴 빈칸 · Word Bank 뜻 빈칸 · 대화문 다음 대사 / 본학습 = 상황 대화 대답 · 프리토킹 대답 · 대답 문장 만들기(build) / 복습 = 상황에 맞는 말 · 한국어 보고 영어로 말하기(shadow). 유형마다 돌아가며 뽑고, 앞 구역 문제가 모자라면 다른 구역 문제로 채워요.
 
         규칙: 그 과의 건너뛸 구역 콘텐츠로 10문제 (예습까지 10 · 본학습까지 5 + 5 · 복습까지 4 + 3 + 3), 문제마다 기회 한 번, passCount 8.
 
@@ -9912,7 +9916,7 @@ paths:
       x-screens:
         - components/home/skip-sheet.tsx
         - components/home/study-map.tsx
-      x-app-code: data/skip-test.ts skipTestTasks · app/skip-test.tsx
+      x-app-code: data/skip-test.ts skipTestTasks · SKIP_TEST_SIZE · SKIP_TEST_PASS · app/skip-test.tsx
       parameters:
         - name: lesson
           in: query
@@ -9957,7 +9961,7 @@ paths:
       x-screens:
         - components/home/skip-sheet.tsx
         - components/home/study-map.tsx
-      x-app-code: components/home/study-map.tsx pass · state/ledger.ts awardPoints('skip')
+      x-app-code: data/skip-test.ts skipTestPassed · state/skip-test.ts passSkipTest → components/home/study-map.tsx pass · state/ledger.ts awardPoints('skip')
       requestBody:
         required: true
         content:
@@ -9987,6 +9991,7 @@ paths:
       description: |
         화면: app/_layout.tsx (로그인 뒤 · 알림 권한 허용 뒤)
         규칙: 같은 토큰이면 갱신(중복 없이 · 서버가 dedupe). 다른 계정에 붙어 있던 토큰이면 옮겨요. 어떤 알림을 받을지 설정은 my 도메인(설정 › 알림).
+        푸시를 눌러 앱을 열면 (2026-11-29 · api/use-push-open.tsx): 앱이 꺼져 있었든 뒤에 있었든 푸시 data.type · data.referenceId 로 그 화면에 가요 (배너와 같은 규칙 api/push-to-banner.ts hrefOf · 예: PRO'S NOTE → 그 노트). 갈 화면이 없는 종류(공지 · 모르는 type)는 알림함(/notifications). 그래서 알림(notification) 푸시에도 data.type · referenceId 를 꼭 같이 실어 주세요.
       x-status: existing
       x-backend: 'MobilePushTokenController PUT /app/api/v2/me/push-tokens (PushTokenRegisterRequest {token, platform:
         IOS|ANDROID}) — 같은 토큰이면 덮어써요'
@@ -15214,6 +15219,10 @@ components:
             - island-cafe
             - island-campus
             - island-study
+            - island-travel-ja
+            - island-biz-ja
+            - island-cafe-ja
+            - island-campus-ja
           example: island-travel
         lang:
           $ref: "#/components/schemas/Lang"
@@ -15896,11 +15905,11 @@ components:
               type: string
             rows:
               type: array
-              description: "[문제로 보이는 말, 정답, 설명] — 보기는 다른 줄 정답에서 앱이 섞어요"
+              description: "[문제로 보이는 말, 정답, 설명, 문제 읽기?, 정답 읽기?] — 보기는 다른 줄 정답에서 앱이 섞어요. 읽기는 한자가 있을 때만 (요미가나로 위에 작게 · 없으면 생략)"
               items:
                 type: array
                 minItems: 3
-                maxItems: 3
+                maxItems: 5
                 items:
                   type: string
             ex:
@@ -15928,6 +15937,9 @@ components:
                 properties:
                   q:
                     type: string
+                  qYomi:
+                    type: string
+                    description: 질문 읽기 (한자가 있을 때 · 어절 띄어쓰기를 q 와 같게) — Lv.2 까지 요미가나로 보여요
                   qKo:
                     type: string
                   frame:
@@ -17675,15 +17687,32 @@ components:
           type: array
           items:
             type: object
-            description: 고르기 문제 (앱 PickTask 와 같은 모양 · 제안)
+            description: 문제 하나 (앱 Task 와 같은 모양 · 제안). pick = 고르기(opts) · build = 단어 조각으로 문장 만들기(en 정답 · ko 뜻 · pool 조각) · shadow = 한국어 보고 영어로 말하기(en 정답 · ko)
             required:
               - id
-              - opts
+              - type
             properties:
               id:
                 type: string
+              type:
+                type: string
+                enum:
+                  - pick
+                  - build
+                  - shadow
               label:
                 type: string
+              en:
+                type: string
+                description: build · shadow 정답 문장 (build 는 화면에 안 보여요)
+              ko:
+                type: string
+                description: build · shadow 뜻 (화면에 보여요)
+              pool:
+                type: array
+                description: build 단어 조각 (정답 조각 + 그 과 다른 조각)
+                items:
+                  type: string
               q:
                 type: object
                 properties:
@@ -17717,15 +17746,21 @@ components:
           type: array
           items:
             type: object
+            description: 문제마다 처음 낸 답 하나 (기회 한 번)
             required:
               - id
-              - pick
             properties:
               id:
                 type: string
               pick:
                 type: integer
-                description: 고른 보기 번호
+                description: pick — 고른 보기 번호
+              text:
+                type: string
+                description: build — 만든 문장
+              said:
+                type: string
+                description: shadow — 음성 인식 결과 글 (README 정할 것 — 채점을 앱이 할지 서버가 할지)
     SkipTestResult:
       type: object
       required:

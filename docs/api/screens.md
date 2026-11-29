@@ -51,6 +51,7 @@
 | 앱 버전 확인 (강제/권장 업데이트) | GET /config/app-version | new | 없음 |
 | 푸시 토큰 등록 (로그인 뒤 · Firebase FCM) | PUT /me/push-tokens | existing | api/push-registration.ts · push-tokens.ts |
 | 로그아웃 · 푸시 끔 → 해제 | DELETE /me/push-tokens?token= | existing | api/push-tokens.ts unregisterPushToken |
+| 폰 알림을 눌러 앱 열기 → 그 알림 화면 (갈 곳 없으면 알림함) | 푸시 data.type · referenceId (API 없음) | existing | api/use-push-open.tsx · push-to-banner.ts hrefOfOpenedPush |
 | 401 → 토큰 갱신 한 번 | POST /auth/refresh | existing | api/auth.ts refreshTokens |
 | 홈 첫 화면 미리 받기 | 홈 섹션의 GET 들 (/study/courses · /notices?board · /home/lounge-highlights · /popups) | — | api/query-client.ts prefetchStartData |
 | 백오피스 문구 캐시 (필요 화면만) | GET /contents · GET /contents/{key} | existing | 앱은 하드코딩 |
@@ -318,7 +319,7 @@ PATCH /me (api/me.ts patchMe: 닉네임 · 소개 · 지점) 는 여기서 정�
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 스터디 맵 섬 · 과 카드 (언어별 책장) | GET /library/books | new | data/library.ts BOOKS · data/library-lessons.ts STUDY_LEVELS |
-| 상황 맵 칩 · 3D 섬 · 장면 카드 · 곧 열림 칩 | GET /library/maps | new | data/maps/situation-maps.json |
+| 상황 맵 칩 · 3D 섬 · 장면 카드 · 곧 열림 칩 (일본어 맵 4개 · -ja 프리셋 · 2026-11-29) | GET /library/maps | new | data/maps/situation-maps.json |
 | 섬 진도 (3/20과) · 이어서 하기 · 장면 도장 | GET /me/progress | new | state/progress.ts (done · last) |
 | 과 시트 · 단계 팝업 (components/library/lesson-sheet.tsx · step-popup.tsx) 멈춘 곳 '3/9까지' | GET /me/progress?lesson= | new | state/progress.ts pos · posOf |
 
