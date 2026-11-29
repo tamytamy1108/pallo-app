@@ -523,17 +523,17 @@ function lawn(sc, pathCol = 0xE6DCC8) { const l = std(new THREE.PlaneGeometry(11
 const SKINS = [0xF1C9A5, 0xE3B08A, 0xC68B62, 0x8D5A3B], HAIRS = [0x2B1E16, 0x5A3A22, 0xD9A845, 0x1E1A2B, 0xB5562E, 0x7A6A5E], PANTS = [0x2F3B5C, 0x3A3A3E, 0x6B5A48, 0x24508F, 0xE8E2D6];
 const person = (x, z, c, sit = 0, y = -.25) => { const g = new THREE.Group(), h = Math.abs(Math.round(x * 7.3 + z * 13.1)), skin = { color: SKINS[h % 4], roughness: .7 }, hair = { color: HAIRS[(h >> 2) % 6], roughness: .8 }, pant = { color: PANTS[(h >> 3) % 5], roughness: .8 }, top = { color: c, roughness: .7 };
   const cap = (r, l, m) => std(new THREE.CapsuleGeometry(r, l, 4, 10), m);
-  const hip = sit ? .26 : .42;
+  const hip = sit ? .26 : .42, legs = [], arms = [];
   [-.075, .075].forEach((k) => { if (sit) { const th = cap(.06, .2, pant); th.rotation.x = Math.PI / 2; th.position.set(k, hip, .14); g.add(th); const sh = cap(.055, .18, pant); sh.position.set(k, hip - .14, .27); g.add(sh); g.add(at(std(new THREE.BoxGeometry(.09, .06, .14), { color: 0x2B2B2E }), k, .03, .31)); }
-    else { const lg = cap(.06, .26, pant); lg.position.set(k, .2, 0); g.add(lg); g.add(at(std(new THREE.BoxGeometry(.09, .06, .15), { color: 0x2B2B2E }), k, .03, .03)); } });
+    else { const lp = new THREE.Group(); lp.position.set(k, hip, 0); const lg = cap(.06, .26, pant); lg.position.y = .2 - hip; lp.add(lg); lp.add(at(std(new THREE.BoxGeometry(.09, .06, .15), { color: 0x2B2B2E }), 0, .03 - hip, .03)); g.add(lp); legs.push(lp); } });
   const tor = cap(.13, .2, top); tor.position.y = hip + .17; tor.scale.z = .8; g.add(tor);
-  [-1, 1].forEach((k) => { const ar = cap(.045, .24, top); ar.position.set(k * .17, hip + .14, sit ? .06 : 0); ar.rotation.z = k * .18; if (sit) ar.rotation.x = -.5; g.add(ar); g.add(at(std(new THREE.SphereGeometry(.045, 8, 6), skin), k * .2, hip - .02, sit ? .14 : 0)); });
+  [-1, 1].forEach((k) => { const sp = new THREE.Group(), sy = hip + .27; sp.position.set(0, sy, 0); const ar = cap(.045, .24, top); ar.position.set(k * .17, hip + .14 - sy, sit ? .06 : 0); ar.rotation.z = k * .18; if (sit) ar.rotation.x = -.5; sp.add(ar); sp.add(at(std(new THREE.SphereGeometry(.045, 8, 6), skin), k * .2, hip - .02 - sy, sit ? .14 : 0)); g.add(sp); arms.push(sp); });
   const hy = hip + .5; g.add(at(std(new THREE.SphereGeometry(.13, 16, 12), skin), 0, hy, 0));
   const hr = std(new THREE.SphereGeometry(.137, 16, 10, 0, TAU, 0, Math.PI * .55), hair); hr.position.set(0, hy + .01, -.015); hr.rotation.x = -.25; g.add(hr);
   if (h % 3 === 0) g.add(at(std(new THREE.SphereGeometry(.07, 10, 8), hair), 0, hy - .02, -.14));
   if (h % 4 === 1 && !sit) g.add(at(std(new THREE.BoxGeometry(.22, .26, .1), { color: [0xE0483F, 0x2F8F5B, 0xF2C230][h % 3], roughness: .7 }), 0, hip + .2, -.14));
   [-1, 1].forEach((k) => g.add(at(new THREE.Mesh(new THREE.SphereGeometry(.018, 6, 4), new THREE.MeshBasicMaterial({ color: 0x1E1A2B })), k * .045, hy + .01, .122)));
-  g.rotation.y = ((h % 12) / 12) * TAU; g.scale.setScalar(1.15); return at(g, x, y, z); };
+  g.userData.legs = legs; g.userData.arms = arms; g.rotation.y = ((h % 12) / 12) * TAU; g.scale.setScalar(1.15); return at(g, x, y, z); };
 const crowd = (sc, cx, cz, n, sit) => { const C = [0x1F4E9C, 0xE0483F, 0xF2C230, 0x2F8F5B, 0xF7F4EE, 0x8E6CF0, 0x1E1A2B]; for (let i = 0; i < n; i++) sc.add(person(cx + (rnd() - .5) * 4, cz + (rnd() - .5) * 4, C[i % C.length], sit)); };
 const crestTex = () => canvasTex(128, 256, (g, W, H) => { g.fillStyle = '#23305E'; g.fillRect(0, 0, W, H); g.fillStyle = '#F3D98A'; g.beginPath(); g.moveTo(W * .5, H * .2); g.lineTo(W * .82, H * .28); g.lineTo(W * .78, H * .55); g.lineTo(W * .5, H * .72); g.lineTo(W * .22, H * .55); g.lineTo(W * .18, H * .28); g.closePath(); g.fill(); g.fillStyle = '#23305E'; g.font = '900 64px Lexend, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', W * .5, H * .44); g.fillStyle = '#F3D98A'; g.fillRect(0, H * .88, W, 6); });
 const clothWave = (m, t, amp = .12, sp = 4, k = 6, ax = 'x', ph = 0) => { const p = m.geometry.attributes.position, b = m.geometry.userData.base || (m.geometry.userData.base = p.array.slice());
@@ -646,13 +646,24 @@ function uniLibrary(S) { const sc = S.sc; lawn(sc); const g = new THREE.Group(),
   const bans = []; for (let i = -3; i <= 3; i += 2) { const [x, z] = along(-7.2, -7.2, i * 2.4); bans.push(bannerPost(sc, x, z)); }
   S.ticks.push((t) => bans.forEach((b, i) => b && clothWave(b, t, .07, 3.2, 4.5, 'x', i * 1.3)));
   libraryGarden(S, roofF);
-  crowd(sc, -7, 2, 6, 1); crowd(sc, 2, -7, 3, 0); walkers(S); [[-10, 6], [6, -10], [9, 4], [4, 9]].forEach(([x, z], i) => sc.add(tree(x, z, -.25, 1.7, i % 2 ? 0x5DAA5E : 0x6DBE6A))); }
-/** 캠퍼스 잔디를 오가는 학생들 (2026-11-29): 두 점 사이를 천천히 왕복 · 걷는 방향을 보고 · 걸음마다 살짝 통통 · 동작 줄이기면 서 있어요 */
+  benchSitters(sc); crowd(sc, 2, -7, 3, 0); walkers(S); [[-10, 6], [6, -10], [9, 4], [4, 9]].forEach(([x, z], i) => sc.add(tree(x, z, -.25, 1.7, i % 2 ? 0x5DAA5E : 0x6DBE6A))); }
+/** 잔디 벤치에 앉은 학생들 (2026-11-29): 앉은 사람은 꼭 벤치 위에 — 허공에 앉지 않게 (엉덩이 높이 .26 × 1.15 = 좌판 윗면 .24) */
+function benchSitters(sc) { const C = [0x1F4E9C, 0xE0483F, 0xF2C230, 0x2F8F5B, 0xF7F4EE, 0x8E6CF0], wood = { color: 0xB07A4A, roughness: .8 }, iron = { color: 0x2B2B2E, metalness: .4, roughness: .6 };
+  [[-8.4, .6, .9], [-6, 3.6, -2.3], [-8.6, 3.8, 2.6]].forEach(([x, z, ry], i) => { const b = new THREE.Group();
+    [0, 1, 2].forEach((j) => b.add(at(std(new THREE.BoxGeometry(1.5, .04, .1), wood), 0, .22, -.04 + j * .11)));   // 좌판 (윗면 .24)
+    [0, 1].forEach((j) => b.add(at(std(new THREE.BoxGeometry(1.5, .1, .04), wood), 0, .4 + j * .14, -.21)));   // 등받이
+    [-.66, .66].forEach((lx) => { b.add(at(std(new THREE.BoxGeometry(.06, .22, .3), iron), lx, .1, .07)); b.add(at(std(new THREE.BoxGeometry(.05, .5, .05), iron), lx, .37, -.21)); });
+    [-.36, .36].forEach((px, j) => { const p = person(0, 0, C[(i * 2 + j) % C.length], 1, 0); p.position.set(px, 0, -.04); p.rotation.y = 0; b.add(p); });
+    b.rotation.y = ry; sc.add(at(b, x, -.25, z)); }); }
+/** 캠퍼스 잔디를 오가는 학생들 (2026-11-29): 두 점 사이를 천천히 왕복 · 걷는 방향을 보고 · 다리 · 팔을 번갈아 흔들며 걸어요 · 동작 줄이기면 서 있어요 */
 function walkers(S) { const sc = S.sc, RM = S.el.reduced, C = [0x1F4E9C, 0xE0483F, 0xF2C230, 0x2F8F5B, 0x8E6CF0];
   const paths = [[[-1.2, -8.6], [5.2, -8.6], .42], [[5.6, -10], [-.6, -10], .36], [[3.6, -6.4], [6.8, -7.8], .3], [[-10.4, -1.6], [-10.4, 5], .38], [[-8.6, 5.6], [-4.8, 7.6], .32]];
   const W = paths.map(([a, b, v], i) => { const p = person(a[0], a[1], C[i % C.length], 0); sc.add(p); return { p, a, b, v, L: Math.hypot(b[0] - a[0], b[1] - a[1]), ph: i * 1.7 }; });
-  S.ticks.push((t) => W.forEach(({ p, a, b, v, L, ph }) => { if (RM) return; const d = (t * v + ph) % (2 * L), back = d > L, k = (back ? 2 * L - d : d) / L;
-    p.position.set(a[0] + (b[0] - a[0]) * k, -.25 + Math.abs(Math.sin(t * 7 + ph)) * .05, a[1] + (b[1] - a[1]) * k); p.rotation.y = Math.atan2((b[0] - a[0]) * (back ? -1 : 1), (b[1] - a[1]) * (back ? -1 : 1)); p.rotation.z = Math.sin(t * 7 + ph) * .05; })); }
+  // 걸음은 간 거리에 맞춰요 (한 걸음 STEP) — 발이 미끄러지지 않고, 위아래는 아주 살짝만 (뛰는 느낌 X)
+  const STEP = .26;
+  S.ticks.push((t) => W.forEach(({ p, a, b, v, L, ph }) => { if (RM) return; const s = t * v + ph, d = s % (2 * L), back = d > L, k = (back ? 2 * L - d : d) / L, g = Math.sin((s / STEP) * Math.PI);
+    p.position.set(a[0] + (b[0] - a[0]) * k, -.25 + (1 - Math.abs(Math.cos((s / STEP) * Math.PI))) * .012, a[1] + (b[1] - a[1]) * k); p.rotation.y = Math.atan2((b[0] - a[0]) * (back ? -1 : 1), (b[1] - a[1]) * (back ? -1 : 1));
+    const { legs, arms } = p.userData; legs[0].rotation.x = g * .3; legs[1].rotation.x = -g * .3; arms[0].rotation.x = -g * .22; arms[1].rotation.x = g * .22; })); }
 // ---------- 여행 · 비즈니스 배경 ----------
 const asphaltTex = (rx, ry, base = '#5A5E65') => canvasTex(256, 256, (g, W, H) => { g.fillStyle = base; g.fillRect(0, 0, W, H); for (let i = 0; i < 600; i++) { g.fillStyle = `rgba(${rnd() > .5 ? '255,255,255' : '0,0,0'},${.03 + rnd() * .05})`; g.fillRect(rnd() * W, rnd() * H, 2, 2); } }, rx, ry);
 const ground = (sc, map, y = -.02, size = 140) => { const m = std(new THREE.PlaneGeometry(size, size), { map, roughness: .92 }, { cast: false }); m.rotation.x = -Math.PI / 2; m.position.y = y; sc.add(bgs(m)); return m; };
