@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { CHAT_FACE, PalloFace } from '@/components/lesson/chat-face';
 import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -107,28 +108,24 @@ export function TkHead({ head }: { head: Head }) {
 
 /** 캐릭터 · 인물이 묻는 말풍선 .ls-ask */
 export function AskBubble({ ask, soundOff }: { ask: Ask; soundOff: boolean }) {
+  // AI 대화와 같은 모양: 동그란 프사(40) + 위에 이름 + 말풍선 (사용자 결정 2026-11-29 · 모든 레벨 같아요)
   return (
     <View style={s.ask}>
       {ask.who && PPL[ask.who] ? (
-        <View style={s.pav}>
-          <Image source={PPL[ask.who][0]} style={s.pavImg} contentFit="cover" contentPosition={{ top: '12%' }} />
-          <PText style={s.pavT} color={PPL[ask.who][1]}>
-            {ask.who}
-          </PText>
-        </View>
+        <Image source={PPL[ask.who][0]} style={s.face} contentFit="cover" contentPosition={{ top: '12%' }} />
       ) : ask.who ? (
-        <View style={StyleSheet.flatten([s.av, { backgroundColor: ask.c ?? Colors.sky }])}>
+        <View style={StyleSheet.flatten([s.face, s.faceInit, { backgroundColor: ask.c ?? Colors.sky }])}>
           <PText style={s.avT} color={Colors.white}>
             {ask.who[0]}
           </PText>
         </View>
       ) : (
-        // 팔로로도 인물처럼 동그란 프사 칸 안에 (사용자 결정 2026-11-29 · Lv.0~2 질문 말풍선 CharFace 와 같은 모양)
-        <View style={s.charAv}>
-          <Image source={IMG.purple3d} style={s.charAvImg} contentFit="contain" />
-        </View>
+        <PalloFace />
       )}
-      <View style={s.bubWrap}>
+      <View style={s.askCol}>
+        <PText style={s.askWho} color={SUB}>
+          {ask.who ?? '팔로로'}
+        </PText>
         <View style={s.bub}>
           <PText style={s.bubEn}>{ask.en}</PText>
           {ask.ko ? (
@@ -140,12 +137,6 @@ export function AskBubble({ ask, soundOff }: { ask: Ask; soundOff: boolean }) {
             <Spk text={ask.en} soundOff={soundOff} />
           </View>
         </View>
-        {/* 꼬리: 흰 삼각형이 말풍선 테두리를 덮고, 두 선 끝이 테두리 한가운데에서 만나 하나로 이어져요
-            · 선 두께 · 둥근 끝이 잘리지 않게 사방 2pt 여유를 둔 viewBox (-2 -2) */}
-        <Svg pointerEvents="none" width={20} height={28} viewBox="-2 -2 20 28" style={s.tail}>
-          <Path d="M15 -1 L2 12 L15 25 Z" fill={Colors.white} />
-          <Path d="M12 0.5 L1.8 12 L12 23.5" fill="none" stroke={Colors.ink} strokeWidth={2} strokeLinejoin="round" strokeLinecap="butt" />
-        </Svg>
       </View>
     </View>
   );
@@ -483,17 +474,13 @@ export const s = StyleSheet.create({
   kick: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, paddingHorizontal: 20, marginTop: 20 },
   head: { paddingBottom: 14, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: LINE },
   headM: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 20, marginTop: 3 },
-  ask: { flexDirection: 'row', alignItems: 'flex-end', gap: 20, marginTop: 6 },
-  charAv: { width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 6 },
-  charAvImg: { width: 54, height: 40, marginTop: 6 },
-  av: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', marginBottom: 28 },
+  ask: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 6 },
+  face: { width: CHAT_FACE, height: CHAT_FACE, borderRadius: CHAT_FACE / 2, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
+  faceInit: { alignItems: 'center', justifyContent: 'center' },
+  askCol: { flex: 1, minWidth: 0 },
+  askWho: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16, marginBottom: 2 },
   avT: { fontFamily: Font.body900, fontSize: 16, lineHeight: 20 },
-  pav: { alignItems: 'center', gap: 2 },
-  pavImg: { width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
-  pavT: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16 },
-  bubWrap: { flex: 1, minWidth: 0, marginBottom: 28 },
-  bub: { paddingVertical: 12, paddingLeft: 14, paddingRight: 52, borderWidth: 2, borderColor: Colors.ink, borderRadius: 20, backgroundColor: Colors.white, boxShadow: `3px 3px 0px ${Colors.ink}` },
-  tail: { position: 'absolute', zIndex: 2, left: -13, bottom: 12, overflow: 'visible' },
+  bub: { alignSelf: 'flex-start', paddingVertical: 12, paddingLeft: 14, paddingRight: 52, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomRightRadius: 18, borderBottomLeftRadius: 6 },
   bubEn: { fontFamily: Font.body900, fontSize: 17, lineHeight: 23.8, letterSpacing: -0.2 },
   bubKo: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18.1, marginTop: 6 },
   bubSpk: { position: 'absolute', top: 10, right: 10 },

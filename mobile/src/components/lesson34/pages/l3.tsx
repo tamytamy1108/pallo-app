@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { StarIcon } from '@/components/lesson/icons';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { GrowInput } from '@/components/ui/grow-input';
@@ -73,7 +74,7 @@ export function Pick6({ ctx, D, api }: P) {
             <Pressable key={i} onPress={() => tap(i)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={q.en}>
               <PCard style={StyleSheet.flatten([st.q, on && st.qOn])}>
                 <View style={StyleSheet.flatten([st.star, on && st.starOn])}>
-                  <PText style={st.starT}>{on ? '★' : '☆'}</PText>
+                  <StarIcon on={on} />
                 </View>
                 <View style={st.flex}>
                   <PText style={st.qn} color={SUB}>{`Q${i + 1}`}</PText>
@@ -227,7 +228,6 @@ const st = StyleSheet.create({
   qOn: { backgroundColor: '#FFF6BF' },
   star: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   starOn: { backgroundColor: Colors.yellow },
-  starT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 20 },
   qn: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16 },
   qnBig: { fontFamily: Font.display, fontSize: 12, lineHeight: 16 },
   qb: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21.75 },

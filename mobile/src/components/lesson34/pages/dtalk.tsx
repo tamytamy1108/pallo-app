@@ -12,7 +12,8 @@ import {
 import { BubbleSpeaker, TalkFeedback } from "@/components/lesson/chat";
 import { Waiting } from "@/components/lesson/talk-view";
 import { GrowInput } from "@/components/ui/grow-input";
-import { CheckIcon } from "@/components/lesson/icons";
+import { CheckIcon, StarIcon } from "@/components/lesson/icons";
+import { PalloFace } from "@/components/lesson/chat-face";
 import { Pressable } from "@/components/ui/pressable";
 import { ANSWER_FIELD, BODY_TOP } from "@/components/lesson/lesson-ui";
 import { PText } from "@/components/ui/text";
@@ -272,7 +273,7 @@ export function DailyTalk({
               >
                 <PCard style={StyleSheet.flatten([st.q, on && st.qOn])}>
                   <View style={StyleSheet.flatten([st.star, on && st.starOn])}>
-                    <PText style={st.starT}>{on ? "★" : "☆"}</PText>
+                    <StarIcon on={on} />
                   </View>
                   <View style={st.flex}>
                     <PText style={st.qn} color={SUB}>{`Q${i + 1}`}</PText>
@@ -572,15 +573,7 @@ export function DailyTalk({
             </View>
           ) : (
             <View style={st.aiRow}>
-              <View style={st.av}>
-                <Image
-                  source={IMG.yellow}
-                  style={st.avImg}
-                  contentFit="contain"
-                  priority="high"
-                  transition={0}
-                />
-              </View>
+              <PalloFace />
               <View style={st.flex}>
                 <PText style={st.who} color={SUB}>
                   팔로로
@@ -748,7 +741,6 @@ const st = StyleSheet.create({
     justifyContent: "center",
   },
   starOn: { backgroundColor: Colors.yellow },
-  starT: { fontFamily: Font.display, fontSize: 13, lineHeight: 18 },
   qn: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16 },
   qb: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21.75 },
   qe: {
@@ -832,18 +824,6 @@ const st = StyleSheet.create({
     alignItems: "flex-start",
     paddingRight: 35,
   },
-  av: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 2,
-    borderColor: Colors.ink,
-    backgroundColor: "#FFF6BF",
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  avImg: { width: 30, height: 28 },
   who: {
     fontFamily: Font.body800,
     fontSize: 11,

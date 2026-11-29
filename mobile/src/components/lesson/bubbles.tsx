@@ -1,7 +1,7 @@
-import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
 import { offerChallenge } from '@/lib/chal-offer';
+import { PalloFace, CHAT_FACE } from '@/components/lesson/chat-face';
 import { Avatar, pplColor, SaveButton, SpeakerButton } from '@/components/lesson/lesson-ui';
 import { showToast } from '@/components/ui/toast';
 import { PText } from '@/components/ui/text';
@@ -10,52 +10,33 @@ import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 
-const CHAR = {
-  yellow: require('@/assets/characters/c-upright-yellow.png'),
-  purple: require('@/assets/characters/c-purple-standard-3d.png'),
-};
-
 /**
  * 말풍선 (프로토타입 bubbleHTML · .ls-ask): 왼쪽에 인물 얼굴(+이름) 또는 동그란 프로필 안의 팔로, 오른쪽 흰 말풍선(영어 + 뜻 + 듣기).
  * 소리 끄기면 듣기 버튼이 숨어요.
  */
-export function AskBubble({ who, char, en, ko, soundOff, onSay }: { who?: string; char?: 'yellow' | 'purple'; en: string; ko?: string; soundOff: boolean; onSay: () => void }) {
-  const person = !!who;
+export function AskBubble({ who, en, ko, soundOff, onSay }: { who?: string; char?: 'yellow' | 'purple'; en: string; ko?: string; soundOff: boolean; onSay: () => void }) {
+  // AI 대화와 같은 모양: 동그란 프사(40) + 위에 이름 + 말풍선 (사용자 결정 2026-11-29)
   return (
-    <View style={StyleSheet.flatten([styles.ask, styles.askPerson])}>
-      {person ? (
-        <View style={styles.pav}>
-          <Avatar name={who} size={72} />
-          <PText style={styles.pavName} color={pplColor(who)}>
-            {who}
-          </PText>
+    <View style={styles.ask}>
+      {who ? <Avatar name={who} size={CHAT_FACE} /> : <PalloFace />}
+      <View style={styles.askCol}>
+        <PText style={styles.askWho} color={Colors.inkSub}>
+          {who ?? '팔로로'}
+        </PText>
+        <View style={StyleSheet.flatten([styles.bub, !soundOff && styles.bubSpk])}>
+          <PText style={styles.en}>{en}</PText>
+          {ko ? (
+            <PText style={styles.ko} color={Colors.inkSub}>
+              {ko}
+            </PText>
+          ) : null}
+          {!soundOff && (
+            <View style={styles.spk}>
+              <SpeakerButton onPress={onSay} />
+            </View>
+          )}
         </View>
-      ) : (
-        <CharFace char={char ?? 'yellow'} />
-      )}
-      <View style={StyleSheet.flatten([styles.bub, styles.bubPerson, !soundOff && styles.bubSpk])}>
-        <View style={StyleSheet.flatten([styles.tail, styles.tailTop])} />
-        <PText style={styles.en}>{en}</PText>
-        {ko ? (
-          <PText style={styles.ko} color={Colors.inkSub}>
-            {ko}
-          </PText>
-        ) : null}
-        {!soundOff && (
-          <View style={styles.spk}>
-            <SpeakerButton onPress={onSay} />
-          </View>
-        )}
       </View>
-    </View>
-  );
-}
-
-/** 팔로 프로필: 인물 얼굴과 같은 크기 동그라미 안에 팔로 (테두리 안쪽에 여백을 두고 · 보라 팔로는 노랑 바탕, 노랑 팔로는 연보라 바탕) */
-function CharFace({ char }: { char: 'yellow' | 'purple' }) {
-  return (
-    <View style={StyleSheet.flatten([styles.face, { backgroundColor: char === 'purple' ? Colors.yellow : Colors.lavender }])}>
-      <Image source={CHAR[char]} style={styles.faceImg} contentFit="contain" accessibilityIgnoresInvertColors />
     </View>
   );
 }
@@ -111,17 +92,13 @@ const styles = StyleSheet.create({
   sentT: { flex: 1, minWidth: 0 },
   sentEn: { fontFamily: Font.display, fontSize: 14.5, lineHeight: 20, letterSpacing: -0.2 },
   sentKo: { marginTop: 3, fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
-  ask: { flexDirection: 'row', alignItems: 'flex-end', gap: 20, marginTop: 6 },
-  askPerson: { alignItems: 'flex-start', gap: 16 },
-  face: { width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  faceImg: { width: 62, height: 46, marginTop: 4 },
+  ask: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 6 },
+  askCol: { flex: 1, minWidth: 0 },
+  askWho: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16, marginBottom: 2 },
   pav: { alignItems: 'center', gap: 2 },
   pavName: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16 },
-  bub: { flex: 1, minWidth: 0, marginBottom: 28, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 20, backgroundColor: Colors.white, boxShadow: '3px 3px 0 #1E1A2B' },
-  bubPerson: { marginBottom: 0 },
+  bub: { alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomRightRadius: 18, borderBottomLeftRadius: 6 },
   bubSpk: { paddingRight: 52 },
-  tail: { position: 'absolute', left: -8, width: 14, height: 14, backgroundColor: Colors.white, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: Colors.ink, transform: [{ rotate: '45deg' }] },
-  tailTop: { top: 28 },
   en: { fontFamily: Font.body900, fontSize: 17, lineHeight: 24, letterSpacing: -0.2 },
   ko: { marginTop: 6, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   spk: { position: 'absolute', top: 10, right: 10 },
