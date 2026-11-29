@@ -20,6 +20,7 @@ import { useDoneCount } from '@/state/progress';
 
 /** 책장 순서 (라이브러리와 같아요: 영어 · 일본어 · 중국어 · 스페인어) */
 const LANG_INDEX = { en: 0, ja: 1, zh: 2, es: 3 } as const;
+const LANG_NAME = ['영어', '일본어', '중국어', '스페인어'] as const;
 
 /** 내 교재 레벨 (MY_BOOK.level 'Lv.1' → 1) */
 const MY_LV = Number(MY_BOOK.level.replace('Lv.', ''));
@@ -33,7 +34,8 @@ function classSchedule(L: StudyLevel, lessons: Lesson[]) {
   return { weeks: Math.ceil(lessons.length / WEEK_LESSONS), nowWeek: at >= 0 ? Math.floor(at / WEEK_LESSONS) + 1 : 1 };
 }
 
-const stepsPerLesson = (L: StudyLevel) => STAGES.reduce((n, s) => n + stepsOf(L)[s].length, 0);
+/** 과 하나의 단계 수 (일본어 히라가나 · 카타카나 과처럼 과마다 다를 수 있어요) */
+const stepsOfLesson = (L: StudyLevel, ls: Lesson) => STAGES.reduce((n, s) => n + stepsOf(L, ls)[s].length, 0);
 
 /** 차례대로 놓인 과 (번호 순 · total 까지) */
 const orderedLessons = (L: StudyLevel) => [...L.lessons].sort((a, b) => a.no - b.no).slice(0, L.total ?? L.lessons.length);
@@ -45,12 +47,36 @@ const orderedLessons = (L: StudyLevel) => [...L.lessons].sort((a, b) => a.no - b
 export function CourseProgressSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const shelf = useQuery(bookShelfQuery()).data;
   const myLang = useMe((m) => m.lang);
-  const books = shelf?.[LANG_INDEX[myLang]] ?? [];
+  // 교재가 들어온 언어 (영어 · 일본어) — 위에서 고르고, 처음엔 내 언어
+  const langs = (shelf ?? []).map((bs, i) => (bs.some((b) => b.study) ? i : -1)).filter((i) => i >= 0);
+  const [lang, setLang] = useState<number>(LANG_INDEX[myLang]);
+  const books = shelf?.[lang] ?? [];
   const [pick, setPick] = useState(`Lv.${MY_LV}`);
   const book = books.find((b) => (b.lab ?? b.l) === pick) ?? books[0];
   const L = book?.study;
   return (
     <Sheet open={open} onClose={onClose} title="전체 진도" tall label="전체 진도">
+      {langs.length > 1 && (
+        <View style={styles.lvRow} accessibilityRole="tablist">
+          {langs.map((i) => {
+            const on = i === lang;
+            return (
+              <Pressable
+                key={i}
+                onPress={() => {
+                  sfx('tap');
+                  setLang(i);
+                }}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${LANG_NAME[i]} 교재`}
+                style={[styles.lvBtn, on && styles.lvOn]}>
+                <PText style={[styles.lvT, on && styles.lvTOn]}>{LANG_NAME[i]}</PText>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
       <View style={styles.lvRow} accessibilityRole="tablist">
         {books.map((b) => {
           const name = b.lab ?? b.l;
@@ -72,7 +98,7 @@ export function CourseProgressSheet({ open, onClose }: { open: boolean; onClose:
         })}
       </View>
       {L ? (
-        <CourseBody key={L.lv} onClose={onClose} L={L} lessons={orderedLessons(L)} steps={stepsPerLesson(L)} />
+        <CourseBody key={L.lv} onClose={onClose} L={L} lessons={orderedLessons(L)} />
       ) : book ? (
         <View style={[styles.hero, { backgroundColor: book.c }]}>
           <PText style={styles.heroK}>{book.lab ?? book.l} · 준비 중</PText>
@@ -93,8 +119,8 @@ function Legend({ swatch, t }: { swatch: ViewStyle; t: string }) {
   );
 }
 
-/** 그날 수업하는 내 팀 (내 교재 언어 · getDay 요일) — 날을 누르면 아래에 보여요 */
-const teamsOn = (dow: number) => MY_TEAMS.filter((t) => t.lang === '영어' && teamWeekdays(t).includes(dow));
+/** 그날 수업하는 내 팀 (그 교재 언어 · getDay 요일) — 날을 누르면 아래에 보여요 */
+const teamsOn = (dow: number, lang: Team['lang']) => MY_TEAMS.filter((t) => t.lang === lang && teamWeekdays(t).includes(dow));
 
 /**
  * 반 진도 요일 (getDay: 일 0 … 토 6) → 그 주 몇 번째 과: 월 · 화 · 토 = A과(0), 수 · 목 · 일 = B과(1), 금 = 휴무.
@@ -143,7 +169,7 @@ function classCalendar(L: StudyLevel, lessons: Lesson[]) {
       }
       const ls = lessons[(w - 1) * WEEK_LESSONS + slot];
       if (!ls) continue;
-      byDay.set(dayKey(date), { date, ls, slot, teams: teamsOn(dow) });
+      byDay.set(dayKey(date), { date, ls, slot, teams: teamsOn(dow, L.lang === 'ja' ? '일본어' : '영어') });
       classDates.push(date);
     }
   }
@@ -165,7 +191,7 @@ const WEEK_HEAD = ['월', '화', '수', '목', '금', '토', '일'];
 const weeksOf = <T,>(cells: T[]): T[][] => Array.from({ length: Math.ceil(cells.length / 7) }, (_, w) => cells.slice(w * 7, w * 7 + 7));
 
 /** 한 레벨의 전체 진도: 달력에 수업 날마다 그날 나가는 과 · 내 진도 색. 날을 누르면 아래에 그날 수업 · 과 */
-function CourseBody({ onClose, L, lessons, steps }: { onClose: () => void; L: StudyLevel; lessons: Lesson[]; steps: number }) {
+function CourseBody({ onClose, L, lessons }: { onClose: () => void; L: StudyLevel; lessons: Lesson[] }) {
   const { weeks, nowWeek } = classSchedule(L, lessons);
   const cal = useMemo(() => classCalendar(L, lessons), [L, lessons]);
   const today = new Date();
@@ -223,7 +249,6 @@ function CourseBody({ onClose, L, lessons, steps }: { onClose: () => void; L: St
                     d={d}
                     cd={cal.byDay.get(dayKey(d))}
                     L={L}
-                    steps={steps}
                     isToday={dayKey(d) === dayKey(today)}
                     onPress={() => {
                       // 날짜 아래 카드 대신: 그날 과가 있으면 바로 그 과로
@@ -250,12 +275,13 @@ function CourseBody({ onClose, L, lessons, steps }: { onClose: () => void; L: St
   );
 }
 
-/** 달력 칩 글자: 패턴형 '5과' · 토픽형 '#101' · 토론형 '101' */
-const chipOf = (L: StudyLevel, ls: Lesson) => (L.kind === 'pattern' ? `${ls.no}과` : L.kind === 'topic' ? `#${ls.no}` : String(ls.no));
+/** 달력 칩 글자: 패턴형 · 일본어 Lv.0 ~ 2 '5과' · 토픽형 '#101' · 토론형 · 일본어 Lv.3 · 4 '101' */
+const chipOf = (L: StudyLevel, ls: Lesson) => (L.kind === 'topic' ? `#${ls.no}` : isSessionKind(L.kind) || L.kind === 'basic' ? String(ls.no) : `${ls.no}과`);
 
 /** 달력 한 칸: 날짜 + 그날 과 번호 (월화토 노랑 · 수목일 핑크 · 끝냈으면 ✓ · 하는 중이면 •) · 휴무 날은 회색 '휴무' */
-function DayCell({ d, cd, L, steps, isToday, onPress }: { d: Date; cd?: ClassDay; L: StudyLevel; steps: number; isToday: boolean; onPress: () => void }) {
+function DayCell({ d, cd, L, isToday, onPress }: { d: Date; cd?: ClassDay; L: StudyLevel; isToday: boolean; onPress: () => void }) {
   const ls = cd?.ls;
+  const steps = ls ? stepsOfLesson(L, ls) : 0;
   const done = useDoneCount(ls ? `${L.lv}:${ls.no}:` : 'none:');
   const state = !ls ? null : done >= steps ? 'done' : done > 0 ? 'half' : 'todo';
   const date = `${d.getMonth() + 1}월 ${d.getDate()}일${isToday ? ' · 오늘' : ''}`;
