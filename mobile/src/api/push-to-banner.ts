@@ -31,6 +31,14 @@ export function hrefOf(type: unknown, referenceId: unknown): Href | undefined {
   }
 }
 
+/**
+ * OS 알림을 눌러 앱을 열었을 때 갈 화면 (api/use-push-open.tsx). 배너와 같은 규칙인데,
+ * 갈 화면이 없는 종류(공지 · 모르는 종류)는 알림함으로 — 눌렀는데 아무 데도 안 가면 헷갈려요.
+ */
+export function hrefOfOpenedPush(message: Pick<PushMessage, 'data'>): Href {
+  return hrefOf(message.data?.type, message.data?.referenceId) ?? '/notifications';
+}
+
 /** FCM 메시지 → 배너. 제목이 없으면(데이터만 온 푸시) 배너를 띄우지 않아요 */
 export function pushToBanner(message: Pick<PushMessage, 'notification' | 'data'>): PushBannerMsg | null {
   const title = message.notification?.title?.trim();

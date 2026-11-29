@@ -13,9 +13,11 @@ import Constants from 'expo-constants';
 import { PermissionsAndroid, Platform } from 'react-native';
 import {
   AuthorizationStatus,
+  getInitialNotification,
   getMessaging,
   getToken,
   onMessage,
+  onNotificationOpenedApp,
   onTokenRefresh,
   requestPermission,
   setBackgroundMessageHandler,
@@ -61,6 +63,21 @@ export function onPushTokenRefresh(listener: (token: string) => void): () => voi
 export function onForegroundPush(listener: (message: PushMessage) => void): () => void {
   if (!pushEnabled) return () => {};
   return onMessage(getMessaging(), listener);
+}
+
+/**
+ * OS 알림을 눌러 앱이 앞으로 나왔을 때 (앱이 뒤에 있었을 때). 앱이 꺼져 있다 열린 건 getInitialPush 로 받아요.
+ * 돌려준 함수로 그만 들어요.
+ */
+export function onPushOpened(listener: (message: PushMessage) => void): () => void {
+  if (!pushEnabled) return () => {};
+  return onNotificationOpenedApp(getMessaging(), listener);
+}
+
+/** 꺼져 있던 앱을 OS 알림을 눌러 열었으면 그 푸시, 아니면 null */
+export async function getInitialPush(): Promise<PushMessage | null> {
+  if (!pushEnabled) return null;
+  return getInitialNotification(getMessaging());
 }
 
 /**

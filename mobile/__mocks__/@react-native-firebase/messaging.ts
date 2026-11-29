@@ -10,3 +10,5 @@ export const requestPermission = jest.fn(async () => AuthorizationStatus.AUTHORI
 export const onTokenRefresh = jest.fn(() => () => {});
 export const onMessage = jest.fn(() => () => {});
 export const setBackgroundMessageHandler = jest.fn();
+export const onNotificationOpenedApp = jest.fn(() => () => {});
+export const getInitialNotification = jest.fn(async () => null);

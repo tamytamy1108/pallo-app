@@ -23,4 +23,12 @@ export function onForegroundPush(_listener: (message: PushMessage) => void): () 
   return () => {};
 }
 
+export function onPushOpened(_listener: (message: PushMessage) => void): () => void {
+  return () => {};
+}
+
+export async function getInitialPush(): Promise<PushMessage | null> {
+  return null;
+}
+
 export function registerBackgroundPushHandler() {}
