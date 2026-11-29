@@ -94,11 +94,17 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true }: { wor
     setDir(world.order >= prev.order ? 1 : -1);
     // 아직 안 만든 지도면 두 프레임 뒤에 올려요: 탭 · 칩 · 아래 목록이 먼저 바뀌어 보이고, 멈추는 지도 만들기는 그다음에
     let raf = 0;
-    const add = () =>
+    // 바꿀 때 앞 지도 · 지금 미리 만들 목록에 없는 숨은 지도(다른 언어 · 진도가 바뀐 옛 지도)는 바로 치워요.
+    // 언어를 바꾸면 그 언어 지도 다섯 장이 한꺼번에 남아서 브라우저 WebGL 칸이 모자라 새 지도가 'Context Lost' 로 안 그려졌어요 (일본어 스터디 맵이 영어 놀이공원 섬 그대로)
+    const keep = new Set([prev.key, key, ...warmNow.current.map(keyOf)]);
+    const add = () => {
       setLayers((ls) => {
         if (__DEV__) console.log(`[lib] 맵 바꾸기 → ${world.slot} · ${ls.some((l) => l.key === key) ? '미리 만든 지도' : '새로 만들어요'} · 지도 ${ls.length}장`);
-        return ls.some((l) => l.key === key) ? ls : [...ls, { ...world, key }];
+        const kept = ls.filter((l) => keep.has(l.key));
+        return kept.some((l) => l.key === key) ? kept : [...kept, { ...world, key }];
       });
+      setWarming((w) => (w && !keep.has(w) ? null : w));
+    };
     raf = requestAnimationFrame(() => {
       raf = requestAnimationFrame(add);
     });
