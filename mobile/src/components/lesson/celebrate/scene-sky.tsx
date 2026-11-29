@@ -8,7 +8,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
 
-import { CloudSea, Cumulus, CUMULUS_RATIO, seaPad, TONE, type CloudTone } from './cumulus';
+import { Cumulus, CUMULUS_RATIO, TONE, type CloudTone } from './cumulus';
 import { at, ContactShadow, Glow, HeroImg, HERO, INK, Layer, LINE, useClock, useFrame, type SceneBox } from './kit';
 
 const FLY_IN = Easing.bezierFn(0.2, 0.8, 0.3, 1);
@@ -16,7 +16,8 @@ const FLY_IN = Easing.bezierFn(0.2, 0.8, 0.3, 1);
 /**
  * 하늘 비행 (Lv.0 회차 완료): 위는 맑은 파랑 → 지평선 쪽은 옅은 복숭아빛 하늘.
  * 뭉게구름이 세 겹 깊이로 흘러가요 — 먼 구름(작고 옅게 · 테두리 없이 · 천천히) · 중간 구름(옅은 파란 테두리) · 가까운 구름(크게 · 잉크 테두리 · 빠르게).
- * 바닥은 봉우리가 겹겹이 이어진 구름 바다 두 줄 (뒤 줄은 옅게 흘러가고 · 앞 줄은 몸 안까지 몽글몽글). 하늘엔 가는 새털구름 몇 가닥.
+ * 바닥은 커다란 뭉게구름 세 덩이(화면 폭의 60~80% · 윗부분이 겹치고 · 가장자리 밖으로 넘쳐요)가 천천히 좌우로 흔들리고,
+ * 그 뒤를 옅은 안개(하늘색 → 흰빛 → 복숭아빛)가 채워 보상 · 버튼 자리가 차분해요. 하늘엔 가는 새털구름 몇 가닥.
  * 팔로로가 'COMPLETE!' 현수막을 끌고 왼쪽 아래에서 날아 들어와 둥실둥실, 옅은 안개 구름이 팔로로 앞을 지나가요.
  */
 export function SkyScene({ box }: { box: SceneBox }) {
@@ -26,7 +27,9 @@ export function SkyScene({ box }: { box: SceneBox }) {
   const far = useClock(36000, { rest: 0 });
   const mid = useClock(19000, { rest: 0.3 });
   const near = useClock(11000, { rest: 0 });
-  const drift = useClock(48000, { rest: 0 });
+  const swayA = useClock(22000, { rest: 0 });
+  const swayB = useClock(18000, { rest: 0.3 });
+  const swayC = useClock(26000, { rest: 0.6 });
   const streak = useClock(1200, { rest: 0.5 });
   const enter = useClock(1500, { delay: 200, loop: false });
   const bob = useClock(2600, { delay: 1700, rest: 0 });
@@ -47,6 +50,12 @@ export function SkyScene({ box }: { box: SceneBox }) {
             <Stop offset="0.8" stopColor="#F2DCD3" />
             <Stop offset="1" stopColor="#F8E8DE" />
           </LinearGradient>
+          <LinearGradient id="skyHaze" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#DCE6F8" stopOpacity={0} />
+            <Stop offset="0.3" stopColor="#E2EAFA" stopOpacity={0.85} />
+            <Stop offset="0.65" stopColor="#FFFFFF" stopOpacity={0.92} />
+            <Stop offset="1" stopColor="#FBE8DD" stopOpacity={1} />
+          </LinearGradient>
           <RadialGradient id="skySun" cx="50%" cy="50%" r="50%">
             <Stop offset="0" stopColor="#FFFBEA" stopOpacity={0.85} />
             <Stop offset="0.35" stopColor="#FFEFD2" stopOpacity={0.35} />
@@ -60,12 +69,14 @@ export function SkyScene({ box }: { box: SceneBox }) {
         <Ellipse cx={X(96)} cy={Y(72)} rx={S(44)} ry={S(2)} fill="#FFFFFF" opacity={0.35} />
         <Ellipse cx={X(300)} cy={Y(214)} rx={S(64)} ry={S(2.6)} fill="#FFFFFF" opacity={0.4} />
         <Ellipse cx={X(276)} cy={Y(222)} rx={S(36)} ry={S(1.8)} fill="#FFFFFF" opacity={0.32} />
+        {/* 바닥 안개 (큰 구름 뒤 · 아래로 갈수록 흰빛 → 복숭아빛) */}
+        <Rect x={0} y={seaTop - S(80)} width={w} height={h - seaTop + S(80)} fill="url(#skyHaze)" />
       </Svg>
 
       {/* 먼 구름 (작고 옅게 · 천천히) */}
       <Strip t={far} w={w} top={Y(4)} tone={TONE.far} fade={0.9} items={[{ x: 0.04 * w, y: S(10), cw: S(62), seed: 3 }, { x: 0.4 * w, y: 0, cw: S(48), seed: 8 }, { x: 0.7 * w, y: S(18), cw: S(70), seed: 13 }]} />
-      {/* 뒤 구름 바다 (옅게 · 아주 천천히 흘러요) */}
-      <BackSea t={drift} w={w} top={seaTop - S(30)} height={h - seaTop + S(30)} k={F.k} />
+      {/* 바닥 큰 구름 ① 뒤 왼쪽 (옅은 파란 윤곽) */}
+      <BigCloud t={swayA} left={-0.14 * w} top={seaTop - S(14)} cw={0.74 * w} seed={61} tone={TONE.mid} amp={S(18)} />
       {/* 중간 구름 (옅은 파란 테두리) */}
       <Strip t={mid} w={w} top={Y(186)} tone={TONE.mid} fade={1} items={[{ x: 0.08 * w, y: 0, cw: S(80), seed: 21 }, { x: 0.62 * w, y: S(14), cw: S(66), seed: 27 }]} />
       {/* 바람 줄 (팔로로 옆을 휙휙 지나가요) */}
@@ -79,11 +90,12 @@ export function SkyScene({ box }: { box: SceneBox }) {
       ))}
       {/* 가까운 구름 (크게 · 빠르게) */}
       <Strip t={near} w={w} top={Y(238)} tone={TONE.near} fade={1} items={[{ x: 0, y: 0, cw: S(124), seed: 34 }, { x: 0.56 * w, y: S(16), cw: S(98), seed: 41 }]} />
-      {/* 앞 구름 바다 (바닥 · 봉우리가 겹겹이) */}
-      <FrontSea w={w} top={seaTop} height={h - seaTop} k={F.k} />
-
-      {/* 구름 바닥에 비친 팔로로 그림자 (높이 오르면 작고 옅게) */}
-      <FloorShadow enter={enter} bob={bob} x={X(205)} y={seaTop + S(30)} w={S(110)} k={F.k} />
+      {/* 바닥 큰 구름 ② 오른쪽 (팔로로 아래 · 잉크 윤곽) */}
+      <BigCloud t={swayB} left={0.34 * w} top={seaTop + S(46)} cw={0.86 * w} seed={73} tone={TONE.near} amp={S(22)} />
+      {/* 팔로로 그림자: 바로 아래 큰 구름 ② 윗면에 (높이 오르면 작고 옅게) */}
+      <FloorShadow enter={enter} bob={bob} x={X(205)} y={seaTop + S(46) + 0.86 * w * CUMULUS_RATIO * 0.3} w={S(96)} k={F.k} />
+      {/* 바닥 큰 구름 ③ 앞 왼쪽 아래 (화면 밖으로 넘쳐요) */}
+      <BigCloud t={swayC} left={-0.1 * w} top={seaTop + S(136)} cw={0.72 * w} seed={88} tone={TONE.near} amp={S(16)} />
       <Flyer enter={enter} bob={bob} wind={streak} w={w} k={F.k} left={X(205) - heroW / 2} top={Y(150) - heroH / 2} heroW={heroW} heroH={heroH} />
       {/* 팔로로 앞을 지나가는 옅은 안개 구름 (테두리 없이 · 구름 속을 나는 느낌) */}
       <Strip t={mist} w={w} top={Y(122)} tone={TONE.mist} fade={0.8} items={[{ x: 0.12 * w, y: 0, cw: S(118), seed: 52 }, { x: 0.66 * w, y: S(40), cw: S(92), seed: 57 }]} />
@@ -111,35 +123,15 @@ function Streak({ t, phase, x0, x1, y, len }: { t: SharedValue<number>; phase: n
   return <Layer style={[at(0, y, len, 3), styles.streak, a]} />;
 }
 
-/** 뒤 구름 바다: 세 벌 폭(-w ~ 2w)으로 그려 두고 한 벌만큼 흘려요 (봉우리가 w 마다 되풀이라 이음매가 없어요). top = 봉우리 줄 높이 */
-function BackSea({ t, w, top, height, k }: { t: SharedValue<number>; w: number; top: number; height: number; k: number }) {
-  const a = useAnimatedStyle(() => ({ transform: [{ translateX: -w * t.get() }] }));
-  const rMax = 24 * k;
-  const pad = seaPad(rMax);
+/** 바닥 큰 뭉게구름 하나: 제자리에서 천천히 좌우로 흔들려요 (화면 밖으로 넘친 채 · 흘러가 버리지 않아요) */
+function BigCloud({ t, left, top, cw, seed, tone, amp }: { t: SharedValue<number>; left: number; top: number; cw: number; seed: number; tone: CloudTone; amp: number }) {
+  const a = useAnimatedStyle(() => ({ transform: [{ translateX: amp * Math.sin(t.get() * Math.PI * 2) }] }));
   return (
-    <Layer style={[at(-w, top - pad, 3 * w, height + pad), a]}>
-      <Svg width={3 * w} height={height + pad}>
-        <CloudSea width={3 * w} height={height + pad} period={w} rMin={14 * k} rMax={rMax} seed={61} tone={BACK_SEA} />
-      </Svg>
+    <Layer style={[at(left, top, cw, cw * CUMULUS_RATIO), a]}>
+      <Cumulus w={cw} seed={seed} tone={tone} />
     </Layer>
   );
 }
-
-/** 앞 구름 바다 (가만히): 큰 봉우리 두 줄 · 잉크 윤곽 · 봉우리 사이 옅은 선 */
-function FrontSea({ w, top, height, k }: { w: number; top: number; height: number; k: number }) {
-  const rMax = 34 * k;
-  const pad = seaPad(rMax);
-  return (
-    <View style={at(0, top - pad, w, height + pad)} pointerEvents="none">
-      <Svg width={w} height={height + pad}>
-        <CloudSea width={w} height={height + pad} period={w + 2} rMin={20 * k} rMax={rMax} seed={73} tone={TONE.near} />
-      </Svg>
-    </View>
-  );
-}
-
-/** 뒤 구름 바다 색 (앞보다 옅고 하늘색에 가깝게 · 옅은 파란 윤곽) */
-const BACK_SEA: CloudTone = { shade: '#BDCAEE', warm: '#F1DFDA', white: '#F2F5FD', line: '#9EB0DE', lineW: 1.2, fold: '#CCD6F2' };
 
 /** 구름 바닥 그림자: 날아 들어오며 나타나고, 팔로로가 위로 뜨면 작고 옅어져요 */
 function FloorShadow({ enter, bob, x, y, w, k }: { enter: SharedValue<number>; bob: SharedValue<number>; x: number; y: number; w: number; k: number }) {
