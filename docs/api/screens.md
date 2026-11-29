@@ -361,7 +361,7 @@ PATCH /me (api/me.ts patchMe: 닉네임 · 소개 · 지점) 는 여기서 정�
 | 단계 끝 → 포인트 · 오늘 목표 · 다음 단계 | POST /me/progress/{lessonId}/steps/{stepId}/complete | new | components/lesson/use-step-finish.ts |
 
 ### 레슨 Lv.1 · 2 — `app/lesson/[step].tsx`
-(components/lesson/** : task-runner · shadow · order · role · build · match · answer · pick · sit-view · story-view · talk-view · quiz-view · chal-view · celebrate)
+(components/lesson/** : task-runner · shadow · order · role · build · match · answer · pick · sit-view · story-view · talk-view · chal-view · celebrate)
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 과 콘텐츠 받기 (LessonData) | GET /lessons/{id} | new | data/lesson-lv1.ts LV1_01 · data/lesson-lv2.ts LV2_01 |
@@ -371,14 +371,14 @@ PATCH /me (api/me.ts patchMe: 닉네임 · 소개 · 지점) 는 여기서 정�
 | 단계 끝 → 포인트 · 빠른 답 보너스 · 오늘 목표 · 다음 단계 | POST /me/progress/{lessonId}/steps/{stepId}/complete | new | components/lesson/use-step-finish.ts · state/ledger.ts · state/today-goal.ts |
 | AI 프리토킹 (talk) · Lv.2 상황 역할극 (sit · act) | POST /ai/talk | new | 대본 D.talk · D.act + lib/words.ts gradeTalk · fixSentence |
 | 30초 챌린지 채점 | POST /ai/feedback (kind chal) | new | components/lesson/chal-view.tsx (패턴 정규식) |
-| 따라 말하기 · 스피킹 퀴즈 채점 | (기기 음성 인식 + 앱 채점) · 선택 POST /speech/recognize | new | lib/speech.ts · lib/words.ts matchSpeech · gradeWords |
+| 따라 말하기 · 스피킹 퀴즈 채점 (퀴즈는 단어 카드 · 말하기로 문장 만들기, 문제는 앱이 섞어 8개 뽑기) | (기기 음성 인식 + 앱 채점) · 선택 POST /speech/recognize | new | lib/speech.ts · lib/words.ts matchSpeech · gradeWords · data/lessons.ts speakQuizTasks |
 | 표현 저장 · 빼기 | POST · DELETE /learning/expression-notes | change · existing | components/lesson/bubbles.tsx · shadow-task.tsx |
 
 Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞추는 거라 AI 가 필요 없어요. 그림은 `photoUrl` 로 받아야 해요 (지금 앱에 든 jpg).
 기기에만 저장 (API 없음): 말하기가 어려워요 · 소리 끄기 15분 (state/learn-prefs.ts) — A17 결정 전까지.
 
 ### 레슨 Lv.3 · 4 — `app/lesson34/[step].tsx`
-(components/lesson34/** : runner · corners · pages/dtalk · free2 · blocks/say · misc · match · fill · finish · store)
+(components/lesson34/** : runner · quiz-runner (스피킹 퀴즈) · corners · pages/dtalk · free2 · blocks/say · misc · match · fill · finish · store)
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 회차 콘텐츠 받기 (Unit34) | GET /lessons/{id} | new | data/lesson34-lv3.ts LV3_101 · data/lesson34-lv4.ts LV4_101 · LV4_HW |
@@ -400,8 +400,9 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 단계 체크 · 이어서 · 도장 | GET /me/progress?lesson= | new | state/progress.ts · components/scene/scene-store.ts |
 | 처음부터 (멈춘 곳 지우기) | PUT /me/progress/{lessonId}/steps/{stepId} (pos null) | new | state/progress.ts clearPos |
 
-기기에만 저장 (API 없음): 처음 들어와 레벨을 골랐는지 `picked` (components/scene/scene-store.ts).
-열린 질문: 상황 퀴즈 레벨(qLv)의 기본값은 `/me` 의 내 레벨(지금 data/situation.ts MY_QUIZ_LEVELS [1, 2] 고정)에서 와야 해요 — /me 에 퀴즈 레벨(0~4)을 둘지. 마지막으로 고른 레벨을 기기에만 둘지 서버에 둘지.
+레벨 고르기 화면은 없어졌어요 — 난이도 하 · 중 · 상(콘텐츠 레벨 1 · 2 · 3)은 라이브러리 장면 카드나 이 화면 미션 칸에서 골라요. 카드에서 고르면 미션 익히기(mis)로 바로 가요. 기본값은 하(1).
+기기에만 저장 (API 없음): 마지막으로 고른 난이도 `qLv` (components/scene/scene-store.ts setQuizLevel).
+열린 질문: 마지막으로 고른 난이도를 기기에만 둘지 서버(`/me` 설정)에 둘지.
 
 ### 상황 장면 단계 — `app/scene/[id]/[step].tsx`
 (components/scene/** : mission · flow · bank · quiz · talk · step-frame)
