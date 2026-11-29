@@ -2,7 +2,7 @@
  * 마이 B 가짜 데이터: 멤버십 · 수강 팀 · 지점 · PRO'S NOTE · 설정 기본값 · 이용권 · 결제 · 고객센터 · 약관.
  * 값은 프로토타입(prototype/index.html 의 PLANS · MS · MY_TEAMS · teamsOf · PN · SET0 · PASS_LOG · PAYS · FAQ · ASKS · TERMS · MYREP)과 같아요.
  * 맞는 API (docs/appendix/api-inventory.md): 30 `/me/settings` · 37 `/me/membership` · `/me/teams` · 38 `/branches/:id/teams`
- *   · 39 `/me/change-requests` · 40 `/me/membership/hold` · 42 `/me/pass-usage` · 43 `/me/payments` · 44 `/me/pro-notes`
+ *   · 39 `/me/change-requests` · 40 `/me/membership/hold` · 42 `/me/pass-usage` · 44 `/me/pro-notes`
  *   · 45 `/pro-notes/:id/thanks` · 46 `/me/level-change-requests` · 93 `/faq` · 94 `/me/inquiries` · 95 `/terms` · `DELETE /me`
  * 금액 · 횟수 · 약관 문안은 모두 예시예요 (docs/appendix/prototype-only.md 6).
  */
@@ -346,7 +346,6 @@ export const PROFILE_SCOPES = ['전체 공개', '같은 지점만', '함께한 �
 /** 간편 로그인 연결 (프로토타입 LOGINS) */
 export const LOGINS_DEFAULT: Record<string, boolean> = { 카카오: true, 애플: false, 구글: false };
 
-export const APP_VERSION = { now: '1.0.0', latest: '1.0.0', notes: [['1.0.0', '알림함 · 공지 · 체험 신청 · 이용권 · 고객센터']] as [string, string][] };
 export const OSS_LICENSES: [string, string][] = [['Noto Sans KR', 'SIL Open Font License 1.1'], ['Unbounded', 'SIL Open Font License 1.1'], ['React Native', 'MIT'], ['Lottie', 'Apache 2.0']];
 
 /** 학습 언어 · 레벨 (프로토타입 langlvHTML) */
@@ -360,20 +359,12 @@ export const MY_REPORTS = [
   { kind: '멤버', who: '다온', why: '모임에서 불편한 일이 있었어요', d: '11.14', st: '접수', res: '' },
 ];
 
-// ---------- 이용권 사용 내역 · 결제 ----------
+// ---------- 이용권 사용 내역 ----------
 
 export const PASS_LOG = Array.from({ length: 12 }, (_, i) => {
   const d = new Date(2026, 10, 13 - i * 3);
   return { d: `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')} ${'일월화수목금토'[d.getDay()]}`, br: i % 4 === 2 ? '잠실점' : '영등포점', ls: `Lv.1 · ${Math.max(1, 6 - Math.floor(i / 2))}과`, ok: i !== 5 };
 });
-
-/** 결제 내역 · 최근 결제가 위로 (mem: 이용권 — 금액은 앱에 보여 주지 않아요) */
-export const PAYMENTS = [
-  { d: '2026.08.14', mem: false, item: '제주 영어 캠프 1박 2일', amt: 189000, how: '카카오페이', st: '결제 완료' },
-  { d: '2026.07.01', mem: true, item: 'PREMIUM · 24개월 · 384회(무료 176회 포함)', amt: 2470000, how: '신용카드 · 국민 ****21', st: '결제 완료' },
-  { d: '2026.02.20', mem: false, item: '레벨 테스트', amt: 30000, how: '카카오페이', st: '환불 완료' },
-  { d: '2026.02.01', mem: true, item: 'PLUS · 5개월 · 40회(무료 8회 포함)', amt: 760000, how: '신용카드 · 국민 ****21', st: '결제 완료' },
-];
 
 // ---------- 고객센터 ----------
 

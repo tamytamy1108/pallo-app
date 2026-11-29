@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
@@ -15,17 +16,18 @@ import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
+import { OSS_LICENSES } from '@/data/account';
 import { setSfxOn, sfx, useSfxOn } from '@/lib/feedback';
 import { isMember } from '@/state/access';
 import { updateMe, useMe } from '@/state/me';
 
 /**
- * 설정 — 꼭 필요한 것만 (2026-11-25 줄임): 계정(닉네임 · 내 지점 · 로그인) · 알림 7개 · 효과음 · 안전(퀘스트 공유 · 차단) · 도움(자주 묻는 질문 · 약관 · 개인정보 처리방침) · 로그아웃.
+ * 설정 — 꼭 필요한 것만 (2026-11-25 줄임): 계정(닉네임 · 내 지점 · 로그인) · 알림 7개 · 효과음 · 안전(퀘스트 공유 · 차단) · 도움(자주 묻는 질문 · 약관 · 개인정보 처리방침) · 로그아웃 · 맨 아래 버전 한 줄(오픈소스 라이선스).
  * 자주 묻는 질문은 마이 아래 메뉴에서 빠져서(2026-11-26) 여기서 들어가요.
  * 누구나 열어요 (비회원도 로그아웃 · 알림 · 차단). 회원 전용 줄은 비회원에게 안 보여요: 스터디 세션 알림.
  * 내 지점(지점 연동 요청 내역 · 상태)은 2026-11-27 다시 넣었어요 — 누구나, 확인 중인 요청이 있으면 '확인 중 N'.
  * 약관 · 개인정보 처리방침은 2026-11-30 다시 넣었어요 — 가입 뒤에도 늘 볼 수 있어야 해요.
- * 뺀 것: 학습 언어 · 레벨(전산 웹 · 프로가 정해요) · 회원 탈퇴 · 말하기 어려움 · 소리 끄기(레슨 안에 있어요) · 하루 목표 · 공개 범위 · 신고 내역 · 이용권 · 결제 내역 · 공지사항 · 앱 버전.
+ * 뺀 것: 학습 언어 · 레벨(전산 웹 · 프로가 정해요) · 회원 탈퇴 · 말하기 어려움 · 소리 끄기(레슨 안에 있어요) · 하루 목표 · 공개 범위 · 신고 내역 · 이용권 · 공지사항 · 앱 버전 화면(맨 아래 한 줄로) · 결제 내역(화면째 없앴어요 2026-11-30).
  * 뺀 설정 값은 기본값 그대로 서버에 남아요. 효과음은 @/lib/feedback 이 가져요.
  * 맞는 API: 30 `GET / PUT /me/settings`
  */
@@ -37,7 +39,7 @@ export default function SettingsScreen() {
   const sound = useSfxOn();
   // 알림함의 '알림 설정'처럼 ?section=noti 로 오면 그 칸까지 내려가요 · 마이 '한 줄 소개를 남겨 보세요'는 ?sheet=nick 으로 소개 창부터
   const { section, sheet: openSheet } = useLocalSearchParams<{ section?: string; sheet?: string }>();
-  const [sheet, setSheet] = useState<null | 'nick' | 'block' | 'logout'>(openSheet === 'nick' ? 'nick' : null);
+  const [sheet, setSheet] = useState<null | 'nick' | 'block' | 'logout' | 'oss'>(openSheet === 'nick' ? 'nick' : null);
   const loginName = Object.keys(logins).find((k) => logins[k]);
   const links = useMyLinkRequests();
   const pendingLinks = links.data?.pendingCount ?? 0;
@@ -101,8 +103,23 @@ export default function SettingsScreen() {
           <PText style={styles.outText}>로그아웃</PText>
         </Pressable>
       </View>
+      {/* 앱 버전은 따로 화면 없이 맨 아래 한 줄 (2026-11-30) — 다른 앱들처럼. 오픈소스 라이선스는 고지 의무라 여기서 열어요 */}
+      <View style={styles.ver}>
+        <PText style={styles.verText}>{`버전 ${APP_VERSION}`}</PText>
+        <Pressable onPress={() => setSheet('oss')} accessibilityRole="button" hitSlop={8}>
+          <PText style={styles.verLink}>오픈소스 라이선스</PText>
+        </Pressable>
+      </View>
 
       <NickSheet open={sheet === 'nick'} onClose={() => setSheet(null)} name={me.name} bio={me.bio || set.bio} />
+      <Sheet open={sheet === 'oss'} onClose={() => setSheet(null)} title="오픈소스 라이선스">
+        {OSS_LICENSES.map(([n, l]) => (
+          <View key={n} style={styles.oss}>
+            <PText style={styles.ossB}>{n}</PText>
+            <PText style={styles.ossS}>{l}</PText>
+          </View>
+        ))}
+      </Sheet>
       <Sheet open={sheet === 'block'} onClose={() => setSheet(null)} title="차단한 멤버 0명">
         <PText style={styles.empty}>차단한 멤버가 없어요.</PText>
       </Sheet>
@@ -128,6 +145,9 @@ export default function SettingsScreen() {
     </AccountPage>
   );
 }
+
+/** 앱 버전 — app.json 의 version (스토어 버전과 같아요) */
+const APP_VERSION = Constants.expoConfig?.version ?? '';
 
 function go(href: Href) {
   sfx('tap');
@@ -257,6 +277,12 @@ const styles = StyleSheet.create({
   chev: { fontFamily: Font.body900, fontSize: 15, color: Colors.inkSub },
   out: { flexDirection: 'row', justifyContent: 'center', gap: 24, marginTop: 18 },
   outText: { paddingVertical: 6, paddingHorizontal: 2, fontFamily: Font.body900, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
+  ver: { alignItems: 'center', gap: 2, marginTop: 14 },
+  verText: { fontFamily: Font.body700, fontSize: 12, lineHeight: 18, color: Colors.inkSub },
+  verLink: { paddingVertical: 4, fontFamily: Font.body700, fontSize: 12, lineHeight: 18, color: Colors.inkSub, textDecorationLine: 'underline' },
+  oss: { paddingVertical: 10, borderBottomWidth: 1.5, borderColor: Colors.line },
+  ossB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
+  ossS: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   ds: { marginBottom: 4, fontFamily: Font.body700, fontSize: 15, lineHeight: 23, color: Colors.inkSub },
   empty: { paddingVertical: 30, textAlign: 'center', fontFamily: Font.body700, fontSize: 14, lineHeight: 21, color: Colors.inkSub },
   fields: { gap: 14 },
