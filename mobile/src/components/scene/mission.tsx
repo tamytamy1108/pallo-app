@@ -26,7 +26,7 @@ export function MissionStep({ sceneId, scene }: { sceneId: string; scene: SceneW
       type: 'shadow' as const,
       en: m.lv[L],
       ko: m.kos[L] ?? m.ko,
-      head: { kicker: `미션 ${i + 1} / ${X.mis.length} · 난이도 ${tierOf(L).t}`, pattern: m.t, short: '', meaning: m.sit },
+      head: { kicker: `미션 ${i + 1} / ${X.mis.length} · ${tierOf(L).name}`, pattern: m.t, short: '', meaning: m.sit },
       focus: NO_FOCUS,
     })),
   );

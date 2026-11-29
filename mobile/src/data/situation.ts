@@ -49,16 +49,17 @@ export const sceneStepKey = (sceneId: string, step: SceneStepId) => {
 /* ---- 난이도: 하 · 중 · 상 ---- */
 /** 문장 · 퀴즈 레벨 (콘텐츠는 0~4 다섯 칸이 있어요 — 화면에서는 하 · 중 · 상 세 칸만 써요) */
 export type QuizLevel = 0 | 1 | 2 | 3 | 4;
-export type SceneTier = { t: '하' | '중' | '상'; lv: QuizLevel; d: string };
+/** t = 하 · 중 · 상 (화면에는 막대 1~3칸 + name 쉬움 · 보통 · 어려움) */
+export type SceneTier = { t: '하' | '중' | '상'; name: '쉬움' | '보통' | '어려움'; lv: QuizLevel; d: string };
 
 /**
  * 장면 난이도 세 칸. 라이브러리 장면 카드 · 장면 화면 미션 칸에서 골라요 (레벨 고르기 화면은 없어요).
  * lv = 미션 문장 · 롤플레이 대답 · 상황 퀴즈 방식에 쓰는 콘텐츠 레벨.
  */
 export const SCENE_TIERS: SceneTier[] = [
-  { t: '하', lv: 1, d: '한국어 뜻을 보고 영어 표현을 골라요' },
-  { t: '중', lv: 2, d: '상황을 읽고 할 말을 골라요 · 빈칸 채우기' },
-  { t: '상', lv: 3, d: '직원의 영어 말을 듣고 대답해요' },
+  { t: '하', name: '쉬움', lv: 1, d: '한국어 뜻을 보고 영어 표현을 골라요' },
+  { t: '중', name: '보통', lv: 2, d: '상황을 읽고 할 말을 골라요 · 빈칸 채우기' },
+  { t: '상', name: '어려움', lv: 3, d: '직원의 영어 말을 듣고 대답해요' },
 ];
 export const DEFAULT_TIER_LV: QuizLevel = 1;
 

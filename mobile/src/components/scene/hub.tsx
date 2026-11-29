@@ -10,7 +10,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
 import { haptic, sfx } from '@/lib/feedback';
-import { SCENE_STEPS, sceneIdOf, tierOf, sceneListenItems, sceneStepKey, stepTitle, type Scene, type SceneStep, type SceneWithContent, type SceneStepId, type SituationMap } from '@/data/situation';
+import { SCENE_STEPS, sceneIdOf, sceneListenItems, sceneStepKey, stepTitle, type Scene, type SceneStep, type SceneWithContent, type SceneStepId, type SituationMap } from '@/data/situation';
 import { useIsDone, useSavedPos } from '@/state/progress';
 import { LayerModal } from '@/components/ui/sheet-stack';
 
@@ -90,7 +90,7 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
         <View style={styles.sum}>
           <View style={styles.mish}>
             <PText style={styles.h3} color={SUB}>
-              오늘의 미션 · 난이도 {tierOf(lv).t}
+              오늘의 미션
             </PText>
             <TierPick value={lv} onPick={(t) => setQuizLevel(t.lv)} />
           </View>
