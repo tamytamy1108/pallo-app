@@ -340,7 +340,8 @@ const styles = StyleSheet.create({
   h1: { marginTop: 4, fontFamily: Font.display, fontSize: 24, lineHeight: 24 * 1.15, letterSpacing: -0.8 },
   heroSub: { marginTop: 5, fontFamily: Font.body600, fontSize: 13, lineHeight: 13 * 1.4 },
   sum: { paddingVertical: 14, paddingHorizontal: 16, gap: 10, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white },
-  mish: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  // 오늘의 미션 머리줄 · 아래 점선 (난이도 글자 탭과 미션 줄을 나눠요)
+  mish: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingBottom: 8, marginBottom: 2, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: '#E3DCCB' },
   h3: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   pl: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   plNo: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
