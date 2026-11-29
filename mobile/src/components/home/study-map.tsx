@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { css, cubicBezier } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg';
@@ -31,6 +31,7 @@ import { clearPos, DAILY_GOAL, getTodayDone, isDone, markDone, setLastStep, step
 
 import { canUse } from '@/state/access';
 import { useMe } from '@/state/me';
+import { onSkipPass } from '@/state/skip-test';
 
 import { devSeason } from './dev';
 import { ChestCelebrate } from './chest-celebrate';
@@ -229,6 +230,18 @@ export function StudyMap() {
     router.push(`${M.stepHref(lesson, step.id)}${resume}` as Href);
   };
 
+  /** [테스트 보고 건너뛰기] → 레벨 테스트 화면 (지금은 Lv.1 · 2 패턴형 교재 중 콘텐츠가 들어온 과만) */
+  const startSkip = (si: number) => {
+    setSkipStage(null);
+    const pattern = STUDY_LEVELS.find((x) => x.lv === LV)?.kind === 'pattern';
+    if (!pattern || !(OPEN_UNITS[LV] ?? []).includes(lesson)) {
+      showToast(`${M.chipLabel(lesson)} 레벨 테스트는 교재가 들어오면 열려요`);
+      return;
+    }
+    sfx('tap');
+    router.push(`/skip-test?lv=${LV}&unit=${lesson}&stage=${si}` as Href);
+  };
+
   const pass = (si: number) => {
     // 건너뛰기 테스트 통과: 처음부터 그 구역까지 남은 단계를 완료로 (포인트는 없어요 — 다 끝낸 게 아니라서 · 오늘 목표에는 세요)
     const skipped = new Set<string>();
@@ -254,6 +267,13 @@ export function StudyMap() {
       where: { ...where, label: `${stage.label}까지 건너뜀` },
     });
   };
+
+  // 레벨 테스트 통과: 그 과 · 구역까지 완료 처리 + 축하 화면 (테스트 화면이 통과 알림을 남기면 받아요 · 테스트를 연 그 과일 때만)
+  useEffect(() =>
+    onSkipPass((p) => {
+      if (p.lv === LV && p.unit === lesson) pass(p.stage);
+    }),
+  );
 
   const chestTap = () => {
     if (!all) {
@@ -479,7 +499,7 @@ export function StudyMap() {
           })}
         </View>
       </Sheet>
-      <SkipSheet stage={skipStage} left={skipLeft} onClose={() => setSkipStage(null)} onPass={pass} />
+      <SkipSheet stage={skipStage} left={skipLeft} onClose={() => setSkipStage(null)} onStart={startSkip} />
       {cele && <Celebrate visible result={cele} onHome={() => setCele(null)} />}
       {chestOpen && (
         <ChestCelebrate

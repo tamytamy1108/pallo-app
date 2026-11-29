@@ -29,6 +29,8 @@ export type TaskApi = {
   /** 보라 팔로 빼꼼 한마디 */
   peek: (line: [string, string]) => void;
   setFootH: (h: number) => void;
+  /** 레벨 테스트: 기회 한 번 (처음 틀리면 바로 오답 · 다시 고르기 없음) */
+  oneTry?: boolean;
 };
 
 export const TaskCtx = createContext<TaskApi | null>(null);

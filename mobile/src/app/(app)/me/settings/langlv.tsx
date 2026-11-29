@@ -11,7 +11,7 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { LEVEL_TEST, MY_LEVEL, OTHER_LANGS } from '@/data/account';
+import { MY_LEVEL, OTHER_LANGS } from '@/data/account';
 import { sfx } from '@/lib/feedback';
 
 const DIRS = ['한 단계 위로', '한 단계 아래로'];
@@ -19,12 +19,12 @@ const WHYS = ['수업이 쉬워요', '수업이 어려워요', '목표가 바뀌
 
 /**
  * 설정 › 학습 언어 · 레벨 (프로토타입 langlvHTML): 지금 언어 · 레벨 · 시작일 · 주차, 다른 언어 → 체험 신청,
- * 아래 [레벨 테스트 결과] · [레벨 변경 요청](방향 · 이유 → '요청됨'). 맞는 API: 46 `/me/level-change-requests`
+ * 아래 [레벨 변경 요청](방향 · 이유 → '요청됨'). 맞는 API: 46 `/me/level-change-requests`
  */
 export default function LangLevelScreen() {
   const set = useSettings();
   const req = useLevelRequest();
-  const [sheet, setSheet] = useState<null | 'test' | 'req'>(null);
+  const [sheet, setSheet] = useState<null | 'req'>(null);
   const [dir, setDir] = useState(DIRS[0]);
   const [why, setWhy] = useState(WHYS[0]);
 
@@ -33,7 +33,6 @@ export default function LangLevelScreen() {
       title="학습 언어 · 레벨"
       bodyStyle={styles.body}
       footer={[
-        <Button key="t" label="레벨 테스트 결과" variant="secondary" wide onPress={() => setSheet('test')} />,
         <Button key="r" label="레벨 변경 요청" wide onPress={() => setSheet('req')} />,
       ]}>
       <Box style={styles.card}>
@@ -74,17 +73,6 @@ export default function LangLevelScreen() {
         ))}
       </Box>
 
-      <Sheet open={sheet === 'test'} onClose={() => setSheet(null)} title="레벨 테스트 결과">
-        <PText style={styles.ds}>{LEVEL_TEST.meta}</PText>
-        <Box style={styles.sum}>
-          {LEVEL_TEST.rows.map(([k, v]) => (
-            <View key={k} style={styles.sumRow}>
-              <PText style={styles.sumK}>{k}</PText>
-              <PText style={styles.sumV}>{v}</PText>
-            </View>
-          ))}
-        </Box>
-      </Sheet>
       <Sheet
         open={sheet === 'req'}
         onClose={() => setSheet(null)}
@@ -139,11 +127,6 @@ const styles = StyleSheet.create({
   goB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   goS: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   goR: { fontFamily: Font.body900, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
-  ds: { marginBottom: 12, fontFamily: Font.body700, fontSize: 15, lineHeight: 23, color: Colors.inkSub },
-  sum: { paddingVertical: 12, paddingHorizontal: 16, gap: 10 },
-  sumRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  sumK: { fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
-  sumV: { flexShrink: 1, textAlign: 'right', fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
   lb: { marginTop: 4, marginBottom: 8, fontFamily: Font.body900, fontSize: 13, lineHeight: 19 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 12 },
 });

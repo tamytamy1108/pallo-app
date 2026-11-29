@@ -42,7 +42,10 @@ export function TaskRunner({
   onDone,
   onLeave,
   zoneEnd = false,
+  test = false,
 }: {
+  /** 레벨 테스트: 처음 고른 답으로 채점 · 멈춘 곳을 남기지 않아요 (그만하면 처음부터) */
+  test?: boolean;
   /** 이 단계를 끝내면 구역이 끝나요 → 마지막 버튼 '완료하기' (use-step-finish zoneEndOf) */
   zoneEnd?: boolean;
   /** 진도 키 (stepKey) — 멈춘 곳 · 최고 기록 */
@@ -59,6 +62,7 @@ export function TaskRunner({
   const { noSpeak } = useLearnPrefs();
   const sound = useSoundToggle();
   const [saved] = useState(() => {
+    if (test) return null;
     if (resume === 'restart') {
       clearPos(skey);
       return null;
@@ -88,10 +92,10 @@ export function TaskRunner({
 
   // 문제를 넘길 때마다 멈춘 곳을 남겨요 — 그만하기를 누르지 않고 앱이 꺼져도(폰에서 쓸어 닫기 · 시스템 종료) 이어서 해요
   useEffect(() => {
-    if (i <= 0 || i >= tasks.length) return;
+    if (test || i <= 0 || i >= tasks.length) return;
     savePos(skey, i, tasks.length);
     saveSnapshot(skey, { tasks, i, res: resRef.current, times: timesRef.current } satisfies Snap);
-  }, [i, tasks, skey]);
+  }, [i, tasks, skey, test]);
 
   const goTo = (k: number) => {
     stopSay();
@@ -120,6 +124,7 @@ export function TaskRunner({
     mark: (ok, once) => {
       if (once && resRef.current[i] != null) return;
       const first = resRef.current[i] == null;
+      if (test && !first) return;
       resRef.current = { ...resRef.current, [i]: ok };
       setRes(resRef.current);
       if (!first) return;
@@ -141,6 +146,7 @@ export function TaskRunner({
     insertAfter: (add) => setTasks((ts) => [...ts.slice(0, i + 1), ...add, ...ts.slice(i + 1)]),
     peek: (line) => setPeek((p) => ({ n: (p?.n ?? 0) + 1, line })),
     setFootH,
+    oneTry: test,
   };
 
   const left = tasks.length - i;
@@ -161,7 +167,7 @@ export function TaskRunner({
         open={quit}
         img="purple"
         title="정말 그만할까요?"
-        desc={left <= 1 ? '마지막 문제만 남았어요!' : `${left}문제만 더 하면 끝나요`}
+        desc={test ? '지금 그만하면 테스트는 처음부터 다시 봐요' : left <= 1 ? '마지막 문제만 남았어요!' : `${left}문제만 더 하면 끝나요`}
         yes="계속하기"
         no="그만하기"
         onYes={() => setQuit(false)}
@@ -170,7 +176,7 @@ export function TaskRunner({
           sfx('quit');
           haptic('warning');
           stopSay();
-          if (i > 0 && i < tasks.length) {
+          if (!test && i > 0 && i < tasks.length) {
             savePos(skey, i, tasks.length);
             saveSnapshot(skey, { tasks, i, res: resRef.current, times: timesRef.current } satisfies Snap);
             showToast('여기까지 저장했어요');

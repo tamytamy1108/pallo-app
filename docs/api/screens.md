@@ -431,12 +431,12 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 정류장 진도 · 지금 정류장 · 과 칩 | GET /me/progress · GET /library/books | new | state/progress.ts · data/library-lessons.ts |
 | 정류장 눌러 시작 (처음부터면 멈춘 곳 지우기) | PUT /me/progress/last · PUT …/steps/{stepId} (pos null) | new | state/progress.ts setLastStep · clearPos |
-| 구간 건너뛰기 테스트 받기 | GET /me/progress/skip-test | new | 없음 (1.2초 뒤 통과로 흉내) |
-| 테스트 제출 → 통과하면 그 구역까지 일괄 완료 · 단계마다 +10P | POST /me/progress/skip-test | new | study-map.tsx pass · data/home.ts SKIP_POINTS |
+| 구간 건너뛰기 레벨 테스트 받기 (10문제) | GET /me/progress/skip-test | new | data/skip-test.ts skipTestTasks (앱이 과 콘텐츠로 만들어요) · app/skip-test.tsx |
+| 테스트 제출 → 8개 이상이면 그 구역까지 일괄 완료 · 단계마다 +10P | POST /me/progress/skip-test | new | app/skip-test.tsx 채점 → state/skip-test.ts → study-map.tsx pass · data/home.ts SKIP_POINTS |
 | 과 보상 상자 열기 (XP · 배지 · 새 단어 · 연속 학습) | POST /me/progress/{lessonId}/chest | new | state/chest.ts (앱 켜 둔 동안만) · data/home.ts chestReward 고정값 |
 | 열린 과 (교재가 들어온 과만) | GET /library/books (lessons[].data 유무) | new | components/home/map-state.ts OPEN_UNITS 고정 |
 
-열린 질문: 건너뛰기 테스트 문항 · 통과 기준 (정책 미정). 보상 상자 내용(배지 · 아이템) 규칙.
+열린 질문: 보상 상자 내용(배지 · 아이템) 규칙.
 
 ### 내 표현함 (저장 · 빼기) — 레슨 · 장면 · 리스닝 룸 공통
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
@@ -1006,7 +1006,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 학습 언어 · 레벨 — `app/me/settings/langlv.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 지금 언어 · 레벨 · 시작일 · 주차 · 레벨 테스트 결과 시트 · '요청됨' · 다른 언어 | GET /me/study-level | new | MY_LEVEL · LEVEL_TEST · OTHER_LANGS · useLevelRequest |
+| 지금 언어 · 레벨 · 시작일 · 주차 · '요청됨' · 다른 언어 | GET /me/study-level | new | MY_LEVEL · OTHER_LANGS · useLevelRequest |
 | 레벨 변경 요청 (방향 · 이유) | POST /me/level-change-requests | new | requestLevelChange |
 | 다른 언어 [체험 신청] → /trial | (체험 도메인 몫) | — | — |
 

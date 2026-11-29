@@ -24,7 +24,6 @@
 | A6 | POST · DELETE · GET | `/members/:id/follow` · `/me/following` · `/me/followers` | 팔로우 · 취소 · 목록 | `state/me.ts` `toggleFollow` |
 | A7 | GET · PUT | `/pro-notes/:id/diary` | 프로 노트에 쓰는 내 일기 | `app/me/notes` |
 | A8 | GET | `/branches/:id/board` | 지점 안내 보드 (주소 · 시간 · 공지) | `components/my/branch-board.tsx` |
-| A9 | GET | `/me/level-test` | 레벨 테스트 결과 · 다른 언어 레벨 | `app/me/settings/langlv.tsx` |
 | A10 | GET | `/me/reports` · `/me/warnings` | 내가 한 신고 · 받은 경고 | `app/me/settings/reports.tsx` |
 | A11 | GET | `/blocks` | 차단 목록 보기 (만들기 · 풀기는 기존 77) | `app/me/settings/index.tsx` |
 | A12 | POST · DELETE | `/events/:id/waitlist` | 이벤트 빈자리 알림 | `app/events/[id].tsx` |

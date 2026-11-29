@@ -17,7 +17,7 @@ import { normalize } from '@/lib/words';
  * 처음 틀리면 'Not quite!' + 맞은 앞부분만 남기고 한 번 더, 두 번째도 틀리면 정답 문장이 단어 카드로 날아와 맞춰지고 읽어 줘요.
  */
 export function BuildTask({ task }: { task: Task }) {
-  const { mark, next, soundOff, goLabel } = useTask();
+  const { mark, next, soundOff, goLabel, oneTry } = useTask();
   const [wb, setWb] = useState(() => makeWordBank(task.en, task.pool, 2));
   const [tries, setTries] = useState(0);
   const [kept, setKept] = useState(0);
@@ -26,7 +26,7 @@ export function BuildTask({ task }: { task: Task }) {
 
   const check = () => {
     const ok = normalize(text) === normalize(task.en);
-    if (!ok && !tries) {
+    if (!ok && !tries && !oneTry) {
       // 처음 틀리면: 맞은 앞부분만 남기고 한 번 더
       const key = task.en.trim().split(/\s+/).map(normalize);
       let n = 0;
