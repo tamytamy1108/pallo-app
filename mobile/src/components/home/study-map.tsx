@@ -503,7 +503,9 @@ export function StudyMap() {
       {/* 스터디 맵 · Lv 칩: 레벨 바꾸기 */}
       <Sheet open={lvOpen} onClose={() => setLvOpen(false)} title="스터디 맵 레벨" label="스터디 맵 레벨 바꾸기">
         <View style={styles.lvList}>
-          {LEVEL_GROUPS.map((g) => (
+          {LEVEL_GROUPS.map((g) => {
+            const wide = g.levels.some((L) => (L.lab ?? '').length > 4);
+            return (
             <View key={g.title} style={styles.lvGroup}>
               <PText style={styles.lvGroupT}>{g.title}</PText>
               {g.levels.map((L) => {
@@ -513,8 +515,9 @@ export function StudyMap() {
                   <Pressable key={L.lv} onPress={() => pickLevel(L.lv)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${levelText(L)} ${L.series}${mine ? ' · 내 교재' : ''}`}>
                     {({ pressed }) => (
                       <View style={StyleSheet.flatten([styles.lvRow, on && styles.lvRowOn, pressed && styles.pillPressed])}>
-                        <View style={StyleSheet.flatten([styles.lvDot, { backgroundColor: L.c }])}>
-                          <PText style={styles.lvDotT} color={Colors.white}>
+                        <View style={StyleSheet.flatten([styles.lvDot, wide && styles.lvDotWide, { backgroundColor: L.c }])}>
+                          {/* 일본어 Lv.0/0.5 처럼 긴 이름은 글자를 줄여요 */}
+                          <PText style={StyleSheet.flatten([styles.lvDotT, (L.lab ?? '').length > 4 && styles.lvDotTSmall])} color={Colors.white}>
                             {(L.lab ?? `Lv.${L.lv}`).replace('Lv.', '')}
                           </PText>
                         </View>
@@ -534,7 +537,8 @@ export function StudyMap() {
                 );
               })}
             </View>
-          ))}
+            );
+          })}
         </View>
       </Sheet>
       <SkipSheet stage={skipStage} left={skipLeft} onClose={() => setSkipStage(null)} onStart={startSkip} />
@@ -735,6 +739,9 @@ const styles = StyleSheet.create({
   lvRowOn: { borderColor: Colors.ink, backgroundColor: Colors.yellow },
   lvDot: { width: 34, height: 34, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
   lvDotT: { fontFamily: Font.display, fontSize: 15, lineHeight: 19 },
+  lvDotTSmall: { fontSize: 11, lineHeight: 14 },
+  /** 긴 이름(Lv.0/0.5)이 있는 묶음은 칸을 같이 넓혀 글자 줄을 맞춰요 */
+  lvDotWide: { width: 52 },
   lvTx: { flex: 1, minWidth: 0 },
   lvName: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 20 },
   lvMine: { fontFamily: Font.body800, fontSize: 12, color: Colors.purple },

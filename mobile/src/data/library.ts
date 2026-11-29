@@ -7,7 +7,7 @@
  */
 import { Colors } from '@/constants/theme';
 
-import { JA_LEVELS, getJaLesson, isJaLevel } from './ja/levels';
+import { JA_LEVELS, JA_LV, getJaLesson, isJaLevel } from './ja/levels';
 import { JA_STEPS, type JaKind } from './ja/steps';
 import { jaListenItems } from './ja/tasks';
 import { BASIC_STEPS } from './lesson-lv0';
@@ -65,7 +65,7 @@ export const BOOKS: Book[][] = [
   ],
   [
     // 일본어 교재 5권 (data/ja/levels) — 표지 이름은 교재 PDF 표지 그대로 (Lv.2 는 속표지라 원래 이름 유지)
-    ...JA_LEVELS.map((L) => ({ id: `ja-${(L.lab ?? '').replace('Lv.', '').replace('.', '')}`, n: coverName(L), l: `レベル ${(L.lab ?? '').replace('Lv.', '')}`, c: L.c, jp: true, lab: L.lab, study: L })),
+    ...JA_LEVELS.map((L) => ({ id: `ja-${L.lv - JA_LV['0']}`, n: coverName(L), l: `レベル ${(L.lab ?? '').replace('Lv.', '')}`, c: L.c, jp: true, lab: L.lab, study: L })),
   ],
   [],
   [],
