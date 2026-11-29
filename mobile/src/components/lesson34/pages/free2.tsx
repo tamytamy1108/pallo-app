@@ -367,7 +367,8 @@ const Gap = () => <View style={st.gap} />;
 
 const st = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
+  // 뒤집은 목록이라 flex-end 가 화면 위쪽: 말이 적을 때도 위에서부터 쌓여요 (시계 바로 아래)
+  body: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
   chat: { gap: 10 },
   gap: { height: 10 },
   introWrap: { paddingBottom: 10 },

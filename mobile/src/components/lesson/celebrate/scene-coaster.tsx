@@ -7,7 +7,7 @@ import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
 
 import { Cumulus, TONE } from './cumulus';
-import { at, buildTrack, HeroImg, HERO, INK, Layer, LINE, rng, trackAt, turnAt, useClock, useFrame, type SceneBox } from './kit';
+import { at, buildTrack, Firework, HeroImg, HERO, INK, Layer, LINE, rng, trackAt, turnAt, useClock, useFrame, type HeroKey, type SceneBox, type SceneProgress } from './kit';
 
 /** 언덕 하나 넘고 · 고리 한 바퀴 · 화면 밖으로 (시안 좌표 · 땅 높이 300) */
 const TRACK_D = 'M -70 300 L 10 300 C 52 300 72 120 128 120 C 184 120 182 300 226 300 C 274 300 352 296 352 222 C 352 146 236 146 236 222 C 236 292 304 300 430 300';
@@ -20,12 +20,22 @@ const FLAGS = ['#FFE200', '#F28CB1', '#8FA6DC', '#5CBF8A'];
 const CONFETTI = ['#FFE200', '#F28CB1', '#7FA7E8', '#5CBF8A', '#493087', '#FF7A59'];
 /** 한 바퀴 5초 중 앞 88% 동안 달리고, 나머지는 화면 밖에서 쉬어요 */
 const RIDE = 0.88;
+/** 기차 칸 (앞에서부터): 팔로로 · 친구들이 과마다 한 칸씩 더 타요 */
+const CARS: { hero: HeroKey; body: string }[] = [
+  { hero: 'green', body: '#F28CB1' },
+  { hero: 'pink', body: '#8FA6DC' },
+  { hero: 'coral', body: '#5CBF8A' },
+  { hero: 'lashBody', body: '#FFB36B' },
+];
+/** 기차 칸 수: 첫 과 1칸 → 마지막 과 4칸 */
+export const trainCarsOf = (p: number) => 1 + Math.round(p * (CARS.length - 1));
 
 /**
  * 롤러코스터 (Lv.3 회차 완료): 맑은 하늘 · 초록 언덕 · 삼각 깃발 줄.
  * 팔로로를 태운 차가 언덕을 넘고(꼭대기에선 느리게 · 내리막은 빠르게) 고리를 한 바퀴 돌아 계속 달려요. 처음에 색종이 팡.
+ * 진도: 과마다 친구가 탄 칸이 하나씩 늘어 기차가 길어져요. 색종이는 큰 장면에서만 · 마지막 과는 불꽃도.
  */
-export function CoasterScene({ box }: { box: SceneBox }) {
+export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) {
   const { w, h } = box;
   const F = useFrame(box);
   const { S, X, Y } = F;
@@ -37,15 +47,27 @@ export function CoasterScene({ box }: { box: SceneBox }) {
     // 높은 곳일수록 느리게 (에너지 보존 흉내 · 꼭대기에서도 멈추진 않아요)
     return buildTrack(TRACK_D, map, 220, (_x, y) => Math.sqrt(46 * F.k + (y - top)));
   }, [F, X, Y]);
+  // 기차: 칸마다 앞 칸에서 한 칸 길이만큼 뒤 (길 따라 잰 거리로) · 마지막 칸까지 화면 밖으로 나가게 조금 더 달려요
+  const cars = trainCarsOf(prog.p);
+  const gap = 66 * CAR_SCALE * F.k * 1.06;
+  const train = useMemo(() => {
+    const dist = [0];
+    for (let i = 1; i < track.x.length; i++) dist.push(dist[i - 1] + Math.hypot(track.x[i] - track.x[i - 1], track.y[i] - track.y[i - 1]));
+    const n = dist.length - 1;
+    const endSpeed = (dist[n] - dist[n - 1]) * n || 1;
+    return { dist, endSpeed, extra: ((cars - 1) * gap) / endSpeed };
+  }, [track, cars, gap]);
   // 움직임 줄이기: 언덕 꼭대기에 멈춘 장면
   const crest = useMemo(() => {
     let best = 0;
     track.y.forEach((y, i) => {
       if (track.x[i] < X(230) && y < track.y[best]) best = i;
     });
-    return (best / (track.x.length - 1)) * RIDE;
-  }, [track, X]);
-  const ride = useClock(5000, { delay: 300, rest: crest });
+    return (best / (track.x.length - 1) / (1 + train.extra)) * RIDE;
+  }, [track, X, train]);
+  const ride = useClock(5000, { delay: prog.short ? 0 : 300, rest: crest });
+  const last = prog.i >= prog.n;
+  const show = useClock(3400, { rest: 0.4 });
   const drift = useClock(46000, { rest: 0 });
   const flutter = useClock(2600, { rest: 0 });
   const pop = useClock(2200, { delay: 250, loop: false, rest: 1 });
@@ -74,8 +96,17 @@ export function CoasterScene({ box }: { box: SceneBox }) {
 
       <Hills w={w} h={h} groundY={groundY} k={F.k} X={X} Y={Y} />
       <Rails track={track} w={w} h={h} groundY={groundY} k={F.k} X={X} />
-      <Car t={ride} track={track} k={F.k} />
-      <Confetti t={pop} x={X(180)} y={Y(318)} k={F.k} />
+      {last
+        ? [
+            { x: 52, y: 60, c: '#F28CB1', s: 40, ph: 0 },
+            { x: 300, y: 150, c: '#493087', s: 34, ph: 0.35 },
+            { x: 150, y: 30, c: '#FF7A59', s: 36, ph: 0.68 },
+          ].map((f) => <Firework key={f.x} t={show} phase={f.ph} x={X(f.x)} y={Y(f.y)} size={S(f.s)} rise={S(100)} color={f.c} />)
+        : null}
+      {CARS.slice(0, cars)
+        .map((c, j) => <Car key={c.hero} t={ride} j={j} gap={gap} train={train} track={track} k={F.k} hero={c.hero} body={c.body} />)
+        .reverse()}
+      {prog.short ? null : <Confetti t={pop} x={X(180)} y={Y(318)} k={F.k} />}
     </View>
   );
 }
@@ -179,24 +210,27 @@ function Rails({ track, w, h, groundY, k, X }: { track: ReturnType<typeof buildT
  * 코스터 차: 길 위 점에 바퀴 밑을 대고 진행 방향으로 기울어요 (고리에선 거꾸로 돌아요).
  * 등받이 → 팔로로 → 차 앞판(통 · 줄무늬 · 바퀴) 순서로 그려 팔로로가 차 안에 앉아 있어요.
  * 팔로로는 꺾이는 반대쪽으로 몸이 쏠리고, 언덕 꼭대기를 넘을 땐 엉덩이가 살짝 떠요 (붕 뜨는 느낌).
+ * j: 앞에서 몇 번째 칸 (0 = 맨 앞) — 맨 앞 칸에서 j × gap 만큼 길 따라 뒤에 있어요.
  */
-function Car({ t, track, k }: { t: SharedValue<number>; track: ReturnType<typeof buildTrack>; k: number }) {
+function Car({ t, j, gap, train, track, k, hero, body }: { t: SharedValue<number>; j: number; gap: number; train: { dist: number[]; endSpeed: number; extra: number }; track: ReturnType<typeof buildTrack>; k: number; hero: HeroKey; body: string }) {
   const cs = CAR_SCALE * k;
   const cw = 66 * cs;
   const ch = 58 * cs;
   const xs = track.x;
   const ys = track.y;
   const as = track.a;
+  const { dist, endSpeed, extra } = train;
+  const back = j * gap;
   const a = useAnimatedStyle(() => {
-    const p = Math.min(1, t.get() / RIDE);
-    const q = trackAt(xs, ys, as, p);
+    const p = carParam(t.get(), dist, endSpeed, extra, back);
+    const q = trackAt(xs, ys, as, Math.max(0, p));
     return {
-      opacity: t.get() > RIDE ? 0 : 1,
+      opacity: t.get() > RIDE || p < 0 ? 0 : 1,
       transform: [{ translateX: q.x - cw / 2 }, { translateY: q.y - ch }, { rotate: `${q.a}rad` }, { translateY: -4 * k }],
     };
   });
   const riderA = useAnimatedStyle(() => {
-    const p = Math.min(1, t.get() / RIDE);
+    const p = Math.max(0, carParam(t.get(), dist, endSpeed, extra, back));
     const turn = (turnAt(as, p) * 180) / Math.PI;
     const lean = Math.max(-14, Math.min(14, -turn * 0.9));
     // 꼭대기 넘을 때(아래로 꺾일 때) 붕 · 골짜기에선 꾹 눌려요
@@ -204,7 +238,7 @@ function Car({ t, track, k }: { t: SharedValue<number>; track: ReturnType<typeof
     return { transform: [{ translateY: -3.5 * k * Math.max(0, air) }, { rotate: `${lean}deg` }, { scaleY: 1 - 0.06 * Math.max(0, -air) }] };
   });
   const riderW = RIDER_VB_W * cs;
-  const riderH = riderW * HERO.green.ratio;
+  const riderH = riderW * HERO[hero].ratio;
   const riderBottom = TUB_TOP * cs + riderH * 0.25;
   return (
     <Layer style={[at(0, 0, cw, ch), styles.bottomOrigin, a]}>
@@ -213,7 +247,7 @@ function Car({ t, track, k }: { t: SharedValue<number>; track: ReturnType<typeof
         <Path d="M4 30 L4 13 Q4 9 8 9 L11 9 Q15 9 15 13 L15 30 Z" fill="#D0798E" stroke={INK} strokeWidth={2.2 / CAR_SCALE} strokeLinejoin="round" />
       </Svg>
       <Layer style={[at(34 * cs - riderW / 2, riderBottom - riderH, riderW, riderH), styles.bottomOrigin, riderA]}>
-        <HeroImg hero="green" w={riderW} />
+        <HeroImg hero={hero} w={riderW} />
       </Layer>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <Svg width={cw} height={ch} viewBox="0 0 66 58">
@@ -221,7 +255,7 @@ function Car({ t, track, k }: { t: SharedValue<number>; track: ReturnType<typeof
           <Circle cx={17} cy={50} r={2.4} fill={Colors.cream} />
           <Circle cx={49} cy={50} r={6.5} fill={INK} />
           <Circle cx={49} cy={50} r={2.4} fill={Colors.cream} />
-          <Path d="M4 33 Q4 28 9 28 L50 28 Q61 28 63 38 L61.5 43 Q60.5 46 57 46 L9 46 Q4 46 4 41 Z" fill="#F28CB1" stroke={INK} strokeWidth={LINE / CAR_SCALE} strokeLinejoin="round" />
+          <Path d="M4 33 Q4 28 9 28 L50 28 Q61 28 63 38 L61.5 43 Q60.5 46 57 46 L9 46 Q4 46 4 41 Z" fill={body} stroke={INK} strokeWidth={LINE / CAR_SCALE} strokeLinejoin="round" />
           <Path d="M8 31 L54 31" stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" opacity={0.5} />
           <Path d="M9 38 L57 38" stroke={Colors.yellow} strokeWidth={3} strokeLinecap="round" />
           <Circle cx={55} cy={33.5} r={2.6} fill={Colors.yellow} stroke={INK} strokeWidth={1.4} />
@@ -229,6 +263,30 @@ function Car({ t, track, k }: { t: SharedValue<number>; track: ReturnType<typeof
       </View>
     </Layer>
   );
+}
+
+/**
+ * 시계 → 이 칸의 길 위 자리 (0 ~ 1 · 길 밖이면 −1). 맨 앞 칸은 시간 기준 자리 그대로 (꼭대기에선 느리게),
+ * 뒤 칸은 맨 앞 칸에서 길 따라 back 만큼 뒤. 길 끝을 지나면 마지막 빠르기로 계속 가요.
+ */
+function carParam(t: number, dist: number[], endSpeed: number, extra: number, back: number) {
+  'worklet';
+  const n = dist.length - 1;
+  const lead = Math.min(1, t / RIDE) * (1 + extra);
+  const f = Math.min(lead, 1) * n;
+  const i0 = Math.min(Math.floor(f), n - 1);
+  const leadD = lead > 1 ? dist[n] + (lead - 1) * endSpeed : dist[i0] + (dist[i0 + 1] - dist[i0]) * (f - i0);
+  const d = leadD - back;
+  if (d < 0 || d > dist[n]) return -1;
+  let lo = 0;
+  let hi = n;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (dist[mid] <= d) lo = mid;
+    else hi = mid;
+  }
+  const span = dist[hi] - dist[lo] || 1;
+  return (lo + (d - dist[lo]) / span) / n;
 }
 
 /** 처음 한 번 색종이 팡 (가운데 아래에서 위로 터져 떨어져요) */

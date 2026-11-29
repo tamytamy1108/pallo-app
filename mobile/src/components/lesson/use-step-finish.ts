@@ -23,6 +23,13 @@ export function nextUnitHref(lv: number, unit: number) {
   return nx ? `/unit/${lv}-${nx.no}` : null;
 }
 
+/** 이 과가 그 레벨 교재에서 몇 번째 과인지 (1부터 · 과 번호 101 처럼 띄엄띄엄이어도 목록 순서로) · 과 수 — 회차 완료 장면 진도 */
+export function unitCourse(lv: number, unit: number): { courseNo: number; courseTotal: number } | undefined {
+  const lessons = ALL_LEVELS.find((x) => x.lv === lv)?.lessons ?? [];
+  const at = lessons.findIndex((l) => l.no === unit);
+  return at >= 0 ? { courseNo: at + 1, courseTotal: lessons.length } : undefined;
+}
+
 /**
  * 이 단계를 끝내면 구역(예습 · 본학습 · 복습)이 다 끝나나요? — 같은 구역의 다른 단계를 이미 다 끝냈으면 true.
  * 버튼 규칙: 단계 마지막 문제의 버튼은 구역이 끝나면 [완료하기], 아니면 [다음] (레벨 0~4 같아요).
@@ -80,6 +87,7 @@ export function useStepFinish<S extends AnyStepDef>(lv: number, unit: number, st
         zone: step.stage,
         nextPoints: next?.xp,
         where: buildWhere(defs, done, step.id, step.t),
+        ...(unitDone ? unitCourse(lv, unit) : undefined),
       },
     });
   };

@@ -376,10 +376,11 @@ function SayInner({ task }: { task: SayTask }) {
   return (
     <>
       <Body>
+        {/* 시계는 맨 위 (모든 시간 제한 화면 같은 자리) */}
+        {ring ? <Ring left={cd.left ?? ring.total} total={ring.total} label={ring.label} color={ring.color} /> : null}
         {top}
         {use}
         {st.append ? <CmpBox label="먼저 말한 내용" text={st.append.base} /> : null}
-        {ring ? <Ring left={cd.left ?? ring.total} total={ring.total} label={ring.label} color={ring.color} /> : null}
         {!prepping && !st.append && t.split ? <SplitGuide keys={t.split.keys} notes={needSent(t) ? [`${MIN_SENT}문장 이상 말해야 넘어가요`] : []} /> : st.append ? <Msg text={`**${st.append.missing.join(' · ')}**만 이어서 말해요`} /> : null}
         {st.ph === 'rec' || heard ? (
           <PText style={styles.said} color={heard ? Colors.ink : SUB}>

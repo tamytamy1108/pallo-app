@@ -3,11 +3,11 @@ import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 
-import type { SceneBox } from './kit';
+import type { SceneBox, SceneProgress } from './kit';
 import { BalloonScene } from './scene-balloon';
 import { CoasterScene } from './scene-coaster';
 import { PlaneScene } from './scene-plane';
-import { SkyScene } from './scene-sky';
+import { SKY_NIGHT_AT, SkyScene } from './scene-sky';
 import { SpaceScene } from './scene-space';
 import { WheelScene } from './scene-wheel';
 
@@ -31,11 +31,16 @@ export const SESSION_LOOK: Record<SessionKind, { bg: string; text: string; sub: 
   plane: { bg: '#E8EEFA', text: Colors.ink, sub: Colors.ink, dark: false },
 };
 
+/** 진도까지 본 글자 색: 하늘 비행은 밤이 되면(레벨 끝 무렵) 노란 제목 + 흰 한 줄 */
+export const sessionLookOf = (kind: SessionKind, p: number) =>
+  kind === 'sky' && p >= SKY_NIGHT_AT ? { bg: '#1E1B4C', text: Colors.yellow, sub: Colors.white, dark: true } : SESSION_LOOK[kind];
+
 /**
  * 회차 완료 장면 (화면 전체 배경). 글자(제목 · 보상)와 버튼은 Celebrate 가 위에 그려요.
  * top · bottom: 그림이 글자를 가리지 않게 비워 둘 위 · 아래 높이 (장면의 주인공은 그 사이 띠에 놓여요).
+ * prog: 레벨 진도 (과마다 장면이 조금씩 자라요 · short 면 짧은 장면)
  */
-export function SessionScene({ kind, top, bottom }: { kind: SessionKind; top: number; bottom: number }) {
+export function SessionScene({ kind, top, bottom, prog }: { kind: SessionKind; top: number; bottom: number; prog: SceneProgress }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -44,16 +49,17 @@ export function SessionScene({ kind, top, bottom }: { kind: SessionKind; top: nu
   const box = useMemo<SceneBox | null>(() => (size ? { w: size.w, h: size.h, top, bottom: size.h - bottom } : null), [size, top, bottom]);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={onLayout} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {box ? <Scene kind={kind} box={box} /> : null}
+      {box ? <Scene kind={kind} box={box} prog={prog} /> : null}
     </View>
   );
 }
 
-function Scene({ kind, box }: { kind: SessionKind; box: SceneBox }) {
-  if (kind === 'balloon') return <BalloonScene box={box} />;
-  if (kind === 'wheel') return <WheelScene box={box} />;
-  if (kind === 'coaster') return <CoasterScene box={box} />;
-  if (kind === 'space') return <SpaceScene box={box} />;
+function Scene({ kind, box, prog }: { kind: SessionKind; box: SceneBox; prog: SceneProgress }) {
+  if (kind === 'balloon') return <BalloonScene box={box} prog={prog} />;
+  if (kind === 'wheel') return <WheelScene box={box} prog={prog} />;
+  if (kind === 'coaster') return <CoasterScene box={box} prog={prog} />;
+  if (kind === 'space') return <SpaceScene box={box} prog={prog} />;
+  // 장면 연습 종이비행기는 진도와 상관없이 같아요
   if (kind === 'plane') return <PlaneScene box={box} />;
-  return <SkyScene box={box} />;
+  return <SkyScene box={box} prog={prog} />;
 }

@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Easing, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
 
-import { at, Glow, HeroImg, HERO, INK, Layer, LINE, rng, Twinkle, useClock, useFrame, type SceneBox } from './kit';
+import { at, Glow, HeroImg, HERO, INK, Layer, LINE, rng, Twinkle, useClock, useFrame, type SceneBox, type SceneProgress } from './kit';
 
 const LIFT = Easing.bezierFn(0.45, 0, 0.3, 1);
 const OUT = Easing.bezierFn(0.16, 1, 0.3, 1);
@@ -17,17 +17,24 @@ const FEET = [
 ];
 /** 발사 시계(2.4초) 안에서: 0 ~ 30% 덜덜 · 30% 쿵 웅크렸다 · 그 뒤 슝 */
 const SHAKE = 0.3;
+/** 행성 길 (무대 좌표 · 2차 곡선): 왼쪽 아래 첫 행성 → 오른쪽 큰 행성 */
+const ROUTE = { x0: 28, y0: 296, cx: 170, cy: 218, x1: 318, y1: 258 };
+const PLANET_C = ['#F28CB1', '#8FA6DC', '#5CBF8A', '#C9A8F0', '#FFB36B'];
+const POP = Easing.bezierFn(0.3, 1.6, 0.5, 1);
 
 /**
  * 우주 (Lv.4 회차 완료): 밤하늘 · 성운 · 달 · 고리 행성 · 별똥별.
  * 팔로로가 두 발에서 불꽃을 뿜으며 덜덜 떨다가 슝 날아올라 둥실 떠 있어요 (시안 F). 발사대엔 연기 뭉치가 퍼지고, 날아오르면 별이 아래로 흘러가요.
+ * 진도: 점선 길 위에 이 레벨의 과만큼 행성이 있고, 끝낸 과의 행성마다 작은 깃발이 꽂혀요 (이번 과 깃발은 톡 꽂혀요). 마지막 과는 큰 행성에 닿아요.
+ * short: 발사를 짧게 (0.9초).
  */
-export function SpaceScene({ box }: { box: SceneBox }) {
+export function SpaceScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) {
   const { w, h } = box;
   const F = useFrame(box);
   const { S, X, Y } = F;
-  const launch = useClock(2400, { delay: 200, loop: false });
-  const hover = useClock(2600, { delay: 2600, rest: 0 });
+  const launch = useClock(prog.short ? 900 : 2400, { delay: prog.short ? 0 : 200, loop: false });
+  const hover = useClock(2600, { delay: prog.short ? 1000 : 2600, rest: 0 });
+  const plant = useClock(520, { delay: prog.short ? 500 : 2300, loop: false });
   const flick = useClock(170, { rest: 0.5 });
   const rush = useClock(1100, { rest: 0 });
   const tw = useClock(2400, { rest: 0 });
@@ -105,6 +112,7 @@ export function SpaceScene({ box }: { box: SceneBox }) {
       <ShootingStar t={shoot} phase={0.5} x={X(220)} y={Y(140)} len={S(110)} />
 
       <Planet t={float} x={X(46)} y={Y(150)} r={S(20)} />
+      <Route prog={prog} plant={plant} X={X} Y={Y} S={S} />
 
       {[
         [40, 0],
@@ -185,6 +193,83 @@ function Planet({ t, x, y, r }: { t: SharedValue<number>; x: number; y: number; 
           <Path d={`M${c - r * 1.75} ${c} A${r * 1.75} ${r * 0.5} 0 0 0 ${c + r * 1.75} ${c}`} fill="none" stroke={INK} strokeWidth={r * 0.32} />
           <Path d={`M${c - r * 1.75} ${c} A${r * 1.75} ${r * 0.5} 0 0 0 ${c + r * 1.75} ${c}`} fill="none" stroke={Colors.yellow} strokeWidth={r * 0.16} />
         </G>
+      </Svg>
+    </Layer>
+  );
+}
+
+/** 2차 곡선 위 한 점 (u 0 ~ 1 · 무대 좌표) */
+const routeAt = (u: number) => {
+  const v = 1 - u;
+  return { x: v * v * ROUTE.x0 + 2 * v * u * ROUTE.cx + u * u * ROUTE.x1, y: v * v * ROUTE.y0 + 2 * v * u * ROUTE.cy + u * u * ROUTE.y1 };
+};
+
+/**
+ * 행성 길: 점선(지나온 길은 노랑 · 남은 길은 옅게) + 과마다 행성 하나 (마지막은 큰 행성).
+ * 끝낸 과의 행성은 색이 들고 깃발이 꽂혀 있어요. 이번 과 깃발은 plant 시계에 맞춰 톡 솟아요.
+ */
+function Route({ prog, plant, X, Y, S }: { prog: SceneProgress; plant: SharedValue<number>; X: (x: number) => number; Y: (y: number) => number; S: (n: number) => number }) {
+  const { i, n } = prog;
+  const art = useMemo(() => {
+    const at1 = (j: number) => (n > 1 ? j / (n - 1) : 1);
+    const reach = at1(i - 1);
+    const dots = Array.from({ length: 30 }, (_, d) => {
+      const u = d / 29;
+      const q = routeAt(u);
+      return { x: X(q.x), y: Y(q.y), on: u <= reach + 0.001 };
+    });
+    const small = S(n > 10 ? 5.5 : n > 5 ? 7 : 9);
+    const planets = Array.from({ length: n }, (_, j) => {
+      const q = routeAt(at1(j));
+      const big = j === n - 1;
+      return { x: X(q.x), y: Y(q.y), r: big ? S(20) : small, big, done: j < i, now: j === i - 1, c: big ? '#FFB36B' : PLANET_C[j % PLANET_C.length] };
+    });
+    return { dots, planets };
+  }, [i, n, X, Y, S]);
+  return (
+    <>
+      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
+        {art.dots.map((d, k) => (
+          <Circle key={k} cx={d.x} cy={d.y} r={S(d.on ? 1.8 : 1.4)} fill={d.on ? Colors.yellow : '#FFFFFF'} opacity={d.on ? 0.9 : 0.28} />
+        ))}
+        {art.planets.map((pl, k) => (
+          <G key={k} opacity={pl.done ? 1 : 0.5}>
+            {pl.big && pl.done ? <Circle cx={pl.x} cy={pl.y} r={pl.r * 1.7} fill={Colors.yellow} opacity={0.14} /> : null}
+            <Circle cx={pl.x} cy={pl.y} r={pl.r} fill={pl.done ? pl.c : '#4A4380'} stroke={INK} strokeWidth={pl.big ? LINE : 1.8} />
+            {pl.big ? <Rect x={pl.x - pl.r * 0.86} y={pl.y + pl.r * 0.12} width={pl.r * 1.72} height={pl.r * 0.26} fill={INK} opacity={0.14} /> : null}
+            <Circle cx={pl.x - pl.r * 0.35} cy={pl.y - pl.r * 0.35} r={pl.r * 0.25} fill="#FFFFFF" opacity={pl.done ? 0.45 : 0.15} />
+            {pl.done && !pl.now ? <Flag x={pl.x} y={pl.y - pl.r + 1} s={S(pl.big ? 1.3 : 1)} /> : null}
+          </G>
+        ))}
+      </Svg>
+      {art.planets
+        .filter((pl) => pl.now)
+        .map((pl) => (
+          <PlantFlag key="now" t={plant} x={pl.x} y={pl.y - pl.r + 1} s={S(pl.big ? 1.3 : 1)} />
+        ))}
+    </>
+  );
+}
+
+/** 작은 깃발 (기둥 + 노란 삼각기) · 아래 끝이 (x, y) */
+function Flag({ x, y, s }: { x: number; y: number; s: number }) {
+  return (
+    <G>
+      <Line x1={x} y1={y} x2={x} y2={y - 16 * s} stroke={INK} strokeWidth={1.8} strokeLinecap="round" />
+      <Path d={`M${x} ${y - 16 * s} L${x + 11 * s} ${y - 12.5 * s} L${x} ${y - 9 * s} Z`} fill={Colors.yellow} stroke={INK} strokeWidth={1.4} strokeLinejoin="round" />
+    </G>
+  );
+}
+
+/** 이번 과 깃발: 행성 위로 톡 솟아 꽂혀요 */
+function PlantFlag({ t, x, y, s }: { t: SharedValue<number>; x: number; y: number; s: number }) {
+  const fw = 14 * s;
+  const fh = 18 * s;
+  const a = useAnimatedStyle(() => ({ opacity: Math.min(1, t.get() * 3), transform: [{ scaleY: POP(t.get()) }] }));
+  return (
+    <Layer style={[at(x - 2, y - fh, fw, fh), styles.bottomLeftOrigin, a]}>
+      <Svg width={fw} height={fh}>
+        <Flag x={2} y={fh} s={s} />
       </Svg>
     </Layer>
   );
@@ -286,5 +371,6 @@ const styles = StyleSheet.create({
   leftOrigin: { transformOrigin: '0% 50%' },
   topOrigin: { transformOrigin: '50% 0%' },
   bottomOrigin: { transformOrigin: '50% 100%' },
+  bottomLeftOrigin: { transformOrigin: '0% 100%' },
   rush: { borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.8)' },
 });

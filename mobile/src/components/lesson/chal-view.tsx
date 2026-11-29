@@ -170,6 +170,8 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
     <View style={styles.flex}>
       <StudyTop title={title} done={graded ? 1 : 0} total={1} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => (graded ? onLeave() : setQuit(true))} />
       <StudyLayout foot={foot}>
+        {/* 시계는 맨 위 (모든 시간 제한 화면 같은 자리) */}
+        <TimeBar left={left} total={CH_SEC} label={voice ? '말하는 시간' : '쓰는 시간'} />
         <View style={styles.sit}>
           <PText style={styles.sitK}>
             상황 카드 {ci + 1}/{D.chal.length}
@@ -179,7 +181,6 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
             오늘의 패턴을 하나 이상 넣어 {CH_SEC}초 동안 {voice ? '말해' : '적어'} 보세요.
           </PText>
         </View>
-        <TimeBar left={left} total={CH_SEC} label={voice ? '말하는 시간' : '쓰는 시간'} />
         <GrowInput
           value={text}
           onChangeText={setText}

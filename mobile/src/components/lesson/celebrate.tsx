@@ -26,8 +26,8 @@ import { haptic, sfx } from '@/lib/feedback';
 import { kfc } from '@/lib/motion';
 import { LayerModal } from '@/components/ui/sheet-stack';
 
-import { HERO, type HeroKey } from './celebrate/kit';
-import { SESSION_LOOK, SessionScene, sessionKindOf, type SessionKind } from './celebrate/session-scene';
+import { FULL_SHOW, HERO, progressOf, type HeroKey, type SceneProgress } from './celebrate/kit';
+import { SessionScene, sessionKindOf, sessionLookOf, type SessionKind } from './celebrate/session-scene';
 import { StepHero, stepLookOf, type StepMove } from './celebrate/step-hero';
 
 /**
@@ -79,6 +79,9 @@ export type CelebrateResult = {
   stepShadow?: boolean;
   /** 보상 줄에 붙는 배지 이름 (레벨 완료: 'Lv.2 배지' → 'Lv.2' · 이름 '배지') */
   badge?: string;
+  /** 회차 완료: 이 과가 그 레벨에서 몇 번째 과인지 (1부터) · 그 레벨 과 수 — 장면이 과마다 자라고, 5의 배수 · 마지막 과만 큰 장면 */
+  courseNo?: number;
+  courseTotal?: number;
 };
 
 /** 단계 완료 칸의 발밑 그림자 기본값 (결과마다 stepShadow 로 끌 수 있어요 · 비교 영상용) */
@@ -91,6 +94,23 @@ const devStepShadow = (): boolean | undefined => {
   } catch {
     return undefined;
   }
+};
+
+/** 개발 미리보기에서만: 웹 localStorage 'pallo-dev-course' = '3/20' 이면 회차 완료 장면을 그 과로 (스크린샷용) */
+const devCourse = (): { i: number; n: number } | undefined => {
+  if (!__DEV__) return undefined;
+  try {
+    const m = /^(\d+)\/(\d+)$/.exec(globalThis.localStorage?.getItem('pallo-dev-course') ?? '');
+    return m ? { i: Number(m[1]), n: Number(m[2]) } : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** 회차 완료 장면의 진도 (개발용 덮어쓰기 → 결과의 과 번호 → 모르면 큰 장면) */
+const courseOf = (r: CelebrateResult): { prog: SceneProgress; known: boolean } => {
+  const c = devCourse() ?? (r.courseNo && r.courseTotal ? { i: r.courseNo, n: r.courseTotal } : undefined);
+  return c ? { prog: progressOf(c.i, c.n), known: true } : { prog: FULL_SHOW, known: false };
 };
 
 export const tierOf = (r: CelebrateResult): CelebrateTier => r.tier ?? (r.unitComplete ? 'session' : r.big ? 'zone' : 'step');
@@ -127,7 +147,7 @@ const CONFETTI = ['#FFE200', '#F28CB1', '#7FA7E8', '#5CBF8A', '#493087', '#FF7A5
  */
 type Look = { bg: string; text: string; light: string; purple: boolean; dark: boolean; sub?: string; label?: string; hero?: HeroKey; move?: StepMove; shadow?: boolean; scene?: SessionKind };
 const ZONE_BG: Record<Stage, string> = { pre: Colors.yellow, main: '#F28CB1', post: '#9DC3EE' };
-function lookOf(tier: CelebrateTier, r: CelebrateResult): Look {
+function lookOf(tier: CelebrateTier, r: CelebrateResult, prog: SceneProgress): Look {
   // 단계 완료: 크림 화면 안 무대 칸 — 칸은 그 레벨 교재 색, 팔로로 · 움직임도 레벨마다
   if (tier === 'step') {
     const s = stepLookOf(r.lv, r.scene, r.color);
@@ -137,7 +157,7 @@ function lookOf(tier: CelebrateTier, r: CelebrateResult): Look {
   // 회차 완료: 화면 전체가 레벨마다 다른 움직이는 장면 (글자 색은 장면 밝기에 맞춰요)
   if (tier === 'session') {
     const kind = sessionKindOf(r.lv, r.scene);
-    const s = SESSION_LOOK[kind];
+    const s = sessionLookOf(kind, prog.p);
     return { bg: s.bg, text: s.text, sub: s.sub, light: '#FFFFFF', purple: false, dark: s.dark, scene: kind };
   }
   const bg = ZONE_BG[r.zone ?? 'pre'];
@@ -168,7 +188,10 @@ export function Celebrate({
 }) {
   const insets = useSafeAreaInsets();
   const tier = tierOf(result);
-  const look = lookOf(tier, result);
+  const course = courseOf(result);
+  const look = lookOf(tier, result, course.prog);
+  // 회차 완료 아래 작은 줄: '3/20과' (Lv.3 · 4 는 회)
+  const courseLine = look.scene && look.scene !== 'plane' && course.known ? `${course.prog.i}/${course.prog.n}${result.lv === 3 || result.lv === 4 ? '회' : '과'}` : '';
   // 단계 완료만 크림 화면 안 무대 칸 (지금 어디 바 없이) · 나머지는 화면 전체 + 지금 어디 바
   const full = tier !== 'step';
   const where = full ? result.where : undefined;
@@ -198,7 +221,7 @@ export function Celebrate({
     <LayerModal visible={visible} animationType="fade" onRequestClose={onHome} statusBarTranslucent>
       <View style={StyleSheet.flatten([styles.root, { backgroundColor: full ? look.bg : Colors.cream, paddingTop: 16 + insets.top, paddingBottom: 22 + insets.bottom }])}>
         {/* 회차 완료 장면: 화면 전체 뒤에. 위(바 · 제목 · 한 줄)와 아래(보상 · 버튼)는 비워 두고 그 사이에 주인공을 놓아요 */}
-        {look.scene ? <SessionScene kind={look.scene} top={insets.top + (where ? 60 : 16) + 92} bottom={insets.bottom + 22 + 59 + 12 + 72} /> : null}
+        {look.scene ? <SessionScene kind={look.scene} prog={course.prog} top={insets.top + (where ? 60 : 16) + 92 + (courseLine ? 20 : 0)} bottom={insets.bottom + 22 + 59 + 12 + 72} /> : null}
         {where ? <WhereBar where={where} dark={look.dark} nowColor={look.bg === Colors.yellow ? Colors.white : Colors.yellow} /> : null}
         <StageView tier={tier} look={look} full={full} topInset={16 + insets.top}>
           <Rise delay={380} style={styles.words}>
@@ -208,6 +231,11 @@ export function Celebrate({
             {sub ? (
               <PText style={styles.sub} color={look.sub ?? look.text}>
                 {sub}
+              </PText>
+            ) : null}
+            {courseLine ? (
+              <PText style={styles.course} color={look.sub ?? look.text} accessibilityLabel={`이 레벨 ${courseLine}`}>
+                {courseLine}
               </PText>
             ) : null}
           </Rise>
@@ -732,6 +760,7 @@ const styles = StyleSheet.create({
   words: { position: 'absolute', left: 20, right: 20, top: 18, gap: 4, zIndex: 3 },
   title: { fontFamily: Font.body900, fontSize: 32, lineHeight: 40, letterSpacing: -1.2 },
   sub: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20, opacity: 0.85 },
+  course: { fontFamily: Font.body800, fontSize: 12, lineHeight: 16, opacity: 0.7 },
   rewards: { position: 'absolute', left: 20, right: 16, bottom: 18, zIndex: 3 },
   marks: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: 20 },
   markItem: { gap: 2 },

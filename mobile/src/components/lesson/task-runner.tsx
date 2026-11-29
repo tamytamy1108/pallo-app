@@ -152,7 +152,8 @@ export function TaskRunner({
   };
 
   const left = tasks.length - i;
-  const timer = lim ? { start, limit: lim, result: times[i] ? { sec: times[i].sec, fast: times[i].fast } : undefined } : null;
+  // 짝 맞추기는 문제 안에 큰 시계 알약이 있어서 위 작은 시계 칩은 빼요 (시계는 한 화면에 하나 · 사용자 결정 2026-11-30)
+  const timer = lim && task.type !== 'match' ? { start, limit: lim, result: times[i] ? { sec: times[i].sec, fast: times[i].fast } : undefined } : null;
 
   return (
     <View style={styles.flex}>

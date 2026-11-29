@@ -2,7 +2,7 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { buildWhere, Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';
-import { nextUnitHref } from '@/components/lesson/use-step-finish';
+import { nextUnitHref, unitCourse } from '@/components/lesson/use-step-finish';
 import { STAGE_KO } from '@/data/lessons';
 import { showToast } from '@/components/ui/toast';
 import { STUDY_LEVELS } from '@/data/library-lessons';
@@ -75,6 +75,7 @@ export function useStepFinish(ctx: StepCtx) {
       sub: unitDone ? `${all.length}단계를 다 했어요` : stageDone && nx ? `다음은 ${STAGE_KO[nx.stage]} · ${nx.t}` : undefined,
       nextPoints: nx?.xp,
       where: buildWhere(all, (id) => isDone(stepKey(ctx.lv, ctx.unit, id)), ctx.step.id, ctx.step.t),
+      ...(unitDone ? unitCourse(ctx.lv, ctx.unit) : undefined),
     });
   };
   const celebrate = res ? (
