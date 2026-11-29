@@ -413,7 +413,9 @@ function StageBox({ tier, look, full, topInset, children }: { tier: CelebrateTie
   // 화면 전체 무대는 조명을 화면 맨 위(바 위)부터 그려요
   const lightTop = full && box ? -(box.y + topInset) : 0;
   const lw = box ? box.w * 0.84 : 0;
-  const lh = floorY - lightTop;
+  // 조명은 무대 아래까지 내려와 점점 사라져요 (바닥에서 뚝 끊기지 않게 · 사용자 결정 2026-11-30)
+  const lh = floorY - lightTop + (box ? box.h * 0.09 : 0);
+  const fadeAt = box ? (floorY - lightTop) / lh : 1;
   const charW = box ? Math.min(box.w * (tier === 'level' ? 0.3 : 0.46), 190) : 0;
   return (
     <View style={[styles.stage, !full && [styles.stageCard, { backgroundColor: look.bg }]]} onLayout={onLayout}>
@@ -424,7 +426,9 @@ function StageBox({ tier, look, full, topInset, children }: { tier: CelebrateTie
             <Defs>
               <LinearGradient id="stageLight" x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0" stopColor={look.light} stopOpacity={0.6} />
-                <Stop offset="1" stopColor={look.light} stopOpacity={0.06} />
+                <Stop offset={fadeAt * 0.8} stopColor={look.light} stopOpacity={0.16} />
+                <Stop offset={fadeAt} stopColor={look.light} stopOpacity={0.08} />
+                <Stop offset="1" stopColor={look.light} stopOpacity={0} />
               </LinearGradient>
             </Defs>
             <Polygon points="38,0 62,0 100,100 0,100" fill="url(#stageLight)" />
