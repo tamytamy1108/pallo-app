@@ -251,9 +251,10 @@ function quizTasks(D: JaPatternLesson): Task[] {
   const kos = D.patterns.flatMap((p) => p.ex.map((e) => e[2]));
   const pool = poolOf(D);
   const s = shuffle(ex);
+  // 뜻 고르기: 소리를 못 듣는 곳에서도 풀 수 있게 처음부터 일본어 문장(요미가나)을 보여 주고, 옆 듣기 버튼으로 들어요
   const listen: PickTask[] = s.slice(0, 4).map(({ e, p }) => {
     const o = optsOf(e[2], kos);
-    return { type: 'pick', kick: '스피킹 퀴즈 · 듣고 뜻 고르기', label: '들리는 문장의 뜻은?', play: e[0], ...o, explain: `${e[0]} · ${p.p}`, hint: hintOn(D.lv) ? `${p.p} · ${p.m}` : undefined, readAlt: { type: 'pick', kick: '스피킹 퀴즈 · 읽고 뜻 고르기', label: '이 문장의 뜻은?', q: { en: e[0] }, ...o, explain: p.p } };
+    return { type: 'pick', kick: '스피킹 퀴즈 · 뜻 고르기', label: '이 문장의 뜻은?', q: { en: e[0] }, ...o, explain: p.p, hint: hintOn(D.lv) ? `${p.p} · ${p.m}` : undefined };
   });
   const build: BuildTask[] = s.slice(4, 8).map(({ e, p }) => ({ type: 'build', en: e[0], ko: firstHint(D, e[2], e[0]), label: p.p, kick: '스피킹 퀴즈 · 한국어 보고 일본어로', pool }));
   return [...listen, ...build];

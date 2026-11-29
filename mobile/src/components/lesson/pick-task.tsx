@@ -29,7 +29,7 @@ const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '�
 export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpeak?: boolean }) {
   const { mark, next, goLabel, soundOff, noSpeak, peek, oneTry } = useTask();
   // 답 버튼은 질문 아래 여백을 두고 시작해요 (엄지에 가깝게). 화면 높이로 한 번만 정해서, 답한 뒤 결과 띠가 올라와도 버튼이 움직이지 않아요.
-  // 큰 폰(844) 120 · 중간(812) 약 86 · 작은 폰(740 이하)은 0 — 작은 폰은 틀렸을 때 나오는 보라 팔로 · 결과 띠 자리가 모자라서 지금처럼 위에서 시작해요
+  // 모든 문제 공통 질문 → 답 28px(ASK_EXTRA) 위에 더해요: 큰 폰(844) +120 · 중간(812) 약 +86 · 작은 폰(740 이하) +0 — 작은 폰은 틀렸을 때 나오는 보라 팔로 · 결과 띠 자리가 모자라요
   const { height: winH } = useWindowDimensions();
   const [optsGap] = useState(() => Math.round(Math.max(0, Math.min(120, (winH - 740) * 1.2))));
   const t: Task = t0.play && t0.readAlt && soundOff ? { ...t0.readAlt, type: 'pick' } : t0;
@@ -130,7 +130,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
           ) : null}
         </View>
       ) : null}
-      <View style={StyleSheet.flatten([t.ox ? styles.ox : styles.opts, { marginTop: optsGap }])}>
+      <View style={StyleSheet.flatten([t.ox ? styles.ox : styles.opts, optsGap ? { marginTop: ASK_EXTRA + optsGap } : null])}>
         {order.map((i) => {
           const isRight = done && (i === t.ans || (t.ans < 0 && i === sel));
           const isWrong = (done && i === sel && !right) || miss.includes(i);

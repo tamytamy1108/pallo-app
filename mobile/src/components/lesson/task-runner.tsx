@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { AnswerTask } from '@/components/lesson/answer-task';
 import { BuildTask } from '@/components/lesson/build-task';
@@ -84,6 +84,8 @@ export function TaskRunner({
   const [quit, setQuit] = useState(false);
   const [peek, setPeek] = useState<{ n: number; line: [string, string] } | null>(null);
   const [footH, setFootH] = useState(0);
+  // 작은 폰(높이 740 이하)의 고르기 문제: 보라 팔로가 나올 빈 곳이 없어 마지막 보기를 가려요 → 그 문제에선 안 나와요 (아래 결과 띠가 같은 말을 해요)
+  const smallScreen = useWindowDimensions().height <= 740;
   const streak = useRef(0);
   // 결과 · 시간은 그리기를 기다리지 않고 바로 읽어야 해서 ref 에도 둬요
   const resRef = useRef(res);
@@ -163,7 +165,7 @@ export function TaskRunner({
         <TaskCtx.Provider value={api}>
           <Block key={`${i}:${nonce}`} task={task} api={api} recordKey={skey} />
         </TaskCtx.Provider>
-        {task.type !== 'shadow' || peek ? <Peek n={peek?.n ?? 0} line={peek?.line ?? null} bottom={footH + 12} /> : null}
+        {(task.type !== 'shadow' || peek) && !(smallScreen && task.type === 'pick') ? <Peek n={peek?.n ?? 0} line={peek?.line ?? null} bottom={footH + 12} /> : null}
       </View>
 
       <LessonModal

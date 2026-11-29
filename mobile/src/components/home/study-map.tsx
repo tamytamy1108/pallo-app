@@ -482,7 +482,8 @@ export function StudyMap() {
           </View>
 
           {/* 다음 챕터: 라이브러리(스터디 맵 · 이 레벨 교재)로 가요. 비회원이 잠긴 챕터를 누르면 잠김 안내 */}
-          {next && (
+          {/* next 가 '' (다음 챕터 없음 · 예: 일본어 Lv.4 UNIT 19 하나뿐) 이면 && 가 빈 글자를 View 에 넣어 경고가 나요 → 삼항으로 */}
+          {next ? (
             <Pressable
               onPress={() => (isFree(nextNo) ? openLibrary() : tryLesson(nextNo))}
               accessibilityRole="button"
@@ -499,7 +500,7 @@ export function StudyMap() {
                 </Raised>
               )}
             </Pressable>
-          )}
+          ) : null}
         </View>
       </View>
 
