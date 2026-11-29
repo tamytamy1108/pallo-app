@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { BODY_TOP } from '@/components/lesson/lesson-ui';
+import { BODY_GAP, BODY_TOP } from '@/components/lesson/lesson-ui';
 import { createContext, useContext, type ReactNode, type RefObject } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -71,7 +71,7 @@ export function TaskLayout({ children, foot, scrollRef, onScrollY }: { children:
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24, gap: 14 },
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24, gap: BODY_GAP },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 26 },
   foot: { paddingHorizontal: 20, paddingTop: 10, gap: 10, backgroundColor: Colors.cream },
 });

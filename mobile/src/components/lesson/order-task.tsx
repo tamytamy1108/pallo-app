@@ -6,7 +6,7 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 
 import { Pressable } from '@/components/ui/pressable';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { GripIcon } from '@/components/lesson/icons';
-import { GhostButton, L, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
+import { ASK_EXTRA, GhostButton, L, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -117,7 +117,7 @@ export function OrderTask({ task }: { task: Task }) {
     <View style={styles.flex} onLayout={(e) => (viewH.current = e.nativeEvent.layout.height)}>
       <TaskLayout foot={foot} scrollRef={scroll} onScrollY={(y) => (scrollY.current = y)}>
         {msg ? <TaskMsg>{msg}</TaskMsg> : null}
-        <View style={styles.ord} onLayout={(e) => (ordY.current = e.nativeEvent.layout.y)}>
+        <View style={StyleSheet.flatten([styles.ord, !!msg && styles.afterAsk])} onLayout={(e) => (ordY.current = e.nativeEvent.layout.y)}>
           {placed.map((i, k) => (
             <Line key={i} who={L_[i].who} en={L_[i].en} num={String(k + 1)} state={shown ? 'ok' : checked ? (wrong[k] ? 'no' : 'ok') : 'in'} onPress={checked ? undefined : () => unplace(k)} />
           ))}
@@ -197,6 +197,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', gap: 10 },
   ord: { gap: 8 },
+  // 안내 → 줄: ASK_GAP (모든 레벨 같아요)
+  afterAsk: { marginTop: ASK_EXTRA },
   pool: { gap: 8, paddingTop: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: L.dash },
   ln: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 5, backgroundColor: Colors.white },
   lnDown: { borderBottomWidth: 2, marginTop: 3 },

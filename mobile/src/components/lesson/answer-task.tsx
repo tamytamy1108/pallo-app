@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { GrowInput } from '@/components/ui/grow-input';
 import { AskBubble } from '@/components/lesson/bubbles';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
-import { ANSWER_FIELD, BulbButton, MicButton, ModeTabs, NoSpeakToggle, YellowButton, type AnswerMode } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, ASK_EXTRA, BulbButton, MicButton, ModeTabs, NoSpeakToggle, YellowButton, type AnswerMode } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say, toggleNoSpeak, useDictation } from '@/components/lesson/voice';
 import { makeWordBank, WordBank, wordBankText } from '@/components/lesson/word-bank';
@@ -103,7 +103,7 @@ export function AnswerTask({ task }: { task: Task }) {
           {q.hint}
         </PText>
       )}
-      <View style={saved ? styles.locked : undefined} pointerEvents={saved ? 'none' : 'auto'}>
+      <View style={StyleSheet.flatten([styles.answer, saved && styles.locked])} pointerEvents={saved ? 'none' : 'auto'}>
         {mode === 'card' ? (
           <WordBank wb={wb} onChange={setWb} locked={!!saved} />
         ) : mode === 'voice' ? (
@@ -119,6 +119,8 @@ export function AnswerTask({ task }: { task: Task }) {
 }
 
 const styles = StyleSheet.create({
+  // 질문 → 답 칸: ASK_GAP (모든 레벨 같아요)
+  answer: { marginTop: ASK_EXTRA },
   msg: { textAlign: 'center', fontFamily: Font.body800, fontSize: 13, lineHeight: 20 },
   locked: { opacity: 1 },
   bulbRow: { alignItems: 'flex-end' },
