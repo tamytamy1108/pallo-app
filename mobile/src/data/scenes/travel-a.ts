@@ -33,7 +33,7 @@ export const TRAVEL_A_SCENES: Record<string, SceneContent> = {
       ["Please buckle up.","buckle up","안전벨트를 ___.","매 주세요"],
     ],
     flow: {
-      who: "Mick", role: "택시 기사", c: "#7A5A12",
+      who: "Eric", role: "택시 기사", c: "#7A5A12",
       arrive: { staff: ["Hi there. Where are you headed?","안녕하세요. 어디로 가세요?"], ko: "가는 곳을 말해요", lv: ["Grand Hotel.","To the Grand Hotel, please.","Hi. Could you take me to the Grand Hotel, please?","Hi. Could you take me to this address? It's the Grand Hotel in the city.","Hi there. I'm heading to the Grand Hotel on George Street. Here's the address on my phone, just in case."], kos: ["그랜드 호텔이요.","그랜드 호텔로 가 주세요.","안녕하세요. 그랜드 호텔로 가 주시겠어요?","안녕하세요. 이 주소로 가 주시겠어요? 시내에 있는 그랜드 호텔이에요.","안녕하세요. 조지 스트리트에 있는 그랜드 호텔로 가요. 혹시 몰라서 휴대폰에 주소 띄워 놨어요."] },
       mis: [
         { t: "트렁크 부탁하기", sit: "큰 캐리어가 있어요", ko: "트렁크 좀 열어 주시겠어요?", re: "trunk|boot", staff: ["Sure, I know that place. Hop in.","네, 거기 알아요. 타세요."], lv: ["Trunk, please.","Could you open the trunk?","Could you open the trunk? I have two bags.","Would you mind opening the boot? This suitcase is pretty heavy.","Before I get in, could you pop the trunk for me? I've got a big suitcase and a backpack."], kos: ["트렁크요.","트렁크 좀 열어 주시겠어요?","트렁크 좀 열어 주시겠어요? 가방이 두 개예요.","트렁크(boot) 좀 열어 주실 수 있을까요? 캐리어가 꽤 무거워서요.","타기 전에 트렁크 좀 열어 주시겠어요? 큰 캐리어랑 배낭이 있어서요."] },
@@ -118,7 +118,7 @@ export const TRAVEL_A_SCENES: Record<string, SceneContent> = {
       ["Could I get a wake-up call at 7?","wake-up call","7시에 ___ 해 주실 수 있나요?","모닝콜"],
     ],
     flow: {
-      who: "Chloe", role: "호텔 프런트 직원", c: "#5B3A6E",
+      who: "Jason", role: "호텔 프런트 직원", c: "#5B3A6E",
       arrive: { staff: ["Good afternoon. Are you checking in?","안녕하세요. 체크인하세요?"], ko: "예약했다고 말해요", lv: ["Yes. Kim.","I have a reservation under Kim.","Yes, I have a reservation under Kim.","Hi, yes. I booked a double room for three nights under Kim.","Hi there, yes. I have a double room booked for three nights under Minji Kim. Here's my confirmation."], kos: ["네. 김이요.","김으로 예약했어요.","네, 김으로 예약했어요.","안녕하세요, 네. 김으로 더블룸 3박 예약했어요.","안녕하세요, 네. 김민지 이름으로 더블룸 3박 예약했어요. 여기 예약 확인서예요."] },
       mis: [
         { t: "조식 확인하기", sit: "방 키를 받았어요", ko: "조식 포함인가요?", re: "breakfast", staff: ["Here's your key. You're in room 1204.","키 여기 있어요. 1204호예요."], lv: ["Breakfast?","Is breakfast included?","Thanks. Is breakfast included?","Thank you. Is breakfast included, and where do we have it?","Thanks a lot. Just to check, is breakfast included in my rate, or do I pay for it separately?"], kos: ["조식이요?","조식 포함인가요?","감사해요. 조식 포함인가요?","감사합니다. 조식 포함인가요? 어디서 먹어요?","정말 감사해요. 확인차 여쭤보는데, 조식이 요금에 포함돼 있나요, 아니면 따로 내야 하나요?"] },
@@ -203,7 +203,7 @@ export const TRAVEL_A_SCENES: Record<string, SceneContent> = {
       ["Is the tip included?","tip","___이 포함돼 있나요?","팁"],
     ],
     flow: {
-      who: "Emma", role: "식당 직원", c: "#8C2F39",
+      who: "Tammy", role: "식당 직원", c: "#8C2F39",
       arrive: { staff: ["Hi! Welcome in. How many in your party?","안녕하세요! 어서 오세요. 몇 분이세요?"], ko: "두 명이라고 말해요", lv: ["Two.","A table for two, please.","Hi. A table for two, please.","Hi. Could we get a table for two, maybe by the window?","Hi there. Just the two of us. Do you have a table free, or is there a wait?"], kos: ["두 명이요.","두 명 자리 부탁해요.","안녕하세요. 두 명 자리 부탁해요.","안녕하세요. 두 명 자리 있을까요? 되면 창가 쪽으로요.","안녕하세요. 저희 둘이에요. 빈자리 있어요, 아니면 기다려야 해요?"] },
       mis: [
         { t: "추천 메뉴 묻기", sit: "메뉴를 받았는데 고르기 어려워요", ko: "뭐가 맛있어요?", re: "recommend|popular|best", staff: ["Here are your menus. Are you ready to order?","메뉴 여기 있어요. 주문하시겠어요?"], lv: ["Recommend?","What do you recommend?","It's our first time here. What do you recommend?","What's the most popular dish here? We can't decide.","Everything looks so good. What would you recommend for someone who's never been here?"], kos: ["추천이요?","뭐가 맛있어요?","여기 처음 왔어요. 뭐가 맛있어요?","여기서 제일 인기 있는 메뉴가 뭐예요? 못 고르겠어요.","다 맛있어 보여요. 여기 처음 온 사람한테는 뭘 추천하세요?"] },

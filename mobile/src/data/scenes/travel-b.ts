@@ -33,7 +33,7 @@ export const TRAVEL_B_SCENES: Record<string, SceneContent> = {
       ["The price tag is missing.","price tag","___가 없어요.","가격표"],
     ],
     flow: {
-      who: "Mia", role: "옷 가게 직원", c: "#7A3E5C",
+      who: "Zio", role: "옷 가게 직원", c: "#7A3E5C",
       arrive: { staff: ["Hi there! Are you looking for anything in particular?","안녕하세요! 특별히 찾으시는 거 있으세요?"], ko: "그냥 구경 중이라고 말해요", lv: ["Just looking.","I'm just looking, thanks.","I'm just looking for now, thanks.","Thanks, I'm just browsing. I'll let you know if I need help.","Thanks for asking. I'm just looking around for now, but I might need help finding a jacket later."], kos: ["그냥 구경이요.","그냥 구경하는 중이에요, 감사해요.","지금은 그냥 구경하는 중이에요, 감사해요.","감사해요, 그냥 둘러보는 중이에요. 도움이 필요하면 말씀드릴게요.","물어봐 주셔서 감사해요. 지금은 그냥 둘러보는 중인데, 이따가 재킷 찾는 걸 도와주셔야 할 수도 있어요."] },
       mis: [
         { t: "옷 입어 보기", sit: "마음에 드는 셔츠를 찾았어요", ko: "이거 입어 봐도 될까요?", re: "try|fitting", staff: ["That shirt is really popular this season.","그 셔츠 이번 시즌에 정말 인기예요."], lv: ["Try on?","Can I try this on?","It looks nice. Can I try this on?","Do you mind if I try this on? Where's the fitting room?","I really like it. Could I try it on in a medium first, just to see how it fits?"], kos: ["입어 봐요?","이거 입어 봐도 될까요?","예쁘네요. 이거 입어 봐도 될까요?","이거 입어 봐도 괜찮을까요? 탈의실이 어디예요?","정말 마음에 들어요. 어떻게 맞는지 보게 먼저 M 사이즈로 입어 봐도 될까요?"] },
@@ -117,7 +117,7 @@ export const TRAVEL_B_SCENES: Record<string, SceneContent> = {
       ["Is there a bus stop near here?","bus stop","이 근처에 ___ 있나요?","버스 정류장"],
     ],
     flow: {
-      who: "Emma", role: "지나가던 현지인", c: "#2E6B6B",
+      who: "Jun", role: "지나가던 현지인", c: "#2E6B6B",
       arrive: { staff: ["Hi, you look a little lost. Can I help?","안녕하세요, 길을 잃으신 것 같네요. 도와드릴까요?"], ko: "도와 달라고 말해요", lv: ["Yes, please.","Yes, please. I'm lost.","Yes, please. I think I'm lost.","Oh, thank you. I think I took a wrong turn somewhere.","That would be great, thank you. My phone died, so I can't check the map anymore."], kos: ["네, 부탁해요.","네, 부탁해요. 길을 잃었어요.","네, 부탁해요. 길을 잃은 것 같아요.","아, 감사해요. 어디선가 길을 잘못 든 것 같아요.","그럼 정말 좋죠, 감사해요. 휴대폰이 꺼져서 지도를 더 볼 수가 없어요."] },
       mis: [
         { t: "역 가는 길 묻기", sit: "현지인이 어디 가냐고 물어봐요", ko: "역에 어떻게 가요?", re: "station", staff: ["Sure. Where are you trying to go?","그럼요. 어디로 가시려고요?"], lv: ["Station?","How do I get to the station?","I'm looking for the station. How do I get there?","Could you tell me how to get to Central Station from here?","I'm trying to get to Central Station. Is there a quick way to get there from here?"], kos: ["역이요?","역에 어떻게 가요?","역을 찾고 있어요. 어떻게 가요?","여기서 센트럴역에 어떻게 가는지 알려 주실 수 있나요?","센트럴역에 가려고 하는데요. 여기서 빨리 가는 길이 있을까요?"] },
