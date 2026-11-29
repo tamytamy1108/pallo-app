@@ -97,9 +97,15 @@ function kanaMatch(D: JaKanaLesson, re: RegExp, kick: string, side: 'pron' | 'ko
   );
 }
 
-function kanaPuzzle(D: JaKanaLesson): PickTask[] {
+/** 낱말 퍼즐: 교재처럼 칸을 한 글자씩 채우는 문제(글자 카드)와 뜻 보고 고르기를 번갈아 */
+function kanaPuzzle(D: JaKanaLesson): Task[] {
   const all = D.puzzle.map(([, a]) => a);
-  return D.puzzle.map(([ko, a]) => ({ type: 'pick', kick: '낱말 퍼즐', label: '뜻에 맞는 낱말을 골라요', q: { ko }, ...optsOf(a, all), explain: `${ko} → ${a}`, hint: `「${a[0]}」로 시작하는 ${a.length}글자` }));
+  const letters = [...new Set(all.flatMap((a) => [...a]))];
+  return D.puzzle.map(([ko, a], i): Task =>
+    i % 2 === 0 && a.length >= 2
+      ? { type: 'build', en: [...a].join(' '), ko: `${ko}\n「${a[0]}」로 시작하는 ${a.length}글자`, label: '낱말 퍼즐', kick: '낱말 퍼즐 · 칸 채우기', pool: letters }
+      : { type: 'pick', kick: '낱말 퍼즐', label: '뜻에 맞는 낱말을 골라요', q: { ko }, ...optsOf(a, all), explain: `${ko} → ${a}`, hint: `「${a[0]}」로 시작하는 ${a.length}글자` },
+  );
 }
 
 function kanaListen(D: JaKanaLesson): PickTask[] {
@@ -147,6 +153,9 @@ const firstHint = (D: JaPatternLesson, ko: string, ja: string) => (hintOn(D.lv) 
 
 /** 형광펜: 영어처럼 패턴의 말 부분 — 일본어 패턴은 '동사 + ている' 의 뒤 'ている' (앞이 품사) */
 const patternTail = (p: string) => (/^[가-힣『(（]/.test(p.trim()) && p.includes('+') ? (p.split('+').pop()?.trim() ?? '') : '');
+/** AI 대화 패턴 칩: 오늘 패턴 3개 (찾는 글자 · 칩 이름) */
+export const jaTalkPatterns = (D: JaPatternLesson) => D.patterns.map((p) => ({ re: patternFocus(p.p)?.source ?? '$^', short: patternTail(p.p) || p.p }));
+
 /** 문장 카드 밑줄: 패턴 말이 들어 있는 카드 ('だ / です' → だ 또는 です) */
 const patternFocus = (p: string) => {
   const alts = patternTail(p)
@@ -203,7 +212,7 @@ const exampleTasks = (D: JaPatternLesson): BuildTask[] => {
 };
 
 /** ACTIVITY 01: 개념 예문 따라 읽기 → 문제 (보기는 다른 줄 정답) */
-function actTasks(D: JaPatternLesson): Task[] {
+function actTasks(D: JaPatternLesson, key: string): Task[] {
   const A = D.act;
   const f = furiOn(D.lv);
   const ex: ShadowTask[] = A.ex.slice(0, 3).map((e, i) => ({ type: 'shadow', en: jaOf(e, f), ko: koOf(e, f), kick: `${A.title} · 예문 ${i + 1}` }));
@@ -214,7 +223,14 @@ function actTasks(D: JaPatternLesson): Task[] {
     const ans = r(a, ay);
     return { type: 'pick', kick: A.title, label: '알맞은 답을 골라요', q: { en: r(q, qy) }, ...optsOf(ans, A.rows.map((x) => r(x[1], x[4]))), noSay: readQuiz, explain: why || `${q} → ${a}`, hint: hintOn(D.lv) || !readQuiz ? A.note : undefined };
   });
-  return [...ex, ...shuffle(picks).slice(0, 10)];
+  // Lv.2 漢字: (2) 文章を作ってください — 한자 낱말 둘로 내 문장
+  const make: AnswerTask[] = readQuiz
+    ? [0, 1].map((i) => {
+        const [a, b] = [A.rows[i * 2], A.rows[i * 2 + 1]];
+        return { type: 'answer', q: { en: [a, b].filter(Boolean).map((r) => (f ? ruby(r?.[0] ?? '', r?.[1] ?? '') : r?.[0])).join(' ・ '), ko: '이 낱말로 문장을 만들어요', hint: A.ex[i] ? jaOf(A.ex[i], f) : '' }, qi: 50 + i, key, kick: `${A.title} · 문장 만들기 ${i + 1}/2`, pool: poolOf(D) };
+      })
+    : [];
+  return [...ex, ...shuffle(picks).slice(0, 10), ...make];
 }
 
 /** 말해 보기: 질문마다 모범 답을 카드로 · 내 답 저장 */
@@ -256,7 +272,27 @@ function vocabTasks(D: JaPatternLesson): Task[] {
 }
 
 /** ACTIVITY 02: 표현 짝 맞추기 → 한국어 보고 일본어로 */
-function extraTasks(D: JaPatternLesson): Task[] {
+/**
+ * 내 문장 만들기 (교재 '단어와 패턴을 조합해 한 명씩 문장' · 言葉を作ろう): 오늘 낱말 하나 + 오늘 패턴으로 내 문장.
+ * 예시 답은 그 패턴 예문 (요미가나 달린 채로 카드가 돼요).
+ */
+function mySentenceTasks(D: JaPatternLesson, words0: JaWord[], key: string, from: number, kick: string): AnswerTask[] {
+  const f = furiOn(D.lv);
+  const ws = words0.filter((w) => w[0] && !/^[0-9]+$/.test(w[0]));
+  return D.patterns.slice(0, 2).map((p, i) => {
+    const w = ws[(i * 5) % Math.max(1, ws.length)];
+    return {
+      type: 'answer',
+      q: { en: w ? `${faceOf(f)(w)} ＋ ${p.p}` : p.p, ko: w ? `${w[2]} · ${p.m}` : p.m, hint: p.ex[0] ? jaOf(p.ex[0], f) : '' },
+      qi: from + i,
+      key,
+      kick: `${kick} · ${i + 1}/2`,
+      pool: poolOf(D),
+    };
+  });
+}
+
+function extraTasks(D: JaPatternLesson, key: string): Task[] {
   const X = D.extra;
   if (!X) return [];
   const pool = [...poolOf(D), ...X.rows.flatMap((r) => words(jaOf(r, furiOn(D.lv))))];
@@ -266,6 +302,13 @@ function extraTasks(D: JaPatternLesson): Task[] {
       const en = jaOf(r, furiOn(D.lv));
       return { type: 'build', en, ko: firstHint(D, r[2], en), label: `${i + 1}/${X.rows.length}`, kick: `${X.title} · 한국어 보고 일본어로`, pool };
     }),
+    // Lv.1 言葉を作ろう: 돌아가며 내 문장 만들기 · Lv.2 フリートーク 질문 3개 + 自由文に挑戦
+    ...(X.free?.length
+      ? [
+          ...X.free.map((q, i): AnswerTask => ({ type: 'answer', q: { en: jaOf(q, furiOn(D.lv)), ko: q[2], hint: '' }, qi: 30 + i, key, kick: `フリートーク · ${i + 1}/${X.free?.length ?? 0}`, pool })),
+          { type: 'answer', q: { en: '自由文に 挑戦！', ko: '오늘 표현으로 내 문장 하나', hint: X.rows[0] ? jaOf(X.rows[0], furiOn(D.lv)) : '' }, qi: 40, key, kick: '自由文に挑戦', pool } satisfies AnswerTask,
+        ]
+      : mySentenceTasks(D, X.expr, key, 30, `${X.title} · 내 문장`)),
   ];
 }
 
@@ -276,17 +319,18 @@ function patternStepTasks(D: JaPatternLesson, id: string, key: string): Task[] {
     case 'jdlg':
       return dialogueTasks(D);
     case 'jword':
-      return wordMatch(D.words, '오늘의 단어', 'word', furiOn(D.lv));
+      // Lv.0 · 0.5 는 교재처럼 오늘 단어 + 패턴으로 내 문장까지
+      return [...wordMatch(D.words, '오늘의 단어', 'word', furiOn(D.lv)), ...(D.extra ? [] : mySentenceTasks(D, D.words, key, 0, '오늘의 단어 · 내 문장'))];
     case 'jex':
       return exampleTasks(D);
     case 'jact':
-      return actTasks(D);
+      return actTasks(D, key);
     case 'jtalk':
       return talkTasks(D, key);
     case 'jquiz':
       return quizTasks(D);
     case 'jextra':
-      return extraTasks(D);
+      return extraTasks(D, key);
     case 'jvoc':
       return vocabTasks(D);
     default:
@@ -304,10 +348,26 @@ const freeAnswers = (qs: JaFreeQ[], kick: string, key: string, from = 0): Answer
 /** 본문: 한 문장씩 카드로 이어 읽기 */
 const readLines = (lines: [string, string][], kick: string): ShadowTask[] => lines.map(([ja, ko], i) => ({ type: 'shadow', en: cardText(ja), ko, kick: `${kick} · ${i + 1}/${lines.length}` }));
 
+/** 다른 단계에서 저장한 내 답 (단계 id → 답 배열) */
+export type PrevAnswers = (stepId: string) => string[];
+
+/** Before / After: 처음(ウォームアップ · ディスカッション) 답을 보고 더 길게 다시 답해요 — 처음 답이 없으면 예시 답 */
+const beforeAfter = (D: JaFreeUnit, key: string, prev: PrevAnswers): AnswerTask[] => {
+  const before = [...prev('jwarm').slice(0, D.warm.length), ...D.discuss.map((_, i) => prev('jdisc')[D.warm.length + i] ?? '')];
+  return [...D.warm, ...D.discuss].map((q, i, all) => ({
+    type: 'answer',
+    q: { en: q.q, ko: before[i] ? `처음 답 · ${before[i]}` : q.qKo, hint: cardText(q.ex) },
+    qi: i,
+    key,
+    kick: `Before / After · ${i + 1}/${all.length}`,
+    pool: freePool(all),
+  }));
+};
+
 const sampleTasks = (D: JaFreeUnit | JaDebateUnit): ShadowTask[] =>
   [...D.warm, ...D.discuss].map((q, i, all) => ({ type: 'shadow', en: cardText(q.ex), ko: q.exKo, kick: `모범 답 따라 말하기 · ${i + 1}/${all.length}` }));
 
-function freeTasks(D: JaFreeUnit, id: string, key: string): Task[] {
+function freeTasks(D: JaFreeUnit, id: string, key: string, prev: PrevAnswers): Task[] {
   const J = D.journal;
   switch (id) {
     case 'jwarm':
@@ -327,6 +387,8 @@ function freeTasks(D: JaFreeUnit, id: string, key: string): Task[] {
       ];
     case 'jsample':
       return sampleTasks(D);
+    case 'jba':
+      return beforeAfter(D, key, prev);
     default:
       return [];
   }
@@ -354,12 +416,9 @@ function debateTasks(D: JaDebateUnit, id: string, key: string): Task[] {
       return [frameAns(`${r.t} — 私の立場と理由を三つ`, r.rule, `${r.frames[0]}`, 10, r.t)];
     }
     case 'jr2': {
-      const [, r2, r3] = B.rounds;
+      const r2 = B.rounds[1];
       const other = [...B.A.args.slice(0, 2), ...B.B.args.slice(0, 2)];
-      return [
-        ...other.map((a, i) => frameAns(`「${a}」に反論します。`, r2?.rule ?? '', r2?.frames[i % (r2?.frames.length || 1)] ?? '', 11 + i, `${r2?.t ?? '2R'} · ${i + 1}/${other.length}`)),
-        ...(r3 ? [frameAns('あなたへの反論に答えてください。', r3.rule, r3.frames[1] ?? r3.frames[0], 15, r3.t)] : []),
-      ];
+      return other.map((a, i) => frameAns(`「${a}」に反論します。`, r2?.rule ?? '', r2?.frames[i % (r2?.frames.length || 1)] ?? '', 11 + i, `${r2?.t ?? '2R'} · ${i + 1}/${other.length}`));
     }
     case 'jshake':
       return [...B.shakeA.map((q, i) => frameAns(q, '立場 A と言った人へ', '', 16 + i, `ゆさぶり質問 · A ${i + 1}`)), ...B.shakeB.map((q, i) => frameAns(q, '立場 B と言った人へ', '', 18 + i, `ゆさぶり質問 · B ${i + 1}`))];
@@ -367,6 +426,7 @@ function debateTasks(D: JaDebateUnit, id: string, key: string): Task[] {
       return [
         { type: 'match', id: 'vA', pairs: B.vocabA.map((w) => [wordFace(w), w[2]]), time: 25, kick: '使える語彙 · 立場 A' },
         { type: 'match', id: 'vB', pairs: B.vocabB.map((w) => [wordFace(w), w[2]]), time: 25, kick: '使える語彙 · 立場 B' },
+        { type: 'pick', kick: '最終質問 · 私の立場', label: '지금 내 입장은?', q: { en: B.q, ko: B.qKo }, opts: ['立場 A', '立場 B', '変わった', '変わらなかった'], ans: -1 },
         frameAns('最終質問 — 最初と今、あなたの立場は変わりましたか。', '처음 ↔ 지금 입장 · 바뀐 이유', B.final[0], 20, '最終質問'),
       ];
     default:
@@ -375,19 +435,19 @@ function debateTasks(D: JaDebateUnit, id: string, key: string): Task[] {
 }
 
 /** 단계 하나의 문제 (key = 내 답 저장 자리) */
-export function jaTasks(D: JaLessonContent, id: string, key: string): Task[] {
+export function jaTasks(D: JaLessonContent, id: string, key: string, prev: PrevAnswers = () => []): Task[] {
   // 한 낱말짜리 문장(分かった。)은 카드로 만들 게 없어서 따라 말하기로
-  return rawTasks(D, id, key).map((t): Task => (t.type === 'build' && words(t.en).length < 2 ? { type: 'shadow', en: t.en, ko: t.ko, kick: t.kick } : t));
+  return rawTasks(D, id, key, prev).map((t): Task => (t.type === 'build' && words(t.en).length < 2 ? { type: 'shadow', en: t.en, ko: t.ko, kick: t.kick } : t));
 }
 
-function rawTasks(D: JaLessonContent, id: string, key: string): Task[] {
+function rawTasks(D: JaLessonContent, id: string, key: string, prev: PrevAnswers): Task[] {
   switch (D.kind) {
     case 'kana':
       return kanaTasks(D, id);
     case 'pattern':
       return patternStepTasks(D, id, key);
     case 'free':
-      return freeTasks(D, id, key);
+      return freeTasks(D, id, key, prev);
     case 'debate':
       return debateTasks(D, id, key);
   }

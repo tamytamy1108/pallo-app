@@ -57,6 +57,8 @@ function mixKorean(children: ReactNode, hangulFont: string, letterSpacing: numbe
  */
 const JA_RUN = /([\u3000-\u303f\u3040-\u30ff\u3400-\u9fff\uff01-\uff5e]+)/;
 const HAS_KANA_KANJI = /[\u3040-\u30ff\u3400-\u9fff]/;
+/** 웹: 한글 낱말 단위 줄바꿈(keep-all)이 띄어쓰기 없는 일본어까지 한 덩어리로 묶어서 화면 밖으로 나가요 — 일본어는 글자 사이에서 꺾어요 */
+const WEB_JA_WRAP = Platform.OS === 'web' ? ({ wordBreak: 'normal', lineBreak: 'strict' } as unknown as TextStyle) : undefined;
 const JA_FONT_HEAVY = new Set<string>([Font.display, Font.body800, Font.body900]);
 const jaFontOf = (family?: string) => (family && JA_FONT_HEAVY.has(family) ? Font.ja800 : Font.ja700);
 
@@ -67,7 +69,7 @@ function mixJapanese(children: ReactNode, jaFont: string) {
     if (typeof c !== 'string' || !HAS_KANA_KANJI.test(c)) return c;
     return c.split(JA_RUN).map((part, i) =>
       i % 2 === 1 && HAS_KANA_KANJI.test(part) ? (
-        <Text key={i} style={{ fontFamily: jaFont }}>
+        <Text key={i} style={[{ fontFamily: jaFont }, WEB_JA_WRAP]}>
           {part}
         </Text>
       ) : (

@@ -1,4 +1,5 @@
 import { getJaLesson, JA_LEVELS, JA_LV, jaDefsFor } from '@/data/ja/levels';
+import { jaTalkOf } from '@/data/ja/talk';
 import { jaListenItems, jaTasks } from '@/data/ja/tasks';
 import type { JaLessonContent } from '@/data/ja/types';
 import { BOOKS, findLevel, listenItemsOf, stepsOf, STUDY_STEPS, unitId } from '@/data/library';
@@ -64,6 +65,12 @@ describe('일본어 커리큘럼', () => {
   it('모든 단계에 문제가 있고, 고르기 정답이 보기 안 · 카드 문장은 2장 이상', () => {
     for (const D of all())
       for (const s of jaDefsFor(D)) {
+        const talk = jaTalkOf(D, s.id);
+        if (talk) {
+          // AI 대화: 상대 줄 = 내 차례 + 마무리 1줄
+          expect([`${D.lv}-${D.unit}:${s.id}`, talk.C.lines.length]).toEqual([`${D.lv}-${D.unit}:${s.id}`, talk.C.replies.length + 1]);
+          continue;
+        }
         const tasks = jaTasks(D, s.id, 'k');
         expect([`${D.lv}-${D.unit}:${s.id}`, tasks.length > 0]).toEqual([`${D.lv}-${D.unit}:${s.id}`, true]);
         for (const t of tasks) {
@@ -98,5 +105,21 @@ describe('일본어 커리큘럼', () => {
       if (D.kind !== 'pattern' || D.lv > JA_LV['2']) continue;
       for (const q of D.talk.qs) if (hasKanji(q.q)) expect([q.q, (q.qYomi ?? '').length > 0]).toEqual([q.q, true]);
     }
+  });
+
+  it('교재 말하기 활동: Lv.1 · 2 AI 대화 · 내 문장 · Lv.2 프리토크 · Lv.3 Before/After · Lv.4 3R · 최종 입장', () => {
+    for (const L of JA_LEVELS.filter((x) => x.lv === JA_LV['1'] || x.lv === JA_LV['2']))
+      for (const ls of L.lessons) expect([L.lv, ls.no, !!jaTalkOf(getJaLesson(L.lv, ls.no)!, 'jtalk')]).toEqual([L.lv, ls.no, true]);
+    const l0 = getJaLesson(JA_LV['0'], 3)!;
+    expect(jaTasks(l0, 'jword', 'k').filter((t) => t.type === 'answer')).toHaveLength(2);
+    const l2 = getJaLesson(JA_LV['2'], 1)!;
+    expect(jaTasks(l2, 'jextra', 'k').filter((t) => t.type === 'answer').length).toBeGreaterThanOrEqual(4);
+    const l3 = getJaLesson(JA_LV['3'], 19)!;
+    const ba = jaTasks(l3, 'jba', 'k', (id) => (id === 'jwarm' ? ['처음 답'] : []));
+    expect(ba[0]?.type === 'answer' && ba[0].q.ko).toBe('처음 답 · 처음 답');
+    expect(jaTalkOf(l3, 'jchat')).not.toBeNull();
+    const l4 = getJaLesson(JA_LV['4'], 19)!;
+    expect(jaTalkOf(l4, 'jr3')).not.toBeNull();
+    expect(jaTasks(l4, 'jfinal', 'k').some((t) => t.type === 'pick' && t.opts.includes('変わった'))).toBe(true);
   });
 });

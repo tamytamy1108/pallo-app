@@ -95,9 +95,9 @@ function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?
     body = <SitView D={D} skey={skey} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
   } else if (step.id === 'sit' && D.act) {
     // Lv.2 상황 역할극: 같은 대화 화면에 교재 상황 대사 · 추천 답 (프로토타입은 미션 대화 renderChat)
-    body = <TalkView D={D} C={{ who: D.act.who, lines: D.act.lines, replies: D.act.replies }} title={D.actTitle} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
+    body = <TalkView patterns={D.patterns} C={{ who: D.act.who, lines: D.act.lines, replies: D.act.replies }} title={D.actTitle} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
   } else if (step.id === 'talk') {
-    body = <TalkView D={D} C={D.talk} title={stepTitle(step, D)} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
+    body = <TalkView patterns={D.patterns} C={D.talk} title={stepTitle(step, D)} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
   } else if (step.id === 'story') {
     body = <StoryView D={D} skey={`${skey}:story`} onParagraph={(para) => setTail({ kick: 'My Story', tasks: storyTasks(para) })} onLeave={leaveLesson} />;
   } else if (step.id === 'chal') {
