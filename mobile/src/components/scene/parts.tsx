@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { offerChallenge } from '@/lib/chal-offer';
 import { Pressable } from '@/components/ui/pressable';
 import { Appear } from '@/components/ui/appear';
+import { MemberAvatar } from '@/components/character/member-avatar';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { L, YellowButton } from '@/components/lesson/lesson-ui';
 import { StudyButton } from '@/components/ui/study-button';
@@ -174,7 +175,7 @@ export function SpeakSquare({ text }: { text: string }) {
 export type OptState = 'idle' | 'right' | 'wrong' | 'done';
 
 /**
- * 보기 하나: 아래 테두리가 두꺼운 눌리는 칸. 누르면 내려앉고, 정답은 초록 · 틀린 보기는 빨강 점선 (+ 좌우로 흔들림).
+ * 보기 하나: 아래 테두리가 두꺼운 눌리는 칸. 누르면 내려앉고, 정답은 노랑 · 틀린 보기는 빨강 점선 (+ 좌우로 흔들림).
  * 색 · 크기는 스터디 맵 고르기(lesson/pick-task .opt)와 같아요 — 두 곳을 같이 바꿔요.
  */
 export function Opt({ label, sub, state, onPress }: { label: string; sub?: string; state: OptState; onPress: () => void }) {
@@ -299,16 +300,14 @@ const PPL: Record<string, number> = {
 };
 
 /** 얼굴 사진 — 없는 사람은 색 동그라미 + 첫 글자 (.st-av) */
-export function Avatar({ who, size, color }: { who: string; size: number; color: string }) {
+/**
+ * 직원 얼굴: 교재 인물 그림이 있으면 그 그림(Logan · Lily …), 없으면 그 이름의 팔로로 (Mick · Chloe …).
+ * 팔로로는 이름으로 늘 같은 꾸밈이라 장면을 다시 열어도 같은 얼굴이에요 (data/my memberAvatar).
+ */
+export function Avatar({ who, size }: { who: string; size: number; color?: string }) {
   const src = PPL[who];
   if (src) return <Image source={src} style={[styles.av, { width: size, height: size, borderRadius: size / 2 }]} contentFit="cover" contentPosition={{ top: '12%', left: '50%' }} accessibilityLabel={who} />;
-  return (
-    <View style={[styles.av, styles.avLetter, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }]}>
-      <PText style={styles.avText} color={Colors.white}>
-        {who[0]}
-      </PText>
-    </View>
-  );
+  return <MemberAvatar name={who} size={size} />;
 }
 
 /* ---------- 그만할까요? (프로토타입 stQuitAsk · .ls-m) ---------- */
@@ -367,7 +366,7 @@ const styles = StyleSheet.create({
   square: { width: 36, height: 36, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
   opt: { minHeight: 54, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 6, backgroundColor: Colors.white, justifyContent: 'center' },
   optDown: { borderBottomWidth: 2.5, marginTop: 3.5 },
-  optRight: { backgroundColor: L.okBg, borderColor: L.okGreen, borderBottomWidth: 2.5, marginTop: 3.5 },
+  optRight: { backgroundColor: Colors.yellow, borderBottomWidth: 2.5, marginTop: 3.5 },
   optWrong: { backgroundColor: L.noBg, borderColor: L.noRed, borderStyle: 'dashed', borderBottomWidth: 2.5, marginTop: 3.5, opacity: 0.8 },
   optText: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21 },
   optKo: { marginTop: 3, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 12.5 * 1.4 },
@@ -385,8 +384,6 @@ const styles = StyleSheet.create({
   resEn: { fontFamily: Font.body800, fontSize: 14, lineHeight: 14 * 1.4 },
   resKo: { marginTop: 1, fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
   av: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
-  avLetter: { alignItems: 'center', justifyContent: 'center' },
-  avText: { fontFamily: Font.display, fontSize: 14 },
   quitDim: { flex: 1, justifyContent: 'flex-end', padding: 16, backgroundColor: 'rgba(30,26,43,0.45)' },
   quitCard: { alignItems: 'center', gap: 6, paddingHorizontal: 18, paddingBottom: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 26, backgroundColor: Colors.white },
   quitImg: { width: 104, height: 104, marginTop: -52 },

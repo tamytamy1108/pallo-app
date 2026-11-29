@@ -18,8 +18,9 @@ import { haptic, sfx } from '@/lib/feedback';
 export const L = {
   wrong: '#C2416B',
   wrongBg: '#FBE1E8',
-  okGreen: '#2E9E5B',
-  okBg: '#DDF3E2',
+  /** 정답 — 앱 전체에서 정답은 늘 노랑 (예전 이름 okGreen 은 테두리 · 번호 바탕 = 잉크) */
+  okGreen: '#1E1A2B',
+  okBg: '#FFE200',
   noRed: '#D83A56',
   noBg: '#FBD5DC',
   /** 오답 보기 글씨 */

@@ -17,7 +17,7 @@ import { shuffled } from '@/lib/words';
 
 /**
  * 줄 순서 맞추기 (프로토타입 TKV.order): 아래 섞인 줄을 순서대로 눌러(또는 위로 끌어 놓아) 위에 쌓아요.
- * 맞은 줄 초록 · 틀린 줄 빨강 → [정답 확인하기 / 다시 도전하기]. 쌓일 때마다 다음 빈칸이 보이게 자동으로 내려가요.
+ * 맞은 줄 노랑 · 틀린 줄 빨강 → [정답 확인하기 / 다시 도전하기]. 쌓일 때마다 다음 빈칸이 보이게 자동으로 내려가요.
  */
 export function OrderTask({ task }: { task: Task }) {
   const { mark, next, again } = useTask();

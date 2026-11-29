@@ -16,12 +16,13 @@ import type { FillTask } from '../types';
 import { EndMsg, EndNote, FootRow, GoBtn, LINE, MarkBtn, PINK_INK, Spk, Stars, SUB, sayEn } from '../ui';
 
 type Ph = 'fill' | 'retry' | 'done';
-/** 칸 상태: 맞음(초록 · 잠김) · 틀림(분홍 · 흔들림) · 다시 채울 칸(분홍 점선) · 정답 보여 줌 */
+/** 칸 상태: 맞음(노랑 · 잠김) · 틀림(분홍 · 흔들림) · 다시 채울 칸(분홍 점선) · 정답 보여 줌 */
 type Mark = 'ok' | 'bad' | 'again' | 'shown' | undefined;
 
 const BLANK = '___';
-const GREEN = '#2E9E5B';
-const GREEN_BG = '#DDF3E2';
+/** 맞은 빈칸 — 정답은 늘 노랑 */
+const GREEN = '#1E1A2B';
+const GREEN_BG = '#FFE200';
 const PINK = '#D83A56';
 const PINK_BG = '#FBD5DC';
 
