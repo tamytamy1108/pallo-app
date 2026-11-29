@@ -12,6 +12,7 @@ import { Colors } from '@/constants/theme';
  *   패턴 'I'd like to + 동사' 는 ' + ' 앞까지만 칠해요.
  * - 낱말마다 따로 칠해서 두 줄로 꺾여도 형광펜이 글자를 따라가요.
  * - right: 제목 줄 오른쪽 끝 버튼 (저장 · 듣기)
+ * - 긴 질문(60자 넘게)은 한 단계 작은 글씨 (사용자 결정 2026-11-29: Lv.4 FREE TALK 준비 질문이 너무 커요)
  */
 export function WordHead({ title, meaning, hl = 'all', hlFrom, right, label }: { title: string; meaning?: string; hl?: 'all' | number; hlFrom?: number; right?: ReactNode; label?: string }) {
   // hlFrom: 이 글자부터 끝까지 칠해요 (일본어 패턴 '동사 + ている' 는 뒤의 일본어 부분)
@@ -20,6 +21,7 @@ export function WordHead({ title, meaning, hl = 'all', hlFrom, right, label }: {
   const before = title.slice(0, from).trim();
   const lit = title.slice(from, cut).trim();
   const rest = title.slice(cut).trim();
+  const long = title.length > 60;
   const words = [
     ...(before ? before.split(/\s+/).map((w) => ({ w, on: false })) : []),
     ...(lit ? lit.split(/\s+/).map((w) => ({ w, on: true })) : []),
@@ -28,12 +30,12 @@ export function WordHead({ title, meaning, hl = 'all', hlFrom, right, label }: {
   return (
     <View accessible accessibilityLabel={label ?? (meaning ? `${title}, ${meaning}` : title)}>
       <View style={styles.row}>
-        <View style={styles.words}>
+        <View style={StyleSheet.flatten([styles.words, long && styles.wordsLong])}>
           {words.map((x, i) => (
             <View key={i}>
               {/* 다음 낱말도 칠하면 사이 빈칸까지 이어 칠해요 (columnGap 7) */}
               {x.on ? <View style={StyleSheet.flatten([styles.marker, words[i + 1]?.on && styles.markerJoin])} /> : null}
-              <PText style={styles.title}>{x.w}</PText>
+              <PText style={StyleSheet.flatten([styles.title, long && styles.titleLong])}>{x.w}</PText>
             </View>
           ))}
         </View>
@@ -58,6 +60,8 @@ const styles = StyleSheet.create({
   marker: { position: 'absolute', left: -2, right: -2, bottom: 1, height: 11, backgroundColor: Colors.yellow },
   markerJoin: { right: -9 },
   title: { fontFamily: Font.display, fontSize: 23, lineHeight: 30, letterSpacing: -0.5 },
+  wordsLong: { columnGap: 5 },
+  titleLong: { fontSize: 18, lineHeight: 24, letterSpacing: -0.3 },
   meaning: { marginTop: 2, fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19 },
   dash: { marginTop: 14 },
 });

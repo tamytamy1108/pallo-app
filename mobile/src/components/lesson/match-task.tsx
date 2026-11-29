@@ -226,7 +226,7 @@ function MatchResult({
         <RaceCard nDone={nDone} N={N} all={all} timeUp={!all} />
         <MarkStats
           items={[
-            { key: 'sec', tone: 'sky', value: all ? <><Count to={sec} delay={470} />초</> : '시간 끝', label: '걸린 시간' },
+            { key: 'sec', tone: 'sky', value: <><Count to={sec} delay={470} />초</>, label: '걸린 시간' },
             { key: 'run', tone: 'yellow', value: <><Count to={best} delay={590} />개</>, label: '연속 정답', a11y: `연속 정답 ${best}개` },
             { key: 'miss', tone: 'pink', value: <Count to={miss} delay={710} />, label: '틀린 짝', a11y: `틀린 짝 ${miss}` },
           ]}

@@ -201,6 +201,18 @@ export function FreeTalk1({
   const left = Math.round((turnEnd - now) / 1000);
   return (
     <>
+      {/* 시계는 맨 위 (사용자 결정 2026-11-29: 시계 → 질문 → 내 차례 '…' 순서) */}
+      {!done && !noSpeak && turnEnd ? (
+        <View style={st.clock}>
+          {left > 0 ? (
+            <TimeBar left={left} total={C.turnSec} label="이 질문 남은 시간" />
+          ) : (
+            <PText style={st.turn} color={PINK_INK}>
+              시간 끝 · 한 문장으로 마무리해요
+            </PText>
+          )}
+        </View>
+      ) : null}
       {/* 대화는 아래에서부터 쌓여요 (뒤집은 목록 — 새 말이 늘 보이게) */}
       <FlatList
         inverted
@@ -213,17 +225,8 @@ export function FreeTalk1({
         ItemSeparatorComponent={Gap}
         ListHeaderComponent={
           <View style={st.tail}>
-            {/* 내 차례: 모든 레벨 AI 대화와 같은 '…' 말풍선 + 팔로 */}
+            {/* 내 차례: 모든 레벨 AI 대화와 같은 '…' 말풍선 */}
             {!done && log.length && !log[log.length - 1].me ? <Waiting /> : null}
-            {!done && !noSpeak && turnEnd ? (
-              left > 0 ? (
-                <TimeBar left={left} total={C.turnSec} label="이 질문 남은 시간" />
-              ) : (
-                <PText style={st.turn} color={PINK_INK}>
-                  시간 끝 · 한 문장으로 마무리해요
-                </PText>
-              )
-            ) : null}
             <ChkRow
               label={`${C.mission.label} 미션 ${Math.min(nOn, C.mission.need)}/${C.mission.need}`}
               items={checks
@@ -389,6 +392,7 @@ const st = StyleSheet.create({
     marginBottom: 2,
   },
   aiBSpk: { paddingRight: 48 },
+  clock: { paddingHorizontal: 16, paddingTop: BODY_TOP },
   aiB: {
     alignSelf: "flex-start",
     paddingVertical: 10,

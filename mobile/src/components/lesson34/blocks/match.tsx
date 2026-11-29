@@ -223,7 +223,7 @@ function MatchResult({ task, nDone, used, best, miss, onAgain }: { task: MatchTa
           <MarkStats
             delay={500}
             items={[
-              { key: 'sec', tone: 'sky', value: all ? `${sec}초` : '시간 끝', label: '걸린 시간' },
+              { key: 'sec', tone: 'sky', value: `${used}초`, label: '걸린 시간' },
               { key: 'run', tone: 'yellow', value: `${best}개`, label: '연속 정답' },
               { key: 'miss', tone: 'pink', value: String(miss), label: '틀린 짝' },
             ]}
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   tileEn: { fontFamily: Font.display, fontSize: 15, lineHeight: 19.5, textAlign: 'center' },
   tileKo: { fontFamily: Font.body800, fontSize: 15, lineHeight: 19.5, textAlign: 'center' },
   footMsg: { paddingBottom: 8 },
-  res: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 6 },
+  res: { flex: 1, alignItems: 'center', gap: 8, paddingTop: 30 }, // 레슨 짝 맞추기 결과와 같은 자리
   stageWrap: { alignSelf: 'stretch' },
   score: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 10 },
   rn: { fontFamily: Font.display, fontSize: 52, lineHeight: 58, letterSpacing: -1, fontVariant: ['tabular-nums'] },

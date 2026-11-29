@@ -1,7 +1,6 @@
-import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { DevSkip } from '@/components/dev-skip';
@@ -334,15 +333,8 @@ function TalkText({ parts, patterns, fix = false, color = Colors.ink }: { parts:
 }
 
 /** 내 차례: 연노랑 '…' 말풍선(점이 물결) + 통통 뛰는 팔로 (모든 레벨 AI 대화에서 같이 써요) */
+/** 내 차례 '…' 말풍선 (사용자 결정 2026-11-29: 옆 팔로로 없이 말풍선만) */
 export function Waiting() {
-  const still = useReducedMotion();
-  const hop = useSharedValue(0);
-  useEffect(() => {
-    if (still) return;
-    hop.set(withRepeat(withTiming(1, { duration: 1100, easing: Easing.bezier(0.3, 0, 0.6, 1) }), -1, true));
-    return () => cancelAnimation(hop);
-  }, [still, hop]);
-  const a = useAnimatedStyle(() => ({ transform: [{ translateY: -8 * hop.get() }] }));
   return (
     <View style={styles.wait} accessibilityLabel="내 차례">
       <View style={styles.waitBub}>
@@ -350,9 +342,6 @@ export function Waiting() {
           <Dot key={d} delay={d} />
         ))}
       </View>
-      <Animated.View style={a}>
-        <Image source={require('@/assets/characters/c-upright-yellow.png')} style={styles.waitChar} contentFit="contain" />
-      </Animated.View>
     </View>
   );
 }
@@ -389,7 +378,6 @@ const styles = StyleSheet.create({
   wait: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'flex-end', gap: 4, marginRight: -4 },
   waitBub: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingHorizontal: 15, borderRadius: 20, borderBottomRightRadius: 6, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 5, backgroundColor: '#FFF6BF' },
   waitDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.ink },
-  waitChar: { width: 58, height: 37, marginBottom: -6 },
   hrow: { flexDirection: 'row', justifyContent: 'flex-end' },
   exs: { gap: 6 },
   ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: '#F0E3A6', backgroundColor: '#FFF9D6' },

@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Image } from 'expo-image';
@@ -27,7 +28,7 @@ import { Colors } from '@/constants/theme';
 /*
  * 짝 맞추기(타임어택) 결과 카드 · 'B 결승선 달리기'
  * 위 절반 하늘 + 아래 절반 빨간 트랙. 맞힌 짝 수(nDone)만큼 깃발이 노랗게 켜지며 팔로로가 달려와 멈춰요.
- * 다 맞히면 결승선을 넘고 '골인!', 시간이 끝나면 숨을 몰아쉬며 땀 한 방울 + '삑! 시간 끝'.
+ * 다 맞히면 결승선을 넘고 '골인!', 시간이 끝나면 숨을 몰아쉬며 땀 한 방울 + '헉헉, 아깝다!' 같은 한마디(5개 중 하나).
  * Lv.0·1·2 (match-task) · Lv.3·4 (lesson34 match) · 상황 맵 Word Bank 가 같이 써요.
  */
 
@@ -64,8 +65,26 @@ const DRIP_MS = 1400;
 const POP_SPRING = { damping: 9, stiffness: 260, mass: 0.6 };
 const FLAG_POP = { up: 130, spring: { damping: 8, stiffness: 300, mass: 0.5 } };
 
-const IMG_RUN = require('@/assets/characters/c-upright-purple.png');
-const IMG_WIN = require('@/assets/characters/c-upright-yellow.png');
+/** 시간이 끝났을 때 팔로로 한마디 (그때마다 하나 골라요) */
+const TIRED = ['헉헉, 아깝다!', '조금만 더 갈걸!', '다음엔 골인할래!', '숨 좀 고르고…', '거의 다 왔는데!'];
+
+const IMG_SCENE = require('@/assets/characters/c-upright-purple.png');
+/**
+ * 레벨마다 달리는 팔로로 색 (단계 완료 화면과 같은 몸 색 · 사용자 결정 2026-11-29).
+ * Lv.0 노랑 · Lv.1 보라 · Lv.2 분홍 · Lv.3 초록 · Lv.4 코랄 — 상황 Word Bank(레벨 없음)는 보라.
+ */
+const IMG_BY_LV = [
+  require('@/assets/characters/c-upright-yellow.png'),
+  require('@/assets/characters/av/body-purple.png'),
+  require('@/assets/characters/av/body-pink.png'),
+  require('@/assets/characters/av/body-green.png'),
+  require('@/assets/characters/av/body-coral.png'),
+];
+function useRunnerImg() {
+  const { lv } = useLocalSearchParams<{ lv?: string }>();
+  const n = lv === undefined ? NaN : Number(lv);
+  return IMG_BY_LV[n] ?? IMG_SCENE;
+}
 
 type Geo = { startC: number; endC: number; flagX: number[]; runMs: number };
 
@@ -121,6 +140,8 @@ export function RaceCard({ nDone, N, all, timeUp }: { nDone: number; N: number; 
 
 function Scene({ W, N, nDone, all, timeUp }: { W: number; N: number; nDone: number; all: boolean; timeUp: boolean }) {
   const still = useReducedMotion();
+  const img = useRunnerImg();
+  const [tired] = useState(() => TIRED[Math.floor(Math.random() * TIRED.length)]);
   const g = geometry(W, N, nDone, all);
   // 달리는 시간은 처음 폭으로 한 번만 정해요 (폭이 바뀌어도 진행값 p 로 자리만 다시 계산해요)
   const [runMs] = useState(g.runMs);
@@ -196,7 +217,7 @@ function Scene({ W, N, nDone, all, timeUp }: { W: number; N: number; nDone: numb
           <View style={[styles.spd, { top: 36, width: 30 }]} />
         </Animated.View>
         <Animated.View style={[styles.body, body]}>
-          <Image source={all ? IMG_WIN : IMG_RUN} style={styles.img} contentFit="contain" />
+          <Image source={img} style={styles.img} contentFit="contain" />
         </Animated.View>
         {timeUp ? <Animated.View style={[styles.drop, drop]} /> : null}
       </Animated.View>
@@ -208,7 +229,7 @@ function Scene({ W, N, nDone, all, timeUp }: { W: number; N: number; nDone: numb
         }}
         style={[styles.bubble, { left: bubbleLeft, transformOrigin: right ? 'left bottom' : 'right bottom' }, bubble]}>
         <PText style={styles.bubbleText} color={Colors.ink}>
-          {all ? '골인!' : '삑! 시간 끝'}
+          {all ? '골인!' : tired}
         </PText>
         <View style={[styles.tail, right ? { left: 12 } : { right: 12 }]} />
       </Animated.View>

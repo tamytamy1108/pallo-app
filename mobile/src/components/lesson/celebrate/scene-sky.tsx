@@ -16,8 +16,8 @@ const FLY_IN = Easing.bezierFn(0.2, 0.8, 0.3, 1);
 /**
  * 하늘 비행 (Lv.0 회차 완료): 위는 맑은 파랑 → 지평선 쪽은 옅은 복숭아빛 하늘.
  * 뭉게구름이 세 겹 깊이로 흘러가요 — 먼 구름(작고 옅게 · 테두리 없이 · 천천히) · 중간 구름(옅은 파란 테두리) · 가까운 구름(크게 · 잉크 테두리 · 빠르게).
- * 바닥은 커다란 뭉게구름 세 덩이(화면 폭의 60~80% · 윗부분이 겹치고 · 가장자리 밖으로 넘쳐요)가 천천히 좌우로 흔들리고,
- * 그 뒤를 옅은 안개(하늘색 → 흰빛 → 복숭아빛)가 채워 보상 · 버튼 자리가 차분해요. 하늘엔 가는 새털구름 몇 가닥.
+ * 팔로로 아래 오른쪽에만 큰 뭉게구름 한 덩이가 천천히 흔들리고, 바닥은 옅은 안개(하늘색 → 흰빛 → 복숭아빛)뿐이라
+ * 보상 숫자 · 버튼 뒤가 비어 또렷해요 (사용자 결정 2026-11-29: 바닥 구름 덩이 빼기 · COMPLETE 현수막이 화면 안에 다 보이게). 하늘엔 가는 새털구름 몇 가닥.
  * 팔로로가 'COMPLETE!' 현수막을 끌고 왼쪽 아래에서 날아 들어와 둥실둥실, 옅은 안개 구름이 팔로로 앞을 지나가요.
  */
 export function SkyScene({ box }: { box: SceneBox }) {
@@ -27,9 +27,7 @@ export function SkyScene({ box }: { box: SceneBox }) {
   const far = useClock(36000, { rest: 0 });
   const mid = useClock(19000, { rest: 0.3 });
   const near = useClock(11000, { rest: 0 });
-  const swayA = useClock(22000, { rest: 0 });
   const swayB = useClock(18000, { rest: 0.3 });
-  const swayC = useClock(26000, { rest: 0.6 });
   const streak = useClock(1200, { rest: 0.5 });
   const enter = useClock(1500, { delay: 200, loop: false });
   const bob = useClock(2600, { delay: 1700, rest: 0 });
@@ -75,8 +73,6 @@ export function SkyScene({ box }: { box: SceneBox }) {
 
       {/* 먼 구름 (작고 옅게 · 천천히) */}
       <Strip t={far} w={w} top={Y(4)} tone={TONE.far} fade={0.9} items={[{ x: 0.04 * w, y: S(10), cw: S(62), seed: 3 }, { x: 0.4 * w, y: 0, cw: S(48), seed: 8 }, { x: 0.7 * w, y: S(18), cw: S(70), seed: 13 }]} />
-      {/* 바닥 큰 구름 ① 뒤 왼쪽 (옅은 파란 윤곽) */}
-      <BigCloud t={swayA} left={-0.14 * w} top={seaTop - S(14)} cw={0.74 * w} seed={61} tone={TONE.mid} amp={S(18)} />
       {/* 중간 구름 (옅은 파란 테두리) */}
       <Strip t={mid} w={w} top={Y(186)} tone={TONE.mid} fade={1} items={[{ x: 0.08 * w, y: 0, cw: S(80), seed: 21 }, { x: 0.62 * w, y: S(14), cw: S(66), seed: 27 }]} />
       {/* 바람 줄 (팔로로 옆을 휙휙 지나가요) */}
@@ -91,12 +87,10 @@ export function SkyScene({ box }: { box: SceneBox }) {
       {/* 가까운 구름 (크게 · 빠르게) */}
       <Strip t={near} w={w} top={Y(238)} tone={TONE.near} fade={1} items={[{ x: 0, y: 0, cw: S(124), seed: 34 }, { x: 0.56 * w, y: S(16), cw: S(98), seed: 41 }]} />
       {/* 바닥 큰 구름 ② 오른쪽 (팔로로 아래 · 잉크 윤곽) */}
-      <BigCloud t={swayB} left={0.34 * w} top={seaTop + S(46)} cw={0.86 * w} seed={73} tone={TONE.near} amp={S(22)} />
+      <BigCloud t={swayB} left={0.48 * w} top={seaTop + S(40)} cw={0.78 * w} seed={73} tone={TONE.near} amp={S(22)} />
       {/* 팔로로 그림자: 바로 아래 큰 구름 ② 윗면에 (높이 오르면 작고 옅게) */}
-      <FloorShadow enter={enter} bob={bob} x={X(205)} y={seaTop + S(46) + 0.86 * w * CUMULUS_RATIO * 0.3} w={S(96)} k={F.k} />
-      {/* 바닥 큰 구름 ③ 앞 왼쪽 아래 (화면 밖으로 넘쳐요) */}
-      <BigCloud t={swayC} left={-0.1 * w} top={seaTop + S(136)} cw={0.72 * w} seed={88} tone={TONE.near} amp={S(16)} />
-      <Flyer enter={enter} bob={bob} wind={streak} w={w} k={F.k} left={X(205) - heroW / 2} top={Y(150) - heroH / 2} heroW={heroW} heroH={heroH} />
+      <FloorShadow enter={enter} bob={bob} x={X(226)} y={seaTop + S(40) + 0.78 * w * CUMULUS_RATIO * 0.3} w={S(96)} k={F.k} />
+      <Flyer enter={enter} bob={bob} wind={streak} w={w} k={F.k} left={X(226) - heroW / 2} top={Y(150) - heroH / 2} heroW={heroW} heroH={heroH} />
       {/* 팔로로 앞을 지나가는 옅은 안개 구름 (테두리 없이 · 구름 속을 나는 느낌) */}
       <Strip t={mist} w={w} top={Y(122)} tone={TONE.mist} fade={0.8} items={[{ x: 0.12 * w, y: 0, cw: S(118), seed: 52 }, { x: 0.66 * w, y: S(40), cw: S(92), seed: 57 }]} />
     </View>
@@ -168,7 +162,7 @@ function Flyer({ enter, bob, wind, w, k, left, top, heroW, heroH }: { enter: Sha
   });
   const bw = 124 * k;
   const bh = 34 * k;
-  const rope = 34 * k;
+  const rope = 24 * k;
   // 왼손 끝 (c-tilted 그림 기준 · 왼쪽 팔 끝 둥근 곳)
   const handX = heroW * 0.08;
   const handY = heroH * 0.47;
