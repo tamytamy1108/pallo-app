@@ -36,14 +36,12 @@ export const MissionLevel2: Story = { beforeEach: () => setQuizLevel(2) };
 export const Flow: Story = { parameters: at('flow') };
 /** Word Bank 30초 타임어택 */
 export const Bank: Story = { parameters: at('bank') };
-/** 상황 퀴즈 — 레벨을 골라 둔 뒤 첫 문제 */
+/** 상황 퀴즈 — 난이도 하, 첫 문제부터 바로 (고르기 화면 없음) */
 export const Quiz: Story = { parameters: at('exq') };
-/** 상황 퀴즈 — 처음이면 '어떤 난이도로 할까요?' */
-export const QuizFirstPick: Story = { parameters: at('exq'), beforeEach: freshDevice() };
-/** 상황 퀴즈 — 왕기초(Lv.0) 문제 */
-export const QuizLevel0: Story = { parameters: at('exq'), beforeEach: () => setQuizLevel(0) };
-/** 상황 퀴즈 — 고급(Lv.4, 글자 없이 듣기) */
-export const QuizLevel4: Story = { parameters: at('exq'), beforeEach: () => setQuizLevel(4) };
+/** 상황 퀴즈 — 처음 기기에서도 바로 하 */
+export const QuizFirstVisit: Story = { parameters: at('exq'), beforeEach: freshDevice() };
+/** 상황 퀴즈 — 난이도 상 (직원 말 듣고 대답) */
+export const QuizHigh: Story = { parameters: at('exq'), beforeEach: () => setQuizLevel(3) };
 /** 상황 퀴즈 — 멈춘 곳(7번째)부터 */
 export const QuizResumed: Story = {
   parameters: at('exq'),

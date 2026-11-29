@@ -18,10 +18,10 @@ import { StepShell, useStepFinish } from './step-frame';
 type Beat = Moment & { k: string; t?: string; twist?: string };
 const beatsOf = (X: Flow): Beat[] => [
   { k: '도착', ...X.arrive },
-  { k: '요청', ...X.mis[0] },
-  { k: '요청', ...X.mis[1] },
+  { k: '미션 1', ...X.mis[0] },
+  { k: '미션 2', ...X.mis[1] },
   { ...X.twist, k: '돌발', twist: X.twist.k },
-  { k: '마무리', ...X.mis[2] },
+  { k: '미션 3', ...X.mis[2] },
 ];
 
 /**
@@ -168,6 +168,8 @@ function BeatView({ X, M, i, L, scene, onAnswered, onNext }: { X: Flow; M: Beat[
             title={ok ? rx[0] : '정답은 이거예요'}
             sub={ok ? rx[1] : `정답 · ${ans}`}
             say={ans}
+            ko={ansKo}
+            source={`${scene.title} · 장면 롤플레이`}
             next={i < M.length - 1 ? '계속하기' : '결과 보기'}
             onNext={() => {
               sfx('tap');

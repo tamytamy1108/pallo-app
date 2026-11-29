@@ -28,10 +28,10 @@ export type SceneStepId = 'mis' | 'flow' | 'bank' | 'exq' | 'talk';
 export type SceneStep = { id: SceneStepId; t: string; d: string; min: number; xp: number };
 
 export const SCENE_STEPS: SceneStep[] = [
-  { id: 'mis', t: '미션 익히기', d: '미션 3개 · 내 레벨 문장 듣고 따라 말하기', min: 5, xp: 10 },
-  { id: 'flow', t: '장면 롤플레이', d: '도착 → 요청 → 돌발 → 마무리 · 직원 말에 대답하기', min: 5, xp: 15 },
+  { id: 'mis', t: '미션 익히기', d: '미션 3개 · 고른 난이도 문장 듣고 따라 말하기', min: 5, xp: 10 },
+  { id: 'flow', t: '장면 롤플레이', d: '도착 → 미션 1 · 2 → 돌발 → 미션 3 · 직원 말에 대답하기', min: 5, xp: 15 },
   { id: 'bank', t: 'Word Bank', d: '이 장면 단어 10개 · 30초 타임어택', min: 3, xp: 5 },
-  { id: 'exq', t: '상황 퀴즈', d: '실제 상황 15문제 · 내 레벨에 맞춘 난이도', min: 6, xp: 10 },
+  { id: 'exq', t: '상황 퀴즈', d: '실제 상황 15문제 · 고른 난이도로', min: 6, xp: 10 },
   { id: 'talk', t: 'AI 미션 대화', d: 'AI 직원과 대화하며 미션 3개 해내기', min: 6, xp: 15 },
 ];
 
@@ -46,18 +46,24 @@ export const sceneStepKey = (sceneId: string, step: SceneStepId) => {
   return `${sceneId.slice(0, cut)}:${sceneId.slice(cut + 1)}:${step}`;
 };
 
-/* ---- 상황 퀴즈 난이도 (프로토타입 SITQ_PICK) ---- */
+/* ---- 난이도: 하 · 중 · 상 ---- */
+/** 문장 · 퀴즈 레벨 (콘텐츠는 0~4 다섯 칸이 있어요 — 화면에서는 하 · 중 · 상 세 칸만 써요) */
 export type QuizLevel = 0 | 1 | 2 | 3 | 4;
-export const QUIZ_LEVELS: { lv: QuizLevel; name: string; d: string; ex: string }[] = [
-  { lv: 0, name: '왕기초', d: '이 장면에 꼭 필요한 단어와 기초 문법부터 익혀요', ex: '영수증 → receipt · Can I get ___ iced latte? → an' },
-  { lv: 1, name: '입문', d: '한국어 뜻을 보고 영어 표현을 골라요', ex: '카드로 계산할 수 있어요? → Can I pay by card?' },
-  { lv: 2, name: '기초', d: '상황을 읽고 이럴 때 할 말을 골라요 · 빈칸 채우기', ex: "영수증은 필요 없어요. → No, I'm ___, thanks." },
-  { lv: 3, name: '중급', d: '직원의 영어 말을 듣고 알맞은 대답을 골라요', ex: 'Barista: Anything else? → Could you make it less sweet?' },
-  { lv: 4, name: '고급', d: '글자 없이 듣기만 하고 답해요 · 한국어식 직역 함정 피하기', ex: 'Wi-Fi password, please teach me. (X)' },
-];
+export type SceneTier = { t: '하' | '중' | '상'; lv: QuizLevel; d: string };
 
-/** 내가 듣는 레벨 (프로토타입 ME.lvs · 두 레벨 병행이면 둘). 실제 앱은 /me 의 레벨에서 와요 */
-export const MY_QUIZ_LEVELS: QuizLevel[] = [1, 2];
+/**
+ * 장면 난이도 세 칸. 라이브러리 장면 카드 · 장면 화면 미션 칸에서 골라요 (레벨 고르기 화면은 없어요).
+ * lv = 미션 문장 · 롤플레이 대답 · 상황 퀴즈 방식에 쓰는 콘텐츠 레벨.
+ */
+export const SCENE_TIERS: SceneTier[] = [
+  { t: '하', lv: 1, d: '한국어 뜻을 보고 영어 표현을 골라요' },
+  { t: '중', lv: 2, d: '상황을 읽고 할 말을 골라요 · 빈칸 채우기' },
+  { t: '상', lv: 3, d: '직원의 영어 말을 듣고 대답해요' },
+];
+export const DEFAULT_TIER_LV: QuizLevel = 1;
+
+/** 레벨 → 난이도 칸 (예전에 고른 0 · 4 는 가까운 칸으로) */
+export const tierOf = (lv: QuizLevel): SceneTier => SCENE_TIERS.find((x) => x.lv === lv) ?? (lv < SCENE_TIERS[0].lv ? SCENE_TIERS[0] : SCENE_TIERS[SCENE_TIERS.length - 1]);
 
 /** 리스닝 룸 문장 (프로토타입 lrItemsOf: 표현 예문 + 롤플레이 대사) */
 export function sceneListenItems(scene: Scene, c: SceneContent | null | undefined) {

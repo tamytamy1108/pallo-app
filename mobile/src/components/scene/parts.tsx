@@ -215,11 +215,11 @@ export function Opt({ label, sub, state, onPress }: { label: string; sub?: strin
 export const CHEER_BOTTOM = 200;
 
 /* ---------- 정답 · 오답 띠 + 다음 버튼 — 스터디 맵과 같은 띠(lesson/feedback-band) ---------- */
-export function FeedbackFoot({ ok, title, sub, say, next, onNext }: { ok: boolean; title: string; sub: string; say?: string; next: string; onNext: () => void }) {
+export function FeedbackFoot({ ok, title, sub, say, ko, source, next, onNext }: { ok: boolean; title: string; sub: string; say?: string; ko?: string; source: string; next: string; onNext: () => void }) {
   const speak = useSay();
   const { noListen } = useLearnPrefs();
   return (
-    <FeedbackBand kind={ok ? 'good' : 'bad'} en={title} ko={sub} soundOff={noListen} say={say ? () => speak(say, 0.92) : undefined}>
+    <FeedbackBand kind={ok ? 'good' : 'bad'} en={title} ko={sub} soundOff={noListen} say={say ? () => speak(say, 0.92) : undefined} save={say ? <SaveBtn en={say} ko={ko ?? ''} source={source} /> : null}>
       <YellowButton label={next} onPress={onNext} />
     </FeedbackBand>
   );

@@ -15,6 +15,7 @@ import type { FocusInfo, Host, LabelSpec, Stage } from './stage';
 import { WorldFlat } from './world-flat';
 import { WorldPhoto } from './world-photo';
 import { canTryWorld3D, devCapture, GL_START_TIMEOUT, liteWorld } from './world-support';
+import type { QuizLevel } from '@/data/situation';
 
 /** 이름표를 가운데 맞추려고 두는 상자 너비 (프로토타입 translate(-50%)) */
 /** 그리기 판이 이만큼(ms) 안 오면 판을 새로 만들어 다시 (두 번까지 · 그래도 안 되면 GL_START_TIMEOUT 에 2D) */
@@ -32,7 +33,7 @@ type Props = {
   id: string;
   sc: WorldSC;
   /** 아래 카드의 버튼 (교재 보기 · 장면 열기) */
-  onOpen: (no: number) => void;
+  onOpen: (no: number, lv?: QuizLevel) => void;
   /** false 면 그리기를 멈춰요 (스크롤해서 지도가 화면 밖일 때) */
   visible?: boolean;
   /** false 면 미리 만들어 두기만 하는 숨은 지도: 그리기를 멈추고, 탭에 돌아와도 보일 때까지 GL 판을 새로 만들지 않아요 */
@@ -299,7 +300,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
           <WorldLabel key={i} i={i} spec={spec} xy={xy} zoomed={zoomed} />
         ))}
       </View>
-      <FocusCard info={focus} onGo={(no) => open.current(no)} onClose={() => stage.current?.reset()} />
+      <FocusCard info={focus} onGo={(no, lv) => open.current(no, lv)} onClose={() => stage.current?.reset()} />
     </View>
   );
 }

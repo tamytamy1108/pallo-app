@@ -312,7 +312,7 @@ PATCH /me (api/me.ts patchMe: 닉네임 · 소개 · 지점) 는 여기서 정�
 ## 학습 (learn) — 화면별 API
 
 진도 키 모양 (앱 그대로, 서버도 같은 키를 써 주세요): 교재 `레벨:과:단계` (`1:1:pat`), 상황 장면 `맵 id:장면 번호:단계` (`travel:1:mis`), 장면 도장 `scene:장면 id`, 보상 상자 `레벨:과`.
-과 id (경로의 `lessonId` · `/lessons/{id}`): 교재 `레벨-과` (`1-1` · `3-101`), 장면 `맵 id-장면 번호` (`travel-1`).
+과 id (경로의 `lessonId` · `/lessons/{id}`): 교재 `레벨-과` (`0-1` · `1-1` · `3-101`), 장면 `맵 id-장면 번호` (`travel-1`).
 
 ### 라이브러리 탭 — `app/(tabs)/library.tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
@@ -350,6 +350,15 @@ PATCH /me (api/me.ts patchMe: 닉네임 · 소개 · 지점) 는 여기서 정�
 | 제목 | GET /library/books · GET /library/maps | new | — |
 
 기기에만 저장 (API 없음): 리스닝 설정 (자동 · 순서 · 간격 · 반복 · 속도 · 가리기 · 섞기, components/library/listen-prefs.ts) — 설정 도메인(#30 `/me/settings` listenPrefs)으로 옮길지는 설정 쪽에서 결정. 소리 끄기 15분 (state/learn-prefs.ts).
+
+### 레슨 Lv.0 HELLO ENGLISH — `app/lesson0/[step].tsx`
+(단계: 예습 kw 키워드 · puz 퍼즐 / 본학습 ours Our Story · self 스스로 변형하기 / 복습 drill 문장 연습 · free 프리토킹 — 문제 카드는 Lv.1 · 2 와 같은 components/lesson/task-runner 를 써요)
+| 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
+|---|---|---|---|
+| 과 콘텐츠 받기 (Lesson0, kind basic) | GET /lessons/{id} (id `0-1`) | new | data/lesson-lv0.ts LV0_01 · LV0_02 |
+| 과 목록 · 기본 문장 3개 요약 | GET /library/books (study.lessons[].data kind basic) | new | data/library-lessons.ts STUDY_LEVELS lv 0 |
+| 단계 열 때 마지막 단계 남기기 | PUT /me/progress/last | new | state/progress.ts setLastStep |
+| 단계 끝 → 포인트 · 오늘 목표 · 다음 단계 | POST /me/progress/{lessonId}/steps/{stepId}/complete | new | components/lesson/use-step-finish.ts |
 
 ### 레슨 Lv.1 · 2 — `app/lesson/[step].tsx`
 (components/lesson/** : task-runner · shadow · order · role · build · match · answer · pick · sit-view · story-view · talk-view · quiz-view · chal-view · celebrate)

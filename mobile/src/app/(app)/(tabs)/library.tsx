@@ -8,6 +8,7 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 import { apiErrorMessage } from '@/api/errors';
 import { bookShelfQuery, situationMapsQuery } from '@/api/queries';
 import { lockedChapter } from '@/components/common/trial-guide';
+import { setQuizLevel } from '@/components/scene/scene-store';
 import { Pressable } from '@/components/ui/pressable';
 import { EmptyIsland } from '@/components/library/empty-island';
 import { LibHead, MapTabs, SitChips } from '@/components/library/lib-head';
@@ -23,6 +24,7 @@ import { ErrorState } from '@/components/ui/state-view';
 import { showToast } from '@/components/ui/toast';
 import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
 import { LANGS, bookTag, mapLang, sceneId, sceneOpen, type Book, type SituationMap } from '@/data/library';
+import type { QuizLevel } from '@/data/situation';
 import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
 import { useLastStep } from '@/state/progress';
@@ -107,7 +109,8 @@ export default function LibraryScreen() {
     ? [...near.slice(1, 2), ...(studyWorld ? [studyWorld] : []), ...near.slice(2)]
     : near;
 
-  const onOpen = (no: number) => {
+  /** 지도 아래 카드: 스터디 섬 '교재 보기' · 상황 장면 하 · 중 · 상 (lv 가 오면 그 난이도로 미션 익히기까지 바로) */
+  const onOpen = (no: number, lv?: QuizLevel) => {
     if (sitMap) {
       const s = sitMap.scenes.find((x) => x.no === no);
       if (!s || !sceneOpen(s)) {
@@ -118,7 +121,13 @@ export default function LibraryScreen() {
         lockedChapter(`장면 ${no}`, sceneDone(sitMap, FREE_CHAPTER));
         return;
       }
-      router.push(`/scene/${sceneId(sitMap.id, no)}` as Href);
+      const id = sceneId(sitMap.id, no);
+      router.push(`/scene/${id}` as Href);
+      if (lv != null) {
+        setQuizLevel(lv);
+        // 장면 화면을 밑에 깔고 미션 익히기를 바로 — 뒤로 가면 장면 화면(5단계)이 나와요
+        router.push({ pathname: '/scene/[id]/[step]', params: { id, step: 'mis' } });
+      }
       return;
     }
     // 스터디 맵 '교재 보기': 그 섬을 고르고, 아래 과 목록에서 지금 풀어야 할 과까지 내려가요 (CurrPanel 이 그 줄 자리를 알려 주면 스크롤)

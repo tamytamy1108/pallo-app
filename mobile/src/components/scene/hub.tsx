@@ -10,13 +10,14 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
 import { haptic, sfx } from '@/lib/feedback';
-import { SCENE_STEPS, sceneIdOf, sceneListenItems, sceneStepKey, stepTitle, type Scene, type SceneStep, type SceneWithContent, type SceneStepId, type SituationMap } from '@/data/situation';
+import { SCENE_STEPS, sceneIdOf, tierOf, sceneListenItems, sceneStepKey, stepTitle, type Scene, type SceneStep, type SceneWithContent, type SceneStepId, type SituationMap } from '@/data/situation';
 import { useIsDone, useSavedPos } from '@/state/progress';
 import { LayerModal } from '@/components/ui/sheet-stack';
 
 import { Back, Check, Chev, ChevDown, Coin, Headphones, XMark } from './icons';
 import { Drop, PressDrop, SUB } from './parts';
-import { useQuizLevel } from './scene-store';
+import { setQuizLevel, useQuizLevel } from './scene-store';
+import { TierPick } from './tier-pick';
 
 /* 장면 화면 (프로토타입 #study showHub · 상황 맵이면 '장면' 화면) */
 
@@ -44,7 +45,7 @@ export function HubTop({ map, onBack, onList }: { map: SituationMap; onBack: () 
 }
 
 /** 장면 화면 본문 */
-export function HubBody({ map, scene, onLevel, onListen, onStep }: { map: SituationMap; scene: SceneWithContent; onLevel: () => void; onListen: () => void; onStep: (s: SceneStep) => void }) {
+export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; scene: SceneWithContent; onListen: () => void; onStep: (s: SceneStep) => void }) {
   const endPad = useScrollEndPad();
   const lv = useQuizLevel();
   const c = scene.content;
@@ -84,16 +85,14 @@ export function HubBody({ map, scene, onLevel, onListen, onStep }: { map: Situat
         </View>
       </View>
 
-      {/* 오늘의 미션 · 내 레벨 문장 */}
+      {/* 오늘의 미션 · 고른 난이도(하 · 중 · 상)의 문장 — 여기서 바로 바꿔요 */}
       <Drop dx={4} dy={4} radius={22}>
         <View style={styles.sum}>
           <View style={styles.mish}>
             <PText style={styles.h3} color={SUB}>
-              오늘의 미션 · Lv.{lv}
+              오늘의 미션 · 난이도 {tierOf(lv).t}
             </PText>
-            <PressDrop onPress={onLevel} dx={2} dy={2} radius={18} inner={styles.link} accessibilityLabel="레벨 바꾸기">
-              <PText style={styles.linkText}>레벨 바꾸기</PText>
-            </PressDrop>
+            <TierPick value={lv} onPick={(t) => setQuizLevel(t.lv)} />
           </View>
           {c.flow.mis.map((m, i) => (
             <View key={m.t} style={styles.pl}>
@@ -128,7 +127,7 @@ export function HubBody({ map, scene, onLevel, onListen, onStep }: { map: Situat
       </PressDrop>
 
       <PText style={styles.note} color={SUB}>
-        미션 → 롤플레이 → 단어 → 퀴즈 → AI 대화. 레벨마다 문장이 달라요.
+        미션 → 롤플레이 → 단어 → 퀴즈 → AI 대화. 난이도마다 문장이 달라요.
       </PText>
 
       <View style={styles.steps}>
@@ -329,8 +328,6 @@ const styles = StyleSheet.create({
   sum: { paddingVertical: 14, paddingHorizontal: 16, gap: 10, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white },
   mish: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   h3: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
-  link: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center' },
-  linkText: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   pl: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   plNo: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   plNoText: { fontFamily: Font.body900, fontSize: 11, lineHeight: 14 },
