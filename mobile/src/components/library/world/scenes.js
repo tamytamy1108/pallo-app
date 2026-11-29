@@ -202,8 +202,8 @@ const weather = (g, W, H) => { const gr = g.createLinearGradient(0, H * .84, 0, 
 /** 등롱 종이: 가운데가 불빛으로 밝은 주홍 → 위아래 짙은 빨강 · 대나무 살 줄 */
 const chochinTex = (() => { let t; return () => t || (t = canvasTex(64, 128, (g, W, H) => { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#7A1410'); gr.addColorStop(.22, '#C8281E'); gr.addColorStop(.5, '#FF9A48'); gr.addColorStop(.78, '#C8281E'); gr.addColorStop(1, '#7A1410'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   for (let y = 6; y < H; y += 9) { g.fillStyle = 'rgba(60,8,4,.35)'; g.fillRect(0, y, W, 2); } g.fillStyle = 'rgba(255,220,160,.18)'; g.fillRect(0, H * .44, W, H * .12); })); })();
-function chochin(toon = true, lit = false) { const g = new THREE.Group(), body = toon ? mesh(new THREE.SphereGeometry(.22, 16, 12), TORII_RED, { line: .02 }) : std(new THREE.SphereGeometry(.22, 16, 12), { map: chochinTex(), emissive: 0xffffff, emissiveMap: chochinTex(), emissiveIntensity: lit ? .55 : .12, roughness: .7 });
-  body.scale.y = 1.35; g.add(body); if (!toon && lit) g.add(halo(0xFF8A3C, 1.25, .38)); [-.29, .29].forEach((y) => g.add(at(toon ? mesh(new THREE.CylinderGeometry(.12, .12, .07, 12), SUMI, { line: .01 }) : std(new THREE.CylinderGeometry(.12, .12, .07, 12), { color: SUMI }), 0, y, 0))); return g; }
+function chochin(toon = true, lit = false) { const g = new THREE.Group(), body = toon ? mesh(new THREE.SphereGeometry(.22, 16, 12), TORII_RED, { line: .02 }) : std(new THREE.SphereGeometry(.22, 16, 12), { map: chochinTex(), emissive: 0xffffff, emissiveMap: chochinTex(), emissiveIntensity: lit ? 1.05 : .15, roughness: .7 });
+  body.scale.y = 1.35; g.add(body); if (!toon && lit) g.add(halo(0xFF9A48, 1.6, .62)); [-.29, .29].forEach((y) => g.add(at(toon ? mesh(new THREE.CylinderGeometry(.12, .12, .07, 12), SUMI, { line: .01 }) : std(new THREE.CylinderGeometry(.12, .12, .07, 12), { color: SUMI }), 0, y, 0))); return g; }
 /** 벚나무 — 섬 위 (만화 질감) */
 const sakura = (x, z, y = 0, s = 1) => { const g = new THREE.Group(); g.add(at(mesh(new THREE.CylinderGeometry(.1 * s, .15 * s, .7 * s, 8), 0x8A5A44, { line: .03 }), 0, .35 * s, 0));
   [[0, .95, 0, .48], [.32, .84, .16, .34], [-.3, .87, -.1, .34], [.05, 1.2, -.05, .32]].forEach(([a, b, c, r], i) => g.add(at(mesh(new THREE.IcosahedronGeometry(r * s, 1), SAKURA_C[i % 3], { line: .03 }), a * s, b * s, c * s))); return at(g, x, y, z); };
@@ -780,7 +780,13 @@ function libraryGarden(S, roofF) { const sc = S.sc, G = new THREE.Group(), C = -
   const stone = { color: 0xF1E9DA, roughness: .7 }, water = { color: 0x7FCBEA, roughness: .1, metalness: .2, emissive: 0x2A6E8E, emissiveIntensity: .25 };
   if (JA) { // 일본어: 분수 대신 잉어 연못 (자연석 둘레 · 잉어 셋 · 작은 다리)
     G.add(at(std(new THREE.CylinderGeometry(2.0, 2.0, .06, 32), water), C, -.18, C)); for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, r = 2.05 + (i % 3) * .08, rk = std(new THREE.DodecahedronGeometry(.22 + (i % 4) * .05, 0), { color: [0x9A9389, 0xB3ACA0, 0x857E74][i % 3], roughness: .95 }); rk.position.set(C + Math.cos(a) * r, -.12, C + Math.sin(a) * r); G.add(rk); }
-    const koi = [0xF08A2E, 0xF7F2EA, 0xE8452F].map((c) => { const k = std(new THREE.SphereGeometry(.16, 10, 8), { color: c, roughness: .4 }); k.scale.set(1.8, .5, .8); G.add(k); return k; }); S.koi = koi; S.koiC = C;
+    // 잉어: 몸통(앞이 둥글고 뒤로 가늘게) + 등 무늬 + 꼬리지느러미(살랑) · 수면 바로 아래를 8자로 천천히 헤엄 · 머리 쪽을 보며 몸이 휘어요
+    const finG = (() => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(-.14, .1, -.2, .12); sh.lineTo(-.16, 0); sh.lineTo(-.2, -.12); sh.quadraticCurveTo(-.14, -.1, 0, 0); const g2 = new THREE.ShapeGeometry(sh, 6); g2.rotateX(-Math.PI / 2); return g2; })();
+    const koi = [[0xF7F2EA, 0xE8452F], [0xF08A2E, 0xF7F2EA], [0xF7F2EA, 0x2B2B2E], [0xE8452F, 0xF7F2EA]].map(([c1, c2], i) => { const k = new THREE.Group(), body = std(new THREE.SphereGeometry(.13, 14, 10), { color: c1, roughness: .35 }); body.scale.set(1.9, .42, .7); k.add(body);
+      const sp = std(new THREE.SphereGeometry(.09, 12, 8), { color: c2, roughness: .35 }); sp.scale.set(1.3, .35, .75); sp.position.set(.04 - (i % 2) * .1, .025, 0); k.add(sp);
+      const tail = new THREE.Group(); tail.position.x = -.22; const tf = new THREE.Mesh(finG, new THREE.MeshStandardMaterial({ color: c1, roughness: .5, side: THREE.DoubleSide, transparent: true, opacity: .9 })); tail.add(tf); k.add(tail);
+      [-1, 1].forEach((q) => { const pf = new THREE.Mesh(new THREE.CircleGeometry(.05, 8), new THREE.MeshStandardMaterial({ color: c1, side: THREE.DoubleSide, transparent: true, opacity: .8 })); pf.rotation.x = -Math.PI / 2; pf.position.set(.08, -.01, q * .09); pf.scale.set(1.4, .7, 1); k.add(pf); });
+      k.userData.tail = tail; k.scale.setScalar(1.15); G.add(k); return k; }); S.koi = koi; S.koiC = C;
     const br = std(new THREE.TorusGeometry(1.0, .09, 6, 14, Math.PI), { color: 0xC8402E, roughness: .6 }); br.position.set(C, -.2, C); br.rotation.y = ROW; G.add(br);
   } else {
   G.add(at(std(new THREE.CylinderGeometry(1.8, 1.9, .55, 32), stone), C, .02, C)); G.add(at(std(new THREE.CylinderGeometry(1.62, 1.62, .06, 32), water), C, .27, C));
@@ -815,7 +821,7 @@ function libraryGarden(S, roofF) { const sc = S.sc, G = new THREE.Group(), C = -
     bb.position.set(bx + a, b - .25, bz + c); G.add(bb); balloons.push([bb, b - .25, i]); }); G.add(at(std(new THREE.BoxGeometry(.3, .2, .3), { color: 0xD9B45A }), bx, -.15, bz)); }
   sc.add(bgs(G));
   S.ticks.push((t) => {
-    if (S.koi) S.koi.forEach((k, i) => { const a = t * (.35 + i * .07) + i * 2.1, r = .7 + i * .35; k.position.set(S.koiC + Math.cos(a) * r, -.13, S.koiC + Math.sin(a) * r); k.rotation.y = -a - Math.PI / 2; });
+    if (S.koi) S.koi.forEach((k, i) => { const w = .16 + i * .025, ph = i * 1.7, f = (tt) => [Math.sin(w * tt + ph) * (1.25 - i * .08), Math.sin(2 * w * tt + ph * 1.3) * (.6 + (i % 2) * .15)], [x, z] = f(t), [x2, z2] = f(t + .05); k.position.set(S.koiC + x, -.148, S.koiC + z); k.rotation.y = -Math.atan2(z2 - z, x2 - x) + Math.sin(t * 3.2 + i) * .12; k.userData.tail.rotation.y = Math.sin(t * 6.5 + i * 2) * .5; });
     for (let i = 0; i < DROPS; i++) { const p = (t * .7 + i / DROPS) % 1, a = i * 2.4; dO.position.set(C + Math.cos(a) * p * 1.25, 3.3 + 2.2 * p * (1 - p) * 2 - p * 1.4, C + Math.sin(a) * p * 1.25); dO.updateMatrix(); drops.setMatrixAt(i, dO.matrix); }
     drops.instanceMatrix.needsUpdate = true;
     jet.scale.y = 1 + Math.sin(t * 6) * .08;

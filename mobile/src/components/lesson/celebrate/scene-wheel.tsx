@@ -5,7 +5,15 @@ import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradie
 
 import { Colors } from '@/constants/theme';
 
-import { at, Firework, HeroImg, HERO, INK, Layer, LINE, rng, Twinkle, useClock, useFrame, type SceneBox, type SceneProgress } from './kit';
+import { at, Firework, HeroImg, HERO, INK, Layer, LINE, mixPalettes, rng, Twinkle, useClock, useFrame, type SceneBox, type SceneProgress } from './kit';
+
+/** 밤하늘 (위 → 아래 네 칸): 과마다 보랏빛 해 질 녘 → 분홍 밤 → 깊은 남색 밤 → 한밤 */
+const WHEEL_SKY = [
+  ['#4E4596', '#9B78C6', '#F29E9A', '#FFC48A'],
+  ['#211C45', '#4C3F86', '#B676A8', '#E792B4'],
+  ['#141238', '#262A6E', '#4A4A9A', '#7A6AB8'],
+  ['#07061A', '#14123C', '#2A2160', '#46307C'],
+];
 
 const CREAM = Colors.cream;
 const BULB = ['#FFE200', '#F28CB1', '#8FA6DC', '#5CBF8A'];
@@ -43,6 +51,7 @@ export function WheelScene({ box, prog }: { box: SceneBox; prog: SceneProgress }
   const R = S(122);
   const groundTop = Y(352);
   const lit = litCarsOf(prog.i, prog.n);
+  const sky = useMemo(() => mixPalettes(prog.p, [0, 0.33, 0.66, 1], WHEEL_SKY), [prog.p]);
   const stars = useMemo(() => {
     const r = rng(5);
     return Array.from({ length: 38 }, () => ({ x: r() * w, y: r() * groundTop * 0.85, s: r() < 0.3 ? 1.8 : 1.1, o: 0.45 + r() * 0.5 }));
@@ -53,10 +62,10 @@ export function WheelScene({ box, prog }: { box: SceneBox; prog: SceneProgress }
       <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id="nightBg" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#211C45" />
-            <Stop offset="0.48" stopColor="#4C3F86" />
-            <Stop offset="0.8" stopColor="#B676A8" />
-            <Stop offset="1" stopColor="#E792B4" />
+            <Stop offset="0" stopColor={sky[0]} />
+            <Stop offset="0.48" stopColor={sky[1]} />
+            <Stop offset="0.8" stopColor={sky[2]} />
+            <Stop offset="1" stopColor={sky[3]} />
           </LinearGradient>
           <RadialGradient id="wheelGlow" cx="50%" cy="50%" r="50%">
             <Stop offset="0" stopColor="#FFD6E6" stopOpacity={0.4} />

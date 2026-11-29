@@ -7,7 +7,15 @@ import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
 
 import { Cumulus, TONE } from './cumulus';
-import { at, buildTrack, Firework, HeroImg, HERO, INK, Layer, LINE, rng, trackAt, turnAt, useClock, useFrame, type HeroKey, type SceneBox, type SceneProgress } from './kit';
+import { at, buildTrack, Firework, HeroImg, HERO, INK, Layer, LINE, mixPalettes, rng, trackAt, turnAt, useClock, useFrame, type HeroKey, type SceneBox, type SceneProgress } from './kit';
+
+/** 하늘 (위 · 가운데 · 아래): 과마다 옅은 아침 → 진한 한낮 → 금빛 오후 → 분홍 노을 */
+const COASTER_SKY = [
+  ['#B4D2F4', '#DDEAFA', '#F6F9FE'],
+  ['#3F86E2', '#8CBDF0', '#DCEBFB'],
+  ['#F0B85A', '#F9DA9A', '#FFF1D2'],
+  ['#E77F9C', '#F6AE98', '#FFDDBE'],
+];
 
 /** 언덕 하나 넘고 · 고리 한 바퀴 · 화면 밖으로 (시안 좌표 · 땅 높이 300) */
 const TRACK_D = 'M -70 300 L 10 300 C 52 300 72 120 128 120 C 184 120 182 300 226 300 C 274 300 352 296 352 222 C 352 146 236 146 236 222 C 236 292 304 300 430 300';
@@ -40,6 +48,7 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
   const F = useFrame(box);
   const { S, X, Y } = F;
   const groundY = Y(316);
+  const sky = useMemo(() => mixPalettes(prog.p, [0, 0.33, 0.66, 1], COASTER_SKY), [prog.p]);
 
   const track = useMemo(() => {
     const map = (p: [number, number]): [number, number] => [X(p[0]), Y(p[1])];
@@ -77,9 +86,9 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
       <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id="clearBg" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#86B3EC" />
-            <Stop offset="0.6" stopColor="#CDE0F7" />
-            <Stop offset="1" stopColor="#EEF4FC" />
+            <Stop offset="0" stopColor={sky[0]} />
+            <Stop offset="0.6" stopColor={sky[1]} />
+            <Stop offset="1" stopColor={sky[2]} />
           </LinearGradient>
           <RadialGradient id="clearSun" cx="50%" cy="50%" r="50%">
             <Stop offset="0" stopColor="#FFF6B0" stopOpacity={0.8} />
