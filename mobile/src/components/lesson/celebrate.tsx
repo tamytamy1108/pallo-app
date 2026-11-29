@@ -82,7 +82,7 @@ export type CelebrateResult = {
 };
 
 /** 단계 완료 칸의 발밑 그림자 기본값 (결과마다 stepShadow 로 끌 수 있어요 · 비교 영상용) */
-export const STEP_SHADOW = true;
+export const STEP_SHADOW = false; // 사용자 결정 (2026-11-29): 단계 완료는 핑크 무대 버전
 /** 개발 미리보기에서만: 웹 localStorage 'pallo-dev-step-shadow' = 'off' 면 그림자 없이 (비교 영상용) */
 const devStepShadow = (): boolean | undefined => {
   if (!__DEV__) return undefined;

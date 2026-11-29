@@ -1,6 +1,6 @@
-import { useId, useMemo, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G } from 'react-native-svg';
 
 import { INK, rng } from './kit';
 
@@ -25,13 +25,6 @@ export const TONE = {
 } satisfies Record<string, CloudTone>;
 
 type Lobe = { x: number; y: number; r: number };
-
-/** 두 색(#RRGGBB) 섞기: k = 0 이면 a · 1 이면 b */
-function mix(a: string, b: string, k: number) {
-  const p = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
-  const ch = (i: number) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * k).toString(16).padStart(2, '0');
-  return `#${ch(0)}${ch(1)}${ch(2)}`;
-}
 
 /** 바깥 윤곽: 모든 봉우리(+ 몸)를 굵은 선 · 같은 색으로 깔아요 → 위에 칠하면 합친 모양의 바깥 선만 남아요 */
 function Outline({ lobes, color, lw, extra }: { lobes: Lobe[]; color: string; lw: number; extra?: ReactNode[] }) {
@@ -115,67 +108,5 @@ export function Cumulus({ w, seed, tone, style }: { w: number; seed: number; ton
         <Passes lobes={front} tone={tone} unit={unit} line={tone.fold} />
       </Svg>
     </View>
-  );
-}
-
-/**
- * 구름 바다: 큰 봉우리 줄(뒤) + 반 칸 엇갈린 봉우리 줄(앞) + 그 아래 구름 몸(흰빛 → 따뜻한 빛 → 그늘).
- * period 마다 같은 모양이 되풀이돼요 (흘러가는 줄이 이음매 없이). 봉우리 윗끝이 잘리지 않게 Svg 위쪽에 SEA_PAD(rMax) 만큼 여유를 둬요.
- * 폭 width · 높이 height 인 Svg 안에 그려요 (단위 = pt).
- */
-export const seaPad = (rMax: number) => rMax * 0.95 + 4;
-
-export function CloudSea({ width, height, period, rMin, rMax, seed, tone }: { width: number; height: number; period: number; rMin: number; rMax: number; seed: number; tone: CloudTone }) {
-  const id = `sea${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const top = seaPad(rMax);
-  const { a, b, c } = useMemo(() => {
-    const r = rng(seed);
-    const avg = (rMin + rMax) / 2;
-    const n = Math.max(3, Math.round(period / (avg * 1.3)));
-    // 윗줄: 크기가 제각각인 큰 봉우리 (바깥 윤곽)
-    const rowA: Lobe[] = Array.from({ length: n }, (_, i) => {
-      const rad = rMin + r() * (rMax - rMin);
-      return { x: ((i + 0.5) / n) * period + (r() - 0.5) * avg * 0.35, y: top + (rMax - rad) * 0.6 + r() * avg * 0.15, r: rad };
-    });
-    // 가운데 줄: 더 촘촘하고 작게 · 높낮이도 제각각 (윗줄 사이 아래를 채워요)
-    const nb = Math.round(n * 1.5);
-    const rowB: Lobe[] = Array.from({ length: nb }, (_, i) => {
-      const rad = avg * (0.55 + r() * 0.35);
-      return { x: ((i + 0.15 + r() * 0.3) / nb) * period, y: top + avg * (0.8 + r() * 0.35), r: rad };
-    });
-    // 아랫줄: 몸 안에 작게 · 옅게 (아래로 갈수록 몽글한 결이 흐려져요)
-    const nc = n * 2;
-    const rowC: Lobe[] = Array.from({ length: nc }, (_, i) => {
-      const rad = avg * (0.4 + r() * 0.25);
-      return { x: ((i + 0.6 + (r() - 0.5) * 0.4) / nc) * period, y: top + avg * (1.65 + r() * 0.4), r: rad };
-    });
-    const copies = Math.ceil(width / period) + 1;
-    const rep = (list: Lobe[]) => Array.from({ length: copies }, (_, k) => list.map((l) => ({ ...l, x: l.x + (k - 0.5) * period }))).flat();
-    return { a: rep(rowA), b: rep(rowB), c: rep(rowC) };
-  }, [width, top, period, rMin, rMax, seed]);
-  // 안쪽 줄일수록 그늘을 흰빛 쪽으로 옅게
-  const toneB = { ...tone, shade: mix(tone.shade, tone.white, 0.35), fold: tone.fold ? mix(tone.fold, tone.white, 0.2) : undefined };
-  const toneC = { ...tone, shade: mix(tone.shade, tone.white, 0.6), warm: mix(tone.warm, tone.white, 0.3), fold: tone.fold ? mix(tone.fold, tone.white, 0.5) : undefined };
-  const avg = (rMin + rMax) / 2;
-  // 몸 윗변은 두 봉우리 줄이 늘 덮는 깊이(1.1 avg)에 — 몸을 봉우리보다 먼저 칠해 곧은 선이 안 보여요
-  const bodyTop = top + avg * 1.1;
-  const body = <Rect key="body" x={-10} y={bodyTop} width={width + 20} height={height - bodyTop + 10} />;
-  return (
-    <>
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={tone.white} />
-          <Stop offset="0.3" stopColor={tone.warm} />
-          <Stop offset="1" stopColor={tone.shade} />
-        </LinearGradient>
-      </Defs>
-      {tone.line ? <Outline lobes={[...a, ...b]} color={tone.line} lw={tone.lineW ?? 1.2} extra={[body]} /> : null}
-      {/* 구름 몸 (위에서 아래로 흰빛 → 옅은 그늘) */}
-      <Rect x={-10} y={bodyTop} width={width + 20} height={height - bodyTop + 10} fill={`url(#${id})`} />
-      <Passes lobes={a} tone={tone} unit={1} />
-      {/* 가운데 · 아랫줄: 몸 위로 몽글한 자락 · 봉우리 사이 옅은 선 (아래일수록 옅게) */}
-      <Passes lobes={b} tone={toneB} unit={1} line={toneB.fold} />
-      <Passes lobes={c} tone={toneC} unit={1} line={toneC.fold} />
-    </>
   );
 }
