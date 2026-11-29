@@ -1,7 +1,7 @@
 /* eslint-disable */
 /**
  * 3D 섬 지도 (프로토타입 <script type="module"> 상황 맵 3D 섬 · 스터디 맵 그대로 옮긴 것).
- * - 스터디 맵 = study2 (하늘 계단 섬 · 놀이공원 섬 ?isle=9), 상황 맵 = travel · biz · cafe · campus. 시안 주소 값(?flinders · ?library · ?sandl …)은 기본값만 남겼어요.
+ * - 스터디 맵 = study2 (영어 · 하늘 계단 섬 · 놀이공원 섬 ?isle=9) · japan (일본어 · 일본 도시 섬), 상황 맵 = travel · biz · cafe · campus. 시안 주소 값(?flinders · ?library · ?sandl …)은 기본값만 남겼어요.
  * - 프로토타입 코드를 거의 그대로 두어 비교 · 갱신이 쉽게 했어요 (그래서 이 파일만 JS · 린트 끔).
  *   바뀐 곳: 무대는 stage.ts (expo-gl), <canvas> 는 canvas2d.ts (폰은 소프트 그림판), 이름표 · 팔로는 RN 이 그려요.
  * - 어떤 맵이 어떤 BUILD 를 쓰는지는 presets.ts (프리셋 키 → BUILD 이름). 모르는 이름이 오면 개발 경고 + 여행 모양.
@@ -43,8 +43,9 @@ function textTex(txt, bg, fg, w = 512, h = 160, font = 'Lexend', size = 92) {
   const t = canvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // 배경: 세로 그라데이션 + 맵마다 그림
-function bgTex(top, bot, draw) {
-  const c = makeCanvas(); c.width = 340 * 2; c.height = 520 * 2; const g = c.getContext('2d');
+// w · h: 배경 그림 크기 (기본 340 × 520 의 2배). 지도 칸 비율에 맞추면 그림이 옆으로 늘어나지 않아요
+function bgTex(top, bot, draw, w = 680, h = 1040) {
+  const c = makeCanvas(); c.width = w; c.height = h; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0, 0, 0, c.height); gr.addColorStop(0, top); gr.addColorStop(1, bot); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
   if (draw) draw(g, c.width, c.height);
   const t = canvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -1480,7 +1481,9 @@ BUILD.campus = (EL, SC) => { const ja = JA;
 // ================= 스터디 맵 3D 시안 (?studymap=1~4) =================
 // SC: [[이름, 진도, 'soon'|'cur'|'open'], ...] · 0=HELLO 1=EVERYDAY 2=REAL 3=TOPIC TALK 4=DEBATE
 const LV_COL = [[0xD9D4CB, 0xEDE9E1], [0x7CC9A9, 0xA7E0C4], [0xA99BDF, 0xC9BFF0], [0xE9A3B8, 0xF6C6D4], [0xF2C060, 0xFADB94]];
-function lvInfo(S, SC, i, p) { const [n, sub, st] = SC[i] || ['', '', 'soon']; return { n, st, no: i + 1, at: p.clone(), k: `Lv.${i} · ${sub}`, goT: '교재 보기', soonT: '커밍순' }; }
+// 아래 카드: 위 줄 k = 'Lv.1 · 3/20과' (레벨은 이름 Lv.0.5 … 에서) · 굵은 줄 n = 섬 이름 (city 가 오면 도시 이름 '오사카')
+const lvOf = (n, i) => (/^Lv\.[\d.]+/.exec(n) || [`Lv.${i}`])[0];
+function lvInfo(S, SC, i, p, city) { const [n, sub, st] = SC[i] || ['', '', 'soon']; return { n: city || n, st, no: i + 1, at: p.clone(), k: `${lvOf(n, i)} · ${sub}`, goT: '교재 보기', soonT: '커밍순' }; }
 function lvTag(S, SC, i, p, dy = 0) { const [n, sub, st] = SC[i] || ['', '', 'soon']; S.label(p, { kind: 'lv', title: n, sub, st }, dy); }
 const tagIt = (o, it) => { o.traverse((m) => { m.userData.info = it; }); o.userData.info = it; return o; };
 
@@ -1590,6 +1593,432 @@ BUILD.study2 = (EL, SC) => {
   return S; };
 
 
+// ================= 일본어 스터디 맵 · 일본 도시 섬 =================
+// 레벨 순서 = 실제 지도의 남서 → 북동: 0 오키나와(Lv.0 · 0.5 두 권) · 1 오사카(Lv.1) · 2 교토(Lv.2) · 3 도쿄(Lv.3) · 4 홋카이도 삿포로(Lv.4)
+// 하늘에 뜬 도시 섬마다 그 도시 랜드마크 · 배경은 마쓰리 밤 (달 · 제등 줄 · 불꽃 · 달빛 후지산 · 밤 구름) 그림 한 장
+const JP_CITY = [
+  // 땅 색이 섬마다 달라요: 오키나와 바다 · 모래 · 잔디 · 오사카 따뜻한 벽돌 포장(도톤보리) · 교토 이끼 정원 · 도쿄 하늘빛 보도 · 홋카이도 하얀 눈
+  { ko: '오키나와', en: 'OKINAWA', top: 0xF7DFA6, soil: 0xE2BF86, glow: .3 },
+  { ko: '오사카', en: 'OSAKA', top: 0xF2B07E, soil: 0xB98263, glow: .28 },
+  { ko: '교토', en: 'KYOTO', top: 0x86C46A, soil: 0xB98E6C, glow: .28 },
+  { ko: '도쿄', en: 'TOKYO', top: 0xA9B8F0, soil: 0x8E8CB4, glow: .28 },
+  { ko: '홋카이도', en: 'HOKKAIDO', top: 0xFFFFFF, soil: 0xC9D6E6, glow: .5 },
+];
+const VERMIL = 0xE2532D;
+// 떠 있는 도시 섬: 흙 판 + 풀(홋카이도는 눈) · 아래로 갈수록 좁아지는 바위 뿌리 · 밑에 구름 고리
+function jpIsle(sc, R, rad, x, z, c, i) { const g = new THREE.Group();
+  // 모양의 이음매(각도 0 · 오른쪽 앞)에 외곽선이 갈고리처럼 비쳐서, 판을 반 바퀴 돌려 이음매를 뒤로 보내요
+  // 풀 판은 흙 판 위에 얹어요 (겹치면 풀 판 외곽선이 흙 옆면으로 비쳐 보여요)
+  // 밤 조명에 땅이 회색으로 바래지 않게 윗면은 제 색으로 살짝 빛나요 (glow)
+  const lit = (m) => { m.material.emissive.setHex(c.top); m.material.emissiveIntensity = c.glow; return m; };
+  [[rad, .35, c.soil, .1], [rad * .96, .2, c.top, .68]].forEach(([r, d, col, yy]) => { const m = M3(islandGeo(R, r, d), col, .05); m.rotation.y = Math.PI; if (col === c.top) lit(m); g.add(at(m, 0, yy, 0)); });
+  // 풀 가장자리 몽글몽글
+  for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, rr = rad * .96 * R(a), d = lit(sph(.11 * (.8 + (k % 3) * .2), c.top, 0)); d.scale.y = 1.5; d.position.set(Math.cos(a) * rr, .66, Math.sin(a) * rr); g.add(d); }
+  // 바위 뿌리 (두 단 원뿔) · 늘어진 덩굴 (홋카이도는 고드름처럼 하얗게)
+  const c1 = new THREE.ConeGeometry(rad * .92, 1.0, 10, 2); c1.rotateX(Math.PI); g.add(at(M3(c1, 0xA9846E, .04), 0, -.55, 0));
+  const c2 = new THREE.ConeGeometry(rad * .5, 1.0, 8, 2); c2.rotateX(Math.PI); g.add(at(M3(c2, 0x7E6457, .03), 0, -1.35, 0));
+  const vc = i === 4 ? 0xE8F1FA : 0x5DAA5E;
+  for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + i, rr = rad * .92 * R(a), l = .4 + (k % 3) * .25, vn = M3(new THREE.CylinderGeometry(.03, .015, l, 5), vc, 0); vn.position.set(Math.cos(a) * rr, -.05 - l / 2, Math.sin(a) * rr); g.add(vn); g.add(at(sph(.06, i === 4 ? 0xFFFFFF : 0xF6B6C9, 0), Math.cos(a) * rr, -.05 - l, Math.sin(a) * rr)); }
+  // 섬 밑 구름 고리
+  for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + i, cl = puffCloud(Math.cos(a) * rad * .8, -1.2 - (k % 2) * .2, Math.sin(a) * rad * .6, .32, i * 10 + k + 300); g.add(cl); }
+  g.position.set(x, 0, z); sc.add(g); return [g, .94]; }   // .94 = 풀 판 윗면 (판 .68 + 두께 .1 + 둥근 테 .154) 바로 위
+// 고래상어 (츄라우미): 매끈한 몸(넓적한 머리 → 가늘어지는 꼬리) · 등은 푸른 회색에 하얀 점 · 옅은 줄무늬, 배는 하얀색
+// 넓은 입 · 반짝이는 작은 눈 · 휘어진 지느러미 · 초승달 꼬리 · 옆을 따라 헤엄치는 노란 동갈방어 세 마리. 길이 약 1 (머리 +x)
+// 돌려주는 것: [몸 묶음, 꼬리(흔들기), anim(t) — 꼬리 · 물고기 움직임]
+function jpWhaleShark() { const ws = new THREE.Group(), TOP = 0x4E78A8, FIN = 0x456C99;
+  // 몸: 옆에서 본 반지름 줄 → 돌려 깎기 (축을 x 로 눕히고 위아래 납작 · 옆으로 넓게)
+  const prof = [[0, -.5], [.03, -.47], [.07, -.38], [.11, -.26], [.15, -.12], [.18, .02], [.19, .16], [.185, .28], [.165, .38], [.12, .46], [.06, .5], [0, .51]].map(([r, y]) => new THREE.Vector2(r, y));
+  const geo = new THREE.LatheGeometry(prof, 36); geo.rotateZ(-Math.PI / 2); geo.scale(1, .74, 1.22);
+  // 무늬: u = 몸 둘레(0.75 가 등 한가운데) · v = 꼬리(0) → 머리(1)
+  const skin = canvasTex(512, 256, (g, W, H) => { g.fillStyle = '#EEF4FA'; g.fillRect(0, 0, W, H);
+    const back = g.createLinearGradient(W * .42, 0, W, 0); back.addColorStop(0, 'rgba(78,120,168,0)'); back.addColorStop(.18, 'rgba(78,120,168,1)'); back.addColorStop(.82, 'rgba(78,120,168,1)'); back.addColorStop(1, 'rgba(78,120,168,0)'); g.fillStyle = back; g.fillRect(W * .42, 0, W * .66, H);
+    g.fillStyle = 'rgba(78,120,168,1)'; g.fillRect(0, 0, W * .06, H);
+    g.strokeStyle = 'rgba(210,228,246,.55)'; g.lineWidth = 3; for (let k = 1; k < 10; k++) { const y = H * k / 10; g.beginPath(); g.moveTo(W * .52, y); g.lineTo(W * .98, y); g.stroke(); }
+    g.lineWidth = 2.5; [.62, .75, .88].forEach((u) => { g.beginPath(); g.moveTo(W * u, H * .05); g.lineTo(W * u, H * .95); g.stroke(); });
+    g.fillStyle = '#FFFFFF'; for (let k = 0; k < 10; k++) for (let q = 0; q < 9; q++) { const u = .53 + q * .05 + (k % 2) * .025, v = (k + .5) / 10; if (u > .98) continue; g.beginPath(); g.arc(W * u, H * v, 4.2 - Math.abs(u - .75) * 6, 0, TAU); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,.9)'; for (let q = 0; q < 14; q++) { g.beginPath(); g.arc(W * (.56 + q * .03), H * .95, 3, 0, TAU); g.fill(); } }, 1, 1);
+  skin.colorSpace = THREE.SRGBColorSpace; const body = tmesh(geo, skin, .015); ws.add(body);
+  // 얼굴: 넓은 입(호) · 눈(검은 점 + 반짝임)
+  const mouth = M3(new THREE.TorusGeometry(.11, .008, 4, 18, Math.PI * .9), 0x1E1A2B, 0); mouth.rotation.set(Math.PI / 2, 0, Math.PI * .55); mouth.position.set(.43, -.04, 0); ws.add(mouth);
+  [-1, 1].forEach((k) => { const e = new THREE.Mesh(new THREE.SphereGeometry(.018, 10, 8), new THREE.MeshBasicMaterial({ color: 0x1E1A2B })); e.position.set(.39, .02, k * .17); ws.add(e); const hl = new THREE.Mesh(new THREE.SphereGeometry(.006, 6, 4), new THREE.MeshBasicMaterial({ color: 0xFFFFFF })); hl.position.set(.4, .03, k * .185); ws.add(hl); });
+  // 지느러미: 얇게 뽑은 휘어진 모양
+  const fin = (pts, depth, c) => { const s = new THREE.Shape(); s.moveTo(...pts[0]); for (let k = 1; k < pts.length; k += 2) s.quadraticCurveTo(...pts[k], ...pts[k + 1]); const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: depth * .4, bevelSize: depth * .4, bevelSegments: 2, curveSegments: 8 }); g.translate(0, 0, -depth / 2); return M3(g, c, .01); };
+  const d1 = fin([[.08, 0], [.02, .06], [-.06, .17], [-.06, .08], [-.12, 0], [-.02, .02], [.08, 0]], .025, FIN); d1.position.set(-.02, .12, 0); ws.add(d1);
+  const d2 = fin([[.03, 0], [0, .03], [-.04, .07], [-.04, .03], [-.06, 0], [-.01, .01], [.03, 0]], .02, FIN); d2.position.set(-.3, .07, 0); ws.add(d2);
+  [-1, 1].forEach((k) => { const p = fin([[.06, 0], [0, -.04], [-.16, -.12], [-.08, -.05], [-.06, 0], [0, .01], [.06, 0]], .02, FIN); p.rotation.x = k * 1.15; p.rotation.y = k * -.25; p.position.set(.12, -.06, k * .17); ws.add(p); });
+  // 초승달 꼬리 (위쪽이 더 길어요)
+  const tail = new THREE.Group(); tail.position.x = -.47; const tf = fin([[0, 0], [-.04, .16], [-.22, .3], [-.1, .14], [-.08, 0], [-.1, -.08], [-.16, -.17], [-.04, -.1], [0, 0]], .025, FIN); tail.add(tf); ws.add(tail);
+  // 동갈방어 (노란 줄무늬 작은 물고기) 세 마리
+  const fish = []; [[.36, -.13, .2], [.2, -.17, -.18], [.5, -.1, -.1]].forEach(([x, y, z], k) => { const f = new THREE.Group(), fb = sph(.035, 0xFFD25A, .006); fb.scale.set(1.8, .9, .8); f.add(fb); f.add(at(sph(.02, 0xFFFFFF, 0), .02, -.01, 0)); const ft = M3(new THREE.ConeGeometry(.025, .04, 4), 0xF2A93C, .004); ft.rotation.z = Math.PI / 2; ft.position.x = -.07; f.add(ft); f.position.set(x, y, z); ws.add(f); fish.push([f, x, y, z, k]); });
+  const anim = (t) => { tail.rotation.y = Math.sin(t * 2.4) * .45; body.rotation.y = Math.sin(t * 2.4 - .8) * .04; fish.forEach(([f, x, y, z, k]) => { f.position.set(x + Math.sin(t * 1.7 + k * 2) * .04, y + Math.sin(t * 2.3 + k) * .02, z + Math.cos(t * 1.9 + k) * .03); f.rotation.y = Math.sin(t * 6 + k) * .25; }); };
+  return [ws, tail, anim]; }
+// 오키나와 섬의 앞쪽 반은 바다 (얕은 물 · 깊은 물 · 물결 거품 · 파라솔 · 돛단배). 판이 반 바퀴 돌아 있어서 모양 각도 a 의 점은 (-cos a, sin a) 쪽이에요
+function jpLagoon(S, g, R, rad, top) { const z0 = .22, line = (x) => z0 + Math.sin(x * 7) * .05;
+  const half = (k, zMin, zMax = () => Infinity) => { const sh = new THREE.Shape(); for (let q = 0; q <= 96; q++) { const a = q / 96 * TAU, r = rad * k * R(a), x = -Math.cos(a) * r; let z = Math.sin(a) * r; if (z < zMin(x)) z = zMin(x); if (z > zMax(x)) z = zMax(x); q ? sh.lineTo(x, -z) : sh.moveTo(x, -z); } return sh; };
+  // 뒤쪽은 잔디 (앞에서부터 바다 → 모래 띠 → 잔디)
+  const grass = flat(new THREE.ShapeGeometry(half(.95, () => -Infinity, (x) => -.18 + Math.sin(x * 5 + 1) * .07)), 0x7CCB62, 1); grass.material.side = THREE.DoubleSide; grass.position.y = top + .006; g.add(grass);
+  const sea1 = flat(new THREE.ShapeGeometry(half(.97, line)), 0x8FE3DF, 1); sea1.material.side = THREE.DoubleSide; sea1.position.y = top + .008; g.add(sea1);
+  const sea2 = flat(new THREE.ShapeGeometry(half(.8, (x) => line(x) + .32)), 0x3FB4D6, 1); sea2.material.side = THREE.DoubleSide; sea2.position.y = top + .012; g.add(sea2);
+  const foam = []; for (let k = 0; k < 16; k++) { const x = -rad * .9 + k / 15 * rad * 1.8, d = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 4), new THREE.MeshBasicMaterial({ color: 0xFFFFFF })); d.scale.set(1.6, .3, 1); d.position.set(x, top + .02, line(x) + .02); g.add(d); foam.push([d, x, k]); }
+  const um = new THREE.Group(); um.add(at(M3(new THREE.CylinderGeometry(.012, .012, .5, 5), 0xFFFFFF, 0), 0, .25, 0)); const cn = tmesh(new THREE.ConeGeometry(.3, .14, 12, 1, true), stripeTex('#F28CB1', '#FFFFFF', 12)); um.add(at(cn, 0, .52, 0)); um.add(at(M3(new THREE.BoxGeometry(.3, .02, .14), 0x7FA7E8, .008), .12, .02, .1)); g.add(at(um, -.55, top, .12));
+  const bt = new THREE.Group(); bt.add(at(M3(new THREE.BoxGeometry(.32, .07, .13), 0xFFFFFF, .012), 0, .04, 0)); bt.add(at(M3(new THREE.CylinderGeometry(.01, .01, .34, 4), 0x8A5A36, 0), 0, .25, 0)); const sl = new THREE.Shape(); sl.moveTo(0, 0); sl.lineTo(0, .3); sl.lineTo(.18, 0); sl.lineTo(0, 0); const sail = new THREE.Mesh(new THREE.ShapeGeometry(sl), new THREE.MeshBasicMaterial({ color: 0xFFF6EE, side: THREE.DoubleSide })); sail.position.set(.01, .09, 0); bt.add(sail); bt.rotation.y = -.5; g.add(at(bt, .1, top + .01, rad * .62));
+  S.ticks.push((t) => { foam.forEach(([d, x, k]) => { d.position.z = line(x) + .02 + Math.sin(t * 1.8 + k) * .025; }); bt.position.y = top + .01 + Math.sin(t * 2) * .015; bt.rotation.z = Math.sin(t * 1.4) * .06; }); }
+// 도시 이름 팻말 (영문 · 그림판 글꼴이 라틴 글자만 있어요)
+function jpSign(g, txt, x, y, z, ry = .7, k = 1) { const s = new THREE.Group(); [-.22, .22].forEach((k) => s.add(at(M3(new THREE.CylinderGeometry(.02, .025, .36, 6), 0x8A5A36, 0), k, .18, 0)));
+  s.add(at(M3(new THREE.BoxGeometry(.64, .2, .04), 0xFFF6EE, .015), 0, .4, 0)); const p = new THREE.Mesh(new THREE.PlaneGeometry(.6, .17), new THREE.MeshBasicMaterial({ map: textTex(txt, '#FFF6EE', '#1E1A2B', 512, 144, 'Lexend', txt.length > 6 ? 74 : 88) })); p.position.set(0, .4, .022); s.add(p);
+  s.rotation.y = ry; s.scale.setScalar(k); g.add(at(s, x, y, z)); }
+// 툰 야자수: 휘어진 줄기(마디 고리) · 아래로 늘어진 잎(두 마디) · 코코넛 (잎이 바람에 흔들려요)
+function jpPalm(g, x, y, z, A, s = 1, ph = 0, dir = 0) { const p = new THREE.Group(), n = 7, H = 1.05 * s, lean = .26 * s, pt = (u) => [lean * u * u, H * u];
+  for (let k = 0; k < n; k++) { const [x0, y0] = pt(k / n), [x1, y1] = pt((k + 1) / n), L = Math.hypot(x1 - x0, y1 - y0), r = (.075 - k * .005) * s;
+    const seg = M3(new THREE.CylinderGeometry(r * .92, r, L * 1.04, 8), k % 2 ? 0xB9824F : 0xA9733F, .012); seg.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); seg.rotation.z = -Math.atan2(x1 - x0, y1 - y0); p.add(seg);
+    const rg = M3(new THREE.TorusGeometry(r * .95, .008 * s, 4, 10), 0x8A5A36, 0); rg.position.set(x1, y1, 0); rg.rotation.x = Math.PI / 2; p.add(rg); }
+  const [cx, cy] = pt(1), crown = new THREE.Group(); crown.position.set(cx, cy, 0); p.add(crown);
+  for (let k = 0; k < 8; k++) { const fr = new THREE.Group(); fr.rotation.y = k / 8 * TAU + ph; const c1 = k % 2 ? 0x5DB26A : 0x4A9E58;
+    const l1 = sph(.1 * s, c1, .012); l1.scale.set(2.2, .22, .8); l1.position.set(.2 * s, .04 * s, 0); l1.rotation.z = .25; fr.add(l1);
+    const tip = new THREE.Group(); tip.position.set(.4 * s, .07 * s, 0); tip.rotation.z = -.75; const l2 = sph(.09 * s, c1, .012); l2.scale.set(2.2, .2, .7); l2.position.set(.17 * s, 0, 0); tip.add(l2); fr.add(tip); crown.add(fr); }
+  [[.05, -.06, .04], [-.05, -.07, .03], [0, -.06, -.06]].forEach(([a, b, c]) => crown.add(at(sph(.055 * s, 0x7A5230, .01), a * s, b * s, c * s)));
+  p.rotation.y = dir; g.add(at(p, x, y, z)); A.push((t) => { crown.rotation.z = Math.sin(t * 1.3 + ph) * .07; crown.rotation.x = Math.cos(t * 1.1 + ph) * .05; }); }
+// 단풍나무 (빨강 · 주황 몽실)
+function jpMaple(g, x, y, z, s = 1) { const t = new THREE.Group(); t.add(at(M3(new THREE.CylinderGeometry(.04 * s, .07 * s, .5 * s, 7), 0x6B4636, .015), 0, .25 * s, 0));
+  [[0, .62, 0, .26, 0xE8553A], [.17, .55, .05, .19, 0xF08A3C], [-.16, .56, -.04, .2, 0xD93E36], [.03, .78, -.06, .18, 0xF2A33A]].forEach(([a, b, c, r, col]) => t.add(at(sph(r * s, col, .015), a * s, b * s, c * s))); g.add(at(t, x, y, z)); }
+// 눈 덮인 전나무
+function jpPine(g, x, y, z, s = 1) { const t = new THREE.Group(); t.add(at(M3(new THREE.CylinderGeometry(.03 * s, .04 * s, .2 * s, 6), 0x7A5440, .01), 0, .1 * s, 0));
+  [[.28, .34, .3], [.22, .3, .52], [.15, .24, .72]].forEach(([r, h, yy]) => { t.add(at(M3(new THREE.ConeGeometry(r * s, h * s, 8), 0x3F7F5A, .015), 0, yy * s, 0)); t.add(at(M3(new THREE.ConeGeometry(r * .72 * s, h * .42 * s, 8), 0xFFFFFF, 0), 0, (yy + h * .3) * s, 0)); }); g.add(at(t, x, y, z)); }
+// 기와 지붕 (네모 원뿔을 납작하게 · 처마 끝이 살짝 넓게)
+const jpRoof = (w, d, h, c) => { const m = M3(new THREE.ConeGeometry(.7071, 1, 4, 1), c, .02); m.rotation.y = Math.PI / 4; m.scale.set(w, h, d); return m; };
+const jpTorii = (s = 1, c = VERMIL) => { const t = new THREE.Group(); [-1, 1].forEach((k) => t.add(at(M3(new THREE.CylinderGeometry(.028 * s, .032 * s, .46 * s, 8), c, .012), k * .16 * s, .23 * s, 0)));
+  t.add(at(M3(new THREE.BoxGeometry(.46 * s, .045 * s, .07 * s), 0x2B2B2E, .012), 0, .48 * s, 0)); t.add(at(M3(new THREE.BoxGeometry(.42 * s, .03 * s, .06 * s), c, .01), 0, .44 * s, 0)); t.add(at(M3(new THREE.BoxGeometry(.38 * s, .03 * s, .045 * s), c, .01), 0, .36 * s, 0)); return t; };
+function jpMark(S, g, lv, y) { const A = [];
+  if (lv === 0) { // 오키나와: 슈레이몬(붉은 2층 문) · 시사 한 쌍 · 야자수 · 히비스커스
+    const gt = new THREE.Group(); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => gt.add(at(M3(new THREE.CylinderGeometry(.04, .045, .5, 8), 0xC8432E, .012), a * .3, .25, b * .1)));
+    gt.add(at(M3(new THREE.BoxGeometry(.74, .08, .3), 0xC8432E, .015), 0, .52, 0)); gt.add(at(jpRoof(1.02, .5, .2, 0xD8603E), 0, .66, 0));
+    gt.add(at(M3(new THREE.BoxGeometry(.42, .16, .22), 0xC8432E, .015), 0, .82, 0)); gt.add(at(M3(new THREE.BoxGeometry(.26, .07, .01), 0xF2C230, 0), 0, .83, .115)); gt.add(at(jpRoof(.66, .36, .17, 0xD8603E), 0, .97, 0));
+    gt.rotation.y = .7; g.add(at(gt, -.3, y, -.45));
+    [-1, 1].forEach((k) => { const sh = new THREE.Group(); const bd = sph(.07, 0xE8A04C, .012); bd.scale.set(1, .9, 1.2); sh.add(at(bd, 0, .07, 0)); sh.add(at(sph(.065, 0xE8A04C, .012), 0, .16, .05)); sh.add(at(sph(.075, 0xC9702E, .01), 0, .19, .01)); sh.add(at(M3(new THREE.BoxGeometry(.13, .04, .13), 0xD9D4CB, .01), 0, .02, 0)); sh.rotation.y = .7; g.add(at(sh, -.3 + k * .34, y, -.06)); });
+    jpPalm(g, .45, y, -.55, A, 1, 0, -.6); jpPalm(g, -.85, y, -.3, A, .85, 2, 2.4); jpPalm(g, .72, y, -.12, A, .7, 4, -1.4);
+    [[.12, -.82], [-.62, -.72], [.25, -.3]].forEach(([x, z], k) => { g.add(at(sph(.1, 0x5DAA5E, .012), x, y + .07, z)); g.add(at(sph(.045, [0xE8505B, 0xF28CB1, 0xFFB03B][k], 0), x + .03, y + .15, z + .05)); }); }
+  if (lv === 1) { // 오사카: 츠텐카쿠 (꼭대기 불빛이 색을 바꿔요) · 도톤보리 운하 (유람선 · 붉은 다리) · 달리는 사람 간판 · 네온 간판 거리 · 복어 등 · 문어 타코야키
+    // (옆, 앞) → 섬 좌표: 옆 = 화면 오른쪽, 앞 = 화면 쪽
+    const P = (lat, fr) => [lat * .763 + fr * .646, -lat * .646 + fr * .763];
+    // 츠텐카쿠: 네 다리 아치 받침 · 팔각 기둥(세로 네온) · 전망대(창 띠) · 불빛 꼭대기 · 안테나
+    const tk = new THREE.Group(), STEEL = 0xDCD9E4;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => tk.add(at(M3(new THREE.BoxGeometry(.07, .36, .07), STEEL, .01), a * .15, .18, b * .15)));
+    [[0, -.15, 0], [0, .15, 0], [-.15, 0, 1], [.15, 0, 1]].forEach(([x, z, r]) => { const bm = M3(new THREE.BoxGeometry(.37, .06, .06), STEEL, .008); bm.rotation.y = r * Math.PI / 2; tk.add(at(bm, x, .36, z)); });
+    tk.add(at(M3(new THREE.CylinderGeometry(.09, .13, .9, 8), STEEL, .012), 0, .84, 0));
+    const neon = new THREE.Mesh(new THREE.BoxGeometry(.05, .62, .02), new THREE.MeshBasicMaterial({ color: 0xFFD25A })); neon.position.set(0, .84, .12); tk.add(neon);
+    tk.add(at(M3(new THREE.CylinderGeometry(.18, .15, .17, 8), 0xF2F0F6, .012), 0, 1.36, 0));
+    tk.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.185, .185, .05, 8), new THREE.MeshBasicMaterial({ color: 0xFFE9A8 })), 0, 1.37, 0));
+    tk.add(at(M3(new THREE.CylinderGeometry(.1, .17, .09, 8), STEEL, .01), 0, 1.49, 0));
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(.075, .085, .1, 8), new THREE.MeshBasicMaterial({ color: 0xFF7FB0 })); crown.position.y = 1.59; tk.add(crown);
+    tk.add(at(M3(new THREE.CylinderGeometry(.012, .02, .28, 5), STEEL, 0), 0, 1.78, 0)); const tip = new THREE.Mesh(new THREE.SphereGeometry(.025, 8, 6), new THREE.MeshBasicMaterial({ color: 0xFF5B5B })); tip.position.y = 1.93; tk.add(tip);
+    tk.rotation.y = .7; { const [x0, z0] = P(-.1, -.5); g.add(at(tk, x0, y, z0)); }
+    const CROWN = [0xFF7FB0, 0xFFE27A, 0x8FE3FF, 0x9EF09A, 0xC9A7FF];
+    A.push((t) => { crown.material.color.setHex(CROWN[Math.floor(t * .8) % CROWN.length]); tip.visible = Math.floor(t * 1.6) % 2 === 0; neon.material.color.setHSL((t * .08) % 1, .9, .62); });
+    // 도톤보리 운하: 섬 앞쪽을 가로지르는 물길 (돌 둑 · 물빛) · 붉은 다리 · 오가는 유람선
+    const cf = .78, len = 1.7, [cx, cz] = P(0, cf);
+    const bank = flat(new THREE.PlaneGeometry(len + .06, .44), 0x9A9590, 1); bank.rotation.z = .7; bank.position.set(cx, y + .008, cz); g.add(bank);
+    const water = flat(new THREE.PlaneGeometry(len, .34), 0x3E8FC4, 1); water.rotation.z = .7; water.position.set(cx, y + .012, cz); g.add(water);
+    for (let k = 0; k < 5; k++) { const [wx, wz] = P(-.6 + k * .3, cf + (k % 2 ? .05 : -.05)), wl = flat(new THREE.PlaneGeometry(.12, .015), 0xBFE6FF, .9); wl.rotation.z = .7; wl.position.set(wx, y + .016, wz); g.add(wl); }
+    { const [bx, bz] = P(-.25, cf), br = new THREE.Group(); br.add(at(M3(new THREE.BoxGeometry(.14, .03, .36), VERMIL, .008), 0, .05, 0)); [-1, 1].forEach((k) => br.add(at(M3(new THREE.BoxGeometry(.012, .05, .34), VERMIL, 0), k * .065, .09, 0))); br.rotation.y = .7; g.add(at(br, bx, y, bz)); }
+    const boat = new THREE.Group(); boat.add(at(M3(new THREE.BoxGeometry(.24, .05, .09), 0xFFFFFF, .008), 0, .03, 0)); boat.add(at(M3(new THREE.BoxGeometry(.14, .05, .08), 0x3F5BA9, .006), -.02, .08, 0)); boat.rotation.y = .7; g.add(boat);
+    A.push((t) => { const u = Math.sin(t * .35), [bx, bz] = P(.15 + u * .55, cf + .03); boat.position.set(bx, y + .012, bz); boat.rotation.y = .7 + (Math.cos(t * .35) < 0 ? Math.PI : 0); });
+    // 네온 간판 거리: 운하 뒤 둑을 따라 건물 · 세로 · 가로 간판이 깜빡여요 (글자 없이 빛 모양만)
+    const NE = [0xFF5BA8, 0x5BE7FF, 0xFFE24A, 0xFF8A3D, 0xB18CFF], signs = [];
+    [[-.95, .42, .5, 0xF2D3C2], [-.2, .42, .44, 0xF6E7B8]].forEach(([lat, fr, h, c], k) => { const [bx, bz] = P(lat, fr), b = new THREE.Group(); b.add(at(M3(new THREE.BoxGeometry(.24, h, .2), c, .01), 0, h / 2, 0));
+      const vs = new THREE.Mesh(new THREE.BoxGeometry(.06, h * .7, .03), new THREE.MeshBasicMaterial({ color: NE[k] })); vs.position.set(-.07, h * .55, .115); b.add(vs);
+      const hs = new THREE.Mesh(new THREE.BoxGeometry(.18, .07, .03), new THREE.MeshBasicMaterial({ color: NE[k + 1] })); hs.position.set(.03, h + .06, .03); b.add(hs);
+      for (let q = 0; q < 3; q++) b.add(at(new THREE.Mesh(new THREE.BoxGeometry(.05, .04, .01), new THREE.MeshBasicMaterial({ color: 0xFFF3C4 })), .06, .12 + q * .12, .101));
+      b.rotation.y = .7; b.scale.setScalar(1.3); g.add(at(b, bx, y, bz)); signs.push([vs, hs, k]); });
+    // 달리는 사람 간판 (도톤보리 러닝맨 느낌 · 로고 · 글자 없이): 파란 하늘 · 속도선 · 트랙 · 결승 테이프를 끊으며 두 팔 번쩍 든 웃는 러너 (지도와 같은 굵은 외곽선) · 둘레 전구가 반짝여요
+    { const bb = new THREE.Group(), [bx, bz] = P(-.58, .4);
+      bb.add(at(M3(new THREE.BoxGeometry(.3, .5, .2), 0x5A5466, .01), 0, .25, 0));
+      const art = canvasTex(256, 320, (g, W, H) => { const INKC = '#1E1A2B', SKIN = '#FFD2AE';
+          // 하늘 · 속도선 · 트랙 · 결승 테이프
+          const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#1F78DA'); sky.addColorStop(.7, '#7CCBFF'); sky.addColorStop(1, '#BDE6FF'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+          g.fillStyle = 'rgba(255,255,255,.22)'; [[40, 70, 70], [30, 120, 54], [46, 176, 62]].forEach(([x, y, l]) => { g.beginPath(); g.roundRect(x - l, y, l, 7, 4); g.fill(); });
+          g.fillStyle = '#E7724A'; g.beginPath(); g.moveTo(0, H * .8); g.quadraticCurveTo(W / 2, H * .74, W, H * .8); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+          g.strokeStyle = '#FFFFFF'; g.lineWidth = 4; [.84, .9, .96].forEach((y) => { g.beginPath(); g.moveTo(0, H * y); g.quadraticCurveTo(W / 2, H * (y - .05), W, H * y); g.stroke(); });
+          g.save(); g.translate(W * .52, H * .5);
+          const limb = (pts, w, c) => { g.strokeStyle = INKC; g.lineWidth = w + 7; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(...pts[0]); g.quadraticCurveTo(...pts[1], ...pts[2]); g.stroke(); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(...pts[0]); g.quadraticCurveTo(...pts[1], ...pts[2]); g.stroke(); };
+          const blob = (x, y, rx, ry, c, rot = 0) => { g.fillStyle = INKC; g.beginPath(); g.ellipse(x, y, rx + 3.5, ry + 3.5, rot, 0, TAU); g.fill(); g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); g.fill(); };
+          // 뒷다리 (뒤로 차올림) · 앞다리 (무릎 올림)
+          limb([[-6, 34], [-30, 62], [-58, 70]], 15, SKIN); blob(-64, 70, 11, 7, '#E8513F', .3);
+          limb([[8, 34], [44, 36], [36, 78]], 15, SKIN); blob(42, 84, 12, 7, '#E8513F', .1);
+          // 결승 테이프 (몸 앞을 지나요)
+          g.restore(); g.strokeStyle = '#FF4D6D'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, H * .53); g.quadraticCurveTo(W * .5, H * .58, W, H * .5); g.stroke(); g.save(); g.translate(W * .52, H * .5);
+          // 팔 (V 로 번쩍)
+          limb([[-14, -28], [-40, -46], [-50, -84]], 13, SKIN); blob(-51, -90, 9, 9, SKIN);
+          limb([[14, -28], [42, -46], [50, -84]], 13, SKIN); blob(51, -90, 9, 9, SKIN);
+          // 몸: 하얀 셔츠 (빨간 띠) · 빨간 바지
+          g.fillStyle = INKC; g.beginPath(); g.roundRect(-26, -38, 52, 78, 20); g.fill();
+          g.fillStyle = '#E8513F'; g.beginPath(); g.roundRect(-22, 10, 44, 26, 12); g.fill();
+          g.fillStyle = '#FFFFFF'; g.beginPath(); g.roundRect(-22, -34, 44, 46, 16); g.fill();
+          g.fillStyle = '#E8513F'; g.fillRect(-22, -12, 44, 7);
+          // 얼굴: 웃는 눈 · 큰 입 · 볼
+          blob(0, -62, 23, 22, SKIN);
+          g.fillStyle = '#2B1E16'; g.beginPath(); g.arc(0, -66, 23, Math.PI * 1.08, Math.PI * 1.92); g.closePath(); g.fill(); g.beginPath(); g.ellipse(-14, -78, 9, 6, -.4, 0, TAU); g.fill();
+          g.strokeStyle = INKC; g.lineWidth = 3.5; g.lineCap = 'round'; [-9, 9].forEach((x) => { g.beginPath(); g.arc(x, -60, 4.5, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); });
+          g.fillStyle = INKC; g.beginPath(); g.moveTo(-8, -52); g.quadraticCurveTo(0, -40, 8, -52); g.closePath(); g.fill();
+          g.fillStyle = 'rgba(255,120,140,.55)'; [-15, 15].forEach((x) => { g.beginPath(); g.ellipse(x, -52, 5, 3.5, 0, 0, TAU); g.fill(); });
+          g.restore();
+          // 반짝이 · 테두리
+          g.fillStyle = '#FFF3A0'; [[34, 40], [214, 60], [222, 150]].forEach(([x, y]) => sparkle(g, x, y, 9, '#FFF3A0'));
+          g.strokeStyle = '#FFFFFF'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10); });
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(.42, .52), new THREE.MeshBasicMaterial({ map: art })); board.position.set(0, .78, .105); bb.add(board);
+      bb.add(at(M3(new THREE.BoxGeometry(.46, .56, .03), 0x2A2346, .008), 0, .78, .085));
+      const bulbs = []; for (let k = 0; k < 18; k++) { const u = k / 18, per = 2 * (.44 + .54), d = u * per, p = d < .44 ? [-.22 + d, .51] : d < .98 ? [.22, .51 - (d - .44)] : d < 1.42 ? [.22 - (d - .98), -.03] : [-.22, -.03 + (d - 1.42)];
+        const b = new THREE.Mesh(new THREE.SphereGeometry(.014, 6, 4), new THREE.MeshBasicMaterial({ color: 0xFFE27A })); b.position.set(p[0], .52 + p[1], .11); bb.add(b); bulbs.push(b); }
+      A.push((t) => { const on = Math.floor(t * 3) % 2; bulbs.forEach((b, k) => b.material.color.setHex((k + on) % 2 ? 0xFFE27A : 0xFFFFFF)); });
+      bb.rotation.y = .7; bb.scale.setScalar(1.5); g.add(at(bb, bx, y, bz)); }
+    A.push((t) => signs.forEach(([vs, hs, k]) => { vs.visible = Math.floor(t * 2 + k) % 5 !== 0; hs.material.color.setHex(NE[(Math.floor(t * .7) + k + 1) % NE.length]); }));
+    // 복어 등 (가시 · 동그란 눈) — 둑 위에 매달려 흔들려요
+    { const [px, pz] = P(-.05, .45), pf = new THREE.Group(), pb = sph(.09, 0xFFE9B0, .01); pf.add(pb); for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, sp = M3(new THREE.ConeGeometry(.012, .05, 4), 0xF2B84A, 0); sp.position.set(Math.cos(a) * .09, Math.sin(a) * .09 * .6, Math.sin(a) * .04); sp.rotation.z = a - Math.PI / 2; pf.add(sp); }
+      [-1, 1].forEach((k) => pf.add(at(sph(.015, 0x1E1A2B, 0), .06, .03, k * .045))); pf.rotation.y = .7 + Math.PI / 2; pf.position.set(px, y + .45, pz); g.add(pf); g.add(at(M3(new THREE.CylinderGeometry(.008, .008, .36, 4), 0x3A3550, 0), px, y + .18, pz)); A.push((t) => { pf.rotation.z = Math.sin(t * 1.6) * .15; }); }
+    // 문어 타코야키 가게 (뒤 오른쪽)
+    const tko = new THREE.Group(); tko.add(at(M3(new THREE.BoxGeometry(.4, .28, .28), 0xFFF3E0, .015), 0, .14, 0)); tko.add(at(tmesh(new THREE.BoxGeometry(.48, .08, .36), stripeTex('#E8505B', '#FFFFFF', 6), .012), 0, .34, .04));
+    const oc = new THREE.Group(); oc.add(at(sph(.13, 0xE8505B, .015), 0, 0, 0)); [-1, 1].forEach((k) => oc.add(at(sph(.025, 0xFFFFFF, 0), k * .05, .02, .11)));
+    for (let k = 0; k < 5; k++) { const a = k / 5 * TAU, tn = M3(new THREE.CapsuleGeometry(.025, .12, 3, 6), 0xE8505B, .01); tn.position.set(Math.cos(a) * .1, -.12, Math.sin(a) * .1); tn.rotation.z = Math.cos(a) * .6; tn.rotation.x = -Math.sin(a) * .6; oc.add(tn); }
+    oc.position.set(0, .62, 0); tko.add(oc); A.push((t) => { oc.position.y = .62 + Math.sin(t * 2) * .04; oc.rotation.y = Math.sin(t * .8) * .4; }); tko.rotation.y = .7; { const [ox, oz] = P(.62, -.3); g.add(at(tko, ox, y, oz)); }
+    { const [tx2, tz2] = P(.75, .2); const pk = flat(new THREE.CircleGeometry(.16, 18), 0x7CCB62, 1); pk.position.set(tx2, y + .004, tz2); g.add(pk); g.add(at(sph(.08, 0x6DBE6A, .012), tx2, y + .06, tz2)); } }
+  if (lv === 2) { // 교토: 오층탑 · 후시미이나리 도리이 길 · 단풍나무 · 모래 정원 · 떨어지는 단풍잎
+    const pg = new THREE.Group(); pg.add(at(M3(new THREE.BoxGeometry(.42, .06, .42), 0xD9D4CB, .012), 0, .03, 0)); let yy = .06;
+    for (let k = 0; k < 5; k++) { const w = .3 - k * .03; pg.add(at(M3(new THREE.BoxGeometry(w, .16, w), 0x9E5A3C, .012), 0, yy + .08, 0)); yy += .16; pg.add(at(jpRoof(w * 1.9, w * 1.9, .09, 0x4A4045), 0, yy + .03, 0)); yy += .05; }
+    pg.add(at(M3(new THREE.CylinderGeometry(.012, .02, .36, 6), 0xC9A24A, 0), 0, yy + .18, 0)); for (let k = 0; k < 4; k++) pg.add(at(M3(new THREE.TorusGeometry(.03, .008, 4, 10), 0xC9A24A, 0), 0, yy + .08 + k * .06, 0).rotateX(Math.PI / 2)); pg.rotation.y = .7; g.add(at(pg, -.42, y, -.38));
+    for (let k = 0; k < 5; k++) { const u = k / 4, t = jpTorii(.9); t.rotation.y = .7 + .9; g.add(at(t, -.85 + u * .7, y, .05 + u * .52)); }
+    jpMaple(g, .42, y, -.55, 1.05); jpMaple(g, .68, y, -.12, .75);
+    // 모래 정원 (가레산스이): 돌 하나 둘레로 갈퀴 자국 고리 · 이끼 섬
+    { const gx = .12, gz = .42, gd = flat(new THREE.CircleGeometry(.34, 28), 0xF3EBD8, 1); gd.position.set(gx, y + .004, gz); g.add(gd); g.add(at(sph(.09, 0x8C8A86, .012), gx, y + .04, gz)); for (let k = 1; k <= 3; k++) { const rg = flat(new THREE.RingGeometry(.1 + k * .07, .115 + k * .07, 28), 0xC9BFAE, 1); rg.position.set(gx, y + .006, gz); g.add(rg); }
+      [[-.62, .55, .16], [.6, .38, .12], [-.15, -.85, .14]].forEach(([x, z, r]) => { const m = flat(new THREE.CircleGeometry(r, 16), 0x8FBF6A, 1); m.position.set(x, y + .006, z); g.add(m); g.add(at(sph(r * .45, 0x7FB25E, .01), x, y + .03, z)); }); }
+    const pt = []; for (let k = 0; k < 12; k++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.06, .05), new THREE.MeshBasicMaterial({ color: [0xE8553A, 0xF08A3C, 0xF2C230][k % 3], side: THREE.DoubleSide, transparent: true })); m.userData = { x: (rnd() - .5) * 1.8, z: (rnd() - .5) * 1.4, ph: rnd() }; g.add(m); pt.push(m); }
+    A.push((t) => pt.forEach((m) => { const u = m.userData, q = (t * .16 + u.ph) % 1; m.position.set(u.x + Math.sin(t * 1.2 + u.ph * 9) * .25, y + 1.8 - q * 1.9, u.z + q * .3); m.rotation.set(t * 2 + u.ph * 5, t * 1.5, 0); m.material.opacity = q > .85 ? (1 - q) * 6.6 : 1; })); }
+  if (lv === 3) { // 도쿄: 도쿄 타워 (빨강 · 하양 띠) · 빌딩 · 꼭대기 불빛
+    const tw = new THREE.Group(), RW = (n) => stripeTex('#E8503A', '#FFFFFF', n, false);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const lg = tmesh(new THREE.CylinderGeometry(.025, .04, .62, 5), RW(2), .01); lg.position.set(a * .17, .29, b * .17); lg.rotation.z = -a * .28; lg.rotation.x = b * .28; tw.add(lg); });
+    const b1 = tmesh(new THREE.CylinderGeometry(.11, .2, .7, 4), RW(4), .015); b1.rotation.y = Math.PI / 4; tw.add(at(b1, 0, .9, 0)); tw.add(at(M3(new THREE.BoxGeometry(.3, .09, .3), 0xFFFFFF, .012), 0, 1.27, 0));
+    const b2 = tmesh(new THREE.CylinderGeometry(.04, .11, .55, 4), RW(4), .012); b2.rotation.y = Math.PI / 4; tw.add(at(b2, 0, 1.59, 0)); tw.add(at(M3(new THREE.BoxGeometry(.14, .06, .14), 0xFFFFFF, .01), 0, 1.84, 0)); tw.add(at(M3(new THREE.CylinderGeometry(.01, .025, .4, 5), 0xE8503A, 0), 0, 2.06, 0));
+    const tl = new THREE.Mesh(new THREE.SphereGeometry(.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0xFFE27A })); tl.position.y = 2.28; tw.add(tl); A.push((t) => { tl.scale.setScalar(.7 + (Math.sin(t * 4) * .5 + .5) * .6); }); g.add(at(tw, -.4, y, -.4));
+    [[.38, -.55, .3, .75, 0xCFE7F5, 0x3F5BA9], [.7, -.2, .26, .5, 0xF7C9D2, 0xD0798E], [.08, -.8, .24, .55, 0xFFE7A8, 0xE8A93C], [-.85, .2, .22, .4, 0xE9E2F8, 0x8E6CF0]].forEach(([x, z, w, h, c, r]) => { const b = building(x, y, z, w, h, w, c, r, 0xFFF3C4, .2); b.scale.setScalar(1); g.add(b); });
+    // 작은 공원 두 곳
+    [[.55, .2, .2], [-.8, -.35, .16]].forEach(([x, z, r]) => { const pk = flat(new THREE.CircleGeometry(r, 18), 0x7CCB62, 1); pk.position.set(x, y + .004, z); g.add(pk); });
+    // 시부야 같은 횡단보도 (하얀 줄) · 가로수
+    for (let k = 0; k < 6; k++) { const st = flat(new THREE.PlaneGeometry(.06, .36), 0xFFFFFF, .95); st.rotation.z = .7; st.position.set(-.15 + Math.cos(.7) * (k - 2.5) * .1, y + .006, .45 - Math.sin(.7) * (k - 2.5) * .1); g.add(st); }
+    for (let k = 0; k < 6; k++) { const st = flat(new THREE.PlaneGeometry(.06, .36), 0xFFFFFF, .95); st.rotation.z = .7 + Math.PI / 2; st.position.set(-.55 + Math.sin(.7) * (k - 2.5) * .1, y + .006, .05 + Math.cos(.7) * (k - 2.5) * .1); g.add(st); }
+    [[.55, .2], [-.85, -.3], [.2, .75]].forEach(([x, z]) => { g.add(at(M3(new THREE.CylinderGeometry(.02, .025, .16, 6), 0x7A5440, 0), x, y + .08, z)); g.add(at(sph(.09, 0x6DBE6A, .012), x, y + .2, z)); }); }
+  if (lv === 4) { // 홋카이도 삿포로: 시계탑 · 눈사람 · 눈 덮인 전나무 · 눈 내림
+    const ct = new THREE.Group(); ct.add(at(M3(new THREE.BoxGeometry(.6, .34, .38), 0xF7F4EE, .015), 0, .17, 0)); ct.add(at(jpRoof(.86, .56, .2, 0xC8433A), 0, .44, 0));
+    for (let k = 0; k < 3; k++) ct.add(at(M3(new THREE.BoxGeometry(.08, .12, .01), 0x7FA7E8, 0), -.18 + k * .18, .18, .195));
+    ct.add(at(M3(new THREE.BoxGeometry(.2, .32, .2), 0xF7F4EE, .012), 0, .66, 0)); const cf = new THREE.Mesh(new THREE.CircleGeometry(.075, 20), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (c, W) => { c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(64, 64, 60, 0, 7); c.fill(); c.lineWidth = 8; c.strokeStyle = '#1E1A2B'; c.stroke(); c.lineCap = 'round'; c.beginPath(); c.moveTo(64, 64); c.lineTo(64, 26); c.moveTo(64, 64); c.lineTo(90, 72); c.stroke(); }) }));
+    cf.position.set(0, .7, .102); ct.add(cf); ct.add(at(jpRoof(.3, .3, .2, 0xC8433A), 0, .92, 0)); ct.add(at(M3(new THREE.CylinderGeometry(.008, .008, .2, 4), 0x1E1A2B, 0), 0, 1.1, 0)); ct.add(at(sph(.025, 0xE8505B, 0), 0, 1.2, 0)); ct.rotation.y = .7; g.add(at(ct, -.38, y, -.4));
+    const sm = new THREE.Group(); sm.add(at(sph(.16, 0xFFFFFF, .015), 0, .14, 0)); sm.add(at(sph(.11, 0xFFFFFF, .015), 0, .36, 0)); [-1, 1].forEach((k) => sm.add(at(sph(.016, 0x1E1A2B, 0), k * .04, .39, .1))); const ns = M3(new THREE.ConeGeometry(.022, .1, 6), 0xFF8A3D, 0); ns.rotation.x = Math.PI / 2; sm.add(at(ns, 0, .36, .14)); sm.add(at(M3(new THREE.TorusGeometry(.085, .025, 6, 14), 0xE8505B, .01), 0, .28, 0).rotateX(Math.PI / 2)); sm.rotation.y = .7; g.add(at(sm, .38, y, -.5));
+    jpPine(g, .1, y, -.85, 1); jpPine(g, -.88, y, .15, .85); jpPine(g, .7, y, -.05, .7);
+    const sn = []; for (let k = 0; k < 18; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.022, 6, 4), new THREE.MeshBasicMaterial({ color: 0xFFFFFF })); m.userData = { x: (rnd() - .5) * 2, z: (rnd() - .5) * 1.6, ph: rnd() }; g.add(m); sn.push(m); }
+    A.push((t) => sn.forEach((m) => { const u = m.userData, q = (t * .14 + u.ph) % 1; m.position.set(u.x + Math.sin(t * .9 + u.ph * 9) * .12, y + 2.0 - q * 2.0, u.z); })); }
+  if (A.length) S.ticks.push((t) => A.forEach((f) => f(t))); }
+// ---------- 일본 맵 배경 (한 장 그림 · 마쓰리 밤): 남보라 밤하늘 · 달 · 별 · 제등 줄 · 불꽃 · 달빛 후지산 · 겹산(오층탑 · 소나무 · 도리이) · 구름 바다 (구름은 3D) ----------
+// 산 줄기 실루엣 (봉우리 목록 [x, y] · 아래는 바닥까지)
+// 은은한 테두리 빛: 같은 선을 넓고 옅게 → 좁고 진하게 여러 번 그어요 (산 경계가 빛을 받아 은은하게 빛나요)
+function jpRim(g, path, rgb, k = 1) { if (!rgb) return; [[16, .06], [8, .12], [3.5, .3], [1.5, .5]].forEach(([w, a]) => { g.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a * k})`; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); path(); g.stroke(); }); }
+function jpRidge(g, W, H, pts, col, y1, rim) { const top = () => pts.forEach(([x, y], k) => { if (!k) g.moveTo(x * W, y * H); else { const [px, py] = pts[k - 1]; g.quadraticCurveTo((px + x) / 2 * W, Math.min(py, y) * H + 18, x * W, y * H); } });
+  g.beginPath(); g.moveTo(-10, y1); pts.forEach(([x, y], k) => { if (!k) g.lineTo(x * W, y * H); else { const [px, py] = pts[k - 1]; g.quadraticCurveTo((px + x) / 2 * W, Math.min(py, y) * H + 18, x * W, y * H); } }); g.lineTo(W + 10, y1); g.lineTo(W + 10, H); g.lineTo(-10, H); g.closePath(); g.fillStyle = col; g.fill(); if (rim) jpRim(g, top, rim[0], rim[1]); }
+// 소나무 실루엣 (층층이 납작한 잎 덩어리)
+function jpPineSil(g, x, y, s, col) { g.fillStyle = col; g.fillRect(x - 2 * s, y - 34 * s, 4 * s, 34 * s);
+  [[-14, -30, 16], [10, -40, 14], [-4, -50, 12], [16, -24, 10]].forEach(([dx, dy, r]) => { g.beginPath(); g.ellipse(x + dx * s, y + dy * s, r * s * 1.4, r * s * .55, 0, 0, TAU); g.fill(); }); }
+// 오층탑 실루엣 (붉은 지붕 · 진한 몸)
+function jpPagodaSil(g, x, y, s) { for (let k = 0; k < 5; k++) { const w = (30 - k * 4) * s, yy = y - k * 15 * s; g.fillStyle = '#7A3E3A'; g.fillRect(x - w * .35, yy - 12 * s, w * .7, 12 * s);
+    g.fillStyle = '#B8433A'; g.beginPath(); g.moveTo(x - w, yy - 10 * s); g.quadraticCurveTo(x, yy - 18 * s, x + w, yy - 10 * s); g.lineTo(x + w * .6, yy - 16 * s); g.lineTo(x - w * .6, yy - 16 * s); g.closePath(); g.fill(); }
+  g.fillStyle = '#C9A24A'; g.fillRect(x - 1.5 * s, y - 100 * s, 3 * s, 26 * s); }
+// 제등 줄: 늘어진 줄에 붉은 · 주황 종이 등불 (번진 불빛 · 검은 위아래 테 · 세로 살)
+// lit = 1 이면 불을 환하게 켠 등 (번진 빛 크게 · 밝은 몸통 · 속불)
+function jpLanternLine(g, x0, y0, x1, y1, sag, n, s = 1, lit = 0) { g.strokeStyle = '#2A2346'; g.lineWidth = 2.5 * s; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag * 2, x1, y1); g.stroke();
+  for (let k = 1; k <= n; k++) { const u = k / (n + 1), x = (1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * (x0 + x1) / 2 + u * u * x1, y = (1 - u) * (1 - u) * y0 + 2 * u * (1 - u) * ((y0 + y1) / 2 + sag * 2) + u * u * y1 + 14 * s;
+    const gr = 46 * s * (1 + .7 * lit), gl = g.createRadialGradient(x, y, 4, x, y, gr); gl.addColorStop(0, `rgba(255,${170 + 30 * lit},110,${.55 + .35 * lit})`); gl.addColorStop(1, 'rgba(255,140,100,0)'); g.fillStyle = gl; g.fillRect(x - gr, y - gr, gr * 2, gr * 2);
+    g.fillStyle = lit ? (k % 3 === 1 ? '#FFB45A' : '#FF7A4A') : (k % 3 === 1 ? '#F08A3C' : '#E2473A'); g.beginPath(); g.ellipse(x, y, 13 * s, 16 * s, 0, 0, TAU); g.fill();
+    g.fillStyle = lit ? 'rgba(255,246,200,.85)' : 'rgba(255,230,170,.55)'; g.beginPath(); g.ellipse(x - 3 * s * (1 - lit), y - 2 * s * (1 - lit), (5 + 4 * lit) * s, (10 + 2 * lit) * s, 0, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(120,30,30,.45)'; g.lineWidth = 1.2 * s; for (let q = -1; q <= 1; q++) { g.beginPath(); g.ellipse(x, y, 13 * s * (1 - Math.abs(q) * .45), 16 * s, 0, 0, TAU); g.stroke(); }
+    g.fillStyle = '#1E1A2B'; g.fillRect(x - 7 * s, y - 19 * s, 14 * s, 4 * s); g.fillRect(x - 7 * s, y + 15 * s, 14 * s, 4 * s); } }
+// 그려 둔 불꽃 (방사형 점선 · 가운데 빛)
+function jpFireworkPaint(g, x, y, r, col) { const gl = g.createRadialGradient(x, y, 2, x, y, r * 1.2); gl.addColorStop(0, 'rgba(255,240,220,.35)'); gl.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = gl; g.fillRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
+  g.fillStyle = col; for (let k = 0; k < 24; k++) { const a = k / 24 * TAU; for (let q = 3; q <= 7; q++) { const d = r * q / 7; g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, (q === 7 ? 2.6 : 1.6), 0, TAU); g.fill(); } } }
+// 후지산 눈 모자: 산 경사를 따라 내려오다 골짜기마다 길고 짧게 흘러내린 눈 (끝이 둥글어요)
+// 달이 왼쪽에 있어서 왼쪽은 하얗게 빛나고 오른쪽은 푸른 그늘 · 골짜기 그늘 줄 · 능선 빛 · 아래로 이어진 눈 줄기
+function jpFujiSnow(g, W, fx, fy, fb, fw) { const q = (t, x0, cx, x1) => (1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * cx + t * t * x1;
+  const cy = fb - (fb - fy) * .35, L = (t) => [q(t, fx - W * .05, fx - fw * .32, fx - fw), q(t, fy, cy, fb)], R = (t) => [q(t, fx + W * .05, fx + fw * .32, fx + fw), q(t, fy, cy, fb)];
+  const T = .27, [lx, ly] = L(T), [rx] = R(T), N = 13, DRIP = [30, 10, 22, 7, 42, 14, 9, 26, 12, 36, 8, 20, 11];
+  const snow = g.createLinearGradient(lx, 0, rx, 0); snow.addColorStop(0, '#FFFFFF'); snow.addColorStop(.45, '#EEF3FF'); snow.addColorStop(.62, '#C7D1F4'); snow.addColorStop(1, '#A9B5E6'); g.fillStyle = snow;
+  g.beginPath(); g.moveTo(...L(0)); for (let k = 1; k <= 8; k++) g.lineTo(...L(T * k / 8));
+  for (let k = 0; k < N; k++) { const x0 = lx + (rx - lx) * k / N, x1 = lx + (rx - lx) * (k + 1) / N, xm = (x0 + x1) / 2, d = DRIP[k] * (1 - Math.abs(k / (N - 1) - .5) * .5), w = (x1 - x0) * .5;
+    g.quadraticCurveTo(x0 + w * .2, ly + d * .55, xm - w * .35, ly + d * .92); g.quadraticCurveTo(xm, ly + d * 1.08, xm + w * .35, ly + d * .92); g.quadraticCurveTo(x1 - w * .2, ly + d * .55, x1, ly); }
+  for (let k = 8; k >= 0; k--) g.lineTo(...R(T * k / 8)); g.closePath(); g.fill();
+  // 골짜기 그늘 (오른쪽일수록 진하게) · 능선 빛 (왼쪽)
+  for (let k = 1; k < N; k += 2) { const u = k / N, xm = lx + (rx - lx) * (k + .5) / N, d = DRIP[k] * .9, a = .12 + u * .3;
+    g.fillStyle = `rgba(140,152,214,${a})`; g.beginPath(); g.moveTo(fx + (u - .5) * W * .03, fy + 6); g.quadraticCurveTo(xm - 6, ly - 10, xm - 3, ly + d * .7); g.lineTo(xm + 3, ly + d * .7); g.quadraticCurveTo(xm + 4, ly - 14, fx + (u - .5) * W * .03 + 4, fy + 6); g.closePath(); g.fill(); }
+  g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.lineCap = 'round'; for (let k = 0; k < 3; k++) { const xm = lx + (rx - lx) * (k * 2 + .5) / N * .9; g.beginPath(); g.moveTo(fx - W * .03 + k * 3, fy + 4); g.quadraticCurveTo(xm + 10, ly - 20, xm, ly + 12); g.stroke(); }
+  // 꼭대기: 분화구 테두리 빛
+  g.fillStyle = '#FFFFFF'; g.beginPath(); g.ellipse(fx - W * .01, fy + 2, W * .045, 4, 0, 0, TAU); g.fill();
+  // 아래로 이어진 가는 눈 줄기 (흘러내린 끝에서)
+  [[4, .7], [9, .6]].forEach(([k, s]) => { const xm = lx + (rx - lx) * (k + .5) / N, y0 = ly + DRIP[k] * .8, len = 40 * s; g.fillStyle = k > 6 ? 'rgba(170,182,232,.55)' : 'rgba(236,242,255,.6)';
+    g.beginPath(); g.moveTo(xm - 3, y0); g.quadraticCurveTo(xm - 2 + (k - 6) * .8, y0 + len * .6, xm + (k - 6) * 1.6, y0 + len); g.quadraticCurveTo(xm + 2 + (k - 6) * .8, y0 + len * .6, xm + 3, y0); g.closePath(); g.fill(); }); }
+// 혜성 꼬리 (신카이 감독 영화 같은 하늘 느낌 · 직접 그린 것): 오른쪽 위에서 왼쪽 아래로 · 청록 → 흰색 → 분홍 빛 띠 · 두 갈래로 갈라지고 붉은 조각이 빛나요 · 갈라진 자리 십자 빛
+function jpComet(g, W, H, a = 1) { const streak = (x0, y0, x1, y1, ws) => { ws.forEach(([w, al]) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, `rgba(120,226,255,${al * a * .2})`); gr.addColorStop(.45, `rgba(170,240,255,${al * a})`); gr.addColorStop(.8, `rgba(255,255,255,${al * a})`); gr.addColorStop(1, `rgba(255,140,210,${al * a})`);
+      g.strokeStyle = gr; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2 + 18, (y0 + y1) / 2 - 10, x1, y1); g.stroke(); }); };
+  const sx = W * .44, sy = H * .17;
+  streak(W * .8, -H * .05, sx, sy, [[30, .08], [16, .16], [8, .4], [3, .95]]);
+  streak(sx, sy, W * .22, H * .38, [[18, .1], [9, .28], [4, .7], [1.8, 1]]);
+  streak(sx, sy, W * .31, H * .35, [[10, .1], [5, .3], [2, .8]]);
+  const fx = W * .31, fy = H * .35, fr = g.createRadialGradient(fx, fy, 1, fx, fy, 16); fr.addColorStop(0, `rgba(255,170,170,${a})`); fr.addColorStop(.4, `rgba(255,80,110,${.6 * a})`); fr.addColorStop(1, 'rgba(255,80,110,0)'); g.fillStyle = fr; g.beginPath(); g.arc(fx, fy, 16, 0, TAU); g.fill();
+  g.fillStyle = `rgba(255,255,255,${.7 * a})`; [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([dx, dy]) => { g.beginPath(); g.moveTo(sx + dy * 2, sy + dx * 2); g.lineTo(sx + dx * (dx ? 70 : 3) , sy + dy * (dy ? 70 : 3)); g.lineTo(sx - dy * 2, sy - dx * 2); g.closePath(); g.fill(); });
+  const fl = g.createRadialGradient(sx, sy, 0, sx, sy, 22); fl.addColorStop(0, `rgba(255,255,255,${.9 * a})`); fl.addColorStop(1, 'rgba(255,220,240,0)'); g.fillStyle = fl; g.beginPath(); g.arc(sx, sy, 22, 0, TAU); g.fill(); }
+// 은하수: 비스듬한 옅은 빛 띠 + 촘촘한 작은 별
+function jpMilkyWay(g, W, H, a) { g.save(); g.translate(W * .5, H * .2); g.rotate(-.5); const band = g.createLinearGradient(0, -60, 0, 60); band.addColorStop(0, 'rgba(180,200,255,0)'); band.addColorStop(.5, `rgba(190,210,255,${.22 * a})`); band.addColorStop(1, 'rgba(180,200,255,0)'); g.fillStyle = band; g.fillRect(-W, -60, W * 2, 120);
+  for (let k = 0; k < 260; k++) { const x = (rnd() - .5) * W * 2, y = (rnd() + rnd() - 1) * 55; g.fillStyle = `rgba(235,242,255,${(.3 + rnd() * .6) * a})`; g.beginPath(); g.arc(x, y, .6 + rnd() * 1.2, 0, TAU); g.fill(); } g.restore(); }
+// 낮 뭉게구름 (높이 솟은 적운): 위는 햇빛에 하얗게 · 아래는 푸른 그늘
+function jpCumulus(g, x, y, w, h) { const B = [[0, 0, .3], [.22, -.12, .26], [.42, -.3, .28], [.58, -.12, .24], [.78, 0, .22], [.36, -.5, .22], [.5, -.62, .18], [.2, -.32, .2], [.66, -.36, .2]];
+  B.forEach(([bx, by, r]) => { g.fillStyle = 'rgba(176,198,230,.95)'; g.beginPath(); g.arc(x + bx * w, y + by * h + r * w * .18, r * w, 0, TAU); g.fill(); });
+  B.forEach(([bx, by, r]) => { const cx = x + bx * w - r * w * .12, cy = y + by * h - r * w * .12, gr = g.createRadialGradient(cx - r * w * .3, cy - r * w * .35, 0, cx, cy, r * w); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(.7, '#F4F8FF'); gr.addColorStop(1, '#DCE8F8'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r * w * .92, 0, TAU); g.fill(); });
+  g.fillStyle = 'rgba(176,198,230,.9)'; g.fillRect(x - w * .1, y + h * .02, w * 1.0, h * .06); }
+// 마쓰리 밤: 남보라 밤하늘 · 둥근 달 · 별 · 달빛 후지산 · 불 켜진 오층탑 · 제등 줄 · 그려 둔 불꽃 · 밤 구름 · 구름 바다 · 안개
+// 시간대별 하늘 · 조명 (일본 맵). under = 아래에서 올라오는 따뜻한 빛 [r, g, b, 세기] · lanterns = 'none'(등불 줄 없음) | 'lit'(환하게) · stars = 별을 더 많이 (그림 별 + 반짝이는 3D 별) · noRim = 산 경계 빛 끄기. 기본은 evening(저녁 7시 반). day = 낮(달 대신 해 · 별 · 불꽃 · 반딧불 없음). 개발 중 비교: globalThis.__jpMood = 'dawn' 등으로 바꾸고 지도를 다시 만들어요
+const JP_MOODS = {
+  morning: { day: true, cumulus: true, sky: ['#5FA8E8', '#7CBDF0', '#A6D3F6', '#CFE6F8', '#E6F0F8', '#EEF3F8'], glow: .55, ridge: ['#8FA8D8', '#A6BCE2', '#BCCDEA'], fuji: ['#5A80C8', '#7A9AD6', '#A8BDE4'], sea: ['rgba(230,240,250,0)', 'rgba(240,246,252,.92)', '#F4F8FC'], bank: [['rgba(244,248,253,.9)', 'rgba(196,212,234,.5)'], ['rgba(248,251,254,.92)', 'rgba(204,218,238,.5)'], ['rgba(252,253,255,.96)', 'rgba(212,224,240,.5)']], hemi: [0xFFFFFF, 0xC9D6E6, 2.2], dir: [0xFFF6E8, 2.2], cloud: [0xFFFFFF, 0xC8D8EE, .25], fog: 0xF2F6FC },
+  noon: { day: true, cumulus: true, sky: ['#3E8EE0', '#5EA6EC', '#86C0F2', '#B4D9F6', '#D6EAF8', '#E6F1FA'], glow: .6, ridge: ['#7F9FD6', '#98B4E0', '#B2C8E8'], fuji: ['#4A74C4', '#6C90D2', '#9DB6E2'], sea: ['rgba(236,244,252,0)', 'rgba(246,250,254,.95)', '#FAFCFE'], bank: [['rgba(248,251,254,.92)', 'rgba(200,216,238,.5)'], ['rgba(250,252,255,.94)', 'rgba(208,222,240,.5)'], ['rgba(253,254,255,.97)', 'rgba(216,228,244,.5)']], hemi: [0xFFFFFF, 0xD2DEEC, 2.4], dir: [0xFFFFF4, 2.4], cloud: [0xFFFFFF, 0xD6E4F4, .3], fog: 0xF6F9FD },
+  dawn: { sky: ['#24306A', '#41569A', '#7F95CC', '#D9B8D4', '#EBD3DF', '#DCD6EE'], glow: .4, ridge: ['#6070A8', '#7A86BA', '#9AA2CC'], fuji: ['#3E58A0', '#5E74B6', '#9A9ECC'], sea: ['rgba(190,196,232,0)', 'rgba(206,210,240,.9)', '#CCD0EE'], bank: [['rgba(214,214,242,.85)', 'rgba(150,156,204,.5)'], ['rgba(226,226,246,.9)', 'rgba(162,168,212,.5)'], ['rgba(236,236,250,.95)', 'rgba(172,176,218,.5)']], hemi: [0xE4EAFF, 0x98A2CC, 1.9], dir: [0xFFE4E0, 1.7], cloud: [0xE6E8FA, 0x8A94C8, .42], fog: 0xC9CEEE },
+  sunset: { under: [255, 176, 104, .45], lanterns: 'none', stars: 1, sky: ['#302E74', '#5E509E', '#BE80B0', '#F4A98A', '#F6C3A2', '#E7B9C2'], glow: .42, ridge: ['#8A6FA8', '#A67FAE', '#C59BB8'], fuji: ['#5A5CA8', '#7C70B6', '#C08FB4'], sea: ['rgba(236,178,170,0)', 'rgba(244,196,188,.9)', '#E9C2CC'], bank: [['rgba(246,206,200,.85)', 'rgba(204,150,168,.5)'], ['rgba(250,220,212,.9)', 'rgba(214,166,182,.5)'], ['rgba(252,232,226,.95)', 'rgba(222,178,192,.5)']], hemi: [0xFFE6D8, 0xC79CA8, 2.0], dir: [0xFFD2A6, 2.0], cloud: [0xF7DDE2, 0xC98AA0, .4], fog: 0xF0CFD4 },
+  evening: { milky: .35, sky: ['#13235A', '#25408A', '#4B5FA8', '#9C78B8', '#E8A0B4', '#F4C0B8'], glow: .6, ridge: ['#4A4E8E', '#6A5E9E', '#8C74AA'], fuji: ['#2E4690', '#4A5CA4', '#8E78B0'], sea: ['rgba(200,160,200,0)', 'rgba(220,178,210,.9)', '#D8B4D4'], bank: [['rgba(226,190,220,.85)', 'rgba(160,126,180,.5)'], ['rgba(236,204,228,.9)', 'rgba(172,138,190,.5)'], ['rgba(244,218,236,.95)', 'rgba(182,150,198,.5)']], hemi: [0xF0E0FA, 0xA08CC0, 1.85], dir: [0xFFE0CC, 1.8], cloud: [0xEADCF6, 0xA286C4, .42], fog: 0xD2BCE0 },
+  night: { milky: 1, under: [255, 150, 92, .55], sky: ['#081028', '#0F2152', '#1A3A7A', '#2A5596', '#3B6AA8', '#4A78B0'], glow: .45, ridge: ['#1D2F5C', '#24386A', '#2E4478'], fuji: ['#1E2E64', '#2A3C78', '#3B4E8A'], sea: ['rgba(70,100,160,0)', 'rgba(88,120,180,.9)', '#5A78B4'], bank: [['rgba(110,140,196,.85)', 'rgba(58,82,138,.55)'], ['rgba(126,156,208,.9)', 'rgba(66,92,148,.55)'], ['rgba(140,168,216,.95)', 'rgba(74,100,156,.55)']], hemi: [0xBFD4FF, 0x4A5C8C, 1.5], dir: [0xFFE2C0, 1.45], cloud: [0xC8D6F4, 0x3E5A9A, .32], fog: 0x6F88C0 },
+  midnight: { milky: 1, under: [255, 140, 86, .6], sky: ['#040A1C', '#091637', '#11265A', '#1B3672', '#244282', '#2C4A8A'], glow: .4, ridge: ['#121E42', '#18264E', '#1F305C'], fuji: ['#14204C', '#1C2A5A', '#283868'], sea: ['rgba(44,64,116,0)', 'rgba(56,78,132,.9)', '#3A5490'], bank: [['rgba(74,98,152,.85)', 'rgba(36,52,96,.6)'], ['rgba(86,110,164,.9)', 'rgba(42,60,106,.6)'], ['rgba(98,122,174,.95)', 'rgba(48,66,114,.6)']], hemi: [0xA8BEEE, 0x34446E, 1.25], dir: [0xFFD8B0, 1.3], cloud: [0x9CB0DC, 0x2A3E74, .28], fog: 0x46609A },
+};
+const jpMood = () => JP_MOODS[globalThis.__jpMood] || JP_MOODS.sunset;
+/** 산 경계 빛 색 (낮은 흰빛 · 노을은 복숭아빛 · 밤은 따뜻한 달빛) */
+const jpRimRGB = (M) => (M.noRim ? null : M.day ? [255, 255, 255] : M.under && M.under[1] > 170 ? [255, 214, 186] : [255, 228, 206]);
+function jpSky(g, W, H) { const M = jpMood();
+  const sky = g.createLinearGradient(0, 0, 0, H); [0, .22, .42, .6, .8, 1].forEach((o, k) => sky.addColorStop(o, M.sky[k])); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  // 별 (밤만)
+  if (!M.day) for (let k = 0; k < (M.stars ? 300 : 120); k++) { const x = rnd() * W, y = rnd() * H * .5, r = .8 + rnd() * 1.8; g.fillStyle = `rgba(255,248,230,${.4 + rnd() * .6})`; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+  if (!M.day) [[.12, .06], [.48, .04], [.9, .17], [.34, .29], ...(M.stars ? [[.06, .22], [.27, .11], [.7, .05], [.96, .08], [.58, .3], [.8, .26], [.18, .4], [.44, .42]] : [])].forEach(([x, y], k) => sparkle(g, x * W, y * H, k < 4 ? 7 : 5));
+  if (M.milky) jpMilkyWay(g, W, H, M.milky);
+
+  // 달 · 해 뒤 번진 빛 (달 · 해 자체는 3D · BUILD.japan)
+  const mx = W * .2, my = H * .17, gl = g.createRadialGradient(mx, my, 40, mx, my, 280); gl.addColorStop(0, `rgba(255,239,200,${M.glow})`); gl.addColorStop(1, 'rgba(255,236,190,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H * .5);
+  // 그려 둔 불꽃 (밤만)
+  if (!M.day) { jpFireworkPaint(g, W * .82, H * .14, 62, '#FF9EC4'); jpFireworkPaint(g, W * .5, H * .07, 44, '#FFE27A'); jpFireworkPaint(g, W * .93, H * .33, 38, '#9EE6FF'); }
+  // 먼 산줄기
+  jpRidge(g, W, H, [[-.05, .38], [.12, .31], [.26, .37], [.82, .36], [.95, .3], [1.05, .35]], M.ridge[0], H * .5, [jpRimRGB(M), .7]);
+  // 낮: 먼 산 위로 솟은 뭉게구름
+  if (M.cumulus) { jpCumulus(g, -W * .1, H * .36, W * .46, H * .26); jpCumulus(g, W * .7, H * .34, W * .42, H * .24); }
+  // 달빛 후지산 (남색 · 눈 모자는 연하늘)
+  const fx = W * .62, fy = H * .085, fb = H * .47, fw = W * .78;
+  const fj = g.createLinearGradient(0, fy, 0, fb); fj.addColorStop(0, M.fuji[0]); fj.addColorStop(.6, M.fuji[1]); fj.addColorStop(1, M.fuji[2]); g.fillStyle = fj;
+  g.beginPath(); g.moveTo(fx - fw, fb); g.quadraticCurveTo(fx - fw * .32, fb - (fb - fy) * .35, fx - W * .05, fy); g.lineTo(fx + W * .05, fy); g.quadraticCurveTo(fx + fw * .32, fb - (fb - fy) * .35, fx + fw, fb); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(150,170,255,.14)'; g.beginPath(); g.moveTo(fx - W * .05, fy); g.quadraticCurveTo(fx - fw * .32, fb - (fb - fy) * .35, fx - fw, fb); g.lineTo(fx - W * .2, fb); g.closePath(); g.fill();
+  jpFujiSnow(g, W, fx, fy, fb, fw);
+  // 후지산 경계 빛: 양쪽 비탈 윤곽이 은은하게 빛나요
+  jpRim(g, () => { g.moveTo(fx - fw, fb); g.quadraticCurveTo(fx - fw * .32, fb - (fb - fy) * .35, fx - W * .05, fy); g.lineTo(fx + W * .05, fy); g.quadraticCurveTo(fx + fw * .32, fb - (fb - fy) * .35, fx + fw, fb); }, jpRimRGB(M), 1);
+  // 혜성 꼬리 (후지산 왼쪽 하늘 · 낮엔 옅게)
+  jpComet(g, W, H, M.day ? .55 : 1);
+  const mist = (y, h, a) => { const gr = g.createLinearGradient(0, y - h, 0, y + h); gr.addColorStop(0, 'rgba(150,120,200,0)'); gr.addColorStop(.5, `rgba(170,140,210,${a})`); gr.addColorStop(1, 'rgba(150,120,200,0)'); g.fillStyle = gr; g.fillRect(0, y - h, W, h * 2); };
+  mist(H * .46, 36, .55);
+  // 앞 산줄기 + 불 켜진 오층탑 · 소나무 · 도리이
+  jpRidge(g, W, H, [[-.05, .5], [.1, .46], [.3, .52], [.55, .5], [.74, .44], [.9, .48], [1.05, .46]], M.ridge[1], H * .62, [jpRimRGB(M), .85]);
+  jpPagodaSil(g, W * .88, H * .47, .9); g.fillStyle = 'rgba(255,214,140,.9)'; for (let k = 0; k < 5; k++) g.fillRect(W * .88 - 3, H * .47 - k * 13.5 - 8, 6, 4);
+  jpPineSil(g, W * .22, H * .465, .8, '#3A2E66'); jpPineSil(g, W * .74, H * .455, .9, '#3A2E66'); jpPineSil(g, W * .93, H * .48, .7, '#3A2E66');
+  const tx = W * .1, ty = H * .45; g.fillStyle = '#D9432F'; g.fillRect(tx - 13, ty, 4, 24); g.fillRect(tx + 9, ty, 4, 24); g.fillRect(tx - 17, ty + 5, 34, 3); g.fillStyle = '#1E1A2B'; g.beginPath(); g.moveTo(tx - 22, ty - 2); g.quadraticCurveTo(tx, ty + 3, tx + 22, ty - 2); g.lineTo(tx + 20, ty + 2); g.quadraticCurveTo(tx, ty + 6, tx - 20, ty + 2); g.closePath(); g.fill();
+  mist(H * .56, 40, .5);
+  jpRidge(g, W, H, [[-.05, .62], [.18, .58], [.4, .64], [.62, .6], [.85, .63], [1.05, .58]], M.ridge[2], H * .75, [jpRimRGB(M), .6]);
+  // 아래: 밤 구름 바다 (바닥까지)
+  const sea = g.createLinearGradient(0, H * .66, 0, H); sea.addColorStop(0, M.sea[0]); sea.addColorStop(.35, M.sea[1]); sea.addColorStop(1, M.sea[2]); g.fillStyle = sea; g.fillRect(0, H * .66, W, H * .34);
+  const bank = (y, r, col, sh) => { for (let x = -r; x < W + r; x += r * .95) { const yy = y + Math.sin(x * .045) * r * .25; g.fillStyle = sh; g.beginPath(); g.arc(x, yy + r * .2, r, 0, TAU); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x, yy, r, 0, TAU); g.fill(); } };
+  bank(H * .72, 34, ...M.bank[0]); bank(H * .8, 42, ...M.bank[1]); bank(H * .9, 50, ...M.bank[2]);
+  // 아래에서 올라오는 빛 (밤): 화면 아래쪽이 따뜻하게 번져요
+  if (M.under) { const [r, gg, b, a] = M.under, ug = g.createLinearGradient(0, H, 0, H * .55); ug.addColorStop(0, `rgba(${r},${gg},${b},${a})`); ug.addColorStop(.45, `rgba(${r},${gg},${b},${a * .45})`); ug.addColorStop(1, `rgba(${r},${gg},${b},0)`); g.fillStyle = ug; g.fillRect(0, H * .55, W, H * .45); }
+  // 제등 줄: 위 모서리를 가로질러요 (아래 줄은 3D 라서 구름 앞에 떠요)
+  if (M.lanterns !== 'none') { const lit = M.lanterns === 'lit' ? 1 : 0; jpLanternLine(g, -20, H * .015, W * .55, H * .03, 30, 6, 1, lit); jpLanternLine(g, W * .45, H * .03, W + 20, H * .005, 26, 5, 1, lit); } }
+BUILD.japan = (EL, SC) => {
+  // 영어 맵(study2)처럼 좌우로 번갈아 · 위로 갈수록 높이 (하늘 계단): 오키나와 → 오사카 → 교토 → 도쿄 → 홋카이도 · 마쓰리 밤하늘 · 달빛 후지산 앞에 떠요
+  const SP = [[-3.1, -9.6], [3.3, -4.9], [-3.3, -.3], [3.1, 4.3], [-2.2, 8.6]], HT = [0, 1.4, 2.8, 4.2, 5.6], SH = [SHAPES.peanut, SHAPES.squircle, SHAPES.scallop, SHAPES.squircle, SHAPES.bean], RAD = [1.5, 1.5, 1.45, 1.5, 1.55];
+  const S = stage(EL, { half: 8.6, pos: CAM, target: new THREE.Vector3(0, 3.4, 0), bg: bgTex(jpMood().sky[0], jpMood().sky[5], jpSky, 680, 860), az: [.2, 1.2] }), sc = S.sc;
+  // 구름 바다 (영어 맵 study2 와 같은 방식): 아래 넓게 깔린 안개 판 + 줄지어 흘러가는 몽실 구름 — 밤이라 라벤더빛
+  { const fogT = canvasTex(512, 512, (g, W, H) => { const gr = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, W / 2); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.7, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); });
+    fogT.generateMipmaps = false; fogT.minFilter = THREE.LinearFilter; fogT.anisotropy = 1; fogT.wrapS = fogT.wrapT = THREE.ClampToEdgeWrapping;
+    const fp = new THREE.Mesh(new THREE.PlaneGeometry(46, 46), new THREE.MeshBasicMaterial({ map: fogT, color: jpMood().fog, transparent: true, opacity: .85, depthWrite: false })); fp.rotation.x = -Math.PI / 2; fp.position.y = -2.9; fp.userData.bg = 1; sc.add(fp); }
+  const drift = [];
+  // 밤 구름 재질 (영어 맵 구름 재질은 그대로 두고 따로): 라벤더 · 달빛에 살짝 빛나요
+  const JM = jpMood(), NIGHT = new THREE.MeshToonMaterial({ color: JM.cloud[0], gradientMap: grad, emissive: JM.cloud[1], emissiveIntensity: JM.cloud[2] }), night = (c) => { c.traverse((m) => { if (m.isMesh) m.material = NIGHT; }); return c; };
+  for (let i = 0; i < 24; i++) { const row = Math.floor(i / 6), [x, z] = SX(-9.5 + (i % 6) * 3.6 + (row % 2) * 1.8, -15 + row * 4.4); const c = night(puffCloud(x, -3.1 + (i % 3) * .25, z, .95 + (i % 4) * .1, i + 1)); c.userData.bg = 1; sc.add(c); drift.push([c, x, i]); }
+  // 제등 줄 (3D · 아래): 구름 바다 앞에 떠요 · 오키나와 섬을 가리지 않게 섬 양옆으로 두 줄 (왼쪽 짧게 · 오른쪽 길게) · 붉은 · 주황 등불이 살짝 흔들려요
+  if (JM.lanterns !== 'none') { const lit = JM.lanterns === 'lit', lan = [], line = (s0, s1, n, sag) => { const pts = []; for (let k = 0; k <= 30; k++) { const u = k / 30, [x, z] = SX(s0 + u * (s1 - s0), -11.6 + u * .3); pts.push(new THREE.Vector3(x, 1.3 - Math.sin(u * Math.PI) * sag, z)); }
+      const cord = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x2A2346 })); cord.userData.bg = 1; sc.add(cord);
+      for (let k = 1; k <= n; k++) { const p = pts[Math.round(k / (n + 1) * 30)], l = new THREE.Group(); const body = new THREE.Mesh(new THREE.SphereGeometry(.32, 14, 10), new THREE.MeshBasicMaterial({ color: lit ? ((k + lan.length) % 3 === 1 ? 0xFFB45A : 0xFF7A4A) : ((k + lan.length) % 3 === 1 ? 0xF08A3C : 0xE2473A) })); body.scale.y = 1.25; l.add(body);
+        if (lit) { const core = new THREE.Mesh(new THREE.SphereGeometry(.17, 10, 8), new THREE.MeshBasicMaterial({ color: 0xFFE7A0, transparent: true, opacity: .8 })); core.scale.y = 1.2; core.position.z = .14; l.add(core); }
+        const halo = new THREE.Mesh(new THREE.SphereGeometry(lit ? .72 : .56, 12, 8), new THREE.MeshBasicMaterial({ color: lit ? 0xFF8A3C : 0xFFA070, transparent: true, opacity: lit ? .32 : .22, depthWrite: false })); l.add(halo);
+        [-1, 1].forEach((q) => l.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .08, 10), new THREE.MeshBasicMaterial({ color: 0x1E1A2B })), 0, q * .4, 0)));
+        l.position.copy(p).add(new THREE.Vector3(0, -.45, 0)); l.userData.bg = 1; sc.add(l); lan.push([l, l.position.y, lan.length]); } };
+    line(-10, -5.6, 2, .5); line(-1.2, 10, 6, .9);
+    S.ticks.push((t) => lan.forEach(([l, y0, k]) => { l.rotation.z = Math.sin(t * 1.4 + k) * .08; l.position.y = y0 + Math.sin(t * 1.4 + k) * .03; })); }
+  // 섬 사이 하늘에 떠 있는 구름
+  [[-4.8, -2.6, 1.2, .5], [4.6, 1.0, 2.4, .45], [-4.4, 4.4, 3.4, .42], [4.2, 7.2, 4.4, .38], [-3.6, 8.8, 5.6, .35], [5.2, -8.4, .6, .42]].forEach(([a, b, y, k], i) => { const [x, z] = SX(a, b), c = night(puffCloud(x, y, z, k, i + 70)); c.userData.bg = 1; sc.add(c); drift.push([c, x, i]); });
+  // 가운데 구름 띠: 좌우 섬 사이(화면 가운데)를 따라 아래에서 위로 몽실몽실 · 섬보다 낮거나 사이 높이에 떠요
+  [[.2, -12.2, -1.4, .62], [1.4, -8.0, -.6, .52], [-.8, -6.4, -.1, .55], [.6, -3.2, .8, .5], [-.4, -.6, 1.6, .5], [1.0, 1.6, 2.4, .46], [-.6, 3.4, 3.0, .44], [.4, 6.2, 3.9, .42], [-1.6, 10.2, 5.0, .38]].forEach(([a, b, y, k], i) => { const [x, z] = SX(a, b), c = night(puffCloud(x, y, z, k, i + 90)); c.userData.bg = 1; sc.add(c); drift.push([c, x, i + 20]); });
+  S.ticks.push((t) => drift.forEach(([c, x, i]) => { c.position.x = x + Math.sin(t * .15 + i) * .5; c.scale.y = 1 + Math.sin(t * .6 + i) * .03; }));
+  // 밤 조명 (저녁 7시 반쯤): 하늘빛은 밝은 보랏빛 달빛 · 해 대신 따뜻한 등불빛
+  sc.traverse((o) => { if (o.isHemisphereLight) { o.color.set(JM.hemi[0]); o.groundColor.set(JM.hemi[1]); o.intensity = JM.hemi[2]; } if (o.isDirectionalLight) { o.color.set(JM.dir[0]); o.intensity = JM.dir[1]; } });
+  // 아래에서 올라오는 빛 (밤): 아래 제등 줄 근처 따뜻한 점 조명 세 개 — 구름 바다 · 섬 아래가 주황빛으로 물들어요
+  if (JM.under) [-6, 0, 6].forEach((a, k) => { const [x, z] = SX(a, -11.2 + k * .4), L = new THREE.PointLight(new THREE.Color(`rgb(${JM.under[0]},${JM.under[1]},${JM.under[2]})`), 16 * JM.under[3] / .55, 11, 1.4); L.position.set(x, -2.2, z); sc.add(L); });
+  // 반짝이는 별 (3D · stars): 하늘 위쪽에 네 갈래 빛 별이 천천히 깜빡여요 — 화면을 늘 향하고 섬들 뒤 멀리
+  if (JM.stars && !JM.day) { const f = new THREE.Vector3(0, 3.4, 0).sub(CAM).normalize(), rt = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(rt, f), hw = 8.6, hh = 8.6 * EL.height / EL.width;
+    const starT = canvasTex(128, 128, (g, W2) => { const m = W2 / 2, gl = g.createRadialGradient(m, m, 0, m, m, m); gl.addColorStop(0, 'rgba(255,250,232,.9)'); gl.addColorStop(.25, 'rgba(255,246,220,.35)'); gl.addColorStop(1, 'rgba(255,246,220,0)'); g.fillStyle = gl; g.fillRect(0, 0, W2, W2);
+      g.fillStyle = 'rgba(255,252,240,1)'; g.beginPath(); g.moveTo(m, 6); g.quadraticCurveTo(m, m, W2 - 6, m); g.quadraticCurveTo(m, m, m, W2 - 6); g.quadraticCurveTo(m, m, 6, m); g.quadraticCurveTo(m, m, m, 6); g.fill(); });
+    starT.generateMipmaps = false; starT.minFilter = THREE.LinearFilter; const tw = [];
+    for (let k = 0; k < 22; k++) { const sx = rnd() * 2 - 1, sy = 1 - rnd() * .9, sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: starT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })), sz = .22 + rnd() * .32;
+      sp.position.set(0, 3.4, 0).addScaledVector(rt, sx * hw).addScaledVector(up, sy * hh).addScaledVector(f, 24); sp.scale.set(sz, sz, 1); sp.userData.bg = 1; sc.add(sp); tw.push([sp, sz, rnd() * TAU, .8 + rnd() * 1.6]); }
+    S.ticks.push((t) => tw.forEach(([sp, sz, ph, sp2]) => { const b = .55 + Math.sin(t * sp2 + ph) * .45; sp.material.opacity = .35 + b * .65; sp.scale.set(sz * (.75 + b * .4), sz * (.75 + b * .4), 1); })); }
+  // 달 (밤) · 해 (낮): 섬처럼 3D 툰 공 + 외곽선 · 달은 얕은 크레이터, 해는 빛살 고리 — 배경 그림의 빛 번짐 자리(화면 왼쪽 20% · 위 17%)에 섬들 뒤 멀리
+  { const f = new THREE.Vector3(0, 3.4, 0).sub(CAM).normalize(), rt = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(rt, f);
+    const hw = 8.6, hh = 8.6 * EL.height / EL.width, R = 1.35, c = new THREE.Vector3(0, 3.4, 0).addScaledVector(rt, (.2 * 2 - 1) * hw).addScaledVector(up, (1 - .17 * 2) * hh).addScaledVector(f, 26);
+    if (JM.day) { const ball = mesh(new THREE.SphereGeometry(R, 40, 28), 0xFFF1B8, { line: .06, cast: false }); ball.material.emissive.setHex(0xFFD66A); ball.material.emissiveIntensity = .75; ball.position.copy(c); ball.userData.bg = 1; sc.add(ball); }
+    else { // 달 (빛나는 보름달): 외곽선 없이 하얗게 빛나는 원판 (가운데 밝고 가장자리 살짝 노랗게) · 옅은 회청색 바다 무늬 · 겹겹이 번지는 달빛 — 늘 화면을 향해요
+      const disc = canvasTex(512, 512, (g, W2) => { const x = W2 / 2, y = W2 / 2, Rr = W2 * .46, d = g.createRadialGradient(x - Rr * .2, y - Rr * .25, Rr * .1, x, y, Rr); d.addColorStop(0, '#FFFFFB'); d.addColorStop(.7, '#FFF7E2'); d.addColorStop(1, '#F6E7C4'); g.fillStyle = d; g.beginPath(); g.arc(x, y, Rr, 0, TAU); g.fill();
+        const blob = (bx, by, r, seed) => { g.beginPath(); for (let k = 0; k <= 24; k++) { const a = k / 24 * TAU, rr = r * (1 + .18 * Math.sin(a * 3 + seed) + .1 * Math.sin(a * 5 + seed * 2)); k ? g.lineTo(bx + Math.cos(a) * rr, by + Math.sin(a) * rr) : g.moveTo(bx + Math.cos(a) * rr, by + Math.sin(a) * rr); } g.closePath(); g.fill(); };
+        g.fillStyle = 'rgba(186,188,210,.2)'; blob(x - Rr * .25, y - Rr * .15, Rr * .32, 1); blob(x + Rr * .22, y + Rr * .2, Rr * .22, 2); blob(x + Rr * .05, y - Rr * .45, Rr * .14, 3); blob(x - Rr * .35, y + Rr * .35, Rr * .12, 4); });
+      disc.generateMipmaps = false; disc.minFilter = THREE.LinearFilter;
+      const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: disc, transparent: true, depthWrite: false })); moon.scale.set(R * 2 / .92, R * 2 / .92, 1); moon.position.copy(c); moon.userData.bg = 1; sc.add(moon);
+      const radial = (a) => { const t = canvasTex(256, 256, (g, W2, H2) => { const gr = g.createRadialGradient(W2 / 2, H2 / 2, 0, W2 / 2, H2 / 2, W2 / 2); gr.addColorStop(0, `rgba(255,246,226,${a})`); gr.addColorStop(.35, `rgba(255,240,210,${a * .45})`); gr.addColorStop(1, 'rgba(255,240,210,0)'); g.fillStyle = gr; g.fillRect(0, 0, W2, H2); }); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
+      const halos = [[R * 3.4, .42], [R * 7, .21]].map(([size, op]) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial(1), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.set(size, size, 1); sp.position.copy(c).addScaledVector(f, .5); sp.userData.bg = 1; sc.add(sp); return [sp, op]; });
+      S.ticks.push((t) => halos.forEach(([sp, op], k) => { sp.material.opacity = op * (.92 + Math.sin(t * .8 + k) * .08); }));
+    }
+    if (JM.day) { const rays = new THREE.Group(); for (let k = 0; k < 12; k++) { const ry = new THREE.Mesh(new THREE.PlaneGeometry(.16, .5), new THREE.MeshBasicMaterial({ color: 0xFFE9A0, transparent: true, opacity: .85, side: THREE.DoubleSide })); const a = k / 12 * TAU; ry.position.set(Math.cos(a) * (R + .45), Math.sin(a) * (R + .45), 0); ry.rotation.z = a - Math.PI / 2; rays.add(ry); }
+      rays.position.copy(c); rays.lookAt(c.clone().sub(f)); rays.userData.bg = 1; sc.add(rays); S.ticks.push((t) => { rays.rotation.z = t * .15; }); } }
+  // 불꽃놀이: 하늘 높이 터져서 퍼지며 사라져요 (세 군데 번갈아 · 밤만)
+  if (!JM.day) { const fws = []; [[-3.6, 9.2, 4.6, 0xFF7FB0], [4.6, 6.4, 3.0, 0xFFE27A], [-4.4, -1.0, 3.4, 0x8FE3FF], [4.8, -6.6, 2.6, 0xC9A7FF]].forEach(([a, b, y, c], k) => { const [x, z] = SX(a, b), grp = new THREE.Group(), parts = [];
+      for (let q = 0; q < 22; q++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.06, 6, 4), new THREE.MeshBasicMaterial({ color: c, transparent: true })); m.userData.d = new THREE.Vector3(Math.cos(q / 22 * TAU), Math.sin(q / 22 * TAU), (rnd() - .5) * .5).normalize(); grp.add(m); parts.push(m); }
+      grp.position.set(x, y, z); grp.userData.bg = 1; sc.add(grp); fws.push([grp, parts, k]); });
+    S.ticks.push((t) => fws.forEach(([grp, parts, k]) => { const q = (t * .3 + k * .27) % 1; parts.forEach((m) => { m.position.copy(m.userData.d).multiplyScalar(.3 + q * 1.4); m.position.y -= q * q * .5; m.material.opacity = q < .1 ? q * 10 : 1 - q; m.scale.setScalar(1.1 - q * .7); }); })); }
+  // 풍등: 따뜻한 종이 등이 천천히 하늘로 떠올라요 (흔들흔들 · 위에서 흐려졌다가 다시 아래에서)
+  { const ls = []; for (let k = 0; k < 7; k++) { const l = new THREE.Group(); l.add(new THREE.Mesh(new THREE.CylinderGeometry(.13, .1, .26, 10), new THREE.MeshBasicMaterial({ color: k % 2 ? 0xFFB45A : 0xFF9A4A, transparent: true })));
+      const core = new THREE.Mesh(new THREE.SphereGeometry(.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xFFF1B0, transparent: true })); core.position.y = -.08; l.add(core);
+      const [x, z] = SX(-5.5 + k * 1.8 + (rnd() - .5), -8 + rnd() * 16); l.scale.setScalar(1.8); l.userData = { x, z, ph: k / 7 + rnd() * .1, bg: 1 }; sc.add(l); ls.push(l); }
+    S.ticks.push((t) => ls.forEach((l) => { const u = l.userData, q = (t * .025 + u.ph) % 1; l.position.set(u.x + Math.sin(t * .6 + u.ph * 9) * .3, -1 + q * 10, u.z); l.rotation.z = Math.sin(t * .9 + u.ph * 5) * .08; const o = q < .1 ? q * 10 : q > .8 ? (1 - q) * 5 : 1; l.children.forEach((m) => { m.material.opacity = o; }); })); }
+  // 반딧불: 섬 둘레를 천천히 떠다니며 깜빡여요 (밤만)
+  if (!JM.day) { const ff = []; for (let k = 0; k < 34; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.045, 6, 4), new THREE.MeshBasicMaterial({ color: k % 3 ? 0xE8FF8A : 0xFFF3A0, transparent: true })); const [x, z] = SX((rnd() - .5) * 11, -13 + rnd() * 24); m.userData = { x, z, y: -.6 + rnd() * 3.4, ph: rnd() * TAU, bg: 1 }; sc.add(m); ff.push(m); }
+    S.ticks.push((t) => ff.forEach((m) => { const u = m.userData; m.position.set(u.x + Math.sin(t * .4 + u.ph) * .6, u.y + Math.sin(t * .7 + u.ph * 2) * .3, u.z + Math.cos(t * .35 + u.ph) * .6); m.material.opacity = .25 + (Math.sin(t * 2.2 + u.ph * 3) * .5 + .5) * .75; })); }
+  const ISL = [], OFF = [.62, .18];   // 팔로 자리: 섬 가운데에서 이만큼 (랜드마크 앞)
+  const landOn = (k) => { const e = ISL[k]; if (!e) return null; return () => new THREE.Vector3(e.g.position.x + OFF[0], e.g.position.y + e.top, e.g.position.z + OFF[1]); };
+  SP.forEach(([a, b], i) => { const [x, z] = SX(a, b), st = (SC[i] || [])[2], C = JP_CITY[i];
+    const y0 = HT[i], [g, ty] = jpIsle(sc, SH[i], RAD[i], x, z, C, i); g.position.y = y0; const mg = new THREE.Group(); mg.position.y = ty; mg.scale.setScalar(1.25); g.add(mg); jpMark(S, mg, i, 0);
+    if (i === 0) jpLagoon(S, g, SH[i], RAD[i], ty);
+    jpSign(g, C.en, i === 0 ? -RAD[i] * .1 : -RAD[i] * .25, ty, i === 0 ? RAD[i] * .05 : RAD[i] * .6, .7, 1.3);
+    // 커밍순 섬은 색을 빼요
+    if (st === 'soon') g.traverse((m) => { if (m.isMesh && m.material && !Array.isArray(m.material) && m.material !== inkMat && m.material.color && !m.material.map && !m.userData.dim) { m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(0xDDD8CE), .65); if (m.material.emissive) m.material.emissive.lerp(new THREE.Color(0x3A3550), .8); m.userData.dim = 1; } });
+    tagIt(g, lvInfo(S, SC, i, new THREE.Vector3(x, y0 + ty, z), C.ko)); ISL[i] = { g, top: ty };
+    if (st === 'soon') { g.add(puffCloud(-.5, ty + .35, .4, .34, 87 + i)); g.add(puffCloud(.7, ty + .15, -.3, .3, 97 + i)); }
+    if (i === (SC.sel != null && SC[SC.sel] ? SC.sel : SC.findIndex((q) => q[2] === 'cur'))) palloRun(S, pallo(sc, x + OFF[0], y0 + ty, z + OFF[1], 1.15), y0 + ty, { land: (info) => landOn(info.no - 1), home: landOn(i) });
+    tagUnder(S, SC, i, x, y0 - .2, z, RAD[i] * .95, 6);
+    S.ticks.push((t) => { g.position.y = y0 + Math.sin(t * 1.1 + i * 1.7) * .1; }); });
+  // 하늘을 헤엄치는 고래상어: 섬 사이를 크게 빙 돌아요 (가는 쪽을 보고 · 꼬리를 흔들며 · 살짝 오르내리며)
+  { const [ws, , anim] = jpWhaleShark(); ws.scale.setScalar(2.3); ws.userData.bg = 1; sc.add(ws); const P = (a) => { const [x, z] = SX(Math.cos(a) * 5.2, Math.sin(a) * 6.5 - .5); return new THREE.Vector3(x, 3.0 + Math.sin(a) * 1.6 + Math.sin(a * 2) * .4, z); };
+    S.ticks.push((t) => { const a = t * .07 - .26, p = P(a), q = P(a + .01).sub(p); ws.position.copy(p); ws.rotation.set(0, Math.atan2(-q.z, q.x), Math.atan2(q.y, Math.hypot(q.x, q.z)) * .3 + Math.sin(t * 1.2) * .04); anim(t); }); }
+  // 섬 밑 구름 고리 · 커밍순 구름도 밤 구름으로
+  const day = CLOUD_M(); sc.traverse((m) => { if (m.isMesh && m.material === day) m.material = NIGHT; });
+  return S; };
 
 
 // 일본어 상황 맵: 같은 섬을 일본 분위기로 (위 JA 참고)

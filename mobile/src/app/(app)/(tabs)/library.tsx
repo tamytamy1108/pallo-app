@@ -23,7 +23,7 @@ import { Raised } from '@/components/ui/raised';
 import { ErrorState } from '@/components/ui/state-view';
 import { showToast } from '@/components/ui/toast';
 import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
-import { LANGS, bookTag, mapLang, sceneId, sceneOpen, type Book, type SituationMap } from '@/data/library';
+import { LANGS, bookTag, islandBook, studyIslands, mapLang, sceneId, sceneOpen, type Book, type SituationMap } from '@/data/library';
 import type { QuizLevel } from '@/data/situation';
 import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
@@ -86,6 +86,8 @@ export default function LibraryScreen() {
 
   const bi = islandFor(books, st, lastStep);
   const book = books[bi];
+  const ja = st.lang === LANG_INDEX.ja;
+  const isles = studyIslands(books, ja);
 
   // 3D 지도에 넘길 섬 · 장면 상태
   // React Compiler 가 알아서 기억해 둬요 (진도가 바뀌면 다시 계산)
@@ -97,9 +99,17 @@ export default function LibraryScreen() {
   };
   const studyWorld = ((): LibWorld | null => {
     if (!books.length) return null;
-    const sc: WorldSC = books.map((b) => [bookTag(b), b.study ? levelProgress(b.study) : '커밍순', !b.study ? 'soon' : b.mine ? 'cur' : 'open']);
-    sc.sel = bi;
-    return { slot: 'study', id: MAP_PRESETS['island-study'].build, sc, order: -1 };
+    // 섬 하나 = 레벨 하나 · 일본어 Lv.0 섬에는 0 · 0.5 두 권, 책장에 아직 없는 레벨(Lv.3 · 4 …)도 커밍순 섬으로 보여요
+    const sc: WorldSC = isles.map((isle) => {
+      const main = books[islandBook(books, isle, bi) ?? -1];
+      // 섬 이름표: 책 이름 (일본어 Lv.0 섬은 'Lv.0/0.5') · 책장에 아직 없는 레벨은 'Lv.3' 처럼
+      const title = main ? bookTag(main) : isle.lv;
+      if (!main?.study) return [title, '커밍순', 'soon'];
+      return [title, levelProgress(main.study), isle.books.some((i) => books[i]?.mine) ? 'cur' : 'open'];
+    });
+    sc.sel = Math.max(0, isles.findIndex((isle) => isle.books.includes(bi)));
+    // 영어 = 하늘 계단 · 놀이공원 섬, 일본어 = 일본 도시 섬 (오키나와 → 홋카이도)
+    return { slot: 'study', id: MAP_PRESETS[ja ? 'island-study-ja' : 'island-study'].build, sc, order: -1 };
   })();
   const world = sitMap ? sitWorld(sitMap) : !st.sitMode ? studyWorld : null;
   // 한 번에 갈 수 있는 지도를 미리 만들어 둬요 (바로 바뀌게) — 다음에 누를 것 같은 지도부터:
@@ -133,9 +143,16 @@ export default function LibraryScreen() {
       return;
     }
     // 스터디 맵 '교재 보기': 그 섬을 고르고, 아래 과 목록에서 지금 풀어야 할 과까지 내려가요 (CurrPanel 이 그 줄 자리를 알려 주면 스크롤)
-    pickIsland(no - 1);
-    const L = books[no - 1]?.study;
-    if (L) setJump({ lv: L.lv, at: Date.now() });
+    const isle = isles[no - 1];
+    const pick = isle ? islandBook(books, isle, bi) : undefined;
+    // 책장에 아직 없는 레벨 섬 (일본어 Lv.3 · 4 …)
+    if (pick == null) {
+      showToast(`${langLabel} 교재가 나오면 알려드릴게요`);
+      return;
+    }
+    pickIsland(pick);
+    const L = books[pick]?.study;
+    if (L) setJump(jumpAt(L.lv));
   };
   /** 과 목록에서 그 줄 자리(목록 판 안 y)를 받으면 그만큼 내려가요 */
   const jumpTo = (y: number) => {
@@ -166,7 +183,7 @@ export default function LibraryScreen() {
         {q.isPending ? (
           // 맵 목록을 아직 못 받았어요 (보통은 스플래시 동안 받아 둬요): 도는 표시 대신 같은 자리 · 같은 크기의 지도 판을 먼저
           <Raised radius={26}>
-            <View style={styles.flat}>{!st.sitMode && <Image source={FLAT_MAPS.study2.img} style={StyleSheet.absoluteFill} contentFit="fill" cachePolicy="memory-disk" transition={0} accessible={false} />}</View>
+            <View style={styles.flat}>{!st.sitMode && <Image source={FLAT_MAPS[ja ? 'japan' : 'study2'].img} style={StyleSheet.absoluteFill} contentFit="fill" cachePolicy="memory-disk" transition={0} accessible={false} />}</View>
           </Raised>
         ) : q.isError ? (
           <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
@@ -202,6 +219,9 @@ export default function LibraryScreen() {
     </SafeAreaView>
   );
 }
+
+/** '교재 보기'로 내려갈 레벨 · 누른 때 (같은 레벨을 다시 눌러도 다시 내려가게) */
+const jumpAt = (lv: number) => ({ lv, at: Date.now() });
 
 /** '교재 보기'로 내려갈 때 그 과 줄 위에 남길 틈 */
 const JUMP_GAP = 16;
