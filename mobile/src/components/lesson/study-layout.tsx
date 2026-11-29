@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View, type ScrollViewInstance, type StyleProp, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
+import { BODY_TOP } from '@/components/lesson/lesson-ui';
 
 /**
  * 단계 화면 틀 (프로토타입 #study .st-body + .st-foot): 위는 스크롤, 아래 버튼 · 탭은 화면 맨 아래 고정.
@@ -50,7 +51,7 @@ export function StudyLayout({
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 20, gap: 10 },
+  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 18 },
   foot: { paddingHorizontal: 16, paddingTop: 12, gap: 8, backgroundColor: Colors.cream },
 });

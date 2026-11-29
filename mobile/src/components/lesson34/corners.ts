@@ -207,7 +207,7 @@ const free = (D: Lv4Unit, env: CornerEnv): Corner => ({
       make: (idx) =>
         idx.map((qi, k) => ({
           type: 'say',
-          kick: `FREE TALK 준비 · ${k + 1}/2 · 1분`,
+          kick: `FREE TALK 준비 · ${k + 1}/${idx.length} · 1분`,
           head: { k: `FREE TALK ${qi + 1}`, p: D.free[qi].en, m: D.free[qi].ko },
           card: { kind: 'bg', text: D.free[qi].bg },
           limit: 60,
@@ -243,7 +243,7 @@ const key = (D: Lv4Unit): Corner => {
         ([w, m, ex], i): SayTask => ({
           type: 'say',
           kick: `KEY EXPRESSIONS · ② 즉석 문장 ${i + 1}/${K.length}`,
-          head: { k: 'KEY EXPRESSION · 10초', p: w, m },
+          head: { k: 'KEY EXPRESSION · 10초', p: w, m, hl: true },
           limit: 10,
           combo: true,
           checks: [[`${w} 넣었어요`, phraseRe(w)]],

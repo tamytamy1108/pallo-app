@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
 import type { Task } from '@/data/lessons';
+import { BODY_TOP } from '@/components/lesson/lesson-ui';
 
 /** 레슨 진행기가 문제 화면에 내려 주는 것 (프로토타입 TK · tkMark · tkNext · lsPeek) */
 export type TaskApi = {
@@ -68,7 +69,7 @@ export function TaskLayout({ children, foot, scrollRef, onScrollY }: { children:
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  body: { paddingHorizontal: 20, paddingTop: 2, paddingBottom: 24, gap: 14 },
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24, gap: 14 },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 26 },
   foot: { paddingHorizontal: 20, paddingTop: 10, gap: 10, backgroundColor: Colors.cream },
 });

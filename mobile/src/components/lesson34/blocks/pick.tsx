@@ -11,6 +11,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { GOOD_REACTIONS } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
+import { WordHead } from '@/components/lesson/word-head';
 
 import { Body, Foot, useRunner } from '../frame';
 import { AnsCards, TopPart } from '../parts';
@@ -115,11 +116,17 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
           <View style={styles.card}>
             {t.q.big ? (
               // 단어 줄: 왼쪽 단어 · 맨 오른쪽 끝에 저장 · 소리 버튼
-              <View style={styles.bigRow}>
-                <PText style={[styles.big, styles.bigT]}>{t.q.big}</PText>
-                {t.mark ? <MarkBtn en={t.mark[0]} ko={t.mark[1]} source={rt.source} /> : null}
-                {t.q.en ? <Spk text={t.q.en} soundOff={soundOff} /> : null}
-              </View>
+              <WordHead
+                title={t.q.big}
+                right={
+                  t.mark || t.q.en ? (
+                    <>
+                      {t.mark ? <MarkBtn en={t.mark[0]} ko={t.mark[1]} source={rt.source} /> : null}
+                      {t.q.en ? <Spk text={t.q.en} soundOff={soundOff} /> : null}
+                    </>
+                  ) : undefined
+                }
+              />
             ) : t.mark || t.q.en ? (
               <CardHead>
                 {t.mark ? <MarkBtn en={t.mark[0]} ko={t.mark[1]} source={rt.source} /> : null}
@@ -216,9 +223,6 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
 
 const styles = StyleSheet.create({
   card: { gap: 10, marginBottom: 14 },
-  bigRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  bigT: { flex: 1, minWidth: 0 },
-  big: { fontFamily: 'Unbounded_800ExtraBold', fontSize: 24, lineHeight: 30, paddingTop: 6, paddingBottom: 2 },
   ex: { backgroundColor: '#F6F1E4', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, gap: 3, marginTop: 6 },
   exEn: { fontFamily: Font.body800, fontSize: 14.5, lineHeight: 21.75 },
   exKo: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },

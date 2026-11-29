@@ -8,6 +8,7 @@ import { BulbButton, FadeUp, L, NoSpeakToggle, YellowButton } from '@/components
 import { Shake } from '@/components/lesson/shake';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say, toggleNoSpeak } from '@/components/lesson/voice';
+import { WordHead } from '@/components/lesson/word-head';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -86,6 +87,12 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
 
   return (
     <TaskLayout foot={foot}>
+      {t.head ? <WordHead title={t.head.pattern} meaning={t.head.meaning} hl={t.head.short === t.head.pattern ? 'all' : Math.max(0, t.head.pattern.indexOf(' + '))} label={`${t.head.kicker}. ${t.head.pattern}, ${t.head.meaning}`} /> : null}
+      {t.head && t.hint && hintOn && !done ? (
+        <View style={styles.hint}>
+          <PText style={styles.hintText}>{t.hint}</PText>
+        </View>
+      ) : null}
       {t.q ? (
         <View style={styles.card}>
           {t.q.en ? <PText style={styles.sent}>{t.q.en}</PText> : null}

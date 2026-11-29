@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-nat
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, BODY_TOP } from '@/components/lesson/lesson-ui';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -210,7 +210,7 @@ function BaNext({ longer, used, sAvg }: { longer: boolean; used: string[]; sAvg:
 
 const st = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 20, gap: 10 },
+  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
   sit: { padding: 18, gap: 6, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: '#F2C79E', boxShadow: `4px 4px 0px ${Colors.ink}` },
   sitK: { fontFamily: Font.display, fontSize: 10.5, lineHeight: 13 },
   sitB: { fontFamily: Font.body900, fontSize: 19, lineHeight: 27.55, letterSpacing: -0.3 },

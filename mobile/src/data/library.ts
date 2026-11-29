@@ -95,7 +95,7 @@ export const STUDY_STEPS: Record<StudyKind, Record<StageKey, Step[]>> = {
       { id: 'talk', t: 'AI 프리토킹', d: '교재 질문으로 꼬리 질문 대화', min: 6, xp: 15 },
     ],
     post: [
-      { id: 'quiz', t: '스피킹 퀴즈', d: '한국어 보고 영어로 · 단어별 채점', min: 5, xp: 10 },
+      { id: 'quiz', t: '스피킹 퀴즈', d: '한국어 보고 영어로 · 단어 카드나 말하기로 문장 만들기', min: 5, xp: 10 },
       { id: 'chal', t: '30초 말하기 챌린지', d: '처음 보는 상황에서 패턴 써 보기', min: 3, xp: 10 },
     ],
   },

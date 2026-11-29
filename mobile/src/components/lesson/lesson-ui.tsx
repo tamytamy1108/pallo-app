@@ -15,6 +15,9 @@ import { haptic, sfx } from '@/lib/feedback';
  * 레슨 화면 공용 부품 — 프로토타입 #lesson · #study 의 버튼 · 탭 · 말풍선 모양을 한곳에.
  * 버튼은 모두 둥근 알약(54px) + 아래 잉크 그림자, 눌리면 내려앉아요 (.ls-foot .btn · .ls-skip · .st-bigmic).
  */
+/** 학습 코너 위 여백: 위 줄(X · 진행 막대) 아래 첫 내용까지 — 모든 레벨 · 모든 문제 화면 같아요 */
+export const BODY_TOP = 20;
+
 export const L = {
   wrong: '#C2416B',
   wrongBg: '#FBE1E8',

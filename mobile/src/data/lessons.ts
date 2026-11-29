@@ -69,7 +69,7 @@ export const STEP_DEFS: StepDef[] = [
   { id: 'sit', stage: 'main', t: '상황 활동', d: '교재 활동을 AI와 역할극으로', xp: 15 },
   { id: 'story', stage: 'main', t: 'My Story', d: '내 경험 키워드 → 문단 완성', xp: 15 },
   { id: 'talk', stage: 'main', t: 'AI 프리토킹', d: '교재 질문으로 꼬리 질문 대화', xp: 15 },
-  { id: 'quiz', stage: 'post', t: '스피킹 퀴즈', d: '한국어 보고 영어로 · 단어별 채점', xp: 10 },
+  { id: 'quiz', stage: 'post', t: '스피킹 퀴즈', d: '한국어 보고 영어로 · 단어 카드나 말하기로 문장 만들기', xp: 10 },
   { id: 'chal', stage: 'post', t: '30초 말하기 챌린지', d: '처음 보는 상황에서 패턴 써 보기', xp: 10 },
 ];
 export const STAGE_KO: Record<Stage, string> = { pre: '예습', main: '본학습', post: '복습' };
@@ -126,6 +126,8 @@ export type PickTask = {
   type: 'pick';
   kick?: string;
   label?: string;
+  /** 단어 · 표현 머리 (큰 글씨 + 형광펜 · WordHead) — Lv.0 품사 고르기 */
+  head?: { kicker: string; pattern: string; short: string; meaning: string };
   q?: { en?: string; ko?: string };
   /** 듣고 고르기: 이 문장을 들려줘요 (글로는 안 보여요) */
   play?: string;
@@ -235,6 +237,20 @@ export const speakItems = (D: LessonData) => [
   ...D.patterns.flatMap((p) => p.ex.slice(0, 3).map(([en, ko]) => ({ en, ko, hint: p.p }))),
   ...D.bank.map(([en, k, ko, ans]) => ({ en, ko: ko.replace('___', ans), hint: k })),
 ];
+
+/**
+ * 스피킹 퀴즈 문제 (Lv.1 · 2 · 3 같아요): 한국어 보고 영어로 — Lv.0 오늘의 퍼즐 · 문장 연습과 같은 문장 만들기 화면
+ * (단어 카드로 맞추기 · 말해서 맞추기). 문장 묶음에서 n개를 섞어 뽑아요 (진행기가 뽑은 목록을 저장해 이어 하기도 같아요).
+ */
+export function speakQuizTasks(items: { en: string; ko: string }[], n = 8): ShadowTask[] {
+  const idx = items.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [idx[i], idx[j]] = [idx[j], idx[i]];
+  }
+  const pick = idx.slice(0, Math.min(n, items.length));
+  return pick.map((k, i) => ({ type: 'shadow', en: items[k].en, ko: items[k].ko, kick: `스피킹 퀴즈 · ${i + 1}/${pick.length}` }));
+}
 
 /* ───────────── 반응 · 축하 문구 ───────────── */
 
