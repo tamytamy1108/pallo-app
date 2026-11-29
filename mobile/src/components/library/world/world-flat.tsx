@@ -9,6 +9,7 @@ import { Colors } from '@/constants/theme';
 
 import { flatMapOf } from './flat-maps';
 import { FocusCard, type CardInfo } from './focus-card';
+import { STUDY_BUILDS, lvOf } from './presets';
 import { ICO, type WorldSC } from './scenes';
 import { WorldPhoto } from './world-photo';
 import type { QuizLevel } from '@/data/situation';
@@ -37,7 +38,7 @@ export function WorldFlat({ id, sc, onOpen }: { id: string; sc: WorldSC; onOpen:
 function WorldSimple({ id, sc, onOpen }: { id: string; sc: WorldSC; onOpen: (no: number, lv?: QuizLevel) => void }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [focus, setFocus] = useState<CardInfo | null>(null);
-  const study = id === 'study2';
+  const study = STUDY_BUILDS.includes(id);
   const n = sc.length;
   const cur = sc.sel != null && sc[sc.sel] ? sc.sel : sc.findIndex((q) => q[2] === 'cur');
 
@@ -54,7 +55,7 @@ function WorldSimple({ id, sc, onOpen }: { id: string; sc: WorldSC; onOpen: (no:
 
   const info = (i: number): CardInfo => {
     const [name, sub, st] = sc[i];
-    return study ? { n: name, st, no: i + 1, k: `Lv.${i} · ${sub}`, goT: '교재 보기', soonT: '커밍순' } : { n: name, st, no: i + 1 };
+    return study ? { n: name, st, no: i + 1, k: `${lvOf(name, i)} · ${sub}`, goT: '교재 보기', soonT: '커밍순' } : { n: name, st, no: i + 1 };
   };
 
   return (

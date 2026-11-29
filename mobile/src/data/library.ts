@@ -71,6 +71,36 @@ export const BOOKS: Book[][] = [
   [],
 ];
 
+/** 일본어 스터디 맵의 섬 (레벨 순서 · 일본 도시 섬 5개). Lv.0 섬에는 Lv.0 · Lv.0.5 두 권이 같이 있어요. 책장에 아직 없는 레벨은 커밍순 섬으로 보여요 */
+export const JA_MAP_LEVELS = ['Lv.0', 'Lv.1', 'Lv.2', 'Lv.3', 'Lv.4'] as const;
+
+/** 스터디 맵 섬 하나 = 레벨 하나. books = 그 섬에 있는 책장 번호들 (영어는 한 권씩 · 일본어 Lv.0 섬은 0 · 0.5 두 권) */
+export type StudyIsland = { lv: string; books: number[] };
+
+const levelNum = (label: string) => {
+  const m = /(\d+(?:\.\d+)?)/.exec(label);
+  return m ? Number(m[1]) : null;
+};
+
+/** 책장 → 스터디 맵 섬. 일본어는 레벨 정수 부분으로 묶어요 (0 · 0.5 → Lv.0 섬) */
+export function studyIslands(shelf: Book[], ja: boolean): StudyIsland[] {
+  if (!ja) return shelf.map((b, i) => ({ lv: b.lab ?? b.l, books: [i] }));
+  return JA_MAP_LEVELS.map((lv) => ({
+    lv,
+    books: shelf.flatMap((b, i) => {
+      const n = levelNum(b.lab ?? b.l);
+      return n != null && Math.floor(n) === levelNum(lv) ? [i] : [];
+    }),
+  }));
+}
+
+/** 섬을 눌렀을 때 고를 책: 지금 보던 책 → 내 책 → 교재가 열린 책 → 첫 권 */
+export function islandBook(shelf: Book[], isle: StudyIsland, current: number) {
+  const { books } = isle;
+  if (books.includes(current)) return current;
+  return books.find((i) => shelf[i]?.mine) ?? books.find((i) => shelf[i]?.study) ?? books[0];
+}
+
 /** shelf = 17 `/library/books` 로 받은 책장 */
 export const findBook = (shelf: Book[][], id: string) => shelf.flat().find((b) => b.id === id);
 

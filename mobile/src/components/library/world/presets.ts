@@ -23,8 +23,16 @@ export const MAP_PRESETS = {
   'island-campus-ja': { build: 'campus-ja', stops: 6 },
   /** 스터디 맵 (교재 책장 섬) — 상황 맵에는 쓰지 않아요 */
   'island-study': { build: 'study2', stops: 5 },
+  /** 일본어 스터디 맵 (일본 도시 섬 · 오키나와 → 홋카이도, Lv.0(0 · 0.5) · 1 · 2 · 3 · 4) — 상황 맵에는 쓰지 않아요 */
+  'island-study-ja': { build: 'japan', stops: 5 },
 } as const satisfies Record<string, MapPreset>;
 
 export type MapPresetKey = keyof typeof MAP_PRESETS;
+
+/** 스터디 맵(교재 섬)인 BUILD — 이름표 · 아래 카드가 '교재 보기'예요 */
+export const STUDY_BUILDS: readonly string[] = [MAP_PRESETS['island-study'].build, MAP_PRESETS['island-study-ja'].build];
+
+/** 섬 이름 'Lv.0.5 …' → 'Lv.0.5' (일본어는 0.5 레벨이 있어서 섬 순서 번호와 달라요) */
+export const lvOf = (name: string, i: number) => /^Lv\.[\d.]+/.exec(name)?.[0] ?? `Lv.${i}`;
 
 export const isMapPreset = (key: string): key is MapPresetKey => Object.hasOwn(MAP_PRESETS, key);
