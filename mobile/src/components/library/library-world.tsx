@@ -11,6 +11,7 @@ import type { WorldSC } from './world/scenes';
 import { INTRO_MS } from './world/stage';
 import { liteWorld, warmAllInBackground } from './world/world-support';
 import { WorldView, type WorldCtl } from './world/world-view';
+import type { QuizLevel } from '@/data/situation';
 
 /** 지도 칸에 올릴 지도 하나. slot: 자리 이름 (스터디 맵 · 상황 맵마다 하나) · order: 상황 맵 순서 (스터디 맵은 -1) */
 export type LibWorld = { slot: string; id: string; sc: WorldSC; order: number };
@@ -53,7 +54,7 @@ const FADE = { duration: 200, easing: Easing.out(Easing.ease) };
  * 다른 지도를 만드는 그 순간에만 보이는 지도를 멈춰 둬요 (만드는 동안 JS 가 멈춰서 움직임이 끊겨 보여요).
  * 오른쪽 맵으로 가면 시계 방향, 왼쪽이면 반대로 돌며 들어와요.
  */
-export function LibraryWorld({ world, warm = [], onOpen, visible = true }: { world: LibWorld; warm?: LibWorld[]; onOpen: (no: number) => void; visible?: boolean }) {
+export function LibraryWorld({ world, warm = [], onOpen, visible = true }: { world: LibWorld; warm?: LibWorld[]; onOpen: (no: number, lv?: QuizLevel) => void; visible?: boolean }) {
   const key = keyOf(world);
   const [layers, setLayers] = useState<Layer[]>(() => [{ ...world, key }]);
   const [top, setTop] = useState(key);
@@ -205,7 +206,7 @@ type LayerProps = {
   live: boolean;
   dir: number;
   visible: boolean;
-  onOpen: (no: number) => void;
+  onOpen: (no: number, lv?: QuizLevel) => void;
   onDrawn: (key: string) => void;
   /** 돌며 들어오기 시작했어요 */
   onEnter: (key: string) => void;

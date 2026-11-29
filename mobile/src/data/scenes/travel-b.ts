@@ -113,7 +113,7 @@ export const TRAVEL_B_SCENES: Record<string, SceneContent> = {
       ["The museum is across from the park.","across from","박물관은 공원 ___에 있어요.","건너편"],
       ["It's a five-minute walk.","walk","걸어서 5분 ___예요.","거리"],
       ["Go past the church.","past","교회를 ___ 가세요.","지나서"],
-      ["Take the subway to Central Station.","subway","센트럴역까지 ___을 타세요.","지하철"],
+      ["Take the subway to Central Station.","subway","센트럴역까지 ___을 타세요.","지하철 (호주: train)"],
       ["Is there a bus stop near here?","bus stop","이 근처에 ___ 있나요?","버스 정류장"],
     ],
     flow: {

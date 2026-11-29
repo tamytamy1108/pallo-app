@@ -22,7 +22,7 @@ const meta = {
   title: 'Scene/Hub',
   component: HubBody,
   beforeEach: freshDevice(),
-  args: { map, scene, onLevel: fn(), onListen: fn(), onStep: fn() },
+  args: { map, scene, onListen: fn(), onStep: fn() },
   decorators: [
     (Story) => (
       <View style={{ flex: 1 }}>

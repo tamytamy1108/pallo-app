@@ -13,6 +13,7 @@ import { FocusCard, type CardInfo } from './focus-card';
 import { ICO, type WorldSC } from './scenes';
 import type { LabelSpec } from './stage';
 import { BOX, HERE_H, LabelBody } from './world-labels';
+import type { QuizLevel } from '@/data/situation';
 
 /** 3D 기둥 색 (scenes.js stops: done · cur = 노랑, soon = 회색, open = 흰색) */
 const PILLAR = { lit: '#FFE200', soon: '#E4DFD5', open: '#FFFFFF' };
@@ -30,7 +31,7 @@ type Box4 = number[];
  * 지금 정류장(크고 노란 기둥) · 곧 열릴 정류장(회색 기둥) · 곧 열릴 섬(흐림 + 구름) · 이름표 · 팔로 · 누르는 자리를 올려요.
  * 3D 와 다른 점: 돌리기 · 확대가 없어요. 누르면 같은 아래 카드(교재 보기 · 장면 열기)가 떠요.
  */
-export function WorldPhoto({ map, sc, onOpen }: { map: FlatMap; sc: WorldSC; onOpen: (no: number) => void }) {
+export function WorldPhoto({ map, sc, onOpen }: { map: FlatMap; sc: WorldSC; onOpen: (no: number, lv?: QuizLevel) => void }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [focus, setFocus] = useState<CardInfo | null>(null);
   const cur = sc.sel != null && sc[sc.sel] ? sc.sel : sc.findIndex((q) => q[2] === 'cur');
@@ -46,7 +47,7 @@ export function WorldPhoto({ map, sc, onOpen }: { map: FlatMap; sc: WorldSC; onO
       {size && (
         <Photo map={map} sc={sc} cur={cur} w={size.w} h={size.h} onTap={(i) => setFocus(info(i))} />
       )}
-      <FocusCard info={focus} onGo={(no) => onOpen(no)} onClose={() => setFocus(null)} />
+      <FocusCard info={focus} onGo={(no, lv) => onOpen(no, lv)} onClose={() => setFocus(null)} />
     </View>
   );
 }

@@ -21,6 +21,7 @@ export function FeedbackBand({
   ko,
   soundOff = false,
   say,
+  save,
   children,
 }: {
   kind: 'good' | 'bad' | 'retry';
@@ -28,6 +29,8 @@ export function FeedbackBand({
   ko: string;
   soundOff?: boolean;
   say?: () => void;
+  /** 듣기 버튼 옆 저장(책갈피) 버튼 (상황 맵이 넘겨요) */
+  save?: ReactNode;
   children?: ReactNode;
 }) {
   const good = kind === 'good';
@@ -49,6 +52,7 @@ export function FeedbackBand({
           ) : null}
         </View>
         {say && !soundOff ? <SpeakerButton onPress={say} /> : null}
+        {save}
       </FadeUp>
       {children ? (
         <FadeUp delay={70} style={styles.acts}>

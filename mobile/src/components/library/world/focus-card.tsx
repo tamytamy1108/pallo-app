@@ -7,6 +7,8 @@ import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
+import { TierPick } from '@/components/scene/tier-pick';
+import type { QuizLevel } from '@/data/situation';
 
 import type { FocusInfo } from './stage';
 
@@ -17,8 +19,12 @@ export type CardInfo = Pick<FocusInfo, 'n' | 'st' | 'no' | 'k' | 'goT' | 'soonT'
 
 const ZP_EASE = Easing.bezier(0.2, 0.9, 0.3, 1.2);
 
-/** 눌러서 확대했을 때 아래 카드 (프로토타입 .m3-zp) */
-export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo: (no: number) => void; onClose: () => void }) {
+/**
+ * 눌러서 확대했을 때 아래 카드 (프로토타입 .m3-zp).
+ * 상황 장면: '장면 열기' 대신 난이도 하 · 중 · 상 — 고르면 그 난이도로 미션 익히기가 바로 열려요 (onGo 의 lv).
+ * 스터디 맵 섬(goT 있음) · 곧 열릴 장면은 버튼 하나.
+ */
+export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo: (no: number, lv?: QuizLevel) => void; onClose: () => void }) {
   const [shown, setShown] = useState<CardInfo | null>(info);
   const p = useSharedValue(0);
   const reduced = useReducedMotion();
@@ -31,6 +37,7 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
   if (!shown) return null;
   const soon = shown.st === 'soon';
   const go = soon ? (shown.soonT ?? '곧 열려요') : (shown.goT ?? (shown.st === 'done' ? '다시 하기' : '장면 열기'));
+  const tiers = !soon && !shown.goT;
   return (
     <Animated.View style={[styles.zp, style]} pointerEvents={info ? 'auto' : 'none'}>
       <View style={styles.zpT}>
@@ -41,9 +48,13 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
           {shown.n}
         </PText>
       </View>
-      <Pressable onPress={() => onGo(shown.no)} accessibilityRole="button" accessibilityLabel={go} style={({ pressed }) => [styles.zpGo, soon && styles.zpGoSoon, pressed && styles.pressed]}>
-        <PText style={[styles.zpGoText, soon && { color: '#8C8597' }]}>{go}</PText>
-      </Pressable>
+      {tiers ? (
+        <TierPick compact onPick={(t) => onGo(shown.no, t.lv)} />
+      ) : (
+        <Pressable onPress={() => onGo(shown.no)} accessibilityRole="button" accessibilityLabel={go} style={({ pressed }) => [styles.zpGo, soon && styles.zpGoSoon, pressed && styles.pressed]}>
+          <PText style={[styles.zpGoText, soon && { color: '#8C8597' }]}>{go}</PText>
+        </Pressable>
+      )}
       <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="전체 보기" hitSlop={6} style={({ pressed }) => [styles.zpX, pressed && styles.pressed]}>
         <Svg width={14} height={14} viewBox="0 0 14 14">
           <Path d="M2 2l10 10M12 2L2 12" stroke={Colors.ink} strokeWidth={2.4} strokeLinecap="round" />

@@ -5,7 +5,8 @@
  * - Lv.1 입문: 한국어 뜻 → 표현 · 쉬운 빈칸 (3문제마다 하나)
  * - Lv.2 기초: 한국어 상황(+상대의 말) → 표현 · 빈칸
  * - Lv.3 중급: 상대의 영어 말을 듣고 답 (한국어 없음) · 말이 없는 상황은 딱 맞는 말 고르기
- * - Lv.4 고급: 글자 없이 듣기만 하고 답 · 가장 자연스러운 말 고르기 (직역 함정)
+ * - Lv.4 고급: 글자 없이 듣기만 하고 답 · 가장 자연스러운 말 고르기
+ * 한국어식 직역 보기(awkward)는 보기로 쓰지 않아요 — 오답은 그럴듯한 말(near) + 다른 문제의 정답만.
  */
 import type { QuizLevel } from '@/data/situation';
 import type { SceneContent } from '@/data/situation-content';
@@ -60,7 +61,7 @@ export function quizItems(c: SceneContent, lv: QuizLevel): QuizItem[] {
   const bubble = (line: string, hide = false): QuizPart => ({ k: 'bubble', who, line, hide });
   const ctx = (text: string): QuizPart => ({ k: 'ctx', text });
   return Q.map((q, i): QuizItem => {
-    const [cx, l, a, k, b, near, awk, wb] = q;
+    const [cx, l, a, k, b, near, , wb] = q;
     const mk: [string, string] = [a, k];
     if (b && i % 3 === 2 && lv <= 2) {
       // 빈칸 오답: 그 문제의 오답 2개 + 다른 문제의 빈칸 단어 (정답 문장에 없는 것)
@@ -79,10 +80,10 @@ export function quizItems(c: SceneContent, lv: QuizLevel): QuizItem[] {
     if (lv === 3)
       return l
         ? { kick: '상대의 말에 알맞게 답해요', top: bubble(l), ans: a, opts: [...near, others(i)[0]], mk, auto: l }
-        : { kick: '이 상황에 딱 맞는 말을 골라요', top: ctx(cx), ans: a, opts: [...near, awk], mk };
+        : { kick: '이 상황에 딱 맞는 말을 골라요', top: ctx(cx), ans: a, opts: [...near, others(i)[0]], mk };
     return l
-      ? { kick: '듣고 가장 자연스럽게 답해요', top: bubble(l, true), q: ctx(cx), ans: a, opts: [...near, awk], mk: [a, `${who}: ${l} → ${k}`], auto: l }
-      : { kick: '원어민처럼 가장 자연스러운 말을 골라요', top: ctx(cx), ans: a, opts: [...near, awk], mk };
+      ? { kick: '듣고 가장 자연스럽게 답해요', top: bubble(l, true), q: ctx(cx), ans: a, opts: [...near, others(i)[0]], mk: [a, `${who}: ${l} → ${k}`], auto: l }
+      : { kick: '원어민처럼 가장 자연스러운 말을 골라요', top: ctx(cx), ans: a, opts: [...near, others(i)[0]], mk };
   });
 }
 

@@ -28,7 +28,7 @@ export type Twist = Moment & { k: string };
 export type Flow = { who: string; role: string; c: string; arrive: Moment; mis: Mission[]; twist: Twist; end: [en: string, ko: string] };
 /** 미션 뒤 이어지는 직원 질문: [영어, 한국어, 추천 답 3개] */
 export type MoreQ = [en: string, ko: string, replies: string[]];
-/** 상황 퀴즈 한 줄: [상황(한국어), 상대가 하는 말(없으면 null), 정답 문장, 정답 뜻, 빈칸 단어(없으면 null), 그럴듯하지만 틀린 말 2개, 어색한 직역 표현, 빈칸 오답 2개] */
+/** 상황 퀴즈 한 줄: [상황(한국어), 상대가 하는 말(없으면 null), 정답 문장, 정답 뜻, 빈칸 단어(없으면 null), 그럴듯하지만 틀린 말 2개, 어색한 직역 표현(지금은 보기로 안 써요), 빈칸 오답 2개] */
 export type QuizRow = [ctx: string, line: string | null, ans: string, ansKo: string, blank: string | null, near: string[], awkward: string, blankWrong: string[]];
 /** Lv.0 왕기초: 단어 ['w', 한국어, 예문, 정답 단어, 오답 3개] · 문법 ['g', 문장 뜻, 빈칸 문장(___), 정답, 오답 3개, 문법 팁] */
 export type Q0Row = ['w', ko: string, example: string, ans: string, wrong: string[]] | ['g', ko: string, sentence: string, ans: string, wrong: string[], tip: string];
@@ -145,7 +145,7 @@ const BASE_SCENES: Record<string, SceneContent> = {
       ["Would you like something to drink?","drink","___ 드시겠어요?","음료"],
       ["We have chicken or beef.","beef","치킨과 ___가 있어요.","소고기"],
       ["Please put your bag in the overhead bin.","overhead bin","가방을 ___에 넣어 주세요.","머리 위 짐칸"],
-      ["Can I use the restroom now?","restroom","지금 ___ 써도 될까요?","화장실"],
+      ["Can I use the restroom now?","restroom","지금 ___ 써도 될까요?","화장실 (호주: toilet)"],
       ["We will land in thirty minutes.","land","30분 후에 ___해요.","착륙"],
       ["Could I get an arrival card?","arrival card","___ 한 장 주시겠어요?","입국 신고서"],
       ["There is some turbulence.","turbulence","___이 조금 있어요.","난기류"],
@@ -192,7 +192,7 @@ const BASE_SCENES: Record<string, SceneContent> = {
       ["w","담요","Could I have an extra blanket?","blanket",["pillow","jacket","towel"]],
       ["w","베개","Could I get a pillow?","pillow",["blanket","seat","bag"]],
       ["w","승무원","I'll ask the flight attendant.","flight attendant",["pilot","passenger","officer"]],
-      ["w","화장실","Where is the restroom?","restroom",["bedroom","kitchen","lobby"]],
+      ["w","화장실 (호주: toilet)","Where is the restroom?","restroom",["bedroom","kitchen","lobby"]],
       ["w","소고기","I'll have the beef, please.","beef",["chicken","pork","fish"]],
       ["w","간식","Do you have any snacks?","snack",["meal","dinner","menu"]],
       ["w","착륙하다","How long until we land?","land",["take off","board","fly"]],
@@ -226,7 +226,7 @@ const BASE_SCENES: Record<string, SceneContent> = {
     },
     bank: [
       ["What is the purpose of your visit?","purpose","방문 ___이 뭐예요?","목적"],
-      ["I'm here on vacation.","vacation","___로 왔어요.","휴가"],
+      ["I'm here on vacation.","vacation","___로 왔어요.","휴가 (호주: holiday)"],
       ["Do you have a return ticket?","return ticket","___ 있으세요?","돌아가는 표"],
       ["Please look at the camera.","camera","___를 봐 주세요.","카메라"],
       ["Put your fingers on the scanner.","fingers","스캐너에 ___을 올려 주세요.","손가락"],
@@ -273,10 +273,10 @@ const BASE_SCENES: Record<string, SceneContent> = {
       ["심사가 끝났어요. 인사하고 나가요.","Okay. Enjoy your stay!","Thank you. Have a good day!","감사합니다. 좋은 하루 보내세요!","good",["Thank you. Enjoy your stay too!","You're welcome. Enjoy!"],"Thank you. You too enjoy.",["god","goods","goody"]],
     ],
     q0: [
-      ["w","휴가","I'm here on vacation.","vacation",["business","study","work"]],
+      ["w","휴가 (호주: holiday)","I'm here on vacation.","vacation",["business","study","work"]],
       ["w","출장","I'm here on a business trip.","business trip",["vacation","day trip","road trip"]],
       ["w","머물다","I'm staying for five days.","stay",["leave","visit","arrive"]],
-      ["w","시내 (도심)","My hotel is downtown.","downtown",["upstairs","outside","overseas"]],
+      ["w","시내 · 도심 (호주: the city)","My hotel is downtown.","downtown",["upstairs","outside","overseas"]],
       ["w","돌아가는 표","Here's my return ticket.","return ticket",["one-way ticket","boarding pass","receipt"]],
       ["w","(세관에) 신고하다","I have nothing to declare.","declare",["decide","describe","deliver"]],
       ["w","현금","I have about 500 dollars in cash.","cash",["card","receipt","account"]],

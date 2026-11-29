@@ -1,4 +1,4 @@
-import { pickLevel } from '@/components/scene/scene-store';
+import { setQuizLevel } from '@/components/scene/scene-store';
 import { getMaps, toSituationMaps } from '@/data/maps';
 import { findScene, type SceneWithContent, type SituationMap } from '@/data/situation';
 import { SCENE_CONTENT } from '@/data/situation-content';
@@ -15,7 +15,7 @@ export function sceneOf(id: string): { map: SituationMap; scene: SceneWithConten
   return { map: found.map, scene: { ...found.scene, content } };
 }
 
-/** 모든 장면에서 '처음 레벨 고르기'를 이미 한 것으로 (장면 화면 · 퀴즈가 바로 본문부터) */
-export function pickedAll(lv: 0 | 1 | 2 | 3 | 4 = 1) {
-  for (const row of getMaps()) for (const s of row.scenes) pickLevel(s.title, lv);
+/** 난이도를 정해 둬요 (하 = 1 · 중 = 2 · 상 = 3) */
+export function pickedAll(lv: 1 | 2 | 3 = 1) {
+  setQuizLevel(lv);
 }

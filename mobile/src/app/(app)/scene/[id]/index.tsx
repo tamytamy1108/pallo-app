@@ -6,20 +6,19 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { SCREEN } from '@/lib/transitions';
 import { HubBody, HubTop, SceneListSheet, StepPopup } from '@/components/scene/hub';
-import { LevelPick } from '@/components/scene/level-pick';
-import { getBest, pickLevel, useLevelPicked, useQuizLevel, clearQuizPos } from '@/components/scene/scene-store';
+import { clearQuizPos } from '@/components/scene/scene-store';
 import { showToast } from '@/components/ui/toast';
 import { useScene } from '@/components/scene/use-scene';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
-import { MY_QUIZ_LEVELS, SCENE_STEPS, sceneIdOf, sceneStepKey, type SceneStep, type SceneWithContent, type SituationMap } from '@/data/situation';
+import { SCENE_STEPS, sceneIdOf, sceneStepKey, type SceneStep, type SceneWithContent, type SituationMap } from '@/data/situation';
 import { clearPos, isDone, sceneKey, useSavedPos } from '@/state/progress';
 import { ChapterGate } from '@/components/common/member-lock';
 
 /**
  * 상황 맵 장면 화면 (프로토타입 openStudy → showHub, 상황 맵이면 '장면' 화면).
- * 장면에 처음 들어오면 장면 화면보다 먼저 '내 레벨을 골라요'. 단계를 누르면 단계 팝업 → /scene/[id]/[단계].
+ * 레벨 고르기 화면은 없어요 — 난이도 하 · 중 · 상은 라이브러리 장면 카드나 이 화면 미션 칸에서 골라요. 단계를 누르면 단계 팝업 → /scene/[id]/[단계].
  * id = '맵 id-장면 번호' (예: travel-1). 맵은 16 `/library/maps`, 장면 콘텐츠는 18 `/lessons/:id` 로 받아요.
  */
 function SceneScreen() {
@@ -38,16 +37,9 @@ function SceneScreen() {
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/library'));
 
 function SceneHub({ sceneId, map, scene }: { sceneId: string; map: SituationMap; scene: SceneWithContent }) {
-  const picked = useLevelPicked(scene.title);
-  const lv = useQuizLevel();
-  const [changing, setChanging] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [pop, setPop] = useState<SceneStep | null>(null);
   const popPos = useSavedPos(pop ? sceneStepKey(sceneId, pop.id) : '');
-
-  // 처음 고를 땐 내 레벨 중 낮은 것 (또는 마지막에 고른 레벨)
-  const initial = MY_QUIZ_LEVELS.includes(lv) ? lv : (MY_QUIZ_LEVELS[0] ?? 1);
-  const showPick = !picked || changing;
 
   const openStep = (s: SceneStep, mode: 'start' | 'resume' | 'restart') => {
     setPop(null);
@@ -65,43 +57,24 @@ function SceneHub({ sceneId, map, scene }: { sceneId: string; map: SituationMap;
         map={map}
         onBack={() => {
           sfx('back');
-          if (changing) setChanging(false);
-          else leave();
+          leave();
         }}
         onList={() => {
           sfx('tap');
           setSheet(true);
         }}
       />
-      {showPick ? (
-        <LevelPick
-          key={changing ? 'change' : 'first'}
-          title={scene.title}
-          mode="scene"
-          initial={initial}
-          best={getBest(scene.title)}
-          onGo={(n) => {
-            pickLevel(scene.title, n);
-            setChanging(false);
+      <View style={styles.flex}>
+        <HubBody
+          map={map}
+          scene={scene}
+          onListen={() => router.push(`/listening?key=${sceneId}` as Href)}
+          onStep={(s) => {
+            sfx('tap');
+            setPop(s);
           }}
         />
-      ) : (
-        <View style={styles.flex}>
-          <HubBody
-            map={map}
-            scene={scene}
-            onLevel={() => {
-              sfx('tap');
-              setChanging(true);
-            }}
-            onListen={() => router.push(`/listening?key=${sceneId}` as Href)}
-            onStep={(s) => {
-              sfx('tap');
-              setPop(s);
-            }}
-          />
-        </View>
-      )}
+      </View>
       <SceneListSheet
         open={sheet}
         map={map}

@@ -8,16 +8,16 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
-import { MY_QUIZ_LEVELS, sceneStepKey, type QuizLevel, type SceneWithContent } from '@/data/situation';
+import { sceneStepKey, tierOf, type QuizLevel, type SceneWithContent } from '@/data/situation';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { savePos } from '@/state/progress';
 
 import { Spk } from './icons';
-import { LevelPick } from './level-pick';
 import { optionsOf, quizItems, type QuizItem, type QuizPart } from './quiz-items';
-import { BigBtn, CHEER_BOTTOM, FeedbackFoot, Foot, Kick, Opt, PressDrop, REACT_GOOD, ResultRow, RetryFoot, ScoreCard, SUB, pick, shuffle, useSay, type OptState } from './parts';
-import { clearQuizPos, getBest, getQuizLevel, getQuizPos, pickLevel, saveBest, saveQuizPos, setQuizLevel, useLevelPicked } from './scene-store';
+import { BigBtn, CHEER_BOTTOM, FeedbackFoot, Foot, Kick, Opt, REACT_GOOD, ResultRow, RetryFoot, ScoreCard, SUB, pick, shuffle, useSay, type OptState } from './parts';
+import { clearQuizPos, getQuizLevel, getQuizPos, saveBest, saveQuizPos, setQuizLevel } from './scene-store';
 import { StepShell, useStepFinish } from './step-frame';
+import { TierPick } from './tier-pick';
 
 type Run = { lv: QuizLevel; items: QuizItem[]; order: number[]; i: number; right: number; res: (boolean | undefined)[] };
 
@@ -29,10 +29,10 @@ const newRun = (scene: SceneWithContent, lv: QuizLevel): Run => {
 /**
  * 상황 퀴즈 (프로토타입 STEP_VIEW.choice · exq). 15문제 · 고른 레벨의 방식으로.
  * 보기는 문제 바로 아래, 아래 고정 칸에는 정답 반응 + 다음 버튼 (v479). 처음 틀리면 그 보기만 지우고 한 번 더.
- * 결과: 맞힌 문제 · 문제별 다시 듣기 · 저장 · 'Lv.N로도 풀어 보기'(병행 레벨 중 안 푼 것) 또는 '다른 난이도로 다시 풀기'.
+ * 난이도는 장면에서 고른 하 · 중 · 상 그대로 바로 시작해요 (고르기 화면 없음).
+ * 결과: 맞힌 문제 · 문제별 다시 듣기 · 저장 · 하 · 중 · 상 중 하나로 다시 풀기.
  */
 export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWithContent }) {
-  const picked = useLevelPicked(scene.title);
   const { finish, celebrate, finished } = useStepFinish(sceneId, 'exq');
   const [run, setRun] = useState<Run>(() => {
     const lv = getQuizLevel();
@@ -40,8 +40,7 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     const r = newRun(scene, saved?.lv ?? lv);
     return saved && saved.order.length === r.items.length ? { ...r, order: saved.order, i: saved.i, right: saved.right, res: saved.res } : r;
   });
-  const [phase, setPhase] = useState<'pick' | 'q' | 'result'>(picked ? 'q' : 'pick');
-  const [pickFrom, setPickFrom] = useState<'first' | 'again'>('first');
+  const [phase, setPhase] = useState<'q' | 'result'>('q');
   const cheer = useStreakCheer();
 
   useEffect(() => {
@@ -81,19 +80,8 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
 
   const index = phase === 'q' ? run.i : Math.max(0, N - 1);
   return (
-    <StepShell sceneId={sceneId} progress={phase === 'pick' && pickFrom === 'first' ? undefined : { index, total: N }} title="상황 퀴즈" finished={finished || phase === 'result'} onQuit={onQuit}>
-      {phase === 'pick' ? (
-        <LevelPick
-          title={scene.title}
-          mode="quiz"
-          initial={pickFrom === 'again' ? run.lv : MY_QUIZ_LEVELS.includes(getQuizLevel()) ? getQuizLevel() : (MY_QUIZ_LEVELS[0] ?? 1)}
-          best={getBest(scene.title)}
-          onGo={(lv) => {
-            pickLevel(scene.title, lv);
-            start(lv);
-          }}
-        />
-      ) : phase === 'q' ? (
+    <StepShell sceneId={sceneId} progress={{ index, total: N }} title="상황 퀴즈" finished={finished || phase === 'result'} onQuit={onQuit}>
+      {phase === 'q' ? (
         <Question
           key={`${run.lv}-${run.i}`}
           scene={scene}
@@ -121,16 +109,10 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
         <Result
           scene={scene}
           run={run}
-          onAgain={(next) => {
-            sfx('tap');
-            if (next != null) {
-              setQuizLevel(next);
-              start(next);
-              showToast(`Lv.${next} 난이도로 같은 상황을 다시 풀어요`);
-            } else {
-              setPickFrom('again');
-              setPhase('pick');
-            }
+          onAgain={(lv) => {
+            setQuizLevel(lv);
+            start(lv);
+            showToast(`난이도 ${tierOf(lv).t}로 같은 상황을 다시 풀어요`);
           }}
           onDone={() => finish({ right: run.right, total: N })}
         />
@@ -222,6 +204,8 @@ function Question({ scene, item, last, onAnswered, onNext }: { scene: SceneWithC
             title={ok ? rx[0] : '정답은 이거예요'}
             sub={ok ? rx[1] : `정답 · ${item.q?.k === 'blank' ? item.mk[0] : item.ans}`}
             say={item.mk[0]}
+            ko={item.mk[1]}
+            source={`${scene.title} · 상황 퀴즈`}
             next={last ? '결과 보기' : '계속하기'}
             onNext={() => {
               sfx('tap');
@@ -284,11 +268,8 @@ function Part({ part, top }: { part: QuizPart; top?: boolean }) {
 }
 
 /* ---------- 결과 ---------- */
-function Result({ scene, run, onAgain, onDone }: { scene: SceneWithContent; run: Run; onAgain: (next: QuizLevel | null) => void; onDone: () => void }) {
+function Result({ scene, run, onAgain, onDone }: { scene: SceneWithContent; run: Run; onAgain: (lv: QuizLevel) => void; onDone: () => void }) {
   const N = run.items.length;
-  const best = getBest(scene.title);
-  // 병행 레벨 중 아직 안 푼 레벨이 있으면 'Lv.N로도 풀어 보기'
-  const next = MY_QUIZ_LEVELS.find((n) => n !== run.lv && best[n] == null) ?? null;
   const source = `${scene.title} · 상황 퀴즈`;
   return (
     <View style={styles.flex}>
@@ -302,9 +283,11 @@ function Result({ scene, run, onAgain, onDone }: { scene: SceneWithContent; run:
         </View>
       </ScrollView>
       <Foot>
-        <PressDrop onPress={() => onAgain(next)} dy={5} radius={27} inner={styles.again} accessibilityLabel={next != null ? `Lv.${next}로도 풀어 보기` : '다른 난이도로 다시 풀기'}>
-          <PText style={styles.againText}>{next != null ? `Lv.${next}로도 풀어 보기` : '다른 난이도로 다시 풀기'}</PText>
-        </PressDrop>
+        {/* 하 · 중 · 상 중 하나로 같은 상황 다시 풀기 (지금 난이도가 노랑) */}
+        <View style={styles.again}>
+          <PText style={styles.againText}>다시 풀기</PText>
+          <TierPick value={run.lv} onPick={(t) => onAgain(t.lv)} />
+        </View>
         <BigBtn label="완료하기" onPress={onDone} />
       </Foot>
     </View>
@@ -336,6 +319,6 @@ const styles = StyleSheet.create({
   tipB: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, letterSpacing: 0.44 },
   tipS: { fontFamily: Font.body800, fontSize: 14, lineHeight: 14 * 1.45 },
   resList: { gap: 8 },
-  again: { height: 54, borderRadius: 27, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
-  againText: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
+  again: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 4 },
+  againText: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
 });
