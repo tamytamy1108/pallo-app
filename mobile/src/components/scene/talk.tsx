@@ -22,7 +22,7 @@ import { stopSpeaking } from '@/lib/tts';
 import { Bulb, Check, Kbd, Mark, Mic, Send, Spk } from './icons';
 import { Avatar, BigBtn, SUB, useSay } from './parts';
 import { useQuizLevel } from './scene-store';
-import { StepShell, useStepFinish } from './step-frame';
+import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
 import { blankOne, dictOf, fixParts, FT_MORE, grade, marked, missionHits } from './talk-grade';
 
 /** 대화 기록 한 줄: 직원 말(k = 질문 번호 · say = 다시 묻기) · 내 말 · 반응 */
@@ -178,7 +178,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
 
         {done ? (
           <View style={styles.endFoot}>
-            <BigBtn label="완료하기" onPress={() => finish({ right: used.filter(Boolean).length, total: X.mis.length })} />
+            <BigBtn label={sceneDoneLabel(sceneId, 'talk')} onPress={() => finish({ right: used.filter(Boolean).length, total: X.mis.length })} />
           </View>
         ) : (
           <View style={styles.bar}>

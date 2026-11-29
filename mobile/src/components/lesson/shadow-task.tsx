@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
@@ -14,6 +13,7 @@ import { say } from '@/components/lesson/voice';
 import { WordCard } from '@/components/lesson/word-card';
 import { Appear } from '@/components/ui/appear';
 import { StudyButton } from '@/components/ui/study-button';
+import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -76,9 +76,12 @@ export function ShadowTask({
   const [used, setUsedState] = useState<number[]>([]);
   // 말하는 동안 결과가 빠르게 여러 번 와요. 화면 그리기를 기다리지 않게 지금 값을 ref 에도 둬요
   const usedRef = useRef<number[]>([]);
+  // 틀렸을 때 아래 'Not quite!' 띠 (모든 레벨 같은 다시 해 보기) — 맞는 카드를 이으면 사라져요
+  const [retry, setRetry] = useState(false);
   const setUsed = (next: number[]) => {
     usedRef.current = next;
     setUsedState(next);
+    setRetry(false);
   };
   const [heard, setHeard] = useState('');
   /** 들린 말에서 틀리게 말한 낱말들의 순번 → 빨갛게 */
@@ -88,6 +91,7 @@ export function ShadowTask({
   const [peek, setPeek] = useState<{ n: number; line: [string, string] } | null>(null);
   const [footH, setFootH] = useState(0);
   const oops = () => {
+    setRetry(true);
     misses.current += 1;
     const m = misses.current;
     if (m === 1 || m % 3 === 0) setPeek((p) => ({ n: (p?.n ?? 0) + 1, line: BAD_REACTIONS[Math.floor(Math.random() * BAD_REACTIONS.length)] }));
@@ -393,32 +397,21 @@ export function ShadowTask({
         }}>
         {done ? (
           <>
-            <View style={styles.react}>
-              <Appear kind="reactHop">
-                <Image source={require('@/assets/characters/c-upright-yellow.png')} style={styles.reactChar} contentFit="contain" />
-              </Appear>
-              <View style={styles.flex}>
-                <Appear kind="reactWord" delay={100} style={styles.reactWordOrigin}>
-                  <PText style={styles.reactTitle} color={PURPLE}>
-                    {reaction[0]}
-                  </PText>
-                </Appear>
-                <PText style={styles.reactSub} color={Colors.inkSub}>
-                  {reaction[1]} · {voiced >= N ? '말로 문장을 다 이었어요' : voiced ? `말로 ${voiced}장 · 문장을 다 이었어요` : '문장을 다 이었어요'}
-                </PText>
-              </View>
-            </View>
-            <BigButton
-              label={nextLabel}
-              color={Colors.yellow}
-              onPress={() => {
-                sfx('big');
-                onNext();
-              }}
-            />
+            {/* 리액션: 모든 레벨 같은 띠 (FeedbackBand) + 붙은 버튼 */}
+            <FeedbackBand kind="good" en={reaction[0]} ko={`${reaction[1]} · ${voiced >= N ? '말로 문장을 다 이었어요' : voiced ? `말로 ${voiced}장 · 문장을 다 이었어요` : '문장을 다 이었어요'}`}>
+              <BigButton
+                label={nextLabel}
+                color={Colors.yellow}
+                onPress={() => {
+                  sfx('big');
+                  onNext();
+                }}
+              />
+            </FeedbackBand>
           </>
         ) : (
           <>
+            {retry ? <FeedbackBand kind="retry" en="Not quite!" ko="다음에 올 단어를 다시 골라 봐요" /> : null}
             {mode === 'voice' && speech.problem && (
               <PText style={styles.problem} color={Colors.inkSub}>
                 {SPEECH_PROBLEM_TEXT[speech.problem]}

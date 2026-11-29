@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 
-import { BubbleSpeaker } from "@/components/lesson/chat";
+import { BubbleSpeaker, TalkFeedback } from "@/components/lesson/chat";
 import { Waiting } from "@/components/lesson/talk-view";
 import { GrowInput } from "@/components/ui/grow-input";
 import { CheckIcon } from "@/components/lesson/icons";
@@ -566,24 +566,13 @@ export function DailyTalk({
                   {m.en}
                 </PText>
               </View>
-              {m.fixed || m.better ? (
-                <View style={st.fix}>
-                  {m.fixed ? (
-                    <>
-                      <PText style={st.fixB}>{m.fixed}</PText>
-                      <PText style={st.fixS} color={SUB}>
-                        {m.edits ? `${m.why} · ${m.edits}` : m.why}
-                      </PText>
-                    </>
-                  ) : null}
-                  {m.better ? (
-                    <PText style={StyleSheet.flatten([st.fixS, m.fixed ? st.fixUp : null])} color={Colors.purple}>
-                      {"이렇게 말해 봐요 · "}
-                      <PText style={st.fixUpB}>{m.better}</PText>
-                    </PText>
-                  ) : null}
-                </View>
-              ) : null}
+              {/* 내 말 아래 피드백: 모든 레벨 같은 연보라 상자 (칭찬 · 고친 문장 · 더 좋은 말) */}
+              <TalkFeedback
+                praise={m.kw && Object.keys(m.kw).length ? ["Great answer!", `키워드를 썼어요 · ${Object.keys(m.kw).join(", ")}`] : undefined}
+                fixed={m.fixed}
+                why={m.fixed ? (m.edits ? `${m.why} · ${m.edits}` : m.why) : undefined}
+                better={m.better}
+              />
             </View>
           ) : (
             <View style={st.aiRow}>

@@ -11,6 +11,7 @@ import { StudyTop } from '@/components/lesson/study-top';
 import { say, stopSay, useSoundToggle } from '@/components/lesson/voice';
 import { showToast } from '@/components/ui/toast';
 import { TimeBar } from '@/components/lesson/time-bar';
+import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -106,13 +107,17 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
   const nUsed = graded ? graded.used.filter(Boolean).length : 0;
 
   const foot = graded ? (
-    <>
+    // 결과 리액션: 다른 단계와 같은 띠 + 붙은 버튼 (카드는 위에 그대로)
+    <FeedbackBand
+      kind={nUsed ? 'good' : 'bad'}
+      en={graded.timeUp && !nUsed ? "Time's up!" : nUsed ? (nUsed >= 2 ? 'Great job!' : 'Nice try!') : 'Not quite!'}
+      ko={nUsed ? `오늘의 패턴 ${nUsed}개를 넣었어요` : '오늘의 패턴을 하나 넣어 다시 해 봐요'}>
       <View style={styles.row}>
         <GhostButton label="다시 하기" onPress={() => reset()} style={styles.flex} />
         <GhostButton label="다른 상황" onPress={nextSit} style={styles.flex} />
       </View>
       <YellowButton label={noSpeak ? '완료' : '모범 답 따라 말하고 완료'} onPress={() => (noSpeak ? onFinish() : onShadow(model, sit))} />
-    </>
+    </FeedbackBand>
   ) : (
     <>
       <View style={styles.hrow}>

@@ -7,7 +7,7 @@ import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
 
 import { useQuizLevel } from './scene-store';
-import { StepShell, useStepFinish } from './step-frame';
+import { sceneDoneLabel, StepShell, useStepFinish } from './step-frame';
 
 /** 패턴 밑줄이 없는 따라 말하기 (미션 문장은 통째로 익혀요) */
 const NO_FOCUS = /$^/;
@@ -38,7 +38,7 @@ export function MissionStep({ sceneId, scene }: { sceneId: string; scene: SceneW
         key={i}
         task={tasks[i]}
         soundOff={noListen}
-        nextLabel={last ? '완료' : '다음'}
+        nextLabel={last ? sceneDoneLabel(sceneId, 'mis') : '다음'}
         onNext={() => {
           stopSpeaking();
           if (last) finish();

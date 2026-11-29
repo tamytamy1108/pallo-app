@@ -7,13 +7,14 @@ import { Pressable } from '@/components/ui/pressable';
 import { SentenceCard } from '@/components/lesson/bubbles';
 import { CheckIcon } from '@/components/lesson/icons';
 import { LessonModal } from '@/components/lesson/lesson-modal';
-import { ANSWER_FIELD, BulbButton, GhostButton, MicButton, ModeTabs, YellowButton, type AnswerMode } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, BulbButton, MicButton, ModeTabs, YellowButton, type AnswerMode } from '@/components/lesson/lesson-ui';
 import { Peek } from '@/components/lesson/peek';
 import { StudyLayout } from '@/components/lesson/study-layout';
 import { StudyTop } from '@/components/lesson/study-top';
 import { say, stopSay, useDictation, useSoundToggle } from '@/components/lesson/voice';
 import { makeWordBank, WordBank, wordBankText } from '@/components/lesson/word-bank';
 import { showToast } from '@/components/ui/toast';
+import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -32,7 +33,7 @@ type Res = { g: WordGrade; ans: string; rx: [string, string] };
  * 단어별 채점(축약형은 펼쳐서 비교, 빠진 단어는 분홍 칸). 처음 틀리면 분홍 칸만 다시 · 두 번째도 틀리면 정답이 칸에 차례로.
  * 힌트: 카드 · 말하기 2단계, 쓰기 3단계(패턴 → 시작 부분 → 단어 조각). 힌트를 쓰면 맞혀도 정답 수에 안 들어가요.
  */
-export function QuizView({ D, skey, source, onFinish, onLeave }: { D: LessonData; skey: string; source: string; onFinish: (s: { right: number; total: number }) => void; onLeave: () => void }) {
+export function QuizView({ doneLabel = '완료하기', D, skey, source, onFinish, onLeave }: { D: LessonData; skey: string; source: string; onFinish: (s: { right: number; total: number }) => void; onLeave: () => void; /** 단계를 끝내는 버튼: 구역이 끝나면 '완료하기', 아니면 '다음' */ doneLabel?: string }) {
   const items = useMemo(() => speakItems(D), [D]);
   const { noSpeak } = useLearnPrefs();
   const sound = useSoundToggle();
@@ -85,7 +86,7 @@ export function QuizView({ D, skey, source, onFinish, onLeave }: { D: LessonData
         <StudyLayout
           foot={
             <YellowButton
-              label="완료하기"
+              label={doneLabel}
               onPress={() => {
                 clearPos(skey);
                 onFinish({ right: st.right, total: n });
@@ -230,19 +231,10 @@ function Question({
 
   const foot = shown ? (
     <>
-      <View style={styles.react}>
-        <Image source={res.g.perfect ? require('@/assets/characters/c-upright-yellow.png') : require('@/assets/characters/c-upright-purple.png')} style={styles.reactChar} contentFit="contain" />
-        <View style={styles.flex}>
-          <PText style={styles.reactEn} color={res.g.perfect ? Colors.purple : '#C2416B'}>
-            {res.rx[0]}
-          </PText>
-          <PText style={styles.reactKo} color={Colors.inkSub}>
-            {res.rx[1]}
-            {res.g.perfect && tries > 1 ? ' · 두 번째에 맞혔어요' : ''}
-          </PText>
-        </View>
-      </View>
-      <YellowButton label={isLast ? '결과 보기' : '다음 문제'} onPress={() => onNext(rightFirst)} />
+      {/* 리액션: 모든 레벨 같은 띠 (FeedbackBand) */}
+      <FeedbackBand kind={res.g.perfect ? 'good' : 'bad'} en={res.rx[0]} ko={`${res.rx[1]}${res.g.perfect && tries > 1 ? ' · 두 번째에 맞혔어요' : ''}`}>
+        <YellowButton label={isLast ? '결과 보기' : '다음 문제'} onPress={() => onNext(rightFirst)} />
+      </FeedbackBand>
     </>
   ) : (
     <>
@@ -273,11 +265,11 @@ function Question({
         </PText>
       ) : null}
       {mode === 'voice' && <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available} onPress={() => mic.toggle(ws)} />}
+      {/* 다시 해 보기: 'Not quite!' 띠 + [답변하기] 하나 (모든 레벨 같아요) */}
       {again ? (
-        <View style={styles.row}>
-          <GhostButton label="넘어가기" onPress={() => onNext(false)} style={styles.flex} />
-          <YellowButton label="답변하기" onPress={() => submit(text)} style={styles.flex} />
-        </View>
+        <FeedbackBand kind="retry" en="Not quite!" ko="분홍 칸만 다시 해 봐요 · 마지막 기회예요">
+          <YellowButton label="답변하기" onPress={() => submit(text)} />
+        </FeedbackBand>
       ) : (
         <YellowButton label="답변하기" onPress={() => submit(text)} />
       )}

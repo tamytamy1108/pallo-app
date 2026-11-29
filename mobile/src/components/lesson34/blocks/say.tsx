@@ -7,6 +7,7 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
+import { GOOD_REACTIONS } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { SPEECH_PROBLEM_TEXT, useSpeech } from '@/lib/speech';
 import { stopSpeaking } from '@/lib/tts';
@@ -16,7 +17,7 @@ import { AnsCards, ExtraView, FollowBubble, Marked, ModelCard, SplitView, TopPar
 import { Ring, RING_PURPLE, useCountdown } from '../ring';
 import { aiFix, MIN_SENT, nrm, pickOne, sentN, splitAnswer, upgradeOf, words, type Split } from '../text';
 import type { SayExtra, SayTask } from '../types';
-import { CardHead, CmpBox, EndMsg, EndNote, FootRow, GoBtn, MicKey, ModeTabs, Msg, NoSpeakToggle, SkipBtn, Spk, SplitGuide, Stars, SUB, UsedList, sayEn } from '../ui';
+import { CardHead, CmpBox, EndMsg, EndNote, FootRow, GoBtn, MicKey, ModeTabs, Msg, NoSpeakToggle, SkipBtn, Spk, SplitGuide, SUB, UsedList, sayEn } from '../ui';
 import { PickBlock } from './pick';
 
 type Mode = 'voice' | 'write';
@@ -458,17 +459,12 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
         <Foot>
           {again ? (
             <>
+              {/* 다시 해 보기: 모든 레벨 같은 'Not quite!' 띠 + [답변하기] 하나 */}
               <EndNote good={false}>
-                <PText style={styles.retryEn} color="#C2416B">
-                  Not quite!
-                </PText>
-                <PText style={styles.retryKo} color={SUB}>
-                  한 번 더 말해 봐요 · 기회가 한 번 남았어요
-                </PText>
+                <EndMsg title="Not quite!" rest="한 번 더 답해 봐요 · 기회가 한 번 남았어요" />
               </EndNote>
               <FootRow>
-                <SkipBtn label="넘어가기" onPress={rt.next} />
-                <GoBtn label="한 번 더" onPress={() => onAgain({ mode: st.mode, tries: st.tries, goT: true, late: false, ph: 'go' })} />
+                <GoBtn label="답변하기" onPress={() => onAgain({ mode: st.mode, tries: st.tries, goT: true, late: false, ph: 'go' })} />
               </FootRow>
             </>
           ) : (
@@ -482,7 +478,6 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
   }
 
   const miss = res.missing;
-  const n = res.ok ? (res.late ? 2 : 3) : res.nOn > 0 || (res.split && res.split.got) ? 1 : 0;
   const re = miss.length > 0 && st.tries < 3;
   const fix = aiFix(res.v, []);
   const tail = ` · 단어 ${words(res.v)}개${t.combo && rt.combo ? ` · 콤보 x${rt.combo}` : ''}`;
@@ -532,15 +527,15 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
         </View>
         {res.split ? <SplitView split={res.split} /> : null}
         {res.checks.length ? <UsedList items={res.checks} /> : null}
-        <Stars n={n} />
         {upg && !(miss.length && st.tries < 3) ? <UpgradeCard from={upg.from} to={upg.to} ko={upg.ko} soundOff={soundOff} source={source} /> : null}
         {t.follow && res.ok ? <FollowBubble en={t.follow[0]} ko={t.follow[1]} /> : null}
         {t.model ? <ModelCard label={t.modelLabel || '이렇게 말할 수도 있어요'} en={t.model} ko={t.modelKo} soundOff={soundOff} source={source} /> : null}
         {res.extra ? <ExtraView extra={res.extra} soundOff={soundOff} /> : null}
       </Body>
       <Foot>
+        {/* 결과 리액션: 모든 레벨처럼 영어 한마디 제목 + 한국어 안내 한 줄 (별점 없이) */}
         <EndNote good={res.ok && !res.late}>
-          <EndMsg title={bold} rest={rest} good={res.ok && !res.late} />
+          <EndMsg title={res.ok && !res.late ? GOOD_REACTIONS[words(res.v) % GOOD_REACTIONS.length][0] : res.late ? 'So close!' : 'Not quite!'} rest={`${bold ? `${bold} · ` : ''}${rest.replace(/^ · /, '')}`} good={res.ok && !res.late} />
         </EndNote>
         <FootRow>
           {res.short ? (
@@ -554,8 +549,7 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
             </>
           ) : re ? (
             <>
-              <SkipBtn label="그냥 넘어가기" onPress={rt.next} />
-              <GoBtn label="다시 답변하기" onPress={() => onAgain({ mode: st.mode, tries: st.tries, topic: st.topic, ph: 'go', goT: true })} />
+ <GoBtn label="답변하기" onPress={() => onAgain({ mode: st.mode, tries: st.tries, topic: st.topic, ph: 'go', goT: true })} />
             </>
           ) : t.follow && res.ok ? (
             <>
@@ -588,8 +582,6 @@ const styles = StyleSheet.create({
   fixB: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22 },
   msg: { fontFamily: Font.body800, fontSize: 13, lineHeight: 20.15, textAlign: 'center' },
   msgB: { fontFamily: Font.body900, fontSize: 13, lineHeight: 20.15 },
-  retryEn: { fontFamily: Font.display, fontSize: 22, lineHeight: 26.4, letterSpacing: -0.4 },
-  retryKo: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, marginTop: 2 },
   said: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, textAlign: 'center', paddingHorizontal: 8 },
   ta: { ...ANSWER_FIELD, paddingRight: 54 },
   spin: { minHeight: 110, padding: 16, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.yellow, boxShadow: `4px 4px 0px ${Colors.ink}`, alignItems: 'center', justifyContent: 'center' },

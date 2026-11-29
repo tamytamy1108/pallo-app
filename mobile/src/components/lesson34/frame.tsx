@@ -14,6 +14,8 @@ export type Runner = {
   toggleNoSpeak: () => void;
   /** 마지막 문제면 '완료하기' */
   goLabel: string;
+  /** 단계의 마지막 문제예요 */
+  last: boolean;
   next: () => void;
   /** 이 문제의 결과 (처음 결과만 시간 기록) */
   mark: (ok: boolean) => void;

@@ -12,7 +12,7 @@ import { useLearnPrefs } from '@/state/learn-prefs';
 
 import { Avatar, BigBtn, CHEER_BOTTOM, Drop, FeedbackFoot, Foot, Opt, PINK_INK, REACT_GOOD, ResultRow, RetryFoot, ScoreCard, SpeakRound, SUB, pick, shuffle, useSay, type OptState } from './parts';
 import { useQuizLevel } from './scene-store';
-import { StepShell, useStepFinish } from './step-frame';
+import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
 
 /** 장면 순간: 도착 → 요청 → 요청 → 돌발 → 마무리 (프로토타입 STEP_VIEW.flow 의 M) */
 type Beat = Moment & { k: string; t?: string; twist?: string };
@@ -42,7 +42,7 @@ export function FlowStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   return (
     <StepShell sceneId={sceneId} progress={{ index: Math.min(i, M.length - 1), total: M.length }} finished={finished || end}>
       {end ? (
-        <FlowEnd X={X} M={M} L={L} res={res} right={right} scene={scene} onDone={() => finish({ right, total: M.length })} />
+        <FlowEnd sceneId={sceneId} X={X} M={M} L={L} res={res} right={right} scene={scene} onDone={() => finish({ right, total: M.length })} />
       ) : (
         <BeatView
           key={i}
@@ -51,6 +51,7 @@ export function FlowStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
           i={i}
           L={L}
           scene={scene}
+          onMiss={cheer.miss}
           onAnswered={(first) => {
             cheer.record(first);
             setRes((r) => [...r.slice(0, i), first]);
@@ -107,7 +108,7 @@ function StaffBubble({ X, en, ko, show, L, revealed }: { X: Flow; en: string; ko
   );
 }
 
-function BeatView({ X, M, i, L, scene, onAnswered, onNext }: { X: Flow; M: Beat[]; i: number; L: number; scene: SceneWithContent; onAnswered: (first: boolean) => void; onNext: () => void }) {
+function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; M: Beat[]; i: number; L: number; scene: SceneWithContent; onAnswered: (first: boolean) => void; onMiss?: () => void; onNext: () => void }) {
   const { noListen } = useLearnPrefs();
   const say = useSay();
   const m = M[i];
@@ -131,6 +132,7 @@ function BeatView({ X, M, i, L, scene, onAnswered, onNext }: { X: Flow; M: Beat[
     const ok = o === ans;
     if (!ok && !miss) {
       setMiss(o);
+      onMiss?.();
       sfx('wrong');
       haptic('error');
       return;
@@ -170,7 +172,7 @@ function BeatView({ X, M, i, L, scene, onAnswered, onNext }: { X: Flow; M: Beat[
             say={ans}
             ko={ansKo}
             source={`${scene.title} · 장면 롤플레이`}
-            next={i < M.length - 1 ? '계속하기' : '결과 보기'}
+            next={i < M.length - 1 ? '다음' : '결과 보기'}
             onNext={() => {
               sfx('tap');
               onNext();
@@ -182,7 +184,7 @@ function BeatView({ X, M, i, L, scene, onAnswered, onNext }: { X: Flow; M: Beat[
   );
 }
 
-function FlowEnd({ X, M, L, res, right, scene, onDone }: { X: Flow; M: Beat[]; L: number; res: boolean[]; right: number; scene: SceneWithContent; onDone: () => void }) {
+function FlowEnd({ sceneId, X, M, L, res, right, scene, onDone }: { sceneId: string; X: Flow; M: Beat[]; L: number; res: boolean[]; right: number; scene: SceneWithContent; onDone: () => void }) {
   const say = useSay();
   useEffect(() => {
     const t = setTimeout(() => say(X.end[0], 0.92, X.who), 300);
@@ -202,7 +204,7 @@ function FlowEnd({ X, M, L, res, right, scene, onDone }: { X: Flow; M: Beat[]; L
         </View>
       </ScrollView>
       <Foot>
-        <BigBtn label="완료하기" onPress={onDone} />
+        <BigBtn label={sceneDoneLabel(sceneId, 'flow')} onPress={onDone} />
       </Foot>
     </View>
   );

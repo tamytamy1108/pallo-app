@@ -18,7 +18,7 @@ import { normalize } from '@/lib/words';
  * 처음 틀리면 'Not quite!' + 맞은 앞부분만 남기고 한 번 더, 두 번째도 틀리면 정답 문장이 단어 카드로 날아와 맞춰지고 읽어 줘요.
  */
 export function BuildTask({ task }: { task: Task }) {
-  const { mark, next, soundOff } = useTask();
+  const { mark, next, soundOff, goLabel } = useTask();
   const [wb, setWb] = useState(() => makeWordBank(task.en, task.pool, 2));
   const [tries, setTries] = useState(0);
   const [kept, setKept] = useState(0);
@@ -51,11 +51,11 @@ export function BuildTask({ task }: { task: Task }) {
   const foot = result ? (
     result.ok ? (
       <FeedbackBand kind="good" en={result.rx[0]} ko={tries ? '두 번째에 맞혔어요!' : '정확해요!'} soundOff={soundOff} say={() => say(task.en)}>
-        <YellowButton label="계속하기" onPress={next} />
+        <YellowButton label={goLabel} onPress={next} />
       </FeedbackBand>
     ) : (
       <FeedbackBand kind="bad" en="Almost!" ko="정답 카드를 보고 순서를 기억해요">
-        <YellowButton label="계속하기" onPress={next} />
+        <YellowButton label={goLabel} onPress={next} />
       </FeedbackBand>
     )
   ) : tries ? (

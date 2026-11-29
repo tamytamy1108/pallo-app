@@ -73,7 +73,7 @@ export function ExplainBlock({ task: t }: { task: ExplainTask }) {
       </Body>
       <Foot>
         <FootRow>
-          <GoBtn label={t.go || '알겠어요'} onPress={rt.next} />
+          <GoBtn label={rt.last ? rt.goLabel : t.go || '알겠어요'} onPress={rt.next} />
         </FootRow>
       </Foot>
     </>

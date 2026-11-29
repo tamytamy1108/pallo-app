@@ -9,9 +9,10 @@ import { ConfirmDialog } from '@/components/ui/dialog';
 import { showToast } from '@/components/ui/toast';
 import { Colors } from '@/constants/theme';
 import { CHEER_STREAK, pickOne } from '@/data/lessons';
+import { findStep34 } from '@/data/lessons34';
 import { sfx } from '@/lib/feedback';
 import { setNoSpeak, useLearnPrefs } from '@/state/learn-prefs';
-import { clearPos, savePos, stepKey, useSavedPos } from '@/state/progress';
+import { clearPos, isDone, savePos, stepKey, useSavedPos } from '@/state/progress';
 import { stopSpeaking } from '@/lib/tts';
 
 import { MatchBlock } from './blocks/match';
@@ -67,6 +68,11 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
   const { finish, celebrate, finished } = useStepFinish(ctx);
   const t = tasks[Math.min(i, tasks.length - 1)];
   const last = i >= tasks.length - 1;
+  // 이 단계를 끝내면 구역(예습 · 본학습 · 복습)이 끝나나요? → 마지막 버튼 '완료하기', 아니면 '다음'
+  const zoneEnd = useMemo(() => {
+    const all = findStep34(ctx.lv, ctx.step.id)?.all ?? [];
+    return all.filter((s) => s.stage === ctx.step.stage && s.id !== ctx.step.id).every((s) => isDone(stepKey(ctx.lv, ctx.unit, s.id)));
+  }, [ctx.lv, ctx.unit, ctx.step.id, ctx.step.stage]);
 
   useEffect(() => () => stopSpeaking(), []);
 
@@ -102,7 +108,8 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
         sfx('toggle');
         setNonce((n) => n + 1);
       },
-      goLabel: last ? '완료하기' : '다음',
+      goLabel: last && zoneEnd ? '완료하기' : '다음',
+      last,
       next,
       mark: (ok) => {
         const first = !(i in res.current);
@@ -173,7 +180,7 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
         title="이어서 할까요?"
         message={`${snap?.i ?? 0}/${snap?.tasks.length ?? 0}까지 했어요`}
         confirmLabel="이어서 하기"
-        cancelLabel="처음부터 시작하기"
+        cancelLabel="처음부터 하기"
         onConfirm={() => setAskResume(false)}
         onCancel={() => {
           dropRun(key);

@@ -16,7 +16,7 @@ import { Spk } from './icons';
 import { optionsOf, quizItems, type QuizItem, type QuizPart } from './quiz-items';
 import { BigBtn, CHEER_BOTTOM, FeedbackFoot, Foot, Kick, Opt, REACT_GOOD, ResultRow, RetryFoot, ScoreCard, SUB, pick, shuffle, useSay, type OptState } from './parts';
 import { clearQuizPos, getQuizLevel, getQuizPos, saveBest, saveQuizPos, setQuizLevel } from './scene-store';
-import { StepShell, useStepFinish } from './step-frame';
+import { sceneDoneLabel, StepShell, useStepFinish } from './step-frame';
 import { TierPick } from './tier-pick';
 
 type Run = { lv: QuizLevel; items: QuizItem[]; order: number[]; i: number; right: number; res: (boolean | undefined)[] };
@@ -87,6 +87,7 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
           scene={scene}
           item={run.items[run.order[run.i]]}
           last={run.i >= N - 1}
+          onMiss={cheer.miss}
           onAnswered={(first) => {
             setAnswered(true);
             cheer.record(first);
@@ -107,6 +108,7 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
         />
       ) : (
         <Result
+          sceneId={sceneId}
           scene={scene}
           run={run}
           onAgain={(lv) => {
@@ -124,7 +126,7 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
 }
 
 /* ---------- 문제 한 개 ---------- */
-function Question({ scene, item, last, onAnswered, onNext }: { scene: SceneWithContent; item: QuizItem; last: boolean; onAnswered: (first: boolean) => void; onNext: () => void }) {
+function Question({ onMiss, scene, item, last, onAnswered, onNext }: { scene: SceneWithContent; item: QuizItem; last: boolean; onAnswered: (first: boolean) => void; onMiss?: () => void; onNext: () => void }) {
   const say = useSay();
   const [opts] = useState(() => optionsOf(item));
   const [miss, setMiss] = useState<string | null>(null);
@@ -145,6 +147,7 @@ function Question({ scene, item, last, onAnswered, onNext }: { scene: SceneWithC
     if (!ok && !miss) {
       // 처음 틀리면 그 보기만 지우고 한 번 더 (oopsPop)
       setMiss(o);
+      onMiss?.();
       sfx('wrong');
       haptic('error');
       return;
@@ -206,7 +209,7 @@ function Question({ scene, item, last, onAnswered, onNext }: { scene: SceneWithC
             say={item.mk[0]}
             ko={item.mk[1]}
             source={`${scene.title} · 상황 퀴즈`}
-            next={last ? '결과 보기' : '계속하기'}
+            next={last ? '결과 보기' : '다음'}
             onNext={() => {
               sfx('tap');
               onNext();
@@ -268,7 +271,7 @@ function Part({ part, top }: { part: QuizPart; top?: boolean }) {
 }
 
 /* ---------- 결과 ---------- */
-function Result({ scene, run, onAgain, onDone }: { scene: SceneWithContent; run: Run; onAgain: (lv: QuizLevel) => void; onDone: () => void }) {
+function Result({ sceneId, scene, run, onAgain, onDone }: { sceneId: string; scene: SceneWithContent; run: Run; onAgain: (lv: QuizLevel) => void; onDone: () => void }) {
   const N = run.items.length;
   const source = `${scene.title} · 상황 퀴즈`;
   return (
@@ -288,7 +291,7 @@ function Result({ scene, run, onAgain, onDone }: { scene: SceneWithContent; run:
           <PText style={styles.againText}>다시 풀기</PText>
           <TierPick value={run.lv} onPick={(t) => onAgain(t.lv)} />
         </View>
-        <BigBtn label="완료하기" onPress={onDone} />
+        <BigBtn label={sceneDoneLabel(sceneId, 'exq')} onPress={onDone} />
       </Foot>
     </View>
   );

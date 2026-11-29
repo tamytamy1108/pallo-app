@@ -2,7 +2,6 @@ import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { FadeUp, SpeakerButton } from '@/components/lesson/lesson-ui';
 import { Appear } from '@/components/ui/appear';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -10,17 +9,16 @@ import { Colors } from '@/constants/theme';
 
 /**
  * 정답 · 오답 띠 (프로토타입 #lesson .ls-fb · .ls-react): 바탕 그대로 + 팔로(정답 노랑 · 오답 보라)가 통 튀어 오르고
- * 큰 글씨 리액션(정답 보라 · 오답 분홍) + 한국어 한 줄. 아래 버튼은 children 으로 받아 차례로 떠올라요(lsFbIn).
+ * 큰 글씨 리액션(정답 보라 · 오답 분홍)이 톡 튀어나오고(reactWord) + 한국어 한 줄. 아래 버튼은 children 으로 받아 띠에 붙여요.
+ * 모든 레벨 · 상황 맵 리액션이 같은 모양 · 움직임 (제목 25 · 팔로 통통 · 제목만 톡 · 스피커 없음).
  * 레슨 A · B가 같이 써요. 담당: 레슨 A. props 는 바꾸지 않아요(늘리기만).
  * - kind: good 정답 · bad 오답 · retry 'Not quite! 한 번 더'
- * - say: 듣기 버튼 (소리 끄기면 숨어요). 같은 문장 스피커가 화면에 이미 있으면 넘기지 않아요(dedupeSay).
+ * - say · soundOff: 예전 호출과 맞추려고 받기만 해요 (리액션 띠에는 스피커를 두지 않아요)
  */
 export function FeedbackBand({
   kind,
   en,
   ko,
-  soundOff = false,
-  say,
   save,
   children,
 }: {
@@ -37,28 +35,25 @@ export function FeedbackBand({
   return (
     // 버튼을 안에 안 넣고 바로 아래 둘 때도 같은 간격 (리액션 ↔ 버튼 18)
     <View style={[styles.wrap, !children && styles.alone]} accessibilityLiveRegion="polite" accessibilityLabel={`${en}. ${ko}`}>
-      <FadeUp style={styles.row}>
+      <View style={styles.row}>
         <Appear kind="reactHop">
           <Image source={good ? require('@/assets/characters/c-upright-yellow.png') : require('@/assets/characters/c-upright-purple.png')} style={styles.char} contentFit="contain" />
         </Appear>
         <View style={styles.t}>
-          <PText style={styles.en} color={good ? Colors.purple : '#C2416B'}>
-            {en}
-          </PText>
+          <Appear kind="reactWord" delay={100} style={styles.wordOrigin}>
+            <PText style={styles.en} color={good ? Colors.purple : '#C2416B'}>
+              {en}
+            </PText>
+          </Appear>
           {ko ? (
             <PText style={styles.ko} color={Colors.inkSub}>
               {ko}
             </PText>
           ) : null}
         </View>
-        {say && !soundOff ? <SpeakerButton onPress={say} /> : null}
         {save}
-      </FadeUp>
-      {children ? (
-        <FadeUp delay={70} style={styles.acts}>
-          {children}
-        </FadeUp>
-      ) : null}
+      </View>
+      {children ? <View style={styles.acts}>{children}</View> : null}
     </View>
   );
 }
@@ -72,4 +67,6 @@ const styles = StyleSheet.create({
   en: { fontFamily: Font.display, fontSize: 25, lineHeight: 30, letterSpacing: -0.4 },
   ko: { marginTop: 2, fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
   acts: { gap: 10 },
+  // 제목은 왼쪽 아래를 기준으로 톡 커져요
+  wordOrigin: { transformOrigin: 'left bottom', alignSelf: 'flex-start' },
 });

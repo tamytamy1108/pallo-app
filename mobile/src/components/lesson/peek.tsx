@@ -92,6 +92,9 @@ const styles = StyleSheet.create({
 });
 
 /** 2문제 연속 처음에 맞히면 보라 팔로 응원 (프로토타입 CHEER.streak) — Lv.1·2 · Lv.3·4 · 상황 장면 같은 규칙 */
+/** 처음 틀렸을 때 말풍선 (레슨 고르기 · 상황 맵 같은 말) */
+export const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '조금만 더!', '앗, 아쉬워요!'];
+
 export function useStreakCheer() {
   const [peek, setPeek] = useState<{ n: number; line: [string, string] } | null>(null);
   const streak = useRef(0);
@@ -99,5 +102,7 @@ export function useStreakCheer() {
     streak.current = ok ? streak.current + 1 : 0;
     if (ok && streak.current >= 2 && streak.current % 2 === 0) setTimeout(() => setPeek((p) => ({ n: (p?.n ?? 0) + 1, line: [pickOne(CHEER_STREAK), ''] })), 900);
   }, []);
-  return { record, peek };
+  /** 처음 틀렸을 때: 레슨 고르기와 같은 '아깝다!' 말풍선 */
+  const miss = useCallback(() => setPeek((p) => ({ n: (p?.n ?? 0) + 1, line: [pickOne(RETRY_CHEER), '한 번 더 해 봐요'] })), []);
+  return { record, peek, miss };
 }

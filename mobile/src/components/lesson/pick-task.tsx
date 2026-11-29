@@ -25,7 +25,7 @@ const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '�
  * 소리 끄기면 듣고 고르기 대신 글자 보고 고르기(readAlt)로 바꿔요.
  */
 export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpeak?: boolean }) {
-  const { mark, next, isLast, soundOff, noSpeak, peek } = useTask();
+  const { mark, next, goLabel, soundOff, noSpeak, peek } = useTask();
   const t: Task = t0.play && t0.readAlt && soundOff ? { ...t0.readAlt, type: 'pick' } : t0;
   const P = t.opts;
   const [order] = useState(() => (t.ox ? P.map((_, i) => i) : shuffled(P.length)));
@@ -59,7 +59,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
     if (!ok && t.ans >= 0) setTimeout(() => say(P[t.ans]), P[t.ans].split(/\s+/).length * 110 + 450);
   };
 
-  const label = isLast ? '완료하기' : '다음';
+  const label = goLabel;
   // 전구 힌트는 다른 레벨처럼 아래쪽 오른편에
   const bulb = t.hint && !done ? (
     <View style={styles.bulbRow}>

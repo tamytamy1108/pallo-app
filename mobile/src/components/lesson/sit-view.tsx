@@ -32,7 +32,7 @@ type Log = { who: 0 | 1; k: number };
  * → 응대 대화: 손님 말(영어 + 뜻) → 나는 뜻을 보고 단어 카드로 답(카드마다 바로 채점) → 3번 주고받아 6마디.
  * 한 칸에서 3번 틀리면 맞는 카드가 노랗게 반짝(정답을 대신 보여 주지 않아요). 응대한 인물은 이름표가 회색.
  */
-export function SitView({ D, skey, source, onFinish, onLeave }: { D: LessonData; skey: string; source: string; onFinish: (s: { right: number; total: number }) => void; onLeave: () => void }) {
+export function SitView({ doneLabel = '완료하기', D, skey, source, onFinish, onLeave }: { D: LessonData; skey: string; source: string; onFinish: (s: { right: number; total: number }) => void; onLeave: () => void; /** 단계를 끝내는 버튼: 구역이 끝나면 '완료하기', 아니면 '다음' */ doneLabel?: string }) {
   const Sc = D.scene as Scene;
   const P = Sc.people;
   const sound = useSoundToggle();
@@ -78,6 +78,7 @@ export function SitView({ D, skey, source, onFinish, onLeave }: { D: LessonData;
             if (pi >= 0) setFound((f) => ({ ...f, [pi]: true }));
           }}
           onFinish={onFinish}
+          doneLabel={doneLabel}
           onOther={() => {
             sfx('tap');
             setTalk(null);
@@ -200,7 +201,9 @@ function WcTalk({
   onDone,
   onFinish,
   onOther,
+  doneLabel,
 }: {
+  doneLabel: string;
   R: Scene['talks'][number];
   others: string[];
   soundOff: boolean;
@@ -279,7 +282,7 @@ function WcTalk({
 
   const foot = done ? (
     <>
-      <YellowButton label="완료하기" onPress={() => onFinish({ right, total: W.length })} />
+      <YellowButton label={doneLabel} onPress={() => onFinish({ right, total: W.length })} />
       <GhostButton label="다른 캐릭터 도전하기" onPress={onOther}>
         {others.length ? (
           <View style={styles.faces}>

@@ -1,10 +1,11 @@
-import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
 import { showToast } from '@/components/ui/toast';
+import { FeedbackBand } from '@/components/lesson/feedback-band';
+import { matchHead } from '@/components/lesson/match-task';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -12,7 +13,7 @@ import { haptic, sfx } from '@/lib/feedback';
 import type { SceneWithContent } from '@/data/situation';
 
 import { BigBtn, Foot, Kick, PressDrop, SUB, shuffle } from './parts';
-import { StepShell, useStepFinish } from './step-frame';
+import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
 import { MarkStats } from '@/components/lesson/mark-stats';
 import { StageCard } from '@/components/lesson/celebrate';
 
@@ -151,7 +152,7 @@ function BankEnd({ sceneId, n, N, used, best, miss, onAgain, onDone }: { sceneId
   useEffect(() => {
     if (all && (!prev || used < prev)) BEST[sceneId] = used;
   }, [all, prev, used, sceneId]);
-  const msg = all && prev && used < prev ? `지난 기록 ${prev}초를 깼어요!` : prev ? `내 최고 기록 ${Math.min(prev, all ? used : prev)}초` : all ? '첫 기록이에요! 한 번 더 하면 더 빨라져요' : '시간이 끝났어요 · 한 번 더 해 볼까요?';
+  const head = matchHead(all, used, prev);
   return (
     <View style={styles.flex}>
       <ScrollView style={styles.flex} contentContainerStyle={[styles.body, styles.res]} showsVerticalScrollIndicator={false}>
@@ -165,16 +166,14 @@ function BankEnd({ sceneId, n, N, used, best, miss, onAgain, onDone }: { sceneId
         />
       </ScrollView>
       <Foot>
-        <View style={styles.endFb}>
-          <Image source={all ? require('@/assets/characters/c-upright-yellow.png') : require('@/assets/characters/c-upright-purple.png')} style={styles.endChar} contentFit="contain" />
-          <PText style={styles.endMsg}>{msg}</PText>
-        </View>
+        {/* 결과 리액션: 레슨 짝 맞추기 결과와 같은 띠 (팔로 자리 · 제목 같아요) */}
+        <FeedbackBand kind={all ? 'good' : 'bad'} en={head[0]} ko={head[1]} />
         <View style={styles.row}>
           <PressDrop onPress={onAgain} dy={5} radius={27} inner={styles.skip} accessibilityLabel="한 번 더">
             <PText style={styles.skipText}>한 번 더</PText>
           </PressDrop>
           <View style={styles.flex}>
-            <BigBtn label="완료하기" onPress={onDone} />
+            <BigBtn label={sceneDoneLabel(sceneId, 'bank')} onPress={onDone} />
           </View>
         </View>
       </Foot>

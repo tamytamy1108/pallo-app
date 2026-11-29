@@ -180,7 +180,7 @@ export function BeforeAfter({ ctx, D, api }: P) {
           </>
         ) : null}
       </ScrollView>
-      <PFoot>{out ? <GoBtn label="완료하기" onPress={() => api.finish()} /> : <GoBtn label="비교하기" onPress={compare} />}</PFoot>
+      <PFoot>{out ? <GoBtn label={api.doneLabel} onPress={() => api.finish()} /> : <GoBtn label="비교하기" onPress={compare} />}</PFoot>
     </>
   );
 }

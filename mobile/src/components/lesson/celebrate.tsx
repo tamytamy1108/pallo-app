@@ -64,6 +64,8 @@ export type CelebrateResult = {
   zone?: Stage;
   /** 지금 어디 바 */
   where?: CelebrateWhere;
+  /** 단계 완료 화면 색 — 그 레벨 교재 색 (없으면 보라) */
+  color?: string;
   /** 보상 줄에 붙는 배지 이름 (레벨 완료: 'Lv.2 배지' → 'Lv.2' · 이름 '배지') */
   badge?: string;
 };
@@ -99,8 +101,9 @@ const CONFETTI = ['#FFE200', '#F28CB1', '#7FA7E8', '#5CBF8A', '#493087', '#FF7A5
 /** 무대 모양 (등급 · 구역마다) */
 type Look = { bg: string; text: string; light: string; purple: boolean; dark: boolean };
 const ZONE_BG: Record<Stage, string> = { pre: Colors.yellow, main: '#F28CB1', post: '#9DC3EE' };
-function lookOf(tier: CelebrateTier, zone: Stage | undefined): Look {
-  if (tier === 'step') return { bg: Colors.purple, text: Colors.yellow, light: '#FFFFFF', purple: false, dark: true };
+function lookOf(tier: CelebrateTier, zone: Stage | undefined, color?: string): Look {
+  // 단계 완료: 화면 전체가 그 레벨 교재 색 (구역 완료와 같은 화면 · 색과 제목으로 구별)
+  if (tier === 'step') return { bg: color ?? Colors.purple, text: Colors.white, light: '#FFFFFF', purple: false, dark: true };
   if (tier === 'level') return { bg: '#2A1D52', text: Colors.yellow, light: Colors.yellow, purple: false, dark: true };
   if (tier === 'session') return { bg: '#F28CB1', text: Colors.ink, light: '#FFFFFF', purple: false, dark: false };
   const bg = ZONE_BG[zone ?? 'pre'];
@@ -117,19 +120,23 @@ export function Celebrate({
   result,
   onHome,
   onNext,
+  onNextUnit,
   sub: subProp,
 }: {
   visible: boolean;
   result: CelebrateResult;
   onHome: () => void;
   onNext?: () => void;
+  /** 다음 단계가 없을 때(과 · 회차 끝) [다음 과 보기] — 집 버튼과 함께 나와요 */
+  onNextUnit?: () => void;
   /** 제목 아래 한 줄 (예: '카페 장면 완료! 지도에 도장이 찍혔어요') */
   sub?: string;
 }) {
   const insets = useSafeAreaInsets();
   const tier = tierOf(result);
-  const look = lookOf(tier, result.zone);
-  const full = tier !== 'step';
+  const look = lookOf(tier, result.zone, result.color);
+  // 모든 등급이 화면 전체 무대 + 지금 어디 바 (단계 완료도 같아요)
+  const full = true;
   const title = useMemo(() => {
     if (result.title) return result.title;
     const { correct, total } = result;
@@ -147,7 +154,9 @@ export function Celebrate({
     haptic('success');
   }, [visible]);
 
-  const nextLabel = onNext ? '이어서 하기' : '계속하기';
+  // 버튼 규칙: 다음 단계가 있으면 집 + [이어서 하기], 과 · 회차를 다 끝냈으면 집 + [다음 과 보기]
+  const nextLabel = onNext ? '이어서 하기' : onNextUnit ? '다음 과 보기' : '계속하기';
+  const go = onNext ?? onNextUnit;
   const nextBg = full && look.bg === Colors.yellow ? Colors.white : Colors.yellow;
 
   return (
@@ -170,7 +179,7 @@ export function Celebrate({
           </Rise>
         </StageView>
         <Rise delay={850} style={styles.acts}>
-          {onNext ? (
+          {go ? (
             <Pressable
               onPress={() => {
                 sfx('back');
@@ -189,7 +198,7 @@ export function Celebrate({
             <Pressable
               onPress={() => {
                 sfx('big');
-                (onNext ?? onHome)();
+                (go ?? onHome)();
               }}
               accessibilityRole="button"
               accessibilityLabel={nextLabel}>

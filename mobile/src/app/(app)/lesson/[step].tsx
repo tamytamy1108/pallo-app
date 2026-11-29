@@ -14,7 +14,7 @@ import { SitView } from '@/components/lesson/sit-view';
 import { StoryView } from '@/components/lesson/story-view';
 import { TalkView } from '@/components/lesson/talk-view';
 import { TaskRunner } from '@/components/lesson/task-runner';
-import { leaveLesson, useStepFinish } from '@/components/lesson/use-step-finish';
+import { leaveLesson, useStepFinish, zoneEndOf } from '@/components/lesson/use-step-finish';
 import { Screen } from '@/components/screen';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
@@ -70,7 +70,7 @@ function LessonState({ children }: { children: ReactNode }) {
 }
 
 function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?: 'resume' | 'restart' }) {
-  const { finish, cel, goHome, goNext } = useStepFinish(D.lv, D.unit, step, STEP_DEFS);
+  const { finish, cel, goHome, goNext, goNextUnit } = useStepFinish(D.lv, D.unit, step, STEP_DEFS);
   const skey = stepKey(D.lv, D.unit, step.id);
   // 홈 스터디 맵이 마지막으로 연 단계에서 시작해요
   useEffect(() => setLastStep(D.lv, D.unit, step.id), [D.lv, D.unit, step.id]);
@@ -84,19 +84,21 @@ function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?
     return null;
   }, [D, step.id]);
   const run = tail ?? runnerTasks;
+  // 버튼 규칙: 이 단계로 구역이 끝나면 '완료하기', 아니면 '다음'
+  const doneLabel = zoneEndOf(D.lv, D.unit, step, STEP_DEFS) ? '완료하기' : '다음';
 
   let body;
   if (run) {
-    body = <TaskRunner key={tail ? 'tail' : 'main'} skey={skey} kick={run.kick} tasks={run.tasks} source={source} resume={tail ? 'restart' : resume} onDone={(s) => finish(s)} onLeave={leaveLesson} />;
+    body = <TaskRunner key={tail ? 'tail' : 'main'} skey={skey} kick={run.kick} tasks={run.tasks} source={source} resume={tail ? 'restart' : resume} onDone={(s) => finish(s)} onLeave={leaveLesson} zoneEnd={zoneEndOf(D.lv, D.unit, step, STEP_DEFS)} />;
   } else if (step.id === 'quiz') {
-    body = <QuizView D={D} skey={skey} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} />;
+    body = <QuizView D={D} skey={skey} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
   } else if (step.id === 'sit' && D.scene) {
-    body = <SitView D={D} skey={skey} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} />;
+    body = <SitView D={D} skey={skey} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
   } else if (step.id === 'sit' && D.act) {
     // Lv.2 상황 역할극: 같은 대화 화면에 교재 상황 대사 · 추천 답 (프로토타입은 미션 대화 renderChat)
-    body = <TalkView D={D} C={{ who: D.act.who, lines: D.act.lines, replies: D.act.replies }} title={D.actTitle} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} />;
+    body = <TalkView D={D} C={{ who: D.act.who, lines: D.act.lines, replies: D.act.replies }} title={D.actTitle} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
   } else if (step.id === 'talk') {
-    body = <TalkView D={D} C={D.talk} title={stepTitle(step, D)} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} />;
+    body = <TalkView D={D} C={D.talk} title={stepTitle(step, D)} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
   } else if (step.id === 'story') {
     body = <StoryView D={D} skey={`${skey}:story`} onParagraph={(para) => setTail({ kick: 'My Story', tasks: storyTasks(para) })} onLeave={leaveLesson} />;
   } else if (step.id === 'chal') {
@@ -112,7 +114,7 @@ function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?
   return (
     <>
       {body}
-      {cel ? <Celebrate visible result={cel.result} onHome={goHome} onNext={goNext} /> : null}
+      {cel ? <Celebrate visible result={cel.result} onHome={goHome} onNext={goNext} onNextUnit={goNextUnit} /> : null}
     </>
   );
 }
