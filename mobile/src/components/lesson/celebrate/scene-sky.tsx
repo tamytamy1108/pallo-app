@@ -89,8 +89,8 @@ export function SkyScene({ box }: { box: SceneBox }) {
       {/* 바닥 큰 구름 ② 오른쪽 (팔로로 아래 · 잉크 윤곽) */}
       <BigCloud t={swayB} left={0.48 * w} top={seaTop + S(40)} cw={0.78 * w} seed={73} tone={TONE.near} amp={S(22)} />
       {/* 팔로로 그림자: 바로 아래 큰 구름 ② 윗면에 (높이 오르면 작고 옅게) */}
-      <FloorShadow enter={enter} bob={bob} x={X(226)} y={seaTop + S(40) + 0.78 * w * CUMULUS_RATIO * 0.3} w={S(96)} k={F.k} />
-      <Flyer enter={enter} bob={bob} wind={streak} w={w} k={F.k} left={X(226) - heroW / 2} top={Y(150) - heroH / 2} heroW={heroW} heroH={heroH} />
+      <FloorShadow enter={enter} bob={bob} x={X(236)} y={seaTop + S(40) + 0.78 * w * CUMULUS_RATIO * 0.3} w={S(96)} k={F.k} />
+      <Flyer enter={enter} bob={bob} wind={streak} w={w} k={F.k} left={X(236) - heroW / 2} top={Y(150) - heroH / 2} heroW={heroW} heroH={heroH} />
       {/* 팔로로 앞을 지나가는 옅은 안개 구름 (테두리 없이 · 구름 속을 나는 느낌) */}
       <Strip t={mist} w={w} top={Y(122)} tone={TONE.mist} fade={0.8} items={[{ x: 0.12 * w, y: 0, cw: S(118), seed: 52 }, { x: 0.66 * w, y: S(40), cw: S(92), seed: 57 }]} />
     </View>
@@ -160,8 +160,8 @@ function Flyer({ enter, bob, wind, w, k, left, top, heroW, heroH }: { enter: Sha
     const p = wind.get();
     return { opacity: 0.55 + 0.35 * Math.sin(p * Math.PI * 2), transform: [{ translateX: -6 * k * p }] };
   });
-  const bw = 124 * k;
-  const bh = 34 * k;
+  const bw = 146 * k;
+  const bh = 36 * k;
   const rope = 24 * k;
   // 왼손 끝 (c-tilted 그림 기준 · 왼쪽 팔 끝 둥근 곳)
   const handX = heroW * 0.08;
@@ -200,10 +200,10 @@ function Banner({ w, h, rope, k, style }: { w: number; h: number; rope: number; 
       <Svg width={w + rope} height={h}>
         <Path d={`M${w - 2} ${h / 2} Q${w + rope / 2} ${h / 2 + 5 * k} ${w + rope} ${h / 2 - 2 * k}`} fill="none" stroke={INK} strokeWidth={2.2} strokeLinecap="round" />
         <Path d={cloth} fill={Colors.cream} stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
-        <Path d={`M${16 * k} ${h - 7 * k} L${w - 8 * k} ${h - 7 * k}`} stroke="#F28CB1" strokeWidth={3 * k} strokeLinecap="round" />
+        <Path d={`M${30 * k} ${h - 6 * k} L${w - 16 * k} ${h - 6 * k}`} stroke="#F28CB1" strokeWidth={2.5 * k} strokeLinecap="round" />
       </Svg>
-      <View style={[StyleSheet.absoluteFill, styles.bannerText, { width: w, paddingLeft: 10 * k, paddingBottom: 3 * k }]}>
-        <PText style={[styles.banner, { fontSize: 12.5 * k, lineHeight: 16 * k }]} color={INK} numberOfLines={1}>
+      <View style={[StyleSheet.absoluteFill, styles.bannerText, { width: w, paddingLeft: 16 * k, paddingRight: 6 * k, paddingBottom: 4 * k }]}>
+        <PText style={[styles.banner, { fontSize: 13 * k, lineHeight: 17 * k }]} color={INK} numberOfLines={1}>
           COMPLETE!
         </PText>
       </View>
