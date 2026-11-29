@@ -14,7 +14,7 @@ import { Waiting } from "@/components/lesson/talk-view";
 import { GrowInput } from "@/components/ui/grow-input";
 import { CheckIcon } from "@/components/lesson/icons";
 import { Pressable } from "@/components/ui/pressable";
-import { ANSWER_FIELD } from "@/components/lesson/lesson-ui";
+import { ANSWER_FIELD, BODY_TOP } from "@/components/lesson/lesson-ui";
 import { PText } from "@/components/ui/text";
 import { showToast } from "@/components/ui/toast";
 import { Font } from "@/constants/fonts";
@@ -718,7 +718,7 @@ const Gap = () => <View style={st.gap} />;
 const st = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   flex2: { flex: 2 },
-  body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 20, gap: 10 },
+  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
   intro: {
     fontFamily: Font.body700,
     fontSize: 13.5,

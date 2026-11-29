@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/constants/theme';
 
 import type { LogItem, Task34 } from './types';
+import { BODY_TOP } from '@/components/lesson/lesson-ui';
 
 /** 진행기가 문제(블록)에게 주는 것 (프로토타입 TK + tkNext · tkMark …) */
 export type Runner = {
@@ -81,6 +82,6 @@ export const FootFade = () => (
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  body: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 12, gap: 14 },
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 12, gap: 14 },
   foot: { paddingHorizontal: 20, paddingTop: 10, backgroundColor: Colors.cream },
 });

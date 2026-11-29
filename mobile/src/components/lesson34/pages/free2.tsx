@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 
 import { GrowInput } from "@/components/ui/grow-input";
-import { ANSWER_FIELD, BulbButton } from "@/components/lesson/lesson-ui";
+import { ANSWER_FIELD, BODY_TOP, BulbButton } from "@/components/lesson/lesson-ui";
 import { Pressable } from "@/components/ui/pressable";
 import { PText } from "@/components/ui/text";
 import { showToast } from "@/components/ui/toast";
@@ -371,7 +371,7 @@ const Gap = () => <View style={st.gap} />;
 
 const st = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 20, gap: 10 },
+  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
   chat: { gap: 10 },
   gap: { height: 10 },
   introWrap: { paddingBottom: 10 },

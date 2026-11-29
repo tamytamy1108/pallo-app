@@ -7,9 +7,9 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { apiErrorMessage, isNotFound } from '@/api/errors';
 import { patternLessonQuery } from '@/api/queries';
+import { DevSkip } from '@/components/dev-skip';
 import { Celebrate } from '@/components/lesson/celebrate';
 import { ChalView } from '@/components/lesson/chal-view';
-import { QuizView } from '@/components/lesson/quiz-view';
 import { SitView } from '@/components/lesson/sit-view';
 import { StoryView } from '@/components/lesson/story-view';
 import { TalkView } from '@/components/lesson/talk-view';
@@ -19,7 +19,7 @@ import { Screen } from '@/components/screen';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
-import { bankTasks, chalFinishTasks, dialogueTasks, patternTasks, stepDef, stepTitle, STEP_DEFS, storyTasks, type LessonData, type StepDef, type Task } from '@/data/lessons';
+import { bankTasks, chalFinishTasks, dialogueTasks, patternTasks, speakItems, speakQuizTasks, stepDef, stepTitle, STEP_DEFS, storyTasks, type LessonData, type StepDef, type Task } from '@/data/lessons';
 import { setLastStep, stepKey } from '@/state/progress';
 import { ChapterGate } from '@/components/common/member-lock';
 
@@ -81,6 +81,7 @@ function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?
     if (step.id === 'pat') return { kick: '오늘의 패턴', tasks: patternTasks(D) };
     if (step.id === 'dlg') return { kick: '대화문', tasks: dialogueTasks(D) };
     if (step.id === 'bank') return { kick: D.bankName, tasks: bankTasks(D) };
+    if (step.id === 'quiz') return { kick: '스피킹 퀴즈', tasks: speakQuizTasks(speakItems(D)) };
     return null;
   }, [D, step.id]);
   const run = tail ?? runnerTasks;
@@ -90,8 +91,6 @@ function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?
   let body;
   if (run) {
     body = <TaskRunner key={tail ? 'tail' : 'main'} skey={skey} kick={run.kick} tasks={run.tasks} source={source} resume={tail ? 'restart' : resume} onDone={(s) => finish(s)} onLeave={leaveLesson} zoneEnd={zoneEndOf(D.lv, D.unit, step, STEP_DEFS)} />;
-  } else if (step.id === 'quiz') {
-    body = <QuizView D={D} skey={skey} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
   } else if (step.id === 'sit' && D.scene) {
     body = <SitView D={D} skey={skey} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
   } else if (step.id === 'sit' && D.act) {
@@ -114,6 +113,8 @@ function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?
   return (
     <>
       {body}
+      {/* 개발용 넘기기 (진행기가 아닌 화면: 상황 활동 · My Story · 30초 챌린지 · 대화 화면은 자체 단추) — 이 단계를 바로 끝내요 */}
+      {!run && !cel && ((step.id === 'sit' && D.scene) || step.id === 'story' || step.id === 'chal') ? <DevSkip onFinish={() => finish(null)} /> : null}
       {cel ? <Celebrate visible result={cel.result} onHome={goHome} onNext={goNext} onNextUnit={goNextUnit} /> : null}
     </>
   );

@@ -10,6 +10,7 @@ import { SCREEN } from '@/lib/transitions';
 import { corner34 } from '@/components/lesson34/corners';
 import type { StepCtx } from '@/components/lesson34/finish';
 import { StepPage } from '@/components/lesson34/pages';
+import { SpeakQuizRunner } from '@/components/lesson34/quiz-runner';
 import { TaskRunner } from '@/components/lesson34/runner';
 import { Screen } from '@/components/screen';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
@@ -73,7 +74,7 @@ function Lesson34Body({ lv, unit, stepId, u, resume }: { lv: 3 | 4; unit: number
   return (
     <>
       {screen}
-      {corner ? <TaskRunner ctx={ctx} kick={corner.kick} build={corner.build} /> : <StepPage ctx={ctx} u={u} />}
+      {u.lv === 3 && stepId === 'quiz' ? <SpeakQuizRunner ctx={ctx} items={u.sq} /> : corner ? <TaskRunner ctx={ctx} kick={corner.kick} build={corner.build} /> : <StepPage ctx={ctx} u={u} />}
     </>
   );
 }

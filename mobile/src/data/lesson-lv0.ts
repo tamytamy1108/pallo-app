@@ -456,7 +456,8 @@ export function keywordTasks(D: Lesson0): Task[] {
       type: 'pick',
       kick: '오늘의 키워드 · 품사 고르기',
       label: '이 단어는 어떤 품사일까요?',
-      q: { en, ko: `${pron} · ${ko}` },
+      // 문제 머리: 모든 레벨 같은 큰 글씨 + 형광펜 (WordHead)
+      head: { kicker: '품사 고르기', pattern: en, short: en, meaning: `${pron} · ${ko}` },
       opts: POS.map((x) => x.ko),
       ans: i,
       explain: `${p.ko} · ${p.rule}`,

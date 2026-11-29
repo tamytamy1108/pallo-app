@@ -4,7 +4,8 @@
  */
 import type { SlotKey } from './text';
 
-export type Head = { k?: string; p?: string; m?: string };
+/** 문제 머리: k 작은 안내(안 보여요) · p 큰 글씨 · m 뜻 · hl 이면 p 전체에 형광펜 (단어 · 표현) */
+export type Head = { k?: string; p?: string; m?: string; hl?: boolean };
 /** 묻는 말풍선: who 가 없으면 팔로(보라)가 물어요 */
 export type Ask = { who?: string; c?: string; en: string; ko?: string };
 export type CheckFn = RegExp | ((v: string) => boolean);

@@ -4,6 +4,7 @@ import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { GrowInput } from '@/components/ui/grow-input';
+import { DevSkip } from '@/components/dev-skip';
 import { Pressable } from '@/components/ui/pressable';
 import { saveExpressionToggle } from '@/components/lesson/bubbles';
 import { GuestMsg, MarkButton, MyMsg, TalkFeedback } from '@/components/lesson/chat';
@@ -190,6 +191,17 @@ export function TalkView({ doneLabel = '완료하기', D, C, title, source, onFi
   return (
     <View style={styles.flex}>
       <StudyTop title={title} done={Math.min(i, N)} total={N} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => (done ? onLeave() : setQuit(true))} />
+      {/* 개발용 넘기기: 다음 질문으로 · 대화 끝으로 (실제 앱에서는 안 그려요) */}
+      {!done ? (
+        <DevSkip
+          onNext={() => {
+            const k = i + 1;
+            setI(k);
+            if (k < N) setLog((l) => [...l, { who: 1, k }]);
+          }}
+          onFinish={() => setI(N)}
+        />
+      ) : null}
       <StudyLayout foot={foot} scrollRef={scroll}>
         {head}
         {done ? (

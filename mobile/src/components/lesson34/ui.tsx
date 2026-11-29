@@ -17,6 +17,7 @@ import { haptic, sfx } from '@/lib/feedback';
 import { useStill } from '@/lib/motion';
 import { speak, stopSpeaking } from '@/lib/tts';
 import { useIsSaved, toggleExpression } from '@/state/expressions';
+import { WordHead } from '@/components/lesson/word-head';
 
 import type { SlotKey } from './text';
 import type { Ask, Head } from './types';
@@ -91,9 +92,10 @@ export const Kicker = ({ text }: { text: string }) => (
 
 /** 문제 머리 .tk-head: 큰 디스플레이 글꼴 · 뜻 · 아래 점선 (위 작은 회색 안내 줄 head.k 는 보여 주지 않아요) */
 export function TkHead({ head }: { head: Head }) {
+  // 모든 레벨 같은 머리 (WordHead): 단어 · 표현(hl)이면 형광펜, 긴 질문 · 주장은 형광펜 없이
+  if (head.p) return <WordHead title={head.p} meaning={head.m || undefined} hl={head.hl ? 'all' : 0} />;
   return (
     <View style={s.head}>
-      {head.p ? <PText style={s.headP}>{head.p}</PText> : null}
       {head.m ? (
         <PText style={s.headM} color={SUB}>
           {head.m}
@@ -477,7 +479,6 @@ export const s = StyleSheet.create({
   roundYellow: { backgroundColor: Colors.yellow },
   kick: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, paddingHorizontal: 20, marginTop: 20 },
   head: { paddingBottom: 14, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: LINE },
-  headP: { fontFamily: Font.display, fontSize: 23, lineHeight: 29.9, letterSpacing: -0.5, marginTop: 6 },
   headM: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 20, marginTop: 3 },
   ask: { flexDirection: 'row', alignItems: 'flex-end', gap: 20, marginTop: 6 },
   askChar: { width: 93, height: 63 },

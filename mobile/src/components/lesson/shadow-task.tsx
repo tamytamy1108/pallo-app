@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Line } from 'react-native-svg';
 
 import { offerChallenge } from '@/lib/chal-offer';
 import { Pressable } from '@/components/ui/pressable';
@@ -11,6 +10,7 @@ import { BookmarkIcon, CardsIcon, MicIcon, SpeakerIcon } from '@/components/less
 import { Peek } from '@/components/lesson/peek';
 import { say } from '@/components/lesson/voice';
 import { WordCard } from '@/components/lesson/word-card';
+import { WordHead } from '@/components/lesson/word-head';
 import { Appear } from '@/components/ui/appear';
 import { StudyButton } from '@/components/ui/study-button';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
@@ -25,6 +25,7 @@ import { matchSpeech, shuffled, wordKey } from '@/lib/words';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
+import { BODY_TOP } from '@/components/lesson/lesson-ui';
 
 const PURPLE = Colors.purple;
 const PINK = Colors.rosePink;
@@ -453,40 +454,10 @@ function focusFlags(en: string, re?: RegExp | null) {
   return toks.map((t) => (t.index ?? 0) < b && (t.index ?? 0) + t[0].length > a);
 }
 
-/**
- * 위 머리: 패턴(노란 형광) + 뜻, 아래 점선 (프로토타입 .tk-head · headHL — ' + ' 앞 패턴 부분에 형광펜).
- * ' + ' 가 없거나 short 가 비면(상황 장면 표현 등) 형광펜 없이, 위에 작은 안내(kicker) 줄을 보여 줘요.
- */
+/** 위 머리: 패턴(노란 형광) + 뜻 + 점선 — 모든 레벨 같은 WordHead. ' + ' 앞 패턴 부분에만 형광펜, ' + ' 가 없거나 short 가 비면 형광펜 없이 */
 function PatternHead({ head }: { head: NonNullable<Task['head']> }) {
   const cut = head.pattern.indexOf(' + ');
-  const hl = head.short && cut > 0;
-  return (
-    <View accessibilityLabel={`${head.kicker}. ${head.pattern}, ${head.meaning}`}>
-      {hl ? (
-        <View style={styles.headRow}>
-          <View>
-            <View style={styles.marker} />
-            <PText variant="title" style={styles.headText}>
-              {head.pattern.slice(0, cut)}
-            </PText>
-          </View>
-          <PText variant="title" style={styles.headText}>
-            {head.pattern.slice(cut)}
-          </PText>
-        </View>
-      ) : (
-        <PText variant="title" style={StyleSheet.flatten([styles.headText, styles.headPlain])}>
-          {head.pattern}
-        </PText>
-      )}
-      <PText style={styles.meaning} color={Colors.inkSub}>
-        {head.meaning}
-      </PText>
-      <Svg height={2} width="100%" style={styles.dash}>
-        <Line x1={0} y1={1} x2="100%" y2={1} stroke="#D6CEBF" strokeWidth={2} strokeDasharray="6 5" />
-      </Svg>
-    </View>
-  );
+  return <WordHead title={head.pattern} meaning={head.meaning} hl={head.short && cut > 0 ? cut : 0} label={`${head.kicker}. ${head.pattern}, ${head.meaning}`} />;
 }
 
 /** 이어진 카드 줄 + 다음 빈칸. 같은 줄에 붙은 카드 사이엔 잉크 연결선 */
@@ -617,8 +588,8 @@ function BigButton({ label, color, onPress }: { label: string; color: string; on
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  body: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 24 },
-  bodyNoHead: { paddingTop: 2, gap: 14 },
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24 },
+  bodyNoHead: { gap: 14 },
   koNoHead: { marginTop: 0, fontSize: 20, lineHeight: 28 },
   para: { padding: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, gap: 10 },
   paraText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 6 },
@@ -628,12 +599,6 @@ const styles = StyleSheet.create({
   paraDot: { width: 18, height: 6, borderRadius: 3, backgroundColor: '#D7CFBF' },
   paraDim: { width: 18, height: 6, borderRadius: 3, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#CFC6B4' },
   paraTools: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
-  headRow: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap' },
-  marker: { position: 'absolute', left: -2, right: -2, bottom: 1, height: 11, backgroundColor: Colors.yellow },
-  headText: { fontSize: 23, lineHeight: 30 },
-  headPlain: { fontSize: 22 },
-  meaning: { marginTop: 2, fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19 },
-  dash: { marginTop: 14 },
   ko: { marginTop: 14, fontFamily: Font.body900, fontSize: 19, lineHeight: 27 },
   chain: { marginTop: 24, flexDirection: 'row', flexWrap: 'wrap', gap: 10, minHeight: 47 },
   chainItem: { flexDirection: 'row', alignItems: 'center' },
