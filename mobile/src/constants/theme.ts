@@ -25,10 +25,10 @@ export const Colors = {
   rateHigh: '#2E8B57',
   rateMid: '#C25E00',
   rateLow: '#D23B3B',
-  /** 짝 맞추기 카드 (모든 레벨 · 상황 맵 Bank 같아요): 고른 카드 = yellow · 맞힌 짝 = 초록 · 틀린 짝 = 단어 카드 오답과 같은 분홍 점선 + × */
-  matchOk: '#DDF3E2',
-  matchOkLine: '#2E9E5B',
-  matchOkInk: '#1D6B3B',
+  /** 짝 맞추기 카드 (모든 레벨 · 상황 맵 Bank 같아요): 고른 카드 = yellow · 맞힌 짝도 노랑(정답은 늘 노랑 · 눌린 채 흐리게) · 틀린 짝 = 단어 카드 오답과 같은 분홍 점선 + × */
+  matchOk: '#FFE200',
+  matchOkLine: '#1E1A2B',
+  matchOkInk: '#1E1A2B',
   matchBad: '#FBE1E8',
   matchBadLine: '#C2416B',
   matchBadInk: '#A3243C',
