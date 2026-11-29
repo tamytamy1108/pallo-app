@@ -13,6 +13,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { XmasBackLayer, XmasGarland } from '@/components/home/christmas';
 import { CurrentFx, NodeHop, Rider } from '@/components/home/map-current';
 import { buildWhere, Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';
+import { unitCourse } from '@/components/lesson/use-step-finish';
 import { Raised } from '@/components/ui/raised';
 import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
@@ -304,6 +305,7 @@ export function StudyMap() {
       title: allNow ? `${lesson}${M.session ? '회' : '과'} 통과!` : '테스트 통과!',
       sub: `${stage.label}까지 건너뛰었어요 · 퀘스트 ${skipped.size}개 완료`,
       where: { ...where, label: `${stage.label}까지 건너뜀` },
+      ...(allNow ? unitCourse(M.lv, lesson) : undefined),
     });
   };
 

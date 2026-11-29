@@ -51,6 +51,27 @@ export const ZonePost: Story = {
 export const Session: Story = {
   args: { onNext: undefined, result: { correct: 0, total: 0, points: 10, goalDone: 2, goalTotal: 2, tier: 'session', title: '101회 완료!', sub: '10단계를 다 했어요', where: lv3Where('dddd', 'ddd', 'ddn', '복습 3/3', 'Before / After') } },
 };
+/** 회차 완료 진도: 과마다 장면이 자라요 (courseNo / courseTotal) · 5의 배수 · 마지막 과만 큰 장면, 나머지는 짧게 */
+const sessionAt = (lv: number, unit: number, courseNo: number, courseTotal: number) => ({
+  onNext: undefined,
+  result: { correct: 0, total: 0, points: 10, goalDone: 2, goalTotal: 2, tier: 'session' as const, lv, title: `${unit}과 완료!`, sub: '10단계를 다 했어요', courseNo, courseTotal, where: lv3Where('dddd', 'ddd', 'ddn', '복습 3/3', 'Before / After') },
+});
+/** Lv.0 하늘 · 첫 과 (아침 · 짧은 장면) */
+export const SessionSkyFirst: Story = { args: sessionAt(0, 1, 1, 16) };
+/** Lv.0 하늘 · 10과 (노을 무렵 · 큰 장면) */
+export const SessionSkyMid: Story = { args: sessionAt(0, 10, 10, 16) };
+/** Lv.0 하늘 · 마지막 과 (별이 뜬 밤 · 큰 장면) */
+export const SessionSkyLast: Story = { args: sessionAt(0, 16, 16, 16) };
+/** Lv.1 열기구 · 7과 (산 위 · 짧은 장면) */
+export const SessionBalloonMid: Story = { args: sessionAt(1, 7, 7, 20) };
+/** Lv.2 관람차 · 3과 (곤돌라 1개 켜짐 · 짧은 장면) */
+export const SessionWheelEarly: Story = { args: sessionAt(2, 3, 3, 20) };
+/** Lv.2 관람차 · 마지막 과 (모두 켜짐 · 불꽃) */
+export const SessionWheelLast: Story = { args: sessionAt(2, 20, 20, 20) };
+/** Lv.3 롤러코스터 · 2/4회 (기차 2칸 · 짧은 장면) */
+export const SessionCoasterMid: Story = { args: { ...sessionAt(3, 102, 2, 4), result: { ...sessionAt(3, 102, 2, 4).result, title: '102회 완료!' } } };
+/** Lv.4 우주 · 마지막 회 (큰 행성에 깃발) */
+export const SessionSpaceLast: Story = { args: { ...sessionAt(4, 103, 3, 3), result: { ...sessionAt(4, 103, 3, 3).result, title: '103회 완료!' } } };
 /** ④ 레벨 완료 (교재 레벨만) — 밤 무대 · 금색 조명 · 발판 점프 · 배지 */
 export const Level: Story = {
   args: {

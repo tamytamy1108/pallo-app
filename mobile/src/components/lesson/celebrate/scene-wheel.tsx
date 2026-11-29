@@ -1,16 +1,14 @@
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Easing, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { Colors } from '@/constants/theme';
-import { kf } from '@/lib/motion';
 
-import { at, HeroImg, HERO, INK, Layer, LINE, rng, Twinkle, useClock, useFrame, type SceneBox } from './kit';
+import { at, Firework, HeroImg, HERO, INK, Layer, LINE, rng, Twinkle, useClock, useFrame, type SceneBox, type SceneProgress } from './kit';
 
 const CREAM = Colors.cream;
 const BULB = ['#FFE200', '#F28CB1', '#8FA6DC', '#5CBF8A'];
-const OUT = Easing.bezierFn(0.16, 1, 0.3, 1);
 /**
  * 한 바퀴 40초. 고르게 돌지 않고, 팔로로가 탄 큰 곤돌라가 위쪽(잘 보이는 곳)을 지날 땐 천천히 · 아래쪽은 빨리 지나가요.
  * 시계 0 = 큰 곤돌라가 맨 위. 각도 = 360 × (t − 0.7 · sin(2πt) / 2π) → 맨 위에선 보통 빠르기의 30%, 맨 아래에선 170%.
@@ -23,11 +21,15 @@ function wheelDeg(t: number) {
 }
 const N = 8;
 
+/** 불 켜진 곤돌라 수: 과마다 하나씩 더 (큰 곤돌라는 늘 켜져 있어요 · 마지막 과는 모두) */
+export const litCarsOf = (i: number, n: number) => (i >= n ? N : Math.min(N, Math.max(1, Math.round((i / n) * N))));
+
 /**
  * 관람차 (Lv.2 회차 완료): 보라 → 분홍 밤하늘에 별이 깜빡이고 불꽃이 피어올라요.
  * 관람차가 천천히 돌고 곤돌라는 늘 수평으로 매달려 살랑, 팔로로는 큰 곤돌라에 타 있어요. 바닥엔 번갈아 깜빡이는 줄 전구.
+ * 진도: 과마다 곤돌라가 하나씩 더 불이 켜지고 (마지막 과는 모두), 불꽃은 큰 장면(5의 배수 · 마지막 과)에서만.
  */
-export function WheelScene({ box }: { box: SceneBox }) {
+export function WheelScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) {
   const { w, h } = box;
   const F = useFrame(box);
   const { S, X, Y } = F;
@@ -40,6 +42,7 @@ export function WheelScene({ box }: { box: SceneBox }) {
   const cy = Y(162);
   const R = S(122);
   const groundTop = Y(352);
+  const lit = litCarsOf(prog.i, prog.n);
   const stars = useMemo(() => {
     const r = rng(5);
     return Array.from({ length: 38 }, () => ({ x: r() * w, y: r() * groundTop * 0.85, s: r() < 0.3 ? 1.8 : 1.1, o: 0.45 + r() * 0.5 }));
@@ -81,7 +84,7 @@ export function WheelScene({ box }: { box: SceneBox }) {
         <Twinkle key={`${x}-${y}`} t={tw} phase={ph} x={X(x)} y={Y(y)} size={S(ph > 0.5 ? 10 : 13)} color="#FFFFFF" />
       ))}
 
-      {[
+      {prog.short ? null : [
         { x: 44, y: 40, c: '#FFE200', s: 44, ph: 0 },
         { x: 318, y: 24, c: '#F28CB1', s: 50, ph: 0.28 },
         { x: 306, y: 170, c: '#8FA6DC', s: 36, ph: 0.52 },
@@ -95,51 +98,11 @@ export function WheelScene({ box }: { box: SceneBox }) {
       {/* 바퀴 (테 · 바큇살 · 전구 · 가운데 축) */}
       <Wheel t={turn} cx={cx} cy={cy} R={R} k={F.k} />
       {Array.from({ length: N }, (_, i) => (
-        <Gondola key={i} t={turn} i={i} cx={cx} cy={cy} R={R} k={F.k} />
+        <Gondola key={i} t={turn} i={i} on={i < lit} cx={cx} cy={cy} R={R} k={F.k} />
       ))}
 
       <Ground t={blink} w={w} top={groundTop} height={h - groundTop} k={F.k} />
     </View>
-  );
-}
-
-/** 불꽃 하나: 빛 한 점이 솟아오르다 → 열두 갈래로 퍼지며 사라져요 */
-function Firework({ t, phase, x, y, size, rise, color }: { t: SharedValue<number>; phase: number; x: number; y: number; size: number; rise: number; color: string }) {
-  const shot = useAnimatedStyle(() => {
-    const p = (t.get() + phase) % 1;
-    return { opacity: kf(p, [0, 4, 24, 26], [0, 1, 1, 0]), transform: [{ translateY: rise * (1 - OUT(Math.min(1, p / 0.25))) }] };
-  });
-  const burst = useAnimatedStyle(() => {
-    const p = (t.get() + phase) % 1;
-    const b = Math.min(1, Math.max(0, (p - 0.25) / 0.4));
-    return { opacity: p < 0.25 ? 0 : kf(b, [0, 10, 60, 100], [0, 1, 0.8, 0]), transform: [{ scale: 0.25 + 0.75 * OUT(b) }] };
-  });
-  const rays = useMemo(
-    () =>
-      Array.from({ length: 12 }, (_, i) => {
-        const a = (i / 12) * Math.PI * 2;
-        const r0 = i % 2 ? 0.42 : 0.3;
-        const r1 = i % 2 ? 0.82 : 1;
-        return { x1: Math.cos(a) * r0, y1: Math.sin(a) * r0, x2: Math.cos(a) * r1, y2: Math.sin(a) * r1, dx: Math.cos(a) * (r1 + 0.13), dy: Math.sin(a) * (r1 + 0.13) };
-      }),
-    [],
-  );
-  const half = size;
-  return (
-    <>
-      <Layer style={[at(x - 2.5, y - 2.5, 5, 5), styles.shot, { backgroundColor: color }, shot]} />
-      <Layer style={[at(x - half, y - half, half * 2, half * 2), burst]}>
-        <Svg width={half * 2} height={half * 2} viewBox="-1.25 -1.25 2.5 2.5">
-          <Circle cx={0} cy={0} r={0.16} fill={color} opacity={0.9} />
-          {rays.map((r, i) => (
-            <G key={i}>
-              <Line x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} stroke={color} strokeWidth={0.09} strokeLinecap="round" />
-              <Circle cx={r.dx} cy={r.dy} r={0.055} fill="#FFFFFF" />
-            </G>
-          ))}
-        </Svg>
-      </Layer>
-    </>
   );
 }
 
@@ -207,8 +170,9 @@ function Wheel({ t, cx, cy, R, k }: { t: SharedValue<number>; cx: number; cy: nu
  * 곤돌라 하나: 바퀴 테의 고리에 매달려 늘 수평 · 살짝 흔들려요. 0번이 팔로로가 탄 큰 곤돌라.
  * 큰 곤돌라는 뒤(고리 · 지붕 · 기둥 · 불 켜진 안쪽) → 팔로로 → 앞판 순서로 그려 팔로로가 안에 앉아 있어요.
  * 팔로로는 곤돌라가 흔들리면 반대로 살짝 기울어 균형을 잡고, 신나서 살짝 들썩여요.
+ * on: 불 켜진 곤돌라 (뒤에 따뜻한 빛 · 안쪽이 환하게) · 꺼진 곤돌라는 흐리게.
  */
-function Gondola({ t, i, cx, cy, R, k }: { t: SharedValue<number>; i: number; cx: number; cy: number; R: number; k: number }) {
+function Gondola({ t, i, on, cx, cy, R, k }: { t: SharedValue<number>; i: number; on: boolean; cx: number; cy: number; R: number; k: number }) {
   const big = i === 0;
   // 큰 곤돌라: 팔로로(폭 64)가 기둥 사이에 7 이상 띄워 앉고, 앞판은 몸 아래 1/4 만 가려요
   const gw = (big ? 92 : 40) * k;
@@ -234,8 +198,19 @@ function Gondola({ t, i, cx, cy, R, k }: { t: SharedValue<number>; i: number; cx
     return { transform: [{ translateY: -2.5 * k * b }, { rotate: `${-0.7 * swingOf(t.get())}deg` }] };
   });
   return (
-    <Layer style={[at(0, 0, gw, gh), styles.topOrigin, a]}>
-      <Cabin w={gw} h={gh} k={k} color={color} lit={!big} front={front} part={big ? 'back' : 'all'} />
+    <Layer style={[at(0, 0, gw, gh), styles.topOrigin, !on && styles.off, a]}>
+      {on && !big ? (
+        <Svg width={gw * 2} height={gh * 2} style={at(-gw / 2, -gh / 2)}>
+          <Defs>
+            <RadialGradient id={`carGlow${i}`} cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor="#FFE9A8" stopOpacity={0.55} />
+              <Stop offset="1" stopColor="#FFE9A8" stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Ellipse cx={gw} cy={gh * 1.1} rx={gw} ry={gh * 0.9} fill={`url(#carGlow${i})`} />
+        </Svg>
+      ) : null}
+      <Cabin w={gw} h={gh} k={k} color={color} lit={on && !big} front={front} part={big ? 'back' : 'all'} />
       {big ? (
         <>
           <Layer style={[at((gw - riderW) / 2, gh - front + hide - riderH, riderW, riderH), styles.bottomOrigin, riderA]}>
@@ -261,7 +236,7 @@ function Cabin({ w, h, k, color, lit, front, part }: { w: number; h: number; k: 
     <Svg width={w} height={h}>
       {back ? (
         <>
-          {lit ? <Rect x={post} y={roofB} width={w - post * 2} height={baseT - roofB} fill="#FFE9A8" opacity={0.28} /> : null}
+          {lit ? <Rect x={post} y={roofB} width={w - post * 2} height={baseT - roofB} fill="#FFE9A8" opacity={0.75} /> : part === 'all' ? <Rect x={post} y={roofB} width={w - post * 2} height={baseT - roofB} fill="#1E1A35" opacity={0.35} /> : null}
           {part === 'back' ? (
             <>
               {/* 불 켜진 안쪽 (팔로로 뒤를 따뜻하게) */}
@@ -347,6 +322,6 @@ function Ground({ t, w, top, height, k }: { t: SharedValue<number>; w: number; t
 const styles = StyleSheet.create({
   topOrigin: { transformOrigin: '50% 0%' },
   bottomOrigin: { transformOrigin: '50% 100%' },
-  shot: { borderRadius: 3 },
+  off: { opacity: 0.55 },
   ground: { backgroundColor: '#2A2442', borderTopWidth: LINE, borderTopColor: INK },
 });

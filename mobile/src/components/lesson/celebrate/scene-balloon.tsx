@@ -6,7 +6,7 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGr
 import { Colors } from '@/constants/theme';
 
 import { Cumulus, type CloudTone } from './cumulus';
-import { at, Glow, HeroImg, HERO, INK, Layer, LINE, useClock, useFrame, type SceneBox } from './kit';
+import { at, Glow, HeroImg, HERO, INK, Layer, LINE, useClock, useFrame, type SceneBox, type SceneProgress } from './kit';
 
 /** 노을 하늘 뭉게구름 (하늘 비행과 같은 그림 · 그늘은 분홍 라벤더, 해 쪽은 살구빛). 큰 구름만 잉크 윤곽 */
 const SUNSET_NEAR: CloudTone = { shade: '#E9C3CF', warm: '#FFDCC2', white: '#FFFFFF', line: INK, lineW: 2, fold: '#E8C2CC' };
@@ -50,13 +50,15 @@ const SEAMS = GORE_C.slice(1).map((_, j) => `M80 6 ${down(-1 + (2 * (j + 1)) / G
 /**
  * 열기구 (Lv.1 회차 완료): 노을 하늘 · 마을 땅이 아래로 멀어지고, 줄무늬 열기구가 아래에서 떠올라 둥실 흔들려요.
  * 팔로로는 바구니 위에 타고, 구름이 아래로 지나가고 새 두 마리가 날아가요.
+ * 진도: 과마다 조금 더 높이 떠 있고(땅이 더 아래로 멀어져요), 아래 땅이 마을 → 산 → 바다로 바뀌어요.
+ * short: 아래에서 조금만 떠올라요 (0.5초).
  */
-export function BalloonScene({ box }: { box: SceneBox }) {
+export function BalloonScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) {
   const { w, h } = box;
   const F = useFrame(box);
   const { S, X, Y } = F;
-  const rise = useClock(2200, { delay: 100, loop: false });
-  const sway = useClock(4400, { delay: 2200, rest: 0 });
+  const rise = useClock(prog.short ? 500 : 2200, { delay: prog.short ? 0 : 100, loop: false });
+  const sway = useClock(4400, { delay: prog.short ? 500 : 2200, rest: 0 });
   const fall = useClock(8000, { rest: 0.35 });
   const fly = useClock(10000, { rest: 0.4 });
   const flap = useClock(460, { rest: 0 });
@@ -102,9 +104,9 @@ export function BalloonScene({ box }: { box: SceneBox }) {
       <Bird t={fly} flap={flap} phase={0} y={Y(48)} w={w} size={S(24)} />
       <Bird t={fly} flap={flap} phase={0.08} y={Y(70)} w={w} size={S(18)} />
 
-      <Town t={rise} w={w} top={groundTop} height={h - groundTop} k={F.k} />
+      <Land t={rise} kind={landOf(prog.p)} p={prog.p} w={w} top={groundTop} height={h - groundTop} k={F.k} />
 
-      <Balloon rise={rise} sway={sway} left={X(192) - (BW * bk) / 2} top={Y(28)} bk={bk} lift={h} />
+      <Balloon rise={rise} sway={sway} short={prog.short} left={X(192) - (BW * bk) / 2} top={Y(28) - S(14) * prog.p} bk={bk} lift={prog.short ? S(90) : h} />
     </View>
   );
 }
@@ -139,10 +141,19 @@ function Bird({ t, flap, phase, y, w, size }: { t: SharedValue<number>; flap: Sh
   );
 }
 
-/** 마을 땅: 언덕 두 겹 · 집 · 나무. 열기구가 떠오르는 동안 아래로 멀어져요 (뒤 언덕은 조금 느리게) */
-function Town({ t, w, top, height, k }: { t: SharedValue<number>; w: number; top: number; height: number; k: number }) {
-  const back = useAnimatedStyle(() => ({ transform: [{ translateY: DROP(t.get()) * (height + 40) * 0.8 }] }));
-  const front = useAnimatedStyle(() => ({ transform: [{ translateY: DROP(t.get()) * (height + 60 * k) }] }));
+type LandKind = 'town' | 'hills' | 'sea';
+/** 진도 → 아래 땅: 앞 1/3 마을 · 가운데 산 · 마지막 1/3 바다 */
+export const landOf = (p: number): LandKind => (p < 1 / 3 ? 'town' : p < 2 / 3 ? 'hills' : 'sea');
+
+/**
+ * 아래 땅 두 겹 (뒤 · 앞). 열기구가 떠오르는 동안 아래로 멀어져요 (뒤 겹은 조금 느리게).
+ * 진도가 클수록 더 멀리 (높이 떠 있어요) — 첫 과는 땅이 거의 그대로 · 마지막 과는 바다 윗자락만 보여요.
+ * town: 언덕 · 집 · 나무 · hills: 눈 덮인 산 + 초록 언덕 · sea: 먼 섬 + 물결 · 돛단배
+ */
+function Land({ t, kind, p, w, top, height, k }: { t: SharedValue<number>; kind: LandKind; p: number; w: number; top: number; height: number; k: number }) {
+  const far = 0.12 + 0.4 * p;
+  const back = useAnimatedStyle(() => ({ transform: [{ translateY: DROP(t.get()) * height * far * 0.8 }] }));
+  const front = useAnimatedStyle(() => ({ transform: [{ translateY: DROP(t.get()) * height * far }] }));
   const s = (n: number) => n * k;
   const g = s(34);
   const house = (x: number, base: number, bw: number, roof: string) => (
@@ -159,24 +170,79 @@ function Town({ t, w, top, height, k }: { t: SharedValue<number>; w: number; top
       <Circle cx={x - r * 0.35} cy={base - r * 1.8} r={r * 0.28} fill="#FFFFFF" opacity={0.35} />
     </G>
   );
+  const peak = (x: number, base: number, pw: number, ph: number, c: string) => (
+    <G key={`m${x}`}>
+      <Path d={`M${x} ${base} L${x + pw / 2} ${base - ph} L${x + pw} ${base} Z`} fill={c} stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
+      <Path d={`M${x + pw * 0.33} ${base - ph * 0.66} L${x + pw / 2} ${base - ph} L${x + pw * 0.67} ${base - ph * 0.66} L${x + pw * 0.58} ${base - ph * 0.6} L${x + pw / 2} ${base - ph * 0.68} L${x + pw * 0.42} ${base - ph * 0.6} Z`} fill="#FFFFFF" stroke={INK} strokeWidth={1.6} strokeLinejoin="round" />
+    </G>
+  );
+  const wave = (y: number, amp: number, op: number) => {
+    let d = `M-4 ${y}`;
+    for (let x = 0; x < w + s(30); x += s(30)) d += ` q${s(7.5)} ${-amp} ${s(15)} 0 q${s(7.5)} ${amp} ${s(15)} 0`;
+    return <Path key={y} d={d} fill="none" stroke="#FFFFFF" strokeWidth={s(2)} strokeLinecap="round" opacity={op} />;
+  };
+  const backArt =
+    kind === 'sea' ? (
+      <>
+        {/* 먼 바다 (앞 바다가 더 빨리 내려가도 틈이 안 보이게 아래까지) */}
+        <Rect x={-4} y={s(40)} width={w + 8} height={height + 4} fill="#A9D4F0" stroke={INK} strokeWidth={LINE} />
+        <Path d={`M${w * 0.06} ${s(41)} C${w * 0.12} ${s(18)} ${w * 0.26} ${s(16)} ${w * 0.34} ${s(41)} Z`} fill="#B5E3C2" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
+        {tree(w * 0.2, s(30), s(6))}
+      </>
+    ) : kind === 'hills' ? (
+      <>
+        <Rect x={-4} y={s(44)} width={w + 8} height={height + 4} fill="#B5E3C2" />
+        {peak(-s(20), s(46), s(150), s(42), '#B7A6DA')}
+        {peak(w * 0.5, s(46), s(130), s(38), '#9F8CCB')}
+        {peak(w * 0.28, s(46), s(120), s(32), '#C4B6E2')}
+      </>
+    ) : (
+      <>
+        <Path d={`M-4 ${s(40)} C${w * 0.2} ${s(6)} ${w * 0.42} ${s(10)} ${w * 0.6} ${s(30)} C${w * 0.75} ${s(12)} ${w * 0.9} ${s(8)} ${w + 4} ${s(22)} V${height + s(30)} H-4 Z`} fill="#B5E3C2" stroke={INK} strokeWidth={LINE} />
+        {tree(w * 0.48, s(28), s(9))}
+        {tree(w * 0.86, s(20), s(8))}
+      </>
+    );
+  const frontArt =
+    kind === 'sea' ? (
+      <>
+        <Path d={`M-4 ${g - s(6)} H${w + 4} V${height + 4} H-4 Z`} fill="#8FC6EC" stroke={INK} strokeWidth={LINE} />
+        {wave(g + s(12), s(4), 0.7)}
+        {wave(g + s(32), s(4), 0.5)}
+        {wave(g + s(54), s(4), 0.35)}
+        {/* 돛단배 */}
+        <Path d={`M${w * 0.62} ${g - s(8)} h${s(40)} l${-s(6)} ${s(10)} h${-s(28)} Z`} fill="#F28CB1" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+        <Path d={`M${w * 0.62 + s(20)} ${g - s(10)} V${g - s(44)} L${w * 0.62 + s(38)} ${g - s(12)} Z`} fill={Colors.cream} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+      </>
+    ) : kind === 'hills' ? (
+      <>
+        <Path d={`M-4 ${g} C${w * 0.2} ${g - s(30)} ${w * 0.45} ${g - s(8)} ${w * 0.62} ${g - s(18)} C${w * 0.8} ${g - s(28)} ${w * 0.92} ${g - s(10)} ${w + 4} ${g - s(4)} V${height + 4} H-4 Z`} fill="#8FD3A8" stroke={INK} strokeWidth={LINE} />
+        {tree(w * 0.14, g - s(16), s(9))}
+        {tree(w * 0.24, g - s(18), s(7))}
+        {tree(w * 0.74, g - s(18), s(10))}
+        {tree(w * 0.86, g - s(14), s(8))}
+      </>
+    ) : (
+      <>
+        <Path d={`M-4 ${g} C${w * 0.25} ${g - s(26)} ${w * 0.62} ${g - s(26)} ${w + 4} ${g} V${height + 4} H-4 Z`} fill="#8FD3A8" stroke={INK} strokeWidth={LINE} />
+        <Path d={`M${w * 0.32} ${height} C${w * 0.38} ${g + s(40)} ${w * 0.5} ${g + s(10)} ${w * 0.56} ${g - s(16)}`} fill="none" stroke="#F6E7C1" strokeWidth={s(10)} strokeLinecap="round" />
+        {house(w * 0.1, g - s(10), s(32), '#F28CB1')}
+        {house(w * 0.7, g - s(13), s(36), '#8FA6DC')}
+        {tree(w * 0.3, g - s(15), s(10))}
+        {tree(w * 0.9, g - s(4), s(9))}
+        {house(w * 0.46, g - s(19), s(24), '#FF7A59')}
+      </>
+    );
   return (
     <>
       <Layer style={[at(0, top - s(26), w, height + s(26)), back]}>
         <Svg width={w} height={height + s(26)}>
-          <Path d={`M-4 ${s(40)} C${w * 0.2} ${s(6)} ${w * 0.42} ${s(10)} ${w * 0.6} ${s(30)} C${w * 0.75} ${s(12)} ${w * 0.9} ${s(8)} ${w + 4} ${s(22)} V${height + s(30)} H-4 Z`} fill="#B5E3C2" stroke={INK} strokeWidth={LINE} />
-          {tree(w * 0.48, s(28), s(9))}
-          {tree(w * 0.86, s(20), s(8))}
+          {backArt}
         </Svg>
       </Layer>
       <Layer style={[at(0, top, w, height), front]}>
         <Svg width={w} height={height}>
-          <Path d={`M-4 ${g} C${w * 0.25} ${g - s(26)} ${w * 0.62} ${g - s(26)} ${w + 4} ${g} V${height + 4} H-4 Z`} fill="#8FD3A8" stroke={INK} strokeWidth={LINE} />
-          <Path d={`M${w * 0.32} ${height} C${w * 0.38} ${g + s(40)} ${w * 0.5} ${g + s(10)} ${w * 0.56} ${g - s(16)}`} fill="none" stroke="#F6E7C1" strokeWidth={s(10)} strokeLinecap="round" />
-          {house(w * 0.1, g - s(10), s(32), '#F28CB1')}
-          {house(w * 0.7, g - s(13), s(36), '#8FA6DC')}
-          {tree(w * 0.3, g - s(15), s(10))}
-          {tree(w * 0.9, g - s(4), s(9))}
-          {house(w * 0.46, g - s(19), s(24), '#FF7A59')}
+          {frontArt}
         </Svg>
       </Layer>
     </>
@@ -193,8 +259,8 @@ const RIDER_BOTTOM = RIM_Y + RIDER_W * (332 / 520) * 0.4;
  * 팔로로는 바구니 안에 타요 — 뒤(줄 · 풍선 · 바구니 안쪽) → 팔로로 → 바구니 앞판(테 · 엮은 줄) 순서로 그려 아랫몸이 앞판 뒤로 들어가요.
  * 팔로로는 바구니 안에서 살짝 통통 뛰고, 풍선이 기울면 반대로 몸을 살짝 기울여 균형을 잡아요.
  */
-function Balloon({ rise, sway, left, top, bk, lift }: { rise: SharedValue<number>; sway: SharedValue<number>; left: number; top: number; bk: number; lift: number }) {
-  const bounce = useClock(1700, { delay: 2300, rest: 0 });
+function Balloon({ rise, sway, short, left, top, bk, lift }: { rise: SharedValue<number>; sway: SharedValue<number>; short: boolean; left: number; top: number; bk: number; lift: number }) {
+  const bounce = useClock(1700, { delay: short ? 600 : 2300, rest: 0 });
   const upA = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - UP(rise.get())) * lift * 0.8 }] }));
   const swayA = useAnimatedStyle(() => {
     const s = Math.sin(sway.get() * Math.PI * 2);

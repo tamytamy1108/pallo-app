@@ -113,6 +113,8 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
   return (
     <>
       <Body toEnd={showCards || undefined}>
+        {/* 시계는 맨 위 (모든 시간 제한 화면 같은 자리) */}
+        {timed && !done ? <Ring left={cd.left ?? t.limit ?? 0} total={t.limit ?? 1} label="남은 시간" /> : null}
         <TopPart head={head.head} ask={from?.ask} card={from?.card} soundOff={soundOff} />
         {t.q ? (
           <View style={styles.card}>
@@ -162,7 +164,6 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
             <SpeakerIcon size={24} />
           </Pressable>
         ) : null}
-        {timed && !done ? <Ring left={cd.left ?? t.limit ?? 0} total={t.limit ?? 1} label="남은 시간" /> : null}
         <View style={t.ox ? styles.ox : styles.opts}>
           {order.map((i) => {
             const isRight = done && (i === t.ans || (t.ans < 0 && i === sel));

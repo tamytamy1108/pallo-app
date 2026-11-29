@@ -2,10 +2,12 @@ import { Image } from 'expo-image';
 import { useEffect, useId, useMemo, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
-import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
+
+const BURST_OUT = Easing.bezierFn(0.16, 1, 0.3, 1);
 
 /*
  * 완료 화면 그림 부품 (회차 완료 장면 · 단계 완료 칸이 같이 써요).
@@ -97,6 +99,83 @@ export function rng(seed: number) {
     s = (s * 16807) % 2147483647;
     return (s - 1) / 2147483646;
   };
+}
+
+/* ---------- 레벨 진도 (회차 완료 장면이 과마다 조금씩 달라져요) ---------- */
+
+/**
+ * 회차 완료 장면이 받는 진도: 이 레벨에서 i 번째 과 / 전체 n · p = (i − 1) / (n − 1) (0 ~ 1 · 과가 하나면 0).
+ * short: 중간 과(5의 배수 · 마지막 과가 아닌 과)는 들어오는 움직임을 짧게, 색종이 · 불꽃 없이 (약 1.5초 안에 자리 잡아요).
+ */
+export type SceneProgress = { i: number; n: number; p: number; short: boolean };
+
+/** 큰 장면을 보여 줄 과: 5의 배수 과 · 레벨 마지막 과 */
+export const isMilestone = (i: number, n: number) => i % 5 === 0 || i === n;
+
+export function progressOf(i: number, n: number): SceneProgress {
+  const total = Math.max(1, n);
+  const no = Math.min(Math.max(1, i), total);
+  return { i: no, n: total, p: total > 1 ? (no - 1) / (total - 1) : 0, short: !isMilestone(no, total) };
+}
+
+/** 진도를 모를 때 (장면 연습 · 예전 결과): 마지막 과처럼 큰 장면 */
+export const FULL_SHOW: SceneProgress = { i: 1, n: 1, p: 0, short: false };
+
+/** 색 두 개 사이 (#RRGGBB) */
+export function mixHex(a: string, b: string, t: number) {
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + k * 2, 3 + k * 2), 16);
+  const v = [0, 1, 2].map((k) => Math.round(ch(a, k) + (ch(b, k) - ch(a, k)) * t));
+  return `#${v.map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** 진도 p 에서 색 여러 벌 사이 (at: 각 벌의 자리 0 ~ 1 · 오름차순) */
+export function mixPalettes(p: number, at: number[], palettes: string[][]) {
+  const j = Math.max(0, at.findIndex((x, k) => p <= x && k > 0) - 1);
+  const lo = palettes[j] ?? palettes[0];
+  const hi = palettes[j + 1] ?? lo;
+  const span = (at[j + 1] ?? at[j]) - at[j] || 1;
+  const t = Math.min(1, Math.max(0, (p - at[j]) / span));
+  return lo.map((c, k) => mixHex(c, hi[k] ?? c, t));
+}
+
+/** 불꽃 하나: 빛 한 점이 솟아오르다 → 열두 갈래로 퍼지며 사라져요 (관람차 · 롤러코스터 마지막 과) */
+export function Firework({ t, phase, x, y, size, rise, color }: { t: SharedValue<number>; phase: number; x: number; y: number; size: number; rise: number; color: string }) {
+  const shot = useAnimatedStyle(() => {
+    const p = (t.get() + phase) % 1;
+    return { opacity: kf(p, [0, 4, 24, 26], [0, 1, 1, 0]), transform: [{ translateY: rise * (1 - BURST_OUT(Math.min(1, p / 0.25))) }] };
+  });
+  const burst = useAnimatedStyle(() => {
+    const p = (t.get() + phase) % 1;
+    const b = Math.min(1, Math.max(0, (p - 0.25) / 0.4));
+    return { opacity: p < 0.25 ? 0 : kf(b, [0, 10, 60, 100], [0, 1, 0.8, 0]), transform: [{ scale: 0.25 + 0.75 * BURST_OUT(b) }] };
+  });
+  const rays = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => {
+        const a = (i / 12) * Math.PI * 2;
+        const r0 = i % 2 ? 0.42 : 0.3;
+        const r1 = i % 2 ? 0.82 : 1;
+        return { x1: Math.cos(a) * r0, y1: Math.sin(a) * r0, x2: Math.cos(a) * r1, y2: Math.sin(a) * r1, dx: Math.cos(a) * (r1 + 0.13), dy: Math.sin(a) * (r1 + 0.13) };
+      }),
+    [],
+  );
+  const half = size;
+  return (
+    <>
+      <Layer style={[at(x - 2.5, y - 2.5, 5, 5), kitStyles.shot, { backgroundColor: color }, shot]} />
+      <Layer style={[at(x - half, y - half, half * 2, half * 2), burst]}>
+        <Svg width={half * 2} height={half * 2} viewBox="-1.25 -1.25 2.5 2.5">
+          <Circle cx={0} cy={0} r={0.16} fill={color} opacity={0.9} />
+          {rays.map((r, i) => (
+            <G key={i}>
+              <Line x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} stroke={color} strokeWidth={0.09} strokeLinecap="round" />
+              <Circle cx={r.dx} cy={r.dy} r={0.055} fill="#FFFFFF" />
+            </G>
+          ))}
+        </Svg>
+      </Layer>
+    </>
+  );
 }
 
 /* ---------- 길 따라 움직이기 (CSS offset-path 대신) ---------- */
@@ -255,3 +334,7 @@ export function turnAt(as: number[], t: number) {
   const i = Math.min(Math.max(Math.round(t * n), 1), n - 1);
   return as[i + 1] - as[i - 1];
 }
+
+const kitStyles = StyleSheet.create({
+  shot: { borderRadius: 3 },
+});
