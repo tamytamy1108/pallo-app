@@ -17,15 +17,17 @@ import { showToast } from '@/components/ui/toast';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import type { LessonData } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { SPEECH_PROBLEM_TEXT } from '@/lib/speech';
 import { fixedText, fixSentence, gradeTalk, patternsUsed, type FixPart } from '@/lib/words';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { useSavedExpressions } from '@/state/expressions';
+import { isJaText } from '@/lib/study-lang';
 
 /** 대화 설정: 상대 · 질문들 · 질문마다 예시 답 (프로토타입 chatCfg → D.talk) */
-export type TalkConfig = { who: string; lines: [string, string][]; replies: string[][] };
+export type TalkConfig = { who: string; lines: [string, string][]; replies: string[][]; /** 주고받는 횟수 (없으면 3) */ turns?: number };
+/** 오늘 패턴: 찾는 글자(re) · 칩에 보일 이름(short) */
+export type TalkPattern = { re: string; short: string };
 
 type Msg = { who: 1; k?: number; say?: [string, string] } | { who: 0; en: string; k: number; retry?: boolean } | { react: true; g: 'good' | 'tip'; en?: string; why: string };
 
@@ -33,6 +35,15 @@ const MORE: [string, string][] = [
   ['Haha! Can you tell me a bit more?', '하하! 조금 더 말해 줄래요?'],
   ['Hmm, can you say it in a full sentence?', '음, 한 문장으로 말해 줄래요?'],
 ];
+const MORE_JA: [string, string][] = [
+  ['へえ！ もう少し 教えて くれる？', '오! 조금 더 말해 줄래요?'],
+  ['うん、 一文で 言って みて？', '음, 한 문장으로 말해 볼래요?'],
+];
+/** 상대 반응 한마디: 영어 · 일본어 */
+const RX = {
+  en: { weak: 'Okay.', great: 'Great answer!', reason: 'Oh, that makes sense!', nice: 'Nice!', ok: 'I see.', end: 'Great talk!' },
+  ja: { weak: 'うん。', great: 'いいね！', reason: 'なるほど！', nice: 'そうなんだ！', ok: 'へえ。', end: 'いい 会話だったね！' },
+};
 
 /**
  * AI 프리토킹 (프로토타입 talkView): Lily와 3번 주고받아요. 위: 진행 칸 1/3 + 오늘 패턴 칩(쓰면 노랑 + 체크).
@@ -40,11 +51,14 @@ const MORE: [string, string][] = [
  * Lily 반응: 약함 → 칭찬 없이 '한 문장으로 답해 볼까요?' + 다시 물음(다음 질문으로 안 넘어감) · 보통 'I see.' · 좋음 초록 띠.
  * 끝나면 질문-대답 타임라인: 고칠 곳은 분홍 취소선 → 초록, 대답 카드마다 표현 저장(고친 문장 그대로). 프로토타입은 대본 · 실제 앱은 AI.
  */
-export function TalkView({ doneLabel = '완료하기', D, C, title, source, onFinish, onLeave }: { D: LessonData; C: TalkConfig; title: string; source: string; onFinish: (s: { right: number; total: number }) => void; onLeave: () => void; /** 단계를 끝내는 버튼: 구역이 끝나면 '완료하기', 아니면 '다음' */ doneLabel?: string }) {
+export function TalkView({ doneLabel = '완료하기', patterns, C, title, source, onFinish, onLeave }: { patterns: TalkPattern[]; C: TalkConfig; title: string; source: string; onFinish: (s: { right: number; total: number }) => void; onLeave: () => void; /** 단계를 끝내는 버튼: 구역이 끝나면 '완료하기', 아니면 '다음' */ doneLabel?: string }) {
   const { noSpeak } = useLearnPrefs();
   const sound = useSoundToggle();
-  const N = Math.min(3, C.replies.length);
-  const P = D.patterns;
+  const N = Math.min(C.turns ?? 3, C.replies.length);
+  const P = patterns;
+  // 일본어 대화 (상대 말이 가나 · 한자): 반응 · 다시 묻기 · 안내를 일본어로, 영어 맞춤법 고치기는 안 해요
+  const ja = isJaText(C.lines[0]?.[0]);
+  const R = ja ? RX.ja : RX.en;
   const res = P.map((p) => p.re);
   const known = [...C.lines.map((l) => l[0]), ...C.replies.flat(), ...P.map((p) => p.short)];
   const [i, setI] = useState(0);
@@ -74,7 +88,7 @@ export function TalkView({ doneLabel = '완료하기', D, C, title, source, onFi
   const send = (raw: string) => {
     const v = raw.trim();
     if (!v) {
-      showToast('영어로 한마디 적어 주세요');
+      showToast(`${ja ? '일본어' : '영어'}로 한마디 적어 주세요`);
       return;
     }
     const g = gradeTalk(v, res);
@@ -85,7 +99,7 @@ export function TalkView({ doneLabel = '완료하기', D, C, title, source, onFi
     if (g.k === 'weak' && !retried.current[i]) {
       retried.current[i] = true;
       setLog((l) => [...l, { who: 0, en: v, k: i, retry: true }, { react: true, g: 'tip', why: g.why }]);
-      const more = MORE[i % MORE.length];
+      const more = (ja ? MORE_JA : MORE)[i % MORE.length];
       setTimeout(() => {
         setLog((l) => [...l, { who: 1, say: more }]);
         say(more[0], 0.95, C.who);
@@ -95,7 +109,7 @@ export function TalkView({ doneLabel = '완료하기', D, C, title, source, onFi
     const before = used;
     const now = patternsUsed(v, res);
     if (now.some((x, k) => x && !before[k])) sfx('toggle');
-    const rx: Msg = g.k === 'weak' ? { react: true, g: 'tip', en: 'Okay.', why: '다음엔 한 문장으로 말해 봐요' } : { react: true, g: g.k === 'good' ? 'good' : 'tip', en: g.k === 'good' ? (g.pattern ? 'Great answer!' : g.reason ? 'Oh, that makes sense!' : 'Nice!') : 'I see.', why: g.why };
+    const rx: Msg = g.k === 'weak' ? { react: true, g: 'tip', en: R.weak, why: '다음엔 한 문장으로 말해 봐요' } : { react: true, g: g.k === 'good' ? 'good' : 'tip', en: g.k === 'good' ? (g.pattern ? R.great : g.reason ? R.reason : R.nice) : R.ok, why: g.why };
     const ni = i + 1;
     if (ni < N) {
       setLog((l) => [...l, { who: 0, en: v, k: i }, rx]);
@@ -123,7 +137,7 @@ export function TalkView({ doneLabel = '완료하기', D, C, title, source, onFi
   const chips = (
     <View style={styles.pats}>
       {P.map((p, k) => (
-        <View key={p.id} style={StyleSheet.flatten([styles.chip, used[k] && styles.chipOn])}>
+        <View key={`${k}-${p.short}`} style={StyleSheet.flatten([styles.chip, used[k] && styles.chipOn])}>
           {used[k] ? <CheckIcon size={12} /> : null}
           <PText style={styles.chipText} color={used[k] ? Colors.ink : Colors.inkSub}>
             {p.short}
@@ -180,7 +194,7 @@ export function TalkView({ doneLabel = '완료하기', D, C, title, source, onFi
         <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available} onPress={() => mic.toggle(exs.flatMap((x) => x.split(' ')))} />
       ) : (
         <View style={styles.inp}>
-          <GrowInput value={draft} onChangeText={setDraft} multiline placeholder="영어로 답해 보세요" placeholderTextColor="#A39C8E" style={styles.f} maxLines={6} accessibilityLabel="내 대답" />
+          <GrowInput value={draft} onChangeText={setDraft} multiline placeholder={`${ja ? '일본어' : '영어'}로 답해 보세요`} placeholderTextColor="#A39C8E" style={styles.f} maxLines={6} accessibilityLabel="내 대답" />
           <YellowButton label="보내기" disabled={!draft.trim()} onPress={() => send(draft)} />
         </View>
       )}
@@ -206,12 +220,12 @@ export function TalkView({ doneLabel = '완료하기', D, C, title, source, onFi
         {done ? (
           <View style={styles.end}>
             <PText style={styles.endH} color={Colors.purple}>
-              Great talk!
+              {R.end}
             </PText>
             <View style={styles.tl}>
               <View style={styles.tlLine} />
               {mine.map((m, k) => {
-                const parts = fixSentence(m.en, known);
+                const parts: FixPart[] = ja ? [{ t: m.en }] : fixSentence(m.en, known);
                 const fixed = parts.some((p) => p.fix);
                 const text = fixedText(parts);
                 return (

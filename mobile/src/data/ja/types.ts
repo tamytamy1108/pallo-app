@@ -49,6 +49,8 @@ export type JaExtra = {
   expr: JaWord[];
   /** 한국어 보고 일본어로 말할 문장 [일본어, 읽기, 뜻] */
   rows: JaLine[];
+  /** Lv.2 ACTIVITY 02 フリートーク 질문 3개 [일본어, 읽기, 뜻] (note 의 질문을 옮긴 것) */
+  free?: JaLine[];
 };
 
 /** Lv.0 · 0.5 · 1 · 2 패턴 과 */
@@ -145,3 +147,10 @@ export type JaDebateUnit = {
 };
 
 export type JaLessonContent = JaPatternLesson | JaKanaLesson | JaFreeUnit | JaDebateUnit;
+
+/**
+ * AI 대화 대본 (영어 AI 프리토킹과 같은 흐름 · 실제 앱은 AI): 상대가 묻고 → 내가 답하고 → 꼬리 질문 → … → 마무리 한마디.
+ * lines: 상대 말 [일본어 (어절 띄어쓰기), 읽기 (한자 있으면), 뜻] — 마지막 줄은 마무리 인사.
+ * replies: 내 차례마다 예시 답 2 ~ 3개 (띄어쓰기 없는 자연스러운 일본어 · 그 과 패턴을 써요). replies 수 = 내 차례 수 = lines 수 - 1.
+ */
+export type JaChat = { who: string; lines: JaLine[]; replies: string[][] };

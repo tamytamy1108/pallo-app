@@ -8,6 +8,7 @@ import { apiErrorMessage, isNotFound } from '@/api/errors';
 import { jaLessonQuery } from '@/api/queries';
 import { ChapterGate } from '@/components/common/member-lock';
 import { Celebrate } from '@/components/lesson/celebrate';
+import { TalkView } from '@/components/lesson/talk-view';
 import { TaskRunner } from '@/components/lesson/task-runner';
 import { leaveLesson, useStepFinish, zoneEndOf } from '@/components/lesson/use-step-finish';
 import { Screen } from '@/components/screen';
@@ -17,10 +18,11 @@ import { PText } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
 import { JA_LEVELS, jaDefsFor } from '@/data/ja/levels';
 import type { JaStepDef } from '@/data/ja/steps';
+import { jaTalkOf } from '@/data/ja/talk';
 import { jaTasks } from '@/data/ja/tasks';
 import type { JaLessonContent } from '@/data/ja/types';
 import { setStudyLang } from '@/lib/study-lang';
-import { setLastStep, stepKey } from '@/state/progress';
+import { getStepData, setLastStep, stepKey } from '@/state/progress';
 
 /**
  * 일본어 교재 레슨 화면. 주소: /lessonja/[step]?lv=10&unit=3 (레벨 코드 · data/ja/levels JA_LV)
@@ -74,9 +76,20 @@ function StepScreen({ D, step, defs, resume }: { D: JaLessonContent; step: JaSte
   const { finish, cel, goHome, goNext, goNextUnit } = useStepFinish(D.lv, D.unit, step, defs);
   const skey = stepKey(D.lv, D.unit, step.id);
   useEffect(() => setLastStep(D.lv, D.unit, step.id), [D.lv, D.unit, step.id]);
-  const tasks = useMemo(() => jaTasks(D, step.id, `${skey}:answers`), [D, step.id, skey]);
+  // Before / After 는 앞 단계에서 저장한 내 답을 봐요
+  const tasks = useMemo(() => jaTasks(D, step.id, `${skey}:answers`, (id) => getStepData<string[]>(`${stepKey(D.lv, D.unit, id)}:answers`) ?? []), [D, step.id, skey]);
+  const talk = useMemo(() => jaTalkOf(D, step.id), [D, step.id]);
   const lab = JA_LEVELS.find((L) => L.lv === D.lv)?.lab ?? '';
   const unitName = D.kind === 'free' || D.kind === 'debate' ? `UNIT ${D.unit}` : `${D.unit}과`;
+  const source = `일본어 ${lab} ${unitName} · ${step.t}`;
+  // AI 대화 단계: 영어 AI 프리토킹과 같은 대화 화면
+  if (talk)
+    return (
+      <>
+        <TalkView patterns={talk.patterns} C={talk.C} title={step.t} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={zoneEndOf(D.lv, D.unit, step, defs) ? '완료하기' : '다음'} />
+        {cel ? <Celebrate visible result={cel.result} onHome={goHome} onNext={goNext} onNextUnit={goNextUnit} /> : null}
+      </>
+    );
   if (!tasks.length)
     return (
       <Screen title="준비 중">
@@ -85,7 +98,7 @@ function StepScreen({ D, step, defs, resume }: { D: JaLessonContent; step: JaSte
     );
   return (
     <>
-      <TaskRunner skey={skey} kick={step.t} tasks={tasks} source={`일본어 ${lab} ${unitName} · ${step.t}`} resume={resume} onDone={(s) => finish(s)} onLeave={leaveLesson} zoneEnd={zoneEndOf(D.lv, D.unit, step, defs)} />
+      <TaskRunner skey={skey} kick={step.t} tasks={tasks} source={source} resume={resume} onDone={(s) => finish(s)} onLeave={leaveLesson} zoneEnd={zoneEndOf(D.lv, D.unit, step, defs)} />
       {cel ? <Celebrate visible result={cel.result} onHome={goHome} onNext={goNext} onNextUnit={goNextUnit} /> : null}
     </>
   );

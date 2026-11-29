@@ -45,16 +45,29 @@ export const PPL: Record<string, { img: number; color: string }> = {
 };
 export const pplColor = (n: string) => PPL[n]?.color ?? Colors.ink;
 
+/**
+ * 사진이 없는 인물 (일본어 교재 アヤカ · ルナ · ユウスケ · ケン · シュン 등): 동그라미 안에 팔로 — 인물마다 색 · 자세를 달리해요.
+ * 그 밖의 이름도 글자 대신 팔로로 (질문 말풍선 팔로와 같은 모양).
+ */
+const PALLO_CAST: Record<string, { img: number; bg: string }> = {
+  アヤカ: { img: require('@/assets/characters/c-upright-yellow.png'), bg: Colors.lavender },
+  ルナ: { img: require('@/assets/characters/c-purple-standard-3d.png'), bg: Colors.yellow },
+  ユウスケ: { img: require('@/assets/characters/c-upright-purple.png'), bg: Colors.skyMist },
+  ケン: { img: require('@/assets/characters/c-tilted-yellow.png'), bg: Colors.skyMist },
+  シュン: { img: require('@/assets/characters/c-upright-purple.png'), bg: Colors.lavender },
+};
+const PALLO_DEFAULT = PALLO_CAST.ルナ;
+
 export function Avatar({ name, size }: { name: string; size: number }) {
   const p = PPL[name];
-  if (!p)
+  if (!p) {
+    const c = PALLO_CAST[name] ?? PALLO_DEFAULT;
     return (
-      <View style={StyleSheet.flatten([styles.avFallback, { width: size, height: size, borderRadius: size / 2 }])}>
-        <PText style={styles.avFallbackText} color={Colors.white}>
-          {name[0]}
-        </PText>
+      <View style={StyleSheet.flatten([styles.avFallback, { width: size, height: size, borderRadius: size / 2, backgroundColor: c.bg }])} accessibilityLabel={name}>
+        <Image source={c.img} style={{ width: size * 0.84, height: size * 0.62, marginTop: size * 0.06 }} contentFit="contain" accessibilityIgnoresInvertColors />
       </View>
     );
+  }
   return <Image source={p.img} style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white }} contentFit="cover" contentPosition={{ top: '12%' }} accessibilityIgnoresInvertColors />;
 }
 
@@ -337,6 +350,5 @@ const styles = StyleSheet.create({
   nsText: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
   kicker: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   msg: { textAlign: 'center', fontFamily: Font.body800, fontSize: 13, lineHeight: 20 },
-  avFallback: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.sky, alignItems: 'center', justifyContent: 'center' },
-  avFallbackText: { fontFamily: Font.body900, fontSize: 16, lineHeight: 20 },
+  avFallback: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.sky, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 });

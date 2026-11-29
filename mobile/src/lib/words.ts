@@ -472,6 +472,20 @@ export type TalkGrade = { k: 'weak' | 'ok' | 'good'; why: string; reason: boolea
  * patterns: 오늘의 패턴 정규식 글자 (프로토타입 p.re)
  */
 export function gradeTalk(v: string, patterns: string[]): TalkGrade {
+  // 일본어 답: 낱말 대신 글자 수 · 이유 말(から · ので · けど · し)로 봐요
+  if (/[\u3040-\u30ff\u3400-\u9fff]/.test(v)) {
+    const t = v.replace(/《[^》]*》/g, '').replace(/[\s。、！？!?]/g, '');
+    const words = t.length;
+    const reason = /(から|ので|けど|ため|し、|でも|だから)/.test(v);
+    const pattern = patternsUsed(v, patterns).some(Boolean);
+    const base = { reason, pattern, words };
+    if (/[가-힣]/.test(v) && words < 6) return { ...base, k: 'weak', why: '일본어로 답해 볼까요?' };
+    if (words < 5) return { ...base, k: 'weak', why: '한 문장으로 답해 볼까요?' };
+    if (pattern) return { ...base, k: 'good', why: '오늘의 패턴을 썼어요' };
+    if (reason) return { ...base, k: 'good', why: '이유까지 말했어요' };
+    if (words >= 14) return { ...base, k: 'good', why: '' };
+    return { ...base, k: 'ok', why: '「〜から」로 이유를 붙여 보면 더 좋아요' };
+  }
   const t = String(v || '').toLowerCase().replace(/[’]/g, "'");
   const ws = t.match(/[a-z']+/g) || [];
   const real = ws.filter((w) => !FT_FILLER.has(w));
