@@ -76,8 +76,12 @@ describe('구간 건너뛰기 레벨 테스트', () => {
 });
 
 /** 채점할 수 있는 문제인지: 정답 있는 고르기 · 문장 만들기 · 따라 말하기 · 순서 맞추기만 */
+const sameKey = (t: Task) => (t.type === 'pick' ? `${t.head?.pattern}|${t.q?.en}|${t.q?.ko}|${t.play}` : t.type === 'build' || t.type === 'shadow' ? t.en : t.type === 'order' ? t.lines.map((l) => l.en).join('|') : t.type);
+
 function checkGradable(ts: Task[]) {
   expect(ts).toHaveLength(SKIP_TEST_SIZE);
+  // 같은 문제가 한 테스트에 두 번 나오지 않아요
+  expect(new Set(ts.map(sameKey)).size).toBe(ts.length);
   for (const t of ts) {
     expect(['pick', 'build', 'shadow', 'order']).toContain(t.type);
     if (t.type === 'pick') {
@@ -93,6 +97,16 @@ describe('모든 레벨 레벨 테스트', () => {
     const D = getLesson0(unit);
     expect(D).not.toBeNull();
     if (D) [0, 1, 2].forEach((st) => checkGradable(skipTest0(D, st, seeded(st + 3))));
+  });
+
+  it('Lv.0 퍼즐 빈칸은 무엇으로 바꾸는지 적혀 있어요 (I ___ happy. 과거 · 미래)', () => {
+    const D = getLesson0(1);
+    if (!D) throw new Error('Lv.0 1과 없음');
+    const puz = Array.from({ length: 30 }, (_, i) => skipTest0(D, 0, seeded(i + 1)))
+      .flat()
+      .filter((t) => t.type === 'pick' && /___/.test(t.q?.en ?? ''));
+    expect(puz.length).toBeGreaterThan(0);
+    for (const t of puz) if (t.type === 'pick') expect(t.q?.ko).toMatch(/^바꾸는 곳: /);
   });
 
   it.each([
