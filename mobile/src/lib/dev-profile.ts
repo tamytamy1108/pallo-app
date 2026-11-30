@@ -15,7 +15,9 @@ import * as ReactNative from 'react-native';
 
 const { Platform } = ReactNative;
 
-export type DevPersona = 'guest' | 'trial' | 'pending' | 'rejected' | 'linked';
+export type DevPersona = 'guest' | 'trial' | 'pending' | 'rejected' | 'linked' | 'two-ms' | 'pro-member' | 'pro' | 'supporter';
+/** 지점에 연동된 사람들 (회원 · 지점마다 멤버십 · 프로 · 서포터 스텝) — 회원 등급 ACTIVE_MEMBER */
+export const LINKED_PERSONAS: DevPersona[] = ['linked', 'two-ms', 'pro-member', 'pro', 'supporter'];
 /** 모임(동아리 · 번개) 안에서 나: 화면 그대로(내가 연 모임만 호스트) · 늘 멤버처럼 · 늘 호스트 · 늘 코호스트 */
 export type DevClubRole = 'auto' | 'member' | 'host' | 'co';
 
@@ -24,7 +26,7 @@ export const DEV_PERSONAS: {
   k: DevPersona;
   label: string;
   desc: string;
-  group: '멤버';
+  group: '멤버' | '프로 · 스텝';
 }[] = [
   {
     k: 'guest',
@@ -55,6 +57,30 @@ export const DEV_PERSONAS: {
     label: '회원',
     desc: '지점에 연동된 스터디 회원',
     group: '멤버',
+  },
+  {
+    k: 'two-ms',
+    label: '지점마다 멤버십',
+    desc: '하남점 PRO · 잠실점 PLUS 멤버십을 따로 가졌어요',
+    group: '멤버',
+  },
+  {
+    k: 'pro-member',
+    label: '프로 (멤버였어요)',
+    desc: '리딩 팀 + 프로 혜택 스터디 · 멤버십은 홀딩 중 · 멤버 팀 등록',
+    group: '프로 · 스텝',
+  },
+  {
+    k: 'pro',
+    label: '프로 (처음부터)',
+    desc: '리딩 팀 + 프로 혜택 스터디 · 멤버십 없음',
+    group: '프로 · 스텝',
+  },
+  {
+    k: 'supporter',
+    label: '서포터 스텝',
+    desc: '워킹 · 기타 스텝 — 서포터 스텝 멤버십',
+    group: '프로 · 스텝',
   },
 ];
 

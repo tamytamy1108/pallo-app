@@ -7,7 +7,7 @@ import { mockAddPendingLinkRequest, mockApproveLinkRequest, mockRejectLinkReques
 import { apiConfig } from '@/api/config';
 import { mockAddTrialApplication } from '@/api/trial-applications';
 import { ME } from '@/data/mock';
-import { devProfile, type DevPersona } from '@/lib/dev-profile';
+import { devProfile, LINKED_PERSONAS, type DevPersona } from '@/lib/dev-profile';
 import { createStore } from '@/lib/store';
 import { weekKey } from '@/state/today-goal';
 
@@ -105,7 +105,7 @@ function seedDevSummary(who: DevPersona) {
   if (!apiConfig.useMock) return;
   if (who === 'pending') mockAddPendingLinkRequest('하남점', '하남점', '', '');
   // 연동된 사람: 설정 › 내 지점 '연동 이력'에 보이게 연동됨 요청 하나
-  if (who === 'linked') {
+  if (LINKED_PERSONAS.includes(who)) {
     mockRejectLinkRequest('잠실점', '등록된 번호가 달라요. 등록할 때 쓴 번호로 다시 요청해 주세요.', true); // 이력용 — 이미 확인한 반려라 홈 팝업은 안 떠요
     mockApproveLinkRequest('하남점');
   }
@@ -118,10 +118,10 @@ function seedDevSummary(who: DevPersona) {
   }
 }
 
-/** 개발용 사람마다 회원 등급 · 프로 (연동된 사람 = 프로까지 모두 보이게). 연동 대기 · 반려 · 체험은 가짜 서버 요약 쪽 (seedDevSummary) */
+/** 개발용 사람마다 회원 등급 · 프로 (프로 = 프로 두 사람만 · 서포터 스텝은 프로가 아니에요). 연동 대기 · 반려 · 체험은 가짜 서버 요약 쪽 (seedDevSummary) */
 function devMe(who: DevPersona): Pick<Me, 'memberAccessLevel' | 'pro'> {
-  const linked = who === 'linked';
-  return { memberAccessLevel: linked ? 'ACTIVE_MEMBER' : 'UNREGISTERED', pro: linked };
+  const linked = LINKED_PERSONAS.includes(who);
+  return { memberAccessLevel: linked ? 'ACTIVE_MEMBER' : 'UNREGISTERED', pro: who === 'pro' || who === 'pro-member' };
 }
 
 /** 등록된 지점 이름들 (지금은 내 지점 하나) */

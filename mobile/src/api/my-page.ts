@@ -13,7 +13,7 @@
  * 가짜 서버는 기기에 남은 값(state/me · state/expressions · data/my · data/account)으로 같은 모양을 만들어요. 앱엔 일반 유저 · 멤버십 유저만 있어서 프로 칸(proStats · myClasses · proNote.sent)은 늘 null 이에요.
  */
 import { getNoteState } from '@/components/account/store';
-import { getMembership, LANG_COLOR, MY_BRANCH, MY_TEAMS, planRuleText, usableText, PRO_NOTES, teamLabel, teamNameByNo, teamWeekdays, TODAY } from '@/data/account';
+import { addDays, getMembership, HELD_MEMBERSHIP, LANG_COLOR, LEAD_SINCE, MEMBERSHIP, MY_BRANCH, MY_LEAD_TEAMS, MY_OWN_LEVEL, MY_MEMBERSHIPS, MY_TEAMS, planRuleText, PLANS, PRO_NOTES, STUDY_KIND, teamLabel, teamNameByNo, teamWeekdays, TODAY, usableText, type MembershipSeed, type Team } from '@/data/account';
 import { findChallenge, getChallengeState } from '@/data/challenge';
 import { followLists, MY_BADGES, rankPeople } from '@/data/my';
 import { isMember } from '@/state/access';
@@ -67,8 +67,12 @@ export type MyPage = {
   proNote: MyPageProNote | null;
   /** 내 수업 (이번 주 맡은 세션) — 프로가 아니면 null */
   myClasses: { weekStart: string; thisWeek: MyPageProClass[] } | null;
-  /** 내 스터디 (이용권 · 듣는 팀) — 이용 중인 멤버십이 없으면 null */
+  /** 내 스터디 (이용권 · 듣는 팀) — 이용 중인 멤버십이 없으면 null. 멤버십이 여럿이면 studies 의 첫 번째 */
   study: MyPageStudy | null;
+  /** 지점마다 따로 가진 멤버십 모두 (예: 하남점 PRO · 잠실점 PLUS) — 둘 이상이면 카드 위 지점 탭. 없으면(null · 빠짐) study 하나 */
+  studies?: MyPageStudy[] | null;
+  /** 리딩 팀 (프로) — 프로가 아니면 null. 프로가 스터디도 들으면(study) 카드 위 [리딩 팀 · 내 스터디] 탭 */
+  leading?: MyPageLeading | null;
   /** 배지 미리보기 — 배지 모두 보기(GET /me/badges)와 같은 순서의 앞 4칸 (받은 것 · 못 받은 것). 보이는 배지가 없으면 null (칸을 안 그려요) */
   badges: { code: string; name: string; description: string; imageUrl: string | null; earned: boolean }[] | null;
   activity: {
@@ -157,7 +161,37 @@ export type MyPageStudyTeam = {
   branchName?: string | null;
 };
 
+/** 멤버십 종류 — 보통 멤버십 · 프로 혜택(프로가 멤버로 스터디를 들어요) · 서포터 스텝(워킹 · 기타 스텝으로 등록된 사람) */
+export type MyPageStudyKind = 'MEMBERSHIP' | 'PRO_BENEFIT' | 'SUPPORTER';
+
+/** 출석 한 번 (프로 혜택 · 서포터 스텝은 팀 등록과 상관없이 출석해요) */
+export type MyPageAttendance = {
+  /** KST 'YYYY-MM-DD' */
+  date: string;
+  /** 'HH:mm' */
+  time: string;
+  courseTitle: string;
+  languageLabel: string;
+  branchName: string;
+};
+
+/** 리딩 팀 (프로) — 리딩 시작한 날 · 지점 · 맡은 팀 (요일 · 시간) */
+export type MyPageLeading = {
+  /** 리딩 시작한 날 KST 'YYYY-MM-DD' */
+  since: string;
+  branchName: string;
+  teams: MyPageStudyTeam[];
+};
+
 export type MyPageStudy = {
+  /** 멤버십 종류 — 없으면 MEMBERSHIP. 프로 혜택 · 서포터 스텝은 앱에서 연기 · 팀 · 지점 이동을 신청하지 않아요 (매니저에게 직접) */
+  kind?: MyPageStudyKind;
+  /** 프로 혜택: 멤버였다가 프로가 된 사람의 원래 멤버십 (무한 홀딩) — 처음부터 프로면 null */
+  heldMembership?: { name: string; since: string; leftText: string } | null;
+  /** 프로 혜택: 본인 레벨 (멤버로 참여하는 레벨 · 예: 'Intermediate 2' → Lv.2) */
+  level?: string | null;
+  /** 최근 출석 (프로 혜택 · 서포터 스텝 — 내 스터디 전체 보기) */
+  recentAttendance?: MyPageAttendance[] | null;
   membershipId: number;
   membershipName: string;
   branchName: string;
@@ -213,32 +247,103 @@ export function mockProNote(): MyPageProNote {
   };
 }
 
-/** 가짜 서버: 내 스터디 (예시 이용권 · 내 팀) */
-export function mockStudy(): MyPageStudy {
-  const ms = getMembership();
+/** 팀 예시 → 서버 팀 칸 */
+const studyTeam = (t: Team): MyPageStudyTeam => ({
+  courseId: t.branch + t.no,
+  courseTitle: teamLabel(t),
+  languageLabel: t.lang,
+  days: teamWeekdays(t)
+    .map((i) => DOW_NAME[i])
+    .sort((a, b) => monFirst(a) - monFirst(b)),
+  time: t.when.split(' ')[1] ?? '',
+  leaderName: t.pro || null,
+  branchName: t.branch,
+});
+
+/** 가짜 서버: 멤버십 하나 (예시 이용권 · 그 멤버십으로 듣는 팀) */
+function membershipStudy(id: number, seed: MembershipSeed, branch: string, teams: Team[]): MyPageStudy {
+  const ms = getMembership(seed, teams.length);
   const left = ms.pp === Infinity ? null : ms.pp;
   return {
-    membershipId: 1,
+    membershipId: id,
     membershipName: ms.name,
-    branchName: MY_BRANCH,
+    branchName: branch,
     startDate: iso(ms.start),
     endDate: iso(ms.exp),
     remainingHoldingCount: left,
     remainingCourseChangeCount: left,
     usablePeriod: usableText(ms.plan.usableMonths),
     planRule: planRuleText(ms.plan),
-    teams: MY_TEAMS.map((t) => ({
-      courseId: t.branch + t.no,
-      courseTitle: teamLabel(t),
-      languageLabel: t.lang,
-      days: teamWeekdays(t)
-        .map((i) => DOW_NAME[i])
-        .sort((a, b) => monFirst(a) - monFirst(b)),
-      time: t.when.split(' ')[1] ?? '',
-      leaderName: t.pro,
-      branchName: t.branch,
-    })),
+    teams: teams.map(studyTeam),
   };
+}
+
+/** 가짜 서버: 최근 출석 (프로 혜택 · 서포터 스텝 — 팀 등록과 상관없이 아무 팀이나) */
+function mockRecentAttendance(): MyPageAttendance[] {
+  // 지난 그 요일 (오늘 빼고 · weeksAgo 주 전)
+  const lastOn = (dow: number, weeksAgo = 0) => iso(addDays(TODAY, -(((TODAY.getDay() - dow + 7) % 7) || 7) - weeksAgo * 7));
+  return [
+    { date: lastOn(6), time: '11:00', courseTitle: '일본어 토 오전 11시', languageLabel: '일본어', branchName: MY_BRANCH },
+    { date: lastOn(2), time: '20:00', courseTitle: '일본어 화목 8시', languageLabel: '일본어', branchName: '잠실점' },
+    { date: lastOn(6, 1), time: '11:00', courseTitle: '일본어 토 오전 11시', languageLabel: '일본어', branchName: MY_BRANCH },
+  ];
+}
+
+/** 가짜 서버: 내 스터디 (개발용 사람마다 · data/account) — 지점마다 멤버십이면 여럿, 프로는 프로 혜택, 서포터 스텝은 서포터 스텝 멤버십 */
+export function mockStudies(): MyPageStudy[] {
+  if (MY_MEMBERSHIPS.length) {
+    return MY_MEMBERSHIPS.map((m, i) =>
+      membershipStudy(
+        i + 1,
+        m.seed,
+        m.branch,
+        MY_TEAMS.filter((t) => t.branch === m.branch),
+      ),
+    );
+  }
+  const base = membershipStudy(1, MEMBERSHIP, MY_BRANCH, MY_TEAMS);
+  if (STUDY_KIND === 'PRO_BENEFIT') {
+    return [
+      {
+        ...base,
+        kind: 'PRO_BENEFIT',
+        membershipName: '프로 혜택',
+        startDate: iso(LEAD_SINCE),
+        remainingHoldingCount: null,
+        remainingCourseChangeCount: null,
+        planRule: null,
+        heldMembership: HELD_MEMBERSHIP ? { name: PLANS[HELD_MEMBERSHIP.plan].name, since: iso(HELD_MEMBERSHIP.since), leftText: HELD_MEMBERSHIP.leftText } : null,
+        level: MY_OWN_LEVEL,
+        recentAttendance: mockRecentAttendance(),
+      },
+    ];
+  }
+  if (STUDY_KIND === 'SUPPORTER') {
+    return [{ ...base, kind: 'SUPPORTER', membershipName: '서포터 스텝', remainingHoldingCount: null, remainingCourseChangeCount: null, planRule: null, recentAttendance: mockRecentAttendance() }];
+  }
+  return [base];
+}
+
+/** 가짜 서버: 내 스터디 하나 (첫 멤버십) */
+export function mockStudy(): MyPageStudy {
+  return mockStudies()[0] ?? membershipStudy(1, MEMBERSHIP, MY_BRANCH, MY_TEAMS);
+}
+
+/** 가짜 서버: 리딩 팀 (개발용 프로) */
+export function mockLeading(): MyPageLeading | null {
+  if (!MY_LEAD_TEAMS.length) return null;
+  return { since: iso(LEAD_SINCE), branchName: MY_BRANCH, teams: MY_LEAD_TEAMS.map(studyTeam) };
+}
+
+/** 가짜 서버: 이번 주 맡은 세션 (리딩 팀의 이번 주 요일마다) */
+export function mockMyClasses(monday: Date): NonNullable<MyPage['myClasses']> {
+  const thisWeek = MY_LEAD_TEAMS.flatMap((t, ti) =>
+    teamWeekdays(t).map((dow) => {
+      const day = addDays(monday, (dow + 6) % 7);
+      return { courseId: t.branch + t.no, date: iso(day), time: t.when.split(' ')[1] ?? '', courseTitle: teamLabel(t), languageLabel: t.lang, branchName: t.branch, tableName: `${ti + 1}번 테이블`, studentCount: 0 };
+    }),
+  ).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  return { weekStart: iso(monday), thisWeek };
 }
 
 /** 가짜 서버: 기기에 남은 값으로 같은 모양을 만들어요 */
@@ -262,8 +367,10 @@ export function mockMyPage(): MyPage {
     stats: { streakDays: getStudyStreak(), weekRank: myRank, joinedMeetCount: me.joinedMeets, badgeCount: MY_BADGES.filter((b) => b.on).length },
     proStats: null,
     proNote: member ? mockProNote() : null,
-    myClasses: null,
+    myClasses: member && MY_LEAD_TEAMS.length ? mockMyClasses(monday) : null,
     study: member ? mockStudy() : null,
+    studies: member ? mockStudies() : null,
+    leading: member ? mockLeading() : null,
     ranking: {
       period: 'WEEK',
       weekStart: iso(monday),
@@ -288,4 +395,24 @@ export function mockMyPage(): MyPage {
 export function fetchMyPage({ signal }: Opts = {}): Promise<MyPage> {
   if (apiConfig.useMock) return mock('myPage', mockMyPage);
   return http.get('/me/mypage', { signal });
+}
+
+/** 내 스터디 칸의 탭 하나 — 리딩 팀(프로) 또는 멤버십 하나 */
+export type StudyTab = { key: string; label: string } & ({ kind: 'lead'; lead: MyPageLeading } | { kind: 'study'; study: MyPageStudy });
+
+/**
+ * 마이 · 내 스터디 전체 보기의 탭: 리딩 팀(프로) → 멤버십(지점마다 따로면 지점 이름, 하나면 '내 스터디').
+ * 탭이 하나면 카드 위 탭 없이 그 카드만. 아무것도 없으면 빈 목록 (칸을 안 그려요).
+ */
+export function studyTabsOf(page: Pick<MyPage, 'study' | 'studies' | 'leading'>): StudyTab[] {
+  const studies = page.studies?.length ? page.studies : page.study ? [page.study] : [];
+  const lead: StudyTab[] = page.leading ? [{ key: 'lead', label: '리딩 팀', kind: 'lead', lead: page.leading }] : [];
+  return [...lead, ...studies.map((s): StudyTab => ({ key: `ms-${s.membershipId}`, label: studies.length > 1 ? s.branchName : '내 스터디', kind: 'study', study: s }))];
+}
+
+/** 칸 제목: 리딩 팀만 · 리딩 팀 · 내 스터디 · 내 스터디 */
+export function studySectionTitle(tabs: StudyTab[]): string {
+  const lead = tabs.some((t) => t.kind === 'lead');
+  const study = tabs.some((t) => t.kind === 'study');
+  return lead && study ? '리딩 팀 · 내 스터디' : lead ? '리딩 팀' : '내 스터디';
 }

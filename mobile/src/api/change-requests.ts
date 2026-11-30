@@ -45,8 +45,11 @@ export type ChangeRequestBody =
     }
   | {
       kind: 'BRANCH_TRANSFER';
-      /** 옮겨 갈 지점(신청서 branches 의 code) · 이동일 — 보내는 지점은 서버가 정해요 */
-      branchTransfer: { targetBranchCode: string; effectiveDate: string };
+      /**
+       * 옮겨 갈 지점(신청서 branches 의 code) · 이동일 — 보내는 지점은 서버가 정해요.
+       * moves: 두 지점을 다니는 회원이 옮길 지점마다 (지금 지점 이름 → 새 지점 code · 하나 또는 둘). 서버가 받기 전까지는 운영진이 신청 글로 확인해요
+       */
+      branchTransfer: { targetBranchCode: string; effectiveDate: string; moves?: { fromBranchName: string; targetBranchCode: string }[] };
     };
 
 /** 서버 신청 한 건 (백엔드 ChangeRequestV2Response) — 그 종류에 없는 칸은 null · 빈 목록 */
