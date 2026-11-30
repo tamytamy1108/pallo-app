@@ -64,7 +64,7 @@ const ME0: Me = {
   level: 'Lv.1',
   lang: 'en',
   memberAccessLevel: 'ACTIVE_MEMBER',
-  // 처음 스파크: 아이템 하나(중간 300)엔 조금 모자라게 — 첫 출석 · 퀘스트로 채워 사게
+  // 처음 스파크: 아이템 하나(중간 300)엔 조금 모자라게 — 첫 출석 · 오늘 목표로 채워 사게
   sparks: 200,
   weekPoints: 0,
   bio: '',
