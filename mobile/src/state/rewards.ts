@@ -4,6 +4,7 @@
  * 서버가 생기면 GET /me/rewards 응답으로 progress · got 를 채우고, 받은 창을 닫으면 POST /me/rewards/{id}/seen.
  */
 import { addNoti } from '@/components/home/noti-state';
+import { LAUNCH } from '@/constants/launch';
 import { PRO_REWARDS, REWARD, REWARDS, isProRewardItem } from '@/data/rewards';
 import { createStore } from '@/lib/store';
 import { grantAvatarItems, isOwned, useOwned } from '@/state/avatar';
@@ -38,6 +39,7 @@ const eul = (w: string) => {
 export function grantReward(id: string, { noti = true }: { noti?: boolean } = {}): boolean {
   const r = REWARD[id];
   if (!r || store.get().got[id]) return false;
+  if (r.pro && !LAUNCH.proRewards) return false; // 프로 보상 아이템은 아직 숨김 (constants/launch)
   grantAvatarItems(r.items);
   store.set((s) => ({ ...s, progress: { ...s.progress, [id]: r.need }, got: { ...s.got, [id]: Date.now() } }));
   if (noti) addNoti({ id: `reward-${id}`, kind: 'event', icon: 'flag', text: `${r.pro ? '프로 보상' : '시즌 보상'} · ${r.name}${eul(r.name)} 받았어요! ${r.rule}${eul(r.rule)} 채웠어요. 꾸미기에서 입어 보세요`, time: '방금', href: `/me/customize?try=${id}`, read: false });
@@ -53,11 +55,11 @@ export const resetRewards = () => store.set(fresh());
 
 /**
  * 꾸미기에 보여 줄 아이템인지: 프로만 받는 보상 아이템은 이미 받은 사람에게만 보여요
- * (앱에 프로 역할이 없어졌어요 · 받은 건 계속 내 아이템이에요).
+ * (앱에 프로 역할이 없어졌어요 · 받은 건 계속 내 아이템이에요). LAUNCH.proRewards 가 false 면 아무에게도 안 보여요.
  */
 export function useShowsAvItem() {
   const own = useOwned();
-  return (key: string) => !isProRewardItem(key) || isOwned(own, key);
+  return (key: string) => !isProRewardItem(key) || (LAUNCH.proRewards && isOwned(own, key));
 }
 
 /** 프로 출석률 보상 아이템마다 받았는지 · 지금 진행 (PRO'S NOTE 출석률 박스 아래 줄) */
