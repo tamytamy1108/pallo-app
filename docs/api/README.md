@@ -6,7 +6,7 @@
 | 파일 | 내용 |
 |---|---|
 | [`openapi.yaml`](openapi.yaml) | API 322개: 요청 · 응답 모양, 쓰는 화면, 규칙 · 누가 부를 수 있나(역할) |
-| [`screens.md`](screens.md) | 화면 68개마다 무슨 API를 부르는지 · 지금 가짜 데이터가 어디 있는지 · 열린 질문 |
+| [`screens.md`](screens.md) | 화면 66개마다 무슨 API를 부르는지 · 지금 가짜 데이터가 어디 있는지 · 열린 질문 |
 | [`index.html`](index.html) | Swagger UI로 보기 |
 
 ## 보는 법
@@ -85,6 +85,7 @@ enum `MODIFY` 는 `schema.sql` 기준 전체 값 목록이에요. 그사이 다�
 16. **남의 프로필 · 지난 신청 · 연기 못 하는 멤버십 (2026-11-28)**: GET /members/{code}/profile 에 함께 아는 멤버 · 역할 표시 · 차단 · 공개 범위를 넣을지 (지금은 앱 예시 값). 지난 신청(GET /me/change-requests/history)을 세 신청 표에서 합쳐 줄지 · 신청 글(txt)을 서버가 저장할지. CVVIP+ 처럼 연기가 없는 멤버십 · 사용 가능 기간(usableUntil)을 서버도 막을지 (DeferralForm blocked NOT_DEFERRABLE · USABLE_PERIOD_ENDED 제안)
 17. **일본어 교재 (2026-11-29)**: 일본어 레벨 코드를 10 + 레벨(10 ~ 14)로 둘지, 언어 + 레벨 두 칸으로 나눌지. 콘텐츠 kind 를 문서처럼 jaKana · jaPattern · jaFree · jaDebate 로 할지 (앱 타입은 지금 kana · pattern · free · debate 라 영어 pattern · debate 와 겹쳐요). Lv.0.5 를 Lv.0 한 권 뒤에 이어 붙이는 것(0.5 의 1과 = 9과)을 서버도 같게 셀지
 18. **구간 건너뛰기 레벨 테스트 (2026-11-29)**: 10문제 중 문장 만들기(build) · 영어로 말하기(shadow) 채점을 서버가 할지 — 말하기는 음성 인식 글(said)을 보내 서버가 비교할지, 앱이 채점해 맞음/틀림만 보낼지. 문제를 서버가 만들면 과 콘텐츠(Word Bank · 대화문 · 프리토킹)를 서버도 갖고 있어야 해요
+19. **결제 내역 · 앱 버전 화면 없앰 (2026-11-30)**: 앱에서 결제하지 않아 결제 내역 화면 · 앱 버전 화면을 지웠어요. `GET /me/payments` · `POST /me/payments/{id}/receipt-email` · `GET /app-version` 은 출시 뒤 다시 열 때 쓰는 제안으로만 남겼어요 (개수에 그대로 셈) — 아예 문서에서 뺄지
 
 ## 앱 쪽에서 맞출 것 (프론트 할 일 — 참고)
 

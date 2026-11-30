@@ -1,6 +1,6 @@
 # 화면별 API 지도
 
-앱 `mobile/src/app/` 의 화면 68개를 하나씩 열어 **서버가 필요한 곳**을 적었어요. API 자세한 모양은 [`openapi.yaml`](openapi.yaml) (Swagger)에 있어요.
+앱 `mobile/src/app/` 의 화면 66개를 하나씩 열어 **서버가 필요한 곳**을 적었어요. API 자세한 모양은 [`openapi.yaml`](openapi.yaml) (Swagger)에 있어요.
 상태: `existing` 이미 있음 · `change` 있는 것에 필드 · 동작 추가 · `new` 새로 필요. 경로는 `/app/api/v2` 뒤에 붙어요 (새 앱 · 2026-11. 아직 v2 로 안 옮긴 예전 API 는 `/app/api/v1`, 공개 API는 `/public/api/v1`).
 
 ## 한눈에
@@ -324,7 +324,8 @@ PATCH /me (api/me.ts patchMe: 닉네임 · 소개 · 지점) 는 여기서 정�
 | 과 시트 · 단계 팝업 (components/library/lesson-sheet.tsx · step-popup.tsx) 멈춘 곳 '3/9까지' | GET /me/progress?lesson= | new | state/progress.ts pos · posOf |
 
 기기에만 저장 (API 없음): 고른 언어 · 스터디/상황 탭 · 고른 맵 · 고른 섬 (components/library/library-state.ts), 새 맵 본 표시 `seen` (NEW 끄기).
-열린 질문: '열리면 알림 받기' (교재 없는 언어 · 곧 열릴 맵)는 지금 토스트뿐 — 알림 신청 API 가 필요한지. `opensAt` 비교를 기기 날짜로 할지, 서버가 `locked` 를 계산해 줄지.
+'열리면 알림 받기' 버튼 · '알려드릴게요' 토스트는 2026-11-30 뺐어요 (안 열린 교재 · 곧 열릴 맵) — 알림 신청 API 는 필요 없어요. 맵이 안 열린 언어는 언어 메뉴에서 못 골라요 (GET /library/maps 에 그 언어 맵이 없거나 모두 locked).
+열린 질문: `opensAt` 비교를 기기 날짜로 할지, 서버가 `locked` 를 계산해 줄지.
 
 ### 교재 소개 (잠긴 교재) — `app/book/[id].tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
@@ -916,6 +917,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 
 ### 진도 시트 — `components/my/course-progress.tsx`
 팀별 진도(교재 · 단계)는 학습 도메인(bookShelfQuery · progress) 몫. 팀 목록만 GET /me/memberships courses 를 써요.
+위 언어 칩(영어 · 일본어, 2026-11-30)은 교재가 들어온 언어만 — GET /library/books 책장에서 골라요. 그 언어의 팀(courses[].lang)만 달력에 보이고, 과마다 단계 수가 달라요 (일본어 Lv.0 히라가나 · 카타카나). 이번 주 진도(mock weekByLevel)는 일본어 레벨 코드 10 ~ 14 도 받아요.
 
 ### 지점 안내 — `components/my/branch-board.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
@@ -932,9 +934,13 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 사용 내역 (6개 → 더 보기) | GET /me/memberships/{id}/usage | new | PASS_LOG |
 | [연기 · 변경 신청] → /me/change | (위 신청서) | | |
 
+'결제 내역 ›' 진입은 2026-11-30 뺐어요 (결제 내역 화면을 없앴어요).
+
 열린 질문: 연장 · 재등록 요청(#41)은 지금 코드에 화면이 없어 정의하지 않았어요. 홀딩(#40)은 연기 신청(POST /me/deferral-requests)으로 통일.
 
-### 결제 내역 — `app/me/payments.tsx`
+### 결제 내역 — `app/me/payments.tsx` (없앤 화면 · 2026-11-30)
+앱에서 결제하지 않아요 (지점 결제 · 계좌 입금) — 화면과 가짜 데이터 PAYMENTS 를 지웠어요. 아래 API 는 출시 뒤 다시 열 때 쓰는 제안으로만 남겨요.
+
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 결제 목록 (이용권은 금액 숨김 · 환불은 분홍) | GET /me/payments | new | PAYMENTS |
@@ -997,7 +1003,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 알림 7개 · 광고 동의(날짜 기록) · 프로필 공개 · 랭킹 이름 · 지점 보이기 · 하루 목표 | GET · PATCH /me/settings | new | SETTINGS_DEFAULT · updateSettings · setMarketing |
 | 차단한 멤버 n명 시트 | GET /me/blocks | new | '0명' 고정 |
 | 이용권 'n회 남음' | GET /me/memberships | change | getMembership |
-| 앱 버전 '1.0.0 최신' | GET /app-version?platform= | new | APP_VERSION |
+| 도움 › 약관 · 개인정보 처리방침 → /me/settings/terms (2026-11-30 다시 넣음 · 가입 뒤에도 늘 보이게) | GET /public/api/v1/consents | change | TERMS |
+| 맨 아래 '버전 1.0.0' · [오픈소스 라이선스] 시트 (앱 버전 화면 대신 · 2026-11-30) | (API 없음 — app.json version · OSS_LICENSES) | — | expo-constants · data/account.ts OSS_LICENSES |
 | 로그아웃 → 첫 화면(/) | POST /auth/logout (core) | new | router.replace('/') |
 | 회원 탈퇴 → /me/delete | | | |
 
@@ -1046,7 +1053,9 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 
 앱 주소 파라미터를 순서(i) → 약관 code 로 바꿔요.
 
-### 앱 버전 — `app/me/settings/version.tsx`
+### 앱 버전 — `app/me/settings/version.tsx` (없앤 화면 · 2026-11-30)
+설정 맨 아래 한 줄로 바뀌었어요. GET /app-version 은 지금 부르는 곳이 없어요 (강제 · 권장 업데이트는 GET /config/app-version).
+
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 지금 버전 · 최신 여부 · [다시 확인] · [업데이트] · 새 기능 | GET /app-version?platform= | new | APP_VERSION |
