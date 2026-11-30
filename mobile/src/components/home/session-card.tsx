@@ -617,7 +617,8 @@ const styles = StyleSheet.create({
   linkPressed: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: '0 0 0 #1E1A2B' },
   linkText: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 18 },
   qr: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
+  // 출석 버튼 글씨는 포스터 글꼴(Black Han Sans) — 카드의 굵은 숫자 · 검은 선과 결을 맞춰요 (2026-11-30 사용자 선택)
+  btnText: { fontFamily: Font.nameKo, fontSize: 16, lineHeight: 22 },
   // 연동 확인 중 (PendingCard): 라벤더 · 조금 낮게 · 점선 버튼
   bodyWait: { backgroundColor: Colors.lavender },
   mainWait: { paddingTop: 10, paddingBottom: 12, minHeight: 0 },
