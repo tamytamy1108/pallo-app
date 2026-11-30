@@ -3425,21 +3425,20 @@ paths:
       operationId: joinClub
       summary: 동아리 가입 · 가입 신청
       description: >
-        화면: components/meet/club/club-join.tsx ('동아리 안내를 확인했어요' 체크 → 가입) →
-        '가입했어요! 가입 인사 남길래요?'
+        화면: components/meet/club/club-join.tsx ('동아리 안내를 확인했어요' 체크 → 가입 신청하기) →
+        '가입 신청을 보냈어요 · 가입 인사 미리 남길래요?'
 
-        규칙: joinPolicy=OPEN 이면 바로 MEMBER, APPROVAL 이면 PENDING. 가입하면 채팅 맨 아래 'Tammy님이 들어왔어요'(서버가 시스템 메시지 한 번).
+        규칙 (2026-11-30): 가입은 모두 신청 → 방장 승인이에요. 늘 PENDING 으로 만들어지고, 방장이 /join-requests 에서 승인하면 MEMBER. 바로 가입(OPEN)은 없어요. 승인되면 채팅 맨 아래 'Tammy님이 들어왔어요'(서버가 시스템 메시지 한 번).
 
         정원 초과 · 이미 가입 409.
       x-status: change
       x-backend: MobileClubController POST /clubs/{id}/members →
         MobileClubDetailResponse (늘 PENDING)
-      x-gap: joinPolicy=OPEN 동아리는 바로 APPROVED 로 (지금은 모두 신청 → 방장 승인). 가입 시 채팅 입장 시스템
-        메시지
+      x-gap: 승인 시 채팅 입장 시스템 메시지
       x-inventory: "#65"
       x-screens:
         - components/meet/club/club-join.tsx
-      x-app-code: "meet-store.ts setClubState(id, free ? 'in' : 'ask')"
+      x-app-code: "api/use-club-detail useJoinClub · 기기 동아리는 meet-store setClubState(id, 'ask')"
       parameters:
         - $ref: "#/components/parameters/ClubId"
       responses:
@@ -20658,12 +20657,12 @@ components:
             - "null"
     ClubJoinPolicy:
       type: string
-      description: OPEN 누구나 바로 가입 · APPROVAL 신청 → 호스트 승인 (앱 가입 조건 '누구나' / 'Lv.2 이상' ·
-        '수강생만')
+      description: 가입 방식. 2026-11-30 부터 모두 APPROVAL(신청 → 호스트 승인)이에요 — OPEN(바로 가입)은 쓰지 않아요.
+        가입 조건('누구나' / 'Lv.2 이상' · '수강생만')은 신청 자격만 정해요
       enum:
         - OPEN
         - APPROVAL
-      example: OPEN
+      example: APPROVAL
     ClubSummary:
       type: object
       description: 백엔드 MobileClubSummaryResponse 그대로 + "추가"
