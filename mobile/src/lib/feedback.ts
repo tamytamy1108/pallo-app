@@ -14,8 +14,9 @@ import { createStore } from '@/lib/store';
  * · card=key(단어 카드 '딱') · quit=sad(그만하기 트롬본) · nav(아래 탭 바 '통') · pick(칩 고르기 '뽁') · soft(글자 링크 '톡')
  * · tick(시계 1초마다 작은 '째깍') · tick-hi(마지막 3초 '삑')
  * · refresh(당겨서 새로고침 '뾱') · pull(끌어 내리기 시작 '뽀옹')
+ * · 회차 완료 장면: whoosh(날아 들어오기 · 코스터 '휙') · burner(열기구 '화르륵') · launch(우주 발사 '슝') · sparkle(꾸미기 소품 받기 '반짝') · chime(관람차 불 '띵') — scripts/sfx/scene-sfx.py 로 구워요
  */
-export type Sfx = 'correct' | 'wrong' | 'hop' | 'peek' | 'save' | 'fanfare' | 'quit' | 'tap' | 'back' | 'tab' | 'big' | 'toggle' | 'open' | 'send' | 'card' | 'nav' | 'pick' | 'soft' | 'tick' | 'tick-hi' | 'refresh' | 'pull';
+export type Sfx = 'correct' | 'wrong' | 'hop' | 'peek' | 'save' | 'fanfare' | 'quit' | 'tap' | 'back' | 'tab' | 'big' | 'toggle' | 'open' | 'send' | 'card' | 'nav' | 'pick' | 'soft' | 'tick' | 'tick-hi' | 'refresh' | 'pull' | 'whoosh' | 'burner' | 'launch' | 'sparkle' | 'chime';
 export type HapticKind = 'tap' | 'select' | 'success' | 'warning' | 'error';
 
 const FILES = {
@@ -40,6 +41,11 @@ const FILES = {
   'tick-hi': require('@/assets/sfx/tick-hi.wav'),
   refresh: require('@/assets/sfx/refresh.wav'),
   pull: require('@/assets/sfx/pull.wav'),
+  whoosh: require('@/assets/sfx/whoosh.wav'),
+  burner: require('@/assets/sfx/burner.wav'),
+  launch: require('@/assets/sfx/launch.wav'),
+  sparkle: require('@/assets/sfx/sparkle.wav'),
+  chime: require('@/assets/sfx/chime.wav'),
   'card-0': require('@/assets/sfx/card-0.wav'),
   'card-1': require('@/assets/sfx/card-1.wav'),
   'card-2': require('@/assets/sfx/card-2.wav'),

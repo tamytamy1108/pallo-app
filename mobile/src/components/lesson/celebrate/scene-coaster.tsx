@@ -7,7 +7,7 @@ import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
 
 import { Cumulus, TONE } from './cumulus';
-import { at, buildTrack, Firework, HeroImg, HERO, INK, Layer, LINE, mixPalettes, rng, trackAt, turnAt, useClock, useFrame, type HeroKey, type SceneBox, type SceneProgress } from './kit';
+import { at, buildTrack, DressedHero, Firework, HeroImg, HERO, INK, Layer, legOf, LINE, mixPalettes, rng, trackAt, turnAt, useClock, useFrame, useSceneSound, type HeroKey, type SceneBox, type SceneProgress } from './kit';
 
 /** 하늘 (위 · 가운데 · 아래): 과마다 옅은 아침 → 진한 한낮 → 금빛 오후 → 분홍 노을 */
 const COASTER_SKY = [
@@ -80,6 +80,8 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
   const drift = useClock(46000, { rest: 0 });
   const flutter = useClock(2600, { rest: 0 });
   const pop = useClock(2200, { delay: 250, loop: false, rest: 1 });
+  // 첫 내리막에서 '휙'
+  useSceneSound([['whoosh', (prog.short ? 0 : 300) + 1500]]);
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -103,7 +105,7 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
       <Drift t={drift} w={w} top={Y(70)} k={F.k} />
       <Bunting t={flutter} w={w} top={Y(4)} k={F.k} />
 
-      <Hills w={w} h={h} groundY={groundY} k={F.k} X={X} Y={Y} />
+      <Hills w={w} h={h} groundY={groundY} k={F.k} X={X} Y={Y} leg={legOf(prog)} />
       <Rails track={track} w={w} h={h} groundY={groundY} k={F.k} X={X} />
       {last
         ? [
@@ -113,7 +115,7 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
           ].map((f) => <Firework key={f.x} t={show} phase={f.ph} x={X(f.x)} y={Y(f.y)} size={S(f.s)} rise={S(100)} color={f.c} />)
         : null}
       {CARS.slice(0, cars)
-        .map((c, j) => <Car key={c.hero} t={ride} j={j} gap={gap} train={train} track={track} k={F.k} hero={c.hero} body={c.body} />)
+        .map((c, j) => <Car key={c.hero} t={ride} j={j} gap={gap} train={train} track={track} k={F.k} hero={c.hero} body={c.body} prog={j === 0 ? prog : undefined} />)
         .reverse()}
       {prog.short ? null : <Confetti t={pop} x={X(180)} y={Y(318)} k={F.k} />}
     </View>
@@ -160,7 +162,18 @@ function Bunting({ t, w, top, k }: { t: SharedValue<number>; w: number; top: num
   return <Layer style={[at(0, top, w, 50 * k), styles.topOrigin, a]}>{art}</Layer>;
 }
 
-function Hills({ w, h, groundY, k, X, Y }: { w: number; h: number; groundY: number; k: number; X: (x: number) => number; Y: (y: number) => number }) {
+/**
+ * 언덕 (여정): 구간마다 다른 땅을 달려요. 0 초록 들판 · 1 소나무 숲 · 2 모래 언덕과 선인장 · 3 눈 언덕 · 4 사탕 나라 도착 (분홍 언덕 · 결승 문).
+ */
+const ZONES = [
+  { far: '#B5E3C2', near: '#8FD3A8' },
+  { far: '#9ED0A6', near: '#6FBF86' },
+  { far: '#F6D9A0', near: '#EFC27A' },
+  { far: '#EAF2FB', near: '#FFFFFF' },
+  { far: '#F9C6DA', near: '#F4A6C4' },
+] as const;
+function Hills({ w, h, groundY, k, X, Y, leg }: { w: number; h: number; groundY: number; k: number; X: (x: number) => number; Y: (y: number) => number; leg: number }) {
+  const z = ZONES[leg] ?? ZONES[0];
   const tree = (x: number, base: number, r: number) => (
     <G key={x}>
       <Rect x={x - 2.5 * k} y={base - r * 1.2} width={5 * k} height={r * 1.2} fill="#B9773F" stroke={INK} strokeWidth={1.8} />
@@ -168,13 +181,48 @@ function Hills({ w, h, groundY, k, X, Y }: { w: number; h: number; groundY: numb
       <Circle cx={x - r * 0.35} cy={base - r * 1.85} r={r * 0.28} fill="#FFFFFF" opacity={0.35} />
     </G>
   );
+  const pine = (x: number, base: number, r: number, snow: boolean) => (
+    <G key={x}>
+      <Rect x={x - 2.5 * k} y={base - r * 0.6} width={5 * k} height={r * 0.6} fill="#B9773F" stroke={INK} strokeWidth={1.8} />
+      <Path d={`M${x - r} ${base - r * 0.5} L${x} ${base - r * 2.6} L${x + r} ${base - r * 0.5} Z`} fill={snow ? '#7FB89A' : '#3E9B62'} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+      {snow ? <Path d={`M${x - r * 0.42} ${base - r * 1.7} L${x} ${base - r * 2.6} L${x + r * 0.42} ${base - r * 1.7} Z`} fill="#FFFFFF" stroke={INK} strokeWidth={1.4} strokeLinejoin="round" /> : null}
+    </G>
+  );
+  const cactus = (x: number, base: number, r: number) => (
+    <G key={x}>
+      <Rect x={x - r * 0.3} y={base - r * 2.2} width={r * 0.6} height={r * 2.2} rx={r * 0.3} fill="#5CBF8A" stroke={INK} strokeWidth={2} />
+      <Path d={`M${x - r * 0.3} ${base - r * 1.2} h${-r * 0.5} v${-r * 0.6}`} fill="none" stroke={INK} strokeWidth={r * 0.5} strokeLinecap="round" />
+      <Path d={`M${x - r * 0.3} ${base - r * 1.2} h${-r * 0.5} v${-r * 0.6}`} fill="none" stroke="#5CBF8A" strokeWidth={r * 0.3} strokeLinecap="round" />
+    </G>
+  );
+  const lolly = (x: number, base: number, r: number, c: string) => (
+    <G key={x}>
+      <Line x1={x} y1={base} x2={x} y2={base - r * 2.4} stroke={Colors.cream} strokeWidth={3 * k} />
+      <Circle cx={x} cy={base - r * 2.6} r={r} fill={c} stroke={INK} strokeWidth={2} />
+      <Path d={`M${x - r * 0.5} ${base - r * 2.6} a${r * 0.5} ${r * 0.5} 0 1 1 ${r * 0.5} ${r * 0.5}`} fill="none" stroke="#FFFFFF" strokeWidth={2 * k} />
+    </G>
+  );
+  const props = (x: number, base: number, r: number) =>
+    leg === 1 ? pine(x, base, r, false) : leg === 2 ? cactus(x, base, r) : leg === 3 ? pine(x, base, r, true) : leg === 4 ? lolly(x, base, r, x > w / 2 ? '#8FA6DC' : '#FFE200') : tree(x, base, r);
   return (
     <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Path d={`M-4 ${Y(250)} C${X(40)} ${Y(206)} ${X(120)} ${Y(214)} ${X(176)} ${Y(246)} C${X(230)} ${Y(206)} ${X(320)} ${Y(198)} ${w + 4} ${Y(236)} V${h + 4} H-4 Z`} fill="#B5E3C2" stroke={INK} strokeWidth={LINE} />
-      {tree(X(26), Y(236), 9 * k)}
-      {tree(X(204), Y(232), 8 * k)}
-      {tree(X(350), Y(226), 10 * k)}
-      <Path d={`M-4 ${groundY} C${w * 0.3} ${groundY - 10 * k} ${w * 0.7} ${groundY - 10 * k} ${w + 4} ${groundY} V${h + 4} H-4 Z`} fill="#8FD3A8" stroke={INK} strokeWidth={LINE} />
+      <Path d={`M-4 ${Y(250)} C${X(40)} ${Y(206)} ${X(120)} ${Y(214)} ${X(176)} ${Y(246)} C${X(230)} ${Y(206)} ${X(320)} ${Y(198)} ${w + 4} ${Y(236)} V${h + 4} H-4 Z`} fill={z.far} stroke={INK} strokeWidth={LINE} />
+      {props(X(26), Y(236), 9 * k)}
+      {props(X(204), Y(232), 8 * k)}
+      {props(X(350), Y(226), 10 * k)}
+      <Path d={`M-4 ${groundY} C${w * 0.3} ${groundY - 10 * k} ${w * 0.7} ${groundY - 10 * k} ${w + 4} ${groundY} V${h + 4} H-4 Z`} fill={z.near} stroke={INK} strokeWidth={LINE} />
+      {leg === 4 ? (
+        <G>
+          {/* 결승 문: 기둥 둘 + 체크무늬 현수막 */}
+          {[X(276), X(344)].map((x) => (
+            <Rect key={x} x={x - 3 * k} y={Y(250)} width={6 * k} height={groundY - Y(250)} fill={Colors.cream} stroke={INK} strokeWidth={2} />
+          ))}
+          <Rect x={X(270)} y={Y(240)} width={X(350) - X(270)} height={14 * k} fill="#FFFFFF" stroke={INK} strokeWidth={2} />
+          {Array.from({ length: 8 }, (_, j) => (
+            <Rect key={j} x={X(270) + ((X(350) - X(270)) / 8) * j} y={Y(240) + (j % 2 ? 7 * k : 0)} width={(X(350) - X(270)) / 8} height={7 * k} fill={INK} />
+          ))}
+        </G>
+      ) : null}
     </Svg>
   );
 }
@@ -221,7 +269,7 @@ function Rails({ track, w, h, groundY, k, X }: { track: ReturnType<typeof buildT
  * 팔로로는 꺾이는 반대쪽으로 몸이 쏠리고, 언덕 꼭대기를 넘을 땐 엉덩이가 살짝 떠요 (붕 뜨는 느낌).
  * j: 앞에서 몇 번째 칸 (0 = 맨 앞) — 맨 앞 칸에서 j × gap 만큼 길 따라 뒤에 있어요.
  */
-function Car({ t, j, gap, train, track, k, hero, body }: { t: SharedValue<number>; j: number; gap: number; train: { dist: number[]; endSpeed: number; extra: number }; track: ReturnType<typeof buildTrack>; k: number; hero: HeroKey; body: string }) {
+function Car({ t, j, gap, train, track, k, hero, body, prog }: { t: SharedValue<number>; j: number; gap: number; train: { dist: number[]; endSpeed: number; extra: number }; track: ReturnType<typeof buildTrack>; k: number; hero: HeroKey; body: string; prog?: SceneProgress }) {
   const cs = CAR_SCALE * k;
   const cw = 66 * cs;
   const ch = 58 * cs;
@@ -256,7 +304,8 @@ function Car({ t, j, gap, train, track, k, hero, body }: { t: SharedValue<number
         <Path d="M4 30 L4 13 Q4 9 8 9 L11 9 Q15 9 15 13 L15 30 Z" fill="#D0798E" stroke={INK} strokeWidth={2.2 / CAR_SCALE} strokeLinejoin="round" />
       </Svg>
       <Layer style={[at(34 * cs - riderW / 2, riderBottom - riderH, riderW, riderH), styles.bottomOrigin, riderA]}>
-        <HeroImg hero={hero} w={riderW} />
+        {/* 맨 앞 칸 팔로로만 5과마다 받은 소품을 입어요 */}
+        {prog ? <DressedHero hero={hero} w={riderW} prog={prog} popDelay={prog.short ? 500 : 1200} /> : <HeroImg hero={hero} w={riderW} />}
       </Layer>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <Svg width={cw} height={ch} viewBox="0 0 66 58">

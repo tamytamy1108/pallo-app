@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Easing, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -10,7 +10,10 @@ import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
 
 import { Cumulus, CUMULUS_RATIO, TONE, type CloudTone } from './cumulus';
-import { at, ContactShadow, Glow, HeroImg, HERO, INK, Layer, LINE, mixPalettes, rng, Twinkle, useClock, useFrame, type SceneBox, type SceneProgress } from './kit';
+import { at, ContactShadow, DressedHero, Glow, HERO, INK, Layer, legOf, LINE, mixPalettes, rng, Twinkle, useClock, useFrame, useSceneSound, type SceneBox, type SceneProgress } from './kit';
+
+/** 날아가는 팔로로 기울기 (꾸미기 몸 그림을 기울여 날아요) */
+const TILT = -12;
 
 const FLY_IN = Easing.bezierFn(0.2, 0.8, 0.3, 1);
 
@@ -99,7 +102,10 @@ export function SkyScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) 
   const mist = useClock(9000, { rest: 0.45 });
 
   const heroW = S(124);
-  const heroH = heroW * HERO.tilted.ratio;
+  const heroH = heroW * HERO.yellowBody.ratio;
+  const leg = legOf(prog);
+  // 휙 날아 들어오는 소리
+  useSceneSound([['whoosh', short ? 0 : 250]]);
   const seaTop = Y(322);
 
   return (
@@ -148,6 +154,9 @@ export function SkyScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) 
         <Rect x={0} y={seaTop - S(80)} width={w} height={h - seaTop + S(80)} fill="url(#skyHaze)" />
       </Svg>
 
+      {/* 아래 땅: 과마다 앞으로 날아가요 (도시 → 들판 → 산 → 바다 → 마지막 과 섬 도착) */}
+      <SkyLand leg={leg} w={w} top={Y(296)} height={h - Y(296)} k={F.k} night={sky.night} />
+
       {/* 밤: 깜빡이는 별 */}
       {sky.night > 0.3
         ? [
@@ -177,10 +186,121 @@ export function SkyScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) 
       <BigCloud t={swayB} left={0.48 * w} top={seaTop + S(40)} cw={0.78 * w} seed={73} tone={sky.tone.near} amp={S(22)} />
       {/* 팔로로 그림자: 바로 아래 큰 구름 ② 윗면에 (높이 오르면 작고 옅게) */}
       <FloorShadow enter={enter} bob={bob} reach={reach} x={X(236)} y={seaTop + S(40) + 0.78 * w * CUMULUS_RATIO * 0.3} w={S(96)} k={F.k} />
-      <Flyer enter={enter} bob={bob} reach={reach} wind={streak} w={w} k={F.k} left={X(236) - heroW / 2} top={Y(150) - heroH / 2} heroW={heroW} heroH={heroH} />
+      <Flyer enter={enter} bob={bob} reach={reach} wind={streak} w={w} k={F.k} left={X(236) - heroW / 2} top={Y(150) - heroH / 2} heroW={heroW} heroH={heroH} prog={prog} />
       {/* 팔로로 앞을 지나가는 옅은 안개 구름 (테두리 없이 · 구름 속을 나는 느낌) */}
       <Strip t={mist} w={w} top={Y(122)} tone={sky.tone.mist} fade={0.8 * (1 - 0.45 * sky.night)} items={[{ x: 0.12 * w, y: 0, cw: S(118), seed: 52 }, { x: 0.66 * w, y: S(40), cw: S(92), seed: 57 }]} />
     </View>
+  );
+}
+
+/**
+ * 아래 땅 (여정): 구간마다 다른 땅 위를 날아요. 0 도시 · 1 들판과 풍차 · 2 눈 덮인 산 · 3 바다와 돛단배 · 4 섬 도착 (야자수 · 노란 깃발).
+ * 밤이 되면 남보라로 어둡게 덮어요.
+ */
+function SkyLand({ leg, w, top, height, k, night }: { leg: number; w: number; top: number; height: number; k: number; night: number }) {
+  const s = (n: number) => n * k;
+  const g = s(34);
+  const sea = (y: number) => (
+    <>
+      <Rect x={-4} y={y} width={w + 8} height={height} fill="#8FC6EC" stroke={INK} strokeWidth={LINE} />
+      {[14, 32, 52].map((dy, j) => {
+        let d = `M-4 ${y + s(dy)}`;
+        for (let x = 0; x < w + s(30); x += s(30)) d += ` q${s(7.5)} ${-s(4)} ${s(15)} 0 q${s(7.5)} ${s(4)} ${s(15)} 0`;
+        return <Path key={dy} d={d} fill="none" stroke="#FFFFFF" strokeWidth={s(2)} strokeLinecap="round" opacity={0.7 - j * 0.18} />;
+      })}
+    </>
+  );
+  let art;
+  if (leg === 0) {
+    // 도시: 높낮이 다른 빌딩 + 창문
+    const B = [
+      [0.02, 0.16, 46, '#F6C9A8'],
+      [0.17, 0.12, 70, '#B9C6EE'],
+      [0.3, 0.15, 38, '#F28CB1'],
+      [0.44, 0.11, 58, '#FFE08A'],
+      [0.56, 0.16, 30, '#B5E3C2'],
+      [0.71, 0.12, 64, '#C9B8EC'],
+      [0.84, 0.15, 44, '#F6C9A8'],
+    ] as const;
+    art = (
+      <>
+        {B.map(([x, bw, bh, c]) => (
+          <G key={x}>
+            <Rect x={x * w} y={g - s(bh)} width={bw * w} height={s(bh) + height} fill={c} stroke={INK} strokeWidth={LINE} />
+            {Array.from({ length: Math.floor(bh / 16) }, (_, r) => (
+              <G key={r}>
+                <Rect x={x * w + bw * w * 0.2} y={g - s(bh) + s(8 + r * 16)} width={bw * w * 0.22} height={s(7)} fill="#FFF6D6" stroke={INK} strokeWidth={1.2} />
+                <Rect x={x * w + bw * w * 0.58} y={g - s(bh) + s(8 + r * 16)} width={bw * w * 0.22} height={s(7)} fill="#FFF6D6" stroke={INK} strokeWidth={1.2} />
+              </G>
+            ))}
+          </G>
+        ))}
+      </>
+    );
+  } else if (leg === 1) {
+    // 들판: 초록 언덕 + 밭 줄 + 풍차
+    const mx = w * 0.3;
+    art = (
+      <>
+        <Path d={`M-4 ${g} C${w * 0.25} ${g - s(26)} ${w * 0.6} ${g - s(20)} ${w + 4} ${g - s(4)} V${height + 4} H-4 Z`} fill="#A8DCA0" stroke={INK} strokeWidth={LINE} />
+        {[0, 1, 2, 3].map((r) => (
+          <Path key={r} d={`M-4 ${g + s(14 + r * 14)} C${w * 0.3} ${g + s(4 + r * 14)} ${w * 0.7} ${g + s(10 + r * 14)} ${w + 4} ${g + s(4 + r * 14)}`} fill="none" stroke="#7CC08A" strokeWidth={s(3)} />
+        ))}
+        <Path d={`M${mx - s(9)} ${g - s(6)} L${mx - s(5)} ${g - s(46)} L${mx + s(5)} ${g - s(46)} L${mx + s(9)} ${g - s(6)} Z`} fill={Colors.cream} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+        {[0, 90, 180, 270].map((a) => (
+          <Rect key={a} x={mx - s(3)} y={g - s(72)} width={s(6)} height={s(26)} fill="#F28CB1" stroke={INK} strokeWidth={1.6} transform={`rotate(${a + 20} ${mx} ${g - s(46)})`} />
+        ))}
+        <Circle cx={mx} cy={g - s(46)} r={s(3.5)} fill={Colors.yellow} stroke={INK} strokeWidth={1.6} />
+      </>
+    );
+  } else if (leg === 2) {
+    // 산: 보랏빛 봉우리 + 눈
+    const peak = (x: number, pw: number, ph: number, c: string) => (
+      <G key={x}>
+        <Path d={`M${x} ${g + s(6)} L${x + pw / 2} ${g - ph} L${x + pw} ${g + s(6)} Z`} fill={c} stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
+        <Path d={`M${x + pw * 0.33} ${g - ph * 0.55} L${x + pw / 2} ${g - ph} L${x + pw * 0.67} ${g - ph * 0.55} L${x + pw * 0.57} ${g - ph * 0.48} L${x + pw / 2} ${g - ph * 0.58} L${x + pw * 0.43} ${g - ph * 0.48} Z`} fill="#FFFFFF" stroke={INK} strokeWidth={1.6} strokeLinejoin="round" />
+      </G>
+    );
+    art = (
+      <>
+        {peak(-s(30), s(170), s(70), '#B7A6DA')}
+        {peak(w * 0.42, s(160), s(84), '#9F8CCB')}
+        {peak(w * 0.2, s(130), s(52), '#C4B6E2')}
+        <Path d={`M-4 ${g + s(4)} C${w * 0.3} ${g - s(6)} ${w * 0.7} ${g + s(2)} ${w + 4} ${g - s(4)} V${height + 4} H-4 Z`} fill="#8FD3A8" stroke={INK} strokeWidth={LINE} />
+      </>
+    );
+  } else if (leg === 3) {
+    // 바다: 물결 + 돛단배
+    const bx = w * 0.22;
+    art = (
+      <>
+        {sea(g - s(6))}
+        <Path d={`M${bx} ${g - s(10)} h${s(42)} l${-s(6)} ${s(10)} h${-s(30)} Z`} fill="#F28CB1" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+        <Path d={`M${bx + s(21)} ${g - s(12)} V${g - s(46)} L${bx + s(40)} ${g - s(14)} Z`} fill={Colors.cream} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+      </>
+    );
+  } else {
+    // 도착: 바다 위 섬 · 야자수 · 노란 깃발
+    const ix = w * 0.14;
+    const iw = w * 0.46;
+    art = (
+      <>
+        {sea(g - s(6))}
+        <Path d={`M${ix} ${g} C${ix + iw * 0.2} ${g - s(30)} ${ix + iw * 0.8} ${g - s(30)} ${ix + iw} ${g} Z`} fill="#F6E1A6" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
+        <Path d={`M${ix + iw * 0.35} ${g - s(20)} C${ix + iw * 0.33} ${g - s(44)} ${ix + iw * 0.38} ${g - s(60)} ${ix + iw * 0.42} ${g - s(70)}`} fill="none" stroke="#B9773F" strokeWidth={s(5)} strokeLinecap="round" />
+        {[-60, -20, 20, 60, 100].map((a) => (
+          <Path key={a} d={`M${ix + iw * 0.42} ${g - s(70)} q${s(14)} ${-s(8)} ${s(26)} ${s(4)}`} fill="none" stroke="#3E9B62" strokeWidth={s(5)} strokeLinecap="round" transform={`rotate(${a} ${ix + iw * 0.42} ${g - s(70)})`} />
+        ))}
+        <Line x1={ix + iw * 0.7} y1={g - s(22)} x2={ix + iw * 0.7} y2={g - s(62)} stroke={INK} strokeWidth={2.2} strokeLinecap="round" />
+        <Path d={`M${ix + iw * 0.7} ${g - s(62)} L${ix + iw * 0.7 + s(22)} ${g - s(55)} L${ix + iw * 0.7} ${g - s(48)} Z`} fill={Colors.yellow} stroke={INK} strokeWidth={1.8} strokeLinejoin="round" />
+      </>
+    );
+  }
+  return (
+    <Svg width={w} height={height} style={at(0, top)} pointerEvents="none">
+      {art}
+      {night > 0 ? <Rect x={0} y={0} width={w} height={height} fill="#2A2466" opacity={0.5 * night} /> : null}
+    </Svg>
   );
 }
 
@@ -243,7 +363,7 @@ function FloorShadow({ enter, bob, reach, x, y, w, k }: { enter: SharedValue<num
  * 현수막 줄은 팔로로 왼손 끝에 이어져요 (줄 끝은 손 뒤로 숨어요). 등 뒤로 바람 자국이 흘러가고, 뒤에서 은은한 햇빛.
  * 둥실 위로 오를 땐 몸이 살짝 들리고(뒤로 기울고), 내려올 땐 앞으로 숙여요.
  */
-function Flyer({ enter, bob, reach, wind, w, k, left, top, heroW, heroH }: { enter: SharedValue<number>; bob: SharedValue<number>; reach: number; wind: SharedValue<number>; w: number; k: number; left: number; top: number; heroW: number; heroH: number }) {
+function Flyer({ enter, bob, reach, wind, w, k, left, top, heroW, heroH, prog }: { enter: SharedValue<number>; bob: SharedValue<number>; reach: number; wind: SharedValue<number>; w: number; k: number; left: number; top: number; heroW: number; heroH: number; prog: SceneProgress }) {
   const inA = useAnimatedStyle(() => {
     const e = FLY_IN(enter.get());
     return { transform: [{ translateX: -(1 - e) * w * 0.95 * reach }, { translateY: (1 - e) * 130 * k * reach }, { rotate: `${-16 * (1 - e) * reach}deg` }] };
@@ -260,9 +380,12 @@ function Flyer({ enter, bob, reach, wind, w, k, left, top, heroW, heroH }: { ent
   const bw = 146 * k;
   const bh = 36 * k;
   const rope = 24 * k;
-  // 왼손 끝 (c-tilted 그림 기준 · 왼쪽 팔 끝 둥근 곳)
-  const handX = heroW * 0.08;
-  const handY = heroH * 0.47;
+  // 왼손 끝: 몸 그림의 왼팔 끝(폭 4% · 높이 42%)을 기울인 만큼 돌린 자리
+  const rad = (TILT * Math.PI) / 180;
+  const dx = -0.46 * heroW;
+  const dy = -0.08 * heroH;
+  const handX = heroW / 2 + dx * Math.cos(rad) - dy * Math.sin(rad);
+  const handY = heroH / 2 + dx * Math.sin(rad) + dy * Math.cos(rad);
   const tw = heroW * 1.1;
   const th = heroH * 0.7;
   return (
@@ -278,7 +401,7 @@ function Flyer({ enter, bob, reach, wind, w, k, left, top, heroW, heroH }: { ent
           </Svg>
         </Layer>
         <Banner w={bw} h={bh} rope={rope} k={k} style={at(handX - bw - rope, handY - bh / 2 + 2 * k)} />
-        <HeroImg hero="tilted" w={heroW} />
+        <DressedHero hero="yellowBody" w={heroW} prog={prog} popDelay={1500} style={{ transform: [{ rotate: `${TILT}deg` }] }} />
       </Layer>
     </Layer>
   );
