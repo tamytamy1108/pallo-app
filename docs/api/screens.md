@@ -254,7 +254,7 @@ PATCH /me (api/me.ts patchMe: 닉네임 · 소개 · 지점) 는 여기서 정�
 |---|---|---|---|
 | '○○점에서 회원 정보를 찾지 못했어요' · 지점에서 남긴 말 · 보낸 정보 | GET /me/branch-link-requests (가장 최근 · rejectionReason · name · phone) | new | state/link-events.ts note(REJECT_NOTE_MOCK) · state/onboarding.ts |
 | [고쳐서 다시 요청하기] → 연동 요청 화면 (값 미리 채움) | POST /me/branch-link-requests (my createBranchLinkRequest) | change | restartLinkRequest · updateOnboarding({path: member}) |
-| [○○점에 전화하기] | 응답 branchPhone | new | BRANCH_TEL_MOCK |
+| ([○○점에 전화하기] 는 지금 화면에 없어요 · 2026-11-30 확인) | — | — | — |
 | 지금은 둘러볼게요 → 홈 | 없음 | — | — |
 
 ### 체험 예약 (가입) — `app/onboarding/trial.tsx` (+ `components/onboarding/trial-form.tsx` · `trial-slots.tsx` · `branch-sheet.tsx`)
@@ -303,7 +303,7 @@ PATCH /me (api/me.ts patchMe: 닉네임 · 소개 · 지점) 는 여기서 정�
 |---|---|---|---|
 | 누구인지(회원 · 연동 대기 · 못 찾음 · 체험 예약 · 비회원) | GET /me (memberAccessLevel) · GET /me/branch-summary (core getMe) | existing | state/access.ts userKind · canUse · api/use-branch-progress.ts |
 | 회원 전용을 누르면 체험 안내 시트 · 토스트 | 없음 (앱) — 서버도 회원 전용 API 에서 403 member_only | — | trial-guide.tsx guardMember · memberGate |
-| 체험 예약 내용 시트 (지점 · 날짜 · 시간 · 언어 · 전달 사항 · 지점 전화) | GET /me/branch-summary upcomingTrials (전달 사항은 아직 없음 · 지점 전화는 늘 null) | change | api/use-branch-progress.ts trial · state/onboarding.ts note · BRANCH_TEL_MOCK |
+| 체험 예약 내용 시트 (지점 · 날짜 · 시간 · 언어 · 전달 사항 · 지점 전화) | GET /me/branch-summary upcomingTrials (전달 사항은 아직 없음 · 지점 전화는 늘 null) | change | api/use-branch-progress.ts trial(tel = branchPhone · null 이면 번호 줄 · 전화 단추 없음) · state/onboarding.ts note |
 
 기기에만 저장 (API 없음): 스크롤로 잠김 칸을 본 수(3 · 6 · 9 … 번째면 '체험해 보시겠어요?' 권유 시트 · 앱을 켠 동안만) · 시트 한 번에 하나(state/lock-hits.ts) · 가입 중 고른 값(state/onboarding.ts — 끝나면 서버로) · 방금 한 체험 예약(state/trial-booking.ts — 확정 화면용) · 연동 결과 '톡 튀어나오는 순간'을 봤는지(state/link-events.ts homeMoment · myMoment).
 열린 질문: 비회원(role guest)에게 로그아웃 · 탈퇴 입구를 어디에 둘지 (설정이 잠겨 있어요). 체험 예약 변경 · 취소 API — 지금은 '지점에 전화'뿐. 요청 취소(A23 DELETE /me/branch-link-requests/{id}) 는 앱 버튼이 없어 넣지 않았어요.
@@ -1003,7 +1003,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 알림 7개 · 광고 동의(날짜 기록) · 프로필 공개 · 랭킹 이름 · 지점 보이기 · 하루 목표 | GET · PATCH /me/settings | new | SETTINGS_DEFAULT · updateSettings · setMarketing |
 | 차단한 멤버 n명 시트 | GET /me/blocks | new | '0명' 고정 |
 | 이용권 'n회 남음' | GET /me/memberships | change | getMembership |
-| 도움 › 약관 · 개인정보 처리방침 → /me/settings/terms (2026-11-30 다시 넣음 · 가입 뒤에도 늘 보이게) | GET /public/api/v1/consents | change | TERMS |
+| 도움 › 약관 · 개인정보 처리방침 → /me/settings/terms (2026-11-30 다시 넣음 · 가입 뒤에도 늘 보이게) | GET /onboarding consents | existing | onboardingInfoQuery |
 | 맨 아래 '버전 1.0.0' · [오픈소스 라이선스] 시트 (앱 버전 화면 대신 · 2026-11-30) | (API 없음 — app.json version · OSS_LICENSES) | — | expo-constants · data/account.ts OSS_LICENSES |
 | 로그아웃 → 첫 화면(/) | POST /auth/logout (core) | new | router.replace('/') |
 | 회원 탈퇴 → /me/delete | | | |
@@ -1043,15 +1043,14 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 약관 목록 — `app/me/settings/terms.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 4종 이름 · 시행일 | GET /public/api/v1/consents | change | TERMS |
+| 본문 있는 문서만 이름 · 시행일 (만 14세 · 소식 받기 같은 체크 항목은 빼요) | GET /onboarding consents (가입 뒤에도 현행 시행본) | existing | onboardingInfoQuery (TERMS 는 지움 · 2026-11-30) |
 
 ### 약관 하나 — `app/me/settings/term.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 본문 · 시행일 | GET /public/api/v1/consents/{code} | existing | TERMS[i] |
-| [이전 버전] | GET /public/api/v1/consents/{code}/versions | new | 토스트만 |
+| 시행일 · 본문 (줄바꿈 유지) | GET /onboarding consents 에서 versionId 로 고름 | existing | params id = versionId |
 
-앱 주소 파라미터를 순서(i) → 약관 code 로 바꿔요.
+[이전 버전] 단추는 뺐어요 (2026-11-30). GET /public/api/v1/consents · /consents/{code} · /consents/{code}/versions 는 지금 앱이 안 불러요 (문서에는 남김).
 
 ### 앱 버전 — `app/me/settings/version.tsx` (없앤 화면 · 2026-11-30)
 설정 맨 아래 한 줄로 바뀌었어요. GET /app-version 은 지금 부르는 곳이 없어요 (강제 · 권장 업데이트는 GET /config/app-version).

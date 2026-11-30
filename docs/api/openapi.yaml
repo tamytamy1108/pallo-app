@@ -970,7 +970,7 @@ paths:
 
         규칙: ACTIVE 지점만. 시트는 이름으로 찾기 · 권역 칩(전체 n · 서울 · 경기 · 충청 · 경상) · 권역별 묶음이라 region 이 필요해요. 지점마다 붙는 표시는 없어요.
 
-        예약 확정 · 예약 내용 시트의 [지점에 전화하기] 에 지점 전화번호가 필요해요 (지금 앱은 가짜 BRANCH_TEL_MOCK).
+        예약 내용 시트(components/common/trial-booking.tsx)의 지점 번호 · [지점에 전화하기] 는 GET /me/branch-summary upcomingTrials[].branchPhone 을 써요 (2026-11-30 가짜 번호 뺌) — null 이면 번호 줄 · 전화 단추를 안 그려요. 지점에 전화번호 칸이 아직 없어 지금은 늘 null 이에요.
 
         가까운 지점: 가입 › 가장 가까운 지점(app/onboarding/near.tsx)과 시트는 위치 권한이 있으면 lat · lng 를 보내요 (앱이 소수 셋째 자리 ≈ 100m 로 줄여서).
         그러면 서버가 지점마다 distanceMeters · direction(8방위)을 붙여 가까운 순으로 줘요 — 좌표 없는 지점은 맨 뒤 · 거리 null.
@@ -4200,16 +4200,15 @@ paths:
       operationId: listPublicConsents
       summary: 약관 목록 (이용약관 · 개인정보 처리방침 · 위치정보 · 마케팅)
       description: >
-        화면: app/me/settings/terms.tsx (이름 · 시행일). 지금 백엔드 목록은 code · title 뿐이라
-        시행일을 더해 주세요.
+        지금 앱은 안 불러요 (2026-11-30): 설정 › 약관 · 개인정보 처리방침(app/me/settings/terms.tsx)은 GET /onboarding 의 consents(현행 시행본 · 본문 포함)를 그대로 써요.
+        웹 · 출시 뒤 다른 화면이 쓸 때를 위해 남겨요. 지금 백엔드 목록은 code · title 뿐이라 시행일을 더해 주세요.
       x-status: change
       x-backend: PublicConsentController GET /public/api/v1/consents →
         List<PublicConsentSummaryResponse>
       x-gap: effectiveFrom · version 추가
       x-inventory: "#95"
-      x-screens:
-        - app/me/settings/terms.tsx
-      x-app-code: data/account.ts TERMS
+      x-screens: []
+      x-app-code: (부르는 곳 없음 — data/account.ts TERMS 는 지웠어요)
       security: []
       responses:
         "200":
@@ -4230,14 +4229,13 @@ paths:
         - 설정 · 지원
       operationId: getPublicConsent
       summary: 약관 전문 (지금 시행 중)
-      description: "화면: app/me/settings/term.tsx (본문 · 시행일 · [이전 버전])"
+      description: "지금 앱은 안 불러요 (2026-11-30): 약관 하나(app/me/settings/term.tsx)는 GET /onboarding consents 에서 versionId 로 골라 보여요."
       x-status: existing
       x-backend: PublicConsentController GET /public/api/v1/consents/{code} →
         PublicConsentDocumentResponse
       x-inventory: "#95"
-      x-screens:
-        - app/me/settings/term.tsx
-      x-app-code: data/account.ts TERMS
+      x-screens: []
+      x-app-code: (부르는 곳 없음)
       security: []
       parameters:
         - name: code
@@ -4263,13 +4261,12 @@ paths:
         - 설정 · 지원
       operationId: listPublicConsentVersions
       summary: 약관 이전 버전들
-      description: "화면: term.tsx [이전 버전] (지금은 토스트 '이전 버전 · 2025.03.01 시행본을 열어요'). 최신 순
-        · 본문 포함"
+      description: "최신 순 · 본문 포함. 앱의 [이전 버전] 단추는 2026-11-30 에 뺐어요 (약관 하나는 시행일 · 본문만) —
+        지금 부르는 화면은 없고 다시 열 때를 위한 제안으로 남겨요."
       x-status: new
       x-inventory: "#95"
-      x-screens:
-        - app/me/settings/term.tsx
-      x-app-code: term.tsx (토스트만)
+      x-screens: []
+      x-app-code: (부르는 곳 없음)
       security: []
       parameters:
         - name: code
@@ -9224,6 +9221,8 @@ paths:
       description: |-
         화면: app/onboarding/* 가입 단계 첫 화면들 (약관 → 닉네임 → 캐릭터 → 지점 회원?)
         약관 목록(consents) · 카카오에서 받은 닉네임 · 이름 · 휴대폰(prefill) · 닉네임 길이(min · max) · 체험 · 앱 길의 언어 선택지를 한 번에 받아요.
+        설정 › 약관 · 개인정보 처리방침(app/me/settings/terms.tsx → term.tsx)도 이걸 불러요 (2026-11-30): 가입을 마친 뒤에도 consents 를 현행 시행본 그대로 내려줘야 해요.
+        목록은 body 가 비어 있지 않은 문서만 (만 14세 · 소식 받기처럼 체크만 하는 항목은 빼요), 본문 화면은 versionId 로 골라 title · effectiveFrom · body(줄바꿈 유지)를 보여요.
       x-status: existing
       x-backend: MobileOnboardingController GET /app/api/v2/onboarding → OnboardingResponse {consents, prefill, nickname,
         languages}
@@ -9234,7 +9233,9 @@ paths:
         - app/onboarding/character.tsx
         - app/onboarding/member.tsx
         - app/onboarding/langs.tsx
-      x-app-code: api/onboarding.ts fetchOnboardingInfo · api/use-onboarding.ts
+        - app/me/settings/terms.tsx
+        - app/me/settings/term.tsx
+      x-app-code: api/onboarding.ts fetchOnboardingInfo · api/use-onboarding.ts · api/queries.ts onboardingInfoQuery
       responses:
         '200':
           description: OK
@@ -9246,8 +9247,7 @@ paths:
                   consents:
                     type: array
                     items:
-                      type: object
-                      description: PublicConsentResponse
+                      $ref: '#/components/schemas/ConsentDocument'
                   prefill:
                     type: object
                     properties:
