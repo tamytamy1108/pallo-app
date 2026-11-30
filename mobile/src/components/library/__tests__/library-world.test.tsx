@@ -147,7 +147,7 @@ describe('라이브러리 지도 바꾸기', () => {
     expect(of('travel')[0].replays).toEqual([-1]);
   });
 
-  it('아직 안 만든 지도: 기다리지 않고 사진판부터 띄우고, 그려지면 같은 구도로 이어져요', async () => {
+  it('아직 안 만든 지도: 1.5초 안에 그려지면 돌며 들어오고, 넘으면 사진판부터 떠서 같은 구도로 이어져요', async () => {
     const r = await render(<LibraryWorld world={travel} onOpen={() => {}} />);
     await draw('travel');
     await r.rerender(<LibraryWorld world={biz} onOpen={() => {}} />);
@@ -156,7 +156,7 @@ describe('라이브러리 지도 바꾸기', () => {
     expect(of('biz')[0].replays).toEqual([]);
     await tick(150);
     await draw('biz');
-    expect(of('biz')[0].replays).toEqual([]); // 사진판이 먼저 떴어요 → 돌지 않고 이어져요
+    expect(of('biz')[0].replays).toEqual([1]); // 1.5초 안에 그려졌어요 → 맵 누를 때처럼 돌며 들어와요
 
     await r.rerender(<LibraryWorld world={cafe} onOpen={() => {}} />);
     await tick(50);
@@ -174,6 +174,6 @@ describe('라이브러리 지도 바꾸기', () => {
     await tick(50);
     expect(of('travel')).toHaveLength(1);
     await draw('travel');
-    expect(of('travel')[0].replays).toEqual([]); // 안 만든 지도라 사진판부터 떠요 → 돌지 않고 이어져요
+    expect(of('travel')[0].replays).toEqual([1]); // 안 만든 지도도 금방 그려지면 돌며 들어와요
   });
 });
