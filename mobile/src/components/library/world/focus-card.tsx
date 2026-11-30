@@ -35,41 +35,50 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
   useEffect(() => {
     p.set(reduced ? (info ? 1 : 0) : withTiming(info ? 1 : 0, { duration: 350, easing: ZP_EASE }));
   }, [info, p, reduced]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - p.value) * 110 }] }));
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - p.value) * 170 }] }));
   if (!shown) return null;
   const soon = shown.st === 'soon';
   const go = soon ? (shown.soonT ?? '곧 열려요') : (shown.goT ?? (shown.st === 'done' ? '다시 하기' : '장면 열기'));
   const tiers = !soon && !shown.goT;
   return (
     <Animated.View style={[styles.zp, style]} pointerEvents={info ? 'auto' : 'none'}>
-      <View style={styles.zpT}>
-        <PText style={styles.zpSmall} numberOfLines={1}>
-          {shown.k ?? `${shown.no}번 장면`}
-        </PText>
-        <PText style={styles.zpB} numberOfLines={1}>
-          {shown.n}
-        </PText>
-      </View>
-      {tiers ? (
-        <TierPick value={lv} onPick={(t) => onGo(shown.no, t.lv)} />
-      ) : (
-        <Pressable onPress={() => onGo(shown.no)} accessibilityRole="button" accessibilityLabel={go} style={({ pressed }) => [styles.zpGo, soon && styles.zpGoSoon, pressed && styles.pressed]}>
-          <PText style={[styles.zpGoText, soon && { color: '#8C8597' }]}>{go}</PText>
+      <View style={styles.zpRow}>
+        <View style={styles.zpT}>
+          <PText style={styles.zpSmall} numberOfLines={1}>
+            {shown.k ?? `${shown.no}번 장면`}
+          </PText>
+          <PText style={styles.zpB} numberOfLines={1}>
+            {shown.n}
+          </PText>
+        </View>
+        {tiers ? null : (
+          <Pressable onPress={() => onGo(shown.no)} accessibilityRole="button" accessibilityLabel={go} style={({ pressed }) => [styles.zpGo, soon && styles.zpGoSoon, pressed && styles.pressed]}>
+            <PText style={[styles.zpGoText, soon && { color: '#8C8597' }]}>{go}</PText>
+          </Pressable>
+        )}
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="전체 보기" hitSlop={6} style={({ pressed }) => [styles.zpX, pressed && styles.pressed]}>
+          <Svg width={14} height={14} viewBox="0 0 14 14">
+            <Path d="M2 2l10 10M12 2L2 12" stroke={Colors.ink} strokeWidth={2.4} strokeLinecap="round" />
+          </Svg>
         </Pressable>
-      )}
-      <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="전체 보기" hitSlop={6} style={({ pressed }) => [styles.zpX, pressed && styles.pressed]}>
-        <Svg width={14} height={14} viewBox="0 0 14 14">
-          <Path d="M2 2l10 10M12 2L2 12" stroke={Colors.ink} strokeWidth={2.4} strokeLinecap="round" />
-        </Svg>
-      </Pressable>
+      </View>
+      {/* 난이도는 장면 이름 아래 점선 밑 둘째 줄 (한 줄에 두면 장면 이름에 너무 붙어요) */}
+      {tiers ? (
+        <View style={styles.zpTiers}>
+          <TierPick value={lv} onPick={(t) => onGo(shown.no, t.lv)} />
+        </View>
+      ) : null}
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   // .m3-zp
-  zp: { position: 'absolute', left: 12, right: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingRight: 12, paddingLeft: 16, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, boxShadow: `3px 4px 0 ${Colors.ink}` },
+  zp: { position: 'absolute', left: 12, right: 12, bottom: 12, paddingVertical: 12, paddingRight: 12, paddingLeft: 16, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, boxShadow: `3px 4px 0 ${Colors.ink}` },
+  zpRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   zpT: { flex: 1, minWidth: 0 },
+  // 난이도 줄: 장면 화면 '오늘의 미션' 처럼 점선으로 나눠요
+  zpTiers: { marginTop: 10, paddingTop: 4, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#E3DCCB' },
   zpSmall: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, color: Colors.purple },
   zpB: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
   zpGo: { height: 40, paddingHorizontal: 16, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, justifyContent: 'center' },
