@@ -26,6 +26,7 @@ export function detail(c: Partial<ChallengeDetail> = {}): ChallengeDetail {
     startDate: ymd(-11),
     endDate: ymd(18),
     totalDays: 30,
+    verifyGoal: 30,
     dDay: 18,
     progress: 'ONGOING',
     verifyCycle: 'DAILY',
@@ -57,7 +58,7 @@ export const progress = (verifiedToday = false) => ({ verifiedDays: verifiedToda
 
 /** 시작 전 (3일 뒤 · 14일) */
 export const upcoming = (c: Partial<ChallengeDetail> = {}) =>
-  detail({ progress: 'UPCOMING', startDate: ymd(3), endDate: ymd(16), totalDays: 14, dDay: 3, participantCount: 6, todayVerifiedCount: 0, ...c });
+  detail({ progress: 'UPCOMING', startDate: ymd(3), endDate: ymd(16), totalDays: 14, verifyGoal: 14, dDay: 3, participantCount: 6, todayVerifiedCount: 0, ...c });
 
 const POSTS: [string, string, string, number, number][] = [
   ['Leo', 'LEO01', 'Today I tried a new cafe near the office. The latte was amazing!', 12, 3],

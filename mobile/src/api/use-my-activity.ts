@@ -101,7 +101,7 @@ function clubOf(x: MyClubItem): Club {
   };
 }
 
-const CYCLE_TEXT: Record<NonNullable<SavedChallengeItem['verifyCycle']>, string> = { DAILY: '매일', THREE_PER_WEEK: '주 3회', WEEKLY: '매주', WEEKDAYS: '정한 요일' };
+const CYCLE_TEXT: Record<NonNullable<SavedChallengeItem['verifyCycle']>, string> = { DAILY: '매일', THREE_PER_WEEK: '주 3회', WEEKLY: '매주', PER_WEEK: '주 몇 회' };
 
 /** 챌린지 한 줄 → ChCover · 한 줄 설명 모양 (기기 데이터가 없을 때만) */
 function challengeOf(x: SavedChallengeItem): Challenge {

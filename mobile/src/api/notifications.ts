@@ -44,6 +44,7 @@ export type NotificationExtras = {
   badge?: Noti['badge'];
   action?: string;
   toMyLast?: boolean;
+  like?: boolean;
 };
 
 export type NotificationItem = {
@@ -79,7 +80,7 @@ export function localNotificationItem(n: Noti, read: boolean): NotificationItem 
     read,
     createdAt: new Date(n.at ?? Date.now()).toISOString(),
     meta: noticeId ? { kind: 'NOTICE', noticeId, noticeType: 'GENERAL' } : null,
-    extras: { time: n.at ? agoLabel(n.at) : n.time, href: n.href, icon: n.icon, who: n.who, badge: n.badge, action: n.action, toMyLast: n.toMyLast },
+    extras: { time: n.at ? agoLabel(n.at) : n.time, href: n.href, icon: n.icon, who: n.who, badge: n.badge, action: n.action, toMyLast: n.toMyLast, like: n.like },
   };
 }
 
@@ -107,6 +108,16 @@ export function fetchNotifications(params: NotificationFeedParams, { signal }: O
 export function markNotificationRead(id: string): Promise<void> {
   if (apiConfig.useMock) return mock('notificationRead', () => markNotiRead(id));
   return http.patch<void>(`/me/notifications/${encodeURIComponent(id)}/read`);
+}
+
+/** A37 POST · DELETE /me/notifications/:id/like — '같이 갈래요?' 알림에 좋아요 · 취소 → 보낸 사람에게 '○○님이 좋아요를 눌렀어요' (백엔드 아직 없음) */
+export function likeNotification(id: string, on: boolean): Promise<void> {
+  if (apiConfig.useMock)
+    return mock('notificationLike', () => {
+      if (__DEV__) console.info(`[mock] ${on ? 'POST' : 'DELETE'} /me/notifications/:id/like`, { id });
+    });
+  const url = `/me/notifications/${encodeURIComponent(id)}/like`;
+  return on ? http.post<void>(url) : http.delete<void>(url);
 }
 
 /** POST /me/notifications/read-all — 탭과 상관없이 모두 읽음 */

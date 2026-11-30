@@ -471,22 +471,18 @@ export type StartPick = StartOpt | string;
 export const START_MAX_DAYS = 90;
 export const DUR_OPTS = [3, 7, 14, 21, 30];
 export const XDUR_OPTS = [3, 7, 14, 30];
-/** 인증 주기 요일 (월요일부터) */
-export const PICK_DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 
 export type ChPlan = { off: number; md: string; D: number; total: number; freqT: string; unit: '' | '회' };
-/** chPlan: 시작 · 기간 · 주기 → 총 인증 횟수 */
-export function planOf(start: StartPick, D: number, weekly: boolean, n: number, days: string[]): ChPlan {
+/** chPlan: 시작 · 기간 · 주기 → 총 인증 횟수 (주 N회는 요일을 안 정해요 — 7일마다 N번, 남은 날은 그 날 수까지) */
+export function planOf(start: StartPick, D: number, weekly: boolean, n: number): ChPlan {
   const t0 = new Date(new Date().toDateString());
   const picked = /^\d{4}-\d{2}-\d{2}$/.test(start) ? new Date(start + 'T00:00') : null;
   const off = picked ? Math.max(0, Math.round((picked.getTime() - t0.getTime()) / 864e5)) : start === '내일' ? 1 : 0;
   const sd = new Date(t0.getTime() + off * 864e5);
   const md = `${sd.getMonth() + 1}.${String(sd.getDate()).padStart(2, '0')} ${WEEKDAYS[sd.getDay()]}`;
   if (!weekly) return { off, md, D, total: D, freqT: '매일', unit: '' };
-  const ds = WEEKDAYS.filter((w) => days.includes(w));
-  let total = 0;
-  if (ds.length === n) for (let i = 0; i < D; i++) if (ds.includes(WEEKDAYS[(sd.getDay() + i) % 7])) total++;
-  return { off, md, D, total, freqT: `주 ${n}회 · ${PICK_DAYS.filter((w) => ds.includes(w)).join('·')}`, unit: '회' };
+  const total = Math.floor(D / 7) * n + Math.min(n, D % 7);
+  return { off, md, D, total, freqT: `주 ${n}회`, unit: '회' };
 }
 
 /** do-chal (일상) */

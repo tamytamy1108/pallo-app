@@ -11,6 +11,7 @@ import type { Club, Meet } from '@/data/meet';
 import { addNoti } from '@/components/home/noti-state';
 import { sparkMeetJoin, sparkMeetLeave } from '@/state/sparks';
 import { rejectPhrase, type RejectCode } from './join-rules';
+import { notifyJoinRequested } from './ask-noti';
 
 /** 설문 답: 질문 번호 → 고른 보기 번호(하나) · 번호들(여럿) · 글(짧은 답) */
 export type SurveyAnswers = Record<number, number | number[] | string>;
@@ -174,8 +175,11 @@ export const setChat = (id: string, L: ChatMsg[]) => store.set((s) => ({ ...s, c
 
 // 가짜 서버: 내가 번개를 열면 예시 참여 신청 두 개가 들어와요 (진짜 서버면 신청 목록을 서버가 줘요)
 const SAMPLE_REQS = ['민준', '소라'];
-export const addMyMeet = (m: Meet) =>
+export const addMyMeet = (m: Meet) => {
   store.set((s) => ({ ...s, myMeets: [{ ...m, at: m.at ?? Date.now() }, ...s.myMeets], reqs: SAMPLE ? { ...s.reqs, [m.id]: SAMPLE_REQS } : s.reqs }));
+  // 진짜 서버면 신청이 올 때마다 서버가 알림을 보내요 — 가짜 서버는 예시 신청과 함께 알림도 넣어요
+  if (SAMPLE) notifyJoinRequested(m, SAMPLE_REQS);
+};
 
 /** 번개 참여 신청 (승인 전엔 가게 이름 · 주소가 안 보여요) */
 export const askJoin = (id: string) => store.set((s) => ({ ...s, asked: { ...s.asked, [id]: true }, askAt: { ...s.askAt, [id]: Date.now() } }));

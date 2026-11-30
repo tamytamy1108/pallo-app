@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 
@@ -19,6 +19,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { SPEECH_PROBLEM_TEXT } from '@/lib/speech';
+import { talkAnswers, type TalkMsg, type TalkTimelineItem } from '@/lib/talk';
 import { fixedText, fixSentence, gradeTalk, patternsUsed, type FixPart } from '@/lib/words';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { useSavedExpressions } from '@/state/expressions';
@@ -28,8 +29,8 @@ import { isJaText } from '@/lib/study-lang';
 export type TalkConfig = { who: string; lines: [string, string][]; replies: string[][]; /** 주고받는 횟수 (없으면 3) */ turns?: number };
 /** 오늘 패턴: 찾는 글자(re) · 칩에 보일 이름(short) */
 export type TalkPattern = { re: string; short: string };
-
-type Msg = { who: 1; k?: number; say?: [string, string] } | { who: 0; en: string; k: number; retry?: boolean } | { react: true; g: 'good' | 'tip'; en?: string; why: string };
+/** 단계 점수: 오늘 패턴을 몇 개 썼는지 */
+export type TalkScore = { right: number; total: number };
 
 const MORE: [string, string][] = [
   ['Haha! Can you tell me a bit more?', '하하! 조금 더 말해 줄래요?'],
@@ -46,44 +47,176 @@ const RX = {
 };
 
 /**
- * AI 프리토킹 (프로토타입 talkView): Lily와 3번 주고받아요. 위: 진행 칸 1/3 + 오늘 패턴 칩(쓰면 노랑 + 체크).
- * 내 차례엔 연노랑 '…' 말풍선 + 통통 뛰는 팔로. 아래: 말하기 · 쓰기 탭 + 전구(예시 2개 → 누르면 쓰기 칸에 채움).
+ * 대본 대화 (프로토타입 talkView): 교재 대본(C)대로 Lily와 3번 주고받아요. 상황 역할극(Lv.2) · 일본어 프리토킹이 써요.
  * Lily 반응: 약함 → 칭찬 없이 '한 문장으로 답해 볼까요?' + 다시 물음(다음 질문으로 안 넘어감) · 보통 'I see.' · 좋음 초록 띠.
- * 끝나면 질문-대답 타임라인: 고칠 곳은 분홍 취소선 → 초록, 대답 카드마다 표현 저장(고친 문장 그대로). 프로토타입은 대본 · 실제 앱은 AI.
+ * 레슨 AI 프리토킹(/lesson/talk)은 AiTalkView — 같은 화면(TalkScreen)에 서버 AI 대화를 그려요.
  */
-export function TalkView({ doneLabel = '완료하기', patterns, C, title, source, onFinish, onLeave }: { patterns: TalkPattern[]; C: TalkConfig; title: string; source: string; onFinish: (s: { right: number; total: number }) => void; onLeave: () => void; /** 단계를 끝내는 버튼: 구역이 끝나면 '완료하기', 아니면 '다음' */ doneLabel?: string }) {
-  const { noSpeak } = useLearnPrefs();
-  const sound = useSoundToggle();
+export function TalkView({ doneLabel = '완료하기', patterns, C, title, source, onFinish, onLeave }: { patterns: TalkPattern[]; C: TalkConfig; title: string; source: string; onFinish: (s: TalkScore) => void; onLeave: () => void; /** 단계를 끝내는 버튼: 구역이 끝나면 '완료하기', 아니면 '다음' */ doneLabel?: string }) {
   const N = Math.min(C.turns ?? 3, C.replies.length);
-  const P = patterns;
   // 일본어 대화 (상대 말이 가나 · 한자): 반응 · 다시 묻기 · 안내를 일본어로, 영어 맞춤법 고치기는 안 해요
   const ja = isJaText(C.lines[0]?.[0]);
   const R = ja ? RX.ja : RX.en;
-  const res = P.map((p) => p.re);
-  const known = [...C.lines.map((l) => l[0]), ...C.replies.flat(), ...P.map((p) => p.short)];
+  const res = patterns.map((p) => p.re);
+  const known = [...C.lines.map((l) => l[0]), ...C.replies.flat(), ...patterns.map((p) => p.short)];
+  const ask = (k: number): TalkMsg => ({ who: 1, en: C.lines[k][0], ko: C.lines[k][1] });
   const [i, setI] = useState(0);
-  const [log, setLog] = useState<Msg[]>([{ who: 1, k: 0 }]);
+  const [log, setLog] = useState<TalkMsg[]>(() => [ask(0)]);
+  const retried = useRef<Record<number, true>>({});
+  // 화면을 떠나면 기다리던 다음 말을 버려요 (나간 뒤에 말이 들리지 않게)
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const later = (ms: number, f: () => void) => timers.current.push(setTimeout(f, ms));
+  const done = i >= N;
+  const last = log[log.length - 1];
+  // 상대 말이 나오기 전(반응 → 다음 질문 사이)에는 보내지 않아요
+  const busy = !done && !(last && 'who' in last && last.who === 1);
+
+  const send = (v: string) => {
+    if (busy) return;
+    const g = gradeTalk(v, res);
+    // 약한 답: 같은 질문에서 한 번은 다시 물어요 (칭찬 없이, 다음 질문으로 안 넘어가요)
+    if (g.k === 'weak' && !retried.current[i]) {
+      retried.current[i] = true;
+      setLog((l) => [...l, { who: 0, en: v, k: i, retry: true }, { react: true, g: 'tip', why: g.why }]);
+      const more = (ja ? MORE_JA : MORE)[i % MORE.length];
+      later(800, () => setLog((l) => [...l, { who: 1, en: more[0], ko: more[1] }]));
+      return;
+    }
+    const rx: TalkMsg = g.k === 'weak' ? { react: true, g: 'tip', en: R.weak, why: '다음엔 한 문장으로 말해 봐요' } : { react: true, g: g.k === 'good' ? 'good' : 'tip', en: g.k === 'good' ? (g.pattern ? R.great : g.reason ? R.reason : R.nice) : R.ok, why: g.why };
+    const ni = i + 1;
+    if (ni < N) {
+      setLog((l) => [...l, { who: 0, en: v, k: i }, rx]);
+      setI(ni);
+      later(900, () => setLog((l) => [...l, ask(ni)]));
+    } else {
+      setLog((l) => [...l, { who: 0, en: v, k: i }]);
+      later(500, () => setI(ni));
+    }
+  };
+
+  const timeline: TalkTimelineItem[] = done
+    ? talkAnswers(log).map((m) => ({ q: C.lines[m.k ?? 0][0], parts: ja ? [{ t: m.en }] : fixSentence(m.en, known) }))
+    : [];
+
+  return (
+    <TalkScreen
+      title={title}
+      source={source}
+      partner={C.who}
+      patterns={patterns}
+      total={N}
+      answered={Math.min(i, N)}
+      done={done}
+      busy={busy}
+      log={log}
+      examples={(C.replies[i] ?? []).slice(0, 2)}
+      timeline={timeline}
+      endTitle={R.end}
+      ja={ja}
+      onSend={send}
+      onFinish={onFinish}
+      onLeave={onLeave}
+      doneLabel={doneLabel}
+      devSkip={{
+        onNext: () => {
+          const k = i + 1;
+          setI(k);
+          if (k < N) setLog((l) => [...l, ask(k)]);
+        },
+        onFinish: () => setI(N),
+      }}
+    />
+  );
+}
+
+/**
+ * 대화 화면 (대본 대화 · AI 대화가 같이 써요): 위 진행 칸 + 오늘 패턴 칩(쓰면 노랑 + 체크), 말풍선, 내 차례엔 '…' 말풍선 ·
+ * 상대가 말을 만드는 중엔 왼쪽 '…'. 아래: 말하기 · 쓰기 탭 + 전구(예시 2개 → 누르면 쓰기 칸에 채움).
+ * 끝나면 질문-대답 타임라인: 고칠 곳은 분홍 취소선 → 초록, 대답 카드마다 표현 저장(고친 문장 그대로).
+ * onSend 가 실패로 끝나면(AI 대화 서버 오류) 보낸 글을 쓰기 칸에 되돌려요.
+ */
+export function TalkScreen({
+  title,
+  source,
+  partner,
+  patterns,
+  total,
+  answered,
+  done,
+  busy,
+  log,
+  examples,
+  timeline,
+  endTitle,
+  endLine,
+  ja,
+  onSend,
+  onFinish,
+  onLeave,
+  doneLabel,
+  devSkip,
+}: {
+  title: string;
+  source: string;
+  partner: string;
+  patterns: TalkPattern[];
+  total: number;
+  answered: number;
+  done: boolean;
+  /** 상대가 다음 말을 만드는 중 — 보내기 · 말하기를 막고 왼쪽 '…' */
+  busy: boolean;
+  log: TalkMsg[];
+  examples: string[];
+  timeline: TalkTimelineItem[];
+  /** 끝 화면 머리 ('Great talk!') · 그 아래 상대 마무리 인사 */
+  endTitle: string;
+  endLine?: string | null;
+  ja: boolean;
+  onSend: (v: string) => void | Promise<void>;
+  onFinish: (s: TalkScore) => void;
+  onLeave: () => void;
+  doneLabel: string;
+  /** 개발용 넘기기 (실제 앱에서는 안 그려요) */
+  devSkip?: { onNext?: () => void; onFinish?: () => void };
+}) {
+  const { noSpeak } = useLearnPrefs();
+  const sound = useSoundToggle();
+  const res = patterns.map((p) => p.re);
   const [mode, setMode] = useState<'voice' | 'write'>(noSpeak ? 'write' : 'voice');
   const [ex, setEx] = useState(false);
   const [draft, setDraft] = useState('');
   const [quit, setQuit] = useState(false);
-  const retried = useRef<Record<number, true>>({});
   const scroll = useRef<ScrollViewInstance>(null);
   const savedList = useSavedExpressions();
-  const done = i >= N;
-  const mine = log.filter((m): m is Extract<Msg, { who: 0 }> => 'who' in m && m.who === 0 && !m.retry);
-  const used = P.map((_, k) => mine.some((m) => patternsUsed(m.en, res)[k]));
+  const mine = talkAnswers(log);
+  const used = patterns.map((_, k) => mine.some((m) => patternsUsed(m.en, res)[k]));
+  const usedN = used.filter(Boolean).length;
 
-  // 질문은 나올 때 한 번 읽어 줘요
+  // 상대가 새로 한 말은 나올 때 한 번 읽어 줘요
+  const spoken = useRef(-1);
   useEffect(() => {
-    if (done) return;
-    const t = setTimeout(() => say(C.lines[i][0], 0.95, C.who), 300);
+    const k = log.length - 1;
+    const m = log[k];
+    if (done || k <= spoken.current || !m || !('who' in m) || m.who !== 1) return;
+    spoken.current = k;
+    const t = setTimeout(() => say(m.en, 0.95, partner), 300);
     return () => clearTimeout(t);
-  }, [i, done, C]);
+  }, [log, done, partner]);
   useEffect(() => {
     const t = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
     return () => clearTimeout(t);
-  }, [log.length, ex]);
+  }, [log.length, ex, busy]);
+  // 오늘 패턴 칩이 새로 켜지면 · 대화가 끝나면 소리
+  const usedBefore = useRef(usedN);
+  useEffect(() => {
+    if (usedN > usedBefore.current) sfx('toggle');
+    usedBefore.current = usedN;
+  }, [usedN]);
+  useEffect(() => {
+    if (!done) return;
+    sfx('correct');
+    haptic('success');
+  }, [done]);
 
   const send = (raw: string) => {
     const v = raw.trim();
@@ -91,36 +224,14 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
       showToast(`${ja ? '일본어' : '영어'}로 한마디 적어 주세요`);
       return;
     }
-    const g = gradeTalk(v, res);
+    if (busy) return;
     sfx('send');
     setDraft('');
     setEx(false);
-    // 약한 답: 같은 질문에서 한 번은 다시 물어요 (칭찬 없이, 다음 질문으로 안 넘어가요)
-    if (g.k === 'weak' && !retried.current[i]) {
-      retried.current[i] = true;
-      setLog((l) => [...l, { who: 0, en: v, k: i, retry: true }, { react: true, g: 'tip', why: g.why }]);
-      const more = (ja ? MORE_JA : MORE)[i % MORE.length];
-      setTimeout(() => {
-        setLog((l) => [...l, { who: 1, say: more }]);
-        say(more[0], 0.95, C.who);
-      }, 800);
-      return;
-    }
-    const before = used;
-    const now = patternsUsed(v, res);
-    if (now.some((x, k) => x && !before[k])) sfx('toggle');
-    const rx: Msg = g.k === 'weak' ? { react: true, g: 'tip', en: R.weak, why: '다음엔 한 문장으로 말해 봐요' } : { react: true, g: g.k === 'good' ? 'good' : 'tip', en: g.k === 'good' ? (g.pattern ? R.great : g.reason ? R.reason : R.nice) : R.ok, why: g.why };
-    const ni = i + 1;
-    if (ni < N) {
-      setLog((l) => [...l, { who: 0, en: v, k: i }, rx]);
-      setI(ni);
-      setTimeout(() => setLog((l) => [...l, { who: 1, k: ni }]), 900);
-    } else {
-      sfx('correct');
-      haptic('success');
-      setLog((l) => [...l, { who: 0, en: v, k: i }]);
-      setTimeout(() => setI(ni), 500);
-    }
+    Promise.resolve(onSend(v)).catch(() => {
+      setDraft(v);
+      setMode('write');
+    });
   };
   const sendRef = useRef(send);
   useEffect(() => {
@@ -130,13 +241,13 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
 
   const head = (
     <View style={styles.head}>
-      <Avatar name={C.who} size={36} />
-      <PText style={styles.headT}>{done ? `${C.who}와 이야기를 마쳤어요` : `${C.who}와 ${N}번 이야기해요`}</PText>
+      <Avatar name={partner} size={36} />
+      <PText style={styles.headT}>{done ? `${partner}와 이야기를 마쳤어요` : `${partner}와 ${total}번 이야기해요`}</PText>
     </View>
   );
   const chips = (
     <View style={styles.pats}>
-      {P.map((p, k) => (
+      {patterns.map((p, k) => (
         <View key={`${k}-${p.short}`} style={StyleSheet.flatten([styles.chip, used[k] && styles.chipOn])}>
           {used[k] ? <CheckIcon size={12} /> : null}
           <PText style={styles.chipText} color={used[k] ? Colors.ink : Colors.inkSub}>
@@ -147,14 +258,16 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
     </View>
   );
 
-  const exs = (C.replies[i] ?? []).slice(0, 2);
+  const lastMsg = log[log.length - 1];
+  const myTurn = !busy && !!lastMsg && 'who' in lastMsg && lastMsg.who === 1;
+
   const foot = done ? (
-    <YellowButton label={doneLabel} onPress={() => onFinish({ right: used.filter(Boolean).length, total: P.length || 1 })} />
+    <YellowButton label={doneLabel} onPress={() => onFinish({ right: usedN, total: patterns.length || 1 })} />
   ) : (
     <>
       {ex && (
         <View style={styles.exs}>
-          {exs.map((x) => (
+          {examples.map((x) => (
             <Pressable
               key={x}
               onPress={() => {
@@ -172,7 +285,7 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
         </View>
       )}
       <View style={styles.hrow}>
-        <BulbButton on={ex} label="예시 보기" onPress={() => setEx((e) => !e)} />
+        <BulbButton on={ex} label="예시 보기" disabled={!examples.length} onPress={() => setEx((e) => !e)} />
       </View>
       <ModeTabs
         tabs={[
@@ -191,11 +304,11 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
         </PText>
       ) : null}
       {mode === 'voice' ? (
-        <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available} onPress={() => mic.toggle(exs.flatMap((x) => x.split(' ')))} />
+        <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available || busy} onPress={() => mic.toggle(examples.flatMap((x) => x.split(' ')))} />
       ) : (
         <View style={styles.inp}>
           <GrowInput value={draft} onChangeText={setDraft} multiline placeholder={`${ja ? '일본어' : '영어'}로 답해 보세요`} placeholderTextColor="#A39C8E" style={styles.f} maxLines={6} accessibilityLabel="내 대답" />
-          <YellowButton label="보내기" disabled={!draft.trim()} onPress={() => send(draft)} />
+          <YellowButton label="보내기" disabled={!draft.trim() || busy} onPress={() => send(draft)} />
         </View>
       )}
     </>
@@ -203,40 +316,36 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
 
   return (
     <View style={styles.flex}>
-      <StudyTop title={title} done={Math.min(i, N)} total={N} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => (done ? onLeave() : setQuit(true))} />
-      {/* 개발용 넘기기: 다음 질문으로 · 대화 끝으로 (실제 앱에서는 안 그려요) */}
-      {!done ? (
-        <DevSkip
-          onNext={() => {
-            const k = i + 1;
-            setI(k);
-            if (k < N) setLog((l) => [...l, { who: 1, k }]);
-          }}
-          onFinish={() => setI(N)}
-        />
-      ) : null}
+      <StudyTop title={title} done={Math.min(answered, total)} total={total} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => (done ? onLeave() : setQuit(true))} />
+      {!done && devSkip ? <DevSkip onNext={devSkip.onNext} onFinish={devSkip.onFinish} /> : null}
       <StudyLayout foot={foot} scrollRef={scroll}>
         {head}
         {done ? (
           <View style={styles.end}>
-            <PText style={styles.endH} color={Colors.purple}>
-              {R.end}
-            </PText>
+            <View style={styles.endHead}>
+              <PText style={styles.endH} color={Colors.purple}>
+                {endTitle}
+              </PText>
+              {endLine ? (
+                <PText style={styles.endLine} color={Colors.inkSub}>
+                  {partner} · {endLine}
+                </PText>
+              ) : null}
+            </View>
             <View style={styles.tl}>
               <View style={styles.tlLine} />
-              {mine.map((m, k) => {
-                const parts: FixPart[] = ja ? [{ t: m.en }] : fixSentence(m.en, known);
-                const fixed = parts.some((p) => p.fix);
-                const text = fixedText(parts);
+              {timeline.map((m, k) => {
+                const fixed = m.parts.some((p) => p.fix);
+                const text = fixedText(m.parts);
                 return (
                   <View key={k} style={styles.it}>
                     <View style={StyleSheet.flatten([styles.itDot, fixed && styles.itDotFx])} />
                     <PText style={styles.itQ} color={Colors.inkSub}>
-                      {C.who} · {C.lines[m.k][0]}
+                      {partner} · {m.q}
                     </PText>
                     <View style={styles.itA}>
                       <PText style={styles.itAText}>
-                        <TalkText parts={parts} patterns={res} fix />
+                        <TalkText parts={m.parts} patterns={res} fix />
                       </PText>
                       <View style={styles.itMk}>
                         <MarkButton saved={savedList.some((x) => x.en === text)} onPress={() => saveExpressionToggle({ en: text, ko: fixed ? '내가 고친 문장' : '내가 한 말', fixed: fixed ? text : undefined, source })} />
@@ -261,15 +370,7 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
                     <TalkFeedback key={k} better={[m.en, m.why].filter(Boolean).join(' · ')} />
                   )
                 ) : m.who === 1 ? (
-                  <GuestMsg
-                    key={k}
-                    who={C.who}
-                    en={(m.say ?? C.lines[m.k ?? 0])[0]}
-                    ko={(m.say ?? C.lines[m.k ?? 0])[1]}
-                    soundOff={sound.soundOff}
-                    onSay={() => say((m.say ?? C.lines[m.k ?? 0])[0], 0.95, C.who)}
-                    fresh={k === log.length - 1}
-                  />
+                  <GuestMsg key={k} who={partner} en={m.en} ko={m.ko} soundOff={sound.soundOff} onSay={() => say(m.en, 0.95, partner)} fresh={k === log.length - 1} />
                 ) : (
                   <MyMsg key={k} fresh={k === log.length - 1}>
                     <PText style={styles.meText} color={Colors.white}>
@@ -278,7 +379,7 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
                   </MyMsg>
                 ),
               )}
-              <Waiting />
+              {myTurn ? <Waiting /> : <PartnerTyping who={partner} />}
             </View>
           </>
         )}
@@ -327,7 +428,11 @@ function TalkText({ parts, patterns, fix = false, color = Colors.ink }: { parts:
         if (p.fix && fix)
           return (
             <PText key={k} color={color}>
-              <PText style={styles.x}>{p.t}</PText>{' '}
+              {p.t ? (
+                <>
+                  <PText style={styles.x}>{p.t}</PText>{' '}
+                </>
+              ) : null}
               <PText style={styles.o}>{p.fix}</PText>
             </PText>
           );
@@ -346,18 +451,31 @@ function TalkText({ parts, patterns, fix = false, color = Colors.ink }: { parts:
   );
 }
 
-/** 내 차례: 연노랑 '…' 말풍선(점이 물결) + 통통 뛰는 팔로 (모든 레벨 AI 대화에서 같이 써요) */
 /** 내 차례 '…' 말풍선 (사용자 결정 2026-11-29: 옆 팔로로 없이 말풍선만) */
 export function Waiting() {
   return (
     <View style={styles.wait} accessibilityLabel="내 차례">
       <View style={styles.waitBub}>
-        {[0, 150, 300].map((d) => (
-          <Dot key={d} delay={d} />
-        ))}
+        <Dots />
       </View>
     </View>
   );
+}
+
+/** 상대가 말을 만드는 중: 왼쪽 얼굴 + 흰 '…' 말풍선 */
+function PartnerTyping({ who }: { who: string }) {
+  return (
+    <View style={styles.typing} accessibilityLabel={`${who}가 말하는 중`}>
+      <Avatar name={who} size={40} />
+      <View style={styles.typingBub}>
+        <Dots />
+      </View>
+    </View>
+  );
+}
+
+function Dots(): ReactNode {
+  return [0, 150, 300].map((d) => <Dot key={d} delay={d} />);
 }
 function Dot({ delay }: { delay: number }) {
   const still = useReducedMotion();
@@ -384,14 +502,11 @@ const styles = StyleSheet.create({
   mark: { backgroundColor: Colors.yellow, color: Colors.ink },
   x: { color: '#C2416B', textDecorationLine: 'line-through' },
   o: { color: '#2E8B57', fontFamily: Font.body900, backgroundColor: '#E3F5EA' },
-  react: { alignSelf: 'flex-start', marginLeft: 44, gap: 1, paddingVertical: 6, paddingHorizontal: 11, borderRadius: 12 },
-  reactGood: { backgroundColor: '#EAF6E7' },
-  reactTip: { backgroundColor: '#F4F0E6' },
-  reactB: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
-  reactS: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
   wait: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'flex-end', gap: 4, marginRight: -4 },
   waitBub: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingHorizontal: 15, borderRadius: 20, borderBottomRightRadius: 6, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 5, backgroundColor: '#FFF6BF' },
   waitDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.ink },
+  typing: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  typingBub: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingHorizontal: 15, borderRadius: 20, borderBottomLeftRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   hrow: { flexDirection: 'row', justifyContent: 'flex-end' },
   exs: { gap: 6 },
   ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: '#F0E3A6', backgroundColor: '#FFF9D6' },
@@ -400,7 +515,9 @@ const styles = StyleSheet.create({
   f: { ...ANSWER_FIELD, maxHeight: 160 },
   problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
   end: { marginTop: 14, marginBottom: 22, gap: 14 },
+  endHead: { gap: 4 },
   endH: { fontFamily: Font.display, fontSize: 22, lineHeight: 28 },
+  endLine: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
   tl: { paddingLeft: 26, gap: 14 },
   tlLine: { position: 'absolute', left: 9, top: 6, bottom: 6, width: 2.5, borderRadius: 2, backgroundColor: '#DCD3F2' },
   it: {},

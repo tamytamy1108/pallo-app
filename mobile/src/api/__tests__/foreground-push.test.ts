@@ -16,6 +16,7 @@ describe('푸시 → 배너', () => {
   it.each([
     ['USER_INQUIRY', 'q1', '/me/support'],
     ['EVENT_PROPOSAL', 'p1', '/event'],
+    ['HANGOUT_JOIN_REQUEST', undefined, '/meet/requests'],
     ['DEFERRAL_REQUEST', 'd1', '/notifications'],
     ['BRANCH_TRANSFER_REQUEST', 't1', '/notifications'],
     ['PROS_NOTE', undefined, '/me/notes'],
@@ -26,6 +27,12 @@ describe('푸시 → 배너', () => {
     const data: Record<string, string> = { type };
     if (referenceId) data.referenceId = referenceId;
     expect(pushToBanner({ notification: { title: '알림' }, data })?.href).toBe(href);
+  });
+
+  it('번개: 신청 도착은 참여 신청 관리(그 번개를 맨 위에), 결과는 그 번개 상세로', () => {
+    expect(pushToBanner({ notification: { title: '번개 참여 신청이 왔어요' }, data: { type: 'HANGOUT_JOIN_REQUEST', referenceId: 'h1' } })?.href).toBe('/meet/requests?id=h1');
+    expect(pushToBanner({ notification: { title: '번개 참여가 확정됐어요' }, data: { type: 'HANGOUT', referenceId: 'h1' } })?.href).toBe('/meet/h1');
+    expect(pushToBanner({ notification: { title: '번개 참여가 확정됐어요' }, data: { type: 'HANGOUT' } })?.href).toBeUndefined();
   });
 
   it('종류가 없거나 모르는 종류면 갈 화면 없음 — 누르면 닫히기만', () => {

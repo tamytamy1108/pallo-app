@@ -6,7 +6,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { apiErrorMessage, isNotFound } from '@/api/errors';
+import { lessonContentId } from '@/api/learn';
 import { patternLessonQuery } from '@/api/queries';
+import { AiTalkView } from '@/components/lesson/ai-talk-view';
 import { DevSkip } from '@/components/dev-skip';
 import { Celebrate } from '@/components/lesson/celebrate';
 import { ChalView } from '@/components/lesson/chal-view';
@@ -26,7 +28,7 @@ import { ChapterGate } from '@/components/common/member-lock';
 /**
  * 레슨 화면 (프로토타입 #lesson 진행기 · #study 단계 화면). 주소: /lesson/[step]?lv=1&unit=1
  * - 예습(오늘의 패턴 · 대화문 · Bank)은 한 화면에 한 문제 진행기
- * - 본학습 · 복습(상황 활동 · My Story · AI 프리토킹 · 스피킹 퀴즈 · 챌린지)은 단계 화면 → 끝에 진행기로 이어지기도 해요
+ * - 본학습 · 복습(상황 활동 · My Story · AI 프리토킹(서버 AI) · 스피킹 퀴즈 · 챌린지)은 단계 화면 → 끝에 진행기로 이어지기도 해요
  * - 다 끝내면 완료(축하) 화면. resume=resume|restart: 앞 화면(과 화면 팝업)에서 이미 고른 경우
  * 과 콘텐츠는 18 `GET /lessons/:id` (id = '레벨-과') 로 받아요. 같은 과의 다른 단계로 가면 받아 둔 값을 그대로 써요.
  */
@@ -97,7 +99,20 @@ function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?
     // Lv.2 상황 역할극: 같은 대화 화면에 교재 상황 대사 · 추천 답 (프로토타입은 미션 대화 renderChat)
     body = <TalkView patterns={D.patterns} C={{ who: D.act.who, lines: D.act.lines, replies: D.act.replies }} title={D.actTitle} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
   } else if (step.id === 'talk') {
-    body = <TalkView patterns={D.patterns} C={D.talk} title={stepTitle(step, D)} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
+    // AI 프리토킹: 서버 AI 와 대화 (한 과 하루 3번). 교재 대본은 주제를 알려 주는 예시 질문으로만 보내요
+    body = (
+      <AiTalkView
+        lessonId={lessonContentId(D.lv, D.unit)}
+        who={D.talk.who}
+        sampleQuestions={D.talk.lines.slice(0, 8).map((l) => l[0])}
+        patterns={D.patterns}
+        title={stepTitle(step, D)}
+        source={source}
+        onFinish={(s) => finish(s)}
+        onLeave={leaveLesson}
+        doneLabel={doneLabel}
+      />
+    );
   } else if (step.id === 'story') {
     body = <StoryView D={D} skey={`${skey}:story`} onParagraph={(para) => setTail({ kick: 'My Story', tasks: storyTasks(para) })} onLeave={leaveLesson} />;
   } else if (step.id === 'chal') {

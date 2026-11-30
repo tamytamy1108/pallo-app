@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { CommentsSheet, type Comment } from '@/components/common/comments-sheet';
@@ -6,22 +6,24 @@ import { guardMember } from '@/components/common/trial-guide';
 import { areaLine } from '@/components/meet/area';
 import { DetailFrame } from '@/components/meet/detail/detail-frame';
 import { CopyBtn, Desc, DSec, HostRow, InfoRow, InfoRows, infoStyles, JoinRequestSection, MainBtn, MemberSection, SafetyNote, SaveBtn } from '@/components/meet/detail/detail-parts';
-import { AskSheet, JoinSheet } from '@/components/meet/detail/sheets';
+import { AskSheet, DoneSheet, JoinSheet } from '@/components/meet/detail/sheets';
+import { notifyAskResult } from '@/components/meet/ask-noti';
 import { Bolt } from '@/components/meet/icons';
 import { Pressable } from '@/components/ui/pressable';
 import { approveMyAsk, askJoin, decideReq, leaveMeet, rejectMyAsk, setText, toggleIn, updateMyMeet, useMeetStore } from '@/components/meet/meet-store';
 import { askClosed, askDeadline, deadlineText, MAX_REJECTS, meetStart, rejectPhrase } from '@/components/meet/join-rules';
 import { RejectSheet } from '@/components/meet/detail/reject-sheet';
-import { hostName, membersOf, type Member } from '@/components/meet/model';
+import { hostName, membersOf, reqMembers } from '@/components/meet/model';
 import { HangoutDetailView } from '@/components/meet/detail/hangout-detail';
 import { useMeetDetail } from '@/api/use-meet-lounge';
 import { CapBar } from '@/components/meet/parts';
+import { runAfterSheetClose } from '@/components/ui/sheet';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { C, DESC, dday, isPast, MEMBER_POOL, MEMBERS, MONTHS, capFull, capText, type Meet } from '@/data/meet';
+import { DESC, dday, isPast, MONTHS, capFull, capText, type Meet } from '@/data/meet';
 import { devClubRole } from '@/lib/dev-profile';
 import { sfx } from '@/lib/feedback';
 import { seeAt, SEE } from '@/lib/see';
@@ -64,6 +66,8 @@ function DeviceMeetDetail({ m }: { m: Meet }) {
   const vac = useMeetStore((s) => !!s.vac[id]);
   const myHi = useMeetStore((s) => s.mhi[id] ?? '');
   const [join, setJoin] = useState(false);
+  // 신청한 뒤 '신청되었어요!' 팝업 (결과는 알림함으로 와요)
+  const [askedPop, setAskedPop] = useState(false);
   const [cancel, setCancel] = useState(false);
   // 모집 닫기 확인 (닫으면 되돌릴 수 없어요)
   const [closeAsk, setCloseAsk] = useState(false);
@@ -93,10 +97,7 @@ function DeviceMeetDetail({ m }: { m: Meet }) {
   const rejected = !joined && !asked && !!rej;
   const canReapply = !rej || rej.n < MAX_REJECTS;
   const askShut = askClosed(start, now);
-  const reqs: Member[] = reqNames.map((n) => {
-    const seed = [...MEMBERS, ...MEMBER_POOL].find(([x]) => x === n);
-    return { n, c: seed?.[1] ?? C.sky, b: seed?.[2] ?? m.br, t: '참여 신청', hi: '' };
-  });
+  const reqs = reqMembers(reqNames, m.br);
 
   const main = past ? (
     <MainBtn label="후기 보기" variant="wh" onPress={() => setReviews(true)} />
@@ -196,6 +197,7 @@ function DeviceMeetDetail({ m }: { m: Meet }) {
         {mine && !past ? (
           <JoinRequestSection
             members={reqs}
+            onManage={() => router.push({ pathname: '/meet/requests', params: { id: m.id } })}
             onDecide={(n, ok) => {
               if (!ok) return setRejectFor(n);
               decideReq(m.id, n, true);
@@ -219,7 +221,13 @@ function DeviceMeetDetail({ m }: { m: Meet }) {
         <SafetyNote />
         {__DEV__ && asked ? (
           <>
-            <Pressable onPress={() => approveMyAsk(m.id)} accessibilityRole="button" style={{ alignSelf: 'center', padding: 8 }}>
+            <Pressable
+              onPress={() => {
+                approveMyAsk(m.id);
+                notifyAskResult(m, { ok: true });
+              }}
+              accessibilityRole="button"
+              style={{ alignSelf: 'center', padding: 8 }}>
               <PText style={infoStyles.sub}>개발용 · 호스트가 수락한 것처럼 보기</PText>
             </Pressable>
             <Pressable onPress={() => rejectMyAsk(m.id, 'SCHEDULE', m.title)} accessibilityRole="button" style={{ alignSelf: 'center', padding: 8 }}>
@@ -238,7 +246,22 @@ function DeviceMeetDetail({ m }: { m: Meet }) {
           setJoin(false);
           askJoin(m.id);
           sfx('save');
-          showToast('참여를 신청했어요 · 호스트가 수락하면 알려 드려요');
+          // 신청 시트가 다 내려간 뒤에 열어요 (아이폰은 내려가는 중에 다른 시트를 못 띄워요)
+          runAfterSheetClose(() => setAskedPop(true));
+        }}
+      />
+      <DoneSheet
+        open={askedPop}
+        onClose={() => setAskedPop(false)}
+        label="참여 신청 완료"
+        title="신청되었어요!"
+        desc={`호스트가 수락하거나 거절하면 알림으로 알려 드려요. ${deadlineText(deadline)}까지 답이 없으면 신청이 끝나요.`}
+        button="확인"
+        onMain={() => setAskedPop(false)}
+        skip="알림함 보기"
+        onSkip={() => {
+          setAskedPop(false);
+          router.push('/notifications');
         }}
       />
       <AskSheet

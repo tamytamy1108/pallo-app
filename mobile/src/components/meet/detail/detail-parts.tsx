@@ -230,12 +230,17 @@ export function MemberSection({ title, members, club, ended, onHi, onHiDel }: { 
  * 참여 신청 (번개 호스트만 · 승인제). 한 줄 = 신청한 사람 + [수락][거절].
  * 수락하면 '함께하는 멤버'로 들어가고 그 사람에게 장소 · 주소가 보여요. 맞는 API: GET · POST /hangouts/{id}/join-requests
  */
-export function JoinRequestSection({ members, onDecide }: { members: Member[]; onDecide: (name: string, ok: boolean) => void }) {
+export function JoinRequestSection({ members, onDecide, title = true, onManage }: { members: Member[]; onDecide: (name: string, ok: boolean) => void; title?: boolean; onManage?: () => void }) {
   if (!members.length) return null;
   return (
     <>
-      <DSec>참여 신청 {members.length}명</DSec>
-      <PText style={styles.hi0}>수락하면 이 사람에게 장소와 주소가 보여요. 24시간 안에(모임 3시간 전까지) 답하지 않으면 신청이 자동으로 끝나요. 거절할 땐 사유를 골라요.</PText>
+      {title ? <DSec>참여 신청 {members.length}명</DSec> : null}
+      <PText style={styles.hi0}>수락하면 이 사람에게 장소와 주소가 보여요. 24시간 안에(모임 3시간 전까지) 답하지 않으면 신청이 자동으로 끝나요. 거절할 땐 사유를 고르고 이유를 적어요.</PText>
+      {onManage ? (
+        <Pressable onPress={onManage} accessibilityRole="link" hitSlop={6} style={styles.reqMore}>
+          <PText style={styles.reqMoreT}>참여 신청 관리 페이지에서 보기 ›</PText>
+        </Pressable>
+      ) : null}
       <View>
         {members.map((m, i) => (
           <MemberRow
@@ -292,6 +297,8 @@ export function MainBtn({ label, variant = 'y', onPress, grow = true }: { label:
 }
 
 const styles = StyleSheet.create({
+  reqMore: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', marginTop: 2 },
+  reqMoreT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.purple },
   reqAct: { flexDirection: 'row', gap: 6, marginTop: 8 },
   rows: { marginTop: 14, paddingVertical: 2, paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 11 },

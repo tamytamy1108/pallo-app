@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { DAY_CODES, type ChallengeSummary, type ChallengeVerifyCycle, type DayOfWeekCode } from '@/api/challenges';
+import { type ChallengeSummary, type ChallengeVerifyCycle } from '@/api/challenges';
 import { apiErrorMessage } from '@/api/errors';
 import { useJoinChallenge, useSetChallengeSaved } from '@/api/use-challenge-lounge';
 import { guardMember } from '@/components/common/trial-guide';
@@ -13,7 +13,6 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { PICK_DAYS } from '@/data/challenge';
 import { sfx } from '@/lib/feedback';
 import { seeAt, SEE } from '@/lib/see';
 
@@ -68,10 +67,10 @@ function ServerSaveHeart({ c }: { c: ChallengeSummary }) {
   );
 }
 
-export const CYCLE: Record<ChallengeVerifyCycle, string> = { DAILY: '매일', THREE_PER_WEEK: '주 3회', WEEKLY: '주 1회', WEEKDAYS: '정한 요일' };
-/** 인증 주기 글자 — 요일을 정한 챌린지는 '주 3회 · 월·수·금' (요일은 상세 응답의 verifyDays) */
-export const cycleText = (cycle: ChallengeVerifyCycle, days: DayOfWeekCode[] = []) =>
-  cycle === 'WEEKDAYS' && days.length ? `주 ${days.length}회 · ${days.map((d) => PICK_DAYS[DAY_CODES.indexOf(d)]).join('·')}` : CYCLE[cycle];
+export const CYCLE: Record<ChallengeVerifyCycle, string> = { DAILY: '매일', THREE_PER_WEEK: '주 3회', WEEKLY: '주 1회', PER_WEEK: '주 몇 회' };
+/** 인증 주기 글자 — 주 N회 챌린지는 '주 3회' (N 은 상세 응답의 verifyTimesPerWeek) */
+export const cycleText = (cycle: ChallengeVerifyCycle, timesPerWeek: number | null = null) =>
+  cycle === 'PER_WEEK' && timesPerWeek ? `주 ${timesPerWeek}회` : CYCLE[cycle];
 /** '2026-12-01' → '12.1' */
 export const md = (ymd: string) => ymd.slice(5).split('-').map(Number).join('.');
 

@@ -1,5 +1,6 @@
 /**
- * 라운지 탭 '새 글' 배지 — `GET /lounge/unread-counts` (docs/api/openapi.yaml · x-status new, 백엔드 아직 없음).
+ * 라운지 탭 '새 글' 배지 — `GET /lounge/unread-counts` (백엔드 MobileLoungeUnreadCountsV2Controller).
+ * 세는 것: 커뮤니티=새 글 · 챌린지=새로 열린(승인된) 챌린지 · 번개·동아리=새 번개 + 새로 열린 동아리 (내 것 빼고).
  *
  * 탭마다 '마지막으로 본 때'는 기기가 갖고 있다가 보내요. 서버는 그때 뒤로 올라온 수만 세요 (서버에 저장하는 것 없음).
  * 보낸 시각은 서버 시계 기준이에요 — 응답의 serverTime 으로 기기 시계 차이를 맞춰서 저장해요 (api/use-lounge-new-counts.ts).

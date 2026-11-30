@@ -76,7 +76,7 @@ export type MyGatheringItem = {
 
 export type MyMeets = { clubs: MyClubItem[]; meetups: MyGatheringItem[]; events: MyGatheringItem[] };
 
-export type ChallengeVerifyCycle = 'DAILY' | 'THREE_PER_WEEK' | 'WEEKLY' | 'WEEKDAYS';
+export type ChallengeVerifyCycle = 'DAILY' | 'THREE_PER_WEEK' | 'WEEKLY' | 'PER_WEEK';
 
 export type SavedChallengeItem = {
   id: string;

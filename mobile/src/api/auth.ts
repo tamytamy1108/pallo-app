@@ -1,5 +1,5 @@
 /**
- * 인증 API (api-inventory 1 · 2 + 추가 A15 로그아웃).
+ * 인증 API (api-inventory 1 · 2). 로그아웃 기능은 두지 않아요 (2026-12-01) — 기기 토큰 지우기(leaveOnDevice)만.
  * 카카오는 두 갈래예요 — 폰은 카카오 SDK 가 준 토큰(`loginWithKakaoToken`), 웹 미리보기는 카카오 웹 로그인이 준
  * 인가 코드(`loginWithKakaoCode`, 콜백 화면). 같은 사람이면 서버에서 같은 계정이에요. 시작은 api/kakao-login.ts.
  * 로그인에 성공하면 토큰만 저장해요. 그다음은 로그인 상태(api/session.tsx)가 /me 를 받아 가입 과정 · 홈으로 보내요.
@@ -143,18 +143,25 @@ export async function signUpWithEmail(input: SignupInput): Promise<LoginResponse
   return res;
 }
 
+/** POST /auth/email-login — 이메일 + 비밀번호 로그인. 틀리면 400(invalid_credentials) — 가입 여부는 알려주지 않아요 */
+export async function loginWithEmail(input: { email: string; password: string }): Promise<LoginResponse> {
+  const res = apiConfig.useMock
+    ? await mock('emailLogin', () => {
+        // 가짜 서버: 비밀번호 'wrong1234' 는 틀린 것으로 봐요 (틀림 화면 확인용)
+        if (input.password === 'wrong1234') throw new ApiError({ kind: 'client', status: 400, code: 'invalid_credentials', message: '이메일 또는 비밀번호가 올바르지 않습니다.' });
+        return { accessToken: 'mock-email', refreshToken: 'mock-refresh' };
+      })
+    : await http.post<LoginResponse>('/auth/email-login', input);
+  keepTokens(res);
+  return res;
+}
+
 /**
- * A15 POST /auth/logout — 서버에 알리고 기기 토큰을 지워요. 캐시 비우기 · 첫 화면으로 가기는 로그인 상태(api/session.tsx)가 해요.
- * 서버 알림이 실패해도(인터넷 · 서버 · 아직 없는 API) 기기에서는 로그아웃된 거라 던지지 않아요 — 경고 로그만 남겨요.
+ * 이 기기에서 나가기 — 푸시 토큰을 해제하고 기기 로그인 토큰을 지워요. 캐시 비우기 · 첫 화면으로 가기는 로그인 상태(api/session.tsx)가 해요.
+ * 설정의 '로그아웃' 기능은 두지 않기로 했어요 (2026-12-01 · 서버 로그아웃 API 없음). 탈퇴를 끝냈을 때 · 가입 과정을 처음에서 나갈 때만 써요.
  */
 export async function logout(): Promise<void> {
-  // 이 기기 푸시 토큰을 먼저 지워요 — 로그인 토큰이 있어야 보낼 수 있어요. 실패해도 로그아웃은 그대로 (던지지 않아요)
+  // 이 기기 푸시 토큰을 먼저 지워요 — 로그인 토큰이 있어야 보낼 수 있어요. 실패해도 나가기는 그대로 (던지지 않아요)
   await unregisterThisDevice();
-  try {
-    if (!apiConfig.useMock) await http.post('/auth/logout');
-  } catch (e) {
-    console.warn('[auth] 서버 로그아웃 알림 실패 (기기 토큰은 지워요)', e);
-  } finally {
-    tokenStorage.clear();
-  }
+  tokenStorage.clear();
 }

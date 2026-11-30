@@ -5,7 +5,7 @@
 import { minuteOfTime, nowDate } from '@/components/home/attendance';
 import { countDeviceUnread } from '@/components/home/noti-state';
 import { MY_TEAMS, teamWeekdays } from '@/data/account';
-import { LANGS, LAUNCH_POPUPS, LOUNGE_HIGHLIGHTS, type LaunchPopup, type LoungeHighlight } from '@/data/home';
+import { LANGS, LAUNCH_POPUPS, type LaunchPopup } from '@/data/home';
 import { NOTICE_DETAILS, NOTICES, type Notice, type NoticeDetail } from '@/data/mock';
 
 import { http, type Page, type PageParams } from './client';
@@ -203,9 +203,57 @@ export function fetchUnreadNotificationCount({ signal }: Opts = {}): Promise<Unr
 
 /* ───────── 라운지 미리보기 · 시작 팝업 ───────── */
 
-/** 15 GET /lounge/highlights */
-export function fetchLoungeHighlights({ signal }: Opts = {}): Promise<LoungeHighlight[]> {
-  if (apiConfig.useMock) return mock('loungeHighlights', () => LOUNGE_HIGHLIGHTS);
+/* ───────── 라운지 미리보기 (백엔드 MobileLoungeHighlightsV2Controller) ───────── */
+
+export type LoungeChannel = 'COMMUNITY' | 'CHALLENGE' | 'HANGOUT';
+
+/** 미리보기 카드 한 장 (백엔드 LoungeHighlightResponse) — 채널마다 없는 칸은 null */
+export type LoungeHighlightItem = {
+  channel: LoungeChannel;
+  /** 채널 안의 id (글 · 챌린지 · 번개) */
+  id: string;
+  /** 글 본문 · 챌린지 제목 · 번개 제목 */
+  text: string;
+  /** 글쓴이 · 번개 호스트 — 챌린지는 null */
+  whoCode: string | null;
+  whoName: string | null;
+  /** 글 · 번개 지점 — 챌린지는 null */
+  branchName: string | null;
+  /** 글 쓴 시각 (UTC ISO) — 글만 */
+  createdAt: string | null;
+  /** 하트 수 — 글만 */
+  likeCount: number | null;
+  /** 대표 사진 주소 — 없으면 null */
+  imagePath: string | null;
+  photoCount: number;
+  /** 챌린지 분류 이름 — 챌린지만 */
+  tag: string | null;
+  /** 챌린지 · 번개 참여 인원 */
+  participantCount: number | null;
+  /** 번개 날짜 (YYYY-MM-DD) · 시각 (HH:mm:ss) — 번개만 */
+  meetDate: string | null;
+  meetTime: string | null;
+};
+
+const HL_NONE = { whoCode: null, whoName: null, branchName: null, createdAt: null, likeCount: null, imagePath: null, photoCount: 0, tag: null, participantCount: null, meetDate: null, meetTime: null };
+
+/** 가짜 서버: 서버와 같은 순서(글 → 챌린지 → 번개 → 글 → 번개) · 시각은 지금 기준 */
+function mockLoungeHighlights(now = Date.now()): LoungeHighlightItem[] {
+  const ago = (min: number) => new Date(now - min * 60_000).toISOString();
+  // KST 날짜 (YYYY-MM-DD) — 가짜 서버라 간단히
+  const day = (d: number) => new Date(now + 9 * 3_600_000 + d * 86_400_000).toISOString().slice(0, 10);
+  return [
+    { ...HL_NONE, channel: 'COMMUNITY', id: 'p1', text: '이번 주 세션 주제는 주말 이야기! 다들 20분 동안 주말 얘기만 했어요', whoCode: '하나', whoName: '하나', branchName: '영등포', createdAt: ago(10), likeCount: 128, photoCount: 4 },
+    { ...HL_NONE, channel: 'CHALLENGE', id: 'c5', text: '아침 7시 기상', tag: '생활', participantCount: 128 },
+    { ...HL_NONE, channel: 'HANGOUT', id: 'm1', text: '퇴근 후 영어 맥주 번개', whoCode: '하나', whoName: '하나', branchName: '영등포', participantCount: 4, meetDate: day(2), meetTime: '20:00:00' },
+    { ...HL_NONE, channel: 'COMMUNITY', id: 'p2', text: '세션에서 연습한 표현, 후쿠오카에서 진짜 열 번은 썼어요.', whoCode: 'Leo', whoName: 'Leo', branchName: '연신내', createdAt: ago(60 * 26), likeCount: 342, photoCount: 3 },
+    { ...HL_NONE, channel: 'HANGOUT', id: 'm9', text: '홍대 이자카야 번개', whoCode: '소라', whoName: '소라', branchName: '가산', participantCount: 6, meetDate: day(5), meetTime: '19:30:00' },
+  ];
+}
+
+/** GET /lounge/highlights — 홈 라운지 미리보기 (커뮤니티 인기 글 · 인기 챌린지 · 모집 중 번개를 서버가 골라 섞어요) */
+export function fetchLoungeHighlights({ signal }: Opts = {}): Promise<LoungeHighlightItem[]> {
+  if (apiConfig.useMock) return mock('loungeHighlights', () => mockLoungeHighlights());
   return http.get('/lounge/highlights', { signal });
 }
 
@@ -218,13 +266,13 @@ export function fetchLaunchPopups({ signal }: Opts = {}): Promise<LaunchPopup[]>
 /* ───────── 함께 가자 · 퀘스트 성공 알리기 (추가 제안 · docs/frontend/api-additions.md) ───────── */
 
 /** 사전 출석한 수업에 팔로우한 멤버를 불러요 → 받는 사람마다 푸시 + 알림함 '○○님이 오늘 19:30 영어 세션에 가요' (백엔드 아직 없음) */
-export function sendSessionInvite({ courseId, date, names }: { courseId: string; date: string; names: string[] }): Promise<{ sent: number }> {
+export function sendSessionInvite({ courseId, date, codes }: { courseId: string; date: string; codes: string[] }): Promise<{ sent: number }> {
   if (apiConfig.useMock)
     return mock('sessionInvite', () => {
-      if (__DEV__) console.info('[mock] POST /me/courses/:id/invites', { courseId, date, names });
-      return { sent: names.length };
+      if (__DEV__) console.info('[mock] POST /me/courses/:id/invites', { courseId, date, codes });
+      return { sent: codes.length };
     });
-  return http.post(`/me/courses/${encodeURIComponent(courseId)}/invites`, { date, memberNames: names });
+  return http.post(`/me/courses/${encodeURIComponent(courseId)}/invites`, { date, memberCodes: codes });
 }
 
 /** 퀘스트(레슨 단계 · 상황 장면) 성공 → 서버가 내 팔로워에게 알려요 (설정 shareProgress · 서버가 묶어 보내기). 보내고 잊어요 */

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -6,7 +6,8 @@ import { PanResponder, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
-import { loungeHighlightsQuery } from '@/api/queries';
+import { useLoungeHighlights } from '@/api/use-lounge-highlights';
+import { Face } from '@/components/lounge/face';
 import { PIC_BG, PostArt } from '@/components/lounge/pics';
 import { Pressable } from '@/components/ui/pressable';
 import { Raised } from '@/components/ui/raised';
@@ -18,7 +19,6 @@ import { LANG_CHIP, type LoungeHighlight, type Poster } from '@/data/home';
 import { EASE, useStill } from '@/lib/motion';
 
 import { ARROW_PATH, LineIcon } from './icons';
-import { MemberFace } from './member-face';
 
 const GAP = 12;
 const ROTATE_MS = 2500;
@@ -27,10 +27,10 @@ const ROTATE_MS = 2500;
  * 홈 라운지 미리보기 (프로토타입 .azit-feed · afItems · setAzit).
  * 내 지점 · 해외살이 · 동아리 인기 글이 2.5초마다 넘어가는 순환 슬라이드. 가운데 카드 78% · 양옆은 작고 흐리게.
  * 손으로 밀기 · 옆 카드 누르기 · 아래 점 누르기로도 넘어가고, 가운데 카드를 누르면 그 글(상세)로 가요.
- * 데이터: 15 GET /lounge/highlights. 받기 전 · 실패 · 0개면 칸을 그리지 않아요.
+ * 데이터: GET /lounge/highlights (커뮤니티 인기 글 · 인기 챌린지 · 모집 중 번개를 서버가 골라 섞어요). 받기 전 · 실패 · 0개면 칸을 그리지 않아요.
  */
 export function LoungePreview() {
-  const { data } = useQuery(loungeHighlightsQuery());
+  const { data } = useLoungeHighlights();
   if (!data?.length) return null;
   return <LoungeSlides items={data} />;
 }
@@ -181,16 +181,18 @@ function SlideCard({ item, d, w, cardW, still, onLayout, onPress }: { item: Loun
           )}
           <View style={styles.body}>
             <View style={styles.who}>
-              <MemberFace size={28} bg={item.face.bg} body={item.face.body} />
+              {!!item.whoCode && <Face name={item.who} size={28} />}
               <PText style={styles.whoName}>{item.who}</PText>
               <PText style={styles.whoTime} color={Colors.inkSub}>
                 · {item.time}
               </PText>
             </View>
             <View style={styles.hostRow}>
-              <View style={StyleSheet.flatten([styles.chip, styles.chipBranch])}>
-                <PText style={styles.chipBranchText}>{item.branch}</PText>
-              </View>
+              {!!item.branch && (
+                <View style={StyleSheet.flatten([styles.chip, styles.chipBranch])}>
+                  <PText style={styles.chipBranchText}>{item.branch}</PText>
+                </View>
+              )}
               {item.langs.map((l) => (
                 <View key={l} style={StyleSheet.flatten([styles.chip, { backgroundColor: LANG_CHIP[l] ?? Colors.ink }])}>
                   <PText style={styles.chipText} color={Colors.white}>
@@ -230,6 +232,14 @@ function SlideCard({ item, d, w, cardW, still, onLayout, onPress }: { item: Loun
 const G160 = { start: { x: 0.33, y: 0 }, end: { x: 0.67, y: 1 } };
 
 function PosterArt({ poster }: { poster: Poster }) {
+  // 올린 사진 (글 첫 장 · 챌린지 썸네일 · 번개 포스터)
+  if (poster.kind === 'photo') {
+    return (
+      <View style={styles.ph}>
+        <Image source={{ uri: poster.uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
+      </View>
+    );
+  }
   // 사진 글(할로윈 · 라멘)은 라운지 글 상세와 같은 그림 · 글꼴로 (components/lounge/pics PostArt)
   if (poster.kind === 'party' || poster.kind === 'ramen') {
     return (

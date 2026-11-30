@@ -27,6 +27,10 @@ import { getMe } from '@/state/me';
 import { getLastStep } from '@/state/progress';
 import { lessonBase } from '@/components/library/open-step';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
+import type { NotiIcon } from '@/data/home';
+import { LgIcon } from '@/components/common/icons';
+import { HeartPop } from '@/components/ui/heart-pop';
+import { toggleNotiLike, useNotiLiked } from '@/state/noti-like';
 
 /**
  * 알림함 (프로토타입 notiHTML · .nt-tabs · .nt-row) — GET /me/notifications (api/use-notifications.ts).
@@ -40,6 +44,18 @@ const MEMBER_HREFS: [string, Feature, string][] = [
   ['/me/study', 'myStudy', '내 스터디를 보려면'],
   ['/me/change', 'myStudy', '연기 · 변경을 신청하려면'],
 ];
+
+/** 알림 종류(아이콘)마다 동그라미 색 — 한눈에 무슨 알림인지 보이게 (마이 지점 바로가기 동그라미와 같은 진하기 · 2026-11-28 정함) */
+const ICON_BG: Record<NotiIcon, string> = {
+  tack: Colors.yellow, // 공지
+  book: '#BFD8F7', // 학습 · 세션
+  flame: '#FFD3BD', // 챌린지 · 연속
+  pen: '#D9CCF2', // 프로 노트 · 글
+  bolt: '#F7C6D4', // 번개
+  flag: '#BFE6CC', // 이벤트 · 시즌 보상
+  cal: '#C9D6F2', // 일정
+  plane: '#B8E6EF', // 해외 동행
+};
 
 /** 내가 마지막으로 연 단계 (없으면 홈 스터디 맵) — 친구 퀘스트 알림의 [나도 이어서 하기] */
 function myLastHref() {
@@ -152,7 +168,7 @@ function Row({ n, onPress }: { n: NotiRowView; onPress: () => void }) {
       ) : n.badge ? (
         <LinkBadge kind={n.badge} />
       ) : (
-        <View style={styles.ic}>
+        <View style={StyleSheet.flatten([styles.ic, { backgroundColor: ICON_BG[n.icon] }])}>
           <LineIcon d={ICON_PATH[n.icon]} size={18} />
         </View>
       )}
@@ -166,13 +182,41 @@ function Row({ n, onPress }: { n: NotiRowView; onPress: () => void }) {
         <PText style={styles.txS} color={Colors.inkSub}>
           {n.time}
         </PText>
-        {n.action ? (
+        {n.like ? (
+          <LikeButton n={n} />
+        ) : n.action ? (
           <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={n.action} hitSlop={4} style={({ pressed }) => StyleSheet.flatten([styles.act, pressed && styles.actPressed])}>
             <PText style={styles.actText}>{n.action} ›</PText>
           </Pressable>
         ) : null}
       </View>
       {unread && <View style={styles.dot} />}
+    </Pressable>
+  );
+}
+
+/** '같이 갈래요?' 알림의 [좋아요] — 보낸 사람에게 좋아요 · 다시 누르면 취소 (화면 이동 없음 · state/noti-like) */
+function LikeButton({ n }: { n: NotiRowView }) {
+  const on = useNotiLiked(n.id);
+  const markRead = useMarkNotificationRead();
+  const name = n.who?.name;
+  const press = () => {
+    if (!n.read) markRead.mutate(n);
+    const now = toggleNotiLike(n.id);
+    if (now) showToast(name ? `${name}님에게 좋아요를 보냈어요` : '좋아요를 보냈어요');
+  };
+  return (
+    <Pressable
+      onPress={press}
+      accessibilityRole="button"
+      accessibilityLabel={on ? '좋아요 취소' : '좋아요'}
+      accessibilityState={{ selected: on }}
+      hitSlop={4}
+      style={({ pressed }) => StyleSheet.flatten([styles.act, styles.like, on && styles.likeOn, pressed && styles.actPressed])}>
+      <HeartPop on={on}>
+        <LgIcon name="heart" size={15} strokeWidth={2.4} fill={on ? Colors.rosePink : 'none'} />
+      </HeartPop>
+      <PText style={styles.actText}>좋아요</PText>
     </Pressable>
   );
 }
@@ -213,10 +257,13 @@ const styles = StyleSheet.create({
   txB: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20.3 },
   txBody: { marginTop: 2, fontFamily: Font.body700, fontSize: 13, lineHeight: 18.5 },
   txS: { marginTop: 2, fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
-  // 줄 안 작은 노랑 버튼 ('나도 이어서 하기' · '같이 가기')
+  // 줄 안 작은 노랑 버튼 ('나도 이어서 하기')
   act: { alignSelf: 'flex-start', marginTop: 8, height: 30, paddingHorizontal: 12, borderRadius: 15, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, justifyContent: 'center', boxShadow: '2px 2px 0 #1E1A2B' },
   actPressed: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: '0 0 0 #1E1A2B' },
   actText: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17 },
+  // [좋아요]: 흰 바탕 + 빈 하트 → 누르면 연분홍 바탕 + 분홍 하트
+  like: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: Colors.white },
+  likeOn: { backgroundColor: '#FCE3EA' },
   dot: { width: 8, height: 8, marginTop: 8, borderRadius: 4, backgroundColor: Colors.rosePink },
   more: { marginTop: 14 },
   empty: { textAlign: 'center', paddingVertical: 30, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14 },

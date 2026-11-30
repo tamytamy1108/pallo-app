@@ -9,7 +9,7 @@ import { fresh } from '../../../my/_state';
 import { LINK_REQUESTS_KEY, LINK_SAMPLE, seedLinkRequests } from '../_link-requests';
 
 /**
- * 설정 (/me/settings) — 계정 · 알림 · 학습 · 공개 범위 · 이용권 · 도움 · 로그아웃/탈퇴. 켜고 끄기는 기기에 남는 설정 값.
+ * 설정 (/me/settings) — 계정 · 알림 · 학습 · 공개 범위 · 이용권 · 도움. (로그아웃은 두지 않아요 · 2026-12-01) 켜고 끄기는 기기에 남는 설정 값.
  * ?section=noti 면 알림 칸까지 내려간다.
  */
 const meta = {
@@ -56,12 +56,6 @@ export const Customized: Story = {
 };
 /** 알림 칸으로 (?section=noti) */
 export const SectionNoti: Story = { parameters: { route: { pathname: '/me/settings', params: { section: 'noti' } } } };
-/** 로그아웃 확인 시트 */
-export const LogoutSheet: Story = {
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByText('로그아웃'));
-  },
-};
 /** 닉네임 · 한 줄 소개 시트 */
 export const NickSheet: Story = {
   play: async ({ canvas, userEvent }) => {

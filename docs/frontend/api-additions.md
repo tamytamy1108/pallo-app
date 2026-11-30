@@ -51,12 +51,15 @@
 | A34 | GET | `/me/pro-sessions?cursor=&limit=` | **참여한 세션 기록** (스텝 · 프로): '프로로 참여'로 출석한 세션 `{ total, thisMonth, items: [{ sessionId, date, time, teamName, languageLabel, branchName, kind: COVER \| JOIN, sparks }], nextCursor }`. 스텝 마이 '참여한 세션' 칸을 누르면 열려요. `total` = 마이 `proStats.sessionsTotal` | `api/pro-sessions.ts` · `components/account/pro-sessions-sheet.tsx` |
 | A35 | (기존 A3 에 추가) | `GET /me/sparks` `earnRules[].audience` · 서버 지급 2가지 | **프로 · 스텝 스파크**: 프로로 참여 +50 · 한 달 출석률 우수 (아래 '스파크 지급 기준') | `data/my.ts` `SPARK_EARN_PRO` · `components/my/my-sheets.tsx` |
 | A36 | (기존 `GET /me/badges` 에 추가) | 항목에 `conditionType` · `threshold` · `progress` | **배지 받는 방법 · 진행**: 배지 상세 시트에 '번개에 5번 참여하면 받아요 · 2 / 5번' 을 그려요. 아래 '배지 — 받는 방법 · 진행 (A36)' | `api/badges.ts` · `data/badge-rules.ts` · `components/my/badge-detail-sheet.tsx` · `app/me/badges.tsx` |
+| A37 | POST · DELETE | `/me/notifications/:id/like` | **'같이 갈래요?' 알림에 좋아요 · 취소** (예전 [같이 가기] → 사전 출석 시트 대신, 2026-12-01). 받은 `session_invite` 알림에만. 좋아요하면 보낸 사람에게 알림 `invite_liked` '민준님이 좋아요를 눌렀어요' (같은 알림 · 같은 사람은 한 번만 — 취소했다 다시 눌러도 또 보내지 않아요). 알림 목록 항목에 `liked` 를 돌려주면 기기 값 대신 그걸 써요 | `api/notifications.ts` `likeNotification` · `state/noti-like.ts` · `app/notifications.tsx` |
+| A38 | GET | `/me/hangouts/join-requests` | **번개 참여 신청 관리 (호스트)**: 내가 연(지나지 않은) 번개마다 대기 중 신청 `[{ hangout: { id, title, startsAt }, requests: [{ participantId, memberName, requestedAt, expiresAt }] }]`. 마이 › '번개 참여 신청 관리' 줄의 숫자 · `/meet/requests` 페이지 · 푸시 `HANGOUT_JOIN_REQUEST`(referenceId = 번개 id, 그 번개를 맨 위에). 수락 · 거절은 기존 `/hangouts/{id}/join-requests/...` 그대로. 지금 앱은 기기 번개만 모아요 | `components/meet/model.ts` `useHostRequests` · `app/meet/requests.tsx` |
 
 > 인증 2-a: 기존 2 `/auth/phone/verify` 앞에 **인증번호 보내기** `POST /auth/phone/code` 가 하나 더 필요해요 (`src/api/auth.ts` `sendPhoneCode`).
 
 ### 함께 가자 · 퀘스트 성공 — 보내는 규칙 (제안)
 
 - **A24 함께 가자**: 회원만 · 내가 팔로우하는 사람에게만 · 사전 출석이 된 세션만. 같은 세션 · 같은 사람에게는 한 번만 (두 번째는 무시하고 `sent`에 안 셈). 받는 사람이 그 세션에 이미 사전 출석했으면 알림 대신 건너뛰어요.
+  - 받는 사람 설정 '팔로우 알림'(`nFriend`)이 꺼져 있으면 그 사람에겐 안 보내요 ('댓글 · 좋아요 · 인사'가 아니에요). 받은 쪽 [좋아요]로 보낸 사람에게 가는 `invite_liked` 는 '댓글 · 좋아요 · 인사'(`nCmt`)를 따라요.
 - **A25 퀘스트 성공**: 앱은 처음 끝낸 단계 · 장면마다 이벤트를 하나씩 보내기만 해요 (같은 key 는 앱도 한 번만). 팔로워에게 보낼지는 서버가 정해요:
   - 보내는 사람 설정 `shareProgress` 가 꺼져 있으면 버려요. 받는 사람 설정 '팔로우 알림'(`nFriend`)이 꺼져 있으면 그 사람에겐 안 보내요.
   - **한 사람(보낸 쪽)당 한 시간에 한 번**까지만 푸시. 그 사이 이벤트는 모아서 다음 알림 하나로: 같은 사람이 여러 개면 `태미님이 퀘스트 3개를 성공했어요!` (가장 최근 단계로 이동).
@@ -257,8 +260,7 @@
 { "id": "n-881", "type": "session_invite", "kind": "learn",
   "actor": { "id": "m-minjun", "name": "민준" },
   "text": "민준님이 오늘 20:00 영어 세션에 가요. 같이 갈래요?",
-  "deepLink": "/?attend=rsvp&slot=1&lang=0",   // 앱 홈이 그 시간 · 언어로 사전 출석 시트를 열어요
-  "session": { "id": "s2000", "lang": "en" }, "action": "같이 가기", "createdAt": "…", "read": false }
+  "session": { "id": "s2000", "lang": "en" }, "liked": false, "createdAt": "…", "read": false }   // 버튼은 [좋아요] (A37) — 2026-12-01 부터 action · 사전 출석 이동 없음
 { "id": "n-882", "type": "quest_completed", "kind": "learn",
   "actor": { "id": "m-sora", "name": "소라" }, "others": 0,   // 묶이면 '외 n명'
   "text": "소라님이 「1과 Cafe Complaint · 본학습」 퀘스트를 성공했어요!",

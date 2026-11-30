@@ -22,7 +22,6 @@ import {
   findChallenge,
   getChallengeState,
   createDaily,
-  PICK_DAYS,
   planOf,
   type DailyCatKey,
   isJoined,
@@ -46,8 +45,8 @@ type Opts = { signal?: AbortSignal };
 
 export type ChallengeProgress = 'UPCOMING' | 'ONGOING' | 'ENDED';
 export type ChallengeViewerRole = 'HOST' | 'MEMBER' | 'PENDING' | 'REJECTED' | 'KICKED' | 'NONE';
-/** WEEKDAYS: 정한 요일마다 (요일은 상세의 verifyDays) */
-export type ChallengeVerifyCycle = 'DAILY' | 'THREE_PER_WEEK' | 'WEEKLY' | 'WEEKDAYS';
+/** PER_WEEK: 주 N회 (N 은 상세의 verifyTimesPerWeek · 요일은 정하지 않아요) */
+export type ChallengeVerifyCycle = 'DAILY' | 'THREE_PER_WEEK' | 'WEEKLY' | 'PER_WEEK';
 
 /** 챌린지 카드 한 장 — 백엔드 MobileChallengeSummaryResponse 그대로 */
 export type ChallengeSummary = {
@@ -215,6 +214,8 @@ export type ChallengeDetail = {
   startDate: string;
   endDate: string;
   totalDays: number;
+  /** 완주에 필요한 인증 수 — 매일이면 총 일수, 주 N회면 7일마다 N번 + 남은 날은 그 날 수까지 (진행 카드 '내 인증 n/goal') */
+  verifyGoal: number;
   dDay: number | null;
   progress: ChallengeProgress;
   verifyCycle: ChallengeVerifyCycle;
@@ -259,21 +260,16 @@ export type ChallengeVerificationPost = {
   createdAt: string;
 };
 
-/** 요일 (백엔드 DayOfWeek 이름) */
-export type DayOfWeekCode = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
-/** 월요일부터 — PICK_DAYS('월'…'일')와 같은 순서 */
-export const DAY_CODES: readonly DayOfWeekCode[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
-
 /** 만든 카드 (백엔드 EventCardResponse · 요청도 같은 모양) — 색 '#RRGGBB' · 줄마다 글자(1~3줄) · 무늬 이름 */
 export type ChallengeCard = { color: string; words: string[]; design: string | null };
 
 /**
- * 상세 화면 첫머리 (BFF) — 챌린지 정보 + 홈 탭 최근 인증 2개 + 인증 요일(WEEKDAYS 일 때만, 아니면 빈 목록) + 만든 카드(없으면 null)
+ * 상세 화면 첫머리 (BFF) — 챌린지 정보 + 홈 탭 최근 인증 2개 + 주당 인증 횟수(PER_WEEK 일 때만, 아니면 null) + 만든 카드(없으면 null)
  */
 export type ChallengeDetailScreen = {
   challenge: ChallengeDetail;
   recentVerifications: ChallengeVerificationPost[];
-  verifyDays: DayOfWeekCode[];
+  verifyTimesPerWeek: number | null;
   card: ChallengeCard | null;
 };
 
@@ -316,6 +312,7 @@ function mockDetail(p: Challenge): ChallengeDetail {
     startDate: c.startDate,
     endDate: c.endDate,
     totalDays: total,
+    verifyGoal: total,
     dDay: c.dDay,
     progress: c.progress,
     verifyCycle: c.verifyCycle,
@@ -385,7 +382,7 @@ export function fetchChallengeDetail(id: string, { signal }: Opts = {}): Promise
   if (apiConfig.useMock)
     return mock('challengeDetail', (): ChallengeDetailScreen => {
       const p = mockFind(id);
-      return { challenge: mockDetail(p), recentVerifications: mockPosts(p).slice(0, 2), verifyDays: [], card: null };
+      return { challenge: mockDetail(p), recentVerifications: mockPosts(p).slice(0, 2), verifyTimesPerWeek: null, card: null };
     });
   return http.get(challengePath(id), { signal });
 }
@@ -453,7 +450,7 @@ export function createChallengeVerification(id: string, body: { content: string 
 
 /**
  * 챌린지 열기 요청 — 백엔드 ChallengeV2CreateRequest 그대로.
- * category: GET /challenges/categories 의 code · verifyDays: 비우면 매일, 있으면 그 요일마다 · imagePath 나 card 중 하나는 꼭
+ * category: GET /challenges/categories 의 code · verifyTimesPerWeek: null 이면 매일, 1~6 이면 주 N회(요일은 안 정해요) · imagePath 나 card 중 하나는 꼭
  */
 export type ChallengeCreateBody = {
   title: string;
@@ -464,7 +461,7 @@ export type ChallengeCreateBody = {
   /** 'YYYY-MM-DD' */
   startDate: string;
   endDate: string;
-  verifyDays: DayOfWeekCode[];
+  verifyTimesPerWeek: number | null;
   verifyMethod: ChallengeVerifyMethod;
   card: ChallengeCard | null;
 };
@@ -489,7 +486,6 @@ function mockCreate(body: ChallengeCreateBody): ChallengeApplication {
   const key = body.category.toLowerCase();
   const cat: DailyCatKey = (['habit', 'health', 'move', 'morning', 'free'] as const).find((k) => k === key) ?? 'free';
   const D = Math.round((DAY_MS_LOCAL(body.endDate) - DAY_MS_LOCAL(body.startDate)) / DAY_MS) + 1;
-  const days = body.verifyDays.map((d) => PICK_DAYS[DAY_CODES.indexOf(d)]);
   const made = createDaily({
     cat,
     name: body.title,
@@ -497,7 +493,7 @@ function mockCreate(body: ChallengeCreateBody): ChallengeApplication {
     guide: body.description,
     pw: body.card?.words ?? [],
     pbg: body.card?.color,
-    plan: planOf(body.startDate, D, days.length > 0, days.length, days),
+    plan: planOf(body.startDate, D, body.verifyTimesPerWeek != null, body.verifyTimesPerWeek ?? 7),
     cover: body.imagePath ?? undefined,
   });
   return { id: made.id, status: 'PENDING' };
