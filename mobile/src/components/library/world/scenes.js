@@ -1944,7 +1944,7 @@ function jpSky(g, W, H) { const M = jpMood();
   // 달 · 해 뒤 번진 빛 (달 · 해 자체는 3D · BUILD.japan)
   const mx = W * .2, my = H * .17, gl = g.createRadialGradient(mx, my, 40, mx, my, 280); gl.addColorStop(0, `rgba(255,239,200,${M.glow})`); gl.addColorStop(1, 'rgba(255,236,190,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H * .5);
   // 그려 둔 불꽃 (밤만)
-  if (!M.day) { jpFireworkPaint(g, W * .82, H * .14, 62, '#FF9EC4'); jpFireworkPaint(g, W * .5, H * .07, 44, '#FFE27A'); jpFireworkPaint(g, W * .93, H * .33, 38, '#9EE6FF'); }
+  // 밤 불꽃 · 별똥별은 3D 로 움직여요 (BUILD.japan · 하늘 불꽃 · 별똥별)
   // 먼 산줄기
   jpRidge(g, W, H, [[-.05, .38], [.12, .31], [.26, .37], [.82, .36], [.95, .3], [1.05, .35]], M.ridge[0], H * .5, [jpRimRGB(M), .7]);
   // 낮: 먼 산 위로 솟은 뭉게구름
@@ -1958,7 +1958,7 @@ function jpSky(g, W, H) { const M = jpMood();
   // 후지산 경계 빛: 양쪽 비탈 윤곽이 은은하게 빛나요
   jpRim(g, () => { g.moveTo(fx - fw, fb); g.quadraticCurveTo(fx - fw * .32, fb - (fb - fy) * .35, fx - W * .05, fy); g.lineTo(fx + W * .05, fy); g.quadraticCurveTo(fx + fw * .32, fb - (fb - fy) * .35, fx + fw, fb); }, jpRimRGB(M), 1);
   // 혜성 꼬리 (후지산 왼쪽 하늘 · 낮엔 옅게)
-  jpComet(g, W, H, M.day ? .55 : 1);
+  if (M.day) jpComet(g, W, H, .55);
   const mist = (y, h, a) => { const gr = g.createLinearGradient(0, y - h, 0, y + h); gr.addColorStop(0, 'rgba(150,120,200,0)'); gr.addColorStop(.5, `rgba(170,140,210,${a})`); gr.addColorStop(1, 'rgba(150,120,200,0)'); g.fillStyle = gr; g.fillRect(0, y - h, W, h * 2); };
   mist(H * .46, 36, .55);
   // 앞 산줄기 + 불 켜진 오층탑 · 소나무 · 도리이
@@ -2031,6 +2031,61 @@ BUILD.japan = (EL, SC) => {
     }
     if (JM.day) { const rays = new THREE.Group(); for (let k = 0; k < 12; k++) { const ry = new THREE.Mesh(new THREE.PlaneGeometry(.16, .5), new THREE.MeshBasicMaterial({ color: 0xFFE9A0, transparent: true, opacity: .85, side: THREE.DoubleSide })); const a = k / 12 * TAU; ry.position.set(Math.cos(a) * (R + .45), Math.sin(a) * (R + .45), 0); ry.rotation.z = a - Math.PI / 2; rays.add(ry); }
       rays.position.copy(c); rays.lookAt(c.clone().sub(f)); rays.userData.bg = 1; sc.add(rays); S.ticks.push((t) => { rays.rotation.z = t * .15; }); } }
+  // 하늘 불꽃 · 별똥별 (밤만): 배경 하늘 자리(화면 비율)에 화면을 향한 판으로 띄워요 — 불꽃은 쏘아 올라가 점점 크게 퍼지며 사라지고, 별똥별은 꼬리를 끌며 하늘을 가로질러요 (계속 되풀이)
+  if (!JM.day) { const f = new THREE.Vector3(0, 3.4, 0).sub(CAM).normalize(), rt = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(rt, f), hw = 8.6, hh = 8.6 * EL.height / EL.width, PX = hw * 2 / 680;
+    const scr = (x, y, d = 25) => new THREE.Vector3(0, 3.4, 0).addScaledVector(rt, (x * 2 - 1) * hw).addScaledVector(up, (1 - y * 2) * hh).addScaledVector(f, d);
+    const tex = (w, h, draw) => { const t = canvasTex(w, h, draw); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
+    const glowSp = (map, d) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sp.userData.bg = 1; sc.add(sp); return sp; };
+    const dotT = tex(64, 64, (g, W2) => { const m = W2 / 2, gl = g.createRadialGradient(m, m, 0, m, m, m); gl.addColorStop(0, 'rgba(255,255,255,1)'); gl.addColorStop(.3, 'rgba(255,240,220,.6)'); gl.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = gl; g.fillRect(0, 0, W2, W2); });
+    // 불꽃 축제: 하얀 불꽃 그림 네 가지(국화 · 고리 · 금빛 버들 · 반짝이)를 색으로 물들여 써요 — 판을 키우면 퍼져 보여요
+    const fwT = (kind) => tex(256, 256, (g, W2) => { const m = W2 / 2, R2 = m * .92, gl = g.createRadialGradient(m, m, 2, m, m, R2); gl.addColorStop(0, 'rgba(255,255,255,.4)'); gl.addColorStop(.5, 'rgba(255,255,255,.08)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(0, 0, W2, W2); g.fillStyle = '#FFFFFF';
+      const dot = (x, y, r, a = 1) => { g.globalAlpha = a; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+      if (kind === 0) for (let k = 0; k < 30; k++) { const a = k / 30 * TAU; for (let q = 2; q <= 8; q++) dot(m + Math.cos(a) * R2 * q / 8.4, m + Math.sin(a) * R2 * q / 8.4, q === 8 ? 4.4 : 1.5 + q * .25, .4 + q / 14); }
+      if (kind === 1) { for (let k = 0; k < 40; k++) { const a = k / 40 * TAU; dot(m + Math.cos(a) * R2 * .9, m + Math.sin(a) * R2 * .9, 3.6); dot(m + Math.cos(a) * R2 * .8, m + Math.sin(a) * R2 * .8, 1.8, .6); } for (let k = 0; k < 16; k++) { const a = (k + .5) / 16 * TAU; dot(m + Math.cos(a) * R2 * .42, m + Math.sin(a) * R2 * .42, 2.4, .9); } }
+      if (kind === 2) { g.lineCap = 'round'; for (let k = 0; k < 22; k++) { const a = k / 22 * TAU, ex = m + Math.cos(a) * R2 * .7, ey = m + Math.sin(a) * R2 * .55; g.globalAlpha = .75; g.strokeStyle = '#FFFFFF'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(m + Math.cos(a) * 10, m + Math.sin(a) * 10); g.quadraticCurveTo(ex + Math.cos(a) * 14, ey - 6, ex, Math.min(W2 - 6, ey + R2 * .38)); g.stroke(); dot(ex, Math.min(W2 - 6, ey + R2 * .38), 2.6, .9); } }
+      if (kind === 3) for (let k = 0; k < 150; k++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * R2 * .95; dot(m + Math.cos(a) * d, m + Math.sin(a) * d, .8 + rnd() * 2.2, .4 + rnd() * .6); }
+      g.globalAlpha = 1; });
+    const KT = [0, 1, 2, 3].map(fwT), COLS = [0xFF8FC0, 0xFFD45A, 0x8FE6FF, 0xC9A0FF, 0xFF6F6F, 0x9EF2A8, 0xFFFFFF], GOLD = 0xFFC860;
+    // 하늘 자리: 달(왼쪽 위) · 아래 섬들을 피해 위쪽 하늘에 흩어 터져요
+    const SPOT = [[.44, .05], [.58, .1], [.72, .06], [.86, .12], [.95, .26], [.78, .22], [.62, .2], [.5, .14], [.36, .06], [.9, .04], [.68, .3], [.08, .36], [.52, .26], [.96, .1], [.3, .3], [.82, .34], [.06, .06]];
+    const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+    const fwk = []; for (let k = 0; k < 14; k++) { const main = glowSp(KT[0]), inner = glowSp(KT[0]), rk = glowSp(dotT), fl = glowSp(dotT), cr = [0, 1, 2, 3, 4].map(() => glowSp(dotT)); fwk.push({ main, inner, rk, fl, cr, T: 2.2 + (k % 5) * .35, ph: k * .41 % 1, n: -1 }); }
+    const FIN = 16;   // 16초마다 마지막 2초는 피날레: 모든 불꽃이 한꺼번에 연달아 터져요
+    S.ticks.push((t) => { const fin = (t % FIN) > FIN - 2.4;
+      fwk.forEach((w, k) => { const T2 = fin ? 1.1 + (k % 3) * .2 : w.T, cyc = t / T2 + w.ph, n = Math.floor(cyc), q = cyc - n;
+        if (n !== w.n) { w.n = n; const h1 = hash(k, n), h2 = hash(n, k + 7), h3 = hash(k + n, 3); const [sx, sy] = SPOT[Math.floor(h1 * SPOT.length)];
+          w.at = scr(sx + (h2 - .5) * .08, sy + (h3 - .5) * .06); w.from = w.at.clone().addScaledVector(up, -hh * .45); w.kind = h2 < .38 ? 0 : h2 < .58 ? 1 : h2 < .8 ? 2 : 3; w.R = (fin ? 78 : 46 + h3 * 52) * PX * 2.3;
+          const c = w.kind === 2 ? GOLD : COLS[Math.floor(h3 * COLS.length)], c2 = COLS[Math.floor(h1 * 97) % COLS.length]; w.main.material.map = KT[w.kind]; w.main.material.color.setHex(c); w.inner.material.map = KT[h1 < .5 ? 0 : 3]; w.inner.material.color.setHex(c2); w.rk.material.color.setHex(c); w.fl.material.color.setHex(0xFFF4DC); w.cr.forEach((s) => s.material.color.setHex(0xFFF6E0)); }
+        const up2 = .2, k2 = (q - up2) / .7, hideAll = () => { w.main.material.opacity = w.inner.material.opacity = w.fl.material.opacity = 0; w.cr.forEach((s) => { s.material.opacity = 0; }); };
+        if (q < up2) { const u = q / up2, e = 1 - (1 - u) * (1 - u); w.rk.position.lerpVectors(w.from, w.at, e); w.rk.position.addScaledVector(rt, Math.sin(u * 9 + k) * .04); w.rk.scale.setScalar(.16 + Math.sin(t * 40 + k) * .04); w.rk.material.opacity = .95 * (1 - u * .3); hideAll(); return; }
+        w.rk.material.opacity = 0; if (k2 > 1) { hideAll(); return; }
+        const e = 1 - Math.pow(1 - k2, 3), wil = w.kind === 2, fade = k2 < (wil ? .35 : .5) ? 1 : 1 - (k2 - (wil ? .35 : .5)) / (wil ? .65 : .5), drop = k2 * k2 * w.R * (wil ? .28 : .1);
+        w.main.position.copy(w.at).addScaledVector(up, -drop); w.main.scale.setScalar(w.R * (.15 + e * .95)); w.main.material.opacity = Math.min(1, fade * 1.15); w.main.material.rotation = k + k2 * .2;
+        w.inner.position.copy(w.at).addScaledVector(up, -drop * .7); w.inner.scale.setScalar(w.R * (.08 + e * .5)); w.inner.material.opacity = w.kind === 1 ? fade * .8 : fade * .55; w.inner.material.rotation = -k - k2 * .3;
+        w.fl.position.copy(w.at); w.fl.scale.setScalar(w.R * (.7 - k2 * .4)); w.fl.material.opacity = Math.max(0, 1 - k2 * 5);
+        // 타닥타닥: 퍼진 끝에서 하얀 반짝이가 톡톡 켜졌다 꺼져요
+        w.cr.forEach((s, c) => { const a = c / 5 * TAU + w.n, d = w.R * .42 * (.6 + hash(c, w.n) * .5), on = k2 > .45 && k2 < .9 && Math.sin(t * 30 + c * 5) > .2; s.position.copy(w.at).addScaledVector(rt, Math.cos(a) * d).addScaledVector(up, Math.sin(a) * d - drop); s.scale.setScalar(.12); s.material.opacity = on ? .95 : 0; }); }); });
+    // 별똥별 (너의 이름은 혜성처럼): 하늘색 → 하얀 머리 꼬리 · 가운데서 분홍 조각이 갈라져 나가요
+    // 꼬리: 배경 그림 혜성처럼 넓은 빛 → 가는 심 겹겹이 (하늘색 꼬리 → 하얀 몸 → 분홍 머리)
+    const tailT = (head) => tex(512, 96, (g, W2, H2) => { const gr = g.createLinearGradient(0, 0, W2, 0); gr.addColorStop(0, 'rgba(80,190,255,0)'); gr.addColorStop(.35, 'rgba(100,205,255,1)'); gr.addColorStop(.72, 'rgba(225,246,255,1)'); gr.addColorStop(1, head); g.fillStyle = gr;
+      [[.5, .18], [.34, .3], [.2, .6], [.09, 1]].forEach(([w, al]) => { const hw2 = H2 * w; g.globalAlpha = al; g.beginPath(); g.moveTo(0, H2 / 2); g.quadraticCurveTo(W2 * .75, H2 / 2 - hw2, W2 - hw2, H2 / 2 - hw2); g.arc(W2 - hw2, H2 / 2, hw2, -Math.PI / 2, Math.PI / 2); g.quadraticCurveTo(W2 * .75, H2 / 2 + hw2, 0, H2 / 2); g.fill(); }); g.globalAlpha = 1; });
+    const flareT = tex(128, 128, (g, W2, H2) => { const c = W2 / 2, fl = g.createRadialGradient(c, c, 0, c, c, c * .4); fl.addColorStop(0, 'rgba(255,255,255,1)'); fl.addColorStop(1, 'rgba(255,220,240,0)'); g.fillStyle = fl; g.fillRect(0, 0, W2, H2);
+      g.fillStyle = 'rgba(255,255,255,.9)'; [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([dx, dy]) => { g.beginPath(); g.moveTo(c + dy * 3, c + dx * 3); g.lineTo(c + dx * (dx ? c : 3), c + dy * (dy ? c : 3)); g.lineTo(c - dy * 3, c - dx * 3); g.closePath(); g.fill(); }); });
+    const mkStar = (head) => { const tl = glowSp(tailT(head)), hd = glowSp(dotT); tl.material.blending = THREE.NormalBlending; return { tl, hd }; };   // 꼬리는 보통 섞기: 밝은 후지산 위에서도 하늘색 · 분홍이 하얗게 날아가지 않아요
+    const place = (s, p0, p1, u, len, wid, op) => { const dir = p1.clone().sub(p0), L = dir.length(), hp = p0.clone().addScaledVector(dir, u), ang = Math.atan2(dir.dot(up), dir.dot(rt)), ln = Math.min(len, L * u + .01);
+      s.tl.position.copy(hp).addScaledVector(dir.normalize(), -ln / 2); s.tl.scale.set(ln, wid, 1); s.tl.material.rotation = ang; s.tl.material.opacity = op; s.hd.position.copy(hp); s.hd.scale.setScalar(wid * .7); s.hd.material.opacity = op; };
+    const main = mkStar('rgba(255,120,200,1)'), frag = mkStar('rgba(255,80,120,1)'), small = mkStar('rgba(255,250,230,1)'), flare = glowSp(flareT);
+    // 큰 별똥별은 한 줄로 쭉 떨어지고, 42% 지점(후지산 위)에서 분홍 조각이 섬 사이로 가파르게 갈라져 나가요
+    const C0 = scr(.86, -.04), C2 = scr(.14, .44), SPL = .42, C1 = C0.clone().lerp(C2, SPL), C3 = scr(.5, .44), D0 = scr(.34, .02), D1 = scr(.12, .14);
+    const CT = 8;   // 한 바퀴 8초: 큰 별똥별이 떨어지며 갈라져요(약 3초) → 쉼 → 작은 별똥별
+    S.ticks.push((t) => { const q = (t / CT) % 1, hide = (s) => { s.tl.material.opacity = s.hd.material.opacity = 0; };
+      if (q < .4) { const u = q / .4, e = u * (1.3 - u * .3), fade = u > .75 ? (1 - u) / .25 : 1;
+        place(main, C0, C2, e, 9, .7, fade);
+        if (e < SPL) { hide(frag); flare.material.opacity = 0; }
+        else { const v = (e - SPL) / (1 - SPL); place(frag, C1, C3, v, 3.6, .45, fade * .95);
+          flare.position.copy(C1); flare.scale.setScalar(1.6 * (1 - v * .5)); flare.material.opacity = (1 - v) * fade; } }
+      else { hide(main); hide(frag); flare.material.opacity = 0; }
+      if (q > .66 && q < .76) { const u = (q - .66) / .1; place(small, D0, D1, u, 3, .35, u > .7 ? (1 - u) / .3 : 1); } else hide(small); }); }
   // 불꽃놀이: 하늘 높이 터져서 퍼지며 사라져요 (세 군데 번갈아 · 밤만)
   if (!JM.day) { const fws = []; [[-3.6, 9.2, 4.6, 0xFF7FB0], [4.6, 6.4, 3.0, 0xFFE27A], [-4.4, -1.0, 3.4, 0x8FE3FF], [4.8, -6.6, 2.6, 0xC9A7FF]].forEach(([a, b, y, c], k) => { const [x, z] = SX(a, b), grp = new THREE.Group(), parts = [];
       for (let q = 0; q < 22; q++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.06, 6, 4), new THREE.MeshBasicMaterial({ color: c, transparent: true })); m.userData.d = new THREE.Vector3(Math.cos(q / 22 * TAU), Math.sin(q / 22 * TAU), (rnd() - .5) * .5).normalize(); grp.add(m); parts.push(m); }
