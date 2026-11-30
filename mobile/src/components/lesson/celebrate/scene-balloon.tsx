@@ -6,7 +6,7 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGr
 import { Colors } from '@/constants/theme';
 
 import { Cumulus, type CloudTone } from './cumulus';
-import { at, Glow, HeroImg, HERO, INK, Layer, LINE, mixPalettes, useClock, useFrame, type SceneBox, type SceneProgress } from './kit';
+import { at, DressedHero, Glow, HERO, INK, Layer, legOf, LINE, mixPalettes, useClock, useFrame, useSceneSound, type SceneBox, type SceneProgress } from './kit';
 
 /** 하늘 (위 · 가운데 · 아래): 과마다 금빛 아침 → 파란 낮 → 노을 → 분홍 해 질 녘 */
 const BALLOON_SKY = [
@@ -113,9 +113,9 @@ export function BalloonScene({ box, prog }: { box: SceneBox; prog: SceneProgress
       <Bird t={fly} flap={flap} phase={0} y={Y(48)} w={w} size={S(24)} />
       <Bird t={fly} flap={flap} phase={0.08} y={Y(70)} w={w} size={S(18)} />
 
-      <Land t={rise} kind={landOf(prog.p)} p={prog.p} w={w} top={groundTop} height={h - groundTop} k={F.k} />
+      <Land t={rise} kind={LANDS[legOf(prog)]} p={prog.p} w={w} top={groundTop} height={h - groundTop} k={F.k} />
 
-      <Balloon rise={rise} sway={sway} short={prog.short} left={X(192) - (BW * bk) / 2} top={Y(28) - S(14) * prog.p} bk={bk} lift={prog.short ? S(90) : h} />
+      <Balloon rise={rise} sway={sway} short={prog.short} prog={prog} left={X(192) - (BW * bk) / 2} top={Y(28) - S(14) * prog.p} bk={bk} lift={prog.short ? S(90) : h} />
     </View>
   );
 }
@@ -150,9 +150,9 @@ function Bird({ t, flap, phase, y, w, size }: { t: SharedValue<number>; flap: Sh
   );
 }
 
-type LandKind = 'town' | 'hills' | 'sea';
-/** 진도 → 아래 땅: 앞 1/3 마을 · 가운데 산 · 마지막 1/3 바다 */
-export const landOf = (p: number): LandKind => (p < 1 / 3 ? 'town' : p < 2 / 3 ? 'hills' : 'sea');
+type LandKind = 'town' | 'hills' | 'sea' | 'clouds' | 'island';
+/** 여정 구간 → 아래: 마을 → 산 → 바다 → 구름 위 → 마지막 과 무지개 섬 도착 */
+const LANDS: readonly LandKind[] = ['town', 'hills', 'sea', 'clouds', 'island'];
 
 /**
  * 아래 땅 두 겹 (뒤 · 앞). 열기구가 떠오르는 동안 아래로 멀어져요 (뒤 겹은 조금 느리게).
@@ -191,8 +191,26 @@ function Land({ t, kind, p, w, top, height, k }: { t: SharedValue<number>; kind:
     for (let x = 0; x < w + s(30); x += s(30)) d += ` q${s(7.5)} ${-amp} ${s(15)} 0 q${s(7.5)} ${amp} ${s(15)} 0`;
     return <Path key={y} d={d} fill="none" stroke="#FFFFFF" strokeWidth={s(2)} strokeLinecap="round" opacity={op} />;
   };
+  // 구름 바다 (둥근 구름 덩이를 이어 붙여요)
+  const cloudFloor = (y: number, r: number, c: string, line: string) => {
+    let d = `M-4 ${height + 4} V${y}`;
+    for (let x = -4, j = 0; x < w + r; x += r * 1.5, j++) d += ` a${r} ${r * (j % 2 ? 0.8 : 1)} 0 0 1 ${r * 1.5} 0`;
+    return <Path d={`${d} V${height + 4} Z`} fill={c} stroke={line} strokeWidth={LINE} strokeLinejoin="round" />;
+  };
   const backArt =
-    kind === 'sea' ? (
+    kind === 'island' || kind === 'clouds' ? (
+      <>
+        {cloudFloor(s(46), s(22), '#FFF4F2', '#D7A7B3')}
+        {kind === 'island' ? (
+          <>
+            {/* 무지개 (멀리) */}
+            {['#F28CB1', '#FFB36B', '#FFE200', '#8FD3A8', '#8FA6DC'].map((c, j) => (
+              <Path key={c} d={`M${w * 0.08 + j * s(6)} ${s(46)} A${w * 0.3 - j * s(6)} ${s(70) - j * s(6)} 0 0 1 ${w * 0.68 - j * s(6)} ${s(46)}`} fill="none" stroke={c} strokeWidth={s(6)} opacity={0.9} />
+            ))}
+          </>
+        ) : null}
+      </>
+    ) : kind === 'sea' ? (
       <>
         {/* 먼 바다 (앞 바다가 더 빨리 내려가도 틈이 안 보이게 아래까지) */}
         <Rect x={-4} y={s(40)} width={w + 8} height={height + 4} fill="#A9D4F0" stroke={INK} strokeWidth={LINE} />
@@ -214,7 +232,19 @@ function Land({ t, kind, p, w, top, height, k }: { t: SharedValue<number>; kind:
       </>
     );
   const frontArt =
-    kind === 'sea' ? (
+    kind === 'clouds' ? (
+      cloudFloor(g - s(10), s(30), '#FFFFFF', INK)
+    ) : kind === 'island' ? (
+      <>
+        {cloudFloor(g + s(6), s(30), '#FFFFFF', INK)}
+        {/* 떠 있는 섬 (도착): 풀밭 · 흙 · 나무 · 노란 깃발 */}
+        <Path d={`M${w * 0.5} ${g - s(16)} H${w * 0.94} L${w * 0.86} ${g + s(10)} L${w * 0.74} ${g + s(26)} L${w * 0.6} ${g + s(10)} Z`} fill="#D9A26A" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
+        <Path d={`M${w * 0.48} ${g - s(14)} C${w * 0.56} ${g - s(34)} ${w * 0.86} ${g - s(34)} ${w * 0.96} ${g - s(14)} Z`} fill="#8FD3A8" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
+        {tree(w * 0.6, g - s(22), s(9))}
+        <Path d={`M${w * 0.82} ${g - s(28)} V${g - s(62)}`} stroke={INK} strokeWidth={2.2} strokeLinecap="round" />
+        <Path d={`M${w * 0.82} ${g - s(62)} L${w * 0.82 + s(22)} ${g - s(55)} L${w * 0.82} ${g - s(48)} Z`} fill={Colors.yellow} stroke={INK} strokeWidth={1.8} strokeLinejoin="round" />
+      </>
+    ) : kind === 'sea' ? (
       <>
         <Path d={`M-4 ${g - s(6)} H${w + 4} V${height + 4} H-4 Z`} fill="#8FC6EC" stroke={INK} strokeWidth={LINE} />
         {wave(g + s(12), s(4), 0.7)}
@@ -269,7 +299,9 @@ const RIDER_BOTTOM = RIM_Y + RIDER_W * (332 / 520) * 0.4;
  * 팔로로는 바구니 안에 타요 — 뒤(줄 · 풍선 · 바구니 안쪽) → 팔로로 → 바구니 앞판(테 · 엮은 줄) 순서로 그려 아랫몸이 앞판 뒤로 들어가요.
  * 팔로로는 바구니 안에서 살짝 통통 뛰고, 풍선이 기울면 반대로 몸을 살짝 기울여 균형을 잡아요.
  */
-function Balloon({ rise, sway, short, left, top, bk, lift }: { rise: SharedValue<number>; sway: SharedValue<number>; short: boolean; left: number; top: number; bk: number; lift: number }) {
+function Balloon({ rise, sway, short, prog, left, top, bk, lift }: { rise: SharedValue<number>; sway: SharedValue<number>; short: boolean; prog: SceneProgress; left: number; top: number; bk: number; lift: number }) {
+  // 버너 '화르륵' 하고 떠올라요
+  useSceneSound([['burner', short ? 0 : 150]]);
   const bounce = useClock(1700, { delay: short ? 600 : 2300, rest: 0 });
   const upA = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - UP(rise.get())) * lift * 0.8 }] }));
   const swayA = useAnimatedStyle(() => {
@@ -294,7 +326,7 @@ function Balloon({ rise, sway, short, left, top, bk, lift }: { rise: SharedValue
         {/* 노을빛이 팔로로 뒤에서 은은하게 */}
         <Glow w={rw * 1.6} h={rh * 1.5} color="#FFE3A0" opacity={0.75} style={at(80 * bk - rw * 0.8, RIDER_BOTTOM * bk - rh * 1.3)} />
         <Layer style={[at(80 * bk - rw / 2, RIDER_BOTTOM * bk - rh, rw, rh), styles.bottomOrigin, riderA]}>
-          <HeroImg hero="lashBody" w={rw} />
+          <DressedHero hero="lashBody" w={rw} prog={prog} popDelay={short ? 700 : 2400} />
         </Layer>
         {front}
       </Layer>

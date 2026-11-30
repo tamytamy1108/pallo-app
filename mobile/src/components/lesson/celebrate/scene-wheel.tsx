@@ -5,7 +5,7 @@ import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradie
 
 import { Colors } from '@/constants/theme';
 
-import { at, Firework, HeroImg, HERO, INK, Layer, LINE, mixPalettes, rng, Twinkle, useClock, useFrame, type SceneBox, type SceneProgress } from './kit';
+import { at, DressedHero, Firework, HERO, INK, Layer, legOf, LINE, mixPalettes, rng, type SceneBox, type SceneProgress, Twinkle, useClock, useFrame, useSceneSound } from './kit';
 
 /** 밤하늘 (위 → 아래 네 칸): 과마다 보랏빛 해 질 녘 → 분홍 밤 → 깊은 남색 밤 → 한밤 */
 const WHEEL_SKY = [
@@ -52,6 +52,9 @@ export function WheelScene({ box, prog }: { box: SceneBox; prog: SceneProgress }
   const groundTop = Y(352);
   const lit = litCarsOf(prog.i, prog.n);
   const sky = useMemo(() => mixPalettes(prog.p, [0, 0.33, 0.66, 1], WHEEL_SKY), [prog.p]);
+  const leg = legOf(prog);
+  // 불이 켜질 때 '띵'
+  useSceneSound([['chime', prog.short ? 150 : 500]]);
   const stars = useMemo(() => {
     const r = rng(5);
     return Array.from({ length: 38 }, () => ({ x: r() * w, y: r() * groundTop * 0.85, s: r() < 0.3 ? 1.8 : 1.1, o: 0.45 + r() * 0.5 }));
@@ -102,16 +105,67 @@ export function WheelScene({ box, prog }: { box: SceneBox; prog: SceneProgress }
         <Firework key={f.x} t={fw} phase={f.ph} x={X(f.x)} y={Y(f.y)} size={S(f.s)} rise={S(110)} color={f.c} />
       ))}
 
+      {/* 놀이공원이 과마다 지어져요 (회전목마 → 성 → 자이로드롭) */}
+      <Park leg={leg} w={w} ground={groundTop} k={F.k} />
       {/* 다리 (돌지 않아요) */}
       <Legs cx={cx} cy={cy} ground={groundTop} k={F.k} w={w} />
       {/* 바퀴 (테 · 바큇살 · 전구 · 가운데 축) */}
       <Wheel t={turn} cx={cx} cy={cy} R={R} k={F.k} bulbs={Math.min(prog.n, 24)} litBulbs={Math.min(prog.i, 24)} />
       {Array.from({ length: N }, (_, i) => (
-        <Gondola key={i} t={turn} i={i} on={i < lit} cx={cx} cy={cy} R={R} k={F.k} />
+        <Gondola key={i} t={turn} i={i} on={i < lit} cx={cx} cy={cy} R={R} k={F.k} prog={prog} />
       ))}
 
       <Ground t={blink} w={w} top={groundTop} height={h - groundTop} k={F.k} />
     </View>
+  );
+}
+
+/**
+ * 놀이공원 (관람차 뒤 양옆): 구간마다 하나씩 더 — 1 회전목마(왼쪽) · 2 성(오른쪽) · 3 자이로드롭(왼쪽 뒤) · 4 성에 깃발 불빛.
+ */
+function Park({ leg, w, ground, k }: { leg: number; w: number; ground: number; k: number }) {
+  if (leg < 1) return null;
+  const s = (n: number) => n * k;
+  const g = ground + 2;
+  const cx = s(52);
+  const tx = s(30);
+  const kx = w - s(82);
+  return (
+    <Svg width={w} height={g + 2} style={at(0, 0)} pointerEvents="none">
+      {leg >= 3 ? (
+        <G>
+          {/* 자이로드롭: 높은 기둥 + 링 */}
+          <Rect x={tx - s(5)} y={g - s(170)} width={s(10)} height={s(170)} fill={CREAM} stroke={INK} strokeWidth={2} />
+          <Rect x={tx - s(14)} y={g - s(120)} width={s(28)} height={s(12)} rx={s(4)} fill="#F28CB1" stroke={INK} strokeWidth={2} />
+          <Circle cx={tx} cy={g - s(174)} r={s(6)} fill={Colors.yellow} stroke={INK} strokeWidth={1.8} />
+        </G>
+      ) : null}
+      {/* 회전목마: 줄무늬 지붕 + 기둥 */}
+      <Path d={`M${cx - s(40)} ${g - s(56)} L${cx} ${g - s(82)} L${cx + s(40)} ${g - s(56)} Z`} fill="#F28CB1" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+      <Path d={`M${cx} ${g - s(82)} L${cx - s(14)} ${g - s(56)} M${cx} ${g - s(82)} L${cx + s(14)} ${g - s(56)}`} stroke="#FFFFFF" strokeWidth={s(5)} opacity={0.5} />
+      <Rect x={cx - s(38)} y={g - s(56)} width={s(76)} height={s(7)} fill={Colors.yellow} stroke={INK} strokeWidth={2} />
+      {[-26, -9, 9, 26].map((dx) => (
+        <Line key={dx} x1={cx + s(dx)} y1={g - s(49)} x2={cx + s(dx)} y2={g - s(6)} stroke={CREAM} strokeWidth={s(3)} />
+      ))}
+      <Rect x={cx - s(40)} y={g - s(8)} width={s(80)} height={s(8)} rx={s(3)} fill="#8FA6DC" stroke={INK} strokeWidth={2} />
+      {leg >= 2 ? (
+        <G>
+          {/* 성: 탑 둘 + 가운데 문 */}
+          {[0, 46].map((dx) => (
+            <G key={dx}>
+              <Rect x={kx + s(dx)} y={g - s(86)} width={s(26)} height={s(86)} fill="#C9B8EC" stroke={INK} strokeWidth={2} />
+              <Path d={`M${kx + s(dx) - s(4)} ${g - s(86)} L${kx + s(dx + 13)} ${g - s(116)} L${kx + s(dx + 30)} ${g - s(86)} Z`} fill="#8B4F87" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+              <Rect x={kx + s(dx + 9)} y={g - s(66)} width={s(8)} height={s(12)} rx={s(4)} fill={leg >= 4 ? Colors.yellow : '#3A3360'} stroke={INK} strokeWidth={1.4} />
+              {leg >= 4 ? (
+                <Path d={`M${kx + s(dx + 13)} ${g - s(116)} V${g - s(132)} l${s(12)} ${s(4)} l${-s(12)} ${s(4)}`} fill={Colors.yellow} stroke={INK} strokeWidth={1.6} strokeLinejoin="round" />
+              ) : null}
+            </G>
+          ))}
+          <Rect x={kx + s(22)} y={g - s(60)} width={s(28)} height={s(60)} fill="#B7A6DA" stroke={INK} strokeWidth={2} />
+          <Path d={`M${kx + s(28)} ${g} V${g - s(18)} a${s(8)} ${s(8)} 0 0 1 ${s(16)} 0 V${g}`} fill="#3A3360" stroke={INK} strokeWidth={1.6} />
+        </G>
+      ) : null}
+    </Svg>
   );
 }
 
@@ -193,7 +247,7 @@ function Wheel({ t, cx, cy, R, k, bulbs, litBulbs }: { t: SharedValue<number>; c
  * 팔로로는 곤돌라가 흔들리면 반대로 살짝 기울어 균형을 잡고, 신나서 살짝 들썩여요.
  * on: 불 켜진 곤돌라 (뒤에 따뜻한 빛 · 안쪽이 환하게) · 꺼진 곤돌라는 흐리게.
  */
-function Gondola({ t, i, on, cx, cy, R, k }: { t: SharedValue<number>; i: number; on: boolean; cx: number; cy: number; R: number; k: number }) {
+function Gondola({ t, i, on, cx, cy, R, k, prog }: { t: SharedValue<number>; i: number; on: boolean; cx: number; cy: number; R: number; k: number; prog: SceneProgress }) {
   const big = i === 0;
   // 큰 곤돌라: 팔로로(폭 64)가 기둥 사이에 7 이상 띄워 앉고, 앞판은 몸 아래 1/4 만 가려요
   const gw = (big ? 92 : 40) * k;
@@ -235,7 +289,7 @@ function Gondola({ t, i, on, cx, cy, R, k }: { t: SharedValue<number>; i: number
       {big ? (
         <>
           <Layer style={[at((gw - riderW) / 2, gh - front + hide - riderH, riderW, riderH), styles.bottomOrigin, riderA]}>
-            <HeroImg hero="pink" w={riderW} />
+            <DressedHero hero="pink" w={riderW} prog={prog} popDelay={prog.short ? 600 : 1600} />
           </Layer>
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
             <Cabin w={gw} h={gh} k={k} color={color} lit={false} front={front} part="front" />

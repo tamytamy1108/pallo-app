@@ -4,7 +4,9 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 
+import { AV_ART, AV_GEO } from '@/components/character/av-assets';
 import { Colors } from '@/constants/theme';
+import { sfx, type Sfx } from '@/lib/feedback';
 import { kf } from '@/lib/motion';
 
 const BURST_OUT = Easing.bezierFn(0.16, 1, 0.3, 1);
@@ -28,6 +30,8 @@ export const HERO = {
   lashBody: { src: require('@/assets/characters/av/body-purple-lash.png'), ratio: 332 / 520 },
   // 캐릭터 고르기 화면의 몸 색 그림 (520 × 332)
   pink: { src: require('@/assets/characters/av/body-pink.png'), ratio: 332 / 520 },
+  // 꾸미기 몸 그림 노랑 (하늘 비행 팔로로 — 기울여서 날아요 · 꾸미기 소품이 딱 맞게)
+  yellowBody: { src: require('@/assets/characters/av/body-yellow.png'), ratio: 332 / 520 },
   green: { src: require('@/assets/characters/av/body-green.png'), ratio: 332 / 520 },
   coral: { src: require('@/assets/characters/av/body-coral.png'), ratio: 332 / 520 },
 } as const;
@@ -116,6 +120,77 @@ export function progressOf(i: number, n: number): SceneProgress {
   const total = Math.max(1, n);
   const no = Math.min(Math.max(1, i), total);
   return { i: no, n: total, p: total > 1 ? (no - 1) / (total - 1) : 0, short: !isMilestone(no, total) };
+}
+
+/**
+ * 여정 구간 (0 ~ 4): 레벨을 다섯 구간으로 나눠 과마다 앞으로 가요. 마지막 과만 4 (도착).
+ * 예: 20과 → 1~5과 0 · 6~10과 1 · 11~15과 2 · 16~19과 3 · 20과 4
+ */
+export const legOf = ({ i, n }: SceneProgress) => (i >= n ? 4 : Math.min(3, Math.floor(((i - 1) / Math.max(1, n - 1)) * 4)));
+
+/* ---------- 5과마다 받는 팔로로 꾸미기 (꾸미기 화면의 소품 그림 그대로) ---------- */
+
+/** 받는 순서: 5과 스카프 → 10과 망토 → 15과 날개 → 마지막 과 왕관 */
+export const OUTFIT = ['a-scarf', 'a-cape', 'a-wings', 'h-crown'] as const;
+/** 몸 뒤에 그리는 소품 */
+const OUTFIT_BACK = new Set<string>(['a-cape', 'a-wings']);
+
+/** 지금까지 받은 소품 수: 5과마다 하나 · 마지막 과는 왕관까지 모두 */
+export const outfitCountOf = ({ i, n }: SceneProgress) => (n <= 1 ? 0 : i >= n ? OUTFIT.length : Math.min(OUTFIT.length, Math.floor(i / 5)));
+/** 이번 과에 새로 받았나요 (5의 배수 · 마지막 과) */
+export const outfitNewOf = (prog: SceneProgress) => !prog.short && outfitCountOf(prog) > 0;
+
+const POP_IN = Easing.bezierFn(0.3, 1.7, 0.5, 1);
+
+/** 소품 한 장: 꾸미기 자리(몸 상자 비율)대로 놓아요. fresh 면 delay 뒤에 톡 커지며 나타나요 */
+function OutfitPiece({ id, w, h, fresh, delay }: { id: string; w: number; h: number; fresh: boolean; delay: number }) {
+  const still = useReducedMotion();
+  const p = useSharedValue(fresh && !still ? 0 : 1);
+  useEffect(() => {
+    if (fresh && !still) p.set(withDelay(delay, withTiming(1, { duration: 520, easing: Easing.linear })));
+  }, [fresh, still, delay, p]);
+  const a = useAnimatedStyle(() => ({ opacity: Math.min(1, p.get() * 4), transform: [{ scale: POP_IN(p.get()) }] }));
+  const g = AV_GEO[id];
+  if (!g || g.k !== 'box') return null;
+  const [x, y, rw, rh] = g.r;
+  return (
+    <Layer style={[at(x * w, y * h, rw * w, rh * h), a]}>
+      <Image source={AV_ART[id]} style={StyleSheet.absoluteFill} contentFit="contain" transition={0} accessible={false} />
+    </Layer>
+  );
+}
+
+/**
+ * 꾸민 팔로로: 몸 그림(520 × 332 꾸미기 몸) + 받은 소품. 망토 · 날개는 몸 뒤, 스카프 · 왕관은 앞.
+ * 이번 과에 새로 받은 소품은 popDelay 뒤에 톡 나타나며 '반짝' 소리가 나요.
+ */
+export function DressedHero({ hero, w, prog, popDelay = 1400, style }: { hero: HeroKey; w: number; prog: SceneProgress; popDelay?: number; style?: StyleProp<ViewStyle> }) {
+  const h = w * HERO[hero].ratio;
+  const count = outfitCountOf(prog);
+  const fresh = outfitNewOf(prog);
+  const items = OUTFIT.slice(0, count);
+  useSceneSound(fresh ? [['sparkle', popDelay + 60]] : []);
+  const piece = (id: string, k: number) => <OutfitPiece key={id} id={id} w={w} h={h} fresh={fresh && k === count - 1} delay={popDelay} />;
+  return (
+    <View pointerEvents="none" style={[{ width: w, height: h }, style]}>
+      {items.map((id, k) => (OUTFIT_BACK.has(id) ? piece(id, k) : null))}
+      <HeroImg hero={hero} w={w} />
+      {items.map((id, k) => (OUTFIT_BACK.has(id) ? null : piece(id, k)))}
+    </View>
+  );
+}
+
+/** 장면 효과음: 장면이 뜰 때 [소리, ms] 를 그 시간에 울려요 (화면을 닫으면 취소) */
+export function useSceneSound(cues: readonly (readonly [Sfx, number])[]) {
+  const key = cues.map(([s, t]) => `${s}@${t}`).join(',');
+  useEffect(() => {
+    if (!key) return;
+    const timers = key.split(',').map((c) => {
+      const [s, t] = c.split('@');
+      return setTimeout(() => sfx(s as Sfx), Number(t));
+    });
+    return () => timers.forEach(clearTimeout);
+  }, [key]);
 }
 
 /** 진도를 모를 때 (장면 연습 · 예전 결과): 마지막 과처럼 큰 장면 */

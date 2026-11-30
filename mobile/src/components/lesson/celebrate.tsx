@@ -190,7 +190,7 @@ export function Celebrate({
   const tier = tierOf(result);
   const course = courseOf(result);
   const look = lookOf(tier, result, course.prog);
-  // 회차 완료 제목 아래 진도 칩: '3/20과' + 과마다 한 칸 (Lv.3 · 4 는 회)
+  // 회차 완료 진도 '14/20회': 보상 줄의 포인트 옆에 (Lv.3 · 4 는 회)
   const unitWord = result.lv === 3 || result.lv === 4 ? '회' : '과';
   const courseLine = look.scene && look.scene !== 'plane' && course.known ? `${course.prog.i}/${course.prog.n}${unitWord}` : '';
   // 큰 축하: 5과마다 · 마지막 과 (진도를 모르는 회차 완료도 큰 축하). 나머지 회차 완료는 짧게 (약 1.5초 안에 다 자리 잡아요)
@@ -211,7 +211,8 @@ export function Celebrate({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
   const score = result.total ? `${result.correct}/${result.total}${result.timed ? ` · 빠른 답 ${result.fast ?? 0}/${result.timed}` : ''}` : '';
-  const sub = subProp ?? result.sub ?? score;
+  // 회차 완료는 제목 아래 한 줄 없이 (정해 준 한 줄만) · 나머지는 없으면 점수
+  const sub = subProp ?? result.sub ?? (session ? '' : score);
 
   useEffect(() => {
     if (!visible) return;
@@ -231,7 +232,7 @@ export function Celebrate({
     <LayerModal visible={visible} animationType="fade" onRequestClose={onHome} statusBarTranslucent>
       <View style={StyleSheet.flatten([styles.root, { backgroundColor: full ? look.bg : Colors.cream, paddingTop: 16 + insets.top, paddingBottom: 22 + insets.bottom }])}>
         {/* 회차 완료 장면: 화면 전체 뒤에. 위(바 · 제목 · 한 줄)와 아래(보상 · 버튼)는 비워 두고 그 사이에 주인공을 놓아요 */}
-        {look.scene ? <SessionScene kind={look.scene} prog={course.prog} top={insets.top + (where ? 60 : 16) + 92 + (courseLine ? 22 : 0)} bottom={insets.bottom + 22 + 59 + 12 + 72} /> : null}
+        {look.scene ? <SessionScene kind={look.scene} prog={course.prog} top={insets.top + (where ? 60 : 16) + 92} bottom={insets.bottom + 22 + 59 + 12 + 72} /> : null}
         {/* 회차 완료 위 진도 바는 반투명 (장면이 주인공이에요) */}
         {where ? (
           <View style={look.scene ? styles.whereFaint : undefined}>
@@ -248,14 +249,9 @@ export function Celebrate({
                 {sub}
               </PText>
             ) : null}
-            {courseLine ? (
-              <PText style={styles.course} color={look.sub ?? look.text} accessibilityLabel={`이 레벨 ${courseLine}`}>
-                {courseLine}
-              </PText>
-            ) : null}
           </Rise>
           <Rise delay={D.rewards} style={styles.rewards}>
-            <Rewards result={result} look={look} quick={quick} />
+            <Rewards result={result} look={look} quick={quick} course={courseLine} />
           </Rise>
         </StageView>
         {/* 큰 축하(5과마다 · 마지막 과)만 화면 가득 색종이 */}
@@ -375,7 +371,7 @@ function WhereBar({ where, dark, nowColor }: { where: CelebrateWhere; dark: bool
 }
 
 /** 보상 줄 (형광펜 밑줄): 숫자 아래 굵은 색 밑줄 + 작은 이름. 포인트만 노랑 밑줄로 강조 */
-function Rewards({ result, look, quick = false }: { result: CelebrateResult; look: Look; quick?: boolean }) {
+function Rewards({ result, look, quick = false, course }: { result: CelebrateResult; look: Look; quick?: boolean; course?: string }) {
   const gd = Math.min(result.goalDone, result.goalTotal);
   const full = result.goalTotal > 0 && gd >= result.goalTotal;
   const numC = look.dark ? Colors.white : Colors.ink;
@@ -388,6 +384,8 @@ function Rewards({ result, look, quick = false }: { result: CelebrateResult; loo
   const goal = useCount(gd, quick ? 420 : 1150, quick ? 350 : 600);
   const items: { k: string; num: string; label: string; mark: string; a11y: string }[] = [];
   if (result.points) items.push({ k: 'pt', num: `+${pts}P`, label: '포인트', mark: hi, a11y: `포인트 ${result.points}` });
+  // 회차 완료: 포인트 옆에 이 레벨 진도 ('14/20회')
+  if (course) items.push({ k: 'cs', num: course, label: '진도', mark: soft, a11y: `이 레벨 진도 ${course}` });
   if (result.goalTotal) items.push({ k: 'gl', num: full && goal >= gd ? '달성!' : `${goal}/${result.goalTotal}`, label: '오늘 목표', mark: soft, a11y: `오늘 목표 ${gd}/${result.goalTotal}` });
   if (result.badge) items.push({ k: 'bd', num: result.badge.replace(/\s*배지$/, ''), label: '배지', mark: soft, a11y: result.badge });
   return (
@@ -778,7 +776,6 @@ const styles = StyleSheet.create({
   words: { position: 'absolute', left: 20, right: 20, top: 18, gap: 4, zIndex: 3 },
   title: { fontFamily: Font.body900, fontSize: 32, lineHeight: 40, letterSpacing: -1.2 },
   sub: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20, opacity: 0.85 },
-  course: { fontFamily: Font.body800, fontSize: 15, lineHeight: 20, marginTop: 2 },
   whereFaint: { opacity: 0.45 },
   rewards: { position: 'absolute', left: 20, right: 16, bottom: 18, zIndex: 3 },
   marks: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: 20 },

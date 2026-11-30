@@ -6,7 +6,7 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, Path, Ra
 import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
 
-import { at, Glow, HeroImg, HERO, INK, Layer, LINE, mixPalettes, rng, Twinkle, useClock, useFrame, type SceneBox, type SceneProgress } from './kit';
+import { at, DressedHero, Glow, HERO, INK, Layer, LINE, mixPalettes, rng, Twinkle, useClock, useFrame, useSceneSound, type SceneBox, type SceneProgress } from './kit';
 
 /** 우주 하늘 (위 · 가운데 · 아래): 과마다 남색 → 보라 성운 → 청록 은하 → 자홍 성운 */
 const SPACE_SKY = [
@@ -48,6 +48,8 @@ export function SpaceScene({ box, prog }: { box: SceneBox; prog: SceneProgress }
   const tw = useClock(2400, { rest: 0 });
   const shoot = useClock(5200, { rest: 0.9 });
   const float = useClock(6000, { rest: 0 });
+  // 덜덜 떨다 '슝' 발사
+  useSceneSound([['launch', prog.short ? 0 : 200]]);
 
   const padY = Y(366);
   const sky = useMemo(() => mixPalettes(prog.p, [0, 0.33, 0.66, 1], SPACE_SKY), [prog.p]);
@@ -146,7 +148,7 @@ export function SpaceScene({ box, prog }: { box: SceneBox; prog: SceneProgress }
         <Puff key={dx} t={launch} delay={d} x={X(180)} y={padY} dx={S(dx)} size={S(s)} />
       ))}
 
-      <Jetter launch={launch} hover={hover} flick={flick} left={X(180) - heroW / 2} top={hoverTop} w={heroW} h={heroH} k={F.k} drop={drop} />
+      <Jetter launch={launch} hover={hover} flick={flick} left={X(180) - heroW / 2} top={hoverTop} w={heroW} h={heroH} k={F.k} drop={drop} prog={prog} />
     </View>
   );
 }
@@ -324,7 +326,7 @@ function Puff({ t, delay, x, y, dx, size }: { t: SharedValue<number>; delay: num
  * 두 발끝에서 불꽃이 다리 방향으로 뿜어져요 (떨 때 작게 · 발사 순간 크게 · 떠 있을 땐 보통, 두 불꽃이 엇갈려 깜빡).
  * 불꽃 빛이 몸 아래쪽을 따뜻하게 비추고, 슝 오를 땐 몸이 위로 늘어났다 돌아와요.
  */
-function Jetter({ launch, hover, flick, left, top, w, h, k, drop }: { launch: SharedValue<number>; hover: SharedValue<number>; flick: SharedValue<number>; left: number; top: number; w: number; h: number; k: number; drop: number }) {
+function Jetter({ launch, hover, flick, left, top, w, h, k, drop, prog }: { launch: SharedValue<number>; hover: SharedValue<number>; flick: SharedValue<number>; left: number; top: number; w: number; h: number; k: number; drop: number; prog: SceneProgress }) {
   const go = useAnimatedStyle(() => {
     const p = launch.get();
     const jit = kf(p, [0, 4, 8, 12, 16, 20, 24, 28, 30], [0, -2, 2, -2, 2, -2, 1.5, -1, 0]) * k;
@@ -352,7 +354,7 @@ function Jetter({ launch, hover, flick, left, top, w, h, k, drop }: { launch: Sh
         {FEET.map((f, i) => (
           <FootFlame key={i} launch={launch} flick={flick} phase={i * 0.5} x={w * f.x} y={h * f.y} fw={fw} fh={fh} tilt={f.tilt} />
         ))}
-        <HeroImg hero="coral" w={w} />
+        <DressedHero hero="coral" w={w} prog={prog} popDelay={prog.short ? 1000 : 2700} />
       </Layer>
     </Layer>
   );
