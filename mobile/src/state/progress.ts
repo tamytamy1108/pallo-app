@@ -5,6 +5,7 @@
  * 지금은 기기에 저장해서 앱을 껐다 켜도 이어져요. 실서비스: 서버에 저장해서 다른 기기에서도 이어져야 해요.
  */
 import { packValue, unpackValue } from '@/lib/device-storage';
+import { apiConfig } from '@/api/config';
 import { createStore } from '@/lib/store';
 
 import { SPARK_GOAL } from '@/data/home';
@@ -136,7 +137,10 @@ function omit(o: Record<string, number>, k: string) {
  * 오늘 아직 안 했으면 어제까지 이어진 날을 세요 (오늘 하면 +1). 지점 스터디 출석과는 따로예요 (2026-11-26).
  */
 export function studyStreak(done: Record<string, number>, now: number = Date.now()): number {
-  const days = new Set(Object.values(done).map((t) => dayKey(t)));
+  return streakOf(new Set(Object.values(done).map((t) => dayKey(t))), now);
+}
+/** 공부한 날 모음으로 연속 일수 세기 */
+function streakOf(days: Set<string>, now: number): number {
   const d = new Date(now);
   if (!days.has(dayKey(d.getTime()))) d.setDate(d.getDate() - 1);
   let n = 0;
@@ -146,4 +150,40 @@ export function studyStreak(done: Record<string, number>, now: number = Date.now
   }
   return n;
 }
-export const getStudyStreak = () => studyStreak(store.get().done);
+/** 앱에 보이는 연속 학습 (가짜 서버면 예시 날 포함 — studyDaySet) */
+export const myStudyStreak = (done: Record<string, number>, now: number = Date.now()) => streakOf(studyDaySet(done, now), now);
+export const getStudyStreak = () => myStudyStreak(store.get().done);
+/** 공부한 날 (학습 단계를 1개 이상 끝낸 날 · dayKey 모음) — 마이 '연속 학습' 2주 맵 */
+export const useStudyDays = () => store.useStore((s) => s.done);
+/**
+ * 예시 회원이 공부한 날 (오늘부터 며칠 전) — 가짜 서버일 때만, 마이 '연속 학습' · 2주 맵이 비어 보이지 않게.
+ * 어제부터 3일 연속 + 그 전 띄엄띄엄. 실서버에서는 기기에 남은 실제 기록만 써요.
+ */
+const EXAMPLE_STUDY_DAYS_AGO = [1, 2, 3, 6, 8, 11];
+export function studyDaySet(done: Record<string, number>, now: number = Date.now()) {
+  const set = new Set(Object.values(done).map((t) => dayKey(t)));
+  if (!apiConfig.useMock) return set;
+  for (const n of EXAMPLE_STUDY_DAYS_AGO) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - n);
+    set.add(dayKey(d.getTime()));
+  }
+  return set;
+}
+export { dayKey };
+
+/** 예시 회원이 마지막으로 공부한 곳: Lv.1 · 1과 · 본학습 › 대화문, 3문제 중 두 번째에서 멈춤 (가짜 서버 · 실제 기록이 없을 때만) */
+const EXAMPLE_LAST = { lv: 1, unit: 1, step: 'dlg', pos: 1 };
+
+/**
+ * '이어서 공부하기'가 갈 곳: 마지막으로 공부한 단계 + 그 안에서 멈춘 곳(resume).
+ * 공부는 했는데 마지막 단계를 모르면 null (스터디 맵으로). 아무 기록이 없으면 가짜 서버는 예시 자리, 실서버는 null.
+ */
+export function resumeTarget(): { lv: number; unit: number; step: string; resume: boolean } | null {
+  const s = store.get();
+  const studied = Object.keys(s.done).length > 0 || Object.keys(s.pos).length > 0;
+  if (studied || !apiConfig.useMock) return s.last ? { lv: s.last.lv, unit: s.last.unit, step: s.last.step, resume: s.pos[stepKey(s.last.lv, s.last.unit, s.last.step)] != null } : null;
+  const key = stepKey(EXAMPLE_LAST.lv, EXAMPLE_LAST.unit, EXAMPLE_LAST.step);
+  if (s.pos[key] == null) savePos(key, EXAMPLE_LAST.pos);
+  return { lv: EXAMPLE_LAST.lv, unit: EXAMPLE_LAST.unit, step: EXAMPLE_LAST.step, resume: true };
+}

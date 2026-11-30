@@ -19,6 +19,7 @@ import { GearIcon, LgIcon } from '@/components/my/icons';
 import { BadgeGrid, MyList, MyStats, RankSummary, SecHead } from '@/components/my/my-blocks';
 import { LinkTag, MyHero } from '@/components/my/my-hero';
 import { FollowSheet } from '@/components/my/my-sheets';
+import { StreakSheet } from '@/components/my/streak-sheet';
 import { BadgeDetailSheet, type BadgeOpen } from '@/components/my/badge-detail-sheet';
 import { useHostRequests } from '@/components/meet/model';
 import { apiConfig } from '@/api/config';
@@ -93,6 +94,8 @@ export default function MyScreen() {
   const [pickedTab, setStudyTab] = useState('');
   const studyTab = studyTabs.some((t) => t.key === pickedTab) ? pickedTab : (studyTabs[0]?.key ?? '');
   const [follow, setFollow] = useState<'fing' | 'fer' | null>(null);
+  // 연속 학습 칸 → 2주 학습 맵 시트 (며칠째 · 공부한 날 · 이어서 공부하기)
+  const [streak, setStreak] = useState(false);
   const [badge, setBadge] = useState<BadgeOpen | null>(null);
   const [askReset, setAskReset] = useState(false);
   const hostReqCount = useHostRequests().reduce((n, g) => n + g.members.length, 0);
@@ -157,7 +160,7 @@ export default function MyScreen() {
         <Appear kind="rise" delay={60}>
           <MyStats
             items={[
-              { ic: 'flame', v: num(my?.stats.streakDays, '일'), l: '연속 학습', onPress: go('/me/ranking') },
+              { ic: 'flame', v: num(my?.stats.streakDays, '일'), l: '연속 학습', onPress: () => setStreak(true) },
               { ic: 'crown', v: num(my?.stats.weekRank, '위'), l: '이번 주 랭킹', onPress: go('/me/ranking') },
               joined,
               { ic: 'heart', v: num(my?.stats.badgeCount, '개'), l: '받은 배지', onPress: go('/me/badges') },
@@ -271,6 +274,8 @@ export default function MyScreen() {
       </ScrollView>
 
       <FollowSheet name={follow ? me.name : null} counts={my?.follow} tab={follow ?? 'fer'} onTab={setFollow} onClose={() => setFollow(null)} />
+
+      <StreakSheet open={streak} onClose={() => setStreak(false)} streakDays={my?.stats.streakDays} />
       <BadgeDetailSheet open={badge} onClose={() => setBadge(null)} />
       <ConfirmDialog
         open={askReset}
