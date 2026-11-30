@@ -2,7 +2,9 @@ import { useFinalMiss } from '@/components/lesson/feedback-band';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { HintSteps } from '@/components/lesson/hint-steps';
 import { Peek, useStreakCheer } from '@/components/lesson/peek';
+import { isJaText } from '@/lib/study-lang';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -12,6 +14,7 @@ import type { Flow, Moment } from '@/data/situation-content';
 import { useLearnPrefs } from '@/state/learn-prefs';
 
 import { Avatar, BigBtn, CHEER_BOTTOM, Drop, FeedbackFoot, Foot, Opt, PINK_INK, reactGoodFor, ResultRow, RetryFoot, ScoreCard, SpeakRound, SUB, pick, shuffle, useSay, type OptState } from './parts';
+import { jaHints } from './ja-hints';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
 
@@ -119,6 +122,8 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
   const ansKo = m.kos[L] ?? m.ko;
   const show = L <= 2 || noListen;
   const [opts] = useState(() => shuffle([ans, ...shuffle(M.filter((_, k) => k !== i).map((x) => x.lv[L])).slice(0, 2)]));
+  // 일본어: 전구 힌트 — 직원 말 읽기 · 뜻 · 장면 낱말 · 문법 · 첫 마디 · 보기 읽기 (고급은 듣기라 낱말부터)
+  const [hints] = useState(() => (isJaText(ans) ? jaHints({ c: scene.content, lv: L, say: m.staff[0], sayKo: m.staff[1], sayShown: show, sayKoShown: L <= 1, ans, opts }) : []));
   const [miss, setMiss] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [rx] = useState(() => pick(reactGoodFor(ans)));
@@ -160,6 +165,7 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
             <Opt key={`${k}-${o}`} label={o} sub={done && o === ans && ansKo ? ansKo : undefined} state={stateOf(o)} onPress={() => choose(o)} />
           ))}
         </View>
+        {!done && hints.length ? <HintSteps hints={hints} /> : null}
       </ScrollView>
       {miss && !done ? (
         <Foot>

@@ -8,25 +8,29 @@ import type { TalkConfig, TalkPattern } from '@/components/lesson/talk-view';
 
 import { JA_CHAT_LV1 } from './chat-lv1';
 import { JA_CHAT_LV2 } from './chat-lv2';
-import { ruby } from './furigana';
+import { rubyFor, ruby, type RubyMode } from './furigana';
 import { JA_CHAT_LV3_19, JA_CHAT_LV4_19 } from './lv34';
 import { jaTalkPatterns } from './tasks';
 import type { JaChat, JaLessonContent } from './types';
 
-const toConfig = (c: JaChat, furi: boolean): TalkConfig => ({
-  who: c.who,
-  lines: c.lines.map(([ja, yomi, ko]) => [furi ? ruby(ja, yomi) : ja, ko]),
-  replies: c.replies,
-  turns: c.replies.length,
-});
+/** 요미가나: all 한자마다 (Lv.1) · first 대화에서 처음 나온 한자만 (Lv.2) · none (Lv.3 · 4) — 교재 · 상황 맵 난이도와 같은 규칙 */
+const toConfig = (c: JaChat, mode: RubyMode): TalkConfig => {
+  const seen = new Set<string>();
+  return {
+    who: c.who,
+    lines: c.lines.map(([ja, yomi, ko]) => [rubyFor(ruby(ja, yomi), mode, seen), ko]),
+    replies: c.replies,
+    turns: c.replies.length,
+  };
+};
 
 /** 이 단계가 AI 대화면 대화 설정 (아니면 null → 보통 문제 진행기) */
 export function jaTalkOf(D: JaLessonContent, stepId: string): { C: TalkConfig; patterns: TalkPattern[] } | null {
   if (D.kind === 'pattern' && stepId === 'jtalk') {
     const chat = D.lv === 11 ? JA_CHAT_LV1[D.unit] : D.lv === 12 ? JA_CHAT_LV2[D.unit] : undefined;
-    return chat ? { C: toConfig(chat, true), patterns: jaTalkPatterns(D) } : null;
+    return chat ? { C: toConfig(chat, D.lv === 12 ? 'first' : 'all'), patterns: jaTalkPatterns(D) } : null;
   }
-  if (D.kind === 'free' && stepId === 'jchat' && D.unit === 19) return { C: toConfig(JA_CHAT_LV3_19, false), patterns: [] };
-  if (D.kind === 'debate' && stepId === 'jr3' && D.unit === 19) return { C: toConfig(JA_CHAT_LV4_19, false), patterns: [] };
+  if (D.kind === 'free' && stepId === 'jchat' && D.unit === 19) return { C: toConfig(JA_CHAT_LV3_19, 'none'), patterns: [] };
+  if (D.kind === 'debate' && stepId === 'jr3' && D.unit === 19) return { C: toConfig(JA_CHAT_LV4_19, 'none'), patterns: [] };
   return null;
 }

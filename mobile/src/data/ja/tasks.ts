@@ -4,7 +4,7 @@
  */
 import type { AnswerTask, BuildTask, MatchTask, OrderTask, PickTask, RoleTask, ShadowTask, Task } from '@/data/lessons';
 
-import { ruby, rubyLine, rubyWord } from './furigana';
+import { firstRuby, ruby, rubyLine, rubyWord, type RubyMode } from './furigana';
 import type { JaDebateUnit, JaFreeQ, JaFreeUnit, JaKanaLesson, JaLessonContent, JaLine, JaPatternLesson, JaWord } from './types';
 
 /** Lv.2 (레벨 코드 12) 까지는 한자마다 요미가나 · Lv.1 (11) 까지는 힌트를 더 줘요 */
@@ -12,6 +12,39 @@ const FURI_MAX_LV = 12;
 const HINT_MAX_LV = 11;
 const furiOn = (lv: number) => lv <= FURI_MAX_LV;
 const hintOn = (lv: number) => lv <= HINT_MAX_LV;
+/**
+ * 상황 맵 난이도와 같은 요미가나 규칙: Lv.0 · 1 (초급) 한자마다 · Lv.2 (중급) 단계마다 처음 나온 한자만 · Lv.3 · 4 (고급) 없음.
+ * 빠진 읽기는 전구 힌트(hints)에서 볼 수 있어요.
+ */
+const rubyModeOf = (lv: number): RubyMode => (lv <= 11 ? 'all' : lv === FURI_MAX_LV ? 'first' : 'none');
+/** 중급: 요미가나가 다 붙지 않으니 읽기 힌트를 줘요 */
+const readHintOn = (lv: number) => rubyModeOf(lv) !== 'all';
+
+/** 힌트 차례: 빈 힌트는 빼요 */
+const hintsOf = (...hs: [string, string | null | undefined][]) => {
+  const out = hs.filter((h): h is [string, string] => !!h[1]).map(([k, text]) => ({ k, text }));
+  return out.length ? out : undefined;
+};
+/** 문장 통째 읽기 힌트 (요미가나 모두) */
+const readOf = (line: JaLine) => (line[1] && hasKanji(line[0]) ? rubyLine(line) : null);
+
+/**
+ * 중급(처음 나온 한자만): 단계 문제를 차례로 보며 이미 나온 한자 낱말의 요미가나를 빼요.
+ * 문제 하나 안에서는 같은 낱말이 같은 모양이 되게 — 단어 카드(pool)는 그 문제 전까지 나온 낱말만 빼요. 힌트(hints)는 그대로 (읽기를 보여 주려고).
+ */
+function firstRubyTasks(tasks: Task[]): Task[] {
+  const seen = new Set<string>();
+  return tasks.map((t) => {
+    const before = new Set(seen);
+    const walk = (v: unknown, pool: boolean): unknown => {
+      if (typeof v === 'string') return firstRuby(v, pool ? new Set(before) : seen);
+      if (Array.isArray(v)) return v.map((x) => walk(x, pool));
+      if (v && typeof v === 'object' && !(v instanceof RegExp)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'hints' ? x : walk(x, pool || k === 'pool')]));
+      return v;
+    };
+    return walk(t, false) as Task;
+  });
+}
 
 const shuffle = <T>(a: T[]) => {
   const b = [...a];
@@ -175,6 +208,7 @@ const patternTasks = (D: JaPatternLesson): ShadowTask[] =>
       kick: `오늘의 패턴 · ${p.p}`,
       head: { kicker: `오늘의 패턴 ${pi + 1} · 예문 ${k + 1}/2`, pattern: p.p, short: patternTail(p.p), meaning: p.m },
       focus: patternFocus(p.p),
+      hints: readHintOn(D.lv) ? hintsOf(['패턴', `${p.p} · ${p.m}`], ['문장 읽기', readOf(e)]) : undefined,
     })),
   );
 
@@ -215,13 +249,16 @@ const exampleTasks = (D: JaPatternLesson): BuildTask[] => {
 function actTasks(D: JaPatternLesson, key: string): Task[] {
   const A = D.act;
   const f = furiOn(D.lv);
-  const ex: ShadowTask[] = A.ex.slice(0, 3).map((e, i) => ({ type: 'shadow', en: jaOf(e, f), ko: koOf(e, f), kick: `${A.title} · 예문 ${i + 1}` }));
+  const ex: ShadowTask[] = A.ex.slice(0, 3).map((e, i) => ({ type: 'shadow', en: jaOf(e, f), ko: koOf(e, f), kick: `${A.title} · 예문 ${i + 1}`, hints: readHintOn(D.lv) ? hintsOf(['알아 두기', A.note], ['문장 읽기', readOf(e)]) : undefined }));
   // 漢字 읽기 문제(정답이 읽기)는 문제에 요미가나를 달면 답이 보여서 한자만 · 나머지는 문제 · 보기에 요미가나
   const readQuiz = A.rows.every(([, a]) => !hasKanji(a) && /^[\u3040-\u309f・ー\s]+$/.test(a));
   const r = (t: string, y?: string) => (f && !readQuiz && y ? ruby(t, y) : t);
   const picks: PickTask[] = A.rows.map(([q, a, why, qy, ay]) => {
     const ans = r(a, ay);
-    return { type: 'pick', kick: A.title, label: '알맞은 답을 골라요', q: { en: r(q, qy) }, ...optsOf(ans, A.rows.map((x) => r(x[1], x[4]))), noSay: readQuiz, explain: why || `${q} → ${a}`, hint: hintOn(D.lv) || !readQuiz ? A.note : undefined };
+    const hint = hintOn(D.lv) || !readQuiz ? A.note : undefined;
+    // 중급: 고르는 법 → 문제 읽기 (읽기 고르기 문제는 읽기가 답이라 첫 글자만) 를 하나씩
+    const hints = readHintOn(D.lv) ? hintsOf(['고르는 법', hint], readQuiz ? ['첫 글자', `「${a[0]}」로 시작하는 ${a.length}글자`] : ['읽기', qy && hasKanji(q) ? ruby(q, qy) : null]) : undefined;
+    return { type: 'pick', kick: A.title, label: '알맞은 답을 골라요', q: { en: r(q, qy) }, ...optsOf(ans, A.rows.map((x) => r(x[1], x[4]))), noSay: readQuiz, explain: why || `${q} → ${a}`, hint, hints };
   });
   // Lv.2 漢字: (2) 文章を作ってください — 한자 낱말 둘로 내 문장
   const make: AnswerTask[] = readQuiz
@@ -254,7 +291,8 @@ function quizTasks(D: JaPatternLesson): Task[] {
   // 뜻 고르기: 소리를 못 듣는 곳에서도 풀 수 있게 처음부터 일본어 문장(요미가나)을 보여 주고, 옆 듣기 버튼으로 들어요
   const listen: PickTask[] = s.slice(0, 4).map(({ e, p }) => {
     const o = optsOf(e[2], kos);
-    return { type: 'pick', kick: '스피킹 퀴즈 · 뜻 고르기', label: '이 문장의 뜻은?', q: { en: e[0] }, ...o, explain: p.p, hint: hintOn(D.lv) ? `${p.p} · ${p.m}` : undefined };
+    const hints = readHintOn(D.lv) ? hintsOf(['읽기', e[1] && hasKanji(e[0]) ? ruby(e[0].replace(/《[^》]*》/g, ''), e[1]) : null], ['패턴', `${p.p} · ${p.m}`]) : undefined;
+    return { type: 'pick', kick: '스피킹 퀴즈 · 뜻 고르기', label: '이 문장의 뜻은?', q: { en: e[0] }, ...o, explain: p.p, hint: hintOn(D.lv) ? `${p.p} · ${p.m}` : undefined, hints };
   });
   const build: BuildTask[] = s.slice(4, 8).map(({ e, p }) => ({ type: 'build', en: e[0], ko: firstHint(D, e[2], e[0]), label: p.p, kick: '스피킹 퀴즈 · 한국어 보고 일본어로', pool }));
   return [...listen, ...build];
@@ -267,7 +305,18 @@ function vocabTasks(D: JaPatternLesson): Task[] {
   const yomis = kanji.map((w) => w[1]);
   const reads: PickTask[] = shuffle(kanji)
     .slice(0, 5)
-    .map(([w, y, ko]) => ({ type: 'pick', kick: '단어장 · 한자 읽기', label: '읽는 법을 골라요', q: { en: w, ko }, ...optsOf(y, yomis), noSay: true, explain: `${w} · ${y} · ${ko}`, hint: hintOn(D.lv) ? `첫 글자는 「${y[0]}」 · ${y.length}글자` : undefined }));
+    .map(([w, y, ko]) => ({
+      type: 'pick',
+      kick: '단어장 · 한자 읽기',
+      label: '읽는 법을 골라요',
+      q: { en: w, ko },
+      ...optsOf(y, yomis),
+      noSay: true,
+      explain: `${w} · ${y} · ${ko}`,
+      hint: hintOn(D.lv) ? `첫 글자는 「${y[0]}」 · ${y.length}글자` : undefined,
+      // 중급: 글자 수 → 첫 글자 차례로
+      hints: readHintOn(D.lv) ? hintsOf(['글자 수', `읽기는 ${y.length}글자`], ['첫 글자', `「${y[0]}」로 시작해요`]) : undefined,
+    }));
   // 뜻 짝 맞추기는 요미가나를 달고, 한자 읽기 고르기는 한자만 (읽기가 정답이라서)
   return [...wordMatch(v, '단어장 · 뜻 짝 맞추기', 'voc', furiOn(D.lv)), ...reads];
 }
@@ -438,7 +487,8 @@ function debateTasks(D: JaDebateUnit, id: string, key: string): Task[] {
 /** 단계 하나의 문제 (key = 내 답 저장 자리) */
 export function jaTasks(D: JaLessonContent, id: string, key: string, prev: PrevAnswers = () => []): Task[] {
   // 한 낱말짜리 문장(分かった。)은 카드로 만들 게 없어서 따라 말하기로
-  return rawTasks(D, id, key, prev).map((t): Task => (t.type === 'build' && words(t.en).length < 2 ? { type: 'shadow', en: t.en, ko: t.ko, kick: t.kick } : t));
+  const tasks = rawTasks(D, id, key, prev).map((t): Task => (t.type === 'build' && words(t.en).length < 2 ? { type: 'shadow', en: t.en, ko: t.ko, kick: t.kick } : t));
+  return rubyModeOf(D.lv) === 'first' ? firstRubyTasks(tasks) : tasks;
 }
 
 function rawTasks(D: JaLessonContent, id: string, key: string, prev: PrevAnswers): Task[] {
