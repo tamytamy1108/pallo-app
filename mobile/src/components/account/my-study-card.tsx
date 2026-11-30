@@ -82,11 +82,14 @@ export function MyStudyCard({ study, title = true, head }: { study: MyPageStudy;
                 {study.level ? <KV k="레벨" v={levelShort(study.level)} /> : null}
               </>
             ) : kind === 'SUPPORTER' ? (
-              // 서포터 스텝 (워킹 · 기타 스텝): 멤버십 이름 · 기간만
-              <View style={styles.pl}>
-                <PText style={styles.plan}>{study.membershipName}</PText>
-                <PText style={styles.period}>{period}</PText>
-              </View>
+              // 서포터 스텝 (워킹 · 기타 스텝): 멤버십 이름 · 기간 · 본인 레벨
+              <>
+                <View style={styles.pl}>
+                  <PText style={styles.plan}>{study.membershipName}</PText>
+                  <PText style={styles.period}>{period}</PText>
+                </View>
+                {study.level ? <KV k="레벨" v={levelShort(study.level)} /> : null}
+              </>
             ) : (
               <>
                 <View style={styles.pl}>
@@ -339,7 +342,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   secTitle: { marginTop: 6, marginHorizontal: 2, fontFamily: Font.display, fontSize: 17, lineHeight: 24 },
   card: { padding: 18 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  // 멤버십 이름(PREMIUM · 프로 혜택 · 서포터 스텝 · 프로)은 늘 카드 위쪽에 — 줄이 적어도 가운데로 내려가지 않게 (2026-12-01)
+  top: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
   prof: { width: 104, alignItems: 'center', gap: 8 },
   profName: { maxWidth: 104, fontFamily: Font.body900, fontSize: 14, lineHeight: 18 },
   info: { flex: 1, minWidth: 0 },

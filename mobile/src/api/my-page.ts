@@ -177,7 +177,7 @@ export type MyPageStudy = {
   kind?: MyPageStudyKind;
   /** 프로 혜택: 멤버였다가 프로가 된 사람의 원래 멤버십 (무한 홀딩) — 처음부터 프로면 null */
   heldMembership?: { name: string; since: string; leftText: string } | null;
-  /** 프로 혜택: 본인 레벨 (멤버로 참여하는 레벨 · 예: 'Intermediate 2' → Lv.2) */
+  /** 프로 혜택 · 서포터 스텝: 본인 레벨 (멤버로 참여하는 레벨 · 예: 'Intermediate 2' → Lv.2) */
   level?: string | null;
   membershipId: number;
   membershipName: string;
@@ -294,7 +294,7 @@ export function mockStudies(): MyPageStudy[] {
     ];
   }
   if (STUDY_KIND === 'SUPPORTER') {
-    return [{ ...base, kind: 'SUPPORTER', membershipName: '서포터 스텝', remainingHoldingCount: null, remainingCourseChangeCount: null, planRule: null }];
+    return [{ ...base, kind: 'SUPPORTER', membershipName: '서포터 스텝', remainingHoldingCount: null, remainingCourseChangeCount: null, planRule: null, level: MY_OWN_LEVEL }];
   }
   return [base];
 }
