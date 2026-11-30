@@ -17,7 +17,7 @@ import { haptic } from '@/lib/feedback';
 import { createStore } from '@/lib/store';
 
 /*
- * 지점 연동 반려 팝업 — 홈에 들어오면 가운데에 떠요. '○○점에서 연동 승인이 반려되었습니다.' · 지점에서 남긴 말(반려 사유)만 보여 주고 [확인]을 누르면
+ * 지점 연동 반려 팝업 — 홈에 들어오면 가운데에 떠요. '○○점에서 연동 승인이 반려됐어요.' · 지점에서 남긴 말(반려 사유)만 보여 주고 [확인]을 누르면
  * 서버에 확인했다고 남겨(POST /me/branch-link-requests/:id/acknowledge) 다시는 안 떠요.
  * 바깥을 눌러도 닫히지 않아요 (꼭 [확인]). 안드로이드 뒤로 키는 이번만 닫고, 확인 전이라 다음에 홈에 오면 또 떠요.
  * 여러 지점이 반려됐으면 하나씩 차례로 (확인하면 다음 것).
@@ -98,7 +98,7 @@ export function LinkRejectedPopupView({
 
   return (
     <LayerModal visible transparent animationType="none" onRequestClose={onBack} statusBarTranslucent>
-      <Animated.View style={[styles.wrap, dim]} accessibilityViewIsModal accessibilityLabel={`${request.branchName}에서 연동 승인이 반려되었습니다`}>
+      <Animated.View style={[styles.wrap, dim]} accessibilityViewIsModal accessibilityLabel={`${request.branchName}에서 연동 승인이 반려됐어요`}>
         <View style={styles.cardBox}>
           <View style={styles.cardShadow} />
           <View style={styles.card}>
@@ -110,7 +110,7 @@ export function LinkRejectedPopupView({
               </View>
             )}
             <PText style={styles.title} accessibilityRole="header">
-              {request.branchName}에서{'\n'}연동 승인이 반려되었습니다.
+              {request.branchName}에서{'\n'}연동 승인이 반려됐어요.
             </PText>
             {reason ? (
               <View style={styles.note}>

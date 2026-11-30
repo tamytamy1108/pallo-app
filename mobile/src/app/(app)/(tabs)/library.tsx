@@ -147,7 +147,7 @@ export default function LibraryScreen() {
     const pick = isle ? islandBook(books, isle, bi) : undefined;
     // 책장에 아직 없는 레벨 섬 (일본어 Lv.3 · 4 …)
     if (pick == null) {
-      showToast(`${langLabel} 교재가 나오면 알려드릴게요`);
+      showToast(`${langLabel} 교재가 나오면 알려 드릴게요`);
       return;
     }
     pickIsland(pick);

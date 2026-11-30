@@ -6,6 +6,7 @@ import { Raised } from '@/components/ui/raised';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
+import { LAUNCH } from '@/constants/launch';
 import { Colors, Radius } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { sayExpression } from '@/lib/say-expression';
@@ -54,17 +55,19 @@ export function ExprRows({ list }: { list: SavedExpression[] }) {
             <Pressable onPress={() => sayEn(x.fixed || x.en)} accessibilityRole="button" accessibilityLabel="듣기" style={styles.spk}>
               <LgIcon name="spk" size={16} stroke={Colors.purple} />
             </Pressable>
-            <Pressable
-              onPress={() => {
-                sfx('tap');
-                openChallenge([x.id]);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="이 표현으로 챌린지 열기"
-              style={styles.ch}>
-              <LgIcon name="flame" size={14} />
-              <PText style={styles.chT}>챌린지</PText>
-            </Pressable>
+            {LAUNCH.exprChallenge ? (
+              <Pressable
+                onPress={() => {
+                  sfx('tap');
+                  openChallenge([x.id]);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="이 표현으로 챌린지 열기"
+                style={styles.ch}>
+                <LgIcon name="flame" size={14} />
+                <PText style={styles.chT}>챌린지</PText>
+              </Pressable>
+            ) : null}
             <Pressable onPress={() => unsave(x, list)} accessibilityRole="button" accessibilityLabel="저장 취소" accessibilityState={{ selected: true }} style={styles.mk}>
               <LgIcon name="save" size={17} fill={Colors.purple} stroke={Colors.purple} />
             </Pressable>

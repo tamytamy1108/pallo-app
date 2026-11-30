@@ -19,7 +19,7 @@ import { updateOnboarding, useOnboarding } from '@/state/onboarding';
 /**
  * 지점 연동 안 됨 (09-onboarding '연동 안 됨 (rejected)' · 프로토타입 onboarding-options.html #m-fail).
  * 지점이 '못 찾음'으로 처리하면 푸시 · 알림 → 이 화면.
- * '○○점에서 연동 승인이 반려되었습니다.' · 지점에서 남긴 말
+ * '○○점에서 연동 승인이 반려됐어요.' · 지점에서 남긴 말
  * → [다시 요청하기] · '지금은 둘러볼게요'(홈).
  */
 export default function LinkRejectedScreen() {
@@ -48,7 +48,7 @@ export default function LinkRejectedScreen() {
       <ScrollView contentContainerStyle={styles.body}>
         <Appear kind="rise" delay={40}>
           <PText style={styles.title} accessibilityRole="header">
-            {branch}에서{'\n'}연동 승인이 반려되었습니다.
+            {branch}에서{'\n'}연동 승인이 반려됐어요.
           </PText>
         </Appear>
         <Appear kind="rise" delay={80} style={styles.note}>

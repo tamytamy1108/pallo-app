@@ -33,7 +33,7 @@ export function MissionStep({ sceneId, scene }: { sceneId: string; scene: SceneW
   const [i, setI] = useState(0);
   const last = i === tasks.length - 1;
   return (
-    <StepShell sceneId={sceneId} progress={{ index: i, total: tasks.length }} finished={finished}>
+    <StepShell sceneId={sceneId} progress={{ index: i, total: tasks.length }} finished={finished} dev={{ next: last ? undefined : () => setI(i + 1), finish: () => finish() }}>
       <ShadowTask
         key={i}
         task={tasks[i]}

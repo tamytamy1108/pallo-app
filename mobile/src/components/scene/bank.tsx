@@ -86,7 +86,7 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   };
 
   return (
-    <StepShell sceneId={sceneId} progress={{ index: 0, total: 1 }} finished={finished || !!end}>
+    <StepShell sceneId={sceneId} progress={{ index: 0, total: 1 }} finished={finished || !!end} dev={{ finish: () => finish({ right: nDone, total: N }) }}>
       {end ? (
         <BankEnd key={round} sceneId={sceneId} n={nDone} N={N} used={end.used} best={b.best} miss={b.miss} onAgain={again} onDone={() => finish({ right: nDone, total: N })} />
       ) : (

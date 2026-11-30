@@ -81,7 +81,7 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
 
   const index = phase === 'q' ? run.i : Math.max(0, N - 1);
   return (
-    <StepShell sceneId={sceneId} progress={{ index, total: N }} title="상황 퀴즈" finished={finished || phase === 'result'} onQuit={onQuit}>
+    <StepShell sceneId={sceneId} progress={{ index, total: N }} title="상황 퀴즈" finished={finished || phase === 'result'} onQuit={onQuit} dev={{ finish: () => finish({ right: run.right, total: N }) }}>
       {phase === 'q' ? (
         <Question
           key={`${run.lv}-${run.i}`}

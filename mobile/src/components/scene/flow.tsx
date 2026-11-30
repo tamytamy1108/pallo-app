@@ -41,7 +41,7 @@ export function FlowStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const right = res.filter(Boolean).length;
   const end = i >= M.length;
   return (
-    <StepShell sceneId={sceneId} progress={{ index: Math.min(i, M.length - 1), total: M.length }} finished={finished || end}>
+    <StepShell sceneId={sceneId} progress={{ index: Math.min(i, M.length - 1), total: M.length }} finished={finished || end} dev={{ next: () => setI(i + 1), finish: () => finish({ right, total: M.length }) }}>
       {end ? (
         <FlowEnd sceneId={sceneId} X={X} M={M} L={L} res={res} right={right} scene={scene} onDone={() => finish({ right, total: M.length })} />
       ) : (

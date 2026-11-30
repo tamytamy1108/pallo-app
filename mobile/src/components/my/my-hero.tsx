@@ -131,7 +131,7 @@ export function MyHero({
       <Sheet open={menu} onClose={() => setMenu(false)} title="꾸미기" label="꾸미기 메뉴">
         <SheetOptions
           items={[
-            { key: 'char', label: '캐릭터 꾸미기', sub: '옷 · 소품 · 방 배경' },
+            { key: 'char', label: '팔로로 꾸미기', sub: '옷 · 소품 · 방 배경' },
             { key: 'bio', label: me.bio ? '한 줄 소개 수정하기' : '한 줄 소개 남기기', sub: me.bio || '프로필에 보이는 한 줄' },
           ]}
           onPick={(k) => {

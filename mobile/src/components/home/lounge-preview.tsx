@@ -12,6 +12,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Raised } from '@/components/ui/raised';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
+import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
 import { LANG_CHIP, type LoungeHighlight, type Poster } from '@/data/home';
 import { EASE, useStill } from '@/lib/motion';
@@ -77,7 +78,7 @@ function LoungeSlides({ items }: { items: LoungeHighlight[] }) {
                 라운지
               </PText>
               <PText style={styles.headS} color="#CFC9DA" numberOfLines={1}>
-                피드 · 번개 · 동아리 · 해외살이
+                {LAUNCH.trip ? '피드 · 번개 · 동아리 · 해외살이' : '피드 · 번개 · 동아리'}
               </PText>
               <View style={styles.go}>
                 <LineIcon d={ARROW_PATH} size={18} width={2.8} />

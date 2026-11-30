@@ -25,7 +25,7 @@ export function toBranchProgress(s: BranchSummary): BranchProgress {
   return {
     pending: s.pendingLinks[0] ?? null,
     rejected: s.rejectedLinks[0] ?? null,
-    trial: t ? { branch: t.branchName, day: t.date, time: t.time, lang: toStudyLang(t.languageCode) ?? 'en' } : null,
+    trial: t ? { branch: t.branchName, day: t.date, time: t.time, lang: toStudyLang(t.languageCode) ?? 'en', tel: t.branchPhone } : null,
   };
 }
 

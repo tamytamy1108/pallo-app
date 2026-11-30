@@ -17,7 +17,7 @@ const BODY_RATIO = 332 / 520;
 
 /**
  * 세 갈래 길 (시안 #dest-decide .go-opt). 칸을 누르면 바로 그 길의 첫 화면으로 ('다음' 버튼 없음).
- * 오른쪽 끝에서 빼꼼 내다보는 팔로로 몸 색으로 길을 나눠요 (늘 같은 색): 지점 회원 보라 속눈썹 · 체험 핑크 · 앱 구경 노랑.
+ * 카드 오른쪽 안에 선 팔로로 몸 색으로 길을 나눠요 (늘 같은 색): 지점 회원 보라 속눈썹 · 체험 핑크 · 앱 구경 노랑.
  * 첫 카드(지점 회원)만 분홍 바탕으로 눈에 띄게, 나머지는 흰 바탕.
  */
 const PATHS: { path: Exclude<OnbPath, 'browse'>; title: string; sub: string; to: Href; hero: number; bg?: string }[] = [
@@ -36,7 +36,8 @@ const PATHS: { path: Exclude<OnbPath, 'browse'>; title: string; sub: string; to:
 
 const RADIUS = 18;
 const CARD_H = 96;
-const HERO_W = 132;
+/** 팔로로 몸 그림 너비 — 높이 56 · 카드 검정선 안쪽에서 3pt 넘게 떨어지게 (캐릭터는 선에 닿거나 잘리면 안 돼요 · 2026-11-25) */
+const HERO_W = 88;
 
 /**
  * 가입 3단계 · 지점 회원이에요? 여기서 길이 갈려요.
@@ -52,7 +53,7 @@ export default function MemberScreen() {
 
   return (
     <OnbScreen step={3} total={stepsFor(path)} title={'PALLO 지점에\n다니고 있나요?'} desc="고른 길에 따라 다음 화면이 달라져요.">
-      {/* 카드마다 OnbScreen 이 차례로 올려 줘요. 팔로로는 카드가 자리 잡은 뒤 오른쪽 끝에서 빼꼼 솟아요 */}
+      {/* 카드마다 OnbScreen 이 차례로 올려 줘요. 팔로로는 카드가 자리 잡은 뒤 오른쪽에서 톡 솟아요 */}
       {PATHS.map((p, i) => (
         <Pressable key={p.path} onPress={() => go(p)} accessibilityRole="button" accessibilityLabel={`${p.title}. ${p.sub}`} style={i === 0 ? styles.first : styles.next}>
           {({ pressed }) => (
@@ -82,9 +83,8 @@ export default function MemberScreen() {
 const styles = StyleSheet.create({
   first: { marginTop: 20 },
   next: { marginTop: 14 },
-  // 팔로로가 카드 오른쪽 끝에서 잘려 보이게 (빼꼼)
   card: { height: CARD_H, justifyContent: 'center', paddingLeft: 18, paddingRight: 104, borderRadius: RADIUS, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, overflow: 'hidden' },
-  hero: { position: 'absolute', right: -30, bottom: -22, width: HERO_W, height: HERO_W * BODY_RATIO },
+  hero: { position: 'absolute', right: 12, bottom: 14, width: HERO_W, height: HERO_W * BODY_RATIO },
   cardText: { gap: 3 },
   cardTitle: { fontFamily: Font.body900, fontSize: 17, lineHeight: 24, letterSpacing: -0.3 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },

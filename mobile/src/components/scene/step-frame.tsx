@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { Pressable } from '@/components/ui/pressable';
+import { DevSkip } from '@/components/dev-skip';
 import { Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';
 import { LessonTop } from '@/components/lesson/lesson-top';
 import { PText } from '@/components/ui/text';
@@ -94,6 +95,7 @@ export function StepShell({
   title,
   finished,
   onQuit,
+  dev,
   children,
 }: {
   sceneId: string;
@@ -102,6 +104,8 @@ export function StepShell({
   title?: string;
   finished?: boolean;
   onQuit?: () => void;
+  /** 개발용 넘기기 (__DEV__ 에서만 그려요 · components/dev-skip) — 레슨과 같은 [다음 ›] [끝 ⏭] */
+  dev?: { next?: () => void; finish?: () => void };
   children: ReactNode;
 }) {
   const { noListen } = useLearnPrefs();
@@ -146,6 +150,7 @@ export function StepShell({
         </View>
       )}
       <View style={styles.flex}>{children}</View>
+      {finished ? null : <DevSkip onNext={dev?.next} onFinish={dev?.finish} />}
       <QuitSheet
         open={ask}
         onStay={() => setAsk(false)}
