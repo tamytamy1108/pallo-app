@@ -4,6 +4,7 @@ import { Platform, ScrollView, StyleSheet, View, type ViewInstance } from 'react
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BackButton } from '@/components/ui/back-button';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -16,7 +17,7 @@ import { LayerModal } from '@/components/ui/sheet-stack';
 import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 import { langNameOf } from '@/lib/study-lang';
 
-import { Back, Check, Chev, ChevDown, Headphones, XMark } from './icons';
+import { Check, Chev, ChevDown, Headphones, XMark } from './icons';
 import { Drop, PressDrop, SUB } from './parts';
 import { setQuizLevel, useQuizLevel } from './scene-store';
 import { TierPick } from './tier-pick';
@@ -30,9 +31,8 @@ const STAGE_PINK = Colors.rosePink; // 본학습 색 (STAGE_COL.main)
 export function HubTop({ map, onBack, onList }: { map: SituationMap; onBack: () => void; onList: () => void }) {
   return (
     <View style={styles.top}>
-      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="라이브러리로" style={styles.iconBtn} hitSlop={4}>
-        <Back />
-      </Pressable>
+      {/* 다른 화면과 같은 뒤로 단추 · 같은 자리 (과 화면 unit/[id] 와 같은 위 줄) */}
+      <BackButton onPress={onBack} label="라이브러리로" />
       <Pressable onPress={onList} accessibilityRole="button" accessibilityLabel="장면 목록 열기" style={styles.mid} hitSlop={6}>
         <PText style={styles.midText} numberOfLines={1}>
           {map.title} 맵
@@ -324,7 +324,7 @@ export function StepPopup({
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   dim: { opacity: 0.45 },
-  top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 10 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingBottom: 10 },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   mid: { flex: 1, height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   midText: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
