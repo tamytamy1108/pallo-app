@@ -1008,7 +1008,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 줄 누르기 → 요청 내용 시트 (지점 · 이름 · 번호 · 반려 이유 — 옛 앱 요청은 이름 · 번호 숨김) | (목록 응답 그대로) | existing | |
 | 그 지점의 가장 최근 반려면 [다시 요청하기] (보냈던 값 채움) | POST /me/branch-link-requests | existing | |
 | 학습 언어 · 레벨 값 | GET /me/study-level (또는 /me) | new | set.lang · me.level |
-| 로그인 계정 값 | GET /me/auth-providers | new | useLogins |
+| 로그인 계정 값 (출시 땐 줄을 숨겨요 — LAUNCH.loginAccount, 2026-12-01) | GET /me/auth-providers | new | useLogins |
 | 알림 7개 · 광고 동의(날짜 기록) · 프로필 공개 · 랭킹 이름 · 지점 보이기 · 하루 목표 | GET · PATCH /me/settings | new | SETTINGS_DEFAULT · updateSettings · setMarketing |
 | 차단한 멤버 n명 시트 | GET /me/blocks | new | '0명' 고정 |
 | 이용권 'n회 남음' | GET /me/memberships | change | getMembership |

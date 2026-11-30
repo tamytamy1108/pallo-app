@@ -15,4 +15,6 @@ export const LAUNCH = {
   twoBranch: false,
   /** 프로 출석률 보상 아이템 (프로 배지 · 개근 트로피 · 프로 무대). false 면 꾸미기에 안 보이고 지급도 안 해요 (2026-11-30 사용자: 추후 반영) */
   proRewards: false,
+  /** 설정 › 계정 › 로그인 계정 (카카오 연결 · 이메일 등록). false 면 설정에 줄이 안 보여요 (2026-12-01 사용자: 숨겨 줘) */
+  loginAccount: false,
 } as const;

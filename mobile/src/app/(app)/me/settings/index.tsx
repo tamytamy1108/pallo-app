@@ -63,7 +63,7 @@ export default function SettingsScreen() {
         <GoRow title="닉네임 · 한 줄 소개" value={me.name} onPress={() => setSheet('nick')} />
         {/* 연동됨은 마이 카드가 아니라 여기서 봐요 (2026-11-28) — 확인 중인 요청이 있으면 그게 먼저 */}
         <GoRow title="내 지점" value={pendingLinks ? `확인 중 ${pendingLinks}` : member ? '연동됨' : ''} onPress={() => go('/me/settings/branch')} />
-        <GoRow title="로그인 계정" value={loginName ? `${loginName} 연결됨` : ''} onPress={() => go('/me/settings/login')} />
+        {LAUNCH.loginAccount ? <GoRow title="로그인 계정" value={loginName ? `${loginName} 연결됨` : ''} onPress={() => go('/me/settings/login')} /> : null}
       </Sec>
       <Sec title="알림" onLayout={onNotiLayout}>
         {/* 알림은 이름만 (설명 없이 · 2026-11-25) */}
