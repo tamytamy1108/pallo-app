@@ -6,6 +6,9 @@ import type { ShadowTask as Task } from '@/data/lessons';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
 
+import { isJaText } from '@/lib/study-lang';
+
+import { jaHints } from './ja-hints';
 import { useQuizLevel } from './scene-store';
 import { sceneDoneLabel, StepShell, useStepFinish } from './step-frame';
 
@@ -28,6 +31,8 @@ export function MissionStep({ sceneId, scene }: { sceneId: string; scene: SceneW
       ko: m.kos[L] ?? m.ko,
       head: { kicker: `미션 ${i + 1} / ${X.mis.length} · ${tierOf(L).name}`, pattern: m.t, short: '', meaning: m.sit },
       focus: NO_FOCUS,
+      // 일본어: 카드 읽기 · 장면 낱말 · 문법 · 첫 마디 · 문장 전체 읽기 힌트 (순서를 알려 주는 힌트는 뒤로)
+      hints: isJaText(m.lv[L]) ? jaHints({ c: scene.content, lv: L, ans: m.lv[L], cards: true }) : undefined,
     })),
   );
   const [i, setI] = useState(0);

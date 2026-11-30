@@ -4,6 +4,8 @@ import { Platform, StyleSheet, Text, View, type TextProps, type TextStyle, type 
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 
+import { useJaRuby } from './ja-ruby';
+
 /**
  * 큰 포스터 글자처럼 줄 간격을 글자 크기보다 촘촘히(ratio < 1.25) 줄 때 쓰는 글자 크기 · 줄 높이.
  * iOS 는 첫 줄 글자 윗부분이 줄 높이를 넘으면 잘라요 (Unbounded 는 글자 높이가 1.24em, Anton 은 1.5em).
@@ -83,7 +85,8 @@ function mixJapanese(children: ReactNode, jaFont: string) {
  * 요미가나: 글 안의 '漢字《かんじ》' 는 한자 위에 작은 읽기를 얹어 그려요 (data/ja/furigana 가 붙여요).
  * 낱말(띄어쓰기) 단위로 줄바꿈 · 글자 스타일은 그대로, 자리(여백 · 정렬)는 바깥 상자로.
  */
-const RUBY = /([^\s《》]+)《([^》]+)》/g;
+// 읽기를 얹는 자리는 한자(또는 숫자)부터: お願《ねが》い 의 히라가나 お 는 위에 안 덮여요 (가타카나가 섞인 낱말은 통째로)
+const RUBY = /((?:[ァ-ヿ]+)?[㐀-鿿々〆ヶ0-9０-９][^\s\u200b《》]*?)《([^》]+)》/g;
 const TEXT_KEYS = new Set(['color', 'fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'letterSpacing', 'lineHeight', 'textDecorationLine', 'textDecorationColor', 'textDecorationStyle', 'textTransform']);
 
 function RubyText({ text, flat }: { text: string; flat: TextStyle }) {
@@ -145,7 +148,10 @@ export function PText({ variant = 'body', color = Colors.ink, style, children, .
   // 글꼴이 Unbounded 면 (variant 든 style 이든) 한글만 Noto 로 나눠요. 안 그러면 한글이 기기 기본 글꼴로 나와요
   const hangulFont = flat.fontFamily ? HANGUL_FONT[flat.fontFamily] : undefined;
   const only = Children.toArray(children);
-  if (only.length === 1 && typeof only[0] === 'string' && only[0].includes('《')) return <RubyText text={only[0]} flat={flat} />;
+  // 상황 맵 장면 안(JaRubyProvider)이면 일본어 글에 난이도대로 요미가나를 달아요
+  const annotate = useJaRuby();
+  const one = only.length === 1 && typeof only[0] === 'string' ? (annotate && !only[0].includes('《') ? annotate(only[0]) : only[0]) : null;
+  if (one?.includes('《')) return <RubyText text={one} flat={flat} />;
   const body = hangulFont ? mixKorean(children, hangulFont, flat.letterSpacing ?? 0) : children;
   // 일본어 글꼴을 따로 고른 자리(닉네임 Dela Gothic · 你好)는 그대로
   const keepFont = flat.fontFamily === Font.nameJa || flat.fontFamily === Font.zhHello;

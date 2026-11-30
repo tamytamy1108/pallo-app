@@ -110,6 +110,8 @@ export type ShadowTask = {
   me?: string;
   /** My Story 따라 읽기: 한 문장씩 · 맞춘 문장만 글자로, 남은 문장은 회색 점선 */
   para?: { ss: string[]; k: number; all: string } | null;
+  /** 전구 힌트 (일본어 상황 맵 미션 · 교재): 누를 때마다 하나씩 */
+  hints?: { k: string; text: string }[];
 };
 /** 줄 순서 맞추기 */
 export type OrderTask = { type: 'order'; lines: { who: string; en: string }[]; what?: string; after?: string; kick?: string };
@@ -145,6 +147,8 @@ export type PickTask = {
   noSay?: boolean;
   /** 전구 힌트: 답하기 전에 눌러 보는 설명 (정답은 말하지 않아요) */
   hint?: string;
+  /** 여러 가지 힌트를 하나씩 (일본어 교재 Lv.2 ~ : 고르는 법 · 읽기 · 패턴) — 있으면 hint 대신 이걸 보여 줘요 */
+  hints?: { k: string; text: string }[];
   limit?: number;
 };
 export type Task = ShadowTask | OrderTask | RoleTask | BuildTask | MatchTask | AnswerTask | PickTask;

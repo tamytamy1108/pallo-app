@@ -13,7 +13,11 @@ import { sceneStepKey, tierOf, type QuizLevel, type SceneWithContent } from '@/d
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { savePos } from '@/state/progress';
 
+import { HintSteps } from '@/components/lesson/hint-steps';
+import { isJaText } from '@/lib/study-lang';
+
 import { Spk } from './icons';
+import { jaHints } from './ja-hints';
 import { optionsOf, quizItems, type QuizItem, type QuizPart } from './quiz-items';
 import { BigBtn, CHEER_BOTTOM, FeedbackFoot, Foot, Kick, Opt, reactGoodFor, ResultRow, RetryFoot, ScoreCard, SUB, pick, shuffle, useSay, type OptState } from './parts';
 import { clearQuizPos, getQuizLevel, getQuizPos, saveBest, saveQuizPos, setQuizLevel } from './scene-store';
@@ -87,6 +91,7 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
           key={`${run.lv}-${run.i}`}
           scene={scene}
           item={run.items[run.order[run.i]]}
+          lv={run.lv}
           last={run.i >= N - 1}
           onMiss={cheer.miss}
           onAnswered={(first) => {
@@ -127,11 +132,13 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
 }
 
 /* ---------- 문제 한 개 ---------- */
-function Question({ onMiss, scene, item, last, onAnswered, onNext }: { scene: SceneWithContent; item: QuizItem; last: boolean; onAnswered: (first: boolean) => void; onMiss?: () => void; onNext: () => void }) {
+function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene: SceneWithContent; item: QuizItem; lv: QuizLevel; last: boolean; onAnswered: (first: boolean) => void; onMiss?: () => void; onNext: () => void }) {
   // 두 번 틀리면: 답은 노란 칸으로 보이니 띠에는 짧은 응원만
   const miss2 = useFinalMiss();
   const say = useSay();
   const [opts] = useState(() => optionsOf(item));
+  // 일본어: 전구를 누를 때마다 다른 힌트 (읽기 · 뜻 · 낱말 · 문법 · 첫 마디 · 보기 읽기)
+  const [hints] = useState(() => (isJaText(item.ans) ? jaHints({ c: scene.content, lv, ans: item.ans, opts, ...quizSay(item), blank: item.q?.k === 'blank' }) : []));
   const [miss, setMiss] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [rx] = useState(() => pick(reactGoodFor(item.ans)));
@@ -189,6 +196,7 @@ function Question({ onMiss, scene, item, last, onAnswered, onNext }: { scene: Sc
             <Opt key={`${k}-${o}`} label={o} state={stateOf(o)} onPress={() => choose(o)} />
           ))}
         </View>
+        {!done && hints.length ? <HintSteps hints={hints} /> : null}
         {done && item.tip ? (
           <View style={styles.tip}>
             <PText style={styles.tipB} color="#2E5E9A">
@@ -222,6 +230,16 @@ function Question({ onMiss, scene, item, last, onAnswered, onNext }: { scene: Sc
       ) : null}
     </View>
   );
+}
+
+/** 힌트에 쓸 문제 속 일본어: 상대의 말 (Lv.4 는 글자 없이) 또는 빈칸 문장 */
+function quizSay(item: QuizItem) {
+  const parts = [item.top, item.q];
+  const bub = parts.find((p) => p?.k === 'bubble');
+  if (bub?.k === 'bubble') return { say: bub.line, sayShown: !bub.hide };
+  const blank = parts.find((p) => p?.k === 'blank');
+  if (blank?.k === 'blank') return { say: `${blank.before}＿＿${blank.after}`, sayShown: true, sayIsQuestion: true };
+  return {};
 }
 
 /** 문제 칸 하나 (.sq-word · .st-prompt · .sq-ctx · 빈칸 문장 · 말풍선) */

@@ -28,6 +28,7 @@ import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
 import { BODY_TOP } from '@/components/lesson/lesson-ui';
 import { Prompt } from '@/components/lesson/prompt';
+import { HintSteps } from '@/components/lesson/hint-steps';
 
 const PURPLE = Colors.purple;
 const PINK = Colors.rosePink;
@@ -340,6 +341,7 @@ export function ShadowTask({
             <Prompt text={task.ko} />
           </View>}
         {task.para && <Para para={task.para} done={done} soundOff={soundOff} saved={saved} onSave={() => save()} onSay={sayAll} />}
+        {task.hints?.length && !done ? <HintSteps hints={task.hints} /> : null}
 
         <Chain words={words} used={used} focus={focus} done={done} />
         {!done && <View style={styles.rule} />}
