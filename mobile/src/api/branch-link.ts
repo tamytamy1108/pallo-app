@@ -35,10 +35,10 @@ let mockRequests: LinkRequest[] = [];
 let mockSeq = 0;
 
 /** 개발용: 지점이 '못 찾음'으로 보낸 것처럼 반려 한 건을 맨 앞에 쌓아요 (state/link-events receiveLinkResult) */
-export function mockRejectLinkRequest(branchName: string, reason: string | null) {
+export function mockRejectLinkRequest(branchName: string, reason: string | null, acknowledged = false) {
   const now = new Date().toISOString();
   mockRequests = [
-    { id: `mock-link-${++mockSeq}`, branchCode: branchName, branchName, status: 'REJECTED', realName: null, phone: null, rejectionReason: reason, createdAt: now, decidedAt: now, acknowledgedAt: null },
+    { id: `mock-link-${++mockSeq}`, branchCode: branchName, branchName, status: 'REJECTED', realName: null, phone: null, rejectionReason: reason, createdAt: now, decidedAt: now, acknowledgedAt: acknowledged ? now : null },
     ...mockRequests,
   ];
 }

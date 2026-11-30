@@ -106,7 +106,7 @@ function seedDevSummary(who: DevPersona) {
   if (who === 'pending') mockAddPendingLinkRequest('하남점', '하남점', '', '');
   // 연동된 사람: 설정 › 내 지점 '연동 이력'에 보이게 연동됨 요청 하나
   if (who === 'linked') {
-    mockRejectLinkRequest('잠실점', '등록된 번호가 달라요. 등록할 때 쓴 번호로 다시 요청해 주세요.');
+    mockRejectLinkRequest('잠실점', '등록된 번호가 달라요. 등록할 때 쓴 번호로 다시 요청해 주세요.', true); // 이력용 — 이미 확인한 반려라 홈 팝업은 안 떠요
     mockApproveLinkRequest('하남점');
   }
   if (who === 'rejected') mockRejectLinkRequest('하남점', '등록된 번호가 달라요. 등록할 때 쓴 번호로 다시 요청해 주세요.');
