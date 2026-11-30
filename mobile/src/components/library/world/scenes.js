@@ -1667,7 +1667,7 @@ function jpIsle(sc, R, rad, x, z, c, i) { const g = new THREE.Group();
   for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + i, cl = puffCloud(Math.cos(a) * rad * .8, -1.2 - (k % 2) * .2, Math.sin(a) * rad * .6, .32, i * 10 + k + 300); g.add(cl); }
   g.position.set(x, 0, z); sc.add(g); return [g, .94]; }   // .94 = 풀 판 윗면 (판 .68 + 두께 .1 + 둥근 테 .154) 바로 위
 // 고래상어 (츄라우미): 매끈한 몸(넓적한 머리 → 가늘어지는 꼬리) · 등은 푸른 회색에 하얀 점 · 옅은 줄무늬, 배는 하얀색
-// 넓은 입 · 반짝이는 작은 눈 · 휘어진 지느러미 · 초승달 꼬리 · 옆을 따라 헤엄치는 노란 동갈방어 세 마리. 길이 약 1 (머리 +x)
+// 넓은 입 · 반짝이는 작은 눈 · 휘어진 지느러미 · 초승달 꼬리. 길이 약 1 (머리 +x)
 // 돌려주는 것: [몸 묶음, 꼬리(흔들기), anim(t) — 꼬리 · 물고기 움직임]
 function jpWhaleShark() { const ws = new THREE.Group(), TOP = 0x4E78A8, FIN = 0x456C99;
   // 몸: 옆에서 본 반지름 줄 → 돌려 깎기 (축을 x 로 눕히고 위아래 납작 · 옆으로 넓게)
@@ -1692,8 +1692,8 @@ function jpWhaleShark() { const ws = new THREE.Group(), TOP = 0x4E78A8, FIN = 0x
   [-1, 1].forEach((k) => { const p = fin([[.06, 0], [0, -.04], [-.16, -.12], [-.08, -.05], [-.06, 0], [0, .01], [.06, 0]], .02, FIN); p.rotation.x = k * 1.15; p.rotation.y = k * -.25; p.position.set(.12, -.06, k * .17); ws.add(p); });
   // 초승달 꼬리 (위쪽이 더 길어요)
   const tail = new THREE.Group(); tail.position.x = -.47; const tf = fin([[0, 0], [-.04, .16], [-.22, .3], [-.1, .14], [-.08, 0], [-.1, -.08], [-.16, -.17], [-.04, -.1], [0, 0]], .025, FIN); tail.add(tf); ws.add(tail);
-  // 동갈방어 (노란 줄무늬 작은 물고기) 세 마리
-  const fish = []; [[.36, -.13, .2], [.2, -.17, -.18], [.5, -.1, -.1]].forEach(([x, y, z], k) => { const f = new THREE.Group(), fb = sph(.035, 0xFFD25A, .006); fb.scale.set(1.8, .9, .8); f.add(fb); f.add(at(sph(.02, 0xFFFFFF, 0), .02, -.01, 0)); const ft = M3(new THREE.ConeGeometry(.025, .04, 4), 0xF2A93C, .004); ft.rotation.z = Math.PI / 2; ft.position.x = -.07; f.add(ft); f.position.set(x, y, z); ws.add(f); fish.push([f, x, y, z, k]); });
+  // 곁에서 헤엄치던 동갈방어는 뺐어요 (고래상어만)
+  const fish = [];
   const anim = (t) => { tail.rotation.y = Math.sin(t * 2.4) * .45; body.rotation.y = Math.sin(t * 2.4 - .8) * .04; fish.forEach(([f, x, y, z, k]) => { f.position.set(x + Math.sin(t * 1.7 + k * 2) * .04, y + Math.sin(t * 2.3 + k) * .02, z + Math.cos(t * 1.9 + k) * .03); f.rotation.y = Math.sin(t * 6 + k) * .25; }); };
   return [ws, tail, anim]; }
 // 오키나와 섬의 앞쪽 반은 바다 (얕은 물 · 깊은 물 · 물결 거품 · 파라솔 · 돛단배). 판이 반 바퀴 돌아 있어서 모양 각도 a 의 점은 (-cos a, sin a) 쪽이에요
