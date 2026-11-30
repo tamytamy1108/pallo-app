@@ -551,31 +551,29 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 번개 · 동아리 탭 — `components/meet/meet-tab.tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 한국 지도 지역별 숫자 · 지역 고르기 | GET /lounge/map | new | regionCounts |
-| 날짜 줄 · 5주 달력 배지 | GET /hangouts (응답 dayCounts) | change | MEETS |
-| 번개 카드 줄 (지역 · 날짜 · 지점) | GET /hangouts?region=&date=&branchCodes=&when=upcoming | change | MEETS · myMeets |
-| 지난 번개 줄 | GET /hangouts?when=past | change | isPast |
-| 동아리 목록 (카테고리 · 정렬 추천/멤버 많은/새로 생긴 · 더보기) | GET /clubs?category=&region=&sort= | change | CLUBS · clubX |
+| 칩 숫자 · 한국 지도 18개 지역 숫자 · 다가오는 번개(모집 닫힘은 뒤) · 지난 번개(2주 안) · 동아리 카테고리 숫자 · 동아리 첫 쪽 5개 (지점 · 지역) | GET /app/api/v2/meet-lounge?branch=&region= | existing | api/meet-lounge.ts · api/use-meet-lounge.ts useMeetLounge (가짜 서버 = MEETS · CLUBS · meet-store) |
+| 날짜 줄 · 고른 날 번개 | 위 응답 upcoming 을 나눠 보여 줘요 | — | meetsOnDay |
+| 동아리 목록 (카테고리 · 정렬 추천/멤버 많은/새로 생긴 · 더보기) | GET /app/api/v2/clubs/lounge?branch=&region=&category=&sort=REC\|BIG\|NEW&page=&size= (기본 상태는 BFF 첫 쪽 그대로) | existing | useClubLoungeList |
 
-기기에만 저장 (API 없음): 전체/번개/동아리 칩 · 지난 번개 펼침.
+기기에만 저장 (API 없음): 전체/번개/동아리 칩 · 날짜 고르기 · 지난 번개 펼침.
 
 ### 번개 상세 — `app/meet/[id].tsx` (+ `components/meet/detail/*`)
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 상세 · 함께하는 멤버(인사말) | GET /hangouts/{id} | change | findMeet · membersOf · DESC |
-| 확인 체크 → [참여 신청하기] (승인제 · 확정 전엔 가게 이름 · 주소 대신 시 · 구 · 역) | POST /hangouts/{id}/participants | existing | meet-store askJoin |
-| [수락 기다리는 중] → 신청 취소 · [참여 확정] → 참여 취소 | DELETE /hangouts/{id}/participants/me | existing | meet-store leaveMeet |
-| 호스트: '참여 신청 N명' 목록 | GET /hangouts/{id}/join-requests | existing | meet-store reqs |
-| 호스트: [수락] · [거절] (사유 고르기 필수 — 정원·일정 / 조건 안 맞음 / 기타 직접 쓰기) | POST /hangouts/{id}/join-requests/{participantId}/approve · reject (reasonCode) | existing | meet-store decideReq · components/meet/detail/reject-sheet.tsx |
-| 신청자: 응답 기한 · 거절 사유 문구 · 다시 신청 가능 여부 (재신청 1번 · 24시간 · 시작 3시간 전 마감) | GET /hangouts/{id} (viewerRequestExpiresAt · viewerRejectReason · viewerCanReapply) | existing | components/meet/join-rules.ts |
+| 상세 · 함께하는 멤버 (서버 번개 — 라운지 BFF 에서 온 id) | GET /app/api/v2/hangouts/{id} (+ region · recruitClosed · past) | existing | api/use-meet-lounge.ts useMeetDetail → components/meet/detail/hangout-detail.tsx (기기 번개 = findMeet · membersOf · DESC) |
+| 확인 체크 → [참여 신청하기] (승인제 · 확정 전엔 가게 이름 · 주소 대신 시 · 구 · 역 · 모집 닫힘이면 409) | POST /app/api/v2/hangouts/{id}/participants | existing | useJoinHangout (기기 번개 = meet-store askJoin) |
+| [수락 기다리는 중] → 신청 취소 · [참여 확정] → 참여 취소 | DELETE /app/api/v2/hangouts/{id}/participants/me | existing | useLeaveHangout (기기 번개 = meet-store leaveMeet) |
+| 호스트: '참여 신청 N명' 목록 | GET /app/api/v2/hangouts/{id}/join-requests | existing | useHangoutJoinRequests (기기 번개 = meet-store reqs) |
+| 호스트: [수락] · [거절] (사유 고르기 필수 — 정원·일정 / 조건 안 맞음 / 기타 직접 쓰기) | POST /app/api/v2/hangouts/{id}/join-requests/{participantId}/approve · reject (reasonCode · reasonText) | existing | useApproveHangoutJoin · useRejectHangoutJoin · components/meet/detail/reject-sheet.tsx |
+| 신청자: 응답 기한 · 거절 사유 문구 · 다시 신청 가능 여부 (재신청 1번 · 24시간 · 시작 3시간 전 마감) | GET /app/api/v2/hangouts/{id} (viewerRequestExpiresAt · viewerRejectReason · viewerCanReapply) | existing | 서버 값 그대로 (기기 번개 = components/meet/join-rules.ts) |
 | 내 인사 남기기 · 고치기 · 지우기 | PUT · DELETE /hangouts/{id}/participants/me/greeting | new | mhi |
-| 호스트 [모집 닫기] [되돌리기] | POST · DELETE /hangouts/{id}/close | new | updateMyMeet(closed) |
+| 호스트 [모집 닫기] (되돌릴 수 없음 · recruitClosed) | POST /app/api/v2/hangouts/{id}/recruit/close | existing | useCloseHangoutRecruit (기기 번개 = updateMyMeet(closed)) |
 | 꽉 참 → [빈자리 알림 받기] | POST · DELETE /hangouts/{id}/waitlist | new | vac |
 | 찜 하트 | POST /hangouts/{id}/bookmark | new | saved |
 | 지난 번개 [후기 보기] (댓글 · 수정 · 삭제 · ♡) | GET · POST /hangouts/{id}/comments · PUT · DELETE …/{commentId} · POST …/like | existing | REVIEW_SEED |
 | 공유 · 주소 복사 | 없음 | — | — |
 
-열린 질문: 참여자 지점을 누구에게 보여 주나요(문서: '호스트에게만 내 지점이 보여요')? 모집 닫기와 취소(CLOSED)를 상태로 어떻게 나눌지.
+열린 질문: 참여자 지점을 누구에게 보여 주나요(문서: '호스트에게만 내 지점이 보여요')? 모집 닫기는 recruitClosed(되돌리기 없음)로 정했어요 — 취소(CLOSED)와 따로.
 
 ### 번개 열기 — `app/meet/new.tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
@@ -589,7 +587,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 동아리 상세 — `app/club/[id].tsx` (+ `components/meet/club/*`)
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 상세 (홈 탭 · 아래 고정 '최근 30일 N명 가입') | GET /clubs/{id} | change | findClub · clubX · HOST_INTRO |
+| 상세 첫머리 (이름 · 카테고리 · 지점 · 지역 · 멤버 수 · 소개 · 상태 · 내 관계) | GET /app/api/v2/clubs/{id} (+ categoryCode · branchCode · branchName · region) | existing | api/use-meet-lounge.ts useClubDetail (기기 동아리 = findClub) |
+| 아래 고정 '최근 30일 N명 가입' | (응답에 없음) | new | clubX (서버 동아리는 0) |
 | 홈 · 멤버(인사말 · NEW · 코호스트) | GET /clubs/{id}/members | change | membersOf · clubStaff |
 | 홈 · 다가오는 정기 모임 4회 | GET /clubs/{id}/meetings?upcoming=true&limit=4 | change | clubSessions |
 | 홈 · 일정 목록 12주 (schedule.tsx) | GET /clubs/{id}/meetings?upcoming=true&limit=12 | change | clubSessions(12) |
@@ -628,10 +627,11 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 포스터 올리기 | POST /uploads/images/club-photo (공통) | existing | 기기 uri |
+| 지점 고르기 (기본 = 내 지점, 라운지 지점 목록) · 지역 고르기 (전체 + 18개 지역) | POST /clubs (branchCode 필수 · region 선택) | change | useLoungeBranches · REGIONS |
 | [승인 요청하기] → 승인 대기 카드 (요일 · 시간 칩 meetTime · 최대 인원 스테퍼 3~40 maxMembers) | POST /clubs | change | addMyClub · TIMES · Stepper |
 | 내 신청 카드 (검토 중 1~3일 · 거절 이유 · 다시 보내기 · 지우기) · 호스트 기록 · 운영 규칙 상자 | GET /me/club-applications | new | meet-store.ts myClubs · hostLog · data/host-rules.ts |
 
-열린 질문: 동아리를 지점 · 지역에 묶을지(지금 백엔드는 전역 — 앱은 지점 · 지역 필터와 지도 숫자에 써요). 앱 폼에 '소개(description)' 칸이 없어요. 가입 조건 'Lv.2 이상 · 수강생만'을 서버가 검증할지, 표시 + 승인제로만 둘지. 매니저 승인은 콘솔(apphub) 몫 — 앱에는 승인 화면이 없어요.
+정한 것: 동아리 지점 · 지역은 만들 때 골라요(지역 '전체' = 어느 지역에서나 보이고 지도 숫자엔 안 셈 · 예전 동아리는 지점 없음 → 지점 필터를 걸면 안 보여요). 열린 질문: 앱 폼에 '소개(description)' 칸이 없어요. 가입 조건 'Lv.2 이상 · 수강생만'을 서버가 검증할지, 표시 + 승인제로만 둘지. 매니저 승인은 콘솔(apphub) 몫 — 앱에는 승인 화면이 없어요.
 
 ### 여행 동행 신청 — `app/trip/[id].tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
@@ -744,7 +744,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 배너(다가오는 5개) · 다가오는/지난 목록 · 지점 · 종류 칩 | GET /events?status=&kind=&branch= | change (v2 에 다가오는 것 목록만 — 2026-11-26) | api/events.ts fetchEvents + 예시 data/events.ts EVENTS · fromServer · splitEvents |
 | 내가 제안한 이벤트 카드 (검토 중 · 승인 · 반려 사유 · 취소) | GET /event-proposals | existing | api/event-proposals.ts fetchMyEventProposals |
 | 확정 카드 [이벤트 보기] → 상세 | GET /event-proposals 의 eventId → GET /events/{id} | existing (2026-11-26) | proposal-cards.tsx |
-| 확정 · 반려 카드 [지우기] · 반려 [다시 제안하기] 뒤 예전 카드 지우기 | POST /event-proposals/{id}/hide | existing (2026-11-26) | hideEventProposal |
+| 확정 · 반려 카드 [지우기] | POST /event-proposals/{id}/hide | existing (2026-11-26) | hideEventProposal |
 | 승인 · 반려 알림 → 누르면 이벤트 탭 | 서버가 보냄 (알림 type EVENT_PROPOSAL_APPROVED · REJECTED, 푸시 data.type EVENT_PROPOSAL) | existing (2026-11-26) | api/push-to-banner.ts |
 | 제안 [취소] (대기 중만) | DELETE /event-proposals/{id} | existing | cancelEventProposal |
 | [오픈하기] — 회원: 제안서 / 프로 · 지점 관리자: 바로 열기 | POST /events (프로 · 지점 관리자) | new | (지금은 누구나 제안서로) |
@@ -769,6 +769,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 진행 지점 · 장소 지도 · 예상 인원 선택지 | GET /events/form-options | new | BRANCHES · PLACE_SPOTS · CAPS |
 | 이벤트 사진 올리기 (10장까지 · 없으면 카드 만들기) | POST /uploads/images/event-photo | existing | uploadEventPhoto |
 | [제안 보내기] (이용 중 회원만 — 아니면 409) | POST /event-proposals | existing | createEventProposal |
+| 반려 [다시 제안하기] (`?again=`) — 새 제안 + 예전 반려 카드 지우기를 한 번에 | POST /event-proposals (`replacesProposalId`) | existing (2026-11-28) | createEventProposal · useSubmitEventProposal(replaces) |
+| 검토 중 [고치기] (`?edit=`) — id · 보낸 날 그대로, 날짜는 바꿨을 때만 1주 뒤 ~ 3달 | PUT /event-proposals/{id} | existing (2026-11-28) | updateEventProposal · useEditEventProposal |
 
 ### 운영 쪽 (앱 화면 없음 · docs/pages/06-event.md)
 | 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |

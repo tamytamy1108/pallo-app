@@ -23,6 +23,7 @@ import { Font } from '@/constants/fonts';
 import { ALL_REGIONS, branchOnly, CLUB_CATS, CLUB_MEMBERS, NO_LIMIT, REGIONS, WEEK, type Club, type Region } from '@/data/meet';
 import { sfx } from '@/lib/feedback';
 import { useMe } from '@/state/me';
+import { useLoungeBranches } from '@/api/use-lounge-branches';
 
 /** 카드 예시 글자 — 안 적으면 이대로 올라가요 */
 const CARD_EX = ['NEW', 'CLUB'];
@@ -47,7 +48,7 @@ const pickLangs = (prev: string[], next: string[]) => {
 
 /**
  * 동아리 만들기 (docs/pages/04-lounge.md '동아리 만들기' — 프로토타입 lgMkClub).
- * 이름 · 소개 · 카테고리 · 언어(여러 개 · 무관) · 지역 · 요일(여러 개) · 시간(몇 시부터 몇 시까지) · 최대 인원(무관 가능) · 가입 조건 · 채팅방 공지 · 포스터 → [승인 요청하기].
+ * 이름 · 소개 · 카테고리 · 언어(여러 개 · 무관) · 지점 · 지역 · 요일(여러 개) · 시간(몇 시부터 몇 시까지) · 최대 인원(무관 가능) · 가입 조건 · 채팅방 공지 · 포스터 → [승인 요청하기].
  * 올리면 매니저 승인 대기 (목록에 NEW · 가입 버튼은 '승인 대기'). 맞는 API: 63 POST `/clubs` (+ `/uploads/images`)
  * ?edit=<id>: 검토 중인 내 신청 고치기 (승인 전까지만) — 적어 보낸 값이 채워진 채 열리고, 보내면 관리자에게 알림이 가요.
  */
@@ -69,7 +70,11 @@ export default function NewClub() {
   // 시작 날짜 ('YYYY-MM-DD') · 비우면 승인된 날부터
   const [start, setStart] = useState(old?.start ?? '');
   // 가입 조건: 멤버만 · (내 지점) 멤버만
-  const conds = [CLUB_MEMBERS, branchOnly(me.branch)];
+  // 동아리 지점 — 만들 때 골라요 (서버 POST /clubs 의 branchCode). 기본은 내 지점, 고를 수 있는 건 라운지 지점 목록
+  const branches = useLoungeBranches();
+  const [br, setBr] = useState(old?.br || me.branch);
+  const brOptions = branches.length ? [...new Set([me.branch, ...branches.map((b) => b.name)])].filter(Boolean) : [me.branch];
+  const conds = [CLUB_MEMBERS, branchOnly(br)];
   const [cond, setCond] = useState<string>(old?.cond ?? CLUB_MEMBERS);
   const [memo, setMemo] = useState(old?.memo ?? '');
   // 운영 규칙 확인 (경고 · 닫기 규칙을 알고 만들어요) — 고칠 때는 이미 확인했어요
@@ -92,7 +97,7 @@ export default function NewClub() {
     name: name.trim(),
     lang: langs.includes(ANY_LANG) ? ANY_LANG : [...langs].sort((a, b) => LANGS.indexOf(a) - LANGS.indexOf(b)).join(' · '),
     langs,
-    br: me.branch,
+    br,
     // 예) 매주 수 · 금 20:00 (요일을 안 고르면 시간만)
     when: days.length ? `매주 ${[...days].sort((a, b) => DAYS.indexOf(a) - DAYS.indexOf(b)).join(' · ')} ${time}~${end}` : `${time}~${end}`,
     time: [time, end],
@@ -172,6 +177,17 @@ export default function NewClub() {
           <MultiPills label="언어" options={LANGS} value={langs} onChange={(next) => setLangs(pickLangs(langs, next))} />
         </Field>
       </JumpField>
+      <Field label="지점" req>
+        <SheetPills
+          options={brOptions}
+          value={br}
+          onChange={(v) => {
+            // '○○점 멤버만' 조건은 고른 지점을 따라가요
+            if (cond === branchOnly(br)) setCond(branchOnly(v));
+            setBr(v);
+          }}
+        />
+      </Field>
       <Field label="지역" req>
         <SheetPills options={[ALL_REGIONS, ...REGIONS.map(([r]) => r)]} value={reg} onChange={setReg} />
       </Field>

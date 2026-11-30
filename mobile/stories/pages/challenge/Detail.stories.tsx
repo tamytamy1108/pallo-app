@@ -10,8 +10,8 @@ const at = (id: string, write?: boolean) => ({ route: { params: write ? { id, wr
 
 /**
  * 챌린지 상세 (/challenge/[id], ?write=1) — 일상 챌린지 = 상세 화면 · 표현 챌린지 = 나만의 문장 창(시트) · 없는 id = 안내.
- * 역할별: 미참여 = Default · 참여 중 = Joined · CheckedToday · 호스트 = HostOngoing · MineUpcoming.
- * 참여 희망(승인 대기)은 아직 없어요 — 상세가 예시 데이터로 그려지고 예시 데이터에 승인제 · 신청 대기가 없어서, 상세를 서버로 바꿀 때 더해요.
+ * 일상 챌린지는 서버 상세(GET /challenges/{id})를 가짜 서버(예시 챌린지)로 그려요 — 미참여 = Default · 참여 중 = Joined · CheckedToday ·
+ * 호스트 = HostOngoing · MineUpcoming. 승인 대기 · 승인제 · 반려 등 서버 응답별 모양은 Challenge/DailyDetail 스토리에 있어요.
  */
 const meta = {
   title: 'Pages/Challenge/Detail',

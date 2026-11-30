@@ -26,7 +26,9 @@ export const ALL_REGIONS = '전체';
 export const CLUB_MEMBERS = '멤버만';
 export const branchOnly = (br: string) => `${br} 멤버만`;
 
-export type Region = '서울' | '경기' | '천안' | '대전' | '대구' | '울산' | '부산';
+/** 지도 지역 (서버 LoungeRegion 과 같은 18곳 — 이름은 한국어 그대로, 서버와 주고받을 때는 REGION_CODE) */
+export type Region = '서울' | '인천' | '경기' | '강원' | '충북' | '천안' | '충남' | '세종' | '대전' | '전북' | '광주' | '전남' | '경북' | '대구' | '경남' | '울산' | '부산' | '제주';
+/** 예시 동아리 카테고리 — 서버 동아리는 CLUB_CATEGORY 마스터데이터 code(예: 'SPORTS')가 와요 (Club.cc 는 string) */
 export type ClubCat = 'run' | 'book' | 'drama' | 'food' | 'study';
 /** 포스터 큰 글자 줄들 · 바탕색 (프로토타입 LG_PW) */
 export type PosterWords = [string[], string];
@@ -40,11 +42,15 @@ export type ClubPost = ['note' | 'rev' | 'hi', Who, string, string, string, numb
 export type ClubChatSeed = [string] | [Who | 'sys', string];
 export type ClubContent = { posts: ClubPost[]; album: [AlbumArt, string][]; chat: ClubChatSeed[] };
 
-/** 번개 (한 번 만나요). 날짜는 2026년 mon · day. mine · closed 는 내가 연 번개 */
+/** 서버가 정한 나와 모임의 관계 (백엔드 MobileGroupViewerRole) — 서버에서 온 번개 · 동아리에만 있어요 */
+export type MeetViewerRole = 'HOST' | 'MEMBER' | 'PENDING' | 'REJECTED' | 'KICKED' | 'NONE';
+
+/** 번개 (한 번 만나요). 날짜는 2026년 mon · day (서버 번개는 year 까지). mine · closed 는 내가 연 번개 */
 export type Meet = {
   id: string;
   br: string;
-  reg: Region;
+  /** '전체' = 서버가 주소에서 지역을 못 뽑은 번개 (지도엔 안 나오고 지역 '전체'에서만 보여요) */
+  reg: Region | typeof ALL_REGIONS;
   day: string;
   mon: string;
   wd: string;
@@ -64,12 +70,25 @@ export type Meet = {
   addr2?: string;
   /** 올린 때 (ms). 이 탭을 마지막으로 본 뒤면 '새 글' — data/seed-time.ts */
   at?: number;
+  /** 서버 번개만: 해 (daysUntil 이 씀) */
+  year?: number;
+  /** 서버 번개만: 나와의 관계 (있으면 기기 상태 joined · asked 대신 이걸 봐요) */
+  viewer?: MeetViewerRole;
+  /** 서버 번개만: 대략적인 위치 (시 · 구 · 가까운 역 — 누구에게나) */
+  area?: string;
+  /** 서버 번개만: 1인 참가비 (원 · 없거나 0 = 무료) */
+  fee?: number;
+  /** 서버 번개만: 자리가 다 찼고 내가 참여 중이 아님 (서버 판정) */
+  full?: boolean;
 };
 
 /** 동아리 (매주 만나요). days: 모이는 요일 (0 = 일). wait: 관리자 검토 중 · rejected: 거절 · closed: 닫힘 */
 export type Club = {
   id: string;
-  cc: ClubCat;
+  /** 카테고리 — 예시 동아리는 ClubCat, 서버 동아리는 CLUB_CATEGORY 마스터데이터 code */
+  cc: ClubCat | string;
+  /** 서버 동아리만: 카테고리 이름 (마스터데이터 label) */
+  catLabel?: string;
   /** '전체' = 지역 상관없이 (모든 지역 목록에 보여요) */
   reg: Region | typeof ALL_REGIONS;
   name: string;
@@ -109,6 +128,13 @@ export type Club = {
   start?: string;
   /** 승인 전에 신청 내용을 고친 때 (ms) — 고치면 관리자에게 알림이 가요 */
   editedAt?: number;
+  /** 서버 동아리만: 나와의 관계 */
+  viewer?: MeetViewerRole;
+  /** 서버 동아리만: 게시판 마지막 글 때 (ISO · '최근 대화') · 만든 지 14일 안(NEW) */
+  lastPostAt?: string | null;
+  fresh?: boolean;
+  /** 서버 동아리만: 지점 코드 (예전 동아리는 null) */
+  branchCode?: string | null;
 };
 
 /** 동아리가 모이기 시작하는 날 한 줄 ('12월 3일부터 모여요'). 날을 안 정했으면 승인된 날 · 승인 전이면 '승인된 날부터' */
@@ -219,9 +245,59 @@ export const POSTER_MORE: Record<string, PosterWords[]> = {
   cl2: [[['5K', 'EASY'], C.sky]],
 };
 
-export const REGIONS = [['서울', 98, 62], ['경기', 138, 86], ['천안', 104, 103], ['대전', 118, 124], ['대구', 159, 142], ['울산', 192, 160], ['부산', 176, 178]] as const;
+/**
+ * 지역 · 지도 핀 자리 [이름, x, y] (지도 viewBox 220 × 281 안 · 모두 육지 위). 서버 LoungeRegion 과 같은 순서 · 같은 18곳.
+ * 번개 지역은 서버가 장소 주소에서 뽑고(천안시 = 천안, 그 밖 충남 = 충남), 동아리 지역은 만들 때 골라요.
+ */
+export const REGIONS: readonly (readonly [Region, number, number])[] = [
+  ['서울', 98, 62],
+  ['인천', 86, 68],
+  ['경기', 114, 78],
+  ['강원', 147, 53],
+  ['충북', 126, 100],
+  ['천안', 104, 103],
+  ['충남', 92, 114],
+  ['세종', 111, 115],
+  ['대전', 118, 124],
+  ['전북', 104, 148],
+  ['광주', 95, 179],
+  ['전남', 90, 196],
+  ['경북', 166, 119],
+  ['대구', 159, 142],
+  ['경남', 146, 173],
+  ['울산', 192, 160],
+  ['부산', 176, 178],
+  ['제주', 81, 259],
+];
+
+/** 지역 이름 → 서버 코드 (LoungeRegion) */
+export const REGION_CODE: Record<Region, string> = {
+  서울: 'SEOUL',
+  인천: 'INCHEON',
+  경기: 'GYEONGGI',
+  강원: 'GANGWON',
+  충북: 'CHUNGBUK',
+  천안: 'CHEONAN',
+  충남: 'CHUNGNAM',
+  세종: 'SEJONG',
+  대전: 'DAEJEON',
+  전북: 'JEONBUK',
+  광주: 'GWANGJU',
+  전남: 'JEONNAM',
+  경북: 'GYEONGBUK',
+  대구: 'DAEGU',
+  경남: 'GYEONGNAM',
+  울산: 'ULSAN',
+  부산: 'BUSAN',
+  제주: 'JEJU',
+};
+/** 서버 코드 → 지역 이름 (모르는 코드 · null 이면 null) */
+export const regionOfCode = (code: string | null | undefined): Region | null => (code ? ((Object.keys(REGION_CODE) as Region[]).find((r) => REGION_CODE[r] === code) ?? null) : null);
 
 export const CLUB_CATS = [['run', '러닝 · 운동', 'run'], ['book', '북클럽', 'book'], ['drama', '영화 · 드라마', 'film'], ['food', '맛집 · 카페', 'cup'], ['study', '회화 스터디', 'cmt']] as const;
+
+/** 예시 내용(테마 · 준비물 · 글)을 고를 카테고리 — 서버 카테고리(SPORTS …)는 예시가 없어서 회화 스터디 예시로 */
+export const catKey = (c: { cc: string }): ClubCat => (CLUB_CATS.find((k) => k[0] === c.cc)?.[0] ?? 'study');
 
 export const CLUB_ACT: string[] = ['방금 대화', '10분 전 대화', '30분 전 대화', '1시간 전 대화', '3시간 전 대화', '어제 대화'];
 

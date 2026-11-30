@@ -28,8 +28,8 @@ import { LayerModal } from '@/components/ui/sheet-stack';
 
 import { FULL_SHOW, HERO, progressOf, type HeroKey, type SceneProgress } from './celebrate/kit';
 import { SessionScene, sessionKindOf, sessionLookOf, type SessionKind } from './celebrate/session-scene';
-import { StepHero, stepLookOf, type StepMove } from './celebrate/step-hero';
-import { StepTick } from './celebrate/step-tick';
+import { StepHero, type StepMove } from './celebrate/step-hero';
+import { cheerOf, StepStage } from './celebrate/step-stage';
 
 /**
  * 완료 등급 (docs 완료 화면 통일안). 위로 갈수록 화려해요.
@@ -87,16 +87,6 @@ export type CelebrateResult = {
 
 /** 단계 완료 칸의 발밑 그림자 기본값 (결과마다 stepShadow 로 끌 수 있어요 · 비교 영상용) */
 export const STEP_SHADOW = false; // 사용자 결정 (2026-11-29): 단계 완료는 핑크 무대 버전
-/** 개발 미리보기에서만: 웹 localStorage 'pallo-dev-step-shadow' = 'off' 면 그림자 없이 (비교 영상용) */
-const devStepShadow = (): boolean | undefined => {
-  if (!__DEV__) return undefined;
-  try {
-    return globalThis.localStorage?.getItem('pallo-dev-step-shadow') === 'off' ? false : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
 /** 개발 미리보기에서만: 웹 localStorage 'pallo-dev-course' = '3/20' 이면 회차 완료 장면을 그 과로 (스크린샷용) */
 const devCourse = (): { i: number; n: number } | undefined => {
   if (!__DEV__) return undefined;
@@ -158,10 +148,8 @@ type Look = { bg: string; text: string; light: string; purple: boolean; dark: bo
 const ZONE_BG: Record<Stage, string> = { pre: Colors.yellow, main: '#F28CB1', post: '#9DC3EE' };
 function lookOf(tier: CelebrateTier, r: CelebrateResult, prog: SceneProgress): Look {
   // 단계 완료: 크림 화면 안 무대 칸 — 칸은 그 레벨 교재 색, 팔로로 · 움직임도 레벨마다
-  if (tier === 'step') {
-    const s = stepLookOf(r.lv, r.scene, r.color);
-    return { bg: s.bg, text: s.text, light: '#FFFFFF', purple: false, dark: s.dark, label: s.dark ? 'rgba(255,255,255,0.8)' : '#3A3450', hero: s.hero, move: s.move, shadow: r.stepShadow ?? devStepShadow() ?? STEP_SHADOW };
-  }
+  // 단계 완료: 크림 화면 위 가입 무대 카드 (StepStage) — 글자는 카드 아래 잉크색
+  if (tier === 'step') return { bg: Colors.cream, text: Colors.ink, light: '#FFFFFF', purple: false, dark: false, label: '#3A3450' };
   if (tier === 'level') return { bg: '#2A1D52', text: Colors.yellow, light: Colors.yellow, purple: false, dark: true };
   // 회차 완료: 화면 전체가 레벨마다 다른 움직이는 장면 (글자 색은 장면 밝기에 맞춰요)
   if (tier === 'session') {
@@ -195,19 +183,7 @@ type CelebrateProps = {
   sub?: string;
 };
 
-/**
- * 단계 완료는 화면 전체를 쓰지 않고 위 진도 칸만 '톡' 채우고 다음 단계로 (StepTick · 사용자 결정 2026-11-30).
- * 다음 단계가 없을 때만 예전 단계 완료 칸으로.
- */
-export function Celebrate(props: CelebrateProps) {
-  const { visible, result, onNext } = props;
-  if (visible && onNext && tierOf(result) === 'step') {
-    return <StepTick title={result.title ?? '다 했어요!'} points={result.points} where={result.where} onNext={onNext} />;
-  }
-  return <CelebrateFull {...props} />;
-}
-
-function CelebrateFull({ visible, result, onHome, onNext, onNextUnit, sub: subProp }: CelebrateProps) {
+export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: subProp }: CelebrateProps) {
   const insets = useSafeAreaInsets();
   const tier = tierOf(result);
   const course = useMemo(() => {
@@ -236,6 +212,8 @@ function CelebrateFull({ visible, result, onHome, onNext, onNextUnit, sub: subPr
     // 화면이 뜰 때 한 번만 정해요
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
+  // 단계 완료 무대의 분홍 한마디 ('HELLO,' 자리)
+  const cheer = cheerOf(result.title ?? '', result.total > 0 && result.correct === result.total);
   const score = result.total ? `${result.correct}/${result.total}${result.timed ? ` · 빠른 답 ${result.fast ?? 0}/${result.timed}` : ''}` : '';
   // 회차 완료는 제목 아래 한 줄 없이 (정해 준 한 줄만) · 나머지는 없으면 점수
   const sub = subProp ?? result.sub ?? (session ? '' : score);
@@ -265,21 +243,30 @@ function CelebrateFull({ visible, result, onHome, onNext, onNextUnit, sub: subPr
             <WhereBar where={where} dark={look.dark} nowColor={look.bg === Colors.yellow ? Colors.white : Colors.yellow} />
           </View>
         ) : null}
-        <StageView tier={tier} look={look} full={full} topInset={16 + insets.top}>
-          <Rise delay={D.words} style={styles.words}>
-            <PText style={styles.title} color={look.text} accessibilityRole="header">
-              {title}
-            </PText>
-            {sub ? (
-              <PText style={styles.sub} color={look.sub ?? look.text}>
-                {sub}
+        {tier === 'step' ? (
+          <View style={styles.stepCol}>
+            <StepStage greet={cheer} />
+            <Rise delay={D.words}>
+              <StepScore result={result} title={title} note={subProp ?? result.sub} />
+            </Rise>
+          </View>
+        ) : (
+          <StageView tier={tier} look={look} full={full} topInset={16 + insets.top}>
+            <Rise delay={D.words} style={styles.words}>
+              <PText style={styles.title} color={look.text} accessibilityRole="header">
+                {title}
               </PText>
-            ) : null}
-          </Rise>
-          <Rise delay={D.rewards} style={styles.rewards}>
-            <Rewards result={result} look={look} quick={quick} course={courseLine} />
-          </Rise>
-        </StageView>
+              {sub ? (
+                <PText style={styles.sub} color={look.sub ?? look.text}>
+                  {sub}
+                </PText>
+              ) : null}
+            </Rise>
+            <Rise delay={D.rewards} style={styles.rewards}>
+              <Rewards result={result} look={look} quick={quick} course={courseLine} />
+            </Rise>
+          </StageView>
+        )}
         {/* 큰 축하(5과마다 · 마지막 과)만 화면 가득 색종이 */}
         {bigShow ? <Confetti big /> : null}
         <Rise delay={D.acts} style={styles.acts}>
@@ -391,6 +378,65 @@ function WhereBar({ where, dark, nowColor }: { where: CelebrateWhere; dark: bool
           {where.label}
           {where.note ? <PText style={styles.whereNote} color={subC}>{` · ${where.note}`}</PText> : null}
         </PText>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * 단계 완료 점수 (시안 B · 사용자 결정 2026-11-30): 작은 제목 → 맞힌 수 크게 '6/9 맞혔어요' → 굵은 선 아래 줄 목록(빠른 답 · 포인트 · 오늘 목표).
+ * 점수가 없는 단계는 제목을 크게. 포인트만 노란 형광펜.
+ */
+function StepScore({ result, title, note }: { result: CelebrateResult; title: string; note?: string }) {
+  const gd = Math.min(result.goalDone, result.goalTotal);
+  const right = useCount(result.correct, 200, 600);
+  const pts = useCount(result.points, 500, 700);
+  const rows: { k: string; label: string; value: string; mark?: boolean }[] = [];
+  if (result.timed) rows.push({ k: 'fast', label: '빠른 답', value: `${result.fast ?? 0}/${result.timed}` });
+  if (result.points) rows.push({ k: 'pt', label: '포인트', value: `+${pts}P`, mark: true });
+  if (result.goalTotal) rows.push({ k: 'goal', label: '오늘 목표', value: gd >= result.goalTotal ? '달성!' : `${gd}/${result.goalTotal}` });
+  return (
+    <View>
+      {result.total ? (
+        <>
+          <PText style={styles.scoreEye} color="#6B6478" accessibilityRole="header">
+            {title}
+          </PText>
+          <View style={styles.scoreBig} accessible accessibilityLabel={`${result.total}문제 중 ${result.correct}개 맞혔어요`}>
+            <PText style={styles.scoreNum} color={Colors.ink}>
+              {right}/{result.total}
+            </PText>
+            <PText style={styles.scoreSay} color="#3A3450">
+              맞혔어요
+            </PText>
+          </View>
+        </>
+      ) : (
+        <PText style={styles.stepTitle} color={Colors.ink} accessibilityRole="header">
+          {title}
+        </PText>
+      )}
+      {note ? (
+        <PText style={styles.sub} color={Colors.ink}>
+          {note}
+        </PText>
+      ) : null}
+      {rows.length ? (
+        <View style={styles.scoreList}>
+          {rows.map((r) => (
+            <View key={r.k} style={styles.scoreRow} accessible accessibilityLabel={`${r.label} ${r.value}`}>
+              <PText style={styles.scoreLabel} color={Colors.ink}>
+                {r.label}
+              </PText>
+              <View>
+                {r.mark ? <View style={styles.scoreMark} /> : null}
+                <PText style={styles.scoreVal} color={Colors.ink}>
+                  {r.value}
+                </PText>
+              </View>
+            </View>
+          ))}
+        </View>
       ) : null}
     </View>
   );
@@ -804,6 +850,17 @@ const styles = StyleSheet.create({
   sub: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20, opacity: 0.85 },
   whereFaint: { opacity: 0.45 },
   rewards: { position: 'absolute', left: 20, right: 16, bottom: 18, zIndex: 3 },
+  stepCol: { flex: 1, minHeight: 0, paddingTop: 6, gap: 22 },
+  scoreEye: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21 },
+  scoreBig: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 2 },
+  scoreNum: { fontFamily: Font.display, fontSize: 58, lineHeight: 70, letterSpacing: -1 },
+  scoreSay: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21, paddingBottom: 12 },
+  scoreList: { marginTop: 16, borderTopWidth: 2.5, borderTopColor: Colors.ink },
+  scoreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 2, borderBottomWidth: 1.5, borderBottomColor: '#E2DCCD' },
+  scoreLabel: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21 },
+  scoreVal: { fontFamily: Font.display, fontSize: 18, lineHeight: 24 },
+  scoreMark: { position: 'absolute', left: -3, right: -3, bottom: 2, height: 11, borderRadius: 3, backgroundColor: Colors.yellow },
+  stepTitle: { fontFamily: Font.body900, fontSize: 28, lineHeight: 36, letterSpacing: -1 },
   marks: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: 20 },
   markItem: { gap: 2 },
   markLine: { position: 'absolute', left: -3, right: -3, bottom: 3, height: 12, borderRadius: 3, transformOrigin: 'left' },
