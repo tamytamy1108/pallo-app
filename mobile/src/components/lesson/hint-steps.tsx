@@ -13,36 +13,38 @@ export type HintStep = { k: string; text: string };
 const HINT_BG = '#FFF4B8';
 
 /**
- * 여러 가지 힌트를 하나씩 (전구를 누를 때마다 다음 힌트가 열려요 · 다 열면 한 번 더 눌러 접어요).
+ * 여러 가지 힌트를 하나씩 — 전구를 누를 때마다 다음 힌트가 열려요 (다 열면 한 번 더 눌러 접어요).
+ * 다른 문제와 같은 자리: 전구는 아래쪽 오른편(bulb · 아래 고정 칸 위), 힌트 글은 문제 칸 안(cards).
  * 일본어 상황 맵 · 교재에서 요미가나가 빠진 곳의 읽기 · 뜻 · 핵심 낱말 · 문법 · 첫 마디를 차례로 보여 줘요.
  */
-export function HintSteps({ hints }: { hints: HintStep[] }) {
+export function useHintSteps(hints: HintStep[] | undefined) {
   const [open, setOpen] = useState(0);
-  if (!hints.length) return null;
-  const all = open >= hints.length;
-  const next = hints[open];
-  return (
-    <View style={styles.wrap}>
-      <View style={styles.row}>
-        <BulbButton on={open > 0} n={all ? undefined : hints.length - open} label={all ? '힌트 접기' : `힌트 ${open + 1}/${hints.length} · ${next?.k ?? ''}`} onPress={() => setOpen(all ? 0 : open + 1)} />
-        <PText style={styles.label} color={Colors.inkSub}>
-          {all ? '힌트 접기' : open === 0 ? `힌트 · ${next?.k ?? ''}` : `다음 힌트 · ${next?.k ?? ''}`}
-        </PText>
-      </View>
-      {hints.slice(0, open).map((h, i) => (
+  const list = hints ?? [];
+  if (!list.length) return { has: false, bulb: null, cards: null };
+  const all = open >= list.length;
+  const next = list[open];
+  const bulb = (
+    <View style={styles.bulbRow}>
+      <BulbButton on={open > 0} n={all ? undefined : list.length - open} label={all ? '힌트 접기' : `힌트 ${open + 1}/${list.length} · ${next?.k ?? ''}`} onPress={() => setOpen(all ? 0 : open + 1)} />
+    </View>
+  );
+  const cards = open ? (
+    <View style={styles.cards}>
+      {list.slice(0, open).map((h, i) => (
         <View key={`${h.k}-${i}`} style={styles.card}>
           <PText style={styles.kind}>{h.k}</PText>
           <PText style={styles.text}>{h.text}</PText>
         </View>
       ))}
     </View>
-  );
+  ) : null;
+  return { has: true, bulb, cards };
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8, marginTop: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  label: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
+  // 다른 레벨 전구와 같은 자리: 아래쪽 오른편
+  bulbRow: { alignItems: 'flex-end', marginBottom: 10 },
+  cards: { gap: 8 },
   card: { gap: 2, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: HINT_BG },
   kind: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16, color: Colors.purple },
   text: { fontFamily: Font.body700, fontSize: 14, lineHeight: 22 },

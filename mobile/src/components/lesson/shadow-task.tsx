@@ -28,7 +28,7 @@ import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
 import { BODY_TOP } from '@/components/lesson/lesson-ui';
 import { Prompt } from '@/components/lesson/prompt';
-import { HintSteps } from '@/components/lesson/hint-steps';
+import { useHintSteps } from '@/components/lesson/hint-steps';
 
 const PURPLE = Colors.purple;
 const PINK = Colors.rosePink;
@@ -74,6 +74,7 @@ export function ShadowTask({
   // 일본어는 음성 인식이 한자 · 가나를 섞어 적어서 낱말 채점이 어려워요 → 처음부터 카드로 이어요
   const noSpeak = (noSpeakProp ?? prefs.noSpeak) || getStudyLang() === 'ja';
   const words = task.en.split(/\s+/);
+  const steps = useHintSteps(task.hints);
   const N = words.length;
   // 일본어 문장: 들린 말은 띄어쓰기가 없어서, 카드 모양대로 띄어 쓴 뒤 영어와 같은 길로 봐요
   const ja = isJaText(task.en);
@@ -341,7 +342,7 @@ export function ShadowTask({
             <Prompt text={task.ko} />
           </View>}
         {task.para && <Para para={task.para} done={done} soundOff={soundOff} saved={saved} onSave={() => save()} onSay={sayAll} />}
-        {task.hints?.length && !done ? <HintSteps hints={task.hints} /> : null}
+        {!done ? steps.cards : null}
 
         <Chain words={words} used={used} focus={focus} done={done} />
         {!done && <View style={styles.rule} />}
@@ -423,6 +424,8 @@ export function ShadowTask({
           </>
         ) : (
           <>
+            {/* 힌트 전구: 다른 문제처럼 아래 고정 칸 위 오른편 */}
+            {steps.bulb}
             {retry ? <FeedbackBand kind="retry" en="Not quite!" ko="다음에 올 단어를 다시 골라 봐요" /> : null}
             {mode === 'voice' && speech.problem && (
               <PText style={styles.problem} color={Colors.inkSub}>
