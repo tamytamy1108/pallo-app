@@ -33,7 +33,8 @@ describe('내 캐릭터 GET /me/avatar (진짜 서버)', () => {
   it('받은 모습 · 가진 것을 기기에 넣고, 스파크는 그대로 둬요 (서버는 아직 0)', () => {
     updateMe({ sparks: 300 });
     applyServer(server);
-    expect(getMyAvatar()).toEqual({ ...avFresh(), color: 'mint', flip: true, bg: 'night', hc: '#112233', say: '안녕', eq: server.look.equipped });
+    // 좌우 바꾸기는 뺐어요 — 서버가 flip: true 를 줘도 기본 방향으로
+    expect(getMyAvatar()).toEqual({ ...avFresh(), color: 'mint', flip: false, bg: 'night', hc: '#112233', say: '안녕', eq: server.look.equipped });
     expect(getOwned()).toEqual(expect.arrayContaining(server.owned));
     expect(getMe().sparks).toBe(300);
   });

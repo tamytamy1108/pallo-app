@@ -82,11 +82,11 @@ export function MyStudyCard({ study, title = true, head }: { study: MyPageStudy;
                 {study.level ? <KV k="레벨" v={levelShort(study.level)} /> : null}
               </>
             ) : kind === 'SUPPORTER' ? (
-              // 서포터 스텝 (워킹 · 기타 스텝): 멤버십 이름 · 기간 · 본인 레벨
+              // 서포터 스텝 (워킹 · 기타 스텝): 멤버십 이름 · 시작한 날 (끝나는 날은 정해지지 않아요) · 본인 레벨
               <>
                 <View style={styles.pl}>
                   <PText style={styles.plan}>{study.membershipName}</PText>
-                  <PText style={styles.period}>{period}</PText>
+                  <PText style={styles.period} accessibilityLabel={`${dot(study.startDate)}부터`}>{`${dot(study.startDate)} ~`}</PText>
                 </View>
                 {study.level ? <KV k="레벨" v={levelShort(study.level)} /> : null}
               </>
