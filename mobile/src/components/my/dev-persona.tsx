@@ -55,7 +55,7 @@ export function DevPersonaPill() {
         <PText style={styles.desc} color={Colors.inkSub}>
           개발용이에요 (실제 앱에는 없어요). 고르면 앱을 다시 열고 가입 단계를 건너뛰어요. 사람마다 기록(진도 · 포인트 · 글)이 따로 남아요.
         </PText>
-        {(['멤버'] as const).map((g) => (
+        {(['멤버', '프로 · 스텝'] as const).map((g) => (
           <View key={g} style={styles.group}>
             <PText style={styles.groupT} color={Colors.inkSub}>
               {g}

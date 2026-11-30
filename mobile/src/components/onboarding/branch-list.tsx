@@ -28,6 +28,9 @@ const regionsOf = (list: Branch[]) => {
   return [...known, ...all.filter((r) => !known.includes(r))];
 };
 
+/** 다른 곳에서 이미 고른 지점 (이름 · 옆에 붙는 글) */
+export type Taken = { name: string; note: string };
+
 /** 같은 지점인지 ('가산' = '가산점') */
 const same = (a: string, b: string) => withJeom(a) === withJeom(b);
 
@@ -35,7 +38,7 @@ const same = (a: string, b: string) => withJeom(a) === withJeom(b);
  * 지점 목록 시트 (프로토타입 .bs · 가입 단계의 '다니는 지점'): 제목 · 검색 · 권역 탭 · 권역별 묶음 카드. 하나 고르면 닫혀요.
  * raw: 데이터 이름 그대로('가산') 돌려줘요 — 기본은 보이는 이름('가산점', 가입 · 체험 예약이 저장하는 값).
  */
-export function BranchListSheet({ open, onClose, title, value, onPick, raw = false, mine, hide, current, branches }: { open: boolean; onClose: () => void; title: string; value: string; onPick: (name: string) => void; trial?: boolean; raw?: boolean; mine?: string[]; /** 목록에서 뺄 지점 (예: 지금 다니는 지점) */ hide?: string[]; /** 지금 다니는 지점 — 맨 위 '지금 내 지점' 칸에 보여 주기만 해요 (고를 수 없어요 · 아래 권역 목록에선 빠져요) */ current?: string[]; /** 고를 지점 목록 (서버 목록 · 없으면 앱 안 예시 목록) */ branches?: PickBranch[] }) {
+export function BranchListSheet({ open, onClose, title, value, onPick, raw = false, mine, hide, current, taken, branches }: { open: boolean; onClose: () => void; title: string; value: string; onPick: (name: string) => void; trial?: boolean; raw?: boolean; mine?: string[]; /** 목록에서 뺄 지점 (예: 지금 다니는 지점) */ hide?: string[]; /** 다른 곳에서 이미 고른 지점 — 흐리게 · 못 골라요 · 옆에 note (예: 두 지점 모두 옮길 때 '하남점 이동으로 골랐어요') */ taken?: Taken[]; /** 지금 다니는 지점 — 맨 위 '지금 내 지점' 칸에 보여 주기만 해요 (고를 수 없어요 · 아래 권역 목록에선 빠져요) */ current?: string[]; /** 고를 지점 목록 (서버 목록 · 없으면 앱 안 예시 목록) */ branches?: PickBranch[] }) {
   return (
     <Sheet open={open} onClose={onClose} title={title} tall>
       <BranchListPicker
@@ -43,6 +46,7 @@ export function BranchListSheet({ open, onClose, title, value, onPick, raw = fal
         mine={mine}
         hide={hide}
         current={current}
+        taken={taken}
         branches={branches}
         onPick={(b) => {
           onPick(raw ? b.key : b.name);
@@ -57,7 +61,7 @@ export function BranchListSheet({ open, onClose, title, value, onPick, raw = fal
  * 지점 하나 고르기 본문 (검색 · 권역 탭 · 권역별 묶음 카드).
  * 가입 단계 · 체험 예약 · 이벤트 제안(진행 지점) · 연기 · 팀 · 지점 변경이 같은 모양을 써요.
  */
-export function BranchListPicker({ value, onPick, mine = [], hide = [], current = [], branches }: { value: string | null; onPick: (b: Branch) => void; /** 내 지점(수업 듣는 지점) — '내 지점'으로 표시 · 맨 위 고정 */ mine?: string[]; hide?: string[]; /** 지금 다니는 지점 — 맨 위 칸에 보여 주기만 (지점 옮기기) */ current?: string[]; /** 고를 지점 목록 (없으면 앱 안 예시 목록) */ branches?: PickBranch[] }) {
+export function BranchListPicker({ value, onPick, mine = [], hide = [], current = [], taken = [], branches }: { value: string | null; onPick: (b: Branch) => void; /** 이미 고른 지점 (흐리게 · 못 골라요) */ taken?: Taken[]; /** 내 지점(수업 듣는 지점) — '내 지점'으로 표시 · 맨 위 고정 */ mine?: string[]; hide?: string[]; /** 지금 다니는 지점 — 맨 위 칸에 보여 주기만 (지점 옮기기) */ current?: string[]; /** 고를 지점 목록 (없으면 앱 안 예시 목록) */ branches?: PickBranch[] }) {
   const list: Branch[] = branches ?? LIST;
   const isMine = (k: string) => mine.some((m) => same(k, m));
   // 넘겨준 순서대로 (등록된 내 지점이 먼저)
@@ -91,12 +95,14 @@ export function BranchListPicker({ value, onPick, mine = [], hide = [], current 
       }}
       row={(b, first) => {
         const on = !!value && same(b.key, value);
+        const took = taken.find((t) => same(b.key, t.name));
         return (
           <BranchRow
             key={b.key}
             b={b}
             first={first}
-            on={on}
+            on={on && !took}
+            note={took?.note}
             mine={isMine(b.key)}
             role="radio"
             onPress={() => {
@@ -244,7 +250,16 @@ function PickerFrame({ head, row, regionEnd, sortKey, list = LIST, hide }: { hea
   );
 }
 
-function BranchRow({ b, first, on, mine, role, onPress }: { b: Branch; first: boolean; on: boolean; mine?: boolean; role: 'radio' | 'checkbox'; onPress: () => void }) {
+/** note 가 있으면 다른 곳에서 이미 고른 지점 — 흐리게 · 눌리지 않아요 */
+function BranchRow({ b, first, on, mine, note, role, onPress }: { b: Branch; first: boolean; on: boolean; mine?: boolean; note?: string; role: 'radio' | 'checkbox'; onPress: () => void }) {
+  if (note) {
+    return (
+      <View style={[styles.row, !first && styles.rowLine, styles.rowTaken]} accessibilityLabel={`${b.name} · ${note}`} accessibilityState={{ disabled: true }}>
+        <PText style={[styles.rowName, styles.rowNameTaken]}>{b.name}</PText>
+        <PText style={styles.takenT}>{note}</PText>
+      </View>
+    );
+  }
   return (
     <Pressable
       onPress={onPress}
@@ -304,6 +319,10 @@ const styles = StyleSheet.create({
   // 지금 다니는 지점 칸 (지점 옮기기): 연보라 바탕 · 고를 수 없어요
   nowGroup: { backgroundColor: '#F3EEFB' },
   nowTag: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.purple },
+  // 다른 곳에서 이미 고른 지점 (못 골라요)
+  rowTaken: { backgroundColor: Colors.cream },
+  rowNameTaken: { color: Colors.inkSub },
+  takenT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
   chk: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#CFC6B2', alignItems: 'center', justifyContent: 'center' },
   chkOn: { backgroundColor: Colors.purple, borderColor: Colors.purple },
 });

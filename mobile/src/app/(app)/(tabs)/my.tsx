@@ -4,10 +4,11 @@ import { ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, V
 import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { apiErrorMessage } from '@/api/errors';
+import { studySectionTitle, studyTabsOf } from '@/api/my-page';
 import { useMyPage } from '@/api/use-my-page';
 import { applyDevMe } from '@/components/home/dev';
 import { Pressable } from '@/components/ui/pressable';
-import { MyStudyCard } from '@/components/account/my-study-card';
+import { StudyTabs } from '@/components/account/my-study-tabs';
 import { MemberLock } from '@/components/common/member-lock';
 import { useMyClubRoles } from '@/components/meet/model';
 import { checkScrollLock, ScrollLock } from '@/components/common/scroll-lock';
@@ -87,6 +88,10 @@ export default function MyScreen() {
   const joined = { ic: 'users' as const, v: num(my?.stats.joinedMeetCount, '개'), l: '참여중', onPress: goBox('joined'), tag: me.roleBadgeOff ? null : clubRole };
   // 지점 회원인지 = 마이 BFF branchMember (받기 전엔 GET /me 판정으로 — 회원에게 잠김 칸이 잠깐 비치지 않게)
   const member = my ? my.branchMember : isMember(me);
+  // 내 스터디 칸 탭: 리딩 팀(프로) · 내 스터디 · 지점마다 멤버십 (api/my-page studyTabsOf) — 고른 탭은 전체 보기로도 넘겨요
+  const studyTabs = my ? studyTabsOf(my) : [];
+  const [pickedTab, setStudyTab] = useState('');
+  const studyTab = studyTabs.some((t) => t.key === pickedTab) ? pickedTab : (studyTabs[0]?.key ?? '');
   const [follow, setFollow] = useState<'fing' | 'fer' | null>(null);
   const [badge, setBadge] = useState<BadgeOpen | null>(null);
   const [askReset, setAskReset] = useState(false);
@@ -166,7 +171,7 @@ export default function MyScreen() {
             <ProNoteCard note={my.proNote} />
           </Appear>
         ) : null}
-        {my?.study ? (
+        {studyTabs.length ? (
           // 자리 재기는 Appear 바깥에서 — 안에서 재면 Appear 안 기준(≈0)이라 맨 위로 가 버려요
           <View
             onLayout={(e) => {
@@ -179,9 +184,10 @@ export default function MyScreen() {
               }
             }}>
             <Appear kind="rise" delay={100}>
-              {/* 제목 옆 '전체 보기 ›' → 내 스터디 화면 (랭킹 · 배지와 같은 머리줄). 지점 연동된 회원은 제목 바로 옆에 '연동됨' */}
-              <SecHead title="내 스터디" more="전체 보기 ›" onMore={go('/me/study')} badge={member ? <LinkTag link="linked" /> : null} />
-              <MyStudyCard study={my.study} title={false} />
+              {/* 제목 옆 '전체 보기 ›' → 내 스터디 화면 (랭킹 · 배지와 같은 머리줄). 지점 연동된 회원은 제목 바로 옆에 '연동됨'.
+                  프로는 리딩 팀 카드 (스터디도 들으면 카드 위 [리딩 팀 · 내 스터디] 탭) · 지점마다 멤버십이면 지점 탭 */}
+              <SecHead title={studySectionTitle(studyTabs)} more="전체 보기 ›" onMore={go(`/me/study?tab=${studyTab}`)} badge={member ? <LinkTag link="linked" /> : null} />
+              <StudyTabs tabs={studyTabs} value={studyTab} onChange={setStudyTab} />
             </Appear>
           </View>
         ) : null}

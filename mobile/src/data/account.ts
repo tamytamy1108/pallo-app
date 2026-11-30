@@ -7,6 +7,7 @@
  * 금액 · 횟수 · 약관 문안은 모두 예시예요 (docs/appendix/prototype-only.md 6).
  */
 import { Colors } from '@/constants/theme';
+import { devProfile } from '@/lib/dev-profile';
 
 // ---------- 날짜 도우미 ----------
 
@@ -70,8 +71,11 @@ export const PLANS: Record<PlanKey, Plan> = {
   premium: { name: 'PREMIUM', months: 24, paidMonths: 13, freeMonths: 11, perWeek: 4, total: 384, changes: Infinity, usableMonths: 36, teams: 3, fixed: true, perWeekText: '주 4회 · 꼭 3팀에서', twoBranch: 'teams' },
 };
 
-/** 내 이용권 (프로토타입 MS) */
-export const MEMBERSHIP: { plan: PlanKey; start: Date; used: number; changesUsed: number } = { plan: 'premium', start: new Date(2026, 6, 1), used: 40, changesUsed: 2 };
+/** 이용권 하나 (프로토타입 MS) */
+export type MembershipSeed = { plan: PlanKey; start: Date; used: number; changesUsed: number };
+/** 내 이용권 (프로토타입 MS) — 개발용 '지점마다 멤버십'은 하남점 PRO (잠실점 PLUS 는 MY_MEMBERSHIPS) */
+export const MEMBERSHIP: MembershipSeed =
+  devProfile === 'two-ms' ? { plan: 'pro', start: new Date(2026, 2, 1), used: 30, changesUsed: 3 } : { plan: 'premium', start: new Date(2026, 6, 1), used: 40, changesUsed: 2 };
 
 // ---------- 팀 · 지점 ----------
 
@@ -95,12 +99,53 @@ export const LANG_COLOR: Record<TeamLang, string> = { 영어: Colors.langEn, 일
 
 export const MY_BRANCH = '하남점';
 
-/** 수강 중인 팀 (프리미엄은 꼭 3팀) */
-export const MY_TEAMS: Team[] = [
+/** 회원 예시 팀 (프리미엄 · 하남점 2팀 + 잠실점 1팀) */
+const MEMBER_TEAMS: Team[] = [
   { branch: MY_BRANCH, no: '3팀', lang: '영어', when: '화목 19:30', pro: 'Julie', level: 'Intermediate 2' },
   { branch: MY_BRANCH, no: '5팀', lang: '영어', when: '월수 21:00', pro: 'Sunny', level: 'Intermediate 2' },
   { branch: '잠실점', no: '8팀', lang: '일본어', when: '토 11:00', pro: 'Ken', level: 'Intermediate 2' },
 ];
+
+/**
+ * 수강 중인 팀 — 개발용 사람마다 (lib/dev-profile): 회원 = 프리미엄 두 지점 3팀 · 지점마다 멤버십 = 하남점 1팀 + 잠실점 1팀
+ * · 프로(멤버였어요) = 등록된 멤버 팀 1팀 · 프로(처음부터) · 서포터 스텝 = 등록된 팀 없음 (팀 상관없이 출석)
+ */
+export const MY_TEAMS: Team[] =
+  devProfile === 'two-ms'
+    ? [
+        { branch: MY_BRANCH, no: '5팀', lang: '영어', when: '월수 21:00', pro: 'Sunny', level: 'Intermediate 2' },
+        { branch: '잠실점', no: '8팀', lang: '일본어', when: '화목 20:00', pro: 'Ken', level: 'Beginner 1' },
+      ]
+    : devProfile === 'pro-member'
+      ? [{ branch: MY_BRANCH, no: '11팀', lang: '영어', when: '월수 20:00', pro: 'Sunny', level: 'Intermediate 2' }]
+      : devProfile === 'pro' || devProfile === 'supporter'
+        ? []
+        : MEMBER_TEAMS;
+
+/** 지점마다 따로 가진 멤버십 (개발용 '지점마다 멤버십') — 없으면 MEMBERSHIP 하나 */
+export const MY_MEMBERSHIPS: { branch: string; seed: MembershipSeed }[] =
+  devProfile === 'two-ms'
+    ? [
+        { branch: MY_BRANCH, seed: MEMBERSHIP },
+        { branch: '잠실점', seed: { plan: 'plus', start: new Date(2026, 8, 1), used: 12, changesUsed: 1 } },
+      ]
+    : [];
+
+/** 프로 (개발용 프로 두 사람): 리딩 시작한 날 · 리딩 팀 · 본인 레벨(멤버로 참여하는 레벨) · 홀딩 중인 멤버십 */
+export const IS_DEV_PRO = devProfile === 'pro' || devProfile === 'pro-member';
+export const LEAD_SINCE = new Date(2025, 2, 4);
+export const MY_LEAD_TEAMS: Team[] = IS_DEV_PRO
+  ? [
+        { branch: MY_BRANCH, no: '5팀', lang: '영어', when: '월수 21:00', pro: '', level: 'Intermediate 2' },
+        { branch: MY_BRANCH, no: '3팀', lang: '영어', when: '화목 19:30', pro: '', level: 'Intermediate 2' },
+        { branch: MY_BRANCH, no: '8팀', lang: '일본어', when: '토 11:00', pro: '', level: 'Beginner 2' },
+      ]
+  : [];
+export const MY_OWN_LEVEL = 'Intermediate 2';
+/** 멤버였다가 프로가 되면 멤버십은 무한 홀딩 (2026-12-01 사용자) */
+export const HELD_MEMBERSHIP: { plan: PlanKey; since: Date; leftText: string } | null = devProfile === 'pro-member' ? { plan: 'premium', since: new Date(2026, 10, 1), leftText: '1년 8개월' } : null;
+/** 서버 멤버십 종류: 보통 · 프로 혜택(프로) · 서포터 스텝(워킹 · 기타 스텝) */
+export const STUDY_KIND: 'MEMBERSHIP' | 'PRO_BENEFIT' | 'SUPPORTER' = IS_DEV_PRO ? 'PRO_BENEFIT' : devProfile === 'supporter' ? 'SUPPORTER' : 'MEMBERSHIP';
 
 /** 내 지점: 수업을 듣는 지점 모두 (두 지점을 같이 다니면 둘 다 · 등록 지점이 먼저) */
 export const MY_BRANCHES: string[] = [...new Set([MY_BRANCH, ...MY_TEAMS.map((t) => t.branch)])];
@@ -398,16 +443,16 @@ export const LEAVE_REASONS = ['스터디를 그만 다녀요', '앱을 잘 안 �
 // ---------- 이용권 계산 (프로토타입 MS 의 getter 들) ----------
 
 /** 남은 횟수 · 유료/무료 · 주 참여 · 만료일. 만료일 = 오늘부터 남은 횟수를 주 참여 횟수로 다 쓰는 날 (연기하면 밀려요) */
-export function getMembership() {
-  const P = PLANS[MEMBERSHIP.plan];
-  const { used, start } = MEMBERSHIP;
+export function getMembership(ms: MembershipSeed = MEMBERSHIP, teamCount = MY_TEAMS.length) {
+  const P = PLANS[ms.plan];
+  const { used, start } = ms;
   // 프리미엄은 늘 주 4회, 나머지는 팀 1개마다 주 2회
-  const wk = P.fixed ? P.perWeek : P.perWeek * Math.max(1, MY_TEAMS.length);
+  const wk = P.fixed ? P.perWeek : P.perWeek * Math.max(1, teamCount);
   const left = P.total - used;
   const paidN = P.paidMonths * P.perWeek * 4;
   const paidL = Math.max(0, paidN - used);
   const exp = addDays(TODAY, Math.ceil(left / wk) * 7);
-  const pp = P.changes === Infinity ? Infinity : Math.max(0, P.changes - MEMBERSHIP.changesUsed);
+  const pp = P.changes === Infinity ? Infinity : Math.max(0, P.changes - ms.changesUsed);
   return {
     plan: P,
     name: P.name,

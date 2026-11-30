@@ -105,6 +105,10 @@ type Form = {
   from: string;
   /** 지점 이동: 새 지점에서 고른 팀 */
   picks: Team[];
+  /** 지점 이동 · 두 지점을 다니는 회원: 옮길 지점 (하나 또는 둘 · 2026-12-01) */
+  froms: string[];
+  /** 지점 이동 · 두 지점을 다니는 회원: 옮길 지점마다 새 지점 · 고른 팀 (키 = 지금 지점) */
+  dest: Record<string, { br: string; picks: Team[] }>;
   calOpen: boolean;
 };
 type Summary = { ok: false; txt: string } | { ok: true; label: string; st: Date; en?: Date; txt: string };
@@ -128,6 +132,8 @@ const fresh = (): Form => ({
   mode: null,
   from: '',
   picks: [],
+  froms: [],
+  dest: {},
   calOpen: false,
 });
 
@@ -240,21 +246,30 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
   // ----- 지점 이동 -----
   // 두 지점 같이 다니기는 출시 때 숨겨요 (LAUNCH.twoBranch) — 숨기면 '어떻게 다닐까요?' 없이 늘 아예 옮기기
   const two = LAUNCH.twoBranch ? ms.plan.twoBranch : undefined;
-  const mode = two ? f.mode : 'move';
-  /** 지금 다니는 지점 (두 곳이면 '두 지점 같이'가 한 곳 바꾸기가 돼요 · 한 곳을 빼려면 그 지점에 문의) */
+  /** 지금 다니는 지점 (프리미엄 · 무제한권 하나로 두 지점이거나, 지점마다 멤버십이 따로) */
   const nowBranches = [...new Set(T.map((x) => x.branch))].sort((a, b) => Number(b === MY_BRANCH) - Number(a === MY_BRANCH));
   const many = nowBranches.length > 1;
+  // 두 지점을 다니면 '어떻게 다닐까요?' 없이 옮길 지점(하나 또는 둘)을 골라요 — 두 지점 같이(both)는 지금 한 곳일 때만
+  const mode = two && !many ? f.mode : 'move';
+  // 두 지점을 다니는 회원: 고른 지점마다 새 지점 · 팀 (새 지점끼리 같으면 안 돼요 · 2026-12-01 사용자)
+  const froms = many ? nowBranches.filter((b) => f.froms.includes(b)) : [];
+  const dests = froms.map((from) => ({ from, br: f.dest[from]?.br ?? '', picks: f.dest[from]?.picks ?? [] }));
+  const setDest = (from: string, patch: Partial<{ br: string; picks: Team[] }>) =>
+    setF((p) => ({ ...p, dest: { ...p.dest, [from]: { br: p.dest[from]?.br ?? '', picks: p.dest[from]?.picks ?? [], ...patch } } }));
+  const [destOpen, setDestOpen] = useState('');
+  // 옮길 지점마다 그 지점 수업 (두 곳까지)
+  const destCourses = [useChangeBranchCourses(f.kind === 'branch' && dests[0]?.br ? view.branchCode[dests[0].br] ?? null : null), useChangeBranchCourses(f.kind === 'branch' && dests[1]?.br ? view.branchCode[dests[1].br] ?? null : null)];
   // 끝나는 수업
-  //  아예 옮기기 = 모두 · 한 지점 바꾸기 = 바꿀 지점 수업
+  //  아예 옮기기 = 모두 (두 지점이면 고른 지점 수업) · 한 지점 바꾸기 = 바꿀 지점 수업
   //  두 지점 같이(지금 1곳) = 프리미엄은 없음 · CVVIP+ 는 고른 1팀
   const endTeams =
     mode === 'move'
-      ? T
-      : mode === 'both' && many
-          ? T.filter((x) => x.branch === f.from)
-          : mode === 'both' && two === 'oneEach'
-            ? [pickedCls]
-            : [];
+      ? many
+        ? T.filter((x) => froms.includes(x.branch))
+        : T
+      : mode === 'both' && two === 'oneEach'
+        ? [pickedCls]
+        : [];
   const keptTeams = T.filter((x) => !endTeams.includes(x));
   /** 팀을 고르는 지점 = 새 지점 */
   const target = f.br;
@@ -317,7 +332,7 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
   const reasonPick = f.reason && reasonList.includes(f.reason) ? f.reason : null;
   const reasonText = f.kind === 'rest' && reasonPick ? `${reasonPick} · ${f.why.trim()}` : undefined;
   // 뉴 팀 · 지점: 가장 빠른 날 = 2주 뒤부터 뉴 팀 수업이 있는 첫날 (금요일은 휴무 · 팀을 안 골랐으면 금요일만 빼요)
-  const newTeams = f.kind === 'branch' ? f.picks : f.to ? [f.to] : [];
+  const newTeams = f.kind === 'branch' ? (many ? dests.flatMap((d) => d.picks) : f.picks) : f.to ? [f.to] : [];
   const newDays = newTeams.length ? daysOf(newTeams) : new Set([0, 1, 2, 3, 4, 6].filter((d) => d !== CLOSED_WEEKDAY));
   const earliest = firstOn(CHANGE_MIN, newDays);
   const startOk = (d: Date) => d >= earliest && newDays.has(d.getDay());
@@ -350,9 +365,21 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
       return { ok: true, label: moves.length ? '연기 · 팀 변경' : '연기', st, en: restRt, txt };
     }
     if (st && !startOk(st)) return { ok: false, txt: '뉴 팀 수업이 있는 날로 다시 골라 주세요' };
+    if (f.kind === 'branch' && many) {
+      // 두 지점을 다니는 회원: 옮길 지점(하나 또는 둘)마다 새 지점 · 팀 — 첫 줄 = 끝나는 수업 → 새 팀, 둘째 줄 = 언제 · 어느 지점에서 어디로
+      if (!dests.length) return { ok: false, txt: '옮길 지점을 골라 주세요' };
+      const noBranch = dests.find((d) => !d.br);
+      if (noBranch) return { ok: false, txt: `${withJeom(noBranch.from)}을 옮길 지점을 골라 주세요` };
+      const noTeam = dests.find((d) => !d.picks.length);
+      if (noTeam) return { ok: false, txt: `${withJeom(noTeam.br)}에서 들을 팀을 골라 주세요` };
+      if (!st) return { ok: false, txt: '언제부터 바뀔지 골라 주세요' };
+      if (!f.gap) return { ok: false, txt: '그 전까지 들을지 쉴지 골라 주세요' };
+      const keptTxt = keptTeams.length ? ` · ${keptTeams.map(teamLabel).join(' · ')}은 그대로` : '';
+      const to = dests.map((d) => `${withJeom(d.from)} → ${withJeom(d.br)}`).join(' · ');
+      return { ok: true, label: CHANGE_KIND.branch[1], st, txt: `${moveHead(endTeams, dests.flatMap((d) => d.picks))}\n${moveTail(f.gap, st)} · ${fmtDay(st)}부터 ${to}${keptTxt}` };
+    }
     if (f.kind === 'branch') {
       if (!mode) return { ok: false, txt: '어떻게 다닐지 골라 주세요' };
-      if (mode === 'both' && many && !f.from) return { ok: false, txt: '바꿀 지점을 골라 주세요' };
       if (!f.br) return { ok: false, txt: '옮길 지점을 골라 주세요' };
       if (!f.picks.length) return { ok: false, txt: '새 지점에서 들을 팀을 골라 주세요' };
       // 새 지점 팀은 1개만 골라도 돼요 (최대 pickMax 개)
@@ -446,6 +473,12 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
           returnChanges: moves.map(([a, b]) => ({ fromCourseId: a.no, toCourseId: b.no })),
         },
       };
+    }
+    if (f.kind === 'branch' && many) {
+      // 두 지점을 다니는 회원: 옮길 지점마다 새 지점 (첫 지점이 targetBranchCode · 모두는 moves)
+      const moves = dests.map((d) => ({ fromBranchName: d.from, targetBranchCode: view.branchCode[d.br] ?? '' }));
+      if (!moves.length || moves.some((m) => !m.targetBranchCode)) return '옮길 지점을 다시 골라 주세요';
+      return { kind: 'BRANCH_TRANSFER', branchTransfer: { targetBranchCode: moves[0].targetBranchCode, effectiveDate: isoDay(sum.st), moves } };
     }
     if (f.kind === 'branch') {
       // 두 지점 같이 다니기는 서버 지점 이동이 표현하지 못해요 (LAUNCH.twoBranch 뒤 · 출시 땐 꺼져 있어요)
@@ -632,11 +665,11 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
           </Box>
         ) : (
           <ChangeCard
-            kind={f.kind === 'branch' ? (mode === 'both' ? (many ? '지점 이동 · 한 지점 바꾸기' : '지점 이동 · 두 지점 같이') : '지점 이동') : CHANGE_KIND[f.kind][1]}
+            kind={f.kind === 'branch' ? (mode === 'both' ? '지점 이동 · 두 지점 같이' : '지점 이동') : CHANGE_KIND[f.kind][1]}
             st={sum.st}
             ending={cls}
             kept={f.kind === 'branch' ? keptTeams : T.filter((x) => !cls.includes(x))}
-            next={f.kind === 'branch' ? f.picks : f.to ? [f.to] : []}
+            next={f.kind === 'branch' ? (many ? dests.flatMap((d) => d.picks) : f.picks) : f.to ? [f.to] : []}
             all={cls.length === T.length}
             hold={f.gap === 'hold'}
             weekMax={f.kind === 'branch' && mode === 'both' && two === 'teams' ? MULTI_BRANCH_WEEK_MAX : null}
@@ -894,7 +927,78 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
               </View>
             ))}
           </Box>
-          {two ? (
+          {many ? (
+            // 두 지점을 다니는 회원 (프리미엄 · 무제한권 하나로 두 지점 · 지점마다 멤버십): 옮길 지점을 하나 또는 둘 골라요 (2026-12-01)
+            <>
+              <PText style={styles.q}>어느 지점을 옮길까요?</PText>
+              <View style={styles.chips}>
+                {nowBranches.map((b) => {
+                  const on = froms.includes(b);
+                  return <ChoiceChip key={b} label={withJeom(b)} on={on} onPress={() => set({ froms: on ? f.froms.filter((x) => x !== b) : [...f.froms, b], start: null, gap: null })} />;
+                })}
+              </View>
+              {dests.map((d, i) => {
+                const courses = destCourses[i];
+                const max = ms.plan.teams;
+                const list = d.br ? (courses?.data ?? []) : [];
+                return (
+                  <View key={d.from} style={[styles.teams, i > 0 && styles.destSplit]}>
+                    <PText style={styles.q}>{dests.length > 1 ? `${withJeom(d.from)}은 어느 지점으로 옮길까요?` : '어느 지점으로 옮길까요?'}</PText>
+                    <Pressable
+                      onPress={() => {
+                        sfx('tap');
+                        setDestOpen(d.from);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={d.br ? `${withJeom(d.from)} 옮길 지점 ${withJeom(d.br)} · 바꾸기` : `${withJeom(d.from)} 옮길 지점 고르기`}
+                      style={({ pressed }) => [styles.sel, pressed && styles.selPressed]}>
+                      <PText style={[styles.selT, !d.br && styles.selPh]}>{d.br ? withJeom(d.br) : '지점을 골라 주세요'}</PText>
+                      <PText style={styles.selGo}>{d.br ? '바꾸기 ›' : '고르기 ›'}</PText>
+                    </Pressable>
+                    {d.br ? (
+                      <>
+                        <PText style={styles.q}>어느 팀으로 갈까요?</PText>
+                        <PText style={styles.q2}>{`${branchName(d.br)} · 1팀 이상 골라 주세요 · 최대 ${max}팀`}</PText>
+                        {courses?.isPending ? (
+                          <LoadingState />
+                        ) : courses?.isError ? (
+                          <ErrorState message={apiErrorMessage(courses.error)} onRetry={() => courses.refetch()} />
+                        ) : list.length ? (
+                          list.map((x) => {
+                            const on = d.picks.some((q) => keyOf(q) === keyOf(x));
+                            return (
+                              <Opt
+                                key={keyOf(x)}
+                                title={teamLabel(x)}
+                                sub={x.level ? levelShort(x.level) : ''}
+                                on={on}
+                                disabled={!on && d.picks.length >= max}
+                                onPress={() => setDest(d.from, { picks: on ? d.picks.filter((q) => keyOf(q) !== keyOf(x)) : [...d.picks, x] })}
+                              />
+                            );
+                          })
+                        ) : (
+                          <PText style={styles.empty}>지금 들어갈 수 있는 팀이 없어요 · 운영진에게 문의해 주세요</PText>
+                        )}
+                      </>
+                    ) : null}
+                  </View>
+                );
+              })}
+              {/* 지점 고르기 시트 — 지금 다니는 지점은 맨 위 칸 · 다른 지점 이동으로 고른 곳은 흐리게 (같은 지점으로 둘 다 옮길 수 없어요) */}
+              <BranchListSheet
+                open={!!destOpen}
+                onClose={() => setDestOpen('')}
+                title={dests.length > 1 ? `${withJeom(destOpen)}은 어느 지점으로 옮길까요?` : '어느 지점으로 옮길까요?'}
+                value={f.dest[destOpen]?.br ?? ''}
+                current={nowBranches}
+                taken={dests.filter((o) => o.from !== destOpen && o.br).map((o) => ({ name: o.br, note: `${withJeom(o.from)} 이동으로 골랐어요` }))}
+                branches={view.branches}
+                raw
+                onPick={(b) => setDest(destOpen, { br: b, picks: [] })}
+              />
+            </>
+          ) : two ? (
             <>
               <PText style={styles.q}>어떻게 다닐까요?</PText>
               <View style={styles.teams} accessibilityRole="radiogroup">
@@ -916,22 +1020,8 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
           ) : (
             <PText style={styles.note}>{`지금 수업은 모두 새 지점으로 옮겨요 · 내 지점(${nowBranches.map(withJeom).join(' · ')})도 새 지점으로 바뀌어요`}</PText>
           )}
-          {/* 두 지점을 다니는 회원: 바꿀 지점 고르기 */}
-          {mode === 'both' && many ? (
-            <>
-              <PText style={styles.q}>어느 지점을 바꿀까요?</PText>
-              <View style={styles.chips}>
-                {nowBranches.map((b) => (
-                  <ChoiceChip key={b} label={withJeom(b)} on={f.from === b} onPress={() => set({ from: b, picks: [] })} />
-                ))}
-              </View>
-              {f.from && endTeams.length ? (
-                <PText style={styles.note}>{`${endTeams.map(teamLabel).join(' · ')} 수업은 끝나요`}</PText>
-              ) : null}
-            </>
-          ) : null}
           {/* 새 지점 고르기 (지금 다니는 지점은 목록에서 빼요) */}
-          {mode && (!many || mode !== 'both' || f.from) ? (
+          {!many && mode ? (
             <>
               <PText style={styles.q}>{mode === 'both' ? (many ? '어느 지점으로 바꿀까요?' : '어느 지점을 더 다닐까요?') : two ? '어느 지점으로 옮길까요?' : '어느 지점으로요?'}</PText>
               {/* 지점 고르기는 가입 단계와 같은 시트로 (검색 · 권역 탭 · 권역별 카드) */}
@@ -967,9 +1057,9 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
               <PText style={styles.note}>{`${withLevel(`지금 · ${branchName(pickedCls.branch)}`, pickedCls.level)} · 나머지 수업은 그대로`}</PText>
             </>
           ) : null}
-          {target && mode ? (
+          {(many ? dests.length > 0 && dests.every((d) => d.br && d.picks.length) : !!target && !!mode) ? (
             <>
-              {pickMax > 0 ? (
+              {!many && pickMax > 0 ? (
                 <>
                   <PText style={styles.q}>어느 팀으로 갈까요?</PText>
                   {brs.map((b) => {
@@ -1185,7 +1275,8 @@ function ChangeCard({ kind, sub, st, ending, kept, next, all, hold, weekMax }: {
   // 지점이 바뀔 때만 '○○점에서 들어요' (같은 지점 팀 변경이면 지점 줄은 빼요)
   const moved = next.some((t) => !ending.some((e) => e.branch === t.branch));
   // 새 지점 이름은 흰 이름표(핀 · 굵게)로 눈에 띄게 — 지점이 바뀔 때만
-  const newBr = !sub && moved && next[0] ? withJeom(next[0].branch) : null;
+  // 두 지점 모두 옮기면 새 지점 이름표가 둘이에요
+  const newBrs = !sub && moved ? [...new Set(next.map((t) => withJeom(t.branch)))] : [];
   const where = sub ?? '';
   const until = hold ? `${fmtDay(REST_MIN)}~${fmtDay(last)} 쉬고 끝나요` : `${fmtDay(keepLast(st))}까지 듣고 끝나요`;
   const notes = [
@@ -1198,12 +1289,14 @@ function ChangeCard({ kind, sub, st, ending, kept, next, all, hold, weekMax }: {
         <PText style={styles.rcK}>{kind}</PText>
         <PText style={styles.rcBig}>{`${fmtDay(st)}부터`}</PText>
         {where ? <PText style={styles.cgSub}>{where}</PText> : null}
-        {newBr ? (
+        {newBrs.length ? (
           <View style={styles.brRow}>
-            <View style={styles.brPill}>
-              <Icon name="pin" size={16} />
-              <PText style={styles.brPillT}>{newBr}</PText>
-            </View>
+            {newBrs.map((b) => (
+              <View key={b} style={styles.brPill}>
+                <Icon name="pin" size={16} />
+                <PText style={styles.brPillT}>{b}</PText>
+              </View>
+            ))}
             <PText style={styles.cgSub}>에서 들어요</PText>
           </View>
         ) : null}
@@ -1355,7 +1448,7 @@ const styles = StyleSheet.create({
   slTagT: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16, color: Colors.ink },
   backHead: { marginTop: 8, paddingTop: 10, borderTopWidth: 1.5, borderColor: Colors.line },
   cgSub: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19, color: Colors.purple },
-  brRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+  brRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 2 },
   brPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingLeft: 8, paddingRight: 10, borderRadius: 10, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.white },
   brPillT: { fontFamily: Font.body900, fontSize: 16, lineHeight: 21, color: Colors.ink },
   cgNotes: { gap: 2, marginHorizontal: 16, marginBottom: 14, paddingTop: 10, borderTopWidth: 1.5, borderColor: Colors.line },
@@ -1396,6 +1489,8 @@ const styles = StyleSheet.create({
   longTag: { paddingVertical: 1, paddingHorizontal: 7, borderRadius: 8, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.yellow },
   longTagT: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16, color: Colors.ink },
   req: { fontFamily: Font.body900, color: '#E5484D' },
+  // 두 지점 모두 옮길 때 지점마다 칸 사이 줄
+  destSplit: { marginTop: 18, paddingTop: 4, borderTopWidth: 1.5, borderColor: Colors.line },
   sel: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 52, paddingHorizontal: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, backgroundColor: Colors.white },
   selPressed: { backgroundColor: '#F6F1E4' },
   selT: { fontFamily: Font.body900, fontSize: 15.5, lineHeight: 21, color: Colors.purple },

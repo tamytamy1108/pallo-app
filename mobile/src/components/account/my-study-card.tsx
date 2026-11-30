@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useCancelChange, usePendingChange } from '@/api/change-requests';
 import { apiErrorMessage } from '@/api/errors';
-import { langColor, type DayOfWeekName, type MyPageStudy, type MyPageStudyTeam } from '@/api/my-page';
+import { langColor, type DayOfWeekName, type MyPageLeading, type MyPageStudy, type MyPageStudyTeam } from '@/api/my-page';
 import { MemberFace } from '@/components/common/member-face';
 import { Pressable } from '@/components/ui/pressable';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { PText } from '@/components/ui/text';
 import { showToast, showWarnToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
+import { levelShort } from '@/data/account';
 import { sfx } from '@/lib/feedback';
 import { useMe } from '@/state/me';
 
@@ -34,10 +35,15 @@ const dot = (iso: string) => iso.replaceAll('-', '.');
  * 마이 화면의 '내 스터디' 카드 (내 프로필 · 이용권 · 팀 시간표 · [연기 · 팀 · 지점 변경]) — 남은 횟수 고리 · 무료 줄은 뺐어요 (D안) — 마이 화면이 그대로 넣어요.
  * 프로토타입 myStudyHTML (.my-study.ms-a). 신청 중이면 '○○ 신청 · 운영진 확인 중' + [신청 취소].
  * 값은 마이 BFF(GET /me/mypage study) 그대로 — 이용 중인 멤버십 하나와 그 지점에서 듣는 팀. 신청 중 표시는 신청 목록(GET /me/change-requests/history)의 대기 건.
- * title={false} 면 위 '내 스터디' 제목 없이.
+ * title={false} 면 위 '내 스터디' 제목 없이. head = 카드 맨 위 칸 (리딩 팀 · 내 스터디 · 지점 탭 — StudyTabs).
+ * 멤버십 종류(kind): 프로 혜택 · 서포터 스텝은 기간 대신 안내 · 레벨 · 홀딩 중인 멤버십을 보여 주고, 앱에서 연기 · 변경을 신청하지 않아요
+ * (버튼 대신 '매니저에게 직접' 안내 · 팀 등록과 상관없이 출석해요 — 2026-12-01 사용자).
  */
-export function MyStudyCard({ study, title = true }: { study: MyPageStudy; title?: boolean }) {
+export function MyStudyCard({ study, title = true, head }: { study: MyPageStudy; title?: boolean; head?: ReactNode }) {
   const me = useMe();
+  const kind = study.kind ?? 'MEMBERSHIP';
+  // 프로 혜택 · 서포터 스텝: 앱에서 신청하지 않아요
+  const byManager = kind !== 'MEMBERSHIP';
   // 운영진이 승인 · 반려하기 전(대기)에만 '확인 중' + [신청 취소] 를 보여요 (api/change-requests — 서버 신청 목록의 대기 건)
   const req = usePendingChange();
   const cancel = useCancelChange();
@@ -60,28 +66,44 @@ export function MyStudyCard({ study, title = true }: { study: MyPageStudy; title
         </PText>
       ) : null}
       <Box style={styles.card}>
+        {head}
         <View style={styles.top}>
           {/* 왼쪽: 내 프로필 (D안, 2026-11-25) — 남은 횟수 고리 대신 내 캐릭터 · 이름 */}
-          <View style={styles.prof}>
-            <MemberFace name={me.name} me size={96} />
-            <PText style={styles.profName} numberOfLines={1}>
-              {me.name}
-            </PText>
-          </View>
+          <Profile name={me.name} />
           <View style={styles.info}>
-            <View style={styles.pl}>
-              <PText style={styles.plan}>{study.membershipName}</PText>
-              {/* 이 날까지 남은 횟수를 써요 (멤버십마다 사용 가능 기간이 달라요) */}
-              <PText style={styles.periodK}>잔여 횟수 유효기간</PText>
-              <PText style={styles.period} accessibilityLabel={`잔여 횟수 유효기간 ${period}, ${dot(study.endDate)}까지`}>
-                {period}
-              </PText>
-            </View>
-            {/* 연기 · 변경은 한 횟수를 같이 써요 — 둘로 나눠 보이지 않고 남은 횟수 하나만 (BFF 는 아직 두 칸이라 연기 칸 값을 써요) */}
-            {/* 남은 횟수만 ('무제한' · '3회') — 사용 가능 기간(study.usablePeriod)은 보여 주지 않아요 (2026-11-28) */}
-            <KV k="연기 · 변경" v={leftText(study.remainingHoldingCount)} />
-            {/* 멤버십 정책 (PREMIUM = 최대 3팀 · 주 4회) — 서버가 안 주면 지금 팀 수 · 요일 수 */}
-            <KV k="팀" v={study.planRule ?? `${study.teams.length}팀 · 주 ${weekly}회`} />
+            {kind === 'PRO_BENEFIT' ? (
+              <>
+                {/* 프로 혜택: 멤버였다가 프로면 원래 멤버십은 무한 홀딩 · 본인 레벨(멤버로 참여하는 레벨) */}
+                <View style={styles.pl}>
+                  <PText style={styles.plan}>{study.membershipName}</PText>
+                  <PText style={styles.period}>{study.heldMembership ? '프로 활동하는 동안 들어요' : '멤버십 없이 들어요'}</PText>
+                </View>
+                {study.heldMembership ? <KV k="멤버십" v={`${study.heldMembership.name} · 홀딩 중`} /> : null}
+                {study.level ? <KV k="레벨" v={levelShort(study.level)} /> : null}
+              </>
+            ) : kind === 'SUPPORTER' ? (
+              // 서포터 스텝 (워킹 · 기타 스텝): 멤버십 이름 · 기간만
+              <View style={styles.pl}>
+                <PText style={styles.plan}>{study.membershipName}</PText>
+                <PText style={styles.period}>{period}</PText>
+              </View>
+            ) : (
+              <>
+                <View style={styles.pl}>
+                  <PText style={styles.plan}>{study.membershipName}</PText>
+                  {/* 이 날까지 남은 횟수를 써요 (멤버십마다 사용 가능 기간이 달라요) */}
+                  <PText style={styles.periodK}>잔여 횟수 유효기간</PText>
+                  <PText style={styles.period} accessibilityLabel={`잔여 횟수 유효기간 ${period}, ${dot(study.endDate)}까지`}>
+                    {period}
+                  </PText>
+                </View>
+                {/* 연기 · 변경은 한 횟수를 같이 써요 — 둘로 나눠 보이지 않고 남은 횟수 하나만 (BFF 는 아직 두 칸이라 연기 칸 값을 써요) */}
+                {/* 남은 횟수만 ('무제한' · '3회') — 사용 가능 기간(study.usablePeriod)은 보여 주지 않아요 (2026-11-28) */}
+                <KV k="연기 · 변경" v={leftText(study.remainingHoldingCount)} />
+                {/* 멤버십 정책 (PREMIUM = 최대 3팀 · 주 4회) — 서버가 안 주면 지금 팀 수 · 요일 수 */}
+                <KV k="팀" v={study.planRule ?? `${study.teams.length}팀 · 주 ${weekly}회`} />
+              </>
+            )}
           </View>
         </View>
 
@@ -106,29 +128,12 @@ export function MyStudyCard({ study, title = true }: { study: MyPageStudy; title
           </View>
         ) : null}
 
-        <View style={styles.tl}>
-          <View style={styles.tlLine} />
-          {teams.map((t) => {
-            const [h, m] = t.time.split(':').map(Number);
-            const ap = h < 12 ? '오전' : h < 18 ? '오후' : '저녁';
-            const ds = t.days.map((d) => DAY_KO[DAY_ORDER.indexOf(d)]).join(' · ');
-            return (
-              <View key={t.courseId} style={styles.r}>
-                <View style={[styles.dot, { backgroundColor: langColor(t.languageLabel) }]} />
-                <View style={styles.tm}>
-                  <PText style={styles.tmB}>{`${h % 12 || 12}:${String(m || 0).padStart(2, '0')}`}</PText>
-                  <PText style={styles.tmS}>{`${ds} ${ap}`}</PText>
-                </View>
-                <View style={styles.tx}>
-                  <PText style={styles.txB}>{t.courseTitle}</PText>
-                  <PText style={styles.txS}>{brOf(t)}</PText>
-                </View>
-              </View>
-            );
-          })}
-        </View>
+        {/* 등록된 팀이 없으면(프로 혜택 · 서포터 스텝) 시간표 칸을 안 그려요 */}
+        {teams.length ? <Timeline teams={teams} branchOf={brOf} /> : null}
 
-        {req ? (
+        {byManager ? <ByManagerNote /> : null}
+
+        {byManager ? null : req ? (
           <View style={styles.rq}>
             <PText style={styles.rqB}>{`${req.label} 신청 · 운영진 확인 중`}</PText>
             <RequestSummary txt={req.txt} />
@@ -197,6 +202,113 @@ export function MyStudyCard({ study, title = true }: { study: MyPageStudy; title
   );
 }
 
+/**
+ * 리딩 팀 카드 (프로) — 내 스터디 카드와 같은 모양에 정보만 달라요 (2026-12-01 시안 A안):
+ * 프로 · PRO 글자 · 리딩 시작한 날 · 담당 팀 수 · 지점 + 맡은 팀 시간표. 연기 · 변경 버튼은 없어요.
+ */
+export function MyLeadCard({ leading, head }: { leading: MyPageLeading; head?: ReactNode }) {
+  const me = useMe();
+  const teams = [...leading.teams].sort((p, q) => firstDay(p) - firstDay(q));
+  const weekly = leading.teams.reduce((a, t) => a + t.days.length, 0);
+  return (
+    <Box style={styles.card}>
+      {head}
+      <View style={styles.top}>
+        <Profile name={me.name} />
+        <View style={styles.info}>
+          <View style={styles.pl}>
+            <View style={styles.planRow}>
+              <PText style={styles.plan}>프로</PText>
+              <View style={styles.proTag}>
+                <PText style={styles.proTagT} color={Colors.white}>
+                  PRO
+                </PText>
+              </View>
+            </View>
+            <PText style={styles.period} accessibilityLabel={`${dot(leading.since)}부터 리딩`}>{`${dot(leading.since)} ~`}</PText>
+          </View>
+          <KV k="담당 팀" v={`${leading.teams.length}팀 · 주 ${weekly}회`} />
+          <KV k="지점" v={leading.branchName} />
+        </View>
+      </View>
+      {teams.length ? <Timeline teams={teams} branchOf={(t) => t.branchName ?? leading.branchName} /> : null}
+    </Box>
+  );
+}
+
+/** 카드 맨 위 탭 (리딩 팀 · 내 스터디 · 지점마다 멤버십) — 지점 고르기 칸과 같은 모양 */
+export function CardTabs<K extends string>({ tabs, value, onChange }: { tabs: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
+  return (
+    <View style={[styles.seg, styles.segTop]} accessibilityRole="tablist">
+      {tabs.map((t) => {
+        const on = t.key === value;
+        return (
+          <Pressable
+            key={t.key}
+            onPress={() => {
+              sfx('tap');
+              onChange(t.key);
+            }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            style={[styles.segBtn, on && styles.segOn]}>
+            <PText style={[styles.segT, on && styles.segTOn]}>{t.label}</PText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** 왼쪽: 내 캐릭터 · 이름 */
+function Profile({ name }: { name: string }) {
+  return (
+    <View style={styles.prof}>
+      <MemberFace name={name} me size={96} />
+      <PText style={styles.profName} numberOfLines={1}>
+        {name}
+      </PText>
+    </View>
+  );
+}
+
+/** 팀 시간표 (월요일부터) — 아래 줄은 지점만 (프로 이름은 안 보여요) */
+function Timeline({ teams, branchOf }: { teams: MyPageStudyTeam[]; branchOf: (t: MyPageStudyTeam) => string }) {
+  return (
+    <View style={styles.tl}>
+      {teams.length > 1 ? <View style={styles.tlLine} /> : null}
+      {teams.map((t) => {
+        const [h, m] = t.time.split(':').map(Number);
+        const ap = h < 12 ? '오전' : h < 18 ? '오후' : '저녁';
+        const ds = t.days.map((d) => DAY_KO[DAY_ORDER.indexOf(d)]).join(' · ');
+        return (
+          <View key={t.courseId} style={styles.r}>
+            <View style={[styles.dot, { backgroundColor: langColor(t.languageLabel) }]} />
+            <View style={styles.tm}>
+              <PText style={styles.tmB}>{`${h % 12 || 12}:${String(m || 0).padStart(2, '0')}`}</PText>
+              <PText style={styles.tmS}>{`${ds} ${ap}`}</PText>
+            </View>
+            <View style={styles.tx}>
+              <PText style={styles.txB}>{t.courseTitle}</PText>
+              <PText style={styles.txS}>{branchOf(t)}</PText>
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** 프로 혜택 · 서포터 스텝: 팀 등록과 상관없이 출석 · 연기 · 변경은 매니저에게 직접 (버튼 자리) */
+function ByManagerNote() {
+  return (
+    <View style={styles.note}>
+      <PText style={styles.noteB}>팀에 등록되어 있지 않아도 출석 체크를 지원해요</PText>
+      <PText style={styles.noteS}>연기 · 팀 · 지점 이동은 매니저에게 직접 말해 주세요</PText>
+    </View>
+  );
+}
+
 function KV({ k, v }: { k: string; v: string }) {
   return (
     <View style={styles.kv}>
@@ -215,6 +327,14 @@ const styles = StyleSheet.create({
   segOn: { backgroundColor: Colors.white, borderWidth: 2, borderColor: Colors.ink },
   segT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.inkSub },
   segTOn: { color: Colors.ink },
+  // 카드 맨 위 탭 (리딩 팀 · 내 스터디 · 지점마다 멤버십)
+  segTop: { marginTop: 0, marginBottom: 16 },
+  planRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  proTag: { height: 22, paddingHorizontal: 9, borderRadius: 11, justifyContent: 'center', backgroundColor: Colors.purple },
+  proTagT: { fontFamily: Font.display, fontSize: 11, lineHeight: 14, letterSpacing: 0.4 },
+  note: { marginTop: 16, paddingTop: 12, paddingBottom: 2, gap: 4, borderTopWidth: 1.5, borderColor: Colors.line },
+  noteB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
+  noteS: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 19, color: Colors.inkSub },
   wrap: { gap: 12 },
   flex: { flex: 1 },
   secTitle: { marginTop: 6, marginHorizontal: 2, fontFamily: Font.display, fontSize: 17, lineHeight: 24 },
