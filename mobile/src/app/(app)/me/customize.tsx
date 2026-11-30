@@ -34,10 +34,10 @@ import {
   type AvTab,
 } from '@/data/my';
 import { sfx } from '@/lib/feedback';
-import { useAvBgs, useAvItems } from '@/state/av-catalog';
+import { avItem, useAvBgs, useAvItems } from '@/state/av-catalog';
 import { avatarChanged, avatarCost, cloneAvatar, getMyAvatar, isOwned, useMyAvatar, useOwned } from '@/state/avatar';
 import { getMe, useMe } from '@/state/me';
-import { useRewards } from '@/state/rewards';
+import { useRewards, useShowsAvItem } from '@/state/rewards';
 import { REWARD, rewardOfItem } from '@/data/rewards';
 import { wearReward } from '@/components/my/reward-sheet';
 import { seeAt, SEE } from '@/lib/see';
@@ -62,14 +62,22 @@ export default function CustomizeScreen() {
   const saved = useMyAvatar();
   const own = useOwned();
   useSyncAvatarCatalog();
-  const items = useAvItems();
-  const bgs = useAvBgs();
+  // 프로만 받는 보상 아이템은 프로에게만 (이미 받았으면 누구나) — state/rewards useShowsAvItem
+  const shows = useShowsAvItem();
+  const items = useAvItems().filter((i) => shows(i.id));
+  const bgs = useAvBgs().filter((b) => shows('bg:' + b.id));
   const hairs = items.filter((i) => i.hair);
   // ?try=santa: 받은 시즌 보상을 입힌 채로 열어요 (받은 창 · 알림의 '입어 보기'). 저장은 직접
-  const { try: tryReward } = useLocalSearchParams<{ try?: string }>();
+  // ?tab=acc: 그 분류 탭으로 열어요 (PRO'S NOTE 프로 아이템 칸)
+  const { try: tryReward, tab } = useLocalSearchParams<{ try?: string; tab?: string }>();
   const rewards = useRewards();
   const [d, setD] = useState<Avatar>(() => (tryReward && REWARD[tryReward] ? wearReward(getMyAvatar(), REWARD[tryReward].items) : cloneAvatar(getMyAvatar())));
-  const [cat, setCat] = useState<AvTab>('hair');
+  // 처음 탭: ?tab= → 입어 보는 보상의 첫 아이템 분류 → 헤어
+  const [cat, setCat] = useState<AvTab>(() => {
+    const first = tryReward ? REWARD[tryReward]?.items[0] : undefined;
+    const want = tab ?? (first?.startsWith('bg:') ? 'bg' : first && avItem(first)?.cat);
+    return AV_CATS.find(([k]) => k === want)?.[0] ?? 'hair';
+  });
   const [gen, setGen] = useState(0); // 색 막대를 다시 맞출 때 (원래대로 · 초기화 · 랜덤)
   const [earn, setEarn] = useState(false);
   const [ask, setAsk] = useState(false); // 사기 전 확인
@@ -103,6 +111,11 @@ export default function CustomizeScreen() {
     });
 
   // 고른 탭이 줄 밖에 있으면 가운데로 (프로토타입: 눌러도 줄 위치 유지 · 안 보이면 보이게)
+  // ?tab= 으로 처음부터 줄 밖 탭이 골라져 있을 때도: 줄 폭 · 탭 자리를 다 잰 뒤 가운데로 (animated 없이)
+  const centerTab = () => {
+    const t = tabX.current[cat];
+    if (t && tabW.current && tabs.current) tabs.current.scrollTo({ x: Math.max(0, t.x - (tabW.current - t.w) / 2), animated: false });
+  };
   useEffect(() => {
     const t = tabX.current[cat];
     if (t && tabs.current) tabs.current.scrollTo({ x: Math.max(0, t.x - (tabW.current - t.w) / 2), animated: true });
@@ -110,7 +123,7 @@ export default function CustomizeScreen() {
 
   const pickTile = (key: string, lock?: string) => {
     if (lock && !isOwned(own, key)) {
-      // 시즌 보상이면 지금 진행도 같이 (예: 12월 출석 7일 보상 · 지금 2/7일)
+      // 시즌 · 프로 보상이면 지금 진행도 같이 (예: 12월 출석 7일 보상 · 지금 2/7일)
       const r = rewardOfItem(key) ?? rewardOfItem('bg:' + key);
       showToast(r ? `잠긴 아이템 · ${lock} · 지금 ${rewards.progress[r.id] ?? 0}/${r.need}${r.unit}` : `잠긴 아이템 · ${lock}`);
       return;
@@ -344,14 +357,20 @@ export default function CustomizeScreen() {
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.cats}
-          onLayout={(e) => (tabW.current = e.nativeEvent.layout.width)}
+          onLayout={(e) => {
+            tabW.current = e.nativeEvent.layout.width;
+            centerTab();
+          }}
           accessibilityRole="tablist">
           {AV_CATS.map(([k, l]) => {
             const on = cat === k;
             return (
               <Pressable
                 key={k}
-                onLayout={(e) => (tabX.current[k] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width })}
+                onLayout={(e) => {
+                  tabX.current[k] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width };
+                  if (on) centerTab();
+                }}
                 onPress={() => setCat(k)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}

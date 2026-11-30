@@ -42,7 +42,7 @@
 | A25 | POST | `/me/progress/events` | **퀘스트 성공** 이벤트 `{ type: quest_completed, key, title, deepLink }` → 서버가 내 팔로워에게 알림(`quest_completed`). 아래 '보내는 규칙' | `api/home.ts` `sendQuestDone` · `state/quest-share.ts` |
 | A26 | (기존 30에 추가) | `GET · PUT /me/settings` 에 `shareProgress` · `inviteSnoozeUntil` | 퀘스트 성공을 팔로워에게 알리기(기본 켜짐) · '함께 가자고 할까요?' 2주간 보지 않기 기한 | `data/account.ts` `SETTINGS_DEFAULT` · `state/invite-prompt.ts` |
 | A27 | (기존 13에 추가) | `GET /me/notifications` 항목에 `type` · `actor` · `deepLink` · `action` | 새 알림 종류 `session_invite` · `quest_completed` (아래 모양) | `data/home.ts` `Noti` · `app/notifications.tsx` |
-| A28 | GET · POST | `/me/rewards` · `/me/rewards/:id/seen` | **시즌 보상 자동 지급**: 규칙마다 진행(n/need) · 받았는지 · 안 본 보상. 받은 창을 닫으면 seen. 아래 '시즌 보상 — 자동 지급 규칙' | `data/rewards.ts` · `state/rewards.ts` · `components/my/reward-sheet.tsx` |
+| A28 | GET · POST | `/me/rewards` · `/me/rewards/:id/seen` | **시즌 보상 자동 지급**: 규칙마다 진행(n/need) · 받았는지 · 안 본 보상. 받은 창을 닫으면 seen. 아래 '시즌 보상 — 자동 지급 규칙' · '프로 출석률 보상 아이템' | `data/rewards.ts` · `state/rewards.ts` · `components/my/reward-sheet.tsx` |
 | A29 | (기존 63에 추가) | `GET /clubs` 항목에 `lastChatAt` · `?sort=recommended` | **동아리 [추천] 정렬**: 동아리별 마지막 대화 시각을 주면, 그 시각이 최근인 순서로 정렬해요. 아래 '동아리 [추천] 정렬 기준' | `components/meet/club-list.tsx` |
 | A30 | (기존 65 바뀜) | `POST /clubs/:id/members` | **신청하면 바로 가입** (승인 대기 · 신청자 목록 없음). 가입 인사는 가입 뒤 선택. 단 **가입 조건**(`○○점 멤버만` · `Lv.N 이상` · `○○어 수강생`)이 안 맞으면 `{ code: CLUB_COND_NOT_MET, message: '잠실점 멤버만 가입할 수 있어요' }` 로 거절 (앱 `joinBlock` 과 같은 규칙) | `components/meet/club/club-join.tsx` |
 | A31 | GET · DELETE · POST | `/me/club-applications` · `/me/club-applications/:id` · `/:id/resubmit` | **내가 신청한 동아리**: `{ id, club, status: review \| approved \| rejected, reason, sentAt, decidedAt }`. 검토 중이면 취소, 거절이면 지우기 · 다시 신청. 결정되면 알림(`club_approved` · `club_rejected`) | `components/meet/club-apply.tsx` |
@@ -157,6 +157,23 @@
 ```
 
 - 앱 샘플: 지금은 서버가 없어서 진행은 0, 개발 서버에서 `마이?reward=santa` 로 지급을 흉내 내요 (`?reward=reset` 은 처음으로).
+
+### 프로 출석률 보상 아이템 (A28 에 추가 · 2026-11-30)
+
+프로(`role = leader`)만 받는 아이템 셋이에요. 스파크로 못 사고, A28 보상과 같은 길(`GET /me/rewards` · 받은 창 · `reward_granted` 알림)로 들어와요. 보상 항목에 `"pro": true` 를 붙여 주세요.
+
+| 보상 (`id`) | 들어오는 아이템 | 조건 |
+|---|---|---|
+| 프로 배지 (`pro-badge`) | `a-probadge` (액세서리) | 한 달 출석률 90% 이상 |
+| 개근 트로피 (`pro-trophy`) | `d-trophy` (아이템 · 손) | 한 달 출석률 100% |
+| 프로 무대 (`pro-stage`) | `bg:prostage` (배경) | 출석률 90% 이상인 달이 3달 연속 (`progress` = 지금 이어진 달 수) |
+
+- **출석률**: A35 출석률 스파크와 같은 값 — 맡은 세션 중 '프로로 참여'로 출석한 비율. 맡은 세션이 4개 이상인 달만 세요 (적은 달은 연속을 끊지도 잇지도 않아요).
+- **지급**: 달이 끝나고 다음 달 1일, 출석률 스파크와 같이. 한 사람 한 보상 한 번만 (멱등키 `reward:{id}:{memberId}`).
+- **카탈로그**: 세 아이템은 `acquisition: REWARD` · 등급 `rarity: PRO` (새 값 · 앱은 '프로'로 보여요) · `rewardLabel` 은 `프로 · 출석률 90% 달 보상` 처럼. app-hub '에셋 관리'에 그림을 올려야 진짜 서버에서 보여요 (그림 원본: `mobile/scripts/av-art/art.js`, PNG: `assets/characters/av/a-probadge.png` · `d-trophy.png` · `bg-prostage.png`).
+- **누구에게 보이나**: 앱은 프로가 아니면 이 셋을 꾸미기에 안 그려요. 이미 받은 건 역할이 바뀌어도 계속 보이고 입을 수 있어요.
+- **앱 표시**: PRO'S NOTE 출석률 박스 아래 '프로만 받는 아이템' 칸 셋 (받음 · 조건 · 연속 n/3달), 스파크 모으는 법 시트의 프로 칸, 받은 창 머리글 `PRO REWARD`.
+- 앱 샘플: 프로 무대 진행 1/3달. 개발 서버에서 `마이?reward=pro-badge` 로 지급을 흉내 내요.
 
 ### 배지 — 받는 방법 · 진행 (A36 · 2026-11-28)
 

@@ -34,7 +34,7 @@ type CatalogState = {
 const EMPTY: CatalogState = { items: null, bgs: null, art: {}, stage: {} };
 const store = createStore<CatalogState>(EMPTY);
 
-const RARE: Record<CatalogRarity, AvRare> = { BASIC: '기본', COMMON: '일반', RARE: '레어', EPIC: '에픽', SEASON: '시즌' };
+const RARE: Record<CatalogRarity, AvRare> = { BASIC: '기본', COMMON: '일반', RARE: '레어', EPIC: '에픽', SEASON: '시즌', PRO: '프로' };
 const SLOTS: readonly AvCat[] = ['hair', 'eye', 'hat', 'face', 'wear', 'mitt', 'shoe', 'hand', 'acc'];
 
 /** 보상으로만 받는 것은 잠김 이유(보상 조건)를 달아요 */

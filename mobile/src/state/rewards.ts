@@ -4,9 +4,10 @@
  * 서버가 생기면 GET /me/rewards 응답으로 progress · got 를 채우고, 받은 창을 닫으면 POST /me/rewards/{id}/seen.
  */
 import { addNoti } from '@/components/home/noti-state';
-import { REWARD } from '@/data/rewards';
+import { PRO_REWARDS, REWARD, REWARDS, isProRewardItem } from '@/data/rewards';
 import { createStore } from '@/lib/store';
-import { grantAvatarItems } from '@/state/avatar';
+import { grantAvatarItems, isOwned, useOwned } from '@/state/avatar';
+import { useMe } from '@/state/me';
 
 type RewardState = {
   /** 규칙마다 지금까지 센 수 */
@@ -17,7 +18,10 @@ type RewardState = {
   seen: Record<string, true>;
 };
 
-const store = createStore<RewardState>({ progress: { santa: 0, crown: 0, medal: 0 }, got: {}, seen: {} }, { persist: { key: 'rewards' } });
+/** 처음 진행: 규칙마다 0. 프로 무대는 샘플로 1달 채운 모습 (서버가 생기면 GET /me/rewards 값) */
+const fresh = (): RewardState => ({ progress: { ...Object.fromEntries(REWARDS.map((r) => [r.id, 0])), 'pro-stage': 1 }, got: {}, seen: {} });
+
+const store = createStore<RewardState>(fresh(), { persist: { key: 'rewards' } });
 
 export const useRewards = store.useStore;
 
@@ -37,7 +41,7 @@ export function grantReward(id: string, { noti = true }: { noti?: boolean } = {}
   if (!r || store.get().got[id]) return false;
   grantAvatarItems(r.items);
   store.set((s) => ({ ...s, progress: { ...s.progress, [id]: r.need }, got: { ...s.got, [id]: Date.now() } }));
-  if (noti) addNoti({ id: `reward-${id}`, kind: 'event', icon: 'flag', text: `시즌 보상 · ${r.name}${eul(r.name)} 받았어요! ${r.rule}${eul(r.rule)} 채웠어요. 꾸미기에서 입어 보세요`, time: '방금', href: `/me/customize?try=${id}`, read: false });
+  if (noti) addNoti({ id: `reward-${id}`, kind: 'event', icon: 'flag', text: `${r.pro ? '프로 보상' : '시즌 보상'} · ${r.name}${eul(r.name)} 받았어요! ${r.rule}${eul(r.rule)} 채웠어요. 꾸미기에서 입어 보세요`, time: '방금', href: `/me/customize?try=${id}`, read: false });
   return true;
 }
 
@@ -46,4 +50,20 @@ export { eul };
 export const markRewardSeen = (id: string) => store.set((s) => ({ ...s, seen: { ...s.seen, [id]: true } }));
 
 /** 개발용: 받은 보상을 처음 상태로 (다시 흉내 낼 때) */
-export const resetRewards = () => store.set({ progress: { santa: 0, crown: 0, medal: 0 }, got: {}, seen: {} });
+export const resetRewards = () => store.set(fresh());
+
+/**
+ * 꾸미기에 보여 줄 아이템인지: 프로만 받는 보상 아이템은 프로에게만 보여요.
+ * 프로가 아니어도 이미 받은 건 보여요 (프로였을 때 받은 것 · 역할이 바뀌어도 내 아이템이에요).
+ */
+export function useShowsAvItem() {
+  const isPro = useMe((m) => m.role === 'leader');
+  const own = useOwned();
+  return (key: string) => isPro || !isProRewardItem(key) || isOwned(own, key);
+}
+
+/** 프로 출석률 보상 아이템마다 받았는지 · 지금 진행 (PRO'S NOTE 출석률 박스 아래 줄) */
+export function useProRewards() {
+  const s = store.useStore();
+  return PRO_REWARDS.map((r) => ({ rule: r, got: !!s.got[r.id], progress: Math.min(r.need, s.progress[r.id] ?? 0) }));
+}

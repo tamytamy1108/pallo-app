@@ -9,7 +9,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { followLists, SPARK_EARN, SPARK_EARN_PRO, SPARK_PRO_RATE_MIN_SESSIONS, type Member } from '@/data/my';
-import { REWARDS } from '@/data/rewards';
+import { PRO_REWARDS, SEASON_REWARDS } from '@/data/rewards';
 import { apiErrorMessage } from '@/api/errors';
 import { meetLines, useMyMeets } from '@/api/use-my-activity';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
@@ -27,6 +27,7 @@ function Ds({ children }: { children: string }) {
 /** 스파크 모으는 법 (프로토타입 earn 시트) */
 export function SparkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const proLike = useMe((m) => isProLike(m.role));
+  const isPro = useMe((m) => m.role === 'leader');
   return (
     <Sheet open={open} onClose={onClose} title="스파크 모으는 법" label="스파크">
       <Ds>스파크로 팔로로 · 배경 아이템을 살 수 있어요.</Ds>
@@ -53,9 +54,23 @@ export function SparkSheet({ open, onClose }: { open: boolean; onClose: () => vo
           <Ds>{`출석률은 맡은 세션 중 프로로 출석한 비율이에요. 맡은 세션이 ${SPARK_PRO_RATE_MIN_SESSIONS}개 이상인 달만, 다음 달 1일에 들어와요.`}</Ds>
         </>
       ) : null}
+      {/* 프로에게만: 출석률 보상 아이템 (2026-11-30) */}
+      {isPro ? (
+        <>
+          <Ds>프로 아이템은 프로만 받아요. 출석률을 채우면 다음 달 1일에 들어와요.</Ds>
+          <View style={styles.stCard}>
+            {PRO_REWARDS.map((r, i) => (
+              <View key={r.id} style={[styles.stRow, i > 0 && styles.line]}>
+                <PText style={styles.stB}>{r.rule}</PText>
+                <PText style={styles.stV}>{r.name}</PText>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
       <Ds>시즌 아이템은 스파크로 못 사요. 조건을 채우면 자동으로 들어와요.</Ds>
       <View style={styles.stCard}>
-        {REWARDS.map((r, i) => (
+        {SEASON_REWARDS.map((r, i) => (
           <View key={r.id} style={[styles.stRow, i > 0 && styles.line]}>
             <PText style={styles.stB}>{r.window ? `${r.rule} (${r.window})` : r.rule}</PText>
             <PText style={styles.stV}>{r.name}</PText>

@@ -14,7 +14,7 @@ import { SPARK_GOAL } from './home';
 
 /** fx = 배경 효과 (배경 탭에서 골라요 · 배경 위, 캐릭터 뒤에 겹쳐요) */
 export type AvCat = 'hair' | 'eye' | 'mitt' | 'shoe' | 'hat' | 'face' | 'wear' | 'hand' | 'acc' | 'fx';
-export type AvRare = '기본' | '일반' | '레어' | '에픽' | '시즌';
+export type AvRare = '기본' | '일반' | '레어' | '에픽' | '시즌' | '프로';
 /** back: 캐릭터 뒤 · front: 앞 · paint: 몸에 칠한 옷 · eye: 눈 위 덧그림 · fx: 배경 위 · 캐릭터 뒤 효과 */
 export type AvLayer = 'back' | 'front' | 'paint' | 'eye' | 'fx';
 export type AvItem = {
@@ -97,7 +97,7 @@ export const AV_CATS: readonly (readonly [AvTab, string])[] = [
   ['say', '한마디'],
 ];
 /** 등급 글자색 (프로토타입 AV_RARE_C) */
-export const AV_RARE_C: Record<AvRare, string> = { 기본: '#5A5366', 일반: '#5A5366', 레어: '#2F6FD0', 에픽: '#493087', 시즌: '#D2477A' };
+export const AV_RARE_C: Record<AvRare, string> = { 기본: '#5A5366', 일반: '#5A5366', 레어: '#2F6FD0', 에픽: '#493087', 시즌: '#D2477A', 프로: '#2E8B57' };
 export const SAY_IDEAS = ['Hello!', '같이 말해요', '오늘도 출석!', 'こんにちは', '你好!', "Let's go!", '말 걸어 주세요'];
 
 /** 세션 출석 · 프로로 참여 스파크 (규칙은 state/sparks 한 곳) */
