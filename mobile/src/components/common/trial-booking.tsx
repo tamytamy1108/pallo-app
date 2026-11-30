@@ -9,12 +9,11 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { BRANCH_TEL_MOCK } from '@/state/link-events';
 import type { StudyLang } from '@/state/me';
 import { useOnboarding } from '@/state/onboarding';
 
 /** 체험 예약 한 건 (서버 요약 upcomingTrials 를 카드 · 시트 모양으로 — api/use-branch-progress). day 'YYYY-MM-DD' · time 'HH:MM' */
-export type TrialBooking = { branch: string; day: string; time: string; lang: StudyLang };
+export type TrialBooking = { branch: string; day: string; time: string; lang: StudyLang; /** 지점 전화 (지점이 콘솔에 안 적었으면 null — 번호 줄 · 전화 단추를 안 그려요) */ tel?: string | null };
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 const LANG_KO = { en: '영어', ja: '일본어', zh: '중국어', es: '스페인어' } as const;
@@ -53,8 +52,10 @@ export function trialStage(t: TrialBooking, now = nowDate()): 'before' | 'today'
 export function TrialBookingSheet({ trial, open, onClose }: { trial: TrialBooking; open: boolean; onClose: () => void }) {
   const note = useOnboarding((o) => o.note);
   const d = dayOf(trial.day);
+  const tel = trial.tel ?? null;
   const call = () => {
-    Linking.openURL(`tel:${BRANCH_TEL_MOCK.replace(/-/g, '')}`).catch(() => showToast(`${trial.branch} ${BRANCH_TEL_MOCK}`));
+    if (!tel) return;
+    Linking.openURL(`tel:${tel.replace(/-/g, '')}`).catch(() => showToast(`${trial.branch} ${tel}`));
   };
   return (
     <Sheet
@@ -72,12 +73,12 @@ export function TrialBookingSheet({ trial, open, onClose }: { trial: TrialBookin
               showToast('지점에 전화로 바꿀 수 있어요');
             }}
           />
-          <Button label="지점에 전화하기" wide onPress={call} />
+          {tel ? <Button label="지점에 전화하기" wide onPress={call} /> : null}
         </>
       }>
       <View style={styles.card}>
         <Row label="지점" value={trial.branch} />
-        <Row label="지점 번호" value={BRANCH_TEL_MOCK} end={<View style={styles.btns}><CopyButton text={BRANCH_TEL_MOCK} label={`${trial.branch} 번호 복사`} /><CallButton tel={BRANCH_TEL_MOCK} label={`${trial.branch}에 전화하기`} /></View>} />
+        {tel ? <Row label="지점 번호" value={tel} end={<View style={styles.btns}><CopyButton text={tel} label={`${trial.branch} 번호 복사`} /><CallButton tel={tel} label={`${trial.branch}에 전화하기`} /></View>} /> : null}
         <Row label="날짜" value={`${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]})`} />
         <Row label="시간" value={trial.time} />
         <Row label="언어" value={LANG_KO[trial.lang]} />

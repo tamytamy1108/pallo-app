@@ -75,7 +75,9 @@ export function DetailFrame({ id, club, posters, card, title, kicker, heading, c
   const insets = useSafeAreaInsets();
   const kbShown = useKeyboardShown();
   const slides = posterSlides(id, club, posters, card);
-  const fg = posterFg(slides[0].bg);
+  // 위 ‹ 색은 지금 보이는 포스터 장에 맞춰요 (장마다 바탕색이 달라서 첫 장 기준이면 밝은 장에서 흰 화살표가 안 보였어요)
+  const [shown, setShown] = useState(0);
+  const fg = posterFg((slides[shown] ?? slides[0]).bg);
   const [w, setW] = useState(0);
   const [y, setY] = useState(0);
   // 제목 · 탭 자리 (본문 안에서) — 포스터 높이는 나중에 정해져서 그리면서 더해요
@@ -178,7 +180,7 @@ export function DetailFrame({ id, club, posters, card, title, kicker, heading, c
         automaticallyAdjustKeyboardInsets={!dock}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive">
-        <PosterStack id={id} slides={slides} height={posterH} onOpen={(i) => setView(i)} />
+        <PosterStack id={id} slides={slides} height={posterH} onOpen={(i) => setView(i)} onShow={setShown} />
         <View style={styles.dbd}>
           <View style={styles.dk}>{kicker}</View>
           <PText style={styles.h2} onLayout={(e: LayoutChangeEvent) => setH2Rel(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
@@ -267,10 +269,11 @@ function FadeTitle({ show, text }: { show: boolean; text: string }) {
 }
 
 /** 포스터 여러 장: 3초마다 0.6초 페이드로 넘어가요 (프로토타입 lgPosterAuto · lgPfade) */
-function PosterStack({ id, slides, height, onOpen }: { id: string; slides: Slide[]; height: number; onOpen: (i: number) => void }) {
+function PosterStack({ id, slides, height, onOpen, onShow }: { id: string; slides: Slide[]; height: number; onOpen: (i: number) => void; onShow: (i: number) => void }) {
   const [i, setI] = useState(0);
   const n = slides.length;
   const still = useReducedMotion();
+  useEffect(() => onShow(i), [i, onShow]);
   useEffect(() => {
     if (n < 2 || still) return;
     const t = setInterval(() => setI((k) => (k + 1) % n), 3000);

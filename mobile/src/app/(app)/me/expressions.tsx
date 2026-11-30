@@ -12,6 +12,7 @@ import { PageTop } from '@/components/my/page-top';
 import { Button } from '@/components/ui/button';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
+import { LAUNCH } from '@/constants/launch';
 import { Colors, ScrollEnd } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { exprCard, exprFrom, type ExpressionFrom, type SavedExpression } from '@/state/expressions';
@@ -30,10 +31,16 @@ function ExprCard({ x, on, onToggle, all }: { x: SavedExpression; on: boolean; o
   const c = exprCard(x);
   const k = exprFrom(x);
   return (
-    <Pressable onPress={onToggle} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${c.p} · ${c.m}`}>
+    // 표현 챌린지가 꺼져 있으면(LAUNCH.exprChallenge) 고르기 없이 읽기만 해요
+    <Pressable
+      onPress={LAUNCH.exprChallenge ? onToggle : undefined}
+      disabled={!LAUNCH.exprChallenge}
+      accessibilityRole={LAUNCH.exprChallenge ? 'checkbox' : undefined}
+      accessibilityState={LAUNCH.exprChallenge ? { checked: on } : undefined}
+      accessibilityLabel={`${c.p} · ${c.m}`}>
       <Lift radius={14} x={0} y={3} shadow={on}>
         <View style={[styles.card, on && styles.cardOn]}>
-          <View style={[styles.ck, on && styles.ckOn]}>{on && <LgIcon name="check" size={14} sw={3.4} />}</View>
+          {LAUNCH.exprChallenge ? <View style={[styles.ck, on && styles.ckOn]}>{on && <LgIcon name="check" size={14} sw={3.4} />}</View> : null}
           <View style={styles.tx}>
             <PText style={styles.p}>{c.p}</PText>
             {!!c.m && <PText style={styles.m}>{c.m}</PText>}
@@ -159,17 +166,19 @@ export default function ExpressionsScreen() {
           </Pressable>
         )}
       </ScrollView>
-      <BottomBar>
-        <Button
-          label="챌린지 열기"
-          wide
-          disabled={!picked.length}
-          onPress={() => {
-            sfx('tap');
-            openChallenge(picked);
-          }}
-        />
-      </BottomBar>
+      {LAUNCH.exprChallenge ? (
+        <BottomBar>
+          <Button
+            label="챌린지 열기"
+            wide
+            disabled={!picked.length}
+            onPress={() => {
+              sfx('tap');
+              openChallenge(picked);
+            }}
+          />
+        </BottomBar>
+      ) : null}
     </View>
   );
 }

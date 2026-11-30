@@ -211,7 +211,7 @@ function Pager({ list, i, setI, still, arrowY }: { list: Popup[]; i: number; set
           accessibilityActions={many ? [{ name: 'increment' }, { name: 'decrement' }] : undefined}
           onAccessibilityAction={(e) => go(i + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}>
           {list.map((p) => (
-            <PopupPoster key={p.id} p={p} style={{ width: w, height: '100%' }} />
+            <PopupPoster key={p.id} p={p} style={{ width: w, height: '100%' }} charInside />
           ))}
         </ScrollView>
       )}

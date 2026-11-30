@@ -32,7 +32,7 @@ export function MyApplication({ e, answers, reveal = false }: { e: EventItem; an
         setTimeout(() => scrollTo(box.current), 120);
       }}
       style={[styles.mine, pay && styles.pay]}>
-      <PText style={styles.b}>신청되었습니다!</PText>
+      <PText style={styles.b}>신청했어요!</PText>
       <PText style={[styles.s, keepAll]}>불가피하게 참여가 어려우면 꼭 미리 취소해 주세요. 노쇼가 두 번 이상이면 다음 이벤트 신청이 일주일 동안 제한될 수 있어요.</PText>
       {/* 유료: 입금할 계좌만 (안내 문장 없이) */}
       {pay ? <AccountCard acct={accountOf(e)} note="" /> : null}

@@ -167,7 +167,7 @@ export default function CustomizeScreen() {
     },
     onError: (e) => {
       if (isApiError(e) && e.code === INSUFFICIENT_SPARKS) warnShort(e.message);
-      else if (isApiError(e) && e.code === PRICE_CHANGED) showWarnToast('가격이 바뀌었어요 · 합계를 다시 확인해 주세요');
+      else if (isApiError(e) && e.code === PRICE_CHANGED) showWarnToast('필요한 스파크가 바뀌었어요 · 다시 확인해 주세요');
       else showWarnToast(apiErrorMessage(e));
     },
   });
@@ -282,14 +282,14 @@ export default function CustomizeScreen() {
   } else if (cat === 'say') {
     grid = (
       <View style={styles.sayf}>
-        <PText style={styles.sayL}>캐릭터 옆 말풍선 · 10자까지</PText>
+        <PText style={styles.sayL}>팔로로 옆 말풍선 · 10자까지</PText>
         <TextInput
           value={d.say}
           onChangeText={(t) => edit((x) => void (x.say = sayClip(t, SAY_MAX)))}
           placeholder="예) 같이 말해요"
           placeholderTextColor="#9A93A6"
           autoComplete="off"
-          accessibilityLabel="캐릭터 옆 말풍선"
+          accessibilityLabel="팔로로 옆 말풍선"
           style={styles.sayIn}
         />
         <View style={styles.ideas}>

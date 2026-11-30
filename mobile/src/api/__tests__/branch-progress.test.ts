@@ -39,7 +39,7 @@ describe('toBranchProgress', () => {
     });
     expect(p.pending?.id).toBe('p1');
     expect(p.rejected?.id).toBe('r2');
-    expect(p.trial).toEqual({ branch: '하남점', day: '2026-12-03', time: '19:30', lang: 'ja' });
+    expect(p.trial).toEqual({ branch: '하남점', day: '2026-12-03', time: '19:30', lang: 'ja', tel: null });
   });
 
   it('앱이 모르는 언어 code 면 영어로 보여요', () => {

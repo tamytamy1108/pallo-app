@@ -29,7 +29,7 @@ export function SparkSheet({ open, onClose }: { open: boolean; onClose: () => vo
   const proLike = useMe((m) => isProLike(m.role));
   return (
     <Sheet open={open} onClose={onClose} title="스파크 모으는 법" label="스파크">
-      <Ds>스파크로 캐릭터 · 배경 아이템을 살 수 있어요.</Ds>
+      <Ds>스파크로 팔로로 · 배경 아이템을 살 수 있어요.</Ds>
       <View style={styles.stCard}>
         {SPARK_EARN.map(([l, v], i) => (
           <View key={l} style={[styles.stRow, i > 0 && styles.line]}>

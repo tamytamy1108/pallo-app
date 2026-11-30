@@ -21,8 +21,6 @@ export type LinkResult = 'linked' | 'rejected';
 
 /** 지점이 '못 찾음'으로 보낼 때 고르는 이유 (관리자 웹 · 회원에게 그대로 보여요) */
 export const REJECT_NOTE_MOCK = '등록된 번호가 달라요. 등록할 때 쓴 번호로 다시 요청해 주세요.';
-/** 지점 전화 (가짜 — 지점 정보 API 가 생기면 거기서) */
-export const BRANCH_TEL_MOCK = '031-790-1234';
 
 /** 서버에서 온 것처럼 조금 늦게 도착해요 (기다리는 동안 '지점에서 처리 중…'을 볼 수 있게 넉넉히) */
 const SERVER_DELAY = 2500;

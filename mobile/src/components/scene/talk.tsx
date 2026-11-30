@@ -139,7 +139,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
 
   // 위 줄은 다른 단계처럼 진행 막대 — 해낸 미션 수만큼 차요
   return (
-    <StepShell sceneId={sceneId} progress={{ index: used.filter(Boolean).length, total: NM }} finished={finished || done} onQuit={() => speech.stop()}>
+    <StepShell sceneId={sceneId} progress={{ index: used.filter(Boolean).length, total: NM }} finished={finished || done} onQuit={() => speech.stop()} dev={{ finish: () => finish({ right: used.filter(Boolean).length, total: X.mis.length }) }}>
       <View style={styles.flex}>
         <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" ref={scroll} style={styles.flex} contentContainerStyle={styles.body} onContentSizeChange={() => !done && log.length > 1 && scroll.current?.scrollToEnd({ animated: true })} showsVerticalScrollIndicator={false}>
           <View style={styles.head}>
