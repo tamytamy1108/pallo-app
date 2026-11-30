@@ -14,6 +14,8 @@ import { useLearnPrefs } from '@/state/learn-prefs';
 import { savePos } from '@/state/progress';
 
 import { useHintSteps } from '@/components/lesson/hint-steps';
+import { ASK_GAP } from '@/components/lesson/lesson-ui';
+import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { isJaText } from '@/lib/study-lang';
 
 import { Spk } from './icons';
@@ -139,7 +141,10 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
   const [opts] = useState(() => optionsOf(item));
   // 일본어: 전구를 누를 때마다 다른 힌트 (읽기 · 뜻 · 낱말 · 문법 · 첫 마디 · 보기 읽기)
   const [hints] = useState(() => (isJaText(item.ans) ? jaHints({ c: scene.content, lv, ans: item.ans, opts, ...quizSay(item), blank: item.q?.k === 'blank' }) : []));
-  const steps = useHintSteps(hints);
+  const { ref: optsRef, onLayout: measureOpts, gap: thumbGap, measuring, onAboveLayout } = useThumbGap();
+  const steps = useHintSteps(hints, onAboveLayout);
+  // 답 버튼 자리: 레슨 고르기와 같이 질문 → 보기 28px + 엄지 쪽 여백 (답한 뒤에도 그 자리)
+
   const [miss, setMiss] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [rx] = useState(() => pick(reactGoodFor(item.ans)));
@@ -192,12 +197,13 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
             </View>
           ) : null}
         </View>
-        <View style={styles.opts} accessibilityLabel="보기">
+        {/* 힌트 글은 다른 문제처럼 문제 칸 바로 아래, 보기 위 */}
+        {steps.cards}
+        <View ref={optsRef} onLayout={measureOpts} style={[styles.opts, { marginTop: OPTS_TOP + thumbGap }, measuring && styles.measuring]} accessibilityLabel="보기">
           {opts.map((o, k) => (
             <Opt key={`${k}-${o}`} label={o} state={stateOf(o)} onPress={() => choose(o)} />
           ))}
         </View>
-        {!done ? steps.cards : null}
         {done && item.tip ? (
           <View style={styles.tip}>
             <PText style={styles.tipB} color="#2E5E9A">
@@ -321,6 +327,9 @@ function Result({ sceneId, scene, run, onAgain, onDone }: { sceneId: string; sce
   );
 }
 
+/** 질문 → 보기 = ASK_GAP (모든 문제 같아요): 본문 줄 사이 14px 에 더해요 */
+const OPTS_TOP = ASK_GAP - 14;
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 24, gap: 10 },
@@ -342,6 +351,7 @@ const styles = StyleSheet.create({
   bubHid: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
   sqSpk: { position: 'absolute', right: 8, top: '50%', marginTop: -16, width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   opts: { gap: 10 },
+  measuring: { opacity: 0 },
   tip: { marginTop: 10, gap: 2, paddingVertical: 10, paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, backgroundColor: '#E9F4FF' },
   tipB: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, letterSpacing: 0.44 },
   tipS: { fontFamily: Font.body800, fontSize: 14, lineHeight: 14 * 1.45 },

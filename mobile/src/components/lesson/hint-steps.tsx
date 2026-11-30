@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { BulbButton } from '@/components/lesson/lesson-ui';
 import { PText } from '@/components/ui/text';
@@ -15,9 +15,10 @@ const HINT_BG = '#FFF4B8';
 /**
  * 여러 가지 힌트를 하나씩 — 전구를 누를 때마다 다음 힌트가 열려요 (다 열면 한 번 더 눌러 접어요).
  * 다른 문제와 같은 자리: 전구는 아래쪽 오른편(bulb · 아래 고정 칸 위), 힌트 글은 문제 칸 안(cards).
+ * 연 힌트는 답한 뒤에도 그대로 둬요 — 접히면 보기가 움직여서 (답한 뒤에도 버튼은 그 자리).
  * 일본어 상황 맵 · 교재에서 요미가나가 빠진 곳의 읽기 · 뜻 · 핵심 낱말 · 문법 · 첫 마디를 차례로 보여 줘요.
  */
-export function useHintSteps(hints: HintStep[] | undefined) {
+export function useHintSteps(hints: HintStep[] | undefined, onCardsLayout?: (e: LayoutChangeEvent) => void) {
   const [open, setOpen] = useState(0);
   const list = hints ?? [];
   if (!list.length) return { has: false, bulb: null, cards: null };
@@ -29,7 +30,7 @@ export function useHintSteps(hints: HintStep[] | undefined) {
     </View>
   );
   const cards = open ? (
-    <View style={styles.cards}>
+    <View style={styles.cards} onLayout={onCardsLayout}>
       {list.slice(0, open).map((h, i) => (
         <View key={`${h.k}-${i}`} style={styles.card}>
           <PText style={styles.kind}>{h.k}</PText>
@@ -46,6 +47,7 @@ const styles = StyleSheet.create({
   bulbRow: { alignItems: 'flex-end', marginBottom: 10 },
   cards: { gap: 8 },
   card: { gap: 2, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: HINT_BG },
-  kind: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16, color: Colors.purple },
-  text: { fontFamily: Font.body700, fontSize: 14, lineHeight: 22 },
+  // 칸 안 글자는 다른 힌트 칸과 같게: 이름표 = 예시 답 이름표(answer-task exK), 본문 = 고르기 힌트(pick-task hintText)
+  kind: { fontFamily: Font.body800, fontSize: 11, lineHeight: 15, color: Colors.ink },
+  text: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 21 },
 });

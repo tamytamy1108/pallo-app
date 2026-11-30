@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useHintSteps } from '@/components/lesson/hint-steps';
+import { ASK_GAP } from '@/components/lesson/lesson-ui';
+import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { Peek, useStreakCheer } from '@/components/lesson/peek';
 import { isJaText } from '@/lib/study-lang';
 import { PText } from '@/components/ui/text';
@@ -124,7 +126,10 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
   const [opts] = useState(() => shuffle([ans, ...shuffle(M.filter((_, k) => k !== i).map((x) => x.lv[L])).slice(0, 2)]));
   // 일본어: 전구 힌트 — 직원 말 읽기 · 뜻 · 장면 낱말 · 문법 · 첫 마디 · 보기 읽기 (고급은 듣기라 낱말부터)
   const [hints] = useState(() => (isJaText(ans) ? jaHints({ c: scene.content, lv: L, say: m.staff[0], sayKo: m.staff[1], sayShown: show, sayKoShown: L <= 1, ans, opts }) : []));
-  const steps = useHintSteps(hints);
+  const { ref: optsRef, onLayout: measureOpts, gap: thumbGap, measuring, onAboveLayout } = useThumbGap();
+  const steps = useHintSteps(hints, onAboveLayout);
+  // 답 버튼 자리: 레슨 고르기와 같이 질문 → 보기 28px + 엄지 쪽 여백 (답한 뒤에도 그 자리)
+
   const [miss, setMiss] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [rx] = useState(() => pick(reactGoodFor(ans)));
@@ -161,12 +166,13 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
         <Track M={M} i={i} />
         {m.twist ? <PText style={styles.tw}>{m.twist}</PText> : null}
         <StaffBubble X={X} en={m.staff[0]} ko={m.staff[1]} show={show} L={L} revealed={!!done} />
-        <View style={styles.opts} accessibilityLabel="보기">
+        {/* 힌트 글은 다른 문제처럼 문제(직원 말) 바로 아래, 보기 위 */}
+        {steps.cards}
+        <View ref={optsRef} onLayout={measureOpts} style={[styles.opts, { marginTop: OPTS_TOP + thumbGap }, measuring && styles.measuring]} accessibilityLabel="보기">
           {opts.map((o, k) => (
             <Opt key={`${k}-${o}`} label={o} sub={done && o === ans && ansKo ? ansKo : undefined} state={stateOf(o)} onPress={() => choose(o)} />
           ))}
         </View>
-        {!done ? steps.cards : null}
       </ScrollView>
       {/* 힌트 전구는 다른 문제처럼 아래쪽 오른편 (틀린 뒤에도 그대로) */}
       {!done && (miss || steps.has) ? (
@@ -222,6 +228,9 @@ function FlowEnd({ sceneId, X, M, L, res, right, scene, onDone }: { sceneId: str
   );
 }
 
+/** 질문 → 보기 = ASK_GAP (모든 문제 같아요): 본문 줄 사이 10px 에 더해요 */
+const OPTS_TOP = ASK_GAP - 10;
+
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   body: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 24, gap: 10 },
@@ -238,5 +247,6 @@ const styles = StyleSheet.create({
   sayKo: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   sayBtn: { position: 'absolute', top: 10, right: 10 },
   opts: { gap: 10 },
+  measuring: { opacity: 0 },
   resList: { gap: 8 },
 });

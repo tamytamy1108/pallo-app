@@ -29,6 +29,9 @@ import { setNoListen, useLearnPrefs } from '@/state/learn-prefs';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 import { langNameOf } from '@/lib/study-lang';
 import { stopSpeaking } from '@/lib/tts';
+import { useQuizLevel } from '@/components/scene/scene-store';
+import { JaRubyProvider } from '@/components/ui/ja-ruby';
+import { rubyModeOfTier } from '@/data/ja/furigana';
 import { seeAt, SEE } from '@/lib/see';
 
 /**
@@ -63,6 +66,13 @@ function useSource() {
   }, [p.unit, p.level, p.map, p.key, shelf, maps]);
 }
 
+/** 일본어 상황 맵 문장이면 장면 화면과 같은 난이도별 요미가나 (교재 문장은 data 에서 이미 레벨대로 달려 와요) */
+function useSceneRuby() {
+  const p = useLocalSearchParams<{ map?: string; key?: string }>();
+  const lv = useQuizLevel();
+  return (p.map ?? p.key ?? '').startsWith('ja-') ? rubyModeOfTier(lv) : null;
+}
+
 /** 섞기: 같은 seed 면 늘 같은 순서 (그리는 중에도 · 재생 중에도 같은 목록이 되게) */
 const shuffle = (n: number, seed: number) => {
   let x = seed || 1;
@@ -79,6 +89,17 @@ const shuffle = (n: number, seed: number) => {
 };
 
 export default function ListeningScreen() {
+  const ruby = useSceneRuby();
+  return ruby ? (
+    <JaRubyProvider mode={ruby}>
+      <ListeningRoom />
+    </JaRubyProvider>
+  ) : (
+    <ListeningRoom />
+  );
+}
+
+function ListeningRoom() {
   const endPad = useScrollEndPad();
   const { title, items: all } = useSource();
   // 일본어 상황 맵 문장이면 '일본어 가리기' 처럼 말 이름을 바꿔요
