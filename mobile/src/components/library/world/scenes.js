@@ -2050,7 +2050,7 @@ BUILD.japan = (EL, SC) => {
     // 하늘 자리: 달(왼쪽 위) · 아래 섬들을 피해 위쪽 하늘에 흩어 터져요
     const SPOT = [[.44, .05], [.58, .1], [.72, .06], [.86, .12], [.95, .26], [.78, .22], [.62, .2], [.5, .14], [.36, .06], [.9, .04], [.68, .3], [.08, .36], [.52, .26], [.96, .1], [.3, .3], [.82, .34], [.06, .06]];
     const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
-    const fwk = []; for (let k = 0; k < 7; k++) { const main = glowSp(KT[0]), inner = glowSp(KT[0]), rk = glowSp(dotT), fl = glowSp(dotT), cr = [0, 1, 2, 3, 4].map(() => glowSp(dotT)); fwk.push({ main, inner, rk, fl, cr, T: 2.8 + (k % 4) * .45, ph: k * .53 % 1, n: -1 }); }
+    const fwk = []; for (let k = 0; k < 12; k++) { const main = glowSp(KT[0]), inner = glowSp(KT[0]), rk = glowSp(dotT), fl = glowSp(dotT), cr = [0, 1, 2, 3, 4].map(() => glowSp(dotT)); fwk.push({ main, inner, rk, fl, cr, T: 2.4 + (k % 5) * .4, ph: k * .53 % 1, n: -1 }); }   // 12개: 7개는 너무 비어 보였어요 (14개는 너무 많았어요)
     const FIN = 16;   // 16초마다 마지막 2초는 피날레: 모든 불꽃이 한꺼번에 연달아 터져요
     S.ticks.push((t) => { const fin = (t % FIN) > FIN - 2.4;
       fwk.forEach((w, k) => { const T2 = fin ? 1.1 + (k % 3) * .2 : w.T, cyc = t / T2 + w.ph, n = Math.floor(cyc), q = cyc - n;
