@@ -86,6 +86,7 @@ enum `MODIFY` 는 `schema.sql` 기준 전체 값 목록이에요. 그사이 다�
 17. **일본어 교재 (2026-11-29)**: 일본어 레벨 코드를 10 + 레벨(10 ~ 14)로 둘지, 언어 + 레벨 두 칸으로 나눌지. 콘텐츠 kind 를 문서처럼 jaKana · jaPattern · jaFree · jaDebate 로 할지 (앱 타입은 지금 kana · pattern · free · debate 라 영어 pattern · debate 와 겹쳐요). Lv.0.5 를 Lv.0 한 권 뒤에 이어 붙이는 것(0.5 의 1과 = 9과)을 서버도 같게 셀지
 18. **구간 건너뛰기 레벨 테스트 (2026-11-29)**: 10문제 중 문장 만들기(build) · 영어로 말하기(shadow) 채점을 서버가 할지 — 말하기는 음성 인식 글(said)을 보내 서버가 비교할지, 앱이 채점해 맞음/틀림만 보낼지. 문제를 서버가 만들면 과 콘텐츠(Word Bank · 대화문 · 프리토킹)를 서버도 갖고 있어야 해요
 19. **결제 내역 · 앱 버전 화면 없앰 (2026-11-30)**: 앱에서 결제하지 않아 결제 내역 화면 · 앱 버전 화면을 지웠어요. `GET /me/payments` · `POST /me/payments/{id}/receipt-email` · `GET /app-version` 은 출시 뒤 다시 열 때 쓰는 제안으로만 남겼어요 (개수에 그대로 셈) — 아예 문서에서 뺄지
+20. **설정 약관 (2026-11-30)**: 앱 설정 › 약관 · 개인정보 처리방침이 `GET /onboarding` consents(현행 시행본)를 써서 `GET /public/api/v1/consents` · `/consents/{code}` · `/consents/{code}/versions` 를 지금 부르는 곳이 없어요 (개수에 그대로 셈). 가입을 마친 회원에게도 `GET /onboarding` 이 consents 를 늘 내려줄지 · 공개 약관 API 로 옮길지, 이전 버전 보기를 다시 열지
 
 ## 앱 쪽에서 맞출 것 (프론트 할 일 — 참고)
 
