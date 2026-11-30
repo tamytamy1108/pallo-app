@@ -7,7 +7,6 @@ import { addNoti } from '@/components/home/noti-state';
 import { PRO_REWARDS, REWARD, REWARDS, isProRewardItem } from '@/data/rewards';
 import { createStore } from '@/lib/store';
 import { grantAvatarItems, isOwned, useOwned } from '@/state/avatar';
-import { useMe } from '@/state/me';
 
 type RewardState = {
   /** 규칙마다 지금까지 센 수 */
@@ -53,13 +52,12 @@ export const markRewardSeen = (id: string) => store.set((s) => ({ ...s, seen: { 
 export const resetRewards = () => store.set(fresh());
 
 /**
- * 꾸미기에 보여 줄 아이템인지: 프로만 받는 보상 아이템은 프로에게만 보여요.
- * 프로가 아니어도 이미 받은 건 보여요 (프로였을 때 받은 것 · 역할이 바뀌어도 내 아이템이에요).
+ * 꾸미기에 보여 줄 아이템인지: 프로만 받는 보상 아이템은 이미 받은 사람에게만 보여요
+ * (앱에 프로 역할이 없어졌어요 · 받은 건 계속 내 아이템이에요).
  */
 export function useShowsAvItem() {
-  const isPro = useMe((m) => m.role === 'leader');
   const own = useOwned();
-  return (key: string) => isPro || !isProRewardItem(key) || isOwned(own, key);
+  return (key: string) => !isProRewardItem(key) || isOwned(own, key);
 }
 
 /** 프로 출석률 보상 아이템마다 받았는지 · 지금 진행 (PRO'S NOTE 출석률 박스 아래 줄) */
