@@ -2046,15 +2046,16 @@ BUILD.japan = (EL, SC) => {
       if (kind === 3) for (let k = 0; k < 150; k++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * R2 * .95; dot(m + Math.cos(a) * d, m + Math.sin(a) * d, .8 + rnd() * 2.2, .4 + rnd() * .6); }
       g.globalAlpha = 1; });
     const KT = [0, 1, 2, 3].map(fwT), COLS = [0xFF8FC0, 0xFFD45A, 0x8FE6FF, 0xC9A0FF, 0xFF6F6F, 0x9EF2A8, 0xFFFFFF], GOLD = 0xFFC860;
+    // 불꽃 모양은 국화(0) · 고리(1) · 반짝이(3)만 — 금빛 버들(2)은 해파리처럼 늘어져 떨어져 보여서 안 써요
     // 하늘 자리: 달(왼쪽 위) · 아래 섬들을 피해 위쪽 하늘에 흩어 터져요
     const SPOT = [[.44, .05], [.58, .1], [.72, .06], [.86, .12], [.95, .26], [.78, .22], [.62, .2], [.5, .14], [.36, .06], [.9, .04], [.68, .3], [.08, .36], [.52, .26], [.96, .1], [.3, .3], [.82, .34], [.06, .06]];
     const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
-    const fwk = []; for (let k = 0; k < 14; k++) { const main = glowSp(KT[0]), inner = glowSp(KT[0]), rk = glowSp(dotT), fl = glowSp(dotT), cr = [0, 1, 2, 3, 4].map(() => glowSp(dotT)); fwk.push({ main, inner, rk, fl, cr, T: 2.2 + (k % 5) * .35, ph: k * .41 % 1, n: -1 }); }
+    const fwk = []; for (let k = 0; k < 7; k++) { const main = glowSp(KT[0]), inner = glowSp(KT[0]), rk = glowSp(dotT), fl = glowSp(dotT), cr = [0, 1, 2, 3, 4].map(() => glowSp(dotT)); fwk.push({ main, inner, rk, fl, cr, T: 2.8 + (k % 4) * .45, ph: k * .53 % 1, n: -1 }); }
     const FIN = 16;   // 16초마다 마지막 2초는 피날레: 모든 불꽃이 한꺼번에 연달아 터져요
     S.ticks.push((t) => { const fin = (t % FIN) > FIN - 2.4;
       fwk.forEach((w, k) => { const T2 = fin ? 1.1 + (k % 3) * .2 : w.T, cyc = t / T2 + w.ph, n = Math.floor(cyc), q = cyc - n;
         if (n !== w.n) { w.n = n; const h1 = hash(k, n), h2 = hash(n, k + 7), h3 = hash(k + n, 3); const [sx, sy] = SPOT[Math.floor(h1 * SPOT.length)];
-          w.at = scr(sx + (h2 - .5) * .08, sy + (h3 - .5) * .06); w.from = w.at.clone().addScaledVector(up, -hh * .45); w.kind = h2 < .38 ? 0 : h2 < .58 ? 1 : h2 < .8 ? 2 : 3; w.R = (fin ? 78 : 46 + h3 * 52) * PX * 2.3;
+          w.at = scr(sx + (h2 - .5) * .08, sy + (h3 - .5) * .06); w.from = w.at.clone().addScaledVector(up, -hh * .45); w.kind = h2 < .45 ? 0 : h2 < .75 ? 1 : 3; w.R = (fin ? 78 : 46 + h3 * 52) * PX * 2.3;
           const c = w.kind === 2 ? GOLD : COLS[Math.floor(h3 * COLS.length)], c2 = COLS[Math.floor(h1 * 97) % COLS.length]; w.main.material.map = KT[w.kind]; w.main.material.color.setHex(c); w.inner.material.map = KT[h1 < .5 ? 0 : 3]; w.inner.material.color.setHex(c2); w.rk.material.color.setHex(c); w.fl.material.color.setHex(0xFFF4DC); w.cr.forEach((s) => s.material.color.setHex(0xFFF6E0)); }
         const up2 = .2, k2 = (q - up2) / .7, hideAll = () => { w.main.material.opacity = w.inner.material.opacity = w.fl.material.opacity = 0; w.cr.forEach((s) => { s.material.opacity = 0; }); };
         if (q < up2) { const u = q / up2, e = 1 - (1 - u) * (1 - u); w.rk.position.lerpVectors(w.from, w.at, e); w.rk.position.addScaledVector(rt, Math.sin(u * 9 + k) * .04); w.rk.scale.setScalar(.16 + Math.sin(t * 40 + k) * .04); w.rk.material.opacity = .95 * (1 - u * .3); hideAll(); return; }
@@ -2077,7 +2078,7 @@ BUILD.japan = (EL, SC) => {
     const main = mkStar('rgba(255,120,200,1)'), frag = mkStar('rgba(255,80,120,1)'), small = mkStar('rgba(255,250,230,1)'), flare = glowSp(flareT);
     // 큰 별똥별은 한 줄로 쭉 떨어지고, 42% 지점(후지산 위)에서 분홍 조각이 섬 사이로 가파르게 갈라져 나가요
     const C0 = scr(.86, -.04), C2 = scr(.14, .44), SPL = .42, C1 = C0.clone().lerp(C2, SPL), C3 = scr(.5, .44), D0 = scr(.34, .02), D1 = scr(.12, .14);
-    const CT = 8;   // 한 바퀴 8초: 큰 별똥별이 떨어지며 갈라져요(약 3초) → 쉼 → 작은 별똥별
+    const CT = 14;   // 한 바퀴 14초: 큰 별똥별이 천천히 떨어지며 갈라져요(약 5.6초) → 쉼 → 작은 별똥별
     S.ticks.push((t) => { const q = (t / CT) % 1, hide = (s) => { s.tl.material.opacity = s.hd.material.opacity = 0; };
       if (q < .4) { const u = q / .4, e = u * (1.3 - u * .3), fade = u > .75 ? (1 - u) / .25 : 1;
         place(main, C0, C2, e, 9, .7, fade);
@@ -2086,11 +2087,6 @@ BUILD.japan = (EL, SC) => {
           flare.position.copy(C1); flare.scale.setScalar(1.6 * (1 - v * .5)); flare.material.opacity = (1 - v) * fade; } }
       else { hide(main); hide(frag); flare.material.opacity = 0; }
       if (q > .66 && q < .76) { const u = (q - .66) / .1; place(small, D0, D1, u, 3, .35, u > .7 ? (1 - u) / .3 : 1); } else hide(small); }); }
-  // 불꽃놀이: 하늘 높이 터져서 퍼지며 사라져요 (세 군데 번갈아 · 밤만)
-  if (!JM.day) { const fws = []; [[-3.6, 9.2, 4.6, 0xFF7FB0], [4.6, 6.4, 3.0, 0xFFE27A], [-4.4, -1.0, 3.4, 0x8FE3FF], [4.8, -6.6, 2.6, 0xC9A7FF]].forEach(([a, b, y, c], k) => { const [x, z] = SX(a, b), grp = new THREE.Group(), parts = [];
-      for (let q = 0; q < 22; q++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.06, 6, 4), new THREE.MeshBasicMaterial({ color: c, transparent: true })); m.userData.d = new THREE.Vector3(Math.cos(q / 22 * TAU), Math.sin(q / 22 * TAU), (rnd() - .5) * .5).normalize(); grp.add(m); parts.push(m); }
-      grp.position.set(x, y, z); grp.userData.bg = 1; sc.add(grp); fws.push([grp, parts, k]); });
-    S.ticks.push((t) => fws.forEach(([grp, parts, k]) => { const q = (t * .3 + k * .27) % 1; parts.forEach((m) => { m.position.copy(m.userData.d).multiplyScalar(.3 + q * 1.4); m.position.y -= q * q * .5; m.material.opacity = q < .1 ? q * 10 : 1 - q; m.scale.setScalar(1.1 - q * .7); }); })); }
   // 풍등: 따뜻한 종이 등이 천천히 하늘로 떠올라요 (흔들흔들 · 위에서 흐려졌다가 다시 아래에서)
   { const ls = []; for (let k = 0; k < 7; k++) { const l = new THREE.Group(); l.add(new THREE.Mesh(new THREE.CylinderGeometry(.13, .1, .26, 10), new THREE.MeshBasicMaterial({ color: k % 2 ? 0xFFB45A : 0xFF9A4A, transparent: true })));
       const core = new THREE.Mesh(new THREE.SphereGeometry(.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xFFF1B0, transparent: true })); core.position.y = -.08; l.add(core);
