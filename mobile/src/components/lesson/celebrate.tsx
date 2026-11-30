@@ -26,7 +26,7 @@ import { haptic, sfx } from '@/lib/feedback';
 import { kfc } from '@/lib/motion';
 import { LayerModal } from '@/components/ui/sheet-stack';
 
-import { FULL_SHOW, HERO, progressOf, type HeroKey, type SceneProgress } from './celebrate/kit';
+import { FULL_SHOW, HERO, progressOf, useSceneSound, type HeroKey, type SceneProgress } from './celebrate/kit';
 import { SessionScene, sessionKindOf, sessionLookOf, type SessionKind } from './celebrate/session-scene';
 import { StepHero, type StepMove } from './celebrate/step-hero';
 import { cheerOf, StepStage } from './celebrate/step-stage';
@@ -200,7 +200,7 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
   // 구역 완료 장면도 짧게
   const quick = (session && course.prog.short) || (tier === 'zone' && !!look.scene);
   // 짧은 회차 완료는 글자 · 보상 · 버튼이 빨리 (0.12 · 0.26 · 0.38초)
-  const D = quick ? { words: 120, rewards: 260, acts: 380 } : { words: 380, rewards: 650, acts: 850 };
+  const D = quick ? { words: 120, rewards: 260, acts: 380 } : { words: 380, rewards: 650, acts: tier === 'step' ? scoreTimeline(result).end : 850 };
   // 단계 완료만 크림 화면 안 무대 칸 (지금 어디 바 없이) · 나머지는 화면 전체 + 지금 어디 바
   const full = tier !== 'step';
   const where = full ? result.where : undefined;
@@ -246,9 +246,7 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
         {tier === 'step' ? (
           <View style={styles.stepCol}>
             <StepStage greet={cheer} />
-            <Rise delay={D.words}>
-              <StepScore result={result} title={title} note={subProp ?? result.sub} />
-            </Rise>
+            <StepScore result={result} title={title} note={subProp ?? result.sub} />
           </View>
         ) : (
           <StageView tier={tier} look={look} full={full} topInset={16 + insets.top}>
@@ -383,63 +381,116 @@ function WhereBar({ where, dark, nowColor }: { where: CelebrateWhere; dark: bool
   );
 }
 
+/** 단계 완료 점수 줄 목록 (빠른 답 · 포인트 · 오늘 목표 — 있는 것만) */
+const scoreRowsOf = (r: CelebrateResult) =>
+  [r.timed ? 'fast' : '', r.points ? 'pt' : '', r.goalTotal ? 'goal' : ''].filter((k): k is 'fast' | 'pt' | 'goal' => k !== '');
+
+/**
+ * 단계 완료 점수가 한 줄씩 써지는 시간표 (ms · 화면이 뜬 때부터). 무대 팔로로가 통 뛴 뒤에 시작해요.
+ * 제목 → 큰 점수가 0부터 차오름 → '맞혔어요' → 굵은 선이 쓱 → 줄마다 하나씩 (값이 차오르며 틱) → 버튼.
+ */
+function scoreTimeline(r: CelebrateResult) {
+  const title = 700;
+  const count = title + 300;
+  const countDur = r.total ? 900 : 0;
+  const scored = count + countDur;
+  const rule = scored + 150;
+  const rowAt = (i: number) => rule + 350 + i * 520;
+  const n = scoreRowsOf(r).length;
+  return { title, count, countDur, scored, rule, rowAt, end: n ? rowAt(n - 1) + 650 : rule + 300 };
+}
+
 /**
  * 단계 완료 점수 (시안 B · 사용자 결정 2026-11-30): 작은 제목 → 맞힌 수 크게 '6/9 맞혔어요' → 굵은 선 아래 줄 목록(빠른 답 · 포인트 · 오늘 목표).
- * 점수가 없는 단계는 제목을 크게. 포인트만 노란 형광펜.
+ * 한꺼번에 보이지 않고 애니메이션처럼 차례로 써져요 (scoreTimeline). 점수가 없는 단계는 제목을 크게. 포인트만 노란 형광펜.
  */
 function StepScore({ result, title, note }: { result: CelebrateResult; title: string; note?: string }) {
+  const T = scoreTimeline(result);
+  const keys = scoreRowsOf(result);
   const gd = Math.min(result.goalDone, result.goalTotal);
-  const right = useCount(result.correct, 200, 600);
-  const pts = useCount(result.points, 500, 700);
-  const rows: { k: string; label: string; value: string; mark?: boolean }[] = [];
-  if (result.timed) rows.push({ k: 'fast', label: '빠른 답', value: `${result.fast ?? 0}/${result.timed}` });
-  if (result.points) rows.push({ k: 'pt', label: '포인트', value: `+${pts}P`, mark: true });
-  if (result.goalTotal) rows.push({ k: 'goal', label: '오늘 목표', value: gd >= result.goalTotal ? '달성!' : `${gd}/${result.goalTotal}` });
+  const right = useCount(result.correct, T.count, T.countDur);
+  const at = (k: 'fast' | 'pt' | 'goal') => T.rowAt(keys.indexOf(k));
+  const fast = useCount(result.fast ?? 0, at('fast') + 150, 450);
+  const pts = useCount(result.points, at('pt') + 150, 550);
+  const goal = useCount(gd, at('goal') + 150, 450);
+  // 틱 소리: 점수가 다 차면 높게 한 번, 줄마다 한 번씩
+  useSceneSound([...(result.total ? [['tick-hi', T.scored] as const] : []), ...keys.map((_, i) => ['tick', T.rowAt(i) + 200] as const)]);
+  const rows = keys.map((k, i) => {
+    const delay = T.rowAt(i);
+    if (k === 'fast') return { k, delay, label: '빠른 답', value: `${fast}/${result.timed}`, full: `${result.fast ?? 0}/${result.timed}` };
+    if (k === 'pt') return { k, delay, label: '포인트', value: `+${pts}P`, full: `+${result.points}P`, mark: true };
+    const done = gd >= result.goalTotal;
+    return { k, delay, label: '오늘 목표', value: done && goal >= gd ? '달성!' : `${goal}/${result.goalTotal}`, full: done ? '달성' : `${gd}/${result.goalTotal}` };
+  });
   return (
     <View>
       {result.total ? (
         <>
-          <PText style={styles.scoreEye} color="#6B6478" accessibilityRole="header">
-            {title}
-          </PText>
+          <Rise delay={T.title}>
+            <PText style={styles.scoreEye} color="#6B6478" accessibilityRole="header">
+              {title}
+            </PText>
+          </Rise>
           <View style={styles.scoreBig} accessible accessibilityLabel={`${result.total}문제 중 ${result.correct}개 맞혔어요`}>
-            <PText style={styles.scoreNum} color={Colors.ink}>
-              {right}/{result.total}
-            </PText>
-            <PText style={styles.scoreSay} color="#3A3450">
-              맞혔어요
-            </PText>
+            <Rise delay={T.count - 150}>
+              <PText style={styles.scoreNum} color={Colors.ink}>
+                {right}/{result.total}
+              </PText>
+            </Rise>
+            <Rise delay={T.scored} style={styles.scoreSayBox}>
+              <PText style={styles.scoreSay} color="#3A3450">
+                맞혔어요
+              </PText>
+            </Rise>
           </View>
         </>
       ) : (
-        <PText style={styles.stepTitle} color={Colors.ink} accessibilityRole="header">
-          {title}
-        </PText>
+        <Rise delay={T.title}>
+          <PText style={styles.stepTitle} color={Colors.ink} accessibilityRole="header">
+            {title}
+          </PText>
+        </Rise>
       )}
       {note ? (
-        <PText style={styles.sub} color={Colors.ink}>
-          {note}
-        </PText>
+        <Rise delay={T.scored}>
+          <PText style={styles.sub} color={Colors.ink}>
+            {note}
+          </PText>
+        </Rise>
       ) : null}
       {rows.length ? (
         <View style={styles.scoreList}>
+          <Draw delay={T.rule} style={styles.scoreRule} />
           {rows.map((r) => (
-            <View key={r.k} style={styles.scoreRow} accessible accessibilityLabel={`${r.label} ${r.value}`}>
-              <PText style={styles.scoreLabel} color={Colors.ink}>
-                {r.label}
-              </PText>
-              <View>
-                {r.mark ? <View style={styles.scoreMark} /> : null}
-                <PText style={styles.scoreVal} color={Colors.ink}>
-                  {r.value}
+            <Rise key={r.k} delay={r.delay}>
+              <View style={styles.scoreRow} accessible accessibilityLabel={`${r.label} ${r.full}`}>
+                <PText style={styles.scoreLabel} color={Colors.ink}>
+                  {r.label}
                 </PText>
+                <View>
+                  {r.mark ? <Sweep delay={r.delay + 450} color={Colors.yellow} /> : null}
+                  <PText style={styles.scoreVal} color={Colors.ink}>
+                    {r.value}
+                  </PText>
+                </View>
               </View>
-            </View>
+            </Rise>
           ))}
         </View>
       ) : null}
     </View>
   );
+}
+
+/** 선이 왼쪽에서 오른쪽으로 쓱 그어져요 */
+function Draw({ delay, style }: { delay: number; style: object }) {
+  const still = useReducedMotion();
+  const p = useSharedValue(still ? 1 : 0);
+  useEffect(() => {
+    if (!still) p.set(withDelay(delay, withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) })));
+  }, [still, delay, p]);
+  const a = useAnimatedStyle(() => ({ transform: [{ scaleX: p.get() }] }));
+  return <Animated.View style={[style, a]} />;
 }
 
 /** 보상 줄 (형광펜 밑줄): 숫자 아래 굵은 색 밑줄 + 작은 이름. 포인트만 노랑 밑줄로 강조 */
@@ -854,12 +905,13 @@ const styles = StyleSheet.create({
   scoreEye: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21 },
   scoreBig: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 2 },
   scoreNum: { fontFamily: Font.display, fontSize: 64, lineHeight: 76, letterSpacing: -1 },
-  scoreSay: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21, paddingBottom: 12 },
-  scoreList: { marginTop: 24, borderTopWidth: 2.5, borderTopColor: Colors.ink },
+  scoreSay: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21 },
+  scoreList: { marginTop: 24 },
+  scoreRule: { height: 2.5, backgroundColor: Colors.ink, transformOrigin: 'left' },
+  scoreSayBox: { paddingBottom: 12 },
   scoreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 21, paddingHorizontal: 2, borderBottomWidth: 1.5, borderBottomColor: '#E2DCCD' },
   scoreLabel: { fontFamily: Font.body800, fontSize: 16, lineHeight: 22 },
   scoreVal: { fontFamily: Font.display, fontSize: 20, lineHeight: 26 },
-  scoreMark: { position: 'absolute', left: -3, right: -3, bottom: 2, height: 11, borderRadius: 3, backgroundColor: Colors.yellow },
   stepTitle: { fontFamily: Font.body900, fontSize: 28, lineHeight: 36, letterSpacing: -1 },
   marks: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: 20 },
   markItem: { gap: 2 },
