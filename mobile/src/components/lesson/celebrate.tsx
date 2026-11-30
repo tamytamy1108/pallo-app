@@ -393,14 +393,14 @@ const scoreRowsOf = (r: CelebrateResult) =>
  * 제목 → 큰 점수가 0부터 차오름 → '맞혔어요' → 굵은 선이 쓱 → 줄마다 하나씩 (값이 차오르며 틱) → 버튼.
  */
 function scoreTimeline(r: CelebrateResult) {
-  const title = 700;
-  const count = title + 300;
-  const countDur = r.total ? 900 : 0;
+  const title = 450;
+  const count = title + 150;
+  const countDur = r.total ? 550 : 0;
   const scored = count + countDur;
-  const rule = scored + 150;
-  const rowAt = (i: number) => rule + 350 + i * 520;
+  const rule = scored + 80;
+  const rowAt = (i: number) => rule + 180 + i * 280;
   const n = scoreRowsOf(r).length;
-  return { title, count, countDur, scored, rule, rowAt, end: n ? rowAt(n - 1) + 650 : rule + 300 };
+  return { title, count, countDur, scored, rule, rowAt, end: n ? rowAt(n - 1) + 380 : rule + 200 };
 }
 
 /**
@@ -413,12 +413,12 @@ function StepScore({ result, title, note }: { result: CelebrateResult; title: st
   const gd = Math.min(result.goalDone, result.goalTotal);
   const right = useCount(result.correct, T.count, T.countDur);
   const at = (k: ScoreRowKey) => T.rowAt(keys.indexOf(k));
-  const fast = useCount(result.fast ?? 0, at('fast') + 150, 450);
-  const pts = useCount(result.points, at('pt') + 150, 550);
-  const goal = useCount(gd, at('goal') + 150, 450);
+  const fast = useCount(result.fast ?? 0, at('fast') + 80, 280);
+  const pts = useCount(result.points, at('pt') + 80, 320);
+  const goal = useCount(gd, at('goal') + 80, 280);
   const sp = useCount(result.sparks ?? 0, at('sp') + 150, 450);
   // 틱 소리: 점수가 다 차면 높게 한 번, 줄마다 한 번씩
-  useSceneSound([...(result.total ? [['tick-hi', T.scored] as const] : []), ...keys.map((_, i) => ['tick', T.rowAt(i) + 200] as const)]);
+  useSceneSound([...(result.total ? [['tick-hi', T.scored] as const] : []), ...keys.map((_, i) => ['tick', T.rowAt(i) + 120] as const)]);
   const rows = keys.map((k, i) => {
     const delay = T.rowAt(i);
     if (k === 'fast') return { k, delay, label: '빠른 답', value: `${fast}/${result.timed}`, full: `${result.fast ?? 0}/${result.timed}` };
@@ -437,7 +437,7 @@ function StepScore({ result, title, note }: { result: CelebrateResult; title: st
             </PText>
           </Rise>
           <View style={styles.scoreBig} accessible accessibilityLabel={`${result.total}문제 중 ${result.correct}개 맞혔어요`}>
-            <Rise delay={T.count - 150}>
+            <Rise delay={T.count - 100}>
               <PText style={styles.scoreNum} color={Colors.ink}>
                 {right}/{result.total}
               </PText>
@@ -473,7 +473,7 @@ function StepScore({ result, title, note }: { result: CelebrateResult; title: st
                   {r.label}
                 </PText>
                 <View>
-                  {r.mark ? <Sweep delay={r.delay + 450} color={Colors.yellow} /> : null}
+                  {r.mark ? <Sweep delay={r.delay + 260} color={Colors.yellow} /> : null}
                   <PText style={styles.scoreVal} color={Colors.ink}>
                     {r.value}
                   </PText>
