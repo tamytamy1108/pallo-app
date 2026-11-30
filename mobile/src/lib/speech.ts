@@ -9,19 +9,62 @@ import { isJaText, speechLocale } from '@/lib/study-lang';
  * - 폰: expo-speech-recognition (애플 · 구글의 기기 음성 인식). Expo Go 에는 없는 모듈이라
  *   우리 앱 전용 테스트 앱(개발 빌드)에서만 돌아가요.
  * - 웹: 브라우저 음성 인식 (크롬 · 사파리).
- * 모듈이 없으면 available 이 false 가 되고, 화면은 단어 카드로 풀게 해요.
+ * 말하기가 안 되면 available 이 false 가 되고, 화면은 왜 안 되는지 · 어떻게 고치는지 안내하고 단어 카드로 풀게 해요.
  */
 let Speech: ExpoSpeechRecognitionModuleType | null = null;
 try {
   // Expo Go 처럼 모듈이 없는 곳에서는 여기서 오류가 나요 → 말하기 없이 진행
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   Speech = require('expo-speech-recognition').ExpoSpeechRecognitionModule;
-  if (Speech && !Speech.isRecognitionAvailable()) Speech = null;
 } catch {
   Speech = null;
 }
 
-export const speechAvailable = Speech !== null;
+/** 인식 엔진이 지금 쓸 수 있는지 (iOS: 받아쓰기가 켜져 있는지 · Android: Google 음성 인식이 있는지) */
+const checkEngine = () => {
+  try {
+    return Speech?.isRecognitionAvailable() ?? false;
+  } catch {
+    return false;
+  }
+};
+let engineReady = checkEngine();
+
+/*
+ * 켜 보니 안 되는 경우. 최대한 막지 않게 오류마다 다르게 해요.
+ * - language-not-supported: 이 기기 인식 엔진이 그 언어(영어 · 일본어)를 몰라요 → 그 언어만 말하기를 꺼요 (다른 언어는 그대로)
+ * - service-not-allowed: iOS 는 '받아쓰기(Siri)'가 꺼졌거나 언어 파일을 받는 중, Android 는 Google 앱 권한 문제 → 설정에서 고칠 수 있으니 안내만 해요
+ * - audio-capture: 다른 앱(통화 · 녹음)이 마이크를 잡고 있을 때도 나요 → 안내만 하고,
+ *   들린 말 없이 MAX_MIC_FAILS 번 이어서 나면 이 기기는 마이크가 안 되는 걸로 보고 말하기를 꺼요
+ * 사용자가 다른 앱(설정 등)에 갔다가 돌아오면 recheck() 로 다시 확인하고 꺼 둔 기록을 지워요 → 고치고 오면 바로 돼요.
+ */
+export const MAX_MIC_FAILS = 3;
+/** 엔진이 없을 때 다시 확인하는 간격 */
+export const ENGINE_POLL_MS = 5000;
+const unsupportedLangs = new Set<string>();
+let micFails = 0;
+
+/** 이 언어로 말하기가 안 되는 까닭 (되면 null) */
+const offReason = (lang: string): SpeechProblem | null => {
+  if (!Speech) return 'unavailable';
+  if (!engineReady) return 'no-engine';
+  if (micFails >= MAX_MIC_FAILS) return 'unavailable';
+  if (unsupportedLangs.has(lang)) return 'no-language';
+  return null;
+};
+
+/** 다른 앱에서 돌아왔을 때: 엔진을 다시 확인하고, 꺼 둔 기록을 지워 다시 시도하게 해요 */
+const recheck = () => {
+  engineReady = checkEngine();
+  unsupportedLangs.clear();
+  micFails = 0;
+};
+
+/** 테스트에서만: 테스트마다 '이 기기에서 안 됨' 기록을 지워요 */
+export const resetDeviceUnsupportedForTest = recheck;
+
+/** 다른 앱에서 돌아오면 사라지는 안내 (고치고 왔을 수 있어요). denied 는 권한을 다시 확인해서 지워요 */
+const CLEARS_ON_RETURN: SpeechProblem[] = ['unavailable', 'no-engine', 'no-language', 'service-off', 'mic-busy'];
 
 /** 말하다 이만큼 조용하면 '한 번 말했다'고 보고 채점해요 (듣기는 계속) */
 export const PAUSE_MS = 1500;
@@ -38,7 +81,17 @@ export const MAX_RESTARTS = 8;
  * - 소리 없이 멈춤 → STUCK_MS 동안 소식이 없으면 다시 켜요
  * - 앱이 뒤로 가거나 전화가 오면 → 듣기를 멈춰요
  */
-export type SpeechProblem = 'unavailable' | 'denied' | 'no-speech' | 'network' | 'interrupted' | 'other';
+export type SpeechProblem =
+  | 'unavailable' // 이 앱 · 기기에서 말하기를 못 써요
+  | 'no-engine' // 인식 엔진이 없거나 꺼져 있어요 (iOS 받아쓰기 꺼짐 · Android Google 앱 없음)
+  | 'no-language' // 엔진이 이 언어를 몰라요
+  | 'denied' // 마이크 · 음성 인식 권한을 안 줬어요 → 설정 열기
+  | 'service-off' // 엔진 쪽에서 막았어요 (iOS 받아쓰기 꺼짐 · Android Google 앱 마이크 권한)
+  | 'mic-busy' // 다른 앱이 마이크를 쓰고 있어요
+  | 'no-speech'
+  | 'network'
+  | 'interrupted'
+  | 'other';
 
 type Handlers = {
   /** 말하는 동안 계속: 버튼을 누른 뒤 들린 말 전체. alternatives: 폰 음성 인식이 함께 준 '다르게 들었을 수도 있는' 후보들 */
@@ -61,8 +114,10 @@ type Handlers = {
  */
 export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
   const [listening, setListening] = useState(false);
-  const [problem, setProblem] = useState<SpeechProblem | null>(speechAvailable ? null : 'unavailable');
+  const [problem, setProblem] = useState<SpeechProblem | null>(() => offReason(speechLocale()));
+  const [available, setAvailable] = useState(problem === null);
   const handlers = useRef<Handlers>({ onText, onPause, onEnd, onProblem });
+  const lang = useRef(speechLocale()); // 지금 듣는 언어
   const want = useRef(false); // 사용자가 듣기를 켜 둔 상태
   const active = useRef(false); // 음성 인식이 실제로 도는 중
   const ended = useRef<(() => void) | null>(null);
@@ -74,6 +129,8 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
   const pause = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stuck = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restarts = useRef<number[]>([]);
+  // 듣기를 멈추지 않는 오류(인터넷 등)는 바로 알리지 않고 기억만 해요 → 다시 켜기를 그만둘 때 이 까닭으로 알려요
+  const heldProblem = useRef<SpeechProblem | null>(null);
 
   /** 소식이 올 때마다 '멈춤 감시' 시계를 다시 맞춰요 */
   const watch = () => {
@@ -95,12 +152,23 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
     handlers.current = { onText, onPause, onEnd, onProblem };
   });
 
+  // 엔진이 없을 때(iOS 는 인터넷이 끊겨도 그래요): 앱을 나가지 않고 고칠 수도 있으니 잠깐마다 다시 확인해요
+  useEffect(() => {
+    if (problem !== 'no-engine') return;
+    const t = setInterval(() => {
+      if (!checkEngine()) return;
+      engineReady = true;
+      setAvailable(offReason(lang.current) === null);
+      setProblem(offReason(lang.current));
+    }, ENGINE_POLL_MS);
+    return () => clearInterval(t);
+  }, [problem]);
+
   const run = () => {
     if (!Speech) return;
     committed.current = '';
     // 웹(특히 사파리)은 continuous 가 고장 나기 쉬워서 한 문장씩 듣고, 끝나면 우리가 다시 켜요
-    // 일본어 레슨(lessonja)이 정했거나, 들을 말(hints)이 일본어면(상황 맵 일본어 버전) 일본어로 들어요
-    Speech.start({ lang: hints.current.some(isJaText) ? 'ja-JP' : speechLocale(), interimResults: true, continuous: Platform.OS !== 'web', addsPunctuation: false, contextualStrings: hints.current, maxAlternatives: Platform.OS === 'web' ? 1 : 3 });
+    Speech.start({ lang: lang.current, interimResults: true, continuous: Platform.OS !== 'web', addsPunctuation: false, contextualStrings: hints.current, maxAlternatives: Platform.OS === 'web' ? 1 : 3 });
     watch();
   };
 
@@ -128,6 +196,10 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
           if (e.isFinal) committed.current = session;
         }
         full.current = `${prefix.current} ${session}`.trim();
+        if (piece) {
+          micFails = 0; // 말이 들렸어요 → 마이크는 괜찮아요
+          heldProblem.current = null; // 잠깐의 문제는 지나갔어요
+        }
         watch();
         // 폰: 후보가 여럿이면 함께 넘겨요 (웹은 후보를 섞어 보내서 쓰지 않아요)
         const alts = Platform.OS === 'web' ? [] : e.results.slice(1).map((r) => `${prefix.current} ${r.transcript}`.trim());
@@ -136,10 +208,36 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
         pause.current = setTimeout(() => handlers.current.onPause?.(full.current), PAUSE_MS);
       }),
       Speech.addListener('error', (e) => {
-        if (e.error === 'aborted' || e.error === 'no-speech' || e.error === 'speech-timeout') return; // 조용했을 뿐 → 다시 켜요
-        const fatal = ['not-allowed', 'service-not-allowed', 'language-not-supported', 'interrupted', 'audio-capture'].includes(e.error);
-        if (fatal) want.current = false;
-        report(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'denied' : e.error === 'network' ? 'network' : e.error === 'interrupted' ? 'interrupted' : 'other');
+        // 조용했을 뿐 · 엔진이 아직 이전 듣기를 정리 중(busy) → 끝나면 조용히 다시 켜요
+        if (e.error === 'aborted' || e.error === 'no-speech' || e.error === 'speech-timeout' || e.error === 'busy') return;
+        if (e.error === 'language-not-supported') {
+          // 이 기기는 이 언어를 못 알아들어요 → 이 언어만 끄고 단어 카드로
+          want.current = false;
+          unsupportedLangs.add(lang.current);
+          setAvailable(false);
+          report('no-language');
+          return;
+        }
+        if (e.error === 'audio-capture') {
+          want.current = false;
+          micFails += 1;
+          if (micFails >= MAX_MIC_FAILS) {
+            // 들린 말 없이 계속 마이크를 못 켜요 → 이 기기는 마이크가 안 되는 걸로 보고 단어 카드로
+            setAvailable(false);
+            report('unavailable');
+          } else report('mic-busy');
+          return;
+        }
+        const fatal = ['not-allowed', 'service-not-allowed', 'interrupted'].includes(e.error);
+        const p: SpeechProblem = e.error === 'not-allowed' ? 'denied' : e.error === 'service-not-allowed' ? 'service-off' : e.error === 'network' ? 'network' : e.error === 'interrupted' ? 'interrupted' : 'other';
+        if (fatal) {
+          want.current = false;
+          report(p);
+          return;
+        }
+        // 아직 듣는 중이에요 (끝나도 조용히 다시 켜요) → '다시 눌러요'를 띄우면 어긋나서, 그만둘 때까지 기억만 해요
+        if (want.current) heldProblem.current = p;
+        else report(p);
       }),
       Speech.addListener('end', () => {
         active.current = false;
@@ -154,8 +252,8 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
             setTimeout(() => want.current && !active.current && run(), 150);
             return;
           }
-          want.current = false; // 너무 자주 끊겨요 → 그만두고 다시 눌러 달라고 해요
-          report('other');
+          want.current = false; // 너무 자주 끊겨요 → 그만두고 다시 눌러 달라고 해요 (까닭을 알면 그 까닭으로)
+          report(heldProblem.current ?? 'other');
         }
         clearTimers();
         setListening(false);
@@ -163,11 +261,24 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
       }),
     ];
     // 앱이 뒤로 가면 듣기를 멈춰요 (마이크를 계속 잡고 있지 않게)
+    // 다른 앱(설정 · 스토어)에 갔다가 돌아오면 다시 확인해요 → 고치고 왔으면 바로 말하기가 돼요
+    let wasAway = false;
     const app = AppState.addEventListener('change', (st) => {
       if (st !== 'active' && want.current) {
         want.current = false;
         Speech?.stop();
       }
+      if (st === 'background') wasAway = true;
+      if (st !== 'active' || !wasAway) return; // 권한 창처럼 잠깐 가린 건(inactive) 다시 확인하지 않아요
+      wasAway = false;
+      recheck();
+      const off = offReason(lang.current);
+      setAvailable(off === null);
+      setProblem((p) => off ?? (p && CLEARS_ON_RETURN.includes(p) ? null : p));
+      // 마이크 권한은 설정에서 허용하고 왔는지 물어봐서 지워요
+      Speech?.getPermissionsAsync()
+        .then((r) => r.granted && setProblem((p) => (p === 'denied' ? null : p)))
+        .catch(() => {});
     });
     return () => {
       want.current = false;
@@ -191,7 +302,15 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
 
   /** hints: 이 문제의 낱말들 — 폰(애플 · 구글) 음성 인식이 이 낱말 쪽으로 더 잘 알아들어요 (웹은 무시) */
   const start = async (wordHints: string[] = []) => {
-    if (!Speech) return report('unavailable');
+    // 일본어 레슨(lessonja)이 정했거나, 들을 말(hints)이 일본어면(상황 맵 일본어 버전) 일본어로 들어요
+    const nextLang = wordHints.some(isJaText) ? 'ja-JP' : speechLocale();
+    const off = offReason(nextLang);
+    if (!Speech || off) {
+      setAvailable(false);
+      return report(off ?? 'unavailable');
+    }
+    lang.current = nextLang;
+    setAvailable(true);
     setProblem(null);
     want.current = false;
     await settle();
@@ -202,6 +321,7 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
     }
     hints.current = wordHints;
     restarts.current = [];
+    heldProblem.current = null;
     prefix.current = '';
     full.current = '';
     want.current = true;
@@ -219,15 +339,29 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
     }
   };
 
-  return { listening, problem, start, stop, available: speechAvailable };
+  return { listening, problem, start, stop, available };
 }
 
-/** 문제 화면 아래에 띄울 짧은 안내 */
-export const SPEECH_PROBLEM_TEXT: Record<SpeechProblem, string> = {
-  unavailable: '이 앱에서는 말하기를 쓸 수 없어요 · 단어 카드로 풀어요',
-  denied: '마이크를 허용하면 말로 풀 수 있어요',
-  'no-speech': '잘 안 들렸어요 · 한 번 더 말해요',
-  network: '인터넷 연결을 확인해 주세요',
-  interrupted: '전화나 다른 앱 때문에 멈췄어요 · 다시 눌러요',
-  other: '잠깐 문제가 생겼어요 · 한 번 더 눌러요',
+/** 문제 화면 아래에 띄울 짧은 안내 — 플랫폼마다 고치는 곳이 달라요 (스토리북이 폰 문구를 보려고 os 를 받아요) */
+const IOS_DICTATION = '설정 › 일반 › 키보드에서 받아쓰기를 켜면 말로 풀 수 있어요';
+export const speechProblemTexts = (os: typeof Platform.OS): Record<SpeechProblem, string> => {
+  const pick = (ios: string, android: string, web: string) => (os === 'ios' ? ios : os === 'android' ? android : web);
+  return {
+    unavailable: '이 기기에서는 말하기를 쓸 수 없어요 · 단어 카드로 풀어요',
+    'no-engine': pick(
+      // iOS 는 인터넷이 끊겨도 엔진을 못 써요
+      '인터넷 연결을 확인하거나, 설정 › 일반 › 키보드에서 받아쓰기를 켜 주세요',
+      'Google 앱이 있어야 말로 풀 수 있어요 · 지금은 단어 카드로 풀어요',
+      '이 브라우저에서는 말하기를 쓸 수 없어요 · 크롬이나 사파리에서 열어 주세요',
+    ),
+    'no-language': '이 기기의 음성 인식이 이 언어를 지원하지 않아요 · 단어 카드로 풀어요',
+    denied: pick('마이크와 음성 인식을 허용해 주세요', '마이크와 음성 인식을 허용해 주세요', '브라우저에서 마이크를 허용하면 말로 풀 수 있어요'),
+    'service-off': pick(IOS_DICTATION, '설정에서 Google 앱의 마이크 권한을 켜면 말로 풀 수 있어요', '브라우저에서 음성 인식을 허용하면 말로 풀 수 있어요'),
+    'mic-busy': '마이크를 쓰는 다른 앱이 있으면 닫고 다시 눌러요',
+    'no-speech': '잘 안 들렸어요 · 한 번 더 말해요',
+    network: '인터넷 연결을 확인해 주세요',
+    interrupted: '전화나 다른 앱 때문에 멈췄어요 · 다시 눌러요',
+    other: '잠깐 문제가 생겼어요 · 한 번 더 눌러요',
+  };
 };
+export const SPEECH_PROBLEM_TEXT = speechProblemTexts(Platform.OS);

@@ -18,7 +18,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import type { LessonData } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
-import { SPEECH_PROBLEM_TEXT } from '@/lib/speech';
+import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { checkKeyword, type KeywordCheck } from '@/lib/words';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { getStepData, setStepData } from '@/state/progress';
@@ -151,9 +151,7 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
         }}
       />
       {kmode === 'voice' && mic.problem ? (
-        <PText style={styles.problem} color={Colors.inkSub}>
-          {SPEECH_PROBLEM_TEXT[mic.problem]}
-        </PText>
+        <SpeechProblemLine problem={mic.problem} style={styles.problem} color={Colors.inkSub} />
       ) : null}
       {kmode === 'voice' && !ready ? (
         <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available} onPress={() => mic.toggle(exOf(kq).flatMap((e) => e.split(' ')))} />

@@ -7,6 +7,7 @@ import { ANSWER_FIELD, BODY_TOP, BulbButton } from "@/components/lesson/lesson-u
 import { Pressable } from "@/components/ui/pressable";
 import { PText } from "@/components/ui/text";
 import { showToast } from "@/components/ui/toast";
+import { speechProblemAction } from "@/components/lesson/speech-problem";
 import { Font } from "@/constants/fonts";
 import { Colors } from "@/constants/theme";
 import type { Lv4Unit } from "@/data/lessons34";
@@ -119,7 +120,7 @@ export function FreeTalk1({
     onEnd: (text) => {
       if (text.trim()) sendRef.current(text.trim());
     },
-    onProblem: (p) => showToast(SPEECH_PROBLEM_TEXT[p]),
+    onProblem: (p) => showToast(SPEECH_PROBLEM_TEXT[p], speechProblemAction(p)),
   });
 
   // 이 질문 남은 시간 (질문이 올 때마다 1분)

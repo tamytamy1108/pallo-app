@@ -18,6 +18,7 @@ import { Pressable } from "@/components/ui/pressable";
 import { ANSWER_FIELD, BODY_TOP } from "@/components/lesson/lesson-ui";
 import { PText } from "@/components/ui/text";
 import { showToast } from "@/components/ui/toast";
+import { speechProblemAction } from "@/components/lesson/speech-problem";
 import { Font } from "@/constants/fonts";
 import { Colors } from "@/constants/theme";
 import { STEPS34, type Lv3Unit } from "@/data/lessons34";
@@ -198,7 +199,7 @@ export function DailyTalk({
   // 위 막대: DAILY TOPIC 질문 6개 중 몇 번째 (질문 고르는 동안은 0)
   const { progress } = api;
   useEffect(() => progress(done ? 6 : order ? Math.min(p, 6) : 0, 6), [progress, done, order, p]);
-  const speech = useSpeech({ onText: (text) => setDraft(text), onProblem: (p) => showToast(SPEECH_PROBLEM_TEXT[p]) });
+  const speech = useSpeech({ onText: (text) => setDraft(text), onProblem: (p) => showToast(SPEECH_PROBLEM_TEXT[p], speechProblemAction(p)) });
   // 키보드가 올라오면 아래 입력 줄을 키보드 바로 위로 올려요 (아이폰만 · 안드로이드는 화면이 줄어요)
   const kbH = useKeyboardHeight();
 

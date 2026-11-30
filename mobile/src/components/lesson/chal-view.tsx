@@ -17,7 +17,8 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { patRe, type LessonData } from '@/data/lessons';
 import { sfx } from '@/lib/feedback';
-import { SPEECH_PROBLEM_TEXT, useSpeech } from '@/lib/speech';
+import { SpeechProblemLine } from '@/components/lesson/speech-problem';
+import { useSpeech } from '@/lib/speech';
 import { useLearnPrefs } from '@/state/learn-prefs';
 
 const CH_SEC = 30;
@@ -141,9 +142,7 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
         }}
       />
       {voice && speech.problem && run ? (
-        <PText style={styles.problem} color={Colors.inkSub}>
-          {SPEECH_PROBLEM_TEXT[speech.problem]}
-        </PText>
+        <SpeechProblemLine problem={speech.problem} style={styles.problem} color={Colors.inkSub} />
       ) : null}
       {run && voice && (
         <MicButton

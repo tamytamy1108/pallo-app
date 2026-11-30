@@ -27,7 +27,7 @@ function reactMsg(r: AiTalkReply): TalkMsg | null {
 
 export function useAiTalk(body: AiTalkStartBody) {
   const queryClient = useQueryClient();
-  const quota = useQuery(aiTalkQuotaQuery(body.lessonId));
+  const quota = useQuery(aiTalkQuotaQuery(body.lessonId, body.book));
   const [session, setSession] = useState<Session | null>(null);
   const [log, setLog] = useState<TalkMsg[]>([]);
   const [answered, setAnswered] = useState(0);
@@ -39,13 +39,13 @@ export function useAiTalk(body: AiTalkStartBody) {
   const start = useMutation({
     mutationFn: () => startAiTalk(body),
     onSuccess: (r) => {
-      queryClient.setQueryData(queryKeys.aiTalkQuota(body.lessonId), r.quota);
+      queryClient.setQueryData(queryKeys.aiTalkQuota(body.lessonId, body.book), r.quota);
       setSession({ id: r.id, turns: r.turns });
       setLog([partnerMsg(r.partner)]);
       setExamples(r.partner.examples);
     },
-    // 다 했다(409)면 서버 횟수로 다시 맞춰요
-    onError: () => queryClient.invalidateQueries({ queryKey: queryKeys.aiTalkQuota(body.lessonId) }),
+    // 다 했다 · 준비 중(409)이면 서버 값으로 다시 맞춰요
+    onError: () => queryClient.invalidateQueries({ queryKey: queryKeys.aiTalkQuota(body.lessonId, body.book) }),
   });
 
   const reply = useMutation({

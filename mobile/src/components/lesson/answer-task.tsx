@@ -13,7 +13,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { GOOD_REACTIONS, pickOne, type AnswerTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
-import { SPEECH_PROBLEM_TEXT } from '@/lib/speech';
+import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { getStepData, setStepData } from '@/state/progress';
 import { studyLangKo } from '@/lib/study-lang';
 
@@ -76,9 +76,7 @@ export function AnswerTask({ task }: { task: Task }) {
         onChange={switchMode}
       />
       {mode === 'voice' && mic.problem ? (
-        <PText style={styles.problem} color={Colors.inkSub}>
-          {SPEECH_PROBLEM_TEXT[mic.problem]}
-        </PText>
+        <SpeechProblemLine problem={mic.problem} style={styles.problem} color={Colors.inkSub} />
       ) : null}
       {mode === 'voice' && <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available} onPress={() => mic.toggle(q.hint.split(/\s+/))} />}
       <YellowButton label="답변하기" onPress={check} disabled={!text.trim()} />
