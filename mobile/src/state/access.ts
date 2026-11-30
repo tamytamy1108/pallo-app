@@ -4,6 +4,7 @@
  * UNREGISTERED 가 아니면 (활성 멤버십이 없는 INACTIVE_MEMBER 도 회원). 누가 지점 회원인지는 서버(MemberAccessLevelResolver)가 정해요.
  * 지점이 연동해 주기 전(가입 직후 · 연동 대기 · 못 찾음 · 체험 예약)은 모두 guest 예요.
  * 비회원이 지금 무엇을 기다리는지(연동 대기 · 반려 · 체험 예약)는 상태가 아니라 서버 요약에서 봐요 (api/use-branch-progress).
+ * 프로(isPro)는 회원 안의 한 갈래예요 — 리더 전용 멤버십을 이용 중인 멤버. 서버 /me 의 pro 로만 가려요(앱이 따로 판정하지 않아요).
  */
 import type { Me } from '@/state/me';
 
@@ -17,6 +18,9 @@ export function userKind(me: AccessFields): UserKind {
 }
 
 export const isMember = (me: AccessFields) => userKind(me) === 'member';
+
+/** 프로인지 — 서버 /me 의 pro 그대로 (백엔드 판정: 리더 전용 멤버십 이용 중) */
+export const isPro = (me: Pick<Me, 'pro'>) => me.pro;
 
 /** 회원만: 지점 전산과 이어져야 쓸 수 있는 것 · 다른 사람과 함께하는 것 */
 export const MEMBER_FEATURES = {

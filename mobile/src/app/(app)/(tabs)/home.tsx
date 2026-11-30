@@ -1,17 +1,15 @@
-import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { apiErrorMessage } from '@/api/errors';
-import { sendAttendance, sendRsvp } from '@/api/home';
-import { queryKeys } from '@/api/queries';
-import { queryClient } from '@/api/query-client';
+import type { TodayCourse } from '@/api/home';
+import { useCheckIn, useToggleRsvp, useTodayCourses } from '@/api/use-today-courses';
 import { guardMember } from '@/components/common/trial-guide';
 import { Pressable } from '@/components/ui/pressable';
-import { AttendSheet, type AttendSheetMode } from '@/components/home/attend-sheet';
-import { getAttend, minuteOf, nowDate, openTeams, slotSelectable, summary, type SheetMode } from '@/components/home/attendance';
+import { AttendSheet, type AttendDone, type AttendSheetMode } from '@/components/home/attend-sheet';
+import { canCheckIn, courseName, type SheetMode } from '@/components/home/attendance';
 import { setDecoOnScreen } from '@/components/home/deco-on-screen';
 import { applyDevAdmin, applyDevMe, applyDevParams } from '@/components/home/dev';
 import { Greeting } from '@/components/home/greeting';
@@ -33,7 +31,6 @@ import { Raised } from '@/components/ui/raised';
 import { showToast } from '@/components/ui/toast';
 import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
-import { LANGS, SLOTS } from '@/data/home';
 import { shouldAskInvite } from '@/state/invite-prompt';
 import { useMe } from '@/state/me';
 import { useTabScrollMemory } from '@/lib/tab-reselect';
@@ -45,7 +42,7 @@ const BELL = 'M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0';
 export default function HomeScreen() {
   const pull = usePullRefresh();
   // 개발용 주소 값 (?now= · ?season= · ?link= · ?admin=) — 웹에서만, 화면엔 아무것도 안 그려요
-  const dev = useLocalSearchParams<{ now?: string; season?: string; link?: string; name?: string; admin?: string; trial?: string; follow?: string; attend?: string; slot?: string; lang?: string }>();
+  const dev = useLocalSearchParams<{ now?: string; season?: string; link?: string; name?: string; admin?: string; trial?: string; follow?: string; attend?: string; course?: string }>();
   useState(() => applyDevParams(dev));
   useEffect(() => applyDevMe({ link: dev.link, name: dev.name, trial: dev.trial, follow: dev.follow }), [dev.link, dev.name, dev.trial, dev.follow]);
   useEffect(() => applyDevAdmin(dev.admin), [dev.admin]);
@@ -60,43 +57,28 @@ export default function HomeScreen() {
   const mapH = useRef(0);
   const viewH = useRef(0);
 
-  // 출석: 시트(사전 출석 · 출석 · 완료) → QR 스캐너 (프로토타입 openSheet · openScanner)
+  // 출석: 시트(사전 출석 · 출석 · 완료) → QR 스캐너 (프로토타입 openSheet · openScanner). 오늘 내 수업은 서버 GET /me/courses/today
+  const today = useTodayCourses();
   const [sheet, setSheet] = useState<AttendSheetMode | null>(null);
-  const [scan, setScan] = useState<{ slot: number; lang: number } | null>(null);
-  // 알림 '○○님이 오늘 20:00 영어 세션에 가요. 같이 갈래요?' → /?attend=rsvp&slot=&lang= 로 오면 그 시간 · 언어로 사전 출석 시트
-  const [preset, setPreset] = useState<{ slot: number; lang: number } | null>(null);
+  const [scan, setScan] = useState<TodayCourse | null>(null);
+  const [done, setDone] = useState<AttendDone | null>(null);
+  // 알림 '○○님이 오늘 20:00 영어 세션에 가요. 같이 갈래요?' → /?attend=rsvp&course= 로 오면 그 수업으로 사전 출석 시트
+  const [preset, setPreset] = useState<string | null>(null);
   // 사전 출석이 끝나면 '함께 가자고 할까요?' (회원 · 팔로우한 멤버 있음 · 2주간 보지 않기 아님)
-  const [invite, setInvite] = useState<{ slot: number; lang: number } | null>(null);
+  const [invite, setInvite] = useState<{ course: TodayCourse; date: string } | null>(null);
 
-  // 9 사전 출석 · 10 QR 출석 (src/api/home.ts)
-  const refreshToday = () => queryClient.invalidateQueries({ queryKey: queryKeys.sessionsToday });
-  const rsvp = useMutation({
-    mutationFn: sendRsvp,
-    onSuccess: (_, v) => {
-      showToast(`${summary(v.slot, v.lang)} 참석을 알렸어요`);
-      refreshToday();
-      if (shouldAskInvite()) setTimeout(() => setInvite({ slot: v.slot, lang: v.lang }), 450);
-    },
-    onError: (e) => showToast(apiErrorMessage(e)),
-  });
-  const attendance = useMutation({
-    mutationFn: sendAttendance,
-    onSuccess: () => {
-      setSheet('done');
-      refreshToday();
-    },
-    onError: (e) => showToast(apiErrorMessage(e)),
-  });
+  // 사전 출석 · 취소 · QR 출석 (api/use-today-courses — 성공하면 오늘 스터디를 다시 받아요)
+  const rsvp = useToggleRsvp();
+  const checkIn = useCheckIn();
 
   // 출석 · 사전 출석은 회원만 (state/access — 카드가 이미 나눠 보여 주지만 한 번 더 막아요)
-  // 출석체크: 지금 QR 출석이 되는 내 팀이 하나면 바로 그 팀 QR, 둘 이상이면 QR 전에 팀을 고르는 시트
+  // 출석체크: 지금 출석할 수 있는 내 수업이 하나면 바로 그 수업 QR, 둘 이상이면 QR 전에 수업을 고르는 시트
   const openAttend = (mode: AttendSheetMode) =>
     guardMember(() => {
       if (mode === 'checkin') {
-        const now = minuteOf(nowDate());
-        const ready = openTeams().filter((t) => slotSelectable(t.slot, 'checkin', now));
+        const ready = today.courses.filter(canCheckIn);
         if (ready.length === 1) {
-          setScan({ slot: ready[0].slot, lang: ready[0].lang });
+          setScan(ready[0]);
           return;
         }
       }
@@ -105,30 +87,53 @@ export default function HomeScreen() {
 
   useEffect(() => {
     if (dev.attend !== 'rsvp') return;
-    const slot = Number(dev.slot);
-    const lang = Number(dev.lang);
     // 비회원이면 체험 안내 · 연동 대기면 토스트 (guardMember)
     guardMember(() => {
-      setPreset(SLOTS[slot] && LANGS[lang] ? { slot, lang } : null);
+      setPreset(dev.course ?? null);
       setSheet('rsvp');
     }, '출석하려면');
     // 한 번 연 뒤엔 주소에서 지워요 (다시 홈에 와도 또 열리지 않게)
-    router.setParams({ attend: undefined, slot: undefined, lang: undefined });
-  }, [dev.attend, dev.slot, dev.lang]);
+    router.setParams({ attend: undefined, course: undefined });
+  }, [dev.attend, dev.course]);
 
-  const confirm = (mode: SheetMode, slot: number, lang: number) => {
+  const confirm = (mode: SheetMode, course: TodayCourse) => {
     setSheet(null);
     if (mode === 'rsvp') {
-      rsvp.mutate({ slot, lang });
+      if (!today.date) return;
+      const date = today.date;
+      rsvp.mutate(
+        { course, date },
+        {
+          onSuccess: ({ canceled }) => {
+            if (canceled) {
+              showToast(`${courseName(course)} 참석을 취소했어요`);
+              return;
+            }
+            showToast(`${courseName(course)} 참석을 알렸어요`);
+            if (shouldAskInvite()) setTimeout(() => setInvite({ course, date }), 450);
+          },
+          onError: (e) => showToast(apiErrorMessage(e)),
+        },
+      );
       return;
     }
     // 시트가 내려간 뒤 스캐너
-    setTimeout(() => setScan({ slot, lang }), 220);
+    setTimeout(() => setScan(course), 220);
   };
   const scanned = (qr: string) => {
-    const s = scan ?? { slot: getAttend().slot, lang: getAttend().lang };
+    const course = scan;
     setScan(null);
-    attendance.mutate({ slot: s.slot, lang: s.lang, qr });
+    if (!course?.sessionId) return;
+    checkIn.mutate(
+      { sessionId: course.sessionId, qr },
+      {
+        onSuccess: (r) => {
+          setDone({ name: courseName(course), week: r.weekCount, points: r.points });
+          setSheet('done');
+        },
+        onError: (e) => showToast(apiErrorMessage(e)),
+      },
+    );
   };
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -192,6 +197,7 @@ export default function HomeScreen() {
       <AttendSheet
         mode={sheet}
         preset={preset}
+        done={done}
         onClose={() => {
           setSheet(null);
           setPreset(null);
@@ -201,7 +207,7 @@ export default function HomeScreen() {
       <InviteSheet at={invite} onClose={() => setInvite(null)} />
       <QrScanner
         open={!!scan}
-        summaryText={scan ? summary(scan.slot, scan.lang) : ''}
+        summaryText={scan ? courseName(scan) : ''}
         onClose={() => setScan(null)}
         onScanned={scanned}
       />

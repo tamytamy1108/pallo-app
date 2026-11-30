@@ -1,65 +1,15 @@
 /**
  * 홈 가짜 데이터 (Mock). 백엔드 API가 나오면 서버에서 받아 와요.
- * 값은 프로토타입(prototype/index.html 의 SLOTS · LANGS · POPS · NOTI · LG_FEED)과 같아요.
+ * 값은 프로토타입(prototype/index.html 의 LANGS · POPS · NOTI · LG_FEED)과 같아요.
  * 맞는 API: docs/appendix/api-inventory.md —
- *   8 `/me/sessions/today` · 9 `/sessions/:id/rsvp` · 10 `/sessions/:id/attendance`
+ *   오늘 스터디 · 출석은 api/home.ts (GET /me/courses/today · 사전 출석 · QR 출석)
  *   13 `/me/notifications` · 14 `/me/notifications/read` · 15 `/lounge/highlights` · 22 `/me/progress/skip-test`
  *   팝업 공지는 아직 목록에 없어요 (제안: GET `/popups` — 본사 관리자가 올리는 앱 시작 팝업)
  */
 import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
-import { MY_TEAMS, teamWeekdays } from '@/data/account';
 
-/* ───────── 오늘 세션 · 출석 (프로토타입 SLOTS · MY_SLOT · LANGS · QR_BEFORE · QR_AFTER) ───────── */
-
-/** 내 팀 수업 시작 시각 (마이 · 내 스터디의 팀과 같아요). start = 하루 중 분 (19:30 → 1170) */
-export const SLOTS = [
-  { id: 's1100', t: '11:00', start: 11 * 60 },
-  { id: 's1930', t: '19:30', start: 19 * 60 + 30 },
-  { id: 's2100', t: '21:00', start: 21 * 60 },
-] as const;
-
-/** 내 수업 기본값: 21:00 · 영어 (5팀 영어 월수 9시) */
-export const MY_SLOT = 2;
-export const MY_LANG = 0;
-
-/** 사전 출석은 스터디 시작 24시간 전까지만 (그 뒤엔 QR 출석만) */
-export const RSVP_BEFORE = 24 * 60;
-
-/** 내가 등록된 팀 · 그날 열린 수업. 출석체크 시트엔 내 팀이 다 보이고, 전산에서 그날 수업을 연 팀만 누를 수 있어요.
- *  실제 앱은 8 `/me/sessions/today` 가 내려줘요 */
-export type MyTeamToday = {
-  /** 지점 안 팀 번호 (예: 5팀) */
-  no: string;
-  branch: string;
-  /** LANGS 순서 */
-  lang: number;
-  /** '월수 21:00' — 요일 글자 + 시작 시각 */
-  when: string;
-  /** 전산에서 그날 연 수업 (SLOTS 순서) · 안 열었으면 null */
-  slot: number | null;
-  /** 전산 팀 이름 그대로 (예: '1-1 영어') — 있으면 이 이름 + 시각으로 보여요 (지점 관리자의 지점 세션) */
-  label?: string;
-};
-
-/** 가짜 전산: 마이의 내 팀(MY_TEAMS) 중 그 요일 수업이 있는 팀을 열어요 (dow: 0 일 ~ 6 토) */
-export function myTeamsOn(dow: number): MyTeamToday[] {
-  return MY_TEAMS.map((t) => {
-    const time = t.when.split(' ')[1];
-    const slot = SLOTS.findIndex((s) => s.t === time);
-    return {
-      no: t.no,
-      branch: t.branch,
-      lang: Math.max(0, LANGS.findIndex((l) => l.ko === t.lang)),
-      when: t.when,
-      slot: teamWeekdays(t).includes(dow) && slot >= 0 ? slot : null,
-    };
-  });
-}
-
-/** QR 출석 가능: 시작 30분 전 ~ 시작 20분 후 */
-export const QR_BEFORE = 30;
-export const QR_AFTER = 20;
+/* ───────── 출석 (오늘 수업 · 회차 상태는 서버 GET /me/courses/today) ───────── */
 
 /** 출석 포인트 */
 export const ATTEND_POINTS = 30;
@@ -289,7 +239,7 @@ const ALL_NOTIS: Noti[] = [
   { id: 'g-trial', kind: 'notice', icon: 'cal', text: '체험 상담 신청이 접수됐어요 · 지점에서 곧 연락드려요', time: '1시간 전', href: '/me/consultations', read: false, guest: 'only' },
   { id: 'g-hello', kind: 'learn', icon: 'book', text: 'PALLO에 오신 걸 환영해요 · 1과는 무료로 끝까지 해 볼 수 있어요', time: '어제', href: '/unit/1?lv=1', read: true, guest: 'only' },
   // 받는 쪽 예시 (추가 제안 · api-additions): 팔로우한 멤버의 '같이 갈래요?' → 그 시간 · 언어로 사전 출석 시트
-  { id: 'inv1', kind: 'learn', who: { name: '민준', bg: '#E3EAF8', body: 'sky' }, text: '민준님이 오늘 21:00 영어 세션에 가요. 같이 갈래요?', time: '5분 전', href: '/?attend=rsvp&slot=2&lang=0', read: false, action: '같이 가기' },
+  { id: 'inv1', kind: 'learn', who: { name: '민준', bg: '#E3EAF8', body: 'sky' }, text: '민준님이 오늘 21:00 영어 세션에 가요. 같이 갈래요?', time: '5분 전', href: '/?attend=rsvp&course=mock-course-하남점-5팀', read: false, action: '같이 가기' },
   // 팔로우한 멤버의 퀘스트 성공 → 같은 단계로 (첫 챕터 · 회원 잠금은 레슨 화면이 지켜요)
   { id: 'qs1', kind: 'learn', who: { name: '소라', bg: '#CDEBD0', body: 'pink' }, text: '소라님이 「1과 Cafe Complaint · 본학습」 퀘스트를 성공했어요!', time: '20분 전', href: '/lesson/sit?lv=1&unit=1', read: false, action: '나도 이어서 하기', toMyLast: true },
   // 시즌 보상 미리 알림 (서버 자동 · api-additions '시즌 보상 자동 지급'): 시즌 시작 · 거의 다 채웠을 때 · 받았을 때

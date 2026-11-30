@@ -6,7 +6,9 @@
  * 상세 화면은 `GET /challenges/{id}`(챌린지 정보 + 최근 인증 BFF), 인증 탭은 `GET /challenges/{id}/verifications`(쪽 단위),
  * 순위 탭은 `GET /challenges/{id}/ranking` — 두 탭은 열 때 받아요.
  * 오늘 인증은 `POST /challenges/{id}/verifications` — 사진은 먼저 `POST /uploads/images/challenge-verification-photo` 로 올려요.
- * 챌린지는 지점에 묶이지 않아서 지점 값은 보내지 않아요. 개설 · 인증 좋아요 · 댓글 API 는 v2 에 아직 없어요.
+ * 챌린지 열기(개설 신청)는 `POST /challenges` — 대표 사진은 먼저 `POST /uploads/images/challenge-cover` 로 올려요. 승인제라
+ * 승인 대기(PENDING)로 만들어지고, 승인 전에는 라운지에 안 보이며 상세는 만든 사람에게만 보여요.
+ * 챌린지는 지점에 묶이지 않아서 지점 값은 보내지 않아요. 인증 좋아요 · 댓글 API 는 v2 에 아직 없어요.
  *
  * 가짜 서버는 예시 챌린지(data/challenge CHALLENGES)와 화면 상태(참여 · 오늘 체크)로 같은 모양을 만들어요.
  */
@@ -19,6 +21,10 @@ import {
   feedOf,
   findChallenge,
   getChallengeState,
+  createDaily,
+  PICK_DAYS,
+  planOf,
+  type DailyCatKey,
   isJoined,
   isPre,
   rankingOf,
@@ -40,7 +46,8 @@ type Opts = { signal?: AbortSignal };
 
 export type ChallengeProgress = 'UPCOMING' | 'ONGOING' | 'ENDED';
 export type ChallengeViewerRole = 'HOST' | 'MEMBER' | 'PENDING' | 'REJECTED' | 'KICKED' | 'NONE';
-export type ChallengeVerifyCycle = 'DAILY' | 'THREE_PER_WEEK' | 'WEEKLY';
+/** WEEKDAYS: 정한 요일마다 (요일은 상세의 verifyDays) */
+export type ChallengeVerifyCycle = 'DAILY' | 'THREE_PER_WEEK' | 'WEEKLY' | 'WEEKDAYS';
 
 /** 챌린지 카드 한 장 — 백엔드 MobileChallengeSummaryResponse 그대로 */
 export type ChallengeSummary = {
@@ -180,7 +187,8 @@ export function setChallengeSaved(id: string, on: boolean): Promise<void> {
 
 // ---- 상세 화면 ----
 
-export type ChallengeVerifyMethod = 'TEXT_ONLY' | 'PHOTO_REQUIRED';
+/** 백엔드 ChallengeVerifyMethod 그대로 — TEXT_ONLY 가 아니면 사진이 1장 이상 있어야 해요 */
+export type ChallengeVerifyMethod = 'PHOTO_AND_TEXT' | 'PHOTO_ONLY' | 'TEXT_ONLY';
 export type ChallengeJoinMode = 'OPEN' | 'APPROVAL';
 
 /** 정식 참여자의 내 진행 (참여 전 · 승인 대기면 null) */
@@ -251,8 +259,23 @@ export type ChallengeVerificationPost = {
   createdAt: string;
 };
 
-/** 상세 화면 첫머리 (BFF) — 챌린지 정보 + 홈 탭 최근 인증 2개 */
-export type ChallengeDetailScreen = { challenge: ChallengeDetail; recentVerifications: ChallengeVerificationPost[] };
+/** 요일 (백엔드 DayOfWeek 이름) */
+export type DayOfWeekCode = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
+/** 월요일부터 — PICK_DAYS('월'…'일')와 같은 순서 */
+export const DAY_CODES: readonly DayOfWeekCode[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+
+/** 만든 카드 (백엔드 EventCardResponse · 요청도 같은 모양) — 색 '#RRGGBB' · 줄마다 글자(1~3줄) · 무늬 이름 */
+export type ChallengeCard = { color: string; words: string[]; design: string | null };
+
+/**
+ * 상세 화면 첫머리 (BFF) — 챌린지 정보 + 홈 탭 최근 인증 2개 + 인증 요일(WEEKDAYS 일 때만, 아니면 빈 목록) + 만든 카드(없으면 null)
+ */
+export type ChallengeDetailScreen = {
+  challenge: ChallengeDetail;
+  recentVerifications: ChallengeVerificationPost[];
+  verifyDays: DayOfWeekCode[];
+  card: ChallengeCard | null;
+};
 
 /** 순위 한 줄 */
 export type ChallengeRankEntry = {
@@ -296,7 +319,7 @@ function mockDetail(p: Challenge): ChallengeDetail {
     dDay: c.dDay,
     progress: c.progress,
     verifyCycle: c.verifyCycle,
-    verifyMethod: p.way === 'photo' ? 'PHOTO_REQUIRED' : 'TEXT_ONLY',
+    verifyMethod: p.way === 'photo' ? 'PHOTO_AND_TEXT' : 'TEXT_ONLY',
     joinMode: 'OPEN',
     participantCount: c.participantCount,
     maxParticipants: null,
@@ -362,7 +385,7 @@ export function fetchChallengeDetail(id: string, { signal }: Opts = {}): Promise
   if (apiConfig.useMock)
     return mock('challengeDetail', (): ChallengeDetailScreen => {
       const p = mockFind(id);
-      return { challenge: mockDetail(p), recentVerifications: mockPosts(p).slice(0, 2) };
+      return { challenge: mockDetail(p), recentVerifications: mockPosts(p).slice(0, 2), verifyDays: [], card: null };
     });
   return http.get(challengePath(id), { signal });
 }
@@ -388,22 +411,27 @@ export const CHALLENGE_VERIFY_MAX_PHOTOS = 3;
 export const CHALLENGE_VERIFY_MAX_LEN = 500;
 
 /**
- * POST /uploads/images/challenge-verification-photo — 고른 사진(기기 uri) 한 장을 올리고 서버 path 를 돌려줘요.
- * 폰은 { uri, name, type } 를 그대로 FormData 에 넣고, 웹은 uri(blob:) 를 Blob 으로 읽어 넣어요. 가짜 서버는 uri 를 그대로 돌려줘요.
+ * POST /uploads/images/{purpose} — 고른 사진(기기 uri) 한 장을 올리고 서버 path 를 돌려줘요(주소는 서버가 준 그대로 써요).
+ * 폰은 { uri, name, type } 를 그대로 FormData 에 넣고, 웹은 uri(blob:) 를 Blob 으로 읽어 넣어요.
  */
-export async function uploadChallengePhoto(uri: string): Promise<string> {
-  if (apiConfig.useMock) return mock('uploadChallengePhoto', () => uri);
+async function uploadImage(purpose: 'challenge-verification-photo' | 'challenge-cover', uri: string): Promise<string> {
   const form = new FormData();
   if (Platform.OS === 'web') {
     const blob = await (await fetch(uri)).blob();
-    form.append('file', blob, `verify.${blob.type === 'image/png' ? 'png' : 'jpg'}`);
+    form.append('file', blob, `photo.${blob.type === 'image/png' ? 'png' : 'jpg'}`);
   } else {
     const png = uri.toLowerCase().endsWith('.png');
     // RN FormData 는 파일을 { uri, name, type } 로 받아요 (DOM 타입에는 없는 모양이라 넓혀 넣어요)
-    form.append('file', { uri, name: png ? 'verify.png' : 'verify.jpg', type: png ? 'image/png' : 'image/jpeg' } as unknown as Blob);
+    form.append('file', { uri, name: png ? 'photo.png' : 'photo.jpg', type: png ? 'image/png' : 'image/jpeg' } as unknown as Blob);
   }
-  const res = await http.post<{ path: string }>('/uploads/images/challenge-verification-photo', form);
+  const res = await http.post<{ path: string }>(`/uploads/images/${purpose}`, form);
   return res.path;
+}
+
+/** 인증 사진 한 장 올리기 (POST /uploads/images/challenge-verification-photo). 가짜 서버는 uri 를 그대로 돌려줘요 */
+export function uploadChallengePhoto(uri: string): Promise<string> {
+  if (apiConfig.useMock) return mock('uploadChallengePhoto', () => uri);
+  return uploadImage('challenge-verification-photo', uri);
 }
 
 /**
@@ -419,4 +447,64 @@ export function createChallengeVerification(id: string, body: { content: string 
       return mockPosts(p)[0];
     });
   return http.post(`${challengePath(id)}/verifications`, body);
+}
+
+// ---- 챌린지 열기 (개설 신청) ----
+
+/**
+ * 챌린지 열기 요청 — 백엔드 ChallengeV2CreateRequest 그대로.
+ * category: GET /challenges/categories 의 code · verifyDays: 비우면 매일, 있으면 그 요일마다 · imagePath 나 card 중 하나는 꼭
+ */
+export type ChallengeCreateBody = {
+  title: string;
+  category: string;
+  /** 챌린지 소개 (서버 200자) */
+  description: string;
+  imagePath: string | null;
+  /** 'YYYY-MM-DD' */
+  startDate: string;
+  endDate: string;
+  verifyDays: DayOfWeekCode[];
+  verifyMethod: ChallengeVerifyMethod;
+  card: ChallengeCard | null;
+};
+
+/** 개설 신청 결과 — 신청 직후는 늘 PENDING (app-hub 승인 대기) */
+export type ChallengeApplication = { id: string; status: string };
+
+/** 챌린지 이름 · 소개 최대 길이 (서버 30자 · 200자) */
+export const CHALLENGE_TITLE_MAX = 30;
+export const CHALLENGE_DESCRIPTION_MAX = 200;
+
+/** 대표 사진 한 장 올리기 (POST /uploads/images/challenge-cover). 가짜 서버는 uri 를 그대로 돌려줘요 */
+export function uploadChallengeCover(uri: string): Promise<string> {
+  if (apiConfig.useMock) return mock('uploadChallengeCover', () => uri);
+  return uploadImage('challenge-cover', uri);
+}
+
+const DAY_MS_LOCAL = (iso: string) => new Date(iso + 'T00:00').getTime();
+
+/** 가짜 서버: 기기 예시 store(createDaily)에 넣어요 — 예시 분류(소문자 key)가 아니면 '자유' */
+function mockCreate(body: ChallengeCreateBody): ChallengeApplication {
+  const key = body.category.toLowerCase();
+  const cat: DailyCatKey = (['habit', 'health', 'move', 'morning', 'free'] as const).find((k) => k === key) ?? 'free';
+  const D = Math.round((DAY_MS_LOCAL(body.endDate) - DAY_MS_LOCAL(body.startDate)) / DAY_MS) + 1;
+  const days = body.verifyDays.map((d) => PICK_DAYS[DAY_CODES.indexOf(d)]);
+  const made = createDaily({
+    cat,
+    name: body.title,
+    way: body.verifyMethod === 'TEXT_ONLY' ? 'cmt' : 'photo',
+    guide: body.description,
+    pw: body.card?.words ?? [],
+    pbg: body.card?.color,
+    plan: planOf(body.startDate, D, days.length > 0, days.length, days),
+    cover: body.imagePath ?? undefined,
+  });
+  return { id: made.id, status: 'PENDING' };
+}
+
+/** POST /challenges — 챌린지 열기(개설 신청). 없는 분류는 404, 지난 시작일 · 사진도 카드도 없음 · 카드 형식 오류는 400 */
+export function createChallenge(body: ChallengeCreateBody): Promise<ChallengeApplication> {
+  if (apiConfig.useMock) return mock('challengeCreate', () => mockCreate(body));
+  return http.post<ChallengeApplication>('/challenges', body);
 }

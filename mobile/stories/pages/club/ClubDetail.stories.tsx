@@ -51,7 +51,7 @@ export const Owner: Story = { parameters: route('u-own'), beforeEach: meetState(
 export const OwnerWaiting: Story = { parameters: route('u-wait'), beforeEach: meetState(() => addMyClub(myClub('u-wait', true))) };
 /** 없는 id */
 export const NotFound: Story = { parameters: route('nope') };
-/** 비회원 — 모양은 같고, 가입하기를 누르면 체험 안내로 막힌다 */
+/** 비회원 — 모양은 같고, 가입 신청하기를 누르면 체험 안내로 막힌다 */
 export const Guest: Story = { globals: { userKind: 'guest' } };
 
 /** 탭별 — 비멤버(흐린 미리보기) */

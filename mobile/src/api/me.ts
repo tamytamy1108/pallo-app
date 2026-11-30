@@ -17,9 +17,19 @@ type Opts = { signal?: AbortSignal };
  * /me 응답 — 백엔드 MobileMeResponse 그대로 (v1 · v2 같은 DTO).
  * - code: 계정명 · host: 호스트 여부 · needsOnboarding: 가입 과정을 아직 안 끝냈는지
  * - memberAccessLevel: 지점 회원 등급 → state/me 에 넣어 회원 · 비회원(state/access)을 가려요
- * 이름 · 지점 · 레벨 등 나머지 Me 값은 아직 서버에서 안 와요 (기기 값 그대로).
+ * - pro: 프로인지 (서버 판정: 리더 전용 멤버십 이용 중) → state/me 에 넣어 프로(state/access isPro)를 가려요
+ * - nickname: 공개 표시명(닉네임 · 없으면 서버가 만든 가명) · bio: 한 줄 소개(없으면 null) → state/me 의 name · bio
+ * 지점 · 레벨 등 나머지 Me 값은 아직 서버에서 안 와요 (기기 값 그대로).
  */
-export type MeResponse = { code: string; host: boolean; needsOnboarding: boolean; memberAccessLevel: Me['memberAccessLevel'] };
+export type MeResponse = {
+  code: string;
+  host: boolean;
+  needsOnboarding: boolean;
+  memberAccessLevel: Me['memberAccessLevel'];
+  pro: boolean;
+  nickname: string;
+  bio: string | null;
+};
 
 /** 3 GET /me — 로그인 상태(api/session.tsx)의 판정 근거 */
 export function fetchMe({ signal }: Opts = {}): Promise<MeResponse> {
@@ -27,7 +37,7 @@ export function fetchMe({ signal }: Opts = {}): Promise<MeResponse> {
   if (apiConfig.useMock)
     return mock('me', () => {
       const me = readMeStore();
-      return { code: me.id, host: false, needsOnboarding: !devProfile && !getOnboarding().done, memberAccessLevel: me.memberAccessLevel };
+      return { code: me.id, host: false, needsOnboarding: !devProfile && !getOnboarding().done, memberAccessLevel: me.memberAccessLevel, pro: me.pro, nickname: me.name, bio: me.bio || null };
     });
   return http.get<MeResponse>('/me', { signal });
 }
@@ -43,15 +53,18 @@ export function completeOnboarding(): Promise<void> {
   return Promise.resolve();
 }
 
-/** 4 PATCH /me — 닉네임 · 소개 · 지점 */
-export type MePatch = Partial<Pick<Me, 'name' | 'bio' | 'branch'>>;
-export function patchMe(patch: MePatch): Promise<Me> {
+/** 4 PATCH /me — 닉네임 · 한 줄 소개 (보낸 칸만 바뀌어요). 서버는 nickname 이라는 이름으로 받아요 */
+export type MePatch = Partial<Pick<Me, 'name' | 'bio'>>;
+export function patchMe(patch: MePatch): Promise<Pick<Me, 'name' | 'bio'>> {
   if (apiConfig.useMock)
     return mock('patchMe', () => {
       writeMeStore(patch);
-      return { ...readMeStore() };
+      const me = readMeStore();
+      return { name: me.name, bio: me.bio };
     });
-  return http.patch<Me>('/me', patch);
+  return http
+    .patch<MeResponse>('/me', { nickname: patch.name, bio: patch.bio })
+    .then((r) => ({ name: r.nickname, bio: r.bio ?? '' }));
 }
 
 /** 5 POST /me/auth-providers/:provider — 연결 */

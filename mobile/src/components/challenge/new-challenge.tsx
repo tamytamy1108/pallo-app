@@ -17,7 +17,6 @@ import {
   CH_PW,
   chPbgOf,
   CH_SRC,
-  createDaily,
   draftDaily,
   createExpression,
   DUR_OPTS,
@@ -32,7 +31,6 @@ import {
   WEEKDAYS,
   useChallengeState,
   XDUR_OPTS,
-  type ChCatKey,
   type Challenge,
   type ChSrcKind,
   type DailyCatKey,
@@ -40,6 +38,9 @@ import {
   type StartOpt,
 } from '@/data/challenge';
 import { haptic, sfx } from '@/lib/feedback';
+import { CHALLENGE_DESCRIPTION_MAX, CHALLENGE_TITLE_MAX, DAY_CODES, type ChallengeCreateBody } from '@/api/challenges';
+import { apiErrorMessage } from '@/api/errors';
+import { useChallengeCategories, useCreateChallenge } from '@/api/use-challenge-lounge';
 import { useSavedExpressions } from '@/state/expressions';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 import { CountStepper, MonthCalendar, PosterPicker } from '@/components/event/form-parts';
@@ -74,19 +75,49 @@ const bulletize = (t: string) =>
     .split('\n')
     .map((l) => (!l.trim() || l.startsWith('• ') ? l : `• ${l.replace(/^\s*[•·\-*]\s*/, '')}`))
     .join('\n');
-/** 만든 카드 → createDaily 값 (문구 · 카드 색) */
+/** 만든 카드 → 미리보기(draftDaily) 값 (문구 · 카드 색) */
 const cardOf = (c?: MadeCard) => ({ pw: c ? c.words.map((w) => w.trim()).filter(Boolean) : [], pbg: c?.color, pdes: c?.design });
+/** 표현 챌린지 고르기 값 (서버 분류가 아니라 앱 안에서만 — 출시 뒤에 열어요) */
+const STUDY = 'study';
+const DAILY_KEYS: readonly DailyCatKey[] = ['habit', 'health', 'move', 'morning', 'free'];
+/** 서버 분류 code → 예시 문구 · 카드 색을 고를 앱 분류 (같은 이름이 없으면 '자유') */
+const lookOf = (code: string): DailyCatKey => DAILY_KEYS.find((k) => k === code.toLowerCase()) ?? 'free';
+/** 기기 날짜 → 'YYYY-MM-DD' (UTC 로 바꾸지 않아요) */
+const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** 오늘부터 off 일 뒤 */
+const dayAfter = (off: number) => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + off);
+  return d;
+};
 /** 카드 문구 칸: 영어 대문자 · 숫자 · 몇 가지 기호만 */
 const cleanPw = (t: string) => t.toUpperCase().replace(/[^A-Z0-9 &:!'’.-]/g, '');
 
 /**
  * 챌린지 열기 시트 (프로토타입 lgMkChal · chCatUp · chSumUp · lgChalList · chDupHTML · do-chal).
+ * 일상 챌린지는 서버에 개설 신청해요(POST /challenges, 승인제) — 분류 칩은 서버 분류(GET /challenges/categories) 그대로이고,
+ * 신청되면 onCreated(id) 로 상세(승인 대기 안내가 보여요)로 가요.
  * - 일상: 이름 · 시작 · 기간 · 인증 주기(매일 / 주 몇 회 + 요일) → '인증 N번이면 완주해요' · 인증 방법 · 안내 · 카드 문구
  * - 표현: 내 표현함에서 표현 하나 고르기(찾기 · 나온 곳 칩 · 더 보기, 고친 문장은 '내 문장') · 기간 · 내가 먼저 만든 문장.
  *   기간이 남은 같은 표현 챌린지가 있으면 그 챌린지로 안내하고 [표현 챌린지 열기]는 흐려져요.
  * preset: 내 표현함에서 고른 표현 id (?expr=)
  */
-export function NewChallengeSheet({ open, onClose, onClosed, preset = [], onGoChallenge }: { open: boolean; onClose: () => void; onClosed?: () => void; preset?: string[]; onGoChallenge: (p: Challenge) => void }) {
+export function NewChallengeSheet({
+  open,
+  onClose,
+  onClosed,
+  preset = [],
+  onGoChallenge,
+  onCreated,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onClosed?: () => void;
+  preset?: string[];
+  onGoChallenge: (p: Challenge) => void;
+  onCreated: (id: string) => void;
+}) {
   const s = useChallengeState();
   const saved = useSavedExpressions();
   const hide = useBlockedNames();
@@ -100,7 +131,14 @@ export function NewChallengeSheet({ open, onClose, onClosed, preset = [], onGoCh
     });
   }, [saved]);
 
-  const [cat, setCat] = useState<ChCatKey>(CH_CATS[0].key);
+  const categories = useChallengeCategories();
+  const create = useCreateChallenge();
+  // 분류 칩: 서버 분류 그대로 (+ 표현 챌린지를 열었으면 맨 끝에 '표현')
+  const catOpts = useMemo(() => [...(categories.data ?? []).map((c) => c.code), ...(CH_CATS.some((c) => c.key === STUDY) ? [STUDY] : [])], [categories.data]);
+  const catLabel = (code: string) => (code === STUDY ? (CH_CATS.find((c) => c.key === STUDY)?.label ?? '') : (categories.data?.find((c) => c.code === code)?.label ?? code));
+  const [catPick, setCat] = useState<string | null>(null);
+  const cat = catPick ?? catOpts[0] ?? '';
+  const look = lookOf(cat);
   const [name, setName] = useState('');
   // 시작: 빠른 고르기 셋 + '날짜 고르기'(달력에서 아무 날이나)
   const [start, setStart] = useState<StartOpt | typeof PICK_DATE>('오늘');
@@ -125,9 +163,9 @@ export function NewChallengeSheet({ open, onClose, onClosed, preset = [], onGoCh
   const [xdur, setXdur] = useState(7);
   const [first, setFirst] = useState('');
 
-  const study = cat === 'study';
+  const study = cat === STUDY;
   // 카드 예시 글자 (안 적으면 이대로 올라가요)
-  const pwDef = (CH_PW[cat as DailyCatKey] || CH_PW.free).split('\n');
+  const pwDef = CH_PW[look].split('\n');
   const plan = planOf(start === PICK_DATE ? startDay || '오늘' : start, dur, weekly, n, days);
   const picked = cards.find((c) => c.id === sel) ?? null;
   const dup = picked ? findSameExpr(s, picked.p) : null;
@@ -179,11 +217,34 @@ export function NewChallengeSheet({ open, onClose, onClosed, preset = [], onGoCh
           showToast('챌린지 소개를 적어 주세요');
           return;
         }
-        const made = createDaily({ cat: cat as DailyCatKey, name: name.trim(), way: photo ? 'photo' : 'cmt', guide: guide.trim(), ...cardOf(fillWords(usedCard(card, covers.length > 0, chPbgOf(cat)), pwDef)), plan, cover: covers[0] });
-        sfx('save');
-        haptic('success');
-        onClose();
-        showToast(plan.off ? `챌린지를 열었어요 · ${plan.md}에 시작해요` : `챌린지를 열었어요 · 오늘부터 ${plan.freqT} 인증`, seeAt({ pathname: '/challenge/[id]', params: { id: made.id } }));
+        if (!cat) {
+          showToast('카테고리를 불러오는 중이에요 · 잠시 뒤 다시 눌러 주세요');
+          return;
+        }
+        if (create.isPending) return;
+        const made = fillWords(usedCard(card, covers.length > 0, chPbgOf(look)), pwDef);
+        const body: Omit<ChallengeCreateBody, 'imagePath'> = {
+          title: name.trim(),
+          category: cat,
+          description: guide.trim(),
+          startDate: isoOf(dayAfter(plan.off)),
+          endDate: isoOf(dayAfter(plan.off + plan.D - 1)),
+          verifyDays: weekly ? DAY_CODES.filter((_, i) => days.includes(PICK_DAYS[i])) : [],
+          verifyMethod: photo ? 'PHOTO_AND_TEXT' : 'TEXT_ONLY',
+          card: made ? { color: made.color, words: made.words.map((w) => w.trim()), design: made.design ?? null } : null,
+        };
+        create.mutate(
+          { body, cover: covers[0] ?? null },
+          {
+            onSuccess: (r) => {
+              sfx('save');
+              haptic('success');
+              showToast('챌린지 열기를 신청했어요 · 승인되면 라운지에 보여요');
+              onCreated(r.id);
+            },
+            onError: (e) => showToast(apiErrorMessage(e)),
+          },
+        );
         return;
       }
       if (dup) {
@@ -209,10 +270,14 @@ export function NewChallengeSheet({ open, onClose, onClosed, preset = [], onGoCh
       onClosed={onClosed}
       gap={22}
       title="챌린지 열기"
-      footer={<LgBtn label={study ? '표현 챌린지 열기' : '챌린지 열기'} onPress={submit} off={study && !!dup} height={52} fontSize={15.5} wide />}>
+      footer={<LgBtn label={study ? '표현 챌린지 열기' : create.isPending ? '신청하는 중…' : '챌린지 열기'} onPress={submit} off={(study && !!dup) || create.isPending} height={52} fontSize={15.5} wide />}>
       <View style={styles.fl}>
         <FieldLabel req>카테고리</FieldLabel>
-        <Pills options={CH_CATS.map((c) => c.key)} value={cat} onChange={setCat} label={(k) => CH_CATS.find((c) => c.key === k)?.label ?? ''} />
+        {catOpts.length ? (
+          <Pills options={catOpts} value={cat} onChange={setCat} label={catLabel} />
+        ) : (
+          <PText style={styles.wayd}>{categories.isError ? '카테고리를 불러오지 못했어요 · 잠시 뒤 다시 열어 주세요' : '카테고리를 불러오는 중이에요'}</PText>
+        )}
       </View>
 
       {study ? (
@@ -239,7 +304,7 @@ export function NewChallengeSheet({ open, onClose, onClosed, preset = [], onGoCh
         <>
           <View style={styles.fl}>
             <FieldLabel req>챌린지 이름</FieldLabel>
-            <Field value={name} onChangeText={setName} placeholder={CH_PH[cat]} accessibilityLabel="챌린지 이름" />
+            <Field value={name} onChangeText={setName} maxLength={CHALLENGE_TITLE_MAX} placeholder={CH_PH[look]} accessibilityLabel="챌린지 이름" />
           </View>
           <View style={styles.fl}>
             <FieldLabel req>시작</FieldLabel>
@@ -299,18 +364,18 @@ export function NewChallengeSheet({ open, onClose, onClosed, preset = [], onGoCh
           </View>
           <View style={styles.fl}>
             <FieldLabel req>챌린지 소개 · 한 줄에 하나씩</FieldLabel>
-            <Field multiline value={guide} onChangeText={(t) => setGuide(bulletize(t))} placeholder={CH_GD[cat as DailyCatKey]} accessibilityLabel="챌린지 소개" />
+            <Field multiline value={guide} onChangeText={(t) => setGuide(bulletize(t).slice(0, CHALLENGE_DESCRIPTION_MAX))} placeholder={CH_GD[look]} accessibilityLabel="챌린지 소개" />
           </View>
           <View style={styles.fl}>
             <FieldLabel req>대표 이미지 · 사진 또는 카드</FieldLabel>
             <PosterPicker uris={covers} onChange={setCovers} emptyLabel="사진 넣기" max={1} />
-            <CardMaker value={card} onChange={setCard} hasPhoto={covers.length > 0} defaultColor={chPbgOf(cat)} example={pwDef} square clean={cleanPw} maxLength={9} onNote="사진을 넣어도 네모 칸에는 카드가 보여요."
+            <CardMaker value={card} onChange={setCard} hasPhoto={covers.length > 0} defaultColor={chPbgOf(look)} example={pwDef} square clean={cleanPw} maxLength={9} onNote="사진을 넣어도 네모 칸에는 카드가 보여요."
               listPreview={{
                 label: '라운지에서는 이렇게 보여요 · 누르기 전 모습',
                 render: (c) => (
                   <ChLoungePreview
                     s={s}
-                    p={{ ...draftDaily({ cat: cat as DailyCatKey, name: name.trim() || '챌린지 이름', way: photo ? 'photo' : 'cmt', guide: '', ...cardOf(usedCard(card ? c : null, covers.length > 0, chPbgOf(cat))), plan, cover: covers[0] }), id: 'preview', mine: false }}
+                    p={{ ...draftDaily({ cat: look, name: name.trim() || '챌린지 이름', way: photo ? 'photo' : 'cmt', guide: '', ...cardOf(usedCard(card ? c : null, covers.length > 0, chPbgOf(look))), plan, cover: covers[0] }), id: 'preview', mine: false }}
                   />
                 ),
               }}

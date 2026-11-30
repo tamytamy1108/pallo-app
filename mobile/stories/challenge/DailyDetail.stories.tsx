@@ -68,7 +68,7 @@ export const PhotoWithGuide: Story = {
   parameters: {
     queries: seed(
       detail({
-        verifyMethod: 'PHOTO_REQUIRED',
+        verifyMethod: 'PHOTO_AND_TEXT',
         targetAudience: '영어로 하루를 돌아보고 싶은 분',
         participationCondition: '하루 한 번, 세 줄 이상',
         guideText: '일기 사진이나 메모 앱 화면을 올려 주세요',

@@ -27,6 +27,11 @@ export type Me = {
    * 회원인지(state/access userKind)는 이 값 하나로 봐요. 연동 대기 · 반려 · 체험 예약은 여기 없고 서버 요약(api/use-branch-progress)에 있어요.
    */
   memberAccessLevel: MemberAccessLevel;
+  /**
+   * 프로인지 — 서버 `GET /me` 의 pro 그대로 (백엔드가 판정: 리더 전용 멤버십을 이용 중인 멤버).
+   * 앱은 이 값으로만 프로를 가려요 (state/access isPro). 프로면 멤버십 유저(ACTIVE_MEMBER)이기도 해요.
+   */
+  pro: boolean;
   /** 관리자가 호스트 · 코호스트 뱃지를 뗐어요 (A32 · 동아리 운영은 그대로). 없으면 운영 중인 동아리에 따라 붙어요 */
   roleBadgeOff?: boolean;
   /** 꾸미기 상점 재화 */
@@ -58,6 +63,8 @@ const ME0: Me = {
   level: 'Lv.1',
   lang: 'en',
   memberAccessLevel: 'ACTIVE_MEMBER',
+  // 가짜 서버에선 프로 칸까지 모두 보이게 (진짜 서버면 /me 값으로 덮여요)
+  pro: true,
   // 처음 스파크: 아이템 하나(중간 300)엔 조금 모자라게 — 첫 출석 · 오늘 목표로 채워 사게
   sparks: 200,
   weekPoints: 0,
@@ -111,9 +118,10 @@ function seedDevSummary(who: DevPersona) {
   }
 }
 
-/** 개발용 사람마다 회원 등급 (일반 유저 · 멤버십 유저 둘뿐). 연동 대기 · 반려 · 체험은 가짜 서버 요약 쪽 (seedDevSummary) */
-function devMe(who: DevPersona): Pick<Me, 'memberAccessLevel'> {
-  return { memberAccessLevel: who === 'linked' ? 'ACTIVE_MEMBER' : 'UNREGISTERED' };
+/** 개발용 사람마다 회원 등급 · 프로 (연동된 사람 = 프로까지 모두 보이게). 연동 대기 · 반려 · 체험은 가짜 서버 요약 쪽 (seedDevSummary) */
+function devMe(who: DevPersona): Pick<Me, 'memberAccessLevel' | 'pro'> {
+  const linked = who === 'linked';
+  return { memberAccessLevel: linked ? 'ACTIVE_MEMBER' : 'UNREGISTERED', pro: linked };
 }
 
 /** 등록된 지점 이름들 (지금은 내 지점 하나) */

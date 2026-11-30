@@ -1,7 +1,8 @@
 import type { Decorator } from '@storybook/react-native-web-vite';
 import { StyleSheet, View } from 'react-native';
 
-import { popupsQuery } from '@/api/queries';
+import type { TodayCourse, TodayCourses } from '@/api/home';
+import { popupsQuery, todayCoursesQuery } from '@/api/queries';
 import { setClockOffset } from '@/components/home/attendance';
 import { applyDevParams } from '@/components/home/dev';
 import { PText } from '@/components/ui/text';
@@ -84,3 +85,36 @@ const styles = StyleSheet.create({
   note: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: Colors.line },
   behind: { flex: 1, padding: 20 },
 });
+
+/** 오늘 스터디 응답 한 수업 (스토리용) — 기본: 20:00 영어 · 멤버 · 아직 안 열림 */
+export function todayCourse(over: Partial<TodayCourse> = {}): TodayCourse {
+  const id = over.courseId ?? `story-${over.time ?? '20:00'}`;
+  const status = over.status ?? 'SCHEDULED';
+  return {
+    courseId: id,
+    sessionId: status === 'SCHEDULED' ? null : `${id}-session`,
+    branchCode: 'GN1',
+    branchName: '강남점',
+    title: '',
+    languageCode: 'en',
+    languageLabel: '영어',
+    days: ['MONDAY', 'WEDNESDAY'],
+    time: '20:00',
+    endTime: '21:50',
+    scheduledAt: `2026-01-05T${over.time ?? '20:00'}:00`,
+    role: 'MEMBER',
+    preChecked: false,
+    checkedIn: false,
+    ...over,
+    status,
+  };
+}
+
+/**
+ * 홈 오늘 스터디 쿼리 값 — 서버 GET /me/courses/today 가 주는 모양. 기본은 오늘 두 수업:
+ * 18:00(리더로 담당) · 20:00(멤버로 참여, `main` 으로 상태를 바꿔요).
+ */
+export const todayQuery = (main: Partial<TodayCourse> = {}, courses?: TodayCourse[]) =>
+  [todayCoursesQuery().queryKey, { date: '2026-01-05', courses: courses ?? [todayCourse({ time: '18:00', endTime: '19:50', role: 'LEADER', title: '저녁 리딩', status: main.status === 'SCHEDULED' || !main.status ? 'SCHEDULED' : 'ENDED' }), todayCourse(main)] } satisfies TodayCourses] as const;
+/** 오늘 수업 없음 */
+export const TODAY_NONE = todayQuery({}, []);

@@ -17,15 +17,17 @@ import { sfx } from '@/lib/feedback';
 import { snoozeInvite } from '@/state/invite-prompt';
 import { useMe } from '@/state/me';
 
-import { summary } from './attendance';
+import type { TodayCourse } from '@/api/home';
+
+import { courseName } from './attendance';
 import { CHECK_PATH, LineIcon } from './icons';
 
 /**
  * '함께 가자고 할까요?' (사전 출석이 끝나면 · docs/pages/01-home.md 함께 가자).
  * 내가 팔로우한 멤버 목록(얼굴 · 이름 · 지점)에서 여러 명 고르기 + 모두 선택 → [n명에게 보내기] · [다음에].
- * 아래 '2주간 보지 않기'를 누르면 14일 동안 안 떠요 (state/invite-prompt). 맞는 API: 추가 제안 POST /sessions/:id/invites.
+ * 아래 '2주간 보지 않기'를 누르면 14일 동안 안 떠요 (state/invite-prompt). 맞는 API: 추가 제안 POST /me/courses/:id/invites (백엔드 아직 없음).
  */
-export function InviteSheet({ at, onClose }: { at: { slot: number; lang: number } | null; onClose: () => void }) {
+export function InviteSheet({ at, onClose }: { at: { course: TodayCourse; date: string } | null; onClose: () => void }) {
   const me = useMe();
   const people = followLists(me.name, me, me.following).fing;
   const [picked, setPicked] = useState<Record<string, boolean>>({});
@@ -59,11 +61,11 @@ export function InviteSheet({ at, onClose }: { at: { slot: number; lang: number 
       footer={
         <>
           <Button label="다음에" variant="secondary" wide onPress={onClose} />
-          <Button label={names.length ? `${names.length}명에게 보내기` : '멤버를 골라요'} wide disabled={!names.length || send.isPending} onPress={() => at && send.mutate({ slot: at.slot, lang: at.lang, names })} />
+          <Button label={names.length ? `${names.length}명에게 보내기` : '멤버를 골라요'} wide disabled={!names.length || send.isPending} onPress={() => at && send.mutate({ courseId: at.course.courseId, date: at.date, names })} />
         </>
       }>
       <PText style={styles.sub} color={Colors.inkSub}>
-        {at ? `${summary(at.slot, at.lang)} 세션에 간다고 팔로우한 멤버에게 알려요.` : ''}
+        {at ? `${courseName(at.course)} 세션에 간다고 팔로우한 멤버에게 알려요.` : ''}
       </PText>
 
       <View style={styles.card}>

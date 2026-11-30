@@ -10,7 +10,7 @@ import { toSituationMaps, type MapRow } from '@/data/maps';
 import { fetchSignupOptions } from './auth';
 import type { PageParams } from './client';
 import { fetchBasicLesson, fetchBookShelf, fetchJaLesson, fetchPatternLesson, fetchSceneContent, fetchSituationMaps, fetchUnit34, lessonContentId } from './learn';
-import { fetchLaunchPopups, fetchLoungeHighlights, fetchNotice, fetchNotices, fetchTodaySessions, fetchUnreadNotificationCount } from './home';
+import { fetchLaunchPopups, fetchLoungeHighlights, fetchNotice, fetchNotices, fetchTodayCourses, fetchUnreadNotificationCount } from './home';
 import { fetchMyAvatar } from './avatar';
 import { fetchMyBadges, fetchUnseenBadges } from './badges';
 import { fetchMe } from './me';
@@ -29,9 +29,9 @@ import { fetchReportReasons } from './reports';
 import { fetchEventCategories, fetchMyEventProposals } from './event-proposals';
 import { fetchEvent, fetchEventMembers, fetchEvents, fetchPastEvents, type EventListParams } from './events';
 import { fetchClubDetail, fetchHangoutDetail, fetchHangoutJoinRequests, fetchMeetLounge, type MeetLoungeParams } from './meet-lounge';
-import { fetchClubJoinRequests } from './club-members';
 import { fetchLoungeUnreadCounts, type LoungeUnreadCounts, type LoungeUnreadSince } from './lounge';
 import { fetchMyTrialApplications } from './trial-applications';
+import { fetchNotificationSettings } from './notification-settings';
 import { fetchAssetCatalog, fetchBranchOptions, fetchBranchPublicGuide, fetchOnboardingInfo, fetchTrialSlots, roundLatLng, type LatLng } from './onboarding';
 
 export const queryKeys = {
@@ -51,6 +51,8 @@ export const queryKeys = {
   branchRanking: (period: RankingPeriod) => ['ranking', 'branches', period] as const,
   /** 내 캐릭터 — 저장한 모습 · 가진 것 (api/use-my-avatar 가 state/avatar 에 넣어요) */
   myAvatar: ['me', 'avatar'] as const,
+  /** 내 알림 설정 (설정 › 알림 · 안전) */
+  notificationSettings: ['me', 'notification-settings'] as const,
   /** 마이 › 내 활동 목록 (내 모임 · 찜한 모임 · 찜한 챌린지 · 내 표현함) */
   myMeets: (box: MyMeetBox) => ['me', 'meets', box] as const,
   savedChallenges: ['me', 'saved-challenges'] as const,
@@ -68,7 +70,7 @@ export const queryKeys = {
   trialSlots: (branchCode: string) => ['trial-slots', branchCode] as const,
   branchPublicGuide: (branchCode: string) => ['branch-public-guide', branchCode] as const,
   assetCatalog: ['asset-catalog'] as const,
-  sessionsToday: ['sessions', 'today'] as const,
+  todayCourses: ['me', 'courses', 'today'] as const,
   unreadNotifications: ['me', 'notifications', 'unread-count'] as const,
   /** 알림함 목록 — 읽음 뒤 'list' 아래(모든 탭)를 통째로 다시 받아요 */
   notificationsAll: ['me', 'notifications', 'list'] as const,
@@ -125,7 +127,6 @@ export const queryKeys = {
   hangoutJoinRequests: (id: string) => ['hangouts', id, 'join-requests'] as const,
   /** 동아리 상세 첫머리 */
   clubDetail: (id: string) => ['clubs', id] as const,
-  clubJoinRequests: (id: string) => ['clubs', id, 'join-requests'] as const,
   situationMaps: ['library', 'maps'] as const,
   bookShelf: ['library', 'books'] as const,
   lesson: (id: string) => ['lessons', id] as const,
@@ -164,6 +165,9 @@ export const branchRankingQuery = (period: RankingPeriod) =>
 export const memberProfileQuery = (code: string) => queryOptions({ queryKey: queryKeys.memberProfile(code), queryFn: ({ signal }) => fetchMemberProfile(code, { signal }) });
 /** 34 GET /me/avatar — 내 캐릭터 (api/use-my-avatar) */
 export const myAvatarQuery = () => queryOptions({ queryKey: queryKeys.myAvatar, queryFn: ({ signal }) => fetchMyAvatar({ signal }) });
+/** GET /me/notification-settings — 설정 화면을 열 때마다 새로 받아요 (다른 기기에서 바꿨을 수 있어요) */
+export const notificationSettingsQuery = () =>
+  queryOptions({ queryKey: queryKeys.notificationSettings, queryFn: ({ signal }) => fetchNotificationSettings({ signal }), staleTime: 0 });
 /** 마이 › 내 모임 · 찜한 모임 (api/my-activity) */
 export const myMeetsQuery = (box: MyMeetBox) => queryOptions({ queryKey: queryKeys.myMeets(box), queryFn: ({ signal }) => fetchMyMeets(box, { signal }) });
 /** GET /challenges/lounge — 라운지 챌린지 탭 (api/challenges.ts) */
@@ -177,8 +181,6 @@ export const hangoutDetailQuery = (id: string) => queryOptions({ queryKey: query
 export const hangoutJoinRequestsQuery = (id: string) => queryOptions({ queryKey: queryKeys.hangoutJoinRequests(id), queryFn: ({ signal }) => fetchHangoutJoinRequests(id, { signal }) });
 /** GET /clubs/{id} — 동아리 상세 첫머리 */
 export const clubDetailQuery = (id: string) => queryOptions({ queryKey: queryKeys.clubDetail(id), queryFn: ({ signal }) => fetchClubDetail(id, { signal }) });
-/** GET /app/api/v1/clubs/{id}/join-requests — 호스트만 */
-export const clubJoinRequestsQuery = (id: string) => queryOptions({ queryKey: queryKeys.clubJoinRequests(id), queryFn: ({ signal }) => fetchClubJoinRequests(id, { signal }) });
 /** GET /challenges/categories — 챌린지 분류 칩 (자주 안 바뀌어요) */
 export const challengeCategoriesQuery = () =>
   queryOptions({ queryKey: queryKeys.challengeCategories, queryFn: ({ signal }) => fetchChallengeCategories({ signal }), staleTime: CONTENT_STALE_MS });
@@ -228,8 +230,8 @@ export const assetCatalogQuery = () => queryOptions({ queryKey: queryKeys.assetC
 export const branchGuidesQuery = () =>
   queryOptions({ queryKey: queryKeys.branchGuides, queryFn: ({ signal }) => fetchBranchGuides({ signal }), staleTime: CONTENT_STALE_MS });
 
-/** 8 /me/sessions/today */
-export const sessionsTodayQuery = () => queryOptions({ queryKey: queryKeys.sessionsToday, queryFn: ({ signal }) => fetchTodaySessions({ signal }) });
+/** GET /me/courses/today — 오늘 내 수업 (멤버 참여 · 리더 담당, api/use-today-courses.ts) */
+export const todayCoursesQuery = () => queryOptions({ queryKey: queryKeys.todayCourses, queryFn: ({ signal }) => fetchTodayCourses({ signal }) });
 
 
 /** 안 읽은 알림을 다시 세는 주기 (1분) */

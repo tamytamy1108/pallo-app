@@ -5,7 +5,16 @@
  */
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
-import { joinChallenge, setChallengeSaved, type ChallengeDetailScreen, type ChallengeLounge, type ChallengeSummary } from './challenges';
+import {
+  createChallenge,
+  joinChallenge,
+  setChallengeSaved,
+  uploadChallengeCover,
+  type ChallengeCreateBody,
+  type ChallengeDetailScreen,
+  type ChallengeLounge,
+  type ChallengeSummary,
+} from './challenges';
 import { challengeCategoriesQuery, challengeLoungeQuery, queryKeys } from './queries';
 
 /** category: 분류 코드 (CHALLENGE_CATEGORY 마스터데이터) · null 이면 전 분류 */
@@ -64,5 +73,20 @@ export function useSetChallengeSaved() {
         queryClient.invalidateQueries({ queryKey: queryKeys.savedChallenges }),
         queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
       ]),
+  });
+}
+
+/**
+ * 챌린지 열기(개설 신청) — cover 는 기기 uri(있으면 먼저 올려 서버 path 로 바꿔 보내요). 승인 대기로 만들어져 라운지에는
+ * 승인 뒤에 보이지만, 목록 · 마이 숫자가 맞도록 챌린지 캐시를 다시 받아요.
+ */
+export function useCreateChallenge() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ body, cover }: { body: Omit<ChallengeCreateBody, 'imagePath'>; cover: string | null }) => {
+      const imagePath = cover ? await uploadChallengeCover(cover) : null;
+      return createChallenge({ ...body, imagePath });
+    },
+    onSuccess: () => refetchAfterChange(queryClient),
   });
 }

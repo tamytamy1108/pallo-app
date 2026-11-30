@@ -8,10 +8,12 @@ import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { ATTEND_POINTS, LANGS, SLOTS, type MyTeamToday } from '@/data/home';
+import type { TodayCourse } from '@/api/home';
+import { useTodayCourses } from '@/api/use-today-courses';
+import { ATTEND_POINTS, LANGS } from '@/data/home';
 import { haptic, sfx } from '@/lib/feedback';
 
-import { firstTeam, minuteOf, myTeams, nowDate, openTeamAt, slotSelectable, summary, teamName, teamSelectable, teamSub, useAttend, type SheetMode } from './attendance';
+import { courseName, courseSelectable, courseSub, firstCourse, nowDate, type SheetMode } from './attendance';
 import { HomeSheet, SheetClose } from './home-sheet';
 import { CHECK_PATH, QR_PATH } from './icons';
 import { Hard, SumRow, WideButton } from './parts';
@@ -19,28 +21,31 @@ import { Hard, SumRow, WideButton } from './parts';
 /**
  * 출석 시트 (프로토타입 #sheet · #sheetForm · #sheetDone · renderSheet · openSheet).
  * 사전 출석(rsvp) · 출석(checkin) 두 모드를 같은 시트로 쓰고, 출석이 끝나면 같은 자리에서 출석 완료(done)를 보여 줘요.
- * 내 팀이 다 보이고, 전산에서 오늘 수업을 연 팀만 누를 수 있어요. 누를 수 있는 첫 팀이 미리 골라져요 (사전 출석한 팀이 있으면 그 팀).
+ * 오늘 내 수업(GET /me/courses/today)이 다 보이고, 지금 모드로 누를 수 있는 수업만 골라요. 누를 수 있는 첫 수업이 미리 골라져요
+ * (사전 출석 모드는 이미 알린 수업 — 그 수업으로 확인하면 사전 출석 취소).
  */
 export type AttendSheetMode = SheetMode | 'done';
+
+/** 출석 완료 화면에 보일 것 */
+export type AttendDone = { name: string; week: number; points: number };
 
 export function AttendSheet({
   mode,
   preset,
+  done,
   onClose,
   onConfirm,
 }: {
   mode: AttendSheetMode | null;
-  /** 미리 고를 시간 · 언어 (알림 '같이 갈래요?'로 열 때 · 사전 출석만) */
-  preset?: { slot: number; lang: number } | null;
+  /** 미리 고를 수업 courseId (알림 '같이 갈래요?'로 열 때 · 사전 출석만) */
+  preset?: string | null;
+  done?: AttendDone | null;
   onClose: () => void;
-  /** 사전 출석: 참석 알리기 · 출석: QR 스캐너 열기 */
-  onConfirm: (mode: SheetMode, slot: number, lang: number) => void;
+  /** 사전 출석: 참석 알리기 · 취소 / 출석: QR 스캐너 열기 */
+  onConfirm: (mode: SheetMode, course: TodayCourse) => void;
 }) {
-  const a = useAttend();
-  // 시트를 열 때마다 처음 값으로 (프로토타입 openSheet · 지금은 내 팀 중에서)
-  const [slot, setSlot] = useState(a.slot);
-  const [lang, setLang] = useState<number | null>(null);
-  const [m, setM] = useState(() => minuteOf(nowDate()));
+  const { courses } = useTodayCourses();
+  const [picked, setPicked] = useState<string | null>(null);
   const [shown, setShown] = useState<AttendSheetMode>(mode ?? 'rsvp');
   const [seen, setSeen] = useState<AttendSheetMode | null>(null);
 
@@ -49,83 +54,56 @@ export function AttendSheet({
     setSeen(mode);
     if (mode) {
       setShown(mode);
-      if (mode !== 'done') {
-        const now = minuteOf(nowDate());
-        const f = firstTeam(a.slot, a.lang, mode, now);
-        setM(now);
-        setSlot(f ? f.slot : a.slot);
-        setLang(f ? f.lang : null);
-        if (preset && mode === 'rsvp' && openTeamAt(preset.slot, preset.lang)) {
-          setSlot(preset.slot);
-          setLang(preset.lang);
-        }
-      }
+      if (mode !== 'done') setPicked(firstCourse(courses, mode, mode === 'rsvp' ? preset : null)?.courseId ?? null);
     }
   }
+  const course = courses.find((c) => c.courseId === picked) ?? null;
 
   return (
     <HomeSheet open={!!mode} onClose={onClose} label={shown === 'done' ? '출석 완료' : shown === 'checkin' ? '출석체크' : '사전 출석체크'}>
       {shown === 'done' ? (
-        <DoneView summaryText={summary(a.slot, a.lang)} week={a.week} onClose={onClose} />
+        <DoneView done={done ?? null} onClose={onClose} />
       ) : (
         <FormView
           mode={shown}
-          m={m}
-          slot={slot}
-          lang={lang}
-          rsvpd={a.rsvp === 'yes'}
-          onPick={(sl, lg) => {
-            setSlot(sl);
-            setLang(lg);
-          }}
+          courses={courses}
+          course={course}
+          onPick={(c) => setPicked(c.courseId)}
           onClose={onClose}
-          onConfirm={() => lang !== null && openTeamAt(slot, lang) && onConfirm(shown, slot, lang)}
+          onConfirm={() => course && courseSelectable(course, shown) && onConfirm(shown, course)}
         />
       )}
     </HomeSheet>
   );
 }
 
-/* ───────── 내 팀 고르기 (등록된 팀만) ───────── */
+/* ───────── 오늘 내 수업 고르기 ───────── */
 
-/** 오늘 열린 수업 먼저 (시간순 · 같은 시간이면 언어순) → 오늘 수업 없는 팀 */
-const startOf = (t: MyTeamToday) => (t.slot === null ? Infinity : SLOTS[t.slot].start);
-const sortTeams = (ts: MyTeamToday[]) => ts.sort((p, q) => startOf(p) - startOf(q) || p.lang - q.lang);
+const langOf = (c: TodayCourse) => LANGS.find((l) => l.key === c.languageCode.toLowerCase() || l.ko === c.languageLabel) ?? null;
 
 function FormView({
   mode,
-  m,
-  slot,
-  lang,
-  rsvpd,
+  courses,
+  course,
   onPick,
   onClose,
   onConfirm,
 }: {
   mode: SheetMode;
-  m: number;
-  slot: number;
-  lang: number | null;
-  rsvpd: boolean;
-  /** 팀 고르기 (시간대 · 언어) */
-  onPick: (slot: number, lang: number) => void;
+  courses: TodayCourse[];
+  course: TodayCourse | null;
+  onPick: (c: TodayCourse) => void;
   onClose: () => void;
   onConfirm: () => void;
 }) {
   const checkin = mode === 'checkin';
-  const ready = lang !== null && !!openTeamAt(slot, lang) && slotSelectable(slot, mode, m);
-  const teams = sortTeams(myTeams());
-  const none = teams.length === 0;
-  const closed = !none && !teams.some((t) => t.slot !== null);
-  const sum = ready ? summary(slot, lang) : '팀 선택 전';
-  const sub = none
-    ? '등록된 팀이 없어요'
-    : closed
-      ? '오늘 열린 수업이 없어요'
-      : checkin
-      ? rsvpd && ready ? '미리 알린 팀으로 골라뒀어요 · 맞는지 확인해요' : '오늘 출석할 내 팀을 골라요'
-      : '오늘 들을 내 팀을 골라요';
-  const btn = none ? '등록된 팀이 없어요' : closed ? '오늘 열린 수업이 없어요' : !ready ? '팀을 골라주세요' : checkin ? `${summary(slot, lang)} QR 찍고 출석` : `${summary(slot, lang)} 참석 알리기`;
+  const ready = !!course && courseSelectable(course, mode);
+  const none = courses.length === 0;
+  const name = course ? courseName(course) : '';
+  const cancel = ready && !checkin && !!course?.preChecked;
+  const sum = ready ? name : '수업 선택 전';
+  const sub = none ? '오늘 수업이 없어요' : checkin ? (ready && course?.preChecked ? '미리 알린 수업으로 골라뒀어요 · 맞는지 확인해요' : '오늘 출석할 수업을 골라요') : '오늘 들을 수업을 골라요';
+  const btn = none ? '오늘 수업이 없어요' : !ready ? '수업을 골라주세요' : checkin ? `${name} QR 찍고 출석` : cancel ? `${name} 참석 취소` : `${name} 참석 알리기`;
 
   return (
     <View style={styles.form}>
@@ -143,38 +121,37 @@ function FormView({
 
       {!none && (
         <>
-          <PText style={styles.label}>① 내 팀</PText>
-          <View style={styles.teams} accessibilityRole="radiogroup" accessibilityLabel="내 팀">
-            {teams.map((t) => {
-              const l = LANGS[t.lang];
-              const can = teamSelectable(t, mode, m);
-              const on = t.slot === slot && t.lang === lang;
+          <PText style={styles.label}>① 오늘 내 수업</PText>
+          <View style={styles.teams} accessibilityRole="radiogroup" accessibilityLabel="오늘 내 수업">
+            {courses.map((c) => {
+              const l = langOf(c);
+              const can = courseSelectable(c, mode);
+              const on = c.courseId === course?.courseId;
               const ink = can ? Colors.ink : '#8C8597';
-              const name = teamName(t);
-              const status = teamSub(t, mode, m);
+              const label = courseName(c);
+              const status = `${c.branchName} · ${courseSub(c, mode)}`;
               return (
                 <Pressable
-                  key={`${t.no}-${t.lang}-${t.when}`}
+                  key={c.courseId}
                   disabled={!can}
                   onPress={() => {
-                    if (t.slot === null) return;
                     sfx('tap');
-                    onPick(t.slot, t.lang);
+                    onPick(c);
                   }}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on, disabled: !can }}
-                  accessibilityLabel={`${name} ${status}`}>
+                  accessibilityLabel={`${label} ${status}`}>
                   <Hard x={on || !can ? 0 : 3} y={on || !can ? 0 : 3} radius={18} color={on || !can ? 'transparent' : Colors.ink}>
                     <View style={StyleSheet.flatten([styles.team, on && styles.timeOn, !can && styles.timeOff])}>
                       {!can && <Stripes />}
-                      <View style={StyleSheet.flatten([styles.glyph, { backgroundColor: can ? l.color : '#E4DED2' }, !can && styles.glyphOff])}>
-                        <PText style={styles.glyphText} color={can ? l.ink : '#8C8597'}>
-                          {l.g}
+                      <View style={StyleSheet.flatten([styles.glyph, { backgroundColor: can ? (l?.color ?? Colors.white) : '#E4DED2' }, !can && styles.glyphOff])}>
+                        <PText style={styles.glyphText} color={can ? (l?.ink ?? Colors.ink) : '#8C8597'}>
+                          {l?.g ?? c.languageLabel.slice(0, 1)}
                         </PText>
                       </View>
                       <View style={styles.teamText}>
                         <PText style={styles.teamName} color={ink} numberOfLines={1}>
-                          {name}
+                          {label}
                         </PText>
                         <PText style={styles.timeSub} color={ink}>
                           {status}
@@ -194,7 +171,7 @@ function FormView({
         </>
       )}
 
-      <SumRow label={checkin ? '② 입구 QR 찍기' : '도착하면 QR만 찍으면 돼요'} value={sum} />
+      <SumRow label={checkin ? '② 테이블 QR 찍기' : '도착하면 QR만 찍으면 돼요'} value={sum} />
       <WideButton label={btn} icon={checkin ? QR_PATH : CHECK_PATH} disabled={!ready} onPress={onConfirm} style={styles.go} />
     </View>
   );
@@ -236,7 +213,7 @@ const once = css.create({
   hop: { animationName: jumpIn, animationDuration: '800ms', animationDelay: '450ms', animationTimingFunction: SPRING_CSS, animationFillMode: 'both' },
 });
 
-function DoneView({ summaryText, week, onClose }: { summaryText: string; week: number; onClose: () => void }) {
+function DoneView({ done, onClose }: { done: AttendDone | null; onClose: () => void }) {
   const still = useReducedMotion();
   const d = nowDate();
   const date = `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')}`;
@@ -264,7 +241,7 @@ function DoneView({ summaryText, week, onClose }: { summaryText: string; week: n
         </Animated.View>
       </View>
       <PText style={styles.doneTitle}>출석 완료!</PText>
-      <PText style={styles.doneInfo}>{summaryText} 스터디</PText>
+      {!!done && <PText style={styles.doneInfo}>{done.name} 스터디</PText>}
       <PText style={styles.doneMsg} color={Colors.inkSub}>
         오늘도 와줘서 반가워요. 즐겁게 말하고 와요!
       </PText>
@@ -272,14 +249,14 @@ function DoneView({ summaryText, week, onClose }: { summaryText: string; week: n
         <PText style={styles.rewardText}>
           출석 포인트{' '}
           <PText style={styles.rewardNum} color={Colors.purple}>
-            +{ATTEND_POINTS}P
+            +{done?.points ?? ATTEND_POINTS}P
           </PText>
         </PText>
         <View style={styles.rewardLine} />
         <PText style={styles.rewardText}>
           이번 주{' '}
           <PText style={styles.rewardNum} color={Colors.purple}>
-            {week}
+            {done?.week ?? 1}
           </PText>
           번째 출석
         </PText>

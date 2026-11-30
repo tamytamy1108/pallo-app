@@ -284,3 +284,9 @@ export function fetchEventMembers(id: string, { signal }: Opts = {}): Promise<Ev
 export function mockJoinedEvents(): ServerEvent[] {
   return [...mockEvents.filter((e) => e.mine), ...mockEvents.filter((e) => e.applied && !e.mine)].map((e) => ({ ...e }));
 }
+
+/** 가짜 서버: 이벤트 하나 (없으면 undefined) — 찜한 모임 목록이 인원 · 내 신청 여부를 가짜 서버 값으로 쓰게 */
+export function mockEventById(id: string): ServerEvent | undefined {
+  const e = mockEvents.find((r) => r.id === id);
+  return e ? { ...e } : undefined;
+}

@@ -4,16 +4,16 @@ import { apiErrorMessage } from '@/api/errors';
 import { useMeetSave } from '@/api/use-my-activity';
 import type { HangoutDetail } from '@/api/meet-lounge';
 import { meetOfDetail } from '@/api/meet-lounge';
+import { useSetVacancyAlert, useVacancyAlert } from '@/api/use-hangout-extras';
 import { useApproveHangoutJoin, useCloseHangoutRecruit, useHangoutJoinRequests, useJoinHangout, useLeaveHangout, useRejectHangoutJoin } from '@/api/use-meet-lounge';
-import { CommentsSheet, type Comment } from '@/components/common/comments-sheet';
 import { guardMember } from '@/components/common/trial-guide';
 import { DetailFrame } from '@/components/meet/detail/detail-frame';
+import { HangoutReviewsSheet } from '@/components/meet/detail/hangout-reviews-sheet';
 import { CopyBtn, Desc, DSec, HostRow, InfoRow, InfoRows, infoStyles, JoinRequestSection, MainBtn, MemberSection, SafetyNote, SaveBtn } from '@/components/meet/detail/detail-parts';
 import { RejectSheet } from '@/components/meet/detail/reject-sheet';
 import { AskSheet, JoinSheet } from '@/components/meet/detail/sheets';
 import { Bolt } from '@/components/meet/icons';
 import { askClosed, deadlineText, meetStart } from '@/components/meet/join-rules';
-import { toggleIn, useMeetStore } from '@/components/meet/meet-store';
 import type { Member } from '@/components/meet/model';
 import { CapBar } from '@/components/meet/parts';
 import { PText } from '@/components/ui/text';
@@ -30,19 +30,17 @@ const MEMBER_COLORS = [C.sky, C.pk, '#CDEBD0', C.lsky];
 /**
  * 서버 번개 상세 (GET /hangouts/{id}) — 기기 번개 상세(app/(app)/meet/[id])와 같은 모양.
  * 참여 상태 · 신청 기한 · 거절 사유 · 다시 신청 가능 · 멤버 · 모집 닫힘은 서버 값 그대로.
- * 참여 신청 · 취소 · (호스트) 수락 · 거절 · 모집 닫기 · 찜은 서버로 보내요. 빈자리 알림 · 후기는 아직 기기 예시예요.
+ * 참여 신청 · 취소 · (호스트) 수락 · 거절 · 모집 닫기 · 찜 · 빈자리 알림 · 후기 모두 서버로 보내요 (빈자리 알림 · 후기는 api/use-hangout-extras).
  */
 export function HangoutDetailView({ d }: { d: HangoutDetail }) {
   const m = meetOfDetail(d);
   const me = useMe();
   // 찜 · 찜 취소는 서버로 (PUT · DELETE /hangouts/{id}/save — api/use-my-activity)
   const heart = useMeetSave('HANGOUT', d.id, true);
-  const vac = useMeetStore((s) => !!s.vac[d.id]);
   const [join, setJoin] = useState(false);
   const [cancel, setCancel] = useState(false);
   const [closeAsk, setCloseAsk] = useState(false);
   const [reviews, setReviews] = useState(false);
-  const [cmts, setCmts] = useState<Comment[]>([]);
   const [rejectFor, setRejectFor] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
 
@@ -59,6 +57,11 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
   const askShut = askClosed(meetStart(m), now);
   const deadline = d.viewerRequestExpiresAt ? new Date(d.viewerRequestExpiresAt).getTime() : null;
   const dd = dday(m);
+  // 빈자리 알림은 꽉 찼고 아직 신청을 받는 번개에서만 — 모집 닫힘 · 더 신청할 수 없음 · 시작 3시간 전부터는 서버도 409
+  const vacOpen = full && !closed && d.viewerCanReapply && !askShut && !past;
+  const vacQ = useVacancyAlert(d.id, vacOpen);
+  const vac = vacQ.on;
+  const vacM = useSetVacancyAlert(d.id);
 
   const reqQ = useHangoutJoinRequests(d.id, mine && !past);
   const reqRows = reqQ.data ?? [];
@@ -77,14 +80,14 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
     <MainBtn label="후기 보기" variant="wh" onPress={() => setReviews(true)} />
   ) : mine ? (
     <MainBtn label={closed ? '모집 닫음' : '모집 닫기'} variant={closed ? 'off' : 'wh'} grow={false} onPress={() => !closed && setCloseAsk(true)} />
-  ) : full ? (
+  ) : vacOpen ? (
     <MainBtn
       label={vac ? '알림 받는 중' : '빈자리 알림 받기'}
       variant={vac ? 'on' : 'wh'}
       onPress={() =>
         guardMember(() => {
-          toggleIn('vac', d.id);
-          showToast(vac ? '빈자리 알림을 껐어요' : '자리가 나면 바로 알려 드릴게요');
+          if (!vacQ.ready || vacM.isPending) return;
+          vacM.mutate(!vac, { onSuccess: (r) => showToast(r.on ? '자리가 나면 바로 알려 드릴게요' : '빈자리 알림을 껐어요'), onError: fail });
         }, '빈자리 알림을 받으려면')
       }
     />
@@ -223,12 +226,7 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
           closeM.mutate(undefined, { onSuccess: () => showToast('모집을 닫았어요 · 지도에서 빠져요'), onError: fail });
         }}
       />
-      <CommentsSheet
-        open={reviews}
-        onClose={() => setReviews(false)}
-        comments={cmts}
-        onSend={(t) => guardMember(() => setCmts((L) => [...L, { id: 'me' + Date.now(), author: me.name, text: t, time: '방금', mine: true }]), '댓글을 달려면')}
-      />
+      <HangoutReviewsSheet open={reviews} hangoutId={d.id} canWrite={past && (mine || joined)} onClose={() => setReviews(false)} />
     </>
   );
 }

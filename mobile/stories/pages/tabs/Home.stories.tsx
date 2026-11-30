@@ -3,10 +3,9 @@ import { userEvent, within } from 'storybook/test';
 
 import { popupsQuery } from '@/api/queries';
 import HomeScreen from '@/app/(app)/(tabs)/home';
-import { sendAttendance, sendRsvp } from '@/components/home/attendance';
 import { applyDevMe } from '@/components/home/dev';
 import { markAllNotiRead } from '@/components/home/noti-state';
-import { LAUNCH_POPUPS, MY_LANG, MY_SLOT } from '@/data/home';
+import { LAUNCH_POPUPS } from '@/data/home';
 import { receiveLinkResult } from '@/state/link-events';
 import { updateMe } from '@/state/me';
 import { markDone } from '@/state/progress';
@@ -14,7 +13,7 @@ import { recordToday } from '@/state/today-goal';
 
 import { trialSummaryIn } from '../../../.storybook/user-kinds';
 import { LOADING_FOREVER } from '../../_support/api';
-import { homeDevice, NO_POPUPS, unitStepKeys } from '../../home/_home';
+import { homeDevice, NO_POPUPS, todayQuery, unitStepKeys } from '../../home/_home';
 
 /**
  * 홈 탭 (/) — 로고 · 알림 종 → 인사 → 공지 띠 → 오늘 스터디 카드 → 스터디 맵 → 라운지 미리보기.
@@ -24,7 +23,7 @@ import { homeDevice, NO_POPUPS, unitStepKeys } from '../../home/_home';
 const meta = {
   title: 'Pages/Tabs/Home',
   component: HomeScreen,
-  parameters: { route: { pathname: '/' }, queries: [NO_POPUPS] },
+  parameters: { route: { pathname: '/' }, queries: [NO_POPUPS, todayQuery()] },
   globals: { userKind: 'member' },
   beforeEach: homeDevice(),
 } satisfies Meta<typeof HomeScreen>;
@@ -37,16 +36,15 @@ export const Default: Story = {};
 /** 알림 모두 읽음 — 종 점 없음 */
 export const AllRead: Story = { beforeEach: homeDevice({}, () => markAllNotiRead()) };
 /** 회원 · 사전 출석함 */
-export const MemberRsvp: Story = { beforeEach: homeDevice({}, () => void sendRsvp(MY_SLOT, MY_LANG)) };
-/** 회원 · 19:45 QR 창 열림 — ACTION! */
-export const MemberAction: Story = { beforeEach: homeDevice({ time: '19:45' }) };
-/** 회원 · 출석 완료 (시작 전) */
-export const MemberEntered: Story = { beforeEach: homeDevice({ time: '19:45' }, () => void sendAttendance(MY_SLOT, MY_LANG, 'story')) };
+export const MemberRsvp: Story = { parameters: { queries: [NO_POPUPS, todayQuery({ preChecked: true })] } };
+/** 회원 · 20:05 회차 열림 — ACTION! */
+export const MemberAction: Story = { parameters: { queries: [NO_POPUPS, todayQuery({ status: 'OPEN' })] }, beforeEach: homeDevice({ time: '20:05' }) };
 /** 회원 · 스터디 진행 중 — ON AIR */
-export const MemberOnAir: Story = { beforeEach: homeDevice({ time: '20:10' }, () => void sendAttendance(MY_SLOT, MY_LANG, 'story')) };
-/** 회원 · 19:45 [출석체크 하기] 를 눌러 출석 시트가 열린 모습 */
+export const MemberOnAir: Story = { parameters: { queries: [NO_POPUPS, todayQuery({ status: 'OPEN', checkedIn: true })] }, beforeEach: homeDevice({ time: '20:10' }) };
+/** 회원 · 20:05 [출석체크 하기] — 열린 수업이 하나라 시트 없이 바로 QR 스캐너 */
 export const CheckinSheet: Story = {
-  beforeEach: homeDevice({ time: '19:45' }),
+  parameters: { queries: [NO_POPUPS, todayQuery({ status: 'OPEN' })] },
+  beforeEach: homeDevice({ time: '20:05' }),
   play: async ({ canvasElement }) => {
     await userEvent.click(await within(canvasElement).findByRole('button', { name: '출석체크 하기' }));
   },

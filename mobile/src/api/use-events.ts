@@ -85,8 +85,9 @@ export function useEventApplication(id: string) {
   const done = (ev: ServerEvent) => {
     qc.setQueryData(queryKeys.event(id), ev);
     void qc.invalidateQueries({ queryKey: queryKeys.events });
-    // 마이 '참여한 이벤트' · '참여 중' 숫자도 바뀌어요
+    // 마이 '참여한 이벤트' · 찜한 모임의 '참여 완료' · '참여 중' 숫자도 바뀌어요
     void qc.invalidateQueries({ queryKey: queryKeys.myMeets('JOINED') });
+    void qc.invalidateQueries({ queryKey: queryKeys.myMeets('SAVED') });
     void qc.invalidateQueries({ queryKey: queryKeys.myPage });
   };
   const apply = useMutation({ mutationFn: () => applyEvent(id), onSuccess: done });

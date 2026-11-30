@@ -7,7 +7,9 @@ import { addNoti } from '@/components/home/noti-state';
 import { LAUNCH } from '@/constants/launch';
 import { PRO_REWARDS, REWARD, REWARDS, isProRewardItem } from '@/data/rewards';
 import { createStore } from '@/lib/store';
+import { isPro as isProOf } from '@/state/access';
 import { grantAvatarItems, isOwned, useOwned } from '@/state/avatar';
+import { useMe } from '@/state/me';
 
 type RewardState = {
   /** 규칙마다 지금까지 센 수 */
@@ -58,8 +60,9 @@ export const resetRewards = () => store.set(fresh());
  * (앱에 프로 역할이 없어졌어요 · 받은 건 계속 내 아이템이에요). LAUNCH.proRewards 가 false 면 아무에게도 안 보여요.
  */
 export function useShowsAvItem() {
+  const isPro = useMe(isProOf);
   const own = useOwned();
-  return (key: string) => !isProRewardItem(key) || (LAUNCH.proRewards && isOwned(own, key));
+  return (key: string) => isPro || !isProRewardItem(key) || (LAUNCH.proRewards && isOwned(own, key));
 }
 
 /** 프로 출석률 보상 아이템마다 받았는지 · 지금 진행 (PRO'S NOTE 출석률 박스 아래 줄) */

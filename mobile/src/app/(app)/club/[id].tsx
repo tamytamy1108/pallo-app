@@ -17,9 +17,11 @@ import { MainBtn, SaveBtn } from '@/components/meet/detail/detail-parts';
 import { AskSheet } from '@/components/meet/detail/sheets';
 import { guardMember } from '@/components/common/trial-guide';
 import { Icon } from '@/components/meet/icons';
-import { removeSched, useMeetStore } from '@/components/meet/meet-store';
+import { removeSched, setClubState, useMeetStore } from '@/components/meet/meet-store';
 import { clubCat, clubHost, clubOpen, clubSessions, clubStaff, clubX, joinBlock, clubLive, membersOf, useAllClubs } from '@/components/meet/model';
-import { useClubDetail, useClubJoinRequests, useLeaveClub } from '@/api/use-meet-lounge';
+import { apiConfig } from '@/api/config';
+import { useClubDetail } from '@/api/use-meet-lounge';
+import { useClubMembers, useClubSessions, useDeleteClubMeeting, useLeaveClub, usePendingJoins, type ServerSession } from '@/api/use-club-detail';
 import { apiErrorMessage } from '@/api/errors';
 import { useMeetSave } from '@/api/use-my-activity';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
@@ -45,10 +47,11 @@ const TABS: [Tab, string][] = [
 /**
  * 동아리 상세 (docs/pages/04-lounge.md '동아리 상세 탭' · '정기 모임' — 프로토타입 lgClubDetail).
  * 탭: 홈(누구나) · 게시판 · 사진첩 · 채팅(멤버 — 가입 전엔 흐린 미리보기). 탭은 위에 닿으면 위 막대 바로 아래에 붙고, 탭을 누르면 그 자리로 올라가요.
- * 아래 고정: '최근 30일 동안 N명이 가입했어요' + 찜 + 가입 신청하기 (신청했으면 '가입 신청 중', 가입했으면 '모임 멤버'). 채팅 탭에서는 그 자리에 메시지 입력 줄.
- * 가입은 신청제예요: 신청 → 호스트가 관리에서 승인 · 거절. 거절 · 내보내진 사람은 다시 신청할 수 있어요 (api/club-members — v1 `/clubs/{id}/members`).
- * 첫머리(이름 · 카테고리 · 지점 · 지역 · 멤버 수 · 소개 · 상태 · 내 관계)는 서버 동아리면 GET /app/api/v2/clubs/{id}, 나머지 탭은 아직 예시.
- * 맞는 API: 63 `/clubs/:id` · 65 `/clubs/:id/members` · 67 `/board` · `/photos` · 68 `/chat`(실시간 — Q-T6) · 69 `/sessions`
+ * 아래 고정: '최근 30일 동안 N명이 가입했어요' + 찜 + 가입 신청하기 (신청했으면 '가입 신청 중' — 누르면 취소, 가입했으면 '모임 멤버'). 채팅 탭에서는 그 자리에 메시지 입력 줄.
+ * 가입은 신청제예요 (2026-11-30): 신청 → 호스트가 관리 › 가입 신청에서 승인 · 거절. 거절 · 내보내진 사람은 '다시 신청하기'. 호스트는 위 줄에 '가입 신청 n명'.
+ * 서버 동아리(가짜 서버 아님)면 전부 서버(/app/api/v2/clubs/{id} · /members · /board-posts · /meetings · /photos · /chat-messages — api/use-club-detail),
+ * 기기 동아리(예시 · 기기에서 만든 것)는 지금처럼 기기 상태(meet-store)로 그려요.
+ * 기기 동아리(예시 · 가짜 서버)도 같은 흐름이에요: 신청하면 기기에 'ask', 내 동아리엔 예시 신청이 와 있어요. 코호스트는 서버에 아직 없어 서버 동아리엔 안 보여요.
  */
 export default function ClubDetail() {
   // 개발용 ?as=host · ?as=co, 또는 마이 '개발 · 사람'의 동아리 역할(lib/dev-profile devClubRole): 호스트 · 코호스트 · 멤버로 보기
@@ -73,37 +76,46 @@ export default function ClubDetail() {
   const [apply, setApply] = useState(false);
   const [newSess, setNewSess] = useState(false);
   const made = useMeetStore((s) => s.sched[key]);
-  const leaveM = useLeaveClub(key, detail.isServer);
-  // 호스트: 기다리는 가입 신청 (운영 중인 내 동아리일 때만 불러요 · 개발용 호스트로 보기면 기기 동아리의 예시 신청)
-  const devHost = __DEV__ && !detail.isServer && (as === 'host' || devClubRole === 'host');
-  const reqs = useClubJoinRequests(key, !!c && (!!c.mine || devHost) && clubLive(c), detail.isServer);
+  // 서버 동아리 (가짜 서버면 서버 동아리가 없어요 — 예시 동아리는 기기 데이터)
+  const remote = detail.isServer && !apiConfig.useMock;
+  const srvMembers = useClubMembers(key, remote);
+  const srvSessions = useClubSessions(key, remote);
+  const leaveClub = useLeaveClub(key);
+  const delMeeting = useDeleteClubMeeting(key);
+  // 호스트: 기다리는 가입 신청 (운영 중인 내 동아리 · 개발용 호스트로 보기면 기기 동아리의 예시 신청)
+  const devHost = __DEV__ && !remote && (as === 'host' || devClubRole === 'host');
+  const pendingJoins = usePendingJoins(key, !!c && (!!c.mine || devHost) && clubLive(c), remote);
 
   if (!c) return detail.isPending ? <LoadingState /> : detail.notFound ? <EmptyState title="동아리를 찾을 수 없어요" /> : <ErrorState onRetry={detail.refetch} />;
-  // 나와 이 동아리 (서버 동아리는 서버 viewerRole · 기기 동아리는 기기 상태 — 신청하면 'ask', 호스트가 승인하면 'in')
-  const rel = detail.isServer ? c.viewer ?? 'NONE' : st === 'in' ? 'MEMBER' : st === 'ask' ? 'PENDING' : 'NONE';
-  // 가입한 멤버인지 (개발용 동아리 역할을 골랐으면 가입한 사람으로 봐요)
-  const joined = rel === 'MEMBER' || (__DEV__ && devClubRole !== 'auto');
-  const asked = !joined && rel === 'PENDING';
+  // 가입한 멤버인지 (서버 동아리는 서버 관계 · 기기 동아리는 호스트가 승인하면 'in' · 개발용 동아리 역할을 골랐으면 가입한 사람으로 봐요)
+  const joined = st === 'in' || c.viewer === 'MEMBER' || (__DEV__ && devClubRole !== 'auto');
   // 서버 동아리 멤버 수는 서버 값 그대로
   const cur = c.viewer ? c.n : c.n + (joined ? 1 : 0);
   const meArg = { name: me.name, branch: me.branch };
-  // 코호스트: 호스트가 관리에서 정한 사람들 (안 정했으면 예시)
-  const staff = picked ?? clubStaff(c, cur, meArg);
-  const members = membersOf(c, cur, joined || !!c.mine, greet, meArg, staff, true);
+  // 나와 이 동아리 — 서버 동아리는 서버 viewerRole, 기기 동아리는 기기 상태 (신청하면 'ask', 승인되면 'in')
+  const rel = remote ? c.viewer ?? 'NONE' : st === 'ask' ? 'PENDING' : 'NONE';
+  // 가입 신청 중 (호스트 승인 대기) · 거절됐거나 내보내져서 다시 신청할 수 있어요
+  const pending = !joined && rel === 'PENDING';
+  const again = !joined && (rel === 'REJECTED' || rel === 'KICKED');
+  // 코호스트: 호스트가 관리에서 정한 사람들 (안 정했으면 예시) — 서버엔 코호스트가 아직 없어요
+  const staff = remote ? [] : (picked ?? clubStaff(c, cur, meArg));
+  const members = remote ? srvMembers.members : membersOf(c, cur, joined || !!c.mine, greet, meArg, staff, true);
   const x = clubX(c);
   const cat = clubCat(c);
   const recs = clubs.filter((q) => q.id !== c.id && q.cc === c.cc).slice(0, 3);
-  const q = sid ? clubSessions(c, att, 12, 91, made).find((s) => s.id === sid) ?? null : null;
+  const q = sid ? (remote ? srvSessions.all.find((s) => s.id === sid) : clubSessions(c, att, 12, 91, made).find((s) => s.id === sid)) ?? null : null;
   const devAs = __DEV__ ? (as === 'host' || as === 'co' ? as : devClubRole) : 'auto';
   const devRole: ManageRole | null = devAs === 'host' || devAs === 'co' ? devAs : null;
   // 호스트 · 코호스트는 운영 중인 동아리에서만 (검토 중 · 거절 · 닫힘이면 관리 권한이 없어요). 호스트는 내가 만든 동아리만
   const live = clubLive(c);
-  const role: ManageRole | null = !live ? null : devRole ?? (devAs === 'member' ? null : c.mine || clubHost(c) === me.name ? 'host' : staff.includes(me.name) ? 'co' : null);
+  // 서버 동아리는 서버가 정한 내 관계만 (방장 = 호스트)
+  const role: ManageRole | null = !live ? null : remote ? (c.mine ? 'host' : null) : devRole ?? (devAs === 'member' ? null : c.mine || clubHost(c) === me.name ? 'host' : staff.includes(me.name) ? 'co' : null);
   // 잠금 없이 보기: 멤버 · 호스트 · 코호스트. 가입 안 한 사람만 게시판 · 사진첩 · 채팅이 잠겨요
   const inC = clubOpen(joined, role);
 
   // 가입 조건이 안 맞으면 가입하기를 막아요 (호스트 · 코호스트 · 스텝 · 이미 가입한 사람은 상관없어요)
-  const block = role || joined || inC || asked ? null : joinBlock(c.cond, me);
+  const block = role || joined || inC || pending ? null : joinBlock(c.cond, me);
+  const nReq = role === 'host' ? pendingJoins.rows.length : 0;
 
   const btn = role ? (
     <MainBtn label="관리" variant="pu" onPress={() => setManage(true)} />
@@ -111,16 +123,15 @@ export default function ClubDetail() {
     <MainBtn label="닫힌 동아리예요" variant="off" />
   ) : c.mine && (c.wait || c.rejected) ? (
     <MainBtn label={c.rejected ? '거절됐어요 · 이유 보기' : '관리자 검토 중 · 신청 보기'} variant="wh" onPress={() => setApply(true)} />
+  ) : pending ? (
+    <MainBtn label="가입 신청 중" variant="on" onPress={() => setLeave(true)} />
   ) : joined ? (
     <MainBtn label="모임 멤버" variant="done" onPress={() => setLeave(true)} />
-  ) : asked ? (
-    <MainBtn label="가입 신청 중" variant="on" onPress={() => setLeave(true)} />
   ) : block ? (
     <MainBtn label="가입 조건이 안 맞아요" variant="off" />
   ) : (
-    <MainBtn label={rel === 'REJECTED' || rel === 'KICKED' ? '다시 신청하기' : '가입 신청하기'} variant="pu" onPress={() => guardMember(() => setJoin(true), '동아리에 가입하려면')} />
+    <MainBtn label={again ? '다시 신청하기' : '가입 신청하기'} variant="pu" onPress={() => guardMember(() => setJoin(true), '동아리에 가입하려면')} />
   );
-  const nReq = role === 'host' ? reqs.rows.length : 0;
 
   const tabs = (
     <View style={styles.tabs} accessibilityRole="tablist">
@@ -134,16 +145,16 @@ export default function ClubDetail() {
 
   const body =
     tab === 'home' ? (
-      <ClubHome c={c} inC={inC} block={block} onNewSession={role ? () => setNewSess(true) : undefined} members={members} staff={staff} recs={recs} myBranch={me.branch} onSession={(s) => setSid(s.id)} />
+      <ClubHome c={c} inC={inC} block={block} sessions={remote ? srvSessions : undefined} onNewSession={role ? () => setNewSess(true) : undefined} members={members} staff={staff} recs={recs} myBranch={me.branch} onSession={(s) => setSid(s.id)} />
     ) : tab === 'board' ? (
-      <ClubBoard c={c} inC={inC} myName={me.name} staff={staff} isHost={role === 'host'} />
+      <ClubBoard c={c} inC={inC} myName={me.name} staff={staff} isHost={role === 'host'} server={remote} />
     ) : tab === 'photo' ? (
-      <ClubAlbum c={c} inC={inC} />
+      <ClubAlbum c={c} inC={inC} server={remote} />
     ) : (
-      <ClubChat c={c} inC={inC} joined={joined} myName={me.name} staff={staff} docked />
+      <ClubChat c={c} inC={inC} joined={joined} myName={me.name} staff={staff} docked server={remote} live={tab === 'chat'} />
     );
   // 채팅 탭(잠금 없이 볼 때): 아래 가입 바 대신 입력 줄을 화면 맨 아래에 붙여요 (키보드가 오면 바로 위로)
-  const dock = tab === 'chat' && inC ? <ClubChatInput c={c} joined={joined} myName={me.name} /> : undefined;
+  const dock = tab === 'chat' && inC ? <ClubChatInput c={c} joined={joined} myName={me.name} server={remote} /> : undefined;
 
   return (
     <>
@@ -173,18 +184,16 @@ export default function ClubDetail() {
         ctaNote={
           c.closed ? (
             <PText style={styles.j30}>{c.closed.by === 'admin' ? '활동이 없어 관리자가 닫았어요' : '호스트가 닫은 동아리예요'}</PText>
-          ) : c.mine && c.wait ? (
-            <PText style={styles.j30}>승인되면 지도에 보이고, 나는 이 동아리의 호스트가 돼요</PText>
           ) : nReq ? (
             <PText style={styles.j30}>
               가입 신청 <PText style={styles.j30B}>{nReq}명</PText> · 관리에서 승인해요
             </PText>
-          ) : asked ? (
+          ) : pending ? (
             <PText style={styles.j30}>호스트가 확인하면 알려 드려요</PText>
-          ) : !joined && rel === 'REJECTED' ? (
-            <PText style={styles.j30}>가입 신청이 거절됐어요 · 다시 신청할 수 있어요</PText>
-          ) : !joined && rel === 'KICKED' ? (
-            <PText style={styles.j30}>호스트가 동아리에서 내보냈어요 · 다시 신청할 수 있어요</PText>
+          ) : again ? (
+            <PText style={styles.j30}>{rel === 'KICKED' ? '호스트가 동아리에서 내보냈어요 · 다시 신청할 수 있어요' : '가입 신청이 거절됐어요 · 다시 신청할 수 있어요'}</PText>
+          ) : c.mine && c.wait ? (
+            <PText style={styles.j30}>승인되면 지도에 보이고, 나는 이 동아리의 호스트가 돼요</PText>
           ) : block ? (
             <PText style={styles.j30}>{block}</PText>
           ) : x.j30 ? (
@@ -209,7 +218,7 @@ export default function ClubDetail() {
         {null}
       </DetailFrame>
 
-      <ClubJoin c={c} isServer={detail.isServer} open={join} onClose={() => setJoin(false)} />
+      <ClubJoin c={c} open={join} onClose={() => setJoin(false)} server={remote} />
       {c.mine ? <ClubApplySheet c={c} open={apply} onClose={() => setApply(false)} /> : null}
       {role ? (
         <ClubManage
@@ -219,25 +228,36 @@ export default function ClubDetail() {
           onClose={() => setManage(false)}
           members={members}
           staff={staff}
-          isServer={detail.isServer}
-          reqs={reqs}
+          server={remote}
+          pendingJoins={pendingJoins}
           onNewSession={() => {
             setManage(false);
             runAfterSheetClose(() => setNewSess(true));
           }}
         />
       ) : null}
-      {role ? <SessionNewSheet c={c} open={newSess} onClose={() => setNewSess(false)} /> : null}
+      {role ? <SessionNewSheet c={c} open={newSess} onClose={() => setNewSess(false)} server={remote} /> : null}
       <AskSheet
         open={leave}
         onClose={() => setLeave(false)}
-        title={asked ? '가입 신청을 취소할까요?' : '동아리에서 나갈까요?'}
-        desc={asked ? '다시 신청할 수 있어요.' : '나가면 게시판 · 사진첩 · 채팅을 볼 수 없고, 참석하기로 한 정기 모임도 함께 취소돼요.'}
-        button={asked ? '신청 취소' : '나가기'}
+        title={pending ? '가입 신청을 취소할까요?' : '동아리에서 나갈까요?'}
+        desc={
+          pending
+            ? '취소하면 호스트에게 간 신청이 사라져요. 언제든 다시 신청할 수 있어요.'
+            : remote
+              ? '나가면 게시판 · 사진첩 · 채팅을 볼 수 없어요. 참석하기로 한 정기 모임은 취소되지 않으니, 안 갈 모임은 나가기 전에 참석을 취소해 주세요.'
+              : '나가면 게시판 · 사진첩 · 채팅을 볼 수 없고, 참석하기로 한 정기 모임도 함께 취소돼요.'
+        }
+        button={pending ? '신청 취소' : '나가기'}
         onConfirm={() => {
           setLeave(false);
-          leaveM.mutate(undefined, {
-            onSuccess: () => showToast(asked ? '가입 신청을 취소했어요' : '동아리에서 나왔어요'),
+          if (!remote) {
+            setClubState(c.id, null);
+            showToast(pending ? '가입 신청을 취소했어요' : '동아리에서 나왔어요');
+            return;
+          }
+          leaveClub.mutate(undefined, {
+            onSuccess: () => showToast(pending ? '가입 신청을 취소했어요' : '동아리에서 나왔어요'),
             onError: (e) => showToast(apiErrorMessage(e)),
           });
         }}
@@ -248,14 +268,22 @@ export default function ClubDetail() {
         inC={inC}
         all={members}
         me={meArg}
+        server={remote ? (q as ServerSession | null) : null}
         onClose={() => setSid(null)}
         onCancel={
           role && q?.made
             ? () => {
                 const id = q.id;
                 setSid(null);
-                removeSched(c.id, id);
-                showToast('일정을 취소했어요 · 참석하기로 한 멤버에게 알렸어요');
+                if (!remote) {
+                  removeSched(c.id, id);
+                  showToast('일정을 취소했어요 · 참석하기로 한 멤버에게 알렸어요');
+                  return;
+                }
+                delMeeting.mutate((q as ServerSession).meetingId, {
+                  onSuccess: () => showToast('일정을 취소했어요 · 참석하기로 한 멤버에게 알렸어요'),
+                  onError: (e) => showToast(apiErrorMessage(e)),
+                });
               }
             : undefined
         }

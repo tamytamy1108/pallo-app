@@ -37,6 +37,9 @@ export function hrefOf(type: unknown, referenceId: unknown): Href | undefined {
     // 경고 받음 — 설정 › 신고 내역 › 받은 경고
     case 'SANCTION':
       return '/me/settings/reports?tab=warn' as Href;
+    // 번개 빈자리 알림 — 그 번개 상세에서 바로 신청해요
+    case 'HANGOUT':
+      return typeof referenceId === 'string' && referenceId ? (`/meet/${encodeURIComponent(referenceId)}` as Href) : undefined;
     // 연기 요청 · 지점 이동 요청 결과는 아직 앱 상세 화면이 없어 알림함으로
     case 'DEFERRAL_REQUEST':
     case 'BRANCH_TRANSFER_REQUEST':
