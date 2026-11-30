@@ -3,9 +3,10 @@
  * 실서버가 생기면 서버가 원래 API(출석 · 단계 완료 · 모임 참여 …)를 처리하면서 장부에 쌓고, 앱은 이걸 부르지 않아요.
  * 그래서 부르는 곳도 가짜 서버 자리(mock · 기기 저장 store)예요. 같은 id 는 두 번 주지 않아요 (state/ledger).
  *
- * 앱이 못 하는 두 가지는 서버만: 주간 랭킹 TOP 3 (+150 · 주가 끝난 월요일) · 프로 한 달 출석률 (+300 / +150 · 다음 달 1일).
+ * 주간 랭킹 TOP 3 는 주가 바뀐 뒤 처음 켤 때 state/weekly-rank 가 정산해요.
+ * 앱이 못 하는 건 서버만: 프로 한 달 출석률 (+300 / +150 · 다음 달 1일 · 맡은 세션 수를 서버만 알아요).
  */
-import { SPARK_ATTEND, SPARK_FIRST_POST, SPARK_MEET, SPARK_STREAK } from '@/data/my';
+import { SPARK_ATTEND, SPARK_FIRST_POST, SPARK_MEET, SPARK_RANK_TOP, SPARK_STREAK } from '@/data/my';
 
 import { awardSparks, revokeReward } from './ledger';
 
@@ -31,3 +32,6 @@ export const sparkStreak = (streak: number, day: string) => (streak > 0 && strea
 
 /** 프로 · 스텝이 테이블 QR 로 '프로로 참여' — 세션마다 한 번 (멱등키 pro-attend:{sessionId}) */
 export const sparkProCheckIn = (sessionId: string, day: string) => give(`pro-attend:${day}:${sessionId}`, 'attend', SPARK_ATTEND);
+
+/** 주간 랭킹 TOP 3 — 주마다 한 번 (wk: 그 주 월요일 'YYYY-MM-DD' · 멱등키 rank:{wk}) */
+export const sparkRankTop = (wk: string) => give(`rank:${wk}`, 'rank', SPARK_RANK_TOP);

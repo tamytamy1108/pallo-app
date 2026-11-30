@@ -38,6 +38,8 @@ export type Me = {
   sparks: number;
   /** 이번 주 포인트 */
   weekPoints: number;
+  /** 지난주 마감 기록 (가짜 서버: 주가 바뀐 뒤 처음 켤 때 남겨요 → state/weekly-rank 가 TOP 3 스파크를 줘요) */
+  lastWeek?: { wk: string; points: number };
   /** 한 줄 소개 (없으면 '한 줄 소개를 남겨 보세요') */
   bio: string;
   /** 연속 학습 일수 (오늘 퀘스트를 1개 이상 하면 이어져요) */
@@ -86,7 +88,9 @@ const meStore = createStore<Me>(ME0, {
       if (!saved || typeof saved !== 'object') return initial;
       const { wk, ...me } = saved as Partial<Me> & { wk?: string };
       const next = { ...initial, ...me };
-      return wk === weekKey() ? next : { ...next, weekPoints: 0 };
+      if (wk === weekKey()) return next;
+      // 주가 바뀌었어요: 지난주 포인트를 마감 기록으로 남기고 0부터 (wk 가 없던 예전 저장은 기록 없이)
+      return { ...next, weekPoints: 0, lastWeek: wk ? { wk, points: next.weekPoints } : next.lastWeek };
     },
   },
 });

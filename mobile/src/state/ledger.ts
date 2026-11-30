@@ -15,9 +15,9 @@ export type Currency = 'points' | 'sparks';
 /**
  * 왜 받았는지. 늘리기만 해요 (서버 enum 과 같게).
  * step: 단계 처음 끝냄 · speed: 빠른 답 보너스 · skip: 구간 건너뛰기(테스트 통과) · attend: 세션 출석 · shop: 꾸미기 상점에서 씀
- * goal: 오늘 목표 달성 · meet: 번개 · 정기 모임 참여 · post: 첫 글 · 첫 인사 · streak: 7일 연속 학습 (모두 스파크)
+ * goal: 오늘 목표 달성 · meet: 번개 · 정기 모임 참여 · post: 첫 글 · 첫 인사 · streak: 7일 연속 학습 · rank: 주간 랭킹 TOP 3 (모두 스파크)
  */
-export type RewardType = 'step' | 'speed' | 'skip' | 'attend' | 'shop' | 'goal' | 'meet' | 'post' | 'streak';
+export type RewardType = 'step' | 'speed' | 'skip' | 'attend' | 'shop' | 'goal' | 'meet' | 'post' | 'streak' | 'rank';
 
 export type RewardEvent = {
   /** 이벤트 id — 같은 일로 두 번 받지 않게 (예: 'step:1:1:pat' · 'attend:2026-11-23:1'). 화폐마다 한 번 */

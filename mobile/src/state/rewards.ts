@@ -30,13 +30,15 @@ const eul = (w: string) => {
   return c >= 0 && c < 11172 && c % 28 ? '을' : '를';
 };
 
-/** 보상 지급: 아이템을 가진 것에 넣고 · 받은 창 · 알림 (서버가 자동 지급한 결과를 받았을 때와 같아요) */
-export function grantReward(id: string) {
+/** 보상 지급: 아이템을 가진 것에 넣고 · 받은 창 · 알림 (서버가 자동 지급한 결과를 받았을 때와 같아요). 처음 받았으면 true
+ * noti: false 면 알림은 부르는 쪽이 따로 (주간 랭킹처럼 스파크와 한 줄로 알릴 때) */
+export function grantReward(id: string, { noti = true }: { noti?: boolean } = {}): boolean {
   const r = REWARD[id];
-  if (!r || store.get().got[id]) return;
+  if (!r || store.get().got[id]) return false;
   grantAvatarItems(r.items);
   store.set((s) => ({ ...s, progress: { ...s.progress, [id]: r.need }, got: { ...s.got, [id]: Date.now() } }));
-  addNoti({ id: `reward-${id}`, kind: 'event', icon: 'flag', text: `시즌 보상 · ${r.name}${eul(r.name)} 받았어요! ${r.rule}${eul(r.rule)} 채웠어요. 꾸미기에서 입어 보세요`, time: '방금', href: `/me/customize?try=${id}`, read: false });
+  if (noti) addNoti({ id: `reward-${id}`, kind: 'event', icon: 'flag', text: `시즌 보상 · ${r.name}${eul(r.name)} 받았어요! ${r.rule}${eul(r.rule)} 채웠어요. 꾸미기에서 입어 보세요`, time: '방금', href: `/me/customize?try=${id}`, read: false });
+  return true;
 }
 
 export { eul };
