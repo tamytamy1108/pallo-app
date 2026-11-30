@@ -164,17 +164,6 @@ export type MyPageStudyTeam = {
 /** 멤버십 종류 — 보통 멤버십 · 프로 혜택(프로가 멤버로 스터디를 들어요) · 서포터 스텝(워킹 · 기타 스텝으로 등록된 사람) */
 export type MyPageStudyKind = 'MEMBERSHIP' | 'PRO_BENEFIT' | 'SUPPORTER';
 
-/** 출석 한 번 (프로 혜택 · 서포터 스텝은 팀 등록과 상관없이 출석해요) */
-export type MyPageAttendance = {
-  /** KST 'YYYY-MM-DD' */
-  date: string;
-  /** 'HH:mm' */
-  time: string;
-  courseTitle: string;
-  languageLabel: string;
-  branchName: string;
-};
-
 /** 리딩 팀 (프로) — 리딩 시작한 날 · 지점 · 맡은 팀 (요일 · 시간) */
 export type MyPageLeading = {
   /** 리딩 시작한 날 KST 'YYYY-MM-DD' */
@@ -190,8 +179,6 @@ export type MyPageStudy = {
   heldMembership?: { name: string; since: string; leftText: string } | null;
   /** 프로 혜택: 본인 레벨 (멤버로 참여하는 레벨 · 예: 'Intermediate 2' → Lv.2) */
   level?: string | null;
-  /** 최근 출석 (프로 혜택 · 서포터 스텝 — 내 스터디 전체 보기) */
-  recentAttendance?: MyPageAttendance[] | null;
   membershipId: number;
   membershipName: string;
   branchName: string;
@@ -278,17 +265,6 @@ function membershipStudy(id: number, seed: MembershipSeed, branch: string, teams
   };
 }
 
-/** 가짜 서버: 최근 출석 (프로 혜택 · 서포터 스텝 — 팀 등록과 상관없이 아무 팀이나) */
-function mockRecentAttendance(): MyPageAttendance[] {
-  // 지난 그 요일 (오늘 빼고 · weeksAgo 주 전)
-  const lastOn = (dow: number, weeksAgo = 0) => iso(addDays(TODAY, -(((TODAY.getDay() - dow + 7) % 7) || 7) - weeksAgo * 7));
-  return [
-    { date: lastOn(6), time: '11:00', courseTitle: '일본어 토 오전 11시', languageLabel: '일본어', branchName: MY_BRANCH },
-    { date: lastOn(2), time: '20:00', courseTitle: '일본어 화목 8시', languageLabel: '일본어', branchName: '잠실점' },
-    { date: lastOn(6, 1), time: '11:00', courseTitle: '일본어 토 오전 11시', languageLabel: '일본어', branchName: MY_BRANCH },
-  ];
-}
-
 /** 가짜 서버: 내 스터디 (개발용 사람마다 · data/account) — 지점마다 멤버십이면 여럿, 프로는 프로 혜택, 서포터 스텝은 서포터 스텝 멤버십 */
 export function mockStudies(): MyPageStudy[] {
   if (MY_MEMBERSHIPS.length) {
@@ -313,13 +289,12 @@ export function mockStudies(): MyPageStudy[] {
         remainingCourseChangeCount: null,
         planRule: null,
         heldMembership: HELD_MEMBERSHIP ? { name: PLANS[HELD_MEMBERSHIP.plan].name, since: iso(HELD_MEMBERSHIP.since), leftText: HELD_MEMBERSHIP.leftText } : null,
-        level: MY_OWN_LEVEL,
-        recentAttendance: mockRecentAttendance(),
+        level: MY_OWN_LEVEL
       },
     ];
   }
   if (STUDY_KIND === 'SUPPORTER') {
-    return [{ ...base, kind: 'SUPPORTER', membershipName: '서포터 스텝', remainingHoldingCount: null, remainingCourseChangeCount: null, planRule: null, recentAttendance: mockRecentAttendance() }];
+    return [{ ...base, kind: 'SUPPORTER', membershipName: '서포터 스텝', remainingHoldingCount: null, remainingCourseChangeCount: null, planRule: null }];
   }
   return [base];
 }
