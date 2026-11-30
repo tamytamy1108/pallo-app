@@ -1,6 +1,6 @@
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { Raised } from '@/components/ui/raised';
@@ -22,10 +22,10 @@ const keyOf = (w: LibWorld) => `${w.slot}|${w.id}|${JSON.stringify(w.sc)}|${w.sc
 
 /**
  * 아직 안 만든 지도로 바꾸면: 이만큼(ms) 안에 그려지면 돌며 들어오고, 넘으면 그 지도의 사진판부터 띄워요.
- * 폰에서 한 장 만드는 데 0.4~1.3초라, 기다리면 누른 뒤 앞 지도가 그대로 멈춰 있는 것처럼 보였어요 → 기다리지 않고 그 지도의 사진판(같은 구도)을 바로 띄우고, 3D 가 그려지면 이어서 움직여요
- * 웹은 한 장이 금방 만들어져서 잠깐(1.5초까지) 기다렸다가 돌며 들어와요 — 영어 → 일본어처럼 아직 안 만든 지도로 바꿔도 바로 뚝 나타나지 않고 맵 누를 때처럼 살짝 돌며 와요
+ * 1.5초까지 기다렸다가 돌며 들어와요 — 영어 → 일본어처럼 아직 안 만든 지도로 바꿔도 바로 뚝 나타나지 않고 맵 누를 때처럼 살짝 돌며 와요 (웹 · 폰 모두).
+ * 폰은 한 장 만드는 데 0.4~1.3초라 그동안 앞 지도가 멈춰 보일 수 있어요. 1.5초를 넘기면 그 지도의 사진판(같은 구도)부터 뜨고, 3D 가 그려지면 이어서 움직여요
  */
-const SWAP_WAIT_MS = Platform.OS === 'web' ? 1500 : 0;
+const SWAP_WAIT_MS = 1500;
 /**
  * 미리 만들기: 지금 지도가 다 뜨고(인트로 · 서서히 뜨기 끝) 하나씩 이어서 — 한 장 만드는 동안 JS 가 0.3~1.3초 멈춰요.
  * 그사이 이만큼(ms) 쉬어요 (누르기 · 화면 갱신이 끼어들 틈)
