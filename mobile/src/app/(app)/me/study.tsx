@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useChangeHistory, type ChangeHistoryItem } from '@/api/change-requests';
 import { apiErrorMessage } from '@/api/errors';
-import { langColor, studySectionTitle, studyTabsOf, type MyPageAttendance, type MyPageProClass, type MyPageStudy } from '@/api/my-page';
+import { langColor, studySectionTitle, studyTabsOf, type MyPageProClass, type MyPageStudy } from '@/api/my-page';
 import { useMyPage } from '@/api/use-my-page';
 import { StudyTabs } from '@/components/account/my-study-tabs';
 import { AccountPage, Box } from '@/components/account/parts';
@@ -20,7 +20,7 @@ import { Colors } from '@/constants/theme';
  * 위 = 마이와 같은 카드 (탭 · 확인 중인 신청 + [신청 취소]), 아래 = 고른 탭에 따라:
  *  - 리딩 팀(프로) → 이번 주 맡은 세션 (GET /me/mypage myClasses)
  *  - 멤버십 → 지난 연기 · 팀 · 지점 변경 신청 (GET /me/change-requests/history · 승인 · 반려 · 취소)
- *  - 프로 혜택 → 홀딩 중인 멤버십(멤버였다가 프로) + 최근 출석 · 서포터 스텝 → 최근 출석 (앱에서 신청하지 않아서 지난 신청 칸은 없어요)
+ *  - 프로 혜택 → 홀딩 중인 멤버십(멤버였다가 프로) + 지난 신청 · 서포터 스텝 → 지난 신청 (최근 출석은 안 보여요)
  * ?tab= = 마이에서 보던 탭. 이용 중인 멤버십도 리딩 팀도 없으면 빈 상태.
  */
 function MyStudyScreen() {
@@ -45,9 +45,8 @@ function MyStudyScreen() {
           ) : (
             <>
               {tab.study.heldMembership ? <HeldMembership held={tab.study.heldMembership} /> : null}
-              <RecentAttendance list={tab.study.recentAttendance ?? []} />
-              {/* 멤버였다가 프로: 멤버였을 때 한 연기 · 팀 · 지점 변경 신청도 그대로 보여요 (2026-12-01 사용자) */}
-              {tab.study.heldMembership ? <History /> : null}
+              {/* 최근 출석은 안 보여요 — 신청 이력만 (2026-12-01 사용자) */}
+              <History />
             </>
           )}
         </>
@@ -111,32 +110,6 @@ function HeldMembership({ held }: { held: NonNullable<MyPageStudy['heldMembershi
         <PText style={styles.holdB}>{`${dotDate(held.since)}부터 · 남은 기간 ${held.leftText}`}</PText>
         <PText style={styles.holdS}>프로 활동을 마치면 남은 기간부터 다시 이어져요</PText>
       </Box>
-    </View>
-  );
-}
-
-/** 프로 혜택 · 서포터 스텝: 최근 출석 (팀 등록과 상관없이 출석한 기록) */
-function RecentAttendance({ list }: { list: MyPageAttendance[] }) {
-  return (
-    <View style={styles.hist}>
-      <PText style={styles.histTitle} accessibilityRole="header">
-        최근 출석
-      </PText>
-      {list.length ? (
-        <Box style={styles.list}>
-          {list.map((a, i) => (
-            <View key={a.date + a.time + a.courseTitle} style={[styles.line, i > 0 && styles.lineTop]}>
-              <View style={[styles.dot, { backgroundColor: langColor(a.languageLabel) }]} />
-              <View style={styles.lineTx}>
-                <PText style={styles.lineB}>{whenLabel(a.date, a.time)}</PText>
-                <PText style={styles.lineS}>{`${a.courseTitle} · ${a.branchName}`}</PText>
-              </View>
-            </View>
-          ))}
-        </Box>
-      ) : (
-        <PText style={styles.empty}>아직 출석한 기록이 없어요</PText>
-      )}
     </View>
   );
 }
@@ -216,7 +189,7 @@ const styles = StyleSheet.create({
   reason: { gap: 2, paddingTop: 10, borderTopWidth: 1.5, borderColor: Colors.line },
   reasonK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17, color: Colors.rateLow },
   reasonT: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19, color: Colors.ink },
-  // 맡은 세션 · 최근 출석 줄 (내 수업 카드와 같은 모양)
+  // 맡은 세션 줄 (내 수업 카드와 같은 모양)
   list: { paddingVertical: 6, paddingHorizontal: 16 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
   lineTop: { borderTopWidth: 1.5, borderColor: Colors.line },
