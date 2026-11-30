@@ -2113,9 +2113,25 @@ BUILD.japan = (EL, SC) => {
     if (i === (SC.sel != null && SC[SC.sel] ? SC.sel : SC.findIndex((q) => q[2] === 'cur'))) palloRun(S, pallo(sc, x + OFF[0], y0 + ty, z + OFF[1], 1.15), y0 + ty, { land: (info) => landOn(info.no - 1), home: landOn(i) });
     tagUnder(S, SC, i, x, y0 - .2, z, RAD[i] * .95, 6);
     S.ticks.push((t) => { g.position.y = y0 + Math.sin(t * 1.1 + i * 1.7) * .1; }); });
-  // 하늘을 헤엄치는 고래상어: 섬 사이를 크게 빙 돌아요 (가는 쪽을 보고 · 꼬리를 흔들며 · 살짝 오르내리며)
-  { const [ws, , anim] = jpWhaleShark(); ws.scale.setScalar(2.3); ws.userData.bg = 1; sc.add(ws); const P = (a) => { const [x, z] = SX(Math.cos(a) * 5.2, Math.sin(a) * 6.5 - .5); return new THREE.Vector3(x, 3.0 + Math.sin(a) * 1.6 + Math.sin(a * 2) * .4, z); };
-    S.ticks.push((t) => { const a = t * .07 - .26, p = P(a), q = P(a + .01).sub(p); ws.position.copy(p); ws.rotation.set(0, Math.atan2(-q.z, q.x), Math.atan2(q.y, Math.hypot(q.x, q.z)) * .3 + Math.sin(t * 1.2) * .04); anim(t); }); }
+  // 하늘을 헤엄치는 고래상어: 맨 위 빈 하늘(섬들 위)을 오른쪽에서 왼쪽으로 천천히 가로질러요 · 늘 옆모습 · 꼬리를 흔들며 살짝 오르내려요
+  // 화면 가장자리에 닿기 전에 스르르 나타나고 사라져요 — 섬을 뚫거나 섬 · Lv 표 뒤로 지나가거나 화면 테두리에 걸려 몸이 잘려 보이지 않게.
+  // 카메라 기준으로 자리를 잡아서 지도를 돌리거나 섬을 눌러 다가가도 늘 같은 자리 · 같은 크기 · 섬보다 앞이에요
+  { const [ws, , anim] = jpWhaleShark(); ws.userData.bg = 1; sc.add(ws);
+    const mats = []; ws.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.transparent = true; mats.push(m.material); } });
+    const F = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(), Z = new THREE.Vector3(), UP = new THREE.Vector3(), M = new THREE.Matrix4();
+    const BAND = .87, DEPTH = 9, T = 36, SWIM = .72;   // 화면 위쪽 높이(비율) · 카메라에서 거리(섬들보다 앞) · 한 바퀴 36초 중 72% 동안 헤엄쳐 지나가요
+    S.ticks.push((t) => { const cam = S.cam, hw = cam.right / cam.zoom, hh = cam.top / cam.zoom, q = (t / T) % 1, u = q / SWIM;
+      if (u >= 1) { ws.visible = false; anim(t); return; }
+      ws.visible = true; cam.getWorldDirection(F); R.crossVectors(F, Y).normalize(); U.crossVectors(R, F);
+      const x = 1.05 - 2.1 * u, y = BAND + Math.sin(t * .7) * .02, dy = Math.cos(t * .7) * .014 * hh, dx = -2.1 / (T * SWIM) * hw;
+      ws.position.copy(cam.position).addScaledVector(F, DEPTH).addScaledVector(R, x * hw).addScaledVector(U, y * hh);
+      ws.scale.setScalar(2.3 / cam.zoom);
+      // 왼쪽을 보고 헤엄쳐요 (옆모습) · 오르내림에 따라 고개를 살짝
+      const pitch = Math.atan2(dy, Math.abs(dx)) * .6; X.copy(R).multiplyScalar(-Math.cos(pitch)).addScaledVector(Y, Math.sin(pitch)).normalize(); Z.crossVectors(X, Y).normalize(); UP.crossVectors(Z, X);
+      M.makeBasis(X, UP, Z); ws.quaternion.setFromRotationMatrix(M);
+      // 가장자리 가까이에서는 투명하게: 몸 끝이 테두리에 닿기 전에 다 사라져요
+      const ax = Math.abs(x), o = ax < .55 ? 1 : ax > .78 ? 0 : 1 - (ax - .55) / .23; mats.forEach((m) => { m.opacity = o; }); ws.visible = o > .01;
+      anim(t); }); }
   // 섬 밑 구름 고리 · 커밍순 구름도 밤 구름으로
   const day = CLOUD_M(); sc.traverse((m) => { if (m.isMesh && m.material === day) m.material = NIGHT; });
   return S; };
