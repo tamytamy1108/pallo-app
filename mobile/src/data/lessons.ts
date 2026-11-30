@@ -49,6 +49,11 @@ export type LessonData = {
   };
   story: { title: string; ask: string; options: string[]; qs: [string, string][]; template: string; ex?: string[][][] };
   talk: { who: string; lines: [string, string][]; replies: string[][] };
+  /**
+   * AI 프리토킹 첫 질문 · AI 지시(프롬프트)를 가져올 콘솔 교재 퀴즈 세트 — 교재 관리(materials)에서 등록한 교재 id 와 세트 번호.
+   * 없으면 실서버에서는 AI 프리토킹이 '준비 중'이에요 (가짜 서버는 talk 대본으로 대신해요).
+   */
+  book?: { textbookId: string; setNumber: number };
 };
 
 const LESSONS: LessonData[] = [LV1_01, LV2_01];

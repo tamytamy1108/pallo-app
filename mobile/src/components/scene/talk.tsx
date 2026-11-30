@@ -12,7 +12,8 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
-import { SPEECH_PROBLEM_TEXT, useSpeech } from '@/lib/speech';
+import { SpeechProblemLine } from '@/components/lesson/speech-problem';
+import { useSpeech } from '@/lib/speech';
 import type { SceneWithContent } from '@/data/situation';
 import type { Flow, MoreQ } from '@/data/situation-content';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
@@ -252,9 +253,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
             {mode === 'say' ? (
               <>
                 {speech.problem ? (
-                  <PText style={styles.problem} color={SUB}>
-                    {SPEECH_PROBLEM_TEXT[speech.problem]}
-                  </PText>
+                  <SpeechProblemLine problem={speech.problem} style={styles.problem} color={SUB} />
                 ) : null}
                 <BigBtn
                   label={speech.listening ? (draft || '듣고 있어요 · 눌러서 보내기') : '눌러서 말하기'}

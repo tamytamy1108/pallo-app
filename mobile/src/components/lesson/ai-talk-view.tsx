@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import type { AiTalkBook } from '@/api/ai-talk';
 import { apiErrorMessage } from '@/api/errors';
 import { useAiTalk } from '@/api/use-ai-talk';
 import { Avatar, YellowButton } from '@/components/lesson/lesson-ui';
@@ -15,12 +16,13 @@ import { Colors } from '@/constants/theme';
 import { isJaText } from '@/lib/study-lang';
 
 /**
- * 레슨 AI 프리토킹 (/lesson/talk): 서버 AI 가 첫 질문을 주고, 내가 대답할 때마다 반응 · 피드백 · 다음 질문을 받아요
- * (api/use-ai-talk). 3번 주고받으면 끝나고, 끝 화면에 AI 가 고친 문장이 보여요.
+ * 레슨 AI 프리토킹 (/lesson/talk): 교재 세트(book)에 등록된 첫 질문으로 시작하고, 내가 대답할 때마다 서버 AI 의 반응 ·
+ * 피드백 · 다음 질문을 받아요 (api/use-ai-talk). 3번 주고받으면 끝나고, 끝 화면에 AI 가 고친 문장이 보여요.
  * 한 과에서 하루 3번까지 — 시작 전 화면에서 남은 횟수를 보여 주고, 다 했으면 시작할 수 없어요.
- * 교재 대본(C)은 AI 에게 주제를 알려 주는 예시 질문으로만 보내요.
+ * 세트에 첫 질문이 없으면(quota.ready=false) '준비 중'이라 시작할 수 없어요. 교재 대본은 주제 참고용 예시 질문으로만 보내요.
  */
 export function AiTalkView({
+  book,
   lessonId,
   who,
   sampleQuestions,
@@ -31,6 +33,8 @@ export function AiTalkView({
   onFinish,
   onLeave,
 }: {
+  /** 첫 질문 · 지시를 가져올 교재 세트 (과 데이터 book) */
+  book: AiTalkBook | null;
   /** 과 콘텐츠 id '레벨-과' — 하루 횟수의 단위 */
   lessonId: string;
   who: string;
@@ -43,7 +47,7 @@ export function AiTalkView({
   onLeave: () => void;
 }) {
   const ja = isJaText(sampleQuestions[0]);
-  const talk = useAiTalk({ lessonId, partner: who, language: ja ? 'JA' : 'EN', sampleQuestions, patterns: patterns.map((p) => p.short) });
+  const talk = useAiTalk({ book, lessonId, partner: who, language: ja ? 'JA' : 'EN', sampleQuestions, patterns: patterns.map((p) => p.short) });
 
   if (!talk.started) return <AiTalkGate who={who} title={title} talk={talk} onLeave={onLeave} />;
   return (
@@ -81,12 +85,26 @@ function AiTalkGate({ who, title, talk, onLeave }: { who: string; title: string;
   const q = talk.quota;
   const left = q.data?.remaining ?? 0;
   const limit = q.data?.limit ?? 3;
+  const ready = q.data?.ready ?? false;
 
   let body;
   let foot = null;
   if (q.isPending) body = <LoadingState />;
   else if (q.isError) body = <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />;
-  else {
+  else if (!ready) {
+    body = (
+      <View style={styles.card}>
+        <View style={styles.head}>
+          <Avatar name={who} size={44} />
+          <PText style={styles.headT}>{`${who}와 AI 프리토킹`}</PText>
+        </View>
+        <PText style={styles.desc} color={Colors.inkSub}>
+          아직 준비 중인 AI 대화예요. 다음에 다시 와 주세요!
+        </PText>
+      </View>
+    );
+    foot = <YellowButton label="나가기" onPress={onLeave} />;
+  } else {
     body = (
       <View style={styles.card}>
         <View style={styles.head}>

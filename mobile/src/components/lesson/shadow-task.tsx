@@ -20,7 +20,8 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { BAD_REACTIONS, BAD_REACTIONS_JA, GOOD_REACTIONS, GOOD_REACTIONS_JA, type ShadowTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
-import { SPEECH_PROBLEM_TEXT, useSpeech } from '@/lib/speech';
+import { SpeechProblemLine } from '@/components/lesson/speech-problem';
+import { useSpeech } from '@/lib/speech';
 import { getStudyLang, isJaText, langNameOf } from '@/lib/study-lang';
 import { matchSpeech, segmentJa, shuffled, wordKey } from '@/lib/words';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
@@ -428,14 +429,10 @@ export function ShadowTask({
             {steps.bulb}
             {retry ? <FeedbackBand kind="retry" en="Not quite!" ko="다음에 올 단어를 다시 골라 봐요" /> : null}
             {mode === 'voice' && speech.problem && (
-              <PText style={styles.problem} color={Colors.inkSub}>
-                {SPEECH_PROBLEM_TEXT[speech.problem]}
-              </PText>
+              <SpeechProblemLine problem={speech.problem} style={styles.problem} color={Colors.inkSub} />
             )}
             {mode === 'card' && !speech.available && (
-              <PText style={styles.problem} color={Colors.inkSub}>
-                {SPEECH_PROBLEM_TEXT.unavailable}
-              </PText>
+              <SpeechProblemLine problem={speech.problem ?? 'unavailable'} style={styles.problem} color={Colors.inkSub} />
             )}
             <ModeTabs
               mode={mode}

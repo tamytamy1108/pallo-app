@@ -99,9 +99,10 @@ function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?
     // Lv.2 상황 역할극: 같은 대화 화면에 교재 상황 대사 · 추천 답 (프로토타입은 미션 대화 renderChat)
     body = <TalkView patterns={D.patterns} C={{ who: D.act.who, lines: D.act.lines, replies: D.act.replies }} title={D.actTitle} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
   } else if (step.id === 'talk') {
-    // AI 프리토킹: 서버 AI 와 대화 (한 과 하루 3번). 교재 대본은 주제를 알려 주는 예시 질문으로만 보내요
+    // AI 프리토킹: 서버 AI 와 대화 (한 과 하루 3번). 첫 질문 · 지시는 교재 세트(D.book)에 등록된 것, 교재 대본은 주제 참고용 예시 질문
     body = (
       <AiTalkView
+        book={D.book ?? null}
         lessonId={lessonContentId(D.lv, D.unit)}
         who={D.talk.who}
         sampleQuestions={D.talk.lines.slice(0, 8).map((l) => l[0])}

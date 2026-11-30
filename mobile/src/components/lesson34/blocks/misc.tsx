@@ -11,6 +11,7 @@ import { Appear } from '@/components/ui/appear';
 import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
 import { PText } from '@/components/ui/text';
 import { showToast, showWarnToast } from '@/components/ui/toast';
+import { speechProblemAction } from '@/components/lesson/speech-problem';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
@@ -400,7 +401,7 @@ export function ReadBlock({ task: t }: { task: ReadTask }) {
   };
   const cardFor = (k: number, taken: number[]) => mix.find((i) => !taken.includes(i) && wordKey(ws[i]) === wordKey(ws[k]));
   const speech = useSpeech({
-    onProblem: (p) => showToast(SPEECH_PROBLEM_TEXT[p]),
+    onProblem: (p) => showToast(SPEECH_PROBLEM_TEXT[p], speechProblemAction(p)),
     onText: (text) => {
       const r = matchSpeech(text, ws);
       const now = usedRef.current;

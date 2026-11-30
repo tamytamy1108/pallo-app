@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
-import { fetchAiTalkQuota, replyAiTalk, startAiTalk, type AiTalkStartBody } from '../ai-talk';
+import { fetchAiTalkQuota, replyAiTalk, startAiTalk, type AiTalkBook, type AiTalkStartBody } from '../ai-talk';
 import { setMockOptions } from '../mock';
 import { useAiTalk } from '../use-ai-talk';
 
@@ -18,18 +18,26 @@ afterEach(() => setMockOptions({ delayMs: 0, fail: [] }));
 
 let lessonNo = 0;
 /** 테스트마다 다른 과 (가짜 서버 횟수는 과마다 세요) — 대본은 Lv.1 1과 것을 쓰도록 lessonId 만 바꿔요 */
-const body = (lessonId = `1-1`): AiTalkStartBody => ({ lessonId, partner: 'Lily', language: 'EN', sampleQuestions: ['What do you want in a good hotel room?'], patterns: ["I'd like to"] });
+const BOOK: AiTalkBook = { textbookId: '00000000-0000-0000-0000-000000000001', setNumber: 1 };
+const body = (lessonId = `1-1`, book: AiTalkBook | null = BOOK): AiTalkStartBody => ({ book, lessonId, partner: 'Lily', language: 'EN', sampleQuestions: ['What do you want in a good hotel room?'], patterns: ["I'd like to"] });
 
 describe('AI 프리토킹 API (가짜 서버)', () => {
   it('한 과에서 하루 3번까지 시작하고, 4번째는 409 예요 (다른 과는 따로 세요)', async () => {
     const id = `90-${++lessonNo}`;
-    expect(await fetchAiTalkQuota(id)).toEqual({ limit: 3, used: 0, remaining: 3 });
+    expect(await fetchAiTalkQuota(id, BOOK)).toEqual({ limit: 3, used: 0, remaining: 3, ready: true });
     await startAiTalk(body(id));
     await startAiTalk(body(id));
     const third = await startAiTalk(body(id));
-    expect(third.quota).toEqual({ limit: 3, used: 3, remaining: 0 });
+    expect(third.quota).toEqual({ limit: 3, used: 3, remaining: 0, ready: true });
     await expect(startAiTalk(body(id))).rejects.toMatchObject({ status: 409 });
-    expect((await fetchAiTalkQuota(`90-${++lessonNo}`)).remaining).toBe(3);
+    expect((await fetchAiTalkQuota(`90-${++lessonNo}`, BOOK)).remaining).toBe(3);
+  });
+
+  it('교재 세트가 연결되지 않은 과(대본도 없음)는 준비 중이라 시작하면 409, 횟수는 그대로예요', async () => {
+    const id = `90-${++lessonNo}`;
+    expect(await fetchAiTalkQuota(id, null)).toMatchObject({ ready: false, used: 0 });
+    await expect(startAiTalk(body(id, null))).rejects.toMatchObject({ status: 409 });
+    expect((await fetchAiTalkQuota(id, BOOK)).used).toBe(0);
   });
 
   it('약한 답은 한 번 다시 묻고, 3번 넘어가면 끝나 교정을 줘요', async () => {

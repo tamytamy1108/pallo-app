@@ -11,6 +11,8 @@ type Listener = (e?: unknown) => void;
 type MockEngine = {
   listeners: Map<string, Set<Listener>>;
   granted: boolean;
+  /** 인식 엔진이 있는지 (iOS 받아쓰기 켜짐 · Android Google 앱) */
+  engine: boolean;
   start: jest.Mock;
   stop: jest.Mock;
   abort: jest.Mock;
@@ -23,6 +25,7 @@ type MockEngine = {
 const mockEngine: MockEngine = {
   listeners: new Map<string, Set<Listener>>(),
   granted: true,
+  engine: true,
   start: jest.fn(),
   stop: jest.fn(() => mockEngine.emit('end')),
   abort: jest.fn(() => {
@@ -39,6 +42,7 @@ const mockEngine: MockEngine = {
   reset() {
     mockEngine.listeners.clear();
     mockEngine.granted = true;
+    mockEngine.engine = true;
     mockEngine.start.mockClear();
     mockEngine.stop.mockClear();
     mockEngine.abort.mockClear();
@@ -47,8 +51,9 @@ const mockEngine: MockEngine = {
 
 jest.mock('expo-speech-recognition', () => ({
   ExpoSpeechRecognitionModule: {
-    isRecognitionAvailable: () => true,
+    isRecognitionAvailable: () => mockEngine.engine,
     requestPermissionsAsync: async () => ({ granted: mockEngine.granted }),
+    getPermissionsAsync: async () => ({ granted: mockEngine.granted }),
     start: (o: unknown) => mockEngine.start(o),
     stop: () => mockEngine.stop(),
     abort: () => mockEngine.abort(),
@@ -61,7 +66,7 @@ jest.mock('expo-speech-recognition', () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { MAX_RESTARTS, PAUSE_MS, STUCK_MS, useSpeech } from '../speech';
+import { ENGINE_POLL_MS, MAX_MIC_FAILS, MAX_RESTARTS, PAUSE_MS, resetDeviceUnsupportedForTest, STUCK_MS, useSpeech } from '../speech';
 
 const setOS = (os: 'ios' | 'web') => Object.defineProperty(Platform, 'OS', { get: () => os, configurable: true });
 
@@ -85,6 +90,7 @@ const lastText = (fn: jest.Mock) => fn.mock.calls.at(-1)?.[0];
 
 beforeEach(() => {
   mockEngine.reset();
+  resetDeviceUnsupportedForTest();
   jest.useFakeTimers();
   setOS('ios');
 });
@@ -215,6 +221,170 @@ describe('사용자가 누를 때까지 계속 듣기', () => {
   });
 });
 
+describe('켜 보니 이 기기에서 안 될 때 — 최대한 막지 않기', () => {
+  /** 듣기를 켜고 → 엔진이 오류를 내고 → 끝나요 */
+  async function failWith(s: () => ReturnType<typeof useSpeech>, error: string, hints: string[] = []) {
+    await begin(s, hints);
+    await act(() => mockEngine.emit('error', { error, message: '' }));
+    await act(() => mockEngine.emit('end'));
+    await act(() => jest.advanceTimersByTime(300));
+  }
+
+  test('이 언어를 모르면(language-not-supported) 그 언어만 끄고 단어 카드로 안내해요', async () => {
+    const { s } = await setup();
+    await failWith(s, 'language-not-supported');
+    expect(s().available).toBe(false);
+    expect(s().problem).toBe('no-language');
+    expect(s().listening).toBe(false);
+    expect(mockEngine.start).toHaveBeenCalledTimes(1); // 다시 켜지 않아요
+    // 다른 화면(새로 연 듣기)에서도 영어는 처음부터 꺼져 있어요
+    const other = await renderHook(() => useSpeech({ onText: jest.fn() }));
+    expect(other.result.current.available).toBe(false);
+  });
+  test('일본어만 모르는 기기는 영어 말하기를 그대로 써요', async () => {
+    const { s } = await setup();
+    await failWith(s, 'language-not-supported', ['コーヒー']);
+    expect(mockEngine.start).toHaveBeenLastCalledWith(expect.objectContaining({ lang: 'ja-JP' }));
+    // 일본어 문제는 다시 눌러도 켜지 않아요
+    await act(async () => {
+      await s().start(['コーヒー']);
+    });
+    expect(mockEngine.start).toHaveBeenCalledTimes(1);
+    // 영어 문제는 돼요
+    await begin(s, ['latte']);
+    expect(mockEngine.start).toHaveBeenCalledTimes(2);
+    expect(mockEngine.start).toHaveBeenLastCalledWith(expect.objectContaining({ lang: 'en-US' }));
+    expect(s().available).toBe(true);
+  });
+  test('받아쓰기가 꺼져 있으면(service-not-allowed) 설정 안내만 하고, 켜고 오면 다시 돼요', async () => {
+    const { s } = await setup();
+    await failWith(s, 'service-not-allowed');
+    expect(s().problem).toBe('service-off');
+    expect(s().available).toBe(true);
+    expect(mockEngine.start).toHaveBeenCalledTimes(1);
+    await begin(s);
+    expect(mockEngine.start).toHaveBeenCalledTimes(2);
+  });
+  test('마이크를 못 켜면(audio-capture) 다른 앱을 닫으라고 안내하고, 다시 누르면 다시 시도해요', async () => {
+    const onProblem = jest.fn();
+    const hook = await renderHook(() => useSpeech({ onText: jest.fn(), onProblem }));
+    const s = () => hook.result.current;
+    await failWith(s, 'audio-capture');
+    expect(onProblem).toHaveBeenCalledWith('mic-busy');
+    expect(s().available).toBe(true);
+    expect(s().listening).toBe(false);
+    await begin(s);
+    expect(mockEngine.start).toHaveBeenCalledTimes(2);
+  });
+  test(`들린 말 없이 ${MAX_MIC_FAILS}번 이어서 마이크를 못 켜면 말하기를 끄고 단어 카드로`, async () => {
+    const { s } = await setup();
+    for (let k = 0; k < MAX_MIC_FAILS; k++) await failWith(s, 'audio-capture');
+    expect(s().available).toBe(false);
+    expect(s().problem).toBe('unavailable');
+  });
+  test('중간에 말이 한 번이라도 들렸으면 마이크 실패 횟수를 처음부터 다시 세요', async () => {
+    const { s } = await setup();
+    for (let k = 0; k < MAX_MIC_FAILS - 1; k++) await failWith(s, 'audio-capture');
+    await begin(s);
+    await act(() => mockEngine.say('hello'));
+    await act(() => s().stop());
+    await failWith(s, 'audio-capture');
+    expect(s().available).toBe(true);
+    expect(s().problem).toBe('mic-busy');
+  });
+  test('엔진이 아직 바쁘면(busy) 알리지 않고 조용히 다시 켜요', async () => {
+    const onProblem = jest.fn();
+    const hook = await renderHook(() => useSpeech({ onText: jest.fn(), onProblem }));
+    const s = () => hook.result.current;
+    await failWith(s, 'busy');
+    expect(onProblem).not.toHaveBeenCalled();
+    expect(mockEngine.start).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('안 되는 까닭별 안내 · 고치고 돌아오면 다시 확인', () => {
+  /** AppState 를 가짜로: 테스트가 직접 '다른 앱으로 갔다 · 돌아왔다'를 보내요 */
+  let onApp: ((st: string) => void) | undefined;
+  let spy: jest.SpyInstance;
+  beforeEach(() => {
+    spy = jest.spyOn(AppState, 'addEventListener').mockImplementation((_t, h) => {
+      onApp = h as (st: string) => void;
+      return { remove: () => {} } as ReturnType<typeof AppState.addEventListener>;
+    });
+  });
+  afterEach(() => spy.mockRestore());
+  const goAwayAndBack = async () => {
+    await act(() => onApp?.('background'));
+    await act(async () => {
+      onApp?.('active');
+    });
+  };
+
+  test('엔진이 없으면(받아쓰기 꺼짐 · Google 앱 없음) 처음부터 그 까닭으로 안내해요', async () => {
+    mockEngine.engine = false;
+    resetDeviceUnsupportedForTest();
+    const { s } = await setup();
+    expect(s().available).toBe(false);
+    expect(s().problem).toBe('no-engine');
+  });
+  test('받아쓰기를 켜고 돌아오면 바로 말하기가 돼요', async () => {
+    mockEngine.engine = false;
+    resetDeviceUnsupportedForTest();
+    const { s } = await setup();
+    mockEngine.engine = true;
+    await goAwayAndBack();
+    expect(s().available).toBe(true);
+    expect(s().problem).toBeNull();
+  });
+  test('앱을 나가지 않고 고쳐도(인터넷 다시 연결) 잠시 뒤 다시 돼요', async () => {
+    mockEngine.engine = false;
+    resetDeviceUnsupportedForTest();
+    const { s } = await setup();
+    mockEngine.engine = true;
+    await act(() => jest.advanceTimersByTime(ENGINE_POLL_MS + 10));
+    expect(s().available).toBe(true);
+    expect(s().problem).toBeNull();
+  });
+  test('이 언어를 몰라 꺼 둔 것도 돌아오면 다시 시도해요', async () => {
+    const { s } = await setup();
+    await begin(s);
+    await act(() => mockEngine.emit('error', { error: 'language-not-supported', message: '' }));
+    expect(s().available).toBe(false);
+    await goAwayAndBack();
+    expect(s().available).toBe(true);
+    expect(s().problem).toBeNull();
+  });
+  test('마이크 권한을 설정에서 허용하고 돌아오면 안내가 사라져요', async () => {
+    mockEngine.granted = false;
+    const { s } = await setup();
+    await act(async () => {
+      await s().start();
+    });
+    expect(s().problem).toBe('denied');
+    mockEngine.granted = true;
+    await goAwayAndBack();
+    expect(s().problem).toBeNull();
+  });
+  test('허용하지 않고 돌아오면 권한 안내는 그대로예요', async () => {
+    mockEngine.granted = false;
+    const { s } = await setup();
+    await act(async () => {
+      await s().start();
+    });
+    await goAwayAndBack();
+    expect(s().problem).toBe('denied');
+  });
+  test('권한 창처럼 잠깐 가린 것(inactive)은 다시 확인하지 않아요', async () => {
+    mockEngine.engine = false;
+    resetDeviceUnsupportedForTest();
+    const { s } = await setup();
+    mockEngine.engine = true;
+    await act(() => onApp?.('inactive'));
+    await act(() => onApp?.('active'));
+    expect(s().problem).toBe('no-engine');
+  });
+});
+
 describe('여러 번 누르기 (3~4번 뒤 안 들리던 문제)', () => {
   test('듣는 중에 다시 시작하면 이전 듣기를 완전히 끝낸 뒤 새로 켜요', async () => {
     const { s } = await setup();
@@ -250,17 +420,47 @@ describe('멈춰야 할 때', () => {
     expect(s().problem).toBe('denied');
     expect(s().listening).toBe(false);
   });
-  test('마이크를 못 켜면(audio-capture) 화면에 알려 줘요 (onProblem) — 누를 때마다', async () => {
+  test('듣는 중에 잠깐 난 오류(network)는 알리지 않고 계속 들어요 — "다시 눌러요"와 "듣는 중"이 함께 뜨지 않게', async () => {
+    const onProblem = jest.fn();
+    const hook = await renderHook(() => useSpeech({ onText: jest.fn(), onProblem }));
+    const t = () => hook.result.current;
+    await begin(t);
+    await act(() => mockEngine.emit('error', { error: 'network', message: '' }));
+    expect(onProblem).not.toHaveBeenCalled();
+    expect(t().problem).toBeNull();
+    expect(t().listening).toBe(true);
+    // 다시 켜져서 말이 들리면 그냥 이어져요
+    await act(() => mockEngine.emit('end'));
+    await act(() => jest.advanceTimersByTime(200));
+    await act(() => mockEngine.emit('start'));
+    await act(() => mockEngine.say('hello'));
+    expect(t().problem).toBeNull();
+    expect(t().available).toBe(true);
+  });
+  test('같은 오류로 계속 끊겨 다시 켜기를 그만두면, 그때 그 까닭(network)으로 알려요', async () => {
     const onProblem = jest.fn();
     const hook = await renderHook(() => useSpeech({ onText: jest.fn(), onProblem }));
     const s = () => hook.result.current;
-    for (let i = 0; i < 2; i++) {
-      await begin(s);
-      await act(() => mockEngine.emit('error', { error: 'audio-capture', message: '' }));
+    await begin(s);
+    // 엔진이 다시 켜질 때마다(start) 또 인터넷 오류로 끝나요 → MAX_RESTARTS 번 넘게 끊기면 그만둬요
+    while (s().listening) {
+      await act(() => mockEngine.emit('error', { error: 'network', message: '' }));
       await act(() => mockEngine.emit('end'));
+      await act(() => jest.advanceTimersByTime(200));
+      if (s().listening) await act(() => mockEngine.emit('start'));
     }
-    expect(onProblem.mock.calls).toEqual([['other'], ['other']]);
-    expect(s().listening).toBe(false);
+    expect(mockEngine.start).toHaveBeenCalledTimes(MAX_RESTARTS + 1);
+    expect(s().problem).toBe('network');
+    expect(onProblem.mock.calls).toEqual([['network']]);
+  });
+  test('듣기를 멈춘 뒤에 난 오류는 바로 알려요', async () => {
+    const onProblem = jest.fn();
+    const hook = await renderHook(() => useSpeech({ onText: jest.fn(), onProblem }));
+    const s = () => hook.result.current;
+    await begin(s);
+    await act(() => s().stop());
+    await act(() => mockEngine.emit('error', { error: 'network', message: '' }));
+    expect(onProblem).toHaveBeenCalledWith('network');
   });
   test('조용해서 끝난 건(no-speech) 알리지 않아요', async () => {
     const onProblem = jest.fn();

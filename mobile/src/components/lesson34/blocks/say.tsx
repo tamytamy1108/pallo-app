@@ -5,6 +5,7 @@ import { GrowInput } from '@/components/ui/grow-input';
 import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
+import { speechProblemAction } from '@/components/lesson/speech-problem';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { GOOD_REACTIONS } from '@/data/lessons';
@@ -155,6 +156,11 @@ function SayInner({ task }: { task: SayTask }) {
 
   const speech = useSpeech({
     onText: (text) => setHeard(text),
+    // 권한 문제는 아래 안내 줄에 버튼이 없어서, 설정 열기 버튼이 달린 토스트로도 알려요
+    onProblem: (p) => {
+      const action = speechProblemAction(p);
+      if (action) showToast(SPEECH_PROBLEM_TEXT[p], action);
+    },
     onEnd: (text) => {
       if (stRef.current.ph !== 'rec') return;
       cd.stop();
@@ -239,7 +245,8 @@ function SayInner({ task }: { task: SayTask }) {
       return;
     }
     if (!speech.available) {
-      showToast(SPEECH_PROBLEM_TEXT.unavailable);
+      const p = speech.problem ?? 'unavailable';
+      showToast(SPEECH_PROBLEM_TEXT[p], speechProblemAction(p));
       return;
     }
     stopSpeaking();

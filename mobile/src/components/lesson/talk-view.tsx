@@ -18,7 +18,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
-import { SPEECH_PROBLEM_TEXT } from '@/lib/speech';
+import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { talkAnswers, type TalkMsg, type TalkTimelineItem } from '@/lib/talk';
 import { fixedText, fixSentence, gradeTalk, patternsUsed, type FixPart } from '@/lib/words';
 import { useLearnPrefs } from '@/state/learn-prefs';
@@ -299,9 +299,7 @@ export function TalkScreen({
         }}
       />
       {mode === 'voice' && mic.problem ? (
-        <PText style={styles.problem} color={Colors.inkSub}>
-          {SPEECH_PROBLEM_TEXT[mic.problem]}
-        </PText>
+        <SpeechProblemLine problem={mic.problem} style={styles.problem} color={Colors.inkSub} />
       ) : null}
       {mode === 'voice' ? (
         <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available || busy} onPress={() => mic.toggle(examples.flatMap((x) => x.split(' ')))} />
