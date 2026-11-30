@@ -99,6 +99,7 @@ export function NameStage({
   swapKey,
   tint,
   cheer,
+  greet = 'HELLO,',
 }: {
   kind: StageKind;
   name: string;
@@ -108,6 +109,8 @@ export function NameStage({
   /** 조명 색 (고른 팔로로 색). 없으면 무대 노랑 그대로 */
   tint?: string;
   cheer?: boolean;
+  /** 닉네임 위 분홍 한 줄 (기본 'HELLO,' · 단계 완료 화면은 축하 한마디) */
+  greet?: string;
 }) {
   const L: Layout = LAYOUTS[kind];
   const { width: winW } = useWindowDimensions();
@@ -213,7 +216,7 @@ export function NameStage({
       {/* HELLO, 닉네임! */}
       <View pointerEvents="none" style={[styles.text, { right: s(L.text.r), maxWidth: maxW }]}>
         <Animated.View style={helloStyle}>
-          <PText style={[styles.hello, { fontSize: helloSize, lineHeight: helloSize * 1.02 }]}>HELLO,</PText>
+          <PText style={[styles.hello, { fontSize: helloSize, lineHeight: helloSize * 1.02 }]}>{greet}</PText>
         </Animated.View>
         <Animated.View style={[styles.nameBox, nameStyle]}>
           {display.lines.map((line, i) => (
