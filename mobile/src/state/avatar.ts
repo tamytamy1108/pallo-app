@@ -30,7 +30,7 @@ function loadAvatar(saved: unknown, initial: AvatarState): AvatarState {
   const bg = typeof a.bg === 'string' && (a.bg[0] === '#' || AV_BG.some((b) => b.id === a.bg)) ? a.bg : fresh.bg;
   const own = Array.isArray(s.own) ? [...new Set([...AV_OWN0, ...s.own.filter((k): k is string => typeof k === 'string')])] : initial.own;
   return {
-    saved: { ...fresh, ...a, color, bg, eq, hc: typeof a.hc === 'string' ? a.hc : fresh.hc, say: typeof a.say === 'string' ? a.say : '', flip: !!a.flip },
+    saved: { ...fresh, ...a, color, bg, eq, hc: typeof a.hc === 'string' ? a.hc : fresh.hc, say: typeof a.say === 'string' ? a.say : '', flip: false }, // 좌우 바꾸기는 뺐어요 — 예전에 뒤집어 둔 캐릭터도 기본 방향으로
     own,
   };
 }

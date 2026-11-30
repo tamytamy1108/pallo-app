@@ -25,7 +25,8 @@ export type MyAvatarState = { look: AvatarLook; owned: string[]; sparks: number 
 export type PurchaseResult = { spent: number; bought: string[] };
 
 export const toLook = (a: Avatar): AvatarLook => ({ color: a.color, flip: a.flip, bg: a.bg, hairColor: a.hc, say: a.say, equipped: { ...a.eq } });
-export const fromLook = (l: AvatarLook): Avatar => ({ color: l.color, flip: l.flip, bg: l.bg, hc: l.hairColor, say: l.say, eq: { ...l.equipped } });
+// 좌우 바꾸기는 뺐어요 — 서버에 뒤집힌 값이 남아 있어도 기본 방향으로 그려요
+export const fromLook = (l: AvatarLook): Avatar => ({ color: l.color, flip: false, bg: l.bg, hc: l.hairColor, say: l.say, eq: { ...l.equipped } });
 
 /** 서버 상태를 기기에 넣어요. 스파크는 스파크 도메인이 생기기 전까지 서버가 0 을 보내니 아직 넣지 않아요 (기기 값 그대로) */
 export function applyServer(s: MyAvatarState) {

@@ -9,7 +9,7 @@ import { SCREEN } from '@/lib/transitions';
 import { BottomBar } from '@/components/bottom-bar';
 import { AvatarStage, ItemArt, StageArt } from '@/components/character/avatar';
 import { ColorPick } from '@/components/my/color-pick';
-import { LgIcon, SparkIcon } from '@/components/my/icons';
+import { SparkIcon } from '@/components/my/icons';
 import { Lift } from '@/components/my/lift';
 import { SparkSheet } from '@/components/my/my-sheets';
 import { PageTop } from '@/components/my/page-top';
@@ -51,7 +51,7 @@ const newReqId = () => `av-${Date.now().toString(36)}-${Math.random().toString(3
 type LeaveAction = Parameters<NonNullable<Parameters<typeof usePreventRemove>[1]>>[0]['data']['action'];
 
 /**
- * 꾸미기 · 스파크 상점 (프로토타입 renderMyPush 'shop'): 위 줄 · 붙어 있는 미리보기(좌우 · 랜덤 · 원래대로 · 초기화)
+ * 꾸미기 · 스파크 상점 (프로토타입 renderMyPush 'shop'): 위 줄 · 붙어 있는 미리보기(랜덤 · 원래대로 · 초기화 · 좌우 바꾸기는 뺐어요)
  * · 분류 탭 → 타일 칸 → 아래 고정 [사고 저장하기]. 저장하기 전에는 아무 데도 반영되지 않아요.
  * 아이템 · 배경 · 배경 효과 목록과 그림은 서버 에셋 카탈로그(app-hub '에셋 관리' · 판매 중만 · 화면 순서)를 따르고,
  * 가짜 서버면 앱 번들을 써요 (state/av-catalog). 화면을 열 때 카탈로그가 오래됐으면 다시 받아요.
@@ -136,9 +136,8 @@ export default function CustomizeScreen() {
     });
   };
 
-  const tool = (k: 'flip' | 'rand' | 'reset' | 'clear') => {
+  const tool = (k: 'rand' | 'reset' | 'clear') => {
     sfx('tap');
-    if (k === 'flip') edit((x) => void (x.flip = !x.flip));
     if (k === 'reset') {
       setD(cloneAvatar(saved));
       setGen((g) => g + 1);
@@ -339,14 +338,12 @@ export default function CustomizeScreen() {
           <View style={styles.tools}>
             {(
               [
-                ['flip', '좌우'],
                 ['rand', '랜덤'],
                 ['reset', '원래대로'],
                 ['clear', '초기화'],
               ] as const
             ).map(([k, l]) => (
-              <Pressable key={k} onPress={() => tool(k)} accessibilityRole="button" accessibilityLabel={k === 'flip' ? '좌우 바꾸기' : l} style={styles.toolBtn}>
-                {k === 'flip' && <LgIcon name="send" size={16} />}
+              <Pressable key={k} onPress={() => tool(k)} accessibilityRole="button" accessibilityLabel={l} style={styles.toolBtn}>
                 <PText style={styles.toolT}>{l}</PText>
               </Pressable>
             ))}
