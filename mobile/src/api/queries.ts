@@ -29,6 +29,7 @@ import { fetchReportReasons } from './reports';
 import { fetchEventCategories, fetchMyEventProposals } from './event-proposals';
 import { fetchEvent, fetchEventMembers, fetchEvents, fetchPastEvents, type EventListParams } from './events';
 import { fetchClubDetail, fetchHangoutDetail, fetchHangoutJoinRequests, fetchMeetLounge, type MeetLoungeParams } from './meet-lounge';
+import { fetchClubJoinRequests } from './club-members';
 import { fetchLoungeUnreadCounts, type LoungeUnreadCounts, type LoungeUnreadSince } from './lounge';
 import { fetchMyTrialApplications } from './trial-applications';
 import { fetchAssetCatalog, fetchBranchOptions, fetchBranchPublicGuide, fetchOnboardingInfo, fetchTrialSlots, roundLatLng, type LatLng } from './onboarding';
@@ -124,6 +125,7 @@ export const queryKeys = {
   hangoutJoinRequests: (id: string) => ['hangouts', id, 'join-requests'] as const,
   /** 동아리 상세 첫머리 */
   clubDetail: (id: string) => ['clubs', id] as const,
+  clubJoinRequests: (id: string) => ['clubs', id, 'join-requests'] as const,
   situationMaps: ['library', 'maps'] as const,
   bookShelf: ['library', 'books'] as const,
   lesson: (id: string) => ['lessons', id] as const,
@@ -175,6 +177,8 @@ export const hangoutDetailQuery = (id: string) => queryOptions({ queryKey: query
 export const hangoutJoinRequestsQuery = (id: string) => queryOptions({ queryKey: queryKeys.hangoutJoinRequests(id), queryFn: ({ signal }) => fetchHangoutJoinRequests(id, { signal }) });
 /** GET /clubs/{id} — 동아리 상세 첫머리 */
 export const clubDetailQuery = (id: string) => queryOptions({ queryKey: queryKeys.clubDetail(id), queryFn: ({ signal }) => fetchClubDetail(id, { signal }) });
+/** GET /app/api/v1/clubs/{id}/join-requests — 호스트만 */
+export const clubJoinRequestsQuery = (id: string) => queryOptions({ queryKey: queryKeys.clubJoinRequests(id), queryFn: ({ signal }) => fetchClubJoinRequests(id, { signal }) });
 /** GET /challenges/categories — 챌린지 분류 칩 (자주 안 바뀌어요) */
 export const challengeCategoriesQuery = () =>
   queryOptions({ queryKey: queryKeys.challengeCategories, queryFn: ({ signal }) => fetchChallengeCategories({ signal }), staleTime: CONTENT_STALE_MS });

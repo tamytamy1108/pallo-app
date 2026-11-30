@@ -32,8 +32,10 @@ type State = {
   rej: Record<string, { n: number; code: RejectCode }>;
   /** 내가 연 번개에 들어온 참여 신청 (meetId → 신청한 사람 이름들). 수락 · 거절하면 빠져요 */
   reqs: Record<string, string[]>;
-  /** 가입한 동아리 (신청하면 바로 가입돼요 · 승인 단계 없음) */
-  club: Record<string, 'in'>;
+  /** 기기 동아리와 나: 'in' 가입함 · 'ask' 가입 신청하고 호스트 승인 기다리는 중 (서버 동아리는 서버 viewerRole 을 봐요) */
+  club: Record<string, ClubJoinState>;
+  /** 가짜 서버: 내가 호스트인 동아리에 들어온 가입 신청 (clubId → 이름들). 없으면 예시 신청(CLUB_REQ_SAMPLE), 승인 · 거절하면 빠져요 */
+  creq: Record<string, string[]>;
   /** 호스트가 정한 코호스트 이름들 (clubId → 이름). 없으면 예시 코호스트(model clubStaff) */
   cohost: Record<string, string[]>;
   saved: Record<string, boolean>;
@@ -63,6 +65,11 @@ type State = {
 /** 호스트 · 코호스트가 만든 일정 하나 — date 'YYYY-MM-DD' · time 'HH:MM' · cap 0 = 인원 무관 */
 export type ClubSched = { id: string; date: string; time: string; end?: string; title: string; cap: number; place?: string; memo?: string; at: number };
 
+export type ClubJoinState = 'in' | 'ask';
+
+/** 가짜 서버로 볼 때 내 동아리에 와 있는 예시 가입 신청 */
+export const CLUB_REQ_SAMPLE = ['지우', '서윤', '도윤'];
+
 /** 호스트 · 코호스트 기록 한 줄 */
 export type HostLog = { clubId: string; name: string; role: 'host' | 'co'; from: number; to?: number; why?: string };
 
@@ -77,6 +84,7 @@ const MEET0: State = {
   askAt: SAMPLE ? { m3: Date.now() } : {},
   rej: {},
   reqs: {},
+  creq: {},
   club: SAMPLE ? { cl1: 'in', cl2: 'in', cl10: 'in', cl4: 'in' } : {},
   cohost: {},
   saved: {},
@@ -99,11 +107,12 @@ const store = createStore<State>(MEET0, {
   persist: {
     key: 'meets',
     version: 2,
-    // 예전엔 '가입 신청 중'('ask')이 있었어요 → 이제 신청하면 바로 가입이라 가입한 것으로 봐요
+    // 가입 상태는 'in' · 'ask' 만 남겨요 (모르는 값은 버려요)
     load: (saved, initial) => {
       if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return initial;
       const s = { ...initial, ...(saved as Partial<State>) };
-      return { ...s, club: Object.fromEntries(Object.keys(s.club ?? {}).map((k) => [k, 'in' as const])) };
+      const club = Object.fromEntries(Object.entries(s.club ?? {}).filter(([, v]) => v === 'in' || v === 'ask'));
+      return { ...s, club, creq: s.creq ?? {} };
     },
   },
 });
@@ -130,7 +139,7 @@ export const setText = (key: TextRec, id: string, v: string | null) =>
     return { ...s, [key]: next };
   });
 
-export const setClubState = (id: string, v: 'in' | null) =>
+export const setClubState = (id: string, v: ClubJoinState | null) =>
   store.set((s) => {
     const club = { ...s.club };
     let att = s.att;
@@ -141,6 +150,10 @@ export const setClubState = (id: string, v: 'in' | null) =>
     } else club[id] = v;
     return { ...s, club, att };
   });
+
+/** 가짜 서버: 내 동아리 가입 신청 하나를 처리(승인 · 거절)해서 목록에서 빼요 */
+export const dropClubReq = (id: string, name: string) =>
+  store.set((s) => ({ ...s, creq: { ...s.creq, [id]: (s.creq[id] ?? CLUB_REQ_SAMPLE).filter((n) => n !== name) } }));
 
 /** 코호스트 정하기 · 빼기 (호스트만 · 정한 순간부터 코호스트예요) */
 export const setCohosts = (id: string, L: string[]) => store.set((s) => ({ ...s, cohost: { ...s.cohost, [id]: L } }));

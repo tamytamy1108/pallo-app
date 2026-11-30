@@ -67,7 +67,7 @@ export function ClubHome({ c, inC, block, members, staff, recs, myBranch, onSess
           }
           sub="공지 · 정기 모임을 함께 맡아요"
         />
-        <InfoRow icon="check" main={`가입 조건 · ${c.cond}`} sub={block ?? '신청하면 바로 가입돼요'} />
+        <InfoRow icon="check" main={`가입 조건 · ${c.cond}`} sub={block ?? '신청하면 호스트가 확인하고 가입돼요'} />
       </InfoRows>
 
       <View style={styles.schhd}>

@@ -371,7 +371,7 @@ function mockRow(c: Club): ClubRow {
     thumbnailPath: null,
     lastPostAt: null,
     fresh: !!c.mine || !!c.at,
-    viewerRole: c.mine ? 'HOST' : s.club[c.id] === 'in' ? 'MEMBER' : 'NONE',
+    viewerRole: c.mine ? 'HOST' : s.club[c.id] === 'in' ? 'MEMBER' : s.club[c.id] === 'ask' ? 'PENDING' : 'NONE',
   };
 }
 

@@ -10,7 +10,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClie
 import { useEffect, useMemo, useRef } from 'react';
 
 import { findClub, findMeet } from '@/components/meet/club-roles';
-import { useMeetStore } from '@/components/meet/meet-store';
+import { CLUB_REQ_SAMPLE, useMeetStore } from '@/components/meet/meet-store';
 import { daysUntil, REGION_CODE, REGIONS, type Club, type Meet, type Region } from '@/data/meet';
 
 import { apiConfig } from './config';
@@ -34,7 +34,8 @@ import {
   type MeetLoungeParams,
   type MeetLoungeResponse,
 } from './meet-lounge';
-import { clubDetailQuery, hangoutDetailQuery, hangoutJoinRequestsQuery, meetLoungeQuery, queryKeys } from './queries';
+import { askClubLocal, approveClubJoin, decideClubReqLocal, joinClub, leaveClub, clubReqsOf, leaveClubLocal, rejectClubJoin, type ClubJoinRequest } from './club-members';
+import { clubDetailQuery, clubJoinRequestsQuery, hangoutDetailQuery, hangoutJoinRequestsQuery, meetLoungeQuery, queryKeys } from './queries';
 import { branchCodesOf, useLoungeBranches } from './use-lounge-branches';
 
 /** 화면이 그리는 모양 — 서버 카드를 화면 번개 · 동아리로 바꾼 것 */
@@ -183,3 +184,53 @@ export function useClubDetail(id: string) {
   const club = useMemo(() => device ?? (q.data ? clubOfDetail(q.data) : undefined), [device, q.data]);
   return { club, isServer: !device, isPending: !device && q.isPending, notFound: !device && isNotFound(q.error), refetch: () => void q.refetch() };
 }
+
+/* ───────── 동아리 가입 신청 · 승인 · 거절 (api/club-members) ───────── */
+
+/** 가입 관계가 바뀌면: 상세(내 관계 · 멤버 수) · 신청 목록 · 탭 · 마이 › 내 모임을 다시 받아요 */
+function afterClubChange(queryClient: QueryClient, id: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.clubDetail(id) }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.meetLoungeAll }),
+    queryClient.invalidateQueries({ queryKey: ['me', 'meets'] }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
+  ]);
+}
+
+/** 서버 동아리면 서버로, 기기 동아리(예시 · 가짜 서버)면 기기 상태로 */
+function useClubMutation<V>(id: string, server: (v: V) => Promise<void>, local: (v: V) => void, isServer: boolean) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: V) => (isServer ? server(v) : Promise.resolve(local(v))),
+    onSuccess: () => afterClubChange(queryClient, id),
+  });
+}
+
+/** 가입 신청 (호스트가 승인하면 멤버) · 거절 · 내보내진 뒤 다시 신청도 같아요 */
+export const useJoinClub = (id: string, isServer: boolean) => useClubMutation<void>(id, () => joinClub(id), () => askClubLocal(id), isServer);
+/** 신청 취소 · 동아리 나가기 */
+export const useLeaveClub = (id: string, isServer: boolean) => useClubMutation<void>(id, () => leaveClub(id), () => leaveClubLocal(id), isServer);
+
+/** 호스트: 기다리는 가입 신청 (on = 호스트로 볼 때만 불러요) */
+export function useClubJoinRequests(id: string, on: boolean, isServer: boolean) {
+  const local = useMeetStore((s) => s.creq[id]);
+  const q = useQuery({ ...clubJoinRequestsQuery(id), enabled: on && isServer });
+  const device = useMemo(() => (on && !isServer ? clubReqsOf(local ?? CLUB_REQ_SAMPLE) : []), [on, isServer, local]);
+  const rows: ClubJoinRequest[] = isServer ? q.data ?? [] : device;
+  return { rows, isPending: isServer && on && q.isPending, isError: isServer && q.isError, refetch: () => void q.refetch() };
+}
+
+/** 호스트: 승인 · 거절 — 처리한 뒤 신청 목록도 다시 받아요 */
+function useClubDecision<V>(id: string, isServer: boolean, server: (v: V) => Promise<void>, membershipOf: (v: V) => number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: V) => (isServer ? server(v) : Promise.resolve(decideClubReqLocal(id, membershipOf(v)))),
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: queryKeys.clubJoinRequests(id) }), afterClubChange(queryClient, id)]),
+  });
+}
+
+/** 호스트: 가입 승인 (꽉 찼으면 409) */
+export const useApproveClubJoin = (id: string, isServer: boolean) => useClubDecision<number>(id, isServer, (mid) => approveClubJoin(id, mid), (mid) => mid);
+/** 호스트: 가입 거절 (사유는 신청자에게 알림으로 가요) */
+export const useRejectClubJoin = (id: string, isServer: boolean) =>
+  useClubDecision<{ membershipId: number; reason: string }>(id, isServer, ({ membershipId, reason }) => rejectClubJoin(id, membershipId, reason), (v) => v.membershipId);
