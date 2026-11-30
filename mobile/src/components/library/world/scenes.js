@@ -2034,7 +2034,7 @@ BUILD.japan = (EL, SC) => {
   // 하늘 불꽃 · 별똥별 (밤만): 배경 하늘 자리(화면 비율)에 화면을 향한 판으로 띄워요 — 불꽃은 쏘아 올라가 점점 크게 퍼지며 사라지고, 별똥별은 꼬리를 끌며 하늘을 가로질러요 (계속 되풀이)
   if (!JM.day) { const f = new THREE.Vector3(0, 3.4, 0).sub(CAM).normalize(), rt = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(rt, f), hw = 8.6, hh = 8.6 * EL.height / EL.width, PX = hw * 2 / 680;
     const scr = (x, y, d = 25) => new THREE.Vector3(0, 3.4, 0).addScaledVector(rt, (x * 2 - 1) * hw).addScaledVector(up, (1 - y * 2) * hh).addScaledVector(f, d);
-    const tex = (w, h, draw) => { const t = canvasTex(w, h, draw); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
+    const tex = (w, h, draw) => { const t = canvasTex(w, h, draw); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
     const glowSp = (map, d) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sp.userData.bg = 1; sc.add(sp); return sp; };
     const dotT = tex(64, 64, (g, W2) => { const m = W2 / 2, gl = g.createRadialGradient(m, m, 0, m, m, m); gl.addColorStop(0, 'rgba(255,255,255,1)'); gl.addColorStop(.3, 'rgba(255,240,220,.6)'); gl.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = gl; g.fillRect(0, 0, W2, W2); });
     // 불꽃 축제: 하얀 불꽃 그림 네 가지(국화 · 고리 · 금빛 버들 · 반짝이)를 색으로 물들여 써요 — 판을 키우면 퍼져 보여요
@@ -2066,27 +2066,33 @@ BUILD.japan = (EL, SC) => {
         w.fl.position.copy(w.at); w.fl.scale.setScalar(w.R * (.7 - k2 * .4)); w.fl.material.opacity = Math.max(0, 1 - k2 * 5);
         // 타닥타닥: 퍼진 끝에서 하얀 반짝이가 톡톡 켜졌다 꺼져요
         w.cr.forEach((s, c) => { const a = c / 5 * TAU + w.n, d = w.R * .42 * (.6 + hash(c, w.n) * .5), on = k2 > .45 && k2 < .9 && Math.sin(t * 30 + c * 5) > .2; s.position.copy(w.at).addScaledVector(rt, Math.cos(a) * d).addScaledVector(up, Math.sin(a) * d - drop); s.scale.setScalar(.12); s.material.opacity = on ? .95 : 0; }); }); });
-    // 별똥별 (너의 이름은 혜성처럼): 하늘색 → 하얀 머리 꼬리 · 가운데서 분홍 조각이 갈라져 나가요
-    // 꼬리: 배경 그림 혜성처럼 넓은 빛 → 가는 심 겹겹이 (하늘색 꼬리 → 하얀 몸 → 분홍 머리)
-    const tailT = (head) => tex(512, 96, (g, W2, H2) => { const gr = g.createLinearGradient(0, 0, W2, 0); gr.addColorStop(0, 'rgba(80,190,255,0)'); gr.addColorStop(.35, 'rgba(100,205,255,1)'); gr.addColorStop(.72, 'rgba(225,246,255,1)'); gr.addColorStop(1, head); g.fillStyle = gr;
-      [[.5, .18], [.34, .3], [.2, .6], [.09, 1]].forEach(([w, al]) => { const hw2 = H2 * w; g.globalAlpha = al; g.beginPath(); g.moveTo(0, H2 / 2); g.quadraticCurveTo(W2 * .75, H2 / 2 - hw2, W2 - hw2, H2 / 2 - hw2); g.arc(W2 - hw2, H2 / 2, hw2, -Math.PI / 2, Math.PI / 2); g.quadraticCurveTo(W2 * .75, H2 / 2 + hw2, 0, H2 / 2); g.fill(); }); g.globalAlpha = 1; });
+    // 별똥별 (너의 이름은 혜성처럼): 하늘색 꼬리 → 하얀 몸 → 분홍 머리 · 떨어지다 분홍 조각이 갈라져 나가요
+    // 꼬리: 넓은 빛 → 가는 심 겹겹이. 2의 거듭제곱 크기 + 밉맵이라 비스듬히 줄어도 가는 심이 지지직 끊기지 않아요
+    const tailT = (head) => { const t = canvasTex(512, 128, (g, W2, H2) => { const gr = g.createLinearGradient(0, 0, W2, 0); gr.addColorStop(0, 'rgba(80,190,255,0)'); gr.addColorStop(.35, 'rgba(100,205,255,1)'); gr.addColorStop(.72, 'rgba(225,246,255,1)'); gr.addColorStop(1, head); g.fillStyle = gr;
+      [[.4, .18], [.27, .3], [.16, .6], [.07, 1]].forEach(([w, al]) => { const hw2 = H2 * w; g.globalAlpha = al; g.beginPath(); g.moveTo(0, H2 / 2); g.quadraticCurveTo(W2 * .75, H2 / 2 - hw2, W2 - hw2, H2 / 2 - hw2); g.arc(W2 - hw2, H2 / 2, hw2, -Math.PI / 2, Math.PI / 2); g.quadraticCurveTo(W2 * .75, H2 / 2 + hw2, 0, H2 / 2); g.fill(); }); g.globalAlpha = 1; });
+      t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };   // 반복 끔: 머리 쪽 분홍이 꼬리 끝으로 번져 나오지 않게
     const flareT = tex(128, 128, (g, W2, H2) => { const c = W2 / 2, fl = g.createRadialGradient(c, c, 0, c, c, c * .4); fl.addColorStop(0, 'rgba(255,255,255,1)'); fl.addColorStop(1, 'rgba(255,220,240,0)'); g.fillStyle = fl; g.fillRect(0, 0, W2, H2);
       g.fillStyle = 'rgba(255,255,255,.9)'; [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([dx, dy]) => { g.beginPath(); g.moveTo(c + dy * 3, c + dx * 3); g.lineTo(c + dx * (dx ? c : 3), c + dy * (dy ? c : 3)); g.lineTo(c - dy * 3, c - dx * 3); g.closePath(); g.fill(); }); });
-    const mkStar = (head) => { const tl = glowSp(tailT(head)), hd = glowSp(dotT); tl.material.blending = THREE.NormalBlending; return { tl, hd }; };   // 꼬리는 보통 섞기: 밝은 후지산 위에서도 하늘색 · 분홍이 하얗게 날아가지 않아요
-    const place = (s, p0, p1, u, len, wid, op) => { const dir = p1.clone().sub(p0), L = dir.length(), hp = p0.clone().addScaledVector(dir, u), ang = Math.atan2(dir.dot(up), dir.dot(rt)), ln = Math.min(len, L * u + .01);
-      s.tl.position.copy(hp).addScaledVector(dir.normalize(), -ln / 2); s.tl.scale.set(ln, wid, 1); s.tl.material.rotation = ang; s.tl.material.opacity = op; s.hd.position.copy(hp); s.hd.scale.setScalar(wid * .7); s.hd.material.opacity = op; };
-    const main = mkStar('rgba(255,120,200,1)'), frag = mkStar('rgba(255,80,120,1)'), small = mkStar('rgba(255,250,230,1)'), flare = glowSp(flareT);
-    // 큰 별똥별은 한 줄로 쭉 떨어지고, 42% 지점(후지산 위)에서 분홍 조각이 섬 사이로 가파르게 갈라져 나가요
-    const C0 = scr(.86, -.04), C2 = scr(.14, .44), SPL = .42, C1 = C0.clone().lerp(C2, SPL), C3 = scr(.5, .44), D0 = scr(.34, .02), D1 = scr(.12, .14);
-    const CT = 14;   // 한 바퀴 14초: 큰 별똥별이 천천히 떨어지며 갈라져요(약 5.6초) → 쉼 → 작은 별똥별
-    S.ticks.push((t) => { const q = (t / CT) % 1, hide = (s) => { s.tl.material.opacity = s.hd.material.opacity = 0; };
-      if (q < .4) { const u = q / .4, e = u * (1.3 - u * .3), fade = u > .75 ? (1 - u) / .25 : 1;
-        place(main, C0, C2, e, 9, .7, fade);
-        if (e < SPL) { hide(frag); flare.material.opacity = 0; }
-        else { const v = (e - SPL) / (1 - SPL); place(frag, C1, C3, v, 3.6, .45, fade * .95);
-          flare.position.copy(C1); flare.scale.setScalar(1.6 * (1 - v * .5)); flare.material.opacity = (1 - v) * fade; } }
-      else { hide(main); hide(frag); flare.material.opacity = 0; }
-      if (q > .66 && q < .76) { const u = (q - .66) / .1; place(small, D0, D1, u, 3, .35, u > .7 ? (1 - u) / .3 : 1); } else hide(small); }); }
+    // 섬 · 불꽃보다 앞에, 늘 같은 순서로 그려요: 섬에 가려 안 보이거나, 같은 깊이의 불꽃과 앞뒤가 프레임마다 바뀌며 깜빡이지 않게
+    const onTop = (sp, k) => { sp.material.depthTest = false; sp.renderOrder = 900 + k; return sp; };
+    const mkStar = (head, k) => { const tl = onTop(glowSp(tailT(head)), k), hd = onTop(glowSp(dotT), k + 1); tl.material.blending = THREE.NormalBlending; return { tl, hd }; };   // 꼬리는 보통 섞기: 밝은 후지산 위에서도 하늘색 · 분홍이 하얗게 날아가지 않아요
+    // 머리가 p0 에서 d 만큼 왔을 때: 꼬리는 뒤로 len 까지 (출발점 앞으로는 안 나가요)
+    const place = (s, p0, dir, d, len, wid, op) => { const ln = Math.max(.01, Math.min(len, d)), hp = p0.clone().addScaledVector(dir, d), ang = Math.atan2(dir.dot(up), dir.dot(rt));
+      s.tl.position.copy(hp).addScaledVector(dir, -ln / 2); s.tl.scale.set(ln, wid, 1); s.tl.material.rotation = ang; s.tl.material.opacity = op; s.hd.position.copy(hp); s.hd.scale.setScalar(wid * .7); s.hd.material.opacity = op; };
+    const main = mkStar('rgba(255,120,200,1)', 0), frag = mkStar('rgba(255,80,120,1)', 2), flare = onTop(glowSp(flareT), 4);
+    // 화면 밖 오른쪽 위에서 들어와 왼쪽 아래 화면 밖으로 다 빠져나가요. 가는 길 45% 지점(후지산 위)에서 분홍 조각이 더 가파르게 갈라져요
+    const C0 = scr(1.02, -.1), C2 = scr(-.12, .66), SPL = .45, C1 = C0.clone().lerp(C2, SPL), C3 = scr(.3, 1.02);
+    const DM = C2.clone().sub(C0), LM = DM.length(), DF = C3.clone().sub(C1), LF = DF.length(); DM.normalize(); DF.normalize();
+    const LEN = 9, LENF = 3.6, SPD = LM / 4.6;   // 천천히, 같은 빠르기로 쭉 (끝에서 느려지면 멈칫하는 것처럼 보였어요)
+    const FALL = (LM + LEN) / SPD, CT = FALL + .6;   // 꼬리까지 화면을 다 빠져나가면 0.6초 쉬고 바로 다음 별똥별
+    const hide = (s) => { s.tl.material.opacity = s.hd.material.opacity = 0; };
+    S.ticks.push((t) => { const tc = t % CT, d = tc * SPD;
+      if (tc > FALL) { hide(main); hide(frag); flare.material.opacity = 0; return; }
+      place(main, C0, DM, d, LEN, .7, 1);
+      const df = d - LM * SPL;
+      if (df < 0 || df > LF + LENF) { hide(frag); flare.material.opacity = 0; return; }
+      place(frag, C1, DF, df, LENF, .45, .95);
+      const v = Math.min(1, df / 3); flare.position.copy(C1); flare.scale.setScalar(1.6 * (1 - v * .5)); flare.material.opacity = 1 - v; }); }
   // 풍등: 따뜻한 종이 등이 천천히 하늘로 떠올라요 (흔들흔들 · 위에서 흐려졌다가 다시 아래에서)
   { const ls = []; for (let k = 0; k < 7; k++) { const l = new THREE.Group(); l.add(new THREE.Mesh(new THREE.CylinderGeometry(.13, .1, .26, 10), new THREE.MeshBasicMaterial({ color: k % 2 ? 0xFFB45A : 0xFF9A4A, transparent: true })));
       const core = new THREE.Mesh(new THREE.SphereGeometry(.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xFFF1B0, transparent: true })); core.position.y = -.08; l.add(core);
