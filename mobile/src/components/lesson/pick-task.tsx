@@ -16,7 +16,7 @@ import { haptic, sfx } from '@/lib/feedback';
 import { shuffled } from '@/lib/words';
 import { getStudyLang, hasJapanese } from '@/lib/study-lang';
 import { Prompt } from '@/components/lesson/prompt';
-import { HintSteps } from '@/components/lesson/hint-steps';
+import { useHintSteps } from '@/components/lesson/hint-steps';
 
 /** 처음 틀렸을 때 말풍선 (Lv.3·4 고르기와 같은 짧은 응원) */
 const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '조금만 더!', '앗, 아쉬워요!'];
@@ -77,7 +77,11 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
 
   const label = goLabel;
   // 전구 힌트는 다른 레벨처럼 아래쪽 오른편에
-  const bulb = t.hint && !t.hints?.length && !done ? (
+  // 여러 가지 힌트(hints)가 있으면 같은 자리 전구가 하나씩 열어요
+  const steps = useHintSteps(t.hints);
+  const bulb = done ? null : steps.has ? (
+    steps.bulb
+  ) : t.hint ? (
     <View style={styles.bulbRow}>
       <BulbButton on={hintOn} onPress={() => setHintOn(!hintOn)} label="힌트 · 고르는 법" />
     </View>
@@ -117,7 +121,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
             </View>
           ) : null}
           {t.q.ko ? <Prompt text={t.q.ko} /> : null}
-          {t.hints?.length && !done ? <HintSteps hints={t.hints} /> : null}
+          {!done ? steps.cards : null}
           {t.hint && hintOn && !done ? (
             <View style={styles.hint}>
               <PText style={styles.hintText}>{t.hint}</PText>

@@ -13,7 +13,7 @@ import { sceneStepKey, tierOf, type QuizLevel, type SceneWithContent } from '@/d
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { savePos } from '@/state/progress';
 
-import { HintSteps } from '@/components/lesson/hint-steps';
+import { useHintSteps } from '@/components/lesson/hint-steps';
 import { isJaText } from '@/lib/study-lang';
 
 import { Spk } from './icons';
@@ -139,6 +139,7 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
   const [opts] = useState(() => optionsOf(item));
   // 일본어: 전구를 누를 때마다 다른 힌트 (읽기 · 뜻 · 낱말 · 문법 · 첫 마디 · 보기 읽기)
   const [hints] = useState(() => (isJaText(item.ans) ? jaHints({ c: scene.content, lv, ans: item.ans, opts, ...quizSay(item), blank: item.q?.k === 'blank' }) : []));
+  const steps = useHintSteps(hints);
   const [miss, setMiss] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [rx] = useState(() => pick(reactGoodFor(item.ans)));
@@ -196,7 +197,7 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
             <Opt key={`${k}-${o}`} label={o} state={stateOf(o)} onPress={() => choose(o)} />
           ))}
         </View>
-        {!done && hints.length ? <HintSteps hints={hints} /> : null}
+        {!done ? steps.cards : null}
         {done && item.tip ? (
           <View style={styles.tip}>
             <PText style={styles.tipB} color="#2E5E9A">
@@ -206,9 +207,11 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
           </View>
         ) : null}
       </ScrollView>
-      {miss && !done ? (
+      {/* 힌트 전구는 다른 문제처럼 아래쪽 오른편 (틀린 뒤에도 그대로) */}
+      {!done && (miss || steps.has) ? (
         <Foot>
-          <RetryFoot />
+          {steps.bulb}
+          {miss ? <RetryFoot /> : null}
         </Foot>
       ) : null}
       {done ? (
