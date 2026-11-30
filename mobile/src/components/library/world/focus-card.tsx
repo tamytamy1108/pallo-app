@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -17,6 +18,10 @@ const SOON_LINE = '#9A93A6';
 
 /** 아래 카드에 필요한 것만 (3D 지도 · 2D 지도가 같이 써요) */
 export type CardInfo = Pick<FocusInfo, 'n' | 'st' | 'no' | 'k' | 'goT' | 'soonT'>;
+
+/** 카드 바탕은 지도가 비치는 유리 (탭 바와 같은 방식): 아이폰(iOS 26~)은 시스템 유리, 웹은 흐림, 안드로이드는 조금 더 진한 흰색 */
+const LIQUID = isLiquidGlassAvailable();
+const webBlur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)' } as ViewStyle) : null;
 
 const ZP_EASE = Easing.bezier(0.2, 0.9, 0.3, 1.2);
 
@@ -41,7 +46,8 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
   const go = soon ? (shown.soonT ?? '곧 열려요') : (shown.goT ?? (shown.st === 'done' ? '다시 하기' : '장면 열기'));
   const tiers = !soon && !shown.goT;
   return (
-    <Animated.View style={[styles.zp, style]} pointerEvents={info ? 'auto' : 'none'}>
+    <Animated.View style={[styles.zp, LIQUID ? null : [Platform.OS === 'android' ? styles.frostSolid : styles.frost, webBlur], style]} pointerEvents={info ? 'auto' : 'none'}>
+      {LIQUID ? <GlassView pointerEvents="none" glassEffectStyle="regular" style={styles.glass} /> : null}
       <View style={styles.zpRow}>
         <View style={styles.zpT}>
           <PText style={styles.zpSmall} numberOfLines={1}>
@@ -74,7 +80,12 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
 
 const styles = StyleSheet.create({
   // .m3-zp
-  zp: { position: 'absolute', left: 12, right: 12, bottom: 12, paddingVertical: 12, paddingRight: 12, paddingLeft: 16, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, boxShadow: `3px 4px 0 ${Colors.ink}` },
+  zp: { position: 'absolute', left: 12, right: 12, bottom: 12, paddingVertical: 12, paddingRight: 12, paddingLeft: 16, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: 'transparent', boxShadow: `3px 4px 0 ${Colors.ink}` },
+  // 유리: 2px 테두리 안쪽에 딱 맞게 (모서리 18 - 테두리 2)
+  glass: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 16 },
+  // 유리 대신: 비치는 흰색 (안드로이드는 흐림이 없어 글자가 읽히게 더 진하게)
+  frost: { backgroundColor: 'rgba(255,255,255,0.62)' },
+  frostSolid: { backgroundColor: 'rgba(255,255,255,0.86)' },
   zpRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   zpT: { flex: 1, minWidth: 0 },
   // 난이도 줄: 장면 화면 '오늘의 미션' 처럼 점선으로 나눠요
