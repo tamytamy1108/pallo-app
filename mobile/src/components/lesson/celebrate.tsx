@@ -51,6 +51,8 @@ export type CelebrateResult = {
   /** 오늘 목표 (학습 n개 중 몇 개) */
   goalDone: number;
   goalTotal: number;
+  /** 이번에 오늘 목표를 채워 받은 스파크 (하루 한 번) — 없으면 스파크 칸 없이 */
+  sparks?: number;
   /** 회차(과)를 다 끝냈어요 → tier 를 안 주면 session */
   unitComplete?: boolean;
   /** 제한 시간이 있던 문제 수 · 그중 시간 안에 맞힌 수 → 점수 줄에 '빠른 답' */
@@ -381,9 +383,10 @@ function WhereBar({ where, dark, nowColor }: { where: CelebrateWhere; dark: bool
   );
 }
 
-/** 단계 완료 점수 줄 목록 (빠른 답 · 포인트 · 오늘 목표 — 있는 것만) */
+type ScoreRowKey = 'fast' | 'pt' | 'goal' | 'sp';
+/** 단계 완료 점수 줄 목록 (빠른 답 · 포인트 · 오늘 목표 · 스파크 — 있는 것만. 스파크는 오늘 목표를 채운 단계에서만) */
 const scoreRowsOf = (r: CelebrateResult) =>
-  [r.timed ? 'fast' : '', r.points ? 'pt' : '', r.goalTotal ? 'goal' : ''].filter((k): k is 'fast' | 'pt' | 'goal' => k !== '');
+  [r.timed ? 'fast' : '', r.points ? 'pt' : '', r.goalTotal ? 'goal' : '', r.sparks ? 'sp' : ''].filter((k): k is ScoreRowKey => k !== '');
 
 /**
  * 단계 완료 점수가 한 줄씩 써지는 시간표 (ms · 화면이 뜬 때부터). 무대 팔로로가 통 뛴 뒤에 시작해요.
@@ -409,16 +412,18 @@ function StepScore({ result, title, note }: { result: CelebrateResult; title: st
   const keys = scoreRowsOf(result);
   const gd = Math.min(result.goalDone, result.goalTotal);
   const right = useCount(result.correct, T.count, T.countDur);
-  const at = (k: 'fast' | 'pt' | 'goal') => T.rowAt(keys.indexOf(k));
+  const at = (k: ScoreRowKey) => T.rowAt(keys.indexOf(k));
   const fast = useCount(result.fast ?? 0, at('fast') + 150, 450);
   const pts = useCount(result.points, at('pt') + 150, 550);
   const goal = useCount(gd, at('goal') + 150, 450);
+  const sp = useCount(result.sparks ?? 0, at('sp') + 150, 450);
   // 틱 소리: 점수가 다 차면 높게 한 번, 줄마다 한 번씩
   useSceneSound([...(result.total ? [['tick-hi', T.scored] as const] : []), ...keys.map((_, i) => ['tick', T.rowAt(i) + 200] as const)]);
   const rows = keys.map((k, i) => {
     const delay = T.rowAt(i);
     if (k === 'fast') return { k, delay, label: '빠른 답', value: `${fast}/${result.timed}`, full: `${result.fast ?? 0}/${result.timed}` };
     if (k === 'pt') return { k, delay, label: '포인트', value: `+${pts}P`, full: `+${result.points}P`, mark: true };
+    if (k === 'sp') return { k, delay, label: '스파크', value: `+${sp}`, full: `+${result.sparks}` };
     const done = gd >= result.goalTotal;
     return { k, delay, label: '오늘 목표', value: done && goal >= gd ? '달성!' : `${goal}/${result.goalTotal}`, full: done ? '달성' : `${gd}/${result.goalTotal}` };
   });
@@ -510,6 +515,7 @@ function Rewards({ result, look, quick = false, course }: { result: CelebrateRes
   // 회차 완료: 포인트 옆에 이 레벨 진도 ('14/20회')
   if (course) items.push({ k: 'cs', num: course, label: '진도', mark: soft, a11y: `이 레벨 진도 ${course}` });
   if (result.goalTotal) items.push({ k: 'gl', num: full && goal >= gd ? '달성!' : `${goal}/${result.goalTotal}`, label: '오늘 목표', mark: soft, a11y: `오늘 목표 ${gd}/${result.goalTotal}` });
+  if (result.sparks) items.push({ k: 'sp', num: `+${result.sparks}`, label: '스파크', mark: soft, a11y: `오늘 목표 달성 스파크 ${result.sparks}` });
   if (result.badge) items.push({ k: 'bd', num: result.badge.replace(/\s*배지$/, ''), label: '배지', mark: soft, a11y: result.badge });
   return (
     <View style={styles.marks}>

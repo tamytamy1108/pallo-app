@@ -21,7 +21,7 @@ import type { JaStepDef } from '@/data/ja/steps';
 import { jaTalkOf } from '@/data/ja/talk';
 import { jaTasks } from '@/data/ja/tasks';
 import type { JaLessonContent } from '@/data/ja/types';
-import { setStudyLang } from '@/lib/study-lang';
+import { holdStudyLang, setStudyLang } from '@/lib/study-lang';
 import { getStepData, setLastStep, stepKey } from '@/state/progress';
 
 /**
@@ -37,7 +37,7 @@ function LessonJaScreen() {
   const q = useQuery(jaLessonQuery(lv, unit));
   // 첫 화면부터 일본어로 그리게 (문제 화면이 그릴 때 언어를 읽어요) · 나가면 영어로
   setStudyLang('ja');
-  useEffect(() => () => setStudyLang('en'), []);
+  useEffect(() => holdStudyLang('ja'), []);
   if (q.isPending) return <LessonState><LoadingState /></LessonState>;
   if (q.isError && !isNotFound(q.error))
     return (

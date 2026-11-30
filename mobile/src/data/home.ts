@@ -316,3 +316,5 @@ export const NOTIS = ALL_NOTIS.filter((n) => launchedHref(n.href));
 /* ───────── 오늘의 목표 (하루 퀘스트 수 · state/today-goal) ───────── */
 
 export const TODAY_GOAL = { title: '퀘스트 2개 깨기', total: 2 };
+/** 오늘 목표를 채우면 스파크 (하루 한 번 · 단계마다는 포인트) — 마이 '스파크 모으는 법'의 '오늘 목표 달성' */
+export const SPARK_GOAL = 10;

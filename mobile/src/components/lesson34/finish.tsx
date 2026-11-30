@@ -9,7 +9,7 @@ import { STUDY_LEVELS } from '@/data/library-lessons';
 import { findStep34, type Stage, type Step34 } from '@/data/lessons34';
 import { sfx } from '@/lib/feedback';
 import { awardPoints } from '@/state/ledger';
-import { clearPos, DAILY_GOAL, getTodayDone, isDone, markDone, stepKey } from '@/state/progress';
+import { clearPos, DAILY_GOAL, getTodayDone, goalSparksSince, isDone, markDone, stepKey } from '@/state/progress';
 import { setNoListen, useLearnPrefs } from '@/state/learn-prefs';
 
 import { dropRun } from './store';
@@ -45,6 +45,7 @@ export function useStepFinish(ctx: StepCtx) {
   const [next, setNext] = useState<string | null>(null);
   const finish = (score?: { right: number; total: number } | null) => {
     const key = stepKey(ctx.lv, ctx.unit, ctx.step.id);
+    const goalBefore = getTodayDone();
     const first = markDone(key);
     clearPos(key);
     dropRun(key);
@@ -66,6 +67,7 @@ export function useStepFinish(ctx: StepCtx) {
       points: first ? ctx.step.xp : 0,
       goalDone: Math.min(getTodayDone(), DAILY_GOAL),
       goalTotal: DAILY_GOAL,
+      sparks: goalSparksSince(goalBefore),
       unitComplete: unitDone,
       tier: unitDone ? 'session' : stageDone ? 'zone' : 'step',
       zone: ctx.step.stage,

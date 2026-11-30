@@ -12,6 +12,24 @@ export const setStudyLang = (lang: StudyLang) => {
   current = lang;
 };
 
+/**
+ * 화면이 열려 있는 동안 일본어로 잡아 둬요 (useEffect 에서 부르고, 돌려주는 함수로 놓아요).
+ * 다음 단계로 넘어가면 새 화면이 먼저 열리고 앞 화면이 늦게 닫혀요 — 앞 화면이 닫히며 영어로 되돌리면
+ * 새 화면이 영어로 돌아가 버려서(카드 소리 · 음성 인식 언어), 잡고 있는 화면이 하나도 없을 때만 영어로 돌려요.
+ */
+let holds = 0;
+export const holdStudyLang = (lang: StudyLang) => {
+  holds += 1;
+  current = lang;
+  return () => {
+    holds -= 1;
+    if (holds <= 0) {
+      holds = 0;
+      current = 'en';
+    }
+  };
+};
+
 /** 음성 인식 · 읽어 주기 언어 코드 */
 export const speechLocale = (lang: StudyLang = current) => (lang === 'ja' ? 'ja-JP' : 'en-US');
 

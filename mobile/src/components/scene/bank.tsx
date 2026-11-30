@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
+import { sayTapped } from '@/components/lesson/voice';
 import { showToast } from '@/components/ui/toast';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { matchHead } from '@/components/lesson/match-task';
@@ -61,6 +62,8 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const tapLeft = (i: number) => {
     sfx('tap');
     haptic('select');
+    // 일본어 장면: 낱말을 누르면 소리도 같이 (영어 장면은 그대로)
+    sayTapped(P[i]?.[0] ?? '');
     setB((s) => ({ ...s, sel: i, bad: null, badL: null, just: null }));
   };
   const tapRight = (j: number) => {

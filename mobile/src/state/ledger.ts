@@ -4,7 +4,7 @@
  * 잔액은 state/me 의 weekPoints · sparks 에 같이 반영해서 마이 · 랭킹 · 꾸미기가 바로 바뀌어요.
  *
  * 얼마를 주는지는 부르는 쪽 데이터에 있어요 (단계 xp · ATTEND_POINTS · SPARK_ATTEND). 여기는 규칙을 만들지 않아요.
- * 스파크 주는 규칙은 아직 정책이 정해지지 않았어요 — 지금은 세션 출석만 연결 (data/my.ts SPARK_EARN 참고).
+ * 스파크는 지금 세션 출석 · 오늘 목표 달성 두 가지가 연결돼 있어요 (나머지는 data/my.ts SPARK_EARN · 서버가 생기면).
  */
 import { createStore } from '@/lib/store';
 
@@ -15,8 +15,9 @@ export type Currency = 'points' | 'sparks';
 /**
  * 왜 받았는지. 늘리기만 해요 (서버 enum 과 같게).
  * step: 단계 처음 끝냄 · speed: 빠른 답 보너스 · skip: 구간 건너뛰기(테스트 통과) · attend: 세션 출석 · shop: 꾸미기 상점에서 씀
+ * goal: 오늘 목표 달성 (하루 한 번 · 스파크)
  */
-export type RewardType = 'step' | 'speed' | 'skip' | 'attend' | 'shop';
+export type RewardType = 'step' | 'speed' | 'skip' | 'attend' | 'shop' | 'goal';
 
 export type RewardEvent = {
   /** 이벤트 id — 같은 일로 두 번 받지 않게 (예: 'step:1:1:pat' · 'attend:2026-11-23:1'). 화폐마다 한 번 */

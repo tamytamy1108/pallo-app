@@ -5,7 +5,7 @@ import { sfx } from '@/lib/feedback';
 import { useSpeech } from '@/lib/speech';
 import { getLearnPrefs, setNoListen, setNoSpeak, useLearnPrefs } from '@/state/learn-prefs';
 import { speak, stopSpeaking } from '@/lib/tts';
-import { getStudyLang, hasJapanese } from '@/lib/study-lang';
+import { hasJapanese } from '@/lib/study-lang';
 
 /**
  * 레슨 소리 도우미.
@@ -25,9 +25,13 @@ export function say(text: string, rate = 0.92, who?: string, onDone?: () => void
 
 export const stopSay = () => stopSpeaking();
 
-/** 일본어 레슨: 카드 · 줄을 누르면 그 일본어를 바로 들려줘요 (가나 · 한자가 있을 때만 · 소리 끄기면 조용히) */
+/**
+ * 일본어 카드 · 줄을 누르면 그 일본어를 바로 들려줘요 (가나 · 한자가 있을 때만 · 소리 끄기면 조용히).
+ * 공부 언어 값은 보지 않고 글자로만 정해요 — 다음 단계로 넘어갈 때나 상황 맵 일본어 장면에서도 늘 소리가 나게 (사용자 요청 2026-11-30).
+ * 영어 카드엔 가나 · 한자가 없어서 영어 레슨은 그대로 조용해요.
+ */
 export function sayTapped(text: string) {
-  if (getStudyLang() !== 'ja' || !hasJapanese(text)) return;
+  if (!hasJapanese(text)) return;
   say(text, 0.85);
 }
 

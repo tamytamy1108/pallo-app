@@ -1,7 +1,7 @@
 import { sendAttendance } from '@/components/home/attendance';
 import { getMe, updateMe } from '@/state/me';
 import { award, awardPoints, awardSparks, listRewards, resetLedger } from '@/state/ledger';
-import { markDone, sceneKey, stepKey } from '@/state/progress';
+import { getTodayDone as todayDone, goalSparksSince, markDone, sceneKey, stepKey } from '@/state/progress';
 import { DAILY_GOAL, dayKey, getTodayDone, recordToday, resetTodayGoal } from '@/state/today-goal';
 
 beforeEach(() => {
@@ -79,5 +79,28 @@ describe('attendance rewards', () => {
     expect(sendAttendance(1, 0, 'qr')).toBe(false);
     expect(getMe().weekPoints).toBe(30);
     expect(getMe().sparks).toBe(1300);
+  });
+});
+
+describe('today goal sparks', () => {
+  it('gives +10 sparks once, when the day goal is reached', () => {
+    markDone(stepKey(9, 1, 'pat'));
+    expect(getMe().sparks).toBe(1250);
+    const before = todayDone();
+    markDone(stepKey(9, 1, 'dlg'));
+    expect(goalSparksSince(before)).toBe(10);
+    expect(getMe().sparks).toBe(1260);
+    expect(listRewards('sparks').map((e) => e.type)).toEqual(['goal']);
+    // 목표를 넘어도 더 주지 않아요
+    const after = todayDone();
+    markDone(stepKey(9, 1, 'bank'));
+    expect(goalSparksSince(after)).toBe(0);
+    expect(getMe().sparks).toBe(1260);
+  });
+
+  it('does not count scene stamps toward the goal spark', () => {
+    markDone(stepKey(9, 3, 'pat'));
+    markDone(sceneKey('cafe-3'));
+    expect(getMe().sparks).toBe(1250);
   });
 });

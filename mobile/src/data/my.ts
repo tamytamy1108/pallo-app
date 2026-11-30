@@ -8,6 +8,7 @@ import type { BranchGuide } from '@/api/branch-guide';
 import type { SavedExpression } from '@/state/expressions';
 
 import { AV_BG, AV_BODIES, AV_ITEMS } from './av-items';
+import { SPARK_GOAL } from './home';
 
 // ---------------------------------------------------------------- 꾸미기 (스파크 상점)
 
@@ -109,7 +110,7 @@ export const SPARK_ATTEND = 50;
  */
 export const SPARK_EARN: readonly (readonly [string, string])[] = [
   ['세션 출석', `+${SPARK_ATTEND}`],
-  ['오늘 목표 달성', '+10'],
+  ['오늘 목표 달성', `+${SPARK_GOAL}`],
   ['번개 · 정기 모임 참여', '+40'],
   ['7일 연속 학습', '+100'],
   ['게시판 첫 글 · 첫 인사', '+20'],
