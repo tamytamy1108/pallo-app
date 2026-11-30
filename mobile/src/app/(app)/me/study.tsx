@@ -103,8 +103,9 @@ function HeldMembership({ held }: { held: NonNullable<MyPageStudy['heldMembershi
       <Box style={styles.row}>
         <View style={styles.rowHead}>
           <PText style={styles.kind}>{held.name}</PText>
-          <View style={[styles.chip, styles.chipHold]}>
-            <PText style={[styles.chipT, styles.chipHoldT]}>홀딩 중</PText>
+          <View style={styles.chip}>
+            <View style={[styles.chipDot, { backgroundColor: Colors.purple }]} />
+            <PText style={styles.chipT}>홀딩 중</PText>
           </View>
         </View>
         <PText style={styles.holdB}>{`${dotDate(held.since)}부터 · 남은 기간 ${held.leftText}`}</PText>
@@ -161,11 +162,12 @@ function History() {
   );
 }
 
-const STATUS: Record<ChangeHistoryItem['status'], { text: string; color: string; bg: string }> = {
-  pending: { text: '확인 중이에요', color: Colors.inkSub, bg: Colors.cream },
-  approved: { text: '승인됐어요', color: Colors.rateHigh, bg: '#E6F4EC' },
-  rejected: { text: '반려됐어요', color: Colors.rateLow, bg: '#FBE9E9' },
-  canceled: { text: '취소했어요', color: Colors.inkSub, bg: Colors.cream },
+/** 신청 상태 이름표 — 마이 '연동됨'과 같은 모양 (흰 바탕 · 잉크 테두리 · 색 점 · 짧은 말 · 2026-12-01) */
+const STATUS: Record<ChangeHistoryItem['status'], { text: string; dot: string }> = {
+  pending: { text: '확인 중', dot: Colors.pastelGold },
+  approved: { text: '승인됨', dot: Colors.rateHigh },
+  rejected: { text: '반려됨', dot: Colors.rateLow },
+  canceled: { text: '취소됨', dot: Colors.line },
 };
 
 /** 'YYYY-MM-DD' → '9/18 신청' */
@@ -180,8 +182,9 @@ function HistoryRow({ h }: { h: ChangeHistoryItem }) {
     <Box style={styles.row}>
       <View style={styles.rowHead}>
         <PText style={styles.kind}>{h.label}</PText>
-        <View style={[styles.chip, { backgroundColor: st.bg }]}>
-          <PText style={[styles.chipT, { color: st.color }]}>{st.text}</PText>
+        <View style={styles.chip}>
+          <View style={[styles.chipDot, { backgroundColor: st.dot }]} />
+          <PText style={styles.chipT}>{st.text}</PText>
         </View>
         <View style={styles.sp} />
         <PText style={styles.date}>{askedOn(h.requestedAt)}</PText>
@@ -205,8 +208,9 @@ const styles = StyleSheet.create({
   row: { paddingVertical: 14, paddingHorizontal: 16, gap: 10 },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   kind: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
-  chip: { paddingVertical: 2, paddingHorizontal: 8, borderRadius: 9 },
-  chipT: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16 },
+  chip: { height: 22, paddingLeft: 7, paddingRight: 9, borderRadius: 11, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.white, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  chipDot: { width: 7, height: 7, borderRadius: 4 },
+  chipT: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 15, color: Colors.ink },
   sp: { flex: 1 },
   date: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
   reason: { gap: 2, paddingTop: 10, borderTopWidth: 1.5, borderColor: Colors.line },
@@ -220,8 +224,6 @@ const styles = StyleSheet.create({
   lineTx: { flex: 1, minWidth: 0 },
   lineB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   lineS: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
-  chipHold: { backgroundColor: Colors.cream },
-  chipHoldT: { color: Colors.inkSub },
   holdB: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18 },
   holdS: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
 });
