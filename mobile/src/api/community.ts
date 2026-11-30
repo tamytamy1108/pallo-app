@@ -1,5 +1,5 @@
 /**
- * 라운지 커뮤니티 탭 — `/community/posts` (docs/api/openapi.yaml · 백엔드 MobileCommunityPostController · ReactionController · CommentController).
+ * 라운지 커뮤니티 탭 — `/community/posts` (docs/api/openapi.yaml · 백엔드 MobileCommunityPostController · PostDetailController · ReactionController · CommentController).
  *
  * 활성 멤버십이 있는 회원은 지점 · 공개범위와 상관없이 모든 글을 봐요. 하트 · 스크랩 · 댓글 · 댓글 하트도 같은 기준이에요
  * (멤버십이 끝났거나 없으면 403). 지점 거르기를 주면 그 지점 글 + 지점 없는 글만 와요.
@@ -123,6 +123,7 @@ export const COMMUNITY_COMMENT_PAGE = 50;
 export type CommunityMockServer = {
   feed: (p: CommunityFeedParams) => CommunityPostPage;
   recommended: (p: RecommendedParams) => CommunityPostPage;
+  post: (postId: string) => CommunityPost;
   like: (postId: string) => CommunityReaction;
   scrap: (postId: string) => CommunityReaction;
   comments: (postId: string) => CommunityCommentList;
@@ -136,6 +137,9 @@ export type CommunityMockServer = {
 const empty: CommunityMockServer = {
   feed: () => ({ items: [], nextCursor: null }),
   recommended: () => ({ items: [], nextCursor: null }),
+  post: () => {
+    throw new Error('가짜 서버가 아직 없어요');
+  },
   like: () => ({ on: false, count: 0 }),
   scrap: () => ({ on: false, count: 0 }),
   comments: () => ({ rows: [], totalCount: 0, commentCount: 0 }),
@@ -189,6 +193,15 @@ export function fetchRecommendedPosts(p: RecommendedParams, { signal }: Opts = {
       size: p.size,
     },
   });
+}
+
+/**
+ * GET /community/posts/{id} — 글 하나 (피드 카드와 같은 모양). 지운 글 · 없는 글 · 볼 수 없는 숨긴 글은 ApiError(404 · isNotFound),
+ * 활성 멤버십이 없으면 403
+ */
+export function fetchCommunityPost(postId: string, { signal }: Opts = {}): Promise<CommunityPost> {
+  if (apiConfig.useMock) return mock('communityPost', () => mockServer.post(postId));
+  return http.get(postPath(postId), { signal });
 }
 
 /**

@@ -5,14 +5,15 @@ import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { css, cubicBezier, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
+import type { TodayCourse } from '@/api/home';
 import { useBranchProgress } from '@/api/use-branch-progress';
+import { useTodayCourses } from '@/api/use-today-courses';
 import { memberGate } from '@/components/common/trial-guide';
 import { FitText } from '@/components/ui/fit-text';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { QR_AFTER, QR_BEFORE, SLOTS } from '@/data/home';
 import { sfx } from '@/lib/feedback';
 import { kf, SPRING, useLoop, useStill } from '@/lib/motion';
 import { createStore } from '@/lib/store';
@@ -21,7 +22,7 @@ import { isMember } from '@/state/access';
 import { useMe } from '@/state/me';
 import { updateOnboarding } from '@/state/onboarding';
 
-import { countOf, fmtMin, heroOf, minuteOf, rsvpOpen, todayTeam, useAttend, useClock, type Hero } from './attendance';
+import { canRsvp, countOf, heroOf, todayCourse, useClock, type Hero } from './attendance';
 import { ARROW_PATH, CHECK_PATH, LineIcon, QR_PATH } from './icons';
 import { UnlockStage } from './link-unlock';
 
@@ -254,9 +255,11 @@ function StudyCard({ onOpen }: { onOpen: (mode: 'rsvp' | 'checkin') => void }) {
     }, []),
   );
   const now = useClock();
-  const attend = useAttend();
-  const hero = heroOf(attend, now);
-  const count = countOf(attend, now);
+  // 오늘 내 수업 (서버 GET /me/courses/today) — 회차가 열리고 닫히는 건 서버가 알려 줘요 (화면에 돌아오거나 당겨서 새로고침)
+  const { courses } = useTodayCourses();
+  const course = todayCourse(courses);
+  const hero = heroOf(course, courses, now);
+  const count = countOf(course, now);
   // 출석하고 스터디가 시작되면 제목이 바뀌어요 (포즈는 그대로)
   const title = hero.kind === 'onair' ? "You're on stage." : STAGE_LINES[stage];
 
@@ -278,7 +281,7 @@ function StudyCard({ onOpen }: { onOpen: (mode: 'rsvp' | 'checkin') => void }) {
               <PText style={styles.liveText}>{hero.badge}</PText>
             </View>
             <SwapTitle text={title} />
-            <HeroActions hero={hero} slot={todayTeam(attend, minuteOf(now))?.slot ?? null} m={minuteOf(now)} onOpen={onOpen} onLayout={heroRoom.onActions} />
+            <HeroActions hero={hero} course={course} onOpen={onOpen} onLayout={heroRoom.onActions} />
           </View>
         </View>
       </View>
@@ -287,7 +290,7 @@ function StudyCard({ onOpen }: { onOpen: (mode: 'rsvp' | 'checkin') => void }) {
 }
 
 /** 상태마다 버튼 (프로토타입 #heroActions: .hero-btn · .go · [disabled] · .done · .hero-link) */
-function HeroActions({ hero, slot, m, onOpen, onLayout }: { hero: Hero; slot: number | null; m: number; onOpen: (mode: 'rsvp' | 'checkin') => void; onLayout?: (e: LayoutChangeEvent) => void }) {
+function HeroActions({ hero, course, onOpen, onLayout }: { hero: Hero; course: TodayCourse | null; onOpen: (mode: 'rsvp' | 'checkin') => void; onLayout?: (e: LayoutChangeEvent) => void }) {
   if (hero.kind === 'onair' || hero.kind === 'entered') {
     const label = hero.kind === 'onair' ? '입장 완료 · 무대 위' : '입장 완료!';
     return (
@@ -299,13 +302,15 @@ function HeroActions({ hero, slot, m, onOpen, onLayout }: { hero: Hero; slot: nu
       </View>
     );
   }
-  // 오늘 수업이 없어요 (전산에서 연 내 팀 수업 없음)
-  if (slot === null && hero.kind !== 'action') return <WaitPill label="스터디 쉬는 날" />;
-  // 사전 출석은 24시간 전까지라 오늘 수업은 기다렸다가 QR 출석만 (사전 출석 마감 · 아직 QR 전)
-  if (slot !== null && (hero.kind === 'ready' || hero.kind === 'off') && !rsvpOpen(slot, m))
-    return <WaitPill label={m > SLOTS[slot].start + QR_AFTER ? '오늘 출석 마감' : `${fmtMin(SLOTS[slot].start - QR_BEFORE)}부터 출석`} />;
-  if (hero.kind === 'rsvp' && slot !== null) {
-    const from = `${fmtMin(SLOTS[slot].start - QR_BEFORE)}부터 출석`;
+  // 오늘 수업이 없어요 (내가 참여 · 담당하는 오늘 수업 없음)
+  if (!course && hero.kind !== 'action') return <WaitPill label="스터디 쉬는 날" />;
+  if (course && hero.kind === 'ready') {
+    // 끝난 수업 · 리더로 담당하는 수업(사전 출석 없이 열리면 출석)은 눌리지 않는 안내만
+    if (course.status === 'ENDED') return <WaitPill label="오늘 출석 마감" />;
+    if (!canRsvp(course)) return <WaitPill label={`${course.time}부터 출석`} />;
+  }
+  if (hero.kind === 'rsvp' && course) {
+    const from = `${course.time}부터 출석`;
     return (
       <View style={styles.actions} onLayout={onLayout}>
         <View style={StyleSheet.flatten([styles.btn, styles.btnWhite, styles.btnFlat])} accessible accessibilityLabel={from} accessibilityState={{ disabled: true }}>
@@ -323,7 +328,7 @@ function HeroActions({ hero, slot, m, onOpen, onLayout }: { hero: Hero; slot: nu
     );
   }
   const go = hero.kind === 'action';
-  const label = go ? '출석체크 하기' : hero.kind === 'off' ? '그래도 갈래요' : '사전 출석체크';
+  const label = go ? '출석체크 하기' : '사전 출석체크';
   return (
     <View style={styles.actions} onLayout={onLayout}>
       <Pressable onPress={() => onOpen(go ? 'checkin' : 'rsvp')} accessibilityRole="button" accessibilityLabel={label}>

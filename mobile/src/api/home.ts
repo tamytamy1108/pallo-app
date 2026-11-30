@@ -2,9 +2,10 @@
  * 홈 · 출석 API (api-inventory 8 · 9 · 10 · 12 · 13 · 14 · 15 + 추가 A1 시작 팝업).
  * 가짜 서버 값은 data/home.ts · data/mock.ts · components/home/attendance.ts 에 있어요.
  */
-import { getAttend, myTeams, sendAttendance as markAttendance, sendRsvp as markRsvp, type Attend } from '@/components/home/attendance';
+import { minuteOfTime, nowDate } from '@/components/home/attendance';
 import { countDeviceUnread } from '@/components/home/noti-state';
-import { LANGS, LAUNCH_POPUPS, LOUNGE_HIGHLIGHTS, MY_LANG, MY_SLOT, QR_AFTER, QR_BEFORE, SLOTS, ATTEND_POINTS, type LaunchPopup, type LoungeHighlight } from '@/data/home';
+import { MY_TEAMS, teamWeekdays } from '@/data/account';
+import { LANGS, LAUNCH_POPUPS, LOUNGE_HIGHLIGHTS, type LaunchPopup, type LoungeHighlight } from '@/data/home';
 import { NOTICE_DETAILS, NOTICES, type Notice, type NoticeDetail } from '@/data/mock';
 
 import { http, type Page, type PageParams } from './client';
@@ -23,52 +24,132 @@ function pageOf<T>(all: T[], { cursor, limit = 20 }: PageParams = {}): Page<T> {
 
 /* ───────── 오늘 세션 · 출석 ───────── */
 
-export type TodaySessions = {
-  slots: { id: string; t: string; start: number }[];
-  /** 내 수업 시간대 · 언어 (slots · langs 의 순서) */
-  mySlot: number;
-  myLang: number;
-  langs: string[];
-  /** 내가 등록된 팀 · 전산에서 오늘 연 수업(slot, 안 열었으면 null). 출석체크 시트엔 내 팀이 다 보이고 열린 수업만 누를 수 있어요 */
-  teams: { no: string; branch: string; lang: number; when: string; slot: number | null }[];
-  /** QR 출석: 시작 qrBefore 분 전 ~ 시작 qrAfter 분 후 */
-  qrBefore: number;
-  qrAfter: number;
-  attend: Attend;
+/** 이 수업에서 나의 자리 — MEMBER: 수업 참여(member_courses) · LEADER: 리딩 담당(leader_partition_assignments) */
+export type CourseRole = 'MEMBER' | 'LEADER';
+/** 오늘 회차 상태 — SCHEDULED: 아직 안 열림(사전 출석) · OPEN: 열림(QR 출석) · ENDED: 끝남 */
+export type CourseSessionStatus = 'SCHEDULED' | 'OPEN' | 'ENDED';
+export type DayOfWeekCode = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
+
+/** 백엔드 TodayCourseResponse 와 1:1 */
+export type TodayCourse = {
+  courseId: string;
+  /** 오늘 회차 id — 출석체크는 이 값으로. 아직 안 열렸으면 null (사전 출석은 courseId + 날짜) */
+  sessionId: string | null;
+  branchCode: string;
+  branchName: string;
+  /** 비어 있으면 '' — 앱이 언어 · 요일 · 시간으로 이름을 만들어요 */
+  title: string;
+  /** 학습 언어 마스터데이터 코드 (en · ja …) */
+  languageCode: string;
+  languageLabel: string;
+  /** 내가 이 수업에 오는 요일 (월→일) — 멤버면 참여 요일 · 리더면 담당 요일 */
+  days: DayOfWeekCode[];
+  /** 'HH:mm' */
+  time: string;
+  endTime: string;
+  /** 오늘 회차 시작 (KST, 'YYYY-MM-DDTHH:mm:ss') */
+  scheduledAt: string;
+  role: CourseRole;
+  status: CourseSessionStatus;
+  preChecked: boolean;
+  checkedIn: boolean;
 };
 
-/** 8 GET /me/sessions/today */
-export function fetchTodaySessions({ signal }: Opts = {}): Promise<TodaySessions> {
-  if (apiConfig.useMock)
-    return mock('sessionsToday', () => ({
-      slots: SLOTS.map((s) => ({ ...s })),
-      mySlot: MY_SLOT,
-      myLang: MY_LANG,
-      langs: LANGS.map((l) => l.key),
-      teams: myTeams(),
-      qrBefore: QR_BEFORE,
-      qrAfter: QR_AFTER,
-      attend: { ...getAttend() },
-    }));
-  return http.get('/me/sessions/today', { signal });
+/** 백엔드 TodayCoursesResponse — date 는 서버가 정한 오늘(KST) */
+export type TodayCourses = { date: string; courses: TodayCourse[] };
+
+const DOW_CODES: DayOfWeekCode[] = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** 수업 길이 (서버 Course.SESSION_DURATION 110분) */
+const MOCK_SESSION_MINUTES = 110;
+/** 가짜 서버 출석 기록 — 날짜별 courseId (실서버는 pre_course_check_ins · user_course_sessions) */
+const mockPreChecked = new Set<string>();
+const mockCheckedIn = new Set<string>();
+const mockKey = (date: string, courseId: string) => `${date}|${courseId}`;
+const mockSessionId = (courseId: string) => `mock-session-${courseId}`;
+
+/** 가짜 서버: 마이의 내 팀(MY_TEAMS) 중 오늘 요일 수업 — 개발용 ?now= 기준. 두 번째 팀은 리더로 담당하는 걸로 흉내 내요.
+ *  회차는 실서버처럼 시작 시각에 열리고 110분 뒤 닫혀요 */
+function mockTodayCourses(): TodayCourses {
+  const now = nowDate();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const date = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+  const courses = MY_TEAMS.map((t, i) => ({ t, i, days: teamWeekdays(t) }))
+    .filter(({ days }) => days.includes(now.getDay()))
+    .map(({ t, i, days }): TodayCourse => {
+      const time = t.when.split(' ')[1];
+      const lang = LANGS.find((l) => l.ko === t.lang) ?? LANGS[0];
+      const courseId = `mock-course-${t.branch}-${t.no}`;
+      const start = minuteOfTime(time);
+      const end = start + MOCK_SESSION_MINUTES;
+      const status = nowMin < start ? 'SCHEDULED' : nowMin < end ? 'OPEN' : 'ENDED';
+      return {
+        courseId,
+        sessionId: status === 'SCHEDULED' ? null : mockSessionId(courseId),
+        branchCode: t.branch,
+        branchName: t.branch,
+        title: `${t.no} ${t.lang}`,
+        languageCode: lang.key,
+        languageLabel: lang.ko,
+        // 월→일 순 (일요일이 맨 뒤)
+        days: [...days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DOW_CODES[d]),
+        time,
+        endTime: `${pad2(Math.floor(end / 60) % 24)}:${pad2(end % 60)}`,
+        scheduledAt: `${date}T${time}:00`,
+        role: i === 1 ? 'LEADER' : 'MEMBER',
+        status,
+        preChecked: mockPreChecked.has(mockKey(date, courseId)),
+        checkedIn: mockCheckedIn.has(mockKey(date, courseId)),
+      };
+    })
+    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+  return { date, courses };
 }
 
-/** 9 POST /sessions/:id/rsvp — 사전 출석 (lang 필수). slot · lang 은 화면의 순서 번호 */
-export function sendRsvp({ slot, lang }: { slot: number; lang: number }): Promise<void> {
-  if (apiConfig.useMock) return mock('rsvp', () => void markRsvp(slot, lang));
-  return http.post(`/sessions/${SLOTS[slot].id}/rsvp`, { lang: LANGS[lang].key });
+/** GET /me/courses/today — 오늘 내가 멤버로 참여하거나 리더로 담당하는 수업 (지점 수업 전체가 아니라 내 배정 기준). 백엔드 MobileTodayCourseV2Controller */
+export function fetchTodayCourses({ signal }: Opts = {}): Promise<TodayCourses> {
+  if (apiConfig.useMock) return mock('todayCourses', mockTodayCourses);
+  return http.get('/me/courses/today', { signal });
 }
 
-export type AttendanceResult = { firstTime: boolean; points: number; weekCount: number };
+/** 가짜 서버의 오늘 수업 한 건 (없으면 404 · 실서버와 같게) */
+function mockCourse(find: (c: TodayCourse) => boolean) {
+  const today = mockTodayCourses();
+  const c = today.courses.find(find);
+  if (!c) throw mockNotFound();
+  return { date: today.date, course: c };
+}
 
-/** 10 POST /sessions/:id/attendance — QR 출석 (qr, lang) → +30P · 이번 주 n번째. 같은 세션 두 번째면 firstTime=false */
-export function sendAttendance({ slot, lang, qr }: { slot: number; lang: number; qr: string }): Promise<AttendanceResult> {
+/** POST /me/courses/:courseId/pre-check-in — 사전 출석 (아직 안 열린 회차 · date 는 오늘 스터디 응답의 date). 백엔드 MobileCourseAttendanceV2Controller */
+export function sendPreCheckIn({ courseId, date }: { courseId: string; date: string }): Promise<void> {
   if (apiConfig.useMock)
-    return mock('attendance', () => {
-      const firstTime = markAttendance(slot, lang, qr);
-      return { firstTime, points: firstTime ? ATTEND_POINTS : 0, weekCount: getAttend().week };
+    return mock('preCheckIn', () => {
+      mockCourse((c) => c.courseId === courseId);
+      mockPreChecked.add(mockKey(date, courseId));
     });
-  return http.post(`/sessions/${SLOTS[slot].id}/attendance`, { qr, lang: LANGS[lang].key });
+  return http.post(`/me/courses/${encodeURIComponent(courseId)}/pre-check-in`, { date });
+}
+
+/** DELETE /me/courses/:courseId/pre-check-in?date= — 사전 출석 취소 (회차가 이미 열렸으면 409) */
+export function cancelPreCheckIn({ courseId, date }: { courseId: string; date: string }): Promise<void> {
+  if (apiConfig.useMock) return mock('preCheckInCancel', () => void mockPreChecked.delete(mockKey(date, courseId)));
+  return http.delete(`/me/courses/${encodeURIComponent(courseId)}/pre-check-in`, undefined, { query: { date } });
+}
+
+/** 백엔드 SessionCheckInV2Response — role 은 서버가 배정으로 정한 이번 출석의 자리 */
+export type SessionCheckIn = { courseId: string; sessionId: string; role: CourseRole; prosNoteId: string | null };
+
+/** POST /me/sessions/:sessionId/check-in — 열린 회차에 테이블 QR 로 출석. qr 은 카메라가 읽은 값 그대로 (테이블 · 자리는 서버가 정해요) */
+export function sendCheckIn({ sessionId, qr }: { sessionId: string; qr: string }): Promise<SessionCheckIn> {
+  if (apiConfig.useMock)
+    return mock('checkIn', () => {
+      const { date, course } = mockCourse((c) => c.sessionId === sessionId);
+      mockCheckedIn.add(mockKey(date, course.courseId));
+      if (__DEV__) console.info('[mock] POST /me/sessions/:id/check-in', { sessionId, qr });
+      return { courseId: course.courseId, sessionId, role: course.role, prosNoteId: null };
+    });
+  return http.post(`/me/sessions/${encodeURIComponent(sessionId)}/check-in`, { qr });
 }
 
 /* ───────── 공지 ───────── */
@@ -136,14 +217,14 @@ export function fetchLaunchPopups({ signal }: Opts = {}): Promise<LaunchPopup[]>
 
 /* ───────── 함께 가자 · 퀘스트 성공 알리기 (추가 제안 · docs/frontend/api-additions.md) ───────── */
 
-/** 사전 출석한 세션에 팔로우한 멤버를 불러요 → 받는 사람마다 푸시 + 알림함 '○○님이 오늘 19:30 영어 세션에 가요' */
-export function sendSessionInvite({ slot, lang, names }: { slot: number; lang: number; names: string[] }): Promise<{ sent: number }> {
+/** 사전 출석한 수업에 팔로우한 멤버를 불러요 → 받는 사람마다 푸시 + 알림함 '○○님이 오늘 19:30 영어 세션에 가요' (백엔드 아직 없음) */
+export function sendSessionInvite({ courseId, date, names }: { courseId: string; date: string; names: string[] }): Promise<{ sent: number }> {
   if (apiConfig.useMock)
     return mock('sessionInvite', () => {
-      if (__DEV__) console.info('[mock] POST /sessions/:id/invites', { session: SLOTS[slot].id, lang: LANGS[lang].key, names });
+      if (__DEV__) console.info('[mock] POST /me/courses/:id/invites', { courseId, date, names });
       return { sent: names.length };
     });
-  return http.post(`/sessions/${SLOTS[slot].id}/invites`, { lang: LANGS[lang].key, memberNames: names });
+  return http.post(`/me/courses/${encodeURIComponent(courseId)}/invites`, { date, memberNames: names });
 }
 
 /** 퀘스트(레슨 단계 · 상황 장면) 성공 → 서버가 내 팔로워에게 알려요 (설정 shareProgress · 서버가 묶어 보내기). 보내고 잊어요 */

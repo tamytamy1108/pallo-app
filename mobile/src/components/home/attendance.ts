@@ -1,17 +1,18 @@
 /**
- * 오늘 세션 출석 상태 · 규칙 (프로토타입 S.rsvp · S.slot · S.lang · S.checked · rsvpOpen · qrOpen · renderHero · renderCount).
- * 가짜 서버 상태예요. 맞는 API: 8 `/me/sessions/today` · 9 `/sessions/:id/rsvp` · 10 `/sessions/:id/attendance`
- * 실제 앱은 시각을 서버 기준으로 받아요 (지금은 기기 시각).
+ * 오늘 스터디 출석 규칙 · 카드 상태 (프로토타입 rsvpOpen · qrOpen · renderHero · renderCount).
+ * 오늘 수업 · 회차 상태 · 사전 출석 · 출석 여부는 서버 GET /me/courses/today 가 정해요 (api/use-today-courses).
+ * 여기서는 받은 값으로 무엇을 누를 수 있는지 · 카드에 무엇을 보일지만 골라요. 최종 판정은 서버가 다시 해요.
  */
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { ATTEND_POINTS, LANGS, MY_LANG, MY_SLOT, myTeamsOn, QR_AFTER, QR_BEFORE, RSVP_BEFORE, SLOTS, type MyTeamToday } from '@/data/home';
+import type { DayOfWeekCode, TodayCourse } from '@/api/home';
 import { hourLabel } from '@/data/account';
+import { ATTEND_POINTS } from '@/data/home';
 import { SPARK_ATTEND } from '@/data/my';
 import { createStore } from '@/lib/store';
 import { awardPoints, awardSparks } from '@/state/ledger';
-import { dayKey, weekKey } from '@/state/today-goal';
+import { weekKey } from '@/state/today-goal';
 
 /* ───────── 지금 시각 ───────── */
 
@@ -44,117 +45,98 @@ export function useClock() {
 /** 하루 중 분 · 초 */
 export const minuteOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
 export const secondOf = (d: Date) => minuteOf(d) * 60 + d.getSeconds();
-
-const pad = (n: number) => String(n).padStart(2, '0');
-/** 분 → '19:30' */
-export const fmtMin = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
-
-/* ───────── 출석 규칙 ───────── */
-
-/** 사전 출석: 시작 24시간 전까지만 (오늘 수업은 이미 지났어요 — 그 뒤엔 QR 출석만) */
-export const rsvpOpen = (i: number, m: number) => SLOTS[i].start - m >= RSVP_BEFORE;
-/** QR 출석: 시작 30분 전 ~ 시작 20분 후 */
-export const qrOpen = (i: number, m: number) => m >= SLOTS[i].start - QR_BEFORE && m <= SLOTS[i].start + QR_AFTER;
-/** 오늘 열린 내 수업 중 QR 출석이 열린 게 있나 */
-export const anyQrOpen = (m: number) => openTeams().some((t) => qrOpen(t.slot, m));
-
-/** 시트 모드: 사전 출석(시작 전까지) · 출석(QR 창이 열린 시간대만) */
-export type SheetMode = 'rsvp' | 'checkin';
-export const slotSelectable = (i: number, mode: SheetMode, m: number) => (mode === 'checkin' ? qrOpen(i, m) : rsvpOpen(i, m));
-export function slotSub(i: number, mode: SheetMode, m: number) {
-  if (qrOpen(i, m)) return '지금 출석 가능';
-  if (m > SLOTS[i].start + QR_AFTER) return '출석 마감';
-  if (mode === 'rsvp') return rsvpOpen(i, m) ? '참석 알림 가능' : '사전 출석 마감 · 24시간 전까지';
-  return `${fmtMin(SLOTS[i].start - QR_BEFORE)}부터 출석`;
-}
-/** 고른 수업 이름: 내 팀이면 팀 이름 (영어 월수 8시) · 아니면 '20:00 · 영어' */
-export function summary(slot: number, lang: number) {
-  const t = openTeamAt(slot, lang);
-  return t ? teamName(t) : `${SLOTS[slot].t} · ${LANGS[lang].ko}`;
-}
-
-/* ───────── 내 출석 상태 (가짜 서버) ───────── */
-
-export type Attend = {
-  rsvp: 'yes' | 'no' | null;
-  slot: number;
-  lang: number;
-  checked: boolean;
-  /** 이번 주 출석 횟수 */
-  week: number;
+/** 'HH:mm' → 하루 중 분 */
+export const minuteOfTime = (t: string) => {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
 };
 
-// 기기에 남아요 — 같은 날 앱을 다시 켜도 사전 출석 · 출석 그대로. 날이 바뀌면 오늘 것은 처음부터, 주가 바뀌면 횟수도 0
-const store = createStore<Attend>(
-  { rsvp: null, slot: MY_SLOT, lang: MY_LANG, checked: false, week: 0 },
-  {
-    persist: {
-      key: 'attendance',
-      save: (s) => ({ ...s, day: dayKey(nowDate().getTime()), wk: weekKey(nowDate().getTime()) }),
-      load: (saved, initial) => {
-        if (!saved || typeof saved !== 'object') return initial;
-        const { day, wk, ...a } = saved as Partial<Attend> & { day?: string; wk?: string };
-        const t = nowDate().getTime();
-        const week = wk === weekKey(t) && typeof a.week === 'number' ? a.week : 0;
-        if (day !== dayKey(t)) return { ...initial, week };
-        const slot = typeof a.slot === 'number' && SLOTS[a.slot] ? a.slot : initial.slot;
-        const lang = typeof a.lang === 'number' && LANGS[a.lang] ? a.lang : initial.lang;
-        return { rsvp: a.rsvp === 'yes' || a.rsvp === 'no' ? a.rsvp : null, slot, lang, checked: !!a.checked, week };
-      },
-    },
-  },
-);
-export const useAttend = store.useStore;
-export const getAttend = store.get;
+const pad = (n: number) => String(n).padStart(2, '0');
 
-/** 사전 출석 (POST /sessions/:id/rsvp · lang 필수) */
-export const sendRsvp = (slot: number, lang: number) => store.set((s) => ({ ...s, rsvp: 'yes', slot, lang }));
+/* ───────── 출석 규칙 (서버 상태 그대로) ───────── */
 
-/** QR 출석 (POST /sessions/:id/attendance). 같은 세션에 두 번 출석되지 않아요 → 처음이면 true */
-export function sendAttendance(slot: number, lang: number, qr: string) {
-  void qr; // 실제 앱: 서버가 QR(지점 · 시간 · 만료)을 확인해요
-  if (store.get().checked) return false;
-  store.set((s) => ({ ...s, checked: true, slot, lang, week: s.week + 1 }));
-  // 출석 포인트 · 스파크 (같은 날 같은 세션은 한 번만 · 서버는 세션 id 로)
-  const id = `attend:${dayKey(nowDate().getTime())}:${slot}`;
-  awardPoints(id, 'attend', ATTEND_POINTS);
+/** 시트 모드: 사전 출석(아직 안 열린 회차) · 출석(열린 회차에 QR) */
+export type SheetMode = 'rsvp' | 'checkin';
+
+/** 사전 출석: 아직 안 열린 회차 · 멤버로 참여하는 수업 (리더는 담당이라 알릴 필요가 없어요) */
+export const canRsvp = (c: TodayCourse) => c.status === 'SCHEDULED' && c.role === 'MEMBER' && !c.checkedIn;
+/** 출석체크: 열린 회차 · 아직 출석 전 */
+export const canCheckIn = (c: TodayCourse) => c.status === 'OPEN' && !c.checkedIn && c.sessionId !== null;
+export const courseSelectable = (c: TodayCourse, mode: SheetMode) => (mode === 'checkin' ? canCheckIn(c) : canRsvp(c));
+
+/** 시트의 수업 아래 한 줄 */
+export function courseSub(c: TodayCourse, mode: SheetMode) {
+  const who = c.role === 'LEADER' ? '리더 · ' : '';
+  if (c.checkedIn) return `${who}출석 완료`;
+  if (c.status === 'OPEN') return `${who}지금 출석 가능`;
+  if (c.status === 'ENDED') return `${who}출석 마감`;
+  if (mode === 'checkin') return `${who}${c.time}부터 출석`;
+  if (c.role === 'LEADER') return '리더로 담당 · 사전 출석 없이 와요';
+  return c.preChecked ? '참석 알림 완료 · 누르면 취소' : '참석 알림 가능';
+}
+
+const DOW_KO: Record<DayOfWeekCode, string> = { MONDAY: '월', TUESDAY: '화', WEDNESDAY: '수', THURSDAY: '목', FRIDAY: '금', SATURDAY: '토', SUNDAY: '일' };
+
+/** 수업 이름: 지점이 붙인 제목이 있으면 제목 + 시각 · 없으면 영어 월수 8시 */
+export function courseName(c: Pick<TodayCourse, 'title' | 'languageLabel' | 'days' | 'time'>) {
+  if (c.title) return `${c.title} ${hourLabel(c.time)}`;
+  return `${c.languageLabel} ${c.days.map((d) => DOW_KO[d]).join('')} ${hourLabel(c.time)}`;
+}
+
+/* ───────── 출석 보상 (기기 장부) ───────── */
+
+// 출석 포인트 · 스파크 · 이번 주 몇 번째는 아직 서버가 주지 않아요 — 출석이 성공하면 기기 장부에 회차 id 로 한 번만 적어요
+type WeekCount = { wk: string; count: number };
+const weekStore = createStore<WeekCount>({ wk: '', count: 0 }, { persist: { key: 'attend-week' } });
+
+/** 출석 성공 뒤 보상 · 이번 주 출석 수 (같은 회차는 한 번만) */
+export function rewardAttendance(sessionId: string) {
+  const id = `attend:${sessionId}`;
+  const first = awardPoints(id, 'attend', ATTEND_POINTS);
   awardSparks(id, 'attend', SPARK_ATTEND);
-  return true;
+  const wk = weekKey(nowDate().getTime());
+  const cur = weekStore.get();
+  const count = (cur.wk === wk ? cur.count : 0) + (first ? 1 : 0);
+  weekStore.set({ wk, count });
+  return { firstTime: first, points: first ? ATTEND_POINTS : 0, weekCount: Math.max(count, 1) };
 }
 
 /* ───────── 카드 상태 (프로토타입 renderHero · renderCount) ───────── */
 
-export type HeroKind = 'ready' | 'rsvp' | 'action' | 'entered' | 'onair' | 'off';
+export type HeroKind = 'ready' | 'rsvp' | 'action' | 'entered' | 'onair';
 export type Hero = { kind: HeroKind; badge: string; live: 'idle' | 'on' | 'done'; started: boolean };
 
-export function heroOf(a: Attend, d: Date): Hero {
-  const m = minuteOf(d);
-  const started = secondOf(d) >= SLOTS[a.slot].start * 60;
-  if (a.checked && started) return { kind: 'onair', badge: 'ON AIR · 스터디 중', live: 'on', started };
-  if (a.checked) return { kind: 'entered', badge: 'READY · 입장 완료', live: 'done', started };
-  if (anyQrOpen(m)) return { kind: 'action', badge: 'ACTION!', live: 'on', started };
-  if (a.rsvp === 'yes') return { kind: 'rsvp', badge: 'READY · 참석 예정', live: 'idle', started };
-  if (a.rsvp === 'no') return { kind: 'off', badge: '오늘은 쉬어요', live: 'idle', started };
+/**
+ * 카드에 보일 오늘 스터디 하나: 출석한(끝나지 않은) 수업 → 지금 출석할 수 있는 수업 → 사전 출석한 수업 → 아직 안 열린 첫 수업
+ * → 출석했던 수업 → 마지막 수업. 오늘 수업이 없으면 null. (courses 는 서버가 시작 시각순으로 줘요)
+ */
+export function todayCourse(courses: TodayCourse[]): TodayCourse | null {
+  return (
+    courses.find((c) => c.checkedIn && c.status !== 'ENDED') ??
+    courses.find(canCheckIn) ??
+    courses.find((c) => c.preChecked && c.status === 'SCHEDULED') ??
+    courses.find((c) => c.status === 'SCHEDULED') ??
+    courses.find((c) => c.checkedIn) ??
+    courses[courses.length - 1] ??
+    null
+  );
+}
+
+export function heroOf(c: TodayCourse | null, courses: TodayCourse[], d: Date): Hero {
+  const started = !!c && secondOf(d) >= minuteOfTime(c.time) * 60;
+  if (c?.checkedIn && started) return { kind: 'onair', badge: 'ON AIR · 스터디 중', live: 'on', started };
+  if (c?.checkedIn) return { kind: 'entered', badge: 'READY · 입장 완료', live: 'done', started };
+  if (courses.some(canCheckIn)) return { kind: 'action', badge: 'ACTION!', live: 'on', started };
+  if (c?.preChecked) return { kind: 'rsvp', badge: 'READY · 참석 예정', live: 'idle', started };
   return { kind: 'ready', badge: 'READY', live: 'idle', started };
 }
 
-/** 오늘 내 스터디: 사전 출석 · 출석한 팀 → 아직 출석 마감 전인 첫 열린 수업 → 마지막 열린 수업. 오늘 열린 수업이 없으면 null */
-export function todayTeam(a: Attend, m: number): OpenTeam | null {
-  if (a.checked || a.rsvp === 'yes') {
-    const mine = openTeamAt(a.slot, a.lang);
-    if (mine) return mine;
-  }
-  const open = openTeams().sort((p, q) => SLOTS[p.slot].start - SLOTS[q.slot].start || p.lang - q.lang);
-  return open.find((t) => m <= SLOTS[t.slot].start + QR_AFTER) ?? open[open.length - 1] ?? null;
-}
-
 /** 위 칸: 오늘 스터디 이름 · 시작까지(진행 중) 남은 시간 */
-export function countOf(a: Attend, d: Date) {
-  const team = todayTeam(a, minuteOf(d));
+export function countOf(c: TodayCourse | null, d: Date) {
   // 쉬는 날은 시간 대신 빈 값 — 칸(Field)이 달 아이콘 · '쉬어요'를 그려요 (--:-- 는 고장 난 시계처럼 보여요)
-  if (!team) return { name: '스터디 쉬는 날', label: '시작까지', value: '' };
-  const name = teamName(team);
-  const diff = SLOTS[team.slot].start * 60 - secondOf(d);
+  if (!c) return { name: '스터디 쉬는 날', label: '시작까지', value: '' };
+  const name = courseName(c);
+  const diff = minuteOfTime(c.time) * 60 - secondOf(d);
   if (diff <= 0) {
     // 스터디가 시작됨: 지난 시간
     const el = -diff;
@@ -166,34 +148,13 @@ export function countOf(a: Attend, d: Date) {
   return { name, label: '시작까지', value };
 }
 
-/* ───────── 내 팀 (다 보이고 · 오늘 열린 수업만 누를 수 있어요) ───────── */
-
-/** 팀 이름 · 예) 영어 월수 8시 · 영어 화목 7시 30분 */
-export function teamName(t: Pick<MyTeamToday, 'lang' | 'when' | 'label'>) {
-  const [days, time] = t.when.split(' ');
-  if (t.label) return `${t.label} ${hourLabel(time)}`;
-  return `${LANGS[t.lang].ko} ${days} ${hourLabel(time)}`;
-}
-
-/** 전산에서 오늘 수업을 연 내 팀 */
-export type OpenTeam = MyTeamToday & { slot: number };
-export const isOpenToday = (t: MyTeamToday): t is OpenTeam => t.slot !== null;
-/**
- * 내 팀 · 오늘 열린 수업 (가짜 전산은 요일로 열어요 · 개발용 ?now= 기준).
- */
-export const myTeams = () => myTeamsOn(nowDate().getDay());
-export const openTeams = () => myTeams().filter(isOpenToday);
-export const openTeamAt = (slot: number, lang: number) => openTeams().find((t) => t.slot === slot && t.lang === lang);
-
-/** 이 팀을 지금 누를 수 있나: 오늘 열린 수업 + 시트 모드의 시간 창 */
-export const teamSelectable = (t: MyTeamToday, mode: SheetMode, m: number) => isOpenToday(t) && slotSelectable(t.slot, mode, m);
-export function teamSub(t: MyTeamToday, mode: SheetMode, m: number) {
-  return isOpenToday(t) ? slotSub(t.slot, mode, m) : '스터디 쉬는 날';
-}
-
-/** 시트를 열 때 처음 골라 둘 팀: 지금 고른 것 → 누를 수 있는 첫 팀. 없으면 null */
-export function firstTeam(slot: number, lang: number, mode: SheetMode, m: number) {
-  const cur = openTeamAt(slot, lang);
-  if (cur && slotSelectable(cur.slot, mode, m)) return cur;
-  return openTeams().find((t) => slotSelectable(t.slot, mode, m)) ?? null;
+/** 시트를 열 때 처음 골라 둘 수업: 고르라고 준 수업 → 사전 출석한 수업(사전 출석 모드) → 누를 수 있는 첫 수업. 없으면 null */
+export function firstCourse(courses: TodayCourse[], mode: SheetMode, preset?: string | null) {
+  const want = preset ? courses.find((c) => c.courseId === preset && courseSelectable(c, mode)) : undefined;
+  if (want) return want;
+  if (mode === 'rsvp') {
+    const mine = courses.find((c) => c.preChecked && canRsvp(c));
+    if (mine) return mine;
+  }
+  return courses.find((c) => courseSelectable(c, mode)) ?? null;
 }

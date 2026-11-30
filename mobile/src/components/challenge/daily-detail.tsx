@@ -5,7 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { Image } from 'expo-image';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
-import type { ChallengeDetail, ChallengeRankEntry, ChallengeVerificationPost } from '@/api/challenges';
+import type { ChallengeDetail, ChallengeRankEntry, ChallengeVerificationPost, DayOfWeekCode } from '@/api/challenges';
 import { apiErrorMessage, isNotFound } from '@/api/errors';
 import { detailCtaOf, useChallengeDetail, useChallengeFeed, useChallengeRanking, type DetailCta } from '@/api/use-challenge-detail';
 import { useJoinChallenge, useSetChallengeSaved } from '@/api/use-challenge-lounge';
@@ -28,7 +28,7 @@ import { invite } from './cards';
 import { CheckSheet, type CheckTarget } from './check-sheet';
 import { Face } from './face';
 import { ChIcon } from './icons';
-import { CYCLE, md, Thumb } from './lounge-cards';
+import { cycleText, md, Thumb } from './lounge-cards';
 import { Empty, LgBtn, LgLink, LINE, SUB } from './parts';
 
 type Tab = 'home' | 'feed' | 'rank';
@@ -84,7 +84,7 @@ export function DailyDetail({ id, autoVerify = false }: { id: string; autoVerify
         {isNotFound(q.error) ? null : <LgLink label="다시 불러오기" onPress={() => void q.refetch()} color={Colors.purple} />}
       </Frame>
     );
-  return <DetailBody c={q.data.challenge} recent={q.data.recentVerifications} autoVerify={autoVerify} />;
+  return <DetailBody c={q.data.challenge} recent={q.data.recentVerifications} days={q.data.verifyDays ?? []} autoVerify={autoVerify} />;
 }
 
 /** 불러오는 중 · 못 찾음: 뒤로 버튼만 있는 빈 화면 */
@@ -99,7 +99,7 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-function DetailBody({ c, recent, autoVerify }: { c: ChallengeDetail; recent: ChallengeVerificationPost[]; autoVerify: boolean }) {
+function DetailBody({ c, recent, days, autoVerify }: { c: ChallengeDetail; recent: ChallengeVerificationPost[]; days: DayOfWeekCode[]; autoVerify: boolean }) {
   const [tab, setTab] = useState<Tab>('home');
   // 한 번 연 탭은 계속 받아 둬요(탭을 오가도 다시 부르지 않게) — 처음 열 때만 서버로
   const [opened, setOpened] = useState<Record<Tab, boolean>>({ home: true, feed: false, rank: false });
@@ -235,7 +235,7 @@ function DetailBody({ c, recent, autoVerify }: { c: ChallengeDetail; recent: Cha
           </PText>
           <PText style={styles.dmeta}>
             {`호스트 ${c.hostName} · 멤버 ${c.participantCount}명 · `}
-            <PText style={styles.dmetaEm}>{joined ? '참여 중' : c.viewerRole === 'PENDING' ? '승인 대기' : `${CYCLE[c.verifyCycle]} 인증`}</PText>
+            <PText style={styles.dmetaEm}>{joined ? '참여 중' : c.viewerRole === 'PENDING' ? '승인 대기' : `${cycleText(c.verifyCycle, days)} 인증`}</PText>
           </PText>
           {c.status !== 'ACTIVE' ? <StatusNote c={c} /> : null}
         </View>
@@ -252,7 +252,7 @@ function DetailBody({ c, recent, autoVerify }: { c: ChallengeDetail; recent: Cha
         </View>
 
         <View style={[styles.body, { minHeight: Math.max(0, scrollH - TABS_H - 24) }]}>
-          {tab === 'home' ? <HomeTab c={c} recent={recent} onAll={() => pick('feed')} onReport={setReport} /> : null}
+          {tab === 'home' ? <HomeTab c={c} recent={recent} days={days} onAll={() => pick('feed')} onReport={setReport} /> : null}
           {tab === 'feed' ? <FeedTab c={c} feed={feed} onReport={setReport} /> : null}
           {tab === 'rank' ? <RankTab c={c} /> : null}
         </View>
@@ -340,12 +340,12 @@ function HeroBar({ pct }: { pct: number }) {
 }
 
 // ---- 홈 탭 ----
-function HomeTab({ c, recent, onAll, onReport }: { c: ChallengeDetail; recent: ChallengeVerificationPost[]; onAll: () => void; onReport: (n: string) => void }) {
+function HomeTab({ c, recent, days, onAll, onReport }: { c: ChallengeDetail; recent: ChallengeVerificationPost[]; days: DayOfWeekCode[]; onAll: () => void; onReport: (n: string) => void }) {
   const pre = c.progress === 'UPCOMING';
   const mp = c.myProgress;
   const rows: [Parameters<typeof ChIcon>[0]['name'], string, string][] = [
-    ['cal', `${c.totalDays}일 · ${CYCLE[c.verifyCycle]}`, `${md(c.startDate)} ~ ${md(c.endDate)}${pre ? ` · D-${c.dDay ?? 0}` : ''}`],
-    [c.verifyMethod === 'PHOTO_REQUIRED' ? 'cam' : 'cmt', c.verifyMethod === 'PHOTO_REQUIRED' ? '사진 + 글로 인증' : '글로 인증', c.verifyMethod === 'PHOTO_REQUIRED' ? '사진이 1장 이상 있어야 체크돼요' : '그날 글 한 줄이면 체크돼요'],
+    ['cal', `${c.totalDays}일 · ${cycleText(c.verifyCycle, days)}`, `${md(c.startDate)} ~ ${md(c.endDate)}${pre ? ` · D-${c.dDay ?? 0}` : ''}`],
+    [c.verifyMethod !== 'TEXT_ONLY' ? 'cam' : 'cmt', c.verifyMethod === 'PHOTO_ONLY' ? '사진으로 인증' : c.verifyMethod === 'PHOTO_AND_TEXT' ? '사진 + 글로 인증' : '글로 인증', c.verifyMethod !== 'TEXT_ONLY' ? '사진이 1장 이상 있어야 체크돼요' : '그날 글 한 줄이면 체크돼요'],
     ['crown', `호스트 ${c.hostName}${c.viewerRole === 'HOST' ? ' (나)' : ''}`, c.joinMode === 'APPROVAL' ? '호스트가 승인하면 참여해요' : '누구나 바로 참여해요'],
     ['users', `멤버 ${c.participantCount}명${c.maxParticipants ? ` / ${c.maxParticipants}명` : ''}`, pre ? '시작하면 인증 순위가 생겨요' : `오늘 ${c.todayVerifiedCount}명이 인증했어요`],
   ];

@@ -13,7 +13,7 @@ import { setup, tapText } from '../lounge/_fixtures';
 const meta = {
   title: 'Challenge/NewChallengeSheet',
   component: NewChallengeSheet,
-  args: { open: true, onClose: fn(), onGoChallenge: fn() },
+  args: { open: true, onClose: fn(), onGoChallenge: fn(), onCreated: fn() },
   beforeEach: setup(),
 } satisfies Meta<typeof NewChallengeSheet>;
 

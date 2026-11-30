@@ -21,11 +21,12 @@ import type { EventItem } from '@/data/events';
 import { ALL_REGIONS, CLUB_CATS, MONTHS, NO_LIMIT, WEEK, type Club, type Meet } from '@/data/meet';
 import { useSavedExpressions, type ExpressionFrom, type SavedExpression } from '@/state/expressions';
 
-import { toggleCommunityScrap, type CommunityPost } from './community';
+import { toggleCommunityScrap } from './community';
 import { apiConfig } from './config';
 import {
   fetchSavedPosts,
   removeMyExpression,
+  SAVED_POSTS_KEY,
   restoreMyExpression,
   setMeetSaved,
   type ExpressionSourceKind,
@@ -100,7 +101,7 @@ function clubOf(x: MyClubItem): Club {
   };
 }
 
-const CYCLE_TEXT: Record<NonNullable<SavedChallengeItem['verifyCycle']>, string> = { DAILY: '매일', THREE_PER_WEEK: '주 3회', WEEKLY: '매주' };
+const CYCLE_TEXT: Record<NonNullable<SavedChallengeItem['verifyCycle']>, string> = { DAILY: '매일', THREE_PER_WEEK: '주 3회', WEEKLY: '매주', WEEKDAYS: '정한 요일' };
 
 /** 챌린지 한 줄 → ChCover · 한 줄 설명 모양 (기기 데이터가 없을 때만) */
 function challengeOf(x: SavedChallengeItem): Challenge {
@@ -194,15 +195,15 @@ export function useMyMeets(box: MyMeetBox, open: boolean) {
         const m = findMeet(x.id, myMeets);
         return m ? meetRow(m) : gatheringRow(x, '번개');
       }),
-      // 인원은 서버 값. 내 모임(JOINED)의 이벤트는 주최가 아니면 내가 신청한 것이라 '참여 완료'로 (찜한 모임은 신청 여부를 몰라요)
+      // 인원 · 내가 주최 · 내 신청 여부('참여 완료')는 서버 값 (내 모임 · 찜한 모임 같아요)
       events: d.events.map((x) => ({
         ...(findEvent(x.id) ?? gatheringRow(x, x.categoryLabel ?? '이벤트')),
         cur: x.participantCount,
         mine: x.hostedByMe,
-        ...(box === 'JOINED' ? { applied: !x.hostedByMe } : {}),
+        applied: x.applied,
       })),
     };
-  }, [q.data, myClubs, myMeets, box]);
+  }, [q.data, myClubs, myMeets]);
   return { ...q, view };
 }
 
@@ -247,8 +248,6 @@ export function useMyExpressions() {
 /* ───────── 바꾸기 ───────── */
 
 const SAVED_MEETS_KEY = queryKeys.myMeets('SAVED');
-/** 라운지 저장함 (GET /me/saved-posts) — 이 파일만 써요 */
-const SAVED_POSTS_KEY = ['me', 'saved-posts'] as const;
 
 /** 찜한 모임 칸 셋에서 이 id 를 빼요 (찜 취소를 누르자마자) */
 const dropMeet = (d: MyMeets, id: string): MyMeets => ({
@@ -369,12 +368,6 @@ export function useSavedPosts(open: boolean) {
     if (enabled) void queryClient.invalidateQueries({ queryKey: SAVED_POSTS_KEY });
   }, [enabled, queryClient]);
   return q;
-}
-
-/** 저장함에서 받아 둔 서버 글 한 장 — 글 하나 보기(/post/[id])가 기기 글이 아닐 때 써요 (글 상세 API 가 아직 없어요) */
-export function useCachedSavedPost(id: string): CommunityPost | undefined {
-  const queryClient = useQueryClient();
-  return useMemo(() => queryClient.getQueryData<SavedPostPage>(SAVED_POSTS_KEY)?.rows.find((p) => p.id === id), [queryClient, id]);
 }
 
 /**

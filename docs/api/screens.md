@@ -595,7 +595,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 홈 · 일정 목록 12주 (schedule.tsx) | GET /clubs/{id}/meetings?upcoming=true&limit=12 | change | clubSessions(12) |
 | [일정 만들기] (호스트 · 코호스트 · 운영 중일 때만) — 제목 · 날짜 · 시작/끝 · 정원(무관 가능) · 장소 · 메모 → 멤버 모두 알림 | POST /clubs/{id}/meetings | change (endTime · 장소 선택 · 인원 무관 · 코호스트) | meet-store.ts addSched · session-new.tsx |
 | 홈 · 같은 카테고리 추천 | GET /clubs?category= | change | CLUBS |
-| 가입하기 / 가입 신청 (club-join.tsx) | POST /clubs/{id}/members | change | setClubState |
+| 가입 신청하기 (club-join.tsx) | POST /app/api/v2/clubs/{id}/members (방장 승인제) | existing | api/use-club-detail useJoinClub · 기기 동아리는 setClubState 'ask' |
 | 가입 인사 남기기 · 고치기 · 지우기 | PUT · DELETE /clubs/{id}/members/me/greeting | new | greet |
 | 나가기 · 신청 취소 (정기 모임 참석도 취소) | DELETE /clubs/{id}/members/me | change | setClubState(null) |
 | 찜 하트 | PUT · DELETE /clubs/{id}/save | existing | api/meet-lounge.ts · saved |

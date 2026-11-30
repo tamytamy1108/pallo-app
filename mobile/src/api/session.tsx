@@ -55,11 +55,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     hadTokens.current = hasTokens;
   }, [hasTokens, queryClient]);
 
-  // 받은 /me 를 state/me 에 (useMe() 로 읽는 화면은 그대로 동작해요). 지금 서버가 주는 Me 값은 회원 등급 하나예요
+  // 받은 /me 를 state/me 에 (useMe() 로 읽는 화면은 그대로 동작해요). 지금 서버가 주는 Me 값은 회원 등급 · 프로예요
   const accessLevel = me.data?.memberAccessLevel;
+  const pro = me.data?.pro;
   useEffect(() => {
     if (accessLevel) updateMe({ memberAccessLevel: accessLevel });
   }, [accessLevel]);
+  useEffect(() => {
+    if (pro !== undefined) updateMe({ pro });
+  }, [pro]);
+  // 닉네임 · 한 줄 소개도 서버 값 (마이 카드 · 내 프로필 · 설정). 소개가 없으면(null) 빈 칸
+  const nickname = me.data?.nickname;
+  const bio = me.data?.bio;
+  useEffect(() => {
+    if (nickname) updateMe({ name: nickname });
+  }, [nickname]);
+  useEffect(() => {
+    if (bio !== undefined) updateMe({ bio: bio ?? '' });
+  }, [bio]);
 
   const session: Session = !hydrated
     ? { status: 'restoring' }
@@ -108,7 +121,7 @@ export function useCompleteOnboarding() {
 }
 
 /**
- * 4 PATCH /me — 닉네임 · 한 줄 소개 · 지점 고치기.
+ * 4 PATCH /me — 닉네임 · 한 줄 소개 고치기.
  * 받은 값을 바로 state/me 에 넣어 마이 · 프로필이 곧바로 바뀌고, /me 도 다시 받아요.
  */
 export function usePatchMe() {

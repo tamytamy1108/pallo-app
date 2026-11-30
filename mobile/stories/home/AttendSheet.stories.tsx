@@ -2,14 +2,12 @@ import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import { fn } from 'storybook/test';
 
 import { AttendSheet } from '@/components/home/attend-sheet';
-import { sendAttendance, sendRsvp } from '@/components/home/attendance';
-import { MY_LANG, MY_SLOT } from '@/data/home';
 
-import { behindSheet, homeDevice } from './_home';
+import { behindSheet, homeDevice, TODAY_NONE, todayQuery } from './_home';
 
 /**
- * 출석 시트 — 사전 출석(rsvp) · 출석(checkin) · 출석 완료(done). 고를 수 있는 시간대는 지금 시각에 따라 바뀐다
- * (못 고르는 칸은 빗금). 언어는 처음엔 비어 있어 버튼이 꺼져 있다.
+ * 출석 시트 — 사전 출석(rsvp) · 출석(checkin) · 출석 완료(done). 오늘 내 수업(서버 GET /me/courses/today)이 다 보이고,
+ * 지금 모드로 못 고르는 수업은 빗금 (리더로 담당 · 아직 안 열림 · 끝남). 누를 수 있는 첫 수업이 미리 골라진다.
  */
 const meta = {
   title: 'Home/AttendSheet',
@@ -21,15 +19,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** 사전 출석 · 12:00 — 두 시간대 모두 '참석 알림 가능' */
-export const Rsvp: Story = { beforeEach: homeDevice({ time: '12:00' }) };
-/** 사전 출석 · 19:00 — 18:00 은 '출석 마감'(빗금), 20:00 만 */
-export const RsvpLate: Story = { beforeEach: homeDevice({ time: '19:00' }) };
-/** 출석 · 19:45 — 20:00 '지금 출석 가능', 언어 고르기 전 */
-export const Checkin: Story = { args: { mode: 'checkin' }, beforeEach: homeDevice({ time: '19:45' }) };
-/** 출석 · 사전 출석한 수업 — 언어가 미리 골라져 'QR 찍고 출석' 이 켜짐 */
-export const CheckinAfterRsvp: Story = { args: { mode: 'checkin' }, beforeEach: homeDevice({ time: '19:45' }, () => void sendRsvp(MY_SLOT, MY_LANG)) };
-/** 출석 · 12:00 — QR 창이 아직 안 열림 ('17:30부터 출석' · '19:30부터 출석') */
-export const CheckinTooEarly: Story = { args: { mode: 'checkin' }, beforeEach: homeDevice({ time: '12:00' }) };
+/** 사전 출석 · 12:00 — 20:00 '참석 알림 가능' (18:00 은 리더로 담당이라 빗금) */
+export const Rsvp: Story = { parameters: { queries: [todayQuery()] }, beforeEach: homeDevice({ time: '12:00' }) };
+/** 사전 출석을 이미 알린 수업 — 그대로 확인하면 '참석 취소' */
+export const RsvpCancel: Story = { parameters: { queries: [todayQuery({ preChecked: true })] }, beforeEach: homeDevice({ time: '12:00' }) };
+/** 오늘 수업 없음 */
+export const RsvpNone: Story = { parameters: { queries: [TODAY_NONE] }, beforeEach: homeDevice({ time: '12:00' }) };
+/** 출석 · 20:05 — 20:00 '지금 출석 가능' 이 골라져 'QR 찍고 출석' 이 켜짐 */
+export const Checkin: Story = { args: { mode: 'checkin' }, parameters: { queries: [todayQuery({ status: 'OPEN' })] }, beforeEach: homeDevice({ time: '20:05' }) };
+/** 출석 · 12:00 — 아직 열린 회차가 없음 ('18:00부터 출석' · '20:00부터 출석') */
+export const CheckinTooEarly: Story = { args: { mode: 'checkin' }, parameters: { queries: [todayQuery()] }, beforeEach: homeDevice({ time: '12:00' }) };
 /** 출석 완료 — 도장 · 팔로 · +포인트 · 이번 주 n번째 */
-export const Done: Story = { args: { mode: 'done' }, beforeEach: homeDevice({ time: '19:45' }, () => void sendAttendance(MY_SLOT, MY_LANG, 'story')) };
+export const Done: Story = { args: { mode: 'done', done: { name: '영어 월수 8시', week: 2, points: 30 } }, beforeEach: homeDevice({ time: '20:05' }) };

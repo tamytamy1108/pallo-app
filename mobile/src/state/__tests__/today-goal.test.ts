@@ -1,4 +1,4 @@
-import { sendAttendance } from '@/components/home/attendance';
+import { rewardAttendance } from '@/components/home/attendance';
 import { getMe, updateMe } from '@/state/me';
 import { award, awardPoints, awardSparks, listRewards, resetLedger, rewardMark, sparksSince } from '@/state/ledger';
 import { markDone, sceneKey, stepKey } from '@/state/progress';
@@ -75,8 +75,8 @@ describe('ledger', () => {
 
 describe('attendance rewards', () => {
   it('adds +30P and +50 sparks once per session', () => {
-    expect(sendAttendance(1, 0, 'qr')).toBe(true);
-    expect(sendAttendance(1, 0, 'qr')).toBe(false);
+    expect(rewardAttendance('session-1')).toMatchObject({ firstTime: true, points: 30, weekCount: 1 });
+    expect(rewardAttendance('session-1')).toMatchObject({ firstTime: false, points: 0, weekCount: 1 });
     expect(getMe().weekPoints).toBe(30);
     expect(getMe().sparks).toBe(1300);
   });

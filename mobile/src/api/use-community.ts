@@ -1,8 +1,8 @@
 /**
- * 라운지 커뮤니티 탭 훅 — 피드(쪽 넘김) · 하트 · 스크랩 · 댓글 목록 · 댓글 달기(답글) · 댓글 하트 (api/community).
+ * 라운지 커뮤니티 탭 훅 — 피드(쪽 넘김) · 글 하나 · 하트 · 스크랩 · 댓글 목록 · 댓글 달기(답글) · 댓글 하트 (api/community).
  *
  * 글쓰기는 사진을 한 장씩 올린 뒤 그 path 로 글을 보내고, 다 되면 피드를 다시 받아요.
- * 하트 · 스크랩 · 댓글 하트는 누르자마자 캐시를 바꿔 보이고(서버를 기다리지 않게), 서버 응답 수로 맞춰요. 실패하면 다시 받아요.
+ * 하트 · 스크랩 · 댓글 하트는 누르자마자 캐시(피드 · 글 하나 · 저장함)를 바꿔 보이고(서버를 기다리지 않게), 서버 응답 수로 맞춰요. 실패하면 다시 받아요.
  * 가짜 서버는 기기 안 라운지 예시 데이터(data/lounge-store)를 그대로 써요 — 서버가 없을 때도 지금과 같은 글 · 하트 · 댓글이 보여요.
  */
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
@@ -19,6 +19,7 @@ import {
   deleteCommunityComment,
   editCommunityComment,
   fetchCommunityComments,
+  fetchCommunityPost,
   fetchCommunityPosts,
   fetchRecommendedPosts,
   fetchWritableBranches,
@@ -37,6 +38,8 @@ import {
   type WritableBranch,
 } from './community';
 import { apiConfig } from './config';
+import { isNotFound } from './errors';
+import { SAVED_POSTS_KEY, type SavedPostPage } from './my-activity';
 import { queryKeys } from './queries';
 import { branchCodesOf, sameBranch, useLoungeBranches } from './use-lounge-branches';
 
@@ -161,11 +164,50 @@ function usePostFeed(
   return { q, posts, loadMore };
 }
 
-/** 캐시에 있는 모든 피드에서 이 글을 바꿔요 */
+/* ───────── 글 하나 ───────── */
+
+/** 글 하나 캐시 키 — 피드 키(['community', 'posts', …])와 모양이 달라 따로 둬요 (communityAll 무효화에는 같이 걸려요) */
+const communityPostKey = (id: string) => ['community', 'post', id] as const;
+
+/** 이미 받아 둔 이 글 카드 — 피드 · 저장함에서 찾아요 */
+function findCachedPost(queryClient: QueryClient, id: string): CommunityPost | undefined {
+  for (const [, data] of queryClient.getQueriesData<FeedCache>({ queryKey: ['community', 'posts'] })) {
+    const hit = data?.pages.flatMap((pg) => pg.items).find((p) => p.id === id);
+    if (hit) return hit;
+  }
+  return queryClient.getQueryData<SavedPostPage>(SAVED_POSTS_KEY)?.rows.find((p) => p.id === id);
+}
+
+/**
+ * 글 하나 (GET /community/posts/{id}) — 알림 · 공유 링크 · 저장함처럼 피드 밖에서 서버 글 id 로 열 때.
+ * 피드 · 저장함에서 받아 둔 카드가 있으면 그걸 먼저 보여 주고(placeholder), 서버 값이 오면 바꿔요.
+ * enabled: 기기 예시 글이면 false (화면이 기기 글을 그려요).
+ * notFound: 지운 글 · 없는 글 · 볼 수 없는 숨긴 글 (서버 404).
+ */
+export function useCommunityPost(id: string, enabled = true) {
+  const queryClient = useQueryClient();
+  const q = useQuery<CommunityPost>({
+    queryKey: communityPostKey(id),
+    queryFn: ({ signal }) => fetchCommunityPost(id, { signal }),
+    enabled: enabled && !!id,
+    placeholderData: () => findCachedPost(queryClient, id),
+  });
+  return {
+    post: q.data,
+    isPending: q.isPending,
+    notFound: isNotFound(q.error),
+    error: q.isError ? q.error : null,
+    refetch: () => void q.refetch(),
+  };
+}
+
+/** 캐시에 있는 이 글을 모두 바꿔요 — 피드 · 글 하나 · 저장함 */
 function patchCachedPost(queryClient: QueryClient, id: string, fn: (p: CommunityPost) => CommunityPost) {
   queryClient.setQueriesData<FeedCache>({ queryKey: ['community', 'posts'] }, (data) =>
     data ? { ...data, pages: data.pages.map((pg) => ({ ...pg, items: pg.items.map((p) => (p.id === id ? fn(p) : p)) })) } : data,
   );
+  queryClient.setQueryData<CommunityPost>(communityPostKey(id), (p) => (p ? fn(p) : p));
+  queryClient.setQueryData<SavedPostPage>(SAVED_POSTS_KEY, (data) => (data ? { ...data, rows: data.rows.map((p) => (p.id === id ? fn(p) : p)) } : data));
 }
 
 /** 하트 — 누르자마자 켜고 수를 맞춘 뒤, 서버가 준 수로 바꿔요 */
@@ -294,6 +336,7 @@ export function useDeleteCommunityComment(postId: string) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.communityComments(postId) }),
         queryClient.invalidateQueries({ queryKey: ['community', 'posts'] }),
+        queryClient.invalidateQueries({ queryKey: communityPostKey(postId) }),
       ]),
   });
 }
@@ -417,6 +460,7 @@ setCommunityMock({
     const hot = all.filter((p) => Date.now() - at(p) <= MOCK_HOT_MS).sort((a, b) => likes(b) - likes(a) || at(b) - at(a));
     return mockPage(hot, cursor);
   },
+  post: (id) => mockPostDto(mockPost(id)),
   like: (id) => {
     const p = mockPost(id);
     toggleLike(id);

@@ -58,7 +58,8 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: CheckT
     setStep(1);
   };
   if (!p) return null;
-  const photo = p.verifyMethod === 'PHOTO_REQUIRED';
+  // TEXT_ONLY 가 아니면(사진 + 글 · 사진만) 사진이 1장 이상 있어야 해요
+  const photo = p.verifyMethod !== 'TEXT_ONLY';
   const ratio = square || !drafts[0] ? 1 : drafts[0].framing.aspect;
 
   const add = (assets: ImagePicker.ImagePickerAsset[]) => {

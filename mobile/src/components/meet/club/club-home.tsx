@@ -24,13 +24,13 @@ import { SessionRow } from './schedule';
 /**
  * 동아리 홈 탭 (프로토타입 lgClubDetail tab 'home'): 소개 · 모임 정보 · 다가오는 정기 모임 · 호스트 소개 · 멤버 · 같은 카테고리 추천.
  */
-export function ClubHome({ c, inC, block, members, staff, recs, myBranch, onSession, onNewSession }: { c: Club; inC: boolean; block?: string | null; members: Member[]; staff: string[]; recs: Club[]; myBranch: string; onSession: (q: Session) => void; /** 호스트 · 코호스트만: 일정 만들기 */ onNewSession?: () => void }) {
+export function ClubHome({ c, inC, block, members, staff, recs, myBranch, onSession, onNewSession, sessions }: { c: Club; inC: boolean; block?: string | null; members: Member[]; staff: string[]; recs: Club[]; myBranch: string; onSession: (q: Session) => void; /** 호스트 · 코호스트만: 일정 만들기 */ onNewSession?: () => void; /** 서버 동아리: 서버 일정 (soon = 4주 안 4개 · all = 12주 안 12개, api/use-club-detail useClubSessions) */ sessions?: { soon: Session[]; all: Session[] } }) {
   const att = useMeetStore((s) => s.att);
   const made = useMeetStore((s) => s.sched[c.id]);
   const me = useMe();
   const [all, setAll] = useState(false);
-  const SS = clubSessions(c, att, 4, 29, made);
-  const S12 = clubSessions(c, att, 12, 91, made);
+  const SS = sessions ? sessions.soon : clubSessions(c, att, 4, 29, made);
+  const S12 = sessions ? sessions.all : clubSessions(c, att, 12, 91, made);
   const { album } = clubContent(c);
   const h = hashId(c.id);
   const host = clubHost(c);

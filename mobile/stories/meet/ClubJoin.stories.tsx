@@ -12,7 +12,7 @@ import { CLUB_COND, CLUB_FREE, meetState } from './_fixtures';
 const meta = {
   title: 'Meet/ClubJoin',
   component: ClubJoin,
-  args: { c: CLUB_FREE, isServer: false, open: true, onClose: fn() },
+  args: { c: CLUB_FREE, open: true, onClose: fn() },
   beforeEach: meetState(),
 } satisfies Meta<typeof ClubJoin>;
 

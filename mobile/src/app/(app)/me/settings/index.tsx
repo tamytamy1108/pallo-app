@@ -4,22 +4,27 @@ import { useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 
 import { logout } from '@/api/auth';
+import { apiErrorMessage } from '@/api/errors';
+import { usePatchMe } from '@/api/session';
+import { useSaveNotificationSettings, useSyncNotificationSettings } from '@/api/use-notification-settings';
+import type { NotificationToggles } from '@/api/notification-settings';
 import { useMyLinkRequests } from '@/api/use-link-requests';
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { AccountPage, Box, Toggle } from '@/components/account/parts';
-import { setMarketing, updateSettings, useLogins, useSettings } from '@/components/account/store';
+import { useLogins, useSettings } from '@/components/account/store';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
-import { showToast } from '@/components/ui/toast';
+import { showToast, showWarnToast } from '@/components/ui/toast';
+import { checkNickname } from '@/components/onboarding/start-nickname';
 import { Font } from '@/constants/fonts';
 import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
 import { OSS_LICENSES } from '@/data/account';
 import { setSfxOn, sfx, useSfxOn } from '@/lib/feedback';
 import { isMember } from '@/state/access';
-import { updateMe, useMe } from '@/state/me';
+import { useMe } from '@/state/me';
 
 /**
  * 설정 — 꼭 필요한 것만 (2026-11-25 줄임): 계정(닉네임 · 내 지점 · 로그인) · 알림 7개 · 효과음 · 안전(퀘스트 공유 · 차단) · 도움(자주 묻는 질문 · 약관 · 개인정보 처리방침) · 로그아웃 · 맨 아래 버전 한 줄(오픈소스 라이선스).
@@ -29,12 +34,17 @@ import { updateMe, useMe } from '@/state/me';
  * 약관 · 개인정보 처리방침은 2026-11-30 다시 넣었어요 — 가입 뒤에도 늘 볼 수 있어야 해요.
  * 뺀 것: 학습 언어 · 레벨(전산 웹 · 프로가 정해요) · 회원 탈퇴 · 말하기 어려움 · 소리 끄기(레슨 안에 있어요) · 하루 목표 · 공개 범위 · 신고 내역 · 이용권 · 공지사항 · 앱 버전 화면(맨 아래 한 줄로) · 결제 내역(화면째 없앴어요 2026-11-30).
  * 뺀 설정 값은 기본값 그대로 서버에 남아요. 효과음은 @/lib/feedback 이 가져요.
- * 맞는 API: 30 `GET / PUT /me/settings`
+ * 알림 · 안전 토글: GET · PUT /me/notification-settings (api/use-notification-settings)
  */
 export default function SettingsScreen() {
   const me = useMe();
   const member = isMember(me);
   const set = useSettings();
+  // 알림 · 안전 토글 = GET · PUT /me/notification-settings. 받은 값 · 저장한 값은 기기 설정(set)에 들어와요
+  useSyncNotificationSettings();
+  const saveNoti = useSaveNotificationSettings();
+  const toggle = (patch: Partial<NotificationToggles>, done?: () => void) =>
+    saveNoti.mutate(patch, { onSuccess: done, onError: (e) => showWarnToast(apiErrorMessage(e)) });
   const logins = useLogins();
   const sound = useSfxOn();
   // 알림함의 '알림 설정'처럼 ?section=noti 로 오면 그 칸까지 내려가요 · 마이 '한 줄 소개를 남겨 보세요'는 ?sheet=nick 으로 소개 창부터
@@ -59,20 +69,20 @@ export default function SettingsScreen() {
       <Sec title="알림" onLayout={onNotiLayout}>
         {/* 알림은 이름만 (설명 없이 · 2026-11-25) */}
         {/* 스터디 세션(출석)은 회원만 — 비회원에게는 줄을 안 보여요 */}
-        {member && <ToggleRow title="스터디 세션 알림" value={set.nSession} onPress={() => updateSettings({ nSession: !set.nSession })} />}
+        {member && <ToggleRow title="스터디 세션 알림" value={set.nSession} onPress={() => toggle({ nSession: !set.nSession })} />}
         {/* 비회원(연동 전 포함)은 모임 · 이벤트 참여 · 글쓰기 · 랭킹이 잠겨 있어서 그 알림 줄도 안 보여요 — 팔로우 · 마케팅만 */}
-        {member && <ToggleRow title="번개 · 이벤트 소식" value={set.nMeet} onPress={() => updateSettings({ nMeet: !set.nMeet })} />}
+        {member && <ToggleRow title="번개 · 이벤트 소식" value={set.nMeet} onPress={() => toggle({ nMeet: !set.nMeet })} />}
         {/* 라운지 알림: 예전 '동아리 채팅' 값(nClubChat)을 그대로 써요 — 동아리 채팅 · 라운지 새 소식 */}
-        {member && <ToggleRow title="라운지 알림" value={set.nClubChat} onPress={() => updateSettings({ nClubChat: !set.nClubChat })} />}
-        <ToggleRow title="팔로우 알림" value={set.nFriend} onPress={() => updateSettings({ nFriend: !set.nFriend })} />
-        {member && <ToggleRow title="댓글 · 좋아요 · 인사" value={set.nCmt} onPress={() => updateSettings({ nCmt: !set.nCmt })} />}
-        {member && <ToggleRow title="랭킹 변동" value={set.nRank} onPress={() => updateSettings({ nRank: !set.nRank })} />}
+        {member && <ToggleRow title="라운지 알림" value={set.nClubChat} onPress={() => toggle({ nClubChat: !set.nClubChat })} />}
+        <ToggleRow title="팔로우 알림" value={set.nFriend} onPress={() => toggle({ nFriend: !set.nFriend })} />
+        {member && <ToggleRow title="댓글 · 좋아요 · 인사" value={set.nCmt} onPress={() => toggle({ nCmt: !set.nCmt })} />}
+        {member && <ToggleRow title="랭킹 변동" value={set.nRank} onPress={() => toggle({ nRank: !set.nRank })} />}
         <ToggleRow
           title="마케팅 정보 수신"
           value={set.nMkt}
           onPress={() => {
-            setMarketing(!set.nMkt);
-            showToast(!set.nMkt ? '마케팅 정보 수신에 동의했어요' : '마케팅 정보 수신 동의를 철회했어요');
+            const on = !set.nMkt;
+            toggle({ nMkt: on }, () => showToast(on ? '마케팅 정보 수신에 동의했어요' : '마케팅 정보 수신 동의를 철회했어요'));
           }}
         />
       </Sec>
@@ -86,7 +96,7 @@ export default function SettingsScreen() {
           title="내 퀘스트 성공을 팔로워에게 알리기"
           sub="레슨 단계 · 상황 장면을 끝내면 팔로워 알림함에 떠요"
           value={set.shareProgress !== false}
-          onPress={() => updateSettings({ shareProgress: set.shareProgress === false })}
+          onPress={() => toggle({ shareProgress: set.shareProgress === false })}
         />
         {LAUNCH.block ? <GoRow title="차단한 멤버" value="0명" onPress={() => setSheet('block')} /> : null}
       </Sec>
@@ -217,6 +227,8 @@ function ToggleRow({ title, sub, value, onPress, silent }: { title: string; sub?
 function NickSheet({ open, onClose, name, bio }: { open: boolean; onClose: () => void; name: string; bio: string }) {
   const [nick, setNick] = useState(name);
   const [line, setLine] = useState(bio);
+  // 저장 = PATCH /me (닉네임 · 한 줄 소개). 받은 값이 곧바로 마이 카드 · 내 프로필에 보여요
+  const save = usePatchMe();
   return (
     <Sheet
       open={open}
@@ -225,18 +237,28 @@ function NickSheet({ open, onClose, name, bio }: { open: boolean; onClose: () =>
       footer={
         <View>
           <Button
-            label="저장하기"
+            label={save.isPending ? '저장하는 중…' : '저장하기'}
             wide
+            disabled={save.isPending}
             onPress={() => {
+              if (save.isPending) return;
               const v = nick.trim();
-              if (v.length < 2) {
-                showToast('닉네임은 2자 이상이에요');
+              // 가입 때와 같은 규칙 (2~10자 한글 · 영문 · 숫자) — 서버도 같은 규칙으로 막아요
+              const problem = checkNickname(v);
+              if (problem) {
+                showToast(problem.text);
                 return;
               }
-              // 소개는 마이 카드 · 프로필이 읽는 내 정보(me.bio)에 남겨요
-              updateMe({ name: v.slice(0, 10), bio: line.replace(/\s+/g, ' ').trim() });
-              onClose();
-              showToast('저장했어요');
+              save.mutate(
+                { name: v, bio: line.replace(/\s+/g, ' ').trim() },
+                {
+                  onSuccess: () => {
+                    onClose();
+                    showToast('저장했어요');
+                  },
+                  onError: (e) => showWarnToast(apiErrorMessage(e)),
+                },
+              );
             }}
           />
         </View>

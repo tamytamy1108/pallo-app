@@ -1,4 +1,7 @@
 import { useState } from 'react';
+
+import { apiErrorMessage } from '@/api/errors';
+import { useAddClubPostComment, useClubBoard, useClubPostComments, useCreateClubPost, useDeleteClubPost, useLikeClubPost, usePinClubPost, type ServerBoardPost } from '@/api/use-club-detail';
 import { meetRoleKind, RoleTag } from '@/components/common/role-tag';
 import { StyleSheet, View } from 'react-native';
 
@@ -10,6 +13,7 @@ import { CommentsSheet, type Comment } from '@/components/common/comments-sheet'
 import { FieldLabel, keepAll, SheetButton, SheetButtons, SheetDesc, SheetPills } from '@/components/common/sheet-parts';
 import { TextField } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
+import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { JumpField, useFieldJump } from '@/components/ui/field-jump';
@@ -62,23 +66,38 @@ const pinsFirst = (L: BoardPost[]) => [...L.filter((x) => x.pin), ...L.filter((x
  * 게시판 탭 (전체 · 공지 · 모임 후기 · 가입 인사). inC = 잠금 없이 보기(멤버 · 호스트 · 코호스트 · 스텝, model clubOpen). 가입 안 한 사람만 글 2개 흐리게 + '글 n개 더'.
  * 글쓰기는 칩 줄 오른쪽 끝. 필독 글은 한 줄로 맨 위에 있고, 누르면 글 전체가 열려요.
  * isHost: 호스트만 필독을 정해요 — 글쓰기에서 '필독으로 올리기', 글 아래 '필독으로', 필독 글 안 '필독 풀기'.
+ * server(서버 동아리): 글 · 좋아요 · 댓글 · 필독 · 지우기를 서버로 (api/use-club-detail). 가입 인사는 서버 '자유' 글로 올라가요.
  */
-export function ClubBoard({ c, inC, myName, staff, isHost = false }: { c: Club; inC: boolean; myName: string; staff: string[]; isHost?: boolean }) {
+export function ClubBoard({ c, inC, myName, staff, isHost = false, server = false }: { c: Club; inC: boolean; myName: string; staff: string[]; isHost?: boolean; server?: boolean }) {
   const [f, setF] = useState<Filter>('all');
   const [write, setWrite] = useState(false);
   const [cm, setCm] = useState<string | null>(null);
   // 열어 본 필독 글
   const [readId, setReadId] = useState<string | null>(null);
   const liked = useMeetStore((s) => s.bliked);
-  const all = useBoard(c, inC, myName);
+  const deviceAll = useBoard(c, inC, myName);
+  const srv = useClubBoard(c.id, server);
+  const createPost = useCreateClubPost(c.id);
+  const pinPost = usePinClubPost(c.id);
+  const likePost = useLikeClubPost(c.id);
+  const deletePost = useDeleteClubPost(c.id);
+  const addComment = useAddClubPostComment(c.id);
+  const all: BoardPost[] = server ? srv.posts : deviceAll;
+  const sp = (q: BoardPost) => q as ServerBoardPost;
+  const isLiked = (q: BoardPost) => (server ? sp(q).liked : !!liked[q.id]);
+  const onErr = (e: unknown) => showToast(apiErrorMessage(e));
   const L = all.filter((q) => f === 'all' || q.k === f);
   const host = clubHost(c);
-  const roleOf = (w: string) => (w === host ? '호스트' : staff.includes(w) ? '코호스트' : '');
+  const roleOf = (q: BoardPost) => (server ? (sp(q).host ? '호스트' : '') : q.w === host ? '호스트' : staff.includes(q.w) ? '코호스트' : '');
 
   const setPin = (q: BoardPost, pin: boolean) => {
+    const done = () => {
+      sfx('toggle');
+      showToast(pin ? '필독으로 올렸어요 · 게시판 맨 위에 보여요' : '필독을 풀었어요');
+    };
+    if (server) return pinPost.mutate({ postId: sp(q).postId, pinned: pin }, { onSuccess: done, onError: onErr });
     setBoard(c.id, pinsFirst(all.map((x) => (x.id === q.id ? { ...x, pin } : x))));
-    sfx('toggle');
-    showToast(pin ? '필독으로 올렸어요 · 게시판 맨 위에 보여요' : '필독을 풀었어요');
+    done();
   };
 
   const post = (q: BoardPost, i: number) => {
@@ -97,8 +116,8 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false }: { c: Club; 
           </PText>
         </Pressable>
       );
-    const on = !!liked[q.id];
-    const role = roleOf(q.w);
+    const on = isLiked(q);
+    const role = roleOf(q);
     const kind = meetRoleKind(role);
     return (
       <View key={q.id} style={[styles.bp, i > 0 && styles.line]}>
@@ -120,7 +139,8 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false }: { c: Club; 
             disabled={!inC}
             onPress={() => {
               sfx('tap');
-              toggleIn('bliked', q.id);
+              if (server) likePost.mutate({ postId: sp(q).postId, on: !on }, { onError: onErr });
+              else toggleIn('bliked', q.id);
             }}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
@@ -131,7 +151,7 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false }: { c: Club; 
           </Pressable>
           <Pressable disabled={!inC} onPress={() => setCm(q.id)} accessibilityRole="button" style={styles.ftB} hitSlop={6}>
             <Icon name="cmt" size={17} color={Colors.inkSub} />
-            <PText style={styles.ftT}>{q.cm.length || '댓글'}</PText>
+            <PText style={styles.ftT}>{(server ? sp(q).comments : q.cm.length) || '댓글'}</PText>
           </Pressable>
           {isHost || q.mine ? <View style={{ flex: 1 }} /> : null}
           {isHost ? (
@@ -143,6 +163,7 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false }: { c: Club; 
             <>
               <Pressable
                 onPress={() => {
+                  if (server) return deletePost.mutate(sp(q).postId, { onSuccess: () => showToast('글을 지웠어요'), onError: onErr });
                   const i0 = all.findIndex((x) => x.id === q.id);
                   setBoard(c.id, all.filter((x) => x.id !== q.id));
                   showToast('글을 지웠어요', { label: '되돌리기', onPress: () => setBoard(c.id, [...all.slice(0, i0), q, ...all.slice(i0)]) });
@@ -160,7 +181,8 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false }: { c: Club; 
 
   const cq = all.find((q) => q.id === cm);
   const rq = all.find((q) => q.id === readId && q.pin);
-  const comments: Comment[] = cq ? cq.cm.map(([w, t], i) => ({ id: cq.id + i, author: w, text: t, time: cq.t, mine: w === myName })) : [];
+  const srvComments = useClubPostComments(c.id, server && cq ? sp(cq).postId : null, myName);
+  const comments: Comment[] = server ? srvComments.comments : cq ? cq.cm.map(([w, t], i) => ({ id: cq.id + i, author: w, text: t, time: cq.t, mine: w === myName })) : [];
 
   return (
     <View>
@@ -182,7 +204,7 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false }: { c: Club; 
       </View>
       {inC ? (
         <>
-          <View style={{ marginTop: 6 }}>{L.length ? L.map(post) : <PText style={styles.empty}>아직 글이 없어요.</PText>}</View>
+          <View style={{ marginTop: 6 }}>{server && srv.isPending ? <LoadingState /> : server && srv.isError ? <ErrorState onRetry={srv.refetch} /> : L.length ? L.map(post) : <PText style={styles.empty}>아직 글이 없어요.</PText>}</View>
         </>
       ) : (
         <Peek icon="shield" title={`글 ${Math.max(0, L.length - 2)}개 더 있어요`} desc="가입하면 공지 · 모임 후기 · 가입 인사를 모두 보고, 좋아요 · 댓글도 남길 수 있어요.">
@@ -193,9 +215,24 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false }: { c: Club; 
         open={write}
         onClose={() => setWrite(false)}
         c={c}
-        host={host === myName || staff.includes(myName)}
+        host={server ? isHost : host === myName || staff.includes(myName)}
         canPin={isHost}
         onPost={(k, ti, bd, pin) => {
+          if (server) {
+            createPost.mutate(
+              { k, title: ti, content: bd, pinned: pin },
+              {
+                onSuccess: () => {
+                  setWrite(false);
+                  setF('all');
+                  const got = sparkFirstPost();
+                  showToast(pin ? '필독으로 올렸어요' + (sparkNote(got) || ' · 게시판 맨 위에 보여요') : '게시판에 올렸어요' + sparkNote(got));
+                },
+                onError: onErr,
+              },
+            );
+            return;
+          }
           const pins = all.filter((x) => x.pin).length;
           setBoard(c.id, [...all.slice(0, pins), { id: c.id + 'u' + Date.now(), k, w: myName, mine: true, pin: pin || undefined, ti, bd, t: '방금', lk: 0, cm: [] }, ...all.slice(pins)]);
           setWrite(false);
@@ -206,7 +243,7 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false }: { c: Club; 
       />
       <PinnedPostSheet
         q={rq ?? null}
-        role={rq ? roleOf(rq.w) : ''}
+        role={rq ? roleOf(rq) : ''}
         me={rq?.w === myName}
         onClose={() => setReadId(null)}
         onUnpin={
@@ -225,6 +262,7 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false }: { c: Club; 
         comments={comments}
         onSend={(t) => {
           if (!cq) return;
+          if (server) return addComment.mutate({ postId: sp(cq).postId, content: t }, { onError: onErr });
           setBoard(
             c.id,
             all.map((x) => (x.id === cq.id ? { ...x, cm: [...x.cm, [myName, t]] } : x)),

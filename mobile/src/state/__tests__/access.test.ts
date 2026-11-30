@@ -1,7 +1,7 @@
 /**
  * 회원 · 비회원 권한 (state/access · docs/pages/09-onboarding.md '회원 · 비회원 권한') 테스트. 실행: npm test
  */
-import { canUse, userKind } from '../access';
+import { canUse, isPro, userKind } from '../access';
 
 const guest = { memberAccessLevel: 'UNREGISTERED' } as const;
 const member = { memberAccessLevel: 'ACTIVE_MEMBER' } as const;
@@ -13,6 +13,13 @@ describe('userKind — 서버 /me 의 memberAccessLevel 하나로', () => {
   });
   it('지점 회원이 아니면 guest (연동 대기 · 반려 · 체험 예약도 여기)', () => {
     expect(userKind(guest)).toBe('guest');
+  });
+});
+
+describe('isPro — 서버 /me 의 pro 그대로 (앱이 따로 판정하지 않아요)', () => {
+  it('pro 가 true 면 프로, false 면 아니에요 — 회원 등급과 따로 보지 않아요', () => {
+    expect(isPro({ pro: true })).toBe(true);
+    expect(isPro({ pro: false })).toBe(false);
   });
 });
 

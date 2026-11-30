@@ -6,6 +6,8 @@ import { getMe } from '@/state/me';
 
 import { applyEvent, cancelEventApplication, fetchEvent, fetchEventMembers, greetEvent, setMockEvents, type ServerEvent } from '../events';
 import { memberOf } from '../use-events';
+import { toggleIn } from '@/components/meet/meet-store';
+
 import { fetchMyMeets } from '../my-activity';
 
 jest.mock('../config', () => ({
@@ -97,6 +99,18 @@ describe('이벤트 참여 — 가짜 서버', () => {
     await cancelEventApplication('ev1');
     rows = (await fetchMyMeets('JOINED')).events;
     expect(rows.map((r) => r.id)).toEqual(['mine']);
+  });
+
+  it('찜한 모임 이벤트 — 인원 · 내 신청 여부(applied)가 가짜 서버 값이라 신청 · 취소를 따라가요', async () => {
+    setMockEvents([event({ id: 'sv1' })]);
+    toggleIn('saved', 'sv1');
+    const savedRow = async () => (await fetchMyMeets('SAVED')).events.find((r) => r.id === 'sv1');
+    expect(await savedRow()).toMatchObject({ applied: false, participantCount: 1 });
+    await applyEvent('sv1');
+    expect(await savedRow()).toMatchObject({ applied: true, participantCount: 2 });
+    await cancelEventApplication('sv1');
+    expect(await savedRow()).toMatchObject({ applied: false, participantCount: 1 });
+    toggleIn('saved', 'sv1');
   });
 
   it('신청하지 않았으면 인사를 남길 수 없어요 (404)', async () => {

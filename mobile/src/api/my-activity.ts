@@ -23,7 +23,7 @@ import { CLUB_CATS, CLUBS, MEETS, MONTHS, type Club, type Meet } from '@/data/me
 import { getSavedExpressions, removeExpression, restoreExpression, type ExpressionFrom, type SavedExpression } from '@/state/expressions';
 import { getMe } from '@/state/me';
 import { findEvent } from '@/components/event/event-model';
-import { mockJoinedEvents, type ServerEvent } from './events';
+import { mockEventById, mockJoinedEvents, type ServerEvent } from './events';
 
 import { http } from './client';
 import type { CommunityPost } from './community';
@@ -70,11 +70,13 @@ export type MyGatheringItem = {
   fee: number | null;
   imageUrl: string | null;
   hostedByMe: boolean;
+  /** 이벤트: 내가 참여 신청했는지 (주최면 false) — 번개는 늘 false */
+  applied: boolean;
 };
 
 export type MyMeets = { clubs: MyClubItem[]; meetups: MyGatheringItem[]; events: MyGatheringItem[] };
 
-export type ChallengeVerifyCycle = 'DAILY' | 'THREE_PER_WEEK' | 'WEEKLY';
+export type ChallengeVerifyCycle = 'DAILY' | 'THREE_PER_WEEK' | 'WEEKLY' | 'WEEKDAYS';
 
 export type SavedChallengeItem = {
   id: string;
@@ -122,6 +124,8 @@ const MEET_SAVE_PATH: Record<MeetSaveKind, string> = { CLUB: '/clubs', HANGOUT: 
 
 /** 라운지 저장함 한 쪽 — 줄은 커뮤니티 피드 카드(api/community CommunityPost)와 같은 모양 */
 export type SavedPostPage = { rows: CommunityPost[]; totalCount: number };
+/** 라운지 저장함 캐시 키 — 저장함(use-my-activity)과 글 하나 보기(use-community useCommunityPost: 받아 둔 카드를 먼저 보여 주고, 하트 · 스크랩이 맞춰 바꿔요)가 같이 써요 */
+export const SAVED_POSTS_KEY = ['me', 'saved-posts'] as const;
 
 // ---------- 가짜 서버 (기기 상태 → 서버 모양) ----------
 
@@ -157,6 +161,7 @@ const meetToItem = (m: Meet): MyGatheringItem => ({
   fee: null,
   imageUrl: m.posters?.[0] ?? null,
   hostedByMe: !!m.mine,
+  applied: false,
 });
 
 const eventToItem = (e: EventItem): MyGatheringItem => ({
@@ -172,6 +177,7 @@ const eventToItem = (e: EventItem): MyGatheringItem => ({
   fee: e.fee ?? null,
   imageUrl: e.posters?.[0] ?? null,
   hostedByMe: !!e.mine,
+  applied: !!e.applied,
 });
 
 /** 서버 이벤트 → 내 모임 한 줄 (가짜 서버 이벤트 목록에서 — 인원 · 주최는 서버 값) */
@@ -188,6 +194,7 @@ const serverEventToItem = (e: ServerEvent): MyGatheringItem => ({
   fee: e.fee || null,
   imageUrl: e.photos[0] ?? null,
   hostedByMe: e.mine,
+  applied: e.applied,
 });
 
 /** 내 모임: 동아리 · 번개는 기기 상태로 (운영 중 동아리 → 가입한 동아리 · 참여한 번개), 이벤트는 가짜 서버 이벤트(주최 → 신청)로 */
@@ -209,9 +216,11 @@ function mockSaved(): MyMeets {
   const st = getMeetStore();
   const out: MyMeets = { clubs: [], meetups: [], events: [] };
   for (const id of Object.keys(st.saved)) {
-    const e = findEvent(id);
-    if (e) {
-      out.events.push(eventToItem(e));
+    // 이벤트는 가짜 서버 이벤트(인원 · 내 신청 여부가 신청 · 취소로 바뀌어요) → 없으면 예시 이벤트
+    const se = mockEventById(id);
+    const e = se ? undefined : findEvent(id);
+    if (se || e) {
+      out.events.push(se ? serverEventToItem(se) : eventToItem(e!));
       continue;
     }
     const m = findMeet(id, st.myMeets);

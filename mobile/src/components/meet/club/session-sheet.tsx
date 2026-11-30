@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { apiErrorMessage } from '@/api/errors';
+import { useAttendClubMeeting, type ServerSession } from '@/api/use-club-detail';
+
 import { Pressable } from '@/components/ui/pressable';
 import { FieldLabel, keepAll, SheetButton } from '@/components/common/sheet-parts';
 import { runAfterSheetClose, Sheet } from '@/components/ui/sheet';
@@ -24,8 +27,11 @@ type Me = { name: string; branch: string };
  * 정기 모임 회차 상세 (프로토타입 lgSessSheet): D-day · 동아리 이름 · 회차 주제 · 일시 · 장소(복사) · 인원 · 준비물 · 참석 멤버.
  * 아래 버튼: 가입하고 참석하기 / 참석하기 · 남은 자리 / 참석 완료(취소) / 빈자리 알림.
  * 참석하면 '참석 완료!' 창 → [인사말 남기기](내 줄 입력칸 열림) / [다음에 할게요].
+ * server(서버 동아리 회차): 참석 · 취소는 서버로(POST · DELETE /clubs/{id}/meetings/{meetingId}/participants), 참석 멤버 · 주소도 서버 값.
+ *   인사말 · 빈자리 알림은 서버에 아직 없어 이 기기에만 남아요.
  */
-export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel }: { c: Club; q: Session | null; inC: boolean; all: Member[]; me: Me; onClose: () => void; onJoinClub: () => void; /** 호스트 · 코호스트가 만든 일정이면: 이 일정 취소 */ onCancel?: () => void }) {
+export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel, server = null }: { c: Club; q: Session | null; inC: boolean; all: Member[]; me: Me; onClose: () => void; onJoinClub: () => void; /** 호스트 · 코호스트가 만든 일정이면: 이 일정 취소 */ onCancel?: () => void; server?: ServerSession | null }) {
+  const attendM = useAttendClubMeeting(c.id);
   const vac = useMeetStore((s) => (q ? !!s.vac[q.id] : false));
   const myHi = useMeetStore((s) => (q ? (s.shi[q.id] ?? '') : ''));
   const [edit, setEdit] = useState(false);
@@ -42,15 +48,26 @@ export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel
     runAfterSheetClose(() => setAway(false));
   };
   if (!q) return null;
-  const full = q.cur >= q.cap && !q.me;
-  const at = sessionMembers(all, q, me, myHi);
-  // 만든 일정은 호스트가 적은 장소 (없으면 동아리 장소)
-  const spot0: [string, string] = q.made ? [q.place || clubSpot(c)[0], q.place ? '호스트가 정한 장소예요' : clubSpot(c)[1]] : clubSpot(c);
+  const full = (server ? server.full : q.cur >= q.cap) && !q.me;
+  const at = server ? server.people.map((m) => (m.me ? { ...m, hi: myHi } : m)) : sessionMembers(all, q, me, myHi);
+  // 만든 일정은 호스트가 적은 장소 (없으면 동아리 장소) · 서버 회차는 서버가 준 장소 · 주소(멤버에게만)
+  const spot0: [string, string] = server
+    ? [server.place ?? '', server.address && server.address !== server.place ? server.address : '호스트가 정한 장소예요']
+    : q.made ? [q.place || clubSpot(c)[0], q.place ? '호스트가 정한 장소예요' : clubSpot(c)[1]] : clubSpot(c);
   // 자세한 주소 · 복사는 멤버 · 호스트 · 코호스트 · 스텝만 (inC = model clubOpen). 가입 안 한 사람은 장소 이름 + 시 · 구 · 역 근처만 봐요
   const area = areaLine(spot0[1], '', spot0[0]);
   const spot: [string, string] = inC ? spot0 : [spot0[0], [area, '가입하면 자세한 주소가 보여요'].filter(Boolean).join(' · ')];
 
   const attend = () => {
+    if (server) {
+      if (attendM.isPending) return;
+      const on = !q.me;
+      attendM.mutate(
+        { meetingId: server.meetingId, on },
+        { onSuccess: () => (on ? showDone() : showToast('참석을 취소했어요')), onError: (e) => showToast(apiErrorMessage(e)) },
+      );
+      return;
+    }
     toggleIn('att', q.id);
     // 정기 모임 참석 스파크 (일정마다 한 번 · 취소하면 도로)
     if (!q.me) {

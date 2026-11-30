@@ -1,4 +1,8 @@
 import { useState } from 'react';
+
+import { apiErrorMessage } from '@/api/errors';
+import { useClubChatServer, useSendClubChat } from '@/api/use-club-detail';
+import { showToast } from '@/components/ui/toast';
 import { meetRoleKind, RoleTag } from '@/components/common/role-tag';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -45,9 +49,13 @@ export function useClubChat(c: Club, joinedOnce: boolean, myName: string) {
  * (inC = 잠금 없이 보기 · model clubOpen). joined: 멤버로 가입했을 때만 '○○님이 들어왔어요' (호스트 · 스텝은 안 붙어요).
  * 실시간 연결은 백엔드와 정해요 (Q-T6) — 지금은 이 기기 안에서만 쌓여요.
  * docked: 입력 줄을 여기 말고 화면 맨 아래(동아리 상세 틀의 dock)에 ClubChatInput 으로 따로 붙여요 — 키보드를 바로 위로 따라가요.
+ * server(서버 동아리): GET · POST /clubs/{id}/chat-messages — 멤버 · 호스트만 읽어요(가입 전엔 서버가 안 줘서 잠금 칸만).
+ *   실시간 연결은 아직 없어서 live(채팅 탭이 열려 있을 때) 동안 몇 초마다 다시 받아요 (api/use-club-detail CHAT_POLL_MS).
  */
-export function ClubChat({ c, inC, joined = inC, myName, staff, docked = false }: { c: Club; inC: boolean; joined?: boolean; myName: string; staff: string[]; docked?: boolean }) {
-  const M = useClubChat(c, joined, myName);
+export function ClubChat({ c, inC, joined = inC, myName, staff, docked = false, server = false, live = false }: { c: Club; inC: boolean; joined?: boolean; myName: string; staff: string[]; docked?: boolean; server?: boolean; live?: boolean }) {
+  const device = useClubChat(c, joined, myName);
+  const srv = useClubChatServer(c.id, server && inC, live);
+  const M = server ? srv.msgs : device;
   const role = (n?: string, h?: boolean) => (h ? '호스트' : n && staff.includes(n) ? '코호스트' : '');
   const msg = (m: ChatMsg, i: number, peek = false) => {
     if (m.day) return <PText key={i} style={styles.day}>{m.day}</PText>;
@@ -81,6 +89,12 @@ export function ClubChat({ c, inC, joined = inC, myName, staff, docked = false }
       </View>
     );
   };
+  if (!inC && server)
+    return (
+      <Peek icon="cmt" title="멤버끼리 대화하는 곳이에요" desc="가입하면 정기 모임 공지 · 지각 연락 · 수다를 같이 나눠요.">
+        <View style={{ height: 60 }} />
+      </Peek>
+    );
   if (!inC)
     return (
       <Peek icon="cmt" title={`오늘도 대화 중이에요 · 메시지 ${M.filter((m) => !m.day).length}개`} desc="가입하면 정기 모임 공지 · 지각 연락 · 수다를 같이 나눠요.">
@@ -99,20 +113,39 @@ export function ClubChat({ c, inC, joined = inC, myName, staff, docked = false }
             {c.memo || NOTE[c.id] || '처음엔 듣기만 해도 괜찮아요. 모임 시간 10분 전에 와 주세요.'}
           </PText>
         </View>
+        {server && srv.hasOlder ? (
+          <Pressable onPress={srv.loadOlder} accessibilityRole="button" style={styles.older} hitSlop={6}>
+            <PText style={styles.sys}>이전 메시지 더 보기</PText>
+          </Pressable>
+        ) : null}
+        {server && srv.isPending ? <PText style={styles.sys}>메시지를 불러오고 있어요</PText> : null}
+        {server && !srv.isPending && !M.length ? <PText style={styles.sys}>아직 메시지가 없어요 · 먼저 인사해 보세요</PText> : null}
         {M.map((m, i) => msg(m, i))}
       </View>
-      {docked ? null : <ClubChatInput c={c} joined={joined} myName={myName} style={{ marginTop: 14 }} />}
+      {docked ? null : <ClubChatInput c={c} joined={joined} myName={myName} server={server} style={{ marginTop: 14 }} />}
     </View>
   );
 }
 
 /** 채팅 입력 줄 (글 칸 + 보내기). 동아리 상세에서는 화면 맨 아래에 붙어 키보드 바로 위로 따라 올라가요 */
-export function ClubChatInput({ c, joined, myName, onSent, style }: { c: Club; joined: boolean; myName: string; onSent?: () => void; style?: StyleProp<ViewStyle> }) {
+export function ClubChatInput({ c, joined, myName, onSent, style, server = false }: { c: Club; joined: boolean; myName: string; onSent?: () => void; style?: StyleProp<ViewStyle>; server?: boolean }) {
   const M = useClubChat(c, joined, myName);
+  const sendChat = useSendClubChat(c.id);
   const [v, setV] = useState('');
   const send = () => {
     const t = v.trim();
     if (!t) return;
+    if (server) {
+      if (sendChat.isPending) return;
+      sendChat.mutate(t, {
+        onSuccess: () => {
+          setV('');
+          onSent?.();
+        },
+        onError: (e) => showToast(apiErrorMessage(e)),
+      });
+      return;
+    }
     const d = new Date();
     setChat(c.id, [...M, { n: myName, me: true, x: t, t: `${d.getHours() < 12 ? '오전' : '오후'} ${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}` }]);
     setV('');
@@ -146,5 +179,6 @@ const styles = StyleSheet.create({
   // 길게 쓰면 칸이 위로 늘고 보내기는 아래 줄에 맞춰요 · 안드로이드 글자 잘림 없게 includeFontPadding 끔
   in: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: { flex: 1, minWidth: 0, minHeight: 46, borderWidth: 1.5, borderColor: Colors.line, borderRadius: 23, paddingHorizontal: 16, paddingVertical: 11, includeFontPadding: false, fontFamily: Font.body700, fontSize: 14, lineHeight: 20, backgroundColor: Colors.white, color: Colors.ink },
+  older: { alignSelf: 'center', paddingVertical: 4 },
   send: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
 });
