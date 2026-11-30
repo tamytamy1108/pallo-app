@@ -15,6 +15,7 @@ import { useMe } from '@/state/me';
 import { ClubRow } from '../club-list';
 import { DSec, HostRow, InfoRow, InfoRows, infoStyles, MemberSection } from '../detail/detail-parts';
 import { setText, useMeetStore } from '../meet-store';
+import { sparkFirstPost, sparkNote } from '@/state/sparks';
 import { CrownFace } from '../member-face';
 import { clubCapLine, clubContent, clubDesc, clubHost, clubLangLine, clubSessions, type Member, type Session } from '../model';
 import { LgLink } from '../parts';
@@ -119,7 +120,7 @@ export function ClubHome({ c, inC, block, members, staff, recs, myBranch, onSess
         members={members}
         onHi={(t) => {
           setText('greet', c.id, t);
-          showToast('인사를 남겼어요');
+          showToast('인사를 남겼어요' + sparkNote(sparkFirstPost()));
         }}
         onHiDel={() => {
           const keep = members.find((m) => m.me)?.hi ?? '';

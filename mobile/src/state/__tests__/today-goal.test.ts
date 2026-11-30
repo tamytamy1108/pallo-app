@@ -1,7 +1,7 @@
 import { sendAttendance } from '@/components/home/attendance';
 import { getMe, updateMe } from '@/state/me';
-import { award, awardPoints, awardSparks, listRewards, resetLedger } from '@/state/ledger';
-import { getTodayDone as todayDone, goalSparksSince, markDone, sceneKey, stepKey } from '@/state/progress';
+import { award, awardPoints, awardSparks, listRewards, resetLedger, rewardMark, sparksSince } from '@/state/ledger';
+import { markDone, sceneKey, stepKey } from '@/state/progress';
 import { DAILY_GOAL, dayKey, getTodayDone, recordToday, resetTodayGoal } from '@/state/today-goal';
 
 beforeEach(() => {
@@ -86,15 +86,15 @@ describe('today goal sparks', () => {
   it('gives +10 sparks once, when the day goal is reached', () => {
     markDone(stepKey(9, 1, 'pat'));
     expect(getMe().sparks).toBe(1250);
-    const before = todayDone();
+    const before = rewardMark();
     markDone(stepKey(9, 1, 'dlg'));
-    expect(goalSparksSince(before)).toBe(10);
+    expect(sparksSince(before)).toBe(10);
     expect(getMe().sparks).toBe(1260);
     expect(listRewards('sparks').map((e) => e.type)).toEqual(['goal']);
     // 목표를 넘어도 더 주지 않아요
-    const after = todayDone();
+    const after = rewardMark();
     markDone(stepKey(9, 1, 'bank'));
-    expect(goalSparksSince(after)).toBe(0);
+    expect(sparksSince(after)).toBe(0);
     expect(getMe().sparks).toBe(1260);
   });
 

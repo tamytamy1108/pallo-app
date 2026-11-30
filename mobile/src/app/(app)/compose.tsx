@@ -19,6 +19,7 @@ import { LG_C, LG_PCAT } from '@/data/lounge';
 import { addPost, getLounge, setLoungeTab } from '@/data/lounge-store';
 import { clampPostRatio, plainFraming, type PhotoFraming } from '@/lib/photo-framing';
 import { useMe } from '@/state/me';
+import { sparkFirstPost, sparkNote } from '@/state/sparks';
 
 /*
  * 글쓰기 2단계 (프로토타입 lgPostNew · lgPostStep1 · lgPostStep2).
@@ -123,7 +124,7 @@ export default function ComposeScreen() {
     const tab = getLounge().tab;
     if (tab !== 'all' && tab !== 'com') setLoungeTab('com');
     close();
-    showToast('커뮤니티에 올렸어요');
+    showToast('커뮤니티에 올렸어요' + sparkNote(sparkFirstPost()));
   };
 
   const cur = drafts[di];

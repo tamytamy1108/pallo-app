@@ -100,8 +100,14 @@ export const AV_CATS: readonly (readonly [AvTab, string])[] = [
 export const AV_RARE_C: Record<AvRare, string> = { 기본: '#5A5366', 일반: '#5A5366', 레어: '#2F6FD0', 에픽: '#493087', 시즌: '#D2477A' };
 export const SAY_IDEAS = ['Hello!', '같이 말해요', '오늘도 출석!', 'こんにちは', '你好!', "Let's go!", '말 걸어 주세요'];
 
-/** 세션 출석 스파크 — 지금 장부(state/ledger)에 연결된 스파크 규칙은 이것 하나 (나머지는 정책 정해지면) */
+/** 세션 출석 · 프로로 참여 스파크 (규칙은 state/sparks 한 곳) */
 export const SPARK_ATTEND = 50;
+/** 번개 참여 확정 · 동아리 정기 모임 참석 (모임마다 한 번) */
+export const SPARK_MEET = 40;
+/** 7일 연속 학습 (7의 배수가 된 날) */
+export const SPARK_STREAK = 100;
+/** 게시판 첫 글 · 첫 인사 (한 사람 한 번) */
+export const SPARK_FIRST_POST = 20;
 /**
  * 스파크 모으는 법 (프로토타입 earn 시트). 스파크는 꾸준히 한 것(출석 · 모임 · 연속 · 오늘 목표)에 줘요 —
  * 단계 하나하나는 포인트(랭킹 점수)라서 여기 없어요. '오늘 목표 달성'은 하루 목표(학습 N개)를 채운 때 하루 한 번.
@@ -111,9 +117,9 @@ export const SPARK_ATTEND = 50;
 export const SPARK_EARN: readonly (readonly [string, string])[] = [
   ['세션 출석', `+${SPARK_ATTEND}`],
   ['오늘 목표 달성', `+${SPARK_GOAL}`],
-  ['번개 · 정기 모임 참여', '+40'],
-  ['7일 연속 학습', '+100'],
-  ['게시판 첫 글 · 첫 인사', '+20'],
+  ['번개 · 정기 모임 참여', `+${SPARK_MEET}`],
+  ['7일 연속 학습', `+${SPARK_STREAK}`],
+  ['게시판 첫 글 · 첫 인사', `+${SPARK_FIRST_POST}`],
   ['주간 랭킹 TOP 3', '+150 · 왕관'],
 ];
 

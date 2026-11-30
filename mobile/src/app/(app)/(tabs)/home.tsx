@@ -39,7 +39,9 @@ import { sfx } from '@/lib/feedback';
 import { branchSessionAt } from '@/data/branch-today';
 import { LANGS, SLOTS } from '@/data/home';
 import { shouldAskInvite } from '@/state/invite-prompt';
+import { rewardMark, sparksSince } from '@/state/ledger';
 import { getMe, isProLike, useMe } from '@/state/me';
+import { sparkNote } from '@/state/sparks';
 import { useTabScrollMemory } from '@/lib/tab-reselect';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 
@@ -144,8 +146,10 @@ export default function HomeScreen() {
     }
     attendance.mutate({ slot: s.slot, lang: s.lang, qr });
   };
+  // 찍기 전 장부 자리 → 끝나면 그사이 받은 스파크를 토스트에 (가짜 서버 · 실서버는 응답 기준으로 바꿔요)
+  const proMark = useRef(0);
   const proCheckIn = useProCheckIn(
-    () => showToast('프로로 참여했어요 · 프로 출석에 들어갔어요'),
+    () => showToast('프로로 참여했어요' + (sparkNote(sparksSince(proMark.current)) || ' · 프로 출석에 들어갔어요')),
     (e) => showToast(apiErrorMessage(e)),
   );
   const pickJoin = (r: JoinRole) => {
@@ -158,6 +162,7 @@ export default function HomeScreen() {
     }
     // 가짜 서버: 테이블은 그 세션 첫 테이블로 쳐요 (실제는 QR 의 tableId)
     const session = branchSessionAt(j.slot, j.lang);
+    proMark.current = rewardMark();
     proCheckIn.mutate({ sessionId: session?.id ?? `${SLOTS[j.slot].id}-${LANGS[j.lang].key}`, tableNo: session?.tables[0]?.no ?? 0 });
   };
 

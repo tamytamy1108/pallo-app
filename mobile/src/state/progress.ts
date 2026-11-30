@@ -10,7 +10,8 @@ import { createStore } from '@/lib/store';
 import { SPARK_GOAL } from '@/data/home';
 
 import { awardSparks } from './ledger';
-import { DAILY_GOAL, dayKey, getTodayDone, recordToday } from './today-goal';
+import { sparkStreak } from './sparks';
+import { DAILY_GOAL, dayKey, recordToday } from './today-goal';
 
 export { DAILY_GOAL, getTodayDone, useTodayDone } from './today-goal';
 
@@ -50,12 +51,13 @@ export function markDone(key: string) {
   snaps.drop(key);
   // 장면 도장(sceneKey)은 단계가 아니라서 오늘 목표에 세지 않아요
   // 오늘 목표를 막 채웠으면 스파크 (하루 한 번 · 멱등키 goal:{날짜} — 서버는 goal:{memberId}:{날짜})
-  if (first && !key.startsWith('scene:') && recordToday(key) === DAILY_GOAL) awardSparks(`goal:${dayKey()}`, 'goal', SPARK_GOAL);
+  // 그날 첫 단계로 연속 학습이 7의 배수가 되면 스파크 (그날 한 번 · state/sparks)
+  if (first && !key.startsWith('scene:')) {
+    if (recordToday(key) === DAILY_GOAL) awardSparks(`goal:${dayKey()}`, 'goal', SPARK_GOAL);
+    sparkStreak(studyStreak(store.get().done), dayKey());
+  }
   return first;
 }
-
-/** 이번에 오늘 목표를 채웠으면 받은 스파크, 아니면 0 — before: markDone 전에 읽은 getTodayDone() (축하 화면 '스파크' 칸) */
-export const goalSparksSince = (before: number) => (before < DAILY_GOAL && getTodayDone() >= DAILY_GOAL ? SPARK_GOAL : 0);
 
 /** 멈춘 문제 번호를 남겨요 (문제를 넘길 때마다 · 그만둘 때) → 다시 열면 '이어서 할까요?'. total: 전체 문제 수 */
 export const savePos = (key: string, index: number, total?: number) =>

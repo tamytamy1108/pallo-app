@@ -14,6 +14,7 @@ import { CopyBtn, HiForm, MemberRow } from '../detail/detail-parts';
 import { DoneSheet, SumCard, sumText } from '../detail/sheets';
 import { Icon } from '../icons';
 import { setText, toggleIn, useMeetStore } from '../meet-store';
+import { sparkMeetJoin, sparkMeetLeave } from '@/state/sparks';
 import { areaLine } from '../area';
 import { clubSpot, sessionMembers, type Member, type Session } from '../model';
 
@@ -51,8 +52,14 @@ export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel
 
   const attend = () => {
     toggleIn('att', q.id);
-    if (!q.me) showDone();
-    else showToast('참석을 취소했어요');
+    // 정기 모임 참석 스파크 (일정마다 한 번 · 취소하면 도로)
+    if (!q.me) {
+      sparkMeetJoin(q.id);
+      showDone();
+    } else {
+      sparkMeetLeave(q.id);
+      showToast('참석을 취소했어요');
+    }
   };
 
   const footer = !inC ? (

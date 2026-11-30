@@ -51,7 +51,7 @@ export type CelebrateResult = {
   /** 오늘 목표 (학습 n개 중 몇 개) */
   goalDone: number;
   goalTotal: number;
-  /** 이번에 오늘 목표를 채워 받은 스파크 (하루 한 번) — 없으면 스파크 칸 없이 */
+  /** 이번 단계로 받은 스파크 (오늘 목표 달성 · 7일 연속 학습 — 하루 한 번씩) — 없으면 스파크 칸 없이 */
   sparks?: number;
   /** 회차(과)를 다 끝냈어요 → tier 를 안 주면 session */
   unitComplete?: boolean;
@@ -384,7 +384,7 @@ function WhereBar({ where, dark, nowColor }: { where: CelebrateWhere; dark: bool
 }
 
 type ScoreRowKey = 'fast' | 'pt' | 'goal' | 'sp';
-/** 단계 완료 점수 줄 목록 (빠른 답 · 포인트 · 오늘 목표 · 스파크 — 있는 것만. 스파크는 오늘 목표를 채운 단계에서만) */
+/** 단계 완료 점수 줄 목록 (빠른 답 · 포인트 · 오늘 목표 · 스파크 — 있는 것만. 스파크는 오늘 목표 · 7일 연속을 채운 단계에서만) */
 const scoreRowsOf = (r: CelebrateResult) =>
   [r.timed ? 'fast' : '', r.points ? 'pt' : '', r.goalTotal ? 'goal' : '', r.sparks ? 'sp' : ''].filter((k): k is ScoreRowKey => k !== '');
 
@@ -515,7 +515,7 @@ function Rewards({ result, look, quick = false, course }: { result: CelebrateRes
   // 회차 완료: 포인트 옆에 이 레벨 진도 ('14/20회')
   if (course) items.push({ k: 'cs', num: course, label: '진도', mark: soft, a11y: `이 레벨 진도 ${course}` });
   if (result.goalTotal) items.push({ k: 'gl', num: full && goal >= gd ? '달성!' : `${goal}/${result.goalTotal}`, label: '오늘 목표', mark: soft, a11y: `오늘 목표 ${gd}/${result.goalTotal}` });
-  if (result.sparks) items.push({ k: 'sp', num: `+${result.sparks}`, label: '스파크', mark: soft, a11y: `오늘 목표 달성 스파크 ${result.sparks}` });
+  if (result.sparks) items.push({ k: 'sp', num: `+${result.sparks}`, label: '스파크', mark: soft, a11y: `받은 스파크 ${result.sparks}` });
   if (result.badge) items.push({ k: 'bd', num: result.badge.replace(/\s*배지$/, ''), label: '배지', mark: soft, a11y: result.badge });
   return (
     <View style={styles.marks}>

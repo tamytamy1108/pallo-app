@@ -13,8 +13,8 @@ import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { SCENE_STEPS, sceneStepKey, type SceneStepId } from '@/data/situation';
 import { setNoListen, useLearnPrefs } from '@/state/learn-prefs';
-import { awardPoints } from '@/state/ledger';
-import { clearPos, DAILY_GOAL, getTodayDone, goalSparksSince, isDone, markDone, sceneKey } from '@/state/progress';
+import { awardPoints, rewardMark, sparksSince } from '@/state/ledger';
+import { clearPos, DAILY_GOAL, getTodayDone, isDone, markDone, sceneKey } from '@/state/progress';
 import { sceneQuestTitle, shareQuest } from '@/state/quest-share';
 import { stopSpeaking } from '@/lib/tts';
 
@@ -37,7 +37,7 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
     stopSpeaking();
     const step = SCENE_STEPS.find((s) => s.id === stepId) ?? SCENE_STEPS[0];
     const key = sceneStepKey(sceneId, stepId);
-    const goalBefore = getTodayDone();
+    const mark = rewardMark();
     const first = markDone(key);
     clearPos(key);
     if (first) awardPoints(`step:${key}`, 'step', step.xp);
@@ -55,7 +55,7 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
         points: first ? step.xp : 0,
         goalDone: Math.min(getTodayDone(), DAILY_GOAL),
         goalTotal: DAILY_GOAL,
-        sparks: goalSparksSince(goalBefore),
+        sparks: sparksSince(mark),
         // 다섯 단계를 다 끝낸 순간: '장면 연습 완료!' 노랑 큰 축하 (프로토타입 stageDone · stageName = '장면 연습')
         unitComplete: stamp,
         tier: stamp ? 'session' : 'step',

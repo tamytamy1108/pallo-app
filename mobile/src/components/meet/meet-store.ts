@@ -9,6 +9,7 @@ import { apiConfig } from '@/api/config';
 import { createStore } from '@/lib/store';
 import type { Club, Meet } from '@/data/meet';
 import { addNoti } from '@/components/home/noti-state';
+import { sparkMeetJoin, sparkMeetLeave } from '@/state/sparks';
 import { rejectPhrase, type RejectCode } from './join-rules';
 
 /** 설문 답: 질문 번호 → 고른 보기 번호(하나) · 번호들(여럿) · 글(짧은 답) */
@@ -177,8 +178,8 @@ export const rejectMyAsk = (id: string, code: RejectCode, title: string) => {
   });
   addNoti({ id: `meet-rej-${id}-${Date.now()}`, kind: 'lounge', icon: 'bolt', text: `‘${title}’ 번개 참여 신청이 거절됐어요. 사유: ${rejectPhrase(code)}`, time: '방금', href: `/meet/${id}`, read: false });
 };
-/** 신청 취소 · 참여 취소 — 둘 다 지워요 */
-export const leaveMeet = (id: string) =>
+/** 신청 취소 · 참여 취소 — 둘 다 지워요 (참여 확정 때 받은 스파크도 도로) */
+export const leaveMeet = (id: string) => {
   store.set((s) => {
     const asked = { ...s.asked };
     const joined = { ...s.joined };
@@ -186,13 +187,17 @@ export const leaveMeet = (id: string) =>
     delete joined[id];
     return { ...s, asked, joined };
   });
-/** 호스트가 내 신청을 승인함 (가짜 서버 · 개발용 흉내) */
-export const approveMyAsk = (id: string) =>
+  sparkMeetLeave(id);
+};
+/** 호스트가 내 신청을 승인함 (가짜 서버 · 개발용 흉내) → 참여 확정 · 스파크 (번개마다 한 번) */
+export const approveMyAsk = (id: string) => {
   store.set((s) => {
     const asked = { ...s.asked };
     delete asked[id];
     return { ...s, asked, joined: { ...s.joined, [id]: true } };
   });
+  sparkMeetJoin(id);
+};
 /** 호스트: 내 번개에 들어온 신청 수락 · 거절. 수락하면 인원이 하나 늘어요 */
 export const decideReq = (meetId: string, name: string, ok: boolean) =>
   store.set((s) => ({
