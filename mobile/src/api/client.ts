@@ -53,15 +53,26 @@ async function refreshSession(client: HttpClient): Promise<string | null> {
   return res.accessToken;
 }
 
-export const http: HttpClient = createHttpClient({
-  baseUrl: `${apiConfig.baseUrl}${APP_API_PREFIX}`,
-  fetch: fetchWithTimeout,
-  defaultHeaders: (): Record<string, string> => {
-    const tokens = tokenStorage.get();
-    return tokens ? { Authorization: `Bearer ${tokens.accessToken}` } : {};
-  },
-  hasAccessToken: () => tokenStorage.get() !== null,
-  refresh: refreshSession,
-  // 갱신까지 실패 = 로그인이 풀림. 로그인 화면으로 보내기 · 캐시 비우기는 다음 단계(로그인 상태 한 곳 관리)에서
-  onAuthFailure: () => tokenStorage.clear(),
-});
+/** 접두사 하나에 붙는 클라이언트 (토큰 · 갱신 · 시간 초과는 같아요) */
+const clientFor = (prefix: string): HttpClient =>
+  createHttpClient({
+    baseUrl: `${apiConfig.baseUrl}${prefix}`,
+    fetch: fetchWithTimeout,
+    defaultHeaders: (): Record<string, string> => {
+      const tokens = tokenStorage.get();
+      return tokens ? { Authorization: `Bearer ${tokens.accessToken}` } : {};
+    },
+    hasAccessToken: () => tokenStorage.get() !== null,
+    refresh: refreshSession,
+    // 갱신까지 실패 = 로그인이 풀림. 로그인 화면으로 보내기 · 캐시 비우기는 다음 단계(로그인 상태 한 곳 관리)에서
+    onAuthFailure: () => tokenStorage.clear(),
+  });
+
+export const http: HttpClient = clientFor(APP_API_PREFIX);
+
+/**
+ * 옛 앱 API(`/app/api/v1`) — v2 에 아직 없는 것만 써요 (동아리 가입 신청 · 승인 · 거절: api/club-members.ts).
+ * 토큰은 v1 · v2 가 같아요 (백엔드 ApiPathPrefixConfig). v2 에 생기면 http 로 옮기고 이건 지워요.
+ */
+export const APP_API_V1_PREFIX = '/app/api/v1';
+export const httpV1: HttpClient = clientFor(APP_API_V1_PREFIX);

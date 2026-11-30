@@ -15,7 +15,7 @@ const openTab = (name: string) => async ({ canvasElement }: { canvasElement: HTM
 };
 
 /**
- * 동아리 상세 (/club/[id]) — 아래 버튼: 가입하기(누구나) · 가입 신청(조건 있음) · 신청 중 · 취소 · 모임 멤버(나가기) · 승인 대기(내가 만든 · 승인 전).
+ * 동아리 상세 (/club/[id]) — 아래 버튼: 가입 신청하기 · 가입 신청 중(누르면 취소) · 모임 멤버(나가기) · 관리(호스트 — 위 줄에 '가입 신청 n명') · 관리자 검토 중(내가 만든 · 승인 전).
  * 탭: 홈 · 게시판 · 사진첩 · 채팅(가입 전엔 흐린 미리보기). 내 역할: 비멤버 · 신청 중 · 멤버 · 호스트(내가 만듦).
  * 서브 호스트(admin)는 예시 멤버 한 명에게만 붙어 내가 될 수 없다. 서버를 부르지 않아 불러오는 중 · 오류 상태가 없다.
  */
@@ -29,11 +29,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** 비멤버 · 누구나 — [가입하기] */
+/** 비멤버 · 누구나 — [가입 신청하기] */
 export const Default: Story = {};
-/** 비멤버 · 가입 조건 있음 (Lv.2 이상) — [가입 신청] */
+/** 비멤버 · 가입 조건 있음 (Lv.2 이상) — 조건이 맞으면 [가입 신청하기] */
 export const Conditional: Story = { parameters: route(CLUB_COND.id) };
-/** 가입 신청 중 — [신청 중 · 취소] */
+/** 가입 신청 중 — [가입 신청 중] (누르면 신청 취소) · 위 줄 '호스트가 확인하면 알려 드려요' */
 export const Applied: Story = { parameters: route(CLUB_COND.id), beforeEach: meetState(() => setClubState(CLUB_COND.id, 'ask')) };
 /** 멤버 — [모임 멤버] · 멤버 수 +1 · 채팅 탭은 아래에 입력 줄 */
 export const Member: Story = { beforeEach: meetState(() => setClubState(FREE, 'in')) };
@@ -45,7 +45,7 @@ export const MemberGreetedSaved: Story = {
     toggleIn('saved', FREE);
   }),
 };
-/** 내가 만든 동아리 (승인 뒤) — 호스트 · 나 · 최근 가입 줄 없음 */
+/** 내가 만든 동아리 (승인 뒤) — 호스트 · 나 · [관리] 위 줄 '가입 신청 3명 · 관리에서 승인해요' (예시 신청) */
 export const Owner: Story = { parameters: route('u-own'), beforeEach: meetState(() => addMyClub(myClub('u-own'))) };
 /** 내가 만든 동아리 · 매니저 승인 대기 — [승인 대기] */
 export const OwnerWaiting: Story = { parameters: route('u-wait'), beforeEach: meetState(() => addMyClub(myClub('u-wait', true))) };
