@@ -27,7 +27,7 @@ export function wearReward(a: Avatar, keys: readonly string[]): Avatar {
 }
 
 /**
- * 시즌 보상을 받았을 때 한 번 뜨는 창 (앱 어디서든 · app/_layout 에 붙어 있어요).
+ * 시즌 · 프로 보상을 받았을 때 한 번 뜨는 창 (앱 어디서든 · app/_layout 에 붙어 있어요).
  * 서버가 조건(예: 12월 출석 7일)을 채운 걸 보고 자동으로 넣어 주면, 다음에 앱을 열 때 이 창 + 알림함 한 줄이 생겨요.
  * 내 캐릭터가 받은 아이템을 입은 모습 · 무엇을 채워서 받았는지 · [나중에] [입어 보기](꾸미기에 입혀서 열려요 · 저장은 직접).
  */
@@ -75,7 +75,7 @@ export function RewardHost() {
       }>
       <AvatarStage av={wearReward(av, r.items)} width={260} border style={styles.stage} />
       <PText style={styles.kicker} color={Colors.purple}>
-        SEASON REWARD
+        {r.pro ? 'PRO REWARD' : 'SEASON REWARD'}
       </PText>
       <PText style={styles.title} accessibilityRole="header">
         {`${r.name}${eul(r.name)} 받았어요!`}

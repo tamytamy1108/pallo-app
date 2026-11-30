@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { useMyPage } from '@/api/use-my-page';
+import { ProRewardItems } from '@/components/account/pro-reward-items';
 import { nowDate } from '@/components/home/attendance';
 import { FrameLine, StatCells, Stripes, type Cell } from '@/components/home/branch-status-card';
 import { Icon as MeetIcon } from '@/components/meet/icons';
@@ -38,7 +39,7 @@ function nextLine(r: ProRateReward) {
 
 /**
  * PRO'S NOTE 화면 맨 위: 이번 달 출석률 슬레이트 (프로에게만 · 2026-11-28 시안 D).
- * 줄무늬 · 'n월 출석률' 줄 · 칸 셋(출석률 · 출석 n / 맡은 n · 스파크 예정) · 아래 다음 보상까지.
+ * 줄무늬 · 'n월 출석률' 줄 · 칸 셋(출석률 · 출석 n / 맡은 n · 스파크 예정) · 아래 다음 보상까지 · 프로만 받는 아이템 셋.
  * 마이 '출석률' 칸을 누르면 이 화면으로 와요. 값은 마이 BFF proStats 그대로.
  */
 export function ProRateBox() {
@@ -98,6 +99,7 @@ export function ProRateBox() {
             <PText style={styles.footT}>{line}</PText>
           </View>
         )}
+        <ProRewardItems />
         <FrameLine radius={RADIUS} />
       </View>
     </Raised>

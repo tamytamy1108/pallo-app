@@ -763,6 +763,15 @@
     1.261
    ]
   },
+  "d-trophy": {
+   "k": "box",
+   "r": [
+    0.7769,
+    -0.3474,
+    0.3295,
+    0.6747
+   ]
+  },
   "a-bow": {
    "k": "box",
    "r": [
@@ -797,6 +806,15 @@
     0.3775,
     0.2564,
     0.3835
+   ]
+  },
+  "a-probadge": {
+   "k": "box",
+   "r": [
+    0.6333,
+    0.3233,
+    0.1641,
+    0.4378
    ]
   },
   "a-wings": {
@@ -1730,6 +1748,16 @@
    "front": false
   },
   {
+   "id": "d-trophy",
+   "cat": "hand",
+   "name": "개근 트로피",
+   "price": 0,
+   "rare": "프로",
+   "lock": "프로 · 출석률 100% 달 보상",
+   "layer": "back",
+   "front": false
+  },
+  {
    "id": "a-bow",
    "cat": "acc",
    "name": "물방울 나비넥타이",
@@ -1763,6 +1791,16 @@
    "price": 0,
    "rare": "시즌",
    "lock": "지점 대항전 우승 보상",
+   "layer": "front",
+   "front": false
+  },
+  {
+   "id": "a-probadge",
+   "cat": "acc",
+   "name": "프로 배지",
+   "price": 0,
+   "rare": "프로",
+   "lock": "프로 · 출석률 90% 달 보상",
    "layer": "front",
    "front": false
   },
@@ -1968,6 +2006,14 @@
    "rare": "시즌",
    "lock": "12월 출석 7일 보상",
    "face": "#3D4B85"
+  },
+  {
+   "id": "prostage",
+   "name": "프로 무대",
+   "price": 0,
+   "rare": "프로",
+   "lock": "프로 · 출석률 90% 3달 연속 보상",
+   "face": "#493087"
   },
   {
    "id": "night",

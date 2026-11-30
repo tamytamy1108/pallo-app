@@ -397,11 +397,17 @@
     { id: 'd-passport', name: '여권 · 비행기표', price: 200, rare: '일반', art: () => `<g transform="rotate(8 476 10)">` +
       P(rr(480, -96, 70, 120, 8), '#F3F0F7', { t: 'rotate(14 515 -36)' }) + `<g transform="rotate(14 515 -36)">${fl(rr(480, -96, 70, 20, 6), '#2F6FD0')}${ln('M492 -50 H536 M492 -36 H528', INK, 3, { op: 0.3 })}</g>` +
       P(rr(424, -50, 96, 132, 10), '#2B3A6B') + `<circle cx="472" cy="4" r="20" fill="none" stroke="#FFCB2E" stroke-width="4"/>` + ln('M452 4 H492 M472 -16 Q460 4 472 24 Q484 4 472 -16', '#FFCB2E', 2.4) + fl(rr(446, 46, 52, 7, 3), '#FFCB2E') + `</g>` },
-    { id: 'd-umbrella', name: '물방울 우산', price: 300, rare: '레어', art: () => '<g transform="translate(0 44)">' +
+    { id: 'd-umbrella', name: '물방울 우산', price: 300, rare: '레어', art: () => '<g transform="translate(0 34) translate(487 -40) scale(1.3) translate(-487 40)">' +
       ln('M470 140 L470 -150', '#5A3A2A', 8) + ln('M470 140 Q470 160 452 156', '#5A3A2A', 8) +
       P('M300 -120 Q300 -232 470 -236 Q640 -232 640 -120 Q612 -138 584 -120 Q556 -138 528 -120 Q500 -138 470 -120 Q440 -138 412 -120 Q384 -138 356 -120 Q328 -138 300 -120 Z', '#7FA7E8', { rim: 0.3 }) +
       [[360, -170, 10], [420, -206, 12], [500, -200, 11], [566, -168, 10], [440, -150, 8], [530, -146, 8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FFFFFF" opacity=".9"/>`).join('') +
       ln('M470 -236 L470 -252', '#5A3A2A', 6) + gl(380, -196, 30, 8, -30, 0.4) + '</g>' },
+    { id: 'd-trophy', name: '개근 트로피', price: 0, rare: '프로', lock: '프로 · 출석률 100% 달 보상', art: () => '<g transform="translate(0 44)">' +
+      ln('M436 -96 C400 -96 400 -40 446 -36', '#E0A21A', 9) + ln('M538 -96 C574 -96 574 -40 528 -36', '#E0A21A', 9) +
+      P('M430 -112 L544 -112 C544 -46 516 -18 487 -18 C458 -18 430 -46 430 -112 Z', 'url(#avGold)', { rim: 0.35 }) +
+      P(rr(478, -22, 18, 40, 6), '#E0A21A') + P(rr(450, 16, 74, 22, 8), '#493087', { rim: 0.3 }) + P(rr(440, 36, 94, 26, 10), '#2B2540', { rim: 0.3 }) +
+      `<path d="${star(487, -96, 10, 0.45)}" fill="#FFF6C8"/><text x="487" y="-50" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="20" fill="#8A5A0A">PRO</text>` +
+      gl(450, -96, 8, 16, -15, 0.75) + '</g>' + sp(560, -100, 14, '#FFE200') + sp(416, -104, 9, '#FFE200') },
   ];
 
   // ---------------------------------------------------------------- 액세서리 (목 · 등 · 효과)
@@ -423,6 +429,10 @@
     { id: 'a-medal', name: '금메달', price: 0, rare: '시즌', lock: '지점 대항전 우승 보상', layer: 'front', art: () =>
       P('M236 130 L284 200 L304 196 L262 128 Z', '#2F6FD0') + P('M364 130 L316 200 L296 196 L338 128 Z', '#E5484D') +
       P(ell(300, 220, 30, 30), 'url(#avGold)', { rim: 0.35 }) + P(ell(300, 220, 20, 20), '#FFCB2E', { rim: 0.2, hi: 0.5 }) + `<path d="${star(300, 220, 12, 0.45)}" fill="#E0A21A"/>` + gl(288, 206, 7, 4, -40, 0.8) },
+    { id: 'a-probadge', name: '프로 배지', price: 0, rare: '프로', lock: '프로 · 출석률 90% 달 보상', layer: 'front', art: () =>
+      P('M352 172 L336 240 L358 230 L370 250 L380 180 Z', '#2F6FD0') + P('M392 172 L412 236 L390 228 L378 250 L366 180 Z', '#E5484D') +
+      P(ell(372, 150, 40, 40), 'url(#avGold)', { rim: 0.35 }) + P(ell(372, 150, 31, 31), '#2FA36B', { rim: 0.2, hi: 0.35 }) +
+      `<path d="${star(372, 133, 10, 0.45)}" fill="#FFE200"/><text x="372" y="168" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="20" fill="#FFFFFF">PRO</text>` + gl(354, 130, 8, 5, -40, 0.8) },
     { id: 'a-wings', name: '천사 날개', price: 700, rare: '에픽', layer: 'back', art: () => {
       const w = P('M220 70 C170 -40 70 -90 -30 -60 C10 -40 20 -20 0 0 C40 -6 54 8 30 30 C70 26 82 40 64 60 C110 56 150 62 220 70 Z', '#FFFFFF', { rim: 0.25 }) + ln('M10 -2 Q80 0 150 40 M34 30 Q100 32 170 56', '#C9C2E8', 4, { op: 0.8 }) + ln('M-20 -56 Q90 -60 200 50', '#E5E0F5', 6, { op: 0.8 });
       return w + mir(w); } },
@@ -528,6 +538,15 @@
       [[52, 150, '#E5484D'], [66, 128, '#FFE200'], [56, 108, '#7FA7E8'], [70, 160, '#F28CB1']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="${c}"/>`).join('') +
       `<path d="M0 172 Q80 160 160 170 Q230 160 300 168 V220 H0Z" fill="#F4F7FF"/><path d="M0 190 Q150 180 300 192 V220 H0Z" fill="#E1E8FA"/>` +
       rng(30, (i) => `<circle cx="${(i * 53) % 300}" cy="${(i * 37) % 166}" r="${1.4 + (i % 3)}" fill="#fff" opacity="${0.6 + (i % 3) * 0.13}"/>`) + floorShadow },
+    { id: 'prostage', name: '프로 무대', price: 0, rare: '프로', lock: '프로 · 출석률 90% 3달 연속 보상', face: '#493087', art: () => `<defs>${lg('bgPs1', '#2A1F55', '#5A3C9C')}${lg('bgPs2', '#FFF6C8', '#FFF6C8')}</defs><rect width="300" height="220" fill="url(#bgPs1)"/>` +
+      `<path d="M150 0 L96 176 H204Z" fill="#FFF6C8" opacity=".22"/><path d="M150 0 L118 176 H182Z" fill="#FFF6C8" opacity=".2"/>` +
+      `<path d="M0 0 H58 Q46 70 62 176 H0Z" fill="#D23A4A"/><path d="M300 0 H242 Q254 70 238 176 H300Z" fill="#D23A4A"/>` + rng(3, (i) => ln(`M${12 + i * 16} 0 Q${6 + i * 16} 90 ${14 + i * 16} 176`, '#A82838', 3, { op: 0.6 }) + ln(`M${288 - i * 16} 0 Q${294 - i * 16} 90 ${286 - i * 16} 176`, '#A82838', 3, { op: 0.6 })) +
+      `<path d="M0 0 H300 V18 Q225 34 150 22 Q75 34 0 18Z" fill="#B82E3E"/>` +
+      `<rect x="104" y="30" width="92" height="34" rx="8" fill="#1E1A2B" stroke="#FFCB2E" stroke-width="3"/>` + rng(10, (i) => `<circle cx="${110 + i * 9}" cy="34.5" r="1.8" fill="#FFE27A"/><circle cx="${110 + i * 9}" cy="59.5" r="1.8" fill="#FFE27A"/>`) +
+      `<text x="150" y="54" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="16" fill="#FFE200">PRO</text>` +
+      sp(84, 80, 7, '#FFE27A') + sp(216, 86, 6, '#FFE27A') + sp(70, 128, 4) + sp(232, 136, 5) +
+      `<path d="M0 176 H300 V220 H0Z" fill="#8E5B3A"/><rect x="0" y="172" width="300" height="8" fill="#C68B4E"/>` + rng(6, (i) => `<path d="M${i * 60} 180 V220" stroke="#7A4C30" stroke-width="2"/>`) +
+      `<ellipse cx="150" cy="194" rx="86" ry="12" fill="#FFF6C8" opacity=".28"/>` + floorShadow },
     { id: 'night', name: '서울 야경', price: 400, rare: '에픽', face: '#2A2148', art: () => `<defs>${lg('bgN1', '#1A1638', '#4A2F78')}</defs><rect width="300" height="220" fill="url(#bgN1)"/>` +
       rng(24, (i) => `<circle cx="${(i * 71) % 300}" cy="${(i * 29) % 90}" r="${i % 4 ? 1 : 1.8}" fill="#fff" opacity=".8"/>`) + `<circle cx="60" cy="40" r="14" fill="#FFF3C4"/>` +
       `<path d="M212 150 L216 70 L222 70 L226 150Z" fill="#3A3360"/><rect x="208" y="60" width="22" height="14" rx="4" fill="#5A4C8C"/><path d="M219 60 V36" stroke="#5A4C8C" stroke-width="3"/><circle cx="219" cy="34" r="3" fill="#FF7A9C"/>` +

@@ -105,7 +105,7 @@ export type BranchPublicGuide = {
 };
 
 export type Pallolo = { code: string; name: string; tint: string; isDefault: boolean; version: number; imageUrl: string };
-export type CatalogRarity = 'BASIC' | 'COMMON' | 'RARE' | 'EPIC' | 'SEASON';
+export type CatalogRarity = 'BASIC' | 'COMMON' | 'RARE' | 'EPIC' | 'SEASON' | 'PRO';
 type CatalogSale = { code: string; name: string; rarity: CatalogRarity; acquisition: 'SHOP' | 'REWARD'; price: number; rewardLabel: string | null; version: number };
 /** 꾸미기 배경 · 배경 효과 — 무대 크기 그림 한 장 (z: 배경 0 · 효과 50) */
 export type CatalogStageItem = CatalogSale & { z: number; faceColor: string | null; imageUrl: string };
