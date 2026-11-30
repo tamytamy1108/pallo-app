@@ -14,6 +14,7 @@ import { sfx } from '@/lib/feedback';
 import { ConfirmCheck, DoneSheet } from '../detail/sheets';
 import { Icon } from '../icons';
 import { setClubState, setText } from '../meet-store';
+import { sparkFirstPost, sparkNote } from '@/state/sparks';
 
 /**
  * 동아리 가입 (프로토타입 lgClubJoinSheet → lgClubJoinDone → lgGreetAsk):
@@ -67,7 +68,7 @@ export function ClubJoin({ c, open, onClose }: { c: Club; open: boolean; onClose
           setText('greet', c.id, hi.trim());
           setDone(false);
           setHi('');
-          showToast('가입 인사를 남겼어요 · 게시판에 올라갔어요');
+          showToast('가입 인사를 남겼어요' + (sparkNote(sparkFirstPost()) || ' · 게시판에 올라갔어요'));
         }}
         onSkip={() => {
           setDone(false);

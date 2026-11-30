@@ -29,7 +29,8 @@ import { MY_BOOK, STAGES } from '@/data/mock';
 import { sfx } from '@/lib/feedback';
 import { useStill } from '@/lib/motion';
 import { chestKey, markChestOpened, useChestOpened } from '@/state/chest';
-import { clearPos, DAILY_GOAL, getTodayDone, goalSparksSince, isDone, markDone, setLastStep, stepKey, useDoneCount, useLastStep } from '@/state/progress';
+import { rewardMark, sparksSince } from '@/state/ledger';
+import { clearPos, DAILY_GOAL, getTodayDone, isDone, markDone, setLastStep, stepKey, useDoneCount, useLastStep } from '@/state/progress';
 
 import { canUse } from '@/state/access';
 import { useMe } from '@/state/me';
@@ -284,7 +285,7 @@ export function StudyMap() {
   const pass = (si: number) => {
     // 건너뛰기 테스트 통과: 처음부터 그 구역까지 남은 단계를 완료로 (포인트는 없어요 — 다 끝낸 게 아니라서 · 오늘 목표에는 세요)
     const skipped = new Set<string>();
-    const goalBefore = getTodayDone();
+    const mark = rewardMark();
     M.steps.forEach((s, i) => {
       if (M.stageOf(i) <= si && markDone(stepKey(LV, lesson, s.id))) skipped.add(s.id);
     });
@@ -298,7 +299,7 @@ export function StudyMap() {
       points: 0,
       goalDone: Math.min(getTodayDone(), DAILY_GOAL),
       goalTotal: DAILY_GOAL,
-      sparks: goalSparksSince(goalBefore),
+      sparks: sparksSince(mark),
       unitComplete: allNow,
       lv: M.lv,
       color: M.L.c,

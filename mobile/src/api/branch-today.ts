@@ -7,6 +7,7 @@ import { BRANCH_CLOSED_DOW, MOCK_BRANCH_SESSIONS, type BranchSession, type Branc
 import { LANGS, QR_AFTER, QR_BEFORE, SLOTS } from '@/data/home';
 import { createStore } from '@/lib/store';
 import { getMe } from '@/state/me';
+import { sparkProCheckIn } from '@/state/sparks';
 import { dayKey } from '@/state/today-goal';
 
 import { http } from './client';
@@ -26,6 +27,8 @@ export function sendProCheckIn({ sessionId, tableNo }: { sessionId: string; tabl
     return mock('proCheckIn', () => {
       const day = dayKey(nowDate().getTime());
       cover.set((c) => ({ day, sessions: { ...(c.day === day ? c.sessions : {}), [sessionId]: { at: nowDate().toISOString(), name: getMe().name, tableNo } } }));
+      // 프로로 참여 스파크 (세션마다 한 번 — 실서버는 check-in 을 처리하면서 줘요)
+      sparkProCheckIn(sessionId, day);
     });
   return http.post(`/study/sessions/${sessionId}/check-in`, { tableId: tableNo, role: 'LEADER' });
 }

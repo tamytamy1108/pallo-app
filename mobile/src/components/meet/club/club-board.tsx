@@ -22,6 +22,7 @@ import { HeartPop } from '@/components/ui/heart-pop';
 import { Icon } from '../icons';
 import { CrownFace } from '../member-face';
 import { setBoard, toggleIn, useMeetStore, type BoardPost } from '../meet-store';
+import { sparkFirstPost, sparkNote } from '@/state/sparks';
 import { clubContent, clubHost } from '../model';
 import { chipStyles, Peek } from './club-parts';
 
@@ -199,7 +200,8 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false }: { c: Club; 
           setBoard(c.id, [...all.slice(0, pins), { id: c.id + 'u' + Date.now(), k, w: myName, mine: true, pin: pin || undefined, ti, bd, t: '방금', lk: 0, cm: [] }, ...all.slice(pins)]);
           setWrite(false);
           setF('all');
-          showToast(pin ? '필독으로 올렸어요 · 게시판 맨 위에 보여요' : '게시판에 올렸어요');
+          const got = sparkFirstPost();
+          showToast(pin ? '필독으로 올렸어요' + (sparkNote(got) || ' · 게시판 맨 위에 보여요') : '게시판에 올렸어요' + sparkNote(got));
         }}
       />
       <PinnedPostSheet
