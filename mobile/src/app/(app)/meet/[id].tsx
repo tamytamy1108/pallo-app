@@ -12,14 +12,16 @@ import { Pressable } from '@/components/ui/pressable';
 import { approveMyAsk, askJoin, decideReq, leaveMeet, rejectMyAsk, setText, toggleIn, updateMyMeet, useMeetStore } from '@/components/meet/meet-store';
 import { askClosed, askDeadline, deadlineText, MAX_REJECTS, meetStart, rejectPhrase } from '@/components/meet/join-rules';
 import { RejectSheet } from '@/components/meet/detail/reject-sheet';
-import { findMeet, hostName, membersOf, type Member } from '@/components/meet/model';
+import { hostName, membersOf, type Member } from '@/components/meet/model';
+import { HangoutDetailView } from '@/components/meet/detail/hangout-detail';
+import { useMeetDetail } from '@/api/use-meet-lounge';
 import { CapBar } from '@/components/meet/parts';
-import { EmptyState } from '@/components/ui/state-view';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { C, DESC, dday, isPast, MEMBER_POOL, MEMBERS, MONTHS, capFull, capText } from '@/data/meet';
+import { C, DESC, dday, isPast, MEMBER_POOL, MEMBERS, MONTHS, capFull, capText, type Meet } from '@/data/meet';
 import { devClubRole } from '@/lib/dev-profile';
 import { sfx } from '@/lib/feedback';
 import { seeAt, SEE } from '@/lib/see';
@@ -28,29 +30,39 @@ import { useMe } from '@/state/me';
 /**
  * 번개 상세 (docs/pages/04-lounge.md '상세 화면' — 프로토타입 lgDetail 의 번개 쪽).
  * 정보 줄: 일시 · 장소(복사) · 참가비 · 인원 · 호스트 → 소개 → 함께하는 멤버 → 안전 안내 → 아래 고정 [찜][참여하기].
- * 맞는 API: 59 `/meetups/:id` · 60 `/meetups/:id/join` · `/waitlist` · 61 `/meetups/:id/close`
+ * 서버 번개(라운지 BFF 에서 온 id)는 GET /hangouts/{id} 로 그려요 (components/meet/detail/hangout-detail).
+ * 기기에 있는 번개(예시 · 내가 연 번개)는 기기 상태로 그대로 (api/use-meet-lounge useMeetDetail 이 나눠요).
  */
 export default function MeetDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const myMeets = useMeetStore((s) => s.myMeets);
-  const m = findMeet(String(id), myMeets);
+  const d = useMeetDetail(id);
+  if (d.server) return <HangoutDetailView d={d.server} />;
+  if (d.meet) return <DeviceMeetDetail m={d.meet} />;
+  if (d.isPending) return <LoadingState />;
+  if (d.notFound) return <EmptyState title="모임을 찾을 수 없어요" />;
+  return <ErrorState onRetry={d.refetch} />;
+}
+
+/** 기기에 있는 번개 (예시 · 내가 연 번개) — 참여 · 신청 · 거절은 기기 상태(meet-store)로 */
+function DeviceMeetDetail({ m }: { m: Meet }) {
+  const id = m.id;
   const me = useMe();
   // 개발용: 마이 '개발 · 사람'의 모임 역할(lib/dev-profile devClubRole). 호스트면 모든 번개를 내가 연 것처럼, 멤버 · 코호스트면 참여한 것처럼 봐요 (번개엔 코호스트가 없어요)
   const devHost = __DEV__ && devClubRole === 'host';
   const devIn = __DEV__ && (devClubRole === 'member' || devClubRole === 'co');
   const [devClosed, setDevClosed] = useState(false);
   // 참여는 승인제: 신청(asked) → 호스트가 수락하면 확정(joined). 확정 전엔 가게 이름 · 주소가 안 보여요
-  const joined = useMeetStore((s) => !!s.joined[String(id)]) || devIn;
-  const askedRaw = useMeetStore((s) => !!s.asked[String(id)]) && !joined;
-  const askAt = useMeetStore((s) => s.askAt[String(id)]);
-  const rej = useMeetStore((s) => s.rej[String(id)]);
+  const joined = useMeetStore((s) => !!s.joined[id]) || devIn;
+  const askedRaw = useMeetStore((s) => !!s.asked[id]) && !joined;
+  const askAt = useMeetStore((s) => s.askAt[id]);
+  const rej = useMeetStore((s) => s.rej[id]);
   const [rejectFor, setRejectFor] = useState<string | null>(null);
   // 마감 · 만료 판정 기준 시각 (화면을 열 때 한 번)
   const [now] = useState(() => Date.now());
-  const reqNames = useMeetStore((s) => s.reqs[String(id)]) ?? NO_REQS;
-  const saved = useMeetStore((s) => !!s.saved[String(id)]);
-  const vac = useMeetStore((s) => !!s.vac[String(id)]);
-  const myHi = useMeetStore((s) => s.mhi[String(id)] ?? '');
+  const reqNames = useMeetStore((s) => s.reqs[id]) ?? NO_REQS;
+  const saved = useMeetStore((s) => !!s.saved[id]);
+  const vac = useMeetStore((s) => !!s.vac[id]);
+  const myHi = useMeetStore((s) => s.mhi[id] ?? '');
   const [join, setJoin] = useState(false);
   const [cancel, setCancel] = useState(false);
   // 모집 닫기 확인 (닫으면 되돌릴 수 없어요)
@@ -58,7 +70,6 @@ export default function MeetDetail() {
   const [reviews, setReviews] = useState(false);
   const [cmts, setCmts] = useState<Comment[]>(REVIEW_SEED);
 
-  if (!m) return <EmptyState title="모임을 찾을 수 없어요" />;
   const mine = !!m.mine || devHost;
   // 내가 연 번개가 아닌데 개발용으로 호스트처럼 볼 때는 모집 닫기를 이 화면에만 남겨요
   const closed = m.mine ? !!m.closed : devClosed;

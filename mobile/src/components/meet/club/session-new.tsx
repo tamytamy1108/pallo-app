@@ -8,7 +8,7 @@ import { TextField } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { showToast } from '@/components/ui/toast';
 import { JumpField, useFieldJump } from '@/components/ui/field-jump';
-import { SESSION_THEME, WEEK, type Club } from '@/data/meet';
+import { catKey, SESSION_THEME, WEEK, type Club } from '@/data/meet';
 import { haptic, sfx } from '@/lib/feedback';
 
 import { addSched } from '../meet-store';
@@ -41,7 +41,7 @@ export function SessionNewSheet({ c, open, onClose }: { c: Club; open: boolean; 
   const [cap, setCap] = useState(Math.min(c.max || 8, CAP_MAX));
   const [place, setPlace] = useState(() => clubSpot(c)[0]);
   const [memo, setMemo] = useState('');
-  const ex = (SESSION_THEME[c.cc] || SESSION_THEME.study)[0];
+  const ex = (SESSION_THEME[catKey(c)] || SESSION_THEME.study)[0];
 
   const reset = () => {
     setDate(nextMeetDay(c));

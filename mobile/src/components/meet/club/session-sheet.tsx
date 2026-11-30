@@ -8,7 +8,7 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { BRING, type Club } from '@/data/meet';
+import { BRING, catKey, type Club } from '@/data/meet';
 
 import { CopyBtn, HiForm, MemberRow } from '../detail/detail-parts';
 import { DoneSheet, SumCard, sumText } from '../detail/sheets';
@@ -106,7 +106,7 @@ export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel
               </View>,
             ],
             ['users', `${q.cur} / ${q.cap}명${q.cur >= q.cap ? ' · 마감' : ` · 남은 자리 ${q.cap - q.cur}`}`],
-            ['save', <PText key="b" style={sumText.t}>{`준비물 · ${BRING[c.cc] || BRING.study}`}</PText>],
+            ['save', <PText key="b" style={sumText.t}>{`준비물 · ${BRING[catKey(c)] || BRING.study}`}</PText>],
           ]}
         />
         {q.memo ? (

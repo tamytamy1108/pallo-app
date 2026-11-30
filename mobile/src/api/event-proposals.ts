@@ -2,7 +2,8 @@
  * 이벤트 제안 API — 백엔드 `MobileEventProposalController` (`/app/api/v2/event-proposals`) + 사진 업로드(`/uploads/images/event-photo`).
  * - GET    /event-proposals              내 제안 전부 (최근 보낸 순) → 이벤트 탭 '내가 제안한 이벤트'
  * - GET    /event-proposals/categories   분류 선택지 (지점 콘솔 마스터데이터 '이벤트 분류')
- * - POST   /event-proposals              제안 보내기 (이용 중 회원만 — 아니면 409)
+ * - POST   /event-proposals              제안 보내기 (이용 중 회원만 — 아니면 409). replacesProposalId = 반려된 제안을 바탕으로 다시 보내기
+ * - PUT    /event-proposals/{id}         대기 중인 내 제안 고치기 (이미 처리됐으면 409)
  * - DELETE /event-proposals/{id}         대기 중인 내 제안 취소 (이미 처리됐으면 409)
  * - POST   /event-proposals/{id}/hide    확정 · 반려된 내 제안을 목록에서 지우기 (대기 중이면 409 — 취소로 거둬요)
  * - POST   /uploads/images/event-photo   사진 한 장 (multipart file) → { path } — 보내기 전에 올려 path 만 넘겨요
@@ -62,7 +63,7 @@ export type EventProposal = {
 /** 분류 선택지 (마스터데이터 EVENT_CATEGORY) */
 export type EventCategory = { code: string; label: string };
 
-/** POST /event-proposals 본문 — photoPaths 는 업로드 응답 path 를 화면 순서대로 */
+/** POST · PUT /event-proposals 본문 — photoPaths 는 업로드 응답 path(이미 붙은 사진은 응답 photos 값 그대로)를 화면 순서대로 */
 export type EventProposalBody = {
   branchCode: string;
   categoryCode: string;
@@ -78,6 +79,8 @@ export type EventProposalBody = {
   fee: number;
   photoPaths: string[];
   card: EventProposalCard | null;
+  /** 보내기 전용 — 반려된 내 제안을 고쳐 다시 보낼 때 그 제안 id (서버가 같은 트랜잭션에서 그 제안을 목록에서 지워요) */
+  replacesProposalId?: string | null;
 };
 
 const MOCK_CATEGORIES: EventCategory[] = [
@@ -113,28 +116,20 @@ export function fetchEventCategories({ signal }: Opts = {}): Promise<EventCatego
 /**
  * POST /event-proposals. 가짜 서버는 화면이 아는 지점 이름을 받아 남겨요 (진짜 서버는 스스로 붙여요).
  * 실패: 날짜(1주 뒤 ~ 90일) · 시간 · 사진/카드 400, 꺼진 분류 · 운영 중 아닌 지점 404, 이용 중 회원이 아니면 409.
+ * 다시 제안(replacesProposalId): 반려가 아니거나 이미 다시 제안했으면 409, 남의 제안이면 404.
  */
 export function createEventProposal(body: EventProposalBody, names: { branchName: string }): Promise<EventProposal> {
   if (apiConfig.useMock)
     return mock('createEventProposal', () => {
+      if (body.replacesProposalId) {
+        const prev = mockRows.find((r) => r.id === body.replacesProposalId);
+        if (!prev) throw mockNotFound();
+        if (prev.status !== 'REJECTED') throw new ApiError({ kind: 'client', status: 409, code: 'illegal_operation', message: '반려된 제안만 다시 제안할 수 있습니다.' });
+        mockRows = mockRows.filter((r) => r.id !== prev.id);
+      }
       const saved: EventProposal = {
+        ...mockFields(body, names.branchName),
         id: `mock-proposal-${++mockSeq}`,
-        branchCode: body.branchCode,
-        branchName: names.branchName,
-        categoryCode: body.categoryCode,
-        categoryLabel: MOCK_CATEGORIES.find((c) => c.code === body.categoryCode)?.label ?? body.categoryCode,
-        title: body.title,
-        description: body.description,
-        date: body.date,
-        startTime: body.startTime,
-        endTime: body.endTime,
-        placeName: body.placeName,
-        placeAddress: body.placeAddress,
-        addressDetail: body.addressDetail,
-        expectedAttendees: body.expectedAttendees,
-        fee: body.fee,
-        photos: body.photoPaths,
-        card: body.card,
         status: 'PENDING',
         rejectionReason: null,
         eventId: null,
@@ -145,6 +140,44 @@ export function createEventProposal(body: EventProposalBody, names: { branchName
       return { ...saved };
     });
   return http.post('/event-proposals', body);
+}
+
+/**
+ * PUT /event-proposals/{id} — 대기 중인 내 제안을 보낸 값으로 통째로 고쳐요 (id · 보낸 날은 그대로).
+ * 희망 날짜는 바꿨을 때만 1주 뒤 ~ 90일을 봐요 (그대로면 지나지만 않으면 돼요). 이미 처리됐으면 409, 남의 제안이면 404.
+ */
+export function updateEventProposal(id: string, body: Omit<EventProposalBody, 'replacesProposalId'>, names: { branchName: string }): Promise<EventProposal> {
+  if (apiConfig.useMock)
+    return mock('updateEventProposal', () => {
+      const i = mockRows.findIndex((r) => r.id === id);
+      if (i < 0) throw mockNotFound();
+      if (mockRows[i].status !== 'PENDING') throw new ApiError({ kind: 'client', status: 409, code: 'illegal_operation', message: '이미 처리된 이벤트 제안입니다.' });
+      mockRows[i] = { ...mockRows[i], ...mockFields(body, names.branchName) };
+      return { ...mockRows[i] };
+    });
+  return http.put(`/event-proposals/${id}`, body);
+}
+
+/** 가짜 서버: 본문 → 제안 카드의 내용 칸 */
+function mockFields(body: Omit<EventProposalBody, 'replacesProposalId'>, branchName: string) {
+  return {
+    branchCode: body.branchCode,
+    branchName,
+    categoryCode: body.categoryCode,
+    categoryLabel: MOCK_CATEGORIES.find((c) => c.code === body.categoryCode)?.label ?? body.categoryCode,
+    title: body.title,
+    description: body.description,
+    date: body.date,
+    startTime: body.startTime,
+    endTime: body.endTime,
+    placeName: body.placeName,
+    placeAddress: body.placeAddress,
+    addressDetail: body.addressDetail,
+    expectedAttendees: body.expectedAttendees,
+    fee: body.fee,
+    photos: body.photoPaths,
+    card: body.card,
+  };
 }
 
 /** DELETE /event-proposals/{id} — 대기 중일 때만 (이미 처리됐으면 409) */

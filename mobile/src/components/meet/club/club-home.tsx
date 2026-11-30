@@ -9,7 +9,7 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { clubStartLine, HOST_INTRO, hashId, type Club } from '@/data/meet';
+import { catKey, clubStartLine, HOST_INTRO, hashId, type Club } from '@/data/meet';
 import { useMe } from '@/state/me';
 
 import { ClubRow } from '../club-list';
@@ -33,7 +33,7 @@ export function ClubHome({ c, inC, block, members, staff, recs, myBranch, onSess
   const { album } = clubContent(c);
   const h = hashId(c.id);
   const host = clubHost(c);
-  const intro = c.mine ? '' : HOST_INTRO[c.cc] || HOST_INTRO.study;
+  const intro = c.mine ? '' : HOST_INTRO[catKey(c)] || HOST_INTRO.study;
   // 내 지점 멤버 수 (이 회차 참석 멤버 중 내 지점)
   const mineN = (q: Session) => members.filter((m) => !m.me && m.b.split(' · ').includes(myBranch)).slice(0, q.cur).length;
   const row = (q: Session, i: number) => <SessionRow key={q.id} c={c} q={q} i={i} album={album} mine={mineN(q)} onPress={() => onSession(q)} />;

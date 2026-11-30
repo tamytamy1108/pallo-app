@@ -8,12 +8,12 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { dday, isPast, monthDay, type Meet, capFull, capText } from '@/data/meet';
+import { dday, isPast, monthDay, type Meet, capText } from '@/data/meet';
 import { useMe } from '@/state/me';
 
 import { Icon } from './icons';
 import { toggleIn, useMeetStore } from './meet-store';
-import { meetPlace, useMeetSee } from './model';
+import { meetCur, meetFull, meetPlace, useMeetSee } from './model';
 import { CapBar, LgButton, Shadowed } from './parts';
 import { Poster, posterFg, posterSlides } from './poster';
 
@@ -27,12 +27,12 @@ export function MeetCard({ m, width }: { m: Meet; width: number }) {
   const { joined, asked, see } = useMeetSee(m, me.role);
   const place = meetPlace(m, see).place;
   const vac = useMeetStore((s) => !!s.vac[m.id]);
-  const cur = m.cur + (joined ? 1 : 0);
+  const cur = meetCur(m, joined);
   const past = isPast(m);
   const slide = posterSlides(m.id, false, m.posters, m.card)[0];
   const fg = posterFg(slide.bg);
   const open = () => router.push(`/meet/${m.id}`);
-  const full = capFull(cur, m.max) && !joined;
+  const full = meetFull(m, joined);
 
   const btn = past ? (
     <LgButton label="후기 보기" variant="wh" height={36} onPress={open} />
