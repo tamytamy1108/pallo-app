@@ -8,7 +8,7 @@ import { nextStepAfter, STAGE_KO, type AnyStepDef } from '@/data/lessons';
 import { JA_LEVELS } from '@/data/ja/levels';
 import { STUDY_LEVELS } from '@/data/library-lessons';
 import { awardPoints } from '@/state/ledger';
-import { DAILY_GOAL, getBest, getTodayDone, isDone, markDone, setBest, stepKey } from '@/state/progress';
+import { DAILY_GOAL, getBest, getTodayDone, goalSparksSince, isDone, markDone, setBest, stepKey } from '@/state/progress';
 import { lessonQuestTitle, shareQuest } from '@/state/quest-share';
 
 export type StepScore = { right: number; total: number; timed?: number; fast?: number };
@@ -50,6 +50,7 @@ export function useStepFinish<S extends AnyStepDef>(lv: number, unit: number, st
   const finish = (score: StepScore | null) => {
     stopSay();
     const key = stepKey(lv, unit, step.id);
+    const goalBefore = getTodayDone();
     const first = markDone(key);
     // 시간 안에 맞힌 비율만큼 보너스 · 지난번보다 빨리 풀면 그 차이만큼 더
     const speed = score?.timed ? Math.round(step.xp * 0.5 * ((score.fast ?? 0) / score.timed)) : 0;
@@ -75,6 +76,7 @@ export function useStepFinish<S extends AnyStepDef>(lv: number, unit: number, st
         points,
         goalDone: Math.min(getTodayDone(), DAILY_GOAL),
         goalTotal: DAILY_GOAL,
+        sparks: goalSparksSince(goalBefore),
         timed: score?.timed,
         fast: score?.fast,
         title: unitDone ? `${unit}과 완료!` : stageDone ? `${STAGE_KO[step.stage]} 완료!` : `${step.t} 완료!`,

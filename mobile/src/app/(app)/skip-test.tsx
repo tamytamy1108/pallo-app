@@ -20,7 +20,7 @@ import { STAGES } from '@/data/mock';
 import { SKIP_TEST_PASS, skipTest0, skipTestJa, skipTestPassed, skipTestTasks } from '@/data/skip-test';
 import { skipTest34 } from '@/data/skip-test34';
 import { haptic, sfx } from '@/lib/feedback';
-import { setStudyLang } from '@/lib/study-lang';
+import { holdStudyLang, setStudyLang } from '@/lib/study-lang';
 import { passSkipTest } from '@/state/skip-test';
 
 /**
@@ -63,7 +63,7 @@ function Test34({ lv, unit, stage }: At & { lv: 3 | 4 }) {
 function JaTest({ lv, unit, stage }: At & { lv: number }) {
   const q = useQuery(jaLessonQuery(lv, unit));
   setStudyLang('ja');
-  useEffect(() => () => setStudyLang('en'), []);
+  useEffect(() => holdStudyLang('ja'), []);
   return <Loaded q={q}>{(D) => <SkipTest lv={lv} unit={unit} stage={stage} make={() => skipTestJa(D, stage)} />}</Loaded>;
 }
 
