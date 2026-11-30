@@ -29,6 +29,7 @@ import { LayerModal } from '@/components/ui/sheet-stack';
 import { FULL_SHOW, HERO, progressOf, type HeroKey, type SceneProgress } from './celebrate/kit';
 import { SessionScene, sessionKindOf, sessionLookOf, type SessionKind } from './celebrate/session-scene';
 import { StepHero, stepLookOf, type StepMove } from './celebrate/step-hero';
+import { StepTick } from './celebrate/step-tick';
 
 /**
  * 완료 등급 (docs 완료 화면 통일안). 위로 갈수록 화려해요.
@@ -113,6 +114,14 @@ const courseOf = (r: CelebrateResult): { prog: SceneProgress; known: boolean } =
   return c ? { prog: progressOf(c.i, c.n), known: true } : { prog: FULL_SHOW, known: false };
 };
 
+/** 구역 완료 장면의 진도: 그 과 장면을 짧게, 구역만큼(예습 1/3 · 본학습 2/3) 한 칸 더 간 자리에서 */
+const ZONE_STEP: Record<Stage, number> = { pre: 1 / 3, main: 2 / 3, post: 1 };
+const zoneProgOf = (r: CelebrateResult, base: SceneProgress): SceneProgress => {
+  const { i, n } = base;
+  const p = n > 1 ? Math.min(1, (i - 1 + ZONE_STEP[r.zone ?? 'pre']) / (n - 1)) : 0;
+  return { i, n, p, short: true };
+};
+
 export const tierOf = (r: CelebrateResult): CelebrateTier => r.tier ?? (r.unitComplete ? 'session' : r.big ? 'zone' : 'step');
 
 /** 단계 목록 → 지금 어디 바 (curId = 방금 끝낸 단계). note 는 바 아래 한 줄 뒤쪽 */
@@ -160,6 +169,12 @@ function lookOf(tier: CelebrateTier, r: CelebrateResult, prog: SceneProgress): L
     const s = sessionLookOf(kind, prog.p);
     return { bg: s.bg, text: s.text, sub: s.sub, light: '#FFFFFF', purple: false, dark: s.dark, scene: kind };
   }
+  // 구역 완료: 회차 장면을 짧게 — 그 레벨 탈것이 한 칸 나아가요 (조명 무대 대신 · 사용자 결정 2026-11-30)
+  if (tier === 'zone' && !r.scene) {
+    const kind = sessionKindOf(r.lv, false);
+    const s = sessionLookOf(kind, prog.p);
+    return { bg: s.bg, text: s.text, sub: s.sub, light: '#FFFFFF', purple: false, dark: s.dark, scene: kind };
+  }
   const bg = ZONE_BG[r.zone ?? 'pre'];
   return { bg, text: Colors.ink, light: '#FFFFFF', purple: bg === Colors.yellow, dark: false };
 }
@@ -169,14 +184,7 @@ function lookOf(tier: CelebrateTier, r: CelebrateResult, prog: SceneProgress): L
  * step: 크림 화면 안에 레벨 색 무대 칸 · zone / level: 화면 전체가 무대 · session: 화면 전체가 움직이는 장면. 글자(제목 · 한 줄 · 보상)는 무대 안 왼쪽 위 · 아래.
  * 맨 위 '지금 어디 바', 아래 집 아이콘 + [이어서 하기]. 팡파르. props 는 바꾸지 않아요(늘리기만).
  */
-export function Celebrate({
-  visible,
-  result,
-  onHome,
-  onNext,
-  onNextUnit,
-  sub: subProp,
-}: {
+type CelebrateProps = {
   visible: boolean;
   result: CelebrateResult;
   onHome: () => void;
@@ -185,10 +193,27 @@ export function Celebrate({
   onNextUnit?: () => void;
   /** 제목 아래 한 줄 (예: '카페 장면 완료! 지도에 도장이 찍혔어요') */
   sub?: string;
-}) {
+};
+
+/**
+ * 단계 완료는 화면 전체를 쓰지 않고 위 진도 칸만 '톡' 채우고 다음 단계로 (StepTick · 사용자 결정 2026-11-30).
+ * 다음 단계가 없을 때만 예전 단계 완료 칸으로.
+ */
+export function Celebrate(props: CelebrateProps) {
+  const { visible, result, onNext } = props;
+  if (visible && onNext && tierOf(result) === 'step') {
+    return <StepTick title={result.title ?? '다 했어요!'} points={result.points} where={result.where} onNext={onNext} />;
+  }
+  return <CelebrateFull {...props} />;
+}
+
+function CelebrateFull({ visible, result, onHome, onNext, onNextUnit, sub: subProp }: CelebrateProps) {
   const insets = useSafeAreaInsets();
   const tier = tierOf(result);
-  const course = courseOf(result);
+  const course = useMemo(() => {
+    const c = courseOf(result);
+    return tier === 'zone' ? { prog: zoneProgOf(result, c.prog), known: false } : c;
+  }, [result, tier]);
   const look = lookOf(tier, result, course.prog);
   // 회차 완료 진도 '14/20회': 보상 줄의 포인트 옆에 (Lv.3 · 4 는 회)
   const unitWord = result.lv === 3 || result.lv === 4 ? '회' : '과';
@@ -196,7 +221,8 @@ export function Celebrate({
   // 큰 축하: 5과마다 · 마지막 과 (진도를 모르는 회차 완료도 큰 축하). 나머지 회차 완료는 짧게 (약 1.5초 안에 다 자리 잡아요)
   const session = tier === 'session';
   const bigShow = session && !course.prog.short;
-  const quick = session && course.prog.short;
+  // 구역 완료 장면도 짧게
+  const quick = (session && course.prog.short) || (tier === 'zone' && !!look.scene);
   // 짧은 회차 완료는 글자 · 보상 · 버튼이 빨리 (0.12 · 0.26 · 0.38초)
   const D = quick ? { words: 120, rewards: 260, acts: 380 } : { words: 380, rewards: 650, acts: 850 };
   // 단계 완료만 크림 화면 안 무대 칸 (지금 어디 바 없이) · 나머지는 화면 전체 + 지금 어디 바

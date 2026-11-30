@@ -75,7 +75,8 @@ export function useStepFinish(ctx: StepCtx) {
       sub: !unitDone && stageDone && nx ? `다음은 ${STAGE_KO[nx.stage]} · ${nx.t}` : undefined,
       nextPoints: nx?.xp,
       where: buildWhere(all, (id) => isDone(stepKey(ctx.lv, ctx.unit, id)), ctx.step.id, ctx.step.t),
-      ...(unitDone ? unitCourse(ctx.lv, ctx.unit) : undefined),
+      // 구역 완료 장면도 그 과 자리에서
+      ...(unitDone || stageDone ? unitCourse(ctx.lv, ctx.unit) : undefined),
     });
   };
   const celebrate = res ? (

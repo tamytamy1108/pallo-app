@@ -87,7 +87,8 @@ export function useStepFinish<S extends AnyStepDef>(lv: number, unit: number, st
         zone: step.stage,
         nextPoints: next?.xp,
         where: buildWhere(defs, done, step.id, step.t),
-        ...(unitDone ? unitCourse(lv, unit) : undefined),
+        // 구역 완료 장면도 그 과 자리에서
+        ...(unitDone || stageDone ? unitCourse(lv, unit) : undefined),
       },
     });
   };
