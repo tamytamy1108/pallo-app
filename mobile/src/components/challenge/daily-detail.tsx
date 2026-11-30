@@ -1,58 +1,35 @@
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance, type ViewInstance } from 'react-native';
+import { router, type Href } from 'expo-router';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Image } from 'expo-image';
 import { SafeAreaView } from '@/components/ui/safe-area';
-import { checkScrollLock, ScrollLock } from '@/components/common/scroll-lock';
 
+import type { ChallengeDetail, ChallengeRankEntry, ChallengeVerificationPost } from '@/api/challenges';
+import { apiErrorMessage, isNotFound } from '@/api/errors';
+import { detailCtaOf, useChallengeDetail, useChallengeFeed, useChallengeRanking, type DetailCta } from '@/api/use-challenge-detail';
+import { useJoinChallenge, useSetChallengeSaved } from '@/api/use-challenge-lounge';
 import { BackButton } from '@/components/ui/back-button';
-import { FramedImage } from '@/components/ui/photo-frame';
 import { Pressable } from '@/components/ui/pressable';
 import { ProfileTap } from '@/components/common/profile-tap';
 import { BottomBar } from '@/components/bottom-bar';
-import { CommentsSheet, type Comment } from '@/components/common/comments-sheet';
-import { ReportSheet, useBlockedNames } from '@/components/common/report-sheet';
+import { ReportSheet } from '@/components/common/report-sheet';
 import { guardMember } from '@/components/common/trial-guide';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors, TAB_ROW_H } from '@/constants/theme';
-import {
-  addCheckinReply,
-  CH_BG,
-  chCat,
-  checkinLikes,
-  checkinReplies,
-  dayOf,
-  feedOf,
-  isJoined,
-  isPre,
-  memberCount,
-  rankingOf,
-  todayCount,
-  toggleJoin,
-  toggleLiked,
-  toggleSaved,
-  unitOf,
-  useChallengeState,
-  weekOf,
-  type ChCheckin,
-  type Challenge,
-  type ChView,
-  type RankRow,
-} from '@/data/challenge';
 import { haptic, sfx } from '@/lib/feedback';
 import { HeartPop } from '@/components/ui/heart-pop';
 import { seeAt, SEE } from '@/lib/see';
+import { agoLabel } from '@/lib/when';
 
 import { invite } from './cards';
-import { CheckSheet } from './check-sheet';
-import { CheerSheet } from './cheer-sheet';
+import { CheckSheet, type CheckTarget } from './check-sheet';
 import { Face } from './face';
 import { ChIcon } from './icons';
+import { CYCLE, md, Thumb } from './lounge-cards';
 import { Empty, LgBtn, LgLink, LINE, SUB } from './parts';
-import { ChCover } from './cover';
-import { DoubleTapLike } from './double-tap-like';
 
 type Tab = 'home' | 'feed' | 'rank';
 const TABS: [Tab, string][] = [
@@ -63,20 +40,73 @@ const TABS: [Tab, string][] = [
 const TOP_H = 44;
 /** 탭 줄 높이 (탭 + 아래 선 1.5) */
 const TABS_H = TAB_ROW_H + 1.5;
+/** 진행 카드 바탕 (분류와 상관없이 하나) */
+const HERO_BG = '#E5DDF6';
+
+const back = () => (router.canGoBack() ? router.back() : router.replace('/lounge'));
+
+/** 남의 얼굴 · 이름을 누르면 회원 코드로 프로필, 내 것이면 마이 */
+const profileOf = (code: string, me: boolean) => () => {
+  sfx('tap');
+  router.push((me ? '/my' : `/me/profile/${encodeURIComponent(code)}`) as Href);
+};
+
+const CTA_LABEL: Record<DetailCta, string> = {
+  invite: '멤버 초대',
+  join: '참여하기',
+  apply: '참여 신청하기',
+  pending: '승인 대기 중이에요',
+  blocked: '참여할 수 없는 챌린지예요',
+  waiting: '신청 완료 · 시작하면 알려 드려요',
+  verify: '오늘 인증하기',
+  verified: '오늘 인증 완료',
+  ended: '끝난 챌린지예요',
+};
 
 /**
- * 일상 챌린지 상세 (프로토타입 lgChalDetail): 진행 카드 → 카테고리 · 이름 · 지점 · 멤버 → 홈 | 인증 | 순위 탭 → 아래 고정 [찜] [참여하기 / 오늘 인증하기].
- * 카드의 [참여하기]는 여기를 열기만 하고, 여기서 한 번 더 눌러야 참여돼요.
+ * 일상 챌린지 상세 (/challenge/[id]) — 서버 화면(api/use-challenge-detail).
+ * 첫머리(진행 카드 · 제목 · 홈 탭 · 최근 인증)는 BFF 한 번, 인증 · 순위 탭은 처음 열 때 받아요(순위는 오래 캐시).
+ * 아래 고정 [찜] [참여하기 / 승인 대기 / 오늘 인증하기 …]. 참여 · 찜 · 오늘 인증은 서버로, 인증 좋아요 · 답글은 v2 API 가 생기면 붙여요.
+ * autoVerify(?write=1): 오늘 인증할 수 있으면 인증 시트를 바로 열어요(라운지 카드 [오늘 인증]).
  */
-export function DailyDetail({ p }: { p: Challenge }) {
-  const s = useChallengeState();
+export function DailyDetail({ id, autoVerify = false }: { id: string; autoVerify?: boolean }) {
+  const q = useChallengeDetail(id);
+  if (q.isPending)
+    return (
+      <Frame>
+        <ActivityIndicator style={styles.spin} color={Colors.purple} accessibilityLabel="불러오는 중" />
+      </Frame>
+    );
+  if (q.isError)
+    return (
+      <Frame>
+        <Empty>{isNotFound(q.error) ? '챌린지를 찾을 수 없어요.' : apiErrorMessage(q.error)}</Empty>
+        {isNotFound(q.error) ? null : <LgLink label="다시 불러오기" onPress={() => void q.refetch()} color={Colors.purple} />}
+      </Frame>
+    );
+  return <DetailBody c={q.data.challenge} recent={q.data.recentVerifications} autoVerify={autoVerify} />;
+}
+
+/** 불러오는 중 · 못 찾음: 뒤로 버튼만 있는 빈 화면 */
+function Frame({ children }: { children: ReactNode }) {
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <View style={styles.dtop}>
+        <BackButton onPress={back} />
+      </View>
+      <View style={styles.frame}>{children}</View>
+    </SafeAreaView>
+  );
+}
+
+function DetailBody({ c, recent, autoVerify }: { c: ChallengeDetail; recent: ChallengeVerificationPost[]; autoVerify: boolean }) {
   const [tab, setTab] = useState<Tab>('home');
-  // 탭을 바꾸면 탭 줄이 위 줄 바로 아래에 붙게 부드럽게 올려요. 이미 붙어 있으면 그대로 두고 새 탭 맨 위(탭 줄 바로 아래)부터 보여요 (첫 글 머리가 탭 줄에 가리지 않게)
+  // 한 번 연 탭은 계속 받아 둬요(탭을 오가도 다시 부르지 않게) — 처음 열 때만 서버로
+  const [opened, setOpened] = useState<Record<Tab, boolean>>({ home: true, feed: false, rank: false });
+  // 탭을 바꾸면 탭 줄이 위 줄 바로 아래에 붙게 부드럽게 올려요. 이미 붙어 있으면 그대로 두고 새 탭 맨 위(탭 줄 바로 아래)부터 보여요
   const scroll = useRef<ScrollViewInstance>(null);
   const scrollY = useRef(0);
   const tabsY = useRef(0);
-  const tabsH = useRef(0);
-  // 탭 본문이 짧아도 탭 줄이 위에 붙을 수 있게 (스크롤 칸 높이 - 탭 줄 - 아래 여백 24)
   const [scrollH, setScrollH] = useState(0);
   const lastTab = useRef(tab);
   useEffect(() => {
@@ -89,55 +119,68 @@ export function DailyDetail({ p }: { p: Challenge }) {
   const [titled, setTitled] = useState(false);
   const [dbdY, setDbdY] = useState(9999);
   const [h2Bottom, setH2Bottom] = useState(0);
-  const [cheer, setCheer] = useState(false);
-  const [goCheck, setGoCheck] = useState(false);
-  const [checkFor, setCheckFor] = useState<Challenge | null>(null);
-  const [thread, setThread] = useState<ChCheckin | null>(null);
   const [report, setReport] = useState<string | null>(null);
-  // 방금 올린 내 인증으로 화면을 옮길지 (인증 탭에서 그 글이 그려지면 한 번)
-  const [revealMine, setRevealMine] = useState(false);
-  const revealRow = (row: ViewInstance | null) => {
-    setRevealMine(false);
-    const inner = scroll.current?.getInnerViewRef();
-    if (!row || !inner) return;
-    row.measureLayout(inner, (_x, ry) => {
-      // 탭 줄이 위에 붙으면 그 아래로 글 머리(얼굴)가 보이게. 맨 위 글이면 탭 줄 바로 아래(인증 탭 첫머리)부터
-      const under = ry - tabsH.current - 12;
-      scroll.current?.scrollTo({ y: under < tabsY.current + 60 ? tabsY.current : under, animated: true });
-    });
+  // 오늘 인증 시트 — 라운지 카드 [오늘 인증] 으로 들어오면(?write=1) 오늘 인증할 수 있을 때 바로 열어요
+  const [checking, setChecking] = useState<CheckTarget | null>(() => (autoVerify && detailCtaOf(c) === 'verify' ? c : null));
+
+  const feed = useChallengeFeed(c.id, opened.feed);
+  const join = useJoinChallenge();
+  const save = useSetChallengeSaved();
+
+  const pre = c.progress === 'UPCOMING';
+  const joined = c.viewerRole === 'HOST' || c.viewerRole === 'MEMBER';
+  const mp = c.myProgress;
+  const cta = detailCtaOf(c);
+  const ctaDone = cta !== 'join' && cta !== 'apply' && cta !== 'verify' && cta !== 'invite';
+
+  const pick = (k: Tab) => {
+    sfx('tap');
+    setTab(k);
+    setOpened((o) => (o[k] ? o : { ...o, [k]: true }));
   };
 
-  const C = chCat(p.cat);
-  const jn = isJoined(p, s);
-  const pre = isPre(p);
-  const j = !!s.checked[p.id];
-  const d = dayOf(p, s);
-  const u = unitOf(p);
-  const saved = !!s.saved[p.id];
-
-  // 아래 고정 버튼 (chmain): 참여 → 응원 시트 · 시작 전 신청 · 오늘 인증 · 이미 인증
-  const main = () =>
+  const onMain = () => {
+    if (cta === 'invite') return invite();
+    if (cta === 'verify') {
+      sfx('tap');
+      return setChecking(c);
+    }
+    if (cta !== 'join' && cta !== 'apply') {
+      sfx('tap');
+      if (cta === 'waiting') showToast(`${md(c.startDate)} 시작하면 알려 드릴게요`);
+      else if (cta === 'verified') showToast('오늘은 이미 인증했어요 · 내일 또 만나요');
+      return;
+    }
     guardMember(() => {
-      if (!jn || pre) {
-        if (!(jn && pre)) {
-          toggleJoin(p);
+      join.mutate(c.id, {
+        onSuccess: (r) => {
           sfx('pick');
           haptic('success');
-          setCheer(true);
-        } else showToast(`${p.start}하면 알려 드릴게요`);
-      } else if (!j) setCheckFor(p);
-      else showToast('오늘은 이미 인증했어요 · 내일 또 만나요');
+          showToast(r.viewerRole === 'PENDING' ? '참여를 신청했어요 · 호스트가 승인하면 알려 드려요' : `${c.title}에 참여했어요`);
+        },
+        onError: (e) => showToast(apiErrorMessage(e)),
+      });
     }, '챌린지에 참여하려면');
-  const mainLabel = p.mine && pre ? '멤버 초대' : !jn ? (pre ? '도전 신청하기' : '참여하기') : pre ? '신청 완료 · 시작하면 알려 드려요' : j ? '오늘 인증 완료' : '오늘 인증하기';
-  const mainDone = jn && (pre || j) && !(p.mine && pre);
+  };
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/lounge'));
+  const onSave = () =>
+    guardMember(() => {
+      const on = !c.saved;
+      sfx('tap');
+      save.mutate(
+        { id: c.id, on },
+        {
+          onSuccess: () => (on ? showToast('찜했어요 · 마이 › 찜한 챌린지', seeAt(SEE.savedChallenges)) : showToast('찜을 취소했어요')),
+          onError: (e) => showToast(apiErrorMessage(e)),
+        },
+      );
+    }, '챌린지를 찜하려면');
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={[styles.dtop, titled && styles.dtopSolid]}>
         <BackButton onPress={back} />
-        <TopTitle text={p.name} on={titled} />
+        <TopTitle text={c.title} on={titled} />
         <View style={styles.ib} />
       </View>
 
@@ -147,30 +190,37 @@ export function DailyDetail({ p }: { p: Challenge }) {
         ref={scroll}
         onLayout={(e) => setScrollH(e.nativeEvent.layout.height)}
         onScroll={(e) => {
-          checkScrollLock('detail');
           scrollY.current = e.nativeEvent.contentOffset.y;
           setTitled(e.nativeEvent.contentOffset.y > dbdY + h2Bottom);
+          // 인증 탭: 바닥 가까이 오면 다음 쪽
+          const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
+          if (tab === 'feed' && feed.hasNextPage && !feed.isFetchingNextPage && layoutMeasurement.height + contentOffset.y >= contentSize.height - 400) void feed.fetchNextPage();
         }}
         contentContainerStyle={styles.scroll}>
         {/* .lg-chhero: 진행 카드 */}
         <View style={styles.heroWrap}>
           <View pointerEvents="none" style={styles.heroShadow} />
-          <View style={[styles.hero, { backgroundColor: CH_BG[C.tone] }]}>
+          <View style={[styles.hero, { backgroundColor: HERO_BG }]}>
             <View style={styles.heroRow}>
-              <ChCover p={p} size={58} style={styles.heroIc} />
+              <Thumb c={c} size={58} style={styles.heroIc} />
               <View style={styles.st}>
                 {pre ? (
-                  <PText style={styles.stPre}>{p.start}</PText>
+                  <PText style={styles.stPre}>{`${md(c.startDate)} 시작`}</PText>
+                ) : mp ? (
+                  <PText style={styles.stB}>
+                    {mp.verifiedDays}
+                    <PText style={styles.stOf}>{`/${c.totalDays}일`}</PText>
+                  </PText>
                 ) : (
                   <PText style={styles.stB}>
-                    {d}
-                    <PText style={styles.stOf}>{`/${p.of}${u}`}</PText>
+                    {Math.min(c.totalDays, c.totalDays - (c.dDay ?? 0))}
+                    <PText style={styles.stOf}>{`/${c.totalDays}일`}</PText>
                   </PText>
                 )}
-                <PText style={styles.stS}>{pre ? '곧 시작해요' : jn ? '내 진행' : `${p.day}${u}째 진행 중`}</PText>
+                <PText style={styles.stS}>{pre ? `곧 시작해요 · D-${c.dDay ?? 0}` : mp ? `내 인증 · 연속 ${mp.streak}일` : c.progress === 'ENDED' ? '끝났어요' : '일째 진행 중'}</PText>
               </View>
             </View>
-            <HeroBar pct={pre ? 0 : Math.round((d / p.of) * 100)} />
+            <HeroBar pct={pre ? 0 : Math.round(((mp ? mp.verifiedDays : c.totalDays - (c.dDay ?? 0)) / Math.max(1, c.totalDays)) * 100)} />
           </View>
         </View>
 
@@ -178,48 +228,33 @@ export function DailyDetail({ p }: { p: Challenge }) {
         <View style={styles.dbd} onLayout={(e) => setDbdY(e.nativeEvent.layout.y)}>
           <View style={styles.dk}>
             <ChIcon name="flame" size={13} color={Colors.purple} width={2.6} />
-            <PText style={styles.dkT}>{`챌린지 · ${C.label}`}</PText>
+            <PText style={styles.dkT}>{`챌린지 · ${c.categoryLabel}`}</PText>
           </View>
           <PText style={styles.h2} accessibilityRole="header" onLayout={(e: LayoutChangeEvent) => setH2Bottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
-            {p.name}
+            {c.title}
           </PText>
           <PText style={styles.dmeta}>
-            {`${p.br} · 멤버 ${memberCount(p, s)}명 · `}
-            <PText style={styles.dmetaEm}>{jn ? '참여 중' : `${p.freqT || '매일'} 인증`}</PText>
+            {`호스트 ${c.hostName} · 멤버 ${c.participantCount}명 · `}
+            <PText style={styles.dmetaEm}>{joined ? '참여 중' : c.viewerRole === 'PENDING' ? '승인 대기' : `${CYCLE[c.verifyCycle]} 인증`}</PText>
           </PText>
+          {c.status !== 'ACTIVE' ? <StatusNote c={c} /> : null}
         </View>
 
         {/* .lg-dtabs: 위에 붙는 탭. 위에 붙는 칸은 RN 이 스타일을 바꿔 끼워서(아이폰에서 세로로 쌓여요) 바깥 상자로 한 번 감싸요 */}
-        <View
-          style={styles.tabsSticky}
-          onLayout={(e) => {
-            tabsY.current = e.nativeEvent.layout.y;
-            tabsH.current = e.nativeEvent.layout.height;
-          }}>
-        <View style={styles.tabs} accessibilityRole="tablist">
-          {TABS.map(([k, l]) => (
-            <Pressable
-              key={k}
-              onPress={() => {
-                sfx('tap');
-                setTab(k);
-              }}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === k }}
-              style={[styles.tab, tab === k && styles.tabOn]}>
-              <PText style={[styles.tabT, tab === k && styles.tabTOn]}>{l}</PText>
-            </Pressable>
-          ))}
-        </View>
+        <View style={styles.tabsSticky} onLayout={(e) => (tabsY.current = e.nativeEvent.layout.y)}>
+          <View style={styles.tabs} accessibilityRole="tablist">
+            {TABS.map(([k, l]) => (
+              <Pressable key={k} onPress={() => pick(k)} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} style={[styles.tab, tab === k && styles.tabOn]}>
+                <PText style={[styles.tabT, tab === k && styles.tabTOn]}>{l}</PText>
+              </Pressable>
+            ))}
+          </View>
         </View>
 
         <View style={[styles.body, { minHeight: Math.max(0, scrollH - TABS_H - 24) }]}>
-          {/* 비회원은 탭 본문을 위쪽만 보고 '지점 회원이 되면 다 볼 수 있어요' 칸 (이벤트 · 번개 · 동아리 상세와 같아요) */}
-          <ScrollLock screen="detail" peek={240}>
-            {tab === 'home' ? <HomeTab p={p} s={s} onAll={() => setTab('feed')} onThread={setThread} onReport={setReport} /> : null}
-            {tab === 'feed' ? <FeedTab p={p} s={s} onThread={setThread} onReport={setReport} onMineShown={revealMine ? revealRow : undefined} /> : null}
-            {tab === 'rank' ? <RankTab p={p} s={s} /> : null}
-          </ScrollLock>
+          {tab === 'home' ? <HomeTab c={c} recent={recent} onAll={() => pick('feed')} onReport={setReport} /> : null}
+          {tab === 'feed' ? <FeedTab c={c} feed={feed} onReport={setReport} /> : null}
+          {tab === 'rank' ? <RankTab c={c} /> : null}
         </View>
       </ScrollView>
 
@@ -227,59 +262,49 @@ export function DailyDetail({ p }: { p: Challenge }) {
       <BottomBar>
         <View style={styles.cta}>
           <LgBtn
-            a11y="찜하기"
+            a11y={c.saved ? '찜 취소' : '찜하기'}
             tone="white"
             height={54}
             padX={0}
             width={54}
-            icon={<HeartPop on={saved}><ChIcon name="heart" size={22} fill={saved ? Colors.rosePink : 'none'} /></HeartPop>}
-            onPress={() => {
-              const on = toggleSaved(p.id);
-              if (on) showToast('저장했어요', seeAt(SEE.savedChallenges));
-              else showToast('저장을 취소했어요');
-            }}
+            icon={
+              <HeartPop on={c.saved}>
+                <ChIcon name="heart" size={22} fill={c.saved ? Colors.rosePink : 'none'} />
+              </HeartPop>
+            }
+            onPress={onSave}
           />
           <View style={styles.ctaMain}>
-            <LgBtn label={mainLabel} tone={mainDone ? 'done' : 'purple'} height={54} fontSize={15.5} wide onPress={p.mine && pre ? invite : main} />
+            <LgBtn label={CTA_LABEL[cta]} tone={ctaDone ? 'done' : 'purple'} height={54} fontSize={15.5} wide off={join.isPending} onPress={onMain} />
           </View>
         </View>
       </BottomBar>
 
-      <CheerSheet
-        p={p}
-        open={cheer}
-        onClose={() => setCheer(false)}
-        onGo={() => {
-          setGoCheck(true);
-          setCheer(false);
-        }}
-        onClosed={() => {
-          if (goCheck) setCheckFor(p);
-          setGoCheck(false);
-        }}
-      />
       <CheckSheet
-        challenge={checkFor}
-        onClose={() => setCheckFor(null)}
+        challenge={checking}
+        onClose={() => setChecking(null)}
         onPosted={() => {
-          // 올리고 나면 인증 탭의 내 글로
           setTab('feed');
-          setRevealMine(true);
+          setOpened((o) => ({ ...o, feed: true }));
         }}
       />
-      <CommentsSheet
-        open={!!thread}
-        onClose={() => setThread(null)}
-        title="답글"
-        comments={thread ? checkinReplies(thread, s).map((r): Comment => ({ id: r.id, author: r.n, text: r.x, time: r.t, mine: !!r.me, likes: r.lk })) : []}
-        onSend={(t) => guardMember(() => thread && addCheckinReply(thread, t), '댓글을 달려면')}
-      />
-      <ReportSheet
-        open={!!report}
-        onClose={() => setReport(null)}
-        target={{ kind: 'comment', name: report ?? '' }}
-      />
+      <ReportSheet open={!!report} onClose={() => setReport(null)} target={{ kind: 'comment', name: report ?? '' }} />
     </SafeAreaView>
+  );
+}
+
+/** 호스트에게만 보이는 비활성 챌린지 안내 (승인 대기 · 반려 · 중지 · 종료) */
+function StatusNote({ c }: { c: ChallengeDetail }) {
+  const text =
+    c.status === 'PENDING'
+      ? '개설 승인을 기다리고 있어요 · 승인되면 라운지에 보여요'
+      : c.status === 'REJECTED'
+        ? `개설이 반려됐어요${c.rejectionReason ? ` · ${c.rejectionReason}` : ''}`
+        : `지금은 볼 수 없는 챌린지예요${c.statusReason ? ` · ${c.statusReason}` : ''}`;
+  return (
+    <View style={styles.note}>
+      <PText style={styles.noteT}>{text}</PText>
+    </View>
   );
 }
 
@@ -315,31 +340,34 @@ function HeroBar({ pct }: { pct: number }) {
 }
 
 // ---- 홈 탭 ----
-function HomeTab({ p, s, onAll, onThread, onReport }: { p: Challenge; s: ChView; onAll: () => void; onThread: (q: ChCheckin) => void; onReport: (n: string) => void }) {
-  const jn = isJoined(p, s);
-  const pre = isPre(p);
-  const u = unitOf(p);
-  const F = feedOf(p, s, useBlockedNames());
+function HomeTab({ c, recent, onAll, onReport }: { c: ChallengeDetail; recent: ChallengeVerificationPost[]; onAll: () => void; onReport: (n: string) => void }) {
+  const pre = c.progress === 'UPCOMING';
+  const mp = c.myProgress;
   const rows: [Parameters<typeof ChIcon>[0]['name'], string, string][] = [
-    ['cal', `${p.dur || p.of}일 · ${p.freqT || '매일'}`, `총 ${p.of}번 인증하면 완주해요${pre ? ' · ' + p.start : ''}`],
-    [p.way === 'photo' ? 'cam' : 'cmt', p.way === 'photo' ? '사진 + 댓글로 인증' : '댓글로 인증', p.way === 'photo' ? '사진이 1장 이상 있어야 체크돼요' : '그날 댓글 한 줄이면 체크돼요'],
-    ['crown', `호스트 ${p.host}${p.mine ? ' (나)' : ''}`, p.br],
-    ['users', `멤버 ${memberCount(p, s)}명`, pre ? '시작하면 인증 순위가 생겨요' : `오늘 ${todayCount(p, s)}명이 인증했어요`],
+    ['cal', `${c.totalDays}일 · ${CYCLE[c.verifyCycle]}`, `${md(c.startDate)} ~ ${md(c.endDate)}${pre ? ` · D-${c.dDay ?? 0}` : ''}`],
+    [c.verifyMethod === 'PHOTO_REQUIRED' ? 'cam' : 'cmt', c.verifyMethod === 'PHOTO_REQUIRED' ? '사진 + 글로 인증' : '글로 인증', c.verifyMethod === 'PHOTO_REQUIRED' ? '사진이 1장 이상 있어야 체크돼요' : '그날 글 한 줄이면 체크돼요'],
+    ['crown', `호스트 ${c.hostName}${c.viewerRole === 'HOST' ? ' (나)' : ''}`, c.joinMode === 'APPROVAL' ? '호스트가 승인하면 참여해요' : '누구나 바로 참여해요'],
+    ['users', `멤버 ${c.participantCount}명${c.maxParticipants ? ` / ${c.maxParticipants}명` : ''}`, pre ? '시작하면 인증 순위가 생겨요' : `오늘 ${c.todayVerifiedCount}명이 인증했어요`],
+  ];
+  const lines = (c.description || c.tagline || '')
+    .split('\n')
+    .map((l) => l.replace(/^\s*[•·\-*]\s*/, '').trim())
+    .filter(Boolean);
+  const extra: [string, string | null][] = [
+    ['이런 분께 좋아요', c.targetAudience],
+    ['참여 조건', c.participationCondition],
+    ['인증 안내', c.guideText],
   ];
   return (
     <>
       <PText style={styles.dsec}>챌린지 소개</PText>
       <View style={styles.dlist}>
-        {(p.guide || '')
-          .split('\n')
-          .map((l) => l.replace(/^\s*[•·\-*]\s*/, '').trim())
-          .filter(Boolean)
-          .map((l, i) => (
-            <View key={i} style={styles.dli}>
-              <View style={styles.dot} />
-              <PText style={styles.ddesc}>{l}</PText>
-            </View>
-          ))}
+        {lines.map((l, i) => (
+          <View key={i} style={styles.dli}>
+            <View style={styles.dot} />
+            <PText style={styles.ddesc}>{l}</PText>
+          </View>
+        ))}
       </View>
       <View style={styles.drows}>
         {rows.map(([ic, a, b], i) => (
@@ -354,24 +382,25 @@ function HomeTab({ p, s, onAll, onThread, onReport }: { p: Challenge; s: ChView;
           </View>
         ))}
       </View>
-      {jn && !pre ? (
+      {extra
+        .filter(([, v]) => !!v)
+        .map(([k, v]) => (
+          <View key={k} style={styles.secGap}>
+            <PText style={styles.dsec}>{k}</PText>
+            <PText style={[styles.ddesc, styles.para]}>{v}</PText>
+          </View>
+        ))}
+      {mp && !pre ? (
         <>
           <PText style={[styles.dsec, styles.secGap]}>
             {'내 인증 '}
-            <PText style={styles.dsec}>{dayOf(p, s)}</PText>
-            <PText style={styles.dsecS}>{` / ${p.of}${u}`}</PText>
+            <PText style={styles.dsec}>{mp.verifiedDays}</PText>
+            <PText style={styles.dsecS}>{` / ${mp.totalDays}일`}</PText>
           </PText>
-          <View style={styles.wk}>
-            {weekOf(p, s).map((c, i) => (
-              <View key={i} style={styles.wkD}>
-                <View style={[styles.wkC, c.ok ? styles.wkOk : c.today ? styles.wkTd : styles.wkNo]}>{c.ok ? <ChIcon name="check" size={15} width={3} /> : null}</View>
-                <PText style={[styles.wkL, c.today && { color: Colors.purple }]}>{c.label}</PText>
-              </View>
-            ))}
-          </View>
+          <PText style={[styles.evsort, styles.mine]}>{`${mp.dayNumber}일째 · 연속 ${mp.streak}일 · 오늘 ${mp.verifiedToday ? '인증했어요' : '아직이에요'}`}</PText>
         </>
       ) : null}
-      {F.length ? (
+      {recent.length ? (
         <>
           <View style={[styles.schhd, styles.secGap]}>
             <PText style={styles.dsec}>최근 인증</PText>
@@ -379,8 +408,8 @@ function HomeTab({ p, s, onAll, onThread, onReport }: { p: Challenge; s: ChView;
             <LgLink label="모두 보기 ›" onPress={onAll} color={SUB} />
           </View>
           <View style={styles.chfl}>
-            {F.slice(0, 2).map((q, i) => (
-              <CheckinRow key={q.key + i} p={p} q={q} i={i} s={s} onThread={onThread} onReport={onReport} />
+            {recent.map((v, i) => (
+              <CheckinRow key={v.id} v={v} i={i} me={v.authorCode === c.viewerCode} onReport={onReport} />
             ))}
           </View>
         </>
@@ -390,79 +419,63 @@ function HomeTab({ p, s, onAll, onThread, onReport }: { p: Challenge; s: ChView;
 }
 
 // ---- 인증 탭 ----
-function FeedTab({ p, s, onThread, onReport, onMineShown }: { p: Challenge; s: ChView; onThread: (q: ChCheckin) => void; onReport: (n: string) => void; onMineShown?: (row: ViewInstance | null) => void }) {
-  const F = feedOf(p, s, useBlockedNames());
-  // 맨 위 내 글 (방금 올린 인증 — 최근 순이라 맨 앞)
-  const mineRow = useRef<ViewInstance>(null);
-  if (!F.length) return <Empty>{isPre(p) ? `${p.start}하면 여기에 인증이 모여요.` : '아직 오늘 인증이 없어요.'}</Empty>;
+function FeedTab({ c, feed, onReport }: { c: ChallengeDetail; feed: ReturnType<typeof useChallengeFeed>; onReport: (n: string) => void }) {
+  if (feed.isPending) return <ActivityIndicator style={styles.spin} color={Colors.purple} accessibilityLabel="불러오는 중" />;
+  if (feed.isError)
+    return (
+      <>
+        <Empty>{apiErrorMessage(feed.error)}</Empty>
+        <LgLink label="다시 불러오기" onPress={() => void feed.refetch()} color={Colors.purple} />
+      </>
+    );
+  if (!feed.posts.length) return <Empty>{c.progress === 'UPCOMING' ? `${md(c.startDate)} 시작하면 여기에 인증이 모여요.` : '아직 인증이 없어요.'}</Empty>;
   return (
     <>
-      <PText style={styles.evsort}>{`오늘 인증 ${todayCount(p, s)}명 · 최근 순`}</PText>
+      <PText style={styles.evsort}>{`오늘 인증 ${c.todayVerifiedCount}명 · 최근 순`}</PText>
       <View>
-        {F.map((q, i) =>
-          i === 0 && q.me && onMineShown ? (
-            <View key={q.key + i} ref={mineRow} collapsable={false} onLayout={() => onMineShown(mineRow.current)}>
-              <CheckinRow p={p} q={q} i={i} s={s} onThread={onThread} onReport={onReport} />
-            </View>
-          ) : (
-            <CheckinRow key={q.key + i} p={p} q={q} i={i} s={s} onThread={onThread} onReport={onReport} />
-          ),
-        )}
+        {feed.posts.map((v, i) => (
+          <CheckinRow key={v.id} v={v} i={i} me={v.authorCode === c.viewerCode} onReport={onReport} />
+        ))}
       </View>
+      {feed.isFetchingNextPage ? <ActivityIndicator style={styles.more} color={Colors.purple} accessibilityLabel="더 불러오는 중" /> : null}
     </>
   );
 }
 
-/** 인증 한 줄 (.lg-chf): 사진(고른 비율) → 글 → 좋아요 · 답글. 다른 멤버 인증은 길게 눌러 신고 · 차단 */
-function CheckinRow({ p, q, i, s, onThread, onReport }: { p: Challenge; q: ChCheckin; i: number; s: ChView; onThread: (q: ChCheckin) => void; onReport: (n: string) => void }) {
-  const C = chCat(p.cat);
-  const on = !!s.liked[q.key];
-  const nl = checkinLikes(q, s);
-  const nr = checkinReplies(q, s).length;
-  const photo = q.photos?.[0];
+/** 인증 한 줄 (.lg-chf): 얼굴 · 이름 · 시간 → 사진 → 글 → 좋아요 · 답글 수. 다른 멤버 인증은 길게 눌러 신고 · 차단 */
+function CheckinRow({ v, i, me, onReport }: { v: ChallengeVerificationPost; i: number; me: boolean; onReport: (n: string) => void }) {
+  const photo = v.thumbnailPaths[0] ?? v.imagePaths[0];
   return (
-    <Pressable onLongPress={q.me ? undefined : () => onReport(q.n)} delayLongPress={450} style={[styles.chf, i > 0 && styles.chfLine]}>
-      {/* 위 줄: 얼굴 · 이름 · 시간 — 사진 · 버튼 · 글은 그 아래 폭 전체 (라운지 글처럼 왼쪽을 비우지 않아요) */}
+    <Pressable onLongPress={me ? undefined : () => onReport(v.authorName)} delayLongPress={450} style={[styles.chf, i > 0 && styles.chfLine]}>
       <View style={styles.chfHd}>
-        <Face name={q.n} color={q.c} size={34} />
-        <PText style={styles.chfN} numberOfLines={1}>{`${q.n}${q.me ? ' (나)' : ''}`}</PText>
-        <PText style={styles.chfT}>{q.t}</PText>
+        <ProfileTap name={v.authorName} onPress={profileOf(v.authorCode, me)}>
+          <Face name={v.authorName} size={34} />
+        </ProfileTap>
+        <PText style={styles.chfN} numberOfLines={1}>{`${v.authorName}${me ? ' (나)' : ''}`}</PText>
+        <PText style={styles.chfT}>{`${v.day}일째 · ${agoLabel(Date.parse(v.createdAt))}`}</PText>
       </View>
       <View style={styles.chfB}>
-        {/* 사진을 두 번 누르면 좋아요 (하트가 톡 터져요) */}
         {photo ? (
-          <DoubleTapLike liked={on} onLike={() => toggleLiked(q.key)} style={[styles.pic, { aspectRatio: photo.ratio }]}>
-            <FramedImage uri={photo.uri} framing={photo.framing} accessibilityLabel={`${q.n}의 인증 사진`} />
-            {(q.photos?.length ?? 0) > 1 ? (
+          <View style={[styles.pic, styles.picSq]}>
+            <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={`${v.authorName}의 인증 사진`} />
+            {v.imagePaths.length > 1 ? (
               <View style={styles.picN}>
-                <PText style={styles.picNT}>{`1 / ${q.photos?.length}`}</PText>
+                <PText style={styles.picNT}>{`1 / ${v.imagePaths.length}`}</PText>
               </View>
             ) : null}
-          </DoubleTapLike>
-        ) : q.pic ? (
-          <DoubleTapLike liked={on} onLike={() => toggleLiked(q.key)} style={[styles.pic, styles.picEx, { aspectRatio: [1, 0.8, 1.25, 1][i % 4], backgroundColor: [CH_BG[C.tone], '#FCE3EA', '#E3F5EA', '#FFF5B0'][i % 4] }]}>
-            <ChIcon name={C.icon} size={34} />
-          </DoubleTapLike>
+          </View>
         ) : null}
-        {/* 글 → 그 아래 좋아요 · 답글 (2026-11-27 요청) */}
-        <PText style={styles.chfX}>{q.x}</PText>
-        <View style={styles.acts}>
-          <Pressable
-            onPress={() => {
-              toggleLiked(q.key);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={`좋아요 ${nl}개`}
-            accessibilityState={{ selected: on }}
-            hitSlop={8}
-            style={styles.ak}>
-            <HeartPop on={on}><ChIcon name="heart" size={20} fill={on ? Colors.rosePink : 'none'} /></HeartPop>
-            <PText style={styles.akN}>{nl || ''}</PText>
-          </Pressable>
-          <Pressable onPress={() => onThread(q)} accessibilityRole="button" accessibilityLabel={nr ? `답글 ${nr}개 보기` : '답글 달기'} hitSlop={8} style={styles.ak}>
+        <PText style={styles.chfX}>{v.content}</PText>
+        {/* 좋아요 · 답글은 v2 API 가 생기면 누를 수 있게 — 지금은 수만 */}
+        <View style={styles.acts} accessibilityLabel={`좋아요 ${v.likeCount}개 · 답글 ${v.commentCount}개`}>
+          <View style={styles.ak}>
+            <ChIcon name="heart" size={20} fill={v.viewerLiked ? Colors.rosePink : 'none'} />
+            <PText style={styles.akN}>{v.likeCount || ''}</PText>
+          </View>
+          <View style={styles.ak}>
             <ChIcon name="cmt" size={19} />
-            <PText style={styles.akN}>{nr || ''}</PText>
-          </Pressable>
+            <PText style={styles.akN}>{v.commentCount || ''}</PText>
+          </View>
         </View>
       </View>
     </Pressable>
@@ -470,50 +483,56 @@ function CheckinRow({ p, q, i, s, onThread, onReport }: { p: Challenge; q: ChChe
 }
 
 // ---- 순위 탭 ----
-function RankTab({ p, s }: { p: Challenge; s: ChView }) {
-  const jn = isJoined(p, s);
-  const u = unitOf(p);
-  const d = dayOf(p, s);
-  const rows = rankingOf(p, s);
-  if (!rows.length) return <Empty>시작하면 순위가 생겨요.</Empty>;
-  const myI = rows.findIndex((r) => r.me);
-  const top = rows.slice(0, 3);
-  const rest = rows.slice(3, 10);
-  const meOut = myI >= 10 ? rows[myI] : null;
+function RankTab({ c }: { c: ChallengeDetail }) {
+  const q = useChallengeRanking(c.id, true);
+  if (q.isPending) return <ActivityIndicator style={styles.spin} color={Colors.purple} accessibilityLabel="불러오는 중" />;
+  if (q.isError)
+    return (
+      <>
+        <Empty>{apiErrorMessage(q.error)}</Empty>
+        <LgLink label="다시 불러오기" onPress={() => void q.refetch()} color={Colors.purple} />
+      </>
+    );
+  const { top, me, memberCount } = q.data;
+  if (c.progress === 'UPCOMING' || !top.length) return <Empty>시작하면 순위가 생겨요.</Empty>;
+  const ahead = me && me.rank > 1 ? (top[me.rank - 2] ?? null) : null;
+  const podium = top.slice(0, 3);
+  const rest = top.slice(3);
+  const meOut = me && me.rank > top.length ? me : null;
   return (
     <>
-      {jn ? (
+      {me ? (
         <View>
           <View pointerEvents="none" style={[styles.btnShadow3, { borderRadius: 18 }]} />
           <View style={styles.rme}>
             <PText style={styles.rmeNo}>
-              {myI + 1}
+              {me.rank}
               <PText style={styles.rmeWi}>위</PText>
             </PText>
             <View style={styles.rmeTx}>
-              <PText style={styles.rmeB}>{`내 순위 · ${d}${u} 인증`}</PText>
-              <PText style={styles.rmeS}>{`${myI ? `${rows[myI - 1].n}님까지 ${rows[myI - 1].d - d + 1}${u} 더` : '지금 1위예요!'} · 멤버 ${rows.length}명 중`}</PText>
+              <PText style={styles.rmeB}>{`내 순위 · ${me.verifiedDays}일 인증`}</PText>
+              <PText style={styles.rmeS}>{`${ahead ? `${ahead.memberName}님까지 ${ahead.verifiedDays - me.verifiedDays + 1}일 더` : me.rank === 1 ? '지금 1위예요!' : '조금만 더!'} · 멤버 ${memberCount}명 중`}</PText>
             </View>
           </View>
         </View>
       ) : (
         <View style={styles.rmeNone}>
-          <PText style={styles.rmeNoneT}>{`참여하면 순위에 들어가요 · 지금 ${memberCount(p, s)}명이 함께해요`}</PText>
+          <PText style={styles.rmeNoneT}>{`참여하면 순위에 들어가요 · 지금 ${memberCount}명이 함께해요`}</PText>
         </View>
       )}
       {/* .lg-pod: 1~3위 시상대 (2 · 1 · 3 순서) */}
       <View style={styles.pod}>
         {[1, 0, 2]
-          .filter((k) => top[k])
+          .filter((k) => podium[k])
           .map((k) => {
-            const r = top[k];
+            const r = podium[k];
             return (
               <View key={k} style={styles.podCol}>
-                <ProfileTap name={r.n}>
-                  <Face name={r.n} color={r.c} size={k === 0 ? 54 : 44} />
+                <ProfileTap name={r.memberName} onPress={profileOf(r.memberCode, r.me)}>
+                  <Face name={r.memberName} size={k === 0 ? 54 : 44} />
                 </ProfileTap>
-                <PText numberOfLines={1} style={[styles.podB, r.me && { color: Colors.purple }]}>{`${r.n}${r.me ? ' (나)' : ''}`}</PText>
-                <PText style={styles.podS}>{`${r.d}${u}`}</PText>
+                <PText numberOfLines={1} style={[styles.podB, r.me && { color: Colors.purple }]}>{`${r.memberName}${r.me ? ' (나)' : ''}`}</PText>
+                <PText style={styles.podS}>{`${r.verifiedDays}일`}</PText>
                 <View style={[styles.podSt, { height: [72, 54, 42][k], backgroundColor: [Colors.yellow, Colors.lavender, Colors.skyMist][k] }]}>
                   <PText style={styles.podNo}>{k + 1}</PText>
                 </View>
@@ -522,15 +541,15 @@ function RankTab({ p, s }: { p: Challenge; s: ChView }) {
           })}
       </View>
       <PText style={[styles.evsort, styles.rsort]}>인증 횟수 순 · 같으면 먼저 인증한 순</PText>
-      {rest.length ? (
+      {rest.length || meOut ? (
         <View style={styles.rank}>
           {rest.map((r, k) => (
-            <RankLine key={r.n} r={r} no={k + 4} first={k === 0} of={p.of} u={u} host={p.host} />
+            <RankLine key={r.memberCode} r={r} first={k === 0} of={c.totalDays} />
           ))}
           {meOut ? (
             <>
               <PText style={styles.gap}>···</PText>
-              <RankLine r={meOut} no={myI + 1} of={p.of} u={u} host={p.host} />
+              <RankLine r={meOut} of={c.totalDays} />
             </>
           ) : null}
         </View>
@@ -539,23 +558,23 @@ function RankTab({ p, s }: { p: Challenge; s: ChView }) {
   );
 }
 
-function RankLine({ r, no, first = false, of, u, host }: { r: RankRow; no: number; first?: boolean; of: number; u: string; host: string }) {
+function RankLine({ r, first = false, of }: { r: ChallengeRankEntry; first?: boolean; of: number }) {
   return (
     <View style={[styles.rl, !first && styles.rlLine, r.me && styles.rlMe]}>
-      <PText style={styles.rlNo}>{no}</PText>
-      <ProfileTap name={r.n}>
-        <Face name={r.n} color={r.c} size={30} />
+      <PText style={styles.rlNo}>{r.rank}</PText>
+      <ProfileTap name={r.memberName} onPress={profileOf(r.memberCode, r.me)}>
+        <Face name={r.memberName} size={30} />
       </ProfileTap>
       <View style={styles.rlNm}>
         <PText numberOfLines={1} style={styles.rlN}>
-          {r.n}
-          {r.me ? <PText style={styles.rlEm}> 나</PText> : r.n === host ? <PText style={styles.rlEm}> 호스트</PText> : null}
+          {r.memberName}
+          {r.me ? <PText style={styles.rlEm}> 나</PText> : r.host ? <PText style={styles.rlEm}> 호스트</PText> : null}
         </PText>
         <View style={styles.rlBar}>
-          <View style={[styles.rlBarI, { width: `${Math.round((r.d / of) * 100)}%` as const }, r.me && styles.rlBarMe]} />
+          <View style={[styles.rlBarI, { width: `${Math.min(100, Math.round((r.verifiedDays / Math.max(1, of)) * 100))}%` as const }, r.me && styles.rlBarMe]} />
         </View>
       </View>
-      <PText style={styles.rlD}>{`${r.d}${u}`}</PText>
+      <PText style={styles.rlD}>{`${r.verifiedDays}일`}</PText>
     </View>
   );
 }
@@ -565,7 +584,6 @@ const styles = StyleSheet.create({
   dtop: { height: TOP_H, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, backgroundColor: Colors.cream, borderBottomWidth: 1.5, borderColor: 'transparent', zIndex: 2 },
   dtopSolid: { borderColor: Colors.line },
   ib: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  ibOn: { transform: [{ scale: 0.92 }] },
   dtt: { flex: 1, minWidth: 0 },
   dttT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   scroll: { paddingBottom: 24 },
@@ -609,13 +627,6 @@ const styles = StyleSheet.create({
   drowTx: { flex: 1, minWidth: 0 },
   drowA: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20.3 },
   drowB: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17.4, color: SUB },
-  wk: { marginTop: 10, flexDirection: 'row', gap: 6 },
-  wkD: { flex: 1, alignItems: 'center', gap: 4 },
-  wkC: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  wkOk: { backgroundColor: Colors.yellow, borderColor: Colors.ink },
-  wkTd: { borderColor: Colors.purple },
-  wkNo: { borderStyle: 'dashed', borderColor: '#CFC7B6' },
-  wkL: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16, color: SUB },
   schhd: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sp: { flex: 1 },
   chfl: { marginTop: 8 },
@@ -627,7 +638,6 @@ const styles = StyleSheet.create({
   chfN: { flexShrink: 1, fontFamily: Font.body900, fontSize: 13.5, lineHeight: 20 },
   chfT: { fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16, color: SUB },
   pic: { marginTop: 8, width: '100%', borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, overflow: 'hidden', backgroundColor: Colors.ink },
-  picEx: { alignItems: 'center', justifyContent: 'center' },
   picN: { position: 'absolute', right: 8, top: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: 'rgba(30,26,43,0.6)' },
   picNT: { fontFamily: Font.display, fontSize: 10.5, lineHeight: 15, color: Colors.white },
   acts: { marginTop: 6, flexDirection: 'row', gap: 16 },
@@ -665,5 +675,12 @@ const styles = StyleSheet.create({
   gap: { textAlign: 'center', paddingVertical: 2, color: SUB, fontFamily: Font.body900, letterSpacing: 2 },
   cta: { flexDirection: 'row', gap: 10 },
   ctaMain: { flex: 1 },
+  spin: { marginTop: 40 },
+  frame: { flex: 1, paddingHorizontal: 18, gap: 12 },
+  more: { marginVertical: 16 },
+  para: { marginTop: 6 },
+  mine: { marginTop: 4 },
+  picSq: { aspectRatio: 1 },
+  note: { marginTop: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: Colors.ink, backgroundColor: Colors.white },
+  noteT: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: SUB },
 });
-

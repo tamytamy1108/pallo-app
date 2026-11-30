@@ -10,15 +10,20 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { addCheckin, chCat, unitOf, type Challenge, type ChPhoto } from '@/data/challenge';
+import { CHALLENGE_VERIFY_MAX_LEN, CHALLENGE_VERIFY_MAX_PHOTOS, type ChallengeDetail } from '@/api/challenges';
+import { apiErrorMessage } from '@/api/errors';
+import { useVerifyChallenge } from '@/api/use-challenge-detail';
 import { haptic, sfx } from '@/lib/feedback';
 import { plainFraming, type PhotoFraming } from '@/lib/photo-framing';
 
 import { ChIcon } from './icons';
 import { Field, FieldLabel, LgBtn, SUB } from './parts';
 
-/** 사진 인증 한 번에 넣을 수 있는 장 수 (LG_IMG_MAX_N) */
-const MAX_PHOTOS = 10;
+/** 사진 인증 한 번에 넣을 수 있는 장 수 (서버 최대 3장) */
+const MAX_PHOTOS = CHALLENGE_VERIFY_MAX_PHOTOS;
+
+/** 인증할 챌린지 — 상세 BFF 의 챌린지에서 필요한 것만 */
+export type CheckTarget = Pick<ChallengeDetail, 'id' | 'title' | 'verifyMethod' | 'guideText'>;
 
 /** 고른 사진 · 맞춘 모양 (확대 · 위치 — 원본 비율은 framing.aspect) */
 type Draft = { uri: string; framing: PhotoFraming };
@@ -28,12 +33,14 @@ type Draft = { uri: string; framing: PhotoFraming };
  * - 댓글 방식: 한 줄 소감 → [인증하기]
  * - 사진 + 댓글 방식: ① 앨범 · 촬영으로 사진 고르기(여러 장 · 원본 비율 ↔ 1:1) → [다음] ② 한 줄 소감(선택) → [인증하기]
  *   사진 없이는 다음으로 못 가요.
- * challenge 가 있으면 열려요. 하루 한 번만 — 이미 인증했으면 부르는 쪽에서 막아요.
- * onPosted: 올린 뒤 (상세 화면이 인증 탭의 내 글로 옮겨 줘요)
+ * challenge 가 있으면 열려요. 하루 한 번만 — 이미 인증했으면 부르는 쪽에서 막아요(서버도 409).
+ * [인증하기] 를 누르면 사진을 서버에 올린 뒤 인증 글을 보내요(POST /challenges/{id}/verifications). 사진 맞춤(확대 · 위치 · 1:1)은
+ * 고를 때 미리보기용이고, 서버에는 원본이 올라가요.
+ * onPosted: 올린 뒤 (상세 화면이 인증 탭으로 옮겨 줘요)
  */
-export function CheckSheet({ challenge, onClose, onPosted }: { challenge: Challenge | null; onClose: () => void; onPosted?: () => void }) {
+export function CheckSheet({ challenge, onClose, onPosted }: { challenge: CheckTarget | null; onClose: () => void; onPosted?: () => void }) {
   // 닫히는 동안에도 내용이 남아 있게 마지막 챌린지를 들고 있어요
-  const [held, setHeld] = useState<Challenge | null>(challenge);
+  const [held, setHeld] = useState<CheckTarget | null>(challenge);
   if (challenge && challenge !== held) setHeld(challenge);
   const p = challenge ?? held;
   const [text, setText] = useState('');
@@ -41,6 +48,7 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: Challe
   const [cur, setCur] = useState(0);
   const [square, setSquare] = useState(true);
   const [step, setStep] = useState<1 | 2>(1);
+  const verify = useVerifyChallenge();
 
   const reset = () => {
     setText('');
@@ -50,8 +58,7 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: Challe
     setStep(1);
   };
   if (!p) return null;
-  const photo = p.way === 'photo';
-  const study = chCat(p.cat).key === 'study';
+  const photo = p.verifyMethod === 'PHOTO_REQUIRED';
   const ratio = square || !drafts[0] ? 1 : drafts[0].framing.aspect;
 
   const add = (assets: ImagePicker.ImagePickerAsset[]) => {
@@ -98,16 +105,25 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: Challe
       showToast('댓글 한 줄을 남겨 주세요');
       return;
     }
-    const photos: ChPhoto[] = drafts.map((d) => ({ uri: d.uri, ratio, framing: d.framing }));
-    addCheckin(p, { x: v || '오늘 인증!', photos });
-    onPosted?.();
-    sfx('save');
-    haptic('success');
-    onClose();
-    showToast(`오늘 체크했어요 · ${p.day + 1}${unitOf(p)}째`);
+    if (verify.isPending) return;
+    verify.mutate(
+      { id: p.id, content: v, photos: drafts.map((d) => d.uri) },
+      {
+        onSuccess: (post) => {
+          onPosted?.();
+          sfx('save');
+          haptic('success');
+          onClose();
+          showToast(`오늘 체크했어요 · ${post.day}일째`);
+        },
+        onError: (e) => showToast(apiErrorMessage(e)),
+      },
+    );
   };
 
-  const footBtn = (label: string, onPress: () => void) => <LgBtn label={label} onPress={onPress} height={52} fontSize={15.5} wide />;
+  const footBtn = (label: string, onPress: () => void) => (
+    <LgBtn label={verify.isPending ? '올리는 중…' : label} off={verify.isPending} onPress={onPress} height={52} fontSize={15.5} wide />
+  );
 
   // 사진 방식 2단계: 고른 사진 + 한 줄 소감
   if (photo && step === 2) {
@@ -130,9 +146,9 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: Challe
               </View>
             ) : null}
           </View>
-          <PText style={styles.pthumbT}>{`${p.name}\n인증 탭에 사진이 먼저, 그 아래 소감이 보여요`}</PText>
+          <PText style={styles.pthumbT}>{`${p.title}\n인증 탭에 사진이 먼저, 그 아래 소감이 보여요`}</PText>
         </View>
-        <Field multiline value={text} onChangeText={setText} placeholder="한 줄 소감 (선택) · 예) 오늘은 오트밀이랑 바나나!" accessibilityLabel="한 줄 소감" />
+        <Field multiline value={text} onChangeText={setText} maxLength={CHALLENGE_VERIFY_MAX_LEN} placeholder="한 줄 소감 (선택) · 예) 오늘은 오트밀이랑 바나나!" accessibilityLabel="한 줄 소감" />
       </Sheet>
     );
   }
@@ -147,7 +163,7 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: Challe
         title="오늘 인증하기"
         label="오늘 인증 · 사진"
         footer={footBtn(drafts.length ? '다음' : '인증 사진을 골라 주세요', () => (drafts.length ? setStep(2) : showToast('인증 사진을 1장 이상 골라 주세요')))}>
-        <PText style={styles.ds}>{`${p.name}\n${p.guide || ''}`}</PText>
+        <PText style={styles.ds}>{`${p.title}\n${p.guideText || ''}`}</PText>
         {d ? (
           <View>
             {/* 사진 칸은 늘 같은 크기 — 사진 비율 · 비율 바꾸기에 따라 틀만 칸 가운데서 바뀌고 아래 줄 · 시트 높이는 그대로예요 */}
@@ -208,19 +224,10 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: Challe
 
   return (
     <Sheet open={!!challenge} onClose={onClose} onClosed={reset} title="오늘 인증하기" label="오늘 인증" footer={footBtn('인증하기', done)}>
-      <PText style={styles.ds}>
-        {`${p.name}\n`}
-        {study ? (
-          <>
-            오늘 <PText style={styles.dsB}>{p.hl}</PText>를 넣어 한 문장 써요
-          </>
-        ) : (
-          p.guide || ''
-        )}
-      </PText>
+      <PText style={styles.ds}>{`${p.title}\n${p.guideText || ''}`}</PText>
       <View style={styles.fl}>
         <FieldLabel>댓글로 인증</FieldLabel>
-        <Field multiline value={text} onChangeText={setText} placeholder={study ? 'I’d like to …' : '예) 오늘은 오트밀이랑 바나나!'} accessibilityLabel="인증 댓글" />
+        <Field multiline value={text} onChangeText={setText} maxLength={CHALLENGE_VERIFY_MAX_LEN} placeholder="예) 오늘은 오트밀이랑 바나나!" accessibilityLabel="인증 댓글" />
       </View>
     </Sheet>
   );
@@ -236,7 +243,6 @@ const frameSize = (ratio: number) => {
 
 const styles = StyleSheet.create({
   ds: { fontFamily: Font.body600, fontSize: 14, lineHeight: 22.4, color: SUB },
-  dsB: { fontFamily: Font.body800, fontSize: 14, color: SUB },
   fl: { gap: 6 },
   photos: { flexDirection: 'row', gap: 10 },
   photo: { flex: 1, height: 100, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center', gap: 6 },

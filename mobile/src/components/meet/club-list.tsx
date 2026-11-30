@@ -1,20 +1,20 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { PText, tightLines } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { C, CLUB_ACT, CLUB_CATS, type Club, type ClubCat } from '@/data/meet';
+import type { ClubCategoryCount, ClubSort } from '@/api/meet-lounge';
+import { C, type Club } from '@/data/meet';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 import { CardArt } from '@/components/ui/card-art';
 import type { CardDesign } from '@/data/poster-colors';
 
 import { Icon, type IconName } from './icons';
 import { useMeetStore } from './meet-store';
-import { clubCat, clubDesc, clubX } from './model';
+import { catIcon, clubCat, clubDesc, clubX } from './model';
 import { isDarkBg, posterSlides } from './poster';
 import { RoleTag } from '@/components/common/role-tag';
 
@@ -65,8 +65,8 @@ export function ClubRow({ c, first, onOpen, role }: { c: Club; first?: boolean; 
         </PText>
         <PText numberOfLines={1} style={styles.m}>
           {cat ? cat[1] + ' · ' : ''}
-          {c.br}
-          {c.reg ? ' · ' + c.reg : ''} · 멤버 {c.n + (inC ? 1 : 0)}
+          {c.br ? c.br + ' · ' : ''}
+          {c.reg ? c.reg + ' · ' : ''}멤버 {c.viewer ? c.n : c.n + (inC ? 1 : 0)}
           {c.max > 0 ? '' : ' · 인원 무관'}
           <PText style={styles.em}>{'  ' + x.act}</PText>
         </PText>
@@ -75,38 +75,47 @@ export function ClubRow({ c, first, onOpen, role }: { c: Club; first?: boolean; 
   );
 }
 
-type Sort = 'rec' | 'big' | 'new';
-const SORTS: [Sort, string][] = [
-  ['rec', '추천'],
-  ['big', '멤버 많은 순'],
-  ['new', '새로 생긴'],
+const SORTS: [ClubSort, string][] = [
+  ['REC', '추천'],
+  ['BIG', '멤버 많은 순'],
+  ['NEW', '새로 생긴'],
 ];
 
-/** 동아리 목록 (프로토타입 lgClubList): 카테고리 아이콘 줄 + 정렬 + 한 줄 목록, 5개 넘으면 더보기 */
-export function ClubList({ clubs }: { clubs: Club[] }) {
-  const [cat, setCat] = useState<ClubCat | 'all'>('all');
-  const [sort, setSort] = useState<Sort>('rec');
-  const [more, setMore] = useState(false);
-  const joined = useMeetStore((s) => s.club);
-  const cnum = (c: Club) => c.n + (joined[c.id] === 'in' ? 1 : 0);
-  const count = (k: string) => clubs.filter((c) => k === 'all' || c.cc === k).length;
-  let L = clubs.filter((c) => cat === 'all' || c.cc === cat);
-  L = L.slice().sort(
-    sort === 'big'
-      ? (a, b) => cnum(b) - cnum(a)
-      : sort === 'new'
-        ? (a, b) => Number(clubX(b).fresh) - Number(clubX(a).fresh) || (b.id > a.id ? 1 : -1)
-        : (a, b) => CLUB_ACT.indexOf(clubX(a).act) - CLUB_ACT.indexOf(clubX(b).act),
-  );
-  const show = more ? L : L.slice(0, 5);
-  const cats: [ClubCat | 'all', string, IconName][] = [['all', '전체', 'grid'], ...CLUB_CATS.map(([k, l, ic]): [ClubCat, string, IconName] => [k, l, ic])];
+type ListProps = {
+  /** 보여 줄 동아리 (더보기 전엔 앞 5개 — 나누기는 훅이 해요) */
+  clubs: Club[];
+  /** 카테고리 아이콘 줄 (서버 CLUB_CATEGORY · 지점 · 지역을 적용한 개수, 0 이면 흐리게) */
+  categories: ClubCategoryCount[];
+  /** 고른 카테고리 · 정렬에 맞는 동아리 수 (더보기 숫자) */
+  total: number;
+  cat: string | null;
+  sort: ClubSort;
+  more: boolean;
+  /** 더보기 뒤 다음 쪽이 더 있어요 */
+  hasNext?: boolean;
+  loading?: boolean;
+  error?: boolean;
+  onCat: (code: string | null) => void;
+  onSort: (s: ClubSort) => void;
+  onMore: (open: boolean) => void;
+  onLoadMore?: () => void;
+  onRetry?: () => void;
+};
+
+/**
+ * 동아리 목록 (프로토타입 lgClubList): 카테고리 아이콘 줄 + 정렬 + 한 줄 목록, 5개 넘으면 더보기.
+ * 거르기 · 정렬 · 쪽 나누기는 서버가 해요 (GET /clubs/lounge · api/use-meet-lounge useClubLoungeList) — 여기선 받은 대로 그려요.
+ */
+export function ClubList({ clubs, categories, total, cat, sort, more, hasNext, loading, error, onCat, onSort, onMore, onLoadMore, onRetry }: ListProps) {
+  const all = categories.reduce((n, k) => n + k.count, 0);
+  const cats: [string | null, string, IconName, number][] = [[null, '전체', 'grid', all], ...categories.map((k): [string, string, IconName, number] => [k.code, k.label, catIcon(k.code), k.count])];
   return (
     <>
       <ChipScroll horizontal showsHorizontalScrollIndicator={false} style={styles.cicons} contentContainerStyle={styles.ciconsIn} accessibilityRole="tablist" accessibilityLabel="동아리 카테고리">
-        {cats.map(([k, l, ic]) => {
+        {cats.map(([k, l, ic, n]) => {
           const on = cat === k;
           return (
-            <Pressable key={k} onPress={() => setCat(k)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.cib, !count(k) && { opacity: 0.45 }]}>
+            <Pressable key={k ?? 'all'} onPress={() => onCat(k)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.cib, !n && { opacity: 0.45 }]}>
               <View>
                 {on ? <View style={styles.ciShadow} /> : null}
                 <View style={[styles.ci, on && styles.ciOn]}>
@@ -122,22 +131,36 @@ export function ClubList({ clubs }: { clubs: Club[] }) {
         {SORTS.map(([k, l]) => {
           const on = sort === k;
           return (
-            <Pressable key={k} onPress={() => setSort(k)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.sb, on && styles.sbOn]}>
+            <Pressable key={k} onPress={() => onSort(k)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.sb, on && styles.sbOn]}>
               <PText style={[styles.sbT, on && styles.sbTOn]}>{l}</PText>
             </Pressable>
           );
         })}
       </ChipScroll>
-      {L.length ? (
+      {loading ? (
+        <ActivityIndicator style={styles.spin} color={Colors.inkSub} />
+      ) : error ? (
+        <Pressable onPress={onRetry} accessibilityRole="button" style={styles.cmore}>
+          <PText style={styles.cmoreT}>동아리를 불러오지 못했어요 · 다시 시도</PText>
+        </Pressable>
+      ) : clubs.length ? (
         <>
           <View>
-            {show.map((c, i) => (
+            {clubs.map((c, i) => (
               <ClubRow key={c.id} c={c} first={i === 0} />
             ))}
           </View>
-          {L.length > 5 ? (
-            <Pressable onPress={() => setMore(!more)} accessibilityRole="button" style={styles.cmore}>
-              <PText style={styles.cmoreT}>{more ? '접기' : `더보기 · ${L.length - 5}개 ›`}</PText>
+          {!more && total > 5 ? (
+            <Pressable onPress={() => onMore(true)} accessibilityRole="button" style={styles.cmore}>
+              <PText style={styles.cmoreT}>{`더보기 · ${total - 5}개 ›`}</PText>
+            </Pressable>
+          ) : more && hasNext ? (
+            <Pressable onPress={onLoadMore} accessibilityRole="button" style={styles.cmore}>
+              <PText style={styles.cmoreT}>{`더보기 · ${Math.max(0, total - clubs.length)}개 ›`}</PText>
+            </Pressable>
+          ) : more ? (
+            <Pressable onPress={() => onMore(false)} accessibilityRole="button" style={styles.cmore}>
+              <PText style={styles.cmoreT}>접기</PText>
             </Pressable>
           ) : null}
         </>
@@ -174,5 +197,6 @@ const styles = StyleSheet.create({
   sbTOn: { fontFamily: Font.body900, color: Colors.ink },
   cmore: { height: 44, marginTop: 2, borderTopWidth: 1, borderColor: Colors.line, alignItems: 'center', justifyContent: 'center' },
   cmoreT: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19, color: Colors.inkSub },
+  spin: { paddingVertical: 30 },
   empty: { textAlign: 'center', paddingVertical: 30, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
 });

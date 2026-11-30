@@ -18,8 +18,9 @@ import { AskSheet } from '@/components/meet/detail/sheets';
 import { guardMember } from '@/components/common/trial-guide';
 import { Icon } from '@/components/meet/icons';
 import { removeSched, setClubState, toggleIn, useMeetStore } from '@/components/meet/meet-store';
-import { clubCat, clubHost, clubOpen, clubSessions, clubStaff, clubX, findClub, joinBlock, clubLive, membersOf, useAllClubs } from '@/components/meet/model';
-import { EmptyState } from '@/components/ui/state-view';
+import { clubCat, clubHost, clubOpen, clubSessions, clubStaff, clubX, joinBlock, clubLive, membersOf, useAllClubs } from '@/components/meet/model';
+import { useClubDetail } from '@/api/use-meet-lounge';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { runAfterSheetClose } from '@/components/ui/sheet';
 import { showToast } from '@/components/ui/toast';
@@ -43,14 +44,16 @@ const TABS: [Tab, string][] = [
  * 동아리 상세 (docs/pages/04-lounge.md '동아리 상세 탭' · '정기 모임' — 프로토타입 lgClubDetail).
  * 탭: 홈(누구나) · 게시판 · 사진첩 · 채팅(멤버 — 가입 전엔 흐린 미리보기). 탭은 위에 닿으면 위 막대 바로 아래에 붙고, 탭을 누르면 그 자리로 올라가요.
  * 아래 고정: '최근 30일 동안 N명이 가입했어요' + 찜 + 가입하기 (가입했으면 '모임 멤버'). 채팅 탭에서는 그 자리에 메시지 입력 줄.
+ * 첫머리(이름 · 카테고리 · 지점 · 지역 · 멤버 수 · 소개 · 상태 · 내 관계)는 서버 동아리면 GET /app/api/v2/clubs/{id}, 나머지 탭은 아직 예시.
  * 맞는 API: 63 `/clubs/:id` · 65 `/clubs/:id/members` · 67 `/board` · `/photos` · 68 `/chat`(실시간 — Q-T6) · 69 `/sessions`
  */
 export default function ClubDetail() {
   // 개발용 ?as=host · ?as=co, 또는 마이 '개발 · 사람'의 동아리 역할(lib/dev-profile devClubRole): 호스트 · 코호스트 · 멤버로 보기
   const { id, as } = useLocalSearchParams<{ id: string; as?: string }>();
   const key = String(id);
-  const myClubs = useMeetStore((s) => s.myClubs);
-  const c = findClub(key, myClubs);
+  // 기기에 있는 동아리(예시 · 내가 만든 것)는 그대로, 아니면 서버 첫머리(GET /clubs/{id}) — 탭 안 내용(게시판 · 사진첩 · 채팅 · 정기 모임)은 아직 예시예요
+  const detail = useClubDetail(key);
+  const c = detail.club;
   const me = useMe();
   const st = useMeetStore((s) => s.club[key]);
   const picked = useMeetStore((s) => s.cohost[key]);
@@ -67,10 +70,11 @@ export default function ClubDetail() {
   const [newSess, setNewSess] = useState(false);
   const made = useMeetStore((s) => s.sched[key]);
 
-  if (!c) return <EmptyState title="동아리를 찾을 수 없어요" />;
-  // 가입한 멤버인지 (신청하면 바로 가입 · 개발용 동아리 역할을 골랐으면 가입한 사람으로 봐요)
-  const joined = st === 'in' || (__DEV__ && devClubRole !== 'auto');
-  const cur = c.n + (joined ? 1 : 0);
+  if (!c) return detail.isPending ? <LoadingState /> : detail.notFound ? <EmptyState title="동아리를 찾을 수 없어요" /> : <ErrorState onRetry={detail.refetch} />;
+  // 가입한 멤버인지 (서버 동아리는 서버 관계 · 기기 동아리는 신청하면 바로 가입 · 개발용 동아리 역할을 골랐으면 가입한 사람으로 봐요)
+  const joined = st === 'in' || c.viewer === 'MEMBER' || (__DEV__ && devClubRole !== 'auto');
+  // 서버 동아리 멤버 수는 서버 값 그대로
+  const cur = c.viewer ? c.n : c.n + (joined ? 1 : 0);
   const meArg = { name: me.name, branch: me.branch };
   // 코호스트: 호스트가 관리에서 정한 사람들 (안 정했으면 예시)
   const staff = picked ?? clubStaff(c, cur, meArg);

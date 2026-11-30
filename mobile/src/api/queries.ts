@@ -17,7 +17,7 @@ import { fetchMe } from './me';
 import type { NotificationCategory } from './notifications';
 import { fetchMyLinkRequests } from './branch-link';
 import { fetchBranchSummary } from './branch-summary';
-import { fetchChallengeCategories, fetchChallengeLounge } from './challenges';
+import { fetchChallengeCategories, fetchChallengeDetail, fetchChallengeLounge, fetchChallengeRanking } from './challenges';
 import { fetchBranchToday } from './branch-today';
 import { fetchMyExpressions, fetchMyMeets, fetchSavedChallenges, type MyMeetBox } from './my-activity';
 import { fetchMemberProfile } from './member-profile';
@@ -30,6 +30,7 @@ import { fetchFaq, fetchMyInquiries } from './support';
 import { fetchReportReasons } from './reports';
 import { fetchEventCategories, fetchMyEventProposals } from './event-proposals';
 import { fetchEvent, fetchEvents } from './events';
+import { fetchClubDetail, fetchHangoutDetail, fetchHangoutJoinRequests, fetchMeetLounge, type MeetLoungeParams } from './meet-lounge';
 import { fetchLoungeUnreadCounts, type LoungeUnreadCounts, type LoungeUnreadSince } from './lounge';
 import { fetchMyTrialApplications } from './trial-applications';
 import { fetchAssetCatalog, fetchBranchOptions, fetchBranchPublicGuide, fetchOnboardingInfo, fetchTrialSlots, roundLatLng, type LatLng } from './onboarding';
@@ -101,6 +102,22 @@ export const queryKeys = {
   challengeLoungeAll: ['challenges', 'lounge'] as const,
   challengeLounge: (category: string | null) => ['challenges', 'lounge', category ?? 'all'] as const,
   challengeCategories: ['challenges', 'categories'] as const,
+  /** 챌린지 상세 첫머리 (BFF) */
+  challengeDetail: (id: string) => ['challenges', 'detail', id] as const,
+  /** 상세 › 인증 탭 (쪽 단위) */
+  challengeVerifications: (id: string) => ['challenges', 'verifications', id] as const,
+  /** 상세 › 순위 탭 */
+  challengeRanking: (id: string) => ['challenges', 'ranking', id] as const,
+  /** 라운지 번개 · 동아리 탭 — 첫 화면(BFF) · 동아리 목록이 이 키 아래라 참여 · 닫기 뒤 이걸로 다시 받아요 */
+  meetLoungeAll: ['meet-lounge'] as const,
+  meetLounge: (p: MeetLoungeParams) => ['meet-lounge', 'tab', p.branchCodes.join(','), p.branchNames.join(','), p.region ?? 'all'] as const,
+  clubLoungeAll: ['meet-lounge', 'clubs'] as const,
+  clubLounge: (p: MeetLoungeParams, category: string | null, sort: string) => ['meet-lounge', 'clubs', p.branchCodes.join(','), p.branchNames.join(','), p.region ?? 'all', category ?? 'all', sort] as const,
+  /** 번개 상세 · 호스트가 보는 참여 신청 */
+  hangoutDetail: (id: string) => ['hangouts', id] as const,
+  hangoutJoinRequests: (id: string) => ['hangouts', id, 'join-requests'] as const,
+  /** 동아리 상세 첫머리 */
+  clubDetail: (id: string) => ['clubs', id] as const,
   situationMaps: ['library', 'maps'] as const,
   bookShelf: ['library', 'books'] as const,
   lesson: (id: string) => ['lessons', id] as const,
@@ -144,9 +161,29 @@ export const myMeetsQuery = (box: MyMeetBox) => queryOptions({ queryKey: queryKe
 /** GET /challenges/lounge — 라운지 챌린지 탭 (api/challenges.ts) */
 export const challengeLoungeQuery = (category: string | null) =>
   queryOptions({ queryKey: queryKeys.challengeLounge(category), queryFn: ({ signal }) => fetchChallengeLounge(category, { signal }) });
+/** GET /meet-lounge — 라운지 번개 · 동아리 탭 첫 화면 (api/meet-lounge.ts) */
+export const meetLoungeQuery = (p: MeetLoungeParams) => queryOptions({ queryKey: queryKeys.meetLounge(p), queryFn: ({ signal }) => fetchMeetLounge(p, { signal }) });
+/** GET /hangouts/{id} — 번개 상세 */
+export const hangoutDetailQuery = (id: string) => queryOptions({ queryKey: queryKeys.hangoutDetail(id), queryFn: ({ signal }) => fetchHangoutDetail(id, { signal }) });
+/** GET /hangouts/{id}/join-requests — 호스트만 */
+export const hangoutJoinRequestsQuery = (id: string) => queryOptions({ queryKey: queryKeys.hangoutJoinRequests(id), queryFn: ({ signal }) => fetchHangoutJoinRequests(id, { signal }) });
+/** GET /clubs/{id} — 동아리 상세 첫머리 */
+export const clubDetailQuery = (id: string) => queryOptions({ queryKey: queryKeys.clubDetail(id), queryFn: ({ signal }) => fetchClubDetail(id, { signal }) });
 /** GET /challenges/categories — 챌린지 분류 칩 (자주 안 바뀌어요) */
 export const challengeCategoriesQuery = () =>
   queryOptions({ queryKey: queryKeys.challengeCategories, queryFn: ({ signal }) => fetchChallengeCategories({ signal }), staleTime: CONTENT_STALE_MS });
+/** GET /challenges/{id} — 챌린지 상세 첫머리 (챌린지 정보 + 최근 인증) */
+export const challengeDetailQuery = (id: string) =>
+  queryOptions({ queryKey: queryKeys.challengeDetail(id), queryFn: ({ signal }) => fetchChallengeDetail(id, { signal }) });
+/**
+ * 챌린지 순위는 인증이 하루 한 번이라 자주 안 바뀌어요: 10분 안에는 탭을 다시 열어도 받아 둔 값을 그대로 쓰고(서버를 다시 부르지 않아요),
+ * 30분 동안 캐시에 남겨요. 내가 참여하면 challengesAll 무효화로 다음에 열 때 새로 받아요.
+ */
+const RANKING_STALE_MS = 10 * 60_000;
+const RANKING_GC_MS = 30 * 60_000;
+/** GET /challenges/{id}/ranking — 상세 › 순위 탭 */
+export const challengeRankingQuery = (id: string) =>
+  queryOptions({ queryKey: queryKeys.challengeRanking(id), queryFn: ({ signal }) => fetchChallengeRanking(id, { signal }), staleTime: RANKING_STALE_MS, gcTime: RANKING_GC_MS });
 /** 마이 › 찜한 챌린지 */
 export const savedChallengesQuery = () => queryOptions({ queryKey: queryKeys.savedChallenges, queryFn: ({ signal }) => fetchSavedChallenges({ signal }) });
 /** 마이 › 내 표현함 (첫 쪽 100개 — 찾기 · 나온 곳 거르기를 서버로 옮기면 쪽 넘기기로 바꿔요) */

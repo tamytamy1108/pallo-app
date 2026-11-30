@@ -1,11 +1,11 @@
 /**
  * 라운지 '챌린지' 탭 데이터 (api/challenges.ts). 섹션 나누기 · 정렬 · 숫자는 서버가 정해서, 여기서는 받은 그대로 넘겨요.
  * 칩 '전체' · '참여 중' 은 같은 응답을 나눠 보여 주는 것이라 다시 받지 않아요 — 분류 칩만 category 를 바꿔 새로 받아요.
- * 참여 · 찜 뒤에는 챌린지 목록(모든 분류) · 마이 › 찜한 챌린지 · 마이 탭 개수를 다시 받아요.
+ * 참여 · 찜 뒤에는 챌린지 목록(모든 분류) · 상세 · 마이 › 찜한 챌린지 · 마이 탭 개수를 다시 받아요(찜 하트는 라운지 · 상세 캐시를 바로 고쳐요).
  */
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
-import { joinChallenge, setChallengeSaved, type ChallengeLounge, type ChallengeSummary } from './challenges';
+import { joinChallenge, setChallengeSaved, type ChallengeDetailScreen, type ChallengeLounge, type ChallengeSummary } from './challenges';
 import { challengeCategoriesQuery, challengeLoungeQuery, queryKeys } from './queries';
 
 /** category: 분류 코드 (CHALLENGE_CATEGORY 마스터데이터) · null 이면 전 분류 */
@@ -50,8 +50,13 @@ export function useSetChallengeSaved() {
   return useMutation({
     mutationFn: ({ id, on }: { id: string; on: boolean }) => setChallengeSaved(id, on),
     onMutate: async ({ id, on }) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.challengeLoungeAll });
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: queryKeys.challengeLoungeAll }),
+        queryClient.cancelQueries({ queryKey: queryKeys.challengeDetail(id) }),
+      ]);
       patchCachedCard(queryClient, id, (c) => ({ ...c, saved: on }));
+      // 상세 화면의 하트도 같은 값으로
+      queryClient.setQueryData<ChallengeDetailScreen>(queryKeys.challengeDetail(id), (old) => (old ? { ...old, challenge: { ...old.challenge, saved: on } } : old));
     },
     onError: () => queryClient.invalidateQueries({ queryKey: queryKeys.challengesAll }),
     onSuccess: () =>

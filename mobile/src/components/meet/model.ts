@@ -29,9 +29,12 @@ import {
   type Region,
   ALL_REGIONS,
   CLUB_MEMBERS,
+  capFull,
+  catKey,
 } from '@/data/meet';
 import { branchMatches } from '@/components/lounge/branch-select';
 import { areaLine } from './area';
+import type { IconName } from './icons';
 import type { Me, Role, StudyLang } from '@/state/me';
 
 import { clubLive, findClub, findMeet, myClubRoles } from './club-roles';
@@ -68,12 +71,26 @@ export function useMyClubRoles(myName: string) {
  * 호스트 · 참여 확정(호스트 승인)된 사람 · 스텝만 see. 그 밖엔(신청만 한 사람 포함) 시 · 구 · 가까운 역만 (area).
  * 백엔드도 같은 규칙: 승인 전엔 placeName · placeAddress · 좌표가 null, area 만 와요.
  */
-export const meetPlace = (m: Meet, see: boolean) => ({ see, area: areaLine(m.addr, m.reg, m.place), place: see ? m.place : areaLine(m.addr, m.reg, m.place) });
+const regText = (m: Meet) => (m.reg === ALL_REGIONS ? '' : m.reg);
+/** 서버 번개는 서버가 정한 대략적인 위치(area) · 가게 이름(확정된 사람만 place 에 와요)을 그대로 써요 */
+export const meetPlace = (m: Meet, see: boolean) => {
+  const area = m.area ?? areaLine(m.addr, regText(m), m.place);
+  return { see, area, place: see ? m.place : area };
+};
+/** 서버 번개는 서버가 정한 관계(viewer)로, 기기 번개는 기기 상태(joined · asked)로 */
 export function useMeetSee(m: Meet, role: Role) {
-  const joined = useMeetStore((s) => !!s.joined[m.id]);
-  const asked = useMeetStore((s) => !!s.asked[m.id]);
-  return { joined, asked, see: !!m.mine || joined || role === 'manager' };
+  const joinedDev = useMeetStore((s) => !!s.joined[m.id]);
+  const askedDev = useMeetStore((s) => !!s.asked[m.id]);
+  if (m.viewer) {
+    const joined = m.viewer === 'MEMBER';
+    return { joined, asked: m.viewer === 'PENDING', see: m.viewer === 'HOST' || joined };
+  }
+  return { joined: joinedDev, asked: askedDev, see: !!m.mine || joinedDev || role === 'manager' };
 }
+/** 지금 인원 — 서버 번개는 서버 수 그대로, 기기 번개는 내가 참여했으면 하나 더 */
+export const meetCur = (m: Meet, joined: boolean) => (m.viewer ? m.cur : m.cur + (joined ? 1 : 0));
+/** 자리가 다 찼고 내가 참여 중이 아님 — 서버 번개는 서버 판정 */
+export const meetFull = (m: Meet, joined: boolean) => (m.viewer ? !!m.full : capFull(meetCur(m, joined), m.max) && !joined);
 
 /** 고른 지점의 것만 · '전 지점' 행사는 늘 (프로토타입 lgBrOk — 여러 지점이면 '가산,연신내' 처럼 쉼표로) */
 export const branchOk = (br: string, branch: string) => branchMatches(branch, br);
@@ -85,24 +102,43 @@ export const isOpenMeet = (m: Meet) => !m.closed && !isPast(m);
 export function regionCounts(meets: Meet[], clubs: Club[], branch: string) {
   const c = Object.fromEntries(REGIONS.map(([r]) => [r, [0, 0]])) as Record<Region, [number, number]>;
   meets.forEach((m) => {
-    if (branchOk(m.br, branch) && c[m.reg] && isOpenMeet(m)) c[m.reg][0]++;
+    if (m.reg !== ALL_REGIONS && branchOk(m.br, branch) && isOpenMeet(m)) c[m.reg][0]++;
   });
   clubs.forEach((k) => {
     // 지역 '전체' 동아리는 지역별 숫자에 세지 않아요
     if (k.reg === ALL_REGIONS) return;
-    if (branchOk(k.br, branch) && c[k.reg] && !k.wait) c[k.reg][1]++;
+    if (branchOk(k.br, branch) && !k.wait) c[k.reg][1]++;
   });
   return c;
 }
 
-export const clubCat = (c: Club) => CLUB_CATS.find((k) => k[0] === c.cc);
-/** 최근 대화 · 최근 30일 가입 · 새로 생긴 (프로토타입 lgClubX) */
+/** 서버 동아리 카테고리(CLUB_CATEGORY code) 아이콘 — 모르는 code 는 grid */
+const SERVER_CAT_ICON: Record<string, IconName> = { SPORTS: 'run', STUDY_LANGUAGE: 'cmt', TRAVEL_OUTDOOR: 'map', HOBBY_CRAFT: 'pen', MUSIC_PERFORMANCE: 'film', CULTURE: 'book', ETC: 'grid' };
+/** 카테고리 아이콘 (예시 카테고리 · 서버 code 둘 다) */
+export const catIcon = (code: string): IconName => (CLUB_CATS.find((k) => k[0] === code)?.[2] as IconName | undefined) ?? SERVER_CAT_ICON[code] ?? 'grid';
+/** [code, 이름, 아이콘] — 서버 동아리는 서버가 준 이름 */
+export const clubCat = (c: Club): readonly [string, string, IconName] | undefined => {
+  const k = CLUB_CATS.find((x) => x[0] === c.cc);
+  if (k) return [k[0], k[1], k[2] as IconName];
+  return c.catLabel ? [c.cc, c.catLabel, catIcon(c.cc)] : undefined;
+};
+/** '방금 대화' · '3시간 전 대화' · '어제 대화' · '5일 전 대화' (서버 동아리 게시판 마지막 글) */
+const actOf = (iso: string) => {
+  const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 6e4));
+  if (min < 10) return '방금 대화';
+  if (min < 60) return `${min}분 전 대화`;
+  if (min < 24 * 60) return `${Math.round(min / 60)}시간 전 대화`;
+  const d = Math.round(min / (24 * 60));
+  return d === 1 ? '어제 대화' : `${d}일 전 대화`;
+};
+/** 최근 대화 · 최근 30일 가입 · 새로 생긴 (프로토타입 lgClubX) — 서버 동아리는 서버 값 (최근 30일 가입 수는 아직 없어요 → 0) */
 export const clubX = (c: Club) => {
+  if (c.viewer) return { act: c.lastPostAt ? actOf(c.lastPostAt) : '', j30: 0, fresh: !!c.fresh };
   const h = hashId(c.id);
   return { act: c.mine ? 'NEW' : CLUB_ACT[h % 6], j30: c.mine ? 0 : 1 + (h % 5), fresh: !!(c.mine || c.wait) };
 };
-/** '영어로 이야기해요' · 언어 무관이면 '어떤 언어든 함께해요' */
-export const clubLangLine = (c: Club) => (c.lang === '무관' || c.lang === '언어 무관' ? '어떤 언어든 함께해요' : `${c.lang}로 이야기해요`);
+/** '영어로 이야기해요' · 언어 무관이면 '어떤 언어든 함께해요' · 모르면(서버 동아리) 빈 글자 */
+export const clubLangLine = (c: Club) => (!c.lang ? '' : c.lang === '무관' || c.lang === '언어 무관' ? '어떤 언어든 함께해요' : `${c.lang}로 이야기해요`);
 /** '최대 12명' · '인원 무관' */
 export const clubCapLine = (c: Club) => (c.max > 0 ? `최대 ${c.max}명` : '인원 무관');
 export const clubDesc = (c: Club) => c.intro || c.memo || DESC[c.id] || `${c.when}에 모여 ${clubLangLine(c)}. 처음 와도 편하게 섞일 수 있어요.`;
@@ -216,7 +252,7 @@ export function clubSessions(c: Club, att: Record<string, boolean>, max = 4, spa
     if (!c.days.includes(d.getDay())) continue;
     const cap = Math.min(c.max || 8, 8);
     const base = out.length === 1 && h % 3 === 0 ? cap : out.length === 3 ? 1 + (h % 2) : 2 + ((h + k) % (cap - 2));
-    const th = (SESSION_THEME[c.cc] || SESSION_THEME.study)[out.length % 4];
+    const th = (SESSION_THEME[catKey(c)] || SESSION_THEME.study)[out.length % 4];
     const id = `${c.id}@${d.getMonth() + 1}-${d.getDate()}`;
     const me = !!att[id];
     out.push({ id, k, label: `${d.getMonth() + 1}.${d.getDate()}(${WEEK[d.getDay()]}) ${tm}`, cap, cur: base + (me ? 1 : 0), me, day: d.getDate(), mon: d.getMonth() + 1, no: 13 + (h % 40) + out.length, wd: WEEK[d.getDay()], tm, th });
@@ -247,7 +283,7 @@ export function clubContent(c: Club) {
   const E = CLUB_EXPR[c.lang] || CLUB_EXPR[c.langs?.[0] ?? ''] || CLUB_EXPR['영어'];
   const V: Record<string, string> = { D: c.when, T: m?.thing || c.name, S: m?.spot2 || clubSpot(c)[0], L: c.lang, BR: c.br, N: c.name, E1: E[0], E2: E[1], E3: E[2], E4: E[3], E5: E[4], An: who.A[0], Bn: who.B[0], Cn: who.C[0], Dn: who.D[0], Hn: hn };
   const fill = (t: string) => t.replace(/\{(\w+)\}/g, (all, k: string) => V[k] ?? all);
-  const R = CLUB_CONTENT[c.cc] || CLUB_CONTENT.study;
+  const R = CLUB_CONTENT[catKey(c)] || CLUB_CONTENT.study;
   const posts = R.posts.map(([k, w, ti, bd, t, lk, cm]): ClubPost => [k, w, fill(ti), fill(bd), t, lk, cm.map(([cw, ct]) => [cw, fill(ct)])]);
   const album = R.album.map(([k, cap]): [AlbumArt, string] => [k, fill(cap)]);
   return { posts, album, chat: R.chat, name: (k: string) => who[k][0], color: (k: string) => who[k][1], fill };

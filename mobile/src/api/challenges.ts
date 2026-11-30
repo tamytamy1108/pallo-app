@@ -3,13 +3,36 @@
  * 핫 · 진행 중 · 참여 중 · 곧 시작과 오늘 남은 인증 수를 한 번에 받아요. 나누기 · 정렬 · 숫자(D-day · 오늘 인증 수)는 서버가 해요.
  * 분류 칩은 `GET /challenges/categories` — 마스터데이터(CHALLENGE_CATEGORY) 하나에서만 와요(앱이 분류 목록을 따로 들지 않아요).
  * 참여는 `POST /challenges/{id}/members`(누구나=바로 참여 · 승인제=승인 대기), 찜은 `PUT · DELETE /challenges/{id}/save`.
- * 챌린지는 지점에 묶이지 않아서 지점 값은 보내지 않아요. 개설 · 인증 API 는 v2 에 아직 없어요.
+ * 상세 화면은 `GET /challenges/{id}`(챌린지 정보 + 최근 인증 BFF), 인증 탭은 `GET /challenges/{id}/verifications`(쪽 단위),
+ * 순위 탭은 `GET /challenges/{id}/ranking` — 두 탭은 열 때 받아요.
+ * 오늘 인증은 `POST /challenges/{id}/verifications` — 사진은 먼저 `POST /uploads/images/challenge-verification-photo` 로 올려요.
+ * 챌린지는 지점에 묶이지 않아서 지점 값은 보내지 않아요. 개설 · 인증 좋아요 · 댓글 API 는 v2 에 아직 없어요.
  *
  * 가짜 서버는 예시 챌린지(data/challenge CHALLENGES)와 화면 상태(참여 · 오늘 체크)로 같은 모양을 만들어요.
  */
-import { chCat, CHALLENGES, findChallenge, getChallengeState, isJoined, isPre, toggleJoin, toggleSaved, type Challenge } from '@/data/challenge';
+import {
+  chCat,
+  CHALLENGES,
+  checkinLikes,
+  checkinReplies,
+  dayOf,
+  feedOf,
+  findChallenge,
+  getChallengeState,
+  isJoined,
+  isPre,
+  rankingOf,
+  toggleJoin,
+  toggleSaved,
+  addCheckin,
+  type Challenge,
+} from '@/data/challenge';
+import { getMe } from '@/state/me';
+
+import { Platform } from 'react-native';
 
 import { http } from './client';
+import { ApiError } from './errors';
 import { apiConfig } from './config';
 import { mock } from './mock';
 
@@ -153,4 +176,247 @@ export function setChallengeSaved(id: string, on: boolean): Promise<void> {
     });
   const path = `/challenges/${encodeURIComponent(id)}/save`;
   return on ? http.put<void>(path) : http.delete<void>(path);
+}
+
+// ---- 상세 화면 ----
+
+export type ChallengeVerifyMethod = 'TEXT_ONLY' | 'PHOTO_REQUIRED';
+export type ChallengeJoinMode = 'OPEN' | 'APPROVAL';
+
+/** 정식 참여자의 내 진행 (참여 전 · 승인 대기면 null) */
+export type ChallengeMyProgress = {
+  verifiedDays: number;
+  totalDays: number;
+  /** 연속 인증 일수 */
+  streak: number;
+  /** 오늘이 몇째 날인지 (시작 전 0) */
+  dayNumber: number;
+  verifiedToday: boolean;
+};
+
+/** 챌린지 정보 — 백엔드 MobileChallengeDetailResponse 그대로 */
+export type ChallengeDetail = {
+  id: string;
+  title: string;
+  category: string;
+  categoryLabel: string;
+  tagline: string | null;
+  description: string | null;
+  imagePath: string | null;
+  thumbnailPath: string | null;
+  startDate: string;
+  endDate: string;
+  totalDays: number;
+  dDay: number | null;
+  progress: ChallengeProgress;
+  verifyCycle: ChallengeVerifyCycle;
+  verifyMethod: ChallengeVerifyMethod;
+  joinMode: ChallengeJoinMode;
+  participantCount: number;
+  maxParticipants: number | null;
+  todayVerifiedCount: number;
+  commentsAllowed: boolean;
+  targetAudience: string | null;
+  participationCondition: string | null;
+  guideText: string | null;
+  /** 개설 상태 — ACTIVE 만 모두에게 보여요(그 밖은 호스트만) */
+  status: string;
+  hostCode: string;
+  hostName: string;
+  hostAvatarPath: string | null;
+  viewerRole: ChallengeViewerRole;
+  myProgress: ChallengeMyProgress | null;
+  rejectionReason: string | null;
+  statusReason: string | null;
+  viewerCode: string;
+  saved: boolean;
+};
+
+/** 인증 글 하나 — 백엔드 MobileChallengeVerificationPostResponse 그대로 */
+export type ChallengeVerificationPost = {
+  id: number;
+  /** 몇째 날 인증인지 */
+  day: number;
+  content: string;
+  imagePaths: string[];
+  thumbnailPaths: string[];
+  authorCode: string;
+  authorName: string;
+  authorAvatarPath: string | null;
+  likeCount: number;
+  viewerLiked: boolean;
+  commentCount: number;
+  viewerCanManage: boolean;
+  /** ISO 시각 */
+  createdAt: string;
+};
+
+/** 상세 화면 첫머리 (BFF) — 챌린지 정보 + 홈 탭 최근 인증 2개 */
+export type ChallengeDetailScreen = { challenge: ChallengeDetail; recentVerifications: ChallengeVerificationPost[] };
+
+/** 순위 한 줄 */
+export type ChallengeRankEntry = {
+  /** 1부터 (같은 일수여도 순서대로 다른 번호) */
+  rank: number;
+  memberCode: string;
+  memberName: string;
+  avatarPath: string | null;
+  verifiedDays: number;
+  host: boolean;
+  me: boolean;
+};
+
+/** 순위 탭 — 인증 일수 많은 순 · 같으면 그 수에 먼저 닿은 순. top = 앞쪽 10명, me = 내가 정식 참여자면 내 줄 */
+export type ChallengeRanking = { memberCount: number; top: ChallengeRankEntry[]; me: ChallengeRankEntry | null };
+
+/** 인증 탭 한 쪽 크기 — 이보다 짧게 오면 마지막 쪽 */
+export const CHALLENGE_FEED_PAGE_SIZE = 20;
+
+// 가짜 서버: 예시 챌린지 · 예시 인증 · 예시 순위로 같은 모양
+
+function mockDetail(p: Challenge): ChallengeDetail {
+  const s = getChallengeState();
+  const c = mockSummary(p);
+  const pre = c.progress === 'UPCOMING';
+  const member = c.viewerRole === 'HOST' || c.viewerRole === 'MEMBER';
+  const total = p.dur || p.of || 7;
+  const done = pre ? 0 : dayOf(p, s);
+  return {
+    id: c.id,
+    title: c.title,
+    category: c.category,
+    categoryLabel: c.categoryLabel,
+    tagline: null,
+    description: p.guide ?? null,
+    imagePath: c.imagePath,
+    thumbnailPath: c.thumbnailPath,
+    startDate: c.startDate,
+    endDate: c.endDate,
+    totalDays: total,
+    dDay: c.dDay,
+    progress: c.progress,
+    verifyCycle: c.verifyCycle,
+    verifyMethod: p.way === 'photo' ? 'PHOTO_REQUIRED' : 'TEXT_ONLY',
+    joinMode: 'OPEN',
+    participantCount: c.participantCount,
+    maxParticipants: null,
+    todayVerifiedCount: c.todayVerifiedCount,
+    commentsAllowed: true,
+    targetAudience: null,
+    participationCondition: null,
+    guideText: null,
+    status: 'ACTIVE',
+    hostCode: p.host,
+    hostName: p.host,
+    hostAvatarPath: null,
+    viewerRole: c.viewerRole,
+    myProgress: member ? { verifiedDays: done, totalDays: total, streak: done, dayNumber: pre ? 0 : p.day + 1, verifiedToday: c.verifiedToday } : null,
+    rejectionReason: null,
+    statusReason: null,
+    viewerCode: getMe().name,
+    saved: c.saved,
+  };
+}
+
+const MOCK_AGO_MIN = [10, 32, 60, 120, 300];
+
+function mockPosts(p: Challenge): ChallengeVerificationPost[] {
+  const s = getChallengeState();
+  const now = Date.now();
+  return feedOf(p, s).map((q, i) => ({
+    id: i + 1,
+    day: Math.max(1, p.day + 1),
+    content: q.x,
+    imagePaths: (q.photos ?? []).map((ph) => ph.uri),
+    thumbnailPaths: (q.photos ?? []).map((ph) => ph.uri),
+    authorCode: q.n,
+    authorName: q.n,
+    authorAvatarPath: null,
+    likeCount: checkinLikes(q, s),
+    viewerLiked: !!s.liked[q.key],
+    commentCount: checkinReplies(q, s).length,
+    viewerCanManage: !!q.me,
+    createdAt: new Date(now - (q.me ? 0 : (MOCK_AGO_MIN[i] ?? 600)) * 60_000).toISOString(),
+  }));
+}
+
+function mockRanking(p: Challenge): ChallengeRanking {
+  const s = getChallengeState();
+  const rows = rankingOf(p, s).map(
+    (r, i): ChallengeRankEntry => ({ rank: i + 1, memberCode: r.n, memberName: r.n, avatarPath: null, verifiedDays: r.d, host: r.n === p.host, me: !!r.me }),
+  );
+  return { memberCount: rows.length, top: rows.slice(0, 10), me: rows.find((r) => r.me) ?? null };
+}
+
+/** 가짜 서버에서 예시 챌린지를 찾아요 — 없으면 서버처럼 404 */
+function mockFind(id: string): Challenge {
+  const p = findChallenge(getChallengeState(), id);
+  if (!p) throw new ApiError({ kind: 'client', status: 404, code: 'not_found', message: '챌린지를 찾을 수 없어요' });
+  return p;
+}
+
+const challengePath = (id: string) => `/challenges/${encodeURIComponent(id)}`;
+
+/** GET /challenges/{id} — 상세 화면 첫머리. 비활성(승인 대기 · 반려 · 중지 · 종료)은 호스트만, 아니면 404 */
+export function fetchChallengeDetail(id: string, { signal }: Opts = {}): Promise<ChallengeDetailScreen> {
+  if (apiConfig.useMock)
+    return mock('challengeDetail', (): ChallengeDetailScreen => {
+      const p = mockFind(id);
+      return { challenge: mockDetail(p), recentVerifications: mockPosts(p).slice(0, 2) };
+    });
+  return http.get(challengePath(id), { signal });
+}
+
+/** GET /challenges/{id}/verifications?page=&size= — 인증 탭, 최신순 · page 는 1부터 */
+export function fetchChallengeVerifications(id: string, page: number, { signal }: Opts = {}): Promise<ChallengeVerificationPost[]> {
+  if (apiConfig.useMock)
+    return mock('challengeVerifications', () => mockPosts(mockFind(id)).slice((page - 1) * CHALLENGE_FEED_PAGE_SIZE, page * CHALLENGE_FEED_PAGE_SIZE));
+  return http.get(`${challengePath(id)}/verifications`, { query: { page, size: CHALLENGE_FEED_PAGE_SIZE }, signal });
+}
+
+/** GET /challenges/{id}/ranking — 순위 탭 */
+export function fetchChallengeRanking(id: string, { signal }: Opts = {}): Promise<ChallengeRanking> {
+  if (apiConfig.useMock) return mock('challengeRanking', () => mockRanking(mockFind(id)));
+  return http.get(`${challengePath(id)}/ranking`, { signal });
+}
+
+// ---- 오늘 인증 올리기 ----
+
+/** 인증 한 번에 올릴 수 있는 사진 수 (서버 MobileChallengeVerificationCreateRequest 최대 3장) */
+export const CHALLENGE_VERIFY_MAX_PHOTOS = 3;
+/** 인증 글 최대 길이 (서버 500자) */
+export const CHALLENGE_VERIFY_MAX_LEN = 500;
+
+/**
+ * POST /uploads/images/challenge-verification-photo — 고른 사진(기기 uri) 한 장을 올리고 서버 path 를 돌려줘요.
+ * 폰은 { uri, name, type } 를 그대로 FormData 에 넣고, 웹은 uri(blob:) 를 Blob 으로 읽어 넣어요. 가짜 서버는 uri 를 그대로 돌려줘요.
+ */
+export async function uploadChallengePhoto(uri: string): Promise<string> {
+  if (apiConfig.useMock) return mock('uploadChallengePhoto', () => uri);
+  const form = new FormData();
+  if (Platform.OS === 'web') {
+    const blob = await (await fetch(uri)).blob();
+    form.append('file', blob, `verify.${blob.type === 'image/png' ? 'png' : 'jpg'}`);
+  } else {
+    const png = uri.toLowerCase().endsWith('.png');
+    // RN FormData 는 파일을 { uri, name, type } 로 받아요 (DOM 타입에는 없는 모양이라 넓혀 넣어요)
+    form.append('file', { uri, name: png ? 'verify.png' : 'verify.jpg', type: png ? 'image/png' : 'image/jpeg' } as unknown as Blob);
+  }
+  const res = await http.post<{ path: string }>('/uploads/images/challenge-verification-photo', form);
+  return res.path;
+}
+
+/**
+ * POST /challenges/{id}/verifications — 오늘 인증. 정식 참여자만(403) · 진행 중에만 · 하루 한 번(409) ·
+ * 사진 인증 챌린지는 사진 1장 이상(400). 만든 인증 글을 돌려줘요.
+ */
+export function createChallengeVerification(id: string, body: { content: string | null; imagePaths: string[] }): Promise<ChallengeVerificationPost> {
+  if (apiConfig.useMock)
+    return mock('challengeVerify', (): ChallengeVerificationPost => {
+      const p = mockFind(id);
+      if (getChallengeState().checked[id]) throw new ApiError({ kind: 'client', status: 409, code: 'already_verified', message: '오늘은 이미 인증했어요' });
+      addCheckin(p, { x: body.content || '오늘 인증!', photos: body.imagePaths.map((uri) => ({ uri, ratio: 1 })) });
+      return mockPosts(p)[0];
+    });
+  return http.post(`${challengePath(id)}/verifications`, body);
 }

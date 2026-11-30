@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -21,13 +22,19 @@ import { CapBar, IconLine, LgBtn, SUB } from './parts';
 /*
  * 라운지 챌린지 탭 — 서버 카드 (api/challenges ChallengeSummary). 모양은 목업 카드(cards.tsx DailyCard · HotBox)와 같고,
  * 숫자 · 상태(D-day · 오늘 인증 수 · 참여 여부 · 오늘 인증했는지)는 서버 값을 그대로 그려요.
- * 참여하기 · 도전 신청 · 찜(하트)은 서버로 보내요 (api/use-challenge-lounge). 인증 · 자세히 보기 · 신청 취소는 아직 v2 화면이 없어서
- * 눌러도 '준비 중' 알림만 띄워요.
+ * 참여하기 · 도전 신청 · 찜(하트)은 서버로 보내요 (api/use-challenge-lounge). 그림 · 핫 줄 · 승인 대기 · 신청 완료를 누르면 상세(/challenge/[id])로.
+ * 인증 올리기는 아직 v2 API 가 없어서 '준비 중' 알림만 띄워요.
  */
 
-const notYet = () => {
+/** 오늘 인증: 상세를 열고 인증 시트부터 (?write=1) */
+const verifyToday = (id: string) => {
   sfx('tap');
-  showToast('챌린지 인증 · 자세히 보기는 곧 열려요');
+  router.push({ pathname: '/challenge/[id]', params: { id, write: '1' } });
+};
+
+const openDetail = (id: string) => {
+  sfx('tap');
+  router.push({ pathname: '/challenge/[id]', params: { id } });
 };
 
 /** 찜 하트 — 누르자마자 바뀌고 서버로 보내요. 비회원은 체험 안내로 */
@@ -60,9 +67,9 @@ function ServerSaveHeart({ c }: { c: ChallengeSummary }) {
   );
 }
 
-const CYCLE: Record<ChallengeVerifyCycle, string> = { DAILY: '매일', THREE_PER_WEEK: '주 3회', WEEKLY: '주 1회' };
+export const CYCLE: Record<ChallengeVerifyCycle, string> = { DAILY: '매일', THREE_PER_WEEK: '주 3회', WEEKLY: '주 1회' };
 /** '2026-12-01' → '12.1' */
-const md = (ymd: string) => ymd.slice(5).split('-').map(Number).join('.');
+export const md = (ymd: string) => ymd.slice(5).split('-').map(Number).join('.');
 
 export const isJoinedRole = (c: ChallengeSummary) => c.viewerRole === 'HOST' || c.viewerRole === 'MEMBER';
 
@@ -70,8 +77,10 @@ export const isJoinedRole = (c: ChallengeSummary) => c.viewerRole === 'HOST' || 
 const statusText = (c: ChallengeSummary) =>
   c.progress === 'UPCOMING' ? `${md(c.startDate)} 시작 · D-${c.dDay ?? 0}` : c.dDay ? `${c.dDay}일 남음` : '오늘 마감';
 
-/** 카드 · 순위 줄 왼쪽 칸: 대표 그림, 없으면 분류 이름 */
-function Thumb({ c, size, style }: { c: ChallengeSummary; size: number; style?: object }) {
+type ThumbOf = Pick<ChallengeSummary, 'title' | 'categoryLabel' | 'imagePath' | 'thumbnailPath'>;
+
+/** 카드 · 순위 줄 · 상세 진행 카드 왼쪽 칸: 대표 그림, 없으면 분류 이름 */
+export function Thumb({ c, size, style }: { c: ThumbOf; size: number; style?: object }) {
   const src = c.thumbnailPath ?? c.imagePath;
   return (
     <View style={[styles.thumb, { width: size }, style]}>
@@ -103,17 +112,17 @@ export function LoungeChallengeCard({ c }: { c: ChallengeSummary }) {
 
   // 버튼 하나: 참여하기 / 도전 신청 · 승인 대기 · 신청 완료 · 오늘 인증 / 인증 완료
   let btn: ReactNode;
-  if (c.viewerRole === 'PENDING') btn = <LgBtn label="승인 대기" tone="done" onPress={notYet} />;
+  if (c.viewerRole === 'PENDING') btn = <LgBtn label="승인 대기" tone="done" onPress={() => openDetail(c.id)} />;
   else if (!joined) btn = <LgBtn label={pre ? '도전 신청' : '참여하기'} tone="purple" off={join.isPending} onPress={onJoin} />;
-  else if (pre) btn = <LgBtn label="신청 완료" tone="done" onPress={notYet} />;
-  else btn = <LgBtn label={c.verifiedToday ? '인증 완료' : '오늘 인증'} tone={c.verifiedToday ? 'done' : 'yellow'} onPress={notYet} />;
+  else if (pre) btn = <LgBtn label="신청 완료" tone="done" onPress={() => openDetail(c.id)} />;
+  else btn = <LgBtn label={c.verifiedToday ? '인증 완료' : '오늘 인증'} tone={c.verifiedToday ? 'done' : 'yellow'} onPress={() => (c.verifiedToday ? openDetail(c.id) : verifyToday(c.id))} />;
 
   return (
     <View>
       <View pointerEvents="none" style={[styles.shadow, { borderRadius: 18 }]} />
       <View style={[styles.shell, { borderRadius: 18 }]}>
         <View style={styles.row}>
-          <Pressable onPress={notYet} accessibilityRole="button" accessibilityLabel={`${c.title} 자세히 보기`} style={styles.pst}>
+          <Pressable onPress={() => openDetail(c.id)} accessibilityRole="button" accessibilityLabel={`${c.title} 자세히 보기`} style={styles.pst}>
             <Thumb c={c} size={96} style={StyleSheet.absoluteFill} />
           </Pressable>
           <View style={styles.pcb}>
@@ -169,7 +178,7 @@ export function LoungeHotBox({ list }: { list: ChallengeSummary[] }) {
         {list.slice(0, 3).map((c, i) => (
           <Pressable
             key={c.id}
-            onPress={notYet}
+            onPress={() => openDetail(c.id)}
             accessibilityRole="button"
             accessibilityLabel={`${i + 1}위 ${c.title}`}
             style={({ pressed }) => [styles.hr, i > 0 && styles.hrLine, pressed && styles.pressed]}>
