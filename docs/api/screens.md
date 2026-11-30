@@ -19,12 +19,12 @@
 | 표현함 | 2 | 2 | 0 | 4 |
 | 라운지 피드 | 10 | 3 | 8 | 21 |
 | 스토리 | 0 | 0 | 15 | 15 |
-| 번개 | 10 | 3 | 8 | 21 |
-| 동아리 | 7 | 13 | 12 | 32 |
+| 번개 | 12 | 3 | 6 | 21 |
+| 동아리 | 8 | 13 | 12 | 33 |
 | 여행 · 해외살이 | 0 | 0 | 14 | 14 |
 | 신고 · 차단 | 2 | 0 | 2 | 4 |
-| 챌린지 | 15 | 5 | 7 | 27 |
-| 이벤트 | 5 | 2 | 15 | 22 |
+| 챌린지 | 19 | 2 | 6 | 27 |
+| 이벤트 | 6 | 2 | 15 | 23 |
 | 마이 | 5 | 1 | 8 | 14 |
 | 프로필 · 팔로우 | 0 | 1 | 5 | 6 |
 | 랭킹 · 배지 | 2 | 1 | 2 | 5 |
@@ -33,7 +33,7 @@
 | 프로 노트 | 3 | 0 | 7 | 10 |
 | 설정 · 지원 | 4 | 1 | 7 | 12 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **112** | **47** | **163** | **322** |
+| **합계** | **120** | **44** | **160** | **324** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -692,22 +692,22 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 챌린지 상세 (일상) — `app/challenge/[id].tsx` → `components/challenge/daily-detail.tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 진행 카드 · 홈 탭(가이드 · 기간 · 주기 · 방법 · 호스트 · 멤버 · 내 인증 7일 · 최근 인증) | GET /challenges/{id} | change | findChallenge · dayOf · weekOf · feedOf |
+| 진행 카드 · 홈 탭(가이드 · 기간 · 주기 · 방법 · 호스트 · 멤버 · 내 인증 7일 · 최근 인증 2개) | GET /app/api/v2/challenges/{id} (BFF {challenge, recentVerifications} · 2026-11-28) | existing | api/use-challenge-detail.ts (가짜 서버 = findChallenge · dayOf · weekOf · feedOf) |
 | [참여하기] / [도전 신청하기] → 응원 시트 | POST /challenges/{id}/members | existing | toggleJoin |
 | [찜] | PUT · DELETE /challenges/{id}/save (v2) | existing | api/challenges.ts setChallengeSaved |
-| 인증 탭 피드 | GET /challenges/{id}/verifications?page= | change (aspectRatio) | feedOf |
+| 인증 탭 피드 (20개씩 · 짧게 오면 마지막 쪽) | GET /app/api/v2/challenges/{id}/verifications?page=&size= | existing | api/use-challenge-detail.ts (가짜 서버 = feedOf) |
 | 인증 좋아요 | POST · DELETE /challenges/{id}/verifications/{postId}/likes | existing | toggleLiked |
 | 답글 창 보기 · 달기 | GET · POST /challenges/{id}/verifications/{postId}/comments | existing | checkinReplies · addCheckinReply |
 | 답글 고치기 · 지우기 · 좋아요 | PUT · DELETE …/comments/{commentId} · POST …/comments/{commentId}/like | existing | (앱 시트는 아직 보내기만) |
-| 순위 탭 (내 순위 카드 · 시상대 · 4~10위 · 10위 밖 내 줄) | GET /challenges/{id}/ranking | new | rankingOf |
+| 순위 탭 (내 순위 카드 · 시상대 · 4~10위 · 10위 밖 내 줄) | GET /app/api/v2/challenges/{id}/ranking ({memberCount, top 10, me}) | existing | api/use-challenge-detail.ts (가짜 서버 = rankingOf) |
 | 다른 멤버 인증 길게 눌러 신고 · 차단 | (공통 신고 · 차단 API — 다른 도메인) | — | components/common/report-sheet.tsx |
 | [공유] | (API 없음 — 링크 복사) | — | — |
 
 ### 오늘 인증 시트 — `components/challenge/check-sheet.tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 사진 올리기 (앨범 · 촬영, 최대 10장) | POST /uploads/images/challenge-verification-photo | existing (다른 조각) | expo-image-picker uri |
-| 인증하기 (하루 1번 · 사진 방식은 1장 이상) | POST /challenges/{id}/verifications | change (최대 3장 → 10장 · aspectRatio) | addCheckin |
+| 사진 올리기 (앨범 · 촬영, 최대 3장 — 서버와 같게 · CHALLENGE_VERIFY_MAX_PHOTOS) | POST /uploads/images/challenge-verification-photo | existing (다른 조각) | expo-image-picker uri |
+| 인증하기 (하루 1번 · 사진 방식은 1장 이상 · 글 500자) | POST /app/api/v2/challenges/{id}/verifications | existing | api/use-challenge-detail.ts (가짜 서버 = addCheckin) |
 
 ### 응원 시트 — `components/challenge/cheer-sheet.tsx`
 서버 호출 없음 (참여 직후 축하 화면). 백엔드의 '응원 한마디'(`/challenges/{id}/cheers`)는 지금 앱 화면에 없어요.

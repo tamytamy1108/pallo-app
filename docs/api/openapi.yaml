@@ -1640,22 +1640,20 @@ paths:
         - 홈 탭 '내 인증 7일': week (오늘이 맨 끝). 서버가 계산.
 
         - 아래 고정 버튼: viewerRole + progress + myProgress.verifiedToday 로 [참여하기] · [도전 신청하기](UPCOMING) · [오늘 인증하기] · '오늘 인증 완료' · 시작 전 호스트는 [멤버 초대].
-      x-status: change
-      x-backend: MobileChallengeController GET /challenges/{id} →
-        MobileChallengeDetailResponse
-      x-gap: >
-        listChallenges 카드 항목과 같은 것 추가 (kind · hostBranchName · isOfficial ·
-        posterWords · schedule · requiredCount · memberPreview · likeCount ·
-        entryCount · expression · viewerSaved)
 
-        + week(최근 7일 인증 여부) + recentVerifications(홈 탭 '최근 인증' 3개). 비참여자도 볼 수 있게(지금은 활성 챌린지면 가능 — 그대로).
+        v2 BFF (2026-11-28): 한 번에 { challenge, recentVerifications } — challenge 는 백엔드 MobileChallengeDetailResponse 그대로(찜 여부 saved 추가),
+        recentVerifications 는 홈 탭 '최근 인증' (인증 피드 첫 쪽 앞 2개 · 최신순). 인증 피드 · 순위는 탭을 열 때 따로 받아요.
+        비활성(승인 대기 · 반려 · 중지 · 종료)은 호스트 본인만 (아니면 404). v1 GET /app/api/v1/challenges/{id} 는 지웠어요.
+      x-status: existing
+      x-backend: "MobileChallengeDetailV2Controller GET /app/api/v2/challenges/{id} →
+        MobileChallengeDetailV2Response{challenge = MobileChallengeDetailResponse, recentVerifications} (2026-11-28)"
       x-inventory: "#79"
       x-screens:
         - app/challenge/[id].tsx
         - components/challenge/daily-detail.tsx
         - components/challenge/chx-sheet.tsx
-      x-app-code: data/challenge.ts findChallenge · dayOf · weekOf · progressText ·
-        planText
+      x-app-code: api/challenges.ts fetchChallengeDetail · api/use-challenge-detail.ts
+        (가짜 서버 = data/challenge.ts findChallenge · dayOf · weekOf)
       parameters:
         - $ref: "#/components/parameters/PathId"
       responses:
@@ -1664,7 +1662,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ChallengeDetail"
+                $ref: "#/components/schemas/ChallengeDetailScreen"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -1909,14 +1907,17 @@ paths:
         화면: daily-detail.tsx '순위' 탭 — 맨 위 내 순위 카드(몇 위 · 앞사람까지 몇 번) 또는 '참여하면 순위에
         들어가요', 1~3위 시상대, 4~10위 목록(호스트 표시), 10위 밖이면 맨 아래 내 줄.
 
-        규칙: 인증 횟수(verifiedDays) 많은 순 · 같으면 내가 위 (앱 rankingOf). 서버가 계산. 시작 전(UPCOMING)이면 rows 빈 배열.
+        규칙: 정식 참여자(호스트 포함)를 인증 일수(verifiedDays) 많은 순, 같으면 그 수에 먼저 닿은 순. 같은 일수여도 순서대로 다른 번호.
+        top = 앞쪽 10명(1~3위 시상대), me = 내가 정식 참여자면 내 줄(top 안에 있어도 채움), 아니면 null. 서버가 계산.
 
-        참여 전에도 볼 수 있어야 해요 (기존 GET /members 는 정식 참여자만이라 못 써요).
-      x-status: new
+        챌린지를 볼 수 있으면 누구나 (참여 전 미리보기 포함). 인증이 잦지 않아 오래 캐시해도 돼요.
+      x-status: existing
+      x-backend: MobileChallengeRankingV2Controller GET /app/api/v2/challenges/{id}/ranking →
+        MobileChallengeRankingV2Response{memberCount, top, me} (2026-11-28)
       x-inventory: "#84"
       x-screens:
         - components/challenge/daily-detail.tsx
-      x-app-code: data/challenge.ts rankingOf · LG_RANK
+      x-app-code: api/challenges.ts fetchChallengeRanking (가짜 서버 = data/challenge.ts rankingOf)
       parameters:
         - $ref: "#/components/parameters/PathId"
       responses:
@@ -1987,11 +1988,10 @@ paths:
         차단한 멤버 글은 서버가 빼 주세요.
 
         참여 전에도 볼 수 있어요. 페이지는 1부터 (백엔드 그대로).
-      x-status: change
-      x-backend: MobileChallengeController GET
-        /challenges/{id}/verifications?page(1-base)&size →
-        List<MobileChallengeVerificationPostResponse>
-      x-gap: "응답에 aspectRatio(사진 비율: 원본 ↔ 1:1) 추가 · 차단한 멤버 글 빼기"
+      x-status: existing
+      x-backend: MobileChallengeVerificationV2Controller GET
+        /app/api/v2/challenges/{id}/verifications?page(1-base)&size(최대 50) →
+        List<MobileChallengeVerificationPostResponse> (2026-11-28 · v1 은 지움)
       x-inventory: "#83"
       x-screens:
         - components/challenge/daily-detail.tsx
@@ -2032,11 +2032,10 @@ paths:
 
         - 사진은 POST /uploads/images/challenge-verification-photo 로 먼저 올리고 path 를 순서대로.
 
-        - 정식 참여자만, 진행 중(ONGOING)만.
-      x-status: change
-      x-backend: MobileChallengeController POST /challenges/{id}/verifications
-        (MobileChallengeVerificationCreateRequest {content, imagePaths ≤3})
-      x-gap: 사진 최대 3장 → 앱은 10장(LG_IMG_MAX_N) · aspectRatio 추가
+        - 정식 참여자(호스트 포함)만 (403), 진행 중 · 활성 챌린지만 (409). 사진은 3장까지 — 앱도 3장으로 맞췄어요 (CHALLENGE_VERIFY_MAX_PHOTOS).
+      x-status: existing
+      x-backend: MobileChallengeVerificationV2Controller POST /app/api/v2/challenges/{id}/verifications
+        (MobileChallengeVerificationCreateRequest {content ≤500, imagePaths ≤3}) → 201 (2026-11-28 · v1 은 지움)
       x-inventory: "#83"
       x-screens:
         - components/challenge/check-sheet.tsx
@@ -2416,7 +2415,8 @@ paths:
       x-status: change
       x-backend: MobileClubController POST /clubs (MobileClubCreateRequest) → 201 MobileClubDetailResponse
       x-gap: |-
-        앱 폼 → 추가 필드: lang(언어) · region · branchCode(내 지점) · weekdays[] · meetTime('몇 시에 모여요?' 07:00~22:30 · 30분 간격) · joinPolicy(누구나=OPEN 바로 가입 / Lv.2 이상 · 수강생만=APPROVAL 신청)
+        (2026-11-28 백엔드에 branchCode(필수) · region(선택, 비우면 '전체') 들어감)
+        앱 폼 → 추가 필드: lang(언어) · weekdays[] · meetTime('몇 시에 모여요?' 07:00~22:30 · 30분 간격) · joinPolicy(누구나=OPEN 바로 가입 / Lv.2 이상 · 수강생만=APPROVAL 신청)
         · chatNotice('채팅방 공지 (가입하면 보여요)') · posterPaths[](여러 장).
         앱 폼에 없는 백엔드 필수값: description → 앱이 chatNotice 를 description 으로 보내거나 선택으로 바꿔 주세요(열린 질문).
         maxMembers 는 앱 '최대 인원 · 나 포함' 스테퍼 값(3~40, 기본 12) — 서버도 3~40 검증. scheduleText 는 앱이 '매주 수 · 금 20:00' 꼴로 만들어 보내요(표시용). / 만들기는 신청이에요 (2026-11): 만들면 PENDING(검토 중, 1~3일) → 관리자 웹이 승인(만든 사람이 HOST) · 거절(이유). 호스트 · 코호스트 권한은 운영 중(승인 · 안 닫힘)일 때만. 거절된 신청은 같은 내용으로 다시 보내기 · 지우기 가능 (GET /me/club-applications)
@@ -2444,6 +2444,79 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
       x-domain: lounge
+  /clubs/lounge:
+    get:
+      tags:
+        - 동아리
+      operationId: listLoungeClubs
+      summary: 라운지 동아리 목록 한 쪽 (카테고리 · 정렬 · 더보기)
+      description: >
+        화면: components/meet/club-list.tsx — 카테고리 칩 · 정렬(추천 · 멤버 많은 · 새로 생긴)을 바꾸거나 [더보기].
+        기본 상태(전체 · 추천 · 첫 쪽)는 GET /meet-lounge 의 clubs.items 를 그대로 써요.
+
+        규칙: 운영 중 동아리만. sort REC = 게시판 최근 글 순 · BIG = 멤버 많은 순 · NEW = 새로 생긴 순.
+        fresh = 만든 지 14일 안('NEW'). 지점 도입 전 동아리는 branchCode null — 지점을 고르면 안 보여요.
+        region null = '전체' (어느 지역을 골라도 보여요). page 는 1부터 (백엔드 PageResponse 그대로 — 새 목록 약속 cursor 와 달라요).
+      x-status: existing
+      x-backend: MobileMeetLoungeV2Controller GET /app/api/v2/clubs/lounge?branch=&region=&category=&sort=&page=&size= →
+        PageResponse<ClubLoungeRowResponse> (2026-11-28)
+      x-screens:
+        - components/meet/club-list.tsx
+      x-app-code: api/meet-lounge.ts fetchClubLounge · api/use-meet-lounge.ts useClubLoungeList
+      parameters:
+        - name: branch
+          in: query
+          required: false
+          description: 지점 코드 (쉼표로 여러 곳 · 없으면 전 지점)
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: false
+        - name: region
+          in: query
+          required: false
+          description: 지도 지역 코드 (없으면 전 지역)
+          schema:
+            $ref: "#/components/schemas/LoungeRegion"
+        - name: category
+          in: query
+          required: false
+          description: CLUB_CATEGORY 코드 (없으면 전체)
+          schema:
+            type: string
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [REC, BIG, NEW]
+            default: REC
+        - name: page
+          in: query
+          required: false
+          description: 1부터
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClubLoungePage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: lounge
   "/clubs/{id}":
     get:
       tags:
@@ -2455,9 +2528,10 @@ paths:
 
         규칙: PENDING · REJECTED 는 만든 사람만(백엔드 그대로). viewerRole 로 [가입하기 / 가입 신청 / 신청 중 · 취소 / 가입 완료 / 승인 대기] 를 골라요.
       x-status: change
-      x-backend: MobileClubController GET /clubs/{id} → MobileClubDetailResponse
+      x-backend: MobileClubDetailV2Controller GET /app/api/v2/clubs/{id} → MobileClubDetailResponse
+        (2026-11-28 categoryCode · branchCode · branchName · region 추가 — v1 도 같은 몸통)
       x-gap: >
-        추가: lang · region · branchName · scheduleText · weekdays · joinPolicy ·
+        추가: lang · scheduleText · weekdays · joinPolicy ·
         joinCondition(표시 문구) · chatNotice(멤버만) · posterUrls
 
         · subHosts[](코호스트, 인원 제한 없음) · lastActivityAt · joinedLast30Days · hostIntro(호스트 소개 글) · hostStats{운영 개월 · 정기 모임 수 · 또 만나고 싶어요 수}
@@ -4429,9 +4503,12 @@ paths:
         사진은 POST /uploads/images/event-photo 로 먼저 올리고 받은 path 를 photoPaths 에 순서대로.
 
         지점 연동을 마친(이용 중) 회원만 — 아니면 409. 꺼진 분류 · 운영 중이 아닌 지점이면 404.
+
+        반려 [다시 제안하기] (app/events/propose.tsx?again=): replacesProposalId 에 반려된 내 제안 id 를 넣으면 새 제안을 보내면서
+        예전 제안을 목록에서 지워요 (한 번에 — 따로 hide 안 불러도 돼요). 반려가 아니거나 이미 다시 제안했으면 409.
       x-status: existing
-      x-backend: MobileEventProposalController POST /app/api/v2/event-proposals (EventProposalCreateRequest →
-        201 EventProposalResponse)
+      x-backend: MobileEventProposalController POST /app/api/v2/event-proposals (EventProposalRequest →
+        201 EventProposalResponse · replacesProposalId 2026-11-28)
       x-inventory: "#92"
       x-screens:
         - app/events/propose.tsx
@@ -4486,6 +4563,55 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       x-domain: community2
   "/event-proposals/{id}":
+    put:
+      tags:
+        - 이벤트
+      operationId: updateEventProposal
+      summary: 검토 중인 내 제안 고치기
+      description: >
+        화면: app/events/propose.tsx?edit= (이벤트 탭 '내가 제안한 이벤트' 검토 중 카드 [고치기]) → '제안을 고쳤어요'
+
+        규칙: 보낸 값으로 통째로 바꿔요 (보내기와 같은 몸통 · 같은 검증). id · 보낸 날(createdAt)은 그대로.
+        희망 날짜는 바꿨을 때만 1주 뒤 ~ 3달 안을 다시 봐요. 이미 붙어 있던 사진은 응답의 photos 값을 그대로 photoPaths 에 보내면 돼요.
+        replacesProposalId 를 넣으면 400. 본인 것만 (남의 것이면 404), 대기 중(PENDING)일 때만 — 이미 처리됐으면 409.
+        승인할 때 매니저가 보던 내용과 회원이 고친 내용이 엇갈리면 승인 쪽이 409 (지점 웹).
+      x-status: existing
+      x-backend: MobileEventProposalController PUT /app/api/v2/event-proposals/{proposalId} (EventProposalRequest) →
+        200 EventProposalResponse (2026-11-28)
+      x-inventory: "#92"
+      x-screens:
+        - app/events/propose.tsx
+        - components/event/proposal-cards.tsx
+      x-app-code: api/event-proposals.ts updateEventProposal · api/use-event-proposals.ts useEditEventProposal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventProposalCreateRequest"
+      responses:
+        "200":
+          description: 고침 (그대로 PENDING)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventProposal"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      x-domain: community2
     delete:
       tags:
         - 이벤트
@@ -5330,10 +5456,10 @@ paths:
 
         규칙(안전 · 승인제): 가게 이름 placeName 과 자세한 주소 placeAddress · placeDetail · latitude · longitude 는 호스트 · 확정 참여자(viewerRole MEMBER)에게만 내려줘요 — 신청만 한 사람(PENDING) · 거절(REJECTED)도 null. viewerRole = HOST · MEMBER · PENDING · REJECTED · NONE. participants 는 호스트 + 확정 참여자만. (스텝 예외는 아직 없음) 그 밖엔 null (placeName · region 은 그대로). 참여를 취소하면 다시 null. 대신 누구에게나 area(시 · 구 · 가까운 역, 예: '서울 영등포구 · 영등포역 근처') 를 내려줘요 — 앱 components/meet/area.ts areaLine 과 같은 규칙. 백엔드(fa6eb088c)는 area · 주소 숨기기를 반영했어요 — 다만 지금은 호스트 · 참여자(동아리는 멤버도)에게만 주소를 주고 지점 스텝 예외는 아직 없어요.
       x-status: change
-      x-backend: MobileHangoutController GET /hangouts/{id} → MobileHangoutDetailResponse
+      x-backend: MobileHangoutV2Controller GET /app/api/v2/hangouts/{id} → MobileHangoutDetailResponse
+        (2026-11-28 region · recruitClosed · past 추가 — v1 /app/api/v1/hangouts/{id} 도 같은 몸통)
       x-gap: >
-        추가: region · placeDetail · posterUrls[] · recruiting(모집 닫기 상태) · past(날짜
-        지남, 서버 판정) · viewerBookmarked · viewerWaitlisted
+        추가: placeDetail · posterUrls[] · viewerBookmarked · viewerWaitlisted
 
         참여자(MobileParticipantResponse)에 branchName · greeting(인사말) 추가
       x-inventory: "#59"
@@ -5376,21 +5502,26 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: lounge
-  "/hangouts/{id}/close":
+  "/hangouts/{id}/recruit/close":
     post:
       tags:
         - 번개
       operationId: closeHangoutRecruiting
-      summary: 번개 모집 닫기 (호스트)
+      summary: 번개 모집 닫기 (호스트 · 되돌릴 수 없음)
       description: >
-        화면: app/meet/[id].tsx 호스트 [모집 닫기] → '모집을 닫았어요 · 지도에서 빠져요' [되돌리기]
+        화면: app/meet/[id].tsx · components/meet/detail/hangout-detail.tsx 호스트 [모집 닫기] → 상세 recruitClosed = true
 
-        규칙: 호스트만. 취소(DELETE /hangouts/{id})와 달리 모임은 그대로, 새 참여만 막고 지도 · 모집 중 목록에서 빠져요.
-      x-status: new
+        규칙: 호스트만 (아니면 403). 되돌릴 수 없고, 이미 닫혔으면 그대로 200 (멱등). 취소(DELETE /hangouts/{id})와 달리 모임은 그대로,
+        새 참여 신청만 막아요 (POST /participants 409 · viewerCanReapply false). 이미 온 신청은 닫은 뒤에도 수락할 수 있어요.
+        라운지 카드는 다가오는 줄 뒤로 가고 모집 중 숫자(counts · openCount)에서 빠져요.
+        예전 제안의 [되돌리기](DELETE /hangouts/{id}/close)는 없앴어요 (2026-11-28).
+      x-status: existing
+      x-backend: MobileHangoutV2Controller POST /app/api/v2/hangouts/{id}/recruit/close → MobileHangoutDetailResponse (2026-11-28)
       x-inventory: "#61"
       x-screens:
         - app/meet/[id].tsx
-      x-app-code: meet-store.ts updateMyMeet({closed:true})
+        - components/meet/detail/hangout-detail.tsx
+      x-app-code: api/use-meet-lounge.ts useCloseHangoutRecruit (기기 번개 = meet-store.ts updateMyMeet({closed:true}))
       parameters:
         - $ref: "#/components/parameters/HangoutId"
       responses:
@@ -5400,31 +5531,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HangoutDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-      x-domain: lounge
-    delete:
-      tags:
-        - 번개
-      operationId: reopenHangoutRecruiting
-      summary: 모집 닫기 되돌리기 (호스트)
-      description: "화면: app/meet/[id].tsx 토스트 [되돌리기]"
-      x-status: new
-      x-inventory: "#61"
-      x-screens:
-        - app/meet/[id].tsx
-      x-app-code: meet-store.ts updateMyMeet({closed:false})
-      parameters:
-        - $ref: "#/components/parameters/HangoutId"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/HangoutDetail"
-        "403":
-          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: lounge
   "/hangouts/{id}/comments":
     get:
@@ -5585,7 +5697,7 @@ paths:
         신청자에게 HANGOUT_JOIN_EXPIRED. 만료된 사람은 viewerRole NONE 이고 다시 신청할 수 있어요(거절 횟수엔 안 들어가요).
         상세 응답에 viewerRequestExpiresAt(대기일 때만) · viewerRejectReason(거절일 때 신청자용 문구) · viewerCanReapply.
       x-status: existing
-      x-backend: MobileHangoutController POST /hangouts/{id}/participants →
+      x-backend: MobileHangoutV2Controller POST /app/api/v2/hangouts/{id}/participants →
         MobileHangoutDetailResponse (viewerRole PENDING)
       x-inventory: "#60"
       x-screens:
@@ -5618,7 +5730,7 @@ paths:
         PENDING 이면 신청만 지워요(자리 그대로). APPROVED 면 자리 -1. 거절(REJECTED) · 호스트는 409.
         다시 참여하려면 신청부터 다시 해요(호스트 승인 필요).
       x-status: existing
-      x-backend: MobileHangoutController DELETE /hangouts/{id}/participants/me →
+      x-backend: MobileHangoutV2Controller DELETE /app/api/v2/hangouts/{id}/participants/me →
         MobileHangoutDetailResponse
       x-inventory: "#60"
       x-screens:
@@ -5649,7 +5761,7 @@ paths:
         (components/meet/detail/detail-parts.tsx JoinRequestSection). 대기(PENDING) 신청만, 먼저 온 순.
         호스트가 아니면 403.
       x-status: existing
-      x-backend: MobileHangoutController GET /hangouts/{id}/join-requests → List<MobileHangoutJoinRequestResponse>
+      x-backend: MobileHangoutV2Controller GET /app/api/v2/hangouts/{id}/join-requests → List<MobileHangoutJoinRequestResponse>
       x-screens:
         - app/meet/[id].tsx
       x-app-code: meet-store.ts reqs
@@ -5700,7 +5812,7 @@ paths:
         화면: JoinRequestSection [수락]. 대기 신청만(아니면 409) · 정원이 차면 409 (신청은 대기로 남아요) · 다른 번개의 신청 id 면 404.
         수락하면 확정(MEMBER) · 자리 +1 · 그 사람에게 장소 · 주소가 보이고 알림 HANGOUT_JOIN_APPROVED.
       x-status: existing
-      x-backend: MobileHangoutController POST /hangouts/{id}/join-requests/{participantId}/approve → MobileHangoutDetailResponse (호스트 화면)
+      x-backend: MobileHangoutV2Controller POST /app/api/v2/hangouts/{id}/join-requests/{participantId}/approve → MobileHangoutDetailResponse (호스트 화면)
       x-screens:
         - app/meet/[id].tsx
       x-app-code: meet-store.ts decideReq(ok=true)
@@ -5742,7 +5854,7 @@ paths:
         reasonText 는 운영진(app-hub 호스트 거절 현황 · /apphub/hangouts/join-rejections)만 봐요.
         거절될 때마다 거절 기록(hangout_join_rejections)이 남고, 거절된 사람은 한 번만 다시 신청할 수 있어요.
       x-status: existing
-      x-backend: MobileHangoutController POST /hangouts/{id}/join-requests/{participantId}/reject (MobileHangoutRejectRequest{reasonCode, reasonText}) → MobileHangoutDetailResponse
+      x-backend: MobileHangoutV2Controller POST /app/api/v2/hangouts/{id}/join-requests/{participantId}/reject (MobileHangoutRejectRequest{reasonCode, reasonText}) → MobileHangoutDetailResponse
       x-screens:
         - app/meet/[id].tsx
       x-app-code: meet-store.ts decideReq(ok=false)
@@ -6512,6 +6624,65 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: learn
+  /meet-lounge:
+    get:
+      tags:
+        - 번개
+        - 동아리
+      operationId: getMeetLounge
+      summary: 라운지 '번개 · 동아리' 탭 한 번에 (BFF)
+      description: >
+        화면: components/meet/meet-tab.tsx (라운지 › 번개 · 동아리) — 칩 숫자 · 한국 지도 18개 지역 숫자 · 날짜 줄 ·
+        다가오는 번개 · 지난 번개 · 동아리 카테고리 칩 · 동아리 기본 목록 첫 쪽.
+
+        규칙: 나누기(다가오는 · 지난) · 정렬 · 숫자는 서버가 하고 앱은 받은 순서대로 그려요. 지점(branch)은 모든 칸에,
+        지역(region)은 목록 칸(hangouts · clubs)에만 — 칩 숫자(counts)와 지도(map)는 지역을 골라도 전국 숫자예요.
+
+        - counts.meet = 모집 중 번개(안 닫음 · 안 지남), counts.club = 운영 중 동아리.
+
+        - map = 18개 지역 전부(0 포함). 지역 없는 번개 · 지역 '전체' 동아리는 세지 않아요.
+
+        - hangouts.upcoming = 모임 날짜가 오늘 이후 (모집 닫힘은 뒤로, 그다음 날짜 · 시간 빠른 순), past = 끝난 지 14일 안 (최근 순), openCount = upcoming 중 모집 중 수.
+
+        - clubs.items = GET /clubs/lounge?sort=REC&page=1&size=5 와 같아요.
+
+        - 안전: 카드의 가게 이름(placeName)은 호스트 · 확정 참여자에게만, 그 밖엔 null — 대략적인 위치(area)는 누구에게나.
+
+        앱 날짜 줄 · 고른 날 번개는 upcoming 을 앱이 나눠 보여 줘요. 예전 제안 GET /lounge/map · GET /hangouts?region=&date= · GET /clubs?category=&sort= 대신 이걸 써요.
+      x-status: existing
+      x-backend: MobileMeetLoungeV2Controller GET /app/api/v2/meet-lounge?branch=&region= → MeetLoungeResponse (2026-11-28)
+      x-screens:
+        - components/meet/meet-tab.tsx
+        - components/meet/club-list.tsx
+        - components/meet/meet-card.tsx
+      x-app-code: api/meet-lounge.ts fetchMeetLounge · api/use-meet-lounge.ts useMeetLounge (가짜 서버 = data/meet.ts MEETS · CLUBS · meet-store)
+      parameters:
+        - name: branch
+          in: query
+          required: false
+          description: 지점 코드 (쉼표로 여러 곳 · 없으면 전 지점)
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: false
+        - name: region
+          in: query
+          required: false
+          description: 지도 지역 코드 (없으면 전 지역)
+          schema:
+            $ref: "#/components/schemas/LoungeRegion"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeetLounge"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: lounge
   /lounge/feed:
     get:
       tags:
@@ -18397,16 +18568,233 @@ components:
             maxLength: 200
     LoungeRegion:
       type: string
-      description: 지도 지역 (한국 지도 7곳)
+      description: >
+        라운지 지도 지역 — 백엔드 LoungeRegion (시 · 도 + 천안만 따로, 18곳 · 2026-11-28). 앱 data/meet.ts REGIONS 와 1:1.
+        SEOUL 서울 · INCHEON 인천 · GYEONGGI 경기 · GANGWON 강원 · CHUNGBUK 충북 · CHEONAN 천안 · CHUNGNAM 충남 · SEJONG 세종 ·
+        DAEJEON 대전 · JEONBUK 전북 · GWANGJU 광주 · JEONNAM 전남 · GYEONGBUK 경북 · DAEGU 대구 · GYEONGNAM 경남 · ULSAN 울산 ·
+        BUSAN 부산 · JEJU 제주. 번개는 장소 주소에서 서버가 뽑고(못 뽑으면 null), 동아리는 만들 때 골라요(null = '전체').
       enum:
-        - 서울
-        - 경기
-        - 천안
-        - 대전
-        - 대구
-        - 울산
-        - 부산
-      example: 서울
+        - SEOUL
+        - INCHEON
+        - GYEONGGI
+        - GANGWON
+        - CHUNGBUK
+        - CHEONAN
+        - CHUNGNAM
+        - SEJONG
+        - DAEJEON
+        - JEONBUK
+        - GWANGJU
+        - JEONNAM
+        - GYEONGBUK
+        - DAEGU
+        - GYEONGNAM
+        - ULSAN
+        - BUSAN
+        - JEJU
+      example: SEOUL
+    MeetLounge:
+      type: object
+      description: 백엔드 MeetLoungeResponse — 라운지 '번개 · 동아리' 탭 BFF
+      required: [counts, map, hangouts, clubs]
+      properties:
+        counts:
+          type: object
+          required: [meet, club]
+          description: 칩 숫자 — 지점만 적용
+          properties:
+            meet:
+              type: integer
+              description: 모집 중 번개 (안 닫음 · 안 지남)
+            club:
+              type: integer
+              description: 운영 중 동아리
+        map:
+          type: array
+          description: 18개 지역 전부 (0 포함) — 지점만 적용
+          items:
+            type: object
+            required: [region, meet, club]
+            properties:
+              region:
+                $ref: "#/components/schemas/LoungeRegion"
+              meet:
+                type: integer
+              club:
+                type: integer
+        hangouts:
+          type: object
+          required: [upcoming, past, openCount]
+          properties:
+            upcoming:
+              type: array
+              description: 모임 날짜가 오늘 이후 — 모집 닫힘은 뒤로, 그다음 날짜 · 시간 빠른 순
+              items:
+                $ref: "#/components/schemas/HangoutLoungeCard"
+            past:
+              type: array
+              description: 끝난 지 14일 안 — 최근 순
+              items:
+                $ref: "#/components/schemas/HangoutLoungeCard"
+            openCount:
+              type: integer
+              description: upcoming 중 모집을 닫지 않은 수 (섹션 '서울 번개 n개')
+        clubs:
+          type: object
+          required: [categories, total, items]
+          properties:
+            categories:
+              type: array
+              description: 카테고리 칩 — CLUB_CATEGORY 순서, count 는 지점 · 지역 적용 운영 중 수
+              items:
+                type: object
+                required: [code, label, count]
+                properties:
+                  code:
+                    type: string
+                  label:
+                    type: string
+                  count:
+                    type: integer
+            total:
+              type: integer
+            items:
+              type: array
+              description: 기본 목록 첫 쪽 (GET /clubs/lounge?sort=REC&page=1&size=5 와 같음)
+              items:
+                $ref: "#/components/schemas/ClubLoungeRow"
+    HangoutLoungeCard:
+      type: object
+      description: 백엔드 HangoutLoungeCardResponse — 라운지 번개 카드(티켓) 한 장. 버튼(참여 신청 · 수락 대기 · 참여 확정 · 내 번개 · 빈자리 알림 · 후기 보기)은 viewerRole · full · past · recruitClosed 로 골라요
+      required: [id, branchCode, branchName, title, area, meetDate, meetTime, hostCode, hostNickname, participantCount, maxCapacity, recruitClosed, full, past, viewerRole]
+      properties:
+        id:
+          type: string
+          format: uuid
+        branchCode:
+          type: string
+        branchName:
+          type: string
+        title:
+          type: string
+        placeName:
+          type:
+            - string
+            - "null"
+          description: 가게 이름 — 호스트 · 확정 참여자에게만, 그 밖엔 null
+        area:
+          type: string
+          description: 대략적인 위치 (시 · 구 · 가까운 역) — 누구에게나
+        region:
+          oneOf:
+            - $ref: "#/components/schemas/LoungeRegion"
+            - type: "null"
+        meetDate:
+          type: string
+          format: date
+        meetTime:
+          type: string
+          example: "19:30"
+        hostCode:
+          type: string
+        hostNickname:
+          type: string
+        participantCount:
+          type: integer
+        maxCapacity:
+          type: integer
+        fee:
+          type:
+            - integer
+            - "null"
+          description: 1인 예상 비용(원) — null 이면 미정 · 무료
+        recruitClosed:
+          type: boolean
+        full:
+          type: boolean
+          description: 정원이 찼고 뷰어가 호스트 · 확정 참여자 · 승인 대기가 아님 → '빈자리 알림'
+        past:
+          type: boolean
+          description: 모임 날짜가 오늘보다 앞
+        viewerRole:
+          type: string
+          enum: [HOST, MEMBER, PENDING, REJECTED, KICKED, ELIGIBLE, OUTSIDER, NONE]
+          description: 백엔드 MobileGroupViewerRole
+    ClubLoungeRow:
+      type: object
+      description: 백엔드 ClubLoungeRowResponse — 라운지 동아리 목록 한 줄
+      required: [id, name, categoryCode, categoryLabel, memberCount, fresh, viewerRole]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        emoji:
+          type:
+            - string
+            - "null"
+        categoryCode:
+          type: string
+        categoryLabel:
+          type: string
+        tagline:
+          type:
+            - string
+            - "null"
+        branchCode:
+          type:
+            - string
+            - "null"
+          description: 소속 지점 — 지점 도입 전 동아리는 null
+        branchName:
+          type:
+            - string
+            - "null"
+        region:
+          oneOf:
+            - $ref: "#/components/schemas/LoungeRegion"
+            - type: "null"
+        memberCount:
+          type: integer
+        maxMembers:
+          type:
+            - integer
+            - "null"
+          description: 정원 — null 이면 인원 무관
+        imagePath:
+          type:
+            - string
+            - "null"
+        thumbnailPath:
+          type:
+            - string
+            - "null"
+          description: 카드용 작은 대표 사진 — 없으면 imagePath 와 같고, 사진이 없으면 null
+        lastPostAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: 게시판 마지막 글 시각 ('최근 대화')
+        fresh:
+          type: boolean
+          description: 만든 지 14일 안 ('NEW')
+        viewerRole:
+          type: string
+          enum: [HOST, MEMBER, PENDING, REJECTED, KICKED, ELIGIBLE, OUTSIDER, NONE]
+          description: 백엔드 MobileGroupViewerRole
+    ClubLoungePage:
+      type: object
+      description: 백엔드 PageResponse<ClubLoungeRowResponse> (page 1부터)
+      required: [rows, totalCount]
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClubLoungeRow"
+        totalCount:
+          type: integer
     AbroadCountryCode:
       type: string
       description: 해외 지도 나라 (지금 앱 목록 — 늘어날 수 있어요)
@@ -21682,57 +22070,73 @@ components:
           format: date-time
     ChallengeRankRow:
       type: object
+      description: 백엔드 MobileChallengeRankingV2Response.Entry
       required:
         - rank
-        - member
-        - verifiedCount
-        - isHost
-        - isMe
+        - memberCode
+        - memberName
+        - verifiedDays
+        - host
+        - me
       properties:
         rank:
           type: integer
-          example: "1"
-        member:
-          $ref: "#/components/schemas/MemberSummary"
-        verifiedCount:
+          description: 1부터 (같은 일수여도 순서대로 다른 번호)
+          example: 1
+        memberCode:
+          type: string
+        memberName:
+          type: string
+        avatarPath:
+          type:
+            - string
+            - "null"
+        verifiedDays:
           type: integer
-          description: 인증 횟수
-          example: "30"
-        isHost:
+          description: 인증 일수
+          example: 30
+        host:
           type: boolean
-        isMe:
+          description: 이 챌린지의 호스트인지
+        me:
           type: boolean
+          description: 뷰어 본인인지
     ChallengeRanking:
       type: object
+      description: 백엔드 MobileChallengeRankingV2Response
       required:
-        - rows
+        - memberCount
+        - top
+        - me
       properties:
-        rows:
+        memberCount:
+          type: integer
+          description: 순위에 든 정식 참여자 수
+        top:
           type: array
           maxItems: 10
           items:
             $ref: "#/components/schemas/ChallengeRankRow"
-          description: 1~10위 (1~3위는 시상대)
+          description: 앞쪽 10명 (1~3위는 시상대)
         me:
           oneOf:
+            - $ref: "#/components/schemas/ChallengeRankRow"
             - type: "null"
-            - type: object
-              required:
-                - row
-                - gapToPrev
-              properties:
-                row:
-                  $ref: "#/components/schemas/ChallengeRankRow"
-                gapToPrev:
-                  type:
-                    - integer
-                    - "null"
-                  description: 앞사람까지 몇 번 (1위면 null)
-                  example: "2"
-          description: 내 순위 카드 (참여 안 했으면 null → '참여하면 순위에 들어가요'). 10위 밖이면 맨 아래 내 줄로도 써요
-        rankedCount:
-          type: integer
-          description: 순위에 든 전체 인원
+          description: 내가 정식 참여자면 내 줄 (top 안에 있어도 채움), 아니면 null
+    ChallengeDetailScreen:
+      type: object
+      description: 백엔드 MobileChallengeDetailV2Response — 상세 화면 첫머리 BFF
+      required:
+        - challenge
+        - recentVerifications
+      properties:
+        challenge:
+          $ref: "#/components/schemas/ChallengeDetail"
+        recentVerifications:
+          type: array
+          description: 홈 탭 '최근 인증' — 인증 피드 첫 쪽 앞 2개 (최신순)
+          items:
+            $ref: "#/components/schemas/ChallengeVerification"
     ChallengeEntryType:
       type: string
       description: sentence = 나만의 문장 · tip = 팁 · 질문
@@ -22585,7 +22989,7 @@ components:
           format: date-time
     EventProposalCreateRequest:
       type: object
-      description: 백엔드 EventProposalCreateRequest — 사진이 없으면 card 필수
+      description: 백엔드 EventProposalRequest (보내기 POST · 고치기 PUT 같은 몸통, 2026-11-28 이름 바뀜) — 사진이 없으면 card 필수
       required:
         - branchCode
         - categoryCode
@@ -22658,6 +23062,12 @@ components:
           oneOf:
             - $ref: "#/components/schemas/EventCard"
             - type: "null"
+        replacesProposalId:
+          type:
+            - string
+            - "null"
+          format: uuid
+          description: 보내기 전용 — 반려된 내 제안을 바탕으로 다시 보낼 때 그 제안 id (예전 제안은 목록에서 지워져요). 고치기(PUT)에서 넣으면 400
     EventOpenRequest:
       type: object
       description: 지점 관리자 바로 열기(POST /events) — EventProposalCreateRequest 와 같고 expectedAttendees 대신 capacity. 사진이 없으면 card 필수
