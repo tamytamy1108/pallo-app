@@ -1,6 +1,8 @@
 import { Stack } from 'expo-router/js-stack';
+import { useState } from 'react';
 
 import { SCREEN, STACK_OPTIONS } from '@/lib/transitions';
+import { settleLastWeek } from '@/state/weekly-rank';
 
 /**
  * 로그인 · 가입까지 마친 사람의 화면 전부 (app/_layout.tsx 의 Stack.Protected). 탭 화면 위로 다른 화면이 쌓여요.
@@ -9,6 +11,9 @@ import { SCREEN, STACK_OPTIONS } from '@/lib/transitions';
 export const unstable_settings = { anchor: '(tabs)' };
 
 export default function AppLayout() {
+  // 주가 바뀐 뒤 처음 켜면 지난주 랭킹 TOP 3 정산 (가짜 서버 · 같은 주는 한 번만).
+  // 화면들보다 먼저(첫 그리기 때) 해야 알림함 · 마이가 처음부터 정산된 값을 받아요 (useEffect 는 화면들 뒤에 돌아요)
+  useState(settleLastWeek);
   return (
     <Stack screenOptions={STACK_OPTIONS}>
       <Stack.Screen name="(tabs)" />

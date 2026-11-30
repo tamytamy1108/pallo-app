@@ -108,6 +108,10 @@ export const SPARK_MEET = 40;
 export const SPARK_STREAK = 100;
 /** 게시판 첫 글 · 첫 인사 (한 사람 한 번) */
 export const SPARK_FIRST_POST = 20;
+/** 주간 랭킹 TOP 3 (주마다 · 처음 한 번은 황금 왕관도) */
+export const SPARK_RANK_TOP = 150;
+/** 스파크 주는 주간 순위 (1 ~ 3위) */
+export const RANK_TOP_N = 3;
 /**
  * 스파크 모으는 법 (프로토타입 earn 시트). 스파크는 꾸준히 한 것(출석 · 모임 · 연속 · 오늘 목표)에 줘요 —
  * 단계 하나하나는 포인트(랭킹 점수)라서 여기 없어요. '오늘 목표 달성'은 하루 목표(학습 N개)를 채운 때 하루 한 번.
@@ -120,7 +124,7 @@ export const SPARK_EARN: readonly (readonly [string, string])[] = [
   ['번개 · 정기 모임 참여', `+${SPARK_MEET}`],
   ['7일 연속 학습', `+${SPARK_STREAK}`],
   ['게시판 첫 글 · 첫 인사', `+${SPARK_FIRST_POST}`],
-  ['주간 랭킹 TOP 3', '+150 · 왕관'],
+  ['주간 랭킹 TOP 3', `+${SPARK_RANK_TOP} · 왕관`],
 ];
 
 /**
