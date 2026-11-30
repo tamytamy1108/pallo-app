@@ -35,7 +35,7 @@ const same = (a: string, b: string) => withJeom(a) === withJeom(b);
  * 지점 목록 시트 (프로토타입 .bs · 가입 단계의 '다니는 지점'): 제목 · 검색 · 권역 탭 · 권역별 묶음 카드. 하나 고르면 닫혀요.
  * raw: 데이터 이름 그대로('가산') 돌려줘요 — 기본은 보이는 이름('가산점', 가입 · 체험 예약이 저장하는 값).
  */
-export function BranchListSheet({ open, onClose, title, value, onPick, raw = false, mine, hide, current }: { open: boolean; onClose: () => void; title: string; value: string; onPick: (name: string) => void; trial?: boolean; raw?: boolean; mine?: string[]; /** 목록에서 뺄 지점 (예: 지금 다니는 지점) */ hide?: string[]; /** 지금 다니는 지점 — 맨 위 '지금 내 지점' 칸에 보여 주기만 해요 (고를 수 없어요 · 아래 권역 목록에선 빠져요) */ current?: string[] }) {
+export function BranchListSheet({ open, onClose, title, value, onPick, raw = false, mine, hide, current, branches }: { open: boolean; onClose: () => void; title: string; value: string; onPick: (name: string) => void; trial?: boolean; raw?: boolean; mine?: string[]; /** 목록에서 뺄 지점 (예: 지금 다니는 지점) */ hide?: string[]; /** 지금 다니는 지점 — 맨 위 '지금 내 지점' 칸에 보여 주기만 해요 (고를 수 없어요 · 아래 권역 목록에선 빠져요) */ current?: string[]; /** 고를 지점 목록 (서버 목록 · 없으면 앱 안 예시 목록) */ branches?: PickBranch[] }) {
   return (
     <Sheet open={open} onClose={onClose} title={title} tall>
       <BranchListPicker
@@ -43,6 +43,7 @@ export function BranchListSheet({ open, onClose, title, value, onPick, raw = fal
         mine={mine}
         hide={hide}
         current={current}
+        branches={branches}
         onPick={(b) => {
           onPick(raw ? b.key : b.name);
           onClose();
@@ -56,10 +57,12 @@ export function BranchListSheet({ open, onClose, title, value, onPick, raw = fal
  * 지점 하나 고르기 본문 (검색 · 권역 탭 · 권역별 묶음 카드).
  * 가입 단계 · 체험 예약 · 이벤트 제안(진행 지점) · 연기 · 팀 · 지점 변경이 같은 모양을 써요.
  */
-export function BranchListPicker({ value, onPick, mine = [], hide = [], current = [] }: { value: string | null; onPick: (b: Branch) => void; /** 내 지점(수업 듣는 지점) — '내 지점'으로 표시 · 맨 위 고정 */ mine?: string[]; hide?: string[]; /** 지금 다니는 지점 — 맨 위 칸에 보여 주기만 (지점 옮기기) */ current?: string[] }) {
+export function BranchListPicker({ value, onPick, mine = [], hide = [], current = [], branches }: { value: string | null; onPick: (b: Branch) => void; /** 내 지점(수업 듣는 지점) — '내 지점'으로 표시 · 맨 위 고정 */ mine?: string[]; hide?: string[]; /** 지금 다니는 지점 — 맨 위 칸에 보여 주기만 (지점 옮기기) */ current?: string[]; /** 고를 지점 목록 (없으면 앱 안 예시 목록) */ branches?: PickBranch[] }) {
+  const list: Branch[] = branches ?? LIST;
   const isMine = (k: string) => mine.some((m) => same(k, m));
   // 넘겨준 순서대로 (등록된 내 지점이 먼저)
-  const now = current.map((c) => LIST.find((b) => same(b.key, c))).filter((b): b is Branch => !!b);
+  // 서버 목록에는 지금 지점이 빠져 있어요 — 없으면 이름만으로 보여 줘요
+  const now = current.map((c): Branch => list.find((b) => same(b.key, c)) ?? LIST.find((b) => same(b.key, c)) ?? { key: c, name: withJeom(c), region: '' });
   return (
     <PickerFrame
       head={

@@ -2,13 +2,15 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useCancelChange, usePendingChange } from '@/api/change-requests';
+import { apiErrorMessage } from '@/api/errors';
 import { langColor, type DayOfWeekName, type MyPageStudy, type MyPageStudyTeam } from '@/api/my-page';
 import { MemberFace } from '@/components/common/member-face';
 import { Pressable } from '@/components/ui/pressable';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
-import { showToast } from '@/components/ui/toast';
+import { showToast, showWarnToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
@@ -16,7 +18,6 @@ import { useMe } from '@/state/me';
 
 import { Box, Lift } from './parts';
 import { RequestSummary } from './request-summary';
-import { cancelChangeRequest, useChangeRequest } from './store';
 
 const DAY_ORDER: DayOfWeekName[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 const DAY_KO = '월화수목금토일';
@@ -32,14 +33,14 @@ const dot = (iso: string) => iso.replaceAll('-', '.');
 /**
  * 마이 화면의 '내 스터디' 카드 (내 프로필 · 이용권 · 팀 시간표 · [연기 · 팀 · 지점 변경]) — 남은 횟수 고리 · 무료 줄은 뺐어요 (D안) — 마이 화면이 그대로 넣어요.
  * 프로토타입 myStudyHTML (.my-study.ms-a). 신청 중이면 '○○ 신청 · 운영진 확인 중' + [신청 취소].
- * 값은 마이 BFF(GET /me/mypage study) 그대로 — 이용 중인 멤버십 하나와 그 지점에서 듣는 팀. 신청 중 표시만 기기 상태(store).
+ * 값은 마이 BFF(GET /me/mypage study) 그대로 — 이용 중인 멤버십 하나와 그 지점에서 듣는 팀. 신청 중 표시는 신청 목록(GET /me/change-requests/history)의 대기 건.
  * title={false} 면 위 '내 스터디' 제목 없이.
  */
 export function MyStudyCard({ study, title = true }: { study: MyPageStudy; title?: boolean }) {
   const me = useMe();
-  const saved = useChangeRequest();
-  // 운영진이 승인 · 반려하기 전(대기)에만 '확인 중' + [신청 취소] 를 보여요
-  const req = saved?.status === 'pending' ? saved : null;
+  // 운영진이 승인 · 반려하기 전(대기)에만 '확인 중' + [신청 취소] 를 보여요 (api/change-requests — 서버 신청 목록의 대기 건)
+  const req = usePendingChange();
+  const cancel = useCancelChange();
   const [askCancel, setAskCancel] = useState(false);
   // 두 지점을 같이 다니면 지점 안내 보드처럼 위 칸에서 지점을 골라 그 지점 팀만 봐요 (내 지점이 먼저)
   const brOf = (t: MyPageStudyTeam) => t.branchName ?? study.branchName;
@@ -171,13 +172,21 @@ export function MyStudyCard({ study, title = true }: { study: MyPageStudy; title
         footer={
           <View>
             <Button
-              label="신청 취소"
+              label={cancel.isPending ? '취소하는 중…' : '신청 취소'}
               variant="secondary"
               wide
               onPress={() => {
-                if (req) cancelChangeRequest();
-                setAskCancel(false);
-                showToast('신청을 취소했어요');
+                if (!req || cancel.isPending) return;
+                cancel.mutate(
+                  { id: req.id, kind: req.kind },
+                  {
+                    onSuccess: () => {
+                      setAskCancel(false);
+                      showToast('신청을 취소했어요');
+                    },
+                    onError: (e) => showWarnToast(apiErrorMessage(e)),
+                  },
+                );
               }}
             />
           </View>

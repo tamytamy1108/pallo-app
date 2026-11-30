@@ -15,7 +15,9 @@ import { ConfirmDialog } from '@/components/ui/dialog';
 import { Sheet } from '@/components/ui/sheet';
 import { showWarnToast } from '@/components/ui/toast';
 import { apiErrorMessage } from '@/api/errors';
-import { useRequestChange } from '@/api/change-requests';
+import { isoDay, useRequestChange, type ChangeRequestBody } from '@/api/change-requests';
+import { useChangeBranchCourses, useChangeForm, type ChangeFormView } from '@/api/use-change-form';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { LAUNCH } from '@/constants/launch';
@@ -29,28 +31,19 @@ import {
   CLOSED_WEEKDAY,
   DOW,
   fmtDay,
-  getMembership,
   monIdx,
-  MY_BRANCH,
-  MY_BRANCHES,
-  MY_TEAMS,
   MULTI_BRANCH_WEEK_MAX,
   REST_LONG_MAX_MONTHS,
   LANG_COLOR,
-  levelFits,
   levelShort,
   REST_LONG_REASONS,
   REST_MIN,
   REST_REASONS,
   REST_MIN_DAYS,
   REST_REASON_MIN,
-  sameLevelTeams,
-  TEAM_LANGS,
   teamLabel,
-  teamsOf,
   teamWeekdays,
   TODAY,
-  usableEnd,
   ymd,
   type ChangeKind,
   type Team,
@@ -69,10 +62,13 @@ import { useKeyboardShown } from '@/lib/keyboard';
  * 팀 변경 · 지점 이동은 2주 전에 신청해요: 옮기기 전까지 지금 팀에서 듣다가 옮길지, 쉬다가(홀딩) 옮길지 꼭 골라요.
  * 지점 이동: 보통은 아예 옮겨요(지금 수업은 모두 끝나고 새 지점 팀을 골라요). 두 지점 같이 다니기(plan.twoBranch)는
  *   프리미엄(지점마다 3팀까지 · 출석은 합쳐 주 4회) · CVVIP+(지점마다 1팀씩)만 '아예 옮기기 · 두 지점 같이' 중에서 골라요.
- *   등록된 지점(MY_BRANCH)은 '내 지점'으로 보여요.
+ *   등록된 지점은 '내 지점'으로 보여요.
  * 새 일정(팀 · 지점 변경 · 팀 추가)은 오늘 + 2주 ~ 이용권 끝나는 날 · 자리 수 · 프로 이름은 보여 주지 않아요.
  * 신청은 바로 바뀌지 않아요: 운영진 전산으로 넘어가 대기로 남고, 운영진이 확인하면 알려 줘요.
- * 맞는 API: 38 `/branches/:id/teams` · 39 `POST /me/change-requests` (api/change-requests)
+ * 맞는 API: `GET /me/change-requests/form`(멤버십 · 남은 횟수 · 내 스터디 · 후보 · 옮길 지점 · 연기 사유) · `GET /me/change-requests/branch-courses`(옮길 지점 수업)
+ *   (api/use-change-form) · `POST /me/change-requests` (api/change-requests — 종류별 고른 값만 보내요 · 연기 / 수업 변경 / 지점 이동 기존 흐름).
+ *   후보는 서버가 골라요 — 화면은 다시 거르지 않아요.
+ *   서버 수업엔 레벨이 없어 레벨 글은 비어 있으면 안 그려요.
  */
 
 /** 팀 · 지점: 옮기기 전까지 지금 팀에서 듣다가(keep) · 쉬다가(hold) */
@@ -126,7 +122,7 @@ const fresh = (): Form => ({
   reason: null,
   why: '',
   mon: monIdx(CHANGE_MIN),
-  br: MY_BRANCH,
+  br: '',
   to: null,
   gap: null,
   mode: null,
@@ -204,9 +200,31 @@ const KIND_CARD: [ChangeKind, IconName, string, string][] = [
   ['branch', 'pin', Colors.sky, '이사 · 회사 이동 · 2주 전 신청'],
 ];
 
+/** 신청서를 불러와요 (불러오는 중 · 못 불러옴 · 이용 중인 이용권 없음) */
 function ChangeScreen() {
-  const ms = getMembership();
-  const T = MY_TEAMS;
+  const q = useChangeForm();
+  if (q.isPending || q.isError || !q.data) {
+    return (
+      <AccountPage title="연기 · 팀 · 지점 변경" bodyStyle={styles.body}>
+        {q.isPending ? (
+          <LoadingState />
+        ) : q.isError ? (
+          <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
+        ) : (
+          <EmptyState title="이용 중인 이용권이 없어요" />
+        )}
+      </AccountPage>
+    );
+  }
+  return <ChangeBody view={q.data} />;
+}
+
+function ChangeBody({ view }: { view: ChangeFormView }) {
+  const ms = view.ms;
+  const T = view.teams;
+  const MY_BRANCH = view.myBranch;
+  /** 지점 이름 · 내 지점(수업 듣는 지점)이면 '(내 지점)' */
+  const branchName = (b: string) => `${withJeom(b)}${view.myBranches.includes(b) ? '(내 지점)' : ''}`;
   const [f, setF] = useState<Form>(fresh);
   const [sent, setSent] = useState<{ label: string; txt: string } | null>(null);
   const request = useRequestChange();
@@ -248,14 +266,10 @@ function ChangeScreen() {
   const picksIn = (b: string) => f.picks.filter((p) => p.branch === b);
   const cls: Team[] = f.kind === 'rest' ? T : f.kind === 'add' ? [] : f.kind === 'branch' ? endTeams : [pickedCls];
   const pickBranch = f.kind === 'branch' ? f.br : MY_BRANCH;
-  // 들어갈 수 있는 팀: 자리 있고 · 이미 듣는 팀 빼고 · 언어 순 (프로토타입 cgMatch)
-  const mine = T.map((x) => x.branch + x.no);
-  // 레벨: 내 레벨 팀만 (지점 이동은 맨 끝 레벨만 한 칸 넓혀요 — levelFits)
-  const myLevel = (f.kind === 'team' ? pickedCls : T[0]).level;
-  const matchOf = (b: string) =>
-    teamsOf(b)
-      .filter((x) => (x.seats ?? 0) > 0 && !mine.includes(x.branch + x.no) && levelFits(myLevel, x.level, f.kind === 'branch'))
-      .sort((p, q) => TEAM_LANGS.indexOf(p.lang) - TEAM_LANGS.indexOf(q.lang));
+  // 들어갈 수 있는 팀: 서버가 골라 줘요 (내 지점 = 안 듣는 수업 · 옮길 지점 = 그 지점 수업 · 언어 · 시간 순)
+  const targetCode = f.kind === 'branch' && f.br ? view.branchCode[f.br] ?? null : null;
+  const targetCourses = useChangeBranchCourses(targetCode);
+  const matchOf = (b: string) => (b === MY_BRANCH ? view.teamCandidates : b && b === f.br ? targetCourses.data ?? [] : []);
   const match = matchOf(pickBranch);
 
   // ----- 연기: 돌아올 스터디 · 날짜 -----
@@ -270,7 +284,7 @@ function ChangeScreen() {
   // 연기 · 사용 가능 기간 (2026-11-28 사용자 결정)
   //  - 복귀일이 사용 가능 기간을 넘으면 신청할 수 없어요 (그 날을 고르면 안내 창 · 다음 버튼도 막혀요)
   //  - 기간 안이어도 복귀 뒤 남은 횟수를 기간 안에 다 못 쓸 것 같으면, 신청 전에 '괜찮나요?' 한 번 물어요
-  const useEnd = usableEnd(ms.start, ms.plan.usableMonths);
+  const useEnd = ms.useEnd;
   const [overAsk, setOverAsk] = useState(false);
   const [riskAsk, setRiskAsk] = useState(false);
   const [noRestAsk, setNoRestAsk] = useState(false);
@@ -387,12 +401,17 @@ function ChangeScreen() {
       setRiskAsk(true);
       return;
     }
+    const body = requestBody();
+    if (typeof body === 'string') {
+      showWarnToast(body);
+      return;
+    }
     // 사유를 쓰던 키보드를 내리고 결과 창을 띄워요 (키보드가 결과 창 확인 버튼을 덮지 않게)
     Keyboard.dismiss();
     const done = { label: sum.label, txt: sum.txt };
-    // 운영진에게 남길 말 칸은 뺐어요 (연기는 사유를 꼭 적어요) — API 는 빈 글로 보내요
+    // 서버엔 고른 값(수업 id · 날짜 · 사유 code · 지점 code)만 보내요 — 표시용 글(summary)은 가짜 서버만 써요
     request.mutate(
-      { label: sum.label, txt: sum.txt, msg: '', reason: reasonText },
+      { body, summary: { label: sum.label, txt: sum.txt, reason: reasonText } },
       {
         onSuccess: () => {
           sfx('save');
@@ -403,6 +422,47 @@ function ChangeScreen() {
       },
     );
   };
+
+  /**
+   * 신청 본문 — 종류마다 서버의 기존 신청 흐름 모양 (api/change-requests ChangeRequestBody). 보낼 수 없으면 안내 글.
+   *  - 연기 → 연기 신청 (시작 · 복귀일 · 사유 code · 돌아올 때 옮기는 팀)
+   *  - 팀 바꾸기 → 수업 변경 SWAP · 팀 더하기 → 수업 변경 ADD (적용일 = 새 팀 시작일)
+   *  - 지점 옮기기 → 지점 이동 (옮길 지점 code · 이동일)
+   * 서버가 아직 받지 못하는 고른 값: 옮기기 전 '듣다가 · 쉬다가'(gap) · 새 지점에서 고른 팀(picks) — 보내지 않아요 (운영진이 승인 때 정해요).
+   */
+  function requestBody(): ChangeRequestBody | string {
+    if (!sum.ok) return sum.txt;
+    if (f.kind === 'rest') {
+      const reasonCode = reasonPick ? view.reasonCode[reasonPick] : undefined;
+      if (!reasonCode || !restRt) return '연기 사유를 다시 골라 주세요';
+      return {
+        kind: 'DEFERRAL',
+        deferral: {
+          membershipId: view.membershipId,
+          deferStartDate: isoDay(sum.st),
+          returnDate: isoDay(restRt),
+          reasonCode,
+          reason: f.why.trim(),
+          returnChanges: moves.map(([a, b]) => ({ fromCourseId: a.no, toCourseId: b.no })),
+        },
+      };
+    }
+    if (f.kind === 'branch') {
+      // 두 지점 같이 다니기는 서버 지점 이동이 표현하지 못해요 (LAUNCH.twoBranch 뒤 · 출시 땐 꺼져 있어요)
+      if (mode !== 'move') return '두 지점 같이 다니기는 아직 신청할 수 없어요 · 운영진에게 문의해 주세요';
+      const targetBranchCode = view.branchCode[f.br];
+      if (!targetBranchCode) return '옮길 지점을 다시 골라 주세요';
+      return { kind: 'BRANCH_TRANSFER', branchTransfer: { targetBranchCode, effectiveDate: isoDay(sum.st) } };
+    }
+    if (!f.to) return '옮길 팀을 골라 주세요';
+    if (f.kind === 'add') {
+      return { kind: 'COURSE_CHANGE', courseChange: { type: 'ADD', effectiveDate: isoDay(sum.st), removeCourseIds: [], addCourseIds: [f.to.no] } };
+    }
+    return {
+      kind: 'COURSE_CHANGE',
+      courseChange: { type: 'SWAP', effectiveDate: isoDay(sum.st), removeCourseIds: [cls[0].no], addCourseIds: [f.to.no] },
+    };
+  }
 
   // 돌아올 곳을 바꾸면 복귀일을 그 스터디 요일 중 가장 가까운 날로 맞춰요
   const setBack = (t: Team, b: Back) =>
@@ -484,8 +544,8 @@ function ChangeScreen() {
         <PText style={styles.q}>무엇을 바꿀까요?</PText>
         {cards.map(([k, ic, bg, sub0]) => {
           const off = !ms.pp && k !== 'add';
-          // 연기가 안 되는 멤버십 (CVVIP+): 흐리게 보이지만 누르면 안내 창
-          const noRest = k === 'rest' && !!ms.plan.noRest;
+          // 서버 판정상 연기가 안 돼요 (연기할 수 없는 멤버십 등): 흐리게 보이지만 누르면 안내 창
+          const noRest = k === 'rest' && !off && ms.plan.noRest;
           const sub = noRest ? `${ms.name} 멤버십은 연기할 수 없어요` : sub0;
           return (
             <Pressable
@@ -683,19 +743,19 @@ function ChangeScreen() {
           {T.map((t) => {
             const key = keyOf(t);
             const b = f.back[key];
-            // 이미 듣는 팀은 빼요 (sameLevelTeams) · 다른 스터디가 옮겨 가기로 고른 팀도 빼요 (같은 팀으로 둘이 갈 수 없어요)
+            // 돌아올 후보는 서버가 골라요 (같은 지점 · 같은 언어 · 안 듣는 수업) · 다른 스터디가 옮겨 가기로 고른 팀만 빼요 (같은 팀으로 둘이 갈 수 없어요)
             const taken = moves.filter(([a]) => keyOf(a) !== key).map(([, x]) => keyOf(x));
-            const list = sameLevelTeams(t, T).filter((x) => !taken.includes(keyOf(x)));
+            const list = (view.returnOptions[key] ?? []).filter((x) => !taken.includes(keyOf(x)));
             // 옮기려면 연기 1번 + 지금까지 옮기는 팀 + 이 팀 1번이 남아 있어야 해요
             const enough = ms.pp === Infinity || ms.pp >= 2 + changing;
-            const offWhy = !list.length ? `${levelShort(t.level)} 스터디가 있는 다른 팀이 없어요` : !b?.change && !enough ? `남은 변경 횟수가 ${changesLeftText(ms.pp)}이라 고를 수 없어요` : null;
+            const offWhy = !list.length ? `${withLevel(t.lang, t.level)} 스터디가 있는 다른 팀이 없어요` : !b?.change && !enough ? `남은 변경 횟수가 ${changesLeftText(ms.pp)}이라 고를 수 없어요` : null;
             return (
               <View key={key} style={styles.backBlock} accessibilityRole="radiogroup">
                 {/* 어느 스터디의 돌아올 곳인지 — 언어 색 이름표로 크게 */}
                 <View style={styles.backHead}>
                   <StudyLine t={t} big />
                 </View>
-                <Opt title="지금 그대로" sub={`${teamLabel(t)} · ${levelShort(t.level)}`} on={!b?.change} onPress={() => setBack(t, { change: false, to: null })} />
+                <Opt title="지금 그대로" sub={withLevel(teamLabel(t), t.level)} on={!b?.change} onPress={() => setBack(t, { change: false, to: null })} />
                 <Opt
                   title="다른 스터디로"
                   sub={offWhy ?? `팀 변경으로 횟수를 1번 더 써요 (총 ${1 + changing + (b?.change ? 0 : 1)}번)`}
@@ -705,9 +765,9 @@ function ChangeScreen() {
                 />
                 {b?.change ? (
                   <View style={styles.subList}>
-                    <PText style={styles.note}>{`내 레벨 ${levelShort(t.level)} 스터디가 있는 팀이에요`}</PText>
+                    <PText style={styles.note}>{t.level ? `내 레벨 ${levelShort(t.level)} 스터디가 있는 팀이에요` : `${t.lang} 스터디가 있는 팀이에요`}</PText>
                     {list.map((x) => (
-                      <Opt key={keyOf(x)} small title={teamLabel(x)} sub={`${x.lang} · ${levelShort(x.level)}`} on={!!b.to && keyOf(b.to) === keyOf(x)} onPress={() => setBack(t, { change: true, to: x })} />
+                      <Opt key={keyOf(x)} small title={teamLabel(x)} sub={withLevel(x.lang, x.level)} on={!!b.to && keyOf(b.to) === keyOf(x)} onPress={() => setBack(t, { change: true, to: x })} />
                     ))}
                   </View>
                 ) : null}
@@ -890,6 +950,7 @@ function ChangeScreen() {
                 value={f.br}
                 // 지금 다니는 지점(내 지점 · 하나든 둘이든)은 맨 위 '지금 내 지점' 칸에 보여요 (고를 수는 없어요)
                 current={nowBranches}
+                branches={view.branches}
                 raw
                 onPick={(b) => set({ br: b, picks: [] })}
               />
@@ -903,7 +964,7 @@ function ChangeScreen() {
                   <ChoiceChip key={keyOf(x)} label={teamLabel(x)} on={(f.cls === 'all' ? 0 : f.cls) === i} onPress={() => set({ cls: i, picks: [] })} />
                 ))}
               </View>
-              <PText style={styles.note}>{`지금 · ${branchName(pickedCls.branch)} · ${levelShort(pickedCls.level)} · 나머지 수업은 그대로`}</PText>
+              <PText style={styles.note}>{`${withLevel(`지금 · ${branchName(pickedCls.branch)}`, pickedCls.level)} · 나머지 수업은 그대로`}</PText>
             </>
           ) : null}
           {target && mode ? (
@@ -921,14 +982,18 @@ function ChangeScreen() {
                         <PText style={styles.q2}>{`${branchName(b)} · ${!two ? `1팀 이상 골라 주세요 · 최대 ${max}팀` : max === 1 ? '1팀 골라 주세요' : '들어갈 수 있는 팀'}`}</PText>
                         {/* 그 지점에서 지금 듣는 팀이 있으면 이름으로 보여 줘요 (몇 팀인지 대신) */}
                         {has.length ? <PText style={styles.note}>{`지금 듣는 팀 · ${has.map(teamLabel).join(' · ')}`}</PText> : null}
-                        {list.length ? (
+                        {b !== MY_BRANCH && targetCourses.isPending ? (
+                          <LoadingState />
+                        ) : b !== MY_BRANCH && targetCourses.isError ? (
+                          <ErrorState message={apiErrorMessage(targetCourses.error)} onRetry={() => targetCourses.refetch()} />
+                        ) : list.length ? (
                           list.map((x) => {
                             const on = f.picks.some((q) => keyOf(q) === keyOf(x));
                             return (
                               <Opt
                                 key={keyOf(x)}
                                 title={teamLabel(x)}
-                                sub={levelShort(x.level)}
+                                sub={x.level ? levelShort(x.level) : ''}
                                 on={on}
                                 // 다 골랐으면 나머지 팀은 눌리지 않아요 (1팀만 고를 때는 바꿔 골라요)
                                 disabled={!on && max > 1 && got.length >= max}
@@ -980,7 +1045,7 @@ function ChangeScreen() {
                   <ChoiceChip key={x.no} label={teamLabel(x)} on={(f.cls === 'all' ? 0 : f.cls) === i} onPress={() => set({ cls: i, to: null })} />
                 ))}
               </View>
-              <PText style={styles.note}>{`지금 · ${branchName(cls[0].branch)} · ${levelShort(cls[0].level)}`}</PText>
+              <PText style={styles.note}>{withLevel(`지금 · ${branchName(cls[0].branch)}`, cls[0].level)}</PText>
             </>
           ) : null}
           <PText style={styles.q}>{k === 'add' ? '어느 팀을 더할까요?' : '어느 팀으로 갈까요?'}</PText>
@@ -989,7 +1054,7 @@ function ChangeScreen() {
             {match.length ? (
               match.map((x) => {
                 const on = !!f.to && f.to.branch === x.branch && f.to.no === x.no;
-                return <Opt key={x.no} title={teamLabel(x)} sub={levelShort(x.level)} on={on} onPress={() => set({ to: x })} />;
+                return <Opt key={x.no} title={teamLabel(x)} sub={x.level ? levelShort(x.level) : ''} on={on} onPress={() => set({ to: x })} />;
               })
             ) : (
               <PText style={styles.empty}>지금 들어갈 수 있는 팀이 없어요 · 운영진에게 문의해 주세요</PText>
@@ -1035,14 +1100,14 @@ function GapPick({ gap, start, onPick }: { gap: Gap | null; start: number | null
   );
 }
 
-/** 지점 이름 · 내 지점(수업 듣는 지점)이면 '(내 지점)' */
-const branchName = (b: string) => `${withJeom(b)}${MY_BRANCHES.includes(b) ? '(내 지점)' : ''}`;
+/** 글 뒤에 레벨 (서버 수업엔 레벨이 없어 비어 있으면 붙이지 않아요) */
+const withLevel = (head: string, level: string) => (level ? `${head} · ${levelShort(level)}` : head);
 
 /** 스터디 한 줄 — 언어 색 이름표 · 요일 시간 · 오른쪽 레벨 (또는 이름표 글) */
 function StudyLine({ t, big, tag }: { t: Team; big?: boolean; tag?: string }) {
   return (
     <View style={styles.sl}>
-      <View style={[styles.lang, { backgroundColor: LANG_COLOR[t.lang] }]}>
+      <View style={[styles.lang, { backgroundColor: LANG_COLOR[t.lang] ?? Colors.line }]}>
         <PText style={styles.langT}>{t.lang}</PText>
       </View>
       <PText style={[styles.slT, big && styles.slTBig]} numberOfLines={1}>
@@ -1052,13 +1117,13 @@ function StudyLine({ t, big, tag }: { t: Team; big?: boolean; tag?: string }) {
         <View style={styles.slTag}>
           <PText style={styles.slTagT}>{tag}</PText>
         </View>
-      ) : (
+      ) : t.level ? (
         <View style={styles.lv}>
           <PText style={styles.lvT} numberOfLines={1}>
             {levelShort(t.level)}
           </PText>
         </View>
-      )}
+      ) : null}
     </View>
   );
 }

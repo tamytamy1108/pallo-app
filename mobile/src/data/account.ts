@@ -352,13 +352,6 @@ export const OSS_LICENSES: [string, string][] = [['Noto Sans KR', 'SIL Open Font
 export const MY_LEVEL = { book: 'Lv.1 · EVERYDAY ENGLISH', since: '2026.07.01 시작 · 지금 3과', weeks: '12주째' };
 export const OTHER_LANGS: [string, string, string][] = [['일본어', '레벨 0부터 · 영등포 · 잠실', 'ja'], ['중국어', '입문반 · 연신내', 'zh'], ['스페인어', '기초반 · 대구 달서', 'es']];
 
-/** 내가 한 신고 (프로토타입 MYREP) */
-export const MY_REPORTS = [
-  { kind: '댓글', who: 'Jay', why: '불쾌하거나 무례한 말', d: '11.12', st: '처리 완료', res: '경고를 보냈어요' },
-  { kind: '글', who: '익명 회원', why: '스팸 · 광고', d: '11.09', st: '처리 완료', res: '글을 숨겼어요' },
-  { kind: '멤버', who: '다온', why: '모임에서 불편한 일이 있었어요', d: '11.14', st: '접수', res: '' },
-];
-
 // ---------- 이용권 사용 내역 ----------
 
 export const PASS_LOG = Array.from({ length: 12 }, (_, i) => {
@@ -444,16 +437,6 @@ export const changesLeftText = (pp: number) => (pp === Infinity ? '무제한' : 
 
 /* ───────── 프로 마이 (10-roles '마이' · 시안 my-pro) ───────── */
 
-/** 내가 맡은 수업 (프로) — 이번 주 · 다음 주. 맞는 API: 프로 일정 (제안) */
-export type ProClass = { id: string; team: string; lang: TeamLang; day: string; time: string; room: string; students: number; week: 'this' | 'next' };
-export const PRO_CLASSES: ProClass[] = [
-  { id: 'pc1', team: '1팀', lang: '영어', day: '11.26 (수)', time: '19:30', room: '3번 테이블', students: 8, week: 'this' },
-  { id: 'pc2', team: '8팀', lang: '일본어', day: '11.29 (토)', time: '11:00', room: '1번 테이블', students: 6, week: 'this' },
-  { id: 'pc3', team: '1팀', lang: '영어', day: '12.1 (월)', time: '19:30', room: '3번 테이블', students: 8, week: 'next' },
-  { id: 'pc4', team: '1팀', lang: '영어', day: '12.3 (수)', time: '19:30', room: '3번 테이블', students: 8, week: 'next' },
-  { id: 'pc5', team: '8팀', lang: '일본어', day: '12.6 (토)', time: '11:00', room: '1번 테이블', students: 6, week: 'next' },
-];
-
 /** 내가 보낸 노트 (프로) — 반 몇 명이 읽었는지 · 고마워요 수. pro 이름은 화면이 내 이름으로 채워요 */
 export type SentNote = ProNote & { readN: number; total: number; thanksN: number };
 export const PRO_SENT_NOTES: SentNote[] = [
@@ -484,6 +467,3 @@ export const PRO_SENT_NOTES: SentNote[] = [
   },
 ];
 
-/** 프로 마이 숫자 칸: 이번 달 맡은 세션 · 출석 체크 · 보낸 노트 · 받은 고마워요. 맞는 API: 마이 숫자 (제안) */
-/** sessions = 이번 달 맡은 세션 · checks = 그중 프로로 출석 · total = 프로로 출석한 세션 누적 */
-export const PRO_STATS = { sessions: 14, checks: 13, total: 27 };

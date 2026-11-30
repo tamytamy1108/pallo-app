@@ -2,6 +2,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { apiErrorMessage } from '@/api/errors';
+import { useCommunityWriteForm, useWriteCommunityPost } from '@/api/use-community';
 import { GrowInput } from '@/components/ui/grow-input';
 import { FramedImage, PhotoFrame } from '@/components/ui/photo-frame';
 import { PhotoReorderRow } from '@/components/ui/photo-reorder-row';
@@ -15,11 +17,10 @@ import { PText } from '@/components/ui/text';
 import { showToast, showWarnToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { LG_C, LG_PCAT } from '@/data/lounge';
-import { addPost, getLounge, setLoungeTab } from '@/data/lounge-store';
+import { LG_PCAT } from '@/data/lounge';
+import { getLounge, setLoungeTab } from '@/data/lounge-store';
 import { clampPostRatio, plainFraming, type PhotoFraming } from '@/lib/photo-framing';
 import { useMe } from '@/state/me';
-import { sparkFirstPost, sparkNote } from '@/state/sparks';
 
 /*
  * 글쓰기 2단계 (프로토타입 lgPostNew · lgPostStep1 · lgPostStep2).
@@ -28,16 +29,25 @@ import { sparkFirstPost, sparkNote } from '@/state/sparks';
  *    아래 줄에서 사진 바꾸기 · 꾹 눌러 끌어 순서 바꾸기(첫 장이 바뀌면 틀 비율도 새 첫 장 따라) · + · 사진 빼기.
  *    맞춘 값은 글의 frames(장마다 확대 · 위치) · ratio(틀 비율)로 남아 피드 · 상세 · 저장함이 똑같이 그려요.
  * ② 글쓰기: 글 칸 → '어떤 글인가요?'. ‹ 로 돌아가도 사진 · 카테고리 · 글이 남아요.
- * 사진 올리기(긴 변 1080px로 줄여 업로드)는 백엔드 Q-T7 — 지금은 기기 안 주소 그대로 가짜 글에 붙여요.
+ * 올리기: 사진을 한 장씩 `/uploads/images/community-post-image` 로 올린 뒤 `POST /community/posts` (api/use-community useWriteCommunityPost).
+ *   가짜 서버는 예전처럼 기기 안 주소 그대로 예시 글에 붙여요. 사진 줄여 올리기(긴 변 1080px)는 아직 안 해요 — 원본 그대로 올라가요.
+ *   장마다 맞춘 확대 · 위치(frames)는 아직 서버 칸이 없어 실서버 글은 틀 가운데로 꽉 채워 보여요.
  */
 const MAX_N = 10;
 const MAX_MB = 20;
+const NO_BRANCH_TEXT = '이용 중인 멤버십이 있는 지점에서만 글을 올릴 수 있어요';
 
 /** 고른 사진 · 맞춘 모양 (확대 · 위치 — 원본 비율은 framing.aspect) */
 type Draft = { uri: string; framing: PhotoFraming };
 
 export default function ComposeScreen() {
   const me = useMe();
+  const write = useWriteCommunityPost();
+  // 올릴 지점: 내 활성 멤버십 지점만. 기본은 내 지점(같은 이름) → 없으면 첫 지점. 2곳 이상일 때만 고르는 칸이 보여요
+  const form = useCommunityWriteForm(me.branch);
+  const [branchCode, setBranchCode] = useState<string | null>(null);
+  const pickedCode = branchCode ?? form.defaultBranchCode;
+  const pickedName = form.branches.find((b) => b.code === pickedCode)?.name ?? me.branch;
   const { sheetProps, close } = useRouteSheet();
   const [step, setStep] = useState<1 | 2>(1);
   const [drafts, setDrafts] = useState<Draft[]>([]);
@@ -92,39 +102,33 @@ export default function ComposeScreen() {
   const reframe = (i: number, framing: PhotoFraming) => setDrafts((L) => L.map((d, k) => (k === i ? { ...d, framing } : d)));
 
   const post = () => {
+    if (write.isPending) return;
     const t = text.trim();
     if (!drafts.length) {
       setStep(1);
       return showWarnToast('사진을 1장 이상 골라 주세요');
     }
     if (!t) return showWarnToast('내용을 적어 주세요');
+    if (form.branchesPending) return showToast('지점 정보를 불러오는 중이에요 · 잠시 뒤 다시 눌러 주세요');
+    if (form.branchesError) {
+      form.refetchBranches();
+      return showToast('지점 정보를 못 불러왔어요 · 다시 불러오는 중이에요');
+    }
+    if (form.noBranch || !pickedCode) return showWarnToast(NO_BRANCH_TEXT);
     const pc = LG_PCAT.find((x) => x[1] === cat) ?? LG_PCAT[0];
-    const imgs = drafts.map((d) => d.uri);
-    addPost({
-      id: `f${Date.now()}`,
-      k: 'post',
-      c0: 0,
-      rec: true,
-      cat: pc[0],
-      club: pc[0] === 'club' ? '동아리' : undefined,
-      who: me.name,
-      av: LG_C.y,
-      br: me.branch,
-      role: '',
-      time: '방금',
-      imgs: imgs.length ? imgs : undefined,
-      frames: imgs.length ? drafts.map((d) => d.framing) : undefined,
-      ratio: imgs.length ? r : undefined,
-      n: Math.max(1, imgs.length),
-      likes: 0,
-      text: t,
-      mine: true,
-    });
-    // 올린 글이 안 보이는 탭이면 커뮤니티로
-    const tab = getLounge().tab;
-    if (tab !== 'all' && tab !== 'com') setLoungeTab('com');
-    close();
-    showToast('커뮤니티에 올렸어요' + sparkNote(sparkFirstPost()));
+    write.mutate(
+      { cat: pc[0], text: t, photos: drafts, ratio: r, branchCode: pickedCode, who: me.name },
+      {
+        onSuccess: () => {
+          // 올린 글이 안 보이는 탭이면 커뮤니티로
+          const tab = getLounge().tab;
+          if (tab !== 'all' && tab !== 'com') setLoungeTab('com');
+          close();
+          showToast('커뮤니티에 올렸어요');
+        },
+        onError: (e: unknown) => showToast(apiErrorMessage(e)),
+      },
+    );
   };
 
   const cur = drafts[di];
@@ -141,7 +145,7 @@ export default function ComposeScreen() {
             // 사진이 꼭 있어야 올려요 — 고르기 전엔 아래 버튼이 없고, 고르면 '다음'이 나와요
             drafts.length ? <LgButton label="다음" wide height={52} fontSize={15.5} onPress={() => setStep(2)} /> : undefined
           ) : (
-            <LgButton label="올리기" wide height={52} fontSize={15.5} onPress={post} />
+            <LgButton label={write.isPending ? '올리는 중…' : '올리기'} wide height={52} fontSize={15.5} disabled={write.isPending || form.noBranch} onPress={post} />
           )
         }>
         {step === 1 ? (
@@ -219,11 +223,11 @@ export default function ComposeScreen() {
                 </View>
                 <PText style={styles.pthumbText}>
                   {drafts.length > 1 ? `사진 ${drafts.length}장 · ` : ''}
-                  {me.branch} 이름으로 커뮤니티 탭에 보여요
+                  {form.noBranch ? NO_BRANCH_TEXT : `${pickedName} 이름으로 커뮤니티 탭에 보여요`}
                 </PText>
               </View>
             ) : (
-              <PText style={styles.ds}>{me.branch} 이름으로 커뮤니티 탭에 보여요.</PText>
+              <PText style={styles.ds}>{form.noBranch ? NO_BRANCH_TEXT : `${pickedName} 이름으로 커뮤니티 탭에 보여요.`}</PText>
             )}
             <GrowInput
               value={text}
@@ -234,6 +238,12 @@ export default function ComposeScreen() {
               style={styles.ta}
               accessibilityLabel="글 내용"
             />
+            {form.pickBranch ? (
+              <View style={styles.fl}>
+                <PText style={styles.lb}>어느 지점에 올릴까요?</PText>
+                <Pills opts={form.branches.map((b) => b.name)} on={[pickedName]} onPick={(n) => setBranchCode(form.branches.find((b) => b.name === n)?.code ?? null)} />
+              </View>
+            ) : null}
             <View style={styles.fl}>
               <PText style={styles.lb}>어떤 글인가요?</PText>
               <Pills opts={LG_PCAT.map((x) => x[1])} on={[cat]} onPick={setCat} />

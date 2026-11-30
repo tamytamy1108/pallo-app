@@ -3,23 +3,30 @@
  *   GET /app/api/v2/me/meets?box=JOINED|SAVED  → 내 모임 · 찜한 모임 (동아리 · 번개 · 이벤트 칸별)
  *   GET /app/api/v2/me/saved-challenges         → 찜한 챌린지
  *   GET /app/api/v2/me/expressions?page=&size=  → 내 표현함 (page 는 1부터)
- * 조회만 해요 — 찜 토글 · 표현 저장/빼기는 아직 기기 상태(meet-store · data/challenge · state/expressions)로 해요.
+ *   GET /app/api/v2/me/saved-posts?page=&size=  → 라운지 저장함 (스크랩한 커뮤니티 글, 피드 카드 모양)
+ * 바꾸기:
+ *   PUT · DELETE /clubs|hangouts|events/{id}/save → 모임 찜 · 찜 취소 (멱등, 204)
+ *   DELETE /me/expressions/{id}                  → 표현함에서 빼기 (멱등, 204)
+ *   POST /me/expressions                         → 방금 뺀 표현 되돌리기 (첨삭 요청 id + 표현, 뜻은 서버가 채워요)
+ * 챌린지 찜은 api/challenges(setChallengeSaved), 글 스크랩은 api/community(toggleCommunityScrap) 를 그대로 써요.
  *
- * 서버가 지금 채우는 것: 내 모임의 동아리(방장 · 정식 멤버) · 번개(연 것 · 참여한 것), 내 표현함(표현 노트).
- * 이벤트 참여 · 모임 찜 · 챌린지 찜은 도메인이 없어 빈 목록이에요 (마이 탭 개수가 0 인 것과 같아요). 코호스트(CO_HOST)도 아직 안 와요.
+ * 서버가 지금 채우는 것: 내 모임의 동아리(방장 · 정식 멤버) · 번개(연 것 · 참여한 것), 찜한 동아리 · 번개 · 이벤트, 찜한 챌린지, 내 표현함(표현 노트).
+ * 이벤트 참여는 도메인이 없어 빈 목록이에요. 코호스트(CO_HOST)도 아직 안 와요.
  *
  * 가짜 서버는 기기 상태로 같은 모양을 만들어요 (id 는 기기 데이터 id 그대로 — 훅이 그 id 로 기기 데이터를 다시 찾아 그려요).
  */
 import { findClub, findMeet, myClubRoles } from '@/components/meet/club-roles';
-import { getMeetStore } from '@/components/meet/meet-store';
+import { getMeetStore, toggleIn } from '@/components/meet/meet-store';
 import { chCat, findChallenge, getChallengeState, isExpr, type Challenge } from '@/data/challenge';
-import { EVENTS, type EventItem } from '@/data/events';
+import type { EventItem } from '@/data/events';
 import { CLUB_CATS, CLUBS, MEETS, MONTHS, type Club, type Meet } from '@/data/meet';
-import { getSavedExpressions, type ExpressionFrom, type SavedExpression } from '@/state/expressions';
+import { getSavedExpressions, removeExpression, restoreExpression, type ExpressionFrom, type SavedExpression } from '@/state/expressions';
 import { getMe } from '@/state/me';
 import { findEvent } from '@/components/event/event-model';
+import { mockJoinedEvents, type ServerEvent } from './events';
 
 import { http } from './client';
+import type { CommunityPost } from './community';
 import { apiConfig } from './config';
 import { mock } from './mock';
 
@@ -100,9 +107,21 @@ export type MyExpression = {
   sourceTitle: string | null;
   /** ISO 시각 */
   savedAt: string;
+  /** 나온 AI 첨삭 요청 id — 빼기를 되돌릴 때 그대로 보내요. null 이면 되돌릴 수 없어요 */
+  correctionRequestId: string | null;
 };
 
 export type MyExpressionPage = { rows: MyExpression[]; totalCount: number };
+
+/** 되돌리기 본문 (POST /me/expressions) */
+export type MyExpressionRestoreBody = { correctionRequestId: string; expression: string };
+
+/** 찜하는 모임 종류 → 경로 (PUT · DELETE /{path}/{id}/save) */
+export type MeetSaveKind = 'CLUB' | 'HANGOUT' | 'EVENT';
+const MEET_SAVE_PATH: Record<MeetSaveKind, string> = { CLUB: '/clubs', HANGOUT: '/hangouts', EVENT: '/events' };
+
+/** 라운지 저장함 한 쪽 — 줄은 커뮤니티 피드 카드(api/community CommunityPost)와 같은 모양 */
+export type SavedPostPage = { rows: CommunityPost[]; totalCount: number };
 
 // ---------- 가짜 서버 (기기 상태 → 서버 모양) ----------
 
@@ -155,7 +174,23 @@ const eventToItem = (e: EventItem): MyGatheringItem => ({
   hostedByMe: !!e.mine,
 });
 
-/** 내 모임: 마이 내 모임 시트가 기기 상태로 셈하던 것과 같아요 (운영 중 동아리 → 가입한 동아리 · 참여한 번개 · 이벤트) */
+/** 서버 이벤트 → 내 모임 한 줄 (가짜 서버 이벤트 목록에서 — 인원 · 주최는 서버 값) */
+const serverEventToItem = (e: ServerEvent): MyGatheringItem => ({
+  id: e.id,
+  title: e.title,
+  categoryLabel: e.categoryLabel,
+  branchName: e.branchName,
+  date: e.date,
+  time: e.startTime,
+  place: e.placeName,
+  participantCount: e.participantCount,
+  capacity: e.capacity,
+  fee: e.fee || null,
+  imageUrl: e.photos[0] ?? null,
+  hostedByMe: e.mine,
+});
+
+/** 내 모임: 동아리 · 번개는 기기 상태로 (운영 중 동아리 → 가입한 동아리 · 참여한 번개), 이벤트는 가짜 서버 이벤트(주최 → 신청)로 */
 function mockJoined(): MyMeets {
   const st = getMeetStore();
   const { hostOf, coOf } = myClubRoles(getMe().name, st.myClubs, st.cohost);
@@ -165,7 +200,7 @@ function mockJoined(): MyMeets {
   return {
     clubs: [...run, ...joined],
     meetups: MEETS.filter((m) => st.joined[m.id]).map(meetToItem),
-    events: EVENTS.filter((e) => st.joined[e.id]).map(eventToItem),
+    events: mockJoinedEvents().map(serverEventToItem),
   };
 }
 
@@ -214,6 +249,7 @@ const expressionToItem = (x: SavedExpression): MyExpression => ({
   sourceKind: x.from ? SOURCE_KIND[x.from] : null,
   sourceTitle: x.source || null,
   savedAt: new Date(x.savedAt).toISOString(),
+  correctionRequestId: x.correctionRequestId ?? null,
 });
 
 // ---------- API ----------
@@ -247,4 +283,46 @@ export function fetchMyExpressions({ page = 1, size = 100, signal }: Opts & { pa
       return { rows: all.slice((page - 1) * size, page * size), totalCount: all.length };
     });
   return http.get('/me/expressions', { query: { page, size }, signal });
+}
+
+/** DELETE /me/expressions/{id} — 표현함에서 빼기. 없거나 이미 뺐어도 성공(204) */
+export function removeMyExpression(id: string): Promise<void> {
+  if (apiConfig.useMock)
+    return mock('removeMyExpression', () => {
+      const x = getSavedExpressions().find((y) => y.id === id);
+      if (x) removeExpression(x.en);
+    });
+  return http.delete<void>(`/me/expressions/${encodeURIComponent(id)}`);
+}
+
+/**
+ * POST /me/expressions — 방금 뺀 표현 되돌리기. 돌려주는 한 장은 id · 저장 시각이 새로 생겨요(목록 맨 위).
+ * 가짜 서버는 뺀 카드를 원래 자리(at)에 그대로 다시 넣어요.
+ */
+export function restoreMyExpression(body: MyExpressionRestoreBody, local: { card: SavedExpression; at: number }): Promise<MyExpression> {
+  if (apiConfig.useMock)
+    return mock('restoreMyExpression', () => {
+      restoreExpression(local.card, local.at);
+      return expressionToItem(local.card);
+    });
+  return http.post<MyExpression>('/me/expressions', body);
+}
+
+/** PUT /{clubs|hangouts|events}/{id}/save (찜) · DELETE (찜 취소) — 둘 다 여러 번 보내도 같아요 (204) */
+export function setMeetSaved(kind: MeetSaveKind, id: string, on: boolean): Promise<void> {
+  if (apiConfig.useMock)
+    return mock('meetSave', () => {
+      if (!!getMeetStore().saved[id] !== on) toggleIn('saved', id);
+    });
+  const path = `${MEET_SAVE_PATH[kind]}/${encodeURIComponent(id)}/save`;
+  return on ? http.put<void>(path) : http.delete<void>(path);
+}
+
+/**
+ * GET /me/saved-posts?page=&size= — 라운지 저장함 (최근 스크랩한 순, page 는 1부터). 활성 멤버십이 없으면 403.
+ * 가짜 서버일 때 저장함 화면은 기기 라운지 저장(data/lounge-store)을 그대로 그려서 이 함수를 부르지 않아요 — 빈 쪽을 돌려줘요.
+ */
+export function fetchSavedPosts({ page = 1, size = 50, signal }: Opts & { page?: number; size?: number } = {}): Promise<SavedPostPage> {
+  if (apiConfig.useMock) return mock('savedPosts', (): SavedPostPage => ({ rows: [], totalCount: 0 }));
+  return http.get('/me/saved-posts', { query: { page, size }, signal });
 }

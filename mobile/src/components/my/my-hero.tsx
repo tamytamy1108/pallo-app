@@ -5,7 +5,6 @@ import Svg, { Circle, Defs, Mask, Rect } from 'react-native-svg';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 
 import { useBranchProgress, type BranchProgress } from '@/api/use-branch-progress';
-import { RoleTag, type RoleKind } from '@/components/common/role-tag';
 import { Pressable } from '@/components/ui/pressable';
 import { AvatarStage } from '@/components/character/avatar';
 import { Raised } from '@/components/ui/raised';
@@ -19,26 +18,12 @@ import { EASE, SPRING } from '@/lib/motion';
 import { finishMyMoment, useLinkEvents } from '@/state/link-events';
 import { useMyAvatar } from '@/state/avatar';
 import { isMember } from '@/state/access';
-import { myBranches, useMe, type Me } from '@/state/me';
+import { myBranches, useMe } from '@/state/me';
 
 import { BioSheet } from './bio-sheet';
 import { DecoIcon, SparkIcon } from './icons';
 
 const LANG_NAME = { en: '영어', ja: '일본어', zh: '중국어', es: '스페인어' } as const;
-
-/** 계정 역할 → 이름 옆 글자 (회원 · 비회원은 없음) */
-const staffKind = (role: Me['role']): RoleKind | null => (role === 'leader' ? 'pro' : role === 'manager' ? 'staff' : null);
-
-/**
- * 프로 · 직원 이름 아래 줄 (시안 prototype/assets/roles/my-pro-1 · my-staff-1): 등록된 지점 모두 → 언어 (지점마다 짝짓지 않아요).
- * 예: 하남점 · 잠실점 · 영어 · 일본어 / 지점 관리자는 하남점 · 잠실점 · 지점 관리자
- */
-function staffLine(me: Me) {
-  const branches = myBranches(me);
-  if (me.role === 'manager') return [...branches, '지점 관리자'].join(' · ');
-  const langs = me.teachLangs.length ? me.teachLangs : [me.lang];
-  return [...branches, ...langs.map((l) => LANG_NAME[l])].join(' · ');
-}
 
 /**
  * 마이 맨 위 캐릭터 룸 카드 (프로토타입 .my-hero): 무대 + 붓(누르면 캐릭터 꾸미기 · 한 줄 소개 수정하기 메뉴) · 스파크 잔액 + 이름 · 지점 줄 · 한 줄 소개(글만) · 팔로잉/팔로워.
@@ -61,7 +46,6 @@ export function MyHero({
   const [bioOpen, setBioOpen] = useState(false);
   // 붓 버튼 메뉴: 캐릭터 꾸미기 · 한 줄 소개 수정하기
   const [menu, setMenu] = useState(false);
-  const staff = staffKind(me.role);
   const member = isMember(me);
   const progress = useBranchProgress();
   const link = branchStatus(member, progress);
@@ -100,23 +84,16 @@ export function MyHero({
           <View style={styles.id}>
             <View style={styles.nameRow}>
               <PText style={styles.name}>{me.name}</PText>
-              {/* 프로 · 직원은 이름 옆에 PRO · STAFF (10-roles 8장). 여러 지점이면 프로가 먼저 (state/me topBranchRole).
-                  HOST · CO-HOST 는 이름 옆이 아니라 아래 '참여중' 칸에 붙어요 (2026-11-28) */}
-              {staff ? <RoleTag kind={staff} big /> : null}
+              {/* HOST · CO-HOST 는 이름 옆이 아니라 아래 '참여중' 칸에 붙어요 (2026-11-28) */}
             </View>
-            {staff ? (
-              // 프로: 지점 · 가르치는 언어 / 지점 관리자: 지점 · 지점 관리자 — 연동 표시는 붙이지 않아요
-              <PText style={styles.sub}>{staffLine(me)}</PText>
-            ) : (
-              <View style={styles.subRow}>
-                {/* 지점(연동된 회원은 등록된 지점 모두 · 아니면 요청 · 체험 예약한 지점) → 언어. 레벨은 보이지 않아요 (2026-11-28).
-                    앱 구경(비회원)은 지점이 없어서 언어만 */}
-                <PText style={styles.sub}>{[...(link === 'linked' ? myBranches(me) : branch ? [branch] : []), LANG_NAME[me.lang]].join(' · ')}</PText>
-                {/* 연동된 회원은 여기 표시 없음 (지점 · 언어가 곧 회원 표시 · 연동됨은 내 스터디 제목 옆 · 설정 › 내 지점 · 2026-11-28).
-                    아직 회원이 아닌 사람만: 연동 승인 대기중 · 연동 신청하기(연동 안 됨 → 다시 신청) · 체험 예약 · 비회원 */}
-                {link === 'rejected' ? <LinkRequestChip /> : link === 'linked' ? null : <LinkTag link={link} />}
-              </View>
-            )}
+            <View style={styles.subRow}>
+              {/* 지점(연동된 회원은 등록된 지점 모두 · 아니면 요청 · 체험 예약한 지점) → 언어. 레벨은 보이지 않아요 (2026-11-28).
+                  앱 구경(비회원)은 지점이 없어서 언어만 */}
+              <PText style={styles.sub}>{[...(link === 'linked' ? myBranches(me) : branch ? [branch] : []), LANG_NAME[me.lang]].join(' · ')}</PText>
+              {/* 연동된 회원은 여기 표시 없음 (지점 · 언어가 곧 회원 표시 · 연동됨은 내 스터디 제목 옆 · 설정 › 내 지점 · 2026-11-28).
+                  아직 회원이 아닌 사람만: 연동 승인 대기중 · 연동 신청하기(연동 안 됨 → 다시 신청) · 체험 예약 · 비회원 */}
+              {link === 'rejected' ? <LinkRequestChip /> : link === 'linked' ? null : <LinkTag link={link} />}
+            </View>
             {/* 한 줄 소개: 글만 보여요. 쓰기 · 수정은 캐릭터 방 붓 버튼 › 한 줄 소개 수정하기 */}
             <PText style={[styles.bio, styles.bioBtn, !me.bio && styles.bioEmpty]} numberOfLines={2}>
               {me.bio || '한 줄 소개를 남겨 보세요'}

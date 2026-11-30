@@ -47,6 +47,13 @@ export type EventItem = {
   noCap?: boolean;
   /** 내가 주최한 이벤트 */
   mine?: boolean;
+  /** 내가 참여 신청했는지 (서버 applied) — 예시 데이터엔 없어요 */
+  applied?: boolean;
+  // ---- 서버에 아직 없는 값 — 가짜 서버 모드에서만 채워요 (components/event/event-model withSampleExtras) ----
+  /** 입금 계좌 [은행, 계좌번호, 예금주] */
+  acct?: [string, string, string];
+  /** 주최 연락처 [이름, 전화번호, 운영 시간] (지점 · 본사가 연 이벤트) */
+  contact?: [string, string, string];
 };
 
 export type SurveyQuestion = { q: string; t: 'one' | 'multi' | 'text'; opts: string[]; req: boolean };

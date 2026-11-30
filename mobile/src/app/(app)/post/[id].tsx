@@ -6,7 +6,8 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 import { TopBar } from '@/components/ui/top-bar';
 import { SCREEN } from '@/lib/transitions';
 import { useIsBlocked } from '@/components/common/report-sheet';
-import { AbroadCard, PostCard } from '@/components/lounge/post-card';
+import { AbroadCard, CommunityPostCard, PostCard } from '@/components/lounge/post-card';
+import { useCachedSavedPost } from '@/api/use-my-activity';
 import { EmptyState } from '@/components/ui/state-view';
 import { Colors } from '@/constants/theme';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
@@ -16,12 +17,15 @@ import { usePullRefresh } from '@/components/ui/pull-refresh';
 /**
  * 글 하나 보기 (/post/[id]) — 알림 · 프로필 · 공유 링크로 들어올 때. 피드 카드와 똑같은 모양이에요 (프로토타입 LG_CARD.post).
  * 좋아요 · 댓글 · 신고 · 차단은 카드 그대로.
+ * 기기 글이 아니면 라운지 저장함(GET /me/saved-posts)에서 받아 둔 서버 글로 그려요 — 서버 글 하나 보기 API 가 아직 없어서,
+ * 저장함 밖(알림 · 공유 링크)에서 서버 글 id 로 들어오면 '글을 볼 수 없어요' 예요.
  */
 export default function PostScreen() {
   const endPad = useScrollEndPad();
   const pull = usePullRefresh();
   const { id } = useLocalSearchParams<{ id: string }>();
   const p = useItem(String(id));
+  const server = useCachedSavedPost(String(id));
   const hidden = useLounge((s) => (p && 'who' in p ? !!s.hidden[p.who] : false));
   const blocked = useIsBlocked(p && 'who' in p ? p.who : '') || hidden;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/lounge'));
@@ -29,7 +33,7 @@ export default function PostScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <Stack.Screen options={SCREEN.push} />
       <TopBar onBack={back} />
-      <ScrollView {...pull.scrollProps} contentContainerStyle={[styles.body, { paddingBottom: endPad }]} keyboardShouldPersistTaps="handled">{!p || blocked || (p.k !== 'post' && p.k !== 'abroad') ? <EmptyState title="글을 볼 수 없어요" /> : p.k === 'post' ? <PostCard p={p} /> : <AbroadCard p={p} />}</ScrollView>
+      <ScrollView {...pull.scrollProps} contentContainerStyle={[styles.body, { paddingBottom: endPad }]} keyboardShouldPersistTaps="handled">{!p && server ? <CommunityPostCard d={server} /> : !p || blocked || (p.k !== 'post' && p.k !== 'abroad') ? <EmptyState title="글을 볼 수 없어요" /> : p.k === 'post' ? <PostCard p={p} /> : <AbroadCard p={p} />}</ScrollView>
     </SafeAreaView>
   );
 }

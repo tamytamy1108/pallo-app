@@ -8,8 +8,6 @@ import { useMyPage } from '@/api/use-my-page';
 import { applyDevMe } from '@/components/home/dev';
 import { Pressable } from '@/components/ui/pressable';
 import { MyStudyCard } from '@/components/account/my-study-card';
-import { MyClassCard } from '@/components/account/my-class-card';
-import { ProSessionsSheet } from '@/components/account/pro-sessions-sheet';
 import { MemberLock } from '@/components/common/member-lock';
 import { useMyClubRoles } from '@/components/meet/model';
 import { checkScrollLock, ScrollLock } from '@/components/common/scroll-lock';
@@ -52,7 +50,7 @@ const goBox = (box: SavedBox) => () => {
 /**
  * 마이 (프로토타입 renderMy): 제목 · 톱니 → 캐릭터 룸 카드 → 숫자 4칸 → PRO'S NOTE → 내 스터디(프로는 내 수업) → 지점 안내
  * → 랭킹 요약 → 배지 → 내 활동 → 설정 · 상담 신청 내역(체험 전만) · 버그 보고. 맨 아래 개발용 입구.
- * 칸은 마이 BFF(GET /me/mypage)가 준 것만 그려요 — proStats · myClasses 가 오면 프로 마이, proNote · study · badges 가 null 이면 그 칸을 안 그려요.
+ * 칸은 마이 BFF(GET /me/mypage)가 준 것만 그려요 — proNote · study · badges 가 null 이면 그 칸을 안 그려요. 앱엔 일반 유저 · 멤버십 유저만 있어요 (프로 마이 없음).
  */
 /** 비회원이 볼 수 있는 잠김 칸 위 높이 (랭킹 윗부분) */
 const MY_PEEK = 300;
@@ -78,9 +76,6 @@ export default function MyScreen() {
   const me = useMe();
   // 운영 중인 동아리: HOST · CO-HOST 는 '참여중' 칸에 붙어요 (이름 옆이 아니라)
   const clubRole = useMyClubRoles(me.name).badge;
-  const [classOpen, setClassOpen] = useState(false);
-  // 스텝 '참여한 세션' 칸 → 프로로 참여한 세션 기록 (스텝은 맡은 세션이 없어서 담당팀 대신)
-  const [proSessionsOpen, setProSessionsOpen] = useState(false);
   // 설정은 누구나 (비회원도 로그아웃 · 알림 · 차단). 회원 전용 줄은 설정 안에서 숨겨요
   const openSettings = go('/me/settings');
   // 숫자 4칸 · PRO'S NOTE · 내 수업 · 내 스터디 · 랭킹 요약 · 배지 · 내 활동 개수 = GET /me/mypage (api/use-my-page.ts)
@@ -90,8 +85,6 @@ export default function MyScreen() {
   const joined = { ic: 'users' as const, v: num(my?.stats.joinedMeetCount, '개'), l: '참여중', onPress: goBox('joined'), tag: me.roleBadgeOff ? null : clubRole };
   // 지점 회원인지 = 마이 BFF branchMember (받기 전엔 GET /me 판정으로 — 회원에게 잠김 칸이 잠깐 비치지 않게)
   const member = my ? my.branchMember : isMember(me);
-  // 프로 마이인지는 서버가 정해요 (프로 숫자 칸이 오면 프로)
-  const proStats = my?.proStats ?? null;
   const [follow, setFollow] = useState<'fing' | 'fer' | null>(null);
   const [badge, setBadge] = useState<BadgeOpen | null>(null);
   const [askReset, setAskReset] = useState(false);
@@ -155,45 +148,22 @@ export default function MyScreen() {
 
         <Appear kind="rise" delay={60}>
           <MyStats
-            items={
-              proStats
-                ? // 프로: 연속 학습(앱 학습 코너) · 출석률(맡은 세션 중 프로로 참여) · 참여중 · 받은 고마워요
-                  [
-                    { ic: 'flame', v: num(my?.stats.streakDays, '일'), l: '연속 학습', onPress: go('/me/ranking') },
-                    // 프로 = 출석률(맡은 세션 중 · 누르면 PRO'S NOTE, 맨 위에 출석률 · 스파크까지 남은 정도) · 스텝 = 참여한 세션(프로로 출석 체크한 누적 수 — 맡은 세션이 없어서)
-                    me.role === 'manager'
-                      ? { ic: 'bolt', v: num(proStats.sessionsTotal, '회'), l: '참여한 세션', onPress: () => setProSessionsOpen(true) }
-                      : { ic: 'bolt', v: num(proStats.attendanceRate, '%'), l: '출석률', onPress: go('/me/notes?box=sent') },
-                    // 보낸 노트 자리에 참여중 (2026-11-28 · 프로 · 스텝도 운영 중인 동아리면 HOST · CO-HOST 가 보이게)
-                    joined,
-                    { ic: 'heart', v: num(proStats.thanksReceived, '개'), l: '받은 고마워요', onPress: go('/me/notes?box=sent') },
-                  ]
-                : [
-                    { ic: 'flame', v: num(my?.stats.streakDays, '일'), l: '연속 학습', onPress: go('/me/ranking') },
-                    { ic: 'crown', v: num(my?.stats.weekRank, '위'), l: '이번 주 랭킹', onPress: go('/me/ranking') },
-                    joined,
-                    { ic: 'heart', v: num(my?.stats.badgeCount, '개'), l: '받은 배지', onPress: go('/me/badges') },
-                  ]
-            }
+            items={[
+              { ic: 'flame', v: num(my?.stats.streakDays, '일'), l: '연속 학습', onPress: go('/me/ranking') },
+              { ic: 'crown', v: num(my?.stats.weekRank, '위'), l: '이번 주 랭킹', onPress: go('/me/ranking') },
+              joined,
+              { ic: 'heart', v: num(my?.stats.badgeCount, '개'), l: '받은 배지', onPress: go('/me/badges') },
+            ]}
           />
         </Appear>
 
-        {/* PRO'S NOTE · 내 수업(프로) / 내 스터디 = 서버가 준 칸만 · 지점 안내 = 회원만 */}
+        {/* PRO'S NOTE · 내 스터디 = 서버가 준 칸만 · 지점 안내 = 회원만 */}
         {my?.proNote ? (
           <Appear kind="rise" delay={80}>
             <ProNoteCard note={my.proNote} />
           </Appear>
         ) : null}
-        {my?.myClasses ? (
-          // 프로: 이용권 · 팀 대신 이번 주 맡은 세션 (내 일정 전체 보기)
-          // 제목과 카드 사이는 다른 칸(랭킹 · 배지)과 같은 간격
-          <Appear kind="rise" delay={100}>
-            <View style={styles.stack}>
-              <SecHead title="내 수업" />
-              <MyClassCard classes={my.myClasses.thisWeek} open={classOpen} onOpen={setClassOpen} />
-            </View>
-          </Appear>
-        ) : my?.study ? (
+        {my?.study ? (
           // 자리 재기는 Appear 바깥에서 — 안에서 재면 Appear 안 기준(≈0)이라 맨 위로 가 버려요
           <View
             onLayout={(e) => {
@@ -288,9 +258,8 @@ export default function MyScreen() {
         ) : null}
       </ScrollView>
 
-      <FollowSheet name={follow ? me.name : null} tab={follow ?? 'fer'} onTab={setFollow} onClose={() => setFollow(null)} />
+      <FollowSheet name={follow ? me.name : null} counts={my?.follow} tab={follow ?? 'fer'} onTab={setFollow} onClose={() => setFollow(null)} />
       <BadgeDetailSheet open={badge} onClose={() => setBadge(null)} />
-      <ProSessionsSheet open={proSessionsOpen} onClose={() => setProSessionsOpen(false)} />
       <ConfirmDialog
         open={askReset}
         title="저장한 기록을 지울까요?"

@@ -16,7 +16,9 @@ import { clubLive, findClub, findMeet } from '@/components/meet/club-roles';
 import { askJoin, getMeetStore, leaveMeet, updateMyMeet } from '@/components/meet/meet-store';
 import { ALL_REGIONS, CLUB_CATS, CLUBS, daysUntil, MEETS, MONTHS, REGION_CODE, REGIONS, regionOfCode, WEEK, type Club, type Meet, type MeetViewerRole, type Region } from '@/data/meet';
 
+import { planFieldsOf, type ClubPlanFields } from './club-plan';
 import { http } from './client';
+import { capOfServer, capToServer, cardToServer, endToServer, meetExtrasOf, type HangoutCardExtras, type HangoutDetailExtras } from './hangout-fields';
 import { apiConfig } from './config';
 import { ApiError } from './errors';
 import { mock } from './mock';
@@ -26,7 +28,7 @@ type Opts = { signal?: AbortSignal };
 /* ───────── 서버 모양 ───────── */
 
 /** 번개 카드 한 장 — 백엔드 MeetLoungeHangoutCard */
-export type HangoutCard = {
+export type HangoutCard = HangoutCardExtras & {
   id: string;
   branchCode: string;
   branchName: string;
@@ -54,7 +56,8 @@ export type HangoutCard = {
 };
 
 /** 동아리 목록 한 줄 — 백엔드 MeetLoungeClubRow */
-export type ClubRow = {
+/** 언어 · 요일 · 시간 · 카드는 ClubPlanFields (계획 도입 전 동아리는 비어 있어요) */
+export type ClubRow = ClubPlanFields & {
   id: string;
   name: string;
   emoji: string | null;
@@ -94,7 +97,7 @@ export type ClubPage = { rows: ClubRow[]; totalCount: number };
 export type HangoutParticipant = { code: string; nickname: string; avatarPath: string | null; role: 'HOST' | 'MEMBER'; joinedAt: string };
 
 /** 번개 상세 — 백엔드 MobileHangoutDetailResponse */
-export type HangoutDetail = {
+export type HangoutDetail = HangoutDetailExtras & {
   id: string;
   branchCode: string;
   branchName: string;
@@ -138,8 +141,8 @@ export type HangoutJoinRequest = { id: number; memberCode: string; memberName: s
 
 export type HangoutRejectBody = { reasonCode: 'SCHEDULE' | 'CONDITION' | 'OTHER'; reasonText?: string };
 
-/** 동아리 상세 첫머리 — 백엔드 MobileClubDetailResponse */
-export type ClubDetail = {
+/** 동아리 상세 첫머리 — 백엔드 ClubV2DetailResponse (옛 상세 칸 + 모임 계획 · 포스터 전체 ClubPlanFields) */
+export type ClubDetail = ClubPlanFields & {
   id: string;
   name: string;
   emoji: string | null;
@@ -191,12 +194,13 @@ export function meetOfCard(c: HangoutCard): Meet {
     area: c.area,
     host: c.hostNickname,
     cur: c.participantCount,
-    max: c.maxCapacity,
+    max: capOfServer(c.maxCapacity),
     mine: c.viewerRole === 'HOST',
     closed: c.recruitClosed,
     fee: c.fee ?? undefined,
     full: c.full,
     viewer: c.viewerRole,
+    ...meetExtrasOf(c, c.meetDate, c.meetTime),
   };
 }
 
@@ -213,12 +217,13 @@ export function meetOfDetail(d: HangoutDetail): Meet {
     addr: d.placeAddress ?? undefined,
     host: d.hostNickname,
     cur: d.participantCount,
-    max: d.maxCapacity,
+    max: capOfServer(d.maxCapacity),
     mine: d.viewerRole === 'HOST',
     closed: d.recruitClosed,
     fee: d.estimatedCost ?? undefined,
     full: d.full,
     viewer: d.viewerRole,
+    ...meetExtrasOf(d, d.meetDate, d.meetTime),
   };
 }
 
@@ -242,17 +247,21 @@ export function clubOfRow(r: ClubRow): Club {
     host: '',
     days: NO_DAYS,
     intro: r.tagline ?? undefined,
+    tagline: r.tagline ?? undefined,
     posters: r.thumbnailPath ? [r.thumbnailPath] : undefined,
     mine: r.viewerRole === 'HOST',
     lastPostAt: r.lastPostAt,
     fresh: r.fresh,
     viewer: r.viewerRole,
+    ...planFieldsOf(r, r.branchName ?? ''),
   };
 }
 
 /** 서버 동아리 상세 → 화면 동아리 (상세 화면이 그대로 그려요) */
 export function clubOfDetail(d: ClubDetail): Club {
-  const img = d.bannerImagePath ?? d.imagePath;
+  // 포스터: 서버가 준 전체(첫 장 = 대표). 배너가 있으면 맨 앞 (없으면 대표 사진이 배너 자리를 채워요)
+  const photos = d.photoPaths?.length ? d.photoPaths : d.imagePath ? [d.imagePath] : [];
+  const posters = d.bannerImagePath ? [d.bannerImagePath, ...photos] : photos;
   return {
     id: d.id,
     cc: d.categoryCode,
@@ -269,13 +278,15 @@ export function clubOfDetail(d: ClubDetail): Club {
     host: d.hostName,
     days: NO_DAYS,
     intro: d.description || d.tagline || undefined,
+    tagline: d.tagline ?? undefined,
     memo: undefined,
-    posters: img ? [img] : undefined,
     mine: d.viewerRole === 'HOST',
     wait: d.status === 'PENDING',
     rejected: d.status === 'REJECTED' ? { reason: d.rejectionReason ?? '', at: 0 } : undefined,
     closed: d.status === 'CLOSED' || d.status === 'SUSPENDED' ? { at: 0, by: 'admin', reason: d.statusReason ?? undefined } : undefined,
     viewer: d.viewerRole,
+    ...planFieldsOf(d, d.branchName ?? ''),
+    posters: posters.length ? posters : undefined,
   };
 }
 
@@ -300,6 +311,12 @@ function mockViewer(m: Meet): MeetViewerRole {
   return m.mine ? 'HOST' : s.joined[m.id] ? 'MEMBER' : s.asked[m.id] ? 'PENDING' : 'NONE';
 }
 
+/** 'wd' 의 끝 시간 ('금 20:00~22:00' → '22:00:00', 자정 '24:00' → '00:00:00') — 없으면 null */
+const mockEnd = (m: Meet) => {
+  const e = /~(\d{2}:\d{2})/.exec(m.wd)?.[1];
+  return e ? `${endToServer(e)}:00` : null;
+};
+
 function mockCard(m: Meet): HangoutCard {
   const viewerRole = mockViewer(m);
   const cur = m.cur + (viewerRole === 'MEMBER' ? 1 : 0);
@@ -317,12 +334,15 @@ function mockCard(m: Meet): HangoutCard {
     hostCode: m.host,
     hostNickname: m.host,
     participantCount: cur,
-    maxCapacity: m.max,
+    maxCapacity: capToServer(m.max),
     fee: null,
     recruitClosed: !!m.closed,
     full: m.max > 0 && cur >= m.max && !see,
     past: daysUntil(m) < 0,
     viewerRole,
+    meetEndTime: mockEnd(m),
+    coverPath: m.posters?.[0] ?? null,
+    card: cardToServer(m.card),
   };
 }
 
@@ -341,7 +361,7 @@ function mockRow(c: Club): ClubRow {
     emoji: null,
     categoryCode: c.cc,
     categoryLabel: cat?.[1] ?? c.catLabel ?? '',
-    tagline: c.intro ?? null,
+    tagline: c.tagline ?? c.intro ?? null,
     branchCode: c.br,
     branchName: c.br,
     region: c.reg === ALL_REGIONS ? null : REGION_CODE[c.reg],
@@ -427,6 +447,8 @@ function mockDetail(id: string): HangoutDetail {
     createdAt: new Date(m.at ?? 0).toISOString(),
     updatedAt: new Date(m.at ?? 0).toISOString(),
     participants: [{ code: m.host, nickname: m.host, avatarPath: null, role: 'HOST', joinedAt: new Date(0).toISOString() }],
+    placeDetail: c.placeName ? (m.addr2 ?? null) : null,
+    photoPaths: m.posters ?? [],
   };
 }
 
@@ -440,7 +462,7 @@ function mockClubDetail(id: string): ClubDetail {
     emoji: null,
     category: r.categoryLabel,
     categoryCode: r.categoryCode,
-    tagline: c.intro ?? null,
+    tagline: c.tagline ?? c.intro ?? null,
     description: c.intro ?? null,
     memberCount: r.memberCount,
     maxMembers: r.maxMembers,

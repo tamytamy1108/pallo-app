@@ -10,18 +10,16 @@ import { Pressable } from '@/components/ui/pressable';
 import { checkScrollLock, ScrollLock } from '@/components/common/scroll-lock';
 import { guardMember } from '@/components/common/trial-guide';
 import { EventBanner } from '@/components/event/event-banner';
-import { splitEvents } from '@/components/event/event-model';
 import { EventRow } from '@/components/event/event-row';
 import { ProposalCards } from '@/components/event/proposal-cards';
-import { BranchSelect } from '@/components/lounge/branch-select';
+import { BranchSelect, branchList } from '@/components/lounge/branch-select';
 import { Icon } from '@/components/meet/icons';
-import { branchOk } from '@/components/meet/model';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
-import { EVENT_FILTERS, EVENTS, type EventKind } from '@/data/events';
-import { useServerEvents } from '@/api/use-events';
-import { useMe } from '@/state/me';
+import { EVENT_FILTERS, type EventKind } from '@/data/events';
+import { useEventListParams, usePastEvents, useUpcomingEvents } from '@/api/use-events';
+import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { useTabScrollMemory } from '@/lib/tab-reselect';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
@@ -30,7 +28,8 @@ import { usePullRefresh } from '@/components/ui/pull-refresh';
  * 이벤트 탭 (docs/pages/06-event.md): 지점 · 본사가 여는 파티 · 클래스 · 여행.
  * 프로토타입은 라운지 화면을 이벤트만 보이게 써요 (lgMode('event') — 탭 줄 · 스토리 · 지도는 숨김).
  * 위 → 아래: 제목 · 내가 제안한 이벤트 · 지점 선택 + 종류 칩 · 배너 · 다가오는/지난 탭 · 목록 · 오른쪽 아래 [오픈하기].
- * 목록 = 서버 이벤트(GET /events — 멤버 제안이 승인돼 열린 이벤트 포함) + 예시 이벤트(data/events). 지점 이벤트 API 가 생기면 예시는 빼요.
+ * 목록 = 서버 이벤트만 — 다가오는 GET /events · 지난 GET /events/past (멤버 제안이 승인돼 열린 이벤트 포함).
+ * 지점 · 종류 칩은 서버에 보내 거르고, 순서도 서버 그대로예요 (다가오는 = 가까운 날짜순 · 지난 = 최근에 끝난 순).
  */
 /** 비회원이 볼 수 있는 높이 (제안 카드 · 배너 · 이벤트 한두 개) */
 const EVENT_PEEK = 640;
@@ -42,18 +41,18 @@ export default function EventScreen() {
   const fab = useHideOnScroll();
   // 탭을 다시 누르면 맨 위로 · 다른 탭에 다녀오면 보던 자리 그대로 (lib/tab-reselect)
   const keepY = useTabScrollMemory('event', scroll);
-  const role = useMe((m) => m.role);
   const [branch, setBranch] = useState('전체');
   const [kind, setKind] = useState<EventKind | 'all'>('all');
   const [tab, setTab] = useState<'up' | 'past'>('up');
 
-  const server = useServerEvents();
-  const all = [...(server.data ?? []), ...EVENTS].filter((e) => branchOk(e.br, branch) && (kind === 'all' || e.ev === kind));
-  const { up, past } = splitEvents(all);
   const isPastTab = tab === 'past';
-  const L = isPastTab ? past : up;
-  // 이벤트 바로 열기는 직원만 — 프로는 출석 · 수업 말고는 멤버와 같아요 (2026-11-26)
-  const staff = role === 'manager';
+  const { params, ready } = useEventListParams(branchList(branch), kind);
+  // 다가오는 건 늘 받아요 (배너 · 탭 숫자) · 지난 건 그 탭을 열 때만
+  const upQ = useUpcomingEvents(params, ready);
+  const pastQ = usePastEvents(params, ready && isPastTab);
+  const up = upQ.data ?? [];
+  const cur = isPastTab ? pastQ : upQ;
+  const L = (isPastTab ? pastQ.data?.rows : upQ.data) ?? [];
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -97,8 +96,12 @@ export default function EventScreen() {
                 <TabBtn on={!isPastTab} label="다가오는 이벤트" n={up.length} onPress={() => setTab('up')} />
                 <TabBtn on={isPastTab} label="지난 이벤트" onPress={() => setTab('past')} />
               </View>
-              <PText style={styles.sort}>{isPastTab ? '최근에 끝난 순 · 누르면 후기와 사진을 볼 수 있어요' : '마감 임박한 순'}</PText>
-              {L.length ? (
+              <PText style={styles.sort}>{isPastTab ? '최근에 끝난 순 · 누르면 후기와 사진을 볼 수 있어요' : '가까운 날짜순'}</PText>
+              {cur.isError ? (
+                <ErrorState onRetry={() => cur.refetch()} />
+              ) : !ready || cur.isPending ? (
+                <LoadingState />
+              ) : L.length ? (
                 <View style={styles.list}>
                   {L.map((e) => (
                     <EventRow key={e.id} e={e} />
@@ -111,14 +114,14 @@ export default function EventScreen() {
           </ScrollLock>
         </View>
       </ScrollView>
-      {/* 오픈하기: 라운지 + 버튼과 같은 자리 · 멤버는 제안서, 지점 관리자는 바로 열기 (events/propose?open=1) */}
+      {/* 오픈하기: 라운지 + 버튼과 같은 자리 · 누구나 제안서로 (지점 매니저가 승인하면 열려요 · 비회원은 체험 안내) */}
       <SafeAreaInsetsContext.Consumer>
         {(insets) => (
           <Animated.View pointerEvents={fab.hidden ? 'none' : 'box-none'} style={[styles.fabAt, { bottom: Math.max(insets?.bottom ?? 0, 12) + 62 + 32 }, fab.style]}>
             <Pressable
-              onPress={() => (staff ? router.push('/events/propose?open=1') : guardMember(() => router.push('/events/propose'), '이벤트를 제안하려면'))}
+              onPress={() => guardMember(() => router.push('/events/propose'), '이벤트를 제안하려면')}
               accessibilityRole="button"
-              accessibilityLabel={staff ? '이벤트 오픈하기' : '이벤트 제안하기'}
+              accessibilityLabel="이벤트 제안하기"
               style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}>
               <Icon name="pen" size={16} />
               <PText style={styles.fabT}>오픈하기</PText>

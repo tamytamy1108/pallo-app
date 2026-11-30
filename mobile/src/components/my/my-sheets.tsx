@@ -8,14 +8,15 @@ import { runAfterSheetClose, Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { followLists, SPARK_EARN, SPARK_EARN_PRO, SPARK_PRO_RATE_MIN_SESSIONS, type Member } from '@/data/my';
-import { PRO_REWARDS, SEASON_REWARDS } from '@/data/rewards';
+import { SPARK_EARN, type Member } from '@/data/my';
+import { REWARDS } from '@/data/rewards';
 import { apiErrorMessage } from '@/api/errors';
+import { useFollowList, useFollowMutation, type FollowRowView } from '@/api/use-follows';
 import { meetLines, useMyMeets } from '@/api/use-my-activity';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { sfx } from '@/lib/feedback';
 import { leaveSheet, stay, type Leave } from '@/lib/see';
-import { isProLike, toggleFollow, useMe } from '@/state/me';
+import { toggleFollow, useMe } from '@/state/me';
 
 import { Lift } from './lift';
 
@@ -26,8 +27,6 @@ function Ds({ children }: { children: string }) {
 
 /** 스파크 모으는 법 (프로토타입 earn 시트) */
 export function SparkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const proLike = useMe((m) => isProLike(m.role));
-  const isPro = useMe((m) => m.role === 'leader');
   return (
     <Sheet open={open} onClose={onClose} title="스파크 모으는 법" label="스파크">
       <Ds>스파크로 팔로로 · 배경 아이템을 살 수 있어요.</Ds>
@@ -39,38 +38,9 @@ export function SparkSheet({ open, onClose }: { open: boolean; onClose: () => vo
           </View>
         ))}
       </View>
-      {/* 프로 · 스텝에게만: 프로로 참여 · 출석률 우수 (2026-11-27) */}
-      {proLike ? (
-        <>
-          <Ds>프로 · 스텝은 이것도 받아요.</Ds>
-          <View style={styles.stCard}>
-            {SPARK_EARN_PRO.map(([l, v], i) => (
-              <View key={l} style={[styles.stRow, i > 0 && styles.line]}>
-                <PText style={styles.stB}>{l}</PText>
-                <PText style={styles.stV}>{v}</PText>
-              </View>
-            ))}
-          </View>
-          <Ds>{`출석률은 맡은 세션 중 프로로 출석한 비율이에요. 맡은 세션이 ${SPARK_PRO_RATE_MIN_SESSIONS}개 이상인 달만, 다음 달 1일에 들어와요.`}</Ds>
-        </>
-      ) : null}
-      {/* 프로에게만: 출석률 보상 아이템 (2026-11-30) */}
-      {isPro ? (
-        <>
-          <Ds>프로 아이템은 프로만 받아요. 출석률을 채우면 다음 달 1일에 들어와요.</Ds>
-          <View style={styles.stCard}>
-            {PRO_REWARDS.map((r, i) => (
-              <View key={r.id} style={[styles.stRow, i > 0 && styles.line]}>
-                <PText style={styles.stB}>{r.rule}</PText>
-                <PText style={styles.stV}>{r.name}</PText>
-              </View>
-            ))}
-          </View>
-        </>
-      ) : null}
       <Ds>시즌 아이템은 스파크로 못 사요. 조건을 채우면 자동으로 들어와요.</Ds>
       <View style={styles.stCard}>
-        {SEASON_REWARDS.map((r, i) => (
+        {REWARDS.map((r, i) => (
           <View key={r.id} style={[styles.stRow, i > 0 && styles.line]}>
             <PText style={styles.stB}>{r.window ? `${r.rule} (${r.window})` : r.rule}</PText>
             <PText style={styles.stV}>{r.name}</PText>
@@ -185,44 +155,114 @@ export function MemberRow({ m, onOpen }: { m: Member; onOpen: (name: string) => 
   );
 }
 
-/** 팔로워 · 팔로잉 목록 (프로토타입 pfList: 위 탭 두 개 · 멤버 줄) */
-export function FollowSheet({ name, tab, onTab, onClose, onOpen }: { name: string | null; tab: 'fing' | 'fer'; onTab: (t: 'fing' | 'fer') => void; onClose: () => void; onOpen?: (name: string) => void }) {
+/** 팔로우 목록 한 줄: 얼굴 · 이름 · 지점 · [팔로우] — 서버 목록 줄(api/use-follows). 버튼은 낙관적으로 바뀌고 실패하면 되돌아가요 */
+function FollowRow({ r, onOpen }: { r: FollowRowView; onOpen: (code: string) => void }) {
+  const follow = useFollowMutation();
+  return (
+    <View style={styles.mrow}>
+      <Pressable onPress={() => onOpen(r.code)} accessibilityRole="button" accessibilityLabel={`${r.name} 프로필`} style={styles.mrowL}>
+        {/* 나는 기기에 있는 내 캐릭터 그대로 */}
+        <MemberFace name={r.name} size={36} av={r.me ? undefined : r.av} />
+        <View style={styles.mi}>
+          <View style={styles.mh}>
+            <PText style={styles.mn} numberOfLines={1}>
+              {r.name}
+            </PText>
+            {r.me && <PText style={styles.meTag}>나</PText>}
+          </View>
+          {r.branch ? (
+            <PText style={styles.mb} numberOfLines={1}>
+              {r.branch}
+            </PText>
+          ) : null}
+        </View>
+      </Pressable>
+      {!r.me && (
+        <Pressable
+          onPress={() => {
+            sfx(r.on ? 'tap' : 'pick');
+            follow.mutate({ code: r.code, on: !r.on });
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={r.on ? `${r.name} 팔로잉 취소` : `${r.name} 팔로우`}>
+          {({ pressed }) => (
+            <Lift radius={18} x={3} y={3} pressed={pressed}>
+              <View style={[styles.fbtn, r.on && styles.fbtnOn]}>
+                <PText style={styles.fbtnT}>{r.on ? '팔로잉' : '팔로우'}</PText>
+              </View>
+            </Lift>
+          )}
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+type FollowSheetProps = {
+  /** 목록 주인 이름 (시트 제목) — null 이면 닫혀요 */
+  name: string | null;
+  /** 목록 주인 회원 code — 없으면 내 이름일 때 내 목록, 아니면 이름으로 (가짜 서버 · 예시 화면) */
+  code?: string;
+  /** 탭 옆 숫자 — 프로필 · 마이 응답의 follow 칸 (없으면 숫자 없이) */
+  counts?: { following: number; followers: number };
+  tab: 'fing' | 'fer';
+  onTab: (t: 'fing' | 'fer') => void;
+  onClose: () => void;
+  /** 줄을 누르면 그 사람 프로필로 (회원 code) — 없으면 프로필 화면을 열어요 */
+  onOpen?: (code: string) => void;
+};
+
+/**
+ * 팔로워 · 팔로잉 목록 (프로토타입 pfList: 위 탭 두 개 · 멤버 줄) — GET /me/following · followers, /members/{code}/following · followers
+ * (api/use-follows). 끝에 다음 쪽이 있으면 [더 보기]. 가짜 서버는 기기 안 팔로우 상태로 같은 모양을 줘요.
+ */
+export function FollowSheet({ name, code, counts, tab, onTab, onClose, onOpen }: FollowSheetProps) {
   const me = useMe();
   const who = name ?? me.name;
-  const L = followLists(who, me, me.following);
-  const cur = tab === 'fing' ? L.fing : L.fer;
-  const open = (n: string) => {
+  const owner = code ?? (who === me.name ? null : who);
+  const q = useFollowList(owner, tab === 'fing' ? 'following' : 'followers', !!name);
+  const rows = q.data ?? [];
+  const open = (c: string) => {
     onClose();
-    if (n === me.name) return;
-    if (onOpen) onOpen(n);
-    else runAfterSheetClose(() => router.push(`/me/profile/${encodeURIComponent(n)}` as Href));
+    if (onOpen) onOpen(c);
+    else runAfterSheetClose(() => router.push(`/me/profile/${encodeURIComponent(c)}` as Href));
   };
   return (
     <Sheet open={!!name} onClose={onClose} title={who} tall label={`${who} ${tab === 'fing' ? '팔로잉' : '팔로워'}`}>
       <View style={styles.tabs} accessibilityRole="tablist">
         {(
           [
-            ['fer', '팔로워', L.fer.length],
-            ['fing', '팔로잉', L.fing.length],
+            ['fer', '팔로워', counts?.followers],
+            ['fing', '팔로잉', counts?.following],
           ] as const
         ).map(([k, l, n]) => {
           const on = tab === k;
           return (
             <Pressable key={k} onPress={() => onTab(k)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.tab, on && styles.tabOn]}>
               <PText style={[styles.tabT, on && styles.tabTOn]}>
-                {l} <PText style={styles.tabN}>{n}</PText>
+                {l}
+                {n !== undefined ? <PText style={styles.tabN}>{` ${n}`}</PText> : null}
               </PText>
             </Pressable>
           );
         })}
       </View>
-      {cur.length ? (
+      {q.isPending ? (
+        <LoadingState />
+      ) : q.isError ? (
+        <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
+      ) : rows.length ? (
         <View>
-          {cur.map((m, i) => (
-            <View key={m.name} style={i > 0 && styles.line}>
-              <MemberRow m={m} onOpen={open} />
+          {rows.map((r, i) => (
+            <View key={r.code} style={i > 0 && styles.line}>
+              <FollowRow r={r} onOpen={open} />
             </View>
           ))}
+          {q.hasNextPage ? (
+            <Pressable onPress={() => void q.fetchNextPage()} disabled={q.isFetchingNextPage} accessibilityRole="button" style={styles.more} hitSlop={8}>
+              <PText style={styles.moreT}>{q.isFetchingNextPage ? '불러오는 중…' : '더 보기'}</PText>
+            </Pressable>
+          ) : null}
         </View>
       ) : (
         <PText style={styles.empty}>{tab === 'fing' ? '아직 팔로우한 멤버가 없어요.' : '아직 팔로워가 없어요.'}</PText>
@@ -263,4 +303,6 @@ const styles = StyleSheet.create({
   tabT: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 20, color: Colors.inkSub },
   tabTOn: { color: Colors.ink },
   tabN: { fontFamily: Font.body800, fontSize: 12, color: Colors.inkSub },
+  more: { alignSelf: 'center', paddingVertical: 12 },
+  moreT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.purple },
 });

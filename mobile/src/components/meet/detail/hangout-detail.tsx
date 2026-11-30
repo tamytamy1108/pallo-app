@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { apiErrorMessage } from '@/api/errors';
+import { useMeetSave } from '@/api/use-my-activity';
 import type { HangoutDetail } from '@/api/meet-lounge';
 import { meetOfDetail } from '@/api/meet-lounge';
 import { useApproveHangoutJoin, useCloseHangoutRecruit, useHangoutJoinRequests, useJoinHangout, useLeaveHangout, useRejectHangoutJoin } from '@/api/use-meet-lounge';
@@ -29,12 +30,13 @@ const MEMBER_COLORS = [C.sky, C.pk, '#CDEBD0', C.lsky];
 /**
  * 서버 번개 상세 (GET /hangouts/{id}) — 기기 번개 상세(app/(app)/meet/[id])와 같은 모양.
  * 참여 상태 · 신청 기한 · 거절 사유 · 다시 신청 가능 · 멤버 · 모집 닫힘은 서버 값 그대로.
- * 참여 신청 · 취소 · (호스트) 수락 · 거절 · 모집 닫기는 서버로 보내요. 찜 · 빈자리 알림 · 후기는 아직 기기 예시예요.
+ * 참여 신청 · 취소 · (호스트) 수락 · 거절 · 모집 닫기 · 찜은 서버로 보내요. 빈자리 알림 · 후기는 아직 기기 예시예요.
  */
 export function HangoutDetailView({ d }: { d: HangoutDetail }) {
   const m = meetOfDetail(d);
   const me = useMe();
-  const saved = useMeetStore((s) => !!s.saved[d.id]);
+  // 찜 · 찜 취소는 서버로 (PUT · DELETE /hangouts/{id}/save — api/use-my-activity)
+  const heart = useMeetSave('HANGOUT', d.id, true);
   const vac = useMeetStore((s) => !!s.vac[d.id]);
   const [join, setJoin] = useState(false);
   const [cancel, setCancel] = useState(false);
@@ -119,12 +121,11 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
         cta={
           <>
             <SaveBtn
-              on={saved}
+              on={heart.on}
               onPress={() => {
                 sfx('toggle');
-                toggleIn('saved', d.id);
-                if (saved) showToast('저장을 취소했어요');
-                else showToast('저장했어요', seeAt(SEE.savedMeets));
+                if (heart.toggle((err) => showToast(apiErrorMessage(err)))) showToast('저장했어요', seeAt(SEE.savedMeets));
+                else showToast('저장을 취소했어요');
               }}
             />
             {main}

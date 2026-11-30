@@ -29,16 +29,18 @@ import { sfx } from '@/lib/feedback';
  * - ?view=faq: 자주 묻는 질문만 · ?view=ask(&type=분류 코드): 1:1 문의 (문의하기 · 내 문의)
  * - ?view=ask&tab=list: 내 문의 탭부터 — 답변 알림(USER_INQUIRY)을 누르면 여기로 와요
  * - ?view=bug: 버그 보고 (마이 › 버그 보고) — 1:1 문의와 같은 화면, 분류는 '앱 오류'로 정해져 있어요.
- *   보낸 사람은 내 문의 기록(보낸 내용)만 봐요 — 관리자 답변 · 답변 상태는 보여 주지 않아요 (2026-11-28)
+ *   종류(kind=BUG_REPORT)로 보내서 본사 app-hub 'FAQ 관리 › 버그 보고 확인' 에 따로 쌓여요 (2026-11-30)
+ *   보낸 사람은 보낸 내용과 본사 답변만 봐요 — 본사 확인 여부 · 직원 댓글은 보여 주지 않아요. 답변이 오기 전엔 상태 줄도 없어요
+ * - ?view=bug&tab=list&open={id}: 내 보고 탭에서 그 보고를 펼친 채로 — 버그 보고 답변 알림(BUG_REPORT)을 누르면 여기로 와요
  * 데이터: 93 GET `/faq` · 94 GET · POST `/me/inquiries` (api/support — FAQ 내용 · 분류는 app-hub FAQ 관리에서 본사가 정해요)
  */
 /** 버그 보고가 보내는 문의 분류 (app-hub FAQ 분류 '앱 오류') */
 const BUG_CATEGORY = 'APP_ERROR';
 
 export default function SupportScreen() {
-  const { view, type, tab } = useLocalSearchParams<{ view?: string; type?: string; tab?: string }>();
+  const { view, type, tab, open } = useLocalSearchParams<{ view?: string; type?: string; tab?: string; open?: string }>();
   if (view === 'ask') return <AskView type={type} startOnList={tab === 'list'} />;
-  if (view === 'bug') return <AskView type={BUG_CATEGORY} startOnList={false} bug />;
+  if (view === 'bug') return <AskView type={BUG_CATEGORY} startOnList={tab === 'list'} openId={open} bug />;
   return <HelpView faqOnly={view === 'faq'} />;
 }
 
@@ -112,17 +114,19 @@ function HelpView({ faqOnly }: { faqOnly: boolean }) {
 /**
  * 1:1 문의 (프로토타입 askHTML): 문의하기(분류 · 내용) / 내 문의(답변 대기 · 답변 완료, 펼쳐서 내용 · 답 보기).
  * bug: 버그 보고 — 제목 · 탭 이름만 바꾸고 분류 고르기는 숨겨요 (type 의 '앱 오류'로 보내요).
- *   내 문의는 보낸 내용만 — 답변 대기/완료 · 관리자 답변 줄은 빼요
+ *   내 보고는 보낸 내용 + 답변이 왔으면 답변만 — 답변 대기 줄 · '기다리고 있어요' 안내는 빼요(답을 안 다는 보고도 있어서)
+ * openId: 처음부터 펼쳐 둘 문의 (알림에서 들어올 때)
  */
-function AskView({ type, startOnList, bug = false }: { type?: string; startOnList: boolean; bug?: boolean }) {
+function AskView({ type, startOnList, openId, bug = false }: { type?: string; startOnList: boolean; openId?: string; bug?: boolean }) {
   const faq = useQuery(faqQuery());
-  const inquiries = useQuery(myInquiriesQuery());
+  const kind = bug ? 'BUG_REPORT' : 'INQUIRY';
+  const inquiries = useQuery(myInquiriesQuery(kind));
   const create = useCreateInquiry();
   const [tab, setTab] = useState<'new' | 'list'>(startOnList ? 'list' : 'new');
   // 아직 안 골랐으면(undefined) ?type= 의 분류 → 없으면 첫 분류
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const [text, setText] = useState('');
-  const [openA, setOpenA] = useState<string | null>(null);
+  const [openA, setOpenA] = useState<string | null>(openId ?? null);
   const choices = inquiryChoices(faq.data?.categories ?? []);
   // 버그 보고는 '앱 오류' 분류가 없으면 기타(null)로
   const aty = picked !== undefined ? picked : (choices.find((c) => c.code === type) ?? (bug ? { code: null } : choices[0])).code;
@@ -133,7 +137,7 @@ function AskView({ type, startOnList, bug = false }: { type?: string; startOnLis
       return;
     }
     create.mutate(
-      { categoryCode: aty, content: text.trim() },
+      { categoryCode: aty, content: text.trim(), kind },
       {
         onSuccess: () => {
           setText('');
@@ -153,7 +157,7 @@ function AskView({ type, startOnList, bug = false }: { type?: string; startOnLis
         <UnderTabs
           tabs={[
             ['new', bug ? '보고하기' : '문의하기'],
-            ['list', count === undefined ? '내 문의' : `내 문의 ${count}`],
+            ['list', `${bug ? '내 보고' : '내 문의'}${count === undefined ? '' : ` ${count}`}`],
           ]}
           value={tab}
           onChange={setTab}
@@ -179,7 +183,7 @@ function AskView({ type, startOnList, bug = false }: { type?: string; startOnLis
       ) : inquiries.isError ? (
         <ErrorState message={apiErrorMessage(inquiries.error)} onRetry={() => inquiries.refetch()} />
       ) : inquiries.data.length === 0 ? (
-        <EmptyState title="아직 보낸 문의가 없어요." />
+        <EmptyState title={bug ? '아직 보낸 버그 보고가 없어요.' : '아직 보낸 문의가 없어요.'} />
       ) : (
         inquiries.data.map((x) => {
           const on = openA === x.id;
@@ -194,12 +198,16 @@ function AskView({ type, startOnList, bug = false }: { type?: string; startOnLis
                 accessibilityState={{ expanded: on }}>
                 <PText style={styles.tg}>{`${x.categoryLabel ?? '기타'} · ${inquiryDate(x.createdAt)}`}</PText>
                 <PText style={styles.qB}>{x.title}</PText>
-                {bug ? null : <PText style={[styles.st, x.status === 'ANSWERED' ? styles.stOk : null]}>{INQUIRY_STATUS_LABEL[x.status]}</PText>}
+                {bug && x.status !== 'ANSWERED' ? null : <PText style={[styles.st, x.status === 'ANSWERED' ? styles.stOk : null]}>{INQUIRY_STATUS_LABEL[x.status]}</PText>}
               </Pressable>
               {on ? (
                 <>
                   <PText style={styles.mine}>{x.content}</PText>
-                  {bug ? null : <PText style={styles.a}>{x.answer ?? '답변을 기다리고 있어요. 답이 오면 알림으로 알려 드려요.'}</PText>}
+                  {bug ? (
+                    x.answer ? <PText style={styles.a}>{x.answer}</PText> : null
+                  ) : (
+                    <PText style={styles.a}>{x.answer ?? '답변을 기다리고 있어요. 답이 오면 알림으로 알려 드려요.'}</PText>
+                  )}
                 </>
               ) : null}
             </View>

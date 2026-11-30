@@ -107,9 +107,15 @@ function FlashWrap({ on, radius, children }: { on: boolean; radius: number; chil
 /** 찜 하트 (모임 찜처럼) — 카드 · 표현 창에서 같이 써요. 기기에 남아요 (챌린지 저장소 saved) */
 export function SaveHeart({ id, size = 32 }: { id: string; size?: number }) {
   const on = useChallengeSaved(id);
+  return <HeartButton on={on} size={size} onPress={() => (toggleSaved(id) ? showToast('찜했어요 · 마이 › 찜한 챌린지', seeAt(SEE.savedChallenges)) : showToast('찜을 취소했어요'))} />;
+}
+
+/** 찜 하트 모양만 (켜짐 · 누르기는 부르는 쪽이) — 기기 하트(SaveHeart) · 서버 하트(찜한 챌린지 목록)가 같이 써요 */
+export function HeartButton({ on, onPress, size = 32, disabled }: { on: boolean; onPress: () => void; size?: number; disabled?: boolean }) {
   return (
     <Pressable
-      onPress={() => (toggleSaved(id) ? showToast('찜했어요 · 마이 › 찜한 챌린지', seeAt(SEE.savedChallenges)) : showToast('찜을 취소했어요'))}
+      onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={on ? '찜 취소' : '찜하기'}
       accessibilityState={{ selected: on }}

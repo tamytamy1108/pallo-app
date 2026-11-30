@@ -22,9 +22,8 @@ import { useMe } from '@/state/me';
  */
 export default function StoryNewScreen() {
   const me = useMe();
-  // 스토리 '이벤트' 카테고리는 직원만 — 프로는 멤버와 같아요 (2026-11-26)
-  const staff = me.role === 'manager';
-  const cats = STORY_CATS.filter((k) => k !== 'event' || staff);
+  // 스토리 '이벤트' 카테고리는 지점이 올려요 — 앱에서는 못 골라요 (앱엔 직원이 없어요)
+  const cats = STORY_CATS.filter((k) => k !== 'event');
   const [cat, setCat] = useState<StoryCat>(cats[0]);
   const [text, setText] = useState('');
   const [spot, setSpot] = useState<StickerSpot>(DEFAULT_SPOT);
@@ -32,7 +31,6 @@ export default function StoryNewScreen() {
   // 찍은 · 고른 사진과 맞춘 확대 · 위치 (없으면 카메라 단계)
   const [img, setImg] = useState<{ uri: string; framing: PhotoFraming } | null>(null);
   const [feed, setFeed] = useState(false);
-  const [pin, setPin] = useState(false);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/lounge'));
   const onShot = (s: StoryShot) => setImg({ uri: s.uri, framing: plainFraming(s.width, s.height) });
@@ -46,12 +44,11 @@ export default function StoryNewScreen() {
     const t = text.trim();
     const lbl = t && img ? spot : undefined;
     const c = LG_SCAT[cat];
-    const role = me.role === 'leader' ? '프로' : me.role === 'manager' ? '매니저' : '';
     addStory({
       id: `my${Date.now()}`,
       who: me.name,
       av: LG_C.y,
-      role,
+      role: '',
       br: me.branch,
       cat,
       time: '방금',
@@ -60,7 +57,6 @@ export default function StoryNewScreen() {
       ds: '',
       art: [c.color === LG_C.ink ? LG_C.y : c.color, c.name],
       mine: true,
-      pin: pin || undefined,
       img: img?.uri,
       frame: img?.framing,
       lbl,
@@ -86,7 +82,7 @@ export default function StoryNewScreen() {
         text: t,
       });
     close();
-    showToast(pin ? `고정 스토리로 올렸어요 · ${c.name} 하이라이트 맨 앞에 남아요` : `스토리를 올렸어요 · 24시간 뒤 ${c.name} 하이라이트로 옮겨져요`);
+    showToast(`스토리를 올렸어요 · 24시간 뒤 ${c.name} 하이라이트로 옮겨져요`);
   };
 
   return (
@@ -107,8 +103,6 @@ export default function StoryNewScreen() {
           onTyping={setTyping}
           feed={feed}
           onFeed={() => setFeed(!feed)}
-          pin={me.role === 'manager' ? pin : null}
-          onPin={() => setPin(!pin)}
           onRetake={retake}
           onSubmit={submit}
         />

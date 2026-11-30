@@ -35,7 +35,8 @@ import {
 import { branchMatches } from '@/components/lounge/branch-select';
 import { areaLine } from './area';
 import type { IconName } from './icons';
-import type { Me, Role, StudyLang } from '@/state/me';
+import { isMember } from '@/state/access';
+import type { Me, StudyLang } from '@/state/me';
 
 import { clubLive, findClub, findMeet, myClubRoles } from './club-roles';
 import { useMeetStore, type ClubSched } from './meet-store';
@@ -78,14 +79,14 @@ export const meetPlace = (m: Meet, see: boolean) => {
   return { see, area, place: see ? m.place : area };
 };
 /** 서버 번개는 서버가 정한 관계(viewer)로, 기기 번개는 기기 상태(joined · asked)로 */
-export function useMeetSee(m: Meet, role: Role) {
+export function useMeetSee(m: Meet) {
   const joinedDev = useMeetStore((s) => !!s.joined[m.id]);
   const askedDev = useMeetStore((s) => !!s.asked[m.id]);
   if (m.viewer) {
     const joined = m.viewer === 'MEMBER';
     return { joined, asked: m.viewer === 'PENDING', see: m.viewer === 'HOST' || joined };
   }
-  return { joined: joinedDev, asked: askedDev, see: !!m.mine || joinedDev || role === 'manager' };
+  return { joined: joinedDev, asked: askedDev, see: !!m.mine || joinedDev };
 }
 /** 지금 인원 — 서버 번개는 서버 수 그대로, 기기 번개는 내가 참여했으면 하나 더 */
 export const meetCur = (m: Meet, joined: boolean) => (m.viewer ? m.cur : m.cur + (joined ? 1 : 0));
@@ -155,23 +156,17 @@ type MeArg = { name: string; branch: string };
 /** 호스트 이름만 ('하나 프로' · '매니저 Jay' → '하나' · 'Jay') — 프로필 주소 · 멤버 줄에 써요 */
 export const hostName = (host: string) => host.replace(/^매니저 /, '').replace(/ 프로$/, '').trim() || host;
 
-/** 예시 프로 · 직원 이름 (라운지 예시 글의 역할 글자와 같아요). 백엔드가 생기면 멤버 프로필의 role 로 바꿔요 */
-const PRO_NAMES = ['하나', 'Leo'];
-const STAFF_NAMES = ['Jay'];
-
 /**
- * 다른 멤버 프로필 이름 옆 글자 (10-roles 8장 · 2026-11-26).
- * 계정 역할(PRO · STAFF)이 먼저, 그다음 모임 역할(HOST · CO-HOST)은 운영 중인 동아리가 1개 이상일 때만 (0개면 없어요).
+ * 다른 멤버 프로필 이름 옆 글자 — 모임 역할(HOST · CO-HOST)만, 운영 중인 동아리가 1개 이상일 때 (0개면 없어요). 앱엔 계정 역할(PRO · STAFF)이 없어요.
  * 호스트: 그 사람이 호스트인 동아리 · 코호스트: 호스트가 그 사람을 코호스트로 정한 동아리 (닫히면 같이 없어져요).
  */
-export function useMemberRoleTags(name: string): { account: 'pro' | 'staff' | null; meet: 'host' | 'co' | null; hostN: number; coN: number } {
+export function useMemberRoleTags(name: string): { meet: 'host' | 'co' | null; hostN: number; coN: number } {
   const cohost = useMeetStore((s) => s.cohost);
   const mine = useMeetStore((s) => s.myClubs);
   const live = [...mine, ...CLUBS].filter(clubLive);
   const hostN = live.filter((c) => !c.mine && hostName(c.host) === name).length;
   const coN = live.filter((c) => (cohost[c.id] ?? []).includes(name)).length;
-  const account = PRO_NAMES.includes(name) ? 'pro' : STAFF_NAMES.includes(name) ? 'staff' : null;
-  return { account, meet: hostN ? 'host' : coN ? 'co' : null, hostN, coN };
+  return { meet: hostN ? 'host' : coN ? 'co' : null, hostN, coN };
 }
 
 export function membersOf(it: { id: string; host: string; br: string; mine?: boolean }, cur: number, inMe: boolean, myHi: string, me: MeArg, staff: string[] = [], club = false) {
@@ -190,10 +185,10 @@ export function membersOf(it: { id: string; host: string; br: string; mine?: boo
   return L.slice(0, cur);
 }
 /**
- * 잠금 없이 동아리를 다 보는 사람 (게시판 · 사진첩 · 채팅 · 정기 모임 참석): 멤버 · 호스트 · 코호스트(호스트가 정한 뒤) · 스텝(지점 관리자).
+ * 잠금 없이 동아리를 다 보는 사람 (게시판 · 사진첩 · 채팅 · 정기 모임 참석): 멤버 · 호스트 · 코호스트(호스트가 정한 뒤).
  * 가입 안 한 사람만 흐린 미리보기 + 잠금 칸이에요. 호스트 권한이 있는 곳엔 잠금이 없어요.
  */
-export const clubOpen = (joined: boolean, role: 'host' | 'co' | null, meRole: Role) => joined || !!role || meRole === 'manager';
+export const clubOpen = (joined: boolean, role: 'host' | 'co' | null) => joined || !!role;
 
 const LANG_NAME: Record<StudyLang, string> = { en: '영어', ja: '일본어', zh: '중국어', es: '스페인어' };
 /** '하남점' · '하남' · '대전 둔산점' 을 같은 모양으로 (띄어쓰기 · 끝의 '점' 빼고) */
@@ -205,9 +200,9 @@ const lvNum = (lv: string) => Number(/\d+/.exec(lv)?.[0] ?? 0);
  * 조건: '누구나' · '멤버만'(체험 · 연동 전은 guardMember 가 따로 막아요) · '○○점 멤버만' · 'Lv.N 이상' · '○○어 수강생'.
  * 모르는 조건은 막지 않아요. 백엔드가 생기면 서버가 같은 규칙으로 가입(65)을 거절해요.
  */
-export function joinBlock(cond: string, me: Pick<Me, 'branch' | 'level' | 'lang' | 'role'>): string | null {
+export function joinBlock(cond: string, me: Pick<Me, 'branch' | 'level' | 'lang' | 'memberAccessLevel'>): string | null {
   const c = cond.trim();
-  if (me.role === 'guest' || !c || c === '누구나' || c === CLUB_MEMBERS) return null;
+  if (!isMember(me) || !c || c === '누구나' || c === CLUB_MEMBERS) return null;
   let m = /^(.+?)\s*멤버만$/.exec(c);
   if (m) return brKey(m[1]) === brKey(me.branch) ? null : `${m[1]} 멤버만 가입할 수 있어요`;
   m = /^Lv\.?\s*(\d+)\s*이상$/i.exec(c);

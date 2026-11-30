@@ -15,5 +15,5 @@ export const CODE_LENGTH = 6;
 
 /** 로그인 없이 둘러보기 — 비회원(체험 전)으로 구경만 (서버 호출 없음) */
 export function browseAsGuest() {
-  updateMe({ role: 'guest' });
+  updateMe({ memberAccessLevel: 'UNREGISTERED' });
 }

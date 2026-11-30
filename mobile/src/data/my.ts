@@ -127,63 +127,6 @@ export const SPARK_EARN: readonly (readonly [string, string])[] = [
   ['주간 랭킹 TOP 3', `+${SPARK_RANK_TOP} · 왕관`],
 ];
 
-/**
- * 프로 · 스텝 스파크 (2026-11-27 추가 · 금액 확정 — 서버가 생기면 GET /me/sparks earnRules 가 그대로 내려줘요).
- * - 프로로 참여: 테이블 QR '프로로 참여' 로 출석 체크할 때마다 (세션 출석과 같은 금액 · 같은 세션 한 번만)
- * - 출석률 우수: 한 달 맡은 세션 중 프로로 출석한 비율. 맡은 세션 SPARK_PRO_RATE_MIN_SESSIONS 개 이상인 달만,
- *   다음 달 1일에 한 번 지급 (높은 쪽 하나만 · 멱등키 pro-rate:{memberId}:{YYYY-MM})
- */
-export const SPARK_PRO_RATE = [
-  { minRate: 100, amount: 300 },
-  { minRate: 90, amount: 150 },
-] as const;
-export const SPARK_PRO_RATE_MIN_SESSIONS = 4;
-/** 출석률 박스가 그리는 상태 (프로만) */
-export type ProRateReward =
-  /** 맡은 세션이 SPARK_PRO_RATE_MIN_SESSIONS 개보다 적은 달 — 출석률 스파크 없음 */
-  | { kind: 'few'; rate: number }
-  | {
-      kind: 'on';
-      /** 이번 달 출석률 (0~100, 반올림 — 마이 칸과 같은 숫자) */
-      rate: number;
-      /** 이대로 끝나면 다음 달 1일에 들어올 스파크 (아직 90% 아래면 0) */
-      earned: number;
-      /** 한 단계 위 보상까지: 몇 회 더 · 얼마 (이미 100% 면 null) */
-      next: { need: number; amount: number; minRate: number } | null;
-    };
-
-/**
- * PRO'S NOTE 맨 위 출석률 박스 (프로만). 맡은 세션 = 이번 달 · 예정 회차 포함.
- * 보상은 다음 달 1일에 들어와요 — 화면엔 '지금 받으면' 대신 '예정' · 'n회 더 출석하면' 으로 써요 (2026-11-28).
- * 예) 14개 중 13회 → rate 93 · earned 150 · next { need 1, amount 300 }
- */
-export function proRateReward(sessions: number, checks: number): ProRateReward {
-  // 판정은 정확한 비율로 (89.6% 는 90% 가 아니에요), 보이는 숫자는 마이 칸처럼 반올림
-  const exact = sessions ? Math.min(100, (checks / sessions) * 100) : 0;
-  const rate = Math.round(exact);
-  if (sessions < SPARK_PRO_RATE_MIN_SESSIONS) return { kind: 'few', rate };
-  const reached = SPARK_PRO_RATE.find((r) => exact >= r.minRate);
-  const above = [...SPARK_PRO_RATE].reverse().find((r) => exact < r.minRate);
-  return {
-    kind: 'on',
-    rate,
-    earned: reached?.amount ?? 0,
-    next: above ? { need: Math.max(1, Math.ceil((sessions * above.minRate) / 100) - checks), amount: above.amount, minRate: above.minRate } : null,
-  };
-}
-/** 출석률 색 단계: 높음 = 보상 받는 90% 이상 · 중간 = 70~89% · 낮음 = 70% 아래 (2026-11-28) */
-export const PRO_RATE_MID_MIN = 70;
-export type ProRateLevel = 'high' | 'mid' | 'low';
-export function proRateLevel(rate: number): ProRateLevel {
-  const high = Math.min(...SPARK_PRO_RATE.map((r) => r.minRate));
-  if (rate >= high) return 'high';
-  return rate >= PRO_RATE_MID_MIN ? 'mid' : 'low';
-}
-export const SPARK_EARN_PRO: readonly (readonly [string, string])[] = [
-  ['프로로 세션 참여', `+${SPARK_ATTEND}`],
-  ...SPARK_PRO_RATE.map((r) => [r.minRate === 100 ? '한 달 출석률 100%' : `한 달 출석률 ${r.minRate}% 이상`, `+${r.amount}`] as const),
-];
-
 /** 처음 모습: 털 비니 · 줄무늬 티 · 나비넥타이 · 깃발 · 보라 운동화 */
 export const avFresh = (): Avatar => ({
   color: 'yellow',

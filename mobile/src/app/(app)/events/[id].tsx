@@ -10,17 +10,18 @@ import { surveyAnswerLines } from '@/components/event/survey';
 import { DetailFrame } from '@/components/meet/detail/detail-frame';
 import { CopyBtn, Desc, DSec, FeeBlock, HostRow, InfoRow, InfoRows, infoStyles, MainBtn, MemberSection, SaveBtn } from '@/components/meet/detail/detail-parts';
 import { AskSheet, JoinSheet } from '@/components/meet/detail/sheets';
-import { setAnswers, setText, toggleIn, useMeetStore } from '@/components/meet/meet-store';
-import { membersOf } from '@/components/meet/model';
+import { setAnswers, toggleIn, useMeetStore } from '@/components/meet/meet-store';
 import { CapBar } from '@/components/meet/parts';
 import { CallButton, CopyButton, SmsButton } from '@/components/ui/contact-buttons';
 import { EmptyState, LoadingState } from '@/components/ui/state-view';
-import { useServerEvent } from '@/api/use-events';
+import { apiConfig } from '@/api/config';
+import { useEventApplication, useEventGreeting, useEventMembers, useServerEvent } from '@/api/use-events';
+import { apiErrorMessage } from '@/api/errors';
+import { useMeetSave } from '@/api/use-my-activity';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { eventContact } from '@/data/events';
 import { dday, isPast, MONTHS, won } from '@/data/meet';
 import { sfx } from '@/lib/feedback';
 import { seeAt, SEE } from '@/lib/see';
@@ -30,20 +31,27 @@ import { useMe } from '@/state/me';
  * 이벤트 상세 (docs/pages/06-event.md '이벤트 상세' — 라운지 상세 공통 틀 + 차이).
  * 정보 줄: 날짜 · 장소(복사) · 참가비 · 인원 · 신청 설문 · 주최 · 문의(복사 · 전화 · 문자 버튼) → 소개 → 함께하는 멤버 → 아래 고정 [찜][참가비][참여하기].
  * 신청하면 제목 바로 아래 '내 신청' 카드가 떠요.
- * 서버 이벤트(GET /events/{id})면 사진 · 카드 · 소개 · 주소 · 주최 멤버를 서버 값으로 그려요. 예시 이벤트(e1 …)는 data/events.
- * 맞는 API: 86 `/events/:id` · 88 `/events/:id/applications` · 89 `/event-applications/:id` · 찜 `/events/:id/save`
+ * 진짜 서버 모드는 GET /events/{id} 가 준 값만 그려요 — 서버에 없는 계좌 · 주최 연락처 · 설문 · 할인 전 금액 칸은 비어요(안 보여요).
+ * 가짜 서버 모드는 예시 이벤트(e1 …)와 예시 값까지 모두 보여요 (event-model withSampleExtras).
+ * 참여 신청 · 취소 = POST · DELETE /events/{id}/application (인원 · 내 신청 여부는 서버 값), 함께하는 멤버 = GET /events/{id}/members,
+ * 인사 = PUT /events/{id}/application/greeting. 아직 기기에만: 신청 설문 답 · 빈자리 알림 · 후기. 찜 = /events/{id}/save
  */
 export default function EventDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const sample = findEvent(String(id));
-  const server = useServerEvent(String(id), !sample);
-  const e = sample ?? server.data;
+  // 예시 이벤트(e1 …)는 가짜 서버 모드에서만 — 진짜 서버 모드는 서버 이벤트뿐이에요
+  // 가짜 서버도 예시 이벤트를 같은 id 로 들고 있어서 상세는 늘 GET /events/{id} 로 받아요 (예시 값은 itemOf 가 얹어요)
+  const sample = apiConfig.useMock ? findEvent(String(id)) : undefined;
+  const server = useServerEvent(String(id), true);
+  const e = server.data;
   const me = useMe();
   const key = String(id);
-  const joined = useMeetStore((s) => !!s.joined[key]);
-  const saved = useMeetStore((s) => !!s.saved[key]);
+  const joined = !!e?.applied;
+  const app = useEventApplication(key);
+  const greet = useEventGreeting(key);
+  const memberQ = useEventMembers(key, !!e);
+  // 찜: 서버 이벤트면 PUT · DELETE /events/{id}/save, 예시 이벤트(e1 …)면 기기에 (api/use-my-activity useMeetSave)
+  const heart = useMeetSave('EVENT', key, !sample);
   const vac = useMeetStore((s) => !!s.vac[key]);
-  const myHi = useMeetStore((s) => s.mhi[key] ?? '');
   const ans = useMeetStore((s) => s.ans[key]);
   const [join, setJoin] = useState(false);
   const [cancel, setCancel] = useState(false);
@@ -52,16 +60,19 @@ export default function EventDetail() {
   // 방금 신청했으면 '내 신청' 카드로 화면을 옮겨요 (이미 신청한 채로 들어온 경우는 그대로)
   const [justJoined, setJustJoined] = useState(false);
 
-  if (!e) return server.isPending && !sample ? <LoadingState /> : <EmptyState title="이벤트를 찾을 수 없어요" />;
+  if (!e) return server.isPending ? <LoadingState /> : <EmptyState title="이벤트를 찾을 수 없어요" />;
   const past = isPast(e);
-  const cur = e.cur + (joined ? 1 : 0);
+  // 서버 인원 = 주최 1명 + 신청(나 포함)
+  const cur = e.cur;
   const full = cur >= e.max && !joined;
   const Q = surveyOf(e);
-  const tel = eventContact(e);
+  const tel = e.contact;
   const dd = dday(e);
   const addr = eventAddr(e);
-  // 내가 주최한 이벤트는 '호스트 · 나'로 함께하는 멤버 맨 앞에 (서버 cur 에 주최 1명이 들어 있어요)
-  const members = membersOf(e, cur, joined || !!e.mine, myHi, { name: me.name, branch: me.branch });
+  // 함께하는 멤버 = 서버 순서 그대로 (주최가 맨 앞 — 내가 주최면 '호스트 · 나')
+  const members = memberQ.data ?? [];
+  const myHi = members.find((m) => m.me)?.hi ?? '';
+  const fail = (err: unknown) => showToast(apiErrorMessage(err));
 
   const main = e.mine && !past ? (
     <MainBtn label="내가 주최하는 이벤트" variant="done" onPress={() => showToast('함께하는 멤버가 모이면 알려 드릴게요')} />
@@ -98,12 +109,11 @@ export default function EventDetail() {
         cta={
           <>
             <SaveBtn
-              on={saved}
+              on={heart.on}
               onPress={() => {
                 sfx('toggle');
-                toggleIn('saved', e.id);
-                if (saved) showToast('저장을 취소했어요');
-                else showToast('저장했어요', seeAt(SEE.savedMeets));
+                if (heart.toggle((err) => showToast(apiErrorMessage(err)))) showToast('저장했어요', seeAt(SEE.savedMeets));
+                else showToast('저장을 취소했어요');
               }}
             />
             {/* 끝난 이벤트는 참가비 대신 후기 보기가 줄을 꽉 채워요 */}
@@ -144,6 +154,9 @@ export default function EventDetail() {
           {/* 멤버가 제안해 열린 이벤트는 주최가 멤버 — 라운지 모임 상세와 같은 호스트 줄(얼굴 · 닉네임 · HOST · 프로필). 지점 · 본사 주최만 연락처 · 운영 시간 · 문자 문의 */}
           {e.hostMember ? (
             <HostRow name={e.hostMember.name} branch={e.hostMember.branch} me={e.hostMember.name === me.name} />
+          ) : !tel ? (
+            // 주최 연락처는 서버에 아직 없어요 — 주최 이름만
+            <InfoRow icon="crown" main={`주최 ${e.host}`} />
           ) : (
             <InfoRow
               icon="crown"
@@ -163,16 +176,16 @@ export default function EventDetail() {
         <Desc text={eventDesc(e)} />
         <MemberSection
           title={past ? '함께한 멤버' : '함께하는 멤버'}
-          ended={past}
+          // 주최는 신청 행이 없어 인사 칸이 없어요 (서버에 주최 인사 자리가 없어요)
+          ended={past || !!e.mine}
           members={members}
-          onHi={(t) => {
-            setText('mhi', e.id, t);
-            showToast('인사를 남겼어요');
-          }}
+          onHi={(t) => greet.mutate(t, { onSuccess: () => showToast('인사를 남겼어요'), onError: fail })}
           onHiDel={() => {
             const keep = myHi;
-            setText('mhi', e.id, null);
-            showToast('인사를 지웠어요', { label: '되돌리기', onPress: () => setText('mhi', e.id, keep) });
+            greet.mutate('', {
+              onSuccess: () => showToast('인사를 지웠어요', { label: '되돌리기', onPress: () => greet.mutate(keep, { onError: fail }) }),
+              onError: fail,
+            });
           }}
         />
       </DetailFrame>
@@ -185,11 +198,17 @@ export default function EventDetail() {
         acct={accountOf(e)}
         onJoin={(a) => {
           setJoin(false);
-          if (a) setAnswers(e.id, a);
-          toggleIn('joined', e.id);
-          setJustJoined(true);
-          sfx('save');
-          showToast(`${e.title} 참여했어요 · ${e.wd}`, seeAt(SEE.joinedMeets));
+          if (app.busy) return;
+          app.apply.mutate(undefined, {
+            onSuccess: () => {
+              // 설문 답은 아직 서버 자리가 없어 기기에만 남아요
+              if (a) setAnswers(e.id, a);
+              setJustJoined(true);
+              sfx('save');
+              showToast(`${e.title} 참여했어요 · ${e.wd}`, seeAt(SEE.joinedMeets));
+            },
+            onError: fail,
+          });
         }}
       />
       <AskSheet
@@ -200,10 +219,15 @@ export default function EventDetail() {
         button="참여 취소"
         onConfirm={() => {
           setCancel(false);
-          setJustJoined(false);
-          toggleIn('joined', e.id);
-          setAnswers(e.id, null);
-          showToast('참여를 취소했어요');
+          if (app.busy) return;
+          app.cancel.mutate(undefined, {
+            onSuccess: () => {
+              setJustJoined(false);
+              setAnswers(e.id, null);
+              showToast('참여를 취소했어요');
+            },
+            onError: fail,
+          });
         }}
       />
       <CommentsSheet

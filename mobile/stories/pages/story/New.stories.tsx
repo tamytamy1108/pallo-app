@@ -20,7 +20,3 @@ type Story = StoryObj<typeof meta>;
 
 /** 일반 회원 (이벤트 카테고리 없음) */
 export const Member: Story = {};
-/** 리더 — 이벤트 카테고리 있음 */
-export const Leader: Story = { beforeEach: setup(undefined, { role: 'leader' }) };
-/** 매니저 — 이벤트 + 매니저 고정 체크 */
-export const Manager: Story = { beforeEach: setup(undefined, { role: 'manager' }) };

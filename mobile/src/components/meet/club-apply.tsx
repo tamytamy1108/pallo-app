@@ -4,9 +4,11 @@ import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 
 import { apiConfig } from '@/api/config';
+import { apiErrorMessage } from '@/api/errors';
+import { useMyClubApplications, useResubmitClubApplication, useWithdrawClubApplication } from '@/api/use-create-club';
 import { FieldLabel, keepAll, SheetButton, SheetButtons, SheetNote } from '@/components/common/sheet-parts';
 import { SumCard } from '@/components/meet/detail/sheets';
-import { decideMyClub, removeMyClub, resubmitMyClub, useMeetStore } from '@/components/meet/meet-store';
+import { decideMyClub } from '@/components/meet/meet-store';
 import { LgLink, SecHead } from '@/components/meet/parts';
 import { withJeom } from '@/components/onboarding/branch-list';
 import { ColorCard } from '@/components/ui/card-maker';
@@ -27,16 +29,17 @@ const RED = '#E5484D';
  * 내가 신청한 동아리 (이벤트 탭 '내가 제안한 이벤트'와 같은 모양).
  * 동아리 만들기 → 관리자 검토 중 → 승인(호스트가 돼요) 또는 거절(이유가 보여요 · 다시 신청 · 지우기).
  * 승인된 동아리는 여기서 빠지고 목록 · 내 모임에 보여요.
- * 검토 중이면 '수정'으로 동아리 만들기 화면을 적어 보낸 값 그대로 열어 고칠 수 있어요 (고치면 관리자에게 알림).
- * 맞는 API: `GET /me/club-applications` (A31) · 관리자 64 `/admin/clubs/:id/approve` · `/reject`
+ * 검토 중이면 '수정'으로 동아리 만들기 화면을 적어 보낸 값 그대로 열어 고칠 수 있어요 (고친 내용으로 검토해요).
+ * 서버: v2 `GET /me/club-applications` · `DELETE /me/club-applications/{id}`(취소 · 지우기) · `POST …/{id}/resubmit`(다시 신청)
+ * (api/use-create-club). 승인 · 거절은 app-hub 에서 해요. 가짜 서버는 기기 상태(meet-store myClubs).
  */
 export function ClubApplyCards() {
-  const mine = useMeetStore((s) => s.myClubs);
-  const L = mine.filter((c) => c.wait || c.rejected);
+  const L = useMyClubApplications().list;
+  const withdraw = useWithdrawClubApplication();
   const [openId, setOpenId] = useState<string | null>(null);
   const [shown, setShown] = useState<Club | null>(null);
   // 시트가 내려가는 동안에도 내용이 남게 · 결정이 바뀌면 최신 모양으로
-  const cur = shown ? mine.find((c) => c.id === shown.id) ?? shown : null;
+  const cur = shown ? L.find((c) => c.id === shown.id) ?? shown : null;
   if (!L.length && !cur) return null;
   return (
     <View style={styles.wrap}>
@@ -45,6 +48,12 @@ export function ClubApplyCards() {
         <ApplyCard
           key={c.id}
           c={c}
+          onCancel={() =>
+            withdraw.mutate(c.id, {
+              onSuccess: () => showToast('동아리 신청을 취소했어요'),
+              onError: (e: unknown) => showToast(apiErrorMessage(e)),
+            })
+          }
           onOpen={() => {
             setShown(c);
             setOpenId(c.id);
@@ -62,7 +71,7 @@ export const editClubApply = (id: string) => router.push({ pathname: '/club/new'
 /** 상태 한 줄 */
 export const applyLine = (c: Club) => (c.rejected ? `거절됐어요 · ${c.rejected.reason}` : c.closed ? '닫힌 동아리예요' : `관리자 검토 중 · ${CLUB_RULE.reviewDays} 안에 알려 드려요`);
 
-function ApplyCard({ c, onOpen }: { c: Club; onOpen: () => void }) {
+function ApplyCard({ c, onOpen, onCancel }: { c: Club; onOpen: () => void; onCancel: () => void }) {
   const bad = !!c.rejected;
   return (
     <View style={[styles.card, bad && styles.cardBad]}>
@@ -87,10 +96,7 @@ function ApplyCard({ c, onOpen }: { c: Club; onOpen: () => void }) {
             color={Colors.inkSub}
             size={12.5}
             label="취소"
-            onPress={() => {
-              removeMyClub(c.id);
-              showToast('동아리 신청을 취소했어요');
-            }}
+            onPress={onCancel}
           />
         </View>
       )}
@@ -108,25 +114,36 @@ const dayLabel = (ms: number) => {
 export function ClubApplySheet({ c, open, onClose, onClosed }: { c: Club; open: boolean; onClose: () => void; onClosed?: () => void }) {
   const wait = !!c.wait;
   const bad = !!c.rejected;
+  const withdraw = useWithdrawClubApplication();
+  const resubmit = useResubmitClubApplication();
+  const busy = withdraw.isPending || resubmit.isPending;
   const foot = bad ? (
     <SheetButtons>
       <SheetButton
         label="지우기"
         tone="white"
         style={styles.flex}
-        onPress={() => {
-          onClose();
-          removeMyClub(c.id);
-          showToast('신청을 지웠어요');
-        }}
+        disabled={busy}
+        onPress={() =>
+          withdraw.mutate(c.id, {
+            onSuccess: () => {
+              onClose();
+              showToast('신청을 지웠어요');
+            },
+            onError: (e: unknown) => showToast(apiErrorMessage(e)),
+          })
+        }
       />
       <SheetButton
-        label="다시 신청하기"
+        label={resubmit.isPending ? '보내는 중…' : '다시 신청하기'}
         style={styles.flex}
-        onPress={() => {
-          resubmitMyClub(c.id);
-          showToast('다시 신청했어요 · 관리자가 확인하면 알려 드려요');
-        }}
+        disabled={busy}
+        onPress={() =>
+          resubmit.mutate(c.id, {
+            onSuccess: () => showToast('다시 신청했어요 · 관리자가 확인하면 알려 드려요'),
+            onError: (e: unknown) => showToast(apiErrorMessage(e)),
+          })
+        }
       />
     </SheetButtons>
   ) : wait ? (
@@ -175,7 +192,7 @@ export function ClubApplySheet({ c, open, onClose, onClosed }: { c: Club; open: 
         <FieldLabel>진행 상황</FieldLabel>
         <View style={[styles.status, bad && styles.statusBad]}>
           {c.at ? <Row k="보낸 날" v={dayLabel(c.at)} /> : null}
-          {c.editedAt && wait ? <Row k="고친 날" v={`${dayLabel(c.editedAt)} · 관리자에게 알렸어요`} /> : null}
+          {c.editedAt && wait ? <Row k="고친 날" v={`${dayLabel(c.editedAt)} · 고친 내용으로 검토해요`} /> : null}
           <Row k="상태" v={bad ? '거절됐어요' : wait ? '관리자 검토 중' : '승인됐어요 · 내가 호스트예요'} color={bad ? RED : Colors.purple} />
           {bad ? <Row k="이유" v={c.rejected!.reason} /> : null}
           <PText style={[styles.stNote, keepAll]}>

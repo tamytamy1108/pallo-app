@@ -52,7 +52,7 @@ export function receiveLinkResult(result: LinkResult, note = REJECT_NOTE_MOCK) {
     // 가짜 서버: 승인 한 건 + 지점 회원이 돼요 (실서버는 지점이 처리하면 /me · 요약이 이미 바뀌어 있어요)
     if (apiConfig.useMock) {
       mockApproveLinkRequest(branch);
-      updateMe({ memberAccessLevel: 'ACTIVE_MEMBER', role: 'member' });
+      updateMe({ memberAccessLevel: 'ACTIVE_MEMBER' });
     }
     // 누르면 설정 › 내 지점 (연동된 지점 · 연동 이력 — 연동 결과를 모아 보는 곳)
     addNoti({ id: `link-${key}`, kind: 'notice', badge: 'ok', text: `${branch} 연동이 끝났어요. 이제 회원 기능을 쓸 수 있어요`, time: '방금', href: '/me/settings/branch', read: false });

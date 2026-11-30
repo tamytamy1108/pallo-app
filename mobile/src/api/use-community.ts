@@ -1,6 +1,7 @@
 /**
  * 라운지 커뮤니티 탭 훅 — 피드(쪽 넘김) · 하트 · 스크랩 · 댓글 목록 · 댓글 달기(답글) · 댓글 하트 (api/community).
  *
+ * 글쓰기는 사진을 한 장씩 올린 뒤 그 path 로 글을 보내고, 다 되면 피드를 다시 받아요.
  * 하트 · 스크랩 · 댓글 하트는 누르자마자 캐시를 바꿔 보이고(서버를 기다리지 않게), 서버 응답 수로 맞춰요. 실패하면 다시 받아요.
  * 가짜 서버는 기기 안 라운지 예시 데이터(data/lounge-store)를 그대로 써요 — 서버가 없을 때도 지금과 같은 글 · 하트 · 댓글이 보여요.
  */
@@ -9,7 +10,8 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import type { Comment } from '@/components/common/comments-sheet';
 import { LG_C, nameHash, type AllSub, type ComSub, type Post, type PostCat } from '@/data/lounge';
-import { addPostComment, findItem, getLounge, postComments, setPostComments, toggleLike, toggleSave, useLounge } from '@/data/lounge-store';
+import { addPost, addPostComment, findItem, getLounge, postComments, setPostComments, toggleLike, toggleSave, useLounge } from '@/data/lounge-store';
+import type { PhotoFraming } from '@/lib/photo-framing';
 import { agoLabel, parseAgo, whenLabel } from '@/lib/when';
 
 import {
@@ -19,16 +21,20 @@ import {
   fetchCommunityComments,
   fetchCommunityPosts,
   fetchRecommendedPosts,
+  fetchWritableBranches,
   setCommunityMock,
   toggleCommunityCommentLike,
   toggleCommunityLike,
   toggleCommunityScrap,
+  uploadCommunityPostImage,
+  writeCommunityPost,
   type CommunityComment,
   type CommunityCommentList,
   type CommunityPost,
   type CommunityPostPage,
   type CommunityTopic,
   type RecommendPick,
+  type WritableBranch,
 } from './community';
 import { apiConfig } from './config';
 import { queryKeys } from './queries';
@@ -184,6 +190,69 @@ export function useToggleCommunityScrap() {
   });
 }
 
+/* ───────── 글쓰기 ───────── */
+
+const WRITABLE_BRANCHES_KEY = ['community', 'writable-branches'] as const;
+const NO_BRANCHES: WritableBranch[] = [];
+
+/**
+ * 글쓰기 폼 준비 — 글을 올릴 수 있는 지점(내 활성 멤버십 지점)과 기본 지점.
+ * myBranch: 내 지점 이름(me.branch) — 같은 이름 지점이 있으면 그걸, 없으면 첫 지점을 기본으로 골라 둬요.
+ */
+export function useCommunityWriteForm(myBranch: string) {
+  const q = useQuery({ queryKey: WRITABLE_BRANCHES_KEY, queryFn: ({ signal }) => fetchWritableBranches({ signal }) });
+  const branches = q.data ?? NO_BRANCHES;
+  const defaultBranchCode = useMemo(() => branches.find((b) => sameBranch(b.name, myBranch))?.code ?? branches[0]?.code ?? null, [branches, myBranch]);
+  return {
+    branches,
+    defaultBranchCode,
+    /** 2곳 이상이면 화면이 지점을 고르게 해요 (1곳이면 칸 없이 그 지점) */
+    pickBranch: branches.length > 1,
+    branchesPending: q.isPending,
+    branchesError: q.isError,
+    /** 활성 멤버십 지점이 없어 글을 못 올려요 */
+    noBranch: q.isSuccess && branches.length === 0,
+    refetchBranches: () => void q.refetch(),
+  };
+}
+
+export type WriteCommunityPostInput = {
+  cat: PostCat;
+  text: string;
+  /** 고른 사진(기기 uri)과 장마다 맞춘 확대 · 위치 — 화면 순서대로 올려요 (0번이 첫 장) */
+  photos: { uri: string; framing: PhotoFraming }[];
+  /** 게시물 틀 비율 (첫 장 비율을 3:4 ~ 1.91:1 로 맞춘 값) */
+  ratio: number;
+  /** 올릴 지점 (useCommunityWriteForm 후보 중 하나) */
+  branchCode: string;
+  /** 가짜 서버가 이름 줄에 남길 이름 (실서버는 로그인 계정) */
+  who: string;
+};
+
+/**
+ * 커뮤니티 글쓰기 — 사진을 한 장씩 올려(순서 유지) 받은 path 로 글을 보내요. 다 되면 커뮤니티 · 추천 피드와 마이(내 글 수)를 다시 받아요.
+ * 사진 하나라도 실패하면 글은 보내지 않아요 (이미 올라간 사진은 서버에 쓰이지 않은 채 PENDING 으로 남아요).
+ * 장마다 맞춘 확대 · 위치(frames)는 아직 서버 칸이 없어 가짜 서버 글에만 남아요 — 실서버 글은 틀 가운데로 꽉 채워 그려요.
+ */
+export function useWriteCommunityPost() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ cat, text, photos, ratio, branchCode, who }: WriteCommunityPostInput) => {
+      const imageUrls: string[] = [];
+      for (const p of photos) imageUrls.push(await uploadCommunityPostImage(p.uri));
+      return writeCommunityPost(
+        { topic: TOPIC_OF[cat], body: text, imageUrls, ratio: imageUrls.length ? Math.round(ratio * 1000) / 1000 : null, branchCode },
+        { who, frames: photos.length ? photos.map((p) => p.framing) : undefined },
+      );
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['community', 'posts'] }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
+      ]),
+  });
+}
+
 /* ───────── 댓글 ───────── */
 
 /** 댓글 창 목록 — 창을 열었을 때만 받아요 */
@@ -253,6 +322,11 @@ export function useToggleCommunityCommentLike(postId: string) {
 /* ───────── 가짜 서버 (기기 안 예시 데이터) ───────── */
 
 const MOCK_PAGE = 10;
+/** 가짜 서버 '글을 올릴 수 있는 지점' 예시 (개발용 사람의 연동 지점 · 하나 더) */
+const MOCK_BRANCHES: WritableBranch[] = [
+  { code: 'HANAM', name: '하남점' },
+  { code: 'JAMSIL', name: '잠실점' },
+];
 const MOCK_ME = 'ME';
 
 /** 예시 댓글(창 모양) → 서버 모양 */
@@ -362,6 +436,36 @@ setCommunityMock({
       commentCount: list.reduce((n, c) => n + 1 + (c.replies?.length ?? 0), 0),
     };
   },
+  write: (body, local) => {
+    // 예전 기기 글쓰기(compose)가 만들던 모양 그대로 — 커뮤니티 탭 '전체'로 돌려놔요 (addPost)
+    const cat = CAT_OF[body.topic];
+    const imgs = body.imageUrls;
+    const br = MOCK_BRANCHES.find((b) => b.code === body.branchCode);
+    if (!br) throw new Error('소속된 지점만 선택할 수 있어요');
+    const post: Post = {
+      id: `f${Date.now()}`,
+      k: 'post',
+      c0: 0,
+      rec: true,
+      cat,
+      club: cat === 'club' ? '동아리' : undefined,
+      who: local.who,
+      av: LG_C.y,
+      br: br.name,
+      role: '',
+      time: '방금',
+      imgs: imgs.length ? imgs : undefined,
+      frames: imgs.length ? local.frames : undefined,
+      ratio: imgs.length ? (body.ratio ?? 1) : undefined,
+      n: Math.max(1, imgs.length),
+      likes: 0,
+      text: body.body,
+      mine: true,
+    };
+    addPost(post);
+    return mockPostDto(post);
+  },
+  writableBranches: () => MOCK_BRANCHES,
   addComment: (id, content, parentId) => {
     const p = mockPost(id);
     const me = '나';

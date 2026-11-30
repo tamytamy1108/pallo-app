@@ -15,7 +15,7 @@ import { Colors } from '@/constants/theme';
 /**
  * 내 스터디 (마이 › 내 스터디 '전체 보기' · 알림 · 홈에서 바로 여는 주소).
  * 위 = 마이와 같은 카드 (확인 중인 신청 + [신청 취소]), 아래 = 지난 연기 · 팀 · 지점 변경 신청 (승인 · 반려 · 취소).
- * 값은 마이 BFF(GET /me/mypage study) · 지난 신청(제안 GET /me/change-requests/history — 지금은 예시) — 이용 중인 멤버십이 없으면 빈 상태.
+ * 값은 마이 BFF(GET /me/mypage study) · 지난 신청(GET /me/change-requests/history — 연기 · 수업 변경 · 지점 이동 신청을 한 목록으로) — 이용 중인 멤버십이 없으면 빈 상태.
  */
 function MyStudyScreen() {
   const page = useMyPage();
@@ -59,6 +59,7 @@ function History() {
 }
 
 const STATUS: Record<ChangeHistoryItem['status'], { text: string; color: string; bg: string }> = {
+  pending: { text: '확인 중이에요', color: Colors.inkSub, bg: Colors.cream },
   approved: { text: '승인됐어요', color: Colors.rateHigh, bg: '#E6F4EC' },
   rejected: { text: '반려됐어요', color: Colors.rateLow, bg: '#FBE9E9' },
   canceled: { text: '취소했어요', color: Colors.inkSub, bg: Colors.cream },

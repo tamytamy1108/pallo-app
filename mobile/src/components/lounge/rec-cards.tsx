@@ -51,7 +51,7 @@ export function RecMeetCard({ p }: { p: RecMeet }) {
   const open = () => go(meetHref(p));
   // 번개는 승인제: 참여 확정 전엔 가게 이름 대신 시 · 구 · 가까운 역만 (안전). 파티(이벤트)는 공개 장소라 그대로
   const joinedMeet = useMeetStore((s) => !!s.joined[p.id]);
-  const place = ev || joinedMeet || me.role === 'manager' ? p.place : areaLine(undefined, p.reg ?? p.br, p.place);
+  const place = ev || joinedMeet ? p.place : areaLine(undefined, p.reg ?? p.br, p.place);
   return (
     <View style={[styles.pcShadow, { borderRadius: ev ? 22 : 16 }, past && styles.past]}>
       <View style={[styles.pc, { borderRadius: ev ? 22 : 16 }]}>

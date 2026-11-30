@@ -20,7 +20,7 @@ import {
   type NotificationFeed,
   type NotificationItem,
 } from './notifications';
-import { hrefOf } from './push-to-banner';
+import { bugReportHref, hrefOf } from './push-to-banner';
 import { queryKeys } from './queries';
 
 /** 알림함 탭 (서버 category) — null = 전체 */
@@ -56,6 +56,8 @@ function hrefOfItem(item: NotificationItem): string | null {
   switch (meta.kind) {
     case 'NOTICE':
       return `/notice/${encodeURIComponent(meta.noticeId)}`;
+    case 'BUG_REPORT':
+      return String(bugReportHref(meta.reportId));
     case 'REFERENCE': {
       const href = hrefOf(meta.referenceType, meta.referenceId);
       // 연기 · 지점 이동 결과는 아직 상세 화면이 없어 푸시는 알림함으로 보내요 — 알림함 안에서는 읽음만

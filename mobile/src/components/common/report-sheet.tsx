@@ -32,24 +32,20 @@ type Stage = 'menu' | 'report' | 'block';
 const BLOCK_REASONS = ['스팸 · 광고', '불쾌하거나 무례한 말', '개인정보를 물어봐요', '모임에서 불편한 일이 있었어요', '그냥 보고 싶지 않아요', '기타'];
 
 /*
- * 차단한 멤버 · 내 신고 (기기에 남아요). 신고 자체는 서버(`POST /reports`)로 보내고, 내 신고 내역 목록만 아직 기기에 남겨요.
+ * 차단한 멤버 (기기에 남아요). 신고는 서버(`POST /reports`)로 보내고, 설정 › 신고 내역은 서버(`GET /me/reports`, api/use-my-reports)가 보여 줘요.
  * 차단은 아직 가짜 저장소 — 맞는 API: 77 `POST / DELETE /blocks`.
- * 라운지는 useIsBlocked(이름)로 글을 숨기고, 설정 › 차단한 멤버 · 신고 내역은 useBlockedNames · useMyReports 로 읽어요.
+ * 라운지는 useIsBlocked(이름)로 글을 숨기고, 설정 › 차단한 멤버는 useBlockedNames 로 읽어요.
  */
 const blockStore = createStore<string[]>([], { persist: { key: 'blocks' } });
-export type MyReport = { id: string; kind: ReportTarget['kind']; name: string; reason: string; at: string };
-const reportStore = createStore<MyReport[]>([], { persist: { key: 'my-reports' } });
 
 // React Compiler 가 x.use() 를 React use() 로 보지 않게 useXxx 이름으로 꺼내 써요
 const useBlockStore = blockStore.use;
-const useReportStore = reportStore.use;
 export const useBlockedNames = () => useBlockStore();
 export const useIsBlocked = (name: string) => useBlockStore((s) => s.includes(name));
 export const isBlocked = (name: string) => blockStore.get().includes(name);
 export const getBlockedNames = () => blockStore.get();
 export const blockMember = (name: string) => blockStore.set((s) => (s.includes(name) ? s : [...s, name]));
 export const unblockMember = (name: string) => blockStore.set((s) => s.filter((x) => x !== name));
-export const useMyReports = () => useReportStore();
 
 /**
  * 신고 · 차단 시트 (프로토타입 lgMore → lgReport · lgBlockSheet). 한 시트 안에서 메뉴 → 사유 고르기로 넘어가요.
@@ -117,7 +113,6 @@ export function ReportSheet({
       },
       {
         onSuccess: (r) => {
-          reportStore.set((L) => [{ id: r.id, kind: target.kind, name: who, reason: r.reasonLabel, at: '방금' }, ...L]);
           onClose();
           onReported?.(r.reasonLabel);
           showToast('신고했어요. 매니저가 24시간 안에 확인해요');

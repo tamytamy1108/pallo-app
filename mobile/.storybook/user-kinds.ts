@@ -17,11 +17,11 @@ export type StoryPersona = 'member' | 'pending' | 'rejected' | 'trial' | 'guest'
 const TRIAL = { branch: '하남점', day: '2026-12-03', time: '19:30', lang: 'en' } as const;
 
 export const USER_KIND_PATCH: Record<StoryPersona, Partial<Me>> = {
-  member: { role: 'member', memberAccessLevel: 'ACTIVE_MEMBER' },
-  pending: { role: 'guest', memberAccessLevel: 'UNREGISTERED' },
-  rejected: { role: 'guest', memberAccessLevel: 'UNREGISTERED' },
-  trial: { role: 'guest', memberAccessLevel: 'UNREGISTERED' },
-  guest: { role: 'guest', memberAccessLevel: 'UNREGISTERED' },
+  member: { memberAccessLevel: 'ACTIVE_MEMBER' },
+  pending: { memberAccessLevel: 'UNREGISTERED' },
+  rejected: { memberAccessLevel: 'UNREGISTERED' },
+  trial: { memberAccessLevel: 'UNREGISTERED' },
+  guest: { memberAccessLevel: 'UNREGISTERED' },
 };
 
 /** 사람마다 서버 요약 (연동 대기 · 확인 안 한 반려 · 다가오는 체험) */

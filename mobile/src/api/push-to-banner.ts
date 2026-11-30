@@ -9,6 +9,12 @@ import type { Href } from 'expo-router';
 import type { PushBannerMsg } from '@/components/ui/push-banner';
 import type { PushMessage } from '@/lib/push';
 
+/** 버그 보고 답변 알림 → 마이 › 버그 보고 '내 보고' 탭에서 그 보고를 펼친 채로 (알림함 meta BUG_REPORT 도 같은 곳) */
+export function bugReportHref(reportId?: unknown): Href {
+  const open = typeof reportId === 'string' && reportId ? `&open=${encodeURIComponent(reportId)}` : '';
+  return `/me/support?view=bug&tab=list${open}` as Href;
+}
+
 /** 알림 종류 → 누르면 갈 화면. 모르는 종류 · 종류 없음이면 누르면 닫히기만 (알림함 줄도 같은 규칙 · use-notifications.ts) */
 export function hrefOf(type: unknown, referenceId: unknown): Href | undefined {
   switch (type) {
@@ -16,12 +22,21 @@ export function hrefOf(type: unknown, referenceId: unknown): Href | undefined {
       return typeof referenceId === 'string' && referenceId ? (`/me/notes/${encodeURIComponent(referenceId)}` as Href) : '/me/notes';
     case 'USER_INQUIRY':
       return '/me/support';
+    // 버그 보고 답변 — 내 보고 탭에서 그 보고의 답변을 펼쳐요
+    case 'BUG_REPORT':
+      return bugReportHref(referenceId);
     // 이벤트 제안 확정 · 반려 — 이벤트 탭 맨 위 '내가 제안한 이벤트' 카드에서 결과 · 매니저 메모를 봐요
     case 'EVENT_PROPOSAL':
       return '/event';
     // 배지 받음 — 배지 모두 보기 (축하 시트는 탭 화면 위에 저절로 떠요 · components/my/badge-celebrate)
     case 'BADGE':
       return '/me/badges';
+    // 신고 처리 · 반려 — 설정 › 신고 내역(내가 한 신고)에서 결과 메모를 봐요
+    case 'USER_REPORT':
+      return '/me/settings/reports';
+    // 경고 받음 — 설정 › 신고 내역 › 받은 경고
+    case 'SANCTION':
+      return '/me/settings/reports?tab=warn' as Href;
     // 연기 요청 · 지점 이동 요청 결과는 아직 앱 상세 화면이 없어 알림함으로
     case 'DEFERRAL_REQUEST':
     case 'BRANCH_TRANSFER_REQUEST':

@@ -395,12 +395,14 @@ const scoreRowsOf = (r: CelebrateResult) =>
 function scoreTimeline(r: CelebrateResult) {
   const title = 450;
   const count = title + 150;
-  const countDur = r.total ? 550 : 0;
+  // 맞힌 수를 1부터 하나씩 (한 칸 70ms · 많아도 0.7초 안에)
+  const countStep = r.correct > 0 ? Math.min(70, 700 / r.correct) : 0;
+  const countDur = r.total ? Math.round(countStep * Math.max(0, r.correct - 1)) : 0;
   const scored = count + countDur;
   const rule = scored + 80;
   const rowAt = (i: number) => rule + 180 + i * 280;
   const n = scoreRowsOf(r).length;
-  return { title, count, countDur, scored, rule, rowAt, end: n ? rowAt(n - 1) + 380 : rule + 200 };
+  return { title, count, countStep, countDur, scored, rule, rowAt, end: n ? rowAt(n - 1) + 380 : rule + 200 };
 }
 
 /**
@@ -411,7 +413,7 @@ function StepScore({ result, title, note }: { result: CelebrateResult; title: st
   const T = scoreTimeline(result);
   const keys = scoreRowsOf(result);
   const gd = Math.min(result.goalDone, result.goalTotal);
-  const right = useCount(result.correct, T.count, T.countDur);
+  const right = useStepCount(result.correct, T.count, T.countStep);
   const at = (k: ScoreRowKey) => T.rowAt(keys.indexOf(k));
   const fast = useCount(result.fast ?? 0, at('fast') + 80, 280);
   const pts = useCount(result.points, at('pt') + 80, 320);
@@ -545,6 +547,27 @@ function Sweep({ delay, color }: { delay: number; color: string }) {
   }, [still, delay, p]);
   const a = useAnimatedStyle(() => ({ transform: [{ scaleX: p.get() }] }));
   return <Animated.View style={[styles.markLine, { backgroundColor: color }, a]} />;
+}
+
+/** 1부터 한 칸씩 같은 빠르기로 세어 올려요 (step ms 마다 1 · 칸마다 틱) — 숫자 하나하나가 보여요 */
+function useStepCount(to: number, delay: number, step: number) {
+  const still = useReducedMotion();
+  const [n, setN] = useState(Math.min(1, to));
+  useEffect(() => {
+    if (still || to <= 1) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    for (let k = 2; k <= to; k++) {
+      timers.push(
+        setTimeout(() => {
+          setN(k);
+          // 마지막 칸은 높은 틱(점수 다 참)이 따로 울려요
+          if (k < to) sfx('tick');
+        }, delay + step * (k - 1)),
+      );
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [to, delay, step, still]);
+  return still ? to : n;
 }
 
 /** 0부터 숫자를 세어 올려요 (delay 뒤 dur 동안 · 끝으로 갈수록 천천히) */

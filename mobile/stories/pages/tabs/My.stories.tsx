@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import { submitChangeRequest } from '@/components/account/store';
 import MyScreen from '@/app/(app)/(tabs)/my';
 
-import { asRole, followingOf, fresh } from '../../my/_state';
+import { followingOf, fresh } from '../../my/_state';
 
 /**
  * 마이 탭 (/my) — 회원은 PRO'S NOTE · 내 스터디 · 지점 안내까지 보이고, 비회원은 랭킹 윗부분 아래가 '지점 회원이 되면 열려요' 칸.
@@ -28,8 +28,6 @@ export const Rejected: Story = { globals: { userKind: 'rejected' } };
 export const Trial: Story = { globals: { userKind: 'trial' } };
 export const Guest: Story = { globals: { userKind: 'guest' } };
 
-export const Leader: Story = { globals: { userKind: 'member' }, beforeEach: asRole('leader') };
-export const Manager: Story = { globals: { userKind: 'member' }, beforeEach: asRole('manager') };
 
 /** 활동 많은 회원 — 연속 학습 · 랭킹 1위 · 모임 · 팔로잉 · 소개 */
 export const ActiveMember: Story = {

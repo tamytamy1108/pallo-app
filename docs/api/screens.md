@@ -17,23 +17,23 @@
 | 진도 · 보상 | 0 | 0 | 7 | 7 |
 | 음성 · AI | 0 | 0 | 3 | 3 |
 | 표현함 | 2 | 2 | 0 | 4 |
-| 라운지 피드 | 10 | 3 | 8 | 21 |
+| 라운지 피드 | 12 | 2 | 8 | 22 |
 | 스토리 | 0 | 0 | 15 | 15 |
-| 번개 | 12 | 3 | 6 | 21 |
-| 동아리 | 8 | 13 | 12 | 33 |
+| 번개 | 16 | 2 | 5 | 23 |
+| 동아리 | 17 | 12 | 10 | 39 |
 | 여행 · 해외살이 | 0 | 0 | 14 | 14 |
 | 신고 · 차단 | 2 | 0 | 2 | 4 |
 | 챌린지 | 19 | 2 | 6 | 27 |
-| 이벤트 | 6 | 2 | 15 | 23 |
-| 마이 | 5 | 1 | 8 | 14 |
-| 프로필 · 팔로우 | 0 | 1 | 5 | 6 |
+| 이벤트 | 12 | 3 | 10 | 25 |
+| 마이 | 9 | 1 | 7 | 17 |
+| 프로필 · 팔로우 | 6 | 1 | 1 | 8 |
 | 랭킹 · 배지 | 2 | 1 | 2 | 5 |
 | 캐릭터 · 상점 | 2 | 0 | 4 | 6 |
-| 수강 · 결제 | 8 | 7 | 8 | 23 |
+| 수강 · 결제 | 15 | 7 | 5 | 27 |
 | 프로 노트 | 3 | 0 | 7 | 10 |
-| 설정 · 지원 | 4 | 1 | 7 | 12 |
+| 설정 · 지원 | 6 | 1 | 5 | 12 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **120** | **44** | **160** | **324** |
+| **합계** | **160** | **42** | **142** | **344** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -494,7 +494,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | ♡ 좋아요 · 사진 두 번 탭(켜기만) | POST /community/posts/{postId}/like (본문 {liked}) | change | lounge-store liked · toggleLike · likeOn |
 | 좋아요 누른 사람 시트 (30명 + 외 N명) | GET /community/posts/{postId}/likes | new | LG_LIKERS |
-| 저장 (라운지 저장함) | POST /community/posts/{postId}/bookmark | existing | lounge-store saved |
+| 저장 (라운지 저장함) | POST /community/posts/{postId}/scrap (토글) · 저장함 목록 GET /me/saved-posts | existing | lounge-store saved · api/my-activity.ts |
 | 💬 댓글 창 · 답글 · 수정 · 삭제 · 댓글 ♡ | GET · POST /community/posts/{postId}/comments · PUT · DELETE …/comments/{commentId} · POST …/like | existing | LG_CMTS · cmts |
 | ⋯ 공지로 고정 (프로 · 지점 관리자) | POST · DELETE /community/posts/{postId}/pin | new | 토스트만 |
 | ⋯ 이 글 숨기기 [되돌리기] (프로 · 지점 관리자) | POST · DELETE /community/posts/{postId}/hide | new | hideMember (사람 단위) |
@@ -569,7 +569,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 내 인사 남기기 · 고치기 · 지우기 | PUT · DELETE /hangouts/{id}/participants/me/greeting | new | mhi |
 | 호스트 [모집 닫기] (되돌릴 수 없음 · recruitClosed) | POST /app/api/v2/hangouts/{id}/recruit/close | existing | useCloseHangoutRecruit (기기 번개 = updateMyMeet(closed)) |
 | 꽉 참 → [빈자리 알림 받기] | POST · DELETE /hangouts/{id}/waitlist | new | vac |
-| 찜 하트 | POST /hangouts/{id}/bookmark | new | saved |
+| 찜 하트 | PUT · DELETE /hangouts/{id}/save | existing | api/meet-lounge.ts · saved |
 | 지난 번개 [후기 보기] (댓글 · 수정 · 삭제 · ♡) | GET · POST /hangouts/{id}/comments · PUT · DELETE …/{commentId} · POST …/like | existing | REVIEW_SEED |
 | 공유 · 주소 복사 | 없음 | — | — |
 
@@ -580,7 +580,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 지역 지도에서 장소 고르기 | GET /places?region= | new | PLACE_SPOTS (components/event/form-parts.tsx) |
 | 포스터 올리기 (최대 10장) | POST /uploads/images/hangout-photo (공통) | existing | 기기 uri |
-| [번개 열기 · 지도에 표시] | POST /hangouts | change | addMyMeet |
+| 지점 고르기 | GET /hangouts/creatable-branches | existing | api/hangout-open.ts |
+| [번개 열기] (끝 시각 · 상세 주소 · 정원 무관 · 카드/사진) | POST /hangouts | existing | api/hangout-open.ts · api/use-create-hangout.ts |
 
 열린 질문: 날짜 범위 — 앱 코드는 7일, 문서는 14일. 소개(description) 칸이 앱 폼에 없어요(선택으로 바꾸거나 앱에 칸 추가).
 
@@ -597,7 +598,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 가입하기 / 가입 신청 (club-join.tsx) | POST /clubs/{id}/members | change | setClubState |
 | 가입 인사 남기기 · 고치기 · 지우기 | PUT · DELETE /clubs/{id}/members/me/greeting | new | greet |
 | 나가기 · 신청 취소 (정기 모임 참석도 취소) | DELETE /clubs/{id}/members/me | change | setClubState(null) |
-| 찜 하트 | POST /clubs/{id}/bookmark | new | saved |
+| 찜 하트 | PUT · DELETE /clubs/{id}/save | existing | api/meet-lounge.ts · saved |
 | 코호스트 정하기 (앱 화면 아직 없음) | PUT /clubs/{id}/staff | new | clubStaff |
 | 게시판 (칩 · 필독 공지 · 비멤버 2개 미리보기) | GET /clubs/{id}/board-posts | change | CLUB_CONTENT.posts · board |
 | 게시판 글쓰기 (호스트는 공지) | POST /clubs/{id}/board-posts | change | setBoard |
@@ -628,8 +629,11 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 포스터 올리기 | POST /uploads/images/club-photo (공통) | existing | 기기 uri |
 | 지점 고르기 (기본 = 내 지점, 라운지 지점 목록) · 지역 고르기 (전체 + 18개 지역) | POST /clubs (branchCode 필수 · region 선택) | change | useLoungeBranches · REGIONS |
-| [승인 요청하기] → 승인 대기 카드 (요일 · 시간 칩 meetTime · 최대 인원 스테퍼 3~40 maxMembers) | POST /clubs | change | addMyClub · TIMES · Stepper |
-| 내 신청 카드 (검토 중 1~3일 · 거절 이유 · 다시 보내기 · 지우기) · 호스트 기록 · 운영 규칙 상자 | GET /me/club-applications | new | meet-store.ts myClubs · hostLog · data/host-rules.ts |
+| 분류 칩 · 지점 고르기 | GET /clubs/categories · GET /clubs/creatable-branches?scope= | existing | api/club-create.ts |
+| [승인 요청하기] → 승인 대기 카드 (언어 · 요일 · 시작/끝 시각 · 시작일 · 가입 범위 · 채팅방 공지 · 카드/사진) | POST /clubs | existing | api/club-create.ts · api/club-plan.ts · api/use-create-club.ts |
+| 내 신청 카드 (검토 중 1~3일 · 거절 이유) | GET /me/club-applications | existing | api/use-create-club.ts |
+| 신청 고치기 · 다시 요청 · 신청 취소 | PUT /me/club-applications/{id} · POST …/{id}/resubmit · DELETE …/{id} | existing | api/use-create-club.ts |
+| 호스트 기록 · 운영 규칙 상자 | (서버 없음) | — | meet-store.ts hostLog · data/host-rules.ts |
 
 정한 것: 동아리 지점 · 지역은 만들 때 골라요(지역 '전체' = 어느 지역에서나 보이고 지도 숫자엔 안 셈 · 예전 동아리는 지점 없음 → 지점 필터를 걸면 안 보여요). 열린 질문: 앱 폼에 '소개(description)' 칸이 없어요. 가입 조건 'Lv.2 이상 · 수강생만'을 서버가 검증할지, 표시 + 승인제로만 둘지. 매니저 승인은 콘솔(apphub) 몫 — 앱에는 승인 화면이 없어요.
 
@@ -753,12 +757,13 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 이벤트 상세 — `app/events/[id].tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 정보 줄 · 소개 · 함께하는 멤버 · 내 신청 카드 · 문자 문의 시트 · 멤버 주최면 HOST 줄 | GET /events/{id} | change (v2 에 기본 정보 · host · mine — 신청 · 멤버는 아직) | api/events.ts fetchEvent · findEvent(예시) · eventContact · membersOf |
-| [참여하기] → 확인 시트(설문 · 입금 계좌 · 확인 체크) | POST /events/{id}/applications | new | toggleIn('joined') · setAnswers |
-| '참여 완료' → 참여 취소 | DELETE /events/{id}/applications/me | new | toggleIn('joined') |
+| 정보 줄 · 소개 · 함께하는 멤버 · 내 신청 카드 · 문자 문의 시트 · 멤버 주최면 HOST 줄 | GET /events/{id} | change (v2 에 기본 정보 · host · mine · participantCount · applied — 2026-11-30) | api/events.ts fetchEvent · findEvent(예시) · eventContact · membersOf |
+| [참여하기] (설문 · 입금 계좌 · 확인 체크는 아직) | POST /events/{id}/application | change | api/events.ts applyEvent |
+| '참여 완료' → 참여 취소 | DELETE /events/{id}/application | existing | api/events.ts cancelEventApplication |
 | 정원 참 [빈자리 알림 받기] (A12) | POST · DELETE /events/{id}/waitlist | new | toggleIn('vac') |
-| [찜] | POST · DELETE /events/{id}/save | new | toggleIn('saved') |
-| 함께하는 멤버 내 인사 남기기 · 지우기 | PUT · DELETE /events/{id}/members/me/greeting | new | setText('mhi') |
+| [찜] | PUT · DELETE /events/{id}/save | existing | toggleIn('saved') |
+| 함께하는 멤버 목록 | GET /events/{id}/members | existing | api/events.ts fetchEventMembers |
+| 함께하는 멤버 내 인사 남기기 (빈 값 = 지우기) | PUT /events/{id}/application/greeting | existing | api/events.ts setEventGreeting |
 | 지난 이벤트 [후기 보기] · 후기 달기 | GET · POST /events/{id}/reviews | new | useState cmts |
 | 주소 · 계좌번호 · 전화번호 복사 | (API 없음 — 클립보드) | — | — |
 
@@ -825,8 +830,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 내 캐릭터 그리기 (로그인 뒤 서버 모습 · 가진 것을 기기에) | GET /me/avatar | existing | api/use-my-avatar.ts · state/avatar.ts saved |
-| 팔로잉 · 팔로워 목록 | GET /members/{code}/following · /followers | new | data/my.ts followLists |
-| 목록에서 팔로우 · 끊기 | POST · DELETE /members/{code}/follow | new | state/me.ts toggleFollow |
+| 팔로잉 · 팔로워 목록 (내 것) | GET /me/following · /me/followers | existing | api/follows.ts · api/use-follows.ts |
+| 목록에서 팔로우 · 끊기 | PUT · DELETE /members/{code}/follow | existing | api/follows.ts |
 | 마이 배지 칸 (앞 4칸) — 칸을 누르면 배지 상세 시트 · '모두 보기 ›' · '받은 배지' 숫자 칸은 배지 모두 보기 화면으로 | GET /me/mypage (badges) · GET /me/badges | existing | app/(app)/(tabs)/my.tsx · components/my/my-blocks.tsx |
 | 배지 받으면 탭 화면 위 축하 시트 (앱 열 때 · 돌아올 때 · 배지 푸시 때 물어요) → [배지 보기] 는 배지 모두 보기로 · 닫으면 본 것으로 | GET /me/badges/unseen · POST /me/badges/seen | existing | components/my/badge-celebrate.tsx · api/use-badges.ts |
 
@@ -849,9 +854,9 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 캐릭터 룸 · 이름 · @아이디 · 지점 · 학습 언어 · 팔로잉/팔로워 · 함께 아는 멤버 · 이번 주 포인트 비교 · 학습 현황 · 배지 · 동아리 | GET /members/{code}/profile (v2) | change | api/member-profile.ts · api/use-member-profile.ts (함께 아는 멤버 · 역할 표시 · 학습 언어는 아직 예시 · 기본값) |
 | 한 줄 소개 (그 사람이 마이에서 남긴 글 · 안 남겼으면 줄 숨김) | GET /members/{code}/profile (bio) | change | data/my.ts memberBio |
-| [팔로우] · 끊기 | POST · DELETE /members/{code}/follow | new | state/me.ts toggleFollow |
+| [팔로우] · 끊기 | PUT · DELETE /members/{code}/follow | existing | api/follows.ts · api/use-follows.ts |
 | 팔로우 직후 추천 멤버 · 추천 멤버 n명 시트 | GET /me/follow-recommendations?basedOn= | new | profile-sheet.tsx recs |
-| 팔로잉 · 팔로워 시트 | GET /members/{code}/following · /followers | new | followLists |
+| 팔로잉 · 팔로워 시트 | GET /members/{code}/following · /followers | existing | api/follows.ts |
 | 신고하기 · 차단하기 | (공통 신고 · 차단 API 몫 — 여기서 정의 안 함) | — | — |
 
 주소 파라미터를 이름 → 회원 code 로 바꿔야 해요 (`/me/profile/Hyun` → `/me/profile/M8F2K1`).
@@ -881,12 +886,14 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 연기 · 팀 · 지점 변경 — `app/me/change.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 신청서 정보 (남은 횟수 · 지금 팀 · 같은 지점 옮길 수 있는 팀 · 날짜 범위 · 대기 요청) | GET /me/course-change | change | data/account.ts getMembership · MY_TEAMS · teamsOf · CHANGE_MIN |
+| 신청서 정보 한 번에 (멤버십 · 남은 횟수 · 지금 팀 + 돌아올 후보 · 팀 후보 · 옮길 지점 · 연기 사유) (2026-11-30) | GET /me/change-requests/form | existing | api/change-form.ts · api/use-change-form.ts |
+| 연기 · 팀 변경 · 지점 이동 신청 (kind 하나로) · 취소 | POST /me/change-requests · PUT /me/change-requests/{id}/cancel?kind= | existing | api/change-requests.ts |
+| (예전) 신청서 정보 (남은 횟수 · 지금 팀 · 같은 지점 옮길 수 있는 팀 · 날짜 범위 · 대기 요청) | GET /me/course-change | change | data/account.ts getMembership · MY_TEAMS · teamsOf · CHANGE_MIN |
 | 잠깐 쉬어가기 신청서 — 내 스터디 · 남은 횟수 · 돌아올 후보(같은 언어) · 날짜 규칙 · 사유 칩(마스터데이터 DEFERRAL_REASON) · 대기 건 | GET /me/deferral-requests/form | new | data/account.ts getMembership · MY_TEAMS · sameLevelTeams · REST_* · CLOSED_WEEKDAY |
 | 잠깐 쉬어가기 — 시작일 → 돌아올 스터디(그대로 · 같은 언어 다른 수업) → 복귀일 → 사유(코드 + 5자) (2026-11-28) | POST /me/deferral-requests (returnDate · reasonCode · reason · returnChanges) | change | store.ts submitChangeRequest |
 | 팀 바꾸기 (SWAP) · 팀 하나 더하기 (ADD) | POST /me/course-change-requests | existing | submitChangeRequest |
 | 지점 옮기기 — 권역별 지점 | GET /me/branch-transfer/branches?sourceBranchId= | existing | BRANCHES · BRANCH_REGIONS |
-| 지점 옮기기 — 그 지점 팀 | GET /me/branch-transfer/branches/{code}/courses | new | teamsOf(branch) |
+| 지점 옮기기 — 그 지점 수업 | GET /me/change-requests/branch-courses?branchCode= | existing | api/change-form.ts |
 | 지점 옮기기 신청 (팀 · 남길 말 포함) | POST /me/branch-transfer-requests | change | submitChangeRequest |
 
 기기에만 저장 (API 없음): 단계(pick · form · confirm) · 요약 문장(앱이 고른 값으로 만들어요).
@@ -913,7 +920,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 지난 신청 — 연기 · 팀 변경 · 지점 이동 (최근 순 · 종류 · 상태 승인/반려/취소 · 신청한 날 · 신청 글 · 반려 사유) | GET /me/change-requests/history | new | api/change-requests.ts SAMPLE_HISTORY (목업) |
+| 지난 신청 — 연기 · 팀 변경 · 지점 이동 (종류 · 상태 · 신청한 날 · 수업 from/to · 반려 사유) | GET /me/change-requests/history | existing | api/change-requests.ts fetchChangeHistory |
 
 열린 질문: 세 신청(deferral · course-change · branch-transfer)을 한 목록으로 내려 줄 수 있는지 · 신청 글(txt)을 서버가 그대로 저장해 돌려줄지, 아니면 필드(지금 팀 · 새 팀 · 날짜)로 줄지.
 
@@ -932,8 +939,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 이용권 · 남은 세션 — `app/me/pass.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 남은 횟수 · 유료/무료 · 기간 · D-day · 내 이용권 표(총 · 남은 · 주 참여 · 연기 · 변경 · 만료일) | GET /me/memberships/{id} (또는 목록) | change | getMembership |
-| 사용 내역 (6개 → 더 보기) | GET /me/memberships/{id}/usage | new | PASS_LOG |
+| 남은 횟수 · 유료/무료 · 기간 · D-day · 내 이용권 표(총 · 남은 · 주 참여 · 연기 · 변경 · 만료일) | GET /me/pass | existing | api/pass.ts · api/use-pass.ts |
+| 사용 내역 (더 보기) | GET /me/pass/usage?membershipId=&cursor=&limit= | existing | api/pass.ts · api/use-pass.ts |
 | [연기 · 변경 신청] → /me/change | (위 신청서) | | |
 
 '결제 내역 ›' 진입은 2026-11-30 뺐어요 (결제 내역 화면을 없앴어요).
@@ -952,7 +959,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 열린 질문: 멤버십 밖 결제(캠프 · 레벨 테스트)를 백엔드가 어디에 두는지 — 지금은 멤버십 PaymentLine 만 있어요.
 
 ### 내 표현함 — `app/me/expressions.tsx` · `components/my/expr-rows.tsx`
-목록 · 빼기 · 되돌리기 · 챌린지로 열기는 **학습 도메인 표현함 API**(`/me/expressions`) 를 써요 — 여기서 정의하지 않아요. 챌린지 만들기는 챌린지 도메인.
+목록 · 빼기 · 되돌리기는 `GET /me/expressions` · `DELETE /me/expressions/{id}` · `POST /me/expressions`(되돌리기 — correctionRequestId · expression) 예요 (existing, 2026-11-30). 챌린지 만들기는 챌린지 도메인.
 
 ### PRO'S NOTE 카드 — `components/account/pro-note-card.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
@@ -1037,8 +1044,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 신고 내역 — `app/me/settings/reports.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 내가 한 신고 (대상 · 사유 · 날짜 · 접수/처리 완료 · 결과) | GET /me/reports | new | MY_REPORTS |
-| 받은 경고 | GET /me/warnings | new | '0' 고정 |
+| 내가 한 신고 (대상 · 사유 · 날짜 · 접수/처리 완료 · 결과) | GET /me/reports | existing | api/reports.ts · api/use-my-reports.ts |
+| 받은 경고 · 제재 | GET /me/sanctions | existing | api/reports.ts · api/use-my-sanctions.ts |
 
 열린 질문: 경고 이의 신청 API (화면 자리만 있음).
 
@@ -1077,7 +1084,7 @@ v2 에서는 `/me/inquiries` 가 1:1 문의예요 (MobileUserInquiryController).
 ### 회원 탈퇴 — `app/me/delete.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 이유 고르기 → 탈퇴 → 첫 화면(/) | DELETE /me?reason= | new | api/me.ts deleteAccount · LEAVE_REASONS |
+| 이유 고르기 → 탈퇴 → 첫 화면(/) | DELETE /me (본문 reasons) | existing | api/use-delete-account.ts · LEAVE_REASONS |
 
 열린 질문: 이용 중 멤버십이 있으면 막을지(409 active_membership_exists) · 남은 횟수 환불 안내.
 
@@ -1103,7 +1110,7 @@ v2 에서는 `/me/inquiries` 가 1:1 문의예요 (MobileUserInquiryController).
 |---|---|---|---|
 | 회원 전용 (출석 · 내 스터디 · 이용권 · 프로 노트 · 글쓰기 · 참여) | guest | 403 member_only | 여러 API (GET /me 설명) |
 | 연기 · 팀 · 지점 · 레벨 변경 신청 · 체험 예약 (보여 주기 모드) | manager · hq (pro 는 회원처럼 돼요, 2026-11-26) | 403 demo_account (`x-demo-blocked`) | POST /me/deferral-requests · /me/course-change-requests · /me/branch-transfer-requests · /me/level-change-requests · /candidate-inquiries |
-| 이벤트 신청 (2026-11-26) | pro · manager · hq 모두 진짜로 돼요 | 막지 않아요 | POST /events/{id}/applications |
+| 이벤트 신청 (2026-11-26) | pro · manager · hq 모두 진짜로 돼요 | 막지 않아요 | POST /events/{id}/application |
 | 지점 연동 요청 (2026-11-26) | 연동 전(guest)만 버튼이 보여요 · 이미 연동된 계정에는 안 보여요 | — | POST /me/branch-link-requests |
 | 공지 고정 · 글 숨기기 · 이벤트 바로 열기 | manager · hq (pro 는 ×, 2026-11-26) | 나머지 403 (`x-roles`) | POST · DELETE /community/posts/{postId}/pin · /hide, POST /events |
 | 스토리 고정 · 다른 사람 스토리 내리기 | manager | 나머지 403 | PUT · DELETE /stories/{storyId}/pin, POST /stories/{storyId}/takedown |

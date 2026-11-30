@@ -18,18 +18,16 @@ import type { NotificationCategory } from './notifications';
 import { fetchMyLinkRequests } from './branch-link';
 import { fetchBranchSummary } from './branch-summary';
 import { fetchChallengeCategories, fetchChallengeDetail, fetchChallengeLounge, fetchChallengeRanking } from './challenges';
-import { fetchBranchToday } from './branch-today';
 import { fetchMyExpressions, fetchMyMeets, fetchSavedChallenges, type MyMeetBox } from './my-activity';
 import { fetchMemberProfile } from './member-profile';
 import { fetchMyPage } from './my-page';
 import { fetchBranchRanking, fetchMemberRanking, type RankingPeriod } from './ranking';
-import { fetchProSessions } from './pro-sessions';
 import { fetchProsNote, type ProsNoteBox } from './pros-notes';
 import { fetchBranchGuides } from './branch-guide';
-import { fetchFaq, fetchMyInquiries } from './support';
+import { fetchFaq, fetchMyInquiries, type InquiryKind } from './support';
 import { fetchReportReasons } from './reports';
 import { fetchEventCategories, fetchMyEventProposals } from './event-proposals';
-import { fetchEvent, fetchEvents } from './events';
+import { fetchEvent, fetchEventMembers, fetchEvents, fetchPastEvents, type EventListParams } from './events';
 import { fetchClubDetail, fetchHangoutDetail, fetchHangoutJoinRequests, fetchMeetLounge, type MeetLoungeParams } from './meet-lounge';
 import { fetchLoungeUnreadCounts, type LoungeUnreadCounts, type LoungeUnreadSince } from './lounge';
 import { fetchMyTrialApplications } from './trial-applications';
@@ -56,7 +54,6 @@ export const queryKeys = {
   myMeets: (box: MyMeetBox) => ['me', 'meets', box] as const,
   savedChallenges: ['me', 'saved-challenges'] as const,
   myExpressions: ['me', 'expressions'] as const,
-  proSessions: ['me', 'pro-sessions'] as const,
   prosNote: (id: string) => ['me', 'pros-notes', id] as const,
   /** 노트 목록 — 열람 뒤 'list' 아래를 통째로 다시 받아요 (NEW 표시) */
   prosNotesAll: ['me', 'pros-notes', 'list'] as const,
@@ -71,7 +68,6 @@ export const queryKeys = {
   branchPublicGuide: (branchCode: string) => ['branch-public-guide', branchCode] as const,
   assetCatalog: ['asset-catalog'] as const,
   sessionsToday: ['sessions', 'today'] as const,
-  branchToday: ['manager', 'branch', 'today'] as const,
   unreadNotifications: ['me', 'notifications', 'unread-count'] as const,
   /** 알림함 목록 — 읽음 뒤 'list' 아래(모든 탭)를 통째로 다시 받아요 */
   notificationsAll: ['me', 'notifications', 'list'] as const,
@@ -81,13 +77,23 @@ export const queryKeys = {
   loungeHighlights: ['lounge', 'highlights'] as const,
   popups: ['popups'] as const,
   faq: ['faq'] as const,
+  /** 종류별 키(myInquiriesOf)의 앞부분 — 보내고 나면 이걸로 두 종류를 함께 다시 받아요 */
   myInquiries: ['me', 'inquiries'] as const,
+  myInquiriesOf: (kind: InquiryKind) => ['me', 'inquiries', kind] as const,
   reportReasons: ['reports', 'reasons'] as const,
+  /** 설정 › 신고 내역 (GET /me/reports, 쪽 단위) */
+  myReports: ['me', 'reports'] as const,
+  /** 설정 › 신고 내역 › 받은 경고 (GET /me/sanctions, 쪽 단위) */
+  mySanctions: ['me', 'sanctions'] as const,
   eventProposals: ['me', 'event-proposals'] as const,
   eventCategories: ['event-proposals', 'categories'] as const,
   /** 이벤트 탭 — 목록 · 상세가 이 키 아래라 이걸로 다시 받으면 다 새로 받아요 */
   events: ['events'] as const,
+  /** 다가오는 · 지난 목록 — 고른 지점 코드 · 분류가 키에 들어가요 */
+  eventsUpcoming: (p: EventListParams) => ['events', 'upcoming', p.branchCodes.join(','), p.category ?? ''] as const,
+  eventsPast: (p: EventListParams) => ['events', 'past', p.branchCodes.join(','), p.category ?? ''] as const,
   event: (id: string) => ['events', id] as const,
+  eventMembers: (id: string) => ['events', id, 'members'] as const,
   /** 라운지 탭 '새 글' 배지 — 보내는 기준 시각은 키에 넣지 않아요 (탭을 바꿀 때마다 다시 받지 않게) */
   loungeUnreadCounts: ['lounge', 'unread-counts'] as const,
   /** 커뮤니티 탭 (글 · 댓글 모두 — 하트 · 스크랩 · 댓글을 단 뒤 한 번에 다시 받을 때) */
@@ -188,8 +194,6 @@ export const challengeRankingQuery = (id: string) =>
 export const savedChallengesQuery = () => queryOptions({ queryKey: queryKeys.savedChallenges, queryFn: ({ signal }) => fetchSavedChallenges({ signal }) });
 /** 마이 › 내 표현함 (첫 쪽 100개 — 찾기 · 나온 곳 거르기를 서버로 옮기면 쪽 넘기기로 바꿔요) */
 export const myExpressionsQuery = () => queryOptions({ queryKey: queryKeys.myExpressions, queryFn: ({ signal }) => fetchMyExpressions({ signal }) });
-/** A34 /me/pro-sessions — 참여한 세션 (스텝 마이) */
-export const proSessionsQuery = () => queryOptions({ queryKey: queryKeys.proSessions, queryFn: ({ signal }) => fetchProSessions({ signal }) });
 
 /** GET /me/pros-notes/{id} — PRO'S NOTE 한 장 (api/pros-notes.ts) */
 export const prosNoteQuery = (id: string) => queryOptions({ queryKey: queryKeys.prosNote(id), queryFn: ({ signal }) => fetchProsNote(id, { signal }) });
@@ -223,9 +227,6 @@ export const branchGuidesQuery = () =>
 /** 8 /me/sessions/today */
 export const sessionsTodayQuery = () => queryOptions({ queryKey: queryKeys.sessionsToday, queryFn: ({ signal }) => fetchTodaySessions({ signal }) });
 
-/** GET /manager/branch/today — 지점 관리자 홈 현황 요약 · 모두 보기 (출석이 바로 보이게 30초마다 다시 받아요) */
-export const branchTodayQuery = () =>
-  queryOptions({ queryKey: queryKeys.branchToday, queryFn: ({ signal }) => fetchBranchToday({ signal }), refetchInterval: 30_000 });
 
 /** 안 읽은 알림을 다시 세는 주기 (1분) */
 export const UNREAD_POLL_MS = 60_000;
@@ -262,16 +263,20 @@ export const popupsQuery = () => queryOptions({ queryKey: queryKeys.popups, quer
 /** 93 /faq — 자주 안 바뀌어요 */
 export const faqQuery = () => queryOptions({ queryKey: queryKeys.faq, queryFn: ({ signal }) => fetchFaq({ signal }), staleTime: CONTENT_STALE_MS });
 
-/** 94 GET /me/inquiries — 내 1:1 문의 (최신 순) */
-export const myInquiriesQuery = () => queryOptions({ queryKey: queryKeys.myInquiries, queryFn: ({ signal }) => fetchMyInquiries({ signal }) });
+/** 94 GET /me/inquiries?kind= — 내 1:1 문의 또는 버그 보고 (최신 순) */
+export const myInquiriesQuery = (kind: InquiryKind) =>
+  queryOptions({ queryKey: queryKeys.myInquiriesOf(kind), queryFn: ({ signal }) => fetchMyInquiries(kind, { signal }) });
 
 /* ───────── 신고 ───────── */
 
 /** GET /event-proposals — 내 이벤트 제안 전부 (이벤트 탭 '내가 제안한 이벤트') */
 export const eventProposalsQuery = () => queryOptions({ queryKey: queryKeys.eventProposals, queryFn: ({ signal }) => fetchMyEventProposals({ signal }) });
 
-/** GET /events — 이벤트 탭 목록 (오늘 이후 열린 이벤트) */
-export const eventsQuery = () => queryOptions({ queryKey: queryKeys.events, queryFn: ({ signal }) => fetchEvents({ signal }) });
+/** GET /events — 이벤트 탭 다가오는 이벤트 (지점 · 분류는 서버가 걸러요) */
+export const eventsQuery = (p: EventListParams) => queryOptions({ queryKey: queryKeys.eventsUpcoming(p), queryFn: ({ signal }) => fetchEvents(p, { signal }) });
+
+/** GET /events/past — 이벤트 탭 지난 이벤트 첫 쪽 */
+export const pastEventsQuery = (p: EventListParams) => queryOptions({ queryKey: queryKeys.eventsPast(p), queryFn: ({ signal }) => fetchPastEvents(p, 1, undefined, { signal }) });
 
 /** 받은 수 + 그때 보낸 기준 시각 (보낸 뒤 그 탭을 열었으면 화면은 0 으로 봐요) */
 export type LoungeUnreadResult = LoungeUnreadCounts & { sent: LoungeUnreadSince };
@@ -291,6 +296,9 @@ export const loungeUnreadCountsQuery = (getSince: () => LoungeUnreadSince) =>
 
 /** GET /events/{id} — 이벤트 상세 */
 export const eventQuery = (id: string) => queryOptions({ queryKey: queryKeys.event(id), queryFn: ({ signal }) => fetchEvent(id, { signal }) });
+
+/** GET /events/{id}/members — 이벤트 상세 '함께하는 멤버' */
+export const eventMembersQuery = (id: string) => queryOptions({ queryKey: queryKeys.eventMembers(id), queryFn: ({ signal }) => fetchEventMembers(id, { signal }) });
 
 /** GET /event-proposals/categories — 이벤트 분류 선택지 (자주 안 바뀌어요) */
 export const eventCategoriesQuery = () =>

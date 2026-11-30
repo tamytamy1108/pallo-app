@@ -1,9 +1,10 @@
 /**
  * 고객센터 API (api-inventory 93 · 94) — 백엔드 `MobileFaqController` · `MobileUserInquiryController` (`/app/api/v2`).
  * - GET  /faq            자주 묻는 질문 (노출 중인 분류 칩 + FAQ 전부) — 찾기 · 분류 거르기는 앱이 해요 (수십 건이라 한 번에)
- * - GET  /me/inquiries   내 1:1 문의 (최신 순)
- * - POST /me/inquiries   1:1 문의 보내기 { categoryCode | null(기타), content 5~2000자 } → 201 + 만든 문의. 고를 수 없는 분류면 400
- * 답변은 본사가 app-hub 'FAQ 관리 › 사용자 문의 확인' 에서 달아요.
+ * - GET  /me/inquiries?kind=   내 1:1 문의 · 버그 보고 (최신 순) — 화면마다 자기 종류만 받아요
+ * - POST /me/inquiries   보내기 { categoryCode | null(기타), content 5~2000자, kind } → 201 + 만든 문의. 고를 수 없는 분류면 400
+ * 1:1 문의 답변은 본사가 app-hub 'FAQ 관리 › 사용자 문의 확인' 에서 달아요. 버그 보고는 'FAQ 관리 › 버그 보고 확인' 에서
+ * 본사가 확인하고 직원끼리 댓글을 남겨요 — 보낸 사람에겐 확인 여부 · 댓글이 내려오지 않아요.
  * 가짜 서버는 data/account 의 MOCK_FAQ · 이 파일의 mockInquiries 를 읽고 써요.
  */
 import { MOCK_FAQ, MOCK_FAQ_CATEGORIES } from '@/data/account';
@@ -26,9 +27,13 @@ export type Faq = { categories: FaqCategory[]; items: FaqItem[] };
 
 export type InquiryStatus = 'PENDING' | 'ANSWERED';
 
+/** 1:1 문의 / 버그 보고 (마이 › 버그 보고) */
+export type InquiryKind = 'INQUIRY' | 'BUG_REPORT';
+
 /** 백엔드 MobileUserInquiryResponse. 분류가 없으면(기타) categoryCode · categoryLabel 이 null, 답변 전이면 answer · answeredAt 이 null */
 export type Inquiry = {
   id: string;
+  kind: InquiryKind;
   categoryCode: string | null;
   categoryLabel: string | null;
   /** 서버가 내용 첫 줄(40자)로 만든 제목 */
@@ -40,7 +45,7 @@ export type Inquiry = {
   answeredAt: string | null;
 };
 
-export type InquiryCreate = { categoryCode: string | null; content: string };
+export type InquiryCreate = { categoryCode: string | null; content: string; kind: InquiryKind };
 
 /* ───────── 가짜 서버 ───────── */
 
@@ -55,6 +60,7 @@ const mockFaq = (): Faq => ({
 const MOCK_INQUIRIES_DEFAULT: Inquiry[] = [
   {
     id: 'mock-inquiry-1',
+    kind: 'INQUIRY',
     categoryCode: 'APP_ERROR',
     categoryLabel: '앱 오류',
     title: '출석체크 버튼이 안 눌려요',
@@ -118,10 +124,10 @@ export function fetchFaq({ signal }: Opts = {}): Promise<Faq> {
   return http.get('/faq', { signal });
 }
 
-/** 94 GET /me/inquiries — 내 문의 (최신 순) */
-export function fetchMyInquiries({ signal }: Opts = {}): Promise<Inquiry[]> {
-  if (apiConfig.useMock) return mock('inquiries', () => mockInquiries.map((r) => ({ ...r })));
-  return http.get('/me/inquiries', { signal });
+/** 94 GET /me/inquiries?kind= — 내 문의 중 한 종류 (최신 순) */
+export function fetchMyInquiries(kind: InquiryKind, { signal }: Opts = {}): Promise<Inquiry[]> {
+  if (apiConfig.useMock) return mock('inquiries', () => mockInquiries.filter((r) => r.kind === kind).map((r) => ({ ...r })));
+  return http.get('/me/inquiries', { signal, query: { kind } });
 }
 
 /** 94 POST /me/inquiries — 문의 보내기 */
@@ -134,6 +140,7 @@ export function createInquiry(body: InquiryCreate): Promise<Inquiry> {
       if (body.categoryCode && !c) throw mockBadRequest('고를 수 없는 문의 분류예요');
       const row: Inquiry = {
         id: `mock-inquiry-new-${++mockSeq}`,
+        kind: body.kind,
         categoryCode: c?.code ?? null,
         categoryLabel: c?.label ?? null,
         title: titleOf(content),
