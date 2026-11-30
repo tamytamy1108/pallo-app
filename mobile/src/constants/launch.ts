@@ -13,4 +13,6 @@ export const LAUNCH = {
   block: false,
   /** 지점 옮기기 › '두 지점 같이 다녀요' (프리미엄 · CVVIP+). false 면 '어떻게 다닐까요?' 없이 늘 아예 옮겨요 (2026-11-28 사용자 결정) */
   twoBranch: false,
+  /** 프로 출석률 보상 아이템 (프로 배지 · 개근 트로피 · 프로 무대). false 면 꾸미기에 안 보이고 지급도 안 해요 (2026-11-30 사용자: 추후 반영) */
+  proRewards: false,
 } as const;
