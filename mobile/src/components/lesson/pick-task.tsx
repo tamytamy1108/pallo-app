@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions, type ViewInstance } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { FeedbackBand, useFinalMiss } from '@/components/lesson/feedback-band';
@@ -17,6 +17,7 @@ import { shuffled } from '@/lib/words';
 import { getStudyLang, hasJapanese } from '@/lib/study-lang';
 import { Prompt } from '@/components/lesson/prompt';
 import { useHintSteps } from '@/components/lesson/hint-steps';
+import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 
 /** 처음 틀렸을 때 말풍선 (Lv.3·4 고르기와 같은 짧은 응원) */
 const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '조금만 더!', '앗, 아쉬워요!'];
@@ -29,17 +30,8 @@ const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '�
  */
 export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpeak?: boolean }) {
   const { mark, next, goLabel, soundOff, noSpeak, peek, oneTry } = useTask();
-  // 답 버튼은 질문 아래 여백을 두고 시작해요 (엄지에 가깝게). 화면 높이로 한 번만 정해서, 답한 뒤 결과 띠가 올라와도 버튼이 움직이지 않아요.
-  // 모든 문제 공통 질문 → 답 28px(ASK_EXTRA) 위에 더해요: 큰 폰(844) +120 · 중간(812) 약 +86 · 작은 폰(740 이하) +0 — 작은 폰은 틀렸을 때 나오는 보라 팔로 · 결과 띠 자리가 모자라요
-  // 질문이 길면 여백을 줄여요: 첫 보기가 화면 가운데보다 아래로 내려가지 않게. 처음 그릴 때 여백 없이 잰 자리로 한 번만 정해요 (재는 동안 보기는 잠깐 투명)
-  const { height: winH } = useWindowDimensions();
-  const [maxGap] = useState(() => Math.round(Math.max(0, Math.min(120, (winH - 740) * 1.2))));
-  const [optsGap, setOptsGap] = useState<number | null>(maxGap ? null : 0);
-  const optsRef = useRef<ViewInstance>(null);
-  const measureOpts = () => {
-    if (optsGap !== null) return;
-    optsRef.current?.measureInWindow((_x, y) => setOptsGap(Math.round(Math.max(0, Math.min(maxGap, winH / 2 - y)))));
-  };
+  // 답 버튼은 질문 아래 여백을 두고 시작해요 (엄지에 가깝게 · 답한 뒤에도 그 자리) — components/lesson/use-thumb-gap
+
   const t: Task = t0.play && t0.readAlt && soundOff ? { ...t0.readAlt, type: 'pick' } : t0;
   const P = t.opts;
   const [order] = useState(() => (t.ox ? P.map((_, i) => i) : shuffled(P.length)));
@@ -78,7 +70,8 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
   const label = goLabel;
   // 전구 힌트는 다른 레벨처럼 아래쪽 오른편에
   // 여러 가지 힌트(hints)가 있으면 같은 자리 전구가 하나씩 열어요
-  const steps = useHintSteps(t.hints);
+  const { ref: optsRef, onLayout: measureOpts, gap: thumbGap, measuring, onAboveLayout } = useThumbGap();
+  const steps = useHintSteps(t.hints, onAboveLayout);
   const bulb = done ? null : steps.has ? (
     steps.bulb
   ) : t.hint ? (
@@ -121,7 +114,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
             </View>
           ) : null}
           {t.q.ko ? <Prompt text={t.q.ko} /> : null}
-          {!done ? steps.cards : null}
+          {steps.cards}
           {t.hint && hintOn && !done ? (
             <View style={styles.hint}>
               <PText style={styles.hintText}>{t.hint}</PText>
@@ -143,7 +136,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
           ) : null}
         </View>
       ) : null}
-      <View ref={optsRef} onLayout={measureOpts} style={StyleSheet.flatten([t.ox ? styles.ox : styles.opts, optsGap ? { marginTop: ASK_EXTRA + optsGap } : null, optsGap === null && styles.measuring])}>
+      <View ref={optsRef} onLayout={measureOpts} style={StyleSheet.flatten([t.ox ? styles.ox : styles.opts, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
         {order.map((i) => {
           const isRight = done && (i === t.ans || (t.ans < 0 && i === sel));
           const isWrong = (done && i === sel && !right) || miss.includes(i);

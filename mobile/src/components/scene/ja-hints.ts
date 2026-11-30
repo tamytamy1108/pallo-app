@@ -26,7 +26,8 @@ function sceneWords(c: SceneContent, text: string, skip?: string) {
 function grammarTip(c: SceneContent, text: string, skip?: string) {
   const g = c.q0
     .flatMap((r) => (r[0] === 'g' ? [{ ans: r[3], tip: r[5], ex: r[2].replace('___', r[3]) }] : []))
-    .filter((x) => x.ans !== skip && text.includes(x.ans))
+    // 조사 · 어미는 어절 끝에 붙은 것만 (何ですか 의 'で' 는 조사 で 가 아니에요)
+    .filter((x) => x.ans !== skip && new RegExp(`${x.ans.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[\\s。、？！?!]|$)`).test(text))
     .sort((a, b) => b.ans.length - a.ans.length)[0];
   return g ? `${g.tip}\n${autoRuby(g.ex)}` : null;
 }

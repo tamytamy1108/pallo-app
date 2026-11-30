@@ -4,7 +4,7 @@
  */
 import type { AnswerTask, BuildTask, MatchTask, OrderTask, PickTask, RoleTask, ShadowTask, Task } from '@/data/lessons';
 
-import { firstRuby, ruby, rubyLine, rubyWord, type RubyMode } from './furigana';
+import { firstRuby, ruby, rubyFor, rubyLine, rubyWord, type RubyMode } from './furigana';
 import type { JaDebateUnit, JaFreeQ, JaFreeUnit, JaKanaLesson, JaLessonContent, JaLine, JaPatternLesson, JaWord } from './types';
 
 /** Lv.2 (레벨 코드 12) 까지는 한자마다 요미가나 · Lv.1 (11) 까지는 힌트를 더 줘요 */
@@ -506,11 +506,14 @@ function rawTasks(D: JaLessonContent, id: string, key: string, prev: PrevAnswers
 
 /** 리스닝 룸 문장 (일본어 → 뜻) */
 export function jaListenItems(D: JaLessonContent): { en: string; ko: string; tag: string }[] {
+  // 리스닝 룸 글자도 레슨 화면과 같은 요미가나 규칙 (Lv.0 · 1 모두 · Lv.2 처음 나온 한자만 · Lv.3 · 4 없음)
+  const seen = new Set<string>();
+  const r = (ja: string, yomi: string) => rubyFor(furiOn(D.lv) ? ruby(ja, yomi) : ja, rubyModeOf(D.lv), seen);
   switch (D.kind) {
     case 'kana':
       return D.groups.flatMap((g) => g.words.map(([k, pron, ko]) => ({ en: k, ko: `${pron} · ${ko}`, tag: g.title })));
     case 'pattern':
-      return [...D.dialogue.lines.map(([, ja, , ko]) => ({ en: ja, ko, tag: '대화문' })), ...D.patterns.flatMap((p) => p.ex.map(([ja, , ko]) => ({ en: ja, ko, tag: p.p })))];
+      return [...D.dialogue.lines.map(([, ja, yomi, ko]) => ({ en: r(ja, yomi), ko, tag: '대화문' })), ...D.patterns.flatMap((p) => p.ex.map(([ja, yomi, ko]) => ({ en: r(ja, yomi), ko, tag: p.p })))];
     case 'free':
       return [...[...D.warm, ...D.discuss].map((q) => ({ en: q.ex, ko: q.exKo, tag: 'フリートーク 예시 답' })), ...D.journal.lines.map(([en, ko]) => ({ en, ko, tag: 'ジャーナル' }))];
     case 'debate':
