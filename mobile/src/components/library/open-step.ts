@@ -18,6 +18,7 @@ export const lessonBase = (lv: number) => (isJaLevel(lv) ? '/lessonja' : lv === 
 export function preloadLesson(lv: number) {
   const base = lessonBase(lv);
   if (base === '/lesson0') void import('@/app/(app)/lesson0/[step]');
+  else if (base === '/lessonja') void import('@/app/(app)/lessonja/[step]');
   else if (base === '/lesson34') void import('@/app/(app)/lesson34/[step]');
   else void import('@/app/(app)/lesson/[step]');
 }

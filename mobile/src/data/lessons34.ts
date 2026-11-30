@@ -98,7 +98,7 @@ export const STEPS34: Record<3 | 4, Record<Stage, Step34[]>> = {
       { id: 'fq', t: 'FOLLOW-UP 질문 만들기', d: '상대를 흔들 질문 · 날카로움 1~5 · 상대 질문에 1분 답', min: 5, xp: 15 },
     ],
     post: [
-      { id: 'better', t: 'SAY IT BETTER 즉시 변환', d: '평소 표현을 듣고 5초 안에 업그레이드 표현으로', min: 2, xp: 10 },
+      { id: 'better', t: 'SAY IT BETTER 즉시 변환', d: '평소 표현을 듣고 10초 안에 업그레이드 표현으로', min: 2, xp: 10 },
       { id: 'swap', t: '편 바꾸기', d: '반대편이 되어 1분 발언 · 생각의 폭 넓히기', min: 3, xp: 10 },
       { id: 'final', t: 'FINAL POSITION + 즉흥 룰렛', d: '처음 ↔ 지금 입장 · 보너스 15초 준비 1분 스피치', min: 4, xp: 10 },
     ],

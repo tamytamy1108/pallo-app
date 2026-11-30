@@ -114,7 +114,8 @@ export type ShadowTask = {
   hints?: { k: string; text: string }[];
 };
 /** 줄 순서 맞추기 */
-export type OrderTask = { type: 'order'; lines: { who: string; en: string }[]; what?: string; after?: string; kick?: string };
+/** listen: 대화문 — 줄을 놓기 전에 대화 전체를 한 번 들려줘요 (스피커 버튼으로 다시 들어요 · 단계 설명 '듣기 → 순서 맞추기') */
+export type OrderTask = { type: 'order'; lines: { who: string; en: string }[]; what?: string; after?: string; kick?: string; listen?: boolean };
 /** 역할 고르기 → 내 대사만 따라 말하기 */
 export type RoleTask = { type: 'role'; cast: string[]; roles: Record<string, string>; lines: DialogueLine[]; kick?: string; pool: string[] };
 /** 단어 카드로 문장 만들기 */
@@ -139,6 +140,8 @@ export type PickTask = {
   opts: string[];
   /** 정답 번호 (-1 이면 정답 없이 고르기만) */
   ans: number;
+  /** 고른 보기를 내 답으로 저장해요 (정답 없는 고르기 — 일본어 Lv.4 私の立場 → 뒤 라운드가 이 입장을 써요) */
+  save?: { key: string; qi: number };
   ox?: boolean;
   explain?: string;
   /** 정답 설명 아래 흰 예문 카드: 앞 · 형광펜 칠할 단어 · 뒤 · 해석 (예: I am [glad]. · 나는 기뻐요) */
@@ -184,7 +187,7 @@ export function dialogueTasks(D: LessonData): Task[] {
   const G = D.dialogue;
   const pool = G.lines.flatMap((l) => l[1].split(/\s+/));
   return [
-    { type: 'order', lines: G.lines.map((l) => ({ who: l[0], en: l[1] })), kick: '대화문 · ① 순서 맞추기', after: '이제 역할을 골라 연기해요' },
+    { type: 'order', lines: G.lines.map((l) => ({ who: l[0], en: l[1] })), kick: '대화문 · ① 듣고 순서 맞추기', after: '이제 역할을 골라 연기해요', listen: true },
     { type: 'role', cast: G.cast, roles: G.roles, lines: G.lines, kick: '대화문 · ② 역할 고르기', pool },
     { type: 'build', en: G.blank.sample, ko: G.blank.ko, label: `마지막 대사 · ${G.blank.sp}`, kick: '대화문 · ③ 마지막 대사 만들기', pool },
   ];

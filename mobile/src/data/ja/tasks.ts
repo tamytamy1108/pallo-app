@@ -118,16 +118,30 @@ function optsOf(ans: string, others: string[], n = 4) {
 
 const kanaGroups = (D: JaKanaLesson, re: RegExp) => D.groups.filter((g) => re.test(g.title));
 
+/** 짝 맞추기 판 수 · 판마다 시간: 한 단계에 8 ~ 9판씩 25초가 이어지면 지쳐서, 단계마다 4판 · 판마다 40초 */
+const KANA_ROUNDS = 4;
+const KANA_TIME = 40;
+/** 고르게 뽑기: 교재 차례(あ행 → わ행)를 지키며 n개 — 판마다 이웃한 행 두어 개씩 묶여요 */
+const spread = <T>(a: T[], n: number) => (a.length <= n ? a : Array.from({ length: n }, (_, i) => a[Math.floor((i * a.length) / n)]));
+
 function kanaMatch(D: JaKanaLesson, re: RegExp, kick: string, side: 'pron' | 'ko'): Task[] {
-  return kanaGroups(D, re).flatMap((g) =>
-    chunks(uniqBy(g.words, (w) => w[0], (w) => (side === 'pron' ? w[1] : w[2])), 6).map((ws, i): MatchTask => ({
+  const groups = kanaGroups(D, re);
+  // 단계 안 판 수를 그룹 낱말 수대로 나눠요 (오십음도 하나면 4판 · 탁음 · 반탁음 · 요음이면 2 · 1 · 1 판 …)
+  const all = groups.map((g) => uniqBy(g.words, (w) => w[0], (w) => (side === 'pron' ? w[1] : w[2])));
+  const total = all.reduce((n, ws) => n + ws.length, 0);
+  return groups.flatMap((g, gi) => {
+    const ws = all[gi];
+    const rounds = Math.max(1, Math.round((KANA_ROUNDS * ws.length) / Math.max(1, total)));
+    const picked = spread(ws, rounds * 6);
+    const cs = chunks(picked, 6);
+    return cs.map((c, i): MatchTask => ({
       type: 'match',
       id: `${g.title}-${i}`,
-      pairs: ws.map(([k, pron, ko]) => [k, side === 'pron' ? pron : ko]),
-      time: 25,
-      kick: `${kick} · ${g.title}${g.words.length > 6 ? ` ${i + 1}` : ''}`,
-    })),
-  );
+      pairs: c.map(([k, pron, ko]) => [k, side === 'pron' ? pron : ko]),
+      time: KANA_TIME,
+      kick: `${kick} · ${g.title}${cs.length > 1 ? ` ${i + 1}/${cs.length}` : ''}`,
+    }));
+  });
 }
 
 /** 낱말 퍼즐: 교재처럼 칸을 한 글자씩 채우는 문제(글자 카드)와 뜻 보고 고르기를 번갈아 */
@@ -212,7 +226,7 @@ const patternTasks = (D: JaPatternLesson): ShadowTask[] =>
     })),
   );
 
-/** 대화문: 순서 맞추기 → 역할 골라 내 대사 → (4줄 넘으면) 마지막 대사 만들기 */
+/** 대화문: 대화 듣고 순서 맞추기 → 역할 골라 내 대사 → (4줄 넘으면) 마지막 대사 만들기 */
 function dialogueTasks(D: JaPatternLesson): Task[] {
   const G = D.dialogue;
   const f = furiOn(D.lv);
@@ -222,7 +236,7 @@ function dialogueTasks(D: JaPatternLesson): Task[] {
   const last = lines[lines.length - 1];
   const lastKo = G.lines[G.lines.length - 1]?.[3] ?? '';
   const out: Task[] = [
-    { type: 'order', lines: lines.map((l) => ({ who: l[0], en: l[1] })), kick: '대화문 · ① 순서 맞추기', after: '이제 역할을 골라 연기해요' },
+    { type: 'order', lines: lines.map((l) => ({ who: l[0], en: l[1] })), kick: '대화문 · ① 듣고 순서 맞추기', after: '이제 역할을 골라 연기해요', listen: true },
   ];
   if (G.cast.length > 1) out.push({ type: 'role', cast: G.cast, roles, lines, kick: '대화문 · ② 역할 고르기', pool } satisfies RoleTask);
   if (last) out.push({ type: 'build', en: last[1], ko: firstHint(D, lastKo, last[1]), label: `마지막 대사 · ${last[0]}`, kick: '대화문 · ③ 마지막 대사 만들기', pool } satisfies BuildTask);
@@ -433,7 +447,7 @@ function freeTasks(D: JaFreeUnit, id: string, key: string, prev: PrevAnswers): T
     case 'jcheck':
       return [
         ...J.check.map(([q, a, wrong]): PickTask => ({ type: 'pick', kick: '内容確認', label: '본문에 맞는 답을 골라요', q: { en: q }, ...optsOf(a, wrong, 3), explain: a })),
-        ...J.think.map((q, i): AnswerTask => ({ type: 'answer', q: { en: q, ko: '', hint: '' }, qi: 20 + i, key, kick: `内容確認 · 생각 질문 ${i + 1}/${J.think.length}`, pool: J.lines.flatMap(([ja]) => words(cardText(ja))) })),
+        ...J.think.map((q, i): AnswerTask => ({ type: 'answer', q: { en: q, ko: J.thinkKo?.[i] ?? '', hint: J.thinkEx?.[i] ? cardText(J.thinkEx[i]) : '' }, qi: 20 + i, key, kick: `内容確認 · 생각 질문 ${i + 1}/${J.think.length}`, pool: J.lines.flatMap(([ja]) => words(cardText(ja))) })),
       ];
     case 'jsample':
       return sampleTasks(D);
@@ -444,10 +458,25 @@ function freeTasks(D: JaFreeUnit, id: string, key: string, prev: PrevAnswers): T
   }
 }
 
-function debateTasks(D: JaDebateUnit, id: string, key: string): Task[] {
+/** 私の立場 에서 고른 입장 (jside 답 0번 · '立場 A · …') — 아직 안 골랐으면 없어요 */
+export const jaSideOf = (prev: PrevAnswers): 'A' | 'B' | undefined => {
+  const v = prev('jside')[0] ?? '';
+  return v.startsWith('立場 A') ? 'A' : v.startsWith('立場 B') ? 'B' : undefined;
+};
+
+/**
+ * Lv.4 ディベート. 私の立場(jside)에서 고른 입장을 뒤 라운드가 이어 써요 (영어 Lv.4 lesson34 corners 의 sideOf 와 같은 흐름):
+ * 1R 내 입장 이유 세 가지 → 2R 상대편 근거에만 반론 → 3R 내 편에 온 반론에 답하기(talk.ts) → ゆさぶり 내 입장에 온 질문 → 最終 처음 입장과 비교.
+ * 입장을 안 고른 예전 진도는 양쪽을 다 보여 줘요.
+ */
+function debateTasks(D: JaDebateUnit, id: string, key: string, prev: PrevAnswers): Task[] {
   const B = D.debate;
   const argPool = [...B.A.args, ...B.B.args].flatMap((a) => words(cardText(a)));
   const frameAns = (q: string, ko: string, hint: string, qi: number, kick: string): AnswerTask => ({ type: 'answer', q: { en: q, ko, hint: cardText(hint) }, qi, key, kick, pool: argPool });
+  const side = jaSideOf(prev);
+  const mine = side ? B[side] : undefined;
+  const op = side === 'A' ? 'B' : side === 'B' ? 'A' : undefined;
+  const sideLine = (s: 'A' | 'B') => `立場 ${s} · ${B[s].t}`;
   switch (id) {
     case 'jwarm':
       return freeAnswers(D.warm, 'ウォームアップ', key);
@@ -457,27 +486,44 @@ function debateTasks(D: JaDebateUnit, id: string, key: string): Task[] {
       return [
         ...B.A.args.map((a, i): ShadowTask => ({ type: 'shadow', en: cardText(a), ko: `立場 A · ${B.A.ko}`, kick: `立場 A 근거 ${i + 1}/${B.A.args.length}` })),
         ...B.B.args.map((a, i): ShadowTask => ({ type: 'shadow', en: cardText(a), ko: `立場 B · ${B.B.ko}`, kick: `立場 B 근거 ${i + 1}/${B.B.args.length}` })),
-        { type: 'pick', kick: '私の立場', label: '나는 어느 편? (중립은 고를 수 없어요)', q: { en: B.q, ko: B.qKo }, opts: [`立場 A · ${B.A.t}`, `立場 B · ${B.B.t}`], ans: -1 },
+        { type: 'pick', kick: '私の立場', label: '나는 어느 편? (중립은 고를 수 없어요 · 뒤 라운드는 이 입장으로 해요)', q: { en: B.q, ko: B.qKo }, opts: [sideLine('A'), sideLine('B')], ans: -1, save: { key, qi: 0 } },
       ];
     case 'jdisc':
       return freeAnswers(D.discuss, 'ディスカッション', key, D.warm.length);
     case 'jr1': {
+      // 교재 '理由は三つまで' — 이유 하나에 답 칸 하나씩 (예시 답은 내 편 근거)
       const r = B.rounds[0];
-      return [frameAns(`${r.t} — 私の立場と理由を三つ`, r.rule, `${r.frames[0]}`, 10, r.t)];
+      const args = (mine ?? B.A).args;
+      const lead = ['まず', '次に', '最後に'];
+      const ko = mine ? `내 입장 · ${mine.ko}` : r.rule;
+      return [0, 1, 2].map((i) =>
+        frameAns(
+          i === 0 ? `${r.t} — ${mine ? `私は${side}の立場です。` : '私の立場と'}理由は三つあります。${lead[i]}、` : `${r.t} — ${lead[i]}、`,
+          `${ko}\n이유 ${i + 1}/3`,
+          `${i === 0 && side ? `私は立場${side}です。理由は三つあります。` : ''}${lead[i]}、${args[i] ?? ''}`,
+          10 + i,
+          `${r.t} · 이유 ${i + 1}/3`,
+        ),
+      );
     }
     case 'jr2': {
+      // 반론은 상대편 근거에만 (내 편 근거에 반론하지 않게)
       const r2 = B.rounds[1];
-      const other = [...B.A.args.slice(0, 2), ...B.B.args.slice(0, 2)];
-      return other.map((a, i) => frameAns(`「${a}」に反論します。`, r2?.rule ?? '', r2?.frames[i % (r2?.frames.length || 1)] ?? '', 11 + i, `${r2?.t ?? '2R'} · ${i + 1}/${other.length}`));
+      const other = op ? B[op].args.map((a) => ({ a, s: op })) : [...B.A.args.slice(0, 2).map((a) => ({ a, s: 'A' as const })), ...B.B.args.slice(0, 2).map((a) => ({ a, s: 'B' as const }))];
+      return other.map(({ a, s }, i) => frameAns(`「${a}」に反論します。`, `立場 ${s} 근거에 반론 · ${r2?.rule ?? ''}`, r2?.frames[i % (r2?.frames.length || 1)] ?? '', 11 + i, `${r2?.t ?? '2R'} · ${i + 1}/${other.length}`));
     }
-    case 'jshake':
-      return [...B.shakeA.map((q, i) => frameAns(q, '立場 A と言った人へ', '', 16 + i, `ゆさぶり質問 · A ${i + 1}`)), ...B.shakeB.map((q, i) => frameAns(q, '立場 B と言った人へ', '', 18 + i, `ゆさぶり質問 · B ${i + 1}`))];
+    case 'jshake': {
+      // ゆさぶり: 내 입장에 온 질문만 (立場 A 라고 한 사람에게 → shakeA)
+      const qsOf = (s: 'A' | 'B') => (s === 'A' ? B.shakeA : B.shakeB).map((q, i) => ({ q, s, i, ko: (s === 'A' ? B.shakeAKo : B.shakeBKo)?.[i] }));
+      const qs = side ? qsOf(side) : [...qsOf('A'), ...qsOf('B')];
+      return qs.map(({ q, s, i, ko }) => frameAns(q, `${ko ?? ''}\n立場 ${s} と言った人へ`.trim(), B.rounds[2]?.frames[i % (B.rounds[2]?.frames.length || 1)] ?? '', (s === 'A' ? 16 : 18) + i, `ゆさぶり質問 · ${s} ${i + 1}`));
+    }
     case 'jfinal':
       return [
         { type: 'match', id: 'vA', pairs: B.vocabA.map((w) => [wordFace(w), w[2]]), time: 25, kick: '使える語彙 · 立場 A' },
         { type: 'match', id: 'vB', pairs: B.vocabB.map((w) => [wordFace(w), w[2]]), time: 25, kick: '使える語彙 · 立場 B' },
-        { type: 'pick', kick: '最終質問 · 私の立場', label: '지금 내 입장은?', q: { en: B.q, ko: B.qKo }, opts: ['立場 A', '立場 B', '変わった', '変わらなかった'], ans: -1 },
-        frameAns('最終質問 — 最初と今、あなたの立場は変わりましたか。', '처음 ↔ 지금 입장 · 바뀐 이유', B.final[0], 20, '最終質問'),
+        { type: 'pick', kick: '最終質問 · 私の立場', label: side ? `처음 입장은 立場 ${side} · 지금은?` : '지금 내 입장은?', q: { en: B.q, ko: mine ? `처음 입장 · 立場 ${side} · ${mine.ko}` : B.qKo }, opts: ['立場 A', '立場 B', '変わった', '変わらなかった'], ans: -1 },
+        frameAns('最終質問 — 最初と今、あなたの立場は変わりましたか。', mine ? `처음 입장 · 立場 ${side} · ${mine.ko}\n지금 입장 · 바뀐 이유` : '처음 ↔ 지금 입장 · 바뀐 이유', B.final[0], 20, '最終質問'),
       ];
     default:
       return [];
@@ -500,7 +546,7 @@ function rawTasks(D: JaLessonContent, id: string, key: string, prev: PrevAnswers
     case 'free':
       return freeTasks(D, id, key, prev);
     case 'debate':
-      return debateTasks(D, id, key);
+      return debateTasks(D, id, key, prev);
   }
 }
 

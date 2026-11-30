@@ -6,7 +6,7 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 
 import { Pressable } from '@/components/ui/pressable';
 import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { GripIcon } from '@/components/lesson/icons';
-import { ASK_EXTRA, GhostButton, L, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
+import { ASK_EXTRA, GhostButton, L, SpeakerButton, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -14,16 +14,37 @@ import { Colors } from '@/constants/theme';
 import type { OrderTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { shuffled } from '@/lib/words';
-import { sayTapped } from '@/components/lesson/voice';
+import { say, sayTapped, stopSay } from '@/components/lesson/voice';
 
 /**
  * 줄 순서 맞추기 (프로토타입 TKV.order): 아래 섞인 줄을 순서대로 눌러(또는 위로 끌어 놓아) 위에 쌓아요.
  * 맞은 줄 노랑 · 틀린 줄 빨강 → [정답 확인하기 / 다시 도전하기]. 쌓일 때마다 다음 빈칸이 보이게 자동으로 내려가요.
+ * listen(대화문): 처음에 대화 전체를 순서대로 한 번 들려주고, 스피커 버튼으로 다시 들어요 — 듣고 나서 순서를 맞춰요.
  */
 export function OrderTask({ task }: { task: Task }) {
-  const { mark, next, again, goLabel } = useTask();
+  const { mark, next, again, goLabel, soundOff } = useTask();
   const L_ = task.lines;
   const N = L_.length;
+  // 대화문: 대화 전체를 순서대로 들려줘요 (말이 끝나면 다음 줄)
+  const [playing, setPlaying] = useState(false);
+  const playAll = () => {
+    stopSay();
+    setPlaying(true);
+    const go = (i: number) => {
+      if (i >= N) return setPlaying(false);
+      say(L_[i].en, 0.9, L_[i].who, () => go(i + 1));
+    };
+    go(0);
+  };
+  useEffect(() => {
+    if (!task.listen || soundOff) return;
+    const t = setTimeout(playAll, 400);
+    return () => {
+      clearTimeout(t);
+      stopSay();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [pool, setPool] = useState(() => shuffled(N));
   const [placed, setPlaced] = useState<number[]>([]);
   const [checked, setChecked] = useState(false);
@@ -62,7 +83,7 @@ export function OrderTask({ task }: { task: Task }) {
     return () => clearTimeout(t);
   }, [placed.length, full]);
 
-  const msg = shown ? '이게 정답 순서예요 · 흐름을 한 번 읽어 봐요' : allRight ? '순서가 완벽해요!' : checked ? '빨간 줄은 자리가 달라요' : '';
+  const msg = shown ? '이게 정답 순서예요 · 흐름을 한 번 읽어 봐요' : allRight ? '순서가 완벽해요!' : checked ? '빨간 줄은 자리가 달라요' : task.listen && !soundOff && !placed.length ? (playing ? '대화를 들어요 · 들은 순서대로 줄을 놓아요' : '들은 순서대로 줄을 놓아요') : '';
   const nNo = wrong.filter(Boolean).length;
 
   const foot = allRight ? (
@@ -116,7 +137,14 @@ export function OrderTask({ task }: { task: Task }) {
   return (
     <View style={styles.flex} onLayout={(e) => (viewH.current = e.nativeEvent.layout.height)}>
       <TaskLayout foot={foot} scrollRef={scroll} onScrollY={(y) => (scrollY.current = y)}>
-        {msg ? <TaskMsg>{msg}</TaskMsg> : null}
+        {task.listen && !soundOff ? (
+          <View style={styles.listen}>
+            <SpeakerButton onPress={playAll} size={40} tone="sky" label={playing ? '대화 처음부터 다시 듣기' : '대화 듣기'} />
+            {msg ? <View style={styles.flex}><TaskMsg>{msg}</TaskMsg></View> : null}
+          </View>
+        ) : msg ? (
+          <TaskMsg>{msg}</TaskMsg>
+        ) : null}
         <View style={StyleSheet.flatten([styles.ord, !!msg && styles.afterAsk])} onLayout={(e) => (ordY.current = e.nativeEvent.layout.y)}>
           {placed.map((i, k) => (
             <Line key={i} who={L_[i].who} en={L_[i].en} num={String(k + 1)} state={shown ? 'ok' : checked ? (wrong[k] ? 'no' : 'ok') : 'in'} onPress={checked ? undefined : () => unplace(k)} />
@@ -196,6 +224,7 @@ function Line({ who, en, num, state, onPress }: { who: string; en: string; num?:
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', gap: 10 },
+  listen: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   ord: { gap: 8 },
   // 안내 → 줄: ASK_GAP (모든 레벨 같아요)
   afterAsk: { marginTop: ASK_EXTRA },

@@ -13,6 +13,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { GOOD_REACTIONS, pickOne, type PickTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
+import { getStepData, setStepData } from '@/state/progress';
 import { shuffled } from '@/lib/words';
 import { getStudyLang, hasJapanese } from '@/lib/study-lang';
 import { Prompt } from '@/components/lesson/prompt';
@@ -61,6 +62,11 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
       return;
     }
     setSel(k);
+    if (t.save) {
+      const a = getStepData<string[]>(t.save.key) ?? [];
+      a[t.save.qi] = P[k];
+      setStepData(t.save.key, a);
+    }
     if (t.ans >= 0) mark(ok);
     sfx(ok ? 'correct' : 'wrong');
     haptic(ok ? 'success' : 'error');
