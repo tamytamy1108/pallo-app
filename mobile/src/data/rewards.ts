@@ -5,8 +5,6 @@
  *   POST /me/rewards/{id}/seen — 받은 보상 창을 본 뒤
  * 아이템 키는 가진 것 목록(own)과 같아요: 아이템 id · 배경은 'bg:' + id.
  */
-import { SPARK_PRO_RATE } from './my';
-
 export type RewardRule = {
   id: string;
   /** 보상 이름 (세트면 '산타 세트') */
@@ -26,8 +24,9 @@ export type RewardRule = {
   short?: string;
 };
 
-/** 출석률 보상 기준 (출석률 스파크와 같은 두 칸: 90% · 100%) */
-const [PRO_RATE_TOP, PRO_RATE_GOOD] = [SPARK_PRO_RATE[0].minRate, SPARK_PRO_RATE[1].minRate];
+/** 출석률 보상 기준 (100% · 90% 이상) */
+const PRO_RATE_TOP = 100;
+const PRO_RATE_GOOD = 90;
 /** 프로 무대: 출석률 우수 달이 이만큼 이어지면 */
 export const PRO_STAGE_MONTHS = 3;
 
@@ -35,7 +34,7 @@ export const REWARDS: RewardRule[] = [
   { id: 'santa', name: '산타 세트', items: ['h-santa', 'f-beard', 'w-santa', 's-snow', 'bg:snow'], rule: '12월 출석 7일', need: 7, unit: '일', window: '12.1 ~ 12.31' },
   { id: 'crown', name: '황금 왕관', items: ['h-crown'], rule: '주간 랭킹 TOP 3', need: 1, unit: '번' },
   { id: 'medal', name: '금메달', items: ['a-medal'], rule: '지점 대항전 우승', need: 1, unit: '번' },
-  // 프로 출석률 보상 (2026-11-30) — 맡은 세션이 SPARK_PRO_RATE_MIN_SESSIONS 개 이상인 달만 세요. 달이 끝나면(다음 달 1일) 지급
+  // 프로 출석률 보상 (2026-11-30) — 맡은 세션이 4개 이상인 달만 세요. 달이 끝나면(다음 달 1일) 지급
   { id: 'pro-badge', name: '프로 배지', items: ['a-probadge'], rule: `한 달 출석률 ${PRO_RATE_GOOD}% 이상`, need: 1, unit: '달', pro: true, short: `${PRO_RATE_GOOD}% 이상 한 달` },
   { id: 'pro-trophy', name: '개근 트로피', items: ['d-trophy'], rule: `한 달 출석률 ${PRO_RATE_TOP}%`, need: 1, unit: '달', pro: true, short: `${PRO_RATE_TOP}% 한 달` },
   { id: 'pro-stage', name: '프로 무대', items: ['bg:prostage'], rule: `출석률 ${PRO_RATE_GOOD}% 이상 ${PRO_STAGE_MONTHS}달 연속`, need: PRO_STAGE_MONTHS, unit: '달', pro: true, short: `${PRO_RATE_GOOD}% ${PRO_STAGE_MONTHS}달 연속` },
