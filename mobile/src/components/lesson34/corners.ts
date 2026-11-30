@@ -436,7 +436,7 @@ const followUp = (D: Lv4Unit, env: CornerEnv): Corner => ({
   },
 });
 
-/** 복습 SAY IT BETTER: 평소 표현 듣고 5초 안에 업그레이드 (5개 연속 콤보) */
+/** 복습 SAY IT BETTER: 평소 표현 듣고 10초 안에 업그레이드 (5개 연속 콤보) — 5초는 문장을 다시 읽을 시간밖에 안 돼서 10초 */
 const better = (D: Lv4Unit): Corner => ({
   kick: 'SAY IT BETTER 즉시 변환',
   build: () =>
@@ -444,11 +444,11 @@ const better = (D: Lv4Unit): Corner => ({
       ([plain, up], i, B): SayTask => ({
         type: 'say',
         kick: `SAY IT BETTER · ${i + 1}/${B.length}`,
-        startIn: 5,
+        startIn: 10,
         combo: true,
         listen: plain,
         card: { kind: 'plain', label: '평소 표현', en: plain },
-        prompt: '5초 안에 업그레이드 표현으로 바꿔 말해요 · 5개 연속 도전',
+        prompt: '10초 안에 업그레이드 표현으로 바꿔 말해요 · 5개 연속 도전',
         exact: true,
         checks: [['업그레이드 표현', (v) => gradeWords(v, up).score >= 0.6]],
         model: up,

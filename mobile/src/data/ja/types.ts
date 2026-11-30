@@ -111,6 +111,10 @@ export type JaFreeUnit = {
     check: [string, string, string[]][];
     /** 생각 질문 (교재 질문 4~) */
     think: string[];
+    /** 생각 질문 뜻 (think 와 같은 차례) */
+    thinkKo?: string[];
+    /** 생각 질문 예시 답 (단어 카드 · 전구 힌트) */
+    thinkEx?: string[];
   };
 };
 
@@ -139,6 +143,9 @@ export type JaDebateUnit = {
     /** ゆさぶり質問: 입장마다 2개 */
     shakeA: string[];
     shakeB: string[];
+    /** ゆさぶり質問 뜻 (shakeA · shakeB 와 같은 차례) */
+    shakeAKo?: string[];
+    shakeBKo?: string[];
     final: string[];
     /** 使える語彙 [낱말, 읽기, 뜻] · A 편 · B 편 */
     vocabA: JaWord[];

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -19,7 +19,7 @@ import { Colors } from '@/constants/theme';
 import { JA_LEVELS, jaDefsFor } from '@/data/ja/levels';
 import type { JaStepDef } from '@/data/ja/steps';
 import { jaTalkOf } from '@/data/ja/talk';
-import { jaTasks } from '@/data/ja/tasks';
+import { jaSideOf, jaTasks } from '@/data/ja/tasks';
 import type { JaLessonContent } from '@/data/ja/types';
 import { holdStudyLang, setStudyLang } from '@/lib/study-lang';
 import { getStepData, setLastStep, stepKey } from '@/state/progress';
@@ -77,8 +77,10 @@ function StepScreen({ D, step, defs, resume }: { D: JaLessonContent; step: JaSte
   const skey = stepKey(D.lv, D.unit, step.id);
   useEffect(() => setLastStep(D.lv, D.unit, step.id), [D.lv, D.unit, step.id]);
   // Before / After 는 앞 단계에서 저장한 내 답을 봐요
-  const tasks = useMemo(() => jaTasks(D, step.id, `${skey}:answers`, (id) => getStepData<string[]>(`${stepKey(D.lv, D.unit, id)}:answers`) ?? []), [D, step.id, skey]);
-  const talk = useMemo(() => jaTalkOf(D, step.id), [D, step.id]);
+  // Lv.4 는 私の立場 에서 고른 입장을 뒤 라운드(1R · 2R · 3R AI · ゆさぶり · 最終)가 이어 써요
+  const prev = useCallback((id: string) => getStepData<string[]>(`${stepKey(D.lv, D.unit, id)}:answers`) ?? [], [D.lv, D.unit]);
+  const tasks = useMemo(() => jaTasks(D, step.id, `${skey}:answers`, prev), [D, step.id, skey, prev]);
+  const talk = useMemo(() => jaTalkOf(D, step.id, jaSideOf(prev)), [D, step.id, prev]);
   const lab = JA_LEVELS.find((L) => L.lv === D.lv)?.lab ?? '';
   const unitName = D.kind === 'free' || D.kind === 'debate' ? `UNIT ${D.unit}` : `${D.unit}과`;
   const source = `일본어 ${lab} ${unitName} · ${step.t}`;
