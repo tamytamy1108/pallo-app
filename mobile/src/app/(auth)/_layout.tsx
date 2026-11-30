@@ -11,6 +11,7 @@ export default function AuthLayout() {
       <Stack.Screen name="index" options={SCREEN.fade} />
       <Stack.Screen name="login/index" options={SCREEN.fade} />
       <Stack.Screen name="signup" options={SCREEN.push} />
+      <Stack.Screen name="email-login" options={SCREEN.push} />
     </Stack>
   );
 }

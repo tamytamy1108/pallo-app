@@ -2,6 +2,8 @@
  * 번개 · 동아리 계산 (프로토타입 lgOpenMeet · lgRegCount · lgClubX · lgMembers · lgClubSess · lgCX 를 옮긴 것).
  * 화면은 여기 함수만 불러요. 백엔드가 생기면 서버가 계산해 주는 값으로 바꿔요.
  */
+import { useMemo } from 'react';
+
 import {
   C,
   CLUB_ACT,
@@ -148,6 +150,26 @@ export const clubSpot = (c: Club): [string, string] => CLUB_SPOT[c.id] ?? [c.whe
 export const dayNames = (c: Club) => c.days.map((d) => WEEK[d]).join('·');
 
 export type Member = { n: string; c: string; b: string; t: string; hi: string; me?: boolean };
+
+/**
+ * 호스트: 내가 연 번개 중 아직 안 지났고 답할 참여 신청이 있는 것들 (신청 관리 페이지 · 마이 '번개 참여 신청' 숫자).
+ * 맞는 API: GET /hangouts/{id}/join-requests (번개마다)
+ */
+export function useHostRequests() {
+  const myMeets = useMeetStore((s) => s.myMeets);
+  const reqs = useMeetStore((s) => s.reqs);
+  return useMemo(
+    () => myMeets.filter((m) => !isPast(m) && (reqs[m.id]?.length ?? 0) > 0).map((m) => ({ meet: m, members: reqMembers(reqs[m.id] ?? [], m.br) })),
+    [myMeets, reqs],
+  );
+}
+
+/** 참여 신청한 사람 이름들 → 신청 줄 (얼굴 색 · 지점은 예시 멤버에서 찾고, 없으면 번개 지점) */
+export const reqMembers = (names: string[], br: string): Member[] =>
+  names.map((n) => {
+    const seed = [...MEMBERS, ...MEMBER_POOL].find(([x]) => x === n);
+    return { n, c: seed?.[1] ?? C.sky, b: seed?.[2] ?? br, t: '참여 신청', hi: '' };
+  });
 
 type MeArg = { name: string; branch: string };
 /**

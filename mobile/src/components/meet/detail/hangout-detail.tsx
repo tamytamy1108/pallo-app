@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { apiErrorMessage } from '@/api/errors';
@@ -11,11 +12,12 @@ import { DetailFrame } from '@/components/meet/detail/detail-frame';
 import { HangoutReviewsSheet } from '@/components/meet/detail/hangout-reviews-sheet';
 import { CopyBtn, Desc, DSec, HostRow, InfoRow, InfoRows, infoStyles, JoinRequestSection, MainBtn, MemberSection, SafetyNote, SaveBtn } from '@/components/meet/detail/detail-parts';
 import { RejectSheet } from '@/components/meet/detail/reject-sheet';
-import { AskSheet, JoinSheet } from '@/components/meet/detail/sheets';
+import { AskSheet, DoneSheet, JoinSheet } from '@/components/meet/detail/sheets';
 import { Bolt } from '@/components/meet/icons';
-import { askClosed, deadlineText, meetStart } from '@/components/meet/join-rules';
+import { askClosed, askDeadline, deadlineText, meetStart } from '@/components/meet/join-rules';
 import type { Member } from '@/components/meet/model';
 import { CapBar } from '@/components/meet/parts';
+import { runAfterSheetClose } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -38,6 +40,8 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
   // 찜 · 찜 취소는 서버로 (PUT · DELETE /hangouts/{id}/save — api/use-my-activity)
   const heart = useMeetSave('HANGOUT', d.id, true);
   const [join, setJoin] = useState(false);
+  // 신청한 뒤 '신청되었어요!' 팝업 (결과는 알림함으로 와요 — 서버 HANGOUT 알림)
+  const [askedPop, setAskedPop] = useState(false);
   const [cancel, setCancel] = useState(false);
   const [closeAsk, setCloseAsk] = useState(false);
   const [reviews, setReviews] = useState(false);
@@ -188,10 +192,25 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
           joinM.mutate(undefined, {
             onSuccess: () => {
               sfx('save');
-              showToast('참여를 신청했어요 · 호스트가 수락하면 알려 드려요');
+              // 신청 시트가 다 내려간 뒤에 열어요 (아이폰은 내려가는 중에 다른 시트를 못 띄워요)
+              runAfterSheetClose(() => setAskedPop(true));
             },
             onError: fail,
           });
+        }}
+      />
+      <DoneSheet
+        open={askedPop}
+        onClose={() => setAskedPop(false)}
+        label="참여 신청 완료"
+        title="신청되었어요!"
+        desc={`호스트가 수락하거나 거절하면 알림으로 알려 드려요. ${deadlineText(askDeadline(now, meetStart(m)))}까지 답이 없으면 신청이 끝나요.`}
+        button="확인"
+        onMain={() => setAskedPop(false)}
+        skip="알림함 보기"
+        onSkip={() => {
+          setAskedPop(false);
+          router.push('/notifications');
         }}
       />
       <AskSheet

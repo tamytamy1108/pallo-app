@@ -73,109 +73,37 @@ export const LAUNCH_POPUPS: LaunchPopup[] = [
 /** 멤버 얼굴: 꾸민 캐릭터 몸 색 (원본 3D 그림의 색 교체본) */
 export type MemberBody = 'pink' | 'sky' | 'purple';
 
-/** 사진 대신 쓰는 브랜드 색 포스터 (프로토타입 LG_PICS) — 실제 앱은 올린 사진 */
+/** 카드 위 그림: 올린 사진(photo), 사진이 없으면 브랜드 색 포스터 (프로토타입 LG_PICS) */
 export type Poster =
+  | { kind: 'photo'; uri: string }
   | { kind: 'party' }
   | { kind: 'ramen' }
   | { kind: 'quote'; text: string; bg: [string, string] }
   | { kind: 'date'; day: string; sub: string; bg: [string, string] }
   | { kind: 'kicker'; text: string; bg: [string, string] };
 
+/** 홈 라운지 미리보기 카드 한 장 (보이는 모양) — 서버 GET /lounge/highlights 를 api/use-lounge-highlights 가 바꿔 줘요 */
 export type LoungeHighlight = {
   id: string;
   channel: string;
   channelColor: string;
+  /** 글쓴이 · 번개 호스트 code — 챌린지는 null (얼굴을 안 그려요) */
+  whoCode: string | null;
+  /** 글쓴이 · 호스트 이름 (챌린지는 분류 이름) */
   who: string;
-  face: { bg: string; body: MemberBody };
+  /** 글: '10분 전' · 번개: '12.14 (일) 20:00' · 챌린지: '128명 참여 중' */
   time: string;
-  /** 작성자 지점 (두 지점이면 'A · B') */
+  /** 지점 — 없으면 빈 글자 (칩을 안 그려요) */
   branch: string;
   langs: string[];
   text: string;
   likes: number | null;
   photos: number;
   poster: Poster;
-  /** 누르면 갈 곳: 그 글 · 모임 상세 */
+  /** 누르면 갈 곳: 그 글 · 챌린지 · 번개 상세 */
   href: string;
 };
 
-const ALL_LOUNGE_HIGHLIGHTS: LoungeHighlight[] = [
-  {
-    id: 'p1',
-    channel: '커뮤니티',
-    channelColor: Colors.rosePink,
-    who: '하나',
-    face: { bg: '#FFE200', body: 'pink' },
-    time: '10분 전',
-    branch: '영등포',
-    langs: ['영어'],
-    text: '이번 주 세션 주제는 주말 이야기! 다들 20분 동안 주말 얘기만 했어요',
-    likes: 128,
-    photos: 4,
-    poster: { kind: 'party' },
-    href: '/post/p1',
-  },
-  {
-    id: 'c1',
-    channel: '챌린지',
-    channelColor: Colors.yellow,
-    who: '민준',
-    face: { bg: '#1E1A2B', body: 'purple' },
-    time: '1시간 전',
-    branch: '잠실점',
-    langs: ['영어'],
-    text: '30일 하루 한 문장 · 128명 참여 중',
-    likes: 41,
-    photos: 1,
-    poster: { kind: 'quote', text: '“I’m on the fence about it.”', bg: ['#7FB6E6', '#493087'] },
-    href: '/challenge/c1',
-  },
-  {
-    id: 'm1',
-    channel: '번개',
-    channelColor: Colors.rosePink,
-    who: '하나',
-    face: { bg: '#FFE200', body: 'pink' },
-    time: 'NOV 14 · 금 20:00',
-    branch: '영등포',
-    langs: ['영어'],
-    text: '퇴근 후 영어 맥주 번개 · 영등포 근처 수제맥주집',
-    likes: null,
-    photos: 1,
-    poster: { kind: 'date', day: '14', sub: 'NOV · 금 20:00', bg: ['#C2416B', '#493087'] },
-    href: '/meet/m1',
-  },
-  {
-    id: 'p2',
-    channel: '커뮤니티',
-    channelColor: Colors.rosePink,
-    who: 'Leo',
-    face: { bg: '#E8D9BF', body: 'sky' },
-    time: '어제',
-    branch: '연신내',
-    langs: ['영어', '일본어'],
-    text: '세션에서 연습한 표현, 후쿠오카에서 진짜 열 번은 썼어요.',
-    likes: 342,
-    photos: 3,
-    poster: { kind: 'ramen' },
-    href: '/post/p2',
-  },
-  {
-    id: 'a1',
-    channel: '해외살이',
-    channelColor: Colors.sky,
-    who: '예린',
-    face: { bg: '#E8D9BF', body: 'purple' },
-    time: '2일 전',
-    branch: '잠실점 출신 · 시드니 7개월째',
-    langs: ['영어', '일본어'],
-    text: '시드니 쉐어하우스 구할 때 꼭 확인할 것 5가지',
-    likes: 63,
-    photos: 1,
-    poster: { kind: 'kicker', text: 'AUSTRALIA · 집', bg: ['#7FB6E6', '#2F6E83'] },
-    href: '/trip/a1',
-  },
-];
 /**
  * 출시 때 안 여는 기능(constants/launch)으로 가는 예시는 빼요 — 해외 동행 · 해외살이 · 표현 챌린지.
  * c1 · c2 · c3 · c14 는 data/challenge 의 예시 표현 챌린지예요 (여기서 data/challenge 를 부르면 today-goal 과 서로 물려요).
@@ -183,7 +111,6 @@ const ALL_LOUNGE_HIGHLIGHTS: LoungeHighlight[] = [
  */
 const EXPR_CHALLENGE_HREF = /^\/challenge\/(c1|c2|c3|c14)(\?|$)/;
 const launchedHref = (h?: string) => !((!LAUNCH.trip && !!h && /trip/.test(h)) || (!LAUNCH.exprChallenge && !!h && EXPR_CHALLENGE_HREF.test(h)));
-export const LOUNGE_HIGHLIGHTS = ALL_LOUNGE_HIGHLIGHTS.filter((x) => launchedHref(x.href));
 
 /** 학습 언어 칩 색 (프로토타입 LG_LANGC) */
 export const LANG_CHIP: Record<string, string> = {
@@ -213,10 +140,12 @@ export type Noti = {
   read: boolean;
   /** 지점 연동 결과 알림의 동그라미: 연동됨(보라 · 체크) · 못 찾음(분홍 · ?) — 프로토타입 .nt-ic.ok */
   badge?: 'ok' | 'fail';
-  /** 줄 오른쪽 작은 노랑 버튼 (누르면 줄을 누른 것과 같아요) — 예) '나도 이어서 하기' · '같이 가기' */
+  /** 줄 오른쪽 작은 노랑 버튼 (누르면 줄을 누른 것과 같아요) — 예) '나도 이어서 하기' */
   action?: string;
   /** 누르면 알림 속 단계가 아니라 내가 마지막으로 공부한 곳으로 (친구 퀘스트 성공 알림) */
   toMyLast?: boolean;
+  /** 줄 버튼이 [좋아요] 하트 — 누르면 보낸 사람에게 좋아요 (화면 이동 없음 · state/noti-like). '같이 갈래요?' 알림 */
+  like?: boolean;
   /**
    * 누가 받는 알림인지 — 없으면 회원만 (세션 · 프로 노트 · 모임 · 이벤트 신청 · 시즌 보상 · 지점 공지).
    * true = 회원 · 비회원 둘 다 · 'only' = 비회원만 (연동 요청 · 체험 상담 · 환영 — 회원 알림함에는 안 보여요).
@@ -238,8 +167,8 @@ const ALL_NOTIS: Noti[] = [
   { id: 'g-link', kind: 'notice', icon: 'flag', text: '지점에 연동을 요청했어요 · 지점이 확인하면 바로 알려 드려요', time: '10분 전', href: '/my', read: false, guest: 'only' },
   { id: 'g-trial', kind: 'notice', icon: 'cal', text: '체험 상담 신청이 접수됐어요 · 지점에서 곧 연락드려요', time: '1시간 전', href: '/me/consultations', read: false, guest: 'only' },
   { id: 'g-hello', kind: 'learn', icon: 'book', text: 'PALLO에 오신 걸 환영해요 · 1과는 무료로 끝까지 해 볼 수 있어요', time: '어제', href: '/unit/1?lv=1', read: true, guest: 'only' },
-  // 받는 쪽 예시 (추가 제안 · api-additions): 팔로우한 멤버의 '같이 갈래요?' → 그 시간 · 언어로 사전 출석 시트
-  { id: 'inv1', kind: 'learn', who: { name: '민준', bg: '#E3EAF8', body: 'sky' }, text: '민준님이 오늘 21:00 영어 세션에 가요. 같이 갈래요?', time: '5분 전', href: '/?attend=rsvp&course=mock-course-하남점-5팀', read: false, action: '같이 가기' },
+  // 받는 쪽 예시 (추가 제안 · api-additions): 팔로우한 멤버의 '같이 갈래요?' → [좋아요]로 답해요 (사전 출석 시트로 가지 않아요 · 2026-12-01)
+  { id: 'inv1', kind: 'learn', who: { name: '민준', bg: '#E3EAF8', body: 'sky' }, text: '민준님이 오늘 21:00 영어 세션에 가요. 같이 갈래요?', time: '5분 전', href: '', read: false, like: true },
   // 팔로우한 멤버의 퀘스트 성공 → 같은 단계로 (첫 챕터 · 회원 잠금은 레슨 화면이 지켜요)
   { id: 'qs1', kind: 'learn', who: { name: '소라', bg: '#CDEBD0', body: 'pink' }, text: '소라님이 「1과 Cafe Complaint · 본학습」 퀘스트를 성공했어요!', time: '20분 전', href: '/lesson/sit?lv=1&unit=1', read: false, action: '나도 이어서 하기', toMyLast: true },
   // 시즌 보상 미리 알림 (서버 자동 · api-additions '시즌 보상 자동 지급'): 시즌 시작 · 거의 다 채웠을 때 · 받았을 때

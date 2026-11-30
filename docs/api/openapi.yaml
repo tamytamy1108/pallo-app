@@ -5860,6 +5860,7 @@ paths:
 
         규칙(승인제 · 안전): 신청하면 PENDING — 자리는 아직 안 잡혀요(participantCount 그대로). viewerRole=PENDING,
         placeName · placeAddress · 좌표는 계속 null (area 만). 호스트에게 알림 HANGOUT_JOIN_REQUESTED.
+        알림 · 푸시 딥링크: data.type HANGOUT_JOIN_REQUEST · referenceId = 번개 id → 앱 참여 신청 관리(/meet/requests?id=). 결과(수락 · 거절 · 만료)는 HANGOUT · 번개 id → 번개 상세(/meet/{id}).
         호스트가 수락(approveHangoutJoinRequest)하면 확정(MEMBER) · 자리 +1 · 장소가 보이고, 신청자에게 HANGOUT_JOIN_APPROVED.
 
         409: 정원 참(신청 때 · 수락 때 둘 다 봐요) · 이미 신청 · 참여 중 · 호스트 본인 · 닫힘 · 일시중지 ·
@@ -6021,7 +6022,7 @@ paths:
       summary: 번개 참여 신청 거절 (호스트만)
       description: >
         화면: JoinRequestSection [거절] → components/meet/detail/reject-sheet.tsx (사유 고르기). 대기 신청만(아니면 409).
-        사유 reasonCode 필수(없으면 400): SCHEDULE(정원·일정 사정) · CONDITION(모임 조건과 안 맞음) · OTHER(기타 — reasonText 필수, 300자).
+        사유 reasonCode · reasonText 둘 다 필수(없거나 공백이면 400): SCHEDULE(정원·일정 사정) · CONDITION(모임 조건과 안 맞음) · OTHER(기타). reasonText 는 어떤 코드든 300자까지 적어요.
         신청자에게는 정해진 문구만 보여요(알림 · viewerRejectReason): SCHEDULE '호스트 사정(정원·일정)으로 이번엔 함께하기 어려워요' ·
         CONDITION '모임 조건과 맞지 않아 이번엔 함께하기 어려워요' · OTHER '호스트 사정으로 이번엔 함께하기 어려워요'.
         reasonText 는 운영진(app-hub 호스트 거절 현황 · /apphub/hangouts/join-rejections)만 봐요.
@@ -6045,17 +6046,16 @@ paths:
           application/json:
             schema:
               type: object
-              required: [reasonCode]
+              required: [reasonCode, reasonText]
               properties:
                 reasonCode:
                   type: string
                   enum: [SCHEDULE, CONDITION, OTHER]
                 reasonText:
-                  type:
-                    - string
-                    - "null"
+                  type: string
+                  minLength: 1
                   maxLength: 300
-                  description: OTHER 일 때 필수 · 운영진만 봐요
+                  description: 어떤 코드든 필수(공백 불가) · 운영진만 봐요
       responses:
         "200":
           description: OK

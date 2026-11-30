@@ -2,7 +2,7 @@
  * 번개 참여 승인제 규칙 (호스트가 막 거절하지 못하게 · 신청이 묵히지 않게). 서버도 같은 규칙이에요
  * (backend HangoutService · HangoutRejectReason). 화면은 여기 값만 써요.
  *
- * - 거절은 사유를 꼭 골라요. 신청자에게는 정해진 문구만 보이고, '기타'에 적은 말은 운영진(app-hub)만 봐요.
+ * - 거절은 사유를 꼭 고르고, 어떤 사유든 이유를 꼭 적어요. 신청자에게는 정해진 문구만 보이고, 적은 이유는 운영진(app-hub)만 봐요.
  * - 신청은 24시간 안에, 또 모임 시작 3시간 전까지 답이 없으면 자동으로 끝나요. 시작 3시간 전부터는 신청할 수 없어요.
  * - 같은 번개에 거절되면 다시 신청은 1번만 (두 번 거절되면 더 신청할 수 없어요).
  */
@@ -10,11 +10,11 @@ import { MONTHS } from '@/data/meet';
 
 export type RejectCode = 'SCHEDULE' | 'CONDITION' | 'OTHER';
 
-/** 호스트가 고르는 거절 사유 — label: 호스트 · 운영진이 보는 이름, phrase: 신청자가 보는 문구 */
-export const REJECT_REASONS: { key: RejectCode; label: string; phrase: string }[] = [
-  { key: 'SCHEDULE', label: '정원 · 일정 사정', phrase: '호스트 사정(정원·일정)으로 이번엔 함께하기 어려워요' },
-  { key: 'CONDITION', label: '모임 조건과 안 맞음', phrase: '모임 조건과 맞지 않아 이번엔 함께하기 어려워요' },
-  { key: 'OTHER', label: '기타 · 직접 적기', phrase: '호스트 사정으로 이번엔 함께하기 어려워요' },
+/** 호스트가 고르는 거절 사유 — label: 호스트 · 운영진이 보는 이름, phrase: 신청자가 보는 문구, hint: 이유 칸 예시 */
+export const REJECT_REASONS: { key: RejectCode; label: string; phrase: string; hint: string }[] = [
+  { key: 'SCHEDULE', label: '정원 · 일정 사정', phrase: '호스트 사정(정원·일정)으로 이번엔 함께하기 어려워요', hint: '예) 가게 예약이 6명까지라 자리가 없어요' },
+  { key: 'CONDITION', label: '모임 조건과 안 맞음', phrase: '모임 조건과 맞지 않아 이번엔 함께하기 어려워요', hint: '예) 이번엔 중급 이상만 모이는 번개예요' },
+  { key: 'OTHER', label: '기타', phrase: '호스트 사정으로 이번엔 함께하기 어려워요', hint: '예) 이번 모임은 아는 사람끼리 하기로 했어요' },
 ];
 export const rejectPhrase = (code: RejectCode) => REJECT_REASONS.find((r) => r.key === code)?.phrase ?? REJECT_REASONS[2].phrase;
 

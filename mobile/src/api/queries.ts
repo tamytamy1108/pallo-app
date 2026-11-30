@@ -7,6 +7,7 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { toSituationMaps, type MapRow } from '@/data/maps';
 
+import { fetchAiTalkQuota } from './ai-talk';
 import { fetchSignupOptions } from './auth';
 import type { PageParams } from './client';
 import { fetchBasicLesson, fetchBookShelf, fetchJaLesson, fetchPatternLesson, fetchSceneContent, fetchSituationMaps, fetchUnit34, lessonContentId } from './learn';
@@ -130,6 +131,8 @@ export const queryKeys = {
   situationMaps: ['library', 'maps'] as const,
   bookShelf: ['library', 'books'] as const,
   lesson: (id: string) => ['lessons', id] as const,
+  /** 오늘 이 과의 AI 프리토킹 횟수 (lessonId = '레벨-과') */
+  aiTalkQuota: (lessonId: string) => ['ai-talks', 'quota', lessonId] as const,
   signupOptions: ['auth', 'signup-options'] as const,
 };
 
@@ -345,3 +348,7 @@ export const unit34Query = (lv: 3 | 4, no: number) =>
 /** 18 /lessons/:id — 상황 장면 콘텐츠 */
 export const sceneContentQuery = (contentId: string) =>
   queryOptions({ queryKey: queryKeys.lesson(contentId), queryFn: ({ signal }) => fetchSceneContent(contentId, { signal }), staleTime: CONTENT_STALE_MS });
+
+/** GET /ai-talks/quota — 오늘 이 과의 AI 프리토킹 횟수. 날이 바뀌면 달라지니 늘 새로 받아요 */
+export const aiTalkQuotaQuery = (lessonId: string) =>
+  queryOptions({ queryKey: queryKeys.aiTalkQuota(lessonId), queryFn: ({ signal }) => fetchAiTalkQuota(lessonId, { signal }), staleTime: 0 });

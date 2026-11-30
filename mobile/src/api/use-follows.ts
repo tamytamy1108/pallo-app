@@ -2,7 +2,7 @@
  * 팔로우 (api/follows.ts) — 팔로잉 · 팔로워 목록을 시트 줄 모양으로 바꾸고, [팔로우] 버튼을 낙관적으로 바꿔요.
  * 누르면 버튼 · 숫자가 바로 바뀌고, 서버가 실패하면 되돌린 뒤 오류 토스트를 띄워요. 끝나면 프로필 · 마이 · 목록을 다시 받아요.
  */
-import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { infiniteQueryOptions, useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 
 import { showToast } from '@/components/ui/toast';
 import { avFresh, type Avatar } from '@/data/my';
@@ -40,13 +40,20 @@ export function toFollowRow(m: FollowMember): FollowRowView {
   return { code: m.code, name: m.displayName, av: m.avatar ? fromLook(m.avatar) : avFresh(), branch: m.branchName ?? '', on: m.viewerFollowing, me: m.me };
 }
 
-/** 팔로잉 · 팔로워 목록 — owner null 이면 내 목록. fetchNextPage 로 다음 쪽 */
-export function useFollowList(owner: string | null, side: FollowSide, enabled = true) {
-  return useInfiniteQuery({
+/** 팔로잉 · 팔로워 목록 쿼리 (서버 모양 그대로) — 화면 밖에서 미리 받을 때 (홈 '함께 가자' 띄울지) */
+export function followListQuery(owner: string | null, side: FollowSide) {
+  return infiniteQueryOptions({
     queryKey: followKeys.list(owner, side),
     queryFn: ({ pageParam, signal }) => fetchFollowList({ owner, side, cursor: pageParam, limit: FOLLOW_PAGE }, { signal }),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
+  });
+}
+
+/** 팔로잉 · 팔로워 목록 — owner null 이면 내 목록. fetchNextPage 로 다음 쪽 */
+export function useFollowList(owner: string | null, side: FollowSide, enabled = true) {
+  return useInfiniteQuery({
+    ...followListQuery(owner, side),
     enabled,
     select: (data) => data.pages.flatMap((p) => p.items).map(toFollowRow),
   });

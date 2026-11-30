@@ -35,7 +35,7 @@ export const WithCover: Story = { parameters: at('c6') };
 export const HostOngoing: Story = {
   beforeEach: (ctx) => {
     setup()(ctx);
-    const p = createDaily({ cat: 'habit', name: '오늘부터 하루 단어 10개', way: 'cmt', guide: '외운 단어로 한 문장', pw: ['10', 'WORDS'], plan: planOf('오늘', 14, false, 7, []) });
+    const p = createDaily({ cat: 'habit', name: '오늘부터 하루 단어 10개', way: 'cmt', guide: '외운 단어로 한 문장', pw: ['10', 'WORDS'], plan: planOf('오늘', 14, false, 7) });
     __setStoryRoute(at(p.id).route);
   },
 };
@@ -43,7 +43,7 @@ export const HostOngoing: Story = {
 export const MineUpcoming: Story = {
   beforeEach: (ctx) => {
     setup()(ctx);
-    const p = createDaily({ cat: 'move', name: '다음 주부터 매일 30분 걷기', way: 'photo', guide: '', pw: ['WALK'], plan: planOf('다음 주 월요일', 14, false, 3, []) });
+    const p = createDaily({ cat: 'move', name: '다음 주부터 매일 30분 걷기', way: 'photo', guide: '', pw: ['WALK'], plan: planOf('다음 주 월요일', 14, false, 3) });
     __setStoryRoute(at(p.id).route);
   },
 };

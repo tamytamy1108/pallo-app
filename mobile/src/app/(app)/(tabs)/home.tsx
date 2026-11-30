@@ -5,6 +5,8 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { apiErrorMessage } from '@/api/errors';
 import type { TodayCourse } from '@/api/home';
+import { queryClient } from '@/api/query-client';
+import { followListQuery } from '@/api/use-follows';
 import { useCheckIn, useToggleRsvp, useTodayCourses } from '@/api/use-today-courses';
 import { guardMember } from '@/components/common/trial-guide';
 import { Pressable } from '@/components/ui/pressable';
@@ -110,7 +112,12 @@ export default function HomeScreen() {
               return;
             }
             showToast(`${courseName(course)} 참석을 알렸어요`);
-            if (shouldAskInvite()) setTimeout(() => setInvite({ course, date }), 450);
+            // 팔로우한 멤버가 있을 때만 (내 팔로잉 첫 쪽 — 시트가 같은 캐시를 써요). 못 받으면 묻지 않고 넘어가요 (덤으로 묻는 시트라)
+            if (shouldAskInvite())
+              queryClient
+                .fetchInfiniteQuery(followListQuery(null, 'following'))
+                .then((d) => d.pages[0]?.items.length && setTimeout(() => setInvite({ course, date }), 450))
+                .catch(() => undefined);
           },
           onError: (e) => showToast(apiErrorMessage(e)),
         },

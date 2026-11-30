@@ -24,7 +24,6 @@ import {
   findSameExpr,
   leftText,
   normExpr,
-  PICK_DAYS,
   planOf,
   START_MAX_DAYS,
   START_OPTS,
@@ -38,7 +37,7 @@ import {
   type StartOpt,
 } from '@/data/challenge';
 import { haptic, sfx } from '@/lib/feedback';
-import { CHALLENGE_DESCRIPTION_MAX, CHALLENGE_TITLE_MAX, DAY_CODES, type ChallengeCreateBody } from '@/api/challenges';
+import { CHALLENGE_DESCRIPTION_MAX, CHALLENGE_TITLE_MAX, type ChallengeCreateBody } from '@/api/challenges';
 import { apiErrorMessage } from '@/api/errors';
 import { useChallengeCategories, useCreateChallenge } from '@/api/use-challenge-lounge';
 import { useSavedExpressions } from '@/state/expressions';
@@ -98,7 +97,7 @@ const cleanPw = (t: string) => t.toUpperCase().replace(/[^A-Z0-9 &:!'’.-]/g, '
  * 챌린지 열기 시트 (프로토타입 lgMkChal · chCatUp · chSumUp · lgChalList · chDupHTML · do-chal).
  * 일상 챌린지는 서버에 개설 신청해요(POST /challenges, 승인제) — 분류 칩은 서버 분류(GET /challenges/categories) 그대로이고,
  * 신청되면 onCreated(id) 로 상세(승인 대기 안내가 보여요)로 가요.
- * - 일상: 이름 · 시작 · 기간 · 인증 주기(매일 / 주 몇 회 + 요일) → '인증 N번이면 완주해요' · 인증 방법 · 안내 · 카드 문구
+ * - 일상: 이름 · 시작 · 기간 · 인증 주기(매일 / 주 몇 회 — 요일은 안 정해요) → '인증 N번이면 완주해요' · 인증 방법 · 안내 · 카드 문구
  * - 표현: 내 표현함에서 표현 하나 고르기(찾기 · 나온 곳 칩 · 더 보기, 고친 문장은 '내 문장') · 기간 · 내가 먼저 만든 문장.
  *   기간이 남은 같은 표현 챌린지가 있으면 그 챌린지로 안내하고 [표현 챌린지 열기]는 흐려져요.
  * preset: 내 표현함에서 고른 표현 id (?expr=)
@@ -148,7 +147,6 @@ export function NewChallengeSheet({
   const [dur, setDur] = useState(7);
   const [weekly, setWeekly] = useState(false);
   const [n, setN] = useState(3);
-  const [days, setDays] = useState<string[]>(['월', '수', '금']);
   const [photo, setPhoto] = useState(false);
   // 대표 사진 (선택): 순위 · 카드 · 상세의 네모 칸에 보여요. 없으면 카드 문구로
   const [covers, setCovers] = useState<string[]>([]);
@@ -166,7 +164,7 @@ export function NewChallengeSheet({
   const study = cat === STUDY;
   // 카드 예시 글자 (안 적으면 이대로 올라가요)
   const pwDef = CH_PW[look].split('\n');
-  const plan = planOf(start === PICK_DATE ? startDay || '오늘' : start, dur, weekly, n, days);
+  const plan = planOf(start === PICK_DATE ? startDay || '오늘' : start, dur, weekly, n);
   const picked = cards.find((c) => c.id === sel) ?? null;
   const dup = picked ? findSameExpr(s, picked.p) : null;
 
@@ -174,18 +172,6 @@ export function NewChallengeSheet({
     const next = Math.min(6, Math.max(1, n + d));
     sfx('tap');
     setN(next);
-    setDays(PICK_DAYS.filter((w) => days.includes(w)).slice(0, next));
-  };
-  const full = days.length >= n;
-  // 다 고른 뒤 다른 요일을 누르면: 안 된다고 알려요 (흔들림 · 경고 진동 · 안내) — 고른 요일을 먼저 빼야 해요
-  const toggleDay = (w: string) => {
-    if (!days.includes(w) && full) {
-      haptic('warning');
-      sfx('tap');
-      showToast(`주 ${n}회라 ${n}개까지 골라요 · 바꾸려면 고른 요일을 먼저 빼 주세요`);
-      return;
-    }
-    setDays((cur) => (cur.includes(w) ? cur.filter((x) => x !== w) : [...cur, w]));
   };
   const pick = (c: ExprCard) => {
     const on = sel !== c.id;
@@ -203,10 +189,6 @@ export function NewChallengeSheet({
       if (!study) {
         if (start === PICK_DATE && !startDay) {
           showToast('시작 날짜를 골라 주세요');
-          return;
-        }
-        if (!plan.total) {
-          showToast('인증할 요일을 하나 이상 골라 주세요');
           return;
         }
         if (!name.trim()) {
@@ -229,7 +211,7 @@ export function NewChallengeSheet({
           description: guide.trim(),
           startDate: isoOf(dayAfter(plan.off)),
           endDate: isoOf(dayAfter(plan.off + plan.D - 1)),
-          verifyDays: weekly ? DAY_CODES.filter((_, i) => days.includes(PICK_DAYS[i])) : [],
+          verifyTimesPerWeek: weekly ? n : null,
           verifyMethod: photo ? 'PHOTO_AND_TEXT' : 'TEXT_ONLY',
           card: made ? { color: made.color, words: made.words.map((w) => w.trim()), design: made.design ?? null } : null,
         };
@@ -328,34 +310,16 @@ export function NewChallengeSheet({
             {weekly ? (
               <View style={styles.fx}>
                 <CountStepper value={n} min={1} max={6} format={(v) => `주 ${v}회`} onChange={(v) => changeN(v - n)} less="한 번 줄이기" more="한 번 늘리기" />
-                {full ? (
-                  <View style={styles.fullTag}>
-                    <PText style={styles.fullT}>{`인증 요일 ${n}개 다 골랐어요 · 바꾸려면 고른 요일을 먼저 빼요`}</PText>
-                  </View>
-                ) : (
-                  <PText style={styles.fxl}>
-                    {'인증 요일 '}
-                    <PText style={styles.fxlB}>{`${days.length} / ${n}`}</PText>
-                    개 골랐어요 · {n - days.length}개 더 골라요
-                  </PText>
-                )}
-                <Pills options={PICK_DAYS} value={days} onChange={toggleDay} multi locked={(w) => full && !days.includes(w)} />
               </View>
             ) : null}
           </View>
           <PText style={styles.sum}>
-            {plan.total ? (
-              <>
-                <PText style={styles.sumB}>{plan.off ? plan.md : '오늘'}</PText>
-                {` 시작 · ${plan.D}일 동안 `}
-                <PText style={styles.sumB}>{plan.freqT}</PText>
-                {' · 인증 '}
-                <PText style={styles.sumB}>{`${plan.total}번`}</PText>
-                이면 완주해요
-              </>
-            ) : (
-              `인증 요일을 ${n}개 골라 주세요`
-            )}
+            <PText style={styles.sumB}>{plan.off ? plan.md : '오늘'}</PText>
+            {` 시작 · ${plan.D}일 동안 `}
+            <PText style={styles.sumB}>{plan.freqT}</PText>
+            {' · 인증 '}
+            <PText style={styles.sumB}>{`${plan.total}번`}</PText>
+            이면 완주해요
           </PText>
           <View style={styles.fl}>
             <FieldLabel req>인증 방법</FieldLabel>
@@ -529,10 +493,6 @@ const styles = StyleSheet.create({
   xd: { fontFamily: Font.body700, fontSize: 13, lineHeight: 20.15, color: Colors.purple },
   xdB: { fontFamily: Font.body900, fontSize: 13, color: Colors.purple },
   fx: { gap: 8, marginTop: 4 },
-  fxl: { marginTop: 4, fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: SUB },
-  fxlB: { fontFamily: Font.body900, fontSize: 12, color: SUB },
-  fullTag: { marginTop: 4, alignSelf: 'flex-start', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 10, backgroundColor: '#F3EEFB' },
-  fullT: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17, color: Colors.purple },
   sum: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19.5, color: SUB },
   sumB: { fontFamily: Font.body900, fontSize: 13, color: Colors.purple },
   wayd: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: SUB },

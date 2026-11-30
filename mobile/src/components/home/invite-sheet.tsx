@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { apiErrorMessage } from '@/api/errors';
 import { sendSessionInvite } from '@/api/home';
+import { useFollowList } from '@/api/use-follows';
 import { MemberFace } from '@/components/character/avatar';
 import { Button } from '@/components/ui/button';
 import { Pressable } from '@/components/ui/pressable';
@@ -12,10 +13,8 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { followLists } from '@/data/my';
 import { sfx } from '@/lib/feedback';
 import { snoozeInvite } from '@/state/invite-prompt';
-import { useMe } from '@/state/me';
 
 import type { TodayCourse } from '@/api/home';
 
@@ -24,12 +23,13 @@ import { CHECK_PATH, LineIcon } from './icons';
 
 /**
  * '함께 가자고 할까요?' (사전 출석이 끝나면 · docs/pages/01-home.md 함께 가자).
- * 내가 팔로우한 멤버 목록(얼굴 · 이름 · 지점)에서 여러 명 고르기 + 모두 선택 → [n명에게 보내기] · [다음에].
+ * 내가 팔로우한 멤버 목록(GET /me/following · 얼굴 · 이름 · 지점)에서 여러 명 고르기 + 모두 선택 → [n명에게 보내기] · [다음에].
  * 아래 '2주간 보지 않기'를 누르면 14일 동안 안 떠요 (state/invite-prompt). 맞는 API: 추가 제안 POST /me/courses/:id/invites (백엔드 아직 없음).
  */
 export function InviteSheet({ at, onClose }: { at: { course: TodayCourse; date: string } | null; onClose: () => void }) {
-  const me = useMe();
-  const people = followLists(me.name, me, me.following).fing;
+  // 내 팔로잉 — 시트가 열려 있을 때만 받아요 (탈퇴한 사람은 서버가 빼요)
+  const q = useFollowList(null, 'following', !!at);
+  const people = q.data ?? [];
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   // 새로 열 때마다 아무도 안 고른 채로 (렌더 중에 이전 값과 비교)
   const [seen, setSeen] = useState(at);
@@ -37,8 +37,8 @@ export function InviteSheet({ at, onClose }: { at: { course: TodayCourse; date: 
     setSeen(at);
     if (at) setPicked({});
   }
-  const names = people.filter((p) => picked[p.name]).map((p) => p.name);
-  const all = people.length > 0 && names.length === people.length;
+  const codes = people.filter((p) => picked[p.code]).map((p) => p.code);
+  const all = people.length > 0 && codes.length === people.length;
 
   const send = useMutation({
     mutationFn: sendSessionInvite,
@@ -50,8 +50,8 @@ export function InviteSheet({ at, onClose }: { at: { course: TodayCourse; date: 
     onError: (e) => showToast(apiErrorMessage(e)),
   });
 
-  const toggle = (name: string) => setPicked((s) => ({ ...s, [name]: !s[name] }));
-  const toggleAll = () => setPicked(all ? {} : Object.fromEntries(people.map((p) => [p.name, true])));
+  const toggle = (code: string) => setPicked((s) => ({ ...s, [code]: !s[code] }));
+  const toggleAll = () => setPicked(all ? {} : Object.fromEntries(people.map((p) => [p.code, true])));
 
   return (
     <Sheet
@@ -61,7 +61,7 @@ export function InviteSheet({ at, onClose }: { at: { course: TodayCourse; date: 
       footer={
         <>
           <Button label="다음에" variant="secondary" wide onPress={onClose} />
-          <Button label={names.length ? `${names.length}명에게 보내기` : '멤버를 골라요'} wide disabled={!names.length || send.isPending} onPress={() => at && send.mutate({ courseId: at.course.courseId, date: at.date, names })} />
+          <Button label={codes.length ? `${codes.length}명에게 보내기` : '멤버를 골라요'} wide disabled={!codes.length || send.isPending} onPress={() => at && send.mutate({ courseId: at.course.courseId, date: at.date, codes })} />
         </>
       }>
       <PText style={styles.sub} color={Colors.inkSub}>
@@ -73,20 +73,20 @@ export function InviteSheet({ at, onClose }: { at: { course: TodayCourse; date: 
           <Check on={all} />
           <PText style={styles.allText}>모두 선택</PText>
           <PText style={styles.count} color={Colors.inkSub}>
-            {names.length}/{people.length}
+            {codes.length}/{people.length}
           </PText>
         </Pressable>
         {people.map((p) => {
-          const on = !!picked[p.name];
+          const on = !!picked[p.code];
           return (
             <Pressable
-              key={p.name}
-              onPress={() => toggle(p.name)}
+              key={p.code}
+              onPress={() => toggle(p.code)}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: on }}
-              accessibilityLabel={`${p.name}, ${p.branch}`}
+              accessibilityLabel={p.branch ? `${p.name}, ${p.branch}` : p.name}
               style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
-              <MemberFace name={p.name} size={38} bg={p.color} />
+              <MemberFace name={p.name} size={38} av={p.av} />
               <View style={styles.who}>
                 <PText style={styles.name}>{p.name}</PText>
                 <PText style={styles.branch} color={Colors.inkSub} numberOfLines={1}>

@@ -130,7 +130,7 @@ export function DoneMark() {
 }
 
 /** 다 한 뒤 안내 (가입했어요! · 참석 완료!) + [주 버튼] + 다음에 할게요 */
-export function DoneSheet({ open, onClose, title, desc, children, button, onMain, onSkip, label }: { open: boolean; onClose: () => void; title: string; desc: string; children?: ReactNode; button: string; onMain: () => void; onSkip: () => void; label: string }) {
+export function DoneSheet({ open, onClose, title, desc, children, button, onMain, onSkip, skip = '다음에 할게요', label }: { open: boolean; onClose: () => void; title: string; desc: string; children?: ReactNode; button: string; onMain: () => void; onSkip: () => void; skip?: string; label: string }) {
   return (
     <Sheet
       open={open}
@@ -139,7 +139,7 @@ export function DoneSheet({ open, onClose, title, desc, children, button, onMain
       footer={
         <View style={styles.foot2}>
           <SheetButton label={button} size="foot" onPress={onMain} style={{ alignSelf: 'stretch' }} />
-          <SheetLink label="다음에 할게요" color={Colors.inkSub} onPress={onSkip} />
+          <SheetLink label={skip} color={Colors.inkSub} onPress={onSkip} />
         </View>
       }>
       <DoneMark />

@@ -13,10 +13,10 @@ jest.mock('@/api/home', () => ({ sendQuestDone: (a: unknown) => mockSend(a) }));
 const member = { memberAccessLevel: 'ACTIVE_MEMBER' as const };
 
 describe('shouldAskInvite', () => {
-  it('회원 · 팔로우한 멤버가 있을 때만, 2주간 보지 않기 뒤엔 14일 동안 안 물어요', () => {
-    updateMe({ ...member, following: {} });
+  it('회원만, 2주간 보지 않기 뒤엔 14일 동안 안 물어요', () => {
+    updateMe({ memberAccessLevel: 'UNREGISTERED' });
     expect(shouldAskInvite()).toBe(false);
-    updateMe({ following: { 민준: true } });
+    updateMe(member);
     expect(shouldAskInvite()).toBe(true);
     const now = Date.now();
     snoozeInvite(now);

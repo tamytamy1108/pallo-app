@@ -211,24 +211,34 @@ export default function WelcomeScreen() {
             </View>
           )}
         </Pressable>
-        {/* 카카오 계정이 없거나 안 쓰고 싶을 때: 이메일로 가입 (/signup). 카카오가 주인공이라 작고 흐린 글자 링크로만 */}
-        <Pressable
-          onPress={() => {
-            sfx('tap');
-            router.push('/signup');
-          }}
-          disabled={login.isPending}
-          hitSlop={8}
-          accessibilityRole="link"
-          accessibilityLabel="이메일로 회원가입"
-          accessibilityState={{ disabled: login.isPending }}
-          style={styles.joinWrap}>
-          {({ pressed }) => (
-            <PText style={[styles.join, pressed && styles.joinPressed]} color={Colors.white}>
-              이메일로 회원가입
-            </PText>
-          )}
-        </Pressable>
+        {/* 카카오 계정이 없거나 안 쓰고 싶을 때: 이메일로 로그인 (/email-login) · 가입 (/signup). 카카오가 주인공이라 작고 흐린 글자 링크로만 */}
+        <View style={styles.joinRow}>
+          {(
+            [
+              ['/email-login', '이메일로 로그인'],
+              ['/signup', '이메일로 회원가입'],
+            ] as const
+          ).map(([href, label]) => (
+            <Pressable
+              key={href}
+              onPress={() => {
+                sfx('tap');
+                router.push(href);
+              }}
+              disabled={login.isPending}
+              hitSlop={8}
+              accessibilityRole="link"
+              accessibilityLabel={label}
+              accessibilityState={{ disabled: login.isPending }}
+              style={styles.joinWrap}>
+              {({ pressed }) => (
+                <PText style={[styles.join, pressed && styles.joinPressed]} color={Colors.white}>
+                  {label}
+                </PText>
+              )}
+            </Pressable>
+          ))}
+        </View>
       </View>
     </View>
   );
@@ -309,7 +319,8 @@ const styles = StyleSheet.create({
   kakaoPressed: { transform: [{ translateX: 3 }, { translateY: 3 }], boxShadow: '0 0 0 #FFFFFF' },
   kakaoBusy: { opacity: 0.7 },
   // 이메일로 회원가입: 버튼 아닌 작은 밑줄 글자 · 흐리게 (눈에 덜 띄게)
-  joinWrap: { alignSelf: 'center', paddingVertical: 4 },
+  joinRow: { flexDirection: 'row', justifyContent: 'center', gap: 18 },
+  joinWrap: { paddingVertical: 4 },
   join: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, opacity: 0.5, textDecorationLine: 'underline' },
   joinPressed: { opacity: 0.8 },
   kakaoText: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },

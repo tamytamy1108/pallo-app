@@ -5,7 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { Image } from 'expo-image';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
-import type { ChallengeDetail, ChallengeRankEntry, ChallengeVerificationPost, DayOfWeekCode } from '@/api/challenges';
+import type { ChallengeDetail, ChallengeRankEntry, ChallengeVerificationPost } from '@/api/challenges';
 import { apiErrorMessage, isNotFound } from '@/api/errors';
 import { detailCtaOf, useChallengeDetail, useChallengeFeed, useChallengeRanking, type DetailCta } from '@/api/use-challenge-detail';
 import { useJoinChallenge, useSetChallengeSaved } from '@/api/use-challenge-lounge';
@@ -69,6 +69,9 @@ const CTA_LABEL: Record<DetailCta, string> = {
  * 아래 고정 [찜] [참여하기 / 승인 대기 / 오늘 인증하기 …]. 참여 · 찜 · 오늘 인증은 서버로, 인증 좋아요 · 답글은 v2 API 가 생기면 붙여요.
  * autoVerify(?write=1): 오늘 인증할 수 있으면 인증 시트를 바로 열어요(라운지 카드 [오늘 인증]).
  */
+/** 인증 수를 세는 단위 — 주 N회는 '번'(요일을 안 정해 날짜와 안 맞아요), 매일은 '일' */
+const countUnit = (c: ChallengeDetail) => (c.verifyCycle === 'PER_WEEK' ? '번' : '일');
+
 export function DailyDetail({ id, autoVerify = false }: { id: string; autoVerify?: boolean }) {
   const q = useChallengeDetail(id);
   if (q.isPending)
@@ -84,7 +87,7 @@ export function DailyDetail({ id, autoVerify = false }: { id: string; autoVerify
         {isNotFound(q.error) ? null : <LgLink label="다시 불러오기" onPress={() => void q.refetch()} color={Colors.purple} />}
       </Frame>
     );
-  return <DetailBody c={q.data.challenge} recent={q.data.recentVerifications} days={q.data.verifyDays ?? []} autoVerify={autoVerify} />;
+  return <DetailBody c={q.data.challenge} recent={q.data.recentVerifications} times={q.data.verifyTimesPerWeek ?? null} autoVerify={autoVerify} />;
 }
 
 /** 불러오는 중 · 못 찾음: 뒤로 버튼만 있는 빈 화면 */
@@ -99,7 +102,7 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-function DetailBody({ c, recent, days, autoVerify }: { c: ChallengeDetail; recent: ChallengeVerificationPost[]; days: DayOfWeekCode[]; autoVerify: boolean }) {
+function DetailBody({ c, recent, times, autoVerify }: { c: ChallengeDetail; recent: ChallengeVerificationPost[]; times: number | null; autoVerify: boolean }) {
   const [tab, setTab] = useState<Tab>('home');
   // 한 번 연 탭은 계속 받아 둬요(탭을 오가도 다시 부르지 않게) — 처음 열 때만 서버로
   const [opened, setOpened] = useState<Record<Tab, boolean>>({ home: true, feed: false, rank: false });
@@ -209,7 +212,7 @@ function DetailBody({ c, recent, days, autoVerify }: { c: ChallengeDetail; recen
                 ) : mp ? (
                   <PText style={styles.stB}>
                     {mp.verifiedDays}
-                    <PText style={styles.stOf}>{`/${c.totalDays}일`}</PText>
+                    <PText style={styles.stOf}>{`/${c.verifyGoal}${countUnit(c)}`}</PText>
                   </PText>
                 ) : (
                   <PText style={styles.stB}>
@@ -217,10 +220,10 @@ function DetailBody({ c, recent, days, autoVerify }: { c: ChallengeDetail; recen
                     <PText style={styles.stOf}>{`/${c.totalDays}일`}</PText>
                   </PText>
                 )}
-                <PText style={styles.stS}>{pre ? `곧 시작해요 · D-${c.dDay ?? 0}` : mp ? `내 인증 · 연속 ${mp.streak}일` : c.progress === 'ENDED' ? '끝났어요' : '일째 진행 중'}</PText>
+                <PText style={styles.stS}>{pre ? `곧 시작해요 · D-${c.dDay ?? 0}` : mp ? (c.verifyCycle === 'PER_WEEK' ? `내 인증 · ${cycleText(c.verifyCycle, times)}` : `내 인증 · 연속 ${mp.streak}일`) : c.progress === 'ENDED' ? '끝났어요' : '일째 진행 중'}</PText>
               </View>
             </View>
-            <HeroBar pct={pre ? 0 : Math.round(((mp ? mp.verifiedDays : c.totalDays - (c.dDay ?? 0)) / Math.max(1, c.totalDays)) * 100)} />
+            <HeroBar pct={pre ? 0 : mp ? Math.min(100, Math.round((mp.verifiedDays / Math.max(1, c.verifyGoal)) * 100)) : Math.round(((c.totalDays - (c.dDay ?? 0)) / Math.max(1, c.totalDays)) * 100)} />
           </View>
         </View>
 
@@ -235,7 +238,7 @@ function DetailBody({ c, recent, days, autoVerify }: { c: ChallengeDetail; recen
           </PText>
           <PText style={styles.dmeta}>
             {`호스트 ${c.hostName} · 멤버 ${c.participantCount}명 · `}
-            <PText style={styles.dmetaEm}>{joined ? '참여 중' : c.viewerRole === 'PENDING' ? '승인 대기' : `${cycleText(c.verifyCycle, days)} 인증`}</PText>
+            <PText style={styles.dmetaEm}>{joined ? '참여 중' : c.viewerRole === 'PENDING' ? '승인 대기' : `${cycleText(c.verifyCycle, times)} 인증`}</PText>
           </PText>
           {c.status !== 'ACTIVE' ? <StatusNote c={c} /> : null}
         </View>
@@ -252,7 +255,7 @@ function DetailBody({ c, recent, days, autoVerify }: { c: ChallengeDetail; recen
         </View>
 
         <View style={[styles.body, { minHeight: Math.max(0, scrollH - TABS_H - 24) }]}>
-          {tab === 'home' ? <HomeTab c={c} recent={recent} days={days} onAll={() => pick('feed')} onReport={setReport} /> : null}
+          {tab === 'home' ? <HomeTab c={c} recent={recent} times={times} onAll={() => pick('feed')} onReport={setReport} /> : null}
           {tab === 'feed' ? <FeedTab c={c} feed={feed} onReport={setReport} /> : null}
           {tab === 'rank' ? <RankTab c={c} /> : null}
         </View>
@@ -340,11 +343,11 @@ function HeroBar({ pct }: { pct: number }) {
 }
 
 // ---- 홈 탭 ----
-function HomeTab({ c, recent, days, onAll, onReport }: { c: ChallengeDetail; recent: ChallengeVerificationPost[]; days: DayOfWeekCode[]; onAll: () => void; onReport: (n: string) => void }) {
+function HomeTab({ c, recent, times, onAll, onReport }: { c: ChallengeDetail; recent: ChallengeVerificationPost[]; times: number | null; onAll: () => void; onReport: (n: string) => void }) {
   const pre = c.progress === 'UPCOMING';
   const mp = c.myProgress;
   const rows: [Parameters<typeof ChIcon>[0]['name'], string, string][] = [
-    ['cal', `${c.totalDays}일 · ${cycleText(c.verifyCycle, days)}`, `${md(c.startDate)} ~ ${md(c.endDate)}${pre ? ` · D-${c.dDay ?? 0}` : ''}`],
+    ['cal', `${c.totalDays}일 · ${cycleText(c.verifyCycle, times)}`, `${md(c.startDate)} ~ ${md(c.endDate)}${pre ? ` · D-${c.dDay ?? 0}` : ''}`],
     [c.verifyMethod !== 'TEXT_ONLY' ? 'cam' : 'cmt', c.verifyMethod === 'PHOTO_ONLY' ? '사진으로 인증' : c.verifyMethod === 'PHOTO_AND_TEXT' ? '사진 + 글로 인증' : '글로 인증', c.verifyMethod !== 'TEXT_ONLY' ? '사진이 1장 이상 있어야 체크돼요' : '그날 글 한 줄이면 체크돼요'],
     ['crown', `호스트 ${c.hostName}${c.viewerRole === 'HOST' ? ' (나)' : ''}`, c.joinMode === 'APPROVAL' ? '호스트가 승인하면 참여해요' : '누구나 바로 참여해요'],
     ['users', `멤버 ${c.participantCount}명${c.maxParticipants ? ` / ${c.maxParticipants}명` : ''}`, pre ? '시작하면 인증 순위가 생겨요' : `오늘 ${c.todayVerifiedCount}명이 인증했어요`],
@@ -395,9 +398,9 @@ function HomeTab({ c, recent, days, onAll, onReport }: { c: ChallengeDetail; rec
           <PText style={[styles.dsec, styles.secGap]}>
             {'내 인증 '}
             <PText style={styles.dsec}>{mp.verifiedDays}</PText>
-            <PText style={styles.dsecS}>{` / ${mp.totalDays}일`}</PText>
+            <PText style={styles.dsecS}>{` / ${c.verifyGoal}${countUnit(c)}`}</PText>
           </PText>
-          <PText style={[styles.evsort, styles.mine]}>{`${mp.dayNumber}일째 · 연속 ${mp.streak}일 · 오늘 ${mp.verifiedToday ? '인증했어요' : '아직이에요'}`}</PText>
+          <PText style={[styles.evsort, styles.mine]}>{`${mp.dayNumber}일째 · ${c.verifyCycle === 'PER_WEEK' ? '' : `연속 ${mp.streak}일 · `}오늘 ${mp.verifiedToday ? '인증했어요' : '아직이에요'}`}</PText>
         </>
       ) : null}
       {recent.length ? (
@@ -510,8 +513,8 @@ function RankTab({ c }: { c: ChallengeDetail }) {
               <PText style={styles.rmeWi}>위</PText>
             </PText>
             <View style={styles.rmeTx}>
-              <PText style={styles.rmeB}>{`내 순위 · ${me.verifiedDays}일 인증`}</PText>
-              <PText style={styles.rmeS}>{`${ahead ? `${ahead.memberName}님까지 ${ahead.verifiedDays - me.verifiedDays + 1}일 더` : me.rank === 1 ? '지금 1위예요!' : '조금만 더!'} · 멤버 ${memberCount}명 중`}</PText>
+              <PText style={styles.rmeB}>{`내 순위 · ${me.verifiedDays}${countUnit(c)} 인증`}</PText>
+              <PText style={styles.rmeS}>{`${ahead ? `${ahead.memberName}님까지 ${ahead.verifiedDays - me.verifiedDays + 1}${countUnit(c)} 더` : me.rank === 1 ? '지금 1위예요!' : '조금만 더!'} · 멤버 ${memberCount}명 중`}</PText>
             </View>
           </View>
         </View>
@@ -532,7 +535,7 @@ function RankTab({ c }: { c: ChallengeDetail }) {
                   <Face name={r.memberName} size={k === 0 ? 54 : 44} />
                 </ProfileTap>
                 <PText numberOfLines={1} style={[styles.podB, r.me && { color: Colors.purple }]}>{`${r.memberName}${r.me ? ' (나)' : ''}`}</PText>
-                <PText style={styles.podS}>{`${r.verifiedDays}일`}</PText>
+                <PText style={styles.podS}>{`${r.verifiedDays}${countUnit(c)}`}</PText>
                 <View style={[styles.podSt, { height: [72, 54, 42][k], backgroundColor: [Colors.yellow, Colors.lavender, Colors.skyMist][k] }]}>
                   <PText style={styles.podNo}>{k + 1}</PText>
                 </View>
@@ -544,12 +547,12 @@ function RankTab({ c }: { c: ChallengeDetail }) {
       {rest.length || meOut ? (
         <View style={styles.rank}>
           {rest.map((r, k) => (
-            <RankLine key={r.memberCode} r={r} first={k === 0} of={c.totalDays} />
+            <RankLine key={r.memberCode} r={r} first={k === 0} of={c.verifyGoal} unit={countUnit(c)} />
           ))}
           {meOut ? (
             <>
               <PText style={styles.gap}>···</PText>
-              <RankLine r={meOut} of={c.totalDays} />
+              <RankLine r={meOut} of={c.verifyGoal} unit={countUnit(c)} />
             </>
           ) : null}
         </View>
@@ -558,7 +561,7 @@ function RankTab({ c }: { c: ChallengeDetail }) {
   );
 }
 
-function RankLine({ r, first = false, of }: { r: ChallengeRankEntry; first?: boolean; of: number }) {
+function RankLine({ r, first = false, of, unit }: { r: ChallengeRankEntry; first?: boolean; of: number; unit: string }) {
   return (
     <View style={[styles.rl, !first && styles.rlLine, r.me && styles.rlMe]}>
       <PText style={styles.rlNo}>{r.rank}</PText>
@@ -574,7 +577,7 @@ function RankLine({ r, first = false, of }: { r: ChallengeRankEntry; first?: boo
           <View style={[styles.rlBarI, { width: `${Math.min(100, Math.round((r.verifiedDays / Math.max(1, of)) * 100))}%` as const }, r.me && styles.rlBarMe]} />
         </View>
       </View>
-      <PText style={styles.rlD}>{`${r.verifiedDays}일`}</PText>
+      <PText style={styles.rlD}>{`${r.verifiedDays}${unit}`}</PText>
     </View>
   );
 }
