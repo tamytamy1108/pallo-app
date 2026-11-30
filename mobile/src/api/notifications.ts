@@ -26,10 +26,13 @@ export type NoticeType = 'GENERAL' | 'EVENT' | 'UPDATE' | 'IMPORTANT';
 /** 공지 게시 알림 — 누르면 공지 상세로 */
 export type NoticeNotificationMeta = { kind: 'NOTICE'; noticeId: string; noticeType: NoticeType };
 
+/** 버그 보고 답변 알림 — 누르면 마이 › 버그 보고 '내 보고'에서 그 보고를 펼쳐요 (공지 게시 알림처럼 전용 모양) */
+export type BugReportNotificationMeta = { kind: 'BUG_REPORT'; reportId: string };
+
 /** 아직 전용 모양이 없는 회원 알림의 딥링크 참조 (referenceType = 백엔드 PushNotificationType 이름) — 갈 곳은 푸시 배너와 같은 규칙 */
 export type ReferenceNotificationMeta = { kind: 'REFERENCE'; referenceType: string; referenceId: string | null };
 
-export type NotificationMeta = NoticeNotificationMeta | ReferenceNotificationMeta;
+export type NotificationMeta = NoticeNotificationMeta | BugReportNotificationMeta | ReferenceNotificationMeta;
 
 /** 서버에 아직 없는 칸 (가짜 서버 · 기기 알림만) */
 export type NotificationExtras = {

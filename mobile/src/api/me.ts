@@ -66,8 +66,11 @@ export function unlinkProvider(provider: LoginProvider): Promise<void> {
   return http.delete(`/me/auth-providers/${provider}`);
 }
 
-/** 6 DELETE /me — 탈퇴 (reason: 탈퇴 화면에서 고른 이유) */
-export function deleteAccount(reason?: string): Promise<void> {
+/**
+ * 6 DELETE /me — 탈퇴. 본문 { reasons }: 탈퇴 화면에서 고른 이유 (안 골라도 돼요 — 서버는 감사 기록에만 남겨요).
+ * 성공(204)하면 서버가 이 계정 토큰을 더는 받지 않아요 (401). 이미 탈퇴한 계정이면 409.
+ */
+export function deleteAccount(reasons: string[]): Promise<void> {
   if (apiConfig.useMock) return mock('deleteMe', () => undefined);
-  return http.delete('/me', undefined, { query: { reason } });
+  return http.delete('/me', { reasons });
 }

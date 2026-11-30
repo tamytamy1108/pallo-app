@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
-import { View, type ViewInstance } from 'react-native';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { SheetButton, SheetDesc, SheetLink, SheetPills } from '@/components/common/sheet-parts';
 import { defaultEnd, MonthCalendar, MultiPills, PosterPicker, TimeRange } from '@/components/event/form-parts';
@@ -11,8 +11,7 @@ import { HostRulesBox } from '@/components/common/host-rules-box';
 import { clubRuleLines } from '@/data/host-rules';
 import { fillWords, usedCard, type MadeCard } from '@/data/poster-colors';
 import { SheetPage } from '@/components/event/sheet-page';
-import { addMyClub, editMyClub, useMeetStore } from '@/components/meet/meet-store';
-import { EmptyState } from '@/components/ui/state-view';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { TextField } from '@/components/ui/field';
 import { CountPicker } from '@/components/ui/count-picker';
 import { useRevealOnFocus } from '@/components/ui/reveal-on-focus';
@@ -20,19 +19,29 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { JumpField, useFieldJump } from '@/components/ui/field-jump';
 import { Font } from '@/constants/fonts';
-import { ALL_REGIONS, branchOnly, CLUB_CATS, CLUB_MEMBERS, NO_LIMIT, REGIONS, WEEK, type Club, type Region } from '@/data/meet';
+import { Colors } from '@/constants/theme';
+import { ALL_REGIONS, branchOnly, CLUB_MEMBERS, NO_LIMIT, REGIONS, WEEK, type Club, type Region } from '@/data/meet';
 import { sfx } from '@/lib/feedback';
 import { useMe } from '@/state/me';
-import { useLoungeBranches } from '@/api/use-lounge-branches';
+import { ANY_LANG, CLUB_LANGS as LANGS, clubWhenLine, langLine } from '@/api/club-plan';
+import { apiErrorMessage } from '@/api/errors';
+import type { ClubBranchScope } from '@/api/club-create';
+import { useClubBranches, useClubCategories, useCreateClub, useEditClubApplication, useMyClubApplications } from '@/api/use-create-club';
+import { sameBranch } from '@/api/use-lounge-branches';
 
 /** 카드 예시 글자 — 안 적으면 이대로 올라가요 */
 const CARD_EX = ['NEW', 'CLUB'];
 
-/** '언어 무관' 은 혼자만 골라져요 (고르면 다른 언어가 풀리고, 다른 언어를 고르면 '언어 무관' 이 풀려요) */
-const ANY_LANG = '언어 무관';
-const LANGS = ['영어', '일본어', '중국어', '스페인어', '한국어', ANY_LANG];
+/* '언어 무관'(ANY_LANG) 은 혼자만 골라져요 (고르면 다른 언어가 풀리고, 다른 언어를 고르면 '언어 무관' 이 풀려요) */
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 const MAX_MIN = 3;
+/** 한 줄 소개 길이 (서버 clubs.tagline 컬럼과 같아요) */
+const TAGLINE_MAX = 50;
+/** 지점 칸 거르기 — 거르기는 서버가 해요 (GET /clubs/creatable-branches?scope=) */
+const BR_SCOPES: [ClubBranchScope, string][] = [
+  ['ALL', '전체 지점'],
+  ['MINE', '내 멤버십 지점만'],
+];
 const MAX_MAX = 40;
 /** 시작 날짜: 승인(1~3일) 뒤부터 · 석 달 안에서 골라요 */
 const START_MIN = 1;
@@ -48,18 +57,55 @@ const pickLangs = (prev: string[], next: string[]) => {
 
 /**
  * 동아리 만들기 (docs/pages/04-lounge.md '동아리 만들기' — 프로토타입 lgMkClub).
- * 이름 · 소개 · 카테고리 · 언어(여러 개 · 무관) · 지점 · 지역 · 요일(여러 개) · 시간(몇 시부터 몇 시까지) · 최대 인원(무관 가능) · 가입 조건 · 채팅방 공지 · 포스터 → [승인 요청하기].
- * 올리면 매니저 승인 대기 (목록에 NEW · 가입 버튼은 '승인 대기'). 맞는 API: 63 POST `/clubs` (+ `/uploads/images`)
- * ?edit=<id>: 검토 중인 내 신청 고치기 (승인 전까지만) — 적어 보낸 값이 채워진 채 열리고, 보내면 관리자에게 알림이 가요.
+ * 이름 · 한 줄 소개 · 소개 · 카테고리 · 언어(여러 개 · 무관) · 지점 · 지역 · 요일(여러 개) · 시간(몇 시부터 몇 시까지) · 최대 인원(무관 가능) · 가입 조건 · 채팅방 공지 · 포스터 → [승인 요청하기].
+ * 올리면 매니저 승인 대기 — 서버: 포스터를 `/uploads/images/club-photo` 로 한 장씩 올린 뒤 v2 `POST /clubs` (api/use-create-club).
+ * 카테고리는 서버 CLUB_CATEGORY 목록(`GET /clubs/categories`)을 그려요. 지점 칸은 기본 전체 지점이고 '내 멤버십 지점만'으로
+ * 좁힐 수 있어요 — 거르기는 서버가 해요(`GET /clubs/creatable-branches?scope=`). 언어 · 요일 · 시간 · 시작 날짜 · 가입 조건 · 채팅방 공지 · 카드 ·
+ * 포스터 여러 장 모두 서버에 저장돼요 (가짜 서버는 지금처럼 기기에 남겨요).
+ * ?edit=<id>: 검토 중인 내 신청 고치기 (승인 전까지만) — 적어 보낸 값이 채워진 채 열리고(지점은 못 바꿔요), 고친 내용으로 검토해요.
+ * 서버: `PUT /me/club-applications/{id}` (그대로 둔 사진은 다시 올리지 않아요).
  */
 export default function NewClub() {
-  const me = useMe();
   const { edit } = useLocalSearchParams<{ edit?: string }>();
-  // 고칠 신청 (검토 중일 때만) — 처음 열 때 값으로 칸을 채워요
-  const old = useMeetStore((s) => (edit ? s.myClubs.find((c) => c.id === edit && c.wait) : undefined));
+  // 고칠 신청 (검토 중일 때만) — 받은 뒤 그 값으로 칸을 채워요
+  const apps = useMyClubApplications();
+  const old = edit ? apps.list.find((c) => c.id === edit && c.wait) : undefined;
+  const closeBtn = <SheetButton label="닫기" tone="white" size="foot" onPress={() => router.back()} />;
+  if (edit && apps.isPending)
+    return (
+      <SheetPage title="신청 고치기" label="신청 고치기" footer={closeBtn}>
+        <LoadingState />
+      </SheetPage>
+    );
+  if (edit && apps.isError)
+    return (
+      <SheetPage title="신청 고치기" label="신청 고치기" footer={closeBtn}>
+        <ErrorState onRetry={apps.refetch} />
+      </SheetPage>
+    );
+  // 그새 승인 · 거절돼서 고칠 수 없는 신청
+  if (edit && !old)
+    return (
+      <SheetPage title="신청 고치기" label="신청 고치기" footer={closeBtn}>
+        <EmptyState title="승인 전 신청만 고칠 수 있어요" />
+      </SheetPage>
+    );
+  return <ClubForm old={old} />;
+}
+
+/** 만들기 · 고치기 폼 — old 가 있으면 그 값으로 칸을 채운 고치기 */
+function ClubForm({ old }: { old?: Club }) {
+  const me = useMe();
   const [name, setName] = useState(old?.name ?? '');
+  const [tagline, setTagline] = useState(old?.tagline ?? '');
   const [intro, setIntro] = useState(old?.intro ?? '');
-  const [cat, setCat] = useState<string>(() => (CLUB_CATS.find((c) => c[0] === old?.cc) ?? CLUB_CATS[0])[1]);
+  // 카테고리: 서버 목록(가짜 서버는 앱 예시)에서 code 로 골라요 · 안 골랐으면 첫 칸
+  const cats = useClubCategories().data ?? [];
+  const [catPick, setCatPick] = useState<string | null>(old?.cc ?? null);
+  const cat = cats.find((c) => c.code === catPick) ?? cats[0];
+  const create = useCreateClub();
+  const save = useEditClubApplication();
+  const busy = create.isPending || save.isPending;
   const [langs, setLangs] = useState<string[]>(old?.langs ?? ['영어']);
   const [reg, setReg] = useState<Region | typeof ALL_REGIONS>(old?.reg ?? '서울');
   // 모이는 시간: 시작 ~ 끝
@@ -69,13 +115,18 @@ export default function NewClub() {
   const [days, setDays] = useState<string[]>(() => (old ? old.days.map((d) => WEEK[d]) : ['수']));
   // 시작 날짜 ('YYYY-MM-DD') · 비우면 승인된 날부터
   const [start, setStart] = useState(old?.start ?? '');
-  // 가입 조건: 멤버만 · (내 지점) 멤버만
-  // 동아리 지점 — 만들 때 골라요 (서버 POST /clubs 의 branchCode). 기본은 내 지점, 고를 수 있는 건 라운지 지점 목록
-  const branches = useLoungeBranches();
+  // 동아리 지점 — 만들 때 골라요 (서버 POST /clubs 의 branchCode). 선택지는 서버가 거른 목록 (기본 전체 지점), 처음 고른 칸은 내 지점
+  const [brScope, setBrScope] = useState<ClubBranchScope>('ALL');
+  const brList = useClubBranches(brScope);
+  const branches = brList.list;
   const [br, setBr] = useState(old?.br || me.branch);
-  const brOptions = branches.length ? [...new Set([me.branch, ...branches.map((b) => b.name)])].filter(Boolean) : [me.branch];
-  const conds = [CLUB_MEMBERS, branchOnly(br)];
+  // 고칠 때는 지점을 못 바꿔요 (서버도 지점은 그대로 둬요). 거른 목록에 고른 지점이 없으면 첫 칸
+  const brOptions = old ? [br] : branches.map((b) => b.name);
+  const brNow = old ? br : (brOptions.find((n) => sameBranch(n, br)) ?? brOptions[0] ?? '');
+  // 가입 조건: 멤버만 · (고른 지점) 멤버만 — 지점 조건은 고른 지점을 따라가요
   const [cond, setCond] = useState<string>(old?.cond ?? CLUB_MEMBERS);
+  const conds = brNow ? [CLUB_MEMBERS, branchOnly(brNow)] : [CLUB_MEMBERS];
+  const condNow = cond === CLUB_MEMBERS || !brNow ? CLUB_MEMBERS : branchOnly(brNow);
   const [memo, setMemo] = useState(old?.memo ?? '');
   // 운영 규칙 확인 (경고 · 닫기 규칙을 알고 만들어요) — 고칠 때는 이미 확인했어요
   const [rules, setRules] = useState(!!old);
@@ -85,6 +136,7 @@ export default function NewClub() {
   // 글 칸을 누르면 키보드 위로 보이게 (ui/reveal-on-focus)
   const reveal = useRevealOnFocus();
   const nameBox = useRef<ViewInstance>(null);
+  const taglineBox = useRef<ViewInstance>(null);
   const introBox = useRef<ViewInstance>(null);
   const memoBox = useRef<ViewInstance>(null);
 
@@ -92,23 +144,25 @@ export default function NewClub() {
   // 올릴 모양 (목록 미리보기도 같이 써요)
   const draft = (): Club => ({
     id: old?.id ?? 'u' + Date.now(),
-    cc: (CLUB_CATS.find((c) => c[1] === cat) || CLUB_CATS[0])[0],
+    cc: cat?.code ?? '',
+    catLabel: cat?.label,
     reg,
     name: name.trim(),
-    lang: langs.includes(ANY_LANG) ? ANY_LANG : [...langs].sort((a, b) => LANGS.indexOf(a) - LANGS.indexOf(b)).join(' · '),
+    lang: langLine(langs),
     langs,
-    br,
+    br: brNow,
     // 예) 매주 수 · 금 20:00 (요일을 안 고르면 시간만)
-    when: days.length ? `매주 ${[...days].sort((a, b) => DAYS.indexOf(a) - DAYS.indexOf(b)).join(' · ')} ${time}~${end}` : `${time}~${end}`,
+    when: clubWhenLine(days, time, end),
     time: [time, end],
     n: 1,
     max: max ?? NO_LIMIT,
-    cond,
+    cond: condNow,
     host: me.name,
     days: days.map((d) => '일월화수목금토'.indexOf(d)),
     wait: true,
     mine: true,
     intro: intro.trim() || undefined,
+    tagline: tagline.trim() || undefined,
     memo: memo.trim() || undefined,
     posters: pics.length ? pics : undefined,
     card: fillWords(usedCard(card, pics.length > 0), CARD_EX),
@@ -119,38 +173,49 @@ export default function NewClub() {
   const jump = useFieldJump();
   const ask = () => {
     if (!name.trim()) return jump.to('name', '동아리 이름을 적어 주세요');
+    if (!tagline.trim()) return jump.to('tagline', '한 줄 소개를 적어 주세요');
+    if (!intro.trim()) return jump.to('intro', '동아리 소개를 적어 주세요');
+    if (!brNow) return jump.to('branch', '지점을 골라 주세요');
     if (!langs.length) return jump.to('langs', '언어를 골라 주세요');
     if (!days.length) return jump.to('days', '모이는 요일을 골라 주세요');
     if (!rules) return jump.to('rules', '운영 규칙을 확인해 주세요');
+    if (busy) return;
+    if (!cat) return showToast('카테고리를 불러오지 못했어요 · 잠시 뒤 다시 해 주세요');
     if (old) {
-      editMyClub(old.id, draft());
-      sfx('save');
-      router.back();
-      showToast('신청 내용을 고쳤어요 · 관리자에게 알렸어요');
+      save.mutate(
+        { id: old.id, club: draft(), category: cat.code, photoUris: pics },
+        {
+          onSuccess: () => {
+            sfx('save');
+            router.back();
+            showToast('신청 내용을 고쳤어요 · 고친 내용으로 검토해요');
+          },
+          onError: (e: unknown) => showToast(apiErrorMessage(e)),
+        },
+      );
       return;
     }
-    addMyClub(draft());
-    sfx('save');
-    router.back();
-    showToast('승인을 요청했어요 · 관리자가 확인하면 알려 드려요');
-  };
-
-  // 그새 승인 · 거절돼서 고칠 수 없는 신청
-  if (edit && !old)
-    return (
-      <SheetPage title="신청 고치기" label="신청 고치기" footer={<SheetButton label="닫기" tone="white" size="foot" onPress={() => router.back()} />}>
-        <EmptyState title="승인 전 신청만 고칠 수 있어요" />
-      </SheetPage>
+    create.mutate(
+      { club: draft(), category: cat.code, branches, photoUris: pics },
+      {
+        onSuccess: () => {
+          sfx('save');
+          router.back();
+          showToast('승인을 요청했어요 · 관리자가 확인하면 알려 드려요');
+        },
+        onError: (e: unknown) => showToast(apiErrorMessage(e)),
+      },
     );
+  };
 
   return (
     <SheetPage
       title={old ? '신청 고치기' : '동아리 만들기'}
       label={old ? '동아리 신청 고치기' : '동아리 만들기'}
-      footer={<SheetButton label={old ? '고친 내용 보내기' : '승인 요청하기'} size="foot" onPress={ask} />}>
+      footer={<SheetButton label={busy ? '보내는 중…' : old ? '고친 내용 보내기' : '승인 요청하기'} size="foot" disabled={busy} onPress={ask} />}>
       <SheetDesc>
         {old
-          ? '승인 전까지 고칠 수 있어요. 고치면 관리자에게 알림이 가고, 고친 내용으로 검토해요.'
+          ? '승인 전까지 고칠 수 있어요. 지점은 바꿀 수 없고, 고친 내용으로 검토해요.'
           : '관리자가 승인하면 지도에 보이고 가입을 받을 수 있어요. 승인되면 나는 이 동아리의 호스트가 돼요.'}
       </SheetDesc>
       <JumpField name="name" jump={jump}>
@@ -158,36 +223,60 @@ export default function NewClub() {
           <TextField label="동아리 이름 *" value={name} onChangeText={setName} onFocus={() => reveal(nameBox.current)} placeholder="예) 미드 쉐도잉 모임" />
         </View>
       </JumpField>
-      <View ref={introBox} collapsable={false}>
-        <TextField
-          label="동아리 소개 · 선택"
-          multiline
-          value={intro}
-          onChangeText={setIntro}
-          onFocus={() => reveal(introBox.current)}
-          maxLength={500}
-          placeholder="예) 매주 미드 한 장면을 같이 따라 말해요. 처음이어도 괜찮아요."
-        />
-      </View>
+      <JumpField name="tagline" jump={jump}>
+        <View ref={taglineBox} collapsable={false}>
+          <TextField
+            label="한 줄 소개 * · 라운지 목록에 보여요"
+            value={tagline}
+            onChangeText={setTagline}
+            onFocus={() => reveal(taglineBox.current)}
+            maxLength={TAGLINE_MAX}
+            placeholder="예) 미드 한 장면씩 같이 따라 말해요"
+          />
+        </View>
+      </JumpField>
+      <JumpField name="intro" jump={jump}>
+        <View ref={introBox} collapsable={false}>
+          <TextField
+            label="동아리 소개 *"
+            multiline
+            value={intro}
+            onChangeText={setIntro}
+            onFocus={() => reveal(introBox.current)}
+            maxLength={500}
+            placeholder="예) 매주 미드 한 장면을 같이 따라 말해요. 처음이어도 괜찮아요."
+          />
+        </View>
+      </JumpField>
       <Field label="어떤 동아리인가요?" req>
-        <SheetPills options={CLUB_CATS.map((c) => c[1])} value={cat} onChange={setCat} />
+        <SheetPills options={cats.map((c) => c.label)} value={cat?.label ?? null} onChange={(label) => setCatPick(cats.find((c) => c.label === label)?.code ?? null)} />
       </Field>
       <JumpField name="langs" jump={jump}>
         <Field label="언어 · 여러 개 골라요" req>
           <MultiPills label="언어" options={LANGS} value={langs} onChange={(next) => setLangs(pickLangs(langs, next))} />
         </Field>
       </JumpField>
-      <Field label="지점" req>
-        <SheetPills
-          options={brOptions}
-          value={br}
-          onChange={(v) => {
-            // '○○점 멤버만' 조건은 고른 지점을 따라가요
-            if (cond === branchOnly(br)) setCond(branchOnly(v));
-            setBr(v);
-          }}
-        />
-      </Field>
+      <JumpField name="branch" jump={jump}>
+        <Field label="지점" req>
+          {old ? null : (
+            <SheetPills
+              label="지점 거르기"
+              options={BR_SCOPES.map(([, l]) => l)}
+              value={BR_SCOPES.find(([s]) => s === brScope)?.[1] ?? null}
+              onChange={(l) => setBrScope(BR_SCOPES.find(([, x]) => x === l)?.[0] ?? 'ALL')}
+            />
+          )}
+          {!old && brList.isPending ? (
+            <PText style={styles.hint} color={Colors.inkSub}>지점을 불러오는 중…</PText>
+          ) : !old && brList.isError ? (
+            <SheetLink label="지점을 못 불러왔어요 · 다시 불러오기" onPress={brList.refetch} />
+          ) : !old && !brOptions.length ? (
+            <PText style={styles.hint} color={Colors.inkSub}>{brScope === 'MINE' ? '이용 중인 멤버십 지점이 없어요 · 전체 지점에서 골라 주세요' : '고를 수 있는 지점이 없어요'}</PText>
+          ) : (
+            <SheetPills label="지점" options={brOptions} value={brNow || null} onChange={setBr} />
+          )}
+        </Field>
+      </JumpField>
       <Field label="지역" req>
         <SheetPills options={[ALL_REGIONS, ...REGIONS.map(([r]) => r)]} value={reg} onChange={setReg} />
       </Field>
@@ -214,7 +303,7 @@ export default function NewClub() {
         <CountPicker value={max} presets={[6, 8, 10, 12]} min={MAX_MIN} max={MAX_MAX} typable anyLabel="무관" onChange={setMax} />
       </Field>
       <Field label="가입 조건" req>
-        <SheetPills options={conds} value={cond} onChange={setCond} />
+        <SheetPills options={conds} value={condNow} onChange={setCond} />
       </Field>
       <View ref={memoBox} collapsable={false}>
         {/* 여러 줄: Enter 는 줄 바꿈 (보내기 · 닫기 아님). 길어지면 칸이 늘고, 쓰는 줄은 키보드 위로 따라 내려가요 (GrowInput) */}
@@ -240,7 +329,7 @@ export default function NewClub() {
             label: '라운지 동아리 목록에서는 이렇게 보여요 · 누르기 전 모습 (카드는 첫 줄만)',
             render: () => (
               <View pointerEvents="none">
-                <ClubRow c={{ ...draft(), id: 'preview', mine: false, wait: false, name: name.trim() || '동아리 이름' }} first />
+                <ClubRow c={{ ...draft(), id: 'preview', mine: false, wait: false, name: name.trim() || '동아리 이름', intro: tagline.trim() || undefined }} first />
               </View>
             ),
           }}
@@ -266,3 +355,6 @@ function Field({ label, req, children }: { label: string; req?: boolean; childre
   );
 }
 
+const styles = StyleSheet.create({
+  hint: { fontSize: 12.5, lineHeight: 19, paddingVertical: 6 },
+});

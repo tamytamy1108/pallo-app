@@ -16,7 +16,8 @@ async function pickKind(canvas: Canvas, userEvent: User, label: string) {
 
 /**
  * 연기 · 팀 · 지점 변경 신청 (/me/change) — 회원만. 1 무엇을 바꿀까요 → 2 종류별 질문 → 3 신청 확인 → 신청했어요.
- * 단계는 화면 안 상태라 play 로 눌러서 연다. 연기 · 변경 횟수는 가짜 데이터(MEMBERSHIP) 고정이라 '횟수 다 씀' 모양은 못 만든다.
+ * 단계는 화면 안 상태라 play 로 눌러서 연다. 신청서는 가짜 서버(api/change-form · data/account 예시)에서 와요 —
+ * 다른 모양은 parameters.queries 로 ['me', 'change-requests', 'form'] 캐시를 채운다.
  */
 const meta = {
   title: 'Pages/Me/Change',
@@ -58,6 +59,11 @@ export const RestConfirm: Story = {
 export const TeamForm: Story = { play: ({ canvas, userEvent }) => pickKind(canvas, userEvent, CHANGE_KIND.team[0]) };
 /** 2. 지점 옮기기 */
 export const BranchForm: Story = { play: ({ canvas, userEvent }) => pickKind(canvas, userEvent, CHANGE_KIND.branch[0]) };
+
+/** 이용 중인 이용권이 없어요 */
+export const NoMembership: Story = {
+  parameters: { queries: [[['me', 'change-requests', 'form'], { membership: null, remaining: null, teams: [], teamCandidates: [], branches: [] }]] },
+};
 
 export const Guest: Story = { globals: { userKind: 'guest' } };
 export const Pending: Story = { globals: { userKind: 'pending' } };

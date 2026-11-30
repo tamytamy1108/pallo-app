@@ -18,8 +18,11 @@ import { feeText } from './event-model';
  */
 /** onOpen: 시트 안 등에서 열 때 (안 주면 바로 상세로) · feeLabel: 금액 대신 보일 글 (번개 '각자 계산') */
 export function EventRow({ e, onOpen, feeLabel }: { e: EventItem; onOpen?: () => void; feeLabel?: string }) {
-  const joined = useMeetStore((s) => !!s.joined[e.id]);
-  const cur = e.cur + (joined ? 1 : 0);
+  // 서버 이벤트는 인원 · 내 신청 여부를 서버 값 그대로(applied 가 있음), 번개 · 예시 줄은 기기 안 참여로 +1
+  const joinedDev = useMeetStore((s) => !!s.joined[e.id]);
+  const server = e.applied !== undefined;
+  const joined = server ? !!e.applied : joinedDev;
+  const cur = server ? e.cur : e.cur + (joined ? 1 : 0);
   const left = e.max - cur;
   const past = isPast(e);
   return (

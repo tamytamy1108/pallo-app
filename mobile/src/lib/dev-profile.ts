@@ -1,7 +1,7 @@
 /**
- * 개발용 '사람 바꾸기' (폰 · 웹, 개발 서버에서만): 비회원 · 체험 · 연동 대기 · 회원 · 프로 · 지점 관리자 … 로 앱을 열어 봐요.
+ * 개발용 '사람 바꾸기' (폰 · 웹, 개발 서버에서만): 비회원 · 체험 · 연동 대기 · 회원 … 로 앱을 열어 봐요 (앱엔 일반 유저 · 멤버십 유저만 있어요).
  * - 마이 위 '개발 · 사람' 단추(components/my/dev-persona)에서 고르면 앱을 다시 열어요 (고른 사람은 이 기기에 남아요)
- * - 웹은 주소에 `?who=pro` 를 붙이면 그 탭만 그 사람이에요 (탭 여러 개를 나란히 띄워 비교할 때)
+ * - 웹은 주소에 `?who=linked` 를 붙이면 그 탭만 그 사람이에요 (탭 여러 개를 나란히 띄워 비교할 때)
  * - 개발 서버를 `EXPO_PUBLIC_DEV_PROFILE=linked npx expo start` 로 켜면, 아직 고른 적이 없을 때 '연동된 회원'으로 시작해요
  * - 사람마다 저장은 따로 (폰: 문서 폴더 `pallo@<사람>/` · 웹: localStorage `pallo@<사람>-<키>`) → 기록이 서로 섞이지 않아요
  * - 가입을 건너뛰고 홈부터 · 앱을 열 때마다 그 사람으로 돌려놔요 (state/me). 가짜 서버일 때만: 가짜 토큰으로 로그인한 채(api/token) · /me 가 가입을 끝낸 것으로(api/me)
@@ -15,16 +15,16 @@ import * as ReactNative from 'react-native';
 
 const { Platform } = ReactNative;
 
-export type DevPersona = 'guest' | 'trial' | 'pending' | 'rejected' | 'linked' | 'pro' | 'manager';
+export type DevPersona = 'guest' | 'trial' | 'pending' | 'rejected' | 'linked';
 /** 모임(동아리 · 번개) 안에서 나: 화면 그대로(내가 연 모임만 호스트) · 늘 멤버처럼 · 늘 호스트 · 늘 코호스트 */
 export type DevClubRole = 'auto' | 'member' | 'host' | 'co';
 
-/** 고르는 순서 = 화면에 보이는 순서. desc 는 그 사람의 role · link · trial (state/me) */
+/** 고르는 순서 = 화면에 보이는 순서. desc 는 그 사람의 회원 등급 · link · trial (state/me) */
 export const DEV_PERSONAS: {
   k: DevPersona;
   label: string;
   desc: string;
-  group: '멤버' | '프로 · 직원';
+  group: '멤버';
 }[] = [
   {
     k: 'guest',
@@ -55,18 +55,6 @@ export const DEV_PERSONAS: {
     label: '회원',
     desc: '지점에 연동된 스터디 회원',
     group: '멤버',
-  },
-  {
-    k: 'pro',
-    label: '프로',
-    desc: '세션을 맡는 강사 (role leader)',
-    group: '프로 · 직원',
-  },
-  {
-    k: 'manager',
-    label: '지점 관리자',
-    desc: '지점 하나를 맡은 직원 (role manager)',
-    group: '프로 · 직원',
   },
 ];
 

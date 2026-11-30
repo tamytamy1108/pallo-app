@@ -82,7 +82,7 @@ function DeviceMeetDetail({ m }: { m: Meet }) {
   const dd = dday(m);
   // 가게 이름 · 지도 주소 · 상세 주소 · 복사는 호스트 · 참여 확정(호스트가 수락)된 사람 · 스텝만 봐요 (안전).
   // 신청만 한 사람 · 그 밖의 사람은 시 · 구 · 가까운 역만. 취소하면 다시 가려져요
-  const seeAddr = mine || joined || me.role === 'manager';
+  const seeAddr = mine || joined;
   const area = areaLine(m.addr, m.reg, m.place);
   const placeShown = seeAddr ? m.place : area;
   // 승인제 규칙 (join-rules): 24시간 · 시작 3시간 전 중 이른 때 답이 없으면 신청이 끝나요 · 거절은 2번까지 · 시작 3시간 전부터 신청 마감

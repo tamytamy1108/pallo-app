@@ -118,6 +118,8 @@ export type Club = {
   card?: MadeCard;
   /** 동아리 소개 (내가 만든 동아리) */
   intro?: string;
+  /** 한 줄 소개 — 라운지 목록 둘째 줄 (서버 tagline). 목록에서 온 동아리는 intro 에도 같은 값 */
+  tagline?: string;
   /** 고른 언어들 (내가 만든 동아리). ['무관'] 이면 언어 무관 */
   langs?: string[];
   /** 모이는 시간 [시작, 끝] ('20:00', '22:00') */

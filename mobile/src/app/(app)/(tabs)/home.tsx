@@ -8,18 +8,15 @@ import { apiErrorMessage } from '@/api/errors';
 import { sendAttendance, sendRsvp } from '@/api/home';
 import { queryKeys } from '@/api/queries';
 import { queryClient } from '@/api/query-client';
-import { refreshBranchToday, useProCheckIn } from '@/api/use-branch-today';
 import { guardMember } from '@/components/common/trial-guide';
 import { Pressable } from '@/components/ui/pressable';
 import { AttendSheet, type AttendSheetMode } from '@/components/home/attend-sheet';
-import { BranchStatusCard } from '@/components/home/branch-status-card';
 import { getAttend, minuteOf, nowDate, openTeams, slotSelectable, summary, type SheetMode } from '@/components/home/attendance';
 import { setDecoOnScreen } from '@/components/home/deco-on-screen';
 import { applyDevAdmin, applyDevMe, applyDevParams } from '@/components/home/dev';
 import { Greeting } from '@/components/home/greeting';
 import { LineIcon } from '@/components/home/icons';
 import { InviteSheet } from '@/components/home/invite-sheet';
-import { JoinRoleSheet, type JoinRole } from '@/components/home/join-role-sheet';
 import { LaunchPopup } from '@/components/home/launch-popup';
 import { LinkAdminDev } from '@/components/home/link-admin-dev';
 import { LinkRejectedPopup } from '@/components/home/link-rejected-popup';
@@ -36,12 +33,9 @@ import { Raised } from '@/components/ui/raised';
 import { showToast } from '@/components/ui/toast';
 import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
-import { branchSessionAt } from '@/data/branch-today';
 import { LANGS, SLOTS } from '@/data/home';
 import { shouldAskInvite } from '@/state/invite-prompt';
-import { rewardMark, sparksSince } from '@/state/ledger';
-import { getMe, isProLike, useMe } from '@/state/me';
-import { sparkNote } from '@/state/sparks';
+import { useMe } from '@/state/me';
 import { useTabScrollMemory } from '@/lib/tab-reselect';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 
@@ -58,7 +52,6 @@ export default function HomeScreen() {
 
   // 3 /me — 로그인 상태(src/api/session.tsx)가 /me 를 받은 뒤에야 이 화면이 열리고, 받은 값은 state/me 에 들어 있어요
   const name = useMe((m) => m.name);
-  const role = useMe((m) => m.role);
   const unread = useUnreadCount();
   const scroll = useRef<ScrollViewInstance>(null);
   // 탭을 다시 누르면 맨 위로 · 다른 탭에 다녀오면 보던 자리 그대로 (lib/tab-reselect)
@@ -74,8 +67,6 @@ export default function HomeScreen() {
   const [preset, setPreset] = useState<{ slot: number; lang: number } | null>(null);
   // 사전 출석이 끝나면 '함께 가자고 할까요?' (회원 · 팔로우한 멤버 있음 · 2주간 보지 않기 아님)
   const [invite, setInvite] = useState<{ slot: number; lang: number } | null>(null);
-  // 프로 · 스텝: 테이블 QR 을 찍으면 '프로로 / 멤버로' 고르기 (docs/pages/10-roles.md 3-1)
-  const [join, setJoin] = useState<{ slot: number; lang: number; qr: string } | null>(null);
 
   // 9 사전 출석 · 10 QR 출석 (src/api/home.ts)
   const refreshToday = () => queryClient.invalidateQueries({ queryKey: queryKeys.sessionsToday });
@@ -93,8 +84,6 @@ export default function HomeScreen() {
     onSuccess: () => {
       setSheet('done');
       refreshToday();
-      // 스텝 홈 현황 숫자(멤버 출석)도 바로
-      void refreshBranchToday();
     },
     onError: (e) => showToast(apiErrorMessage(e)),
   });
@@ -139,33 +128,8 @@ export default function HomeScreen() {
   const scanned = (qr: string) => {
     const s = scan ?? { slot: getAttend().slot, lang: getAttend().lang };
     setScan(null);
-    // 프로 · 스텝은 찍을 때 현장에서 프로로 / 멤버로 골라요 (회원은 바로 출석)
-    if (isProLike(getMe().role)) {
-      setTimeout(() => setJoin({ slot: s.slot, lang: s.lang, qr }), 220);
-      return;
-    }
     attendance.mutate({ slot: s.slot, lang: s.lang, qr });
   };
-  // 찍기 전 장부 자리 → 끝나면 그사이 받은 스파크를 토스트에 (가짜 서버 · 실서버는 응답 기준으로 바꿔요)
-  const proMark = useRef(0);
-  const proCheckIn = useProCheckIn(
-    () => showToast('프로로 참여했어요' + (sparkNote(sparksSince(proMark.current)) || ' · 프로 출석에 들어갔어요')),
-    (e) => showToast(apiErrorMessage(e)),
-  );
-  const pickJoin = (r: JoinRole) => {
-    const j = join;
-    setJoin(null);
-    if (!j) return;
-    if (r === 'member') {
-      attendance.mutate({ slot: j.slot, lang: j.lang, qr: j.qr });
-      return;
-    }
-    // 가짜 서버: 테이블은 그 세션 첫 테이블로 쳐요 (실제는 QR 의 tableId)
-    const session = branchSessionAt(j.slot, j.lang);
-    proMark.current = rewardMark();
-    proCheckIn.mutate({ sessionId: session?.id ?? `${SLOTS[j.slot].id}-${LANGS[j.lang].key}`, tableNo: session?.tables[0]?.no ?? 0 });
-  };
-
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
@@ -211,12 +175,6 @@ export default function HomeScreen() {
         <Appear kind="rise" delay={100}>
           <HomeCard onOpen={openAttend} />
         </Appear>
-        {/* 지점 관리자: 출석 카드 아래 지점 현황 요약 (칸 넷 · 모두 보기) */}
-        {role === 'manager' ? (
-          <Appear kind="rise" delay={120}>
-            <BranchStatusCard />
-          </Appear>
-        ) : null}
         <Appear
           kind="rise"
           delay={140}
@@ -241,13 +199,6 @@ export default function HomeScreen() {
         onConfirm={confirm}
       />
       <InviteSheet at={invite} onClose={() => setInvite(null)} />
-      <JoinRoleSheet
-        open={!!join}
-        context={join ? `${summary(join.slot, join.lang)} · 테이블 QR` : ''}
-        proFirst={role === 'leader'}
-        onPick={pickJoin}
-        onClose={() => setJoin(null)}
-      />
       <QrScanner
         open={!!scan}
         summaryText={scan ? summary(scan.slot, scan.lang) : ''}

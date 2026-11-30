@@ -32,9 +32,6 @@ type Props = {
   onTyping: (on: boolean) => void;
   feed: boolean;
   onFeed: () => void;
-  /** 매니저만: 고정 스토리 */
-  pin: boolean | null;
-  onPin: () => void;
   onRetake: () => void;
   onSubmit: () => void;
 };
@@ -48,7 +45,7 @@ const MAX_TEXT = 60;
  * 사진 위 스티커는 끌어서 옮기고, 누르면 다시 고쳐요.
  * 왼쪽 아래 카테고리 · 지점 칩, 그 아래 '라운지 피드에도 올리기' · [스토리 올리기].
  */
-export function StoryEditor({ img, onFraming, cat, branch, text, onText, spot, onSpot, typing, onTyping, feed, onFeed, pin, onPin, onRetake, onSubmit }: Props) {
+export function StoryEditor({ img, onFraming, cat, branch, text, onText, spot, onSpot, typing, onTyping, feed, onFeed, onRetake, onSubmit }: Props) {
   const insets = useSafeAreaInsets();
   // 글 쓰는 칸: 키보드와 같은 프레임에 올라가요 (아이폰 · UI 스레드)
   const kbLift = useKeyboardLiftStyle(24);
@@ -123,13 +120,6 @@ export function StoryEditor({ img, onFraming, cat, branch, text, onText, spot, o
           <PText style={styles.checkT}>라운지 피드에도 올리기</PText>
           <PText style={styles.checkD}>24시간 뒤에도 남아요</PText>
         </Pressable>
-        {pin !== null ? (
-          <Pressable onPress={onPin} accessibilityRole="checkbox" accessibilityState={{ checked: pin }} accessibilityLabel="매니저 고정 · 사라지지 않고 맨 앞에 보여요" style={styles.check}>
-            <CheckBox on={pin} />
-            <PText style={styles.checkT}>매니저 고정</PText>
-            <PText style={styles.checkD}>사라지지 않고 맨 앞에 보여요</PText>
-          </Pressable>
-        ) : null}
         <LgButton label="스토리 올리기" wide height={52} fontSize={15.5} onPress={onSubmit} style={styles.go} />
       </View>
 

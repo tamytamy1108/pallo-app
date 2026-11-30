@@ -5,7 +5,7 @@
 
 | 파일 | 내용 |
 |---|---|
-| [`openapi.yaml`](openapi.yaml) | API 324개: 요청 · 응답 모양, 쓰는 화면, 규칙 · 누가 부를 수 있나(역할) |
+| [`openapi.yaml`](openapi.yaml) | API 344개: 요청 · 응답 모양, 쓰는 화면, 규칙 · 누가 부를 수 있나(역할) |
 | [`screens.md`](screens.md) | 화면 66개마다 무슨 API를 부르는지 · 지금 가짜 데이터가 어디 있는지 · 열린 질문 |
 | [`index.html`](index.html) | Swagger UI로 보기 |
 
@@ -21,17 +21,17 @@ cd docs/api && npx -y http-server -p 8090 .
 
 | 값 | 개수 | 뜻 |
 |---|---:|---|
-| `existing` | 120 | 이미 있는 API를 그대로 써요. `x-backend` 에 컨트롤러 · DTO 이름. 앱이 이 모양에 맞춰요 |
-| `change` | 44 | 있는 API에 필드 · 동작을 더해야 해요. **`x-gap` 에 적은 것만** 고치면 돼요 |
-| `new` | 160 | 아직 없어요. 경로 · 모양은 제안이라 바꿔도 돼요 (바꾸면 이 문서를 같이 고쳐 주세요) |
+| `existing` | 160 | 이미 있는 API를 그대로 써요. `x-backend` 에 컨트롤러 · DTO 이름. 앱이 이 모양에 맞춰요 |
+| `change` | 42 | 있는 API에 필드 · 동작을 더해야 해요. **`x-gap` 에 적은 것만** 고치면 돼요 |
+| `new` | 142 | 아직 없어요. 경로 · 모양은 제안이라 바꿔도 돼요 (바꾸면 이 문서를 같이 고쳐 주세요) |
 
-`existing` · `change` 164개는 백엔드 실제 경로(`@*Mapping`)와 하나씩 대조했어요 (모두 있음). `x-backend` 에 `/app/api/v2` 가 적힌 것(85개)이 새 앱 경로에 이미 있는 것이에요.
+`existing` · `change` 202개는 백엔드 실제 경로(`@*Mapping`)와 하나씩 대조했어요 (모두 있음). `x-backend` 에 `/app/api/v2` 가 적힌 것(125개)이 새 앱 경로에 이미 있는 것이에요.
 각 API에 붙은 다른 표시: `x-screens`(쓰는 화면 파일) · `x-app-code`(지금 가짜 데이터 위치) · `x-inventory`(예전 목록 `docs/appendix/api-inventory.md` 번호, `docs/frontend/api-additions.md` A번호).
 
 묶음별 개수는 [`screens.md` 맨 위 표](screens.md#한눈에)에 있어요. 큰 덩어리로 보면:
-- **v2 에 있음 (2026-11)**: 카카오 로그인(SDK 토큰 · authCode) · 토큰 갱신 · `/me` · 가입 단계(`GET · POST /onboarding`) · 지점 선택지 · 고른 지점 안내(공개) · 체험 시간표 · 체험 상담 신청 · 지점 연동 요청 · 진행 상황 요약 · 지점 안내 · 마이 집계 · 푸시 토큰 · 공지(고정) · 시작 팝업 · FAQ · 1:1 문의 · 에셋 카탈로그 · 이벤트 제안(보내기 · 내 제안 · 취소 · 목록에서 지우기 · 분류 · 승인 · 반려 알림) · 이벤트 목록 · 상세(다가오는 것만 · 신청은 아직) · 신고하기 · 신고 사유 · 이미지 업로드 · 프로 노트 목록 · 지점 시트 가까운 순(lat · lng) · 알림함(목록 · 안 읽은 수 · 읽음 · 모두 읽음) · 내 캐릭터(GET · PUT /me/avatar) · 꾸미기 카탈로그(배경 · 효과 · 아이템) · 라운지 커뮤니티 · 내 활동 목록 · 연기 신청 · 라운지 챌린지 탭(분류 칩 · BFF) · 챌린지 참여 · 찜 · 남의 프로필 시트 · 챌린지 상세 BFF · 인증 피드 · 오늘 인증 · 순위 · 라운지 번개 · 동아리 탭(BFF · 동아리 목록) · 번개 상세 · 참여 신청 · 승인 · 거절 · 모집 닫기 · 동아리 상세 · 이벤트 제안 고치기 · 다시 제안 (2026-11-28)
+- **v2 에 있음 (2026-11)**: 카카오 로그인(SDK 토큰 · authCode) · 토큰 갱신 · `/me` · 가입 단계(`GET · POST /onboarding`) · 지점 선택지 · 고른 지점 안내(공개) · 체험 시간표 · 체험 상담 신청 · 지점 연동 요청 · 진행 상황 요약 · 지점 안내 · 마이 집계 · 푸시 토큰 · 공지(고정) · 시작 팝업 · FAQ · 1:1 문의 · 에셋 카탈로그 · 이벤트 제안(보내기 · 내 제안 · 취소 · 목록에서 지우기 · 분류 · 승인 · 반려 알림) · 이벤트 목록 · 상세(다가오는 것만 · 신청은 아직) · 신고하기 · 신고 사유 · 이미지 업로드 · 프로 노트 목록 · 지점 시트 가까운 순(lat · lng) · 알림함(목록 · 안 읽은 수 · 읽음 · 모두 읽음) · 내 캐릭터(GET · PUT /me/avatar) · 꾸미기 카탈로그(배경 · 효과 · 아이템) · 라운지 커뮤니티 · 내 활동 목록 · 연기 신청 · 라운지 챌린지 탭(분류 칩 · BFF) · 챌린지 참여 · 찜 · 남의 프로필 시트 · 챌린지 상세 BFF · 인증 피드 · 오늘 인증 · 순위 · 라운지 번개 · 동아리 탭(BFF · 동아리 목록) · 번개 상세 · 참여 신청 · 승인 · 거절 · 모집 닫기 · 동아리 상세 · 이벤트 제안 고치기 · 다시 제안 (2026-11-28) · 연기 · 팀 변경 · 지점 이동 신청서(BFF) · 신청 · 지난 신청 · 취소(`/me/change-requests`) · 이용권(`/me/pass` · 사용 내역) · 회원 탈퇴(`DELETE /me`) · 팔로우 · 팔로잉/팔로워 목록 · 찜(동아리 · 번개 · 이벤트 `PUT · DELETE …/save`) · 라운지 저장함(`/me/saved-posts`) · 표현 빼기 · 되돌리기 · 라운지 글쓰기 · 번개 열기 · 동아리 만들기(분류 · 지점 · 계획) · 내 만들기 신청 고치기 · 다시 요청 · 취소 · 이벤트 참여 신청 · 취소 · 인사 · 함께하는 멤버 · 지난 이벤트 · 이벤트 지점 · 분류 거르기 · 내가 한 신고 · 받은 제재(`/me/sanctions`) · 버그 보고(1:1 문의 kind) (2026-11-30)
 - **거의 있음 (v1)**: 로그인 · `/me` · 출석(`/study`) · 커뮤니티 글 · 번개(`/hangouts`) · 동아리(`/clubs`) · 챌린지 개설 · 상세 · 인증(`/challenges`) · 수강 변경 · 연기 · 지점 이동
-- **전부 새로**: 첫 화면 · 가입 마무리 · 닉네임 확인 · 사용 가이드, 학습 콘텐츠 · 진도 · 보상, 음성 · AI, 스토리, 여행 · 해외살이, 이벤트 신청 · 지난 이벤트 · 찜 · 후기 (목록 · 상세 기본 · 제안은 있음), 캐릭터 · 상점, 랭킹 · 배지, 차단, 공지
+- **전부 새로**: 첫 화면 · 가입 마무리 · 닉네임 확인 · 사용 가이드, 학습 콘텐츠 · 진도 · 보상, 음성 · AI, 스토리, 여행 · 해외살이, 이벤트 설문 · 유료 입금 · 빈자리 알림 · 후기 (목록 · 상세 · 신청 · 찜 · 제안은 있음), 캐릭터 · 상점, 랭킹 · 배지, 차단, 공지
 
 ## 역할 — 누가 부를 수 있나
 
@@ -54,6 +54,15 @@ cd docs/api && npx -y http-server -p 8090 .
 | 2026-11-27 | `migration-meeting-plan-changed-notify.sql` | `member_notifications.type` 에 `HANGOUT_PLAN_CHANGED` · `CLUB_MEETING_PLAN_CHANGED` | `PUT /hangouts/{id}` · 동아리 모임 수정 — 날짜 · 시간 · 장소가 바뀌면 참여자에게 알림 |
 | 2026-11-27 | `migration-hangout-join-approval.sql` | `hangout_participants.status` 추가(기존 행은 APPROVED) · `member_notifications.type` 에 `HANGOUT_JOIN_REQUESTED` · `HANGOUT_JOIN_APPROVED` · `HANGOUT_JOIN_REJECTED` | 번개 참여 승인제 — `POST /hangouts/{id}/participants` · `/join-requests` |
 | 2026-11-28 | `migration-hangout-reject-guard.sql` | `hangout_participants` 에 `reject_count` · `expires_at` · 상태 `EXPIRED` · 거절 기록 표 `hangout_join_rejections` · 알림 `HANGOUT_JOIN_EXPIRED` | 번개 거절 사유 필수 · 신청 자동 만료 · 재신청 1번 · app-hub 호스트 거절 현황 |
+| 2026-11-30 | `migration-app-v2-follows.sql` | 팔로우 표 `mobile_user_follows` | `PUT · DELETE /members/{code}/follow` · 팔로잉/팔로워 목록 · 프로필 · 마이 follow 숫자 |
+| 2026-11-30 | `migration-meet-saves.sql` | 찜 표 `meet_saves` (CLUB · HANGOUT · EVENT) | `PUT · DELETE /clubs · /hangouts · /events/{id}/save` · `GET /me/meets` SAVED |
+| 2026-11-30 | `migration-club-plan-fields.sql` | `clubs` 에 요일 · 시작/끝 시각 · 시작일 · `join_scope` · 채팅방 공지 · 카드 · 동아리 사진 표 | `POST /clubs` · `/me/club-applications` · `GET /clubs/{id}` |
+| 2026-11-30 | `migration-hangout-open-details.sql` | `hangouts` 에 끝 시각 · 상세 주소 · 카드 · 번개 사진 표 `hangout_photos` | `POST /hangouts` · `GET /hangouts/{id}` |
+| 2026-11-30 | `migration-mobile-user-withdrawal.sql` | `mobile_users.withdrawn_at` | `DELETE /me` |
+| 2026-11-30 | `migration-report-processing-sanctions.sql` | `user_reports` 처리 칸(resolved_at · close_memo) · 제재 표 `applied_sanctions` | `GET /me/reports` · `GET /me/sanctions` · app-hub 신고 처리 |
+| 2026-11-30 | `migration-bug-report-check-comments.sql` | `faq_user_inquiries.kind` (INQUIRY · BUG_REPORT) · 확인 칸 · 댓글 표 | 1:1 문의 `kind` · 버그 보고 답변 알림 |
+
+이벤트 참여 신청 표(`event_applications`)는 따로 마이그레이션 파일이 없고 `schema.sql` 에만 있어요 — 배포 전에 같이 만들어 주세요.
 
 enum `MODIFY` 는 `schema.sql` 기준 전체 값 목록이에요. 그사이 다른 작업이 값을 늘렸으면 `SHOW CREATE TABLE` 로 확인해 같이 넣어 주세요.
 
@@ -88,6 +97,8 @@ enum `MODIFY` 는 `schema.sql` 기준 전체 값 목록이에요. 그사이 다�
 19. **결제 내역 · 앱 버전 화면 없앰 (2026-11-30)**: 앱에서 결제하지 않아 결제 내역 화면 · 앱 버전 화면을 지웠어요. `GET /me/payments` · `POST /me/payments/{id}/receipt-email` · `GET /app-version` 은 출시 뒤 다시 열 때 쓰는 제안으로만 남겼어요 (개수에 그대로 셈) — 아예 문서에서 뺄지
 20. **설정 약관 (2026-11-30)**: 앱 설정 › 약관 · 개인정보 처리방침이 `GET /onboarding` consents(현행 시행본)를 써서 `GET /public/api/v1/consents` · `/consents/{code}` · `/consents/{code}/versions` 를 지금 부르는 곳이 없어요 (개수에 그대로 셈). 가입을 마친 회원에게도 `GET /onboarding` 이 consents 를 늘 내려줄지 · 공개 약관 API 로 옮길지, 이전 버전 보기를 다시 열지
 21. **라운지 번개 · 동아리 v2 (2026-11-28)**: 앱 번개 · 동아리 탭이 `GET /meet-lounge` · `GET /clubs/lounge` 로 바뀌어 예전 제안 `GET /lounge/map`(번개 · 동아리 지도 숫자) · `GET /hangouts?region=&date=` · `GET /clubs?category=&sort=` 의 라운지 쪽 쓰임이 없어졌어요 (개수에 그대로 셈 — 커뮤니티 지도에서 아직 `/lounge/map` 을 쓰는지 확인해서 뺄지). 지역 값은 한글 7곳 → 코드 18곳(`LoungeRegion` SEOUL …)으로 바꿨어요. `GET /clubs/lounge` 는 `page`(1부터) → `{rows, totalCount}` 라 새 목록 약속(cursor)과 달라요. 번개 모집 닫기는 `POST /hangouts/{id}/recruit/close`(되돌리기 없음)로 정해져 예전 `DELETE /hangouts/{id}/close` 는 뺐어요
+
+22. **직원 역할 없앰 · 찜 · 이벤트 신청 (2026-11-30)**: 앱에서 직원(프로 · 매니저) 역할을 지워 일반 · 멤버십 유저만 남았어요 (지점 현황 화면 `app/branch/today.tsx` · 참여한 세션 시트 · 이벤트 바로 열기 없어짐). 그래서 '프로 · 직원' 태그 14개 · `GET /manager/branch/today` · `GET /me/pro-sessions` · `POST /events`(바로 열기) · `x-roles` · `x-demo-blocked` 표시는 지금 부르는 곳이 없어요 (개수에 그대로 셈) — 문서에서 뺄지, 직원 앱을 따로 둘지. 찜은 토글(`POST …/bookmark`) 대신 `PUT · DELETE …/save` 로 정해졌어요. 이벤트 신청은 본문 없이 바로 참여라 설문 · 유료 입금 대기 · 빈자리 알림을 어떻게 붙일지, 인사 지우기를 `DELETE` 로 따로 둘지(지금은 빈 값 PUT). 이용권 사용 내역 · 팔로우 목록은 `cursor · limit → {items, nextCursor}`, 신고 · 제재 · 지난 이벤트 · 저장함은 `page → {rows, totalCount}` 라 새 목록 약속(cursor · size → rows)과 달라요 (11번과 같이 정하기)
 
 ## 앱 쪽에서 맞출 것 (프론트 할 일 — 참고)
 

@@ -4,6 +4,8 @@
  * 활성 멤버십이 있는 회원은 지점 · 공개범위와 상관없이 모든 글을 봐요. 하트 · 스크랩 · 댓글 · 댓글 하트도 같은 기준이에요
  * (멤버십이 끝났거나 없으면 403). 지점 거르기를 주면 그 지점 글 + 지점 없는 글만 와요.
  */
+import { Platform } from 'react-native';
+
 import type { PhotoFraming } from '@/lib/photo-framing';
 
 import { http } from './client';
@@ -88,6 +90,27 @@ export type CommunityCommentList = {
   commentCount: number;
 };
 
+/** 글쓰기 본문 (POST /community/posts) — 사진은 먼저 올려 받은 path 로 */
+export type CommunityPostWriteBody = {
+  topic: CommunityTopic;
+  body: string;
+  /** 업로드 API 가 준 path (올린 순서, 0번이 첫 장) — 10장까지 */
+  imageUrls: string[];
+  /** 사진 틀 비율 가로 / 세로 (0.75 ~ 1.91, 소수 셋째 자리) — 사진이 없으면 null */
+  ratio: number | null;
+  /** 올릴 지점 코드 — GET /community/posts/writable-branches 후보 중 하나 (필수) */
+  branchCode: string;
+};
+
+/** 글을 올릴 수 있는 지점 (내 활성 멤버십 지점) */
+export type WritableBranch = { code: string; name: string };
+
+/**
+ * 가짜 서버만 쓰는 값 — 서버 글에는 없는 칸(장마다 맞춘 확대 · 위치, 이름 줄)이라 기기 안 예시 글에 그대로 붙여요.
+ * 실서버에는 보내지 않아요.
+ */
+export type CommunityPostWriteLocal = { who: string; frames?: PhotoFraming[] };
+
 /** 댓글 한 번에 받는 수 — 글 하나 댓글은 대개 이 안이에요 */
 export const COMMUNITY_COMMENT_PAGE = 50;
 
@@ -103,6 +126,8 @@ export type CommunityMockServer = {
   like: (postId: string) => CommunityReaction;
   scrap: (postId: string) => CommunityReaction;
   comments: (postId: string) => CommunityCommentList;
+  write: (body: CommunityPostWriteBody, local: CommunityPostWriteLocal) => CommunityPost;
+  writableBranches: () => WritableBranch[];
   addComment: (postId: string, content: string, parentId: string | null) => CommunityComment;
   likeComment: (postId: string, commentId: string) => CommunityComment;
   editComment: (postId: string, commentId: string, content: string) => CommunityComment;
@@ -114,6 +139,10 @@ const empty: CommunityMockServer = {
   like: () => ({ on: false, count: 0 }),
   scrap: () => ({ on: false, count: 0 }),
   comments: () => ({ rows: [], totalCount: 0, commentCount: 0 }),
+  write: () => {
+    throw new Error('가짜 서버가 아직 없어요');
+  },
+  writableBranches: () => [],
   addComment: () => {
     throw new Error('가짜 서버가 아직 없어요');
   },
@@ -160,6 +189,38 @@ export function fetchRecommendedPosts(p: RecommendedParams, { signal }: Opts = {
       size: p.size,
     },
   });
+}
+
+/**
+ * POST /uploads/images/community-post-image — 고른 사진(기기 uri) 한 장을 올리고 서버 path 를 돌려줘요.
+ * 폰은 { uri, name, type } 를 그대로 FormData 에 넣고, 웹은 uri(blob:) 를 Blob 으로 읽어 넣어요.
+ * 가짜 서버는 uri 를 그대로 path 로 돌려줘요(기기 안 글에 바로 보이게).
+ */
+export async function uploadCommunityPostImage(uri: string): Promise<string> {
+  if (apiConfig.useMock) return mock('uploadCommunityPostImage', () => uri);
+  const form = new FormData();
+  if (Platform.OS === 'web') {
+    const blob = await (await fetch(uri)).blob();
+    form.append('file', blob, `post.${blob.type === 'image/png' ? 'png' : 'jpg'}`);
+  } else {
+    const png = uri.toLowerCase().endsWith('.png');
+    // RN FormData 는 파일을 { uri, name, type } 로 받아요 (DOM 타입에는 없는 모양이라 넓혀 넣어요)
+    form.append('file', { uri, name: png ? 'post.png' : 'post.jpg', type: png ? 'image/png' : 'image/jpeg' } as unknown as Blob);
+  }
+  const res = await http.post<{ path: string }>('/uploads/images/community-post-image', form);
+  return res.path;
+}
+
+/** GET /community/posts/writable-branches — 글을 올릴 수 있는 지점 (내 활성 멤버십 지점, 이름순) */
+export function fetchWritableBranches({ signal }: Opts = {}): Promise<WritableBranch[]> {
+  if (apiConfig.useMock) return mock('communityWritableBranches', () => mockServer.writableBranches());
+  return http.get('/community/posts/writable-branches', { signal });
+}
+
+/** POST /community/posts — 글쓰기. 201, 피드 카드와 같은 모양으로 돌려줘요 (활성 멤버십이 없으면 409) */
+export function writeCommunityPost(body: CommunityPostWriteBody, local: CommunityPostWriteLocal): Promise<CommunityPost> {
+  if (apiConfig.useMock) return mock('communityWritePost', () => mockServer.write(body, local));
+  return http.post('/community/posts', body);
 }
 
 /** POST /community/posts/{id}/like — 누를 때마다 켜고 꺼요 */

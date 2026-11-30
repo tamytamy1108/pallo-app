@@ -1,80 +1,277 @@
 /**
- * 연기 · 팀 · 지점 변경 신청 (api-inventory 39 `POST /me/change-requests`).
+ * 연기 · 팀 · 지점 변경 신청 — `POST /app/api/v2/me/change-requests` · `GET /me/change-requests/history` · `PUT /me/change-requests/{id}/cancel?kind=`
+ * (백엔드 MobileChangeRequestV2Controller · ChangeRequestV2CreateRequest · ChangeRequestV2Response).
  * 신청은 바로 바뀌지 않고 운영진 전산으로 넘어가 '대기'로 남아요 — 운영진이 승인 · 반려하면 알림으로 알려 줘요.
- * 가짜 서버는 components/account/store 의 신청 칸에 대기로 넣어요 (내 스터디 카드가 같이 봐요).
+ * 서버는 종류마다 기존 신청 흐름으로 넘겨요: 연기 = 앱 v2 연기 신청 · 팀 변경 / 팀 추가 = 수업 변경 신청 · 지점 이동 = 지점 이동 신청.
+ * 판정(남은 횟수 · 날짜 · 대기 중복)은 서버가 해요 — 막히면 서버 메시지(apiErrorMessage)로 안내해요.
+ *
+ * 가짜 서버는 components/account/store 의 신청 칸에 대기로 넣어요 (내 스터디 카드가 같이 봐요) — 그래서 신청할 때 표시용 글(summary)도 같이 넘겨요.
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { putChangeRequest, submitChangeRequest, type ChangeRequest } from '@/components/account/store';
+import { cancelChangeRequest, submitChangeRequest, useChangeRequest } from '@/components/account/store';
+import { addDays, fmtDay } from '@/data/account';
 
+import type { ChangeCourseOption } from './change-form';
 import { http } from './client';
 import { apiConfig } from './config';
 import { mock } from './mock';
+import { queryKeys } from './queries';
+import { changeFormKeys } from './use-change-form';
 
-export type ChangeRequestBody = Pick<ChangeRequest, 'label' | 'txt' | 'msg' | 'reason'>;
+export type ChangeRequestKind = 'DEFERRAL' | 'COURSE_CHANGE' | 'BRANCH_TRANSFER';
+export type ChangeRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
+export type CourseChangeType = 'SWAP' | 'ADD' | 'REMOVE';
 
-/** 39 POST /me/change-requests → 받은 신청 (status: 'pending') */
-export function requestChange(body: ChangeRequestBody): Promise<ChangeRequest> {
-  if (apiConfig.useMock) return mock('changeRequest', () => submitChangeRequest(body));
-  return http.post<ChangeRequest>('/me/change-requests', body);
+/** 신청 본문 — kind 에 맞는 칸 하나만 (백엔드 ChangeRequestV2CreateRequest) */
+export type ChangeRequestBody =
+  | {
+      kind: 'DEFERRAL';
+      /** 앱 v2 연기 신청 본문 — 날짜는 'YYYY-MM-DD', 복귀일(종료일 + 1)을 보내요 */
+      deferral: {
+        membershipId: number;
+        deferStartDate: string;
+        returnDate: string;
+        /** 신청서 reasons 의 code (DEFERRAL_REASON) */
+        reasonCode: string;
+        reason: string;
+        returnChanges: { fromCourseId: string; toCourseId: string }[];
+      };
+    }
+  | {
+      kind: 'COURSE_CHANGE';
+      /** 수업 변경 신청 본문 — 팀 변경 = SWAP(뺄 1 · 더할 1) · 팀 추가 = ADD(더할 것만) */
+      courseChange: { type: CourseChangeType; effectiveDate: string; removeCourseIds: string[]; addCourseIds: string[]; reason?: string | null };
+    }
+  | {
+      kind: 'BRANCH_TRANSFER';
+      /** 옮겨 갈 지점(신청서 branches 의 code) · 이동일 — 보내는 지점은 서버가 정해요 */
+      branchTransfer: { targetBranchCode: string; effectiveDate: string };
+    };
+
+/** 서버 신청 한 건 (백엔드 ChangeRequestV2Response) — 그 종류에 없는 칸은 null · 빈 목록 */
+export type ChangeRequestItem = {
+  id: string;
+  kind: ChangeRequestKind;
+  status: ChangeRequestStatus;
+  requestedAt: string;
+  decidedAt: string | null;
+  membershipName: string;
+  /** 연기 시작일 · 수업 변경 적용일 · 지점 이동일 'YYYY-MM-DD' */
+  startDate: string;
+  /** 연기 복귀일 */
+  returnDate: string | null;
+  reasonLabel: string | null;
+  reason: string | null;
+  courseChangeType: CourseChangeType | null;
+  /** 수업 변경 = 빼는 수업 · 연기 = 돌아올 때 옮기는 지금 수업 (to 와 같은 순서) */
+  from: ChangeCourseOption[];
+  to: ChangeCourseOption[];
+  sourceBranchName: string | null;
+  targetBranchName: string | null;
+  rejectionReason: string | null;
+};
+
+/** 표시용 글 — 가짜 서버가 내 스터디 카드에 그대로 남겨요 (진짜 서버는 안 보내요) */
+export type ChangeRequestSummary = { label: string; txt: string; reason?: string };
+
+export const changeRequestKeys = {
+  history: ['me', 'change-requests', 'history'] as const,
+};
+
+/** POST /me/change-requests → 받은 신청 (PENDING) */
+export function requestChange(body: ChangeRequestBody, summary: ChangeRequestSummary): Promise<unknown> {
+  if (apiConfig.useMock) return mock('changeRequest', () => submitChangeRequest({ ...summary, msg: '' }));
+  return http.post<ChangeRequestItem>('/me/change-requests', body);
 }
 
-/** 신청 보내기 훅 (신청 확인 화면) */
+/** PUT /me/change-requests/{id}/cancel?kind= — 대기 중인 내 신청 취소 */
+export function cancelChange(id: string, kind: ChangeRequestKind): Promise<unknown> {
+  if (apiConfig.useMock) return mock('changeRequestCancel', () => cancelChangeRequest());
+  return http.put<ChangeRequestItem>(`/me/change-requests/${encodeURIComponent(id)}/cancel?kind=${kind}`);
+}
+
+/** 신청 · 취소 뒤에 다시 받을 것: 신청서(남은 횟수) · 마이(내 스터디) · 신청 목록 */
+function useInvalidateChange() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: changeFormKeys.form }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
+      queryClient.invalidateQueries({ queryKey: changeRequestKeys.history }),
+    ]);
+}
+
+/** 신청 보내기 훅 (신청 확인 화면) — 실패는 호출한 화면이 서버 메시지로 안내해요 */
 export function useRequestChange() {
-  return useMutation({ mutationFn: requestChange, onSuccess: (saved) => putChangeRequest(saved) });
+  const invalidate = useInvalidateChange();
+  return useMutation({
+    mutationFn: ({ body, summary }: { body: ChangeRequestBody; summary: ChangeRequestSummary }) => requestChange(body, summary),
+    onSuccess: invalidate,
+  });
 }
 
-// ---------- 지난 신청 (내 스터디 › 전체 보기) ----------
+/** 대기 중인 신청 취소 훅 (내 스터디 카드) */
+export function useCancelChange() {
+  const invalidate = useInvalidateChange();
+  return useMutation({
+    mutationFn: ({ id, kind }: { id: string; kind: ChangeRequestKind }) => cancelChange(id, kind),
+    onSuccess: invalidate,
+  });
+}
 
-/** 지난 신청 하나 — txt 는 신청 글 그대로 (RequestSummary 가 읽어요) */
+// ---------- 신청 목록 (내 스터디 카드 '확인 중' · 내 스터디 › 지난 신청) ----------
+
+/** 신청 하나 (화면 모양) — txt 는 RequestSummary 가 읽는 신청 글 */
 export type ChangeHistoryItem = {
   id: string;
-  /** '연기' · '팀 변경' · '지점 이동' · '팀 추가' */
+  kind: ChangeRequestKind;
+  /** '연기' · '연기 · 팀 변경' · '팀 변경' · '팀 추가' · '팀 빼기' · '지점 이동' */
   label: string;
   txt: string;
   /** 신청한 날 'YYYY-MM-DD' */
   requestedAt: string;
-  status: 'approved' | 'rejected' | 'canceled';
+  status: 'pending' | 'approved' | 'rejected' | 'canceled';
   /** 반려 사유 (운영진이 남긴 말) */
   reason?: string;
 };
 
-/**
- * (제안 · 새 API) GET /me/change-requests/history — 연기 · 팀 변경 · 지점 이동 지난 신청을 최근 순으로.
- * 지금 서버엔 대기 중인 1건(GET /me/course-change 의 pending*)만 있어요. 확인 중인 신청은 내 스터디 카드가 따로 보여요.
- * 가짜 서버: 아래 예시 3건.
- */
-export function fetchChangeHistory(): Promise<ChangeHistoryItem[]> {
-  if (apiConfig.useMock) return mock('changeHistory', () => SAMPLE_HISTORY);
-  return http.get<ChangeHistoryItem[]>('/me/change-requests/history');
+/** 기기 날짜 → 서버 날짜 'YYYY-MM-DD' (신청 본문) */
+export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** 'YYYY-MM-DD' → 그날 0시 (기기 시간대) */
+const toDate = (s: string) => {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+/** ISO 시각 → 기기 날짜 'YYYY-MM-DD' */
+const dayOf = (iso: string) => isoDay(new Date(iso));
+const titles = (cs: ChangeCourseOption[]) => cs.map((c) => c.title).join(' · ');
+const COURSE_LABEL: Record<CourseChangeType, string> = { SWAP: '팀 변경', ADD: '팀 추가', REMOVE: '팀 빼기' };
+
+/** 서버 신청 → 화면 신청 글 (신청 화면이 만드는 글과 같은 모양 · RequestSummary 가 줄을 나눠 보여요) */
+export function toHistoryItem(r: ChangeRequestItem): ChangeHistoryItem {
+  const st = toDate(r.startDate);
+  let label: string;
+  let txt: string;
+  if (r.kind === 'DEFERRAL') {
+    const rt = r.returnDate ? toDate(r.returnDate) : st;
+    const days = Math.round((rt.getTime() - st.getTime()) / 864e5);
+    const moves = r.from.map((c, i) => `${c.title} → ${r.to[i]?.title ?? ''}`).join(' · ');
+    label = r.from.length ? '연기 · 팀 변경' : '연기';
+    txt = `${days}일 연기 · ${fmtDay(st)}~${fmtDay(addDays(rt, -1))} · ${fmtDay(rt)} 복귀${moves ? ` · 복귀 후 ${moves}` : ''}`;
+  } else if (r.kind === 'COURSE_CHANGE') {
+    const type = r.courseChangeType ?? 'SWAP';
+    label = COURSE_LABEL[type];
+    txt =
+      type === 'SWAP'
+        ? `${titles(r.from)} → ${titles(r.to)}\n${fmtDay(st)}부터 뉴 팀`
+        : type === 'ADD'
+          ? `${fmtDay(st)}부터 ${titles(r.to)} 수업을 더해요`
+          : `${fmtDay(st)}부터 ${titles(r.from)} 수업을 빼요`;
+  } else {
+    label = '지점 이동';
+    txt = `${fmtDay(st)}부터 ${r.targetBranchName ?? ''}${r.sourceBranchName ? ` · ${r.sourceBranchName}에서 옮겨요` : ''}`;
+  }
+  return {
+    id: r.id,
+    kind: r.kind,
+    label,
+    txt,
+    requestedAt: dayOf(r.requestedAt),
+    status: r.status.toLowerCase() as ChangeHistoryItem['status'],
+    reason: r.rejectionReason ?? undefined,
+  };
 }
 
+/** GET /me/change-requests/history — 연기 · 팀 변경 · 지점 이동 신청 전부(대기 포함) 최근 순. 가짜 서버: 아래 예시 3건 */
+export function fetchChangeRequests(): Promise<ChangeRequestItem[]> {
+  if (apiConfig.useMock) return mock('changeHistory', () => SAMPLE_HISTORY);
+  return http.get<ChangeRequestItem[]>('/me/change-requests/history');
+}
+
+/** 지난 신청 (승인 · 반려 · 취소) — 확인 중인 신청은 내 스터디 카드가 따로 보여요 */
 export function useChangeHistory() {
-  return useQuery({ queryKey: ['me', 'change-requests', 'history'] as const, queryFn: fetchChangeHistory });
+  return useQuery({
+    queryKey: changeRequestKeys.history,
+    queryFn: fetchChangeRequests,
+    select: (rows) => rows.map(toHistoryItem).filter((h) => h.status !== 'pending'),
+  });
+}
+
+/**
+ * 확인 중인 신청 (가장 최근 대기 1건) — 내 스터디 카드 '○○ 신청 · 운영진 확인 중' + [신청 취소].
+ * 가짜 서버는 기기 신청 칸(store), 진짜 서버는 신청 목록의 대기 건이에요.
+ */
+export function usePendingChange(): ChangeHistoryItem | null {
+  const saved = useChangeRequest();
+  const q = useQuery({
+    queryKey: changeRequestKeys.history,
+    queryFn: fetchChangeRequests,
+    enabled: !apiConfig.useMock,
+    select: (rows) => rows.map(toHistoryItem).find((h) => h.status === 'pending') ?? null,
+  });
+  if (apiConfig.useMock) {
+    return saved?.status === 'pending' ? { id: 'local', kind: 'DEFERRAL', label: saved.label, txt: saved.txt, requestedAt: '', status: 'pending' } : null;
+  }
+  return q.data ?? null;
 }
 
 /** 예시 (목업) — 신청 글 모양은 me/change 가 만드는 것과 같아요 */
-const SAMPLE_HISTORY: ChangeHistoryItem[] = [
+const course = (title: string, branchName = '하남점'): ChangeCourseOption => ({ courseId: title, title, languageLabel: '영어', days: [], time: '', branchCode: branchName, branchName });
+const SAMPLE_HISTORY: ChangeRequestItem[] = [
   {
     id: 'h3',
-    label: '연기',
-    txt: '영어 화목 7시 30분 · 영어 월수 9시\n14일 연기 · 10/5(월)~10/18(일) · 10/19(월) 복귀',
-    requestedAt: '2026-09-18',
-    status: 'approved',
+    kind: 'DEFERRAL',
+    status: 'APPROVED',
+    requestedAt: '2026-09-18T01:00:00Z',
+    decidedAt: null,
+    membershipName: '6개월권',
+    startDate: '2026-10-05',
+    returnDate: '2026-10-19',
+    reasonLabel: '출장',
+    reason: '해외 출장이 잡혔어요',
+    courseChangeType: null,
+    from: [],
+    to: [],
+    sourceBranchName: '하남점',
+    targetBranchName: null,
+    rejectionReason: null,
   },
   {
     id: 'h2',
-    label: '지점 이동',
-    txt: '일본어 토 오전 11시 → 일본어 토 오후 2시\n8/30(일)까지 지금 팀 · 9/5(토)부터 강남점',
-    requestedAt: '2026-08-12',
-    status: 'rejected',
-    reason: '강남점 일본어 토요일 팀 자리가 다 찼어요. 다른 시간으로 다시 신청해 주세요.',
+    kind: 'BRANCH_TRANSFER',
+    status: 'REJECTED',
+    requestedAt: '2026-08-12T01:00:00Z',
+    decidedAt: null,
+    membershipName: '6개월권',
+    startDate: '2026-09-05',
+    returnDate: null,
+    reasonLabel: null,
+    reason: null,
+    courseChangeType: null,
+    from: [],
+    to: [],
+    sourceBranchName: '하남점',
+    targetBranchName: '강남점',
+    rejectionReason: '강남점 일본어 토요일 팀 자리가 다 찼어요. 다른 시간으로 다시 신청해 주세요.',
   },
   {
     id: 'h1',
-    label: '팀 변경',
-    txt: '영어 월수 7시 30분 → 영어 월수 9시\n7/26(일)까지 지금 팀 · 7/27(월)부터 뉴 팀',
-    requestedAt: '2026-07-10',
-    status: 'approved',
+    kind: 'COURSE_CHANGE',
+    status: 'APPROVED',
+    requestedAt: '2026-07-10T01:00:00Z',
+    decidedAt: null,
+    membershipName: '6개월권',
+    startDate: '2026-07-27',
+    returnDate: null,
+    reasonLabel: null,
+    reason: null,
+    courseChangeType: 'SWAP',
+    from: [course('영어 월수 7시 30분')],
+    to: [course('영어 월수 9시')],
+    sourceBranchName: '하남점',
+    targetBranchName: null,
+    rejectionReason: null,
   },
 ];

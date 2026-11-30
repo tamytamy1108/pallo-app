@@ -6,7 +6,7 @@ import { fresh } from '../../my/_state';
 
 /**
  * 이용권 · 남은 세션 (/me/pass) — 회원만. 비회원은 '지점 회원이 되면 열려요' 잠김.
- * 이용권 · 사용 내역은 가짜 데이터(data/account getMembership · PASS_LOG) 고정이라 '이용권 없음' 모양은 만들 수 없다.
+ * 이용권 · 사용 내역은 가짜 서버(api/pass.ts — data/account getMembership · PASS_LOG)로 그린다. '이용권 없음'은 GET /me/pass 응답을 미리 채워 본다.
  */
 const meta = {
   title: 'Pages/Me/Pass',
@@ -25,6 +25,11 @@ export const MoreLog: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByText(/더 보기/));
   },
+};
+/** 이용 중인 이용권이 없음 (GET /me/pass → membership: null) — 빈 상태 */
+export const NoPass: Story = {
+  globals: { userKind: 'member' },
+  parameters: { queries: [[['me', 'pass'], { membership: null }]] },
 };
 export const Guest: Story = { globals: { userKind: 'guest' } };
 export const Pending: Story = { globals: { userKind: 'pending' } };

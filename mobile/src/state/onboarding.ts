@@ -111,7 +111,6 @@ export function finishOnboarding() {
     ...(s.branch ? { branch: s.branch } : {}),
     ...(lang ? { lang } : {}),
     // 회원 · 비회원은 서버 /me 의 회원 등급으로, 연동 대기 · 체험 예약은 서버 요약으로 봐요 (POST /onboarding 이 이미 만들어 뒀어요)
-    role: 'guest',
   });
   // 캐릭터 고르기에서 고른 몸 색이 홈 · 마이의 내 팔로로가 돼요
   setAvatarBody(s.color);

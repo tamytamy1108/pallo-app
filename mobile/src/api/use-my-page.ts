@@ -1,7 +1,7 @@
 /**
  * 마이 탭 집계 (GET /me/mypage) 를 화면 부품 모양으로 바꿔 줘요 — 랭킹 시상대는 RankRow(얼굴 바탕색 포함), 배지는 Badge(서버 그림 · api/use-badges toBadge).
  * 마이 탭은 탭이라 계속 켜져 있어서, 탭으로 돌아올 때 받아 둔 값이 오래됐으면(30초) 다시 받아요.
- * 칸(proStats · proNote · myClasses · study · badges)은 null 이면 화면이 그리지 않아요 (api/my-page.ts).
+ * 칸(proNote · study · badges)은 null 이면 화면이 그리지 않아요 (api/my-page.ts). 프로 칸(proStats · myClasses)은 그리지 않아요 (앱엔 프로가 없어요).
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
@@ -11,7 +11,7 @@ import { useNoteState } from '@/components/account/store';
 import { useChallengeState } from '@/data/challenge';
 import { RANK_COLORS, type Badge, type RankRow } from '@/data/my';
 import { isMember } from '@/state/access';
-import { isProLike, useMe } from '@/state/me';
+import { useMe } from '@/state/me';
 
 import { apiConfig } from './config';
 import type { MyPage } from './my-page';
@@ -58,7 +58,6 @@ function useMockDeviceRefetch() {
   const following = useMe((s) => s.following);
   const sparks = useMe((s) => s.sparks);
   const member = useMe(isMember);
-  const pro = useMe((s) => isProLike(s.role));
   const noteRead = useNoteState().read;
   const savedChallenges = useChallengeState().saved;
   const first = useRef(true);
@@ -68,5 +67,5 @@ function useMockDeviceRefetch() {
       return;
     }
     if (apiConfig.useMock) void queryClient.invalidateQueries({ queryKey: queryKeys.myPage });
-  }, [queryClient, following, sparks, member, pro, noteRead, savedChallenges]);
+  }, [queryClient, following, sparks, member, noteRead, savedChallenges]);
 }

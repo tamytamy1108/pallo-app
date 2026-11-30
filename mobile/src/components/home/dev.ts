@@ -32,15 +32,15 @@ const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter', 'xmas'];
 export function applyDevMe({ link, name, trial, follow }: { link?: string; name?: string; trial?: string; follow?: string }) {
   if (Platform.OS !== 'web' || !__DEV__) return;
   // 연동되기 전은 모두 비회원 권한 (state/access)
-  if (link === 'linked') updateMe({ memberAccessLevel: 'ACTIVE_MEMBER', role: 'member' });
-  if (link === 'pending' || link === 'rejected' || link === 'none') updateMe({ memberAccessLevel: 'UNREGISTERED', role: 'guest' });
+  if (link === 'linked') updateMe({ memberAccessLevel: 'ACTIVE_MEMBER' });
+  if (link === 'pending' || link === 'rejected' || link === 'none') updateMe({ memberAccessLevel: 'UNREGISTERED' });
   // 가짜 서버에도 한 건 (이미 있으면 그대로 — 홈 · 마이에 다시 들어와도 쌓이지 않게)
   const rows = getMockLinkRequests();
   if (link === 'pending' && !rows.some((r) => r.status === 'PENDING')) mockAddPendingLinkRequest(DEV_BRANCH, DEV_BRANCH, '', '');
   if (link === 'rejected' && !rows.some((r) => r.status === 'REJECTED')) mockRejectLinkRequest(DEV_BRANCH, REJECT_NOTE_MOCK);
   if (trial) {
     const ahead = trial === 'today' ? 0 : trial === 'past' ? -2 : 3;
-    updateMe({ role: 'guest', memberAccessLevel: 'UNREGISTERED' });
+    updateMe({ memberAccessLevel: 'UNREGISTERED' });
     if (getMockTrialApplications().length === 0)
       mockAddTrialApplication({ branchCode: DEV_BRANCH, branchName: DEV_BRANCH, languageCode: 'en', languageLabel: '영어', date: dayKey(ahead), time: '19:30', realName: '', phone: '', note: null });
   }
@@ -73,7 +73,7 @@ export function applyDevParams({ now, season: s }: { now?: string; season?: stri
 export function applyDevAdmin(admin?: string) {
   if (Platform.OS !== 'web' || !__DEV__) return;
   if (admin !== 'link' && admin !== 'reject') return;
-  updateMe({ memberAccessLevel: 'UNREGISTERED', role: 'guest' });
+  updateMe({ memberAccessLevel: 'UNREGISTERED' });
   if (!getMockLinkRequests().some((r) => r.status === 'PENDING')) mockAddPendingLinkRequest(DEV_BRANCH, DEV_BRANCH, '', '');
   void queryClient.invalidateQueries({ queryKey: queryKeys.me });
   simulateBranchResult(admin === 'link' ? 'linked' : 'rejected');

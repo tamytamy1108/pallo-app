@@ -7,7 +7,6 @@
  * `/auth/*` 경로는 401 이 와도 갱신하지 않아요 (자격 증명이 틀렸다는 뜻이라).
  */
 import { CODE_LENGTH, CODE_SECONDS, type LoginProvider } from '@/data/auth';
-import { updateMe } from '@/state/me';
 
 import { http } from './client';
 import { apiConfig } from './config';
@@ -27,7 +26,6 @@ const keepTokens = (res: LoginResponse) => tokenStorage.set({ accessToken: res.a
 /** 가짜 서버 로그인: 로그인하면 회원 */
 const mockLogin = (tag: string) =>
   mock('login', () => {
-    updateMe({ role: 'member' });
     return { accessToken: `mock-${tag}`, refreshToken: 'mock-refresh' };
   });
 
@@ -92,7 +90,6 @@ export async function verifyPhoneCode(phone: string, code: string): Promise<Logi
   const res = apiConfig.useMock
     ? await mock('phoneVerify', () => {
         if (!new RegExp(`^\\d{${CODE_LENGTH}}$`).test(code)) throw new ApiError({ kind: 'client', status: 400, code: 'invalid_code', message: '인증번호를 확인해 주세요' });
-        updateMe({ role: 'member' });
         return { accessToken: 'mock-phone', refreshToken: 'mock-refresh' };
       })
     : await http.post<LoginResponse>('/auth/phone/verify', { phone, code });
@@ -139,7 +136,6 @@ export async function signUpWithEmail(input: SignupInput): Promise<LoginResponse
     ? await mock('signup', () => {
         // 가짜 서버: 이 주소는 이미 가입한 이메일로 봐요 (409 화면 확인용)
         if (input.email.toLowerCase() === 'taken@pallo.app') throw new ApiError({ kind: 'client', status: 409, code: 'duplicate', message: '이미 가입한 이메일이에요' });
-        updateMe({ role: 'member' });
         return { accessToken: 'mock-email', refreshToken: 'mock-refresh' };
       })
     : await http.post<LoginResponse>('/auth/signup', input);

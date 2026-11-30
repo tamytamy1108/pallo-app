@@ -15,6 +15,7 @@ import { Font } from '@/constants/fonts';
 import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
 import { apiErrorMessage } from '@/api/errors';
+import { useFollowMutation } from '@/api/use-follows';
 import { useMemberProfile, type MemberProfileView } from '@/api/use-member-profile';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { AccountPage } from '@/components/account/parts';
@@ -93,8 +94,10 @@ function H2({ title, right, big }: { title: string; right?: ReactNode; big?: boo
  * 라운지 · 랭킹에서 얼굴을 누르면 열려요 (/me/profile/[회원 code]).
  *
  * 서버(GET /members/{code}/profile)에서 받는 것: 캐릭터 · 이름 · 지점 · 가입 연도 · 한 줄 소개 · 언어 · 팔로잉 · 팔로워 수 · 참여 중 ·
- * 학습 현황 · 포인트 달리기(상대 쪽) · 받은 배지. 도메인이 없는 값은 서버가 기본값(0 · 빈 목록)으로 줘요.
- * TODO(고도화) 아직 예시 값: 팔로우 누르기(기기 안 상태) · 팔로잉 · 팔로워 목록 · 함께 아는 멤버 · 추천 멤버 · 참여 중 목록 · 역할 표시 ·
+ * 학습 현황 · 포인트 달리기(상대 쪽) · 받은 배지 · 내가 팔로우 중인지. 도메인이 없는 값은 서버가 기본값(0 · 빈 목록)으로 줘요.
+ * [팔로우] 는 PUT · DELETE /members/{code}/follow (api/use-follows — 낙관적으로 바뀌고 실패하면 되돌려요), 팔로잉 · 팔로워 목록은
+ * GET /members/{code}/following · followers (FollowSheet).
+ * TODO(고도화) 아직 예시 값: 함께 아는 멤버 · 추천 멤버(추천 카드의 [팔로우하기]도 기기 안 상태) · 참여 중 목록 · 역할 표시 ·
  * 학습 레벨 — 서버 도메인이 생기면 응답에 채우고 여기서 바꿔요. 예시 멤버(이름으로 여는 모임 · 챌린지 화면)는 실제 서버에서 찾지 못해요(404).
  */
 type ProfilePageProps = {
@@ -148,7 +151,10 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
   const langs = p.langs;
   const bio = p.bio;
   const lv = 1 + (h % 3);
-  const fol = !!me.following[name];
+  // 버튼은 서버 값(가짜 서버는 기기 안 팔로우 상태) — 누르면 낙관적으로 먼저 바뀌어요
+  const fol = p.viewerFollowing;
+  const self = p.code === myCode();
+  const followM = useFollowMutation();
   const mut = MEMBERS.filter((m) => m.name !== name && m.name !== me.name).slice(h % 3, (h % 3) + 3);
   const badges = p.badges;
   const theirWk = p.stats.totalPoints;
@@ -159,7 +165,8 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
     .map((m, k) => ({ ...m, why: [`${name}님이\n팔로우 중`, `같은 ${String(m.branch || '').split(' · ')[0]}\n토요일 세션`, '같은 동아리\n멤버예요'][k % 3] }));
 
   const follow = () => {
-    const on = toggleFollow(name);
+    const on = !fol;
+    followM.mutate({ code: p.code, on });
     setJustFollowed(on);
     sfx(on ? 'pick' : 'tap');
     showToast(on ? `${name}님을 팔로우했어요 · 출석 · 학습 소식을 알려 드려요` : `${name}님 팔로우를 끊었어요`);
@@ -177,10 +184,9 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
       <AccountPage title="프로필" bodyStyle={styles.page}>
         <AvatarStage av={p.av} width={W} border big />
         <View style={styles.id}>
-          {/* 이름 옆: PRO · STAFF(계정 역할) → HOST · CO-HOST(운영 중인 동아리가 있을 때만) */}
+          {/* 이름 옆: HOST · CO-HOST(운영 중인 동아리가 있을 때만) */}
           <View style={styles.nameRow}>
             <PText style={styles.name}>{name}</PText>
-            {tags.account ? <RoleTag kind={tags.account} big /> : null}
             {tags.meet ? <RoleTag kind={tags.meet} big /> : null}
           </View>
           {tags.meet ? <PText style={styles.runS}>{tags.meet === 'host' ? `동아리 ${tags.hostN}개 운영 중 · 호스트` : `동아리 ${tags.coN}개 함께 운영 중 · 코호스트`}</PText> : null}
@@ -215,16 +221,19 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
           </View>
           <PText style={styles.mutT}>{mut.map((m) => m.name).join(' · ')}님도 팔로우해요</PText>
         </View>
-        <Pressable onPress={follow} accessibilityRole="button" accessibilityLabel={fol ? `${name} 팔로잉 · 끊기` : `${name} 팔로우`}>
-          {({ pressed }) => (
-            <Lift radius={25} x={3} y={3} pressed={pressed}>
-              <View style={[styles.fbtn, fol && styles.fbtnOn]}>
-                {fol && <PfIcon.chk color={Colors.purple} />}
-                <PText style={[styles.fbtnT, fol && styles.fbtnTOn]}>{fol ? '팔로잉' : '팔로우'}</PText>
-              </View>
-            </Lift>
-          )}
-        </Pressable>
+        {/* 내 프로필이면 [팔로우] 를 안 그려요 (서버도 자기 자신은 400) */}
+        {self ? null : (
+          <Pressable onPress={follow} accessibilityRole="button" accessibilityLabel={fol ? `${name} 팔로잉 · 끊기` : `${name} 팔로우`}>
+            {({ pressed }) => (
+              <Lift radius={25} x={3} y={3} pressed={pressed}>
+                <View style={[styles.fbtn, fol && styles.fbtnOn]}>
+                  {fol && <PfIcon.chk color={Colors.purple} />}
+                  <PText style={[styles.fbtnT, fol && styles.fbtnTOn]}>{fol ? '팔로잉' : '팔로우'}</PText>
+                </View>
+              </Lift>
+            )}
+          </Pressable>
+        )}
 
         {fol && justFollowed && recs.length > 0 && (
           <>
@@ -417,7 +426,7 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
         </View>
       </AccountPage>
 
-      <FollowSheet name={list ? name : null} tab={list ?? 'fer'} onTab={setList} onClose={() => setList(null)} onOpen={openOther} />
+      <FollowSheet name={list ? name : null} code={p.code} counts={{ following: p.following, followers: p.followers }} tab={list ?? 'fer'} onTab={setList} onClose={() => setList(null)} onOpen={openOther} />
       <Sheet open={recAll} onClose={() => setRecAll(false)} title={`추천 멤버 ${recs.length}명`} label="추천 멤버">
         <PText style={styles.ds}>함께 아는 멤버 · 같은 세션 · 같은 동아리</PText>
         {recs.length ? (

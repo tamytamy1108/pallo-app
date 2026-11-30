@@ -5,21 +5,40 @@
  * 없으면(진짜 서버 id) 받은 값으로 최소한의 모양을 만들어요. 라운지 화면이 서버를 쓰게 되면 기기 데이터 찾기는 빼요.
  *
  * 시트는 늘 그려져 있어서 열 때마다 다시 받아요. 가짜 서버는 기기 값(찜 · 참여 · 표현 저장)이 mutation 없이 바뀌어서, 그 값이 바뀌면 바로 다시 받아요.
+ *
+ * 바꾸기(mutation): 모임 찜(useMeetSave) · 표현 빼기 · 되돌리기 · 라운지 저장함 빼기. 누르자마자 캐시를 바꾸고, 실패하면 되돌려요.
+ * 끝나면(성공 · 실패 모두) 목록과 마이 탭 개수를 다시 받아요. 챌린지 찜은 api/use-challenge-lounge(useSetChallengeSaved) 를 그대로 써요.
  */
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Href } from 'expo-router';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { findEvent, NO_CAP } from '@/components/event/event-model';
 import { findClub, findMeet } from '@/components/meet/club-roles';
-import { useMeetStore } from '@/components/meet/meet-store';
+import { toggleIn, useMeetStore } from '@/components/meet/meet-store';
 import { CH_CATS, findChallenge, useChallengeState, type ChCatKey, type Challenge } from '@/data/challenge';
 import type { EventItem } from '@/data/events';
 import { ALL_REGIONS, CLUB_CATS, MONTHS, NO_LIMIT, WEEK, type Club, type Meet } from '@/data/meet';
 import { useSavedExpressions, type ExpressionFrom, type SavedExpression } from '@/state/expressions';
 
+import { toggleCommunityScrap, type CommunityPost } from './community';
 import { apiConfig } from './config';
-import type { ExpressionSourceKind, MyClubItem, MyExpression, MyGatheringItem, MyMeetBox, MyMeets, SavedChallengeItem } from './my-activity';
+import {
+  fetchSavedPosts,
+  removeMyExpression,
+  restoreMyExpression,
+  setMeetSaved,
+  type ExpressionSourceKind,
+  type MeetSaveKind,
+  type MyClubItem,
+  type MyExpression,
+  type MyExpressionPage,
+  type MyGatheringItem,
+  type MyMeetBox,
+  type MyMeets,
+  type SavedChallengeItem,
+  type SavedPostPage,
+} from './my-activity';
 import { myExpressionsQuery, myMeetsQuery, queryKeys, savedChallengesQuery } from './queries';
 
 // ---------- 서버 모양 → 화면 모양 ----------
@@ -124,6 +143,7 @@ const expressionOf = (x: MyExpression): SavedExpression => ({
   from: x.sourceKind ? FROM_OF[x.sourceKind] : undefined,
   core: x.expression,
   coreKo: x.meaning ?? undefined,
+  correctionRequestId: x.correctionRequestId ?? undefined,
 });
 
 // ---------- 훅 ----------
@@ -174,9 +194,15 @@ export function useMyMeets(box: MyMeetBox, open: boolean) {
         const m = findMeet(x.id, myMeets);
         return m ? meetRow(m) : gatheringRow(x, '번개');
       }),
-      events: d.events.map((x) => findEvent(x.id) ?? gatheringRow(x, x.categoryLabel ?? '이벤트')),
+      // 인원은 서버 값. 내 모임(JOINED)의 이벤트는 주최가 아니면 내가 신청한 것이라 '참여 완료'로 (찜한 모임은 신청 여부를 몰라요)
+      events: d.events.map((x) => ({
+        ...(findEvent(x.id) ?? gatheringRow(x, x.categoryLabel ?? '이벤트')),
+        cur: x.participantCount,
+        mine: x.hostedByMe,
+        ...(box === 'JOINED' ? { applied: !x.hostedByMe } : {}),
+      })),
     };
-  }, [q.data, myClubs, myMeets]);
+  }, [q.data, myClubs, myMeets, box]);
   return { ...q, view };
 }
 
@@ -216,4 +242,166 @@ export function useMyExpressions() {
   useMockChanged(local, invalidate);
   const list = useMemo(() => q.data?.rows.map((x) => local.find((l) => l.id === x.id) ?? expressionOf(x)), [q.data, local]);
   return { ...q, list };
+}
+
+/* ───────── 바꾸기 ───────── */
+
+const SAVED_MEETS_KEY = queryKeys.myMeets('SAVED');
+/** 라운지 저장함 (GET /me/saved-posts) — 이 파일만 써요 */
+const SAVED_POSTS_KEY = ['me', 'saved-posts'] as const;
+
+/** 찜한 모임 칸 셋에서 이 id 를 빼요 (찜 취소를 누르자마자) */
+const dropMeet = (d: MyMeets, id: string): MyMeets => ({
+  clubs: d.clubs.filter((x) => x.id !== id),
+  meetups: d.meetups.filter((x) => x.id !== id),
+  events: d.events.filter((x) => x.id !== id),
+});
+
+/** 모임 찜 · 찜 취소 (PUT · DELETE /{clubs|hangouts|events}/{id}/save) — 취소는 찜한 모임 목록에서 바로 빼고, 실패하면 되돌려요 */
+export function useSetMeetSaved() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ kind, id, on }: { kind: MeetSaveKind; id: string; on: boolean }) => setMeetSaved(kind, id, on),
+    onMutate: async ({ id, on }) => {
+      await queryClient.cancelQueries({ queryKey: SAVED_MEETS_KEY });
+      const prev = queryClient.getQueryData<MyMeets>(SAVED_MEETS_KEY);
+      if (!on && prev) queryClient.setQueryData<MyMeets>(SAVED_MEETS_KEY, dropMeet(prev, id));
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(SAVED_MEETS_KEY, ctx.prev);
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: SAVED_MEETS_KEY }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
+      ]),
+  });
+}
+
+/**
+ * 상세 화면(동아리 · 번개 · 이벤트) 하트 하나. server: 서버에서 받은 모임인지 — 실서버에서 기기 예시 모임(e1 · 예시 동아리 …)은
+ * 서버에 없어서 지금처럼 기기에만 남겨요. 가짜 서버는 모두 api(가짜 서버 = 기기 찜)로 보내요.
+ * 찜했는지는 찜한 모임 목록(GET /me/meets?box=SAVED)으로 보고, 누른 뒤 서버가 답할 때까지는 누른 값을 먼저 보여 줘요.
+ * toggle(onError) 은 바뀐 값(찜했으면 true)을 돌려줘요 — 실패하면 원래 값으로 돌아가고 onError 를 불러요.
+ */
+export function useMeetSave(kind: MeetSaveKind, id: string, server: boolean) {
+  const remote = server && !apiConfig.useMock;
+  const device = useMeetStore((s) => !!s.saved[id]);
+  const list = useQuery({ ...myMeetsQuery('SAVED'), enabled: remote });
+  const listed = useMemo(() => {
+    const d = list.data;
+    return !!d && [...d.clubs, ...d.meetups, ...d.events].some((x) => x.id === id);
+  }, [list.data, id]);
+  const [pressed, setPressed] = useState<boolean | null>(null);
+  const save = useSetMeetSaved();
+  const on = pressed ?? (remote ? listed : device);
+  const { mutate } = save;
+  const toggle = useCallback(
+    (onError: (e: unknown) => void) => {
+      const next = !on;
+      // 실서버의 기기 예시 모임: 서버에 없으니 기기에만
+      if (!server && !apiConfig.useMock) {
+        toggleIn('saved', id);
+        return next;
+      }
+      setPressed(next);
+      mutate(
+        { kind, id, on: next },
+        {
+          onError,
+          // 목록을 다시 받은 뒤(훅의 onSettled) 서버 값으로 돌아가요
+          onSettled: () => setPressed(null),
+        },
+      );
+      return next;
+    },
+    [on, server, id, kind, mutate],
+  );
+  return { on, toggle, pending: save.isPending };
+}
+
+/** 표현함에서 빼기 (DELETE /me/expressions/{id}) — 목록에서 바로 빼고, 실패하면 되돌려요 */
+export function useRemoveMyExpression() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (x: SavedExpression) => removeMyExpression(x.id),
+    onMutate: async (x) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.myExpressions });
+      const prev = queryClient.getQueryData<MyExpressionPage>(queryKeys.myExpressions);
+      if (prev) queryClient.setQueryData<MyExpressionPage>(queryKeys.myExpressions, { rows: prev.rows.filter((r) => r.id !== x.id), totalCount: Math.max(0, prev.totalCount - 1) });
+      return { prev };
+    },
+    onError: (_e, _x, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(queryKeys.myExpressions, ctx.prev);
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.myExpressions }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
+      ]),
+  });
+}
+
+/** 뺄 때 되돌릴 수 있는지 — 실서버는 첨삭 요청 id 가 있어야 다시 넣을 수 있어요 (가짜 서버는 늘 돼요) */
+export const canRestoreExpression = (x: SavedExpression) => apiConfig.useMock || !!x.correctionRequestId;
+
+/** 방금 뺀 표현 되돌리기 (POST /me/expressions) — at: 뺄 때 목록 자리 (가짜 서버만 그 자리에 다시 넣어요) */
+export function useRestoreMyExpression() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ x, at }: { x: SavedExpression; at: number }) =>
+      restoreMyExpression({ correctionRequestId: x.correctionRequestId ?? '', expression: x.core ?? x.en }, { card: x, at }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.myExpressions }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
+      ]),
+  });
+}
+
+/** 라운지 저장함 (실서버만 — 가짜 서버는 화면이 기기 저장을 그려요). open: 화면이 열려 있는지 (열 때마다 다시 받아요) */
+export function useSavedPosts(open: boolean) {
+  const queryClient = useQueryClient();
+  const enabled = open && !apiConfig.useMock;
+  const q = useQuery({ queryKey: SAVED_POSTS_KEY, queryFn: ({ signal }) => fetchSavedPosts({ signal }), enabled });
+  useEffect(() => {
+    if (enabled) void queryClient.invalidateQueries({ queryKey: SAVED_POSTS_KEY });
+  }, [enabled, queryClient]);
+  return q;
+}
+
+/** 저장함에서 받아 둔 서버 글 한 장 — 글 하나 보기(/post/[id])가 기기 글이 아닐 때 써요 (글 상세 API 가 아직 없어요) */
+export function useCachedSavedPost(id: string): CommunityPost | undefined {
+  const queryClient = useQueryClient();
+  return useMemo(() => queryClient.getQueryData<SavedPostPage>(SAVED_POSTS_KEY)?.rows.find((p) => p.id === id), [queryClient, id]);
+}
+
+/**
+ * 저장함에서 빼기 — 스크랩 API(POST /community/posts/{id}/scrap)가 켜고 끄는 토글이라, 이미 빠져 있어 다시 켜졌으면 한 번 더 눌러 꺼요.
+ * 저장함에서 바로 빼고, 실패하면 되돌려요. 끝나면 저장함 · 커뮤니티 피드(카드의 저장 표시) · 마이 탭을 다시 받아요.
+ */
+export function useUnsaveSavedPost() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (postId: string) => {
+      const r = await toggleCommunityScrap(postId);
+      if (r.on) await toggleCommunityScrap(postId);
+    },
+    onMutate: async (postId) => {
+      await queryClient.cancelQueries({ queryKey: SAVED_POSTS_KEY });
+      const prev = queryClient.getQueryData<SavedPostPage>(SAVED_POSTS_KEY);
+      if (prev) queryClient.setQueryData<SavedPostPage>(SAVED_POSTS_KEY, { rows: prev.rows.filter((p) => p.id !== postId), totalCount: Math.max(0, prev.totalCount - 1) });
+      return { prev };
+    },
+    onError: (_e, _id, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(SAVED_POSTS_KEY, ctx.prev);
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: SAVED_POSTS_KEY }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.communityAll }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
+      ]),
+  });
 }

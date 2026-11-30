@@ -7,7 +7,7 @@ import { LOADING_FOREVER } from '../../_support/api';
 import { fresh } from '../../my/_state';
 import { LINK_REQUESTS_KEY as KEY, LINK_SAMPLE as SAMPLE, linkRow as row, seedLinkRequests } from './_link-requests';
 
-const GUEST = { role: 'guest', memberAccessLevel: 'UNREGISTERED' } as const;
+const GUEST = { memberAccessLevel: 'UNREGISTERED' } as const;
 
 const withRows = (rows: LinkRequest[]): Pick<Story, 'parameters' | 'beforeEach'> => ({
   parameters: { queries: [[KEY, rows]] },

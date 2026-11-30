@@ -9,7 +9,7 @@ import { fresh } from '../../my/_state';
 
 const KEY = trialApplicationsQuery().queryKey;
 /** 상담 신청 내역은 체험 전(지점 회원이 아닌) 사람만 — 회원은 마이로 돌려보내요 */
-const GUEST = { role: 'guest', memberAccessLevel: 'UNREGISTERED' } as const;
+const GUEST = { memberAccessLevel: 'UNREGISTERED' } as const;
 
 /** 오늘에서 n일 뒤 'YYYY-MM-DD' (스토리를 언제 열어도 다가오는 · 지난 칸이 그대로 보이게) */
 const inDays = (n: number) => {

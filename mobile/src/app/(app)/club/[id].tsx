@@ -17,9 +17,11 @@ import { MainBtn, SaveBtn } from '@/components/meet/detail/detail-parts';
 import { AskSheet } from '@/components/meet/detail/sheets';
 import { guardMember } from '@/components/common/trial-guide';
 import { Icon } from '@/components/meet/icons';
-import { removeSched, setClubState, toggleIn, useMeetStore } from '@/components/meet/meet-store';
+import { removeSched, setClubState, useMeetStore } from '@/components/meet/meet-store';
 import { clubCat, clubHost, clubOpen, clubSessions, clubStaff, clubX, joinBlock, clubLive, membersOf, useAllClubs } from '@/components/meet/model';
 import { useClubDetail } from '@/api/use-meet-lounge';
+import { apiErrorMessage } from '@/api/errors';
+import { useMeetSave } from '@/api/use-my-activity';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { runAfterSheetClose } from '@/components/ui/sheet';
@@ -57,7 +59,8 @@ export default function ClubDetail() {
   const me = useMe();
   const st = useMeetStore((s) => s.club[key]);
   const picked = useMeetStore((s) => s.cohost[key]);
-  const saved = useMeetStore((s) => !!s.saved[key]);
+  // 찜: 서버 동아리면 PUT · DELETE /clubs/{id}/save, 기기 동아리면 기기에 (api/use-my-activity useMeetSave)
+  const heart = useMeetSave('CLUB', key, detail.isServer);
   const greet = useMeetStore((s) => s.greet[key] ?? '');
   const att = useMeetStore((s) => s.att);
   const clubs = useAllClubs();
@@ -88,8 +91,8 @@ export default function ClubDetail() {
   // 호스트 · 코호스트는 운영 중인 동아리에서만 (검토 중 · 거절 · 닫힘이면 관리 권한이 없어요). 호스트는 내가 만든 동아리만
   const live = clubLive(c);
   const role: ManageRole | null = !live ? null : devRole ?? (devAs === 'member' ? null : c.mine || clubHost(c) === me.name ? 'host' : staff.includes(me.name) ? 'co' : null);
-  // 잠금 없이 보기: 멤버 · 호스트 · 코호스트 · 스텝(지점 관리자). 가입 안 한 사람만 게시판 · 사진첩 · 채팅이 잠겨요
-  const inC = clubOpen(joined, role, me.role);
+  // 잠금 없이 보기: 멤버 · 호스트 · 코호스트. 가입 안 한 사람만 게시판 · 사진첩 · 채팅이 잠겨요
+  const inC = clubOpen(joined, role);
 
   // 가입 조건이 안 맞으면 가입하기를 막아요 (호스트 · 코호스트 · 스텝 · 이미 가입한 사람은 상관없어요)
   const block = role || joined || inC ? null : joinBlock(c.cond, me);
@@ -172,12 +175,11 @@ export default function ClubDetail() {
         cta={
           <>
             <SaveBtn
-              on={saved}
+              on={heart.on}
               onPress={() => {
                 sfx('toggle');
-                toggleIn('saved', c.id);
-                if (saved) showToast('저장을 취소했어요');
-                else showToast('저장했어요', seeAt(SEE.savedMeets));
+                if (heart.toggle((err) => showToast(apiErrorMessage(err)))) showToast('저장했어요', seeAt(SEE.savedMeets));
+                else showToast('저장을 취소했어요');
               }}
             />
             {btn}

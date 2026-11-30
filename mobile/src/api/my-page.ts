@@ -10,15 +10,15 @@
  * 칸 안의 null 은 '없음'일 때만 — 캐릭터 안 고름(avatar) · 이번 주 순위 없음 · 노트 없음(latest) · 테이블 모름(tableName) · 제한 없음(remaining*).
  * 랭킹은 지금 서버도 예시 값이에요 (1~3위 고정 · 나는 순위 없음). 랭킹을 구현하면서 바꿔요.
  *
- * 가짜 서버는 기기에 남은 값(state/me · state/expressions · data/my · data/account)으로 같은 모양을 만들어요 — 프로는 기기 역할(isProLike)로 정해요.
+ * 가짜 서버는 기기에 남은 값(state/me · state/expressions · data/my · data/account)으로 같은 모양을 만들어요. 앱엔 일반 유저 · 멤버십 유저만 있어서 프로 칸(proStats · myClasses · proNote.sent)은 늘 null 이에요.
  */
 import { getNoteState } from '@/components/account/store';
-import { getMembership, LANG_COLOR, MY_BRANCH, MY_TEAMS, planRuleText, usableText, PRO_CLASSES, PRO_NOTES, PRO_SENT_NOTES, PRO_STATS, teamLabel, teamNameByNo, teamWeekdays, TODAY } from '@/data/account';
+import { getMembership, LANG_COLOR, MY_BRANCH, MY_TEAMS, planRuleText, usableText, PRO_NOTES, teamLabel, teamNameByNo, teamWeekdays, TODAY } from '@/data/account';
 import { findChallenge, getChallengeState } from '@/data/challenge';
 import { followLists, MY_BADGES, rankPeople } from '@/data/my';
 import { isMember } from '@/state/access';
 import { getSavedExpressions } from '@/state/expressions';
-import { getMe, isProLike } from '@/state/me';
+import { getMe } from '@/state/me';
 import { getStudyStreak } from '@/state/progress';
 
 import { http } from './client';
@@ -49,7 +49,7 @@ export type MyPage = {
     streakDays: number;
     /** = ranking.me.rank (이번 주 포인트 0이면 null) */
     weekRank: number | null;
-    /** 아직 안 끝난 번개(호스트 · 일반) + 정식 멤버인 활동 중 동아리 */
+    /** 아직 안 끝난 번개(호스트 · 일반) + 정식 멤버인 활동 중 동아리 + 아직 안 끝난 이벤트(주최 · 참여 신청) */
     joinedMeetCount: number;
     badgeCount: number;
   };
@@ -187,10 +187,9 @@ const DOW_NAME: DayOfWeekName[] = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', '
 const monFirst = (d: DayOfWeekName) => (DOW_NAME.indexOf(d) + 6) % 7;
 
 /** 가짜 서버: PRO'S NOTE 카드 (예시 노트 · 기기에 남은 읽음 표시) */
-export function mockProNote(pro: boolean, myName: string): MyPageProNote {
+export function mockProNote(): MyPageProNote {
   const read = getNoteState().read;
   const got = PRO_NOTES[0];
-  const sent = PRO_SENT_NOTES[0];
   return {
     unreadCount: PRO_NOTES.filter((n) => n.isNew && !read[n.id]).length,
     received: {
@@ -210,36 +209,7 @@ export function mockProNote(pro: boolean, myName: string): MyPageProNote {
           }
         : null,
     },
-    sent: pro
-      ? {
-          total: PRO_SENT_NOTES.length,
-          latest: sent
-            ? {
-                id: sent.id,
-                date: isoMD(sent.m, sent.d),
-                courseTitle: teamNameByNo(sent.team),
-                branchName: MY_BRANCH,
-                leaderName: myName,
-                questionCount: sent.items.length,
-                previewQuestion: sent.items[0]?.[1] ?? null,
-                recipientCount: sent.total,
-                readCount: sent.readN,
-                thanksCount: sent.thanksN,
-              }
-            : null,
-        }
-      : null,
-  };
-}
-
-/** 가짜 서버: 이번 주 맡은 세션 (예시 PRO_CLASSES 의 '11.26 (수)') */
-export function mockMyClasses(monday: Date): NonNullable<MyPage['myClasses']> {
-  return {
-    weekStart: iso(monday),
-    thisWeek: PRO_CLASSES.filter((c) => c.week === 'this').map((c) => {
-      const [m, d] = c.day.split(' ')[0].split('.').map(Number);
-      return { courseId: c.id, date: isoMD(m, d), time: c.time, courseTitle: c.team, languageLabel: c.lang, branchName: MY_BRANCH, tableName: c.room, studentCount: c.students };
-    }),
+    sent: null,
   };
 }
 
@@ -282,7 +252,6 @@ export function mockMyPage(): MyPage {
   const badges = MY_BADGES;
   const today = new Date();
   const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
-  const pro = isProLike(me.role);
   const member = isMember(me);
   const chal = getChallengeState();
   return {
@@ -291,11 +260,9 @@ export function mockMyPage(): MyPage {
     sparks: me.sparks,
     follow: { following: lists.fing.length, followers: lists.fer.length },
     stats: { streakDays: getStudyStreak(), weekRank: myRank, joinedMeetCount: me.joinedMeets, badgeCount: MY_BADGES.filter((b) => b.on).length },
-    proStats: pro
-      ? { sessionsThisMonth: PRO_STATS.sessions, attendanceChecks: PRO_STATS.checks, attendanceRate: PRO_STATS.sessions ? Math.round((PRO_STATS.checks / PRO_STATS.sessions) * 100) : null, sessionsTotal: PRO_STATS.total, notesSent: PRO_SENT_NOTES.length, thanksReceived: PRO_SENT_NOTES.reduce((a, n) => a + n.thanksN, 0) }
-      : null,
-    proNote: member || pro ? mockProNote(pro, me.name) : null,
-    myClasses: pro ? mockMyClasses(monday) : null,
+    proStats: null,
+    proNote: member ? mockProNote() : null,
+    myClasses: null,
     study: member ? mockStudy() : null,
     ranking: {
       period: 'WEEK',

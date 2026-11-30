@@ -2411,32 +2411,28 @@ paths:
       summary: 동아리 만들기 (승인 요청)
       description: |
         화면: app/club/new.tsx [승인 요청하기] → '승인을 요청했어요 · 매니저가 확인하면 알려 드려요'
-        규칙: PENDING 으로 생겨요. 매니저 승인은 콘솔(apphub) 몫 — 앱에는 승인 화면이 없어요. 포스터는 POST /uploads/images/club-photo 로 먼저(첫 장 = imagePath).
-      x-status: change
-      x-backend: MobileClubController POST /clubs (MobileClubCreateRequest) → 201 MobileClubDetailResponse
-      x-gap: |-
-        (2026-11-28 백엔드에 branchCode(필수) · region(선택, 비우면 '전체') 들어감)
-        앱 폼 → 추가 필드: lang(언어) · weekdays[] · meetTime('몇 시에 모여요?' 07:00~22:30 · 30분 간격) · joinPolicy(누구나=OPEN 바로 가입 / Lv.2 이상 · 수강생만=APPROVAL 신청)
-        · chatNotice('채팅방 공지 (가입하면 보여요)') · posterPaths[](여러 장).
-        앱 폼에 없는 백엔드 필수값: description → 앱이 chatNotice 를 description 으로 보내거나 선택으로 바꿔 주세요(열린 질문).
-        maxMembers 는 앱 '최대 인원 · 나 포함' 스테퍼 값(3~40, 기본 12) — 서버도 3~40 검증. scheduleText 는 앱이 '매주 수 · 금 20:00' 꼴로 만들어 보내요(표시용). / 만들기는 신청이에요 (2026-11): 만들면 PENDING(검토 중, 1~3일) → 관리자 웹이 승인(만든 사람이 HOST) · 거절(이유). 호스트 · 코호스트 권한은 운영 중(승인 · 안 닫힘)일 때만. 거절된 신청은 같은 내용으로 다시 보내기 · 지우기 가능 (GET /me/club-applications)
+        규칙: PENDING 으로 생겨요. 매니저 승인은 콘솔(apphub) 몫. 분류는 GET /clubs/categories, 지점은 GET /clubs/creatable-branches 후보 중 하나.
+        사진은 POST /uploads/images/club-photo 로 먼저(photoPaths 0번이 대표, 10장까지). 사진이 없으면 plan.card(만든 카드)가 대표.
+        plan = 언어(5개까지, 비우면 언어 무관) · 모이는 요일 · 시작/끝 시각 · 시작일 · 가입 범위(joinScope) · 채팅방 공지 · 카드.
+      x-status: existing
+      x-backend: MobileClubCreateV2Controller POST /app/api/v2/clubs (ClubV2CreateRequest) → 201 ClubV2DetailResponse (2026-11-30)
       x-inventory: '#63'
       x-screens:
         - app/club/new.tsx
-      x-app-code: meet-store.ts addMyClub
+      x-app-code: api/club-create.ts · api/club-plan.ts · api/use-create-club.ts
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ClubCreateRequest'
+              $ref: '#/components/schemas/ClubV2Write'
       responses:
         '201':
           description: 승인 대기로 만들었어요
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ClubDetail'
+                $ref: '#/components/schemas/ClubV2Detail'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -2517,6 +2513,63 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: lounge
+  "/clubs/categories":
+    get:
+      tags:
+        - 동아리
+      operationId: listClubCategories
+      summary: 동아리 분류 (만들기 폼)
+      description: "화면: app/club/new.tsx 분류 칩. 마스터데이터 순서 그대로 {code, label}."
+      x-status: existing
+      x-backend: MobileClubCreateV2Controller GET /app/api/v2/clubs/categories → List<ClubCategoryResponse{code, label}> (2026-11-30)
+      x-screens:
+        - app/club/new.tsx
+      x-app-code: api/club-create.ts · api/use-create-club.ts
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [code, label]
+                  properties:
+                    code: { type: string }
+                    label: { type: string }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: lounge
+  "/clubs/creatable-branches":
+    get:
+      tags:
+        - 동아리
+      operationId: listClubCreatableBranches
+      summary: 동아리를 열 수 있는 지점
+      description: "화면: app/club/new.tsx 지점 고르기. scope=MINE 이면 내가 활성 멤버십을 가진 지점만, ALL(기본)이면 운영 중인 지점 전부."
+      x-status: existing
+      x-backend: MobileClubCreateV2Controller GET /app/api/v2/clubs/creatable-branches?scope=ALL|MINE → List<MobileBranchResponse> (2026-11-30)
+      x-screens:
+        - app/club/new.tsx
+      x-app-code: api/club-create.ts · api/use-create-club.ts
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          schema: { type: string, enum: [ALL, MINE], default: ALL }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LoungeBranch"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: lounge
   "/clubs/{id}":
     get:
       tags:
@@ -2528,11 +2581,11 @@ paths:
 
         규칙: PENDING · REJECTED 는 만든 사람만(백엔드 그대로). viewerRole 로 [가입하기 / 가입 신청 / 신청 중 · 취소 / 가입 완료 / 승인 대기] 를 골라요.
       x-status: change
-      x-backend: MobileClubDetailV2Controller GET /app/api/v2/clubs/{id} → MobileClubDetailResponse
+      x-backend: MobileClubDetailV2Controller GET /app/api/v2/clubs/{id} → ClubV2DetailResponse (2026-11-30 photoPaths · languages · meetDays · meetStartTime · meetEndTime · startsOn · joinScope · chatNotice · card · appliedAt · updatedAt 추가)
         (2026-11-28 categoryCode · branchCode · branchName · region 추가 — v1 도 같은 몸통)
       x-gap: >
-        추가: lang · scheduleText · weekdays · joinPolicy ·
-        joinCondition(표시 문구) · chatNotice(멤버만) · posterUrls
+        추가(아직 없음):
+        joinCondition(표시 문구)
 
         · subHosts[](코호스트, 인원 제한 없음) · lastActivityAt · joinedLast30Days · hostIntro(호스트 소개 글) · hostStats{운영 개월 · 정기 모임 수 · 또 만나고 싶어요 수}
 
@@ -2551,7 +2604,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ClubDetail"
+                $ref: "#/components/schemas/ClubV2Detail"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -2780,20 +2833,43 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: lounge
-  "/clubs/{id}/bookmark":
-    post:
+  "/clubs/{id}/save":
+    put:
       tags:
         - 동아리
-      operationId: toggleClubBookmark
-      summary: 동아리 찜 토글
-      description: "화면: app/club/[id].tsx 아래 고정 바 하트 — 글 저장과 같은 토글 규약(204)"
-      x-status: new
+      operationId: saveClub
+      summary: 동아리 찜
+      description: "화면: app/club/[id].tsx 아래 고정 바 하트 → '저장했어요'. 멱등. 찜 목록은 GET /me/meets?box=SAVED (마이 savedMeetCount 와 같은 수)."
+      x-status: existing
+      x-backend: MobileMeetSaveV2Controller PUT /app/api/v2/clubs/{id}/save → 204 (2026-11-30)
       x-inventory: "#74"
       x-screens:
         - app/club/[id].tsx
-      x-app-code: meet-store.ts toggleIn('saved')
+      x-app-code: api/meet-lounge.ts · meet-store.ts toggleIn('saved')
       parameters:
-        - $ref: "#/components/parameters/ClubId"
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          $ref: "#/components/responses/NoContent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-domain: lounge
+    delete:
+      tags:
+        - 동아리
+      operationId: unsaveClub
+      summary: 동아리 찜 취소
+      description: "'저장을 취소했어요'. 멱등 — 찜하지 않았어도 204."
+      x-status: existing
+      x-backend: MobileMeetSaveV2Controller DELETE /app/api/v2/clubs/{id}/save → 204 (2026-11-30)
+      x-inventory: "#74"
+      x-screens:
+        - app/club/[id].tsx
+      x-app-code: api/meet-lounge.ts · meet-store.ts toggleIn('saved')
+      parameters:
+        - $ref: "#/components/parameters/PathId"
       responses:
         "204":
           $ref: "#/components/responses/NoContent"
@@ -3634,28 +3710,25 @@ paths:
       operationId: createCommunityPost
       summary: 커뮤니티 글 올리기 (사진 최대 10장 · 주제)
       description: >
-        화면: app/compose.tsx (새 게시물 → 글쓰기) · app/story/new.tsx '커뮤니티 피드에도
-        올리기'(스토리 API 가 대신 처리해도 돼요)
+        화면: app/compose.tsx (새 게시물 → 글쓰기). story/new.tsx '커뮤니티 피드에도 올리기'는 아직 기기 안에만 (스토리 패치 때)
 
         언제: [올리기]
 
-        규칙: 사진은 먼저 POST /uploads/images/community-post-image 로 올려 path 를 받아 순서대로 imageUrls 에.
+        규칙: 사진은 먼저 POST /uploads/images/community-post-image 로 한 장씩 올려 path 를 받아 순서대로 imageUrls 에.
+        사진이 있으면 ratio(모든 사진 공통 비율, 가로/세로 0.667 ~ 1.91) 필수. 사진 없이도 올릴 수 있어요.
 
-        사진 원본 20MB 이하 · 최대 10장, 앱이 보이는 그대로 잘라 긴 변 1080px JPEG 로 줄여 올려요. ratio 는 모든 사진 공통 비율(가로/세로, 4:6 ~ 1.91:1).
-
-        지점은 내 지점(작성자 지점)으로. 사진 없이도 올릴 수 있어요.
-      x-status: change
-      x-backend: PostController POST /community/posts (PostWriteRequest) → PostResponse
+        활성 멤버십 회원만(아니면 409). 제목은 서버가 본문 첫 줄(100자)로 채우고, 카테고리는 BRANCH_LOUNGE · 공개범위 PUBLIC 으로 고정
+        (예전 앱 팔로라운지 · 지점라운지에도 보여요). 지점은 branchCode 필수 — GET /community/posts/writable-branches 후보 중 하나(활성 멤버십 없으면 409).
+      x-status: existing
+      x-backend: MobileCommunityPostController POST /app/api/v2/community/posts (CommunityPostWriteRequest) → 201 CommunityPostResponse
+        (피드 카드와 같은 모양) · MobileCommunityPostUseCase → PostService.writeTopicPost
       x-gap: >
-        앱 글쓰기에는 제목 칸이 없어요 → title 을 선택으로(@NotBlank 해제). topic · ratio 필드 추가.
-
-        category 는 앱이 늘 BRANCH_LOUNGE(visibility PUBLIC) 로 보낼게요 — 맞는지 확인 부탁해요.
-
-        응답은 피드에 바로 끼울 수 있게 LoungePostSummary 모양이면 좋아요(지금 PostResponse 는 필드가 모자람).
+        앱이 맞춘 장마다 확대 · 위치(frames)는 아직 서버 칸이 없어요 — 실서버 글은 틀 가운데로 꽉 채워 그려요.
+        사진을 보이는 그대로 잘라 긴 변 1080px 로 줄여 올리기는 아직 안 해요(원본 그대로 올라가요).
       x-inventory: "#50 · #51"
       x-screens:
         - app/compose.tsx
-      x-app-code: lounge-store.ts addPost · compose.tsx post()
+      x-app-code: api/use-community.ts useWriteCommunityPost · api/community.ts uploadCommunityPostImage · writeCommunityPost
       requestBody:
         required: true
         content:
@@ -3663,18 +3736,51 @@ paths:
             schema:
               $ref: "#/components/schemas/CommunityPostWriteRequest"
       responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityFeedPost"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: 활성 멤버십 없음 · 소속이 아닌 지점 · 우리가 발급하지 않은(또는 중복) 사진 경로
+      x-domain: lounge
+  /community/posts/writable-branches:
+    get:
+      tags:
+        - 라운지 피드
+      operationId: listCommunityWritableBranches
+      summary: 글을 올릴 수 있는 지점 (글쓰기 지점 칸)
+      description: >
+        화면: app/compose.tsx 글쓰기 '어느 지점에 올릴까요?' (2곳 이상일 때만 보여요, 0곳이면 올리기 막고 안내)
+
+        규칙: 내 활성 멤버십(시작 예정 · 이용 중 · 연기 중) 지점, 이름순. POST /community/posts 의 지점 판정과 같은 기준.
+      x-status: existing
+      x-backend: MobileCommunityPostController GET /app/api/v2/community/posts/writable-branches → [MobileBranchResponse{code, name}]
+      x-screens:
+        - app/compose.tsx
+      x-app-code: api/use-community.ts useCommunityWriteForm · api/community.ts fetchWritableBranches
+      responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LoungePostSummary"
-        "400":
-          $ref: "#/components/responses/BadRequest"
+                type: array
+                items:
+                  type: object
+                  required: [code, name]
+                  properties:
+                    code:
+                      type: string
+                    name:
+                      type: string
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
       x-domain: lounge
   /community/posts/recommended:
     get:
@@ -4707,10 +4813,10 @@ paths:
         회원 제안이 승인돼 생긴 것뿐이고, host(주최 회원 code · nickname) · mine(내가 주최) 이 실려요.
         앱은 이 목록을 예시 이벤트(data/events.ts)와 섞어 보여요.
       x-status: change
-      x-backend: MobileEventController GET /app/api/v2/events → List<EventResponse> (2026-11-26)
+      x-backend: MobileEventController GET /app/api/v2/events?branch=&category= → List<EventResponse> (2026-11-30 지점 · 분류 거르기 · participantCount · applied. 지난 이벤트는 GET /events/past)
       x-gap: >
-        아래 제안 모양과 다른 점 — status=past(지난 이벤트) · kind · branch 필터 · cursor 페이지 · upcomingCount ·
-        신청 인원(cur) · 남은 자리 정렬이 없어요. 지점 관리자가 바로 연 이벤트(POST /events · host null)도 같은 목록에 나와야 해요.
+        아래 제안 모양과 다른 점 — 지난 이벤트는 따로(GET /events/past) · cursor 페이지 · upcomingCount ·
+        남은 자리 정렬이 없어요.
       x-inventory: "#86"
       x-screens:
         - app/(tabs)/event.tsx
@@ -4799,6 +4905,50 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
       x-domain: community2
+  "/events/past":
+    get:
+      tags:
+        - 이벤트
+      operationId: listPastEvents
+      summary: 지난 이벤트
+      description: "화면: app/(tabs)/event.tsx '지난 이벤트' 탭. 지점(branch, 여러 개) · 분류(category) 거르기, 최근에 끝난 순. page 1부터 → {rows, totalCount}."
+      x-status: existing
+      x-backend: MobileEventController GET /app/api/v2/events/past?branch=&category=&page=&size= → PageResponse<EventResponse> (2026-11-30)
+      x-screens:
+        - app/(tabs)/event.tsx
+      x-app-code: api/events.ts fetchPastEvents · api/use-events.ts
+      parameters:
+        - name: branch
+          in: query
+          required: false
+          description: 지점 code (여러 번 보내면 여러 지점)
+          schema: { type: array, items: { type: string } }
+        - name: category
+          in: query
+          required: false
+          schema: { type: string, example: PARTY }
+        - $ref: "#/components/parameters/PageOneBased"
+        - name: size
+          in: query
+          required: false
+          schema: { type: integer, default: 30 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rows, totalCount]
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/EventResponse"
+                  totalCount: { type: integer }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: community2
   "/events/{id}":
     get:
       tags:
@@ -4819,7 +4969,7 @@ paths:
         주최 줄을 지점 연락처 대신 멤버 얼굴 · 닉네임 · HOST 로, mine 이면 아래 버튼을 '내가 주최하는 이벤트'로 그려요.
       x-status: change
       x-backend: MobileEventController GET /app/api/v2/events/{eventId} → EventResponse (2026-11-26)
-      x-gap: 신청 인원 · 함께하는 멤버 · myApplication · 입금 계좌 · 찜 · 설문이 없어요 (신청 기능과 함께).
+      x-gap: 신청 인원(participantCount) · 내 신청(applied) 은 있어요 (2026-11-30), 함께하는 멤버는 GET /events/{id}/members. 아직 없음 — 입금 계좌 · 찜 여부 · 설문.
       x-inventory: "#86"
       x-screens:
         - app/events/[id].tsx
@@ -4842,34 +4992,83 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
       x-domain: community2
-  "/events/{id}/applications":
+  "/events/{id}/application":
     post:
       tags:
         - 이벤트
       operationId: applyEvent
-      summary: 이벤트 신청 (설문 답 · 확인 체크)
+      summary: 이벤트 참여 신청
       description: >
-        화면: 이벤트 상세 [참여하기] → 참여 확인 시트 (components/meet/detail/sheets.tsx
-        JoinSheet + components/event/survey.tsx SurveyForm)
+        화면: 이벤트 상세 [참여하기] (app/events/[id].tsx)
 
-        규칙 (서버가 판정):
+        지금 서버(2026-11-30): 본문 없이 신청만 받아 바로 참여로 셈하고, 바뀐 이벤트(EventResponse — participantCount · applied)를 돌려줘요.
+        정원이 차면 409, 지난 이벤트 · 내가 주최한 이벤트는 409. 마이 '참여한 이벤트'(GET /me/meets JOINED)에 나와요.
 
-        - 필수(*) 설문에 다 답해야 해요 (400 survey_required_missing). '모임 내용 · 안내(· 입금 계좌)를 확인했어요' 체크 = agreed=true.
-
-        - 무료: 바로 confirmed. 유료: payment_pending + paymentDeadline = 신청 + 24시간, 응답에 지점 입금 계좌.
-          '한국어 이름으로 신청해주세요' — 입금자명 = 회원 한국어 이름.
-        - 24시간 안에 입금 확인이 안 되면 expired → 자리 반환 → 빈자리 알림 신청자에게 알림 (자동 여부는 열린 질문 Q-P2).
-
-        - 정원 참 409 event_full · 이미 신청 409 already_applied · 지난 이벤트 409 event_ended. 비회원(체험)은 앱이 먼저 막아요.
-      x-status: new
-      x-roles-note: pro · manager · hq 모두 진짜로 신청돼요 (2026-11-26)
+        아래 제안 중 설문 답 · 확인 체크 · 유료 입금 대기(payment_pending · 24시간) · 빈자리 알림은 아직 없어요 (x-gap).
+      x-status: change
+      x-backend: MobileEventApplicationController POST /app/api/v2/events/{eventId}/application → EventResponse (2026-11-30)
+      x-gap: 설문 답(EventApplyRequest) · agreed 체크 · 유료 이벤트 입금 대기 · paymentDeadline · 입금 계좌 응답 · 빈자리 알림이 없어요.
       x-inventory: "#88"
       x-screens:
         - app/events/[id].tsx
         - components/event/survey.tsx
-        - components/event/account-card.tsx
-      x-app-code: components/meet/meet-store.ts toggleIn('joined') · setAnswers ·
-        SurveyAnswers
+      x-app-code: api/events.ts applyEvent · api/use-events.ts
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: 신청됨 — 바뀐 이벤트
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      x-domain: community2
+    delete:
+      tags:
+        - 이벤트
+      operationId: cancelEventApplication
+      summary: 내 신청 취소
+      description: "화면: 이벤트 상세 '참여 완료' → '참여를 취소할까요?' [참여 취소]. 신청을 지우고 바뀐 이벤트를 돌려줘요. 환불 규정 · 빈자리 알림은 아직 없어요."
+      x-status: existing
+      x-backend: MobileEventApplicationController DELETE /app/api/v2/events/{eventId}/application → EventResponse (2026-11-30)
+      x-inventory: "#89"
+      x-screens:
+        - app/events/[id].tsx
+      x-app-code: api/events.ts cancelEventApplication · api/use-events.ts
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: 취소됨 — 바뀐 이벤트
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-domain: community2
+  "/events/{id}/application/greeting":
+    put:
+      tags:
+        - 이벤트
+      operationId: setEventGreeting
+      summary: 함께하는 멤버 — 내 인사 남기기
+      description: >
+        화면: 이벤트 상세 '함께하는 멤버' 내 줄 (components/meet/detail/detail-parts.tsx MemberSection onHi) → '인사를 남겼어요'.
+        신청한 사람만. 본문 {greeting} — 빈 값이면 인사를 지워요.
+      x-status: existing
+      x-backend: MobileEventApplicationController PUT /app/api/v2/events/{eventId}/application/greeting (EventGreetingRequest{greeting}) → 204 (2026-11-30)
+      x-screens:
+        - app/events/[id].tsx
+      x-app-code: api/events.ts setEventGreeting · api/use-events.ts
       parameters:
         - $ref: "#/components/parameters/PathId"
       requestBody:
@@ -4877,20 +5076,63 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/EventApplyRequest"
+              type: object
+              properties:
+                greeting: { type: [string, "null"] }
       responses:
-        "201":
-          description: 신청됨 (내 신청)
+        "204":
+          $ref: "#/components/responses/NoContent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-domain: community2
+    delete:
+      tags:
+        - 이벤트
+      operationId: deleteEventGreeting
+      summary: 내 인사 지우기
+      description: "'인사를 지웠어요' [되돌리기]. 지금 서버는 따로 없고 PUT …/application/greeting 에 빈 값을 보내면 지워져요 — 따로 둘지 정할 것."
+      x-status: new
+      x-screens:
+        - app/events/[id].tsx
+      x-app-code: components/meet/meet-store.ts setText('mhi', null)
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          $ref: "#/components/responses/NoContent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: community2
+  "/events/{id}/members":
+    get:
+      tags:
+        - 이벤트
+      operationId: listEventMembers
+      summary: 함께하는 멤버
+      description: "화면: 이벤트 상세 '함께하는 멤버' (5명 → 모두 보기). 주최 회원(host true) + 참여 신청한 사람, 각자 인사(greeting)."
+      x-status: existing
+      x-backend: MobileEventController GET /app/api/v2/events/{eventId}/members → List<EventMemberResponse> (2026-11-30)
+      x-screens:
+        - app/events/[id].tsx
+        - components/meet/detail/detail-parts.tsx
+      x-app-code: api/events.ts fetchEventMembers · api/use-events.ts
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/EventApplication"
-        "400":
-          $ref: "#/components/responses/BadRequest"
+                type: array
+                items:
+                  $ref: "#/components/schemas/EventMemberV2"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "409":
-          $ref: "#/components/responses/Conflict"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: community2
   "/events/{id}/applications/{applicationId}":
     patch:
@@ -4945,90 +5187,6 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
-      x-domain: community2
-  "/events/{id}/applications/me":
-    delete:
-      tags:
-        - 이벤트
-      operationId: cancelEventApplication
-      summary: 내 신청 취소
-      description: >
-        화면: 이벤트 상세 '참여 완료' → '참여를 취소할까요?' [참여 취소]. 유료면 '입금한 참가비는 환불 규정에 따라
-        돌려드려요.'
-
-        규칙: 상태 → cancelled, 자리 반환 → 빈자리 알림 신청자에게 알림. 환불은 운영이 처리(규정 열린 질문). 내 설문 답도 지워요.
-      x-status: new
-      x-inventory: "#89"
-      x-screens:
-        - app/events/[id].tsx
-      x-app-code: components/meet/meet-store.ts toggleIn('joined') · setAnswers(null)
-      parameters:
-        - $ref: "#/components/parameters/PathId"
-      responses:
-        "204":
-          $ref: "#/components/responses/NoContent"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-      x-domain: community2
-  "/events/{id}/members/me/greeting":
-    put:
-      tags:
-        - 이벤트
-      operationId: setEventGreeting
-      summary: 함께하는 멤버 — 내 인사 남기기
-      description: >
-        화면: 이벤트 상세 '함께하는 멤버' 내 줄 (components/meet/detail/detail-parts.tsx
-        MemberSection onHi) → '인사를 남겼어요'.
-
-        신청한 사람만. 번개(meetups)에도 같은 기능이 있어요 — 같은 모양으로 맞춰 주세요.
-      x-status: new
-      x-screens:
-        - app/events/[id].tsx
-      x-app-code: components/meet/meet-store.ts setText('mhi')
-      parameters:
-        - $ref: "#/components/parameters/PathId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - text
-              properties:
-                text:
-                  type: string
-                  maxLength: 60
-                  example: 처음 가요! 반가워요
-      responses:
-        "204":
-          $ref: "#/components/responses/NoContent"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-      x-domain: community2
-    delete:
-      tags:
-        - 이벤트
-      operationId: deleteEventGreeting
-      summary: 내 인사 지우기
-      description: "'인사를 지웠어요' [되돌리기] — 되돌리면 앱이 같은 글로 PUT 을 다시 불러요."
-      x-status: new
-      x-screens:
-        - app/events/[id].tsx
-      x-app-code: components/meet/meet-store.ts setText('mhi', null)
-      parameters:
-        - $ref: "#/components/parameters/PathId"
-      responses:
-        "204":
-          $ref: "#/components/responses/NoContent"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
       x-domain: community2
   "/events/{id}/reviews":
     get:
@@ -5086,13 +5244,14 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       x-domain: community2
   "/events/{id}/save":
-    post:
+    put:
       tags:
         - 이벤트
       operationId: saveEvent
       summary: 이벤트 찜
       description: 이벤트 상세 아래 고정 [찜 ♡] → '저장했어요'. 멱등.
-      x-status: new
+      x-status: existing
+      x-backend: MobileMeetSaveV2Controller PUT /app/api/v2/events/{id}/save → 204 (2026-11-30)
       x-screens:
         - app/events/[id].tsx
       x-app-code: components/meet/meet-store.ts toggleIn('saved')
@@ -5110,7 +5269,8 @@ paths:
       operationId: unsaveEvent
       summary: 이벤트 찜 취소
       description: "'저장을 취소했어요'. 멱등."
-      x-status: new
+      x-status: existing
+      x-backend: MobileMeetSaveV2Controller DELETE /app/api/v2/events/{id}/save → 204 (2026-11-30)
       x-screens:
         - app/events/[id].tsx
       x-app-code: components/meet/meet-store.ts toggleIn('saved')
@@ -5398,39 +5558,30 @@ paths:
       operationId: createHangout
       summary: 번개 열기
       description: >
-        화면: app/meet/new.tsx [번개 열기 · 지도에 표시]
+        화면: app/meet/new.tsx [번개 열기]
 
-        규칙: 날짜는 오늘부터 7일 안(앱 MEET_MAX=7, 문서는 14일 — 서버가 최종 검증, 넘으면 invalid_request).
-
-        장소는 GET /places 에서 고른 것. 포스터는 POST /uploads/images/hangout-photo 로 먼저 올려 path(첫 장이 대표, 최대 10장).
-
-        지점 = 내 지점(활성 멤버십). 지도 숫자 · 번개 줄에 바로 보여요.
-      x-status: change
-      x-backend: MobileHangoutController POST /hangouts (MobileHangoutCreateRequest) →
-        201 MobileHangoutDetailResponse
-      x-gap: >
-        앱 폼에 없는 값: description(소개) · minCapacity → 선택으로(없으면 소개 빈칸 · 최소 2).
-
-        앱 폼에 있는데 백엔드에 없는 값: region · placeDetail(상세 주소 직접 입력) · posterPaths[] 추가.
-
-        (백엔드 규칙 '상세 위치는 placeName 뒤에 접미로' 대신 따로 받아 상세 화면에서 굵게 + 복사 → 따로 필드가 필요해요)
+        규칙: 지점은 GET /hangouts/creatable-branches 후보 중 하나. 정원(maxCapacity)은 호스트 포함 2~20, 또는 -1 = 정원 무관.
+        장소 이름 · 주소 필수, 상세 주소(placeDetail) · 좌표 · 끝 시각 선택. 사진은 POST /uploads/images/hangout-photo 로 먼저(photoPaths 0번이 대표, 10장까지),
+        사진 대신 만든 카드(card)도 돼요.
+      x-status: existing
+      x-backend: MobileHangoutOpenV2Controller POST /app/api/v2/hangouts (MobileHangoutV2CreateRequest) → 201 HangoutV2DetailResponse (2026-11-30)
       x-inventory: "#59"
       x-screens:
         - app/meet/new.tsx
-      x-app-code: meet-store.ts addMyMeet · app/meet/new.tsx open()
+      x-app-code: api/hangout-open.ts · api/hangout-fields.ts · api/use-create-hangout.ts
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/HangoutCreateRequest"
+              $ref: "#/components/schemas/HangoutV2Create"
       responses:
         "201":
           description: 열었어요
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HangoutDetail"
+                $ref: "#/components/schemas/HangoutV2Detail"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -5456,10 +5607,10 @@ paths:
 
         규칙(안전 · 승인제): 가게 이름 placeName 과 자세한 주소 placeAddress · placeDetail · latitude · longitude 는 호스트 · 확정 참여자(viewerRole MEMBER)에게만 내려줘요 — 신청만 한 사람(PENDING) · 거절(REJECTED)도 null. viewerRole = HOST · MEMBER · PENDING · REJECTED · NONE. participants 는 호스트 + 확정 참여자만. (스텝 예외는 아직 없음) 그 밖엔 null (placeName · region 은 그대로). 참여를 취소하면 다시 null. 대신 누구에게나 area(시 · 구 · 가까운 역, 예: '서울 영등포구 · 영등포역 근처') 를 내려줘요 — 앱 components/meet/area.ts areaLine 과 같은 규칙. 백엔드(fa6eb088c)는 area · 주소 숨기기를 반영했어요 — 다만 지금은 호스트 · 참여자(동아리는 멤버도)에게만 주소를 주고 지점 스텝 예외는 아직 없어요.
       x-status: change
-      x-backend: MobileHangoutV2Controller GET /app/api/v2/hangouts/{id} → MobileHangoutDetailResponse
+      x-backend: MobileHangoutV2Controller GET /app/api/v2/hangouts/{id} → HangoutV2DetailResponse (2026-11-30 meetEndTime · placeDetail · photoPaths · card 추가)
         (2026-11-28 region · recruitClosed · past 추가 — v1 /app/api/v1/hangouts/{id} 도 같은 몸통)
       x-gap: >
-        추가: placeDetail · posterUrls[] · viewerBookmarked · viewerWaitlisted
+        추가(아직 없음): viewerBookmarked(찜 여부) · viewerWaitlisted
 
         참여자(MobileParticipantResponse)에 branchName · greeting(인사말) 추가
       x-inventory: "#59"
@@ -5476,26 +5627,49 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HangoutDetail"
+                $ref: "#/components/schemas/HangoutV2Detail"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
       x-domain: lounge
-  "/hangouts/{id}/bookmark":
-    post:
+  "/hangouts/{id}/save":
+    put:
       tags:
         - 번개
-      operationId: toggleHangoutBookmark
-      summary: 번개 찜 토글
-      description: "화면: app/meet/[id].tsx 아래 고정 바 하트(SaveBtn) — 글 저장과 같은 토글 규약(204)"
-      x-status: new
+      operationId: saveHangout
+      summary: 번개 찜
+      description: "화면: app/meet/[id].tsx 아래 고정 바 하트 → '저장했어요'. 멱등. 찜 목록은 GET /me/meets?box=SAVED (마이 savedMeetCount 와 같은 수)."
+      x-status: existing
+      x-backend: MobileMeetSaveV2Controller PUT /app/api/v2/hangouts/{id}/save → 204 (2026-11-30)
       x-inventory: "#74"
       x-screens:
         - app/meet/[id].tsx
-      x-app-code: meet-store.ts toggleIn('saved')
+      x-app-code: api/meet-lounge.ts · meet-store.ts toggleIn('saved')
       parameters:
-        - $ref: "#/components/parameters/HangoutId"
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          $ref: "#/components/responses/NoContent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-domain: lounge
+    delete:
+      tags:
+        - 번개
+      operationId: unsaveHangout
+      summary: 번개 찜 취소
+      description: "'저장을 취소했어요'. 멱등 — 찜하지 않았어도 204."
+      x-status: existing
+      x-backend: MobileMeetSaveV2Controller DELETE /app/api/v2/hangouts/{id}/save → 204 (2026-11-30)
+      x-inventory: "#74"
+      x-screens:
+        - app/meet/[id].tsx
+      x-app-code: api/meet-lounge.ts · meet-store.ts toggleIn('saved')
+      parameters:
+        - $ref: "#/components/parameters/PathId"
       responses:
         "204":
           $ref: "#/components/responses/NoContent"
@@ -6008,6 +6182,30 @@ paths:
       x-screens:
         - components/lounge/branch-select.tsx
       x-app-code: data/lounge.ts LG_BRS · LG_BREG
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LoungeBranch"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: lounge
+  "/hangouts/creatable-branches":
+    get:
+      tags:
+        - 번개
+      operationId: listHangoutCreatableBranches
+      summary: 번개를 열 수 있는 지점
+      description: "화면: app/meet/new.tsx 지점 고르기 — 내가 활성 멤버십을 가진 지점."
+      x-status: existing
+      x-backend: MobileHangoutOpenV2Controller GET /app/api/v2/hangouts/creatable-branches → List<MobileBranchResponse> (2026-11-30)
+      x-screens:
+        - app/meet/new.tsx
+      x-app-code: api/hangout-open.ts · api/use-create-hangout.ts
       responses:
         "200":
           description: OK
@@ -7015,28 +7213,31 @@ paths:
       summary: 회원 탈퇴
       description: |
         화면: app/me/delete.tsx (이유 고르기 → 확인 → 로그인 화면으로)
-        규칙: 이용 중인 멤버십 · 결제 기록은 법정 보관 기간만큼 남기고 계정 · 프로필 · 라운지 글 작성자 표시는 지워요(서버 정책).
-        error: active_membership_exists (이용 중 멤버십이 있어 막아야 한다면 — 정책 결정 필요)
-      x-status: new
+        규칙: 계정 개인정보를 비우고(이름 · 연락처 · 프로필) 옛 토큰은 거부해요. 탈퇴한 사람에게는 알림 · 제재 · 호스트 인증 요청을 새로 만들지 않고,
+        지점 연동 · 지점 이동 요청도 전산에서 숨겨요. 팔로우 숫자에서도 빠져요. 이유는 본문 reasons(선택, 10개까지 · 하나에 100자).
+      x-status: existing
+      x-backend: MobileWithdrawalV2Controller DELETE /app/api/v2/me (MobileWithdrawalRequest{reasons}) → 204 (2026-11-30)
       x-inventory: '#6'
       x-screens:
         - app/me/delete.tsx
-      x-app-code: api/me.ts deleteAccount · data/account.ts LEAVE_REASONS
-      parameters:
-        - name: reason
-          in: query
-          required: false
-          description: 고른 탈퇴 이유 (여러 개면 쉼표로). 값은 LEAVE_REASONS 문구 그대로
-          schema:
-            type: string
-            example: 앱을 잘 안 써요,알림이 너무 많아요
+      x-app-code: api/use-delete-account.ts · data/account.ts LEAVE_REASONS
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reasons:
+                  type: array
+                  maxItems: 10
+                  items: { type: string, maxLength: 100 }
+                  example: [앱을 잘 안 써요, 알림이 너무 많아요]
       responses:
         '204':
           $ref: '#/components/responses/NoContent'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '409':
-          $ref: '#/components/responses/Conflict'
       x-domain: my
   /me/abroad-profile:
     put:
@@ -7560,85 +7761,115 @@ paths:
       tags:
         - 동아리
       operationId: listMyClubApplications
-      summary: 내 동아리 만들기 신청 (검토 중 · 거절 · 승인) · 호스트 기록
+      summary: 내 동아리 만들기 신청 (검토 중 · 거절)
       description: |-
-        화면: components/meet/club-apply.tsx (내 신청 카드) · app/(app)/club/new.tsx · 마이 · 프로필 호스트/코호스트 뱃지
-        운영 중인 동아리가 0개가 되면 호스트(코호스트) 뱃지가 없어져요. 닫힌 동아리도 기록(hostLog)은 남아요.
-      x-status: new
+        화면: components/meet/club-apply.tsx (내 신청 카드) · app/(app)/club/new.tsx (고치기)
+        규칙: 내가 낸 만들기 신청 전부를 동아리 상세(v2)와 같은 모양으로 — status(PENDING · REJECTED · ACTIVE …) · rejectionReason · appliedAt · updatedAt.
+        예전 제안의 호스트 기록(hostLog · closedBy)과 페이지는 없어요.
+      x-status: existing
+      x-backend: MobileClubApplicationV2Controller GET /app/api/v2/me/club-applications → List<ClubV2DetailResponse> (2026-11-30)
       x-screens:
         - components/meet/club-apply.tsx
         - app/(app)/club/new.tsx
-      x-app-code: components/meet/meet-store.ts myClubs(wait · rejected · closed) · hostLog · decideMyClub · resubmitMyClub
-        · closeMyClub · data/host-rules.ts CLUB_RULE
-      parameters:
-        - $ref: '#/components/parameters/Cursor'
-        - $ref: '#/components/parameters/Size'
+      x-app-code: api/club-create.ts · api/use-create-club.ts
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema:
-                type: object
-                required:
-                  - rows
-                properties:
-                  rows:
-                    type: array
-                    items:
-                      type: object
-                      required:
-                        - clubId
-                        - name
-                        - status
-                      properties:
-                        clubId:
-                          type: string
-                        name:
-                          type: string
-                        status:
-                          type: string
-                          enum:
-                            - PENDING
-                            - APPROVED
-                            - REJECTED
-                            - CLOSED
-                        role:
-                          type: string
-                          enum:
-                            - HOST
-                            - SUB_HOST
-                        rejectionReason:
-                          type:
-                            - string
-                            - 'null'
-                        requestedAt:
-                          type: string
-                          format: date-time
-                        decidedAt:
-                          type:
-                            - string
-                            - 'null'
-                          format: date-time
-                        closedAt:
-                          type:
-                            - string
-                            - 'null'
-                          format: date-time
-                        closedBy:
-                          type:
-                            - string
-                            - 'null'
-                          enum:
-                            - host
-                            - admin
-                            - null
-                  nextCursor:
-                    type:
-                      - string
-                      - 'null'
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClubV2Detail'
         '401':
           $ref: '#/components/responses/Unauthorized'
+      x-domain: meet
+  "/me/club-applications/{id}":
+    put:
+      tags:
+        - 동아리
+      operationId: updateMyClubApplication
+      summary: 만들기 신청 고치기
+      description: "화면: app/club/new.tsx (내 신청 [고치기]). 본문은 만들기와 같고 branchCode 만 없어요(지점은 못 바꿔요). 검토 중 · 거절된 신청만."
+      x-status: existing
+      x-backend: MobileClubApplicationV2Controller PUT /app/api/v2/me/club-applications/{id} (ClubApplicationUpdateRequest) → ClubV2DetailResponse (2026-11-30)
+      x-screens:
+        - app/(app)/club/new.tsx
+      x-app-code: api/club-create.ts · api/use-create-club.ts
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClubV2Write"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClubV2Detail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      x-domain: meet
+    delete:
+      tags:
+        - 동아리
+      operationId: withdrawMyClubApplication
+      summary: 만들기 신청 취소
+      description: "화면: components/meet/club-apply.tsx 내 신청 [신청 취소] — 신청을 지워요."
+      x-status: existing
+      x-backend: MobileClubApplicationV2Controller DELETE /app/api/v2/me/club-applications/{id} → 204 (2026-11-30)
+      x-screens:
+        - components/meet/club-apply.tsx
+      x-app-code: api/club-create.ts · api/use-create-club.ts
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "204":
+          $ref: "#/components/responses/NoContent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      x-domain: meet
+  "/me/club-applications/{id}/resubmit":
+    post:
+      tags:
+        - 동아리
+      operationId: resubmitMyClubApplication
+      summary: 거절된 신청 다시 요청
+      description: "화면: components/meet/club-apply.tsx 거절된 신청 [다시 요청하기] → 다시 PENDING."
+      x-status: existing
+      x-backend: MobileClubApplicationV2Controller POST /app/api/v2/me/club-applications/{id}/resubmit → ClubV2DetailResponse (2026-11-30)
+      x-screens:
+        - components/meet/club-apply.tsx
+      x-app-code: api/club-create.ts · api/use-create-club.ts
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClubV2Detail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
       x-domain: meet
   /me/branch-link-requests:
     get:
@@ -8002,42 +8233,6 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
-  "/me/branch-transfer/branches/{code}/courses":
-    get:
-      tags:
-        - 수강 · 결제
-      operationId: listBranchTransferCourses
-      summary: 옮겨 갈 지점의 팀 (자리 있음 표시)
-      description: |
-        화면: change.tsx — 지점을 고르면 그 지점 팀 목록 (언어 순 · 자리 없는 팀은 못 골라요)
-        모양은 /me/course-change 의 availableCourses 와 같아요.
-      x-status: new
-      x-inventory: "#38"
-      x-screens:
-        - app/me/change.tsx
-      x-app-code: data/account.ts teamsOf(branch)
-      parameters:
-        - name: code
-          in: path
-          required: true
-          description: 지점 code
-          schema:
-            type: string
-            example: hanam
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/CourseChangeCourse"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-      x-domain: my
   /me/branches:
     get:
       tags:
@@ -8098,79 +8293,6 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
       x-domain: core
-  /me/change-requests/history:
-    get:
-      tags:
-        - 수강 · 결제
-      operationId: listChangeRequestHistory
-      summary: 지난 신청 (연기 · 팀 변경 · 지점 이동)
-      description: |
-        화면: 마이 › 내 스터디 '전체 보기' (app/me/study.tsx) 카드 아래 '지난 신청'
-        규칙: 연기(deferral) · 팀 변경(course-change) · 지점 이동(branch-transfer) 신청을 한 목록으로, 최근 신청 순. 끝난 것(승인 · 반려 · 취소)만 — 확인 중인 신청은 내 스터디 카드가 따로 보여요.
-        반려면 운영진이 남긴 사유(reason). txt 는 앱이 만든 신청 글 그대로 (RequestSummary 가 '지금' · '바뀌면' 두 묶음으로 읽어요).
-      x-status: new
-      x-screens:
-        - app/me/study.tsx
-        - components/account/request-summary.tsx
-      x-app-code: api/change-requests.ts fetchChangeHistory · useChangeHistory (SAMPLE_HISTORY 목업)
-      parameters:
-        - name: cursor
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: size
-          in: query
-          required: false
-          schema:
-            type: integer
-            default: 20
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [rows, nextCursor]
-                properties:
-                  rows:
-                    type: array
-                    items:
-                      type: object
-                      required: [id, kind, label, txt, requestedAt, status]
-                      properties:
-                        id:
-                          type: string
-                        kind:
-                          type: string
-                          enum: [DEFERRAL, COURSE_CHANGE, BRANCH_TRANSFER, COURSE_ADD]
-                        label:
-                          type: string
-                          example: 지점 이동
-                          description: 화면 이름표 ('연기' · '팀 변경' · '지점 이동' · '팀 추가')
-                        txt:
-                          type: string
-                          example: "일본어 토 오전 11시 → 일본어 토 오후 2시\n8/30(일)까지 지금 팀 · 9/5(토)부터 강남점"
-                          description: 신청 글 그대로 (두 줄)
-                        requestedAt:
-                          type: string
-                          format: date
-                        status:
-                          type: string
-                          enum: [APPROVED, REJECTED, CANCELED]
-                        reason:
-                          type:
-                            - string
-                            - "null"
-                          description: 반려 사유 (운영진이 남긴 말)
-                  nextCursor:
-                    type:
-                      - string
-                      - "null"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-      x-domain: my
   /me/course-change:
     get:
       tags:
@@ -8205,6 +8327,190 @@ paths:
                 $ref: "#/components/schemas/CourseChangeContext"
         "401":
           $ref: "#/components/responses/Unauthorized"
+      x-domain: my
+  "/me/change-requests/form":
+    get:
+      tags:
+        - 수강 · 결제
+      operationId: getChangeRequestForm
+      summary: 연기 · 팀 변경 · 지점 이동 신청서 (BFF)
+      description: |
+        화면: app/me/change.tsx (마이 › 내 스터디 › 연기 · 팀 변경 · 지점 이동) — 화면 하나가 이 응답 하나로 그려요.
+        규칙: 대상은 '가장 최근에 가입한 이용 중 멤버십'(연기 신청서 · 수업 변경과 같음). 없으면 membership null · 나머지 빈 목록.
+        remaining 은 연기 신청서(GET /me/deferral-requests/form)와 같은 계산이라 두 화면 숫자가 같아요.
+        teams = 지금 듣는 수업(내가 오는 요일) + 연기 뒤 돌아올 후보(returnOptions), teamCandidates = 그 지점의 안 듣는 수업,
+        branches = 옮겨 갈 지점(지금 지점 뺌), reasons = 연기 사유(DEFERRAL_REASON). '팀' 은 따로 없고 수업 참여 배정이에요 — 레벨 · 정원으로 거르지 않아요.
+      x-status: existing
+      x-backend: MobileChangeFormV2Controller GET /app/api/v2/me/change-requests/form → ChangeFormV2Response (2026-11-30)
+      x-screens:
+        - app/me/change.tsx
+      x-app-code: api/change-form.ts fetchChangeForm · api/use-change-form.ts useChangeForm
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeFormV2"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: my
+  "/me/change-requests/branch-courses":
+    get:
+      tags:
+        - 수강 · 결제
+      operationId: listBranchTransferCourses
+      summary: 옮겨 갈 지점의 수업
+      description: |
+        화면: change.tsx '지점 옮기기' — 신청서 branches 에서 지점을 고르면 그 지점 수업 목록 (언어 · 시각 순).
+        수업에 레벨 · 정원이 없어 거르지 않아요 (예전 제안의 '자리 없는 팀은 못 골라요' 는 빠짐).
+      x-status: existing
+      x-backend: MobileChangeFormV2Controller GET /app/api/v2/me/change-requests/branch-courses?branchCode= → BranchCoursesV2Response{courses} (2026-11-30)
+      x-inventory: "#38"
+      x-screens:
+        - app/me/change.tsx
+      x-app-code: api/change-form.ts fetchBranchCourses · api/use-change-form.ts
+      parameters:
+        - name: branchCode
+          in: query
+          required: true
+          schema:
+            type: string
+            example: hanam
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [courses]
+                properties:
+                  courses:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ChangeCourseOption"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-domain: my
+  "/me/change-requests":
+    post:
+      tags:
+        - 수강 · 결제
+      operationId: createChangeRequest
+      summary: 연기 · 팀 변경 · 지점 이동 신청 (하나로)
+      description: |
+        화면: change.tsx [신청하기]. kind 에 맞는 칸 하나만 채워요 (다른 칸이 있거나 맞는 칸이 비면 400).
+        - DEFERRAL → deferral (POST /me/deferral-requests 본문과 같음, 돌아올 때 옮길 수업 포함)
+        - COURSE_CHANGE → courseChange (수업 변경 본문 — SWAP 팀 변경 · ADD 팀 추가)
+        - BRANCH_TRANSFER → branchTransfer {targetBranchCode, effectiveDate} — 보내는 지점은 서버가 대상 멤버십으로 정해요
+        판정(남은 횟수 · 날짜 하한 · 두 지점 승인)은 종류마다 기존 신청 흐름 그대로예요.
+      x-status: existing
+      x-backend: MobileChangeRequestV2Controller POST /app/api/v2/me/change-requests (ChangeRequestV2CreateRequest) → ChangeRequestV2Response (2026-11-30)
+      x-screens:
+        - app/me/change.tsx
+      x-app-code: api/change-requests.ts submitChangeRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind:
+                  $ref: "#/components/schemas/ChangeRequestKind"
+                deferral:
+                  $ref: "#/components/schemas/DeferralCreate"
+                courseChange:
+                  $ref: "#/components/schemas/CourseChangeCreate"
+                branchTransfer:
+                  type: object
+                  required: [targetBranchCode, effectiveDate]
+                  properties:
+                    targetBranchCode: { type: string, description: 신청서 branches 의 code }
+                    effectiveDate: { type: string, format: date }
+      responses:
+        "200":
+          description: 신청됨
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeRequestV2"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      x-domain: my
+  "/me/change-requests/history":
+    get:
+      tags:
+        - 수강 · 결제
+      operationId: listChangeRequestHistory
+      summary: 내 신청 목록 (연기 · 팀 변경 · 지점 이동)
+      description: |
+        화면: 마이 › 내 스터디 (app/me/study.tsx) '지난 신청' · change.tsx 확인 중인 신청 (components/account/request-summary.tsx)
+        규칙: 세 신청 표(연기 · 수업 변경 · 지점 이동)를 같은 모양으로 합쳐 내려요 (페이지 없음 · 배열). 그 종류에 없는 칸은 null · 빈 목록.
+        예전 제안의 txt(앱이 만든 신청 글)는 서버가 저장하지 않아요 — 앱이 from · to · 날짜로 글을 만들어요.
+      x-status: existing
+      x-backend: MobileChangeRequestV2Controller GET /app/api/v2/me/change-requests/history → List<ChangeRequestV2Response> (2026-11-30)
+      x-screens:
+        - app/me/study.tsx
+        - app/me/change.tsx
+        - components/account/request-summary.tsx
+      x-app-code: api/change-requests.ts fetchChangeHistory · useChangeHistory
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChangeRequestV2"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: my
+  "/me/change-requests/{id}/cancel":
+    put:
+      tags:
+        - 수강 · 결제
+      operationId: cancelChangeRequest
+      summary: 신청 취소 (연기 · 팀 변경 · 지점 이동)
+      description: "화면: change.tsx · request-summary.tsx 확인 중인 신청 [취소]. id 는 신청 목록의 id, kind 로 어느 표인지 알려요. 확인 중(PENDING)만 취소돼요."
+      x-status: existing
+      x-backend: MobileChangeRequestV2Controller PUT /app/api/v2/me/change-requests/{id}/cancel?kind= → ChangeRequestV2Response (2026-11-30)
+      x-screens:
+        - app/me/change.tsx
+        - components/account/request-summary.tsx
+      x-app-code: api/change-requests.ts cancelChangeRequest
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: kind
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/ChangeRequestKind"
+      responses:
+        "200":
+          description: 취소됨
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeRequestV2"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
       x-domain: my
   /me/course-change-requests:
     post:
@@ -8474,6 +8780,72 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
+  "/me/followers":
+    get:
+      tags:
+        - 프로필 · 팔로우
+      operationId: listMyFollowers
+      summary: 내 팔로워 목록
+      description: "화면: 마이 캐릭터 카드 '팔로워 n' → FollowSheet. 모양은 GET /members/{code}/followers 와 같아요 (최근 팔로우가 앞)."
+      x-status: existing
+      x-backend: MobileMyFollowV2Controller GET /app/api/v2/me/followers?cursor=&limit= → FollowPageV2Response (2026-11-30)
+      x-inventory: A6
+      x-screens:
+        - components/my/my-sheets.tsx
+        - components/my/my-hero.tsx
+      x-app-code: api/follows.ts · api/use-follows.ts
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema: { type: string }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FollowPageV2"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: my
+  "/me/following":
+    get:
+      tags:
+        - 프로필 · 팔로우
+      operationId: listMyFollowing
+      summary: 내 팔로잉 목록
+      description: "화면: 마이 캐릭터 카드 '팔로잉 n' → FollowSheet. 모양은 GET /members/{code}/following 와 같아요 (최근 팔로우가 앞)."
+      x-status: existing
+      x-backend: MobileMyFollowV2Controller GET /app/api/v2/me/following?cursor=&limit= → FollowPageV2Response (2026-11-30)
+      x-inventory: A6
+      x-screens:
+        - components/my/my-sheets.tsx
+        - components/my/my-hero.tsx
+      x-app-code: api/follows.ts · api/use-follows.ts
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema: { type: string }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FollowPageV2"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: my
   /me/guide:
     get:
       tags:
@@ -8544,7 +8916,7 @@ paths:
         화면: support.tsx ?view=ask '내 문의' (펼쳐서 답 보기). 최근 순.
         경로를 /me/inquiries 로 하지 않은 이유: 백엔드 /me/inquiries 는 이미 '신청 내역'(연기 · 지점 연동 등)이에요.
       x-status: existing
-      x-backend: MobileUserInquiryController GET /app/api/v2/me/inquiries → List<MobileUserInquiryResponse> (최신 순
+      x-backend: MobileUserInquiryController GET /app/api/v2/me/inquiries → List<MobileUserInquiryResponse> (최신 순 · ?kind=INQUIRY|BUG_REPORT 로 거름 (2026-11-30 — 버그 보고도 같은 표, 앱 '내 보고')
         · 페이지 없음)
       x-inventory: '#94'
       x-screens:
@@ -8613,7 +8985,7 @@ paths:
         답이 달리면 알림. 받는 곳(본사 · 내 지점)은 유형으로 서버가 정해요.
         error: invalid_request (내용이 너무 짧음 · 앱 문구 '내용을 조금 더 적어 주세요')
       x-status: existing
-      x-backend: MobileUserInquiryController POST /app/api/v2/me/inquiries (MobileUserInquiryCreateRequest) · 첫 답변이
+      x-backend: MobileUserInquiryController POST /app/api/v2/me/inquiries (MobileUserInquiryCreateRequest) · 첫 답변이 · 본문 kind(INQUIRY 기본 · BUG_REPORT) (2026-11-30 — 버그 보고 답변이 달리면 보낸 사람에게 알림)
         달리면 알림
       x-inventory: '#94'
       x-screens:
@@ -8828,6 +9200,70 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
+  "/me/pass":
+    get:
+      tags:
+        - 수강 · 결제
+      operationId: getMyPass
+      summary: 이용권 (BFF)
+      description: |
+        화면: app/me/pass.tsx — 이용 중 멤버십 하나(가장 최근 가입)의 기간 · 남은 일수 · 횟수(유료 · 무료 나눔) · 주당 최대 · 프리미엄 ·
+        연기 중이면 연기 기간 · 남은 변경 횟수(연기 · 수업 변경 · 합산). 연기 중에도 보여요. 이용 중 멤버십이 없으면 membership null.
+      x-status: existing
+      x-backend: MobilePassV2Controller GET /app/api/v2/me/pass → MyPassV2Response (2026-11-30)
+      x-screens:
+        - app/me/pass.tsx
+      x-app-code: api/pass.ts fetchPass · api/use-pass.ts usePass
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyPassV2"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: my
+  "/me/pass/usage":
+    get:
+      tags:
+        - 수강 · 결제
+      operationId: listMyMembershipUsage
+      summary: 이용권 사용 내역 (출석 · 결석)
+      description: |
+        화면: app/me/pass.tsx '사용 내역' (더 보기). 최근 순. membershipId 는 GET /me/pass 의 membership.id.
+        cursor · limit → {items, nextCursor} (v2 공지 목록과 같은 모양 — 새 목록 약속 rows · size 와 달라요, 정할 것 11번).
+      x-status: existing
+      x-backend: MobilePassV2Controller GET /app/api/v2/me/pass/usage?membershipId=&cursor=&limit= → PassUsagePageV2Response (2026-11-30)
+      x-inventory: "#42"
+      x-screens:
+        - app/me/pass.tsx
+      x-app-code: api/pass.ts fetchPassUsage · api/use-pass.ts usePassUsage
+      parameters:
+        - name: membershipId
+          in: query
+          required: true
+          schema: { type: integer, format: int64 }
+        - name: cursor
+          in: query
+          required: false
+          schema: { type: string }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassUsageV2Page"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-domain: my
   "/me/memberships/{id}":
     get:
       tags:
@@ -8857,41 +9293,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MyMembership"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-      x-domain: my
-  "/me/memberships/{id}/usage":
-    get:
-      tags:
-        - 수강 · 결제
-      operationId: listMyMembershipUsage
-      summary: 이용권 사용 내역 (출석 · 결석)
-      description: |
-        화면: app/me/pass.tsx '사용 내역' (6개 → 더 보기). 최근 순.
-        결석도 1회 차감인지는 서버 정책 — deducted 로 알려 주세요.
-      x-status: new
-      x-inventory: "#42"
-      x-screens:
-        - app/me/pass.tsx
-      x-app-code: data/account.ts PASS_LOG
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-        - $ref: "#/components/parameters/Cursor"
-        - $ref: "#/components/parameters/Size"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PassUsagePage"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -9172,6 +9573,43 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
       x-domain: my
+  "/me/saved-posts":
+    get:
+      tags:
+        - 마이
+      operationId: listMySavedPosts
+      summary: 라운지 저장함 (스크랩한 글)
+      description: "화면: 마이 › 라운지 저장함 — 스크랩한 커뮤니티 글, 피드와 같은 카드, 최근 스크랩한 순. 활성 멤버십이 없으면 403."
+      x-status: existing
+      x-backend: MobileMyActivityV2Controller GET /app/api/v2/me/saved-posts?page=&size= → PageResponse<CommunityPostResponse>{rows, totalCount} (page 1부터 · size 기본 20, 2026-11-30)
+      x-screens:
+        - app/me/saved.tsx
+      x-app-code: api/my-activity.ts · api/use-my-activity.ts
+      parameters:
+        - $ref: "#/components/parameters/PageOneBased"
+        - name: size
+          in: query
+          required: false
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rows, totalCount]
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CommunityFeedPost"
+                  totalCount: { type: integer }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      x-domain: my
   /me/expressions:
     get:
       tags:
@@ -9217,11 +9655,66 @@ paths:
                         example: { type: [string, 'null'], description: 예문 (저장한 문장) }
                         fixedSentence: { type: [string, 'null'] }
                         sourceKind: { type: [string, 'null'], enum: [BOOK, SITUATION, FREE_TALK, LISTENING, null] }
+                        correctionRequestId: { type: [string, 'null'], format: uuid, description: "빼기를 되돌릴 때(POST /me/expressions) 보내요. null 이면 되돌릴 수 없음 (2026-11-30)" }
                         sourceTitle: { type: [string, 'null'] }
                         savedAt: { type: string, format: date-time }
                   totalCount: { type: integer }
         '401':
           $ref: '#/components/responses/Unauthorized'
+      x-domain: my
+    post:
+      tags:
+        - 마이
+      operationId: restoreMyExpression
+      summary: 뺀 표현 되돌리기
+      description: "화면: app/me/expressions.tsx '표현을 뺐어요' [되돌리기]. 목록 행의 correctionRequestId 와 expression 을 그대로 보내요 (correctionRequestId 가 null 인 행은 되돌릴 수 없어요)."
+      x-status: existing
+      x-backend: MobileMyExpressionV2Controller POST /app/api/v2/me/expressions (MyExpressionRestoreRequest{correctionRequestId, expression}) → MyExpressionV2Response (2026-11-30)
+      x-screens:
+        - app/me/expressions.tsx
+      x-app-code: api/my-activity.ts restoreExpression · api/use-my-activity.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [correctionRequestId, expression]
+              properties:
+                correctionRequestId: { type: string, format: uuid }
+                expression: { type: string, maxLength: 200 }
+      responses:
+        "200":
+          description: 되돌린 표현 (목록 행과 같은 모양)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-domain: my
+  "/me/expressions/{id}":
+    delete:
+      tags:
+        - 마이
+      operationId: removeMyExpression
+      summary: 표현 빼기
+      description: "화면: app/me/expressions.tsx 행 [빼기] → '표현을 뺐어요' [되돌리기]. 내 표현 노트에서 지워요."
+      x-status: existing
+      x-backend: MobileMyExpressionV2Controller DELETE /app/api/v2/me/expressions/{id} → 204 (2026-11-30)
+      x-screens:
+        - app/me/expressions.tsx
+      x-app-code: api/my-activity.ts removeExpression · api/use-my-activity.ts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        "204":
+          $ref: "#/components/responses/NoContent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: my
   /me/notifications:
     get:
@@ -10233,23 +10726,33 @@ paths:
         - 설정 · 지원
       operationId: listMyReports
       summary: 내가 한 신고
-      description: "화면: app/me/settings/reports.tsx '내가 한 신고' (대상 · 사유 · 날짜 · 접수/처리 완료
-        · 결과). 접수면 '매니저가 24시간 안에 확인해요'"
-      x-status: new
+      description: "화면: app/me/settings/reports.tsx '내가 한 신고' (대상 · 사유 · 날짜 · 접수/처리 완료 · 결과 resultMemo). 최근 순. page 1부터 → {rows, totalCount}."
+      x-status: existing
+      x-backend: MobileMyReportV2Controller GET /app/api/v2/me/reports?page=&size= → PageResponse<MobileReportResponse> (2026-11-30)
       x-inventory: A10
       x-screens:
         - app/me/settings/reports.tsx
-      x-app-code: data/account.ts MY_REPORTS
+      x-app-code: api/reports.ts fetchMyReports · api/use-my-reports.ts
       parameters:
-        - $ref: "#/components/parameters/Cursor"
-        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/PageOneBased"
+        - name: size
+          in: query
+          required: false
+          schema: { type: integer, default: 30 }
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/MyReportPage"
+                type: object
+                required: [rows, totalCount]
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Report"
+                  totalCount: { type: integer }
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
@@ -10351,6 +10854,44 @@ paths:
                 $ref: "#/components/schemas/MySettings"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: my
+  "/me/sanctions":
+    get:
+      tags:
+        - 설정 · 지원
+      operationId: listMyWarnings
+      summary: 받은 경고 · 제재
+      description: |
+        화면: reports.tsx '받은 경고' 탭. 운영진이 신고 처리(app-hub)에서 건 제재 — 경고(WARNING) · 앱 이용 정지 · 글 · 댓글 제한.
+        기간(startAt ~ endAt, 경고는 endAt null) · 사유(신고 사유 이름) · 메모. 최근 순, page 1부터 → {rows, totalCount}. 이의 신청은 아직 없어요.
+      x-status: existing
+      x-backend: MobileMySanctionV2Controller GET /app/api/v2/me/sanctions?page=&size= → PageResponse<MobileSanctionResponse> (2026-11-30)
+      x-inventory: A10
+      x-screens:
+        - app/me/settings/reports.tsx
+      x-app-code: api/reports.ts fetchMySanctions · api/use-my-sanctions.ts
+      parameters:
+        - $ref: "#/components/parameters/PageOneBased"
+        - name: size
+          in: query
+          required: false
+          schema: { type: integer, default: 30 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rows, totalCount]
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/MySanction"
+                  totalCount: { type: integer }
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
@@ -10471,30 +11012,6 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
-  /me/warnings:
-    get:
-      tags:
-        - 설정 · 지원
-      operationId: listMyWarnings
-      summary: 받은 경고
-      description: "화면: reports.tsx '받은 경고' 탭 (이유 · 날짜 · 이의 신청 자리 — 이의 신청 API 는 아직 화면 없음)"
-      x-status: new
-      x-inventory: A10
-      x-screens:
-        - app/me/settings/reports.tsx
-      x-app-code: reports.tsx '받은 경고 0' 고정
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/MyWarning"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-      x-domain: my
   /me/week-lessons:
     get:
       tags:
@@ -10530,47 +11047,44 @@ paths:
         schema:
           type: string
           example: M8F2K1
-    post:
+    put:
       tags:
         - 프로필 · 팔로우
       operationId: followMember
       summary: 팔로우
       description: |
-        화면: profile-sheet.tsx [팔로우] · 추천 멤버 줄 · FollowSheet
-        멱등 (이미 팔로우 중이면 그대로 200). 상대에게 '새 팔로워' 알림 (상대 설정 nFriend 가 켜져 있으면).
-        error: illegal_operation (나 자신 · 차단 사이)
-      x-status: new
+        화면: profile-sheet.tsx [팔로우] · 팔로잉/팔로워 목록 줄 버튼. 멱등 (이미 팔로우 중이어도 204).
+        숫자는 프로필 · 마이 응답의 follow 칸 (탈퇴한 사람 뺌). 나 자신이면 400.
+      x-status: existing
+      x-backend: MobileMemberFollowV2Controller PUT /app/api/v2/members/{code}/follow → 204 (2026-11-30)
       x-inventory: A6
       x-screens:
         - components/my/profile-sheet.tsx
         - components/my/my-sheets.tsx
-      x-app-code: state/me.ts toggleFollow · following{}
+      x-app-code: api/follows.ts follow · api/use-follows.ts
       responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FollowState"
+        "204":
+          $ref: "#/components/responses/NoContent"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
       x-domain: my
     delete:
       tags:
         - 프로필 · 팔로우
       operationId: unfollowMember
       summary: 팔로우 끊기
-      description: 멱등
-      x-status: new
+      description: 화면 profile-sheet.tsx [팔로잉] 다시 누름 · 목록 줄. 멱등 (팔로우 안 했어도 204).
+      x-status: existing
+      x-backend: MobileMemberFollowV2Controller DELETE /app/api/v2/members/{code}/follow → 204 (2026-11-30)
       x-inventory: A6
       x-screens:
         - components/my/profile-sheet.tsx
         - components/my/my-sheets.tsx
-      x-app-code: state/me.ts toggleFollow
+      x-app-code: api/follows.ts unfollow · api/use-follows.ts
       responses:
         "200":
           description: OK
@@ -10589,33 +11103,36 @@ paths:
       summary: 팔로워 목록
       description: |
         화면: FollowSheet (마이 캐릭터 카드 · 프로필 시트의 '팔로워 n')
-        내 목록은 code 자리에 내 code. 상대의 프로필 공개 범위 밖이면 403.
-      x-status: new
+        내 목록은 GET /me/followers. 공개 범위 제한은 아직 없어요 (탈퇴한 사람은 빠져요).
       x-inventory: A6
       x-screens:
         - components/my/my-sheets.tsx
         - components/my/my-hero.tsx
         - components/my/profile-sheet.tsx
-      x-app-code: data/my.ts followLists (가짜)
+      x-app-code: api/follows.ts · api/use-follows.ts
+      x-status: existing
+      x-backend: MobileMemberFollowV2Controller GET /app/api/v2/members/{code}/followers?cursor=&limit= → FollowPageV2Response{items, nextCursor} (2026-11-30). 내 목록은 GET /me/followers
       parameters:
-        - name: code
-          in: path
-          required: true
-          schema:
-            type: string
-        - $ref: "#/components/parameters/Cursor"
-        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/MemberCodePath"
+        - name: cursor
+          in: query
+          required: false
+          schema: { type: string }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer }
       responses:
         "200":
-          description: OK
+          description: 최근 팔로우가 앞
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FollowMemberPage"
+                $ref: "#/components/schemas/FollowPageV2"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: my
   "/members/{code}/following":
     get:
@@ -10624,31 +11141,34 @@ paths:
       operationId: listMemberFollowing
       summary: 팔로잉 목록
       description: 화면 FollowSheet '팔로잉' 탭. 규칙은 팔로워 목록과 같아요.
-      x-status: new
       x-inventory: A6
       x-screens:
         - components/my/my-sheets.tsx
         - components/my/profile-sheet.tsx
-      x-app-code: data/my.ts followLists · state/me.ts following
+      x-app-code: api/follows.ts · api/use-follows.ts
+      x-status: existing
+      x-backend: MobileMemberFollowV2Controller GET /app/api/v2/members/{code}/following?cursor=&limit= → FollowPageV2Response{items, nextCursor} (2026-11-30). 내 목록은 GET /me/following
       parameters:
-        - name: code
-          in: path
-          required: true
-          schema:
-            type: string
-        - $ref: "#/components/parameters/Cursor"
-        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/MemberCodePath"
+        - name: cursor
+          in: query
+          required: false
+          schema: { type: string }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer }
       responses:
         "200":
-          description: OK
+          description: 최근 팔로우가 앞
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FollowMemberPage"
+                $ref: "#/components/schemas/FollowPageV2"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: my
   "/members/{code}/questions":
     post:
@@ -18878,13 +19398,6 @@ components:
         reason:
           type: string
           maxLength: 500
-    PosterPaths:
-      type: array
-      description: 업로드 응답 path 들, 순서대로 (첫 장이 대표). 최대 10장
-      maxItems: 10
-      items:
-        type: string
-        example: /assets/hangout-photo/2026/11/ab12.jpg
     LoungeBranch:
       type: object
       description: 지점 선택 후보. 백엔드 MobileBranchResponse{code,name} + 추가 필드
@@ -19346,60 +19859,34 @@ components:
           description: 추가
     CommunityPostWriteRequest:
       type: object
-      description: 백엔드 PostWriteRequest + 추가 (title 은 선택으로)
+      description: 백엔드 appv2 CommunityPostWriteRequest — 새 앱 글쓰기 (제목 · 카테고리 · 공개범위는 서버가 정해요)
       required:
-        - category
+        - topic
         - body
+        - branchCode
       properties:
-        category:
-          $ref: "#/components/schemas/CommunityPostCategory"
-        branchId:
-          type:
-            - string
-            - "null"
-          format: uuid
-          description: 내 지점
-        visibility:
-          type:
-            - string
-            - "null"
-          enum:
-            - PUBLIC
-            - BRANCH_ONLY
-            - null
-          example: PUBLIC
-        title:
-          type:
-            - string
-            - "null"
-          maxLength: 100
-          description: 바꿈 — 선택 (앱엔 제목 칸이 없어요)
+        topic:
+          $ref: "#/components/schemas/CommunityPostTopic"
         body:
           type: string
           maxLength: 10000
-        anonymous:
-          type: boolean
-          default: false
         imageUrls:
           type: array
           maxItems: 10
-          description: POST /uploads/images/community-post-image 응답 path, 순서대로
+          description: POST /uploads/images/community-post-image 응답 path, 순서대로 (0번이 첫 장)
           items:
             type: string
-        topic:
-          $ref: "#/components/schemas/CommunityPostTopic"
         ratio:
           type:
             - number
             - "null"
-          minimum: 0.666
+          minimum: 0.667
           maximum: 1.91
-          description: 추가 — 사진 공통 비율
-        countryCode:
-          oneOf:
-            - $ref: "#/components/schemas/AbroadCountryCode"
-            - type: "null"
-          description: 추가 — OVERSEAS_LIFE 글
+          description: 사진 공통 비율 (가로/세로) — 사진이 있으면 필수, 없으면 무시
+        branchCode:
+          type: string
+          maxLength: 20
+          description: 올릴 지점 code — GET /community/posts/writable-branches 후보 중 하나
     LikerList:
       type: object
       required:
@@ -20124,95 +20611,6 @@ components:
         viewerWaitlisted:
           type: boolean
           description: 추가
-    HangoutCreateRequest:
-      type: object
-      description: 백엔드 MobileHangoutCreateRequest + 추가 (description · minCapacity 는 선택으로)
-      required:
-        - branchCode
-        - title
-        - meetDate
-        - meetTime
-        - placeName
-        - placeAddress
-        - maxCapacity
-        - region
-      properties:
-        branchCode:
-          type: string
-          description: 내 지점 (활성 멤버십)
-        title:
-          type: string
-          maxLength: 30
-        description:
-          type:
-            - string
-            - "null"
-          maxLength: 1000
-          description: 바꿈 — 선택 (앱 폼에 없음)
-        meetDate:
-          type: string
-          format: date
-          description: 오늘 ~ 7일 뒤
-        meetTime:
-          type: string
-          example: 20:00
-          description: 앱 시간 칩 10:00 · 12:00 · 14:00 · 16:00 · 18:00 · 19:00 · 19:30 ·
-            20:00 · 20:30 · 21:00
-        placeName:
-          type: string
-          maxLength: 100
-        placeAddress:
-          type: string
-          maxLength: 200
-        latitude:
-          type:
-            - number
-            - "null"
-        longitude:
-          type:
-            - number
-            - "null"
-        minCapacity:
-          type:
-            - integer
-            - "null"
-          minimum: 2
-          description: 바꿈 — 선택 (기본 2)
-        maxCapacity:
-          type: integer
-          enum:
-            - 4
-            - 6
-            - 8
-            - 10
-          description: 앱 정원 칩
-        minAge:
-          type:
-            - integer
-            - "null"
-        maxAge:
-          type:
-            - integer
-            - "null"
-        estimatedCost:
-          type:
-            - integer
-            - "null"
-        rules:
-          type:
-            - string
-            - "null"
-          maxLength: 500
-        region:
-          $ref: "#/components/schemas/LoungeRegion"
-        placeDetail:
-          type:
-            - string
-            - "null"
-          maxLength: 100
-          description: 추가
-        posterPaths:
-          $ref: "#/components/schemas/PosterPaths"
     PickablePlace:
       type: object
       required:
@@ -20587,118 +20985,6 @@ components:
             - string
             - "null"
           description: 추가 — 내 가입 인사
-    ClubCreateRequest:
-      type: object
-      description: 백엔드 MobileClubCreateRequest + 추가
-      required:
-        - name
-        - category
-        - description
-        - lang
-        - region
-        - branchCode
-        - weekdays
-        - joinPolicy
-      properties:
-        name:
-          type: string
-          maxLength: 30
-        emoji:
-          type:
-            - string
-            - "null"
-          maxLength: 8
-        category:
-          type: string
-          maxLength: 20
-          description: CLUB_CATEGORY code
-          example: book
-        tagline:
-          type:
-            - string
-            - "null"
-          maxLength: 50
-        description:
-          type: string
-          maxLength: 1000
-          description: 앱 폼엔 소개 칸이 없어요 — 열린 질문
-        maxMembers:
-          type:
-            - integer
-            - "null"
-          minimum: 3
-          maximum: 40
-          description: 최대 인원 · 나 포함 (앱 스테퍼)
-          example: 12
-        monthlyFee:
-          type:
-            - integer
-            - "null"
-          minimum: 0
-        openChatUrl:
-          type:
-            - string
-            - "null"
-          maxLength: 500
-        imagePath:
-          type:
-            - string
-            - "null"
-          description: 첫 포스터
-        bannerImagePath:
-          type:
-            - string
-            - "null"
-        lang:
-          type: string
-          enum:
-            - 영어
-            - 일본어
-            - 중국어
-            - 스페인어
-          description: 추가
-        region:
-          $ref: "#/components/schemas/LoungeRegion"
-        branchCode:
-          type: string
-          description: 추가 — 내 지점
-        scheduleText:
-          type:
-            - string
-            - "null"
-          maxLength: 40
-          description: 추가 — 앱이 요일 + 시간으로 만든 표시 문구
-          example: 매주 수 · 금 20:00
-        meetTime:
-          type: string
-          pattern: ^([01][0-9]|2[0-3]):(00|30)$
-          description: 추가 — 모이는 시각 KST (07:00~22:30 · 30분 간격)
-          example: 20:00
-        weekdays:
-          type: array
-          minItems: 1
-          items:
-            type: integer
-            minimum: 0
-            maximum: 6
-          description: 추가
-        joinPolicy:
-          $ref: "#/components/schemas/ClubJoinPolicy"
-        joinCondition:
-          type: string
-          enum:
-            - 누구나
-            - Lv.2 이상
-            - 수강생만
-          description: 추가 — 표시 문구 (서버가 검증까지 할지는 열린 질문)
-        chatNotice:
-          type:
-            - string
-            - "null"
-          maxLength: 300
-          description: 추가
-        posterPaths:
-          $ref: "#/components/schemas/PosterPaths"
     ClubBoardCategory:
       type: string
       description: 백엔드 ClubBoardCategory + GREETING(추가). 앱 공지 = NOTICE · 모임 후기 =
@@ -21373,6 +21659,12 @@ components:
         createdAt:
           type: string
           format: date-time
+        resolvedAt:
+          type: [string, "null"]
+          format: date-time
+        resultMemo:
+          type: [string, "null"]
+          description: 처리 결과 메모 (운영진이 닫을 때 남김, 2026-11-30)
     BlockCreateRequest:
       type: object
       required:
@@ -22859,7 +23151,7 @@ components:
       description: >
         지금 서버 GET /app/api/v2/events · /events/{id} 한 건 (backend api/appv2/event/EventResponse). 날짜 KST, 시각 'HH:mm'
         (끝 '24:00' = 밤 12시). capacity null = 정원 무관, fee 0 = 무료. photos 0번이 대표, 없으면 card 가 대표.
-      required: [id, branchCode, branchName, categoryCode, categoryLabel, title, description, date, startTime, endTime, fee, photos, mine, status]
+      required: [id, branchCode, branchName, categoryCode, categoryLabel, title, description, date, startTime, endTime, fee, photos, mine, status, participantCount, applied]
       properties:
         id: { type: string, format: uuid }
         branchCode: { type: string }
@@ -22889,6 +23181,8 @@ components:
             nickname: { type: string }
         mine: { type: boolean, description: 내가 주최한 이벤트인지 }
         status: { type: string, enum: [OPEN] }
+        participantCount: { type: integer, description: "함께하는 인원 = 주최 회원 1명 + 참여 신청 (2026-11-30)" }
+        applied: { type: boolean, description: "내가 참여 신청했는지 (2026-11-30)" }
     EventProposal:
       type: object
       description: 백엔드 EventProposalResponse — 보낸 내용 그대로 + 처리 상태. date 는 KST, 시각은 'HH:mm'(끝 '24:00' = 밤 12시)
@@ -24462,39 +24756,6 @@ components:
           items:
             $ref: "#/components/schemas/MyCourse"
           description: (추가) 수강 중 팀
-    PassUsage:
-      type: object
-      required:
-        - date
-        - attended
-        - deducted
-      properties:
-        date:
-          type: string
-          format: date
-        branchName:
-          type: string
-          example: 영등포점
-        lessonLabel:
-          type:
-            - string
-            - "null"
-          example: Lv.1 · 5과
-        attended:
-          type: boolean
-          description: 출석 · 결석
-        deducted:
-          type: boolean
-          description: 횟수가 빠졌는지
-    PassUsagePage:
-      allOf:
-        - $ref: "#/components/schemas/CursorPage"
-        - type: object
-          properties:
-            rows:
-              type: array
-              items:
-                $ref: "#/components/schemas/PassUsage"
     CourseChangeCourse:
       type: object
       description: 백엔드 MobileCourseChangeCourseResponse + (추가) hasSeat · level · teamName
@@ -25924,81 +26185,6 @@ components:
             total:
               type: integer
               description: 설정 '차단한 멤버 n명'
-    MyReport:
-      type: object
-      required:
-        - id
-        - targetKind
-        - targetLabel
-        - reason
-        - reportedAt
-        - status
-      properties:
-        id:
-          type: string
-        targetKind:
-          type: string
-          enum:
-            - post
-            - comment
-            - member
-            - chat
-          description: 글 · 댓글 · 멤버 · 채팅
-        targetLabel:
-          type: string
-          description: 대상 이름 (익명 글이면 '익명 회원')
-          example: Jay
-        reason:
-          type: string
-          example: 불쾌하거나 무례한 말
-        reportedAt:
-          type: string
-          format: date-time
-        status:
-          type: string
-          enum:
-            - received
-            - resolved
-          description: 접수 · 처리 완료
-        result:
-          type:
-            - string
-            - "null"
-          description: 처리 결과 한 줄
-          example: 경고를 보냈어요
-    MyReportPage:
-      allOf:
-        - $ref: "#/components/schemas/CursorPage"
-        - type: object
-          properties:
-            rows:
-              type: array
-              items:
-                $ref: "#/components/schemas/MyReport"
-            total:
-              type: integer
-    MyWarning:
-      type: object
-      required:
-        - id
-        - reason
-        - issuedAt
-      properties:
-        id:
-          type: string
-        reason:
-          type: string
-        detail:
-          type:
-            - string
-            - "null"
-          description: 어떤 글 · 댓글 때문인지
-        issuedAt:
-          type: string
-          format: date-time
-        appealable:
-          type: boolean
-          description: 이의 신청 가능 (화면 자리만 있음)
     SupportInquiryType:
       type: string
       description: 수업 · 예약 · 결제 · 환불 · 앱 오류 · 기타 (data/account.ts ASK_TYPES)
@@ -26593,6 +26779,299 @@ components:
                     proCheckedIn:
                       type: boolean
                       description: 이 테이블에서 프로가 '프로로 참여'로 찍었는지
+    ChangeRequestKind:
+      type: string
+      description: 신청 종류 — DEFERRAL 연기 · COURSE_CHANGE 팀 변경/추가 · BRANCH_TRANSFER 지점 이동
+      enum: [DEFERRAL, COURSE_CHANGE, BRANCH_TRANSFER]
+    ChangeCourseOption:
+      type: object
+      description: 수업 한 줄 (backend ChangeFormV2Response.CourseOption). 제목이 없으면 '언어 시각 수업'
+      required: [courseId, title, languageLabel, days, time, branchCode, branchName]
+      properties:
+        courseId: { type: string, format: uuid }
+        title: { type: string, example: 영어 19:30 수업 }
+        languageLabel: { type: string, example: 영어 }
+        days: { type: array, items: { $ref: "#/components/schemas/DayOfWeekCode" } }
+        time: { type: string, example: "19:30" }
+        branchCode: { type: string }
+        branchName: { type: string }
+    DayOfWeekCode:
+      type: string
+      enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY]
+    ChangeFormV2:
+      type: object
+      description: backend ChangeFormV2Response — 이용 중 멤버십이 없으면 membership · remaining null, 나머지 빈 목록
+      required: [teams, teamCandidates, branches, reasons]
+      properties:
+        membership:
+          type: [object, "null"]
+          required: [id, name, branchCode, branchName, status, premium, deferralAllowed, branchTransferAllowed]
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+            branchCode: { type: string }
+            branchName: { type: string }
+            status: { type: string, enum: [ACTIVE] }
+            startDate: { type: [string, "null"], format: date }
+            endDate: { type: [string, "null"], format: date }
+            maxEndDate: { type: [string, "null"], format: date, description: 사용 가능 기간 끝 (연기해도 못 넘음) }
+            remainingSessions: { type: [integer, "null"], description: null = 무제한 }
+            weeklyMaxSessions: { type: [integer, "null"] }
+            premium: { type: boolean }
+            deferralAllowed: { type: boolean, description: 횟수까지 본 연기 가능 판정 }
+            branchTransferAllowed: { type: boolean }
+        remaining:
+          description: 남은 연기 · 수업 변경 · 합산 횟수 (연기 신청서 DeferralForm 의 remaining 과 같은 값)
+          type: [object, "null"]
+        teams:
+          type: array
+          items:
+            type: object
+            required: [course, days, returnOptions]
+            properties:
+              course: { $ref: "#/components/schemas/ChangeCourseOption" }
+              days: { type: array, description: 내가 오는 요일, items: { $ref: "#/components/schemas/DayOfWeekCode" } }
+              leaderName: { type: [string, "null"] }
+              returnOptions: { type: array, description: 연기 뒤 옮겨 돌아갈 수 있는 수업, items: { $ref: "#/components/schemas/ChangeCourseOption" } }
+        teamCandidates: { type: array, items: { $ref: "#/components/schemas/ChangeCourseOption" } }
+        branches:
+          type: array
+          items:
+            type: object
+            required: [code, name]
+            properties:
+              code: { type: string }
+              name: { type: string }
+              region: { type: [string, "null"] }
+        reasons:
+          type: array
+          description: 연기 사유 (DEFERRAL_REASON) — 신청 때 code
+          items:
+            type: object
+            properties:
+              code: { type: string }
+              label: { type: string }
+    ChangeRequestV2:
+      type: object
+      description: backend ChangeRequestV2Response — 세 종류 신청을 같은 모양으로. 그 종류에 없는 칸은 null · 빈 목록
+      required: [id, kind, status, requestedAt, from, to]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/ChangeRequestKind" }
+        status: { type: string, enum: [PENDING, APPROVED, REJECTED, CANCELED] }
+        requestedAt: { type: string, format: date-time }
+        decidedAt: { type: [string, "null"], format: date-time }
+        membershipName: { type: [string, "null"] }
+        startDate: { type: [string, "null"], format: date, description: 연기 시작일 · 수업 변경 적용일 · 지점 이동일 }
+        returnDate: { type: [string, "null"], format: date, description: 연기 — 복귀하는 날 }
+        reasonLabel: { type: [string, "null"], description: 연기 사유 이름 }
+        reason: { type: [string, "null"], description: 연기 자세한 사유 · 수업 변경 남긴 말 }
+        courseChangeType: { type: [string, "null"], enum: [SWAP, ADD, REMOVE, null] }
+        from: { type: array, items: { $ref: "#/components/schemas/ChangeCourseOption" }, description: 빼는 수업 · 연기 뒤 옮기기 전 수업 }
+        to: { type: array, items: { $ref: "#/components/schemas/ChangeCourseOption" }, description: 더하는 수업 · 연기 뒤 옮겨 갈 수업 }
+        sourceBranchName: { type: [string, "null"] }
+        targetBranchName: { type: [string, "null"] }
+        rejectionReason: { type: [string, "null"] }
+    MyPassV2:
+      type: object
+      description: backend MyPassV2Response — 이용 중 멤버십이 없으면 membership null
+      properties:
+        membership:
+          type: [object, "null"]
+          required: [id, name, branchName, status, sessions, composition, premium, changes]
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+            branchName: { type: string }
+            status: { type: string }
+            startDate: { type: [string, "null"], format: date }
+            endDate: { type: [string, "null"], format: date }
+            daysLeft: { type: [integer, "null"] }
+            sessions:
+              type: object
+              properties:
+                total: { type: [integer, "null"], description: null = 무제한 }
+                used: { type: integer }
+                remaining: { type: [integer, "null"] }
+            composition:
+              type: object
+              description: 유료 · 무료(보너스) 나눔
+              properties:
+                paidSessions: { type: [integer, "null"] }
+                freeSessions: { type: [integer, "null"] }
+                paidRemaining: { type: [integer, "null"] }
+                freeRemaining: { type: [integer, "null"] }
+                paidDays: { type: integer }
+                freeDays: { type: integer }
+            weeklyMaxSessions: { type: [integer, "null"] }
+            premium: { type: boolean }
+            deferral:
+              type: [object, "null"]
+              description: 연기 중이면 기간
+              properties:
+                startDate: { type: string, format: date }
+                endDate: { type: string, format: date }
+                returnDate: { type: string, format: date }
+            changes:
+              type: object
+              description: 남은 변경 횟수 (null = 제한 없음)
+              properties:
+                holding: { type: [integer, "null"], description: 연기 }
+                courseChange: { type: [integer, "null"] }
+                combined: { type: [integer, "null"] }
+                combinedLimit: { type: [integer, "null"] }
+    PassUsageV2Page:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, date, status]
+            properties:
+              id: { type: integer, format: int64 }
+              date: { type: string, format: date }
+              time: { type: [string, "null"], example: "19:30" }
+              courseTitle: { type: [string, "null"] }
+              languageLabel: { type: [string, "null"] }
+              branchName: { type: [string, "null"] }
+              status: { type: string, description: 출석 상태 (AttendanceStatus) }
+        nextCursor: { type: [string, "null"] }
+    FollowPageV2:
+      type: object
+      description: backend FollowPageV2Response — nextCursor null 이면 끝. 숫자는 프로필 · 마이 follow 칸
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [code, displayName, viewerFollowing, me]
+            properties:
+              code: { type: string }
+              displayName: { type: string }
+              avatar:
+                oneOf:
+                  - $ref: "#/components/schemas/AvatarLook"
+                  - type: "null"
+              branchName: { type: [string, "null"] }
+              viewerFollowing: { type: boolean, description: 보는 내가 팔로우 중인지 (버튼 상태) }
+              me: { type: boolean, description: 나면 버튼을 그리지 않아요 }
+        nextCursor: { type: [string, "null"] }
+    ClubPlanFields:
+      type: object
+      description: 동아리 계획 (backend ClubPlanRequest) — 만들기 · 신청 고치기 공통
+      required: [languages, meetDays, meetStartTime, meetEndTime, joinScope]
+      properties:
+        languages: { type: array, maxItems: 5, description: 빈 목록 = 언어 무관, items: { type: string, description: ClubLanguage } }
+        meetDays: { type: array, minItems: 1, items: { $ref: "#/components/schemas/DayOfWeekCode" } }
+        meetStartTime: { type: string, example: "19:00" }
+        meetEndTime: { type: string, example: "21:00" }
+        startsOn: { type: [string, "null"], format: date }
+        joinScope: { type: string, description: 가입 범위 (ClubJoinScope) }
+        chatNotice: { type: [string, "null"], maxLength: 1000, description: 채팅방 공지 (가입하면 보여요) }
+        card:
+          oneOf:
+            - $ref: "#/components/schemas/EventCard"
+            - type: "null"
+    ClubV2Write:
+      type: object
+      description: 동아리 만들기(ClubV2CreateRequest) · 신청 고치기(ClubApplicationUpdateRequest — branchCode 없음)
+      required: [name, category, tagline, description, plan]
+      properties:
+        name: { type: string, maxLength: 30 }
+        category: { type: string, maxLength: 20, description: GET /clubs/categories 의 code }
+        tagline: { type: string, maxLength: 50, description: 한 줄 소개 }
+        description: { type: string, maxLength: 1000 }
+        maxMembers: { type: [integer, "null"], minimum: 2 }
+        photoPaths: { type: array, maxItems: 10, items: { type: string } }
+        branchCode: { type: string, description: 만들기만 — GET /clubs/creatable-branches 중 하나 }
+        region: { type: [string, "null"], description: LoungeRegion — 비우면 전체 }
+        plan: { $ref: "#/components/schemas/ClubPlanFields" }
+    ClubV2Detail:
+      description: backend ClubV2DetailResponse — 동아리 상세(MobileClubDetailResponse)를 펼치고 계획 칸을 더함
+      allOf:
+        - $ref: "#/components/schemas/ClubDetail"
+        - type: object
+          properties:
+            photoPaths: { type: array, items: { type: string } }
+            languages: { type: array, items: { type: string } }
+            meetDays: { type: array, items: { $ref: "#/components/schemas/DayOfWeekCode" } }
+            meetStartTime: { type: [string, "null"] }
+            meetEndTime: { type: [string, "null"] }
+            startsOn: { type: [string, "null"], format: date }
+            joinScope: { type: [string, "null"] }
+            chatNotice: { type: [string, "null"] }
+            card:
+              oneOf:
+                - $ref: "#/components/schemas/EventCard"
+                - type: "null"
+            appliedAt: { type: [string, "null"], format: date-time }
+            updatedAt: { type: [string, "null"], format: date-time }
+    HangoutV2Create:
+      type: object
+      description: backend MobileHangoutV2CreateRequest
+      required: [branchCode, title, meetDate, meetTime, placeName, placeAddress, maxCapacity]
+      properties:
+        branchCode: { type: string }
+        title: { type: string, maxLength: 30 }
+        description: { type: [string, "null"], maxLength: 1000 }
+        meetDate: { type: string, format: date }
+        meetTime: { type: string, example: "19:00" }
+        meetEndTime: { type: [string, "null"], example: "21:00" }
+        placeName: { type: string, maxLength: 100 }
+        placeAddress: { type: string, maxLength: 200 }
+        placeDetail: { type: [string, "null"], maxLength: 100 }
+        latitude: { type: [number, "null"] }
+        longitude: { type: [number, "null"] }
+        maxCapacity: { type: integer, description: "호스트 포함 2~20, -1 = 정원 무관" }
+        photoPaths: { type: array, maxItems: 10, items: { type: string } }
+        card:
+          oneOf:
+            - $ref: "#/components/schemas/EventCard"
+            - type: "null"
+    HangoutV2Detail:
+      description: backend HangoutV2DetailResponse — 번개 상세를 펼치고 칸을 더함 (placeDetail 은 호스트 · 확정 참여자에게만)
+      allOf:
+        - $ref: "#/components/schemas/HangoutDetail"
+        - type: object
+          properties:
+            meetEndTime: { type: [string, "null"] }
+            placeDetail: { type: [string, "null"] }
+            photoPaths: { type: array, items: { type: string } }
+            card:
+              oneOf:
+                - $ref: "#/components/schemas/EventCard"
+                - type: "null"
+    EventMemberV2:
+      type: object
+      description: backend EventMemberResponse — 함께하는 멤버 한 줄
+      required: [code, displayName, host, me]
+      properties:
+        code: { type: string }
+        displayName: { type: string }
+        avatar:
+          oneOf:
+            - $ref: "#/components/schemas/AvatarLook"
+            - type: "null"
+        branchName: { type: [string, "null"] }
+        greeting: { type: [string, "null"] }
+        host: { type: boolean, description: 주최 회원 }
+        me: { type: boolean }
+    MySanction:
+      type: object
+      description: backend MobileSanctionResponse — 받은 경고 · 제재 한 건
+      required: [id, type, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [APP_ACCESS_BAN, POST_RESTRICTION, COMMENT_RESTRICTION, WARNING] }
+        policyName: { type: [string, "null"] }
+        memo: { type: [string, "null"] }
+        reasonLabel: { type: [string, "null"], description: 연결된 신고의 사유 이름 }
+        startAt: { type: [string, "null"], format: date-time }
+        endAt: { type: [string, "null"], format: date-time, description: 경고는 null }
+        createdAt: { type: string, format: date-time }
   responses:
     NoContent:
       description: 성공 (본문 없음)

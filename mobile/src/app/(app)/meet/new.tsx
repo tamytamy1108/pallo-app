@@ -9,7 +9,8 @@ import { PosterPreview } from '@/components/meet/poster';
 import { CardMaker } from '@/components/ui/card-maker';
 import { fillWords, usedCard, type MadeCard } from '@/data/poster-colors';
 import { SheetPage } from '@/components/event/sheet-page';
-import { addMyMeet } from '@/components/meet/meet-store';
+import { useCreateHangout, useHangoutOpenForm } from '@/api/use-create-hangout';
+import { apiErrorMessage } from '@/api/errors';
 import { MeetCard } from '@/components/meet/meet-card';
 import { TextField } from '@/components/ui/field';
 import { CountPicker } from '@/components/ui/count-picker';
@@ -44,10 +45,16 @@ const addDays = (n: number) => {
 /**
  * 번개 열기 (docs/pages/04-lounge.md '번개 열기 폼' — 프로토타입 lgMkMeet).
  * 지역 · 제목 · 날짜(오늘부터 1주 안 달력) · 시간 칩 · 확인 문장 · 장소(지도에서) · 상세 주소 · 정원 · 포스터 → [번개 열기 · 지도에 표시].
- * 올리면 지도 숫자 · 번개 줄에 바로 보여요. 맞는 API: 59 POST `/meetups` (+ `/uploads/images` · `/places?region=`)
+ * 올리면 지도 숫자 · 번개 줄에 바로 보여요. 서버: v2 POST `/hangouts` (api/use-create-hangout) — 지역은 장소 주소에서 서버가 뽑아요.
+ * 끝 시간 · 상세 주소(호스트 · 확정 참여자에게만) · 포스터 사진 · 카드 · 정원 '무관'(-1)까지 서버에 저장돼요.
  */
 export default function NewMeet() {
   const me = useMe();
+  const form = useHangoutOpenForm(me.branch);
+  const create = useCreateHangout();
+  // 서버 지점 (2곳 이상일 때만 고르게 해요 · 안 고르면 내 지점 → 첫 지점)
+  const [branchCode, setBranchCode] = useState<string | null>(null);
+  const pickedBranch = branchCode ?? form.defaultBranchCode;
   const [reg, setReg] = useState<Region>('서울');
   const [title, setTitle] = useState('');
   const [day, setDay] = useState(3);
@@ -67,7 +74,7 @@ export default function NewMeet() {
   // 올릴 모양 (목록 미리보기도 같이 써요)
   const draft = (): Meet => ({
     id: 'u' + Date.now(),
-    br: me.branch,
+    br: form.branches.find((b) => b.code === pickedBranch)?.name ?? me.branch,
     reg,
     day: String(d.getDate()).padStart(2, '0'),
     mon: MONTHS[d.getMonth()],
@@ -89,11 +96,24 @@ export default function NewMeet() {
   const open = () => {
     if (!title.trim()) return jump.to('title', '제목을 적어 주세요');
     if (!place) return jump.to('place', '지도에서 장소를 골라 주세요');
-    const made = draft();
-    addMyMeet(made);
-    sfx('save');
-    router.back();
-    showToast(`번개를 열었어요 · ${reg} 지도에 표시돼요`, seeAt({ pathname: '/meet/[id]', params: { id: made.id } }));
+    if (create.isPending) return;
+    if (form.branchesPending) return showToast('지점 정보를 불러오는 중이에요 · 잠시 뒤 다시 눌러 주세요');
+    if (form.branchesError) {
+      form.refetchBranches();
+      return showToast('지점 정보를 불러오지 못했어요 · 다시 눌러 주세요');
+    }
+    if (form.noBranch) return showToast('이용 중인 멤버십이 있는 지점에서만 번개를 열 수 있어요');
+    create.mutate(
+      { draft: draft(), on: d, time, endTime, branchCode: pickedBranch },
+      {
+        onSuccess: (r) => {
+          sfx('save');
+          router.back();
+          showToast(r.region ? `번개를 열었어요 · ${r.region} 지도에 표시돼요` : '번개를 열었어요 · 번개 목록에 보여요', seeAt({ pathname: '/meet/[id]', params: { id: r.id } }));
+        },
+        onError: (e: unknown) => showToast(apiErrorMessage(e)),
+      },
+    );
   };
 
   // 이번 주 일요일부터 마지막 날이 있는 주 토요일까지
@@ -106,8 +126,13 @@ export default function NewMeet() {
   for (const x = new Date(start); x <= end; x.setDate(x.getDate() + 1)) cells.push(new Date(x));
 
   return (
-    <SheetPage title="번개 열기" label="번개 열기" footer={<SheetButton label="번개 열기 · 지도에 표시" size="foot" onPress={open} />}>
+    <SheetPage title="번개 열기" label="번개 열기" footer={<SheetButton label={create.isPending ? '여는 중…' : '번개 열기 · 지도에 표시'} size="foot" onPress={open} />}>
       <SheetDesc>지도와 번개 목록에 바로 보여요. 오늘 배운 표현을 쓰는 자리면 더 좋아요.</SheetDesc>
+      {form.pickBranch ? (
+        <Field label="지점" req>
+          <SheetPills options={form.branches.map((b) => b.name)} value={form.branches.find((b) => b.code === pickedBranch)?.name ?? form.branches[0].name} onChange={(n) => setBranchCode(form.branches.find((b) => b.name === n)?.code ?? null)} />
+        </Field>
+      ) : null}
       <Field label="지역" req>
         <SheetPills
           options={REGIONS.map(([r]) => r)}
@@ -119,7 +144,7 @@ export default function NewMeet() {
         />
       </Field>
       <JumpField name="title" jump={jump}>
-        <TextField label="제목 *" value={title} onChangeText={setTitle} placeholder="예) 퇴근 후 영어 맥주 번개" />
+        <TextField label="제목 *" value={title} onChangeText={setTitle} maxLength={30} placeholder="예) 퇴근 후 영어 맥주 번개" />
       </JumpField>
       <Field label="날짜 · 오늘부터 1주 안에서 골라요" req>
         <View style={styles.cal}>

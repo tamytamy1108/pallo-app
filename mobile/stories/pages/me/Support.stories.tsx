@@ -40,6 +40,7 @@ export const AskList: Story = {
     setMockInquiries([
       {
         id: 'story-inquiry-pending',
+        kind: 'INQUIRY',
         categoryCode: 'PAYMENT',
         categoryLabel: '이용권 · 결제',
         title: '이용권 연장하면 남은 횟수는 어떻게 되나요? 아주 긴 문의 내용이 들어가면 줄이…',
@@ -51,6 +52,7 @@ export const AskList: Story = {
       },
       {
         id: 'story-inquiry-etc',
+        kind: 'INQUIRY',
         categoryCode: null,
         categoryLabel: null,
         title: '기타로 보낸 문의',

@@ -27,7 +27,7 @@ import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { branchOk, LG_C, LG_SCAT, type Story, STORY_CATS } from '@/data/lounge';
-import { addStoryComment, dropStory, getLounge, isRecent, markSeen, restoreStory, setStoryPin, storyComments, type StoryGroup, storyGroups, toggleStoryLike, useLounge } from '@/data/lounge-store';
+import { addStoryComment, dropStory, getLounge, isRecent, markSeen, restoreStory, storyComments, type StoryGroup, storyGroups, toggleStoryLike, useLounge } from '@/data/lounge-store';
 import { isMember } from '@/state/access';
 import { useMe } from '@/state/me';
 import { HeartPop } from '@/components/ui/heart-pop';
@@ -183,7 +183,6 @@ export default function StoryScreen() {
   const [text, setText] = useState('');
   const liked = useLounge((s) => (st ? !!s.sliked[st.id] : false));
   const cmts = useLounge((s) => (st ? storyComments(s, st.id) : storyComments(s, '')));
-  const pinned = useLounge((s) => (st ? !!s.stories.find((x) => x.id === st.id)?.pin : false));
   const input = useRef<TextInputInstance>(null);
 
   const openCmts = (v: boolean) => {
@@ -225,7 +224,6 @@ export default function StoryScreen() {
   const c = LG_SCAT[st.cat];
   const top = Math.max(insets.top, 16);
   const recent = isRecent(st);
-  const manager = me.role === 'manager';
   // 사진 위 글 스티커로 올린 스토리는 글을 사진 위 그 자리에 보여요 (아래 큰 글씨는 안 써요)
   const lbl = st.img && st.big ? st.lbl : undefined;
   const sticker = !!lbl;
@@ -301,7 +299,6 @@ export default function StoryScreen() {
             <View style={styles.nmRow}>
               <PText style={styles.name}>{st.mine ? '내 스토리' : st.who}</PText>
               {fresh ? <PText style={[styles.newtag, accent]}>● 새 글</PText> : null}
-              {st.role ? <PText style={[styles.role, accent]}>{st.role}</PText> : null}
             </View>
             <PText style={styles.small} numberOfLines={1}>
               {group.kind === 'c' ? `${c.name} 하이라이트 ${pos.i + 1}/${group.list.length}` : c.name} · {st.br} · {whenLabel(st.time)}
@@ -326,22 +323,6 @@ export default function StoryScreen() {
         pointerEvents="box-none"
         // 키보드가 떠 있을 땐 높이를 다시 재지 않아요 (글이 키보드 따라 출렁이지 않게)
         onLayout={(e) => (kb ? undefined : setFootH(e.nativeEvent.layout.height))}>
-        {manager ? (
-          <View style={styles.mgr}>
-            <LgIcon name="shield" size={15} color="#fff" />
-            <PText style={styles.mgrText}>매니저 도구</PText>
-            <View style={styles.sp} />
-            <MgrButton
-              label={pinned ? '고정 풀기' : '고정하기'}
-              on={pinned}
-              onPress={() => {
-                setStoryPin(st.id, !pinned);
-                showToast(!pinned ? `고정했어요 · ${c.name} 하이라이트 맨 앞에 계속 남아요` : '고정을 풀었어요');
-              }}
-            />
-            <MgrButton label="내리기" onPress={() => drop(`${st.who}의 스토리를 내렸어요`)} />
-          </View>
-        ) : null}
         {st.meet ? (
           <View style={styles.sf}>
             <LgButton label="참여하기" wide height={48} fontSize={14.5} onPress={() => guardMember(() => go(`/events/${st.meet}`), '참여하려면')} />
@@ -384,14 +365,6 @@ export default function StoryScreen() {
   );
 }
 
-function MgrButton({ label, on = false, onPress }: { label: string; on?: boolean; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={6} style={({ pressed }) => [styles.mgrBtn, on && { backgroundColor: Colors.yellow }, pressed && { transform: [{ scale: 0.96 }] }]}>
-      <PText style={styles.mgrBtnText}>{label}</PText>
-    </Pressable>
-  );
-}
-
 /** 48px 흰 정사각 버튼 (프로토타입 .lg-btn.wh.ic) */
 function SquareButton({ label, selected, onPress, children }: { label: string; selected?: boolean; onPress: () => void; children: ReactNode }) {
   return (
@@ -422,7 +395,6 @@ const styles = StyleSheet.create({
   nmRow: { flexDirection: 'row', alignItems: 'baseline' },
   name: { fontFamily: Font.body900, fontSize: 14, lineHeight: 16.8, color: '#fff' },
   newtag: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 13.8, color: Colors.yellow, marginLeft: 7 },
-  role: { fontFamily: Font.body900, fontSize: 11, lineHeight: 13.2, color: Colors.yellow, marginLeft: 5 },
   small: { fontFamily: Font.body700, fontSize: 11.5, lineHeight: 13.8, color: 'rgba(255,255,255,0.75)', marginTop: 2 },
   x: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   del: { height: 28, paddingHorizontal: 8, justifyContent: 'center' },
@@ -430,10 +402,6 @@ const styles = StyleSheet.create({
   foot: { position: 'absolute', left: 16, right: 16, bottom: 0 },
   kbBack: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(30,26,43,0.92)' },
   sp: { flex: 1 },
-  mgr: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 12, paddingTop: 6, paddingRight: 8, paddingBottom: 6, paddingLeft: 12 },
-  mgrText: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17, color: '#fff' },
-  mgrBtn: { height: 32, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink, backgroundColor: '#fff', paddingHorizontal: 10, justifyContent: 'center' },
-  mgrBtnText: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17 },
   sf: { flexDirection: 'row', gap: 10, marginTop: 14 },
   sfc: { gap: 8 },
   // 길게 쓰면 위로 한 줄씩 늘어요 (4줄까지) · 보내기는 아래 줄에 맞춰요 · 안드로이드 글자 잘림 없게 includeFontPadding 끔

@@ -1,10 +1,15 @@
 /**
- * 신고하기 (POST /reports). 다시 받을 목록은 없어요 — 내 신고 내역은 아직 기기에만 남겨요 (report-sheet 의 useMyReports).
+ * 신고하기 (POST /reports) — 접수되면 설정 › 신고 내역(GET /me/reports)을 다시 받아요.
  */
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { queryKeys } from './queries';
 import { createReport } from './reports';
 
 export function useCreateReport() {
-  return useMutation({ mutationFn: createReport });
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createReport,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.myReports }),
+  });
 }

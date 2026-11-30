@@ -29,10 +29,8 @@ type Story = StoryObj<typeof meta>;
 export const Person: Story = {};
 /** 이미 본 것 다음부터 (첫 장은 봄) */
 export const ResumeUnseen: Story = { beforeEach: setup(() => markSeen('s12')) };
-/** 이벤트 하이라이트 (매니저 고정 · 참여하기) */
+/** 이벤트 하이라이트 (고정 · 참여하기) */
 export const EventHighlight: Story = { parameters: at('c:event') };
-/** 매니저가 보는 이벤트 하이라이트 (고정 풀기) */
-export const EventAsManager: Story = { parameters: at('c:event'), beforeEach: setup(undefined, { role: 'manager' }) };
 /** 일상 하이라이트 */
 export const DailyHighlight: Story = { parameters: at('c:daily') };
 /** 내 스토리 (지우기) */

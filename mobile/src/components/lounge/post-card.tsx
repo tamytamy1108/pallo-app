@@ -8,7 +8,7 @@ import { Pressable } from '@/components/ui/pressable';
 import type { CommunityPost } from '@/api/community';
 import { toCardPost, useAddCommunityComment, useCommunityComments, useDeleteCommunityComment, useEditCommunityComment, useToggleCommunityCommentLike, useToggleCommunityLike, useToggleCommunityScrap } from '@/api/use-community';
 import { type Comment, CommentsSheet } from '@/components/common/comments-sheet';
-import { type ReportMenuItem, ReportSheet } from '@/components/common/report-sheet';
+import { ReportSheet } from '@/components/common/report-sheet';
 import { guardMember } from '@/components/common/trial-guide';
 import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
@@ -16,7 +16,7 @@ import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { type Abroad, LANG_COLOR, LG_C, LG_LIKERS, memberLangs, nameHash, type Post } from '@/data/lounge';
-import { addPostComment, hideMember, likeOn, postComments, toggleLike, toggleSave, unhideMember, useLounge } from '@/data/lounge-store';
+import { addPostComment, likeOn, postComments, toggleLike, toggleSave, useLounge } from '@/data/lounge-store';
 import { kfc, SPRING } from '@/lib/motion';
 import { clampPostRatio } from '@/lib/photo-framing';
 import { seeAt, SEE } from '@/lib/see';
@@ -34,8 +34,8 @@ import { PlacedSticker } from './story-sticker';
 /** lgBurst .8s var(--spring) — 키프레임 구간마다 */
 const BURST_EASE = Easing.bezierFn(0.2, 0.9, 0.3, 1.3);
 
-/** 글 머리: 프로필 · 이름 · 역할 · 학습 언어 · 지점 · 시간 · ⋯ (프로토타입 lgWho) */
-export function Who({ who, whoCode, av, role, sub, onMore, dark = false }: { who: string; /** 회원 code — 없으면 이름으로 열어요(예시 글) */ whoCode?: string; av: string; role?: string; sub: string; onMore?: () => void; dark?: boolean }) {
+/** 글 머리: 프로필 · 이름 · 학습 언어 · 지점 · 시간 · ⋯ (프로토타입 lgWho) */
+export function Who({ who, whoCode, av, sub, onMore, dark = false }: { who: string; /** 회원 code — 없으면 이름으로 열어요(예시 글) */ whoCode?: string; av: string; sub: string; onMore?: () => void; dark?: boolean }) {
   const me = useMe();
   // 내 글은 이름으로 열어 마이로 가요 (가짜 서버의 내 글 code 는 'ME')
   const profileHref = `/me/profile/${encodeURIComponent(who === me.name ? who : (whoCode ?? who))}`;
@@ -50,7 +50,6 @@ export function Who({ who, whoCode, av, role, sub, onMore, dark = false }: { who
           <PText style={[styles.name, dark && { color: '#fff' }]} numberOfLines={1}>
             {who}
           </PText>
-          {role ? <PText style={[styles.role, dark && { color: LG_C.y }]}>{role}</PText> : null}
           {langs.length ? (
             <PText style={styles.langs} accessibilityLabel={`학습 언어 ${langs.join(' · ')}`}>
               {langs.map((l, i) => (
@@ -253,7 +252,7 @@ export function PostCard({ p }: { p: Post }) {
   const [sheet, setSheet] = useState<null | 'cmt' | 'more' | 'likers'>(null);
   return (
     <View>
-      <Who who={p.who} whoCode={p.whoCode} av={p.av} role={p.role} sub={`${p.br}${p.club ? ` · ${p.club}` : ''} · ${whenLabel(p.time, p.at)}`} onMore={() => setSheet('more')} />
+      <Who who={p.who} whoCode={p.whoCode} av={p.av} sub={`${p.br}${p.club ? ` · ${p.club}` : ''} · ${whenLabel(p.time, p.at)}`} onMore={() => setSheet('more')} />
       <Pic p={p} />
       <Acts id={p.id} likes={p.likes} cmts={cmts.length} onCmt={() => setSheet('cmt')} onLikers={() => setSheet('likers')} />
       {/* 글 없이 올린 사진 · 사진 위 스티커로 글을 보인 글은 캡션을 따로 달지 않아요 */}
@@ -286,7 +285,7 @@ export function CommunityPostCard({ d }: { d: CommunityPost }) {
   };
   return (
     <View>
-      <Who who={p.who} whoCode={p.whoCode} av={p.av} role={p.role} sub={`${p.br ? `${p.br}${p.club ? ` · ${p.club}` : ''} · ` : ''}${whenLabel(p.time, p.at)}`} onMore={() => setSheet('more')} />
+      <Who who={p.who} whoCode={p.whoCode} av={p.av} sub={`${p.br ? `${p.br}${p.club ? ` · ${p.club}` : ''} · ` : ''}${whenLabel(p.time, p.at)}`} onMore={() => setSheet('more')} />
       <Pic p={p} onDoubleTap={() => (d.likedByMe ? undefined : like.mutate(d.id))} />
       <ActsView liked={d.likedByMe} saved={d.scrappedByMe} likes={d.likeCount} cmts={d.commentCount} onLike={() => like.mutate(d.id)} onSave={onSave} onCmt={() => setSheet('cmt')} />
       {p.text && !p.lbl ? (
@@ -359,27 +358,9 @@ export function AbroadCard({ p }: { p: Abroad }) {
   );
 }
 
-/** ⋯ 글 메뉴 (프로토타입 lgMore): 링크 복사 · (매니저) 공지 고정 · 숨기기 · 신고 · 차단 — 공통 신고 · 차단 시트 */
+/** ⋯ 글 메뉴 (프로토타입 lgMore): 링크 복사 · 숨기기 · 신고 · 차단 — 공통 신고 · 차단 시트 */
 function PostMenu({ open, id, who, onClose }: { open: boolean; id: string; who: string; onClose: () => void }) {
-  const me = useMe();
-  // 공지 고정 · 글 숨기기는 직원만 — 프로는 멤버와 같아요 (2026-11-26)
-  const staff = me.role === 'manager';
-  const extra: ReportMenuItem[] = staff
-    ? [
-        { key: 'pin', label: '공지로 고정', sub: '매니저 도구', onPress: () => (onClose(), showToast('공지로 고정했어요')) },
-        {
-          key: 'hide',
-          label: '이 글 숨기기',
-          sub: '작성자에게 알림이 가요',
-          onPress: () => {
-            onClose();
-            hideMember(who);
-            showToast('글을 숨겼어요', { label: '되돌리기', onPress: () => unhideMember(who) });
-          },
-        },
-      ]
-    : [];
-  return <ReportSheet open={open} onClose={onClose} target={{ kind: 'post', id, name: who }} extra={extra} />;
+  return <ReportSheet open={open} onClose={onClose} target={{ kind: 'post', id, name: who }} />;
 }
 
 /** 좋아요 누른 사람 (30명까지 · 내가 눌렀으면 맨 위에 나) — 프로토타입 lgLikers */
@@ -444,7 +425,6 @@ const styles = StyleSheet.create({
   nm: { flex: 1, minWidth: 0 },
   nmRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'nowrap' },
   name: { fontFamily: Font.body900, fontSize: 14, lineHeight: 16.8, flexShrink: 1 },
-  role: { fontFamily: Font.body900, fontSize: 11, lineHeight: 13.2, color: Colors.purple, marginLeft: 5 },
   langs: { marginLeft: 6, fontFamily: Font.body900, fontSize: 11.5, lineHeight: 13.8 },
   lang: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 13.8 },
   langDot: { fontFamily: Font.body900, fontSize: 11.5, color: Colors.inkSub },

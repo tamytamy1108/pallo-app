@@ -1,8 +1,8 @@
 /**
  * 남의 프로필 — `GET /app/api/v2/members/{code}/profile` (백엔드 MobileMemberProfileV2Controller). 프로필 시트 한 장의 값을 한 번에 받아요.
  *
- * 서버는 도메인이 아직 없는 값을 기본값으로 줘요 (언어 [] · 팔로우 0 · 학습 현황 0 · null) — 앱은 받은 대로 그려요.
- * TODO(고도화): 언어 · 팔로우 · 학습 현황 · 포인트 달리기 · 함께 아는 멤버 · 추천 멤버 · 계정 역할(PRO · STAFF · HOST) · 차단은
+ * 서버는 도메인이 아직 없는 값을 기본값으로 줘요 (언어 [] · 학습 현황 0 · null) — 앱은 받은 대로 그려요. 팔로우는 실제 값(api/follows).
+ * TODO(고도화): 언어 · 학습 현황 · 포인트 달리기 · 함께 아는 멤버 · 추천 멤버 · 계정 역할(PRO · STAFF · HOST) · 차단은
  * 서버 도메인이 생기면 응답에 채워요 (지금 함께 아는 멤버 · 추천 · 역할 표시는 예시 값 그대로).
  *
  * 가짜 서버는 code 자리에 멤버 이름을 받아 예시 값(data/my)으로 그려요 — 예시 화면(모임 · 챌린지)이 이름으로 열기 때문이에요.
@@ -29,7 +29,7 @@ export type MemberProfile = {
   bio: string | null;
   /** TODO(고도화) 배우는 언어 — 서버는 지금 늘 빈 목록 */
   languages: string[];
-  /** TODO(고도화) 팔로우 — 서버는 지금 0 · 0 · false */
+  /** 팔로잉 · 팔로워 수(탈퇴한 사람 뺌) · 보는 내가 팔로우 중인지 */
   follow: { following: number; followers: number; viewerFollowing: boolean };
   /** 참여 중인 모임 (마이 탭 숫자 칸과 같은 기준) */
   joinedMeetCount: number;

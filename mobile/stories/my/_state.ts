@@ -1,5 +1,5 @@
 import { clearSavedData } from '@/lib/store';
-import { updateMe, type Me, type Role } from '@/state/me';
+import { updateMe, type Me } from '@/state/me';
 
 import { personaOf, USER_KIND_PATCH } from '../../.storybook/user-kinds';
 
@@ -17,9 +17,6 @@ export function fresh(patch: Partial<Me> = {}, setup?: () => void | (() => void)
     return setup?.() ?? undefined;
   };
 }
-
-/** 회원(연동됨) 중 역할만 바꿔 본다 — 리더 · 매니저 */
-export const asRole = (role: Exclude<Role, 'guest'>, setup?: () => void | (() => void)) => fresh({ role }, setup);
 
 /** 팔로우 중인 멤버 (이름 → true) */
 export const followingOf = (...names: string[]): Record<string, boolean> => Object.fromEntries(names.map((n) => [n, true]));

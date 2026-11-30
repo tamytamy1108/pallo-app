@@ -10,14 +10,13 @@ import { Pressable } from '@/components/ui/pressable';
 import { AccountPage, Box, Icon, Lift } from '@/components/account/parts';
 import { DiaryList } from '@/components/account/diary-list';
 import { NoteRow, savedNoteItems } from '@/components/account/pro-note-parts';
-import { ProRateBox } from '@/components/account/pro-rate-box';
 import { useNoteState } from '@/components/account/store';
 import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
-import { Colors, TAB_ROW_H } from '@/constants/theme';
+import { Colors } from '@/constants/theme';
 import { DIARY_EXAMPLES, PN_TAG_COLOR, teamNameByNo } from '@/data/account';
 import { sfx } from '@/lib/feedback';
 import { toggleExpression, useSavedExpressions } from '@/state/expressions';
@@ -27,99 +26,14 @@ import { ChipScroll } from '@/components/ui/chip-scroll';
 /**
  * PRO'S NOTE 모아 보기 (프로토타입 pnListHTML): 오늘 준비 중 · 나의 스터디 일기 · 저장한 표현 · 전체 / 팀별 / 저장한 표현 탭.
  * ?view=diary 면 나의 스터디 일기 모아 보기 (프로토타입 내 활동 › 일기 diaryHTML).
- * 값: 목록 = GET /me/pros-notes (api/use-pros-note.ts useProsNotes · 받은 노트 RECEIVED · 보낸 노트 SENT · 팀 칩 = courseId),
- * 보낸/받은 노트 수 · 프로 여부 · 팀 칩 = GET /me/mypage (proNote · study.teams). 저장한 표현 · 일기는 기기에만.
+ * 값: 목록 = GET /me/pros-notes (api/use-pros-note.ts useProsNotes · 받은 노트 RECEIVED · 팀 칩 = courseId),
+ * 팀 칩 = GET /me/mypage (study.teams). 저장한 표현 · 일기는 기기에만. 앱엔 프로가 없어서 보낸 노트(SENT) 칸은 그리지 않아요.
  * '오늘 n팀 노트 준비 중' 은 서버에 아직 없어 가짜 서버일 때만.
  */
 function ProNotesScreen() {
-  const { view, box: box0 } = useLocalSearchParams<{ view?: string; box?: string }>();
-  const page = useMyPage();
-  const my = page.data;
-  const [box, setBox] = useState<'sent' | 'got'>(box0 === 'got' ? 'got' : 'sent');
+  const { view } = useLocalSearchParams<{ view?: string }>();
   if (view === 'diary') return <DiaryList />;
-  // 프로: 보낸 노트 · 받은 노트로 나눠요 (프로도 멤버로 참여하면 노트를 받아요). 프로 여부는 오직 서버 값 — 마이 집계에 보낸 노트 칸(proNote.sent)이 왔는지.
-  // 받기 전엔 판정하지 않고 기다려요 (기기 역할로 미리 그리지 않음)
-  if (!my) {
-    return (
-      <AccountPage title="PRO'S NOTE">
-        {page.isError ? <ErrorState message={apiErrorMessage(page.error)} onRetry={() => page.refetch()} /> : <LoadingState />}
-      </AccountPage>
-    );
-  }
-  if (my.proNote?.sent == null) return <NotesList />;
-  const sw = <BoxSwitch box={box} onBox={setBox} sentN={my?.proNote?.sent?.total} gotN={my?.proNote?.received.total} />;
-  return box === 'sent' ? <SentList head={sw} /> : <NotesList head={sw} />;
-}
-
-/** 프로: [보낸 노트 n] [받은 노트 n] — 위 줄 바로 아래 붙은 밑줄 탭 (챌린지 상세 탭 줄과 같은 높이 · 선). 수는 마이 집계를 받으면 */
-function BoxSwitch({ box, onBox, sentN, gotN }: { box: 'sent' | 'got'; onBox: (b: 'sent' | 'got') => void; sentN?: number; gotN?: number }) {
-  return (
-    <View style={styles.box} accessibilityRole="tablist">
-      {(
-        [
-          ['sent', '보낸 노트', sentN],
-          ['got', '받은 노트', gotN],
-        ] as const
-      ).map(([k, l, n]) => {
-        const on = box === k;
-        return (
-          <Pressable
-            key={k}
-            onPress={() => {
-              sfx('tab');
-              onBox(k);
-            }}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            style={[styles.boxTab, on && styles.boxTabOn]}>
-            <PText style={[styles.boxT, on && styles.boxTOn]}>
-              {l}
-              {n != null ? <PText style={styles.boxN}>{` ${n}`}</PText> : null}
-            </PText>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-/** 프로가 보낸 노트 목록: 날짜 · 수업 · 첫 질문 · n/m명 읽음 (고마워요는 서버에 아직 없어 안 그려요) */
-function SentList({ head }: { head: ReactNode }) {
-  const q = useProsNotes('SENT');
-  const open = (id: string) => {
-    sfx('tap');
-    router.push({ pathname: '/me/notes/[id]', params: { id, from: 'list' } });
-  };
-  return (
-    <AccountPage title="PRO'S NOTE" bodyStyle={styles.body} head={head}>
-      <ProRateBox />
-      <PText style={styles.intro}>내가 반에 보낸 노트예요. 몇 명이 읽었는지 볼 수 있어요.</PText>
-      <NoteListBody q={q} empty={<NotesEmpty sub={'수업이 끝나고 노트를 보내면 여기 모여요.'} />}>
-        {(rows) => (
-          <Box style={styles.list}>
-            {rows.map((n, i) => (
-              <Pressable key={n.id} onPress={() => open(n.id)} accessibilityRole="button" accessibilityLabel={`${n.m}월 ${n.d}일 ${n.place} 보낸 노트`} style={({ pressed }) => [styles.sRow, i > 0 && styles.sLine, pressed && styles.sPressed]}>
-                <View style={styles.sDt}>
-                  <PText style={styles.sDtS}>{`${n.m}월`}</PText>
-                  <PText style={styles.sDtB}>{n.d}</PText>
-                  <PText style={styles.sDtS}>{n.wd}</PText>
-                </View>
-                <View style={styles.sTx}>
-                  <PText style={styles.sH} numberOfLines={1}>
-                    {`${n.place} · ${n.readN}/${n.total}명 읽음`}
-                  </PText>
-                  <PText style={styles.sP} numberOfLines={1}>
-                    {n.items.map((x) => x[1]).join(' · ')}
-                  </PText>
-                </View>
-                <PText style={styles.sChev}>›</PText>
-              </Pressable>
-            ))}
-          </Box>
-        )}
-      </NoteListBody>
-    </AccountPage>
-  );
+  return <NotesList />;
 }
 
 /**
@@ -155,7 +69,7 @@ function monthGroups(rows: NoteRowView[]) {
   return out;
 }
 
-function NotesList({ head }: { head?: ReactNode }) {
+function NotesList() {
   const { diary } = useNoteState();
   const saved = savedNoteItems(useSavedExpressions());
   // 팀 칩 = 내 스터디에서 듣는 수업 (마이 집계 study.teams · courseId 로 서버가 걸러요)
@@ -202,8 +116,7 @@ function NotesList({ head }: { head?: ReactNode }) {
   }, [tab]);
 
   return (
-    <AccountPage title="PRO'S NOTE" bodyStyle={styles.body} head={head} scrollRef={scroll}>
-      {head ? <ProRateBox /> : null}
+    <AccountPage title="PRO'S NOTE" bodyStyle={styles.body} scrollRef={scroll}>
       <PText style={styles.intro}>수업이 끝나면 프로님이 그날 배운 표현 · 바로잡은 문장 · 질문을 정리해서 보내 줘요. 마음에 드는 건 저장해 두고 다시 봐요.</PText>
       {wait ? (
         <Box color={Colors.yellow} style={styles.wait}>
@@ -366,24 +279,6 @@ const styles = StyleSheet.create({
   itP: { fontFamily: Font.body600, fontSize: 13.5, lineHeight: 21 },
   mk: { width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   mkOn: { backgroundColor: Colors.purple, borderColor: Colors.purple },
-  // 프로: 보낸 · 받은 노트 탭 — 위 줄 바로 아래 붙어요 (챌린지 상세 .lg-dtabs 와 같은 TAB_ROW_H 높이 · 좌우 끝까지 아래 선 1.5)
-  box: { flexDirection: 'row', paddingHorizontal: 18, backgroundColor: Colors.cream, borderBottomWidth: 1.5, borderColor: Colors.line },
-  boxTab: { flex: 1, height: TAB_ROW_H, alignItems: 'center', justifyContent: 'center', marginBottom: -1.5, borderBottomWidth: 3, borderColor: 'transparent' },
-  boxTabOn: { borderColor: Colors.ink },
-  boxT: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 20, color: Colors.inkSub },
-  boxTOn: { color: Colors.ink },
-  boxN: { fontFamily: Font.body800, fontSize: 12, color: Colors.inkSub },
-  // 보낸 노트 줄 (받은 노트 줄 NoteRow 와 같은 모양)
-  sRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  sLine: { borderTopWidth: 1.5, borderColor: Colors.line },
-  sPressed: { opacity: 0.6 },
-  sDt: { width: 40, alignItems: 'center' },
-  sDtS: { fontFamily: Font.body800, fontSize: 11, lineHeight: 14, color: Colors.inkSub },
-  sDtB: { fontFamily: Font.display, fontSize: 18, lineHeight: 22 },
-  sTx: { flex: 1, minWidth: 0, gap: 2 },
-  sH: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
-  sP: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
-  sChev: { fontFamily: Font.body900, fontSize: 18, lineHeight: 22, color: Colors.inkSub },
   none: { alignItems: 'center', gap: 4, marginTop: 4, paddingTop: 26, paddingBottom: 28, paddingHorizontal: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: Colors.line, borderRadius: 20 },
   noneImg: { width: 64, height: 41, marginBottom: 8 },
   noneT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },

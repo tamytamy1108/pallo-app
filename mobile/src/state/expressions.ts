@@ -24,6 +24,8 @@ export type SavedExpression = {
   /** 핵심 표현 · 뜻 — 없으면 문장에서 뽑아요 (exprCard) */
   core?: string;
   coreKo?: string;
+  /** 서버 표현 노트가 나온 AI 첨삭 요청 id (GET /me/expressions) — 빼기를 되돌릴 때 써요. 기기 예시엔 없어요 */
+  correctionRequestId?: string;
 };
 
 // 처음엔 프로토타입 예시 14개가 들어 있어요 (어느 화면에서 먼저 열어도 같게). 저장 · 빼기는 기기에 남아요

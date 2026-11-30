@@ -9,7 +9,6 @@ import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { dday, isPast, monthDay, type Meet, capText } from '@/data/meet';
-import { useMe } from '@/state/me';
 
 import { Icon } from './icons';
 import { toggleIn, useMeetStore } from './meet-store';
@@ -22,9 +21,8 @@ import { Poster, posterFg, posterSlides } from './poster';
  * 점선 + 양옆 반원 홈, 제목 · 날짜 · 장소 · 인원 바 · 노랑 버튼. 카드에서 바로 참여하지 않고 상세로 가요.
  */
 export function MeetCard({ m, width }: { m: Meet; width: number }) {
-  const me = useMe();
   // 승인제: 참여 확정(joined) 전엔 가게 이름 대신 시 · 구 · 가까운 역만 (안전)
-  const { joined, asked, see } = useMeetSee(m, me.role);
+  const { joined, asked, see } = useMeetSee(m);
   const place = meetPlace(m, see).place;
   const vac = useMeetStore((s) => !!s.vac[m.id]);
   const cur = meetCur(m, joined);

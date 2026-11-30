@@ -208,8 +208,6 @@ export const addStoryComment = (id: string, author: string, text: string) => pat
 export const addStory = (x: Story) => patch((s) => ({ stories: [x, ...s.stories], tab: 'all', sub: { ...s.sub, all: 'all' } }));
 export const dropStory = (id: string) => patch((s) => ({ stories: s.stories.filter((x) => x.id !== id) }));
 export const restoreStory = (x: Story) => patch((s) => ({ stories: [x, ...s.stories] }));
-/** 매니저 고정 · 풀기 (고정하면 하이라이트 맨 앞에 계속 남아요) */
-export const setStoryPin = (id: string, pin: boolean) => patch((s) => ({ stories: s.stories.map((x) => (x.id === id ? { ...x, pin } : x)) }));
 /** 스토리 보기에서 넘겨 볼 묶음: 사람별 → 하이라이트 순 (프로토타입 lgGroups) */
 export function storyGroups(s: LoungeState, ok: (x: Story) => boolean, cats: StoryCat[]): StoryGroup[] {
   return [...userGroups(s, ok), ...highlightCats(s, ok, cats).map((k): StoryGroup => ({ id: `c:${k}`, kind: 'c', cat: k, list: highlightList(s, k, ok) }))];

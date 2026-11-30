@@ -14,7 +14,7 @@ import { sfx } from '@/lib/feedback';
 const nowLabel = DEV_PERSONAS.find((p) => p.k === devProfile)?.label ?? '보통';
 
 /**
- * 개발용 (개발 서버에서만): 마이 제목 옆 '개발 · 사람' 알약 → 시트에서 비회원 · 체험 · 연동 대기 · 회원 · 프로 · 지점 관리자 … 를 골라 앱을 다시 열어요.
+ * 개발용 (개발 서버에서만): 마이 제목 옆 '개발 · 사람' 알약 → 시트에서 비회원 · 체험 · 연동 대기 · 회원 … 을 골라 앱을 다시 열어요.
  * 모임(동아리 · 번개) 안 역할(멤버 · 호스트 · 코호스트)도 여기서. 고르는 법 · 저장은 lib/dev-profile.
  */
 export function DevPersonaPill() {
@@ -55,7 +55,7 @@ export function DevPersonaPill() {
         <PText style={styles.desc} color={Colors.inkSub}>
           개발용이에요 (실제 앱에는 없어요). 고르면 앱을 다시 열고 가입 단계를 건너뛰어요. 사람마다 기록(진도 · 포인트 · 글)이 따로 남아요.
         </PText>
-        {(['멤버', '프로 · 직원'] as const).map((g) => (
+        {(['멤버'] as const).map((g) => (
           <View key={g} style={styles.group}>
             <PText style={styles.groupT} color={Colors.inkSub}>
               {g}
@@ -87,7 +87,7 @@ export function DevPersonaPill() {
           </PText>
         </View>
         <PText style={styles.note} color={Colors.inkSub}>
-          웹은 주소에 ?who=pro · ?who=guest 처럼 붙이면 그 탭만 그 사람이에요 (탭을 나란히 띄워 비교할 때). 본사 운영자는 앱에 아직 역할이 없어요.
+          웹은 주소에 ?who=linked · ?who=guest 처럼 붙이면 그 탭만 그 사람이에요 (탭을 나란히 띄워 비교할 때). 본사 운영자는 앱에 아직 역할이 없어요.
         </PText>
       </Sheet>
     </>

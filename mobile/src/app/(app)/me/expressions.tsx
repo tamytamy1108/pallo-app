@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
 import { BottomBar } from '@/components/bottom-bar';
-import { openChallenge, sayEn, unsave } from '@/components/my/expr-rows';
+import { openChallenge, sayEn, useUnsaveExpression } from '@/components/my/expr-rows';
 import { LgIcon, type IcName } from '@/components/my/icons';
 import { Lift } from '@/components/my/lift';
 import { PageTop } from '@/components/my/page-top';
@@ -27,7 +27,7 @@ const PAGE = 6;
 const norm = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9가-힣' ]/g, '');
 
 /** 표현 카드 한 장 (프로토타입 .ch-card: 체크 · 핵심 표현 · 뜻 · 나온 곳 · 예문 — 고친 문장이 있으면 고친 문장 + '내 문장') */
-function ExprCard({ x, on, onToggle, all }: { x: SavedExpression; on: boolean; onToggle: () => void; all: SavedExpression[] }) {
+function ExprCard({ x, on, onToggle, onUnsave }: { x: SavedExpression; on: boolean; onToggle: () => void; onUnsave: () => void }) {
   const c = exprCard(x);
   const k = exprFrom(x);
   return (
@@ -57,7 +57,7 @@ function ExprCard({ x, on, onToggle, all }: { x: SavedExpression; on: boolean; o
             <Pressable onPress={() => sayEn(c.ex)} accessibilityRole="button" accessibilityLabel="듣기" hitSlop={6} style={styles.tool}>
               <LgIcon name="spk" size={16} stroke={Colors.purple} />
             </Pressable>
-            <Pressable onPress={() => unsave(x, all)} accessibilityRole="button" accessibilityLabel="저장 취소" hitSlop={6} style={styles.tool}>
+            <Pressable onPress={onUnsave} accessibilityRole="button" accessibilityLabel="저장 취소" hitSlop={6} style={styles.tool}>
               <LgIcon name="save" size={16} fill={Colors.purple} stroke={Colors.purple} />
             </Pressable>
           </View>
@@ -72,8 +72,9 @@ function ExprCard({ x, on, onToggle, all }: { x: SavedExpression; on: boolean; o
  * 학습 중 저장한 표현 카드 · 7개부터 찾기 칸 · 나온 곳 칩 · 'n개 더 보기'. 1개 이상 고르면 아래 [챌린지 열기] → 챌린지 만들기.
  */
 export default function ExpressionsScreen() {
-  // GET /me/expressions (api/use-my-activity) — 찾기 · 나온 곳 칩은 받은 첫 쪽 안에서 거르고, 저장 취소는 아직 기기 상태
+  // GET /me/expressions (api/use-my-activity) — 찾기 · 나온 곳 칩은 받은 첫 쪽 안에서 거르고, 저장 취소 · 되돌리기는 서버로
   const exprs = useMyExpressions();
+  const unsave = useUnsaveExpression();
   const all = exprs.list ?? [];
   const [sel, setSel] = useState<string[]>([]);
   const [q, setQ] = useState('');
@@ -156,7 +157,7 @@ export default function ExpressionsScreen() {
         ) : (
           <View style={styles.list}>
             {list.slice(0, lim).map((x) => (
-              <ExprCard key={x.id} x={x} on={picked.includes(x.id)} onToggle={() => toggle(x.id)} all={all} />
+              <ExprCard key={x.id} x={x} on={picked.includes(x.id)} onToggle={() => toggle(x.id)} onUnsave={() => unsave(x, all)} />
             ))}
           </View>
         )}

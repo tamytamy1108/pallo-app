@@ -4,7 +4,7 @@ import ReportsScreen from '@/app/(app)/me/settings/reports';
 
 import { fresh } from '../../../my/_state';
 
-/** 신고 내역 (/me/settings/reports) — 내가 한 신고 · 받은 경고(0 · 빈 문구). 신고 목록은 가짜 데이터(MY_REPORTS) 고정. */
+/** 신고 내역 (/me/settings/reports) — 내가 한 신고 · 받은 경고. 가짜 서버(api/reports)의 예시 신고 두 건(접수 · 처리 완료+결과 메모) · 경고 한 건. */
 const meta = {
   title: 'Pages/Me/Settings/Reports',
   component: ReportsScreen,
