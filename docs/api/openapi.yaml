@@ -232,7 +232,7 @@ tags:
       · state/ledger.ts — 꾸미기 · 스파크 상점 · 스파크/포인트 장부 (A3)
   - name: 수강 · 결제
     description: 화면 app/me/pass.tsx · app/me/change.tsx · app/me/study.tsx ·
-      app/me/payments.tsx · components/account/my-study-card.tsx ·
+      components/account/my-study-card.tsx ·
       components/my/branch-board.tsx (A8) · app/me/settings/langlv.tsx
   - name: 프로 노트
     description: 화면 app/me/notes/index.tsx · app/me/notes/[id].tsx ·
@@ -245,9 +245,9 @@ tags:
       그대로 써요 (공부도 해요) — 여기 있는 건 그 위에 더하는 일이에요. 지점 처리(연동 · 체험 · 신고 · 회원 요청)는
       앱이 아니라 전산(관리자) 웹이에요.
   - name: 설정 · 지원
-    description: 화면 app/me/settings/* (index · reports · terms · term · version ·
-      notices) · app/me/support.tsx — 설정 · 차단 목록(A11) · 신고 내역(A10) · FAQ · 1:1
-      문의 · 약관 · 앱 버전
+    description: 화면 app/me/settings/* (index · reports · terms · term · notices) ·
+      app/me/support.tsx — 설정 · 차단 목록(A11) · 신고 내역(A10) · FAQ · 1:1
+      문의 · 약관 · 앱 버전 (앱 버전 화면은 2026-11-30 없앴어요 — 설정 맨 아래 한 줄)
 paths:
   /abroad-profiles:
     get:
@@ -425,8 +425,9 @@ paths:
       operationId: getAppVersion
       summary: 앱 최신 버전 · 강제 업데이트 · 새 기능
       description: >
-        화면: app/me/settings/version.tsx (지금 버전 · 최신 여부 · [다시 확인] · [업데이트] · 새
-        기능) · 설정 '앱 버전 1.0.0 최신'
+        출시 앱엔 이 API 를 부르는 화면이 없어요 (2026-11-30 앱 버전 화면 app/me/settings/version.tsx 를 없앴어요).
+        설정 맨 아래 '버전 1.0.0 · 오픈소스 라이선스' 한 줄은 앱의 app.json 값이라 API 를 안 불러요.
+        강제 · 권장 업데이트는 GET /config/app-version 이 맡아요. 최신 여부 · 새 기능을 다시 보여 줄 때 쓰는 제안이에요.
 
         데이터는 이미 백오피스 ClientVersionRequirement(apphub)에 있어요 — 앱용 읽기 API 만 없어요. 오픈소스 라이선스는 앱에 고정.
       x-status: new
@@ -434,9 +435,8 @@ paths:
         전용)"
       x-inventory: "#96"
       x-screens:
-        - app/me/settings/version.tsx
-        - app/me/settings/index.tsx
-      x-app-code: data/account.ts APP_VERSION · OSS_LICENSES
+        - (없앤 화면) app/me/settings/version.tsx
+      x-app-code: (화면 없음) 설정 버전 줄은 expo-constants expoConfig.version · data/account.ts OSS_LICENSES
       security: []
       parameters:
         - name: platform
@@ -8238,13 +8238,12 @@ paths:
       summary: 이메일 등록 (인증 메일 보내기)
       description: >
         화면: app/me/settings/login.tsx (이메일 등록 시트). 영수증 이메일(POST
-        /me/payments/{id}/receipt-email)이 이 주소로 가요.
+        /me/payments/{id}/receipt-email — 결제 내역 화면은 2026-11-30 없앴어요)이 이 주소로 가요.
 
         메일의 링크를 누르면 verified=true 가 돼요.
       x-status: new
       x-screens:
         - app/me/settings/login.tsx
-        - app/me/payments.tsx
       x-app-code: login.tsx 시트 (토스트만)
       requestBody:
         required: true
@@ -8442,7 +8441,7 @@ paths:
       operationId: createSupportInquiry
       summary: 1:1 문의하기
       description: |
-        화면: support.tsx '문의하기' (유형 · 내용). 결제 내역 [환불 문의] 는 type=payment 가 미리 골라져요.
+        화면: support.tsx '문의하기' (유형 · 내용). (결제 내역 [환불 문의] 가 type=payment 를 미리 고르던 화면은 2026-11-30 없앴어요.)
         답이 달리면 알림. 받는 곳(본사 · 내 지점)은 유형으로 서버가 정해요.
         error: invalid_request (내용이 너무 짧음 · 앱 문구 '내용을 조금 더 적어 주세요')
       x-status: existing
@@ -8451,7 +8450,6 @@ paths:
       x-inventory: '#94'
       x-screens:
         - app/me/support.tsx
-        - app/me/payments.tsx
       x-app-code: api/support.ts createInquiry · api/use-create-inquiry.ts
       requestBody:
         required: true
@@ -9474,7 +9472,8 @@ paths:
       operationId: listMyPayments
       summary: 결제 내역 (이용권 · 캠프 · 레벨 테스트 등 전부)
       description: |
-        화면: app/me/payments.tsx (날짜 · 상품 · 수단 · 상태(환불은 분홍) · 금액 → 영수증 시트)
+        출시 앱엔 화면이 없어요 — 2026-11-30 결제 내역 화면(app/me/payments.tsx)과 이용권의 '결제 내역 ›' 진입을 없앴어요 (앱에서 결제하지 않아요 · 지점 결제 · 계좌 입금). 다시 열 때 쓰는 제안이라 출시 전엔 안 만들어도 돼요.
+        예전 화면: 날짜 · 상품 · 수단 · 상태(환불은 분홍) · 금액 → 영수증 시트
         이용권(kind=membership)은 금액을 앱에 보여 주지 않아요 → amount=null 로 내려 주세요.
         지금 백엔드는 멤버십별 결제 줄(GET /me/memberships/{id}/payments)만 있어요.
       x-status: new
@@ -9482,8 +9481,8 @@ paths:
         (멤버십 하나의 PaymentLine)"
       x-inventory: "#43"
       x-screens:
-        - app/me/payments.tsx
-      x-app-code: data/account.ts PAYMENTS
+        - (없앤 화면) app/me/payments.tsx
+      x-app-code: (화면 없음) data/account.ts PAYMENTS 도 지웠어요
       parameters:
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Size"
@@ -9504,14 +9503,15 @@ paths:
       operationId: sendPaymentReceiptEmail
       summary: 영수증 이메일로 받기
       description: |
-        화면: payments.tsx 영수증 시트 [이메일로 받기]. 등록한 이메일(PUT /me/email)로 보내요.
+        출시 앱엔 화면이 없어요 (2026-11-30 결제 내역 화면을 없앴어요 — GET /me/payments 와 같이 출시 뒤 다시 열 때).
+        예전 화면: payments.tsx 영수증 시트 [이메일로 받기]. 등록한 이메일(PUT /me/email)로 보내요.
         error: email_not_registered (앱 문구 '설정 > 로그인 계정에서 이메일을 등록해요')
         [환불 문의] 는 1:1 문의(POST /me/support-inquiries type=payment)로.
       x-status: new
       x-inventory: "#43"
       x-screens:
-        - app/me/payments.tsx
-      x-app-code: payments.tsx (토스트만)
+        - (없앤 화면) app/me/payments.tsx
+      x-app-code: (화면 없음)
       parameters:
         - name: id
           in: path

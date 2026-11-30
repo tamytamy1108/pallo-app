@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { Pressable } from '@/components/ui/pressable';
@@ -7,7 +8,8 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors, Spacing } from '@/constants/theme';
 import { LANGS, type SituationMap, type SoonMap } from '@/data/library';
-import { sfx } from '@/lib/feedback';
+import { showToast } from '@/components/ui/toast';
+import { haptic, sfx } from '@/lib/feedback';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 
 const NEW_PINK = '#E0486E';
@@ -24,7 +26,7 @@ export function LangBadge({ i, size = 22 }: { i: number; size?: number }) {
 
 /**
  * 제목 '라이브러리' + 공부하는 언어 고르기 (프로토타입 .st-head · .st-lang · .st-lmenu). 메뉴 밖을 누르면 닫히게 open 은 화면이 가져요
- * canPick(i) = 그 언어에 열린 맵이 있는지 — 없으면 메뉴에서 흐리게 · 못 눌러요
+ * canPick(i) = 그 언어에 열린 맵이 있는지 — 없으면 메뉴에서 흐리게, 누르면 흔들리고 '곧 열려요'
  */
 export function LibHead({ lang, onLang, open, setOpen, canPick }: { lang: number; onLang: (i: number) => void; open: boolean; setOpen: (o: boolean | ((x: boolean) => boolean)) => void; canPick: (i: number) => boolean }) {
   return (
@@ -57,30 +59,53 @@ export function LibHead({ lang, onLang, open, setOpen, canPick }: { lang: number
         </Pressable>
         {open && (
           <View style={styles.menu} accessibilityRole="menu">
-            {LANGS.map((l, i) => {
-              const off = i !== lang && !canPick(i);
-              return (
-                <Pressable
-                  key={l.ko}
-                  disabled={off}
-                  accessibilityRole="menuitem"
-                  accessibilityState={{ checked: i === lang, disabled: off }}
-                  onPress={() => {
-                    setOpen(false);
-                    if (i === lang) return;
-                    sfx('tap');
-                    onLang(i);
-                  }}
-                  style={({ pressed }) => [styles.mItem, i === lang && styles.mOn, pressed && !off && styles.mPressed, off && styles.mOff]}>
-                  <LangBadge i={i} />
-                  <PText style={[styles.mText, i === lang && { fontFamily: Font.body900 }]}>{l.ko}</PText>
-                </Pressable>
-              );
-            })}
+            {LANGS.map((l, i) => (
+              <LangItem
+                key={l.ko}
+                i={i}
+                on={i === lang}
+                locked={i !== lang && !canPick(i)}
+                onPick={() => {
+                  setOpen(false);
+                  if (i === lang) return;
+                  sfx('tap');
+                  onLang(i);
+                }}
+              />
+            ))}
           </View>
         )}
       </View>
     </View>
+  );
+}
+
+/** 언어 메뉴 한 줄. 맵이 없는 언어(locked)는 흐리게 — 누르면 좌우로 부르르 + '곧 열려요' 안내, 메뉴는 그대로 열려 있어요 */
+function LangItem({ i, on, locked, onPick }: { i: number; on: boolean; locked: boolean; onPick: () => void }) {
+  const x = useSharedValue(0);
+  const still = useReducedMotion();
+  const shake = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
+  const l = LANGS[i];
+  return (
+    <Animated.View style={shake}>
+      <Pressable
+        accessibilityRole="menuitem"
+        accessibilityState={{ checked: on, disabled: locked }}
+        accessibilityHint={locked ? '곧 열려요' : undefined}
+        onPress={() => {
+          if (!locked) return onPick();
+          sfx('soft');
+          haptic('warning');
+          if (!still) x.set(withSequence(withTiming(-8, { duration: 60 }), withTiming(8, { duration: 80 }), withTiming(-6, { duration: 70 }), withTiming(4, { duration: 60 }), withTiming(0, { duration: 60 })));
+          showToast(`${l.ko} 맵은 곧 열려요`);
+        }}
+        style={({ pressed }) => [styles.mItem, on && styles.mOn, pressed && !locked && styles.mPressed]}>
+        <View style={[styles.mRow, locked && styles.mOff]}>
+          <LangBadge i={i} />
+          <PText style={[styles.mText, on && { fontFamily: Font.body900 }]}>{l.ko}</PText>
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -192,6 +217,7 @@ const styles = StyleSheet.create({
   mItem: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 42, paddingHorizontal: 10, borderRadius: 11 },
   mOn: { backgroundColor: '#FFF4B8' },
   mPressed: { backgroundColor: '#F6F1E4' },
+  mRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   mOff: { opacity: 0.35 },
   mText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 19 },
   mtabs: { flexDirection: 'row', borderBottomWidth: 2, borderBottomColor: '#E2D9C7' },
