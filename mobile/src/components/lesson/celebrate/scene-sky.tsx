@@ -58,8 +58,8 @@ function sunOf(p: number) {
   const q = Math.min(1, p / 0.76);
   const arc = Math.sin(Math.PI * q);
   const [color] = mixPalettes(q, [0, 0.5, 1], [['#FFA45C'], ['#FFF4B0'], ['#FF8A4A']]);
-  // 한낮 해가 제목 글자와 겹치지 않게: 오른쪽으로 치우쳐 낮게 지나가요 (사용자 요청 2026-12-01)
-  return { x: 40 + 290 * Math.sqrt(q), y: 246 - 150 * arc, r: 24 - 8 * arc, color, on: Math.max(0, Math.min(1, (0.86 - p) / 0.1)) };
+  // 한낮 해가 제목 글자와 겹치지 않게: 오른쪽으로 치우쳐 지나가요 (사용자 요청 2026-12-01) · 팔로로 머리 뒤에 걸리지 않게 조금 더 높이 (사용자 요청 2026-12-01)
+  return { x: 40 + 290 * Math.sqrt(q), y: 182 - 150 * arc, r: 24 - 8 * arc, color, on: Math.max(0, Math.min(1, (0.86 - p) / 0.1)) };
 }
 
 /**

@@ -540,8 +540,10 @@ function Rewards({ result, look, quick = false, course }: { result: CelebrateRes
   if (result.goalTotal) items.push({ k: 'gl', num: full && goal >= gd ? '달성!' : `${goal}/${result.goalTotal}`, label: '오늘 목표', mark: soft, a11y: `오늘 목표 ${gd}/${result.goalTotal}` });
   if (result.sparks) items.push({ k: 'sp', num: `+${result.sparks}`, label: '스파크', mark: soft, a11y: `받은 스파크 ${result.sparks}` });
   if (result.badge) items.push({ k: 'bd', num: result.badge.replace(/\s*배지$/, ''), label: '배지', mark: soft, a11y: result.badge });
+  // 움직이는 장면(마을 · 길 · 구름 …) 위에서는 보상 줄 뒤에 옅은 판을 깔아 글자가 늘 읽히게 — 밝은 장면은 크림 판, 어두운 장면은 남색 판
+  const plate = look.scene ? (look.dark ? styles.plateDark : styles.plateLight) : null;
   return (
-    <View style={styles.marks}>
+    <View style={StyleSheet.flatten([styles.marks, plate && styles.plate, plate])}>
       {items.map((it, i) => (
         <View key={it.k} style={styles.markItem} accessibilityLabel={it.a11y}>
           <View>
@@ -1086,6 +1088,9 @@ const styles = StyleSheet.create({
   stepTitle: { fontFamily: Font.body900, fontSize: 28, lineHeight: 36, letterSpacing: -1 },
   marks: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: 20 },
   markItem: { gap: 2 },
+  plate: { alignSelf: 'flex-start', paddingTop: 8, paddingBottom: 10, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink },
+  plateLight: { backgroundColor: 'rgba(251,247,238,0.94)' },
+  plateDark: { backgroundColor: 'rgba(30,26,43,0.82)' },
   markLine: { position: 'absolute', left: -3, right: -3, bottom: 3, height: 12, borderRadius: 3, transformOrigin: 'left' },
   markNum: { fontFamily: Font.display, fontSize: 22, lineHeight: 28 },
   markShade: { textShadowColor: 'rgba(20,16,48,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
