@@ -3,6 +3,7 @@
  * 실제 앱은 '칸 나누기 · 교정 · 업그레이드'를 AI(`/ai/feedback`)가 해요. 여기는 프로토타입과 같은 규칙 기반이에요.
  */
 import type { LiveFix } from '@/data/lessons34';
+import { REAL_WORDS } from '@/lib/words';
 
 export const nrm = (v: string) => String(v || '').replace(/[’‘]/g, "'");
 export const escRe = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]");
@@ -307,7 +308,7 @@ function oneEdit(a: string, b: string) {
   return false;
 }
 /** 낱말 오타: 같은 글자 셋 이상 늘인 것(donnnt) 줄이기 · 자주 쓰는 낱말과 한 글자만 다르면 그 낱말로 (후보가 하나일 때만) */
-const known = (w: string) => COMMON.has(w) || [/s$/, /es$/, /ed$/, /d$/, /ing$/, /ly$/, /er$/].some((re) => re.test(w) && COMMON.has(w.replace(re, ''))) || COMMON.has(w.replace(/ing$/, 'e')) || COMMON.has(w.replace(/ies$/, 'y'));
+const known = (w: string) => COMMON.has(w) || REAL_WORDS.has(w) || [/s$/, /es$/, /ed$/, /d$/, /ing$/, /ly$/, /er$/].some((re) => re.test(w) && COMMON.has(w.replace(re, ''))) || COMMON.has(w.replace(/ing$/, 'e')) || COMMON.has(w.replace(/ies$/, 'y'));
 /** 같은 글자 셋 이상 늘인 것 줄이기 (donnnt → dont) */
 const squeeze = (t: string) => t.replace(/([a-z])\1{2,}/gi, '$1');
 /** 자판에서 이웃한 글자 (thonk → think: o 와 i 는 붙어 있어요) */

@@ -30,3 +30,18 @@ describe('notEnglish', () => {
   test('자음만', () => expect(notEnglish('hhh ttt')).toBe('junk'));
   test('영어는 통과', () => expect(notEnglish('I like it')).toBeNull());
 });
+
+// 진짜 낱말은 오타로 고치지 않아요 (quiet → quite · oat → out 버그 · 2026-12-02)
+describe('aiFix · 진짜 낱말은 그대로', () => {
+  test.each([
+    ['i watch drama at night cuz it is quiet', 'quiet'],
+    ['do you have oat milk', 'oat milk'],
+    ['it is quite good', 'quite good'],
+    ['i want to lose weight', 'lose weight'],
+  ])('%s', (v, keep) => {
+    expect(fix(v)).toContain(keep);
+  });
+  test('흔한 오타는 계속 고쳐요 (freinds → friends)', () => {
+    expect(fix('my freinds love it')).toContain('friends');
+  });
+});

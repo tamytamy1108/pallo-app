@@ -1,7 +1,7 @@
 /**
  * AI 프리토킹 끝 화면 교정 (lib/talk diffWords) — 내 대답 · 고친 문장을 낱말 단위로 비교해 고친 조각으로.
  */
-import { fixedText } from '@/lib/words';
+import { fixedText, fixSentence } from '@/lib/words';
 
 import { diffWords } from '../talk';
 
@@ -34,5 +34,21 @@ describe('diffWords', () => {
   it('문장부호만 달라도 그 낱말을 고쳐요', () => {
     const parts = diffWords('I sent it back', 'I sent it back.');
     expect(parts.filter((p) => p.fix)).toEqual([{ t: 'back', fix: 'back.' }]);
+  });
+});
+
+// Lv.0~2 · 상황 맵 대화 교정(fixSentence): 진짜 낱말은 오타로 고치지 않아요 (oat → out 버그 · 2026-12-02)
+describe('fixSentence · 진짜 낱말은 그대로', () => {
+  const fixed = (v: string) => fixedText(fixSentence(v, []));
+  it('oat milk 는 그대로예요', () => {
+    expect(fixed('do you have oat milk?')).toContain('oat milk');
+  });
+  it('quiet 는 그대로예요', () => {
+    expect(fixed('the room is quiet')).toContain('quiet');
+  });
+});
+describe('fixSentence · 아는 낱말의 활용형은 그대로', () => {
+  it('makes 는 make 로 바꾸지 않아요', () => {
+    expect(fixedText(fixSentence('it makes me happy', []))).toContain('makes');
   });
 });

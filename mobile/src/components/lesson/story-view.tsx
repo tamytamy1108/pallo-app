@@ -6,7 +6,8 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { editsOnly, FeedbackChip } from '@/components/lesson/fix-text';
+import { editsOfParts, editsOnly, FeedbackChip, FIX_GREEN, FIX_GREEN_BG, normQ } from '@/components/lesson/fix-text';
+import { diffWords } from '@/lib/talk';
 import { SparkIcon } from '@/components/lesson/icons';
 import { LessonModal } from '@/components/lesson/lesson-modal';
 import { ANSWER_FIELD, L, MicButton, ModeTabs, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
@@ -66,6 +67,8 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
   // AI 교정: 다듬는 중 · 고친 이유들 ('AI 교정 · …' 줄)
   const [fixing, setFixing] = useState(false);
   const [aiWhy, setAiWhy] = useState<string[]>([]);
+  // AI가 고치기 전 문단 · 고친 문단 — 문단을 손대지 않았으면 고친 낱말을 초록으로 (2026-12-02)
+  const [aiChange, setAiChange] = useState<{ from: string; to: string } | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   const ys = useRef<Record<string, number>>({});
   const listY = useRef(0);
@@ -151,6 +154,7 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
       .then((r) => {
         setSv((s) => ({ ...s, para: r.fixed }));
         setAiWhy(r.why);
+        setAiChange(r.fixed !== raw ? { from: raw, to: r.fixed } : null);
       })
       .finally(() => {
         setFixing(false);
@@ -159,6 +163,14 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
         setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 120);
       });
   };
+
+  // 문단을 그대로 두었으면 AI가 고친 낱말 모음 (고쳐 쓰면 표시를 지워요)
+  const fixedWords = new Set(
+    aiChange && sv.para === aiChange.to ? diffWords(normQ(aiChange.from), normQ(aiChange.to)).flatMap((p) => (p.fix ? p.fix.split(/\s+/).map((w) => w.replace(/[.,!?"]+$/g, '')) : [])).filter(Boolean) : [],
+  );
+
+  // 바른 문장 줄: 실제로 고친 자리 (dont → doesn't) — 없으면 AI 이유 줄에서 '→' 항목
+  const storyEdits = aiChange && sv.para === aiChange.to ? editsOfParts(diffWords(normQ(aiChange.from), normQ(aiChange.to))) : editsOnly(aiWhy);
 
   const done = () => {
     const p = sv.para.trim();
@@ -354,6 +366,17 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
                       <PText key={k} style={styles.mine}>
                         {part.t}
                       </PText>
+                    ) : fixedWords.size ? (
+                      // AI가 고친 낱말: 초록 글씨 + 연한 초록 형광펜 (내가 쓴 키워드 노랑은 그대로)
+                      part.t.split(/(\s+)/).map((w, n) =>
+                        fixedWords.has(normQ(w).replace(/[.,!?"]+$/g, '')) ? (
+                          <PText key={`${k}-${n}`} style={styles.aiFixed}>
+                            {w}
+                          </PText>
+                        ) : (
+                          w
+                        ),
+                      )
                     ) : (
                       part.t
                     ),
@@ -362,11 +385,11 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
               </Pressable>
             )}
             {/* AI가 고친 자리 (cuz → because …) — 갈래 이름(줄임말 · 맞춤법 …)은 빼요 (2026-12-02) */}
-            {editsOnly(aiWhy).length > 0 && !editPara ? (
-              <View style={styles.typo}>
+            {storyEdits.length > 0 && !editPara ? (
+              <View style={[styles.typo, styles.fixBox]}>
                 <FeedbackChip kind="fix" />
                 <PText style={styles.ask} color="#8478B5">
-                  {editsOnly(aiWhy).join(' · ')}
+                  {storyEdits.join(' · ')}
                 </PText>
               </View>
             ) : null}
@@ -537,6 +560,8 @@ const styles = StyleSheet.create({
   exBtn: { height: 30, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: L.muted, justifyContent: 'center' },
   exText: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 17 },
   typo: { gap: 8, paddingTop: 10, paddingHorizontal: 12, paddingBottom: 12, borderRadius: 14, backgroundColor: '#F3EFFB' },
+  // 바른 문장 칸: 대화 피드백과 같은 베이지 바탕 + 베이지 테두리 (2026-12-02)
+  fixBox: { backgroundColor: '#FBF8F1', borderWidth: 1.5, borderColor: Colors.line },
   tq: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tqText: { flex: 1, fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18 },
   tqWord: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: '#5B4BA8', textDecorationLine: 'underline', textDecorationStyle: 'dotted', textDecorationColor: '#E07A97' },
@@ -553,5 +578,6 @@ const styles = StyleSheet.create({
   spSub: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
   spRead: { minHeight: 160 },
   mine: { backgroundColor: Colors.yellow, fontFamily: Font.body700 },
+  aiFixed: { color: FIX_GREEN, backgroundColor: FIX_GREEN_BG, fontFamily: Font.body900 },
   spTa: { minHeight: 160, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1', fontFamily: Font.body500, fontSize: 15.5, lineHeight: 26, color: Colors.ink, textAlignVertical: 'top' },
 });

@@ -508,6 +508,15 @@ const FT_WORDS = (
   'i you he she it we they me my your his her our their this that these those a an the and but or so because if when what where why how who which do does did done have has had having be is am are was were been being can could will would should may might must not no yes to of in on at for with from by about as up down out over into than then there here very really just too also only more most some any all every each many much one two three good bad big small new old hot cold nice great quiet loud soft hard window bed room hotel view city night ocean mountain coffee machine food pizza pasta package order ordered wrong right store call called ask asked send sent new one refund back usually say said something politely let go small it depends situation like want get got make made eat ate drink went go going come came see saw look looks looked work works worked working wifi wi-fi phone charger password key water air conditioner problem staff front desk please thanks thank sorry okay ok sure think know feel tired busy happy sad today tonight yesterday weekend week time day morning lunch dinner home office cafe shop friend friends family lucky never ever always sometimes often first last next people place thing things kind favorite best better well again still alone sister brother motivation recharge sleep sleeping walk walking weather mood loud places cooking calls guitar lessons blog start try'
 ).split(' ');
 
+/**
+ * 진짜 영어 낱말인데 작은 사전에 없어서 '오타'로 잘못 고쳐지던 것들 (oat → out · quiet → quite · 2026-12-02).
+ * 규칙 교정(fixSentence · lesson34 aiFix)은 이 낱말을 고치지 않아요. 실제 앱은 서버 AI 교정이라 이런 일이 없어요.
+ * 비슷하게 생긴 진짜 낱말 짝(than · then, lose · loose …)과 생활 낱말(음식 · 취미 · 일상)을 넣었어요.
+ */
+export const REAL_WORDS = new Set<string>(
+  'accept advice advise affect alive almond angel angle band bands bean beans beer bike biking bitter board bored boss bread breakfast bus cake calm cat cats cheese close clothes cloths cold commute cookie cookies cool coworker coworkers dairy desert dessert diary dog dogs drama dramas effect except farm for fore form four freezing from full game games gym hike hiking hole honey hot hour hungry ice iced idol idols its juice kpop latte lay lie life live loose lose loud mail male matcha meal meat meet meeting meetings milk mocha movie movies noisy oat oats office one our pair peace pear pepper pet pets piece plain plane queue quiet quit quite relaxed relaxing rice right run running salt salty sea see series show shows sleepy snack snacks soda some son song songs sour soy spicy stressed stressful subway sugar sum sun sweet swim swimming tail tale taxi tea than their then there though thought threw through throw tired to too tough train two waist wait ware warm waste weak wear weather week weight were where whether whole wine won write yoga'.split(' '),
+);
+
 export type FixPart = { t: string; fix?: string; spelling?: boolean };
 
 /**
@@ -516,7 +525,7 @@ export type FixPart = { t: string; fix?: string; spelling?: boolean };
  * known: 이 대화에 나온 낱말 (질문 · 예시 답 · 오늘의 패턴)
  */
 export function fixSentence(text: string, known: string[]): FixPart[] {
-  const dict = new Set(FT_WORDS);
+  const dict = new Set([...FT_WORDS, ...REAL_WORDS]);
   known.forEach((x) =>
     String(x || '')
       .toLowerCase()
@@ -547,7 +556,9 @@ export function fixSentence(text: string, known: string[]): FixPart[] {
     if (lc === 'has' && /^(i|you|we|they)$/.test(prev)) return setFix(p, 'have');
     const nx = W[k + 1] ? core(W[k + 1]) : '';
     if (lc === 'a' && nx && /^[aeiou]/i.test(nx) && !/^(uni|use|one|eu)/i.test(nx)) return setFix(p, 'an');
-    if (lc.length < 3 || dict.has(lc) || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
+    // 아는 낱말의 -s · -es · -ed · -ing · -ly 꼴도 맞는 낱말이에요 (makes → make 로 잘못 고치던 버그 · 2026-12-02)
+    const stemKnown = [/s$/, /es$/, /ed$/, /d$/, /ing$/, /ly$/].some((re) => re.test(lc) && dict.has(lc.replace(re, ''))) || dict.has(lc.replace(/ing$/, 'e')) || dict.has(lc.replace(/ies$/, 'y'));
+    if (lc.length < 3 || dict.has(lc) || stemKnown || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
     const lim = lc.length > 6 ? 2 : 1;
     let best = '';
     let bd = 9;

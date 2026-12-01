@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { SparkIcon } from '@/components/lesson/icons';
@@ -17,24 +18,71 @@ export const editsOnly = (why?: string | string[]) =>
     .filter((w) => w.includes('→'));
 
 /*
- * 피드백 색 (시안 5-C · 2026-12-02): 고친 곳 = 민트 · 자연스럽게 바꾼 곳 = 라일락.
- * 이름은 잉크 테두리 스티커 알약 (바른 문장 = 민트 · 자연스럽게 말하기 = 라일락) — 알약 색과 형광펜 색이 짝이에요.
+ * 피드백 색 (시안 5-C · 2026-12-02): 고친 곳 = 리프 그린 · 자연스럽게 바꾼 곳 = 라일락.
+ * 이름은 잉크 테두리 스티커 알약 (바른 문장 = 리프 그린 · 자연스럽게 말하기 = 라일락) — 알약 색과 형광펜 색이 짝이에요.
  */
-export const FIX_GREEN = '#0F6B4F';
-export const FIX_GREEN_BG = '#D2F2E4';
+// 리프 그린 · 조금 더 연하게 (2026-12-02)
+export const FIX_GREEN = '#2E8A42';
+export const FIX_GREEN_BG = '#E5F6E4';
 export const NAT_INK = '#5A2D8C';
 export const NAT_BG = '#EEDDFB';
-const CHIP_BG = { fix: '#9EE3C4', nat: '#D9BDF6' } as const;
+const CHIP_BG = { fix: '#AEE2AF', nat: '#D9BDF6' } as const;
 
-/** 피드백 칸 이름 알약 (앱 버튼처럼 잉크 테두리 + 그림자) — fix = 바른 문장 · nat = ✦ 자연스럽게 말하기 */
-export function FeedbackChip({ kind }: { kind: 'fix' | 'nat' }) {
+/** 곧은 · 굽은 따옴표 차이(' ’ " “ ”)는 고친 것으로 안 쳐요 */
+export const normQ = (t: string) => t.replace(/[’‘]/g, "'").replace(/[“”]/g, '"');
+
+/** 피드백 칸 이름 알약 (앱 버튼처럼 잉크 테두리 + 그림자) — fix = 바른 문장 · nat = ✦ 자연스럽게 말하기 (label 로 이름만 바꿀 수 있어요: '이렇게 답해 봐요') */
+export function FeedbackChip({ kind, label }: { kind: 'fix' | 'nat'; label?: string }) {
   return (
     <View style={[chip.box, { backgroundColor: CHIP_BG[kind] }]}>
       {kind === 'nat' ? <SparkIcon size={12} color={Colors.ink} /> : null}
-      <PText style={chip.t}>{kind === 'fix' ? '바른 문장' : '자연스럽게 말하기'}</PText>
+      <PText style={chip.t}>{label ?? (kind === 'fix' ? '바른 문장' : '자연스럽게 말하기')}</PText>
     </View>
   );
 }
+
+/** 피드백 칸 (베이지 바탕 + 베이지 테두리 · 대화 중 칸 · 결과 화면 칸과 같은 모양) */
+const box = StyleSheet.create({
+  card: { gap: 4, paddingTop: 10, paddingBottom: 12, paddingHorizontal: 13, borderRadius: 16, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1' },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  right: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  s: { fontFamily: Font.body900, fontSize: 15, lineHeight: 22, color: Colors.ink },
+  e: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: '#6E6585' },
+});
+
+/** 바른 문장 칸: 민트 알약 + 고친 낱말 민트 형광펜 + 고친 자리 한 줄 (cuz → because) */
+export function FixBox({ said, fixed, edits, right }: { said: string; fixed: string; edits?: string[]; right?: ReactNode }) {
+  return (
+    <View style={box.card}>
+      <View style={box.head}>
+        <FeedbackChip kind="fix" />
+        {right ? <View style={box.right}>{right}</View> : null}
+      </View>
+      <FixText text={fixed} from={said} style={box.s} />
+      {edits?.length ? <PText style={box.e}>{edits.join(' · ')}</PText> : null}
+    </View>
+  );
+}
+
+/** 대화 마무리 '자연스럽게 말하기' 칸 (전 '이렇게 답해 봐요' · 2026-12-02): 라일락 알약 + 바른 문장보다 나아진 곳만 라일락 형광펜 + 아래 한 줄(무엇이 나아졌나) */
+export function TryAnswer({ text, from, note, right }: { text: string; from?: string; note?: string; right?: ReactNode }) {
+  return (
+    <View style={box.card}>
+      <View style={box.head}>
+        <FeedbackChip kind="nat" />
+        {right ? <View style={box.right}>{right}</View> : null}
+      </View>
+      <FixText text={text} from={from} tone="lilac" style={box.s} />
+      {note ? <PText style={box.e}>{note}</PText> : null}
+    </View>
+  );
+}
+
+/** 고친 조각(FixPart)에서 '어떻게 고쳤나' 줄 (cuz → because) — 대문자 · 문장부호만 바뀐 건 빼요 */
+export const editsOfParts = (parts: { t: string; fix?: string }[]) =>
+  parts
+    .filter((p) => p.fix != null && p.t.trim() && normQ(p.fix).trim().toLowerCase().replace(/[.,!?"]/g, '') !== normQ(p.t).trim().toLowerCase().replace(/[.,!?"]/g, ''))
+    .map((p) => `${p.t.trim()} → ${(p.fix ?? '').trim()}`);
 const chip = StyleSheet.create({
   box: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999, borderWidth: 1.5, borderColor: Colors.ink, boxShadow: `1.5px 1.5px 0 ${Colors.ink}`, marginBottom: 3 },
   t: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16, color: Colors.ink },
@@ -69,7 +117,9 @@ export const onlyContractions = (a: string, b: string) => expand(a) === expand(b
  * from 이 없으면 글자만 그려요.
  */
 export function FixText({ text, from, grammar, style, tone = 'green' }: { text: string; from?: string; grammar?: string; style?: StyleProp<TextStyle>; /** green = 틀린 곳 고침 · lilac = 자연스럽게 바꾼 곳 */ tone?: 'green' | 'lilac' }) {
-  if (!from || from.trim() === text.trim()) return <PText style={style}>{text}</PText>;
+  if (!from || normQ(from).trim() === normQ(text).trim()) return <PText style={style}>{text}</PText>;
+  from = normQ(from);
+  text = normQ(text);
   // 바른 문장에서 고친 낱말 (자연스럽게 말하기에서 이것만 초록)
   const fixedWords = grammar ? new Set(diffWords(from, grammar).flatMap((p) => (p.fix ? p.fix.split(/\s+/) : []))) : null;
   const parts = diffWords(from, text);
@@ -101,7 +151,10 @@ export const WRONG_PINK = '#FF8FB4';
  * 내가 한 말을 그리되, 바른 문장(fixed)과 비교해 **틀린 낱말**에 분홍 밑줄을 그어요.
  * fixed 가 없거나 같으면 글자만 그려요.
  */
-export function WrongText({ text, fixed, style }: { text: string; fixed?: string; style?: StyleProp<TextStyle> }) {
+/** 밝은 칸(베이지 '내 답')에서 쓰는 진한 분홍 */
+export const WRONG_PINK_DARK = '#C2335F';
+
+export function WrongText({ text, fixed, style, light = false }: { text: string; fixed?: string; style?: StyleProp<TextStyle>; /** 밝은 바탕이면 진한 분홍 */ light?: boolean }) {
   if (!fixed || fixed.trim() === text.trim()) return <PText style={style}>{text}</PText>;
   const parts = diffWords(text, fixed);
   return (
@@ -110,7 +163,7 @@ export function WrongText({ text, fixed, style }: { text: string; fixed?: string
         p.fix == null ? (
           p.t
         ) : (
-          <PText key={i} style={[style, { color: WRONG_PINK, textDecorationLine: 'underline', textDecorationColor: WRONG_PINK, textDecorationStyle: 'solid' }]}>
+          <PText key={i} style={[style, { color: light ? WRONG_PINK_DARK : WRONG_PINK, textDecorationLine: 'underline', textDecorationColor: light ? WRONG_PINK_DARK : WRONG_PINK, textDecorationStyle: 'solid' }]}>
             {p.t}
           </PText>
         ),
