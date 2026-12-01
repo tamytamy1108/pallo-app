@@ -10,7 +10,7 @@ import { LAUNCH } from '@/constants/launch';
 import { Colors, Radius } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { sayExpression } from '@/lib/say-expression';
-import { removeExpression, restoreExpression, type SavedExpression } from '@/state/expressions';
+import type { SavedExpression } from '@/state/expressions';
 import { apiErrorMessage } from '@/api/errors';
 import { canRestoreExpression, useRemoveMyExpression, useRestoreMyExpression } from '@/api/use-my-activity';
 
@@ -18,14 +18,6 @@ import { LgIcon } from './icons';
 
 /** 영어 문장 듣기 (프로토타입 lgSay · 0.92배) */
 export const sayEn = (t: string) => sayExpression(t, { rate: 0.92 });
-
-/** 기기 표현함에서 빼기 + [되돌리기] (프로토타입 data-nbrm) — 기기 목록(useSavedExpressions)을 그리는 ExprRows 가 써요 */
-export function unsave(x: SavedExpression, list: SavedExpression[]) {
-  const at = list.findIndex((y) => y.en === x.en);
-  removeExpression(x.en);
-  sfx('tap');
-  showToast('표현함에서 뺐어요', { label: '되돌리기', onPress: () => restoreExpression(x, at) });
-}
 
 /**
  * 내 표현함(GET /me/expressions) 빼기 + [되돌리기] — 서버로 보내요 (DELETE /me/expressions/{id} · 되돌리기 POST /me/expressions).
@@ -55,9 +47,9 @@ export const openChallenge = (ids: string[]) => router.push(`/challenge/new?expr
 
 /**
  * 내 표현함 줄 목록 (프로토타입 notesHTML .nb-list: 문장 · 뜻 · 듣기 · 챌린지 · 저장 표시).
- * 랭킹 · 퀘스트 화면 아래에 붙어요.
+ * 랭킹 · 퀘스트 화면 아래에 붙어요. 목록 · 빼기는 부르는 쪽이 줘요 (GET /me/expressions · useUnsaveExpression).
  */
-export function ExprRows({ list }: { list: SavedExpression[] }) {
+export function ExprRows({ list, onUnsave }: { list: SavedExpression[]; onUnsave: (x: SavedExpression) => void }) {
   if (!list.length) {
     return (
       <Raised radius={Radius.card}>
@@ -93,7 +85,7 @@ export function ExprRows({ list }: { list: SavedExpression[] }) {
                 <PText style={styles.chT}>챌린지</PText>
               </Pressable>
             ) : null}
-            <Pressable onPress={() => unsave(x, list)} accessibilityRole="button" accessibilityLabel="저장 취소" accessibilityState={{ selected: true }} style={styles.mk}>
+            <Pressable onPress={() => onUnsave(x)} accessibilityRole="button" accessibilityLabel="저장 취소" accessibilityState={{ selected: true }} style={styles.mk}>
               <LgIcon name="save" size={17} fill={Colors.purple} stroke={Colors.purple} />
             </Pressable>
           </View>

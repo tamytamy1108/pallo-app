@@ -1,8 +1,8 @@
 /**
  * 번개 · 동아리 · 이벤트에서 내가 한 일 (가짜 상태 · 기기에 남아요). 백엔드가 생기면 서버 데이터로 바꿔요.
- * 프로토타입 LG.joined · LG.club · LG.saved · LG.vac · LG.mhi · LG.greet · LG.att · LG.shi · LG.ans · LG.props · LG.chat 과 같아요.
+ * 프로토타입 LG.joined · LG.club · LG.saved · LG.vac · LG.mhi · LG.greet · LG.att · LG.shi · LG.ans · LG.chat 과 같아요.
  * 맞는 API: 60 `/meetups/:id/join` · `/waitlist` · 65 `/clubs/:id/members` · 69 `/club-sessions/:sid/attend` · 70 한마디 · 인사
- *   · 88 `/events/:id/applications` · 92 `/event-proposals` · 찜 `/events/:id/save`
+ *   · 88 `/events/:id/applications` · 찜 `/events/:id/save`
  */
 import type { MadeCard } from '@/data/poster-colors';
 import { apiConfig } from '@/api/config';
@@ -16,6 +16,7 @@ import { notifyJoinRequested } from './ask-noti';
 /** 설문 답: 질문 번호 → 고른 보기 번호(하나) · 번호들(여럿) · 글(짧은 답) */
 export type SurveyAnswers = Record<number, number | number[] | string>;
 
+/** 이벤트 제안 카드 모양 (서버 제안을 components/event/proposal-cards toProposal 로 바꿔요 — 기기에 남기지 않아요) */
 export type Proposal = { id: string; title: string; br: string; date: string; cat: string; cover?: string; /** 만든 카드 (있으면 대표) */ card?: MadeCard; /** 예상 인원 (0 = 무관) */ cap?: number; /** 희망 시간 [시작, 끝] ('19:00', '21:00') */ time?: [string, string]; body?: string; /** 1인 참가비 (원 · 0 = 무료) */ fee?: number; /** 서버 처리 상태 (없으면 검토 중) */ status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'; /** 반려 사유 */ rejectionReason?: string | null; /** 승인으로 열린 이벤트 id */ eventId?: string | null; /** 보낸 시각 (ISO) */ sentAt?: string };
 
 export type ChatMsg = { day?: string; sys?: string; n?: string; host?: boolean; x?: string; t?: string; me?: boolean };
@@ -50,7 +51,6 @@ type State = {
   /** 정기 모임 한마디 */
   shi: Record<string, string>;
   ans: Record<string, SurveyAnswers>;
-  props: Proposal[];
   board: Record<string, BoardPost[]>;
   bliked: Record<string, boolean>;
   chat: Record<string, ChatMsg[]>;
@@ -95,7 +95,6 @@ const MEET0: State = {
   att: {},
   shi: {},
   ans: {},
-  props: SAMPLE ? [{ id: 'pr-sample', title: '한강 영어 피크닉', br: '영등포', date: '2026-12-13', cat: '액티비티', time: ['14:00', '17:00'], cap: 20, card: { color: '#FFE200', words: ['PICNIC', ''] }, body: '돗자리 펴고 영어로 수다 떠는 피크닉이에요.' }] : [],
   board: {},
   bliked: {},
   chat: {},
@@ -111,7 +110,9 @@ const store = createStore<State>(MEET0, {
     // 가입 상태는 'in' · 'ask' 만 남겨요 (모르는 값은 버려요)
     load: (saved, initial) => {
       if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return initial;
-      const s = { ...initial, ...(saved as Partial<State>) };
+      // props = 예전에 기기에 남기던 이벤트 제안 (지금은 서버 GET /event-proposals) — 불러올 때 버려요
+      const { props: _oldProposals, ...rest } = saved as Partial<State> & { props?: unknown };
+      const s = { ...initial, ...rest };
       const club = Object.fromEntries(Object.entries(s.club ?? {}).filter(([, v]) => v === 'in' || v === 'ask'));
       return { ...s, club, creq: s.creq ?? {} };
     },
@@ -167,8 +168,6 @@ export const setAnswers = (id: string, a: SurveyAnswers | null) =>
     return { ...s, ans };
   });
 
-export const addProposal = (p: Proposal) => store.set((s) => ({ ...s, props: [p, ...s.props] }));
-export const removeProposal = (id: string) => store.set((s) => ({ ...s, props: s.props.filter((p) => p.id !== id) }));
 
 export const setBoard = (id: string, L: BoardPost[]) => store.set((s) => ({ ...s, board: { ...s.board, [id]: L } }));
 export const setChat = (id: string, L: ChatMsg[]) => store.set((s) => ({ ...s, chat: { ...s.chat, [id]: L } }));
@@ -269,7 +268,7 @@ export const removeMyClub = (id: string) => store.set((s) => ({ ...s, myClubs: s
 
 /**
  * 동아리 닫기 (호스트가 관리에서 · 관리자가 경고 뒤). 닫히면 이 동아리의 호스트 · 코호스트 권한이 같이 없어지고 기록만 남아요.
- * 운영 중인 동아리가 0개가 되면 호스트(코호스트) 뱃지도 사라져요 (model useMyClubRoles).
+ * 운영 중인 동아리가 0개가 되면 호스트(코호스트) 뱃지도 사라져요 (가짜 서버 내 모임 myRole — api/my-activity mockJoined).
  */
 export const closeMyClub = (id: string, by: 'host' | 'admin', reason?: string) =>
   store.set((s) => {

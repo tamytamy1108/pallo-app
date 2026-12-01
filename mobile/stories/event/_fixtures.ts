@@ -1,5 +1,6 @@
 import { findEvent } from '@/components/event/event-model';
-import { addProposal, setAnswers, toggleIn, type Proposal, type SurveyAnswers } from '@/components/meet/meet-store';
+import { setAnswers, toggleIn, type SurveyAnswers } from '@/components/meet/meet-store';
+import { setMockEventProposals, type EventProposal } from '@/api/event-proposals';
 import type { EventItem } from '@/data/events';
 
 /**
@@ -41,9 +42,31 @@ export function sampleImage(bg: string, word: string) {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-/** 내가 보낸 제안 (사진 없음 · 있음) */
-export const PROPOSALS: Proposal[] = [
-  { id: 'pr-story-1', title: '한강 영어 피크닉', br: '하남점', date: '2026-12-19', cat: '액티비티' },
-  { id: 'pr-story-2', title: '아주 긴 제목의 크리스마스 영어 보드게임 나이트 — 친구 데려와도 돼요', br: '연신내', date: '2027-01-09', cat: '파티', cover: sampleImage('#D0798E', 'XMAS') },
+/** 가짜 서버 제안 한 장 (검토 중) — 바꿀 칸만 넘겨요 */
+const proposal = (p: Pick<EventProposal, 'id' | 'title' | 'branchName' | 'date' | 'categoryLabel'> & Partial<EventProposal>): EventProposal => ({
+  branchCode: p.branchName,
+  categoryCode: 'ETC',
+  description: '',
+  startTime: '19:00',
+  endTime: '21:00',
+  placeName: null,
+  placeAddress: null,
+  addressDetail: null,
+  expectedAttendees: null,
+  fee: 0,
+  photos: [],
+  card: null,
+  status: 'PENDING',
+  rejectionReason: null,
+  eventId: null,
+  decidedAt: null,
+  createdAt: '2026-12-01T10:00:00',
+  ...p,
+});
+
+/** 내가 보낸 제안 (사진 없음 · 있음) — 가짜 서버 GET /event-proposals 목록 */
+export const PROPOSALS: EventProposal[] = [
+  proposal({ id: 'pr-story-1', title: '한강 영어 피크닉', branchName: '하남점', date: '2026-12-19', categoryLabel: '액티비티' }),
+  proposal({ id: 'pr-story-2', title: '아주 긴 제목의 크리스마스 영어 보드게임 나이트 — 친구 데려와도 돼요', branchName: '연신내', date: '2027-01-09', categoryLabel: '파티', photos: [sampleImage('#D0798E', 'XMAS')] }),
 ];
-export const proposed = (list: Proposal[] = PROPOSALS) => [...list].reverse().forEach(addProposal);
+export const proposed = (list: EventProposal[] = PROPOSALS) => setMockEventProposals(list);

@@ -1,3 +1,4 @@
+import { setMockEventProposals } from '@/api/event-proposals';
 import { clearSavedData } from '@/lib/store';
 import { updateMe } from '@/state/me';
 
@@ -15,6 +16,8 @@ export const freshDevice =
   (setup?: () => void | Cleanup) =>
   ({ globals }: Ctx): void | Cleanup => {
     clearSavedData();
+    // 가짜 서버 이벤트 제안도 비워요 (모듈 변수라 앞 스토리 것이 남아요)
+    setMockEventProposals([]);
     updateMe(USER_KIND_PATCH[personaOf(globals)]);
     return setup?.();
   };

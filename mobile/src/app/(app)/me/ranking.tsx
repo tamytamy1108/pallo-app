@@ -9,12 +9,13 @@ import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import { apiErrorMessage } from '@/api/errors';
 import type { RankingPeriod } from '@/api/ranking';
+import { useMyExpressions } from '@/api/use-my-activity';
 import { useBranchRanking, useMemberRanking, type BranchRankingView, type MemberRankingView, type RankingRow } from '@/api/use-ranking';
 import { Pressable } from '@/components/ui/pressable';
 import { TopBar } from '@/components/ui/top-bar';
 import { SCREEN } from '@/lib/transitions';
 import { MemberFace } from '@/components/character/avatar';
-import { ExprRows } from '@/components/my/expr-rows';
+import { ExprRows, useUnsaveExpression } from '@/components/my/expr-rows';
 import { Lift } from '@/components/my/lift';
 import { Appear } from '@/components/ui/appear';
 import { Raised } from '@/components/ui/raised';
@@ -24,7 +25,6 @@ import { Font } from '@/constants/fonts';
 import { Colors, Radius } from '@/constants/theme';
 import { RANK_COLORS } from '@/data/my';
 import { sfx } from '@/lib/feedback';
-import { useSavedExpressions } from '@/state/expressions';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 
 const INK = Colors.ink;
@@ -94,7 +94,9 @@ export default function RankingScreen() {
   // 움직임 줄이기면 시상대 · 막대 · 순위 줄이 바로 다 보여요
   const still = useReducedMotion();
   const insets = useSafeAreaInsets();
-  const marks = useSavedExpressions();
+  // 내 표현함 — GET /me/expressions (빼기 · 되돌리기도 서버로)
+  const exprs = useMyExpressions();
+  const unsave = useUnsaveExpression();
   const [view, setView] = useState<'me' | 'br'>('me');
   const [per, setPer] = useState<RankingPeriod>('WEEK');
   // 보고 있는 탭만 받아요 (순위 · 합계 · 남은 점수는 서버가 정해요)
@@ -321,7 +323,13 @@ export default function RankingScreen() {
           내 표현함
         </PText>
         <Appear kind="rise" delay={80}>
-          <ExprRows list={marks} />
+          {exprs.isPending ? (
+            <LoadingState />
+          ) : exprs.isError ? (
+            <ErrorState message={apiErrorMessage(exprs.error)} onRetry={() => exprs.refetch()} />
+          ) : (
+            <ExprRows list={exprs.list ?? []} onUnsave={(x) => unsave(x, exprs.list ?? [])} />
+          )}
         </Appear>
       </ScrollView>
     </View>

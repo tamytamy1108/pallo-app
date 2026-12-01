@@ -6,7 +6,7 @@ import { Colors } from '@/constants/theme';
 
 /*
  * 멤버 프로필 동그라미 (프로토타입 .lg-av.fc + lgFace(name) · memberAv(name)).
- * 이름으로 늘 같은 몸 색 · 배경 · 좌우 방향이 나와요. 몸 그림은 원본 3D PNG (assets/av/up-*.png, 다른 색은 프로토타입 avTintMake 와 같은 방법으로 색만 바꾼 PNG).
+ * 이름으로 늘 같은 팔로로 · 배경 · 좌우 방향이 나와요. 몸 그림은 원본 3D PNG (assets/images/common/up-*.png).
  * 모자 · 안경 같은 아이템은 아직 안 그려요 — 멤버 꾸미기 데이터가 생기면 마이 A 의 캐릭터 부품으로 바꿔요.
  */
 
@@ -17,14 +17,9 @@ const BODY = {
   sky: require('@/assets/images/common/up-sky.png'),
   green: require('@/assets/images/common/up-green.png'),
   coral: require('@/assets/images/common/up-coral.png'),
-  '#8B5CF6': require('@/assets/images/common/up-8b5cf6.png'),
-  '#2DD4BF': require('@/assets/images/common/up-2dd4bf.png'),
-  '#FFB800': require('@/assets/images/common/up-ffb800.png'),
-  '#E5484D': require('@/assets/images/common/up-e5484d.png'),
-  '#38BDF8': require('@/assets/images/common/up-38bdf8.png'),
 } satisfies Record<string, number>;
-type BodyColor = keyof typeof BODY;
-const BODY_PICK: BodyColor[] = ['yellow', 'purple', 'pink', 'sky', 'green', 'coral', '#8B5CF6', '#2DD4BF', '#FFB800', '#E5484D', '#38BDF8'];
+type BodyCode = keyof typeof BODY;
+const BODY_PICK: BodyCode[] = ['yellow', 'purple', 'pink', 'sky', 'green', 'coral'];
 // AV_BG 중 잠기지 않은 배경의 바탕색 (크림 룸 · 팔로 옐로 · 맑은 하늘 · 여름 바다 · 노을 · 벚꽃길 · 도서관 · 단골 카페 · 러닝 트랙 · 파티 조명 · 서울 야경 · 우주 정거장)
 const BG_PICK = ['#FBF6EA', '#FFE200', '#BFE0F2', '#BFE0F2', '#FFB36B', '#FCE4EC', '#E8D9BF', '#D9B48F', '#5CBF8A', '#493087', '#1E1A2B', '#120F24'];
 

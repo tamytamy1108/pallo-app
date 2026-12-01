@@ -54,20 +54,30 @@ const STATUS_TEXT: Record<NonNullable<Proposal['status']>, string> = {
 const statusOf = (q: Proposal) => q.status ?? 'PENDING';
 
 /**
+ * 보여 줄 내 제안 — 서버 GET /event-proposals (취소 · 지운 건 서버가 빼요) 에서 끝난 확정 이벤트만 더 빼요.
+ * 이벤트 탭 · 마이 › 내 모임이 같은 목록을 써요. ready: 제안 목록을 받았는지.
+ */
+export function useShownProposals() {
+  const list = useMyEventProposals();
+  const events = useServerEvents();
+  // 확정된 제안: 그 이벤트가 끝나 목록에서 빠지면 카드도 빼요 (이벤트 목록을 아직 못 받았으면 그대로 둬요)
+  const openIds = events.data ? new Set(events.data.map((e) => e.id)) : null;
+  const props = (list.data ?? []).map(toProposal).filter((q) => !(q.status === 'APPROVED' && q.eventId && openIds && !openIds.has(q.eventId)));
+  return { props, ready: !list.isPending };
+}
+
+/**
  * 내가 제안한 이벤트 (보낸 제안이 있을 때만, 프로토타입 lgPropCards · .lg-prop) — 서버 GET /event-proposals (취소 · 지운 건 빼고).
  * 카드가 사라지는 때:
  * - 검토 중 → [취소]로 거두면
  * - 확정 → [지우기]를 누르거나, 열린 이벤트 날짜가 지나면 (이벤트 탭 목록에 더는 없으면) 저절로
  * - 반려 → [지우기]를 누르거나, [다시 제안하기]로 고쳐 보내면 (새 제안 카드로 바뀌어요)
  */
-export function ProposalCards() {
-  const list = useMyEventProposals();
-  const events = useServerEvents();
+/** head: '내가 제안한 이벤트' 제목을 그릴지 (마이 › 내 모임은 자기 구획 제목을 써요) */
+export function ProposalCards({ head = true }: { head?: boolean }) {
+  const { props } = useShownProposals();
   const cancel = useCancelEventProposal();
   const hide = useHideEventProposal();
-  // 확정된 제안: 그 이벤트가 끝나 목록에서 빠지면 카드도 빼요 (이벤트 목록을 아직 못 받았으면 그대로 둬요)
-  const openIds = events.data ? new Set(events.data.map((e) => e.id)) : null;
-  const props = (list.data ?? []).map(toProposal).filter((q) => !(q.status === 'APPROVED' && q.eventId && openIds && !openIds.has(q.eventId)));
   const remove = (q: Proposal) =>
     hide.mutate(q.id, {
       onSuccess: () => showToast('목록에서 지웠어요'),
@@ -81,7 +91,7 @@ export function ProposalCards() {
   if (!props.length && !shown) return null;
   return (
     <View style={styles.wrap}>
-      {props.length ? <SecHead title="내가 제안한 이벤트" sub={`${props.length}개`} style={{ marginBottom: 2 }} /> : null}
+      {head && props.length ? <SecHead title="내가 제안한 이벤트" sub={`${props.length}개`} style={{ marginBottom: 2 }} /> : null}
       {props.map((q) => (
         <ProposalCard
           key={q.id}

@@ -1,0 +1,15 @@
+{
+  "manifestVersion": 1,
+  "code": "g-aurora",
+  "slot": "body",
+  "canvas": [
+    680,
+    580
+  ],
+  "layers": [
+    {
+      "file": "body-g-aurora.png",
+      "layer": "body"
+    }
+  ]
+}

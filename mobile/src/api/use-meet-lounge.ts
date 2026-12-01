@@ -11,7 +11,8 @@ import { useEffect, useMemo, useRef } from 'react';
 
 import { findClub, findMeet } from '@/components/meet/club-roles';
 import { useMeetStore } from '@/components/meet/meet-store';
-import { daysUntil, REGION_CODE, REGIONS, type Club, type Meet, type Region } from '@/data/meet';
+import type { Member } from '@/components/meet/model';
+import { C, daysUntil, dday, MONTHS, REGION_CODE, REGIONS, type Club, type Meet, type Region } from '@/data/meet';
 
 import { apiConfig } from './config';
 import { isApiError } from './errors';
@@ -20,6 +21,7 @@ import {
   clubOfDetail,
   clubOfRow,
   closeHangoutRecruit,
+  dateParts,
   fetchClubLounge,
   joinHangout,
   leaveHangout,
@@ -30,11 +32,12 @@ import {
   type ClubPage,
   type ClubSort,
   type HangoutDetail,
+  type HangoutJoinRequest,
   type HangoutRejectBody,
   type MeetLoungeParams,
   type MeetLoungeResponse,
 } from './meet-lounge';
-import { clubDetailQuery, hangoutDetailQuery, hangoutJoinRequestsQuery, meetLoungeQuery, queryKeys } from './queries';
+import { clubDetailQuery, hangoutDetailQuery, hangoutJoinRequestsQuery, meetLoungeQuery, myHangoutJoinRequestsQuery, queryKeys } from './queries';
 import { branchCodesOf, useLoungeBranches } from './use-lounge-branches';
 
 /** 화면이 그리는 모양 — 서버 카드를 화면 번개 · 동아리로 바꾼 것 */
@@ -152,6 +155,7 @@ function afterHangoutChange(queryClient: QueryClient, id: string, d: HangoutDeta
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.meetLoungeAll }),
     queryClient.invalidateQueries({ queryKey: queryKeys.hangoutJoinRequests(id) }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.myHangoutJoinRequests }),
     queryClient.invalidateQueries({ queryKey: ['me', 'meets'] }),
     queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
   ]);
@@ -170,6 +174,55 @@ export const useLeaveHangout = (id: string) => useHangoutMutation<void>(id, () =
 export const useApproveHangoutJoin = (id: string) => useHangoutMutation<number>(id, (pid) => approveHangoutJoin(id, pid));
 /** 호스트: 참여 신청 거절 (사유 코드 필수) */
 export const useRejectHangoutJoin = (id: string) => useHangoutMutation<{ participantId: number; body: HangoutRejectBody }>(id, ({ participantId, body }) => rejectHangoutJoin(id, participantId, body));
+/* ───────── 마이 › 번개 참여 신청 관리 ───────── */
+
+/** 신청자 얼굴 바탕 (번개 상세 참여 신청 줄과 같은 색 차례) */
+const REQ_COLORS = [C.sky, C.pk, '#CDEBD0', C.lsky];
+
+export type HostRequestGroup = {
+  hangoutId: string;
+  title: string;
+  /** '12월 5일 금 19:00 · D-3' */
+  when: string;
+  /** JoinRequestSection 줄 */
+  members: Member[];
+  /** 서버 신청 (수락 · 거절할 때 참여 행 id 를 찾아요) */
+  rows: HangoutJoinRequest[];
+};
+
+/**
+ * 내가 연 번개들에 들어온 참여 신청 — GET /me/hangout-join-requests (번개별 · 모임 일시 순). total = 답할 신청 수.
+ * 마이 '번개 참여 신청 관리' 줄 숫자와 신청 관리 화면이 같이 써요.
+ */
+export function useMyHangoutJoinRequests() {
+  const q = useQuery(myHangoutJoinRequestsQuery());
+  const groups = useMemo<HostRequestGroup[]>(
+    () =>
+      (q.data ?? []).map((g) => {
+        const p = dateParts(g.date, g.time);
+        return {
+          hangoutId: g.hangoutId,
+          title: g.title,
+          when: `${MONTHS.indexOf(p.mon) + 1}월 ${Number(p.day)}일 ${p.wd} · ${dday(p)}`,
+          members: g.requests.map((r, i) => ({ n: r.memberName, c: REQ_COLORS[i % REQ_COLORS.length], b: g.branchName, t: '참여 신청', hi: '' })),
+          rows: g.requests,
+        };
+      }),
+    [q.data],
+  );
+  return { ...q, groups, total: groups.reduce((n, g) => n + g.rows.length, 0) };
+}
+
+/** 신청 관리 화면: 여러 번개의 신청에 답해요 — reject 가 있으면 거절(사유 코드 필수), 없으면 수락 */
+export function useDecideHangoutJoin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { hangoutId: string; participantId: number; reject?: HangoutRejectBody }) =>
+      v.reject ? rejectHangoutJoin(v.hangoutId, v.participantId, v.reject) : approveHangoutJoin(v.hangoutId, v.participantId),
+    onSuccess: (d, v) => afterHangoutChange(queryClient, v.hangoutId, d),
+  });
+}
+
 /** 호스트: 모집 닫기 (되돌릴 수 없어요) */
 export const useCloseHangoutRecruit = (id: string) => useHangoutMutation<void>(id, () => closeHangoutRecruit(id));
 

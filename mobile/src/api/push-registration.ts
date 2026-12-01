@@ -7,7 +7,7 @@
  */
 import { Platform } from 'react-native';
 
-import { getPushToken, requestPushPermission } from '@/lib/push';
+import { getPushPermission, getPushToken, requestPushPermission } from '@/lib/push';
 
 import { registerPushToken, unregisterPushToken, type PushPlatform } from './push-tokens';
 
@@ -39,7 +39,21 @@ export async function registerThisDevice(): Promise<void> {
   }
 }
 
-/** 로그아웃 직전 — 서버에서 이 기기 토큰을 지워요. 등록한 적 없으면 아무것도 안 해요. */
+/**
+ * 권한이 이미 있으면 등록 — 묻지 않아요. 설정 앱에서 알림을 켜고 돌아왔을 때 · 앱이 다시 앞으로 올 때 불러요.
+ * 이번 실행에서 같은 토큰을 이미 등록했으면 다시 보내지 않아요 (앞으로 올 때마다 요청이 가지 않게).
+ */
+export async function registerIfAllowed(): Promise<void> {
+  try {
+    if ((await getPushPermission()) !== 'granted') return;
+    const token = await getPushToken();
+    if (token && token !== registered) await registerPushTokenQuietly(token);
+  } catch (e) {
+    warn('푸시 권한 확인 · 토큰 받기')(e);
+  }
+}
+
+/** 로그아웃 직전 —서버에서 이 기기 토큰을 지워요. 등록한 적 없으면 아무것도 안 해요. */
 export async function unregisterThisDevice(): Promise<void> {
   const token = registered;
   if (!token) return;

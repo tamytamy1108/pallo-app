@@ -1,28 +1,19 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import type { Pallolo } from '@/api/onboarding';
 import { useAssetCatalog } from '@/api/use-onboarding';
+import { BodyArt } from '@/components/character/body-art';
 import { POP } from '@/components/onboarding/fx-motion';
 import { NextButton, OnbScreen } from '@/components/onboarding/parts';
-import { bodySrcOf } from '@/components/onboarding/start-palloro';
 import { NameStage } from '@/components/onboarding/start-stage';
 import { Pressable } from '@/components/ui/pressable';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { kf, kfc } from '@/lib/motion';
-import { getOnboarding, stepsFor, updateOnboarding, useOnboarding, type BodyColor } from '@/state/onboarding';
-
-/** 칸 하나: 서버 팔로로 + 그릴 그림 (앱에 같은 몸 색 그림이 있으면 그걸, 없으면 서버 그림 주소) */
-type Body = { code: string; name: string; tint: string; src: number | { uri: string }; local: BodyColor | null };
-const toBody = (p: Pallolo): Body => {
-  const local = bodySrcOf(p.code);
-  return { code: p.code, name: p.name, tint: p.tint, src: local ?? { uri: p.imageUrl }, local: local ? (p.code as BodyColor) : null };
-};
+import { getOnboarding, stepsFor, updateOnboarding, useOnboarding } from '@/state/onboarding';
 
 /** 몸 그림 원본 520 × 332 */
 const BODY_RATIO = 332 / 520;
@@ -30,8 +21,8 @@ const COLS = 4;
 const GAP = 12;
 
 /**
- * 가입 2단계 · 캐릭터 몸 색 (시안 3장 '캐릭터 고르기').
- * 닉네임 화면과 같은 무대 카드에서 색만 바꿔 봐요. 고를 수 있는 팔로로는 서버 에셋 카탈로그 (GET /asset-catalog · 화면 순서 · 기본 하나),
+ * 가입 2단계 · 팔로로 고르기 (시안 3장 '캐릭터 고르기').
+ * 닉네임 화면과 같은 무대 카드에서 팔로로를 바꿔 봐요. 고를 수 있는 팔로로는 서버 에셋 카탈로그 (GET /asset-catalog · 화면 순서 · 기본 하나),
  * 고른 code 는 가입 완료(POST /onboarding palloloCode)로 보내요. 옷 · 소품은 나중에 마이 › 꾸미기에서.
  */
 export default function CharacterScreen() {
@@ -40,7 +31,7 @@ export default function CharacterScreen() {
   const catalog = useAssetCatalog();
   const [code, setCode] = useState(() => getOnboarding().palloloCode);
   const [gridW, setGridW] = useState(0);
-  const bodies = (catalog.data?.pallolos ?? []).map(toBody);
+  const bodies = catalog.data?.pallolos ?? [];
   // 고른 게 없거나 카탈로그에서 빠졌으면 기본 팔로로 (없으면 첫 칸)
   const fallback = catalog.data?.pallolos.find((p) => p.isDefault)?.code ?? bodies[0]?.code;
   const picked = bodies.find((b) => b.code === code) ?? bodies.find((b) => b.code === fallback);
@@ -48,7 +39,7 @@ export default function CharacterScreen() {
 
   const next = () => {
     if (!picked) return;
-    updateOnboarding({ palloloCode: picked.code, ...(picked.local ? { color: picked.local } : {}) });
+    updateOnboarding({ palloloCode: picked.code, body: picked.code });
     router.push('/onboarding/member');
   };
 
@@ -60,11 +51,11 @@ export default function CharacterScreen() {
         <ErrorState onRetry={() => catalog.refetch()} />
       ) : picked ? (
         <View style={styles.stage}>
-          <NameStage kind="character" name={nickname} hero={picked.src} swapKey={picked.code} tint={picked.tint} label={`고른 팔로로: ${picked.name}. HELLO, ${nickname}!`} />
+          <NameStage kind="character" name={nickname} body={picked.code} swapKey={picked.code} tint={picked.tint} label={`고른 팔로로: ${picked.name}. HELLO, ${nickname}!`} />
         </View>
       ) : null}
 
-      <View style={styles.grid} onLayout={(e) => setGridW(e.nativeEvent.layout.width)} accessibilityRole="radiogroup" accessibilityLabel="팔로로 몸 색">
+      <View style={styles.grid} onLayout={(e) => setGridW(e.nativeEvent.layout.width)} accessibilityRole="radiogroup" accessibilityLabel="팔로로 고르기">
         {tileW
           ? bodies.map((b) => {
               const on = b.code === picked?.code;
@@ -85,12 +76,9 @@ export default function CharacterScreen() {
                     <View style={[styles.tileWrap, pressed && styles.pressed]}>
                       {on ? <SpringRing /> : null}
                       <View style={[styles.tile, { height: tileW * 0.98 }, on && styles.tileOn]}>
-                        <Image
-                          source={b.src}
-                          style={{ position: 'absolute', top: tileW * 0.1, left: (tileW - 4 - imgW) / 2, width: imgW, height: imgW * BODY_RATIO }}
-                          contentFit="contain"
-                          accessibilityIgnoresInvertColors
-                        />
+                        <View style={{ position: 'absolute', top: tileW * 0.1, left: (tileW - 4 - imgW) / 2, width: imgW, height: imgW * BODY_RATIO }}>
+                          <BodyArt code={b.code} />
+                        </View>
                       </View>
                     </View>
                   )}

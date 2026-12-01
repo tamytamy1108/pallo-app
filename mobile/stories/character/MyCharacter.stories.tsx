@@ -24,7 +24,5 @@ export const Default: Story = {};
 export const Flipped: Story = { args: { flip: true } };
 export const NoBlink: Story = { args: { blink: false } };
 export const Small: Story = { args: { size: 64 } };
-/** 몸 색을 보라로 저장했을 때 */
+/** 가입 때 보라 팔로로를 골랐을 때 */
 export const PurpleBody: Story = { beforeEach: () => setAvatarBody('purple') };
-/** 직접 고른 색으로 저장했을 때 */
-export const CustomBody: Story = { beforeEach: () => setAvatarBody('#2DD4BF') };

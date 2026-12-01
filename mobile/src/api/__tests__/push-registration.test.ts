@@ -2,23 +2,24 @@
  * 푸시 토큰 등록 · 해제 (api/push-registration.ts) — 권한 허용이면 등록, 거절이면 아무것도 안 함, 로그아웃 때 등록한 토큰만 해제.
  * 실패는 던지지 않아요(뒤에서 하는 일이라 로그인 · 로그아웃을 막지 않게).
  */
-import { getPushToken, requestPushPermission } from '@/lib/push';
+import { getPushPermission, getPushToken, requestPushPermission } from '@/lib/push';
 
 import { logout } from '../auth';
-import { registerPushTokenQuietly, registerThisDevice, unregisterThisDevice } from '../push-registration';
+import { registerIfAllowed, registerPushTokenQuietly, registerThisDevice, unregisterThisDevice } from '../push-registration';
 import { registerPushToken, unregisterPushToken } from '../push-tokens';
 import { tokenStorage } from '../token';
 
 jest.mock('../config', () => ({
   apiConfig: { env: 'dev', baseUrl: '', useMock: true, mockDelayMs: 0, timeoutMs: 15000 },
 }));
-jest.mock('@/lib/push', () => ({ requestPushPermission: jest.fn(), getPushToken: jest.fn() }));
+jest.mock('@/lib/push', () => ({ requestPushPermission: jest.fn(), getPushPermission: jest.fn(), getPushToken: jest.fn() }));
 jest.mock('../push-tokens', () => ({ registerPushToken: jest.fn(), unregisterPushToken: jest.fn() }));
 
 const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
 beforeEach(async () => {
   jest.mocked(requestPushPermission).mockResolvedValue(true);
+  jest.mocked(getPushPermission).mockResolvedValue('granted');
   jest.mocked(getPushToken).mockResolvedValue('fcm-1');
   jest.mocked(registerPushToken).mockResolvedValue(undefined);
   jest.mocked(unregisterPushToken).mockResolvedValue(undefined);
@@ -52,6 +53,38 @@ describe('푸시 토큰 등록', () => {
     jest.mocked(registerPushToken).mockRejectedValue(new Error('server'));
     await expect(registerThisDevice()).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('권한이 있으면 등록 (설정 앱에서 켜고 돌아왔을 때 · 앱이 앞으로 올 때)', () => {
+  it('권한 있음 → 묻지 않고 등록', async () => {
+    await registerIfAllowed();
+    expect(requestPushPermission).not.toHaveBeenCalled();
+    expect(registerPushToken).toHaveBeenCalledWith('fcm-1', 'IOS');
+  });
+
+  it('권한 없음 · 아직 안 물어봄 → 묻지도 등록하지도 않아요', async () => {
+    for (const p of ['denied', 'undetermined', null] as const) {
+      jest.mocked(getPushPermission).mockResolvedValue(p);
+      await registerIfAllowed();
+    }
+    expect(requestPushPermission).not.toHaveBeenCalled();
+    expect(registerPushToken).not.toHaveBeenCalled();
+  });
+
+  it('이미 같은 토큰을 등록했으면 다시 보내지 않고, 토큰이 바뀌었으면 보내요', async () => {
+    await registerIfAllowed();
+    await registerIfAllowed();
+    expect(registerPushToken).toHaveBeenCalledTimes(1);
+    jest.mocked(getPushToken).mockResolvedValue('fcm-2');
+    await registerIfAllowed();
+    expect(registerPushToken).toHaveBeenLastCalledWith('fcm-2', 'IOS');
+  });
+
+  it('권한 확인이 실패해도 던지지 않고 경고만', async () => {
+    jest.mocked(getPushPermission).mockRejectedValue(new Error('firebase'));
+    await expect(registerIfAllowed()).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });
 

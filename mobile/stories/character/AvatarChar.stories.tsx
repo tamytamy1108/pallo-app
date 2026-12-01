@@ -4,14 +4,14 @@ import { StyleSheet, View } from 'react-native';
 import { AvatarChar } from '@/components/character/avatar';
 import { PText } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
-import { AVC_LIST, avFresh, memberAvatar, type Avatar } from '@/data/my';
+import { AV_BODY_CODES, avFresh, memberAvatar, type Avatar } from '@/data/my';
 
 import { padded } from '../_support/padded';
 
-const bare = (color: string): Avatar => ({ ...avFresh(), color, eq: { hair: null, eye: null, mitt: null, shoe: null, hat: null, face: null, wear: null, hand: null, acc: null, fx: null } });
+const bare = (body: string): Avatar => ({ ...avFresh(), body, eq: { hair: null, eye: null, mitt: null, shoe: null, hat: null, face: null, wear: null, hand: null, acc: null, fx: null } });
 
 /**
- * 꾸민 캐릭터(몸 + 입은 아이템)만 · 배경 없이. 추천 색은 원본 PNG, 직접 고른 색('#…')은 노랑 원본을 색만 바꿔요.
+ * 꾸민 캐릭터(몸 + 입은 아이템)만 · 배경 없이. 몸은 팔로로마다 원본 PNG.
  * 깜빡임(blink)은 3초마다 · 움직임 줄이기면 안 깜빡여요.
  */
 const meta = {
@@ -30,15 +30,13 @@ export const Fresh: Story = {};
 export const Bare: Story = { args: { av: bare('yellow') } };
 export const Flipped: Story = { args: { flip: true } };
 export const NoBlink: Story = { args: { blink: false } };
-/** 직접 고른 색 (#8B5CF6) */
-export const CustomColor: Story = { args: { av: { ...avFresh(), color: '#8B5CF6' } } };
 export const Small: Story = { args: { width: 80 } };
 
-/** 추천 몸 색 전부 + 직접 고른 색 */
-export const AllColors: Story = {
+/** 팔로로 전부 */
+export const AllBodies: Story = {
   render: () => (
     <View style={styles.grid}>
-      {[...AVC_LIST.map((c) => c[0]), '#2DD4BF', '#E5484D', '#3A3A48'].map((c) => (
+      {AV_BODY_CODES.map((c) => (
         <View key={c} style={styles.cell}>
           <AvatarChar av={bare(c)} width={100} />
           <PText variant="small">{c}</PText>

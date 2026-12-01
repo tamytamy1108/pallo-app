@@ -7,7 +7,7 @@ import CharacterScreen from '@/app/(onboarding)/onboarding/character';
 import { LOADING_FOREVER } from '../../_support/api';
 import { withOnboarding } from '../../onboarding/_onb';
 
-/** 가입 2단계 · 캐릭터 몸 색 (/onboarding/character) — 무대 카드에서 에셋 카탈로그(GET /asset-catalog · 가짜 서버 7가지) 중 하나를 골라 봐요 */
+/** 가입 2단계 · 팔로로 고르기 (/onboarding/character) — 무대 카드에서 에셋 카탈로그(GET /asset-catalog · 가짜 서버 7가지) 중 하나를 골라 봐요 */
 const meta = {
   title: 'Pages/Onboarding/Character',
   component: CharacterScreen,

@@ -132,8 +132,8 @@ function RootNavigator() {
         <PushOpenNavigator ready={signedIn && !onboarding} />
         {/* 시즌 보상을 자동으로 받았으면 한 번 뜨는 창 (로그인 · 온보딩 뒤에만) */}
         {signedIn && !onboarding ? <RewardHost /> : null}
-        {/* 꾸미기 아이템 · 배경 목록과 그림을 서버 카탈로그로 맞춰요 (state/av-catalog) */}
-        {signedIn && !onboarding ? <AvatarCatalogSync /> : null}
+        {/* 팔로로 · 꾸미기 아이템 · 배경 목록과 그림을 서버 카탈로그로 맞춰요 (state/av-catalog) — 가입 중에도 (캐릭터 고르기 · 무대의 팔로로 그림) */}
+        {signedIn ? <AvatarCatalogSync /> : null}
         {signedIn && !onboarding ? <MyAvatarSync /> : null}
         </TightTopInsets>
       </DevNotch>

@@ -19,6 +19,7 @@ import { Font } from '@/constants/fonts';
 import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
 import { EVENT_FILTERS, type EventKind } from '@/data/events';
 import { useEventListParams, usePastEvents, useUpcomingEvents } from '@/api/use-events';
+import { useRefetchProposalsOnFocus } from '@/api/use-event-proposals';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { useTabScrollMemory } from '@/lib/tab-reselect';
 import { ChipScroll } from '@/components/ui/chip-scroll';
@@ -44,6 +45,8 @@ export default function EventScreen() {
   const [branch, setBranch] = useState('전체');
   const [kind, setKind] = useState<EventKind | 'all'>('all');
   const [tab, setTab] = useState<'up' | 'past'>('up');
+  // 내가 제안한 이벤트: 매니저 승인 · 반려가 바로 보이게 이 탭에 올 때마다 다시 받아요
+  useRefetchProposalsOnFocus();
 
   const isPastTab = tab === 'past';
   const { params, ready } = useEventListParams(branchList(branch), kind);

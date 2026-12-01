@@ -21,6 +21,7 @@ import type { EventItem } from '@/data/events';
 import { ALL_REGIONS, CLUB_CATS, MONTHS, NO_LIMIT, WEEK, type Club, type Meet } from '@/data/meet';
 import { useSavedExpressions, type ExpressionFrom, type SavedExpression } from '@/state/expressions';
 
+import type { ChallengeSummary } from './challenges';
 import { toggleCommunityScrap } from './community';
 import { apiConfig } from './config';
 import {
@@ -40,7 +41,7 @@ import {
   type SavedChallengeItem,
   type SavedPostPage,
 } from './my-activity';
-import { myExpressionsQuery, myMeetsQuery, queryKeys, savedChallengesQuery } from './queries';
+import { challengeLoungeQuery, myExpressionsQuery, myMeetsQuery, queryKeys, savedChallengesQuery } from './queries';
 
 // ---------- 서버 모양 → 화면 모양 ----------
 
@@ -131,6 +132,20 @@ function challengeOf(x: SavedChallengeItem): Challenge {
   };
 }
 
+/** 라운지 챌린지 카드 → 찜한 챌린지 줄과 같은 모양 (내 모임 › 챌린지) */
+const summaryItem = (c: ChallengeSummary): SavedChallengeItem => ({
+  id: c.id,
+  title: c.title,
+  categoryCode: c.category,
+  categoryLabel: c.categoryLabel,
+  imageUrl: c.thumbnailPath ?? c.imagePath,
+  startDate: c.startDate,
+  endDate: c.endDate,
+  verifyCycle: c.verifyCycle,
+  participantCount: c.participantCount,
+  hostedByMe: c.viewerRole === 'HOST',
+});
+
 const FROM_OF: Record<ExpressionSourceKind, ExpressionFrom> = { BOOK: 'book', SITUATION: 'trip', FREE_TALK: 'free', LISTENING: 'listen' };
 
 /** 표현 한 장 → 표현 카드 모양 (기기 데이터가 없을 때만) */
@@ -207,6 +222,18 @@ export function useMyMeets(box: MyMeetBox, open: boolean) {
   return { ...q, view };
 }
 
+/**
+ * 마이 '참여중' 칸의 역할 표시 — 내 모임(GET /me/meets?box=JOINED) 동아리 가운데 방장이 있으면 'host', 코호스트만 있으면 'co', 없으면 null.
+ * 내 모임 화면과 같은 캐시를 써요.
+ */
+export function useMyClubRoleBadge(): 'host' | 'co' | null {
+  const { data } = useQuery({
+    ...myMeetsQuery('JOINED'),
+    select: (d: MyMeets) => (d.clubs.some((c) => c.myRole === 'HOST') ? ('host' as const) : d.clubs.some((c) => c.myRole === 'CO_HOST') ? ('co' as const) : null),
+  });
+  return data ?? null;
+}
+
 /** 찜한 모임 시트 한 줄 (동아리 · 번개 · 이벤트) */
 export type MeetLine = { id: string; tag: string; title: string; sub: string; href: Href };
 const md = (it: { mon: string; day: string }) => `${MONTHS.indexOf(it.mon) + 1}월 ${Number(it.day)}일`;
@@ -218,6 +245,23 @@ export function meetLines(v: MyMeetsView): MeetLine[] {
     ...v.meetups.map((m): MeetLine => ({ id: m.id, tag: '번개', title: m.title, sub: `${md(m)} ${m.wd} · ${m.br}`, href: { pathname: '/meet/[id]', params: { id: m.id } } })),
     ...v.events.map((e): MeetLine => ({ id: e.id, tag: `이벤트 · ${e.kind}`, title: e.title, sub: `${md(e)} ${e.wd} · ${e.br}`, href: { pathname: '/events/[id]', params: { id: e.id } } })),
   ];
+}
+
+/**
+ * 내 모임 › 참여 중인 챌린지 (호스트 · 정식 참여, 시작 전 포함 · 최근 참여 순) — GET /challenges/lounge 의 joined 를 그대로 써요.
+ * 라운지 챌린지 탭 '전체'와 같은 캐시라 참여 · 나가기 뒤엔 그쪽 mutation 이 다시 받게 해요. open: 탭을 보고 있을 때만.
+ */
+export function useMyJoinedChallenges(open: boolean) {
+  const queryClient = useQueryClient();
+  const q = useQuery({ ...challengeLoungeQuery(null), enabled: open });
+  const s = useChallengeState();
+  const invalidate = useMemo(() => () => void queryClient.invalidateQueries({ queryKey: queryKeys.challengeLounge(null) }), [queryClient]);
+  useEffect(() => {
+    if (open) invalidate();
+  }, [open, invalidate]);
+  useMockChanged(s, invalidate);
+  const list = useMemo(() => q.data?.joined.map((c) => findChallenge(s, c.id) ?? challengeOf(summaryItem(c))), [q.data, s]);
+  return { ...q, list };
 }
 
 /** 찜한 챌린지 (최근 찜한 게 위) */

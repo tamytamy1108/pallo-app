@@ -13,7 +13,7 @@
  */
 import { areaLine } from '@/components/meet/area';
 import { clubLive, findClub, findMeet } from '@/components/meet/club-roles';
-import { askJoin, getMeetStore, leaveMeet, updateMyMeet } from '@/components/meet/meet-store';
+import { askJoin, decideReq, getMeetStore, leaveMeet, updateMyMeet } from '@/components/meet/meet-store';
 import { ALL_REGIONS, CLUB_CATS, CLUBS, daysUntil, MEETS, MONTHS, REGION_CODE, REGIONS, regionOfCode, WEEK, type Club, type Meet, type MeetViewerRole, type Region } from '@/data/meet';
 
 import { planFieldsOf, type ClubPlanFields } from './club-plan';
@@ -141,6 +141,9 @@ export type HangoutJoinRequest = { id: number; memberCode: string; memberName: s
 
 export type HangoutRejectBody = { reasonCode: 'SCHEDULE' | 'CONDITION' | 'OTHER'; reasonText?: string };
 
+/** 마이 › 번개 참여 신청 관리 — 내가 연 번개 하나 + 승인 대기 신청 (백엔드 MyHangoutJoinRequestsV2Response). date 'YYYY-MM-DD' · time 'HH:mm:ss' (KST) */
+export type MyHangoutJoinRequests = { hangoutId: string; title: string; branchName: string; date: string; time: string; requests: HangoutJoinRequest[] };
+
 /** 동아리 상세 첫머리 — 백엔드 ClubV2DetailResponse (옛 상세 칸 + 모임 계획 · 포스터 전체 ClubPlanFields) */
 export type ClubDetail = ClubPlanFields & {
   id: string;
@@ -176,7 +179,7 @@ export type ClubLoungeParams = MeetLoungeParams & { category: string | null; sor
 /* ───────── 화면 모양으로 (UI 의 Meet · Club) ───────── */
 
 /** 'YYYY-MM-DD' + 'HH:mm:ss' → year · mon · day · wd('금 20:00') */
-function dateParts(date: string, time: string) {
+export function dateParts(date: string, time: string) {
   const [y, m, d] = date.split('-').map(Number);
   const dow = new Date(y, m - 1, d).getDay();
   return { year: y, mon: MONTHS[m - 1], day: String(d).padStart(2, '0'), wd: `${WEEK[dow]} ${time.slice(0, 5)}` };
@@ -538,15 +541,53 @@ export function fetchHangoutJoinRequests(id: string, { signal }: Opts = {}): Pro
   return http.get(`${hangoutPath(id)}/join-requests`, { signal });
 }
 
+/** 가짜 서버: 기기 신청 목록에서 참여 행 id(1부터 · fetchHangoutJoinRequests 와 같은 번호)로 신청자를 찾아 답해요 */
+function mockDecide(id: string, participantId: number, ok: boolean) {
+  const name = getMeetStore().reqs[id]?.[participantId - 1];
+  if (name) decideReq(id, name, ok);
+}
+
+/**
+ * GET /me/hangout-join-requests — 내가 연 아직 시작 안 한 번개 가운데 답할 신청이 있는 것만, 번개별 묶음(모임 일시 순 · 묶음 안은 신청 순).
+ * 수락 · 거절은 그 번개의 approveHangoutJoin · rejectHangoutJoin.
+ */
+export function fetchMyHangoutJoinRequests({ signal }: Opts = {}): Promise<MyHangoutJoinRequests[]> {
+  if (apiConfig.useMock)
+    return mock('myHangoutJoinRequests', () => {
+      const st = getMeetStore();
+      return st.myMeets
+        .filter((m) => daysUntil(m) >= 0 && (st.reqs[m.id]?.length ?? 0) > 0)
+        .map((m) => ({ m, date: `${m.year ?? 2026}-${String(MONTHS.indexOf(m.mon) + 1).padStart(2, '0')}-${m.day.padStart(2, '0')}` }))
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map(({ m, date }) => ({
+          hangoutId: m.id,
+          title: m.title,
+          branchName: m.br,
+          date,
+          time: '19:00:00',
+          requests: (st.reqs[m.id] ?? []).map((n, i) => ({ id: i + 1, memberCode: n, memberName: n, avatarPath: null, requestedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 864e5).toISOString() })),
+        }));
+    });
+  return http.get('/me/hangout-join-requests', { signal });
+}
+
 /** POST /hangouts/{id}/join-requests/{participantId}/approve — 정원이 차 있으면 409 */
 export function approveHangoutJoin(id: string, participantId: number): Promise<HangoutDetail> {
-  if (apiConfig.useMock) return mock('hangoutApprove', () => mockDetail(id));
+  if (apiConfig.useMock)
+    return mock('hangoutApprove', () => {
+      mockDecide(id, participantId, true);
+      return mockDetail(id);
+    });
   return http.post(`${hangoutPath(id)}/join-requests/${participantId}/approve`);
 }
 
 /** POST /hangouts/{id}/join-requests/{participantId}/reject — 사유 코드 필수 (OTHER 면 글도) */
 export function rejectHangoutJoin(id: string, participantId: number, body: HangoutRejectBody): Promise<HangoutDetail> {
-  if (apiConfig.useMock) return mock('hangoutReject', () => mockDetail(id));
+  if (apiConfig.useMock)
+    return mock('hangoutReject', () => {
+      mockDecide(id, participantId, false);
+      return mockDetail(id);
+    });
   return http.post(`${hangoutPath(id)}/join-requests/${participantId}/reject`, body);
 }
 

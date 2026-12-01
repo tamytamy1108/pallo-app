@@ -66,13 +66,13 @@ export const courseSelectable = (c: TodayCourse, mode: SheetMode) => (mode === '
 
 /** 시트의 수업 아래 한 줄 */
 export function courseSub(c: TodayCourse, mode: SheetMode) {
-  const who = c.role === 'LEADER' ? '리더 · ' : '';
+  const who = c.role === 'LEADER' ? '프로 · ' : '';
   if (c.checkedIn) return `${who}출석 완료`;
-  if (c.status === 'OPEN') return `${who}지금 출석 가능`;
+  if (c.status === 'OPEN') return `${who}출석 체크`;
   if (c.status === 'ENDED') return `${who}출석 마감`;
   if (mode === 'checkin') return `${who}${c.time}부터 출석`;
-  if (c.role === 'LEADER') return '리더로 담당 · 사전 출석 없이 와요';
-  return c.preChecked ? '참석 알림 완료 · 누르면 취소' : '참석 알림 가능';
+  if (c.role === 'LEADER') return '프로로 담당 · 사전 출석 없이 와요';
+  return c.preChecked ? '참석을 알렸어요!' : '참석을 알려요!';
 }
 
 const DOW_KO: Record<DayOfWeekCode, string> = { MONDAY: '월', TUESDAY: '화', WEDNESDAY: '수', THURSDAY: '목', FRIDAY: '금', SATURDAY: '토', SUNDAY: '일' };

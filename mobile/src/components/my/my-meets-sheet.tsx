@@ -4,24 +4,20 @@ import { StyleSheet, View } from 'react-native';
 
 import { splitEvents } from '@/components/event/event-model';
 import { EventRow } from '@/components/event/event-row';
-import { ProposalCard } from '@/components/event/proposal-cards';
+import { ProposalCards, useShownProposals } from '@/components/event/proposal-cards';
 import { apiErrorMessage } from '@/api/errors';
-import { useMyMeets } from '@/api/use-my-activity';
+import { useMyJoinedChallenges, useMyMeets } from '@/api/use-my-activity';
 import { ClubRow } from '@/components/meet/club-list';
-import { useMeetStore } from '@/components/meet/meet-store';
 import { Button } from '@/components/ui/button';
 import { Pressable } from '@/components/ui/pressable';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { EVENTS, type EventItem } from '@/data/events';
-import { CLUBS, isPast, MEETS, type Club } from '@/data/meet';
+import type { EventItem } from '@/data/events';
 import { openChallenge } from '@/components/challenge/cards';
 import { ChCover } from '@/components/challenge/cover';
-import { useMyClubRoles } from '@/components/meet/model';
-import { allChallenges, isExpr, isJoined, meaningOf, planText, useChallengeState, type Challenge } from '@/data/challenge';
-import { useMe } from '@/state/me';
+import { isExpr, meaningOf, planText, type Challenge } from '@/data/challenge';
 
 export type MyMeetTab = 'club' | 'meet' | 'chal' | 'event';
 /** 내 모임 순서: 동아리 → 번개 → 챌린지 → 이벤트 (마이 · 찜한 모임 · 프로필 모임이 같아요) */
@@ -33,55 +29,20 @@ export const MY_MEET_ORDER: [MyMeetTab, string][] = [
 ];
 
 
-/** 내 동아리: 운영 중(호스트 · 코호스트)이 먼저, 그다음 가입한 곳 (겹치면 운영 중에만) */
-function useMyClubs() {
-  const me = useMe();
-  const clubState = useMeetStore((s) => s.club);
-  const { hostOf, coOf } = useMyClubRoles(me.name);
-  const run: { c: Club; role: 'host' | 'co' }[] = [...hostOf.map((c) => ({ c, role: 'host' as const })), ...coOf.map((c) => ({ c, role: 'co' as const }))];
-  const runIds = new Set(run.map((r) => r.c.id));
-  const joined = CLUBS.filter((c) => clubState[c.id] === 'in' && !runIds.has(c.id));
-  return { run, joined };
-}
-
-/** 내 챌린지: 내가 연 것 · 참여한 것 (표현 챌린지는 문장을 단 것) */
-const useMyChallenges = () => {
-  const s = useChallengeState();
-  return allChallenges(s).filter((p) => isJoined(p, s));
-};
-
-/** 내 모임 숫자: 동아리(운영 중 + 가입) · 번개 · 챌린지 · 이벤트 · 제안 · '참여 중'(운영 · 가입한 동아리 + 다가오는 번개 · 이벤트 + 참여 중인 챌린지) */
-export function useMyMeetCounts() {
-  const s = useMeetStore((x) => x);
-  const clubs = useMyClubs();
-  const chals = useMyChallenges();
-  const meets = MEETS.filter((m) => s.joined[m.id]);
-  const events = EVENTS.filter((e) => s.joined[e.id]);
-  const club = clubs.run.length + clubs.joined.length;
-  return {
-    club,
-    meet: meets.length,
-    chal: chals.length,
-    event: events.length,
-    proposed: s.props.length,
-    total: club + meets.length + chals.length + events.length,
-    active: club + meets.filter((m) => !isPast(m)).length + chals.length + events.filter((e) => !isPast(e)).length,
-  };
-}
-
 /**
  * 마이 › 참여 중인 모임 · 내 모임: [동아리] 운영 중 · 가입한 · [번개] 다가오는 · 지난 · [챌린지] 참여 중 · [이벤트] 다가오는 · 지난 · 제안한 이벤트.
  * 순서는 동아리 → 번개 → 챌린지 → 이벤트 (MY_MEET_ORDER). 동아리 안에서는 내가 운영하는 동아리가 가장 먼저예요.
  * 누르면 그 상세가 지금 화면 위에 쌓여요. 제안은 이벤트 탭 위 '내가 제안한 이벤트'와 같은 카드 (취소 · 되돌리기).
  * 저장함 화면(/me/saved?box=joined)의 몸통이에요 (마이 '내 모임' · '참여중' · 토스트 [보러가기]).
- * 맞는 API: 내 번개 · 동아리 · 챌린지 · 이벤트 목록 · `/me/roles`(A32) (지금은 기기에 남긴 가짜 상태)
+ * 동아리 · 번개 · 이벤트 = GET /me/meets?box=JOINED · 챌린지 = GET /challenges/lounge 의 joined · 제안한 이벤트 = GET /event-proposals (이벤트 탭과 같은 카드).
  */
 export function MyMeetsList({ start = 'club' }: { start?: MyMeetTab }) {
   const [tab, setTab] = useState<MyMeetTab>(start);
-  // 동아리 · 번개 · 이벤트 = GET /me/meets?box=JOINED (api/use-my-activity) · 챌린지 · 제안한 이벤트는 아직 기기 상태
   const mine = useMyMeets('JOINED', true);
-  const props = useMeetStore((s) => s.props);
-  const chals = useMyChallenges();
+  const proposals = useShownProposals();
+  const props = proposals.props;
+  const chalQ = useMyJoinedChallenges(true);
+  const chals = chalQ.list ?? [];
   const clubs = {
     run: (mine.view?.clubs ?? []).flatMap((r) => (r.role ? [{ c: r.c, role: r.role }] : [])),
     joined: (mine.view?.clubs ?? []).filter((r) => !r.role).map((r) => r.c),
@@ -94,8 +55,8 @@ export function MyMeetsList({ start = 'club' }: { start?: MyMeetTab }) {
     chal: chals.length,
     event: events.up.length + events.past.length,
   };
-  // 목록을 처음 받으면 고른 탭부터 (비었으면 순서대로 뭔가 있는 첫 탭으로)
-  const ready = !!mine.view;
+  // 목록을 처음 받으면 고른 탭부터 (비었으면 순서대로 뭔가 있는 첫 탭으로) — 챌린지 목록도 받은(또는 실패한) 뒤에
+  const ready = !!mine.view && !chalQ.isPending && proposals.ready;
   const [wasReady, setWasReady] = useState(false);
   if (ready !== wasReady) {
     setWasReady(ready);
@@ -119,6 +80,10 @@ export function MyMeetsList({ start = 'club' }: { start?: MyMeetTab }) {
         <LoadingState />
       ) : tab !== 'chal' && mine.isError ? (
         <ErrorState message={apiErrorMessage(mine.error)} onRetry={() => mine.refetch()} />
+      ) : tab === 'chal' && chalQ.isPending ? (
+        <LoadingState />
+      ) : tab === 'chal' && chalQ.isError ? (
+        <ErrorState message={apiErrorMessage(chalQ.error)} onRetry={() => chalQ.refetch()} />
       ) : null}
 
       {tab === 'club' && mine.view ? (
@@ -159,7 +124,7 @@ export function MyMeetsList({ start = 'club' }: { start?: MyMeetTab }) {
         )
       ) : null}
 
-      {tab === 'chal' ? (
+      {tab === 'chal' && chalQ.list ? (
         n.chal ? (
           <Section title={`참여 중인 챌린지 ${chals.length}`}>
             <View style={styles.box}>
@@ -192,10 +157,8 @@ export function MyMeetsList({ start = 'club' }: { start?: MyMeetTab }) {
             <Group title="다가오는 이벤트" rows={events.up} render={(e) => <EventRow key={e.id} e={e} onOpen={() => go(`/events/${e.id}`)} />} />
             <Group title="지난 이벤트" rows={events.past} render={(e) => <EventRow key={e.id} e={e} onOpen={() => go(`/events/${e.id}`)} />} />
             {props.length ? (
-              <Section title={`제안한 이벤트 ${props.length}`} sub="매니저가 확인하고 있어요. 확정되면 이벤트 탭에 올라가요.">
-                {props.map((q) => (
-                  <ProposalCard key={q.id} q={q} />
-                ))}
+              <Section title={`제안한 이벤트 ${props.length}`} sub="검토 중인 제안은 취소할 수 있고, 확정 · 반려된 제안은 지울 수 있어요.">
+                <ProposalCards head={false} />
               </Section>
             ) : null}
           </>

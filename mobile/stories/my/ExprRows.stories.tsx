@@ -10,7 +10,7 @@ import { fresh } from './_state';
 const meta = {
   title: 'My/ExprRows',
   component: ExprRows,
-  args: { list: SEED_EXPRESSIONS.slice(0, 5) },
+  args: { list: SEED_EXPRESSIONS.slice(0, 5), onUnsave: () => {} },
   decorators: [padded],
   beforeEach: fresh(),
 } satisfies Meta<typeof ExprRows>;

@@ -29,6 +29,11 @@ export function useForegroundPushBanner() {
         void queryClient.invalidateQueries({ queryKey: queryKeys.badgesAll });
         void queryClient.invalidateQueries({ queryKey: queryKeys.myPage });
       }
+      // 이벤트 제안 확정 · 반려 — '내가 제안한 이벤트' 카드 상태와 (확정이면 새로 열린) 이벤트 목록을 바로 다시 받아요
+      if (message.data?.type === 'EVENT_PROPOSAL') {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.eventProposals });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.events });
+      }
       const banner = pushToBanner(message);
       if (banner) showPushBanner(banner);
     });

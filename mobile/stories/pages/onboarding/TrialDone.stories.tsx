@@ -20,8 +20,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-/** 전달 사항 없음 · 고른 몸 색 노랑 */
-export const NoNoteYellowBody: Story = { beforeEach: withOnboarding({ path: 'trial', ...FILLED_TRIAL, note: '', color: 'yellow' }) };
+/** 전달 사항 없음 · 고른 팔로로 노랑 */
+export const NoNoteYellowBody: Story = { beforeEach: withOnboarding({ path: 'trial', ...FILLED_TRIAL, note: '', body: 'yellow' }) };
 /** 중국어 상담 */
 export const Chinese: Story = { beforeEach: withOnboarding({ path: 'trial', ...FILLED_TRIAL, langs: ['zh'], langLabel: '중국어' }) };
 /** 날짜 · 시간이 비어 있음 — '미정' */

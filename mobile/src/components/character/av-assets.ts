@@ -2,7 +2,7 @@
  * 꾸미기 그림 자산 (자동 생성 — 손으로 고치지 않아요. scripts/av-art/README.md).
  * 원본은 scripts/av-art/art.js (캐릭터 원본 좌표 520 × 332 위에 그린 SVG) → export.html 로 뜬 PNG 예요.
  * 자리 r = [x, y, 폭, 높이]: box = 캐릭터 상자 비율 · stage = 무대(300 × 220) 비율.
- * 헤어는 머리 색을 바꾸도록 두 장: 바탕(빛 · 그림자 · 선) 위에 색칠 자리(tintColor 로 머리 색). front = 눈 위 앞머리.
+ * 헤어는 두 장: 바탕(빛 · 그림자 · 선) 위에 칠하기 자리(tintColor 로 헤어 빛깔 하나). front = 눈 위 앞머리.
  * 머리를 덮는 모자(cover)를 같이 써도 헤어는 그대로예요: 뒷머리 위에 모자가 얹히고, 앞머리는 모자 아랫선(clipY) 아래만 보여요.
  */
 
@@ -256,7 +256,7 @@ export const AV_BG_ART: Record<string, number> = {
   'space': require('@/assets/characters/av/bg-space.png'),
 };
 
-/** 몸 PNG: 원본 3D (색마다 따로 그린 원본) + 그라데이션 (bodies.json) */
+/** 몸 PNG: 팔로로마다 원본 3D */
 export const AV_BODY: Record<string, number> = {
   'yellow': require('@/assets/characters/av/body-yellow.png'),
   'purple': require('@/assets/characters/av/body-purple.png'),
@@ -265,19 +265,4 @@ export const AV_BODY: Record<string, number> = {
   'green': require('@/assets/characters/av/body-green.png'),
   'coral': require('@/assets/characters/av/body-coral.png'),
   'purple-lash': require('@/assets/characters/av/body-purple-lash.png'),
-  'g-sunset': require('@/assets/characters/av/body-g-sunset.png'),
-  'g-ocean': require('@/assets/characters/av/body-g-ocean.png'),
-  'g-cotton': require('@/assets/characters/av/body-g-cotton.png'),
-  'g-peach': require('@/assets/characters/av/body-g-peach.png'),
-  'g-aurora': require('@/assets/characters/av/body-g-aurora.png'),
-  'g-galaxy': require('@/assets/characters/av/body-g-galaxy.png'),
-  'g-rainbow': require('@/assets/characters/av/body-g-rainbow.png'),
-};
-
-/** 직접 고른 몸 색: 노랑 원본에서 노랑 몸 픽셀만 떼어 낸 4장 (프로토타입 avTintMake 와 같은 기준) */
-export const AV_TINT = {
-  base: require('@/assets/characters/av/tint-base.png') as number,
-  fill: require('@/assets/characters/av/tint-fill.png') as number,
-  sat: require('@/assets/characters/av/tint-sat.png') as number,
-  shade: require('@/assets/characters/av/tint-shade.png') as number,
 };

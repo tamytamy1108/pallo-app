@@ -23,6 +23,7 @@ import { fetchChallengeCategories, fetchChallengeDetail, fetchChallengeLounge, f
 import { fetchMyExpressions, fetchMyMeets, fetchSavedChallenges, type MyMeetBox } from './my-activity';
 import { fetchMemberProfile } from './member-profile';
 import { fetchMyPage } from './my-page';
+import { fetchMySparks } from './sparks';
 import { fetchBranchRanking, fetchMemberRanking, type RankingPeriod } from './ranking';
 import { fetchProsNote, type ProsNoteBox } from './pros-notes';
 import { fetchBranchGuides } from './branch-guide';
@@ -30,7 +31,7 @@ import { fetchFaq, fetchMyInquiries, type InquiryKind } from './support';
 import { fetchReportReasons } from './reports';
 import { fetchEventCategories, fetchMyEventProposals } from './event-proposals';
 import { fetchEvent, fetchEventMembers, fetchEvents, fetchPastEvents, type EventListParams } from './events';
-import { fetchClubDetail, fetchHangoutDetail, fetchHangoutJoinRequests, fetchMeetLounge, type MeetLoungeParams } from './meet-lounge';
+import { fetchClubDetail, fetchHangoutDetail, fetchHangoutJoinRequests, fetchMeetLounge, fetchMyHangoutJoinRequests, type MeetLoungeParams } from './meet-lounge';
 import { fetchLoungeUnreadCounts, type LoungeUnreadCounts, type LoungeUnreadSince } from './lounge';
 import { fetchMyTrialApplications } from './trial-applications';
 import { fetchNotificationSettings } from './notification-settings';
@@ -41,6 +42,8 @@ export const queryKeys = {
   linkRequests: ['me', 'branch-link-requests'] as const,
   branchSummary: ['me', 'branch-summary'] as const,
   myPage: ['me', 'mypage'] as const,
+  /** 내 스파크 잔액 · 모으는 방법 — 스파크가 움직이는 동작(구매 등) 뒤에 다시 받아요 */
+  mySparks: ['me', 'sparks'] as const,
   /** 내 배지 — 모두 보기 · 안 본 배지(축하 시트). badgesAll 로 둘 다 다시 받아요 */
   badgesAll: ['me', 'badges'] as const,
   myBadges: ['me', 'badges', 'list'] as const,
@@ -132,6 +135,8 @@ export const queryKeys = {
   /** 번개 상세 · 호스트가 보는 참여 신청 */
   hangoutDetail: (id: string) => ['hangouts', id] as const,
   hangoutJoinRequests: (id: string) => ['hangouts', id, 'join-requests'] as const,
+  /** 마이 › 번개 참여 신청 관리 (내 번개들의 신청 모아 보기) */
+  myHangoutJoinRequests: ['me', 'hangout-join-requests'] as const,
   /** 동아리 상세 첫머리 */
   clubDetail: (id: string) => ['clubs', id] as const,
   situationMaps: ['library', 'maps'] as const,
@@ -162,6 +167,8 @@ export const branchSummaryQuery = () => queryOptions({ queryKey: queryKeys.branc
 
 /** GET /me/mypage — 마이 탭 숫자 · 랭킹 요약 · 배지 · 내 활동 개수 (api/my-page.ts) */
 export const myPageQuery = () => queryOptions({ queryKey: queryKeys.myPage, queryFn: ({ signal }) => fetchMyPage({ signal }) });
+/** GET /me/sparks — 스파크 잔액 · 모으는 방법 (api/sparks.ts) */
+export const mySparksQuery = () => queryOptions({ queryKey: queryKeys.mySparks, queryFn: ({ signal }) => fetchMySparks({ signal }) });
 /** GET /me/badges — 배지 모두 보기 (api/badges.ts) */
 export const myBadgesQuery = () => queryOptions({ queryKey: queryKeys.myBadges, queryFn: ({ signal }) => fetchMyBadges({ signal }) });
 /** GET /me/badges/unseen — 축하 시트를 띄울 배지. 앱이 앞으로 돌아오면 다시 받아요(query-client focusManager) */
@@ -190,6 +197,8 @@ export const meetLoungeQuery = (p: MeetLoungeParams) => queryOptions({ queryKey:
 export const hangoutDetailQuery = (id: string) => queryOptions({ queryKey: queryKeys.hangoutDetail(id), queryFn: ({ signal }) => fetchHangoutDetail(id, { signal }) });
 /** GET /hangouts/{id}/join-requests — 호스트만 */
 export const hangoutJoinRequestsQuery = (id: string) => queryOptions({ queryKey: queryKeys.hangoutJoinRequests(id), queryFn: ({ signal }) => fetchHangoutJoinRequests(id, { signal }) });
+/** GET /me/hangout-join-requests */
+export const myHangoutJoinRequestsQuery = () => queryOptions({ queryKey: queryKeys.myHangoutJoinRequests, queryFn: ({ signal }) => fetchMyHangoutJoinRequests({ signal }) });
 /** GET /clubs/{id} — 동아리 상세 첫머리 */
 export const clubDetailQuery = (id: string) => queryOptions({ queryKey: queryKeys.clubDetail(id), queryFn: ({ signal }) => fetchClubDetail(id, { signal }) });
 /** GET /challenges/categories — 챌린지 분류 칩 (자주 안 바뀌어요) */
@@ -286,8 +295,11 @@ export const myInquiriesQuery = (kind: InquiryKind) =>
 
 /* ───────── 신고 ───────── */
 
-/** GET /event-proposals — 내 이벤트 제안 전부 (이벤트 탭 '내가 제안한 이벤트') */
-export const eventProposalsQuery = () => queryOptions({ queryKey: queryKeys.eventProposals, queryFn: ({ signal }) => fetchMyEventProposals({ signal }) });
+/**
+ * GET /event-proposals — 내 이벤트 제안 전부 (이벤트 탭 '내가 제안한 이벤트').
+ * 매니저 승인 · 반려는 서버에서 바뀌어서 받아 둔 값을 믿지 않아요 (staleTime 0) — 화면에 올 때마다 다시 받아요 (useRefetchProposalsOnFocus)
+ */
+export const eventProposalsQuery = () => queryOptions({ queryKey: queryKeys.eventProposals, queryFn: ({ signal }) => fetchMyEventProposals({ signal }), staleTime: 0 });
 
 /** GET /events — 이벤트 탭 다가오는 이벤트 (지점 · 분류는 서버가 걸러요) */
 export const eventsQuery = (p: EventListParams) => queryOptions({ queryKey: queryKeys.eventsUpcoming(p), queryFn: ({ signal }) => fetchEvents(p, { signal }) });
