@@ -67,7 +67,7 @@ const BASE_SCENES: Record<string, SceneContent> = {
       ["Can I have an aisle seat?","aisle seat","___로 주실 수 있나요?","통로 자리"],
       ["Your bag is overweight.","overweight","가방이 ___예요.","무게 초과"],
       ["Is this my carry-on?","carry-on","이건 ___인가요?","기내용 가방"],
-      ["Boarding starts at Gate 12.","gate","12번 ___에서 탑승해요.","게이트"],
+      ["Boarding starts at Gate 12.","gate","12번 ___에서 탑승해요.","탑승구"],
       ["The flight is delayed.","delayed","비행기가 ___.","지연됐어요","지연된"],
       ["Do you have any liquids?","liquids","___ 있으세요?","액체류"],
       ["Please put your bag on the scale.","scale","가방을 ___에 올려 주세요.","저울"],
