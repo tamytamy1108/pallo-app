@@ -193,7 +193,7 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
           </View>
           {item.q ? (
             <View style={styles.qcQ}>
-              <Part part={item.q} />
+              <Part part={item.q} fill={done ? { word: done, ok } : undefined} />
             </View>
           ) : null}
         </View>
@@ -251,7 +251,7 @@ function quizSay(item: QuizItem) {
 }
 
 /** 문제 칸 하나 (.sq-word · .st-prompt · .sq-ctx · 빈칸 문장 · 말풍선) */
-function Part({ part, top }: { part: QuizPart; top?: boolean }) {
+function Part({ part, top, fill }: { part: QuizPart; top?: boolean; fill?: { word: string; ok: boolean } }) {
   const { noListen } = useLearnPrefs();
   const say = useSay();
   switch (part.k) {
@@ -269,7 +269,14 @@ function Part({ part, top }: { part: QuizPart; top?: boolean }) {
       return (
         <PText style={styles.blankLine}>
           {part.before}
-          <View style={styles.blk} />
+          {/* 답하면 고른 말이 빈칸에 들어가요 — 맞으면 노란 칸, 틀리면 빨간 칸 */}
+          {fill ? (
+            <PText style={[styles.fill, fill.ok ? styles.fillOk : styles.fillBad]} color={fill.ok ? Colors.ink : Colors.matchBadInk}>
+              {` ${fill.word} `}
+            </PText>
+          ) : (
+            <View style={styles.blk} />
+          )}
           {part.after}
         </PText>
       );
@@ -343,6 +350,9 @@ const styles = StyleSheet.create({
   ctxSub: { fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.5 },
   blankLine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 16 * 1.6 },
   blk: { width: 64, height: 18, borderBottomWidth: 3, borderColor: Colors.ink },
+  fill: { fontFamily: Font.body900 },
+  fillOk: { backgroundColor: Colors.yellow },
+  fillBad: { backgroundColor: Colors.matchBad },
   bub: { flex: 1, gap: 2, paddingVertical: 10, paddingLeft: 14, paddingRight: 44, borderWidth: 2, borderColor: Colors.ink, borderTopLeftRadius: 16, borderTopRightRadius: 16, borderBottomRightRadius: 16, borderBottomLeftRadius: 4, backgroundColor: '#F3EEFF' },
   bubNoSpk: { paddingRight: 14 },
   bubWho: { fontFamily: Font.display, fontSize: 10, lineHeight: 14, letterSpacing: 0.6 },
