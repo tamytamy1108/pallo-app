@@ -26,15 +26,16 @@ function loadAvatar(saved: unknown, initial: AvatarState): AvatarState {
     const id = a.eq[cat];
     if (id === null || (typeof id === 'string' && AV_ITEM[id])) eq[cat] = id;
   });
-  // 예전 저장값(몸 = color · 직접 고른 '#…' 색 · 머리 색 hc)은 버리고 팔로로 code · 배경 code 만 남겨요
+  // 예전 저장값(몸 = color · 직접 고른 '#…' 배경 색)은 버리고 팔로로 code · 배경 code 만 남겨요. 머리 색 hc 는 '#RRGGBB' 면 그대로
   const old = a as Partial<Avatar> & { color?: unknown };
   const want = typeof old.body === 'string' ? old.body : old.color;
   // 팔로로는 서버가 정해요(app-hub 에서 새로 올릴 수 있어요) — code 면 그대로 두고, 그림은 서버 카탈로그에서 찾아요
   const body = typeof want === 'string' && want && !want.startsWith('#') ? want : fresh.body;
   const bg = typeof a.bg === 'string' && AV_BG.some((b) => b.id === a.bg) ? a.bg : fresh.bg;
+  const hc = typeof a.hc === 'string' && /^#[0-9A-Fa-f]{6}$/.test(a.hc) ? a.hc : fresh.hc;
   const own = Array.isArray(s.own) ? [...new Set([...AV_OWN0, ...s.own.filter((k): k is string => typeof k === 'string')])] : initial.own;
   return {
-    saved: { body, bg, eq, say: typeof a.say === 'string' ? a.say : '', flip: false }, // 좌우 바꾸기는 뺐어요 — 예전에 뒤집어 둔 캐릭터도 기본 방향으로
+    saved: { body, bg, hc, eq, say: typeof a.say === 'string' ? a.say : '', flip: false }, // 좌우 바꾸기는 뺐어요 — 예전에 뒤집어 둔 캐릭터도 기본 방향으로
     own,
   };
 }
@@ -71,7 +72,7 @@ export function avatarCost(d: Avatar, own: readonly string[]) {
   return { cost, need };
 }
 
-const look = (a: Avatar) => JSON.stringify([a.bg, a.eq, a.flip, a.say]);
+const look = (a: Avatar) => JSON.stringify([a.bg, a.hc, a.eq, a.flip, a.say]);
 export const avatarChanged = (d: Avatar, saved: Avatar) => look(d) !== look(saved);
 
 /**

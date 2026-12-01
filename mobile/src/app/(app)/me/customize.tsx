@@ -8,6 +8,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
 import { BottomBar } from '@/components/bottom-bar';
 import { AvatarStage, ItemArt, StageArt } from '@/components/character/avatar';
+import { ColorPick } from '@/components/my/color-pick';
 import { SparkIcon } from '@/components/my/icons';
 import { Lift } from '@/components/my/lift';
 import { SparkSheet } from '@/components/my/my-sheets';
@@ -24,6 +25,8 @@ import { Colors, ScrollEnd } from '@/constants/theme';
 import {
   AV_CATS,
   AV_RARE_C,
+  DEFAULT_HAIR_COLOR,
+  HAIR_SW,
   SAY_IDEAS,
   type AvCat,
   type Avatar,
@@ -76,6 +79,7 @@ export default function CustomizeScreen() {
     const want = tab ?? (first?.startsWith('bg:') ? 'bg' : first && avItem(first)?.cat);
     return AV_CATS.find(([k]) => k === want)?.[0] ?? 'hair';
   });
+  const [gen, setGen] = useState(0); // 머리 색 막대를 다시 맞출 때 (원래대로 · 초기화 · 랜덤)
   const [earn, setEarn] = useState(false);
   const [ask, setAsk] = useState(false); // 사기 전 확인
   const reqId = useRef(newReqId()); // 같은 구매를 다시 보내도 두 번 빼지 않게 (성공하면 새로)
@@ -137,13 +141,15 @@ export default function CustomizeScreen() {
     sfx('tap');
     if (k === 'reset') {
       setD(cloneAvatar(saved));
+      setGen((g) => g + 1);
       showToast('마지막으로 저장한 모습으로 돌아왔어요');
     }
     if (k === 'clear') {
       edit((x) => {
         (Object.keys(x.eq) as AvCat[]).forEach((c) => (x.eq[c] = null));
-        Object.assign(x, { bg: 'cream', flip: false, say: '' });
+        Object.assign(x, { bg: 'cream', hc: DEFAULT_HAIR_COLOR, flip: false, say: '' });
       });
+      setGen((g) => g + 1);
       showToast('아무것도 안 입은 모습이에요 · 저장하기를 누르면 바뀌어요');
     }
     if (k === 'rand') {
@@ -156,7 +162,9 @@ export default function CustomizeScreen() {
         const openBgs = bgs.filter((b) => !b.lock);
         if (openBgs.length) x.bg = pk(openBgs).id;
         x.eq.hair = Math.random() < 0.3 || !hairs.length ? null : pk(hairs).id;
+        x.hc = pk(HAIR_SW);
       });
+      setGen((g) => g + 1);
     }
   };
 
@@ -228,7 +236,7 @@ export default function CustomizeScreen() {
           <StageArt it={i} width={64 * (300 / 220)} height={64} />
         </View>
       );
-    return <ItemArt it={i} width={artW} height={64} />;
+    return <ItemArt it={i} width={artW} height={64} hc={d.hc} />;
   };
   const sub = (t: string) => (
     <PText key={`s-${t}`} style={styles.sub}>
@@ -244,6 +252,7 @@ export default function CustomizeScreen() {
   if (cat === 'hair') {
     grid = (
       <>
+        <ColorPick key={`h${gen}`} title="머리 색 · 무료" cur={d.hc} swatches={HAIR_SW} onPick={(hex) => edit((x) => void (x.hc = hex))} />
         {sub('헤어 스타일')}
         <View style={styles.tiles}>
           <Pressable onPress={() => edit((x) => void (x.eq.hair = null))} accessibilityRole="button" accessibilityLabel="머리 없음 · 원래 모습" accessibilityState={{ selected: !d.eq.hair }} style={{ width: tileW }}>

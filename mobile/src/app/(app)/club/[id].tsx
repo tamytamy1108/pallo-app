@@ -122,7 +122,7 @@ export default function ClubDetail() {
   ) : c.closed ? (
     <MainBtn label="닫힌 동아리예요" variant="off" />
   ) : c.mine && (c.wait || c.rejected) ? (
-    <MainBtn label={c.rejected ? '거절됐어요 · 이유 보기' : '관리자 검토 중 · 신청 보기'} variant="wh" onPress={() => setApply(true)} />
+    <MainBtn label={c.rejected ? '거절됐어요 · 이유 보기' : '매니저 검토 중 · 신청 보기'} variant="wh" onPress={() => setApply(true)} />
   ) : pending ? (
     <MainBtn label="가입 신청 중" variant="on" onPress={() => setLeave(true)} />
   ) : joined ? (

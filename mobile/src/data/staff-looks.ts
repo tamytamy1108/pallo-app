@@ -5,12 +5,13 @@
  * 아이템 id 는 data/av-items.ts 에 있는 것만.
  * 몸과 옷 빛깔이 비슷하면 옷이 안 보여요 — 남색 옷(정장 · 줄무늬 티 · 대학 후드)엔 보라 · 하늘 팔로로 말고 밝은 팔로로, 보라 후드엔 보라 팔로로 말고.
  */
-import type { Avatar } from './my';
+import { DEFAULT_HAIR_COLOR, type Avatar } from './my';
 import { SCENE_CONTENT } from './situation-content';
 
 const look = (body: string, bg: string, eq: Partial<Avatar['eq']>): Avatar => ({
   body,
   bg,
+  hc: DEFAULT_HAIR_COLOR,
   flip: false,
   say: '',
   eq: { hair: null, eye: null, mitt: null, shoe: null, hat: null, face: null, wear: null, hand: null, acc: null, fx: null, ...eq },

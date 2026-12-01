@@ -95,7 +95,7 @@ const cleanPw = (t: string) => t.toUpperCase().replace(/[^A-Z0-9 &:!'’.-]/g, '
 
 /**
  * 챌린지 열기 시트 (프로토타입 lgMkChal · chCatUp · chSumUp · lgChalList · chDupHTML · do-chal).
- * 일상 챌린지는 서버에 개설 신청해요(POST /challenges, 승인제) — 분류 칩은 서버 분류(GET /challenges/categories) 그대로이고,
+ * 일상 챌린지는 서버에 개설 신청해요(POST /challenges, 지점 매니저 승인제) — 분류 칩은 서버 분류(GET /challenges/categories) 그대로이고,
  * 신청되면 onCreated(id) 로 상세(승인 대기 안내가 보여요)로 가요.
  * - 일상: 이름 · 시작 · 기간 · 인증 주기(매일 / 주 몇 회 — 요일은 안 정해요) → '인증 N번이면 완주해요' · 인증 방법 · 안내 · 카드 문구
  * - 표현: 내 표현함에서 표현 하나 고르기(찾기 · 나온 곳 칩 · 더 보기, 고친 문장은 '내 문장') · 기간 · 내가 먼저 만든 문장.
@@ -221,7 +221,7 @@ export function NewChallengeSheet({
             onSuccess: (r) => {
               sfx('save');
               haptic('success');
-              showToast('챌린지 열기를 신청했어요 · 승인되면 라운지에 보여요');
+              showToast('챌린지 열기를 신청했어요 · 매니저가 승인하면 라운지에 보여요');
               onCreated(r.id);
             },
             onError: (e) => showToast(apiErrorMessage(e)),
