@@ -88,8 +88,8 @@ export const L4DebateWithSide: Story = { parameters: at(4, 'deb'), beforeEach: (
 export const L4FollowUp: Story = { parameters: at(4, 'fq') };
 /** SAY IT BETTER 즉시 변환 (5초) */
 export const L4SayItBetter: Story = { parameters: at(4, 'better') };
-/** 편 바꾸기 (15초 준비 + 1분) */
-export const L4Swap: Story = { parameters: at(4, 'swap') };
+/** KEY EXPRESSIONS 다시 꺼내기 (편 바꾸기 대신) — 새 문장 빈칸 고르기 → 10초 말하기 (12문제) */
+export const L4KeyRecall: Story = { parameters: at(4, 'krecall') };
 /** FINAL POSITION — 예습 때 입장 카드 */
 export const L4Final: Story = { parameters: at(4, 'final'), beforeEach: () => setSide('4:101', { side: 'A', text: 'I believe regulated sales are safer.' }) };
 /** 다른 회차 (Lv.4 #102 Behind the Mask) */

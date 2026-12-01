@@ -18,6 +18,8 @@ const meaningTimed = warm[0];
 const blank = warm.find((t) => t.q?.blank) as PickTask;
 const reading = taskOf(3, 'ttalk', 1, 'pick');
 const sidePick = taskOf(4, 'side', 1, 'pick');
+/** KEY EXPRESSIONS 다시 꺼내기 (Lv.4 복습) — 예습과 다른 새 문장 빈칸에 표현 고르기 */
+const keyRecall = taskOf(4, 'krecall', 0, 'pick');
 const keySay = tasksOf(4, 'key').find((t): t is SayTask => t.type === 'say') as SayTask;
 // 고른 뒤 상태: 말하기 대신 고르기 (SAY IT BETTER 는 2026-12-01 부터 단어 카드 문제라 KEY EXPRESSIONS 것을 써요)
 const betterAlt = keySay.alt as PickTask;
@@ -72,6 +74,8 @@ export const InsteadOfSay: Story = { args: { task: keySay.alt as PickTask, from:
 
 /* ───────── 고른 뒤 ───────── */
 
+/** KEY EXPRESSIONS 다시 꺼내기 — 맞힌 뒤 해설 카드 (Lv.0~2 와 같은 흰 카드) */
+export const KeyRecallAnswered: Story = { args: { task: keyRecall }, play: choose(right) };
 /** 맞힘 — 노랑 보기 · 칭찬 띠 · [다음] */
 export const Correct: Story = { args: { task: betterAlt }, play: choose(right) };
 /** 마지막 문제에서 맞힘 — [완료하기] */

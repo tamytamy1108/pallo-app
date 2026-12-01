@@ -2,7 +2,7 @@
  * Lv.3 · 4 내 답 모음 (가짜) — 한 코너에서 말한 답을 다음 코너가 이어 받아요. 맞는 API: `POST /me/answers` (처음 답변 저장).
  * - ans[회차:단계]  : 별표한 질문 · DAILY TOPIC 대화 답 (→ Before / After) · 저널
  * - after[회차:단계]: Before / After 에서 다시 쓴 답 · FINAL POSITION
- * - side[회차]      : 내 입장 (편 · 리허설 발언) → DEBATE · 편 바꾸기 · FINAL POSITION
+ * - side[회차]      : 내 입장 (편 · 리허설 발언) → DEBATE · FINAL POSITION
  * - talk[회차:단계] : AI 대화에서 내가 한 말 (FREE TALK 1:1)
  * 프로토타입 ST.ans · ST.after · ST.side · ST.talk 와 같아요. 내 답은 기기에 남아요 (그만둔 곳의 문제 목록은 이번 실행 동안만).
  */

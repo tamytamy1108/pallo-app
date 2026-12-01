@@ -27,6 +27,8 @@ export const wordRe = (w: string) => new RegExp('\\b' + escRe(w.split(' ')[0].re
 // 표현은 느슨하게 찾아요 (be obsessed with → was obsessed with)
 const PH_STOP = new Set(['be', 'a', 'an', 'the', 'to', 'onto', 'of', 'go', 'change', 'create']);
 const stemW = (x: string) => x.replace(/(ies|es|s|ed|ing|e)$/, '') || x;
+/** 표현 안의 자리 낱말 (count your blessings → my · her 도 · hold someone’s attention → the class’s 도) */
+const PH_SLOT = new Set(['your', 'someone', "someone's", 'something', "one's"]);
 export const phraseRe = (w: string) =>
   new RegExp(
     nrm(w)
@@ -34,8 +36,21 @@ export const phraseRe = (w: string) =>
       .replace(/[.?!,]/g, '')
       .split(/\s+/)
       .filter((x) => x && !PH_STOP.has(x))
-      .map((x) => escRe(stemW(x)))
+      .map((x) => (PH_SLOT.has(x) ? "[\\w’']+" : escRe(stemW(x))))
       .join('\\w*\\s+(?:\\w+\\s+){0,2}') + '\\w*',
+    'i',
+  );
+
+/** 표현 자리 통째로 찾기 (빈칸 · 형광펜): 낱말 그대로 이어서 (be → was · 자리 낱말 your · someone → my · the class’s · goes · moving 같은 활용형까지) */
+const SLOT_W = new Set(['your', 'someone', 'someone’s', "someone's", 'something', 'one’s', "one's"]);
+export const fullPhraseRe = (w: string) =>
+  new RegExp(
+    '\\b' +
+      w
+        .toLowerCase()
+        .split(/\s+/)
+        .map((x) => (x === 'be' ? '\\w+' : SLOT_W.has(x) ? "(?:[\\w’']+\\s+)?[\\w’']+" : escRe(x.replace(/(e|s)$/, '')) + '\\w*'))
+        .join('\\s+'),
     'i',
   );
 

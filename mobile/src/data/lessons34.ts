@@ -67,6 +67,8 @@ export type Lv4Unit = {
   better: [string, string, string?][];
   /** KEY EXPRESSIONS: [표현, 뜻, 예문, 즉석 문장 질문?] */
   key: [string, string, string, KeyAsk?][];
+  /** 복습 KEY EXPRESSIONS 다시 꺼내기 문장 (key 와 같은 순서 · 예습 예문과 다른 문장) — 없으면 예습 예문 */
+  recall?: string[];
   debate: Debate;
 };
 
@@ -102,7 +104,7 @@ export const STEPS34: Record<3 | 4, Record<Stage, Step34[]>> = {
     ],
     post: [
       { id: 'better', t: 'SAY IT BETTER 즉시 변환', d: '평소 표현을 듣고 10초 안에 업그레이드 표현으로', min: 2, xp: 10 },
-      { id: 'swap', t: '편 바꾸기', d: '반대편이 되어 1분 발언 · 생각의 폭 넓히기', min: 3, xp: 10 },
+      { id: 'krecall', t: 'KEY EXPRESSIONS 다시 꺼내기', d: '예문 빈칸에 맞는 표현 고르기 → 그 문장 소리 내어 말하기', min: 3, xp: 10 },
       { id: 'final', t: 'FINAL POSITION + 즉흥 룰렛', d: '처음 ↔ 지금 입장 · 보너스 15초 준비 1분 스피치', min: 4, xp: 10 },
     ],
   },

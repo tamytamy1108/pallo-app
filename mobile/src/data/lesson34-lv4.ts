@@ -32,6 +32,15 @@ export const LV4_HW: Lv4Unit = {
     ['jeopardize', '위태롭게 하다', 'Debt could jeopardize a person’s free choice.', { en: 'How could heavy debt affect someone’s decision to sell an organ?', ko: '큰 빚은 장기를 팔지 말지 정하는 데 어떤 영향을 줄까요?' }],
     ['shift the risk onto', '위험을 ~에게 떠넘기다', 'The system may shift the risk onto the poor.', { en: 'If organ sales became legal, who would end up taking most of the risk?', ko: '장기 판매가 합법이 되면, 위험은 결국 누가 가장 많이 지게 될까요?' }]
   ],
+  // 복습 KEY EXPRESSIONS 다시 꺼내기: 예습 예문과 겹치지 않는 새 문장 (key 와 같은 순서)
+  recall: [
+    'No hospital should operate without the donor’s informed consent.',
+    'Under financial pressure, some people sell things they truly value.',
+    'Heavy taxes on cigarettes can drive sales underground.',
+    'Students in small towns deserve equitable access to good teachers.',
+    'Skipping sleep before an exam can jeopardize your score.',
+    'Cheap insurance plans often shift the risk onto patients.',
+  ],
   debate: {
     q: 'Should adults be allowed to sell an organ?', qKo: '성인의 장기 판매를 허용해야 할까요?',
     situation: 'A proposed law would let adults sell a kidney under medical supervision. Supporters say regulation could make transactions safer and reduce transplant waiting lists. Opponents fear that financial pressure could make consent meaningless.',
@@ -77,6 +86,21 @@ export const LV4_101: Lv4Unit = {
     ['hold someone’s attention', '관심을 붙잡다', 'A great show can hold the audience’s attention without a ban.', { en: 'What makes a live show so good that nobody reaches for their phone?', ko: '아무도 휴대폰에 손이 안 갈 만큼 좋은 공연은 무엇이 다를까요?' }],
     ['leak', '(공개 전 자료가) 유출되다', 'The new song leaked online before the album came out.', { en: 'Why do some artists worry about fans filming songs they haven’t released yet?', ko: '왜 어떤 가수들은 아직 안 낸 노래를 팬들이 찍는 걸 걱정할까요?' }],
     ['spoil something for someone', '남의 경험을 망치다', 'Phones held up high can spoil the show for people behind you.', { en: 'How do you feel when the person in front of you films the whole concert?', ko: '앞사람이 콘서트 내내 영상을 찍으면 어떤 기분이 드나요?' }]
+  ],
+  // 복습 KEY EXPRESSIONS 다시 꺼내기: 예습 예문과 겹치지 않는 새 문장 (key 와 같은 순서)
+  recall: [
+    'After years of the same commute, I walk to the station on autopilot.',
+    'He nodded at me, but I could tell he was miles away.',
+    'She likes to romanticize her life with fresh flowers on her desk.',
+    'The coffee shop is giving out free cookies, so grab one while it lasts.',
+    'My boss keeps moving the goalposts, so the project never feels finished.',
+    'Before bed, I count my blessings and write down three good things.',
+    'On vacation, I put my camera away to live in the moment.',
+    'My grandmother gave me her old watch as a keepsake.',
+    'Reading your partner’s messages without asking goes too far.',
+    'A good teacher can hold the class’s attention for a whole hour.',
+    'Photos of the new phone leaked a week before the launch.',
+    'Please don’t tell me the ending, or you’ll spoil the movie for me.',
   ],
   debate: {
     q: 'Should concerts go phone-free?', qKo: '콘서트는 휴대폰 금지여야 할까요?',

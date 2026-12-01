@@ -167,15 +167,12 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
   );
 }
 
-/** 답을 고른 뒤 보기 바로 아래 해설 카드 (예문 카드와 같은 모양): 영어 줄 · 한국어 줄 */
-function ExplainCard({ text }: { text: string }) {
+/** 답을 고른 뒤 보기 바로 아래 해설 카드 (예문 카드와 같은 모양): 영어 줄 · 한국어 줄 — Lv.3 · 4 고르기도 같이 써요 */
+export function ExplainCard({ text }: { text: string }) {
   const [en, ...rest] = text.split('\n');
   return (
     <FadeUp delay={120}>
       <View style={styles.exCard} accessible accessibilityLabel={`해설 · ${text}`}>
-        <PText style={styles.exTag} color={Colors.inkSub}>
-          해설
-        </PText>
         <PText style={styles.exKo}>{en}</PText>
         {rest.length ? (
           <PText style={styles.exKo} color={Colors.inkSub}>
@@ -187,14 +184,11 @@ function ExplainCard({ text }: { text: string }) {
   );
 }
 
-/** 답을 고른 뒤 보기 바로 아래 흰 예문 카드: 그 단어만 형광펜 + 해석 */
-function ExCard({ ex }: { ex: NonNullable<Task['explainEx']> }) {
+/** 예문 카드 (흰 바탕 · 가운데 · 그 단어 · 표현만 노랑 형광펜 + 해석) — Lv.3 · 4 KEYWORDS 예문 · 빈칸 해설도 같이 써요 */
+export function ExCard({ ex }: { ex: NonNullable<Task['explainEx']> }) {
   return (
     <FadeUp delay={120}>
       <View style={styles.exCard} accessible accessibilityLabel={`예문 · ${ex.pre}${ex.hl}${ex.post} · ${ex.ko}`}>
-        <PText style={styles.exTag} color={Colors.inkSub}>
-          예문
-        </PText>
       <PText style={styles.exEn}>
         {ex.pre}
         <PText style={[styles.exEn, styles.exHl]}>{ex.hl}</PText>
@@ -209,9 +203,8 @@ function ExCard({ ex }: { ex: NonNullable<Task['explainEx']> }) {
 }
 
 const styles = StyleSheet.create({
-  // 보기 단추와 헷갈리지 않게 테두리 없이 흰 바탕 + 작은 '예문' 이름표
-  exCard: { marginTop: 16, borderRadius: 16, backgroundColor: Colors.white, paddingTop: 10, paddingBottom: 12, paddingHorizontal: 18, alignItems: 'center' },
-  exTag: { fontFamily: Font.body800, fontSize: 11, lineHeight: 15, marginBottom: 2 },
+  // 보기 단추와 헷갈리지 않게 테두리 없이 흰 바탕 · '예문' · '해설' 이름표는 없어요 (모양만으로 알아봐요 · 사용자 결정 2026-12-01)
+  exCard: { marginTop: 16, borderRadius: 16, backgroundColor: Colors.white, paddingTop: 12, paddingBottom: 12, paddingHorizontal: 18, alignItems: 'center' },
   exEn: { fontFamily: Font.body900, fontSize: 20, lineHeight: 28, color: Colors.ink, textAlign: 'center' },
   exHl: { backgroundColor: Colors.yellow },
   exKo: { marginTop: 2, fontFamily: Font.body700, fontSize: 13, lineHeight: 18, textAlign: 'center' },
