@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { Appear } from '@/components/ui/appear';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -44,7 +45,10 @@ export function DiaryList() {
             <PText style={styles.heroB}>{`${DY.length}편`}</PText>
             {top ? <PText style={styles.heroTop}>{top}</PText> : null}
           </View>
-          <Image source={require('@/assets/characters/c-upright-yellow.png')} style={styles.heroImg} contentFit="contain" />
+          {/* 가입 '지점 회원이에요?' 카드처럼 오른쪽 끝에서 빼꼼 솟는 팔로로 (같은 그림 · 크기) */}
+          <Appear kind="reactHop" delay={260} style={styles.heroChar}>
+            <Image source={require('@/assets/characters/av/body-yellow.png')} style={StyleSheet.absoluteFill} contentFit="contain" accessible={false} accessibilityIgnoresInvertColors />
+          </Appear>
         </View>
       </Lift>
       {DY.length ? (
@@ -77,13 +81,14 @@ export function DiaryList() {
 
 const styles = StyleSheet.create({
   body: { paddingTop: 12, paddingBottom: 40, gap: 10 },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.purple },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingLeft: 16, paddingRight: 104, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.purple, overflow: 'hidden' },
   heroTx: { flex: 1, minWidth: 0 },
   heroS: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: '#E3DBF7' },
   // '3편' 이 위 날짜 줄에 붙어 보여서 띄워요 (2026-11-26)
   heroB: { marginTop: 8, fontFamily: Font.display, fontSize: 26, lineHeight: 30, color: Colors.white },
   heroTop: { marginTop: 8, fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16, color: Colors.yellow },
-  heroImg: { width: 62, height: 40, marginTop: -10, marginBottom: -14 },
+  // onboarding/member 의 hero 와 같은 크기 · 자리 (몸 그림 332:520)
+  heroChar: { position: 'absolute', right: -30, bottom: -22, width: 132, height: (132 * 332) / 520 },
   ym: { marginTop: 4, marginHorizontal: 2, marginBottom: -2, fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   en: { flexDirection: 'row', gap: 12, paddingVertical: 12, paddingHorizontal: 14 },
   enD: { width: 36, alignItems: 'center' },
