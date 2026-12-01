@@ -82,7 +82,7 @@ export type Meet = {
   full?: boolean;
 };
 
-/** 동아리 (매주 만나요). days: 모이는 요일 (0 = 일). wait: 관리자 검토 중 · rejected: 거절 · closed: 닫힘 */
+/** 동아리 (매주 만나요). days: 모이는 요일 (0 = 일). wait: 매니저 검토 중 · rejected: 거절 · closed: 닫힘 */
 export type Club = {
   id: string;
   /** 카테고리 — 예시 동아리는 ClubCat, 서버 동아리는 CLUB_CATEGORY 마스터데이터 code */
@@ -103,9 +103,9 @@ export type Club = {
   host: string;
   days: number[];
   mine?: boolean;
-  /** 관리자 검토 중 (동아리 만들기 신청 뒤 · 승인 전) */
+  /** 매니저 검토 중 (동아리 만들기 신청 뒤 · 승인 전) */
   wait?: boolean;
-  /** 관리자가 승인한 때 (ms) — 이때부터 만든 사람이 호스트예요 */
+  /** 매니저가 승인한 때 (ms) — 이때부터 만든 사람이 호스트예요 */
   okAt?: number;
   /** 관리자가 거절했어요 (이유 · 때) — 목록에는 안 보이고 내 신청 카드에만 */
   rejected?: { reason: string; at: number };

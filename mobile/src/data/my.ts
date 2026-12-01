@@ -36,11 +36,13 @@ export type AvItem = {
 };
 export type AvBg = { id: string; name: string; price: number; rare: AvRare; lock?: string; /** 동그란 프로필 바탕색 (프로토타입 lgFace) */ face: string };
 
-/** 꾸민 모습. body = 가입 때 고른 팔로로 code (꾸미기에서는 안 바꿔요) · bg = 배경 code */
+/** 꾸민 모습. body = 가입 때 고른 팔로로 code (꾸미기에서는 안 바꿔요) · bg = 배경 code · hc = 머리 색 '#RRGGBB' */
 export type Avatar = {
   body: string;
   flip: boolean;
   bg: string;
+  /** 머리 색 — 회원이 고르는 유일한 색 (헤어 그림의 칠하기 자리) */
+  hc: string;
   /** 캐릭터 옆 말풍선 (14자) */
   say: string;
   eq: Record<AvCat, string | null>;
@@ -80,6 +82,10 @@ export const AV_CATS: readonly (readonly [AvTab, string])[] = [
 ];
 /** 등급 글자색 (프로토타입 AV_RARE_C) */
 export const AV_RARE_C: Record<AvRare, string> = { 기본: '#5A5366', 일반: '#5A5366', 레어: '#2F6FD0', 에픽: '#493087', 시즌: '#D2477A', 프로: '#2E8B57' };
+/** 기본 머리 색 (서버 AvatarLook.DEFAULT_HAIR_COLOR 와 같아요) */
+export const DEFAULT_HAIR_COLOR = '#3B2A20';
+/** 머리 색 추천 칸 — 이 밖의 색도 색 · 톤 막대로 고를 수 있어요 */
+export const HAIR_SW = ['#1E1A2B', DEFAULT_HAIR_COLOR, '#7A4A2A', '#C68B4E', '#F2D16B', '#FFFFFF', '#F28CB1', '#E5484D', '#8B5CF6', '#7FA7E8', '#5CBF8A', '#A7ABB8'];
 export const SAY_IDEAS = ['Hello!', '같이 말해요', '오늘도 출석!', 'こんにちは', '你好!', "Let's go!", '말 걸어 주세요'];
 
 /** 세션 출석 · 프로로 참여 스파크 (규칙은 state/sparks 한 곳) */
@@ -121,6 +127,7 @@ export const avFresh = (): Avatar => ({
   body: 'yellow',
   flip: false,
   bg: 'cream',
+  hc: DEFAULT_HAIR_COLOR,
   say: '',
   eq: { hair: null, eye: null, mitt: null, shoe: 's-purple', hat: 'h-beanie', face: null, wear: 'w-tee', hand: 'd-flag', acc: 'a-bow', fx: null },
 });
@@ -162,6 +169,7 @@ export function memberAvatar(name: string): Avatar {
   const idOf = (x: AvItem | null) => (x ? x.id : null);
   return {
     body: pick(AV_BODY_CODES, 0),
+    hc: pick(HAIR_SW, 6),
     say: h % 4 === 1 ? pick(SAY_IDEAS, 2) : '',
     flip: h % 2 === 0,
     bg: pick(AV_BG.filter((b) => !b.lock), 3).id,

@@ -27,7 +27,7 @@ const RED = '#E5484D';
 
 /**
  * 내가 신청한 동아리 (이벤트 탭 '내가 제안한 이벤트'와 같은 모양).
- * 동아리 만들기 → 관리자 검토 중 → 승인(호스트가 돼요) 또는 거절(이유가 보여요 · 다시 신청 · 지우기).
+ * 동아리 만들기 → 매니저 검토 중 → 승인(호스트가 돼요) 또는 거절(이유가 보여요 · 다시 신청 · 지우기).
  * 승인된 동아리는 여기서 빠지고 목록 · 내 모임에 보여요.
  * 검토 중이면 '수정'으로 동아리 만들기 화면을 적어 보낸 값 그대로 열어 고칠 수 있어요 (고친 내용으로 검토해요).
  * 서버: v2 `GET /me/club-applications` · `DELETE /me/club-applications/{id}`(취소 · 지우기) · `POST …/{id}/resubmit`(다시 신청)
@@ -69,7 +69,7 @@ export function ClubApplyCards() {
 export const editClubApply = (id: string) => router.push({ pathname: '/club/new', params: { edit: id } });
 
 /** 상태 한 줄 */
-export const applyLine = (c: Club) => (c.rejected ? `거절됐어요 · ${c.rejected.reason}` : c.closed ? '닫힌 동아리예요' : `관리자 검토 중 · ${CLUB_RULE.reviewDays} 안에 알려 드려요`);
+export const applyLine = (c: Club) => (c.rejected ? `거절됐어요 · ${c.rejected.reason}` : c.closed ? '닫힌 동아리예요' : `매니저 검토 중 · ${CLUB_RULE.reviewDays} 안에 알려 드려요`);
 
 function ApplyCard({ c, onOpen, onCancel }: { c: Club; onOpen: () => void; onCancel: () => void }) {
   const bad = !!c.rejected;
@@ -140,7 +140,7 @@ export function ClubApplySheet({ c, open, onClose, onClosed }: { c: Club; open: 
         disabled={busy}
         onPress={() =>
           resubmit.mutate(c.id, {
-            onSuccess: () => showToast('다시 신청했어요 · 관리자가 확인하면 알려 드려요'),
+            onSuccess: () => showToast('다시 신청했어요 · 매니저가 확인하면 알려 드려요'),
             onError: (e: unknown) => showToast(apiErrorMessage(e)),
           })
         }
@@ -164,7 +164,7 @@ export function ClubApplySheet({ c, open, onClose, onClosed }: { c: Club; open: 
   const startLine = clubStartLine(c);
   return (
     <Sheet open={open} onClose={onClose} onClosed={onClosed} label="내가 신청한 동아리" footer={foot}>
-      <PText style={[styles.dk, bad && { color: RED }]}>내가 신청한 동아리 · {bad ? '거절됨' : wait ? '관리자 검토 중' : '승인됨'}</PText>
+      <PText style={[styles.dk, bad && { color: RED }]}>내가 신청한 동아리 · {bad ? '거절됨' : wait ? '매니저 검토 중' : '승인됨'}</PText>
       <View style={styles.head}>
         <Cover c={c} size={72} />
         <PText variant="title" style={styles.headT}>
@@ -193,21 +193,21 @@ export function ClubApplySheet({ c, open, onClose, onClosed }: { c: Club; open: 
         <View style={[styles.status, bad && styles.statusBad]}>
           {c.at ? <Row k="보낸 날" v={dayLabel(c.at)} /> : null}
           {c.editedAt && wait ? <Row k="고친 날" v={`${dayLabel(c.editedAt)} · 고친 내용으로 검토해요`} /> : null}
-          <Row k="상태" v={bad ? '거절됐어요' : wait ? '관리자 검토 중' : '승인됐어요 · 내가 호스트예요'} color={bad ? RED : Colors.purple} />
+          <Row k="상태" v={bad ? '거절됐어요' : wait ? '매니저 검토 중' : '승인됐어요 · 내가 호스트예요'} color={bad ? RED : Colors.purple} />
           {bad ? <Row k="이유" v={c.rejected!.reason} /> : null}
           <PText style={[styles.stNote, keepAll]}>
             {bad
               ? '이유를 확인하고 다시 신청할 수 있어요. 내용을 고치려면 지우고 새로 만들어 주세요.'
               : wait
-                ? `관리자가 확인하고 ${CLUB_RULE.reviewDays} 안에 알림으로 알려 드려요. 승인 전까지 내용을 고칠 수 있어요. 승인되면 지도에 보이고, 나는 이 동아리의 호스트가 돼요.`
+                ? `매니저가 확인하고 ${CLUB_RULE.reviewDays} 안에 알림으로 알려 드려요. 승인 전까지 내용을 고칠 수 있어요. 승인되면 지도에 보이고, 나는 이 동아리의 호스트가 돼요.`
                 : '이 동아리의 호스트예요. 관리에서 코호스트를 정할 수 있어요.'}
           </PText>
         </View>
       </View>
       {apiConfig.useMock && wait ? (
-        // 가짜 서버로 볼 때만: 관리자 결정을 미리 해 봐요 (진짜 서버면 관리자 웹에서 정해요)
+        // 가짜 서버로 볼 때만: 매니저 결정을 미리 해 봐요 (진짜 서버면 관리자 웹에서 정해요)
         <View style={styles.sec}>
-          <SheetNote>가짜 서버 시험용 · 관리자 결정 미리 보기</SheetNote>
+          <SheetNote>가짜 서버 시험용 · 매니저 결정 미리 보기</SheetNote>
           <SheetButtons>
             <SheetButton
               label="거절해 보기"

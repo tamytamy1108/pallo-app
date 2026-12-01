@@ -6,8 +6,8 @@
  * 상세 화면은 `GET /challenges/{id}`(챌린지 정보 + 최근 인증 BFF), 인증 탭은 `GET /challenges/{id}/verifications`(쪽 단위),
  * 순위 탭은 `GET /challenges/{id}/ranking` — 두 탭은 열 때 받아요.
  * 오늘 인증은 `POST /challenges/{id}/verifications` — 사진은 먼저 `POST /uploads/images/challenge-verification-photo` 로 올려요.
- * 챌린지 열기(개설 신청)는 `POST /challenges` — 대표 사진은 먼저 `POST /uploads/images/challenge-cover` 로 올려요. 승인제라
- * 승인 대기(PENDING)로 만들어지고, 승인 전에는 라운지에 안 보이며 상세는 만든 사람에게만 보여요.
+ * 챌린지 열기(개설 신청)는 `POST /challenges` — 대표 사진은 먼저 `POST /uploads/images/challenge-cover` 로 올려요. 지점 매니저
+ * 승인제라 승인 대기(PENDING)로 만들어지고, 승인 전에는 라운지에 안 보이며 상세는 만든 사람에게만 보여요.
  * 챌린지는 지점에 묶이지 않아서 지점 값은 보내지 않아요. 인증 좋아요 · 댓글은 `/challenges/{id}/verifications/{postId}/(likes|comments)`
  * (댓글은 커뮤니티와 같은 공용 댓글 모양 — CommunityComment).
  *
@@ -559,7 +559,7 @@ export type ChallengeCreateBody = {
   card: ChallengeCard | null;
 };
 
-/** 개설 신청 결과 — 신청 직후는 늘 PENDING (app-hub 승인 대기) */
+/** 개설 신청 결과 — 신청 직후는 늘 PENDING (만든 사람 지점의 매니저 승인 대기) */
 export type ChallengeApplication = { id: string; status: string };
 
 /** 챌린지 이름 · 소개 최대 길이 (서버 30자 · 200자) */

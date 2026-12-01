@@ -652,7 +652,7 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
       ...(reasonText ? [['사유', reasonText] as [string, string]] : []),
     ];
     return (
-      <AccountPage title="신청 확인" onBack={back} scrollRef={scroll} bodyStyle={styles.body} bottom={<Foot note="신청하면 관리자가 확인한 뒤 알림으로 알려 드려요" label={request.isPending ? '신청하는 중…' : `${sum.label} 신청하기`} ok={!request.isPending} onPress={() => send()} />}>
+      <AccountPage title="신청 확인" onBack={back} scrollRef={scroll} bodyStyle={styles.body} bottom={<Foot note="신청하면 매니저가 확인한 뒤 알림으로 알려 드려요" label={request.isPending ? '신청하는 중…' : `${sum.label} 신청하기`} ok={!request.isPending} onPress={() => send()} />}>
         <PText style={styles.q}>이렇게 바뀌어요</PText>
         {f.kind === 'rest' && sum.en ? (
           <RestCard st={sum.st} rt={sum.en} teams={T} back={targets} />
@@ -720,7 +720,7 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
           }>
           {/* 연기는 기간 · 스터디를 카드로 크게 (글 두 줄 대신) */}
           {f.kind === 'rest' && sum.en ? <RestCard st={sum.st} rt={sum.en} teams={T} back={targets} /> : <RequestSummary txt={sent?.txt ?? ''} />}
-          <PText style={[styles.ds, styles.ds2]}>아직 확정은 아니에요 · 지금은 관리자 확인 대기 중이에요. 관리자가 확인한 뒤 알림으로 알려 드려요. 확정 전에는 마이 페이지에서 취소할 수 있어요.</PText>
+          <PText style={[styles.ds, styles.ds2]}>아직 확정은 아니에요 · 지금은 매니저 확인 대기 중이에요. 매니저가 확인한 뒤 알림으로 알려 드려요. 확정 전에는 마이 페이지에서 취소할 수 있어요.</PText>
         </Sheet>
       </AccountPage>
     );

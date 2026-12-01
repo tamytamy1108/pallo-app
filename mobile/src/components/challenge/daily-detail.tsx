@@ -313,7 +313,7 @@ function DetailBody({ c, recent, times, autoVerify }: { c: ChallengeDetail; rece
 function StatusNote({ c }: { c: ChallengeDetail }) {
   const text =
     c.status === 'PENDING'
-      ? '개설 승인을 기다리고 있어요 · 승인되면 라운지에 보여요'
+      ? '매니저의 개설 승인을 기다리고 있어요 · 승인되면 라운지에 보여요'
       : c.status === 'REJECTED'
         ? `개설이 반려됐어요${c.rejectionReason ? ` · ${c.rejectionReason}` : ''}`
         : `지금은 볼 수 없는 챌린지예요${c.statusReason ? ` · ${c.statusReason}` : ''}`;

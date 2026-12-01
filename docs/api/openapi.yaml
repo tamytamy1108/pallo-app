@@ -17494,9 +17494,9 @@ components:
                 type:
                   - string
                   - "null"
+                description: 칠하기 — hair 면 회원이 고른 머리 색으로 칠해요. 다른 색은 그림 그대로(옛 body 칠하기는 없어졌어요)
                 enum:
                   - hair
-                  - body
                   - null
               part:
                 type:
@@ -26252,10 +26252,10 @@ components:
     AvatarLook:
       type: object
       description: >
-        꾸민 모습 (data/my.ts Avatar). 색을 고르는 값은 없어요(2026-12-01) — bg 는 배경 code 만('#RRGGBB' 를 보내면 400),
-        머리 색 · 몸 색 필드는 빠졌어요. 예전에 단색 배경을 저장했던 사람은 기본 배경(cream)으로 보여요.
+        꾸민 모습 (data/my.ts Avatar). 고르는 색은 머리 색(hairColor) 하나뿐이에요 — bg 는 배경 code 만('#RRGGBB' 를 보내면 400),
+        몸 색 필드는 없어요. 예전에 단색 배경을 저장했던 사람은 기본 배경(cream)으로 보여요.
 
-        앱 필드 이름: palloloCode = body · equipped = eq.
+        앱 필드 이름: palloloCode = body · hairColor = hc · equipped = eq.
       required:
         - palloloCode
         - flip
@@ -26274,6 +26274,11 @@ components:
           type: string
           description: 배경 code
           example: cream
+        hairColor:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+          description: 머리 색 — 헤어 그림의 칠하기 자리 색. 응답에는 늘 있어요(기본 '#3B2A20'). 저장 때 빼면 지금 머리 색 그대로, 형식이 틀리면 400
+          example: '#3B2A20'
         say:
           type: string
           maxLength: 14

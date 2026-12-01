@@ -201,7 +201,7 @@ function ClubForm({ old }: { old?: Club }) {
         onSuccess: () => {
           sfx('save');
           router.back();
-          showToast('승인을 요청했어요 · 관리자가 확인하면 알려 드려요');
+          showToast('승인을 요청했어요 · 매니저가 확인하면 알려 드려요');
         },
         onError: (e: unknown) => showToast(apiErrorMessage(e)),
       },
@@ -216,7 +216,7 @@ function ClubForm({ old }: { old?: Club }) {
       <SheetDesc>
         {old
           ? '승인 전까지 고칠 수 있어요. 지점은 바꿀 수 없고, 고친 내용으로 검토해요.'
-          : '관리자가 승인하면 지도에 보이고 가입을 받을 수 있어요. 승인되면 나는 이 동아리의 호스트가 돼요.'}
+          : '매니저가 승인하면 지도에 보이고 가입을 받을 수 있어요. 승인되면 나는 이 동아리의 호스트가 돼요.'}
       </SheetDesc>
       <JumpField name="name" jump={jump}>
         <View ref={nameBox} collapsable={false}>
