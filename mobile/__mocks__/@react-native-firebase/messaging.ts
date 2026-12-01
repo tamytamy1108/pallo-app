@@ -7,6 +7,7 @@ export const AuthorizationStatus = { NOT_DETERMINED: -1, DENIED: 0, AUTHORIZED: 
 export const getMessaging = jest.fn(() => ({}));
 export const getToken = jest.fn(async () => 'mock-fcm-token');
 export const requestPermission = jest.fn(async () => AuthorizationStatus.AUTHORIZED);
+export const hasPermission = jest.fn(async () => AuthorizationStatus.AUTHORIZED);
 export const onTokenRefresh = jest.fn(() => () => {});
 export const onMessage = jest.fn(() => () => {});
 export const setBackgroundMessageHandler = jest.fn();

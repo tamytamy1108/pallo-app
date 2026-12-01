@@ -3,7 +3,7 @@
  * 담당: 마이 A. 스파크 잔액은 state/me 의 sparks 를 같이 써요.
  * 저장하기 전 고르는 중인 모습(draft)은 꾸미기 화면이 들고 있어요 — [원래대로] = 여기 저장된 모습.
  */
-import { AV_BG, AV_ITEM, AV_OWN0, AVC_LIST, avFresh, type AvCat, type Avatar } from '@/data/my';
+import { AV_BG, AV_ITEM, AV_OWN0, avFresh, type AvCat, type Avatar } from '@/data/my';
 import { createStore } from '@/lib/store';
 import { avBgs, avItem } from '@/state/av-catalog';
 import { award } from '@/state/ledger';
@@ -26,11 +26,15 @@ function loadAvatar(saved: unknown, initial: AvatarState): AvatarState {
     const id = a.eq[cat];
     if (id === null || (typeof id === 'string' && AV_ITEM[id])) eq[cat] = id;
   });
-  const color = typeof a.color === 'string' && AVC_LIST.some((c) => c[0] === a.color) ? a.color : fresh.color;
-  const bg = typeof a.bg === 'string' && (a.bg[0] === '#' || AV_BG.some((b) => b.id === a.bg)) ? a.bg : fresh.bg;
+  // 예전 저장값(몸 = color · 직접 고른 '#…' 색 · 머리 색 hc)은 버리고 팔로로 code · 배경 code 만 남겨요
+  const old = a as Partial<Avatar> & { color?: unknown };
+  const want = typeof old.body === 'string' ? old.body : old.color;
+  // 팔로로는 서버가 정해요(app-hub 에서 새로 올릴 수 있어요) — code 면 그대로 두고, 그림은 서버 카탈로그에서 찾아요
+  const body = typeof want === 'string' && want && !want.startsWith('#') ? want : fresh.body;
+  const bg = typeof a.bg === 'string' && AV_BG.some((b) => b.id === a.bg) ? a.bg : fresh.bg;
   const own = Array.isArray(s.own) ? [...new Set([...AV_OWN0, ...s.own.filter((k): k is string => typeof k === 'string')])] : initial.own;
   return {
-    saved: { ...fresh, ...a, color, bg, eq, hc: typeof a.hc === 'string' ? a.hc : fresh.hc, say: typeof a.say === 'string' ? a.say : '', flip: false }, // 좌우 바꾸기는 뺐어요 — 예전에 뒤집어 둔 캐릭터도 기본 방향으로
+    saved: { body, bg, eq, say: typeof a.say === 'string' ? a.say : '', flip: false }, // 좌우 바꾸기는 뺐어요 — 예전에 뒤집어 둔 캐릭터도 기본 방향으로
     own,
   };
 }
@@ -41,8 +45,8 @@ export const getMyAvatar = () => store.get().saved;
 export const useOwned = () => store.useStore((s) => s.own);
 export const getOwned = () => store.get().own;
 
-/** 직접 고른 배경 색('bg:#…')은 무료 · 나머지는 가진 것만 (프로토타입 avOwn) */
-export const isOwned = (own: readonly string[], key: string) => key.startsWith('bg:#') || own.includes(key);
+/** 가진 것만 고를 수 있어요 (프로토타입 avOwn) */
+export const isOwned = (own: readonly string[], key: string) => own.includes(key);
 
 export const cloneAvatar = (a: Avatar): Avatar => ({ ...a, eq: { ...a.eq } });
 
@@ -67,15 +71,15 @@ export function avatarCost(d: Avatar, own: readonly string[]) {
   return { cost, need };
 }
 
-const look = (a: Avatar) => JSON.stringify([a.color, a.bg, a.eq, a.flip, a.hc, a.say]);
+const look = (a: Avatar) => JSON.stringify([a.bg, a.eq, a.flip, a.say]);
 export const avatarChanged = (d: Avatar, saved: Avatar) => look(d) !== look(saved);
 
 /**
- * 몸 색만 바꿔 저장 (가입 끝에 캐릭터 고르기에서 고른 색을 옮겨요). 그 색은 가진 것으로 쳐요 — 가입 때 고른 색은 값을 받지 않아요.
- * 맞는 API: 4 `PATCH /me` 의 캐릭터 값을 서버가 /me/avatar 에도 반영.
+ * 몸(팔로로)만 바꿔 저장 — 가입 끝에 캐릭터 고르기에서 고른 팔로로를 옮겨요.
+ * 서버는 POST /onboarding 의 palloloCode 로 이미 몸을 정했고, 다음 GET /me/avatar 도 같은 값을 줘요.
  */
-export function setAvatarBody(color: string) {
-  store.set(({ saved, own }) => ({ saved: { ...cloneAvatar(saved), color }, own: own.includes(color) ? own : [...own, color] }));
+export function setAvatarBody(body: string) {
+  store.set((s) => ({ ...s, saved: { ...cloneAvatar(s.saved), body } }));
 }
 
 /** 사고 저장하기: 스파크가 모자라면 저장하지 않고 모자란 수를 돌려줘요 */

@@ -13,7 +13,7 @@ const meta = {
   component: LinkWaitScreen,
   parameters: { route: { pathname: '/onboarding/link-wait' } },
   globals: { userKind: 'pending' },
-  beforeEach: withOnboarding({ path: 'member', branch: '하남점', color: 'purple-lash' }),
+  beforeEach: withOnboarding({ path: 'member', branch: '하남점', body: 'purple-lash' }),
 } satisfies Meta<typeof LinkWaitScreen>;
 
 export default meta;
@@ -23,5 +23,5 @@ export const Default: Story = {};
 /** 지점이 비어 있으면 '지점' */
 export const NoBranch: Story = { beforeEach: withOnboarding({ path: 'member', branch: '' }) };
 /** 캐릭터 고르기에서 노랑을 골랐을 때 */
-export const YellowPalloro: Story = { beforeEach: withOnboarding({ path: 'member', branch: '잠실점', color: 'yellow' }) };
+export const YellowPalloro: Story = { beforeEach: withOnboarding({ path: 'member', branch: '잠실점', body: 'yellow' }) };
 export const LongBranch: Story = { beforeEach: withOnboarding({ path: 'member', branch: '대구 달서구 상인역 2번 출구점' }) };

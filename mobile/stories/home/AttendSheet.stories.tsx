@@ -19,13 +19,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** 사전 출석 · 12:00 — 20:00 '참석 알림 가능' (18:00 은 리더로 담당이라 빗금) */
+/** 사전 출석 · 12:00 — 20:00 '참석을 알려요!' (18:00 은 프로로 담당이라 빗금) */
 export const Rsvp: Story = { parameters: { queries: [todayQuery()] }, beforeEach: homeDevice({ time: '12:00' }) };
 /** 사전 출석을 이미 알린 수업 — 그대로 확인하면 '참석 취소' */
 export const RsvpCancel: Story = { parameters: { queries: [todayQuery({ preChecked: true })] }, beforeEach: homeDevice({ time: '12:00' }) };
 /** 오늘 수업 없음 */
 export const RsvpNone: Story = { parameters: { queries: [TODAY_NONE] }, beforeEach: homeDevice({ time: '12:00' }) };
-/** 출석 · 20:05 — 20:00 '지금 출석 가능' 이 골라져 'QR 찍고 출석' 이 켜짐 */
+/** 출석 · 20:05 — 20:00 '출석 체크' 가 골라져 'QR 찍고 출석' 이 켜짐 */
 export const Checkin: Story = { args: { mode: 'checkin' }, parameters: { queries: [todayQuery({ status: 'OPEN' })] }, beforeEach: homeDevice({ time: '20:05' }) };
 /** 출석 · 12:00 — 아직 열린 회차가 없음 ('18:00부터 출석' · '20:00부터 출석') */
 export const CheckinTooEarly: Story = { args: { mode: 'checkin' }, parameters: { queries: [todayQuery()] }, beforeEach: homeDevice({ time: '12:00' }) };

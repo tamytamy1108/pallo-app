@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { ItemArt, StageArt } from '@/components/character/avatar';
 import { PText } from '@/components/ui/text';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { AV_BG, AV_ITEMS, HAIR_SW } from '@/data/my';
+import { AV_BG, AV_ITEMS } from '@/data/my';
 
 import { padded } from '../_support/padded';
 
@@ -35,21 +35,6 @@ type Story = StoryObj<typeof meta>;
 
 /** 아이템 하나 크게 */
 export const Item: Story = {};
-/** 헤어는 고르는 중인 머리 색으로 */
-export const HairColors: Story = {
-  render: () => {
-    const hair = AV_ITEMS.find((i) => i.hair) ?? AV_ITEMS[0];
-    return (
-      <View style={styles.grid}>
-        {HAIR_SW.map((hc) => (
-          <Tile key={hc} name={hc}>
-            <ItemArt it={hair} width={TILE} height={TILE} hc={hc} />
-          </Tile>
-        ))}
-      </View>
-    );
-  },
-};
 /** 모든 아이템 (효과 빼고) */
 export const AllItems: Story = {
   render: () => (

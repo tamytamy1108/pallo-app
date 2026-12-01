@@ -148,7 +148,7 @@ export function NodeHop({ on, style, children }: { on: boolean; style: ViewStyle
 /*
  * 맵 위에서 뛰는 '내 캐릭터' (프로토타입 rideHTML · .ride.me.tall).
  * 마이 › 꾸미기에서 저장한 모습(AvatarChar · useMyAvatar)을 그대로 올려요. 기본 모습은 노랑 · 비니 · 나비넥타이 · 깃발 · 보라 신발.
- * 몸 상자(520×332) 폭을 58px 로 정해요 — 모자 · 깃발은 몸 상자 밖으로 나와요. 눈 깜빡임도 몸 색으로 그 안에서 해요.
+ * 몸 상자(520×332) 폭을 58px 로 정해요 — 모자 · 깃발은 몸 상자 밖으로 나와요. 눈 깜빡임도 몸 빛깔로 그 안에서 해요.
  */
 const BODY_W = 58; // .ride.me.tall: 모자처럼 위로 솟는 아이템이면 58px
 const BODY_H = (332 * BODY_W) / 520;

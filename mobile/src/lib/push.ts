@@ -16,6 +16,7 @@ import {
   getInitialNotification,
   getMessaging,
   getToken,
+  hasPermission,
   onMessage,
   onNotificationOpenedApp,
   onTokenRefresh,
@@ -42,6 +43,40 @@ export async function requestPushPermission(): Promise<boolean> {
   }
   const status = await requestPermission(getMessaging());
   return status === AuthorizationStatus.AUTHORIZED || status === AuthorizationStatus.PROVISIONAL;
+}
+
+/**
+ * 지금 이 기기 알림 권한 — 묻지 않고 보기만 해요. Firebase 가 안 붙은 빌드면 null (켤 수 있는 게 없어요).
+ * Android 는 켜짐 · 꺼짐만 알 수 있어요(아직 안 물어본 것도 'denied') — 그래서 다시 켜기는 askPushPermissionAgain 이 해 봐요.
+ */
+export type PushPermission = 'granted' | 'undetermined' | 'denied';
+
+export async function getPushPermission(): Promise<PushPermission | null> {
+  if (!pushEnabled) return null;
+  const status = await hasPermission(getMessaging());
+  if (status === AuthorizationStatus.NOT_DETERMINED) return 'undetermined';
+  return status === AuthorizationStatus.DENIED ? 'denied' : 'granted';
+}
+
+/**
+ * 설정 화면의 '알림 켜기' — OS 가 아직 물어볼 수 있으면 권한 창을 띄우고, 이미 막혀 있으면 'blocked'
+ * (그땐 부르는 쪽이 설정 앱을 열어요). 'denied' 는 방금 창에서 또 거절한 것 — 설정 앱으로 끌고 가지 않아요.
+ * - iOS: 한 번 거절하면 다시 못 물어봐요 → 'blocked'.
+ * - Android 13+: 두 번 거절하면 OS 가 '다시 묻지 않음'으로 막아요 → 'blocked'.
+ * - Android 12 이하: 권한 창이 없어요 — 앱 알림을 꺼 둔 거라 설정 앱에서만 켜요.
+ */
+export async function askPushPermissionAgain(): Promise<'granted' | 'denied' | 'blocked'> {
+  if (!pushEnabled) return 'blocked';
+  const now = await getPushPermission();
+  if (now === 'granted') return 'granted';
+  if (Platform.OS === 'android') {
+    if (Platform.Version < 33) return 'blocked';
+    const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+    if (result === PermissionsAndroid.RESULTS.GRANTED) return 'granted';
+    return result === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN ? 'blocked' : 'denied';
+  }
+  if (now === 'denied') return 'blocked';
+  return (await requestPushPermission()) ? 'granted' : 'denied';
 }
 
 /** 이 기기의 FCM 토큰 — 서버가 이 기기로 푸시를 보낼 때 쓰는 주소예요. 꺼져 있으면 null. */

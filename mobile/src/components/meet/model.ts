@@ -2,7 +2,6 @@
  * 번개 · 동아리 계산 (프로토타입 lgOpenMeet · lgRegCount · lgClubX · lgMembers · lgClubSess · lgCX 를 옮긴 것).
  * 화면은 여기 함수만 불러요. 백엔드가 생기면 서버가 계산해 주는 값으로 바꿔요.
  */
-import { useMemo } from 'react';
 
 import {
   C,
@@ -58,17 +57,6 @@ export const useAllClubs = () => {
   return shown.length ? [...shown, ...CLUBS] : CLUBS;
 };
 
-/**
- * 내 호스트 · 코호스트 자격 — 운영 중인 동아리가 있을 때만 있어요.
- * 호스트: 내가 만든 동아리가 관리자 승인을 받았고 닫히지 않았을 때 (내가 만든 동아리만 관리해요).
- * 코호스트: 그 동아리 호스트가 나를 코호스트로 정했고 동아리가 운영 중일 때. 동아리가 닫히면 같이 없어져요.
- * badge: 마이 · 프로필 이름 옆 뱃지 (호스트가 먼저). 0개가 되면 null — 기록은 meet-store hostLog 에 남아요.
- */
-export function useMyClubRoles(myName: string) {
-  const mine = useMeetStore((s) => s.myClubs);
-  const cohost = useMeetStore((s) => s.cohost);
-  return myClubRoles(myName, mine, cohost);
-}
 /**
  * 번개 장소를 누구에게 얼마나 보여 줄지 (안전). see: 가게 이름 · 지도 주소 · 상세 주소 · 복사까지 다 봐요.
  * 호스트 · 참여 확정(호스트 승인)된 사람 · 스텝만 see. 그 밖엔(신청만 한 사람 포함) 시 · 구 · 가까운 역만 (area).
@@ -150,19 +138,6 @@ export const clubSpot = (c: Club): [string, string] => CLUB_SPOT[c.id] ?? [c.whe
 export const dayNames = (c: Club) => c.days.map((d) => WEEK[d]).join('·');
 
 export type Member = { n: string; c: string; b: string; t: string; hi: string; me?: boolean };
-
-/**
- * 호스트: 내가 연 번개 중 아직 안 지났고 답할 참여 신청이 있는 것들 (신청 관리 페이지 · 마이 '번개 참여 신청' 숫자).
- * 맞는 API: GET /hangouts/{id}/join-requests (번개마다)
- */
-export function useHostRequests() {
-  const myMeets = useMeetStore((s) => s.myMeets);
-  const reqs = useMeetStore((s) => s.reqs);
-  return useMemo(
-    () => myMeets.filter((m) => !isPast(m) && (reqs[m.id]?.length ?? 0) > 0).map((m) => ({ meet: m, members: reqMembers(reqs[m.id] ?? [], m.br) })),
-    [myMeets, reqs],
-  );
-}
 
 /** 참여 신청한 사람 이름들 → 신청 줄 (얼굴 색 · 지점은 예시 멤버에서 찾고, 없으면 번개 지점) */
 export const reqMembers = (names: string[], br: string): Member[] =>

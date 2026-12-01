@@ -1,8 +1,8 @@
-import { Image } from 'expo-image';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, Polygon, RadialGradient, Stop } from 'react-native-svg';
 
+import { BodyArt } from '@/components/character/body-art';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -26,10 +26,9 @@ const FALL = Easing.bezierFn(0.55, 0, 0.85, 0.4);
  * 어두운 판에 노란 조명이 켜지고, 분홍 무대에 팔로로가 떨어져 납작하게 착지하고, 'SEE YOU / ON STAGE.' 가 단어마다 올라와요.
  * 첫 화면(YOUR FIRST STAGE)의 무대를 그대로 가져와 '첫 무대 입장권'을 받는 느낌을 줘요.
  */
-export function DoneStage({ width, hero: heroSrc }: { width: number; hero?: number }) {
-  // 내 팔로로가 무대에 떨어져 내려요 (기본: 캐릭터 고르기에서 고른 몸 색 · 앱 안에서는 꾸민 몸 색을 넘겨요)
-  const mine = useMyBody();
-  const hero = heroSrc ?? mine;
+export function DoneStage({ width }: { width: number }) {
+  // 내 팔로로가 무대에 떨어져 내려요 (가입 중엔 캐릭터 고르기에서 고른 팔로로 · 앱 안에서는 마이 캐릭터의 팔로로)
+  const body = useMyBody();
   const height = Math.round(width * 0.7);
   const cx = width * 0.75;
   const floorW = width * 0.44;
@@ -114,7 +113,7 @@ export function DoneStage({ width, hero: heroSrc }: { width: number; hero?: numb
 
       {/* 팔로로: 위에서 떨어져 무대에 착지 */}
       <Animated.View pointerEvents="none" style={[styles.abs, { left: cx - heroW / 2, top: floorY - heroH + 9, width: heroW, height: heroH, transformOrigin: '50% 100%' }, heroStyle]}>
-        <Image source={hero} style={StyleSheet.absoluteFill} contentFit="contain" accessibilityIgnoresInvertColors accessible={false} />
+        <BodyArt code={body} />
       </Animated.View>
 
       {/* 착지하는 순간 스파크 */}

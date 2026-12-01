@@ -14,7 +14,7 @@ export const findClub = (id: string, mine: Club[]) => mine.find((c) => c.id === 
 const DEV_RUN_CLUB = 'cl4';
 
 /**
- * 내 호스트 · 코호스트 자격 (useMyClubRoles 의 계산 — 훅 밖에서도 써요).
+ * 내 호스트 · 코호스트 자격 (기기 동아리 기준 — 가짜 서버 내 모임 myRole · 동아리 화면이 써요).
  * 호스트: 내가 만든 동아리가 관리자 승인을 받았고 닫히지 않았을 때. 코호스트: 그 동아리 호스트가 나를 코호스트로 정했고 동아리가 운영 중일 때.
  */
 export function myClubRoles(myName: string, mine: Club[], cohost: Record<string, string[]>) {

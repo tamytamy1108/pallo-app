@@ -7,17 +7,18 @@ import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, Stop } from 'rea
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { AV_BG, AV_COLOR_HEX, memberAvatar, type Avatar, type AvCat, type AvItem, type AvLayer } from '@/data/my';
-import { avItem, useAvArt, useAvBgs, useStageArt, type AvArtLayer } from '@/state/av-catalog';
+import { AV_BG, AV_BODY_LID, memberAvatar, type Avatar, type AvCat, type AvItem, type AvLayer } from '@/data/my';
+import { avItem, useAvArt, useAvBgs, usePalloloArt, useStageArt, type AvArtLayer } from '@/state/av-catalog';
 import { getMe } from '@/state/me';
 import { useMyAvatar } from '@/state/avatar';
 
+import { BodyArt } from './body-art';
 import { sayRuns } from './say-text';
-import { AV_ART, AV_BG_ART, AV_BODY, AV_GEO, AV_HAIR_FILL, AV_HAIR_FRONT, AV_TINT, type AvRect } from './av-assets';
+import { AV_ART, AV_BG_ART, AV_GEO, AV_HAIR_FILL, AV_HAIR_FRONT, type AvRect } from './av-assets';
 
 /*
  * 꾸민 캐릭터 그리기 (프로토타입 avCharHTML · avStage · lgFace).
- * 몸은 원본 3D PNG 그대로 — 추천 색은 색마다 원본, 직접 고른 색은 노랑 원본의 노랑 몸 픽셀만 같은 계산으로 바꿔요.
+ * 몸은 가입 때 고른 팔로로 — 서버 팔로로 그림(body-art.tsx · 없으면 앱 번들 원본 3D PNG)이에요.
  * 아이템은 캐릭터 원본 좌표 위에 그린 그림(scripts/av-art)을 뜬 PNG 라 눈 · 팔 · 다리 자리에 꼭 맞아요.
  * 겹침: 날개 · 망토 · 손에 든 것 · 헤어 → 모자(캐릭터 뒤) · 몸 · 칠한 옷 · 눈 · 깜빡임 · 앞머리(모자 없을 때) · 앞 아이템. 무대는 배경 → 배경 효과(fx) → 캐릭터 순(서버 CharacterLayer: bg 0 · fx 50 · 캐릭터 100~).
  * 겹침은 숫자 z 하나로 정해요(백엔드 설계 문서 6장): 몸 200 · 깜빡임 500 은 고정, 번들 그림은 자리 이름을 z 로(뒤 100 · 칠한 옷 300 · 눈 400 · 앞머리 600 · 앞 700).
@@ -42,7 +43,16 @@ const mixHex = (h: string, t: string, k: number) => {
   const b = hexRgb(t);
   return rgbHex(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
 };
-export const bodyHex = (color: string) => (color[0] === '#' ? color : AV_COLOR_HEX[color] || '#FFE200');
+/**
+ * 팔로로 몸과 같은 빛깔 (눈꺼풀 · 서버 그림의 몸 칠하기). 앱이 아는 팔로로는 맞춰 둔 빛깔,
+ * 서버에만 있는 팔로로는 서버 조명 색(tint)으로 어림해요 — 서버 카탈로그에 몸 빛깔 칸이 아직 없어요.
+ */
+function useBodyShade(body: string) {
+  const server = usePalloloArt(body);
+  return AV_BODY_LID[body] ?? server?.tint ?? AV_BODY_LID.yellow;
+}
+/** 헤어 그림의 칠하기 자리 빛깔 — 머리 색은 고르지 않아요 (그림 원래 빛깔 하나) */
+const HAIR_TINT = '#3B2A20';
 
 /** 입은 아이템 (모자 > 헤어 > 나머지 순으로 뒤에서 앞으로) */
 const wornItems = (a: Avatar) =>
@@ -55,23 +65,7 @@ const rectStyle = (r: AvRect, w: number, h: number) => ({ position: 'absolute' a
 
 // ---------------------------------------------------------------- 몸
 
-/** 몸: 추천 색은 원본 PNG · 직접 고른 색은 4장 겹치기 (노랑을 뺀 원본 + 회색(명도) + 목표 색(채도만큼) + 그림자) */
-function Body({ color, w, h }: { color: string; w: number; h: number }) {
-  const box = { position: 'absolute' as const, left: 0, top: 0, width: w, height: h };
-  if (color[0] !== '#') return <AvImg source={AV_BODY[color] ?? AV_BODY.yellow} style={box} contentFit="fill" />;
-  const v = Math.max(...hexRgb(color));
-  const gray = rgbHex(v, v, v);
-  return (
-    <>
-      <AvImg source={AV_TINT.base} style={box} contentFit="fill" />
-      <AvImg source={AV_TINT.fill} style={box} contentFit="fill" tintColor={gray} />
-      <AvImg source={AV_TINT.sat} style={box} contentFit="fill" tintColor={color} />
-      <AvImg source={AV_TINT.shade} style={box} contentFit="fill" />
-    </>
-  );
-}
-
-// ---------------------------------------------------------------- 눈꺼풀 (졸린 · 느긋한 눈 · 깜빡임) — 몸 색
+// ---------------------------------------------------------------- 눈꺼풀 (졸린 · 느긋한 눈 · 깜빡임) — 몸과 같은 빛깔
 
 const EYES = [
   { x: 258.5, y: 64, ix: 260, iy: 64.5 },
@@ -83,10 +77,10 @@ const EIRY = 44;
 
 type LidSpec = { t?: number; b?: number; only?: number };
 
-/** 몸 색 눈꺼풀: t = 위에서 덮는 정도 · b = 아래에서 둥글게 올라오는 정도(웃는 눈) · only = 한쪽 눈만. 끝에 속눈썹 선 */
-function Lids({ color, lid, w, h }: { color: string; lid: LidSpec; w: number; h: number }) {
+/** 몸 빛깔 눈꺼풀: t = 위에서 덮는 정도 · b = 아래에서 둥글게 올라오는 정도(웃는 눈) · only = 한쪽 눈만. 끝에 속눈썹 선 */
+function Lids({ shade, lid, w, h }: { shade: string; lid: LidSpec; w: number; h: number }) {
   const u = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const col = bodyHex(color);
+  const col = shade;
   return (
     <Svg width={w} height={h} viewBox="0 0 520 332" style={styles.abs} pointerEvents="none">
       <Defs>
@@ -126,7 +120,7 @@ function Lids({ color, lid, w, h }: { color: string; lid: LidSpec; w: number; h:
  */
 const BLINK: LidSpec = { t: 1.04 };
 
-function Blink({ color, w, h }: { color: string; w: number; h: number }) {
+function Blink({ shade, w, h }: { shade: string; w: number; h: number }) {
   const still = useReducedMotion();
   const [delay] = useState(() => `${Math.round(Math.random() * 3000)}ms`);
   const lidH = (112 / 332) * h;
@@ -136,29 +130,29 @@ function Blink({ color, w, h }: { color: string; w: number; h: number }) {
     <Animated.View
       pointerEvents="none"
       style={[styles.lidBox, { width: w, animationName: kf, animationDuration: '3s', animationDelay: delay, animationIterationCount: 'infinite' }]}>
-      <Lids color={color} lid={BLINK} w={w} h={h} />
+      <Lids shade={shade} lid={BLINK} w={w} h={h} />
     </Animated.View>
   );
 }
 
 // ---------------------------------------------------------------- 아이템
 
-/** 바탕 위에 머리 색 칠하기 */
-function Tinted({ base, fill, r, hc, w, h }: { base: number; fill: number; r: AvRect; hc: string; w: number; h: number }) {
+/** 헤어: 바탕 위에 칠하기 자리 */
+function Tinted({ base, fill, r, w, h }: { base: number; fill: number; r: AvRect; w: number; h: number }) {
   const box = rectStyle(r, w, h);
   return (
     <>
       <AvImg source={base} style={box} contentFit="fill" />
-      <AvImg source={fill} style={box} contentFit="fill" tintColor={hc} />
+      <AvImg source={fill} style={box} contentFit="fill" tintColor={HAIR_TINT} />
     </>
   );
 }
 
 /** 아이템 한 개 (캐릭터 상자 w × h 기준 자리) — 헤어는 뒷머리 (모자를 써도 그대로, 모자가 위에 얹혀요) */
-function Sticker({ it, hc, w, h }: { it: AvItem; hc: string; w: number; h: number }) {
+function Sticker({ it, w, h }: { it: AvItem; w: number; h: number }) {
   const g = AV_GEO[it.id];
   if (!g) return null;
-  if (g.k === 'hair') return <Tinted base={AV_ART[it.id]} fill={AV_HAIR_FILL[it.id]} r={g.back} hc={hc} w={w} h={h} />;
+  if (g.k === 'hair') return <Tinted base={AV_ART[it.id]} fill={AV_HAIR_FILL[it.id]} r={g.back} w={w} h={h} />;
   if (g.k !== 'box') return null;
   return <AvImg source={AV_ART[it.id]} style={rectStyle(g.r, w, h)} contentFit="fill" />;
 }
@@ -167,11 +161,11 @@ function Sticker({ it, hc, w, h }: { it: AvItem; hc: string; w: number; h: numbe
 const MIN_BANGS_BELOW_HAT = 12;
 
 /** 눈 위 앞머리: 머리를 덮는 모자를 쓰면 모자 아랫선(clipY) 아래로 보이는 부분만 (단발 · 긴 머리처럼 길게 내려오는 앞머리만 남아요) */
-function HairFront({ it, cover, hc, w, h }: { it: AvItem; cover?: AvItem; hc: string; w: number; h: number }) {
+function HairFront({ it, cover, w, h }: { it: AvItem; cover?: AvItem; w: number; h: number }) {
   const g = AV_GEO[it.id];
   const p = AV_HAIR_FRONT[it.id];
   if (!g || g.k !== 'hair' || !p || !g.front) return null;
-  const bangs = <Tinted base={p.base} fill={p.fill} r={g.front} hc={hc} w={w} h={h} />;
+  const bangs = <Tinted base={p.base} fill={p.fill} r={g.front} w={w} h={h} />;
   if (!cover) return bangs;
   const clipY = cover.clipY ?? 40;
   const bangsBottom = (g.front[1] + g.front[3]) * 332;
@@ -193,17 +187,17 @@ function ClipBelow({ clipY, w, h, children }: { clipY: number; w: number; h: num
   );
 }
 
-/** 서버 그림 한 장 — 몸 상자 기준 자리에 늘여 그리고, 칠할 색이 있으면 머리 색 · 몸 색으로 칠해요 */
-function ArtLayer({ l, hc, body, w, h }: { l: AvArtLayer; hc: string; body: string; w: number; h: number }) {
-  const tint = l.tint === 'hair' ? hc : l.tint === 'body' ? body : undefined;
+/** 서버 그림 한 장 — 몸 상자 기준 자리에 늘여 그리고, 칠하기 자리면 헤어 빛깔 · 몸 빛깔로 칠해요 */
+function ArtLayer({ l, shade, w, h }: { l: AvArtLayer; shade: string; w: number; h: number }) {
+  const tint = l.tint === 'hair' ? HAIR_TINT : l.tint === 'body' ? shade : undefined;
   return <AvImg source={{ uri: l.url }} style={rectStyle(l.rect, w, h)} contentFit="fill" tintColor={tint} />;
 }
 
-function EyeLayer({ it, color, w, h }: { it: AvItem; color: string; w: number; h: number }) {
+function EyeLayer({ it, shade, w, h }: { it: AvItem; shade: string; w: number; h: number }) {
   return (
     <>
-      {it.lid && <Lids color={color} lid={it.lid} w={w} h={h} />}
-      <Sticker it={it} hc="" w={w} h={h} />
+      {it.lid && <Lids shade={shade} lid={it.lid} w={w} h={h} />}
+      <Sticker it={it} w={w} h={h} />
     </>
   );
 }
@@ -228,27 +222,26 @@ export const AvatarChar = memo(function AvatarChar({ av, width: w, flip = av.fli
   const art = useAvArt();
   const h = w * CHAR_RATIO;
   const its = wornItems(av);
-  const hc = av.hc || '#3B2A20';
   const cover = its.find((i) => i.hat && i.cover);
-  const body = bodyHex(av.color);
-  const pieces: Piece[] = [{ z: Z_BODY, rank: 0, key: 'body', node: <Body color={av.color} w={w} h={h} /> }];
-  if (blink) pieces.push({ z: Z_BLINK, rank: 0, key: 'blink', node: <Blink color={av.color} w={w} h={h} /> });
+  const shade = useBodyShade(av.body);
+  const pieces: Piece[] = [{ z: Z_BODY, rank: 0, key: 'body', node: <BodyArt code={av.body} /> }];
+  if (blink) pieces.push({ z: Z_BLINK, rank: 0, key: 'blink', node: <Blink shade={shade} w={w} h={h} /> });
   for (const it of its) {
     const rank = slotRank(it);
     const layers = art[it.id];
     if (layers) {
       layers.forEach((l, n) => {
-        const img = <ArtLayer l={l} hc={hc} body={body} w={w} h={h} />;
+        const img = <ArtLayer l={l} shade={shade} w={w} h={h} />;
         const node = l.part === 'front' && cover ? <ClipBelow clipY={cover.clipY ?? 40} w={w} h={h}>{img}</ClipBelow> : img;
         pieces.push({ z: l.z, rank, key: `${it.id}:${n}`, node, cat: it.cat });
       });
     } else if (it.hair) {
-      pieces.push({ z: BUNDLE_Z.back, rank, key: it.id, node: <Sticker it={it} hc={hc} w={w} h={h} /> });
-      pieces.push({ z: Z_HAIR_FRONT, rank, key: `${it.id}:front`, node: <HairFront it={it} cover={cover} hc={hc} w={w} h={h} /> });
+      pieces.push({ z: BUNDLE_Z.back, rank, key: it.id, node: <Sticker it={it} w={w} h={h} /> });
+      pieces.push({ z: Z_HAIR_FRONT, rank, key: `${it.id}:front`, node: <HairFront it={it} cover={cover} w={w} h={h} /> });
     } else if (it.layer === 'eye') {
-      pieces.push({ z: BUNDLE_Z.eye, rank, key: it.id, node: <EyeLayer it={it} color={av.color} w={w} h={h} /> });
+      pieces.push({ z: BUNDLE_Z.eye, rank, key: it.id, node: <EyeLayer it={it} shade={shade} w={w} h={h} /> });
     } else if (it.layer !== 'fx') {
-      pieces.push({ z: BUNDLE_Z[it.layer], rank, key: it.id, node: <Sticker it={it} hc={hc} w={w} h={h} />, cat: it.cat });
+      pieces.push({ z: BUNDLE_Z[it.layer], rank, key: it.id, node: <Sticker it={it} w={w} h={h} />, cat: it.cat });
     }
   }
   // 신발은 늘 옷 위: 서버가 옷에 신발보다 큰 z 를 줘도 신발을 옷의 가장 위 z(눈 아래)까지 올려요 — 같은 z 면 slotRank 로 신발이 앞
@@ -276,12 +269,11 @@ export function AvatarStage({ av, width, border = false, big = false, style }: S
   const stageArt = useStageArt();
   const bgs = useAvBgs();
   const fx = wornItems(av).filter((i) => i.layer === 'fx');
-  const hexBg = av.bg[0] === '#';
-  const bg = hexBg ? null : bgs.some((b) => b.id === av.bg) || AV_BG_ART[av.bg] ? av.bg : 'cream';
+  const bg = bgs.some((b) => b.id === av.bg) || AV_BG_ART[av.bg] ? av.bg : 'cream';
   const full = { position: 'absolute' as const, left: 0, top: 0, width: iw, height: ih };
   return (
-    <View style={[styles.stage, { width, height: width * STAGE_RATIO, borderWidth: bw, backgroundColor: hexBg ? av.bg : Colors.cream }, style]}>
-      {bg && <AvImg source={stageArt['bg:' + bg] ? { uri: stageArt['bg:' + bg] } : AV_BG_ART[bg]} style={full} contentFit="fill" />}
+    <View style={[styles.stage, { width, height: width * STAGE_RATIO, borderWidth: bw, backgroundColor: Colors.cream }, style]}>
+      <AvImg source={stageArt['bg:' + bg] ? { uri: stageArt['bg:' + bg] } : AV_BG_ART[bg]} style={full} contentFit="fill" />
       {fx.map((i) => {
         // 서버 효과 그림은 무대 전체 크기 한 장
         if (stageArt[i.id]) return <AvImg key={i.id} source={{ uri: stageArt[i.id] }} style={full} contentFit="fill" />;
@@ -310,7 +302,7 @@ export function MemberFace({ name, size, border = 2, bg, style, av: given }: { n
   const mine = useMyAvatar();
   const bgs = useAvBgs();
   const av = given ?? (name === getMe().name ? mine : memberAvatar(name));
-  const face = av.bg[0] === '#' ? av.bg : (bgs.find((b) => b.id === av.bg) ?? AV_BG.find((b) => b.id === av.bg) ?? AV_BG[0]).face;
+  const face = (bgs.find((b) => b.id === av.bg) ?? AV_BG.find((b) => b.id === av.bg) ?? AV_BG[0]).face;
   const inner = size - border * 2;
   return (
     <View style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: border, borderColor: Colors.ink, backgroundColor: bg ?? face, overflow: 'hidden' }, style]}>
@@ -347,12 +339,11 @@ function itemView(id: string): readonly [number, number, number, number] {
 
 /**
  * 상점 타일 그림: 노랑 캐릭터에 그 아이템 하나만 입혀서, 아이템이 있는 부분만 보여 줘요 (캐릭터에 어떻게 맞는지 바로 보여요).
- * 헤어는 고르는 중인 머리 색으로.
  */
-export function ItemArt({ it, width, height, hc = '#3B2A20' }: { it: AvItem; width: number; height: number; hc?: string }) {
+export function ItemArt({ it, width, height }: { it: AvItem; width: number; height: number }) {
   const [vx, vy, vw, vh] = it.cat === 'hand' ? itemView(it.id) : (TILE_VIEW[it.cat] ?? TILE_VIEW.acc);
   const k = Math.min(width / vw, height / vh);
-  const av = useMemo<Avatar>(() => ({ color: 'yellow', flip: false, bg: 'cream', hc, say: '', eq: { hair: null, eye: null, mitt: null, shoe: null, hat: null, face: null, wear: null, hand: null, acc: null, fx: null, [it.cat]: it.id } }), [it, hc]);
+  const av = useMemo<Avatar>(() => ({ body: 'yellow', flip: false, bg: 'cream', say: '', eq: { hair: null, eye: null, mitt: null, shoe: null, hat: null, face: null, wear: null, hand: null, acc: null, fx: null, [it.cat]: it.id } }), [it]);
   return (
     <View style={{ width, height, overflow: 'hidden' }}>
       <AvatarChar av={av} width={520 * k} blink={false} style={{ position: 'absolute', left: -vx * k + (width - vw * k) / 2, top: -vy * k + (height - vh * k) / 2 }} />

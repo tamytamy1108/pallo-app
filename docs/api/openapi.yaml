@@ -1025,7 +1025,7 @@ paths:
 
         (2026-11-28) v2 에서는 GET /asset-catalog 의 backgrounds · effects · items 가 그림 · 가격 · 보상 조건까지 내려줘서 꾸미기 화면이 그걸 써요. 이 API 는 등급 · 시즌 잠김 · 판매 기간이 더 필요할 때만 — 안 만들어도 될 수 있어요.
 
-        직접 고른 색('#RRGGBB' 머리 색 · 단색 배경)은 무료라 목록에 없어요. 몸 색은 꾸미기에서 빠졌어요(2026-11-28) — 몸은 가입 때 고른 팔로로 그대로.
+        색을 고르는 개념은 없어요(2026-12-01) — 몸 색 · 머리 색 · 단색 배경 모두 빠졌어요. 몸은 가입 때 고른 팔로로 그대로.
       x-status: new
       x-inventory: "#35"
       x-screens:
@@ -8015,7 +8015,7 @@ paths:
 
         처음 가입하면 서버가 기본 모습(털 비니 · 줄무늬 티 · 나비넥타이 · 깃발 · 보라 운동화 · 노랑 · 크림 룸)과 기본 등급 아이템을 줘요.
 
-        지금 서버(2026-11-28): 저장한 적 없으면 기본 모습. owned = 값 없이 고를 수 있는 것(무료 · 판매 중) + 지금 입은 것(아이템 · 배경 효과 code, 몸 code, 'bg:'+배경 code — '#…' 직접 고른 색은 늘 무료라 빠져요). sparks 는 스파크 도메인 전까지 0. 앱은 로그인 뒤 이걸 받아 기기 저장(state/avatar)에 넣어요.
+        지금 서버(2026-11-28): 저장한 적 없으면 기본 모습. owned = 값 없이 고를 수 있는 것(무료 · 판매 중) + 지금 입은 것(아이템 · 배경 효과 code, 몸 code, 'bg:'+배경 code). sparks 는 스파크 도메인 전까지 0. 앱은 로그인 뒤 이걸 받아 기기 저장(state/avatar)에 넣어요.
       x-status: existing
       x-backend: MobileAvatarV2Controller GET /app/api/v2/me/avatar → MyAvatarResponse {look, owned, sparks}
       x-inventory: "#34"
@@ -8046,7 +8046,7 @@ paths:
 
         지금 서버: equipped 는 칸(hair · eye · mitt · shoe · hat · face · wear · hand · acc · fx) → code(안 입으면 null). 요청에서 빠진 칸은 안 입은 것, 모르는 칸 이름은 400. 응답은 열 칸을 늘 다 채워요.
       x-status: existing
-      x-backend: MobileAvatarV2Controller PUT /app/api/v2/me/avatar (MyAvatarLook {color, flip, bg, hairColor, say, equipped}) → MyAvatarResponse · 409 item_not_owned
+      x-backend: MobileAvatarV2Controller PUT /app/api/v2/me/avatar (MyAvatarLook {palloloCode, flip, bg, say, equipped}) → MyAvatarResponse · 409 item_not_owned
       x-inventory: "#34"
       x-screens:
         - app/me/customize.tsx
@@ -11525,10 +11525,11 @@ paths:
       summary: 스파크 잔액 · 모으는 방법
       description: |
         화면: customize.tsx 위 스파크 잔액(누르면 SparkSheet '모으는 방법') · MyHero 오른쪽 위
-        잔액 = 장부 합계 (서버가 계산). 지급 규칙은 서버(관리자)가 정해요 — 지금 연결된 건 세션 출석 +50 하나.
-        2026-11-27 확정: 프로 · 스텝 규칙 추가 (프로로 참여 +50 · 한 달 출석률 100% +300 / 90% 이상 +150) —
-        docs/frontend/api-additions.md '스파크 지급 기준' (A35). earnRules 에 audience 를 붙여 주세요.
-      x-status: new
+        잔액 = 장부 합계 (서버가 계산 · GET /me/mypage sparks 와 같은 값). 회수 · 관리자 조정으로 음수일 수 있어요.
+        earnRules 는 서버 정책(SparkEarnRules) 순서 그대로, audience PRO 줄은 프로 · 스텝에게만 보여 줘요 (A35).
+        지급 기준: docs/points-and-sparks.md · docs/frontend/api-additions.md '스파크 지급 기준'.
+      x-status: existing
+      x-backend: MobileSparkV2Controller GET /app/api/v2/me/sparks → MySparksResponse (2026-12-01)
       x-inventory: A3
       x-screens:
         - app/me/customize.tsx
@@ -25615,19 +25616,18 @@ components:
     AvatarLook:
       type: object
       description: >
-        꾸민 모습 (data/my.ts Avatar). bg · hairColor 는 카탈로그 id 이거나 직접 고른
-        '#RRGGBB'(무료). color 는 팔로로 code 만 — 직접 고른 몸 색은 없어졌어요(2026-11-28, '#RRGGBB' 를 보내면 400).
+        꾸민 모습 (data/my.ts Avatar). 색을 고르는 값은 없어요(2026-12-01) — bg 는 배경 code 만('#RRGGBB' 를 보내면 400),
+        머리 색 · 몸 색 필드는 빠졌어요. 예전에 단색 배경을 저장했던 사람은 기본 배경(cream)으로 보여요.
 
-        앱 필드 이름: hairColor = hc · equipped = eq.
+        앱 필드 이름: palloloCode = body · equipped = eq.
       required:
-        - color
+        - palloloCode
         - flip
         - bg
-        - hairColor
         - say
         - equipped
       properties:
-        color:
+        palloloCode:
           type: string
           description: 몸 — 팔로로 code (가입 때 고른 것 그대로, 꾸미기에서 못 바꿔요)
           example: yellow
@@ -25636,11 +25636,8 @@ components:
           description: 좌우 뒤집기
         bg:
           type: string
-          description: 배경
+          description: 배경 code
           example: cream
-        hairColor:
-          type: string
-          example: "#3B2A20"
         say:
           type: string
           maxLength: 14

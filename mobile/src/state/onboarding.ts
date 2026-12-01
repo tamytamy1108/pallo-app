@@ -19,8 +19,6 @@ export const toStudyLang = (code: string | undefined): StudyLang | undefined => 
 /** 지점 회원 · 체험 · 앱으로만 · 일단 구경만 */
 export type OnbPath = 'member' | 'trial' | 'app' | 'browse';
 
-/** 캐릭터 몸 색 7가지 (마이 › 꾸미기의 기본 몸 색) */
-export type BodyColor = 'yellow' | 'purple' | 'purple-lash' | 'pink' | 'sky' | 'green' | 'coral';
 
 export type Onboarding = {
   /** 가입 과정을 끝냈는지. 안 끝냈으면 앱을 열 때 첫 화면부터 */
@@ -32,8 +30,8 @@ export type Onboarding = {
   nickname: string;
   /** 고른 팔로로 (에셋 카탈로그 code) */
   palloloCode: string;
-  /** 그 팔로로의 앱 안 몸 그림 (code 가 앱에 있는 몸 색이면 같은 값, 아니면 앞에 고른 값 그대로) */
-  color: BodyColor;
+  /** 고른 팔로로 code (그림은 서버 카탈로그 · components/character/body-art.tsx) — palloloCode 를 고르기 전 기본값 */
+  body: string;
   path: OnbPath | null;
   /** 연동할 지점 · 체험할 지점 — 보낼 code 와 보여 줄 이름 (예: 하남점) */
   branchCode: string;
@@ -62,7 +60,7 @@ const INITIAL: Onboarding = {
   // 카카오에서 받은 값은 약관 화면에서 GET /onboarding prefill 로 채워요
   nickname: '',
   palloloCode: '',
-  color: 'purple-lash',
+  body: 'purple-lash',
   path: null,
   branchCode: '',
   branch: '',
@@ -112,7 +110,7 @@ export function finishOnboarding() {
     ...(lang ? { lang } : {}),
     // 회원 · 비회원은 서버 /me 의 회원 등급으로, 연동 대기 · 체험 예약은 서버 요약으로 봐요 (POST /onboarding 이 이미 만들어 뒀어요)
   });
-  // 캐릭터 고르기에서 고른 몸 색이 홈 · 마이의 내 팔로로가 돼요
-  setAvatarBody(s.color);
+  // 캐릭터 고르기에서 고른 팔로로가 홈 · 마이의 내 캐릭터가 돼요
+  setAvatarBody(s.body);
   store.set((p) => ({ ...p, done: true }));
 }

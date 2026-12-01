@@ -6,6 +6,7 @@ import { StyleSheet, TextInput, View, type LayoutChangeEvent, type ScrollViewIns
 import { apiErrorMessage } from '@/api/errors';
 import { usePatchMe } from '@/api/session';
 import { useSaveNotificationSettings, useSyncNotificationSettings } from '@/api/use-notification-settings';
+import { usePushPermission } from '@/api/use-push-registration';
 import type { NotificationToggles } from '@/api/notification-settings';
 import { useMyLinkRequests } from '@/api/use-link-requests';
 import { GrowInput } from '@/components/ui/grow-input';
@@ -34,6 +35,7 @@ import { useMe } from '@/state/me';
  * 뺀 것: 학습 언어 · 레벨(전산 웹 · 프로가 정해요) · 회원 탈퇴 · 말하기 어려움 · 소리 끄기(레슨 안에 있어요) · 하루 목표 · 공개 범위 · 신고 내역 · 이용권 · 공지사항 · 앱 버전 화면(맨 아래 한 줄로) · 결제 내역(화면째 없앴어요 2026-11-30).
  * 뺀 설정 값은 기본값 그대로 서버에 남아요. 효과음은 @/lib/feedback 이 가져요.
  * 알림 · 안전 토글: GET · PUT /me/notification-settings (api/use-notification-settings)
+ * 폰 알림 권한이 꺼져 있으면 알림 칸 맨 위에 '켜기' 줄 (api/use-push-registration 의 usePushPermission · 2026-12-01).
  */
 export default function SettingsScreen() {
   const me = useMe();
@@ -44,6 +46,8 @@ export default function SettingsScreen() {
   const saveNoti = useSaveNotificationSettings();
   const toggle = (patch: Partial<NotificationToggles>, done?: () => void) =>
     saveNoti.mutate(patch, { onSuccess: done, onError: (e) => showWarnToast(apiErrorMessage(e)) });
+  // 폰 알림 권한이 꺼져 있으면 알림 칸 맨 위에 '켜기' 줄 (웹 미리보기엔 없어요)
+  const push = usePushPermission();
   const logins = useLogins();
   const sound = useSfxOn();
   // 알림함의 '알림 설정'처럼 ?section=noti 로 오면 그 칸까지 내려가요 · 마이 '한 줄 소개를 남겨 보세요'는 ?sheet=nick 으로 소개 창부터
@@ -66,6 +70,17 @@ export default function SettingsScreen() {
         {LAUNCH.loginAccount ? <GoRow title="로그인 계정" value={loginName ? `${loginName} 연결됨` : ''} onPress={() => go('/me/settings/login')} /> : null}
       </Sec>
       <Sec title="알림" onLayout={onNotiLayout}>
+        {/* 폰 알림 권한이 없으면 아래 토글을 켜 둬도 폰에 안 떠요 — 다시 물어보거나, 막혀 있으면 설정 앱으로 (2026-12-01) */}
+        {push.off && (
+          <PushOffRow
+            onPress={() => {
+              sfx('tap');
+              void push.turnOn().then((r) => {
+                if (r === 'granted') showToast('알림을 켰어요');
+              });
+            }}
+          />
+        )}
         {/* 알림은 이름만 (설명 없이 · 2026-11-25) */}
         {/* 스터디 세션(출석)은 회원만 — 비회원에게는 줄을 안 보여요 */}
         {member && <ToggleRow title="스터디 세션 알림" value={set.nSession} onPress={() => toggle({ nSession: !set.nSession })} />}
@@ -171,7 +186,21 @@ function GoRow({ title, value, onPress }: { title: string; value?: string; onPre
   );
 }
 
-/** silent: 효과음 줄 — 누른 뒤의 켜짐 · 꺼짐에 맞춰 소리를 내요 (켜면 '띵', 끄면 조용히) */
+/** 폰 알림이 꺼져 있을 때 알림 칸 맨 위 줄 — 누르면 다시 묻거나 설정 앱을 열어요 */
+function PushOffRow({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="휴대폰 알림이 꺼져 있어요, 켜기" style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <View style={styles.rowTx}>
+        <PText style={styles.rowT}>휴대폰 알림이 꺼져 있어요</PText>
+        <PText style={styles.rowS}>켜야 아래 알림이 폰에 떠요</PText>
+      </View>
+      <PText style={styles.rowOn}>켜기</PText>
+      <PText style={styles.chev}>›</PText>
+    </Pressable>
+  );
+}
+
+/** silent: 효과음 줄 —누른 뒤의 켜짐 · 꺼짐에 맞춰 소리를 내요 (켜면 '띵', 끄면 조용히) */
 function ToggleRow({ title, sub, value, onPress, silent }: { title: string; sub?: string; value: boolean; onPress: () => void; silent?: boolean }) {
   return (
     <Pressable
@@ -271,6 +300,7 @@ const styles = StyleSheet.create({
   rowB: { flex: 1, fontFamily: Font.body800, fontSize: 14.5, lineHeight: 21 },
   rowS: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
   rowV: { maxWidth: '50%', fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
+  rowOn: { fontFamily: Font.body900, fontSize: 13, lineHeight: 19, color: Colors.ink },
   chev: { fontFamily: Font.body900, fontSize: 15, color: Colors.inkSub },
   ver: { alignItems: 'center', gap: 2, marginTop: 14 },
   verText: { fontFamily: Font.body700, fontSize: 12, lineHeight: 18, color: Colors.inkSub },

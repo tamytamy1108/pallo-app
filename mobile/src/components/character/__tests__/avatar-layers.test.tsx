@@ -83,18 +83,42 @@ describe('AvatarChar 겹침', () => {
     expect(order.indexOf('cap')).toBeGreaterThan(order.indexOf('tee'));
   });
 
-  it('칠할 색: hair 레이어는 머리 색, body 레이어는 몸 색으로 칠해요', async () => {
+  it('칠하기 자리: hair 레이어는 헤어 빛깔(하나로 고정), body 레이어는 팔로로 몸 빛깔로 칠해요', async () => {
     await act(async () =>
       applyAvatarCatalog({
         ...base,
         items: [item('hr-bowl', 'hair', [layer('back', 100, null, 'back'), layer('back-fill', 100, 'hair', 'back')]), item('e-sleepy', 'eye', [layer('lid', 400, 'body')])],
       }),
     );
-    const av = { ...bare({ hair: 'hr-bowl', eye: 'e-sleepy' }), hc: '#123456', color: '#8B5CF6' };
+    const av = { ...bare({ hair: 'hr-bowl', eye: 'e-sleepy' }), body: 'pink' };
     await draw(av);
     expect(tintOf('back')).toBeUndefined();
-    expect(tintOf('back-fill')).toBe('#123456');
-    expect(tintOf('lid')).toBe('#8B5CF6');
+    expect(tintOf('back-fill')).toBe('#3B2A20');
+    expect(tintOf('lid')).toBe('#F28CB1');
+  });
+
+  it('팔로로(몸)는 서버 그림으로 그려요 — 아이템 목록이 없는 카탈로그여도', async () => {
+    const pallolo = { code: 'g-rainbow', name: '무지개', tint: '#FFDF03', isDefault: false, version: 1, imageUrl: 'https://cdn/body-g-rainbow.png' };
+    await act(async () => applyAvatarCatalog({ ...base, pallolos: [pallolo] }));
+    const order = await draw({ ...bare({}), body: 'g-rainbow' });
+    expect(order).toEqual(['https://cdn/body-g-rainbow.png']);
+  });
+
+  it('서버 팔로로가 없으면 번들 몸 그림 · 번들에도 없는 code 면 몸을 비워요', async () => {
+    expect(await draw({ ...bare({}), body: 'pink' })).toEqual(['bundle']);
+    expect(await draw({ ...bare({}), body: 'g-unknown' })).toEqual([]);
+  });
+
+  it('서버에만 있는 팔로로의 몸 칠하기 자리는 서버 조명 색으로 칠해요', async () => {
+    await act(async () =>
+      applyAvatarCatalog({
+        ...base,
+        pallolos: [{ code: 'g-ocean', name: '오션', tint: '#34C6E2', isDefault: false, version: 1, imageUrl: 'https://cdn/body-g-ocean.png' }],
+        items: [item('e-sleepy', 'eye', [layer('lid', 400, 'body')])],
+      }),
+    );
+    await draw({ ...bare({ eye: 'e-sleepy' }), body: 'g-ocean' });
+    expect(tintOf('lid')).toBe('#34C6E2');
   });
 
   it('서버 그림과 번들 그림이 섞여도 같이 그려요 (서버에 없는 코드는 번들)', async () => {

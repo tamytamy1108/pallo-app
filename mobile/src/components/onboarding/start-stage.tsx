@@ -4,6 +4,7 @@ import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'r
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { BodyArt } from '@/components/character/body-art';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -100,6 +101,7 @@ export function NameStage({
   kind,
   name,
   hero,
+  body,
   label,
   swapKey,
   tint,
@@ -108,7 +110,10 @@ export function NameStage({
 }: {
   kind: StageKind;
   name: string;
-  hero: ComponentProps<typeof Image>['source'];
+  /** 무대 위 그림 (닉네임 무대). 팔로로 무대는 body 로 */
+  hero?: ComponentProps<typeof Image>['source'];
+  /** 팔로로 code — 서버 팔로로 그림으로 그려요 (components/character/body-art) */
+  body?: string;
   label: string;
   swapKey?: string;
   /** 조명 색 (고른 팔로로 색). 없으면 무대 노랑 그대로 */
@@ -216,7 +221,7 @@ export function NameStage({
       </View>
       {/* 팔로로 (숨 쉬듯 위아래 · 발끝 기준) */}
       <Animated.View pointerEvents="none" style={[styles.abs, { left: s(L.hero.l), bottom: s(L.hero.b), width: heroW, height: heroW * L.hero.ratio }, heroStyle, styles.bottomOrigin]}>
-        <Image source={hero} style={StyleSheet.absoluteFill} contentFit="contain" transition={0} accessibilityIgnoresInvertColors />
+        {body ? <BodyArt code={body} /> : <Image source={hero} style={StyleSheet.absoluteFill} contentFit="contain" transition={0} accessibilityIgnoresInvertColors />}
       </Animated.View>
       {/* HELLO, 닉네임! */}
       <View pointerEvents="none" style={[styles.text, { right: s(L.text.r), maxWidth: maxW }]}>

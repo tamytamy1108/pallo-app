@@ -11,6 +11,16 @@ export async function requestPushPermission(): Promise<boolean> {
   return false;
 }
 
+export type PushPermission = 'granted' | 'undetermined' | 'denied';
+
+export async function getPushPermission(): Promise<PushPermission | null> {
+  return null;
+}
+
+export async function askPushPermissionAgain(): Promise<'granted' | 'denied' | 'blocked'> {
+  return 'blocked';
+}
+
 export async function getPushToken(): Promise<string | null> {
   return null;
 }

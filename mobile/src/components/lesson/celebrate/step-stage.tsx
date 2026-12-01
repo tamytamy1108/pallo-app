@@ -33,5 +33,5 @@ export function StepStage({ greet }: { greet: string }) {
       clearTimeout(b);
     };
   }, []);
-  return <NameStage kind="character" name={name} hero={body} greet={greet} swapKey={hop} cheer={cheer} label={`${greet} ${name}!`} />;
+  return <NameStage kind="character" name={name} body={body} greet={greet} swapKey={hop} cheer={cheer} label={`${greet} ${name}!`} />;
 }

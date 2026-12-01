@@ -8,7 +8,6 @@ import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
 import { BottomBar } from '@/components/bottom-bar';
 import { AvatarStage, ItemArt, StageArt } from '@/components/character/avatar';
-import { ColorPick } from '@/components/my/color-pick';
 import { SparkIcon } from '@/components/my/icons';
 import { Lift } from '@/components/my/lift';
 import { SparkSheet } from '@/components/my/my-sheets';
@@ -18,14 +17,13 @@ import { INSUFFICIENT_SPARKS, PRICE_CHANGED, purchaseAvatar, saveAvatar } from '
 import { useSyncAvatarCatalog } from '@/api/use-avatar-catalog';
 import { apiErrorMessage, isApiError } from '@/api/errors';
 import { ConfirmDialog } from '@/components/ui/dialog';
+import { EmptyState } from '@/components/ui/state-view';
 import { showToast, showWarnToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors, ScrollEnd } from '@/constants/theme';
 import {
   AV_CATS,
   AV_RARE_C,
-  BG_SW,
-  HAIR_SW,
   SAY_IDEAS,
   type AvCat,
   type Avatar,
@@ -78,7 +76,6 @@ export default function CustomizeScreen() {
     const want = tab ?? (first?.startsWith('bg:') ? 'bg' : first && avItem(first)?.cat);
     return AV_CATS.find(([k]) => k === want)?.[0] ?? 'hair';
   });
-  const [gen, setGen] = useState(0); // 색 막대를 다시 맞출 때 (원래대로 · 초기화 · 랜덤)
   const [earn, setEarn] = useState(false);
   const [ask, setAsk] = useState(false); // 사기 전 확인
   const reqId = useRef(newReqId()); // 같은 구매를 다시 보내도 두 번 빼지 않게 (성공하면 새로)
@@ -140,7 +137,6 @@ export default function CustomizeScreen() {
     sfx('tap');
     if (k === 'reset') {
       setD(cloneAvatar(saved));
-      setGen((g) => g + 1);
       showToast('마지막으로 저장한 모습으로 돌아왔어요');
     }
     if (k === 'clear') {
@@ -148,7 +144,6 @@ export default function CustomizeScreen() {
         (Object.keys(x.eq) as AvCat[]).forEach((c) => (x.eq[c] = null));
         Object.assign(x, { bg: 'cream', flip: false, say: '' });
       });
-      setGen((g) => g + 1);
       showToast('아무것도 안 입은 모습이에요 · 저장하기를 누르면 바뀌어요');
     }
     if (k === 'rand') {
@@ -161,9 +156,7 @@ export default function CustomizeScreen() {
         const openBgs = bgs.filter((b) => !b.lock);
         if (openBgs.length) x.bg = pk(openBgs).id;
         x.eq.hair = Math.random() < 0.3 || !hairs.length ? null : pk(hairs).id;
-        x.hc = pk(HAIR_SW);
       });
-      setGen((g) => g + 1);
     }
   };
 
@@ -235,7 +228,7 @@ export default function CustomizeScreen() {
           <StageArt it={i} width={64 * (300 / 220)} height={64} />
         </View>
       );
-    return <ItemArt it={i} width={artW} height={64} hc={d.hc} />;
+    return <ItemArt it={i} width={artW} height={64} />;
   };
   const sub = (t: string) => (
     <PText key={`s-${t}`} style={styles.sub}>
@@ -243,11 +236,14 @@ export default function CustomizeScreen() {
     </PText>
   );
 
+  // 서버 카탈로그에 그 칸 아이템이 하나도 없을 때
+  const none = (title: string) => <EmptyState key={title} compact title={title} />;
+  const fxs = items.filter((i) => i.cat === 'fx');
+
   let grid: ReactNode;
   if (cat === 'hair') {
     grid = (
       <>
-        <ColorPick key={`h${gen}`} title="머리 색 · 무료" cur={d.hc} swatches={HAIR_SW} onPick={(hex) => edit((x) => void (x.hc = hex))} />
         {sub('헤어 스타일')}
         <View style={styles.tiles}>
           <Pressable onPress={() => edit((x) => void (x.eq.hair = null))} accessibilityRole="button" accessibilityLabel="머리 없음 · 원래 모습" accessibilityState={{ selected: !d.eq.hair }} style={{ width: tileW }}>
@@ -265,13 +261,14 @@ export default function CustomizeScreen() {
           </Pressable>
           {hairs.map((i) => tile(i.id, i.name, i.price, i.rare, d.eq.hair === i.id, itemArt(i), i.lock))}
         </View>
+        {hairs.length ? null : none('등록된 헤어 스타일이 없어요')}
       </>
     );
   } else if (cat === 'bg') {
     grid = (
       <>
-        <ColorPick key={`b${gen}`} title="단색 배경 · 무료" cur={d.bg} swatches={BG_SW} onPick={(hex) => edit((x) => void (x.bg = hex))} />
-        {sub('꾸며진 배경')}
+        {sub('배경')}
+        {bgs.length ? null : none('등록된 배경이 없어요')}
         <View style={styles.tiles}>
           {bgs.map((b) =>
             tile(
@@ -288,7 +285,11 @@ export default function CustomizeScreen() {
           )}
         </View>
         {sub('배경 효과')}
-        <View style={styles.tiles}>{items.filter((i) => i.cat === 'fx').map((i) => tile(i.id, i.name, i.price, i.rare, d.eq.fx === i.id, itemArt(i), i.lock))}</View>
+        {fxs.length ? (
+          <View style={styles.tiles}>{fxs.map((i) => tile(i.id, i.name, i.price, i.rare, d.eq.fx === i.id, itemArt(i), i.lock))}</View>
+        ) : (
+          none('등록된 배경 효과가 없어요')
+        )}
       </>
     );
   } else if (cat === 'say') {
@@ -316,7 +317,12 @@ export default function CustomizeScreen() {
     );
   } else {
     const c = cat;
-    grid = <View style={styles.tiles}>{items.filter((i) => i.cat === c).map((i) => tile(i.id, i.name, i.price, i.rare, d.eq[c] === i.id, itemArt(i), i.lock))}</View>;
+    const L = items.filter((i) => i.cat === c);
+    grid = L.length ? (
+      <View style={styles.tiles}>{L.map((i) => tile(i.id, i.name, i.price, i.rare, d.eq[c] === i.id, itemArt(i), i.lock))}</View>
+    ) : (
+      <EmptyState title="등록된 아이템이 없어요" />
+    );
   }
 
   return (

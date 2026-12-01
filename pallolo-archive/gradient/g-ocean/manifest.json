@@ -1,0 +1,15 @@
+{
+  "manifestVersion": 1,
+  "code": "g-ocean",
+  "slot": "body",
+  "canvas": [
+    680,
+    580
+  ],
+  "layers": [
+    {
+      "file": "body-g-ocean.png",
+      "layer": "body"
+    }
+  ]
+}

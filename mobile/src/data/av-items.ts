@@ -2,7 +2,7 @@
  * 꾸미기 아이템 · 배경 목록 (자동 생성 — scripts/av-art/art.js 를 고친 뒤 make-assets.js 로 다시 만들어요).
  * 카테고리마다 10개 (옷은 11개). 겹침 layer — back: 캐릭터 뒤 · front: 앞 · paint: 몸에 칠한 옷 · eye: 눈 위 · fx: 무대 효과.
  */
-import type { AvBg, AvBody, AvItem } from './my';
+import type { AvBg, AvItem } from './my';
 
 export const AV_ITEMS: AvItem[] = [
   { id: 'hr-sprout', cat: 'hair', name: '새싹 한 가닥', price: 0, rare: '기본', layer: 'back', hair: true },
@@ -108,17 +108,6 @@ export const AV_ITEMS: AvItem[] = [
   { id: 'fx-rainbow', cat: 'fx', name: '무지개 구름', price: 450, rare: '에픽', layer: 'fx' },
   { id: 'fx-hello', cat: 'fx', name: '인사 말풍선', price: 350, rare: '레어', layer: 'fx' },
   { id: 'fx-meteor', cat: 'fx', name: '별똥별', price: 450, rare: '에픽', layer: 'fx' },
-];
-
-/** 유료 그라데이션 몸 색 (lid = 눈꺼풀 색) */
-export const AV_BODIES: AvBody[] = [
-  { id: 'g-sunset', name: '노을 선셋', price: 300, rare: '레어', lid: '#FFA84B' },
-  { id: 'g-ocean', name: '오션 블루', price: 300, rare: '레어', lid: '#34C6E2' },
-  { id: 'g-cotton', name: '솜사탕', price: 300, rare: '레어', lid: '#C6A7E6' },
-  { id: 'g-peach', name: '피치 레모네이드', price: 300, rare: '레어', lid: '#FFC595' },
-  { id: 'g-aurora', name: '오로라', price: 500, rare: '에픽', lid: '#40BDE0' },
-  { id: 'g-galaxy', name: '갤럭시', price: 500, rare: '에픽', lid: '#422D79' },
-  { id: 'g-rainbow', name: '무지개', price: 600, rare: '에픽', lid: '#FFDF03' },
 ];
 
 export const AV_BG: AvBg[] = [

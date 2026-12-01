@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 
 import { NameStage } from '@/components/onboarding/start-stage';
-import { BODY_SRC } from '@/components/onboarding/start-palloro';
 
 import { padded } from '../_support/padded';
 
@@ -33,11 +32,11 @@ export const NicknameEmpty: Story = { args: { name: '' } };
 /** 쓸 수 있는 닉네임이 된 순간 */
 export const NicknameCheer: Story = { args: { cheer: true } };
 
-/** 캐릭터 화면 — 고른 몸 색 · 조명 색 */
-export const Character: Story = { args: { kind: 'character', hero: BODY_SRC['purple-lash'], tint: '#A88BEA', swapKey: 'purple-lash' } };
-export const CharacterYellow: Story = { args: { kind: 'character', hero: BODY_SRC.yellow, tint: '#E0D121', swapKey: 'yellow' } };
-export const CharacterPink: Story = { args: { kind: 'character', hero: BODY_SRC.pink, tint: '#F49BBE', swapKey: 'pink' } };
-export const CharacterSky: Story = { args: { kind: 'character', hero: BODY_SRC.sky, tint: '#8DB6F2', swapKey: 'sky' } };
-export const CharacterGreen: Story = { args: { kind: 'character', hero: BODY_SRC.green, tint: '#93D67E', swapKey: 'green' } };
-export const CharacterCoral: Story = { args: { kind: 'character', hero: BODY_SRC.coral, tint: '#FF9E80', swapKey: 'coral' } };
-export const CharacterLongName: Story = { args: { kind: 'character', name: '가나다라마바사아자차', hero: BODY_SRC.purple, tint: '#A88BEA' } };
+/** 캐릭터 화면 — 고른 팔로로 · 조명 색 */
+export const Character: Story = { args: { kind: 'character', body: 'purple-lash', tint: '#A88BEA', swapKey: 'purple-lash' } };
+export const CharacterYellow: Story = { args: { kind: 'character', body: 'yellow', tint: '#E0D121', swapKey: 'yellow' } };
+export const CharacterPink: Story = { args: { kind: 'character', body: 'pink', tint: '#F49BBE', swapKey: 'pink' } };
+export const CharacterSky: Story = { args: { kind: 'character', body: 'sky', tint: '#8DB6F2', swapKey: 'sky' } };
+export const CharacterGreen: Story = { args: { kind: 'character', body: 'green', tint: '#93D67E', swapKey: 'green' } };
+export const CharacterCoral: Story = { args: { kind: 'character', body: 'coral', tint: '#FF9E80', swapKey: 'coral' } };
+export const CharacterLongName: Story = { args: { kind: 'character', name: '가나다라마바사아자차', body: 'purple', tint: '#A88BEA' } };

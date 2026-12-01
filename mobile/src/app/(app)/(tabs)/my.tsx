@@ -5,12 +5,13 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { apiErrorMessage } from '@/api/errors';
 import { studySectionTitle, studyTabsOf } from '@/api/my-page';
+import { useMyClubRoleBadge } from '@/api/use-my-activity';
+import { useMyHangoutJoinRequests } from '@/api/use-meet-lounge';
 import { useMyPage } from '@/api/use-my-page';
 import { applyDevMe } from '@/components/home/dev';
 import { Pressable } from '@/components/ui/pressable';
 import { StudyTabs } from '@/components/account/my-study-tabs';
 import { MemberLock } from '@/components/common/member-lock';
-import { useMyClubRoles } from '@/components/meet/model';
 import { checkScrollLock, ScrollLock } from '@/components/common/scroll-lock';
 import { ProNoteCard } from '@/components/account/pro-note-card';
 import { BranchBoard } from '@/components/my/branch-board';
@@ -21,8 +22,6 @@ import { LinkTag, MyHero } from '@/components/my/my-hero';
 import { FollowSheet } from '@/components/my/my-sheets';
 import { StreakSheet } from '@/components/my/streak-sheet';
 import { BadgeDetailSheet, type BadgeOpen } from '@/components/my/badge-detail-sheet';
-import { useHostRequests } from '@/components/meet/model';
-import { apiConfig } from '@/api/config';
 import { Appear } from '@/components/ui/appear';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/dialog';
@@ -78,8 +77,8 @@ export default function MyScreen() {
     else grantReward(dev.reward);
   }, [dev.reward]);
   const me = useMe();
-  // 운영 중인 동아리: HOST · CO-HOST 는 '참여중' 칸에 붙어요 (이름 옆이 아니라)
-  const clubRole = useMyClubRoles(me.name).badge;
+  // 운영 중인 동아리: HOST · CO-HOST 는 '참여중' 칸에 붙어요 (이름 옆이 아니라) — 내 모임 동아리 역할(GET /me/meets)
+  const clubRole = useMyClubRoleBadge();
   // 설정은 누구나 (비회원도 알림 · 차단). 회원 전용 줄은 설정 안에서 숨겨요
   const openSettings = go('/me/settings');
   // 숫자 4칸 · PRO'S NOTE · 내 수업 · 내 스터디 · 랭킹 요약 · 배지 · 내 활동 개수 = GET /me/mypage (api/use-my-page.ts)
@@ -98,7 +97,8 @@ export default function MyScreen() {
   const [streak, setStreak] = useState(false);
   const [badge, setBadge] = useState<BadgeOpen | null>(null);
   const [askReset, setAskReset] = useState(false);
-  const hostReqCount = useHostRequests().reduce((n, g) => n + g.members.length, 0);
+  // 번개 호스트: 답할 참여 신청 수 (GET /me/hangout-join-requests)
+  const hostReqCount = useMyHangoutJoinRequests().total;
   // /my?open=study 는 렌더 중에 이전 값과 비교해 한 번만 받고, 주소의 open 은 지워요
   const [seenOpen, setSeenOpen] = useState<string | undefined>(undefined);
   // /my?open=study (연기 · 변경 신청 뒤 확인) → 내 스터디 칸까지 내려가요 (칸 자리를 재면 그때 내려가요)
@@ -230,9 +230,8 @@ export default function MyScreen() {
               <MyList
                 rows={[
                   { label: '내 모임', icon: <LgIcon name="users" size={18} />, value: num(my?.activity.joinedMeetCount, '개'), onPress: goBox('joined') },
-                  // 번개 호스트: 내가 연 번개에 들어온 참여 신청을 한 곳에서 수락 · 거절 (답할 신청이 있을 때만 숫자).
-                  // 실서버는 '내 번개들의 신청 모아 보기' API(A38)가 생길 때까지 기기 번개에 신청이 있을 때만 보여요
-                  ...(apiConfig.useMock || hostReqCount ? [{ label: '번개 참여 신청 관리', icon: <LgIcon name="users" size={18} />, value: hostReqCount ? `${hostReqCount}명` : undefined, onPress: go('/meet/requests') }] : []),
+                  // 번개 호스트: 내가 연 번개에 들어온 참여 신청을 한 곳에서 수락 · 거절 — 답할 신청이 있을 때만 줄이 보여요
+                  ...(hostReqCount ? [{ label: '번개 참여 신청 관리', icon: <LgIcon name="users" size={18} />, value: `${hostReqCount}명`, onPress: go('/meet/requests') }] : []),
                   { label: '찜한 모임', icon: <LgIcon name="heart" size={18} />, value: num(my?.activity.savedMeetCount, '개'), onPress: goBox('meets') },
                   { label: '찜한 챌린지', icon: <LgIcon name="heart" size={18} />, value: num(my?.activity.savedChallengeCount, '개'), onPress: goBox('challenges') },
                   {

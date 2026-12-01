@@ -7,7 +7,7 @@
 import type { BranchGuide } from '@/api/branch-guide';
 import type { SavedExpression } from '@/state/expressions';
 
-import { AV_BG, AV_BODIES, AV_ITEMS } from './av-items';
+import { AV_BG, AV_ITEMS } from './av-items';
 import { SPARK_GOAL } from './home';
 
 // ---------------------------------------------------------------- 꾸미기 (스파크 상점)
@@ -31,20 +31,16 @@ export type AvItem = {
   cover?: boolean;
   clipY?: number;
   hair?: boolean;
-  /** 몸 색 눈꺼풀: t = 위에서 덮는 정도 · b = 아래에서 (웃는 눈) · only = 한쪽 눈만 (0 왼 · 1 오른) */
+  /** 몸과 같은 빛깔의 눈꺼풀: t = 위에서 덮는 정도 · b = 아래에서 (웃는 눈) · only = 한쪽 눈만 (0 왼 · 1 오른) */
   lid?: { t?: number; b?: number; only?: number };
 };
-/** 유료 그라데이션 몸 색 (scripts/av-art/bodies.json) · lid = 눈꺼풀 색 */
-export type AvBody = { id: string; name: string; price: number; rare: AvRare; lid: string };
 export type AvBg = { id: string; name: string; price: number; rare: AvRare; lock?: string; /** 동그란 프로필 바탕색 (프로토타입 lgFace) */ face: string };
 
-/** 꾸민 모습. color · bg · hc 는 이름이거나 직접 고른 '#RRGGBB' */
+/** 꾸민 모습. body = 가입 때 고른 팔로로 code (꾸미기에서는 안 바꿔요) · bg = 배경 code */
 export type Avatar = {
-  color: string;
+  body: string;
   flip: boolean;
   bg: string;
-  /** 머리 색 */
-  hc: string;
   /** 캐릭터 옆 말풍선 (14자) */
   say: string;
   eq: Record<AvCat, string | null>;
@@ -54,21 +50,10 @@ export { AV_BG, AV_ITEMS };
 export const AV_ITEM: Record<string, AvItem> = Object.fromEntries(AV_ITEMS.map((i) => [i.id, i]));
 export const HAIR = AV_ITEMS.filter((i) => i.hair);
 
-/**
- * 추천 몸 색 [이름, 표시 이름, 가격, 등급] — 원본 PNG 가 색마다 따로 있어요.
- * 원본 7색은 모두 무료(기본) · 그라데이션 색은 스파크로 사요. 직접 고른 색('#…')도 무료예요.
- */
-export const AVC_LIST: readonly (readonly [string, string, number, AvRare])[] = [
-  ['yellow', '팔로 옐로', 0, '기본'],
-  ['purple', '팔로 퍼플', 0, '기본'],
-  ['pink', '버블 핑크', 0, '기본'],
-  ['sky', '스카이', 0, '기본'],
-  ['green', '민트 그린', 0, '기본'],
-  ['coral', '코랄', 0, '기본'],
-  ['purple-lash', '속눈썹 퍼플', 0, '기본'],
-  ...AV_BODIES.map((b) => [b.id, b.name, b.price, b.rare] as const),
-];
-export const AV_COLOR_HEX: Record<string, string> = {
+/** 앱 번들에 그림이 있는 팔로로(몸) code — 가짜 서버 · 서버 카탈로그 받기 전에 쓰는 것. 실제 목록은 GET /asset-catalog 의 pallolos */
+export const AV_BODY_CODES = ['yellow', 'purple', 'pink', 'sky', 'green', 'coral', 'purple-lash'] as const;
+/** 번들 팔로로마다 눈꺼풀 · 깜빡임을 칠할 빛깔 (몸 그림과 같은 빛깔 · 고르는 값이 아니에요) */
+export const AV_BODY_LID: Record<string, string> = {
   yellow: '#FFE200',
   purple: '#493087',
   pink: '#F28CB1',
@@ -76,12 +61,9 @@ export const AV_COLOR_HEX: Record<string, string> = {
   green: '#5CBF8A',
   coral: '#FF7A59',
   'purple-lash': '#493087',
-  ...Object.fromEntries(AV_BODIES.map((b) => [b.id, b.lid])),
 };
-export const HAIR_SW = ['#1E1A2B', '#3B2A20', '#7A4A2A', '#C68B4E', '#F2D16B', '#FFFFFF', '#F28CB1', '#E5484D', '#8B5CF6', '#7FA7E8', '#5CBF8A', '#A7ABB8'];
-export const BG_SW = ['#FBF6EA', '#FFF1A8', '#FFE0EA', '#E5DDF6', '#DCEBFF', '#D7F2E3', '#FFE3D6', '#F2F2F2', '#1E1A2B', '#493087', '#2F6FD0', '#5CBF8A'];
 
-/** 몸(팔로로)은 가입 때 고른 그대로예요 — 꾸미기에는 몸 색 탭이 없어요 */
+/** 몸(팔로로)은 가입 때 고른 그대로예요 — 꾸미기에는 몸 탭이 없어요 */
 export type AvTab = AvCat | 'bg' | 'say';
 export const AV_CATS: readonly (readonly [AvTab, string])[] = [
   ['hair', '헤어'],
@@ -136,15 +118,14 @@ export const SPARK_EARN: readonly (readonly [string, string])[] = [
 
 /** 처음 모습: 털 비니 · 줄무늬 티 · 나비넥타이 · 깃발 · 보라 운동화 */
 export const avFresh = (): Avatar => ({
-  color: 'yellow',
+  body: 'yellow',
   flip: false,
   bg: 'cream',
-  hc: '#3B2A20',
   say: '',
   eq: { hair: null, eye: null, mitt: null, shoe: 's-purple', hat: 'h-beanie', face: null, wear: 'w-tee', hand: 'd-flag', acc: 'a-bow', fx: null },
 });
-/** 처음부터 가진 것: 무료 몸 색 · 기본 등급 아이템 · 배경 */
-export const AV_OWN0 = [...AVC_LIST.filter((c) => !c[2]).map((c) => c[0]), 'cream', 'yellow-bg', ...AV_ITEMS.filter((i) => i.rare === '기본').map((i) => i.id), ...AV_BG.filter((b) => b.rare === '기본').map((b) => 'bg:' + b.id)];
+/** 처음부터 가진 것: 기본 등급 아이템 · 배경 */
+export const AV_OWN0 = [...AV_ITEMS.filter((i) => i.rare === '기본').map((i) => i.id), ...AV_BG.filter((b) => b.rare === '기본').map((b) => 'bg:' + b.id)];
 
 // ---------------------------------------------------------------- 멤버 (다른 사람 캐릭터는 이름으로 늘 같은 조합)
 
@@ -180,8 +161,7 @@ export function memberAvatar(name: string): Avatar {
   const of = (cat: AvCat, open = false) => AV_ITEMS.filter((i) => i.cat === cat && (open || !i.lock));
   const idOf = (x: AvItem | null) => (x ? x.id : null);
   return {
-    color: pick(['yellow', 'purple', 'pink', 'sky', 'green', 'coral', '#8B5CF6', '#2DD4BF', '#FFB800', '#E5484D', '#38BDF8'], 0),
-    hc: pick(HAIR_SW, 6),
+    body: pick(AV_BODY_CODES, 0),
     say: h % 4 === 1 ? pick(SAY_IDEAS, 2) : '',
     flip: h % 2 === 0,
     bg: pick(AV_BG.filter((b) => !b.lock), 3).id,

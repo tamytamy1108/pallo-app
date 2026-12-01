@@ -3,6 +3,8 @@
  * 보내기 · 고치기 · 취소가 끝나면 내 제안 목록을 다시 받아요.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 
 import {
   cancelEventProposal,
@@ -21,6 +23,19 @@ export const visibleProposals = (rows: EventProposal[]): EventProposal[] => rows
 /** 내가 제안한 이벤트 (취소한 건 빼고) */
 export function useMyEventProposals() {
   return useQuery({ ...eventProposalsQuery(), select: visibleProposals });
+}
+
+/**
+ * 화면에 올 때마다(탭 이동 · 다른 화면에서 돌아올 때) 내 제안을 다시 받아요 — 탭 화면은 한 번 그려진 채 남아서
+ * 처음 그릴 때만 받으면 매니저가 승인 · 반려해도 '검토 중'에 머물렀어요. 받는 중이면 하나 더 보내지 않아요.
+ */
+export function useRefetchProposalsOnFocus() {
+  const qc = useQueryClient();
+  useFocusEffect(
+    useCallback(() => {
+      void qc.refetchQueries({ queryKey: queryKeys.eventProposals }, { cancelRefetch: false });
+    }, [qc]),
+  );
 }
 
 /** 이벤트 분류 선택지 */

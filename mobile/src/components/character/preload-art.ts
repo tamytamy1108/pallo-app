@@ -9,15 +9,14 @@
 import type { Avatar } from '@/data/my';
 import { prefetchImages } from '@/lib/prefetch-images';
 
-import { AV_ART, AV_BG_ART, AV_BODY, AV_HAIR_FILL, AV_HAIR_FRONT, AV_TINT } from './av-assets';
+import { AV_ART, AV_BG_ART, AV_BODY, AV_HAIR_FILL, AV_HAIR_FRONT } from './av-assets';
 
-/** 이 캐릭터를 그리는 데 쓰는 그림 (몸 · 입은 것 · 헤어 색칠 · 앞머리 · 배경) */
+/** 이 캐릭터를 그리는 데 쓰는 그림 (몸 · 입은 것 · 헤어 칠하기 · 앞머리 · 배경) */
 function avatarModules(a: Avatar): (number | undefined)[] {
-  const body = a.color[0] === '#' ? Object.values(AV_TINT) : [AV_BODY[a.color] ?? AV_BODY.yellow];
   const worn = Object.values(a.eq).filter((x): x is string => !!x);
   const hair = worn.flatMap((id) => [AV_HAIR_FILL[id], AV_HAIR_FRONT[id]?.base, AV_HAIR_FRONT[id]?.fill]);
-  const bg = a.bg[0] === '#' ? undefined : AV_BG_ART[a.bg];
-  return [...body, ...worn.map((id) => AV_ART[id]), ...hair, bg];
+  // 서버에만 있는 팔로로는 그릴 때 읽어요 (앱을 켤 때는 아직 카탈로그를 못 받았어요)
+  return [AV_BODY[a.body], ...worn.map((id) => AV_ART[id]), ...hair, AV_BG_ART[a.bg]];
 }
 
 /** 내 캐릭터 그림(+ also: 첫 화면에 바로 보여야 하는 다른 그림)을 읽어요. ms 안에 안 끝나도 기다리지 않아요 (스플래시를 오래 잡지 않게) */
@@ -33,7 +32,6 @@ export function preloadAllAvatarArt() {
   started = true;
   const parts = [
     ...Object.values(AV_BODY),
-    ...Object.values(AV_TINT),
     ...Object.values(AV_HAIR_FILL),
     ...Object.values(AV_HAIR_FRONT).flatMap((p) => [p.base, p.fill]),
     ...Object.values(AV_ART),
