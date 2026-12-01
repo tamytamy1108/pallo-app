@@ -1,0 +1,174 @@
+[
+  {
+    "id": "travel",
+    "preset": "island-travel",
+    "lang": "en",
+    "order": 1,
+    "title": "여행",
+    "series": "TRAVEL",
+    "color": "#D0798E",
+    "about": "공항부터 길 묻기까지 · 장면마다 표현 + 롤플레이",
+    "scenes": [
+      { "no": 1, "title": "공항 체크인", "sub": "Check-in counter", "icon": "plane", "contentId": "travel-1" },
+      { "no": 2, "title": "기내 주문", "sub": "On the plane", "icon": "seat", "contentId": "travel-2" },
+      { "no": 3, "title": "입국 심사", "sub": "Immigration", "icon": "pass", "contentId": "travel-3" },
+      { "no": 4, "title": "택시 타기", "sub": "Taxi", "icon": "taxi", "contentId": "travel-4" },
+      { "no": 5, "title": "호텔 체크인", "sub": "Hotel", "icon": "hotel", "contentId": "travel-5" },
+      { "no": 6, "title": "식당 주문", "sub": "Restaurant", "icon": "food", "contentId": "travel-6" },
+      { "no": 7, "title": "쇼핑 · 환불", "sub": "Shopping", "icon": "bag", "contentId": "travel-7" },
+      { "no": 8, "title": "길 묻기", "sub": "Directions", "icon": "map", "contentId": "travel-8" }
+    ]
+  },
+  {
+    "id": "biz",
+    "preset": "island-biz",
+    "lang": "en",
+    "order": 2,
+    "title": "비즈니스",
+    "series": "BUSINESS",
+    "color": "#493087",
+    "about": "자기소개부터 회의 · 메일 · 협상까지",
+    "scenes": [
+      { "no": 1, "title": "첫 미팅 자기소개", "sub": "Introductions", "icon": "brief", "contentId": "biz-1" },
+      { "no": 2, "title": "회의에서 의견 말하기", "sub": "Meetings", "icon": "chat", "contentId": "biz-2" },
+      { "no": 3, "title": "메일 · 메신저", "sub": "Email", "icon": "mail", "contentId": "biz-3" },
+      { "no": 4, "title": "가격 협상", "sub": "Negotiation", "icon": "deal", "contentId": "biz-4" },
+      { "no": 5, "title": "발표 Q&A", "sub": "Presentation", "icon": "mic", "contentId": "biz-5" }
+    ]
+  },
+  {
+    "id": "cafe",
+    "preset": "island-cafe",
+    "lang": "en",
+    "order": 3,
+    "title": "카페",
+    "series": "CAFÉ",
+    "color": "#138A9E",
+    "about": "주문 · 변경 · 자리 찾기 · 컴플레인",
+    "scenes": [
+      { "no": 1, "title": "주문 바꾸기", "sub": "Change my order", "icon": "coffee", "contentId": "cafe-1" },
+      { "no": 2, "title": "자리 찾기", "sub": "Find a seat", "icon": "seat", "contentId": "cafe-2" },
+      { "no": 3, "title": "컴플레인", "sub": "Complaint", "icon": "chat", "contentId": "cafe-3" }
+    ]
+  },
+  {
+    "id": "campus",
+    "preset": "island-campus",
+    "lang": "en",
+    "order": 4,
+    "title": "캠퍼스",
+    "series": "CAMPUS",
+    "color": "#5EA35A",
+    "about": "수업 · 질문 · 조별 과제 · 동아리",
+    "isNew": true,
+    "scenes": [
+      { "no": 1, "title": "첫 수업 자기소개", "sub": "First class", "icon": "book", "contentId": "campus-1" },
+      { "no": 2, "title": "수업 중 질문", "sub": "Asking in class", "icon": "chat", "contentId": "campus-2" },
+      { "no": 3, "title": "조별 과제", "sub": "Group project", "icon": "group", "contentId": "campus-3" },
+      { "no": 4, "title": "도서관", "sub": "Library", "icon": "lib", "contentId": "campus-4" },
+      { "no": 5, "title": "동아리 가입", "sub": "Joining a club", "icon": "star", "contentId": "campus-5" },
+      { "no": 6, "title": "기숙사 생활", "sub": "Dorm life", "icon": "dorm", "contentId": "campus-6" }
+    ]
+  },
+  {
+    "id": "ja-travel",
+    "preset": "island-travel-ja",
+    "lang": "ja",
+    "order": 11,
+    "title": "여행",
+    "series": "TRAVEL",
+    "color": "#D0798E",
+    "about": "입국 심사부터 길 묻기까지 · 일본 여행 장면마다 표현 + 롤플레이",
+    "scenes": [
+      { "no": 1, "title": "입국 심사", "sub": "入国審査", "icon": "pass", "contentId": "ja-travel-1" },
+      { "no": 2, "title": "전철 타기", "sub": "電車", "icon": "seat", "contentId": "ja-travel-2" },
+      { "no": 3, "title": "택시 타기", "sub": "タクシー", "icon": "taxi", "contentId": "ja-travel-3" },
+      { "no": 4, "title": "호텔 체크인", "sub": "ホテル", "icon": "hotel", "contentId": "ja-travel-4" },
+      { "no": 5, "title": "라멘집 주문", "sub": "ラーメン屋", "icon": "food", "contentId": "ja-travel-5" },
+      { "no": 6, "title": "편의점", "sub": "コンビニ", "icon": "coffee", "contentId": "ja-travel-6" },
+      { "no": 7, "title": "쇼핑 · 면세", "sub": "買い物", "icon": "bag", "contentId": "ja-travel-7" },
+      { "no": 8, "title": "길 묻기", "sub": "道を聞く", "icon": "map", "contentId": "ja-travel-8" }
+    ]
+  },
+  {
+    "id": "ja-biz",
+    "preset": "island-biz-ja",
+    "lang": "ja",
+    "order": 12,
+    "title": "비즈니스",
+    "series": "BUSINESS",
+    "color": "#493087",
+    "about": "명함 교환부터 회의 · 메일 · 발표까지",
+    "scenes": [
+      { "no": 1, "title": "첫 인사 · 명함 교환", "sub": "名刺交換", "icon": "brief", "contentId": "ja-biz-1" },
+      { "no": 2, "title": "회의에서 의견 말하기", "sub": "会議", "icon": "chat", "contentId": "ja-biz-2" },
+      { "no": 3, "title": "전화 · 메일", "sub": "電話・メール", "icon": "mail", "contentId": "ja-biz-3" },
+      { "no": 4, "title": "일정 잡기", "sub": "アポイント", "icon": "deal", "contentId": "ja-biz-4" },
+      { "no": 5, "title": "발표 Q&A", "sub": "プレゼン", "icon": "mic", "contentId": "ja-biz-5" }
+    ]
+  },
+  {
+    "id": "ja-cafe",
+    "preset": "island-cafe-ja",
+    "lang": "ja",
+    "order": 13,
+    "title": "카페",
+    "series": "CAFÉ",
+    "color": "#138A9E",
+    "about": "주문 · 자리 찾기 · 주문 바꾸기",
+    "scenes": [
+      { "no": 1, "title": "주문하기", "sub": "注文", "icon": "coffee", "contentId": "ja-cafe-1" },
+      { "no": 2, "title": "자리 찾기", "sub": "席を探す", "icon": "seat", "contentId": "ja-cafe-2" },
+      { "no": 3, "title": "주문 바꾸기", "sub": "注文の変更", "icon": "chat", "contentId": "ja-cafe-3" }
+    ]
+  },
+  {
+    "id": "ja-campus",
+    "preset": "island-campus-ja",
+    "lang": "ja",
+    "order": 14,
+    "title": "캠퍼스",
+    "series": "CAMPUS",
+    "color": "#5EA35A",
+    "about": "일본 유학 · 수업 · 질문 · 조별 과제 · 동아리",
+    "isNew": true,
+    "scenes": [
+      { "no": 1, "title": "첫 수업 자기소개", "sub": "自己紹介", "icon": "book", "contentId": "ja-campus-1" },
+      { "no": 2, "title": "수업 중 질문", "sub": "質問", "icon": "chat", "contentId": "ja-campus-2" },
+      { "no": 3, "title": "조별 과제", "sub": "グループワーク", "icon": "group", "contentId": "ja-campus-3" },
+      { "no": 4, "title": "도서관", "sub": "図書館", "icon": "lib", "contentId": "ja-campus-4" },
+      { "no": 5, "title": "동아리 가입", "sub": "サークル", "icon": "star", "contentId": "ja-campus-5" },
+      { "no": 6, "title": "기숙사 생활", "sub": "寮", "icon": "dorm", "contentId": "ja-campus-6" }
+    ]
+  },
+  {
+    "id": "next",
+    "preset": "island-travel",
+    "lang": "en",
+    "order": 99,
+    "title": "새 맵",
+    "series": "SOON",
+    "color": "#9A93A6",
+    "about": "",
+    "locked": true,
+    "scenes": []
+  },
+  {
+    "id": "airport",
+    "preset": "island-travel",
+    "lang": "en",
+    "order": 5,
+    "title": "공항",
+    "series": "AIRPORT",
+    "color": "#8FA6DC",
+    "about": "체크인부터 탑승까지",
+    "isNew": true,
+    "hidden": true,
+    "opensAt": "2026-12-15",
+    "scenes": [
+      { "no": 1, "title": "체크인", "sub": "Check-in", "icon": "pass", "contentId": null },
+      { "no": 2, "title": "보안 검색", "sub": "Security", "icon": "bag", "contentId": null },
+      { "no": 3, "title": "탑승", "sub": "Boarding", "icon": "plane", "contentId": null }
+    ]
+  }
+]

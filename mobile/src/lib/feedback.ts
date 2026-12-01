@@ -1,0 +1,179 @@
+/**
+ * 효과음 · 진동. 버튼 · 정답 · 오답 · 축하 등에서 불러요 (docs/pages/03-lesson.md '효과음', 08-common '효과음').
+ * 소리는 프로토타입 SFX(Web Audio tone())를 같은 파형 · 소리 크기 곡선으로 구운 WAV 예요 (assets/sfx — 임시, 사운드 디자이너 음원으로 교체).
+ * 담당: 공통 부품. 함수 이름 · 인자는 바꾸지 않아요(늘리기만).
+ */
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import * as Haptics from 'expo-haptics';
+import { Platform } from 'react-native';
+
+import { createStore } from '@/lib/store';
+
+/**
+ * 프로토타입 이름과 짝: hop=boing(노랑 팔로 깡충) · big=pop(노란 큰 버튼 '뿅') · toggle=pluck(켜고 끄기 · 좋아요 '띵')
+ * · card=key(단어 카드 '딱') · quit=sad(그만하기 트롬본) · nav(아래 탭 바 '통') · pick(칩 고르기 '뽁') · soft(글자 링크 '톡')
+ * · tick(시계 1초마다 작은 '째깍') · tick-hi(마지막 3초 '삑')
+ * · refresh(당겨서 새로고침 '뾱') · pull(끌어 내리기 시작 '뽀옹')
+ * · 회차 완료 장면: whoosh(날아 들어오기 · 코스터 '휙') · burner(열기구 '화르륵') · launch(우주 발사 '슝') · sparkle(꾸미기 소품 받기 '반짝') · chime(관람차 불 '띵') — scripts/sfx/scene-sfx.py 로 구워요
+ */
+export type Sfx = 'correct' | 'wrong' | 'hop' | 'peek' | 'save' | 'fanfare' | 'quit' | 'tap' | 'back' | 'tab' | 'big' | 'toggle' | 'open' | 'send' | 'card' | 'nav' | 'pick' | 'soft' | 'tick' | 'tick-hi' | 'refresh' | 'pull' | 'whoosh' | 'burner' | 'launch' | 'sparkle' | 'chime' | 'celebrate' | 'count-0' | 'count-1' | 'count-2' | 'count-3' | 'count-4' | 'count-end';
+export type HapticKind = 'tap' | 'select' | 'success' | 'warning' | 'error';
+
+const FILES = {
+  tap: require('@/assets/sfx/tap.wav'),
+  correct: require('@/assets/sfx/correct.wav'),
+  wrong: require('@/assets/sfx/wrong.wav'),
+  hop: require('@/assets/sfx/hop.wav'),
+  peek: require('@/assets/sfx/peek.wav'),
+  save: require('@/assets/sfx/save.wav'),
+  fanfare: require('@/assets/sfx/fanfare.wav'),
+  celebrate: require('@/assets/sfx/celebrate.wav'),
+  quit: require('@/assets/sfx/quit.wav'),
+  back: require('@/assets/sfx/back.wav'),
+  tab: require('@/assets/sfx/tab.wav'),
+  big: require('@/assets/sfx/big.wav'),
+  toggle: require('@/assets/sfx/toggle.wav'),
+  open: require('@/assets/sfx/open.wav'),
+  send: require('@/assets/sfx/send.wav'),
+  nav: require('@/assets/sfx/nav.wav'),
+  pick: require('@/assets/sfx/pick.wav'),
+  soft: require('@/assets/sfx/soft.wav'),
+  tick: require('@/assets/sfx/tick.wav'),
+  'tick-hi': require('@/assets/sfx/tick-hi.wav'),
+  refresh: require('@/assets/sfx/refresh.wav'),
+  pull: require('@/assets/sfx/pull.wav'),
+  whoosh: require('@/assets/sfx/whoosh.wav'),
+  burner: require('@/assets/sfx/burner.wav'),
+  launch: require('@/assets/sfx/launch.wav'),
+  sparkle: require('@/assets/sfx/sparkle.wav'),
+  chime: require('@/assets/sfx/chime.wav'),
+  // 축하 화면 점수 · 보상 줄: 줄마다 한 음씩 올라가는 마림바 · 점수 다 참 (scripts/sfx/soft-celebrate-sfx.py)
+  'count-0': require('@/assets/sfx/count-0.wav'),
+  'count-1': require('@/assets/sfx/count-1.wav'),
+  'count-2': require('@/assets/sfx/count-2.wav'),
+  'count-3': require('@/assets/sfx/count-3.wav'),
+  'count-4': require('@/assets/sfx/count-4.wav'),
+  'count-end': require('@/assets/sfx/count-end.wav'),
+  'card-0': require('@/assets/sfx/card-0.wav'),
+  'card-1': require('@/assets/sfx/card-1.wav'),
+  'card-2': require('@/assets/sfx/card-2.wav'),
+  'note-0': require('@/assets/sfx/note-0.wav'),
+  'note-1': require('@/assets/sfx/note-1.wav'),
+  'note-2': require('@/assets/sfx/note-2.wav'),
+  'note-3': require('@/assets/sfx/note-3.wav'),
+  'note-4': require('@/assets/sfx/note-4.wav'),
+  'note-5': require('@/assets/sfx/note-5.wav'),
+  'note-6': require('@/assets/sfx/note-6.wav'),
+} satisfies Record<string, number>;
+type SfxFile = keyof typeof FILES;
+
+/** 효과음 켜고 끄기 (설정 › 효과음). 프로토타입 `pallo-sound` 처럼 기기에 남아요 (폰 · 웹 모두) */
+const soundStore = createStore({ on: true }, { persist: { key: 'sound' } });
+// React Compiler 가 x.use() 를 React use() 로 보지 않게 useXxx 이름으로 꺼내 써요
+const useSoundStore = soundStore.use;
+export const useSfxOn = () => useSoundStore((s) => s.on);
+export const setSfxOn = (on: boolean) => soundStore.set({ on });
+
+// 소리마다 플레이어 하나 (처음 울릴 때 만들어 두고 계속 다시 써요)
+// keepAudioSessionActive: 효과음이 끝나도 앱 소리 창구(아이폰 AVAudioSession)를 닫지 않아요.
+// 기본값(false)이면 '톡'이 끝나고 0.1초 뒤 expo-audio 가 창구를 닫는데, 기기 음성 읽기(expo-speech)도 같은 창구를 써서
+// 읽던 문장이 중간에 끊겨요 (듣기 버튼: 두 번째부터 반만 읽힘). 다른 앱 소리와 섞는 모드라 열어 둬도 음악을 끊지 않아요.
+const players = new Map<SfxFile, AudioPlayer>();
+/** 파일마다 소리 크기 (없으면 1) — 열기구 '화르륵' 은 너무 커서 줄여요 (2026-12-01) */
+const VOLUME: Partial<Record<SfxFile, number>> = { burner: 0.35 };
+function player(file: SfxFile) {
+  let p = players.get(file);
+  if (!p) {
+    p = createAudioPlayer(FILES[file], { keepAudioSessionActive: true });
+    p.volume = VOLUME[file] ?? 1;
+    players.set(file, p);
+  }
+  return p;
+}
+
+/** 효과음 플레이어를 미리 다 만들어 둬요 (앱 켤 때 한 번). 안 그러면 버튼마다 처음 누를 때 파일을 읽느라 소리가 늦어요 */
+export function preloadSfx() {
+  for (const file of Object.keys(FILES) as SfxFile[]) {
+    try {
+      player(file);
+    } catch {
+      // 못 만들면 처음 울릴 때 다시 만들어요
+    }
+  }
+}
+
+let cardTurn = 0;
+// 그 밖의 버튼은 도레미솔라시도 중 하나 — 같은 버튼(같은 글자)은 늘 같은 음 (프로토타입 tapv · TAP_NOTES)
+function noteFor(key: string): SfxFile {
+  let h = 0;
+  for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return `note-${h % 7}` as SfxFile;
+}
+
+/**
+ * 효과음 울리기. 설정에서 끄면 아무 소리도 안 나요.
+ * @param noteKey 'tap' 일 때 버튼 글자를 넘기면 버튼마다 다른 음 (안 넘기면 기본 '톡')
+ */
+export function sfx(name: Sfx, noteKey?: string) {
+  if (pending) {
+    // 버튼 기본 소리가 기다리는 중이면 그건 취소하고 이 소리 하나만 (프로토타입 tapPend). 그냥 'tap' 이면 기본 소리의 음을 써요
+    clearTimeout(pending.timer);
+    if (name === 'tap' && !noteKey) [name, noteKey] = [pending.name, pending.key];
+    pending = null;
+  }
+  play(name, noteKey);
+}
+
+let pending: { timer: ReturnType<typeof setTimeout>; name: Sfx; key?: string } | null = null;
+
+/**
+ * 누르는 것마다 나는 기본 소리 (components/ui/pressable 이 불러요).
+ * 바로 울리지 않고 버튼의 onPress 가 끝나길 기다려서, 그 안에서 sfx(...) 로 자기 소리를 내면 기본 소리는 빼요.
+ * pressable 이 onPress 를 부른 직후 flushTapSound() 로 바로 울려요. 혹시 못 불러도 한 틱 뒤엔 울려요.
+ */
+export function tapSound(name: Sfx, key?: string) {
+  if (pending) clearTimeout(pending.timer);
+  const timer = setTimeout(() => {
+    pending = null;
+    play(name, key);
+  }, 0);
+  pending = { timer, name, key };
+}
+
+/** 기다리던 버튼 기본 소리를 지금 울려요 (기다리는 게 없으면 아무것도 안 해요) */
+export function flushTapSound() {
+  if (!pending) return;
+  clearTimeout(pending.timer);
+  const { name, key } = pending;
+  pending = null;
+  play(name, key);
+}
+
+function play(name: Sfx, noteKey?: string) {
+  if (!soundStore.get().on) return;
+  const file: SfxFile = name === 'card' ? (`card-${cardTurn++ % 3}` as SfxFile) : name === 'tap' && noteKey ? noteFor(noteKey) : name;
+  try {
+    const p = player(file);
+    void p.seekTo(0);
+    p.play();
+  } catch {
+    // 소리를 못 내도 화면 동작은 그대로
+  }
+}
+
+/** 진동 — 아껴 써요 (정답 · 오답 · 완료 같은 순간에만). 웹은 없어요 */
+export function haptic(kind: HapticKind = 'tap') {
+  if (Platform.OS === 'web') return;
+  let p: Promise<void>;
+  try {
+    if (kind === 'success') p = Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    else if (kind === 'warning') p = Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    else if (kind === 'error') p = Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    else if (kind === 'select') p = Haptics.selectionAsync();
+    else p = Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  } catch {
+    return;
+  }
+  // 진동이 없는 기기 · 앱(일부 Expo Go 판)이면 조용히 넘어가요 — 빨간 오류 창을 띄우지 않게
+  p.catch(() => {});
+}
