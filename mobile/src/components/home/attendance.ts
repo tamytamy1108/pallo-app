@@ -71,7 +71,7 @@ export function courseSub(c: TodayCourse, mode: SheetMode) {
   if (c.status === 'OPEN') return `${who}출석 체크`;
   if (c.status === 'ENDED') return `${who}출석 마감`;
   if (mode === 'checkin') return `${who}${c.time}부터 출석`;
-  if (c.role === 'LEADER') return '프로로 담당 · 사전 출석 없이 와요';
+  if (c.role === 'LEADER') return '프로 스터디';
   return c.preChecked ? '참석을 알렸어요!' : '참석을 알려요!';
 }
 
