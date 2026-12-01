@@ -14,7 +14,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, Ellipse, LinearGradient, Polygon, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, LinearGradient, Polygon, Rect, Stop } from 'react-native-svg';
 
 import { Pressable } from '@/components/ui/pressable';
 import { HomeIcon } from '@/components/lesson/icons';
@@ -262,6 +262,8 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
       <View style={StyleSheet.flatten([styles.root, { backgroundColor: full ? look.bg : Colors.cream, paddingTop: 16 + insets.top, paddingBottom: 22 + insets.bottom }])}>
         {/* 회차 완료 장면: 화면 전체 뒤에. 위(바 · 제목 · 한 줄)와 아래(보상 · 버튼)는 비워 두고 그 사이에 주인공을 놓아요 */}
         {look.scene ? <SessionScene kind={look.scene} prog={course.prog} zoom={zoomIn} top={insets.top + (where ? 60 : 16) + 92} bottom={insets.bottom + 22 + 59 + 12 + 72} /> : null}
+        {/* 장면 아래쪽에 옅은 안개: 보상 숫자 · 버튼 뒤의 마을 · 구름이 흐려져 글자가 또렷해요 (판 대신 · 사용자 요청 2026-12-01) */}
+        {look.scene ? <BottomVeil dark={look.dark} height={insets.bottom + 22 + 59 + 12 + 72 + 70} /> : null}
         {/* 회차 완료 위 진도 바는 반투명 (장면이 주인공이에요) */}
         {where ? (
           <View style={look.scene ? styles.whereFaint : undefined}>
@@ -540,10 +542,8 @@ function Rewards({ result, look, quick = false, course }: { result: CelebrateRes
   if (result.goalTotal) items.push({ k: 'gl', num: full && goal >= gd ? '달성!' : `${goal}/${result.goalTotal}`, label: '오늘 목표', mark: soft, a11y: `오늘 목표 ${gd}/${result.goalTotal}` });
   if (result.sparks) items.push({ k: 'sp', num: `+${result.sparks}`, label: '스파크', mark: soft, a11y: `받은 스파크 ${result.sparks}` });
   if (result.badge) items.push({ k: 'bd', num: result.badge.replace(/\s*배지$/, ''), label: '배지', mark: soft, a11y: result.badge });
-  // 움직이는 장면(마을 · 길 · 구름 …) 위에서는 보상 줄 뒤에 옅은 판을 깔아 글자가 늘 읽히게 — 밝은 장면은 크림 판, 어두운 장면은 남색 판
-  const plate = look.scene ? (look.dark ? styles.plateDark : styles.plateLight) : null;
   return (
-    <View style={StyleSheet.flatten([styles.marks, plate && styles.plate, plate])}>
+    <View style={styles.marks}>
       {items.map((it, i) => (
         <View key={it.k} style={styles.markItem} accessibilityLabel={it.a11y}>
           <View>
@@ -557,6 +557,26 @@ function Rewards({ result, look, quick = false, course }: { result: CelebrateRes
           </PText>
         </View>
       ))}
+    </View>
+  );
+}
+
+/** 장면 아래쪽 안개 (위는 투명 → 보상 줄 높이부터 진하게) — 밝은 장면은 크림빛, 어두운 장면은 밤하늘빛 */
+function BottomVeil({ dark, height }: { dark: boolean; height: number }) {
+  const c = dark ? '#1E1A2B' : '#FBF7EE';
+  return (
+    <View style={[styles.veil, { height }]} pointerEvents="none">
+      <Svg width="100%" height="100%" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id="celVeil" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={c} stopOpacity={0} />
+            <Stop offset="0.38" stopColor={c} stopOpacity={dark ? 0.55 : 0.62} />
+            <Stop offset="0.7" stopColor={c} stopOpacity={dark ? 0.78 : 0.86} />
+            <Stop offset="1" stopColor={c} stopOpacity={dark ? 0.86 : 0.94} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill="url(#celVeil)" />
+      </Svg>
     </View>
   );
 }
@@ -1088,9 +1108,7 @@ const styles = StyleSheet.create({
   stepTitle: { fontFamily: Font.body900, fontSize: 28, lineHeight: 36, letterSpacing: -1 },
   marks: { flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: 20 },
   markItem: { gap: 2 },
-  plate: { alignSelf: 'flex-start', paddingTop: 8, paddingBottom: 10, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink },
-  plateLight: { backgroundColor: 'rgba(251,247,238,0.94)' },
-  plateDark: { backgroundColor: 'rgba(30,26,43,0.82)' },
+  veil: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   markLine: { position: 'absolute', left: -3, right: -3, bottom: 3, height: 12, borderRadius: 3, transformOrigin: 'left' },
   markNum: { fontFamily: Font.display, fontSize: 22, lineHeight: 28 },
   markShade: { textShadowColor: 'rgba(20,16,48,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
