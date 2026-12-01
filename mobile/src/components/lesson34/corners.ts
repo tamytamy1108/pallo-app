@@ -32,7 +32,8 @@ const kwl = (D: Lv3Unit): Corner => ({
       type: 'pick',
       kick: `KEYWORDS 익히기 · ${i + 1}/${K.length}`,
       label: '예문을 듣고 뜻을 골라요',
-      q: { en: ex, big: w, ex: [ex, exKo] },
+      // Lv.3 예문엔 한국어 뜻을 안 보여요 (저장할 땐 뜻도 함께)
+      q: { en: ex, big: w, ex: [ex, ''] },
       opts: [m, K[(i + 3) % K.length][1], K[(i + 7) % K.length][1]],
       ans: 0,
       sayAns: ex,

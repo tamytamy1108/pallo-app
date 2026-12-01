@@ -1,7 +1,7 @@
 import { FeedbackChip } from '@/components/lesson/fix-text';
 import { useEffect, useRef, useState } from 'react';
 import { rememberMode, startMode } from '@/state/answer-mode';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
@@ -39,6 +39,13 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
   const [started, setStarted] = useState(false);
   const [over, setOver] = useState(false);
   const [graded, setGraded] = useState<Graded | null>(null);
+  // 채점하면 아래에 생긴 결과(쓴 패턴 · 모범 답)까지 내려가요 (2026-12-02)
+  const scroll = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (!graded) return;
+    const tm = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 200);
+    return () => clearTimeout(tm);
+  }, [graded]);
   const [text, setText] = useState('');
   const [left, setLeft] = useState(CH_SEC);
   const [hint, setHint] = useState(false);
@@ -188,7 +195,7 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
   return (
     <View style={styles.flex}>
       <StudyTop title={title} done={graded ? 1 : 0} total={1} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => (graded ? onLeave() : setQuit(true))} />
-      <StudyLayout foot={foot}>
+      <StudyLayout foot={foot} scrollRef={scroll}>
         {/* 시계는 맨 위 (모든 시간 제한 화면 같은 자리) */}
         <TimeBar left={left} total={CH_SEC} label={voice ? '말하는 시간' : '쓰는 시간'} />
         <View style={styles.sit}>

@@ -21,6 +21,7 @@ export function VoiceField({
   style,
   label,
   hints = [],
+  onFocus,
 }: {
   value: string;
   onChangeText: (v: string) => void;
@@ -29,6 +30,8 @@ export function VoiceField({
   label: string;
   /** 잘 알아듣게 넘기는 낱말 (그 칸의 표현) */
   hints?: string[];
+  /** 칸을 누르면 (화면이 이 칸을 키보드 · 아래 버튼 위로 올릴 때) */
+  onFocus?: () => void;
 }) {
   // 듣기 시작할 때 칸에 있던 글 — 들린 말은 그 뒤에 붙여요
   const base = useRef('');
@@ -54,6 +57,7 @@ export function VoiceField({
         autoCapitalize="sentences"
         style={[style, styles.room]}
         accessibilityLabel={label}
+        onFocus={onFocus}
       />
       {/* 칸 안 오른쪽 아래 마이크 버튼: 소리 버튼과 같은 32px 동그라미 (흰 바탕 · 듣는 중엔 분홍) */}
       <Pressable onPress={press} accessibilityRole="button" accessibilityLabel={on ? '말하기 멈추기' : '말로 적기'} accessibilityState={{ selected: on }} hitSlop={6} style={styles.micAt}>

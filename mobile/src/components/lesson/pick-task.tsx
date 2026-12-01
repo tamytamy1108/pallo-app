@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { BAND_KO, FeedbackBand, useFinalMiss } from '@/components/lesson/feedback-band';
@@ -43,6 +43,13 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
   const miss2 = useFinalMiss();
   const [hintOn, setHintOn] = useState(false);
   const done = sel != null;
+  // 답하면 보기 아래에 생긴 예문 · 해설 카드까지 내려가요 (아래 결과 띠에 가리지 않게 · 2026-12-02)
+  const scroll = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (!done) return;
+    const tm = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 200);
+    return () => clearTimeout(tm);
+  }, [done]);
   const right = done && (t.ans < 0 ? sel >= 0 : sel === t.ans);
 
   // 듣고 고르기: 처음 한 번 들려줘요 (글로는 안 보여 줘요)
@@ -103,7 +110,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
   );
 
   return (
-    <TaskLayout foot={foot}>
+    <TaskLayout foot={foot} scrollRef={scroll}>
       {t.head ? <WordHead title={t.head.pattern} meaning={t.head.meaning} hl={t.head.short === t.head.pattern ? 'all' : Math.max(0, t.head.pattern.indexOf(' + '))} label={`${t.head.kicker}. ${t.head.pattern}, ${t.head.meaning}`} /> : null}
       {t.head && t.hint && hintOn && !done ? (
         <View style={styles.hint}>
@@ -188,15 +195,17 @@ export function ExplainCard({ text }: { text: string }) {
 export function ExCard({ ex }: { ex: NonNullable<Task['explainEx']> }) {
   return (
     <FadeUp delay={120}>
-      <View style={styles.exCard} accessible accessibilityLabel={`예문 · ${ex.pre}${ex.hl}${ex.post} · ${ex.ko}`}>
+      <View style={styles.exCard} accessible accessibilityLabel={`예문 · ${ex.pre}${ex.hl}${ex.post}${ex.ko ? ` · ${ex.ko}` : ''}`}>
       <PText style={styles.exEn}>
         {ex.pre}
         <PText style={[styles.exEn, styles.exHl]}>{ex.hl}</PText>
         {ex.post}
       </PText>
-      <PText style={styles.exKo} color={Colors.inkSub}>
-        {ex.ko}
-      </PText>
+      {ex.ko ? (
+        <PText style={styles.exKo} color={Colors.inkSub}>
+          {ex.ko}
+        </PText>
+      ) : null}
       </View>
     </FadeUp>
   );

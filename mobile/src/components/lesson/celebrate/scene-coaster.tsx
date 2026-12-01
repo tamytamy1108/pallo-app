@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -72,6 +72,8 @@ const CARS: { hero: HeroKey; body: string }[] = [{ hero: 'green', body: '#F28CB1
 /** 출발 전 뒤로 살짝 물러났다가(추진력) 앞으로 — 물러나는 거리(시안 px) · 그 시간(구간 시계의 앞쪽 비율) */
 const WINDUP_PX = 16;
 const WINDUP = 0.22;
+/** 땅 · 레일 · 기차를 올리는 만큼 (무대 단위) */
+const LIFT = 26;
 
 /**
  * 롤러코스터 (Lv.3 회차 완료): 맑은 하늘 · 초록 언덕 · 삼각 깃발 줄.
@@ -82,7 +84,9 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
   const { w, h } = box;
   const F = useFrame(box);
   const { S, X, Y } = F;
-  const groundY = Y(316);
+  // 땅 · 레일 · 기차는 조금 위로 (아래 점수 줄과 사이를 넉넉히 · 사용자 요청 2026-12-02) — 하늘 · 해 · 깃발 줄은 그대로
+  const GY = useCallback((y: number) => Y(y) - LIFT * F.k, [Y, F.k]);
+  const groundY = GY(316);
   const sky = useMemo(() => mixPalettes(prog.sky ?? prog.tod ?? prog.p, [0, 0.33, 0.66, 1], COASTER_SKY), [prog.sky, prog.tod, prog.p]);
 
   const zone = zoneOf(prog.tod);
@@ -90,11 +94,11 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
   const night = Math.max(0, Math.min(1, (skyT - NIGHT_FROM) / (NIGHT_FULL - NIGHT_FROM)));
   const zoned = zone != null;
   const track = useMemo(() => {
-    const map = (p: [number, number]): [number, number] => [X(p[0]), Y(p[1])];
-    const top = Y(zoned ? 182 : 120);
+    const map = (p: [number, number]): [number, number] => [X(p[0]), GY(p[1])];
+    const top = GY(zoned ? 182 : 120);
     // 높은 곳일수록 느리게 (에너지 보존 흉내 · 꼭대기에서도 멈추진 않아요)
     return buildTrack(zoned ? ZONE_TRACK_D : TRACK_D, map, 220, (_x, y) => Math.sqrt(46 * F.k + (y - top)));
-  }, [F, X, Y, zoned]);
+  }, [F, X, GY, zoned]);
   // 기차: 칸마다 앞 칸에서 한 칸 길이만큼 뒤 (길 따라 잰 거리로) · 마지막 칸까지 화면 밖으로 나가게 조금 더 달려요
   const cars = CARS.length;
   const gap = 66 * CAR_SCALE * F.k * 1.06;
@@ -138,7 +142,8 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
   const drift = useClock(46000, { rest: 0 });
   const flutter = useClock(2600, { rest: 0 });
   const pop = useClock(2200, { delay: 250, loop: false, rest: 1 });
-  const rain = useClock(2800, { delay: 600, rest: 0.32 });
+  // 색종이 비: 세 번만 팡 (끝없이 돌면 조각 하나하나가 매 프레임 움직여서 끊겨요 · 2026-12-02)
+  const rain = useClock(2800, { delay: 600, rest: 0.32, times: 3 });
   // 첫 내리막에서 '휙' (구역 완료는 내리막 없이 멈춰요)
   useSceneSound(zone === 2 ? [['whoosh', 200 + ZONE_MS[2] + TOP_HOLD + 150], ['whoosh', LAP_AT + 1100]] : zoned ? [] : [['whoosh', (prog.short ? 0 : 300) + 1500]]);
   const crestPt = useMemo(() => {
@@ -193,13 +198,13 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
       <Drift t={drift} w={w} top={Y(70)} k={F.k} />
       <Bunting t={flutter} w={w} top={Y(4)} k={F.k} bulbs={zone == null ? undefined : zone === 2} />
 
-      <Hills w={w} h={h} groundY={groundY} k={F.k} X={X} Y={Y} leg={legOf(prog)} />
-      {zone == null ? null : <Station t={flutter} w={w} h={h} groundY={groundY} k={F.k} X={X} Y={Y} go={zone > 0} />}
+      <Hills w={w} h={h} groundY={groundY} k={F.k} X={X} Y={GY} leg={legOf(prog)} />
+      {zone == null ? null : <Station t={flutter} w={w} h={h} groundY={groundY} k={F.k} X={X} Y={GY} go={zone > 0} />}
       <Rails track={track} w={w} h={h} groundY={groundY} k={F.k} X={X} posts={zoned ? ZONE_POSTS : POSTS} chain={zoned} />
       {/* 밤: 언덕 · 레일을 어둡게 (기차 · 불꽃은 밝게 그대로) */}
       {night > 0 ? <View style={[StyleSheet.absoluteFill, { backgroundColor: '#141A48', opacity: 0.12 * night }]} /> : null}
       {party
-        ? (zoned ? ZONE_FIREWORKS : FIREWORKS).map((f) => <Firework key={f.x} t={show} phase={f.ph} x={X(f.x)} y={Y(f.y)} size={S(f.s)} rise={S(100)} color={f.c} />)
+        ? (zoned ? ZONE_FIREWORKS : FIREWORKS).map((f) => <Firework key={f.x} t={show} phase={f.ph} x={X(f.x)} y={GY(f.y)} size={S(f.s)} rise={S(100)} color={f.c} />)
         : null}
       {zone === 2
         ? [
@@ -210,11 +215,11 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
           ].map((s) => <Twinkle key={s.dx} t={flutter} phase={s.ph} x={crestPt.x + S(s.dx)} y={crestPt.y + S(s.dy)} size={S(s.s)} color={Colors.yellow} line={INK} />)
         : null}
       {/* 과 완료: 꼭대기 기차 뒤에서 색종이가 거듭 팡 */}
-      {zone === 2 ? <Confetti t={rain} x={crestPt.x} y={crestPt.y - S(30)} k={F.k} /> : null}
+      {zone === 2 ? <Confetti t={rain} x={crestPt.x} y={crestPt.y - S(30)} k={F.k} n={16} /> : null}
       {CARS.slice(0, cars)
         .map((c, j) => <Car key={c.hero} t={ride} j={j} gap={gap} train={train} track={track} k={F.k} hero={c.hero} body={c.body} prog={j === 0 ? prog : undefined} stop={stop} dash={zone === 2 ? dash : undefined} lap={zone === 2 ? lap : undefined} />)
         .reverse()}
-      {zoned || prog.short ? null : <Confetti t={pop} x={X(180)} y={Y(318)} k={F.k} />}
+      {zoned || prog.short ? null : <Confetti t={pop} x={X(180)} y={GY(318)} k={F.k} />}
     </View>
   );
 }
@@ -896,14 +901,14 @@ function carParam(t: number, dist: number[], endSpeed: number, extra: number, ba
 }
 
 /** 처음 한 번 색종이 팡 (가운데 아래에서 위로 터져 떨어져요) */
-function Confetti({ t, x, y, k }: { t: SharedValue<number>; x: number; y: number; k: number }) {
+function Confetti({ t, x, y, k, n = 26 }: { t: SharedValue<number>; x: number; y: number; k: number; /** 조각 수 */ n?: number }) {
   const bits = useMemo(() => {
     const r = rng(19);
-    return Array.from({ length: 26 }, () => {
+    return Array.from({ length: n }, () => {
       const dot = r() < 0.3;
       return { vx: (r() - 0.5) * 320 * k, vy: -(150 + r() * 220) * k, w: dot ? 8 : 6 + r() * 6, h: dot ? 8 : 4 + r() * 3, dot, c: CONFETTI[Math.floor(r() * 6)], spin: (r() - 0.5) * 900 };
     });
-  }, [k]);
+  }, [k, n]);
   return (
     <>
       {bits.map((b, i) => (

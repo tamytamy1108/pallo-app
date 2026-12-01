@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEndOnKeyboard } from '@/components/ui/end-on-keyboard';
 import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 
@@ -196,6 +197,7 @@ export function TalkScreen({
   const [draft, setDraft] = useState('');
   const [quit, setQuit] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
+  useEndOnKeyboard(scroll);
   const savedList = useSavedExpressions();
   const mine = talkAnswers(log);
   const used = patterns.map((_, k) => mine.some((m) => patternsUsed(m.en, res)[k]));

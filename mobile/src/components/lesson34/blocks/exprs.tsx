@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 
 import { MicButton, ModeTabs } from '@/components/lesson/lesson-ui';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
@@ -36,6 +36,16 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
   const [cur, setCur] = useState(0);
   const [modePick, setMode] = useState<'voice' | 'write'>(() => startMode(rt.noSpeak));
   const input = useRef<TextInputInstance | null>(null);
+  // 지금 쓰는 카드가 아래 쓰기 칸 · 키보드에 가리지 않게: 카드 자리(본문 안 y)를 재 두고 그 카드가 위쪽에 오게 올려요 (My Story 와 같아요)
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const gridY = useRef(0);
+  const cardY = useRef<Record<number, number>>({});
+  const showCard = (i: number, wait = 300) => {
+    setTimeout(() => {
+      const y = cardY.current[i];
+      if (y != null) scroll.current?.scrollTo({ y: Math.max(0, gridY.current + y - 80), animated: true });
+    }, wait);
+  };
   // 다 쓰면 검수 화면: 칸마다 교정 · 더 좋은 문장 · 지문 예문
   const [review, setReview] = useState(false);
   const ok = (i: number) => phraseRe(t.items[i][0]).test(v[i] ?? '') && words(v[i] ?? '') >= 4;
@@ -66,10 +76,16 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
       setTimeout(() => input.current?.focus(), 30);
       return;
     }
+    showCard(i, 60);
     if (!mic.available) return;
     if (mic.listening) return mic.stop();
     mic.toggle([t.items[i][0]]);
   };
+  // 카드를 고르거나 다음 카드로 넘어가면 (키보드가 올라온 뒤) 그 카드를 보이게
+  useEffect(() => {
+    if (!review) showCard(cur);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cur]);
   const done = () => {
     mic.stop();
     rt.mark(true);
@@ -127,15 +143,16 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
   }
   const [w0] = t.items[cur];
   return (
-    <>
-      <Body>
+    // 아이폰: 키보드가 올라오면 아래 쓰기 칸도 같이 올라가요 (말하기 · 1:1 대화와 같아요)
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Body scrollRef={scroll}>
         <TopPart soundOff={rt.soundOff} />
-        <View style={styles.grid}>
+        <View style={styles.grid} onLayout={(e) => (gridY.current = e.nativeEvent.layout.y)}>
           {t.items.map(([w, m, ex], i) => {
             const mine = (v[i] ?? '').trim();
             const now = i === cur;
             return (
-              <Pressable key={w} onPress={() => pickCard(i)} accessible={false} style={StyleSheet.flatten([styles.box, ok(i) && styles.boxOn, now && styles.boxNow])}>
+              <Pressable key={w} onLayout={(e) => (cardY.current[i] = e.nativeEvent.layout.y)} onPress={() => pickCard(i)} accessible={false} style={StyleSheet.flatten([styles.box, ok(i) && styles.boxOn, now && styles.boxNow])}>
                 <View style={styles.head}>
                   <PText style={styles.w}>{w}</PText>
                   <PText style={styles.m} color={SUB}>
@@ -186,6 +203,7 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
           value={mode === 'voice' && mic.listening ? mic.text : (v[cur] ?? '')}
           editable={mode === 'write'}
           onChangeText={(x) => type(cur, x)}
+          onFocus={() => showCard(cur)}
           onSubmitEditing={() => {
             const nx = firstEmpty(v, cur);
             if (nx != null && nx !== cur) setCur(nx);
@@ -205,7 +223,7 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
           </FootRow>
         )}
       </Foot>
-    </>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -225,6 +243,7 @@ function Note({ k, text, color, bg, soundOff }: { k: string; text: string; color
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   grid: { gap: 12 },
   box: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, paddingVertical: 12, paddingHorizontal: 14, gap: 8, boxShadow: `3px 3px 0 ${Colors.ink}` },
   boxOn: { backgroundColor: '#FFF6BF' },

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { offerChallenge } from '@/lib/chal-offer';
@@ -126,6 +126,13 @@ export function ShadowTask({
   });
   const linked = used.length;
   const done = linked >= N;
+  // 다 맞추면 아래에 생긴 완성 문장 카드까지 내려가요 (아래 결과 띠에 가리지 않게 · 2026-12-02)
+  const bodyScroll = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (!done) return;
+    const tm = setTimeout(() => bodyScroll.current?.scrollToEnd({ animated: true }), 200);
+    return () => clearTimeout(tm);
+  }, [done]);
   const busy = useRef(false);
   const base = useRef(0);
 
@@ -345,7 +352,7 @@ export function ShadowTask({
 
   return (
     <View style={styles.flex}>
-      <ScrollView style={styles.flex} contentContainerStyle={StyleSheet.flatten([styles.body, !task.head && styles.bodyNoHead])} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={bodyScroll} style={styles.flex} contentContainerStyle={StyleSheet.flatten([styles.body, !task.head && styles.bodyNoHead])} showsVerticalScrollIndicator={false}>
         {task.head && <PatternHead head={task.head} />}
         {task.ctx && <AskBubble who={task.ctx.who} en={task.ctx.en} ko={task.ctx.ko} soundOff={soundOff} onSay={() => task.ctx && say(task.ctx.en, 0.92, task.ctx.who)} />}
         {task.me ? <MyTurnBubble me={task.me} ko={task.ko} /> : <View style={StyleSheet.flatten([styles.ko, !task.head && styles.koNoHead])}>

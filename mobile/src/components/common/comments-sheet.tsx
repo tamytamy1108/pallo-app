@@ -91,6 +91,13 @@ export function CommentsSheet({ open, onClose, comments, onSend, title = '댓글
   const inputRef = useRef<TextInputInstance>(null);
   const listRef = useRef<ScrollViewInstance>(null);
   const scrollEnd = useRef(false);
+  // 답글 · 수정할 댓글이 키보드 · 쓰기 칸에 가리지 않게 그 댓글로 올려요 (2026-12-02)
+  const rowY = useRef<Record<string, { y: number; h: number }>>({});
+  const showRow = (id: string, wait = 350) =>
+    setTimeout(() => {
+      const r = rowY.current[id];
+      if (r) listRef.current?.scrollTo({ y: Math.max(0, r.y - 24), animated: true });
+    }, wait);
 
   // 시트가 새로 열릴 때마다 부모 목록으로 다시 시작 (부모가 들고 있지 않을 때)
   if (open !== wasOpen) {
@@ -127,12 +134,14 @@ export function CommentsSheet({ open, onClose, comments, onSend, title = '댓글
     guardMember(() => {
       setMode({ t: 'reply', id: c.id });
       inputRef.current?.focus();
+      showRow(c.id);
     }, '댓글을 달려면');
 
   const startEdit = (c: Comment) => {
     setMode({ t: 'edit', id: c.id });
     setText(c.text);
     inputRef.current?.focus();
+    showRow(c.id);
   };
 
   const remove = (c: Comment) => {
@@ -173,6 +182,7 @@ export function CommentsSheet({ open, onClose, comments, onSend, title = '댓글
         commit(L.map((c) => (c.id === mode.id ? { ...c, replies: [...(c.replies ?? []), reply] } : c)));
         setExpanded((e) => ({ ...e, [mode.id]: true }));
         onReply?.(mode.id, v);
+        showRow(mode.id, 200);
       } else {
         commit([...L, { id: newId(), author: me.name, text: v, time: '방금', mine: true, likes: 0 }]);
         onSend?.(v);
@@ -205,9 +215,9 @@ export function CommentsSheet({ open, onClose, comments, onSend, title = '댓글
         {head}
         {list.length ? (
           list.map((c) => (
+            <View key={c.id} onLayout={(e) => (rowY.current[c.id] = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })}>
             <CommentRow
               onWho={(n) => openProfileFromSheet(n, onClose)}
-              key={c.id}
               c={c}
               mine={isMine(c)}
               isAuthor={c.author === authorName}
@@ -220,6 +230,7 @@ export function CommentsSheet({ open, onClose, comments, onSend, title = '댓글
               onEdit={() => startEdit(c)}
               onDelete={() => remove(c)}
             />
+            </View>
           ))
         ) : head ? null : (
           <View style={styles.cs0}>

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,7 +23,7 @@ export const Intro = ({ text }: { text: string }) => (
 );
 
 /** 흰 카드 .card (잉크 테두리 · 4px 그림자) */
-export const PCard = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={StyleSheet.flatten([s.card, style])}>{children}</View>;
+export const PCard = ({ children, style, onLayout }: { children: ReactNode; style?: StyleProp<ViewStyle>; onLayout?: ViewProps['onLayout'] }) => <View style={StyleSheet.flatten([s.card, style])} onLayout={onLayout}>{children}</View>;
 
 /** 아래 고정 칸 .st-foot */
 export function PFoot({ children, keyboard = false }: { children: ReactNode; keyboard?: boolean }) {

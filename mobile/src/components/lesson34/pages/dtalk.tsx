@@ -64,6 +64,8 @@ type Msg = {
   kw?: Record<string, 1>;
 };
 type Mode = "voice" | "write";
+/** 질문 하나에 되묻기는 1번만 — 답 2번(첫 답 → 되묻기 답)이면 다음 질문으로 넘어가요 (2026-12-02) */
+const FU_MAX = 1;
 /**
  * 눈을 깜빡이는 노랑 팔로 (원본 그림 그대로 · 눈 흰자 위에 잉크색 눈꺼풀이 내려왔다 올라가요).
  * 눈 자리는 c-upright-yellow.png(480×306)에서 잰 비율이에요.
@@ -475,7 +477,8 @@ export function DailyTalk({
     setFxAns((a) => ({ ...a, [qi]: [...(a[qi] ?? []), msg.fixed ?? v] }));
     setDraft("");
     sfx("send");
-    const shortA = sentN(v) < 3 && words(v) < 20;
+    // 정말 짧은 답(6단어 미만 · because · I don't know)만 한 번 더 말해 달라고 해요 — 성의 있는 한두 문장은 바로 넘어가요 (2026-12-02)
+    const shortA = words(v) < 6;
     const offT =
       !q.tw.test(v) && !Object.keys(msg.kw ?? {}).length && words(v) >= 5;
     const kwHit = Object.keys(msg.kw ?? {})[0];
@@ -500,7 +503,7 @@ export function DailyTalk({
         "좋아요! 아래에서 다른 질문을 고르거나 대화를 마쳐요",
       );
       setExtra(false);
-    } else if (fu < q.fq.length) {
+    } else if (fu < Math.min(q.fq.length, FU_MAX)) {
       const [en, ko] = q.fq[fu];
       setFu(fu + 1);
       ai(`${R} ${en}`, ko);
@@ -712,7 +715,7 @@ export function DailyTalk({
               value={draft}
               onChangeText={setDraft}
               multiline
-              placeholder="3문장 이상 영어로 답해 보세요"
+              placeholder="영어로 답해 보세요"
               placeholderTextColor="#B9B2A3"
               style={st.ta}
               accessibilityLabel="내 답"

@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { StarIcon } from '@/components/lesson/icons';
-import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEndOnKeyboard } from '@/components/ui/end-on-keyboard';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
@@ -398,11 +399,13 @@ export function DuoBlock({ task: t }: { task: DuoTask }) {
     sfx(end ? 'correct' : 'tap');
     if (end) setFin(true);
   };
+  const duoScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEndOnKeyboard(duoScroll);
   const mine = log.filter((m) => m.me).map((m) => m.en);
   // 키보드가 올라오면 아래 조작 묶음(쓰기 칸 · 보내기)과 화면 전체가 같이 올라가요
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Body toEnd={log.length}>
+      <Body toEnd={log.length} scrollRef={duoScroll}>
         <TopPart head={t.head} soundOff={rt.soundOff} />
         <View style={styles.chat}>
           {log.map((m, k) =>

@@ -115,7 +115,8 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
   const head = from ?? t;
   return (
     <>
-      <Body toEnd={showCards || undefined}>
+      {/* 답하면 아래에 생긴 카드(정답 문장 · 예문 · 해설)까지 내려가요 — 맞혀도 (2026-12-02) */}
+      <Body toEnd={showCards || (done && (t.q?.blank || t.explain)) || undefined}>
         {/* 시계는 맨 위 (모든 시간 제한 화면 같은 자리) */}
         {timed && !done ? <Ring left={cd.left ?? t.limit ?? 0} total={t.limit ?? 1} label="남은 시간" /> : null}
         <TopPart head={head.head} ask={from?.ask} card={from?.card} soundOff={soundOff} />
