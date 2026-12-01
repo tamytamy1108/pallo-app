@@ -27,8 +27,11 @@ import { stopSpeaking } from '@/lib/tts';
 import { Sound, XMark } from './icons';
 import { QuitSheet } from './parts';
 
-/** 장면 화면으로 (앞 화면이 장면이면 뒤로, 주소로 바로 들어왔으면 장면 화면으로 바꿔요) */
-export const backToHub = (sceneId: string) => (router.canGoBack() ? router.back() : router.replace(`/scene/${sceneId}` as Href));
+/**
+ * 장면 화면으로: 그 장면 화면이 뒤에 쌓여 있으면 거기까지 돌아가고, 없으면(홈 '이어서 하기' · 주소로 바로 · 새로고침) 지금 화면을 장면 화면으로 바꿔요.
+ * 전에는 그냥 '뒤로'라서 장면 화면을 거치지 않고 들어오면 그 앞 화면(마이 페이지 등)으로 가 버렸어요.
+ */
+export const backToHub = (sceneId: string) => router.dismissTo(`/scene/${sceneId}` as Href);
 
 /** 장면 연습의 마지막 단계 (5번 AI 미션 대화) — 이 단계를 끝낼 때만 장면이 완료돼요 */
 const LAST_STEP = SCENE_STEPS[SCENE_STEPS.length - 1].id;
