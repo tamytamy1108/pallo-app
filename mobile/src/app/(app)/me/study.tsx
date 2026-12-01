@@ -7,7 +7,7 @@ import { apiErrorMessage } from '@/api/errors';
 import { langColor, studySectionTitle, studyTabsOf, type MyPageProClass, type MyPageStudy } from '@/api/my-page';
 import { useMyPage } from '@/api/use-my-page';
 import { StudyTabs } from '@/components/account/my-study-tabs';
-import { AccountPage, Box } from '@/components/account/parts';
+import { AccountPage, Box, TextLink } from '@/components/account/parts';
 import { RequestSummary } from '@/components/account/request-summary';
 import { MemberOnly } from '@/components/common/member-lock';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
@@ -115,8 +115,12 @@ function HeldMembership({ held }: { held: NonNullable<MyPageStudy['heldMembershi
 }
 
 /** 지난 신청 — 최근 순 · 칸마다 종류 · 상태 · 신청한 날 + 신청 글(지금 · 바뀌면) · 반려면 사유 */
+/** 지난 신청은 처음 5건 · [더 보기]마다 5건씩 (신청이 많아도 화면이 끝없이 길어지지 않게 · 2026-12-01) */
+const HISTORY_STEP = 5;
+
 function History() {
   const q = useChangeHistory();
+  const [shown, setShown] = useState(HISTORY_STEP);
   return (
     <View style={styles.hist}>
       <PText style={styles.histTitle} accessibilityRole="header">
@@ -129,7 +133,12 @@ function History() {
       ) : q.data.length === 0 ? (
         <PText style={styles.empty}>아직 신청한 연기 · 변경이 없어요</PText>
       ) : (
-        q.data.map((h) => <HistoryRow key={h.id} h={h} />)
+        <>
+          {q.data.slice(0, shown).map((h) => (
+            <HistoryRow key={h.id} h={h} />
+          ))}
+          {q.data.length > shown ? <TextLink label="지난 신청 더 보기 ›" onPress={() => setShown((n) => n + HISTORY_STEP)} style={styles.more} /> : null}
+        </>
       )}
     </View>
   );
@@ -176,6 +185,7 @@ function HistoryRow({ h }: { h: ChangeHistoryItem }) {
 const styles = StyleSheet.create({
   body: { paddingTop: 16 },
   hist: { gap: 10, marginTop: 22 },
+  more: { alignSelf: 'center', marginTop: 4 },
   histTitle: { marginHorizontal: 2, fontFamily: Font.display, fontSize: 17, lineHeight: 24 },
   empty: { marginHorizontal: 2, fontFamily: Font.body700, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
   row: { paddingVertical: 14, paddingHorizontal: 16, gap: 10 },

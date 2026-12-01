@@ -91,7 +91,9 @@ describe('서버 신청 → 화면 신청 글', () => {
 describe('가짜 서버', () => {
   it('신청 목록 — 세 종류 예시 · 화면 글로 바뀐다', async () => {
     const rows = await fetchChangeRequests();
-    expect(rows.map((r) => r.kind).sort()).toEqual(['BRANCH_TRANSFER', 'COURSE_CHANGE', 'DEFERRAL']);
+    expect([...new Set(rows.map((r) => r.kind))].sort()).toEqual(['BRANCH_TRANSFER', 'COURSE_CHANGE', 'DEFERRAL']);
+    // 내 스터디 지난 신청 [더 보기](5건씩)를 볼 수 있게 5건보다 많아요
+    expect(rows.length).toBeGreaterThan(5);
     expect(rows.map(toHistoryItem).every((h) => h.txt.length > 0)).toBe(true);
   });
 });

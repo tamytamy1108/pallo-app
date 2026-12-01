@@ -277,4 +277,8 @@ const SAMPLE_HISTORY: ChangeRequestItem[] = [
     targetBranchName: null,
     rejectionReason: null,
   },
+  // 지난 신청 [더 보기]를 볼 수 있게 예전 신청 몇 건 더 (5건이 넘어요)
+  { id: 'h0', kind: 'DEFERRAL', status: 'APPROVED', requestedAt: '2026-05-20T01:00:00Z', decidedAt: null, membershipName: '6개월권', startDate: '2026-06-01', returnDate: '2026-06-15', reasonLabel: '여행', reason: '가족 여행', courseChangeType: null, from: [], to: [], sourceBranchName: '하남점', targetBranchName: null, rejectionReason: null },
+  { id: 'h-1', kind: 'COURSE_CHANGE', status: 'CANCELED', requestedAt: '2026-04-08T01:00:00Z', decidedAt: null, membershipName: '6개월권', startDate: '2026-04-27', returnDate: null, reasonLabel: null, reason: null, courseChangeType: 'SWAP', from: [course('영어 화목 7시 30분')], to: [course('영어 화목 9시')], sourceBranchName: '하남점', targetBranchName: null, rejectionReason: null },
+  { id: 'h-2', kind: 'DEFERRAL', status: 'REJECTED', requestedAt: '2026-03-02T01:00:00Z', decidedAt: null, membershipName: '6개월권', startDate: '2026-03-09', returnDate: '2026-03-23', reasonLabel: '개인 사정', reason: '이사 준비', courseChangeType: null, from: [], to: [], sourceBranchName: '하남점', targetBranchName: null, rejectionReason: '연기는 시작일 2주 전에 신청해 주세요.' },
 ];
