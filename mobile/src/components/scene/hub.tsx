@@ -15,7 +15,6 @@ import { SCENE_STEPS, sceneIdOf, sceneListenItems, sceneStepKey, stepTitle, type
 import { useIsDone, useSavedPos } from '@/state/progress';
 import { LayerModal } from '@/components/ui/sheet-stack';
 import { StartShine, useStartBurst } from '@/components/ui/start-burst';
-import { langNameOf } from '@/lib/study-lang';
 
 import { Check, Chev, ChevDown, Headphones, XMark } from './icons';
 import { Drop, PressDrop, SUB } from './parts';
@@ -121,16 +120,9 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
           <PText style={styles.rtB} color={Colors.white}>
             리스닝 룸
           </PText>
-          <PText style={styles.rtS} color="rgba(255,255,255,0.75)" numberOfLines={1}>
-            이 장면 문장 {items}개 · {langNameOf(c.expr[0]?.[0])}→뜻 · 따라 말하기
-          </PText>
         </View>
         <Chev color={Colors.white} />
       </PressDrop>
-
-      <PText style={styles.note} color={SUB}>
-        미션 → 롤플레이 → 단어 → 퀴즈 → AI 대화. 난이도마다 문장이 달라요.
-      </PText>
 
       <View style={styles.steps}>
         {SCENE_STEPS.map((s, i) => (
@@ -352,7 +344,6 @@ const styles = StyleSheet.create({
   lrIc: { width: 40, height: 40, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   rtB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 15 * 1.3, letterSpacing: -0.2 },
   rtS: { marginTop: 2, fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
-  note: { marginTop: -4, marginHorizontal: 2, fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.55 },
   steps: { gap: 10 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white },
   stepNext: { backgroundColor: '#FFFBE0' },
