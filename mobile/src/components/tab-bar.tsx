@@ -11,6 +11,7 @@ import { canPreloadWorld } from '@/components/library/world/world-support';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors } from '@/constants/theme';
 import { SPRING } from '@/lib/motion';
+import { TabFocusContext } from '@/lib/tab-focus';
 import { noteTouch, quietFor, setTabsFront } from '@/lib/quiet';
 import { emitTabReselect, restoreTabScroll, type TabName } from '@/lib/tab-reselect';
 
@@ -93,10 +94,11 @@ function useLibraryPreload() {
 }
 
 /**
- * 탭을 바꾸면 새 화면이 살짝 아래에서 떠오르며 나타나요 (프로토타입 .page → .page.active:
- * 투명도 .35초 · 14px 올라오기 .45초).
- * 라이브러리 탭은 숨을 때도 화면에서 빼지 않고(display: none 대신) 뒤에 투명하게만 둬요 —
- * 떼면 폰의 GL 판이 없어져서 돌아올 때마다 3D 지도를 다시 붙이느라 사진판이 잠깐 보였어요. 그리기는 지도가 멈춰 둬요.
+ * 탭 화면 바꾸기 (토스처럼): 새 탭은 0.15초 만에 살짝 나타나고, 떠나는 탭은 바로 사라져요.
+ * 한 번 가 본 탭은 화면에서 빼지 않고(display: none 대신) 같은 자리 뒤에 투명하게 둬요 —
+ * display: none 은 폰에서 화면을 통째로 치워서, 돌아올 때마다 처음부터 다시 그리느라 멈칫하고
+ * 보던 자리도 잊어서 맨 위가 보였다가 툭 옮겨졌어요. 라이브러리는 GL 판(3D 지도)을 지키려고 처음부터 이렇게 했어요.
+ * 숨은 탭의 반복 움직임은 useStill · useTabVisible 을 보고 쉬어요.
  */
 function renderTab(descriptor: TabsDescriptor, { isFocused, loaded }: TabsSlotRenderOptions, libReady: boolean) {
   const { lazy = true } = descriptor.options;
@@ -104,21 +106,24 @@ function renderTab(descriptor: TabsDescriptor, { isFocused, loaded }: TabsSlotRe
   if (lazy && !loaded && !isFocused && !(keepAlive && libReady)) return null;
   const hidden = !isFocused;
   return (
-    <View
+    <Animated.View
       key={descriptor.route.key}
-      style={[styles.screen, isFocused ? styles.focused : keepAlive ? styles.kept : styles.unfocused]}
+      style={[styles.screen, isFocused ? styles.focused : styles.kept, { transitionProperty: 'opacity', transitionDuration: isFocused ? PAGE_IN_MS : 0, transitionTimingFunction: 'ease-out' }]}
       pointerEvents={hidden ? 'none' : 'auto'}
       accessibilityElementsHidden={hidden}
       importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
       aria-hidden={hidden}>
-      <TabPage focused={isFocused} tab={tabNameOf(descriptor.route.name)}>
-        {descriptor.render()}
-      </TabPage>
-    </View>
+      <TabFocusContext value={isFocused}>
+        <TabPage focused={isFocused} tab={tabNameOf(descriptor.route.name)}>
+          {descriptor.render()}
+        </TabPage>
+      </TabFocusContext>
+    </Animated.View>
   );
 }
 
-const PAGE_EASE = Easing.bezier(0.16, 1, 0.3, 1);
+/** 새 탭이 나타나는 시간 — 짧게 (토스처럼 누르자마자 바뀐 느낌) */
+const PAGE_IN_MS = 150;
 
 /** 프로토타입 --spring: cubic-bezier(.2,.9,.3,1.3) — 끝에서 살짝 지나쳤다 돌아와요 */
 const IND_EASE = Easing.bezier(0.2, 0.9, 0.3, 1.3);
@@ -161,22 +166,11 @@ const webBlur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(20px)', WebkitB
 const tabNameOf = (route: string): TabName | null => TABS.find((t) => t.name === route || (t.name === 'home' && route === 'index'))?.name ?? null;
 
 function TabPage({ focused, tab, children }: { focused: boolean; tab: TabName | null; children: ReactNode }) {
-  const still = useReducedMotion();
-  const fade = useSharedValue(1);
-  const rise = useSharedValue(0);
-  // 다른 탭에 갔다 돌아오면 마지막으로 보던 자리로 (lib/tab-reselect)
+  // 지금 탭이 어느 탭인지 알려 둬요 (보던 자리 기억 · 다시 누르면 맨 위로). 화면을 치우지 않아서 보던 자리는 저절로 그대로예요
   useEffect(() => {
     if (focused && tab) restoreTabScroll(tab);
   }, [focused, tab]);
-  useEffect(() => {
-    if (!focused || still) return;
-    fade.set(0);
-    rise.set(14);
-    fade.set(withTiming(1, { duration: 350, easing: PAGE_EASE }));
-    rise.set(withTiming(0, { duration: 450, easing: PAGE_EASE }));
-  }, [focused, still, fade, rise]);
-  const style = useAnimatedStyle(() => ({ opacity: fade.get(), transform: [{ translateY: rise.get() }] }));
-  return <Animated.View style={[styles.page, style]}>{children}</Animated.View>;
+  return <View style={styles.page}>{children}</View>;
 }
 
 type TabButtonProps = TabTriggerSlotProps & { tab: TabName; icon: string; label: string };
@@ -218,11 +212,11 @@ function TabButton({ tab, icon, label, isFocused, ref: _ref, onPress, ...props }
 
 const styles = StyleSheet.create({
   slot: { flex: 1 },
-  screen: { flex: 1, position: 'relative', height: '100%' },
-  focused: { zIndex: 1, display: 'flex', flexShrink: 0, flexGrow: 1 },
-  unfocused: { zIndex: -1, display: 'none', flexShrink: 1, flexGrow: 0 },
-  /** 숨은 라이브러리 탭: 크기는 그대로(지도 GL 판 유지) · 안 보이고 뒤에 */
-  kept: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: -1, opacity: 0 },
+  /** 탭 화면은 모두 같은 자리에 겹쳐 둬요 — 보이는 탭만 위에 · 불투명 */
+  screen: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+  focused: { zIndex: 1, opacity: 1 },
+  /** 숨은 탭: 크기 · 보던 자리는 그대로 · 안 보이고 뒤에 */
+  kept: { zIndex: -1, opacity: 0 },
   page: { flex: 1 },
   bar: {
     position: 'absolute',

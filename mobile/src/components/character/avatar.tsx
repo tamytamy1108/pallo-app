@@ -9,6 +9,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { AV_BG, AV_BODY_LID, memberAvatar, type Avatar, type AvCat, type AvItem, type AvLayer } from '@/data/my';
 import { avItem, useAvArt, useAvBgs, usePalloloArt, useStageArt, type AvArtLayer } from '@/state/av-catalog';
+import { useTabVisible } from '@/lib/tab-focus';
 import { getMe } from '@/state/me';
 import { useMyAvatar } from '@/state/avatar';
 
@@ -124,6 +125,8 @@ const BLINK: LidSpec = { t: 1.04 };
 
 function Blink({ shade, w, h }: { shade: string; w: number; h: number }) {
   const still = useReducedMotion();
+  // 뒤에 숨겨 둔 탭의 캐릭터는 깜빡임을 멈춰 둬요 (창 · 그림을 같이 멈춰서 다시 보일 때도 어긋나지 않아요)
+  const visible = useTabVisible();
   const [delay] = useState(() => `${Math.round(Math.random() * 3000)}ms`);
   const lidH = (112 / 332) * h;
   const kf = useMemo(
@@ -134,7 +137,7 @@ function Blink({ shade, w, h }: { shade: string; w: number; h: number }) {
     [lidH],
   );
   if (still) return null;
-  const timing = { animationDuration: '3s', animationDelay: delay, animationIterationCount: 'infinite' } as const;
+  const timing = { animationDuration: '3s', animationDelay: delay, animationIterationCount: 'infinite', animationPlayState: visible ? 'running' : 'paused' } as const;
   return (
     // 첫 깜빡임을 기다리는 동안(delay)엔 움직임이 아직 안 붙어서 이 기본 자리로 보여요 — 눈 뜬 자리(창은 위로 · 그림은 아래로)로 둬야
     // 화면이 열릴 때 캐릭터들이 눈을 감고 있다가 하나씩 뜨지 않아요
