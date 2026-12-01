@@ -203,13 +203,6 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
       ) : null}
       {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 */}
       <View style={styles.inBox}>
-        {/* 지금 채우는 질문: 카드 머리와 같은 모양 (번호 + 질문) */}
-        <View style={styles.inHead}>
-          <PText style={styles.inQn}>Q{kq + 1}</PText>
-          <PText style={styles.inQ} color={Colors.inkSub} numberOfLines={1}>
-            {St.qs[kq]?.[0]}
-          </PText>
-        </View>
         <TextInput
           ref={input}
           value={kmode === 'voice' && mic.listening ? mic.text : (sv.a[kq] ?? '')}
@@ -231,7 +224,8 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
             if (nx != null && nx !== kq) go(nx);
           }}
           onBlur={() => runCheck(kq, sv.a[kq] ?? '')}
-          placeholder={kmode === 'voice' ? (mic.listening ? '듣고 있어요…' : '마이크를 누르고 키워드를 말해요') : '키워드 (영어)'}
+          // 칸 위 질문 줄 없이, 몇 번 답인지는 안내 문구로 (지금 질문 카드는 보라 테두리로 보여요)
+          placeholder={kmode === 'voice' ? (mic.listening ? '듣고 있어요…' : `Q${kq + 1} · 마이크를 누르고 키워드를 말해요`) : `Q${kq + 1} 키워드 (영어)`}
           placeholderTextColor="#A39C8E"
           autoCapitalize="none"
           autoCorrect={false}
@@ -568,9 +562,6 @@ const styles = StyleSheet.create({
   qko: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
   // 아래 쓰기 칸: 모든 레벨 같은 쓰기 칸 (ANSWER_FIELD) — 키워드라 한 줄 높이
   inBox: { gap: 6 },
-  inHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 4 },
-  inQn: { fontFamily: Font.display, fontSize: 13, lineHeight: 18, color: Colors.ink },
-  inQ: { flex: 1, minWidth: 0, fontFamily: Font.body800, fontSize: 13.5, lineHeight: 18 },
   in: { ...ANSWER_FIELD, minHeight: 52, height: 52, textAlignVertical: 'center' },
   // 카드 안 내 키워드 (보기만): 베이지 '내 답' 칸
   ans: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1' },
