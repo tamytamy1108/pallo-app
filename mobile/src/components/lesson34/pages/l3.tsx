@@ -159,6 +159,15 @@ export function BeforeAfter({ ctx, D, api }: P) {
   })();
   // 비교하기를 누르면 아래에 생긴 결과로 스르르 내려가요 (안 내리면 생긴 줄 몰라요)
   const baScroll = useRef<ScrollViewInstance>(null);
+  // 칸을 누르면 그 칸이 키보드 · 아래 '비교하기' 에 가리지 않게 위로 올려요 (카드 자리 + 카드 안 칸 자리 · 2026-12-02)
+  const cardY = useRef<Record<number, number>>({});
+  const fieldY = useRef<Record<number, number>>({});
+  const showField = (i: number) => {
+    setTimeout(() => {
+      const y = (cardY.current[i] ?? 0) + (fieldY.current[i] ?? 0);
+      baScroll.current?.scrollTo({ y: Math.max(0, y - 160), animated: true });
+    }, 300);
+  };
   useEffect(() => {
     if (!out) return;
     const tm = setTimeout(() => baScroll.current?.scrollToEnd({ animated: true }), 120);
@@ -166,9 +175,9 @@ export function BeforeAfter({ ctx, D, api }: P) {
   }, [out]);
   return (
     <>
-      <ScrollView ref={baScroll} style={st.flex} contentContainerStyle={st.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={baScroll} style={st.flex} contentContainerStyle={st.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         {idx.map((i) => (
-          <PCard key={i} style={st.baQ}>
+          <PCard key={i} style={st.baQ} onLayout={(e) => (cardY.current[i] = e.nativeEvent.layout.y)}>
             <View style={st.baH}>
               <PText style={st.qnBig}>{`Q${i + 1}`}</PText>
               <Spk text={qs[i].en} soundOff={api.soundOff} />
@@ -183,7 +192,9 @@ export function BeforeAfter({ ctx, D, api }: P) {
                 </PText>
               </View>
             ) : (
-              <VoiceField value={after[i] ?? ''} onChangeText={(v) => write(i, v)} placeholder="지금 다시 답해 보세요" style={st.ta} label={`Q${i + 1} 다시 답하기`} />
+              <View onLayout={(e) => (fieldY.current[i] = e.nativeEvent.layout.y)}>
+                <VoiceField value={after[i] ?? ''} onChangeText={(v) => write(i, v)} onFocus={() => showField(i)} placeholder="지금 다시 답해 보세요" style={st.ta} label={`Q${i + 1} 다시 답하기`} />
+              </View>
             )}
           </PCard>
         ))}

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { Appear } from '@/components/ui/appear';
@@ -65,6 +65,20 @@ export function FillBlock({ task: t }: { task: FillTask }) {
   }, [ph]);
 
   const locked = (i: number) => ph === 'done' || busy || marks[i] === 'ok';
+  // 다음 빈칸이 아래 단어 칩 · 버튼에 가리지 않게 따라 내려가요 · 다 채우면 마지막 줄까지 (2026-12-02)
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const cardY = useRef(0);
+  const lineY = useRef<Record<number, number>>({});
+  const filledAll = put.every((p, i) => p != null || marks[i] === 'ok');
+  useEffect(() => {
+    if (ph === 'done') return;
+    const tm = setTimeout(() => {
+      if (filledAll) return scroll.current?.scrollToEnd({ animated: true });
+      const y = sel != null ? lineY.current[sel] : undefined;
+      if (y != null) scroll.current?.scrollTo({ y: Math.max(0, cardY.current + y - 120), animated: true });
+    }, 120);
+    return () => clearTimeout(tm);
+  }, [sel, filledAll, ph]);
 
   const tapChip = (b: number) => {
     if (ph === 'done' || busy || put.includes(b)) return;
@@ -131,7 +145,7 @@ export function FillBlock({ task: t }: { task: FillTask }) {
   return (
     <>
       {/* 다시 채울 때 · 끝났을 때 아래(단어 칩 · 결과)까지 내려가요 */}
-      <Body toEnd={ph === 'fill' ? undefined : ph}>
+      <Body toEnd={ph === 'fill' ? undefined : ph} scrollRef={scroll}>
         <TopPart head={t.head} soundOff={rt.soundOff} />
         {ph === 'done' ? (
           <Appear kind="tkRise" style={styles.res}>
@@ -163,9 +177,9 @@ export function FillBlock({ task: t }: { task: FillTask }) {
           </Appear>
         ) : (
           <>
-            <View style={styles.card}>
+            <View style={styles.card} onLayout={(e) => (cardY.current = e.nativeEvent.layout.y)}>
               {t.lines.map(([en, , ko], i) => (
-                <Line key={i} en={en} ko={ko} word={put[i] != null ? bank[put[i] ?? 0] : undefined} mark={marks[i]} sel={sel === i && put[i] == null} shake={marks[i] === 'bad' ? shake : 0} onPress={() => tapSlot(i)} />
+                <Line key={i} onLayout={(y) => (lineY.current[i] = y)} en={en} ko={ko} word={put[i] != null ? bank[put[i] ?? 0] : undefined} mark={marks[i]} sel={sel === i && put[i] == null} shake={marks[i] === 'bad' ? shake : 0} onPress={() => tapSlot(i)} />
               ))}
             </View>
           </>
@@ -217,14 +231,14 @@ export function FillBlock({ task: t }: { task: FillTask }) {
 }
 
 /** 문장 한 줄: 낱말 + 빈칸(눌러요) · 아래 뜻 */
-function Line({ en, ko, word, mark, sel, shake, onPress }: { en: string; ko: string; word?: string; mark: Mark; sel: boolean; shake: number; onPress: () => void }) {
+function Line({ en, ko, word, mark, sel, shake, onPress, onLayout }: { onLayout?: (y: number) => void; en: string; ko: string; word?: string; mark: Mark; sel: boolean; shake: number; onPress: () => void }) {
   const [a, b] = en.split(BLANK);
   const pre = a.split(' ').filter(Boolean);
   const post = b.split(' ').filter(Boolean);
   // 빈칸 바로 뒤 마침표 · 쉼표는 칸에 붙여요
   const tail = post[0] && /^[.,!?]/.test(post[0]) ? post.shift() : undefined;
   return (
-    <View style={styles.line}>
+    <View style={styles.line} onLayout={(e) => onLayout?.(e.nativeEvent.layout.y)}>
       <View style={styles.words}>
         {pre.map((w, k) => (
           <PText key={`a${k}`} style={styles.w}>

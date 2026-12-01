@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { rememberMode, startMode } from '@/state/answer-mode';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEndOnKeyboard } from '@/components/ui/end-on-keyboard';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
@@ -68,6 +69,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const [over, setOver] = useState(false);
   const retried = useRef<Record<number, true>>({});
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEndOnKeyboard(scroll);
   const done = over || i >= N;
 
   const mine = log.filter((m): m is Extract<Msg, { who: 'me' }> => m.who === 'me' && !m.retry);

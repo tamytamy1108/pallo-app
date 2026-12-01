@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { BODY_GAP, BODY_TOP } from '@/components/lesson/lesson-ui';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -52,8 +52,10 @@ export function useRunner() {
 
 /** 문제 본문 (스크롤) · 결과가 아래에 생기면 끝까지 내려가요 */
 /** center: 내용이 짧으면 화면 가운데에 (결과 화면) */
-export function Body({ children, toEnd, center }: { children: ReactNode; toEnd?: unknown; center?: boolean }) {
-  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
+/** scrollRef: 블록이 본문을 직접 움직일 때 (예문 만들기 — 지금 쓰는 카드를 키보드 위로) */
+export function Body({ children, toEnd, center, scrollRef }: { children: ReactNode; toEnd?: unknown; center?: boolean; scrollRef?: RefObject<ComponentRef<typeof ScrollView> | null> }) {
+  const own = useRef<ComponentRef<typeof ScrollView>>(null);
+  const ref = scrollRef ?? own;
   useEffect(() => {
     if (toEnd == null || toEnd === false) return;
     const t = setTimeout(() => ref.current?.scrollToEnd({ animated: true }), 150);

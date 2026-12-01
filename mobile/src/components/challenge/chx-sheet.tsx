@@ -57,6 +57,13 @@ export function ChxSheet({ p, open, onClose, onClosed, write = false }: { p: Cha
   const [report, setReport] = useState<ChEntry | null>(null);
   const input = useRef<TextInputInstance>(null);
   const list = useRef<ScrollViewInstance>(null);
+  // 답글 · 수정할 댓글이 키보드 · 쓰기 칸에 가리지 않게 그 댓글로 올려요 (2026-12-02)
+  const rowY = useRef<Record<string, number>>({});
+  const showRow = (id: string, wait = 350) =>
+    setTimeout(() => {
+      const y = rowY.current[id];
+      if (y != null) list.current?.scrollTo({ y: Math.max(0, y - 24), animated: true });
+    }, wait);
 
   // '문장 쓰기'로 열면 입력칸에 바로 (시트가 올라온 뒤)
   useEffect(() => {
@@ -80,6 +87,7 @@ export function ChxSheet({ p, open, onClose, onClosed, write = false }: { p: Cha
         if (key) setOpenReps((o) => ({ ...o, [key]: true }));
         if (addEntry(p, v, key)) showToast('챌린지에 참여했어요');
         if (!mode) setTimeout(() => list.current?.scrollToEnd({ animated: true }), 80);
+        else showRow(mode.e.id, 200);
       }
       sfx('send');
       setText('');
@@ -90,11 +98,13 @@ export function ChxSheet({ p, open, onClose, onClosed, write = false }: { p: Cha
     guardMember(() => {
       setMode({ t: 'reply', e });
       input.current?.focus();
+      showRow(e.id);
     }, '댓글을 달려면');
   const startEdit = (e: ChEntry) => {
     setMode({ t: 'edit', e });
     setText(e.x);
     input.current?.focus();
+    showRow(e.id);
   };
   const remove = (e: ChEntry) => {
     const undo = removeEntry(p, e.id);
@@ -154,8 +164,8 @@ export function ChxSheet({ p, open, onClose, onClosed, write = false }: { p: Cha
           </View>
           {L.length ? (
             L.map((e) => (
+              <View key={e.id} onLayout={(ev) => (rowY.current[e.id] = ev.nativeEvent.layout.y)}>
               <Row
-                key={e.id}
                 e={e}
                 p={p}
                 s={s}
@@ -167,6 +177,7 @@ export function ChxSheet({ p, open, onClose, onClosed, write = false }: { p: Cha
                 onRemove={() => remove(e)}
                 onReport={() => setReport(e)}
               />
+              </View>
             ))
           ) : (
             <View style={styles.cs0}>

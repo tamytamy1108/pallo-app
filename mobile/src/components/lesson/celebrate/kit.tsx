@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { prefetchImages } from '@/lib/prefetch-images';
 import { useEffect, useId, useMemo, type ComponentProps, type ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 
@@ -52,7 +52,8 @@ export function HeroImg({ hero, w, style, onLoad }: { hero: HeroKey; w: number; 
  * 시계: delay 뒤 0 → 1 을 ms 동안 (loop 면 계속 되풀이). 곡선은 쓰는 쪽에서 구간마다 걸어요 (선형 시계 · kfc).
  * 움직임 줄이기: 처음부터 rest 값에 멈춰 있어요 (마지막 장면).
  */
-export function useClock(ms: number, { delay = 0, loop = true, rest = 1 }: { delay?: number; loop?: boolean; rest?: number } = {}) {
+/** times: 되풀이 횟수 (없으면 끝없이) — 끝나면 1 에 멈춰요 */
+export function useClock(ms: number, { delay = 0, loop = true, rest = 1, times }: { delay?: number; loop?: boolean; rest?: number; times?: number } = {}) {
   const still = useReducedMotion();
   const t = useSharedValue(still ? rest : 0);
   useEffect(() => {
@@ -61,19 +62,22 @@ export function useClock(ms: number, { delay = 0, loop = true, rest = 1 }: { del
       return;
     }
     const run = withTiming(1, { duration: ms, easing: Easing.linear });
-    t.set(withDelay(delay, loop ? withRepeat(run, -1, false) : run));
+    t.set(withDelay(delay, loop ? withRepeat(run, times ?? -1, false) : run));
     return () => cancelAnimation(t);
-  }, [ms, delay, loop, rest, still, t]);
+  }, [ms, delay, loop, rest, still, t, times]);
   return t;
 }
 
 /** 위치 · 크기를 한 번에 (absolute) */
 export const at = (left: number, top: number, width?: number, height?: number): ViewStyle => ({ position: 'absolute', left, top, width, height });
 
+const isWeb = Platform.OS === 'web';
+/** 웹: 움직이는 칸을 따로 겹(합성 레이어)으로 — 매 프레임 SVG(깃발 줄 · 불꽃 · 차)를 다시 그리지 않아서 끊김이 줄어요 (2026-12-02) */
+const WEB_LAYER = { willChange: 'transform, opacity' } as unknown as ViewStyle;
 /** 움직이는 칸 하나 (pointerEvents 없이 · 스크린 리더가 읽지 않게) */
 export function Layer({ style, children }: { style?: ComponentProps<typeof Animated.View>['style']; children?: ReactNode }) {
   return (
-    <Animated.View pointerEvents="none" style={style} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Animated.View pointerEvents="none" style={isWeb ? [WEB_LAYER, style] : style} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {children}
     </Animated.View>
   );
