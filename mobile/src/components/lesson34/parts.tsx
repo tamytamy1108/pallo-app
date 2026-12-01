@@ -142,14 +142,14 @@ export function SplitView({ split }: { split: Split }) {
   );
 }
 
-/** AI가 다듬은 더 좋은 답 (보라 칸 · My Story 'AI가 문장을 다듬었어요'와 같은 색) */
+/** 바른 문장 (보라 칸 · 모든 레벨 같은 이름 '바른 문장' · 2026-12-02) */
 export function BetterBox({ r, soundOff }: { r?: AiBetterResult; soundOff: boolean }) {
   return (
-    <View style={styles.better} accessibilityLabel="AI가 다듬은 답">
+    <View style={styles.better} accessibilityLabel="바른 문장">
       <View style={styles.betterH}>
         <SparkIcon color="#9C8BDB" />
         <PText style={styles.betterK} color="#5B4BA8">
-          {r ? 'AI가 다듬은 답' : 'AI가 내 답을 다듬는 중…'}
+          {r ? '바른 문장' : '고치는 중…'}
         </PText>
         {r ? <Spk text={r.better} soundOff={soundOff} /> : null}
       </View>

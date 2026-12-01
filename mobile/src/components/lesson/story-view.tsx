@@ -366,7 +366,7 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
                 <View style={styles.tq}>
                   <SparkIcon color="#9C8BDB" />
                   <PText style={styles.tqText} color="#5B4BA8">
-                    AI가 문장을 다듬었어요
+                    바른 문장
                   </PText>
                 </View>
                 {aiWhy.map((w) => (
