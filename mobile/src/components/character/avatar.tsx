@@ -136,8 +136,10 @@ function Blink({ shade, w, h }: { shade: string; w: number; h: number }) {
   if (still) return null;
   const timing = { animationDuration: '3s', animationDelay: delay, animationIterationCount: 'infinite' } as const;
   return (
-    <Animated.View pointerEvents="none" style={[styles.lidBox, { width: w, height: lidH, animationName: kf.win, ...timing }]}>
-      <Animated.View style={{ animationName: kf.art, ...timing }}>
+    // 첫 깜빡임을 기다리는 동안(delay)엔 움직임이 아직 안 붙어서 이 기본 자리로 보여요 — 눈 뜬 자리(창은 위로 · 그림은 아래로)로 둬야
+    // 화면이 열릴 때 캐릭터들이 눈을 감고 있다가 하나씩 뜨지 않아요
+    <Animated.View pointerEvents="none" style={[styles.lidBox, { width: w, height: lidH, transform: [{ translateY: -lidH }], animationName: kf.win, ...timing }]}>
+      <Animated.View style={{ transform: [{ translateY: lidH }], animationName: kf.art, ...timing }}>
         <Lids shade={shade} lid={BLINK} w={w} h={h} />
       </Animated.View>
     </Animated.View>
