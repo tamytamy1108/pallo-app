@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Pressable } from '@/components/ui/pressable';
-import { BookmarkIcon, CheckIcon, SpeakerIcon } from '@/components/lesson/icons';
-import { Avatar, L } from '@/components/lesson/lesson-ui';
+import { CheckIcon, SpeakerIcon } from '@/components/lesson/icons';
+import { Avatar, L, SaveButton } from '@/components/lesson/lesson-ui';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -54,8 +54,8 @@ export function BubbleSpeaker({ onPress }: { onPress: () => void }) {
  * 내 말 아래 피드백 (모든 레벨 AI 대화 같은 모양): 연보라 상자 하나에 칭찬(초록 한 줄) + 고치기(고친 문장 · 이유 · 더 좋은 말).
  * My Story 오타 제안과 같은 연보라 바탕이에요. 없는 줄은 빼요.
  */
-export function TalkFeedback({ praise, fixed, why, better }: { praise?: [string, string?]; fixed?: string; why?: string; better?: string }) {
-  if (!praise && !fixed && !better) return null;
+export function TalkFeedback({ praise, fixed, why, better, example }: { praise?: [string, string?]; fixed?: string; why?: string; better?: string; example?: { label: string; en: string } }) {
+  if (!praise && !fixed && !better && !example) return null;
   return (
     <In fresh style={styles.fb}>
       {praise ? (
@@ -86,6 +86,15 @@ export function TalkFeedback({ praise, fixed, why, better }: { praise?: [string,
           <PText style={styles.fbBetter}>{better}</PText>
         </PText>
       ) : null}
+      {/* 더 좋은 답변 예시 (쓸 표현을 넣은 문장) */}
+      {example ? (
+        <View style={styles.fbEx}>
+          <PText style={styles.fbK} color="#8478B5">
+            {example.label}
+          </PText>
+          <PText style={styles.fbB}>{example.en}</PText>
+        </View>
+      ) : null}
     </In>
   );
 }
@@ -102,9 +111,7 @@ export function MyMsg({ children, saved, onSave, fresh = false }: { children: Re
 /** 작은 표현 저장 (.ft-mk · .wc-mk) */
 export function MarkButton({ saved, onPress }: { saved: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={saved ? '표현함에서 빼기' : '내 표현함에 저장'} accessibilityState={{ selected: saved }} hitSlop={8} style={StyleSheet.flatten([styles.mk, saved && styles.mkOn])}>
-      <BookmarkIcon size={16} filled={saved} color={saved ? Colors.ink : Colors.inkSub} />
-    </Pressable>
+    <SaveButton saved={saved} onPress={onPress} />
   );
 }
 
@@ -123,6 +130,7 @@ const styles = StyleSheet.create({
   fbRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   fbGood: { flexShrink: 1, fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
   fbFix: { gap: 1 },
+  fbEx: { gap: 1 },
   fbK: { fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16 },
   fbB: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19, color: '#5B4BA8' },
   fbSub: { fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16 },
@@ -137,6 +145,4 @@ const styles = StyleSheet.create({
   say: { position: 'absolute', top: 8, right: 8, width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: L.speakerBg, alignItems: 'center', justifyContent: 'center' },
   me: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '90%' },
   meB: { flexShrink: 1, paddingVertical: 10, paddingHorizontal: 13, borderRadius: 18, borderBottomRightRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.ink },
-  mk: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: '#D6CDBA', backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
-  mkOn: { backgroundColor: Colors.yellow, borderColor: Colors.ink },
 });

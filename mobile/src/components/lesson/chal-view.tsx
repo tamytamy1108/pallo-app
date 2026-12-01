@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { rememberMode, startMode } from '@/state/answer-mode';
 import { StyleSheet, View } from 'react-native';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { CheckIcon, SpeakerIcon } from '@/components/lesson/icons';
+import { CheckIcon, RefreshIcon, SpeakerIcon } from '@/components/lesson/icons';
 import { LessonModal } from '@/components/lesson/lesson-modal';
 import { ANSWER_FIELD, BulbButton, GhostButton, MicButton, ModeTabs, YellowButton } from '@/components/lesson/lesson-ui';
 import { StudyLayout } from '@/components/lesson/study-layout';
@@ -11,7 +12,7 @@ import { StudyTop } from '@/components/lesson/study-top';
 import { say, stopSay, useSoundToggle } from '@/components/lesson/voice';
 import { showToast } from '@/components/ui/toast';
 import { TimeBar } from '@/components/lesson/time-bar';
-import { FeedbackBand } from '@/components/lesson/feedback-band';
+import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -33,7 +34,7 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
   const { noSpeak } = useLearnPrefs();
   const sound = useSoundToggle();
   const [ci, setCi] = useState(() => randomIndex(D.chal.length));
-  const [cm, setCm] = useState<'voice' | 'write'>(noSpeak ? 'write' : 'voice');
+  const [cmPick, setCm] = useState<'voice' | 'write'>(() => startMode(noSpeak));
   const [started, setStarted] = useState(false);
   const [over, setOver] = useState(false);
   const [graded, setGraded] = useState<Graded | null>(null);
@@ -46,9 +47,11 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
     textRef.current = text;
   }, [text]);
   const [sit, model] = D.chal[ci];
-  const voice = cm === 'voice';
   const run = started && !over && !graded;
   const speech = useSpeech({ onText: (t) => setText(t) });
+  // 마이크를 쓸 수 없으면(권한 거절 · 기기에 없음) 처음부터 쓰기로 — 말하기 탭에 멈춰 있지 않게
+  const cm = cmPick === 'voice' && (speech.problem === 'denied' || speech.problem === 'unavailable') ? 'write' : cmPick;
+  const voice = cm === 'voice';
 
   const grade = (timeUp: boolean, raw = text) => {
     const ans = raw.trim();
@@ -112,15 +115,16 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
     <FeedbackBand
       kind={nUsed ? 'good' : 'bad'}
       en={graded.timeUp && !nUsed ? "Time's up!" : nUsed ? (nUsed >= 2 ? 'Great job!' : 'Nice try!') : 'Not quite!'}
-      ko={nUsed ? `오늘의 패턴 ${nUsed}개를 넣었어요` : '오늘의 패턴을 하나 넣어 다시 해 봐요'}>
+      ko={nUsed ? BAND_KO.good : BAND_KO.bad}>
       <View style={styles.row}>
-        <GhostButton label="다시 하기" onPress={() => reset()} style={styles.flex} />
+        <GhostButton label="한 번 더" onPress={() => reset()} style={styles.flex} />
         <GhostButton label="다른 상황" onPress={nextSit} style={styles.flex} />
       </View>
-      <YellowButton label={noSpeak ? '완료' : '모범 답 따라 말하고 완료'} onPress={() => (noSpeak ? onFinish() : onShadow(model, sit))} />
+      <YellowButton label={noSpeak ? '완료하기' : '모범 답 따라 말하고 완료'} onPress={() => (noSpeak ? onFinish() : onShadow(model, sit))} />
     </FeedbackBand>
   ) : (
     <>
+      {/* 힌트 버튼은 아래 조작 묶음 맨 위 오른쪽 (AI 대화 · 고르기와 같은 자리) — 누르면 위에 힌트 칸이 열려요 */}
       <View style={styles.hrow}>
         <BulbButton
           on={hint}
@@ -139,29 +143,44 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
         onChange={(m) => {
           speech.stop();
           setCm(m);
+          rememberMode(m);
         }}
       />
       {voice && speech.problem && run ? (
         <SpeechProblemLine problem={speech.problem} style={styles.problem} color={Colors.inkSub} />
       ) : null}
+      {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 · 순서: 탭 → 입력칸 → 마이크 → 버튼 */}
+      <GrowInput
+        value={text}
+        onChangeText={setText}
+        multiline
+        editable={run && !voice}
+        placeholder={!started ? `시작을 누르고 영어로 ${voice ? '말해' : '적어'} 보세요` : voice ? (speech.listening ? '듣고 있어요…' : '마이크를 누르고 말하면 여기에 적혀요') : '영어로 적어 보세요'}
+        placeholderTextColor="#9A93A6"
+        style={StyleSheet.flatten([styles.ta, !run && styles.taOff, run && !voice && styles.taOn])}
+        accessibilityLabel="내 답"
+      />
       {run && voice && (
         <MicButton
           listening={speech.listening}
           label="눌러서 말하기"
           disabled={!speech.available}
           onPress={() => {
-            if (speech.listening) speech.stop();
-            else {
+            // 다 말하면 마이크를 한 번 더 눌러 멈춰요 → 말한 게 있으면 바로 채점 ('다 말했어요' 버튼 없이)
+            if (speech.listening) {
+              speech.stop();
+              setTimeout(() => {
+                if (textRef.current.trim()) gradeRef.current(false, textRef.current);
+              }, 350);
+            } else {
               stopSay();
               void speech.start(D.patterns.map((p) => p.short));
             }
           }}
         />
       )}
-      <View style={styles.row}>
-        {!started || over ? <YellowButton label={over ? '다시 하기' : '시작'} onPress={start} style={styles.flex2} /> : <YellowButton label={voice ? '다 말했어요' : '다 적었어요'} onPress={() => grade(false)} style={styles.flex2} />}
-        <GhostButton label="다른 상황" onPress={nextSit} style={styles.flex} />
-      </View>
+      {/* 말하기는 마이크가 끝내기 버튼 (다시 누르면 채점) · 쓰기만 [다 적었어요] · '다른 상황'은 위 상황 카드 안 */}
+      {!started || over ? <YellowButton label={over ? '한 번 더' : '시작'} onPress={start} /> : !voice ? <YellowButton label="다 적었어요" onPress={() => grade(false)} /> : null}
     </>
   );
 
@@ -172,24 +191,33 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
         {/* 시계는 맨 위 (모든 시간 제한 화면 같은 자리) */}
         <TimeBar left={left} total={CH_SEC} label={voice ? '말하는 시간' : '쓰는 시간'} />
         <View style={styles.sit}>
-          <PText style={styles.sitK}>
-            상황 카드 {ci + 1}/{D.chal.length}
-          </PText>
+          {/* 상황 번호 + 바꾸기를 한 알약으로: 누르면 다음 상황 (보라 동그라미 새로고침) */}
+          <View style={styles.sitTop}>
+            <Pressable onPress={nextSit} disabled={!!graded} accessibilityRole="button" accessibilityLabel={`상황 카드 ${ci + 1}/${D.chal.length}, 눌러서 다른 상황으로 바꾸기`} style={styles.other} hitSlop={8}>
+              <PText style={styles.otherT}>
+                상황 {ci + 1}/{D.chal.length}
+              </PText>
+              {!graded ? (
+                <View style={styles.otherIc}>
+                  <RefreshIcon size={14} color={Colors.white} />
+                </View>
+              ) : null}
+            </Pressable>
+          </View>
           <PText style={styles.sitB}>{sit}</PText>
           <PText style={styles.sitS}>
             오늘의 패턴을 하나 이상 넣어 {CH_SEC}초 동안 {voice ? '말해' : '적어'} 보세요.
           </PText>
         </View>
-        <GrowInput
-          value={text}
-          onChangeText={setText}
-          multiline
-          editable={run && !voice}
-          placeholder={!started ? `시작을 누르고 영어로 ${voice ? '말해' : '적어'} 보세요` : voice ? '마이크를 누르고 말하면 여기에 적혀요' : '영어로 적어 보세요'}
-          placeholderTextColor="#9A93A6"
-          style={StyleSheet.flatten([styles.ta, !run && styles.taOff, run && !voice && styles.taOn])}
-          accessibilityLabel="내 답"
-        />
+        {graded && text.trim() ? (
+          // 채점 뒤: 내가 쓴(말한) 답을 위 카드로 (입력칸은 아래에서 빠져요)
+          <View style={styles.mine}>
+            <PText style={styles.mineK} color={Colors.inkSub}>
+              내 답
+            </PText>
+            <PText style={styles.mineT}>{text.trim()}</PText>
+          </View>
+        ) : null}
         {over && !graded && (
           <View style={styles.over}>
             <PText style={styles.overB} color="#B4233A">
@@ -238,16 +266,34 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
                 {nUsed >= 2 ? '패턴을 자연스럽게 섞었어요!' : nUsed === 1 ? '좋아요. 다음엔 패턴 하나를 더 넣어 봐요.' : '아래 모범 답처럼 오늘의 패턴을 넣어 다시 해 봐요.'} · 단어 {graded.words}개 · {graded.sec}초
               </PText>
             </View>
+            {/* 모범 답: 보라 머리띠 + 오늘의 패턴은 노란 형광펜 · 듣기는 둥근 하늘색 버튼 */}
             <View style={styles.model}>
               <View style={styles.modelH}>
-                <PText style={styles.modelN}>모범 답</PText>
+                <PText style={styles.modelN} color={Colors.white}>
+                  모범 답
+                </PText>
                 {!sound.soundOff && (
                   <Pressable onPress={() => say(model)} accessibilityRole="button" accessibilityLabel="모범 답 듣기" style={styles.ib} hitSlop={4}>
                     <SpeakerIcon size={17} />
                   </Pressable>
                 )}
               </View>
-              <PText style={styles.modelT}>{model}</PText>
+              <View style={styles.modelB}>
+                <PText style={styles.modelT}>
+                  {markPatterns(model, D.patterns.map((p) => p.short)).map((part, k) =>
+                    part.hit ? (
+                      <PText key={k} style={styles.modelHit}>
+                        {part.t}
+                      </PText>
+                    ) : (
+                      part.t
+                    ),
+                  )}
+                </PText>
+                <PText style={styles.modelS} color={Colors.inkSub}>
+                  노란 부분이 오늘의 패턴이에요
+                </PText>
+              </View>
             </View>
           </>
         )}
@@ -277,10 +323,13 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
   hrow: { flexDirection: 'row', justifyContent: 'flex-end' },
   sit: { marginTop: 10, gap: 6, padding: 18, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.rosePink, boxShadow: '4px 4px 0 #1E1A2B' },
-  sitK: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15 },
+  sitTop: { flexDirection: 'row' },
+  other: { height: 32, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, paddingRight: 3, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.lavender },
+  otherT: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 16 },
+  otherIc: { width: 24, height: 24, borderRadius: 12, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center' },
   sitB: { fontFamily: Font.body900, fontSize: 19, lineHeight: 27, letterSpacing: -0.3 },
   sitS: { fontFamily: Font.body700, fontSize: 13, lineHeight: 18 },
-  ta: { ...ANSWER_FIELD },
+  ta: { ...ANSWER_FIELD, minHeight: 72, maxHeight: 140 },
   taOff: { opacity: 0.55 },
   taOn: { backgroundColor: Colors.white },
   over: { gap: 2, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 2, borderColor: '#C2416B', borderRadius: 22, backgroundColor: '#FFF1F3', alignItems: 'center' },
@@ -298,10 +347,28 @@ const styles = StyleSheet.create({
   usedOff: { borderColor: '#B9B2A3' },
   usedT: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
   qko: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
-  model: { gap: 8, padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: '4px 4px 0 #1E1A2B', marginTop: 2 },
-  modelH: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  modelN: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 15 },
-  ib: { width: 36, height: 36, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
-  modelT: { fontFamily: Font.body900, fontSize: 15.5, lineHeight: 22 },
+  model: { marginTop: 2, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: '4px 4px 0 #1E1A2B', overflow: 'hidden' },
+  modelH: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, paddingLeft: 16, paddingRight: 10, backgroundColor: Colors.purple, borderBottomWidth: 2, borderBottomColor: Colors.ink },
+  modelN: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
+  ib: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 4, backgroundColor: '#BFE4EC', alignItems: 'center', justifyContent: 'center' },
+  modelB: { gap: 8, paddingTop: 14, paddingBottom: 14, paddingHorizontal: 16 },
+  modelT: { fontFamily: Font.body800, fontSize: 17, lineHeight: 27, color: Colors.ink },
+  modelHit: { fontFamily: Font.body900, backgroundColor: Colors.yellow },
+  modelS: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
+  mine: { gap: 4, paddingVertical: 12, paddingHorizontal: 16, borderWidth: 1.5, borderColor: Colors.line, borderRadius: 18, backgroundColor: '#FBF8F1' },
+  mineK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
+  mineT: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, color: Colors.ink },
   problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
 });
+
+/** 모범 답에서 오늘의 패턴 부분 찾기 ("It doesn't / isn't" → It doesn't · isn't) — 형광펜 칠할 곳 */
+function markPatterns(text: string, shorts: string[]) {
+  const keys = [...new Set(shorts.flatMap((x) => x.split('/')).map((x) => x.replace(/\+.*$/, '').trim()).filter(Boolean))].sort((a, b) => b.length - a.length);
+  if (!keys.length) return [{ t: text, hit: false }];
+  const esc = (k: string) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]");
+  const re = new RegExp(`(${keys.map(esc).join('|')})`, 'gi');
+  return text
+    .split(re)
+    .filter(Boolean)
+    .map((t) => ({ t, hit: keys.some((k) => new RegExp(`^${esc(k)}$`, 'i').test(t)) }));
+}

@@ -6,8 +6,8 @@ import type { Lv3Unit, Lv4Unit, Unit34 } from '@/data/lessons34';
 import { saveExpression } from '@/state/expressions';
 
 import { answers, setAfter, setAns, setSide } from './store';
-import { escRe, gradeWords, MIN_SENT, phraseRe, sentences } from './text';
-import type { CheckRule, SayTask, Task34 } from './types';
+import { escRe, MIN_SENT, phraseRe, sentences } from './text';
+import type { BuildTask34, CheckRule, SayTask, Task34 } from './types';
 
 export type CornerEnv = {
   /** 회차 열쇠 (예: '4:101') — 내 입장 · FINAL 을 묶어요 */
@@ -86,7 +86,7 @@ const warm = (D: Lv3Unit): Corner => ({
       ans: W.indexOf(w),
       sayAns: ex,
       noCards: true,
-      mark: [ex, ''],
+      mark: [ex, `${w} · ${m}`],
       explain: `${w} · ${m}`,
     }));
     return [...meaning, ...blanks];
@@ -143,7 +143,7 @@ const ttalk = (D: Lv3Unit): Corner => {
         minWords: 15,
         need: 0,
         model: followModel,
-        prompt: `내 경험으로 ${MIN_SENT}문장 이상 말해요`,
+        prompt: '내 경험으로 말해요',
         use: exprsToTry(T.expr, T.follow[0], followModel),
       },
       ...T.check.map(([en, ko, model, wrong = []], i): Task34 => ({
@@ -213,6 +213,9 @@ const free = (D: Lv4Unit, env: CornerEnv): Corner => ({
           limit: 60,
           prompt: '답 → 이유 → 예시 → 사회적 관점(people · society)까지 가 봐요',
           split: { keys: ['choice', 'reason', 'example', 'society'] },
+          model: D.free[qi].model,
+          modelKo: D.free[qi].modelKo,
+          modelLabel: '이렇게 말할 수도 있어요',
           save: (v) => {
             const a = [...(answers().ans[env.key] ?? [])];
             a[qi] = v;
@@ -240,10 +243,12 @@ const key = (D: Lv4Unit): Corner => {
         }),
       ),
       ...K.map(
-        ([w, m, ex], i): SayTask => ({
+        ([w, m, ex, ask], i): SayTask => ({
           type: 'say',
           kick: `KEY EXPRESSIONS · ② 즉석 문장 ${i + 1}/${K.length}`,
           head: { k: 'KEY EXPRESSION · 10초', p: w, m, hl: true },
+          ask,
+          prompt: `${w}를 넣어 한 문장으로 답해요`,
           limit: 10,
           combo: true,
           checks: [[`${w} 넣었어요`, phraseRe(w)]],
@@ -274,7 +279,7 @@ const side = (D: Lv4Unit, env: CornerEnv): Corner => {
       ph: 'I believe ___ because ___. For example, ___.',
       save: (v) => setSide(env.uk, { side: k, text: v }),
     },
-    { type: 'explain', kick: '내 입장 · 상대가 물을 질문', k: `ASK SIDE ${k}`, title: '상대편이 나에게 물을 질문', ex: (k === 'A' ? deb.askA : deb.askB).map((q): [string] => [q]), note: '답을 미리 생각해 두면 FOLLOW-UP 시간에 당황하지 않아요', go: '준비 끝' },
+    // '상대편이 나에게 물을 질문' 화면은 뺐어요 (사용자 결정 2026-12-01 · 보기만 하는 화면이라 할 일이 없어요)
   ];
   return {
     kick: '내 입장 정하기',
@@ -439,21 +444,17 @@ const followUp = (D: Lv4Unit, env: CornerEnv): Corner => ({
 /** 복습 SAY IT BETTER: 평소 표현 듣고 10초 안에 업그레이드 (5개 연속 콤보) — 5초는 문장을 다시 읽을 시간밖에 안 돼서 10초 */
 const better = (D: Lv4Unit): Corner => ({
   kick: 'SAY IT BETTER 즉시 변환',
+  // 더 좋은 문장을 단어 카드로 골라 맞춰요 (사용자 결정 2026-12-01 · Lv.0~2 단어 카드와 같은 카드)
   build: () =>
     D.better.map(
-      ([plain, up], i, B): SayTask => ({
-        type: 'say',
+      ([plain, up], i, B): BuildTask34 => ({
+        type: 'build',
         kick: `SAY IT BETTER · ${i + 1}/${B.length}`,
-        startIn: 10,
-        combo: true,
-        listen: plain,
+        head: { k: 'SAY IT BETTER', p: 'SAY IT BETTER!', m: '단어 카드를 골라 업그레이드 문장을 만들어요' },
         card: { kind: 'plain', label: '평소 표현', en: plain },
-        prompt: '10초 안에 업그레이드 표현으로 바꿔 말해요 · 5개 연속 도전',
-        exact: true,
-        checks: [['업그레이드 표현', (v) => gradeWords(v, up).score >= 0.6]],
-        model: up,
-        modelLabel: 'SAY IT BETTER',
-        alt: { type: 'pick', label: '업그레이드 표현은?', q: { en: plain }, opts: [up, plain, B[(i + 2) % B.length][1]], ans: 0, combo: true },
+        en: up,
+        pool: [...plain.split(/\s+/), ...B[(i + 1) % B.length][1].split(/\s+/)],
+        combo: true,
       }),
     ),
 });
@@ -465,29 +466,44 @@ const swap = (D: Lv4Unit, env: CornerEnv): Corner => ({
     const deb = D.debate;
     const my = sideOf(env)?.side || 'A';
     const op = other(my);
-    return [
-      {
-        type: 'say',
-        kick: `편 바꾸기 · 이번엔 SIDE ${op} · 1분`,
-        head: { k: `원래 SIDE ${my} → 이번엔 SIDE ${op}`, p: deb[op].t, m: '반대편으로 1분 발언 · 생각의 폭 넓히기' },
-        card: { kind: 'bg', text: deb[op].arg },
-        prep: 15,
-        limit: 60,
-        need: 3,
-        checks: DEB_CHECKS,
-        ph: 'Even though I disagree, I believe ___ because ___.',
-        alt: { type: 'pick', label: `SIDE ${op}의 근거로 알맞은 것은?`, opts: [deb[op].arg.split(/(?<=[.!?])\s+/)[0], deb[my].arg.split(/(?<=[.!?])\s+/)[0]], ans: 0 },
-      },
-    ];
+    // 본학습에서 이미 모범 발언을 봤으니, 반대편 모범 발언을 문장마다 단어 카드로 맞춰요 (사용자 결정 2026-12-01)
+    const lines = deb[op].arg.split(/(?<=[.!?])\s+/).filter(Boolean);
+    const pool = deb[my].arg.split(/\s+/);
+    return lines.map(
+      (en, i): BuildTask34 => ({
+        type: 'build',
+        kick: `편 바꾸기 · 이번엔 SIDE ${op} · ${i + 1}/${lines.length}`,
+        head: { k: `원래 SIDE ${my} → 이번엔 SIDE ${op}`, p: deb[op].t, m: '반대편 모범 발언을 단어 카드로 맞춰요' },
+        en,
+        pool,
+      }),
+    );
   },
 });
 
 /** 복습 FINAL POSITION: 처음 ↔ 지금 입장 1분 → 보너스 즉흥 룰렛 (처음 보는 토픽 15초 + 1분) */
+/** 즉흥 룰렛 토픽 · model: AI 모범 답 (답 → 이유 → 예시 · 사회적 관점) */
 const ROULETTE = [
-  { en: 'Should homework be banned?', ko: '숙제를 없애야 할까요?' },
-  { en: 'Is social media doing more harm than good?', ko: 'SNS는 득보다 실이 클까요?' },
-  { en: 'Should tipping be required everywhere?', ko: '팁을 어디서나 의무로 해야 할까요?' },
-  { en: 'Would you rather live 100 years ago or 100 years from now?', ko: '100년 전과 100년 후, 어디서 살래요?' },
+  {
+    en: 'Should homework be banned?',
+    ko: '숙제를 없애야 할까요?',
+    model: 'I don’t think homework should be banned, but it should be shorter. Practice at home helps students remember what they learned in class. For example, ten minutes of math every night works better than two hours on the weekend. If schools cut busywork, kids would still have time to rest and play.',
+  },
+  {
+    en: 'Is social media doing more harm than good?',
+    ko: 'SNS는 득보다 실이 클까요?',
+    model: 'I believe social media does a bit more harm than good, mainly because of how we use it. It keeps us comparing our lives with perfect pictures. For example, I often feel worse after scrolling for an hour before bed. If platforms limited endless feeds, people could enjoy the good parts without losing sleep.',
+  },
+  {
+    en: 'Should tipping be required everywhere?',
+    ko: '팁을 어디서나 의무로 해야 할까요?',
+    model: 'I don’t think tipping should be required everywhere. Workers deserve a fair wage that doesn’t depend on a customer’s mood. For example, in Korea the price on the menu is the price you pay, and service is still friendly. A clear, fair wage is better for both workers and customers.',
+  },
+  {
+    en: 'Would you rather live 100 years ago or 100 years from now?',
+    ko: '100년 전과 100년 후, 어디서 살래요?',
+    model: 'I would rather live 100 years from now, because medicine and technology will probably be much better. Many illnesses that are serious today might be easy to treat. For example, my grandmother’s knee surgery took months to recover from, but it could take days in the future. Society will still have problems, but I’m curious to see how people solve them.',
+  },
 ];
 const finalPos = (D: Lv4Unit, env: CornerEnv): Corner => ({
   kick: 'FINAL POSITION',

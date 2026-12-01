@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { BODY_GAP, BODY_TOP } from '@/components/lesson/lesson-ui';
 import { createContext, useContext, type ReactNode, type RefObject } from 'react';
-import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
@@ -22,7 +22,7 @@ export type TaskApi = {
   /** 결과 기록 — 문제마다 마지막 결과가 최종 점수. once: 이미 기록했으면 그대로 */
   mark: (ok: boolean, once?: boolean) => void;
   next: () => void;
-  /** 이 문제를 처음부터 다시 (짝 맞추기 '한 번 더' · 순서 '다시 도전하기') */
+  /** 이 문제를 처음부터 다시 (짝 맞추기 '한 번 더' · 순서 '한 번 더') */
   again: () => void;
   /** 다음 자리에 문제 끼워 넣기 (역할 고르기 → 내 대사들) */
   insertAfter: (tasks: Task[]) => void;
@@ -47,8 +47,9 @@ export function useTask() {
 export function TaskLayout({ children, foot, scrollRef, onScrollY }: { children: ReactNode; foot?: ReactNode; scrollRef?: RefObject<ScrollViewInstance | null>; onScrollY?: (y: number) => void }) {
   const insets = useSafeAreaInsets();
   const { setFootH } = useTask();
+  // 키보드가 올라오면 아래 조작 묶음(쓰기 칸 · 버튼)과 화면 전체가 같이 올라가요
   return (
-    <View style={styles.flex}>
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.flex}>
         <ScrollView
           ref={scrollRef}
@@ -65,7 +66,7 @@ export function TaskLayout({ children, foot, scrollRef, onScrollY }: { children:
       <View style={StyleSheet.flatten([styles.foot, { paddingBottom: 16 + insets.bottom }])} onLayout={(e) => setFootH(e.nativeEvent.layout.height)}>
         {foot}
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

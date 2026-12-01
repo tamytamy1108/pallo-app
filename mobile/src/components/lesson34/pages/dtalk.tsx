@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { rememberMode, startMode } from "@/state/answer-mode";
 import Animated, { css, useReducedMotion } from "react-native-reanimated";
 import { useEffect, useState } from "react";
 import {
@@ -41,7 +42,8 @@ import {
   SUB,
   sayEn,
 } from "../ui";
-import { PCard, PFoot, Stats } from "./common";
+import { BetterBox, ModelCard } from "../parts";
+import { Intro, PCard, PFoot, Stats } from "./common";
 import type { PageApi } from "./study-shell";
 import { stopSpeaking } from '@/lib/tts';
 
@@ -193,7 +195,7 @@ export function DailyTalk({
   const [all, setAll] = useState(false);
   const [extra, setExtra] = useState(false);
   const [done, setDone] = useState(false);
-  const [cm, setCm] = useState<Mode>(noSpeak ? "write" : "voice");
+  const [cm, setCm] = useState<Mode>(() => startMode(noSpeak));
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   // 위 막대: DAILY TOPIC 질문 6개 중 몇 번째 (질문 고르는 동안은 0)
@@ -262,6 +264,7 @@ export function DailyTalk({
           showsVerticalScrollIndicator={false}
         >
           {noPre}
+          <Intro text="말하고 싶은 질문 3개에 별표해요" />
           {Q.map((q, i) => {
             const on = sel.includes(i);
             return (
@@ -290,16 +293,18 @@ export function DailyTalk({
         </ScrollView>
         <PFoot>
           {/* 질문 미리 보기와 같은 버튼: 별표 0/3 → 3개 고르면 시작 */}
-          <GoBtn
-            label={sel.length === 3 ? "별표 3개로 시작" : `별표 ${sel.length}/3`}
-            disabled={sel.length !== 3}
-            onPress={() =>
-              begin([
-                ...sel,
-                ...Q.map((_, i) => i).filter((i) => !sel.includes(i)),
-              ])
-            }
-          />
+          <FootRow>
+            <GoBtn
+              label={sel.length === 3 ? "별표 3개로 시작" : `별표 ${sel.length}/3`}
+              disabled={sel.length !== 3}
+              onPress={() =>
+                begin([
+                  ...sel,
+                  ...Q.map((_, i) => i).filter((i) => !sel.includes(i)),
+                ])
+              }
+            />
+          </FootRow>
         </PFoot>
       </>
     );
@@ -317,7 +322,12 @@ export function DailyTalk({
     const mine = log.filter((m) => m.me);
     const qa = Q.map((qq, i) => ({ qq, i, raw: (ans[i] ?? []).join(" "), fixed: (fxAns[i] ?? []).join(" ") }))
       .filter((x) => x.raw)
-      .map((x) => ({ ...x, model: modelOf(x.qq, x.fixed || x.raw, D) }));
+      .map((x) => ({
+        ...x,
+        model: modelOf(x.qq, x.fixed || x.raw, D),
+        // 이 질문 답에서 고친 갈래 (줄임말 · 문법 …)
+        why: [...new Set(fixes.filter(([v]) => (ans[x.i] ?? []).includes(v)).flatMap(([, , w]) => w.split(" / ")).filter(Boolean))],
+      }));
     // 키워드는 내가 실제로 쓴 답에서만 세요 (AI 가 칭찬한 말이 아니라)
     const saidAll = nrm(qa.map((x) => x.raw).join(" "));
     const usedW = D.keywords.filter(([w]) => keywordRe(w).test(saidAll)).map(([w]) => w);
@@ -382,36 +392,30 @@ export function DailyTalk({
                   {x.qq.ko}
                 </PText>
               </View>
-              <PText style={st.qaMine} color={SUB}>
-                {x.raw}
-              </PText>
-              {x.fixed && x.fixed !== x.raw ? (
-                <View style={st.qaFix}>
-                  <PText style={st.qaFixK} color="#2F6B2A">
-                    AI 교정
-                  </PText>
-                  <PText style={st.qaFixB}>{x.fixed}</PText>
-                </View>
-              ) : null}
+              {/* 내 답: Lv.0–2 와 같은 베이지 '내 답' 칸 */}
+              <View style={st.mine}>
+                <PText style={st.mineK} color={SUB}>
+                  내 답
+                </PText>
+                <PText style={st.mineT}>{x.raw}</PText>
+              </View>
+              {x.fixed && x.fixed !== x.raw ? <BetterBox r={{ kind: "better", better: x.fixed, why: x.why }} soundOff={api.soundOff} /> : null}
               {x.model ? (
-                <View style={st.qaUp}>
-                  <PText style={st.qaFixK} color={Colors.purple}>
-                    이렇게 답해 봐요
-                  </PText>
-                  {x.model.text ? <PText style={st.qaFixB}>{x.model.text}</PText> : null}
-                  {x.model.kw ? (
-                    <PText style={st.qaUpKw} color={SUB}>
-                      {`‘${x.model.kw[0]}’ 넣어서 한 문장 더 · `}
-                      <PText style={st.qaUpKwB}>{x.model.kw[1]}</PText>
-                    </PText>
-                  ) : null}
-                </View>
+                <ModelCard
+                  label="이렇게 답해 봐요"
+                  en={[x.model.text, x.model.kw?.[1]].filter(Boolean).join(" ")}
+                  ko={x.model.kw ? `‘${x.model.kw[0]}’ 넣어서 한 문장 더` : undefined}
+                  soundOff={api.soundOff}
+                  source={`${ctx.source} · AI 대화`}
+                />
               ) : null}
             </PCard>
           ))}
         </ScrollView>
         <PFoot>
-          <GoBtn label="대화 완료" onPress={() => api.finish()} />
+          <FootRow>
+            <GoBtn label="대화 마치기" onPress={() => api.finish()} />
+          </FootRow>
         </PFoot>
       </>
     );
@@ -634,6 +638,14 @@ export function DailyTalk({
         }
       />
       <PFoot keyboard>
+        {/* 대화 마치기 · 안내는 위에 — 보내기 · 마이크가 늘 맨 아래에 있게 (키보드가 떠 있을 땐 입력 줄만 남겨요) */}
+        {kbH > 0 ? null : answered >= 3 ? (
+          <SkipBtn label="대화 마치기" onPress={finishTalk} />
+        ) : (
+          <PText style={st.endT} color={SUB}>
+            질문 3개 답하면 마칠 수 있어요 · {answered}/3
+          </PText>
+        )}
         <ModeTabs<Mode>
           list={[
             ["voice", "말하기"],
@@ -645,6 +657,7 @@ export function DailyTalk({
             // 말하기로 바꾸면 떠 있던 키보드도 내려요
             if (k === "voice") Keyboard.dismiss();
             setCm(k);
+            rememberMode(k);
           }}
         />
         {/* 다른 학습 화면(말하기 · 쓰기 단계)과 같은 아래 칸:
@@ -652,11 +665,16 @@ export function DailyTalk({
             쓰기 = 입력칸 + 넓은 노랑 보내기 */}
         {cm === "voice" ? (
           <>
-            {speech.listening || draft ? (
-              <PText style={st.said} color={draft ? Colors.ink : SUB}>
-                {draft || "듣고 있어요…"}
-              </PText>
-            ) : null}
+            {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 */}
+            <GrowInput
+              value={draft}
+              editable={false}
+              multiline
+              placeholder={speech.listening ? "듣고 있어요…" : "마이크를 누르고 말하면 여기에 적혀요"}
+              placeholderTextColor="#B9B2A3"
+              style={st.ta}
+              accessibilityLabel="내 답"
+            />
             {draft && !speech.listening ? (
               <FootRow>
                 <SkipBtn label="다시 말하기" onPress={() => { setDraft(""); void speech.start(D.keywords.map((k) => k[0])); }} />
@@ -691,14 +709,6 @@ export function DailyTalk({
             </FootRow>
           </>
         )}
-        {/* 키보드가 떠 있을 땐 입력 줄만 남겨요 (자리가 좁아요) */}
-        {kbH > 0 ? null : answered >= 3 ? (
-          <SkipBtn label="대화 마치기" onPress={finishTalk} />
-        ) : (
-          <PText style={st.endT} color={SUB}>
-            질문 3개 답하면 마칠 수 있어요 · {answered}/3
-          </PText>
-        )}
       </PFoot>
     </>
   );
@@ -708,8 +718,8 @@ const Gap = () => <View style={st.gap} />;
 const st = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   flex2: { flex: 2 },
-  // 뒤집은 목록이라 flex-end 가 화면 위쪽: 말이 적을 때도 위에서부터 쌓여요 (시계 바로 아래)
-  body: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
+  // 질문 고르기 · 준비 화면: 위에서부터 (아래로 붙이면 첫 칸이 너무 내려가요)
+  body: { flexGrow: 1, paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
   intro: {
     fontFamily: Font.body700,
     fontSize: 13.5,
@@ -766,7 +776,8 @@ const st = StyleSheet.create({
   anyT: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
   stickyWrap: { backgroundColor: Colors.cream },
   pinned: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4, gap: 10 },
-  chatBody: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 10 },
+  // 뒤집은 목록: flex-end 가 화면 위쪽 — 말이 적을 때도 맨 위에서부터 쌓여요
+  chatBody: { flexGrow: 1, justifyContent: "flex-end", paddingHorizontal: 20, paddingTop: 20, paddingBottom: 10 },
   gap: { height: 10 },
   qc: { paddingVertical: 14, paddingHorizontal: 16, gap: 6, borderRadius: 22 },
   hd: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -799,15 +810,12 @@ const st = StyleSheet.create({
   fbP: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 20 },
   qaH: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, marginTop: 6 },
   qa: { padding: 14, gap: 8, boxShadow: "none" },
+  // 내 답 칸 (Lv.0–2 와 같은 베이지)
+  mine: { borderWidth: 1.5, borderColor: Colors.line, backgroundColor: "#FBF8F1", borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, gap: 4 },
+  mineK: { fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16 },
+  mineT: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22 },
   qaHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   qaKo: { flex: 1, fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17.5 },
-  qaMine: { fontFamily: Font.body700, fontSize: 14.5, lineHeight: 21.75 },
-  qaFix: { paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, backgroundColor: "#EAF6E7", gap: 2 },
-  qaFixK: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16 },
-  qaFixB: { fontFamily: Font.body800, fontSize: 14.5, lineHeight: 21.75 },
-  qaUp: { paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, backgroundColor: "#F1ECFB", gap: 2 },
-  qaUpKw: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17, marginTop: 2 },
-  qaUpKwB: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17, color: Colors.ink },
   kw: { paddingTop: 4 },
   kwRow: { flexDirection: "row", alignItems: "baseline", gap: 6 },
   kwB: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19 },
@@ -893,7 +901,7 @@ const st = StyleSheet.create({
     justifyContent: "center",
   },
   moreT: { fontFamily: Font.display, fontSize: 11, lineHeight: 15 },
-  ta: { ...ANSWER_FIELD, maxHeight: 160 },
+  ta: { ...ANSWER_FIELD, minHeight: 72, maxHeight: 140 },
   // 받아 적은 말 (말하기 단계의 .said 와 같아요)
   said: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, textAlign: "center", paddingHorizontal: 8 },
   endT: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, textAlign: "center" },

@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { BODY_TOP } from '@/components/lesson/lesson-ui';
+import { BODY_GAP, BODY_TOP } from '@/components/lesson/lesson-ui';
 import type { ReactNode, RefObject } from 'react';
-import { ScrollView, StyleSheet, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
@@ -26,8 +26,9 @@ export function StudyLayout({
   bodyStyle?: StyleProp<ViewStyle>;
 }) {
   const insets = useSafeAreaInsets();
+  // 키보드가 올라오면 아래 조작 묶음(쓰기 칸 · 버튼)과 화면 전체가 같이 올라가요
   return (
-    <View style={styles.flex}>
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.flex}>
         <ScrollView automaticallyAdjustKeyboardInsets
           ref={scrollRef}
@@ -45,13 +46,13 @@ export function StudyLayout({
           {foot}
         </View>
       ) : null}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 20, gap: BODY_GAP },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 18 },
-  foot: { paddingHorizontal: 16, paddingTop: 12, gap: 8, backgroundColor: Colors.cream },
+  foot: { paddingHorizontal: 20, paddingTop: 10, gap: 10, backgroundColor: Colors.cream },
 });

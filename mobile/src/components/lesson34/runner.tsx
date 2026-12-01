@@ -18,6 +18,7 @@ import { stopSpeaking } from '@/lib/tts';
 import { MatchBlock } from './blocks/match';
 import { BlindBlock, ChooseBlock, DuoBlock, ExplainBlock, ReadBlock, ScoreBlock } from './blocks/misc';
 import { ExprsBlock } from './blocks/exprs';
+import { BuildBlock } from './blocks/build';
 import { FillBlock } from './blocks/fill';
 import { PickBlock } from './blocks/pick';
 import { SayBlock } from './blocks/say';
@@ -131,11 +132,12 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
       setKick: setKickOver,
       again: () => setNonce((n) => n + 1),
       source: ctx.source,
+      lv: ctx.lv,
       bestKey: key,
     }),
     // next 는 i · tasks 가 바뀌면 새로 만들어져요
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [soundOff, noSpeak, last, combo, i, tasks, ctx.source, key],
+    [soundOff, noSpeak, last, combo, i, tasks, ctx.source, ctx.lv, key],
   );
 
   // X → '정말 그만할까요?' → 그만하면 슬픈 소리 + 멈춘 곳 저장
@@ -223,6 +225,8 @@ function Block({ task }: { task: Task34 }) {
       return <ExprsBlock task={task} />;
     case 'fill':
       return <FillBlock task={task} />;
+    case 'build':
+      return <BuildBlock task={task} />;
   }
 }
 

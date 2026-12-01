@@ -297,8 +297,9 @@ export function StudyMap() {
       if (M.stageOf(i) <= si && markDone(stepKey(LV, lesson, s.id))) skipped.add(s.id);
     });
     setSkipStage(null);
-    const allNow = M.steps.every((s) => isDone(stepKey(LV, lesson, s.id)));
     const stage = STAGES[si];
+    // 회차(과) 완료 축하는 복습까지 끝냈을 때만 (사용자 결정 2026-12-01)
+    const allNow = M.steps.every((s) => isDone(stepKey(LV, lesson, s.id))) && stage.key === 'post';
     const where = buildWhere(M.steps, (id) => isDone(stepKey(LV, lesson, id)), '', undefined, (id) => skipped.has(id));
     setCele({
       correct: 0,

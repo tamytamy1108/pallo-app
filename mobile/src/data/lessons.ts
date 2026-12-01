@@ -13,7 +13,8 @@ export type PatternDef = { id: string; p: string; short: string; m: string; re: 
 /** 대화문 한 줄: [인물, 영어, 뜻, 패턴 부분] */
 export type DialogueLine = [string, string, string, string?];
 /** Word · Speaking Bank 한 줄: [예문, 표현, 뜻 빈칸 문장, 빈칸 답] */
-export type BankRow = [string, string, string, string];
+/** [영어 문장, 단어, 빈칸 한국어 문장, 빈칸 답, 짝 맞추기 뜻?] — 빈칸 답에 조사 · 활용이 붙어 단어 뜻과 다르면(뜨거운 물이) 다섯째에 단어 그대로의 뜻(뜨거운 물)을 둬요 */
+export type BankRow = [string, string, string, string, string?];
 /** 상황 활동 응대 대화 한 마디: [손님 영어, 손님 뜻, 내 답, 내 답 뜻] */
 export type WcLine = [string, string, string, string];
 
@@ -89,12 +90,9 @@ export type AnyStepDef = { id: string; stage: Stage; t: string; d: string; xp: n
 
 /** 다음에 할 단계: 같은 구역에서 안 한 단계 → 다음 구역 (프로토타입 finishStep 의 nxt). defs = 그 레벨의 단계 목록 */
 export function nextStepAfter<S extends AnyStepDef>(cur: S, isDone: (id: S['id']) => boolean, defs: readonly S[]) {
-  const order: Stage[] = ['pre', 'main', 'post'];
-  for (const st of order.slice(order.indexOf(cur.stage))) {
-    const n = defs.find((s) => s.stage === st && s.id !== cur.id && !isDone(s.id));
-    if (n) return n;
-  }
-  return null;
+  // [이어서 하기]는 바로 다음 안 한 단계 (앞에 건너뛴 단계로 되돌아가지 않아요) — 뒤에 남은 게 없을 때만 앞에서 찾아요
+  const at = defs.findIndex((s) => s.id === cur.id);
+  return defs.slice(at + 1).find((s) => !isDone(s.id)) ?? defs.find((s) => s.id !== cur.id && !isDone(s.id)) ?? null;
 }
 
 /* ───────────── 레슨 진행기 문제 (프로토타입 TKV.*) ───────────── */
@@ -111,6 +109,8 @@ export type ShadowTask = {
   focus?: RegExp | null;
   /** 앞사람 대사 (대화문 역할 연기) */
   ctx?: { who: string; en: string; ko: string } | null;
+  /** My Story 따라 읽기: 내가 쓴 문장이라 뜻이 없어요 — 말하기에선 문장을 보여 주고, 단어 카드에선 답이 보이지 않게 몇 번째 문장인지만 */
+  own?: { no: number; total: number };
   /** 내 역할 (대화문 역할 연기) — 노랑 말풍선에 뜻, 오른쪽에 내 인물 얼굴 */
   me?: string;
   /** My Story 따라 읽기: 한 문장씩 · 맞춘 문장만 글자로, 남은 문장은 회색 점선 */
@@ -218,27 +218,18 @@ export function roleLineTasks(t: RoleTask, me: string): ShadowTask[] {
 }
 
 /** Word · Speaking Bank: 짝 맞추기 타임어택 (프로토타입 runBank) */
-export const bankTasks = (D: LessonData): Task[] => [{ type: 'match', id: 'bank', pairs: D.bank.map((b) => [b[1], b[3]]), time: 30, kick: `${D.bankName} · 30초 타임어택` }];
+export const bankTasks = (D: LessonData): Task[] => [{ type: 'match', id: 'bank', pairs: D.bank.map((b) => [b[1], b[4] ?? b[3]]), time: 30, kick: `${D.bankName} · 30초 타임어택` }];
 
-/** My Story: 내 문단 문장 순서 맞추기 → 한 문장씩 따라 읽기 (프로토타입 runStory) */
+/**
+ * My Story: 내 문단 문장 순서 맞추기 (프로토타입 runStory).
+ * 한 문장씩 따라 읽기(단어 카드로 '내 이야기 N번째 문장' 맞추기)는 뺐어요 (사용자 결정 2026-12-01 · Lv.1 · 2).
+ */
 export function storyTasks(para: string): Task[] {
   const sents = para
     .split(/(?<=[.!?])\s+/)
     .map((x) => x.trim())
     .filter(Boolean);
-  // 따옴표로 끝나는 문장(… room.")까지 한 문장으로 끊어요
-  const split1 = (x: string) =>
-    x
-      .split(/(?<=[.!?]["”’]?)\s+(?=["“A-Z])/)
-      .map((y) => y.trim())
-      .filter(Boolean);
-  const groups = sents.map(split1);
-  const total = groups.reduce((n, g) => n + g.length, 0);
-  let no = 0;
-  const shadows: ShadowTask[] = groups.flatMap((ss, ci) =>
-    ss.map((en, si) => ({ type: 'shadow' as const, en, ko: `문장 ${++no}/${total}`, kick: 'My Story · ② 따라 읽기', para: ss.length > 1 ? { ss, k: si, all: sents[ci] } : null })),
-  );
-  return [{ type: 'order', what: '문장', lines: sents.map((en) => ({ who: '', en })), kick: 'My Story · ① 문장 순서 맞추기', after: '이제 한 문장씩 따라 읽어요' }, ...shadows];
+  return [{ type: 'order', what: '문장', lines: sents.map((en) => ({ who: '', en })), kick: 'My Story · 문장 순서 맞추기', after: '내 이야기를 완성했어요' }];
 }
 
 /** 챌린지 마무리: 모범 답 따라 말하기 (프로토타입 runShadowFinish) */
@@ -271,11 +262,11 @@ export function speakQuizTasks(items: { en: string; ko: string }[], n = 8): Shad
 
 /** 잘했을 때 반응 (프로토타입 REACT_BY[0].good) */
 export const GOOD_REACTIONS: [string, string][] = [
-  ['Nailed it!', '완벽하게 해냈어요!'],
-  ['Spot on!', '딱 맞았어요!'],
-  ['You got it!', '맞혔어요!'],
-  ['Way to go!', '잘했어요, 바로 그거예요!'],
-  ["That's exactly right!", '정확히 맞아요!'],
+  ['Nailed it!', '정답이에요'],
+  ['Spot on!', '정답이에요'],
+  ['You got it!', '정답이에요'],
+  ['Way to go!', '정답이에요'],
+  ["That's exactly right!", '정답이에요'],
 ];
 
 /** 틀렸을 때 보라 팔로 한마디 (프로토타입 REACT_BY[0].bad) */
@@ -288,9 +279,9 @@ export const BAD_REACTIONS: [string, string][] = [
 
 /** 일본어 문장(상황 맵 일본어 버전)일 때 */
 export const GOOD_REACTIONS_JA: [string, string][] = [
-  ['完璧！', '완벽하게 해냈어요!'],
-  ['その通り！', '딱 맞았어요!'],
-  ['よくできました！', '잘했어요, 바로 그거예요!'],
+  ['完璧！', '정답이에요'],
+  ['その通り！', '정답이에요'],
+  ['よくできました！', '정답이에요'],
 ];
 export const BAD_REACTIONS_JA: [string, string][] = [
   ['惜しい！', '아깝다, 거의 맞았어요!'],

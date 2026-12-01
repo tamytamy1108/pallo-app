@@ -1,4 +1,5 @@
 import { setAudioModeAsync } from 'expo-audio';
+import { preloadSceneHeroes } from '@/components/lesson/celebrate/kit';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router/js-stack';
 import * as SplashScreen from 'expo-splash-screen';
@@ -75,6 +76,7 @@ function RootNavigator() {
     void preloadMyAvatar(getMyAvatar(), 1500, Object.values(FLAT_MAPS).map((m) => m.img)).then(() => {
       if (alive) setArtReady(true);
       preloadAllAvatarArt();
+      void preloadSceneHeroes();
     });
     return () => {
       alive = false;

@@ -71,7 +71,7 @@ export type SayTask = {
   oneLine?: boolean;
   noWrite?: boolean;
   /** 즉흥 룰렛 토픽 */
-  roulette?: { en: string; ko: string }[];
+  roulette?: { en: string; ko: string; model?: string }[];
   /** 디베이트 라운드 (점수 계산에 들어가요) */
   deb?: boolean;
   /** 말하기가 어려워요: 쓰기로 바꾸기 어려운 문제는 고르기로 */
@@ -123,7 +123,9 @@ export type ReadTask = { type: 'read'; kick: string; en: string; ko: string; lab
 /** 써 둔 일기 빈칸 채우기 (JOURNAL): lines [문장(___ 하나), 정답, 뜻] · 단어 칩을 눌러 넣어요 · 한 번 다시 · done(완성 글, 처음에 다 맞혔나) */
 export type FillTask = { type: 'fill'; kick: string; head?: Head; lines: [string, string, string][]; date: string; done?: (text: string, firstTry: boolean) => void };
 
-export type Task34 = SayTask | PickTask | MatchTask | ExplainTask | ChooseTask | BlindTask | DuoTask | ScoreTask | ReadTask | ExprsTask | FillTask;
+/** 단어 카드로 문장 만들기 (Lv.0~2 BuildTask 와 같은 카드) — pool: 헷갈리는 단어 후보 */
+export type BuildTask34 = { type: 'build'; kick: string; head?: Head; card?: CardBlock; en: string; pool: string[]; combo?: boolean };
+export type Task34 = SayTask | PickTask | MatchTask | ExplainTask | ChooseTask | BlindTask | DuoTask | ScoreTask | ReadTask | ExprsTask | FillTask | BuildTask34;
 
 /** 문제마다 쌓는 기록 (디베이트 점수 · 콤보) */
 export type LogItem = { k: string; v: string; ok: boolean; late?: boolean; deb?: boolean };

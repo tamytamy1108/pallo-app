@@ -4,10 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Easing, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { PText } from '@/components/ui/text';
-import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { kf } from '@/lib/motion';
 
 import { Cumulus, CUMULUS_RATIO, TONE, type CloudTone } from './cumulus';
 import { at, ContactShadow, DressedHero, Glow, HERO, INK, Layer, legOf, LINE, mixPalettes, rng, Twinkle, useClock, useFrame, useSceneSound, type SceneBox, type SceneProgress } from './kit';
@@ -29,14 +26,15 @@ const SKY = [
   // 한낮: 진한 파랑
   ['#2C78DC', '#5A9EEC', '#97C6F4', '#CBE3FA', '#E8F3FE'],
   ['#7C78CC', '#B58DCB', '#EE9FA6', '#FFC08C', '#FFDDB0'],
-  ['#0F0D2E', '#1E1B4C', '#2E2B66', '#45407E', '#57508C'],
+  // 밤: 짙은 남색 → 로열 블루 → 보랏빛 → 지평선 장밋빛 노을 (밋밋한 회보라 대신 · 사용자 요청 2026-12-01)
+  ['#0A1140', '#18267A', '#3A3FA6', '#7457B8', '#C27BB6'],
 ];
 /** 바닥 안개 (네 칸) */
 const HAZE = [
   ['#F7CFC6', '#FFDDC6', '#FFF1DE', '#FFE1C2'],
   ['#D6E6FA', '#E4EFFC', '#FFFFFF', '#F2F7FD'],
   ['#F2B8B0', '#FCCFB0', '#FFE6C8', '#FFD9B4'],
-  ['#3A3672', '#4A4585', '#5A5494', '#625A98'],
+  ['#6C56B4', '#9A6CC2', '#D58DC0', '#F2A9C2'],
 ];
 /** 이 진도부터 밤 (글자를 밝게 · 별 · 달) */
 export const SKY_NIGHT_AT = 0.72;
@@ -44,7 +42,8 @@ export const SKY_NIGHT_AT = 0.72;
 /** 구름 색을 그 시간에 맞게: 한낮까지는 그대로 → 노을빛 → 밤엔 푸른 보랏빛 (잉크 윤곽은 그대로) */
 function tintTone(base: CloudTone, p: number): CloudTone {
   const glow = { shade: '#E9C3CF', warm: '#FFDCC2', white: '#FFF6F0', line: '#D7A7B3', fold: '#EFD2D7' };
-  const night = { shade: '#4E4A86', warm: '#6E68A6', white: '#8E89C2', line: '#5F5B99', fold: '#5A5690' };
+  // 밤: 달빛 받은 구름 — 어둡지 않게 밝은 라벤더 몸 · 위쪽은 달빛 크림 (사용자 요청 2026-12-01 '너무 칙칙해')
+  const night = { shade: '#8C86C9', warm: '#F3E7D2', white: '#D9D5F4', line: '#6E69AE', fold: '#A8A2DA' };
   const keys = ['shade', 'warm', 'white', 'fold', 'line'] as const;
   const row = (src: Partial<Record<(typeof keys)[number], string>>, fb: CloudTone) => keys.map((k) => src[k] ?? fb[k] ?? base.white);
   const [shade, warm, white, fold, line] = mixPalettes(p, [0, 0.45, 0.7, 1], [row(base, base), row(base, base), row(glow, base), row(night, base)]);
@@ -52,14 +51,15 @@ function tintTone(base: CloudTone, p: number): CloudTone {
 }
 
 /**
- * 해 (무대 좌표): 과마다 하늘을 가로질러 한 칸씩 — 첫 과는 왼쪽 아래(해 뜨는 곳) → 한가운데 위(한낮) → 오른쪽 아래(해 지는 곳).
+ * 해 (무대 좌표): 과마다 하늘을 가로질러 한 칸씩 — 첫 과는 왼쪽 아래(해 뜨는 곳) → 오른쪽 위(한낮 · 제목 아래) → 오른쪽 아래(해 지는 곳).
  * 뜰 때 · 질 때는 크고 주황, 한낮엔 작고 하얀 노랑 · 밤엔 사라져요.
  */
 function sunOf(p: number) {
   const q = Math.min(1, p / 0.76);
   const arc = Math.sin(Math.PI * q);
   const [color] = mixPalettes(q, [0, 0.5, 1], [['#FFA45C'], ['#FFF4B0'], ['#FF8A4A']]);
-  return { x: 30 + 300 * q, y: 246 - 236 * arc, r: 24 - 8 * arc, color, on: Math.max(0, Math.min(1, (0.86 - p) / 0.1)) };
+  // 한낮 해가 제목 글자와 겹치지 않게: 오른쪽으로 치우쳐 낮게 지나가요 (사용자 요청 2026-12-01)
+  return { x: 40 + 290 * Math.sqrt(q), y: 246 - 150 * arc, r: 24 - 8 * arc, color, on: Math.max(0, Math.min(1, (0.86 - p) / 0.1)) };
 }
 
 /**
@@ -75,11 +75,17 @@ export function SkyScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) 
   const { w, h } = box;
   const F = useFrame(box);
   const { S, X, Y } = F;
-  const { p, short } = prog;
+  const { short } = prog;
+  // 하늘 시간: 구역 완료면 구역 시간대(tod), 아니면 레벨 진도
+  const p = prog.sky ?? prog.tod ?? prog.p;
   const sky = useMemo(() => {
     const night = Math.max(0, Math.min(1, (p - 0.7) / 0.25));
     const r = rng(11);
-    const stars = Array.from({ length: 34 }, () => ({ x: r(), y: r() * 0.7, s: r() < 0.3 ? 1.7 : 1.05, o: 0.45 + r() * 0.5 }));
+    // 밤 별: 촘촘하게 (작은 별 많이 · 중간 · 밝은 별 조금)
+    const stars = Array.from({ length: 110 }, () => {
+      const q = r();
+      return { x: r(), y: r() * 0.78, s: q < 0.08 ? 2.2 : q < 0.3 ? 1.5 : 0.95, o: 0.4 + r() * 0.6 };
+    });
     return {
       bg: mixPalettes(p, TIME_AT, SKY),
       haze: mixPalettes(p, TIME_AT, HAZE),
@@ -94,7 +100,6 @@ export function SkyScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) 
   const mid = useClock(19000, { rest: 0.3 });
   const near = useClock(11000, { rest: 0 });
   const swayB = useClock(18000, { rest: 0.3 });
-  const streak = useClock(1200, { rest: 0.5 });
   const enter = useClock(short ? 450 : 1500, { delay: short ? 0 : 200, loop: false });
   const bob = useClock(2600, { delay: short ? 450 : 1700, rest: 0 });
   // 짧은 장면은 가까이에서 날아 들어와요
@@ -107,6 +112,9 @@ export function SkyScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) 
   // 휙 날아 들어오는 소리
   useSceneSound([['whoosh', short ? 0 : 250]]);
   const seaTop = Y(322);
+  // 높이: 구역마다 더 높이 올라가요 — 예습은 건물이 다 보이고, 본학습은 건물 끝만, 복습 · 과 완료는 구름 위 (땅이 안 보여요)
+  const alt = prog.tod == null ? 0 : prog.tod < 0.2 ? 0 : prog.tod < 0.5 ? 1 : 2;
+  const landDrop = alt === 0 ? 0 : alt === 1 ? S(196) : h;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -140,22 +148,55 @@ export function SkyScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) 
         {sky.sun.on > 0 ? (
           <>
             <Rect x={X(sky.sun.x) - w * 0.45} y={Y(sky.sun.y) - w * 0.45} width={w * 0.9} height={w * 0.9} fill="url(#skySun)" opacity={sky.sun.on} />
-            <Circle cx={X(sky.sun.x)} cy={Y(sky.sun.y)} r={S(sky.sun.r)} fill={sky.sun.color} stroke={INK} strokeWidth={LINE} opacity={sky.sun.on} />
+            {/* 해답게: 둥근 햇살 12갈래(긴 것 · 짧은 것 번갈아) + 몸 안쪽 밝은 빛 + 윤기 */}
+            <G opacity={sky.sun.on}>
+              {Array.from({ length: 12 }, (_, i) => {
+                const a = (i / 12) * Math.PI * 2;
+                const r0 = S(sky.sun.r) * 1.32;
+                const r1 = S(sky.sun.r) * (i % 2 ? 1.62 : 1.86);
+                const cx = X(sky.sun.x);
+                const cy = Y(sky.sun.y);
+                return <Path key={i} d={`M${cx + Math.cos(a) * r0} ${cy + Math.sin(a) * r0} L${cx + Math.cos(a) * r1} ${cy + Math.sin(a) * r1}`} stroke={INK} strokeWidth={S(5.6)} strokeLinecap="round" />;
+              })}
+              {Array.from({ length: 12 }, (_, i) => {
+                const a = (i / 12) * Math.PI * 2;
+                const r0 = S(sky.sun.r) * 1.32;
+                const r1 = S(sky.sun.r) * (i % 2 ? 1.62 : 1.86);
+                const cx = X(sky.sun.x);
+                const cy = Y(sky.sun.y);
+                return <Path key={`f${i}`} d={`M${cx + Math.cos(a) * r0} ${cy + Math.sin(a) * r0} L${cx + Math.cos(a) * r1} ${cy + Math.sin(a) * r1}`} stroke={sky.sun.color} strokeWidth={S(3.2)} strokeLinecap="round" />;
+              })}
+              <Circle cx={X(sky.sun.x)} cy={Y(sky.sun.y)} r={S(sky.sun.r)} fill={sky.sun.color} stroke={INK} strokeWidth={LINE} />
+              <Circle cx={X(sky.sun.x)} cy={Y(sky.sun.y)} r={S(sky.sun.r) * 0.7} fill="#FFF3B0" opacity={0.55} />
+              <Circle cx={X(sky.sun.x) - S(sky.sun.r) * 0.38} cy={Y(sky.sun.y) - S(sky.sun.r) * 0.38} r={S(sky.sun.r) * 0.2} fill="#FFFFFF" opacity={0.7} />
+            </G>
           </>
         ) : null}
         {/* 달 (초승달 · 밤에만) */}
-        {sky.night > 0.3 ? <Moon x={X(300)} y={Y(40)} r={S(20)} opacity={Math.min(1, (sky.night - 0.3) / 0.5)} /> : null}
+        {sky.night > 0.3 ? <Moon x={X(300)} y={Y(40)} r={S(24)} opacity={Math.min(1, (sky.night - 0.3) / 0.5)} /> : null}
         {/* 새털구름 (가늘고 옅게) */}
         <Ellipse cx={X(70)} cy={Y(64)} rx={S(70)} ry={S(3)} fill="#FFFFFF" opacity={0.45 * (1 - 0.6 * sky.night)} />
         <Ellipse cx={X(96)} cy={Y(72)} rx={S(44)} ry={S(2)} fill="#FFFFFF" opacity={0.35 * (1 - 0.6 * sky.night)} />
         <Ellipse cx={X(300)} cy={Y(214)} rx={S(64)} ry={S(2.6)} fill="#FFFFFF" opacity={0.4 * (1 - 0.6 * sky.night)} />
         <Ellipse cx={X(276)} cy={Y(222)} rx={S(36)} ry={S(1.8)} fill="#FFFFFF" opacity={0.32 * (1 - 0.6 * sky.night)} />
+        {/* 멀리 나는 새 세 마리 (낮에만 · 지평선 위) */}
+        {sky.night < 1
+          ? [
+              [112, 258, 1],
+              [128, 250, 0.8],
+              [146, 262, 0.7],
+            ].map(([bx, by, bs]) => (
+              <Path key={bx} d={`M${X(bx) - S(5 * bs)} ${Y(by)} q${S(2.5 * bs)} ${-S(3 * bs)} ${S(5 * bs)} 0 q${S(2.5 * bs)} ${-S(3 * bs)} ${S(5 * bs)} 0`} fill="none" stroke={INK} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" opacity={0.55 * (1 - sky.night)} />
+            ))
+          : null}
         {/* 바닥 안개 (큰 구름 뒤 · 아래로 갈수록 흰빛 → 복숭아빛) */}
         <Rect x={0} y={seaTop - S(80)} width={w} height={h - seaTop + S(80)} fill="url(#skyHaze)" />
       </Svg>
 
       {/* 아래 땅: 과마다 앞으로 날아가요 (도시 → 들판 → 산 → 바다 → 마지막 과 섬 도착) */}
-      <SkyLand leg={leg} w={w} top={Y(296)} height={h - Y(296)} k={F.k} night={sky.night} />
+      {alt < 2 ? <SkyLand leg={leg} w={w} top={Y(296) + landDrop} height={h - Y(296)} k={F.k} night={sky.night} haze={sky.haze[2] ?? '#FFF1DE'} /> : null}
+      {/* 구름 위 (복습 · 과 완료): 땅 대신 아래에 구름 바다가 깔려요 */}
+      {alt === 2 ? <CloudSea w={w} top={Y(286)} height={h - Y(286)} k={F.k} tones={sky.tone} /> : null}
 
       {/* 밤: 깜빡이는 별 */}
       {sky.night > 0.3
@@ -165,28 +206,26 @@ export function SkyScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) 
             [214, 60, 0.75],
             [26, 120, 0.25],
             [344, 110, 0.6],
+            [96, 70, 0.15],
+            [262, 24, 0.55],
+            [180, 128, 0.85],
+            [310, 176, 0.3],
+            [64, 196, 0.7],
+            [122, 236, 0.45],
+            [356, 40, 0.9],
           ].map(([x, y, ph]) => <Twinkle key={`${x}-${y}`} t={tw} phase={ph} x={X(x)} y={Y(y)} size={S(ph > 0.5 ? 9 : 12)} color={ph > 0.5 ? Colors.yellow : '#FFFFFF'} />)
         : null}
       {/* 먼 구름 (작고 옅게 · 천천히) */}
       <Strip t={far} w={w} top={Y(4)} tone={sky.tone.far} fade={0.9} items={[{ x: 0.04 * w, y: S(10), cw: S(62), seed: 3 }, { x: 0.4 * w, y: 0, cw: S(48), seed: 8 }, { x: 0.7 * w, y: S(18), cw: S(70), seed: 13 }]} />
       {/* 중간 구름 (옅은 파란 테두리) */}
       <Strip t={mid} w={w} top={Y(186)} tone={sky.tone.mid} fade={1} items={[{ x: 0.08 * w, y: 0, cw: S(80), seed: 21 }, { x: 0.62 * w, y: S(14), cw: S(66), seed: 27 }]} />
-      {/* 바람 줄 (팔로로 옆을 휙휙 지나가요) */}
-      {[
-        [130, 30, 0],
-        [158, 46, 0.35],
-        [184, 26, 0.7],
-        [112, 38, 0.55],
-      ].map(([y, len, ph]) => (
-        <Streak key={y} t={streak} phase={ph} x0={X(300)} x1={X(-40)} y={Y(y)} len={S(len)} />
-      ))}
       {/* 가까운 구름 (크게 · 빠르게) */}
       <Strip t={near} w={w} top={Y(238)} tone={sky.tone.near} fade={1} items={[{ x: 0, y: 0, cw: S(124), seed: 34 }, { x: 0.56 * w, y: S(16), cw: S(98), seed: 41 }]} />
       {/* 바닥 큰 구름 ② 오른쪽 (팔로로 아래 · 잉크 윤곽) */}
       <BigCloud t={swayB} left={0.48 * w} top={seaTop + S(40)} cw={0.78 * w} seed={73} tone={sky.tone.near} amp={S(22)} />
       {/* 팔로로 그림자: 바로 아래 큰 구름 ② 윗면에 (높이 오르면 작고 옅게) */}
       <FloorShadow enter={enter} bob={bob} reach={reach} x={X(236)} y={seaTop + S(40) + 0.78 * w * CUMULUS_RATIO * 0.3} w={S(96)} k={F.k} />
-      <Flyer enter={enter} bob={bob} reach={reach} wind={streak} w={w} k={F.k} left={X(236) - heroW / 2} top={Y(150) - heroH / 2} heroW={heroW} heroH={heroH} prog={prog} />
+      <Flyer enter={enter} bob={bob} reach={reach} w={w} k={F.k} left={X(236) - heroW / 2} top={Y(150) - heroH / 2} heroW={heroW} heroH={heroH} prog={prog} />
       {/* 팔로로 앞을 지나가는 옅은 안개 구름 (테두리 없이 · 구름 속을 나는 느낌) */}
       <Strip t={mist} w={w} top={Y(122)} tone={sky.tone.mist} fade={0.8 * (1 - 0.45 * sky.night)} items={[{ x: 0.12 * w, y: 0, cw: S(118), seed: 52 }, { x: 0.66 * w, y: S(40), cw: S(92), seed: 57 }]} />
     </View>
@@ -197,7 +236,7 @@ export function SkyScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) 
  * 아래 땅 (여정): 구간마다 다른 땅 위를 날아요. 0 도시 · 1 들판과 풍차 · 2 눈 덮인 산 · 3 바다와 돛단배 · 4 섬 도착 (야자수 · 노란 깃발).
  * 밤이 되면 남보라로 어둡게 덮어요.
  */
-function SkyLand({ leg, w, top, height, k, night }: { leg: number; w: number; top: number; height: number; k: number; night: number }) {
+function SkyLand({ leg, w, top, height, k, night, haze }: { leg: number; w: number; top: number; height: number; k: number; night: number; haze: string }) {
   const s = (n: number) => n * k;
   const g = s(34);
   const sea = (y: number) => (
@@ -211,32 +250,11 @@ function SkyLand({ leg, w, top, height, k, night }: { leg: number; w: number; to
     </>
   );
   let art;
+  let glow = null;
   if (leg === 0) {
-    // 도시: 높낮이 다른 빌딩 + 창문
-    const B = [
-      [0.02, 0.16, 46, '#F6C9A8'],
-      [0.17, 0.12, 70, '#B9C6EE'],
-      [0.3, 0.15, 38, '#F28CB1'],
-      [0.44, 0.11, 58, '#FFE08A'],
-      [0.56, 0.16, 30, '#B5E3C2'],
-      [0.71, 0.12, 64, '#C9B8EC'],
-      [0.84, 0.15, 44, '#F6C9A8'],
-    ] as const;
-    art = (
-      <>
-        {B.map(([x, bw, bh, c]) => (
-          <G key={x}>
-            <Rect x={x * w} y={g - s(bh)} width={bw * w} height={s(bh) + height} fill={c} stroke={INK} strokeWidth={LINE} />
-            {Array.from({ length: Math.floor(bh / 16) }, (_, r) => (
-              <G key={r}>
-                <Rect x={x * w + bw * w * 0.2} y={g - s(bh) + s(8 + r * 16)} width={bw * w * 0.22} height={s(7)} fill="#FFF6D6" stroke={INK} strokeWidth={1.2} />
-                <Rect x={x * w + bw * w * 0.58} y={g - s(bh) + s(8 + r * 16)} width={bw * w * 0.22} height={s(7)} fill="#FFF6D6" stroke={INK} strokeWidth={1.2} />
-              </G>
-            ))}
-          </G>
-        ))}
-      </>
-    );
+    const city = cityArt(w, s, haze);
+    art = city.art;
+    glow = night > 0 ? city.glow(night) : null;
   } else if (leg === 1) {
     // 들판: 초록 언덕 + 밭 줄 + 풍차
     const mx = w * 0.3;
@@ -296,11 +314,309 @@ function SkyLand({ leg, w, top, height, k, night }: { leg: number; w: number; to
       </>
     );
   }
+  // 빌딩 지붕 · 안테나 · 산봉우리 · 풍차가 땅 칸 위로 솟아요 → 칸을 위로 넉넉히 늘리고 그림은 그만큼 내려 그려요 (잘리지 않게)
+  const head = s(80);
   return (
-    <Svg width={w} height={height} style={at(0, top)} pointerEvents="none">
-      {art}
-      {night > 0 ? <Rect x={0} y={0} width={w} height={height} fill="#2A2466" opacity={0.5 * night} /> : null}
+    <Svg width={w} height={height + head} style={at(0, top - head)} pointerEvents="none">
+      <Defs>
+        {/* 밤 덮개: 위쪽 머리 칸은 0 → 땅 칸 위끝에서 다 덮여요 (하늘에 덮개 경계선이 안 보이게) */}
+        <LinearGradient id="skyLandNight" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#2A2466" stopOpacity={0} />
+          <Stop offset={head / (height + head)} stopColor="#2A2466" stopOpacity={0.5} />
+          <Stop offset="1" stopColor="#2A2466" stopOpacity={0.5} />
+        </LinearGradient>
+      </Defs>
+      <G transform={`translate(0 ${head})`}>
+        {art}
+        {night > 0 ? <Rect x={0} y={-head} width={w} height={height + head} fill="url(#skyLandNight)" opacity={night} /> : null}
+        {glow}
+      </G>
     </Svg>
+  );
+}
+
+type Roof = 'flat' | 'gable' | 'step' | 'tower' | 'antenna' | 'dome';
+/** 도시 길 높이 (땅 칸 위에서): 빌딩 바닥 · 보도 · 차도 · 공원 */
+const STREET = 150;
+/** 가운데 줄 빌딩: [왼쪽 · 폭 (화면 폭 비율), 높이, 벽 색, 지붕, 1층 차양 색]. 키 큰 순서로 그려 낮은 빌딩이 앞에 겹쳐요 */
+const TOWN: readonly (readonly [number, number, number, string, Roof, string | null])[] = [
+  [0.14, 0.13, 168, '#B9C6EE', 'antenna', null],
+  [0.67, 0.13, 152, '#C9B8EC', 'step', '#FFE08A'],
+  [0.4, 0.13, 140, '#FFE08A', 'step', null],
+  [0.9, 0.12, 128, '#B9C6EE', 'flat', '#F28CB1'],
+  [-0.02, 0.17, 118, '#F6C9A8', 'tower', '#8FD3A8'],
+  [0.79, 0.12, 108, '#F6C9A8', 'tower', null],
+  [0.26, 0.15, 94, '#F5A9C2', 'gable', '#FFFFFF'],
+  [0.52, 0.16, 82, '#B5E3C2', 'dome', '#F28CB1'],
+];
+/** 먼 빌딩 줄 (옅은 보랏빛 · 안개 속): [왼쪽 · 폭, 높이, 꼭대기] */
+const FAR_TOWN: readonly (readonly [number, number, number, 'spire' | 'flat' | 'dome'])[] = [
+  [0.04, 0.1, 150, 'flat'],
+  [0.12, 0.08, 186, 'spire'],
+  [0.24, 0.12, 132, 'flat'],
+  [0.35, 0.09, 176, 'dome'],
+  [0.47, 0.11, 146, 'flat'],
+  [0.57, 0.08, 196, 'spire'],
+  [0.66, 0.12, 128, 'flat'],
+  [0.8, 0.09, 170, 'dome'],
+  [0.9, 0.1, 140, 'flat'],
+];
+
+/** 창문 칸 하나를 이어 붙일 path 조각 */
+const box = (x: number, y: number, bw: number, bh: number) => `M${x} ${y}h${bw}v${bh}h${-bw}Z`;
+
+/**
+ * 도시 (Lv.0 첫 구간): 먼 빌딩 줄(안개 속) → 가운데 빌딩(지붕 모양 · 물탱크 · 안테나 · 층마다 창문 · 1층 문과 차양 · 옆면 그늘)
+ * → 보도(가로등 · 가로수) → 차도(작은 차) → 공원 덤불. 창문은 빌딩마다 path 하나로 묶어 그려요.
+ * glow: 밤 덮개 위에 그리는 불 켜진 창 · 가로등 빛 · 안테나 불빛.
+ */
+function cityArt(w: number, s: (n: number) => number, haze: string) {
+  const r = rng(29);
+  const base = s(STREET);
+  const lit: string[] = [];
+  const tips: [number, number][] = [];
+  const farWin: string[] = [];
+  const far = FAR_TOWN.map(([fx, fw, fh, cap]) => {
+    const x = fx * w;
+    const bw = fw * w;
+    const top = base - s(fh);
+    for (let y = top + s(10); y < top + s(70); y += s(12)) for (let c = 0; c < 2; c++) farWin.push(box(x + bw * (0.25 + c * 0.32), y, bw * 0.16, s(5)));
+    return (
+      <G key={fx}>
+        {cap === 'spire' ? <Path d={`M${x + bw * 0.3} ${top} L${x + bw / 2} ${top - s(26)} L${x + bw * 0.7} ${top} Z`} fill="#D9D3F1" stroke="#B7AEDB" strokeWidth={1.3} strokeLinejoin="round" /> : null}
+        {cap === 'dome' ? <Path d={`M${x + bw * 0.15} ${top} A${bw * 0.35} ${bw * 0.32} 0 0 1 ${x + bw * 0.85} ${top} Z`} fill="#D9D3F1" stroke="#B7AEDB" strokeWidth={1.3} /> : null}
+        <Rect x={x} y={top} width={bw} height={base - top} fill="#D9D3F1" stroke="#B7AEDB" strokeWidth={1.3} />
+      </G>
+    );
+  });
+  const town = TOWN.map(([fx, fw, bh, wall, roof, awning]) => {
+    const x = fx * w;
+    const bw = fw * w;
+    const top = base - s(bh);
+    // 층마다 창문 (몇 개는 낮에도 불이 켜져 있어요 · 밤엔 절반쯤 켜져요)
+    const cols = Math.max(2, Math.floor(bw / s(15)));
+    const cw = s(7);
+    const gap = (bw * 0.84 - cols * cw) / (cols + 1);
+    const win: string[] = [];
+    const warm: string[] = [];
+    let floors = '';
+    for (let y = top + s(12); y + s(9) < base - s(28); y += s(17)) {
+      for (let c = 0; c < cols; c++) {
+        const wx = x + gap + c * (cw + gap);
+        const d = box(wx, y, cw, s(9));
+        const roll = r();
+        (roll < 0.14 ? warm : win).push(d);
+        if (roll < 0.5) lit.push(d);
+      }
+      floors += `M${x + s(3)} ${y + s(13)}H${x + bw - s(3)}`;
+    }
+    const mid = x + bw * 0.42;
+    let extra = null;
+    if (roof === 'gable') {
+      const apex = top - bw * 0.42;
+      extra = (
+        <>
+          <Path d={`M${x - s(3)} ${top + 1} L${x + bw / 2} ${apex} L${x + bw + s(3)} ${top + 1} Z`} fill="#8FA6DC" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
+          <Path d={`M${x + bw / 2} ${apex} L${x + bw + s(3)} ${top + 1} L${x + bw / 2} ${top + 1} Z`} fill={INK} opacity={0.12} />
+          <Circle cx={x + bw / 2} cy={top - bw * 0.16} r={s(4)} fill="#FFF3C4" stroke={INK} strokeWidth={1.4} />
+        </>
+      );
+    } else if (roof === 'step') {
+      // 계단식 윗층 + 꼭대기 깃대
+      const ux = x + bw * 0.2;
+      const uw = bw * 0.6;
+      const ut = top - s(24);
+      warm.push(box(ux + uw * 0.22, ut + s(8), uw * 0.2, s(8)));
+      win.push(box(ux + uw * 0.58, ut + s(8), uw * 0.2, s(8)));
+      lit.push(box(ux + uw * 0.22, ut + s(8), uw * 0.2, s(8)));
+      tips.push([ux + uw / 2, ut - s(18)]);
+      extra = (
+        <>
+          <Path d={`M${ux + uw / 2} ${ut} V${ut - s(18)}`} stroke={INK} strokeWidth={1.8} strokeLinecap="round" />
+          <Rect x={ux} y={ut} width={uw} height={s(25)} fill={wall} stroke={INK} strokeWidth={LINE} />
+          <Rect x={ux + uw * 0.8} y={ut + 1} width={uw * 0.2 - 1} height={s(24) - 2} fill={INK} opacity={0.08} />
+          <Rect x={ux - s(2)} y={ut - s(4)} width={uw + s(4)} height={s(5)} fill={wall} stroke={INK} strokeWidth={1.6} />
+        </>
+      );
+    } else if (roof === 'tower') {
+      // 나무 물탱크 (다리 · 띠 · 고깔 지붕)
+      const tx = x + bw * 0.52;
+      const tw = Math.min(s(18), bw * 0.34);
+      const tb = top - s(10);
+      extra = (
+        <>
+          <Path d={`M${tx + tw * 0.15} ${top} L${tx + tw * 0.25} ${tb} M${tx + tw * 0.85} ${top} L${tx + tw * 0.75} ${tb} M${tx + tw * 0.2} ${top - s(4)} L${tx + tw * 0.8} ${top - s(7)}`} stroke={INK} strokeWidth={1.6} strokeLinecap="round" />
+          <Rect x={tx} y={tb - s(16)} width={tw} height={s(16)} rx={s(2)} fill="#D9A26A" stroke={INK} strokeWidth={1.8} />
+          <Path d={`M${tx} ${tb - s(6)} H${tx + tw} M${tx} ${tb - s(11)} H${tx + tw}`} stroke={INK} strokeWidth={1.1} opacity={0.5} />
+          <Path d={`M${tx - s(2)} ${tb - s(16)} L${tx + tw / 2} ${tb - s(25)} L${tx + tw + s(2)} ${tb - s(16)} Z`} fill="#F28CB1" stroke={INK} strokeWidth={1.8} strokeLinejoin="round" />
+        </>
+      );
+    } else if (roof === 'antenna') {
+      const ax = x + bw * 0.5;
+      tips.push([ax, top - s(36)]);
+      extra = (
+        <>
+          <Path d={`M${ax} ${top} V${top - s(36)} M${ax - s(6)} ${top - s(16)} H${ax + s(6)} M${ax - s(4)} ${top - s(25)} H${ax + s(4)}`} stroke={INK} strokeWidth={2} strokeLinecap="round" />
+          <Circle cx={ax} cy={top - s(37)} r={s(2.6)} fill="#FF7A7A" stroke={INK} strokeWidth={1.3} />
+        </>
+      );
+    } else if (roof === 'dome') {
+      extra = (
+        <>
+          <Path d={`M${x + bw / 2} ${top - bw * 0.3} V${top - bw * 0.3 - s(10)}`} stroke={INK} strokeWidth={1.8} strokeLinecap="round" />
+          <Path d={`M${x + bw * 0.2} ${top + 1} A${bw * 0.3} ${bw * 0.3} 0 0 1 ${x + bw * 0.8} ${top + 1} Z`} fill="#9FB5E8" stroke={INK} strokeWidth={LINE} />
+          <Path d={`M${x + bw * 0.36} ${top - bw * 0.18} A${bw * 0.18} ${bw * 0.16} 0 0 1 ${x + bw * 0.5} ${top - bw * 0.27}`} fill="none" stroke="#FFFFFF" strokeWidth={s(2)} strokeLinecap="round" opacity={0.6} />
+        </>
+      );
+    }
+    // 1층 차양 (줄무늬 · 아래 가장자리 물결)
+    let shade = null;
+    if (awning) {
+      const n = Math.max(3, Math.floor((bw * 0.86) / s(7)));
+      const ax = x + (bw - n * s(7)) / 2;
+      const ay = base - s(27);
+      let scallop = `M${ax} ${ay} H${ax + n * s(7)} V${ay + s(5)}`;
+      let stripes = '';
+      for (let j = 0; j < n; j++) {
+        scallop += ` a${s(3.5)} ${s(3)} 0 0 1 ${-s(7)} 0`;
+        if (j % 2 === 0) stripes += box(ax + j * s(7), ay, s(7), s(5));
+      }
+      shade = (
+        <>
+          <Path d={`${scallop} Z`} fill={awning} />
+          <Path d={stripes} fill={awning === '#FFFFFF' ? '#F28CB1' : '#FFFFFF'} opacity={awning === '#FFFFFF' ? 1 : 0.75} />
+          <Path d={`${scallop} Z`} fill="none" stroke={INK} strokeWidth={1.6} strokeLinejoin="round" />
+        </>
+      );
+    }
+    return (
+      <G key={fx}>
+        {extra}
+        <Rect x={x} y={top} width={bw} height={base - top} fill={wall} stroke={INK} strokeWidth={LINE} />
+        {/* 옆면 그늘 + 위쪽 처마 */}
+        <Rect x={x + bw * 0.82} y={top + 1} width={bw * 0.18 - 1} height={base - top - 2} fill={INK} opacity={0.09} />
+        {roof !== 'gable' && roof !== 'dome' ? <Rect x={x - s(2)} y={top - s(4)} width={bw + s(4)} height={s(5)} fill={wall} stroke={INK} strokeWidth={1.6} /> : null}
+        <Path d={floors} stroke={INK} strokeWidth={1} opacity={0.12} />
+        <Path d={win.join('')} fill="#E1ECFA" stroke={INK} strokeWidth={1.2} />
+        <Path d={warm.join('')} fill="#FFF0BC" stroke={INK} strokeWidth={1.2} />
+        {/* 1층: 진열창 · 문 (손잡이) */}
+        <Rect x={x + bw * 0.08} y={base - s(17)} width={bw * 0.24} height={s(10)} fill="#E1ECFA" stroke={INK} strokeWidth={1.3} />
+        <Rect x={mid} y={base - s(18)} width={s(10)} height={s(18)} rx={s(1.5)} fill="#8C7BC0" stroke={INK} strokeWidth={1.6} />
+        <Circle cx={mid + s(7.5)} cy={base - s(9)} r={s(1.1)} fill={INK} />
+        {shade}
+      </G>
+    );
+  });
+  // 가로등 · 가로수 자리 (보도 위)
+  const lamps = [0.08, 0.36, 0.64, 0.93].map((f) => f * w);
+  const trees = [0.22, 0.5, 0.79].map((f) => f * w);
+  const walk = base + s(10);
+  const road = walk + s(26);
+  let tiles = '';
+  for (let x = s(8); x < w; x += s(18)) tiles += `M${x} ${base + s(1)}V${walk - s(1)}`;
+  const art = (
+    <>
+      <Defs>
+        <LinearGradient id="skyCityHaze" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={haze} stopOpacity={0} />
+          <Stop offset="0.55" stopColor={haze} stopOpacity={0.35} />
+          <Stop offset="1" stopColor={haze} stopOpacity={0.75} />
+        </LinearGradient>
+        <LinearGradient id="skyPark" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#A2DDB6" />
+          <Stop offset="0.4" stopColor="#8FD3A8" />
+          <Stop offset="1" stopColor="#7CC79A" />
+        </LinearGradient>
+      </Defs>
+      {/* 먼 빌딩 줄 + 지평선 안개 */}
+      {far}
+      <Path d={farWin.join('')} fill="#F1EEFB" opacity={0.8} />
+      <Rect x={0} y={base - s(200)} width={w} height={s(200)} fill="url(#skyCityHaze)" />
+      {town}
+      {/* 보도 (보도블록 줄) */}
+      <Rect x={-4} y={base} width={w + 8} height={s(10)} fill="#F3E8D6" stroke={INK} strokeWidth={LINE} />
+      <Path d={tiles} stroke={INK} strokeWidth={1} opacity={0.15} />
+      {/* 차도 (가운데 점선) + 작은 차 */}
+      <Rect x={-4} y={walk} width={w + 8} height={s(26)} fill="#B8B1D4" stroke={INK} strokeWidth={LINE} />
+      <Path d={`M0 ${walk + s(13)} H${w}`} stroke="#FFFFFF" strokeWidth={s(2)} strokeDasharray={`${s(10)} ${s(9)}`} opacity={0.8} />
+      <Car x={w * 0.3} y={walk + s(11)} s={s} />
+      {/* 길 건너 공원 (덤불 · 꽃) */}
+      <Rect x={-4} y={road} width={w + 8} height={s(400)} fill="url(#skyPark)" stroke={INK} strokeWidth={LINE} />
+      {/* 잔디 결 (옅은 줄 · 풀 한 포기) */}
+      {[34, 70, 116].map((dy, j) => (
+        <Path key={dy} d={`M-4 ${road + s(dy)} C${w * 0.3} ${road + s(dy - 8)} ${w * 0.7} ${road + s(dy + 6)} ${w + 4} ${road + s(dy - 4)}`} fill="none" stroke="#B9E6C6" strokeWidth={s(5)} strokeLinecap="round" opacity={0.55 - j * 0.12} />
+      ))}
+      {[
+        [0.1, 26],
+        [0.36, 44],
+        [0.62, 30],
+        [0.86, 48],
+        [0.24, 62],
+      ].map(([f, dy]) => (
+        <Path key={`g${f}`} d={`M${f * w - s(4)} ${road + s(dy)} l${s(2)} ${-s(5)} l${s(2)} ${s(5)} l${s(2)} ${-s(6)} l${s(2)} ${s(6)}`} fill="none" stroke="#5FAF83" strokeWidth={s(1.6)} strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+      {[0.06, 0.2, 0.42, 0.58, 0.74, 0.9].map((f, j) => (
+        <Path key={f} d={`M${f * w - s(13)} ${road + s(8)} a${s(6)} ${s(6)} 0 0 1 ${s(8)} ${-s(7)} a${s(7)} ${s(7)} 0 0 1 ${s(11)} ${-s(1)} a${s(6)} ${s(6)} 0 0 1 ${s(6)} ${s(8)} Z`} fill={j % 2 ? '#6CC596' : '#5FB98A'} stroke={INK} strokeWidth={1.8} strokeLinejoin="round" />
+      ))}
+      {[
+        [0.13, 14, '#F28CB1'],
+        [0.32, 18, Colors.yellow],
+        [0.5, 12, '#FFFFFF'],
+        [0.67, 20, '#F28CB1'],
+        [0.84, 14, Colors.yellow],
+      ].map(([f, dy, c]) => (
+        <Circle key={String(f)} cx={Number(f) * w} cy={road + s(Number(dy))} r={s(2.2)} fill={String(c)} stroke={INK} strokeWidth={1.1} />
+      ))}
+      {/* 가로수 (두 겹 잎 · 하이라이트) · 가로등 */}
+      {trees.map((x) => (
+        <G key={`t${x}`}>
+          <Ellipse cx={x} cy={walk - s(2)} rx={s(8)} ry={s(2)} fill={INK} opacity={0.14} />
+          <Rect x={x - s(2)} y={walk - s(16)} width={s(4)} height={s(14)} fill="#B9773F" stroke={INK} strokeWidth={1.6} />
+          <Circle cx={x + s(4)} cy={walk - s(17)} r={s(6.5)} fill="#4FAE7B" stroke={INK} strokeWidth={1.8} />
+          <Circle cx={x - s(1)} cy={walk - s(22)} r={s(8.5)} fill="#5CBF8A" stroke={INK} strokeWidth={1.8} />
+          <Circle cx={x - s(4)} cy={walk - s(25)} r={s(2.4)} fill="#FFFFFF" opacity={0.45} />
+        </G>
+      ))}
+      {lamps.map((x) => (
+        <G key={`l${x}`}>
+          <Path d={`M${x} ${walk - s(2)} V${walk - s(36)} q0 ${-s(4)} ${s(5)} ${-s(4)}`} fill="none" stroke={INK} strokeWidth={2} strokeLinecap="round" />
+          <Rect x={x + s(3)} y={walk - s(42)} width={s(9)} height={s(4.5)} rx={s(2)} fill="#FFE9A8" stroke={INK} strokeWidth={1.4} />
+          <Rect x={x - s(2)} y={walk - s(4)} width={s(4)} height={s(3)} fill={INK} />
+        </G>
+      ))}
+    </>
+  );
+  const glow = (night: number) => (
+    <G opacity={night}>
+      <Path d={lit.join('')} fill="#FFE27A" stroke={INK} strokeWidth={1.2} />
+      {lamps.map((x) => (
+        <G key={`g${x}`}>
+          <Circle cx={x + s(7.5)} cy={walk - s(38)} r={s(14)} fill="#FFE58A" opacity={0.22} />
+          <Ellipse cx={x + s(7)} cy={walk - s(1)} rx={s(12)} ry={s(3)} fill="#FFE58A" opacity={0.3} />
+          <Rect x={x + s(3)} y={walk - s(42)} width={s(9)} height={s(4.5)} rx={s(2)} fill="#FFF3C4" stroke={INK} strokeWidth={1.4} />
+        </G>
+      ))}
+      {tips.map(([x, y]) => (
+        <G key={`a${x}`}>
+          <Circle cx={x} cy={y} r={s(6)} fill="#FF8A8A" opacity={0.3} />
+          <Circle cx={x} cy={y} r={s(2.4)} fill="#FF9A9A" />
+        </G>
+      ))}
+    </G>
+  );
+  return { art, glow };
+}
+
+/** 길 위 작은 차 (둥근 몸 · 창 · 바퀴 둘) */
+function Car({ x, y, s }: { x: number; y: number; s: (n: number) => number }) {
+  return (
+    <G>
+      <Path d={`M${x + s(6)} ${y - s(4)} l${s(4)} ${-s(6)} h${s(12)} l${s(5)} ${s(6)}`} fill="#E1ECFA" stroke={INK} strokeWidth={1.6} strokeLinejoin="round" />
+      <Rect x={x} y={y - s(5)} width={s(32)} height={s(9)} rx={s(3.5)} fill="#F28CB1" stroke={INK} strokeWidth={1.8} />
+      <Circle cx={x + s(8)} cy={y + s(4)} r={s(3.2)} fill={INK} />
+      <Circle cx={x + s(24)} cy={y + s(4)} r={s(3.2)} fill={INK} />
+      <Circle cx={x + s(30)} cy={y - s(2)} r={s(1.3)} fill="#FFF3C4" />
+    </G>
   );
 }
 
@@ -308,7 +624,11 @@ function SkyLand({ leg, w, top, height, k, night }: { leg: number; w: number; to
 function Moon({ x, y, r, opacity }: { x: number; y: number; r: number; opacity: number }) {
   return (
     <>
-      <Circle cx={x} cy={y} r={r * 1.5} fill="#FFF6D6" opacity={0.07 * opacity} />
+      {/* 달빛: 겹겹이 번지는 빛 + 아래로 비스듬히 내려오는 옅은 빛줄기 */}
+      <Path d={`M${x - r * 0.8} ${y} L${x - r * 7} ${y + r * 22} L${x + r * 3} ${y + r * 22} L${x + r * 0.8} ${y} Z`} fill="#FFF3C4" opacity={0.08 * opacity} />
+      <Circle cx={x} cy={y} r={r * 4.2} fill="#FFF3C4" opacity={0.06 * opacity} />
+      <Circle cx={x} cy={y} r={r * 2.6} fill="#FFF3C4" opacity={0.12 * opacity} />
+      <Circle cx={x} cy={y} r={r * 1.6} fill="#FFF6D6" opacity={0.22 * opacity} />
       <Path d={`M${x} ${y - r} A${r} ${r} 0 1 0 ${x} ${y + r} A${r * 0.72} ${r} 0 1 1 ${x} ${y - r} Z`} fill="#FFF3C4" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" opacity={opacity} />
     </>
   );
@@ -325,14 +645,6 @@ function Strip({ t, w, top, items, tone, fade }: { t: SharedValue<number>; w: nu
   );
 }
 
-/** 바람 줄 하나: 오른쪽에서 왼쪽으로 휙 (나타났다 사라져요) */
-function Streak({ t, phase, x0, x1, y, len }: { t: SharedValue<number>; phase: number; x0: number; x1: number; y: number; len: number }) {
-  const a = useAnimatedStyle(() => {
-    const p = (t.get() + phase) % 1;
-    return { opacity: kf(p, [0, 15, 80, 100], [0, 0.95, 0.6, 0]), transform: [{ translateX: x0 + (x1 - x0) * p }] };
-  });
-  return <Layer style={[at(0, y, len, 3), styles.streak, a]} />;
-}
 
 /** 바닥 큰 뭉게구름 하나: 제자리에서 천천히 좌우로 흔들려요 (화면 밖으로 넘친 채 · 흘러가 버리지 않아요) */
 function BigCloud({ t, left, top, cw, seed, tone, amp }: { t: SharedValue<number>; left: number; top: number; cw: number; seed: number; tone: CloudTone; amp: number }) {
@@ -363,7 +675,7 @@ function FloorShadow({ enter, bob, reach, x, y, w, k }: { enter: SharedValue<num
  * 현수막 줄은 팔로로 왼손 끝에 이어져요 (줄 끝은 손 뒤로 숨어요). 등 뒤로 바람 자국이 흘러가고, 뒤에서 은은한 햇빛.
  * 둥실 위로 오를 땐 몸이 살짝 들리고(뒤로 기울고), 내려올 땐 앞으로 숙여요.
  */
-function Flyer({ enter, bob, reach, wind, w, k, left, top, heroW, heroH, prog }: { enter: SharedValue<number>; bob: SharedValue<number>; reach: number; wind: SharedValue<number>; w: number; k: number; left: number; top: number; heroW: number; heroH: number; prog: SceneProgress }) {
+function Flyer({ enter, bob, reach, w, k, left, top, heroW, heroH, prog }: { enter: SharedValue<number>; bob: SharedValue<number>; reach: number; w: number; k: number; left: number; top: number; heroW: number; heroH: number; prog: SceneProgress }) {
   const inA = useAnimatedStyle(() => {
     const e = FLY_IN(enter.get());
     return { transform: [{ translateX: -(1 - e) * w * 0.95 * reach }, { translateY: (1 - e) * 130 * k * reach }, { rotate: `${-16 * (1 - e) * reach}deg` }] };
@@ -373,66 +685,91 @@ function Flyer({ enter, bob, reach, wind, w, k, left, top, heroW, heroH, prog }:
     const v = Math.sin(bob.get() * Math.PI * 2);
     return { transform: [{ translateY: -14 * k * c }, { rotate: `${-4 * v}deg` }] };
   });
-  const trailA = useAnimatedStyle(() => {
-    const p = wind.get();
-    return { opacity: 0.55 + 0.35 * Math.sin(p * Math.PI * 2), transform: [{ translateX: -6 * k * p }] };
-  });
-  const bw = 146 * k;
-  const bh = 36 * k;
-  const rope = 24 * k;
-  // 왼손 끝: 몸 그림의 왼팔 끝(폭 4% · 높이 42%)을 기울인 만큼 돌린 자리
-  const rad = (TILT * Math.PI) / 180;
-  const dx = -0.46 * heroW;
-  const dy = -0.08 * heroH;
-  const handX = heroW / 2 + dx * Math.cos(rad) - dy * Math.sin(rad);
-  const handY = heroH / 2 + dx * Math.sin(rad) + dy * Math.cos(rad);
-  const tw = heroW * 1.1;
-  const th = heroH * 0.7;
   return (
     <Layer style={[at(left, top, heroW, heroH), inA]}>
       <Layer style={[StyleSheet.absoluteFill, bobA]}>
         <Glow w={heroW * 1.5} h={heroH * 1.45} color="#FFF8DC" opacity={0.7} style={at(-heroW * 0.25, -heroH * 0.22)} />
-        {/* 바람 자국 (등 뒤 왼쪽 아래로) */}
-        <Layer style={[at(heroW * 0.32 - tw, heroH * 0.62, tw, th), trailA]}>
-          <Svg width={tw} height={th}>
-            <Path d={`M${tw} ${th * 0.18} C${tw * 0.7} ${th * 0.3} ${tw * 0.45} ${th * 0.2} ${tw * 0.12} ${th * 0.42}`} fill="none" stroke="#FFFFFF" strokeWidth={3.2 * k} strokeLinecap="round" />
-            <Path d={`M${tw * 0.92} ${th * 0.5} C${tw * 0.68} ${th * 0.6} ${tw * 0.5} ${th * 0.52} ${tw * 0.28} ${th * 0.72}`} fill="none" stroke="#FFFFFF" strokeWidth={2.4 * k} strokeLinecap="round" opacity={0.8} />
-            <Path d={`M${tw * 0.78} ${th * 0.82} C${tw * 0.64} ${th * 0.88} ${tw * 0.52} ${th * 0.86} ${tw * 0.42} ${th * 0.96}`} fill="none" stroke="#FFFFFF" strokeWidth={1.8 * k} strokeLinecap="round" opacity={0.6} />
-          </Svg>
-        </Layer>
-        <Banner w={bw} h={bh} rope={rope} k={k} style={at(handX - bw - rope, handY - bh / 2 + 2 * k)} />
+        {/* 'COMPLETE!' 현수막 대신 종이비행기를 타요 (사용자 요청 2026-12-01) — 먼 날개 → 팔로로 → 가까운 날개 순서라 팔로로가 비행기에 올라탄 것처럼 보여요 */}
+        <RidePlane w={heroW} h={heroH} part="back" />
         <DressedHero hero="yellowBody" w={heroW} prog={prog} popDelay={1500} style={{ transform: [{ rotate: `${TILT}deg` }] }} />
+        <RidePlane w={heroW} h={heroH} part="front" />
       </Layer>
     </Layer>
   );
 }
 
-/** 'COMPLETE!' 현수막 (왼쪽 끝이 제비꼬리 · 줄이 팔로로 손에 이어져요) — 펄럭펄럭 */
-function Banner({ w, h, rope, k, style }: { w: number; h: number; rope: number; k: number; style: object }) {
-  const t = useClock(1300, { rest: 0 });
-  const a = useAnimatedStyle(() => {
-    const s = Math.sin(t.get() * Math.PI * 2);
-    return { transform: [{ skewY: `${-0.5 + 3.8 * s}deg` }, { translateY: 2 * k * (0.5 + 0.5 * s) }] };
-  });
-  const cloth = `M2 2 L${w - 2} 2 L${w - 2} ${h - 2} L2 ${h - 2} L${12 * k} ${h / 2} Z`;
+/**
+ * 팔로로가 타는 종이비행기 (상황 맵 종이비행기와 같은 그림 · viewBox 80 × 30 · 코가 오른쪽).
+ * 몸 아래쪽에 대고 살짝 기울여요. part: back 먼 쪽 날개(몸 뒤) · front 가까운 날개 + 몸통(몸 앞 · 다리가 날개 뒤로 들어가요).
+ */
+function RidePlane({ w, h, part }: { w: number; h: number; part: 'back' | 'front' }) {
+  const pw = w * 1.36;
+  const ph = (pw * 30) / 80;
+  // 그림이 80 단위로 늘어나서 선도 같이 굵어져요 → 화면에서 앱 선 굵기(LINE)로 보이게 줄여요
+  const u = 80 / pw;
   return (
-    <Layer style={[style, { width: w + rope, height: h, transformOrigin: '100% 50%' }, a]}>
-      <Svg width={w + rope} height={h}>
-        <Path d={`M${w - 2} ${h / 2} Q${w + rope / 2} ${h / 2 + 5 * k} ${w + rope} ${h / 2 - 2 * k}`} fill="none" stroke={INK} strokeWidth={2.2} strokeLinecap="round" />
-        <Path d={cloth} fill={Colors.cream} stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
-        <Path d={`M${30 * k} ${h - 6 * k} L${w - 16 * k} ${h - 6 * k}`} stroke="#F28CB1" strokeWidth={2.5 * k} strokeLinecap="round" />
+    <View pointerEvents="none" style={[at(-w * 0.26, h * 0.53, pw, ph), { transform: [{ rotate: '-8deg' }] }]}>
+      <Svg width={pw} height={ph} viewBox="0 0 80 30">
+        {part === 'back' ? (
+          <Path d="M10 4 L80 13 L40 12 Z" fill="#EEF2FB" stroke={INK} strokeWidth={2.6 * u} strokeLinejoin="round" />
+        ) : (
+          <>
+            <Path d="M2 9 L80 13 L32 16 Z" fill="#FFFFFF" />
+            <Path d="M32 16 L80 13 L24 28 Z" fill="#DCE3F4" />
+            <Path d="M2 9 L80 13 L24 28 L32 16 Z" fill="none" stroke={INK} strokeWidth={LINE * 1.35 * u} strokeLinejoin="round" />
+            <Path d="M32 16 L80 13" stroke={INK} strokeWidth={2.2 * u} strokeLinecap="round" />
+          </>
+        )}
       </Svg>
-      <View style={[StyleSheet.absoluteFill, styles.bannerText, { width: w, paddingLeft: 16 * k, paddingRight: 6 * k, paddingBottom: 4 * k }]}>
-        <PText style={[styles.banner, { fontSize: 13 * k, lineHeight: 17 * k }]} color={INK} numberOfLines={1}>
-          COMPLETE!
-        </PText>
-      </View>
-    </Layer>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  streak: { borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.95)' },
-  bannerText: { alignItems: 'center', justifyContent: 'center' },
-  banner: { fontFamily: Font.display, letterSpacing: 0.5 },
-});
+
+/**
+ * 구름 바다 (복습 · 과 완료 — 높이 올라 땅이 안 보일 때): 뭉게구름을 세 줄로 겹쳐 쌓아요.
+ * 뒤 줄은 작고 옅게(윤곽 없이) · 가운데 줄은 옅은 파란 윤곽 · 앞 줄은 크게 잉크 윤곽. 앞 줄 아래는 구름 몸 색으로 채워 틈이 없어요.
+ */
+function CloudSea({ w, top, height, k, tones }: { w: number; top: number; height: number; k: number; tones: { far: CloudTone; mid: CloudTone; near: CloudTone } }) {
+  const rows = [
+    { tone: tones.far, cw: w * 0.46, step: 0.36, y: 0, shift: 0.1, seed: 101 },
+    { tone: tones.mid, cw: w * 0.58, step: 0.42, y: 34 * k, shift: -0.18, seed: 131 },
+    { tone: tones.near, cw: w * 0.74, step: 0.5, y: 78 * k, shift: 0.05, seed: 161 },
+  ];
+  const front = rows[2];
+  const fillTop = front.y + front.cw * CUMULUS_RATIO * 0.62;
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { top, height: height + 4 }]}>
+      {rows.map((r, ri) => {
+        const n = Math.ceil((w + r.cw) / (w * r.step)) + 1;
+        const clouds = Array.from({ length: n }, (_, j) => (
+          <Cumulus
+            key={`${ri}-${j}`}
+            w={r.cw}
+            seed={r.seed + j * 7}
+            tone={r.tone}
+            style={{ position: 'absolute', left: (j - 0.5 + r.shift) * w * r.step - r.cw * 0.2, top: r.y + (j % 2 ? 6 * k : 0) }}
+          />
+        ));
+        // 앞 줄 바로 뒤에 아래 채움을 깔아요 (구름 몸 색 → 아래로 옅은 그늘빛) — 앞 줄 구름이 그 위를 덮어 경계선이 안 보여요
+        if (ri < 2) return clouds;
+        return [
+          <View key="fill" style={{ position: 'absolute', left: 0, right: 0, top: fillTop, bottom: 0, backgroundColor: tones.near.white }} />,
+          <View key="fillShade" style={{ position: 'absolute', left: 0, right: 0, top: fillTop + (height - fillTop) * 0.55, bottom: 0, backgroundColor: tones.near.shade, opacity: 0.3 }} />,
+          ...clouds,
+        ];
+      })}
+      {/* 구름 바다 아래에서 은은하게 올라오는 빛 (밤엔 달빛 크림 · 노을엔 살구빛) */}
+      <Svg width={w} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Defs>
+          <RadialGradient id="seaGlow" cx="50%" cy="100%" rx="75%" ry="70%">
+            <Stop offset="0" stopColor="#FFF1C9" stopOpacity={0.75} />
+            <Stop offset="0.45" stopColor="#FFE6C2" stopOpacity={0.32} />
+            <Stop offset="1" stopColor="#FFE6C2" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={0} y={0} width={w} height={height} fill="url(#seaGlow)" />
+      </Svg>
+    </View>
+  );
+}

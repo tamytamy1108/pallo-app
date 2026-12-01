@@ -81,7 +81,7 @@ export function Tool({ label, on, onPress, icon }: { label: string; on?: boolean
 export const s = StyleSheet.create({
   intro: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 21.6, marginHorizontal: 2 },
   card: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: `4px 4px 0px ${Colors.ink}` },
-  foot: { paddingHorizontal: 16, paddingTop: 12, gap: 8, backgroundColor: Colors.cream },
+  foot: { paddingHorizontal: 20, paddingTop: 10, gap: 10, backgroundColor: Colors.cream },
   stats: { flexDirection: 'row', paddingVertical: 14, paddingHorizontal: 8 },
   stat: { flex: 1, alignItems: 'center', gap: 2 },
   statB: { fontFamily: Font.display, fontSize: 18, lineHeight: 24 },

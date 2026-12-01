@@ -24,7 +24,7 @@ const check = async (root: HTMLElement, names: string[]) => {
 };
 
 /**
- * 줄 순서 맞추기 — 섞인 대사를 눌러 위에 쌓고 [확인]. 틀리면 빨간 줄 → [정답 확인하기] / [다시 도전하기].
+ * 줄 순서 맞추기 — 섞인 대사를 눌러 위에 쌓고 [확인]. 틀리면 빨간 줄 → [정답 확인하기] / [한 번 더].
  */
 const meta = {
   title: 'Lesson/OrderTask',
@@ -49,7 +49,7 @@ export const Selected: Story = { play: async ({ canvasElement }) => put(canvasEl
 export const Full: Story = { play: async ({ canvasElement }) => put(canvasElement, WRONG) };
 /** 맞힘 — 'Perfect order!' */
 export const Correct: Story = { play: async ({ canvasElement }) => check(canvasElement, RIGHT) };
-/** 틀림 — 빨간 줄 + [정답 확인하기] [다시 도전하기] */
+/** 틀림 — 빨간 줄 + [정답 확인하기] [한 번 더] */
 export const Wrong: Story = { play: async ({ canvasElement }) => check(canvasElement, WRONG) };
 /** 틀림 · 맞은 앞줄은 남겨 둔다는 안내 */
 export const WrongKeepFront: Story = { play: async ({ canvasElement }) => check(canvasElement, HALF) };
@@ -60,10 +60,10 @@ export const Revealed: Story = {
     await tap('정답 확인하기', canvasElement);
   },
 };
-/** 다시 도전하기 — 맞은 앞줄만 남고 나머지는 아래로 */
+/** 한 번 더 — 맞은 앞줄만 남고 나머지는 아래로 */
 export const Retrying: Story = {
   play: async ({ canvasElement }) => {
     await check(canvasElement, HALF);
-    await tap('다시 도전하기', canvasElement);
+    await tap('한 번 더', canvasElement);
   },
 };

@@ -55,12 +55,17 @@ export function useStepFinish(ctx: StepCtx) {
     const found = findStep34(ctx.lv, ctx.step.id);
     const all = found?.all ?? [];
     const left = all.filter((s) => !isDone(stepKey(ctx.lv, ctx.unit, s.id)));
-    // 같은 단계(예습 · 본학습 · 복습)에서 먼저, 없으면 다음 단계에서
-    const nx = left.find((s) => s.stage === ctx.step.stage) ?? left[0];
+    // [이어서 하기]: 바로 다음 안 한 단계 (앞에 건너뛴 단계로 되돌아가지 않아요) — 뒤에 남은 게 없을 때만 앞에서
+    const at = all.findIndex((s) => s.id === ctx.step.id);
+    const nx = all.slice(at + 1).find((s) => !isDone(stepKey(ctx.lv, ctx.unit, s.id))) ?? left[0];
     setNext(nx ? nx.id : null);
     // 완료 등급: 회차를 다 끝냈으면 회차 완료, 이 구역(예습 · 본학습 · 복습)을 다 끝냈으면 구역 완료 (처음 끝낼 때만)
-    const unitDone = first && left.length === 0;
-    const stageDone = first && all.filter((s) => s.stage === ctx.step.stage).every((s) => isDone(stepKey(ctx.lv, ctx.unit, s.id)));
+    // 구역 · 회차 완료 장면: 처음 다 끝냈을 때, 또는 다시 하더라도 그 구역(회차)의 마지막 단계를 끝냈을 때 (다시 해도 장면을 볼 수 있게)
+    const zone = all.filter((s) => s.stage === ctx.step.stage);
+    const unitDone0 = left.length === 0 && (first || all[all.length - 1]?.id === ctx.step.id);
+    // 회차 완료 축하는 복습 단계로 끝냈을 때만 — 예습 · 본학습으로 마지막을 채우면 그 구역 완료 축하 (사용자 결정 2026-12-01)
+    const unitDone = unitDone0 && ctx.step.stage === 'post';
+    const stageDone = zone.every((s) => isDone(stepKey(ctx.lv, ctx.unit, s.id))) && (first || zone[zone.length - 1]?.id === ctx.step.id);
     setRes({
       correct: score?.right ?? 0,
       total: score?.total ?? 0,
@@ -69,7 +74,7 @@ export function useStepFinish(ctx: StepCtx) {
       goalTotal: DAILY_GOAL,
       sparks: sparksSince(mark),
       unitComplete: unitDone,
-      tier: unitDone ? 'session' : stageDone ? 'zone' : 'step',
+      tier: unitDone ? 'session' : stageDone || unitDone0 ? 'zone' : 'step',
       zone: ctx.step.stage,
       title: unitDone ? `${ctx.unit}회 완료!` : stageDone ? `${STAGE_KO[ctx.step.stage]} 완료!` : `${ctx.step.t} 완료!`,
       color: STUDY_LEVELS.find((L) => L.lv === ctx.lv)?.c,

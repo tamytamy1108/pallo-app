@@ -16,7 +16,7 @@ import { createStore } from '@/lib/store';
  * · refresh(당겨서 새로고침 '뾱') · pull(끌어 내리기 시작 '뽀옹')
  * · 회차 완료 장면: whoosh(날아 들어오기 · 코스터 '휙') · burner(열기구 '화르륵') · launch(우주 발사 '슝') · sparkle(꾸미기 소품 받기 '반짝') · chime(관람차 불 '띵') — scripts/sfx/scene-sfx.py 로 구워요
  */
-export type Sfx = 'correct' | 'wrong' | 'hop' | 'peek' | 'save' | 'fanfare' | 'quit' | 'tap' | 'back' | 'tab' | 'big' | 'toggle' | 'open' | 'send' | 'card' | 'nav' | 'pick' | 'soft' | 'tick' | 'tick-hi' | 'refresh' | 'pull' | 'whoosh' | 'burner' | 'launch' | 'sparkle' | 'chime';
+export type Sfx = 'correct' | 'wrong' | 'hop' | 'peek' | 'save' | 'fanfare' | 'quit' | 'tap' | 'back' | 'tab' | 'big' | 'toggle' | 'open' | 'send' | 'card' | 'nav' | 'pick' | 'soft' | 'tick' | 'tick-hi' | 'refresh' | 'pull' | 'whoosh' | 'burner' | 'launch' | 'sparkle' | 'chime' | 'celebrate' | 'count-0' | 'count-1' | 'count-2' | 'count-3' | 'count-4' | 'count-end';
 export type HapticKind = 'tap' | 'select' | 'success' | 'warning' | 'error';
 
 const FILES = {
@@ -27,6 +27,7 @@ const FILES = {
   peek: require('@/assets/sfx/peek.wav'),
   save: require('@/assets/sfx/save.wav'),
   fanfare: require('@/assets/sfx/fanfare.wav'),
+  celebrate: require('@/assets/sfx/celebrate.wav'),
   quit: require('@/assets/sfx/quit.wav'),
   back: require('@/assets/sfx/back.wav'),
   tab: require('@/assets/sfx/tab.wav'),
@@ -46,6 +47,13 @@ const FILES = {
   launch: require('@/assets/sfx/launch.wav'),
   sparkle: require('@/assets/sfx/sparkle.wav'),
   chime: require('@/assets/sfx/chime.wav'),
+  // 축하 화면 점수 · 보상 줄: 줄마다 한 음씩 올라가는 마림바 · 점수 다 참 (scripts/sfx/soft-celebrate-sfx.py)
+  'count-0': require('@/assets/sfx/count-0.wav'),
+  'count-1': require('@/assets/sfx/count-1.wav'),
+  'count-2': require('@/assets/sfx/count-2.wav'),
+  'count-3': require('@/assets/sfx/count-3.wav'),
+  'count-4': require('@/assets/sfx/count-4.wav'),
+  'count-end': require('@/assets/sfx/count-end.wav'),
   'card-0': require('@/assets/sfx/card-0.wav'),
   'card-1': require('@/assets/sfx/card-1.wav'),
   'card-2': require('@/assets/sfx/card-2.wav'),

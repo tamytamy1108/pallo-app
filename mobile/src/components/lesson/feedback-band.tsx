@@ -12,11 +12,19 @@ import { Colors } from '@/constants/theme';
  * 짧은 응원 한 줄만 (설명 없이 · 모든 레벨 · 상황 맵 같아요).
  */
 export const FINAL_MISS: [string, string][] = [
-  ['Next time!', ''],
-  ['Good try!', ''],
-  ['Almost there!', ''],
-  ['Keep going!', ''],
+  ['Next time!', '아쉬워요'],
+  ['Good try!', '아쉬워요'],
+  ['Almost there!', '아쉬워요'],
+  ['Keep going!', '아쉬워요'],
 ];
+
+/**
+ * 띠 아래 한국어 한 줄 규칙 (사용자 결정 2026-12-01 · 모든 레벨 · 상황 맵): 짧은 말 하나만 — '정답이에요' · '아쉬워요' · '한 번 더 해 봐요'.
+ * 해설 · 예문 · 정답 문장은 띠에 쓰지 않고 위쪽 문제 칸 안 카드로 보여 줘요 (Lv.0 예습 '예문' 카드처럼).
+ * 그래서 길게 들어오면(16자 넘게) 이 기본 말로 바꿔요 — 새 화면이 실수로 설명을 넣어도 모양이 같게.
+ */
+export const BAND_KO = { good: '정답이에요', bad: '아쉬워요', retry: '한 번 더 해 봐요' } as const;
+const BAND_KO_MAX = 16;
 /** 문제마다 한 번 정해서 그대로 (다시 그려도 안 바뀌어요) */
 export const useFinalMiss = () => useState(() => FINAL_MISS[Math.floor(Math.random() * FINAL_MISS.length)])[0];
 
@@ -45,9 +53,10 @@ export function FeedbackBand({
   children?: ReactNode;
 }) {
   const good = kind === 'good';
+  const line = ko && ko.length <= BAND_KO_MAX ? ko : BAND_KO[kind];
   return (
     // 버튼을 안에 안 넣고 바로 아래 둘 때도 같은 간격 (리액션 ↔ 버튼 18)
-    <View style={[styles.wrap, !children && styles.alone]} accessibilityLiveRegion="polite" accessibilityLabel={`${en}. ${ko}`}>
+    <View style={[styles.wrap, !children && styles.alone]} accessibilityLiveRegion="polite" accessibilityLabel={`${en}. ${line}`}>
       <View style={styles.row}>
         <Appear kind="reactHop">
           <Image source={good ? require('@/assets/characters/c-upright-yellow.png') : require('@/assets/characters/c-upright-purple.png')} style={styles.char} contentFit="contain" />
@@ -58,11 +67,9 @@ export function FeedbackBand({
               {en}
             </PText>
           </Appear>
-          {ko ? (
-            <PText style={styles.ko} color={Colors.inkSub}>
-              {ko}
-            </PText>
-          ) : null}
+          <PText style={styles.ko} color={Colors.inkSub}>
+            {line}
+          </PText>
         </View>
         {save}
       </View>

@@ -22,7 +22,9 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { pickOne, STAGE_KO, type Stage } from '@/data/lessons';
-import { haptic, sfx } from '@/lib/feedback';
+import { isJaLevel } from '@/data/ja/levels';
+import { useMe } from '@/state/me';
+import { haptic, sfx, type Sfx } from '@/lib/feedback';
 import { kfc } from '@/lib/motion';
 import { LayerModal } from '@/components/ui/sheet-stack';
 
@@ -103,15 +105,22 @@ const devCourse = (): { i: number; n: number } | undefined => {
 /** 회차 완료 장면의 진도 (개발용 덮어쓰기 → 결과의 과 번호 → 모르면 큰 장면) */
 const courseOf = (r: CelebrateResult): { prog: SceneProgress; known: boolean } => {
   const c = devCourse() ?? (r.courseNo && r.courseTotal ? { i: r.courseNo, n: r.courseTotal } : undefined);
-  return c ? { prog: progressOf(c.i, c.n), known: true } : { prog: FULL_SHOW, known: false };
+  // 과를 다 끝낸 화면은 하루의 끝 — 해 질 녘 · 밤 하늘 (구역 완료 아침 · 한낮 · 노을 다음)
+  const tod = 0.9;
+  return c ? { prog: { ...progressOf(c.i, c.n), tod }, known: true } : { prog: { ...FULL_SHOW, tod }, known: false };
 };
 
 /** 구역 완료 장면의 진도: 그 과 장면을 짧게, 구역만큼(예습 1/3 · 본학습 2/3) 한 칸 더 간 자리에서 */
 const ZONE_STEP: Record<Stage, number> = { pre: 1 / 3, main: 2 / 3, post: 1 };
+/**
+ * 구역마다 하루 시간대 (사용자 결정 2026-12-01 · 구역끼리 한눈에 달라 보이게) — 완료 화면은 3번: 예습 아침 · 본학습 한낮 · 복습(= 과 완료) 밤.
+ * 복습을 끝내면 보통 과 완료 화면이 대신 떠요. 앞 단계를 건너뛰어 과가 안 끝났을 때만 복습 완료가 따로 뜨는데, 그때도 과 완료와 같은 밤 하늘이에요.
+ */
+const ZONE_TOD: Record<Stage, number> = { pre: 0.04, main: 0.35, post: 0.9 };
 const zoneProgOf = (r: CelebrateResult, base: SceneProgress): SceneProgress => {
   const { i, n } = base;
   const p = n > 1 ? Math.min(1, (i - 1 + ZONE_STEP[r.zone ?? 'pre']) / (n - 1)) : 0;
-  return { i, n, p, short: true };
+  return { i, n, p, short: true, tod: ZONE_TOD[r.zone ?? 'pre'] };
 };
 
 export const tierOf = (r: CelebrateResult): CelebrateTier => r.tier ?? (r.unitComplete ? 'session' : r.big ? 'zone' : 'step');
@@ -156,13 +165,13 @@ function lookOf(tier: CelebrateTier, r: CelebrateResult, prog: SceneProgress): L
   // 회차 완료: 화면 전체가 레벨마다 다른 움직이는 장면 (글자 색은 장면 밝기에 맞춰요)
   if (tier === 'session') {
     const kind = sessionKindOf(r.lv, r.scene);
-    const s = sessionLookOf(kind, prog.p);
+    const s = sessionLookOf(kind, prog.tod ?? prog.p);
     return { bg: s.bg, text: s.text, sub: s.sub, light: '#FFFFFF', purple: false, dark: s.dark, scene: kind };
   }
   // 구역 완료: 회차 장면을 짧게 — 그 레벨 탈것이 한 칸 나아가요 (조명 무대 대신 · 사용자 결정 2026-11-30)
   if (tier === 'zone' && !r.scene) {
     const kind = sessionKindOf(r.lv, false);
-    const s = sessionLookOf(kind, prog.p);
+    const s = sessionLookOf(kind, prog.tod ?? prog.p);
     return { bg: s.bg, text: s.text, sub: s.sub, light: '#FFFFFF', purple: false, dark: s.dark, scene: kind };
   }
   const bg = ZONE_BG[r.zone ?? 'pre'];
@@ -195,6 +204,9 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
     return tier === 'zone' ? { prog: zoneProgOf(result, c.prog), known: false } : c;
   }, [result, tier]);
   const look = lookOf(tier, result, course.prog);
+  // 줌인은 '복습을 끝내서 회차(과)가 완료'됐을 때만 (사용자 결정 2026-12-01).
+  // 복습만 끝나고 다른 구역이 남은 구역 완료 · 예습이나 본학습을 마지막으로 끝낸 회차 완료에는 줌인 없이.
+  const zoomIn = tier === 'session' && result.zone === 'post';
   // 회차 완료 진도 '14/20회': 보상 줄의 포인트 옆에 (Lv.3 · 4 는 회)
   const unitWord = result.lv === 3 || result.lv === 4 ? '회' : '과';
   const courseLine = look.scene && look.scene !== 'plane' && course.known ? `${course.prog.i}/${course.prog.n}${unitWord}` : '';
@@ -216,17 +228,26 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
     // 화면이 뜰 때 한 번만 정해요
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
+  // 구역 · 과 · 레벨 완료 제목: '예습 완료!' · '2과 완료!' 대신 매번 다른 응원 (사용자 결정 2026-12-01) — 화면이 뜰 때 한 번 골라요
+  const stageTitle = useMemo(() => {
+    const lang: TitleLang = isJaLevel(result.lv ?? 0) ? 'ja' : 'en';
+    const stage: TitleStage = tier === 'level' ? 'level' : tier === 'session' ? 'done' : result.zone === 'main' ? 'mid' : result.zone === 'post' ? 'done' : 'start';
+    return pickOne(STAGE_TITLES[lang][stage]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
   // 단계 완료 무대의 분홍 한마디 ('HELLO,' 자리)
-  const cheer = cheerOf(result.title ?? '', result.total > 0 && result.correct === result.total);
-  const score = result.total ? `${result.correct}/${result.total}${result.timed ? ` · 빠른 답 ${result.fast ?? 0}/${result.timed}` : ''}` : '';
-  // 회차 완료는 제목 아래 한 줄 없이 (정해 준 한 줄만) · 나머지는 없으면 점수
-  const sub = subProp ?? result.sub ?? (session ? '' : score);
+  // 맞힌 비율 구간마다 다른 말 중 하나 · 화면이 뜰 때 한 번만 골라요
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const cheer = useMemo(() => cheerOf(result.correct, result.total), [visible]);
+  // 제목 아래 설명 줄은 없어요 (사용자 결정 2026-12-01)
 
   useEffect(() => {
     if (!visible) return;
-    // 짧은 회차 완료는 팡파르 없이 가볍게 '딩'
-    sfx(quick ? 'save' : 'fanfare');
+    // 단계 완료는 짧은 종소리, 구역 · 회차 · 레벨 완료(장면)는 조금 긴 종소리 — 요란하지 않게 (사용자 요청 2026-12-01 · scripts/sfx/soft-celebrate-sfx.py)
+    // 장면 효과음(로켓 불 · 버너 …)은 장면이 따로 울려요 — 그대로 둬요
+    sfx(tier === 'step' ? 'fanfare' : 'celebrate');
     haptic(quick ? 'select' : 'success');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, quick]);
 
   // 버튼 규칙: 다음 단계가 있으면 집 + [이어서 하기], 과 · 회차를 다 끝냈으면 집 + [다음 과 보기]
@@ -240,7 +261,7 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
     <LayerModal visible={visible} animationType="fade" onRequestClose={onHome} statusBarTranslucent>
       <View style={StyleSheet.flatten([styles.root, { backgroundColor: full ? look.bg : Colors.cream, paddingTop: 16 + insets.top, paddingBottom: 22 + insets.bottom }])}>
         {/* 회차 완료 장면: 화면 전체 뒤에. 위(바 · 제목 · 한 줄)와 아래(보상 · 버튼)는 비워 두고 그 사이에 주인공을 놓아요 */}
-        {look.scene ? <SessionScene kind={look.scene} prog={course.prog} top={insets.top + (where ? 60 : 16) + 92} bottom={insets.bottom + 22 + 59 + 12 + 72} /> : null}
+        {look.scene ? <SessionScene kind={look.scene} prog={course.prog} zoom={zoomIn} top={insets.top + (where ? 60 : 16) + 92} bottom={insets.bottom + 22 + 59 + 12 + 72} /> : null}
         {/* 회차 완료 위 진도 바는 반투명 (장면이 주인공이에요) */}
         {where ? (
           <View style={look.scene ? styles.whereFaint : undefined}>
@@ -254,15 +275,9 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
           </View>
         ) : (
           <StageView tier={tier} look={look} full={full} topInset={16 + insets.top}>
+            {/* 제목: 가입 무대 'HELLO, 서현!' 처럼 분홍 포스터 한마디 + 큰 굵은 제목 (사용자 결정 2026-12-01 · 아래 설명 줄 없이) */}
             <Rise delay={D.words} style={styles.words}>
-              <PText style={styles.title} color={look.text} accessibilityRole="header">
-                {title}
-              </PText>
-              {sub ? (
-                <PText style={styles.sub} color={look.sub ?? look.text}>
-                  {sub}
-                </PText>
-              ) : null}
+              <StageTitle kicker={kickerOf(tier, result.zone)} title={stageTitle} color={look.text} />
             </Rise>
             <Rise delay={D.rewards} style={styles.rewards}>
               <Rewards result={result} look={look} quick={quick} course={courseLine} />
@@ -327,9 +342,9 @@ export function StageCard({ title, sub, height = 300, bg = '#CDEBD0' }: { title:
     <View style={{ height, alignSelf: 'stretch' }}>
       <StageView tier="step" look={look} full={false} topInset={0}>
         <Rise delay={200} style={styles.words}>
-          <PText style={styles.title} color={look.text} accessibilityRole="header">
+          <HlTitle style={styles.title} color={look.text} delay={350}>
             {title}
-          </PText>
+          </HlTitle>
           {sub ? (
             <PText style={styles.sub} color={look.text}>
               {sub}
@@ -424,7 +439,7 @@ function StepScore({ result, title, note }: { result: CelebrateResult; title: st
   const goal = useCount(gd, at('goal') + 80, 280);
   const sp = useCount(result.sparks ?? 0, at('sp') + 150, 450);
   // 틱 소리: 점수가 다 차면 높게 한 번, 줄마다 한 번씩
-  useSceneSound([...(result.total ? [['tick-hi', T.scored] as const] : []), ...keys.map((_, i) => ['tick', T.rowAt(i) + 120] as const)]);
+  useSceneSound([...(result.total ? [['count-end', T.scored] as const] : []), ...keys.map((_, i) => [countNote(i), T.rowAt(i) + 120] as const)]);
   const rows = keys.map((k, i) => {
     const delay = T.rowAt(i);
     if (k === 'fast') return { k, delay, label: '빠른 답', value: `${fast}/${result.timed}`, full: `${result.fast ?? 0}/${result.timed}` };
@@ -438,9 +453,9 @@ function StepScore({ result, title, note }: { result: CelebrateResult; title: st
       {result.total ? (
         <>
           <Rise delay={T.title}>
-            <PText style={styles.scoreEye} color="#6B6478" accessibilityRole="header">
+            <HlTitle style={styles.scoreEye} color="#6B6478" delay={T.title + 150} thin>
               {title}
-            </PText>
+            </HlTitle>
           </Rise>
           <View style={styles.scoreBig} accessible accessibilityLabel={`${result.total}문제 중 ${result.correct}개 맞혔어요`}>
             <Rise delay={T.count - 100}>
@@ -457,9 +472,9 @@ function StepScore({ result, title, note }: { result: CelebrateResult; title: st
         </>
       ) : (
         <Rise delay={T.title}>
-          <PText style={styles.stepTitle} color={Colors.ink} accessibilityRole="header">
+          <HlTitle style={styles.stepTitle} color={Colors.ink} delay={T.title + 150}>
             {title}
-          </PText>
+          </HlTitle>
         </Rise>
       )}
       {note ? (
@@ -512,6 +527,8 @@ function Rewards({ result, look, quick = false, course }: { result: CelebrateRes
   const subC = look.label ?? (look.dark ? '#C9BDF0' : '#3A3450');
   const hi = look.dark ? 'rgba(255,226,0,0.5)' : look.bg === Colors.yellow ? Colors.white : Colors.yellow;
   const soft = look.dark ? 'rgba(255,255,255,0.22)' : 'rgba(30,26,43,0.14)';
+  // 어두운 장면: 아래쪽이 밝은 구름 · 빛일 때도 흰 글자가 읽히게 옅은 그림자
+  const shade = look.dark ? styles.markShade : undefined;
   // 숫자는 0부터 차오르고, 오늘 목표는 다 차면 '달성!'으로 바뀌어요
   // 짧은 회차 완료는 숫자도 빨리 (1.1초 안에 끝나요)
   const pts = useCount(result.points, quick ? 320 : 900, quick ? 450 : 800);
@@ -529,11 +546,11 @@ function Rewards({ result, look, quick = false, course }: { result: CelebrateRes
         <View key={it.k} style={styles.markItem} accessibilityLabel={it.a11y}>
           <View>
             <Sweep delay={(quick ? 300 : 850) + i * (quick ? 90 : 180)} color={it.mark} />
-            <PText style={styles.markNum} color={numC}>
+            <PText style={StyleSheet.flatten([styles.markNum, shade])} color={numC}>
               {it.num}
             </PText>
           </View>
-          <PText style={styles.markLabel} color={subC}>
+          <PText style={StyleSheet.flatten([styles.markLabel, shade])} color={subC}>
             {it.label}
           </PText>
         </View>
@@ -553,6 +570,9 @@ function Sweep({ delay, color }: { delay: number; color: string }) {
   return <Animated.View style={[styles.markLine, { backgroundColor: color }, a]} />;
 }
 
+/** 점수 · 보상 줄 소리: 한 음씩 올라가요 (도 · 미 · 솔 · 라 · 높은 도에서 멈춰요) */
+const countNote = (i: number): Sfx => `count-${Math.min(4, Math.max(0, i))}` as Sfx;
+
 /** 1부터 한 칸씩 같은 빠르기로 세어 올려요 (step ms 마다 1 · 칸마다 틱) — 숫자 하나하나가 보여요 */
 function useStepCount(to: number, delay: number, step: number) {
   const still = useReducedMotion();
@@ -565,7 +585,7 @@ function useStepCount(to: number, delay: number, step: number) {
         setTimeout(() => {
           setN(k);
           // 마지막 칸은 높은 틱(점수 다 참)이 따로 울려요
-          if (k < to) sfx('tick');
+          if (k < to) sfx(countNote(k - 2));
         }, delay + step * (k - 1)),
       );
     }
@@ -895,6 +915,121 @@ function Piece({ p, t }: { p: PieceDef; t: SharedValue<number> }) {
 }
 
 /** 아래에서 살짝 올라오며 나타나요 (.rise · 스프링) */
+/**
+ * 완료 제목 · 형광펜 쓱 (사용자 결정 2026-12-01 · 모든 완료 화면): 글자가 뜬 뒤 형광펜 띠가 글자 아래쪽에 왼쪽 → 오른쪽으로 그어져요.
+ * 띠는 글자 뒤(아래 40%)에만 · thin 이면 얇게(작은 제목). 움직임 줄이기면 처음부터 그어진 채로.
+ */
+function HlTitle({ style, color, delay, thin = false, children }: { style: object; color: string; delay: number; thin?: boolean; children: string }) {
+  const still = useReducedMotion();
+  const [w, setW] = useState(0);
+  const p = useSharedValue(still ? 1 : 0);
+  useEffect(() => {
+    if (still || !w) return;
+    p.set(withDelay(delay, withTiming(1, { duration: 450, easing: Easing.bezier(0.3, 0, 0.2, 1) })));
+  }, [still, w, delay, p]);
+  const band = useAnimatedStyle(() => ({ width: (w + 10) * p.get() }));
+  return (
+    <View style={hlStyles.wrap} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {/* 띠 색: 어두운 무대(노란 제목)엔 분홍 · 밝은 하늘(잉크 제목)엔 노랑 — 분홍 노을 하늘에서도 띠가 묻히지 않게 */}
+      <Animated.View style={[hlStyles.band, { backgroundColor: color === Colors.yellow ? '#F28CB1' : Colors.yellow }, thin && hlStyles.bandThin, band]} />
+      <PText style={style} color={color} accessibilityRole="header">
+        {children}
+      </PText>
+    </View>
+  );
+}
+const hlStyles = StyleSheet.create({
+  wrap: { alignSelf: 'flex-start' },
+  band: { position: 'absolute', left: -5, bottom: '12%', height: '38%', borderRadius: 4 },
+  bandThin: { height: '30%', bottom: '8%', opacity: 0.8 },
+});
+
+/**
+ * 완료 제목 (구역 · 과 · 레벨 이름 없이 · 사용자 결정 2026-12-01): 공부하는 언어로 — 영어 교재는 영어만, 일본어는 일본어, 중국어는 중국어.
+ * 위 분홍 한마디(NICE, · GREAT, · AMAZING,)는 늘 영어예요. {n} 자리에 멤버 닉네임이 들어가요 (없으면 그 부분 없이).
+ * 처음 → 중간 → 다 끝냄으로 갈수록 더 큰 응원.
+ */
+type TitleLang = 'en' | 'ja' | 'zh';
+type TitleStage = 'start' | 'mid' | 'done' | 'level';
+const STAGE_TITLES: Record<TitleLang, Record<TitleStage, string[]>> = {
+  en: {
+    start: ['{n}, great start!', 'Off to a flying start, {n}!', 'Warm-up done, {n}!', 'Nice first step, {n}!', 'Ready to roll, {n}!', '{n}, you’re on fire!'],
+    mid: ['Keep it up, {n}!', 'Halfway there, {n}!', '{n}, you’re getting better!', 'Look at you go, {n}!', 'Almost there, {n}!', 'Unstoppable, {n}!'],
+    done: ['{n}, you did it!', 'What a finish, {n}!', 'Mission complete, {n}!', '{n}, you’re a star!', 'Take a bow, {n}!', 'You crushed it, {n}!'],
+    level: ['Level up, {n}!', '{n}, you reached the top!', 'New level unlocked, {n}!'],
+  },
+  ja: {
+    start: ['{n}さん、いいスタート！', 'じゅんびOK、{n}さん！', '{n}さん、ナイスな一歩！'],
+    mid: ['{n}さん、その調子！', 'もう半分！{n}さん！', '{n}さん、どんどん上手に！'],
+    done: ['{n}さん、やったね！', '{n}さん、おつかれさま！', 'かんぺき！{n}さん！'],
+    level: ['{n}さん、レベルアップ！', '{n}さん、新しいレベルへ！'],
+  },
+  zh: {
+    start: ['{n}，开局不错！', '{n}，准备好了！', '{n}，好的开始！'],
+    mid: ['{n}，继续加油！', '{n}，已经一半了！', '{n}，越来越棒！'],
+    done: ['{n}，你做到了！', '{n}，太棒了！', '{n}，完美收官！'],
+    level: ['{n}，升级啦！', '{n}，新等级解锁！'],
+  },
+};
+/** 닉네임 끼우기 — 이름이 없으면 '{n}, ' 같은 자리를 지워요 */
+const fillName = (t: string, name: string) => (name ? t.replace('{n}', name) : t.replace(/\{n\}(さん)?[,，、]?\s*/, '').replace(/[,，、]\s*\{n\}(さん)?/, '').replace(/^\s*/, ''));
+
+/** 제목 위 분홍 한마디 (가입 무대의 'HELLO,' 자리): 구역마다 점점 커지는 칭찬 */
+const kickerOf = (tier: CelebrateTier, zone?: Stage) => (tier === 'level' ? 'BRAVO,' : tier === 'session' ? 'AMAZING,' : zone === 'main' ? 'GREAT,' : zone === 'post' ? 'AMAZING,' : 'NICE,');
+
+/** 'HELLO, 서현!' 모양 제목: 분홍 Anton 한마디가 네온처럼 깜빡이며 켜지고, 아래 큰 굵은 제목 */
+function StageTitle({ kicker, title, color }: { kicker: string; title: string; color: string }) {
+  const still = useReducedMotion();
+  // 멤버 닉네임을 넣어요 ('Tammy, you did it!') — 닉네임이 없으면 응원만
+  const name = useMe((m) => m.name).trim();
+  const line = fillName(title, name);
+  const neon = useSharedValue(still ? 1 : 0);
+  useEffect(() => {
+    if (!still) neon.set(withDelay(250, withTiming(1, { duration: 900, easing: Easing.linear })));
+  }, [still, neon]);
+  const a = useAnimatedStyle(() => {
+    const t = neon.get();
+    // 켜졌다 꺼졌다 몇 번 하다 켜져요 (가입 무대 HELLO 와 같은 깜빡임)
+    const k = [0.08, 1, 0.2, 0.9, 0.3, 1, 0.55, 1, 1];
+    const at = [0, 0.08, 0.14, 0.26, 0.32, 0.44, 0.5, 0.7, 1];
+    let o = 1;
+    for (let i = 1; i < at.length; i++) if (t <= at[i]) { o = k[i - 1] + ((k[i] - k[i - 1]) * (t - at[i - 1])) / (at[i] - at[i - 1]); break; }
+    return { opacity: o };
+  });
+  return (
+    <View accessibilityRole="header" accessibilityLabel={`${kicker} ${line}`}>
+      <Animated.View style={a}>
+        <PText style={styles.kicker} color="#DE7593">
+          {kicker}
+        </PText>
+      </Animated.View>
+      {/* 제목은 단어마다 차례로 톡톡 튀어 올라와요 (사용자 요청 2026-12-01) */}
+      <View style={styles.titleRow}>
+        {line.split(/\s+/).filter(Boolean).map((w, i) => (
+          <PopWord key={`${i}-${w}`} delay={420 + i * 95} still={still}>
+            <PText style={styles.title} color={color}>
+              {w}
+            </PText>
+          </PopWord>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const POP_EASE = Easing.out(Easing.back(2.2));
+function PopWord({ delay, still, children }: { delay: number; still: boolean; children: React.ReactNode }) {
+  const p = useSharedValue(still ? 1 : 0);
+  useEffect(() => {
+    if (!still) p.set(withDelay(delay, withTiming(1, { duration: 460, easing: POP_EASE })));
+  }, [delay, still, p]);
+  const a = useAnimatedStyle(() => {
+    const t = p.get();
+    return { opacity: Math.min(1, t * 2), transform: [{ translateY: (1 - t) * 22 }, { scale: 0.55 + 0.45 * t }] };
+  });
+  return <Animated.View style={[styles.word, a]}>{children}</Animated.View>;
+}
+
 function Rise({ delay, style, children }: { delay: number; style?: object; children: React.ReactNode }) {
   const still = useReducedMotion();
   const p = useSharedValue(still ? 1 : 0);
@@ -929,8 +1064,11 @@ const styles = StyleSheet.create({
   fill: { width: '100%', height: '100%' },
   stage: { flex: 1, minHeight: 0 },
   stageCard: { borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 24, overflow: 'hidden' },
-  words: { position: 'absolute', left: 20, right: 20, top: 18, gap: 4, zIndex: 3 },
+  words: { position: 'absolute', left: 20, right: 20, top: 18, gap: 4, zIndex: 3, userSelect: 'none' },
   title: { fontFamily: Font.body900, fontSize: 32, lineHeight: 40, letterSpacing: -1.2 },
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap' },
+  word: { marginRight: 8 },
+  kicker: { fontFamily: Font.poster, fontSize: 30, lineHeight: 34, letterSpacing: 0.2 },
   sub: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20, opacity: 0.85 },
   whereFaint: { opacity: 0.45 },
   rewards: { position: 'absolute', left: 20, right: 16, bottom: 18, zIndex: 3 },
@@ -950,6 +1088,7 @@ const styles = StyleSheet.create({
   markItem: { gap: 2 },
   markLine: { position: 'absolute', left: -3, right: -3, bottom: 3, height: 12, borderRadius: 3, transformOrigin: 'left' },
   markNum: { fontFamily: Font.display, fontSize: 22, lineHeight: 28 },
+  markShade: { textShadowColor: 'rgba(20,16,48,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
   markLabel: { fontFamily: Font.body800, fontSize: 12, lineHeight: 16 },
   where: { gap: 4 },
   whereRow: { flexDirection: 'row', gap: 6 },

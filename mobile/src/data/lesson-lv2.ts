@@ -78,15 +78,15 @@ export const LV2_01: LessonData = {
   bankName: 'Speaking Bank',
   bank: [
     ['Did you have a rough day?', 'rough', '___ 하루였나요?', '힘든'],
-    ['That works, but let’s keep it short.', 'keep it short', '그렇게 해도 좋아요, 하지만 ___ 끝내요.', '짧게'],
-    ['We can exercise for twenty minutes and call it a day.', 'call it a day', '20분 정도 운동하고 ___ 해요.', '마무리'],
-    ['Are you sore from yesterday?', 'sore', '어제 운동해서 ___?', '몸이 뻐근해요'],
-    ['I don’t think I’ll feel social.', 'feel social', '___ 기분은 아닐 것 같아요.', '사람들과 어울릴'],
+    ['That works, but let’s keep it short.', 'keep it short', '그렇게 해도 좋아요, 하지만 ___ 끝내요.', '짧게', '짧게 끝내다'],
+    ['We can exercise for twenty minutes and call it a day.', 'call it a day', '20분 정도 운동하고 ___ 해요.', '마무리', '그만 마무리하다'],
+    ['Are you sore from yesterday?', 'sore', '어제 운동해서 ___?', '몸이 뻐근해요', '뻐근한'],
+    ['I don’t think I’ll feel social.', 'feel social', '___ 기분은 아닐 것 같아요.', '사람들과 어울릴', '사람들과 어울리고 싶다'],
     ['Is something on your mind?', 'on your mind', '___ 있어요?', '신경 쓰이는 일'],
-    ['I’m completely drained.', 'drained', '저 완전히 ___.', '녹초가 됐어요'],
-    ['Let’s save the day trip for next weekend.', 'save', '당일치기 여행은 다음 주말로 ___.', '미뤄요'],
-    ['I’ll take some time to unwind.', 'unwind', '저는 좀 ___ 시간을 가지려고요.', '긴장을 풀'],
-    ['I appreciate you being flexible.', 'flexible', '이렇게 ___ 고마워요.', '맞춰 줘서'],
+    ['I’m completely drained.', 'drained', '저 완전히 ___.', '녹초가 됐어요', '녹초가 된'],
+    ['Let’s save the day trip for next weekend.', 'save', '당일치기 여행은 다음 주말로 ___.', '미뤄요', '미루다 (아껴 두다)'],
+    ['I’ll take some time to unwind.', 'unwind', '저는 좀 ___ 시간을 가지려고요.', '긴장을 풀', '긴장을 풀다'],
+    ['I appreciate you being flexible.', 'flexible', '이렇게 ___ 고마워요.', '맞춰 줘서', '융통성 있는'],
   ],
   chal: [
     ['친구가 저녁에 매운 음식을 먹자는데, 오늘은 그럴 기분이 아니에요.', 'Thanks, but I’m not in the mood for spicy food tonight. Can we get something light?'],
@@ -139,6 +139,15 @@ export const LV2_01: LessonData = {
     ],
     template:
       'When I was younger, I was afraid of ___. It was difficult or scary for me because ___. At the time, it affected my life because ___. In the end, I ___. This happened because ___, and I felt ___. Looking back, I think ___. Next, I want to try ___.',
+    // 키워드 예시 2개씩 (주제마다 · 질문 8개 순서 · 템플릿 빈칸에 그대로 들어가는 말)
+    ex: [
+      [['swimming', 'deep water'], ['I couldn’t breathe well', 'I sank fast'], ['I never went to the beach', 'I skipped swimming class'], ['took lessons last summer', 'gave up after a month'], ['a coach helped me', 'I was too busy'], ['proud', 'a little sad'], ['it was worth it', 'it’s okay to stop'], ['surfing', 'scuba diving']],
+      [['saying no', 'turning people down'], ['I didn’t want to upset anyone', 'I felt rude'], ['I was always too busy', 'I did extra work for others'], ['learned to say no', 'still say yes too often'], ['I got burned out', 'a friend gave me advice'], ['relieved', 'free'], ['saying no is healthy', 'my time matters'], ['asking for help', 'speaking up at work']],
+      [['singing in front of people', 'singing at karaoke'], ['I thought my voice was bad', 'everyone was looking at me'], ['I skipped parties', 'I only listened to others'], ['sang at a friend’s wedding', 'still avoid the mic'], ['my friends pushed me', 'I practiced a lot'], ['nervous but happy', 'embarrassed'], ['it’s just for fun', 'no one really judges'], ['singing in a choir', 'dancing on stage']],
+      [['traveling abroad alone', 'flying by myself'], ['I didn’t speak the language', 'I was scared of getting lost'], ['I only traveled with family', 'I stayed home on holidays'], ['went to Japan alone', 'never booked the trip'], ['I wanted to be brave', 'I lost my nerve'], ['excited', 'free'], ['I can do more than I think', 'it made me grow'], ['a trip to Europe', 'a long road trip']],
+      [['talking to strangers', 'starting a conversation'], ['I was shy', 'I didn’t know what to say'], ['I didn’t make many friends', 'I ate lunch alone'], ['joined a club', 'still feel awkward'], ['I wanted new friends', 'my job made me talk'], ['happy', 'more confident'], ['most people are kind', 'small talk is a skill'], ['public speaking', 'going to meetups']],
+      [['speaking up in class', 'riding a bike'], ['I was afraid of failing', 'I felt embarrassed'], ['I missed some chances', 'I stayed quiet'], ['tried it again', 'let it go'], ['I practiced a little every day', 'I had other things to do'], ['proud', 'calm'], ['it’s okay to be scared', 'I was too hard on myself'], ['a new hobby', 'learning to cook']],
+    ],
   },
   talk: {
     who: 'Logan',

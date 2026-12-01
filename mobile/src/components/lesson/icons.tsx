@@ -19,6 +19,14 @@ export const SpeakerIcon = ({ size = 20, color = Colors.ink, off = false }: P & 
   </Svg>
 );
 
+/** 새로고침 (다른 상황으로 바꾸기): 둥근 화살표 */
+export const RefreshIcon = ({ size = 16, color = Colors.ink, w = 2.6 }: P & { w?: number }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" {...line(color, w)}>
+    <Path d="M19.5 12.5a7.5 7.5 0 1 1-2.2-5.8" />
+    <Path d="M19.5 3.5v4.6h-4.6" />
+  </Svg>
+);
+
 /** 고르기 별 (칸 정가운데 · 글자 ☆ 는 글꼴마다 위치가 달라서 그림으로). on 이면 칠해요 */
 export const StarIcon = ({ size = 16, color = Colors.ink, on = false }: P & { on?: boolean }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">

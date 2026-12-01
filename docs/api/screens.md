@@ -1,6 +1,6 @@
 # 화면별 API 지도
 
-앱 `mobile/src/app/` 의 화면 67개를 하나씩 열어 **서버가 필요한 곳**을 적었어요. API 자세한 모양은 [`openapi.yaml`](openapi.yaml) (Swagger)에 있어요.
+앱 `mobile/src/app/` 의 화면 69개를 하나씩 열어 **서버가 필요한 곳**을 적었어요. API 자세한 모양은 [`openapi.yaml`](openapi.yaml) (Swagger)에 있어요.
 상태: `existing` 이미 있음 · `change` 있는 것에 필드 · 동작 추가 · `new` 새로 필요. 경로는 `/app/api/v2` 뒤에 붙어요 (새 앱 · 2026-11. 아직 v2 로 안 옮긴 예전 API 는 `/app/api/v1`, 공개 API는 `/public/api/v1`).
 
 ## 한눈에
@@ -8,7 +8,7 @@
 | 묶음 (Swagger 태그) | existing | change | new | 합계 |
 |---|---:|---:|---:|---:|
 | 인증 · 시작 | 11 | 4 | 3 | 18 |
-| 홈 | 9 | 2 | 3 | 14 |
+| 홈 | 10 | 2 | 3 | 15 |
 | 알림 · 공지 | 7 | 1 | 0 | 8 |
 | 공통 · 설정값 | 7 | 1 | 1 | 9 |
 | 가입 · 온보딩 | 5 | 0 | 4 | 9 |
@@ -19,7 +19,7 @@
 | 표현함 | 2 | 2 | 0 | 4 |
 | 라운지 피드 | 14 | 1 | 7 | 22 |
 | 스토리 | 0 | 0 | 15 | 15 |
-| 번개 | 24 | 2 | 3 | 29 |
+| 번개 | 25 | 2 | 3 | 30 |
 | 동아리 | 29 | 9 | 7 | 45 |
 | 여행 · 해외살이 | 0 | 0 | 14 | 14 |
 | 신고 · 차단 | 2 | 0 | 2 | 4 |
@@ -28,12 +28,12 @@
 | 마이 | 10 | 1 | 7 | 18 |
 | 프로필 · 팔로우 | 6 | 1 | 1 | 8 |
 | 랭킹 · 배지 | 2 | 1 | 2 | 5 |
-| 캐릭터 · 상점 | 2 | 0 | 4 | 6 |
+| 캐릭터 · 상점 | 3 | 0 | 3 | 6 |
 | 수강 · 결제 | 15 | 7 | 5 | 27 |
-| 프로 노트 | 11 | 0 | 7 | 18 |
+| 프로 노트 | 24 | 0 | 7 | 31 |
 | 설정 · 지원 | 8 | 1 | 5 | 14 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **199** | **38** | **137** | **374** |
+| **합계** | **215** | **38** | **136** | **389** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -137,13 +137,15 @@ Apple · Google 버튼 · '먼저 둘러볼게요'는 없앴어요 (2026-11-24).
 | QR 인식 → 어느 지점 · 테이블 | GET /tables/{qrCode} | existing | qr-scanner.tsx onScanned |
 | (QR 안 읽힐 때 직접 고르기 · 앱에 없음) | GET /tables?branchId= | existing | 없음 |
 | 리더로 출석 완료 → [PRO'S NOTE 쓰기] (회차로 노트 쓰기 화면) | PUT /me/sessions/{sessionId}/pros-note (v2 · 2026-12-01) | existing | attend-sheet.tsx → app/me/notes/write/[sessionId].tsx |
+| 홈 출석 카드 '노트 이어 쓰기' (수업 중) · '지난 노트 보내기' (끝났는데 안 보냄) | GET /pros-notes/draft (204 = 없음) · GET /pros-notes/unsent | existing (2026-12-01) | components/home/pro-note-home.tsx · api/use-pro-note-write.ts |
+| 자리 이동 (새 테이블 QR → tableId · 리더면 옛 테이블 노트는 보내고 새 초안) | GET /tables/{qrCode} → PUT /study/sessions/{sessionId}/check-in/seat (v1) | existing (2026-12-01) | components/home/seat-move.tsx · useMoveSeat |
 | 출석 → +30P · 이번 주 n번째 (프로 · 직원은 '프로로 참여 / 멤버로 참여'를 골라 role LEADER · MEMBER, 등록 팀 · 이용권 확인 없음 — 아래 [프로 · 직원](#staff)) | POST /me/sessions/{sessionId}/check-in {qr} (v2 · 자리는 서버 배정) | change (firstTime · points · sparks · weekCount) | api/home.ts sendAttendance · state/ledger awardPoints/awardSparks |
 
 기기에만 저장 (API 없음): 없음 — 지금 기기에 남기는 출석 상태(attendance)는 전부 서버 값으로 바뀌어요.
 열린 질문:
 - 앱은 "입구 QR + 언어 선택", 백엔드는 "테이블 QR + 수업(courseId=시간·언어)" — 스캐너 문구 · 흐름을 테이블 기준으로 바꿀지. 같은 지점에 열린 회차가 여럿이면 어느 sessionId 로 출석할지(시트에서 고른 수업 우선).
 - 앱 상태 '오늘은 쉬어요'(rsvp=no)는 보내는 UI 가 없어 서버 상태도 두지 않았어요.
-- 자리 이동 PUT /study/sessions/{sessionId}/check-in/seat 는 앱에 아직 없어요. 리더(=프로) 출석 → prosNoteId 는 '출석하면 프로스 노트가 바로 열려요'로 정했어요 ([10-roles](../pages/10-roles.md)).
+- 자리 이동은 v1 PUT /study/sessions/{sessionId}/check-in/seat 를 불러요 (v2 없음 — v2 출석은 자리를 서버가 배정하니 v2 로 옮길 때 모양을 정해야 해요). 리더(=프로) 출석 → prosNoteId 는 '출석하면 프로스 노트가 바로 열려요'로 정했어요 ([10-roles](../pages/10-roles.md)).
 - 카운트다운 · 출석 창 표시를 서버 시각으로 맞추는 방법 (응답 Date 헤더 보정으로 충분한지).
 
 ### 알림함 — `app/notifications.tsx` (+ `components/home/noti-state.ts`)
@@ -576,7 +578,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 꽉 참 → [빈자리 알림 받기] · [알림 받는 중] (자리가 나면 한 번 알리고 저절로 꺼짐) | GET · PUT · DELETE /hangouts/{id}/vacancy-alert | existing (2026-12-01) | api/hangout-extras.ts · use-hangout-extras.ts |
 | 찜 하트 | PUT · DELETE /hangouts/{id}/save | existing | api/meet-lounge.ts · saved |
 | 지난 번개 [후기 보기] (후기 · 답글 · 수정 · 삭제 · ♡ — 쓰기는 호스트 · 확정 참여자, 모임 날짜가 지난 뒤) | GET · POST /hangouts/{id}/reviews · PUT · DELETE …/reviews/{reviewId} · POST …/{reviewId}/like | existing (2026-12-01) | components/meet/detail/hangout-reviews-sheet.tsx · api/hangout-extras.ts |
-| 호스트: 참여 신청 관리 페이지 (app/meet/requests.tsx) | GET /app/api/v2/hangouts/{id}/join-requests · approve · reject (사유 필수) | existing | useHangoutJoinRequests |
+| 호스트: 참여 신청 관리 페이지 (app/meet/requests.tsx — 내가 연 번개 모두, 번개별 묶음) | GET /app/api/v2/me/hangout-join-requests → 그 번개의 approve · reject (사유 필수) | existing (2026-12-01) | api/meet-lounge.ts fetchMyHangoutJoinRequests (마이 숫자도 같은 값) |
 | 공유 · 주소 복사 | 없음 | — | — |
 
 열린 질문: 참여자 지점을 누구에게 보여 주나요(문서: '호스트에게만 내 지점이 보여요')? 모집 닫기는 recruitClosed(되돌리기 없음)로 정했어요 — 취소(CLOSED)와 따로.
@@ -998,6 +1000,20 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 지난 수업 노트 버리기 (지난 수업은 보내기 · 버리기만) | DELETE /me/pros-notes/{noteId} | existing | discardProsNote |
 
 못 여는 · 못 하는 이유(멤버로 출석 · 출석 전 · 이미 보냄 · 답 못 받은 질문 · 지난 수업)는 409 illegal_operation 의 message 를 그대로 보여 줘요. 서버 노트는 질문 · AI 답뿐 (태그 항목 · 마무리 인사 없음 — README 정할 것 9).
+
+### PRO'S NOTE 쓰기 (새 화면) — `app/me/notes/write.tsx` · `unsent.tsx` · `components/account/pro-note-write-parts.tsx`
+| 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
+|---|---|---|---|
+| 노트 시작 (쓰던 초안이 있으면 그것) · 노트 한 장 열기 (초안 · 보낸 노트 같은 모양) | POST /pros-notes/draft · GET /pros-notes/{noteId}/draft | existing (2026-12-01) | api/pro-note-write.ts startDraft · fetchWriteNote |
+| 질문 등록 → AI 답 · 질문 고치기 · 실패한 답 다시 받기 | POST /pros-notes/{noteId}/questions · PUT …/questions/{questionId} · POST …/retry | existing | addQuestion · editQuestion · retryQuestion |
+| 답 직접 고치기 (AI 없이 · 받는 사람에게는 고친 표시 없음) | PUT /pros-notes/{noteId}/questions/{questionId}/answer | existing | editAnswer |
+| 질문 지우기 → 토스트 [되돌리기] | DELETE …/questions/{questionId} · POST …/restore | existing | removeQuestion · restoreQuestion |
+| [보내기] · 보낸 뒤 고쳐서 [다시 보내기] (답 기다리는 중이면 202 예약 · 실패 질문 빼고 보내기 excludeFailed) | POST /pros-notes/{noteId}/send | existing | sendNote (queued = !!sendRequestedAt) |
+| 보내기 예약 취소 (앱에 버튼 없음) | DELETE /pros-notes/{noteId}/send | existing | 없음 |
+| 지난 노트 보내기 목록 (`unsent.tsx`) · 출석자 0명 노트 버리기 | GET /pros-notes/unsent · DELETE /pros-notes/{noteId} | existing | fetchUnsentNotes · discardNote |
+| 자리 이동 | PUT /study/sessions/{sessionId}/check-in/seat (v1) | existing | useMoveSeat |
+
+예전 쓰기 화면(`write/[sessionId].tsx`, `/me/sessions/{id}/pros-note` · `/me/pros-notes/*`)도 아직 남아 있어요 — 둘 중 하나로 정리할지 README 정할 것 25. 노트 이어 쓰기는 수업 중(시작 + 110분)에만, 끝나면 지난 노트 보내기로 가요. AI 는 수업 날부터 7일 뒤까지.
 
 ### 프로 노트 한 장 — `app/me/notes/[id].tsx` · `components/account/pro-note-parts.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |

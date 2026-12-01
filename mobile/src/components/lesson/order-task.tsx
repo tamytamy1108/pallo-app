@@ -4,7 +4,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { Pressable } from '@/components/ui/pressable';
-import { FeedbackBand } from '@/components/lesson/feedback-band';
+import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { GripIcon } from '@/components/lesson/icons';
 import { ASK_EXTRA, GhostButton, L, SpeakerButton, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
@@ -18,7 +18,7 @@ import { say, sayTapped, stopSay } from '@/components/lesson/voice';
 
 /**
  * 줄 순서 맞추기 (프로토타입 TKV.order): 아래 섞인 줄을 순서대로 눌러(또는 위로 끌어 놓아) 위에 쌓아요.
- * 맞은 줄 노랑 · 틀린 줄 빨강 → [정답 확인하기 / 다시 도전하기]. 쌓일 때마다 다음 빈칸이 보이게 자동으로 내려가요.
+ * 맞은 줄 노랑 · 틀린 줄 빨강 → [정답 확인하기 / 한 번 더]. 쌓일 때마다 다음 빈칸이 보이게 자동으로 내려가요.
  * listen(대화문): 처음에 대화 전체를 순서대로 한 번 들려주고, 스피커 버튼으로 다시 들어요 — 듣고 나서 순서를 맞춰요.
  */
 export function OrderTask({ task }: { task: Task }) {
@@ -83,22 +83,33 @@ export function OrderTask({ task }: { task: Task }) {
     return () => clearTimeout(t);
   }, [placed.length, full]);
 
-  const msg = shown ? '이게 정답 순서예요 · 흐름을 한 번 읽어 봐요' : allRight ? '순서가 완벽해요!' : checked ? '빨간 줄은 자리가 달라요' : task.listen && !soundOff && !placed.length ? (playing ? '대화를 들어요 · 들은 순서대로 줄을 놓아요' : '들은 순서대로 줄을 놓아요') : '';
   const nNo = wrong.filter(Boolean).length;
+  // 띠 한국어는 모든 레벨 같은 BAND_KO — 다 맞춘 뒤 한마디(task.after) · 틀린 줄 수는 본문 위 안내로 보여 줘요
+  const msg = shown
+    ? '이게 정답 순서예요 · 흐름을 한 번 읽어 봐요'
+    : allRight
+      ? (task.after ?? '순서가 완벽해요!')
+      : checked
+        ? `빨간 ${nNo}줄은 자리가 달라요${nNo < N && !wrong[0] ? ' · 맞은 앞줄은 남겨 둘게요' : ''}`
+        : task.listen && !soundOff && !placed.length
+          ? playing
+            ? '대화를 들어요 · 들은 순서대로 줄을 놓아요'
+            : '들은 순서대로 줄을 놓아요'
+          : '';
 
   const foot = allRight ? (
-    <FeedbackBand kind="good" en="Perfect order!" ko={task.after ?? '흐름을 다 맞췄어요'}>
+    <FeedbackBand kind="good" en="Perfect order!" ko={BAND_KO.good}>
       <YellowButton label={goLabel} onPress={next} />
     </FeedbackBand>
   ) : shown ? (
-    <FeedbackBand kind="bad" en="Here's the order" ko="정답 순서를 기억하고 다음으로 가요">
+    <FeedbackBand kind="bad" en="Here's the order" ko={BAND_KO.bad}>
       <View style={styles.row}>
-        <GhostButton label="다시 도전하기" onPress={again} />
+        <GhostButton label="한 번 더" onPress={again} />
         <YellowButton label={goLabel} onPress={next} style={styles.flex} />
       </View>
     </FeedbackBand>
   ) : checked ? (
-    <FeedbackBand kind="bad" en="Not quite!" ko={`${nNo}줄의 자리가 달라요${nNo < N && !wrong[0] ? ' · 맞은 앞줄은 남겨 둘게요' : ''}`}>
+    <FeedbackBand kind="bad" en="Not quite!" ko={BAND_KO.retry}>
       <View style={styles.row}>
         <GhostButton
           label="정답 확인하기"
@@ -109,7 +120,7 @@ export function OrderTask({ task }: { task: Task }) {
           }}
         />
         <YellowButton
-          label="다시 도전하기"
+          label="한 번 더"
           style={styles.flex}
           onPress={() => {
             const k = wrong.indexOf(true);

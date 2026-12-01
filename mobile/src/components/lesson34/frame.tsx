@@ -36,6 +36,8 @@ export type Runner = {
   again: () => void;
   /** 표현 저장 출처 (예: 'Lv.3 #101 The Present · KEYWORDS 익히기') */
   source: string;
+  /** 교재 레벨 (3 · 4) — 말하기 필수 문장 수가 달라요 */
+  lv?: number;
   /** 매치 최고 기록 열쇠 */
   bestKey: string;
   /** 보라 팔로가 오른쪽 옆에서 빼꼼 나와 한마디 (첫 오답 안내 등) */
@@ -49,7 +51,8 @@ export function useRunner() {
 }
 
 /** 문제 본문 (스크롤) · 결과가 아래에 생기면 끝까지 내려가요 */
-export function Body({ children, toEnd }: { children: ReactNode; toEnd?: unknown }) {
+/** center: 내용이 짧으면 화면 가운데에 (결과 화면) */
+export function Body({ children, toEnd, center }: { children: ReactNode; toEnd?: unknown; center?: boolean }) {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => {
     if (toEnd == null || toEnd === false) return;
@@ -57,7 +60,7 @@ export function Body({ children, toEnd }: { children: ReactNode; toEnd?: unknown
     return () => clearTimeout(t);
   }, [toEnd]);
   return (
-    <ScrollView ref={ref} style={styles.flex} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={ref} style={styles.flex} contentContainerStyle={center ? [styles.body, styles.bodyCenter] : styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>
   );
@@ -67,7 +70,7 @@ export function Body({ children, toEnd }: { children: ReactNode; toEnd?: unknown
 export function Foot({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={StyleSheet.flatten([styles.foot, { paddingBottom: 18 + insets.bottom }])}>
+    <View style={StyleSheet.flatten([styles.foot, { paddingBottom: 16 + insets.bottom }])}>
       <FootFade />
       {children}
     </View>
@@ -81,7 +84,9 @@ export const FootFade = () => (
 
 
 const styles = StyleSheet.create({
+  bodyCenter: { flexGrow: 1, justifyContent: 'center' },
   flex: { flex: 1 },
   body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 12, gap: BODY_GAP },
-  foot: { paddingHorizontal: 20, paddingTop: 10, backgroundColor: Colors.cream },
+  // 아래 고정 칸: 모든 레벨 같은 여백 · 칸 사이 10 (Lv.0~2 TaskLayout foot)
+  foot: { paddingHorizontal: 20, paddingTop: 10, gap: 10, backgroundColor: Colors.cream },
 });

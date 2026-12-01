@@ -231,7 +231,6 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
             source={`${scene.title} · 상황 퀴즈`}
             next={last ? '결과 보기' : '다음'}
             onNext={() => {
-              sfx('tap');
               onNext();
             }}
           />

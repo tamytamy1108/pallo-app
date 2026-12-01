@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { baseVoice, castOf } from '@/components/lesson/voice';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -10,8 +11,8 @@ import { Pressable } from '@/components/ui/pressable';
 import { Appear } from '@/components/ui/appear';
 import { MemberAvatar } from '@/components/character/member-avatar';
 import { staffLookOf } from '@/data/staff-looks';
-import { FeedbackBand } from '@/components/lesson/feedback-band';
-import { L, YellowButton } from '@/components/lesson/lesson-ui';
+import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
+import { L, SaveButton, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { StudyButton } from '@/components/ui/study-button';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -23,7 +24,7 @@ import { LayerModal } from '@/components/ui/sheet-stack';
 import { isJaText } from '@/lib/study-lang';
 import { speak } from '@/lib/tts';
 
-import { Check, Mark, Spk, XMark } from './icons';
+import { Check, XMark } from './icons';
 
 /* 상황 장면 화면들이 같이 쓰는 작은 부품 (프로토타입 #study 의 .st-* · .ls-fb 모양) */
 
@@ -32,13 +33,8 @@ export const SUB = Colors.inkSub;
 /** 틀린 보기 글자 (스터디 맵 고르기와 같은 색) */
 const WRONG_OPT_INK = '#A3243C';
 
-/* ---------- 듣기 (프로토타입 sayEn · CAST_VOICE: 사람마다 빠르기. 높낮이는 소리가 깨져서 안 바꿔요) ---------- */
-const VOICE: Record<string, { rate: number }> = {
-  Lily: { rate: 1.0 },
-  Sonya: { rate: 0.95 },
-  Aiden: { rate: 1.0 },
-  Logan: { rate: 0.93 },
-};
+/* ---------- 듣기: 인물 목소리는 레슨과 같은 기기 목소리 (castOf) · 빠르기만 사람마다 · 높낮이는 소리가 깨져서 안 바꿔요 ---------- */
+const RATE: Record<string, number> = { Sonya: 0.95, Logan: 0.93 };
 
 /** 영어로 읽어 주기. 소리 끄기면 읽지 않아요 (onEnd 는 불러요) */
 export function useSay() {
@@ -48,9 +44,9 @@ export function useSay() {
       if (onEnd) setTimeout(onEnd, 300);
       return;
     }
-    const v = who ? VOICE[who] : undefined;
+    const cast = who ? castOf(who, text) : { voice: baseVoice(text) };
     // 다 읽었거나 저절로 끊기거나 오류면 onEnd (우리가 멈추거나 다른 소리가 끼어들면 안 불러요)
-    speak(text, { rate: rate * (v?.rate ?? 1), onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onEnd?.() });
+    speak(text, { rate: rate * (who ? (RATE[who] ?? 1) : 1), ...cast, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onEnd?.() });
   };
 }
 
@@ -133,14 +129,12 @@ export function SpeakRound({ text, who, size = 32, bg = '#BFE4EC', rate = 0.92 }
   const say = useSay();
   if (noListen) return null; // 소리 끄기면 듣기 버튼이 사라져요
   return (
-    <Pressable onPress={() => say(text, rate, who)} accessibilityRole="button" accessibilityLabel="듣기" hitSlop={6} style={[styles.round, { width: size, height: size, borderRadius: size / 2, backgroundColor: bg }]}>
-      <Spk size={size < 34 ? 15 : 17} />
-    </Pressable>
+    <SpeakerButton onPress={() => say(text, rate, who)} size={size} tone={bg === Colors.white ? 'white' : 'sky'} />
   );
 }
 
 /** 내 표현함 저장 (toggleExpression) — 동그라미(.ls-mk) · 네모(.st-ib) */
-export function SaveBtn({ en, ko, source, shape = 'round' }: { en: string; ko: string; source: string; shape?: 'round' | 'square' }) {
+export function SaveBtn({ en, ko, source }: { en: string; ko: string; source: string }) {
   const on = useIsSaved(en);
   const toggle = () => {
     const saved = toggleExpression({ en, ko, source });
@@ -148,17 +142,8 @@ export function SaveBtn({ en, ko, source, shape = 'round' }: { en: string; ko: s
     if (saved) offerChallenge(en);
     haptic('select');
   };
-  return (
-    <Pressable
-      onPress={toggle}
-      accessibilityRole="button"
-      accessibilityLabel={on ? '저장 빼기' : '내 표현함에 저장'}
-      accessibilityState={{ selected: on }}
-      hitSlop={6}
-      style={[shape === 'round' ? styles.round : styles.square, { backgroundColor: on ? Colors.yellow : Colors.white }]}>
-      <Mark on={on} />
-    </Pressable>
-  );
+  // 모든 레벨 같은 저장 단추 (lesson-ui SaveButton · 스토리북 Lesson/LessonUi) — 예전 네모(.st-ib)도 동그라미로 맞췄어요
+  return <SaveButton saved={on} onPress={toggle} />;
 }
 
 /** 네모 듣기 버튼 (.st-ib 36px · 결과 목록) */
@@ -167,9 +152,7 @@ export function SpeakSquare({ text }: { text: string }) {
   const say = useSay();
   if (noListen) return null;
   return (
-    <Pressable onPress={() => say(text, 0.92)} accessibilityRole="button" accessibilityLabel="듣기" hitSlop={4} style={[styles.square, { backgroundColor: Colors.white }]}>
-      <Spk />
-    </Pressable>
+    <SpeakerButton onPress={() => say(text, 0.92)} tone="sky" />
   );
 }
 
@@ -229,11 +212,25 @@ export function FeedbackFoot({ ok, title, sub, say, ko, source, next, onNext }: 
 }
 
 /** 처음 틀렸을 때 아래 띠: 'Not quite!' · 한 번 더 (스터디 맵 고르기와 같은 말) */
-export const RetryFoot = () => <FeedbackBand kind="retry" en="Not quite!" ko="한 번 더 골라 봐요 · 기회가 한 번 남았어요" />;
+export const RetryFoot = () => <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry} />;
 
 /** 아래 고정 큰 버튼 (#stBody .st-foot .btn — 높이 54 · 둥글기 27 · 테두리 2.5 · 그림자 0 5) */
 export function BigBtn({ label, onPress, color = Colors.yellow, disabled, icon, textColor = Colors.ink }: { label: string; onPress: () => void; color?: string; disabled?: boolean; icon?: ReactNode; textColor?: string }) {
-  return <StudyButton label={label} onPress={onPress} disabled={disabled} bg={color} textColor={textColor} left={icon} />;
+  // Lv.0~2 YellowButton 과 같은 소리 · 진동 (모든 레벨 같은 버튼 소리)
+  return (
+    <StudyButton
+      label={label}
+      onPress={() => {
+        sfx('big');
+        haptic('tap');
+        onPress();
+      }}
+      disabled={disabled}
+      bg={color}
+      textColor={textColor}
+      left={icon}
+    />
+  );
 }
 
 /** 화면 아래 고정 칸 (.st-foot): 위로 크림색이 번지며 본문을 덮어요 */
@@ -288,7 +285,7 @@ export function ResultRow({ ok, en, ko, head, source }: { ok: boolean; en: strin
         </PText>
       </View>
       <SpeakSquare text={en} />
-      <SaveBtn en={en} ko={ko} source={source} shape="square" />
+      <SaveBtn en={en} ko={ko} source={source} />
     </View>
   );
 }
@@ -374,8 +371,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   full: { alignSelf: 'stretch' },
   kick: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
-  round: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
-  square: { width: 36, height: 36, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
   opt: { minHeight: 54, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 6, backgroundColor: Colors.white, justifyContent: 'center' },
   optDown: { borderBottomWidth: 2.5, marginTop: 3.5 },
   // 정답: 레슨 고르기와 같은 노란 칸
@@ -383,7 +378,7 @@ const styles = StyleSheet.create({
   optWrong: { backgroundColor: L.noBg, borderColor: L.noRed, borderStyle: 'dashed', borderBottomWidth: 2.5, marginTop: 3.5, opacity: 0.8 },
   optText: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21 },
   optKo: { marginTop: 3, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 12.5 * 1.4 },
-  foot: { paddingTop: 12, paddingHorizontal: 16, gap: 8, backgroundColor: Colors.cream },
+  foot: { paddingTop: 10, paddingHorizontal: 20, gap: 10, backgroundColor: Colors.cream },
   footFade: { position: 'absolute', left: 0, right: 0, top: -22, height: 22 },
   score: { paddingVertical: 20, paddingHorizontal: 16, alignItems: 'center', gap: 4, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white },
   scoreImg: { width: 110, height: 100 },

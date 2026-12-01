@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
-import { FeedbackBand, useFinalMiss } from '@/components/lesson/feedback-band';
+import { BAND_KO, FeedbackBand, useFinalMiss } from '@/components/lesson/feedback-band';
 import { ASK_EXTRA, BulbButton, FadeUp, L, NoSpeakToggle, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { Shake } from '@/components/lesson/shake';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
@@ -86,13 +86,13 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
     </View>
   ) : null;
   const foot = done ? (
-    <FeedbackBand kind={right ? 'good' : 'bad'} en={right ? rx[0] : miss2[0]} ko={t.explain ?? (right ? '정답이에요' : miss2[1])} soundOff={soundOff}>
+    <FeedbackBand kind={right ? 'good' : 'bad'} en={right ? rx[0] : miss2[0]} ko={right ? BAND_KO.good : miss2[1]} soundOff={soundOff}>
       <YellowButton label={label} onPress={next} />
     </FeedbackBand>
   ) : miss.length ? (
     <>
       {bulb}
-      <FeedbackBand kind="retry" en="Not quite!" ko="한 번 더 골라 봐요 · 기회가 한 번 남았어요" />
+      <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry} />
     </>
   ) : fromSpeak ? (
     <>
@@ -162,7 +162,29 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
         })}
       </View>
       {done && t.explainEx ? <ExCard ex={t.explainEx} /> : null}
+      {/* 해설은 띠가 아니라 보기 바로 아래 카드로 (Lv.0 예문 카드와 같은 자리 · 모양) */}
+      {done && t.explain && !t.explainEx ? <ExplainCard text={t.explain} /> : null}
     </TaskLayout>
+  );
+}
+
+/** 답을 고른 뒤 보기 바로 아래 해설 카드 (예문 카드와 같은 모양): 영어 줄 · 한국어 줄 */
+function ExplainCard({ text }: { text: string }) {
+  const [en, ...rest] = text.split('\n');
+  return (
+    <FadeUp delay={120}>
+      <View style={styles.exCard} accessible accessibilityLabel={`해설 · ${text}`}>
+        <PText style={styles.exTag} color={Colors.inkSub}>
+          해설
+        </PText>
+        <PText style={styles.exKo}>{en}</PText>
+        {rest.length ? (
+          <PText style={styles.exKo} color={Colors.inkSub}>
+            {rest.join(' ')}
+          </PText>
+        ) : null}
+      </View>
+    </FadeUp>
   );
 }
 

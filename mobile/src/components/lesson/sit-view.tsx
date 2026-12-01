@@ -12,17 +12,16 @@ import { Avatar, GhostButton, pplColor, YellowButton } from '@/components/lesson
 import { StudyLayout } from '@/components/lesson/study-layout';
 import { StudyTop } from '@/components/lesson/study-top';
 import { say, stopSay, useSoundToggle } from '@/components/lesson/voice';
+import { LESSON_PHOTOS } from '@/components/lesson/lesson-photos';
 import { makeWordBank, WordBank, type WordBankState } from '@/components/lesson/word-bank';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import type { LessonData } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
+import { ME } from '@/lib/tts';
 import { getStepData, setStepData } from '@/state/progress';
 import { useSavedExpressions } from '@/state/expressions';
-
-/** 교재 그림 (data 의 photo 이름 → 파일) */
-const PHOTOS: Record<string, number> = { 'lv1-01-lobby': require('@/assets/images/lesson/lv1-01-lobby.jpg') };
 
 type Scene = NonNullable<LessonData['scene']>;
 type Log = { who: 0 | 1; k: number };
@@ -87,7 +86,7 @@ export function SitView({ doneLabel = '완료하기', D, skey, source, onFinish,
       ) : (
         <StudyLayout>
           <View style={styles.scene}>
-            <Image source={PHOTOS[Sc.photo]} style={styles.photo} contentFit="cover" accessibilityLabel="호텔 로비 사진" />
+            <Image source={LESSON_PHOTOS[Sc.photo]} style={styles.photo} contentFit="cover" cachePolicy="memory-disk" priority="high" transition={0} accessibilityLabel="호텔 로비 사진" />
             {P.map((p, i) => (
               <Pressable
                 key={p.name}
@@ -121,7 +120,7 @@ export function SitView({ doneLabel = '완료하기', D, skey, source, onFinish,
               {found[hear] ? (
                 <>
                   <PText style={styles.hkDone}>해결했어요</PText>
-                  <GhostButton label="한 번 더 하기" onPress={() => startTalk(hear)} />
+                  <GhostButton label="한 번 더" onPress={() => startTalk(hear)} />
                 </>
               ) : (
                 <>
@@ -258,7 +257,7 @@ function WcTalk({
 
   const post = () => {
     setLog((l) => [...l, { who: 0, k: i }]);
-    say(W[i][2], 0.92);
+    say(W[i][2], 0.92, ME);
     bad.current = 0;
     setSlotMiss(0);
     const ni = i + 1;

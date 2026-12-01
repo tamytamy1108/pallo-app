@@ -337,7 +337,7 @@ function HeroActions({ hero, course, onOpen, onLayout }: { hero: Hero; course: T
           <View style={StyleSheet.flatten([styles.btn, pressed && styles.btnPressed])}>
             {go && <Shine />}
             <QrBadge d={QR_PATH} />
-            <PText style={styles.btnText}>{label}</PText>
+            <PText style={StyleSheet.flatten([styles.btnText, styles.btnTextMid])}>{label}</PText>
             <LineIcon d={ARROW_PATH} size={20} width={2.4} />
           </View>
         )}
@@ -650,6 +650,8 @@ const styles = StyleSheet.create({
   qr: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center' },
   // 출석 버튼 글씨는 포스터 글꼴(Black Han Sans) — 카드의 굵은 숫자 · 검은 선과 결을 맞춰요 (2026-11-30 사용자 선택)
   btnText: { fontFamily: Font.nameKo, fontSize: 16, lineHeight: 22 },
+  // 화살표가 있는 버튼: 왼쪽(여백 6 + 아이콘 40 + 간격 10)과 오른쪽(간격 10 + 화살표 20 + 여백 18) 폭을 맞춰 문구를 버튼 가운데에 둬요
+  btnTextMid: { marginRight: 8 },
   // 연동 확인 중 (PendingCard): 라벤더 · 조금 낮게 · 점선 버튼
   bodyWait: { backgroundColor: Colors.lavender },
   mainWait: { paddingTop: 10, paddingBottom: 12, minHeight: 0 },

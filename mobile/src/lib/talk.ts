@@ -12,7 +12,8 @@ export type TalkMsg =
   | { react: true; g: 'good' | 'tip'; en?: string; why: string };
 
 /** 끝 화면 타임라인 한 줄 — 그때 질문 · 내 대답을 고친 조각들 */
-export type TalkTimelineItem = { q: string; parts: FixPart[] };
+/** up: 대화 끝 '더 좋게 말하면' (대본 대화만 · 없으면 안 보여요) */
+export type TalkTimelineItem = { q: string; parts: FixPart[]; up?: { text: string; ko: string } | null };
 
 /** 넘어간 내 대답들 (다시 묻게 한 답 빼고) */
 export const talkAnswers = (log: TalkMsg[]) => log.filter((m): m is Extract<TalkMsg, { who: 0 }> => 'who' in m && m.who === 0 && !m.retry);

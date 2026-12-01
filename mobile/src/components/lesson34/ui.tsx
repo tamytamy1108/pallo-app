@@ -6,9 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { offerChallenge } from '@/lib/chal-offer';
-import { Pressable } from '@/components/ui/pressable';
-import { BookmarkIcon, CardsIcon, MicIcon, SpeakerIcon } from '@/components/lesson/icons';
-import { MicButton } from '@/components/lesson/lesson-ui';
+import { MicButton, ModeTabs as LessonModeTabs, SaveButton, SpeakerButton, NoSpeakToggle as LessonNoSpeakToggle } from '@/components/lesson/lesson-ui';
 import { Appear } from '@/components/ui/appear';
 import { StudyButton } from '@/components/ui/study-button';
 import { PText } from '@/components/ui/text';
@@ -17,6 +15,7 @@ import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { useStill } from '@/lib/motion';
 import { speak, stopSpeaking } from '@/lib/tts';
+import { baseVoice, castOf } from '@/components/lesson/voice';
 import { useIsSaved, toggleExpression } from '@/state/expressions';
 import { WordHead } from '@/components/lesson/word-head';
 
@@ -43,23 +42,23 @@ const PPL: Record<string, [number, string]> = {
 };
 
 /** 영어 읽어 주기 (소리 끄기면 안 읽어요) */
-export function sayEn(text: string, soundOff: boolean, rate = 0.92, onDone?: () => void) {
+export function sayEn(text: string, soundOff: boolean, rate = 0.92, onDone?: () => void, who?: string) {
   if (soundOff || !text) {
     stopSpeaking();
     onDone?.();
     return;
   }
   // 다 읽었거나 저절로 끊겨도 onDone (그래야 '말 시작까지' 시계가 멈춰 있지 않아요). 우리가 멈추거나 다른 소리가 끼어들면 안 불러요
-  speak(text, { rate, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
+  // who: 말하는 인물 (Logan · Aiden 은 남자 목소리 …) — 없으면 기본 목소리
+  const cast = who ? castOf(who, text) : { voice: baseVoice(text) };
+  speak(text, { rate, ...(cast ?? {}), onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
 }
 
 /** 듣기 단추 .ls-spk (32 · 흰 바탕 · 아래 그림자) — 소리 끄기면 숨겨요 */
-export function Spk({ text, soundOff, label = '듣기', rate = 0.92 }: { text: string; soundOff: boolean; label?: string; rate?: number }) {
+export function Spk({ text, soundOff, label = '듣기', rate = 0.92, who }: { text: string; soundOff: boolean; label?: string; rate?: number; who?: string }) {
   if (soundOff) return null;
   return (
-    <Pressable onPress={() => sayEn(text, false, rate)} accessibilityRole="button" accessibilityLabel={label} hitSlop={6} style={({ pressed }) => [s.round, pressed && s.roundOn]}>
-      <SpeakerIcon size={15} />
-    </Pressable>
+    <SpeakerButton onPress={() => sayEn(text, false, rate, undefined, who)} label={label} />
   );
 }
 
@@ -67,20 +66,15 @@ export function Spk({ text, soundOff, label = '듣기', rate = 0.92 }: { text: s
 export function MarkBtn({ en, ko, source }: { en: string; ko: string; source: string }) {
   const on = useIsSaved(en);
   return (
-    <Pressable
+    <SaveButton
+      saved={on}
       onPress={() => {
         const now = toggleExpression({ en, ko, source });
         sfx(now ? 'save' : 'tap');
         if (now) offerChallenge(en);
         haptic('select');
       }}
-      accessibilityRole="button"
-      accessibilityLabel="표현함에 저장"
-      accessibilityState={{ selected: on }}
-      hitSlop={6}
-      style={({ pressed }) => [s.round, on && s.roundYellow, pressed && s.roundOn]}>
-      <BookmarkIcon size={15} filled={on} />
-    </Pressable>
+    />
   );
 }
 
@@ -134,7 +128,7 @@ export function AskBubble({ ask, soundOff }: { ask: Ask; soundOff: boolean }) {
             </PText>
           ) : null}
           <View style={s.bubSpk}>
-            <Spk text={ask.en} soundOff={soundOff} />
+            <Spk text={ask.en} soundOff={soundOff} who={ask.who} />
           </View>
         </View>
       </View>
@@ -316,6 +310,40 @@ export function ChkRow({ label, items, center }: { label?: string; items: { t: s
   );
 }
 
+/**
+ * 대화 미션 카드: 머리(미션 이름 + n/필요 수) · 아래로 표현 한 줄씩 (동그라미 체크).
+ * 쓴 표현은 노랑 체크 + 진한 글씨 · 다 채우면 n/n 도 노랑, 아직이면 빈 동그라미 + 옅은 글씨 (사용자 요청 2026-12-01 · 가독성)
+ */
+export function MissionCard({ title, done, need, items }: { title: string; done: number; need: number; items: { t: string; on?: boolean }[] }) {
+  const full = done >= need;
+  return (
+    <View style={s.mis}>
+      <View style={s.misHead}>
+        <PText style={s.misT}>{title}</PText>
+        <View style={StyleSheet.flatten([s.misN, full && s.misNOn])}>
+          <PText style={s.misNT} color={Colors.ink}>
+            {Math.min(done, need)}/{need}
+          </PText>
+        </View>
+      </View>
+      {items.map((x) => (
+        <View key={x.t} style={s.misRow}>
+          <View style={StyleSheet.flatten([s.misDot, x.on && s.misDotOn])}>
+            {x.on ? (
+              <Svg width={8} height={8} viewBox="0 0 24 24">
+                <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={Colors.ink} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              </Svg>
+            ) : null}
+          </View>
+          <PText style={s.misI} color={x.on ? Colors.ink : SUB}>
+            {x.t}
+          </PText>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** 배경 글 .st-bg (왼쪽 회색 선) */
 export const BgText = ({ text }: { text: string }) => (
   <PText style={s.bg} color={SUB}>
@@ -371,42 +399,17 @@ export const XMark = ({ size = 14, color = Colors.ink }: { size?: number; color?
 );
 
 /** '말하기가 어려워요' 줄 .ns-row .ns-tg (켜면 분홍) */
-export function NoSpeakToggle({ on, onPress }: { on: boolean; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel="말하기가 어려워요" style={StyleSheet.flatten([s.ns, on && s.nsOn])}>
-      <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={on ? Colors.white : 'rgba(30,26,43,0.62)'} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-        <Path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-5 2.2M5 11a7 7 0 0 0 11.5 5.4M12 18v3M19 11a7 7 0 0 1-.4 2.3M3 3l18 18" />
-      </Svg>
-      <PText style={s.nsT} color={on ? Colors.white : 'rgba(30,26,43,0.62)'}>
-        말하기가 어려워요
-      </PText>
-    </Pressable>
-  );
-}
+/** '말하기가 어려워요' 토글 — 모든 레벨 같은 것 (Lv.0~2 lesson-ui 그대로) */
+export const NoSpeakToggle = LessonNoSpeakToggle;
 
-/** 답하는 방식 탭 .mode-tabs (말하기 · 쓰기) */
+/** 답하는 방식 탭 (말하기 · 쓰기) — 모든 레벨 같은 탭 (Lv.0~2 ModeTabs 그대로) */
 export function ModeTabs<K extends string>({ list, cur, onPick }: { list: [K, string][]; cur: K; onPick: (k: K) => void }) {
   return (
-    <View style={s.tabs} accessibilityRole="tablist">
-      {list.map(([k, l]) => {
-        const on = k === cur;
-        return (
-          <Pressable key={k} onPress={() => onPick(k)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={StyleSheet.flatten([s.tab, on && s.tabOn])}>
-            {k === 'voice' ? <MicIcon size={16} color={on ? Colors.ink : SUB} /> : k === 'card' ? <CardsIcon size={16} color={on ? Colors.ink : SUB} /> : <KbdIcon color={on ? Colors.ink : SUB} />}
-            <PText style={s.tabT} color={on ? Colors.ink : SUB}>
-              {l}
-            </PText>
-          </Pressable>
-        );
-      })}
+    <View style={s.tabsWrap}>
+      <LessonModeTabs tabs={list} value={cur} onChange={onPick} />
     </View>
   );
 }
-const KbdIcon = ({ color }: { color: string }) => (
-  <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-    <Path d="M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8" />
-  </Svg>
-);
 
 /** 넓은 말하기 키 .key.mk (보라 · 듣는 중이면 분홍 + 물결) */
 export function MicKey({ on, combo, onPress }: { label?: string; live?: string; on: boolean; combo?: string; onPress: () => void }) {
@@ -456,21 +459,43 @@ export function FootRow({ children }: { children: ReactNode }) {
   return <View style={s.row}>{children}</View>;
 }
 export function SkipBtn({ label, onPress }: { label: string; onPress: () => void }) {
-  return <StudyButton label={label} onPress={onPress} bg={Colors.white} small />;
+  // Lv.0~2 GhostButton 과 같은 소리 (모든 레벨 같은 버튼 소리)
+  return (
+    <StudyButton
+      label={label}
+      onPress={() => {
+        sfx('tap');
+        onPress();
+      }}
+      bg={Colors.white}
+      small
+    />
+  );
 }
 
 /** 노랑 넓은 단추 — 모양은 학습 공용 StudyButton */
 export function GoBtn({ label, onPress, disabled, color = Colors.yellow, compact }: { label: string; onPress: () => void; disabled?: boolean; color?: string; compact?: boolean }) {
-  return <StudyButton label={label} onPress={onPress} disabled={disabled} bg={color} compact={compact} style={s.flex} />;
+  // Lv.0~2 YellowButton 과 같은 소리 · 진동 (모든 레벨 같은 버튼 소리)
+  return (
+    <StudyButton
+      label={label}
+      onPress={() => {
+        sfx('big');
+        haptic('tap');
+        onPress();
+      }}
+      disabled={disabled}
+      bg={color}
+      compact={compact}
+      style={s.flex}
+    />
+  );
 }
 
 export const s = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   center: { justifyContent: 'center' },
   bold: { fontFamily: Font.body900 },
-  round: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center', boxShadow: `0px 3px 0px ${Colors.ink}` },
-  roundOn: { transform: [{ translateY: 2 }], boxShadow: `0px 1px 0px ${Colors.ink}` },
-  roundYellow: { backgroundColor: Colors.yellow },
   kick: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, paddingHorizontal: 20, marginTop: 20 },
   head: { paddingBottom: 14, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: LINE },
   headM: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 20, marginTop: 3 },
@@ -505,6 +530,16 @@ export const s = StyleSheet.create({
   starUnder: { position: 'absolute', opacity: 0.55 },
   spark: { position: 'absolute', width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: Colors.ink },
   chk: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 6 },
+  mis: { gap: 4, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: '#E4DCCB', backgroundColor: Colors.white },
+  misHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 1 },
+  misT: { flexShrink: 1, fontFamily: Font.body900, fontSize: 12, lineHeight: 16, color: Colors.purple },
+  misN: { minWidth: 30, height: 20, paddingHorizontal: 7, borderRadius: 10, borderWidth: 1.5, borderColor: '#C9C1D6', backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
+  misNOn: { backgroundColor: Colors.yellow, borderColor: Colors.ink },
+  misNT: { fontFamily: Font.body900, fontSize: 11, lineHeight: 14 },
+  misRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 7 },
+  misDot: { width: 14, height: 14, marginTop: 2, borderRadius: 7, borderWidth: 1.5, borderColor: '#C9C1D6', alignItems: 'center', justifyContent: 'center' },
+  misDotOn: { borderColor: Colors.ink, backgroundColor: Colors.yellow },
+  misI: { flex: 1, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   chkT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   chkOn: { backgroundColor: 'transparent', textDecorationLine: 'underline', textDecorationColor: Colors.yellow },
   // 예문 상자: Lv.3 고르기 예문과 같은 회색 둥근 상자
@@ -521,16 +556,10 @@ export const s = StyleSheet.create({
   usedIOn: { borderColor: Colors.ink, backgroundColor: Colors.yellow },
   usedIOff: { borderColor: '#B9B2A3' },
   usedT: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
-  ns: { height: 36, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.42)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 8 },
-  nsOn: { backgroundColor: 'rgba(208,121,142,0.85)' },
-  nsT: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18 },
-  tabs: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 16, backgroundColor: '#EFE9DC', marginBottom: 10 },
-  tab: { flex: 1, height: 38, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  tabOn: { backgroundColor: Colors.white, boxShadow: '0px 2px 0px #D8CFBE' },
-  tabT: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 18 },
+  tabsWrap: {},
   // 독해 질문 정답 띠(lesson/feedback-band)와 같은 크기로 — 띠가 두꺼워 보이지 않게
   // 리액션 띠: Lv.0~2 FeedbackBand 와 같은 크기 · 간격 (제목 25 · 버튼까지 18)
-  end: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 8, marginBottom: 18 },
+  end: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 8, marginBottom: 8 },
   endImg: { width: 88, height: 70, marginBottom: -2 },
   endTitle: { fontFamily: Font.display, fontSize: 25, lineHeight: 30, letterSpacing: -0.4 },
   endWord: { transformOrigin: 'left bottom', alignSelf: 'flex-start' },

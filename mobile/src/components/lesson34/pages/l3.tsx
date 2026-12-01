@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { StarIcon } from '@/components/lesson/icons';
+import { aiBetter, type AiBetterResult } from '@/api/ai';
+import { BetterBox } from '../parts';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { GrowInput } from '@/components/ui/grow-input';
@@ -17,7 +19,7 @@ import { stopSpeaking } from '@/lib/tts';
 import type { StepCtx } from '../finish';
 import { answers, setAfter, setAns, useAnswers } from '../store';
 import { sentences, words } from '../text';
-import { CmpBox, GoBtn, Spk, SUB } from '../ui';
+import { CmpBox, FootRow, GoBtn, Spk, SUB } from '../ui';
 import { Passage } from '../passage';
 import { Intro, PCard, PFoot, Stats } from './common';
 import type { PageApi } from './study-shell';
@@ -36,14 +38,16 @@ export function TopicRead({ D, api }: P) {
         <Passage kicker="JOURNAL" title={T.title} sub="천천히 듣고 읽어요 · 표현 6개가 나와요" lines={T.lines} withKo soundOff={api.soundOff} hl={hl} />
       </ScrollView>
       <PFoot>
-        <GoBtn
-          label="다 읽었어요"
-          onPress={() => {
-            // 전체 듣기 중이면 소리부터 멈춰요 (축하 화면 위로 계속 읽지 않게)
-            stopSpeaking();
-            api.finish();
-          }}
-        />
+        <FootRow>
+          <GoBtn
+            label="다 읽었어요"
+            onPress={() => {
+              // 전체 듣기 중이면 소리부터 멈춰요 (축하 화면 위로 계속 읽지 않게)
+              stopSpeaking();
+              api.finish();
+            }}
+          />
+        </FootRow>
       </PFoot>
     </>
   );
@@ -68,6 +72,7 @@ export function Pick6({ ctx, D, api }: P) {
   return (
     <>
       <ScrollView style={st.flex} contentContainerStyle={st.body} showsVerticalScrollIndicator={false}>
+        <Intro text="말하고 싶은 질문 3개에 별표해요" />
         {D.daily.map((q, i) => {
           const on = sel.includes(i);
           return (
@@ -89,7 +94,9 @@ export function Pick6({ ctx, D, api }: P) {
         })}
       </ScrollView>
       <PFoot>
-        <GoBtn label={sel.length === 3 ? '별표 3개로 준비 끝' : `별표 ${sel.length}/3`} disabled={sel.length !== 3} onPress={() => api.finish()} />
+        <FootRow>
+          <GoBtn label={sel.length === 3 ? '별표 3개로 준비 끝' : `별표 ${sel.length}/3`} disabled={sel.length !== 3} onPress={() => api.finish()} />
+        </FootRow>
       </PFoot>
     </>
   );
@@ -111,6 +118,8 @@ export function BeforeAfter({ ctx, D, api }: P) {
     return Array.isArray(a) ? a : [];
   });
   const [out, setOut] = useState<null | { a: string[] }>(null);
+  // AI가 내 답을 보고 다듬은 더 좋은 답 (질문 번호 → 결과 · 받는 중이면 없음)
+  const [better, setBetter] = useState<Record<number, AiBetterResult>>({});
   // 위 막대: 다시 답한 질문 수 / 질문 수 (비교하면 다 찬 막대)
   const { progress } = api;
   const nAfter = idx.filter((i) => (after[i] ?? '').trim()).length;
@@ -126,15 +135,24 @@ export function BeforeAfter({ ctx, D, api }: P) {
       showToast('한 문장이라도 다시 답해 주세요');
       return;
     }
-    sfx('tap');
-    setOut({ a: after.map((x) => x?.trim() ?? '') });
+    const a = after.map((x) => x?.trim() ?? '');
+    setOut({ a });
+    setBetter({});
+    idx
+      .filter((i) => a[i])
+      .forEach((i) => {
+        const kws = qs[i].kw.map((k) => D.keywords[k]).filter(Boolean);
+        void aiBetter({ kind: 'better', text: a[i], question: qs[i].en, keywords: kws.length ? kws : D.keywords, stepId: 'ba' }).then((r) => setBetter((b) => ({ ...b, [i]: r })));
+      });
   };
   const view = (() => {
     if (!out) return null;
     const a = out.a;
     const all = idx.map((i) => a[i] || '').join(' ');
     const old = idx.map((i) => before[i] || '').join(' ');
-    const used = D.keywords.filter(([w]) => all.toLowerCase().includes(w.split(' ')[0])).map((k) => k[0]);
+    const norm = (x: string) => x.toLowerCase().replace(/[’]/g, "'");
+    // 키워드는 표현 전체로 찾아요 (첫 낱말만 보면 'on autopilot' 이 'on' 하나로도 맞아요)
+    const used = D.keywords.filter(([w]) => norm(all).includes(norm(w))).map((k) => k[0]);
     const filled = idx.filter((i) => a[i]);
     const sAvg = Math.round(filled.reduce((n, i) => n + sentences(a[i]), 0) / Math.max(1, filled.length));
     return { all, old, used, filled, sAvg };
@@ -158,7 +176,18 @@ export function BeforeAfter({ ctx, D, api }: P) {
             </View>
             <PText style={st.qb}>{qs[i].en}</PText>
             {before[i] ? <CmpBox label="BEFORE · 예습 때" text={before[i] ?? ''} /> : null}
-            <GrowInput value={after[i] ?? ''} onChangeText={(v) => write(i, v)} multiline placeholder="지금 다시 답해 보세요" placeholderTextColor="#B9B2A3" style={st.ta} accessibilityLabel={`Q${i + 1} 다시 답하기`} />
+            {out ? (
+              <View style={st.mine} accessibilityLabel={`Q${i + 1} 내 답`}>
+                <PText style={st.mineK} color={SUB}>
+                  내 답
+                </PText>
+                <PText style={st.mineT} color={out.a[i] ? Colors.ink : SUB}>
+                  {out.a[i] || '(답하지 않았어요)'}
+                </PText>
+              </View>
+            ) : (
+              <GrowInput value={after[i] ?? ''} onChangeText={(v) => write(i, v)} multiline placeholder="지금 다시 답해 보세요" placeholderTextColor="#B9B2A3" style={st.ta} accessibilityLabel={`Q${i + 1} 다시 답하기`} />
+            )}
           </PCard>
         ))}
         {out && view ? (
@@ -174,13 +203,16 @@ export function BeforeAfter({ ctx, D, api }: P) {
               <View key={i} style={st.cmpOne}>
                 <CmpBox label="BEFORE" text={before[i] || '(예습 답변 없음)'} />
                 <CmpBox label="AFTER" text={out.a[i]} after />
+                <BetterBox r={better[i]} soundOff={api.soundOff} />
               </View>
             ))}
             <BaNext longer={words(view.all) > words(view.old)} used={view.used} sAvg={view.sAvg} />
           </>
         ) : null}
       </ScrollView>
-      <PFoot>{out ? <GoBtn label={api.doneLabel} onPress={() => api.finish()} /> : <GoBtn label="비교하기" onPress={compare} />}</PFoot>
+      <PFoot>
+        <FootRow>{out ? <GoBtn label={api.doneLabel} onPress={() => api.finish()} /> : <GoBtn label="비교하기" onPress={compare} />}</FootRow>
+      </PFoot>
     </>
   );
 }
@@ -210,7 +242,7 @@ function BaNext({ longer, used, sAvg }: { longer: boolean; used: string[]; sAvg:
 
 const st = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
   sit: { padding: 18, gap: 6, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: '#F2C79E', boxShadow: `4px 4px 0px ${Colors.ink}` },
   sitK: { fontFamily: Font.display, fontSize: 10.5, lineHeight: 13 },
   sitB: { fontFamily: Font.body900, fontSize: 19, lineHeight: 27.55, letterSpacing: -0.3 },
@@ -236,7 +268,11 @@ const st = StyleSheet.create({
   kw: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   baQ: { padding: 14, gap: 8 },
   baH: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  ta: { ...ANSWER_FIELD },
+  ta: { ...ANSWER_FIELD, maxHeight: 140 },
+  // 비교한 뒤 내 답 (고칠 수 없게 · 베이지 '내 답' 칸 — Lv.0–2 와 같은 모양)
+  mine: { borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, gap: 4 },
+  mineK: { fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16 },
+  mineT: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22 },
   cmpOne: { gap: 10, marginTop: 8 },
   next: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 20, textAlign: 'center', marginTop: 4 },
   nextB: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 20, color: Colors.ink },

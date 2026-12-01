@@ -5,7 +5,9 @@ import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
 import { sayTapped } from '@/components/lesson/voice';
 import { showToast } from '@/components/ui/toast';
-import { FeedbackBand } from '@/components/lesson/feedback-band';
+import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
+import { ASK_EXTRA } from '@/components/lesson/lesson-ui';
+import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { matchHead } from '@/components/lesson/match-task';
 import { TimeBar } from '@/components/lesson/time-bar';
 import { PText } from '@/components/ui/text';
@@ -33,7 +35,7 @@ const BEST: Record<string, number> = {};
  * 왼쪽 영어를 누르고 맞는 뜻을 오른쪽에서 골라요. 연속으로 맞히면 콤보. 결과: 맞힌 짝 · 별 · 걸린 시간 · 최고 콤보 · 틀린 짝.
  */
 export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWithContent }) {
-  const P = scene.content.bank.map((b) => [b[1], b[3]] as const);
+  const P = scene.content.bank.map((b) => [b[1], b[4] ?? b[3]] as const);
   const N = P.length;
   const { finish, celebrate, finished } = useStepFinish(sceneId, 'bank');
   const [round, setRound] = useState(0);
@@ -41,6 +43,8 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const [left, setLeft] = useState(TIME);
   const [won, setWon] = useState<number | null>(null);
   const nDone = Object.keys(b.done).length;
+  // 짝 카드는 질문 아래 여백을 두고 시작해요 (엄지에 가깝게) — 레슨 고르기와 같아요 (components/lesson/use-thumb-gap)
+  const { ref: gridRef, onLayout: measureGrid, gap: thumbGap, measuring } = useThumbGap();
   // 다 맞히면 걸린 시간, 시간이 다 되면 30초
   const end = won != null ? { used: won } : left <= 0 ? { used: TIME } : null;
   const running = end == null;
@@ -108,7 +112,7 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
                 </View>
               }
             />
-            <View style={styles.grid}>
+            <View ref={gridRef} onLayout={measureGrid} style={StyleSheet.flatten([styles.grid, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
               <View style={styles.col}>
                 {b.L.map((i) => (
                   <Card key={i} label={P[i][0]} en done={!!b.done[i]} sel={b.sel === i} bad={b.badL === i} onPress={() => tapLeft(i)} />
@@ -169,7 +173,7 @@ function BankEnd({ sceneId, n, N, used, best, miss, onAgain, onDone }: { sceneId
       </ScrollView>
       <Foot>
         {/* 결과 리액션: 레슨 짝 맞추기 결과와 같은 띠 (팔로 자리 · 제목 같아요) */}
-        <FeedbackBand kind={all ? 'good' : 'bad'} en={head[0]} ko={head[1]} />
+        <FeedbackBand kind={all ? 'good' : 'bad'} en={head[0]} ko={all ? BAND_KO.good : BAND_KO.bad} />
         <View style={styles.row}>
           <PressDrop onPress={onAgain} dy={5} radius={27} inner={styles.skip} accessibilityLabel="한 번 더">
             <PText style={styles.skipText}>한 번 더</PText>
@@ -194,7 +198,9 @@ const styles = StyleSheet.create({
   combo: { height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: Colors.ink, justifyContent: 'center' },
   comboText: { fontFamily: Font.display, fontSize: 12, lineHeight: 16 },
   msg: { fontFamily: Font.body800, fontSize: 13, lineHeight: 13 * 1.55, textAlign: 'center' },
-  grid: { flexDirection: 'row', gap: 10 },
+  // 질문 → 짝 카드: ASK_GAP (레슨 고르기와 같아요)
+  grid: { flexDirection: 'row', gap: 10, marginTop: ASK_EXTRA },
+  measuring: { opacity: 0 },
   col: { flex: 1, gap: 7 },
   mcShadow: { top: 4, bottom: -4, borderRadius: 18, backgroundColor: Colors.ink },
   okWrap: { opacity: 0.72 },

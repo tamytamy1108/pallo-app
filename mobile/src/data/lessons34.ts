@@ -39,7 +39,10 @@ export type Lv3Unit = {
   live: LiveFix[];
 };
 
-export type FreeQ = { bg: string; en: string; ko: string };
+/** model · modelKo: 예습 FREE TALK 준비의 모범 답 (답 → 이유 → 예시 → 사회적 관점) */
+export type FreeQ = { bg: string; en: string; ko: string; model?: string; modelKo?: string };
+/** KEY EXPRESSIONS 즉석 문장에서 묻는 질문 (그 표현으로 한 문장 답) */
+export type KeyAsk = { en: string; ko: string };
 export type Side = { t: string; ko: string; arg: string };
 export type Debate = {
   q: string;
@@ -62,8 +65,8 @@ export type Lv4Unit = {
   free: FreeQ[];
   /** SAY IT BETTER: [평소 표현, 업그레이드 표현, 쓰임?] */
   better: [string, string, string?][];
-  /** KEY EXPRESSIONS: [표현, 뜻, 예문] */
-  key: [string, string, string][];
+  /** KEY EXPRESSIONS: [표현, 뜻, 예문, 즉석 문장 질문?] */
+  key: [string, string, string, KeyAsk?][];
   debate: Debate;
 };
 
@@ -115,7 +118,8 @@ export type Unit34 = { lv: 3; no: number; title: string; D: Lv3Unit; sq: SpeakIt
 const noKo4 = (D: Lv4Unit): Lv4Unit => ({
   ...D,
   ice: D.ice.map((q) => ({ ...q, ko: '' })),
-  free: D.free.map((q) => ({ ...q, ko: '' })),
+  free: D.free.map((q) => ({ ...q, ko: '', modelKo: '' })),
+  key: D.key.map(([w, m, ex, ask]) => [w, m, ex, ask ? { ...ask, ko: '' } : undefined]),
   debate: { ...D.debate, qKo: '', situationKo: '', warm: D.debate.warm?.map(([en]): [string, string] => [en, '']), A: { ...D.debate.A, ko: '' }, B: { ...D.debate.B, ko: '' } },
 });
 const UNITS: Unit34[] = [

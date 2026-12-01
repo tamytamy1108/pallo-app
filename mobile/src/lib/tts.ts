@@ -12,21 +12,24 @@ import * as Tts from 'expo-speech';
 import { forVoice, voiceCodeOf } from '@/lib/study-lang';
 
 export type SpeakEnd = 'done' | 'cancelled' | 'replaced' | 'stopped' | 'error';
-/** 목소리 높이(pitch)는 안 바꿔요 — 아이폰은 높이를 바꾸면 소리가 지직거리며 깨져요 */
-export type SpeakOpts = { language?: string; rate?: number; onEnd?: (why: SpeakEnd) => void };
+/** 목소리 높이(pitch)는 안 바꿔요 — 아이폰은 높이를 바꾸면 소리가 지직거리며 깨져요. 인물마다 기기 목소리(voice)만 달리 해요 */
+export type SpeakOpts = { language?: string; rate?: number; voice?: string; onEnd?: (why: SpeakEnd) => void };
 
 /** 지금 읽는 줄을 끝내는 함수 (읽는 게 없으면 null) */
 let current: ((why: SpeakEnd) => void) | null = null;
 
 /** 지금 읽는 중인지 (시계 째깍 소리가 읽는 소리를 덮지 않게) */
 export const isSpeaking = () => current != null;
+/** 지금 읽는 글 (같은 듣기 버튼을 다시 누르면 멈추게) */
+let currentText = '';
+export const speakingText = () => (current != null ? currentText : '');
 
 /** 멈춘 바로 뒤 새 줄을 보내기 전 잠깐 (아이폰이 멈춤을 다 끝내고 새 줄을 받게) */
 const AFTER_STOP_MS = 80;
 
 /** 읽어 주기. 읽던 게 있으면 멈추고 이것부터 */
 /** language 를 안 주면 문장 글자로 골라요 (가나 · 한자가 있으면 ja-JP, 그 밖 → en-US) */
-export function speak(text: string, { language = voiceCodeOf(text), rate = 0.92, onEnd }: SpeakOpts = {}) {
+export function speak(text: string, { language = voiceCodeOf(text), rate = 0.92, voice, onEnd }: SpeakOpts = {}) {
   const busy = current != null;
   if (busy) {
     current?.('replaced');
@@ -40,9 +43,10 @@ export function speak(text: string, { language = voiceCodeOf(text), rate = 0.92,
     onEnd?.(why);
   };
   current = end;
+  currentText = text;
   const send = () => {
     if (ended) return; // 기다리는 사이 멈췄거나 다른 줄이 끼어들었어요
-    Tts.speak(forVoice(text.replace(/《[^》]*》/g, '')).replace(/[’‘]/g, "'"), { language, rate, onDone: () => end('done'), onStopped: () => end('stopped'), onError: () => end('error') });
+    Tts.speak(forVoice(text.replace(/《[^》]*》/g, '')).replace(/[’‘]/g, "'"), { language, rate, voice, onDone: () => end('done'), onStopped: () => end('stopped'), onError: () => end('error') });
   };
   if (busy) setTimeout(send, AFTER_STOP_MS);
   else send();
@@ -95,4 +99,78 @@ export function readLines(
     finish();
     stopSpeaking();
   };
+}
+
+/* ───────── 말하는 사람마다 다른 목소리 (기기 음성 중에서 골라요) ───────── */
+
+/** 나(학습자)의 말을 읽을 때 who 자리에 넣어요 — 상대 인물과 다른 목소리 */
+export const ME = '@me';
+
+type Voice = { id: string; name: string; lang: string; enhanced: boolean };
+/** 사람마다 정해 둔 기기 목소리 (이름 · 나라 말) — 기기에 없으면 성별로 골라요 */
+export type VoicePick = { name: string; lang: string };
+let voices: Voice[] | null = null;
+let loading = false;
+
+/**
+ * 기기 음성 목록을 한 번 받아 둬요 (웹은 처음엔 비어 있을 때가 있어서, 비었으면 다음에 다시 받아요).
+ * 사람 목소리 이름만 써요 — 맥 · 아이폰의 장난 목소리(Bells · Zarvox …)는 빼요.
+ */
+export function warmVoices() {
+  if (voices || loading) return;
+  // 테스트 · 음성 목록을 못 주는 환경에선 건너뛰어요 (기본 음성 + 높낮이로 구분)
+  if (typeof Tts.getAvailableVoicesAsync !== 'function') return;
+  loading = true;
+  Tts.getAvailableVoicesAsync()
+    .then((list) => {
+      const got = list
+        .map((v) => ({ id: v.identifier, name: v.name, lang: v.language.replace('_', '-'), enhanced: v.quality === Tts.VoiceQuality.Enhanced }))
+        .filter((v) => FEMALE.test(v.name) || MALE.test(v.name));
+      voices = got.length ? got : null;
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      loading = false;
+    });
+}
+
+const FEMALE = /samantha|karen|moira|tessa|victoria|allison|ava\b|susan|zoe|nicky|serena|fiona|kate|\bflo\b|shelley|sandy|female|google us english|kyoko|o-ren|yuna|sora/i;
+const MALE = /\balex\b|daniel|fred|\btom\b|aaron|arthur|evan|nathan|oliver|rishi|gordon|\breed\b|\beddy\b|rocko|\bmale\b|otoya|hattori|minsu/i;
+const genderOf = (v: Voice) => (FEMALE.test(v.name) ? 'f' : 'm');
+
+/** 이미 정한 목소리: `${언어}:${사람}` → 음성 id */
+const cast = new Map<string, string>();
+
+/**
+ * 사람마다 목소리 하나를 정해 계속 같은 목소리로 읽어요. 나(ME)와 인물들은 서로 겹치지 않게 골라요.
+ * gender 를 주면 그 성별 목소리부터 (없으면 아무거나). 기기에 쓸 만한 음성이 없으면 undefined → 기본 음성 + 높낮이로 구분.
+ */
+export function voiceFor(who: string, language: string, gender?: 'f' | 'm', prefer?: VoicePick) {
+  warmVoices();
+  if (!voices) return undefined;
+  const key = `${language}:${who}`;
+  const had = cast.get(key);
+  if (had) return had;
+  const base = language.slice(0, 2);
+  // 정해 둔 목소리가 기기에 있으면 그걸로 (다른 사람과 같은 목소리여도 높낮이로 구분해요)
+  if (prefer && prefer.lang.startsWith(base)) {
+    const name = prefer.name.toLowerCase();
+    const hits = voices.filter((v) => v.name.toLowerCase().startsWith(name) && v.lang.startsWith(base));
+    const pick = hits.find((v) => v.lang === prefer.lang && v.enhanced) ?? hits.find((v) => v.lang === prefer.lang) ?? hits[0];
+    if (pick) {
+      cast.set(key, pick.id);
+      return pick.id;
+    }
+  }
+  // 같은 언어 · 고음질 · 그 나라 말(en-US) 먼저
+  const pool = voices
+    .filter((v) => v.lang.startsWith(base))
+    .sort((a, b) => Number(b.enhanced) - Number(a.enhanced) || Number(b.lang === language) - Number(a.lang === language) || a.name.localeCompare(b.name));
+  if (!pool.length) return undefined;
+  const used = new Set([...cast].filter(([k]) => k.startsWith(`${language}:`)).map(([, id]) => id));
+  const free = pool.filter((v) => !used.has(v.id));
+  const fit = (list: Voice[]) => (gender ? list.filter((v) => genderOf(v) === gender) : list);
+  const pick = fit(free)[0] ?? free[0] ?? fit(pool)[0] ?? pool[0];
+  cast.set(key, pick.id);
+  return pick.id;
 }

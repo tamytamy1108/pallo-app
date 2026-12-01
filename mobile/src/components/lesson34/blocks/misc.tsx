@@ -1,20 +1,21 @@
 import { Image } from 'expo-image';
 import { StarIcon } from '@/components/lesson/icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { WordCard } from '@/components/lesson/word-card';
 import { Appear } from '@/components/ui/appear';
-import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, ASK_EXTRA } from '@/components/lesson/lesson-ui';
+import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { PText } from '@/components/ui/text';
 import { showToast, showWarnToast } from '@/components/ui/toast';
 import { speechProblemAction } from '@/components/lesson/speech-problem';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
+import { useStill } from '@/lib/motion';
 import { SPEECH_PROBLEM_TEXT, useSpeech } from '@/lib/speech';
 import { matchSpeech, shuffled, wordKey } from '@/lib/words';
 import { readLines, stopSpeaking } from '@/lib/tts';
@@ -25,6 +26,16 @@ import { Passage } from '../passage';
 import { words as countWords, wordRe } from '../text';
 import type { BlindTask, ChooseTask, DuoTask, ExplainTask, ReadTask, ScoreTask } from '../types';
 import { CardHead, Check, FootRow, GoBtn, IMG, MicKey, Msg, NoSpeakToggle, PINK_INK, Rich, SkipBtn, Spk, SUB, sayEn } from '../ui';
+
+/** '1차 주장 → 반박 20 · 15 · 10초 → …' 를 단계로 나눠요 (단계 이름 · 끝의 'N초' 시간) · 화살표가 없으면 null */
+function howSteps(title: string): { name: string; time?: string }[] | null {
+  const parts = title.split(/\s*→\s*/).filter(Boolean);
+  if (parts.length < 2) return null;
+  return parts.map((p) => {
+    const m = p.match(/^(.*?)\s+([\d\s·,]*\d\s*초)$/);
+    return m ? { name: m[1], time: m[2] } : { name: p };
+  });
+}
 
 /** 설명 카드 (프로토타입 TKV.explain): 규칙 · 혀 위치 · 단어 차이 · 활동 규칙 · SITUATION */
 export function ExplainBlock({ task: t }: { task: ExplainTask }) {
@@ -38,6 +49,7 @@ export function ExplainBlock({ task: t }: { task: ExplainTask }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const steps = howSteps(t.title);
   return (
     <>
       <Body>
@@ -45,6 +57,37 @@ export function ExplainBlock({ task: t }: { task: ExplainTask }) {
         {t.listen && t.ex?.length ? (
           // SITUATION 지문: Lv.3 지문 읽기와 같은 모양 (주황 제목 카드 · 전체 듣기 · 속도 · 흰 카드) — 번역이 없어서 한국어 단추는 없어요
           <Passage kicker="SITUATION" title={t.title} lines={t.ex} withKo={false} soundOff={rt.soundOff} />
+        ) : steps ? (
+          // 단계 안내 (HOW TO): 제목의 ' → ' 를 번호 단계로 나눠 한눈에 보여요
+          <View style={styles.how}>
+            <PText style={styles.expK} color={Colors.purple}>
+              {t.k}
+            </PText>
+            <View style={styles.howCard} accessibilityLabel={`${steps.map((x) => x.name + (x.time ? ` ${x.time}` : '')).join(', ')} 순서로 해요`}>
+              {/* 첫 번호에서 마지막 번호까지 잇는 선 */}
+              <View pointerEvents="none" style={styles.howLine} />
+              {steps.map((x, i) => (
+                <View key={i} style={styles.howRow}>
+                  <View style={styles.howNo}>
+                    <PText style={styles.howNoT}>{i + 1}</PText>
+                  </View>
+                  <PText style={styles.howName}>{x.name}</PText>
+                  {x.time ? (
+                    <View style={styles.howTime}>
+                      <PText style={styles.howTimeT}>{x.time}</PText>
+                    </View>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+            {t.body ? (
+              <View style={styles.howBody}>
+                <PText style={styles.howBodyT}>
+                  <Rich text={t.body} />
+                </PText>
+              </View>
+            ) : null}
+          </View>
         ) : (
           <View style={styles.exp}>
             <PText style={styles.expK} color={Colors.purple}>
@@ -97,17 +140,19 @@ export function ChooseBlock({ task: t }: { task: ChooseTask }) {
     haptic('select');
   };
   const full = on.length === t.n;
+  // 보기 자리: 다른 고르기처럼 엄지 가까이 (화면 높이로 한 번만 정해요)
+  const { ref: optsRef, onLayout: measureOpts, gap: thumbGap, measuring } = useThumbGap();
   return (
     <>
       <Body>
         <TopPart head={t.head} soundOff={rt.soundOff} />
-        <View style={styles.opts}>
+        <View ref={optsRef} onLayout={measureOpts} style={StyleSheet.flatten([styles.opts, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
           {t.items.map((q, i) => {
             const sel = on.includes(i);
             return (
               <Pressable key={i} onPress={() => tap(i)} accessibilityRole="checkbox" accessibilityState={{ checked: sel }} accessibilityLabel={q.en}>
                 {({ pressed }) => (
-                  <View style={StyleSheet.flatten([styles.opt, styles.optRow, sel && styles.optOn, pressed && styles.pressed])}>
+                  <View style={StyleSheet.flatten([styles.opt, styles.optRow, sel && styles.optOn, pressed && styles.optDown])}>
                     {/* 고르는 표시: 모든 레벨 같은 별 */}
                     <View style={StyleSheet.flatten([styles.star, sel && styles.starOn])}>
                       <StarIcon on={sel} />
@@ -171,30 +216,40 @@ export function ScoreBlock({ task: t }: { task: ScoreTask }) {
     rt.setScore(Math.round(r.tot / 4), 5);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const shown = useCountUp(r.tot, 500, 900);
+  const grade = r.tot >= 16 ? '최고의 토론!' : r.tot >= 11 ? '설득력 있었어요' : r.tot >= 7 ? '좋은 시작이에요' : '첫 토론, 잘했어요';
   return (
     <>
-      <Body>
+      <Body center>
+        {/* 결과: 팔로로 → 점수가 세어 올라가요 → 네 칸이 차례로 차올라요 (사용자 요청 2026-12-01 · 가운데 배치) */}
         <View style={styles.res}>
           <Appear kind="reactHop">
             <Image source={r.tot >= 14 ? IMG.yellow : IMG.tilted} style={styles.resImg} contentFit="contain" />
           </Appear>
-          <PText style={styles.resB}>{`${r.tot} / 20`}</PText>
-          <Msg text={`DEBATE 결과 · 라운드 ${r.rounds}개`} />
-        </View>
-        <View style={styles.bars}>
-          {r.sc.map(([l, v]) => (
-            <View key={l} style={styles.barRow}>
-              <PText style={styles.barL}>{l}</PText>
-              <View style={styles.barI}>
-                {/* 프로토타입 .tk-bars em: 분홍 → 보라 */}
-                <LinearGradient colors={[Colors.rosePink, Colors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.flatten([styles.barE, { width: `${v * 20}%` }])} />
-              </View>
-              <PText style={styles.barB}>{v}</PText>
+          <PText style={styles.resK} color={Colors.purple}>
+            {`DEBATE · 라운드 ${r.rounds}개`}
+          </PText>
+          <View style={styles.resRow}>
+            <PText style={styles.resB}>{shown}</PText>
+            <PText style={styles.resOf} color={SUB}>
+              / 20
+            </PText>
+          </View>
+          <Appear kind="rise" delay={1300}>
+            <View style={styles.resPill}>
+              <PText style={styles.resPillT}>{grade}</PText>
             </View>
+          </Appear>
+        </View>
+        <View style={styles.tiles}>
+          {r.sc.map(([l, v], i) => (
+            <ScoreTile key={l} label={l} v={v} delay={700 + i * 180} />
           ))}
         </View>
         {r.mvp ? <ModelCard label="MVP 문장 · 오늘 가장 설득력 있던 말" en={r.mvp} soundOff={rt.soundOff} source={`${rt.source} · DEBATE MVP 문장`} /> : null}
-        <Msg text={r.keyN ? `KEY 표현 ${r.keyN}개를 썼어요` : 'KEY 표현을 한 번도 안 썼어요 · 다음 라운드엔 하나 넣어요'} />
+        <PText style={styles.keyNote} color={SUB}>
+          {r.keyN ? `KEY 표현 ${r.keyN}개를 썼어요` : '다음엔 KEY 표현을 하나 넣어 봐요'}
+        </PText>
       </Body>
       <Foot>
         <FootRow>
@@ -202,6 +257,43 @@ export function ScoreBlock({ task: t }: { task: ScoreTask }) {
         </FootRow>
       </Foot>
     </>
+  );
+}
+
+/** 0 → to 로 세어 올려요 (delay 뒤 dur 동안 · 움직임 줄이기면 바로) */
+function useCountUp(to: number, delay: number, dur: number) {
+  const still = useStill();
+  const [n, setN] = useState(still ? to : 0);
+  useEffect(() => {
+    if (still) return;
+    const t0 = Date.now() + delay;
+    const iv = setInterval(() => {
+      const k = Math.max(0, Math.min(1, (Date.now() - t0) / dur));
+      setN(Math.round(to * (1 - (1 - k) ** 3)));
+      if (k >= 1) clearInterval(iv);
+    }, 40);
+    return () => clearInterval(iv);
+  }, [to, delay, dur, still]);
+  return n;
+}
+
+/** 점수 칸 하나: 이름 · n/5 · 다섯 칸이 하나씩 차올라요 */
+function ScoreTile({ label, v, delay }: { label: string; v: number; delay: number }) {
+  return (
+    <Appear kind="rise" delay={delay} style={styles.tile}>
+      <View style={styles.tileTop}>
+        <PText style={styles.tileL}>{label}</PText>
+        <PText style={styles.tileV}>
+          {v}
+          <PText style={styles.tileOf} color={SUB}>
+            /5
+          </PText>
+        </PText>
+      </View>
+      <View style={styles.pips}>
+        {[0, 1, 2, 3, 4].map((k) => (k < v ? <Appear key={k} kind="popIn" delay={delay + 200 + k * 90} style={StyleSheet.flatten([styles.pip, styles.pipOn])}>{null}</Appear> : <View key={k} style={styles.pip} />))}
+      </View>
+    </Appear>
   );
 }
 
@@ -308,8 +400,9 @@ export function DuoBlock({ task: t }: { task: DuoTask }) {
     if (end) setFin(true);
   };
   const mine = log.filter((m) => m.me).map((m) => m.en);
+  // 키보드가 올라오면 아래 조작 묶음(쓰기 칸 · 보내기)과 화면 전체가 같이 올라가요
   return (
-    <>
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Body toEnd={log.length}>
         <TopPart head={t.head} soundOff={rt.soundOff} />
         <View style={styles.chat}>
@@ -359,9 +452,6 @@ export function DuoBlock({ task: t }: { task: DuoTask }) {
             ))}
           </View>
         ) : null}
-        {!fin ? (
-          <GrowInput value={draft} onChangeText={setDraft} multiline placeholder={t.ph || '영어로 답해요 · 마이크를 눌러 말해도 돼요'} placeholderTextColor="#B9B2A3" style={styles.ta} accessibilityLabel="영어로 답하기" />
-        ) : null}
       </Body>
       <Foot>
         {fin ? (
@@ -370,14 +460,15 @@ export function DuoBlock({ task: t }: { task: DuoTask }) {
           </FootRow>
         ) : (
           <>
-            <NoSpeakToggle on={rt.noSpeak} onPress={rt.toggleNoSpeak} />
+            {/* 쓰기 칸은 아래 조작 묶음 안, 보내기 바로 위 (채팅처럼) — 보낸 말은 위 대화에 말풍선으로 남아요 */}
+            <GrowInput value={draft} onChangeText={setDraft} multiline placeholder={t.ph || '영어로 답해요'} placeholderTextColor="#B9B2A3" style={styles.ta} accessibilityLabel="영어로 답하기" />
             <FootRow>
               <GoBtn label="보내기" onPress={send} />
             </FootRow>
           </>
         )}
       </Foot>
-    </>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -448,29 +539,34 @@ export function ReadBlock({ task: t }: { task: ReadTask }) {
     link([...usedRef.current, i]);
   };
   const hint = miss >= 3 && !done ? cardFor(used.length, used) : undefined;
+  // 카드 자리: 다른 고르기처럼 엄지 가까이 (화면 높이로 한 번만 정해요)
+  const { ref: wbRef, onLayout: measureWb, gap: thumbGap, measuring } = useThumbGap();
   return (
     <>
       <Body toEnd={done || undefined}>
         <PText style={styles.readKo} color={SUB}>
           {t.ko}
         </PText>
-        <View style={styles.chain}>
-          {used.map((i, k) => (
-            <WordCard key={k} word={ws[i]} state="linked" />
-          ))}
-        </View>
-        {!done ? <View style={styles.rule} /> : null}
-        {!done ? (
-          <View style={styles.pool}>
-            {mix
-              .filter((i) => !used.includes(i))
-              .map((i) => (
-                <WordCard key={i} word={ws[i]} state={hint === i ? 'hint' : 'pool'} shake={shake?.i === i ? shake.n : 0} onPress={() => tap(i)} />
-              ))}
+        <View ref={wbRef} onLayout={measureWb} style={StyleSheet.flatten([styles.wb, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
+          <View style={styles.chain}>
+            {used.map((i, k) => (
+              <WordCard key={k} word={ws[i]} state="linked" />
+            ))}
           </View>
-        ) : (
+          {!done ? <View style={styles.rule} /> : null}
+          {!done ? (
+            <View style={styles.pool}>
+              {mix
+                .filter((i) => !used.includes(i))
+                .map((i) => (
+                  <WordCard key={i} word={ws[i]} state={hint === i ? 'hint' : 'pool'} shake={shake?.i === i ? shake.n : 0} onPress={() => tap(i)} />
+                ))}
+            </View>
+          ) : null}
+        </View>
+        {done ? (
           <ModelCard label={t.label} en={t.en} soundOff={rt.soundOff} source={rt.source} />
-        )}
+        ) : null}
       </Body>
       <Foot>
         {done ? (
@@ -495,25 +591,48 @@ const styles = StyleSheet.create({
   expK: { fontFamily: Font.display, fontSize: 10.5, lineHeight: 14 },
   expB: { fontFamily: Font.body900, fontSize: 19, lineHeight: 25.6, letterSpacing: -0.3 },
   expP: { fontFamily: Font.body700, fontSize: 14, lineHeight: 22.4 },
+  how: { gap: 12 },
+  howCard: { paddingVertical: 8, paddingHorizontal: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: `4px 4px 0px ${Colors.ink}` },
+  // 번호 동그라미(28) 가운데 · 첫 줄 가운데부터 마지막 줄 가운데까지
+  howLine: { position: 'absolute', left: 16 + 13, top: 8 + 26, bottom: 8 + 26, width: 2, backgroundColor: Colors.ink },
+  howRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
+  howNo: { width: 28, height: 28, borderRadius: 14, backgroundColor: Colors.yellow, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
+  howNoT: { fontFamily: Font.display, fontSize: 12, lineHeight: 16 },
+  howName: { flex: 1, minWidth: 0, fontFamily: Font.body900, fontSize: 17, lineHeight: 23, letterSpacing: -0.3 },
+  howTime: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, borderWidth: 2, borderColor: Colors.ink, backgroundColor: '#FFF1A8' },
+  howTimeT: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
+  howBody: { paddingVertical: 14, paddingHorizontal: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: `4px 4px 0px ${Colors.ink}` },
+  howBodyT: { fontFamily: Font.body700, fontSize: 14.5, lineHeight: 23 },
   exRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   exEn: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21 },
   exKo: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
-  opts: { gap: 10 },
-  opt: { paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, boxShadow: `0px 4px 0px ${Colors.ink}`, gap: 2, marginBottom: 4 },
-  optOn: { backgroundColor: Colors.yellow },
-  pressed: { transform: [{ translateY: 3 }], boxShadow: `0px 1px 0px ${Colors.ink}` },
+  // 질문 → 보기: ASK_GAP · 보기 모양은 Lv.0~2 고르기(pick-task)와 같아요
+  opts: { gap: 10, marginTop: ASK_EXTRA },
+  measuring: { opacity: 0 },
+  opt: { minHeight: 54, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 6, backgroundColor: Colors.white, gap: 2 },
+  optOn: { backgroundColor: Colors.yellow, borderBottomWidth: 2.5, marginTop: 3.5 },
+  optDown: { borderBottomWidth: 2.5, marginTop: 3.5 },
   qn: { fontFamily: Font.display, fontSize: 10, lineHeight: 14 },
   qEn: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21.75 },
   qKo: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 17.5 },
-  res: { alignItems: 'center', gap: 8 },
-  resImg: { width: 120, height: 104 },
-  resB: { fontFamily: Font.display, fontSize: 30, lineHeight: 36 },
-  bars: { paddingVertical: 14, paddingHorizontal: 16, gap: 10, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: `4px 4px 0px ${Colors.ink}` },
-  barRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  barL: { width: 52, fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
-  barI: { flex: 1, height: 12, borderRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, overflow: 'hidden' },
-  barE: { height: '100%' },
-  barB: { width: 22, textAlign: 'right', fontFamily: Font.display, fontSize: 15, lineHeight: 20 },
+  res: { alignItems: 'center', gap: 4 },
+  resImg: { width: 120, height: 104, marginBottom: 4 },
+  resK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16, letterSpacing: 0.4 },
+  resRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  resB: { fontFamily: Font.display, fontSize: 48, lineHeight: 56, fontVariant: ['tabular-nums'] },
+  resOf: { fontFamily: Font.display, fontSize: 20, lineHeight: 26 },
+  resPill: { marginTop: 4, paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow },
+  resPillT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: { flexBasis: '47%', flexGrow: 1, gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, boxShadow: `3px 3px 0px ${Colors.ink}` },
+  tileTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  tileL: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
+  tileV: { fontFamily: Font.display, fontSize: 18, lineHeight: 22 },
+  tileOf: { fontFamily: Font.display, fontSize: 12, lineHeight: 16 },
+  pips: { flexDirection: 'row', gap: 4 },
+  pip: { flex: 1, height: 8, borderRadius: 4, backgroundColor: '#EEE8DA' },
+  pipOn: { backgroundColor: Colors.purple },
+  keyNote: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18 },
   onair: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   blind: { fontFamily: Font.body700, fontSize: 15, lineHeight: 25.5 },
   blur: { color: 'transparent', textShadowColor: 'rgba(30,26,43,0.55)', textShadowRadius: 8, textShadowOffset: { width: 0, height: 0 } },
@@ -532,8 +651,9 @@ const styles = StyleSheet.create({
   teamRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   teamI: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   teamT: { flex: 1, fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
-  ta: { ...ANSWER_FIELD },
+  ta: { ...ANSWER_FIELD, minHeight: 72, maxHeight: 140 },
   readKo: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22 },
+  wb: { gap: 14, marginTop: ASK_EXTRA },
   chain: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, minHeight: 46 },
   rule: { height: 2, backgroundColor: '#D9D1BF' },
   pool: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },

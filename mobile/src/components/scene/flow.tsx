@@ -11,6 +11,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
+import { ME } from '@/lib/tts';
 import type { SceneWithContent } from '@/data/situation';
 import type { Flow, Moment } from '@/data/situation-content';
 import { useLearnPrefs } from '@/state/learn-prefs';
@@ -155,7 +156,7 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
     sfx(ok ? 'correct' : 'wrong');
     haptic(ok ? 'success' : 'error');
     onAnswered(ok && !miss);
-    setTimeout(() => say(ans, 0.92), 250);
+    setTimeout(() => say(ans, 0.92, ME), 250);
   };
   const stateOf = (o: string): OptState => (o === miss ? 'wrong' : !done ? 'idle' : o === ans ? 'right' : o === done ? 'wrong' : 'done');
   const ok = done === ans;
@@ -192,7 +193,6 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
             source={`${scene.title} · 장면 롤플레이`}
             next={i < M.length - 1 ? '다음' : '결과 보기'}
             onNext={() => {
-              sfx('tap');
               onNext();
             }}
           />

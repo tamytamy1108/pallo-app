@@ -3,12 +3,15 @@ import { StyleSheet, View } from 'react-native';
 
 import { Appear } from '@/components/ui/appear';
 import { PText } from '@/components/ui/text';
+import type { AiBetterResult } from '@/api/ai';
+import { SparkIcon } from '@/components/lesson/icons';
+import { AnswerCards } from '@/components/lesson/word-bank';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 
 import { markParts, type Split } from './text';
 import type { Ask, CardBlock, Head, SayExtra } from './types';
-import { AskBubble, BgText, CardHead, ChkRow, CmpBox, IMG, MarkBtn, PINK_INK, Spk, SUB, TkHead, UsedList } from './ui';
+import { AskBubble, BgText, CardHead, ChkRow, CmpBox, IMG, MarkBtn, PINK_INK, sayEn, Spk, SUB, TkHead } from './ui';
 
 /** 문제 윗부분 (프로토타입 tkHead): 머리 · 묻는 말풍선 · 카드 */
 export function TopPart({ head, ask, card, soundOff }: { head?: Head; ask?: Ask; card?: CardBlock; soundOff: boolean }) {
@@ -123,12 +126,13 @@ export function SplitView({ split }: { split: Split }) {
       {empty.length ? (
         <Appear kind="tkRise" delay={split.slots.length * 90}>
           <View style={styles.emptyRow} accessibilityLabel={`비어 있는 문장 · ${empty.map((x) => x.label).join(', ')}`}>
-            <PText style={styles.emptyK} color={PINK_INK}>
+            <PText style={styles.emptyK} color={SUB}>
               더 말해 봐요
             </PText>
+            {/* 빈 칸 칩: 모든 레벨 '아직 안 쓴 패턴' 칩과 같은 모양 (흰 바탕 · 베이지 점선) */}
             {empty.map((x) => (
               <View key={x.key} style={styles.emptyChip}>
-                <PText style={styles.emptyT} color={PINK_INK}>{`${x.i + 1} · ${x.label}`}</PText>
+                <PText style={styles.emptyT} color={SUB}>{`${x.i + 1} · ${x.label}`}</PText>
               </View>
             ))}
           </View>
@@ -138,20 +142,52 @@ export function SplitView({ split }: { split: Split }) {
   );
 }
 
-/** 모범 답 · 예문 카드 .tk-model (듣기 + 표현 저장) */
+/** AI가 다듬은 더 좋은 답 (보라 칸 · My Story 'AI가 문장을 다듬었어요'와 같은 색) */
+export function BetterBox({ r, soundOff }: { r?: AiBetterResult; soundOff: boolean }) {
+  return (
+    <View style={styles.better} accessibilityLabel="AI가 다듬은 답">
+      <View style={styles.betterH}>
+        <SparkIcon color="#9C8BDB" />
+        <PText style={styles.betterK} color="#5B4BA8">
+          {r ? 'AI가 다듬은 답' : 'AI가 내 답을 다듬는 중…'}
+        </PText>
+        {r ? <Spk text={r.better} soundOff={soundOff} /> : null}
+      </View>
+      {r ? (
+        <>
+          <PText style={styles.betterT}>{r.better}</PText>
+          {r.why.map((w) => (
+            <PText key={w} style={styles.betterW} color="#8478B5">
+              {w}
+            </PText>
+          ))}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+/** 모범 답 · 예문 카드 — 모든 레벨 같은 모양 (Lv.1·2 챌린지 모범 답: 보라 머리 줄 + 흰 카드) · 듣기 + 표현 저장 */
 export function ModelCard({ label, en, ko, soundOff, source }: { label: string; en: string; ko?: string; soundOff: boolean; source: string }) {
   return (
-    <View style={styles.card}>
-      <CardHead label={label}>
-        <Spk text={en} soundOff={soundOff} />
-        <MarkBtn en={en} ko={ko ?? label} source={source} />
-      </CardHead>
-      <PText style={styles.sent}>{en}</PText>
-      {ko ? (
-        <PText style={styles.ko} color={SUB}>
-          {ko}
+    <View style={styles.model}>
+      <View style={styles.modelH}>
+        <PText style={styles.modelN} color={Colors.white}>
+          {label}
         </PText>
-      ) : null}
+        <View style={styles.modelTools}>
+          <Spk text={en} soundOff={soundOff} />
+          <MarkBtn en={en} ko={ko ?? label} source={source} />
+        </View>
+      </View>
+      <View style={styles.modelB}>
+        <PText style={styles.modelT}>{en}</PText>
+        {ko ? (
+          <PText style={styles.ko} color={SUB}>
+            {ko}
+          </PText>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -196,28 +232,9 @@ export function FollowBubble({ en, ko }: { en: string; ko: string }) {
   );
 }
 
-/** 정답 카드 .st-anscards: 정답 문장이 단어 카드로 하나씩 날아와요 */
-export function AnsCards({ sentence, label = '정답 · 카드로 맞춰 볼게요', soundOff }: { sentence: string; label?: string; soundOff: boolean }) {
-  const ws = sentence.trim().split(/\s+/).filter(Boolean);
-  return (
-    <View style={styles.ans} accessibilityLabel={`정답 ${sentence}`}>
-      <PText style={styles.ansK} color={SUB}>
-        {label}
-      </PText>
-      <View style={styles.ansLine}>
-        {ws.map((w, i) => (
-          <Appear key={i} kind="linkUp" delay={i * 110}>
-            <View style={styles.wc}>
-              <PText style={styles.wcT}>{w}</PText>
-            </View>
-          </Appear>
-        ))}
-      </View>
-      <View style={styles.ansSpk}>
-        <Spk text={sentence} soundOff={soundOff} label="정답 듣기" />
-      </View>
-    </View>
-  );
+/** 정답 카드: 정답 문장이 단어 카드로 하나씩 날아와요 — 모든 레벨 같은 카드 (Lv.0~2 AnswerCards 그대로) */
+export function AnsCards({ sentence, label, soundOff }: { sentence: string; label?: string; soundOff: boolean }) {
+  return <AnswerCards sentence={sentence} label={label} soundOff={soundOff} onSay={() => sayEn(sentence, soundOff)} />;
 }
 
 /** 말한 뒤 결과 아래 더 보여 줄 것: AI가 정리한 저널 · 질문 날카로움 */
@@ -232,14 +249,15 @@ export function ExtraView({ extra, soundOff }: { extra: SayExtra; soundOff: bool
           <Marked text={extra.text} marks={extra.marks} />
           <ChkRow label="오늘 단어" items={extra.use.map((w) => ({ t: w, on: extra.used.includes(w) }))} />
         </View>
-        <UsedList
-          title={`고칠 문장 ${Math.min(2, extra.fixes.length)}개`}
-          items={
-            extra.fixes.length
-              ? extra.fixes.slice(0, 2).map(([a, b]) => ({ l: '', on: true, sub: <FixLine a={a} b={b} /> }))
-              : [{ l: '고칠 곳이 없어요! 키워드를 하나 더 넣어 볼까요?', on: true }]
-          }
-        />
+        {/* 고칠 문장: 한 줄씩 그대로 (틀린 것 → 고친 것) */}
+        <View style={styles.fixes}>
+          <PText style={styles.fixesK} color={SUB}>
+            {extra.fixes.length ? `고칠 문장 ${Math.min(2, extra.fixes.length)}개` : '고칠 곳이 없어요! 키워드를 하나 더 넣어 볼까요?'}
+          </PText>
+          {extra.fixes.slice(0, 2).map(([a, b]) => (
+            <FixLine key={a} a={a} b={b} />
+          ))}
+        </View>
       </>
     );
   return (
@@ -278,9 +296,20 @@ const styles = StyleSheet.create({
   gNum: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   gNumT: { fontFamily: Font.display, fontSize: 12, lineHeight: 16 },
   gText: { flex: 1, minWidth: 0 },
-  gK: { fontSize: 14, lineHeight: 20, fontWeight: '900' },
-  gEn: { fontSize: 12.5, lineHeight: 18, fontWeight: '700' },
+  gK: { fontSize: 14, lineHeight: 20, fontFamily: Font.body900 },
+  gEn: { fontSize: 12.5, lineHeight: 18, fontFamily: Font.body700 },
   card: { gap: 10 },
+  better: { gap: 6, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 14, borderRadius: 18, borderWidth: 2, borderColor: '#9C8BDB', backgroundColor: '#F3EFFB' },
+  betterH: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 },
+  betterK: { flex: 1, fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18 },
+  betterT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22.5 },
+  betterW: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
+  model: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: `4px 4px 0px ${Colors.ink}`, overflow: 'hidden' },
+  modelH: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 8, paddingLeft: 16, paddingRight: 10, backgroundColor: Colors.purple, borderBottomWidth: 2, borderBottomColor: Colors.ink },
+  modelN: { flexShrink: 1, fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
+  modelTools: { flexDirection: 'row', gap: 6 },
+  modelB: { gap: 6, paddingVertical: 14, paddingHorizontal: 16 },
+  modelT: { fontFamily: Font.body800, fontSize: 17, lineHeight: 27 },
   kw2: { flexDirection: 'row', gap: 10 },
   kwCard: { flex: 1, paddingVertical: 14, paddingHorizontal: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, boxShadow: `3px 3px 0px ${Colors.ink}`, gap: 4 },
   kwCard2: { backgroundColor: '#FBE1E8' },
@@ -297,7 +326,7 @@ const styles = StyleSheet.create({
   split: { gap: 8 },
   emptyRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   emptyK: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, marginRight: 2 },
-  emptyChip: { paddingVertical: 3, paddingHorizontal: 9, borderRadius: 10, borderWidth: 1.5, borderStyle: 'dashed', borderColor: PINK_INK, backgroundColor: '#FFF1F3' },
+  emptyChip: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#CFC7B6', backgroundColor: Colors.white },
   emptyT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 16 },
   slot: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink },
   slotOff: { borderStyle: 'dashed', borderColor: PINK_INK, backgroundColor: Colors.white },
@@ -317,16 +346,12 @@ const styles = StyleSheet.create({
   fqK: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15 },
   fqB: { fontFamily: Font.body900, fontSize: 16, lineHeight: 20.8 },
   fqS: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 17.5, marginTop: 2 },
-  ans: { padding: 14, borderRadius: 18, backgroundColor: '#F1ECFB', gap: 8 },
-  ansK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, paddingRight: 40 },
-  ansLine: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  ansSpk: { position: 'absolute', top: 10, right: 10 },
-  wc: { paddingVertical: 7, paddingHorizontal: 11, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow },
-  wcT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 20 },
   score: { padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: `4px 4px 0px ${Colors.ink}`, gap: 4 },
   scoreK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   scoreN: { fontFamily: Font.display, fontSize: 30, lineHeight: 36 },
   scoreOf: { fontFamily: Font.display, fontSize: 15, lineHeight: 20 },
+  fixes: { gap: 6 },
+  fixesK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   fix: { fontFamily: Font.body700, fontSize: 14, lineHeight: 20 },
   strike: { textDecorationLine: 'line-through' },
   bold: { fontFamily: Font.body900 },
