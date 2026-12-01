@@ -180,12 +180,13 @@ export function DailyTalk({
   const [fu, setFu] = useState(0);
   const [nudged, setNudged] = useState<Record<number, 1>>({});
   const [steer, setSteer] = useState<Record<number, 1>>({});
-  const opener = (q: { en: string; ko: string }): Msg => ({
+  // 질문 번호는 정리 화면 Q1 · Q2 와 같은 번호 (질문 목록 순서 + 1)
+  const opener = (q: { en: string; ko: string }, n: number): Msg => ({
     en: `Hi! Let’s talk about your life right now. First question: ${q.en}`,
-    ko: `첫 질문 · ${q.ko}`,
+    ko: `Q${n} · ${q.ko}`,
   });
   const [log, setLog] = useState<Msg[]>(() =>
-    order ? [opener(Q[order[0]])] : [],
+    order ? [opener(Q[order[0]], order[0] + 1)] : [],
   );
   const [used, setUsed] = useState<Record<string, 1>>({});
   // [내 말, 고친 문장, 갈래(줄임말 / 맞춤법 …), 고친 자리(cuz → because · …)]
@@ -215,7 +216,7 @@ export function DailyTalk({
   };
   const begin = (o: number[]) => {
     setOrder(o);
-    const m = opener(Q[o[0]]);
+    const m = opener(Q[o[0]], o[0] + 1);
     setLog((l) => [...l, m]);
     // 누른 순간 바로 읽어요 (사파리는 누른 뒤 바로 불러야 소리가 나요)
     sayEn(m.en, api.soundOff, 0.95);
@@ -501,7 +502,7 @@ export function DailyTalk({
       setP(p + 1);
       setFu(0);
       const nq = Q[order[p + 1]];
-      ai(`${R} Okay, next one — ${nq.en}`, `다음 질문 · ${nq.ko}`);
+      ai(`${R} Okay, next one — ${nq.en}`, `Q${order[p + 1] + 1} · ${nq.ko}`);
     } else {
       setAll(true);
       ai(

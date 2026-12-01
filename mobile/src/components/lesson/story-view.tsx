@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { editsOnly } from '@/components/lesson/fix-text';
+import { editsOnly, FeedbackChip } from '@/components/lesson/fix-text';
 import { SparkIcon } from '@/components/lesson/icons';
 import { LessonModal } from '@/components/lesson/lesson-modal';
 import { ANSWER_FIELD, L, MicButton, ModeTabs, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
@@ -364,12 +364,7 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
             {/* AI가 고친 자리 (cuz → because …) — 갈래 이름(줄임말 · 맞춤법 …)은 빼요 (2026-12-02) */}
             {editsOnly(aiWhy).length > 0 && !editPara ? (
               <View style={styles.typo}>
-                <View style={styles.tq}>
-                  <SparkIcon color="#9C8BDB" />
-                  <PText style={styles.tqText} color="#5B4BA8">
-                    바른 문장
-                  </PText>
-                </View>
+                <FeedbackChip kind="fix" />
                 <PText style={styles.ask} color="#8478B5">
                   {editsOnly(aiWhy).join(' · ')}
                 </PText>

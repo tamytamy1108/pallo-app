@@ -1,11 +1,10 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
-import { editsOnly, FixText } from '@/components/lesson/fix-text';
+import { editsOnly, FeedbackChip, FixText } from '@/components/lesson/fix-text';
 import { Appear } from '@/components/ui/appear';
 import { PText } from '@/components/ui/text';
 import type { AiBetterResult } from '@/api/ai';
-import { SparkIcon } from '@/components/lesson/icons';
 import { AnswerCards } from '@/components/lesson/word-bank';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -148,10 +147,16 @@ export function BetterBox({ r, soundOff, from }: { r?: AiBetterResult; soundOff:
   return (
     <View style={styles.better} accessibilityLabel="바른 문장">
       <View style={styles.betterH}>
-        <SparkIcon color={Colors.purple} />
-        <PText style={styles.betterK} color={Colors.purple}>
-          {r ? '바른 문장' : '고치는 중…'}
-        </PText>
+        {/* 이름: 바른 문장 스티커 알약 (고치는 동안엔 글씨만) */}
+        <View style={styles.flex1}>
+          {r ? (
+            <FeedbackChip kind="fix" />
+          ) : (
+            <PText style={styles.betterK} color={Colors.purple}>
+              고치는 중…
+            </PText>
+          )}
+        </View>
         {r ? <Spk text={r.better} soundOff={soundOff} /> : null}
       </View>
       {r ? (
@@ -293,6 +298,7 @@ const FixLine = ({ a, b }: { a: string; b: string }) => (
 );
 
 const styles = StyleSheet.create({
+  flex1: { flex: 1, minWidth: 0 },
   guide: { gap: 6 },
   gRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, backgroundColor: Colors.white },
   gNum: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },

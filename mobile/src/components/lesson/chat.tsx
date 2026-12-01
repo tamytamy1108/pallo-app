@@ -2,8 +2,8 @@ import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { editsOnly, FixText, onlyContractions } from '@/components/lesson/fix-text';
-import { CheckIcon, SparkIcon } from '@/components/lesson/icons';
+import { editsOnly, FeedbackChip, FixText, onlyContractions } from '@/components/lesson/fix-text';
+import { CheckIcon } from '@/components/lesson/icons';
 import { Avatar, SaveButton, SpeakerButton } from '@/components/lesson/lesson-ui';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -70,9 +70,7 @@ export function TalkFeedback({ said, praise, fixed, why, better, tip, example }:
       ) : null}
       {fixed ? (
         <View style={styles.fbFix}>
-          <PText style={styles.fbK} color={Colors.purple}>
-            바른 문장
-          </PText>
+          <FeedbackChip kind="fix" />
           {/* 고친 낱말은 초록 (said = 내가 한 말) */}
           <FixText text={fixed} from={said} style={styles.fbB} />
           {/* 어떻게 고쳤나만 (cuz → because · dont → don't) — 갈래 이름(줄임말 · 맞춤법 …)은 빼요 */}
@@ -84,16 +82,13 @@ export function TalkFeedback({ said, praise, fixed, why, better, tip, example }:
         </View>
       ) : null}
       {/* 자연스럽게 말하기 (2026-12-02): 바른 문장과 같은 모양(이름 한 줄 + 문장) · 얇은 선으로 나눠요.
-          새로 바뀐 곳만 연보라 형광펜(초록은 다시 칠하지 않아요) · 줄여 말하기(it's)만 바뀌었으면 안 보여요 */}
+          새로 바뀐 곳만 라일락 형광펜(초록은 다시 칠하지 않아요) · 줄여 말하기(it's)만 바뀌었으면 안 보여요 */}
       {showBetter ? (
         <View style={[styles.fbFix, fixed ? styles.fbLine : null]}>
           <View style={styles.fbNat}>
-            <SparkIcon size={13} color={Colors.purple} />
-            <PText style={styles.fbK} color={Colors.purple}>
-              자연스럽게 말하기
-            </PText>
+            <FeedbackChip kind="nat" />
           </View>
-          <FixText text={better ?? ''} from={fixed ?? said} tone="lavender" style={styles.fbB} />
+          <FixText text={better ?? ''} from={fixed ?? said} tone="lilac" style={styles.fbB} />
         </View>
       ) : null}
       {tip ? (
