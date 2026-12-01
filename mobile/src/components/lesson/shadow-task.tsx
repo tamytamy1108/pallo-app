@@ -6,6 +6,7 @@ import { offerChallenge } from '@/lib/chal-offer';
 import { AskBubble, MyTurnBubble } from '@/components/lesson/bubbles';
 import { Peek } from '@/components/lesson/peek';
 import { say, sayTapped } from '@/components/lesson/voice';
+import { rememberMode, startModeWithCard } from '@/state/answer-mode';
 import { WordCard } from '@/components/lesson/word-card';
 import { WordHead } from '@/components/lesson/word-head';
 import { Appear } from '@/components/ui/appear';
@@ -157,7 +158,8 @@ export function ShadowTask({
       judgeVoice(text);
     },
   });
-  const [mode, setMode] = useState<Mode>(speech.available && !noSpeak ? 'voice' : 'card');
+  // 처음 탭: 말하기가 안 되거나 전에 단어 카드 · 쓰기를 골랐으면 단어 카드 (state/answer-mode · 앱을 껐다 켜기 전까지)
+  const [mode, setMode] = useState<Mode>(speech.available && !noSpeak && startModeWithCard() === 'voice' ? 'voice' : 'card');
 
   // 다 이으면 문장을 한 번 읽어 줘요 (소리 끄기면 안 읽어요) · 3번 넘게 틀렸으면 오답으로 기록
   const sayAll = () => say(task.para && task.para.k === task.para.ss.length - 1 ? task.para.all : task.en);
@@ -434,6 +436,7 @@ export function ShadowTask({
                 speech.stop();
                 setRetry(false);
                 setMode(m);
+                rememberMode(m);
               }}
             />
             {mode === 'voice' && <MicButton listening={speech.listening} disabled={!speech.available} onPress={startVoice} />}

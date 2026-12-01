@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { rememberMode, startMode } from '@/state/answer-mode';
+import { rememberMode, startModeWithCard } from '@/state/answer-mode';
 import { StyleSheet, View } from 'react-native';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { AskBubble } from '@/components/lesson/bubbles';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
-import { ANSWER_FIELD, ASK_EXTRA, BulbButton, MicButton, ModeTabs, NoSpeakToggle, YellowButton, type AnswerMode } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, ASK_EXTRA, BulbButton, MicButton, ModeTabs, YellowButton, type AnswerMode } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
-import { say, toggleNoSpeak, useDictation } from '@/components/lesson/voice';
+import { say, useDictation } from '@/components/lesson/voice';
 import { makeWordBank, WordBank, wordBankText } from '@/components/lesson/word-bank';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -25,7 +25,7 @@ import { studyLangKo } from '@/lib/study-lang';
 export function AnswerTask({ task }: { task: Task }) {
   const { mark, next, noSpeak, soundOff, goLabel } = useTask();
   const q = task.q;
-  const [modePick, setMode] = useState<AnswerMode>(() => (noSpeak ? 'card' : startMode(false)));
+  const [modePick, setMode] = useState<AnswerMode>(() => (noSpeak ? 'card' : startModeWithCard()));
   const [wb, setWb] = useState(() => makeWordBank(q.hint, task.pool, 2));
   const [draft, setDraft] = useState('');
   const [saved, setSaved] = useState<null | [string, string]>(null);
@@ -91,7 +91,6 @@ export function AnswerTask({ task }: { task: Task }) {
       <View style={styles.bulbRow}>
         <BulbButton on={exOn} onPress={() => setExOn(!exOn)} label="예시 답 보기" />
       </View>
-      <NoSpeakToggle on={noSpeak} onPress={toggleNoSpeak} />
       <ModeTabs
         tabs={[
           ['card', '단어 카드'],

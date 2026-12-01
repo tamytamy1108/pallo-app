@@ -3,10 +3,10 @@ import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { BAND_KO, FeedbackBand, useFinalMiss } from '@/components/lesson/feedback-band';
-import { ASK_EXTRA, BulbButton, FadeUp, L, NoSpeakToggle, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
+import { ASK_EXTRA, BulbButton, FadeUp, L, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { Shake } from '@/components/lesson/shake';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
-import { say, toggleNoSpeak } from '@/components/lesson/voice';
+import { say } from '@/components/lesson/voice';
 import { WordHead } from '@/components/lesson/word-head';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -30,7 +30,7 @@ const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '�
  * 소리 끄기면 듣고 고르기 대신 글자 보고 고르기(readAlt)로 바꿔요.
  */
 export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpeak?: boolean }) {
-  const { mark, next, goLabel, soundOff, noSpeak, peek, oneTry } = useTask();
+  const { mark, next, goLabel, soundOff, peek, oneTry } = useTask();
   // 답 버튼은 질문 아래 여백을 두고 시작해요 (엄지에 가깝게 · 답한 뒤에도 그 자리) — components/lesson/use-thumb-gap
 
   const t: Task = t0.play && t0.readAlt && soundOff ? { ...t0.readAlt, type: 'pick' } : t0;
@@ -97,7 +97,6 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
   ) : fromSpeak ? (
     <>
       {bulb}
-      <NoSpeakToggle on={noSpeak} onPress={toggleNoSpeak} />
     </>
   ) : (
     bulb
