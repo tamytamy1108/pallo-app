@@ -342,7 +342,8 @@ const styles = StyleSheet.create({
   mic: { gap: 10 },
   wave: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 22 },
   waveBar: { width: 3, borderRadius: 2, backgroundColor: Colors.white },
-  tabs: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 16, backgroundColor: L.tabBg },
+  // 아래 여백을 위보다 조금 더: 고른 탭의 아래 선(입체)이 칸 끝에 붙어 잘려 보이지 않게
+  tabs: { flexDirection: 'row', gap: 6, padding: 4, paddingBottom: 7, borderRadius: 16, backgroundColor: L.tabBg },
   tabsOff: { opacity: 0.4 },
   tab: { flex: 1, height: 40, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   tabOn: { backgroundColor: Colors.white, borderBottomWidth: 2, borderColor: '#D8CFBE' },
