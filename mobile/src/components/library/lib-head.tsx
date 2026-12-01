@@ -111,31 +111,50 @@ function LangItem({ i, on, locked, onPick }: { i: number; on: boolean; locked: b
 
 /**
  * 언어 고르기 칩 — 상황 맵 칩 (SitChips) 모양 + 언어 배지. 홈 스터디 맵 레벨 시트 · 마이 전체 진도에서 써요.
- * langs = LANGS 번호들 (교재가 있는 언어만)
+ * langs = LANGS 번호들 (교재가 있는 언어만) · soon(i) = 아직 안 여는 언어 — 흐리게, 누르면 흔들리고 '곧 열려요' (라이브러리 언어 메뉴와 같아요)
  */
-export function LangChips({ langs, current, onPick }: { langs: readonly number[]; current: number; onPick: (i: number) => void }) {
+export function LangChips({ langs, current, onPick, soon }: { langs: readonly number[]; current: number; onPick: (i: number) => void; soon?: (i: number) => boolean }) {
   return (
     <View style={styles.langChips} accessibilityRole="tablist">
-      {langs.map((i) => {
-        const on = i === current;
-        return (
-          <Pressable
-            key={LANGS[i].ko}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={`${LANGS[i].ko} 교재`}
-            onPress={() => {
-              if (on) return;
-              sfx('tap');
-              onPick(i);
-            }}
-            style={({ pressed }) => [styles.chip, styles.langChip, on && styles.chipOn, pressed && styles.pressed]}>
-            <LangBadge i={i} />
-            <PText style={[styles.chipText, on && { color: Colors.white }]}>{LANGS[i].ko}</PText>
-          </Pressable>
-        );
-      })}
+      {langs.map((i) => (
+        <LangChip key={LANGS[i].ko} i={i} on={i === current} locked={i !== current && !!soon?.(i)} onPick={() => onPick(i)} />
+      ))}
     </View>
+  );
+}
+
+/** 언어 칩 하나. locked 면 흐리게 — 누르면 좌우로 부르르 + '곧 열려요' (LangItem 과 같아요) */
+function LangChip({ i, on, locked, onPick }: { i: number; on: boolean; locked: boolean; onPick: () => void }) {
+  const x = useSharedValue(0);
+  const still = useReducedMotion();
+  const shake = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
+  const l = LANGS[i];
+  return (
+    <Animated.View style={shake}>
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityState={{ selected: on, disabled: locked }}
+        accessibilityLabel={`${l.ko} 교재`}
+        accessibilityHint={locked ? '곧 열려요' : undefined}
+        onPress={() => {
+          if (on) return;
+          if (locked) {
+            sfx('soft');
+            haptic('warning');
+            if (!still) x.set(withSequence(withTiming(-8, { duration: 60 }), withTiming(8, { duration: 80 }), withTiming(-6, { duration: 70 }), withTiming(4, { duration: 60 }), withTiming(0, { duration: 60 })));
+            showToast(`${l.ko} 맵은 곧 열려요`);
+            return;
+          }
+          sfx('tap');
+          onPick();
+        }}
+        style={({ pressed }) => [styles.chip, styles.langChip, on && styles.chipOn, pressed && !locked && styles.pressed]}>
+        <View style={[styles.langChipIn, locked && styles.mOff]}>
+          <LangBadge i={i} />
+          <PText style={[styles.chipText, on && { color: Colors.white }]}>{l.ko}</PText>
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -231,6 +250,7 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: Colors.ink },
   langChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   langChip: { paddingLeft: 6, gap: 6 },
+  langChipIn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   chipSoon: { borderStyle: 'dashed', borderColor: '#9A93A6', backgroundColor: 'transparent' },
   chipText: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
   chipNew: { fontFamily: Font.display, fontSize: 9, lineHeight: 11, letterSpacing: 0.2, color: NEW_PINK },
