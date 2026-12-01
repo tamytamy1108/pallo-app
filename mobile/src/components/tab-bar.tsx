@@ -94,7 +94,7 @@ function useLibraryPreload() {
 }
 
 /**
- * 탭 화면 바꾸기 (토스처럼): 새 탭은 0.15초 만에 살짝 나타나고, 떠나는 탭은 바로 사라져요.
+ * 탭 화면 바꾸기 (토스처럼): 누르면 바로 바뀌어요 — 움직임 없이 한 번에.
  * 한 번 가 본 탭은 화면에서 빼지 않고(display: none 대신) 같은 자리 뒤에 투명하게 둬요 —
  * display: none 은 폰에서 화면을 통째로 치워서, 돌아올 때마다 처음부터 다시 그리느라 멈칫하고
  * 보던 자리도 잊어서 맨 위가 보였다가 툭 옮겨졌어요. 라이브러리는 GL 판(3D 지도)을 지키려고 처음부터 이렇게 했어요.
@@ -106,9 +106,9 @@ function renderTab(descriptor: TabsDescriptor, { isFocused, loaded }: TabsSlotRe
   if (lazy && !loaded && !isFocused && !(keepAlive && libReady)) return null;
   const hidden = !isFocused;
   return (
-    <Animated.View
+    <View
       key={descriptor.route.key}
-      style={[styles.screen, isFocused ? styles.focused : styles.kept, { transitionProperty: 'opacity', transitionDuration: isFocused ? PAGE_IN_MS : 0, transitionTimingFunction: 'ease-out' }]}
+      style={[styles.screen, isFocused ? styles.focused : styles.kept]}
       pointerEvents={hidden ? 'none' : 'auto'}
       accessibilityElementsHidden={hidden}
       importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
@@ -118,12 +118,9 @@ function renderTab(descriptor: TabsDescriptor, { isFocused, loaded }: TabsSlotRe
           {descriptor.render()}
         </TabPage>
       </TabFocusContext>
-    </Animated.View>
+    </View>
   );
 }
-
-/** 새 탭이 나타나는 시간 — 짧게 (토스처럼 누르자마자 바뀐 느낌) */
-const PAGE_IN_MS = 150;
 
 /** 프로토타입 --spring: cubic-bezier(.2,.9,.3,1.3) — 끝에서 살짝 지나쳤다 돌아와요 */
 const IND_EASE = Easing.bezier(0.2, 0.9, 0.3, 1.3);
