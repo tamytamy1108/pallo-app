@@ -71,7 +71,7 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
                   </View>
                   {!used ? <Note k="표현 넣기" color="#C2416B" bg="#FBE1E8" text={`‘${r.w}’가 들어가야 해요`} /> : null}
                   {/* AI가 고친 문장: 모든 레벨 같은 보라 칸 */}
-                  {F.changed ? <BetterBox r={{ kind: 'better', better: F.text, why: F.why }} soundOff={rt.soundOff} /> : used ? <Note k="좋아요" color="#2F6B2A" bg="#EAF6E7" text="고칠 곳이 없어요" /> : null}
+                  {F.changed ? <BetterBox r={{ kind: 'better', better: F.text, why: F.why }} soundOff={rt.soundOff} from={r.mine} /> : used ? <Note k="좋아요" color="#2F6B2A" bg="#EAF6E7" text="고칠 곳이 없어요" /> : null}
                   {up ? <UpgradeCard from={up.from} to={up.to} ko={up.ko} soundOff={rt.soundOff} source={rt.source} /> : null}
                   {r.ex ? <Note k="지문에서는" color={SUB} bg={Colors.cream} text={r.ex} soundOff={rt.soundOff} /> : null}
                 </View>

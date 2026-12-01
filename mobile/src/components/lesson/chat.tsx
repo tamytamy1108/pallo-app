@@ -2,7 +2,8 @@ import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { CheckIcon } from '@/components/lesson/icons';
+import { editsOnly, FixText, onlyContractions } from '@/components/lesson/fix-text';
+import { CheckIcon, SparkIcon } from '@/components/lesson/icons';
 import { Avatar, SaveButton, SpeakerButton } from '@/components/lesson/lesson-ui';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -50,10 +51,12 @@ export function BubbleSpeaker({ onPress }: { onPress: () => void }) {
  * My Story 오타 제안과 같은 연보라 바탕이에요. 없는 줄은 빼요.
  */
 /**
- * 내 말 아래 피드백 이름 (2026-12-02 정리): 틀린 곳 고침 = '바른 문장' · 더 자연스러운 말 = '자연스러운 표현' · tip = 코칭 한 줄(앞 이름 없이)
+ * 내 말 아래 피드백 이름 (2026-12-02 정리): 틀린 곳 고침 = '바른 문장' · 더 자연스러운 말 = '자연스럽게 말하기' · tip = 코칭 한 줄(앞 이름 없이)
  */
-export function TalkFeedback({ praise, fixed, why, better, tip, example }: { praise?: [string, string?]; fixed?: string; why?: string; better?: string; tip?: string; example?: { label: string; en: string } }) {
-  if (!praise && !fixed && !better && !tip && !example) return null;
+export function TalkFeedback({ said, praise, fixed, why, better, tip, example }: { said?: string; praise?: [string, string?]; fixed?: string; why?: string; better?: string; tip?: string; example?: { label: string; en: string } }) {
+  // 줄여 말하기만 다르면 자연스럽게 말하기는 빼요
+  const showBetter = !!better && !onlyContractions(fixed ?? said ?? '', better);
+  if (!praise && !fixed && !showBetter && !tip && !example) return null;
   return (
     <In fresh style={styles.fb}>
       {praise ? (
@@ -67,22 +70,31 @@ export function TalkFeedback({ praise, fixed, why, better, tip, example }: { pra
       ) : null}
       {fixed ? (
         <View style={styles.fbFix}>
-          <PText style={styles.fbK} color="#8478B5">
+          <PText style={styles.fbK} color={Colors.purple}>
             바른 문장
           </PText>
-          <PText style={styles.fbB}>{fixed}</PText>
-          {why ? (
-            <PText style={styles.fbSub} color="#8478B5">
-              {why}
+          {/* 고친 낱말은 초록 (said = 내가 한 말) */}
+          <FixText text={fixed} from={said} style={styles.fbB} />
+          {/* 어떻게 고쳤나만 (cuz → because · dont → don't) — 갈래 이름(줄임말 · 맞춤법 …)은 빼요 */}
+          {editsOnly(why).length ? (
+            <PText style={styles.fbSub} color="#6E6585">
+              {editsOnly(why).join(' · ')}
             </PText>
           ) : null}
         </View>
       ) : null}
-      {better ? (
-        <PText style={styles.fbSub} color="#5B4BA8">
-          {'자연스러운 표현 · '}
-          <PText style={styles.fbBetter}>{better}</PText>
-        </PText>
+      {/* 자연스럽게 말하기 (2026-12-02): 바른 문장과 같은 모양(이름 한 줄 + 문장) · 얇은 선으로 나눠요.
+          새로 바뀐 곳만 연보라 형광펜(초록은 다시 칠하지 않아요) · 줄여 말하기(it's)만 바뀌었으면 안 보여요 */}
+      {showBetter ? (
+        <View style={[styles.fbFix, fixed ? styles.fbLine : null]}>
+          <View style={styles.fbNat}>
+            <SparkIcon size={13} color={Colors.purple} />
+            <PText style={styles.fbK} color={Colors.purple}>
+              자연스럽게 말하기
+            </PText>
+          </View>
+          <FixText text={better ?? ''} from={fixed ?? said} tone="lavender" style={styles.fbB} />
+        </View>
       ) : null}
       {tip ? (
         <PText style={styles.fbSub} color="#5B4BA8">
@@ -129,15 +141,20 @@ function In({ fresh, style, children }: { fresh: boolean; style: object; childre
 }
 
 const styles = StyleSheet.create({
-  fb: { alignSelf: 'flex-end', maxWidth: '90%', gap: 6, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#F3EFFB' },
+  // 눈에 잘 들어오게 (2026-12-02): 크림 바탕 위 흰 칸 + 연보라 테두리 · 문장은 진한 잉크 · 이름은 진한 보라
+  fb: { alignSelf: 'flex-end', maxWidth: '90%', gap: 8, paddingVertical: 10, paddingHorizontal: 13, borderRadius: 14, backgroundColor: Colors.white, borderWidth: 1.5, borderColor: '#D9CFF2' },
   fbRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   fbGood: { flexShrink: 1, fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
   fbFix: { gap: 1 },
   fbEx: { gap: 1 },
-  fbK: { fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16 },
-  fbB: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19, color: '#5B4BA8' },
-  fbSub: { fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16 },
-  fbBetter: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17, color: Colors.ink },
+  fbK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
+  fbB: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20, color: Colors.ink },
+  fbSub: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
+  fbNat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  // 바른 문장과 자연스럽게 말하기 사이 얇은 선
+  fbLine: { borderTopWidth: 1, borderTopColor: '#E6E0F5', paddingTop: 8 },
+  flex1: { flex: 1, minWidth: 0 },
+  fbBetter: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.ink },
   msg: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, maxWidth: '90%' },
   msgCol: { flexShrink: 1, minWidth: 0 },
   who: { fontFamily: Font.body800, fontSize: 11, lineHeight: 15, marginBottom: 2 },

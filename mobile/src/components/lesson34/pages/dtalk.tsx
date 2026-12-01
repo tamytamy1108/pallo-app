@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 
+import { WrongText } from "@/components/lesson/fix-text";
 import { BubbleSpeaker, TalkFeedback } from "@/components/lesson/chat";
 import { Waiting } from "@/components/lesson/talk-view";
 import { GrowInput } from "@/components/ui/grow-input";
@@ -187,7 +188,8 @@ export function DailyTalk({
     order ? [opener(Q[order[0]])] : [],
   );
   const [used, setUsed] = useState<Record<string, 1>>({});
-  const [fixes, setFixes] = useState<[string, string, string][]>([]);
+  // [내 말, 고친 문장, 갈래(줄임말 / 맞춤법 …), 고친 자리(cuz → because · …)]
+  const [fixes, setFixes] = useState<[string, string, string, string][]>([]);
   const [ans, setAnsLocal] = useState<Record<number, string[]>>({});
   // 질문별 교정한 답 (AI 교정 · 대화 끝 정리에 써요)
   const [fxAns, setFxAns] = useState<Record<number, string[]>>({});
@@ -326,7 +328,8 @@ export function DailyTalk({
         ...x,
         model: modelOf(x.qq, x.fixed || x.raw, D),
         // 이 질문 답에서 고친 갈래 (줄임말 · 문법 …)
-        why: [...new Set(fixes.filter(([v]) => (ans[x.i] ?? []).includes(v)).flatMap(([, , w]) => w.split(" / ")).filter(Boolean))],
+        // 바른 문장 칸 아래: 어떻게 고쳤나 (cuz → because …)
+        why: [...new Set(fixes.filter(([v]) => (ans[x.i] ?? []).includes(v)).flatMap(([, , , e]) => e.split(" · ")).filter(Boolean))],
       }));
     // 키워드는 내가 실제로 쓴 답에서만 세요 (AI 가 칭찬한 말이 아니라)
     const saidAll = nrm(qa.map((x) => x.raw).join(" "));
@@ -399,7 +402,7 @@ export function DailyTalk({
                 </PText>
                 <PText style={st.mineT}>{x.raw}</PText>
               </View>
-              {x.fixed && x.fixed !== x.raw ? <BetterBox r={{ kind: "better", better: x.fixed, why: x.why }} soundOff={api.soundOff} /> : null}
+              {x.fixed && x.fixed !== x.raw ? <BetterBox r={{ kind: "better", better: x.fixed, why: x.why }} soundOff={api.soundOff} from={x.raw} /> : null}
               {x.model ? (
                 <ModelCard
                   label="이렇게 답해 봐요"
@@ -455,7 +458,7 @@ export function DailyTalk({
       msg.fixed = F.text;
       msg.why = F.tags.join(" · ") || "문장 다듬기";
       msg.edits = F.edits.join(" · ");
-      setFixes((f) => [...f, [v, F.text, F.tags.join(" / ")]]);
+      setFixes((f) => [...f, [v, F.text, F.tags.join(" / "), F.edits.join(" · ")]]);
     }
     const N = naturalOf(F.text);
     if (N) msg.better = N.text;
@@ -567,12 +570,12 @@ export function DailyTalk({
           m.me ? (
             <View style={st.meCol}>
               <View style={st.meB}>
-                <PText style={st.msgT} color={Colors.white}>
-                  {m.en}
-                </PText>
+                {/* 틀린 낱말은 분홍 밑줄 (아래 바른 문장에선 초록) */}
+                <WrongText text={m.en} fixed={m.fixed} style={[st.msgT, { color: Colors.white }]} />
               </View>
               {/* 내 말 아래 피드백: 모든 레벨 같은 연보라 상자 (칭찬 · 고친 문장 · 더 좋은 말) */}
               <TalkFeedback
+                said={m.en}
                 praise={m.kw && Object.keys(m.kw).length ? ["Great answer!", `키워드를 썼어요 · ${Object.keys(m.kw).join(", ")}`] : undefined}
                 fixed={m.fixed}
                 why={m.fixed ? (m.edits ? `${m.why} · ${m.edits}` : m.why) : undefined}
@@ -646,7 +649,7 @@ export function DailyTalk({
           <SkipBtn label="대화 마치기" onPress={finishTalk} />
         ) : (
           <PText style={st.endT} color={SUB}>
-            질문 3개 답하면 마칠 수 있어요 · {answered}/3
+            답한 질문 {answered}/3
           </PText>
         )}
         <ModeTabs<Mode>
