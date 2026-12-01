@@ -254,7 +254,8 @@ export function BulbButton({ on, n, onPress, disabled = false, label = '힌트' 
 }
 
 /** 동그란 듣기 버튼 (.ls-spk) — 소리 끄기면 부르는 쪽에서 빼요 */
-export function SpeakerButton({ onPress, size = 32, tone = 'white', label = '듣기' }: { onPress: () => void; size?: number; tone?: 'white' | 'sky'; label?: string }) {
+/** 소리 버튼: 모든 레벨 하늘색 하나로 (2026-12-01 — 흰색이 섞여 있던 걸 통일) */
+export function SpeakerButton({ onPress, size = 32, tone = 'sky', label = '듣기' }: { onPress: () => void; size?: number; tone?: 'white' | 'sky'; label?: string }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}>
       {({ pressed }) => (

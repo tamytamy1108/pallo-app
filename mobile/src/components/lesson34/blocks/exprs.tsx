@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
@@ -15,6 +14,8 @@ import { aiFix, phraseRe, upgradeOf, words } from '../text';
 import type { ExprsTask } from '../types';
 import { CardHead, EndMsg, EndNote, FootRow, GoBtn, Msg, Spk, SUB } from '../ui';
 import { Appear } from '@/components/ui/appear';
+
+import { VoiceField } from '../voice-field';
 
 /**
  * 표현마다 칸 하나 · 그 표현을 넣어 내 예문 만들기 (프로토타입 TKV.exprs · v503).
@@ -102,16 +103,8 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
                   {m}
                 </PText>
               </View>
-              <GrowInput
-                value={v[i] ?? ''}
-                onChangeText={(x) => type(i, x)}
-                placeholder={`${w} 를 넣어 한 문장`}
-                placeholderTextColor="#A39C8E"
-                multiline
-                autoCapitalize="sentences"
-                style={styles.input}
-                accessibilityLabel={`${w} 예문`}
-              />
+              {/* 쓰거나 마이크로 말해서 적어요 */}
+              <VoiceField value={v[i] ?? ''} onChangeText={(x) => type(i, x)} placeholder={`${w} 를 넣어 한 문장`} style={styles.input} label={`${w} 예문`} hints={[w]} />
               {ex ? (
                 <Pressable onPress={() => setOpen(open === i ? null : i)} accessibilityRole="button" accessibilityState={{ expanded: open === i }} hitSlop={6}>
                   <PText style={styles.exBtn} color={Colors.purple}>
