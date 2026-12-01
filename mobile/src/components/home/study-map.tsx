@@ -47,6 +47,7 @@ import { StopPopup, type StartMode } from './stop-popup';
 import { TreasureChest } from './treasure-chest';
 import { useCloseOnBlur } from '@/lib/use-close-on-blur';
 import { LangChips } from '@/components/library/lib-head';
+import { LAUNCH } from '@/constants/launch';
 
 const NODE = 64;
 const NODE_CUR = 78;
@@ -107,7 +108,9 @@ const startUnit = (units: MapUnit[], lv: number, last: { lv: number; unit: numbe
   return hit && (allOpen || hit === first) ? hit : first;
 };
 /** 홈 맵 레벨 = 마지막으로 연 단계의 레벨 (라이브러리 스터디 맵 · 홈 맵 · 레슨이 같은 기록 · 일본어 교재 포함) · 없으면 내 교재 레벨 */
-const homeLevel = (last: { lv: number } | null) => (last && MAP_LEVELS.some((x) => x.lv === last.lv) ? last.lv : MY_LV);
+const homeLevel = (last: { lv: number } | null) => (last && MAP_LEVELS.some((x) => x.lv === last.lv && (x.lang !== 'ja' || LAUNCH.japanese)) ? last.lv : MY_LV);
+/** 레벨 시트 언어 칩: 일본어는 출시 전이라 흐리게 · 누르면 '곧 열려요' (constants/launch) */
+const langSoon = (i: number) => i === 1 && !LAUNCH.japanese;
 
 type Point = { x: number; y: number };
 
@@ -540,7 +543,7 @@ export function StudyMap() {
       <Sheet open={lvOpen} onClose={() => setLvOpen(false)} title="스터디 맵 레벨" label="스터디 맵 레벨 바꾸기">
         {/* 언어 먼저 → 그 언어의 레벨 (상황 맵과 같은 언어 칩) */}
         <View style={styles.langRow}>
-          <LangChips langs={LEVEL_GROUPS.map((g) => g.lang)} current={group.lang} onPick={(i) => setLvLang(Math.max(0, LEVEL_GROUPS.findIndex((g) => g.lang === i)))} />
+          <LangChips langs={LEVEL_GROUPS.map((g) => g.lang)} current={group.lang} soon={langSoon} onPick={(i) => setLvLang(Math.max(0, LEVEL_GROUPS.findIndex((g) => g.lang === i)))} />
         </View>
         <View style={styles.lvList}>
           {group.levels.map((L) => {
