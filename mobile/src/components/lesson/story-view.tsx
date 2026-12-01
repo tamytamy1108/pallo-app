@@ -6,6 +6,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
+import { editsOnly } from '@/components/lesson/fix-text';
 import { SparkIcon } from '@/components/lesson/icons';
 import { LessonModal } from '@/components/lesson/lesson-modal';
 import { ANSWER_FIELD, L, MicButton, ModeTabs, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
@@ -360,8 +361,8 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
                 </PText>
               </Pressable>
             )}
-            {/* AI 교정이 고친 곳 (보라 칸 · 오타 안내와 같은 모양) */}
-            {aiWhy.length > 0 && !editPara ? (
+            {/* AI가 고친 자리 (cuz → because …) — 갈래 이름(줄임말 · 맞춤법 …)은 빼요 (2026-12-02) */}
+            {editsOnly(aiWhy).length > 0 && !editPara ? (
               <View style={styles.typo}>
                 <View style={styles.tq}>
                   <SparkIcon color="#9C8BDB" />
@@ -369,11 +370,9 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
                     바른 문장
                   </PText>
                 </View>
-                {aiWhy.map((w) => (
-                  <PText key={w} style={styles.ask} color="#8478B5">
-                    {w}
-                  </PText>
-                ))}
+                <PText style={styles.ask} color="#8478B5">
+                  {editsOnly(aiWhy).join(' · ')}
+                </PText>
               </View>
             ) : null}
           </View>

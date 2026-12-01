@@ -201,7 +201,7 @@ export function BeforeAfter({ ctx, D, api }: P) {
               <View key={i} style={st.cmpOne}>
                 <CmpBox label="BEFORE" text={before[i] || '(예습 답변 없음)'} />
                 <CmpBox label="AFTER" text={out.a[i]} after />
-                <BetterBox r={better[i]} soundOff={api.soundOff} />
+                <BetterBox r={better[i]} soundOff={api.soundOff} from={out.a[i]} />
               </View>
             ))}
             <BaNext longer={words(view.all) > words(view.old)} used={view.used} sAvg={view.sAvg} />

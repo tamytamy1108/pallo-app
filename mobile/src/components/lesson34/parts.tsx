@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
+import { editsOnly, FixText } from '@/components/lesson/fix-text';
 import { Appear } from '@/components/ui/appear';
 import { PText } from '@/components/ui/text';
 import type { AiBetterResult } from '@/api/ai';
@@ -143,24 +144,25 @@ export function SplitView({ split }: { split: Split }) {
 }
 
 /** 바른 문장 (보라 칸 · 모든 레벨 같은 이름 '바른 문장' · 2026-12-02) */
-export function BetterBox({ r, soundOff }: { r?: AiBetterResult; soundOff: boolean }) {
+export function BetterBox({ r, soundOff, from }: { r?: AiBetterResult; soundOff: boolean; /** 내가 한 말 — 주면 고친 낱말이 초록 */ from?: string }) {
   return (
     <View style={styles.better} accessibilityLabel="바른 문장">
       <View style={styles.betterH}>
-        <SparkIcon color="#9C8BDB" />
-        <PText style={styles.betterK} color="#5B4BA8">
+        <SparkIcon color={Colors.purple} />
+        <PText style={styles.betterK} color={Colors.purple}>
           {r ? '바른 문장' : '고치는 중…'}
         </PText>
         {r ? <Spk text={r.better} soundOff={soundOff} /> : null}
       </View>
       {r ? (
         <>
-          <PText style={styles.betterT}>{r.better}</PText>
-          {r.why.map((w) => (
-            <PText key={w} style={styles.betterW} color="#8478B5">
-              {w}
+          <FixText text={r.better} from={from} style={styles.betterT} />
+          {/* 어떻게 고쳤나만 (cuz → because) — 갈래 이름은 빼요 (2026-12-02) */}
+          {editsOnly(r.why).length ? (
+            <PText style={styles.betterW} color="#6E6585">
+              {editsOnly(r.why).join(' · ')}
             </PText>
-          ))}
+          ) : null}
         </>
       ) : null}
     </View>
@@ -299,9 +301,10 @@ const styles = StyleSheet.create({
   gK: { fontSize: 14, lineHeight: 20, fontFamily: Font.body900 },
   gEn: { fontSize: 12.5, lineHeight: 18, fontFamily: Font.body700 },
   card: { gap: 10 },
-  better: { gap: 6, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 14, borderRadius: 18, borderWidth: 2, borderColor: '#9C8BDB', backgroundColor: '#F3EFFB' },
+  // 눈에 잘 들어오게 (2026-12-02): 흰 바탕 + 연보라 테두리 · 문장 진한 잉크 · 고친 낱말 초록 형광펜
+  better: { gap: 6, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 14, borderRadius: 18, borderWidth: 2, borderColor: '#D9CFF2', backgroundColor: Colors.white },
   betterH: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 },
-  betterK: { flex: 1, fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18 },
+  betterK: { flex: 1, fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18 },
   betterT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22.5 },
   betterW: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
   model: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: `4px 4px 0px ${Colors.ink}`, overflow: 'hidden' },

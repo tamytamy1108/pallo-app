@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 
 import { GrowInput } from "@/components/ui/grow-input";
+import { WrongText } from "@/components/lesson/fix-text";
 import { ANSWER_FIELD, BODY_TOP, BulbButton } from "@/components/lesson/lesson-ui";
 import { Pressable } from "@/components/ui/pressable";
 import { PText } from "@/components/ui/text";
@@ -312,9 +313,8 @@ export function FreeTalk1({
           m.me ? (
             <View style={st.meRow}>
               <View style={st.meB}>
-                <PText style={st.msgT} color={Colors.white}>
-                  {m.en}
-                </PText>
+                {/* 틀린 낱말은 분홍 밑줄 (아래 바른 문장에선 초록) */}
+                <WrongText text={m.en} fixed={m.fixed} style={[st.msgT, { color: Colors.white }]} />
               </View>
               {/* 내 말 아래 피드백: DAILY TALK 와 같은 연보라 상자 (칭찬 · 고친 문장 · 더 좋은 말) */}
               {m.nudge ? (
@@ -325,6 +325,7 @@ export function FreeTalk1({
                 </View>
               ) : (
                 <TalkFeedback
+                  said={m.en}
                   praise={m.ups ? ["Great answer!", `SAY IT BETTER 표현을 썼어요 · ${m.ups.join(", ")}`] : undefined}
                   fixed={m.fixed}
                   why={m.why}

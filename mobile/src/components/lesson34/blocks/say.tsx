@@ -599,7 +599,7 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
         {res.split ? <SplitView split={res.split} /> : null}
         {/* AI가 다듬은 내 답 (보라 칸 · 모든 레벨 같은 모양) */}
         {/* 다듬을 게 없으면(내 답 그대로 · 아래 모범 답과 같음) 빼요 */}
-        {!better || (better.better !== res.v && better.better !== model) ? <BetterBox r={better} soundOff={soundOff} /> : null}
+        {!better || (better.better !== res.v && better.better !== model) ? <BetterBox r={better} soundOff={soundOff} from={res.v} /> : null}
         {/* 채점 기준 체크 목록은 뺐어요 (사용자 결정 2026-12-01 · 결과 띠 한 줄로 알려 줘요) */}
         {upg && !(miss.length && st.tries < 3) ? <UpgradeCard from={upg.from} to={upg.to} ko={upg.ko} soundOff={soundOff} source={source} /> : null}
         {t.follow && res.ok ? <FollowBubble en={t.follow[0]} ko={t.follow[1]} /> : null}
