@@ -1,0 +1,152 @@
+/**
+ * 요미가나 붙이기 — 교재 문장(어절 띄어쓰기)과 읽기(같은 띄어쓰기)를 짝지어 한자 부분에만 '漢字《かんじ》' 를 달아요.
+ * 화면은 PText 가 한자 위에 작은 읽기로 그리고, 읽어 주기 · 채점은 표시를 빼고 써요.
+ * 앞뒤로 겹치는 가나(送り仮名 · 조사)는 빼고 한자 덩어리에만: 旅行している《りょこうしている》 → 旅行《りょこう》している
+ */
+import { SCENE_YOMI } from './scene-yomi';
+import type { JaLine, JaWord } from './types';
+
+const KANJI = /[㐀-鿿々]/;
+const KANA = /[぀-ヿ。、！？!?・ー]/;
+
+/** 한 어절에 읽기 달기 (한자가 없거나 읽기가 같으면 그대로) */
+export function rubyToken(tok: string, yomi: string) {
+  if (!KANJI.test(tok) || !yomi || yomi === tok) return tok;
+  let a = 0;
+  while (a < tok.length && a < yomi.length && tok[a] === yomi[a] && KANA.test(tok[a])) a++;
+  let b = 0;
+  while (b < tok.length - a && b < yomi.length - a && tok[tok.length - 1 - b] === yomi[yomi.length - 1 - b] && KANA.test(tok[tok.length - 1 - b])) b++;
+  const base = tok.slice(a, tok.length - b);
+  const read = yomi.slice(a, yomi.length - b);
+  if (!base || !read) return tok;
+  return `${tok.slice(0, a)}${base}《${read}》${tok.slice(tok.length - b)}`;
+}
+
+/** 문장에 읽기 달기 — 어절 수가 다르면 달지 않아요 (엇갈려 붙으면 더 헷갈려요) */
+export function ruby(ja: string, yomi: string) {
+  if (!yomi || !KANJI.test(ja)) return ja;
+  const t = ja.trim().split(/\s+/);
+  const y = yomi.trim().split(/\s+/);
+  if (t.length !== y.length) return y.length === 1 && t.length === 1 ? rubyToken(t[0], y[0]) : ja;
+  return t.map((w, i) => rubyToken(w, y[i])).join(' ');
+}
+
+export const rubyLine = ([ja, yomi]: JaLine) => ruby(ja, yomi);
+export const rubyWord = ([w, yomi]: JaWord) => ruby(w, yomi);
+
+/* ───────────── 난이도별 요미가나 (상황 맵 · 교재) ───────────── */
+
+/**
+ * 요미가나 다는 정도 — 초급: 한자마다 · 중급: 처음 나온 한자만 (같은 한자 낱말이 다시 나오면 빼요) · 고급: 없음.
+ * 빠진 읽기는 힌트(전구)에서 볼 수 있어요.
+ */
+export type RubyMode = 'all' | 'first' | 'none';
+/** 상황 맵 난이도 레벨 (1 초급 · 2 중급 · 3 고급) → 요미가나 */
+export const rubyModeOfTier = (lv: number): RubyMode => (lv <= 1 ? 'all' : lv === 2 ? 'first' : 'none');
+
+/** 요미가나 붙은 낱말의 한자 부분 (처음 나온 한자인지 셀 때 써요) */
+const RUBY_PART = /((?:[ァ-ヿ]+)?[㐀-鿿々〆ヶ0-9０-９][^\s\u200b《》]*?)《([^》]+)》/g;
+const KANJI_TAIL = /[㐀-鿿々〆ヶ0-9０-９]+$/;
+const baseOf = (b: string) => b.match(KANJI_TAIL)?.[0] ?? b;
+
+/**
+ * 중급: 이미 나온 한자 낱말의 요미가나를 빼요. seen 에 새로 나온 낱말을 적어요.
+ * 한 글 안에서 같은 낱말이 두 번 나오면 처음 것만 남겨요.
+ */
+export function firstRuby(text: string, seen: Set<string>) {
+  if (!text.includes('《')) return text;
+  return text.replace(RUBY_PART, (all, b: string, r: string) => {
+    const key = `${baseOf(b)}《${r}》`;
+    if (seen.has(key)) return b;
+    seen.add(key);
+    return all;
+  });
+}
+
+/** 요미가나를 모두 빼요 (고급) */
+export const noRuby = (s: string) => s.replace(/《[^》]*》/g, '');
+
+/** 글 하나를 난이도대로: all 그대로 · first 처음 나온 한자만 · none 빼기 */
+export const rubyFor = (text: string, mode: RubyMode, seen: Set<string>) => (mode === 'all' ? text : mode === 'none' ? noRuby(text) : firstRuby(text, seen));
+
+/* ───────────── 읽기 사전으로 요미가나 (읽기 데이터가 없는 상황 맵 장면) ───────────── */
+
+
+const DICT = new Map(Object.entries(SCENE_YOMI));
+const MAX_KEY = Math.max(...[...DICT.keys()].map((k) => k.length));
+const IS_KANJI = /[㐀-鿿々〆ヶ]/;
+const IS_DIGIT = /[0-9０-９]/;
+/** 사전이 문맥을 못 가리는 말 (글 전체에서 고쳐요) */
+const PHRASE_FIX: [string, string][] = [['いて 十分《じゅうぶん》', 'いて 十分《じゅっぷん》']];
+
+/** 한자 덩어리를 사전 낱말로 빈틈없이 덮어요 (긴 낱말 먼저 · 못 덮으면 null) */
+function cover(tok: string, p: number, end: number, bare = false): [string, string][] | null {
+  if (p >= end) return [];
+  for (let L = Math.min(MAX_KEY, tok.length - p); L > 0; L--) {
+    const k = tok.slice(p, p + L);
+    const r = DICT.get(k);
+    if (!r || !(IS_KANJI.test(k[0]) || IS_DIGIT.test(k[0]))) continue;
+    // 숫자 뒤 조수사는 뒤 가나 문맥 낱말(人です → ひとです)을 안 써요: 3人です 는 にん
+    if (bare && !/^[㐀-鿿々〆ヶ]+$/.test(k)) continue;
+    // 낱말이 한자 덩어리 한가운데서 끝나면 다음 낱말이 이어서 덮어야 해요
+    const rest = cover(tok, p + L, end, bare);
+    if (rest) return [[k, r], ...rest];
+  }
+  return null;
+}
+
+/** 어절 하나: 한자 덩어리마다 사전으로 요미가나 (모르는 한자 덩어리는 그대로) */
+function autoToken(tok: string) {
+  let out = '';
+  let i = 0;
+  while (i < tok.length) {
+    const c = tok[i];
+    const digitStart = IS_DIGIT.test(c) && (i === 0 || !IS_DIGIT.test(tok[i - 1]));
+    if (!IS_KANJI.test(c) && !digitStart) {
+      out += c;
+      i++;
+      continue;
+    }
+    // 덮어야 할 곳: 이어진 한자 끝까지 (숫자로 시작하면 숫자 + 뒤 한자, 예: 1人 · 5日)
+    let e = i;
+    while (e < tok.length && IS_DIGIT.test(tok[e])) e++;
+    const digits = e > i;
+    while (e < tok.length && IS_KANJI.test(tok[e])) e++;
+    const parts = digits ? (e > i && IS_KANJI.test(tok[e - 1] ?? '') ? cover(tok, i, e) : null) : cover(tok, i, e);
+    if (!parts) {
+      // 숫자 + 조수사가 사전에 없으면 숫자는 그대로 두고 조수사부터 다시
+      if (digits) {
+        while (i < tok.length && IS_DIGIT.test(tok[i])) out += tok[i++];
+        // 숫자는 루비 밖에 두려고 보이지 않는 칸(U+200B)으로 끊어요 — 3人 → 3​人《にん》
+        let k = i;
+        while (k < tok.length && IS_KANJI.test(tok[k])) k++;
+        const counter = cover(tok, i, k, true);
+        if (counter) out += '\u200b' + counter.map(([w, r]) => rubyToken(w, r)).join('');
+        else out += tok.slice(i, k);
+        i = k;
+        continue;
+      }
+      out += tok.slice(i, e);
+      i = e;
+      continue;
+    }
+    for (const [k, r] of parts) out += rubyToken(k, r);
+    i += parts.reduce((n, [k]) => n + k.length, 0);
+  }
+  return out;
+}
+
+const autoCache = new Map<string, string>();
+/** 읽기 데이터 없이 사전으로 요미가나를 모두 달아요 (상황 맵 장면 · AI 대화) */
+export function autoRuby(text: string) {
+  if (!IS_KANJI.test(text) || text.includes('《')) return text;
+  const hit = autoCache.get(text);
+  if (hit != null) return hit;
+  let out = text
+    .split(/(\s+)/)
+    .map((t) => (/\s/.test(t) ? t : autoToken(t)))
+    .join('');
+  for (const [a, b] of PHRASE_FIX) out = out.split(a).join(b);
+  autoCache.set(text, out);
+  return out;
+}

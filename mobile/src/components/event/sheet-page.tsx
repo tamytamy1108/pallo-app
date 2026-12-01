@@ -1,0 +1,96 @@
+import { router } from 'expo-router';
+import { Stack } from 'expo-router/js-stack';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Pressable } from '@/components/ui/pressable';
+import { SCREEN } from '@/lib/transitions';
+import { KB_FOOT_PAD, KeyboardFill, KeyboardLift, SheetFooterContext } from '@/components/ui/sheet';
+import { PText } from '@/components/ui/text';
+import { Colors, Radius } from '@/constants/theme';
+import { EASE } from '@/lib/motion';
+import { useKeyboardShown } from '@/lib/keyboard';
+import { FormScrollContext, KeepVisibleContext, useFormScroll, useShowFocusedOnKeyboard } from '@/components/ui/form-scroll';
+import { ScrollHostContext } from '@/components/ui/field-jump';
+
+/**
+ * 시트 모양 화면 (프로토타입 #lgSheet.tall — 이벤트 제안 · 번개 열기 · 동아리 만들기 같은 긴 폼).
+ * 주소가 있는 화면(/events/propose 등)이라 공통 Sheet 대신 같은 모양을 화면으로 그려요: 어두운 바탕 · 크림 · 잉크 2px · 위 모서리 28 · 아래 고정 버튼.
+ */
+export function SheetPage({ title, label, children, footer }: { title: string; label: string; children: ReactNode; footer: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const kb = useKeyboardShown();
+  // keepCaret: 길게 쓰는 칸이 늘어나도 쓰는 줄이 아래 버튼 · 키보드에 가리지 않게
+  const [formScroll, formBox, onFormScroll, revealNext, keepCaret, showFocused] = useFormScroll();
+  // 칸(상세 주소 등)을 눌러 키보드가 올라오면 그 칸이 키보드 · 아래 버튼 위로 다 보이게
+  useShowFocusedOnKeyboard(formBox, showFocused);
+  // 빠진 칸으로 데려가기 (ui/field-jump)
+  const scrollY = useRef(0);
+  const host = useMemo(() => ({ scroll: formScroll, box: formBox, y: scrollY }), [formScroll, formBox]);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    onFormScroll(e);
+    scrollY.current = e.nativeEvent.contentOffset.y;
+  };
+  const still = useReducedMotion();
+  const y = useSharedValue(still ? 0 : 1);
+  useEffect(() => {
+    y.set(withTiming(0, { duration: still ? 0 : 380, easing: EASE }));
+  }, [still, y]);
+  const st = useAnimatedStyle(() => ({ transform: [{ translateY: `${y.value * 100}%` }] }));
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/event'));
+  // 닫을 때도 시트가 아래로 내려간 뒤 화면을 닫아요 (.sheet { transition: transform .55s var(--ease) })
+  const close = () => {
+    if (still) return leave();
+    y.set(
+      withTiming(1, { duration: still ? 0 : 280, easing: EASE }, (done) => {
+        if (done) runOnJS(leave)();
+      }),
+    );
+  };
+  return (
+    <View style={styles.root}>
+      <Stack.Screen options={SCREEN.overlayFade} />
+      <Pressable style={styles.dim} onPress={close} accessibilityRole="button" accessibilityLabel="닫기" />
+      {/* 키보드 뒤까지 시트 바탕이 이어지게 (시트와 키보드가 따로 떠 보이지 않게) */}
+      <KeyboardFill />
+      <KeyboardLift style={styles.kav} androidPad={false}>
+        <Animated.View style={[styles.sheet, { marginTop: insets.top + 72 }, st]} accessibilityLabel={label} accessibilityViewIsModal>
+          <View style={styles.grab} />
+          {/* 하나 고르면 다음 칸이 보이게 올려 줘요 (ui/form-scroll) */}
+          <View ref={formBox} collapsable={false} style={styles.scrollBox}>
+            <ScrollView ref={formScroll} onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+              <ScrollHostContext.Provider value={host}>
+                <FormScrollContext.Provider value={revealNext}>
+                  <KeepVisibleContext.Provider value={keepCaret}>
+                    <PText variant="title" accessibilityRole="header">
+                      {title}
+                    </PText>
+                    {children}
+                  </KeepVisibleContext.Provider>
+                </FormScrollContext.Provider>
+              </ScrollHostContext.Provider>
+            </ScrollView>
+          </View>
+          <SheetFooterContext.Provider value>
+            <View style={[styles.foot, { paddingBottom: kb ? KB_FOOT_PAD : 22 + insets.bottom }]}>
+              <View style={{ flex: 1 }}>{footer}</View>
+            </View>
+          </SheetFooterContext.Provider>
+        </Animated.View>
+      </KeyboardLift>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  scrollBox: { flex: 1 },
+  root: { flex: 1, justifyContent: 'flex-end' },
+  dim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(30,26,43,0.45)' },
+  kav: { flex: 1, justifyContent: 'flex-end' },
+  sheet: { flex: 1, backgroundColor: Colors.cream, borderWidth: 2, borderBottomWidth: 0, borderColor: Colors.ink, borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet, overflow: 'hidden' },
+  grab: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#CFC6B4', marginTop: 12, marginBottom: 4 },
+  body: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 20, gap: 12 },
+  foot: { flexDirection: 'row', paddingTop: 12, paddingHorizontal: 18, borderTopWidth: 1, borderColor: Colors.line, backgroundColor: Colors.cream },
+});

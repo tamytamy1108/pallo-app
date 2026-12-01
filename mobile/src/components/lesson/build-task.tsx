@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
+import { ASK_EXTRA, SpeakerButton, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
+import { TaskLayout, useTask } from '@/components/lesson/task-layout';
+import { say } from '@/components/lesson/voice';
+import { useThumbGap } from '@/components/lesson/use-thumb-gap';
+import { AnswerCards, makeWordBank, WordBank, wordBankText } from '@/components/lesson/word-bank';
+import { Font } from '@/constants/fonts';
+import { GOOD_REACTIONS, pickOne, type BuildTask as Task } from '@/data/lessons';
+import { haptic, sfx } from '@/lib/feedback';
+import { normalize } from '@/lib/words';
+import { getStudyLang } from '@/lib/study-lang';
+import { Prompt } from '@/components/lesson/prompt';
+
+/**
+ * 단어 카드로 문장 만들기 (프로토타입 TKV.build): 정답 단어 + 헷갈리는 단어 2개.
+ * 처음 틀리면 'Not quite!' + 맞은 앞부분만 남기고 한 번 더, 두 번째도 틀리면 정답 문장이 단어 카드로 날아와 맞춰지고 읽어 줘요.
+ */
+export function BuildTask({ task }: { task: Task }) {
+  const { mark, next, soundOff, goLabel, oneTry } = useTask();
+  const [wb, setWb] = useState(() => makeWordBank(task.en, task.pool, 2));
+  const [tries, setTries] = useState(0);
+  const [kept, setKept] = useState(0);
+  const [result, setResult] = useState<null | { ok: boolean; rx: [string, string] }>(null);
+  const text = wordBankText(wb);
+  const { ref: thumbRef, onLayout: thumbLayout, gap: thumbGap, measuring: thumbMeasuring, onAboveLayout } = useThumbGap();
+
+  const check = () => {
+    const ok = normalize(text) === normalize(task.en);
+    if (!ok && !tries && !oneTry) {
+      // 처음 틀리면: 맞은 앞부분만 남기고 한 번 더
+      const key = task.en.trim().split(/\s+/).map(normalize);
+      let n = 0;
+      while (n < wb.picked.length && normalize(wb.toks[wb.picked[n]].w) === key[n]) n += 1;
+      setWb({ ...wb, picked: wb.picked.slice(0, n) });
+      setKept(n);
+      setTries(1);
+      sfx('wrong');
+      haptic('error');
+      return;
+    }
+    setResult({ ok, rx: pickOne(GOOD_REACTIONS) });
+    mark(ok);
+    sfx(ok ? 'correct' : 'wrong');
+    haptic(ok ? 'success' : 'error');
+    const n = task.en.split(/\s+/).length;
+    if (ok) say(task.en);
+    else setTimeout(() => say(task.en), n * 110 + 450);
+  };
+
+  const foot = result ? (
+    result.ok ? (
+      <FeedbackBand kind="good" en={result.rx[0]} ko={BAND_KO.good} soundOff={soundOff} say={() => say(task.en)}>
+        <YellowButton label={goLabel} onPress={next} />
+      </FeedbackBand>
+    ) : (
+      <FeedbackBand kind="bad" en="Almost!" ko={BAND_KO.bad}>
+        <YellowButton label={goLabel} onPress={next} />
+      </FeedbackBand>
+    )
+  ) : tries ? (
+    <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry}>
+      <YellowButton label="확인" onPress={check} disabled={!text} />
+    </FeedbackBand>
+  ) : (
+    <YellowButton label="확인" onPress={check} disabled={!text} />
+  );
+
+  return (
+    <TaskLayout foot={foot}>
+      <View style={styles.card}>
+        <View style={styles.koRow}>
+          <View style={styles.flex}>
+            <Prompt text={task.ko} />
+          </View>
+          {/* 일본어: 만들 문장을 먼저 들어 볼 수 있어요 */}
+          {!soundOff && getStudyLang() === 'ja' ? <SpeakerButton onPress={() => say(task.en, 0.85)} size={40} tone="sky" /> : null}
+        </View>
+      </View>
+      {/* 처음 틀린 뒤 안내: 띠 대신 카드 위 작은 글 (띠 한국어는 모든 레벨 같은 BAND_KO) — 엄지 여백을 먼저 써요 */}
+      {tries && !result ? (
+        <View onLayout={onAboveLayout}>
+          <TaskMsg>{kept ? `맞은 앞부분 ${kept}단어는 남겨 뒀어요 · 이어서 맞춰요` : '한 번 더 맞춰 봐요 · 기회가 한 번 남았어요'}</TaskMsg>
+        </View>
+      ) : null}
+      {/* 카드 자리는 고르기 답 버튼과 같은 규칙으로 엄지 가까이 (큰 폰만 · use-thumb-gap) */}
+      <View ref={thumbRef} onLayout={thumbLayout} style={StyleSheet.flatten([thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, thumbMeasuring && styles.measuring])}>
+        {result && !result.ok ? (
+          <AnswerCards sentence={task.en} soundOff={soundOff} onSay={() => say(task.en)} />
+        ) : (
+          <WordBank wb={wb} onChange={setWb} locked={!!result} />
+        )}
+      </View>
+    </TaskLayout>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { gap: 10 },
+  cardh: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
+  koRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  flex: { flex: 1 },
+  measuring: { opacity: 0 },
+});

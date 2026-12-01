@@ -1,0 +1,55 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# Firebase 설정 파일 (콘솔에서 받아 로컬에만 둠 — app.config.js 참고)
+google-services.json
+GoogleService-Info.plist
+
+# typescript
+*.tsbuildinfo
+
+example
+
+# generated native folders
+/ios
+/android
+
+# Finder 가 겹쳐 만든 복사본 (예: index 2.tsx) — 올리지 않아요
+* 2.ts
+* 2.tsx
+
+# Storybook
+storybook-static/
+*storybook.log
