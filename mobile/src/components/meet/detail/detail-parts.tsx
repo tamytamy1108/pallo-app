@@ -268,7 +268,7 @@ export function SafetyNote() {
       <View style={styles.dnoteIc}>
         <Icon name="shield" size={15} color={Colors.inkSub} />
       </View>
-      <PText style={[styles.dnoteT, keepAll]}>돈 거래나 개인 정보 요청은 거절해도 돼요. 불편하면 언제든 신고해 주세요.</PText>
+      <PText style={[styles.dnoteT, keepAll]}>연락처 · 개인 정보는 천천히 나눠요. 불편한 일이 생기면 언제든 신고해 주세요.</PText>
     </View>
   );
 }
