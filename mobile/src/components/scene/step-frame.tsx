@@ -83,11 +83,15 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
         // 장면 연습: 단계 완료는 보라 칸 · 다 끝내면 종이비행기 장면
         scene: true,
         nextPoints: nextStep?.xp,
-        where: {
-          groups: [{ label: '장면 연습', cells: SCENE_STEPS.map((s) => (s.id === stepId ? 'now' : isDone(sceneStepKey(sceneId, s.id)) ? 'done' : 'todo')) }],
-          label: `장면 연습 ${SCENE_STEPS.findIndex((s) => s.id === stepId) + 1}/${SCENE_STEPS.length}`,
-          note: step.t,
-        },
+        // 위 진행 줄: 단계마다 '지금 몇 번째 단계' (3/5) · 다섯 단계를 다 끝낸 순간엔 다섯 칸 다 채우고 '5/5 완료'
+        // (순서와 상관없이 마지막으로 남은 단계를 끝냈을 때예요 — 4번째 단계로 끝나도 4/5 로 보이지 않게)
+        where: stamp
+          ? { groups: [{ label: '장면 연습', cells: SCENE_STEPS.map(() => 'done' as const) }], label: `장면 연습 ${SCENE_STEPS.length}/${SCENE_STEPS.length} 완료`, note: step.t }
+          : {
+              groups: [{ label: '장면 연습', cells: SCENE_STEPS.map((s) => (s.id === stepId ? 'now' : isDone(sceneStepKey(sceneId, s.id)) ? 'done' : 'todo')) }],
+              label: `장면 연습 ${SCENE_STEPS.findIndex((s) => s.id === stepId) + 1}/${SCENE_STEPS.length}`,
+              note: step.t,
+            },
       },
       next: nextStep?.id ?? null,
       nextScene: stamp ? nextSceneOf() : null,
