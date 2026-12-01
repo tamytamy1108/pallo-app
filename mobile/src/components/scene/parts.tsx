@@ -32,12 +32,12 @@ export const SUB = Colors.inkSub;
 /** 틀린 보기 글자 (스터디 맵 고르기와 같은 색) */
 const WRONG_OPT_INK = '#A3243C';
 
-/* ---------- 듣기 (프로토타입 sayEn · CAST_VOICE: 사람마다 높낮이 · 빠르기) ---------- */
-const VOICE: Record<string, { pitch: number; rate: number }> = {
-  Lily: { pitch: 1.18, rate: 1.0 },
-  Sonya: { pitch: 0.98, rate: 0.95 },
-  Aiden: { pitch: 1.06, rate: 1.0 },
-  Logan: { pitch: 0.82, rate: 0.93 },
+/* ---------- 듣기 (프로토타입 sayEn · CAST_VOICE: 사람마다 빠르기. 높낮이는 소리가 깨져서 안 바꿔요) ---------- */
+const VOICE: Record<string, { rate: number }> = {
+  Lily: { rate: 1.0 },
+  Sonya: { rate: 0.95 },
+  Aiden: { rate: 1.0 },
+  Logan: { rate: 0.93 },
 };
 
 /** 영어로 읽어 주기. 소리 끄기면 읽지 않아요 (onEnd 는 불러요) */
@@ -50,7 +50,7 @@ export function useSay() {
     }
     const v = who ? VOICE[who] : undefined;
     // 다 읽었거나 저절로 끊기거나 오류면 onEnd (우리가 멈추거나 다른 소리가 끼어들면 안 불러요)
-    speak(text, { rate: rate * (v?.rate ?? 1), pitch: v?.pitch, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onEnd?.() });
+    speak(text, { rate: rate * (v?.rate ?? 1), onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onEnd?.() });
   };
 }
 

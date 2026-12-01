@@ -9,18 +9,16 @@ import { hasJapanese } from '@/lib/study-lang';
 
 /**
  * 레슨 소리 도우미.
- * - say: 영어로 읽어 줘요. 소리 끄기(15분)면 읽지 않아요 (프로토타입 sayEn). 인물마다 목소리 높이를 조금씩 달리 해요.
+ * - say: 영어로 읽어 줘요. 소리 끄기(15분)면 읽지 않아요 (프로토타입 sayEn).
  * - useSoundToggle: 위 줄 스피커 버튼 — 15분 동안 소리 끄기 (토스트 '15분 동안 소리를 꺼요')
  * - useDictation: 한 번 말하고 잠깐 멈추면 그 말을 답으로 (스피킹 퀴즈 · 프리토킹 · 키워드)
  */
-const PITCH: Record<string, number> = { Lily: 1.15, Sonya: 1.05, Logan: 0.85, Aiden: 0.95 };
-
 export function say(text: string, rate = 0.92, who?: string, onDone?: () => void) {
   if (getLearnPrefs().noListen) {
     if (onDone) setTimeout(onDone, 300);
     return;
   }
-  speak(text, { rate, pitch: who ? (PITCH[who] ?? 1) : 1, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
+  speak(text, { rate, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
 }
 
 export const stopSay = () => stopSpeaking();
