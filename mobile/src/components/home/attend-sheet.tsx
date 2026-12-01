@@ -76,6 +76,7 @@ export function AttendSheet({
           courses={courses}
           course={course}
           onPick={(c) => setPicked(c.courseId)}
+          onCancelNow={(c) => onConfirm('rsvp', c)}
           onClose={onClose}
           onConfirm={() => course && courseSelectable(course, shown) && onConfirm(shown, course)}
         />
@@ -93,6 +94,7 @@ function FormView({
   courses,
   course,
   onPick,
+  onCancelNow,
   onClose,
   onConfirm,
 }: {
@@ -100,6 +102,8 @@ function FormView({
   courses: TodayCourse[];
   course: TodayCourse | null;
   onPick: (c: TodayCourse) => void;
+  /** 사전 출석: 이미 알린 수업('참석을 알렸어요!')을 누르면 바로 취소 */
+  onCancelNow: (c: TodayCourse) => void;
   onClose: () => void;
   onConfirm: () => void;
 }) {
@@ -143,7 +147,9 @@ function FormView({
                   disabled={!can}
                   onPress={() => {
                     sfx('tap');
-                    onPick(c);
+                    // 이미 참석을 알린 수업은 한 번 누르면 바로 취소 (아래 버튼을 또 누르지 않아도)
+                    if (mode === 'rsvp' && c.preChecked) onCancelNow(c);
+                    else onPick(c);
                   }}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on, disabled: !can }}
