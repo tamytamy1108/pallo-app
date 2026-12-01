@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
-import { editsOnly, FeedbackChip, FixText } from '@/components/lesson/fix-text';
+import { editsOnly, FeedbackChip, FixText, normQ, punctOnly, WRONG_PINK_DARK } from '@/components/lesson/fix-text';
+import { diffWords } from '@/lib/talk';
 import { Appear } from '@/components/ui/appear';
 import { PText } from '@/components/ui/text';
 import type { AiBetterResult } from '@/api/ai';
@@ -90,20 +91,54 @@ export function CardView({ card, soundOff }: { card: CardBlock; soundOff: boolea
 }
 
 /** 형광펜 글 (키워드 · 표현 부분) */
-export function Marked({ text, marks, style }: { text: string; marks?: RegExp[]; style?: object }) {
+export function Marked({ text, marks, style, fixed }: { text: string; marks?: RegExp[]; style?: object; /** 바른 문장 — 주면 틀린 낱말에 분홍 밑줄 (2026-12-02) */ fixed?: string }) {
+  // 틀린 낱말을 자리(몇 번째 낱말)로 찾아요 — 같은 낱말이 맞게 쓰인 곳까지 밑줄 그어지지 않게
+  const wrong = wrongAt(text, fixed);
+  let at = 0;
+  const under = (t: string, k: string | number) =>
+    t.split(/(\s+)/).map((w, n) => {
+      if (!w || /^\s+$/.test(w)) return w;
+      const bad = wrong.has(at++);
+      return bad ? (
+        <PText key={`${k}-${n}`} style={StyleSheet.flatten([styles.mine, style, styles.wrong])}>
+          {w}
+        </PText>
+      ) : (
+        w
+      );
+    });
   return (
     <PText style={StyleSheet.flatten([styles.mine, style])}>
       {markParts(text, marks).map((p, i) =>
         p.on ? (
           <PText key={i} style={StyleSheet.flatten([styles.mine, style, styles.hl])}>
-            {p.t}
+            {under(p.t, i)}
           </PText>
         ) : (
-          p.t
+          under(p.t, i)
         ),
       )}
     </PText>
   );
+}
+
+/** 내 말에서 틀린 낱말의 자리 (0부터 · 문장부호만 다른 낱말 · 바뀐 조각 안에서도 그대로인 낱말은 빼요) */
+function wrongAt(text: string, fixed?: string) {
+  const out = new Set<number>();
+  if (!fixed || fixed.trim() === text.trim()) return out;
+  const key = (w: string) => normQ(w).replace(/[.,!?;:]+$/, '');
+  let at = 0;
+  for (const p of diffWords(text, fixed)) {
+    const was = p.t.split(/\s+/).filter(Boolean);
+    if (p.fix != null && !punctOnly(p.t, p.fix)) {
+      const now = new Set(p.fix.split(/\s+/).map(key));
+      was.forEach((w, k) => {
+        if (!now.has(key(w))) out.add(at + k);
+      });
+    }
+    at += was.length;
+  }
+  return out;
 }
 
 /** 칸 나누기 결과 .tk-split — 빈 칸은 분홍 점선 */
@@ -332,6 +367,8 @@ const styles = StyleSheet.create({
   exEn: { fontFamily: Font.body800, fontSize: 14.5, lineHeight: 21.75 },
   mine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 24.8 },
   hl: { backgroundColor: '#FFF1A8' },
+  // 틀린 낱말: 분홍 글씨 + 밑줄 (AI 대화 내 말과 같은 약속)
+  wrong: { color: WRONG_PINK_DARK, textDecorationLine: 'underline', textDecorationColor: WRONG_PINK_DARK },
   split: { gap: 8 },
   emptyRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   emptyK: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, marginRight: 2 },

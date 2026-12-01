@@ -26,17 +26,18 @@ export const FIX_GREEN = '#2E8A42';
 export const FIX_GREEN_BG = '#E5F6E4';
 export const NAT_INK = '#5A2D8C';
 export const NAT_BG = '#EEDDFB';
-const CHIP_BG = { fix: '#AEE2AF', nat: '#D9BDF6' } as const;
+const CHIP_BG = { mine: Colors.white, fix: '#AEE2AF', nat: '#D9BDF6' } as const;
 
 /** 곧은 · 굽은 따옴표 차이(' ’ " “ ”)는 고친 것으로 안 쳐요 */
 export const normQ = (t: string) => t.replace(/[’‘]/g, "'").replace(/[“”]/g, '"');
 
 /** 피드백 칸 이름 알약 (앱 버튼처럼 잉크 테두리 + 그림자) — fix = 바른 문장 · nat = ✦ 자연스럽게 말하기 (label 로 이름만 바꿀 수 있어요: '이렇게 답해 봐요') */
-export function FeedbackChip({ kind, label }: { kind: 'fix' | 'nat'; label?: string }) {
+/** 이름 알약: 내 답변(흰) → 바른 문장(연두) → 자연스럽게 말하기(라일락) — 같은 스티커 모양 (2026-12-02) */
+export function FeedbackChip({ kind, label }: { kind: 'mine' | 'fix' | 'nat'; label?: string }) {
   return (
     <View style={[chip.box, { backgroundColor: CHIP_BG[kind] }]}>
       {kind === 'nat' ? <SparkIcon size={12} color={Colors.ink} /> : null}
-      <PText style={chip.t}>{label ?? (kind === 'fix' ? '바른 문장' : '자연스럽게 말하기')}</PText>
+      <PText style={chip.t}>{label ?? (kind === 'mine' ? '내 답변' : kind === 'fix' ? '바른 문장' : '자연스럽게 말하기')}</PText>
     </View>
   );
 }
@@ -128,6 +129,8 @@ export function FixText({ text, from, grammar, style, tone = 'green' }: { text: 
     <PText style={style}>
       {parts.map((p, i) => {
         if (p.fix == null) return p.t;
+        // 마침표 · 쉼표만 붙은 낱말(that → that.)은 칠하지 않아요
+        if (punctOnly(p.t, p.fix)) return p.fix;
         if (!fixedWords) return <PText key={i} style={[style, mark]}>{p.fix}</PText>;
         // 낱말마다: 바른 문장에서도 고친 낱말이면 초록
         return p.fix.split(/(\s+)/).map((w, k) =>
@@ -154,13 +157,19 @@ export const WRONG_PINK = '#FF8FB4';
 /** 밝은 칸(베이지 '내 답')에서 쓰는 진한 분홍 */
 export const WRONG_PINK_DARK = '#C2335F';
 
+/** 문장부호만 다른 고침인지 (tongue → tongue.) — 이런 낱말엔 틀림 밑줄을 긋지 않아요 (대소문자는 틀림으로 봐요) */
+export const punctOnly = (t: string, fix: string) => {
+  const k = (x: string) => normQ(x).replace(/[.,!?;:"]/g, '').trim();
+  return k(t) === k(fix);
+};
+
 export function WrongText({ text, fixed, style, light = false }: { text: string; fixed?: string; style?: StyleProp<TextStyle>; /** 밝은 바탕이면 진한 분홍 */ light?: boolean }) {
   if (!fixed || fixed.trim() === text.trim()) return <PText style={style}>{text}</PText>;
   const parts = diffWords(text, fixed);
   return (
     <PText style={style}>
       {parts.map((p, i) =>
-        p.fix == null ? (
+        p.fix == null || punctOnly(p.t, p.fix) ? (
           p.t
         ) : (
           <PText key={i} style={[style, { color: light ? WRONG_PINK_DARK : WRONG_PINK, textDecorationLine: 'underline', textDecorationColor: light ? WRONG_PINK_DARK : WRONG_PINK, textDecorationStyle: 'solid' }]}>

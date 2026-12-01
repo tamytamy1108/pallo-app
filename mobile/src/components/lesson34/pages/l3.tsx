@@ -1,3 +1,4 @@
+import { FeedbackChip } from '@/components/lesson/fix-text';
 import { useEffect, useRef, useState } from 'react';
 import { StarIcon } from '@/components/lesson/icons';
 import { aiBetter, type AiBetterResult } from '@/api/ai';
@@ -176,9 +177,7 @@ export function BeforeAfter({ ctx, D, api }: P) {
             {before[i] ? <CmpBox label="BEFORE · 예습 때" text={before[i] ?? ''} /> : null}
             {out ? (
               <View style={st.mine} accessibilityLabel={`Q${i + 1} 내 답`}>
-                <PText style={st.mineK} color={SUB}>
-                  내 답
-                </PText>
+                <FeedbackChip kind="mine" />
                 <PText style={st.mineT} color={out.a[i] ? Colors.ink : SUB}>
                   {out.a[i] || '(답하지 않았어요)'}
                 </PText>

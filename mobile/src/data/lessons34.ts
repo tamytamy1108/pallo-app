@@ -83,7 +83,7 @@ export const STEPS34: Record<3 | 4, Record<Stage, Step34[]>> = {
     main: [
       { id: 'warm', t: '지난주 단어로 말하기', d: '단어 4개 · 5초 안에 뜻 → 그 단어로 한 문장', min: 3, xp: 5 },
       { id: 'dtalk', t: 'AI 대화 · DAILY TOPIC', d: '필수 · 질문 6개를 AI와 차례로 · 꼬리 질문으로 이어 가요', min: 12, xp: 25 },
-      { id: 'ttalk', t: 'TOPIC 이야기하기', d: '꼬리 질문 · 독해 질문 2개 · 표현으로 내 질문 만들기', min: 5, xp: 10 },
+      { id: 'ttalk', t: 'JOURNAL 이야기하기', d: '꼬리 질문 · 독해 질문 2개 · 표현으로 예문 만들기', min: 5, xp: 10 },
     ],
     post: [
       { id: 'quiz', t: '스피킹 퀴즈', d: '키워드 · 표현 문장을 한국어 보고 영어로', min: 5, xp: 10 },

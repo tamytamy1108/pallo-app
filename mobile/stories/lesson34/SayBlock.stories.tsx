@@ -110,6 +110,9 @@ export const NoSpeakAltPick: Story = { args: { task: keySay }, parameters: { run
 /** 기준을 다 채움 — 별 3개 · AI 교정 · 모범 답 */
 export const ResultGood: Story = { args: { task: ttalk1 }, parameters: { runner: { noSpeak: true } }, play: writeAnswer(GOOD) };
 /** 기준 미달 — 문장이 모자라요 · [다시 답변하기] */
+// 틀린 낱말은 내 답에 분홍 밑줄 · 바로 아래 바른 문장 (2026-12-02)
+export const ResultGrammarFix: Story = { args: { task: ttalk1 }, parameters: { runner: { noSpeak: true } }, play: writeAnswer('i forgot my coworkers name cuz i was nervous. it was on the tip of my tongue.') };
+
 export const ResultTooShort: Story = { args: { task: ttalk1 }, parameters: { runner: { noSpeak: true } }, play: writeAnswer('I forgot a name once.') };
 /** 칸 나누기에서 빠진 칸 — '이유 · 예시 … 문장이 빠졌어요' */
 export const ResultSplitMissing: Story = { args: { task: free1 }, parameters: { runner: { noSpeak: true } }, play: writeAnswer('I prefer staying home on weekends. It is my favorite.') };

@@ -292,6 +292,9 @@ export function notEnglish(v: string) {
   if (/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(v)) return 'ko' as const;
   const w = nrm(v).trim().split(/\s+/).filter(Boolean);
   if (!w.length || w.every((x) => !/[aeiouy]/i.test(x)) || /^(.)\1{3,}$/.test(w.join(''))) return 'junk' as const;
+  // 웃음 · 같은 소리 되풀이 (hahaha · hehehe · lolol · hmmmm) 만 있으면 알아볼 수 없는 답 (2026-12-02)
+  const flat = w.join('').toLowerCase().replace(/[^a-z]/g, '');
+  if (flat && (/^(.{1,3}?)\1{2,}.?.?$/.test(flat) || /^(h+[aeio]+){2,}h*$/.test(flat) || /^(lo?l|kk+|zz+|hm+|ugh|ah+|oh+)+$/.test(flat))) return 'junk' as const;
   return null;
 }
 /** 자주 쓰는 낱말 — 한 글자만 틀린 오타를 고칠 때 이 중 하나로만 (이름 · 새 낱말은 건드리지 않아요) */

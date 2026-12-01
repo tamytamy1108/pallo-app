@@ -460,7 +460,7 @@ export function DuoBlock({ task: t }: { task: DuoTask }) {
         ) : (
           <>
             {/* 쓰기 칸은 아래 조작 묶음 안, 보내기 바로 위 (채팅처럼) — 보낸 말은 위 대화에 말풍선으로 남아요 */}
-            <GrowInput value={draft} onChangeText={setDraft} multiline placeholder={t.ph || '영어로 답해요'} placeholderTextColor="#B9B2A3" style={styles.ta} accessibilityLabel="영어로 답하기" />
+            <GrowInput value={draft} onChangeText={setDraft} multiline placeholder={t.ph || '영어로 답해 보세요'} placeholderTextColor="#B9B2A3" style={styles.ta} accessibilityLabel="영어로 답하기" />
             <FootRow>
               <GoBtn label="보내기" onPress={send} />
             </FootRow>

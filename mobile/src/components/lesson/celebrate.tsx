@@ -280,7 +280,7 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
           <StageView tier={tier} look={look} full={full} topInset={16 + insets.top}>
             {/* 제목: 가입 무대 'HELLO, 서현!' 처럼 분홍 포스터 한마디 + 큰 굵은 제목 (사용자 결정 2026-12-01 · 아래 설명 줄 없이) */}
             <Rise delay={D.words} style={styles.words}>
-              <StageTitle kicker={kickerOf(tier, result.zone)} title={stageTitle} color={look.text} />
+              <StageTitle kicker={kickerOf(tier, result.zone)} title={stageTitle} color={look.text} outline={!!look.scene && !look.dark} />
             </Rise>
             <Rise delay={D.rewards} style={styles.rewards}>
               <Rewards result={result} look={look} quick={quick} course={courseLine} />
@@ -1001,7 +1001,7 @@ const fillName = (t: string, name: string) => (name ? t.replace('{n}', name) : t
 const kickerOf = (tier: CelebrateTier, zone?: Stage) => (tier === 'level' ? 'BRAVO,' : tier === 'session' ? 'AMAZING,' : zone === 'main' ? 'GREAT,' : zone === 'post' ? 'AMAZING,' : 'NICE,');
 
 /** 'HELLO, 서현!' 모양 제목: 분홍 Anton 한마디가 네온처럼 깜빡이며 켜지고, 아래 큰 굵은 제목 */
-function StageTitle({ kicker, title, color }: { kicker: string; title: string; color: string }) {
+function StageTitle({ kicker, title, color, outline = false }: { kicker: string; title: string; color: string; /** 밝은 하늘 장면 위: 분홍 글자에 잉크 그림자 (파란 하늘에서 안 보여서 · 2026-12-02) */ outline?: boolean }) {
   const still = useReducedMotion();
   // 멤버 닉네임을 넣어요 ('Tammy, you did it!') — 닉네임이 없으면 응원만
   const name = useMe((m) => m.name).trim();
@@ -1022,7 +1022,7 @@ function StageTitle({ kicker, title, color }: { kicker: string; title: string; c
   return (
     <View accessibilityRole="header" accessibilityLabel={`${kicker} ${line}`}>
       <Animated.View style={a}>
-        <PText style={styles.kicker} color="#DE7593">
+        <PText style={StyleSheet.flatten([styles.kicker, outline && styles.kickerOn])} color={outline ? '#FF8FB4' : '#DE7593'}>
           {kicker}
         </PText>
       </Animated.View>
@@ -1092,6 +1092,8 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', flexWrap: 'wrap' },
   word: { marginRight: 8 },
   kicker: { fontFamily: Font.poster, fontSize: 30, lineHeight: 34, letterSpacing: 0.2 },
+  // 스티커처럼 잉크 그림자 — 하늘색이 바뀌어도 읽혀요
+  kickerOn: { textShadowColor: Colors.ink, textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 0 },
   sub: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20, opacity: 0.85 },
   whereFaint: { opacity: 0.45 },
   rewards: { position: 'absolute', left: 20, right: 16, bottom: 18, zIndex: 3 },

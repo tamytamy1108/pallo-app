@@ -3,6 +3,7 @@ import { rememberMode, startMode } from '@/state/answer-mode';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
 import { GrowInput } from '@/components/ui/grow-input';
+import { editsOnly, FeedbackChip, FixText, normQ, onlyContractions } from '@/components/lesson/fix-text';
 import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
 import { aiBetter, type AiBetterResult } from '@/api/ai';
 import { Pressable } from '@/components/ui/pressable';
@@ -17,9 +18,9 @@ import { SPEECH_PROBLEM_TEXT, useSpeech } from '@/lib/speech';
 import { stopSpeaking } from '@/lib/tts';
 
 import { Body, Foot, useRunner } from '../frame';
-import { AnsCards, BetterBox, ExtraView, FollowBubble, Marked, ModelCard, SplitView, TopPart, UpgradeCard } from '../parts';
+import { AnsCards, ExtraView, FollowBubble, Marked, ModelCard, SplitView, TopPart, UpgradeCard } from '../parts';
 import { Ring, RING_PURPLE, useCountdown } from '../ring';
-import { aiFix, minSentOf, notEnglish, nrm, pickOne, sentN, splitAnswer, upgradeOf, words, type Split } from '../text';
+import { minSentOf, naturalOf, notEnglish, nrm, pickOne, sentN, splitAnswer, upgradeOf, words, type Split } from '../text';
 import type { SayExtra, SayTask } from '../types';
 import { CardHead, CmpBox, EndMsg, EndNote, FootRow, GoBtn, MicKey, ModeTabs, Msg, SkipBtn, Spk, SplitGuide, SUB, sayEn } from '../ui';
 import { PickBlock } from './pick';
@@ -55,7 +56,6 @@ const asFollow = (t: SayTask): SayTask =>
         modelLabel: '이렇게 답할 수도 있어요',
         prompt: '1~2문장으로 짧게 이어 말해요',
         use: undefined,
-        ph: 'Because ___.',
         minWords: 3,
         oneLine: true,
         follow: undefined,
@@ -377,15 +377,10 @@ function SayInner({ task }: { task: SayTask }) {
           {st.append ? <CmpBox label="먼저 말한 내용" text={st.append.base} /> : null}
           {!st.append && t.split ? (
             <SplitGuide keys={t.split.keys} notes={[needSent(t, rt.lv) > 1 ? `${needSent(t, rt.lv)}문장 이상 써야 넘어가요` : '', rt.noSpeak ? '시간 제한 없이' : ''].filter(Boolean)} />
-          ) : (
-            <Msg
-              text={
-                st.append
-                  ? `**${st.append.missing.join(' · ')}**만 이어서 써요`
-                  : `${t.prompt || '영어로 내 생각을 써요'}${needSent(t, rt.lv) > 1 ? ` · ${needSent(t, rt.lv)}문장 이상` : ''}${rt.noSpeak ? ' · 시간 제한 없이 풀어요' : ''}`
-              }
-            />
-          )}
+          ) : st.append || t.prompt ? (
+            // 입력칸 안내('n문장 이상 영어로 답해 보세요')와 겹치는 말은 빼요 — 코너만의 안내(주장 → 이유 → 예시 등)만 (사용자 요청 2026-12-02)
+            <Msg text={st.append ? `**${st.append.missing.join(' · ')}**만 이어서 써요` : (t.prompt ?? '')} />
+          ) : null}
         </Body>
         <Foot>
           {modes}
@@ -415,7 +410,8 @@ function SayInner({ task }: { task: SayTask }) {
             value={st.draft}
             onChangeText={(draft) => setSt((s) => ({ ...s, draft }))}
             multiline
-            placeholder={t.ph || 'I think ___ because ___. For example, ___.'}
+            // 빈칸 틀(I think ___ because ___) 대신 짧은 안내 — 모든 쓰기 칸 같은 말투 (사용자 요청 2026-12-02)
+            placeholder={t.ph || (needSent(t, rt.lv) > 1 ? `${needSent(t, rt.lv)}문장 이상 영어로 답해 보세요` : '영어로 답해 보세요')}
             placeholderTextColor="#B9B2A3"
             autoCapitalize="sentences"
             style={styles.ta}
@@ -509,9 +505,8 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
           {top}
           {/* 내 답: 모든 레벨 같은 베이지 칸 (아래 보통 결과와 같아요) */}
           <View style={styles.mineBox}>
-            <CardHead label={res.sec ? `내가 한 말 · ${res.sec}초` : '내 답'}>
-              <Spk text={res.v} soundOff={soundOff} label="내 말 듣기" />
-            </CardHead>
+            {/* 소리 버튼은 모범 답 카드에만 (사용자 결정 2026-12-02 · 내 답변 · 바른 문장은 빼요) */}
+          <CardHead mine={res.sec ? `${res.sec}초` : true} />
             <PText style={styles.mine}>{res.v}</PText>
           </View>
           {again ? (
@@ -590,16 +585,13 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
         {top}
         {/* 내 답: 모든 레벨 같은 베이지 칸 (Lv.1·2 챌린지 '내 답') */}
         <View style={styles.mineBox}>
-          <CardHead label={res.sec ? `내가 한 말 · ${res.sec}초` : '내 답'}>
-            <Spk text={res.v} soundOff={soundOff} label="내 말 듣기" />
-          </CardHead>
-          <Marked text={res.v} marks={t.marks} />
-          <GrammarNote text={res.v} />
+          {/* 소리 버튼은 모범 답 카드에만 (사용자 결정 2026-12-02 · 내 답변 · 바른 문장은 빼요) */}
+          <CardHead mine={res.sec ? `${res.sec}초` : true} />
+          {/* 틀린 낱말은 내 답에 분홍 밑줄 · 바로 아래 바른 문장 (2026-12-02 · 따로 있던 바른 문장 칸을 합쳤어요) */}
+          <Marked text={res.v} marks={t.marks} fixed={fixedOf(res.v, better)} />
+          <GrammarNote text={res.v} better={better} soundOff={soundOff} />
         </View>
         {res.split ? <SplitView split={res.split} /> : null}
-        {/* AI가 다듬은 내 답 (보라 칸 · 모든 레벨 같은 모양) */}
-        {/* 다듬을 게 없으면(내 답 그대로 · 아래 모범 답과 같음) 빼요 */}
-        {!better || (better.better !== res.v && better.better !== model) ? <BetterBox r={better} soundOff={soundOff} from={res.v} /> : null}
         {/* 채점 기준 체크 목록은 뺐어요 (사용자 결정 2026-12-01 · 결과 띠 한 줄로 알려 줘요) */}
         {upg && !(miss.length && st.tries < 3) ? <UpgradeCard from={upg.from} to={upg.to} ko={upg.ko} soundOff={soundOff} source={source} /> : null}
         {t.follow && res.ok ? <FollowBubble en={t.follow[0]} ko={t.follow[1]} /> : null}
@@ -662,9 +654,11 @@ const styles = StyleSheet.create({
   starters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   starter: { height: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1.5, borderColor: Colors.purple, backgroundColor: Colors.lavender, justifyContent: 'center' },
   starterT: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18, color: Colors.purple },
-  gram: { gap: 3, marginTop: 4, paddingTop: 8, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: '#E4DCCB' },
+  gram: { gap: 6, marginTop: 4, paddingTop: 10, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: '#E4DCCB' },
+  gramH: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  gramChip: { flex: 1, alignItems: 'flex-start' },
   gramK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
-  gramT: { fontFamily: Font.body800, fontSize: 14, lineHeight: 21 },
+  gramT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22 },
   gramW: { fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
   gramOk: { marginTop: 4, fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   flex: { flex: 1, minWidth: 0 },
@@ -684,11 +678,18 @@ const styles = StyleSheet.create({
   spinT: { fontFamily: Font.body900, fontSize: 19, lineHeight: 26.6, textAlign: 'center' },
 });
 
+/** 바른 문장이 내 말과 다를 때만 (문장 끝 마침표 · 따옴표 차이는 같다고 봐요) */
+const fixedOf = (text: string, r?: AiBetterResult) => {
+  if (!r?.better) return undefined;
+  const k = (x: string) => normQ(x).trim().replace(/[.!?]+$/, '');
+  return k(r.better) === k(text) && /^[A-Z]/.test(text.trim()) ? undefined : r.better;
+};
+
 /**
- * 내 답의 문법 (사용자 요청 2026-12-01): 고칠 곳이 있으면 고친 문장 + 무엇을 고쳤는지, 없으면 '문법 오류 없어요'.
- * 지금은 규칙 교정 — 실제 AI 서버가 붙으면 더 많이 잡아요.
+ * 내 답 카드 안 바른 문장 (2026-12-02): 고칠 곳이 있으면 점선 아래 '바른 문장' 알약 + 고친 문장(고친 낱말 초록) + 어떻게 고쳤나,
+ * 없으면 '문법 오류 없어요'. 틀린 낱말 표시는 위 내 답에 (분홍 밑줄).
  */
-function GrammarNote({ text }: { text: string }) {
+function GrammarNote({ text, better, soundOff }: { text: string; better?: AiBetterResult; soundOff: boolean }) {
   const bad = notEnglish(text);
   if (bad)
     return (
@@ -701,26 +702,46 @@ function GrammarNote({ text }: { text: string }) {
         </PText>
       </View>
     );
-  const F = aiFix(text, []);
-  if (!F.changed)
+  if (!better)
     return (
-      <PText style={styles.gramOk} color="#2F6B2A">
-        ✓ 문법 오류 없어요
+      <PText style={styles.gramOk} color={Colors.purple}>
+        고치는 중…
       </PText>
     );
-  const notes = F.edits.length ? F.edits : F.why;
-  return (
+  const fixed = fixedOf(text, better);
+  // 자연스럽게 말하기: 바른 문장(없으면 내 답)보다 나아진 게 있을 때만 · 줄여 말하기만 다르면 빼요 (AI 대화와 같은 약속 · 2026-12-02)
+  const base = fixed ?? text;
+  const N = naturalOf(base);
+  const nat = N && !onlyContractions(base, N.text) ? N.text : null;
+  const natPart = nat ? (
     <View style={styles.gram}>
-      <PText style={styles.gramK} color={PINK}>
-        문법 고칠 곳 {notes.length || ''}
-      </PText>
-      <PText style={styles.gramT}>{F.text}</PText>
-      {notes.map((w) => (
-        <PText key={w} style={styles.gramW} color={SUB}>
-          · {w}
-        </PText>
-      ))}
+      <FeedbackChip kind="nat" />
+      <FixText text={nat} from={text} grammar={fixed} tone="lilac" style={styles.gramT} />
     </View>
+  ) : null;
+  if (!fixed)
+    return (
+      <>
+        <PText style={styles.gramOk} color="#2F6B2A">
+          ✓ 문법 오류 없어요
+        </PText>
+        {natPart}
+      </>
+    );
+  const how = editsOnly(better.why);
+  return (
+    <>
+      <View style={styles.gram}>
+        <FeedbackChip kind="fix" />
+        <FixText text={fixed} from={text} style={styles.gramT} />
+        {how.length ? (
+          <PText style={styles.gramW} color={SUB}>
+            {how.join(' · ')}
+          </PText>
+        ) : null}
+      </View>
+      {natPart}
+    </>
   );
 }
 
