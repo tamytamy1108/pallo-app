@@ -4,6 +4,9 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { type ChallengeSummary, type ChallengeVerifyCycle } from '@/api/challenges';
+import { CardArt } from '@/components/ui/card-art';
+import { CH_PW, chPbgOf, type ChCatKey } from '@/data/challenge';
+import { CARD_DESIGNS } from '@/data/poster-colors';
 import { apiErrorMessage } from '@/api/errors';
 import { useJoinChallenge, useSetChallengeSaved } from '@/api/use-challenge-lounge';
 import { guardMember } from '@/components/common/trial-guide';
@@ -16,6 +19,7 @@ import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { seeAt, SEE } from '@/lib/see';
 
+import { PlainPoster } from './cover';
 import { ChIcon } from './icons';
 import { CapBar, IconLine, LgBtn, SUB } from './parts';
 
@@ -80,22 +84,43 @@ export const isJoinedRole = (c: ChallengeSummary) => c.viewerRole === 'HOST' || 
 const statusText = (c: ChallengeSummary) =>
   c.progress === 'UPCOMING' ? `${md(c.startDate)} 시작 · D-${c.dDay ?? 0}` : c.dDay ? `${c.dDay}일 남음` : '오늘 마감';
 
-type ThumbOf = Pick<ChallengeSummary, 'title' | 'categoryLabel' | 'imagePath' | 'thumbnailPath'>;
+type ThumbOf = Pick<ChallengeSummary, 'title' | 'category' | 'imagePath' | 'thumbnailPath' | 'card'>;
 
-/** 카드 · 순위 줄 · 상세 진행 카드 왼쪽 칸: 대표 그림, 없으면 분류 이름 */
+const CAT_KEYS: readonly ChCatKey[] = ['study', 'habit', 'health', 'move', 'morning', 'free'];
+
+/** 분류 코드(HEALTH …) → 기본 바탕색 · 카드 문구 (예시 분류가 아니면 '자유') */
+function categoryPoster(category: string) {
+  const key = CAT_KEYS.find((k) => k === category.toLowerCase()) ?? 'free';
+  return { bg: chPbgOf(key), words: key === 'study' ? CH_PW.free : CH_PW[key] };
+}
+
+/**
+ * 카드 · 순위 줄 · 상세 진행 카드 왼쪽 칸 (챌린지 열기의 '대표 카드 만들기' 미리보기와 같은 순서):
+ * 만든 카드(고른 디자인 · 색 · 문구) → 대표 사진 → 분류 기본 포스터(바탕색 + 카드 문구)
+ */
 export function Thumb({ c, size, style }: { c: ThumbOf; size: number; style?: object }) {
   const src = c.thumbnailPath ?? c.imagePath;
-  return (
-    <View style={[styles.thumb, { width: size }, style]}>
-      {src ? (
+  const card = c.card;
+  if (card && card.words.length) {
+    const design = CARD_DESIGNS.find((d) => d.key === card.design)?.key;
+    if (design) {
+      return (
+        <View style={[styles.thumb, { width: size }, style]}>
+          <CardArt design={design} color={card.color} words={card.words} />
+        </View>
+      );
+    }
+    return <PlainPoster bg={card.color} words={card.words.join('\n')} size={size} style={[styles.thumb, { width: size }, style]} />;
+  }
+  if (src) {
+    return (
+      <View style={[styles.thumb, { width: size }, style]}>
         <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={`${c.title} 대표 사진`} />
-      ) : (
-        <PText numberOfLines={2} style={[styles.thumbT, size < 60 && styles.thumbTSm]}>
-          {c.categoryLabel}
-        </PText>
-      )}
-    </View>
-  );
+      </View>
+    );
+  }
+  const fallback = categoryPoster(c.category);
+  return <PlainPoster bg={fallback.bg} words={fallback.words} size={size} style={[styles.thumb, { width: size }, style]} />;
 }
 
 // ---- 챌린지 가로 카드 ----
@@ -209,9 +234,7 @@ const styles = StyleSheet.create({
   shell: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, overflow: 'hidden' },
   row: { flexDirection: 'row' },
   pst: { width: 96, minHeight: 112, borderRightWidth: 2, borderColor: Colors.ink },
-  thumb: { overflow: 'hidden', backgroundColor: Colors.lavender, padding: 8 },
-  thumbT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 17, color: Colors.purple },
-  thumbTSm: { fontSize: 9, lineHeight: 11 },
+  thumb: { overflow: 'hidden', backgroundColor: Colors.lavender },
   pcb: { flex: 1, minWidth: 0, paddingTop: 11, paddingHorizontal: 12, paddingBottom: 12 },
   // 하트(오른쪽 위 30)와 겹치지 않게
   beside: { marginRight: 30 },
@@ -233,7 +256,7 @@ const styles = StyleSheet.create({
   hrLine: { borderTopWidth: 1.5, borderColor: Colors.line },
   pressed: { opacity: 0.7 },
   no: { width: 20, textAlign: 'center', fontFamily: Font.display },
-  hic: { height: 42, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, padding: 4, alignItems: 'center', justifyContent: 'center' },
+  hic: { height: 42, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
   htx: { flex: 1, minWidth: 0, gap: 2 },
   hb: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
   hs: { fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16, color: SUB },

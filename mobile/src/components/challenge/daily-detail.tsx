@@ -5,7 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { Image } from 'expo-image';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
-import type { ChallengeDetail, ChallengeRankEntry, ChallengeVerificationPost } from '@/api/challenges';
+import type { ChallengeCard, ChallengeDetail, ChallengeRankEntry, ChallengeVerificationPost } from '@/api/challenges';
 import { apiErrorMessage, isNotFound } from '@/api/errors';
 import {
   detailCtaOf,
@@ -97,7 +97,7 @@ export function DailyDetail({ id, autoVerify = false }: { id: string; autoVerify
         {isNotFound(q.error) ? null : <LgLink label="다시 불러오기" onPress={() => void q.refetch()} color={Colors.purple} />}
       </Frame>
     );
-  return <DetailBody c={q.data.challenge} recent={q.data.recentVerifications} times={q.data.verifyTimesPerWeek ?? null} autoVerify={autoVerify} />;
+  return <DetailBody c={q.data.challenge} card={q.data.card ?? null} recent={q.data.recentVerifications} times={q.data.verifyTimesPerWeek ?? null} autoVerify={autoVerify} />;
 }
 
 /** 불러오는 중 · 못 찾음: 뒤로 버튼만 있는 빈 화면 */
@@ -112,7 +112,7 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-function DetailBody({ c, recent, times, autoVerify }: { c: ChallengeDetail; recent: ChallengeVerificationPost[]; times: number | null; autoVerify: boolean }) {
+function DetailBody({ c, card, recent, times, autoVerify }: { c: ChallengeDetail; card: ChallengeCard | null; recent: ChallengeVerificationPost[]; times: number | null; autoVerify: boolean }) {
   const [tab, setTab] = useState<Tab>('home');
   // 한 번 연 탭은 계속 받아 둬요(탭을 오가도 다시 부르지 않게) — 처음 열 때만 서버로
   const [opened, setOpened] = useState<Record<Tab, boolean>>({ home: true, feed: false, rank: false });
@@ -217,7 +217,7 @@ function DetailBody({ c, recent, times, autoVerify }: { c: ChallengeDetail; rece
           <View pointerEvents="none" style={styles.heroShadow} />
           <View style={[styles.hero, { backgroundColor: HERO_BG }]}>
             <View style={styles.heroRow}>
-              <Thumb c={c} size={58} style={styles.heroIc} />
+              <Thumb c={{ ...c, card }} size={58} style={styles.heroIc} />
               <View style={styles.st}>
                 {pre ? (
                   <PText style={styles.stPre}>{`${md(c.startDate)} 시작`}</PText>
@@ -402,9 +402,16 @@ function HomeTab({
       <View style={styles.drows}>
         {rows.map(([ic, a, b], i) => (
           <View key={a} style={[styles.drow, i > 0 && styles.drowLine]}>
-            <View style={styles.drowIc}>
-              <ChIcon name={ic} size={17} />
-            </View>
+            {ic === 'crown' ? (
+              // 호스트 줄: 연 사람의 팔로로 얼굴 (누르면 그 사람 프로필)
+              <ProfileTap name={c.hostName} onPress={profileOf(c.hostCode, c.viewerRole === 'HOST')}>
+                <Face name={c.hostName} size={32} />
+              </ProfileTap>
+            ) : (
+              <View style={styles.drowIc}>
+                <ChIcon name={ic} size={17} />
+              </View>
+            )}
             <View style={styles.drowTx}>
               <PText style={styles.drowA}>{a}</PText>
               <PText style={styles.drowB}>{b}</PText>

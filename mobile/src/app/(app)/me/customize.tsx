@@ -1,4 +1,3 @@
-import { useMutation } from '@tanstack/react-query';
 import { useLocalSearchParams, usePreventRemove, useNavigation } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -14,8 +13,10 @@ import { Lift } from '@/components/my/lift';
 import { SparkSheet } from '@/components/my/my-sheets';
 import { PageTop } from '@/components/my/page-top';
 import { PText } from '@/components/ui/text';
-import { INSUFFICIENT_SPARKS, PRICE_CHANGED, purchaseAvatar, saveAvatar } from '@/api/avatar';
+import { INSUFFICIENT_SPARKS, PRICE_CHANGED } from '@/api/avatar';
 import { useSyncAvatarCatalog } from '@/api/use-avatar-catalog';
+import { useFreshMyAvatar, useSaveAvatar } from '@/api/use-my-avatar';
+import { useMySparks } from '@/api/use-sparks';
 import { apiErrorMessage, isApiError } from '@/api/errors';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/state-view';
@@ -36,8 +37,7 @@ import {
 } from '@/data/my';
 import { sfx } from '@/lib/feedback';
 import { avItem, useAvBgs, useAvItems } from '@/state/av-catalog';
-import { avatarChanged, avatarCost, cloneAvatar, getMyAvatar, isOwned, useMyAvatar, useOwned } from '@/state/avatar';
-import { getMe, useMe } from '@/state/me';
+import { avatarChanged, avatarCost, cloneAvatar, getMyAvatar, isOwned, randomLook, useMyAvatar, useOwned } from '@/state/avatar';
 import { useRewards, useShowsAvItem } from '@/state/rewards';
 import { REWARD, rewardOfItem } from '@/data/rewards';
 import { wearReward } from '@/components/my/reward-sheet';
@@ -48,7 +48,6 @@ import { sayClip, sayRuns } from '@/components/character/say-text';
 const SAY_MAX = 10;
 
 const pk = <T,>(L: readonly T[]) => L[Math.floor(Math.random() * L.length)];
-const newReqId = () => `av-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 type LeaveAction = Parameters<NonNullable<Parameters<typeof usePreventRemove>[1]>>[0]['data']['action'];
 
 /**
@@ -59,9 +58,12 @@ type LeaveAction = Parameters<NonNullable<Parameters<typeof usePreventRemove>[1]
  */
 export default function CustomizeScreen() {
   const { width } = useWindowDimensions();
-  const me = useMe();
+  // 스파크 잔액은 서버 값 (GET /me/sparks) — 아직 못 받았으면 undefined ('–')
+  const sparks = useMySparks().data?.balance;
   const saved = useMyAvatar();
   const own = useOwned();
+  // 화면을 처음 그릴 때 가진 것(산 것 포함)을 서버에서 다시 받아 둬요 — 받기 전에는 저장하지 않아요
+  const ownReady = useFreshMyAvatar();
   useSyncAvatarCatalog();
   // 프로만 받는 보상 아이템은 프로에게만 (이미 받았으면 누구나) — state/rewards useShowsAvItem
   const shows = useShowsAvItem();
@@ -82,7 +84,6 @@ export default function CustomizeScreen() {
   const [gen, setGen] = useState(0); // 머리 색 막대를 다시 맞출 때 (원래대로 · 초기화 · 랜덤)
   const [earn, setEarn] = useState(false);
   const [ask, setAsk] = useState(false); // 사기 전 확인
-  const reqId = useRef(newReqId()); // 같은 구매를 다시 보내도 두 번 빼지 않게 (성공하면 새로)
   const navigation = useNavigation();
   const [leaveAction, setLeaveAction] = useState<LeaveAction | null>(null); // 저장 안 하고 나가려 할 때
   const tabs = useRef<ScrollViewInstance>(null);
@@ -153,17 +154,8 @@ export default function CustomizeScreen() {
       showToast('아무것도 안 입은 모습이에요 · 저장하기를 누르면 바뀌어요');
     }
     if (k === 'rand') {
-      edit((x) => {
-        // 서버 목록에 그 칸 아이템이 하나도 없으면 비워 둬요
-        (['eye', 'hat', 'face', 'wear', 'mitt', 'shoe', 'hand', 'acc', 'fx'] as AvCat[]).forEach((c) => {
-          const L = items.filter((i) => i.cat === c && !i.lock && !i.hair);
-          x.eq[c] = Math.random() < 0.25 || !L.length ? null : pk(L).id;
-        });
-        const openBgs = bgs.filter((b) => !b.lock);
-        if (openBgs.length) x.bg = pk(openBgs).id;
-        x.eq.hair = Math.random() < 0.3 || !hairs.length ? null : pk(hairs).id;
-        x.hc = pk(HAIR_SW);
-      });
+      // 지금 스파크 잔액으로 바로 살 수 있는 조합만 (state/avatar randomLook)
+      setD((cur) => ({ ...randomLook(cur, { items, bgs, own, budget: sparks }), hc: pk(HAIR_SW) }));
       setGen((g) => g + 1);
     }
   };
@@ -171,12 +163,11 @@ export default function CustomizeScreen() {
   // 스파크가 모자랄 때: 경고 알림 + [모으는 방법] (스파크 시트)
   const warnShort = (msg: string) => showWarnToast(msg, { label: '모으는 방법', onPress: () => setEarn(true) });
 
-  const buy = useMutation({
-    mutationFn: () => purchaseAvatar(d, cost, reqId.current),
+  // 저장하기는 POST 하나 — 안 가진 것 중 살 수 있는 것만 스파크를 빼요 (api/avatar saveAvatar)
+  const keep = useSaveAvatar({
     onSuccess: (r) => {
-      reqId.current = newReqId();
       sfx('save');
-      showToast(`${r.bought.join(' · ')} 샀어요 · 남은 스파크 ${getMe().sparks.toLocaleString()}개`, seeAt(SEE.myRoom));
+      showToast(r.bought.length ? `${r.bought.join(' · ')} 샀어요 · 남은 스파크 ${r.sparks.toLocaleString()}개` : '저장했어요', seeAt(SEE.myRoom));
     },
     onError: (e) => {
       if (isApiError(e) && e.code === INSUFFICIENT_SPARKS) warnShort(e.message);
@@ -184,25 +175,18 @@ export default function CustomizeScreen() {
       else showWarnToast(apiErrorMessage(e));
     },
   });
-  const keep = useMutation({
-    mutationFn: () => saveAvatar(d),
-    onSuccess: () => {
-      sfx('save');
-      showToast('저장했어요', seeAt(SEE.myRoom));
-    },
-    onError: (e) => showWarnToast(apiErrorMessage(e)),
-  });
-  const busy = buy.isPending || keep.isPending;
+  const busy = keep.isPending || !ownReady;
 
-  // 새로 살 게 있으면 바로 사지 않고 한 번 물어요 (모자라면 묻지 않고 바로 알려요)
+  // 새로 살 게 있으면 바로 저장하지 않고 한 번 물어요 (모자라면 묻지 않고 바로 알려요)
+  // 잔액을 아직 못 받았으면 미리 막지 않고 서버 판정(409 insufficient_sparks)에 맡겨요
   const save = () => {
     if (busy) return;
     if (!cost) {
-      keep.mutate();
+      keep.mutate({ look: d, expectedCost: 0 });
       return;
     }
-    if (cost > me.sparks) {
-      warnShort(`스파크가 ${(cost - me.sparks).toLocaleString()}개 모자라요`);
+    if (sparks != null && cost > sparks) {
+      warnShort(`스파크가 ${(cost - sparks).toLocaleString()}개 모자라요`);
       return;
     }
     setAsk(true);
@@ -340,9 +324,9 @@ export default function CustomizeScreen() {
       <PageTop
         title="꾸미기"
         right={
-          <Pressable onPress={() => setEarn(true)} accessibilityRole="button" accessibilityLabel={`스파크 ${me.sparks}개 · 모으는 방법`} hitSlop={8} style={styles.spark}>
+          <Pressable onPress={() => setEarn(true)} accessibilityRole="button" accessibilityLabel={sparks == null ? '스파크 불러오는 중 · 모으는 방법' : `스파크 ${sparks}개 · 모으는 방법`} hitSlop={8} style={styles.spark}>
             <SparkIcon />
-            <PText style={styles.sparkT}>{me.sparks.toLocaleString()} 스파크</PText>
+            <PText style={styles.sparkT}>{sparks == null ? '–' : sparks.toLocaleString()} 스파크</PText>
           </Pressable>
         }
       />
@@ -423,13 +407,13 @@ export default function CustomizeScreen() {
       <ConfirmDialog
         open={ask}
         title={`${cost.toLocaleString()} 스파크로 살까요?`}
-        message={`${need.join(' · ')}\n사고 나면 ${(me.sparks - cost).toLocaleString()} 스파크가 남아요.`}
+        message={sparks == null ? need.join(' · ') : `${need.join(' · ')}\n사고 나면 ${(sparks - cost).toLocaleString()} 스파크가 남아요.`}
         confirmLabel="사고 저장하기"
         cancelLabel="취소"
         onCancel={() => setAsk(false)}
         onConfirm={() => {
           setAsk(false);
-          buy.mutate();
+          keep.mutate({ look: d, expectedCost: cost });
         }}
       />
       <ConfirmDialog

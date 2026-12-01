@@ -2,7 +2,7 @@ import { avFresh } from '@/data/my';
 import { getMyAvatar } from '@/state/avatar';
 import { getMe, updateMe } from '@/state/me';
 
-import { fromLook, INSUFFICIENT_SPARKS, purchaseAvatar, toLook } from '../avatar';
+import { fromLook, INSUFFICIENT_SPARKS, PRICE_CHANGED, saveAvatar, toLook } from '../avatar';
 
 jest.mock('../config', () => ({
   apiConfig: { env: 'dev', baseUrl: '', useMock: true, mockDelayMs: 0, timeoutMs: 15000 },
@@ -18,15 +18,28 @@ describe('꾸미기 API (가짜 서버)', () => {
   it('스파크가 모자라면 insufficient_sparks 로 거절하고 아무것도 빼지 않아요', async () => {
     updateMe({ sparks: 100 });
     const d = { ...avFresh(), eq: { ...avFresh().eq, hat: 'h-witch' } };
-    await expect(purchaseAvatar(d, 500, 'r1')).rejects.toMatchObject({ code: INSUFFICIENT_SPARKS, message: '스파크가 400개 모자라요' });
+    await expect(saveAvatar(d, 500)).rejects.toMatchObject({ code: INSUFFICIENT_SPARKS, message: '스파크가 400개 모자라요' });
     expect(getMe().sparks).toBe(100);
   });
 
   it('사면 스파크를 빼고 산 것 이름을 돌려주고 저장해요', async () => {
     updateMe({ sparks: 1250 });
     const d = { ...avFresh(), eq: { ...avFresh().eq, hat: 'h-witch' } };
-    await expect(purchaseAvatar(d, 500, 'r2')).resolves.toEqual({ spent: 500, bought: ['마녀 모자'] });
+    await expect(saveAvatar(d, 500)).resolves.toEqual({ spent: 500, bought: ['마녀 모자'], sparks: 750 });
     expect(getMe().sparks).toBe(750);
     expect(getMyAvatar().eq.hat).toBe('h-witch');
+  });
+
+  it('보여 준 합계보다 비싸면 price_changed 로 거절하고 아무것도 빼지 않아요', async () => {
+    updateMe({ sparks: 1250 });
+    const d = { ...avFresh(), eq: { ...avFresh().eq, hat: 'h-grad' } };
+    await expect(saveAvatar(d, 399)).rejects.toMatchObject({ code: PRICE_CHANGED });
+    expect(getMe().sparks).toBe(1250);
+  });
+
+  it('살 게 없으면 빼지 않고 저장해요', async () => {
+    updateMe({ sparks: 1250 });
+    await expect(saveAvatar({ ...avFresh(), say: '안녕' }, 0)).resolves.toEqual({ spent: 0, bought: [], sparks: 1250 });
+    expect(getMyAvatar().say).toBe('안녕');
   });
 });
