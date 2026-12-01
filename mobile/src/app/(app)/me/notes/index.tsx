@@ -6,6 +6,7 @@ import { StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 're
 import { apiErrorMessage } from '@/api/errors';
 import { useMyPage } from '@/api/use-my-page';
 import { useNoteWait, useProsNotes, type NoteRowView } from '@/api/use-pros-note';
+import { useProsNoteDrafts } from '@/api/use-pros-note-write';
 import { Pressable } from '@/components/ui/pressable';
 import { AccountPage, Box, Icon, Lift } from '@/components/account/parts';
 import { DiaryList } from '@/components/account/diary-list';
@@ -75,6 +76,7 @@ function NotesList() {
   // 팀 칩 = 내 스터디에서 듣는 수업 (마이 집계 study.teams · courseId 로 서버가 걸러요)
   const teams = useMyPage().data?.study?.teams ?? [];
   const wait = useNoteWait();
+  const drafts = useProsNoteDrafts().data ?? [];
   // 토스트 [보러가기] → /me/notes?tab=saved 로 오면 저장한 표현 탭부터
   const { tab: firstTab } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<string>(firstTab === 'saved' ? 'saved' : 'all');
@@ -118,6 +120,21 @@ function NotesList() {
   return (
     <AccountPage title="PRO'S NOTE" bodyStyle={styles.body} scrollRef={scroll}>
       <PText style={styles.intro}>수업이 끝나면 프로님이 그날 배운 표현 · 바로잡은 문장 · 질문을 정리해서 보내 줘요. 마음에 드는 건 저장해 두고 다시 봐요.</PText>
+      {/* 리더: 아직 안 보낸 내 노트 (프로토타입 '오늘 … 노트 쓰는 중') — 누르면 이어 쓰기 */}
+      {drafts.map((d) => (
+        <Box
+          key={d.id}
+          color={Colors.yellow}
+          style={styles.wait}
+          label={`${d.course.title} 노트 이어 쓰기`}
+          onPress={() => {
+            sfx('tap');
+            router.push({ pathname: '/me/notes/write/[sessionId]', params: { sessionId: d.sessionId } });
+          }}>
+          <PText style={styles.waitB}>{d.closed ? `${Number(d.course.date.slice(5, 7))}/${Number(d.course.date.slice(8))} ${d.course.title} 노트 · 아직 안 보냈어요` : `오늘 ${d.course.title} 노트 쓰는 중`}</PText>
+          <PText style={styles.waitS}>{`질문 ${d.questionCount}개 · 눌러서 ${d.closed ? '마저 보내기' : '이어 쓰기 · 끝나면 반에 보내기'}`}</PText>
+        </Box>
+      ))}
       {wait ? (
         <Box color={Colors.yellow} style={styles.wait}>
           <PText style={styles.waitB}>{`오늘 ${teamNameByNo(wait.team)} 노트 준비 중`}</PText>

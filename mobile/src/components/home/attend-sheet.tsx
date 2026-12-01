@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -27,7 +28,13 @@ import { Hard, SumRow, WideButton } from './parts';
 export type AttendSheetMode = SheetMode | 'done';
 
 /** 출석 완료 화면에 보일 것 */
-export type AttendDone = { name: string; week: number; points: number };
+export type AttendDone = {
+  name: string;
+  week: number;
+  points: number;
+  /** 리더로 출석했으면 이 회차 — 완료 화면에서 PRO'S NOTE 쓰기로 바로 가요 (리더 노트는 서버가 출석 때 만들어 둬요) */
+  noteSessionId?: string | null;
+};
 
 export function AttendSheet({
   mode,
@@ -261,7 +268,24 @@ function DoneView({ done, onClose }: { done: AttendDone | null; onClose: () => v
           번째 출석
         </PText>
       </View>
-      <WideButton label="좋아요, 다녀올게요" onPress={onClose} style={styles.doneBtn} />
+      {done?.noteSessionId ? (
+        <>
+          <PText style={styles.doneMsg} color={Colors.inkSub}>
+            {"리더로 출석했어요. 수업 중 나온 질문을 PRO'S NOTE 에 모아 반에 보내 주세요."}
+          </PText>
+          <WideButton
+            label="PRO'S NOTE 쓰기"
+            onPress={() => {
+              const sessionId = done.noteSessionId!;
+              onClose();
+              router.push({ pathname: '/me/notes/write/[sessionId]', params: { sessionId } });
+            }}
+            style={styles.doneBtn}
+          />
+        </>
+      ) : (
+        <WideButton label="좋아요, 다녀올게요" onPress={onClose} style={styles.doneBtn} />
+      )}
     </View>
   );
 }
