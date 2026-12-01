@@ -21,6 +21,7 @@ import { haptic, sfx } from '@/lib/feedback';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { talkAnswers, type TalkMsg, type TalkTimelineItem } from '@/lib/talk';
 import { fixedText, fixSentence, gradeTalk, patternsUsed, type FixPart } from '@/lib/words';
+import { editsOfParts, FixBox, onlyContractions, TryAnswer, WrongText } from '@/components/lesson/fix-text';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { useSavedExpressions } from '@/state/expressions';
 import { isJaText } from '@/lib/study-lang';
@@ -405,29 +406,28 @@ export function TalkScreen({
                     <PText style={styles.itQ} color={Colors.inkSub}>
                       {partner} · {m.q}
                     </PText>
+                    {/* 내 답: 틀린 낱말 분홍 밑줄 (2026-12-02 · 대화 중 피드백과 같은 색 약속) */}
                     <View style={styles.itA}>
-                      <PText style={styles.itAText}>
-                        <TalkText parts={m.parts} patterns={res} fix />
-                      </PText>
+                      <WrongText text={m.parts.map((p) => p.t).join('')} fixed={fixed ? text : undefined} light style={styles.itAText} />
                       <View style={styles.itMk}>
                         <MarkButton saved={savedList.some((x) => x.en === text)} onPress={() => saveExpressionToggle({ en: text, ko: fixed ? '내가 고친 문장' : '내가 한 말', fixed: fixed ? text : undefined, source })} />
                       </View>
                     </View>
-                    {m.up ? (
-                      // 이렇게 답해 봐요: 내 답을 다듬은 문장 (없으면 교재 모범 답) · 무엇이 나아졌는지 한 줄
-                      <View style={styles.model}>
-                        <View style={styles.modelH}>
-                          <PText style={styles.modelN} color={Colors.white}>
-                            이렇게 답해 봐요
-                          </PText>
-                          <MarkButton saved={savedList.some((x) => x.en === m.up?.text)} onPress={() => m.up && saveExpressionToggle({ en: m.up.text, ko: m.up.ko, source })} />
-                        </View>
-                        <View style={styles.modelB}>
-                          <PText style={styles.upT}>{m.up.text}</PText>
-                          <PText style={styles.upKo} color={Colors.inkSub}>
-                            {m.up.ko}
-                          </PText>
-                        </View>
+                    {/* 바른 문장: 민트 알약 + 고친 낱말 민트 + 고친 자리 */}
+                    {fixed ? (
+                      <View style={styles.itFix}>
+                        <FixBox said={m.parts.map((p) => p.t).join('')} fixed={text} edits={editsOfParts(m.parts)} />
+                      </View>
+                    ) : null}
+                    {m.up && !onlyContractions(text, m.up.text) ? (
+                      // 자연스럽게 말하기: 바른 문장보다 나아진 곳만 라일락 · 줄여 말하기만 다르면 안 보여요
+                      <View style={styles.itFix}>
+                        <TryAnswer
+                          text={m.up.text}
+                          from={text}
+                          note={m.up.ko}
+                          right={<MarkButton saved={savedList.some((x) => x.en === m.up?.text)} onPress={() => m.up && saveExpressionToggle({ en: m.up.text, ko: m.up.ko, source })} />}
+                        />
                       </View>
                     ) : null}
                   </View>
@@ -605,6 +605,7 @@ const styles = StyleSheet.create({
   itQ: { marginBottom: 4, fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
   itA: { paddingVertical: 9, paddingLeft: 12, paddingRight: 44, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, backgroundColor: Colors.white },
   itAText: { fontFamily: Font.body700, fontSize: 15, lineHeight: 23 },
+  itFix: { marginTop: 8 },
   itMk: { position: 'absolute', right: 8, top: 0, bottom: 0, justifyContent: 'center' },
   patsBox: { gap: 8 },
   chipOpen: { borderColor: Colors.purple, backgroundColor: Colors.purple },
@@ -612,7 +613,7 @@ const styles = StyleSheet.create({
   upK: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16 },
   upT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22, color: Colors.ink },
   upKo: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
-  // '이렇게 답해 봐요' 카드 — chal-view 모범 답과 같은 모양
+  // '자연스럽게 말하기' 카드 — chal-view 모범 답과 같은 모양
   model: { marginTop: 8, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: '4px 4px 0 #1E1A2B', overflow: 'hidden' },
   modelH: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, paddingLeft: 16, paddingRight: 10, backgroundColor: Colors.purple, borderBottomWidth: 2, borderBottomColor: Colors.ink },
   modelN: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
@@ -620,7 +621,7 @@ const styles = StyleSheet.create({
 });
 
 /**
- * 대화 끝 '이렇게 답해 봐요' (모든 레벨 같은 이름 · 지금은 규칙 기반 — 실제 앱은 AI 교정):
+ * 대화 끝 '자연스럽게 말하기' (모든 레벨 같은 이름 · 지금은 규칙 기반 — 실제 앱은 AI 교정):
  * - 영어가 아니거나(한글 · 장난 글자) 두 단어 이하면 → 교재 모범 답으로 '이렇게 말해 봐요'
  * - 고칠 데가 있으면 → 고친 문장을 더 자연스럽게
  * - 짧은 답(6단어 이하)이면 → 모범 답으로 '더 길게'

@@ -4,6 +4,7 @@
  */
 import type { Mission } from '@/data/situation-content';
 import { isJaText } from '@/lib/study-lang';
+import { REAL_WORDS } from '@/lib/words';
 
 const FT_FILLER = new Set(['haha', 'hahaha', 'hah', 'lol', 'lmao', 'hehe', 'ok', 'okay', 'yes', 'yeah', 'yep', 'no', 'nope', 'hmm', 'hm', 'um', 'uh', 'idk', 'sure', 'maybe', 'thanks', 'thank', 'wow', 'oh', 'cool', 'nice', 'good', 'fine']);
 
@@ -113,7 +114,9 @@ export function fixParts(text: string, dict: Set<string>): Piece[] {
     if (lc === 'have' && /^(he|she|it)$/.test(prev)) return setFix(p, 'has');
     if (lc === 'has' && /^(i|you|we|they)$/.test(prev)) return setFix(p, 'have');
     if (lc === 'a' && W[k + 1] && /^[aeiou]/i.test(core(W[k + 1])) && !/^(uni|use|one|eu)/i.test(core(W[k + 1]))) return setFix(p, 'an');
-    if (lc.length < 3 || dict.has(lc) || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
+    // 진짜 낱말(REAL_WORDS: oat · quiet …)은 오타로 고치지 않아요
+    const stemKnown = [/s$/, /es$/, /ed$/, /d$/, /ing$/, /ly$/].some((re) => re.test(lc) && dict.has(lc.replace(re, ''))) || dict.has(lc.replace(/ing$/, 'e')) || dict.has(lc.replace(/ies$/, 'y'));
+    if (lc.length < 3 || dict.has(lc) || REAL_WORDS.has(lc) || stemKnown || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
     const lim = lc.length > 6 ? 2 : 1;
     let best: string | null = null;
     let bd = 9;

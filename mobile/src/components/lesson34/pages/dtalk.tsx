@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 
-import { WrongText } from "@/components/lesson/fix-text";
+import { TryAnswer, WrongText } from "@/components/lesson/fix-text";
 import { BubbleSpeaker, TalkFeedback } from "@/components/lesson/chat";
 import { Waiting } from "@/components/lesson/talk-view";
 import { GrowInput } from "@/components/ui/grow-input";
@@ -37,9 +37,11 @@ import {
   FootRow,
   GoBtn,
   IMG,
+  MarkBtn,
   MicKey,
   ModeTabs,
   SkipBtn,
+  Spk,
   SUB,
   sayEn,
 } from "../ui";
@@ -121,7 +123,7 @@ function FbPart({ label, color, bar, items }: { label: string; color: string; ba
 }
 
 /**
- * 질문별 '이렇게 답해 봐요' (Lv.0~2 AI 대화 마무리와 같은 이름 · 실제 앱은 AI 가 질문마다 써요 · 여기는 규칙):
+ * 질문별 '자연스럽게 말하기' (Lv.0~2 AI 대화 마무리와 같은 이름 · 실제 앱은 AI 가 질문마다 써요 · 여기는 규칙):
  * 더 자연스럽게 다듬은 문장(고친 문장과 다를 때만) + 이 질문 키워드 중 안 쓴 것 하나의 예문.
  * 다듬을 곳도 안 쓴 키워드도 없으면 null (이미 좋은 답이에요)
  */
@@ -401,16 +403,22 @@ export function DailyTalk({
                 <PText style={st.mineK} color={SUB}>
                   내 답
                 </PText>
-                <PText style={st.mineT}>{x.raw}</PText>
+                {/* 틀린 낱말 분홍 밑줄 — 바로 아래 바른 문장의 초록과 짝 */}
+                <WrongText text={x.raw} fixed={x.fixed && x.fixed !== x.raw ? x.fixed : undefined} light style={st.mineT} />
               </View>
               {x.fixed && x.fixed !== x.raw ? <BetterBox r={{ kind: "better", better: x.fixed, why: x.why }} soundOff={api.soundOff} from={x.raw} /> : null}
               {x.model ? (
-                <ModelCard
-                  label="이렇게 답해 봐요"
-                  en={[x.model.text, x.model.kw?.[1]].filter(Boolean).join(" ")}
-                  ko={x.model.kw ? `‘${x.model.kw[0]}’ 넣어서 한 문장 더` : undefined}
-                  soundOff={api.soundOff}
-                  source={`${ctx.source} · AI 대화`}
+                // 자연스럽게 말하기: 라일락 알약 · 바른 문장보다 나아진 곳만 라일락 (2026-12-02)
+                <TryAnswer
+                  text={[x.model.text || x.fixed || x.raw, x.model.kw?.[1]].filter(Boolean).join(" ")}
+                  from={x.fixed || x.raw}
+                  note={x.model.kw ? `‘${x.model.kw[0]}’ 넣어서 한 문장 더` : undefined}
+                  right={
+                    <>
+                      <Spk text={[x.model.text || x.fixed || x.raw, x.model.kw?.[1]].filter(Boolean).join(" ")} soundOff={api.soundOff} />
+                      <MarkBtn en={[x.model.text || x.fixed || x.raw, x.model.kw?.[1]].filter(Boolean).join(" ")} ko={x.model.kw ? `‘${x.model.kw[0]}’ 넣은 답` : "자연스럽게 말하기"} source={`${ctx.source} · AI 대화`} />
+                    </>
+                  }
                 />
               ) : null}
             </PCard>

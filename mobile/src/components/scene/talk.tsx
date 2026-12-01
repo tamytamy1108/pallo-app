@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
+import { editsOfParts, FixBox, WrongText } from '@/components/lesson/fix-text';
 import { GrowInput } from '@/components/ui/grow-input';
 import { offerChallenge } from '@/lib/chal-offer';
 import { Pressable } from '@/components/ui/pressable';
@@ -398,24 +399,16 @@ function TalkEnd({ X, C, log, dict, used, scene }: { X: Flow; C: { lines: [strin
               <PText style={styles.itQ} color={SUB}>
                 {X.who} · {C.lines[m.k][0]}
               </PText>
+              {/* 내 답: 틀린 낱말 분홍 밑줄 (2026-12-02 · 대화 피드백과 같은 색 약속 · 쓴 낱말 노랑은 위 미션 알약으로만) */}
               <View style={styles.itA}>
-                <PText style={styles.itText}>
-                  {r.pieces.map((p, n) =>
-                    p.fix ? (
-                      <PText key={n} style={styles.itText}>
-                        <PText style={[styles.itText, styles.strike]}>{p.t}</PText> <PText style={[styles.itText, styles.ins]}>{p.fix}</PText>
-                      </PText>
-                    ) : p.mark ? (
-                      <PText key={n} style={[styles.itText, styles.mark]}>
-                        {p.t}
-                      </PText>
-                    ) : (
-                      p.t
-                    ),
-                  )}
-                </PText>
+                <WrongText text={m.en} fixed={r.fixed ? r.text : undefined} light style={styles.itText} />
                 <SaveMine original={m.en} text={r.text} fixed={r.fixed} source={`${scene.title} · AI 미션 대화`} />
               </View>
+              {r.fixed ? (
+                <View style={styles.itFix}>
+                  <FixBox said={m.en} fixed={r.text} edits={editsOfParts(r.pieces)} />
+                </View>
+              ) : null}
             </View>
           );
         })}
@@ -495,6 +488,7 @@ const styles = StyleSheet.create({
   itQ: { marginBottom: 4, fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
   itA: { paddingVertical: 9, paddingLeft: 12, paddingRight: 44, borderRadius: 14, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1', justifyContent: 'center' },
   itText: { fontFamily: Font.body700, fontSize: 15, lineHeight: 15 * 1.55 },
+  itFix: { marginTop: 8 },
   strike: { color: '#C2416B', textDecorationLine: 'line-through' },
   ins: { fontFamily: Font.body900, color: '#2E8B57', backgroundColor: '#E3F5EA' },
   mark: { backgroundColor: Colors.yellow },

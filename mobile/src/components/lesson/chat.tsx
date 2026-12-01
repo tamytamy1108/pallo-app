@@ -136,8 +136,9 @@ function In({ fresh, style, children }: { fresh: boolean; style: object; childre
 }
 
 const styles = StyleSheet.create({
-  // 눈에 잘 들어오게 (2026-12-02): 크림 바탕 위 흰 칸 + 연보라 테두리 · 문장은 진한 잉크 · 이름은 진한 보라
-  fb: { alignSelf: 'flex-end', maxWidth: '90%', gap: 8, paddingVertical: 10, paddingHorizontal: 13, borderRadius: 14, backgroundColor: Colors.white, borderWidth: 1.5, borderColor: '#D9CFF2' },
+  // 눈에 잘 들어오게 (2026-12-02): 연보라 테두리 · 문장은 진한 잉크
+  // 칸은 '내 답' 칸과 같은 베이지 바탕 + 베이지 테두리 (2026-12-02)
+  fb: { alignSelf: 'flex-end', maxWidth: '90%', gap: 8, paddingVertical: 10, paddingHorizontal: 13, borderRadius: 14, backgroundColor: '#FBF8F1', borderWidth: 1.5, borderColor: Colors.line },
   fbRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   fbGood: { flexShrink: 1, fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
   fbFix: { gap: 1 },
@@ -147,7 +148,7 @@ const styles = StyleSheet.create({
   fbSub: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
   fbNat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   // 바른 문장과 자연스럽게 말하기 사이 얇은 선
-  fbLine: { borderTopWidth: 1, borderTopColor: '#E6E0F5', paddingTop: 8 },
+  fbLine: { borderTopWidth: 1, borderTopColor: Colors.line, paddingTop: 8 },
   flex1: { flex: 1, minWidth: 0 },
   fbBetter: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.ink },
   msg: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, maxWidth: '90%' },

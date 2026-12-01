@@ -307,8 +307,8 @@ const styles = StyleSheet.create({
   gK: { fontSize: 14, lineHeight: 20, fontFamily: Font.body900 },
   gEn: { fontSize: 12.5, lineHeight: 18, fontFamily: Font.body700 },
   card: { gap: 10 },
-  // 눈에 잘 들어오게 (2026-12-02): 흰 바탕 + 연보라 테두리 · 문장 진한 잉크 · 고친 낱말 초록 형광펜
-  better: { gap: 6, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 14, borderRadius: 18, borderWidth: 2, borderColor: '#D9CFF2', backgroundColor: Colors.white },
+  // 대화 중 피드백 칸과 같게 (2026-12-02): 베이지 바탕 + 베이지 테두리 · 문장 진한 잉크 · 고친 낱말 민트 형광펜
+  better: { gap: 6, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 14, borderRadius: 18, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1' },
   betterH: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 },
   betterK: { flex: 1, fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18 },
   betterT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22.5 },

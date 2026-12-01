@@ -16,6 +16,7 @@ import { CardHead, EndMsg, EndNote, FootRow, GoBtn, Msg, Spk, SUB } from '../ui'
 import { Appear } from '@/components/ui/appear';
 
 import { VoiceField } from '../voice-field';
+import { WrongText } from '@/components/lesson/fix-text';
 
 /**
  * 표현마다 칸 하나 · 그 표현을 넣어 내 예문 만들기 (프로토타입 TKV.exprs · v503).
@@ -67,7 +68,8 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
                     <CardHead label="내 답">
                       <Spk text={r.mine} soundOff={rt.soundOff} label="내 답 듣기" />
                     </CardHead>
-                    <PText style={styles.mine}>{r.mine}</PText>
+                    {/* 틀린 낱말 분홍 밑줄 (아래 바른 문장 초록과 짝) */}
+                    <WrongText text={r.mine} fixed={aiFix(r.mine, []).changed ? aiFix(r.mine, []).text : undefined} light style={styles.mine} />
                   </View>
                   {!used ? <Note k="표현 넣기" color="#C2416B" bg="#FBE1E8" text={`‘${r.w}’가 들어가야 해요`} /> : null}
                   {/* AI가 고친 문장: 모든 레벨 같은 보라 칸 */}

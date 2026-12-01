@@ -4,7 +4,7 @@ import { fn, userEvent, within } from 'storybook/test';
 import { TalkView } from '@/components/lesson/talk-view';
 import { LV2_01 } from '@/data/lesson-lv2';
 
-import { D1, freshLesson, tap, wait } from './_support';
+import { freshLesson, tap, wait } from './_support';
 
 const send = async (root: HTMLElement, text: string) => {
   await userEvent.type(await within(root).findByLabelText('내 대답'), text);
@@ -12,6 +12,8 @@ const send = async (root: HTMLElement, text: string) => {
   await wait(1200);
 };
 const ACT = LV2_01.act;
+/** 이 화면은 Lv.2 상황 역할극 대화 (Lv.2 1과 교재 대화 · 없으면 빈 대화) */
+const A1 = ACT ?? { who: 'Lily', lines: [], replies: [] };
 
 /**
  * AI 프리토킹 — 상대와 3번 주고받아요. 위: 진행 칸 · 오늘 패턴 칩(쓰면 노랑 + 체크). 아래: 말하기 · 쓰기 + 전구(예시 2개).
@@ -20,7 +22,8 @@ const ACT = LV2_01.act;
 const meta = {
   title: 'Lesson/TalkView',
   component: TalkView,
-  args: { D: D1, C: D1.talk, title: 'AI 프리토킹', source: 'Lv.1 1과 · AI 프리토킹', onFinish: fn(), onLeave: fn() },
+  // 화면과 같은 모양으로 넘겨요 (lesson/[step].tsx: patterns · C = 교재 대화 who · lines · replies)
+  args: { patterns: LV2_01.patterns, C: { who: A1.who, lines: A1.lines, replies: A1.replies }, title: LV2_01.actTitle ?? '상황 역할극', source: 'Lv.2 1과 · 상황 역할극', onFinish: fn(), onLeave: fn() },
   beforeEach: freshLesson(),
 } satisfies Meta<typeof TalkView>;
 
@@ -52,7 +55,7 @@ export const Done: Story = {
 };
 /** Lv.2 상황 역할극 (교재 상황 대사 · 추천 답) */
 export const Lv2Roleplay: Story = ACT
-  ? { args: { D: LV2_01, C: { who: ACT.who, lines: ACT.lines, replies: ACT.replies }, title: LV2_01.actTitle } }
+  ? { args: { patterns: LV2_01.patterns, C: { who: ACT.who, lines: ACT.lines, replies: ACT.replies }, title: LV2_01.actTitle } }
   : {};
 /** 소리 끄기 */
 export const SoundOff: Story = { beforeEach: freshLesson({ noListen: true, noSpeak: true }) };
