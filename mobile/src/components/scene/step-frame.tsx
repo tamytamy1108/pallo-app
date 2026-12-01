@@ -42,7 +42,7 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
     clearPos(key);
     if (first) awardPoints(`step:${key}`, 'step', step.xp);
     const allDone = SCENE_STEPS.every((s) => isDone(sceneStepKey(sceneId, s.id)));
-    const stamp = allDone ? markDone(sceneKey(sceneId)) : false; // 장면 완료! 지도에 도장이 찍혔어요
+    const stamp = allDone ? markDone(sceneKey(sceneId)) : false; // 장면 완료! 지도에 도장 (축하 화면에는 한 줄 없이 제목만)
     // 장면을 다 끝낸 순간 팔로워에게 '퀘스트 성공' (state/quest-share)
     if (stamp) shareQuest({ key: sceneKey(sceneId), title: sceneQuestTitle(sceneId), href: `/scene/${sceneId}` });
     const nextStep = SCENE_STEPS.find((s) => !isDone(sceneStepKey(sceneId, s.id)));
@@ -62,7 +62,6 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
         title: stamp ? '장면 연습 완료!' : `${step.t} 완료!`,
         // 장면 연습: 단계 완료는 보라 칸 · 다 끝내면 종이비행기 장면
         scene: true,
-        sub: stamp ? '지도에 도장이 찍혔어요' : undefined,
         nextPoints: nextStep?.xp,
         where: {
           groups: [{ label: '장면 연습', cells: SCENE_STEPS.map((s) => (s.id === stepId ? 'now' : isDone(sceneStepKey(sceneId, s.id)) ? 'done' : 'todo')) }],
