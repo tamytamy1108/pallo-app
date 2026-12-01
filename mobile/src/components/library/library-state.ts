@@ -8,13 +8,20 @@ import { isDone, sceneKey, stepKey, useDoneCount, type LastStep } from '@/state/
 import { STAGES, stepsOf, sceneId, sceneOpen, type Book, type Lesson, type SituationMap, type StudyLevel } from '@/data/library';
 
 /**
- * pick: 이번에 '교재 보기'로 고른 섬 번호 (pickAt = 고른 때). 앱을 다시 켜면 잊어요 → 최근 공부한 레벨 섬에서 시작.
+ * 장면 연습을 다 끝내고 '다음 장면하러 가볼까요?'를 눌렀어요: 그 상황 맵에서 팔로로가 끝낸 장면(from) → 다음 장면(to)으로 점프하고 다음 장면이 바로 열려요.
+ * at: 누른 때 (같은 장면을 다시 눌러도 다시 뛰게)
  */
-type LibState = { lang: number; sitMode: boolean; map: string | null; pick: number | null; pickAt: number; seen: Record<string, true> };
+export type LibHop = { map: string; from: number; to: number; at: number };
+
+/**
+ * pick: 이번에 '교재 보기'로 고른 섬 번호 (pickAt = 고른 때). 앱을 다시 켜면 잊어요 → 최근 공부한 레벨 섬에서 시작.
+ * hop: 상황 맵에서 다음 장면으로 점프할 차례 (저장하지 않아요)
+ */
+type LibState = { lang: number; sitMode: boolean; map: string | null; pick: number | null; pickAt: number; seen: Record<string, true>; hop: LibHop | null };
 
 /** 처음: 영어 · 스터디 맵 · 내 레벨 섬 */
 export const libStore = createStore<LibState>(
-  { lang: 0, sitMode: false, map: null, pick: null, pickAt: 0, seen: {} },
+  { lang: 0, sitMode: false, map: null, pick: null, pickAt: 0, seen: {}, hop: null },
   // 고른 섬(pick · 예전 이름 bi) · 스터디/상황 맵 · 고른 상황 맵은 저장하지 않아요 — 앱을 다시 켜면 스터디 맵 · 최근 공부한 레벨 섬부터
   {
     persist: {
@@ -27,6 +34,8 @@ export const libStore = createStore<LibState>(
 );
 export const setLib = (patch: Partial<LibState>) => libStore.set((s) => ({ ...s, ...patch }));
 /** 섬 고르기 (null = 다시 정해진 순서대로) */
+/** 다음 장면으로 점프하러 라이브러리 상황 맵으로 (그 맵을 골라 두고, 지도가 그려지면 뛰어요) */
+export const hopToScene = (map: string, from: number, to: number) => setLib({ sitMode: true, map, hop: { map, from, to, at: Date.now() } });
 export const pickIsland = (pick: number | null, patch: Partial<LibState> = {}) => setLib({ ...patch, pick, pickAt: Date.now() });
 
 /**

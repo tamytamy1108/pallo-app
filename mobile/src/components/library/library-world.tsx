@@ -55,7 +55,13 @@ const FADE = { duration: 200, easing: Easing.out(Easing.ease) };
  * 다른 지도를 만드는 그 순간에만 보이는 지도를 멈춰 둬요 (만드는 동안 JS 가 멈춰서 움직임이 끊겨 보여요).
  * 오른쪽 맵으로 가면 시계 방향, 왼쪽이면 반대로 돌며 들어와요.
  */
-export function LibraryWorld({ world, warm = [], onOpen, visible = true }: { world: LibWorld; warm?: LibWorld[]; onOpen: (no: number, lv?: QuizLevel) => void; visible?: boolean }) {
+type HopProps = {
+  /** 다음 장면 점프 (맨 위 지도에서만) — 장면 연습을 다 끝내고 '다음 장면하러 가볼까요?' */
+  hop?: { from: number; to: number; at: number } | null;
+  onHop?: (to: number) => void;
+};
+
+export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, onHop }: { world: LibWorld; warm?: LibWorld[]; onOpen: (no: number, lv?: QuizLevel) => void; visible?: boolean } & HopProps) {
   const key = keyOf(world);
   const [layers, setLayers] = useState<Layer[]>(() => [{ ...world, key }]);
   const [top, setTop] = useState(key);
@@ -193,6 +199,8 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true }: { wor
               dir={dir}
               visible={visible}
               onOpen={onOpen}
+              hop={role === 'top' ? hop : null}
+              onHop={onHop}
               onDrawn={onDrawn}
               onEnter={onEnter}
               onShown={onShown}
@@ -218,14 +226,14 @@ type LayerProps = {
   /** 돌며 들어오기 시작했어요 */
   onEnter: (key: string) => void;
   onShown: (key: string) => void;
-};
+} & HopProps;
 
 /**
  * 지도 한 장 (프로토타입 .m3-layer). 맨 위(top)로 들어올 때:
  * 그려져 있으면 바로 인트로를 다시 하며 서서히 떠요. 아직이면 그려지는 순간(SWAP_WAIT_MS 안) 돌며 뜨고, 늦으면 사진판부터 떠요.
  * 숨은 지도(idle)는 안 보이고 그리기도 멈춰요. 움직임 줄이기면 돌기 · 서서히 없이 바로 바꿔요.
  */
-function MapLayer({ layer, role, turn, live, dir, visible, onOpen, onDrawn, onEnter, onShown }: LayerProps) {
+function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, onDrawn, onEnter, onShown }: LayerProps) {
   const still = useReducedMotion();
   const ctl = useRef<WorldCtl | null>(null);
   const o = useSharedValue(role === 'top' && turn === 0 ? 1 : 0);
@@ -301,7 +309,7 @@ function MapLayer({ layer, role, turn, live, dir, visible, onOpen, onDrawn, onEn
   const style = useAnimatedStyle(() => ({ opacity: o.value }));
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { zIndex: role === 'top' ? 3 : role === 'under' ? 2 : 1 }, style]} pointerEvents={role === 'top' ? 'auto' : 'none'}>
-      <WorldView id={layer.id} sc={layer.sc} onOpen={onOpen} visible={visible} active={live} coverNow={coverNow} ctlRef={ctl} onDrawn={drawnHere} />
+      <WorldView id={layer.id} sc={layer.sc} onOpen={onOpen} visible={visible} active={live} coverNow={coverNow} ctlRef={ctl} onDrawn={drawnHere} hop={hop} onHop={onHop} />
     </Animated.View>
   );
 }

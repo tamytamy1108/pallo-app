@@ -11,7 +11,7 @@ import { flatMapOf, type FlatMap } from './flat-maps';
 import { SafeGLView } from './safe-gl-view';
 import { BOX, HERE_H, LabelBody } from './world-labels';
 import { mountWorld, type WorldSC } from './scenes';
-import type { FocusInfo, Host, LabelSpec, Stage } from './stage';
+import { INTRO_MS, type FocusInfo, type Host, type LabelSpec, type Stage } from './stage';
 import { WorldFlat } from './world-flat';
 import { WorldPhoto } from './world-photo';
 import { canTryWorld3D, devCapture, GL_START_TIMEOUT, liteWorld } from './world-support';
@@ -43,7 +43,16 @@ type Props = {
   /** 첫 장면을 그렸어요 (GL 판을 새로 붙여 다시 그렸을 때도) */
   onDrawn?: () => void;
   ctlRef?: { current: WorldCtl | null };
+  /** 다음 장면으로 점프할 차례 (장면 연습을 다 끝내고 '다음 장면하러 가볼까요?') — 지도가 그려지면 from → to 로 뛰고 onHop(to) */
+  hop?: { from: number; to: number; at: number } | null;
+  /** 점프가 끝났어요 → 그 장면을 열어요 */
+  onHop?: (to: number) => void;
 };
+
+/** 지도가 다 들어온 뒤 점프를 시작하기까지 (돌며 들어오는 인트로가 끝나고 한숨 쉬고) */
+const HOP_WAIT_MS = INTRO_MS + 250;
+/** 점프(웅크리기 · 포물선 · 착지 ≈ 1.6초)가 끝나고 장면을 열기까지 */
+const HOP_OPEN_MS = 1700;
 
 /**
  * 섬 지도 한 장. 3D(WebGL)를 그려 보고, 이 기기에서 안 되면 2D 지도(WorldFlat)로 바꿔요.
@@ -63,12 +72,28 @@ export function WorldView(props: Props) {
     if (ctlRef) ctlRef.current = { ready: () => true, replay: () => {} };
     drawnCb.current?.();
   }, [flat, ctlRef]);
-  if (flat) return <WorldFlat id={props.id} sc={props.sc} onOpen={props.onOpen} />;
+  if (flat) return <FlatWithHop {...props} />;
   return (
     <GLBoundary onFail={() => setFlat(true)}>
       <World3D {...props} onFail={() => setFlat(true)} />
     </GLBoundary>
   );
+}
+
+/** 2D 지도: 점프 없이 다음 장면을 바로 열어요 */
+function FlatWithHop({ id, sc, onOpen, hop, onHop }: Props) {
+  const done = useRef(0);
+  const hopCb = useRef(onHop);
+  useEffect(() => {
+    hopCb.current = onHop;
+  });
+  useEffect(() => {
+    if (!hop || done.current === hop.at) return;
+    done.current = hop.at;
+    const t = setTimeout(() => hopCb.current?.(hop.to), 300);
+    return () => clearTimeout(t);
+  }, [hop]);
+  return <WorldFlat id={id} sc={sc} onOpen={onOpen} />;
 }
 
 /** GL 화면이 그리다 터지면 (네이티브 GL 모듈이 없음 등) 앱 대신 지도만 2D 로 */
@@ -90,7 +115,7 @@ class GLBoundary extends Component<{ onFail: () => void; children: ReactNode }, 
  * 3D 섬 지도 (프로토타입 .m3-layer): GL 그림 + 이름표 · 내 캐릭터 · 확대 카드(.m3-zp).
  * 크기는 부모가 정해요. 화면을 떠나면(탭 이동 · 앱 내려감) 그리기를 멈춰요.
  */
-function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = false, onDrawn, ctlRef, onFail }: Props & { onFail: () => void }) {
+function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = false, onDrawn, ctlRef, onFail, hop, onHop }: Props & { onFail: () => void }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [lite] = useState(liteWorld);
   const fail = useRef(onFail);
@@ -124,8 +149,15 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
     return m && sc.length <= m.stops.length ? m : null;
   });
   const drawnCb = useRef(onDrawn);
+  const hopCb = useRef(onHop);
+  const hopNow = useRef(hop);
+  /** 마지막으로 뛴 점프 (같은 점프를 두 번 하지 않게) · 점프 타이머 (화면을 떠날 때만 지워요) */
+  const hopDone = useRef(0);
+  const hopTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
+    hopCb.current = onHop;
+    hopNow.current = hop;
     open.current = onOpen;
     fail.current = onFail;
     drawnCb.current = onDrawn;
@@ -287,6 +319,38 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
         stage.current?.release();
       },
     }),
+  );
+
+  // 다음 장면 점프: 이 화면이 보이고 · 지도가 그려졌으면 (인트로가 끝나고) 끝낸 장면 → 다음 장면으로 뛰고, 착지하면 그 장면을 열어요.
+  // 장면이 위에 열린 뒤에 카메라를 처음 자리로 돌려 둬요 (돌아오면 늘 보던 지도)
+  const hopAt = hop?.at ?? 0;
+  const hopReady = !!hop && drawn && focused && visible && active;
+  // hop 은 at 으로만 구분해요 (같은 점프인데 객체만 새것이면 다시 뛰지 않게) — 내용은 ref 로 읽어요
+  useEffect(() => {
+    const h = hopNow.current;
+    if (!h || !hopReady || hopDone.current === hopAt) return;
+    hopDone.current = hopAt;
+    const { from, to } = h;
+    hopTimers.current.push(
+      setTimeout(() => {
+        const jumped = stage.current?.hop(from, to) ?? false;
+        hopTimers.current.push(
+          setTimeout(
+            () => {
+              hopCb.current?.(to);
+              hopTimers.current.push(setTimeout(() => stage.current?.reset(), 600));
+            },
+            jumped ? HOP_OPEN_MS : 0,
+          ),
+        );
+      }, HOP_WAIT_MS),
+    );
+  }, [hopAt, hopReady]);
+  useEffect(
+    () => () => {
+      hopTimers.current.forEach(clearTimeout);
+    },
+    [],
   );
 
   return (

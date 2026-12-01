@@ -98,6 +98,8 @@ function pallo(sc, x, y, z, hgt = 1.45) { const s = new THREE.Object3D(); s.posi
 // 장면을 누르면 팔로가 그 정류장 옆으로 콩콩 뛰어가요 (거리만큼 여러 번 · 착지할 때 살짝 눌림 · 가는 방향으로 좌우 반전)
 function palloRun(S, H, TOP, opt = {}) { let run = null; if (opt.home) H.follow = opt.home;
   S.rider = H; const RIGHT = new THREE.Vector3(13, 0, -11).normalize(), RM = S.el.reduced;
+  // 다음 장면 점프(stage.hop) 전에: 끝낸 장면 옆에 바로 놓아요
+  S.place = (info) => { if (!H.s || !opt.land) return; const get = opt.land(info); if (!get) return; run = null; H.follow = get; H.s.position.copy(get()); };
   S.onFocus = (info) => { if (!H.s) return;
     if (opt.land) { const get = opt.land(info); if (!get) return; const p0 = H.s.position.clone(); if (H.follow) p0.y = H.follow().y; const p1 = get(), d = p0.distanceTo(p1);
       if (RM) { H.follow = get; H.s.position.copy(p1); return; }
