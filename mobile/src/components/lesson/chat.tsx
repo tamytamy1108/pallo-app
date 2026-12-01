@@ -49,8 +49,11 @@ export function BubbleSpeaker({ onPress }: { onPress: () => void }) {
  * 내 말 아래 피드백 (모든 레벨 AI 대화 같은 모양): 연보라 상자 하나에 칭찬(초록 한 줄) + 고치기(고친 문장 · 이유 · 더 좋은 말).
  * My Story 오타 제안과 같은 연보라 바탕이에요. 없는 줄은 빼요.
  */
-export function TalkFeedback({ praise, fixed, why, better, example }: { praise?: [string, string?]; fixed?: string; why?: string; better?: string; example?: { label: string; en: string } }) {
-  if (!praise && !fixed && !better && !example) return null;
+/**
+ * 내 말 아래 피드백 이름 (2026-12-02 정리): 틀린 곳 고침 = '바른 문장' · 더 자연스러운 말 = '자연스러운 표현' · tip = 코칭 한 줄(앞 이름 없이)
+ */
+export function TalkFeedback({ praise, fixed, why, better, tip, example }: { praise?: [string, string?]; fixed?: string; why?: string; better?: string; tip?: string; example?: { label: string; en: string } }) {
+  if (!praise && !fixed && !better && !tip && !example) return null;
   return (
     <In fresh style={styles.fb}>
       {praise ? (
@@ -65,7 +68,7 @@ export function TalkFeedback({ praise, fixed, why, better, example }: { praise?:
       {fixed ? (
         <View style={styles.fbFix}>
           <PText style={styles.fbK} color="#8478B5">
-            이렇게 고쳐요
+            바른 문장
           </PText>
           <PText style={styles.fbB}>{fixed}</PText>
           {why ? (
@@ -77,8 +80,13 @@ export function TalkFeedback({ praise, fixed, why, better, example }: { praise?:
       ) : null}
       {better ? (
         <PText style={styles.fbSub} color="#5B4BA8">
-          {'이렇게 말해 봐요 · '}
+          {'자연스러운 표현 · '}
           <PText style={styles.fbBetter}>{better}</PText>
+        </PText>
+      ) : null}
+      {tip ? (
+        <PText style={styles.fbSub} color="#5B4BA8">
+          {tip}
         </PText>
       ) : null}
       {/* 더 좋은 답변 예시 (쓸 표현을 넣은 문장) */}

@@ -414,11 +414,11 @@ export function TalkScreen({
                       </View>
                     </View>
                     {m.up ? (
-                      // 더 좋게 말하면: 내 답을 다듬은 문장 (없으면 교재 모범 답) · 무엇이 나아졌는지 한 줄
+                      // 이렇게 답해 봐요: 내 답을 다듬은 문장 (없으면 교재 모범 답) · 무엇이 나아졌는지 한 줄
                       <View style={styles.model}>
                         <View style={styles.modelH}>
                           <PText style={styles.modelN} color={Colors.white}>
-                            더 좋게 말하면
+                            이렇게 답해 봐요
                           </PText>
                           <MarkButton saved={savedList.some((x) => x.en === m.up?.text)} onPress={() => m.up && saveExpressionToggle({ en: m.up.text, ko: m.up.ko, source })} />
                         </View>
@@ -446,7 +446,7 @@ export function TalkScreen({
                   m.g === 'good' ? (
                     <TalkFeedback key={k} praise={[m.en || 'Great answer!', m.why]} />
                   ) : (
-                    <TalkFeedback key={k} better={[m.en, m.why].filter(Boolean).join(' · ')} />
+                    <TalkFeedback key={k} tip={[m.en, m.why].filter(Boolean).join(' · ')} />
                   )
                 ) : m.who === 1 ? (
                   <GuestMsg key={k} who={partner} en={m.en} ko={m.ko} soundOff={sound.soundOff} onSay={() => say(m.en, 0.95, partner)} fresh={k === log.length - 1} />
@@ -612,7 +612,7 @@ const styles = StyleSheet.create({
   upK: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16 },
   upT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22, color: Colors.ink },
   upKo: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
-  // '더 좋게 말하면' 카드 — chal-view 모범 답과 같은 모양
+  // '이렇게 답해 봐요' 카드 — chal-view 모범 답과 같은 모양
   model: { marginTop: 8, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: '4px 4px 0 #1E1A2B', overflow: 'hidden' },
   modelH: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, paddingLeft: 16, paddingRight: 10, backgroundColor: Colors.purple, borderBottomWidth: 2, borderBottomColor: Colors.ink },
   modelN: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
@@ -620,7 +620,7 @@ const styles = StyleSheet.create({
 });
 
 /**
- * 대화 끝 '더 좋게 말하면' (지금은 규칙 기반 — 실제 앱은 AI 교정):
+ * 대화 끝 '이렇게 답해 봐요' (모든 레벨 같은 이름 · 지금은 규칙 기반 — 실제 앱은 AI 교정):
  * - 영어가 아니거나(한글 · 장난 글자) 두 단어 이하면 → 교재 모범 답으로 '이렇게 말해 봐요'
  * - 고칠 데가 있으면 → 고친 문장을 더 자연스럽게
  * - 짧은 답(6단어 이하)이면 → 모범 답으로 '더 길게'

@@ -60,8 +60,8 @@ export function EventBanner({ list }: { list: EventItem[] }) {
             {list.map((e, k) => (
               <Pressable key={e.id} onPress={() => router.push(`/events/${e.id}`)} accessibilityRole="button" accessibilityLabel={`${k + 1} / ${n} ${e.title}`} style={{ width: w, height: 188 }}>
                 <Poster id={e.id} slide={posterSlides(e.id, false, e.posters, e.card)[0]} height={188} wordSize={26} wordStyle={styles.pw} />
-                {/* 노란 · 밝은 포스터 위에서도 노란 첫 줄(종류 · 지점 · D-day)이 읽히게, 첫 줄 높이부터 충분히 어둡게 */}
-                <LinearGradient colors={['rgba(20,17,30,0)', 'rgba(20,17,30,0.62)', 'rgba(20,17,30,0.86)']} locations={[0, 0.38, 1]} style={styles.ov} pointerEvents="none">
+                {/* 아래 글씨 자리만 연하게 어둡게 (포스터 색이 탁해지지 않게 · 2026-12-02 최대 86% → 55%) — 글씨는 그림자로 읽혀요 */}
+                <LinearGradient colors={['rgba(20,17,30,0)', 'rgba(20,17,30,0.35)', 'rgba(20,17,30,0.55)']} locations={[0, 0.45, 1]} style={styles.ov} pointerEvents="none">
                   <PText numberOfLines={1} style={styles.k}>
                     {e.kind} · {e.br || '전 지점'} · {dday(e)}
                   </PText>
@@ -94,10 +94,10 @@ export function EventBanner({ list }: { list: EventItem[] }) {
 const styles = StyleSheet.create({
   box: { height: 192, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, overflow: 'hidden', backgroundColor: Colors.ink },
   pw: { top: 34, bottom: undefined },
-  ov: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 40, paddingHorizontal: 16, paddingBottom: 14, gap: 2, zIndex: 3 },
-  k: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17, color: Colors.yellow },
-  b: { fontFamily: Font.body900, fontSize: 18, lineHeight: 26, color: '#fff' },
-  m: { fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: '#fff' },
+  ov: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 14, paddingHorizontal: 16, paddingBottom: 14, gap: 2, zIndex: 3 },
+  k: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17, color: Colors.yellow, textShadowColor: 'rgba(20,17,30,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
+  b: { fontFamily: Font.body900, fontSize: 18, lineHeight: 26, color: '#fff', textShadowColor: 'rgba(20,17,30,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
+  m: { fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: '#fff', textShadowColor: 'rgba(20,17,30,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
   em: { fontFamily: Font.body900, fontSize: 13, color: Colors.yellow },
   // 1 / n · 점: 밝은 포스터 위에서도 보이게 어두운 바탕을 깔아요
   cnt: { position: 'absolute', top: 10, right: 12, zIndex: 4, paddingHorizontal: 8, borderRadius: 10, overflow: 'hidden', backgroundColor: 'rgba(20,17,30,0.5)', fontFamily: Font.body900, fontSize: 12, lineHeight: 19, color: '#fff' },

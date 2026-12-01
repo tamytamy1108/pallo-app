@@ -120,14 +120,14 @@ function FbPart({ label, color, bar, items }: { label: string; color: string; ba
 }
 
 /**
- * 질문별 '이렇게 답해 봐요' (실제 앱은 AI 가 질문마다 모범 답을 써요 · 여기는 규칙):
- * 내 답을 교정 → 더 자연스럽게 다듬은 문장 + 이 질문 키워드 중 안 쓴 것 하나의 예문.
+ * 질문별 '이렇게 답해 봐요' (Lv.0~2 AI 대화 마무리와 같은 이름 · 실제 앱은 AI 가 질문마다 써요 · 여기는 규칙):
+ * 더 자연스럽게 다듬은 문장(고친 문장과 다를 때만) + 이 질문 키워드 중 안 쓴 것 하나의 예문.
  * 다듬을 곳도 안 쓴 키워드도 없으면 null (이미 좋은 답이에요)
  */
 function modelOf(q: Lv3Unit["daily"][number], mine: string, D: Lv3Unit) {
   const fixed = aiFix(mine, D.live).text;
-  const nat = naturalOf(fixed)?.text;
-  const text = nat ?? (fixed !== nrm(mine).trim() ? fixed : "");
+  // 고친 문장은 위 '바른 문장' 칸에 이미 있어요 — 여기는 더 자연스럽게 바뀐 게 있을 때만 (같은 문장 두 번 X · 2026-12-02)
+  const text = naturalOf(fixed)?.text ?? "";
   const said = nrm(mine);
   const miss = q.kw.map((k) => D.keywords[k]).find(([w]) => !keywordRe(w).test(said));
   const kw: [string, string] | null = miss ? [miss[0], miss[2]] : null;
