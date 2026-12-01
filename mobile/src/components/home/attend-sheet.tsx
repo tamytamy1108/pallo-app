@@ -271,14 +271,14 @@ function DoneView({ done, onClose }: { done: AttendDone | null; onClose: () => v
       {done?.noteSessionId ? (
         <>
           <PText style={styles.doneMsg} color={Colors.inkSub}>
-            {"리더로 출석했어요. 수업 중 나온 질문을 PRO'S NOTE 에 모아 반에 보내 주세요."}
+            {"프로로 출석했어요. 오늘 나온 질문이나 표현을 PRO'S NOTE 에 모아 멤버들에게 보내 주세요."}
           </PText>
           <WideButton
             label="PRO'S NOTE 쓰기"
             onPress={() => {
-              const sessionId = done.noteSessionId!;
               onClose();
-              router.push({ pathname: '/me/notes/write/[sessionId]', params: { sessionId } });
+              // 노트 쓰기는 한 화면(me/notes/write)으로 — 오늘 노트를 열어요 (2026-12-01 사용자 결정)
+              router.push('/me/notes/write');
             }}
             style={styles.doneBtn}
           />

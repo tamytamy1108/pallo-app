@@ -129,7 +129,8 @@ function NotesList() {
           label={`${d.course.title} 노트 이어 쓰기`}
           onPress={() => {
             sfx('tap');
-            router.push({ pathname: '/me/notes/write/[sessionId]', params: { sessionId: d.sessionId } });
+            // 노트 쓰기는 한 화면(me/notes/write)으로 — 같은 노트 id 로 열어요 (2026-12-01 사용자 결정)
+            router.push(`/me/notes/write?id=${encodeURIComponent(d.id)}`);
           }}>
           <PText style={styles.waitB}>{d.closed ? `${Number(d.course.date.slice(5, 7))}/${Number(d.course.date.slice(8))} ${d.course.title} 노트 · 아직 안 보냈어요` : `오늘 ${d.course.title} 노트 쓰는 중`}</PText>
           <PText style={styles.waitS}>{`질문 ${d.questionCount}개 · 눌러서 ${d.closed ? '마저 보내기' : '이어 쓰기 · 끝나면 반에 보내기'}`}</PText>

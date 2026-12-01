@@ -2,6 +2,7 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import type { TodayCourse } from '@/api/home';
 import { useBranchProgress } from '@/api/use-branch-progress';
 import { openTrial } from '@/components/common/trial-guide';
 import { TrialBookingSheet, trialDaysLeft, trialShortDate, trialStage, type TrialBooking } from '@/components/common/trial-booking';
@@ -28,11 +29,11 @@ const FIRST_LESSON = '/unit/1?lv=1' as Href;
  * 홈 오늘 스터디 자리 — 회원인지(state/access) · 비회원이 무엇을 기다리는지(api/use-branch-progress)에 따라 카드가 달라요 (09-onboarding '회원 · 비회원 권한').
  * 회원 · 연동 대기 · 연동 안 됨 → 출석 카드(SessionCard) / 다가오는 체험(서버 요약) → 체험 카드 / 둘러보는 비회원 → 둘러보기 카드.
  */
-export function HomeCard({ onOpen }: { onOpen: (mode: 'rsvp' | 'checkin') => void }) {
+export function HomeCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => void; onMove?: (course: TodayCourse) => void }) {
   const member = useMe(isMember);
   const { pending, rejected, trial } = useBranchProgress();
   // 연동 대기 · 확인 안 한 반려는 출석 카드 자리에 잠긴 카드 (session-card 가 같은 서버 요약으로 그려요)
-  if (member || pending || rejected) return <SessionCard onOpen={onOpen} />;
+  if (member || pending || rejected) return <SessionCard onOpen={onOpen} onMove={onMove} />;
   if (trial) return <TrialCard trial={trial} />;
   return <GuestCard />;
 }

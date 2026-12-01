@@ -125,7 +125,7 @@ export function todayCourse(courses: TodayCourse[]): TodayCourse | null {
 export function heroOf(c: TodayCourse | null, courses: TodayCourse[], d: Date): Hero {
   const started = !!c && secondOf(d) >= minuteOfTime(c.time) * 60;
   if (c?.checkedIn && started) return { kind: 'onair', badge: 'ON AIR · 스터디 중', live: 'on', started };
-  if (c?.checkedIn) return { kind: 'entered', badge: 'READY · 입장 완료', live: 'done', started };
+  if (c?.checkedIn) return { kind: 'entered', badge: 'READY · 출석 완료', live: 'done', started };
   if (courses.some(canCheckIn)) return { kind: 'action', badge: 'ACTION!', live: 'on', started };
   if (c?.preChecked) return { kind: 'rsvp', badge: 'READY · 참석 예정', live: 'idle', started };
   return { kind: 'ready', badge: 'READY', live: 'idle', started };
