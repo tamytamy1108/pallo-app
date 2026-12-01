@@ -151,6 +151,28 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     api.onFocus?.(info);
     host.onFocus?.(info);
   };
+  /** 정류장 번호(no)의 정보 (장면 · 섬) */
+  const infoOf = (no: number) => {
+    let found: FocusInfo | null = null;
+    sc.traverse((o) => {
+      const it = o.userData.info as FocusInfo | undefined;
+      if (!found && it && it.no === no) found = it;
+    });
+    return found as FocusInfo | null;
+  };
+  /**
+   * 다음 장면으로 점프 (장면 연습을 다 끝내고 '다음 장면하러 가볼까요?'): 팔로로를 끝낸 장면(from) 옆에 놓고 다음 장면(to)으로 포물선 점프 · 카메라가 따라가요.
+   * 아래 카드는 띄우지 않아요 (곧 그 장면이 열려요). 그 장면이 지도에 없으면 false
+   */
+  const hop = (from: number, to: number) => {
+    const a = infoOf(from);
+    const b = infoOf(to);
+    if (!b) return false;
+    if (a) api.place?.(a);
+    fly(b.at, 2.3);
+    api.onFocus?.(b);
+    return true;
+  };
   /** 화면 좌표(CSS px)를 눌렀을 때 */
   const tap = (x: number, y: number) => {
     ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, -(y / h) * 2 + 1), cam);
@@ -390,6 +412,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     label,
     ticks,
     focus,
+    hop,
     el: host,
     draw,
     cam,
@@ -403,6 +426,8 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     rebind,
     dispose,
     onFocus: null as ((info: FocusInfo) => void) | null,
+    /** 팔로로를 그 정류장 옆에 바로 놓아요 (palloRun 이 넣어요 · hop 이 써요) */
+    place: null as ((info: FocusInfo) => void) | null,
     /** 팔로 캐릭터 (palloRun 이 넣어요) */
     rider: null as Rider | null,
   };

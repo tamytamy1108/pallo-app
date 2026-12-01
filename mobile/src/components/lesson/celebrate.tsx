@@ -183,9 +183,11 @@ type CelebrateProps = {
   onNextUnit?: () => void;
   /** 제목 아래 한 줄 (예: '다음은 본학습 · 지난주 단어로 말하기') */
   sub?: string;
+  /** [이어서 하기] 대신 쓸 글자 (장면 연습 완료: '기내 주문하러 가볼까요?') */
+  nextLabel?: string;
 };
 
-export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: subProp }: CelebrateProps) {
+export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: subProp, nextLabel: nextLabelProp }: CelebrateProps) {
   const insets = useSafeAreaInsets();
   const tier = tierOf(result);
   const course = useMemo(() => {
@@ -230,7 +232,7 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
   // 버튼 규칙: 다음 단계가 있으면 집 + [이어서 하기], 과 · 회차를 다 끝냈으면 집 + [다음 과 보기]
   // 회차 완료는 늘 집 + [다음 과 보기] (다음 과로 가는 길을 안 줬으면 집으로)
   const unitEnd = session && !result.scene;
-  const nextLabel = onNext ? '이어서 하기' : onNextUnit || unitEnd ? '다음 과 보기' : '계속하기';
+  const nextLabel = onNext ? (nextLabelProp ?? '이어서 하기') : onNextUnit || unitEnd ? '다음 과 보기' : '계속하기';
   const go = onNext ?? onNextUnit ?? (unitEnd ? onHome : undefined);
   const nextBg = full && look.bg === Colors.yellow ? Colors.white : Colors.yellow;
 
@@ -295,7 +297,9 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
               accessibilityLabel={nextLabel}>
               {({ pressed }) => (
                 <View style={StyleSheet.flatten([styles.next, { backgroundColor: nextBg }, pressed && styles.down])}>
-                  <PText style={styles.nextText}>{nextLabel}</PText>
+                  <PText style={styles.nextText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    {nextLabel}
+                  </PText>
                   {onNext && result.nextPoints ? (
                     <View style={styles.nextPts}>
                       <PText style={styles.nextPtsText} color={Colors.yellow}>

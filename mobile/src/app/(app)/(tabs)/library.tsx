@@ -116,6 +116,12 @@ export default function LibraryScreen() {
     return { slot: 'study', id: MAP_PRESETS[ja ? 'island-study-ja' : 'island-study'].build, sc, order: -1 };
   })();
   const world = sitMap ? sitWorld(sitMap) : !st.sitMode ? studyWorld : null;
+  // 장면 연습을 다 끝내고 '다음 장면하러 가볼까요?': 이 상황 맵에서 팔로로가 다음 장면으로 뛰고, 착지하면 그 장면이 열려요
+  const hop = st.hop && sitMap?.id === st.hop.map ? st.hop : null;
+  const onHop = (no: number) => {
+    setLib({ hop: null });
+    onOpen(no);
+  };
   // 한 번에 갈 수 있는 지도를 미리 만들어 둬요 (바로 바뀌게) — 다음에 누를 것 같은 지도부터:
   // 스터디 맵에서는 상황 맵 탭을 누르면 뜰 맵 → 다른 상황 맵 · 상황 맵에서는 옆 상황 맵 → 스터디 맵 → 나머지
   const tabSit = sits.find((m) => m.id === st.map) ?? sits[0];
@@ -164,6 +170,24 @@ export default function LibraryScreen() {
     setJump(null);
   };
 
+  // 점프하러 오면 지도가 보이게 맨 위로 · 지도가 끝내 안 그려지면(GL 이 멈춤 등) 기다리지 않고 그 장면을 열어요
+  const hopAt = st.hop?.at;
+  const hopNow = useRef(st.hop);
+  useEffect(() => {
+    hopNow.current = st.hop;
+  });
+  useEffect(() => {
+    if (!hopAt) return;
+    scroll.current?.scrollTo({ y: 0, animated: false });
+    const t = setTimeout(() => {
+      const h = hopNow.current;
+      if (h?.at !== hopAt) return;
+      setLib({ hop: null });
+      router.push(`/scene/${sceneId(h.map, h.to)}` as Href);
+    }, HOP_GIVE_UP_MS);
+    return () => clearTimeout(t);
+  }, [hopAt]);
+
   const langLabel = LANGS[st.lang].ko;
   // 맵이 하나도 안 열린 언어는 메뉴에서 못 골라요 (교재 섬도 상황 맵도 없음). 목록을 아직 못 받았으면 막지 않아요
   const hasMap = (i: number) => langLaunched(i) && (!shelfQ.data || !mapsQ.data || !!shelfQ.data[i]?.length || allSits.some((m) => mapLang(m) === i));
@@ -195,7 +219,7 @@ export default function LibraryScreen() {
           <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
         ) : world ? (
           <View onLayout={(e) => setWorldBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
-            <LibraryWorld world={world} warm={warm} onOpen={onOpen} visible={worldSeen} />
+            <LibraryWorld world={world} warm={warm} onOpen={onOpen} visible={worldSeen} hop={hop} onHop={onHop} />
           </View>
         ) : (
           <Raised radius={26}>
@@ -228,6 +252,9 @@ export default function LibraryScreen() {
 
 /** '교재 보기'로 내려갈 레벨 · 누른 때 (같은 레벨을 다시 눌러도 다시 내려가게) */
 const jumpAt = (lv: number) => ({ lv, at: Date.now() });
+
+/** 다음 장면 점프: 지도가 이만큼 안에 안 그려지면 점프 없이 그 장면을 열어요 */
+const HOP_GIVE_UP_MS = 6000;
 
 /** '교재 보기'로 내려갈 때 그 과 줄 위에 남길 틈 */
 const JUMP_GAP = 16;

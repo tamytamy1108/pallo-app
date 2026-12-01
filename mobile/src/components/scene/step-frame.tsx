@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -11,7 +12,12 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
-import { SCENE_STEPS, sceneStepKey, type SceneStepId } from '@/data/situation';
+import { situationMapsQuery } from '@/api/queries';
+import { hopToScene } from '@/components/library/library-state';
+import { sceneOpen } from '@/data/library';
+import { findScene, SCENE_STEPS, sceneStepKey, type SceneStepId } from '@/data/situation';
+import { canUse, isFreeChapter } from '@/state/access';
+import { useMe } from '@/state/me';
 import { setNoListen, useLearnPrefs } from '@/state/learn-prefs';
 import { awardPoints, rewardMark, sparksSince } from '@/state/ledger';
 import { clearPos, DAILY_GOAL, getTodayDone, isDone, markDone, sceneKey } from '@/state/progress';
@@ -28,11 +34,26 @@ export const backToHub = (sceneId: string) => (router.canGoBack() ? router.back(
 export const sceneDoneLabel = (sceneId: string, stepId: SceneStepId) => (SCENE_STEPS.every((s) => s.id === stepId || isDone(sceneStepKey(sceneId, s.id))) ? '완료하기' : '다음');
 
 /**
+ * 다음 장면 버튼 글자: '기내 주문하러 가볼까요?' · '택시 타기 하러 가볼까요?' (…기 로 끝나면 띄어서) · 장소(…관 · …점)는 '도서관에 가볼까요?'
+ */
+export const nextSceneLabel = (title: string) => (/[관점]$/.test(title) ? `${title}에 가볼까요?` : /기$/.test(title) ? `${title} 하러 가볼까요?` : `${title}하러 가볼까요?`);
+
+/**
  * 단계 끝내기 (프로토타입 finishStep): 진도 기록 · 처음이면 포인트 · 다섯 단계를 다 끝내면 지도에 도장(sceneKey).
  * 축하 화면에서 '이어서 하기' = 다음 단계, 아니면 장면 화면으로.
  */
 export function useStepFinish(sceneId: string, stepId: SceneStepId) {
-  const [cel, setCel] = useState<{ result: CelebrateResult; next: SceneStepId | null } | null>(null);
+  const [cel, setCel] = useState<{ result: CelebrateResult; next: SceneStepId | null; nextScene: { map: string; from: number; to: number; title: string } | null } | null>(null);
+  const maps = useQuery(situationMapsQuery());
+  const allOpen = useMe((m) => canUse(m, 'allChapters'));
+  /** 이 맵의 바로 다음 장면 (열린 장면 · 비회원은 무료 챕터까지만) — 장면 연습을 다 끝내면 '다음 장면하러 가볼까요?' */
+  const nextSceneOf = () => {
+    const found = maps.data ? findScene(maps.data.maps, sceneId) : null;
+    if (!found) return null;
+    const nx = found.map.scenes.find((s) => s.no === found.scene.no + 1);
+    if (!nx || !sceneOpen(nx) || (!allOpen && !isFreeChapter(nx.no))) return null;
+    return { map: found.map.id, from: found.scene.no, to: nx.no, title: nx.title };
+  };
   const finish = (score?: { right: number; total: number }) => {
     stopSpeaking();
     const step = SCENE_STEPS.find((s) => s.id === stepId) ?? SCENE_STEPS[0];
@@ -70,8 +91,16 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
         },
       },
       next: nextStep?.id ?? null,
+      nextScene: stamp ? nextSceneOf() : null,
     });
   };
+  // 장면 연습을 다 끝냈고 다음 장면이 있으면: 집 + [다음 장면하러 가볼까요?] → 라이브러리 상황 맵에서 팔로로가 다음 장면으로 뛰고 그 장면이 열려요
+  const goNextScene = (n: { map: string; from: number; to: number }) => {
+    setCel(null);
+    hopToScene(n.map, n.from, n.to);
+    router.navigate('/library' as Href);
+  };
+  const ns = cel?.nextScene ?? null;
   const celebrate = cel ? (
     <Celebrate
       visible
@@ -80,7 +109,8 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
         setCel(null);
         backToHub(sceneId);
       }}
-      onNext={cel.next ? () => router.replace({ pathname: '/scene/[id]/[step]', params: { id: sceneId, step: cel.next ?? 'mis' } }) : undefined}
+      onNext={cel.next ? () => router.replace({ pathname: '/scene/[id]/[step]', params: { id: sceneId, step: cel.next ?? 'mis' } }) : ns ? () => goNextScene(ns) : undefined}
+      nextLabel={!cel.next && ns ? nextSceneLabel(ns.title) : undefined}
     />
   ) : null;
   return { finish, celebrate, finished: cel != null };
