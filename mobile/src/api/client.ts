@@ -65,3 +65,23 @@ export const http: HttpClient = createHttpClient({
   // 갱신까지 실패 = 로그인이 풀림. 로그인 화면으로 보내기 · 캐시 비우기는 다음 단계(로그인 상태 한 곳 관리)에서
   onAuthFailure: () => tokenStorage.clear(),
 });
+
+/** 옛 앱 네임스페이스 `/app/api/v1` — 토큰 · 계정은 v2 와 같아요(백엔드 ApiPathPrefixConfig). */
+export const APP_API_V1_PREFIX = '/app/api/v1';
+
+/**
+ * v2 에 아직 없는 길만 v1 로 불러요 (지금: 자리 이동 — 테이블 QR 조회 · PUT /study/sessions/{id}/check-in/seat).
+ * 프론트만 바꿔서 되게 하려고 둔 것(2026-12-01) — v2 에 같은 길이 생기면 그쪽으로 옮기고 지워요.
+ * 토큰 갱신은 v2 클라이언트로 해요 (같은 토큰).
+ */
+export const httpV1: HttpClient = createHttpClient({
+  baseUrl: `${apiConfig.baseUrl}${APP_API_V1_PREFIX}`,
+  fetch: fetchWithTimeout,
+  defaultHeaders: (): Record<string, string> => {
+    const tokens = tokenStorage.get();
+    return tokens ? { Authorization: `Bearer ${tokens.accessToken}` } : {};
+  },
+  hasAccessToken: () => tokenStorage.get() !== null,
+  refresh: () => refreshSession(http),
+  onAuthFailure: () => tokenStorage.clear(),
+});

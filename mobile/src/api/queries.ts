@@ -63,6 +63,11 @@ export const queryKeys = {
   /** 노트 목록 — 열람 뒤 'list' 아래를 통째로 다시 받아요 (NEW 표시) */
   prosNotesAll: ['me', 'pros-notes', 'list'] as const,
   prosNotes: (box: ProsNoteBox, courseId: string | null) => ['me', 'pros-notes', 'list', box, courseId ?? 'all'] as const,
+  /** 프로스 노트 쓰기 (프로) — 'pro-note' 아래를 통째로 다시 받아요 */
+  proNoteAll: ['pro-note'] as const,
+  proNoteDraft: ['pro-note', 'draft'] as const,
+  proNoteUnsent: ['pro-note', 'unsent'] as const,
+  proNoteWrite: (id: string) => ['pro-note', 'write', id] as const,
   branchGuides: ['me', 'branch-guides'] as const,
   trialApplications: ['me', 'trial-applications'] as const,
   onboardingInfo: ['onboarding'] as const,

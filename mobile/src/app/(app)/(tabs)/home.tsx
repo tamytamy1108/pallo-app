@@ -26,6 +26,8 @@ import { useUnreadCount } from '@/components/home/noti-state';
 import { NoticeStrip } from '@/components/home/notice-strip';
 import { QrScanner } from '@/components/home/qr-scanner';
 import { HomeCard } from '@/components/home/home-card';
+import { ProNoteHome } from '@/components/home/pro-note-home';
+import { SeatMove } from '@/components/home/seat-move';
 import { StudyMap } from '@/components/home/study-map';
 import { Logo } from '@/components/logo';
 import { Appear } from '@/components/ui/appear';
@@ -51,6 +53,8 @@ export default function HomeScreen() {
 
   // 3 /me — 로그인 상태(src/api/session.tsx)가 /me 를 받은 뒤에야 이 화면이 열리고, 받은 값은 state/me 에 들어 있어요
   const name = useMe((m) => m.name);
+  // 프로만: 안 보낸 노트 띠 · 노트 이어 쓰기 (서버 /me 의 pro)
+  const pro = useMe((m) => m.pro);
   const unread = useUnreadCount();
   const scroll = useRef<ScrollViewInstance>(null);
   // 탭을 다시 누르면 맨 위로 · 다른 탭에 다녀오면 보던 자리 그대로 (lib/tab-reselect)
@@ -72,6 +76,8 @@ export default function HomeScreen() {
   // 사전 출석 · 취소 · QR 출석 (api/use-today-courses — 성공하면 오늘 스터디를 다시 받아요)
   const rsvp = useToggleRsvp();
   const checkIn = useCheckIn();
+  // 출석한 뒤 '자리 이동' (출석 카드) — components/home/seat-move
+  const [moving, setMoving] = useState<TodayCourse | null>(null);
 
   // 출석 · 사전 출석은 회원만 (state/access — 카드가 이미 나눠 보여 주지만 한 번 더 막아요)
   // 출석체크: 지금 출석할 수 있는 내 수업이 하나면 바로 그 수업 QR, 둘 이상이면 QR 전에 수업을 고르는 시트
@@ -135,6 +141,12 @@ export default function HomeScreen() {
       { sessionId: course.sessionId, qr },
       {
         onSuccess: (r) => {
+          // 서버가 이 수업 · 날짜의 프로(리더)로 배정된 사람이면 LEADER + 노트 id 를 줘요 → 그 노트를 바로 열어요
+          if (r.role === 'LEADER' && r.prosNoteId) {
+            showToast('프로로 출석했어요 · 노트를 열었어요');
+            router.push(`/me/notes/write?id=${encodeURIComponent(r.prosNoteId)}`);
+            return;
+          }
           setDone({ name: courseName(course), week: r.weekCount, points: r.points, noteSessionId: r.role === 'LEADER' ? r.sessionId : null });
           setSheet('done');
         },
@@ -185,8 +197,14 @@ export default function HomeScreen() {
           <NoticeStrip />
         </Appear>
         <Appear kind="rise" delay={100}>
-          <HomeCard onOpen={openAttend} />
+          <HomeCard onOpen={openAttend} onMove={setMoving} />
         </Appear>
+        {/* 프로: 안 보낸 지난 수업 노트 · 오늘 노트 이어 쓰기 */}
+        {pro ? (
+          <Appear kind="rise" delay={110}>
+            <ProNoteHome />
+          </Appear>
+        ) : null}
         <Appear
           kind="rise"
           delay={140}
@@ -212,6 +230,7 @@ export default function HomeScreen() {
         onConfirm={confirm}
       />
       <InviteSheet at={invite} onClose={() => setInvite(null)} />
+      <SeatMove course={moving} onClose={() => setMoving(null)} />
       <QrScanner
         open={!!scan}
         summaryText={scan ? courseName(scan) : ''}

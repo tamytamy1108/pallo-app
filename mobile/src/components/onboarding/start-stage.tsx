@@ -55,8 +55,13 @@ const LAYOUTS = {
 
 export type StageKind = keyof typeof LAYOUTS;
 
-/** 한글 1칸 · 영문 · 숫자 0.62칸 (spec: 글자 수가 아니라 글자 폭으로 크기를 정해요) */
+/** 한글 1칸 · 영문 · 숫자 0.62칸 (spec: 글자 수가 아니라 글자 폭으로 크기를 정해요) — 한 줄 · 두 줄 나누기에 써요 */
 const unitsOf = (s: string) => [...s].reduce((w, ch) => w + (/[\u0000-ɏ]/.test(ch) ? 0.62 : 1), 0);
+/**
+ * 글자 크기를 정할 땐 영문을 넉넉히(0.8칸) 잡아요 — Noto Sans Black 의 m · w · M 은 0.62칸보다 훨씬 넓어서
+ * 'Tammy!' 가 칸을 넘어 'Tam…' 으로 잘렸어요 (웹은 adjustsFontSizeToFit 가 줄여 주지 않아요).
+ */
+const fitUnitsOf = (s: string) => [...s].reduce((w, ch) => w + (/[\u0000-ɏ]/.test(ch) ? (/[mwMW]/.test(ch) ? 0.95 : 0.78) : 1), 0);
 
 /**
  * 무대 위 닉네임 줄 나누기: 폭 4칸까지는 한 줄로 크게, 그보다 길면 5자씩 두 줄로 작게.
@@ -163,7 +168,7 @@ export function NameStage({
   // 닉네임 글자 크기: 시안 크기를 넘지 않고, 글씨 칸 폭에도 맞게 (한글 10자 · 영문 10자 모두 칸 안에)
   const display = name.trim() ? nameLines(name.trim()) : { lines: ['…'], big: true };
   const maxW = s(L.text.max);
-  const widest = Math.max(...display.lines.map(unitsOf));
+  const widest = Math.max(...display.lines.map(fitUnitsOf));
   const nameSize = Math.min(s(display.big ? L.text.big : L.text.small), (maxW / (widest + 0.15)) * 0.98);
   const helloSize = s(24);
 

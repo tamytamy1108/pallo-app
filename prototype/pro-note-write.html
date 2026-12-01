@@ -1,0 +1,406 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>프로스 노트 쓰기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Noto+Sans+KR:wght@500;600;700;800;900&display=swap">
+<style>
+:root{--cream:#FBF6EA;--ink:#1E1A2B;--sub:#5A5366;--line:#E3DCCB;--yellow:#FFE200;--purple:#493087;--lav:#E5DDF6;--fd:'Unbounded','Noto Sans KR',sans-serif;--fb:'Noto Sans KR',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#E7E0CF;font-family:var(--fb);color:var(--ink);padding:28px 26px 60px}
+h1{font-family:var(--fd);font-size:22px;margin:0 0 6px}
+.lead{font-size:14px;font-weight:700;color:var(--sub);margin:0 0 26px;line-height:1.6;max-width:1100px}
+h2{font-family:var(--fd);font-size:17px;font-weight:800;margin:40px 0 4px}
+h2 small{font-family:var(--fb);font-size:13px;font-weight:800;color:var(--sub);margin-left:8px}
+.row{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start;margin-top:16px}
+.col{width:340px;display:flex;flex-direction:column;gap:10px}
+.cap b{font-family:var(--fd);font-size:14px;font-weight:800}
+.cap ol{margin:6px 0 0;padding-left:18px;font-size:12.5px;font-weight:700;color:var(--sub);line-height:1.55}
+.cap li b{font-family:var(--fb);font-size:12.5px;font-weight:900;color:var(--ink)}
+.cap li.q{color:#A3243C}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fs{background:#fff;border:2px solid var(--ink);border-radius:16px;box-shadow:3px 3px 0 var(--ink);padding:10px 14px;font-size:13px;font-weight:900;line-height:1.4}
+.fs small{display:block;font-size:11.5px;font-weight:700;color:var(--sub)}
+.fs.y{background:var(--yellow)}
+.fa{font-weight:900;color:var(--sub)}
+/* 폰 */
+.ph{width:340px;height:720px;background:var(--cream);border:2px solid var(--ink);border-radius:36px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.sb{height:30px;flex:none}
+.tb{height:44px;flex:none;display:flex;align-items:center;padding:0 12px 0 4px;border-bottom:1.5px solid var(--line);gap:6px}
+.tb .bk{width:44px;height:44px;display:grid;place-items:center}
+.tb .t{font-size:15px;font-weight:900;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbtn{flex:none;height:34px;padding:0 14px;border-radius:17px;border:2px solid var(--ink);background:var(--yellow);font-size:13.5px;font-weight:900;display:flex;align-items:center;gap:4px;box-shadow:0 3px 0 var(--ink)}
+.tbtn.off{background:#EEE8DA;border-color:#B9B2A3;color:#B9B2A3;box-shadow:none}
+.bd{flex:1;overflow:hidden;padding:8px 16px 12px;display:flex;flex-direction:column;gap:10px}
+.dh{padding:4px 2px}
+.dh b{display:block;font-family:var(--fd);font-size:22px;line-height:28px;font-weight:800}
+.dh b span{font-family:var(--fb);font-weight:900}
+.dh small{display:block;font-size:13px;font-weight:700;color:var(--sub);line-height:19px}
+/* 질문 · 답 */
+.qa{display:flex;flex-direction:column;gap:8px}
+.q{align-self:flex-end;max-width:82%;display:flex;align-items:flex-end;gap:6px}
+.q .n{flex:none;font-family:var(--fd);font-size:11px;font-weight:800;color:var(--sub);margin-bottom:6px}
+.qb{background:var(--yellow);border:2px solid var(--ink);border-radius:16px 4px 16px 16px;padding:9px 13px;font-size:14px;font-weight:800;line-height:20px}
+.qb.edit{background:#fff;box-shadow:0 0 0 3px var(--lav)}
+.qb.wait{background:#FFF6C2;border-style:dashed}
+.a{display:flex;gap:8px;align-items:flex-start}
+.av{flex:none;width:28px;height:28px;border-radius:14px;border:2px solid var(--ink);background:var(--purple);display:grid;place-items:center}
+.ab{flex:1;min-width:0;background:#fff;border:2px solid var(--ink);border-radius:4px 16px 16px 16px;padding:10px 13px;font-size:13.5px;font-weight:600;line-height:21px}
+.ab .ex{margin-top:6px;padding:7px 11px;border-radius:12px;background:var(--cream);font-weight:700;font-size:13px;line-height:19px}
+.ab.think{color:var(--sub);font-weight:800;display:flex;align-items:center;gap:8px}
+.ab.queued{color:var(--sub);font-weight:800;border-style:dashed;border-color:#B9B2A3}
+.ab.edit{box-shadow:0 0 0 3px var(--lav)}
+.dots{display:inline-flex;gap:4px}.dots i{width:7px;height:7px;border-radius:4px;background:var(--purple);opacity:.35}.dots i:nth-child(2){opacity:.65}.dots i:nth-child(3){opacity:1}
+.acts{display:flex;gap:2px;margin-left:36px}
+.ib{width:34px;height:34px;border-radius:17px;display:grid;place-items:center}
+.ib.on{background:var(--lav)}
+.cursor{display:inline-block;width:2px;height:15px;background:var(--ink);vertical-align:-2px;margin-left:1px}
+/* 입력창 (라운지 채팅과 같은 모양) */
+.cmp{flex:none;border-top:1.5px solid var(--line);background:var(--cream);padding:10px 12px 24px;display:flex;flex-direction:column;gap:8px}
+.cmp .r{display:flex;gap:8px;align-items:flex-end}
+.inp{flex:1;min-height:46px;border:1.5px solid var(--line);border-radius:23px;background:#fff;padding:12px 16px;font-size:14px;font-weight:700;line-height:20px}
+.inp.ph0{color:#A9A193}
+.inp.foc{border-color:var(--ink)}
+.send{flex:none;width:46px;height:46px;border-radius:23px;border:2px solid var(--ink);background:var(--yellow);display:grid;place-items:center}
+.send.off{background:#EEE8DA;border-color:#B9B2A3}
+.split{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:8px 8px 8px 12px;font-size:13px;font-weight:800}
+.split span{flex:1}
+.mini{height:32px;padding:0 12px;border-radius:16px;border:2px solid var(--ink);font-size:12.5px;font-weight:900;display:grid;place-items:center;background:#fff}
+.mini.y{background:var(--yellow)}
+/* 빈 노트 */
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:0 10px}
+.empty .ch{width:74px;height:74px;border-radius:37px;border:2px solid var(--ink);background:var(--yellow);display:grid;place-items:center;box-shadow:3px 3px 0 var(--ink);margin-bottom:6px}
+.empty b{font-size:17px;font-weight:900}
+.empty p{margin:0;font-size:13px;font-weight:700;color:var(--sub);line-height:1.55}
+/* 시트 */
+.dim{position:absolute;inset:0;background:rgba(30,26,43,.45)}
+.sh{position:absolute;left:0;right:0;bottom:0;background:var(--cream);border:2px solid var(--ink);border-bottom:0;border-radius:28px 28px 0 0;display:flex;flex-direction:column}
+.grab{width:44px;height:5px;border-radius:3px;background:#CFC6B4;margin:12px auto 4px}
+.sc{padding:8px 18px 14px;display:flex;flex-direction:column;gap:12px}
+.sh h3{margin:0;font-size:18px;font-weight:900}
+.lb{font-size:13px;font-weight:900;color:var(--sub);margin-bottom:-6px}
+.ft{border-top:1.5px solid var(--line);padding:12px 18px 26px;display:flex;gap:10px}
+.btn{height:50px;border-radius:25px;border:2px solid var(--ink);font-size:15.5px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 var(--ink);background:var(--yellow);flex:1}
+.sum{background:#fff;border:2px solid var(--ink);border-radius:16px;padding:10px 14px;font-size:13.5px;font-weight:800;line-height:1.6}
+.warn{background:#F3EEFB;border-radius:12px;padding:8px 12px;font-size:12.5px;font-weight:800;color:var(--purple);line-height:1.45}
+.ppl{display:flex;flex-wrap:wrap;gap:6px}
+.pp{height:32px;padding:0 12px 0 4px;border-radius:16px;border:1.5px solid var(--line);background:#fff;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800}
+.pp i{width:24px;height:24px;border-radius:12px;border:1.5px solid var(--ink)}
+.in{min-height:48px;padding:12px 14px;border-radius:16px;border:2px solid var(--ink);background:#fff;font-size:14px;font-weight:600;line-height:1.5}
+.in.ph0{color:#A9A193;border-color:var(--line);border-width:1.5px}
+/* 토스트 */
+.toast{position:absolute;left:16px;right:16px;bottom:110px;display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 10px 8px 16px;border-radius:18px;background:var(--ink);color:#fff;font-size:14px;font-weight:800;box-shadow:4px 4px 0 var(--yellow);border:2px solid var(--ink)}
+.toast .ic{flex:none;width:24px;height:24px;border-radius:12px;background:var(--yellow);display:grid;place-items:center}
+.toast .tx{flex:1;line-height:1.4}
+.toast .go{flex:none;height:32px;padding:0 12px;border-radius:16px;background:var(--yellow);color:var(--ink);font-size:13px;font-weight:900;display:grid;place-items:center}
+.hl{outline:2px dashed #D0798E;outline-offset:2px;border-radius:8px}
+.save{display:inline-flex;align-items:center;gap:4px}
+.save .dot{width:7px;height:7px;border-radius:4px;background:#2E8B57;display:inline-block}
+/* 홈 */
+.home{padding:12px 16px;display:flex;flex-direction:column;gap:14px}
+.logo{font-family:var(--fd);font-size:24px;font-weight:800}
+.clap{border:2px solid var(--ink);border-radius:22px;overflow:hidden;box-shadow:4px 4px 0 var(--ink);background:#C97A8E}
+.stripe{height:34px;background:repeating-linear-gradient(135deg,var(--ink) 0 16px,#fff 16px 32px);border-bottom:2px solid var(--ink)}
+.cells{display:grid;grid-template-columns:1.2fr 1.2fr 1fr;background:var(--cream);border-bottom:2px solid var(--ink)}
+.cells div{padding:8px 10px;border-right:2px solid var(--ink)}.cells div:last-child{border:0}
+.cells small{display:block;font-size:10.5px;font-weight:900;color:var(--sub)}
+.cells b{font-family:var(--fd);font-size:20px;font-weight:800}
+.cells b.s{font-size:15px;line-height:28px}
+.cbody{padding:12px 14px 16px;display:flex;flex-direction:column;gap:10px}
+.cbody .rdy{font-family:var(--fd);font-size:12px;font-weight:800}
+.cbody .big{font-family:var(--fd);font-size:19px;font-weight:800;line-height:1.2}
+.pill{align-self:flex-start;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--ink);border-radius:26px;padding:6px 16px 6px 6px;box-shadow:3px 3px 0 var(--ink);font-size:15px;font-weight:900}
+.pill .ico{width:36px;height:36px;border-radius:18px;background:var(--purple);display:grid;place-items:center}
+.cmeta{font-size:12px;font-weight:800;opacity:.85}
+.ycard{background:var(--yellow);border:2px solid var(--ink);border-radius:22px;box-shadow:4px 4px 0 var(--ink);padding:12px 14px}
+.ycard b{display:block;font-size:15px;font-weight:900}.ycard span{font-size:12.5px;font-weight:800}
+.lock{background:linear-gradient(#5E4F8F,#2C2347);color:#fff}
+.lock .clock{text-align:center;font-family:var(--fd);font-size:58px;font-weight:600;margin-top:40px}
+.lock .day{text-align:center;font-size:14px;font-weight:700;opacity:.85}
+.push{margin:28px 12px 0;background:rgba(255,255,255,.88);color:var(--ink);border-radius:20px;padding:12px 14px;display:flex;gap:10px}
+.push .ap{flex:none;width:36px;height:36px;border-radius:9px;background:var(--yellow);border:1.5px solid var(--ink);display:grid;place-items:center;font-family:var(--fd);font-size:9px;font-weight:800}
+.push b{font-size:13.5px;font-weight:900;display:flex;justify-content:space-between}.push b small{font-weight:700;color:var(--sub);font-size:11.5px}
+.push p{margin:2px 0 0;font-size:13px;font-weight:600;line-height:1.4}
+.states{display:flex;flex-direction:column;gap:10px;width:340px}
+.st{background:#fff;border:2px solid var(--ink);border-radius:16px;padding:10px 14px}
+.st b{display:block;font-size:12px;font-weight:900;color:var(--sub);margin-bottom:2px}
+.st span{font-size:13px;font-weight:700;color:var(--sub)}
+table{border-collapse:collapse;background:#fff;border:2px solid var(--ink);border-radius:16px;overflow:hidden;font-size:13px}
+td,th{padding:10px 14px;border-bottom:1.5px solid var(--line);text-align:left;vertical-align:top;line-height:1.5}
+th{font-weight:900;white-space:nowrap;background:#F6F1E4}
+td{font-weight:700}
+tr:last-child td,tr:last-child th{border-bottom:0}
+.dec{background:#fff;border:2px solid var(--ink);border-radius:18px;padding:6px 22px 6px 40px;max-width:860px}
+.dec li{margin:10px 0;font-size:13.5px;font-weight:700;line-height:1.55}
+.dec li b{font-weight:900}
+.dec li span{display:block;color:var(--sub);font-size:12.5px}
+@media (max-width:420px){body{padding:20px 16px}.col,.ph,.states{width:100%}}
+/* 질문 카드 (회원 노트 카드와 같은 모양) */
+.secrow{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px;margin-bottom:-4px}
+.secrow b{font-size:15px;font-weight:900}
+.secrow span{font-size:12.5px;font-weight:900;color:var(--purple);display:inline-flex;align-items:center;gap:5px}
+.qc{background:#fff;border:2px solid var(--ink);border-radius:18px;box-shadow:3px 3px 0 var(--ink);padding:10px 8px 10px 11px;display:flex;flex-direction:column;gap:5px}
+.qc.new{box-shadow:4px 4px 0 var(--yellow),0 0 0 0 transparent;border-color:var(--ink)}
+.qh{display:flex;gap:10px;align-items:flex-start}
+.qno{flex:none;width:22px;height:22px;border-radius:11px;font-size:11.5px!important;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--fd);font-size:13px;font-weight:800}
+.qt{flex:1;min-width:0;font-size:14px;font-weight:900;line-height:19px;padding-top:1px}
+.qi{flex:none;display:flex;gap:2px;margin:-4px -4px 0 0}
+.qi .ib{width:30px;height:30px}.qi .ib svg{width:15px;height:15px}
+.ans{margin-left:30px;padding:6px 10px;border-radius:10px;background:var(--cream);font-size:12.5px;font-weight:600;line-height:18px}
+.ans .ex{display:block;margin-top:2px;font-weight:700}
+.ans.think{display:flex;align-items:center;gap:8px;color:var(--sub);font-weight:800}
+.spin{width:16px;height:16px;border-radius:8px;border:2.5px solid #D9CFF0;border-top-color:var(--purple)}
+.ai{font-size:10.5px;font-weight:900;color:var(--purple);margin-left:30px;margin-bottom:-2px;display:flex;align-items:center;gap:4px}
+.emptyq{border:2px dashed #B9B2A3;border-radius:22px;padding:22px 16px;text-align:center;font-size:13.5px;font-weight:700;color:var(--sub);line-height:1.55}
+.emptyq b{display:block;color:var(--ink);font-size:15px;font-weight:900;margin-bottom:4px}
+.rc{background:#fff;border:2px solid var(--ink);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.rc .h{display:flex;justify-content:space-between;align-items:baseline}
+.rc .h b{font-size:15px;font-weight:900}
+.rc .h span{font-size:12.5px;font-weight:900;color:var(--purple)}
+.rc p{margin:0;font-size:13px;font-weight:700;color:var(--sub);line-height:1.5}
+/* 아래: 노트 보내기 + 입력창 */
+.dock{flex:none;border-top:2px solid var(--ink);background:var(--cream);padding:10px 14px 22px;display:flex;flex-direction:column;gap:10px}
+.big{height:52px;border-radius:26px;border:2px solid var(--ink);background:var(--yellow);box-shadow:0 4px 0 var(--ink);font-size:16px;font-weight:900;display:grid;place-items:center}
+.big.off{background:#EEE8DA;border-color:#B9B2A3;color:#B9B2A3;box-shadow:none}
+.reg{flex:none;height:46px;padding:0 16px;border-radius:23px;border:2px solid var(--ink);background:var(--yellow);font-size:14.5px;font-weight:900;display:grid;place-items:center}
+.reg.off{background:#EEE8DA;border-color:#B9B2A3;color:#B9B2A3}
+/* 확인 창 (앱 dialog.tsx) */
+.dlgw{position:absolute;left:16px;right:16px;bottom:22px}
+.dlg{position:relative;background:#fff;border:2px solid var(--ink);border-radius:26px;box-shadow:0 6px 0 var(--ink);padding:0 18px 12px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.dlg img{width:104px;height:73px;object-fit:contain;margin-top:-52px}
+.dlg h4{margin:0;font-size:20px;font-weight:900;line-height:28px;text-align:center}
+.dlg .m{font-size:14px;font-weight:700;color:var(--sub);text-align:center;line-height:21px;margin-bottom:10px}
+.dlg .quote{align-self:stretch;background:var(--cream);border-radius:14px;padding:10px 14px;font-size:14.5px;font-weight:900;line-height:21px;text-align:left;margin-bottom:6px}
+.dlg .yes{align-self:stretch;height:60px;border-radius:30px;border:2px solid var(--ink);background:var(--yellow);font-size:17px;font-weight:900;display:grid;place-items:center}
+.dlg .no{height:44px;display:grid;place-items:center;font-size:15px;font-weight:800}
+</style></head><body>
+
+<h1>프로스 노트 쓰기 · 질문을 등록하면 AI가 답해요</h1>
+<p class="lead">녹화해 주신 화면의 흐름(질문 입력 → 등록할까요? → 카드가 붙고 AI가 답 → 여러 개 → 받는 사람 → 노트 보내기)을 그대로 따르고, 생김새는 지금 앱 것만 썼어요. 질문 카드 = 회원이 받는 노트 카드, 확인 창 = 앱 확인 창(dialog), 입력창 = 라운지 채팅. 분홍 점선 = 새로 생기거나 바뀌는 곳.</p>
+
+<div class="flow">
+  <div class="fs">테이블 QR<small>프로로 참여</small></div><span class="fa">→</span>
+  <div class="fs y">노트가 바로 열려요<small>질문 0개 · 아래 입력창</small></div><span class="fa">→</span>
+  <div class="fs">질문 입력 → 등록<small>이 질문을 등록할까요?</small></div><span class="fa">→</span>
+  <div class="fs">카드가 붙고 AI 답<small>여러 개 연달아</small></div><span class="fa">→</span>
+  <div class="fs">나가도 자동 저장<small>노트 이어 쓰기</small></div><span class="fa">→</span>
+  <div class="fs y">노트 보내기<small>테이블에 출석한 학생에게 알림</small></div>
+</div>
+
+<h2>1 · 노트가 열리는 길<small>세 군데에서 같은 노트가 열려요</small></h2>
+<div class="row" id="open"></div>
+
+<h2>2 · 질문 등록하기<small>입력 → 등록할까요? → 카드 → AI 답</small></h2>
+<div class="row" id="write"></div>
+
+<h2>3 · 고치기 · 지우기</h2>
+<div class="row" id="edit"></div>
+
+<h2>4 · 중간에 나가면 자동 저장<small>저장 버튼이 없어요</small></h2>
+<div class="row" id="save"></div>
+
+<h2>5 · 노트 보내기<small>보내기 전까지 회원 화면은 '오늘 준비 중'</small></h2>
+<div class="row" id="send"></div>
+
+<h2>정할 것</h2>
+<div class="row"><ol class="dec" id="dec"></ol></div>
+
+<script>
+const back=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E1A2B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>`;
+const ic=(d,c='#5A5366',s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const pen=ic('<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>');
+const xx=ic('<path d="M6 6l12 12M18 6L6 18"/>');
+const check=ic('<path d="M5 12l5 5 9-10"/>','#1E1A2B',14);
+const spark=ic('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>','#493087',13);
+const noteIc=ic('<path d="M4 20h4L19 9l-4-4L4 16v4z"/>','#fff');
+const people=ic('<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14c2.3.2 4 1.7 4.5 4.5"/>','#493087',18);
+
+const title=`11/30(월) PRO'S NOTE`;
+const phone=(body,dock='',over='',t=title)=>`<div class="ph"><div class="sb"></div><div class="tb"><div class="bk">${back}</div><div class="t">${t}</div></div><div class="bd">${body}</div>${dock}${over}</div>`;
+const saved=(t='저장됨 · 20:42')=>`<span class="save hl"><i class="dot"></i>${t}</span>`;
+const dh=(meta)=>`<div class="dh"><b>11<span>월</span> 30<span>일 월요일</span></b><small>${meta}</small></div>`;
+const head=(n,st=saved())=>dh(`영어 월수 8시 · 20:00~21:50 · ${st}`);
+const secrow=(n,ai)=>`<div class="secrow"><b>질문 ${n}개</b>${ai?`<span class="hl"><i class="spin" style="width:12px;height:12px;border-width:2px"></i>AI 답 쓰는 중 ${ai}개</span>`:''}</div>`;
+const card=(n,q,a,o={})=>`<div class="qc ${o.cls||''}"><div class="qh"><div class="qno">${n}</div><div class="qt">${q}</div><div class="qi ${o.ihl?'hl':''}">${a?`<div class="ib">${pen}</div>`:''}<div class="ib">${xx}</div></div></div>${
+  o.failed?`<div class="ans think hl" style="justify-content:space-between;color:#A3243C;background:#FBE1E8">AI가 답을 쓰지 못했어요<span class="mini y">다시 받기</span></div>`
+  :a?`<div class="ai ${o.edited?'hl':''}">${o.edited?pen.replace('width="18" height="18"','width="12" height="12"').replace('#5A5366','#493087')+'프로가 고친 답':spark+'AI 답'}</div><div class="ans">${a}</div>`
+  :`<div class="ans think"><i class="spin"></i>답을 쓰고 있어요…</div>`}</div>`;
+const ppl=['Mina','Jay','Dana','Hoon','Sora','Ken','Yuri'].map((n,i)=>`<div class="pp"><i style="background:${['#FFE200','#E5DDF6','#8FA6DC','#D0798E','#DDF3E2','#FFE200','#E3EAF8'][i]}"></i>${n}</div>`).join('');
+const rcv=(n=7,hl)=>`<div class="rc ${hl?'hl':''}"><div class="h"><b style="display:flex;align-items:center;gap:6px">${people}받는 사람</b><span>출석 ${n}명</span></div>${n?`<div class="ppl">${ppl}</div>`:'<p>아직 이 테이블에 출석한 학생이 없어요.</p>'}<p>보내면 이 테이블에 출석한 학생에게 알림이 가요.</p></div>`;
+const dock=(txt='',sendOn=false)=>`<div class="dock"><div class="big ${sendOn?'':'off'}">노트 보내기</div><div class="r" style="display:flex;gap:8px"><div class="inp ${txt?'foc':'ph0'}">${txt||'질문을 하나씩 적어요'}${txt?'<span class="cursor"></span>':''}</div><div class="reg ${txt?'':'off'}">등록</div></div></div>`;
+const toast=(tx,go='',bottom)=>`<div class="toast" ${bottom!=null?`style="bottom:${bottom}px"`:''}><div class="ic">${check}</div><div class="tx">${tx}</div>${go?`<div class="go">${go}</div>`:''}</div>`;
+const dlg=(h,quote,m,yes,no)=>`<div class="dim"></div><div class="dlgw hl" style="outline-offset:4px;border-radius:28px"><div class="dlg"><img src="assets/c-purple-standard-3d.png" alt=""><h4>${h}</h4>${quote?`<div class="quote">${quote}</div>`:''}${m?`<div class="m">${m}</div>`:''}<div class="yes">${yes}</div><div class="no">${no}</div></div></div>`;
+const col=(t,ph,lis)=>`<div class="col">${ph}<div class="cap"><b>${t}</b><ol>${lis.map(l=>l.startsWith('?')?`<li class="q">${l.slice(1)}</li>`:`<li>${l}</li>`).join('')}</ol></div></div>`;
+
+const A1=`네, 친한 사이에서 편하게 써요. 격식 있는 자리에선 It's been a while.<span class="ex">Long time no see! How have you been?</span>`;
+const A2=`내가 느끼는 감정은 -ed, 감정을 주는 쪽은 -ing예요.<span class="ex">I'm excited about the trip.</span>`;
+const Q1='Long time no see, 써도 돼요?', Q2="I'm exciting이랑 I'm excited 차이?", Q3='on the weekend, at the weekend 뭐가 맞아요?';
+const emptyList=secrow(0)+`<div class="emptyq hl"><b>오늘 나온 질문을 하나씩 등록해요</b>등록하면 AI가 질문마다 바로 답을 달아요.</div>`+rcv(0);
+
+/* ── 1 열리는 길 ── */
+const qrSheet=`<div class="dim"></div><div class="sh"><div class="grab"></div><div class="sc"><h3>어떻게 참여할까요?</h3>
+<div class="sum" style="border-color:var(--purple);background:#F3EEFB">● 프로로 참여<br><span style="font-weight:700;font-size:12.5px;color:var(--sub)">이 세션을 맡아요 · 프로스 노트가 바로 열려요</span></div>
+<div class="sum">○ 멤버로 참여<br><span style="font-weight:700;font-size:12.5px;color:var(--sub)">학생으로 들어가요 · 회원과 같은 출석 · 포인트</span></div></div>
+<div class="ft"><div class="btn">참여하기</div></div></div>`;
+const homeBody=`<div class="home"><div class="logo">PALLO!</div>
+<div class="clap"><div class="stripe"></div><div class="cells"><div><small>세션</small><b>20:00</b></div><div><small>입장 완료</small><b class="hl">19:52</b></div><div><small>DATE</small><b class="s">11.30</b></div></div>
+<div class="cbody"><div class="rdy">● IN SESSION</div><div class="big" style="all:unset;font-family:var(--fd);font-size:19px;font-weight:800">영어 월수 8시</div>
+<div class="pill hl"><div class="ico">${noteIc}</div>노트 이어 쓰기 →</div>
+<div class="cmeta hl">질문 3개 · 저장됨 20:42</div></div></div>
+<div class="ycard hl"><b>오늘 영어 월수 8시 노트 쓰는 중</b><span>질문 3개 · 저장됨 · 눌러서 이어 쓰기 · 끝나면 노트 보내기</span></div>
+</div>`;
+const lockPh=`<div class="ph lock"><div class="clock">22:20</div><div class="day">11월 30일 월요일</div>
+<div class="push hl"><div class="ap">PALLO</div><div style="flex:1"><b>PALLO <small>지금</small></b><p><b style="display:inline">아직 안 보낸 노트가 있어요</b><br>영어 월수 8시 · 질문 3개 · 눌러서 이어 쓰기</p></div></div></div>`;
+document.getElementById('open').innerHTML=
+ col('① QR 찍고 프로로 참여',`<div class="ph"><div class="sb"></div>${homeBody}${qrSheet}</div>`,[
+  '홈 출석 카드 <b>프로 출석 체크</b> → 테이블 QR → 이 시트 (지금 앱 그대로)',
+  '<b>참여하기</b>를 누르면 바로 ②로 넘어가요',
+  '멤버로 참여면 노트가 열리지 않아요'])+
+ col('② 오늘 노트가 바로 열려요',phone(head(0,saved('저장됨'))+emptyList,dock()),[
+  '위: 날짜 · 세션(팀 · 시간) · 저장 상태',
+  '<b>질문 0개</b> 아래 빈 칸 안내, 그 아래 <b>받는 사람</b> (출석 0명)',
+  '아래: <b>노트 보내기</b>(질문이 생기면 켜져요) + 입력창 · <b>등록</b>'])+
+ col('③ 닫았다가 다시 열기',`<div class="ph"><div class="sb"></div>${homeBody}</div>`,[
+  '홈 출석 카드 버튼이 <b>프로 출석 체크 → 노트 이어 쓰기</b>로 바뀌어요 (질문 수 · 저장 시각)',
+  '마이 PRO\'S NOTE 카드 노란 칸 <b>오늘 … 노트 쓰는 중</b>을 눌러도 열려요',
+  '보내고 나면 홈 버튼은 <b>보낸 노트 보기</b>'])+
+ col('④ 안 보냈으면 알림으로',lockPh,[
+  '세션이 끝나고 <b>30분</b> 지나도 안 보냈으면 푸시 1번 (알림함에도)',
+  '다음 날 오전 10시에 한 번 더, 그 뒤로는 안 와요',
+  '?서버에 이 알림이 없어요. 넣을지 정해요']);
+
+/* ── 2 등록 ── */
+const one=head(1)+secrow(1)+card(1,Q1,A1)+rcv(7);
+document.getElementById('write').innerHTML=
+ col('① 질문 적기',phone(head(0,saved('저장됨'))+emptyList,dock(Q1)),[
+  '입력창에 질문 하나를 적어요. 글자가 생기면 <b>등록</b>이 켜져요',
+  '키보드 return = 줄 바꿈 없이 등록과 같아요'])+
+ col('② 이 질문을 등록할까요?',phone(head(0,saved('저장됨'))+emptyList,dock(Q1),dlg('이 질문을 등록할까요?',Q1,'등록하면 AI가 바로 답을 달아요','등록','고칠게요')),[
+  '<b>등록</b>을 누를 때마다 앱 확인 창이 떠요 (녹화 화면의 [수정][등록] · 정함)',
+  '창 안에 적은 질문을 한 번 더 보여 줘요',
+  '<b>고칠게요</b> → 창이 닫히고 입력창에 그대로 남아요'])+
+ col('③ 카드가 붙고 AI가 답',phone(head(1)+secrow(1,1)+card(1,Q1,'',{cls:'new'})+rcv(7),dock('',true)),[
+  '질문 카드가 목록 맨 아래에 붙고 입력창은 비워져요',
+  '답 칸: 도는 표시 + <b>답을 쓰고 있어요…</b>',
+  '<b>질문 1개</b> 오른쪽에 <b>AI 답 쓰는 중 1개</b>',
+  '<b>노트 보내기</b>는 질문이 1개 이상이면 켜져요. 답을 쓰는 중이어도 누를 수 있어요 (5장 ①)'])+
+ col('④ 여러 개 연달아',phone(head(3)+secrow(3,1)+card(1,Q1,A1)+card(2,Q2,A2)+card(3,Q3,'')+rcv(7),dock("grab a bite 뜻?",true)),[
+  '답을 기다리지 않고 다음 질문을 계속 등록해요 (등록할 때마다 확인 창)',
+  '답이 달리면 카드 안 <b>AI 답</b> 칸이 채워지고 ✎ 가 생겨요',
+  '카드 = 회원이 받는 노트 카드와 같은 모양 (번호 · 제목 · 크림 칸)'])+
+ col('⑤ AI가 답을 못 썼을 때',phone(head(3)+secrow(3)+card(1,Q1,A1)+card(2,Q2,A2)+card(3,Q3,'',{failed:1})+rcv(7),dock('',true)),[
+  '프로님이 올린 질문에 AI가 답을 못 쓸 때가 있어요 (AI 서버 오류 · 시간 초과). 서버가 <b>알아서 한 번 더</b> 써 보고, 그래도 안 되면 이 카드',
+  '<b>다시 받기</b> → 다시 <b>답을 쓰고 있어요…</b>. ✎ 로 답을 직접 적어도 돼요',
+  '<b>노트 보내기</b>는 막지 않아요. 보낼 때 이 질문은 빼고 보낼지 물어요 (5장 ①)']);
+
+/* ── 3 고치기 · 지우기 ── */
+const sheetHead=(t)=>`<div class="dim"></div><div class="sh"><div class="grab"></div><div class="sc"><h3>${t}</h3>`;
+const ansEditSheet=sheetHead('1번 고치기')+`
+<div class="lb">질문</div><div class="in">Long time no see, 써도 돼요?</div>
+<div class="lb">답</div><div class="in hl" style="box-shadow:0 0 0 3px var(--lav);min-height:110px">네, 친한 사이에서 편하게 써요. 격식 있는 자리에선 It's been a while. 어른께는 안 쓰는 게 좋아요.<span class="cursor"></span><br><b>Long time no see! How have you been?</b></div>
+<div class="hint" style="text-align:left;margin-top:0">답만 고치면 AI는 다시 쓰지 않아요</div>
+</div><div class="ft"><div class="btn">고치기</div></div></div>`;
+const qEditSheet=sheetHead('1번 고치기')+`
+<div class="lb">질문</div><div class="in" style="box-shadow:0 0 0 3px var(--lav)">Long time no see, 어른께 써도 돼요?<span class="cursor"></span></div>
+<div class="lb">답</div><div class="in" style="color:#B9B2A3;border-color:var(--line);min-height:84px;text-decoration:line-through">네, 친한 사이에서 편하게 써요. 격식 있는 자리에선 It's been a while.</div>
+<div class="warn hl">질문을 고치면 AI가 답을 새로 써요</div>
+</div><div class="ft"><div class="btn">고치고 새 답 받기</div></div></div>`;
+const A1e=`네, 친한 사이에서 편하게 써요. 격식 있는 자리에선 It's been a while. 어른께는 안 쓰는 게 좋아요.<span class="ex">Long time no see! How have you been?</span>`;
+document.getElementById('edit').innerHTML=
+ col('① ✎ 답 고치기',phone(head(3)+secrow(3)+card(1,Q1,A1,{ihl:1})+card(2,Q2,A2),dock('',true),ansEditSheet),[
+  '답이 달린 카드의 <b>✎</b> → 시트에 <b>질문 · 답</b> 두 칸',
+  '<b>답</b> 칸을 고치면 그대로 저장돼요. AI를 다시 부르지 않아요',
+  '답을 쓰는 중인 카드엔 ✎ 가 없어요. 못 받은 카드는 ✎ 로 답을 직접 적을 수 있어요',
+  '?서버에 <b>답 고치기</b>가 없어서 새로 만들어야 해요'])+
+ col('② ✎ 질문 고치기',phone(head(3)+secrow(3)+card(1,Q1,A1)+card(2,Q2,A2),dock('',true),qEditSheet),[
+  '같은 시트에서 <b>질문</b>을 고치면, 지금 답은 흐려지고 안내가 나와요',
+  '버튼이 <b>고치고 새 답 받기</b>로 바뀌고, 누르면 그 카드가 <b>답을 쓰고 있어요…</b>',
+  '질문 · 답을 둘 다 고쳤으면 질문이 먼저 → 새 답이 와요 (고친 답은 버려요)',
+  '질문 고치기는 서버에 이미 있어요'])+
+ col('③ 고친 답',phone(head(3)+secrow(3)+card(1,Q1,A1e,{edited:1})+card(2,Q2,A2),dock('',true),toast('답을 고쳤어요','',150)),[
+  '고친 카드는 <b>AI 답</b> 대신 <b>프로가 고친 답</b> (프로 화면만)',
+  '회원이 받는 노트엔 고친 답이 그냥 답으로 나가요',
+  '?회원 화면에도 \'프로가 고친 답\'을 보여 줄지 정해요'])+
+ col('④ × 지우기',phone(head(3)+secrow(3)+card(1,Q1,A1)+card(2,Q2,A2,{ihl:1}),dock('',true),toast('질문을 지웠어요','되돌리기',150)).replace(card(2,Q2,A2,{ihl:1}),''),[
+  '<b>×</b> → 확인 창 없이 바로 지워지고 토스트 <b>되돌리기</b>',
+  '되돌리면 질문 · 답이 그대로 돌아와요. AI를 다시 부르지 않아요 (서버 수정)',
+  '지우면 번호는 다시 매겨요 (1 · 2 · 3 …)',
+  '답을 쓰는 중에 지워도 돼요 (그 답은 버려요)']);
+
+/* ── 4 자동 저장 ── */
+const states=`<div class="states">
+<div class="st"><b>위 줄 (평소)</b><span>영어 월수 8시 · 20:00~21:50 · </span>${saved()}</div>
+<div class="st"><b>저장하는 중 (1초쯤)</b><span>영어 월수 8시 · 20:00~21:50 · <span class="save"><i class="dot" style="background:#C25E00"></i>저장하는 중</span></span></div>
+<div class="st"><b>인터넷이 끊겼을 때</b><span>… · <span class="save" style="color:#A3243C"><i class="dot" style="background:#D23B3B"></i>폰에만 저장됨 · 연결되면 올려요</span></span><br><span style="font-size:12px">이때 등록한 질문은 카드로 붙고, 답 칸에 '연결되면 답을 받아요'</span></div>
+<div class="st"><b>뒤로 · 홈으로 나갈 때 (확인 창 없음)</b><div style="margin-top:6px">${toast('저장했어요 · 홈에서 이어 써요','',null).replace('class="toast"','class="toast" style="position:static"')}</div></div>
+</div>`;
+document.getElementById('save').innerHTML=
+ `<div class="col">${states}<div class="cap"><b>① 저장 표시는 위 줄 한 칸</b><ol><li>저장 버튼 · "저장할까요?" 창이 없어요</li><li>질문은 <b>등록</b>하는 순간 서버에 올라가요</li><li>입력창에 적다 만 글은 폰에 남아요</li></ol></div></div>`+
+ col('② 돌아오면 답이 다 달려 있어요',phone(head(3,saved('저장됨 · 21:05'))+secrow(3)+card(1,Q1,A1)+card(2,Q2,A2)+`<div class="hl" style="border-radius:24px">${card(3,Q3,'둘 다 맞아요. 미국은 on, 영국은 at을 더 많이 써요.')}</div>`,dock('make vs do 차이도',true),toast('나가 있는 동안 답 2개가 달렸어요','',150)),[
+  'AI 답은 서버에서 만들어서 <b>앱을 나가도 계속</b> 달려요',
+  '돌아오면 토스트로 몇 개가 새로 달렸는지 알려요',
+  '입력창에 <b>등록하지 않고 적던 글</b>도 그대로'])+
+ `<div class="col" style="width:420px"><table>
+<tr><th>무엇을</th><td>질문 · AI 답 · 순서 + 입력창에 적던 글</td></tr>
+<tr><th>언제</th><td>질문은 등록할 때 바로. 고치기 · 지우기도 바로. 적던 글은 글자마다 폰에</td></tr>
+<tr><th>AI 답</th><td>서버가 만들어요. 앱이 꺼져 있어도 답이 달리고, 열면 보여요</td></tr>
+<tr><th>다른 폰에서</th><td>서버에 올라간 것까지 보여요. 적던 글은 그 폰에만</td></tr>
+<tr><th>회원 화면</th><td>보내기 전엔 지금처럼 <b>오늘 준비 중</b>만</td></tr>
+<tr><th>안 보낸 채로</th><td>노트는 지워지지 않아요. 다음 날에도 질문을 더하고 AI 답을 받을 수 있어요</td></tr>
+</table></div>`;
+
+/* ── 5 보내기 ── */
+const A3='둘 다 맞아요. 미국은 on, 영국은 at을 더 많이 써요.';
+const listFull=head(3)+secrow(3,1)+card(1,Q1,A1)+card(2,Q2,A2)+card(3,Q3,'');
+const listFail=head(3)+secrow(3)+card(1,Q1,A1)+card(2,Q2,A2)+card(3,Q3,'',{failed:1});
+const pastHead=dh(`영어 월수 8시 · <span class="hl" style="color:#A3243C">어제 수업 · 아직 안 보냄</span>`);
+const pastDock=`<div class="dock"><div class="big">노트 보내기</div><div class="r" style="display:flex;gap:8px"><div class="inp foc">make vs do 차이도<span class="cursor"></span></div><div class="reg">등록</div></div></div>`;
+const sentHead=(st)=>`<div class="dh"><b>11<span>월</span> 30<span>일 월요일</span></b><small>영어 월수 8시 · <span class="hl">${st}</span></small></div>`;
+const sentBody=sentHead('보냄 21:58 · 0/7명 읽음')+card(1,Q1,A1,{ihl:1})+card(2,Q2,A2);
+const sentEdited=sentHead('보냄 21:58 · 고침 22:10 · 3/7명 읽음')+card(1,Q1,A1e,{edited:1})+card(2,Q2,A2);
+const sentDock=`<div class="dock"><div class="big hl" style="background:#fff">다시 보내기</div></div>`;
+const memberEdited=`<div class="dh"><b>11<span>월</span> 30<span>일 월요일</span></b><small>영어 월수 8시 · Julie 프로 · <span class="hl">22:10에 고쳤어요</span></small></div>`+card(1,Q1,A1e).replace(/<div class="qi[^"]*">.*?<\/div><\/div><\/div>/,'</div>')+card(2,Q2,A2).replace(/<div class="qi[^"]*">.*?<\/div><\/div><\/div>/,'</div>');
+document.getElementById('send').innerHTML=
+ col('① 노트 보내기 → 확인',phone(listFull,dock('',true),dlg('7명에게 노트를 보낼까요?','','3번 답을 쓰고 있어요 · 답이 달리면 바로 보내져요','보내기','아직이요')),[
+  '<b>노트 보내기</b> → 앱 확인 창. 받는 사람 수를 제목에',
+  '답을 쓰는 중인 질문이 있어도 보낼 수 있어요. 답이 다 달리는 순간 보내져요 (서버 수정)',
+  '받는 사람 = 이 테이블에 출석한 학생만 (결석한 학생은 안 받아요 · 정함)',
+  '보내면 학생마다 알림 <b>○○ 프로님이 PRO\'S NOTE를 보냈어요</b>'])+
+ col('② AI 답이 없는 질문이 있을 때',phone(listFail,dock('',true),dlg('7명에게 노트를 보낼까요?','','3번은 AI가 답을 쓰지 못했어요','3번은 빼고 보내기','다시 받아 볼게요')),[
+  '못 받은 질문이 있어도 막지 않고, <b>빼고 보낼지</b> 물어요',
+  '<b>다시 받아 볼게요</b> → 창이 닫히고 3번 카드에서 다시 받기 · ✎',
+  '빼고 보낸 질문은 프로 노트에만 남아요 (서버 수정)'])+
+ col('③ 출석한 학생이 없을 때',phone(head(2)+secrow(2)+card(1,Q1,A1)+card(2,Q2,A2)+rcv(0,true),dock('',false)),[
+  '출석 0명이면 <b>노트 보내기</b>가 꺼져 있어요 (앱에서만 막아요)',
+  '받는 사람 카드에 <b>아직 이 테이블에 출석한 학생이 없어요</b>',
+  '학생이 출석하면 받는 사람에 바로 더해지고 버튼이 켜져요'])+
+ col('④ 다음 날 열면 (안 보낸 노트)',phone(pastHead+secrow(3)+card(1,Q1,A1)+card(2,Q2,A2)+card(3,Q3,A3),pastDock),[
+  '수업 날이 지나도 <b>그대로 이어 써요</b>. 질문 더하기 · AI 답 · 고치기 · 지우기 모두 (서버 수정)',
+  '위 줄에 <b>어제 수업 · 아직 안 보냄</b>',
+  '노트 버리기는 오른쪽 위 메뉴에 (자주 쓰는 일이 아니라서)'])+
+ col('⑤ 보낸 뒤에도 고쳐요',phone(sentBody,sentDock,toast('7명에게 노트를 보냈어요','',110)),[
+  '보낸 뒤에도 카드의 <b>✎ 고치기 · × 지우기</b>가 그대로 있어요 (서버 수정)',
+  '입력창은 사라지고, 아래 버튼은 흰색 <b>다시 보내기</b>로 바뀌어요 (8장)',
+  '위 줄에 <b>보냄 21:58 · n/m명 읽음</b>',
+  '고치는 방법은 보내기 전과 같아요 (3장: 답 고치기 · 질문 고치기)'])+
+ col('⑥ 고친 뒤 (프로 화면)',phone(sentEdited,sentDock,toast('고쳤어요 · 7명 노트에 바로 반영돼요','',110)),[
+  '고치면 학생들 노트에 <b>바로 반영</b>돼요. 알림은 안 가요 (알리고 싶으면 <b>다시 보내기</b>)',
+  '위 줄에 <b>고침 22:10</b>이 더해져요',
+  '질문을 고쳐 AI가 새 답을 쓰는 동안, 학생 화면엔 <b>예전 답이 그대로</b> 보여요. 새 답이 달리면 바뀌어요',
+  '지운 질문은 학생 노트에서도 사라져요'])+
+ col('⑦ 학생이 보는 고친 노트',phone(memberEdited,''),[
+  '학생 노트 위 줄에 <b>22:10에 고쳤어요</b> 한 줄 (회원 노트 화면 그대로 + 이 한 줄)',
+  '이미 읽은 학생도 다시 열면 고친 내용이 보여요',
+  '?고친 답을 학생에게도 \'프로가 고친 답\'으로 표시할지 정해요'])+
+ col('⑧ 다시 보내기',phone(sentEdited,sentDock,dlg('다시 보낼까요?','','받는 사람 9명 · 처음 받는 2명 (Sora · Ken)<br>모두에게 알림이 다시 가요','9명에게 다시 보내기','아직이요')),[
+  '보낸 노트 아래 <b>다시 보내기</b> → 확인 창',
+  '받는 사람 = <b>지금</b> 이 테이블에 출석한 학생. 보낸 뒤에 출석한 학생도 받아요',
+  '이미 받은 학생에겐 알림 <b>○○ 프로님이 노트를 고쳐서 다시 보냈어요</b>, 처음 받는 학생에겐 보통 알림',
+  '횟수 · 시간 제한 없이 몇 번이든 돼요 (정함). 위 줄은 <b>보냄 21:58 · 다시 보냄 22:15</b>']);
+
+document.getElementById('dec').innerHTML=[
+ ['안 보낸 노트 알림','세션 뒤 30분 · 다음 날 10시 푸시를 보낼지. 보내려면 서버에 새 알림 종류가 필요해요 (PRD Q-C7).'],
+  ['한 세션에 프로가 둘','지금 서버는 프로마다 노트를 따로 써요. 그대로 둘지, 한 노트를 같이 쓸지(서버 수정).'],
+ ['회원 화면의 고친 답','프로가 고친 답을 회원에게도 \'프로가 고친 답\'으로 보여 줄지, 그냥 답으로 보여 줄지.'],
+].map(([b,s])=>`<li><b>${b}</b><span>${s}</span></li>`).join('')+
+`<li style="list-style:none;margin-left:-22px;border-top:1.5px solid var(--line);padding-top:10px"><b>정한 것 (2026-11-30)</b><span>· 프로가 AI 답을 직접 고쳐요<br>· 질문을 등록할 때마다 "이 질문을 등록할까요?" 확인 창 (앱만)<br>· 결석한 학생은 노트를 받지 않아요. 이 테이블에 출석한 학생만 (지금 서버 그대로)<br>· 보낸 뒤에도 고치고 지울 수 있어요. 학생 노트에 바로 반영 · 알림은 안 가요<br>· 보낸 노트를 다시 보낼 수 있어요. 그때 출석한 학생 모두에게 알림 · 횟수 · 시간 제한 없음<br>· 화면은 서버 규칙에 맞추지 않고, 필요하면 서버를 고쳐요</span></li>`+
+`<li style="list-style:none;margin-left:-22px;border-top:1.5px solid var(--line);padding-top:10px"><b>서버에서 바꿀 것</b><span>1. 답 고치기 API — AI를 부르지 않고 답 글만 바꿔요. '프로가 고친 답' 표시<br>2. 답을 쓰는 중에도 보내기 — 보내기를 예약해 두고, 답이 다 달리는 순간 보내요 (지금은 409)<br>3. 못 받은 질문은 빼고 보내기 — 보낼 때 실패한 질문을 빼는 옵션 (지금은 409). AI 실패 시 서버가 한 번 더 자동 재시도<br>4. 지운 질문 되돌리기 — 바로 지우지 않고 숨겼다가 되살리기 (AI 다시 안 부름)<br>5. 다음 날에도 이어 쓰기 — 지난 날짜 초안에도 질문 등록 · AI 답 허용 (지금은 409. 비용이 걱정이면 며칠까지로 제한)<br>6. 보낸 뒤 고치기 · 지우기 — 보낸 노트도 질문 · 답 고치기, 질문 지우기 허용 (지금은 409). 고친 시각(editedAt) 내려 주기<br>7. 다시 보내기 — 보낸 노트를 다시 보내요. 받는 사람은 그때 출석한 학생 (새로 출석한 학생 더함), 모두에게 알림. 지금은 두 번째 보내기가 409<br>8. 받는 사람 0명이면 보내기를 막을지 (앱에선 막아요)</span></li>`;
+</script>
+</body></html>

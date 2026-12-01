@@ -71,10 +71,13 @@ export const setSfxOn = (on: boolean) => soundStore.set({ on });
 // 기본값(false)이면 '톡'이 끝나고 0.1초 뒤 expo-audio 가 창구를 닫는데, 기기 음성 읽기(expo-speech)도 같은 창구를 써서
 // 읽던 문장이 중간에 끊겨요 (듣기 버튼: 두 번째부터 반만 읽힘). 다른 앱 소리와 섞는 모드라 열어 둬도 음악을 끊지 않아요.
 const players = new Map<SfxFile, AudioPlayer>();
+/** 파일마다 소리 크기 (없으면 1) — 열기구 '화르륵' 은 너무 커서 줄여요 (2026-12-01) */
+const VOLUME: Partial<Record<SfxFile, number>> = { burner: 0.35 };
 function player(file: SfxFile) {
   let p = players.get(file);
   if (!p) {
     p = createAudioPlayer(FILES[file], { keepAudioSessionActive: true });
+    p.volume = VOLUME[file] ?? 1;
     players.set(file, p);
   }
   return p;

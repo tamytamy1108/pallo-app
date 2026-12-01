@@ -68,7 +68,8 @@ const STAGE_LINES = ['Take the stage.', 'Your stage is ready.', 'The stage is yo
 const stageTurn = createStore(-1, { persist: { key: 'stage-line' } });
 
 /** 회원 · 연동 대기 · 연동 안 됨일 때 홈 출석 카드. 체험 · 둘러보기는 home-card 가 골라요 */
-export function SessionCard({ onOpen }: { onOpen: (mode: 'rsvp' | 'checkin') => void }) {
+/** onMove: 출석한 뒤 '자리 이동' (다른 테이블 QR) — 홈이 처리해요 */
+export function SessionCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => void; onMove?: (course: TodayCourse) => void }) {
   const member = useMe(isMember);
   const branch = useMe((m) => m.branch);
   // 비회원이 기다리는 것: 연동 대기 · 확인 안 한 반려 (서버 요약 GET /me/branch-summary)
@@ -77,7 +78,7 @@ export function SessionCard({ onOpen }: { onOpen: (mode: 'rsvp' | 'checkin') => 
   const moment = useLinkEvents((s) => s.homeMoment);
   return (
     <UnlockStage play={member && moment} branch={branch} front={<PendingCard />} onDone={finishHomeMoment}>
-      {member ? <StudyCard onOpen={onOpen} /> : pending ? <PendingCard branch={pending.branchName} /> : rejected ? <PendingCard rejected branch={rejected.branchName} branchCode={rejected.branchCode} /> : <StudyCard onOpen={onOpen} />}
+      {member ? <StudyCard onOpen={onOpen} onMove={onMove} /> : pending ? <PendingCard branch={pending.branchName} /> : rejected ? <PendingCard rejected branch={rejected.branchName} branchCode={rejected.branchCode} /> : <StudyCard onOpen={onOpen} onMove={onMove} />}
     </UnlockStage>
   );
 }
@@ -245,7 +246,7 @@ function PulseDot({ size, square }: { size: number; square?: boolean }) {
   );
 }
 
-function StudyCard({ onOpen }: { onOpen: (mode: 'rsvp' | 'checkin') => void }) {
+function StudyCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => void; onMove?: (course: TodayCourse) => void }) {
   const [stage, setStage] = useState(0);
   const heroRoom = useHeroRoom();
   useFocusEffect(
@@ -270,7 +271,7 @@ function StudyCard({ onOpen }: { onOpen: (mode: 'rsvp' | 'checkin') => void }) {
         <View style={styles.shadow} />
         <View style={styles.body}>
           <View style={styles.fields}>
-            <StudyField name={count.name} />
+            <StudyField name={count.name} onMove={onMove && course?.sessionId && course.checkedIn && course.status === 'OPEN' ? () => onMove(course) : undefined} />
             <Field label={count.label} value={count.value} big divider />
             <Field label="DATE" value={`${now.getMonth() + 1}.${pad(now.getDate())}`} divider flex={0.62} />
           </View>
@@ -292,7 +293,7 @@ function StudyCard({ onOpen }: { onOpen: (mode: 'rsvp' | 'checkin') => void }) {
 /** 상태마다 버튼 (프로토타입 #heroActions: .hero-btn · .go · [disabled] · .done · .hero-link) */
 function HeroActions({ hero, course, onOpen, onLayout }: { hero: Hero; course: TodayCourse | null; onOpen: (mode: 'rsvp' | 'checkin') => void; onLayout?: (e: LayoutChangeEvent) => void }) {
   if (hero.kind === 'onair' || hero.kind === 'entered') {
-    const label = hero.kind === 'onair' ? '입장 완료 · 무대 위' : '입장 완료!';
+    const label = hero.kind === 'onair' ? '출석 완료 · 무대 위' : '출석 완료!';
     return (
       <View style={styles.actions} onLayout={onLayout} accessible accessibilityLabel={label}>
         <View style={StyleSheet.flatten([styles.btn, styles.btnWhite])}>
@@ -525,8 +526,12 @@ export function HeroChar({ pose, room }: { pose: Pose; room?: number }) {
   );
 }
 
-/** 위 첫 칸: 오늘 스터디 이름 (영어 월수 8시) · 더보기 → 내 스터디(내 팀 전체) */
-function StudyField({ name }: { name: string }) {
+/**
+ * 위 첫 칸: 오늘 스터디 이름 (영어 월수 8시) · 더보기 → 내 스터디(내 팀 전체).
+ * onMove 가 있으면(출석한 수업이 열려 있어요) '더보기' 자리에 '자리 이동' (다른 테이블 QR) — 카드가 길어지지 않게.
+ * 그동안 내 스터디는 스터디 이름을 눌러 가요
+ */
+function StudyField({ name, onMove }: { name: string; onMove?: () => void }) {
   return (
     <View style={StyleSheet.flatten([styles.field, styles.studyField])}>
       <View style={styles.studyHead}>
@@ -536,21 +541,40 @@ function StudyField({ name }: { name: string }) {
         <Pressable
           onPress={() => {
             sfx('tap');
-            router.push('/me/study');
+            if (onMove) onMove();
+            else router.push('/me/study');
           }}
-          accessibilityRole="link"
-          accessibilityLabel="내 팀 더보기"
+          accessibilityRole={onMove ? 'button' : 'link'}
+          accessibilityLabel={onMove ? '자리 이동' : '내 팀 더보기'}
           hitSlop={10}>
           {({ pressed }) => (
-            <PText style={StyleSheet.flatten([styles.fieldLabel, pressed && styles.morePressed])} color={Colors.inkSub}>
-              더보기 ›
+            <PText style={StyleSheet.flatten([styles.fieldLabel, onMove && styles.moveLabel, pressed && styles.morePressed])} color={onMove ? Colors.ink : Colors.inkSub}>
+              {onMove ? '자리 이동 ›' : '더보기 ›'}
             </PText>
           )}
         </Pressable>
       </View>
-      <PText style={styles.studyName} numberOfLines={1}>
-        {name}
-      </PText>
+      {onMove ? (
+        // 수업 중엔 '더보기' 자리를 '자리 이동' 이 써요 → 스터디 이름을 누르면 내 스터디로
+        <Pressable
+          onPress={() => {
+            sfx('tap');
+            router.push('/me/study');
+          }}
+          accessibilityRole="link"
+          accessibilityLabel={`${name} · 내 팀 더보기`}
+          hitSlop={6}>
+          {({ pressed }) => (
+            <PText style={StyleSheet.flatten([styles.studyName, pressed && styles.morePressed])} numberOfLines={1}>
+              {name}
+            </PText>
+          )}
+        </Pressable>
+      ) : (
+        <PText style={styles.studyName} numberOfLines={1}>
+          {name}
+        </PText>
+      )}
     </View>
   );
 }
@@ -620,6 +644,7 @@ const styles = StyleSheet.create({
   btnWhite: { backgroundColor: Colors.white },
   btnFlat: { borderBottomWidth: 2.5 },
   link: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center', boxShadow: '2px 2px 0 #1E1A2B' },
+  moveLabel: { fontFamily: Font.body900 },
   linkPressed: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: '0 0 0 #1E1A2B' },
   linkText: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 18 },
   qr: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center' },
