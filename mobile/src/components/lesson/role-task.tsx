@@ -4,9 +4,9 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } 
 
 import { Pressable } from '@/components/ui/pressable';
 import { SpeakerIcon } from '@/components/lesson/icons';
-import { Avatar, NoSpeakToggle, pplColor } from '@/components/lesson/lesson-ui';
+import { Avatar, pplColor } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
-import { say, toggleNoSpeak } from '@/components/lesson/voice';
+import { say } from '@/components/lesson/voice';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -18,7 +18,7 @@ import { haptic, sfx } from '@/lib/feedback';
  * 고르면 내 대사마다 따라 말하기 문제가 다음에 끼워져요.
  */
 export function RoleTask({ task }: { task: Task }) {
-  const { insertAfter, next, noSpeak, soundOff } = useTask();
+  const { insertAfter, next, soundOff } = useTask();
   const choose = (me: string) => {
     sfx('tap');
     haptic('select');
@@ -26,7 +26,7 @@ export function RoleTask({ task }: { task: Task }) {
     next();
   };
   return (
-    <TaskLayout foot={<NoSpeakToggle on={noSpeak} onPress={toggleNoSpeak} />}>
+    <TaskLayout>
       <PText style={styles.msg} color="#C2416B">
         내 역할을 골라요
       </PText>

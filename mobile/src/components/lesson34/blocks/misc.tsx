@@ -25,7 +25,7 @@ import { ModelCard, TopPart } from '../parts';
 import { Passage } from '../passage';
 import { words as countWords, wordRe } from '../text';
 import type { BlindTask, ChooseTask, DuoTask, ExplainTask, ReadTask, ScoreTask } from '../types';
-import { CardHead, Check, FootRow, GoBtn, IMG, MicKey, Msg, NoSpeakToggle, PINK_INK, Rich, SkipBtn, Spk, SUB, sayEn } from '../ui';
+import { CardHead, Check, FootRow, GoBtn, IMG, MicKey, Msg, PINK_INK, Rich, SkipBtn, Spk, SUB, sayEn } from '../ui';
 
 /** '1차 주장 → 반박 20 · 15 · 10초 → …' 를 단계로 나눠요 (단계 이름 · 끝의 'N초' 시간) · 화살표가 없으면 null */
 function howSteps(title: string): { name: string; time?: string }[] | null {
@@ -350,7 +350,6 @@ export function BlindBlock({ task: t }: { task: BlindTask }) {
         {open ? null : <Msg text="어떤 일이 있었는지 · 생각이 어떻게 바뀌었는지 들어요 · 다 듣고 30초 요약" />}
       </Body>
       <Foot>
-        <NoSpeakToggle on={rt.noSpeak} onPress={rt.toggleNoSpeak} />
         <FootRow>
           {!open ? <SkipBtn label={playing ? '듣는 중' : plays ? '한 번 더 듣기' : '듣기 시작'} onPress={() => plays < max && !playing && play()} /> : null}
           <GoBtn

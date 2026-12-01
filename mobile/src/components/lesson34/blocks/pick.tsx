@@ -19,7 +19,7 @@ import { AnsCards, TopPart } from '../parts';
 import { Ring, useCountdown } from '../ring';
 import { pickOne, shuffle } from '../text';
 import type { PickTask, SayTask } from '../types';
-import { CardHead, FootRow, GoBtn, MarkBtn, Msg, NoSpeakToggle, Spk, SUB, sayEn } from '../ui';
+import { CardHead, FootRow, GoBtn, MarkBtn, Msg, Spk, SUB, sayEn } from '../ui';
 
 /** 처음 틀렸을 때 말풍선 (짧은 응원) — 띠에는 할 일 · 남은 기회를 적어요 */
 const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '조금만 더!', '앗, 아쉬워요!'];
@@ -248,8 +248,6 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
           </>
         ) : miss.length ? (
           <FeedbackBand kind="retry" en="Not quite!" ko="한 번 더 해 봐요" soundOff={soundOff} />
-        ) : from ? (
-          <NoSpeakToggle on={rt.noSpeak} onPress={rt.toggleNoSpeak} />
         ) : t.footMsg ? (
           <Msg text={t.footMsg} />
         ) : null}

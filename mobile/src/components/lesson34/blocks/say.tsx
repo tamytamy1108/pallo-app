@@ -21,7 +21,7 @@ import { AnsCards, BetterBox, ExtraView, FollowBubble, Marked, ModelCard, SplitV
 import { Ring, RING_PURPLE, useCountdown } from '../ring';
 import { aiFix, minSentOf, notEnglish, nrm, pickOne, sentN, splitAnswer, upgradeOf, words, type Split } from '../text';
 import type { SayExtra, SayTask } from '../types';
-import { CardHead, CmpBox, EndMsg, EndNote, FootRow, GoBtn, MicKey, ModeTabs, Msg, NoSpeakToggle, SkipBtn, Spk, SplitGuide, SUB, sayEn } from '../ui';
+import { CardHead, CmpBox, EndMsg, EndNote, FootRow, GoBtn, MicKey, ModeTabs, Msg, SkipBtn, Spk, SplitGuide, SUB, sayEn } from '../ui';
 import { PickBlock } from './pick';
 
 type Mode = 'voice' | 'write';
@@ -327,11 +327,6 @@ function SayInner({ task }: { task: SayTask }) {
     rememberMode(mode);
     reset({ mode, topic: st.topic, append: st.append, tries: st.tries, follow: st.follow, ...(st.append ? { ph: 'go' as const, goT: true } : {}) });
   };
-  const toggleNs = () => {
-    speech.stop();
-    cd.stop();
-    rt.toggleNoSpeak();
-  };
 
   const top = <TopPart head={t.head} ask={t.roulette && st.topic ? { en: st.topic.en, ko: st.topic.ko } : t.ask} card={t.card} soundOff={soundOff} />;
   // 쓰기일 땐 표현을 누르면 쓰기 칸 끝에 넣어 줘요
@@ -347,9 +342,6 @@ function SayInner({ task }: { task: SayTask }) {
       onPick={switchMode}
     />
   );
-  const ns = <NoSpeakToggle on={rt.noSpeak} onPress={toggleNs} />;
-  // 말하기 · 쓰기 탭이 있으면 '말하기가 어려워요'는 따로 두지 않아요 (프로토타입 v503 · AI 대화 화면과 같게)
-  const nsIfNoTabs = modes ? null : ns;
 
   // ---- 결과 ----
   if (st.ph === 'res' && st.res) return <SayResult t={t} st={st} res={st.res} top={top} sIn={sIn} onAgain={reset} />;
@@ -366,7 +358,6 @@ function SayInner({ task }: { task: SayTask }) {
           <Msg text="룰렛이 처음 보는 토픽을 골라요 · 15초 준비 → 1분 스피치" />
         </Body>
         <Foot>
-          {ns}
           <GoBtn label="룰렛 돌리기" onPress={spin} disabled={spinText !== '?'} />
         </Foot>
       </>
@@ -401,7 +392,6 @@ function SayInner({ task }: { task: SayTask }) {
           )}
         </Body>
         <Foot>
-          {nsIfNoTabs}
           {modes}
           {/* 쓰기 칸은 아래 조작 묶음 안, 답변 버튼 바로 위 (채팅처럼) — 답한 뒤엔 결과 화면 '내 답' 카드로 남아요 */}
           {/* 이어 쓰기 도우미: 1문장을 쓰고 아직 모자라면 다음 문장 시작 칩 — 누르면 그 말로 이어져요 (사용자 결정 2026-12-01) */}
@@ -456,7 +446,6 @@ function SayInner({ task }: { task: SayTask }) {
         {speech.problem && speech.problem !== 'unavailable' ? <Msg text={SPEECH_PROBLEM_TEXT[speech.problem]} /> : null}
       </Body>
       <Foot>
-        {nsIfNoTabs}
         {modes}
         {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 */}
         <GrowInput

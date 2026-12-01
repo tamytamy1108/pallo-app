@@ -20,7 +20,8 @@ const store = createStore<Prefs>(
         if (!saved || typeof saved !== 'object') return initial;
         const s = saved as Partial<Prefs>;
         const now = Date.now();
-        const noSpeakUntil = typeof s.noSpeakUntil === 'number' && s.noSpeakUntil > now ? s.noSpeakUntil : 0;
+        // '말하기가 어려워요' 스위치는 없앴어요 (2026-12-01 · 대신 고른 탭을 기억 · state/answer-mode) — 예전에 켜 둔 값이 남아 있어도 꺼진 채로 시작해요
+        const noSpeakUntil = 0;
         const noListenUntil = typeof s.noListenUntil === 'number' && s.noListenUntil > now ? s.noListenUntil : 0;
         return { noSpeak: noSpeakUntil > 0, noListen: noListenUntil > 0, noSpeakUntil, noListenUntil };
       },
