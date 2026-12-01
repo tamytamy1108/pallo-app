@@ -183,7 +183,7 @@ export function BeforeAfter({ ctx, D, api }: P) {
               <Spk text={qs[i].en} soundOff={api.soundOff} />
             </View>
             <PText style={st.qb}>{qs[i].en}</PText>
-            {before[i] ? <CmpBox label="BEFORE · 예습 때" text={before[i] ?? ''} /> : null}
+            {before[i] ? <CmpBox label="BEFORE · 대화 때" text={before[i] ?? ''} /> : null}
             {out ? (
               <View style={st.mine} accessibilityLabel={`Q${i + 1} 내 답`}>
                 <FeedbackChip kind="mine" />
@@ -209,7 +209,7 @@ export function BeforeAfter({ ctx, D, api }: P) {
             />
             {view.filled.map((i) => (
               <View key={i} style={st.cmpOne}>
-                <CmpBox label="BEFORE" text={before[i] || '(예습 답변 없음)'} />
+                <CmpBox label="BEFORE" text={before[i] || '(대화 답변 없음)'} />
                 <CmpBox label="AFTER" text={out.a[i]} after />
                 <BetterBox r={better[i]} soundOff={api.soundOff} from={out.a[i]} />
               </View>
