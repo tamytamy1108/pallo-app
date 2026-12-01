@@ -431,8 +431,9 @@ const styles = StyleSheet.create({
   emptyB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   emptyS: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19, color: Colors.inkSub, textAlign: 'center' },
   lb: { marginBottom: -6, fontFamily: Font.body900, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
-  in: { minHeight: 48, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, fontFamily: Font.body600, fontSize: 14, lineHeight: 21, color: Colors.ink, textAlignVertical: 'top' },
-  inTall: { minHeight: 110 },
+  // 한 줄에서 시작해 늘어나는 칸 · 긴 칸 — 앱 전체 입력칸과 같은 높이 · 둥글기 (46 · 14 / 110 · 18)
+  in: { minHeight: 46, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, fontFamily: Font.body600, fontSize: 14, lineHeight: 21, color: Colors.ink, textAlignVertical: 'top' },
+  inTall: { minHeight: 110, borderRadius: 18 },
   inOff: { borderColor: Colors.line, backgroundColor: Colors.cream },
   hint: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
 });

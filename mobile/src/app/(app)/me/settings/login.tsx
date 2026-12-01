@@ -101,5 +101,6 @@ const styles = StyleSheet.create({
   act: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
   more: { fontFamily: Font.body900, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
   lb: { marginBottom: 6, fontFamily: Font.body900, fontSize: 13, lineHeight: 19 },
-  input: { minHeight: 52, paddingHorizontal: 16, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, fontFamily: Font.body600, fontSize: 15, color: Colors.ink },
+  // 한 줄 입력칸은 앱 전체 같아요 (ui/field TextField: 46 · 잉크 2 · 둥글기 14 · 14px)
+  input: { height: 46, paddingHorizontal: 14, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, fontFamily: Font.body700, fontSize: 14, color: Colors.ink },
 });

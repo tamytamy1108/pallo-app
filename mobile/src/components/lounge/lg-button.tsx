@@ -54,7 +54,7 @@ export function LgButton({
         return (
           <View style={[styles.wrap, { marginRight: shadow, marginBottom: shadow }, wide && styles.wide]}>
             {!disabled && !pressed && shadow > 0 ? <View style={[styles.plate, { top: shadow, left: shadow, right: -shadow, bottom: -shadow }]} /> : null}
-            <View style={[styles.body, { height, backgroundColor: disabled ? '#E3DDD0' : BG[tone], transform: [{ translateX: down }, { translateY: down }] }, disabled && styles.off]}>
+            <View style={[styles.body, { height, backgroundColor: disabled ? '#EEE8DA' : BG[tone], transform: [{ translateX: down }, { translateY: down }] }, disabled && styles.off]}>
               {icon}
               <PText style={{ fontFamily: Font.body900, fontSize, lineHeight: fontSize * 1.35, color: disabled ? '#8C8597' : FG[tone] }} numberOfLines={1}>
                 {label}
@@ -86,7 +86,8 @@ const styles = StyleSheet.create({
   wrap: { position: 'relative' },
   plate: { position: 'absolute', borderRadius: 20, backgroundColor: Colors.ink },
   body: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink },
-  off: { borderColor: Colors.ink },
+  // 꺼진 모양은 앱 전체 같아요 (ui/button · StudyButton: 옅은 베이지 면 · 회색 테두리 · 회색 글자 · 그림자 없음)
+  off: { borderColor: '#B9B2A3' },
   bx: { borderRadius: 7, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   bxOn: { backgroundColor: Colors.purple },
 });

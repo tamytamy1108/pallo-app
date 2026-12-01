@@ -19,7 +19,7 @@
 | 표현함 | 2 | 2 | 0 | 4 |
 | 라운지 피드 | 14 | 1 | 7 | 22 |
 | 스토리 | 0 | 0 | 15 | 15 |
-| 번개 | 25 | 2 | 3 | 30 |
+| 번개 | 26 | 2 | 2 | 30 |
 | 동아리 | 29 | 9 | 7 | 45 |
 | 여행 · 해외살이 | 0 | 0 | 14 | 14 |
 | 신고 · 차단 | 2 | 0 | 2 | 4 |
@@ -33,7 +33,7 @@
 | 프로 노트 | 24 | 0 | 7 | 31 |
 | 설정 · 지원 | 8 | 1 | 5 | 14 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **215** | **38** | **136** | **389** |
+| **합계** | **216** | **38** | **135** | **389** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -155,7 +155,8 @@ Apple · Google 버튼 · '먼저 둘러볼게요'는 없앴어요 (2026-11-24).
 | 행 누르기 → 읽음 → 이동 | PATCH /me/notifications/{id}/read (v2) | existing | noti-state.ts markNotiRead · Noti.href (→ type+reference 로 앱이 경로 계산) |
 | 모두 읽음 | POST /me/notifications/read-all (v2 · 탭 상관없이) | existing | noti-state.ts markAllNotiRead |
 | 알림 설정 (톱니) — 비회원은 흐리게 · 누르면 체험 안내 시트 | my 도메인 (설정 › 알림) | — | /me/settings?section=noti · state/access.ts canUse('settings') |
-| 지점 연동 결과 알림 (연동됨 ✓ → /my · 못 찾음 ? → /link-rejected) | GET /me/notifications (type BRANCH_LINK_APPROVED · BRANCH_LINK_REJECTED) | change | state/link-events.ts addNoti · LinkBadge |
+| 지점 연동 결과 알림 (연동됨 ✓ → /my · 못 찾음 ? → /link-rejected) | GET /me/notifications (type BRANCH_LINK_APPROVED · BRANCH_LINK_REJECTED · referenceType BRANCH_LINK_REQUEST) | existing (2026-12-01) | state/link-events.ts addNoti · LinkBadge |
+| 승인 · 반려 결과 알림 (동아리 가입 승인 · 수업 변경 · 지점 연동 · 호스트 인증 · 챌린지 · 동아리 · 번개) — 받거나 누르면 바뀐 데이터 다시 받고 그 화면으로 | 푸시 + GET /me/notifications (referenceType CHALLENGE · CLUB · HANGOUT · COURSE_CHANGE_REQUEST · BRANCH_LINK_REQUEST · HOST_CERTIFICATION) | existing (2026-12-01) | api/push-refresh.ts refreshForPush · use-push-open.tsx · use-foreground-push.tsx |
 | 회원 전용 화면 알림(/me/notes · pass · study · change)을 비회원이 누름 | 없음 (앱이 memberGate) | — | MEMBER_HREFS |
 
 참고: GET /me/notifications/{id} (existing) 는 앱이 상세 화면이 없어 안 써요.
@@ -586,10 +587,10 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 번개 열기 — `app/meet/new.tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 지역 지도에서 장소 고르기 | GET /places?region= | new | PLACE_SPOTS (components/event/form-parts.tsx) |
+| 장소 검색칸 → [찾기] · 더 보기 (지역 칩 없음 — 지역은 서버가 주소에서 뽑아요) | GET /app/api/v2/places?query=&page= (카카오 로컬 검색 · 15개씩 · 실패 503) | existing (2026-12-01) | api/places.ts · use-place-search.ts (가짜 서버 = PLACE_SPOTS) |
 | 포스터 올리기 (최대 10장) | POST /uploads/images/hangout-photo (공통) | existing | 기기 uri |
 | 지점 고르기 | GET /hangouts/creatable-branches | existing | api/hangout-open.ts |
-| [번개 열기] (끝 시각 · 상세 주소 · 정원 무관 · 카드/사진) | POST /hangouts | existing | api/hangout-open.ts · api/use-create-hangout.ts |
+| [번개 열기] (끝 시각 · 상세 주소 · 정원 무관 · 카드/사진 · 고른 장소 좌표 latitude · longitude) | POST /hangouts | existing | api/hangout-open.ts · api/use-create-hangout.ts |
 
 열린 질문: 날짜 범위 — 앱 코드는 7일, 문서는 14일. 소개(description) 칸이 앱 폼에 없어요(선택으로 바꾸거나 앱에 칸 추가).
 
@@ -782,7 +783,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 카테고리 칩 | GET /event-proposals/categories | existing | fetchEventCategories |
-| 진행 지점 · 장소 지도 · 예상 인원 선택지 | GET /events/form-options | new | BRANCHES · PLACE_SPOTS · CAPS |
+| 장소 검색칸 (번개 열기와 같은 PlacePicker — 이름 · 주소만 보내요, 좌표 칸 없음) | GET /app/api/v2/places?query=&page= | existing (2026-12-01) | api/places.ts · use-place-search.ts |
+| 진행 지점 · 예상 인원 선택지 | GET /events/form-options | new | BRANCHES · CAPS |
 | 이벤트 사진 올리기 (10장까지 · 없으면 카드 만들기) | POST /uploads/images/event-photo | existing | uploadEventPhoto |
 | [제안 보내기] (이용 중 회원만 — 아니면 409) | POST /event-proposals | existing | createEventProposal |
 | 반려 [다시 제안하기] (`?again=`) — 새 제안 + 예전 반려 카드 지우기를 한 번에 | POST /event-proposals (`replacesProposalId`) | existing (2026-11-28) | createEventProposal · useSubmitEventProposal(replaces) |
@@ -877,7 +879,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 분류 탭 · 타일 (이름 · 가격 · 보상 잠김 · 그림) | GET /asset-catalog (backgrounds · effects · items) — 등급 · 시즌은 GET /avatar/items(new) 가 필요할 때만 | existing | data/av-items.ts AV_ITEMS · AV_BG · data/my.ts AVC_LIST |
 | 저장된 모습 · 가진 것 · 스파크 잔액 (스파크는 아직 0) | GET /me/avatar | existing | state/avatar.ts {saved, own} · state/me.ts sparks |
-| [저장하기] (새로 살 것 0개) | PUT /me/avatar (409 item_not_owned) | existing | buyAndSave (cost 0) |
+| [저장하기] (새로 살 것 0개) — 서버가 꾸민 모습으로 프로필 아바타 이미지(avatarPath)도 만들어요 (2026-12-01 · 못 만들면 저장도 실패 503) | PUT /me/avatar (409 item_not_owned) | existing | buyAndSave (cost 0) |
 | [사고 저장하기] (스파크 차감 + 저장 한 번에) | POST /me/avatar/purchase | new | state/avatar.ts avatarCost · buyAndSave · ledger award(shop) |
 | 위 스파크 잔액 → 모으는 방법 | GET /me/sparks | new | SPARK_EARN |
 | (장부 내역 — 지금 화면 없음, 원장 확인용) | GET /me/rewards?currency= | new | state/ledger.ts events |

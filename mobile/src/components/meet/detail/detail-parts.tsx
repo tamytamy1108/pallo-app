@@ -289,9 +289,9 @@ export function FeeBlock({ fee, fee0 }: { fee?: number; fee0?: string }) {
 }
 
 export type MainVariant = 'y' | 'pu' | 'done' | 'wh' | 'off' | 'on';
-/** 큰 행동 버튼 (참여하기 · 가입하기 · 후기 보기 — 54 · 둥글기 20) */
+/** 큰 행동 버튼 (참여하기 · 가입하기 · 후기 보기 — 54 · 다른 큰 버튼처럼 알약) */
 export function MainBtn({ label, variant = 'y', onPress, grow = true }: { label: string; variant?: MainVariant; onPress?: () => void; grow?: boolean }) {
-  const btn = <LgButton label={label} variant={variant} height={54} fontSize={15.5} radius={20} paddingH={6} grow={grow} onPress={onPress} />;
+  const btn = <LgButton label={label} variant={variant} height={54} fontSize={15.5} paddingH={6} grow={grow} onPress={onPress} />;
   // 늘어나지 않는 버튼(후기 보기 · 모집 닫기 · 신청 중)은 아래 바 오른쪽 끝에 붙여요
   return grow ? btn : <View style={styles.right}>{btn}</View>;
 }
@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
   mallT: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19, color: Colors.inkSub },
   hi0: { marginTop: 8, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 19, color: Colors.inkSub },
   hiform: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 6 },
-  hiIn: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 14, paddingVertical: 11, lineHeight: 20, includeFontPadding: false, borderRadius: 14, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.white, fontFamily: Font.body700, fontSize: 14, color: Colors.ink },
+  hiIn: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 14, paddingVertical: 11, lineHeight: 20, includeFontPadding: false, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, fontFamily: Font.body700, fontSize: 14, color: Colors.ink },
   hia: { paddingHorizontal: 4, height: 44, justifyContent: 'center' },
   hiaT: { fontFamily: Font.body800, fontSize: 12.5, color: Colors.inkSub },
   dnote: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 10 },

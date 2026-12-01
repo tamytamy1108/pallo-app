@@ -1,8 +1,7 @@
-import { useContext, useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle, type ViewInstance } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
-import { SheetFooterContext } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -70,10 +69,9 @@ export function SheetButton({
   /** 효과음 바꾸기 (기본: 노랑 '뿅' · 그 밖 '톡', 닫기 · 이전은 'back') */
   sound?: Sfx;
 }) {
-  const inFooter = useContext(SheetFooterContext);
   const t = TONE[tone];
   const { h, fs } = SIZE[size];
-  const bg = disabled ? (tone === 'bad' ? '#EFE9DC' : '#E3DDD0') : t.bg;
+  const bg = disabled ? (tone === 'bad' ? '#EFE9DC' : '#EEE8DA') : t.bg;
   const ink = disabled ? (tone === 'bad' ? '#A39C8C' : '#8C8597') : t.ink;
   return (
     <Pressable
@@ -86,11 +84,11 @@ export function SheetButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
-      style={[styles.btnWrap, inFooter && disabled && styles.dimmed, style]}>
+      style={[styles.btnWrap, style]}>
       {({ pressed }) => (
         <>
           {!disabled && !pressed ? <View pointerEvents="none" style={[styles.btnShadow, { height: h }]} /> : null}
-          <View style={[styles.btn, { height: h, backgroundColor: bg }, pressed && !disabled && styles.btnPressed]}>
+          <View style={[styles.btn, { height: h, backgroundColor: bg }, disabled && styles.btnOff, pressed && !disabled && styles.btnPressed]}>
             {icon}
             <PText numberOfLines={1} color={ink} style={[styles.btnText, { fontSize: fs, lineHeight: fs * 1.35 }]}>
               {label}
@@ -215,9 +213,10 @@ const styles = StyleSheet.create({
   note: { marginTop: 12, marginBottom: 14, marginHorizontal: 2, fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.5, color: Colors.inkSub, ...keepAll },
   lb: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 12.5 * 1.4 },
   btnWrap: { alignSelf: 'stretch', paddingRight: 3, paddingBottom: 3 },
-  dimmed: { opacity: 0.45 },
   btnShadow: { position: 'absolute', left: 3, right: 0, top: 3, borderRadius: 20, backgroundColor: Colors.ink },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink },
+  // 꺼진 모양은 앱 전체 같아요 (ui/button · StudyButton: 옅은 베이지 면 · 회색 테두리 · 회색 글자 · 그림자 없음)
+  btnOff: { borderColor: '#B9B2A3' },
   btnPressed: { transform: [{ translateX: 3 }, { translateY: 3 }] },
   btnText: { fontFamily: Font.body900 },
   row: { flexDirection: 'row', gap: 10 },

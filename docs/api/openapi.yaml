@@ -2224,11 +2224,11 @@ paths:
         화면: daily-detail.tsx 답글 창 (components/common/comments-sheet.tsx — 원래 인증
         + 답글, 대댓글 1단). 최신순, 페이지 1부터. 백엔드 공통 댓글 모듈.
       x-status: existing
-      x-backend: MobileChallengeController GET
-        /challenges/{id}/verifications/{postId}/comments → CommentListResponse
+      x-backend: MobileChallengeVerificationReactionV2Controller GET
+        /app/api/v2/challenges/{id}/verifications/{postId}/comments → CommentListResponse (2026-12-01 · v1 MobileChallengeController 는 기존 앱용으로 유지)
       x-screens:
         - components/challenge/daily-detail.tsx
-      x-app-code: data/challenge.ts checkinReplies
+      x-app-code: api/use-challenge-detail.ts useChallengeVerificationComments (가짜 서버 = data/challenge.ts checkinReplies)
       parameters:
         - $ref: "#/components/parameters/PathId"
         - $ref: "#/components/parameters/ChallengePostId"
@@ -2256,11 +2256,11 @@ paths:
       summary: 인증에 답글 달기
       description: 화면 답글 창 입력칸. parentId 가 있으면 대댓글. 정식 참여자만, 댓글 허용 챌린지만.
       x-status: existing
-      x-backend: MobileChallengeController POST
-        /challenges/{id}/verifications/{postId}/comments (CommentCreateRequest)
+      x-backend: MobileChallengeVerificationReactionV2Controller POST
+        /app/api/v2/challenges/{id}/verifications/{postId}/comments (CommentCreateRequest) (2026-12-01 · v1 MobileChallengeController 는 기존 앱용으로 유지)
       x-screens:
         - components/challenge/daily-detail.tsx
-      x-app-code: data/challenge.ts addCheckinReply
+      x-app-code: api/use-challenge-detail.ts useChallengeVerificationCommentActions (가짜 서버 = addCheckinReply)
       parameters:
         - $ref: "#/components/parameters/PathId"
         - $ref: "#/components/parameters/ChallengePostId"
@@ -2292,11 +2292,11 @@ paths:
       summary: 인증 답글 고치기
       description: 작성자 본인만.
       x-status: existing
-      x-backend: MobileChallengeController PUT
-        /challenges/{id}/verifications/{postId}/comments/{commentId}
+      x-backend: MobileChallengeVerificationReactionV2Controller PUT
+        /app/api/v2/challenges/{id}/verifications/{postId}/comments/{commentId} (2026-12-01 · v1 MobileChallengeController 는 기존 앱용으로 유지)
       x-screens:
         - components/challenge/daily-detail.tsx
-      x-app-code: (앱 답글 창은 아직 보내기만 — docs/pages/05-challenge.md 대댓글 · 수정 · 삭제)
+      x-app-code: api/use-challenge-detail.ts useChallengeVerificationCommentActions (공용 댓글 창)
       parameters:
         - $ref: "#/components/parameters/PathId"
         - $ref: "#/components/parameters/ChallengePostId"
@@ -2326,11 +2326,11 @@ paths:
       summary: 인증 답글 지우기
       description: 작성자 본인만 (소프트 삭제).
       x-status: existing
-      x-backend: MobileChallengeController DELETE
-        /challenges/{id}/verifications/{postId}/comments/{commentId} (204)
+      x-backend: MobileChallengeVerificationReactionV2Controller DELETE
+        /app/api/v2/challenges/{id}/verifications/{postId}/comments/{commentId} (204) (2026-12-01 · v1 MobileChallengeController 는 기존 앱용으로 유지)
       x-screens:
         - components/challenge/daily-detail.tsx
-      x-app-code: "-"
+      x-app-code: api/use-challenge-detail.ts useChallengeVerificationCommentActions (공용 댓글 창)
       parameters:
         - $ref: "#/components/parameters/PathId"
         - $ref: "#/components/parameters/ChallengePostId"
@@ -2351,11 +2351,11 @@ paths:
       summary: 인증 답글 좋아요 토글
       description: 답글 창의 하트. 토글(멱등 아님 주의 — 백엔드 이름은 toggle). 갱신된 댓글을 돌려줘요.
       x-status: existing
-      x-backend: MobileChallengeController POST
-        /challenges/{id}/verifications/{postId}/comments/{commentId}/like
+      x-backend: MobileChallengeVerificationReactionV2Controller POST
+        /app/api/v2/challenges/{id}/verifications/{postId}/comments/{commentId}/like (2026-12-01 · v1 MobileChallengeController 는 기존 앱용으로 유지)
       x-screens:
         - components/challenge/daily-detail.tsx
-      x-app-code: data/challenge.ts toggleLiked
+      x-app-code: api/use-challenge-detail.ts useChallengeVerificationCommentActions
       parameters:
         - $ref: "#/components/parameters/PathId"
         - $ref: "#/components/parameters/ChallengePostId"
@@ -2378,11 +2378,11 @@ paths:
       summary: 인증 좋아요
       description: 화면 daily-detail.tsx 인증 한 줄의 하트. 멱등. 갱신된 게시물을 돌려줘요.
       x-status: existing
-      x-backend: MobileChallengeController POST
-        /challenges/{id}/verifications/{postId}/likes
+      x-backend: MobileChallengeVerificationReactionV2Controller POST
+        /app/api/v2/challenges/{id}/verifications/{postId}/likes (2026-12-01 · v1 MobileChallengeController 는 기존 앱용으로 유지)
       x-screens:
         - components/challenge/daily-detail.tsx
-      x-app-code: data/challenge.ts toggleLiked
+      x-app-code: api/use-challenge-detail.ts useLikeChallengeVerification (먼저 바꿔 보임 · 가짜 서버 = toggleLiked)
       parameters:
         - $ref: "#/components/parameters/PathId"
         - $ref: "#/components/parameters/ChallengePostId"
@@ -2403,11 +2403,11 @@ paths:
       summary: 인증 좋아요 취소
       description: 멱등.
       x-status: existing
-      x-backend: MobileChallengeController DELETE
-        /challenges/{id}/verifications/{postId}/likes
+      x-backend: MobileChallengeVerificationReactionV2Controller DELETE
+        /app/api/v2/challenges/{id}/verifications/{postId}/likes (2026-12-01 · v1 MobileChallengeController 는 기존 앱용으로 유지)
       x-screens:
         - components/challenge/daily-detail.tsx
-      x-app-code: data/challenge.ts toggleLiked
+      x-app-code: api/use-challenge-detail.ts useLikeChallengeVerification (먼저 바꿔 보임 · 가짜 서버 = toggleLiked)
       parameters:
         - $ref: "#/components/parameters/PathId"
         - $ref: "#/components/parameters/ChallengePostId"
@@ -8045,6 +8045,8 @@ paths:
         error: item_not_owned (안 가진 아이템이 있음 → POST /me/avatar/purchase) · invalid_request (say 14자 초과 · 없는 id)
 
         지금 서버: equipped 는 칸(hair · eye · mitt · shoe · hat · face · wear · hand · acc · fx) → code(안 입으면 null). 요청에서 빠진 칸은 안 입은 것, 모르는 칸 이름은 400. 응답은 열 칸을 늘 다 채워요.
+
+        아바타 이미지 (2026-12-01): 저장하면 서버가 꾸민 모습으로 프로필 아바타 이미지(얼굴 구도 448 → 메인 256 + 작성자 96 · 참여자 192 · 댓글 72 · 카드 480)를 합성해 회원 avatarPath 로 걸어요 (배경 그림은 깔고 배경 효과는 빼요, 합성 규칙은 앱 AvatarChar 와 같음). 저장과 한 트랜잭션이라 이미지를 못 만들면 저장도 실패 — 그림 파일이 없으면 503. 꾸미기 전 회원은 가입 때 그 팔로로의 기본 모습 이미지를 함께 써요 (pallolos.default_avatar_*_key).
       x-status: existing
       x-backend: MobileAvatarV2Controller PUT /app/api/v2/me/avatar (MyAvatarLook {palloloCode, flip, bg, say, equipped}) → MyAvatarResponse · 409 item_not_owned
       x-inventory: "#34"
@@ -10326,7 +10328,9 @@ paths:
 
         규칙: 최신 순. 누르면 그 화면으로 — 이동 경로는 앱이 type · referenceType · referenceId 로 정해요(백엔드 방침).
 
-        v2 (2026-11-28): GET /app/api/v2/me/notifications?category=&cursor=&limit= → {items, nextCursor, unreadCount}. 공지 게시 알림(type NOTICE_PUBLISHED, meta.kind NOTICE {noticeId, noticeType} → /notice/{noticeId})이 섞여 오고, 다른 알림은 meta.kind REFERENCE {referenceType, referenceId}(참조 없으면 meta null). 모르는 kind · type 이면 제목 · 본문 · 읽음만 그려요. limit 기본 20 · 최대 50. 아래 parameters · 응답 모양은 v1 기준이에요 — v2 모양은 NotificationFeedV2 스키마.
+        v2 (2026-11-28): GET /app/api/v2/me/notifications?category=&cursor=&limit= → {items, nextCursor, unreadCount}. 공지 게시 알림(type NOTICE_PUBLISHED, meta.kind NOTICE {noticeId, noticeType} → /notice/{noticeId})이 섞여 오고, 다른 알림은 meta.kind REFERENCE {referenceType, referenceId}(참조 없으면 meta null). 모르는 kind · type 이면 제목 · 본문 · 읽음만 그려요. limit 기본 20 · 최대 50.
+
+        승인 · 반려 결과 알림 (2026-12-01, DDL migration-approval-result-notifications.sql): 새 type CLUB_JOIN_APPROVED · COURSE_CHANGE_APPROVED/REJECTED · BRANCH_LINK_APPROVED/REJECTED · HOST_CERTIFICATION_APPROVED/REJECTED (반려는 사유 포함) — 푸시 + 알림함 행이 같이 와요. 참조 referenceType CHALLENGE · CLUB · HANGOUT(대상 id) · COURSE_CHANGE_REQUEST · BRANCH_LINK_REQUEST · HOST_CERTIFICATION(요청 id). 앱은 받거나 누르면 api/push-refresh.ts refreshForPush(type) 로 바뀐 데이터를 다시 받고 이동해요: CHALLENGE → 라운지 챌린지 탭, CLUB → 동아리 상세, BRANCH_LINK_REQUEST → 설정 › 내 지점, HOST_CERTIFICATION → 라운지 번개 탭, 연기 · 수업 변경 · 지점 이동 결과 → 마이 › 내 학습. 아래 parameters · 응답 모양은 v1 기준이에요 — v2 모양은 NotificationFeedV2 스키마.
       x-status: change
       x-backend: MobileNotificationV2Controller GET /app/api/v2/me/notifications?category=&cursor=&limit= →
         NotificationFeedResponse {items[NotificationItemResponse {id, type, category, title, body, read, createdAt,
@@ -10335,16 +10339,14 @@ paths:
       x-gap: v2 category 는 지금 NOTICE 하나뿐 — 학습 · 라운지 · 이벤트 탭 값을 늘려 주세요(category 없는 알림은 '전체'에만).
         행에 actor(MemberSummary, 사람이 보낸 알림이면 얼굴) 를 추가해 주세요. type 에 학습
         알림(내일 세션 · 예습 남음) · 라운지 반응(댓글 · 챌린지 인증) · 이벤트 마감 · 공지 새 글 이 없어요 → 값 추가
-        필요. 지점 연동 결과 BRANCH_LINK_APPROVED · BRANCH_LINK_REJECTED(referenceType
-        BRANCH_LINK · referenceId 요청 id) 도 없어요 → 지점이 처리하면 알림 행 + 푸시를 만들어 주세요
-        (state/link-events.ts receiveLinkResult). 비회원이 회원 전용 화면 알림(/me/notes ·
+        필요. 비회원이 회원 전용 화면 알림(/me/notes ·
         /me/pass · /me/study · /me/change)을 누르면 앱이 체험 안내 시트로 막아요 — 서버는 그대로 내려 줘도
         돼요.
       x-inventory: "#13"
       x-screens:
         - app/notifications.tsx
         - app/(tabs)/home.tsx
-      x-app-code: api/use-notifications.ts · api/home.ts fetchNotifications · data/home.ts NOTIS · Noti ·
+      x-app-code: api/use-notifications.ts · api/push-refresh.ts refreshForPush · api/home.ts fetchNotifications · data/home.ts NOTIS · Noti ·
         NOTI_TABS · components/home/noti-state.ts
       parameters:
         - name: page
@@ -12126,35 +12128,58 @@ paths:
       tags:
         - 번개
       operationId: listPlaces
-      summary: 지역 지도에서 고를 장소 목록
+      summary: 장소 검색 (카카오 로컬 키워드 검색)
       description: >
-        화면: components/event/form-parts.tsx PlacePicker (app/meet/new.tsx '장소 ·
-        지도에서 골라요' — 이벤트 만들기와 공통)
+        화면: components/event/form-parts.tsx PlacePicker — 번개 열기(app/meet/new.tsx) · 이벤트 제안(app/events/propose.tsx) 공통.
+        검색칸에 이름이나 주소를 넣고 '찾기'를 누를 때만 불러요 (더 보기 = page+1).
 
-        규칙: 지역마다 운영자가 관리하는 장소 목록(지점 라운지 · 카페 · 펍 · 공원 …). 지도 핀 위치는 mapX · mapY(그 지역 지도 340×230 안 좌표) 또는 lat/lng.
-      x-status: new
+        규칙 (2026-12-01): 서버가 카카오 로컬 키워드 검색을 대신 불러요 (REST 키는 서버만). 15개씩, page 1~45, last 가 true 면 다음 쪽 없음.
+        query 가 비었거나 100자를 넘거나 page 가 범위 밖이면 400, 카카오 호출 실패는 503.
+        address 는 도로명 주소(없으면 지번) — 번개 열기 · 이벤트 제안의 placeAddress 로 그대로 보내요. 지역(region)은 서버가 이 주소에서 뽑아요
+        (LoungeRegion.fromAddress — 그래서 번개 열기의 지역 칩은 없어졌어요). 번개 열기는 latitude · longitude 도 같이 보내요 (이벤트 제안은 좌표 칸 없음).
+        category 는 카카오 분류의 마지막 칸(예: '카페'), 없으면 null.
+      x-status: existing
+      x-backend: MobilePlaceSearchV2Controller GET /app/api/v2/places?query=&page= → PlaceSearchResponse {places[{id, name, address, category, latitude, longitude}], last} (2026-12-01)
       x-inventory: "#62"
       x-screens:
         - components/event/form-parts.tsx
         - app/meet/new.tsx
-      x-app-code: PLACE_SPOTS (components/event/form-parts.tsx)
+        - app/events/propose.tsx
+      x-app-code: api/places.ts fetchPlaces · api/use-place-search.ts (가짜 서버 = data/events PLACE_SPOTS) · data/meet.ts regionOfAddress (미리보기)
       parameters:
-        - name: region
+        - name: query
           in: query
           required: true
           schema:
-            $ref: "#/components/schemas/LoungeRegion"
+            type: string
+            minLength: 1
+            maxLength: 100
+          example: 영등포 카페
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 45
+            default: 1
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/PickablePlace"
+                $ref: "#/components/schemas/PlaceSearchResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "503":
+          description: 카카오 장소 검색 실패 (error place_search_failed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
       x-domain: lounge
   /me/pros-notes:
     get:
@@ -22682,51 +22707,41 @@ components:
         viewerWaitlisted:
           type: boolean
           description: 추가
-    PickablePlace:
+    PlaceSearchResult:
       type: object
-      required:
-        - id
-        - name
-        - address
-        - kind
+      description: 백엔드 PlaceSearchResponse 그대로 (2026-12-01)
+      required: [places, last]
       properties:
-        id:
-          type: string
-          example: pl_seoul_01
-        name:
-          type: string
-          example: 영등포 3층 라운지
-        address:
-          type: string
-          example: 서울 영등포구 영중로
-        kind:
-          type: string
-          enum:
-            - branch
-            - cafe
-            - pub
-            - park
-            - other
-          description: 지도 핀 모양 (branch = 지점 라운지 깃발)
-        region:
-          $ref: "#/components/schemas/LoungeRegion"
-        lat:
-          type:
-            - number
-            - "null"
-        lng:
-          type:
-            - number
-            - "null"
-        mapX:
-          type:
-            - number
-            - "null"
-          description: 지역 지도(340×230) 안 x — 위경도 대신 쓸 때
-        mapY:
-          type:
-            - number
-            - "null"
+        places:
+          type: array
+          items:
+            type: object
+            required: [id, name, address, latitude, longitude]
+            properties:
+              id:
+                type: string
+                description: 카카오 장소 id
+                example: "26338954"
+              name:
+                type: string
+                example: 스타벅스 영등포역점
+              address:
+                type: string
+                description: 도로명 주소(없으면 지번) — placeAddress 로 그대로 보내요
+                example: 서울 영등포구 영중로 15
+              category:
+                type: [string, "null"]
+                description: 카카오 분류의 마지막 칸
+                example: 카페
+              latitude:
+                type: number
+                example: 37.5163
+              longitude:
+                type: number
+                example: 126.9075
+        last:
+          type: boolean
+          description: true 면 다음 쪽 없음
     ClubJoinPolicy:
       type: string
       description: 가입 방식. 2026-11-30 부터 모두 APPROVAL(신청 → 호스트 승인)이에요 — OPEN(바로 가입)은 쓰지 않아요.
