@@ -82,7 +82,7 @@ export function SentenceCard({ en, ko, soundOff, source, onSay }: { en: string; 
         ) : null}
       </View>
       {!soundOff && <SpeakerButton onPress={onSay} size={36} tone="sky" label="문장 듣기" />}
-      <SaveButton saved={saved} size={36} onPress={() => saveExpressionToggle({ en, ko, source })} />
+      <SaveButton saved={saved} onPress={() => saveExpressionToggle({ en, ko, source })} />
     </View>
   );
 }

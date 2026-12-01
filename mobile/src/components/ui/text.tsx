@@ -143,6 +143,16 @@ type Props = TextProps & { variant?: TextVariant; color?: string };
 // 웹: 프로토타입처럼 한글을 낱말 단위로 줄바꿈 (word-break: keep-all). RN 스타일 타입에는 없는 웹 전용 값이라 따로 둬요.
 const WEB_KEEP_ALL = Platform.OS === 'web' ? ({ wordBreak: 'keep-all', overflowWrap: 'break-word' } as unknown as TextStyle) : undefined;
 
+/**
+ * 줄 수를 정한 글(numberOfLines)은 웹에서 글자 상자 밖을 숨겨요(말줄임) → j · g · y 꼬리가 아래에서 잘려요.
+ * 아래에 여백을 두고 같은 만큼 당겨서(자리는 그대로) 꼬리가 보이게 해요. Unbounded 는 꼬리가 더 길어요.
+ */
+const descentRoom = (flat: TextStyle): TextStyle => {
+  const size = flat.fontSize ?? 14;
+  const pad = Math.round(size * (flat.fontFamily === Font.display ? 0.26 : 0.16));
+  return { paddingBottom: pad, marginBottom: -pad + (flat.marginBottom as number | undefined ?? 0) };
+};
+
 /** PALLO 글자. variant 로 크기 · 글꼴을 골라요. */
 export function PText({ variant = 'body', color = Colors.ink, style, children, ...rest }: Props) {
   const flat: TextStyle = StyleSheet.flatten([VARIANTS[variant] as TextStyle, WEB_KEEP_ALL, { color }, style]) ?? {};
@@ -158,7 +168,7 @@ export function PText({ variant = 'body', color = Colors.ink, style, children, .
   const keepFont = flat.fontFamily === Font.nameJa || flat.fontFamily === Font.zhHello;
   return (
     // hangul-word: 한글을 낱말 단위로 줄바꿈 (iOS). 웹은 WEB_KEEP_ALL, 안드로이드는 기본 동작을 따라요.
-    <Text lineBreakStrategyIOS="hangul-word" {...rest} style={flat}>
+    <Text lineBreakStrategyIOS="hangul-word" {...rest} style={rest.numberOfLines ? [flat, descentRoom(flat)] : flat}>
       {keepFont ? body : mixJapanese(body, jaFontOf(flat.fontFamily))}
     </Text>
   );

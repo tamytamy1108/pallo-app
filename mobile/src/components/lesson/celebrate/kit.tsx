@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { prefetchImages } from '@/lib/prefetch-images';
 import { useEffect, useId, useMemo, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -38,11 +39,11 @@ export const HERO = {
 export type HeroKey = keyof typeof HERO;
 
 /** 팔로로 한 장 (폭 w · 높이는 그림 비율대로) */
-export function HeroImg({ hero, w, style }: { hero: HeroKey; w: number; style?: StyleProp<ViewStyle> }) {
+export function HeroImg({ hero, w, style, onLoad }: { hero: HeroKey; w: number; style?: StyleProp<ViewStyle>; onLoad?: () => void }) {
   const H = HERO[hero];
   return (
     <View pointerEvents="none" style={[{ width: w, height: w * H.ratio }, style]}>
-      <Image source={H.src} style={StyleSheet.absoluteFill} contentFit="contain" transition={0} accessible={false} accessibilityIgnoresInvertColors />
+      <Image source={H.src} style={StyleSheet.absoluteFill} contentFit="contain" transition={0} cachePolicy="memory-disk" accessible={false} accessibilityIgnoresInvertColors onLoad={onLoad} onError={onLoad} />
     </View>
   );
 }
@@ -111,7 +112,9 @@ export function rng(seed: number) {
  * 회차 완료 장면이 받는 진도: 이 레벨에서 i 번째 과 / 전체 n · p = (i − 1) / (n − 1) (0 ~ 1 · 과가 하나면 0).
  * short: 중간 과(5의 배수 · 마지막 과가 아닌 과)는 들어오는 움직임을 짧게, 색종이 · 불꽃 없이 (약 1.5초 안에 자리 잡아요).
  */
-export type SceneProgress = { i: number; n: number; p: number; short: boolean };
+/** tod: 하루 시간 (0 아침 · 0.35 한낮 · 0.68 노을 · 1 밤) — 있으면 하늘색은 진도 대신 이걸로 (구역 완료: 예습 아침 · 본학습 낮 · 복습 노을) */
+/** sky: 하늘색만 따로 정할 때 (하늘이 바뀌는 앞부분 예시 · 없으면 tod) */
+export type SceneProgress = { i: number; n: number; p: number; short: boolean; tod?: number; sky?: number };
 
 /** 큰 장면을 보여 줄 과: 5의 배수 과 · 레벨 마지막 과 */
 export const isMilestone = (i: number, n: number) => i % 5 === 0 || i === n;
@@ -129,6 +132,13 @@ export function progressOf(i: number, n: number): SceneProgress {
 export const legOf = ({ i, n }: SceneProgress) => (i >= n ? 4 : Math.min(3, Math.floor(((i - 1) / Math.max(1, n - 1)) * 4)));
 
 /* ---------- 5과마다 받는 팔로로 꾸미기 (꾸미기 화면의 소품 그림 그대로) ---------- */
+
+let heroP: Promise<unknown> | null = null;
+/**
+ * 축하 장면의 팔로로 · 소품 그림을 미리 읽어요 (앱을 켤 때 한 번 · 장면이 열릴 때 기다려요).
+ * 배경은 그림이 아니라 바로 그려지는데 팔로로는 PNG 라 늦게 떠서 — 다 읽은 뒤에 장면을 그리면 처음부터 같이 보여요 (사용자 요청 2026-12-01)
+ */
+export const preloadSceneHeroes = () => (heroP ??= prefetchImages([...Object.values(HERO).map((h) => h.src), ...OUTFIT.map((id) => AV_ART[id])]));
 
 /** 받는 순서: 5과 스카프 → 10과 망토 → 15과 날개 → 마지막 과 왕관 */
 export const OUTFIT = ['a-scarf', 'a-cape', 'a-wings', 'h-crown'] as const;
@@ -155,7 +165,7 @@ function OutfitPiece({ id, w, h, fresh, delay }: { id: string; w: number; h: num
   const [x, y, rw, rh] = g.r;
   return (
     <Layer style={[at(x * w, y * h, rw * w, rh * h), a]}>
-      <Image source={AV_ART[id]} style={StyleSheet.absoluteFill} contentFit="contain" transition={0} accessible={false} />
+      <Image source={AV_ART[id]} style={StyleSheet.absoluteFill} contentFit="contain" transition={0} cachePolicy="memory-disk" accessible={false} />
     </Layer>
   );
 }
@@ -164,7 +174,8 @@ function OutfitPiece({ id, w, h, fresh, delay }: { id: string; w: number; h: num
  * 꾸민 팔로로: 몸 그림(520 × 332 꾸미기 몸) + 받은 소품. 망토 · 날개는 몸 뒤, 스카프 · 왕관은 앞.
  * 이번 과에 새로 받은 소품은 popDelay 뒤에 톡 나타나며 '반짝' 소리가 나요.
  */
-export function DressedHero({ hero, w, prog, popDelay = 1400, style }: { hero: HeroKey; w: number; prog: SceneProgress; popDelay?: number; style?: StyleProp<ViewStyle> }) {
+/** onLoad: 팔로로 그림이 다 떴을 때 (불꽃처럼 그림보다 먼저 그려지는 것을 맞춰 보여 주려고) */
+export function DressedHero({ hero, w, prog, popDelay = 1400, style, onLoad }: { hero: HeroKey; w: number; prog: SceneProgress; popDelay?: number; style?: StyleProp<ViewStyle>; onLoad?: () => void }) {
   const h = w * HERO[hero].ratio;
   const count = outfitCountOf(prog);
   const fresh = outfitNewOf(prog);
@@ -174,7 +185,7 @@ export function DressedHero({ hero, w, prog, popDelay = 1400, style }: { hero: H
   return (
     <View pointerEvents="none" style={[{ width: w, height: h }, style]}>
       {items.map((id, k) => (OUTFIT_BACK.has(id) ? piece(id, k) : null))}
-      <HeroImg hero={hero} w={w} />
+      <HeroImg hero={hero} w={w} onLoad={onLoad} />
       {items.map((id, k) => (OUTFIT_BACK.has(id) ? null : piece(id, k)))}
     </View>
   );

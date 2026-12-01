@@ -33,7 +33,7 @@ export const SomeFound: Story = { beforeEach: freshLesson({ seed: found({ 0: tru
 export const AllFound: Story = { beforeEach: freshLesson({ seed: found({ 0: true, 1: true, 2: true, 3: true }) }) };
 /** 이름표 누름 — 말풍선 · 단서 · [Logan 응대하기] */
 export const Hearing: Story = { play: async ({ canvasElement }) => tap('Logan 목소리 듣기', canvasElement) };
-/** 이미 응대한 사람 — '해결했어요' · [한 번 더 하기] */
+/** 이미 응대한 사람 — '해결했어요' · [한 번 더] */
 export const HearingSolved: Story = { beforeEach: freshLesson({ seed: found({ 0: true }) }), play: async ({ canvasElement }) => tap('Logan 목소리 듣기', canvasElement) };
 /** 응대 대화 시작 */
 export const Talk: Story = {

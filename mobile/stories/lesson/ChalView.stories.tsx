@@ -41,7 +41,7 @@ export const Typing: Story = {
     await userEvent.type(await within(canvasElement).findByLabelText('내 답'), "Excuse me. I'd like to");
   },
 };
-/** 채점 — 패턴을 씀 · [다시 하기] [다른 상황] [완료] */
+/** 채점 — 패턴을 씀 · [한 번 더] [다른 상황] [완료하기] */
 export const GradedWithPattern: Story = {
   beforeEach: freshLesson({ noSpeak: true }),
   play: async ({ canvasElement }) => answer(canvasElement, "Excuse me. I'd like to change this. Do you have soy milk? It doesn't taste right."),

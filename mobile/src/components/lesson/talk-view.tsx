@@ -24,11 +24,15 @@ import { fixedText, fixSentence, gradeTalk, patternsUsed, type FixPart } from '@
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { useSavedExpressions } from '@/state/expressions';
 import { isJaText } from '@/lib/study-lang';
+import { ME } from '@/lib/tts';
+import { rememberMode, startMode } from '@/state/answer-mode';
+import { naturalOf, notEnglish, words } from '@/components/lesson34/text';
 
 /** 대화 설정: 상대 · 질문들 · 질문마다 예시 답 (프로토타입 chatCfg → D.talk) */
 export type TalkConfig = { who: string; lines: [string, string][]; replies: string[][]; /** 주고받는 횟수 (없으면 3) */ turns?: number };
 /** 오늘 패턴: 찾는 글자(re) · 칩에 보일 이름(short) */
-export type TalkPattern = { re: string; short: string };
+/** ex: 그 패턴을 쓴 예문 [영어, 뜻] — 패턴 칩을 누르면 하나 펼쳐 보여요 */
+export type TalkPattern = { re: string; short: string; ex?: [string, string][] };
 /** 단계 점수: 오늘 패턴을 몇 개 썼는지 */
 export type TalkScore = { right: number; total: number };
 
@@ -95,7 +99,10 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
   };
 
   const timeline: TalkTimelineItem[] = done
-    ? talkAnswers(log).map((m) => ({ q: C.lines[m.k ?? 0][0], parts: ja ? [{ t: m.en }] : fixSentence(m.en, known) }))
+    ? talkAnswers(log).map((m) => {
+        const parts: FixPart[] = ja ? [{ t: m.en }] : fixSentence(m.en, known);
+        return { q: C.lines[m.k ?? 0][0], parts, up: ja ? null : levelUp(m.en, fixedText(parts), C.replies[m.k ?? 0] ?? []) };
+      })
     : [];
 
   return (
@@ -182,7 +189,8 @@ export function TalkScreen({
   const { noSpeak } = useLearnPrefs();
   const sound = useSoundToggle();
   const res = patterns.map((p) => p.re);
-  const [mode, setMode] = useState<'voice' | 'write'>(noSpeak ? 'write' : 'voice');
+  const [mode, setMode] = useState<'voice' | 'write'>(() => startMode(noSpeak));
+  const [openPat, setOpenPat] = useState<number | null>(null);
   const [ex, setEx] = useState(false);
   const [draft, setDraft] = useState('');
   const [quit, setQuit] = useState(false);
@@ -245,16 +253,60 @@ export function TalkScreen({
       <PText style={styles.headT}>{done ? `${partner}와 이야기를 마쳤어요` : `${partner}와 ${total}번 이야기해요`}</PText>
     </View>
   );
+  // 패턴 칩: 누르면 그 패턴을 쓴 예시 답을 펼쳐요 (다시 누르면 접어요) — 예문이 없으면 이 질문 예시 답 중 그 패턴을 쓴 것
+  const exampleOf = (k: number): [string, string] | null => {
+    const p = patterns[k];
+    if (p?.ex?.length) return p.ex[0];
+    const re = new RegExp(p?.re ?? '$^', 'i');
+    const hit = examples.find((r) => re.test(r));
+    return hit ? [hit, ''] : null;
+  };
+  const openEx = openPat != null ? exampleOf(openPat) : null;
   const chips = (
-    <View style={styles.pats}>
-      {patterns.map((p, k) => (
-        <View key={`${k}-${p.short}`} style={StyleSheet.flatten([styles.chip, used[k] && styles.chipOn])}>
-          {used[k] ? <CheckIcon size={12} /> : null}
-          <PText style={styles.chipText} color={used[k] ? Colors.ink : Colors.inkSub}>
-            {p.short}
+    <View style={styles.patsBox}>
+      <View style={styles.pats}>
+        {patterns.map((p, k) => (
+          <Pressable
+            key={`${k}-${p.short}`}
+            onPress={() => {
+              sfx('tap');
+              setOpenPat((o) => (o === k ? null : k));
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`${p.short} 예시 답 ${openPat === k ? '접기' : '보기'}`}
+            accessibilityState={{ expanded: openPat === k }}
+            style={StyleSheet.flatten([styles.chip, openPat === k && styles.chipOpen, used[k] && styles.chipOn])}>
+            {used[k] ? <CheckIcon size={12} /> : null}
+            <PText style={styles.chipText} color={used[k] ? Colors.ink : openPat === k ? Colors.white : Colors.purple}>
+              {p.short}
+            </PText>
+          </Pressable>
+        ))}
+      </View>
+      {openPat != null ? (
+        <View style={styles.up}>
+          <PText style={styles.upK} color={Colors.purple}>
+            {patterns[openPat]?.short} · 이렇게 써 봐요
           </PText>
+          {openEx ? (
+            <>
+              <PText style={styles.upT}>{openEx[0]}</PText>
+              {openEx[1] ? (
+                <PText style={styles.upKo} color={Colors.inkSub}>
+                  {openEx[1]}
+                </PText>
+              ) : null}
+              <View style={styles.itMk}>
+                <MarkButton saved={savedList.some((x) => x.en === openEx[0])} onPress={() => saveExpressionToggle({ en: openEx[0], ko: openEx[1] || patterns[openPat]?.short || '', source })} />
+              </View>
+            </>
+          ) : (
+            <PText style={styles.upKo} color={Colors.inkSub}>
+              예시가 아직 없어요
+            </PText>
+          )}
         </View>
-      ))}
+      ) : null}
     </View>
   );
 
@@ -274,7 +326,7 @@ export function TalkScreen({
                 mic.stop();
                 setDraft(x);
                 setMode('write');
-                say(x, 0.92);
+                say(x, 0.92, ME);
               }}
               accessibilityRole="button"
               accessibilityLabel={`예시 ${x}`}
@@ -296,19 +348,31 @@ export function TalkScreen({
         onChange={(m) => {
           mic.stop();
           setMode(m);
+          rememberMode(m);
         }}
       />
       {mode === 'voice' && mic.problem ? (
         <SpeechProblemLine problem={mic.problem} style={styles.problem} color={Colors.inkSub} />
       ) : null}
-      {mode === 'voice' ? (
-        <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available || busy} onPress={() => mic.toggle(examples.flatMap((x) => x.split(' ')))} />
-      ) : (
-        <View style={styles.inp}>
-          <GrowInput value={draft} onChangeText={setDraft} multiline placeholder={`${ja ? '일본어' : '영어'}로 답해 보세요`} placeholderTextColor="#A39C8E" style={styles.f} maxLines={6} accessibilityLabel="내 대답" />
+      {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적히고, 말을 멈추면 보내져요 */}
+      <View style={styles.inp}>
+        <GrowInput
+          value={mode === 'voice' ? mic.text : draft}
+          onChangeText={setDraft}
+          editable={mode === 'write'}
+          multiline
+          placeholder={mode === 'voice' ? (mic.listening ? '듣고 있어요…' : '마이크를 누르고 말하면 여기에 적혀요') : `${ja ? '일본어' : '영어'}로 답해 보세요`}
+          placeholderTextColor="#A39C8E"
+          style={styles.f}
+          maxLines={6}
+          accessibilityLabel="내 대답"
+        />
+        {mode === 'voice' ? (
+          <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available || busy} onPress={() => mic.toggle(examples.flatMap((x) => x.split(' ')))} />
+        ) : (
           <YellowButton label="보내기" disabled={!draft.trim() || busy} onPress={() => send(draft)} />
-        </View>
-      )}
+        )}
+      </View>
     </>
   );
 
@@ -349,6 +413,23 @@ export function TalkScreen({
                         <MarkButton saved={savedList.some((x) => x.en === text)} onPress={() => saveExpressionToggle({ en: text, ko: fixed ? '내가 고친 문장' : '내가 한 말', fixed: fixed ? text : undefined, source })} />
                       </View>
                     </View>
+                    {m.up ? (
+                      // 더 좋게 말하면: 내 답을 다듬은 문장 (없으면 교재 모범 답) · 무엇이 나아졌는지 한 줄
+                      <View style={styles.model}>
+                        <View style={styles.modelH}>
+                          <PText style={styles.modelN} color={Colors.white}>
+                            더 좋게 말하면
+                          </PText>
+                          <MarkButton saved={savedList.some((x) => x.en === m.up?.text)} onPress={() => m.up && saveExpressionToggle({ en: m.up.text, ko: m.up.ko, source })} />
+                        </View>
+                        <View style={styles.modelB}>
+                          <PText style={styles.upT}>{m.up.text}</PText>
+                          <PText style={styles.upKo} color={Colors.inkSub}>
+                            {m.up.ko}
+                          </PText>
+                        </View>
+                      </View>
+                    ) : null}
                   </View>
                 );
               })}
@@ -492,7 +573,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
   headT: { flexShrink: 1, fontFamily: Font.body900, fontSize: 16.5, lineHeight: 23 },
   pats: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#CFC7B6', backgroundColor: Colors.white },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.5, borderStyle: 'solid', borderColor: Colors.purple, backgroundColor: '#F1ECFB' },
   chipOn: { borderStyle: 'solid', borderColor: Colors.ink, backgroundColor: Colors.yellow },
   chipText: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
   chat: { gap: 12, marginTop: 6, paddingBottom: 6 },
@@ -525,4 +606,31 @@ const styles = StyleSheet.create({
   itA: { paddingVertical: 9, paddingLeft: 12, paddingRight: 44, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, backgroundColor: Colors.white },
   itAText: { fontFamily: Font.body700, fontSize: 15, lineHeight: 23 },
   itMk: { position: 'absolute', right: 8, top: 0, bottom: 0, justifyContent: 'center' },
+  patsBox: { gap: 8 },
+  chipOpen: { borderColor: Colors.purple, backgroundColor: Colors.purple },
+  up: { marginTop: 6, paddingVertical: 9, paddingLeft: 12, paddingRight: 44, gap: 2, borderRadius: 14, borderWidth: 1.5, borderColor: '#C9BDEB', backgroundColor: '#F3EFFD' },
+  upK: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16 },
+  upT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22, color: Colors.ink },
+  upKo: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
+  // '더 좋게 말하면' 카드 — chal-view 모범 답과 같은 모양
+  model: { marginTop: 8, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: '4px 4px 0 #1E1A2B', overflow: 'hidden' },
+  modelH: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, paddingLeft: 16, paddingRight: 10, backgroundColor: Colors.purple, borderBottomWidth: 2, borderBottomColor: Colors.ink },
+  modelN: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
+  modelB: { gap: 4, paddingVertical: 14, paddingHorizontal: 16 },
 });
+
+/**
+ * 대화 끝 '더 좋게 말하면' (지금은 규칙 기반 — 실제 앱은 AI 교정):
+ * - 영어가 아니거나(한글 · 장난 글자) 두 단어 이하면 → 교재 모범 답으로 '이렇게 말해 봐요'
+ * - 고칠 데가 있으면 → 고친 문장을 더 자연스럽게
+ * - 짧은 답(6단어 이하)이면 → 모범 답으로 '더 길게'
+ * 충분히 좋은 답이면 null
+ */
+function levelUp(said: string, fixed: string, models: string[]) {
+  const model = models.find((x) => x.replace(/[’]/g, "'").toLowerCase() !== fixed.toLowerCase());
+  if (notEnglish(said) || words(fixed) <= 2) return model ? { text: model, ko: '질문에 맞게 한 문장으로 이렇게 말해 봐요' } : null;
+  const nat = naturalOf(fixed);
+  if (nat) return { text: nat.text, ko: nat.ko };
+  if (words(fixed) <= 6 && model) return { text: model, ko: '조금 더 길게 · 이유나 예를 붙여 말해 봐요' };
+  return null;
+}

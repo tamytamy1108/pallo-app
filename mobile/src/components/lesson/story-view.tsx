@@ -1,13 +1,14 @@
 import { Image } from 'expo-image';
+import { rememberMode, startMode } from '@/state/answer-mode';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { SparkIcon, SpeakerIcon } from '@/components/lesson/icons';
+import { SparkIcon } from '@/components/lesson/icons';
 import { LessonModal } from '@/components/lesson/lesson-modal';
-import { L, MicButton, ModeTabs, YellowButton } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, L, MicButton, ModeTabs, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { StudyLayout } from '@/components/lesson/study-layout';
 import { StudyTop } from '@/components/lesson/study-top';
 import { say, useDictation, useSoundToggle } from '@/components/lesson/voice';
@@ -20,6 +21,7 @@ import type { LessonData } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { checkKeyword, type KeywordCheck } from '@/lib/words';
+import { aiFix } from '@/api/ai';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { getStepData, setStepData } from '@/state/progress';
 import { ChipScroll } from '@/components/ui/chip-scroll';
@@ -32,13 +34,24 @@ type Saved = { pick: number | null; a: string[]; para: string };
  * → [완료하기] → 문장 순서 맞추기 → 한 문장씩 따라 읽기 (onParagraph 로 진행기에 넘겨요).
  * 키워드 검사: 입력을 멈추고 0.8초 뒤(또는 칸을 벗어날 때). 오타면 연보라 띠 + 후보 2개 + [그대로 둘게요]. 고치지 않으면 문단을 만들지 않아요.
  */
+/** 문단을 '내가 쓴 키워드'와 나머지로 나눠요 (긴 키워드부터 · 대소문자 무시) — 형광펜 칠할 곳 */
+function markMine(para: string, mine: string[]) {
+  const keys = [...new Set(mine.map((k) => k.trim()).filter(Boolean))].sort((a, b) => b.length - a.length);
+  if (!keys.length) return [{ t: para, mine: false }];
+  const re = new RegExp(`(${keys.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+  return para
+    .split(re)
+    .filter(Boolean)
+    .map((t) => ({ t, mine: keys.some((k) => k.toLowerCase() === t.toLowerCase()) }));
+}
+
 export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; skey: string; onParagraph: (para: string) => void; onLeave: () => void }) {
   const St = D.story;
   const { noSpeak } = useLearnPrefs();
   const sound = useSoundToggle();
   const [sv, setSv] = useState<Saved>(() => getStepData<Saved>(skey) ?? { pick: null, a: [], para: '' });
   useEffect(() => setStepData(skey, sv), [skey, sv]);
-  const [kmode, setKmode] = useState<'voice' | 'write'>(noSpeak ? 'write' : 'voice');
+  const [kmodePick, setKmode] = useState<'voice' | 'write'>(() => startMode(noSpeak));
   const firstEmpty = (a = sv.a) => {
     const k = St.qs.findIndex((_, i) => !(a[i] ?? '').trim());
     return k < 0 ? null : k;
@@ -48,14 +61,19 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
   const [keep, setKeep] = useState<Record<number, string>>({});
   const [flash, setFlash] = useState<{ k: number | 'chips'; n: number } | null>(null);
   const [quit, setQuit] = useState(false);
+  const [editPara, setEditPara] = useState(false);
+  // AI 교정: 다듬는 중 · 고친 이유들 ('AI 교정 · …' 줄)
+  const [fixing, setFixing] = useState(false);
+  const [aiWhy, setAiWhy] = useState<string[]>([]);
   const scroll = useRef<ScrollViewInstance>(null);
   const ys = useRef<Record<string, number>>({});
   const listY = useRef(0);
-  const inputs = useRef<Record<number, TextInputInstance | null>>({});
+  // 쓰기 칸은 아래(발판) 하나 — 지금 고른 질문(kq)의 키워드를 써요 (Lv.1·2 쓰기와 같은 자리 · 같은 칸)
+  const input = useRef<TextInputInstance | null>(null);
   const timers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
 
-  const exOf = (i: number) => (St.ex ? St.ex[sv.pick ?? 0][i] : []);
-  const allExOf = (i: number) => (St.ex ? St.ex.flatMap((g) => g[i]) : []);
+  const exOf = (i: number) => St.ex?.[sv.pick ?? 0]?.[i] ?? [];
+  const allExOf = (i: number) => (St.ex ? St.ex.flatMap((g) => g[i] ?? []) : []);
   const ready = sv.pick != null && St.qs.every((_, i) => (sv.a[i] ?? '').trim());
 
   const runCheck = (i: number, v: string) => {
@@ -64,7 +82,18 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
     setChecks((c) => ({ ...c, [i]: r }));
     return r.kind !== 'bad';
   };
+  /** 주제를 아직 안 골랐으면 주제 칩으로 데려가요 (질문은 주제를 고른 뒤에 답해요) */
+  const needPick = () => {
+    if (sv.pick != null) return false;
+    showToast('먼저 이야기 주제를 골라요');
+    setFlash((f) => ({ k: 'chips', n: (f?.n ?? 0) + 1 }));
+    scrollTo('chips');
+    sfx('wrong');
+    return true;
+  };
+
   const setKw = (i: number, v: string) => {
+    if (needPick()) return;
     setSv((s) => {
       const a = s.a.slice();
       a[i] = v;
@@ -91,21 +120,17 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
     const nx = firstEmpty(a);
     if (nx != null) go(nx);
   });
+  // 마이크를 쓸 수 없으면(권한 거절 · 기기에 없음) 처음부터 쓰기로 — 말하기 탭에 멈춰 있지 않게
+  const kmode = kmodePick === 'voice' && (mic.problem === 'denied' || mic.problem === 'unavailable') ? 'write' : kmodePick;
 
   const build = () => {
-    if (sv.pick == null) {
-      showToast('먼저 이야기 주제를 골라요');
-      setFlash((f) => ({ k: 'chips', n: (f?.n ?? 0) + 1 }));
-      scrollTo('chips');
-      sfx('wrong');
-      return;
-    }
+    if (needPick()) return;
     const empty = firstEmpty();
     if (empty != null) {
       showToast(`Q${empty + 1} 키워드를 채워 주세요`);
       setFlash((f) => ({ k: empty, n: (f?.n ?? 0) + 1 }));
       go(empty);
-      setTimeout(() => inputs.current[empty]?.focus(), 450);
+      if (kmode === 'write') setTimeout(() => input.current?.focus(), 450);
       sfx('wrong');
       return;
     }
@@ -113,16 +138,25 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
     if (badI.length) {
       showToast(`Q${badI[0] + 1} 키워드를 고쳐 주세요 · 예시를 눌러도 돼요`);
       go(badI[0]);
-      inputs.current[badI[0]]?.focus();
+      if (kmode === 'write') input.current?.focus();
       return;
     }
     let k = 0;
     const ks = sv.a.filter(Boolean);
-    const para = St.template.replace(/___/g, () => ks[k++] ?? '___');
-    setSv((s) => ({ ...s, para }));
-    sfx('correct');
-    haptic('success');
-    setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 120);
+    const raw = St.template.replace(/___/g, () => ks[k++] ?? '___');
+    // 키워드를 빈칸에 그대로 넣으면 문법이 어긋날 수 있어요 (afraid of dark room · because ghost) → AI 교정을 한 번 거쳐요
+    setFixing(true);
+    void aiFix({ kind: 'fix', text: raw, stepId: 'story' })
+      .then((r) => {
+        setSv((s) => ({ ...s, para: r.fixed }));
+        setAiWhy(r.why);
+      })
+      .finally(() => {
+        setFixing(false);
+        sfx('correct');
+        haptic('success');
+        setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 120);
+      });
   };
 
   const done = () => {
@@ -147,16 +181,53 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
         onChange={(m) => {
           mic.stop();
           setKmode(m);
-          if (m === 'write') inputs.current[kq]?.focus();
+          rememberMode(m);
+          if (m === 'write') setTimeout(() => input.current?.focus(), 60);
         }}
       />
       {kmode === 'voice' && mic.problem ? (
         <SpeechProblemLine problem={mic.problem} style={styles.problem} color={Colors.inkSub} />
       ) : null}
+      {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 */}
+      <View style={styles.inBox}>
+        <PText style={styles.inLabel} color={Colors.purple}>
+          Q{kq + 1} 키워드
+        </PText>
+        <TextInput
+          ref={input}
+          value={kmode === 'voice' && mic.listening ? mic.text : (sv.a[kq] ?? '')}
+          editable={kmode === 'write'}
+          onChangeText={(v) => {
+            if (needPick()) return;
+            const i = kq;
+            setSv((s) => {
+              const a = s.a.slice();
+              a[i] = v;
+              return { ...s, a };
+            });
+            clearTimeout(timers.current[i]);
+            timers.current[i] = setTimeout(() => runCheck(i, v), 800);
+          }}
+          onSubmitEditing={() => {
+            runCheck(kq, sv.a[kq] ?? '');
+            const nx = firstEmpty();
+            if (nx != null && nx !== kq) go(nx);
+          }}
+          onBlur={() => runCheck(kq, sv.a[kq] ?? '')}
+          placeholder={kmode === 'voice' ? (mic.listening ? '듣고 있어요…' : '마이크를 누르고 키워드를 말해요') : '키워드 (영어)'}
+          placeholderTextColor="#A39C8E"
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="next"
+          blurOnSubmit={false}
+          style={StyleSheet.flatten([styles.in, checks[kq]?.kind === 'bad' && styles.inBad])}
+          accessibilityLabel={`Q${kq + 1} 키워드`}
+        />
+      </View>
       {kmode === 'voice' && !ready ? (
         <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available} onPress={() => mic.toggle(exOf(kq).flatMap((e) => e.split(' ')))} />
       ) : (
-        <BuildButton ready={ready} onPress={build} />
+        <BuildButton ready={ready} busy={fixing} onPress={build} />
       )}
     </>
   );
@@ -186,47 +257,28 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
           </Flash>
         </View>
         <View style={styles.list} onLayout={(e) => (listY.current = e.nativeEvent.layout.y)}>
+          {/* 주제를 고르기 전엔 질문이 흐리게 잠겨 있어요 — 누르면 주제 칩으로 */}
+          {sv.pick == null ? <Pressable onPress={needPick} accessibilityRole="button" accessibilityLabel="먼저 이야기 주제를 골라요" style={styles.lock} /> : null}
           {St.qs.map(([en, ko], i) => {
             const c = checks[i];
             return (
-              <View key={i} onLayout={(e) => (ys.current[`q${i}`] = e.nativeEvent.layout.y)}>
+              <View key={i} style={sv.pick == null ? styles.locked : undefined} onLayout={(e) => (ys.current[`q${i}`] = e.nativeEvent.layout.y)}>
                 <Flash n={flash?.k === i ? flash.n : 0}>
                   <Pressable onPress={() => go(i, true)} accessible={false} style={StyleSheet.flatten([styles.q, !sv.para && kq === i && styles.qNow])}>
                     <View style={styles.qh}>
                       <PText style={styles.qn}>Q{i + 1}</PText>
-                      {!sound.soundOff && (
-                        <Pressable onPress={() => say(en)} accessibilityRole="button" accessibilityLabel="듣기" style={styles.ib} hitSlop={4}>
-                          <SpeakerIcon size={17} />
-                        </Pressable>
-                      )}
+                      {!sound.soundOff && <SpeakerButton onPress={() => say(en)} />}
                     </View>
                     <PText style={styles.qen}>{en}</PText>
                     <PText style={styles.qko} color={Colors.inkSub}>
                       {ko}
                     </PText>
-                    <TextInput
-                      ref={(r) => {
-                        inputs.current[i] = r;
-                      }}
-                      value={sv.a[i] ?? ''}
-                      onChangeText={(v) => {
-                        setSv((s) => {
-                          const a = s.a.slice();
-                          a[i] = v;
-                          return { ...s, a };
-                        });
-                        clearTimeout(timers.current[i]);
-                        timers.current[i] = setTimeout(() => runCheck(i, v), 800);
-                      }}
-                      onFocus={() => go(i, true)}
-                      onBlur={() => runCheck(i, sv.a[i] ?? '')}
-                      placeholder="키워드 (영어)"
-                      placeholderTextColor="#A39C8E"
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      style={StyleSheet.flatten([styles.in, c?.kind === 'bad' && styles.inBad])}
-                      accessibilityLabel={`Q${i + 1} 키워드`}
-                    />
+                    {/* 내 키워드: 카드에서는 보기만 · 쓰기는 아래 칸 (말하기면 들린 말이 여기로) */}
+                    <View style={StyleSheet.flatten([styles.ans, !sv.para && kq === i && styles.ansNow, c?.kind === 'bad' && styles.inBad])}>
+                      <PText style={styles.ansText} color={(sv.a[i] ?? '').trim() ? Colors.ink : '#A39C8E'} numberOfLines={1}>
+                        {(sv.a[i] ?? '').trim() || (kq === i ? '아래 칸에 키워드를 채워요' : '키워드')}
+                      </PText>
+                    </View>
                     {c && c.kind !== 'ok' ? (
                       <Fix
                         c={c}
@@ -279,20 +331,51 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
                   다듬어서 소리 내어 읽어 보세요
                 </PText>
               </View>
-              {!sound.soundOff && (
-                <Pressable onPress={() => say(sv.para)} accessibilityRole="button" accessibilityLabel="내 문단 듣기" style={styles.spSay}>
-                  <SpeakerIcon size={20} />
-                </Pressable>
-              )}
+              {!sound.soundOff && <SpeakerButton onPress={() => say(sv.para)} label="내 문단 듣기" tone="sky" size={44} />}
             </View>
-            <GrowInput
-              value={sv.para}
-              onChangeText={(v) => setSv((s) => ({ ...s, para: v }))}
-              multiline
-              // 높이는 GrowInput 이 글에 맞춰요 (spTa minHeight 160 부터)
-              style={styles.spTa}
-              accessibilityLabel="내 문단"
-            />
+            {editPara ? (
+              <GrowInput
+                value={sv.para}
+                onChangeText={(v) => setSv((s) => ({ ...s, para: v }))}
+                onBlur={() => setEditPara(false)}
+                autoFocus
+                multiline
+                // 높이는 GrowInput 이 글에 맞춰요 (spTa minHeight 160 부터)
+                style={styles.spTa}
+                accessibilityLabel="내 문단"
+              />
+            ) : (
+              // 내가 쓴 키워드(나의 표현)는 노란 형광펜 · 누르면 고쳐 쓸 수 있어요
+              <Pressable onPress={() => setEditPara(true)} accessibilityRole="button" accessibilityLabel="내 문단 고치기" accessibilityHint={sv.para}>
+                <PText style={StyleSheet.flatten([styles.spTa, styles.spRead])}>
+                  {markMine(sv.para, sv.a).map((part, k) =>
+                    part.mine ? (
+                      <PText key={k} style={styles.mine}>
+                        {part.t}
+                      </PText>
+                    ) : (
+                      part.t
+                    ),
+                  )}
+                </PText>
+              </Pressable>
+            )}
+            {/* AI 교정이 고친 곳 (보라 칸 · 오타 안내와 같은 모양) */}
+            {aiWhy.length > 0 && !editPara ? (
+              <View style={styles.typo}>
+                <View style={styles.tq}>
+                  <SparkIcon color="#9C8BDB" />
+                  <PText style={styles.tqText} color="#5B4BA8">
+                    AI가 문장을 다듬었어요
+                  </PText>
+                </View>
+                {aiWhy.map((w) => (
+                  <PText key={w} style={styles.ask} color="#8478B5">
+                    {w}
+                  </PText>
+                ))}
+              </View>
+            ) : null}
           </View>
         ) : null}
       </StudyLayout>
@@ -336,7 +419,7 @@ function TopicChip({ label, on, onPress }: { label: string; on: boolean; onPress
 }
 
 /** 문단 만들기 버튼: 다 채우기 전엔 흐리고, 다 채우면 노랗게 살아나요 */
-function BuildButton({ ready, onPress }: { ready: boolean; onPress: () => void }) {
+function BuildButton({ ready, busy = false, onPress }: { ready: boolean; busy?: boolean; onPress: () => void }) {
   const still = useReducedMotion();
   const s = useSharedValue(1);
   const was = useRef(ready);
@@ -351,7 +434,7 @@ function BuildButton({ ready, onPress }: { ready: boolean; onPress: () => void }
   const a = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
   return (
     <Animated.View style={a}>
-      <StudyButton label="키워드로 문단 만들기" onPress={onPress} bg={ready ? Colors.yellow : '#EDE8DD'} textColor={ready ? Colors.ink : '#A39C8E'} />
+      <StudyButton label={busy ? 'AI가 문장을 다듬는 중…' : '키워드로 문단 만들기'} onPress={busy ? () => undefined : onPress} bg={ready ? Colors.yellow : '#EDE8DD'} textColor={ready ? Colors.ink : '#A39C8E'} />
     </Animated.View>
   );
 }
@@ -360,15 +443,25 @@ function BuildButton({ ready, onPress }: { ready: boolean; onPress: () => void }
 function Fix({ c, onFix, onKeep }: { c: Exclude<KeywordCheck, { kind: 'ok' }>; onFix: (v: string) => void; onKeep: () => void }) {
   if (c.kind === 'bad')
     return (
-      <View style={styles.fixRow}>
-        <PText style={styles.fixMsg} color="#B23A5A">
-          {c.msg}
-        </PText>
+      // 오타 안내와 같은 보라 칸 · 같은 보라 보기 버튼 (디자인 통일)
+      <View style={styles.typo} accessibilityLiveRegion="polite">
+        <View style={styles.tq}>
+          <SparkIcon color="#9C8BDB" />
+          <PText style={styles.tqText} color="#5B4BA8">
+            {c.msg}
+          </PText>
+        </View>
         {c.fix ? (
-          <Pressable onPress={() => onFix(c.fix ?? '')} accessibilityRole="button" accessibilityLabel={`${c.fix} 로 바꾸기`} style={styles.fixBtn}>
-            <PText style={styles.fixBtnSmall}>바꾸기 </PText>
-            <PText style={styles.fixBtnText}>{c.fix}</PText>
-          </Pressable>
+          <>
+            <PText style={styles.ask} color="#8478B5">
+              이렇게 바꿔 볼까요?
+            </PText>
+            <View style={styles.opts}>
+              <Pressable onPress={() => onFix(c.fix ?? '')} accessibilityRole="button" accessibilityLabel={`${c.fix} 로 바꾸기`} style={styles.opt}>
+                <PText style={styles.optText}>{c.fix}</PText>
+              </Pressable>
+            </View>
+          </>
         ) : null}
       </View>
     );
@@ -427,24 +520,27 @@ const styles = StyleSheet.create({
   chipDown: { borderBottomWidth: 2.5, marginTop: 3 },
   chipText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 19 },
   list: { gap: 10 },
+  locked: { opacity: 0.4 },
+  lock: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 5 },
   q: { gap: 6, padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: '4px 4px 0 #1E1A2B' },
   qNow: { borderColor: Colors.purple, boxShadow: '4px 4px 0 #493087' },
   qh: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   qn: { fontFamily: Font.display, fontSize: 11.5, lineHeight: 15 },
-  ib: { width: 36, height: 36, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   qen: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   qko: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
-  in: { height: 44, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.cream, fontFamily: Font.body500, fontSize: 15, color: Colors.ink },
+  // 아래 쓰기 칸: 모든 레벨 같은 쓰기 칸 (ANSWER_FIELD) — 키워드라 한 줄 높이
+  inBox: { gap: 6 },
+  inLabel: { marginLeft: 4, fontFamily: Font.display, fontSize: 11.5, lineHeight: 15 },
+  in: { ...ANSWER_FIELD, minHeight: 52, height: 52, textAlignVertical: 'center' },
+  // 카드 안 내 키워드 (보기만): 베이지 '내 답' 칸
+  ans: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1' },
+  ansNow: { borderColor: Colors.purple, borderStyle: 'dashed' },
+  ansText: { fontFamily: Font.body700, fontSize: 15, lineHeight: 21 },
   inBad: { borderColor: L.noRed, backgroundColor: '#FFF4F6' },
   ex: { alignItems: 'center', gap: 6, paddingTop: 2 },
   exLabel: { fontFamily: Font.body800, fontSize: 11, lineHeight: 15, marginRight: 2 },
   exBtn: { height: 30, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: L.muted, justifyContent: 'center' },
   exText: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 17 },
-  fixRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  fixMsg: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18 },
-  fixBtn: { flexDirection: 'row', alignItems: 'center', height: 30, paddingHorizontal: 10, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 4, backgroundColor: Colors.yellow },
-  fixBtnSmall: { fontFamily: Font.body700, fontSize: 11, lineHeight: 15 },
-  fixBtnText: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
   typo: { gap: 8, paddingTop: 10, paddingHorizontal: 12, paddingBottom: 12, borderRadius: 14, backgroundColor: '#F3EFFB' },
   tq: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tqText: { flex: 1, fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18 },
@@ -460,6 +556,7 @@ const styles = StyleSheet.create({
   spChar: { width: 46, height: 30 },
   spTitle: { fontFamily: Font.display, fontSize: 22, lineHeight: 28 },
   spSub: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
-  spSay: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 5, backgroundColor: L.speakerBg, alignItems: 'center', justifyContent: 'center' },
+  spRead: { minHeight: 160 },
+  mine: { backgroundColor: Colors.yellow, fontFamily: Font.body700 },
   spTa: { minHeight: 160, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1', fontFamily: Font.body500, fontSize: 15.5, lineHeight: 26, color: Colors.ink, textAlignVertical: 'top' },
 });

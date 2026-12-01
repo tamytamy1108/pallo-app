@@ -34,9 +34,9 @@ const JUMP = 34;
 const LAND_INTO = 8;
 /** 노란 막: 다음 화면이 그려지자마자 빠르게 걷혀요 (넘김 효과는 꺼 둬서 기다릴 게 없어요 — lib/transitions skipNextTransition).
  *  화면이 안 바뀌면(오류 등) 이 시간이 지나면 그냥 걷어요. */
-const CURTAIN_HOLD = 60;
-const CURTAIN_FADE = 180;
-const CURTAIN_MAX = 1500;
+const CURTAIN_HOLD = 0;
+const CURTAIN_FADE = 50;
+const CURTAIN_MAX = 600;
 /** 시작 버튼 빛 스윽: 팝업이 뜬 뒤 기다림 · 지나가는 시간 (시안 0.25초 → 0.9초) */
 const SHINE_DELAY = 250;
 const SHINE_DUR = 650;
@@ -97,10 +97,10 @@ export function StartCurtainHost() {
     };
   }, [o]);
 
-  // 다음 화면으로 바뀌었어요 → 그 화면이 한 번 그려진 다음 걷어요
+  // 다음 화면으로 바뀌었어요 → 바로 걷어요
   useEffect(() => {
     if (!waiting.current) return;
-    requestAnimationFrame(() => liftCurtain());
+    liftCurtain();
   }, [pathname]);
 
   const style = useAnimatedStyle(() => ({ opacity: o.get(), display: o.get() > 0 ? 'flex' : 'none' }));

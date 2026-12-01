@@ -4,8 +4,8 @@ import { showToast } from '@/components/ui/toast';
 import { sfx } from '@/lib/feedback';
 import { useSpeech } from '@/lib/speech';
 import { getLearnPrefs, setNoListen, setNoSpeak, useLearnPrefs } from '@/state/learn-prefs';
-import { speak, stopSpeaking } from '@/lib/tts';
-import { hasJapanese } from '@/lib/study-lang';
+import { ME, speak, speakingText, stopSpeaking, voiceFor, warmVoices, type VoicePick } from '@/lib/tts';
+import { hasJapanese, voiceCodeOf } from '@/lib/study-lang';
 
 /**
  * 레슨 소리 도우미.
@@ -13,15 +13,49 @@ import { hasJapanese } from '@/lib/study-lang';
  * - useSoundToggle: 위 줄 스피커 버튼 — 15분 동안 소리 끄기 (토스트 '15분 동안 소리를 꺼요')
  * - useDictation: 한 번 말하고 잠깐 멈추면 그 말을 답으로 (스피킹 퀴즈 · 프리토킹 · 키워드)
  */
+/**
+ * 인물 목소리 (사용자 결정 2026-12-01 · 후보 시트): 정해 둔 기기 목소리만 (높낮이는 아이폰에서 소리가 깨져서 안 바꿔요).
+ * Lily Samantha · Sonya Karen(호주) · Logan Daniel(영국) · Aiden Reed(영국) · 나 Samantha · 기본 읽기 Karen
+ */
+const PREFER: Record<string, VoicePick> = {
+  Lily: { name: 'Samantha', lang: 'en-US' },
+  Sonya: { name: 'Karen', lang: 'en-AU' },
+  Logan: { name: 'Daniel', lang: 'en-GB' },
+  Aiden: { name: 'Reed', lang: 'en-GB' },
+  [ME]: { name: 'Samantha', lang: 'en-US' },
+};
+/** 인물이 없는 글(문장 · 예문 · 모범 답) 기본 읽기 목소리 */
+const BASE = '@base';
+const BASE_VOICE: VoicePick = { name: 'Karen', lang: 'en-AU' };
+/** 교재 인물 성별 — 목소리 고를 때 그 성별 목소리부터 (모르는 인물은 아무 목소리나, 다른 사람과 겹치지 않게) */
+const GENDER: Record<string, 'f' | 'm'> = { Lily: 'f', Sonya: 'f', Logan: 'm', Aiden: 'm' };
+warmVoices();
+
 export function say(text: string, rate = 0.92, who?: string, onDone?: () => void) {
+  // 같은 글을 읽는 중에 다시 누르면 처음부터가 아니라 멈춰요 (듣기 버튼 = 재생 · 멈춤)
+  if (speakingText() === text) {
+    stopSpeaking();
+    return;
+  }
   if (getLearnPrefs().noListen) {
     if (onDone) setTimeout(onDone, 300);
     return;
   }
-  speak(text, { rate, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
+  // 말하는 사람(인물 · 나)마다 다른 기기 목소리 · 인물이 없으면 기본 읽기 목소리
+  const voice = who ? voiceFor(who, voiceCodeOf(text), GENDER[who], PREFER[who]) : baseVoice(text);
+  speak(text, { rate, voice, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
 }
 
 export const stopSay = () => stopSpeaking();
+
+/** 인물 목소리 (Lv.3·4 읽어 주기도 같은 목소리): 기기 음성 id · 높낮이 */
+export const castOf = (who: string, text: string) => ({ voice: voiceFor(who, voiceCodeOf(text), GENDER[who], PREFER[who]) });
+
+/** 기본 읽기 목소리 (영어만 Karen · 다른 언어는 기기 기본) */
+export const baseVoice = (text: string) => {
+  const code = voiceCodeOf(text);
+  return code.startsWith('en') ? voiceFor(BASE, code, undefined, BASE_VOICE) : undefined;
+};
 
 /**
  * 일본어 카드 · 줄을 누르면 그 일본어를 바로 들려줘요 (가나 · 한자가 있을 때만 · 소리 끄기면 조용히).

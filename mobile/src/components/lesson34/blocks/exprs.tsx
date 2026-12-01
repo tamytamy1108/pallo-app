@@ -4,14 +4,16 @@ import { StyleSheet, View } from 'react-native';
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
+import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
+import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 
 import { Body, Foot, useRunner } from '../frame';
-import { TopPart } from '../parts';
+import { BetterBox, TopPart, UpgradeCard } from '../parts';
 import { aiFix, phraseRe, upgradeOf, words } from '../text';
 import type { ExprsTask } from '../types';
-import { EndMsg, EndNote, FootRow, GoBtn, Msg, Spk, SUB } from '../ui';
+import { CardHead, EndMsg, EndNote, FootRow, GoBtn, Msg, Spk, SUB } from '../ui';
 import { Appear } from '@/components/ui/appear';
 
 /**
@@ -45,7 +47,7 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
       <>
         <Body>
           <TopPart soundOff={rt.soundOff} />
-          <Msg text="AI가 내 예문을 검수했어요" />
+          <Msg text={fixN === 0 ? 'AI가 내 예문을 검수했어요' : 'AI가 내 예문을 검수했어요 · 고친 문장을 소리 내어 읽어 봐요'} />
           {rows.map((r, k) => {
             const F = aiFix(r.mine, []);
             const up = upgradeOf(F.text);
@@ -59,12 +61,17 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
                       {r.m}
                     </PText>
                   </View>
-                  <PText style={styles.mine} color={SUB}>
-                    {r.mine}
-                  </PText>
+                  {/* 내 답: 모든 레벨 같은 베이지 칸 */}
+                  <View style={styles.mineBox}>
+                    <CardHead label="내 답">
+                      <Spk text={r.mine} soundOff={rt.soundOff} label="내 답 듣기" />
+                    </CardHead>
+                    <PText style={styles.mine}>{r.mine}</PText>
+                  </View>
                   {!used ? <Note k="표현 넣기" color="#C2416B" bg="#FBE1E8" text={`‘${r.w}’가 들어가야 해요`} /> : null}
-                  {F.changed ? <Note k={`교정 · ${F.why.join(' / ') || '문장 다듬기'}`} color="#2F6B2A" bg="#EAF6E7" text={F.text} soundOff={rt.soundOff} /> : used ? <Note k="좋아요" color="#2F6B2A" bg="#EAF6E7" text="고칠 곳이 없어요" /> : null}
-                  {up ? <Note k={`더 자연스럽게 · ${up.ko}`} color={Colors.purple} bg="#F1ECFB" text={up.to} soundOff={rt.soundOff} /> : null}
+                  {/* AI가 고친 문장: 모든 레벨 같은 보라 칸 */}
+                  {F.changed ? <BetterBox r={{ kind: 'better', better: F.text, why: F.why }} soundOff={rt.soundOff} /> : used ? <Note k="좋아요" color="#2F6B2A" bg="#EAF6E7" text="고칠 곳이 없어요" /> : null}
+                  {up ? <UpgradeCard from={up.from} to={up.to} ko={up.ko} soundOff={rt.soundOff} source={rt.source} /> : null}
                   {r.ex ? <Note k="지문에서는" color={SUB} bg={Colors.cream} text={r.ex} soundOff={rt.soundOff} /> : null}
                 </View>
               </Appear>
@@ -73,7 +80,7 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
         </Body>
         <Foot>
           <EndNote good={fixN === 0}>
-            <EndMsg rest={fixN === 0 ? `완벽해요! 예문 ${rows.length}개 모두 바르게 썼어요` : `좋아요! 고친 문장 ${fixN}개를 소리 내어 읽어 봐요`} good={fixN === 0} />
+            <EndMsg rest={fixN === 0 ? `완벽해요! 예문 ${rows.length}개 모두 맞아요` : `좋아요! 고친 문장 ${fixN}개`} good={fixN === 0} />
           </EndNote>
           <FootRow>
             <GoBtn label={rt.goLabel} onPress={rt.next} />
@@ -150,15 +157,17 @@ const styles = StyleSheet.create({
   box: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, paddingVertical: 12, paddingHorizontal: 14, gap: 8, boxShadow: `3px 3px 0 ${Colors.ink}` },
   boxOn: { backgroundColor: '#FFF6BF' },
   head: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  w: { fontSize: 16, lineHeight: 22, fontWeight: '900' },
-  m: { fontSize: 12.5, lineHeight: 18, fontWeight: '700' },
-  input: { minHeight: 52, borderWidth: 1.5, borderColor: Colors.line, borderRadius: 12, paddingVertical: 9, paddingHorizontal: 11, fontSize: 14.5, lineHeight: 21, fontWeight: '600', color: Colors.ink, backgroundColor: Colors.cream, textAlignVertical: 'top' },
-  exBtn: { fontSize: 12, lineHeight: 17, fontWeight: '800' },
-  ex: { fontSize: 13, lineHeight: 19, fontWeight: '600' },
+  w: { fontSize: 16, lineHeight: 22, fontFamily: Font.body900 },
+  m: { fontSize: 12.5, lineHeight: 18, fontFamily: Font.body700 },
+  // 쓰기 칸: 모든 레벨 같은 모양 (흰 바탕 · 얇은 베이지 테두리)
+  input: { ...ANSWER_FIELD, minHeight: 72, maxHeight: 140 },
+  exBtn: { fontSize: 12, lineHeight: 17, fontFamily: Font.body800 },
+  ex: { fontSize: 13, lineHeight: 19, fontFamily: Font.body600 },
   rv: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, padding: 14, gap: 8, boxShadow: `3px 3px 0 ${Colors.ink}`, marginBottom: 4 },
-  mine: { fontSize: 14.5, lineHeight: 21, fontWeight: '700' },
+  mineBox: { gap: 4, paddingVertical: 10, paddingHorizontal: 16, borderWidth: 1.5, borderColor: Colors.line, borderRadius: 18, backgroundColor: '#FBF8F1' },
+  mine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 24.8 },
   note: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12 },
   noteT: { flex: 1, gap: 2 },
-  noteK: { fontSize: 11.5, lineHeight: 16, fontWeight: '900' },
-  noteB: { fontSize: 14.5, lineHeight: 21, fontWeight: '800' },
+  noteK: { fontSize: 11.5, lineHeight: 16, fontFamily: Font.body900 },
+  noteB: { fontSize: 14.5, lineHeight: 21, fontFamily: Font.body800 },
 });

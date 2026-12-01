@@ -32,14 +32,14 @@ export const Retry: Story = { args: { kind: 'retry', en: 'Not quite!', ko: '한 
 export const SoundOff: Story = { args: { soundOff: true } };
 /** 뜻 줄 없음 */
 export const NoKorean: Story = { args: { ko: '' } };
-/** 버튼 두 개 (오답 · 다시 도전하기 / 계속하기) */
+/** 버튼 두 개 (오답 · 한 번 더 / 계속하기) */
 export const TwoButtons: Story = {
   args: { kind: 'bad', en: 'Not quite!', ko: '2줄의 자리가 달라요 · 맞은 앞줄은 남겨 둘게요', say: undefined },
   render: (a) => (
     <FeedbackBand {...a}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <GhostButton label="정답 확인하기" onPress={fn()} />
-        <YellowButton label="다시 도전하기" onPress={fn()} style={{ flex: 1 }} />
+        <YellowButton label="한 번 더" onPress={fn()} style={{ flex: 1 }} />
       </View>
     </FeedbackBand>
   ),

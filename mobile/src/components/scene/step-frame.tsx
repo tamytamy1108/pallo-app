@@ -11,7 +11,7 @@ import { LessonTop } from '@/components/lesson/lesson-top';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { haptic, sfx } from '@/lib/feedback';
+import { sfx } from '@/lib/feedback';
 import { situationMapsQuery } from '@/api/queries';
 import { hopToScene } from '@/components/library/library-state';
 import { sceneOpen } from '@/data/library';
@@ -67,8 +67,7 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
     // 장면을 다 끝낸 순간 팔로워에게 '퀘스트 성공' (state/quest-share)
     if (stamp) shareQuest({ key: sceneKey(sceneId), title: sceneQuestTitle(sceneId), href: `/scene/${sceneId}` });
     const nextStep = SCENE_STEPS.find((s) => !isDone(sceneStepKey(sceneId, s.id)));
-    sfx('fanfare');
-    haptic('success');
+    // 축하음 · 진동은 축하 화면이 내요 (여기서 또 울리면 두 소리가 겹쳐요)
     setCel({
       result: {
         correct: score?.right ?? 0,

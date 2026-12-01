@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { FeedbackBand } from '@/components/lesson/feedback-band';
-import { SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
+import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
+import { ASK_EXTRA, SpeakerButton, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say } from '@/components/lesson/voice';
+import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { AnswerCards, makeWordBank, WordBank, wordBankText } from '@/components/lesson/word-bank';
 import { Font } from '@/constants/fonts';
 import { GOOD_REACTIONS, pickOne, type BuildTask as Task } from '@/data/lessons';
@@ -24,6 +25,7 @@ export function BuildTask({ task }: { task: Task }) {
   const [kept, setKept] = useState(0);
   const [result, setResult] = useState<null | { ok: boolean; rx: [string, string] }>(null);
   const text = wordBankText(wb);
+  const { ref: thumbRef, onLayout: thumbLayout, gap: thumbGap, measuring: thumbMeasuring, onAboveLayout } = useThumbGap();
 
   const check = () => {
     const ok = normalize(text) === normalize(task.en);
@@ -50,16 +52,16 @@ export function BuildTask({ task }: { task: Task }) {
 
   const foot = result ? (
     result.ok ? (
-      <FeedbackBand kind="good" en={result.rx[0]} ko={tries ? '두 번째에 맞혔어요!' : '정확해요!'} soundOff={soundOff} say={() => say(task.en)}>
+      <FeedbackBand kind="good" en={result.rx[0]} ko={BAND_KO.good} soundOff={soundOff} say={() => say(task.en)}>
         <YellowButton label={goLabel} onPress={next} />
       </FeedbackBand>
     ) : (
-      <FeedbackBand kind="bad" en="Almost!" ko="정답 카드를 보고 순서를 기억해요">
+      <FeedbackBand kind="bad" en="Almost!" ko={BAND_KO.bad}>
         <YellowButton label={goLabel} onPress={next} />
       </FeedbackBand>
     )
   ) : tries ? (
-    <FeedbackBand kind="retry" en="Not quite!" ko={kept ? `맞은 앞부분 ${kept}단어는 남겨 뒀어요 · 이어서 맞춰요` : '한 번 더 맞춰 봐요 · 기회가 한 번 남았어요'}>
+    <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry}>
       <YellowButton label="확인" onPress={check} disabled={!text} />
     </FeedbackBand>
   ) : (
@@ -77,11 +79,20 @@ export function BuildTask({ task }: { task: Task }) {
           {!soundOff && getStudyLang() === 'ja' ? <SpeakerButton onPress={() => say(task.en, 0.85)} size={40} tone="sky" /> : null}
         </View>
       </View>
-      {result && !result.ok ? (
-        <AnswerCards sentence={task.en} soundOff={soundOff} onSay={() => say(task.en)} />
-      ) : (
-        <WordBank wb={wb} onChange={setWb} locked={!!result} />
-      )}
+      {/* 처음 틀린 뒤 안내: 띠 대신 카드 위 작은 글 (띠 한국어는 모든 레벨 같은 BAND_KO) — 엄지 여백을 먼저 써요 */}
+      {tries && !result ? (
+        <View onLayout={onAboveLayout}>
+          <TaskMsg>{kept ? `맞은 앞부분 ${kept}단어는 남겨 뒀어요 · 이어서 맞춰요` : '한 번 더 맞춰 봐요 · 기회가 한 번 남았어요'}</TaskMsg>
+        </View>
+      ) : null}
+      {/* 카드 자리는 고르기 답 버튼과 같은 규칙으로 엄지 가까이 (큰 폰만 · use-thumb-gap) */}
+      <View ref={thumbRef} onLayout={thumbLayout} style={StyleSheet.flatten([thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, thumbMeasuring && styles.measuring])}>
+        {result && !result.ok ? (
+          <AnswerCards sentence={task.en} soundOff={soundOff} onSay={() => say(task.en)} />
+        ) : (
+          <WordBank wb={wb} onChange={setWb} locked={!!result} />
+        )}
+      </View>
     </TaskLayout>
   );
 }
@@ -91,4 +102,5 @@ const styles = StyleSheet.create({
   cardh: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   koRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   flex: { flex: 1 },
+  measuring: { opacity: 0 },
 });

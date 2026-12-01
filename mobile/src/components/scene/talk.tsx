@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
+import { rememberMode, startMode } from '@/state/answer-mode';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
 import { GrowInput } from '@/components/ui/grow-input';
@@ -16,11 +17,12 @@ import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { useSpeech } from '@/lib/speech';
 import type { SceneWithContent } from '@/data/situation';
 import type { Flow, MoreQ } from '@/data/situation-content';
+import { ANSWER_FIELD, BulbButton, MicButton, ModeTabs, SaveButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
 
-import { Bulb, Check, Kbd, Mark, Mic, Send, Spk } from './icons';
+import { Check, Spk } from './icons';
 import { Avatar, BigBtn, SUB, useSay } from './parts';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
@@ -38,7 +40,7 @@ function talkCfg(X: Flow, more: MoreQ[], L: number) {
 
 /**
  * AI 미션 대화 (프로토타입 talkView · 상황 맵 · v486).
- * 직원과 미션 3개를 해내고, 그 뒤에도 장면 이야기로 계속 물어봐요('대화 끝내기'로 마쳐요).
+ * 직원과 미션 3개를 해내고, 그 뒤에도 장면 이야기로 계속 물어봐요('대화 마치기'로 마쳐요).
  * 말하기 · 쓰기 탭 (말하기가 어려워요면 처음부터 쓰기) · 전구 = 핵심 단어를 빈칸으로 둔 예시.
  * 끝나면 Great talk! — 내 말을 고쳐 보여 주고(분홍 취소선 → 초록) 표현함에 저장할 수 있어요.
  */
@@ -59,7 +61,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
 
   const [i, setI] = useState(0);
   const [log, setLog] = useState<Msg[]>([{ who: 'staff', k: 0 }]);
-  const [mode, setMode] = useState<'say' | 'write'>(noSpeak ? 'write' : 'say');
+  const [mode, setMode] = useState<'say' | 'write'>(() => (startMode(noSpeak) === 'write' ? 'write' : 'say'));
   const [ex, setEx] = useState(false);
   const [draft, setDraft] = useState('');
   const [over, setOver] = useState(false);
@@ -141,7 +143,8 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   // 위 줄은 다른 단계처럼 진행 막대 — 해낸 미션 수만큼 차요
   return (
     <StepShell sceneId={sceneId} progress={{ index: used.filter(Boolean).length, total: NM }} finished={finished || done} onQuit={() => speech.stop()} dev={{ finish: () => finish({ right: used.filter(Boolean).length, total: X.mis.length }) }}>
-      <View style={styles.flex}>
+      {/* 키보드가 올라오면 아래 입력 줄(쓰기 칸 · 보내기)과 화면 전체가 같이 올라가요 */}
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" ref={scroll} style={styles.flex} contentContainerStyle={styles.body} onContentSizeChange={() => !done && log.length > 1 && scroll.current?.scrollToEnd({ animated: true })} showsVerticalScrollIndicator={false}>
           <View style={styles.head}>
             <Avatar who={X.who} role={X.role} size={36} color={X.c} />
@@ -213,56 +216,50 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
                     setOver(true);
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel="대화 끝내기"
+                  accessibilityLabel="대화 마치기"
                   style={styles.link}>
-                  <PText style={styles.linkText}>대화 끝내기</PText>
+                  <PText style={styles.linkText}>대화 마치기</PText>
                 </Pressable>
               ) : null}
-              <Pressable
+              {/* 힌트 전구: 모든 레벨 같은 BulbButton (사용자 결정 2026-12-01 버튼 통일 1단계) */}
+              <BulbButton
+                on={ex}
+                label="예시 보기"
                 onPress={() => {
                   setEx((v) => !v);
-                  sfx('tap');
                   haptic('select');
                 }}
-                accessibilityRole="button"
-                accessibilityLabel="예시 보기"
-                accessibilityState={{ selected: ex }}
-                style={[styles.bulb, ex && { backgroundColor: Colors.yellow }]}>
-                <Bulb />
-              </Pressable>
+              />
             </View>
-            <View style={styles.tabs} accessibilityRole="tablist">
-              {(['say', 'write'] as const).map((k) => (
-                <Pressable
-                  key={k}
-                  onPress={() => {
-                    speech.stop();
-                    setMode(k);
-                    sfx('tap');
-                  }}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: mode === k }}
-                  style={[styles.tab, mode === k && styles.tabOn]}>
-                  {k === 'say' ? <Mic color={mode === k ? Colors.ink : SUB} /> : <Kbd color={mode === k ? Colors.ink : SUB} />}
-                  <PText style={styles.tabText} color={mode === k ? Colors.ink : SUB}>
-                    {k === 'say' ? '말하기' : '쓰기'}
-                  </PText>
-                </Pressable>
-              ))}
-            </View>
+            <ModeTabs
+              tabs={[
+                ['say', '말하기'],
+                ['write', '쓰기'],
+              ]}
+              value={mode}
+              onChange={(k) => {
+                speech.stop();
+                setMode(k);
+                rememberMode(k);
+              }}
+            />
             {mode === 'say' ? (
               <>
                 {speech.problem ? (
                   <SpeechProblemLine problem={speech.problem} style={styles.problem} color={SUB} />
                 ) : null}
-                <BigBtn
-                  label={speech.listening ? (draft || '듣고 있어요 · 눌러서 보내기') : '눌러서 말하기'}
-                  onPress={mic}
-                  disabled={!speech.available}
-                  color={speech.listening ? '#C2416B' : Colors.purple}
-                  textColor={Colors.white}
-                  icon={<Mic color={Colors.white} />}
+                {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 */}
+                <GrowInput
+                  value={draft}
+                  editable={false}
+                  maxLines={5}
+                  placeholder={speech.listening ? '듣고 있어요…' : '마이크를 누르고 말하면 여기에 적혀요'}
+                  placeholderTextColor="#A39C8E"
+                  style={styles.field}
+                  accessibilityLabel="들린 말"
                 />
+                {/* 말하기: 모든 레벨 같은 MicButton (듣는 중엔 분홍 '듣는 중' · 다시 누르면 보내요) */}
+                <MicButton listening={speech.listening} disabled={!speech.available} onPress={mic} />
               </>
             ) : (
               <View style={styles.inp}>
@@ -280,14 +277,12 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
                   onSubmitEditing={() => send(draft)}
                   accessibilityLabel={`${langName}로 답해 보세요`}
                 />
-                <Pressable onPress={() => send(draft)} accessibilityRole="button" accessibilityLabel="보내기" style={styles.send}>
-                  <Send />
-                </Pressable>
+                <YellowButton label="보내기" onPress={() => send(draft)} />
               </View>
             )}
           </View>
         )}
-      </View>
+      </KeyboardAvoidingView>
       {celebrate}
     </StepShell>
   );
@@ -434,19 +429,17 @@ function TalkEnd({ X, C, log, dict, used, scene }: { X: Flow; C: { lines: [strin
 function SaveMine({ original, text, fixed, source }: { original: string; text: string; fixed: boolean; source: string }) {
   const on = useIsSaved(original);
   return (
-    <Pressable
-      onPress={() => {
-        const saved = toggleExpression({ en: original, ko: fixed ? '내가 고친 문장' : '내가 한 말', fixed: fixed ? text : undefined, source });
-        sfx(saved ? 'save' : 'tap');
-        haptic('select');
-        if (saved) offerChallenge(original);
-      }}
-      accessibilityRole="button"
-      accessibilityLabel="내 표현함에 저장"
-      accessibilityState={{ selected: on }}
-      style={[styles.mk, on && styles.mkOn]}>
-      <Mark on={on} color={on ? Colors.ink : SUB} />
-    </Pressable>
+    <View style={styles.mk}>
+      <SaveButton
+        saved={on}
+        onPress={() => {
+          const saved = toggleExpression({ en: original, ko: fixed ? '내가 고친 문장' : '내가 한 말', fixed: fixed ? text : undefined, source });
+          sfx(saved ? 'save' : 'tap');
+          haptic('select');
+          if (saved) offerChallenge(original);
+        }}
+      />
+    </View>
   );
 }
 
@@ -460,8 +453,8 @@ const styles = StyleSheet.create({
   dotsEm: { marginLeft: 3, fontFamily: Font.body600, fontSize: 11, lineHeight: 15 },
   dotsNum: { fontFamily: Font.display, color: SUB },
   pats: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#CFC7B6', backgroundColor: Colors.white },
-  chipOn: { borderStyle: 'solid', borderColor: Colors.ink, backgroundColor: Colors.yellow },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.purple, backgroundColor: '#F1ECFB' },
+  chipOn: { borderColor: Colors.ink, backgroundColor: Colors.yellow },
   chipText: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
   chat: { gap: 12, marginTop: 14, paddingBottom: 6 },
   staff: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', maxWidth: '90%' },
@@ -481,7 +474,7 @@ const styles = StyleSheet.create({
   waitBub: { flexDirection: 'row', gap: 6, alignItems: 'center', height: 40, paddingHorizontal: 15, borderRadius: 20, borderBottomRightRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: '#FFF6BF', boxShadow: '0 3px 0 #1E1A2B' },
   waitDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.ink },
   waitImg: { width: 58, height: 52, marginBottom: -6 },
-  bar: { paddingTop: 10, paddingHorizontal: 16, paddingBottom: 18, gap: 10, backgroundColor: Colors.cream },
+  bar: { paddingTop: 10, paddingHorizontal: 20, paddingBottom: 18, gap: 10, backgroundColor: Colors.cream },
   exs: { gap: 6 },
   ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: '#F0E3A6', backgroundColor: '#FFF9D6' },
   exText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
@@ -489,16 +482,10 @@ const styles = StyleSheet.create({
   hrowEnd: { justifyContent: 'space-between', alignItems: 'center' },
   link: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center', boxShadow: '2px 2px 0 #1E1A2B' },
   linkText: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
-  bulb: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: '#FFF6BF', alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 0 #1E1A2B' },
-  tabs: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 16, backgroundColor: '#EFE9DC' },
-  tab: { flex: 1, height: 38, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  tabOn: { backgroundColor: Colors.white, boxShadow: '0 2px 0 #D8CFBE' },
-  tabText: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19 },
   problem: { textAlign: 'center', fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
-  inp: { flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
-  field: { flex: 1, minWidth: 0, minHeight: 50, paddingVertical: 13, lineHeight: 21, includeFontPadding: false, borderRadius: 16, borderWidth: 1.5, borderColor: '#D6CDBA', backgroundColor: Colors.white, paddingHorizontal: 14, fontFamily: Font.body600, fontSize: 15, color: Colors.ink },
-  send: { width: 50, height: 50, borderRadius: 25, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 0 #1E1A2B' },
-  endFoot: { paddingHorizontal: 16, paddingBottom: 18, paddingTop: 8 },
+  inp: { gap: 10 },
+  field: { ...ANSWER_FIELD, maxHeight: 160 },
+  endFoot: { paddingHorizontal: 20, paddingBottom: 18, paddingTop: 10, gap: 10 },
   end: { marginTop: 14, marginBottom: 22 },
   endH: { marginBottom: 14, fontFamily: Font.display, fontSize: 22, lineHeight: 28, color: Colors.purple },
   tl: { paddingLeft: 26, gap: 14 },
@@ -506,11 +493,10 @@ const styles = StyleSheet.create({
   it: {},
   itDot: { position: 'absolute', left: -23, top: 4, width: 14, height: 14, borderRadius: 7, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.yellow },
   itQ: { marginBottom: 4, fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
-  itA: { paddingVertical: 9, paddingLeft: 12, paddingRight: 44, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center' },
+  itA: { paddingVertical: 9, paddingLeft: 12, paddingRight: 44, borderRadius: 14, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1', justifyContent: 'center' },
   itText: { fontFamily: Font.body700, fontSize: 15, lineHeight: 15 * 1.55 },
   strike: { color: '#C2416B', textDecorationLine: 'line-through' },
   ins: { fontFamily: Font.body900, color: '#2E8B57', backgroundColor: '#E3F5EA' },
   mark: { backgroundColor: Colors.yellow },
-  mk: { position: 'absolute', right: 8, top: '50%', marginTop: -15, width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: '#D6CDBA', backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
-  mkOn: { borderColor: Colors.ink, backgroundColor: Colors.yellow },
+  mk: { position: 'absolute', right: 8, top: '50%', marginTop: -17 },
 });

@@ -5,7 +5,7 @@ import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, 
 
 import { Pressable } from '@/components/ui/pressable';
 import { BookmarkIcon, BulbIcon, CardsIcon, KeyboardIcon, MicIcon, MicOffIcon, SpeakerIcon } from '@/components/lesson/icons';
-import { StudyButton } from '@/components/ui/study-button';
+import { STUDY_BTN, StudyButton } from '@/components/ui/study-button';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -321,20 +321,22 @@ export function TaskMsg({ children, color = Colors.inkSub }: { children: ReactNo
 }
 
 const styles = StyleSheet.create({
+  // 말하기 버튼도 다른 큰 버튼(StudyButton)과 같은 높이 54 · 그림자 5 · 눌리면 4 내려가요 (사용자 결정 2026-12-01 버튼 통일 1단계)
   big: {
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 2.5,
+    height: STUDY_BTN.height,
+    borderRadius: STUDY_BTN.radius,
+    borderWidth: STUDY_BTN.border,
     borderColor: Colors.ink,
-    borderBottomWidth: 6,
+    marginBottom: STUDY_BTN.drop,
+    boxShadow: `0px ${STUDY_BTN.drop}px 0px ${Colors.ink}`,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     paddingHorizontal: 18,
   },
-  bigDown: { borderBottomWidth: 2.5, marginTop: 3.5 },
-  bigText: { fontFamily: Font.body900, fontSize: 17, lineHeight: 22 },
+  bigDown: { transform: [{ translateY: STUDY_BTN.press }], boxShadow: `0px ${STUDY_BTN.drop - STUDY_BTN.press}px 0px ${Colors.ink}` },
+  bigText: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
   mic: { gap: 10 },
   wave: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 22 },
   waveBar: { width: 3, borderRadius: 2, backgroundColor: Colors.white },

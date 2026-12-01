@@ -49,7 +49,7 @@ export const GhostButtons: Story = {
       <GhostButton label="넘어가기" onPress={fn()} />
       <GhostButton label="정답 확인하기" onPress={fn()} disabled />
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <GhostButton label="다시 하기" onPress={fn()} style={{ flex: 1 }} />
+        <GhostButton label="한 번 더" onPress={fn()} style={{ flex: 1 }} />
         <YellowButton label="계속하기" onPress={fn()} style={{ flex: 1 }} />
       </View>
     </View>

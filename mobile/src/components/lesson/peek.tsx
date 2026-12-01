@@ -24,21 +24,35 @@ export function Peek({ n, line, bottom }: { n: number; line: [string, string] | 
   const bubble = useSharedValue(0);
   const wave = useSharedValue(0);
 
+  // 나온 동안은 자리를 고정해요: 같은 때 아래 결과 띠가 생기거나 사라져 아래 칸 높이가 바뀌어도 팔로가 위아래로 움직이지 않게.
+  // 띠가 자리를 잡은 뒤(잠깐 기다린 뒤)의 높이로 정하고 나와요.
+  const bottomRef = useRef(bottom);
+  useEffect(() => {
+    bottomRef.current = bottom;
+  });
+  const [fixedBottom, setFixedBottom] = useState<number | null>(null);
   useEffect(() => {
     if (!n) return;
-    const snd = setTimeout(() => sfx('peek'), 120);
-    // 프로토타입 .cheer: transform .55s cubic-bezier(.3,1.4,.5,1) · 말풍선 .3초 뒤 · 팔은 .45초 뒤 두 번 흔들어요 (cheerWave 1.1초)
-    x.set(still ? 0 : withTiming(0, { duration: 550, easing: SLIDE }));
-    bubble.set(still ? 1 : withDelay(300, withTiming(1, { duration: 450, easing: SLIDE })));
-    wave.set(0);
-    if (!still) wave.set(withDelay(450, withRepeat(withTiming(1, { duration: 1100, easing: Easing.linear }), 2, false)));
-    const t = setTimeout(() => {
-      x.set(still ? 1 : withTiming(1, { duration: 380 }));
-      bubble.set(withTiming(0, { duration: 150 }));
-    }, 2800);
+    let hide: ReturnType<typeof setTimeout> | undefined;
+    let free: ReturnType<typeof setTimeout> | undefined;
+    const go = setTimeout(() => {
+      setFixedBottom(bottomRef.current);
+      sfx('peek');
+      // 프로토타입 .cheer: transform .55s cubic-bezier(.3,1.4,.5,1) · 말풍선 .3초 뒤 · 팔은 .45초 뒤 두 번 흔들어요 (cheerWave 1.1초)
+      x.set(still ? 0 : withTiming(0, { duration: 550, easing: SLIDE }));
+      bubble.set(still ? 1 : withDelay(300, withTiming(1, { duration: 450, easing: SLIDE })));
+      wave.set(0);
+      if (!still) wave.set(withDelay(450, withRepeat(withTiming(1, { duration: 1100, easing: Easing.linear }), 2, false)));
+      hide = setTimeout(() => {
+        x.set(still ? 1 : withTiming(1, { duration: 380 }));
+        bubble.set(withTiming(0, { duration: 150 }));
+        free = setTimeout(() => setFixedBottom(null), 420);
+      }, 2800);
+    }, 120);
     return () => {
-      clearTimeout(t);
-      clearTimeout(snd);
+      clearTimeout(go);
+      clearTimeout(hide);
+      clearTimeout(free);
     };
   }, [n, still, x, bubble, wave]);
 
@@ -52,7 +66,7 @@ export function Peek({ n, line, bottom }: { n: number; line: [string, string] | 
 
   if (!line) return null;
   return (
-    <Animated.View style={[styles.wrap, { bottom }, wrap]} pointerEvents="none" accessibilityLiveRegion="polite" accessibilityLabel={`${line[0]} ${line[1]}`}>
+    <Animated.View style={[styles.wrap, { bottom: fixedBottom ?? bottom }, wrap]} pointerEvents="none" accessibilityLiveRegion="polite" accessibilityLabel={`${line[0]} ${line[1]}`}>
       <Animated.View style={[styles.bubble, bub]}>
         <PText style={line[1] ? styles.en : styles.solo}>{line[0]}</PText>
         {line[1] ? (

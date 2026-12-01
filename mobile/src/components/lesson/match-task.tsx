@@ -4,10 +4,10 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSeque
 
 import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
-import { GhostButton, YellowButton } from '@/components/lesson/lesson-ui';
+import { ASK_EXTRA, GhostButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { showToast } from '@/components/ui/toast';
-import { FeedbackBand } from '@/components/lesson/feedback-band';
+import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { TimeBar } from '@/components/lesson/time-bar';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -20,20 +20,24 @@ import { MarkStats } from '@/components/lesson/mark-stats';
 import { RaceCard } from '@/components/lesson/race-result';
 import { sayTapped } from '@/components/lesson/voice';
 import { studyLangKo } from '@/lib/study-lang';
+import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 
 /**
  * 짝 맞추기 타임어택 (프로토타입 TKV.match): 표현 ↔ 뜻, 30초 · 연속으로 맞히면 콤보 · 최고 기록.
  * 맞은 짝은 노랑으로 내려앉고, 틀린 짝은 분홍 점선. 결과: n / 전체 · 별 · 걸린 시간 · 최고 콤보 · 틀린 짝.
  */
-/** 짝 맞추기 결과 리액션 제목 · 한 줄 (모든 레벨 · 상황 Word Bank 같은 규칙) */
+/**
+ * 짝 맞추기 결과 리액션 제목 · 한 줄 (모든 레벨 · 상황 Word Bank 같은 규칙).
+ * 한 줄은 다른 띠처럼 짧게(16자 안) — 그래도 최고 기록은 결과 화면 어디에도 없어서 여기에 남겨요 (사용자 확인 2026-12-01).
+ */
 export const matchHead = (all: boolean, sec: number, prev: number | null | undefined): [string, string] =>
   all && prev && sec < prev
     ? [`${sec}초 신기록!`, `지난 기록 ${prev}초를 깼어요`]
     : all && prev
       ? [`${sec}초`, `내 최고 기록 ${prev}초`]
       : all
-        ? ['첫 기록!', '한 번 더 하면 더 빨라져요']
-        : ["Time's up!", prev ? `내 최고 기록 ${prev}초 · 한 번 더 해 볼까요?` : '시간이 끝났어요 · 한 번 더 해 볼까요?'];
+        ? ['첫 기록!', BAND_KO.good]
+        : ["Time's up!", prev ? `내 최고 기록 ${prev}초` : BAND_KO.bad];
 
 export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }) {
   const { mark, next, again, goLabel } = useTask();
@@ -56,6 +60,8 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
     t0.current = now();
   }, []);
   const nDone = Object.keys(done).length;
+  // 카드 자리는 고르기 답 버튼과 같은 규칙으로 엄지 가까이 (큰 폰만 · use-thumb-gap)
+  const { ref: gridRef, onLayout: gridLayout, gap: thumbGap, measuring } = useThumbGap();
 
   // 1초마다 시계 · 0이 되면 끝
   useEffect(() => {
@@ -129,7 +135,7 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
           </View>
         }
       />
-      <View style={styles.grid}>
+      <View ref={gridRef} onLayout={gridLayout} style={StyleSheet.flatten([styles.grid, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
         <View style={styles.col}>
           {Lo.map((i) => (
             <Card key={i} text={P[i][0]} en state={done[i] ? 'ok' : bad?.l === i ? 'bad' : sel === i ? 'sel' : 'idle'} onPress={() => pickL(i)} />
@@ -269,6 +275,7 @@ const styles = StyleSheet.create({
   combo: { height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
   comboText: { fontFamily: Font.display, fontSize: 12, lineHeight: 16 },
   grid: { flexDirection: 'row', gap: 10 },
+  measuring: { opacity: 0 },
   col: { flex: 1, gap: 7 },
   mc: { minHeight: 56, paddingVertical: 5, paddingHorizontal: 8, borderRadius: 18, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 6.5, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   mcDown: { borderBottomWidth: 2.5, marginTop: 4 },

@@ -24,7 +24,8 @@ export type Line = [en: string, ko: string] | [en: string, ko: string, last: 1];
 /** 롤플레이 대본 (리스닝 룸 · 상황 퀴즈 말한 사람 이름에 써요) */
 export type Roleplay = { who: string; c: string; title: string; intro: string; lines: Line[]; chips: string[] };
 /** Word Bank: [예문, 단어, 뜻 빈칸 문장, 뜻] */
-export type BankRow = [en: string, word: string, koBlank: string, ko: string];
+/** meaning: 빈칸 답(ko)에 조사 · 활용이 붙어 단어 뜻과 다를 때 짝 맞추기 · 힌트에 쓰는 단어 그대로의 뜻 (spilled → 쏟았다) */
+export type BankRow = [en: string, word: string, koBlank: string, ko: string, meaning?: string];
 /** 장면 롤플레이 한 순간: 직원 말 · 내가 할 일 · 레벨 0~4 문장(영어 · 한국어) */
 export type Moment = { staff: [en: string, ko: string]; ko: string; lv: string[]; kos: string[] };
 /** 미션: 제목 · 상황 · 미션 확인 정규식 */
@@ -67,7 +68,7 @@ const BASE_SCENES: Record<string, SceneContent> = {
       ["Your bag is overweight.","overweight","가방이 ___예요.","무게 초과"],
       ["Is this my carry-on?","carry-on","이건 ___인가요?","기내용 가방"],
       ["Boarding starts at Gate 12.","gate","12번 ___에서 탑승해요.","게이트"],
-      ["The flight is delayed.","delayed","비행기가 ___.","지연됐어요"],
+      ["The flight is delayed.","delayed","비행기가 ___.","지연됐어요","지연된"],
       ["Do you have any liquids?","liquids","___ 있으세요?","액체류"],
       ["Please put your bag on the scale.","scale","가방을 ___에 올려 주세요.","저울"],
       ["My final destination is Sydney.","destination","최종 ___는 시드니예요.","목적지"],
@@ -151,7 +152,7 @@ const BASE_SCENES: Record<string, SceneContent> = {
       ["We have chicken or beef.","beef","치킨과 ___가 있어요.","소고기"],
       ["Please put your bag in the overhead bin.","overhead bin","가방을 ___에 넣어 주세요.","머리 위 짐칸"],
       ["Can I use the restroom now?","restroom","지금 ___ 써도 될까요?","화장실 (호주: toilet)"],
-      ["We will land in thirty minutes.","land","30분 후에 ___해요.","착륙"],
+      ["We will land in thirty minutes.","land","30분 후에 ___해요.","착륙","착륙하다"],
       ["Could I get an arrival card?","arrival card","___ 한 장 주시겠어요?","입국 신고서"],
       ["There is some turbulence.","turbulence","___이 조금 있어요.","난기류"],
       ["Can I have another blanket?","blanket","___ 하나 더 주시겠어요?","담요"],
@@ -235,11 +236,11 @@ const BASE_SCENES: Record<string, SceneContent> = {
       ["Do you have a return ticket?","return ticket","___ 있으세요?","돌아가는 표"],
       ["Please look at the camera.","camera","___를 봐 주세요.","카메라"],
       ["Put your fingers on the scanner.","fingers","스캐너에 ___을 올려 주세요.","손가락"],
-      ["Do you have anything to declare?","declare","___할 물건 있으세요?","신고"],
+      ["Do you have anything to declare?","declare","___할 물건 있으세요?","신고","신고하다"],
       ["I'm here for a business trip.","business trip","___으로 왔어요.","출장"],
       ["How long are you staying?","how long","___ 머무르시나요?","얼마나"],
       ["Where is the baggage claim?","baggage claim","___은 어디예요?","짐 찾는 곳"],
-      ["Enjoy your stay!","stay","즐거운 ___ 되세요!","여행(머무름)"],
+      ["Enjoy your stay!","stay","즐거운 ___ 되세요!","여행(머무름)","머무르다"],
     ],
     flow: {
       who: "Logan", role: "입국 심사관", c: "#2F2D3A",
@@ -318,12 +319,12 @@ const BASE_SCENES: Record<string, SceneContent> = {
       ["Let's look at the agenda.","agenda","___을 볼까요.","안건"],
       ["I'm in charge of the budget.","budget","___을 맡고 있어요.","예산"],
       ["What is the deadline?","deadline","___이 언제예요?","마감"],
-      ["Can you share your screen?","share","화면을 ___해 주실 수 있나요?","공유"],
-      ["Let me introduce my team.","introduce","저희 팀을 ___할게요.","소개"],
+      ["Can you share your screen?","share","화면을 ___해 주실 수 있나요?","공유","공유하다"],
+      ["Let me introduce my team.","introduce","저희 팀을 ___할게요.","소개","소개하다"],
       ["I'll send you the details by email.","details","___을 메일로 보내 드릴게요.","자세한 내용"],
       ["Our client is happy with it.","client","___가 만족해요.","고객사"],
       ["Let's set up a follow-up meeting.","follow-up","___ 회의를 잡아요.","후속"],
-      ["Let's keep in touch.","keep in touch","계속 ___.","연락해요"],
+      ["Let's keep in touch.","keep in touch","계속 ___.","연락해요","계속 연락하다"],
     ],
     flow: {
       who: "Lily", role: "협력사 담당자", c: "#493087",
@@ -400,12 +401,12 @@ const BASE_SCENES: Record<string, SceneContent> = {
     bank: [
       ["Can I get a large size?","large","___ 사이즈로 주세요.","큰"],
       ["Could I get it with less ice?","less ice","___으로 해 주세요.","얼음 적게"],
-      ["I'd like an extra shot.","extra shot","___을 추가하고 싶어요.","샷"],
+      ["I'd like an extra shot.","extra shot","___을 추가하고 싶어요.","샷","샷 추가"],
       ["Is it decaf?","decaf","___인가요?","디카페인"],
       ["Can I have a straw?","straw","___ 하나 주시겠어요?","빨대"],
       ["Here is your receipt.","receipt","___ 여기 있어요.","영수증"],
-      ["Can you make it less sweet?","sweet","덜 ___ 해 주세요.","달게"],
-      ["For here or to go?","to go","드시고 가세요, ___?","가져가세요"],
+      ["Can you make it less sweet?","sweet","덜 ___ 해 주세요.","달게","단"],
+      ["For here or to go?","to go","드시고 가세요, ___?","가져가세요","포장 (가져가는)"],
       ["Can I pay by card?","card","___로 계산할 수 있나요?","카드"],
       ["Is there a free table?","free table","___ 있나요?","빈자리"],
     ],

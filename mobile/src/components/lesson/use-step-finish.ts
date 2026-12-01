@@ -66,8 +66,11 @@ export function useStepFinish<S extends AnyStepDef>(lv: number, unit: number, st
     const done = (id: string) => isDone(stepKey(lv, unit, id));
     const next = nextStepAfter(step, done, defs);
     const stage = defs.filter((s) => s.stage === step.stage);
-    const stageDone = first && stage.every((s) => done(s.id));
-    const unitDone = first && defs.every((s) => done(s.id));
+    // 구역 · 과 완료 장면: 처음 다 끝냈을 때, 또는 다시 하더라도 그 구역(과)의 마지막 단계를 끝냈을 때 (다시 해도 장면을 볼 수 있게)
+    const stageDone = stage.every((s) => done(s.id)) && (first || stage[stage.length - 1]?.id === step.id);
+    const unitDone = defs.every((s) => done(s.id)) && (first || defs[defs.length - 1]?.id === step.id);
+    // 회차(과) 완료 축하는 복습 단계로 끝냈을 때만 — 예습 · 본학습으로 마지막을 채우면 그 구역 완료 축하 (사용자 결정 2026-12-01)
+    const sessionDone = unitDone && step.stage === 'post';
     setCel({
       next,
       result: {
@@ -79,13 +82,13 @@ export function useStepFinish<S extends AnyStepDef>(lv: number, unit: number, st
         sparks: sparksSince(mark),
         timed: score?.timed,
         fast: score?.fast,
-        title: unitDone ? `${unit}과 완료!` : stageDone ? `${STAGE_KO[step.stage]} 완료!` : `${step.t} 완료!`,
+        title: sessionDone ? `${unit}과 완료!` : stageDone ? `${STAGE_KO[step.stage]} 완료!` : `${step.t} 완료!`,
         color: ALL_LEVELS.find((L) => L.lv === lv)?.c,
         lv,
-        sub: !unitDone && stageDone && next ? `다음은 ${STAGE_KO[next.stage]} · ${next.t}` : undefined,
-        big: stageDone,
-        unitComplete: unitDone,
-        tier: unitDone ? 'session' : stageDone ? 'zone' : 'step',
+        sub: !sessionDone && stageDone && next ? `다음은 ${STAGE_KO[next.stage]} · ${next.t}` : undefined,
+        big: stageDone || unitDone,
+        unitComplete: sessionDone,
+        tier: sessionDone ? 'session' : stageDone || unitDone ? 'zone' : 'step',
         zone: step.stage,
         nextPoints: next?.xp,
         where: buildWhere(defs, done, step.id, step.t),

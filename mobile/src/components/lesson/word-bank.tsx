@@ -202,18 +202,19 @@ function Fly({ delay, children }: { delay: number; children: React.ReactNode }) 
 }
 
 const styles = StyleSheet.create({
-  line: { minHeight: 46, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingTop: 5, paddingBottom: 8, borderBottomWidth: 3, borderColor: Colors.ink },
-  rule: { position: 'absolute', left: 0, right: 0, top: 41, height: 1.5, backgroundColor: Colors.line },
-  ph: { height: 34 },
+  // 카드 크기는 따라 말하기 단어 카드(word-card.tsx)와 같아요: 높이 44 · 글자 16 · 모서리 14
+  line: { minHeight: 54, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingTop: 5, paddingBottom: 8, borderBottomWidth: 3, borderColor: Colors.ink },
+  rule: { position: 'absolute', left: 0, right: 0, top: 49, height: 1.5, backgroundColor: Colors.line },
+  ph: { height: 42 },
   pool: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, rowGap: 8 },
-  chip: { height: 36, paddingHorizontal: 11, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 5, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
+  chip: { height: 44, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 5, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   chipIn: { backgroundColor: Colors.yellow },
   chipPink: { backgroundColor: '#F2B8C6' },
   chipPurple: { backgroundColor: Colors.purple },
   chipDown: { borderBottomWidth: 2, marginTop: 3 },
   chipWrong: { backgroundColor: '#FBE1E8', borderStyle: 'dashed', borderColor: '#C2416B', borderBottomWidth: 2, marginTop: 3 },
   used: { backgroundColor: '#EFE8D8', borderColor: '#DCD3C1', borderBottomWidth: 2, marginTop: 3 },
-  chipText: { fontFamily: Font.display, fontSize: 14, lineHeight: 19, letterSpacing: -0.2 },
+  chipText: { fontFamily: Font.display, fontSize: 16, lineHeight: 20, letterSpacing: -0.2 },
   badge: { position: 'absolute', top: -9, right: -9, width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.white, backgroundColor: '#C2416B', alignItems: 'center', justifyContent: 'center' },
   clear: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 5, height: 26, marginTop: 6, paddingHorizontal: 2 },
   hidden: { opacity: 0 },

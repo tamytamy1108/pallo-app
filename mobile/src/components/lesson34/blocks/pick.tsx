@@ -12,6 +12,7 @@ import { Colors } from '@/constants/theme';
 import { GOOD_REACTIONS } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { WordHead } from '@/components/lesson/word-head';
+import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 
 import { Body, Foot, useRunner } from '../frame';
 import { AnsCards, TopPart } from '../parts';
@@ -22,7 +23,6 @@ import { CardHead, FootRow, GoBtn, MarkBtn, Msg, NoSpeakToggle, Spk, SUB, sayEn 
 
 /** 처음 틀렸을 때 말풍선 (짧은 응원) — 띠에는 할 일 · 남은 기회를 적어요 */
 const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '조금만 더!', '앗, 아쉬워요!'];
-const RETRY_TIP = ['다시 골라 봐요', '뜻을 한 번 더 떠올려 봐요', '남은 보기를 잘 살펴봐요'];
 
 /**
  * 고르기 (프로토타입 TKV.pick): 뜻 · O/X · 듣고 고르기 · 빈칸 · 말하기 대신 고르기(alt) · 제한 시간.
@@ -45,12 +45,15 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
   const [rx] = useState(() => pickOne(GOOD_REACTIONS));
   // 두 번 틀리면: 답은 노란 칸으로 보이니 띠에는 짧은 응원만
   const miss2 = useFinalMiss();
-  const [retryTip, setRetryTip] = useState(RETRY_TIP[0]);
   const [hintOn, setHintOn] = useState(false);
+  // 보기 자리: 다른 레벨 고르기처럼 엄지 가까이 (화면 높이로 한 번만 정해요)
+  const { ref: optsRef, onLayout: measureOpts, gap: thumbGap, measuring, onAboveLayout } = useThumbGap();
   const cd = useCountdown();
   const timed = !!t.limit && !rt.noSpeak;
   const done = sel != null;
   const right = done && (t.ans < 0 ? sel >= 0 : sel === t.ans);
+  // 의견 · 편 고르기 (정답 없음): '정답이에요' 대신 '내 생각을 골랐어요'
+  const opinion = t.ans < 0;
   const answer = typeof t.sayAns === 'string' ? t.sayAns : t.opts[t.ans];
   const showCards = done && !right && t.ans >= 0 && !t.noCards;
   const missRef = useRef(miss);
@@ -89,7 +92,6 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
     // 처음 틀리면 그 보기만 지우고 한 번 더 (시계는 계속 돌아요)
     if (!ok && !missRef.current.length) {
       setMiss([k]);
-      setRetryTip(pickOne(RETRY_TIP));
       rt.peek([pickOne(RETRY_CHEER), '한 번 더 해 봐요']);
       if (t.combo) rt.setCombo(0);
       sfx('wrong');
@@ -101,8 +103,9 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
     if (t.ans >= 0) rt.mark(ok);
     if (t.combo) rt.setCombo(ok && !missRef.current.length ? rt.combo + 1 : 0);
     rt.log({ k: t.kick ?? '', v: t.opts[k], ok });
-    sfx(ok ? 'correct' : 'wrong');
-    haptic(ok ? 'success' : 'error');
+    // 편 고르기(정답 없음)는 맞다 · 틀리다 소리 없이 고른 소리만
+    sfx(t.ans < 0 ? 'pick' : ok ? 'correct' : 'wrong');
+    haptic(t.ans < 0 ? 'select' : ok ? 'success' : 'error');
     if (t.then) {
       const add = t.then(k, ok);
       if (add.length) rt.insert(add);
@@ -131,7 +134,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
                   ) : undefined
                 }
               />
-            ) : t.mark || t.q.en ? (
+            ) : (t.mark || t.q.en) && !t.q.blank && !(!t.q.ex && t.q.en) ? (
               <CardHead>
                 {t.mark ? <MarkBtn en={t.mark[0]} ko={t.mark[1]} source={rt.source} /> : null}
                 {t.q.en ? <Spk text={t.q.en} soundOff={soundOff} /> : null}
@@ -145,11 +148,30 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
                 </PText>
               </View>
             ) : null}
-            {t.q.blank ? <PText style={styles.blank}>{t.q.blank}</PText> : null}
-            {!t.q.big && !t.q.ex && !t.q.blank && t.q.en ? <PText style={styles.sent}>{t.q.en}</PText> : null}
+            {/* 문장 문제: 저장 · 듣기 버튼은 문장 오른쪽 같은 줄 (따로 한 줄을 쓰면 문장이 아래로 밀려요) */}
+            {!t.q.big && (t.q.blank || (!t.q.ex && t.q.en)) ? (
+              <View style={styles.sentRow}>
+                <PText style={StyleSheet.flatten([t.q.blank ? styles.blank : styles.sent, styles.sentText])}>{t.q.blank ?? t.q.en}</PText>
+                {/* 빈칸 문제: 듣기는 답을 읽어 버려서 없어요 · 저장은 맞힌 뒤 정답이 들어간 문장으로 */}
+                {t.q.blank ? (
+                  t.mark ? (
+                    // 자리는 처음부터 잡아 둬요 (맞힌 뒤 버튼이 생겨도 문장 · 보기가 움직이지 않게)
+                    <View style={StyleSheet.flatten([styles.tools, !right && styles.hidden])} pointerEvents={right ? 'auto' : 'none'} accessibilityElementsHidden={!right}>
+                      <MarkBtn en={t.mark[0]} ko={t.mark[1]} source={rt.source} />
+                    </View>
+                  ) : null
+                ) : t.mark || t.q.en ? (
+                  <View style={styles.tools}>
+                    {t.mark ? <MarkBtn en={t.mark[0]} ko={t.mark[1]} source={rt.source} /> : null}
+                    {t.q.en ? <Spk text={t.q.en} soundOff={soundOff} /> : null}
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+            {t.q.big && t.q.blank ? <PText style={styles.blank}>{t.q.blank}</PText> : null}
             {t.q.ko ? <PText style={styles.ko}>{t.q.ko}</PText> : null}
             {t.hint && hintOn ? (
-              <View style={styles.hint}>
+              <View style={styles.hint} onLayout={onAboveLayout}>
                 <PText style={styles.hintT}>힌트 · 지문의 이 부분을 다시 읽어 봐요</PText>
                 <PText style={styles.hintB}>{t.hint[0]}</PText>
                 <PText style={styles.hintT} color={SUB}>
@@ -164,7 +186,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
             <SpeakerIcon size={24} />
           </Pressable>
         ) : null}
-        <View style={t.ox ? styles.ox : styles.opts}>
+        <View ref={optsRef} onLayout={measureOpts} style={StyleSheet.flatten([t.ox ? styles.ox : styles.opts, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
           {order.map((i) => {
             const isRight = done && (i === t.ans || (t.ans < 0 && i === sel));
             const isWrong = (done && i === sel && !right) || miss.includes(i);
@@ -191,6 +213,19 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
           })}
         </View>
         {showCards && answer ? <AnsCards sentence={answer} soundOff={soundOff} /> : null}
+        {/* 해설은 띠가 아니라 보기 아래 카드로 (모든 레벨 같은 자리 · 띠는 '정답이에요' · '아쉬워요' 한 줄만) */}
+        {done && t.explain ? (
+          <View style={styles.ex}>
+            <PText style={styles.exKo} color={SUB}>
+              해설
+            </PText>
+            {t.explain.split('\n').map((line, k) => (
+              <PText key={k} style={k === 0 ? styles.exEn : styles.exKo} color={k === 0 ? Colors.ink : SUB}>
+                {line}
+              </PText>
+            ))}
+          </View>
+        ) : null}
       </Body>
       <Foot>
         {/* 전구 힌트: 모든 레벨처럼 아래 오른쪽, 따로 한 줄 */}
@@ -203,8 +238,8 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
           <>
             <FeedbackBand
               kind={right ? 'good' : 'bad'}
-              en={right ? rx[0] : sel === -1 ? 'Time’s up!' : miss2[0]}
-              ko={t.explain ? t.explain : right ? '정답이에요' : sel === -1 ? '' : miss2[1]}
+              en={opinion && right ? 'Good pick!' : right ? rx[0] : sel === -1 ? 'Time’s up!' : miss2[0]}
+              ko={opinion && right ? '내 생각을 골랐어요' : right ? '정답이에요' : '아쉬워요'}
               soundOff={soundOff}
             />
             <FootRow>
@@ -212,11 +247,11 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
             </FootRow>
           </>
         ) : miss.length ? (
-          <FeedbackBand kind="retry" en="Not quite!" ko={`${retryTip} · 기회가 한 번 남았어요`} soundOff={soundOff} />
+          <FeedbackBand kind="retry" en="Not quite!" ko="한 번 더 해 봐요" soundOff={soundOff} />
         ) : from ? (
           <NoSpeakToggle on={rt.noSpeak} onPress={rt.toggleNoSpeak} />
         ) : t.footMsg ? (
-          <Msg text={t.footMsg} style={styles.footMsg} />
+          <Msg text={t.footMsg} />
         ) : null}
       </Foot>
     </>
@@ -229,6 +264,9 @@ const styles = StyleSheet.create({
   exEn: { fontFamily: Font.body800, fontSize: 14.5, lineHeight: 21.75 },
   exKo: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   sent: { fontFamily: Font.display, fontSize: 19, lineHeight: 27.55, letterSpacing: -0.3 },
+  sentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  sentText: { flex: 1, minWidth: 0 },
+  tools: { flexDirection: 'row', gap: 6, paddingTop: 2 },
   blank: { fontFamily: Font.body900, fontSize: 18, lineHeight: 28, letterSpacing: -0.3 },
   ko: { fontFamily: Font.body900, fontSize: 20, lineHeight: 28, letterSpacing: -0.3 },
   play: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', width: 56, height: 56, borderRadius: 28, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.sky, boxShadow: `0px 4px 0px ${Colors.ink}` },
@@ -237,17 +275,19 @@ const styles = StyleSheet.create({
   opts: { gap: 10, marginTop: ASK_EXTRA },
   ox: { flexDirection: 'row', gap: 12, marginTop: ASK_EXTRA },
   oxCell: { flex: 1 },
-  opt: { minHeight: 54, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, boxShadow: `0px 4px 0px ${Colors.ink}`, justifyContent: 'center', marginBottom: 4 },
+  // 보기 모양: Lv.0~2 고르기(pick-task)와 같아요 — 굵은 아래 테두리 · 누르면/답하면 내려앉아요
+  opt: { minHeight: 54, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 6, backgroundColor: Colors.white, justifyContent: 'center' },
   oxOpt: { minHeight: 96, alignItems: 'center' },
-  optOn: { transform: [{ translateY: 3 }], boxShadow: `0px 1px 0px ${Colors.ink}` },
-  right: { backgroundColor: Colors.yellow },
+  optOn: { borderBottomWidth: 2.5, marginTop: 3.5 },
+  right: { backgroundColor: Colors.yellow, borderBottomWidth: 2.5, marginTop: 3.5 },
   // 오답: 모든 레벨 같은 빨간 점선 + 빨간 글씨
-  wrong: { backgroundColor: L.noBg, borderColor: L.noRed, borderStyle: 'dashed', boxShadow: 'none', transform: [{ translateY: 4 }] },
-  optT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21.75 },
-  oxT: { fontFamily: Font.display, fontSize: 40, lineHeight: 48 },
+  wrong: { backgroundColor: L.noBg, borderColor: L.noRed, borderStyle: 'dashed', borderBottomWidth: 2.5, marginTop: 3.5 },
+  optT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21 },
+  oxT: { fontFamily: Font.display, fontSize: 34, lineHeight: 42 },
   hint: { padding: 12, borderRadius: 14, backgroundColor: '#FFF6BF', gap: 3 },
   hintT: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
   hintB: { fontFamily: Font.body900, fontSize: 13, lineHeight: 19 },
-  footMsg: { paddingBottom: 6 },
-  bulbRow: { alignItems: 'flex-end', marginBottom: 10 },
+  measuring: { opacity: 0 },
+  hidden: { opacity: 0 },
+  bulbRow: { alignItems: 'flex-end' },
 });

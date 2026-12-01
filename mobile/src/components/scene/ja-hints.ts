@@ -13,7 +13,7 @@ const MAX_HINTS = 5;
 
 /** 장면 낱말 중 이 글에 든 것 (낱말《よみ》 · 뜻) — 긴 낱말 먼저 · 3개까지 */
 function sceneWords(c: SceneContent, text: string, skip?: string) {
-  const all: [string, string][] = [...c.bank.map(([, w, , ko]): [string, string] => [w, ko]), ...c.q0.flatMap((r): [string, string][] => (r[0] === 'w' ? [[r[3], r[1]]] : []))];
+  const all: [string, string][] = [...c.bank.map(([, w, , ko, m]): [string, string] => [w, m ?? ko]), ...c.q0.flatMap((r): [string, string][] => (r[0] === 'w' ? [[r[3], r[1]]] : []))];
   const seen = new Set<string>();
   return all
     .filter(([w]) => w && w !== skip && text.includes(w) && !seen.has(w) && (seen.add(w), true))

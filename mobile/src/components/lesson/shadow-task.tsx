@@ -1,19 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { offerChallenge } from '@/lib/chal-offer';
-import { Pressable } from '@/components/ui/pressable';
 import { AskBubble, MyTurnBubble } from '@/components/lesson/bubbles';
-import { BookmarkIcon, CardsIcon, MicIcon, SpeakerIcon } from '@/components/lesson/icons';
 import { Peek } from '@/components/lesson/peek';
 import { say, sayTapped } from '@/components/lesson/voice';
 import { WordCard } from '@/components/lesson/word-card';
 import { WordHead } from '@/components/lesson/word-head';
 import { Appear } from '@/components/ui/appear';
-import { StudyButton } from '@/components/ui/study-button';
-import { FeedbackBand } from '@/components/lesson/feedback-band';
+import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -27,16 +23,19 @@ import { matchSpeech, segmentJa, shuffled, wordKey } from '@/lib/words';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
-import { BODY_TOP } from '@/components/lesson/lesson-ui';
+import { ASK_EXTRA, BODY_TOP, MicButton, ModeTabs, SaveButton, SpeakerButton, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
 import { Prompt } from '@/components/lesson/prompt';
+import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { useHintSteps } from '@/components/lesson/hint-steps';
 
-const PURPLE = Colors.purple;
-const PINK = Colors.rosePink;
 const GLOW_STEP = 170;
 const WRONG_INK = '#C2416B'; // 틀린 카드와 같은 빨강 (프로토타입 오답 색) // 말한 카드가 하나씩 빛나는 간격 (ms)
 
 type Mode = 'card' | 'voice';
+const MODE_TABS: [Mode, string][] = [
+  ['card', '단어 카드'],
+  ['voice', '말하기'],
+];
 
 /**
  * 따라 말하기 문제 (프로토타입 TKV.shadow).
@@ -76,6 +75,7 @@ export function ShadowTask({
   const noSpeak = (noSpeakProp ?? prefs.noSpeak) || getStudyLang() === 'ja';
   const words = task.en.split(/\s+/);
   const steps = useHintSteps(task.hints);
+  const { ref: thumbRef, onLayout: thumbLayout, gap: thumbGap, measuring: thumbMeasuring } = useThumbGap();
   const N = words.length;
   // 일본어 문장: 들린 말은 띄어쓰기가 없어서, 카드 모양대로 띄어 쓴 뒤 영어와 같은 길로 봐요
   const ja = isJaText(task.en);
@@ -88,6 +88,12 @@ export function ShadowTask({
   const usedRef = useRef<number[]>([]);
   // 틀렸을 때 아래 'Not quite!' 띠 (모든 레벨 같은 다시 해 보기) — 맞는 카드를 이으면 사라져요
   const [retry, setRetry] = useState(false);
+  // 띠는 잠깐만 (다시 하는 동안 계속 남아 있지 않게) — 2초 뒤, 또는 말하기를 다시 시작하거나 방식을 바꾸면 사라져요
+  useEffect(() => {
+    if (!retry) return;
+    const tm = setTimeout(() => setRetry(false), 2000);
+    return () => clearTimeout(tm);
+  }, [retry]);
   const setUsed = (next: number[]) => {
     usedRef.current = next;
     setUsedState(next);
@@ -324,6 +330,7 @@ export function ShadowTask({
       speech.stop();
       return;
     }
+    setRetry(false);
     base.current = usedRef.current.length;
     latest.current = '';
     judgedLen.current = 0;
@@ -340,23 +347,27 @@ export function ShadowTask({
         {task.head && <PatternHead head={task.head} />}
         {task.ctx && <AskBubble who={task.ctx.who} en={task.ctx.en} ko={task.ctx.ko} soundOff={soundOff} onSay={() => task.ctx && say(task.ctx.en, 0.92, task.ctx.who)} />}
         {task.me ? <MyTurnBubble me={task.me} ko={task.ko} /> : <View style={StyleSheet.flatten([styles.ko, !task.head && styles.koNoHead])}>
-            <Prompt text={task.ko} />
+            {/* My Story 단어 카드: 답 문장이 보이면 그대로 누르게 돼요 → 몇 번째 문장인지만 (말하기는 보고 읽어요) */}
+            <Prompt text={task.own && mode === 'card' ? `내 이야기 ${task.own.no}번째 문장을 기억해서 맞춰요` : task.ko} />
           </View>}
-        {task.para && <Para para={task.para} done={done} soundOff={soundOff} saved={saved} onSave={() => save()} onSay={sayAll} />}
+        {task.para && <Para para={task.para} done={done} hideNow={!!task.own && mode === 'card' && !done} soundOff={soundOff} saved={saved} onSave={() => save()} onSay={sayAll} />}
         {!done ? steps.cards : null}
 
-        <Chain words={words} used={used} focus={focus} done={done} />
-        {!done && <View style={styles.rule} />}
+        {/* 문장 줄 · 카드 자리는 고르기 답 버튼과 같은 규칙으로 엄지 가까이 (큰 폰만 · use-thumb-gap) */}
+        <View ref={thumbRef} onLayout={thumbLayout} style={StyleSheet.flatten([styles.thumbBox, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, thumbMeasuring && styles.measuring])}>
+          <Chain words={words} used={used} focus={focus} done={done} />
+          {!done && <View style={styles.rule} />}
 
-        {!done && (
-          <View style={styles.pool}>
-            {pool.map((i) => (
-              <Appear key={i} kind="popIn">
-                <WordCard word={words[i]} state={said.includes(i) ? 'said' : hintCard === i ? 'hint' : 'pool'} shake={shake?.i === i ? shake.n : 0} onPress={() => tapCard(i)} />
-              </Appear>
-            ))}
-          </View>
-        )}
+          {!done && (
+            <View style={styles.pool}>
+              {pool.map((i) => (
+                <Appear key={i} kind="popIn">
+                  <WordCard word={words[i]} state={said.includes(i) ? 'said' : hintCard === i ? 'hint' : 'pool'} shake={shake?.i === i ? shake.n : 0} onPress={() => tapCard(i)} />
+                </Appear>
+              ))}
+            </View>
+          )}
+        </View>
 
         {/* 들린 말: 말하기 모드에서만, 듣는 중이거나 방금 들린 게 있을 때 */}
         {!done && mode === 'voice' && (speech.listening || heard !== '') && (
@@ -381,22 +392,9 @@ export function ShadowTask({
               <PText style={styles.sentKo}>{task.ko}</PText>
             </View>
             {!soundOff && (
-              <Pressable
-                onPress={() => say(task.en)}
-                accessibilityRole="button"
-                accessibilityLabel="문장 듣기"
-                style={StyleSheet.flatten([styles.round, styles.listen])}>
-                <SpeakerIcon size={17} />
-              </Pressable>
+              <SpeakerButton onPress={() => say(task.en)} label="문장 듣기" tone="sky" />
             )}
-            <Pressable
-              onPress={save}
-              accessibilityRole="button"
-              accessibilityLabel="표현 저장"
-              accessibilityState={{ selected: saved }}
-              style={StyleSheet.flatten([styles.round, saved && styles.saved])}>
-              <BookmarkIcon filled={saved} />
-            </Pressable>
+            <SaveButton saved={saved} onPress={save} />
           </Appear>
         )}
       </ScrollView>
@@ -412,36 +410,33 @@ export function ShadowTask({
         {done ? (
           <>
             {/* 리액션: 모든 레벨 같은 띠 (FeedbackBand) + 붙은 버튼 */}
-            <FeedbackBand kind="good" en={reaction[0]} ko={`${reaction[1]} · ${voiced >= N ? '말로 문장을 다 이었어요' : voiced ? `말로 ${voiced}장 · 문장을 다 이었어요` : '문장을 다 이었어요'}`}>
-              <BigButton
-                label={nextLabel}
-                color={Colors.yellow}
-                onPress={() => {
-                  sfx('big');
-                  onNext();
-                }}
-              />
+            {/* 말로 이은 장수는 띠 위 작은 안내로 (띠 한국어는 모든 레벨 같은 BAND_KO) */}
+            {voiced ? <TaskMsg>{voiced >= N ? '말로 문장을 다 이었어요' : `말로 ${voiced}장 · 문장을 다 이었어요`}</TaskMsg> : null}
+            <FeedbackBand kind="good" en={reaction[0]} ko={BAND_KO.good}>
+              <YellowButton label={nextLabel} onPress={onNext} />
             </FeedbackBand>
           </>
         ) : (
           <>
             {/* 힌트 전구: 다른 문제처럼 아래 고정 칸 위 오른편 */}
             {steps.bulb}
-            {retry ? <FeedbackBand kind="retry" en="Not quite!" ko="다음에 올 단어를 다시 골라 봐요" /> : null}
+            {retry ? <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry} /> : null}
             {mode === 'voice' && speech.problem && (
               <SpeechProblemLine problem={speech.problem} style={styles.problem} color={Colors.inkSub} />
             )}
             {mode === 'card' && !speech.available && (
               <SpeechProblemLine problem={speech.problem ?? 'unavailable'} style={styles.problem} color={Colors.inkSub} />
             )}
-            <ModeTabs
-              mode={mode}
+            <ModeTabs<Mode>
+              tabs={MODE_TABS}
+              value={mode}
               onChange={(m) => {
                 speech.stop();
+                setRetry(false);
                 setMode(m);
               }}
             />
-            {mode === 'voice' && <MicButton listening={speech.listening} label="눌러서 말하기" disabled={!speech.available} onPress={startVoice} />}
+            {mode === 'voice' && <MicButton listening={speech.listening} disabled={!speech.available} onPress={startVoice} />}
           </>
         )}
       </View>
@@ -494,123 +489,47 @@ function Chain({ words, used, focus, done }: { words: string[]; used: number[]; 
   );
 }
 
-/** My Story 문단: 맞춘 문장만 글자로 · 지금 문장은 낱말 수만큼 빈칸 · 남은 문장은 회색 점선 (프로토타입 .sh-para) */
-function Para({ para, done, soundOff, saved, onSave, onSay }: { para: NonNullable<Task['para']>; done: boolean; soundOff: boolean; saved: boolean; onSave: () => void; onSay: () => void }) {
+/** My Story 문단: 읽은 문장 · 지금 문장(노란 형광펜) · 남은 문장(흐린 글자) (프로토타입 .sh-para) */
+function Para({ para, done, hideNow = false, soundOff, saved, onSave, onSay }: { para: NonNullable<Task['para']>; done: boolean; /** 단어 카드로 맞추는 중: 지금 문장은 가려요 (답이 보이지 않게) */ hideNow?: boolean; soundOff: boolean; saved: boolean; onSave: () => void; onSay: () => void }) {
   return (
     <View style={styles.para} accessibilityLabel="내 문단">
       <View style={styles.paraText}>
+        {/* 읽은 문장 · 지금 문장(노란 형광펜) · 다음 문장(흐린 글자) — 점선 자리 표시 대신 글자로 보여 줘요 */}
         {para.ss.map((x, k) =>
-          k < para.k || (k === para.k && done) ? (
-            <PText key={k} style={k === para.k ? styles.paraNow : styles.paraOk}>
-              {x}
+          k === para.k && hideNow ? (
+            <PText key={k} style={styles.paraHide}>
+              지금 맞출 문장
             </PText>
           ) : (
-            <View key={k} style={styles.paraGap} accessibilityLabel={k === para.k ? '지금 맞출 문장' : '다음 문장'}>
-              {x.split(/\s+/).map((_, j) => (
-                <View key={j} style={k === para.k ? styles.paraDot : styles.paraDim} />
-              ))}
-            </View>
+          <PText key={k} style={k === para.k ? styles.paraNow : k < para.k ? styles.paraOk : styles.paraNext} accessibilityLabel={k === para.k ? `지금 읽을 문장. ${x}` : undefined}>
+            {x}
+          </PText>
           ),
         )}
       </View>
       {done && (
         <View style={styles.paraTools}>
-          <Pressable onPress={onSave} accessibilityRole="button" accessibilityLabel="표현 저장" accessibilityState={{ selected: saved }} style={StyleSheet.flatten([styles.round, saved && styles.saved])}>
-            <BookmarkIcon filled={saved} />
-          </Pressable>
-          {!soundOff && (
-            <Pressable onPress={onSay} accessibilityRole="button" accessibilityLabel="듣기" style={StyleSheet.flatten([styles.round, styles.listen])}>
-              <SpeakerIcon size={17} />
-            </Pressable>
-          )}
+          <SaveButton saved={saved} onPress={onSave} />
+          {!soundOff && <SpeakerButton onPress={onSay} tone="sky" />}
         </View>
       )}
     </View>
   );
-}
-
-function ModeTabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
-  const tabs: [Mode, string][] = [
-    ['card', '단어 카드'],
-    ['voice', '말하기'],
-  ];
-  return (
-    <View style={styles.tabs} accessibilityRole="tablist">
-      {tabs.map(([m, label]) => {
-        const on = m === mode;
-        return (
-          <Pressable key={m} onPress={() => onChange(m)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={StyleSheet.flatten([styles.tab, on && styles.tabOn])}>
-            {m === 'card' ? <CardsIcon size={17} color={on ? Colors.ink : Colors.inkSub} /> : <MicIcon size={17} color={on ? Colors.ink : Colors.inkSub} />}
-            <PText style={styles.tabText} color={on ? Colors.ink : Colors.inkSub}>
-              {label}
-            </PText>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-/** 말하기 버튼: 보라 → 듣는 중엔 분홍 + 소리 막대 */
-function MicButton({ listening, label, disabled, onPress }: { listening: boolean; label: string; disabled: boolean; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={listening ? '듣는 중, 누르면 멈춰요' : label} accessibilityState={{ disabled }}>
-      {({ pressed }) => (
-        <View style={StyleSheet.flatten([styles.big, { backgroundColor: disabled ? '#B9B2A3' : listening ? PINK : PURPLE }, (pressed || listening) && styles.bigDown])}>
-          <MicIcon size={22} color={Colors.white} />
-          <PText style={styles.bigText} color={Colors.white}>
-            {listening ? '듣는 중' : label}
-          </PText>
-          {listening && <Wave />}
-        </View>
-      )}
-    </Pressable>
-  );
-}
-
-function Wave() {
-  return (
-    <View style={styles.wave}>
-      {[0, 1, 2, 3, 4].map((k) => (
-        <WaveBar key={k} delay={k * 120} />
-      ))}
-    </View>
-  );
-}
-
-function WaveBar({ delay }: { delay: number }) {
-  // 움직임 줄이기면 막대가 가만히 있어요 (프로토타입 .wv i { animation: none })
-  const still = useReducedMotion();
-  const h = useSharedValue(still ? 12 : 6);
-  useEffect(() => {
-    if (still) {
-      h.set(12);
-      return;
-    }
-    h.set(withDelay(delay, withRepeat(withTiming(20, { duration: 350 }), -1, true)));
-    return () => cancelAnimation(h);
-  }, [h, delay, still]);
-  const s = useAnimatedStyle(() => ({ height: h.get() }));
-  return <Animated.View style={[styles.waveBar, s]} />;
-}
-
-/** 다음 · 계속 버튼 — 모양은 학습 공용 StudyButton */
-function BigButton({ label, color, onPress }: { label: string; color: string; onPress: () => void }) {
-  return <StudyButton label={label} bg={color} onPress={onPress} />;
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24 },
   bodyNoHead: { gap: 14 },
+  thumbBox: { gap: 14 },
+  measuring: { opacity: 0 },
   koNoHead: { marginTop: 0 },
   para: { padding: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, gap: 10 },
   paraText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 6 },
   paraOk: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, color: Colors.inkSub },
+  paraHide: { paddingHorizontal: 8, borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#C9B800', backgroundColor: '#FFF6BF', fontFamily: Font.body800, fontSize: 13, lineHeight: 22, color: '#8A7E2A' },
   paraNow: { fontFamily: Font.body900, fontSize: 15, lineHeight: 22, color: Colors.ink, backgroundColor: Colors.yellow },
-  paraGap: { flexDirection: 'row', gap: 4, alignItems: 'center', height: 22 },
-  paraDot: { width: 18, height: 6, borderRadius: 3, backgroundColor: '#D7CFBF' },
-  paraDim: { width: 18, height: 6, borderRadius: 3, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#CFC6B4' },
+  paraNext: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, color: '#B9B1A3' },
   paraTools: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
   ko: { marginTop: 14 },
   chain: { marginTop: 24, flexDirection: 'row', flexWrap: 'wrap', gap: 10, minHeight: 47 },
@@ -637,34 +556,6 @@ const styles = StyleSheet.create({
   },
   sentEn: { fontFamily: Font.display, fontSize: 14.5, lineHeight: 20, letterSpacing: -0.2 },
   sentKo: { marginTop: 3, fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
-  round: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 4, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
-  listen: { backgroundColor: '#BFE4EC' },
-  saved: { backgroundColor: Colors.yellow },
-  foot: { paddingHorizontal: 20, paddingTop: 10, gap: 12, backgroundColor: Colors.cream },
+  foot: { paddingHorizontal: 20, paddingTop: 10, gap: 10, backgroundColor: Colors.cream },
   problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
-  tabs: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 16, backgroundColor: '#EFE9DC' },
-  tab: { flex: 1, height: 40, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  tabOn: { backgroundColor: Colors.white, borderBottomWidth: 2, borderColor: '#D8CFBE' },
-  tabText: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 18 },
-  big: {
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 2.5,
-    borderColor: Colors.ink,
-    borderBottomWidth: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    paddingHorizontal: 18,
-  },
-  bigDown: { borderBottomWidth: 2.5, marginTop: 3.5 },
-  bigText: { fontFamily: Font.body900, fontSize: 17, lineHeight: 22 },
-  wave: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 22 },
-  waveBar: { width: 3, borderRadius: 2, backgroundColor: Colors.white },
-  react: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
-  reactWordOrigin: { alignSelf: 'flex-start' },
-  reactChar: { width: 92, height: 70, marginBottom: -4 },
-  reactTitle: { fontFamily: Font.display, fontSize: 25, lineHeight: 30, letterSpacing: -0.4 },
-  reactSub: { marginTop: 2, fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
 });

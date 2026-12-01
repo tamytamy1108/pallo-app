@@ -1,4 +1,6 @@
 import { Image } from "expo-image";
+import { rememberMode, startMode } from "@/state/answer-mode";
+import { aiBetter } from "@/api/ai";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 
@@ -13,7 +15,7 @@ import { Colors } from "@/constants/theme";
 import type { Lv4Unit } from "@/data/lessons34";
 import { sfx } from "@/lib/feedback";
 import { SPEECH_PROBLEM_TEXT, useSpeech } from "@/lib/speech";
-import { BubbleSpeaker } from "@/components/lesson/chat";
+import { BubbleSpeaker, TalkFeedback } from "@/components/lesson/chat";
 import { Waiting } from "@/components/lesson/talk-view";
 import { TimeBar } from "@/components/lesson/time-bar";
 import { useLearnPrefs } from "@/state/learn-prefs";
@@ -21,8 +23,8 @@ import { stepKey } from "@/state/progress";
 
 import type { StepCtx } from "../finish";
 import { setTalk } from "../store";
-import { nrm, words } from "../text";
-import { ChkRow, FootRow, GoBtn, MicKey, ModeTabs, PINK_INK, SUB, sayEn } from "../ui";
+import { aiFix, naturalOf, notEnglish, nrm, words } from "../text";
+import { FootRow, GoBtn, MicKey, MissionCard, ModeTabs, SUB, sayEn } from "../ui";
 import { Intro, PFoot, Stats } from "./common";
 import type { PageApi } from "./study-shell";
 import { stopSpeaking } from '@/lib/tts';
@@ -80,7 +82,23 @@ function free2Of(D: Lv4Unit) {
   };
 }
 
-type Msg = { me?: boolean; en: string; ko?: string };
+type Msg = {
+  me?: boolean;
+  en: string;
+  ko?: string;
+  /** 고친 문장 (dtalk 와 같은 교정 · 실제 앱은 AI) */
+  fixed?: string;
+  /** 고친 갈래 (맞춤법 · 문법 · 대문자 · 문장부호) + 고친 자리 */
+  why?: string;
+  /** 이렇게 말해 봐요 · 더 자연스러운 문장 */
+  better?: string;
+  /** 더 좋은 답변 예시: SAY IT BETTER 표현을 안 썼을 때 아직 안 쓴 표현 문장 */
+  example?: string;
+  /** 이 말에서 쓴 SAY IT BETTER 표현 */
+  ups?: string[];
+  /** 영어가 아니거나 알아볼 수 없는 답 — 교정 대신 짧은 안내 */
+  nudge?: string;
+};
 type Mode = "say" | "write";
 
 /**
@@ -106,7 +124,7 @@ export function FreeTalk1({
   const [fuDone, setFuDone] = useState<Record<number, 1>>({});
   const [mtry, setMtry] = useState(0);
   const [done, setDone] = useState(false);
-  const [cm, setCm] = useState<Mode>(noSpeak ? "write" : "say");
+  const [cm, setCm] = useState<Mode>(() => (startMode(noSpeak) === "write" ? "write" : "say"));
   const [draft, setDraft] = useState("");
   const [hint, setHint] = useState(false);
   const [turnEnd, setTurnEnd] = useState(0);
@@ -131,7 +149,7 @@ export function FreeTalk1({
       setTurnEnd(t0 + C.turnSec * 1000);
       setNow(Date.now());
     }, 0);
-    const tm = setTimeout(() => sayEn(C.lines[0][0], api.soundOff, 0.95), 280);
+    const tm = setTimeout(() => sayEn(C.lines[0][0], api.soundOff, 0.95, undefined, C.who), 280);
     return () => {
       clearInterval(tick);
       clearTimeout(first);
@@ -154,13 +172,56 @@ export function FreeTalk1({
   const push = (en: string, ko?: string) => {
     setLog((l) => [...l, { en, ko }]);
     setTurnEnd(Date.now() + C.turnSec * 1000);
-    setTimeout(() => sayEn(en, api.soundOff, 0.95), 280);
+    // Aiden 은 남자 목소리
+    setTimeout(() => sayEn(en, api.soundOff, 0.95, undefined, C.who), 280);
   };
   const send = (v: string) => {
     sfx("send");
-    const nextLog = [...log, { me: true, en: v }];
-    setLog(nextLog);
     setDraft("");
+    // 영어가 아니거나 알아볼 수 없는 답: 가짜 교정 대신 짧은 안내 + 같은 질문을 다시 (다음으로 안 넘어가요)
+    const bad = notEnglish(v);
+    if (bad) {
+      setLog((l) => [
+        ...l,
+        { me: true, en: v, nudge: bad === "ko" ? "영어 문장으로 답해 봐요" : "알아들을 수 있는 영어 문장으로 다시 말해 봐요" },
+      ]);
+      const q = [...log].reverse().find((m) => !m.me)?.en ?? C.lines[i][0];
+      push(
+        bad === "ko"
+          ? `Could you try that in English? Even one short sentence is okay! ${q}`
+          : `Sorry, I didn’t quite get that. Could you say it again? ${q}`,
+      );
+      return;
+    }
+    // 답 교정 (DAILY TALK 와 같은 규칙 — 실제 앱은 AI) + 더 자연스러운 문장 + 쓴 SAY IT BETTER 표현
+    const msg: Msg = { me: true, en: v };
+    const F = aiFix(v, []);
+    if (F.changed) {
+      msg.fixed = F.text;
+      const tag = F.tags.join(" · ") || "문장 다듬기";
+      msg.why = F.edits.length ? `${tag} · ${F.edits.join(" · ")}` : tag;
+    }
+    const N = naturalOf(F.text);
+    if (N) msg.better = N.text;
+    const hit = C.checks.filter(([, re]) => re.test(nrm(v))).map(([label]) => label);
+    if (hit.length) msg.ups = hit;
+    else {
+      // 표현을 안 썼으면: 아직 안 쓴 SAY IT BETTER 표현으로 더 좋은 답변 예시 (사용자 요청 2026-12-01)
+      // 내 답을 다듬고 그 표현을 넣은 예시를 AI 가 만들어요 (서버가 없으면 규칙: 다듬은 답 + 표현)
+      const said = nrm([...log.filter((m) => m.me).map((m) => m.en), v].join(" "));
+      const next = C.checks.find(([, re]) => !re.test(said));
+      const q = [...log].reverse().find((m) => !m.me)?.en ?? C.lines[i][0];
+      if (next) {
+        const up = `${next[0]}.`;
+        void aiBetter({ kind: "better", text: msg.better ?? F.text, question: q, keywords: [[next[0], "", up]], stepId: "free2" }).then((r) => {
+          // 규칙 교정의 'For example,' 이음말은 표현 문장과 어색해서 'Honestly,' 로
+          const ex = r.better.replace(" For example, ", " Honestly, ");
+          setLog((l) => l.map((m) => (m === msg ? { ...m, example: ex } : m)));
+        });
+      }
+    }
+    const nextLog = [...log, msg];
+    setLog(nextLog);
     // 단답이면 다음으로 안 넘어가고 꼬리 질문 (한 질문에 한 번)
     if (words(v) < C.follow.min && !fuDone[i]) {
       setFuDone({ ...fuDone, [i]: 1 });
@@ -205,13 +266,8 @@ export function FreeTalk1({
       {/* 시계는 맨 위 (사용자 결정 2026-11-29: 시계 → 질문 → 내 차례 '…' 순서) */}
       {!done && !noSpeak && turnEnd ? (
         <View style={st.clock}>
-          {left > 0 ? (
-            <TimeBar left={left} total={C.turnSec} label="이 질문 남은 시간" />
-          ) : (
-            <PText style={st.turn} color={PINK_INK}>
-              시간 끝 · 한 문장으로 마무리해요
-            </PText>
-          )}
+          {/* 시간이 끝나도 글 안내 없이 빈 시계(0:00)만 — 보고 바로 알 수 있게 (사용자 요청 2026-12-01) */}
+          <TimeBar left={Math.max(0, left)} total={C.turnSec} label="이 질문 남은 시간" />
         </View>
       ) : null}
       {/* 대화는 아래에서부터 쌓여요 (뒤집은 목록 — 새 말이 늘 보이게) */}
@@ -228,12 +284,7 @@ export function FreeTalk1({
           <View style={st.tail}>
             {/* 내 차례: 모든 레벨 AI 대화와 같은 '…' 말풍선 */}
             {!done && log.length && !log[log.length - 1].me ? <Waiting /> : null}
-            <ChkRow
-              label={`${C.mission.label} 미션 ${Math.min(nOn, C.mission.need)}/${C.mission.need}`}
-              items={checks
-                .filter((c) => c.on)
-                .map((c) => ({ t: c.label, on: true }))}
-            />
+            <MissionCard title={`${C.mission.label} 미션`} done={nOn} need={C.mission.need} items={checks.map((c) => ({ t: c.label, on: c.on }))} />
             {done ? (
               <>
                 <Stats
@@ -250,7 +301,7 @@ export function FreeTalk1({
                           .filter((c) => c.on)
                           .map((c) => c.label)
                           .join(", ")}.`
-                      : "다음엔 KEY 표현를 하나 넣어 말해 봐요."
+                      : "다음엔 KEY 표현을 하나 넣어 말해 봐요."
                   }
                 />
               </>
@@ -265,6 +316,22 @@ export function FreeTalk1({
                   {m.en}
                 </PText>
               </View>
+              {/* 내 말 아래 피드백: DAILY TALK 와 같은 연보라 상자 (칭찬 · 고친 문장 · 더 좋은 말) */}
+              {m.nudge ? (
+                <View style={st.nudge}>
+                  <PText style={st.nudgeT} color="#5B4BA8">
+                    {m.nudge}
+                  </PText>
+                </View>
+              ) : (
+                <TalkFeedback
+                  praise={m.ups ? ["Great answer!", `SAY IT BETTER 표현을 썼어요 · ${m.ups.join(", ")}`] : undefined}
+                  fixed={m.fixed}
+                  why={m.why}
+                  better={m.example ? undefined : m.better}
+                  example={m.example ? { label: "더 좋은 답변 예시 · SAY IT BETTER", en: m.example } : undefined}
+                />
+              )}
             </View>
           ) : (
             <View style={st.aiRow}>
@@ -280,16 +347,19 @@ export function FreeTalk1({
                       {m.ko}
                     </PText>
                   ) : null}
-                  {!api.soundOff ? <BubbleSpeaker onPress={() => sayEn(m.en, false, 0.95)} /> : null}
+                  {!api.soundOff ? <BubbleSpeaker onPress={() => sayEn(m.en, false, 0.95, undefined, C.who)} /> : null}
                 </View>
               </View>
             </View>
           )
         }
       />
-      <PFoot>
+      {/* 키보드가 올라오면 아래 칸(쓰기 칸 · 보내기)이 키보드 바로 위로 같이 올라가요 (DAILY TALK 대화 화면과 같아요) */}
+      <PFoot keyboard>
         {done ? (
-          <GoBtn label={api.doneLabel} onPress={() => api.finish()} />
+          <FootRow>
+            <GoBtn label={api.doneLabel} onPress={() => api.finish()} />
+          </FootRow>
         ) : (
           <>
             {hint ? (
@@ -305,7 +375,9 @@ export function FreeTalk1({
                     accessibilityRole="button"
                     style={st.ex}
                   >
-                    <PText style={st.exT}>{c}</PText>
+                    <PText style={st.exT} color={Colors.purple}>
+                      {c}
+                    </PText>
                   </Pressable>
                 ))}
               </View>
@@ -322,16 +394,22 @@ export function FreeTalk1({
               onPick={(k) => {
                 speech.stop();
                 setCm(k === "voice" ? "say" : "write");
+                rememberMode(k);
               }}
             />
             {/* 다른 학습 화면(말하기 · 쓰기 단계)과 같은 아래 칸: 넓은 마이크 키 / 입력칸 + 넓은 노랑 보내기 */}
             {cm === "say" ? (
               <>
-                {speech.listening ? (
-                  <PText style={st.said} color={draft ? Colors.ink : SUB}>
-                    {draft || "듣고 있어요…"}
-                  </PText>
-                ) : null}
+                {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 */}
+                <GrowInput
+                  value={draft}
+                  editable={false}
+                  multiline
+                  placeholder={speech.listening ? "듣고 있어요…" : "마이크를 누르고 말하면 여기에 적혀요"}
+                  placeholderTextColor="#B9B2A3"
+                  style={st.ta}
+                  accessibilityLabel="내 답"
+                />
                 <MicKey
                   label="눌러서 말하기"
                   live="다 말했어요"
@@ -369,7 +447,7 @@ const Gap = () => <View style={st.gap} />;
 const st = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   // 뒤집은 목록이라 flex-end 가 화면 위쪽: 말이 적을 때도 위에서부터 쌓여요 (시계 바로 아래)
-  body: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
+  body: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
   chat: { gap: 10 },
   gap: { height: 10 },
   introWrap: { paddingBottom: 10 },
@@ -394,7 +472,7 @@ const st = StyleSheet.create({
     marginBottom: 2,
   },
   aiBSpk: { paddingRight: 48 },
-  clock: { paddingHorizontal: 16, paddingTop: BODY_TOP },
+  clock: { paddingHorizontal: 20, paddingTop: BODY_TOP },
   aiB: {
     alignSelf: "flex-start",
     paddingVertical: 10,
@@ -424,7 +502,10 @@ const st = StyleSheet.create({
     paddingHorizontal: 8,
   },
   say2T: { fontFamily: Font.body800, fontSize: 12, lineHeight: 16 },
-  meRow: { alignItems: "flex-end", paddingLeft: 38 },
+  meRow: { alignItems: "flex-end", paddingLeft: 38, gap: 4 },
+  // 영어 안내: TalkFeedback 상자와 같은 연보라 바탕
+  nudge: { alignSelf: "flex-end", maxWidth: "90%", paddingVertical: 9, paddingHorizontal: 12, borderRadius: 14, backgroundColor: "#F3EFFB" },
+  nudgeT: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
   meB: {
     paddingVertical: 10,
     paddingHorizontal: 13,
@@ -448,12 +529,13 @@ const st = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 11,
     borderRadius: 14,
-    borderWidth: 2,
-    borderColor: Colors.ink,
-    backgroundColor: Colors.white,
+    // 힌트 칩: 키워드 알약과 같은 연보라 (DAILY TALK 와 같아요)
+    borderWidth: 1.5,
+    borderColor: Colors.purple,
+    backgroundColor: "#F1ECFB",
   },
   exT: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
   hrow: { flexDirection: "row", justifyContent: "flex-end" },
   said: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, textAlign: "center", paddingHorizontal: 8 },
-  ta: { ...ANSWER_FIELD, maxHeight: 160 },
+  ta: { ...ANSWER_FIELD, minHeight: 72, maxHeight: 140 },
 });

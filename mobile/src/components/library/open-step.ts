@@ -4,6 +4,7 @@
  */
 import { router, type Href } from 'expo-router';
 
+import { prefetchLessonPhotos } from '@/components/lesson/lesson-photos';
 import { isJaLevel } from '@/data/ja/levels';
 import { clearPos, stepKey } from '@/state/progress';
 
@@ -20,7 +21,11 @@ export function preloadLesson(lv: number) {
   if (base === '/lesson0') void import('@/app/(app)/lesson0/[step]');
   else if (base === '/lessonja') void import('@/app/(app)/lessonja/[step]');
   else if (base === '/lesson34') void import('@/app/(app)/lesson34/[step]');
-  else void import('@/app/(app)/lesson/[step]');
+  else {
+    void import('@/app/(app)/lesson/[step]');
+    // 상황 활동 교재 그림도 같이 받아 둬요 (들어가자마자 그림이 바로 있게)
+    prefetchLessonPhotos();
+  }
 }
 /** 상황 장면 단계 화면 코드 미리 받기 (위와 같은 이유) */
 export function preloadSceneStep() {

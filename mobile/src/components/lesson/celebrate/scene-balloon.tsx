@@ -5,7 +5,7 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGr
 
 import { Colors } from '@/constants/theme';
 
-import { Cumulus, type CloudTone } from './cumulus';
+import { Cumulus, CUMULUS_RATIO, TONE, type CloudTone } from './cumulus';
 import { at, DressedHero, Glow, HERO, INK, Layer, legOf, LINE, mixPalettes, useClock, useFrame, useSceneSound, type SceneBox, type SceneProgress } from './kit';
 
 /** 하늘 (위 · 가운데 · 아래): 과마다 금빛 아침 → 파란 낮 → 노을 → 분홍 해 질 녘 */
@@ -19,6 +19,31 @@ const BALLOON_SKY = [
 /** 노을 하늘 뭉게구름 (하늘 비행과 같은 그림 · 그늘은 분홍 라벤더, 해 쪽은 살구빛). 큰 구름만 잉크 윤곽 */
 const SUNSET_NEAR: CloudTone = { shade: '#E9C3CF', warm: '#FFDCC2', white: '#FFFFFF', line: INK, lineW: 2, fold: '#E8C2CC' };
 const SUNSET_MID: CloudTone = { shade: '#EECBD2', warm: '#FFE4CF', white: '#FFF9F4', line: '#D7A7B3', lineW: 1.4, fold: '#EFD2D7' };
+
+/** 먼 구름 (노을 · 윤곽 없이) */
+const SUNSET_FAR: CloudTone = { shade: '#EFCFD6', warm: '#FFE7D6', white: '#FFF4EE' };
+
+/**
+ * 구름 색 (구역 완료 · tod 따라): 금빛 아침 → 파란 낮 → 노을 → 해 질 녘 달빛.
+ * 해 질 녘에도 칙칙하지 않게 밝은 라벤더 몸 · 위쪽은 달빛 크림 (하늘 비행 밤 구름과 같은 느낌).
+ */
+const TONE_KEYS = ['shade', 'warm', 'white', 'fold', 'line'] as const;
+const CLOUD_TIME = [0, 0.33, 0.66, 1];
+const CLOUD_ROWS = {
+  morning: { shade: '#F1D7B4', warm: '#FFE9BE', white: '#FFFDF4', fold: '#EBD3AE', line: '#D9B47E' },
+  day: { shade: TONE.near.shade, warm: TONE.near.warm, white: '#FFFFFF', fold: TONE.near.fold, line: TONE.mid.line },
+  sunset: { shade: SUNSET_NEAR.shade, warm: SUNSET_NEAR.warm, white: '#FFFAF6', fold: '#E8C2CC', line: '#D7A7B3' },
+  dusk: { shade: '#B7A6DC', warm: '#FFE9D2', white: '#F4EEFF', fold: '#C9BCE8', line: '#9A8BCB' },
+};
+function cloudTones(p: number) {
+  const rows = [CLOUD_ROWS.morning, CLOUD_ROWS.day, CLOUD_ROWS.sunset, CLOUD_ROWS.dusk].map((r) => TONE_KEYS.map((k) => r[k]));
+  const [shade, warm, white, fold, line] = mixPalettes(p, CLOUD_TIME, rows);
+  return {
+    far: { shade, warm, white },
+    mid: { shade, warm, white, line, lineW: 1.4, fold },
+    near: { shade, warm, white, line: INK, lineW: 2, fold },
+  } satisfies Record<string, CloudTone>;
+}
 
 const UP = Easing.bezierFn(0.2, 0.75, 0.3, 1);
 const DROP = Easing.bezierFn(0.4, 0, 0.6, 1);
@@ -59,6 +84,7 @@ const SEAMS = GORE_C.slice(1).map((_, j) => `M80 6 ${down(-1 + (2 * (j + 1)) / G
  * 열기구 (Lv.1 회차 완료): 노을 하늘 · 마을 땅이 아래로 멀어지고, 줄무늬 열기구가 아래에서 떠올라 둥실 흔들려요.
  * 팔로로는 바구니 위에 타고, 구름이 아래로 지나가고 새 두 마리가 날아가요.
  * 진도: 과마다 조금 더 높이 떠 있고(땅이 더 아래로 멀어져요), 아래 땅이 마을 → 산 → 바다로 바뀌어요.
+ * 구역 완료(tod): 구역마다 더 높이 — 예습은 마을이 다 보이고, 본학습은 땅이 멀리 내려가 지붕 · 나무 끝만, 과 완료는 구름 위 (땅 대신 구름 바다 · 해 · 새가 아래로).
  * short: 아래에서 조금만 떠올라요 (0.5초).
  */
 export function BalloonScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) {
@@ -72,8 +98,16 @@ export function BalloonScene({ box, prog }: { box: SceneBox; prog: SceneProgress
   const flap = useClock(460, { rest: 0 });
 
   const bk = S(300) / BH;
-  const groundTop = Y(300);
-  const sky = useMemo(() => mixPalettes(prog.p, [0, 0.33, 0.66, 1], BALLOON_SKY), [prog.p]);
+  // 높이: 구역 완료면 구역마다 더 높이 (-1 = 구역 아님 · 지금 그대로)
+  const alt = prog.tod == null ? -1 : prog.tod < 0.2 ? 0 : prog.tod < 0.5 ? 1 : 2;
+  const groundTop = Y(300) + (alt === 1 ? S(212) : 0);
+  const seaTop = Y(304);
+  const sky = useMemo(() => mixPalettes(prog.sky ?? prog.tod ?? prog.p, [0, 0.33, 0.66, 1], BALLOON_SKY), [prog.sky, prog.tod, prog.p]);
+  const tones = useMemo(() => (prog.tod == null ? { far: SUNSET_FAR, mid: SUNSET_MID, near: SUNSET_NEAR } : cloudTones(prog.sky ?? prog.tod)), [prog.sky, prog.tod]);
+  // 구름 위에선 해 · 새가 발아래 가까이 (높이 올라왔어요)
+  const sunX = alt === 2 ? S(70) : w - S(60);
+  const sunY = alt === 2 ? Y(262) : Y(30);
+  const birdY = alt === 2 ? [Y(214), Y(236)] : alt === 1 ? [Y(150), Y(172)] : [Y(48), Y(70)];
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -84,6 +118,11 @@ export function BalloonScene({ box, prog }: { box: SceneBox; prog: SceneProgress
             <Stop offset="0.45" stopColor={sky[1]} />
             <Stop offset="1" stopColor={sky[2]} />
           </LinearGradient>
+          <LinearGradient id="blnHaze" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0} />
+            <Stop offset="0.7" stopColor="#FFFFFF" stopOpacity={0.45} />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.2} />
+          </LinearGradient>
           <RadialGradient id="sunsetGlow" cx="50%" cy="50%" r="50%">
             <Stop offset="0" stopColor="#FFF3A0" stopOpacity={0.85} />
             <Stop offset="0.4" stopColor="#FFE7A0" stopOpacity={0.35} />
@@ -91,9 +130,17 @@ export function BalloonScene({ box, prog }: { box: SceneBox; prog: SceneProgress
           </RadialGradient>
         </Defs>
         <Rect x={0} y={0} width={w} height={h} fill="url(#sunsetBg)" />
+        {/* 땅 위 옅은 안개 띠 (멀수록 흐려 보이게) */}
+        <Rect x={0} y={(alt === 2 ? seaTop : groundTop) - S(90)} width={w} height={S(120)} fill="url(#blnHaze)" />
+        {/* 햇살: 해에서 퍼지는 옅은 빛줄기 */}
+        {[-38, -12, 14, 40, 66].map((deg) => (
+          <Rect key={deg} x={sunX - S(3)} y={sunY} width={S(6)} height={S(170)} fill="#FFFFFF" opacity={0.16} transform={`rotate(${alt === 2 ? deg + 180 : deg + 90} ${sunX} ${sunY})`} />
+        ))}
         {/* 해 + 번진 빛 */}
-        <Rect x={w - S(150)} y={Y(-60)} width={S(180)} height={S(180)} fill="url(#sunsetGlow)" />
-        <Circle cx={w - S(60)} cy={Y(30)} r={S(26)} fill={Colors.yellow} stroke={INK} strokeWidth={LINE} />
+        <Rect x={sunX - S(90)} y={sunY - S(90)} width={S(180)} height={S(180)} fill="url(#sunsetGlow)" />
+        <Circle cx={sunX} cy={sunY} r={S(26)} fill={Colors.yellow} stroke={INK} strokeWidth={LINE} />
+        <Circle cx={sunX} cy={sunY} r={S(19)} fill="#FFF07A" opacity={0.7} />
+        <Circle cx={sunX - S(8)} cy={sunY - S(8)} r={S(5)} fill="#FFFFFF" opacity={0.55} />
         {/* 길게 깔린 노을 구름 */}
         <Rect x={-S(20)} y={Y(70)} width={S(150)} height={S(9)} rx={S(4.5)} fill="#FFFFFF" opacity={0.45} />
         <Rect x={w - S(130)} y={Y(118)} width={S(160)} height={S(8)} rx={S(4)} fill="#FFFFFF" opacity={0.4} />
@@ -107,16 +154,68 @@ export function BalloonScene({ box, prog }: { box: SceneBox; prog: SceneProgress
         [0.3, 0.52, 96],
         [0.74, 0.78, 62],
       ].map(([x, ph, cw]) => (
-        <FallingCloud key={ph} t={fall} phase={ph} left={x * w} from={-S(80)} to={h + S(20)} cw={S(cw)} seed={Math.round(ph * 100) + 7} tone={cw >= 86 ? SUNSET_NEAR : SUNSET_MID} />
+        <FallingCloud key={ph} t={fall} phase={ph} left={x * w} from={-S(80)} to={h + S(20)} cw={S(cw)} seed={Math.round(ph * 100) + 7} tone={cw >= 86 ? tones.near : tones.mid} />
       ))}
 
-      <Bird t={fly} flap={flap} phase={0} y={Y(48)} w={w} size={S(24)} />
-      <Bird t={fly} flap={flap} phase={0.08} y={Y(70)} w={w} size={S(18)} />
+      {/* 구름 위 (과 완료): 땅 대신 아래에 구름 바다 */}
+      {alt === 2 ? <CloudSea t={rise} w={w} top={seaTop} height={h - seaTop} k={F.k} tones={tones} /> : null}
 
-      <Land t={rise} kind={LANDS[legOf(prog)]} p={prog.p} w={w} top={groundTop} height={h - groundTop} k={F.k} />
+      <Bird t={fly} flap={flap} phase={0} y={birdY[0]} w={w} size={S(24)} />
+      <Bird t={fly} flap={flap} phase={0.08} y={birdY[1]} w={w} size={S(18)} />
+
+      {alt < 2 ? <Land t={rise} kind={LANDS[legOf(prog)]} p={prog.p} w={w} top={groundTop} height={h - Y(300)} k={F.k} /> : null}
 
       <Balloon rise={rise} sway={sway} short={prog.short} prog={prog} left={X(192) - (BW * bk) / 2} top={Y(28) - S(14) * prog.p} bk={bk} lift={prog.short ? S(90) : h} />
     </View>
+  );
+}
+
+/**
+ * 구름 바다 (과 완료 — 높이 올라 땅이 안 보여요): 뭉게구름을 세 줄로 겹쳐 쌓아요 (하늘 비행 구름 바다와 같은 그림).
+ * 뒤 줄은 작고 옅게(윤곽 없이) · 가운데 줄은 옅은 윤곽 · 앞 줄은 크게 잉크 윤곽. 앞 줄 아래는 구름 몸 색으로 채워 틈이 없어요.
+ * 열기구가 떠오르는 동안 조금 아래로 가라앉아요.
+ */
+function CloudSea({ t, w, top, height, k, tones }: { t: SharedValue<number>; w: number; top: number; height: number; k: number; tones: { far: CloudTone; mid: CloudTone; near: CloudTone } }) {
+  const sink = useAnimatedStyle(() => ({ transform: [{ translateY: DROP(t.get()) * 26 * k }] }));
+  const rows = [
+    { tone: tones.far, cw: w * 0.46, step: 0.36, y: 0, shift: 0.1, seed: 101 },
+    { tone: tones.mid, cw: w * 0.58, step: 0.42, y: 34 * k, shift: -0.18, seed: 131 },
+    { tone: tones.near, cw: w * 0.74, step: 0.5, y: 78 * k, shift: 0.05, seed: 161 },
+  ];
+  const front = rows[2];
+  const fillTop = front.y + front.cw * CUMULUS_RATIO * 0.62;
+  return (
+    <Layer style={[at(0, top - 26 * k, w, height + 30 * k), sink]}>
+      {rows.map((r, ri) => {
+        const n = Math.ceil((w + r.cw) / (w * r.step)) + 1;
+        const clouds = Array.from({ length: n }, (_, j) => (
+          <Cumulus
+            key={`${ri}-${j}`}
+            w={r.cw}
+            seed={r.seed + j * 7}
+            tone={r.tone}
+            style={{ position: 'absolute', left: (j - 0.5 + r.shift) * w * r.step - r.cw * 0.2, top: r.y + (j % 2 ? 6 * k : 0) }}
+          />
+        ));
+        if (ri < 2) return clouds;
+        return [
+          <View key="fill" style={{ position: 'absolute', left: 0, right: 0, top: fillTop, bottom: 0, backgroundColor: tones.near.white }} />,
+          <View key="fillShade" style={{ position: 'absolute', left: 0, right: 0, top: fillTop + (height - fillTop) * 0.55, bottom: 0, backgroundColor: tones.near.shade, opacity: 0.3 }} />,
+          ...clouds,
+        ];
+      })}
+      {/* 구름 바다 아래에서 은은하게 올라오는 빛 (해 질 녘엔 달빛 크림) */}
+      <Svg width={w} height={height + 30 * k} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Defs>
+          <RadialGradient id="blnSeaGlow" cx="50%" cy="100%" rx="75%" ry="70%">
+            <Stop offset="0" stopColor="#FFF1C9" stopOpacity={0.75} />
+            <Stop offset="0.45" stopColor="#FFE6C2" stopOpacity={0.32} />
+            <Stop offset="1" stopColor="#FFE6C2" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={0} y={0} width={w} height={height + 30 * k} fill="url(#blnSeaGlow)" />
+      </Svg>
+    </Layer>
   );
 }
 
@@ -166,20 +265,40 @@ function Land({ t, kind, p, w, top, height, k }: { t: SharedValue<number>; kind:
   const front = useAnimatedStyle(() => ({ transform: [{ translateY: DROP(t.get()) * height * far }] }));
   const s = (n: number) => n * k;
   const g = s(34);
+  // 집: 굴뚝 · 지붕 그늘 · 창문(십자 창살) · 문 · 바닥 그림자
   const house = (x: number, base: number, bw: number, roof: string) => (
     <G key={x}>
+      <Ellipse cx={x + bw / 2} cy={base + s(1)} rx={bw * 0.7} ry={s(3)} fill={INK} opacity={0.12} />
+      <Rect x={x + bw * 0.66} y={base - bw * 1.38} width={bw * 0.14} height={bw * 0.36} fill="#C9826B" stroke={INK} strokeWidth={1.8} />
       <Rect x={x} y={base - bw * 0.8} width={bw} height={bw * 0.8} fill={Colors.cream} stroke={INK} strokeWidth={LINE} />
+      <Rect x={x + bw * 0.55} y={base - bw * 0.8 + 1} width={bw * 0.45 - 1} height={bw * 0.8 - 2} fill="#EADFC6" opacity={0.7} />
       <Path d={`M${x - s(4)} ${base - bw * 0.8 + 1} L${x + bw / 2} ${base - bw * 1.45} L${x + bw + s(4)} ${base - bw * 0.8 + 1} Z`} fill={roof} stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
-      <Rect x={x + bw * 0.36} y={base - bw * 0.42} width={bw * 0.28} height={bw * 0.42} fill="#E3A35E" stroke={INK} strokeWidth={2} />
+      <Path d={`M${x + bw / 2} ${base - bw * 1.45} L${x + bw + s(4)} ${base - bw * 0.8 + 1} L${x + bw / 2} ${base - bw * 0.8 + 1} Z`} fill={INK} opacity={0.12} />
+      <Rect x={x + bw * 0.12} y={base - bw * 0.62} width={bw * 0.22} height={bw * 0.22} fill="#BFE4EC" stroke={INK} strokeWidth={1.6} />
+      <Path d={`M${x + bw * 0.23} ${base - bw * 0.62} V${base - bw * 0.4} M${x + bw * 0.12} ${base - bw * 0.51} H${x + bw * 0.34}`} stroke={INK} strokeWidth={1.2} />
+      <Rect x={x + bw * 0.5} y={base - bw * 0.42} width={bw * 0.26} height={bw * 0.42} fill="#E3A35E" stroke={INK} strokeWidth={2} />
+      <Circle cx={x + bw * 0.71} cy={base - bw * 0.2} r={s(1.2)} fill={INK} />
     </G>
   );
+  // 나무: 잎 덩이 두 겹 + 아래 그늘 + 하이라이트
   const tree = (x: number, base: number, r: number) => (
     <G key={`t${x}`}>
+      <Ellipse cx={x} cy={base + s(1)} rx={r * 0.9} ry={s(2.5)} fill={INK} opacity={0.12} />
       <Rect x={x - s(2.5)} y={base - r * 1.3} width={s(5)} height={r * 1.3} fill="#B9773F" stroke={INK} strokeWidth={2} />
-      <Circle cx={x} cy={base - r * 1.5} r={r} fill="#5CBF8A" stroke={INK} strokeWidth={LINE} />
-      <Circle cx={x - r * 0.35} cy={base - r * 1.8} r={r * 0.28} fill="#FFFFFF" opacity={0.35} />
+      <Circle cx={x + r * 0.45} cy={base - r * 1.25} r={r * 0.7} fill="#4FAE7B" stroke={INK} strokeWidth={LINE} />
+      <Circle cx={x} cy={base - r * 1.6} r={r} fill="#5CBF8A" stroke={INK} strokeWidth={LINE} />
+      <Path d={`M${x + r * 0.2} ${base - r * 0.72} A${r} ${r} 0 0 0 ${x + r * 0.98} ${base - r * 1.4}`} fill="none" stroke="#3E9B62" strokeWidth={s(2.4)} strokeLinecap="round" opacity={0.6} />
+      <Circle cx={x - r * 0.35} cy={base - r * 1.95} r={r * 0.28} fill="#FFFFFF" opacity={0.4} />
     </G>
   );
+  // 덤불 · 꽃 · 풀 한 포기
+  const bush = (x: number, base: number, r: number) => (
+    <G key={`b${x}`}>
+      <Path d={`M${x - r * 1.4} ${base} a${r * 0.7} ${r * 0.7} 0 0 1 ${r * 0.9} ${-r * 0.7} a${r * 0.8} ${r * 0.8} 0 0 1 ${r * 1.2} ${-r * 0.1} a${r * 0.7} ${r * 0.7} 0 0 1 ${r * 0.6} ${r * 0.8} Z`} fill="#6CC596" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+    </G>
+  );
+  const flower = (x: number, y: number, c: string) => <Circle key={`f${x}${y}`} cx={x} cy={y} r={s(2.4)} fill={c} stroke={INK} strokeWidth={1.1} />;
+  const tuft = (x: number, y: number) => <Path key={`g${x}${y}`} d={`M${x - s(4)} ${y} l${s(2)} ${-s(5)} l${s(2)} ${s(5)} l${s(2)} ${-s(6)} l${s(2)} ${s(6)}`} fill="none" stroke="#5FAF83" strokeWidth={s(1.6)} strokeLinecap="round" strokeLinejoin="round" />;
   const peak = (x: number, base: number, pw: number, ph: number, c: string) => (
     <G key={`m${x}`}>
       <Path d={`M${x} ${base} L${x + pw / 2} ${base - ph} L${x + pw} ${base} Z`} fill={c} stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
@@ -193,10 +312,22 @@ function Land({ t, kind, p, w, top, height, k }: { t: SharedValue<number>; kind:
   };
   // 구름 바다 (둥근 구름 덩이를 이어 붙여요)
   const cloudFloor = (y: number, r: number, c: string, line: string) => {
-    let d = `M-4 ${height + 4} V${y}`;
+    let d = `M-4 ${height + s(70)} V${y}`;
     for (let x = -4, j = 0; x < w + r; x += r * 1.5, j++) d += ` a${r} ${r * (j % 2 ? 0.8 : 1)} 0 0 1 ${r * 1.5} 0`;
-    return <Path d={`${d} V${height + 4} Z`} fill={c} stroke={line} strokeWidth={LINE} strokeLinejoin="round" />;
+    return <Path d={`${d} V${height + s(70)} Z`} fill={c} stroke={line} strokeWidth={LINE} strokeLinejoin="round" />;
   };
+  // 오솔길 (마을): 가운데 선을 따라 폭이 아래 넓게 → 위 좁게 (멀어지는 원근). 아래 끝은 땅 칸보다 더 아래에서 시작해요.
+  const roadPts: [number, number, number][] = [
+    [w * 0.3, height + s(40), s(48)],
+    [w * 0.36, g + s(60), s(30)],
+    [w * 0.46 + s(4), g + s(8), s(12)],
+    [w * 0.46 + s(15), g - s(24), s(4)],
+  ];
+  const edge = (side: number) => roadPts.map(([x, y, rw]) => `${x + (side * rw) / 2} ${y}`);
+  const [l0, l1, l2, l3] = edge(-1);
+  const [r0, r1, r2, r3] = edge(1);
+  const road = `M${l0} C${l1} ${l2} ${l3} L${r3} C${r2} ${r1} ${r0} Z`;
+  const roadMid = `M${roadPts[0][0]} ${roadPts[0][1]} C${roadPts[1][0]} ${roadPts[1][1]} ${roadPts[2][0]} ${roadPts[2][1]} ${roadPts[3][0]} ${roadPts[3][1] + s(14)}`;
   const backArt =
     kind === 'island' || kind === 'clouds' ? (
       <>
@@ -213,22 +344,29 @@ function Land({ t, kind, p, w, top, height, k }: { t: SharedValue<number>; kind:
     ) : kind === 'sea' ? (
       <>
         {/* 먼 바다 (앞 바다가 더 빨리 내려가도 틈이 안 보이게 아래까지) */}
-        <Rect x={-4} y={s(40)} width={w + 8} height={height + 4} fill="#A9D4F0" stroke={INK} strokeWidth={LINE} />
+        <Rect x={-4} y={s(40)} width={w + 8} height={height + s(70)} fill="#A9D4F0" stroke={INK} strokeWidth={LINE} />
         <Path d={`M${w * 0.06} ${s(41)} C${w * 0.12} ${s(18)} ${w * 0.26} ${s(16)} ${w * 0.34} ${s(41)} Z`} fill="#B5E3C2" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" />
         {tree(w * 0.2, s(30), s(6))}
       </>
     ) : kind === 'hills' ? (
       <>
-        <Rect x={-4} y={s(44)} width={w + 8} height={height + 4} fill="#B5E3C2" />
+        <Rect x={-4} y={s(44)} width={w + 8} height={height + s(70)} fill="#B5E3C2" />
         {peak(-s(20), s(46), s(150), s(42), '#B7A6DA')}
         {peak(w * 0.5, s(46), s(130), s(38), '#9F8CCB')}
         {peak(w * 0.28, s(46), s(120), s(32), '#C4B6E2')}
       </>
     ) : (
       <>
-        <Path d={`M-4 ${s(40)} C${w * 0.2} ${s(6)} ${w * 0.42} ${s(10)} ${w * 0.6} ${s(30)} C${w * 0.75} ${s(12)} ${w * 0.9} ${s(8)} ${w + 4} ${s(22)} V${height + s(30)} H-4 Z`} fill="#B5E3C2" stroke={INK} strokeWidth={LINE} />
+        {/* 아주 먼 언덕 (옅은 푸른빛 · 윤곽 얇게) + 작은 집 실루엣 */}
+        <Path d={`M-4 ${s(16)} C${w * 0.18} ${-s(8)} ${w * 0.36} ${-s(4)} ${w * 0.5} ${s(10)} C${w * 0.66} ${-s(10)} ${w * 0.86} ${-s(8)} ${w + 4} ${s(8)} V${height + s(90)} H-4 Z`} fill="#D3EBDC" stroke="#9FC7AE" strokeWidth={1.4} />
+        {[0.2, 0.27, 0.7, 0.78].map((fx, j) => (
+          <Path key={fx} d={`M${w * fx} ${s(8 + j)} v${-s(6)} l${s(5)} ${-s(5)} l${s(5)} ${s(5)} v${s(6)} Z`} fill="#F4EEDD" stroke="#9FC7AE" strokeWidth={1.1} />
+        ))}
+        <Path d={`M-4 ${s(40)} C${w * 0.2} ${s(6)} ${w * 0.42} ${s(10)} ${w * 0.6} ${s(30)} C${w * 0.75} ${s(12)} ${w * 0.9} ${s(8)} ${w + 4} ${s(22)} V${height + s(90)} H-4 Z`} fill="url(#blnBackGrass)" stroke={INK} strokeWidth={LINE} />
         {tree(w * 0.48, s(28), s(9))}
+        {tree(w * 0.55, s(31), s(6))}
         {tree(w * 0.86, s(20), s(8))}
+        {bush(w * 0.2, s(34), s(8))}
       </>
     );
   const frontArt =
@@ -246,7 +384,7 @@ function Land({ t, kind, p, w, top, height, k }: { t: SharedValue<number>; kind:
       </>
     ) : kind === 'sea' ? (
       <>
-        <Path d={`M-4 ${g - s(6)} H${w + 4} V${height + 4} H-4 Z`} fill="#8FC6EC" stroke={INK} strokeWidth={LINE} />
+        <Path d={`M-4 ${g - s(6)} H${w + 4} V${height + s(70)} H-4 Z`} fill="#8FC6EC" stroke={INK} strokeWidth={LINE} />
         {wave(g + s(12), s(4), 0.7)}
         {wave(g + s(32), s(4), 0.5)}
         {wave(g + s(54), s(4), 0.35)}
@@ -256,7 +394,7 @@ function Land({ t, kind, p, w, top, height, k }: { t: SharedValue<number>; kind:
       </>
     ) : kind === 'hills' ? (
       <>
-        <Path d={`M-4 ${g} C${w * 0.2} ${g - s(30)} ${w * 0.45} ${g - s(8)} ${w * 0.62} ${g - s(18)} C${w * 0.8} ${g - s(28)} ${w * 0.92} ${g - s(10)} ${w + 4} ${g - s(4)} V${height + 4} H-4 Z`} fill="#8FD3A8" stroke={INK} strokeWidth={LINE} />
+        <Path d={`M-4 ${g} C${w * 0.2} ${g - s(30)} ${w * 0.45} ${g - s(8)} ${w * 0.62} ${g - s(18)} C${w * 0.8} ${g - s(28)} ${w * 0.92} ${g - s(10)} ${w + 4} ${g - s(4)} V${height + s(70)} H-4 Z`} fill="#8FD3A8" stroke={INK} strokeWidth={LINE} />
         {tree(w * 0.14, g - s(16), s(9))}
         {tree(w * 0.24, g - s(18), s(7))}
         {tree(w * 0.74, g - s(18), s(10))}
@@ -264,25 +402,70 @@ function Land({ t, kind, p, w, top, height, k }: { t: SharedValue<number>; kind:
       </>
     ) : (
       <>
-        <Path d={`M-4 ${g} C${w * 0.25} ${g - s(26)} ${w * 0.62} ${g - s(26)} ${w + 4} ${g} V${height + 4} H-4 Z`} fill="#8FD3A8" stroke={INK} strokeWidth={LINE} />
-        <Path d={`M${w * 0.32} ${height} C${w * 0.38} ${g + s(40)} ${w * 0.5} ${g + s(10)} ${w * 0.56} ${g - s(16)}`} fill="none" stroke="#F6E7C1" strokeWidth={s(10)} strokeLinecap="round" />
+        <Path d={`M-4 ${g} C${w * 0.25} ${g - s(26)} ${w * 0.62} ${g - s(26)} ${w + 4} ${g} V${height + s(70)} H-4 Z`} fill="url(#blnGrass)" stroke={INK} strokeWidth={LINE} />
+        {/* 들판 줄무늬 (밭고랑) */}
+        {[0.42, 0.6, 0.8].map((fy) => (
+          <Path key={fy} d={`M-4 ${g + height * fy * 0.5} C${w * 0.3} ${g + height * fy * 0.5 - s(10)} ${w * 0.7} ${g + height * fy * 0.5 - s(10)} ${w + 4} ${g + height * fy * 0.5}`} fill="none" stroke="#7CC79A" strokeWidth={s(3)} opacity={0.5} />
+        ))}
+        {/* 오솔길: 화면 아래 끝(땅 칸 밖)에서 넓게 시작해 가운데 집 문 앞으로 좁아져요 — 끝은 집 뒤로 숨어 잘린 데가 안 보여요 */}
+        <Path d={road} fill="#F6E7C1" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+        <Path d={roadMid} fill="none" stroke="#D9C08E" strokeWidth={s(2)} strokeLinecap="round" strokeDasharray={`${s(6)} ${s(7)}`} opacity={0.7} />
+        {/* 울타리 */}
+        {[0, 1, 2, 3, 4].map((j) => (
+          <Rect key={`fc${j}`} x={w * 0.62 + j * s(9)} y={g - s(2) + j * s(1.2)} width={s(2.6)} height={s(9)} rx={s(1)} fill="#FFF8E6" stroke={INK} strokeWidth={1.1} />
+        ))}
+        <Path d={`M${w * 0.62} ${g + s(2)} L${w * 0.62 + s(40)} ${g + s(7)}`} stroke={INK} strokeWidth={1.2} />
         {house(w * 0.1, g - s(10), s(32), '#F28CB1')}
         {house(w * 0.7, g - s(13), s(36), '#8FA6DC')}
         {tree(w * 0.3, g - s(15), s(10))}
         {tree(w * 0.9, g - s(4), s(9))}
+        {bush(w * 0.06, g + s(4), s(9))}
+        {bush(w * 0.84, g + s(8), s(8))}
         {house(w * 0.46, g - s(19), s(24), '#FF7A59')}
+        {[
+          [0.16, 26, '#F28CB1'],
+          [0.22, 34, Colors.yellow],
+          [0.66, 30, '#FFFFFF'],
+          [0.74, 40, '#F28CB1'],
+          [0.9, 28, Colors.yellow],
+          [0.12, 48, '#FFFFFF'],
+        ].map(([fx, dy, c]) => flower(w * Number(fx), g + s(Number(dy)), String(c)))}
+        {[
+          [0.24, 20],
+          [0.58, 36],
+          [0.82, 22],
+          [0.08, 34],
+          [0.7, 54],
+        ].map(([fx, dy]) => tuft(w * fx, g + s(dy)))}
       </>
     );
+  // 지붕 · 나무 꼭대기가 땅 그림 칸 위로 솟아요 → 칸을 위로 넉넉히 늘리고 그림은 그만큼 내려 그려요 (잘리지 않게)
+  const head = s(70);
+  // 아래로도 넉넉히 (내려가도 화면 아래에 틈이 안 보이게)
+  const foot = s(60);
   return (
     <>
-      <Layer style={[at(0, top - s(26), w, height + s(26)), back]}>
-        <Svg width={w} height={height + s(26)}>
-          {backArt}
+      <Layer style={[at(0, top - s(26) - head, w, height + s(26) + head + foot), back]}>
+        <Svg width={w} height={height + s(26) + head + foot}>
+          <Defs>
+            <LinearGradient id="blnBackGrass" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#C4EBCF" />
+              <Stop offset="0.5" stopColor="#ACDDBB" />
+            </LinearGradient>
+          </Defs>
+          <G transform={`translate(0 ${head})`}>{backArt}</G>
         </Svg>
       </Layer>
-      <Layer style={[at(0, top, w, height), front]}>
-        <Svg width={w} height={height}>
-          {frontArt}
+      <Layer style={[at(0, top - head, w, height + head + foot), front]}>
+        <Svg width={w} height={height + head + foot}>
+          <Defs>
+            <LinearGradient id="blnGrass" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#A2DDB6" />
+              <Stop offset="0.35" stopColor="#8FD3A8" />
+              <Stop offset="1" stopColor="#74C091" />
+            </LinearGradient>
+          </Defs>
+          <G transform={`translate(0 ${head})`}>{frontArt}</G>
         </Svg>
       </Layer>
     </>
