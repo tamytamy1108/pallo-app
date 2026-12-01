@@ -5,7 +5,7 @@ import NewMeet from '@/app/(app)/meet/new';
 import { meetState } from '../../meet/_fixtures';
 
 /**
- * 번개 열기 폼 (/meet/new) — 지역 · 제목 · 날짜(오늘부터 1주) · 시간 · 장소 · 상세 주소 · 정원 · 포스터.
+ * 번개 열기 폼 (/meet/new) — 제목 · 날짜(오늘부터 1주) · 시간 · 장소 · 상세 주소 · 정원 · 포스터.
  * 폼 값은 화면 안 useState 라 처음 상태만 보인다. 제목 · 장소가 비면 토스트로 막는데,
  * Storybook 바탕에 ToastHost 가 없어 그 안내는 보이지 않는다.
  */

@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
 
+import type { PlaceSearchPage } from '@/api/places';
+import { queryKeys } from '@/api/queries';
 import { MonthCalendar, MultiPills, PlacePicker, PosterPicker, TimeChips, type Place } from '@/components/event/form-parts';
 import { PLACE_SPOTS } from '@/data/events';
 import { WEEK } from '@/data/meet';
@@ -48,19 +50,46 @@ const SEOUL0 = PLACE_SPOTS['서울'][0];
 export const PlaceEmpty: Story = { render: () => <Places region="서울" initial={null} /> };
 /** 장소 · 닫힘 (고름 → '바꾸기') */
 export const PlaceChosen: Story = { render: () => <Places region="서울" initial={{ name: SEOUL0[0], addr: SEOUL0[2] }} /> };
-/** 장소 · 지도 열림 (물가 있는 지역) — 눌러서 연다 */
-export const PlaceMapOpen: Story = {
+/** 검색 결과 (카카오 장소 검색 모양 — 서버 PlaceSearchResponse) */
+const HITS: PlaceSearchPage = {
+  places: [
+    { id: 'k1', name: '카페 온도 연신내점', address: '서울 은평구 통일로 855', category: '커피전문점', latitude: 37.619, longitude: 126.9209 },
+    { id: 'k2', name: '홉스 브루펍', address: '서울 은평구 연서로 210', category: '호프,요리주점', latitude: 37.6185, longitude: 126.9195 },
+    { id: 'k3', name: '아주 긴 이름의 카페 — 연신내역 3번 출구 앞 2층 루프탑 브런치 & 와인', address: '서울 은평구 연서로29길 8-12 2층 (대조동, 아주 긴 건물 이름)', category: null, latitude: 37.6178, longitude: 126.9201 },
+  ],
+  last: false,
+};
+const seeded = (q: string, page: PlaceSearchPage) => [[queryKeys.places(q), { pages: [page], pageParams: [1] }]];
+const search = async (canvasElement: HTMLElement, q: string) => {
+  const c = within(canvasElement);
+  await userEvent.click(await c.findByText('장소 검색해서 고르기'));
+  await userEvent.type(await c.findByLabelText('장소 검색어'), q);
+  await userEvent.click(c.getByLabelText('장소 찾기'));
+};
+
+/** 장소 · 검색 열림 (아직 안 찾음) — 눌러서 연다 */
+export const PlaceSearchOpen: Story = {
   render: () => <Places region="서울" initial={null} />,
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByText('지도에서 장소 고르기'));
-    await expect(within(canvasElement).getByText('서울 지도')).toBeTruthy();
+    await userEvent.click(await within(canvasElement).findByText('장소 검색해서 고르기'));
+    await expect(await within(canvasElement).findByText('장소 찾기')).toBeTruthy();
   },
 };
-/** 장소 · 지도 열림 + 고른 핀 (이름표) — 물 없는 지역 */
-export const PlaceMapSelected: Story = {
-  render: () => <Places region="대전" initial={{ name: PLACE_SPOTS['대전'][1][0], addr: PLACE_SPOTS['대전'][1][2] }} />,
+/** 장소 · 검색 결과 (긴 이름 · 긴 주소 · 분류 없음 · 더 보기) */
+export const PlaceSearchResults: Story = {
+  parameters: { queries: seeded('연신내', HITS) },
+  render: () => <Places region="서울" initial={null} />,
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByText('바꾸기'));
+    await search(canvasElement, '연신내');
+    await expect(await within(canvasElement).findByText('홉스 브루펍')).toBeTruthy();
+  },
+};
+/** 장소 · 검색 결과 없음 */
+export const PlaceSearchEmpty: Story = {
+  parameters: { queries: seeded('없는곳', { places: [], last: true }) },
+  render: () => <Places region="서울" initial={null} />,
+  play: async ({ canvasElement }) => {
+    await search(canvasElement, '없는곳');
   },
 };
 

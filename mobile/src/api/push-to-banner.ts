@@ -28,6 +28,12 @@ export function hrefOf(type: unknown, referenceId: unknown): Href | undefined {
     // 이벤트 제안 확정 · 반려 — 이벤트 탭 맨 위 '내가 제안한 이벤트' 카드에서 결과 · 매니저 메모를 봐요
     case 'EVENT_PROPOSAL':
       return '/event';
+    // 챌린지 개설 승인 · 반려 · 일시 중지 · 종료(개설자) — 라운지 챌린지 탭 (열 때 챌린지 목록을 다시 받아요 · lounge.tsx)
+    case 'CHALLENGE':
+      return '/lounge?tab=chal' as Href;
+    // 동아리 설립 결정 · 가입 흐름 — 그 동아리 상세 (방장은 비활성 동아리도 볼 수 있어요)
+    case 'CLUB':
+      return (typeof referenceId === 'string' && referenceId ? `/club/${encodeURIComponent(referenceId)}` : '/lounge?tab=meet') as Href;
     // 배지 받음 — 배지 모두 보기 (축하 시트는 탭 화면 위에 저절로 떠요 · components/my/badge-celebrate)
     case 'BADGE':
       return '/me/badges';
@@ -40,13 +46,20 @@ export function hrefOf(type: unknown, referenceId: unknown): Href | undefined {
     // 번개 참여 신청 도착(호스트) → 참여 신청 관리 (그 번개를 맨 위에)
     case 'HANGOUT_JOIN_REQUEST':
       return (typeof referenceId === 'string' && referenceId ? `/meet/requests?id=${encodeURIComponent(referenceId)}` : '/meet/requests') as Href;
-    // 번개 빈자리 알림 · 참여 신청 결과(수락 · 거절 · 만료) — 그 번개 상세
+    // 번개 빈자리 알림 · 참여 신청 결과(수락 · 거절 · 만료) · 관리자 조치(일시 중지 · 폐쇄 · 재개) — 그 번개 상세
     case 'HANGOUT':
       return typeof referenceId === 'string' && referenceId ? (`/meet/${encodeURIComponent(referenceId)}` as Href) : undefined;
-    // 연기 요청 · 지점 이동 요청 결과는 아직 앱 상세 화면이 없어 알림함으로
+    // 연기 · 수업 변경 · 지점 이동 신청 결과 — 마이 › 내 스터디 (신청 내역에서 승인 · 반려 · 사유를 봐요)
     case 'DEFERRAL_REQUEST':
+    case 'COURSE_CHANGE_REQUEST':
     case 'BRANCH_TRANSFER_REQUEST':
-      return '/notifications';
+      return '/me/study';
+    // 지점 연동 요청 승인 · 반려 — 설정 › 내 지점 (연동된 지점 · 연동 이력 · 반려면 [다시 요청하기])
+    case 'BRANCH_LINK_REQUEST':
+      return '/me/settings/branch';
+    // 호스트 인증 승인 · 반려 — 라운지 번개 · 동아리 탭 (호스트가 되면 바로 열 수 있게)
+    case 'HOST_CERTIFICATION':
+      return '/lounge?tab=meet' as Href;
     default:
       return undefined;
   }

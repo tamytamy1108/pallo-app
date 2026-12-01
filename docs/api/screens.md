@@ -711,9 +711,9 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | [참여하기] / [도전 신청하기] → 응원 시트 | POST /challenges/{id}/members | existing | toggleJoin |
 | [찜] | PUT · DELETE /challenges/{id}/save (v2) | existing | api/challenges.ts setChallengeSaved |
 | 인증 탭 피드 (20개씩 · 짧게 오면 마지막 쪽) | GET /app/api/v2/challenges/{id}/verifications?page=&size= | existing | api/use-challenge-detail.ts (가짜 서버 = feedOf) |
-| 인증 좋아요 | POST · DELETE /challenges/{id}/verifications/{postId}/likes | existing | toggleLiked |
-| 답글 창 보기 · 달기 | GET · POST /challenges/{id}/verifications/{postId}/comments | existing | checkinReplies · addCheckinReply |
-| 답글 고치기 · 지우기 · 좋아요 | PUT · DELETE …/comments/{commentId} · POST …/comments/{commentId}/like | existing | (앱 시트는 아직 보내기만) |
+| 인증 좋아요 (하트) | POST · DELETE /app/api/v2/challenges/{id}/verifications/{postId}/likes (12-01 v2 추가 · v1 은 기존 앱용으로 유지) | existing | api/use-challenge-detail.ts useLikeChallengeVerification (가짜 서버 = toggleLiked) |
+| 댓글 창 보기 · 달기 · 답글 | GET · POST /app/api/v2/challenges/{id}/verifications/{postId}/comments | existing | useChallengeVerificationComments · …CommentActions (가짜 서버 = checkinReplies · addCheckinReply) |
+| 댓글 고치기 · 지우기 · 하트 | PUT · DELETE …/comments/{commentId} · POST …/comments/{commentId}/like (v2) | existing | useChallengeVerificationCommentActions |
 | 순위 탭 (내 순위 카드 · 시상대 · 4~10위 · 10위 밖 내 줄) | GET /app/api/v2/challenges/{id}/ranking ({memberCount, top 10, me}) | existing | api/use-challenge-detail.ts (가짜 서버 = rankingOf) |
 | 다른 멤버 인증 길게 눌러 신고 · 차단 | (공통 신고 · 차단 API — 다른 도메인) | — | components/common/report-sheet.tsx |
 | [공유] | (API 없음 — 링크 복사) | — | — |

@@ -4,6 +4,7 @@
  * 참여 · 찜 뒤에는 챌린지 목록(모든 분류) · 상세 · 마이 › 찜한 챌린지 · 마이 탭 개수를 다시 받아요(찜 하트는 라운지 · 상세 캐시를 바로 고쳐요).
  */
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import {
   createChallenge,
@@ -20,6 +21,17 @@ import { challengeCategoriesQuery, challengeLoungeQuery, queryKeys } from './que
 /** category: 분류 코드 (CHALLENGE_CATEGORY 마스터데이터) · null 이면 전 분류 */
 export function useChallengeLounge(category: string | null) {
   return useQuery(challengeLoungeQuery(category));
+}
+
+/**
+ * 챌린지 목록을 서버에서 다시 받게 하는 함수 — 관리자 승인 · 반려처럼 서버에서 바뀐 걸 알림으로 보고 들어올 때 (라운지 ?tab=chal).
+ * 라운지 탭 화면은 한 번 그려진 채 남아서, 이걸 부르지 않으면 처음 받은 목록이 그대로예요.
+ */
+export function useRefreshChallenges() {
+  const queryClient = useQueryClient();
+  return useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.challengesAll });
+  }, [queryClient]);
 }
 
 /** 분류 칩 (마스터데이터 code · 이름, 콘솔 정렬 순서) */

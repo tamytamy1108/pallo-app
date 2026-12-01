@@ -52,6 +52,8 @@ export type CreateHangoutInput = {
   endTime: string;
   /** 서버 지점 코드 (가짜 서버는 null) */
   branchCode: string | null;
+  /** 장소 검색에서 고른 곳의 좌표 (없으면 안 보내요) */
+  coords?: { lat: number; lng: number } | null;
 };
 
 /** 열고 나서 — 만든 번개 id · 서버가 장소 주소에서 뽑은 지역(못 뽑으면 null) */
@@ -62,13 +64,13 @@ const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
 
 const refuse = (message: string) => new ApiError({ kind: 'server', status: 400, code: 'hangout_open_invalid', message });
 
-async function create({ draft, on, time, endTime, branchCode }: CreateHangoutInput): Promise<CreatedHangout & { detail: HangoutDetail | null }> {
+async function create({ draft, on, time, endTime, branchCode, coords }: CreateHangoutInput): Promise<CreatedHangout & { detail: HangoutDetail | null }> {
   if (apiConfig.useMock) {
     const r = await openHangoutMock(draft, draft.reg === ALL_REGIONS ? null : REGION_CODE[draft.reg]);
     return { id: r.id, region: regionOfCode(r.region), detail: null };
   }
   if (!branchCode) throw refuse('번개를 열 수 있는 지점이 없어요 · 이용 중인 멤버십이 있는 지점에서 열 수 있어요');
-  if (!draft.addr) throw refuse('지도에서 장소를 골라 주세요');
+  if (!draft.addr) throw refuse('장소를 검색해서 골라 주세요');
   // 사진은 한 장씩 올려 path 로 (순서 유지)
   const photoPaths: string[] = [];
   for (const uri of draft.posters ?? []) photoPaths.push(await uploadHangoutPhoto(uri));
@@ -81,6 +83,8 @@ async function create({ draft, on, time, endTime, branchCode }: CreateHangoutInp
     placeName: draft.place,
     placeAddress: draft.addr,
     placeDetail: draft.addr2 ?? null,
+    latitude: coords?.lat ?? null,
+    longitude: coords?.lng ?? null,
     maxCapacity: capToServer(draft.max),
     photoPaths,
     card: cardToServer(draft.card),

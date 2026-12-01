@@ -127,6 +127,8 @@ export const queryKeys = {
   challengeVerifications: (id: string) => ['challenges', 'verifications', id] as const,
   /** 상세 › 순위 탭 */
   challengeRanking: (id: string) => ['challenges', 'ranking', id] as const,
+  /** 인증 한 개의 댓글 창 */
+  challengeVerificationComments: (id: string, postId: number) => ['challenges', 'verification-comments', id, postId] as const,
   /** 라운지 번개 · 동아리 탭 — 첫 화면(BFF) · 동아리 목록이 이 키 아래라 참여 · 닫기 뒤 이걸로 다시 받아요 */
   meetLoungeAll: ['meet-lounge'] as const,
   meetLounge: (p: MeetLoungeParams) => ['meet-lounge', 'tab', p.branchCodes.join(','), p.branchNames.join(','), p.region ?? 'all'] as const,
@@ -147,6 +149,8 @@ export const queryKeys = {
   /** 오늘 이 과의 AI 프리토킹 횟수 (lessonId = '레벨-과') */
   aiTalkQuota: (lessonId: string, book: AiTalkBook | null) => ['ai-talks', 'quota', lessonId, book?.textbookId ?? null, book?.setNumber ?? null] as const,
   signupOptions: ['auth', 'signup-options'] as const,
+  /** 장소 검색 (검색어별 · 쪽은 무한 목록 안) */
+  places: (query: string) => ['places', query] as const,
 };
 
 /** 교재 · 맵 · 과 콘텐츠는 자주 안 바뀌어요: 10분 안에는 받아 둔 값을 그대로 */

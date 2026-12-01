@@ -8,7 +8,8 @@
  * 오늘 인증은 `POST /challenges/{id}/verifications` — 사진은 먼저 `POST /uploads/images/challenge-verification-photo` 로 올려요.
  * 챌린지 열기(개설 신청)는 `POST /challenges` — 대표 사진은 먼저 `POST /uploads/images/challenge-cover` 로 올려요. 승인제라
  * 승인 대기(PENDING)로 만들어지고, 승인 전에는 라운지에 안 보이며 상세는 만든 사람에게만 보여요.
- * 챌린지는 지점에 묶이지 않아서 지점 값은 보내지 않아요. 인증 좋아요 · 댓글 API 는 v2 에 아직 없어요.
+ * 챌린지는 지점에 묶이지 않아서 지점 값은 보내지 않아요. 인증 좋아요 · 댓글은 `/challenges/{id}/verifications/{postId}/(likes|comments)`
+ * (댓글은 커뮤니티와 같은 공용 댓글 모양 — CommunityComment).
  *
  * 가짜 서버는 예시 챌린지(data/challenge CHALLENGES)와 화면 상태(참여 · 오늘 체크)로 같은 모양을 만들어요.
  */
@@ -30,13 +31,17 @@ import {
   toggleJoin,
   toggleSaved,
   addCheckin,
+  addCheckinReply,
+  toggleLiked,
   type Challenge,
+  type ChEntry,
 } from '@/data/challenge';
 import { getMe } from '@/state/me';
 
 import { Platform } from 'react-native';
 
 import { http } from './client';
+import type { CommunityComment, CommunityCommentList } from './community';
 import { ApiError } from './errors';
 import { apiConfig } from './config';
 import { mock } from './mock';
@@ -398,6 +403,94 @@ export function fetchChallengeVerifications(id: string, page: number, { signal }
 export function fetchChallengeRanking(id: string, { signal }: Opts = {}): Promise<ChallengeRanking> {
   if (apiConfig.useMock) return mock('challengeRanking', () => mockRanking(mockFind(id)));
   return http.get(`${challengePath(id)}/ranking`, { signal });
+}
+
+// ---- 인증 좋아요 · 댓글 ----
+
+const verificationPath = (id: string, postId: number) => `${challengePath(id)}/verifications/${postId}`;
+/** 댓글 창에서 한 번에 받는 최상위 댓글 수 (답글은 인라인) */
+const CHALLENGE_COMMENT_PAGE = 50;
+
+/** 가짜 서버: 인증 글 번호(피드 순서 + 1) → 예시 인증 */
+function mockCheckin(id: string, postId: number) {
+  const p = mockFind(id);
+  const q = feedOf(p, getChallengeState())[postId - 1];
+  if (!q) throw new ApiError({ kind: 'client', status: 404, code: 'not_found', message: '인증을 찾을 수 없어요' });
+  return { p, q };
+}
+
+function mockComment(e: ChEntry, parentId: string | null): CommunityComment {
+  return {
+    id: e.id,
+    authorCode: e.n,
+    authorNickname: e.n,
+    authorAvatarPath: null,
+    content: e.x,
+    parentId,
+    likeCount: e.lk,
+    viewerLiked: false,
+    isMine: !!e.me,
+    isDeleted: false,
+    isDeletedByAdmin: false,
+    isHidden: false,
+    hiddenReason: null,
+    isAuthor: false,
+    createdAt: new Date().toISOString(),
+    editedAt: null,
+  };
+}
+
+/** POST · DELETE /challenges/{id}/verifications/{postId}/likes — 인증 좋아요 켜기 · 끄기(멱등). 바뀐 인증 글을 돌려줘요 */
+export function setChallengeVerificationLiked(id: string, postId: number, on: boolean): Promise<ChallengeVerificationPost> {
+  if (apiConfig.useMock)
+    return mock('challengeVerificationLike', () => {
+      const { p, q } = mockCheckin(id, postId);
+      if (!!getChallengeState().liked[q.key] !== on) toggleLiked(q.key);
+      return mockPosts(p)[postId - 1];
+    });
+  const path = `${verificationPath(id, postId)}/likes`;
+  return on ? http.post(path) : http.delete(path);
+}
+
+/** GET /challenges/{id}/verifications/{postId}/comments — 최상위 최신순 + 답글 (공용 댓글 모양) */
+export function fetchChallengeVerificationComments(id: string, postId: number, { signal }: Opts = {}): Promise<CommunityCommentList> {
+  if (apiConfig.useMock)
+    return mock('challengeVerificationComments', () => {
+      const { q } = mockCheckin(id, postId);
+      const list = checkinReplies(q, getChallengeState());
+      return { rows: list.map((e) => ({ comment: mockComment(e, null), replies: [] })), totalCount: list.length, commentCount: list.length };
+    });
+  return http.get(`${verificationPath(id, postId)}/comments`, { signal, query: { page: 1, size: CHALLENGE_COMMENT_PAGE } });
+}
+
+/** POST /challenges/{id}/verifications/{postId}/comments — 정식 참여자만(403) · 댓글을 허용하는 챌린지에서만. parentId 를 주면 답글 */
+export function addChallengeVerificationComment(id: string, postId: number, content: string, parentId: string | null = null): Promise<CommunityComment> {
+  if (apiConfig.useMock)
+    return mock('challengeVerificationAddComment', () => {
+      const { q } = mockCheckin(id, postId);
+      addCheckinReply(q, content);
+      const list = checkinReplies(q, getChallengeState());
+      return mockComment(list[list.length - 1], null);
+    });
+  return http.post(`${verificationPath(id, postId)}/comments`, { content, parentId: parentId == null ? null : Number(parentId) });
+}
+
+/** PUT /challenges/{id}/verifications/{postId}/comments/{commentId} — 내 댓글 고치기 */
+export function editChallengeVerificationComment(id: string, postId: number, commentId: string, content: string): Promise<CommunityComment> {
+  if (apiConfig.useMock) return mock('challengeVerificationEditComment', () => ({ ...mockComment({ id: commentId, n: getMe().name, c: '', x: content, t: '방금', lk: 0, me: true }, null) }));
+  return http.put(`${verificationPath(id, postId)}/comments/${encodeURIComponent(commentId)}`, { content });
+}
+
+/** DELETE /challenges/{id}/verifications/{postId}/comments/{commentId} — 내 댓글 지우기 */
+export function deleteChallengeVerificationComment(id: string, postId: number, commentId: string): Promise<void> {
+  if (apiConfig.useMock) return mock('challengeVerificationDeleteComment', () => undefined);
+  return http.delete(`${verificationPath(id, postId)}/comments/${encodeURIComponent(commentId)}`);
+}
+
+/** POST /challenges/{id}/verifications/{postId}/comments/{commentId}/like — 댓글 하트 켜고 끄기 */
+export function toggleChallengeVerificationCommentLike(id: string, postId: number, commentId: string): Promise<CommunityComment> {
+  if (apiConfig.useMock) return mock('challengeVerificationCommentLike', () => ({ ...mockComment({ id: commentId, n: '', c: '', x: '', t: '', lk: 1 }, null), viewerLiked: true }));
+  return http.post(`${verificationPath(id, postId)}/comments/${encodeURIComponent(commentId)}/like`);
 }
 
 // ---- 오늘 인증 올리기 ----

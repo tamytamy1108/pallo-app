@@ -19,7 +19,7 @@ import { showToast } from '@/components/ui/toast';
 import { JumpField, useFieldJump } from '@/components/ui/field-jump';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { C, MONTHS, NO_LIMIT, REGIONS, WEEK, type Meet, type Region } from '@/data/meet';
+import { ALL_REGIONS, C, MONTHS, NO_LIMIT, regionOfAddress, WEEK, type Meet } from '@/data/meet';
 import { sfx } from '@/lib/feedback';
 import { useMe } from '@/state/me';
 import { seeAt } from '@/lib/see';
@@ -44,7 +44,7 @@ const addDays = (n: number) => {
 
 /**
  * 번개 열기 (docs/pages/04-lounge.md '번개 열기 폼' — 프로토타입 lgMkMeet).
- * 지역 · 제목 · 날짜(오늘부터 1주 안 달력) · 시간 칩 · 확인 문장 · 장소(지도에서) · 상세 주소 · 정원 · 포스터 → [번개 열기 · 지도에 표시].
+ * 제목 · 날짜(오늘부터 1주 안 달력) · 시간 칩 · 확인 문장 · 장소(카카오 장소 검색) · 상세 주소 · 정원 · 포스터 → [번개 열기 · 지도에 표시].
  * 올리면 지도 숫자 · 번개 줄에 바로 보여요. 서버: v2 POST `/hangouts` (api/use-create-hangout) — 지역은 장소 주소에서 서버가 뽑아요.
  * 끝 시간 · 상세 주소(호스트 · 확정 참여자에게만) · 포스터 사진 · 카드 · 정원 '무관'(-1)까지 서버에 저장돼요.
  */
@@ -55,7 +55,6 @@ export default function NewMeet() {
   // 서버 지점 (2곳 이상일 때만 고르게 해요 · 안 고르면 내 지점 → 첫 지점)
   const [branchCode, setBranchCode] = useState<string | null>(null);
   const pickedBranch = branchCode ?? form.defaultBranchCode;
-  const [reg, setReg] = useState<Region>('서울');
   const [title, setTitle] = useState('');
   const [day, setDay] = useState(3);
   // 만나는 시간: 시작 ~ 끝
@@ -75,7 +74,8 @@ export default function NewMeet() {
   const draft = (): Meet => ({
     id: 'u' + Date.now(),
     br: form.branches.find((b) => b.code === pickedBranch)?.name ?? me.branch,
-    reg,
+    // 지역은 서버가 장소 주소에서 뽑아요 — 여기 값은 미리보기 · 가짜 서버용
+    reg: regionOfAddress(place?.addr) ?? ALL_REGIONS,
     day: String(d.getDate()).padStart(2, '0'),
     mon: MONTHS[d.getMonth()],
     wd: `${WEEK[d.getDay()]} ${time}~${endTime}`,
@@ -95,7 +95,7 @@ export default function NewMeet() {
   const jump = useFieldJump();
   const open = () => {
     if (!title.trim()) return jump.to('title', '제목을 적어 주세요');
-    if (!place) return jump.to('place', '지도에서 장소를 골라 주세요');
+    if (!place) return jump.to('place', '장소를 검색해서 골라 주세요');
     if (create.isPending) return;
     if (form.branchesPending) return showToast('지점 정보를 불러오는 중이에요 · 잠시 뒤 다시 눌러 주세요');
     if (form.branchesError) {
@@ -104,7 +104,7 @@ export default function NewMeet() {
     }
     if (form.noBranch) return showToast('이용 중인 멤버십이 있는 지점에서만 번개를 열 수 있어요');
     create.mutate(
-      { draft: draft(), on: d, time, endTime, branchCode: pickedBranch },
+      { draft: draft(), on: d, time, endTime, branchCode: pickedBranch, coords: place?.lat != null && place.lng != null ? { lat: place.lat, lng: place.lng } : null },
       {
         onSuccess: (r) => {
           sfx('save');
@@ -133,16 +133,6 @@ export default function NewMeet() {
           <SheetPills options={form.branches.map((b) => b.name)} value={form.branches.find((b) => b.code === pickedBranch)?.name ?? form.branches[0].name} onChange={(n) => setBranchCode(form.branches.find((b) => b.name === n)?.code ?? null)} />
         </Field>
       ) : null}
-      <Field label="지역" req>
-        <SheetPills
-          options={REGIONS.map(([r]) => r)}
-          value={reg}
-          onChange={(r) => {
-            setReg(r);
-            setPlace(null);
-          }}
-        />
-      </Field>
       <JumpField name="title" jump={jump}>
         <TextField label="제목 *" value={title} onChangeText={setTitle} maxLength={30} placeholder="예) 퇴근 후 영어 맥주 번개" />
       </JumpField>
@@ -185,8 +175,8 @@ export default function NewMeet() {
       </Field>
       <PText style={styles.when}>{when}</PText>
       <JumpField name="place" jump={jump}>
-        <Field label="장소 · 지도에서 골라요" req>
-          <PlacePicker region={reg} value={place} onChange={setPlace} />
+        <Field label="장소 · 검색해서 골라요" req>
+          <PlacePicker value={place} onChange={setPlace} />
         </Field>
       </JumpField>
       <TextField label="상세 주소 · 직접 적어요 (선택)" value={addr2} onChangeText={setAddr2} placeholder="예) 3층 창가 긴 테이블 · 입구에서 오른쪽" />

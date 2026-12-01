@@ -200,7 +200,7 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
           </Pressable>
         </Field>
       </JumpField>
-      <Field label="장소 · 지도에서 골라요">
+      <Field label="장소 · 검색해서 골라요">
         <PlacePicker region={region} value={place} onChange={setPlace} />
       </Field>
       <TextField label="상세 주소 · 직접 적어요 (선택)" value={addr} onChangeText={setAddr} placeholder="예) 3층 세미나실 · 입구에서 오른쪽" />

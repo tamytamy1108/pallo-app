@@ -22,9 +22,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** 처음 — 진행 지점 = 내 지점(하남점 · 경기 지도) */
+/** 처음 — 진행 지점 = 내 지점(하남점) */
 export const Default: Story = {};
-/** 내 지점이 목록에 없으면 첫 지점(가산 · 서울 지도) */
+/** 내 지점이 목록에 없으면 첫 지점(가산) */
 export const UnknownBranch: Story = { beforeEach: freshDevice(() => updateMe({ branch: '없는 지점' })) };
 /** 몇 칸 채움 — 카테고리 · 제목 · 인원 */
 export const PartlyFilled: Story = {
@@ -35,10 +35,10 @@ export const PartlyFilled: Story = {
     await userEvent.click(c.getByText('30명 정도'));
   },
 };
-/** 장소 지도 열림 */
-export const PlaceMap: Story = {
+/** 장소 검색 열림 */
+export const PlaceSearch: Story = {
   play: async ({ canvasElement }) => {
-    await userEvent.click(await within(canvasElement).findByText('지도에서 장소 고르기'));
+    await userEvent.click(await within(canvasElement).findByText('장소 검색해서 고르기'));
   },
 };
 /** 진행 지점 고르기 시트 */
