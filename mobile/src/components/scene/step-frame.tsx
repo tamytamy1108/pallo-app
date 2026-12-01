@@ -30,8 +30,11 @@ import { QuitSheet } from './parts';
 /** 장면 화면으로 (앞 화면이 장면이면 뒤로, 주소로 바로 들어왔으면 장면 화면으로 바꿔요) */
 export const backToHub = (sceneId: string) => (router.canGoBack() ? router.back() : router.replace(`/scene/${sceneId}` as Href));
 
-/** 버튼 규칙 (레슨과 같아요): 이 단계로 장면 연습 다섯 단계가 다 끝나면 '완료하기', 아니면 '다음' */
-export const sceneDoneLabel = (sceneId: string, stepId: SceneStepId) => (SCENE_STEPS.every((s) => s.id === stepId || isDone(sceneStepKey(sceneId, s.id))) ? '완료하기' : '다음');
+/** 장면 연습의 마지막 단계 (5번 AI 미션 대화) — 이 단계를 끝낼 때만 장면이 완료돼요 */
+const LAST_STEP = SCENE_STEPS[SCENE_STEPS.length - 1].id;
+
+/** 버튼 규칙: 5번 단계이고 앞 네 단계를 다 끝냈으면 '완료하기', 아니면 '다음' */
+export const sceneDoneLabel = (sceneId: string, stepId: SceneStepId) => (stepId === LAST_STEP && SCENE_STEPS.every((s) => s.id === stepId || isDone(sceneStepKey(sceneId, s.id))) ? '완료하기' : '다음');
 
 /**
  * 다음 장면 버튼 글자: '기내 주문하러 가볼까요?' · '택시 타기 하러 가볼까요?' (…기 로 끝나면 띄어서) · 장소(…관 · …점)는 '도서관에 가볼까요?'
@@ -63,10 +66,12 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
     clearPos(key);
     if (first) awardPoints(`step:${key}`, 'step', step.xp);
     const allDone = SCENE_STEPS.every((s) => isDone(sceneStepKey(sceneId, s.id)));
-    const stamp = allDone ? markDone(sceneKey(sceneId)) : false; // 장면 완료! 지도에 도장 (축하 화면에는 한 줄 없이 제목만)
+    // 장면 완료(지도에 도장 · 종이비행기 · 다음 장면 버튼)는 5번 단계를 끝낼 때만 — 순서를 바꿔 다른 단계가 마지막이어도 5번을 끝내야 완료돼요 (사용자 결정 2026-12-01)
+    const stamp = allDone && stepId === LAST_STEP ? markDone(sceneKey(sceneId)) : false;
     // 장면을 다 끝낸 순간 팔로워에게 '퀘스트 성공' (state/quest-share)
     if (stamp) shareQuest({ key: sceneKey(sceneId), title: sceneQuestTitle(sceneId), href: `/scene/${sceneId}` });
-    const nextStep = SCENE_STEPS.find((s) => !isDone(sceneStepKey(sceneId, s.id)));
+    // 다음 단계: 아직 안 한 단계 · 다 했는데 장면이 아직 완료 안 됐으면 5번으로 (5번을 끝내야 완료)
+    const nextStep = SCENE_STEPS.find((s) => !isDone(sceneStepKey(sceneId, s.id))) ?? (isDone(sceneKey(sceneId)) ? undefined : SCENE_STEPS[SCENE_STEPS.length - 1]);
     // 축하음 · 진동은 축하 화면이 내요 (여기서 또 울리면 두 소리가 겹쳐요)
     setCel({
       result: {
