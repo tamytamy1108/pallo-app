@@ -7,7 +7,6 @@ import { sayTapped } from '@/components/lesson/voice';
 import { showToast } from '@/components/ui/toast';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { ASK_EXTRA } from '@/components/lesson/lesson-ui';
-import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { matchHead } from '@/components/lesson/match-task';
 import { TimeBar } from '@/components/lesson/time-bar';
 import { PText } from '@/components/ui/text';
@@ -44,7 +43,6 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const [won, setWon] = useState<number | null>(null);
   const nDone = Object.keys(b.done).length;
   // 짝 카드는 질문 아래 여백을 두고 시작해요 (엄지에 가깝게) — 레슨 고르기와 같아요 (components/lesson/use-thumb-gap)
-  const { ref: gridRef, onLayout: measureGrid, gap: thumbGap, measuring } = useThumbGap();
   // 다 맞히면 걸린 시간, 시간이 다 되면 30초
   const end = won != null ? { used: won } : left <= 0 ? { used: TIME } : null;
   const running = end == null;
@@ -112,7 +110,8 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
                 </View>
               }
             />
-            <View ref={gridRef} onLayout={measureGrid} style={StyleSheet.flatten([styles.grid, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
+            {/* 짝이 10쌍이라 엄지 쪽 여백(useThumbGap) 없이 타이머 바로 아래부터 — 여백을 두면 아래 짝이 화면 밖으로 밀려요 */}
+            <View style={styles.grid}>
               <View style={styles.col}>
                 {b.L.map((i) => (
                   <Card key={i} label={P[i][0]} en done={!!b.done[i]} sel={b.sel === i} bad={b.badL === i} onPress={() => tapLeft(i)} />
@@ -200,7 +199,6 @@ const styles = StyleSheet.create({
   msg: { fontFamily: Font.body800, fontSize: 13, lineHeight: 13 * 1.55, textAlign: 'center' },
   // 질문 → 짝 카드: ASK_GAP (레슨 고르기와 같아요)
   grid: { flexDirection: 'row', gap: 10, marginTop: ASK_EXTRA },
-  measuring: { opacity: 0 },
   col: { flex: 1, gap: 7 },
   mcShadow: { top: 4, bottom: -4, borderRadius: 18, backgroundColor: Colors.ink },
   okWrap: { opacity: 0.72 },
