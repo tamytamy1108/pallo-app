@@ -89,8 +89,16 @@ const mockCourseId = (no: string) => {
   return t ? t.branch + t.no : no;
 };
 
+/** 가짜 서버: 앱에서 쓰고 보낸 노트 (api/pros-note-write.ts) — 상세 · 보낸 노트 목록이 같이 봐요 */
+const mockWritten = new Map<string, ProsNoteDetail>();
+export function mockSentProsNote(d: ProsNoteDetail) {
+  mockWritten.set(d.note.id, d);
+}
+
 /** 가짜 서버: 예시 노트(받은 PRO_NOTES · 보낸 PRO_SENT_NOTES)를 서버 모양으로 */
 function mockProsNote(id: string): ProsNoteDetail {
+  const written = mockWritten.get(id);
+  if (written) return written;
   const sent = PRO_SENT_NOTES.find((x) => x.id === id);
   const n = sent ?? PRO_NOTES.find((x) => x.id === id);
   if (!n) throw mockNotFound();
@@ -120,6 +128,7 @@ function mockProsNotes({ box, courseId, cursor, limit = 20 }: ProsNoteListParams
     .map((n) => ({ n, note: mockProsNote(n.id).note }))
     .filter((x) => box === 'SENT' || !courseId || x.note.course.courseId === courseId)
     .map(({ n, note }) => ({ note, unread: box === 'RECEIVED' && !!n.isNew && !read[n.id] }));
+  if (box === 'SENT') all.unshift(...[...mockWritten.values()].reverse().map((d) => ({ note: d.note, unread: false })));
   const page = cursor ? Number(cursor) || 0 : 0;
   const items = all.slice(page * limit, (page + 1) * limit);
   return { items, nextCursor: (page + 1) * limit < all.length ? String(page + 1) : null };

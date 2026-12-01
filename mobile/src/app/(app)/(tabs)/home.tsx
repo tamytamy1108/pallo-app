@@ -135,7 +135,7 @@ export default function HomeScreen() {
       { sessionId: course.sessionId, qr },
       {
         onSuccess: (r) => {
-          setDone({ name: courseName(course), week: r.weekCount, points: r.points });
+          setDone({ name: courseName(course), week: r.weekCount, points: r.points, noteSessionId: r.role === 'LEADER' ? r.sessionId : null });
           setSheet('done');
         },
         onError: (e) => showToast(apiErrorMessage(e)),

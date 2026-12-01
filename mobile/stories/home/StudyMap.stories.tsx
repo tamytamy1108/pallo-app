@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 
+import { setMockOptions } from '@/api/mock';
+import { queryKeys } from '@/api/queries';
 import { StudyMap } from '@/components/home/study-map';
 import { chestKey, markChestOpened } from '@/state/chest';
 import { markDone, savePos, setLastStep, stepKey } from '@/state/progress';
@@ -51,10 +53,37 @@ export const ChestOpened: Story = {
     markChestOpened(chestKey(1, 1));
   }),
 };
-/** Lv.3 토픽형 (#101 칩) — 마지막으로 연 단계가 Lv.3 */
-export const Level3: Story = { beforeEach: homeDevice({ season: 'autumn' }, () => setLastStep(3, 101, levelStepIds(3)[0])) };
-/** Lv.4 토론형 (1회 · 2회 칩) */
-export const Level4: Story = { beforeEach: homeDevice({ season: 'winter' }, () => setLastStep(4, 101, levelStepIds(4)[0])) };
 
+/** Lv.1 교재에 세트가 셋 열린 경우 (가짜 서버는 1과만 열려 있어요) */
+const lv1Sets = { level: 1, units: ['Cafe Complaint', 'Operation Cookbook', 'Hotel Check-in'].map((setName, i) => ({ textbookId: 'tb-lv1', textbookTitle: 'Pattern English', setNumber: i + 1, setName })) };
+/** 열린 과가 여럿 — 칩 줄 · 다음 챕터 버튼 */
+export const ManyChapters: Story = { parameters: { queries: [[queryKeys.studyMap(1), lv1Sets]] }, beforeEach: homeDevice({ season: 'spring' }) };
 /** 비회원 — 둘째 챕터부터 자물쇠 */
-export const Guest: Story = { globals: { userKind: 'guest' }, beforeEach: homeDevice({ season: 'spring' }) };
+export const Guest: Story = { globals: { userKind: 'guest' }, parameters: { queries: [[queryKeys.studyMap(1), lv1Sets]] }, beforeEach: homeDevice({ season: 'spring' }) };
+
+/* ───────── 과 목록 (GET /study-map) 상태별 ───────── */
+
+const textbook = (i: number) => ({ textbookId: `tb-${i}`, textbookTitle: `Topic ${i} · 서버 교재 제목이 길어도 두 줄까지`, setNumber: 1, setName: `Topic ${i}` });
+const books = (level: number) => ({ level, units: Array.from({ length: 10 }, (_, i) => textbook(10 - i)) });
+/** Lv.3 토픽형 — 서버 교재 최근 10권 (최신이 1회 · 왼쪽). 앱 레슨 번호가 아직 없어 정류장을 누르면 '교재가 들어오면 열려요' */
+export const Level3: Story = {
+  parameters: { queries: [[queryKeys.studyMap(3), books(3)]] },
+  beforeEach: homeDevice({ season: 'autumn' }, () => setLastStep(3, 101, levelStepIds(3)[0])),
+};
+/** Lv.4 토론형 — 서버 교재 최근 10권 */
+export const Level4: Story = {
+  parameters: { queries: [[queryKeys.studyMap(4), books(4)]] },
+  beforeEach: homeDevice({ season: 'winter' }, () => setLastStep(4, 101, levelStepIds(4)[0])),
+};
+/** 이 레벨에 앱 공개 교재가 없음 — 맵 대신 안내 */
+export const EmptyLevel: Story = {
+  parameters: { queries: [[queryKeys.studyMap(1), { level: 1, units: [] }]] },
+  beforeEach: homeDevice({ season: 'spring' }),
+};
+/** 과 목록을 못 받음 — 다시 시도 */
+export const LoadError: Story = {
+  beforeEach: homeDevice({ season: 'spring' }, () => {
+    setMockOptions({ fail: ['studyMap'] });
+    return () => setMockOptions({ fail: [] });
+  }),
+};

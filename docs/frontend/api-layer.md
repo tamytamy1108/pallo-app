@@ -94,6 +94,7 @@ if (data.items.length === 0) return <EmptyState title="아직 공지가 없어�
   - **백엔드에 제안**: 인벤토리에는 `/library/books/:id/lessons` 만 있어요. 섬 지도가 모든 권의 진도(3/20과)를 한 번에 그려서, 책장 전체를 한 번에 주는 `GET /library/books` 가 있으면 좋아요
 - ✅ 18 과 콘텐츠 — `GET /lessons/:id` 하나를 세 함수로: `fetchPatternLesson`(Lv.1 · 2, id `1-1`) · `fetchUnit34`(Lv.3 · 4, id `3-101`) · `fetchSceneContent`(상황 장면, id = 맵 데이터의 `contentId`). 레슨 · Lv.3/4 레슨 · 장면 · 장면 단계 화면 (`components/scene/use-scene.ts`). 없는 id = `NOT_FOUND` → '준비 중' · '곧 열려요'
   - 서버 응답으로 바꿀 때: Lv.3 `liveFix` 가 정규식 · 함수라 JSON 으로 못 와요 → 서버 모양(패턴 문자열 등)을 따로 정해야 해요 (B2)
+- ✅ 홈 스터디 맵 과 목록 — `useStudyMapUnits(lv)` (`api/use-study-map.ts`) → `GET /study-map?language=ENGLISH&level=` (백엔드 `MobileStudyMapController`, 콘솔 교재 · 퀴즈 세트 · 앱 공개만). 레벨 0 ~ 2 = 그 레벨 교재 한 권의 세트(과 = 세트 번호), 3 · 4 = 최근 등록 교재 10권(교재마다 세트 하나 · 과 = 교재 id · 최신이 1회). 레벨 5 · 일본어는 아직 없어요(일본어 맵은 앱에 든 목록). 정류장(단계) · 진도 · 이번 주 진도 · 보상 상자는 아직 앱 값
 - 미리 받기는 없어요 (화면이 열릴 때 받아요). 교재 · 맵 · 과 콘텐츠는 10분 동안 다시 받지 않아요
 - ☐ 19 · 20 · 21 진도 · 저장 · 완료 — `state/progress.ts` · 포인트 장부(`state/ledger.ts`)와 같이 옮겨요 (다음 차례)
 - ☐ 22 건너뛰기 테스트 · A5 문제 받기

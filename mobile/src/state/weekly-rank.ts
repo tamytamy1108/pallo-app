@@ -11,7 +11,10 @@ import { getMe } from './me';
 import { grantReward } from './rewards';
 import { sparkRankTop } from './sparks';
 
-/** 이번 주(또는 지난주) 내 포인트가 몇 위인지 — 랭킹 화면 '이번 주' 줄과 같은 셈 (동점이면 내가 뒤) */
+/**
+ * 이번 주(또는 지난주) 내 포인트가 몇 위인지 — 랭킹 화면 '이번 주' 줄과 같은 셈.
+ * 동점: 실서버는 그 점수에 먼저 닿은 사람이 위 (PRD 5-5). 예시 멤버는 그 시각이 없어서 가짜 서버는 내가 나중에 닿은 걸로 쳐요 (동점이면 내가 뒤).
+ */
 export const weekPlaceOf = (points: number) => rankPeople('w', { name: '', branch: '', weekPoints: points }).findIndex((r) => r.me) + 1;
 
 /**

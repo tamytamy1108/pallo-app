@@ -11,7 +11,8 @@ import { fetchAiTalkQuota, type AiTalkBook } from './ai-talk';
 import { fetchSignupOptions } from './auth';
 import type { PageParams } from './client';
 import { fetchBasicLesson, fetchBookShelf, fetchJaLesson, fetchPatternLesson, fetchSceneContent, fetchSituationMaps, fetchUnit34, lessonContentId } from './learn';
-import { fetchLaunchPopups, fetchLoungeHighlights, fetchNotice, fetchNotices, fetchTodayCourses, fetchUnreadNotificationCount } from './home';
+import { fetchStudyMap } from './study-map';
+import { fetchLaunchPopups,fetchLoungeHighlights, fetchNotice, fetchNotices, fetchTodayCourses, fetchUnreadNotificationCount } from './home';
 import { fetchMyAvatar } from './avatar';
 import { fetchMyBadges, fetchUnseenBadges } from './badges';
 import { fetchMe } from './me';
@@ -130,6 +131,8 @@ export const queryKeys = {
   clubDetail: (id: string) => ['clubs', id] as const,
   situationMaps: ['library', 'maps'] as const,
   bookShelf: ['library', 'books'] as const,
+  /** 홈 스터디 맵 한 레벨의 과(칩) 목록 */
+  studyMap: (level: number) => ['study-map', level] as const,
   lesson: (id: string) => ['lessons', id] as const,
   /** 오늘 이 과의 AI 프리토킹 횟수 (lessonId = '레벨-과') */
   aiTalkQuota: (lessonId: string, book: AiTalkBook | null) => ['ai-talks', 'quota', lessonId, book?.textbookId ?? null, book?.setNumber ?? null] as const,
@@ -328,6 +331,10 @@ export const situationMapsQuery = () =>
 
 /** 17 /library/books — 언어별 책장 */
 export const bookShelfQuery = () => queryOptions({ queryKey: queryKeys.bookShelf, queryFn: ({ signal }) => fetchBookShelf({ signal }), staleTime: CONTENT_STALE_MS });
+
+/** GET /study-map — 홈 스터디 맵 한 레벨의 과 목록 (레벨 3 · 4 는 최근 교재 10권) */
+export const studyMapQuery = (level: number) =>
+  queryOptions({ queryKey: queryKeys.studyMap(level), queryFn: ({ signal }) => fetchStudyMap(level, { signal }), staleTime: CONTENT_STALE_MS });
 
 /** 18 /lessons/:id — Lv.0 한 과 */
 export const basicLessonQuery = (unit: number) =>
