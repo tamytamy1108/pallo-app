@@ -26,12 +26,11 @@ import { WrongText } from '@/components/lesson/fix-text';
  * 표현마다 카드 하나 · 그 표현을 넣어 내 예문 만들기 (프로토타입 TKV.exprs · v503).
  * Lv.1 · 2 My Story 와 같은 짜임 (2026-12-02): 카드는 보기만(내 예문 베이지 칸) · 쓰기는 아래 고정 칸 하나 (말하기 · 쓰기 탭).
  * 지금 쓰는 카드는 보라 테두리 · 카드를 누르면 아래 칸으로 (쓰기 = 키보드 · 말하기 = 바로 듣기).
- * 표현이 들어가고 4단어 이상이면 카드가 노랗게. need 개 이상이면 아래 버튼이 켜져요.
+ * 카드는 다 써도 흰 그대로 (My Story 처럼). 표현이 들어가고 4단어 이상인 카드가 need 개 이상이면 아래 버튼이 켜져요.
  */
 export function ExprsBlock({ task: t }: { task: ExprsTask }) {
   const rt = useRunner();
   const [v, setV] = useState<Record<number, string>>({});
-  const [open, setOpen] = useState<number | null>(null);
   // 지금 쓰는 표현 · 말하기/쓰기 (앱을 켜 둔 동안 고른 탭 유지)
   const [cur, setCur] = useState(0);
   const [modePick, setMode] = useState<'voice' | 'write'>(() => startMode(rt.noSpeak));
@@ -152,30 +151,30 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
             const mine = (v[i] ?? '').trim();
             const now = i === cur;
             return (
-              <Pressable key={w} onLayout={(e) => (cardY.current[i] = e.nativeEvent.layout.y)} onPress={() => pickCard(i)} accessible={false} style={StyleSheet.flatten([styles.box, ok(i) && styles.boxOn, now && styles.boxNow])}>
+              <Pressable key={w} onLayout={(e) => (cardY.current[i] = e.nativeEvent.layout.y)} onPress={() => pickCard(i)} accessible={false} style={StyleSheet.flatten([styles.box, now && styles.boxNow])}>
+                {/* My Story 카드와 같은 짜임 (2026-12-02): 번호 · 표현 · 듣기 → 뜻 → 내 예문 칸 → (지금 카드만) 지문 예문 점선 칸 */}
                 <View style={styles.head}>
+                  <PText style={styles.n}>{i + 1}</PText>
                   <PText style={styles.w}>{w}</PText>
-                  <PText style={styles.m} color={SUB}>
-                    {m}
-                  </PText>
+                  <Spk text={w} soundOff={rt.soundOff} />
                 </View>
+                <PText style={styles.m} color={SUB}>
+                  {m}
+                </PText>
                 {/* 내 예문: 카드에서는 보기만 · 쓰기는 아래 칸 */}
                 <View style={StyleSheet.flatten([styles.ans, now && styles.ansNow])}>
                   <PText style={styles.ansText} color={mine ? Colors.ink : '#A39C8E'}>
                     {mine || (now ? '아래 칸에 예문을 써요' : '예문')}
                   </PText>
                 </View>
-                {ex ? (
-                  <Pressable onPress={() => setOpen(open === i ? null : i)} accessibilityRole="button" accessibilityState={{ expanded: open === i }} hitSlop={6}>
-                    <PText style={styles.exBtn} color={Colors.purple}>
+                {ex && now ? (
+                  // 지문 예문: 지금 쓰는 카드에만 (쓸 때 참고 · 다른 카드는 짧게 · 사용자 결정 2026-12-02) · 점선 칸 안 맨 위에 작은 이름표 (Before / After 의 'BEFORE · 예습 때' 칸처럼)
+                  <View style={styles.exChip}>
+                    <PText style={styles.exLabel} color={SUB}>
                       지문 예문
                     </PText>
-                  </Pressable>
-                ) : null}
-                {ex && open === i ? (
-                  <PText style={styles.ex} color={SUB}>
-                    {ex}
-                  </PText>
+                    <PText style={styles.exText}>{ex}</PText>
+                  </View>
                 ) : null}
               </Pressable>
             );
@@ -245,21 +244,24 @@ function Note({ k, text, color, bg, soundOff }: { k: string; text: string; color
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   grid: { gap: 12 },
-  box: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, paddingVertical: 12, paddingHorizontal: 14, gap: 8, boxShadow: `3px 3px 0 ${Colors.ink}` },
-  boxOn: { backgroundColor: '#FFF6BF' },
+  // 카드: My Story 질문 카드와 같은 모양 (둥글기 22 · 그림자 4)
+  box: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, padding: 16, gap: 6, boxShadow: `4px 4px 0 ${Colors.ink}` },
   // 지금 쓰는 카드: 보라 테두리 (My Story 와 같아요)
-  boxNow: { borderColor: Colors.purple, boxShadow: '3px 3px 0 #493087' },
+  boxNow: { borderColor: Colors.purple, boxShadow: '4px 4px 0 #493087' },
   ans: { minHeight: 44, justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1' },
   ansNow: { borderColor: Colors.purple, borderStyle: 'dashed' },
   ansText: { fontFamily: Font.body700, fontSize: 15, lineHeight: 21 },
   problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
-  head: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  w: { fontSize: 16, lineHeight: 22, fontFamily: Font.body900 },
-  m: { fontSize: 12.5, lineHeight: 18, fontFamily: Font.body700 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  n: { fontFamily: Font.display, fontSize: 15, lineHeight: 21, color: Colors.ink },
+  w: { flex: 1, minWidth: 0, fontSize: 16, lineHeight: 22, fontFamily: Font.body900 },
+  m: { fontSize: 13, lineHeight: 19, fontFamily: Font.body700 },
   // 쓰기 칸: 모든 레벨 같은 모양 (흰 바탕 · 얇은 베이지 테두리)
   input: { ...ANSWER_FIELD, minHeight: 52 },
-  exBtn: { fontSize: 12, lineHeight: 17, fontFamily: Font.body800 },
-  ex: { fontSize: 13, lineHeight: 19, fontFamily: Font.body600 },
+  // 지문 예문 칸: 점선 테두리 · 위에 이름표 · 아래 문장
+  exLabel: { fontFamily: Font.body800, fontSize: 11, lineHeight: 15 },
+  exChip: { gap: 2, marginTop: 2, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#C9C2B2' },
+  exText: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   rv: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, padding: 14, gap: 8, boxShadow: `3px 3px 0 ${Colors.ink}`, marginBottom: 4 },
   mineBox: { gap: 4, paddingVertical: 10, paddingHorizontal: 16, borderWidth: 1.5, borderColor: Colors.line, borderRadius: 18, backgroundColor: '#FBF8F1' },
   mine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 24.8 },

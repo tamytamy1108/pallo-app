@@ -36,8 +36,8 @@ type Story = StoryObj<typeof meta>;
 
 /** 빈 칸 6개 · 버튼 꺼짐 '예문 0/3' */
 export const Default: Story = {};
-/** 지문 예문 펼침 */
-export const ExampleOpen: Story = { play: async () => void (await userEvent.click((await within(document.body).findAllByRole('button', { name: '지문 예문' }))[0])) };
+/** 다른 카드 고르기 — 보라 테두리 · 지문 예문 칸이 그 카드로 옮겨 가요 */
+export const PickThird: Story = { play: async () => void (await userEvent.click((await within(document.body).findAllByText(task.items[2][0]))[0])) };
 /** 두 칸 켜짐 · 아직 모자라요 */
 export const Partial: Story = { play: fill(2) };
 /** 세 칸 이상 — [예문 4개 완성] */
