@@ -762,18 +762,6 @@ const st = StyleSheet.create({
     marginTop: 3,
   },
   row2: { flexDirection: "row", gap: 10 },
-  any: {
-    flex: 1,
-    height: 54,
-    borderRadius: 27,
-    borderWidth: 2,
-    borderColor: Colors.ink,
-    backgroundColor: Colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-    boxShadow: `0px 5px 0px ${Colors.ink}`,
-  },
-  anyT: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
   stickyWrap: { backgroundColor: Colors.cream },
   pinned: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4, gap: 10 },
   // 뒤집은 목록: flex-end 가 화면 위쪽 — 말이 적을 때도 맨 위에서부터 쌓여요
@@ -901,7 +889,7 @@ const st = StyleSheet.create({
     justifyContent: "center",
   },
   moreT: { fontFamily: Font.display, fontSize: 11, lineHeight: 15 },
-  ta: { ...ANSWER_FIELD, minHeight: 72, maxHeight: 140 },
+  ta: ANSWER_FIELD,
   // 받아 적은 말 (말하기 단계의 .said 와 같아요)
   said: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, textAlign: "center", paddingHorizontal: 8 },
   endT: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, textAlign: "center" },

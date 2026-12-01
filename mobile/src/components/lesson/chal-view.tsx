@@ -4,9 +4,9 @@ import { StyleSheet, View } from 'react-native';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { CheckIcon, RefreshIcon, SpeakerIcon } from '@/components/lesson/icons';
+import { CheckIcon, RefreshIcon } from '@/components/lesson/icons';
 import { LessonModal } from '@/components/lesson/lesson-modal';
-import { ANSWER_FIELD, BulbButton, GhostButton, MicButton, ModeTabs, YellowButton } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, BulbButton, GhostButton, MicButton, ModeTabs, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { StudyLayout } from '@/components/lesson/study-layout';
 import { StudyTop } from '@/components/lesson/study-top';
 import { say, stopSay, useSoundToggle } from '@/components/lesson/voice';
@@ -273,9 +273,7 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
                   모범 답
                 </PText>
                 {!sound.soundOff && (
-                  <Pressable onPress={() => say(model)} accessibilityRole="button" accessibilityLabel="모범 답 듣기" style={styles.ib} hitSlop={4}>
-                    <SpeakerIcon size={17} />
-                  </Pressable>
+                  <SpeakerButton onPress={() => say(model)} size={36} tone="sky" label="모범 답 듣기" />
                 )}
               </View>
               <View style={styles.modelB}>
@@ -329,7 +327,7 @@ const styles = StyleSheet.create({
   otherIc: { width: 24, height: 24, borderRadius: 12, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center' },
   sitB: { fontFamily: Font.body900, fontSize: 19, lineHeight: 27, letterSpacing: -0.3 },
   sitS: { fontFamily: Font.body700, fontSize: 13, lineHeight: 18 },
-  ta: { ...ANSWER_FIELD, minHeight: 72, maxHeight: 140 },
+  ta: ANSWER_FIELD,
   taOff: { opacity: 0.55 },
   taOn: { backgroundColor: Colors.white },
   over: { gap: 2, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 2, borderColor: '#C2416B', borderRadius: 22, backgroundColor: '#FFF1F3', alignItems: 'center' },
@@ -350,7 +348,6 @@ const styles = StyleSheet.create({
   model: { marginTop: 2, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: '4px 4px 0 #1E1A2B', overflow: 'hidden' },
   modelH: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, paddingLeft: 16, paddingRight: 10, backgroundColor: Colors.purple, borderBottomWidth: 2, borderBottomColor: Colors.ink },
   modelN: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
-  ib: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 4, backgroundColor: '#BFE4EC', alignItems: 'center', justifyContent: 'center' },
   modelB: { gap: 8, paddingTop: 14, paddingBottom: 14, paddingHorizontal: 16 },
   modelT: { fontFamily: Font.body800, fontSize: 17, lineHeight: 27, color: Colors.ink },
   modelHit: { fontFamily: Font.body900, backgroundColor: Colors.yellow },

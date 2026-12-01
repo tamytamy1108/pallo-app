@@ -6,7 +6,8 @@ import Svg, { Path } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { offerChallenge } from '@/lib/chal-offer';
-import { MicButton, ModeTabs as LessonModeTabs, SaveButton, SpeakerButton, NoSpeakToggle as LessonNoSpeakToggle } from '@/components/lesson/lesson-ui';
+import { BubbleSpeaker } from '@/components/lesson/chat';
+import { Avatar, MicButton, ModeTabs as LessonModeTabs, SaveButton, SpeakerButton, NoSpeakToggle as LessonNoSpeakToggle } from '@/components/lesson/lesson-ui';
 import { Appear } from '@/components/ui/appear';
 import { StudyButton } from '@/components/ui/study-button';
 import { PText } from '@/components/ui/text';
@@ -35,11 +36,6 @@ export const IMG = {
   purple: require('@/assets/characters/c-upright-purple.png'),
   purple3d: require('@/assets/characters/c-purple-standard-3d.png'),
 } as const;
-/** 교재 인물 그림 (프로토타입 PPL · assets/ppl) — 이름표 색 */
-const PPL: Record<string, [number, string]> = {
-  Logan: [require('@/assets/images/lesson34/logan.jpg'), '#2F4E8C'],
-  Aiden: [require('@/assets/images/lesson34/aiden.jpg'), '#3F6B3A'],
-};
 
 /** 영어 읽어 주기 (소리 끄기면 안 읽어요) */
 export function sayEn(text: string, soundOff: boolean, rate = 0.92, onDone?: () => void, who?: string) {
@@ -105,31 +101,20 @@ export function AskBubble({ ask, soundOff }: { ask: Ask; soundOff: boolean }) {
   // AI 대화와 같은 모양: 동그란 프사(40) + 위에 이름 + 말풍선 (사용자 결정 2026-11-29 · 모든 레벨 같아요)
   return (
     <View style={s.ask}>
-      {ask.who && PPL[ask.who] ? (
-        <Image source={PPL[ask.who][0]} style={s.face} contentFit="cover" contentPosition={{ top: '12%' }} />
-      ) : ask.who ? (
-        <View style={StyleSheet.flatten([s.face, s.faceInit, { backgroundColor: ask.c ?? Colors.sky }])}>
-          <PText style={s.avT} color={Colors.white}>
-            {ask.who[0]}
-          </PText>
-        </View>
-      ) : (
-        <PalloFace />
-      )}
+      {/* 인물 사진 · 사진 없는 인물은 팔로로 (Lv.1·2 GuestMsg 와 같은 Avatar) */}
+      {ask.who ? <Avatar name={ask.who} size={CHAT_FACE} /> : <PalloFace />}
       <View style={s.askCol}>
         <PText style={s.askWho} color={SUB}>
           {ask.who ?? '팔로로'}
         </PText>
-        <View style={s.bub}>
+        <View style={StyleSheet.flatten([s.bub, !soundOff && s.bubSpk])}>
           <PText style={s.bubEn}>{ask.en}</PText>
           {ask.ko ? (
             <PText style={s.bubKo} color={SUB}>
               {ask.ko}
             </PText>
           ) : null}
-          <View style={s.bubSpk}>
-            <Spk text={ask.en} soundOff={soundOff} who={ask.who} />
-          </View>
+          {!soundOff ? <BubbleSpeaker onPress={() => sayEn(ask.en, false, 0.92, undefined, ask.who)} /> : null}
         </View>
       </View>
     </View>
@@ -500,15 +485,13 @@ export const s = StyleSheet.create({
   head: { paddingBottom: 14, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: LINE },
   headM: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 20, marginTop: 3 },
   ask: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 6 },
-  face: { width: CHAT_FACE, height: CHAT_FACE, borderRadius: CHAT_FACE / 2, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
-  faceInit: { alignItems: 'center', justifyContent: 'center' },
   askCol: { flex: 1, minWidth: 0 },
-  askWho: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16, marginBottom: 2 },
-  avT: { fontFamily: Font.body900, fontSize: 16, lineHeight: 20 },
-  bub: { alignSelf: 'flex-start', paddingVertical: 12, paddingLeft: 14, paddingRight: 52, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomRightRadius: 18, borderBottomLeftRadius: 6 },
-  bubEn: { fontFamily: Font.body900, fontSize: 17, lineHeight: 23.8, letterSpacing: -0.2 },
-  bubKo: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18.1, marginTop: 6 },
-  bubSpk: { position: 'absolute', top: 10, right: 10 },
+  askWho: { fontFamily: Font.body800, fontSize: 11, lineHeight: 15, marginBottom: 2 },
+  // 말풍선 · 글자는 Lv.1·2 AI 대화 GuestMsg 와 같아요 (사용자 결정 2026-12-01 · 모든 레벨 Lv.1·2 모양)
+  bub: { alignSelf: 'flex-start', paddingVertical: 10, paddingHorizontal: 13, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, borderRadius: 18, borderBottomLeftRadius: 6 },
+  bubSpk: { paddingRight: 48 },
+  bubEn: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22 },
+  bubKo: { fontFamily: Font.body600, fontSize: 12, lineHeight: 17, marginTop: 3 },
   cardh: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 32 },
   cardhEnd: { justifyContent: 'flex-end' },
   cardhT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, flexShrink: 1 },

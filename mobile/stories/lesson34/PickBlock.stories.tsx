@@ -18,16 +18,16 @@ const meaningTimed = warm[0];
 const blank = warm.find((t) => t.q?.blank) as PickTask;
 const reading = taskOf(3, 'ttalk', 1, 'pick');
 const sidePick = taskOf(4, 'side', 1, 'pick');
-const betterSay = taskOf(4, 'better', 0, 'say');
-const betterAlt = betterSay.alt as PickTask;
 const keySay = tasksOf(4, 'key').find((t): t is SayTask => t.type === 'say') as SayTask;
+// 고른 뒤 상태: 말하기 대신 고르기 (SAY IT BETTER 는 2026-12-01 부터 단어 카드 문제라 KEY EXPRESSIONS 것을 써요)
+const betterAlt = keySay.alt as PickTask;
 /** O/X 문제 (블록이 지원하는 모양 · 지금 코너엔 없음) */
 const ox: PickTask = { type: 'pick', kick: 'O / X', label: '지문 내용과 맞으면 O', q: { en: 'The coworker read the name off a coffee mug.', ko: '동료는 머그컵에서 이름을 읽었어요.' }, opts: ['O', 'X'], ans: 0, ox: true, keep: true };
 /** 듣고 고르기 + 소리 끄기면 글자 보고 고르기(readAlt) */
 const listen: PickTask = {
   type: 'pick',
   kick: '듣고 고르기',
-  label: '듣고 알맞은 뜻을 골라요',
+  label: '들은 문장의 뜻은?',
   play: 'It was on the tip of my tongue.',
   opts: ['생각이 날 듯 말 듯했어요', '혀를 깨물었어요', '말을 아꼈어요'],
   ans: 0,

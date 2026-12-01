@@ -157,6 +157,6 @@ const styles = StyleSheet.create({
   exT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22 },
   said: { minHeight: 86, paddingVertical: 10, borderBottomWidth: 3, borderColor: Colors.ink },
   saidText: { fontFamily: Font.body800, fontSize: 17, lineHeight: 25 },
-  ta: { ...ANSWER_FIELD, minHeight: 72, maxHeight: 140 },
+  ta: ANSWER_FIELD,
   problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
 });

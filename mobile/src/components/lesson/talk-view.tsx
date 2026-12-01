@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
   ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: '#F0E3A6', backgroundColor: '#FFF9D6' },
   exText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
   inp: { gap: 10 },
-  f: { ...ANSWER_FIELD, maxHeight: 160 },
+  f: ANSWER_FIELD,
   problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
   end: { marginTop: 14, marginBottom: 22, gap: 14 },
   endHead: { gap: 4 },

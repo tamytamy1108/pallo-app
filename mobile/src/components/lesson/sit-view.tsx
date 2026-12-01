@@ -6,9 +6,8 @@ import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useShare
 import { Pressable } from '@/components/ui/pressable';
 import { saveExpressionToggle } from '@/components/lesson/bubbles';
 import { GuestMsg, MyMsg } from '@/components/lesson/chat';
-import { SpeakerIcon } from '@/components/lesson/icons';
 import { LessonModal } from '@/components/lesson/lesson-modal';
-import { Avatar, GhostButton, pplColor, YellowButton } from '@/components/lesson/lesson-ui';
+import { Avatar, GhostButton, pplColor, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { StudyLayout } from '@/components/lesson/study-layout';
 import { StudyTop } from '@/components/lesson/study-top';
 import { say, stopSay, useSoundToggle } from '@/components/lesson/voice';
@@ -111,9 +110,7 @@ export function SitView({ doneLabel = '완료하기', D, skey, source, onFinish,
                   <View style={styles.hbTail} />
                   <PText style={styles.hbText}>{P[hear].say.replace(/-/g, '‑')}</PText>
                   {!sound.soundOff && (
-                    <Pressable onPress={() => say(P[hear].say, 0.92, P[hear].name)} accessibilityRole="button" accessibilityLabel="다시 듣기" style={styles.hs} hitSlop={4}>
-                      <SpeakerIcon size={16} />
-                    </Pressable>
+                    <SpeakerButton onPress={() => say(P[hear].say, 0.92, P[hear].name)} tone="sky" label="다시 듣기" />
                   )}
                 </View>
               </View>
@@ -370,7 +367,6 @@ const styles = StyleSheet.create({
   hb: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 11, paddingLeft: 14, paddingRight: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, boxShadow: '2px 2px 0 #1E1A2B' },
   hbTail: { position: 'absolute', left: -8, top: 18, width: 14, height: 14, backgroundColor: Colors.white, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: Colors.ink, transform: [{ rotate: '45deg' }] },
   hbText: { flex: 1, fontFamily: Font.body800, fontSize: 15.5, lineHeight: 21 },
-  hs: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   hk: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   hkDone: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2, marginBottom: 10 },

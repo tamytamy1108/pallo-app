@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
   linkText: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
   problem: { textAlign: 'center', fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   inp: { gap: 10 },
-  field: { ...ANSWER_FIELD, maxHeight: 160 },
+  field: ANSWER_FIELD,
   endFoot: { paddingHorizontal: 20, paddingBottom: 18, paddingTop: 10, gap: 10 },
   end: { marginTop: 14, marginBottom: 22 },
   endH: { marginBottom: 14, fontFamily: Font.display, fontSize: 22, lineHeight: 28, color: Colors.purple },

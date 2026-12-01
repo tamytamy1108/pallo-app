@@ -3,8 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { FeedbackBand, useFinalMiss } from '@/components/lesson/feedback-band';
-import { SpeakerIcon } from '@/components/lesson/icons';
-import { ASK_EXTRA, BulbButton, L } from '@/components/lesson/lesson-ui';
+import { ASK_EXTRA, BulbButton, L, SpeakerButton } from '@/components/lesson/lesson-ui';
 import { Shake } from '@/components/lesson/shake';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -182,9 +181,11 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
           </View>
         ) : null}
         {t.play && !soundOff ? (
-          <Pressable onPress={() => sayEn(t.play ?? '', false, 0.85)} accessibilityRole="button" accessibilityLabel="다시 듣기" style={({ pressed }) => [styles.play, pressed && styles.playOn]}>
-            <SpeakerIcon size={24} />
-          </Pressable>
+          // 듣고 고르기: Lv.1·2 와 같은 줄 — 왼쪽 질문 · 오른쪽 공용 듣기 버튼 (40 · 하늘색)
+          <View style={styles.play}>
+            <PText style={styles.playQ}>{t.label ?? ''}</PText>
+            <SpeakerButton onPress={() => sayEn(t.play ?? '', false, 0.85)} size={40} tone="sky" label="다시 듣기" />
+          </View>
         ) : null}
         <View ref={optsRef} onLayout={measureOpts} style={StyleSheet.flatten([t.ox ? styles.ox : styles.opts, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
           {order.map((i) => {
@@ -267,8 +268,9 @@ const styles = StyleSheet.create({
   tools: { flexDirection: 'row', gap: 6, paddingTop: 2 },
   blank: { fontFamily: Font.body900, fontSize: 18, lineHeight: 28, letterSpacing: -0.3 },
   ko: { fontFamily: Font.body900, fontSize: 20, lineHeight: 28, letterSpacing: -0.3 },
-  play: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', width: 56, height: 56, borderRadius: 28, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.sky, boxShadow: `0px 4px 0px ${Colors.ink}` },
-  playOn: { transform: [{ translateY: 3 }], boxShadow: `0px 1px 0px ${Colors.ink}` },
+  // Lv.1·2 pick-task listenRow · sent 와 같아요
+  play: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  playQ: { flex: 1, fontFamily: Font.display, fontSize: 22, lineHeight: 30 },
   // 질문 → 보기: ASK_GAP (모든 레벨 같아요 · 질문 카드가 없을 때도)
   opts: { gap: 10, marginTop: ASK_EXTRA },
   ox: { flexDirection: 'row', gap: 12, marginTop: ASK_EXTRA },
