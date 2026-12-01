@@ -1507,6 +1507,86 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: community2
+  /card-options:
+    get:
+      tags:
+        - 공통 · 설정값
+      operationId: getCardOptions
+      summary: 대표 카드(포스터) 디자인 · 색 · 분류 기본 포스터
+      description: |
+        화면: 대표 카드 만들기 (components/ui/card-maker.tsx — 챌린지 열기 · 동아리 만들기 · 번개 열기 · 이벤트 제안) · 카드 그림 (components/ui/card-art.tsx) ·
+        챌린지 네모 칸 기본 포스터 (components/challenge/lounge-cards.tsx Thumb · cover.tsx PlainPoster)
+        언제: 앱 켤 때 한 번 (하루 캐시) · 실패하면 앱에 든 값 (data/poster-colors.ts CARD_DESIGNS · CARD_COLORS · data/challenge.ts CH_PW · CH_PBG)
+        규칙 (2026-12-01): 관리자 웹에서 디자인(key · 이름 · 켜기 · 순서) · 색(이름 · hex · dark · acc · 켜기 · 순서) · 분류별 기본 포스터(분류 코드 → 바탕색 + 문구 두 줄)를 관리해요.
+        디자인 그림은 앱이 그려서 서버는 key 만 — 앱이 모르는 key 는 circle 로 그려요. 끈 디자인 · 색은 새로 만들 때만 숨기고, 이미 만든 카드는 그대로 그려요.
+        자세한 내용: pages/05-challenge.md '대표 카드(포스터) 디자인 관리'.
+      x-status: new
+      x-screens:
+        - components/ui/card-maker.tsx
+        - components/ui/card-art.tsx
+        - components/challenge/lounge-cards.tsx
+        - components/challenge/cover.tsx
+      x-app-code: data/poster-colors.ts CARD_DESIGNS · CARD_COLORS · data/challenge.ts CH_PW · CH_PBG (앱에 든 값)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [designs, colors, categoryDefaults]
+                properties:
+                  designs:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, name]
+                      properties:
+                        key:
+                          type: string
+                          enum: [circle, stripe, char, wave, diag, bubble, big, stage, check, half]
+                        name:
+                          type: string
+                          example: 큰 원
+                  colors:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, hex, dark, acc]
+                      properties:
+                        name:
+                          type: string
+                          example: 팔로 옐로
+                        hex:
+                          type: string
+                          example: "#FFE200"
+                        dark:
+                          type: boolean
+                          description: 어두운 바탕이면 글자를 노랑으로
+                        acc:
+                          type: string
+                          description: 포스터 무늬 색
+                          example: "#D0798E"
+                  categoryDefaults:
+                    type: array
+                    description: 챌린지 분류마다 사진도 카드도 없을 때 그리는 기본 포스터
+                    items:
+                      type: object
+                      required: [category, color, words]
+                      properties:
+                        category:
+                          type: string
+                          example: HEALTH
+                        color:
+                          type: string
+                          example: "#8FA6DC"
+                        words:
+                          type: array
+                          items:
+                            type: string
+                          example: [EAT, WELL]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /challenges/categories:
     get:
       tags:
@@ -7063,6 +7143,8 @@ paths:
         short · re · ice · scene · act · story · talk · chal 이 없고 Lv.3 · 4 · 장면은 없어요. 콘텐츠 JSON 을 과 단위로 통째 저장하는 새 API 를 제안해요
 
         (퀴즈 세트의 audioUrl 은 같은 문장에 붙여 주면 좋아요).
+
+        Lv.4 recall (2026-12-01): 복습 'KEY EXPRESSIONS 다시 꺼내기' 문장 배열 — 관리자 웹에서 AI 초안 → 운영자 확인으로 채워요 (Lv4Unit.recall 설명 · pages/03-lesson.md).
 
         2026-12-01: app-hub 교재 퀴즈 세트가 레벨별 모양을 받기 시작했어요 (textbook_quiz_sets.level_content) — Lv.0 basic · Lv.2 rolePlay · Lv.3 topic · Lv.4 debate, Lv.1 · 2 는 화자 역할 · 문형 형광펜 · Word Bank · Look Find · My Story 가이드 추가. 앱이 읽는 API 는 아직 없어요 (README 정할 것 3).
       x-status: new
@@ -19875,6 +19957,17 @@ components:
               - type: string
             minItems: 3
             maxItems: 3
+        recall:
+          type: array
+          description: >
+            복습 KEY EXPRESSIONS 다시 꺼내기 문장 (2026-12-01) — key 와 같은 순서 · 같은 개수. 예습 예문(key[i][2])과 다른 새 문장, 표현을 활용형 그대로 넣은
+            Lv.4 수준 1~2문장(35단어 안쪽). 관리자 웹 회차 편집에서 AI 초안 → 운영자 확인 · 수정 → 회차와 같이 저장 (학생이 풀 때 AI 를 부르지 않아요).
+            없으면 앱이 예습 예문으로 대신해요.
+          items:
+            type: string
+          example:
+            - Heavy taxes on cigarettes can drive sales underground.
+            - He nodded at me, but I could tell he was miles away.
         debate:
           $ref: "#/components/schemas/Lv4Debate"
     Lv4Debate:

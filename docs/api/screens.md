@@ -10,7 +10,7 @@
 | 인증 · 시작 | 11 | 4 | 3 | 18 |
 | 홈 | 10 | 2 | 3 | 15 |
 | 알림 · 공지 | 7 | 1 | 0 | 8 |
-| 공통 · 설정값 | 7 | 1 | 1 | 9 |
+| 공통 · 설정값 | 7 | 1 | 2 | 10 |
 | 가입 · 온보딩 | 5 | 0 | 4 | 9 |
 | 라이브러리 | 1 | 0 | 3 | 4 |
 | 학습 · 레슨 | 0 | 0 | 3 | 3 |
@@ -33,7 +33,7 @@
 | 프로 노트 | 24 | 0 | 7 | 31 |
 | 설정 · 지원 | 8 | 1 | 5 | 14 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **215** | **39** | **134** | **388** |
+| **합계** | **215** | **39** | **135** | **389** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -390,7 +390,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 (components/lesson34/** : runner · quiz-runner (스피킹 퀴즈) · corners · pages/dtalk · free2 · blocks/say · misc · match · fill · finish · store)
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 회차 콘텐츠 받기 (Unit34) | GET /lessons/{id} | new | data/lesson34-lv3.ts LV3_101 · data/lesson34-lv4.ts LV4_101 · LV4_HW |
+| 회차 콘텐츠 받기 (Unit34) · Lv.4 복습 문장 recall (관리자 웹 AI 초안 → 운영자 확인, 2026-12-01) | GET /lessons/{id} | new | data/lesson34-lv3.ts LV3_101 · data/lesson34-lv4.ts LV4_101 · LV4_HW (recall 샘플 18문장) |
 | 마지막 단계 · 멈춘 곳 | PUT /me/progress/last · PUT /me/progress/{lessonId}/steps/{stepId} | new | state/progress.ts · components/lesson34/store.ts saveRun (실행 동안만) |
 | 앞 코너 답 이어 받기 (별표 질문 · 대화 답 · 저널 · Before/After · 내 입장 · FREE TALK 말) | GET · PATCH /me/answers/{lessonId} | new | components/lesson34/store.ts (ans · after · side · talk) |
 | 짝 맞추기 최고 기록 | POST …/complete (best) · GET /me/progress | new | components/lesson34/store.ts setBest |
@@ -742,6 +742,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 일상 챌린지 열기 (이름 · 분류 · 시작 · 기간 · 주 N회(요일 없음) · 방법 · 소개 · 사진 또는 카드) → 승인 대기 | POST /app/api/v2/challenges (2026-12-01) | change (승인 대기 보여 주기) | api/challenges.ts · app/challenge/new.tsx |
+| 대표 카드 만들기의 디자인 · 색 · 분류 기본 포스터 (관리자 웹에서 관리, 2026-12-01) | GET /card-options | new | data/poster-colors.ts · data/challenge.ts CH_PW · CH_PBG |
 | 표현 챌린지 열기 (표현 하나 · 기간 · 첫 문장) | POST /challenges (kind=expression, expressionIds) | change (A13) | createExpression · cardOfSaved |
 | 같은 표현 확인 ('이미 있는 챌린지예요' · 버튼 흐림) | GET /challenges/expression-check?text= | new | findSameExpr · normExpr |
 | 표현 고르기 목록 (내 표현함) | GET /me/expressions (마이 · 라이브러리 조각) | — | state/expressions.ts |

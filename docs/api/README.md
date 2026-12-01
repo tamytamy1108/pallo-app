@@ -5,7 +5,7 @@
 
 | 파일 | 내용 |
 |---|---|
-| [`openapi.yaml`](openapi.yaml) | API 388개: 요청 · 응답 모양, 쓰는 화면, 규칙 · 누가 부를 수 있나(역할) |
+| [`openapi.yaml`](openapi.yaml) | API 389개: 요청 · 응답 모양, 쓰는 화면, 규칙 · 누가 부를 수 있나(역할) |
 | [`screens.md`](screens.md) | 화면 69개마다 무슨 API를 부르는지 · 지금 가짜 데이터가 어디 있는지 · 열린 질문 |
 | [`index.html`](index.html) | Swagger UI로 보기 |
 
@@ -23,7 +23,7 @@ cd docs/api && npx -y http-server -p 8090 .
 |---|---:|---|
 | `existing` | 215 | 이미 있는 API를 그대로 써요. `x-backend` 에 컨트롤러 · DTO 이름. 앱이 이 모양에 맞춰요 |
 | `change` | 39 | 있는 API에 필드 · 동작을 더해야 해요. **`x-gap` 에 적은 것만** 고치면 돼요 |
-| `new` | 134 | 아직 없어요. 경로 · 모양은 제안이라 바꿔도 돼요 (바꾸면 이 문서를 같이 고쳐 주세요) |
+| `new` | 135 | 아직 없어요. 경로 · 모양은 제안이라 바꿔도 돼요 (바꾸면 이 문서를 같이 고쳐 주세요) |
 
 `existing` · `change` 254개는 백엔드 실제 경로(`@*Mapping`)와 하나씩 대조했어요 (모두 있음). `x-backend` 에 `/app/api/v2` 가 적힌 것(206개)이 새 앱 경로에 이미 있는 것이에요.
 각 API에 붙은 다른 표시: `x-screens`(쓰는 화면 파일) · `x-app-code`(지금 가짜 데이터 위치) · `x-inventory`(예전 목록 `docs/appendix/api-inventory.md` 번호, `docs/frontend/api-additions.md` A번호).
@@ -115,6 +115,8 @@ enum `MODIFY` 는 `schema.sql` 기준 전체 값 목록이에요. 그사이 다�
 25. **노트 쓰기 두 벌 (2026-12-01)**: 새 쓰기 화면(`app/me/notes/write.tsx`)은 `/pros-notes/*`(초안 · 보낸 노트 한 모양 · 답 직접 고치기 · 예약 보내기)를, 예전 화면(`write/[sessionId].tsx`)은 `/me/sessions/{id}/pros-note` · `/me/pros-notes/*` 를 불러요 — 하나로 합칠지 (둘 다 개수에 셈). 자리 이동은 v1 `PUT /study/sessions/{id}/check-in/seat` 뿐이라 v2 출석(서버 배정)과 어떻게 맞출지, 보내기 예약 취소(`DELETE /pros-notes/{id}/send`)를 앱에 둘지
 
 26. **장소 검색 (2026-12-01)**: 번개 · 이벤트 제안 장소가 카카오 검색(`GET /places?query=&page=`)으로 정해져, 이벤트 제안 폼 선택지 제안(`GET /events/form-options`)에서 장소 목록은 빠져요. 이벤트 제안(`POST /event-proposals`)에도 좌표(latitude · longitude) 칸을 둘지 (지금은 이름 · 주소만), 검색 결과가 `page → {places, last}` 라 새 목록 약속(cursor · size → rows)과 다른데 그대로 둘지 (11번과 같이)
+
+27. **대표 카드 디자인 · Lv.4 복습 문장 (2026-12-01)**: 대표 카드(포스터) 디자인 · 색 · 분류 기본 포스터를 관리자 웹에서 관리하고 앱이 `GET /card-options`(new)로 받게 할지 — 경로 · 모양은 제안. 라운지 챌린지 목록에 카드마다 `card` 추가(`GET /challenges/lounge` x-gap). Lv.4 회차 콘텐츠에 복습 문장 `recall`(key 와 같은 순서)을 두고, 관리자 웹 회차 편집에서 AI 초안 → 운영자 확인으로 채울지 (pages/03-lesson.md · pages/05-challenge.md)
 
 ## 앱 쪽에서 맞출 것 (프론트 할 일 — 참고)
 

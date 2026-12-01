@@ -73,7 +73,7 @@
 |---|---|---|---|---|
 | Lv.1 · 2 패턴형 | 패턴 3개 + 대화문 + Word/Speaking Bank | 오늘의 패턴 (5분 · +5P) · 대화문 (6분 · +10P) · Bank 퀴즈 (3분 · +5P) | Lv.1: 상황 활동(Look, Find & Choose · 호텔 로비) · My Story · AI 프리토킹 / Lv.2: Not Today 역할극 · My Story · AI 프리토킹 | 스피킹 퀴즈 (+10P) · 1분 말하기 챌린지 (+10P) |
 | Lv.3 토픽형 | DAILY TOPIC(질문 6 · 키워드 12) + TOPIC 지문 + USEFUL EXPRESSIONS + IMPROVEMENT | KEYWORDS 즉답 스프린트 · DAILY TOPIC 답변 준비 · TOPIC 지문 · USEFUL EXPRESSIONS | DAILY TOPIC 토론(AI 리더 Lily + 멤버 Mina · Jun) · IMPROVEMENT(회차마다 4유형 중 하나) · ACTIVITY(회차마다 형식) | VOCABULARY REVIEW · IMPROVEMENT 리라이트 · JOURNAL 말하는 일기 (+15P) · Before / After |
-| Lv.4 디베이트형 | FREE TALK 5 + SAY IT BETTER + TWO SIDES 토론 + KEY EXPRESSIONS | FREE TALK 준비 · KEY EXPRESSIONS · 내 입장 정하기 | FREE TALK 1:1 · DEBATE(AI Logan, 3라운드) · FOLLOW-UP 질문 만들기 | SAY IT BETTER · 편 바꾸기 · FINAL POSITION + 즉흥 룰렛 |
+| Lv.4 디베이트형 | FREE TALK 5 + SAY IT BETTER + TWO SIDES 토론 + KEY EXPRESSIONS | FREE TALK 준비 · KEY EXPRESSIONS · 내 입장 정하기 | FREE TALK 1:1 · DEBATE(AI Logan, 3라운드) · FOLLOW-UP 질문 만들기 | SAY IT BETTER · KEY EXPRESSIONS 다시 꺼내기 · FINAL POSITION + 즉흥 룰렛 |
 
 - **본학습** = 세션 시간에 하는 활동을 앱에서 AI와 하는 버전이에요. 오프라인에 못 온 날 써요. 프로토타입은 대본이 정해진 대화이고, 실제 앱은 같은 자리에 AI 응답을 붙여요.
 - **회차마다 바뀌는 양식 (Lv.3):** 회차 데이터의 `session` 한 칸만 바꿔요. `session.improvement.type` = `natural` · `grammar` · `pron` · `confuse`, `session.activity.format` = `guess` · `present` · `duo`.
