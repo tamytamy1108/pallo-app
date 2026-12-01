@@ -86,7 +86,7 @@ export function toCardPost(d: CommunityPost): Post {
 }
 
 /** 서버 댓글 → 댓글 창 모양. 창은 '다른 사람 하트 수 + 내 하트'로 세니까 내 하트를 빼서 넘겨요 */
-function toSheetComment(c: CommunityComment, replies: CommunityComment[] = []): Comment {
+export function toSheetComment(c: CommunityComment, replies: CommunityComment[] = []): Comment {
   return {
     id: c.id,
     author: c.authorNickname,

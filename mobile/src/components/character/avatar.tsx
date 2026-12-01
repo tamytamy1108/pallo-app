@@ -116,7 +116,9 @@ function Lids({ shade, lid, w, h }: { shade: string; lid: LidSpec; w: number; h:
 
 /**
  * 깜빡임 (프로토타입 avBlink: 3초마다 93~95% 동안 눈꺼풀이 덮여요 · 캐릭터마다 때가 달라요).
- * 다 덮인 눈꺼풀을 위에서부터 드러내는 칸의 높이를 움직여요 (홈 맵 캐릭터와 같은 방법). 움직임 줄이기면 안 깜빡여요.
+ * 다 덮인 눈꺼풀을 위에서부터 드러내요. 움직임 줄이기면 안 깜빡여요.
+ * 칸의 높이를 늘리면 깜빡이는 캐릭터마다 매 프레임 레이아웃을 다시 재서 스크롤이 버벅였어요 —
+ * 그래서 눈꺼풀 높이의 창을 위에서 내리고(창) 그림은 같은 만큼 거꾸로 올려(그림) 제자리에 두어요. 보이는 모습은 같고 transform 만 움직여요.
  */
 const BLINK: LidSpec = { t: 1.04 };
 
@@ -124,13 +126,20 @@ function Blink({ shade, w, h }: { shade: string; w: number; h: number }) {
   const still = useReducedMotion();
   const [delay] = useState(() => `${Math.round(Math.random() * 3000)}ms`);
   const lidH = (112 / 332) * h;
-  const kf = useMemo(() => css.keyframes({ '0%, 90%, 100%': { height: 0 }, '93%, 95%': { height: lidH } }), [lidH]);
+  const kf = useMemo(
+    () => ({
+      win: css.keyframes({ '0%, 90%, 100%': { transform: [{ translateY: -lidH }] }, '93%, 95%': { transform: [{ translateY: 0 }] } }),
+      art: css.keyframes({ '0%, 90%, 100%': { transform: [{ translateY: lidH }] }, '93%, 95%': { transform: [{ translateY: 0 }] } }),
+    }),
+    [lidH],
+  );
   if (still) return null;
+  const timing = { animationDuration: '3s', animationDelay: delay, animationIterationCount: 'infinite' } as const;
   return (
-    <Animated.View
-      pointerEvents="none"
-      style={[styles.lidBox, { width: w, animationName: kf, animationDuration: '3s', animationDelay: delay, animationIterationCount: 'infinite' }]}>
-      <Lids shade={shade} lid={BLINK} w={w} h={h} />
+    <Animated.View pointerEvents="none" style={[styles.lidBox, { width: w, height: lidH, animationName: kf.win, ...timing }]}>
+      <Animated.View style={{ animationName: kf.art, ...timing }}>
+        <Lids shade={shade} lid={BLINK} w={w} h={h} />
+      </Animated.View>
     </Animated.View>
   );
 }

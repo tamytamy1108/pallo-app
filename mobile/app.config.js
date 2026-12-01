@@ -16,16 +16,43 @@ const resolveFile = (envName, fallback) => {
   return fs.existsSync(p) ? p : null;
 };
 
+/**
+ * expo-build-properties 는 한 항목에 모아요 — 두 번 넣으면 뒤 항목이 앞 항목의 값(예: android.extraMavenRepos)을 지워요.
+ * 플랫폼별(android · ios) 객체 안의 키를 합치고, extraMavenRepos 는 이어 붙여요.
+ */
+const addBuildProperties = (config, props) => {
+  const plugins = config.plugins ?? [];
+  const index = plugins.findIndex((p) => (Array.isArray(p) ? p[0] : p) === 'expo-build-properties');
+  const prev = index >= 0 && Array.isArray(plugins[index]) ? plugins[index][1] ?? {} : {};
+  const merged = { ...prev };
+  for (const platform of Object.keys(props)) {
+    const next = { ...prev[platform], ...props[platform] };
+    if (prev[platform]?.extraMavenRepos && props[platform]?.extraMavenRepos) {
+      next.extraMavenRepos = [...prev[platform].extraMavenRepos, ...props[platform].extraMavenRepos];
+    }
+    merged[platform] = next;
+  }
+  const entry = ['expo-build-properties', merged];
+  return {
+    ...config,
+    plugins: index >= 0 ? plugins.map((p, i) => (i === index ? entry : p)) : [...plugins, entry],
+  };
+};
+
 const withKakao = (config) => {
   const nativeAppKey = process.env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY;
   if (!nativeAppKey) return config;
-  return {
+  const withPlugin = {
     ...config,
     plugins: [
       ...(config.plugins ?? []),
       ['@react-native-kakao/core', { nativeAppKey, android: { authCodeHandlerActivity: true }, ios: { handleKakaoOpenUrl: true } }],
     ],
   };
+  // 카카오 안드로이드 SDK(com.kakao.sdk:v2-*)는 Maven Central 에 없고 카카오 저장소에만 있어요. 플러그인이 안 붙여 줘서 여기서 붙여요.
+  return addBuildProperties(withPlugin, {
+    android: { extraMavenRepos: ['https://devrepo.kakao.com/nexus/content/groups/public/'] },
+  });
 };
 
 const withFirebase = (config) => {
@@ -37,7 +64,7 @@ const withFirebase = (config) => {
     console.warn('[firebase] google-services.json · GoogleService-Info.plist 중 하나만 있어요. 둘 다 둬야 푸시가 켜져요.');
     return config;
   }
-  return {
+  const withFiles = {
     ...config,
     ios: {
       ...config.ios,
@@ -56,10 +83,10 @@ const withFirebase = (config) => {
       ...(config.plugins ?? []),
       '@react-native-firebase/app',
       '@react-native-firebase/messaging',
-      // RN Firebase 는 iOS 에서 dynamic framework 만 지원해요(static 이면 pod install 이 깨짐).
-      ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],
     ],
   };
+  // RN Firebase 는 iOS 에서 dynamic framework 만 지원해요(static 이면 pod install 이 깨짐).
+  return addBuildProperties(withFiles, { ios: { useFrameworks: 'dynamic' } });
 };
 
 module.exports = ({ config }) => withFirebase(withKakao(config));

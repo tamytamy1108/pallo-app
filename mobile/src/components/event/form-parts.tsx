@@ -1,19 +1,21 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useState, useRef } from 'react';
-import { ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
-import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { ActivityIndicator, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
 
+import { apiErrorMessage } from '@/api/errors';
+import { PLACE_QUERY_MAX, type PlaceHit } from '@/api/places';
+import { usePlaceSearch } from '@/api/use-place-search';
+import { TextField } from '@/components/ui/field';
 import { PhotoReorderRow } from '@/components/ui/photo-reorder-row';
 import { Pressable } from '@/components/ui/pressable';
-import { Icon, type IconName } from '@/components/meet/icons';
+import { Icon } from '@/components/meet/icons';
 import { LgLink } from '@/components/meet/parts';
 import { PText } from '@/components/ui/text';
 import { CalArrow } from '@/components/ui/cal-arrow';
 import { todayMark } from '@/components/ui/today-mark';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { PLACE_SPOTS } from '@/data/events';
 import { C, WEEK } from '@/data/meet';
 import { useCenterChip } from '@/lib/center-chip';
 import { useRevealNext } from '@/components/ui/form-scroll';
@@ -21,7 +23,7 @@ import { sfx } from '@/lib/feedback';
 import { Wheel } from '@/components/ui/time-wheel';
 
 /*
- * 만들기 · 제안 폼 조각 (프로토타입 .lg-pup · .lg-plc · .lg-mpk · lgMapSvg · .lg-mcal).
+ * 만들기 · 제안 폼 조각 (프로토타입 .lg-pup · .lg-plc · .lg-mpk · .lg-mcal). 장소는 카카오 장소 검색 (PlacePicker).
  */
 
 /** 포스터 여러 장 (최대 max장 · 첫 장이 대표 · 꾹 눌러 끌면 순서 바꾸기 · × 빼기). max=1 이면 사진 한 장 */
@@ -74,13 +76,18 @@ const PT_H = 95;
 const PT_GAP = 4;
 const PT_LABEL = 15;
 
-export type Place = { name: string; addr: string };
+/** 고른 장소 — 좌표는 검색에서 고른 장소만 (이벤트 제안 고치기처럼 서버 값에서 되살린 장소는 없을 수 있어요) */
+export type Place = { name: string; addr: string; lat?: number; lng?: number };
 
-/** 장소 · 지도에서 고르기 (프로토타입 lgPlcHTML · lgMapSvg): 닫혀 있으면 한 줄, 열면 지역 지도 + 핀 + 아래 목록 */
-export function PlacePicker({ region, value, onChange }: { region: string; value: Place | null; onChange: (p: Place) => void }) {
+/**
+ * 장소 · 검색해서 고르기 (카카오 장소 검색 · api/use-place-search): 닫혀 있으면 한 줄, 열면 검색칸 + 결과 목록.
+ * 검색은 '찾기'(또는 키보드 검색 키)를 눌렀을 때만 해요. 고르면 접혀요. region 은 검색 예시 글자에만 써요.
+ */
+export function PlacePicker({ region, value, onChange }: { region?: string; value: Place | null; onChange: (p: Place) => void }) {
   const [open, setOpen] = useState(false);
-  const L = PLACE_SPOTS[region] || PLACE_SPOTS['서울'];
-  const sel = value ? L.findIndex((x) => x[0] === value.name) : -1;
+  const [text, setText] = useState('');
+  const [query, setQuery] = useState('');
+  const s = usePlaceSearch(query);
   if (!open)
     return (
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button" style={[styles.plc, value && styles.plcSet]}>
@@ -88,64 +95,79 @@ export function PlacePicker({ region, value, onChange }: { region: string; value
           <Icon name={value ? 'pin' : 'map'} size={18} color={C.pu} />
         </View>
         <View style={styles.plcTx}>
-          <PText style={styles.plcB}>{value ? value.name : '지도에서 장소 고르기'}</PText>
-          <PText style={styles.plcS}>{value ? value.addr : `${region} · 카페 · 펍 · 공원 · 지점 라운지`}</PText>
+          <PText style={styles.plcB}>{value ? value.name : '장소 검색해서 고르기'}</PText>
+          <PText style={styles.plcS}>{value ? value.addr : '카페 · 펍 · 공원 이름이나 주소로 찾아요'}</PText>
         </View>
         {value ? <PText style={styles.plcCh}>바꾸기</PText> : <PText style={styles.plcB}>›</PText>}
       </Pressable>
     );
-  const water = ['서울', '경기', '부산', '울산'].includes(region);
-  const roads = ['M0 110 L340 92', 'M110 0 L130 230', 'M0 40 L340 30', 'M210 0 L198 230', 'M40 230 L300 0'];
+  const find = () => setQuery(text.trim().slice(0, PLACE_QUERY_MAX));
+  const pick = (p: PlaceHit) => {
+    sfx('tap');
+    onChange({ name: p.name, addr: p.address, lat: p.latitude, lng: p.longitude });
+    setOpen(false);
+  };
   return (
     <View style={styles.mpk}>
       <View style={styles.mhd}>
         <View style={{ flex: 1 }}>
-          <PText style={styles.plcB}>{region} 지도</PText>
-          <PText style={styles.plcS}>핀을 누르거나 아래 목록에서 골라요</PText>
+          <PText style={styles.plcB}>장소 찾기</PText>
+          <PText style={styles.plcS}>이름이나 주소로 찾고 목록에서 골라요</PText>
         </View>
         <LgLink label="닫기" onPress={() => setOpen(false)} />
       </View>
-      <Svg width="100%" height={undefined} viewBox="0 0 340 230" style={{ aspectRatio: 340 / 230 }}>
-        <Rect width={340} height={230} fill="#F1ECDF" />
-        {water ? <Path d="M0 196 C80 180 140 214 220 198 C270 188 310 204 340 196 L340 230 L0 230Z" fill="#BFDDEF" /> : null}
-        <Path d="M232 112 C260 96 300 104 316 128 C320 150 292 170 262 166 C236 160 220 132 232 112Z" fill="#CFE6C8" />
-        <Path d="M20 40 C60 30 90 44 120 40" fill="none" stroke="#CFE6C8" strokeWidth={14} strokeLinecap="round" />
-        {roads.map((d, i) => (
-          <Path key={d} d={d} stroke="#fff" strokeWidth={i < 2 ? 14 : 9} strokeLinecap="round" />
-        ))}
-        {roads.slice(0, 2).map((d) => (
-          <Path key={d + 'c'} d={d} stroke="#E8D9A8" strokeWidth={2} strokeDasharray="6 6" />
-        ))}
-        {L.map(([n, ic, , x, y], i) => {
-          const on = i === sel;
-          return (
-            <G key={n} transform={`translate(${x} ${y})`} onPress={() => onChange({ name: n, addr: L[i][2] })}>
-              <Path d="M0 0 C-13 -14 -13 -30 0 -30 C13 -30 13 -14 0 0Z" transform={`scale(${on ? 1.35 : 1})`} fill={on ? C.pu : ic === 'flag' ? C.y : '#fff'} stroke={C.ink} strokeWidth={2.4} />
-              {on ? (
-                <G transform="translate(0 -52)">
-                  <Rect x={-n.length * 6.3 - 10} y={-15} width={n.length * 12.6 + 20} height={24} rx={12} fill={C.ink} />
-                  <SvgText x={0} y={2} textAnchor="middle" fontSize={12} fontWeight="900" fill="#fff">
-                    {n}
-                  </SvgText>
-                </G>
-              ) : null}
-            </G>
-          );
-        })}
-      </Svg>
-      <View>
-        {L.map(([n, ic, ad], i) => (
-          <Pressable key={n} onPress={() => onChange({ name: n, addr: ad })} accessibilityRole="button" accessibilityState={{ selected: i === sel }} style={[styles.mr, i === sel && styles.mrOn]}>
-            <View style={styles.mrIc}>
-              <Icon name={ic as IconName} size={16} />
-            </View>
-            <View style={styles.plcTx}>
-              <PText style={styles.mrB}>{n}</PText>
-              <PText style={styles.plcS}>{ad}</PText>
-            </View>
-          </Pressable>
-        ))}
+      <View style={styles.srch}>
+        <View style={{ flex: 1 }}>
+          <TextField
+            variant="round"
+            oneLine
+            value={text}
+            onChangeText={setText}
+            maxLength={PLACE_QUERY_MAX}
+            placeholder={`예) ${region && region !== '전체' ? region + ' ' : ''}카페 이름 · 동네 + 펍`}
+            returnKeyType="search"
+            onSubmitEditing={find}
+            accessibilityLabel="장소 검색어"
+          />
+        </View>
+        <Pressable onPress={find} disabled={!text.trim()} accessibilityRole="button" accessibilityLabel="장소 찾기" style={[styles.srchBtn, !text.trim() && { opacity: 0.4 }]}>
+          <PText style={styles.srchBtnT}>찾기</PText>
+        </Pressable>
       </View>
+      {!query ? null : s.isPending ? (
+        <ActivityIndicator style={styles.srchMsg} color={Colors.inkSub} />
+      ) : s.isError && !s.places.length ? (
+        <PText style={[styles.plcS, styles.srchMsg]}>{apiErrorMessage(s.error)}</PText>
+      ) : !s.places.length ? (
+        <PText style={[styles.plcS, styles.srchMsg]}>{`'${query}' 로 찾은 장소가 없어요.
+이름을 줄이거나 동네 이름을 붙여 보세요.`}</PText>
+      ) : (
+        <View>
+          {s.places.map((p) => {
+            const on = !!value && value.name === p.name && value.addr === p.address;
+            return (
+              <Pressable key={p.id} onPress={() => pick(p)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.mr, on && styles.mrOn]}>
+                <View style={styles.mrIc}>
+                  <Icon name="pin" size={16} />
+                </View>
+                <View style={styles.plcTx}>
+                  <PText style={styles.mrB} numberOfLines={1}>
+                    {p.name}
+                  </PText>
+                  <PText style={styles.plcS} numberOfLines={2}>
+                    {p.category ? `${p.category} · ${p.address}` : p.address}
+                  </PText>
+                </View>
+              </Pressable>
+            );
+          })}
+          {s.hasNextPage ? (
+            <Pressable onPress={() => s.fetchNextPage()} disabled={s.isFetchingNextPage} accessibilityRole="button" style={styles.more}>
+              {s.isFetchingNextPage ? <ActivityIndicator color={Colors.inkSub} /> : <PText style={styles.plcCh}>더 보기</PText>}
+            </Pressable>
+          ) : null}
+        </View>
+      )}
     </View>
   );
 }
@@ -237,6 +259,11 @@ const styles = StyleSheet.create({
   mrOn: { backgroundColor: '#F3EEFB' },
   mrIc: { width: 30, height: 30, borderRadius: 10, backgroundColor: Colors.cream, alignItems: 'center', justifyContent: 'center' },
   mrB: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19 },
+  srch: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingBottom: 12 },
+  srchBtn: { height: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 2, borderColor: Colors.ink, backgroundColor: C.y, alignItems: 'center', justifyContent: 'center' },
+  srchBtnT: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19, color: Colors.ink },
+  srchMsg: { paddingVertical: 20, paddingHorizontal: 14, textAlign: 'center', borderTopWidth: 1, borderColor: Colors.line },
+  more: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderColor: Colors.line },
   cal: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: '#fff', paddingTop: 12, paddingHorizontal: 10, paddingBottom: 10 },
   calH: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingBottom: 8 },
   calNav: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: Colors.line, alignItems: 'center', justifyContent: 'center' },

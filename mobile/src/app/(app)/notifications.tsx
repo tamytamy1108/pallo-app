@@ -13,6 +13,7 @@ import { useUnreadCount } from '@/components/home/noti-state';
 import { apiErrorMessage } from '@/api/errors';
 import type { NotificationCategory } from '@/api/notifications';
 import { NOTIFICATION_TABS, useMarkAllNotificationsRead, useMarkNotificationRead, useNotificationFeed, type NotiRowView } from '@/api/use-notifications';
+import { refreshForPush } from '@/api/push-refresh';
 import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
@@ -78,6 +79,8 @@ export default function NotificationsScreen() {
     if (!n.read) markRead.mutate(n);
     sfx('tap');
     if (!n.href) return;
+    // 승인 · 반려 등 서버에서 바뀐 것 — 갈 화면이 받아 둔 옛 값을 보이지 않게 (api/push-refresh)
+    refreshForPush(n.refType);
     // 회원 전용 화면으로 가는 알림(프로 노트 · 이용권 · 내 스터디)은 비회원이면 열지 않고 체험 안내
     const gate = MEMBER_HREFS.find(([prefix]) => n.href?.startsWith(prefix));
     if (gate && !canUse(getMe(), gate[1])) {

@@ -296,6 +296,23 @@ export const REGION_CODE: Record<Region, string> = {
 /** 서버 코드 → 지역 이름 (모르는 코드 · null 이면 null) */
 export const regionOfCode = (code: string | null | undefined): Region | null => (code ? ((Object.keys(REGION_CODE) as Region[]).find((r) => REGION_CODE[r] === code) ?? null) : null);
 
+/** 지역별 주소 첫 낱말 (서버 LoungeRegion.fromAddress 와 같게 — '강원특별자치도' 처럼 뒤가 붙어도 앞만 봐요) */
+const REGION_PREFIX: [Region, string[]][] = [
+  ['서울', ['서울']], ['인천', ['인천']], ['경기', ['경기']], ['강원', ['강원']], ['충북', ['충북', '충청북']], ['천안', ['천안']],
+  ['충남', ['충남', '충청남']], ['세종', ['세종']], ['대전', ['대전']], ['전북', ['전북', '전라북']], ['광주', ['광주']], ['전남', ['전남', '전라남']],
+  ['경북', ['경북', '경상북']], ['대구', ['대구']], ['경남', ['경남', '경상남']], ['울산', ['울산']], ['부산', ['부산']], ['제주', ['제주']],
+];
+/**
+ * 주소 → 지역 (모르면 null). 진짜 지역은 서버가 주소에서 뽑아요 — 이건 번개 열기 미리보기 · 가짜 서버용.
+ * 충남 천안시는 '천안' (서버와 같게).
+ */
+export function regionOfAddress(addr: string | null | undefined): Region | null {
+  const words = (addr ?? '').trim().split(/\s+/);
+  if (!words[0]) return null;
+  const found = REGION_PREFIX.find(([, ps]) => ps.some((x) => words[0].startsWith(x)))?.[0] ?? null;
+  return found === '충남' && words[1]?.startsWith('천안') ? '천안' : found;
+}
+
 export const CLUB_CATS = [['run', '러닝 · 운동', 'run'], ['book', '북클럽', 'book'], ['drama', '영화 · 드라마', 'film'], ['food', '맛집 · 카페', 'cup'], ['study', '회화 스터디', 'cmt']] as const;
 
 /** 예시 내용(테마 · 준비물 · 글)을 고를 카테고리 — 서버 카테고리(SPORTS …)는 예시가 없어서 회화 스터디 예시로 */

@@ -38,6 +38,8 @@ export type NotiRowView = {
   read: boolean;
   /** 누르면 갈 화면 — 없으면 읽음만 */
   href: string | null;
+  /** 참조 종류(백엔드 PushNotificationType) — 누를 때 그 종류의 데이터를 다시 받아요 (api/push-refresh) */
+  refType: string | null;
   /** 누르면 알림 속 단계가 아니라 내가 마지막으로 공부한 곳으로 (친구 퀘스트 성공 · 기기 알림만) */
   toMyLast: boolean;
   icon: NotiIcon;
@@ -85,6 +87,7 @@ function toRow(item: NotificationItem, local: boolean, readOnDevice: boolean): N
     time: x?.time ?? agoLabel(Date.parse(item.createdAt)),
     read: item.read || readOnDevice,
     href: hrefOfItem(item),
+    refType: item.meta?.kind === 'REFERENCE' ? item.meta.referenceType : null,
     toMyLast: !!x?.toMyLast,
     icon: iconOf(item),
     who: x?.who,

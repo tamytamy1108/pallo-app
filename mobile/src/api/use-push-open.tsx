@@ -16,6 +16,7 @@ import { useEffect } from 'react';
 import { getInitialPush, onPushOpened, pushEnabled, type PushMessage } from '@/lib/push';
 import { createStore } from '@/lib/store';
 
+import { refreshForPush } from './push-refresh';
 import { hrefOfOpenedPush } from './push-to-banner';
 import { queryKeys } from './queries';
 import { queryClient } from './query-client';
@@ -26,7 +27,11 @@ const pendingStore = createStore<Href | null>(null);
 /** 앱을 켠 뒤 '꺼져 있다 알림으로 열렸나' 를 이미 물었는지 — 로그아웃 → 로그인으로 다시 붙어도 같은 알림으로 또 가지 않게 */
 let initialAsked = false;
 
-const remember = (message: PushMessage) => pendingStore.set(hrefOfOpenedPush(message));
+const remember = (message: PushMessage) => {
+  // 승인 · 반려 등 서버에서 바뀐 것 — 갈 화면이 받아 둔 옛 값을 보이지 않게 미리 무효화해요 (api/push-refresh)
+  refreshForPush(message.data?.type);
+  pendingStore.set(hrefOfOpenedPush(message));
+};
 
 /** 테스트용 — 앱을 새로 켠 것처럼 */
 export function resetPushOpenForTest() {

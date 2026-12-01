@@ -17,6 +17,7 @@ import { LgIcon } from '@/components/lounge/icons';
 import { LgIn } from '@/components/lounge/lg-in';
 import { enterLoungeTab, leaveLoungeTab, useNewCounts } from '@/api/use-lounge-new-counts';
 import { useCommunityFeed, useRecommendedFeed } from '@/api/use-community';
+import { useRefreshChallenges } from '@/api/use-challenge-lounge';
 import { go } from '@/components/lounge/nav';
 import { AbroadCard, CommunityPostCard } from '@/components/lounge/post-card';
 import { Section } from '@/components/lounge/section';
@@ -54,15 +55,18 @@ export default function LoungeScreen() {
   const shownTab = useDeferredValue(tab);
   // /lounge?tab=all|com|chal|meet|trip 로 탭을 바로 열 수 있어요 (랭킹의 챌린지 카드 → ?tab=chal)
   const params = useLocalSearchParams<{ tab?: string }>();
+  const refreshChallenges = useRefreshChallenges();
   // 화면에 올 때마다 다시 봐요 (같은 주소로 다시 와도 그 탭으로 — 챌린지를 연 뒤 ?tab=chal 로 돌아올 때)
   useFocusEffect(
     useCallback(() => {
       const t = LG_TABS.find(([k]) => k === params.tab);
       if (!t) return;
       setLoungeTab(t[0]);
+      // ?tab=chal 로 들어오면(챌린지 승인 · 반려 알림 · 푸시를 누름) 챌린지 목록을 다시 받아요 — 받아 둔 목록엔 방금 승인된 챌린지가 없어요
+      if (t[0] === 'chal') refreshChallenges();
       // 한 번 고른 뒤엔 주소에서 지워요 (다른 탭을 보다가 스토리에서 돌아와도 그대로 있게)
       router.setParams({ tab: undefined });
-    }, [params.tab]),
+    }, [params.tab, refreshChallenges]),
   );
   // 새 글 배지: 탭을 열면 그 탭 배지를 지우고, 떠날 때 한 번 더 본 걸로 해요 (수는 서버가 세요 — api/use-lounge-new-counts)
   useFocusEffect(

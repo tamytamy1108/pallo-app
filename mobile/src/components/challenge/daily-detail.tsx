@@ -7,12 +7,22 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 
 import type { ChallengeDetail, ChallengeRankEntry, ChallengeVerificationPost } from '@/api/challenges';
 import { apiErrorMessage, isNotFound } from '@/api/errors';
-import { detailCtaOf, useChallengeDetail, useChallengeFeed, useChallengeRanking, type DetailCta } from '@/api/use-challenge-detail';
+import {
+  detailCtaOf,
+  useChallengeDetail,
+  useChallengeFeed,
+  useChallengeRanking,
+  useChallengeVerificationCommentActions,
+  useChallengeVerificationComments,
+  useLikeChallengeVerification,
+  type DetailCta,
+} from '@/api/use-challenge-detail';
 import { useJoinChallenge, useSetChallengeSaved } from '@/api/use-challenge-lounge';
 import { BackButton } from '@/components/ui/back-button';
 import { Pressable } from '@/components/ui/pressable';
 import { ProfileTap } from '@/components/common/profile-tap';
 import { BottomBar } from '@/components/bottom-bar';
+import { CommentsSheet, type Comment } from '@/components/common/comments-sheet';
 import { ReportSheet } from '@/components/common/report-sheet';
 import { guardMember } from '@/components/common/trial-guide';
 import { PText } from '@/components/ui/text';
@@ -123,6 +133,8 @@ function DetailBody({ c, recent, times, autoVerify }: { c: ChallengeDetail; rece
   const [dbdY, setDbdY] = useState(9999);
   const [h2Bottom, setH2Bottom] = useState(0);
   const [report, setReport] = useState<string | null>(null);
+  // 댓글 창을 연 인증 글
+  const [cmtPost, setCmtPost] = useState<ChallengeVerificationPost | null>(null);
   // 오늘 인증 시트 — 라운지 카드 [오늘 인증] 으로 들어오면(?write=1) 오늘 인증할 수 있을 때 바로 열어요
   const [checking, setChecking] = useState<CheckTarget | null>(() => (autoVerify && detailCtaOf(c) === 'verify' ? c : null));
 
@@ -255,8 +267,8 @@ function DetailBody({ c, recent, times, autoVerify }: { c: ChallengeDetail; rece
         </View>
 
         <View style={[styles.body, { minHeight: Math.max(0, scrollH - TABS_H - 24) }]}>
-          {tab === 'home' ? <HomeTab c={c} recent={recent} times={times} onAll={() => pick('feed')} onReport={setReport} /> : null}
-          {tab === 'feed' ? <FeedTab c={c} feed={feed} onReport={setReport} /> : null}
+          {tab === 'home' ? <HomeTab c={c} recent={recent} times={times} onAll={() => pick('feed')} onReport={setReport} onComments={setCmtPost} /> : null}
+          {tab === 'feed' ? <FeedTab c={c} feed={feed} onReport={setReport} onComments={setCmtPost} /> : null}
           {tab === 'rank' ? <RankTab c={c} /> : null}
         </View>
       </ScrollView>
@@ -292,6 +304,7 @@ function DetailBody({ c, recent, times, autoVerify }: { c: ChallengeDetail; rece
         }}
       />
       <ReportSheet open={!!report} onClose={() => setReport(null)} target={{ kind: 'comment', name: report ?? '' }} />
+      <VerificationCommentsSheet c={c} post={cmtPost} onClose={() => setCmtPost(null)} />
     </SafeAreaView>
   );
 }
@@ -343,7 +356,21 @@ function HeroBar({ pct }: { pct: number }) {
 }
 
 // ---- 홈 탭 ----
-function HomeTab({ c, recent, times, onAll, onReport }: { c: ChallengeDetail; recent: ChallengeVerificationPost[]; times: number | null; onAll: () => void; onReport: (n: string) => void }) {
+function HomeTab({
+  c,
+  recent,
+  times,
+  onAll,
+  onReport,
+  onComments,
+}: {
+  c: ChallengeDetail;
+  recent: ChallengeVerificationPost[];
+  times: number | null;
+  onAll: () => void;
+  onReport: (n: string) => void;
+  onComments: (v: ChallengeVerificationPost) => void;
+}) {
   const pre = c.progress === 'UPCOMING';
   const mp = c.myProgress;
   const rows: [Parameters<typeof ChIcon>[0]['name'], string, string][] = [
@@ -412,7 +439,7 @@ function HomeTab({ c, recent, times, onAll, onReport }: { c: ChallengeDetail; re
           </View>
           <View style={styles.chfl}>
             {recent.map((v, i) => (
-              <CheckinRow key={v.id} v={v} i={i} me={v.authorCode === c.viewerCode} onReport={onReport} />
+              <CheckinRow key={v.id} c={c} v={v} i={i} me={v.authorCode === c.viewerCode} onReport={onReport} onComments={onComments} />
             ))}
           </View>
         </>
@@ -422,7 +449,17 @@ function HomeTab({ c, recent, times, onAll, onReport }: { c: ChallengeDetail; re
 }
 
 // ---- 인증 탭 ----
-function FeedTab({ c, feed, onReport }: { c: ChallengeDetail; feed: ReturnType<typeof useChallengeFeed>; onReport: (n: string) => void }) {
+function FeedTab({
+  c,
+  feed,
+  onReport,
+  onComments,
+}: {
+  c: ChallengeDetail;
+  feed: ReturnType<typeof useChallengeFeed>;
+  onReport: (n: string) => void;
+  onComments: (v: ChallengeVerificationPost) => void;
+}) {
   if (feed.isPending) return <ActivityIndicator style={styles.spin} color={Colors.purple} accessibilityLabel="불러오는 중" />;
   if (feed.isError)
     return (
@@ -437,7 +474,7 @@ function FeedTab({ c, feed, onReport }: { c: ChallengeDetail; feed: ReturnType<t
       <PText style={styles.evsort}>{`오늘 인증 ${c.todayVerifiedCount}명 · 최근 순`}</PText>
       <View>
         {feed.posts.map((v, i) => (
-          <CheckinRow key={v.id} v={v} i={i} me={v.authorCode === c.viewerCode} onReport={onReport} />
+          <CheckinRow key={v.id} c={c} v={v} i={i} me={v.authorCode === c.viewerCode} onReport={onReport} onComments={onComments} />
         ))}
       </View>
       {feed.isFetchingNextPage ? <ActivityIndicator style={styles.more} color={Colors.purple} accessibilityLabel="더 불러오는 중" /> : null}
@@ -445,8 +482,26 @@ function FeedTab({ c, feed, onReport }: { c: ChallengeDetail; feed: ReturnType<t
   );
 }
 
-/** 인증 한 줄 (.lg-chf): 얼굴 · 이름 · 시간 → 사진 → 글 → 좋아요 · 답글 수. 다른 멤버 인증은 길게 눌러 신고 · 차단 */
-function CheckinRow({ v, i, me, onReport }: { v: ChallengeVerificationPost; i: number; me: boolean; onReport: (n: string) => void }) {
+/**
+ * 인증 한 줄 (.lg-chf): 얼굴 · 이름 · 시간 → 사진 → 글 → 좋아요 · 답글. 하트 = 좋아요 켜고 끄기, 말풍선 = 댓글 창
+ * (댓글을 막은 챌린지면 수만 보여요). 다른 멤버 인증은 길게 눌러 신고 · 차단
+ */
+function CheckinRow({
+  c,
+  v,
+  i,
+  me,
+  onReport,
+  onComments,
+}: {
+  c: ChallengeDetail;
+  v: ChallengeVerificationPost;
+  i: number;
+  me: boolean;
+  onReport: (n: string) => void;
+  onComments: (v: ChallengeVerificationPost) => void;
+}) {
+  const like = useLikeChallengeVerification(c.id);
   const photo = v.thumbnailPaths[0] ?? v.imagePaths[0];
   return (
     <Pressable onLongPress={me ? undefined : () => onReport(v.authorName)} delayLongPress={450} style={[styles.chf, i > 0 && styles.chfLine]}>
@@ -469,19 +524,72 @@ function CheckinRow({ v, i, me, onReport }: { v: ChallengeVerificationPost; i: n
           </View>
         ) : null}
         <PText style={styles.chfX}>{v.content}</PText>
-        {/* 좋아요 · 답글은 v2 API 가 생기면 누를 수 있게 — 지금은 수만 */}
-        <View style={styles.acts} accessibilityLabel={`좋아요 ${v.likeCount}개 · 답글 ${v.commentCount}개`}>
-          <View style={styles.ak}>
-            <ChIcon name="heart" size={20} fill={v.viewerLiked ? Colors.rosePink : 'none'} />
+        <View style={styles.acts}>
+          <Pressable
+            onPress={() => like.mutate({ postId: v.id, on: !v.viewerLiked })}
+            hitSlop={8}
+            style={styles.ak}
+            accessibilityRole="button"
+            accessibilityLabel={`좋아요 ${v.likeCount}개`}
+            accessibilityState={{ selected: v.viewerLiked }}
+          >
+            <HeartPop on={v.viewerLiked}>
+              <ChIcon name="heart" size={20} fill={v.viewerLiked ? Colors.rosePink : 'none'} />
+            </HeartPop>
             <PText style={styles.akN}>{v.likeCount || ''}</PText>
-          </View>
-          <View style={styles.ak}>
-            <ChIcon name="cmt" size={19} />
-            <PText style={styles.akN}>{v.commentCount || ''}</PText>
-          </View>
+          </Pressable>
+          {c.commentsAllowed ? (
+            <Pressable onPress={() => onComments(v)} hitSlop={8} style={styles.ak} accessibilityRole="button" accessibilityLabel={`댓글 ${v.commentCount}개 보기`}>
+              <ChIcon name="cmt" size={19} />
+              <PText style={styles.akN}>{v.commentCount || ''}</PText>
+            </Pressable>
+          ) : (
+            <View style={styles.ak} accessibilityLabel={`댓글 ${v.commentCount}개`}>
+              <ChIcon name="cmt" size={19} />
+              <PText style={styles.akN}>{v.commentCount || ''}</PText>
+            </View>
+          )}
         </View>
       </View>
     </Pressable>
+  );
+}
+
+/**
+ * 인증 댓글 창 — 공용 댓글 창에 서버 목록을 보여주고 보내기 · 답글 · 고치기 · 지우기 · 하트를 서버로 (커뮤니티 댓글 창과 같은 방식).
+ * 댓글은 정식 참여자(호스트 포함)만 달 수 있어요 — 아니면 보내지 않고 안내만 해요(목록은 누구나 봐요).
+ */
+function VerificationCommentsSheet({ c, post, onClose }: { c: ChallengeDetail; post: ChallengeVerificationPost | null; onClose: () => void }) {
+  const postId = post?.id ?? null;
+  const { comments } = useChallengeVerificationComments(c.id, postId);
+  const act = useChallengeVerificationCommentActions(c.id, postId);
+  const joined = c.viewerRole === 'HOST' || c.viewerRole === 'MEMBER';
+  // 창이 먼저 바꿔 보인 목록 — 서버 목록이 새로 오면 그걸로 바꿔요
+  const [local, setLocal] = useState<{ base: Comment[]; list: Comment[] } | null>(null);
+  const list = local && local.base === comments ? local.list : comments;
+  /** 참여자가 아니면 창이 먼저 붙인 댓글을 되돌리고 안내만 */
+  const write = (send: () => void) => {
+    if (joined) return send();
+    setLocal(null);
+    showToast('챌린지에 참여하면 댓글을 달 수 있어요');
+  };
+  return (
+    <CommentsSheet
+      open={postId != null}
+      onClose={() => {
+        setLocal(null);
+        onClose();
+      }}
+      comments={list}
+      author={post?.authorName}
+      placeholder={joined ? undefined : '참여한 멤버만 댓글을 달 수 있어요'}
+      onChange={(next) => setLocal({ base: comments, list: next })}
+      onSend={(t) => write(() => act.add.mutate({ content: t }))}
+      onReply={(parentId, t) => write(() => act.add.mutate({ content: t, parentId }))}
+      onEdit={(commentId, t) => act.edit.mutate({ commentId, content: t })}
+      onDelete={(commentId) => act.remove.mutate(commentId)}
+      onLike={(commentId) => act.like.mutate(commentId)}
+    />
   );
 }
 
