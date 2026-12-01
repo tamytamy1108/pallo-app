@@ -22,6 +22,7 @@ import type { WorldSC } from '@/components/library/world/scenes';
 import { Raised } from '@/components/ui/raised';
 import { ErrorState } from '@/components/ui/state-view';
 import { showToast } from '@/components/ui/toast';
+import { LAUNCH } from '@/constants/launch';
 import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
 import { LANGS, bookTag, islandBook, studyIslands, mapLang, sceneId, sceneOpen, type Book, type SituationMap } from '@/data/library';
 import type { QuizLevel } from '@/data/situation';
@@ -32,6 +33,8 @@ import { useTabScrollMemory } from '@/lib/tab-reselect';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 
 const LANG_INDEX = { en: 0, ja: 1, zh: 2, es: 3 } as const;
+/** 출시 때 라이브러리에서 아직 안 여는 언어 (constants/launch) — 메뉴에서 흐리게, 저장된 언어였으면 영어로 */
+const langLaunched = (i: number) => i !== LANG_INDEX.ja || LAUNCH.japanese;
 const NO_BOOKS: Book[] = [];
 const NO_MAPS: SituationMap[] = [];
 
@@ -66,7 +69,8 @@ export default function LibraryScreen() {
   useEffect(() => {
     if (inited.current) return;
     inited.current = true;
-    if (LANG_INDEX[myLang] !== st.lang) setLib({ lang: LANG_INDEX[myLang] });
+    const want = langLaunched(LANG_INDEX[myLang]) ? LANG_INDEX[myLang] : LANG_INDEX.en;
+    if (want !== st.lang) setLib({ lang: want });
   }, [myLang, st.lang]);
 
   const allSits = mapsQ.data?.maps ?? NO_MAPS;
@@ -162,7 +166,7 @@ export default function LibraryScreen() {
 
   const langLabel = LANGS[st.lang].ko;
   // 맵이 하나도 안 열린 언어는 메뉴에서 못 골라요 (교재 섬도 상황 맵도 없음). 목록을 아직 못 받았으면 막지 않아요
-  const hasMap = (i: number) => !shelfQ.data || !mapsQ.data || !!shelfQ.data[i]?.length || allSits.some((m) => mapLang(m) === i);
+  const hasMap = (i: number) => langLaunched(i) && (!shelfQ.data || !mapsQ.data || !!shelfQ.data[i]?.length || allSits.some((m) => mapLang(m) === i));
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       {/* 만지거나 스크롤하는 동안은 지도 미리 만들기(화면이 잠깐 멈춤)를 미뤄요 */}

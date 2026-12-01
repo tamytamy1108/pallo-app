@@ -17,4 +17,6 @@ export const LAUNCH = {
   proRewards: false,
   /** 설정 › 계정 › 로그인 계정 (카카오 연결 · 이메일 등록). false 면 설정에 줄이 안 보여요 (2026-12-01 사용자: 숨겨 줘) */
   loginAccount: false,
+  /** 라이브러리 › 언어 메뉴의 일본어. false 면 중국어 · 스페인어처럼 흐리게 — 누르면 '일본어 맵은 곧 열려요' (2026-12-01 사용자: 우선 숨겨 줘) */
+  japanese: false,
 } as const;
