@@ -424,10 +424,12 @@ const styles = StyleSheet.create({
   label: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 18 },
   req: { fontFamily: Font.body900, color: '#E5484D' },
   hint: { marginLeft: 2, fontFamily: Font.body700, fontSize: 12, lineHeight: 18, color: Colors.inkSub },
-  input: { height: 52, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, backgroundColor: Colors.white, paddingHorizontal: 14, fontFamily: Font.body800, fontSize: 16, color: Colors.ink },
+  // 한 줄 입력칸은 앱 전체 같아요 (ui/field TextField: 46 · 잉크 2 · 둥글기 14 · 14px)
+  input: { height: 46, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, backgroundColor: Colors.white, paddingHorizontal: 14, fontFamily: Font.body700, fontSize: 14, color: Colors.ink },
   // 한 줄 칸: Android 기본 위아래 여백 · 글꼴 여백 때문에 글자가 위로 붙어 보여서 0 · 가운데로 (ui/field TextField 와 같게)
   inputOne: { paddingVertical: 0, includeFontPadding: false, textAlignVertical: 'center' },
-  inputMulti: { height: undefined, minHeight: 96, paddingTop: 12, paddingBottom: 12, fontSize: 15, lineHeight: 22, textAlignVertical: 'top' },
+  // 여러 줄 글쓰기 칸은 앱 전체 같아요 (ui/field TextField multiline: 처음 110 · 둥글기 18)
+  inputMulti: { height: undefined, minHeight: 110, borderRadius: 18, paddingTop: 12, paddingBottom: 12, fontSize: 14, lineHeight: 22.4, textAlignVertical: 'top' },
   invalid: { borderColor: ERROR_RED },
   error: { marginTop: 6, marginLeft: 4, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 17, color: ERROR_RED },
   pick: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

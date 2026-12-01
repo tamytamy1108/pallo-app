@@ -60,7 +60,8 @@ export function SumRow({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   wide: { height: 60, borderRadius: 30, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 22 },
   wideShadow: { position: 'absolute', top: 4, left: 4, right: -4, bottom: -4, borderRadius: 30, backgroundColor: Colors.ink },
-  wideOff: { backgroundColor: '#EFEAE0', borderColor: '#C9C2B3' },
+  // 꺼진 모양은 공용 Button 과 같아요
+  wideOff: { backgroundColor: '#EEE8DA', borderColor: '#B9B2A3' },
   wideDown: { transform: [{ translateX: 4 }, { translateY: 4 }] },
   wideText: { fontFamily: Font.body900, fontSize: 17, lineHeight: 22 },
   sum: { marginTop: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: Colors.white, borderWidth: 2, borderStyle: 'dashed', borderColor: Colors.ink },

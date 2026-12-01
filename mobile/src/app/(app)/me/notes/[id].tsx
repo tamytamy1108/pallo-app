@@ -346,7 +346,8 @@ const styles = StyleSheet.create({
   rd: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink },
   rdOn: { borderWidth: 6, borderColor: Colors.purple },
   thxText: { flex: 1, fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
-  thxIn: { minHeight: 84, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, fontFamily: Font.body600, fontSize: 14, color: Colors.ink, textAlignVertical: 'top' },
+  // 여러 줄 글쓰기 칸은 앱 전체 같아요 (ui/field TextField multiline: 처음 110 · 둥글기 18)
+  thxIn: { minHeight: 110, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, fontFamily: Font.body600, fontSize: 14, color: Colors.ink, textAlignVertical: 'top' },
 });
 
 /** 회원 전용 화면 (state/access 'proNote'): 비회원이 알림 · 주소로 바로 들어와도 '지점 회원이 되면 열려요' 칸만 보여요 */

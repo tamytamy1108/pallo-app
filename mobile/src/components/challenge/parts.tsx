@@ -31,7 +31,7 @@ const TONE: Record<BtnTone, { bg: string; ink: string }> = {
 
 /**
  * .lg-btn: 잉크 2px · 둥글기 20 · 3px 그림자 · 누르면 그림자 자리로 쏙 (translate 3px).
- * off: 흐리게(.4) · 안 눌려요 (.lg-btn.off — 같은 표현이 있을 때 챌린지 열기)
+ * off: 앱 전체 같은 꺼진 모양(베이지 · 회색 테두리 · 그림자 없음) · 안 눌려요 (.lg-btn.off — 같은 표현이 있을 때 챌린지 열기)
  */
 export function LgBtn({
   label,
@@ -72,19 +72,20 @@ export function LgBtn({
       accessibilityLabel={a11y ?? label}
       accessibilityState={{ disabled: off }}
       hitSlop={height < 44 ? (44 - height) / 2 : 0}
-      style={[wide ? styles.wide : styles.inline, { paddingRight: shadow, paddingBottom: shadow, opacity: off ? 0.4 : 1 }, style]}>
+      style={[wide ? styles.wide : styles.inline, { paddingRight: shadow, paddingBottom: shadow }, style]}>
       {({ pressed }) => (
         <>
-          {!pressed || off ? <View pointerEvents="none" style={[styles.btnShadow, { top: shadow, left: shadow, borderRadius: 20 }]} /> : null}
+          {!pressed && !off ? <View pointerEvents="none" style={[styles.btnShadow, { top: shadow, left: shadow, borderRadius: 20 }]} /> : null}
           <View
             style={[
               styles.btn,
-              { height, width, backgroundColor: t.bg, paddingHorizontal: padX },
+              { height, width, backgroundColor: off ? '#EEE8DA' : t.bg, paddingHorizontal: padX },
+              off ? styles.btnOff : null,
               pressed && !off ? { transform: [{ translateX: shadow }, { translateY: shadow }] } : null,
             ]}>
             {icon}
             {label ? (
-              <PText numberOfLines={1} style={{ fontFamily: Font.body900, fontSize, lineHeight: fontSize * 1.35, color: t.ink }}>
+              <PText numberOfLines={1} style={{ fontFamily: Font.body900, fontSize, lineHeight: fontSize * 1.35, color: off ? '#8C8597' : t.ink }}>
                 {label}
               </PText>
             ) : null}
@@ -261,6 +262,8 @@ const styles = StyleSheet.create({
   wide: { alignSelf: 'stretch' },
   btnShadow: { position: 'absolute', right: 0, bottom: 0, backgroundColor: Colors.ink },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink },
+  // 꺼진 모양은 앱 전체 같아요 (ui/button · StudyButton: 옅은 베이지 면 · 회색 테두리 · 회색 글자 · 그림자 없음)
+  btnOff: { borderColor: '#B9B2A3' },
   capb: { height: 8, borderRadius: 4, backgroundColor: '#EEE8DA', overflow: 'hidden', marginTop: 4 },
   sec: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, marginBottom: -8 },
   secT: { flexShrink: 0, fontFamily: Font.body900, fontSize: 16, lineHeight: 23 },

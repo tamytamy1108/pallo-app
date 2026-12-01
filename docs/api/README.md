@@ -21,15 +21,15 @@ cd docs/api && npx -y http-server -p 8090 .
 
 | 값 | 개수 | 뜻 |
 |---|---:|---|
-| `existing` | 215 | 이미 있는 API를 그대로 써요. `x-backend` 에 컨트롤러 · DTO 이름. 앱이 이 모양에 맞춰요 |
+| `existing` | 216 | 이미 있는 API를 그대로 써요. `x-backend` 에 컨트롤러 · DTO 이름. 앱이 이 모양에 맞춰요 |
 | `change` | 38 | 있는 API에 필드 · 동작을 더해야 해요. **`x-gap` 에 적은 것만** 고치면 돼요 |
-| `new` | 136 | 아직 없어요. 경로 · 모양은 제안이라 바꿔도 돼요 (바꾸면 이 문서를 같이 고쳐 주세요) |
+| `new` | 135 | 아직 없어요. 경로 · 모양은 제안이라 바꿔도 돼요 (바꾸면 이 문서를 같이 고쳐 주세요) |
 
-`existing` · `change` 253개는 백엔드 실제 경로(`@*Mapping`)와 하나씩 대조했어요 (모두 있음). `x-backend` 에 `/app/api/v2` 가 적힌 것(199개)이 새 앱 경로에 이미 있는 것이에요.
+`existing` · `change` 254개는 백엔드 실제 경로(`@*Mapping`)와 하나씩 대조했어요 (모두 있음). `x-backend` 에 `/app/api/v2` 가 적힌 것(206개)이 새 앱 경로에 이미 있는 것이에요.
 각 API에 붙은 다른 표시: `x-screens`(쓰는 화면 파일) · `x-app-code`(지금 가짜 데이터 위치) · `x-inventory`(예전 목록 `docs/appendix/api-inventory.md` 번호, `docs/frontend/api-additions.md` A번호).
 
 묶음별 개수는 [`screens.md` 맨 위 표](screens.md#한눈에)에 있어요. 큰 덩어리로 보면:
-- **v2 에 있음 (2026-11)**: 카카오 로그인(SDK 토큰 · authCode) · 토큰 갱신 · `/me` · 가입 단계(`GET · POST /onboarding`) · 지점 선택지 · 고른 지점 안내(공개) · 체험 시간표 · 체험 상담 신청 · 지점 연동 요청 · 진행 상황 요약 · 지점 안내 · 마이 집계 · 푸시 토큰 · 공지(고정) · 시작 팝업 · FAQ · 1:1 문의 · 에셋 카탈로그 · 이벤트 제안(보내기 · 내 제안 · 취소 · 목록에서 지우기 · 분류 · 승인 · 반려 알림) · 이벤트 목록 · 상세(다가오는 것만 · 신청은 아직) · 신고하기 · 신고 사유 · 이미지 업로드 · 프로 노트 목록 · 지점 시트 가까운 순(lat · lng) · 알림함(목록 · 안 읽은 수 · 읽음 · 모두 읽음) · 내 캐릭터(GET · PUT /me/avatar) · 꾸미기 카탈로그(배경 · 효과 · 아이템) · 라운지 커뮤니티 · 내 활동 목록 · 연기 신청 · 라운지 챌린지 탭(분류 칩 · BFF) · 챌린지 참여 · 찜 · 남의 프로필 시트 · 챌린지 상세 BFF · 인증 피드 · 오늘 인증 · 순위 · 라운지 번개 · 동아리 탭(BFF · 동아리 목록) · 번개 상세 · 참여 신청 · 승인 · 거절 · 모집 닫기 · 동아리 상세 · 이벤트 제안 고치기 · 다시 제안 (2026-11-28) · 연기 · 팀 변경 · 지점 이동 신청서(BFF) · 신청 · 지난 신청 · 취소(`/me/change-requests`) · 이용권(`/me/pass` · 사용 내역) · 회원 탈퇴(`DELETE /me`) · 팔로우 · 팔로잉/팔로워 목록 · 찜(동아리 · 번개 · 이벤트 `PUT · DELETE …/save`) · 라운지 저장함(`/me/saved-posts`) · 표현 빼기 · 되돌리기 · 라운지 글쓰기 · 번개 열기 · 동아리 만들기(분류 · 지점 · 계획) · 내 만들기 신청 고치기 · 다시 요청 · 취소 · 이벤트 참여 신청 · 취소 · 인사 · 함께하는 멤버 · 지난 이벤트 · 이벤트 지점 · 분류 거르기 · 내가 한 신고 · 받은 제재(`/me/sanctions`) · 버그 보고(1:1 문의 kind) (2026-11-30) · 이메일 로그인 · 가입 · 닉네임 · 소개 바꾸기(`PATCH /me`) · `/me` pro · 알림 설정(`/me/notification-settings`) · 홈 오늘 스터디 · 사전출석 · QR 출석(`/me/courses/today` · `/me/…/check-in`) · 홈 라운지 미리보기(`/lounge/highlights`) · 라운지 새 글 배지 · 커뮤니티 글 하나 보기 · 챌린지 열기(v2) · AI 프리토킹(`/ai-talks`) · 동아리 게시판 · 필독 · 댓글 · 사진첩 · 채팅 · 정기 모임 · 멤버 · 가입 신청 승인 · 거절 · 내보내기 · 번개 후기 · 빈자리 알림 · 홈 스터디 맵 과 목록(`/study-map`) · PRO'S NOTE 쓰기(리더 · `PUT /me/sessions/{id}/pros-note` · 질문 · 보내기 · 버리기) · 새 노트 쓰기(`/pros-notes/*` — 이어 쓰기 · 지난 노트 보내기 · 답 직접 고치기 · 되돌리기 · 예약 보내기) · 스파크 잔액(`/me/sparks`) · 번개 참여 신청 모아 보기(`/me/hangout-join-requests`) (2026-12-01)
+- **v2 에 있음 (2026-11)**: 카카오 로그인(SDK 토큰 · authCode) · 토큰 갱신 · `/me` · 가입 단계(`GET · POST /onboarding`) · 지점 선택지 · 고른 지점 안내(공개) · 체험 시간표 · 체험 상담 신청 · 지점 연동 요청 · 진행 상황 요약 · 지점 안내 · 마이 집계 · 푸시 토큰 · 공지(고정) · 시작 팝업 · FAQ · 1:1 문의 · 에셋 카탈로그 · 이벤트 제안(보내기 · 내 제안 · 취소 · 목록에서 지우기 · 분류 · 승인 · 반려 알림) · 이벤트 목록 · 상세(다가오는 것만 · 신청은 아직) · 신고하기 · 신고 사유 · 이미지 업로드 · 프로 노트 목록 · 지점 시트 가까운 순(lat · lng) · 알림함(목록 · 안 읽은 수 · 읽음 · 모두 읽음) · 내 캐릭터(GET · PUT /me/avatar) · 꾸미기 카탈로그(배경 · 효과 · 아이템) · 라운지 커뮤니티 · 내 활동 목록 · 연기 신청 · 라운지 챌린지 탭(분류 칩 · BFF) · 챌린지 참여 · 찜 · 남의 프로필 시트 · 챌린지 상세 BFF · 인증 피드 · 오늘 인증 · 순위 · 라운지 번개 · 동아리 탭(BFF · 동아리 목록) · 번개 상세 · 참여 신청 · 승인 · 거절 · 모집 닫기 · 동아리 상세 · 이벤트 제안 고치기 · 다시 제안 (2026-11-28) · 연기 · 팀 변경 · 지점 이동 신청서(BFF) · 신청 · 지난 신청 · 취소(`/me/change-requests`) · 이용권(`/me/pass` · 사용 내역) · 회원 탈퇴(`DELETE /me`) · 팔로우 · 팔로잉/팔로워 목록 · 찜(동아리 · 번개 · 이벤트 `PUT · DELETE …/save`) · 라운지 저장함(`/me/saved-posts`) · 표현 빼기 · 되돌리기 · 라운지 글쓰기 · 번개 열기 · 동아리 만들기(분류 · 지점 · 계획) · 내 만들기 신청 고치기 · 다시 요청 · 취소 · 이벤트 참여 신청 · 취소 · 인사 · 함께하는 멤버 · 지난 이벤트 · 이벤트 지점 · 분류 거르기 · 내가 한 신고 · 받은 제재(`/me/sanctions`) · 버그 보고(1:1 문의 kind) (2026-11-30) · 이메일 로그인 · 가입 · 닉네임 · 소개 바꾸기(`PATCH /me`) · `/me` pro · 알림 설정(`/me/notification-settings`) · 홈 오늘 스터디 · 사전출석 · QR 출석(`/me/courses/today` · `/me/…/check-in`) · 홈 라운지 미리보기(`/lounge/highlights`) · 라운지 새 글 배지 · 커뮤니티 글 하나 보기 · 챌린지 열기(v2) · AI 프리토킹(`/ai-talks`) · 동아리 게시판 · 필독 · 댓글 · 사진첩 · 채팅 · 정기 모임 · 멤버 · 가입 신청 승인 · 거절 · 내보내기 · 번개 후기 · 빈자리 알림 · 홈 스터디 맵 과 목록(`/study-map`) · PRO'S NOTE 쓰기(리더 · `PUT /me/sessions/{id}/pros-note` · 질문 · 보내기 · 버리기) · 새 노트 쓰기(`/pros-notes/*` — 이어 쓰기 · 지난 노트 보내기 · 답 직접 고치기 · 되돌리기 · 예약 보내기) · 스파크 잔액(`/me/sparks`) · 번개 참여 신청 모아 보기(`/me/hangout-join-requests`) · 장소 검색(`/places` — 카카오) · 챌린지 인증 좋아요 · 댓글(v2) · 꾸미기 저장 때 아바타 이미지 · 승인 · 반려 결과 알림 (2026-12-01)
 - **거의 있음 (v1)**: 로그인 · `/me` · 출석(`/study`) · 커뮤니티 글 · 번개(`/hangouts`) · 동아리(`/clubs`) · 챌린지 개설 · 상세 · 인증(`/challenges`) · 수강 변경 · 연기 · 지점 이동
 - **전부 새로**: 첫 화면 · 가입 마무리 · 닉네임 확인 · 사용 가이드, 학습 콘텐츠 · 진도 · 보상, 음성 · AI, 스토리, 여행 · 해외살이, 이벤트 설문 · 유료 입금 · 빈자리 알림 · 후기 (목록 · 상세 · 신청 · 찜 · 제안은 있음), 캐릭터 · 상점, 랭킹 · 배지, 차단, 공지
 
@@ -66,6 +66,8 @@ cd docs/api && npx -y http-server -p 8090 .
 | 2026-12-01 | `migration-hangout-vacancy-alerts.sql` | 빈자리 알림 표 `hangout_vacancy_alerts` · 알림 `HANGOUT_VACANCY_OPENED` (번개 후기는 DDL 없음) | `GET · PUT · DELETE /hangouts/{id}/vacancy-alert` |
 | 2026-12-01 | `migration-textbook-quiz-speaking.sql` · `-look-find.sql` · `-my-story.sql` | 교재 퀴즈 세트 스피킹 · 30초 말하기 · AI 프리토킹 칸 · Look, Find & Choose · My Story (app-hub 교재) | `POST /ai-talks` 가 세트의 AI 프리토킹 첫 질문을 써요 |
 | 2026-12-01 | `migration-textbook-quiz-level-content.sql` | `textbook_quiz_sets.level_content` (교재 퀴즈 세트 레벨별 모양 — Lv.0 basic · Lv.2 rolePlay · Lv.3 topic · Lv.4 debate) | app-hub 교재 퀴즈 세트 등록 · 수정 (앱 API 는 아직 안 읽음) |
+| 2026-12-01 | `migration-approval-result-notifications.sql` | `member_notifications.type` 에 `CLUB_JOIN_APPROVED` · `COURSE_CHANGE_APPROVED/REJECTED` · `BRANCH_LINK_APPROVED/REJECTED` · `HOST_CERTIFICATION_APPROVED/REJECTED` (없으면 그 승인 · 반려가 롤백돼요) | `GET /me/notifications` · 푸시 |
+| 2026-12-01 | `migration-pallolo-default-avatar.sql` | `pallolos.default_avatar_*_key` 5칸 (팔로로 기본 모습 아바타 이미지) | `PUT /me/avatar` · `POST /onboarding` |
 | 2026-12-01 | `migration-ai-talk.sql` | `ai_talk_sessions` · `ai_talk_messages` · AI 모델 용도 `AI_TALK` (speaking 다음에) | `/ai-talks` |
 
 이벤트 참여 신청 표(`event_applications`)는 따로 마이그레이션 파일이 없고 `schema.sql` 에만 있어요 — 배포 전에 같이 만들어 주세요.
@@ -111,6 +113,8 @@ enum `MODIFY` 는 `schema.sql` 기준 전체 값 목록이에요. 그사이 다�
 24. **스터디 맵 · 교재 퀴즈 세트 · 노트 쓰기 (2026-12-01)**: 홈 맵 과 목록이 `GET /study-map`(교재 · 퀴즈 세트)으로 정해져 3번(학습 콘텐츠)은 '퀴즈 세트 = 과' 쪽으로 기울었어요 — 세트에 레벨별 콘텐츠(`level_content`)가 들어가기 시작했으니 앱 과 콘텐츠(`GET /lessons/{id}` 제안)를 세트에서 내려줄지, 레벨 3 · 4 처럼 교재 id 가 곧 과인 경우 콘텐츠 열쇠를 무엇으로 할지. `GET /library/books`(책장 제안)는 일본어 · 라이브러리 섬에만 남아요. 노트 쓰기는 회원(리더)용 v2 `/me/…` 로 정해져 '프로 · 직원' 태그의 `/staff/pros-notes` 제안(태그 항목 · 마무리 인사)을 뺄지 (9번 · 22번과 같이)
 
 25. **노트 쓰기 두 벌 (2026-12-01)**: 새 쓰기 화면(`app/me/notes/write.tsx`)은 `/pros-notes/*`(초안 · 보낸 노트 한 모양 · 답 직접 고치기 · 예약 보내기)를, 예전 화면(`write/[sessionId].tsx`)은 `/me/sessions/{id}/pros-note` · `/me/pros-notes/*` 를 불러요 — 하나로 합칠지 (둘 다 개수에 셈). 자리 이동은 v1 `PUT /study/sessions/{id}/check-in/seat` 뿐이라 v2 출석(서버 배정)과 어떻게 맞출지, 보내기 예약 취소(`DELETE /pros-notes/{id}/send`)를 앱에 둘지
+
+26. **장소 검색 (2026-12-01)**: 번개 · 이벤트 제안 장소가 카카오 검색(`GET /places?query=&page=`)으로 정해져, 이벤트 제안 폼 선택지 제안(`GET /events/form-options`)에서 장소 목록은 빠져요. 이벤트 제안(`POST /event-proposals`)에도 좌표(latitude · longitude) 칸을 둘지 (지금은 이름 · 주소만), 검색 결과가 `page → {places, last}` 라 새 목록 약속(cursor · size → rows)과 다른데 그대로 둘지 (11번과 같이)
 
 ## 앱 쪽에서 맞출 것 (프론트 할 일 — 참고)
 

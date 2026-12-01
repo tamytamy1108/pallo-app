@@ -21,7 +21,7 @@ export function Shadowed({ radius, offset = 4, style, children }: { radius: numb
 }
 
 type BtnVariant = 'y' | 'wh' | 'pu' | 'done' | 'off' | 'on';
-const BG: Record<BtnVariant, string> = { y: Colors.yellow, wh: Colors.white, pu: Colors.purple, done: Colors.ink, off: '#E3DDD0', on: Colors.lavender };
+const BG: Record<BtnVariant, string> = { y: Colors.yellow, wh: Colors.white, pu: Colors.purple, done: Colors.ink, off: '#EEE8DA', on: Colors.lavender };
 const FG: Record<BtnVariant, string> = { y: Colors.ink, wh: Colors.ink, pu: Colors.white, done: Colors.white, off: '#8C8597', on: Colors.ink };
 
 type BtnProps = {
@@ -114,7 +114,8 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   shadow: { position: 'absolute', backgroundColor: Colors.ink },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 2, borderColor: Colors.ink },
-  btnOff: { borderColor: Colors.ink },
+  // 꺼진 모양은 앱 전체 같아요 (ui/button · StudyButton: 옅은 베이지 면 · 회색 테두리 · 회색 글자 · 그림자 없음)
+  btnOff: { borderColor: '#B9B2A3' },
   sec: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 34 },
   secTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   secT: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },

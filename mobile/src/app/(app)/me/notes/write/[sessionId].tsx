@@ -346,7 +346,8 @@ const styles = StyleSheet.create({
   add: { height: 60, borderRadius: 30, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   addText: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
   sheetDesc: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 20, color: Colors.inkSub },
-  input: { minHeight: 96, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, fontFamily: Font.body600, fontSize: 15, color: Colors.ink, textAlignVertical: 'top' },
+  // 여러 줄 글쓰기 칸은 앱 전체 같아요 (ui/field TextField multiline: 처음 110 · 둥글기 18)
+  input: { minHeight: 110, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, fontFamily: Font.body600, fontSize: 14, color: Colors.ink, textAlignVertical: 'top' },
   count: { alignSelf: 'flex-end', fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub },
 });
 
