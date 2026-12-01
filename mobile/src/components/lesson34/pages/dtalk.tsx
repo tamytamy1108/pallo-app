@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 
-import { TryAnswer, WrongText } from "@/components/lesson/fix-text";
+import { FeedbackChip, TryAnswer, WrongText } from "@/components/lesson/fix-text";
 import { BubbleSpeaker, TalkFeedback } from "@/components/lesson/chat";
 import { Waiting } from "@/components/lesson/talk-view";
 import { GrowInput } from "@/components/ui/grow-input";
@@ -400,9 +400,7 @@ export function DailyTalk({
               </View>
               {/* 내 답: Lv.0–2 와 같은 베이지 '내 답' 칸 */}
               <View style={st.mine}>
-                <PText style={st.mineK} color={SUB}>
-                  내 답
-                </PText>
+                <FeedbackChip kind="mine" />
                 {/* 틀린 낱말 분홍 밑줄 — 바로 아래 바른 문장의 초록과 짝 */}
                 <WrongText text={x.raw} fixed={x.fixed && x.fixed !== x.raw ? x.fixed : undefined} light style={st.mineT} />
               </View>
@@ -714,7 +712,7 @@ export function DailyTalk({
               value={draft}
               onChangeText={setDraft}
               multiline
-              placeholder="3문장 이상 영어로 적어요"
+              placeholder="3문장 이상 영어로 답해 보세요"
               placeholderTextColor="#B9B2A3"
               style={st.ta}
               accessibilityLabel="내 답"

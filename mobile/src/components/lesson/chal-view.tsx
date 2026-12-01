@@ -1,3 +1,4 @@
+import { FeedbackChip } from '@/components/lesson/fix-text';
 import { useEffect, useRef, useState } from 'react';
 import { rememberMode, startMode } from '@/state/answer-mode';
 import { StyleSheet, View } from 'react-native';
@@ -212,9 +213,7 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
         {graded && text.trim() ? (
           // 채점 뒤: 내가 쓴(말한) 답을 위 카드로 (입력칸은 아래에서 빠져요)
           <View style={styles.mine}>
-            <PText style={styles.mineK} color={Colors.inkSub}>
-              내 답
-            </PText>
+            <FeedbackChip kind="mine" />
             <PText style={styles.mineT}>{text.trim()}</PText>
           </View>
         ) : null}

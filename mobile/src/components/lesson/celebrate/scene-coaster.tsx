@@ -35,6 +35,10 @@ const ZONE_MS = [2200, 3200, 2600] as const;
 /** 꼭대기에서 멈춰 있는 시간 · 내리막 출발해 화면 밖까지 */
 const TOP_HOLD = 1100;
 const DASH_MS = 1500;
+/** 과 완료: 화면 밖으로 사라졌다가 잠깐 뒤 왼쪽에서 다시 들어와 한 바퀴 슝 (사용자 요청 2026-12-02) */
+const LAP_GAP = 700;
+const LAP_MS = 3200;
+const LAP_AT = 200 + ZONE_MS[2] + TOP_HOLD + DASH_MS + LAP_GAP;
 /** 밤하늘 별 (화면 폭 비율 · 무대 y) */
 const STARS = Array.from({ length: 34 }, (_, i) => ({ x: ((i * 0.6180339) % 1), y: 8 + ((i * 37) % 150), r: i % 5 === 0 ? 1.6 : 1, o: 0.5 + ((i * 13) % 5) / 10 }));
 const STATION_RED = '#E5484D';
@@ -126,6 +130,8 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
   const ride = useClock(zone == null ? 5000 : ZONE_MS[zone], zone == null ? { delay: prog.short ? 0 : 300, rest: crest } : { delay: 200, loop: false, rest: 1 });
   // 복습(과 완료): 꼭대기에 잠깐 멈췄다가 빠르게 내리막으로 출발 (사용자 요청 2026-12-01)
   const dash = useClock(DASH_MS, { delay: 200 + ZONE_MS[2] + TOP_HOLD, loop: false, rest: 0 });
+  // 사라졌다가 다시 돌아와서 처음부터 끝까지 슝 (움직임 줄이기면 꼭대기에 멈춘 그대로)
+  const lap = useClock(LAP_MS, { delay: LAP_AT, loop: false, rest: 0 });
   const last = prog.i >= prog.n;
   const party = zone === 2 || (zone == null && last);
   const show = useClock(3400, { rest: 0.4 });
@@ -134,7 +140,7 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
   const pop = useClock(2200, { delay: 250, loop: false, rest: 1 });
   const rain = useClock(2800, { delay: 600, rest: 0.32 });
   // 첫 내리막에서 '휙' (구역 완료는 내리막 없이 멈춰요)
-  useSceneSound(zone === 2 ? [['whoosh', 200 + ZONE_MS[2] + TOP_HOLD + 150]] : zoned ? [] : [['whoosh', (prog.short ? 0 : 300) + 1500]]);
+  useSceneSound(zone === 2 ? [['whoosh', 200 + ZONE_MS[2] + TOP_HOLD + 150], ['whoosh', LAP_AT + 1100]] : zoned ? [] : [['whoosh', (prog.short ? 0 : 300) + 1500]]);
   const crestPt = useMemo(() => {
     let top = 0;
     track.y.forEach((y, i) => {
@@ -206,7 +212,7 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
       {/* 과 완료: 꼭대기 기차 뒤에서 색종이가 거듭 팡 */}
       {zone === 2 ? <Confetti t={rain} x={crestPt.x} y={crestPt.y - S(30)} k={F.k} /> : null}
       {CARS.slice(0, cars)
-        .map((c, j) => <Car key={c.hero} t={ride} j={j} gap={gap} train={train} track={track} k={F.k} hero={c.hero} body={c.body} prog={j === 0 ? prog : undefined} stop={stop} dash={zone === 2 ? dash : undefined} />)
+        .map((c, j) => <Car key={c.hero} t={ride} j={j} gap={gap} train={train} track={track} k={F.k} hero={c.hero} body={c.body} prog={j === 0 ? prog : undefined} stop={stop} dash={zone === 2 ? dash : undefined} lap={zone === 2 ? lap : undefined} />)
         .reverse()}
       {zoned || prog.short ? null : <Confetti t={pop} x={X(180)} y={Y(318)} k={F.k} />}
     </View>
@@ -774,7 +780,7 @@ function Station({ t, w, h, groundY, k, X, Y, go }: { t: SharedValue<number>; w:
  * 팔로로는 꺾이는 반대쪽으로 몸이 쏠리고, 언덕 꼭대기를 넘을 땐 엉덩이가 살짝 떠요 (붕 뜨는 느낌).
  * j: 앞에서 몇 번째 칸 (0 = 맨 앞) — 맨 앞 칸에서 j × gap 만큼 길 따라 뒤에 있어요.
  */
-function Car({ t, j, gap, train, track, k, hero, body, prog, stop, dash }: { t: SharedValue<number>; j: number; gap: number; train: { dist: number[]; endSpeed: number; extra: number }; track: ReturnType<typeof buildTrack>; k: number; hero: HeroKey; body: string; prog?: SceneProgress; stop: { from: number; to: number } | null; dash?: SharedValue<number> }) {
+function Car({ t, j, gap, train, track, k, hero, body, prog, stop, dash, lap }: { t: SharedValue<number>; j: number; gap: number; train: { dist: number[]; endSpeed: number; extra: number }; track: ReturnType<typeof buildTrack>; k: number; hero: HeroKey; body: string; prog?: SceneProgress; stop: { from: number; to: number } | null; dash?: SharedValue<number>; lap?: SharedValue<number> }) {
   const cs = CAR_SCALE * k;
   const cw = 66 * cs;
   const ch = 58 * cs;
@@ -796,18 +802,24 @@ function Car({ t, j, gap, train, track, k, hero, body, prog, stop, dash }: { t: 
     const wind = tv < WINDUP ? Math.sin((Math.PI * tv) / WINDUP) * windup : 0;
     return from + (to - from) * (1 - (1 - u) ** 3) - wind + (endD - to) * dv * dv - back;
   };
+  // 길 위 자리: 다시 돌아온 한 바퀴(lap) → 구역 완료 멈춤 · 출발(stop · dash) → 계속 도는 장면
+  const posOf = () => {
+    'worklet';
+    if (lap && lap.get() > 0) return carParam(lap.get() * RIDE, dist, endSpeed, extra, back);
+    return to < 0 ? carParam(t.get(), dist, endSpeed, extra, back) : paramAt(dist, stopAt(t.get(), dash ? dash.get() : 0));
+  };
   const a = useAnimatedStyle(() => {
-    const p = to < 0 ? carParam(t.get(), dist, endSpeed, extra, back) : paramAt(dist, stopAt(t.get(), dash ? dash.get() : 0));
+    const p = posOf();
     const q = trackAt(xs, ys, as, Math.max(0, p));
     return {
-      opacity: (to < 0 && t.get() > RIDE) || p < 0 ? 0 : 1,
+      opacity: (to < 0 && t.get() > RIDE) || p < 0 || (lap != null && lap.get() >= 1) ? 0 : 1,
       transform: [{ translateX: q.x - cw / 2 }, { translateY: q.y - ch }, { rotate: `${q.a}rad` }, { translateY: -4 * k }],
     };
   });
   // 신나게 타요: 칸마다 박자를 엇갈려 통통 뛰고 · 좌우로 몸을 흔들어요 (멈춰 있을 때도)
   const cheer = useClock(1400);
   const riderA = useAnimatedStyle(() => {
-    const p = Math.max(0, to < 0 ? carParam(t.get(), dist, endSpeed, extra, back) : paramAt(dist, stopAt(t.get(), dash ? dash.get() : 0)));
+    const p = Math.max(0, posOf());
     const turn = (turnAt(as, p) * 180) / Math.PI;
     const lean = Math.max(-14, Math.min(14, -turn * 0.9));
     // 꼭대기 넘을 때(아래로 꺾일 때) 붕 · 골짜기에선 꾹 눌려요

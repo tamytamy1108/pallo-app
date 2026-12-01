@@ -80,6 +80,8 @@ function free2Of(D: Lv4Unit) {
       ko: "마무리 전에, SAY IT BETTER 표현으로 다시 말해 봐요.",
     },
     chips: ups,
+    /** 힌트: 평소에 하는 말 → SAY IT BETTER 표현 (미션 목록과 겹치지 않게 · 2026-12-02) */
+    pairs: D.better.map(([plain, up]) => [plain, up] as [string, string]),
   };
 }
 
@@ -124,6 +126,8 @@ export function FreeTalk1({
   const [i, setI] = useState(0);
   const [fuDone, setFuDone] = useState<Record<number, 1>>({});
   const [mtry, setMtry] = useState(0);
+  // 질문마다 영어가 아닌 답은 한 번만 다시 묻고, 또 그러면 다음으로 넘어가요 (끝없이 같은 질문 반복 방지 · 2026-12-02)
+  const [badDone, setBadDone] = useState<Record<number, 1>>({});
   const [done, setDone] = useState(false);
   const [cm, setCm] = useState<Mode>(() => (startMode(noSpeak) === "write" ? "write" : "say"));
   const [draft, setDraft] = useState("");
@@ -134,6 +138,9 @@ export function FreeTalk1({
   const { progress } = api;
   useEffect(() => progress(done ? C.lines.length : Math.min(i, C.lines.length), C.lines.length), [progress, done, i, C.lines.length]);
   const sendRef = useRef<(v: string) => void>(() => {});
+  // 첫 질문이 길면 뒤집은 목록이 아래부터 보여서 질문 윗부분이 잘려요 → 처음 한 번은 맨 위(첫 질문 시작)부터 (사용자 요청 2026-12-02)
+  const listRef = useRef<FlatList<Msg> | null>(null);
+  const shownTop = useRef(false);
   const speech = useSpeech({
     onText: (text) => setDraft(text),
     onEnd: (text) => {
@@ -170,8 +177,11 @@ export function FreeTalk1({
   }));
   const nOn = checks.filter((c) => c.on).length;
 
+  // 새 말이 오면(내 답 · 상대 말) 위를 보고 있었어도 맨 아래 새 말로 (뒤집은 목록의 0 = 맨 아래 · 사용자 요청 2026-12-02)
+  const toNewest = () => setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 60);
   const push = (en: string, ko?: string) => {
     setLog((l) => [...l, { en, ko }]);
+    toNewest();
     setTurnEnd(Date.now() + C.turnSec * 1000);
     // Aiden 은 남자 목소리
     setTimeout(() => sayEn(en, api.soundOff, 0.95, undefined, C.who), 280);
@@ -179,9 +189,17 @@ export function FreeTalk1({
   const send = (v: string) => {
     sfx("send");
     setDraft("");
+    toNewest();
     // 영어가 아니거나 알아볼 수 없는 답: 가짜 교정 대신 짧은 안내 + 같은 질문을 다시 (다음으로 안 넘어가요)
     const bad = notEnglish(v);
+    if (bad && badDone[i]) {
+      // 두 번째로 영어가 아니면: 교정 없이 다음 질문으로
+      const nudged: Msg = { me: true, en: v, nudge: "다음 질문은 영어 문장으로 답해 봐요" };
+      advance([...log, nudged], v, true);
+      return;
+    }
     if (bad) {
+      setBadDone({ ...badDone, [i]: 1 });
       setLog((l) => [
         ...l,
         { me: true, en: v, nudge: bad === "ko" ? "영어 문장으로 답해 봐요" : "알아들을 수 있는 영어 문장으로 다시 말해 봐요" },
@@ -212,7 +230,8 @@ export function FreeTalk1({
       const said = nrm([...log.filter((m) => m.me).map((m) => m.en), v].join(" "));
       const next = C.checks.find(([, re]) => !re.test(said));
       const q = [...log].reverse().find((m) => !m.me)?.en ?? C.lines[i][0];
-      if (next) {
+      // 너무 짧은 답(4단어 미만)에는 예시를 붙이지 않아요 — 내 답과 상관없는 문장처럼 보여서 (2026-12-02)
+      if (next && words(v) >= 4) {
         const up = `${next[0]}.`;
         void aiBetter({ kind: "better", text: msg.better ?? F.text, question: q, keywords: [[next[0], "", up]], stepId: "free2" }).then((r) => {
           // 규칙 교정의 'For example,' 이음말은 표현 문장과 어색해서 'Honestly,' 로
@@ -221,10 +240,13 @@ export function FreeTalk1({
         });
       }
     }
-    const nextLog = [...log, msg];
+    advance([...log, msg], v, false);
+  };
+  /** 다음 줄로: 단답이면 꼬리 질문 한 번 → 다음 질문 → 마지막이면 표현 미션 확인 후 끝 */
+  const advance = (nextLog: Msg[], v: string, skipFollow: boolean) => {
     setLog(nextLog);
     // 단답이면 다음으로 안 넘어가고 꼬리 질문 (한 질문에 한 번)
-    if (words(v) < C.follow.min && !fuDone[i]) {
+    if (!skipFollow && words(v) < C.follow.min && !fuDone[i]) {
       setFuDone({ ...fuDone, [i]: 1 });
       push(C.follow.en);
       return;
@@ -273,7 +295,14 @@ export function FreeTalk1({
       ) : null}
       {/* 대화는 아래에서부터 쌓여요 (뒤집은 목록 — 새 말이 늘 보이게) */}
       <FlatList
+        ref={listRef}
         inverted
+        onContentSizeChange={() => {
+          if (shownTop.current || log.length !== 1) return;
+          shownTop.current = true;
+          // 뒤집은 목록의 '끝' = 화면 맨 위
+          requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: false }));
+        }}
         data={log.slice().reverse()}
         keyExtractor={(_m, k) => String(log.length - k)}
         style={st.flex}
@@ -365,7 +394,8 @@ export function FreeTalk1({
           <>
             {hint ? (
               <View style={st.exs}>
-                {C.chips.map((c) => (
+                {/* 평소 말(회색) → 더 좋은 표현(보라) · 누르면 표현이 쓰기 칸에 */}
+                {C.pairs.map(([plain, c]) => (
                   <Pressable
                     key={c}
                     onPress={() => {
@@ -374,16 +404,24 @@ export function FreeTalk1({
                       setHint(false);
                     }}
                     accessibilityRole="button"
+                    accessibilityLabel={`${plain} 대신 ${c}`}
                     style={st.ex}
                   >
+                    <PText style={st.exPlain} color={SUB}>
+                      {plain}
+                    </PText>
                     <PText style={st.exT} color={Colors.purple}>
-                      {c}
+                      {`→ ${c}`}
                     </PText>
                   </Pressable>
                 ))}
               </View>
             ) : null}
             <View style={st.hrow}>
+              {/* 얼마나 남았는지: 질문 3개 (DAILY TOPIC '답한 질문 n/3' 과 같은 줄 · 2026-12-02) */}
+              <PText style={st.cnt} color={SUB}>
+                {`답한 질문 ${Math.min(3, Math.ceil(i / 2))}/3`}
+              </PText>
               <BulbButton on={hint} label="표현 힌트" onPress={() => setHint((h) => !h)} />
             </View>
             <ModeTabs<"voice" | "write">
@@ -536,7 +574,9 @@ const st = StyleSheet.create({
     backgroundColor: "#F1ECFB",
   },
   exT: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
-  hrow: { flexDirection: "row", justifyContent: "flex-end" },
+  exPlain: { fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
+  hrow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  cnt: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18 },
   said: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, textAlign: "center", paddingHorizontal: 8 },
   ta: ANSWER_FIELD,
 });

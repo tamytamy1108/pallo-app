@@ -1,9 +1,13 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+
+import { MicButton, ModeTabs } from '@/components/lesson/lesson-ui';
+import { SpeechProblemLine } from '@/components/lesson/speech-problem';
+import { useDictation } from '@/components/lesson/voice';
+import { rememberMode, startMode } from '@/state/answer-mode';
 
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
-import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
@@ -13,19 +17,25 @@ import { BetterBox, TopPart, UpgradeCard } from '../parts';
 import { aiFix, phraseRe, upgradeOf, words } from '../text';
 import type { ExprsTask } from '../types';
 import { CardHead, EndMsg, EndNote, FootRow, GoBtn, Msg, Spk, SUB } from '../ui';
+import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
 import { Appear } from '@/components/ui/appear';
 
-import { VoiceField } from '../voice-field';
 import { WrongText } from '@/components/lesson/fix-text';
 
 /**
- * 표현마다 칸 하나 · 그 표현을 넣어 내 예문 만들기 (프로토타입 TKV.exprs · v503).
- * 칸에 표현이 들어가고 4단어 이상이면 노랗게 (두 줄일 필요는 없어요). need 개 이상이면 아래 버튼이 켜져요.
+ * 표현마다 카드 하나 · 그 표현을 넣어 내 예문 만들기 (프로토타입 TKV.exprs · v503).
+ * Lv.1 · 2 My Story 와 같은 짜임 (2026-12-02): 카드는 보기만(내 예문 베이지 칸) · 쓰기는 아래 고정 칸 하나 (말하기 · 쓰기 탭).
+ * 지금 쓰는 카드는 보라 테두리 · 카드를 누르면 아래 칸으로 (쓰기 = 키보드 · 말하기 = 바로 듣기).
+ * 표현이 들어가고 4단어 이상이면 카드가 노랗게. need 개 이상이면 아래 버튼이 켜져요.
  */
 export function ExprsBlock({ task: t }: { task: ExprsTask }) {
   const rt = useRunner();
   const [v, setV] = useState<Record<number, string>>({});
   const [open, setOpen] = useState<number | null>(null);
+  // 지금 쓰는 표현 · 말하기/쓰기 (앱을 켜 둔 동안 고른 탭 유지)
+  const [cur, setCur] = useState(0);
+  const [modePick, setMode] = useState<'voice' | 'write'>(() => startMode(rt.noSpeak));
+  const input = useRef<TextInputInstance | null>(null);
   // 다 쓰면 검수 화면: 칸마다 교정 · 더 좋은 문장 · 지문 예문
   const [review, setReview] = useState(false);
   const ok = (i: number) => phraseRe(t.items[i][0]).test(v[i] ?? '') && words(v[i] ?? '') >= 4;
@@ -36,7 +46,32 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
     setV(next);
     if (!was && phraseRe(t.items[i][0]).test(text) && words(text) >= 4) sfx('pick');
   };
+  const firstEmpty = (from: Record<number, string>, after: number) => {
+    const order = t.items.map((_, i) => (after + 1 + i) % t.items.length);
+    return order.find((i) => !phraseRe(t.items[i][0]).test(from[i] ?? '') || words(from[i] ?? '') < 4);
+  };
+  const mic = useDictation((said) => {
+    const x = said.trim();
+    if (!x) return;
+    const i = cur;
+    const next = { ...v, [i]: x };
+    type(i, x);
+    const nx = firstEmpty(next, i);
+    if (nx != null && nx !== i) setCur(nx);
+  });
+  const mode = modePick === 'voice' && (mic.problem === 'denied' || mic.problem === 'unavailable') ? 'write' : modePick;
+  const pickCard = (i: number) => {
+    setCur(i);
+    if (mode === 'write') {
+      setTimeout(() => input.current?.focus(), 30);
+      return;
+    }
+    if (!mic.available) return;
+    if (mic.listening) return mic.stop();
+    mic.toggle([t.items[i][0]]);
+  };
   const done = () => {
+    mic.stop();
     rt.mark(true);
     rt.log({ k: t.kick, v: Object.values(v).join(' '), ok: true });
     sfx('correct');
@@ -65,9 +100,7 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
                   </View>
                   {/* 내 답: 모든 레벨 같은 베이지 칸 */}
                   <View style={styles.mineBox}>
-                    <CardHead label="내 답">
-                      <Spk text={r.mine} soundOff={rt.soundOff} label="내 답 듣기" />
-                    </CardHead>
+                    <CardHead mine />
                     {/* 틀린 낱말 분홍 밑줄 (아래 바른 문장 초록과 짝) */}
                     <WrongText text={r.mine} fixed={aiFix(r.mine, []).changed ? aiFix(r.mine, []).text : undefined} light style={styles.mine} />
                   </View>
@@ -92,41 +125,85 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
       </>
     );
   }
+  const [w0] = t.items[cur];
   return (
     <>
       <Body>
         <TopPart soundOff={rt.soundOff} />
         <View style={styles.grid}>
-          {t.items.map(([w, m, ex], i) => (
-            <View key={w} style={StyleSheet.flatten([styles.box, ok(i) && styles.boxOn])}>
-              <View style={styles.head}>
-                <PText style={styles.w}>{w}</PText>
-                <PText style={styles.m} color={SUB}>
-                  {m}
-                </PText>
-              </View>
-              {/* 쓰거나 마이크로 말해서 적어요 */}
-              <VoiceField value={v[i] ?? ''} onChangeText={(x) => type(i, x)} placeholder={`${w} 를 넣어 한 문장`} style={styles.input} label={`${w} 예문`} hints={[w]} />
-              {ex ? (
-                <Pressable onPress={() => setOpen(open === i ? null : i)} accessibilityRole="button" accessibilityState={{ expanded: open === i }} hitSlop={6}>
-                  <PText style={styles.exBtn} color={Colors.purple}>
-                    지문 예문
+          {t.items.map(([w, m, ex], i) => {
+            const mine = (v[i] ?? '').trim();
+            const now = i === cur;
+            return (
+              <Pressable key={w} onPress={() => pickCard(i)} accessible={false} style={StyleSheet.flatten([styles.box, ok(i) && styles.boxOn, now && styles.boxNow])}>
+                <View style={styles.head}>
+                  <PText style={styles.w}>{w}</PText>
+                  <PText style={styles.m} color={SUB}>
+                    {m}
                   </PText>
-                </Pressable>
-              ) : null}
-              {ex && open === i ? (
-                <PText style={styles.ex} color={SUB}>
-                  {ex}
-                </PText>
-              ) : null}
-            </View>
-          ))}
+                </View>
+                {/* 내 예문: 카드에서는 보기만 · 쓰기는 아래 칸 */}
+                <View style={StyleSheet.flatten([styles.ans, now && styles.ansNow])}>
+                  <PText style={styles.ansText} color={mine ? Colors.ink : '#A39C8E'}>
+                    {mine || (now ? '아래 칸에 예문을 써요' : '예문')}
+                  </PText>
+                </View>
+                {ex ? (
+                  <Pressable onPress={() => setOpen(open === i ? null : i)} accessibilityRole="button" accessibilityState={{ expanded: open === i }} hitSlop={6}>
+                    <PText style={styles.exBtn} color={Colors.purple}>
+                      지문 예문
+                    </PText>
+                  </Pressable>
+                ) : null}
+                {ex && open === i ? (
+                  <PText style={styles.ex} color={SUB}>
+                    {ex}
+                  </PText>
+                ) : null}
+              </Pressable>
+            );
+          })}
         </View>
       </Body>
       <Foot>
-        <FootRow>
-          <GoBtn label={n >= t.need ? `예문 ${n}개 완성` : `예문 ${n}/${t.need}`} disabled={n < t.need} onPress={done} />
-        </FootRow>
+        <ModeTabs
+          tabs={[
+            ['voice', '말하기'],
+            ['write', '쓰기'],
+          ]}
+          value={mode}
+          onChange={(m) => {
+            mic.stop();
+            setMode(m);
+            rememberMode(m);
+            if (m === 'write') setTimeout(() => input.current?.focus(), 60);
+          }}
+        />
+        {mode === 'voice' && mic.problem ? <SpeechProblemLine problem={mic.problem} style={styles.problem} color={SUB} /> : null}
+        {/* 아래 고정 칸 하나: 어느 표현인지는 안내 문구로 (지금 카드는 보라 테두리) */}
+        <TextInput
+          ref={input}
+          value={mode === 'voice' && mic.listening ? mic.text : (v[cur] ?? '')}
+          editable={mode === 'write'}
+          onChangeText={(x) => type(cur, x)}
+          onSubmitEditing={() => {
+            const nx = firstEmpty(v, cur);
+            if (nx != null && nx !== cur) setCur(nx);
+          }}
+          placeholder={mode === 'voice' ? (mic.listening ? '듣고 있어요…' : `${w0} · 마이크를 누르고 말해요`) : `${w0} 를 넣어 한 문장`}
+          placeholderTextColor="#A39C8E"
+          returnKeyType="next"
+          blurOnSubmit={false}
+          style={styles.input}
+          accessibilityLabel={`${w0} 예문`}
+        />
+        {mode === 'voice' && n < t.need ? (
+          <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available} onPress={() => mic.toggle([w0])} />
+        ) : (
+          <FootRow>
+            <GoBtn label={n >= t.need ? `예문 ${n}개 완성` : `예문 ${n}/${t.need}`} disabled={n < t.need} onPress={done} />
+          </FootRow>
+        )}
       </Foot>
     </>
   );
@@ -151,11 +228,17 @@ const styles = StyleSheet.create({
   grid: { gap: 12 },
   box: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, paddingVertical: 12, paddingHorizontal: 14, gap: 8, boxShadow: `3px 3px 0 ${Colors.ink}` },
   boxOn: { backgroundColor: '#FFF6BF' },
+  // 지금 쓰는 카드: 보라 테두리 (My Story 와 같아요)
+  boxNow: { borderColor: Colors.purple, boxShadow: '3px 3px 0 #493087' },
+  ans: { minHeight: 44, justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1' },
+  ansNow: { borderColor: Colors.purple, borderStyle: 'dashed' },
+  ansText: { fontFamily: Font.body700, fontSize: 15, lineHeight: 21 },
+  problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
   head: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   w: { fontSize: 16, lineHeight: 22, fontFamily: Font.body900 },
   m: { fontSize: 12.5, lineHeight: 18, fontFamily: Font.body700 },
   // 쓰기 칸: 모든 레벨 같은 모양 (흰 바탕 · 얇은 베이지 테두리)
-  input: ANSWER_FIELD,
+  input: { ...ANSWER_FIELD, minHeight: 52 },
   exBtn: { fontSize: 12, lineHeight: 17, fontFamily: Font.body800 },
   ex: { fontSize: 13, lineHeight: 19, fontFamily: Font.body600 },
   rv: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, padding: 14, gap: 8, boxShadow: `3px 3px 0 ${Colors.ink}`, marginBottom: 4 },

@@ -1,3 +1,4 @@
+import { FeedbackChip } from '@/components/lesson/fix-text';
 import { Image } from 'expo-image';
 import { CHAT_FACE, PalloFace } from '@/components/lesson/chat-face';
 import { useEffect, type ReactNode } from 'react';
@@ -122,9 +123,11 @@ export function AskBubble({ ask, soundOff }: { ask: Ask; soundOff: boolean }) {
 }
 
 /** 카드 머리 .tk-cardh (왼쪽 회색 이름 · 오른쪽 도구). 이름이 없으면 도구만 오른쪽에 */
-export const CardHead = ({ label, children }: { label?: string; children?: ReactNode }) => (
-  <View style={[s.cardh, !label && s.cardhEnd]}>
-    {label ? (
+export const CardHead = ({ label, mine, children }: { label?: string; /** 내 답변 알약 (글은 덧붙이는 말 · 예: '12초') */ mine?: string | true; children?: ReactNode }) => (
+  <View style={[s.cardh, !label && !mine && s.cardhEnd]}>
+    {mine ? (
+      <FeedbackChip kind="mine" label={mine === true ? undefined : `내 답변 · ${mine}`} />
+    ) : label ? (
       <PText style={s.cardhT} color={SUB}>
         {label}
       </PText>
