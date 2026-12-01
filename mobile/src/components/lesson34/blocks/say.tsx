@@ -66,21 +66,17 @@ const asFollow = (t: SayTask): SayTask =>
       }
     : t;
 
-/** 답하기 전에 넣어 볼 표현 (표현 · 뜻 한 줄씩) */
-function UseExprs({ items, onPick }: { items: [string, string][]; onPick?: (w: string) => void }) {
+/** 답하기 전에 넣어 볼 표현 (표현 · 뜻 한 줄씩) — 쓰기 탭: 누르면 입력 · 말하기 탭: 누르면 표현을 읽어 줘요. 안내 문구는 없어요 (2026-12-01) */
+function UseExprs({ items, onPick, soundOff }: { items: [string, string][]; onPick?: (w: string) => void; soundOff: boolean }) {
   return (
     <View style={styles.use}>
-      <PText style={styles.useK} color={SUB}>
-        {onPick ? '이 표현을 넣어 써 봐요 · 누르면 입력돼요' : '이 표현을 넣어 말해 봐요'}
-      </PText>
       {items.map(([w, m]) => (
         <Pressable
           key={w}
-          disabled={!onPick}
-          sound="pick"
-          onPress={() => onPick?.(w)}
-          accessibilityRole={onPick ? 'button' : undefined}
-          accessibilityLabel={onPick ? `${w} 넣기` : `${w}, ${m}`}
+          sound={onPick ? 'pick' : undefined}
+          onPress={() => (onPick ? onPick(w) : sayEn(w, soundOff))}
+          accessibilityRole="button"
+          accessibilityLabel={onPick ? `${w} 넣기` : `${w} 듣기, ${m}`}
           style={({ pressed }) => StyleSheet.flatten([styles.useRow, pressed && styles.useRowOn])}>
           <PText style={styles.useW} color={Colors.purple}>
             {w}
@@ -331,7 +327,7 @@ function SayInner({ task }: { task: SayTask }) {
   const top = <TopPart head={t.head} ask={t.roulette && st.topic ? { en: st.topic.en, ko: st.topic.ko } : t.ask} card={t.card} soundOff={soundOff} />;
   // 쓰기일 땐 표현을 누르면 쓰기 칸 끝에 넣어 줘요
   const addExpr = (w: string) => setSt((s) => ({ ...s, draft: s.draft.trim() ? `${s.draft.replace(/\s+$/, '')} ${w}` : w }));
-  const use = t.use?.length ? <UseExprs items={t.use} onPick={!voice ? addExpr : undefined} /> : null;
+  const use = t.use?.length ? <UseExprs items={t.use} onPick={!voice ? addExpr : undefined} soundOff={soundOff} /> : null;
   const modes = t.noWrite ? null : (
     <ModeTabs<Mode>
       list={[
@@ -680,7 +676,6 @@ const styles = StyleSheet.create({
   ta: ANSWER_FIELD,
   spin: { minHeight: 110, padding: 16, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.yellow, boxShadow: `4px 4px 0px ${Colors.ink}`, alignItems: 'center', justifyContent: 'center' },
   use: { gap: 6 },
-  useK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   // 넣어 볼 표현: 모든 레벨 표현 칩과 같은 연보라 (AI 대화 키워드 칩 · 오늘의 패턴)
   useRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, paddingVertical: 7, paddingHorizontal: 12, borderWidth: 1.5, borderColor: Colors.purple, borderRadius: 14, backgroundColor: '#F1ECFB' },
   useRowOn: { backgroundColor: '#E5DDF6' },

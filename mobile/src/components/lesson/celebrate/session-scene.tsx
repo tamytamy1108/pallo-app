@@ -37,7 +37,7 @@ export const sessionLookOf = (kind: SessionKind, p: number) =>
   kind === 'sky' && p >= SKY_NIGHT_AT
     ? { bg: '#1E1B4C', text: Colors.yellow, sub: Colors.white, dark: true }
     : kind === 'coaster' && p >= 0.72
-      ? { bg: '#121845', text: Colors.yellow, sub: Colors.white, dark: true }
+      ? { bg: '#2E3A8C', text: Colors.yellow, sub: Colors.white, dark: true }
       : SESSION_LOOK[kind];
 
 /**

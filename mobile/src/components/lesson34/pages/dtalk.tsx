@@ -538,7 +538,10 @@ export function DailyTalk({
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           !done && log.length && !log[log.length - 1].me ? (
-            <Waiting />
+            // 내 차례 '…' 말풍선: 위 말풍선과 말풍선 사이 간격(10)만큼 띄워요 (FREE TALK 1:1 과 같게)
+            <View style={st.waitGap}>
+              <Waiting />
+            </View>
           ) : all && !extra ? (
             <View style={st.more}>
               <PText style={st.moreK} color={SUB}>
@@ -767,6 +770,7 @@ const st = StyleSheet.create({
   // 뒤집은 목록: flex-end 가 화면 위쪽 — 말이 적을 때도 맨 위에서부터 쌓여요
   chatBody: { flexGrow: 1, justifyContent: "flex-end", paddingHorizontal: 20, paddingTop: 20, paddingBottom: 10 },
   gap: { height: 10 },
+  waitGap: { paddingTop: 10 },
   qc: { paddingVertical: 14, paddingHorizontal: 16, gap: 6, borderRadius: 22 },
   hd: { flexDirection: "row", alignItems: "center", gap: 8 },
   qPill: { borderRadius: 999, backgroundColor: Colors.purple, paddingHorizontal: 9, paddingVertical: 3 },

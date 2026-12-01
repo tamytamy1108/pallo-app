@@ -15,7 +15,8 @@ const COASTER_SKY = [
   ['#9CC4F2', '#CFE2F8', '#FFF1DC'],
   ['#3F86E2', '#8CBDF0', '#DCEBFB'],
   ['#E9876E', '#F4B183', '#FFDDB0'],
-  ['#121845', '#2A3482', '#6656AE'],
+  // 밤: 너무 어둡다고 해서(2026-12-01) 남색 → 밝은 보랏빛 저녁 하늘로
+  ['#2E3A8C', '#5866BC', '#9A88D2'],
 ];
 /** 이 하늘 시간부터 밤 (해 대신 달 · 별 · 언덕이 어두워져요) */
 const NIGHT_FROM = 0.62;
@@ -62,20 +63,16 @@ const FLAGS = ['#FFE200', '#F28CB1', '#8FA6DC', '#5CBF8A'];
 const CONFETTI = ['#FFE200', '#F28CB1', '#7FA7E8', '#5CBF8A', '#493087', '#FF7A59'];
 /** 한 바퀴 5초 중 앞 88% 동안 달리고, 나머지는 화면 밖에서 쉬어요 */
 const RIDE = 0.88;
-/** 기차 칸 (앞에서부터): 팔로로 · 친구들이 과마다 한 칸씩 더 타요 */
-const CARS: { hero: HeroKey; body: string }[] = [
-  { hero: 'green', body: '#F28CB1' },
-  { hero: 'pink', body: '#8FA6DC' },
-  { hero: 'coral', body: '#5CBF8A' },
-  { hero: 'lashBody', body: '#FFB36B' },
-];
-/** 기차 칸 수: 첫 과 1칸 → 마지막 과 4칸 */
-export const trainCarsOf = (p: number) => 1 + Math.round(p * (CARS.length - 1));
+/** 차 한 칸: 팔로로 혼자 타요 (사용자 결정 2026-12-01 — 친구 칸이 늘어나던 기차는 뺐어요) */
+const CARS: { hero: HeroKey; body: string }[] = [{ hero: 'green', body: '#F28CB1' }];
+/** 출발 전 뒤로 살짝 물러났다가(추진력) 앞으로 — 물러나는 거리(시안 px) · 그 시간(구간 시계의 앞쪽 비율) */
+const WINDUP_PX = 16;
+const WINDUP = 0.22;
 
 /**
  * 롤러코스터 (Lv.3 회차 완료): 맑은 하늘 · 초록 언덕 · 삼각 깃발 줄.
  * 팔로로를 태운 차가 언덕을 넘고(꼭대기에선 느리게 · 내리막은 빠르게) 고리를 한 바퀴 돌아 계속 달려요. 처음에 색종이 팡.
- * 진도: 과마다 친구가 탄 칸이 하나씩 늘어 기차가 길어져요. 색종이는 큰 장면에서만 · 마지막 과는 불꽃도.
+ * 팔로로 혼자 한 칸에 타요. 구간 완료는 출발 전에 뒤로 살짝 물러났다가 올라가요. 색종이는 큰 장면에서만 · 마지막 과는 불꽃도.
  */
 export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) {
   const { w, h } = box;
@@ -95,7 +92,7 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
     return buildTrack(zoned ? ZONE_TRACK_D : TRACK_D, map, 220, (_x, y) => Math.sqrt(46 * F.k + (y - top)));
   }, [F, X, Y, zoned]);
   // 기차: 칸마다 앞 칸에서 한 칸 길이만큼 뒤 (길 따라 잰 거리로) · 마지막 칸까지 화면 밖으로 나가게 조금 더 달려요
-  const cars = trainCarsOf(prog.p);
+  const cars = CARS.length;
   const gap = 66 * CAR_SCALE * F.k * 1.06;
   const train = useMemo(() => {
     const dist = [0];
@@ -194,7 +191,7 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
       {zone == null ? null : <Station t={flutter} w={w} h={h} groundY={groundY} k={F.k} X={X} Y={Y} go={zone > 0} />}
       <Rails track={track} w={w} h={h} groundY={groundY} k={F.k} X={X} posts={zoned ? ZONE_POSTS : POSTS} chain={zoned} />
       {/* 밤: 언덕 · 레일을 어둡게 (기차 · 불꽃은 밝게 그대로) */}
-      {night > 0 ? <View style={[StyleSheet.absoluteFill, { backgroundColor: '#141A48', opacity: 0.38 * night }]} /> : null}
+      {night > 0 ? <View style={[StyleSheet.absoluteFill, { backgroundColor: '#141A48', opacity: 0.12 * night }]} /> : null}
       {party
         ? (zoned ? ZONE_FIREWORKS : FIREWORKS).map((f) => <Firework key={f.x} t={show} phase={f.ph} x={X(f.x)} y={Y(f.y)} size={S(f.s)} rise={S(100)} color={f.c} />)
         : null}
@@ -790,9 +787,14 @@ function Car({ t, j, gap, train, track, k, hero, body, prog, stop, dash }: { t: 
   const to = stop?.to ?? -1;
   // 꼭대기에서 출발: 끝까지(화면 밖) 점점 빨라지며 (가속)
   const endD = dist[dist.length - 1] + back + 40 * k;
+  // 출발 전 뒤로 살짝 (길 처음보다 더 뒤로는 안 가요)
+  const windup = Math.min(WINDUP_PX * k, from);
   const stopAt = (tv: number, dv: number) => {
     'worklet';
-    return from + (to - from) * (1 - (1 - tv) ** 3) + (endD - to) * dv * dv - back;
+    // 앞으로 가는 건 조금 늦게 시작 · 그 사이 뒤로 물러났다 돌아와요 (사인 반 바퀴)
+    const u = Math.max(0, (tv - WINDUP * 0.45) / (1 - WINDUP * 0.45));
+    const wind = tv < WINDUP ? Math.sin((Math.PI * tv) / WINDUP) * windup : 0;
+    return from + (to - from) * (1 - (1 - u) ** 3) - wind + (endD - to) * dv * dv - back;
   };
   const a = useAnimatedStyle(() => {
     const p = to < 0 ? carParam(t.get(), dist, endSpeed, extra, back) : paramAt(dist, stopAt(t.get(), dash ? dash.get() : 0));

@@ -6,7 +6,7 @@ import Svg, { Defs, Ellipse, Line, Path, Pattern, Polygon, Rect } from 'react-na
 import { PText, tightLines } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { cardColor, cardDark, type CardDesign } from '@/data/poster-colors';
-import { glyphWidth, runFont, SCRIPT_RUNS } from '@/lib/script-fonts';
+import { posterLineWidth, runFont, SCRIPT_RUNS } from '@/lib/script-fonts';
 
 /*
  * 대표 카드 그림 (디자인 10가지 · 고른 색 · 적은 문구). 시안: 카드 고르기 보드에서 고른 A B D E F G H ① ② ⑤.
@@ -72,10 +72,10 @@ function Words({ design, look, words, W, k, down }: { design: CardDesign; look: 
   const t = words.join('\n');
   const anton = !['circle', 'stripe', 'char'].includes(design);
   const font = anton ? Font.poster : Font.display;
-  // 가장 긴 줄이 자리 폭에 들어가게 (Anton 대문자 ≈ 0.5em · Unbounded ≈ 0.95em · 한글 · 일본어 · 중국어 ≈ 1em)
+  // 가장 긴 줄이 자리 폭에 들어가게 — 글자마다 잰 폭으로 (W · M 같은 넓은 글자도 안 잘리게 · 4% 여유)
   const fit = (size: number, room: number) => {
-    const longest = Math.max(1, ...words.map((x) => [...x].reduce((n, ch) => n + glyphWidth(ch, anton ? 0.52 : 0.95), 0)));
-    return Math.max(7, Math.min(size, room / longest));
+    const longest = Math.max(1, ...words.map((x) => posterLineWidth(x, anton ? 'anton' : 'unbounded')));
+    return Math.min(size, (room * 0.96) / longest);
   };
   // 영문 · 숫자는 디자인 글꼴, 한글 · 일본어 · 중국어는 홈 닉네임 글꼴 (lib/script-fonts)
   const runs = t.split(SCRIPT_RUNS).map((part, i) => (part ? <Text key={i} style={{ fontFamily: runFont(part, font) }}>{part}</Text> : null));

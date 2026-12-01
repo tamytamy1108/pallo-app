@@ -4,7 +4,6 @@ import { aiBetter, type AiBetterResult } from '@/api/ai';
 import { BetterBox } from '../parts';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
-import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { ANSWER_FIELD, BODY_TOP } from '@/components/lesson/lesson-ui';
 import { PText } from '@/components/ui/text';
@@ -21,6 +20,7 @@ import { answers, setAfter, setAns, useAnswers } from '../store';
 import { sentences, words } from '../text';
 import { CmpBox, FootRow, GoBtn, Spk, SUB } from '../ui';
 import { Passage } from '../passage';
+import { VoiceField } from '../voice-field';
 import { Intro, PCard, PFoot, Stats } from './common';
 import type { PageApi } from './study-shell';
 
@@ -112,7 +112,6 @@ export function BeforeAfter({ ctx, D, api }: P) {
     const has = qs.map((_, i) => i).filter((i) => before[i]);
     return has.length ? has : [0, 1];
   });
-  const none = !qs.some((_, i) => before[i]);
   const [after, setAfterLocal] = useState<string[]>(() => {
     const a = answers().after[meKey];
     return Array.isArray(a) ? a : [];
@@ -167,7 +166,6 @@ export function BeforeAfter({ ctx, D, api }: P) {
   return (
     <>
       <ScrollView ref={baScroll} style={st.flex} contentContainerStyle={st.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {none ? <Intro text="예습 답변이 없어요. 지금 답해도 돼요." /> : null}
         {idx.map((i) => (
           <PCard key={i} style={st.baQ}>
             <View style={st.baH}>
@@ -186,7 +184,7 @@ export function BeforeAfter({ ctx, D, api }: P) {
                 </PText>
               </View>
             ) : (
-              <GrowInput value={after[i] ?? ''} onChangeText={(v) => write(i, v)} multiline placeholder="지금 다시 답해 보세요" placeholderTextColor="#B9B2A3" style={st.ta} accessibilityLabel={`Q${i + 1} 다시 답하기`} />
+              <VoiceField value={after[i] ?? ''} onChangeText={(v) => write(i, v)} placeholder="지금 다시 답해 보세요" style={st.ta} label={`Q${i + 1} 다시 답하기`} />
             )}
           </PCard>
         ))}

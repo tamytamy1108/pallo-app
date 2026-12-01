@@ -43,6 +43,10 @@ export const ZonePre: Story = {
 export const ZoneMain: Story = {
   args: { result: { correct: 0, total: 0, points: 10, goalDone: 2, goalTotal: 2, tier: 'zone', zone: 'main', title: '본학습 완료!', sub: '다음은 복습 · 스피킹 퀴즈', nextPoints: 10, where: lv3Where('dddd', 'ddn', '___', '본학습 3/3', 'TOPIC 이야기하기') } },
 };
+/** 본학습 완료 · Lv.3 롤러코스터 — 팔로로 혼자 한 칸 · 출발 전 뒤로 살짝 물러났다가 올라가요 */
+export const ZoneMainCoaster: Story = {
+  args: { result: { correct: 0, total: 0, points: 10, goalDone: 2, goalTotal: 2, lv: 3, tier: 'zone', zone: 'main', title: '본학습 완료!', sub: '다음은 복습 · 스피킹 퀴즈', nextPoints: 10, where: lv3Where('dddd', 'ddn', '___', '본학습 3/3', 'TOPIC 이야기하기') } },
+};
 /** ② 복습 완료 — 하늘 무대 */
 export const ZonePost: Story = {
   args: { result: { correct: 7, total: 8, points: 10, goalDone: 2, goalTotal: 2, tier: 'zone', zone: 'post', title: '복습 완료!', where: lv3Where('dddd', 'ddd', 'd_n', '복습 3/3', 'Before / After') } },
