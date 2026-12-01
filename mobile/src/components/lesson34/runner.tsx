@@ -159,7 +159,8 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
       <LessonTop index={i} total={tasks.length} soundOff={soundOff} onToggleSound={toggleSound} onClose={() => setAskQuit(true)} />
       <RunnerCtx.Provider value={rt}>
         <View style={styles.flex}>
-          <Block key={`${i}:${nonce}:${noSpeak ? 1 : 0}${soundOff ? 1 : 0}`} task={t} />
+          {/* 소리 켜고 끄기로는 다시 그리지 않아요 (쓰던 예문 · 빈칸 칩 · 타이머가 처음으로 돌아가던 문제 · 2026-12-02) — 말하기가 어려워요는 문제 모양이 바뀌어서 다시 그려요 */}
+          <Block key={`${i}:${nonce}:${noSpeak ? 1 : 0}`} task={t} />
         </View>
       </RunnerCtx.Provider>
       <Peek n={peek?.n ?? 0} line={peek?.line ?? null} bottom={PEEK_BOTTOM} />

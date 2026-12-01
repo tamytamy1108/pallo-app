@@ -479,8 +479,9 @@ export function DailyTalk({
     sfx("send");
     // 정말 짧은 답(6단어 미만 · because · I don't know)만 한 번 더 말해 달라고 해요 — 성의 있는 한두 문장은 바로 넘어가요 (2026-12-02)
     const shortA = words(v) < 6;
+    // 질문에서 벗어났다고 보는 건 꽤 길게 말했는데 질문 낱말 · 키워드가 하나도 없을 때만 (맞는 답을 '질문으로 돌아가요'로 막던 일이 잦아서 · 2026-12-02)
     const offT =
-      !q.tw.test(v) && !Object.keys(msg.kw ?? {}).length && words(v) >= 5;
+      !q.tw.test(v) && !Object.keys(msg.kw ?? {}).length && words(v) >= 10;
     const kwHit = Object.keys(msg.kw ?? {})[0];
     const R = kwHit ? `Nice use of “${kwHit}”!` : L3_REACT[(log.length + 1 + qi) % L3_REACT.length];
     if (offT && !steer[qi]) {

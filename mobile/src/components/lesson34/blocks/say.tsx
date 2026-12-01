@@ -28,7 +28,7 @@ import { PickBlock } from './pick';
 type Mode = 'voice' | 'write';
 type Ph = 'spin' | 'ready' | 'prep' | 'go' | 'rec' | 'res';
 /** short = 필수 문장 수에 모자란 문장 수 (0 이면 채웠어요) — 모자라면 다음으로 못 넘어가요 */
-type Res = { v: string; sec: number | null; checks: { l: string; on: boolean }[]; nOn: number; ok: boolean; split: Split | null; missing: string[]; late: boolean; short: number; extra?: SayExtra };
+type Res = { v: string; sec: number | null; checks: { l: string; on: boolean }[]; nOn: number; ok: boolean; split: Split | null; missing: string[]; late: boolean; short: number; /** 영어가 아닌 답 (한국어 · 알아볼 수 없는 말) */ notEn?: boolean; /** 최소 단어 수까지 모자란 단어 수 */ few?: number; extra?: SayExtra };
 type St = { mode: Mode; ph: Ph; topic?: { en: string; ko: string; model?: string }; append?: { base: string; missing: string[] }; tries: number; draft: string; late: boolean; goT: boolean; res?: Res; follow: boolean };
 
 /** 프리토킹 레벨은 MIN_SENT 문장 이상 · 필수 (짧은 · 정답형 · 30초 미만은 빼고) — 프로토타입 needSent */
@@ -148,7 +148,10 @@ function SayInner({ task }: { task: SayTask }) {
     // 문장 수는 칸 나누기(답 · 이유 · …)와 상관없이 꼭 채워야 해요 (예전엔 칸이 4개면 문장 수를 안 봤어요)
     const short = ns && sn < ns ? ns - sn : 0;
     if (short) missing.push(`문장 ${short}개를 더 말해요 · 지금 ${sn}문장`);
-    const ok = nOn >= need && words(v) >= (t.minWords ?? 0) && !missing.length;
+    // 숨은 기준이 없게: 영어가 아니면 · 최소 단어 수가 모자라면 띠에 그대로 알려요 (예전엔 '기준을 다 채우지 못했어요'만 · 2026-12-02)
+    const notEn = !!notEnglish(v);
+    const few = t.minWords && words(v) < t.minWords ? t.minWords - words(v) : 0;
+    const ok = nOn >= need && !few && !notEn && !missing.length;
     rt.mark(ok);
     if (t.combo) rt.setCombo(ok && !cur.late ? rt.combo + 1 : 0);
     rt.log({ k: t.kick, v, ok, late: cur.late, deb: t.deb });
@@ -160,7 +163,7 @@ function SayInner({ task }: { task: SayTask }) {
     }
     sfx(ok ? 'correct' : 'tap');
     haptic(ok ? 'success' : 'tap');
-    setSt((s) => ({ ...s, ph: 'res', append: undefined, tries: s.tries + 1, res: { v, sec, checks, nOn, ok, split, missing, late: s.late, short, extra: out?.extra } }));
+    setSt((s) => ({ ...s, ph: 'res', append: undefined, tries: s.tries + 1, res: { v, sec, checks, nOn, ok, split, missing, late: s.late, short, notEn, few, extra: out?.extra } }));
   };
 
   const speech = useSpeech({
@@ -551,7 +554,8 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
   const TRIES = 3;
   const left = Math.max(0, TRIES - st.tries);
   const spent = !res.ok && left === 0;
-  const re = miss.length > 0 && !spent;
+  // 영어가 아니거나 단어가 모자라도 칸이 빠진 것처럼 다시 답하게 해요 (기회 3번 안에서)
+  const re = (miss.length > 0 || !!res.notEn || !!res.few) && !spent;
   // 띠는 짧게: 콤보 문제일 때만 콤보를 붙여요
   const tail = t.combo && rt.combo ? ` · 콤보 x${rt.combo}` : '';
   let bold: string | undefined;
@@ -560,7 +564,13 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
     bold = `${sIn || t.startIn}초를 넘겼어요`;
     rest = ` · ${t.combo ? '콤보가 끊겼어요' : '다음엔 더 빨리'}${tail}`;
   } else if (res.ok) rest = (t.okMsg || '좋아요! 기준을 다 채웠어요') + tail;
-  else if (res.short) {
+  else if (res.notEn) {
+    bold = `영어로 다시 ${st.mode === 'voice' ? '말해' : '써'} 봐요`;
+    rest = tail;
+  } else if (res.few) {
+    bold = `${res.few}단어 더 ${st.mode === 'voice' ? '말해' : '써'} 봐요`;
+    rest = ` · ${t.minWords}단어 이상${tail}`;
+  } else if (res.short) {
     // 필수 문장 수가 먼저: 이걸 채워야 넘어가요
     // 띠는 한 줄로 짧게 (사용자 요청 2026-12-01): 'n문장 더 써 봐요 · 기회 n번'
     bold = `${res.short}문장 더 ${st.mode === 'voice' ? '말해' : '써'} 봐요`;
@@ -669,12 +679,13 @@ const styles = StyleSheet.create({
   said: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, textAlign: 'center', paddingHorizontal: 8 },
   ta: ANSWER_FIELD,
   spin: { minHeight: 110, padding: 16, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.yellow, boxShadow: `4px 4px 0px ${Colors.ink}`, alignItems: 'center', justifyContent: 'center' },
-  use: { gap: 6 },
+  // 넣어 볼 표현: 팔로로 대화의 키워드 알약과 같은 둥근 알약 · 글 길이만큼 (화면 폭 꽉 찬 줄이면 고르기 보기처럼 보여서 · 2026-12-02)
+  use: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   // 넣어 볼 표현: 모든 레벨 표현 칩과 같은 연보라 (AI 대화 키워드 칩 · 오늘의 패턴)
-  useRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, paddingVertical: 7, paddingHorizontal: 12, borderWidth: 1.5, borderColor: Colors.purple, borderRadius: 14, backgroundColor: '#F1ECFB' },
+  useRow: { flexDirection: 'row', alignItems: 'baseline', columnGap: 6, paddingVertical: 5, paddingHorizontal: 12, borderWidth: 1.5, borderColor: Colors.purple, borderRadius: 999, backgroundColor: '#F1ECFB' },
   useRowOn: { backgroundColor: '#E5DDF6' },
-  useW: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
-  useM: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
+  useW: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19 },
+  useM: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
   spinT: { fontFamily: Font.body900, fontSize: 19, lineHeight: 26.6, textAlign: 'center' },
 });
 
