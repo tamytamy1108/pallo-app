@@ -23,17 +23,17 @@
 | 동아리 | 29 | 9 | 7 | 45 |
 | 여행 · 해외살이 | 0 | 0 | 14 | 14 |
 | 신고 · 차단 | 2 | 0 | 2 | 4 |
-| 챌린지 | 19 | 2 | 6 | 27 |
+| 챌린지 | 18 | 3 | 6 | 27 |
 | 이벤트 | 12 | 3 | 10 | 25 |
 | 마이 | 10 | 1 | 7 | 18 |
 | 프로필 · 팔로우 | 6 | 1 | 1 | 8 |
 | 랭킹 · 배지 | 2 | 1 | 2 | 5 |
-| 캐릭터 · 상점 | 3 | 0 | 3 | 6 |
+| 캐릭터 · 상점 | 3 | 0 | 2 | 5 |
 | 수강 · 결제 | 15 | 7 | 5 | 27 |
 | 프로 노트 | 24 | 0 | 7 | 31 |
 | 설정 · 지원 | 8 | 1 | 5 | 14 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **216** | **38** | **135** | **389** |
+| **합계** | **215** | **39** | **134** | **388** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -232,7 +232,7 @@ PATCH /me (닉네임 · 소개) 는 v2 에 생겼어요 (2026-12-01 · my patchM
 |---|---|---|---|
 | 몸 색 7가지 중 하나 → 마이 캐릭터 기본 몸 색 | POST /onboarding palloloCode (가입 끝에 · 목록은 GET /asset-catalog) | existing | state/onboarding.ts color · state/avatar.ts setAvatarBody |
 
-몸 그림 7장은 앱 번들 (서버 없음). PUT /me/avatar(my saveMyAvatar) 는 쓰지 않아요 — 가입 때 고른 색은 무료로 가진 목록에 더해야 해서 completeOnboarding 이 같이 해요.
+몸 그림 7장은 앱 번들 (서버 없음). POST /me/avatar(my saveMyAvatar) 는 쓰지 않아요 — 가입 때 고른 색은 무료로 가진 목록에 더해야 해서 completeOnboarding 이 같이 해요.
 
 ### 지점 회원이에요? — `app/onboarding/member.tsx`
 서버 호출 없음. 고른 길(member · trial · app)은 POST /onboarding path(MEMBER · TRIAL · APP) 로 가입 끝에 보내요 (state/onboarding.ts path).
@@ -694,7 +694,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 라운지 '챌린지' 탭 — `components/challenge/challenge-tab.tsx` (라운지 `app/(tabs)/lounge.tsx` 안)
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 핫 · 진행 중 · 참여 중 · 곧 시작 · 오늘 인증 N개 남았어요 (2026-11-28 서버 BFF) | GET /challenges/lounge?category= (v2) | existing | api/challenges.ts fetchChallengeLounge · api/use-challenge-lounge.ts |
+| 핫 · 진행 중 · 참여 중 · 곧 시작 · 오늘 인증 N개 남았어요 (2026-11-28 서버 BFF) · 카드 네모 칸 = 만든 대표 카드 → 대표 사진 → 분류 기본 포스터 (2026-12-01) | GET /challenges/lounge?category= (v2) — 카드마다 card(만든 대표 카드) 추가 필요 | change | api/challenges.ts fetchChallengeLounge · api/use-challenge-lounge.ts |
 | 분류 칩 (마스터데이터 CHALLENGE_CATEGORY) | GET /challenges/categories (v2) | existing | api/challenges.ts fetchChallengeCategories |
 | 카드 [참여하기] (누구나=바로 참여 · 승인제=승인 대기) · 하트 찜 | POST /challenges/{id}/members · PUT · DELETE /challenges/{id}/save (v2) | existing | api/challenges.ts joinChallenge · setChallengeSaved |
 | 표현 챌린지 줄 · 지점 거르기 · 검색 | GET /challenges?kind=&category=&branch=&q= | change | data/challenge.ts CHALLENGES · hotScore · isPre |
@@ -708,7 +708,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 챌린지 상세 (일상) — `app/challenge/[id].tsx` → `components/challenge/daily-detail.tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 진행 카드 · 홈 탭(가이드 · 기간 · 주기 · 방법 · 호스트 · 멤버 · 내 인증 7일 · 최근 인증 2개) | GET /app/api/v2/challenges/{id} (BFF {challenge, recentVerifications} · 2026-11-28) | existing | api/use-challenge-detail.ts (가짜 서버 = findChallenge · dayOf · weekOf · feedOf) |
+| 진행 카드 · 홈 탭(가이드 · 기간 · 주기 · 방법 · 호스트 · 멤버 · 내 인증 7일 · 최근 인증 2개) · 진행 카드 왼쪽 칸 = 만든 대표 카드(card) · 호스트 줄 = 연 사람 팔로로(hostCode → 프로필, 2026-12-01) | GET /app/api/v2/challenges/{id} (BFF {challenge, recentVerifications, verifyTimesPerWeek, card} · 2026-11-28 · 12-01) | existing | api/use-challenge-detail.ts (가짜 서버 = findChallenge · dayOf · weekOf · feedOf) |
 | [참여하기] / [도전 신청하기] → 응원 시트 | POST /challenges/{id}/members | existing | toggleJoin |
 | [찜] | PUT · DELETE /challenges/{id}/save (v2) | existing | api/challenges.ts setChallengeSaved |
 | 인증 탭 피드 (20개씩 · 짧게 오면 마지막 쪽) | GET /app/api/v2/challenges/{id}/verifications?page=&size= | existing | api/use-challenge-detail.ts (가짜 서버 = feedOf) |
@@ -878,10 +878,9 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 분류 탭 · 타일 (이름 · 가격 · 보상 잠김 · 그림) | GET /asset-catalog (backgrounds · effects · items) — 등급 · 시즌은 GET /avatar/items(new) 가 필요할 때만 | existing | data/av-items.ts AV_ITEMS · AV_BG · data/my.ts AVC_LIST |
-| 저장된 모습 · 가진 것 · 스파크 잔액 (스파크는 아직 0) | GET /me/avatar | existing | state/avatar.ts {saved, own} · state/me.ts sparks |
-| [저장하기] (새로 살 것 0개) — 서버가 꾸민 모습으로 프로필 아바타 이미지(avatarPath)도 만들어요 (2026-12-01 · 못 만들면 저장도 실패 503) | PUT /me/avatar (409 item_not_owned) | existing | buyAndSave (cost 0) |
-| [사고 저장하기] (스파크 차감 + 저장 한 번에) | POST /me/avatar/purchase | new | state/avatar.ts avatarCost · buyAndSave · ledger award(shop) |
-| 위 스파크 잔액 → 모으는 방법 | GET /me/sparks | new | SPARK_EARN |
+| 저장된 모습 · 가진 것 (화면 열 때 다시 받아 맞춤 — 받기 전 저장 잠금, 2026-12-01) | GET /me/avatar | existing | api/use-my-avatar.ts · state/avatar.ts {saved, own} |
+| [저장하기] · [사고 저장하기] — 안 가진 유료 것은 스파크로 사고 저장까지 한 번에, 프로필 아바타 이미지(avatarPath)도 만들어요 (2026-12-01 · PUT · /me/avatar/purchase 없어짐) | POST /me/avatar {look, expectedCost} (409 price_changed · insufficient_sparks · item_not_owned) | existing | api/use-my-avatar.ts useSaveAvatar |
+| 위 스파크 잔액 → 모으는 방법 · [랜덤]은 잔액 안에서 살 수 있는 조합만 | GET /me/sparks | existing | api/use-my-avatar.ts · state/avatar.ts randomLook · SPARK_EARN |
 | (장부 내역 — 지금 화면 없음, 원장 확인용) | GET /me/rewards?currency= | new | state/ledger.ts events |
 | 다른 회원 캐릭터 (홈 맵 · 랭킹 · 라운지 얼굴) | 각 목록 응답의 avatar(AvatarLook) | new | data/my.ts memberAvatar(이름 해시) |
 

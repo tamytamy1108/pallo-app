@@ -22,7 +22,7 @@ import { ChapterGate } from '@/components/common/member-lock';
 
 /**
  * Lv.3 · 4 레슨 (프로토타입 RUN34 진행기 · STEP_VIEW 단계 화면). 주소: /lesson34/[단계 id]?lv=3|4&unit=회차
- * 단계 id 는 프로토타입 STUDY_STEPS.topic · .debate 그대로 (kwl tread match pick6 · warm dtalk ttalk · quiz journal ba / free key side · free2 deb fq · better swap final).
+ * 단계 id 는 프로토타입 STUDY_STEPS.topic · .debate 그대로 (kwl tread match pick6 · warm dtalk ttalk · quiz journal ba / free key side · free2 deb fq · better krecall final).
  * 회차 콘텐츠는 18 `GET /lessons/:id` (id = '레벨-회차') 로 받아요.
  */
 function Lesson34Screen() {

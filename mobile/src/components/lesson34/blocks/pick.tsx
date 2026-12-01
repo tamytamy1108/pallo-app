@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { FeedbackBand, useFinalMiss } from '@/components/lesson/feedback-band';
+import { ExCard, ExplainCard } from '@/components/lesson/pick-task';
 import { ASK_EXTRA, BulbButton, L, SpeakerButton } from '@/components/lesson/lesson-ui';
 import { Shake } from '@/components/lesson/shake';
 import { PText } from '@/components/ui/text';
@@ -16,7 +17,7 @@ import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { Body, Foot, useRunner } from '../frame';
 import { AnsCards, TopPart } from '../parts';
 import { Ring, useCountdown } from '../ring';
-import { pickOne, shuffle } from '../text';
+import { fullPhraseRe, phraseRe, pickOne, shuffle } from '../text';
 import type { PickTask, SayTask } from '../types';
 import { CardHead, FootRow, GoBtn, MarkBtn, Msg, Spk, SUB, sayEn } from '../ui';
 
@@ -139,14 +140,8 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
                 {t.q.en ? <Spk text={t.q.en} soundOff={soundOff} /> : null}
               </CardHead>
             ) : null}
-            {t.q.ex ? (
-              <View style={styles.ex}>
-                <PText style={styles.exEn}>{t.q.ex[0]}</PText>
-                <PText style={styles.exKo} color={SUB}>
-                  {t.q.ex[1]}
-                </PText>
-              </View>
-            ) : null}
+            {/* 예문: Lv.0~2 예문 카드 그대로 (낱말 · 표현에 노랑 형광펜) */}
+            {t.q.ex ? <ExCard ex={exParts(t.q.ex, t.q.big)} /> : null}
             {/* 문장 문제: 저장 · 듣기 버튼은 문장 오른쪽 같은 줄 (따로 한 줄을 쓰면 문장이 아래로 밀려요) */}
             {!t.q.big && (t.q.blank || (!t.q.ex && t.q.en)) ? (
               <View style={styles.sentRow}>
@@ -214,18 +209,12 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
           })}
         </View>
         {showCards && answer ? <AnsCards sentence={answer} soundOff={soundOff} /> : null}
-        {/* 해설은 띠가 아니라 보기 아래 카드로 (모든 레벨 같은 자리 · 띠는 '정답이에요' · '아쉬워요' 한 줄만) */}
-        {done && t.explain ? (
-          <View style={styles.ex}>
-            <PText style={styles.exKo} color={SUB}>
-              해설
-            </PText>
-            {t.explain.split('\n').map((line, k) => (
-              <PText key={k} style={k === 0 ? styles.exEn : styles.exKo} color={k === 0 ? Colors.ink : SUB}>
-                {line}
-              </PText>
-            ))}
-          </View>
+        {/* 해설은 띠가 아니라 보기 아래 카드로 — Lv.0~2 와 같은 카드 (모든 레벨 같은 자리 · 같은 모양).
+            빈칸 문제는 Lv.0~2 처럼 정답이 들어간 문장을 예문 카드로 (표현에 노랑 형광펜 · 아래 줄은 해설) */}
+        {done && t.q?.blank && t.q.en && t.ans >= 0 ? (
+          <ExCard ex={exParts([t.q.en, t.explain ?? ''], t.opts[t.ans])} />
+        ) : done && t.explain ? (
+          <ExplainCard text={t.explain} />
         ) : null}
       </Body>
       <Foot>
@@ -257,11 +246,15 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
   );
 }
 
+/** 예문을 형광펜 앞 · 낱말 · 뒤로 나눠요 (hooked on → got hooked on 의 hooked on) — 못 찾으면 형광펜 없이 */
+function exParts([en, ko]: [string, string], word?: string) {
+  const m = word ? (en.match(fullPhraseRe(word)) ?? en.match(new RegExp('\\b' + phraseRe(word).source, 'i'))) : null;
+  if (!m || m.index == null) return { pre: en, hl: '', post: '', ko };
+  return { pre: en.slice(0, m.index), hl: m[0], post: en.slice(m.index + m[0].length), ko };
+}
+
 const styles = StyleSheet.create({
   card: { gap: 10 },
-  ex: { backgroundColor: '#F6F1E4', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, gap: 3, marginTop: 6 },
-  exEn: { fontFamily: Font.body800, fontSize: 14.5, lineHeight: 21.75 },
-  exKo: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   sent: { fontFamily: Font.display, fontSize: 19, lineHeight: 27.55, letterSpacing: -0.3 },
   sentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   sentText: { flex: 1, minWidth: 0 },

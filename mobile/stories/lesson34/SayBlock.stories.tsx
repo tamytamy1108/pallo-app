@@ -3,6 +3,7 @@ import { userEvent, within } from 'storybook/test';
 
 import { SayBlock } from '@/components/lesson34/blocks/say';
 import type { ChooseTask, SayTask } from '@/components/lesson34/types';
+import { findUnit34 } from '@/data/lessons34';
 
 import { freshDevice } from '../_support/fresh-device';
 import { taskOf, tasksOf, withRunner } from './_runner';
@@ -14,10 +15,29 @@ import { taskOf, tasksOf, withRunner } from './_runner';
 
 const free1 = (taskOf(4, 'free', 0, 'choose') as ChooseTask).make([0, 2])[0] as SayTask;
 const keySay = tasksOf(4, 'key').find((t): t is SayTask => t.type === 'say') as SayTask;
-const better1 = taskOf(4, 'better', 0, 'say');
+/**
+ * 시작 제한 + 정답이 하나인 말하기 (블록이 지원하는 모양) — SAY IT BETTER 가 2026-12-01 부터 단어 카드 문제가 돼서,
+ * 그 전 SAY IT BETTER 말하기 문제 모양을 회차 데이터로 그대로 만들어요
+ */
+const u4 = findUnit34(4, 101);
+const [plain1, up1] = (u4?.lv === 4 ? u4.D.better[0] : undefined) ?? ['I think it is good.', 'I’m all for it.'];
+const better1: SayTask = {
+  type: 'say',
+  kick: 'SAY IT BETTER · 1/5',
+  startIn: 10,
+  combo: true,
+  listen: plain1,
+  card: { kind: 'plain', label: '평소 표현', en: plain1 },
+  prompt: '10초 안에 업그레이드 표현으로 바꿔 말해요',
+  exact: true,
+  checks: [['업그레이드 표현', (v) => v.trim().toLowerCase().replace(/[.!?]/g, '') === up1.toLowerCase().replace(/[.!?]/g, '')]],
+  model: up1,
+  modelLabel: 'SAY IT BETTER',
+};
 const fq1 = taskOf(4, 'fq', 0, 'say');
 const fq2 = taskOf(4, 'fq', 1, 'say');
-const swap1 = taskOf(4, 'swap', 0, 'say');
+/** 준비 시간(15초)이 있는 말하기 — 편 바꾸기가 빠져서(2026-12-01) FINAL POSITION 문제에 준비 시간을 붙여 봐요 */
+const prep1: SayTask = { ...taskOf(4, 'final', 0, 'say'), prep: 15 };
 const roulette = taskOf(4, 'final', 1, 'say');
 const finalPos = taskOf(4, 'final', 0, 'say');
 const ttalk1 = taskOf(3, 'ttalk', 0, 'say');
@@ -58,10 +78,10 @@ type Story = StoryObj<typeof meta>;
 /** 말하기 · 기본 (팔로가 묻는 말풍선 · 마이크 키 · 말하기/쓰기 탭) */
 export const Default: Story = {};
 /** 준비 시간이 있는 문제 — 처음엔 보라 원형 시계 + [준비 시작 · 15초] */
-export const PrepReady: Story = { args: { task: swap1 } };
+export const PrepReady: Story = { args: { task: prep1 } };
 /** 준비 중 — 시계가 돌고 [바로 말하기] */
 export const PrepRunning: Story = {
-  args: { task: swap1 },
+  args: { task: prep1 },
   play: async () => {
     await userEvent.click(await within(document.body).findByRole('button', { name: /준비 시작/ }));
   },

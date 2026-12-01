@@ -1,12 +1,12 @@
 /*
- * Lv.3 · 4 코너 → 문제 목록 (프로토타입 STEP_VIEW.kwl · warm · ttalk 와 RUN34 의 exprMatch · journalSpeak · free4 · key4 · side4 · debate4 · followUp4 · better4 · swap4 · final4).
+ * Lv.3 · 4 코너 → 문제 목록 (프로토타입 STEP_VIEW.kwl · warm · ttalk 와 RUN34 의 exprMatch · journalSpeak · free4 · key4 · side4 · debate4 · followUp4 · better4 · keyRecall4 · final4).
  * 문장 · 순서 · 기준은 프로토타입 그대로예요. 실제 앱은 AI 가 채점 · 칸 나누기 · 교정을 해요.
  */
 import type { Lv3Unit, Lv4Unit, Unit34 } from '@/data/lessons34';
 import { saveExpression } from '@/state/expressions';
 
 import { answers, setAfter, setAns, setSide } from './store';
-import { escRe, MIN_SENT, phraseRe, sentences } from './text';
+import { escRe, fullPhraseRe, MIN_SENT, phraseRe, sentences } from './text';
 import type { BuildTask34, CheckRule, SayTask, Task34 } from './types';
 
 export type CornerEnv = {
@@ -459,25 +459,51 @@ const better = (D: Lv4Unit): Corner => ({
     ),
 });
 
-/** 복습 편 바꾸기: 반대편으로 15초 준비 + 1분 발언 */
-const swap = (D: Lv4Unit, env: CornerEnv): Corner => ({
-  kick: '편 바꾸기',
+/** 예문에서 표현 자리를 통째로 비워요 ('be miles away' → 'was miles away' 자리) — 못 찾으면 느슨하게, 그래도 없으면 첫 낱말만 */
+const keyBlank = (ex: string, w: string) => {
+  const m = ex.match(fullPhraseRe(w)) ?? ex.match(phraseRe(w));
+  return m ? ex.replace(m[0], '_____') : blankOf(ex, w);
+};
+
+/**
+ * 복습 KEY EXPRESSIONS 다시 꺼내기 (편 바꾸기 대신 · 사용자 결정 2026-12-01): 예습에서 익힌 표현을 복습에서 한 번 더.
+ * 표현 6개(많으면 섞어서 6개)마다 예문 빈칸에 맞는 표현 고르기 → 채운 문장을 10초 안에 소리 내어 말하기
+ */
+const keyRecall = (D: Lv4Unit): Corner => ({
+  kick: 'KEY EXPRESSIONS 다시 꺼내기',
   build: () => {
-    const deb = D.debate;
-    const my = sideOf(env)?.side || 'A';
-    const op = other(my);
-    // 본학습에서 이미 모범 발언을 봤으니, 반대편 모범 발언을 문장마다 단어 카드로 맞춰요 (사용자 결정 2026-12-01)
-    const lines = deb[op].arg.split(/(?<=[.!?])\s+/).filter(Boolean);
-    const pool = deb[my].arg.split(/\s+/);
-    return lines.map(
-      (en, i): BuildTask34 => ({
-        type: 'build',
-        kick: `편 바꾸기 · 이번엔 SIDE ${op} · ${i + 1}/${lines.length}`,
-        head: { k: `원래 SIDE ${my} → 이번엔 SIDE ${op}`, p: deb[op].t, m: '반대편 모범 발언을 단어 카드로 맞춰요' },
-        en,
-        pool,
-      }),
-    );
+    const K = D.key;
+    const W = K.map(([w]) => w);
+    // 복습 문장은 recall (예습 예문과 다른 문장), 없으면 예습 예문
+    const picked = shuffled(K.map(([w, m, ex], j) => ({ w, m, ex: D.recall?.[j] ?? ex }))).slice(0, 6);
+    // 말하는 시간: 10초 기본, 긴 문장(전산에서 AI가 만든 문장은 더 길 수 있어요)은 낱말 수에 맞춰 늘려요 (2낱말에 1초 + 4초)
+    const sayTime = (ex: string) => Math.max(10, Math.ceil(ex.split(/\s+/).length / 2) + 4);
+    return picked.flatMap(({ w, m, ex }, i): Task34[] => [
+      {
+        type: 'pick',
+        kick: `KEY EXPRESSIONS 다시 꺼내기 · ${i + 1}/${picked.length}`,
+        label: '빈칸에 알맞은 표현은?',
+        q: { en: ex, blank: keyBlank(ex, w) },
+        opts: [w, ...shuffled(W.filter((x) => x !== w)).slice(0, 3)],
+        ans: 0,
+        sayAns: ex,
+        noCards: true,
+        mark: [ex, `${w} · ${m}`],
+        explain: `${w} · ${m}`,
+      },
+      {
+        type: 'say',
+        kick: `KEY EXPRESSIONS 다시 꺼내기 · ${i + 1}/${picked.length} · 말하기`,
+        head: { k: `KEY EXPRESSION · ${sayTime(ex)}초`, p: ex, m: `${w} · ${m}` },
+        prompt: '채운 문장을 소리 내어 말해요',
+        limit: sayTime(ex),
+        combo: true,
+        checks: [[`${w} 넣었어요`, phraseRe(w)]],
+        marks: [phraseRe(w)],
+        model: ex,
+        modelLabel: '예문',
+      },
+    ]);
   },
 });
 
@@ -537,6 +563,6 @@ export function corner34(u: Unit34, id: string, env: CornerEnv): Corner | null {
     const L3: Record<string, (D: Lv3Unit, env: CornerEnv) => Corner> = { kwl, match: exprMatch, warm, ttalk, journal };
     return L3[id]?.(u.D, env) ?? null;
   }
-  const L4: Record<string, (D: Lv4Unit, env: CornerEnv) => Corner> = { free, key, side, deb: debate, fq: followUp, better, swap, final: finalPos };
+  const L4: Record<string, (D: Lv4Unit, env: CornerEnv) => Corner> = { free, key, side, deb: debate, fq: followUp, better, krecall: keyRecall, final: finalPos };
   return L4[id]?.(u.D, env) ?? null;
 }
