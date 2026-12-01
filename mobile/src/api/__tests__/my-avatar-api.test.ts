@@ -15,6 +15,7 @@ const server: MyAvatarState = {
     palloloCode: 'pink',
     flip: true,
     bg: 'night',
+    hairColor: DEFAULT_HAIR_COLOR,
     say: '안녕',
     equipped: { hair: null, eye: null, mitt: null, shoe: null, hat: 'h-witch', face: null, wear: null, hand: null, acc: null, fx: 's-purple' },
   },
@@ -29,7 +30,7 @@ describe('내 캐릭터 GET /me/avatar (진짜 서버)', () => {
     expect(http.get).toHaveBeenCalledWith('/me/avatar', { signal: undefined });
   });
 
-  it('받은 모습 · 가진 것을 기기에 넣고, 스파크는 그대로 둬요 (서버는 아직 0)', () => {
+  it('받은 모습 · 가진 것을 기기에 넣고, 기기 스파크는 건드리지 않아요 (잔액은 GET /me/sparks)', () => {
     updateMe({ sparks: 300 });
     applyServer(server);
     // 좌우 바꾸기는 뺐어요 — 서버가 flip: true 를 줘도 기본 방향으로
@@ -38,12 +39,9 @@ describe('내 캐릭터 GET /me/avatar (진짜 서버)', () => {
     expect(getMe().sparks).toBe(300);
   });
 
-  it('머리 색: 서버 hairColor 를 hc 로 넣고, 저장할 때는 hairColor 로 보내요 — 옛 서버처럼 없으면 기본 머리 색', () => {
+  it('머리 색: 서버 hairColor 를 hc 로 넣고, 저장할 때는 hairColor 로 보내요', () => {
     applyServer({ ...server, look: { ...server.look, hairColor: '#8B5CF6' } });
     expect(getMyAvatar().hc).toBe('#8B5CF6');
     expect(toLook(getMyAvatar()).hairColor).toBe('#8B5CF6');
-
-    applyServer(server);
-    expect(getMyAvatar().hc).toBe(DEFAULT_HAIR_COLOR);
   });
 });

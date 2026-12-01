@@ -1,9 +1,9 @@
 /**
- * 내 캐릭터 꾸미기 — 저장한 모습 · 가진 아이템. 맞는 API: 34 `/me/avatar` · 36 `/me/avatar/purchase`.
+ * 내 캐릭터 꾸미기 — 저장한 모습 · 가진 아이템. 맞는 API: `GET · POST /me/avatar`.
  * 담당: 마이 A. 스파크 잔액은 state/me 의 sparks 를 같이 써요.
  * 저장하기 전 고르는 중인 모습(draft)은 꾸미기 화면이 들고 있어요 — [원래대로] = 여기 저장된 모습.
  */
-import { AV_BG, AV_ITEM, AV_OWN0, avFresh, type AvCat, type Avatar } from '@/data/my';
+import { AV_BG, AV_ITEM, AV_OWN0, avFresh, type AvBg, type AvCat, type Avatar, type AvItem } from '@/data/my';
 import { createStore } from '@/lib/store';
 import { avBgs, avItem } from '@/state/av-catalog';
 import { award } from '@/state/ledger';
@@ -72,6 +72,54 @@ export function avatarCost(d: Avatar, own: readonly string[]) {
   return { cost, need };
 }
 
+const RAND_CATS: AvCat[] = ['hair', 'eye', 'hat', 'face', 'wear', 'mitt', 'shoe', 'hand', 'acc', 'fx'];
+
+/**
+ * 꾸미기 [랜덤]: 지금 스파크로 바로 살 수 있는 조합만 골라요.
+ * 가진 것은 언제나 후보 · 안 가진 것은 잠기지 않았고 남은 예산 안일 때만 (고를 때마다 예산을 빼요).
+ * 칸 순서를 섞어서 앞 칸이 예산을 늘 먼저 쓰지 않게 해요. budget 을 모르면(잔액 아직 못 받음) 0 — 가진 것 · 무료만.
+ * 머리 색(hc) · 몸 · 말풍선은 건드리지 않아요.
+ */
+export function randomLook(
+  cur: Avatar,
+  { items, bgs, own, budget, rand = Math.random }: { items: readonly AvItem[]; bgs: readonly AvBg[]; own: readonly string[]; budget: number | undefined; rand?: () => number },
+): Avatar {
+  const x = cloneAvatar(cur);
+  let left = Math.max(0, budget ?? 0);
+  const pick = <T,>(L: readonly T[]) => L[Math.floor(rand() * L.length)];
+  const can = (key: string, price: number, lock?: string) => isOwned(own, key) || (!lock && price <= left);
+  const take = (key: string, price: number) => {
+    if (!isOwned(own, key)) left -= price;
+  };
+
+  const slots: (AvCat | 'bg')[] = [...RAND_CATS, 'bg'];
+  for (let i = slots.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [slots[i], slots[j]] = [slots[j], slots[i]];
+  }
+
+  for (const s of slots) {
+    if (s === 'bg') {
+      // 가진 배경은 늘 후보라 비는 건 카탈로그가 비었을 때뿐 — 그땐 지금 배경 그대로
+      const L = bgs.filter((b) => can('bg:' + b.id, b.price, b.lock));
+      if (!L.length) continue;
+      const b = pick(L);
+      x.bg = b.id;
+      take('bg:' + b.id, b.price);
+      continue;
+    }
+    const L = items.filter((i) => (s === 'hair' ? i.hair : i.cat === s && !i.hair) && can(i.id, i.price, i.lock));
+    if (!L.length || rand() < (s === 'hair' ? 0.3 : 0.25)) {
+      x.eq[s] = null;
+      continue;
+    }
+    const it = pick(L);
+    x.eq[s] = it.id;
+    take(it.id, it.price);
+  }
+  return x;
+}
+
 const look = (a: Avatar) => JSON.stringify([a.bg, a.hc, a.eq, a.flip, a.say]);
 export const avatarChanged = (d: Avatar, saved: Avatar) => look(d) !== look(saved);
 
@@ -100,7 +148,7 @@ export function grantAvatarItems(keys: readonly string[]) {
   store.set((s) => ({ ...s, own: [...new Set([...s.own, ...keys])] }));
 }
 
-/** 서버가 돌려준 모습 · 가진 것으로 바꿔요 (api/avatar.ts — PUT /me/avatar · POST /me/avatar/purchase 응답) */
+/** 서버가 돌려준 모습 · 가진 것으로 바꿔요 (api/avatar.ts — POST /me/avatar 응답) */
 export function applyAvatarState(s: { saved: Avatar; own: readonly string[] }) {
   store.set({ saved: cloneAvatar(s.saved), own: [...new Set([...AV_OWN0, ...s.own])] });
 }

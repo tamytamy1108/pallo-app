@@ -13,6 +13,8 @@
  *
  * 가짜 서버는 예시 챌린지(data/challenge CHALLENGES)와 화면 상태(참여 · 오늘 체크)로 같은 모양을 만들어요.
  */
+import { Asset } from 'expo-asset';
+
 import {
   chCat,
   CHALLENGES,
@@ -24,6 +26,8 @@ import {
   getChallengeState,
   createDaily,
   planOf,
+  posterBg,
+  posterWords,
   type DailyCatKey,
   isJoined,
   isPre,
@@ -36,6 +40,7 @@ import {
   type Challenge,
   type ChEntry,
 } from '@/data/challenge';
+import { CARD_DESIGNS } from '@/data/poster-colors';
 import { getMe } from '@/state/me';
 
 import { Platform } from 'react-native';
@@ -64,6 +69,8 @@ export type ChallengeSummary = {
   imagePath: string | null;
   /** 카드용 작은 그림 — 없으면 imagePath 와 같고, 그림이 없으면 null */
   thumbnailPath: string | null;
+  /** 만든 대표 카드 (디자인 · 색 · 문구) — 있으면 사진보다 먼저 네모 칸에 보여요. 서버가 아직 안 보내면 undefined */
+  card?: ChallengeCard | null;
   /** 'HOT' · 'NEW' · null */
   tag: string | null;
   progress: ChallengeProgress;
@@ -104,6 +111,16 @@ export type ChallengeLounge = {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ymd = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
+/** 예시 사진(require 숫자) · 올린 사진(uri) → 주소 */
+const coverUri = (cover: Challenge['cover']) => (typeof cover === 'string' ? cover : cover != null ? (Asset.fromModule(cover).uri || null) : null);
+
+/** 예시 챌린지의 대표 카드: 만든 카드(pbg)면 그 디자인 · 색 · 문구, 사진이 없으면 기본 바탕색 + 카드 문구(design null = 무늬 없는 포스터) */
+function mockCard(p: Challenge): ChallengeCard | null {
+  if (p.pbg) return { color: p.pbg, words: posterWords(p).split('\n'), design: p.pdes ?? null };
+  if (p.cover != null) return null;
+  return { color: posterBg(p), words: posterWords(p).split('\n'), design: null };
+}
+
 function mockSummary(p: Challenge): ChallengeSummary {
   const s = getChallengeState();
   const pre = isPre(p);
@@ -116,8 +133,9 @@ function mockSummary(p: Challenge): ChallengeSummary {
     category: (p.cat ?? 'study').toUpperCase(),
     categoryLabel: chCat(p.cat).label,
     tagline: p.guide ?? null,
-    imagePath: typeof p.cover === 'string' ? p.cover : null,
-    thumbnailPath: typeof p.cover === 'string' ? p.cover : null,
+    imagePath: coverUri(p.cover),
+    thumbnailPath: coverUri(p.cover),
+    card: mockCard(p),
     tag: null,
     progress: pre ? 'UPCOMING' : 'ONGOING',
     startDate: ymd(start),
@@ -387,7 +405,7 @@ export function fetchChallengeDetail(id: string, { signal }: Opts = {}): Promise
   if (apiConfig.useMock)
     return mock('challengeDetail', (): ChallengeDetailScreen => {
       const p = mockFind(id);
-      return { challenge: mockDetail(p), recentVerifications: mockPosts(p).slice(0, 2), verifyTimesPerWeek: null, card: null };
+      return { challenge: mockDetail(p), recentVerifications: mockPosts(p).slice(0, 2), verifyTimesPerWeek: null, card: mockCard(p) };
     });
   return http.get(challengePath(id), { signal });
 }
@@ -586,6 +604,7 @@ function mockCreate(body: ChallengeCreateBody): ChallengeApplication {
     guide: body.description,
     pw: body.card?.words ?? [],
     pbg: body.card?.color,
+    pdes: CARD_DESIGNS.find((d) => d.key === body.card?.design)?.key,
     plan: planOf(body.startDate, D, body.verifyTimesPerWeek != null, body.verifyTimesPerWeek ?? 7),
     cover: body.imagePath ?? undefined,
   });

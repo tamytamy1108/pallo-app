@@ -16,9 +16,6 @@ import { CH_C, posterBg, posterFontSize, posterWords, type Challenge } from '@/d
 export function ChCover({ p, size, style, words = true }: { p: Challenge; size: number; style?: StyleProp<ViewStyle>; words?: boolean }) {
   const bg = posterBg(p);
   const w = posterWords(p);
-  // 카드 왼쪽(96px)에서 쓰는 글씨 크기를 칸 크기에 맞추고, 가장 긴 줄이 칸 폭(테두리 · 여백 뺀)에 들어가게 (Unbounded 대문자 한 글자 ≈ 1em)
-  const longest = Math.max(...w.split('\n').map((x) => x.length));
-  const fs = Math.max(6, Math.min((posterFontSize(w) * size) / 96 + 1, (size - 12) / (longest * 0.98)));
   // 만든 카드: 고른 디자인 · 색 · 문구
   if (p.pbg)
     return (
@@ -33,11 +30,23 @@ export function ChCover({ p, size, style, words = true }: { p: Challenge; size: 
       </View>
     );
   }
+  return <PlainPoster bg={bg} words={words ? w : ''} size={size} style={style} />;
+}
+
+/**
+ * 무늬 없는 포스터: 바탕색 + Unbounded 대문자 문구 (예: WALK / 30 MIN) — 사진도 만든 카드도 없을 때.
+ * 만든 카드(components/ui/card-art)처럼 문구는 왼쪽 위에 왼쪽 정렬 (여백 = 카드 시안 136 폭의 11).
+ * 글씨 크기는 칸 크기에 맞추고, 가장 긴 줄이 여백 뺀 칸 폭에 들어가게 (Unbounded 대문자 한 글자 ≈ 1em)
+ */
+export function PlainPoster({ bg, words, size, style }: { bg: string; words: string; size: number; style?: StyleProp<ViewStyle> }) {
+  const inset = Math.max(3, (size * 11) / 136);
+  const longest = Math.max(1, ...words.split('\n').map((x) => x.length));
+  const fs = Math.max(6, Math.min((posterFontSize(words) * size) / 96 + 1, (size - inset * 2 - 4) / (longest * 1.02)));
   return (
-    <View style={[styles.box, style, { backgroundColor: bg }]}>
+    <View style={[styles.box, style, styles.plain, { backgroundColor: bg, padding: inset }]}>
       {words ? (
         <PText style={[styles.w, { ...tightLines(fs, 1.05), color: isDarkBg(bg) ? CH_C.y : Colors.ink }]} numberOfLines={2}>
-          {w}
+          {words}
         </PText>
       ) : null}
     </View>
@@ -46,5 +55,6 @@ export function ChCover({ p, size, style, words = true }: { p: Challenge; size: 
 
 const styles = StyleSheet.create({
   box: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  w: { fontFamily: Font.display, letterSpacing: -0.3, textAlign: 'center', paddingHorizontal: 2 },
+  plain: { alignItems: 'flex-start', justifyContent: 'flex-start' },
+  w: { fontFamily: Font.display, letterSpacing: -0.3, textAlign: 'left' },
 });

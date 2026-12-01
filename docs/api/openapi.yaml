@@ -8015,7 +8015,7 @@ paths:
 
         처음 가입하면 서버가 기본 모습(털 비니 · 줄무늬 티 · 나비넥타이 · 깃발 · 보라 운동화 · 노랑 · 크림 룸)과 기본 등급 아이템을 줘요.
 
-        지금 서버(2026-11-28): 저장한 적 없으면 기본 모습. owned = 값 없이 고를 수 있는 것(무료 · 판매 중) + 지금 입은 것(아이템 · 배경 효과 code, 몸 code, 'bg:'+배경 code). sparks 는 GET /me/sparks 와 같은 잔액 (장부 합계, 2026-12-01). 앱은 로그인 뒤 이걸 받아 기기 저장(state/avatar)에 넣어요.
+        지금 서버(2026-11-28): 저장한 적 없으면 기본 모습. owned = 값 없이 고를 수 있는 것(판매 중 · 상점 · 0 스파크) + 지금 입은 것 + 스파크로 산 것(아이템 · 배경 효과 code, 몸 code, 'bg:'+배경 code). 꾸미기 화면은 열 때마다 다시 받아 가진 것을 맞춰요. sparks 는 GET /me/sparks 와 같은 잔액 (장부 합계, 2026-12-01). 앱은 로그인 뒤 이걸 받아 기기 저장(state/avatar)에 넣어요.
       x-status: existing
       x-backend: MobileAvatarV2Controller GET /app/api/v2/me/avatar → MyAvatarResponse {look, owned, sparks}
       x-inventory: "#34"
@@ -8023,7 +8023,7 @@ paths:
         - app/me/customize.tsx
         - components/my/my-hero.tsx
         - components/character/my-character.tsx
-      x-app-code: api/use-my-avatar.ts useMyAvatar · state/avatar.ts store {saved, own} · data/my.ts avFresh · AV_OWN0
+      x-app-code: api/use-my-avatar.ts useSyncMyAvatar · useFreshMyAvatar(꾸미기) · state/avatar.ts store {saved, own} · data/my.ts avFresh · AV_OWN0
       responses:
         "200":
           description: OK
@@ -8034,65 +8034,29 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
-    put:
-      tags:
-        - 캐릭터 · 상점
-      operationId: saveMyAvatar
-      summary: 모습 저장 (새로 살 것이 없을 때)
-      description: >
-        화면: customize.tsx [저장하기] — 새 아이템 합계가 0 일 때
-
-        error: item_not_owned (안 가진 아이템이 있음 → POST /me/avatar/purchase) · invalid_request (say 14자 초과 · 없는 id)
-
-        지금 서버: equipped 는 칸(hair · eye · mitt · shoe · hat · face · wear · hand · acc · fx) → code(안 입으면 null). 요청에서 빠진 칸은 안 입은 것, 모르는 칸 이름은 400. 응답은 열 칸을 늘 다 채워요.
-
-        아바타 이미지 (2026-12-01): 저장하면 서버가 꾸민 모습으로 프로필 아바타 이미지(얼굴 구도 448 → 메인 256 + 작성자 96 · 참여자 192 · 댓글 72 · 카드 480)를 합성해 회원 avatarPath 로 걸어요 (배경 그림은 깔고 배경 효과는 빼요, 합성 규칙은 앱 AvatarChar 와 같음). 저장과 한 트랜잭션이라 이미지를 못 만들면 저장도 실패 — 그림 파일이 없으면 503. 꾸미기 전 회원은 가입 때 그 팔로로의 기본 모습 이미지를 함께 써요 (pallolos.default_avatar_*_key).
-      x-status: existing
-      x-backend: MobileAvatarV2Controller PUT /app/api/v2/me/avatar (MyAvatarLook {palloloCode, flip, bg, say, equipped}) → MyAvatarResponse · 409 item_not_owned
-      x-inventory: "#34"
-      x-screens:
-        - app/me/customize.tsx
-      x-app-code: state/avatar.ts buyAndSave (cost 0)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/AvatarLook"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MyAvatarState"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "409":
-          $ref: "#/components/responses/Conflict"
-      x-domain: my
-  /me/avatar/purchase:
     post:
       tags:
         - 캐릭터 · 상점
-      operationId: purchaseAndSaveAvatar
-      summary: 사고 저장하기 (스파크 차감 + 모습 저장을 한 번에)
+      operationId: saveMyAvatar
+      summary: 저장하기 (안 가진 것 중 살 수 있는 것만 스파크를 빼고 저장)
       description: >
-        화면: customize.tsx 아래 '새 아이템 n개 · ✦합계' → [사고 저장하기]
+        화면: customize.tsx 아래 [저장하기] · [사고 저장하기] — 저장은 이 하나로 끝나요 (PUT · /me/avatar/purchase 는 없어요, 2026-12-01).
 
-        규칙(서버가 계산): 안 가진 것(배경 · 장착 아이템)의 가격 합계를 스파크에서 빼고, 장부에 type=shop 한 줄(-합계), 가진 목록에 더하고, 모습을 저장. 한 트랜잭션.
+        규칙(서버가 계산): 가진 것 = 지금 입은 것 · 값 없이 고를 수 있는 것(판매 중 · 상점 · 0 스파크, 등급과 상관없이) · 스파크로 산 것(장부 AVATAR_PURCHASE — 벗어도 계속 가진 것).
+        안 가진 것 중 판매 중 · 상점 · 유료인 것만 사요 — 아이템 하나에 장부 한 줄(-가격)을 남기고 모습을 저장, 한 트랜잭션.
+        다시 보내도(응답을 못 받고 재시도) 이미 산 것은 가진 것이라 두 번 빼지 않아요.
 
-        같은 clientRequestId 로 다시 보내면 두 번 빼지 않아요.
+        error: price_changed (새로 살 것 합계가 expectedCost 보다 큼 → 확인 다시) · insufficient_sparks (message '스파크가 n개 모자라요') ·
+        item_not_owned (살 수 없는 것 — 보상 · 준비 중 · 숨김 · 유료 몸, message 에 키) · invalid_request (형식 · 없는 code). 409 면 아무것도 빼거나 저장하지 않아요.
 
-        error: insufficient_sparks (message 에 모자란 수 · 앱 문구 '스파크가 n개 모자라요') · item_locked (시즌 아이템 · 보상으로만) · price_changed (expectedCost 와 다름 → 카탈로그 다시 받기)
-      x-status: new
-      x-inventory: "#36"
+        equipped 는 칸(hair · eye · mitt · shoe · hat · face · wear · hand · acc · fx) → code(안 입으면 null). 요청에서 빠진 칸은 안 입은 것, 모르는 칸 이름은 400. 응답은 열 칸을 늘 다 채워요.
+
+        아바타 이미지 (2026-12-01): 저장하면 서버가 꾸민 모습으로 프로필 아바타 이미지(얼굴 구도 448 → 메인 256 + 작성자 96 · 참여자 192 · 댓글 72 · 카드 480)를 합성해 회원 avatarPath 로 걸어요 (배경 그림은 깔고 배경 효과는 빼요, 합성 규칙은 앱 AvatarChar 와 같음). 저장과 한 트랜잭션이라 이미지를 못 만들면 저장도 실패 — 그림 파일이 없으면 503. 꾸미기 전 회원은 가입 때 그 팔로로의 기본 모습 이미지를 함께 써요 (pallolos.default_avatar_*_key).
+      x-status: existing
+      x-backend: MobileAvatarV2Controller POST /app/api/v2/me/avatar (MyAvatarSaveRequest {look, expectedCost}) → MyAvatarSaveResponse {look, owned, sparks, spent, bought} · MobileAvatarUseCase.save
       x-screens:
         - app/me/customize.tsx
-      x-app-code: state/avatar.ts avatarCost · buyAndSave · state/ledger.ts award(type
-        shop)
+      x-app-code: api/avatar.ts saveAvatar · api/use-my-avatar.ts useSaveAvatar · state/avatar.ts avatarCost
       requestBody:
         required: true
         content:
@@ -8101,18 +8065,13 @@ paths:
               type: object
               required:
                 - look
-                - expectedCost
               properties:
                 look:
                   $ref: "#/components/schemas/AvatarLook"
                 expectedCost:
                   type: integer
-                  description: 앱이 보여 준 합계 (서버 계산과 다르면 409 price_changed)
+                  description: 앱이 보여 주고 확인받은 '새 아이템' 합계 — 살 게 없으면 0 (빠져도 0). 서버 합계가 더 크면 409 price_changed, 같거나 작으면 서버 합계만큼만 빼요
                   example: 370
-                clientRequestId:
-                  type: string
-                  maxLength: 64
-                  description: 중복 결제 막는 키
       responses:
         "200":
           description: OK
@@ -8128,12 +8087,13 @@ paths:
                     properties:
                       spent:
                         type: integer
+                        description: 이번에 뺀 스파크 (산 게 없으면 0)
                         example: 370
                       bought:
                         type: array
                         items:
                           type: string
-                        description: 산 것 이름 (토스트용)
+                        description: 이번에 산 것 이름 (토스트용, 산 게 없으면 빈 목록)
                         example:
                           - 뽀글 펌
                           - 하트 눈
@@ -26260,6 +26220,7 @@ components:
         - palloloCode
         - flip
         - bg
+        - hairColor
         - say
         - equipped
       properties:
@@ -26277,7 +26238,7 @@ components:
         hairColor:
           type: string
           pattern: '^#[0-9A-Fa-f]{6}$'
-          description: 머리 색 — 헤어 그림의 칠하기 자리 색. 응답에는 늘 있어요(기본 '#3B2A20'). 저장 때 빼면 지금 머리 색 그대로, 형식이 틀리면 400
+          description: 머리 색 — 헤어 그림의 칠하기 자리 색. 필수 — 응답에는 늘 있고(기본 '#3B2A20'), 저장 때 빠지거나 형식이 틀리면 400
           example: '#3B2A20'
         say:
           type: string

@@ -2,7 +2,7 @@
  * 마이 A 가짜 데이터 — 꾸미기 상점 · 배지 · 랭킹 · 멤버 · 지점 안내 · 내 표현함 예시.
  * 값 · id 는 프로토타입(prototype/index.html 의 AV_ITEMS · AV_BG · MY_BADGES · RANK_PEOPLE · LG_MEMS · S.marks)과 같아요.
  * 맞는 API: docs/appendix/api-inventory.md — 7 `/members/:id` · 29 `/me/expressions` · 31 `/ranking` · 32 `/me/summary`
- *           · 33 `/me/badges` · 34 `/me/avatar` · 35 `/avatar/items` · 36 `/me/avatar/purchase` · 38 `/branches`
+ *           · 33 `/me/badges` · 34 `/me/avatar` · 35 `/avatar/items` · 36 `POST /me/avatar`(사고 저장) · 38 `/branches`
  */
 import type { BranchGuide } from '@/api/branch-guide';
 import type { SavedExpression } from '@/state/expressions';
