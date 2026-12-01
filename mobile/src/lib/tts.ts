@@ -12,7 +12,8 @@ import * as Tts from 'expo-speech';
 import { forVoice, voiceCodeOf } from '@/lib/study-lang';
 
 export type SpeakEnd = 'done' | 'cancelled' | 'replaced' | 'stopped' | 'error';
-export type SpeakOpts = { language?: string; rate?: number; pitch?: number; onEnd?: (why: SpeakEnd) => void };
+/** 목소리 높이(pitch)는 안 바꿔요 — 아이폰은 높이를 바꾸면 소리가 지직거리며 깨져요 */
+export type SpeakOpts = { language?: string; rate?: number; onEnd?: (why: SpeakEnd) => void };
 
 /** 지금 읽는 줄을 끝내는 함수 (읽는 게 없으면 null) */
 let current: ((why: SpeakEnd) => void) | null = null;
@@ -25,7 +26,7 @@ const AFTER_STOP_MS = 80;
 
 /** 읽어 주기. 읽던 게 있으면 멈추고 이것부터 */
 /** language 를 안 주면 문장 글자로 골라요 (가나 · 한자가 있으면 ja-JP, 그 밖 → en-US) */
-export function speak(text: string, { language = voiceCodeOf(text), rate = 0.92, pitch, onEnd }: SpeakOpts = {}) {
+export function speak(text: string, { language = voiceCodeOf(text), rate = 0.92, onEnd }: SpeakOpts = {}) {
   const busy = current != null;
   if (busy) {
     current?.('replaced');
@@ -41,7 +42,7 @@ export function speak(text: string, { language = voiceCodeOf(text), rate = 0.92,
   current = end;
   const send = () => {
     if (ended) return; // 기다리는 사이 멈췄거나 다른 줄이 끼어들었어요
-    Tts.speak(forVoice(text.replace(/《[^》]*》/g, '')).replace(/[’‘]/g, "'"), { language, rate, pitch, onDone: () => end('done'), onStopped: () => end('stopped'), onError: () => end('error') });
+    Tts.speak(forVoice(text.replace(/《[^》]*》/g, '')).replace(/[’‘]/g, "'"), { language, rate, onDone: () => end('done'), onStopped: () => end('stopped'), onError: () => end('error') });
   };
   if (busy) setTimeout(send, AFTER_STOP_MS);
   else send();
