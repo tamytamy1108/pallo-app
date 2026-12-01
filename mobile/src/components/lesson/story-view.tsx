@@ -281,7 +281,22 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
             return (
               <View key={i} style={sv.pick == null ? styles.locked : undefined} onLayout={(e) => (ys.current[`q${i}`] = e.nativeEvent.layout.y)}>
                 <Flash n={flash?.k === i ? flash.n : 0}>
-                  <Pressable onPress={() => go(i, true)} accessible={false} style={StyleSheet.flatten([styles.q, !sv.para && kq === i && styles.qNow])}>
+                  <Pressable
+                    onPress={() => {
+                      // 카드를 누르면 아래 칸으로: 쓰기 = 커서 + 키보드 (올라오면 이 카드가 보이게 위로) · 말하기 = 바로 듣기 시작
+                      go(i, true);
+                      if (sv.pick == null) return;
+                      if (kmode === 'write') {
+                        input.current?.focus();
+                        setTimeout(() => scrollTo(`q${i}`), 300);
+                        return;
+                      }
+                      if (!mic.available) return;
+                      // 듣는 중이면 멈추기만 (한 번 더 누르면 이 질문으로 다시 들어요)
+                      if (mic.listening) return mic.stop();
+                      mic.toggle(exOf(i).flatMap((e) => e.split(' ')));
+                    }}
+                    accessible={false} style={StyleSheet.flatten([styles.q, !sv.para && kq === i && styles.qNow])}>
                     {/* Q 번호 바로 옆에 질문 (2026-12-02) */}
                     <View style={styles.qh}>
                       <PText style={styles.qn}>Q{i + 1}</PText>
