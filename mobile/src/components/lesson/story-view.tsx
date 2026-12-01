@@ -434,7 +434,8 @@ function BuildButton({ ready, busy = false, onPress }: { ready: boolean; busy?: 
   const a = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
   return (
     <Animated.View style={a}>
-      <StudyButton label={busy ? 'AI가 문장을 다듬는 중…' : '키워드로 문단 만들기'} onPress={busy ? () => undefined : onPress} bg={ready ? Colors.yellow : '#EDE8DD'} textColor={ready ? Colors.ink : '#A39C8E'} />
+      {/* 키워드를 다 채우기 전엔 공용 꺼진 모양 — 눌러도 비어 있는 칸을 알려 줘요 */}
+      <StudyButton label={busy ? 'AI가 문장을 다듬는 중…' : '키워드로 문단 만들기'} onPress={busy ? () => undefined : onPress} dim={!ready} />
     </Animated.View>
   );
 }

@@ -2,15 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { Pressable } from '@/components/ui/pressable';
-import { SpeakerIcon } from '@/components/lesson/icons';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { readLines } from '@/lib/tts';
 
 import { PCard, Tool } from './pages/common';
-import { sayEn, SUB } from './ui';
+import { Spk, SUB } from './ui';
 
 /** 읽기 속도 [이름, 말 빠르기] */
 const SPEEDS: [string, number][] = [
@@ -107,9 +105,7 @@ export function Passage({ kicker, title, sub, lines, withKo, soundOff, hl }: { k
               ) : null}
             </View>
             {!soundOff ? (
-              <Pressable onPress={() => sayEn(e, false, 0.92)} accessibilityRole="button" accessibilityLabel="듣기" style={st.sq}>
-                <SpeakerIcon size={15} />
-              </Pressable>
+              <Spk text={e} soundOff={false} />
             ) : null}
           </View>
         ))}
@@ -132,5 +128,4 @@ const st = StyleSheet.create({
   e: { fontFamily: Font.body700, fontSize: 15, lineHeight: 23.25 },
   hl: { backgroundColor: Colors.yellow },
   k: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18.75, marginTop: 2 },
-  sq: { width: 36, height: 36, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
 });

@@ -20,6 +20,8 @@ type Props = {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  /** 꺼진 모양만 보이고 누를 수는 있어요 (눌러서 '무엇을 채워야 하는지' 알려 줄 때) */
+  dim?: boolean;
   /** 바탕색 (기본 노랑) */
   bg?: string;
   textColor?: string;
@@ -33,7 +35,7 @@ type Props = {
   accessibilityLabel?: string;
 };
 
-export function StudyButton({ label, onPress, disabled = false, bg = Colors.yellow, textColor = Colors.ink, small = false, compact = false, left, right, style, accessibilityLabel }: Props) {
+export function StudyButton({ label, onPress, disabled = false, dim = false, bg = Colors.yellow, textColor = Colors.ink, small = false, compact = false, left, right, style, accessibilityLabel }: Props) {
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled }} style={style}>
       {({ pressed }) => (
@@ -42,11 +44,11 @@ export function StudyButton({ label, onPress, disabled = false, bg = Colors.yell
             press,
             styles.pill,
             { backgroundColor: bg, paddingHorizontal: compact ? 14 : small ? 20 : 22 },
-            disabled && styles.off,
-            pressed && !disabled && styles.down,
+            (disabled || dim) && styles.off,
+            pressed && !disabled && !dim && styles.down,
           ]}>
           {left}
-          <PText style={small ? styles.smallText : styles.text} color={disabled ? OFF.ink : textColor}>
+          <PText style={small ? styles.smallText : styles.text} color={disabled || dim ? OFF.ink : textColor}>
             {label}
           </PText>
           {right}

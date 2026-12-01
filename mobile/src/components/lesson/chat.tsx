@@ -2,9 +2,8 @@ import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { Pressable } from '@/components/ui/pressable';
-import { CheckIcon, SpeakerIcon } from '@/components/lesson/icons';
-import { Avatar, L, SaveButton } from '@/components/lesson/lesson-ui';
+import { CheckIcon } from '@/components/lesson/icons';
+import { Avatar, SaveButton, SpeakerButton } from '@/components/lesson/lesson-ui';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -30,23 +29,19 @@ export function GuestMsg({ who, en, ko, showWho = false, soundOff, onSay, fresh 
               {ko}
             </PText>
           ) : null}
-          {!soundOff && (
-            <Pressable onPress={onSay} accessibilityRole="button" accessibilityLabel="다시 듣기" hitSlop={6} style={styles.say}>
-              <SpeakerIcon size={15} />
-            </Pressable>
-          )}
+          {!soundOff && <BubbleSpeaker onPress={onSay} />}
         </View>
       </View>
     </In>
   );
 }
 
-/** 말풍선 안 오른쪽 위 파란 스피커 (모든 레벨 AI 말풍선 같은 자리) — 말풍선에 paddingRight 48 을 주고 넣어요 */
+/** 말풍선 안 오른쪽 위 하늘색 듣기 버튼 (모든 레벨 AI · 질문 말풍선 같은 자리 · 모양은 공용 SpeakerButton) — 말풍선에 paddingRight 48 을 주고 넣어요 */
 export function BubbleSpeaker({ onPress }: { onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="다시 듣기" hitSlop={6} style={styles.say}>
-      <SpeakerIcon size={15} />
-    </Pressable>
+    <View style={styles.say} pointerEvents="box-none">
+      <SpeakerButton onPress={onPress} tone="sky" label="다시 듣기" />
+    </View>
   );
 }
 
@@ -142,7 +137,7 @@ const styles = StyleSheet.create({
   bSpk: { paddingRight: 48 },
   bEn: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22 },
   bKo: { marginTop: 3, fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
-  say: { position: 'absolute', top: 8, right: 8, width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: L.speakerBg, alignItems: 'center', justifyContent: 'center' },
+  say: { position: 'absolute', top: 8, right: 8 },
   me: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '90%' },
   meB: { flexShrink: 1, paddingVertical: 10, paddingHorizontal: 13, borderRadius: 18, borderBottomRightRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.ink },
 });

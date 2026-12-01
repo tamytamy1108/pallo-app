@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   w: { fontSize: 16, lineHeight: 22, fontFamily: Font.body900 },
   m: { fontSize: 12.5, lineHeight: 18, fontFamily: Font.body700 },
   // 쓰기 칸: 모든 레벨 같은 모양 (흰 바탕 · 얇은 베이지 테두리)
-  input: { ...ANSWER_FIELD, minHeight: 72, maxHeight: 140 },
+  input: ANSWER_FIELD,
   exBtn: { fontSize: 12, lineHeight: 17, fontFamily: Font.body800 },
   ex: { fontSize: 13, lineHeight: 19, fontFamily: Font.body600 },
   rv: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, padding: 14, gap: 8, boxShadow: `3px 3px 0 ${Colors.ink}`, marginBottom: 4 },

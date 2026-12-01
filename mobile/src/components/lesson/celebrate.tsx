@@ -18,6 +18,7 @@ import Svg, { Defs, Ellipse, LinearGradient, Polygon, Rect, Stop } from 'react-n
 
 import { Pressable } from '@/components/ui/pressable';
 import { HomeIcon } from '@/components/lesson/icons';
+import { STUDY_BTN } from '@/components/ui/study-button';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -1126,10 +1127,11 @@ const styles = StyleSheet.create({
   topOrigin: { transformOrigin: '50% 0%' },
   charBox: { width: '100%', height: '100%', transformOrigin: '50% 100%' },
   acts: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 10 },
-  home: { width: 54, height: 59, borderRadius: 27, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 7.5, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
-  next: { height: 59, borderRadius: 28, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 7.5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  down: { borderBottomWidth: 2.5, marginTop: 5 },
-  nextText: { fontFamily: Font.body900, fontSize: 16, lineHeight: 21 },
+  // 집 · 다음 버튼: 학습 공용 StudyButton 과 같은 모양 (높이 54 · 테두리 2.5 · 아래 그림자 5 · 누르면 4 내려앉음) — 글자가 길면 줄어들어야 해서 모양 값만 같이 써요
+  home: { width: STUDY_BTN.height, height: STUDY_BTN.height, borderRadius: STUDY_BTN.radius, borderWidth: STUDY_BTN.border, borderColor: Colors.ink, marginBottom: STUDY_BTN.drop, boxShadow: `0px ${STUDY_BTN.drop}px 0px ${Colors.ink}`, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
+  next: { height: STUDY_BTN.height, borderRadius: STUDY_BTN.radius, borderWidth: STUDY_BTN.border, borderColor: Colors.ink, marginBottom: STUDY_BTN.drop, boxShadow: `0px ${STUDY_BTN.drop}px 0px ${Colors.ink}`, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 22 },
+  down: { transform: [{ translateY: STUDY_BTN.press }], boxShadow: `0px ${STUDY_BTN.drop - STUDY_BTN.press}px 0px ${Colors.ink}` },
+  nextText: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
   nextPts: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: Colors.ink },
   nextPtsText: { fontFamily: Font.display, fontSize: 13, lineHeight: 17 },
   piece: { position: 'absolute', left: 0, top: 0, borderWidth: 1, borderColor: Colors.ink },

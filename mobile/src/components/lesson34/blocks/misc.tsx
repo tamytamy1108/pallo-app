@@ -650,7 +650,7 @@ const styles = StyleSheet.create({
   teamRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   teamI: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   teamT: { flex: 1, fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
-  ta: { ...ANSWER_FIELD, minHeight: 72, maxHeight: 140 },
+  ta: ANSWER_FIELD,
   readKo: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22 },
   wb: { gap: 14, marginTop: ASK_EXTRA },
   chain: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, minHeight: 46 },

@@ -537,5 +537,5 @@ const st = StyleSheet.create({
   exT: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
   hrow: { flexDirection: "row", justifyContent: "flex-end" },
   said: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, textAlign: "center", paddingHorizontal: 8 },
-  ta: { ...ANSWER_FIELD, minHeight: 72, maxHeight: 140 },
+  ta: ANSWER_FIELD,
 });

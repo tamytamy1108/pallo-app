@@ -677,7 +677,7 @@ const styles = StyleSheet.create({
   msg: { fontFamily: Font.body800, fontSize: 13, lineHeight: 20.15, textAlign: 'center' },
   msgB: { fontFamily: Font.body900, fontSize: 13, lineHeight: 20.15 },
   said: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, textAlign: 'center', paddingHorizontal: 8 },
-  ta: { ...ANSWER_FIELD, minHeight: 72, maxHeight: 140 },
+  ta: ANSWER_FIELD,
   spin: { minHeight: 110, padding: 16, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.yellow, boxShadow: `4px 4px 0px ${Colors.ink}`, alignItems: 'center', justifyContent: 'center' },
   use: { gap: 6 },
   useK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },

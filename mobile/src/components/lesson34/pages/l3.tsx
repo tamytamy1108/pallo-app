@@ -268,7 +268,7 @@ const st = StyleSheet.create({
   kw: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   baQ: { padding: 14, gap: 8 },
   baH: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  ta: { ...ANSWER_FIELD, maxHeight: 140 },
+  ta: ANSWER_FIELD,
   // 비교한 뒤 내 답 (고칠 수 없게 · 베이지 '내 답' 칸 — Lv.0–2 와 같은 모양)
   mine: { borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, gap: 4 },
   mineK: { fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16 },
