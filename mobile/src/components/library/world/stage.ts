@@ -182,6 +182,11 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     api.onFocus?.(b, true);
     return api.hopMs || 1500;
   };
+  /** 다음 퀘스트로 들어갈 때: 그 정류장으로 카메라가 천천히 더 다가가요 */
+  const dive = (no: number) => {
+    const b = infoOf(no);
+    if (b) fly(b.at, 3.6, 0.03);
+  };
   /**
    * 정류장 이름표 · 번호 동그라미를 눌렀는지 (이름표는 3D 위에 그린 글자라 광선에 안 걸려요).
    * 이름표는 점 아래로 그려져요 — 가로는 가운데 기준, 세로는 점 조금 위부터 이름표 높이만큼. 여럿이면 가장 가까운 것
@@ -444,6 +449,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     ticks,
     focus,
     hop,
+    dive,
     el: host,
     draw,
     cam,

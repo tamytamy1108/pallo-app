@@ -38,6 +38,8 @@ const LITE_WARM = 2;
  * 다음에 누를 것 같은 첫 장(상황 맵 탭을 누르면 뜰 맵)만 바로 만들고, 나머지는 마지막 터치 · 스크롤 뒤 이만큼(ms) 조용할 때 하나씩.
  */
 const IDLE_MS = 1800;
+/** 다음 퀘스트 점프가 끝나고 미리 만들기를 쉬는 시간 (ms) */
+const HOP_REST_MS = 4000;
 /** 라이브러리 화면이 터치 · 스크롤 때마다 불러요 (미리 만들기가 끼어들지 않게) */
 export const noteLibTouch = noteTouch;
 
@@ -129,7 +131,20 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
   // 레슨 · 장면 같은 화면이 위에 있으면 멈췄다가 돌아오면 이어서 — 만드는 동안 JS 가 멈춰서 그 화면 누르기가 씹혀요
   const focused = useIsFocused();
   const tabsFront = useTabsFront();
+  // 점프가 끝나고도 문제 화면이 다 열릴 때까지는 미리 만들기를 쉬어요 (그동안 멈추면 화면 넘어가는 게 끊겨요)
+  const hopRest = useRef(0);
   useEffect(() => {
+    if (hop) hopRest.current = Infinity;
+    else if (hopRest.current === Infinity) hopRest.current = Date.now() + HOP_REST_MS;
+  }, [hop]);
+  useEffect(() => {
+    // 다음 퀘스트 점프 중엔 미리 만들지 않아요 — 한 장마다 JS 가 0.2~0.3초 멈춰서 점프가 뚝뚝 끊겼어요 (2026-12-03)
+    if (hop) return;
+    const rest = hopRest.current - Date.now();
+    if (rest > 0) {
+      const r = setTimeout(() => setIdleTick((n) => n + 1), rest + 30);
+      return () => clearTimeout(r);
+    }
     if (!(focused || (tabsFront && warmAllInBackground())) || under || warming || !drawn.has(top)) return;
     const keys = new Set(warmSig.split('\n'));
     // 폰은 지도가 화면에 보이는 동안 미리 만들지 않아요: 한 장마다 JS 가 멈춰서 보는 지도(캠퍼스 분수 · 배)가 멈췄다 움직였다를 되풀이해요 (버퍼링처럼).
@@ -158,7 +173,7 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
       }
     }, WARM_GAP_MS);
     return () => clearTimeout(t);
-  }, [focused, tabsFront, visible, under, warming, drawn, top, layers, warmSig, idleTick]);
+  }, [focused, tabsFront, visible, under, warming, drawn, top, layers, warmSig, idleTick, hop]);
 
   // 지금 다른 지도를 만드는 중이에요 → 그동안만 보이는 지도를 멈춰 둬요 (만드는 동안 JS 가 멈춰서 움직임이 뚝뚝 끊겨 보여요).
   // 전에는 만들 지도가 남아 있기만 해도 멈춰서, 화면을 만지는 동안(미리 만들기가 미뤄지는 동안) 지도가 계속 멈춰 있었어요
