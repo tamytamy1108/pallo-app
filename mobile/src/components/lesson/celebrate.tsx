@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -435,6 +435,48 @@ function scoreTimeline(r: CelebrateResult) {
 }
 
 /**
+ * 결과 화면 머리 (상황 맵 롤플레이 · 퀴즈 결과): 단계 완료 점수(StepScore)와 같은 모양 —
+ * 형광펜 작은 제목 → '3/5 맞혔어요' 크게 → 굵은 선. 줄 목록은 부르는 쪽이 선 아래에 이어 붙여요.
+ */
+export function ScoreHead({ title, right, total, note, style }: { title: string; right: number; total: number; note?: string; style?: StyleProp<ViewStyle> }) {
+  const title0 = 150;
+  const count = title0 + 150;
+  const step = right > 0 ? Math.min(70, 700 / right) : 0;
+  const scored = count + Math.round(step * Math.max(0, right - 1));
+  const n = useStepCount(right, count, step);
+  useSceneSound(total ? [['count-end', scored] as const] : []);
+  return (
+    <View style={style}>
+      <Rise delay={title0}>
+        <HlTitle style={styles.scoreEye} color="#6B6478" delay={title0 + 150} thin>
+          {title}
+        </HlTitle>
+      </Rise>
+      <View style={styles.scoreBig} accessible accessibilityLabel={`${total}개 중 ${right}개 맞혔어요`}>
+        <Rise delay={count - 100}>
+          <PText style={styles.scoreNum} color={Colors.ink}>
+            {n}/{total}
+          </PText>
+        </Rise>
+        <Rise delay={scored} style={styles.scoreSayBox}>
+          <PText style={styles.scoreSay} color="#3A3450">
+            맞혔어요
+          </PText>
+        </Rise>
+      </View>
+      {note ? (
+        <Rise delay={scored}>
+          <PText style={[styles.sub, styles.headNote]} color={Colors.ink}>
+            {note}
+          </PText>
+        </Rise>
+      ) : null}
+      <Draw delay={scored + 80} style={[styles.scoreRule, styles.headRule]} />
+    </View>
+  );
+}
+
+/**
  * 단계 완료 점수 (시안 B · 사용자 결정 2026-11-30): 작은 제목 → 맞힌 수 크게 '6/9 맞혔어요' → 굵은 선 아래 줄 목록(빠른 답 · 포인트 · 오늘 목표).
  * 한꺼번에 보이지 않고 애니메이션처럼 차례로 써져요 (scoreTimeline). 점수가 없는 단계는 제목을 크게. 포인트만 노란 형광펜.
  */
@@ -519,7 +561,7 @@ function StepScore({ result, title, note }: { result: CelebrateResult; title: st
 }
 
 /** 선이 왼쪽에서 오른쪽으로 쓱 그어져요 */
-function Draw({ delay, style }: { delay: number; style: object }) {
+function Draw({ delay, style }: { delay: number; style: object | object[] }) {
   const still = useReducedMotion();
   const p = useSharedValue(still ? 1 : 0);
   useEffect(() => {
@@ -1131,6 +1173,8 @@ const styles = StyleSheet.create({
   scoreList: { marginTop: 24 },
   scoreRule: { height: 2.5, backgroundColor: Colors.ink, transformOrigin: 'left' },
   scoreSayBox: { paddingBottom: 12 },
+  headNote: { marginBottom: 4 },
+  headRule: { marginTop: 10 },
   scoreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 21, paddingHorizontal: 2, borderBottomWidth: 1.5, borderBottomColor: '#E2DCCD' },
   scoreLabel: { fontFamily: Font.body800, fontSize: 16, lineHeight: 22 },
   scoreVal: { fontFamily: Font.display, fontSize: 20, lineHeight: 26 },

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { useShake } from './shake';
 
 import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
@@ -166,12 +167,7 @@ const now = () => Date.now();
 const secondsSince = (t: number) => Math.max(1, Math.round((Date.now() - t) / 1000));
 
 function Card({ text, en = false, state, onPress }: { text: string; en?: boolean; state: 'idle' | 'sel' | 'ok' | 'bad'; onPress: () => void }) {
-  const x = useSharedValue(0);
-  useEffect(() => {
-    if (state !== 'bad') return;
-    x.set(withSequence(withTiming(-6, { duration: 70 }), withTiming(6, { duration: 90 }), withTiming(-4, { duration: 80 }), withTiming(0, { duration: 70 })));
-  }, [state, x]);
-  const a = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
+  const a = useShake(state === 'bad');
   const ok = state === 'ok';
   return (
     <Pressable onPress={onPress} disabled={ok} accessibilityRole="button" accessibilityLabel={text} accessibilityState={{ selected: state === 'sel', disabled: ok }}>

@@ -19,12 +19,12 @@ import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { useSpeech } from '@/lib/speech';
 import type { SceneWithContent } from '@/data/situation';
 import type { Flow, MoreQ } from '@/data/situation-content';
-import { ANSWER_FIELD, BulbButton, MicButton, ModeTabs, SaveButton, YellowButton } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, BulbButton, SpeakerButton, MicButton, ModeTabs, SaveButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
 
-import { Check, Spk } from './icons';
+import { Check } from './icons';
 import { Avatar, BigBtn, SUB, useSay } from './parts';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
@@ -350,9 +350,9 @@ function StaffSay({ text, who }: { text: string; who: string }) {
   const say = useSay();
   if (noListen) return null;
   return (
-    <Pressable onPress={() => say(text, 0.95, who)} accessibilityRole="button" accessibilityLabel="다시 듣기" style={styles.staffSpk} hitSlop={6}>
-      <Spk size={15} />
-    </Pressable>
+    <View style={styles.staffSpk}>
+      <SpeakerButton onPress={() => say(text, 0.95, who)} label="다시 듣기" />
+    </View>
   );
 }
 
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
   staffB: { paddingVertical: 10, paddingLeft: 13, paddingRight: 48, borderRadius: 18, borderBottomLeftRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   staffEn: { fontFamily: Font.body700, fontSize: 15, lineHeight: 15 * 1.45 },
   staffKo: { marginTop: 3, fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
-  staffSpk: { position: 'absolute', top: 8, right: 8, width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: '#BFE4EC', alignItems: 'center', justifyContent: 'center' },
+  staffSpk: { position: 'absolute', top: 8, right: 8 },
   me: { alignSelf: 'flex-end', maxWidth: '90%' },
   meB: { paddingVertical: 10, paddingHorizontal: 13, borderRadius: 18, borderBottomRightRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.ink },
   meText: { fontFamily: Font.body700, fontSize: 15, lineHeight: 15 * 1.45 },
