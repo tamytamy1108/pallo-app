@@ -3,7 +3,7 @@
  * 화면(미션 · 롤플레이 · Bank · 퀴즈 · AI 대화)이 기대하는 개수 · 모양을 지켜요.
  */
 import { getMaps } from '../maps';
-import { SCENE_CONTENT } from '../situation-content';
+import { levelWords, SCENE_CONTENT } from '../situation-content';
 
 const openRows = getMaps().filter((m) => !m.hidden && !m.locked);
 const sceneIds = openRows.flatMap((m) => m.scenes.map((s) => ({ map: m.id, no: s.no, contentId: s.contentId })));
@@ -64,6 +64,23 @@ describe('상황 맵 장면 콘텐츠', () => {
           expect(blankWrong).not.toContain(blank);
         } else expect(blankWrong).toHaveLength(0);
       }
+    });
+
+    it('난이도별 KEY 표현 5 · Word Bank 10 — 초급 · 중급 · 고급이 서로 달라요', () => {
+      expect(c.lvs).toBeDefined();
+      const norm = (x: string) => x.toLowerCase().replace(/[\s.,!?’'。、？！]/g, '');
+      const sets = [1, 2, 3].map((lv) => levelWords(c, lv));
+      for (const w of sets) {
+        expect(w.expr).toHaveLength(5);
+        expect(w.bank).toHaveLength(10);
+        for (const [en, word, blank] of w.bank) {
+          expect(blank).toContain('___');
+          expect([word, norm(en).includes(norm(word))]).toEqual([word, true]);
+        }
+      }
+      // 같은 단어가 두 난이도에 겹치지 않아요
+      const words = sets.flatMap((w) => w.bank.map((b) => norm(b[1])));
+      expect(new Set(words).size).toBe(words.length);
     });
 
     it('왕기초: 정답이 오답에 없고 문법 문장에 ___', () => {

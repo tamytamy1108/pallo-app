@@ -16,8 +16,10 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import type { SceneWithContent } from '@/data/situation';
+import { levelWords } from '@/data/situation-content';
 
 import { BigBtn, Foot, Kick, PressDrop, shuffle } from './parts';
+import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
 import { MarkStats } from '@/components/lesson/mark-stats';
 import { RaceCard } from '@/components/lesson/race-result';
@@ -36,7 +38,10 @@ const BEST: Record<string, number> = {};
  * 왼쪽 영어를 누르고 맞는 뜻을 오른쪽에서 골라요. 연속으로 맞히면 콤보. 결과: 맞힌 짝 · 별 · 걸린 시간 · 최고 콤보 · 틀린 짝.
  */
 export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWithContent }) {
-  const P = scene.content.bank.map((b) => [b[1], b[4] ?? b[3]] as const);
+  // 단어 10개는 고른 난이도의 것 (초급 기본 단어 · 중급 장면 단어 · 고급 표현 · 구동사)
+  const lv = useQuizLevel();
+  const bankRows = levelWords(scene.content, lv).bank;
+  const P = bankRows.map((b) => [b[1], b[4] ?? b[3]] as const);
   const N = P.length;
   const { finish, celebrate, finished } = useStepFinish(sceneId, 'bank');
   const [round, setRound] = useState(0);
@@ -76,7 +81,7 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   };
   const tapRight = (j: number) => {
     if (b.sel == null) {
-      showToast(`왼쪽 ${langNameOf(scene.content.bank[0]?.[1])}를 먼저 골라요`);
+      showToast(`왼쪽 ${langNameOf(bankRows[0]?.[1])}를 먼저 골라요`);
       return;
     }
     if (j === b.sel) {

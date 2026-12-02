@@ -124,7 +124,8 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
   const m = M[i];
   const ans = m.lv[L];
   const ansKo = m.kos[L] ?? m.ko;
-  const show = L <= 2 || noListen;
+  // 직원 말 글자는 고급까지 보여요 (고급은 뜻 없이 영어만 · 빠르게 읽어 줘요 — 사용자 결정 2026-12-03). 글자 없는 듣기는 Lv.4 만
+  const show = L <= 3 || noListen;
   const [opts] = useState(() => shuffle([ans, ...shuffle(M.filter((_, k) => k !== i).map((x) => x.lv[L])).slice(0, 2)]));
   // 일본어: 전구 힌트 — 직원 말 읽기 · 뜻 · 장면 낱말 · 문법 · 첫 마디 · 보기 읽기 (고급은 듣기라 낱말부터)
   const [hints] = useState(() => (isJaText(ans) ? jaHints({ c: scene.content, lv: L, say: m.staff[0], sayKo: m.staff[1], sayShown: show, sayKoShown: L <= 1, ans, opts }) : []));
