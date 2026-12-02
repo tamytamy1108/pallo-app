@@ -156,6 +156,8 @@ export const WRONG_PINK = '#FF8FB4';
  */
 /** 밝은 칸(베이지 '내 답')에서 쓰는 진한 분홍 */
 export const WRONG_PINK_DARK = '#C2335F';
+/** 틀린 낱말 형광펜 바탕 — 바른 문장 초록 형광펜(FIX_GREEN_BG)과 짝 (밑줄 대신 · 사용자 결정 2026-12-02) */
+export const WRONG_PINK_BG = '#FDE0E9';
 
 /** 문장부호만 다른 고침인지 (tongue → tongue.) — 이런 낱말엔 틀림 밑줄을 긋지 않아요 (대소문자는 틀림으로 봐요) */
 export const punctOnly = (t: string, fix: string) => {
@@ -163,7 +165,7 @@ export const punctOnly = (t: string, fix: string) => {
   return k(t) === k(fix);
 };
 
-export function WrongText({ text, fixed, style, light = false }: { text: string; fixed?: string; style?: StyleProp<TextStyle>; /** 밝은 바탕이면 진한 분홍 */ light?: boolean }) {
+export function WrongText({ text, fixed, style }: { text: string; fixed?: string; style?: StyleProp<TextStyle>; /** 예전 밝은 바탕 표시 — 지금은 늘 같은 형광펜이라 안 써요 */ light?: boolean }) {
   if (!fixed || fixed.trim() === text.trim()) return <PText style={style}>{text}</PText>;
   const parts = diffWords(text, fixed);
   return (
@@ -172,7 +174,8 @@ export function WrongText({ text, fixed, style, light = false }: { text: string;
         p.fix == null || punctOnly(p.t, p.fix) ? (
           p.t
         ) : (
-          <PText key={i} style={[style, { color: light ? WRONG_PINK_DARK : WRONG_PINK, textDecorationLine: 'underline', textDecorationColor: light ? WRONG_PINK_DARK : WRONG_PINK, textDecorationStyle: 'solid' }]}>
+          // 틀린 낱말: 빨간 글 + 분홍 형광펜 (바른 문장의 초록 형광펜과 같은 모양 · 어두운 말풍선 위에서도 읽히게 늘 진한 빨강)
+          <PText key={i} style={[style, { color: WRONG_PINK_DARK, backgroundColor: WRONG_PINK_BG, fontFamily: Font.body900 }]}>
             {p.t}
           </PText>
         ),

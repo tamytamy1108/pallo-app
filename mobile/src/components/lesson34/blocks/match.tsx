@@ -12,7 +12,6 @@ import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 
 import { matchHead } from '@/components/lesson/match-task';
-import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 
 import { Body, Foot, useRunner } from '../frame';
 import { answers, setBest } from '../store';
@@ -41,7 +40,6 @@ function MatchRound({ task, onAgain }: { task: MatchTask; onAgain: () => void })
   const [L] = useState(() => shuffle(P.map((_, i) => i)));
   const [R] = useState(() => shuffle(P.map((_, i) => i)));
   // 버튼 자리: 다른 고르기 문제처럼 엄지 가까이 (화면 높이로 한 번만 정해요)
-  const { ref: gridRef, onLayout: measureGrid, gap: thumbGap, measuring } = useThumbGap();
   const [done, setDone] = useState<Record<number, true>>({});
   const [sel, setSel] = useState<number | null>(null);
   const [combo, setCombo] = useState(0);
@@ -54,9 +52,8 @@ function MatchRound({ task, onAgain }: { task: MatchTask; onAgain: () => void })
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const nDone = Object.keys(done).length;
 
-  // 시계는 카드가 보인 뒤에 돌아요 (엄지 자리 재는 동안 빈 화면에서 시간이 줄지 않게 · 2026-12-02)
+  // 시계는 카드가 보이면 바로 돌아요
   useEffect(() => {
-    if (measuring) return;
     t0.current = Date.now();
     timer.current = setInterval(() => {
       setLeft((x) => {
@@ -70,7 +67,7 @@ function MatchRound({ task, onAgain }: { task: MatchTask; onAgain: () => void })
     return () => {
       if (timer.current) clearInterval(timer.current);
     };
-  }, [task.time, measuring]);
+  }, [task.time]);
 
   const pickR = (j: number) => {
     if (sel == null) {
@@ -119,7 +116,8 @@ function MatchRound({ task, onAgain }: { task: MatchTask; onAgain: () => void })
             </View>
           }
         />
-        <View ref={gridRef} onLayout={measureGrid} style={StyleSheet.flatten([styles.grid, thumbGap ? { marginTop: 4 + thumbGap } : null, measuring && styles.measuring])}>
+        {/* 짝 카드는 늘 시계 바로 아래 (엄지 여백을 화면이 들어오는 중에 재면 첫 판만 높이가 달라졌어요 · 상황 맵 Word Bank 와 같게 · 2026-12-02) */}
+        <View style={styles.grid}>
           <View style={styles.col}>
             {L.map((i) => (
               <Tile key={i} label={P[i][0]} en ok={!!done[i]} sel={sel === i} bad={bad?.l === i ? bad.n : 0} onPress={() => {
@@ -257,7 +255,6 @@ const styles = StyleSheet.create({
   combo: { height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: Colors.ink, justifyContent: 'center' },
   comboT: { fontFamily: Font.display, fontSize: 12, lineHeight: 16 },
   grid: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  measuring: { opacity: 0 },
   col: { flex: 1, gap: 7 },
   tile: { minHeight: 56, paddingVertical: 5, paddingHorizontal: 8, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, boxShadow: `0px 4px 0px ${Colors.ink}`, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   tileSel: { backgroundColor: Colors.yellow },

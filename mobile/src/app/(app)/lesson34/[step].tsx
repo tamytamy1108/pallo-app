@@ -15,7 +15,7 @@ import { TaskRunner } from '@/components/lesson34/runner';
 import { Screen } from '@/components/screen';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
-import { findStep34, unitName34, type Unit34 } from '@/data/lessons34';
+import { findStep34, goodPhrases34, unitName34, type Unit34 } from '@/data/lessons34';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { setLastStep, stepKey } from '@/state/progress';
 import { ChapterGate } from '@/components/common/member-lock';
@@ -71,7 +71,7 @@ function Lesson34Body({ lv, unit, stepId, u, resume }: { lv: 3 | 4; unit: number
       </Screen>
     );
   }
-  const ctx: StepCtx = { lv, unit, step: found.step, source: env.source, resume };
+  const ctx: StepCtx = { lv, unit, step: found.step, source: env.source, resume, phrases: goodPhrases34(u) };
   const corner = corner34(u, stepId, env);
   return (
     <>

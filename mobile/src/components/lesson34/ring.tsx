@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { TimeBar } from '@/components/lesson/time-bar';
+import { capSec, TimeBar } from '@/components/lesson/time-bar';
 import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { isSpeaking } from '@/lib/tts';
@@ -26,7 +26,9 @@ export function useCountdown() {
     timer.current = null;
   }, []);
   const start = useCallback(
-    (sec: number, onEnd: () => void, { quiet = false }: { quiet?: boolean } = {}) => {
+    (want: number, onEnd: () => void, { quiet = false }: { quiet?: boolean } = {}) => {
+      // 모든 시계는 최대 30초 (lesson/time-bar MAX_SEC)
+      const sec = capSec(want);
       stop();
       setTotal(sec);
       setLeft(sec);

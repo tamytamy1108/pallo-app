@@ -118,6 +118,8 @@ export type PickTask = {
   ox?: boolean;
   /** 고른 뒤 뒤에 끼울 문제 */
   then?: (sel: number, ok: boolean) => Task34[];
+  /** 이 기록 이름으로 앞에서 이미 고른 보기는 다른 색 + '받아침' (DEBATE 반박 고르기 · 2026-12-02) */
+  usedFrom?: string;
   /** 위 상대 말풍선 (FOLLOW-UP 등) */
   ask?: Ask;
   /** 위 카드 (FINAL · 예습 때 내 말) */

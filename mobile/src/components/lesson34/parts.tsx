@@ -2,7 +2,7 @@ import { useContext, type ReactNode } from 'react';
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
-import { editsOnly, FeedbackChip, FixText, normQ, punctOnly, WRONG_PINK_DARK } from '@/components/lesson/fix-text';
+import { editsOnly, FeedbackChip, FixText, normQ, punctOnly, WRONG_PINK_BG, WRONG_PINK_DARK } from '@/components/lesson/fix-text';
 import { diffWords } from '@/lib/talk';
 import { Appear } from '@/components/ui/appear';
 import { PText } from '@/components/ui/text';
@@ -12,7 +12,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 
 import { KoReveal } from './ko-reveal';
-import { markParts, type Split } from './text';
+import { fullPhraseRe, markParts, type Split } from './text';
 import type { Ask, CardBlock, Head, SayExtra } from './types';
 import { RunnerCtx } from './frame';
 import { AskBubble, BgText, CardHead, ChkRow, CmpBox, IMG, MarkBtn, PINK_INK, sayEn, Spk, SUB, TkHead } from './ui';
@@ -219,7 +219,11 @@ export function BetterBox({ r, soundOff, from }: { r?: AiBetterResult; soundOff:
 }
 
 /** 모범 답 · 예문 카드 — 모든 레벨 같은 모양 (Lv.1·2 챌린지 모범 답: 보라 머리 줄 + 흰 카드) · 듣기 + 표현 저장 */
-export function ModelCard({ label, en, ko, soundOff, source }: { label: string; en: string; ko?: string; soundOff: boolean; source: string }) {
+/** 좋은 표현 목록 → 형광펜 정규식 (모범 답 · 예문에서 표현 자리를 통째로) */
+export const phraseMarks = (list: string[] = []) => list.map((w) => fullPhraseRe(w));
+
+/** 모범 답 카드 — marks 를 주면 좋은 표현에 노랑 형광펜 (사용자 결정 2026-12-02) */
+export function ModelCard({ label, en, ko, soundOff, source, marks }: { label: string; en: string; ko?: string; soundOff: boolean; source: string; marks?: RegExp[] }) {
   return (
     <View style={styles.model}>
       <View style={styles.modelH}>
@@ -232,7 +236,17 @@ export function ModelCard({ label, en, ko, soundOff, source }: { label: string; 
         </View>
       </View>
       <View style={styles.modelB}>
-        <PText style={styles.modelT}>{en}</PText>
+        <PText style={styles.modelT}>
+          {markParts(en, marks).map((p, i) =>
+            p.on ? (
+              <PText key={i} style={StyleSheet.flatten([styles.modelT, styles.hl])}>
+                {p.t}
+              </PText>
+            ) : (
+              p.t
+            ),
+          )}
+        </PText>
         {/* 모범 답 번역도 눌러야 보여요 (Lv.3 · 4 같은 규칙 · 2026-12-02) */}
         <KoReveal key={en} text={ko} style={styles.ko} color={SUB} />
       </View>
@@ -290,19 +304,33 @@ function LogsCard({ label, prefix }: { label: string; prefix: string }) {
   // 진행기 밖(스토리북)에서는 기록이 없어요
   const rt = useContext(RunnerCtx);
   if (!rt) return null;
-  const mine = rt
-    .logs()
-    .filter((x) => x.k.startsWith(prefix) && x.v.trim())
-    .map((x) => x.v.trim());
-  if (!mine.length) return null;
+  const logs = rt.logs();
+  // 라운드마다 마지막 답 하나만 (한 번 더 하면 같은 라운드가 두 번 남았어요) · 그 라운드에서 고른 상대 말(DEBATE · 고르기 n)과 짝지어요
+  const rounds: { k: string; v: string; them?: string }[] = [];
+  logs.forEach((x) => {
+    if (!x.k.startsWith(prefix) || !x.v.trim()) return;
+    const n = /(\d+)\s*$/.exec(x.k)?.[1];
+    const them = n ? [...logs].reverse().find((y) => y.k === `DEBATE · 고르기 ${n}`)?.v : undefined;
+    const row = { k: x.k, v: x.v.trim(), them };
+    const at = rounds.findIndex((r) => r.k === x.k);
+    if (at >= 0) rounds[at] = row;
+    else rounds.push(row);
+  });
+  if (!rounds.length) return null;
   return (
     <View style={styles.logs}>
       <PText style={styles.logsK} color={Colors.purple}>
         {label}
       </PText>
-      {mine.map((v, i) => (
-        <View key={i} style={styles.logRow}>
-          <PText style={styles.logT}>{`${'①②③④⑤'[i] ?? `${i + 1}.`} ${v}`}</PText>
+      {rounds.map((r, i) => (
+        <View key={r.k} style={styles.logRow}>
+          {/* 어떤 말에 받아쳤는지: 상대(Logan) 말 → 내 말 (사용자 요청 2026-12-02) */}
+          {r.them ? (
+            <PText style={styles.logThem} color={SUB}>
+              {`Logan · ${r.them}`}
+            </PText>
+          ) : null}
+          <PText style={styles.logT}>{`${'①②③④⑤'[i] ?? `${i + 1}.`} ${r.v}`}</PText>
         </View>
       ))}
     </View>
@@ -371,9 +399,11 @@ const FixLine = ({ a, b }: { a: string; b: string }) => (
 const styles = StyleSheet.create({
   logs: { gap: 6 },
   logsK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
-  logRow: { borderWidth: 1.5, borderColor: '#E3DCCB', borderRadius: 14, backgroundColor: Colors.white, paddingVertical: 9, paddingHorizontal: 12 },
+  logRow: { gap: 4, borderWidth: 1.5, borderColor: '#E3DCCB', borderRadius: 14, backgroundColor: Colors.white, paddingVertical: 9, paddingHorizontal: 12 },
+  logThem: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   logT: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19 },
-  nextWrap: { gap: 4 },
+  // 'Logan이 다시 말해요' 줄과 말풍선 사이 · 위 카드와 사이를 넉넉히 (너무 붙어 보였어요 · 2026-12-02)
+  nextWrap: { gap: 10, marginTop: 10 },
   nextK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   flex1: { flex: 1, minWidth: 0 },
   guide: { gap: 6 },
@@ -413,7 +443,8 @@ const styles = StyleSheet.create({
   starsV: { fontSize: 16, lineHeight: 20, letterSpacing: 1 },
   hl: { backgroundColor: '#FFF1A8' },
   // 틀린 낱말: 분홍 글씨 + 밑줄 (AI 대화 내 말과 같은 약속)
-  wrong: { color: WRONG_PINK_DARK, textDecorationLine: 'underline', textDecorationColor: WRONG_PINK_DARK },
+  // 틀린 낱말: 빨간 글 + 분홍 형광펜 (바른 문장 초록 형광펜과 짝 · 밑줄 대신 2026-12-02)
+  wrong: { color: WRONG_PINK_DARK, backgroundColor: WRONG_PINK_BG },
   split: { gap: 8 },
   emptyRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   emptyK: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, marginRight: 2 },

@@ -17,12 +17,19 @@ const fmtS = (n: number) => `${Math.floor(Math.max(n, 0) / 60)}:${String(Math.ma
 /** 물결 윗면: 60 너비마다 한 번 오르내려요 (넉넉히 12칸 = 720) */
 const WAVE_D = `M0 8 ${Array.from({ length: 12 }, (_, i) => `Q ${i * WAVE_W + 15} 0 ${i * WAVE_W + 30} 4 T ${i * WAVE_W + 60} 4`).join(' ')} V 8 Z`;
 
+/** 모든 문제 시계는 최대 30초 — 어디든 30초가 지나면 끝 (사용자 결정 2026-12-02) */
+export const MAX_SEC = 30;
+export const capSec = (sec: number) => Math.min(sec, MAX_SEC);
+
 /**
  * 제한 시간 · 긴 물결 알약 (레벨 0~4 · 상황 맵 모든 문제 시계 같은 모양):
  * 가로로 긴 알약 안에 노란 물이 출렁이며 아래로 내려가요. 숫자는 알약 안 왼쪽 (이름 글씨는 없어요 · 화면 읽기에만 label).
  * 3초 남으면 물이 분홍으로 바뀌고 숫자가 분홍으로 흔들려요. trailing = 알약 오른쪽 바깥 (짝 맞추기 콤보).
  */
-export function TimeBar({ left, total, label, trailing }: { left: number; total: number; label?: string; color?: string; trailing?: ReactNode }) {
+export function TimeBar({ left: rawLeft, total: rawTotal, label, trailing }: { left: number; total: number; label?: string; color?: string; trailing?: ReactNode }) {
+  // 시계는 최대 30초 (부르는 쪽이 더 길게 줘도 30초로 보여요)
+  const total = capSec(rawTotal);
+  const left = Math.min(rawLeft, total);
   const still = useReducedMotion();
   const ratio = Math.max(0, Math.min(1, Math.max(0, left) / Math.max(1, total)));
   const level = useSharedValue(ratio);

@@ -120,7 +120,8 @@ const kanaGroups = (D: JaKanaLesson, re: RegExp) => D.groups.filter((g) => re.te
 
 /** 짝 맞추기 판 수 · 판마다 시간: 한 단계에 8 ~ 9판씩 25초가 이어지면 지쳐서, 단계마다 4판 · 판마다 40초 */
 const KANA_ROUNDS = 4;
-const KANA_TIME = 40;
+// 모든 시계는 최대 30초 (사용자 결정 2026-12-02 · 예전 40초)
+const KANA_TIME = 30;
 /** 고르게 뽑기: 교재 차례(あ행 → わ행)를 지키며 n개 — 판마다 이웃한 행 두어 개씩 묶여요 */
 const spread = <T>(a: T[], n: number) => (a.length <= n ? a : Array.from({ length: n }, (_, i) => a[Math.floor((i * a.length) / n)]));
 

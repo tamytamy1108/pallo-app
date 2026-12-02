@@ -42,6 +42,8 @@ export type Runner = {
   bestKey: string;
   /** 보라 팔로가 오른쪽 옆에서 빼꼼 나와 한마디 (첫 오답 안내 등) */
   peek: (line: [string, string]) => void;
+  /** 이 회차의 좋은 표현 — 모범 답에서 노랑 형광펜 (없으면 빈 목록) */
+  phrases?: string[];
 };
 export const RunnerCtx = createContext<Runner | null>(null);
 export function useRunner() {

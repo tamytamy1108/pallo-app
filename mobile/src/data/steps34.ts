@@ -28,9 +28,9 @@ export const STEPS34: Record<3 | 4, Record<Stage, Step34[]>> = {
   },
   4: {
     pre: [
-      { id: 'free', t: 'FREE TALK 준비', d: '5개 중 3개 골라 1분씩 · 사회적 관점까지', min: 6, xp: 10 },
+      { id: 'free', t: 'FREE TALK 준비', d: '5개 중 3개 골라 30초씩 · 사회적 관점까지', min: 6, xp: 10 },
       { id: 'key', t: 'KEY EXPRESSIONS', d: '뜻 타임어택 → 표현 6개로 10초 즉석 문장', min: 4, xp: 5 },
-      { id: 'side', t: '내 입장 정하기', d: 'SITUATION 듣기 → 편 고르기 → 1분 30초 리허설', min: 5, xp: 10 },
+      { id: 'side', t: '내 입장 정하기', d: 'SITUATION 듣기 → 편 고르기 → 30초 리허설', min: 5, xp: 10 },
     ],
     main: [
       { id: 'free2', t: 'FREE TALK · 1:1', d: 'AI와 질문 3개 · 꼬리 질문 · SAY IT BETTER 표현 2개 넣기 미션', min: 8, xp: 15 },
@@ -40,7 +40,7 @@ export const STEPS34: Record<3 | 4, Record<Stage, Step34[]>> = {
     post: [
       { id: 'better', t: 'SAY IT BETTER 즉시 변환', d: '평소 표현을 단어 카드로 업그레이드 문장으로', min: 2, xp: 10 },
       { id: 'krecall', t: 'KEY EXPRESSIONS 다시 꺼내기', d: '예문 빈칸에 맞는 표현 고르기 → 그 문장 말하기', min: 3, xp: 10 },
-      { id: 'final', t: 'FINAL POSITION + 즉흥 스피치', d: '지금도 같은 생각인지 한두 문장 · 보너스 즉흥 1분 스피치', min: 4, xp: 10 },
+      { id: 'final', t: 'FINAL POSITION + 즉흥 스피치', d: '지금도 같은 생각인지 한두 문장 · 보너스 즉흥 30초 스피치', min: 4, xp: 10 },
     ],
   },
 };

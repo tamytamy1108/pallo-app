@@ -74,13 +74,13 @@ describe('대화문 · 가나 · 뜻', () => {
     expect(order?.listen).toBe(true);
   });
 
-  it('가나 짝 맞추기: 단계마다 5판 이하 · 판마다 40초', () => {
+  it('가나 짝 맞추기: 단계마다 5판 이하 · 판마다 30초 (모든 시계 최대 30초)', () => {
     expect(kana.length).toBeGreaterThanOrEqual(2);
     for (const D of kana)
       for (const id of ['kread', 'kmark', 'ksmall']) {
         const ms = jaTasks(D, id, 'k').filter((t): t is MatchTask => t.type === 'match');
         expect([D.unit, id, ms.length > 0 && ms.length <= 5]).toEqual([D.unit, id, true]);
-        expect(ms.every((m) => m.time === 40 && m.pairs.length >= 2 && m.pairs.length <= 6)).toBe(true);
+        expect(ms.every((m) => m.time === 30 && m.pairs.length >= 2 && m.pairs.length <= 6)).toBe(true);
       }
   });
 

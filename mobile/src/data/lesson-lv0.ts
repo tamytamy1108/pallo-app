@@ -447,8 +447,8 @@ export function keywordTasks(D: Lesson0): Task[] {
     type: 'match',
     id: `kw-${p.key}`,
     pairs: D.words[p.key].map(([en, , ko]) => [en, ko]),
-    // 왕기초: 처음 보는 단어를 읽는 시간까지 (5쌍 40초)
-    time: 40,
+    // 모든 시계는 최대 30초 (사용자 결정 2026-12-02 · 예전 왕기초 40초)
+    time: 30,
     kick: `오늘의 키워드 · ${p.ko} 5 · ${p.d}`,
     hint: p.ko,
   }));
