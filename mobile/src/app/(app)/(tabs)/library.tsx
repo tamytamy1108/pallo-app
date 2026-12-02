@@ -227,7 +227,10 @@ export default function LibraryScreen() {
             <View style={styles.flat}>{!st.sitMode && <Image source={FLAT_MAPS[ja ? 'japan' : 'study2'].img} style={StyleSheet.absoluteFill} contentFit="fill" cachePolicy="memory-disk" transition={0} accessible={false} />}</View>
           </Raised>
         ) : q.isError ? (
-          <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
+          // 못 받았을 때도 빈 화면 대신 다른 안내처럼 카드 안에
+          <PanelCard>
+            <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
+          </PanelCard>
         ) : world ? (
           <View onLayout={(e) => setWorldBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
             {/* 퀘스트 카드의 난이도 버튼은 이 맵 언어의 난이도 (영어 · 일본어 따로) */}
@@ -247,7 +250,7 @@ export default function LibraryScreen() {
           <SitPanel map={sitMap} />
         ) : st.sitMode ? (
           <PanelCard>
-            <EmptyBlock title={`${langLabel} 상황 맵 · 커밍순`} sub="여행 · 카페 맵부터 열려요." />
+            <EmptyBlock title={`${langLabel} 상황 맵 · 커밍순`} sub="열리면 바로 퀘스트를 할 수 있어요." />
           </PanelCard>
         ) : book ? (
           <View onLayout={(e) => (panelY.current = e.nativeEvent.layout.y)}>
@@ -255,7 +258,7 @@ export default function LibraryScreen() {
           </View>
         ) : (
           <PanelCard>
-            <EmptyBlock title={`${langLabel} 교재 · 커밍순`} sub="섬이 열리면 여기서 바로 예습 · 본학습 · 복습할 수 있어요." />
+            <EmptyBlock title={`${langLabel} 교재 · 커밍순`} sub="섬이 열리면 바로 공부할 수 있어요." />
           </PanelCard>
         )}
       </ScrollView>

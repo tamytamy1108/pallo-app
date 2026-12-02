@@ -172,7 +172,7 @@ function stops(S, P, TOP, SC, roadCol = 0xF3EBDD, tail = null) {
     if (cur) S.label(new THREE.Vector3(x, TOP, z + r + .2), { kind: 'tag', text: n, no: i + 1 }, 2);
     else S.label(new THREE.Vector3(x, TOP, z + r + .05), { kind: 'min', num: i + 1, text: n, soon }, 0);
     if (cur) { const spot = (it) => () => new THREE.Vector3(it.at.x + (it.st === 'cur' ? 1.65 : 1.0), TOP + .02, it.at.z + (it.st === 'cur' ? -.8 : -.55));   // 장면 옆 자리
-      palloRun(S, pallo(sc, x + 1.65, TOP + .02, z - .8), TOP, { land: (info) => spot(info), home: spot(it) });   /* 스터디 맵처럼 포물선 점프로 넘어가요 */ S.label(new THREE.Vector3(x, TOP + h + 1.05, z), { kind: 'here', text: '지금' }); }
+      palloRun(S, pallo(sc, x + 1.65, TOP + .02, z - .8), TOP, { land: (info) => spot(info), home: spot(it) });   /* 스터디 맵처럼 포물선 점프로 넘어가요 */ S.label(new THREE.Vector3(x, TOP + h + .45, z), { kind: 'here', text: '지금' }); }   /* 받침 바로 위 (높이 띄우면 확대했을 때 옆 퀘스트에 붙어 보여요) */
   });
   return info;
 }
@@ -1529,7 +1529,7 @@ BUILD.campus = (EL, SC) => { const ja = JA;
 const LV_COL = [[0xD9D4CB, 0xEDE9E1], [0x7CC9A9, 0xA7E0C4], [0xA99BDF, 0xC9BFF0], [0xE9A3B8, 0xF6C6D4], [0xF2C060, 0xFADB94]];
 // 아래 카드: 위 줄 k = 'Lv.1 · 3/20과' (레벨은 이름 Lv.0.5 … 에서) · 굵은 줄 n = 섬 이름 (city 가 오면 도시 이름 '오사카')
 const lvOf = (n, i) => (/^Lv\.[\d.]+/.exec(n) || [`Lv.${i}`])[0];
-function lvInfo(S, SC, i, p, city) { const [n, sub, st] = SC[i] || ['', '', 'soon']; return { n: city || n, st, no: i + 1, at: p.clone(), k: `${lvOf(n, i)} · ${sub}`, goT: '교재 보기', soonT: '커밍순' }; }
+function lvInfo(S, SC, i, p, city) { const [n, sub, st] = SC[i] || ['', '', 'soon']; return { n: city || n, st, no: i + 1, at: p.clone(), k: city ? `${lvOf(n, i)} · ${sub}` : sub, goT: '교재 보기', soonT: '커밍순' }; }
 function lvTag(S, SC, i, p, dy = 0) { const [n, sub, st] = SC[i] || ['', '', 'soon']; S.label(p, { kind: 'lv', title: n, sub, st }, dy); }
 const tagIt = (o, it) => { o.traverse((m) => { m.userData.info = it; }); o.userData.info = it; return o; };
 
