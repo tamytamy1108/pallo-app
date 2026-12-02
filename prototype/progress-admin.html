@@ -215,7 +215,7 @@ pre { background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 12px 
 .sheet .sh-c.rest { background: repeating-linear-gradient(-45deg, #F7F3EA 0 6px, #FFFFFF 6px 12px); }
 .sheet .sh-c.test { background: radial-gradient(circle at 50% 58%, #FFF6C2 0 34%, #FFFFFF 35%); }
 /* 레벨 테스트 = 동그란 도장 (두 겹 테두리 · 살짝 기울임) */
-.sheet .sh-stamp { width: min(78px, 62cqh); aspect-ratio: 1; border-radius: 50%; border: 2.5px solid #493087; box-shadow: inset 0 0 0 2.5px #fff, inset 0 0 0 4px #493087; color: #493087; display: grid; place-content: center; text-align: center; transform: rotate(-10deg); background: rgba(255, 255, 255, .7); }
+.sheet .sh-stamp { width: min(78px, 62cqh); aspect-ratio: 1; border-radius: 50%; border: 2.5px solid #493087; box-shadow: inset 0 0 0 2.5px #fff, inset 0 0 0 4px #493087; color: #493087; display: grid; place-content: center; text-align: center; background: rgba(255, 255, 255, .7); }
 .sheet .sh-stamp em { font-style: normal; font-family: var(--f-display); font-weight: 800; font-size: min(12px, 9.5cqh); line-height: 1.05; letter-spacing: .5px; }
 .sheet .sh-stamp small { display: block; font-size: min(9px, 7cqh); font-weight: 900; margin-top: 2px; letter-spacing: 0; }
 .sheet .sh-mid { flex: 1; min-height: 0; display: grid; place-content: center; justify-items: center; gap: 4px; }
@@ -223,7 +223,7 @@ pre { background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 12px 
 .sheet .sh-tag { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 10px; border: 2px solid #1E1A2B; border-radius: 999px; font-size: min(16px, 15cqh); font-weight: 900; white-space: nowrap; box-shadow: 2px 2px 0 #1E1A2B; }
 .sheet .sh-tag svg { width: 1.05em; height: 1.05em; flex: none; }
 .sheet .sh-tag.off { background: #fff; }
-.sheet .sh-tag.test { background: #493087; color: #fff; transform: rotate(2deg); }
+.sheet .sh-tag.test { background: #493087; color: #fff; }
 .sheet .sh-sub { font-size: min(12px, 11cqh); font-weight: 700; color: #5A5366; }
 .sheet .sh-c.test .sh-sub { color: #493087; }
 .sheet { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -240,7 +240,7 @@ pre { background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 12px 
 /* 바탕 점무늬 (계절 색) */
 .sheet { background-image: radial-gradient(circle, var(--s-dot, rgba(0,0,0,.06)) 1.4px, transparent 1.9px); background-size: 18px 18px; }
 /* 계절 이름 스티커 (가운데 빈자리) */
-.sheet .sh-season { position: absolute; left: 318px; top: 24px; font-family: var(--f-display); font-weight: 800; font-size: var(--s-word, 36px); letter-spacing: -.5px; line-height: 1; color: var(--s-band, #1E1A2B); text-shadow: 3px 3px 0 var(--s-mark, #FFE200); transform: rotate(-4deg); white-space: nowrap; }
+.sheet .sh-season { position: absolute; left: 318px; top: 24px; font-family: var(--f-display); font-weight: 800; font-size: var(--s-word, 36px); letter-spacing: -.5px; line-height: 1; color: var(--s-band, #1E1A2B); text-shadow: 3px 3px 0 var(--s-mark, #FFE200); white-space: nowrap; }
 .sheet .sh-season small { display: block; font-family: var(--f-body); font-size: 13px; font-weight: 900; letter-spacing: 2px; color: #5A5366; text-shadow: none; margin: 0 0 4px 2px; }
 .sheet .sh-foot .lg i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid #1E1A2B; vertical-align: -2px; margin-right: 5px; }
 
