@@ -19,7 +19,7 @@ import { PText } from '@/components/ui/text';
 import { showToast, showWarnToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { noteReactions, PN_TAG_COLOR, PN_THANKS, type ProNote } from '@/data/account';
+import { noteReactions, PN_TAG_COLOR, sentNoteReactions, PN_THANKS, type ProNote } from '@/data/account';
 import { haptic, sfx } from '@/lib/feedback';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useMe } from '@/state/me';
@@ -164,7 +164,7 @@ function Note({ n, fromList }: { n: NoteView; fromList: boolean }) {
  * 반에 남긴 인사 · 받은 고마워요 · 친구들 인사는 서버에 아직 없어 가짜 서버일 때만.
  */
 function SentNoteView({ n }: { n: NoteView }) {
-  const R = noteReactions(n.id);
+  const R = sentNoteReactions(n.id);
   return (
     <AccountPage title={`${n.m}/${n.d}(${n.wd}) PRO'S NOTE`} bodyStyle={styles.body}>
       <View style={styles.dh}>
@@ -182,6 +182,26 @@ function SentNoteView({ n }: { n: NoteView }) {
           </>
         ) : null}
         <PText style={styles.sentH}>{`${n.readN}/${n.total}명 읽음${n.thanksN != null ? ` · 고마워요 ${n.thanksN}` : ''}`}</PText>
+        {/* 받은 마음: 누가 고마워요를 눌렀는지 (받은 노트의 '보낸 마음'과 같은 줄) · 감사 인사 */}
+        {n.reactions && R.hearts.length ? (
+          <View style={styles.hearts}>
+            <View style={styles.avs}>
+              {R.hearts.slice(0, 5).map(([w, c], i) => (
+                <View key={w} style={i ? styles.avOver : undefined}>
+                  <ProfileTap name={w}>
+                    <MemberFace name={w} color={c} size={26} />
+                  </ProfileTap>
+                </View>
+              ))}
+            </View>
+            <Icon name="heart" size={14} color={Colors.rosePink} />
+            <PText style={styles.heartsText}>
+              <PText style={styles.heartsName}>{R.hearts[0][0]}</PText>
+              {`${R.hearts.length > 1 ? ` 외 ${R.hearts.length - 1}명` : ''}이 고마워요를 보냈어요`}
+            </PText>
+          </View>
+        ) : null}
+        {n.reactions && R.msgs.length ? <PText style={styles.sentH}>{`감사 인사 ${R.msgs.length}`}</PText> : null}
         {n.reactions
           ? R.msgs.map((m) => <Msg key={m.who} who={m.who} color={m.color} text={m.text} time={m.time} />)
           : null}

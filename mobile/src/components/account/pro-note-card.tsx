@@ -19,7 +19,7 @@ function dayLabel(iso: string) {
 
 /**
  * 마이 화면의 PRO'S NOTE 카드 (최신 받은 노트 · 새 노트 n · 모두 보기 ›) — 값은 마이 BFF(GET /me/mypage proNote) 그대로.
- * 앱엔 프로가 없어서 받은 노트만 보여요 (서버 응답의 sent 칸은 그리지 않아요).
+ * 프로면(서버 응답에 sent 가 오면) 아래에 최근 보낸 노트 한 줄 — 몇 명 읽었는지 · 받은 고마워요. 누르면 그 보낸 노트로.
  * 상자에 노트가 하나도 없으면(latest null) 버튼 대신 안내 문구.
  * 프로토타입 myPnHTML (.my-pnx: 보라 카드 안 크림 버튼). 새 노트 수는 상자 없이 노랑 글자로.
  */
@@ -70,7 +70,36 @@ export function ProNoteCard({ note }: { note: MyPageProNote }) {
           <PText style={styles.tags}>수업이 끝나면 프로가 노트를 보내 줘요</PText>
         </View>
       )}
+      {note.sent?.latest ? <SentRow n={note.sent.latest} /> : null}
     </Box>
+  );
+}
+
+/** 프로: 최근 보낸 노트 · 읽음 · 받은 고마워요 (보라 카드 안 흰 줄) */
+function SentRow({ n }: { n: MyPageNotePreview }) {
+  return (
+    <Pressable
+      onPress={() => {
+        sfx('tap');
+        router.push(`/me/notes/${n.id}`);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`보낸 노트 ${dayLabel(n.date)} · ${n.readCount}/${n.recipientCount}명 읽음 · 고마워요 ${n.thanksCount}`}>
+      {({ pressed }) => (
+        <Lift radius={16} dx={0} dy={3} pressed={pressed}>
+          <View style={styles.sent}>
+            <View style={styles.sentTx}>
+              <PText style={styles.meta}>{`보낸 노트 · ${dayLabel(n.date)} · ${n.courseTitle}`}</PText>
+              <PText style={styles.sentNum}>{`${n.readCount}/${n.recipientCount}명 읽음`}</PText>
+            </View>
+            <View style={styles.thx}>
+              <Icon name="heart" size={15} color="#C2416B" fill="#C2416B" />
+              <PText style={styles.thxText}>{`고마워요 ${n.thanksCount}`}</PText>
+            </View>
+          </View>
+        </Lift>
+      )}
+    </Pressable>
   );
 }
 
@@ -87,5 +116,9 @@ const styles = StyleSheet.create({
   tags: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: Colors.purple },
   go: { marginTop: 8, height: 46, borderRadius: 22, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   goText: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
-  // 프로: 보낸 노트 · 받은 노트 (보라 카드 위 작은 알약)
+  sent: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
+  sentTx: { flex: 1, minWidth: 0, gap: 2 },
+  sentNum: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
+  thx: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 6, paddingHorizontal: 11, borderRadius: 999, backgroundColor: '#FDE7EE' },
+  thxText: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: '#C2416B' },
 });

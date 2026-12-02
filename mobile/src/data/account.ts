@@ -360,6 +360,21 @@ export function noteReactions(id: string) {
   return { hearts, msgs };
 }
 
+/**
+ * 내가 보낸 노트(프로)에 온 마음 — 고마워요 누른 멤버(thanksN명) · 감사 인사.
+ * 보낸 노트 화면과 프로 알림함 줄(data/home)이 같은 이름 · 같은 인사를 써요. 보낸 노트 예시가 아니면 noteReactions 로.
+ */
+export function sentNoteReactions(id: string) {
+  const s = PRO_SENT_NOTES.find((x) => x.id === id);
+  if (!s) return noteReactions(id);
+  const h = [...id].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const M = TEAM_MEMBERS;
+  const hearts = Array.from({ length: Math.min(s.thanksN, M.length) }, (_, i) => M[(h + i) % M.length]);
+  const TM = ['22:41', '22:58', '23:10'];
+  const msgs = hearts.slice(0, 2).map(([who, color], i) => ({ who, color, text: PN_THANKS[(h + i * 2) % PN_THANKS.length], time: TM[i] }));
+  return { hearts, msgs };
+}
+
 // ---------- 설정 ----------
 
 /** 설정 기본값 (프로토타입 SET0 · 효과음은 @/lib/feedback 이 따로 가져요) */

@@ -19,6 +19,9 @@ export function bugReportHref(reportId?: unknown): Href {
 export function hrefOf(type: unknown, referenceId: unknown): Href | undefined {
   switch (type) {
     case 'PROS_NOTE':
+    // 프로: 내 노트에 고마워요 · 감사 인사가 왔어요 (서버에 아직 없는 종류 제안) — 그 보낸 노트로
+    case 'PROS_NOTE_THANKS':
+    case 'PROS_NOTE_MESSAGE':
       return typeof referenceId === 'string' && referenceId ? (`/me/notes/${encodeURIComponent(referenceId)}` as Href) : '/me/notes';
     case 'USER_INQUIRY':
       return '/me/support';

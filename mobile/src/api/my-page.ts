@@ -10,10 +10,10 @@
  * 칸 안의 null 은 '없음'일 때만 — 캐릭터 안 고름(avatar) · 이번 주 순위 없음 · 노트 없음(latest) · 테이블 모름(tableName) · 제한 없음(remaining*).
  * 랭킹은 지금 서버도 예시 값이에요 (1~3위 고정 · 나는 순위 없음). 랭킹을 구현하면서 바꿔요.
  *
- * 가짜 서버는 기기에 남은 값(state/me · state/expressions · data/my · data/account)으로 같은 모양을 만들어요. 앱엔 일반 유저 · 멤버십 유저만 있어서 프로 칸(proStats · myClasses · proNote.sent)은 늘 null 이에요.
+ * 가짜 서버는 기기에 남은 값(state/me · state/expressions · data/my · data/account)으로 같은 모양을 만들어요. 프로 칸 중 proStats 는 늘 null, proNote.sent 는 프로(state/me pro)일 때 예시 보낸 노트로 채워요.
  */
 import { getNoteState } from '@/components/account/store';
-import { addDays, getMembership, HELD_MEMBERSHIP, LANG_COLOR, LEAD_SINCE, MEMBERSHIP, MY_BRANCH, MY_LEAD_TEAMS, MY_OWN_LEVEL, MY_MEMBERSHIPS, MY_TEAMS, planRuleText, PLANS, PRO_NOTES, STUDY_KIND, teamLabel, teamNameByNo, teamWeekdays, TODAY, usableText, type MembershipSeed, type Team } from '@/data/account';
+import { addDays, getMembership, HELD_MEMBERSHIP, LANG_COLOR, LEAD_SINCE, MEMBERSHIP, MY_BRANCH, MY_LEAD_TEAMS, MY_OWN_LEVEL, MY_MEMBERSHIPS, MY_TEAMS, planRuleText, PLANS, PRO_NOTES, PRO_SENT_NOTES, STUDY_KIND, teamLabel, teamNameByNo, teamWeekdays, TODAY, usableText, type MembershipSeed, type Team } from '@/data/account';
 import { findChallenge, getChallengeState } from '@/data/challenge';
 import { followLists, MY_BADGES, rankPeople } from '@/data/my';
 import { isMember } from '@/state/access';
@@ -232,7 +232,29 @@ export function mockProNote(): MyPageProNote {
           }
         : null,
     },
-    sent: null,
+    sent: getMe().pro ? mockSentBox() : null,
+  };
+}
+
+/** 가짜 서버: 프로가 보낸 노트 상자 (예시 보낸 노트 · 읽은 사람 · 고마워요) */
+function mockSentBox(): MyPageNoteBox {
+  const s = PRO_SENT_NOTES[0];
+  return {
+    total: PRO_SENT_NOTES.length,
+    latest: s
+      ? {
+          id: s.id,
+          date: isoMD(s.m, s.d),
+          courseTitle: teamNameByNo(s.team),
+          branchName: MY_BRANCH,
+          leaderName: getMe().name,
+          questionCount: s.items.length,
+          previewQuestion: s.items[0]?.[1] ?? null,
+          recipientCount: s.total,
+          readCount: s.readN,
+          thanksCount: s.thanksN,
+        }
+      : null,
   };
 }
 

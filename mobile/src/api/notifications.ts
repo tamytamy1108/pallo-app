@@ -7,7 +7,7 @@
  *
  * `extras` 는 서버에 아직 없는 칸 — 가짜 서버 예시(data/home.ts NOTIS)와 앱을 쓰는 동안 기기에서 생긴 알림(noti-state addNoti)만 채워요.
  */
-import { getArrivedNotis, getNotiReadMap, markAllNotiRead, markNotiRead } from '@/components/home/noti-state';
+import { forCurrentViewer, getArrivedNotis, getNotiReadMap, markAllNotiRead, markNotiRead } from '@/components/home/noti-state';
 import { NOTIS, type Noti, type NotiIcon } from '@/data/home';
 import { agoLabel } from '@/lib/when';
 
@@ -86,7 +86,8 @@ export function localNotificationItem(n: Noti, read: boolean): NotificationItem 
 /** 가짜 서버: 기기에서 생긴 알림 → 예시 알림 (최신 순), 탭으로 거르고 cursor(쪽 번호)로 나눠요 */
 function mockFeed({ category, cursor, limit = 20 }: NotificationFeedParams): NotificationFeed {
   const read = getNotiReadMap();
-  const all = [...getArrivedNotis(), ...NOTIS].map((n) => localNotificationItem(n, !!read[n.id]));
+  // 이 사람이 받는 알림만 (비회원 전용 · 프로 전용 알림이 회원 · 멤버에게 보이지 않게 — 홈 종 배지와 같은 기준)
+  const all = [...getArrivedNotis(), ...NOTIS].filter(forCurrentViewer).map((n) => localNotificationItem(n, !!read[n.id]));
   const rows = category ? all.filter((x) => x.category === category) : all;
   const page = cursor ? Number(cursor) || 0 : 0;
   return {
