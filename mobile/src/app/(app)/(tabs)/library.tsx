@@ -14,7 +14,7 @@ import { EmptyIsland } from '@/components/library/empty-island';
 import { LibHead, MapTabs, SitChips } from '@/components/library/lib-head';
 import { CurrPanel, EmptyBlock, PanelCard, SitPanel, levelProgress } from '@/components/library/lib-panel';
 import { LibraryWorld, noteLibTouch, type LibWorld } from '@/components/library/library-world';
-import { islandFor, libStore, markMapSeen, nextLessonNo, nextSceneNo, pickIsland, sceneDone, sceneResume, setLib, useProgressVersion } from '@/components/library/library-state';
+import { islandFor, libStore, markMapSeen, nextLessonNo, nextSceneNo, pickIsland, recentSitMap, sceneDone, sceneResume, setLib, useProgressVersion } from '@/components/library/library-state';
 import { ToTop } from '@/components/library/to-top';
 import { FLAT_MAPS } from '@/components/library/world/flat-maps';
 import { MAP_PRESETS } from '@/components/library/world/presets';
@@ -28,7 +28,7 @@ import { LANGS, bookTag, islandBook, studyIslands, mapLang, sceneId, sceneOpen, 
 import type { QuizLevel } from '@/data/situation';
 import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
-import { useLastStep } from '@/state/progress';
+import { useLastStep, useStudyDays } from '@/state/progress';
 import { useTabScrollMemory } from '@/lib/tab-reselect';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 
@@ -49,6 +49,7 @@ export default function LibraryScreen() {
   const myLang = useMe((m) => m.lang);
   useProgressVersion();
   const lastStep = useLastStep();
+  const doneAt = useStudyDays();
   const shelfQ = useQuery(bookShelfQuery());
   const mapsQ = useQuery(situationMapsQuery());
   // 비회원은 맵마다 첫 챕터만 (state/access)
@@ -82,7 +83,9 @@ export default function LibraryScreen() {
   // NEW 는 가장 오른쪽(가장 늦게 연) 맵에만 — 맵은 연 순서대로 왼쪽 → 오른쪽 (2026-11-29)
   const newest = sits.at(-1)?.id;
   const isNew = (m: SituationMap) => m.id === newest && !!m.isNew && !st.seen[m.id];
-  const sitMap = st.sitMode ? (sits.find((m) => m.id === st.map) ?? sits[0]) : undefined;
+  // 고른 맵이 없으면(앱을 다시 켬) 가장 최근에 퀘스트를 한 맵부터
+  const sitStart = recentSitMap(sits, doneAt);
+  const sitMap = st.sitMode ? (sits.find((m) => m.id === st.map) ?? sitStart) : undefined;
   // 상황 맵을 한 번 열면 NEW 가 꺼져요
   useEffect(() => {
     if (sitMap?.isNew) markMapSeen(sitMap.id);
@@ -124,7 +127,7 @@ export default function LibraryScreen() {
   };
   // 한 번에 갈 수 있는 지도를 미리 만들어 둬요 (바로 바뀌게) — 다음에 누를 것 같은 지도부터:
   // 스터디 맵에서는 상황 맵 탭을 누르면 뜰 맵 → 다른 상황 맵 · 상황 맵에서는 옆 상황 맵 → 스터디 맵 → 나머지
-  const tabSit = sits.find((m) => m.id === st.map) ?? sits[0];
+  const tabSit = sits.find((m) => m.id === st.map) ?? sitStart;
   const here = sitMap ? allSits.indexOf(sitMap) : tabSit ? allSits.indexOf(tabSit) : -1;
   const near = sits.map(sitWorld).sort((a, b) => Math.abs(a.order - here) - Math.abs(b.order - here));
   const warm: LibWorld[] = sitMap
