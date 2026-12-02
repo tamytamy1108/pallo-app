@@ -1,9 +1,12 @@
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { Raised } from '@/components/ui/raised';
+import { PText } from '@/components/ui/text';
+import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { noteTouch, quietFor, useTabsFront } from '@/lib/quiet';
 
@@ -27,6 +30,9 @@ const keyOf = (w: LibWorld) => `${w.slot}|${w.id}|${JSON.stringify(w.sc)}|${w.sc
  */
 // 0.12초로 (사용자 요청 2026-12-03 '더 빨랐으면'): 금방 그려지는 지도는 그대로 돌며 들어오고, 아니면 사진판이 바로 떠요 (앞 지도에 머물지 않게)
 const SWAP_WAIT_MS = 120;
+/** 영어 ↔ 일본어로 바꿀 때는 3D 가 그려질 때까지 이만큼 기다려 돌며 들어와요 (사진판이 뚝 뜨지 않게 · 사용자 요청 2026-12-03) */
+const LANG_WAIT_MS = 1500;
+const isJa = (id: string) => id === 'japan' || id.endsWith('-ja');
 /**
  * 미리 만들기: 지금 지도가 다 뜨고(인트로 · 서서히 뜨기 끝) 하나씩 이어서 — 한 장 만드는 동안 JS 가 0.3~1.3초 멈춰요.
  * 그사이 이만큼(ms) 쉬어요 (누르기 · 화면 갱신이 끼어들 틈)
@@ -80,7 +86,8 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
   /** 맨 위 지도가 돌며 들어오기 시작했어요 → 아래 지도는 그리기를 멈춰요 */
   const [topIn, setTopIn] = useState(true);
   const [lite] = useState(liteWorld);
-  const last = useRef({ key, order: world.order });
+  const last = useRef({ key, order: world.order, id: world.id });
+  const [waitMs, setWaitMs] = useState(SWAP_WAIT_MS);
   const want = lite ? warm.slice(0, LITE_WARM) : warm;
   const warmNow = useRef(want);
   useEffect(() => {
@@ -102,8 +109,9 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
     if (last.current.key === key) return;
     const world = worldNow.current;
     const prev = last.current;
-    last.current = { key, order: world.order };
+    last.current = { key, order: world.order, id: world.id };
     setDir(world.order >= prev.order ? 1 : -1);
+    setWaitMs(isJa(prev.id) !== isJa(world.id) ? LANG_WAIT_MS : SWAP_WAIT_MS);
     // 아직 안 만든 지도면 두 프레임 뒤에 올려요: 탭 · 칩 · 아래 목록이 먼저 바뀌어 보이고, 멈추는 지도 만들기는 그다음에
     let raf = 0;
     // 바꿀 때 앞 지도 · 지금 미리 만들 목록에 없는 숨은 지도(다른 언어 · 진도가 바뀐 옛 지도)는 바로 치워요.
@@ -161,19 +169,25 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
     // 다른 탭에 있을 때는 첫 장도 조용할 때만 (그 탭 누르기가 씹히지 않게)
     const quiet = quietFor();
     // 첫 장도 조용할 때만 — 지도를 막 바꾼 직후에 만들면 방금 연 지도가 멈췄다 움직여요 (웹도 · 2026-12-03)
+    // 라이브러리를 보고 있는 동안(웹)은 다음에 누를 것 같은 한 장만 — 나머지를 줄줄이 만들면 1초마다 지도가 멈칫했어요
+    // (일본어로 바꾸면 다섯 장이 한꺼번에라 5초 동안 끊겼어요 · 2026-12-03). 나머지는 다른 탭에 가 있을 때 만들고, 누르면 사진판 → 3D 로 바로 떠요
+    // 미리 만들 건 건너뛰어도, 지난 지도(진도가 바뀐 맵 등) 치우기는 해요
+    const hold = !!next && !first && focused && warmAllInBackground();
+    if (hold && !stale) return;
+    const add = hold ? undefined : next;
     const wait = first && focused && warmAllInBackground() ? FIRST_IDLE_MS : IDLE_MS;
-    if (next && quiet < wait) {
+    if (add && quiet < wait) {
       const r = setTimeout(() => setIdleTick((n) => n + 1), wait - quiet + 30);
       return () => clearTimeout(r);
     }
     const t = setTimeout(() => {
       setLayers((ls) => {
         const kept = ls.filter((l) => l.key === top || keys.has(l.key));
-        return next ? [...kept, { ...next, key: keyOf(next) }] : kept;
+        return add ? [...kept, { ...add, key: keyOf(add) }] : kept;
       });
-      if (next) {
-        if (__DEV__) console.log(`[lib] 미리 만들기 ${next.slot}`);
-        setWarming(keyOf(next));
+      if (add) {
+        if (__DEV__) console.log(`[lib] 미리 만들기 ${add.slot}`);
+        setWarming(keyOf(add));
       }
     }, WARM_GAP_MS);
     return () => clearTimeout(t);
@@ -214,6 +228,7 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
               layer={l}
               role={role}
               turn={role === 'top' ? turn : -1}
+              waitMs={waitMs}
               live={role === 'top' ? !pending || under != null : role === 'under' && !topIn}
               dir={dir}
               visible={visible}
@@ -227,8 +242,31 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
             />
           );
         })}
+        <CurQuest world={world} />
       </View>
     </Raised>
+  );
+}
+
+/** 이름표 유리 느낌 (focus-card 와 같아요): 아이폰 리퀴드 글라스 · 웹은 흐림 · 안드로이드는 거의 불투명 (사용자 요청 2026-12-03 '글라시 처럼') */
+const LIQUID = isLiquidGlassAvailable();
+const webBlur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' } as ViewStyle) : null;
+
+/** 상황 맵 왼쪽 아래: 지금 할 퀘스트 이름 (지도 위엔 노란 번호만 · 이름이 정류장 · 건물을 가리지 않게 · 사용자 요청 2026-12-03) */
+function CurQuest({ world }: { world: LibWorld }) {
+  if (!world.slot.startsWith('sit:')) return null;
+  const i = world.sc.findIndex((r) => r[2] === 'cur');
+  if (i < 0) return null;
+  return (
+    <View style={[styles.cur, LIQUID ? null : [Platform.OS === 'android' ? styles.frostSolid : styles.frost, webBlur]]} pointerEvents="none">
+      {LIQUID ? <GlassView pointerEvents="none" glassEffectStyle="regular" style={styles.glass} /> : null}
+      <View style={styles.curNo}>
+        <PText style={styles.curNoText}>{i + 1}</PText>
+      </View>
+      <PText style={styles.curText} numberOfLines={1}>
+        {world.sc[i][0]}
+      </PText>
+    </View>
   );
 }
 
@@ -237,6 +275,8 @@ type LayerProps = {
   role: Role;
   /** 맨 위일 때 맵을 바꾼 횟수 (0 = 처음 연 지도 · 돌기 없이) · 아니면 -1 */
   turn: number;
+  /** 안 그려진 지도를 이만큼(ms) 기다렸다가 사진판부터 */
+  waitMs: number;
   /** 그리기를 계속해요 (맨 위 · 새 지도가 아직 안 들어온 동안의 아래 지도) */
   live: boolean;
   dir: number;
@@ -255,7 +295,7 @@ type LayerProps = {
  * 그려져 있으면 바로 인트로를 다시 하며 서서히 떠요. 아직이면 그려지는 순간(SWAP_WAIT_MS 안) 돌며 뜨고, 늦으면 사진판부터 떠요.
  * 숨은 지도(idle)는 안 보이고 그리기도 멈춰요. 움직임 줄이기면 돌기 · 서서히 없이 바로 바꿔요.
  */
-function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, onDrawn, onEnter, onShown, instant = false }: LayerProps) {
+function MapLayer({ layer, role, turn, waitMs, live, dir, visible, onOpen, hop, onHop, onDrawn, onEnter, onShown, instant = false }: LayerProps) {
   const still = useReducedMotion();
   const ctl = useRef<WorldCtl | null>(null);
   const o = useSharedValue(role === 'top' && turn === 0 ? 1 : 0);
@@ -263,9 +303,9 @@ function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, o
   const waitFrom = useRef<number | null>(null);
   const shownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [coverNow, setCoverNow] = useState(false);
-  const cb = useRef({ onDrawn, onEnter, onShown, dir, key: layer.key, instant });
+  const cb = useRef({ onDrawn, onEnter, onShown, dir, key: layer.key, instant, wait: waitMs });
   useEffect(() => {
-    cb.current = { onDrawn, onEnter, onShown, dir, key: layer.key, instant };
+    cb.current = { onDrawn, onEnter, onShown, dir, key: layer.key, instant, wait: waitMs };
   });
   // 아래 두 함수는 ref · 공유 값만 써요
   const [act] = useState(() => {
@@ -309,8 +349,8 @@ function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, o
     // 아직 안 그려졌어요: 앞 지도를 두고 기다려요. 늦으면 사진판째로 떠요 (기다림은 UI 스레드에서 세요 — 만드는 동안 JS 가 멈춰도 제때)
     waitFrom.current = Date.now();
     o.set(0);
-    o.set(withDelay(SWAP_WAIT_MS, withTiming(1, FADE)));
-    act.shownAfter(SWAP_WAIT_MS + FADE.duration + 30);
+    o.set(withDelay(cb.current.wait, withTiming(1, FADE)));
+    act.shownAfter(cb.current.wait + FADE.duration + 30);
   }, [role, turn, still, o, act]);
   useEffect(
     () => () => {
@@ -325,7 +365,7 @@ function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, o
     if (from == null) return;
     waitFrom.current = null;
     // 늦었으면 사진판이 이미 떠 있어요 → 3D 는 같은 구도로 이어지고 사진판만 서서히 사라져요
-    if (Date.now() - from >= SWAP_WAIT_MS) return;
+    if (Date.now() - from >= cb.current.wait) return;
     setCoverNow(true);
     act.spinIn();
   };
@@ -339,5 +379,12 @@ function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, o
 }
 
 const styles = StyleSheet.create({
+  cur: { position: 'absolute', zIndex: 10, left: 12, bottom: 12, maxWidth: '70%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 11, height: 30, borderRadius: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)', overflow: 'hidden', boxShadow: '0 4px 14px rgba(30,26,43,0.18)' },
+  frost: { backgroundColor: 'rgba(255,255,255,0.55)' },
+  frostSolid: { backgroundColor: 'rgba(255,255,255,0.86)' },
+  glass: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 15 },
+  curNo: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
+  curNoText: { fontFamily: Font.display, fontSize: 10, lineHeight: 12 },
+  curText: { flexShrink: 1, fontFamily: Font.body900, fontSize: 12, lineHeight: 15 },
   box: { aspectRatio: 340 / 430, borderWidth: 2, borderColor: Colors.ink, borderRadius: 26, overflow: 'hidden', backgroundColor: '#BFE4EC' },
 });
