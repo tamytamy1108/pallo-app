@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useBackQuit } from '@/components/lesson/use-back-quit';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { AnswerTask } from '@/components/lesson/answer-task';
@@ -44,7 +45,10 @@ export function TaskRunner({
   onLeave,
   zoneEnd = false,
   test = false,
+  slow = false,
 }: {
+  /** 왕기초(Lv.0): 문제 제한 시간 1.5배 */
+  slow?: boolean;
   /** 레벨 테스트: 처음 고른 답으로 채점 · 멈춘 곳을 남기지 않아요 (그만하면 처음부터) */
   test?: boolean;
   /** 이 단계를 끝내면 구역이 끝나요 → 마지막 버튼 '완료하기' (use-step-finish zoneEndOf) */
@@ -92,7 +96,7 @@ export function TaskRunner({
   const timesRef = useRef(times);
   const task = tasks[i];
   // 일본어 레슨은 늘 카드로 풀어서 영어 카드 모드와 같은 시간(1.5배)을 줘요
-  const lim = taskLimit(task, noSpeak || getStudyLang() === 'ja');
+  const lim = taskLimit(task, noSpeak || getStudyLang() === 'ja', slow);
 
   // 문제를 넘길 때마다 멈춘 곳을 남겨요 — 그만하기를 누르지 않고 앱이 꺼져도(폰에서 쓸어 닫기 · 시스템 종료) 이어서 해요
   useEffect(() => {
@@ -100,6 +104,9 @@ export function TaskRunner({
     savePos(skey, i, tasks.length);
     saveSnapshot(skey, { tasks, i, res: resRef.current, times: timesRef.current } satisfies Snap);
   }, [i, tasks, skey, test]);
+
+  // 안드로이드 뒤로 가기: 바로 나가지 않고 X 와 같은 '정말 그만할까요?' (멈춘 곳 저장)
+  useBackQuit(() => setQuit((q) => !q), !askResume);
 
   const goTo = (k: number) => {
     stopSay();

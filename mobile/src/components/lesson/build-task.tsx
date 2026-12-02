@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { AskBubble } from '@/components/lesson/bubbles';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { ASK_EXTRA, SpeakerButton, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
@@ -26,6 +27,13 @@ export function BuildTask({ task }: { task: Task }) {
   const [result, setResult] = useState<null | { ok: boolean; rx: [string, string] }>(null);
   const text = wordBankText(wb);
   const { ref: thumbRef, onLayout: thumbLayout, gap: thumbGap, measuring: thumbMeasuring, onAboveLayout } = useThumbGap();
+  // 앞사람 대사(대화문 마지막 대사 만들기)는 처음에 한 번 읽어 줘요
+  useEffect(() => {
+    const c = task.ctx;
+    if (!c || soundOff) return;
+    const t = setTimeout(() => say(c.en, 0.92, c.who), 380);
+    return () => clearTimeout(t);
+  }, [task.ctx, soundOff]);
 
   const check = () => {
     const ok = normalize(text) === normalize(task.en);
@@ -42,7 +50,8 @@ export function BuildTask({ task }: { task: Task }) {
       return;
     }
     setResult({ ok, rx: pickOne(GOOD_REACTIONS) });
-    mark(ok);
+    // 점수는 처음 맞춘 것만: 한 번 틀린 뒤 맞추면 칭찬은 하지만 '맞힌 문제'로 세지 않아요
+    mark(ok && !tries);
     sfx(ok ? 'correct' : 'wrong');
     haptic(ok ? 'success' : 'error');
     const n = task.en.split(/\s+/).length;
@@ -70,10 +79,14 @@ export function BuildTask({ task }: { task: Task }) {
 
   return (
     <TaskLayout foot={foot}>
+      {/* 앞사람 대사 (대화문 마지막 대사 만들기) — 무엇에 대답하는지 보여요 */}
+      {task.ctx ? <AskBubble who={task.ctx.who} en={task.ctx.en} ko={task.ctx.ko} soundOff={soundOff} onSay={() => task.ctx && say(task.ctx.en, 0.92, task.ctx.who)} /> : null}
       <View style={styles.card}>
+        {/* 무엇을 바꾸는지 · 누구의 대사인지 (스스로 변형하기 '부정하기' · 대화문 '마지막 대사 · Lily') */}
+        {task.label ? <TaskMsg>{task.label}</TaskMsg> : null}
         <View style={styles.koRow}>
           <View style={styles.flex}>
-            <Prompt text={task.ko} />
+            <Prompt text={task.tip ? `${task.ko}\n${task.tip}` : task.ko} />
           </View>
           {/* 일본어: 만들 문장을 먼저 들어 볼 수 있어요 */}
           {!soundOff && getStudyLang() === 'ja' ? <SpeakerButton onPress={() => say(task.en, 0.85)} size={40} tone="sky" /> : null}

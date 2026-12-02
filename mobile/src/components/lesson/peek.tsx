@@ -89,7 +89,9 @@ const styles = StyleSheet.create({
     marginBottom: 34,
     maxWidth: 176,
     paddingVertical: 10,
-    paddingHorizontal: 13,
+    paddingLeft: 13,
+    // 오른쪽 18pt 는 팔로 몸에 가려요 (marginRight -18) — 글자가 가려지지 않게 그만큼 더 비워요
+    paddingRight: 13 + 18,
     borderRadius: 16,
     borderWidth: 2,
     borderColor: Colors.ink,

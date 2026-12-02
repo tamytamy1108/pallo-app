@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { GrowInput } from '@/components/ui/grow-input';
 import { AskBubble } from '@/components/lesson/bubbles';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
-import { ANSWER_FIELD, ASK_EXTRA, BulbButton, MicButton, ModeTabs, YellowButton, type AnswerMode } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, ASK_EXTRA, BulbButton, MicButton, ModeTabs, TaskMsg, YellowButton, type AnswerMode } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say, useDictation } from '@/components/lesson/voice';
 import { makeWordBank, WordBank, wordBankText } from '@/components/lesson/word-bank';
@@ -16,7 +16,8 @@ import { GOOD_REACTIONS, pickOne, type AnswerTask as Task } from '@/data/lessons
 import { haptic, sfx } from '@/lib/feedback';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { getStepData, setStepData } from '@/state/progress';
-import { studyLangKo } from '@/lib/study-lang';
+import { getStudyLang, studyLangKo } from '@/lib/study-lang';
+import { hasKnownWord, notEnglish, words } from '@/components/lesson34/text';
 
 /**
  * 질문에 답하기 (프로토타입 TKV.answer): 질문 듣기 · 예시 답 → 말하기(기본) · 단어 카드 · 쓰기로 내 답.
@@ -29,6 +30,11 @@ export function AnswerTask({ task }: { task: Task }) {
   const [wb, setWb] = useState(() => makeWordBank(q.hint, task.pool, 2));
   const [draft, setDraft] = useState('');
   const [saved, setSaved] = useState<null | [string, string]>(null);
+  // 말하기 · 쓰기 답이 문장이 아닐 때 안내 (한 번 더) — 두 번째도 그러면 그대로 받고 예시 답을 보여 줘요
+  const [tip, setTip] = useState<string | null>(null);
+  const [tipN, setTipN] = useState(0);
+  // 받은 답이 맞힌 답인지 (영어 문장 아님 · 두 번 다 못 채우면 false)
+  const [okAns, setOkAns] = useState(true);
   // 프리토킹: 예시 답은 전구를 눌러야 보여요
   const [exOn, setExOn] = useState(false);
   const mic = useDictation((t) => setDraft(t));
@@ -66,27 +72,49 @@ export function AnswerTask({ task }: { task: Task }) {
     mic.setText('');
     setWb(makeWordBank(q.hint, task.pool, 2));
     setSlotMiss(0);
+    setTip(null);
   };
   const check = () => {
     const v = text.trim();
     if (!v) return;
     mic.stop();
+    // 말하기 · 쓰기: 내 문장이니 정답과 같을 필요는 없지만, 알아볼 수 있는 영어 문장(두 단어 이상)이어야 해요 (asdf · 한 단어 · 한글은 다시)
+    const why = mode === 'card' || getStudyLang() === 'ja' ? null : answerProblem(v);
+    if (why && tipN < 1) {
+      setTip(why);
+      setTipN(1);
+      sfx('wrong');
+      haptic('error');
+      return;
+    }
+    setTip(null);
+    setOkAns(!why);
     const a = getStepData<string[]>(task.key) ?? [];
     a[task.qi] = v;
     setStepData(task.key, a);
     setDraft(v);
     setSaved(pickOne(GOOD_REACTIONS));
-    mark(true);
-    sfx('correct');
-    haptic('success');
+    mark(!why);
+    sfx(why ? 'wrong' : 'correct');
+    haptic(why ? 'error' : 'success');
+    if (why) setExOn(true);
   };
+  // 쓴 답을 바르게 다듬은 모양 (첫 글자 대문자 · 홀로 쓴 i → I · 끝에 마침표) — 다르면 답 아래에 보여 줘요
+  const tidy = saved && mode !== 'card' && getStudyLang() !== 'ja' ? tidyAnswer(draft) : null;
 
   const foot = saved ? (
-    <FeedbackBand kind="good" en={saved[0]} ko={BAND_KO.good} soundOff={soundOff} say={() => say(draft)}>
-      <YellowButton label={goLabel} onPress={next} />
-    </FeedbackBand>
+    okAns ? (
+      <FeedbackBand kind="good" en={saved[0]} ko={BAND_KO.good} soundOff={soundOff} say={() => say(draft)}>
+        <YellowButton label={goLabel} onPress={next} />
+      </FeedbackBand>
+    ) : (
+      <FeedbackBand kind="bad" en="Let's try it like this!" ko="예시 답을 봐요">
+        <YellowButton label={goLabel} onPress={next} />
+      </FeedbackBand>
+    )
   ) : (
     <>
+      {tip ? <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry} /> : null}
       {/* 답은 처음부터 보이지 않게 — 막히면 전구를 눌러 예시 답을 봐요 (프리토킹 · 카드 답 모두) */}
       <View style={styles.bulbRow}>
         <BulbButton on={exOn} onPress={() => setExOn(!exOn)} label="예시 답 보기" />
@@ -127,10 +155,22 @@ export function AnswerTask({ task }: { task: Task }) {
     <TaskLayout foot={foot}>
       <AskBubble char="purple" en={q.en} ko={q.ko} soundOff={soundOff} onSay={() => say(q.en)} />
       {/* 예시 답(정답 문장)은 전구를 눌렀을 때만 */}
-      {exOn && !saved ? (
+      {exOn ? (
         <View style={styles.ex}>
           <PText style={styles.exK}>예시 답</PText>
           <PText style={styles.exT}>{q.hint}</PText>
+        </View>
+      ) : null}
+      {/* 다시 답할 때 이유 한 줄 (띠 한국어는 모든 레벨 같은 말이라 이유는 여기에) */}
+      {tip && !saved ? (
+        <View style={styles.tipRow}>
+          <TaskMsg>{tip}</TaskMsg>
+        </View>
+      ) : null}
+      {/* 단어 카드: 내 문장이 아니라 예시 답을 카드로 맞춰요 — 처음에 알려 줘요 */}
+      {mode === 'card' && !saved ? (
+        <View style={styles.tipRow}>
+          <TaskMsg>예시 답을 단어 카드로 맞춰요 · 막히면 전구</TaskMsg>
         </View>
       ) : null}
       <View style={StyleSheet.flatten([styles.answer, saved && styles.locked])} pointerEvents={saved ? 'none' : 'auto'}>
@@ -140,11 +180,40 @@ export function AnswerTask({ task }: { task: Task }) {
           // 쓰기로 답한 뒤: 내 답을 위에 남겨요 (입력칸은 아래에서 빠져요)
           <View style={styles.said}>
             <PText style={styles.saidText}>{draft}</PText>
+            {tidy && tidy !== draft.trim() ? (
+              <PText style={styles.tidy} color={Colors.inkSub}>
+                {`이렇게 쓰면 더 좋아요 · ${tidy}`}
+              </PText>
+            ) : null}
           </View>
         ) : null}
       </View>
+      {/* 답한 뒤: 예시 답도 보여 줘요 (내 답과 비교 · 전구를 안 눌렀어도) */}
+      {saved && !exOn && mode !== 'card' ? (
+        <View style={styles.ex}>
+          <PText style={styles.exK}>예시 답</PText>
+          <PText style={styles.exT}>{q.hint}</PText>
+        </View>
+      ) : null}
     </TaskLayout>
   );
+}
+
+/** 말하기 · 쓰기 답이 영어 문장이 아니면 안내 한 줄 (괜찮으면 null) */
+function answerProblem(v: string): string | null {
+  const ne = notEnglish(v);
+  if (ne === 'ko') return '영어로 답해 볼까요?';
+  if (ne === 'junk' || !hasKnownWord(v)) return '알아볼 수 있는 영어 문장으로 답해 봐요';
+  if (words(v) < 2) return '한 단어 말고 한 문장으로 답해 봐요 · I + 동사 …';
+  return null;
+}
+
+/** 첫 글자 대문자 · 홀로 쓴 i → I · 끝 문장부호 없으면 마침표 */
+function tidyAnswer(v: string) {
+  const t = v.trim().replace(/\bi\b/g, 'I').replace(/\bi'm\b/g, "I'm");
+  if (!t) return t;
+  const c = t[0].toUpperCase() + t.slice(1);
+  return /[.!?]$/.test(c) ? c : `${c}.`;
 }
 
 const styles = StyleSheet.create({
@@ -157,6 +226,8 @@ const styles = StyleSheet.create({
   exT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22 },
   said: { minHeight: 86, paddingVertical: 10, borderBottomWidth: 3, borderColor: Colors.ink },
   saidText: { fontFamily: Font.body800, fontSize: 17, lineHeight: 25 },
+  tipRow: { marginTop: 10 },
+  tidy: { marginTop: 6, fontFamily: Font.body700, fontSize: 13.5, lineHeight: 19 },
   ta: ANSWER_FIELD,
   problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
 });

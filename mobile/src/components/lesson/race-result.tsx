@@ -242,7 +242,8 @@ function Flag({ n, x, on, p, startC, endC, still }: { n: number; x: number; on: 
   const lit = useSharedValue(on && still ? 1 : 0);
   const pop = useSharedValue(1);
   useAnimatedReaction(
-    () => on && startC + (endC - startC) * p.get() >= x,
+    // 달리기가 끝나면(p = 1) 지나온 깃발은 다 올라가 있게 — 마지막 깃발이 소수점 차이로 안 켜지던 것 막기
+    () => on && (startC + (endC - startC) * p.get() >= x - 1 || p.get() >= 1),
     (passed, was) => {
       if (passed && !was && lit.get() === 0) {
         lit.set(withTiming(1, { duration: 110 }));

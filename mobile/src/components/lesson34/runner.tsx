@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useBackQuit } from '@/components/lesson/use-back-quit';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
@@ -65,6 +66,7 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
   const { noSpeak } = useLearnPrefs();
   const { soundOff, toggleSound } = useSoundToggle();
   const { finish, celebrate, finished } = useStepFinish(ctx);
+  useBackQuit(() => setAskQuit((q) => !q), !finished);
   const t = tasks[Math.min(i, tasks.length - 1)];
   const last = i >= tasks.length - 1;
   // 이 단계를 끝내면 구역(예습 · 본학습 · 복습)이 끝나나요? → 마지막 버튼 '완료하기', 아니면 '다음'

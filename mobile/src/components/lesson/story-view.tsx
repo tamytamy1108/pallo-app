@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useBackQuit } from '@/components/lesson/use-back-quit';
 import { rememberMode, startMode } from '@/state/answer-mode';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
@@ -63,6 +64,7 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
   const [keep, setKeep] = useState<Record<number, string>>({});
   const [flash, setFlash] = useState<{ k: number | 'chips'; n: number } | null>(null);
   const [quit, setQuit] = useState(false);
+  useBackQuit(() => setQuit((q) => !q));
   const [editPara, setEditPara] = useState(false);
   // AI 교정: 다듬는 중 · 고친 이유들 ('AI 교정 · …' 줄)
   const [fixing, setFixing] = useState(false);

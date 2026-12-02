@@ -24,7 +24,7 @@ export type LessonData = {
   title: string;
   ice: { en: string; ko: string; hint: string }[];
   patterns: PatternDef[];
-  dialogue: { title: string; cast: string[]; roles: Record<string, string>; lines: DialogueLine[]; blank: { sp: string; ko: string; sample: string } };
+  dialogue: { title: string; cast: string[]; roles: Record<string, string>; lines: DialogueLine[]; blank: { sp: string; ko: string; sample: string; /** 만들 대사(sample)의 뜻 — 카드로 맞출 단서 */ sampleKo?: string } };
   bankName: string;
   bank: BankRow[];
   /** 챌린지 상황 카드: [상황, 모범 답] */
@@ -72,7 +72,7 @@ export const STEP_DEFS: StepDef[] = [
   { id: 'pat', stage: 'pre', t: '오늘의 패턴', d: '패턴 카드 · 예문 듣고 따라 말하기', xp: 5 },
   { id: 'dlg', stage: 'pre', t: '대화문', d: '듣기 → 따라 말하기 → 마지막 대사 만들기', xp: 10 },
   { id: 'bank', stage: 'pre', t: 'Bank 퀴즈', d: '상황 표현 10개 뜻 맞히기', xp: 5 },
-  { id: 'sit', stage: 'main', t: '상황 활동', d: '교재 활동을 AI와 역할극으로', xp: 15 },
+  { id: 'sit', stage: 'main', t: '상황 활동', d: '교재 상황에서 미션을 하나씩 해내며 역할극', xp: 15 },
   { id: 'story', stage: 'main', t: 'My Story', d: '내 경험 키워드 → 문단 완성', xp: 15 },
   { id: 'talk', stage: 'main', t: 'AI 프리토킹', d: '교재 질문으로 꼬리 질문 대화', xp: 15 },
   { id: 'quiz', stage: 'post', t: '스피킹 퀴즈', d: '한국어 보고 영어로 · 단어 카드나 말하기로 문장 만들기', xp: 10 },
@@ -124,9 +124,11 @@ export type OrderTask = { type: 'order'; lines: { who: string; en: string }[]; w
 /** 역할 고르기 → 내 대사만 따라 말하기 */
 export type RoleTask = { type: 'role'; cast: string[]; roles: Record<string, string>; lines: DialogueLine[]; kick?: string; pool: string[] };
 /** 단어 카드로 문장 만들기 */
-export type BuildTask = { type: 'build'; en: string; ko: string; label?: string; kick?: string; pool: string[] };
+/** ctx: 앞사람 대사 (대화문 마지막 대사 만들기) · tip: 뜻 아래 작은 안내 */
+export type BuildTask = { type: 'build'; en: string; ko: string; label?: string; kick?: string; pool: string[]; ctx?: { who: string; en: string; ko: string } | null; tip?: string };
 /** 짝 맞추기 타임어택 */
-export type MatchTask = { type: 'match'; id: string; pairs: [string, string][]; time: number; kick?: string };
+/** hint: 짝 맞추기 위 안내 줄에 덧붙일 말 (Lv.0 품사 이름 · 뜻) */
+export type MatchTask = { type: 'match'; id: string; pairs: [string, string][]; time: number; kick?: string; hint?: string };
 /** 질문에 답하기 (처음 답변으로 저장 → 복습 Before / After) */
 /** free: 프리토킹 — 예시 답을 바로 보여 주지 않고 전구(예시 답 보기) 안에 둬요 */
 export type AnswerTask = { type: 'answer'; q: { en: string; ko: string; hint: string }; qi: number; key: string; kick?: string; pool: string[]; free?: boolean };
@@ -163,9 +165,20 @@ export type Task = ShadowTask | OrderTask | RoleTask | BuildTask | MatchTask | A
 
 /** 문제 유형마다 제한 시간 (초) · 시간 안에 맞히면 빠른 답 (프로토타입 TK_LIMIT · 말하기가 어려우면 1.5배) */
 const TK_LIMIT: Partial<Record<Task['type'], number>> = { pick: 10, order: 20, build: 20, match: 60, shadow: 25, answer: 40 };
-export const taskLimit = (t: Task, noSpeak: boolean) => {
-  const b = TK_LIMIT[t.type];
-  return b ? Math.round(b * (noSpeak ? 1.5 : 1)) : 0;
+/**
+ * 제한 시간: 짝 맞추기는 그 문제의 time(실제 타임어택 시간), 순서 맞추기는 줄 수만큼 (한 줄 4초 · 처음에 대화를 들려주면 한 줄 3초 더), 단어 카드 문장은 낱말 수만큼(한 낱말 2.5초),
+ * slow(Lv.0 왕기초)는 1.5배 더 — 처음 보는 단어를 읽는 시간까지 빼지 않게.
+ */
+export const taskLimit = (t: Task, noSpeak: boolean, slow = false) => {
+  const b =
+    t.type === 'match'
+      ? t.time
+      : t.type === 'order'
+        ? Math.max(TK_LIMIT.order ?? 20, t.lines.length * (t.listen ? 7 : 4))
+        : t.type === 'build'
+          ? Math.max(TK_LIMIT.build ?? 20, Math.round(t.en.split(/\s+/).length * 2.5))
+          : TK_LIMIT[t.type];
+  return b ? Math.round(b * (noSpeak ? 1.5 : 1) * (slow ? 1.5 : 1)) : 0;
 };
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[’']/g, "['’]");
@@ -194,7 +207,20 @@ export function dialogueTasks(D: LessonData): Task[] {
   return [
     { type: 'order', lines: G.lines.map((l) => ({ who: l[0], en: l[1] })), kick: '대화문 · ① 듣고 순서 맞추기', after: '이제 역할을 골라 연기해요', listen: true },
     { type: 'role', cast: G.cast, roles: G.roles, lines: G.lines, kick: '대화문 · ② 역할 고르기', pool },
-    { type: 'build', en: G.blank.sample, ko: G.blank.ko, label: `마지막 대사 · ${G.blank.sp}`, kick: '대화문 · ③ 마지막 대사 만들기', pool },
+    // 마지막 대사: 바로 앞 대사(말풍선) + 만들 대사의 뜻을 보고 카드로 맞춰요 (뜻이 없으면 안내만)
+    {
+      type: 'build',
+      en: G.blank.sample,
+      ko: G.blank.sampleKo ?? G.blank.ko,
+      tip: G.blank.sampleKo ? G.blank.ko : undefined,
+      label: `마지막 대사 · ${G.blank.sp}`,
+      kick: '대화문 · ③ 마지막 대사 만들기',
+      pool,
+      ctx: (() => {
+        const l = G.lines[G.lines.length - 1];
+        return l ? { who: l[0], en: l[1], ko: l[2] } : null;
+      })(),
+    },
   ];
 }
 
@@ -218,18 +244,39 @@ export function roleLineTasks(t: RoleTask, me: string): ShadowTask[] {
 }
 
 /** Word · Speaking Bank: 짝 맞추기 타임어택 (프로토타입 runBank) */
-export const bankTasks = (D: LessonData): Task[] => [{ type: 'match', id: 'bank', pairs: D.bank.map((b) => [b[1], b[4] ?? b[3]]), time: 30, kick: `${D.bankName} · 30초 타임어택` }];
+/** 10쌍을 처음 맞추는 학습자도 끝낼 수 있게 한 쌍에 4.5초 (10쌍 45초) — 왼쪽 카드를 누르면 읽어 주는 시간까지 */
+export const bankTasks = (D: LessonData): Task[] => {
+  const time = Math.max(30, Math.round(D.bank.length * 4.5));
+  return [{ type: 'match', id: 'bank', pairs: D.bank.map((b) => [b[1], b[4] ?? b[3]]), time, kick: `${D.bankName} · ${time}초 타임어택` }];
+};
 
 /**
  * My Story: 내 문단 문장 순서 맞추기 (프로토타입 runStory).
  * 한 문장씩 따라 읽기(단어 카드로 '내 이야기 N번째 문장' 맞추기)는 뺐어요 (사용자 결정 2026-12-01 · Lv.1 · 2).
  */
 export function storyTasks(para: string): Task[] {
-  const sents = para
-    .split(/(?<=[.!?])\s+/)
-    .map((x) => x.trim())
-    .filter(Boolean);
+  // 문장 끝(. ! ?) 뒤에 닫는 따옴표가 와도 거기서 나눠요 — 따옴표 안의 문장(I said, "There is a problem. It doesn't …")은 한 줄로
+  const sents = splitSentences(para);
   return [{ type: 'order', what: '문장', lines: sents.map((en) => ({ who: '', en })), kick: 'My Story · 문장 순서 맞추기', after: '내 이야기를 완성했어요' }];
+}
+
+/** 문단 → 문장: 따옴표 안에서는 나누지 않고, 문장 끝 뒤 닫는 따옴표까지 한 문장으로 */
+export function splitSentences(para: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let inQ = false;
+  const t = para.replace(/\s+/g, ' ').trim();
+  for (let k = 0; k < t.length; k += 1) {
+    const c = t[k];
+    cur += c;
+    if (c === '"' || c === '“' || c === '”') inQ = c === '“' ? true : c === '”' ? false : !inQ;
+    if (!inQ && /[.!?"”]/.test(c) && t[k + 1] === ' ' && /[.!?]["”]?$/.test(cur)) {
+      out.push(cur.trim());
+      cur = '';
+    }
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
 }
 
 /** 챌린지 마무리: 모범 답 따라 말하기 (프로토타입 runShadowFinish) */
@@ -239,22 +286,38 @@ export const chalFinishTasks = (model: string, sit: string): Task[] => [{ type: 
 export const lessonPool = lessonWords;
 
 /** 스피킹 퀴즈 문제: 패턴 예문 3개씩 + Bank 표현 (프로토타입 speakItems) */
+/** group: 뽑을 때 고르게 섞을 묶음 (패턴마다 · Bank) */
 export const speakItems = (D: LessonData) => [
-  ...D.patterns.flatMap((p) => p.ex.slice(0, 3).map(([en, ko]) => ({ en, ko, hint: p.p }))),
-  ...D.bank.map(([en, k, ko, ans]) => ({ en, ko: ko.replace('___', ans), hint: k })),
+  ...D.patterns.flatMap((p) => p.ex.slice(0, 3).map(([en, ko]) => ({ en, ko, hint: p.p, group: p.id }))),
+  ...D.bank.map(([en, k, ko, ans]) => ({ en, ko: ko.replace('___', ans), hint: k, group: 'bank' })),
 ];
 
 /**
  * 스피킹 퀴즈 문제 (Lv.1 · 2 · 3 같아요): 한국어 보고 영어로 — Lv.0 오늘의 퍼즐 · 문장 연습과 같은 문장 만들기 화면
  * (단어 카드로 맞추기 · 말해서 맞추기). 문장 묶음에서 n개를 섞어 뽑아요 (진행기가 뽑은 목록을 저장해 이어 하기도 같아요).
  */
-export function speakQuizTasks(items: { en: string; ko: string }[], n = 8): ShadowTask[] {
-  const idx = items.map((_, i) => i);
-  for (let i = idx.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [idx[i], idx[j]] = [idx[j], idx[i]];
+export function speakQuizTasks(items: { en: string; ko: string; group?: string }[], n = 8): ShadowTask[] {
+  const mix = (a: number[]) => {
+    const b = [...a];
+    for (let i = b.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [b[i], b[j]] = [b[j], b[i]];
+    }
+    return b;
+  };
+  // 묶음(패턴마다 · Bank)에서 돌아가며 하나씩 뽑아요 — 어떤 패턴이 하나도 안 나오는 일이 없게
+  const groups = new Map<string, number[]>();
+  items.forEach((it, i) => groups.set(it.group ?? '', [...(groups.get(it.group ?? '') ?? []), i]));
+  const queues = mix([...groups.keys()].map((_, k) => k)).map((k) => mix([...groups.values()][k]));
+  const want = Math.min(n, items.length);
+  const picked: number[] = [];
+  while (picked.length < want) {
+    for (const q of queues) {
+      const k = q.shift();
+      if (k != null && picked.length < want) picked.push(k);
+    }
   }
-  const pick = idx.slice(0, Math.min(n, items.length));
+  const pick = mix(picked);
   return pick.map((k, i) => ({ type: 'shadow', en: items[k].en, ko: items[k].ko, kick: `스피킹 퀴즈 · ${i + 1}/${pick.length}` }));
 }
 

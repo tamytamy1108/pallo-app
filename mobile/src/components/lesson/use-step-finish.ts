@@ -16,10 +16,11 @@ export type StepScore = { right: number; total: number; timed?: number; fast?: n
 /** 영어 · 일본어 교재 전부 (레벨 코드가 겹치지 않아요) */
 const ALL_LEVELS = [...STUDY_LEVELS, ...JA_LEVELS];
 
-/** 같은 레벨 교재의 다음 과 화면 주소 (/unit/레벨-과) — 마지막 과면 없음 */
+/** 같은 레벨 교재의 다음 '열린' 과 화면 주소 (/unit/레벨-과) — 콘텐츠가 든 과(data)만 · 없으면 null (→ 라이브러리) */
 export function nextUnitHref(lv: number, unit: number) {
   const L = ALL_LEVELS.find((x) => x.lv === lv);
-  const nx = L?.lessons.find((l) => l.no > unit);
+  // 아직 콘텐츠가 없는 과('준비 중' 화면)로 보내지 않아요 (Lv.0 2과를 끝내면 3과 빈 화면으로 가던 문제 · 2026-12-02)
+  const nx = L?.lessons.find((l) => l.no > unit && !!l.data);
   return nx ? `/unit/${lv}-${nx.no}` : null;
 }
 
