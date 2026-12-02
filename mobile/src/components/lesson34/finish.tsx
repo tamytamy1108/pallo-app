@@ -2,7 +2,8 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { buildWhere, Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';
-import { nextUnitHref, unitCourse } from '@/components/lesson/use-step-finish';
+import { finishHome, finishNextUnit, fromQuery, unitCourse, useLessonFrom } from '@/components/lesson/use-step-finish';
+import { unitChipAt } from '@/data/library';
 import { STAGE_KO } from '@/data/lessons';
 import { showToast } from '@/components/ui/toast';
 import { STUDY_LEVELS } from '@/data/library-lessons';
@@ -38,11 +39,12 @@ export function useSoundToggle() {
 
 /**
  * 단계 끝내기 (프로토타입 finishStep): 처음 끝낼 때만 포인트 · 오늘 목표 → 완료(축하) 화면.
- * [이어서 하기]는 같은 회차의 다음 안 한 단계, 집 아이콘은 라이브러리로.
+ * [이어서 하기]는 같은 회차의 다음 안 한 단계, 집 아이콘은 레슨을 연 곳으로 (홈 맵 → 홈 · 그 밖 → 라이브러리).
  */
 export function useStepFinish(ctx: StepCtx) {
   const [res, setRes] = useState<CelebrateResult | null>(null);
   const [next, setNext] = useState<string | null>(null);
+  const from = useLessonFrom();
   const finish = (score?: { right: number; total: number } | null) => {
     const key = stepKey(ctx.lv, ctx.unit, ctx.step.id);
     const mark = rewardMark();
@@ -76,7 +78,7 @@ export function useStepFinish(ctx: StepCtx) {
       unitComplete: unitDone,
       tier: unitDone ? 'session' : stageDone || unitDone0 ? 'zone' : 'step',
       zone: ctx.step.stage,
-      title: unitDone ? `${ctx.unit}회 완료!` : stageDone ? `${STAGE_KO[ctx.step.stage]} 완료!` : `${ctx.step.t} 완료!`,
+      title: unitDone ? `${unitChipAt(ctx.lv, ctx.unit)} 완료!` : stageDone ? `${STAGE_KO[ctx.step.stage]} 완료!` : `${ctx.step.t} 완료!`,
       color: STUDY_LEVELS.find((L) => L.lv === ctx.lv)?.c,
       lv: ctx.lv,
       sub: !unitDone && stageDone && nx ? `다음은 ${STAGE_KO[nx.stage]} · ${nx.t}` : undefined,
@@ -90,9 +92,9 @@ export function useStepFinish(ctx: StepCtx) {
     <Celebrate
       visible
       result={res}
-      onHome={() => router.replace('/library')}
-      onNext={next ? () => router.replace(lesson34Href(ctx.lv, ctx.unit, next)) : undefined}
-      onNextUnit={next ? undefined : () => router.replace((nextUnitHref(ctx.lv, ctx.unit) ?? '/library') as Href)}
+      onHome={() => finishHome(from)}
+      onNext={next ? () => router.replace(`${lesson34Href(ctx.lv, ctx.unit, next)}${fromQuery(from)}` as Href) : undefined}
+      onNextUnit={next ? undefined : () => finishNextUnit(from, ctx.lv, ctx.unit)}
     />
   ) : null;
   return { finish, celebrate, finished: res != null };

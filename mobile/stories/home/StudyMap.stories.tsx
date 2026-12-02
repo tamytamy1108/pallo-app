@@ -56,24 +56,32 @@ export const ChestOpened: Story = {
 
 /** Lv.1 교재에 세트가 셋 열린 경우 (가짜 서버는 1과만 열려 있어요) */
 const lv1Sets = { level: 1, units: ['Cafe Complaint', 'Operation Cookbook', 'Hotel Check-in'].map((setName, i) => ({ textbookId: 'tb-lv1', textbookTitle: 'Pattern English', setNumber: i + 1, setName })) };
-/** 열린 과가 여럿 — 칩 줄 · 다음 챕터 버튼 */
+/** 열린 과가 여럿 — 칩 줄 · 다음 과 버튼 (맵이 다음 칩으로) */
 export const ManyChapters: Story = { parameters: { queries: [[queryKeys.studyMap(1), lv1Sets]] }, beforeEach: homeDevice({ season: 'spring' }) };
 /** 비회원 — 둘째 챕터부터 자물쇠 */
 export const Guest: Story = { globals: { userKind: 'guest' }, parameters: { queries: [[queryKeys.studyMap(1), lv1Sets]] }, beforeEach: homeDevice({ season: 'spring' }) };
 
 /* ───────── 과 목록 (GET /study-map) 상태별 ───────── */
 
-const textbook = (i: number) => ({ textbookId: `tb-${i}`, textbookTitle: `Topic ${i} · 서버 교재 제목이 길어도 두 줄까지`, setNumber: 1, setName: `Topic ${i}` });
-const books = (level: number) => ({ level, units: Array.from({ length: 10 }, (_, i) => textbook(10 - i)) });
-/** Lv.3 토픽형 — 서버 교재 최근 10권 (최신이 1회 · 왼쪽). 앱 레슨 번호가 아직 없어 정류장을 누르면 '교재가 들어오면 열려요' */
+/** Lv.3 토픽형 — 가짜 서버 교재(앱 과에 이어진 것만) · 라이브러리와 같은 '1회' · 정류장을 누르면 시작 창 */
 export const Level3: Story = {
-  parameters: { queries: [[queryKeys.studyMap(3), books(3)]] },
   beforeEach: homeDevice({ season: 'autumn' }, () => setLastStep(3, 101, levelStepIds(3)[0])),
 };
-/** Lv.4 토론형 — 서버 교재 최근 10권 */
+/** Lv.4 토론형 — 1회 · 2회 (라이브러리와 같은 순서 · 이름) */
 export const Level4: Story = {
-  parameters: { queries: [[queryKeys.studyMap(4), books(4)]] },
   beforeEach: homeDevice({ season: 'winter' }, () => setLastStep(4, 101, levelStepIds(4)[0])),
+};
+/** Lv.4 다 끝냄 — 캐릭터가 보상 상자 옆에서 기다려요 · 다음 회 버튼 */
+export const Level4AllDone: Story = {
+  beforeEach: homeDevice({ season: 'winter' }, () => {
+    setLastStep(4, 101, levelStepIds(4)[0]);
+    unitStepKeys(4, 101).forEach((k) => markDone(k));
+  }),
+};
+/** 서버 교재가 앱 과에 이어지지 않으면 맵에서 빠져요 (눌러도 들어갈 레슨이 없어서) */
+export const Level3UnknownBooks: Story = {
+  parameters: { queries: [[queryKeys.studyMap(3), { level: 3, units: [{ textbookId: 'tb-x', textbookTitle: 'Not In App Yet', setNumber: 1, setName: 'x' }] }]] },
+  beforeEach: homeDevice({ season: 'autumn' }, () => setLastStep(3, 101, levelStepIds(3)[0])),
 };
 /** 이 레벨에 앱 공개 교재가 없음 — 맵 대신 안내 */
 export const EmptyLevel: Story = {

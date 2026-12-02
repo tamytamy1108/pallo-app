@@ -190,7 +190,7 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
             sub={ok ? rx[1] : miss2[1]}
             say={ans}
             ko={ansKo}
-            source={`${scene.title} · 장면 롤플레이`}
+            source={`${scene.title} · 상황 롤플레이`}
             next={i < M.length - 1 ? '다음' : '결과 보기'}
             onNext={() => {
               onNext();
@@ -217,7 +217,7 @@ function FlowEnd({ sceneId, X, M, L, res, right, scene, onDone }: { sceneId: str
         <ScoreCard kick="한 번에 맞힌 대답" right={right} total={M.length} />
         <View style={styles.resList}>
           {M.map((x, k) => (
-            <ResultRow key={k} ok={!!res[k]} head={`${x.k}${x.t ? ` · ${x.t}` : ''}`} en={x.lv[L]} ko={x.kos[L] ?? x.ko} source={`${scene.title} · 장면 롤플레이`} />
+            <ResultRow key={k} ok={!!res[k]} head={`${x.k}${x.t ? ` · ${x.t}` : ''}`} en={x.lv[L]} ko={x.kos[L] ?? x.ko} source={`${scene.title} · 상황 롤플레이`} />
           ))}
         </View>
       </ScrollView>

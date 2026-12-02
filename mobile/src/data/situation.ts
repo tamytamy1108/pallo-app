@@ -29,8 +29,8 @@ export type SceneStep = { id: SceneStepId; t: string; d: string; min: number; xp
 
 export const SCENE_STEPS: SceneStep[] = [
   { id: 'mis', t: '미션 익히기', d: '미션 3개 · 고른 난이도 문장 듣고 따라 말하기', min: 5, xp: 10 },
-  { id: 'flow', t: '장면 롤플레이', d: '도착 → 미션 1 · 2 → 돌발 → 미션 3 · 직원 말에 대답하기', min: 5, xp: 15 },
-  { id: 'bank', t: 'Word Bank', d: '이 장면 단어 10개 · 30초 타임어택', min: 3, xp: 5 },
+  { id: 'flow', t: '상황 롤플레이', d: '도착 → 미션 1 · 2 → 돌발 → 미션 3 · 직원 말에 대답하기', min: 5, xp: 15 },
+  { id: 'bank', t: 'Word Bank', d: '이 퀘스트 단어 10개 · 30초 타임어택', min: 3, xp: 5 },
   { id: 'exq', t: '상황 퀴즈', d: '실제 상황 15문제 · 고른 난이도로', min: 6, xp: 10 },
   { id: 'talk', t: 'AI 미션 대화', d: 'AI 직원과 대화하며 미션 3개 해내기', min: 6, xp: 15 },
 ];

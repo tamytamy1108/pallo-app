@@ -48,6 +48,8 @@ export const JapaneseNoLessons: Story = { args: { book: book('ja-1') } };
 /** 비회원 — 첫 과만 열림 · 나머지 '회원' 줄 */
 export const Guest: Story = { globals: { userKind: 'guest' }, args: { book: book('en-2') } };
 export const GuestMyLevel: Story = { globals: { userKind: 'guest' } };
+/** 비회원 Lv.3 — 과 번호가 101 부터여도 첫 회(01)는 열려요 (목록 순서) */
+export const GuestTopic: Story = { globals: { userKind: 'guest' }, args: { book: book('en-3') } };
 
 /** 상황 맵 장면 목록 */
 export const Situation: Story = { render: () => <SitPanel map={sitMap('travel')} /> };

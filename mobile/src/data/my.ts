@@ -409,18 +409,18 @@ const NOW = Date.now();
 const SEED: Omit<SavedExpression, 'id' | 'savedAt'>[] = [
   { en: 'I’d like to have a window seat.', ko: '창가 자리로 주세요', source: '여행 · 공항 체크인', from: 'trip' },
   { en: 'Could you say that again?', ko: '다시 말해 줄래요?', source: '프리토킹 · 11.12 영등포 세션', from: 'free' },
-  { en: 'I’m on the fence about it.', ko: '아직 마음을 못 정했어요', source: 'Lv.1 · 6챕터 No Spoilers!', from: 'book' },
-  { en: 'Do you have oat milk?', ko: '오트 우유 있나요?', source: 'Lv.1 · 1챕터 Cafe Complaint', from: 'book' },
+  { en: 'I’m on the fence about it.', ko: '아직 마음을 못 정했어요', source: 'Lv.1 · 6과 No Spoilers!', from: 'book' },
+  { en: 'Do you have oat milk?', ko: '오트 우유 있나요?', source: 'Lv.1 · 1과 Cafe Complaint', from: 'book' },
   { en: 'Is the flight on time?', ko: '비행기가 제시간에 뜨나요?', source: '여행 · 공항 체크인', from: 'trip' },
   { en: 'That’s a good point.', ko: '좋은 지적이에요', source: '프리토킹 · 11.05 잠실 세션', from: 'free' },
   { en: 'I couldn’t agree more.', ko: '전적으로 동의해요', source: '리스닝 룸 · Coffee Chat', from: 'listen' },
-  { en: 'Can you help me find a gift?', ko: '선물 찾는 것 좀 도와줄 수 있어요?', source: 'Lv.1 · 2챕터 Operation Cookbook', from: 'book' },
-  { en: 'I have to finish this today.', ko: '오늘 이거 끝내야 해요', source: 'Lv.1 · 2챕터 Operation Cookbook', from: 'book' },
-  { en: 'How long does it take to get there?', ko: '거기까지 얼마나 걸려요?', source: 'Lv.1 · 3챕터 Finding the Penguins', from: 'book' },
-  { en: 'Are you free on Saturday?', ko: '토요일에 시간 돼요?', source: 'Lv.1 · 4챕터 Come Along', from: 'book' },
-  { en: 'Let me check my schedule.', ko: '제 일정 좀 확인해 볼게요', source: 'Lv.1 · 4챕터 Come Along', from: 'book' },
-  { en: 'How often do you go hiking?', ko: '얼마나 자주 등산 가요?', source: 'Lv.1 · 5챕터 Speaking of Hobbies', from: 'book' },
-  { en: 'Tell me about your trip.', ko: '여행 이야기 해 주세요', source: 'Lv.1 · 6챕터 No Spoilers!', from: 'book' },
+  { en: 'Can you help me find a gift?', ko: '선물 찾는 것 좀 도와줄 수 있어요?', source: 'Lv.1 · 2과 Operation Cookbook', from: 'book' },
+  { en: 'I have to finish this today.', ko: '오늘 이거 끝내야 해요', source: 'Lv.1 · 2과 Operation Cookbook', from: 'book' },
+  { en: 'How long does it take to get there?', ko: '거기까지 얼마나 걸려요?', source: 'Lv.1 · 3과 Finding the Penguins', from: 'book' },
+  { en: 'Are you free on Saturday?', ko: '토요일에 시간 돼요?', source: 'Lv.1 · 4과 Come Along', from: 'book' },
+  { en: 'Let me check my schedule.', ko: '제 일정 좀 확인해 볼게요', source: 'Lv.1 · 4과 Come Along', from: 'book' },
+  { en: 'How often do you go hiking?', ko: '얼마나 자주 등산 가요?', source: 'Lv.1 · 5과 Speaking of Hobbies', from: 'book' },
+  { en: 'Tell me about your trip.', ko: '여행 이야기 해 주세요', source: 'Lv.1 · 6과 No Spoilers!', from: 'book' },
 ];
 /** 내 표현함 처음 값 — state/expressions 가 이걸로 시작해요 (seedExpressions 로 다시 넣어도 겹치지 않아요) */
 export const SEED_EXPRESSIONS: SavedExpression[] = SEED.map((x, i) => ({ ...x, id: `m${i + 1}`, savedAt: NOW - i * 3600_000 }));

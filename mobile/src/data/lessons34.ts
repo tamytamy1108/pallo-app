@@ -5,6 +5,7 @@
  */
 import { LV3_101, LV3_101_SQ } from '@/data/lesson34-lv3';
 import { LV4_101, LV4_HW } from '@/data/lesson34-lv4';
+import { unitChipAt } from '@/data/library';
 
 export type Stage = 'pre' | 'main' | 'post';
 /** 단계 (xp = 처음 끝낼 때 받는 포인트) */
@@ -144,5 +145,5 @@ export function findStep34(lv: 3 | 4, id: string) {
   return step ? { step, all, index } : null;
 }
 
-/** 회차 이름 (프로토타입 lessonName: Lv.3 '#101 The Present' · Lv.4 'The Present') */
-export const unitName34 = (u: Unit34) => (u.lv === 3 ? `#${u.no} ${u.title}` : u.title);
+/** 회차 이름 ('1회 The Present') — 과 이름 규칙은 data/library unitChip 하나 */
+export const unitName34 = (u: Unit34) => `${unitChipAt(u.lv, u.no)} ${u.title}`;

@@ -2,13 +2,14 @@
  * 비회원 잠김 → 안내 · 권유 시트 상태 (docs/pages/09-onboarding.md '회원 · 비회원 권한').
  * - 누름(탭)은 여기서 세지 않아요: 회원만 되는 걸 누르면 늘 guardMember(…, why) 가 체험 안내 시트를 띄워요 (components/common/trial-guide).
  * - 스크롤로 잠긴 칸이 보이기만 한 것(lockView)만 세요: 앱을 켠 동안 3 · 6 · 9 … 번째면 '체험해 보시겠어요?' 권유 시트.
- * - 무료 첫 챕터를 다 끝내고 다음 챕터로 가려 하면 chapterUpsell() 로 '실제 대화' 권유 시트.
+ * - 무료 첫 과(회) · 첫 퀘스트를 다 끝내고 다음으로 가려 하면 chapterUpsell() 로 '실제 대화' 권유 시트.
  * - 시트는 한 번에 하나만: 안내 시트나 권유 시트가 떠 있으면(guideBusy) 새로 띄우지 않아요.
  * 연동 대기 · 확인 안 한 반려(api/use-branch-progress · 서버 요약)는 세지도 띄우지도 않아요 — 짧은 토스트만. 회원은 아무 일도 없어요.
  */
 import { router } from 'expo-router';
 
 import { getBranchProgress } from '@/api/use-branch-progress';
+import { josa } from '@/lib/josa';
 import { showToast } from '@/components/ui/toast';
 import { createStore } from '@/lib/store';
 import { isMember } from '@/state/access';
@@ -68,13 +69,13 @@ export function lockView(toast = '지점 회원이 되면 다 볼 수 있어요'
   return false;
 }
 
-/** 무료 첫 챕터를 다 끝내고 다음 챕터로 가려 할 때 */
-export function chapterUpsell() {
+/** 무료 첫 과(회) · 첫 퀘스트를 다 끝내고 다음으로 가려 할 때. label = 가려던 것 ('2과' · '2회' · '퀘스트 2') */
+export function chapterUpsell(label = '다음 과') {
   if (isMember(getMe())) return;
   const { pending, rejected, trial } = getBranchProgress();
-  if (pending) showToast('다음 챕터는 지점 연동이 끝나면 열려요');
-  else if (rejected) rejectedToast('다음 챕터는 지점 연동이 필요해요');
-  else openUpsell(trial ? 'trial' : 'chapter', trial ? '다음 챕터를 하려면' : '');
+  if (pending) showToast(`${label}${josa(label, '은', '는')} 지점 연동이 끝나면 열려요`);
+  else if (rejected) rejectedToast(`${label}${josa(label, '은', '는')} 지점 연동이 필요해요`);
+  else openUpsell(trial ? 'trial' : 'chapter', trial ? `${label}${josa(label, '을', '를')} 하려면` : '');
 }
 
 /** 테스트 · 로그아웃용 */

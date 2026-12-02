@@ -108,7 +108,7 @@ export default function SettingsScreen() {
         {/* 예전 저장에는 이 값이 없어요 → 없으면 켜진 걸로 (state/quest-share) */}
         <ToggleRow
           title="내 퀘스트 성공을 팔로워에게 알리기"
-          sub="레슨 단계 · 상황 장면을 끝내면 팔로워 알림함에 떠요"
+          sub="레슨 단계 · 상황 맵 퀘스트를 끝내면 팔로워 알림함에 떠요"
           value={set.shareProgress !== false}
           onPress={() => toggle({ shareProgress: set.shareProgress === false })}
         />

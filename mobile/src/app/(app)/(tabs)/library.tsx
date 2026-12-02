@@ -136,11 +136,11 @@ export default function LibraryScreen() {
     if (sitMap) {
       const s = sitMap.scenes.find((x) => x.no === no);
       if (!s || !sceneOpen(s)) {
-        showToast(`${s ? s.title : ''} 장면은 곧 열려요`);
+        showToast(`${s ? s.title : '이'} 퀘스트는 곧 열려요`);
         return;
       }
       if (!allOpen && !isFreeChapter(no)) {
-        lockedChapter(`장면 ${no}`, sceneDone(sitMap, FREE_CHAPTER));
+        lockedChapter(`퀘스트 ${no}`, sceneDone(sitMap, FREE_CHAPTER));
         return;
       }
       const id = sceneId(sitMap.id, no);

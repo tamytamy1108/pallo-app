@@ -9,6 +9,7 @@ import { UpsellHost } from '@/components/common/upsell-sheet';
 import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
+import { josa } from '@/lib/josa';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { isMember } from '@/state/access';
@@ -52,8 +53,8 @@ export const memberGate = (why: string) => guardMember(() => undefined, why);
  */
 export function lockedChapter(label: string, firstDone: boolean) {
   const { pending, rejected } = getBranchProgress();
-  if (firstDone && !pending && !rejected) chapterUpsell();
-  else memberGate(`${label}를 하려면`);
+  if (firstDone && !pending && !rejected) chapterUpsell(label);
+  else memberGate(`${label}${josa(label, '을', '를')} 하려면`);
 }
 
 /**

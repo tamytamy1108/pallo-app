@@ -15,6 +15,7 @@ import { sfx } from '@/lib/feedback';
 import { SCENE_STEPS, sceneIdOf, sceneStepKey, type SceneStep, type SceneWithContent, type SituationMap } from '@/data/situation';
 import { clearPos, isDone, sceneKey, useSavedPos } from '@/state/progress';
 import { ChapterGate } from '@/components/common/member-lock';
+import { isFreeChapter } from '@/state/access';
 import { useCloseOnBlur } from '@/lib/use-close-on-blur';
 import { preloadSceneStep } from '@/components/library/open-step';
 
@@ -87,7 +88,7 @@ function SceneHub({ sceneId, map, scene }: { sceneId: string; map: SituationMap;
         onClose={() => setSheet(false)}
         onPick={(x) => {
           if (!x.contentId) {
-            showToast(`${x.no}장면은 교재 데이터가 들어오면 열려요`);
+            showToast(`퀘스트 ${x.no}은 교재 데이터가 들어오면 열려요`);
             return;
           }
           setSheet(false);
@@ -112,13 +113,13 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
 });
 
-/** 비회원은 맵마다 첫 장면만 (components/common/member-lock ChapterGate) */
+/** 비회원은 상황 맵마다 첫 퀘스트만 (components/common/member-lock ChapterGate) */
 export default function SceneScreenGate() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  // 장면 id = '맵 id-장면 번호' (예: travel-2)
+  // 퀘스트(장면) id = '맵 id-번호' (예: travel-2)
   const no = Number(id?.slice(id.lastIndexOf('-') + 1)) || 1;
   return (
-    <ChapterGate no={no} label={`장면 ${no}`}>
+    <ChapterGate free={isFreeChapter(no)} label={`퀘스트 ${no}`}>
       <SceneScreen />
     </ChapterGate>
   );

@@ -87,17 +87,17 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
         // 다섯 단계를 다 끝낸 순간: '장면 연습 완료!' 노랑 큰 축하 (프로토타입 stageDone · stageName = '장면 연습')
         unitComplete: stamp,
         tier: stamp ? 'session' : 'step',
-        title: stamp ? '장면 연습 완료!' : `${step.t} 완료!`,
+        title: stamp ? '퀘스트 완료!' : `${step.t} 완료!`,
         // 장면 연습: 단계 완료는 보라 칸 · 다 끝내면 종이비행기 장면
         scene: true,
         nextPoints: nextStep?.xp,
         // 위 진행 줄: 단계마다 '지금 몇 번째 단계' (3/5) · 다섯 단계를 다 끝낸 순간엔 다섯 칸 다 채우고 '5/5 완료'
         // (순서와 상관없이 마지막으로 남은 단계를 끝냈을 때예요 — 4번째 단계로 끝나도 4/5 로 보이지 않게)
         where: stamp
-          ? { groups: [{ label: '장면 연습', cells: SCENE_STEPS.map(() => 'done' as const) }], label: `장면 연습 ${SCENE_STEPS.length}/${SCENE_STEPS.length} 완료`, note: step.t }
+          ? { groups: [{ label: '단계', cells: SCENE_STEPS.map(() => 'done' as const) }], label: `단계 ${SCENE_STEPS.length}/${SCENE_STEPS.length} 완료`, note: step.t }
           : {
-              groups: [{ label: '장면 연습', cells: SCENE_STEPS.map((s) => (s.id === stepId ? 'now' : isDone(sceneStepKey(sceneId, s.id)) ? 'done' : 'todo')) }],
-              label: `장면 연습 ${SCENE_STEPS.findIndex((s) => s.id === stepId) + 1}/${SCENE_STEPS.length}`,
+              groups: [{ label: '단계', cells: SCENE_STEPS.map((s) => (s.id === stepId ? 'now' : isDone(sceneStepKey(sceneId, s.id)) ? 'done' : 'todo')) }],
+              label: `단계 ${SCENE_STEPS.findIndex((s) => s.id === stepId) + 1}/${SCENE_STEPS.length}`,
               note: step.t,
             },
       },
@@ -174,7 +174,7 @@ export function StepShell({
         <LessonTop index={progress.index} total={progress.total} soundOff={noListen} onToggleSound={toggleSound} onClose={close} />
       ) : (
         <View style={styles.top}>
-          <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="그만하고 장면 화면으로" style={styles.iconBtn} hitSlop={4}>
+          <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="그만하고 퀘스트 화면으로" style={styles.iconBtn} hitSlop={4}>
             <XMark size={18} w={2.6} />
           </Pressable>
           <PText style={styles.title} numberOfLines={1} accessibilityRole="header">

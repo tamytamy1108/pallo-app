@@ -11,7 +11,7 @@ import { pickedAll } from '../../scene/_scene';
 
 /**
  * 상황 맵 장면 화면 (/scene/[id]) — 표지 · 오늘의 미션(난이도 하 · 중 · 상) · 리스닝 룸 · 단계 5개.
- * 단계를 누르면 단계 팝업, 위 가운데를 누르면 장면 목록 시트. 비회원은 맵마다 장면 1만 열려요.
+ * 단계를 누르면 단계 팝업, 위 가운데를 누르면 퀘스트 목록 시트. 비회원은 상황 맵마다 퀘스트 1만 열려요.
  */
 const at = (id: string) => ({ route: { params: { id }, pathname: `/scene/${id}` } });
 const key = (i: number) => sceneStepKey('travel-1', SCENE_STEPS[i].id);
@@ -50,7 +50,7 @@ export const ChangeTier: Story = {
   },
 };
 /** 장면 목록 시트 */
-export const SceneList: Story = { play: tap('장면 목록 열기') };
+export const SceneList: Story = { play: tap('퀘스트 목록 열기') };
 /** 단계 팝업 — 처음 [시작하기!] */
 export const StepPopupStart: Story = { play: tap(/^1\. 미션 익히기/) };
 /** 단계 팝업 — 멈춘 곳 [이어서 하기] + 처음부터 */
@@ -63,9 +63,9 @@ export const OtherMap: Story = { parameters: at('biz-1') };
 export const NewScene: Story = { parameters: at('travel-4') };
 /** 없는 장면 id — '곧 열려요' */
 export const Unknown: Story = { parameters: at('nope-1') };
-/** 비회원 · 장면 1 — 열려요 */
+/** 비회원 · 퀘스트 1 — 열려요 */
 export const GuestFree: Story = { globals: { userKind: 'guest' } };
-/** 비회원 · 장면 2 — 지점 회원이 되면 열려요 */
+/** 비회원 · 퀘스트 2 — 지점 회원이 되면 열려요 */
 export const GuestLocked: Story = { globals: { userKind: 'guest' }, parameters: at('travel-2') };
 export const Loading: Story = { parameters: { api: { delayMs: LOADING_FOREVER } } };
 /** 맵 목록 오류 */

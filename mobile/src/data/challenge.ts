@@ -269,7 +269,7 @@ export function srcText(src: ChSrc | null | undefined, ls = 0, myLv = 'Lv.1') {
     const n = o.ls ?? 0;
     const lv = o.lv || myLv;
     const tt = lv === 'Lv.1' ? LV1_TITLES[n] || '' : '';
-    return n ? `${lv} · ${n}챕터${tt ? ' ' + tt : ''}` : `${lv} 교재`;
+    return n ? `${lv} · ${n}과${tt ? ' ' + tt : ''}` : `${lv} 교재`;
   }
   if (k === 'trip') return o.t || '상황';
   if (k === 'free' && (o.t || '').startsWith('AI · ')) return `AI 프리토킹 · ${(o.t || '').slice(5)}`;
