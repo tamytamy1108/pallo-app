@@ -145,5 +145,7 @@ const HANGUL = /[\u3131-\u318e\uac00-\ud7a3]/;
 export function sayCard(text: string) {
   const t = text.trim();
   if (!t || HANGUL.test(t) || !(/[A-Za-z]/.test(t) || hasJapanese(t))) return;
-  say(t, 0.9);
+  if (getLearnPrefs().noListen) return;
+  // say() 는 같은 글을 읽는 중이면 멈춰요(듣기 버튼) — 카드는 누를 때마다 새로 읽어요
+  afterVoices(() => speak(t, { rate: 0.9 * SPEED, voice: baseVoice(t) }));
 }

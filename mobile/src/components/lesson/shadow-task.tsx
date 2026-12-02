@@ -324,8 +324,11 @@ export function ShadowTask({
     }
     sfx('card');
     const w = ja ? jaSpoken(words[i] ?? '') : (words[i] ?? '');
-    if (cardSound) sayCard(w);
-    else sayTapped(w);
+    // 마지막 카드면 곧 문장 전체를 읽으니 카드 소리는 건너뛰어요 (겹치거나 한 장짜리 문장이 조용해지지 않게) · 말하는 중엔 마이크에 들어가지 않게 조용히
+    const last = usedRef.current.length + 1 === N;
+    if (cardSound) {
+      if (!last && !speech.listening) sayCard(w);
+    } else sayTapped(w);
     setUsed([...usedRef.current, i]);
     clearMissBefore(usedRef.current.length);
   }

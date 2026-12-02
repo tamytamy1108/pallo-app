@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   ja: { fontSize: 21, lineHeight: 27, letterSpacing: 0 },
   // 뜻은 카드 아래에 띄워 둬요 (카드 줄 높이 · 잇는 선 자리는 카드 기준 그대로) — 그 자리만큼 아래 여백
   withGloss: { marginBottom: 19 },
-  gloss: { position: 'absolute', top: '100%', left: -20, right: -20, marginTop: 4, fontFamily: Font.body700, fontSize: 11.5, lineHeight: 15, textAlign: 'center' },
+  gloss: { position: 'absolute', top: '100%', left: -4, right: -4, marginTop: 4, fontFamily: Font.body700, fontSize: 11.5, lineHeight: 15, textAlign: 'center' },
   // 일본어 카드: 로마자 · 요미가나가 얹혀서 키를 풀고 위아래 여유 (사용자 요청 2026-12-03)
   cardJa: { height: undefined, minHeight: 56, paddingTop: 9, paddingBottom: 10 },
   focus: { textDecorationLine: 'underline', textDecorationColor: PURPLE_LINE, textDecorationStyle: 'solid' },
