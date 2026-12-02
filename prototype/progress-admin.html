@@ -175,13 +175,13 @@ pre { background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 12px 
 .modal .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .modal .bar h3 { margin: 0; font-size: 19px; font-weight: 900; }
 .sheet-holder { overflow: hidden; border-radius: 8px; border: 1px dashed var(--ink-sub); background: #8d8799; padding: 16px; }
-.sheet { width: 1123px; height: 794px; background: #FBF6EA; color: #1E1A2B; padding: 24px 36px 20px; display: flex; flex-direction: column; gap: 12px; margin: 0 auto; font-family: var(--f-body); position: relative; overflow: hidden; }
+.sheet { width: 1123px; height: 794px; background: var(--s-bg, #FBF6EA); color: #1E1A2B; padding: 24px 36px 20px; display: flex; flex-direction: column; gap: 12px; margin: 0 auto; font-family: var(--f-body); position: relative; overflow: hidden; }
 /* 머리: 왼쪽 제목 · 오른쪽 팔로들 (캐릭터는 달력 테두리에 닿지 않게 머리 칸 안에만) */
 .sheet .sh-top { position: relative; height: 112px; flex: none; display: flex; align-items: flex-end; justify-content: space-between; }
 .sheet .sh-k { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 900; padding: 4px 12px; border: 2px solid #1E1A2B; border-radius: 999px; background: #fff; }
 .sheet .sh-k .dot { width: 10px; height: 10px; border-radius: 50%; background: #FFE200; border: 1.5px solid #1E1A2B; }
 .sheet .sh-t { margin-top: 8px; font-size: 42px; font-weight: 900; letter-spacing: -1px; line-height: 1.05; }
-.sheet .sh-t mark { background: linear-gradient(transparent 58%, #FFE200 58%, #FFE200 92%, transparent 92%); color: inherit; padding: 0 2px; }
+.sheet .sh-t mark { background: linear-gradient(transparent 58%, var(--s-mark, #FFE200) 58%, var(--s-mark, #FFE200) 92%, transparent 92%); color: inherit; padding: 0 2px; }
 .sheet .sh-t small { font-size: 22px; font-weight: 700; color: #5A5366; margin-right: 6px; letter-spacing: 0; }
 .sheet .sh-brand { position: absolute; left: 0; top: 0; font-family: var(--f-display); font-weight: 800; font-size: 13px; letter-spacing: 1px; color: #493087; }
 .sheet .sh-chars { position: relative; width: 420px; height: 112px; flex: none; }
@@ -192,8 +192,12 @@ pre { background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 12px 
 .sheet .sh-bubble::after { content: ""; position: absolute; right: -9px; top: 50%; width: 12px; height: 12px; background: #fff; border-right: 2px solid #1E1A2B; border-top: 2px solid #1E1A2B; transform: translateY(-50%) rotate(45deg); }
 .sheet .sh-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 1fr; border: 2px solid #1E1A2B; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 4px 4px 0 #1E1A2B; margin-right: 4px; }
 .sheet .sh-dow { display: contents; }
-.sheet .sh-dow div { background: #1E1A2B; color: #fff; text-align: center; font-weight: 900; font-size: 15px; padding: 7px 0; }
-.sheet .sh-dow div.we { color: #FFB3C4; }
+.sheet .sh-dow div { background: var(--s-band, #1E1A2B); color: #fff; text-align: center; font-weight: 900; font-size: 15px; padding: 7px 0; }
+.sheet .sh-dow div.we { color: var(--s-we, #FFB3C4); }
+/* 계절 장식: 머리 칸 안에만 (달력 테두리 · 캐릭터와 안 겹치게) */
+.sheet .sh-deco { position: absolute; inset: 0; pointer-events: none; }
+.sheet .sh-deco svg { position: absolute; display: block; }
+.sheet .sh-k .dot { background: var(--s-mark, #FFE200); }
 .sheet .sh-c { border-right: 1px solid #CFC8BA; border-bottom: 1px solid #CFC8BA; padding: 4px 7px 5px; display: flex; flex-direction: column; gap: 3px; min-height: 0; overflow: hidden; }
 .sheet .sh-c:nth-child(7n) { border-right: 0; }
 .sheet .sh-c.blank { background: #F6F3EC; }
@@ -381,6 +385,7 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
     <ul>
       <li>A4 가로 한 장에 그 언어의 Lv.0 ~ 2 진도를 같이 넣어요. 칸마다 'Lv.1 5과'처럼 레벨을 앞에 써요. 'Lv.N' 칸은 레벨 색, 'Lv.N' 칸은 레벨마다 다른 색 (파랑 · 청록 · 보라), 과 칸은 월 · 화 · 토 노랑 계열 · 수 · 목 · 일 분홍 계열이고 레벨이 올라갈수록 진해요.</li>
       <li>PNG 내려받기 · 인쇄(또는 PDF로 저장) 두 가지. 흑백으로 뽑아도 레벨 글자가 보여요.</li>
+      <li>계절마다 꾸밈이 바뀌어요 (앱 홈 스터디 맵과 같은 구분 · 진도표의 달 기준): 12월 크리스마스 · 1월 새해 · 2월 겨울 · 3~5월 봄 · 6~8월 여름 · 9~11월 가을. 바탕색 · 요일 띠 · 제목 밑줄 · 말풍선 · 작은 장식이 바뀌어요.</li>
     </ul>
 
     <p class="note">레벨별 과 수(Lv.0 16과 · Lv.1 20과 외)와 일본어 교재 이름은 예시 값이에요. 이 페이지의 설정은 이 브라우저에만 저장돼요.</p>
@@ -786,6 +791,42 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
   $('todayBtn').onclick = () => { st.y = today.getFullYear(); st.m = today.getMonth(); st.sel = keyOf(today); st.open = true; renderCal(); };
 
   // ---------- 캘린더 내려받기 (A4 가로) ----------
+  // 계절 (앱 홈 스터디 맵과 같은 구분 · 달 기준): 12월 크리스마스 · 1월 새해 · 2월 겨울 · 3~5월 봄 · 6~8월 여름 · 9~11월 가을
+  const seasonOfMonth = (m) => (m === 12 ? 'xmas' : m === 1 ? 'newyear' : m === 2 ? 'winter' : m <= 5 ? 'spring' : m <= 8 ? 'summer' : 'autumn');
+  const svgAt = (x, y, size, rot, vb, inner) => `<svg viewBox="${vb}" style="left:${x}px;top:${y}px;width:${size}px;height:${size}px;transform:rotate(${rot}deg)">${inner}</svg>`;
+  const INK = 'stroke="#1E1A2B" stroke-width="1.6" stroke-linejoin="round"';
+  const DECO = {
+    blossom: (x, y, z, r) => svgAt(x, y, z, r, '-12 -12 24 24', [0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-5.6" rx="4.2" ry="5.6" transform="rotate(${a})" fill="#FFC2D4" ${INK}/>`).join('') + '<circle r="2.4" fill="#FFE200" stroke="#1E1A2B" stroke-width="1.2"/>'),
+    petal: (x, y, z, r) => svgAt(x, y, z, r, '0 0 24 24', `<path d="M12 2C17 6 18 13 12 22C6 13 7 6 12 2Z" fill="#FFD3E0" ${INK}/>`),
+    clover: (x, y, z, r) => svgAt(x, y, z, r, '-12 -12 24 24', '<path d="M0 2 Q3 8 1 11" fill="none" stroke="#1E1A2B" stroke-width="1.6" stroke-linecap="round"/>' + [0, 120, 240].map((a) => `<path d="M0 0C-5-3-6-9-2.5-9.5C-1-9.7 0-8.5 0-7.5C0-8.5 1-9.7 2.5-9.5C6-9 5-3 0 0Z" transform="rotate(${a})" fill="#7BD389" ${INK}/>`).join('')),
+    leaf: (x, y, z, r) => svgAt(x, y, z, r, '0 0 24 24', `<path d="M12 2C19 6 21 14 12 22C3 14 5 6 12 2Z" fill="#9FE0A6" ${INK}/><path d="M12 6V19" stroke="#1E1A2B" stroke-width="1.2"/>`),
+    sun: (x, y, z, r) => svgAt(x, y, z, r, '-12 -12 24 24', [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M0 -11V-8" transform="rotate(${a})" stroke="#1E1A2B" stroke-width="1.8" stroke-linecap="round"/>`).join('') + '<circle r="6" fill="#FFD23F" stroke="#1E1A2B" stroke-width="1.6"/>'),
+    maple: (x, y, z, r, c = '#FF9A3C') => svgAt(x, y, z, r, '0 0 24 24', `<path d="M12 2L14 7L18.5 5.5L17 10L21.5 11L17.5 14L19 18L14 16.5L12.6 21H11.4L10 16.5L5 18L6.5 14L2.5 11L7 10L5.5 5.5L10 7Z" fill="${c}" ${INK}/>`),
+    mapleRed: (x, y, z, r) => DECO.maple(x, y, z, r, '#E5604B'),
+    acorn: (x, y, z, r) => svgAt(x, y, z, r, '0 0 24 24', `<path d="M6 11C6 17 9 21 12 21C15 21 18 17 18 11Z" fill="#E0A35E" ${INK}/><path d="M4.5 11C4.5 6.5 8 5 12 5C16 5 19.5 6.5 19.5 11Z" fill="#8A5A2B" ${INK}/><path d="M12 5V2.5" stroke="#1E1A2B" stroke-width="1.6" stroke-linecap="round"/>`),
+    snow: (x, y, z, r) => svgAt(x, y, z, r, '-12 -12 24 24', [0, 60, 120].map((a) => `<g transform="rotate(${a})"><path d="M0 -10V10" stroke="#5B8FE0" stroke-width="2" stroke-linecap="round"/><path d="M-3 -7L0 -4L3 -7M-3 7L0 4L3 7" fill="none" stroke="#5B8FE0" stroke-width="1.6" stroke-linecap="round"/></g>`).join('')),
+    star: (x, y, z, r, c = '#FFD23F') => svgAt(x, y, z, r, '0 0 24 24', `<path d="M12 2.5l2.8 6.1 6.7.7-5 4.5 1.4 6.6L12 17l-5.9 3.4 1.4-6.6-5-4.5 6.7-.7z" fill="${c}" ${INK}/>`),
+    ornament: (x, y, z, r, c = '#E5414B') => svgAt(x, y, z, r, '0 0 24 24', `<rect x="9.5" y="2.5" width="5" height="4" rx="1" fill="#FFD23F" ${INK}/><circle cx="12" cy="14" r="8" fill="${c}" ${INK}/><path d="M6 12.5Q12 15.5 18 12.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`),
+    ornamentGreen: (x, y, z, r) => DECO.ornament(x, y, z, r, '#3FA65A'),
+    holly: (x, y, z, r) => svgAt(x, y, z, r, '0 0 24 24', `<path d="M12 13C8 9 3 10 2 13C5 13 6 16 9 15C10 17 12 16 12 13Z" fill="#3FA65A" ${INK}/><path d="M12 13C16 9 21 10 22 13C19 13 18 16 15 15C14 17 12 16 12 13Z" fill="#3FA65A" ${INK}/><circle cx="10.5" cy="11" r="2.2" fill="#E5414B" stroke="#1E1A2B" stroke-width="1.2"/><circle cx="13.5" cy="11" r="2.2" fill="#E5414B" stroke="#1E1A2B" stroke-width="1.2"/>`),
+    confetti: (x, y, z, r, c = '#F06AA0') => svgAt(x, y, z, r, '0 0 24 24', `<rect x="7" y="3" width="10" height="18" rx="3" fill="${c}" ${INK}/>`),
+    confettiBlue: (x, y, z, r) => DECO.confetti(x, y, z, r, '#5B8FE0'),
+    confettiOrange: (x, y, z, r) => DECO.confetti(x, y, z, r, '#FFB020'),
+    dot: (x, y, z, r, c = '#3FA65A') => svgAt(x, y, z, r, '0 0 24 24', `<circle cx="12" cy="12" r="8" fill="${c}" ${INK}/>`),
+    starPink: (x, y, z, r) => DECO.star(x, y, z, r, '#F06AA0'),
+  };
+  // 장식 자리: 제목 오른쪽 ~ 말풍선 왼쪽 빈자리 (x 240 ~ 600 · y 0 ~ 92)
+  const SPOTS = [[262, 4], [330, 50], [384, 10], [440, 64], [492, 18], [548, 60], [596, 6]];
+  const deco = (names, sizes = [24, 20, 30, 18, 26, 22, 18]) => SPOTS.map(([x, y], i) => [names[i % names.length], x, y, sizes[i], (i * 37) % 70 - 35]);
+  const SEASON_LOOK = {
+    spring: { bg: '#FFF4F6', mark: '#FFC2D4', band: '#B85C77', we: '#FFE0EA', say: '봄처럼 새로 시작해요!', deco: deco(['blossom', 'petal', 'blossom', 'petal']) },
+    summer: { bg: '#F0FAF2', mark: '#A6E8B4', band: '#2F7A55', we: '#FFE9A8', say: '여름에도 같이 달려요!', deco: deco(['sun', 'clover', 'leaf', 'clover']) },
+    autumn: { bg: '#FFF4E6', mark: '#FFC58A', band: '#9A4E25', we: '#FFD9B0', say: '가을엔 한 걸음 더!', deco: deco(['maple', 'mapleRed', 'acorn', 'maple']) },
+    winter: { bg: '#F1F6FC', mark: '#BFDDF7', band: '#2E4A7A', we: '#FFD0DC', say: '추워도 같이 해요!', deco: deco(['snow', 'snow', 'star', 'snow']) },
+    xmas: { bg: '#FFF8E8', mark: '#FFB3B8', band: '#1B4A3A', we: '#FFB3B8', say: '메리 크리스마스!', deco: deco(['ornament', 'holly', 'star', 'ornamentGreen', 'snow']) },
+    newyear: { bg: '#FFF4E4', mark: '#FFD0E2', band: '#1E1A2B', we: '#FFB3C4', say: '새해 복 많이 받아요!', deco: deco(['confetti', 'starPink', 'confettiBlue', 'dot', 'confettiOrange', 'star']) },
+  };
+
   const ICON_MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A8.5 8.5 0 1 1 9.4 3.5a6.8 6.8 0 0 0 11.1 11.1z" fill="#FFE200" stroke="#1E1A2B" stroke-width="2" stroke-linejoin="round"/></svg>';
   const ICON_STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.8 6.1 6.7.7-5 4.5 1.4 6.6L12 17l-5.9 3.4 1.4-6.6-5-4.5 6.7-.7z" fill="#FFE200" stroke="#1E1A2B" stroke-width="1.8" stroke-linejoin="round"/></svg>';
   // 팔로 캐릭터 (PNG 내려받기에도 그대로 나오게 파일 안에 넣어 둬요 · 원본 prototype/assets/c-*.png)
@@ -815,12 +856,17 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
       cells.push(`<div class="sh-c ${cls}"><span class="sh-n ${red ? 'red' : ''}">${n}</span>${body}</div>`);
     }
     while ((cells.length) % 7) cells.push('<div class="sh-c blank"></div>');
+    const se = SEASON_LOOK[seasonOfMonth(st.m + 1)];
+    const sheetEl = $('sheet');
+    for (const [k, v] of Object.entries({ '--s-bg': se.bg, '--s-mark': se.mark, '--s-band': se.band, '--s-we': se.we })) sheetEl.style.setProperty(k, v);
+    sheetEl.dataset.season = seasonOfMonth(st.m + 1);
     $('sheet').innerHTML = `
       <div class="sh-top">
+        <div class="sh-deco" aria-hidden="true">${se.deco.map(([fn, x, y, size, rot]) => DECO[fn](x, y, size, rot)).join('')}</div>
         <div><div class="sh-k"><span class="dot"></span>${esc(st.branch)} · ${lang.name} Lv.${levels[0].lv} ~ ${levels[levels.length - 1].lv}</div>
           <div class="sh-t"><small>${st.y}년</small><mark>${st.m + 1}월</mark> 진도표</div></div>
         <div class="sh-chars" aria-hidden="true">
-          <span class="sh-bubble">이번 달도 같이 해요!</span>
+          <span class="sh-bubble">${se.say}</span>
           <img class="yel" src="${PALLO_IMG.yellow}" alt="">
           <img class="pur" src="${PALLO_IMG.purple}" alt="">
         </div>
@@ -877,6 +923,9 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
   renderAll();
   // #print · #print-all 로 열면 바로 내려받기 화면
   if (location.hash === '#today') $('todayBtn').click(); // 오늘 칸을 연 채로 열기
+  // #print-2027-04 처럼 달을 붙이면 그 달 진도표 (계절 디자인 확인용)
+  const pm = location.hash.match(/^#print-(\d{4})-(\d{2})$/);
+  if (pm) { st.y = +pm[1]; st.m = +pm[2] - 1; renderCal(); }
   if (location.hash.startsWith('#print')) { $('downloadBtn').click(); }
 })();
 </script>
