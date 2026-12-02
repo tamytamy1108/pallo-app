@@ -27,7 +27,7 @@ const ZP_EASE = Easing.bezier(0.2, 0.9, 0.3, 1.2);
 
 /**
  * 눌러서 확대했을 때 아래 카드 (프로토타입 .m3-zp).
- * 상황 장면: '퀘스트 열기' 대신 난이도 버튼 초급 · 중급 · 고급 (마지막에 고른 난이도가 노랑) — 고르면 그 난이도로: 처음 하는 퀘스트는 미션 익히기가 바로, 하던 퀘스트는 이어서 할 단계 시작 창이 열려요 (onGo 의 lv).
+ * 상황 장면: '퀘스트 열기' 대신 난이도 글자 탭 초급 · 중급 · 고급 (퀘스트 화면과 같은 모양 · 마지막에 고른 난이도에 노란 형광펜 · 2026-12-03) — 고르면 그 난이도로: 처음 하는 퀘스트는 미션 익히기가 바로, 하던 퀘스트는 이어서 할 단계 시작 창이 열려요 (onGo 의 lv).
  * 스터디 맵 섬(goT 있음) · 곧 열릴 장면은 버튼 하나.
  */
 export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo: (no: number, lv?: QuizLevel) => void; onClose: () => void }) {
@@ -57,7 +57,9 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
             {shown.n}
           </PText>
         </View>
-        {tiers ? null : (
+        {tiers ? (
+          <TierPick value={lv} onPick={(t) => onGo(shown.no, t.lv)} />
+        ) : (
           <Pressable onPress={() => onGo(shown.no)} accessibilityRole="button" accessibilityLabel={go} style={({ pressed }) => [styles.zpGo, soon && styles.zpGoSoon, pressed && styles.pressed]}>
             <PText style={[styles.zpGoText, soon && { color: '#8C8597' }]}>{go}</PText>
           </Pressable>
@@ -68,12 +70,6 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
           </Svg>
         </Pressable>
       </View>
-      {/* 난이도는 장면 이름 아래 둘째 줄 (한 줄에 두면 장면 이름에 너무 붙어요) */}
-      {tiers ? (
-        <View style={styles.zpTiers}>
-          <TierPick buttons value={lv} onPick={(t) => onGo(shown.no, t.lv)} />
-        </View>
-      ) : null}
     </Animated.View>
   );
 }
@@ -88,7 +84,6 @@ const styles = StyleSheet.create({
   frostSolid: { backgroundColor: 'rgba(255,255,255,0.86)' },
   zpRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   zpT: { flex: 1, minWidth: 0 },
-  zpTiers: { marginTop: 12 },
   zpSmall: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, color: Colors.purple },
   zpB: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
   zpGo: { height: 40, paddingHorizontal: 16, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, justifyContent: 'center' },
