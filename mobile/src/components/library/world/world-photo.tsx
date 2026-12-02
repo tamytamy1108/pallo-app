@@ -106,12 +106,13 @@ function Photo({ map, sc, cur, w, h, onTap }: { map: FlatMap; sc: WorldSC; cur: 
       })}
 
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        {riderSpot && <Rider x={X(riderSpot[0])} y={Y(riderSpot[1])} h={riderH} />}
         {labels.map((l, i) => (
           <View key={i} style={[styles.label, { transform: [{ translateX: l.x - BOX / 2 }, { translateY: l.y }] }]}>
             <LabelBody spec={l.spec} zoomed={false} />
           </View>
         ))}
+        {/* 팔로로는 이름표 위에 (3D 지도와 같게) */}
+        {riderSpot && <Rider x={X(riderSpot[0])} y={Y(riderSpot[1])} h={riderH} />}
       </View>
     </>
   );
