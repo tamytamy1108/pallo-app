@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import type { FollowRowView } from '@/api/use-follows';
 import { FollowRow } from '@/components/my/my-sheets';
-import { MEMBERS, memberAvatar } from '@/data/my';
+import { MEMBERS } from '@/data/my';
 import { ME } from '@/data/mock';
 
 import { padded } from '../_support/padded';
@@ -13,7 +13,7 @@ import { fresh } from './_state';
 const row = (name: string, branch: string, over: Partial<FollowRowView> = {}): FollowRowView => ({
   code: name,
   name,
-  av: memberAvatar(name),
+  uri: null,
   branch,
   on: false,
   me: false,

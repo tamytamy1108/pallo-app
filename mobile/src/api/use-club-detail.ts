@@ -17,8 +17,11 @@ import { agoLabel } from '@/lib/when';
 
 import {
   addClubPostComment,
+  answerHostHandover,
   approveClubJoin,
   attendClubMeeting,
+  cancelHostHandover,
+  closeClub,
   createClubMeeting,
   createClubPost,
   deleteClubMeeting,
@@ -32,14 +35,16 @@ import {
   fetchClubMeetings,
   fetchClubMembers,
   fetchClubPostComments,
+  greetClubMeeting,
   joinClub,
   kickClubMember,
-  setClubCoHost,
   leaveClub,
   likeClubPost,
   pinClubPost,
   rejectClubJoin,
+  requestHostHandover,
   sendClubChat,
+  setClubMeetingVacancyAlert,
   updateClubPost,
   uploadClubBoardPhoto,
   type ClubBoardCategory,
@@ -74,11 +79,10 @@ function useMyCode(): string | null {
   return useQuery(meQuery()).data?.code ?? null;
 }
 
-/** 서버 멤버 → 화면 멤버 줄 (지점은 서버가 주지 않아 비워요) */
+/** 서버 멤버 → 화면 멤버 줄 (지점은 방장이 볼 때만 서버가 줘요 — 아니면 비워요) */
 export function memberOfRow(r: ClubMemberRow, myCode: string | null): Member {
   const me = !!myCode && r.code === myCode;
-  const role = r.host ? '호스트' : r.coHost ? '코호스트' : '';
-  return { n: r.name, c: me ? C.y : r.host ? C.pk : C.sky, b: '', t: role ? (me ? `${role} · 나` : role) : me ? '나' : '', hi: '', me };
+  return { n: r.name, c: me ? C.y : r.host ? C.pk : C.sky, b: r.branchName ?? '', t: r.host ? (me ? '호스트 · 나' : '호스트') : me ? '나' : '', hi: '', me, uri: r.avatarPath };
 }
 
 /** 멤버 목록 — 나를 맨 앞에 (기기 멤버 목록과 같은 순서) */
@@ -141,9 +145,13 @@ export const useLeaveClub = (id: string) => useMembershipMutation<void>(id, () =
 export const useApproveClubJoin = (id: string) => useMembershipMutation<number>(id, (membershipId) => approveClubJoin(id, membershipId));
 /** 방장: 가입 거절 (사유) */
 export const useRejectClubJoin = (id: string) => useMembershipMutation<{ membershipId: number; reason: string }>(id, ({ membershipId, reason }) => rejectClubJoin(id, membershipId, reason));
-/** 방장: 코호스트로 정하기 · 빼기 */
-export const useSetClubCoHost = (id: string) =>
-  useMembershipMutation<{ membershipId: number; on: boolean }>(id, ({ membershipId, on }) => setClubCoHost(id, membershipId, on));
+/** 방장: 동아리 닫기 — 응답(닫힌 상세)으로 캐시를 바꾸고 라운지 · 내 모임을 다시 받아요 */
+export const useCloseClub = (id: string) => useMembershipMutation<void>(id, () => closeClub(id));
+/** 방장: 호스트 넘기기 요청 · 취소 */
+export const useRequestHostHandover = (id: string) => useMembershipMutation<number>(id, (membershipId) => requestHostHandover(id, membershipId));
+export const useCancelHostHandover = (id: string) => useMembershipMutation<void>(id, () => cancelHostHandover(id));
+/** 받는 사람: 호스트 요청 수락 · 거절 */
+export const useAnswerHostHandover = (id: string) => useMembershipMutation<boolean>(id, (accept) => answerHostHandover(id, accept));
 /** 방장: 멤버 내보내기 (사유) */
 export const useKickClubMember = (id: string) => useMembershipMutation<{ membershipId: number; reason: string }>(id, ({ membershipId, reason }) => kickClubMember(id, membershipId, reason));
 
@@ -154,7 +162,7 @@ const KIND_OF: Record<ClubBoardCategory, BoardPost['k']> = { NOTICE: 'note', REV
 export const CATEGORY_OF: Record<BoardPost['k'], ClubBoardCategory> = { note: 'NOTICE', rev: 'REVIEW', hi: 'FREE' };
 
 /** 서버 글을 그리는 모양 — 기기 글 모양 + 서버가 정한 값 */
-export type ServerBoardPost = BoardPost & { postId: number; liked: boolean; comments: number; canComment: boolean; canEdit: boolean; host: boolean; photos: string[] };
+export type ServerBoardPost = BoardPost & { /** 쓴 사람 서버 합성 얼굴 이미지 주소 */ face: string | null; postId: number; liked: boolean; comments: number; canComment: boolean; canEdit: boolean; host: boolean; photos: string[] };
 
 function postOfRow(r: ClubBoardPostRow): ServerBoardPost {
   return {
@@ -162,6 +170,7 @@ function postOfRow(r: ClubBoardPostRow): ServerBoardPost {
     postId: r.id,
     k: KIND_OF[r.category],
     w: r.authorName,
+    face: r.authorAvatarPath,
     pin: r.pinned || undefined,
     mine: r.canManage,
     ti: r.title,
@@ -229,10 +238,11 @@ export function useClubPostComments(id: string, postId: number | null, myName: s
       (q.data?.rows ?? []).map(({ comment: x, replies }) => ({
         id: x.id,
         author: x.authorNickname,
+        avatar: x.authorAvatarPath,
         text: x.isDeleted ? '삭제된 댓글이에요' : x.content,
         time: agoLabel(Date.parse(x.createdAt)),
         mine: x.isMine || x.authorNickname === myName,
-        replies: replies.map((y) => ({ id: y.id, author: y.authorNickname, text: y.content, time: agoLabel(Date.parse(y.createdAt)), mine: y.isMine })),
+        replies: replies.map((y) => ({ id: y.id, author: y.authorNickname, avatar: y.authorAvatarPath, text: y.content, time: agoLabel(Date.parse(y.createdAt)), mine: y.isMine })),
       })),
     [q.data, myName],
   );
@@ -261,7 +271,7 @@ export function useAddClubPostComment(id: string) {
 /* ───────── 정기 모임 ───────── */
 
 /** 서버 회차를 그리는 모양 — 기기 회차 모양 + 참석자 · 주소 · 참석할 수 있는지 */
-export type ServerSession = Session & { meetingId: number; people: Member[]; address: string | null; canAttend: boolean; full: boolean };
+export type ServerSession = Session & { meetingId: number; people: Member[]; address: string | null; canAttend: boolean; full: boolean; /** 내 빈자리 알림 */ vacancyAlert: boolean };
 
 const DAY_MS = 864e5;
 
@@ -292,11 +302,12 @@ function sessionOfRow(r: ClubMeetingRow, i: number, myCode: string | null): Serv
     end,
     people: r.participants.map((p) => {
       const me = !!myCode && p.code === myCode;
-      return { n: p.name, c: me ? C.y : p.host ? C.pk : C.sky, b: '', t: p.host ? (me ? '호스트 · 나' : '호스트') : me ? '나' : '', hi: '', me };
+      return { n: p.name, c: me ? C.y : p.host ? C.pk : C.sky, b: '', t: p.host ? (me ? '호스트 · 나' : '호스트') : me ? '나' : '', hi: p.greeting ?? '', me, uri: p.avatarPath };
     }),
     address: r.placeAddress,
     canAttend: r.canAttend,
     full: r.full,
+    vacancyAlert: r.vacancyAlert,
   };
 }
 
@@ -327,6 +338,12 @@ export const useUpdateClubMeeting = (id: string) =>
 export const useDeleteClubMeeting = (id: string) => useMeetingMutation<number, void>(id, (meetingId) => deleteClubMeeting(id, meetingId));
 /** 참석 · 참석 취소 */
 export const useAttendClubMeeting = (id: string) => useMeetingMutation<{ meetingId: number; on: boolean }, ClubMeetingRow>(id, (v) => attendClubMeeting(id, v.meetingId, v.on));
+
+/** 회차 인사말 남기기 · 지우기(빈 글) */
+export const useGreetClubMeeting = (id: string) => useMeetingMutation<{ meetingId: number; greeting: string }, ClubMeetingRow>(id, (v) => greetClubMeeting(id, v.meetingId, v.greeting));
+/** 빈자리 알림 켜기 · 끄기 */
+export const useClubMeetingVacancyAlert = (id: string) =>
+  useMeetingMutation<{ meetingId: number; on: boolean }, ClubMeetingRow>(id, (v) => setClubMeetingVacancyAlert(id, v.meetingId, v.on));
 
 /* ───────── 사진첩 ───────── */
 

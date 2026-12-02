@@ -221,7 +221,7 @@ export function useMyHangoutJoinRequests() {
           hangoutId: g.hangoutId,
           title: g.title,
           when: `${MONTHS.indexOf(p.mon) + 1}월 ${Number(p.day)}일 ${p.wd} · ${dday(p)}`,
-          members: g.requests.map((r, i) => ({ n: r.memberName, c: REQ_COLORS[i % REQ_COLORS.length], b: g.branchName, t: '참여 신청', hi: '' })),
+          members: g.requests.map((r, i) => ({ n: r.memberName, c: REQ_COLORS[i % REQ_COLORS.length], b: g.branchName, t: '참여 신청', hi: '', uri: r.avatarPath })),
           rows: g.requests,
         };
       }),

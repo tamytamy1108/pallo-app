@@ -5,7 +5,6 @@
  *
  * 순위 · 합계 · 10위까지 남은 점수 · 내 앞뒤 줄은 서버가 정해요 — 화면은 받은 대로 그리기만 해요.
  * 포인트가 0 인 사람은 순위에 없어요 (마이 요약 GET /me/mypage ranking.me.rank 와 같은 판정).
- * 이름 · 지점 공개 규칙은 마이 요약 랭킹 칸(MyPageRankEntry)과 같아요.
  *
  * 가짜 서버는 예시 멤버(data/my RANK_PEOPLE)에 기기 포인트(state/me weekPoints)를 섞어 같은 모양을 만들어요.
  */

@@ -101,9 +101,13 @@ export type Club = {
   max: number;
   cond: string;
   host: string;
+  /** 호스트 서버 합성 얼굴 이미지 주소 (서버 동아리만) */
+  hostFace?: string | null;
+  /** 호스트 소개 숫자 (서버 동아리만 — 서버가 센 값). 없으면 예시 숫자 */
+  hostStats?: { runningMonths: number | null; meetingCount: number; attendeesThisMonth: number } | null;
+  /** 걸려 있는 호스트 넘기기 요청 (서버 동아리 · 방장 · 받는 사람에게만). toMe = 내가 받는 사람 */
+  handover?: { toCode: string; toName: string; fromName: string; expiresAt: string; toMe: boolean } | null;
   days: number[];
-  /** 내가 이 동아리의 코호스트 (서버 동아리 — 공지 · 정기 모임을 함께 맡아요) */
-  co?: boolean;
   mine?: boolean;
   /** 매니저 검토 중 (동아리 만들기 신청 뒤 · 승인 전) */
   wait?: boolean;
@@ -111,7 +115,7 @@ export type Club = {
   okAt?: number;
   /** 관리자가 거절했어요 (이유 · 때) — 목록에는 안 보이고 내 신청 카드에만 */
   rejected?: { reason: string; at: number };
-  /** 닫힌 동아리 (호스트가 닫음 · 관리자가 경고 뒤 닫음). 닫히면 호스트 · 코호스트 권한도 없어져요 */
+  /** 닫힌 동아리 (호스트가 닫음 · 관리자가 경고 뒤 닫음). 닫히면 호스트 권한도 없어져요 */
   closed?: { at: number; by: 'host' | 'admin'; reason?: string };
   /** 채팅방 공지 (가입하면 보여요) */
   memo?: string;

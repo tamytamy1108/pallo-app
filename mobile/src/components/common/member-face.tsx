@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
+import { ServerFace } from '@/components/character/avatar';
 import { MyCharacter } from '@/components/character/my-character';
 import { Colors } from '@/constants/theme';
 
@@ -32,9 +33,10 @@ export function memberLook(name: string) {
 
 /**
  * 멤버 얼굴 동그라미. 내 것(me)은 꾸미기 캐릭터 (마이 A MyCharacter), 다른 멤버는 이름으로 고른 모습.
- * size 는 동그라미 지름 (댓글 38 · 답글 28 · 목록 36).
+ * size 는 동그라미 지름 (댓글 38 · 답글 28 · 목록 36). uri(서버 합성 얼굴 이미지 주소)가 있으면 그 이미지를 그려요.
  */
-export function MemberFace({ name, size = 38, me = false, border = 2 }: { name: string; size?: number; me?: boolean; border?: number }) {
+export function MemberFace({ name, size = 38, me = false, border = 2, uri }: { name: string; size?: number; me?: boolean; border?: number; uri?: string | null }) {
+  if (uri) return <ServerFace uri={uri} size={size} border={border} />;
   const look = memberLook(name);
   // .fc .lgf .av-char { left: -8%; width: 116%; top: 22%; aspect-ratio: 520 / 332 } — 테두리 안쪽 크기 기준
   const inner = size - border * 2;

@@ -81,10 +81,10 @@ describe('지점 대항전 (가짜 서버)', () => {
 
 describe('서버 순위 줄 → 화면 줄', () => {
   it('순위 색 · 지점 없음은 빈 글자 · 나는 보라', () => {
-    expect(toRankingRow({ rank: 2, code: 'M1', displayName: '익명 회원', branchName: null, avatarPath: 'https://img.example/a.png', points: 30, isMe: false })).toEqual({
+    expect(toRankingRow({ rank: 2, code: 'M1', displayName: '민지', branchName: null, avatarPath: 'https://img.example/a.png', points: 30, isMe: false })).toEqual({
       no: 2,
       code: 'M1',
-      n: '익명 회원',
+      n: '민지',
       b: '',
       pt: 30,
       c: RANK_COLORS[1],

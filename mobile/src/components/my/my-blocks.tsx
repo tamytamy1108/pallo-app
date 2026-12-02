@@ -121,7 +121,7 @@ function StatBadge({ ic }: { ic: BadgeIcon }) {
   );
 }
 
-/** tag: 아이콘 자리에 역할 글자 (참여중 칸 = 운영 중인 동아리가 있으면 HOST · CO-HOST) */
+/** tag: 아이콘 자리에 역할 글자 (참여중 칸 = 운영 중인 동아리가 있으면 HOST) */
 export function MyStats({ items }: { items: { ic: BadgeIcon; v: string; l: string; onPress: () => void; tag?: RoleKind | null }[] }) {
   return (
     <View style={styles.stats}>

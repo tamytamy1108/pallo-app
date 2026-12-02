@@ -1,10 +1,12 @@
 /**
  * 동아리 상세 안쪽 탭 (백엔드 /app/api/v2/clubs/{id}/… — MobileClubMember · Board · BoardComment · Meeting · AlbumChat V2 컨트롤러).
  * - 멤버: `GET /members` · `GET /join-requests`(방장) · `POST /members` 가입 신청 · `DELETE /members/me` 신청 취소 · 나가기
- *   · 방장 `POST /join-requests/{membershipId}/approve` · `/reject` · `POST /members/{membershipId}/kick` (사유)
+ *   · 방장 `POST /join-requests/{membershipId}/approve` · `/reject` · `POST /members/{membershipId}/kick` (사유) · 동아리 닫기 `POST /close`
+ *   · 호스트 넘기기: 방장 `POST /host-handover`(받을 멤버십 id) · `DELETE /host-handover` 취소, 받는 사람 `POST /host-handover/accept` · `/decline`
  * - 게시판: `GET · POST /board-posts` · `PUT /board-posts/{postId}` 고치기(쓴 사람) · `PUT /board-posts/{postId}/pin` · `POST · DELETE /board-posts/{postId}/likes` · `DELETE /board-posts/{postId}`
  *   · 댓글 `GET · POST /board-posts/{postId}/comments` · `DELETE /board-posts/{postId}/comments/{commentId}` · 글 사진 `POST /uploads/images/club-board-photo`
  * - 정기 모임: `GET · POST /meetings` · `DELETE /meetings/{meetingId}` · `POST /meetings/{meetingId}/participants` · `DELETE …/participants/me`
+ *   · 회차 인사말 `PUT …/participants/me/greeting` · 빈자리 알림 `PUT · DELETE /meetings/{meetingId}/vacancy-alert`
  * - 사진첩: `GET /photos` (게시판 사진 모음) · 채팅: `GET · POST /chat-messages` (실시간 아님 — 훅이 주기적으로 다시 받아요)
  * 가입 · 나가기 · 승인 · 거절 · 내보내기는 바뀐 동아리 상세(ClubDetail)를 돌려줘요.
  * 가짜 서버(apiConfig.useMock)일 때는 서버 동아리가 없어서(예시 동아리는 기기 데이터) 훅이 이 함수들을 부르지 않아요.
@@ -25,11 +27,11 @@ export type ClubMemberRow = {
   name: string;
   avatarPath: string | null;
   host: boolean;
-  /** 코호스트 (방장이 정해요 · 공지 · 정기 모임을 함께 맡아요). 옛 서버엔 없어요 */
-  coHost?: boolean;
   /** 가입 신청 대기 (가입 신청 목록에서만) */
   pending: boolean;
   joinedAt: string;
+  /** 연동된 지점 — 방장이 볼 때만 오고, 그 밖엔 null (가입 시트 '호스트에게만 내 지점이 보여요') */
+  branchName: string | null;
 };
 
 export type ClubBoardCategory = 'NOTICE' | 'FREE' | 'QUESTION' | 'REVIEW';
@@ -43,6 +45,8 @@ export type ClubBoardPostRow = {
   pinned: boolean;
   authorCode: string;
   authorName: string;
+  /** 서버 합성 아바타 얼굴 이미지 주소 (받은 그대로) — 없으면 null 이라 이름으로 지은 얼굴 */
+  authorAvatarPath: string | null;
   authorHost: boolean;
   likeCount: number;
   commentCount: number;
@@ -83,10 +87,13 @@ export type ClubMeetingRow = {
   attending: boolean;
   canAttend: boolean;
   upcoming: boolean;
-  participants: { code: string; name: string; avatarPath: string | null; host: boolean }[];
+  /** greeting: 회차 인사말 — 동아리 멤버 · 방장에게만 오고, 그 밖엔 null */
+  participants: { code: string; name: string; avatarPath: string | null; host: boolean; greeting: string | null }[];
+  /** 내가 이 회차 빈자리 알림을 켜 두었는지 (자리가 나면 한 번 알리고 꺼져요) */
+  vacancyAlert: boolean;
 };
 
-/** 일정 만들기 본문 — repeatDates: 매주 반복으로 같이 만들 날짜 ('YYYY-MM-DD' · meetDate 말고 · 최대 30개). 서버가 한 번에 만들고 멤버에게 알림 한 건 */
+/** 일정 만들기 본문 — 한 번에 한 회차 */
 export type ClubMeetingBody = {
   topic: string;
   meetDate: string;
@@ -96,10 +103,9 @@ export type ClubMeetingBody = {
   placeAddress: string | null;
   capacity: number;
   memo: string | null;
-  repeatDates: string[] | null;
 };
-/** 한 회차 고치기 본문 — 만들기에서 반복만 뺀 칸 (매주 반복으로 만든 회차도 하나씩 고쳐요) */
-export type ClubMeetingEditBody = Omit<ClubMeetingBody, 'repeatDates'>;
+/** 한 회차 고치기 본문 — 만들기와 같은 칸 */
+export type ClubMeetingEditBody = ClubMeetingBody;
 
 /** 사진첩 — 백엔드 ClubAlbumV2Response (가입 전엔 6장만) */
 export type ClubAlbum = { total: number; photos: { path: string; postId: number; postTitle: string; authorName: string; createdAt: string }[] };
@@ -116,9 +122,14 @@ export const joinClub = (id: string): Promise<ClubDetail> => http.post(`${clubPa
 export const leaveClub = (id: string): Promise<ClubDetail> => http.delete(`${clubPath(id)}/members/me`);
 export const approveClubJoin = (id: string, membershipId: number): Promise<ClubDetail> => http.post(`${clubPath(id)}/join-requests/${membershipId}/approve`);
 export const rejectClubJoin = (id: string, membershipId: number, reason: string): Promise<ClubDetail> => http.post(`${clubPath(id)}/join-requests/${membershipId}/reject`, { reason });
-/** 방장: 멤버를 코호스트로 정하기 · 빼기 — 정해진 · 빠진 멤버에게 서버가 알려요 */
-export const setClubCoHost = (id: string, membershipId: number, on: boolean): Promise<ClubDetail> =>
-  on ? http.post(`${clubPath(id)}/members/${membershipId}/co-host`) : http.delete(`${clubPath(id)}/members/${membershipId}/co-host`);
+/** 방장: 동아리 닫기 — 닫히면 방장 말고는 아무도 못 봐요 (멤버에게 알림이 가요) */
+export const closeClub = (id: string): Promise<ClubDetail> => http.post(`${clubPath(id)}/close`);
+/** 방장: 호스트 넘기기 요청 (승인된 멤버 한 명 — 걸린 요청은 서버가 거둬요) */
+export const requestHostHandover = (id: string, membershipId: number): Promise<ClubDetail> => http.post(`${clubPath(id)}/host-handover`, { membershipId });
+/** 방장: 넘기기 요청 취소 (걸린 요청이 없어도 그대로) */
+export const cancelHostHandover = (id: string): Promise<ClubDetail> => http.delete(`${clubPath(id)}/host-handover`);
+/** 받는 사람: 수락하면 내가 호스트, 보낸 사람은 멤버가 돼요 · 거절 */
+export const answerHostHandover = (id: string, accept: boolean): Promise<ClubDetail> => http.post(`${clubPath(id)}/host-handover/${accept ? 'accept' : 'decline'}`);
 export const kickClubMember = (id: string, membershipId: number, reason: string): Promise<ClubDetail> => http.post(`${clubPath(id)}/members/${membershipId}/kick`, { reason });
 
 /* ───────── 게시판 ───────── */
@@ -152,6 +163,12 @@ export const createClubMeeting = (id: string, body: ClubMeetingBody): Promise<Cl
 export const updateClubMeeting = (id: string, meetingId: number, body: ClubMeetingEditBody): Promise<ClubMeetingRow> =>
   http.put(`${clubPath(id)}/meetings/${meetingId}`, body);
 export const deleteClubMeeting = (id: string, meetingId: number): Promise<void> => http.delete(`${clubPath(id)}/meetings/${meetingId}`);
+/** 회차 인사말 남기기 · 고치기 · 지우기(빈 글) — 참석하는 사람만 (아니면 404) */
+export const greetClubMeeting = (id: string, meetingId: number, greeting: string): Promise<ClubMeetingRow> =>
+  http.put(`${clubPath(id)}/meetings/${meetingId}/participants/me/greeting`, { greeting });
+/** 빈자리 알림 켜기 · 끄기 — 켜기는 정원이 찬 회차에 참석하지 않는 멤버만 (아니면 409) */
+export const setClubMeetingVacancyAlert = (id: string, meetingId: number, on: boolean): Promise<ClubMeetingRow> =>
+  on ? http.put(`${clubPath(id)}/meetings/${meetingId}/vacancy-alert`) : http.delete(`${clubPath(id)}/meetings/${meetingId}/vacancy-alert`);
 export const attendClubMeeting = (id: string, meetingId: number, on: boolean): Promise<ClubMeetingRow> =>
   on ? http.post(`${clubPath(id)}/meetings/${meetingId}/participants`) : http.delete(`${clubPath(id)}/meetings/${meetingId}/participants/me`);
 

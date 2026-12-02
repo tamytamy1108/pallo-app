@@ -55,9 +55,9 @@ export function myClub(id: string, wait = false): Club {
 
 export const ME_ARG = { name: '태미', branch: '영등포' };
 
-/** 동아리 멤버 목록 (호스트 · 서브 호스트 · 예시 멤버, inMe 면 맨 앞에 나) */
-export function clubMembers(c: Club, n: number, inMe = false, hi = '', staff: string[] = []): Member[] {
-  return membersOf(c, n, inMe, hi, ME_ARG, staff, true);
+/** 동아리 멤버 목록 (호스트 · 예시 멤버, inMe 면 맨 앞에 나) */
+export function clubMembers(c: Club, n: number, inMe = false, hi = ''): Member[] {
+  return membersOf(c, n, inMe, hi, ME_ARG, true);
 }
 
 /** 정기 모임 한 회차 (기본: 3일 뒤 · 8명 중 4명 · 내가 안 감) */

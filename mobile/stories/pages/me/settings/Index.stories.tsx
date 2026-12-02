@@ -27,7 +27,7 @@ export const Default: Story = {};
 /** 알림 모두 끔 · 효과음 끔 · 랭킹 이름 숨김 */
 export const AllOff: Story = {
   beforeEach: fresh({}, () => {
-    updateSettings({ nSession: false, nSession1h: false, nMeet: false, nClubChat: false, nFriend: false, nCmt: false, nRank: false, rankName: false, showBr: false });
+    updateSettings({ nSession: false, nSession1h: false, nMeet: false, nClubChat: false, nFriend: false, nCmt: false, nRank: false });
     setSfxOn(false);
   }),
 };

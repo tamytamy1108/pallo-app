@@ -38,8 +38,6 @@ type State = {
   club: Record<string, ClubJoinState>;
   /** 가짜 서버: 내가 호스트인 동아리에 들어온 가입 신청 (clubId → 이름들). 없으면 예시 신청(CLUB_REQ_SAMPLE), 승인 · 거절하면 빠져요 */
   creq: Record<string, string[]>;
-  /** 호스트가 정한 코호스트 이름들 (clubId → 이름). 없으면 예시 코호스트(model clubStaff) */
-  cohost: Record<string, string[]>;
   saved: Record<string, boolean>;
   vac: Record<string, boolean>;
   /** 번개 · 이벤트 인사 (함께하는 멤버 내 줄) */
@@ -57,13 +55,13 @@ type State = {
   /** 내가 연 번개 · 만든 동아리 */
   myMeets: Meet[];
   myClubs: Club[];
-  /** 호스트 · 코호스트였던 기록 (동아리가 닫혀도 남아요). to 가 없으면 지금도 맡고 있어요 */
+  /** 호스트였던 기록 (동아리가 닫혀도 남아요). to 가 없으면 지금도 맡고 있어요 */
   hostLog: HostLog[];
-  /** 호스트 · 코호스트가 만든 정기 모임 일정 (clubId → 일정들) */
+  /** 호스트가 만든 정기 모임 일정 (clubId → 일정들) */
   sched: Record<string, ClubSched[]>;
 };
 
-/** 호스트 · 코호스트가 만든 일정 하나 — date 'YYYY-MM-DD' · time 'HH:MM' · cap 0 = 인원 무관 */
+/** 호스트가 만든 일정 하나 — date 'YYYY-MM-DD' · time 'HH:MM' · cap 0 = 인원 무관 */
 export type ClubSched = { id: string; date: string; time: string; end?: string; title: string; cap: number; place?: string; memo?: string; at: number };
 
 export type ClubJoinState = 'in' | 'ask';
@@ -71,8 +69,8 @@ export type ClubJoinState = 'in' | 'ask';
 /** 가짜 서버로 볼 때 내 동아리에 와 있는 예시 가입 신청 */
 export const CLUB_REQ_SAMPLE = ['지우', '서윤', '도윤'];
 
-/** 호스트 · 코호스트 기록 한 줄 */
-export type HostLog = { clubId: string; name: string; role: 'host' | 'co'; from: number; to?: number; why?: string };
+/** 호스트 기록 한 줄 */
+export type HostLog = { clubId: string; name: string; role: 'host'; from: number; to?: number; why?: string };
 
 /**
  * 가짜 서버로 볼 때의 예시 (마이 › 내 모임이 비어 보이지 않게): 다가오는 · 지난 번개, 가입한 동아리, 다가오는 · 지난 이벤트, 제안 하나.
@@ -87,7 +85,6 @@ const MEET0: State = {
   reqs: {},
   creq: {},
   club: SAMPLE ? { cl1: 'in', cl2: 'in', cl10: 'in', cl4: 'in' } : {},
-  cohost: {},
   saved: {},
   vac: {},
   mhi: {},
@@ -157,8 +154,6 @@ export const setClubState = (id: string, v: ClubJoinState | null) =>
 export const dropClubReq = (id: string, name: string) =>
   store.set((s) => ({ ...s, creq: { ...s.creq, [id]: (s.creq[id] ?? CLUB_REQ_SAMPLE).filter((n) => n !== name) } }));
 
-/** 코호스트 정하기 · 빼기 (호스트만 · 정한 순간부터 코호스트예요) */
-export const setCohosts = (id: string, L: string[]) => store.set((s) => ({ ...s, cohost: { ...s.cohost, [id]: L } }));
 
 export const setAnswers = (id: string, a: SurveyAnswers | null) =>
   store.set((s) => {
@@ -226,7 +221,7 @@ export const addMyClub = (c: Club) => store.set((s) => ({ ...s, myClubs: [{ ...c
 
 /** 내 동아리 하나 고치기 (myClubs 안) */
 const patchMyClub = (s: State, id: string, patch: Partial<Club>) => s.myClubs.map((c) => (c.id === id ? { ...c, ...patch } : c));
-/** 이 동아리에서 맡고 있던 호스트 · 코호스트 기록을 끝내요 */
+/** 이 동아리에서 맡고 있던 호스트 기록을 끝내요 */
 const endLog = (L: HostLog[], id: string, why: string, at: number) => L.map((h) => (h.clubId === id && !h.to ? { ...h, to: at, why } : h));
 
 /**
@@ -267,30 +262,26 @@ export const resubmitMyClub = (id: string) => store.set((s) => ({ ...s, myClubs:
 export const removeMyClub = (id: string) => store.set((s) => ({ ...s, myClubs: s.myClubs.filter((c) => c.id !== id || (!c.wait && !c.rejected)) }));
 
 /**
- * 동아리 닫기 (호스트가 관리에서 · 관리자가 경고 뒤). 닫히면 이 동아리의 호스트 · 코호스트 권한이 같이 없어지고 기록만 남아요.
- * 운영 중인 동아리가 0개가 되면 호스트(코호스트) 뱃지도 사라져요 (가짜 서버 내 모임 myRole — api/my-activity mockJoined).
+ * 동아리 닫기 (호스트가 관리에서 · 관리자가 경고 뒤). 닫히면 이 동아리의 호스트 권한이 같이 없어지고 기록만 남아요.
+ * 운영 중인 동아리가 0개가 되면 호스트 뱃지도 사라져요 (가짜 서버 내 모임 myRole — api/my-activity mockJoined).
  */
 export const closeMyClub = (id: string, by: 'host' | 'admin', reason?: string) =>
   store.set((s) => {
     const at = Date.now();
-    const cohost = { ...s.cohost };
-    delete cohost[id];
     return {
       ...s,
       myClubs: patchMyClub(s, id, { closed: { at, by, reason } }),
-      cohost,
       hostLog: endLog(s.hostLog, id, by === 'admin' ? '관리자가 닫음' : '동아리를 닫음', at),
     };
   });
 
-/** 일정 만들기 (호스트 · 코호스트) — 멤버 모두에게 알림은 서버가 보내요 (A34) */
+/** 일정 만들기 (호스트) — 멤버 모두에게 알림은 서버가 보내요 (A34) */
 export const addSched = (clubId: string, q: ClubSched) =>
   store.set((s) => ({ ...s, sched: { ...s.sched, [clubId]: [...(s.sched[clubId] ?? []), q].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)) } }));
-/** 만든 일정 취소 (참석하기로 한 멤버에게 알림) */
-/** 일정 여러 회차를 한 번에 (매주 반복) — 회차마다 따로 참석 · 고치기 · 취소해요 */
-export const addScheds = (clubId: string, list: Omit<ClubSched, 'id' | 'at'>[]) => {
+/** 새 일정 한 회차 — id · 만든 시각은 여기서 붙여요 */
+export const addNewSched = (clubId: string, q: Omit<ClubSched, 'id' | 'at'>) => {
   const at = Date.now();
-  list.forEach((q, i) => addSched(clubId, { ...q, id: `${clubId}@s${at}-${i}`, at }));
+  addSched(clubId, { ...q, id: `${clubId}@s${at}`, at });
 };
 /** 내가 만든 일정 한 회차 고치기 (가짜 서버) */
 export const editSched = (clubId: string, id: string, patch: Partial<Omit<ClubSched, 'id' | 'at'>>) =>
@@ -298,6 +289,7 @@ export const editSched = (clubId: string, id: string, patch: Partial<Omit<ClubSc
     ...s,
     sched: { ...s.sched, [clubId]: (s.sched[clubId] ?? []).map((q) => (q.id === id ? { ...q, ...patch } : q)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)) },
   }));
+/** 만든 일정 취소 (참석하기로 한 멤버에게 알림) */
 export const removeSched = (clubId: string, id: string) =>
   store.set((s) => {
     const att = Object.fromEntries(Object.entries(s.att).filter(([k]) => k !== id));

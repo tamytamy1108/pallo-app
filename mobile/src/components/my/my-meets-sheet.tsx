@@ -90,7 +90,7 @@ export function MyMeetsList({ start = 'club' }: { start?: MyMeetTab }) {
         n.club ? (
           <>
             {clubs.run.length ? (
-              <Section title={`운영 중인 동아리 ${clubs.run.length}`} sub="호스트 · 코호스트로 맡고 있는 동아리예요.">
+              <Section title={`운영 중인 동아리 ${clubs.run.length}`} sub="호스트로 맡고 있는 동아리예요.">
                 <View style={styles.box}>
                   {clubs.run.map(({ c, role }, i) => (
                     <ClubRow key={c.id} c={c} role={role} first={i === 0} onOpen={() => go(`/club/${c.id}`)} />

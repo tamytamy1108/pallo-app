@@ -5,9 +5,7 @@
 import { infiniteQueryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 
 import { showToast } from '@/components/ui/toast';
-import { avFresh, type Avatar } from '@/data/my';
 
-import { fromLook } from './avatar';
 import type { Page } from './client';
 import { apiErrorMessage } from './errors';
 import { fetchFollowList, fetchFollowRecommendations, setFollowing, type FollowMember, type FollowRecommendation, type FollowSide } from './follows';
@@ -33,16 +31,16 @@ const RECOMMEND_LIMIT = 6;
 export type FollowRowView = {
   code: string;
   name: string;
-  /** 아직 캐릭터를 안 고른 사람은 기본 모습 */
-  av: Avatar;
   /** 연동된 지점 — 없으면 빈 글자 */
   branch: string;
   on: boolean;
   me: boolean;
+  /** 서버 합성 얼굴 이미지 주소 — 없으면(아바타 없음 · 가짜 서버) 이름으로 지은 얼굴 */
+  uri: string | null;
 };
 
 export function toFollowRow(m: FollowMember): FollowRowView {
-  return { code: m.code, name: m.displayName, av: m.avatar ? fromLook(m.avatar) : avFresh(), branch: m.branchName ?? '', on: m.viewerFollowing, me: m.me };
+  return { code: m.code, name: m.displayName, branch: m.branchName ?? '', on: m.viewerFollowing, me: m.me, uri: m.avatarPath };
 }
 
 /** 팔로잉 · 팔로워 목록 쿼리 (서버 모양 그대로) — 화면 밖에서 미리 받을 때 (홈 '함께 가자' 띄울지) */

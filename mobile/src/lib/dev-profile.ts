@@ -5,7 +5,7 @@
  * - 개발 서버를 `EXPO_PUBLIC_DEV_PROFILE=linked npx expo start` 로 켜면, 아직 고른 적이 없을 때 '연동된 회원'으로 시작해요
  * - 사람마다 저장은 따로 (폰: 문서 폴더 `pallo@<사람>/` · 웹: localStorage `pallo@<사람>-<키>`) → 기록이 서로 섞이지 않아요
  * - 가입을 건너뛰고 홈부터 · 앱을 열 때마다 그 사람으로 돌려놔요 (state/me). 가짜 서버일 때만: 가짜 토큰으로 로그인한 채(api/token) · /me 가 가입을 끝낸 것으로(api/me)
- * - 호스트 · 코호스트는 계정이 아니라 모임 안 역할이라 따로 골라요 (devClubRole: 동아리 · 번개 화면이 이 값으로 열려요)
+ * - 호스트는 계정이 아니라 모임 안 역할이라 따로 골라요 (devClubRole: 동아리 · 번개 화면이 이 값으로 열려요)
  * '보통'(가입부터)은 개발용 사람 없이 첫 화면부터예요. 실제 앱(__DEV__ 아님)에서는 늘 '' 예요.
  */
 import { File, Paths } from 'expo-file-system';
@@ -18,8 +18,8 @@ const { Platform } = ReactNative;
 export type DevPersona = 'guest' | 'trial' | 'pending' | 'rejected' | 'linked' | 'two-ms' | 'pro-member' | 'pro' | 'supporter';
 /** 지점에 연동된 사람들 (회원 · 지점마다 멤버십 · 프로 · 서포터 스텝) — 회원 등급 ACTIVE_MEMBER */
 export const LINKED_PERSONAS: DevPersona[] = ['linked', 'two-ms', 'pro-member', 'pro', 'supporter'];
-/** 모임(동아리 · 번개) 안에서 나: 화면 그대로(내가 연 모임만 호스트) · 늘 멤버처럼 · 늘 호스트 · 늘 코호스트 */
-export type DevClubRole = 'auto' | 'member' | 'host' | 'co';
+/** 모임(동아리 · 번개) 안에서 나: 화면 그대로(내가 연 모임만 호스트) · 늘 멤버처럼 · 늘 호스트 */
+export type DevClubRole = 'auto' | 'member' | 'host';
 
 /** 고르는 순서 = 화면에 보이는 순서. desc 는 그 사람의 회원 등급 · link · trial (state/me) */
 export const DEV_PERSONAS: {
@@ -88,7 +88,6 @@ export const DEV_CLUB_ROLES: { k: DevClubRole; label: string }[] = [
   { k: 'auto', label: '그대로' },
   { k: 'member', label: '멤버' },
   { k: 'host', label: '호스트' },
-  { k: 'co', label: '코호스트' },
 ];
 
 type Saved = { who: DevPersona | 'none'; club: DevClubRole };

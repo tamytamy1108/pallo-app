@@ -34,7 +34,8 @@ export type CommunityPost = {
   commentCount: number;
   likedByMe: boolean;
   scrappedByMe: boolean;
-  author: { code: string; nickname: string; branchName: string | null };
+  /** avatarPath: 서버 합성 아바타 얼굴 이미지 주소 — 없으면 null 이라 이름으로 지은 얼굴 */
+  author: { code: string; nickname: string; branchName: string | null; avatarPath: string | null };
   createdAt: string;
 };
 

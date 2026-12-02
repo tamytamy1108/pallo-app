@@ -22,6 +22,9 @@ export function refreshForPush(type: unknown) {
     // 이벤트 제안 확정 · 반려 — '내가 제안한 이벤트' 카드 상태와 (확정이면 새로 열린) 이벤트 목록
     case 'EVENT_PROPOSAL':
       return refresh(queryKeys.eventProposals, queryKeys.events);
+    // 신청한 이벤트 변경 · 취소 — 이벤트 목록 · 상세 · 마이 › 내 모임 · 마이 숫자
+    case 'EVENT':
+      return refresh(queryKeys.events, ['me', 'meets'], queryKeys.myPage);
     // 챌린지 개설 결정 · 참여 신청 결과 — 라운지 챌린지 탭(상세 · 순위 포함) · 마이 숫자
     case 'CHALLENGE':
       return refresh(queryKeys.challengesAll, queryKeys.myPage);

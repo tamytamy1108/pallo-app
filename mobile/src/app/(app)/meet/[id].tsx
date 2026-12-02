@@ -51,7 +51,7 @@ function DeviceMeetDetail({ m }: { m: Meet }) {
   const me = useMe();
   // 개발용: 마이 '개발 · 사람'의 모임 역할(lib/dev-profile devClubRole). 호스트면 모든 번개를 내가 연 것처럼, 멤버 · 코호스트면 참여한 것처럼 봐요 (번개엔 코호스트가 없어요)
   const devHost = __DEV__ && devClubRole === 'host';
-  const devIn = __DEV__ && (devClubRole === 'member' || devClubRole === 'co');
+  const devIn = __DEV__ && devClubRole === 'member';
   const [devClosed, setDevClosed] = useState(false);
   // 참여는 승인제: 신청(asked) → 호스트가 수락하면 확정(joined). 확정 전엔 가게 이름 · 주소가 안 보여요
   const joined = useMeetStore((s) => !!s.joined[id]) || devIn;

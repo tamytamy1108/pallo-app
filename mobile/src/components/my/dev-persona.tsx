@@ -15,7 +15,7 @@ const nowLabel = DEV_PERSONAS.find((p) => p.k === devProfile)?.label ?? '보통'
 
 /**
  * 개발용 (개발 서버에서만): 마이 제목 옆 '개발 · 사람' 알약 → 시트에서 비회원 · 체험 · 연동 대기 · 회원 … 을 골라 앱을 다시 열어요.
- * 모임(동아리 · 번개) 안 역할(멤버 · 호스트 · 코호스트)도 여기서. 고르는 법 · 저장은 lib/dev-profile.
+ * 모임(동아리 · 번개) 안 역할(멤버 · 호스트)도 여기서. 고르는 법 · 저장은 lib/dev-profile.
  */
 export function DevPersonaPill() {
   const [open, setOpen] = useState(false);
@@ -83,7 +83,7 @@ export function DevPersonaPill() {
             ))}
           </View>
           <PText style={styles.note} color={Colors.inkSub}>
-            그대로: 내가 연 모임만 호스트 · 나머지는 모든 동아리 · 번개를 그 역할로 열어요 (번개엔 코호스트가 없어서 참여한 멤버로 보여요)
+            그대로: 내가 연 모임만 호스트 · 나머지는 모든 동아리 · 번개를 그 역할로 열어요 
           </PText>
         </View>
         <PText style={styles.note} color={Colors.inkSub}>

@@ -121,7 +121,7 @@ describe('이벤트 참여 — 가짜 서버', () => {
 
 describe('서버 멤버 줄 → 멤버 칸', () => {
   it('주최 = 호스트, 내가 주최면 호스트 · 나, 신청한 나 = 나, 인사 · 지점이 없으면 빈 글자', () => {
-    const base = { code: 'A1', displayName: '지우', avatar: null, branchName: null, greeting: null, host: false, me: false };
+    const base = { code: 'A1', displayName: '지우', avatarPath: null, branchName: null, greeting: null, host: false, me: false };
     expect(memberOf({ ...base, host: true })).toMatchObject({ n: '지우', t: '호스트', b: '', hi: '', me: false });
     expect(memberOf({ ...base, host: true, me: true })).toMatchObject({ t: '호스트 · 나', me: true });
     expect(memberOf({ ...base, me: true, greeting: '안녕', branchName: '연신내' })).toMatchObject({ t: '나', hi: '안녕', b: '연신내' });

@@ -32,7 +32,7 @@ export type Me = {
    * 앱은 이 값으로만 프로를 가려요 (state/access isPro). 프로면 멤버십 유저(ACTIVE_MEMBER)이기도 해요.
    */
   pro: boolean;
-  /** 관리자가 호스트 · 코호스트 뱃지를 뗐어요 (A32 · 동아리 운영은 그대로). 없으면 운영 중인 동아리에 따라 붙어요 */
+  /** 관리자가 호스트 뱃지를 뗐어요 (A32 · 동아리 운영은 그대로). 없으면 운영 중인 동아리에 따라 붙어요 */
   roleBadgeOff?: boolean;
   /** 꾸미기 상점 재화 */
   sparks: number;

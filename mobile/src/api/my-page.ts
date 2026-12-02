@@ -29,11 +29,10 @@ type Opts = { signal?: AbortSignal };
 
 export type MyPageRankEntry = {
   rank: number;
-  /** 회원 code — null 이면 프로필로 못 가요 (비공개 · 예시 값) */
+  /** 회원 code — 가짜 서버 예시 줄만 null (그땐 이름으로 프로필을 찾아요) */
   code: string | null;
-  /** '랭킹에 내 이름 보이기'를 끈 사람은 '익명 회원' */
   displayName: string;
-  /** '내 지점 보이기'를 끈 사람은 null */
+  /** 연동된 지점 — 없으면 null */
   branchName: string | null;
   /** 서버가 합성한 아바타 얼굴 이미지 주소 (받은 그대로 써요) — 없으면 null 이라 이름으로 지은 기본 얼굴 */
   avatarPath: string | null;

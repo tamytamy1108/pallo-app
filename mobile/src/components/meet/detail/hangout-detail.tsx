@@ -69,8 +69,8 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
 
   const reqQ = useHangoutJoinRequests(d.id, mine && !past);
   const reqRows = reqQ.data ?? [];
-  const reqs: Member[] = reqRows.map((r, i) => ({ n: r.memberName, c: MEMBER_COLORS[i % MEMBER_COLORS.length], b: d.branchName, t: '참여 신청', hi: '' }));
-  const members: Member[] = d.participants.map((p, i) => ({ n: p.nickname, c: MEMBER_COLORS[i % MEMBER_COLORS.length], b: d.branchName, t: p.role === 'HOST' ? '호스트' : '멤버', hi: '', me: (mine && p.role === 'HOST') || undefined }));
+  const reqs: Member[] = reqRows.map((r, i) => ({ n: r.memberName, c: MEMBER_COLORS[i % MEMBER_COLORS.length], b: d.branchName, t: '참여 신청', hi: '', uri: r.avatarPath }));
+  const members: Member[] = d.participants.map((p, i) => ({ n: p.nickname, c: MEMBER_COLORS[i % MEMBER_COLORS.length], b: d.branchName, t: p.role === 'HOST' ? '호스트' : '멤버', hi: '', me: (mine && p.role === 'HOST') || undefined, uri: p.avatarPath }));
 
   const joinM = useJoinHangout(d.id);
   const leaveM = useLeaveHangout(d.id);
@@ -162,7 +162,7 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
             main={d.maxCapacity > 0 ? `${capText(cur, d.maxCapacity)} ${cur >= d.maxCapacity ? '· 마감' : `· 남은 자리 ${d.maxCapacity - cur}`}` : capText(cur, d.maxCapacity)}
             sub={d.maxCapacity > 0 ? <CapBar cur={cur} max={d.maxCapacity} width={140} /> : '누구나 함께해요'}
           />
-          <HostRow name={mine ? me.name : d.hostNickname} branch={d.branchName} me={mine} />
+          <HostRow name={mine ? me.name : d.hostNickname} uri={d.hostAvatarPath} branch={d.branchName} me={mine} />
         </InfoRows>
         <DSec>소개</DSec>
         <Desc text={d.description || `${placeShown}에서 만나요. 영어로 먼저 인사하고, 그다음은 편하게 이야기해요. 처음 오는 분도 환영이에요.`} />

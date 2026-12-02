@@ -9,10 +9,9 @@
  *
  * 가짜 서버는 기기 안 팔로우 상태(state/me following) · 예시 목록(data/my followLists)으로 같은 모양을 만들어요 — code 자리에 이름.
  */
-import { followLists, memberAvatar, type Member } from '@/data/my';
+import { followLists, type Member } from '@/data/my';
 import { getMe, toggleFollow } from '@/state/me';
 
-import { toLook, type AvatarLook } from './avatar';
 import { http, type Page } from './client';
 import { apiConfig } from './config';
 import { mock } from './mock';
@@ -25,8 +24,8 @@ export type FollowSide = 'following' | 'followers';
 export type FollowMember = {
   code: string;
   displayName: string;
-  /** 꾸민 캐릭터 — 아직 안 골랐으면 null */
-  avatar: AvatarLook | null;
+  /** 서버 합성 아바타 얼굴 이미지 주소 (받은 그대로) — 없으면 null 이라 이름으로 지은 얼굴 */
+  avatarPath: string | null;
   /** 연동된 지점 — 없으면 null */
   branchName: string | null;
   /** 보는 내가 이 사람을 팔로우 중인지 */
@@ -52,7 +51,7 @@ function mockList({ owner, side }: FollowListParams): Page<FollowMember> {
     items: rows.map((m) => ({
       code: m.name,
       displayName: m.name,
-      avatar: m.name === me.name ? null : toLook(memberAvatar(m.name)),
+      avatarPath: null,
       branchName: m.branch || null,
       viewerFollowing: !!me.following[m.name],
       me: m.name === me.name,
@@ -105,7 +104,7 @@ function mockRecommendations(limit: number): FollowRecommendation[] {
     }
   }
   return [...seen.values()].slice(0, limit).map(({ m, via }) => ({
-    member: { code: m.name, displayName: m.name, avatar: toLook(memberAvatar(m.name)), branchName: m.branch || null, viewerFollowing: false, me: false },
+    member: { code: m.name, displayName: m.name, avatarPath: null, branchName: m.branch || null, viewerFollowing: false, me: false },
     viaDisplayName: via,
   }));
 }

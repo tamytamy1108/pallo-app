@@ -193,7 +193,7 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
             <PText style={styles.name}>{name}</PText>
             {tags.meet ? <RoleTag kind={tags.meet} big /> : null}
           </View>
-          {tags.meet ? <PText style={styles.runS}>{tags.meet === 'host' ? `동아리 ${tags.hostN}개 운영 중 · 호스트` : `동아리 ${tags.coN}개 함께 운영 중 · 코호스트`}</PText> : null}
+          {tags.meet ? <PText style={styles.runS}>{`동아리 ${tags.hostN}개 운영 중 · 호스트`}</PText> : null}
           <PText style={styles.idS}>
             {[...langs, br, `${p.joinedYear}년 가입`].filter(Boolean).join(' · ')}
           </PText>
@@ -257,7 +257,7 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
                     <PText style={styles.rcXT}>×</PText>
                   </Pressable>
                   <Pressable onPress={() => openOther(r.code)} accessibilityRole="button" accessibilityLabel={`${r.name} 프로필`}>
-                    <MemberFace name={r.name} size={64} av={r.av} style={styles.rcAv} />
+                    <MemberFace name={r.name} uri={r.uri} size={64} style={styles.rcAv} />
                   </Pressable>
                   <PText style={styles.rcB}>{r.name}</PText>
                   <PText style={styles.rcS}>{r.why}</PText>

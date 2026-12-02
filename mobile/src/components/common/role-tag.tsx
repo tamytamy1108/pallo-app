@@ -5,18 +5,17 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 
 /**
- * 이름 옆 모임 역할 글자 (prototype/role-badge-options.html 확정안). 호스트 · 코호스트는 그 모임 화면 · 그 모임 글에서만 붙여요.
+ * 이름 옆 모임 역할 글자 (prototype/role-badge-options.html 확정안). 호스트는 그 모임 화면 · 그 모임 글에서만 붙여요.
  * 앱엔 계정 역할(프로 · 스텝)이 없어요.
- * 마이에서는 호스트 · 코호스트가 이름 옆이 아니라 '참여중' 칸에 붙어요 (my-blocks MyStats).
+ * 마이에서는 호스트가 이름 옆이 아니라 '참여중' 칸에 붙어요 (my-blocks MyStats). 코호스트는 없어요 (2026-12-02).
  */
-export type RoleKind = 'host' | 'co';
+export type RoleKind = 'host';
 
-export const ROLE_LABEL: Record<RoleKind, string> = { host: 'HOST', co: 'CO-HOST' };
+export const ROLE_LABEL: Record<RoleKind, string> = { host: 'HOST' };
 
-/** 모임 안 역할 글자('호스트' · '코호스트' · '호스트 · 나')를 태그 종류로 */
+/** 모임 안 역할 글자('호스트' · '호스트 · 나')를 태그 종류로 */
 export function meetRoleKind(t?: string): RoleKind | null {
   if (!t) return null;
-  if (t.startsWith('코호스트')) return 'co';
   if (t.startsWith('호스트')) return 'host';
   return null;
 }
@@ -35,7 +34,6 @@ const styles = StyleSheet.create({
   tagBig: { height: 22, paddingHorizontal: 9, borderRadius: 11, marginLeft: 8 },
   flush: { marginLeft: 0 },
   host: { backgroundColor: Colors.yellow, borderWidth: 1.5, borderColor: Colors.ink },
-  co: { backgroundColor: Colors.white, borderWidth: 1.5, borderColor: Colors.ink },
   t: { fontFamily: Font.display, fontSize: 9, lineHeight: 12, letterSpacing: 0.3, color: Colors.ink },
   tBig: { fontSize: 11, lineHeight: 14, letterSpacing: 0.4 },
 });

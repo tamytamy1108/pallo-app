@@ -86,7 +86,7 @@ export function InviteSheet({ at, onClose }: { at: { course: TodayCourse; date: 
               accessibilityState={{ checked: on }}
               accessibilityLabel={p.branch ? `${p.name}, ${p.branch}` : p.name}
               style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
-              <MemberFace name={p.name} size={38} av={p.av} />
+              <MemberFace name={p.name} uri={p.uri} size={38} />
               <View style={styles.who}>
                 <PText style={styles.name}>{p.name}</PText>
                 <PText style={styles.branch} color={Colors.inkSub} numberOfLines={1}>

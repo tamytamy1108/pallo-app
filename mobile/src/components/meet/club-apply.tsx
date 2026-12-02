@@ -201,7 +201,7 @@ export function ClubApplySheet({ c, open, onClose, onClosed }: { c: Club; open: 
               ? '이유를 확인하고 다시 신청할 수 있어요. 내용을 고치려면 지우고 새로 만들어 주세요.'
               : wait
                 ? `매니저가 확인하고 ${CLUB_RULE.reviewDays} 안에 알림으로 알려 드려요. 승인 전까지 내용을 고칠 수 있어요. 승인되면 지도에 보이고, 나는 이 동아리의 호스트가 돼요.`
-                : '이 동아리의 호스트예요. 관리에서 코호스트를 정할 수 있어요.'}
+                : '이 동아리의 호스트예요. 관리에서 멤버에게 호스트를 넘길 수 있어요.'}
           </PText>
         </View>
       </View>

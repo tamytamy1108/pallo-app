@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ProfileTap } from '@/components/common/profile-tap';
-import { RoleTag } from '@/components/common/role-tag';
 import { StyleSheet, View } from 'react-native';
 
 import { keepAll } from '@/components/common/sheet-parts';
@@ -13,7 +12,7 @@ import { catKey, clubStartLine, HOST_INTRO, hashId, type Club } from '@/data/mee
 import { useMe } from '@/state/me';
 
 import { ClubRow } from '../club-list';
-import { DSec, HostRow, InfoRow, InfoRows, infoStyles, MemberSection } from '../detail/detail-parts';
+import { DSec, HostRow, InfoRow, InfoRows, MemberSection } from '../detail/detail-parts';
 import { setText, useMeetStore } from '../meet-store';
 import { sparkFirstPost, sparkNote } from '@/state/sparks';
 import { CrownFace } from '../member-face';
@@ -24,7 +23,7 @@ import { SessionRow } from './schedule';
 /**
  * 동아리 홈 탭 (프로토타입 lgClubDetail tab 'home'): 소개 · 모임 정보 · 다가오는 정기 모임 · 호스트 소개 · 멤버 · 같은 카테고리 추천.
  */
-export function ClubHome({ c, inC, block, members, staff, recs, myBranch, onSession, onNewSession, sessions }: { c: Club; inC: boolean; block?: string | null; members: Member[]; staff: string[]; recs: Club[]; myBranch: string; onSession: (q: Session) => void; /** 호스트 · 코호스트만: 일정 만들기 */ onNewSession?: () => void; /** 서버 동아리: 서버 일정 (soon = 4주 안 4개 · all = 12주 안 12개, api/use-club-detail useClubSessions) */ sessions?: { soon: Session[]; all: Session[] } }) {
+export function ClubHome({ c, inC, block, members, recs, myBranch, onSession, onNewSession, sessions }: { c: Club; inC: boolean; block?: string | null; members: Member[]; recs: Club[]; myBranch: string; onSession: (q: Session) => void; /** 호스트만: 일정 만들기 */ onNewSession?: () => void; /** 서버 동아리: 서버 일정 (soon = 4주 안 4개 · all = 12주 안 12개, api/use-club-detail useClubSessions) */ sessions?: { soon: Session[]; all: Session[] } }) {
   const att = useMeetStore((s) => s.att);
   const made = useMeetStore((s) => s.sched[c.id]);
   const me = useMe();
@@ -33,6 +32,9 @@ export function ClubHome({ c, inC, block, members, staff, recs, myBranch, onSess
   const S12 = sessions ? sessions.all : clubSessions(c, att, 12, 91, made);
   const { album } = clubContent(c);
   const h = hashId(c.id);
+  // 호스트 소개 숫자: 서버 동아리는 서버가 센 값(hostStats — null 이면 운영 전이라 0), 기기 예시 동아리는 예시 숫자.
+  // '또 만나고 싶어요'는 셀 데이터가 없어 뺐어요 (2026-12-02)
+  const st = c.hostStats === undefined ? { runningMonths: 3 + (h % 10), meetingCount: 12 + (h % 40), attendeesThisMonth: 4 + (h % 9) } : c.hostStats;
   const host = clubHost(c);
   const intro = c.mine ? '' : HOST_INTRO[catKey(c)] || HOST_INTRO.study;
   // 내 지점 멤버 수 (이 회차 참석 멤버 중 내 지점)
@@ -52,26 +54,7 @@ export function ClubHome({ c, inC, block, members, staff, recs, myBranch, onSess
         <InfoRow first icon="cal" main={whenMain} sub={whenSub} />
         <InfoRow icon="pin" main={`${c.br}${c.reg ? ' · ' + c.reg : ''}`} sub={clubLangLine(c)} />
         <InfoRow icon="users" main={`멤버 ${members.length}명`} sub={clubCapLine(c)} />
-        <HostRow name={c.mine ? me.name : host} branch={c.br} me={!!c.mine} sub={c.br} />
-        <InfoRow
-          icon="crown"
-          main={
-            staff.length ? (
-              <View style={styles.coRow}>
-                {staff.map((n) => (
-                  <ProfileTap key={n} name={n} style={styles.who}>
-                    <CrownFace name={n} size={22} role="코호스트" />
-                    <PText style={infoStyles.main}>{n}</PText>
-                    <RoleTag kind="co" />
-                  </ProfileTap>
-                ))}
-              </View>
-            ) : (
-              '코호스트는 아직 없어요'
-            )
-          }
-          sub="공지 · 정기 모임을 함께 맡아요"
-        />
+        <HostRow name={c.mine ? me.name : host} uri={c.hostFace} branch={c.br} me={!!c.mine} sub={c.br} />
         <InfoRow icon="check" main={`가입 조건 · ${c.cond}`} sub={block ?? '신청하면 호스트가 확인하고 가입돼요'} />
       </InfoRows>
 
@@ -95,20 +78,19 @@ export function ClubHome({ c, inC, block, members, staff, recs, myBranch, onSess
       <View style={styles.host}>
         <View style={styles.hd}>
           <ProfileTap name={host}>
-            <CrownFace name={host} size={44} role="호스트" />
+            <CrownFace name={host} uri={c.hostFace} size={44} role="호스트" />
           </ProfileTap>
           <View>
             <PText style={styles.hdB}>{host}</PText>
-            <PText style={styles.hdS}>{3 + (h % 10)}개월째 모임 운영 중</PText>
+            <PText style={styles.hdS}>{st?.runningMonths != null ? `${st.runningMonths}개월째 모임 운영 중` : '곧 첫 모임을 시작해요'}</PText>
           </View>
         </View>
         <PText style={[styles.intro, keepAll]}>{intro || '아직 소개글이 없어요.'}</PText>
         <View style={styles.st}>
           {(
             [
-              ['정기 모임', `${12 + (h % 40)}회`],
-              ['이번 달 참석', `${4 + (h % 9)}명`],
-              ['또 만나고 싶어요', `${2 + (h % 7)}`],
+              ['정기 모임', `${st?.meetingCount ?? 0}회`],
+              ['이번 달 참석', `${st?.attendeesThisMonth ?? 0}명`],
             ] as const
           ).map(([l, v]) => (
             <View key={l} style={styles.stI}>
@@ -123,11 +105,12 @@ export function ClubHome({ c, inC, block, members, staff, recs, myBranch, onSess
         title="멤버"
         club
         members={members}
-        onHi={(t) => {
+        // 서버 동아리는 멤버 목록 인사 칸이 없어요 — 가입 인사는 게시판 '가입 인사' 글로 (2026-12-02)
+        onHi={sessions ? undefined : (t) => {
           setText('greet', c.id, t);
           showToast('인사를 남겼어요' + sparkNote(sparkFirstPost()));
         }}
-        onHiDel={() => {
+        onHiDel={sessions ? undefined : () => {
           const keep = members.find((m) => m.me)?.hi ?? '';
           setText('greet', c.id, null);
           showToast('인사를 지웠어요', { label: '되돌리기', onPress: () => setText('greet', c.id, keep) });
@@ -169,8 +152,6 @@ export function ClubHome({ c, inC, block, members, staff, recs, myBranch, onSess
 }
 
 const styles = StyleSheet.create({
-  who: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start' },
-  coRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 },
   desc: { fontFamily: Font.body600, fontSize: 14.5, lineHeight: 24.65 },
   schhd: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 20, marginBottom: 8, minHeight: 31 },
   schT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },

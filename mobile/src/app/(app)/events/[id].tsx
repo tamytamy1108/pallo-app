@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { CommentsSheet, type Comment } from '@/components/common/comments-sheet';
 import { guardMember } from '@/components/common/trial-guide';
-import { accountOf, eventAddr, eventDesc, findEvent, surveyOf } from '@/components/event/event-model';
+import { accountOf, eventAddr, eventDesc, findEvent, joinSurveyOf, surveyOf, toServerAnswers } from '@/components/event/event-model';
 import { MyApplication } from '@/components/event/my-application';
 import { surveyAnswerLines } from '@/components/event/survey';
 import { DetailFrame } from '@/components/meet/detail/detail-frame';
@@ -31,10 +31,11 @@ import { useMe } from '@/state/me';
  * 이벤트 상세 (docs/pages/06-event.md '이벤트 상세' — 라운지 상세 공통 틀 + 차이).
  * 정보 줄: 날짜 · 장소(복사) · 참가비 · 인원 · 신청 설문 · 주최 · 문의(복사 · 전화 · 문자 버튼) → 소개 → 함께하는 멤버 → 아래 고정 [찜][참가비][참여하기].
  * 신청하면 제목 바로 아래 '내 신청' 카드가 떠요.
- * 진짜 서버 모드는 GET /events/{id} 가 준 값만 그려요 — 서버에 없는 계좌 · 주최 연락처 · 설문 · 할인 전 금액 칸은 비어요(안 보여요).
+ * 진짜 서버 모드는 GET /events/{id} 가 준 값만 그려요 — 서버에 없는 계좌 · 주최 연락처 · 할인 전 금액 칸은 비어요(안 보여요).
+ * 신청 설문 = 서버 참여 전 설문(applicationSurvey): 응답 받는 중이면 참여 확인 시트에서 답해 신청과 함께 보내고, 내 답은 서버에서 와요.
  * 가짜 서버 모드는 예시 이벤트(e1 …)와 예시 값까지 모두 보여요 (event-model withSampleExtras).
  * 참여 신청 · 취소 = POST · DELETE /events/{id}/application (인원 · 내 신청 여부는 서버 값), 함께하는 멤버 = GET /events/{id}/members,
- * 인사 = PUT /events/{id}/application/greeting. 아직 기기에만: 신청 설문 답 · 빈자리 알림 · 후기. 찜 = /events/{id}/save
+ * 인사 = PUT /events/{id}/application/greeting. 아직 기기에만: 빈자리 알림 · 후기 · 예시 이벤트(가짜 서버)의 설문 답. 찜 = /events/{id}/save
  */
 export default function EventDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -66,6 +67,10 @@ export default function EventDetail() {
   const cur = e.cur;
   const full = cur >= e.max && !joined;
   const Q = surveyOf(e);
+  // 참여 확인 시트에서 답할 질문 — 서버 설문이 마감됐으면 없어요
+  const joinQ = joinSurveyOf(e);
+  // 내 답: 서버 설문이면 서버 값, 예시 이벤트(가짜 서버)면 기기에 남긴 값
+  const myAns = e.surveyQs ? e.myAnswers : ans;
   const tel = e.contact;
   const dd = dday(e);
   const addr = eventAddr(e);
@@ -78,6 +83,9 @@ export default function EventDetail() {
     <MainBtn label="내가 주최하는 이벤트" variant="done" onPress={() => showToast('함께하는 멤버가 모이면 알려 드릴게요')} />
   ) : past ? (
     <MainBtn label="후기 보기" variant="wh" onPress={() => setReviews(true)} />
+  ) : e.closed && !joined ? (
+    // 지점이 신청을 마감함 — 신청한 사람은 아래 '참여 완료'(취소 가능) 그대로
+    <MainBtn label="신청 마감" variant="done" onPress={() => showToast('지점이 신청을 마감한 이벤트예요')} />
   ) : full ? (
     <MainBtn
       label={vac ? '알림 받는 중' : '빈자리 알림 받기'}
@@ -121,7 +129,7 @@ export default function EventDetail() {
             {main}
           </>
         }>
-        {joined && !past ? <MyApplication e={e} answers={ans ? surveyAnswerLines(Q, ans) : []} reveal={justJoined} /> : null}
+        {joined && !past ? <MyApplication e={e} answers={myAns ? surveyAnswerLines(Q, myAns) : []} reveal={justJoined} /> : null}
         <InfoRows>
           <InfoRow first icon="cal" main={`${MONTHS.indexOf(e.mon) + 1}월 ${Number(e.day)}일 ${e.wd}`} sub={past ? '끝난 모임이에요' : dd + (dd === 'D-DAY' ? ' · 오늘이에요' : ' 남았어요')} />
           <InfoRow icon="pin" main={e.place} sub={addr !== e.place ? addr : ''} end={<CopyBtn text={addr} />} />
@@ -150,7 +158,7 @@ export default function EventDetail() {
               <InfoRow icon="users" main={`${cur} / ${e.max}명 ${cur >= e.max ? '· 마감' : `· 남은 자리 ${e.max - cur}`}`} sub={<CapBar cur={cur} max={e.max} width={140} />} />
             )
           )}
-          {Q.length && !joined && !past ? <InfoRow icon="check" main={`신청 설문 ${Q.length}개`} sub="신청할 때 주최가 준비한 질문에 답해요" /> : null}
+          {joinQ.length && !joined && !past ? <InfoRow icon="check" main={`신청 설문 ${joinQ.length}개`} sub="신청할 때 주최가 준비한 질문에 답해요" /> : null}
           {/* 멤버가 제안해 열린 이벤트는 주최가 멤버 — 라운지 모임 상세와 같은 호스트 줄(얼굴 · 닉네임 · HOST · 프로필). 지점 · 본사 주최만 연락처 · 운영 시간 · 문자 문의 */}
           {e.hostMember ? (
             <HostRow name={e.hostMember.name} branch={e.hostMember.branch} me={e.hostMember.name === me.name} />
@@ -194,15 +202,15 @@ export default function EventDetail() {
         open={join}
         onClose={() => setJoin(false)}
         it={{ ...e, party: true }}
-        questions={Q}
+        questions={joinQ}
         acct={accountOf(e)}
         onJoin={(a) => {
           setJoin(false);
           if (app.busy) return;
-          app.apply.mutate(undefined, {
+          // 서버 설문이면 답을 신청과 함께 보내요 (틀리면 400 — 신청도 안 돼요). 예시 이벤트(가짜 서버)는 기기에만 남겨요
+          app.apply.mutate(a && e.surveyQs ? toServerAnswers(joinQ, a) : undefined, {
             onSuccess: () => {
-              // 설문 답은 아직 서버 자리가 없어 기기에만 남아요
-              if (a) setAnswers(e.id, a);
+              if (a && !e.surveyQs) setAnswers(e.id, a);
               setJustJoined(true);
               sfx('save');
               showToast(`${e.title} 참여했어요 · ${e.wd}`, seeAt(SEE.joinedMeets));

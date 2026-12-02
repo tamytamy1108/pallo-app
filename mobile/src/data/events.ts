@@ -49,6 +49,14 @@ export type EventItem = {
   mine?: boolean;
   /** 내가 참여 신청했는지 (서버 applied) — 예시 데이터엔 없어요 */
   applied?: boolean;
+  /** 지점이 신청을 마감함 (서버 status CLOSED) — 새로 참여할 수 없어요 */
+  closed?: boolean;
+  /** 서버 참여 전 설문(applicationSurvey) 질문 — 있으면 예시 설문(survey) 대신 이걸 써요 */
+  surveyQs?: SurveyQuestion[];
+  /** 그 설문이 응답 받는 중인지 — 아니면 참여 확인 시트에 안 나와요(내 답 보기만) */
+  surveyOpen?: boolean;
+  /** 내가 신청할 때 보낸 답 (질문 순서 → 고른 보기 순서 · 글) — 서버에서 와요 */
+  myAnswers?: Record<number, number | number[] | string>;
   // ---- 서버에 아직 없는 값 — 가짜 서버 모드에서만 채워요 (components/event/event-model withSampleExtras) ----
   /** 입금 계좌 [은행, 계좌번호, 예금주] */
   acct?: [string, string, string];
@@ -56,7 +64,10 @@ export type EventItem = {
   contact?: [string, string, string];
 };
 
-export type SurveyQuestion = { q: string; t: 'one' | 'multi' | 'text'; opts: string[]; req: boolean };
+/**
+ * 신청 설문 질문. id · optIds · max 는 서버 설문(참여 전 설문)에서 온 질문만 — 답을 서버 모양(문항 id → 보기 id)으로 바꿀 때 써요.
+ */
+export type SurveyQuestion = { q: string; t: 'one' | 'multi' | 'text'; opts: string[]; req: boolean; id?: string; optIds?: string[]; max?: number };
 
 /** 서브 줄 칩 (프로토타입 LG_SUBS.event) */
 export const EVENT_FILTERS: [EventKind | 'all', string][] = [

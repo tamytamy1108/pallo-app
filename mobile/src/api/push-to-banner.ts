@@ -31,6 +31,9 @@ export function hrefOf(type: unknown, referenceId: unknown): Href | undefined {
     // 이벤트 제안 확정 · 반려 — 이벤트 탭 맨 위 '내가 제안한 이벤트' 카드에서 결과 · 매니저 메모를 봐요
     case 'EVENT_PROPOSAL':
       return '/event';
+    // 신청한(주최한) 이벤트의 날짜 · 장소 · 참가비가 바뀜 · 취소됨 — 그 이벤트 상세 (취소 · 삭제됐으면 상세가 '찾을 수 없어요')
+    case 'EVENT':
+      return (typeof referenceId === 'string' && referenceId ? `/events/${encodeURIComponent(referenceId)}` : '/event') as Href;
     // 챌린지 개설 승인 · 반려 · 일시 중지 · 종료(개설자) — 라운지 챌린지 탭 (열 때 챌린지 목록을 다시 받아요 · lounge.tsx)
     case 'CHALLENGE':
       return '/lounge?tab=chal' as Href;
