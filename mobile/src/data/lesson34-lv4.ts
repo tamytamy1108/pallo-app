@@ -65,7 +65,8 @@ export const LV4_HW: Lv4Unit = {
         'Opt-out systems like Spain’s already save lives without putting a price on organs.',
       ],
     },
-    reply: { A: 'That’s a fair question. Strict screening and lifelong care would make sure no one sells out of desperation.', B: 'Good question. We could expand opt-out donation systems, like Spain does, to shorten waiting lists.' }
+    reply: { A: 'That’s a fair question. Strict screening and lifelong care would make sure no one sells out of desperation.', B: 'Good question. We could expand opt-out donation systems, like Spain does, to shorten waiting lists.' },
+    closing: { A: 'To sum up, regulated sales protect sellers better than a ban, which only drives sales underground.', B: 'To sum up, financial pressure can jeopardize real consent, so organ sales should stay illegal.' }
   }
 };
 
@@ -147,6 +148,7 @@ export const LV4_101: Lv4Unit = {
       ],
     },
     reply: { A: 'Fair question. Phones could stay at a station near the exit, so families can still reach fans in an emergency.', B: 'Good question. Honestly, I rarely rewatch them, but a short clip is still a keepsake I care about.' },
+    closing: { A: 'To sum up, a phone-free show lets the whole crowd live the moment together, and that is worth a short wait at the door.', B: 'To sum up, fans paid for their memories, and a great show should hold their attention without a ban.' },
     useful: ['Be that as it may, …', 'Be that as it may, a blurry video is no substitute for being there.', '그렇다 하더라도 · 상대 말을 인정하고 반박할 때'],
     dkey: 6   // key의 뒤 6개가 DEBATE KEY EXPRESSIONS
   }

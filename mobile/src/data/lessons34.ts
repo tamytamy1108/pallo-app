@@ -29,6 +29,8 @@ export type Lv3Unit = {
   topic: {
     title: string;
     follow: [string, string];
+    /** 꼬리 질문 모범 답 (회차마다 · 없으면 모범 답 없이) */
+    followModel?: string;
     lines: [string, string][];
     expr: [string, string][];
     /** 독해 질문: [질문, 뜻, 모범 답] */
@@ -61,6 +63,8 @@ export type Debate = {
   rebut?: { A: string; B: string };
   /** FOLLOW-UP: 상대 주장 한 줄(claimsOf 순서)마다 질문받으면 하는 답 — 없으면 reply */
   claimReply?: { A: string[]; B: string[] };
+  /** 최종 정리 모범 답 (편마다) */
+  closing?: { A: string; B: string };
   /** USEFUL LINE: [표현, 예문, 쓰임] */
   useful?: [string, string, string];
   /** key 의 뒤 n개가 DEBATE KEY EXPRESSIONS */
@@ -82,18 +86,18 @@ export const STEPS34: Record<3 | 4, Record<Stage, Step34[]>> = {
   3: {
     pre: [
       { id: 'kwl', t: 'KEYWORDS 익히기', d: '키워드 12개 · 예문 듣고 뜻 고르기', min: 4, xp: 5 },
-      { id: 'tread', t: 'JOURNAL 지문 읽기', d: 'Forgotten Name · 듣고 읽기', min: 4, xp: 5 },
+      { id: 'tread', t: 'TOPIC 지문 읽기', d: '지문 듣고 읽기 · 표현 6개 찾기', min: 4, xp: 5 },
       { id: 'match', t: 'USEFUL EXPRESSIONS', d: '지문 표현 6개 짝 맞추기', min: 2, xp: 5 },
       { id: 'pick6', t: '오늘의 질문 미리 보기', d: '질문 6개 훑고 3개 별표 · 답은 본학습에서', min: 2, xp: 5 },
     ],
     main: [
-      { id: 'warm', t: '지난주 단어로 말하기', d: '단어 4개 · 5초 안에 뜻 → 그 단어로 한 문장', min: 3, xp: 5 },
-      { id: 'dtalk', t: 'AI 대화 · DAILY TOPIC', d: '필수 · 질문 6개를 AI와 차례로 · 꼬리 질문으로 이어 가요', min: 12, xp: 25 },
-      { id: 'ttalk', t: 'JOURNAL 이야기하기', d: '꼬리 질문 · 독해 질문 2개 · 표현으로 예문 만들기', min: 5, xp: 10 },
+      { id: 'warm', t: '지난주 단어', d: '단어 4개 · 5초 안에 뜻 고르기 → 예문 빈칸 채우기', min: 3, xp: 5 },
+      { id: 'dtalk', t: 'AI 대화 · DAILY TOPIC', d: '필수 · 질문 3개 답하기 (더 하면 보너스) · 꼬리 질문으로 이어 가요', min: 12, xp: 25 },
+      { id: 'ttalk', t: 'TOPIC 이야기하기', d: '내 경험 말하기 · 독해 질문 2개 · 표현으로 예문 만들기', min: 5, xp: 10 },
     ],
     post: [
       { id: 'quiz', t: '스피킹 퀴즈', d: '키워드 · 표현 문장을 한국어 보고 영어로', min: 5, xp: 10 },
-      { id: 'journal', t: 'JOURNAL · 말하는 일기', d: '요즘 내 일상 · 빈칸에 표현 넣어 일기 완성', min: 6, xp: 15 },
+      { id: 'journal', t: 'JOURNAL 일기 완성', d: '요즘 일상 일기 · 빈칸에 표현 넣기', min: 6, xp: 15 },
       { id: 'ba', t: 'Before / After', d: 'AI 대화 때 답과 지금 답 비교', min: 3, xp: 10 },
     ],
   },

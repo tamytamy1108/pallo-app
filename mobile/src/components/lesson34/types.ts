@@ -122,20 +122,16 @@ export type PickTask = {
 export type MatchTask = { type: 'match'; kick: string; id: string; pairs: [string, string][]; time: number };
 export type ExplainTask = { type: 'explain'; kick: string; head?: Head; k: string; title: string; body?: string; ex?: [string, string?][]; note?: string; go?: string; listen?: string };
 export type ChooseTask = { type: 'choose'; kick: string; head?: Head; n: number; items: { en: string; ko: string }[]; msg?: string; make: (idx: number[]) => Task34[] };
-export type BlindTask = { type: 'blind'; kick: string; head?: Head; lines: [string, string][]; max?: number; go?: string };
-export type DuoTask = { type: 'duo'; kick: string; head?: Head; who: string; c: string; lines: [string, string, (1 | undefined)?][]; ph?: string; result?: { title: string; items: (mine: string[]) => string[] } };
 export type ScoreTask = { type: 'score'; kick: string; keys: string[] };
 /** 표현마다 칸 하나 · 내 예문 쓰기 [표현, 뜻, 지문 예문] (프로토타입 TKV.exprs) */
 export type ExprsTask = { type: 'exprs'; kick: string; items: [string, string, string][]; need: number };
-/** 다듬은 글을 다시 소리 내어 읽기 (프로토타입 journal ② · TKV.shadow pass) */
-export type ReadTask = { type: 'read'; kick: string; en: string; ko: string; label: string };
 
 /** 써 둔 일기 빈칸 채우기 (JOURNAL): lines [문장(___ 하나), 정답, 뜻] · 단어 칩을 눌러 넣어요 · 한 번 다시 · done(완성 글, 처음에 다 맞혔나) */
 export type FillTask = { type: 'fill'; kick: string; head?: Head; lines: [string, string, string][]; date: string; done?: (text: string, firstTry: boolean) => void };
 
 /** 단어 카드로 문장 만들기 (Lv.0~2 BuildTask 와 같은 카드) — pool: 헷갈리는 단어 후보 */
 export type BuildTask34 = { type: 'build'; kick: string; head?: Head; card?: CardBlock; en: string; pool: string[]; combo?: boolean };
-export type Task34 = SayTask | PickTask | MatchTask | ExplainTask | ChooseTask | BlindTask | DuoTask | ScoreTask | ReadTask | ExprsTask | FillTask | BuildTask34;
+export type Task34 = SayTask | PickTask | MatchTask | ExplainTask | ChooseTask | ScoreTask | ExprsTask | FillTask | BuildTask34;
 
 /** 문제마다 쌓는 기록 (디베이트 점수 · 콤보) */
 export type LogItem = { k: string; v: string; ok: boolean; late?: boolean; deb?: boolean; /** 쓰기로 답했어요 (유창성은 말로 한 답만) */ typed?: boolean };

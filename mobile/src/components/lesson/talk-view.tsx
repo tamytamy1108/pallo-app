@@ -437,7 +437,7 @@ export function TalkScreen({
       ) : null}
       {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적히고, 말을 멈추면 보내져요 */}
       <View style={styles.inp}>
-        <GrowInput
+        <GrowInput answer
           value={mode === 'voice' ? mic.text : draft}
           onChangeText={setDraft}
           editable={mode === 'write'}

@@ -30,8 +30,8 @@ import { SPEECH_PROBLEM_TEXT, useSpeech } from "@/lib/speech";
 import { useLearnPrefs } from "@/state/learn-prefs";
 import { isDone, stepKey } from "@/state/progress";
 
-import { leave34, type StepCtx } from "../finish";
-import { answers, setAns } from "../store";
+import { lesson34Href, leave34, type StepCtx } from "../finish";
+import { answers, setAns, setChat, dropChat, type ChatSnap } from "../store";
 import { aiFix, bitOf, keywordRe, naturalOf, notEnglish, nrm, NUDGE, sentN, words } from "../text";
 import {
   FootRow,
@@ -45,10 +45,13 @@ import {
   SUB,
   sayEn,
 } from "../ui";
-import { BetterBox, ModelCard } from "../parts";
-import { Intro, PCard, PFoot, Stats } from "./common";
+import { BetterBox } from "../parts";
+import { Intro, PCard, PFoot } from "./common";
 import type { PageApi } from "./study-shell";
 import { stopSpeaking } from '@/lib/tts';
+import { aiBetter } from "@/api/ai";
+import { router } from "expo-router";
+import { KoReveal } from "../ko-reveal";
 
 type Msg = {
   me?: boolean;
@@ -66,6 +69,8 @@ type Msg = {
 type Mode = "voice" | "write";
 /** 질문 하나에 되묻기는 1번만 — 답 2번(첫 답 → 되묻기 답)이면 다음 질문으로 넘어가요 (2026-12-02) */
 const FU_MAX = 1;
+/** 이어 하기 인사 (저장할 땐 빼요) */
+const BACK = "Welcome back! Let’s pick up where we left off.";
 /**
  * 눈을 깜빡이는 노랑 팔로 (원본 그림 그대로 · 눈 흰자 위에 잉크색 눈꺼풀이 내려왔다 올라가요).
  * 눈 자리는 c-upright-yellow.png(480×306)에서 잰 비율이에요.
@@ -76,11 +81,11 @@ const EYES = [
   { l: 0.4483, w: 0.0971, t: 0.0552, h: 0.2745 },
   { l: 0.604, w: 0.0975, t: 0.0608, h: 0.2739 },
 ];
-function BlinkChar({ width }: { width: number }) {
+function BlinkChar({ width, sink = 16 }: { width: number; /** 아래로 내려앉는 깊이 (아래 칸 선을 넘지 않게 0) */ sink?: number }) {
   const still = useReducedMotion();
   const h = (width * 306) / 480;
   return (
-    <View style={{ width, height: h, marginBottom: -16, marginRight: -6 }}>
+    <View style={{ width, height: h, marginBottom: -sink, marginRight: -6 }}>
       <Image source={IMG.yellow} style={{ width, height: h }} contentFit="contain" />
       {!still
         ? EYES.map((e, i) => (
@@ -108,17 +113,70 @@ function BlinkChar({ width }: { width: number }) {
   );
 }
 
-/** AI 피드백 한 칸 (왼쪽 색 줄 + 이름 + 문장들) */
-function FbPart({ label, color, bar, items }: { label: string; color: string; bar: string; items: string[] }) {
+/** AI 피드백 한 줄: 큰 글 m · 작은 설명 s · 형광펜 낱말 hl · 순서 steps · 예문 ex (exHl 형광펜) */
+type FbItem = { m: string; s?: string; hl?: string[]; steps?: string[]; ex?: string; exHl?: string };
+
+/** 예문 안 표현에 노랑 형광펜 */
+function HlText({ text, word, style }: { text: string; word?: string; style: object }) {
+  const m = word ? keywordRe(word).exec(nrm(text)) : null;
+  if (!m || m.index == null) return <PText style={style}>{text}</PText>;
   return (
-    <View style={StyleSheet.flatten([st.fbPart, { borderColor: bar }])}>
-      <PText style={st.fbK} color={color}>
-        {label}
-      </PText>
-      {items.map((x) => (
-        <PText key={x} style={st.fbP}>
-          {x}
+    <PText style={style}>
+      {text.slice(0, m.index)}
+      <PText style={st.fbHl}>{text.slice(m.index, m.index + m[0].length)}</PText>
+      {text.slice(m.index + m[0].length)}
+    </PText>
+  );
+}
+
+/** AI 피드백 한 칸 (시안 2026-12-02): 색 알약 이름 → 큰 한 줄 · 작은 설명 */
+function FbPart({ label, color, bg, items, line }: { label: string; color: string; bg: string; items: FbItem[]; line?: boolean }) {
+  return (
+    <View style={StyleSheet.flatten([st.fbPart, line && st.fbLine])}>
+      <View style={StyleSheet.flatten([st.fbPill, { backgroundColor: bg }])}>
+        <PText style={st.fbK} color={color}>
+          {label}
         </PText>
+      </View>
+      {items.map((x) => (
+        <View key={x.m + (x.s ?? "")} style={st.fbItem}>
+          <PText style={st.fbM}>
+            {x.m}
+            {x.hl?.length ? " " : ""}
+            {x.hl?.map((w, k) => (
+              <PText key={w}>
+                {k ? " " : ""}
+                <PText style={st.fbHl}>{w}</PText>
+              </PText>
+            ))}
+          </PText>
+          {x.s ? (
+            <PText style={st.fbS} color={SUB}>
+              {x.s}
+            </PText>
+          ) : null}
+          {x.steps ? (
+            <View style={st.fbSteps}>
+              {x.steps.map((t, k) => (
+                <View key={t} style={st.fbStep}>
+                  <View style={StyleSheet.flatten([st.fbNum, { backgroundColor: bg }])}>
+                    <PText style={st.fbNumT} color={color}>
+                      {k + 1}
+                    </PText>
+                  </View>
+                  <PText style={st.fbS} color={SUB}>
+                    {t}
+                  </PText>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {x.ex ? (
+            <View style={st.fbEx}>
+              <HlText text={x.ex} word={x.exHl} style={st.fbExT} />
+            </View>
+          ) : null}
+        </View>
       ))}
     </View>
   );
@@ -164,6 +222,9 @@ export function DailyTalk({
 }) {
   const Q = D.daily;
   const { noSpeak } = useLearnPrefs();
+  // 끝내지 않은 대화가 있으면 그대로 이어서 (보낼 때마다 저장해요 · 그만하기 창의 '여기까지 한 건 저장돼요'가 참이 되게 · 2026-12-02)
+  const chatKey = stepKey(ctx.lv, ctx.unit, "dtalk");
+  const [snap] = useState<ChatSnap | undefined>(() => answers().chat?.[chatKey]);
   const [prep] = useState(() =>
     STEPS34[3].pre.every((s) => isDone(stepKey(ctx.lv, ctx.unit, s.id))),
   );
@@ -176,43 +237,50 @@ export function DailyTalk({
   const [sel, setSel] = useState<number[]>([]);
   // 예습에서 별표한 질문이 있으면 그 순서로 바로 시작
   const [order, setOrder] = useState<number[] | null>(() =>
-    stars.length
+    snap ? snap.order : stars.length
       ? [...stars, ...Q.map((_, i) => i).filter((i) => !stars.includes(i))]
       : null,
   );
-  const [p, setP] = useState(0);
-  const [fu, setFu] = useState(0);
-  const [nudged, setNudged] = useState<Record<number, 1>>({});
-  const [steer, setSteer] = useState<Record<number, 1>>({});
+  const [p, setP] = useState(snap?.p ?? 0);
+  const [fu, setFu] = useState(snap?.fu ?? 0);
+  const [nudged, setNudged] = useState<Record<number, 1>>(snap?.nudged ?? {});
+  const [steer, setSteer] = useState<Record<number, 1>>(snap?.steer ?? {});
   // 질문 번호는 정리 화면 Q1 · Q2 와 같은 번호 (질문 목록 순서 + 1)
   const opener = (q: { en: string; ko: string }, n: number): Msg => ({
     en: `Hi! Let’s talk about your life right now. First question: ${q.en}`,
     ko: `Q${n} · ${q.ko}`,
   });
   const [log, setLog] = useState<Msg[]>(() =>
-    order ? [opener(Q[order[0]], order[0] + 1)] : [],
+    snap ? [...snap.log, { en: `${BACK} ${[...snap.log].reverse().find((m) => !m.me)?.en ?? ""}`.trim(), ko: "지난번 대화에서 이어서 해요" }] : order ? [opener(Q[order[0]], order[0] + 1)] : [],
   );
-  const [used, setUsed] = useState<Record<string, 1>>({});
+  const [used, setUsed] = useState<Record<string, 1>>(snap?.used ?? {});
   // [내 말, 고친 문장, 갈래(줄임말 / 맞춤법 …), 고친 자리(cuz → because · …)]
-  const [fixes, setFixes] = useState<[string, string, string, string][]>([]);
-  const [ans, setAnsLocal] = useState<Record<number, string[]>>({});
+  const [fixes, setFixes] = useState<[string, string, string, string][]>(snap?.fixes ?? []);
+  const [ans, setAnsLocal] = useState<Record<number, string[]>>(snap?.ans ?? {});
   // 질문별 교정한 답 (AI 교정 · 대화 끝 정리에 써요)
-  const [fxAns, setFxAns] = useState<Record<number, string[]>>({});
-  const [nk, setNk] = useState(0);
-  const [all, setAll] = useState(false);
-  const [extra, setExtra] = useState(false);
+  const [fxAns, setFxAns] = useState<Record<number, string[]>>(snap?.fxAns ?? {});
+  const [nk, setNk] = useState(snap?.nk ?? 0);
+  const [all, setAll] = useState(snap?.all ?? false);
+  const [extra, setExtra] = useState(snap?.extra ?? false);
   const [done, setDone] = useState(false);
   const [cm, setCm] = useState<Mode>(() => startMode(noSpeak));
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   // 위 막대: DAILY TOPIC 질문 6개 중 몇 번째 (질문 고르는 동안은 0)
   const { progress } = api;
-  useEffect(() => progress(done ? 6 : order ? Math.min(p, 6) : 0, 6), [progress, done, order, p]);
+  // 질문 3개 필수 (더 하면 보너스 · 2026-12-02) — 답한 질문 수 / 3
+  const nAns = Object.keys(ans).length;
+  useEffect(() => progress(done ? 3 : Math.min(nAns, 3), 3), [progress, done, nAns]);
   const speech = useSpeech({ onText: (text) => setDraft(text), onProblem: (p) => showToast(SPEECH_PROBLEM_TEXT[p], speechProblemAction(p)) });
   // 키보드가 올라오면 아래 입력 줄을 키보드 바로 위로 올려요 (아이폰만 · 안드로이드는 화면이 줄어요)
   const kbH = useKeyboardHeight();
 
   useEffect(() => () => stopSpeaking(), []);
+  // 내가 한 번이라도 말했으면 대화 상태를 저장해요 (끝내면 지워요)
+  useEffect(() => {
+    if (done || !order || !log.some((m) => m.me)) return;
+    setChat(chatKey, { order, p, fu, nudged, steer, log: log.filter((m) => !m.en.startsWith(BACK)), used, fixes, ans, fxAns, nk, all, extra });
+  }, [chatKey, done, order, p, fu, nudged, steer, log, used, fixes, ans, fxAns, nk, all, extra]);
 
   const ai = (en: string, ko: string) => {
     setLog((l) => [...l, { en, ko }]);
@@ -228,20 +296,28 @@ export function DailyTalk({
   // 화면이 열리면 AI 의 첫 인사를 한 번 읽어요 (소리 끄기면 안 읽어요 · 질문 고르기부터면 begin 이 읽어요).
   // 예전엔 같은 일을 하는 효과가 둘이라 두 번째가 첫 번째를 끊었어요 — 아이폰은 그 사이에 소리가 아예 안 날 때가 있어요
   useEffect(() => {
-    const first = log[0];
+    // 이어 하기면 마지막 말(다시 묻는 질문)을, 아니면 첫 인사를 읽어요
+    const first = snap ? log[log.length - 1] : log[0];
     if (!first || first.me) return;
     const tm = setTimeout(() => sayEn(first.en, api.soundOff, 0.95), 350);
     return () => clearTimeout(tm);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 들어올 때 한 번만
   }, []);
 
+  // [예습 하기]: 안 한 예습 단계 중 첫 단계를 바로 열어요 (예전엔 그냥 뒤로 갔어요 · 2026-12-02)
+  const goPrep = () => {
+    const nx = STEPS34[3].pre.find((s) => !isDone(stepKey(ctx.lv, ctx.unit, s.id)));
+    stopSpeaking();
+    if (nx) router.replace(lesson34Href(ctx.lv, ctx.unit, nx.id));
+    else leave34();
+  };
   // 예습을 안 했을 때 안내 (질문 고르는 첫 화면에만) — [예습 하기] 는 버튼으로
   const noPre = !prep ? (
     <View style={st.nopre}>
       <PText style={st.nopreT} color="#B4233A">
         예습을 안 했어요 · 키워드를 미리 보면 더 쉬워요
       </PText>
-      <Pressable onPress={leave34} accessibilityRole="button" accessibilityLabel="예습 하러 가기" hitSlop={6}>
+      <Pressable onPress={goPrep} accessibilityRole="button" accessibilityLabel="예습 하러 가기" hitSlop={6}>
         {({ pressed }) => (
           <View style={[st.nopreBtn, pressed && st.nopreBtnDown]}>
             <PText style={st.nopreA} color={Colors.ink}>
@@ -289,9 +365,7 @@ export function DailyTalk({
                   <View style={st.flex}>
                     <PText style={st.qn} color={SUB}>{`Q${i + 1}`}</PText>
                     <PText style={st.qb}>{q.en}</PText>
-                    <PText style={st.qe} color={SUB}>
-                      {q.ko}
-                    </PText>
+                    <KoReveal text={q.ko} style={st.qe} />
                   </View>
                 </PCard>
               </Pressable>
@@ -326,7 +400,6 @@ export function DailyTalk({
 
   // ---- 대화 끝 · 정리 ----
   if (done) {
-    const mine = log.filter((m) => m.me);
     const qa = Q.map((qq, i) => ({ qq, i, raw: (ans[i] ?? []).join(" "), fixed: (fxAns[i] ?? []).join(" ") }))
       .filter((x) => x.raw)
       .map((x) => ({
@@ -343,21 +416,26 @@ export function DailyTalk({
     const shortN = qa.filter((x) => sentN(x.raw) < 3).length;
     const longest = Math.max(0, ...qa.map((x) => words(x.raw)));
     const whys = [...new Set(fixes.flatMap(([, , w]) => w.split(" / ")))].slice(0, 3);
-    const good = [`질문 ${answered}개에 끝까지 답했어요`, usedW.length ? `키워드 ${usedW.length}개를 자연스럽게 넣었어요 · ${usedW.slice(0, 3).join(", ")}` : "", longest >= 25 ? `가장 긴 답이 ${longest}단어예요 · 생각을 길게 이어 갔어요` : ""].filter(Boolean);
-    const weak = [shortN ? `짧게 끝난 답이 ${shortN}개 · 이유나 예시가 빠졌어요` : "", whys.length ? `자주 틀린 곳 · ${whys.join(" / ")}` : "", usedW.length < 2 ? "키워드를 거의 안 썼어요" : ""].filter(Boolean);
+    // AI 피드백 칸 (시안 2026-12-02 · 큰 한 줄 + 작은 설명 · 키워드 형광펜)
+    const good: FbItem[] = [
+      { m: `질문 ${answered}개에 끝까지 답했어요`, s: answered > 3 ? `필수 3개 + 보너스 ${answered - 3}개` : undefined },
+      ...(usedW.length ? [{ m: "키워드를 넣었어요", hl: usedW.slice(0, 3) }] : []),
+      ...(longest >= 25 ? [{ m: `가장 긴 답 ${longest}단어`, s: "생각을 길게 이어 갔어요" }] : []),
+    ];
+    const weak: FbItem[] = [
+      ...(shortN ? [{ m: `짧게 끝난 답 ${shortN}개`, s: "이유나 예시가 빠졌어요" }] : []),
+      ...(whys.length ? [{ m: "자주 틀린 곳", s: whys.join(" · ") }] : []),
+      ...(usedW.length < 2 ? [{ m: usedW.length ? "키워드를 1개만 썼어요" : "키워드를 안 썼어요" }] : []),
+    ];
+    const tryIt: FbItem[] = [
+      { m: "3문장으로 답해요", steps: ["선택", "이유 Because", "예시 For example"] },
+      ...(tip ? [{ m: "다음엔 이 키워드도 써 봐요", hl: [tip[0]], ex: tip[2], exHl: tip[0] }] : []),
+    ];
     return (
       <>
         <ScrollView style={st.flex} contentContainerStyle={st.body} showsVerticalScrollIndicator={false}>
-          <Stats
-            items={[
-              [`${answered}/6`, "질문"],
-              [String(mine.length), "내 발화"],
-              [String(fixes.length), "교정"],
-            ]}
-          />
-          {/* AI 피드백: 잘했어요 · 아쉬워요 · 이렇게 해 봐요 (프로토타입 v503 · 실제 앱은 AI 가 써요) */}
+          {/* AI 피드백: 머리 숫자 3칸 → 잘했어요 · 아쉬워요 · 이렇게 해 봐요 (실제 앱은 AI 가 써요) */}
           <PCard style={st.fb}>
-            {/* 머리: 보라 띠 · 팔로 · 제목 · 오늘 대화 요약 숫자 */}
             <View style={st.fbHead}>
               <View style={st.fbHeadT}>
                 <PText style={st.fbKick} color="#D9CCF5">
@@ -366,26 +444,31 @@ export function DailyTalk({
                 <PText style={st.fbT} color={Colors.white}>
                   AI 피드백
                 </PText>
-                <View style={st.fbChips}>
-                  {[`질문 ${answered}/6`, `키워드 ${usedW.length}`, `교정 ${fixes.length}`].map((c) => (
-                    <View key={c} style={st.fbChip}>
-                      <PText style={st.fbChipT} color={Colors.white}>
-                        {c}
-                      </PText>
-                    </View>
-                  ))}
-                </View>
               </View>
-              <BlinkChar width={118} />
+              {/* 팔로는 머리 띠 안에 (아래 숫자 칸을 넘지 않게 · 2026-12-02) */}
+              <BlinkChar width={92} sink={0} />
             </View>
-            <FbPart label="잘했어요" color="#2F6B2A" bar="#6BBF59" items={good} />
-            {weak.length ? <FbPart label="아쉬워요" color="#C2416B" bar="#E59AAE" items={weak} /> : null}
-            <FbPart
-              label="이렇게 해 봐요"
-              color={Colors.purple}
-              bar={Colors.purple}
-              items={["선택 → 이유(Because) → 예시(For example), 3문장으로 답해요", ...(tip ? [`안 쓴 키워드 ${tip[0]} 넣어 보기 · ${tip[2]}`] : [])]}
-            />
+            <View style={st.fbStats}>
+              {(
+                [
+                  [answered > 3 ? `3+${answered - 3}` : `${answered}/3`, answered > 3 ? "필수 질문 + 보너스" : "필수 질문", ""],
+                  [String(usedW.length), "쓴 키워드", ""],
+                  [String(fixes.length), "교정", ""],
+                ] as const
+              ).map(([n, k, sub]) => (
+                <View key={k} style={st.fbStat}>
+                  <PText style={st.fbStatN} color={Colors.white}>
+                    {n}
+                  </PText>
+                  <PText style={st.fbStatK} color="#D9CCF5">
+                    {sub ? `${k} · ${sub}` : k}
+                  </PText>
+                </View>
+              ))}
+            </View>
+            <FbPart label="잘했어요" color="#2F6B2A" bg="#E3F3DC" items={good} />
+            {weak.length ? <FbPart label="아쉬워요" color="#C2416B" bg="#FBE3EA" items={weak} line /> : null}
+            <FbPart label="이렇게 해 봐요" color={Colors.purple} bg="#ECE6FA" items={tryIt} line />
           </PCard>
           <PText style={st.qaH} color={SUB}>
             질문별 내 답
@@ -473,6 +556,14 @@ export function DailyTalk({
     if (N) msg.better = N.text;
     setUsed(nextUsed);
     setLog((l) => [...l, msg]);
+    // AI 교정 (경험 말하기 · Before/After 와 같은 /ai/feedback · 2026-12-02): 규칙 교정을 먼저 보여 주고,
+    // AI 가 더 자연스러운 문장을 주면 그 말 아래 '더 좋은 말'을 바꿔요 (서버가 없으면 규칙 교정 그대로)
+    // 키워드는 안 보내요 — 대화 중엔 고친 문장만 (키워드 예문 붙이기는 대화 끝 '이렇게 해 봐요'에서)
+    void aiBetter({ kind: "better", text: v, question: q.en, keywords: [], stepId: "dtalk" }).then((r) => {
+      const b = r.better.trim();
+      if (!b || nrm(b).toLowerCase() === nrm(msg.fixed ?? v).toLowerCase() || nrm(b).toLowerCase() === nrm(v).toLowerCase()) return;
+      setLog((l) => l.map((x) => (x === msg ? { ...x, better: b } : x)));
+    });
     setAnsLocal((a) => ({ ...a, [qi]: [...(a[qi] ?? []), v] }));
     setFxAns((a) => ({ ...a, [qi]: [...(a[qi] ?? []), msg.fixed ?? v] }));
     setDraft("");
@@ -517,7 +608,7 @@ export function DailyTalk({
       setAll(true);
       ai(
         `${R} That’s all six questions! Want to keep talking about any of them? Pick one below, or finish the chat.`,
-        "6개를 다 했어요! 더 이야기할 질문을 고르거나 대화를 마쳐요",
+        "6개 모두 답했어요 · 보너스까지 끝! 더 이야기할 질문을 고르거나 대화를 마쳐요",
       );
     }
   };
@@ -535,6 +626,7 @@ export function DailyTalk({
       stepKey(ctx.lv, ctx.unit, "dtalk"),
       Q.map((_, i) => (ans[i] ?? []).join(" ")),
     );
+    dropChat(chatKey);
     setDone(true);
     sfx("correct");
   };
@@ -602,11 +694,8 @@ export function DailyTalk({
                 </PText>
                 <View style={StyleSheet.flatten([st.aiB, !api.soundOff && st.aiBSpk])}>
                   <PText style={st.msgT}>{m.en}</PText>
-                  {m.ko ? (
-                    <PText style={st.msgK} color={SUB}>
-                      {m.ko}
-                    </PText>
-                  ) : null}
+                  {/* 한국어 뜻은 눌러야 보여요 (Lv.3 같은 규칙 · 2026-12-02) */}
+                  <KoReveal key={`ko${m.en}`} text={m.ko} style={st.msgK} />
                   {/* 지금 질문의 키워드는 말풍선 안에 (질문 카드를 따로 두지 않아요) */}
                   {m === lastAi && !done ? (
                     <>
@@ -660,7 +749,7 @@ export function DailyTalk({
           <SkipBtn label="대화 마치기" onPress={finishTalk} />
         ) : (
           <PText style={st.endT} color={SUB}>
-            답한 질문 {answered}/3
+            답한 질문 {answered}/3 · 3개 필수, 더 하면 보너스
           </PText>
         )}
         <ModeTabs<Mode>
@@ -683,7 +772,7 @@ export function DailyTalk({
         {cm === "voice" ? (
           <>
             {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 */}
-            <GrowInput
+            <GrowInput answer
               value={draft}
               editable={false}
               multiline
@@ -712,7 +801,7 @@ export function DailyTalk({
           </>
         ) : (
           <>
-            <GrowInput
+            <GrowInput answer
               value={draft}
               onChangeText={setDraft}
               multiline
@@ -803,7 +892,7 @@ const st = StyleSheet.create({
   kxM: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   kxE: { fontFamily: Font.body600, fontSize: 13.5, lineHeight: 19.5 },
   fb: { paddingBottom: 16, paddingHorizontal: 16, gap: 12, overflow: "hidden" },
-  fbHead: { flexDirection: "row", alignItems: "flex-end", marginHorizontal: -16, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 14, backgroundColor: Colors.purple, borderBottomWidth: 2, borderColor: Colors.ink },
+  fbHead: { flexDirection: "row", alignItems: "flex-end", marginHorizontal: -16, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, backgroundColor: Colors.purple },
   fbHeadT: { flex: 1, gap: 4 },
   fbKick: { fontFamily: Font.display, fontSize: 10, lineHeight: 13, letterSpacing: 0.4 },
   fbT: { fontFamily: Font.display, fontSize: 22, lineHeight: 27, letterSpacing: -0.4 },
@@ -811,9 +900,25 @@ const st = StyleSheet.create({
   fbChip: { borderRadius: 999, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.55)", paddingHorizontal: 9, paddingVertical: 2 },
   fbChipT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   fbImg: { width: 78, height: 66, marginBottom: -14, marginRight: -4 },
-  fbPart: { gap: 4, paddingLeft: 12, borderLeftWidth: 3 },
-  fbK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
-  fbP: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 20 },
+  // 시안 2026-12-02: 머리 숫자 3칸 · 칸마다 색 알약 · 큰 한 줄(16) + 작은 설명(13)
+  fbStats: { flexDirection: "row", gap: 6, marginHorizontal: -16, marginTop: -12, paddingHorizontal: 16, paddingBottom: 14, backgroundColor: Colors.purple, borderBottomWidth: 2, borderColor: Colors.ink },
+  fbStat: { flex: 1, borderRadius: 10, backgroundColor: "rgba(255,255,255,0.12)", paddingVertical: 6, paddingHorizontal: 6, alignItems: "center" },
+  fbStatN: { fontFamily: Font.display, fontSize: 20, lineHeight: 25 },
+  fbStatK: { fontFamily: Font.body800, fontSize: 10.5, lineHeight: 14, textAlign: "center" },
+  fbPart: { gap: 10, paddingTop: 2 },
+  fbLine: { borderTopWidth: 1, borderColor: "#EEE8DA", paddingTop: 14 },
+  fbPill: { alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  fbK: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
+  fbItem: { gap: 3 },
+  fbM: { fontFamily: Font.body800, fontSize: 16, lineHeight: 22.5 },
+  fbS: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19.5 },
+  fbHl: { backgroundColor: Colors.yellow },
+  fbSteps: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 2 },
+  fbStep: { flexDirection: "row", alignItems: "center", gap: 4 },
+  fbNum: { minWidth: 20, borderRadius: 6, paddingHorizontal: 5, alignItems: "center" },
+  fbNumT: { fontFamily: Font.body900, fontSize: 12, lineHeight: 18 },
+  fbEx: { marginTop: 4, borderRadius: 12, backgroundColor: Colors.cream, paddingHorizontal: 12, paddingVertical: 10 },
+  fbExT: { fontFamily: Font.body700, fontSize: 14, lineHeight: 21 },
   qaH: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, marginTop: 6 },
   qa: { padding: 14, gap: 8, boxShadow: "none" },
   // 내 답 칸 (Lv.0–2 와 같은 베이지)

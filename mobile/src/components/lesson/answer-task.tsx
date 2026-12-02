@@ -133,7 +133,7 @@ export function AnswerTask({ task }: { task: Task }) {
       ) : null}
       {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 · 단어 카드는 카드로 */}
       {mode !== 'card' ? (
-        <GrowInput
+        <GrowInput answer
           value={mode === 'voice' ? text : draft}
           onChangeText={setDraft}
           editable={mode === 'write'}

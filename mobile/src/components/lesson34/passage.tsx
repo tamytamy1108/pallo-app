@@ -22,7 +22,8 @@ const SPEEDS: [string, number][] = [
  * withKo = 한국어 켜고 끄기 단추를 보여요 (Lv.3). Lv.4 는 번역이 없어서 단추도 없어요.
  */
 export function Passage({ kicker, title, sub, lines, withKo, soundOff, hl }: { kicker: string; title: string; sub?: string; lines: [string, string?][]; withKo: boolean; soundOff: boolean; hl?: RegExp }) {
-  const [noKo, setNoKo] = useState(false);
+  // 한국어는 처음엔 숨겨요 · [한국어] 를 누르면 보여요 (Lv.3 같은 규칙 · 2026-12-02)
+  const [noKo, setNoKo] = useState(true);
   // 읽기 속도: 느리게 · 보통 · 빠르게 (누를 때마다 바뀌어요 · 다음 줄부터 적용)
   const [speed, setSpeed] = useState(1);
   const speedRef = useRef(1);

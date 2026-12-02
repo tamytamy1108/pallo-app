@@ -24,6 +24,7 @@ import { AnsCards, TopPart } from "../parts";
 import { Ring, useCountdown } from "../ring";
 import { fullPhraseRe, phraseRe, pickOne, shuffle } from "../text";
 import type { PickTask, SayTask } from "../types";
+import { KoReveal } from "../ko-reveal";
 import {
   CardHead,
   FootRow,
@@ -135,6 +136,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
   };
 
   const head = from ?? t;
+  const showLabel = !t.btns && !!t.label && !(t.play && !soundOff);
   return (
     <>
       {/* 답하면 아래에 생긴 카드(정답 문장 · 예문 · 해설)까지 내려가요 — 맞혀도 (2026-12-02) */}
@@ -233,7 +235,8 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
             {t.q.big && t.q.blank ? (
               <PText style={styles.blank}>{t.q.blank}</PText>
             ) : null}
-            {t.q.ko ? <PText style={styles.ko}>{t.q.ko}</PText> : null}
+            {/* 한국어 뜻은 눌러야 보여요 (Lv.3 같은 규칙 · 2026-12-02) */}
+            <KoReveal text={t.q.ko} />
             {t.hint && hintOn ? (
               <View style={styles.hint} onLayout={onAboveLayout}>
                 <PText style={styles.hintT}>
@@ -259,13 +262,19 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
             />
           </View>
         ) : null}
+        {/* 할 일 한 줄 (뜻을 골라요 · 지문 내용에 맞는 답을 골라요 …) — 듣고 고르기는 위 듣기 줄에 있어요 (2026-12-02) */}
+        {showLabel ? (
+          <PText style={StyleSheet.flatten([styles.label, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])} color={SUB}>
+            {t.label}
+          </PText>
+        ) : null}
         {t.btns ? null : (
           <View
             ref={optsRef}
             onLayout={measureOpts}
             style={StyleSheet.flatten([
               t.ox ? styles.ox : styles.opts,
-              thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null,
+              showLabel ? styles.optsAfterLabel : thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null,
               measuring && styles.measuring,
             ])}
           >
@@ -416,12 +425,8 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     letterSpacing: -0.3,
   },
-  ko: {
-    fontFamily: Font.body900,
-    fontSize: 20,
-    lineHeight: 28,
-    letterSpacing: -0.3,
-  },
+  label: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 20, marginTop: ASK_EXTRA },
+  optsAfterLabel: { marginTop: 8 },
   // Lv.1·2 pick-task listenRow · sent 와 같아요
   play: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   playQ: { flex: 1, fontFamily: Font.display, fontSize: 22, lineHeight: 30 },

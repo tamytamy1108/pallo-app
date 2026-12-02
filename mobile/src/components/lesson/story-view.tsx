@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 
-import { GrowInput } from '@/components/ui/grow-input';
+import { GrowInput, useFocusRing } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { editsOfParts, editsOnly, FeedbackChip, FIX_GREEN, FIX_GREEN_BG, normQ } from '@/components/lesson/fix-text';
 import { diffWords } from '@/lib/talk';
@@ -76,6 +76,8 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
   const listY = useRef(0);
   // 쓰기 칸은 아래(발판) 하나 — 지금 고른 질문(kq)의 키워드를 써요 (Lv.1·2 쓰기와 같은 자리 · 같은 칸)
   const input = useRef<TextInputInstance | null>(null);
+  // 키워드 칸 포커스: 모든 레슨 답 칸 같은 노랑 · 주황 테두리 (브라우저 기본 테두리 대신)
+  const kwRing = useFocusRing({ onBlur: () => runCheck(kq, sv.a[kq] ?? '') }, true, true);
   const timers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
 
   const exOf = (i: number) => St.ex?.[sv.pick ?? 0]?.[i] ?? [];
@@ -225,7 +227,8 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
             const nx = firstEmpty();
             if (nx != null && nx !== kq) go(nx);
           }}
-          onBlur={() => runCheck(kq, sv.a[kq] ?? '')}
+          onFocus={kwRing.onFocus}
+          onBlur={kwRing.onBlur}
           // 칸 위 질문 줄 없이, 몇 번 답인지는 안내 문구로 (지금 질문 카드는 보라 테두리로 보여요)
           placeholder={kmode === 'voice' ? (mic.listening ? '듣고 있어요…' : `Q${kq + 1} · 마이크를 누르고 키워드를 말해요`) : `Q${kq + 1} 키워드 (영어)`}
           placeholderTextColor="#A39C8E"
@@ -233,7 +236,7 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
           autoCorrect={false}
           returnKeyType="next"
           blurOnSubmit={false}
-          style={StyleSheet.flatten([styles.in, checks[kq]?.kind === 'bad' && styles.inBad])}
+          style={StyleSheet.flatten([styles.in, kwRing.ringStyle, checks[kq]?.kind === 'bad' && styles.inBad])}
           accessibilityLabel={`Q${kq + 1} 키워드`}
         />
       </View>
@@ -363,7 +366,7 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
               {!sound.soundOff && <SpeakerButton onPress={() => say(sv.para)} label="내 문단 듣기" tone="sky" size={44} />}
             </View>
             {editPara ? (
-              <GrowInput
+              <GrowInput answer
                 value={sv.para}
                 onChangeText={(v) => setSv((s) => ({ ...s, para: v }))}
                 onBlur={() => setEditPara(false)}

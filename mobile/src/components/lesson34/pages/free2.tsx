@@ -23,7 +23,7 @@ import { useLearnPrefs } from "@/state/learn-prefs";
 import { stepKey } from "@/state/progress";
 
 import type { StepCtx } from "../finish";
-import { setTalk } from "../store";
+import { answers, dropFree2, setFree2, setTalk } from "../store";
 import { aiFix, naturalOf, notEnglish, nrm, words } from "../text";
 import { FootRow, GoBtn, MicKey, MissionCard, ModeTabs, SUB, sayEn } from "../ui";
 import { Intro, PFoot, Stats } from "./common";
@@ -119,16 +119,27 @@ export function FreeTalk1({
 }) {
   const [C] = useState(() => free2Of(D));
   const { noSpeak } = useLearnPrefs();
-  const [log, setLog] = useState<Msg[]>(() => [
-    // Lv.4 는 한국어 해석 없이 (AI 말도 영어만)
-    { en: C.lines[0][0] },
-  ]);
-  const [i, setI] = useState(0);
-  const [fuDone, setFuDone] = useState<Record<number, 1>>({});
-  const [mtry, setMtry] = useState(0);
+  // 끝내지 않은 대화는 이어서 (보낼 때마다 저장 · AI 대화 DAILY TOPIC 과 같아요 · 2026-12-02)
+  const snapKey = stepKey(ctx.lv, ctx.unit, "free2");
+  const [snap] = useState(() => answers().free2?.[snapKey]);
+  const [log, setLog] = useState<Msg[]>(() =>
+    snap
+      ? [...(snap.log as Msg[]), { en: `Welcome back! ${[...snap.log].reverse().find((m) => !m.me)?.en ?? ""}`.trim() }]
+      : [
+          // Lv.4 는 한국어 해석 없이 (AI 말도 영어만)
+          { en: C.lines[0][0] },
+        ],
+  );
+  const [i, setI] = useState(snap?.i ?? 0);
+  const [fuDone, setFuDone] = useState<Record<number, 1>>(snap?.fuDone ?? {});
+  const [mtry, setMtry] = useState(snap?.mtry ?? 0);
   // 질문마다 영어가 아닌 답은 한 번만 다시 묻고, 또 그러면 다음으로 넘어가요 (끝없이 같은 질문 반복 방지 · 2026-12-02)
-  const [badDone, setBadDone] = useState<Record<number, 1>>({});
+  const [badDone, setBadDone] = useState<Record<number, 1>>(snap?.badDone ?? {});
   const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (done || !log.some((m) => m.me)) return;
+    setFree2(snapKey, { log: log.filter((m) => !m.en.startsWith("Welcome back!")), i, fuDone, mtry, badDone });
+  }, [snapKey, done, log, i, fuDone, mtry, badDone]);
   const [cm, setCm] = useState<Mode>(() => (startMode(noSpeak) === "write" ? "write" : "say"));
   const [draft, setDraft] = useState("");
   const [hint, setHint] = useState(false);
@@ -157,7 +168,7 @@ export function FreeTalk1({
       setTurnEnd(t0 + C.turnSec * 1000);
       setNow(Date.now());
     }, 0);
-    const tm = setTimeout(() => sayEn(C.lines[0][0], api.soundOff, 0.95, undefined, C.who), 280);
+    const tm = setTimeout(() => sayEn(snap ? log[log.length - 1].en : C.lines[0][0], api.soundOff, 0.95, undefined, C.who), 280);
     return () => {
       clearInterval(tick);
       clearTimeout(first);
@@ -272,6 +283,7 @@ export function FreeTalk1({
     if (nx) push(nx[0]);
     if (endNow) {
       setDone(true);
+      dropFree2(snapKey);
       sfx("correct");
       setTalk(
         stepKey(ctx.lv, ctx.unit, "free2"),
@@ -440,7 +452,7 @@ export function FreeTalk1({
             {cm === "say" ? (
               <>
                 {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 */}
-                <GrowInput
+                <GrowInput answer
                   value={draft}
                   editable={false}
                   multiline
@@ -460,7 +472,7 @@ export function FreeTalk1({
               </>
             ) : (
               <>
-                <GrowInput
+                <GrowInput answer
                   value={draft}
                   onChangeText={setDraft}
                   multiline

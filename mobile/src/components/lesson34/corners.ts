@@ -31,7 +31,7 @@ const kwl = (D: Lv3Unit): Corner => ({
     D.keywords.map(([w, m, ex, exKo], i, K) => ({
       type: 'pick',
       kick: `KEYWORDS 익히기 · ${i + 1}/${K.length}`,
-      label: '예문을 듣고 뜻을 골라요',
+      label: '예문을 보고 뜻을 골라요',
       // Lv.3 예문엔 한국어 뜻을 안 보여요 (저장할 땐 뜻도 함께)
       q: { en: ex, big: w, ex: [ex, ''] },
       opts: [m, K[(i + 3) % K.length][1], K[(i + 7) % K.length][1]],
@@ -76,13 +76,13 @@ const warm = (D: Lv3Unit): Corner => ({
       sayAns: ex,
       noCards: true,
     }));
-    const items = shuffled(P.flatMap(([w, m, ...exs]) => exs.map((ex) => ({ w, m, ex }))));
+    // 빈칸은 낱말마다 예문 하나씩 (같은 4낱말 8문제는 지루하고 지워 가며 맞히기 쉬워요 · 2026-12-02) — 예문 · 보기 순서는 매번 섞어요
+    const items = shuffled(P.map(([w, m, ...exs]) => ({ w, m, ex: exs[Math.floor(Math.random() * exs.length)] })));
     const blanks: Task34[] = items.map(({ w, m, ex }, i) => ({
       type: 'pick',
       kick: `지난주 단어 · 빈칸 ${i + 1}/${items.length}`,
       label: '빈칸에 알맞은 단어는?',
       q: { en: ex, blank: blankOf(ex, w) },
-      keep: true,
       opts: W,
       ans: W.indexOf(w),
       sayAns: ex,
@@ -133,7 +133,7 @@ const exprsToTry = (expr: [string, string][], ...about: string[]) => {
 const ttalk = (D: Lv3Unit): Corner => {
   const T = D.topic;
   const lineOf = (x: string) => T.lines.find(([e]) => phraseRe(x).test(e))?.[0] ?? '';
-  const followModel = 'Yes! I once forgot a new coworker’s name right after lunch. It was on the tip of my tongue, so I played it cool for a week.';
+  const followModel = T.followModel;
   return {
     kick: `TOPIC · ${T.title}`,
     build: () => [
@@ -145,7 +145,7 @@ const ttalk = (D: Lv3Unit): Corner => {
         need: 0,
         model: followModel,
         prompt: '내 경험으로 말해요',
-        use: exprsToTry(T.expr, T.follow[0], followModel),
+        use: exprsToTry(T.expr, T.follow[0], followModel ?? ''),
       },
       ...T.check.map(([en, ko, model, wrong = []], i): Task34 => ({
         type: 'pick',
@@ -178,7 +178,7 @@ const journal = (D: Lv3Unit, env: CornerEnv): Corner => {
         date: today(),
         done: (text) => {
           setAns(env.key, [text]);
-          saveExpression({ en: text, ko: `JOURNAL · ${today()}`, source: `${env.source} · JOURNAL` });
+          saveExpression({ en: text, ko: `JOURNAL 빈칸 연습 · ${today()}`, source: `${env.source} · JOURNAL` });
         },
       },
     ],
@@ -375,7 +375,8 @@ const debTasks = (D: Lv4Unit, env: CornerEnv, my: 'A' | 'B'): Task34[] => {
         ['KEY 표현', (v) => keyRe.some((re) => re.test(v))],
       ],
       marks: keyRe,
-      model: `To sum up, ${my === 'A' ? 'regulated sales protect sellers better than a ban, which only drives sales underground.' : 'financial pressure can jeopardize real consent, so organ sales should stay illegal.'}`,
+      // 회차마다 데이터에서 (예전엔 장기 판매 문장이 모든 회차에 박혀 있었어요)
+      model: deb.closing?.[my],
     },
     { type: 'score', kick: 'DEBATE · 결과', keys: K.map((k) => k[0]) },
   ];

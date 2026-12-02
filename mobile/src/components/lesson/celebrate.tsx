@@ -191,7 +191,7 @@ type CelebrateProps = {
   onNext?: () => void;
   /** 다음 단계가 없을 때(과 · 회차 끝) [다음 과 보기] — 집 버튼과 함께 나와요 */
   onNextUnit?: () => void;
-  /** 제목 아래 한 줄 (예: '다음은 본학습 · 지난주 단어로 말하기') */
+  /** 제목 아래 한 줄 (예: '다음은 본학습 · 지난주 단어') */
   sub?: string;
   /** [이어서 하기] 대신 쓸 글자 (장면 연습 완료: '기내 주문하러 가볼까요?') */
   nextLabel?: string;
@@ -230,6 +230,8 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
   // 구역 · 과 · 레벨 완료 제목: '예습 완료!' · '2과 완료!' 대신 매번 다른 응원 (사용자 결정 2026-12-01) — 화면이 뜰 때 한 번 골라요
+  // 큰 제목 높이 (장면 위 여백 · 두 줄이면 더 내려요)
+  const [titleH, setTitleH] = useState(0);
   const stageTitle = useMemo(() => {
     const lang: TitleLang = isJaLevel(result.lv ?? 0) ? 'ja' : 'en';
     const stage: TitleStage = tier === 'level' ? 'level' : tier === 'session' ? 'done' : result.zone === 'main' ? 'mid' : result.zone === 'post' ? 'done' : 'start';
@@ -262,7 +264,7 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
     <LayerModal visible={visible} animationType="fade" onRequestClose={onHome} statusBarTranslucent>
       <View style={StyleSheet.flatten([styles.root, { backgroundColor: full ? look.bg : Colors.cream, paddingTop: 16 + insets.top, paddingBottom: 22 + insets.bottom }])}>
         {/* 회차 완료 장면: 화면 전체 뒤에. 위(바 · 제목 · 한 줄)와 아래(보상 · 버튼)는 비워 두고 그 사이에 주인공을 놓아요 */}
-        {look.scene ? <SessionScene kind={look.scene} prog={course.prog} zoom={zoomIn} top={insets.top + (where ? 60 : 16) + 92} bottom={insets.bottom + 22 + 59 + 12 + 72} /> : null}
+        {look.scene ? <SessionScene kind={look.scene} prog={course.prog} zoom={zoomIn} top={insets.top + (where ? 60 : 16) + (titleH ? 18 + titleH + 16 : 92)} bottom={insets.bottom + 22 + 59 + 12 + 72} /> : null}
         {/* 장면 아래쪽에 옅은 안개: 보상 숫자 · 버튼 뒤의 마을 · 구름이 흐려져 글자가 또렷해요 (판 대신 · 사용자 요청 2026-12-01) */}
         {look.scene ? <BottomVeil dark={look.dark} height={insets.bottom + 22 + 59 + 12 + 72 + 70} /> : null}
         {/* 회차 완료 위 진도 바는 반투명 (장면이 주인공이에요) */}
@@ -280,7 +282,10 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
           <StageView tier={tier} look={look} full={full} topInset={16 + insets.top}>
             {/* 제목: 가입 무대 'HELLO, 서현!' 처럼 분홍 포스터 한마디 + 큰 굵은 제목 (사용자 결정 2026-12-01 · 아래 설명 줄 없이) */}
             <Rise delay={D.words} style={styles.words}>
-              <StageTitle kicker={kickerOf(tier, result.zone)} title={stageTitle} color={look.text} outline={!!look.scene && !look.dark} />
+              {/* 제목 높이를 재서 장면 위 여백으로 (두 줄 제목이 깃발 줄 · 장면에 가리던 문제 · 2026-12-02) */}
+              <View onLayout={(e) => setTitleH(Math.round(e.nativeEvent.layout.height))}>
+                <StageTitle kicker={kickerOf(tier, result.zone)} title={stageTitle} color={look.text} outline={!!look.scene && !look.dark} />
+              </View>
             </Rise>
             <Rise delay={D.rewards} style={styles.rewards}>
               <Rewards result={result} look={look} quick={quick} course={courseLine} />

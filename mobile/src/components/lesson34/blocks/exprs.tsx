@@ -14,11 +14,13 @@ import { sfx } from '@/lib/feedback';
 
 import { Body, Foot, useRunner } from '../frame';
 import { BetterBox, TopPart, UpgradeCard } from '../parts';
-import { aiFix, phraseRe, upgradeOf, words } from '../text';
+import { aiBetter } from '@/api/ai';
+import { aiFix, junkWith, phraseRe, upgradeOf, words } from '../text';
 import type { ExprsTask } from '../types';
 import { CardHead, EndMsg, EndNote, FootRow, GoBtn, Msg, Spk, SUB } from '../ui';
 import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
 import { Appear } from '@/components/ui/appear';
+import { useFocusRing } from '@/components/ui/grow-input';
 
 import { WrongText } from '@/components/lesson/fix-text';
 
@@ -35,6 +37,8 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
   const [cur, setCur] = useState(0);
   const [modePick, setMode] = useState<'voice' | 'write'>(() => startMode(rt.noSpeak));
   const input = useRef<TextInputInstance | null>(null);
+  // 포커스: 모든 레슨 답 칸 같은 노랑 · 주황 테두리 (브라우저 기본 테두리 대신 · 2026-12-02)
+  const ring = useFocusRing({ onFocus: () => showCard(cur) }, true, true);
   // 지금 쓰는 카드가 아래 쓰기 칸 · 키보드에 가리지 않게: 카드 자리(본문 안 y)를 재 두고 그 카드가 위쪽에 오게 올려요 (My Story 와 같아요)
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const gridY = useRef(0);
@@ -47,17 +51,29 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
   };
   // 다 쓰면 검수 화면: 칸마다 교정 · 더 좋은 문장 · 지문 예문
   const [review, setReview] = useState(false);
-  const ok = (i: number) => phraseRe(t.items[i][0]).test(v[i] ?? '') && words(v[i] ?? '') >= 4;
+  // AI 교정 (경험 말하기 · Before/After · 팔로로 대화와 같은 /ai/feedback · 2026-12-02): 칸 번호 → AI 가 고친 문장
+  const [aiB, setAiB] = useState<Record<number, string>>({});
+  // 켜지는 카드: 표현이 들어가고 · 4단어 이상 · 엉터리(dodge asdf qwer)가 아닌 영어 문장 (2026-12-02)
+  const good = (i: number, x: string) => phraseRe(t.items[i][0]).test(x) && words(x) >= 4 && !junkWith(x, t.items[i][0]);
+  const ok = (i: number) => good(i, v[i] ?? '');
+  // 지금 칸이 왜 아직 안 켜졌는지 (아래 칸 바로 위 한 줄)
+  const whyNot = (i: number) => {
+    const x = (v[i] ?? '').trim();
+    if (!x || good(i, x)) return '';
+    if (!phraseRe(t.items[i][0]).test(x)) return `‘${t.items[i][0]}’를 넣어요`;
+    if (words(x) < 4) return `${4 - words(x)}단어 더 · 4단어 이상`;
+    return '알아볼 수 있는 영어 문장으로 써요';
+  };
   const n = t.items.filter((_, i) => ok(i)).length;
   const type = (i: number, text: string) => {
     const was = ok(i);
     const next = { ...v, [i]: text };
     setV(next);
-    if (!was && phraseRe(t.items[i][0]).test(text) && words(text) >= 4) sfx('pick');
+    if (!was && good(i, text)) sfx('pick');
   };
   const firstEmpty = (from: Record<number, string>, after: number) => {
     const order = t.items.map((_, i) => (after + 1 + i) % t.items.length);
-    return order.find((i) => !phraseRe(t.items[i][0]).test(from[i] ?? '') || words(from[i] ?? '') < 4);
+    return order.find((i) => !good(i, from[i] ?? ''));
   };
   const mic = useDictation((said) => {
     const x = said.trim();
@@ -91,10 +107,20 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
     rt.log({ k: t.kick, v: Object.values(v).join(' '), ok: true });
     sfx('correct');
     setReview(true);
+    t.items.forEach(([w, m, ex], i) => {
+      const mine = (v[i] ?? '').trim();
+      if (!mine || junkWith(mine, w)) return;
+      void aiBetter({ kind: 'better', text: mine, question: `Make a sentence with “${w}”.`, keywords: [[w, m, ex]], stepId: 'exprs' }).then((r) => {
+        const b = r.better.trim();
+        if (b && b.toLowerCase().replace(/[.!?]$/, '') !== mine.toLowerCase().replace(/[.!?]$/, '')) setAiB((a) => ({ ...a, [i]: b }));
+      });
+    });
   };
   if (review) {
-    const rows = t.items.map(([w, m, ex], i) => ({ w, m, ex, mine: (v[i] ?? '').trim() })).filter((r) => r.mine);
-    const fixN = rows.filter((r) => aiFix(r.mine, []).changed).length;
+    const rows = t.items.map(([w, m, ex], i) => ({ i, w, m, ex, mine: (v[i] ?? '').trim() })).filter((r) => r.mine);
+    // 고칠 문장: AI 가 고쳤거나(없으면 규칙 교정) 엉터리 문장
+    const fixOf = (r: (typeof rows)[number]) => (junkWith(r.mine, r.w) ? null : aiB[r.i] ?? (aiFix(r.mine, []).changed ? aiFix(r.mine, []).text : null));
+    const fixN = rows.filter((r) => fixOf(r) || junkWith(r.mine, r.w)).length;
     return (
       <>
         <Body>
@@ -102,7 +128,9 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
           <Msg text={fixN === 0 ? 'AI가 내 예문을 검수했어요' : 'AI가 내 예문을 검수했어요 · 고친 문장을 소리 내어 읽어 봐요'} />
           {rows.map((r, k) => {
             const F = aiFix(r.mine, []);
-            const up = upgradeOf(F.text);
+            const fx = fixOf(r);
+            const junk = junkWith(r.mine, r.w);
+            const up = junk ? null : upgradeOf(fx ?? F.text);
             const used = phraseRe(r.w).test(r.mine);
             return (
               <Appear key={r.w} kind="tkRise" delay={k * 90}>
@@ -117,11 +145,17 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
                   <View style={styles.mineBox}>
                     <CardHead mine />
                     {/* 틀린 낱말 분홍 밑줄 (아래 바른 문장 초록과 짝) */}
-                    <WrongText text={r.mine} fixed={aiFix(r.mine, []).changed ? aiFix(r.mine, []).text : undefined} light style={styles.mine} />
+                    <WrongText text={r.mine} fixed={fx ?? undefined} light style={styles.mine} />
                   </View>
                   {!used ? <Note k="표현 넣기" color="#C2416B" bg="#FBE1E8" text={`‘${r.w}’가 들어가야 해요`} /> : null}
                   {/* AI가 고친 문장: 모든 레벨 같은 보라 칸 */}
-                  {F.changed ? <BetterBox r={{ kind: 'better', better: F.text, why: F.why }} soundOff={rt.soundOff} from={r.mine} /> : used ? <Note k="좋아요" color="#2F6B2A" bg="#EAF6E7" text="고칠 곳이 없어요" /> : null}
+                  {junk ? (
+                    <Note k="다시 써 봐요" color="#C2416B" bg="#FBE1E8" text="알아볼 수 없는 말이 섞여 있어요 · 영어 문장으로 다시 써 봐요" />
+                  ) : fx ? (
+                    <BetterBox r={{ kind: 'better', better: fx, why: aiB[r.i] ? [] : F.why }} soundOff={rt.soundOff} from={r.mine} />
+                  ) : used ? (
+                    <Note k="좋아요" color="#2F6B2A" bg="#EAF6E7" text="고칠 곳이 없어요" />
+                  ) : null}
                   {up ? <UpgradeCard from={up.from} to={up.to} ko={up.ko} soundOff={rt.soundOff} source={rt.source} /> : null}
                   {r.ex ? <Note k="지문에서는" color={SUB} bg={Colors.cream} text={r.ex} soundOff={rt.soundOff} /> : null}
                 </View>
@@ -202,25 +236,31 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
           value={mode === 'voice' && mic.listening ? mic.text : (v[cur] ?? '')}
           editable={mode === 'write'}
           onChangeText={(x) => type(cur, x)}
-          onFocus={() => showCard(cur)}
+          onFocus={ring.onFocus}
+          onBlur={ring.onBlur}
           onSubmitEditing={() => {
             const nx = firstEmpty(v, cur);
             if (nx != null && nx !== cur) setCur(nx);
           }}
-          placeholder={mode === 'voice' ? (mic.listening ? '듣고 있어요…' : `${w0} · 마이크를 누르고 말해요`) : `${w0} 를 넣어 한 문장`}
+          placeholder={mode === 'voice' ? (mic.listening ? '듣고 있어요…' : `${w0} · 마이크를 누르고 말해요`) : `${w0} 를 넣어 4단어 이상`}
           placeholderTextColor="#A39C8E"
           returnKeyType="next"
           blurOnSubmit={false}
-          style={styles.input}
+          style={StyleSheet.flatten([styles.input, ring.ringStyle])}
           accessibilityLabel={`${w0} 예문`}
         />
-        {mode === 'voice' && n < t.need ? (
-          <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available} onPress={() => mic.toggle([w0])} />
-        ) : (
+        {whyNot(cur) ? (
+          <PText style={styles.why} color="#C2416B">
+            {whyNot(cur)}
+          </PText>
+        ) : null}
+        {/* 말하기: 빈 카드가 남아 있으면 마이크는 늘 (3개를 채운 뒤에도 나머지 카드를 말할 수 있게 · 2026-12-02) — 3개가 넘으면 완성 버튼도 함께 */}
+        {mode === 'voice' && n < t.items.length ? <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available} onPress={() => mic.toggle([w0])} /> : null}
+        {mode === 'write' || n >= t.need ? (
           <FootRow>
             <GoBtn label={n >= t.need ? `예문 ${n}개 완성` : `예문 ${n}/${t.need}`} disabled={n < t.need} onPress={done} />
           </FootRow>
-        )}
+        ) : null}
       </Foot>
     </KeyboardAvoidingView>
   );
@@ -251,6 +291,7 @@ const styles = StyleSheet.create({
   ans: { minHeight: 44, justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1' },
   ansNow: { borderColor: Colors.purple, borderStyle: 'dashed' },
   ansText: { fontFamily: Font.body700, fontSize: 15, lineHeight: 21 },
+  why: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
   problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   n: { fontFamily: Font.display, fontSize: 15, lineHeight: 21, color: Colors.ink },

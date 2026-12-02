@@ -56,9 +56,12 @@ export function StudyShell({ ctx, title, children }: { ctx: StepCtx; title: stri
           <CloseIcon />
         </Pressable>
         <ProgressBar value={prog.done / n} />
-        <PText style={styles.count}>
-          {Math.min(prog.done + 1, n)}/{n}
-        </PText>
+        {/* 단계 화면은 '끝낸 수 / 전체' (별표 2개면 2/3 · 예전엔 +1 해서 3/3 으로 보였어요 · 2026-12-02) — 한 장짜리 화면은 숫자 없이 */}
+        {prog.total > 1 ? (
+          <PText style={styles.count}>
+            {Math.min(prog.done, n)}/{n}
+          </PText>
+        ) : null}
         <Pressable
           onPress={toggleSound}
           accessibilityRole="switch"

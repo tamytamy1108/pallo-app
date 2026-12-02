@@ -1,32 +1,26 @@
 import { Image } from 'expo-image';
 import { StarIcon } from '@/components/lesson/icons';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { useEndOnKeyboard } from '@/components/ui/end-on-keyboard';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { WordCard } from '@/components/lesson/word-card';
 import { Appear } from '@/components/ui/appear';
 import { ANSWER_FIELD, ASK_EXTRA } from '@/components/lesson/lesson-ui';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { PText } from '@/components/ui/text';
-import { showToast, showWarnToast } from '@/components/ui/toast';
-import { speechProblemAction } from '@/components/lesson/speech-problem';
+import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { useStill } from '@/lib/motion';
-import { SPEECH_PROBLEM_TEXT, useSpeech } from '@/lib/speech';
-import { matchSpeech, shuffled, wordKey } from '@/lib/words';
-import { readLines, stopSpeaking } from '@/lib/tts';
+import { stopSpeaking } from '@/lib/tts';
 
 import { Body, Foot, useRunner } from '../frame';
 import { ModelCard, TopPart } from '../parts';
 import { Passage } from '../passage';
 import { words as countWords, wordRe } from '../text';
-import type { BlindTask, ChooseTask, DuoTask, ExplainTask, ReadTask, ScoreTask } from '../types';
-import { CardHead, Check, FootRow, GoBtn, IMG, MicKey, Msg, PINK_INK, Rich, SkipBtn, Spk, SUB, sayEn } from '../ui';
+import type { ChooseTask, ExplainTask, ScoreTask } from '../types';
+import { FootRow, GoBtn, IMG, Msg, Rich, Spk, SUB, sayEn } from '../ui';
 
 /** '1차 주장 → 반박 20 · 15 · 10초 → …' 를 단계로 나눠요 (단계 이름 · 끝의 'N초' 시간) · 화살표가 없으면 null */
 function howSteps(title: string): { name: string; time?: string }[] | null {
@@ -300,291 +294,6 @@ function ScoreTile({ label, v, delay, three }: { label: string; v: number; delay
         {[0, 1, 2, 3, 4].map((k) => (k < v ? <Appear key={k} kind="popIn" delay={delay + 200 + k * 90} style={StyleSheet.flatten([styles.pip, styles.pipOn])}>{null}</Appear> : <View key={k} style={styles.pip} />))}
       </View>
     </Appear>
-  );
-}
-
-/** 글 가리고 듣기 (프로토타입 TKV.blind · 2번까지). 말하기가 어려워요 · 소리 끄기면 글을 보며 읽어요 */
-export function BlindBlock({ task: t }: { task: BlindTask }) {
-  const rt = useRunner();
-  const max = t.max ?? 2;
-  const [plays, setPlays] = useState(0);
-  const [now, setNow] = useState<number | null>(null);
-  // 듣는 중이면 멈추는 함수
-  const cancel = useRef<(() => void) | null>(null);
-  const open = rt.noSpeak || rt.soundOff;
-  const playing = now != null;
-  useEffect(() => () => cancel.current?.(), []);
-  // 소리 끄기 · 말하기가 어려워요로 글이 열리면 듣던 것도 멈춰요
-  useEffect(() => {
-    if (open) cancel.current?.();
-  }, [open]);
-  const play = () => {
-    setPlays((p) => p + 1);
-    cancel.current = readLines(
-      t.lines.map(([en]) => en),
-      {
-        rate: 0.95,
-        onLine: setNow,
-        onFinish: () => {
-          cancel.current = null;
-          setNow(null);
-        },
-      },
-    );
-  };
-  const can = plays >= 1 || open;
-  return (
-    <>
-      <Body>
-        <TopPart head={t.head} soundOff={rt.soundOff} />
-        <View style={styles.card}>
-          <CardHead label={open ? '글 보며 읽어요' : `글을 가린 채 들어요 · ${plays}/${max}번`}>
-            {playing ? (
-              <PText style={styles.onair} color={PINK_INK}>
-                재생 중
-              </PText>
-            ) : null}
-          </CardHead>
-          <PText style={StyleSheet.flatten([styles.blind, !open && styles.blur])}>
-            {t.lines.map(([en], i) => (
-              <PText key={i} onPress={open ? () => sayEn(en, rt.soundOff, 0.92) : undefined} style={StyleSheet.flatten([styles.blind, !open && styles.blur, now === i && styles.now])}>
-                {en}{' '}
-              </PText>
-            ))}
-          </PText>
-        </View>
-        {open ? null : <Msg text="어떤 일이 있었는지 · 생각이 어떻게 바뀌었는지 들어요 · 다 듣고 30초 요약" />}
-      </Body>
-      <Foot>
-        <FootRow>
-          {!open ? <SkipBtn label={playing ? '듣는 중' : plays ? '한 번 더 듣기' : '듣기 시작'} onPress={() => plays < max && !playing && play()} /> : null}
-          <GoBtn
-            label={can ? (t.go ?? '30초 요약하기') : '한 번 들으면 다음'}
-            disabled={!can || playing}
-            onPress={() => {
-              cancel.current?.();
-              rt.next();
-            }}
-          />
-        </FootRow>
-      </Foot>
-    </>
-  );
-}
-
-/** AI 짝과 주고받기 (프로토타입 TKV.duo · 대본이 정해진 대화 — 실제 앱은 AI 응답) */
-export function DuoBlock({ task: t }: { task: DuoTask }) {
-  const rt = useRunner();
-  const [log, setLog] = useState<{ me?: boolean; en: string; ko?: string }[]>(() => [{ en: t.lines[0][0], ko: t.lines[0][1] }]);
-  const [i, setI] = useState(0);
-  const [fin, setFin] = useState(false);
-  const [draft, setDraft] = useState('');
-  useEffect(() => {
-    const tm = setTimeout(() => sayEn(t.lines[0][0], rt.soundOff, 0.95), 300);
-    return () => clearTimeout(tm);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const send = () => {
-    const v = draft.trim();
-    if (!v) {
-      showWarnToast('영어로 한마디 해 주세요');
-      return;
-    }
-    const nx = t.lines[i + 1];
-    const add: typeof log = [{ me: true, en: v }];
-    let end = !nx;
-    if (nx) {
-      add.push({ en: nx[0], ko: nx[1] });
-      setTimeout(() => sayEn(nx[0], rt.soundOff, 0.95), 250);
-      if (nx[2]) end = true;
-    }
-    setLog((l) => [...l, ...add]);
-    setDraft('');
-    setI(i + 1);
-    sfx(end ? 'correct' : 'tap');
-    if (end) setFin(true);
-  };
-  const duoScroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  useEndOnKeyboard(duoScroll);
-  const mine = log.filter((m) => m.me).map((m) => m.en);
-  // 키보드가 올라오면 아래 조작 묶음(쓰기 칸 · 보내기)과 화면 전체가 같이 올라가요
-  return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Body toEnd={log.length} scrollRef={duoScroll}>
-        <TopPart head={t.head} soundOff={rt.soundOff} />
-        <View style={styles.chat}>
-          {log.map((m, k) =>
-            m.me ? (
-              <View key={k} style={styles.meRow}>
-                <View style={styles.meB}>
-                  <PText style={styles.msgT}>{m.en}</PText>
-                </View>
-              </View>
-            ) : (
-              <View key={k} style={styles.aiRow}>
-                <View style={StyleSheet.flatten([styles.av, { backgroundColor: t.c }])}>
-                  <PText style={styles.avT} color={Colors.white}>
-                    {t.who[0]}
-                  </PText>
-                </View>
-                <View style={styles.flex}>
-                  <PText style={styles.who} color={SUB}>
-                    {t.who}
-                  </PText>
-                  <View style={styles.aiB}>
-                    <PText style={styles.msgT}>{m.en}</PText>
-                    {m.ko ? (
-                      <PText style={styles.exKo} color={SUB}>
-                        {m.ko}
-                      </PText>
-                    ) : null}
-                  </View>
-                </View>
-              </View>
-            ),
-          )}
-        </View>
-        {fin && t.result ? (
-          <View style={styles.team}>
-            <PText style={styles.teamK} color={SUB}>
-              {t.result.title}
-            </PText>
-            {t.result.items(mine).map((x, k) => (
-              <View key={k} style={styles.teamRow}>
-                <View style={styles.teamI}>
-                  <Check size={12} />
-                </View>
-                <PText style={styles.teamT}>{x}</PText>
-              </View>
-            ))}
-          </View>
-        ) : null}
-      </Body>
-      <Foot>
-        {fin ? (
-          <FootRow>
-            <GoBtn label={rt.goLabel} onPress={rt.next} />
-          </FootRow>
-        ) : (
-          <>
-            {/* 쓰기 칸은 아래 조작 묶음 안, 보내기 바로 위 (채팅처럼) — 보낸 말은 위 대화에 말풍선으로 남아요 */}
-            <GrowInput value={draft} onChangeText={setDraft} multiline placeholder={t.ph || '영어로 답해 보세요'} placeholderTextColor="#B9B2A3" style={styles.ta} accessibilityLabel="영어로 답하기" />
-            <FootRow>
-              <GoBtn label="보내기" onPress={send} />
-            </FootRow>
-          </>
-        )}
-      </Foot>
-    </KeyboardAvoidingView>
-  );
-}
-
-/**
- * 다듬은 글 다시 읽기 (프로토타입 journal ② · TKV.shadow): 섞인 단어 카드를 말하거나 눌러서 순서대로 이어요.
- * 답 문장은 다 잇기 전에는 읽어 주지 않아요.
- */
-export function ReadBlock({ task: t }: { task: ReadTask }) {
-  const rt = useRunner();
-  const ws = t.en.split(/\s+/).filter(Boolean);
-  const N = ws.length;
-  const [mix] = useState(() => shuffled(N));
-  const [used, setUsed] = useState<number[]>([]);
-  const [shake, setShake] = useState<{ i: number; n: number } | null>(null);
-  const [miss, setMiss] = useState(0);
-  const usedRef = useRef<number[]>([]);
-  const done = used.length >= N;
-  const link = (next: number[]) => {
-    usedRef.current = next;
-    setUsed(next);
-  };
-  const cardFor = (k: number, taken: number[]) => mix.find((i) => !taken.includes(i) && wordKey(ws[i]) === wordKey(ws[k]));
-  const speech = useSpeech({
-    onProblem: (p) => showToast(SPEECH_PROBLEM_TEXT[p], speechProblemAction(p)),
-    onText: (text) => {
-      const r = matchSpeech(text, ws);
-      const now = usedRef.current;
-      if (r.count <= now.length) return;
-      const picks = [...now];
-      for (let k = now.length; k < r.count; k++) {
-        const c = cardFor(k, picks);
-        if (c != null) picks.push(c);
-      }
-      link(picks);
-    },
-  });
-  useEffect(() => {
-    if (!done) return;
-    speech.stop();
-    rt.mark(miss < 3);
-    sfx('correct');
-    const tm = setTimeout(() => sayEn(t.en, rt.soundOff, 0.92), 250);
-    return () => clearTimeout(tm);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [done]);
-  // 개발용(웹): __palloSay('...') 로 말한 것처럼
-  useEffect(() => {
-    if (!__DEV__ || Platform.OS !== 'web') return;
-    Reflect.set(globalThis, '__palloSay', (text: string) => {
-      const r = matchSpeech(text, ws);
-      const picks: number[] = [];
-      for (let k = 0; k < r.count; k++) {
-        const c = cardFor(k, picks);
-        if (c != null) picks.push(c);
-      }
-      if (picks.length > usedRef.current.length) link(picks);
-    });
-    return () => void Reflect.deleteProperty(globalThis, '__palloSay');
-  });
-  const tap = (i: number) => {
-    if (wordKey(ws[i]) !== wordKey(ws[usedRef.current.length])) {
-      setShake((s) => ({ i, n: (s?.n ?? 0) + 1 }));
-      setMiss((m) => m + 1);
-      sfx('wrong');
-      return;
-    }
-    sfx('card');
-    link([...usedRef.current, i]);
-  };
-  const hint = miss >= 3 && !done ? cardFor(used.length, used) : undefined;
-  // 카드 자리: 다른 고르기처럼 엄지 가까이 (화면 높이로 한 번만 정해요)
-  const { ref: wbRef, onLayout: measureWb, gap: thumbGap, measuring } = useThumbGap();
-  return (
-    <>
-      <Body toEnd={done || undefined}>
-        <PText style={styles.readKo} color={SUB}>
-          {t.ko}
-        </PText>
-        <View ref={wbRef} onLayout={measureWb} style={StyleSheet.flatten([styles.wb, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
-          <View style={styles.chain}>
-            {used.map((i, k) => (
-              <WordCard key={k} word={ws[i]} state="linked" />
-            ))}
-          </View>
-          {!done ? <View style={styles.rule} /> : null}
-          {!done ? (
-            <View style={styles.pool}>
-              {mix
-                .filter((i) => !used.includes(i))
-                .map((i) => (
-                  <WordCard key={i} word={ws[i]} state={hint === i ? 'hint' : 'pool'} shake={shake?.i === i ? shake.n : 0} onPress={() => tap(i)} />
-                ))}
-            </View>
-          ) : null}
-        </View>
-        {done ? (
-          <ModelCard label={t.label} en={t.en} soundOff={rt.soundOff} source={rt.source} />
-        ) : null}
-      </Body>
-      <Foot>
-        {done ? (
-          <FootRow>
-            <GoBtn label={rt.goLabel} onPress={rt.next} />
-          </FootRow>
-        ) : (
-          <MicKey label="눌러서 말하기" live="다 말했어요" on={speech.listening} onPress={() => (speech.listening ? speech.stop() : void speech.start(ws))} />
-        )}
-      </Foot>
-    </>
   );
 }
 

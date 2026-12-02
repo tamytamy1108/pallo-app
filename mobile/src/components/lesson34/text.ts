@@ -29,8 +29,10 @@ export const wordRe = (w: string) => new RegExp('\\b' + escRe(w.split(' ')[0].re
 // 표현은 느슨하게 찾아요 (be obsessed with → was obsessed with)
 const PH_STOP = new Set(['be', 'a', 'an', 'the', 'to', 'onto', 'of', 'go', 'change', 'create']);
 const stemW = (x: string) => x.replace(/(ies|es|s|ed|ing|e)$/, '') || x;
+/** 불규칙 동사 (came clean · took a peek · held …) — 표현 찾기에서 과거형도 찾아요 (2026-12-02) */
+const IRREG: Record<string, string> = { come: 'c[oa]m', take: 't(?:ak|ook)', make: 'ma(?:k|d)', get: 'g[eo]t', give: 'g[ia]v', keep: 'ke(?:ep|pt)', hold: 'h[oe]ld', feel: 'fe(?:el|lt)', tell: 't(?:ell|old)', think: 'th(?:ink|ought)', sneak: 'sn(?:eak|uck)', grow: 'gr[eo]w', run: 'r[au]n', fall: 'f[ae]ll', break: 'br(?:eak|ok)', catch: 'ca(?:tch|ught)', hang: 'h[au]ng', say: 'sa(?:y|id)', see: 's(?:ee|aw)', play: 'play' };
 /** 표현 안의 자리 낱말 (count your blessings → my · her 도 · hold someone’s attention → the class’s 도) */
-const PH_SLOT = new Set(['your', 'someone', "someone's", 'something', "one's"]);
+const PH_SLOT = new Set(['your', 'my', 'his', 'her', 'their', 'our', 'someone', "someone's", 'something', "one's"]);
 export const phraseRe = (w: string) =>
   new RegExp(
     nrm(w)
@@ -38,13 +40,13 @@ export const phraseRe = (w: string) =>
       .replace(/[.?!,]/g, '')
       .split(/\s+/)
       .filter((x) => x && !PH_STOP.has(x))
-      .map((x) => (PH_SLOT.has(x) ? "[\\w’']+" : escRe(stemW(x))))
+      .map((x) => (PH_SLOT.has(x) ? "[\\w’']+" : IRREG[x] ?? escRe(stemW(x))))
       .join('\\w*\\s+(?:\\w+\\s+){0,2}') + '\\w*',
     'i',
   );
 
 /** 표현 자리 통째로 찾기 (빈칸 · 형광펜): 낱말 그대로 이어서 (be → was · 자리 낱말 your · someone → my · the class’s · goes · moving 같은 활용형까지) */
-const SLOT_W = new Set(['your', 'someone', 'someone’s', "someone's", 'something', 'one’s', "one's"]);
+const SLOT_W = new Set(['your', 'my', 'his', 'her', 'their', 'our', 'someone', 'someone’s', "someone's", 'something', 'one’s', "one's"]);
 export const fullPhraseRe = (w: string) =>
   new RegExp(
     '\\b' +
@@ -519,3 +521,26 @@ export const NUDGE: ((b: string) => [string, string])[] = [
   (b) => [`Interesting! How does “${b}” change your day?`, '그게 하루를 어떻게 바꾸나요?'],
   (b) => [`Tell me a bit more about “${b}”. What do you mean?`, '조금 더 자세히 말해 줄래요?'],
 ];
+
+/** 소리 낼 수 있는 낱말처럼 보이나 (asdf · qwer · zxcv · lkj 같은 자판 막치기는 아니에요) */
+const CC_OK = new Set('str spr scr spl thr chr sch ght tch nch nth rst rld mpt nds nts rts lth ngs rch rth dth ckl ndl nst xtr ndr ntr mbl rld lls rds lds sts cks nks rks pts'.split(' '));
+const sayable = (w: string) => {
+  if (!/[aeiouy]/.test(w)) return false;
+  if (/q(?!u)/.test(w)) return false;
+  const runs = w.match(/[^aeiouy']{3,}/g) ?? [];
+  return runs.every((r) => r.length <= 4 && (r.length < 3 || [...Array(r.length - 2).keys()].every((k) => CC_OK.has(r.slice(k, k + 3)))));
+};
+
+/**
+ * 표현만 넣고 나머지는 엉터리인 문장 (dodge asdf qwer): 표현을 뺀 나머지 낱말 절반 이상이 자판 막치기면 엉터리예요.
+ * 예문 만들기에서 '완벽해요'가 나오던 일을 막아요 (2026-12-02). 한국어 · 웃음 같은 알아볼 수 없는 말도 엉터리.
+ */
+export function junkWith(v: string, phrase: string) {
+  if (notEnglish(v)) return true;
+  const rest = nrm(v).replace(phraseRe(phrase), ' ');
+  const ws = rest.toLowerCase().split(/[^a-z']+/).filter(Boolean);
+  const unknown = ws.filter((w) => !known(w.replace(/'s$/, '')));
+  const bad = unknown.filter((w) => !sayable(w)).length;
+  // 자판 막치기가 절반 이상이거나, 나머지 낱말을 하나도 모르면 (hjk uyt rew)
+  return (bad > 0 && bad * 2 >= ws.length) || (ws.length >= 2 && unknown.length === ws.length);
+}

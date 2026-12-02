@@ -168,7 +168,7 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
         <SpeechProblemLine problem={speech.problem} style={styles.problem} color={Colors.inkSub} />
       ) : null}
       {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 · 순서: 탭 → 입력칸 → 마이크 → 버튼 */}
-      <GrowInput
+      <GrowInput answer
         value={text}
         onChangeText={setText}
         multiline

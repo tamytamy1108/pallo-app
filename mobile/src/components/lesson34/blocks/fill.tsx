@@ -10,6 +10,7 @@ import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { shuffled } from '@/lib/words';
 
+import { KoReveal } from '../ko-reveal';
 import { Body, Foot, useRunner } from '../frame';
 import { TopPart } from '../parts';
 import type { FillTask } from '../types';
@@ -153,11 +154,11 @@ export function FillBlock({ task: t }: { task: FillTask }) {
             <View style={styles.card}>
               <View style={styles.cardHead}>
                 <PText style={styles.date} color={SUB}>
-                  {`JOURNAL · ${t.date}`}
+                  {`JOURNAL 빈칸 연습 · ${t.date}`}
                 </PText>
                 <View style={styles.tools}>
                   <Spk text={text} soundOff={rt.soundOff} label="일기 듣기" />
-                  <MarkBtn en={text} ko={`JOURNAL · ${t.date}`} source={`${rt.source} · JOURNAL`} />
+                  <MarkBtn en={text} ko={`JOURNAL 빈칸 연습 · ${t.date}`} source={`${rt.source} · JOURNAL`} />
                 </View>
               </View>
               <PText style={styles.para}>
@@ -255,9 +256,8 @@ function Line({ en, ko, word, mark, sel, shake, onPress, onLayout }: { onLayout?
           </PText>
         ))}
       </View>
-      <PText style={styles.ko} color={SUB}>
-        {ko}
-      </PText>
+      {/* 한국어 뜻은 눌러야 보여요 — 뜻이 늘 보이면 정답을 알려 주는 셈이에요 (2026-12-02) */}
+      <KoReveal text={ko} style={styles.ko} />
     </View>
   );
 }

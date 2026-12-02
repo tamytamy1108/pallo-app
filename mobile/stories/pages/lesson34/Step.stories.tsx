@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import { userEvent, within } from 'storybook/test';
 
 import Lesson34Screen from '@/app/(app)/lesson34/[step]';
-import { setAns, setSide } from '@/components/lesson34/store';
+import { setAns, setChat, setSide, type ChatSnap } from '@/components/lesson34/store';
 import { LV3_101 } from '@/data/lesson34-lv3';
 import { setNoListen, setNoSpeak } from '@/state/learn-prefs';
 import { savePos, stepKey } from '@/state/progress';
@@ -29,13 +29,15 @@ type Story = StoryObj<typeof meta>;
 /* ───────── Lv.3 · 예습 ───────── */
 /** KEYWORDS 익히기 (예문 듣고 뜻 고르기) */
 export const L3Keywords: Story = {};
-/** JOURNAL 지문 읽기 */
+/** TOPIC 지문 읽기 */
 export const L3TopicRead: Story = { parameters: at(3, 'tread') };
 /** USEFUL EXPRESSIONS 30초 짝 맞추기 */
 export const L3Match: Story = { parameters: at(3, 'match') };
 /** 오늘의 질문 미리 보기 (별표 0개) */
 export const L3Pick6: Story = { parameters: at(3, 'pick6') };
 /** 오늘의 질문 · 별표 3개 다 고름 */
+/** 오늘의 질문 미리 보기 — 별표 2개 (위 숫자 2/3) */
+export const L3Pick6TwoStars: Story = { parameters: at(3, 'pick6'), beforeEach: () => setAns(stepKey(3, 101, 'pick6'), [[0, 2]]) };
 export const L3Pick6Starred: Story = { parameters: at(3, 'pick6'), beforeEach: () => setAns(stepKey(3, 101, 'pick6'), [[0, 2, 4]]) };
 /* ───────── Lv.3 · 본학습 ───────── */
 /** 지난주 단어 (5초 뜻 고르기) */
@@ -45,6 +47,44 @@ export const L3DailyTalk: Story = { parameters: at(3, 'dtalk') };
 /** AI 대화 · 예습에서 별표한 질문부터 */
 export const L3DailyTalkStarred: Story = { parameters: at(3, 'dtalk'), beforeEach: () => setAns(stepKey(3, 101, 'pick6'), [[1, 3, 5]]) };
 /** AI 대화 · 말하기가 어려워요(쓰기) */
+/** 끝내지 않은 AI 대화 — 질문 3개에 답해 둔 상태 (다시 열면 이어서 · 보낼 때마다 저장돼요) */
+const CHAT: ChatSnap = {
+  order: [1, 3, 5, 0, 2, 4],
+  p: 2,
+  fu: 1,
+  nudged: {},
+  steer: {},
+  log: [
+    { en: 'Hi! Let’s talk about your life right now. First question: What part of your daily routine would you happily skip if you could?', ko: 'Q2 · 할 수만 있다면 건너뛰고 싶은 일과는 무엇인가요?' },
+    { me: true, en: 'I would skip my commute because the subway is so crowded every morning.' },
+    { en: 'I see. Okay, next one — What is something you didn’t like before but enjoy these days?', ko: 'Q4 · 예전엔 별로였지만 요즘 즐기게 된 것은 무엇인가요?' },
+    { me: true, en: 'yoga has really grown on me, it help me slow down after work' , fixed: 'Yoga has really grown on me. It helps me slow down after work.', why: '대문자 · 문법', edits: 'help → helps' },
+    { en: 'Nice use of “grow on”! Okay, next one — What is normal now that will look strange in 20 years?', ko: 'Q6 · 지금은 당연하지만 20년 후에는 이상해 보일 것은 무엇일까요?' },
+    { me: true, en: 'I think carrying a phone everywhere will look strange in 20 years.' },
+    { en: 'Good point. Why do you think so?', ko: '왜 그렇게 생각해요?' },
+  ],
+  used: { 'grow on': 1 },
+  fixes: [['yoga has really grown on me, it help me slow down after work', 'Yoga has really grown on me. It helps me slow down after work.', '대문자 / 문법', 'help → helps']],
+  ans: { 1: ['I would skip my commute because the subway is so crowded every morning.'], 3: ['yoga has really grown on me, it help me slow down after work'], 5: ['I think carrying a phone everywhere will look strange in 20 years.'] },
+  fxAns: { 1: ['I would skip my commute because the subway is so crowded every morning.'], 3: ['Yoga has really grown on me. It helps me slow down after work.'], 5: ['I think carrying a phone everywhere will look strange in 20 years.'] },
+  nk: 0,
+  all: false,
+  extra: false,
+};
+/** 끝내지 않은 대화를 다시 열면 — 팔로로가 '이어서 해요'와 함께 마지막 질문을 다시 물어요 */
+export const L3DailyTalkResume: Story = { parameters: at(3, 'dtalk'), beforeEach: () => setChat(stepKey(3, 101, 'dtalk'), CHAT) };
+/** 대화 마치기 → AI 피드백 리포트 (시안 2026-12-02: 머리 숫자 3칸 · 큰 한 줄 + 작은 설명) */
+export const L3DailyTalkReport: Story = {
+  parameters: at(3, 'dtalk'),
+  beforeEach: () => setChat(stepKey(3, 101, 'dtalk'), CHAT),
+  play: async () => void (await userEvent.click(await within(document.body).findByRole('button', { name: '대화 마치기' }))),
+};
+/** AI 대화 X → 그만하기 창 */
+export const L3DailyTalkQuit: Story = {
+  parameters: at(3, 'dtalk'),
+  beforeEach: () => setAns(stepKey(3, 101, 'pick6'), [[1, 3, 5]]),
+  play: async () => void (await userEvent.click(await within(document.body).findByRole('button', { name: '그만하기' }))),
+};
 export const L3DailyTalkNoSpeak: Story = { parameters: at(3, 'dtalk'), beforeEach: () => setNoSpeak(true) };
 /** TOPIC 이야기하기 (꼬리 질문 → 독해 → 표현 예문) */
 export const L3TopicTalk: Story = { parameters: at(3, 'ttalk') };
@@ -116,3 +156,9 @@ export const LockedGuest: Story = { globals: { userKind: 'guest' } };
 export const LockedPending: Story = { globals: { userKind: 'pending' } };
 export const Loading: Story = { parameters: { api: { delayMs: LOADING_FOREVER } } };
 export const Error: Story = { parameters: { api: { fail: ['lesson'] } } };
+/** Before / After 다시 답하기 칸을 누르면 — 노랑 · 주황 테두리 (모든 레슨 답 칸 같은 색) */
+export const L3BeforeAfterFocused: Story = {
+  parameters: at(3, 'ba'),
+  beforeEach: () => setAns(stepKey(3, 101, 'dtalk'), ['I like stay home.']),
+  play: async () => void (await userEvent.click(await within(document.body).findByLabelText('Q1 다시 답하기'))),
+};

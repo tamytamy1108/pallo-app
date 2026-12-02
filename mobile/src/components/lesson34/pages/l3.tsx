@@ -21,13 +21,14 @@ import { answers, setAfter, setAns, useAnswers } from '../store';
 import { sentences, words } from '../text';
 import { CmpBox, FootRow, GoBtn, Spk, SUB } from '../ui';
 import { Passage } from '../passage';
+import { KoReveal } from '../ko-reveal';
 import { VoiceField } from '../voice-field';
 import { Intro, PCard, PFoot, Stats } from './common';
 import type { PageApi } from './study-shell';
 
 type P = { ctx: StepCtx; D: Lv3Unit; api: PageApi };
 
-/** 예습 ② JOURNAL 지문 읽기 (프로토타입 STEP_VIEW.tread · 말하지 않아요 · 듣고 읽기만) */
+/** 예습 ② TOPIC 지문 읽기 (프로토타입 STEP_VIEW.tread · 말하지 않아요 · 듣고 읽기만) */
 export function TopicRead({ D, api }: P) {
   const { progress } = api;
   useEffect(() => progress(0, 1), [progress]);
@@ -85,9 +86,7 @@ export function Pick6({ ctx, D, api }: P) {
                 <View style={st.flex}>
                   <PText style={st.qn} color={SUB}>{`Q${i + 1}`}</PText>
                   <PText style={st.qb}>{q.en}</PText>
-                  <PText style={st.qe} color={SUB}>
-                    {q.ko}
-                  </PText>
+                  <KoReveal text={q.ko} style={st.qe} />
                 </View>
               </PCard>
             </Pressable>
