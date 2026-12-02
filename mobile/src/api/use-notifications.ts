@@ -72,7 +72,7 @@ function hrefOfItem(item: NotificationItem): string | null {
 
 function iconOf(item: NotificationItem): NotiIcon {
   if (item.extras?.icon) return item.extras.icon;
-  if (item.meta?.kind === 'REFERENCE' && item.meta.referenceType === 'PROS_NOTE') return 'pen';
+  if (item.meta?.kind === 'REFERENCE' && item.meta.referenceType.startsWith('PROS_NOTE')) return 'pen';
   return 'tack';
 }
 
