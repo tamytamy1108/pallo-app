@@ -152,7 +152,8 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
 
   useEffect(() => {
     if (!item.auto) return;
-    const t = setTimeout(() => say(item.auto ?? '', 0.92), 300);
+    // 직원 말은 이 장면 직원 목소리로 (공항 체크인 = Logan · Daniel 목소리 — 스터디 맵 인물 목소리와 같아요 · 2026-12-03)
+    const t = setTimeout(() => say(item.auto ?? '', 0.92, scene.content.flow.who), 300);
     return () => clearTimeout(t);
     // 문제가 바뀔 때 한 번 (key 로 새로 그려요)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -298,7 +299,7 @@ function Part({ part, top, fill }: { part: QuizPart; top?: boolean; fill?: { wor
           )}
           {!noListen ? (
             <View style={styles.sqSpk}>
-              <SpeakerButton onPress={() => say(part.line, 0.92, part.who)} label="다시 듣기" />
+              <SpeakerButton onPress={() => say(part.line, 0.92, part.voice ?? part.who)} label="다시 듣기" />
             </View>
           ) : null}
         </View>
