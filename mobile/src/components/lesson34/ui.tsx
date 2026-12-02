@@ -108,8 +108,8 @@ export function AskBubble({ ask, soundOff }: { ask: Ask; soundOff: boolean }) {
         <PText style={s.askWho} color={SUB}>
           {ask.who ?? '팔로로'}
         </PText>
-        <View style={StyleSheet.flatten([s.bub, !soundOff && s.bubSpk])}>
-          <PText style={s.bubEn}>{ask.en}</PText>
+        <View style={StyleSheet.flatten([s.bub, !soundOff && s.bubSpk, ask.hl && s.bubHl])}>
+          <PText style={ask.hl ? s.bubEnHl : s.bubEn}>{ask.en}</PText>
           {ask.ko ? (
             <PText style={s.bubKo} color={SUB}>
               {ask.ko}
@@ -480,6 +480,26 @@ export function GoBtn({ label, onPress, disabled, color = Colors.yellow, compact
   );
 }
 
+/** 라운드 길 (DEBATE): 주장 → 반박 1 · 2 · 3 → 정리. 지난 칸은 검정 ✓ · 지금 칸은 노랑 · 남은 칸은 흰 바탕 */
+export const ROAD = ['주장', '반박 1', '반박 2', '반박 3', '정리'];
+export function RoadBar({ cur }: { cur: number }) {
+  return (
+    <View style={s.road} accessibilityLabel={`${ROAD[cur] ?? ''} · ${cur + 1}/${ROAD.length}`}>
+      {ROAD.map((n, i) => {
+        const done = i < cur;
+        const now = i === cur;
+        return (
+          <View key={n} style={[s.roadCell, { backgroundColor: done ? Colors.ink : now ? Colors.yellow : Colors.white, borderColor: done || now ? Colors.ink : '#E3DCCB' }]}>
+            <PText style={s.roadT} color={done ? Colors.white : now ? Colors.ink : '#A39C8E'}>
+              {done ? `✓ ${n}` : n}
+            </PText>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 export const s = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   center: { justifyContent: 'center' },
@@ -495,6 +515,12 @@ export const s = StyleSheet.create({
   bubSpk: { paddingRight: 48 },
   bubEn: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22 },
   bubKo: { fontFamily: Font.body600, fontSize: 12, lineHeight: 17, marginTop: 3 },
+  // 고른 말 (DEBATE 받아치기): 노란 말풍선 · 굵고 크게
+  bubHl: { backgroundColor: '#FFF3B0', borderWidth: 2.5 },
+  bubEnHl: { fontFamily: Font.body900, fontSize: 17, lineHeight: 24 },
+  road: { flexDirection: 'row', gap: 4, paddingHorizontal: 20, paddingTop: 8 },
+  roadCell: { flex: 1, alignItems: 'center', paddingVertical: 4, borderWidth: 2, borderRadius: 999 },
+  roadT: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 15 },
   cardh: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 32 },
   cardhEnd: { justifyContent: 'flex-end' },
   cardhT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, flexShrink: 1 },

@@ -7,7 +7,7 @@ import { saveExpression } from '@/state/expressions';
 
 import { answers, setAfter, setAns, setSide } from './store';
 import { escRe, fullPhraseRe, MIN_SENT, phraseRe, sentences } from './text';
-import type { BuildTask34, CheckRule, SayTask, Task34 } from './types';
+import type { Ask, BuildTask34, CheckRule, PickTask, SayTask, Task34 } from './types';
 
 export type CornerEnv = {
   /** 회차 열쇠 (예: '4:101') — 내 입장 · FINAL 을 묶어요 */
@@ -337,53 +337,98 @@ const side = (D: Lv4Unit, env: CornerEnv): Corner => {
   };
 };
 
-/** 본학습 DEBATE: AI Logan 상대 · 1차 주장 1분 → 반박 20 · 15 · 10초 → 재반박 20초 → 정리 30초 → 점수 + MVP */
+/**
+ * 본학습 DEBATE (2026-12-02 개편 · ② 골라서 받아치기): 위에 라운드 길(주장 → 반박 1 · 2 · 3 → 정리)
+ * ① 내 주장 1분 (예습 때 내 말 카드) → 반박마다 Logan 말에서 받아칠 한 줄 고르기(고르는 동안 시계 안 감)
+ * → 고른 말(노란 말풍선)을 20 · 15 · 10초 안에 받아치기 · 결과 아래 다음 Logan 말 예고 → ⑤ 받아친 말 다시 보고 마지막 한마디 30초 → 점수
+ * Logan 말 조각은 교재 자료(상대 주장 · 재반박 줄 · 상대 질문)에서 나와요 — 자료만 올리면 AI 가 만들 수 있는 짜임이에요.
+ */
+const REBUT = 'DEBATE · 반박';
 const debTasks = (D: Lv4Unit, env: CornerEnv, my: 'A' | 'B'): Task34[] => {
   const deb = D.debate;
   const op = other(my);
   const K = deb.dkey ? D.key.slice(-deb.dkey) : D.key;
   const keyRe = K.map(([w]) => phraseRe(w));
-  const opArg = deb[op].arg.split(/(?<=[.!?])\s+/);
   const ask = my === 'A' ? deb.askA : deb.askB;
-  const R = (n: string, sec: number, ctxEn: string, ctxKo: string): SayTask => ({
+  const claims = claimsOf(deb[op].arg);
+  const rebutLines = deb.rebut ? claimsOf(deb.rebut[op]) : [];
+  const SEC = [20, 15, 10];
+  const logan = (en: string, extra?: Partial<Ask>): Ask => ({ who: 'Logan', c: LOGAN, en, ...extra });
+  // 반박 n: 받아칠 한 줄 고르기 (시계는 고른 뒤부터)
+  const pickRound = (n: number, say: string, opts: string[], then: (line: string) => Task34[]): PickTask => ({
+    type: 'pick',
+    kick: `DEBATE · 고르기 ${n}`,
+    road: n,
+    waitSec: SEC[n - 1],
+    head: { k: `반박 ${n}`, p: '어느 말을 받아칠까요?' },
+    ask: logan(say),
+    opts,
+    ans: -1,
+    keep: true,
+    quick: true,
+    sayAns: false,
+    noCards: true,
+    then: (sel) => then(opts[sel] ?? opts[0]),
+  });
+  // 고른 말 받아치기 · 결과 아래 다음 Logan 말 예고
+  const rebut = (n: number, line: string, next?: { en: string; label: string }): SayTask => ({
     type: 'say',
     deb: true,
-    kick: `DEBATE · ${n}`,
-    ask: { who: 'Logan', c: LOGAN, en: ctxEn, ko: ctxKo },
-    limit: sec,
+    kick: `${REBUT} ${n}`,
+    road: n,
+    ask: logan(line, { ko: '이 말을 받아쳐요', hl: true }),
+    use: [['I see your point, but …', '']],
+    limit: SEC[n - 1],
     need: 1,
     // 'But no.' 처럼 받는 말 하나로는 통과하지 않게 — 10초 라운드는 짧게 4단어, 나머지는 6단어 (2026-12-02)
-    minWords: sec <= 10 ? 4 : 6,
+    minWords: SEC[n - 1] <= 10 ? 4 : 6,
     marks: keyRe,
-    listen: ctxEn,
     checks: [
       ['상대 말 받기 (I see · but · however)', /\b(i see|but|however|fair point|i understand|i agree|i disagree|be that as it may)\b/i],
       ['근거 (because)', /because|since|for example/i],
       ['KEY 표현', (v) => keyRe.some((re) => re.test(v))],
     ],
+    save: () => (next ? { extra: { kind: 'next', label: next.label, who: 'Logan', c: LOGAN, en: next.en } } : undefined),
   });
+  // 라운드마다 Logan 이 하는 말 · 고를 줄
+  const r1 = claims.slice(0, 3);
+  const r2 = [...rebutLines.slice(0, 2), ask[0]].filter(Boolean);
+  const say1 = `I'm on side ${op}. ${deb[op].arg}`;
+  const say2 = [deb.rebut?.[op], ask[0]].filter(Boolean).join(' ');
+  const round3 = (picked1: string): PickTask => {
+    // 반박 3: 상대 질문 + 반박 1 에 안 나온 주장 → 반박 1 에서 안 고른 주장 (같은 말을 덜 되풀이하게)
+    const r3 = [ask[1], ...claims.slice(3), ...claims.slice(0, 3).filter((c) => c !== picked1)].filter(Boolean).slice(0, 3);
+    return pickRound(3, r3.join(' '), r3, (line) => [rebut(3, line, { en: 'Alright. Let’s hear your final words.', label: '다음은 마지막 한마디' })]);
+  };
+  const round2 = (picked1: string): PickTask => {
+    const p3 = round3(picked1);
+    return pickRound(2, say2, r2, (line) => [rebut(2, line, { en: p3.ask?.en ?? '', label: 'Logan이 다시 말해요 · 반박 3' }), p3]);
+  };
+  const before = sideOf(env)?.text;
   return [
     {
       type: 'say',
       deb: true,
-      kick: 'DEBATE · ① 1차 주장 · 1분',
-      head: { k: `나는 SIDE ${my}`, p: deb[my].t, m: deb.q },
+      kick: 'DEBATE · 주장',
+      road: 0,
+      head: { k: `나는 SIDE ${my}`, p: '내 주장을 말해요', m: `${deb.q} · 나는 ${my} · ${deb[my].t}` },
+      card: before ? { kind: 'before', label: '예습 때 나', text: before } : undefined,
+      use: [['I believe …, because … For example, …', '']],
       limit: 60,
       need: 3,
       checks: DEB_CHECKS,
       marks: keyRe,
-      model: sideOf(env)?.text || undefined,
-      modelLabel: '예습 때 준비한 발언',
+      save: () => ({ extra: { kind: 'next', label: 'Logan이 말해요 · 반박 1', who: 'Logan', c: LOGAN, en: say1 } }),
     },
-    R('② 반박 배틀 · 20초', 20, `I'm on side ${op}. ${opArg[0]} ${opArg[1] || ''}`, deb[op].ko ? `SIDE ${op} · ${deb[op].ko}` : `SIDE ${op} · ${deb[op].t}`),
-    R('③ 반박 배틀 · 15초', 15, ask[0], '상대 질문에 바로 답해요'),
-    R('④ 반박 배틀 · 10초', 10, ask[1], '짧고 분명하게'),
-    R('⑤ 재반박 · 20초', 20, deb.rebut?.[op] || opArg[2] || opArg[opArg.length - 1], '상대가 새로 꺼낸 말을 받아쳐요'),
+    pickRound(1, say1, r1, (line) => [rebut(1, line, { en: say2, label: 'Logan이 다시 말해요 · 반박 2' }), round2(line)]),
     {
       type: 'say',
       deb: true,
-      kick: 'DEBATE · ⑥ 최종 정리 · 30초',
-      head: { k: 'CLOSING', p: 'To sum up, …', m: '내 주장을 한 번 더 · 왜 이겼는지' },
+      kick: 'DEBATE · 정리',
+      road: 4,
+      head: { k: 'CLOSING', p: '마지막 한마디', m: '오늘 받아친 말 중 가장 센 것 하나로 마무리해요' },
+      card: { kind: 'logs', label: '내가 받아친 말', prefix: REBUT },
+      use: [['To sum up, …', '']],
       limit: 30,
       need: 1,
       checks: [
@@ -394,9 +439,10 @@ const debTasks = (D: Lv4Unit, env: CornerEnv, my: 'A' | 'B'): Task34[] => {
       // 회차마다 데이터에서 (예전엔 장기 판매 문장이 모든 회차에 박혀 있었어요)
       model: deb.closing?.[my],
     },
-    { type: 'score', kick: 'DEBATE · 결과', keys: K.map((k) => k[0]) },
+    { type: 'score', kick: 'DEBATE · 결과', keys: K.map((k) => k[0]), q: deb.q },
   ];
 };
+
 const debate = (D: Lv4Unit, env: CornerEnv): Corner => ({
   kick: 'DEBATE',
   build: () => {
@@ -406,8 +452,8 @@ const debate = (D: Lv4Unit, env: CornerEnv): Corner => ({
       type: 'explain',
       kick: 'DEBATE · AI와 토론',
       k: 'HOW TO',
-      title: '1차 주장 → 반박 20 · 15 · 10초 → 재반박 → 최종 정리',
-      body: 'AI Logan이 상대편이에요. 반박 시간에는 새 주장 대신 **들은 말 하나**를 골라 받아쳐요. 끝나면 논리 · 근거 · 표현 · 유창성 점수와 MVP 문장이 나와요.',
+      title: '주장 → 반박 1 · 2 · 3 → 마지막 한마디',
+      body: 'AI Logan이 상대편이에요. 반박 때는 Logan 말 중 **받아칠 한 줄**을 골라요. 고르면 20 · 15 · 10초 시계가 시작돼요. 끝나면 오늘의 토론 신문이 나와요.',
       note: env.noSpeak ? '말하기가 어려워요 · 시간 없이 글로 반박해요' : '',
       go: '토론 시작',
     };

@@ -7,7 +7,7 @@ import type { SlotKey } from './text';
 /** 문제 머리: k 작은 안내(안 보여요) · p 큰 글씨 · m 뜻 · hl 이면 p 전체에 형광펜 (단어 · 표현) */
 export type Head = { k?: string; p?: string; m?: string; hl?: boolean };
 /** 묻는 말풍선: who 가 없으면 팔로(보라)가 물어요 */
-export type Ask = { who?: string; c?: string; en: string; ko?: string };
+export type Ask = { who?: string; c?: string; en: string; ko?: string; /** 고른 말: 노란 말풍선 · 굵게 (DEBATE 받아치기) */ hl?: boolean };
 export type CheckFn = RegExp | ((v: string) => boolean);
 export type CheckRule = [string, CheckFn];
 
@@ -20,12 +20,16 @@ export type CardBlock =
   | { kind: 'plain'; label: string; en: string }
   | { kind: 'useful'; label: string; en: string }
   /** 순서 안내 (JOURNAL: 1 요즘 하는 일 → 2 좋은 점 · 힘든 점 → 3 요즘 느끼는 것) + 넣어 볼 단어 */
-  | { kind: 'guide'; steps: [string, string][]; chips?: { label?: string; items: string[] } };
+  | { kind: 'guide'; steps: [string, string][]; chips?: { label?: string; items: string[] } }
+  /** 이번 판에 내가 한 말 다시 보기 (DEBATE 정리: 받아친 말) — 기록(logs)에서 kick 이 prefix 로 시작하는 답 */
+  | { kind: 'logs'; label: string; prefix: string };
 
 /** 말한 뒤 결과 아래에 더 보여 줄 것 (저널 정리 · 질문 날카로움) */
 export type SayExtra =
   | { kind: 'journal'; date: string; text: string; marks: RegExp[]; use: string[]; used: string[]; fixes: [string, string][] }
-  | { kind: 'sharp'; n: number; who: string; c: string; en: string; ko: string };
+  | { kind: 'sharp'; n: number; who: string; c: string; en: string; ko: string }
+  /** 다음 라운드 예고: 상대가 다음에 할 말 (DEBATE) */
+  | { kind: 'next'; label: string; who: string; c: string; en: string };
 
 export type SaveCtx = { checksOn: number };
 /** save 가 돌려주면: extra(결과 아래) · next(뒤 문제를 이걸로 바꿔요) */
@@ -76,6 +80,8 @@ export type SayTask = {
   roulette?: { en: string; ko?: string; model?: string }[];
   /** 디베이트 라운드 (점수 계산에 들어가요) */
   deb?: boolean;
+  /** 위 라운드 길에서 지금 칸 (DEBATE: 0 주장 · 1~3 반박 · 4 정리) */
+  road?: number;
   /** 말하기가 어려워요: 쓰기로 바꾸기 어려운 문제는 고르기로 */
   alt?: PickTask;
   save?: (v: string, ctx: SaveCtx) => SaveOut;
@@ -119,12 +125,16 @@ export type PickTask = {
   quick?: boolean;
   /** 보기 두 개를 아래 버튼으로 (opts[0] 노란 버튼 · opts[1] 흰 버튼) — '해 볼래요 / 완료하기' 같은 고르기 */
   btns?: boolean;
+  /** 위 라운드 길에서 지금 칸 (DEBATE) */
+  road?: number;
+  /** 고르면 시작하는 시계 (초) — 고르는 동안은 회색 '고르면 시작해요' */
+  waitSec?: number;
 };
 
 export type MatchTask = { type: 'match'; kick: string; id: string; pairs: [string, string][]; time: number };
 export type ExplainTask = { type: 'explain'; kick: string; head?: Head; k: string; title: string; body?: string; ex?: [string, string?][]; note?: string; go?: string; listen?: string };
 export type ChooseTask = { type: 'choose'; kick: string; head?: Head; n: number; items: { en: string; ko: string }[]; msg?: string; make: (idx: number[]) => Task34[] };
-export type ScoreTask = { type: 'score'; kick: string; keys: string[] };
+export type ScoreTask = { type: 'score'; kick: string; keys: string[]; /** 토론 주제 (신문 키커 띠) */ q?: string };
 /** 표현마다 칸 하나 · 내 예문 쓰기 [표현, 뜻, 지문 예문] (프로토타입 TKV.exprs) */
 export type ExprsTask = { type: 'exprs'; kick: string; items: [string, string, string][]; need: number };
 

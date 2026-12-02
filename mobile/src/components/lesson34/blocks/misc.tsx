@@ -1,10 +1,8 @@
-import { Image } from 'expo-image';
 import { StarIcon } from '@/components/lesson/icons';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
-import { Appear } from '@/components/ui/appear';
 import { ANSWER_FIELD, ASK_EXTRA } from '@/components/lesson/lesson-ui';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { PText } from '@/components/ui/text';
@@ -12,15 +10,15 @@ import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
-import { useStill } from '@/lib/motion';
 import { stopSpeaking } from '@/lib/tts';
 
 import { Body, Foot, useRunner } from '../frame';
-import { ModelCard, TopPart } from '../parts';
+import { TopPart } from '../parts';
 import { Passage } from '../passage';
+import { NewsPaper } from './news';
 import { words as countWords, phraseRe } from '../text';
 import type { ChooseTask, ExplainTask, ScoreTask } from '../types';
-import { FootRow, GoBtn, IMG, Msg, Rich, Spk, SUB, sayEn } from '../ui';
+import { FootRow, GoBtn, Msg, Rich, Spk, SUB, sayEn } from '../ui';
 
 /** '1차 주장 → 반박 20 · 15 · 10초 → …' 를 단계로 나눠요 (단계 이름 · 끝의 'N초' 시간) · 화살표가 없으면 null */
 function howSteps(title: string): { name: string; time?: string }[] | null {
@@ -208,48 +206,19 @@ export function ScoreBlock({ task: t }: { task: ScoreTask }) {
       .map((x) => ({ x, n: keyRe.filter((re) => re.test(x)).length * 3 + (/(because|for example)/i.test(x) ? 2 : 0) + Math.min(countWords(x), 20) / 10 }))
       .sort((a, b) => b.n - a.n)[0];
     const tot = sc.reduce((n, [, v]) => n + v, 0);
-    return { sc, mvp: mvp?.x, tot, max: sc.length * 5, rounds: L.length, keyN };
+    // 처음 낸 주장 (많이 진 날 신문에 인용)
+    const first = L.find((x) => x.v.trim())?.v.trim();
+    return { sc, mvp: mvp?.x, tot, max: sc.length * 5, rounds: L.length, keyN, first };
   });
   useEffect(() => {
     rt.setScore(Math.round((r.tot / r.max) * 5), 5);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const shown = useCountUp(r.tot, 500, 900);
-  // 등급은 만점 대비 비율로 (20점 · 15점 모두)
-  const pct = r.tot / r.max;
-  const grade = pct >= 0.8 ? '최고의 토론!' : pct >= 0.55 ? '설득력 있었어요' : pct >= 0.35 ? '좋은 시작이에요' : '첫 토론, 잘했어요';
+  // 결과는 오늘의 토론 신문 한 장 (사용자 결정 2026-12-02 · 이긴 날 · 아깝게 진 날 · 많이 진 날)
   return (
     <>
-      <Body center>
-        {/* 결과: 팔로로 → 점수가 세어 올라가요 → 네 칸이 차례로 차올라요 (사용자 요청 2026-12-01 · 가운데 배치) */}
-        <View style={styles.res}>
-          <Appear kind="reactHop">
-            <Image source={pct >= 0.7 ? IMG.yellow : IMG.tilted} style={styles.resImg} contentFit="contain" />
-          </Appear>
-          <PText style={styles.resK} color={Colors.purple}>
-            {r.rounds ? `DEBATE · 라운드 ${r.rounds}개` : 'DEBATE'}
-          </PText>
-          <View style={styles.resRow}>
-            <PText style={styles.resB}>{shown}</PText>
-            <PText style={styles.resOf} color={SUB}>
-              {`/ ${r.max}`}
-            </PText>
-          </View>
-          <Appear kind="rise" delay={1300}>
-            <View style={styles.resPill}>
-              <PText style={styles.resPillT}>{grade}</PText>
-            </View>
-          </Appear>
-        </View>
-        <View style={styles.tiles}>
-          {r.sc.map(([l, v], i) => (
-            <ScoreTile key={l} label={l} v={v} delay={700 + i * 180} three={r.sc.length === 3} />
-          ))}
-        </View>
-        {r.mvp ? <ModelCard label="MVP 문장 · 오늘 가장 설득력 있던 말" en={r.mvp} soundOff={rt.soundOff} source={`${rt.source} · DEBATE MVP 문장`} /> : null}
-        <PText style={styles.keyNote} color={SUB}>
-          {r.keyN ? `KEY 표현 ${r.keyN}개를 썼어요` : '다음엔 KEY 표현을 하나 넣어 봐요'}
-        </PText>
+      <Body>
+        <NewsPaper r={{ tot: r.tot, max: r.max, sc: r.sc, mvp: r.mvp, first: r.first, q: t.q }} />
       </Body>
       <Foot>
         <FootRow>
@@ -260,43 +229,6 @@ export function ScoreBlock({ task: t }: { task: ScoreTask }) {
   );
 }
 
-/** 0 → to 로 세어 올려요 (delay 뒤 dur 동안 · 움직임 줄이기면 바로) */
-function useCountUp(to: number, delay: number, dur: number) {
-  const still = useStill();
-  const [n, setN] = useState(still ? to : 0);
-  useEffect(() => {
-    if (still) return;
-    const t0 = Date.now() + delay;
-    const iv = setInterval(() => {
-      const k = Math.max(0, Math.min(1, (Date.now() - t0) / dur));
-      setN(Math.round(to * (1 - (1 - k) ** 3)));
-      if (k >= 1) clearInterval(iv);
-    }, 40);
-    return () => clearInterval(iv);
-  }, [to, delay, dur, still]);
-  return n;
-}
-
-/** 점수 칸 하나: 이름 · n/5 · 다섯 칸이 하나씩 차올라요 */
-/** three: 칸이 3개(쓰기로만 답해 유창성이 빠짐)면 한 줄에 셋 — 마지막 칸만 혼자 넓게 늘어나지 않게 (사용자 요청 2026-12-02) */
-function ScoreTile({ label, v, delay, three }: { label: string; v: number; delay: number; three?: boolean }) {
-  return (
-    <Appear kind="rise" delay={delay} style={three ? [styles.tile, styles.tile3] : styles.tile}>
-      <View style={styles.tileTop}>
-        <PText style={styles.tileL}>{label}</PText>
-        <PText style={styles.tileV}>
-          {v}
-          <PText style={styles.tileOf} color={SUB}>
-            /5
-          </PText>
-        </PText>
-      </View>
-      <View style={styles.pips}>
-        {[0, 1, 2, 3, 4].map((k) => (k < v ? <Appear key={k} kind="popIn" delay={delay + 200 + k * 90} style={StyleSheet.flatten([styles.pip, styles.pipOn])}>{null}</Appear> : <View key={k} style={styles.pip} />))}
-      </View>
-    </Appear>
-  );
-}
 
 const styles = StyleSheet.create({
   optRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
