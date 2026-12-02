@@ -575,7 +575,8 @@ export function DailyTalk({
     // AI 교정 (경험 말하기 · Before/After 와 같은 /ai/feedback · 2026-12-02): 규칙 교정을 먼저 보여 주고,
     // AI 가 더 자연스러운 문장을 주면 그 말 아래 '더 좋은 말'을 바꿔요 (서버가 없으면 규칙 교정 그대로)
     // 키워드는 안 보내요 — 대화 중엔 고친 문장만 (키워드 예문 붙이기는 대화 끝 '이렇게 해 봐요'에서)
-    void aiBetter({ kind: "better", text: v, question: q.en, keywords: [], stepId: "dtalk" }).then((r) => {
+    // 고친 문장에서 출발해요 — 내 말 그대로 보내면 오타(enought)가 자연스럽게 말하기에 다시 나왔어요 (2026-12-03)
+    void aiBetter({ kind: "better", text: msg.fixed ?? v, question: q.en, keywords: [], stepId: "dtalk" }).then((r) => {
       const b = r.better.trim();
       if (!b || nrm(b).toLowerCase() === nrm(msg.fixed ?? v).toLowerCase() || nrm(b).toLowerCase() === nrm(v).toLowerCase()) return;
       setLog((l) => l.map((x) => (x === msg ? { ...x, better: b } : x)));

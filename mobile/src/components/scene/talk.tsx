@@ -6,6 +6,9 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 're
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
 import { editsOfParts, FixBox, WrongText } from '@/components/lesson/fix-text';
+import { TalkFeedback } from '@/components/lesson/chat';
+import { aiBetter } from '@/api/ai';
+import { nrm } from '@/components/lesson34/text';
 import { GrowInput } from '@/components/ui/grow-input';
 import { offerChallenge } from '@/lib/chal-offer';
 import { Pressable } from '@/components/ui/pressable';
@@ -28,10 +31,10 @@ import { Check } from './icons';
 import { Avatar, BigBtn, SUB, useSay } from './parts';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
-import { blankOne, dictOf, fixParts, FT_MORE, FT_MORE_JA, grade, isJaMis, marked, missionHits } from './talk-grade';
+import { blankOne, sceneNatural, dictOf, fixParts, FT_MORE, FT_MORE_JA, grade, isJaMis, marked, missionHits } from './talk-grade';
 
 /** 대화 기록 한 줄: 직원 말(k = 질문 번호 · say = 다시 묻기) · 내 말 · 반응 */
-type Msg = { who: 'staff'; k: number; say?: [string, string] } | { who: 'me'; en: string; k: number; retry?: boolean } | { who: 'react'; g: 'good' | 'tip' | 'ok'; en?: string; why?: string };
+type Msg = { who: 'staff'; k: number; say?: [string, string] } | { who: 'me'; en: string; k: number; retry?: boolean; fixed?: string; why?: string; better?: string } | { who: 'react'; g: 'good' | 'tip' | 'ok'; en?: string; why?: string };
 
 /** 프로토타입 chatCfg(talk · 상황 맵): 미션 3개 직원 말 → 장면 질문 6개 → 마무리 말. 추천 답 = 내 레벨 문장 근처 */
 function talkCfg(X: Flow, more: MoreQ[], L: number) {
@@ -102,6 +105,20 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
       return;
     }
     const g = grade(v, X.mis);
+    // 틀린 곳 고치기 (Lv.3·4 대화와 같은 칸: 내 말 분홍 형광펜 + 아래 '바른 문장')
+    const fx = marked(fixParts(v, dict), X.mis);
+    const fix = fx.fixed ? { fixed: fx.text, why: editsOfParts(fx.pieces).join(' · ') } : {};
+    // 자연스럽게 말하기 (Lv.3·4 대화와 같아요): 바른 문장에서 출발 — 규칙으로 먼저, AI 가 더 나은 문장을 주면 바꿔요
+    const base = fx.fixed ? fx.text : v;
+    const nat = sceneNatural(base);
+    const me: Extract<Msg, { who: 'me' }> = { who: 'me', en: v, k: i, ...fix, ...(nat ? { better: nat } : {}) };
+    if (!ja)
+      void aiBetter({ kind: 'better', text: base, question: C.lines[i]?.[0] ?? '', keywords: [], stepId: 'scene-talk' }).then((r) => {
+        const b = r.better.trim();
+        const plain = (x: string) => nrm(x).toLowerCase().replace(/[.!?\s]+$/, '').trim();
+        if (!b || plain(b) === plain(base) || plain(b) === plain(v)) return;
+        setLog((l) => l.map((x) => (x.who === 'me' && x.en === v && x.k === me.k ? { ...x, better: b } : x)));
+      });
     sfx('tap');
     setDraft('');
     setEx(false);
@@ -110,7 +127,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
       retried.current[i] = true;
       const pool = ja ? FT_MORE_JA : FT_MORE;
       const more = pool[i % pool.length];
-      setLog((l) => [...l, { who: 'me', en: v, k: i, retry: true }, { who: 'react', g: 'tip', why: g.why }]);
+      setLog((l) => [...l, { ...me, retry: true }, { who: 'react', g: 'tip', why: g.why }]);
       setTimeout(() => setLog((l) => [...l, { who: 'staff', k: i, say: more }]), 800);
       return;
     }
@@ -121,12 +138,12 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     const ni = i + 1;
     setI(ni);
     if (ni < N) {
-      setLog((l) => [...l, { who: 'me', en: v, k: i }, rx]);
+      setLog((l) => [...l, me, rx]);
       setTimeout(() => setLog((l) => [...l, { who: 'staff', k: ni }]), 900);
     } else {
       sfx('correct');
       haptic('success');
-      setLog((l) => [...l, { who: 'me', en: v, k: i }]);
+      setLog((l) => [...l, me]);
     }
   };
 
@@ -322,10 +339,10 @@ function Bubble({ m, X, lines }: { m: Msg; X: Flow; lines: [string, string][] })
     return (
       <Appear kind="rise" style={styles.me}>
         <View style={styles.meB}>
-          <PText style={styles.meText} color={Colors.white}>
-            {m.en}
-          </PText>
+          {/* 틀린 낱말: 분홍 형광펜 (아래 바른 문장은 초록 · Lv.3·4 대화와 같아요) */}
+          <WrongText text={m.en} fixed={m.fixed} style={[styles.meText, { color: Colors.white }]} />
         </View>
+        {m.fixed || m.better ? <TalkFeedback said={m.en} fixed={m.fixed} why={m.why} better={m.better} /> : null}
       </Appear>
     );
   const L = m.say ?? lines[m.k];
@@ -457,7 +474,7 @@ const styles = StyleSheet.create({
   staffEn: { fontFamily: Font.body700, fontSize: 15, lineHeight: 15 * 1.45 },
   staffKo: { marginTop: 3, fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
   staffSpk: { position: 'absolute', top: 8, right: 8 },
-  me: { alignSelf: 'flex-end', maxWidth: '90%' },
+  me: { alignSelf: 'flex-end', alignItems: 'flex-end', gap: 6, maxWidth: '90%' },
   meB: { paddingVertical: 10, paddingHorizontal: 13, borderRadius: 18, borderBottomRightRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.ink },
   meText: { fontFamily: Font.body700, fontSize: 15, lineHeight: 15 * 1.45 },
   react: { alignSelf: 'flex-start', marginLeft: 44, gap: 1, paddingVertical: 6, paddingHorizontal: 11, borderRadius: 12, backgroundColor: '#F3EFFB' },

@@ -4,7 +4,7 @@
  */
 import type { Mission } from '@/data/situation-content';
 import { isJaText } from '@/lib/study-lang';
-import { REAL_WORDS } from '@/lib/words';
+import { COMMON_WORDS, REAL_WORDS } from '@/lib/words';
 
 const FT_FILLER = new Set(['haha', 'hahaha', 'hah', 'lol', 'lmao', 'hehe', 'ok', 'okay', 'yes', 'yeah', 'yep', 'no', 'nope', 'hmm', 'hm', 'um', 'uh', 'idk', 'sure', 'maybe', 'thanks', 'thank', 'wow', 'oh', 'cool', 'nice', 'good', 'fine']);
 
@@ -71,7 +71,8 @@ const lev = (a: string, b: string) => {
 
 /** 아는 단어: 기본 낱말 + 이 대화의 직원 말 · 추천 답 · 미션 이름 */
 export function dictOf(lines: string[], replies: string[][], mis: Mission[]) {
-  const set = new Set(FT_WORDS);
+  // 자주 쓰는 영어 낱말도 아는 단어로 — 맞게 쓴 낱말을 비슷한 대화 낱말로 바꾸지 않게 (2026-12-03)
+  const set = new Set([...FT_WORDS, ...COMMON_WORDS]);
   const add = (x: string) =>
     x
       .toLowerCase()
@@ -116,7 +117,8 @@ export function fixParts(text: string, dict: Set<string>): Piece[] {
     if (lc === 'a' && W[k + 1] && /^[aeiou]/i.test(core(W[k + 1])) && !/^(uni|use|one|eu)/i.test(core(W[k + 1]))) return setFix(p, 'an');
     // 진짜 낱말(REAL_WORDS: oat · quiet …)은 오타로 고치지 않아요
     const stemKnown = [/s$/, /es$/, /ed$/, /d$/, /ing$/, /ly$/].some((re) => re.test(lc) && dict.has(lc.replace(re, ''))) || dict.has(lc.replace(/ing$/, 'e')) || dict.has(lc.replace(/ies$/, 'y'));
-    if (lc.length < 3 || dict.has(lc) || REAL_WORDS.has(lc) || stemKnown || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
+    // 세 글자 낱말은 고치지 않아요 — sky → say 처럼 맞는 낱말을 틀리게 바꾸던 일 (2026-12-03)
+    if (lc.length < 4 || dict.has(lc) || REAL_WORDS.has(lc) || stemKnown || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
     const lim = lc.length > 6 ? 2 : 1;
     let best: string | null = null;
     let bd = 9;
@@ -194,4 +196,35 @@ function blankOneJa(x: string, mis?: Mission) {
   });
   w[bi] = w[bi].replace(/[^。、？！]+/, '____');
   return w.join(' ');
+}
+
+/**
+ * 자연스럽게 말하기 (상황 맵 · 2026-12-03): 가게 · 공항 같은 자리에서 더 공손하고 자연스러운 말로.
+ * 바른 문장에서 출발해요. 바뀐 게 없으면 null (줄여 말하기 · 마침표만 바뀐 건 안 보여요).
+ */
+const SCENE_NAT: [RegExp, string][] = [
+  [/^\s*i want to\b/i, "I'd like to"],
+  [/^\s*i want\b/i, "I'd like"],
+  [/^\s*give me\b/i, 'Could I have'],
+  [/^\s*i need\b/i, "I'd like"],
+  [/\bcan i get\b/i, 'Could I get'],
+  [/\bcan i have\b/i, 'Could I have'],
+  [/\bcan you\b/i, 'Could you'],
+  [/^\s*how much\?*$/i, 'How much is it?'],
+];
+export function sceneNatural(text: string): string | null {
+  if (isJaText(text)) return null;
+  let out = text.replace(/[’]/g, "'").trim();
+  let changed = false;
+  for (const [re, to] of SCENE_NAT) {
+    if (!re.test(out)) continue;
+    out = out.replace(re, to);
+    changed = true;
+  }
+  if (!changed) return null;
+  out = out.charAt(0).toUpperCase() + out.slice(1);
+  // 부탁하는 말(Could …)은 물음표로
+  if (/^could\b/i.test(out)) out = out.replace(/[.!]?$/, '?').replace(/\?\?$/, '?');
+  else if (!/[.!?]$/.test(out)) out += '.';
+  return out;
 }
