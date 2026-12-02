@@ -37,5 +37,7 @@ export const ActiveMember: Story = {
 /** 변경 신청 중 — 내 스터디 카드에 '연기 신청 · 운영진 확인 중' */
 export const ChangeRequested: Story = {
   globals: { userKind: 'member' },
-  beforeEach: fresh({}, () => submitChangeRequest({ label: '연기', txt: '영어 월수 9시\n14일 연기 · 11/25(수)~12/8(화) · 12/9(수) 복귀', msg: '' })),
+  beforeEach: fresh({}, () => {
+    submitChangeRequest({ label: '연기', txt: '영어 월수 9시\n14일 연기 · 11/25(수)~12/8(화) · 12/9(수) 복귀', msg: '' });
+  }),
 };
