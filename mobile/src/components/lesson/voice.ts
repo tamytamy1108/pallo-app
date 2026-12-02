@@ -4,7 +4,7 @@ import { showToast } from '@/components/ui/toast';
 import { sfx } from '@/lib/feedback';
 import { useSpeech } from '@/lib/speech';
 import { getLearnPrefs, setNoListen, setNoSpeak, useLearnPrefs } from '@/state/learn-prefs';
-import { ME, speak, speakingText, stopSpeaking, voiceFor, warmVoices, type VoicePick } from '@/lib/tts';
+import { afterVoices, ME, speak, speakingText, stopSpeaking, voiceFor, warmVoices, type VoicePick } from '@/lib/tts';
 import { hasJapanese, voiceCodeOf } from '@/lib/study-lang';
 
 /**
@@ -28,7 +28,15 @@ const PREFER: Record<string, VoicePick> = {
 const BASE = '@base';
 const BASE_VOICE: VoicePick = { name: 'Karen', lang: 'en-AU' };
 /** 교재 인물 성별 — 목소리 고를 때 그 성별 목소리부터 (모르는 인물은 아무 목소리나, 다른 사람과 겹치지 않게) */
-const GENDER: Record<string, 'f' | 'm'> = { Lily: 'f', Sonya: 'f', Logan: 'm', Aiden: 'm' };
+const GENDER: Record<string, 'f' | 'm'> = {
+  Lily: 'f', Sonya: 'f', Logan: 'm', Aiden: 'm',
+  // 상황 맵 직원 (2026-12-03 · 성별이 없으면 남은 목소리 중 아무거나라 Eric 이 우연히 남자였어요) — 영어
+  Ben: 'm', Chris: 'm', David: 'm', Eric: 'm', Jason: 'm', Jordan: 'm', Marcus: 'm', Noah: 'm', Owen: 'm', Paul: 'm', Ryan: 'm',
+  Emma: 'f', Grace: 'f', Helen: 'f', Martha: 'f', Megan: 'f', Mia: 'f', Olivia: 'f', Rachel: 'f', Sophie: 'f', Tammy: 'f', Tiffany: 'f', Zio: 'f',
+  // 일본어
+  Haruto: 'm', Jun: 'm', Kenta: 'm', Riku: 'm', Ishikawa: 'm', Kobayashi: 'm', Mori: 'm', Nakamura: 'm', Suzuki: 'm', Takahashi: 'm', Tanaka: 'm', Watanabe: 'm', Yamada: 'm', Yamamoto: 'm',
+  Aoi: 'f', Hana: 'f', Haruka: 'f', Mio: 'f', Yui: 'f', Ito: 'f', Morita: 'f', Sato: 'f',
+};
 warmVoices();
 
 export function say(text: string, rate = 0.92, who?: string, onDone?: () => void) {
@@ -42,8 +50,10 @@ export function say(text: string, rate = 0.92, who?: string, onDone?: () => void
     return;
   }
   // 말하는 사람(인물 · 나)마다 다른 기기 목소리 · 인물이 없으면 기본 읽기 목소리
-  const voice = who ? voiceFor(who, voiceCodeOf(text), GENDER[who], PREFER[who]) : baseVoice(text);
-  speak(text, { rate, voice, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
+  afterVoices(() => {
+    const voice = who ? voiceFor(who, voiceCodeOf(text), GENDER[who], PREFER[who]) : baseVoice(text);
+    speak(text, { rate, voice, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
+  });
 }
 
 export const stopSay = () => stopSpeaking();

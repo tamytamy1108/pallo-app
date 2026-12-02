@@ -13,7 +13,8 @@ describe('toSituationMaps', () => {
   test('앱에 든 JSON: 영어 4개 · 일본어 4개 맵 + 커밍순 칩, 샘플 공항 맵은 숨김', () => {
     const { maps, soon } = toSituationMaps(getMaps(), NOW);
     expect(maps.map((m) => m.id)).toEqual(['travel', 'biz', 'cafe', 'campus', 'ja-travel', 'ja-biz', 'ja-cafe', 'ja-campus']);
-    expect(maps.filter((m) => m.lang === 1).map((m) => m.scenes.length)).toEqual([8, 5, 3, 6]);
+    // 맵마다 퀘스트 8개씩 (2026-12-03)
+    expect(maps.map((m) => m.scenes.length)).toEqual([8, 8, 8, 8, 8, 8, 8, 8]);
     // 일본어 맵은 같은 섬의 일본 분위기 모양 (벚꽃 · 도리이 · 일본어 간판)
     expect(maps.filter((m) => m.lang === 1).map((m) => m.preset)).toEqual(['island-travel-ja', 'island-biz-ja', 'island-cafe-ja', 'island-campus-ja']);
     expect(soon).toEqual([{ id: 'next', title: '새 맵', when: '커밍순', lang: 0 }]);
@@ -43,11 +44,11 @@ describe('toSituationMaps', () => {
   });
 
   test('정류장보다 많은 장면은 잘라요 · 순서 · 언어 · 같은 id', () => {
-    const scenes = Array.from({ length: 5 }, (_, i) => ({ no: i + 1, title: `s${i}`, sub: '', icon: 'chat', contentId: null }));
+    const scenes = Array.from({ length: 10 }, (_, i) => ({ no: i + 1, title: `s${i}`, sub: '', icon: 'chat', contentId: null }));
     const { maps } = toSituationMaps([row({ id: 'b', order: 2, lang: 'ja', preset: 'island-cafe', scenes }), row({ id: 'a', order: 1 }), row({ id: 'a', order: 3 })], NOW);
     expect(maps.map((m) => m.id)).toEqual(['a', 'b']);
     expect(maps[1]).toMatchObject({ lang: 1 });
-    expect(maps[1].scenes).toHaveLength(3);
+    expect(maps[1].scenes).toHaveLength(8);
     expect(warn).toHaveBeenCalledTimes(2);
   });
 });

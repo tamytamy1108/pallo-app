@@ -23,7 +23,7 @@ import { useLearnPrefs } from '@/state/learn-prefs';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { LayerModal } from '@/components/ui/sheet-stack';
 import { isJaText } from '@/lib/study-lang';
-import { speak } from '@/lib/tts';
+import { afterVoices, speak } from '@/lib/tts';
 
 import { Check, XMark } from './icons';
 
@@ -45,9 +45,12 @@ export function useSay() {
       if (onEnd) setTimeout(onEnd, 300);
       return;
     }
-    const cast = who ? castOf(who, text) : { voice: baseVoice(text) };
-    // 다 읽었거나 저절로 끊기거나 오류면 onEnd (우리가 멈추거나 다른 소리가 끼어들면 안 불러요)
-    speak(text, { rate: rate * (who ? (RATE[who] ?? 1) : 1), ...cast, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onEnd?.() });
+    // 기기 음성 목록을 받은 뒤에 목소리를 골라요 (앱을 막 열면 목록이 없어서 Logan 도 기본 여자 목소리였어요)
+    afterVoices(() => {
+      const cast = who ? castOf(who, text) : { voice: baseVoice(text) };
+      // 다 읽었거나 저절로 끊기거나 오류면 onEnd (우리가 멈추거나 다른 소리가 끼어들면 안 불러요)
+      speak(text, { rate: rate * (who ? (RATE[who] ?? 1) : 1), ...cast, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onEnd?.() });
+    });
   };
 }
 

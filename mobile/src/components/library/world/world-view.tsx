@@ -2,16 +2,20 @@ import { type ExpoWebGLRenderingContext } from 'expo-gl';
 import { useIsFocused } from 'expo-router';
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, PanResponder, Platform, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 
 import { MyCharacter } from '@/components/character/my-character';
+import { Colors } from '@/constants/theme';
+import { haptic, sfx } from '@/lib/feedback';
+import { diveInto } from '@/components/ui/start-burst';
 
 import { FocusCard } from './focus-card';
 import { flatMapOf, type FlatMap } from './flat-maps';
 import { SafeGLView } from './safe-gl-view';
 import { BOX, HERE_H, LabelBody } from './world-labels';
 import { mountWorld, type WorldSC } from './scenes';
-import { INTRO_MS, type FocusInfo, type Host, type LabelSpec, type Stage } from './stage';
+import { type FocusInfo, type Host, type LabelSpec, type Stage } from './stage';
 import { WorldFlat } from './world-flat';
 import { WorldPhoto } from './world-photo';
 import { canTryWorld3D, devCapture, GL_START_TIMEOUT, liteWorld } from './world-support';
@@ -49,10 +53,12 @@ type Props = {
   onHop?: (to: number) => void;
 };
 
-/** 지도가 다 들어온 뒤 점프를 시작하기까지 (돌며 들어오는 인트로가 끝나고 한숨 쉬고) */
-const HOP_WAIT_MS = INTRO_MS + 250;
-/** 점프(웅크리기 · 포물선 · 착지 ≈ 1.6초)가 끝나고 장면을 열기까지 */
-const HOP_OPEN_MS = 1700;
+/** 지도가 보인 뒤 점프를 시작하기까지 (화면 바뀜이 끝나고 지도를 한 번 보게) */
+const HOP_WAIT_MS = 250;
+/** 착지 반동(눌림) 시간 — palloRun 의 slow post (착지 순간 = 점프 끝 - 이만큼) */
+const LAND_POST_MS = 220;
+/** 착지 터짐을 보여 주고 정류장 안으로 들어가기까지 */
+const LAND_HOLD_MS = 330;
 
 /**
  * 섬 지도 한 장. 3D(WebGL)를 그려 보고, 이 기기에서 안 되면 2D 지도(WorldFlat)로 바꿔요.
@@ -154,6 +160,9 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
   /** 마지막으로 뛴 점프 (같은 점프를 두 번 하지 않게) · 점프 타이머 (화면을 떠날 때만 지워요) */
   const hopDone = useRef(0);
   const hopTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** 착지 터짐 자리 (지도 칸 안 좌표) · 지도 쿵 */
+  const [burst, setBurst] = useState<{ x: number; y: number; n: number } | null>(null);
+  const thump = useSharedValue(0);
 
   useEffect(() => {
     hopCb.current = onHop;
@@ -333,19 +342,39 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
     const { from, to } = h;
     hopTimers.current.push(
       setTimeout(() => {
-        const jumped = stage.current?.hop(from, to) ?? false;
+        // 점프 시간은 지도가 알려줘요 (웅크림 · 공중 · 착지) → 착지를 보고 나서 바로 열어요
+        const jumpMs = stage.current?.hop(from, to) ?? 0;
+        if (jumpMs) {
+          sfx('hop');
+          // 착지 순간: 반짝이 · 고리가 팡 · 지도가 쿵 · 소리 · 진동 (듀오링고처럼 착지가 확실하게 · 2026-12-03)
+          hopTimers.current.push(
+            setTimeout(() => {
+              const r = rider.get();
+              if (r.length >= 3) setBurst({ x: r[0], y: r[1] - r[2] * 0.35, n: Date.now() });
+              thump.set(withSequence(withTiming(6, { duration: 70, easing: Easing.out(Easing.quad) }), withSpring(0, { damping: 9, stiffness: 320 })));
+              sfx('sparkle');
+              haptic('success');
+            }, Math.max(0, jumpMs - LAND_POST_MS)),
+          );
+        }
         hopTimers.current.push(
           setTimeout(
             () => {
-              hopCb.current?.(to);
-              hopTimers.current.push(setTimeout(() => stage.current?.reset(), 600));
+              const open = () => {
+                hopCb.current?.(to);
+                hopTimers.current.push(setTimeout(() => stage.current?.reset(), 600));
+              };
+              // 착지한 정류장으로 카메라가 다가가며 화면이 크림색으로 스르르 → 문제 화면이 스르르 (그 정류장 안으로 들어가는 느낌)
+              if (!jumpMs) return open();
+              stage.current?.dive(to);
+              diveInto(open);
             },
-            jumped ? HOP_OPEN_MS : 0,
+            jumpMs ? jumpMs + LAND_HOLD_MS : 0,
           ),
         );
       }, HOP_WAIT_MS),
     );
-  }, [hopAt, hopReady]);
+  }, [hopAt, hopReady, rider, thump]);
   useEffect(
     () => () => {
       hopTimers.current.forEach(clearTimeout);
@@ -353,8 +382,10 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
     [],
   );
 
+  const thumpStyle = useAnimatedStyle(() => ({ transform: [{ translateY: thump.get() }] }));
   return (
-    <View style={styles.fill} onLayout={(e) => !size && setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+    // 크기 0 은 받지 않아요: 웹은 가려진 화면(위에 퀘스트 화면)의 크기가 0 이라, 그때 만든 지도는 빈 흰 판에 이름표 · 팔로로만 왼쪽 위에 몰려 남았어요 (2026-12-03)
+    <Animated.View style={[styles.fill, thumpStyle]} onLayout={(e) => !size && e.nativeEvent.layout.width > 0 && e.nativeEvent.layout.height > 0 && setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {size && <SafeGLView key={glKey} style={styles.fill} onContextCreate={onContextCreate} msaaSamples={lite ? 0 : 2} />}
       {cover != null && <PhotoCover map={cover} sc={sc} hide={drawn} now={coverNow} />}
       <View style={styles.fill} {...pan.panHandlers} accessible={false} />
@@ -364,9 +395,47 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
         ))}
         {/* 팔로로는 이름표 · 번호 동그라미 위에 — 정류장 옆에 서면 번호가 캐릭터를 가려서 (2026-12-02) */}
         <RiderView rider={rider} />
+        {burst ? <LandBurst key={burst.n} x={burst.x} y={burst.y} /> : null}
       </View>
       <FocusCard info={focus} onGo={(no, lv) => open.current(no, lv)} onClose={() => stage.current?.reset()} />
+    </Animated.View>
+  );
+}
+
+/** 착지 터짐: 고리 하나가 퍼지고 반짝이 10개가 사방으로 (0.6초) */
+const BURST_SPARKS = Array.from({ length: 10 }, (_, i) => ({
+  a: (i / 10) * Math.PI * 2 - Math.PI / 2,
+  d: 46 + (i % 3) * 14,
+  c: i % 3 === 0 ? Colors.white : i % 3 === 1 ? Colors.yellow : '#F28CB1',
+  s: 12 + (i % 2) * 5,
+}));
+const SPARK_PATH = 'M0-11C1.5-3 3-1.5 11 0 3 1.5 1.5 3 0 11-1.5 3-3 1.5-11 0-3-1.5-1.5-3 0-11Z';
+function LandBurst({ x, y }: { x: number; y: number }) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.set(withTiming(1, { duration: 600, easing: Easing.out(Easing.cubic) }));
+  }, [t]);
+  const ring = useAnimatedStyle(() => ({ opacity: 1 - t.get(), transform: [{ scale: 0.3 + t.get() * 1.5 }] }));
+  return (
+    <View pointerEvents="none" style={[styles.burst, { left: x, top: y }]}>
+      <Animated.View style={[styles.ring, ring]} />
+      {BURST_SPARKS.map((p, i) => (
+        <BurstSpark key={i} t={t} {...p} />
+      ))}
     </View>
+  );
+}
+function BurstSpark({ t, a, d, c, s }: { t: SharedValue<number>; a: number; d: number; c: string; s: number }) {
+  const style = useAnimatedStyle(() => {
+    const k = t.get();
+    return { opacity: k < 0.75 ? 1 : (1 - k) / 0.25, transform: [{ translateX: Math.cos(a) * d * k }, { translateY: Math.sin(a) * d * k }, { scale: 0.4 + k * 0.8 }, { rotate: `${k * 90}deg` }] };
+  });
+  return (
+    <Animated.View style={[styles.spark, style]}>
+      <Svg width={s} height={s} viewBox="-12 -12 24 24">
+        <Path d={SPARK_PATH} fill={c} stroke={Colors.ink} strokeWidth={1.6} />
+      </Svg>
+    </Animated.View>
   );
 }
 
@@ -441,6 +510,9 @@ function RiderView({ rider }: { rider: SharedValue<number[]> }) {
 const styles = StyleSheet.create({
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   labelBox: { position: 'absolute', left: 0, top: 0, width: BOX, alignItems: 'center' },
+  burst: { position: 'absolute', width: 0, height: 0, alignItems: 'center', justifyContent: 'center' },
+  ring: { position: 'absolute', width: 70, height: 70, marginLeft: -35, marginTop: -35, left: 0, top: 0, borderRadius: 35, borderWidth: 3, borderColor: Colors.yellow },
+  spark: { position: 'absolute', left: -9, top: -9 },
   rider: { position: 'absolute', left: 0, top: 0, width: RIDER_W, height: RIDER_H, transformOrigin: 'bottom' },
   riderImg: { width: RIDER_W, height: RIDER_H },
   pressed: { transform: [{ scale: 0.96 }] },

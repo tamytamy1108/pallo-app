@@ -6,16 +6,30 @@
  * 이 파일은 프로토타입에서 뽑아 만든 거라 손으로 고치기보다 다시 뽑는 게 좋아요.
  */
 import { BIZ_SCENES } from './scenes/biz';
+import { BIZ_B_SCENES } from './scenes/biz-b';
 import { CAFE_SCENES } from './scenes/cafe';
+import { CAFE_B_SCENES } from './scenes/cafe-b';
 import { CAMPUS_A_SCENES } from './scenes/campus-a';
 import { CAMPUS_B_SCENES } from './scenes/campus-b';
+import { CAMPUS_C_SCENES } from './scenes/campus-c';
 import { JA_BIZ_SCENES } from './scenes/ja-biz';
+import { JA_BIZ_B_SCENES } from './scenes/ja-biz-b';
 import { JA_CAFE_SCENES } from './scenes/ja-cafe';
+import { JA_CAFE_B_SCENES } from './scenes/ja-cafe-b';
 import { JA_CAMPUS_SCENES } from './scenes/ja-campus';
+import { JA_CAMPUS_B_SCENES } from './scenes/ja-campus-b';
 import { JA_TRAVEL_A_SCENES } from './scenes/ja-travel-a';
 import { JA_TRAVEL_B_SCENES } from './scenes/ja-travel-b';
 import { TRAVEL_A_SCENES } from './scenes/travel-a';
 import { TRAVEL_B_SCENES } from './scenes/travel-b';
+import { TRAVEL_LV } from './scenes-lv/travel';
+import { BIZ_LV } from './scenes-lv/biz';
+import { CAFE_LV } from './scenes-lv/cafe';
+import { CAMPUS_LV } from './scenes-lv/campus';
+import { JA_TRAVEL_LV } from './scenes-lv/ja-travel';
+import { JA_BIZ_LV } from './scenes-lv/ja-biz';
+import { JA_CAFE_LV } from './scenes-lv/ja-cafe';
+import { JA_CAMPUS_LV } from './scenes-lv/ja-campus';
 
 /** [영어 표현, 뜻, 예문] */
 export type Expr = [en: string, ko: string, example: string];
@@ -39,7 +53,18 @@ export type QuizRow = [ctx: string, line: string | null, ans: string, ansKo: str
 /** Lv.0 왕기초: 단어 ['w', 한국어, 예문, 정답 단어, 오답 3개] · 문법 ['g', 문장 뜻, 빈칸 문장(___), 정답, 오답 3개, 문법 팁] */
 export type Q0Row = ['w', ko: string, example: string, ans: string, wrong: string[]] | ['g', ko: string, sentence: string, ans: string, wrong: string[], tip: string];
 
-export type SceneContent = { expr: Expr[]; rp: Roleplay; bank: BankRow[]; flow: Flow; more: MoreQ[]; quiz: QuizRow[]; q0: Q0Row[] };
+/**
+ * 난이도별 KEY 표현 5개 · Word Bank 10개 (2026-12-03): 초급 easy (A1~A2 · N5) · 중급 mid (B1~B2 장면 전문 단어 · N3) · 고급 hard (C1 실무 · 관용 · N2~N1 · 경어).
+ * mid 가 없으면 중급은 위 expr · bank (처음 만든 장면 기본 단어 — 쉬워서 mid 로 바꿔요)
+ */
+export type LevelWords = { expr: Expr[]; bank: BankRow[] };
+export type SceneLevels = { easy: LevelWords; mid?: LevelWords; hard: LevelWords };
+
+/** lvs: 난이도별 표현 · 단어 (없으면 세 난이도 모두 expr · bank) */
+export type SceneContent = { expr: Expr[]; rp: Roleplay; bank: BankRow[]; flow: Flow; more: MoreQ[]; quiz: QuizRow[]; q0: Q0Row[]; lvs?: SceneLevels };
+
+/** 난이도(콘텐츠 레벨 0~4)의 KEY 표현 · Word Bank: 0 · 1 초급 → easy · 2 중급 → mid · 3 · 4 고급 → hard */
+export const levelWords = (c: SceneContent, lv: number): LevelWords => (lv <= 1 ? c.lvs?.easy : lv >= 3 ? c.lvs?.hard : c.lvs?.mid) ?? { expr: c.expr, bank: c.bank };
 
 const BASE_SCENES: Record<string, SceneContent> = {
   "travel-1": {
@@ -467,18 +492,29 @@ const BASE_SCENES: Record<string, SceneContent> = {
 };
 
 /** 처음 5장면(프로토타입에서 뽑은 것) + 맵별 파일(data/scenes)에 손으로 쓴 나머지 장면 */
-export const SCENE_CONTENT: Record<string, SceneContent> = {
+const ALL_SCENES: Record<string, SceneContent> = {
   ...BASE_SCENES,
   ...TRAVEL_A_SCENES,
   ...TRAVEL_B_SCENES,
   ...BIZ_SCENES,
+  ...BIZ_B_SCENES,
   ...CAFE_SCENES,
+  ...CAFE_B_SCENES,
   ...CAMPUS_A_SCENES,
   ...CAMPUS_B_SCENES,
+  ...CAMPUS_C_SCENES,
   // 일본어 상황 맵 (구절마다 띄어 쓴 일본어 · 뜻은 한국어)
   ...JA_TRAVEL_A_SCENES,
   ...JA_TRAVEL_B_SCENES,
   ...JA_BIZ_SCENES,
+  ...JA_BIZ_B_SCENES,
   ...JA_CAFE_SCENES,
+  ...JA_CAFE_B_SCENES,
   ...JA_CAMPUS_SCENES,
+  ...JA_CAMPUS_B_SCENES,
 };
+
+/** 난이도별 표현 · 단어 (data/scenes-lv · 맵마다 한 파일) */
+const SCENE_LEVELS: Record<string, SceneLevels> = { ...TRAVEL_LV, ...BIZ_LV, ...CAFE_LV, ...CAMPUS_LV, ...JA_TRAVEL_LV, ...JA_BIZ_LV, ...JA_CAFE_LV, ...JA_CAMPUS_LV };
+
+export const SCENE_CONTENT: Record<string, SceneContent> = Object.fromEntries(Object.entries(ALL_SCENES).map(([id, c]) => [id, SCENE_LEVELS[id] ? { ...c, lvs: SCENE_LEVELS[id] } : c]));

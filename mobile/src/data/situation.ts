@@ -5,7 +5,7 @@
  * 장면 id = '맵 id-장면 번호' (예: 'travel-1') — 라이브러리 지도 · 리스닝 룸과 같은 키예요.
  */
 import type { Scene, SituationMap, SoonMap } from './maps';
-import { SCENE_CONTENT, type SceneContent } from './situation-content';
+import { levelWords, SCENE_CONTENT, type SceneContent } from './situation-content';
 
 export type { Scene, SituationMap, SoonMap };
 
@@ -61,7 +61,7 @@ export type SceneTier = { t: '하' | '중' | '상'; name: '초급' | '중급' | 
 export const SCENE_TIERS: SceneTier[] = [
   { t: '하', name: '초급', lv: 1, d: '한국어 뜻을 보고 알맞은 표현을 골라요' },
   { t: '중', name: '중급', lv: 2, d: '상황을 읽고 할 말을 골라요 · 빈칸 채우기' },
-  { t: '상', name: '고급', lv: 3, d: '상대의 말을 듣고 대답해요' },
+  { t: '상', name: '고급', lv: 3, d: '뜻 없이 상대의 말에 대답해요' },
 ];
 export const DEFAULT_TIER_LV: QuizLevel = 1;
 
@@ -75,7 +75,9 @@ export const tierOf = (lv: QuizLevel): SceneTier => SCENE_TIERS.find((x) => x.lv
 export function sceneListenItems(scene: Scene, c: SceneContent | null | undefined, lv?: QuizLevel) {
   if (!c) return [];
   const mis = lv == null ? [] : c.flow.mis.flatMap((m) => (m.lv[lv] ? [{ en: m.lv[lv], ko: m.kos[lv] ?? m.ko, tag: `${scene.title} 미션` }] : []));
-  return [...mis, ...c.expr.map(([, ko, ex]) => ({ en: ex, ko, tag: `${scene.title} 표현` })), ...c.rp.lines.map(([en, ko]) => ({ en, ko, tag: `${scene.title} 대화` }))];
+  // KEY 표현도 고른 난이도의 것 (초급 쉬운 표현 · 고급 원어민 표현)
+  const expr = lv == null ? c.expr : levelWords(c, lv).expr;
+  return [...mis, ...expr.map(([, ko, ex]) => ({ en: ex, ko, tag: `${scene.title} 표현` })), ...c.rp.lines.map(([en, ko]) => ({ en, ko, tag: `${scene.title} 대화`, who: c.flow.who }))];
 }
 
 /**

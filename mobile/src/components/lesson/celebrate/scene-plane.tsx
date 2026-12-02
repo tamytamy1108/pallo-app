@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import Svg, { Ellipse, Path } from 'react-native-svg';
+import Svg, { Ellipse, G, Path } from 'react-native-svg';
 
 import { Colors } from '@/constants/theme';
 import { kf } from '@/lib/motion';
@@ -15,6 +15,10 @@ const GLIDE = Easing.bezierFn(0.45, 0.1, 0.55, 0.9);
 /** 한 바퀴 4.6초: 앞 80% 날고 · 88%부터 자국이 스르르 지워져요 */
 const FLY = 0.8;
 const DOT_GAP = 11;
+/** 연필 하트 (가운데 위 오목한 점이 0,0 · 너비 약 16) */
+const HEART = 'M0 0 c-6 -8 -16 -2 -8 8 l8 8 l8 -8 c8 -10 -2 -16 -8 -8 Z';
+/** 연필 별 (가운데가 0,0 · 지름 약 20 · 다섯 꼭짓점) */
+const STAR5 = 'M0 -10 L2.9 -3.1 L9.5 -3.1 L4.2 1.2 L6.2 8.1 L0 4 L-6.2 8.1 L-4.2 1.2 L-9.5 -3.1 L-2.9 -3.1 Z';
 
 /**
  * 종이비행기 (장면 연습 완료): 모눈 공책 배경. 팔로로를 태운 종이비행기가 공중제비를 두 번 돌며 점선 비행 자국을 그려요. 별이 반짝.
@@ -41,7 +45,7 @@ export function PlaneScene({ box }: { box: SceneBox }) {
       <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
         <Path d={paper} stroke="rgba(143,166,220,0.3)" strokeWidth={1.3} />
         <Path d={`M${S(34)} 0 V${h}`} stroke="#F28CB1" strokeWidth={2} opacity={0.6} />
-        {/* 연필 낙서 (옅은 보라) */}
+        {/* 연필 낙서 (옅은 보라 하트) — 왼쪽 아래 꼬불 선은 뭔지 알 수 없어서 뺐어요 (2026-12-03) */}
         <Path
           d={`M${X(318)} ${Y(318)} c${S(-6)} ${S(-8)} ${S(-16)} ${S(-2)} ${S(-8)} ${S(8)} l${S(8)} ${S(8)} l${S(8)} ${S(-8)} c${S(8)} ${S(-10)} ${S(-2)} ${S(-16)} ${S(-8)} ${S(-8)} Z`}
           fill="none"
@@ -50,14 +54,18 @@ export function PlaneScene({ box }: { box: SceneBox }) {
           strokeLinejoin="round"
           opacity={0.4}
         />
-        <Path
-          d={`M${X(52)} ${Y(334)} c${S(10)} ${S(-12)} ${S(22)} ${S(4)} ${S(10)} ${S(8)} s${S(-12)} ${S(-14)} ${S(4)} ${S(-16)} s${S(14)} ${S(10)} ${S(20)} ${S(2)}`}
-          fill="none"
-          stroke={Colors.purple}
-          strokeWidth={1.8}
-          strokeLinecap="round"
-          opacity={0.4}
-        />
+        {/* 풋풋한 연필 꾸밈 (사용자 요청 2026-12-03): 기존 하트와 같은 옅은 보라 연필 — 작은 하트 하나 · 별 둘. 기울이지 않아요 */}
+        {(
+          [
+            [HEART, 318, 52, 0.6],
+            [STAR5, 64, 84, 0.75],
+            [STAR5, 206, 66, 0.6],
+          ] as const
+        ).map(([d, x, y, k], i) => (
+          <G key={i} transform={`translate(${X(x)} ${Y(y)}) scale(${S(k)})`}>
+            <Path d={d} fill="none" stroke={Colors.purple} strokeWidth={1.8 / k} strokeLinejoin="round" opacity={0.4} />
+          </G>
+        ))}
       </Svg>
 
       {[

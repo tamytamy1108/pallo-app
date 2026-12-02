@@ -10,7 +10,7 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { STAGES, STAGE_COLOR, STAGE_KO, isSessionKind, lessonName, noLabel, nowStepIndex, stepKick, stepTitle, stepsOf, sceneId, sceneOpen, unitChip, unitId, type Book, type Lesson, type Scene, type SituationMap, type StudyLevel } from '@/data/library';
+import { STAGES, STAGE_COLOR, STAGE_KO, isSessionKind, lessonName, lessonsSoon, noLabel, nowStepIndex, stepKick, stepTitle, stepsOf, stepsSoon, sceneId, sceneOpen, unitChip, unitId, type Book, type Lesson, type Scene, type SituationMap, type StudyLevel } from '@/data/library';
 import { SCENE_STEPS, sceneStepKey } from '@/data/situation';
 import { sfx } from '@/lib/feedback';
 import { canUse, FREE_CHAPTER, isFreeChapter, isFreeLesson } from '@/state/access';
@@ -65,12 +65,13 @@ export function CurrPanel({ book, focusNo, onFocusY }: { book: Book; focusNo?: n
   return (
     <PanelCard>
       <PanelHead title={`${book.lab ?? book.l} · ${book.jp ? book.n : book.s}`} about={L ? undefined : '예습 · 복습 커밍순'} />
-      {book.mine && L && <ContinueCard L={L} />}
+      {/* 1차 출시: Lv.0~2 과 · Lv.3 · 4 단계가 커밍순이라 '이어서' 갈 곳이 없어요 (constants/launch) */}
+      {book.mine && L && !stepsSoon(L) && <ContinueCard L={L} />}
       {L ? (
         <View style={styles.lessons} onLayout={(e) => setListY(e.nativeEvent.layout.y)}>
           {L.lessons.map((ls) => (
             <View key={ls.no} onLayout={ls.no === focusNo ? (e) => setRowY(e.nativeEvent.layout.y) : undefined}>
-              {!ls.data ? (
+              {!ls.data || lessonsSoon(L) ? (
                 <LockRow no={noLabel(L, ls.no)} title={ls.title} sub={ls.pats ? ls.pats.join(' · ') : ls.sub} />
               ) : !allOpen && !isFreeLesson(L.lv, ls.no) ? (
                 <MemberRow no={noLabel(L, ls.no)} title={ls.title} sub={ls.pats ? ls.pats.join(' · ') : ls.sub} onPress={() => lockedChapter(unitChip(L, ls.no), levelFirstDone(L))} />
@@ -197,7 +198,8 @@ function LessonRow({ L, ls }: { L: StudyLevel; ls: Lesson }) {
             <PText style={styles.rtS} numberOfLines={1}>
               {ls.pats ? ls.pats.join(' · ') : ls.sub}
             </PText>
-            <View style={styles.prog}>
+            {/* Lv.3 · 4 단계가 커밍순이면 진도 점도 없어요 (과 화면 · 자료 PDF 는 열려요) */}
+            {!stepsSoon(L) && <View style={styles.prog}>
               {STAGES.filter((k) => stepsOf(L, ls)[k].length).map((k) => (
                 <View key={k} style={styles.progItem}>
                   <PText style={styles.progText}>{STAGE_KO[k]}</PText>
@@ -206,7 +208,7 @@ function LessonRow({ L, ls }: { L: StudyLevel; ls: Lesson }) {
                   ))}
                 </View>
               ))}
-            </View>
+            </View>}
           </View>
           <Chevron />
         </View>
@@ -252,12 +254,12 @@ function SceneRow({ map, s, next }: { map: SituationMap; s: Scene; next: boolean
 }
 
 /** 데이터 없는 과 · 장면: 점선 · 자물쇠 '커밍순' (눌러도 열리지 않아요) */
-function LockRow({ no, title, sub }: { no: string; title: string; sub: string }) {
+export function LockRow({ no, lead, title, sub, toast = '곧 열려요' }: { no: string; lead?: ReactNode; title: string; sub: string; toast?: string }) {
   return (
-    <Pressable onPress={() => showToast('곧 열려요')} accessibilityRole="button" accessibilityLabel={`${title} 커밍순`}>
+    <Pressable onPress={() => showToast(toast)} accessibilityRole="button" accessibilityLabel={`${title} 커밍순`}>
       <View style={[styles.row, styles.rowLock]}>
         <View style={[styles.no, styles.noLock]}>
-          <PText style={[styles.noText, { color: LOCK_INK }]}>{no}</PText>
+          {lead ?? <PText style={[styles.noText, { color: LOCK_INK }]}>{no}</PText>}
         </View>
         <View style={styles.rt}>
           <PText style={[styles.rtB, { color: '#6F6880' }]}>{title}</PText>

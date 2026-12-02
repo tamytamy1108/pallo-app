@@ -13,7 +13,8 @@ import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
 import { LessonSheet } from '@/components/library/lesson-sheet';
 import { openStep, preloadLesson } from '@/components/library/open-step';
-import { ListenCard, UnitHero, UnitSummary } from '@/components/library/unit-parts';
+import { HeadphoneIcon, ListenCard, UnitHero, UnitSummary } from '@/components/library/unit-parts';
+import { LockRow } from '@/components/library/lib-panel';
 import { StopPopup } from '@/components/home/stop-popup';
 import { Raised } from '@/components/ui/raised';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
@@ -21,13 +22,16 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
-import { STAGES, STAGE_COLOR, STAGE_KO, findLevel, nowStepIndex, stepKick, levelLabel, stepsOf, parseUnitId, stepTitle, unitChipAt, unitId, type StageKey, type Step, type StudyLevel, type Lesson } from '@/data/library';
+import { STAGES, STAGE_COLOR, STAGE_KO, findLevel, nowStepIndex, stepKick, levelLabel, stepsOf, stepsSoon, parseUnitId, stepTitle, unitChipAt, unitId, type StageKey, type Step, type StudyLevel, type Lesson } from '@/data/library';
 import { sfx } from '@/lib/feedback';
 import { isDone, stepKey, useDoneCount, useIsDone, useLastStep, useSavedPos } from '@/state/progress';
 import { ChapterGate } from '@/components/common/member-lock';
 import { isFreeLesson } from '@/state/access';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 import { useCloseOnBlur } from '@/lib/use-close-on-blur';
+
+/** 커밍순 줄의 흐린 글자색 (components/library/lib-panel LockRow 와 같아요) */
+const SOON_INK = '#8C8597';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/library'));
 
@@ -79,6 +83,7 @@ function UnitBody({ L, ls }: { L: StudyLevel; ls: Lesson }) {
   useCloseOnBlur(() => setPop(null));
   const list = steps[stage];
   const popKey = pop ? stepKey(L.lv, ls.no, pop.s.id) : '';
+  const soon = stepsSoon(L);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -87,6 +92,16 @@ function UnitBody({ L, ls }: { L: StudyLevel; ls: Lesson }) {
       <ScrollView {...pull.scrollProps} contentContainerStyle={[styles.body, { paddingBottom: endPad }]}>
         <UnitHero L={L} ls={ls} />
         <UnitSummary L={L} ls={ls} />
+        {soon ? (
+          // 1차 출시: 리스닝 룸 · 예습 · 본학습 · 복습은 커밍순 — 위 자료 PDF 는 내려받을 수 있어요 (constants/launch)
+          <View style={styles.soonList}>
+            <LockRow no="" lead={<HeadphoneIcon size={20} color={SOON_INK} />} title="리스닝 룸" sub="문장 이어 듣기" />
+            {STAGES.map((k, i) => (
+              <LockRow key={k} no={String(i + 1).padStart(2, '0')} title={STAGE_KO[k]} sub={steps[k].map((s) => stepTitle(s, ls.data)).join(' · ')} />
+            ))}
+          </View>
+        ) : (
+          <>
         <ListenCard onPress={() => router.push(`/listening?unit=${unitId(L.lv, ls.no)}` as Href)} />
         <StageTabs stage={stage} counts={STAGES.map((k) => `${doneIn(k)}/${steps[k].length}`)} onStage={setStage} />
         <View style={styles.steps}>
@@ -106,6 +121,8 @@ function UnitBody({ L, ls }: { L: StudyLevel; ls: Lesson }) {
             />
           ))}
         </View>
+          </>
+        )}
       </ScrollView>
       <LessonSheet open={sheet} onClose={() => setSheet(false)} L={L} current={ls.no} />
       <StopPopup
@@ -230,6 +247,7 @@ const styles = StyleSheet.create({
   segText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 19 },
   segEm: { fontFamily: Font.display, fontSize: 11, lineHeight: 19, opacity: 0.75 },
   steps: { gap: 10 },
+  soonList: { gap: 8 },
   tight: { marginBottom: 0 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   stepNext: { backgroundColor: '#FFFBE0' },
