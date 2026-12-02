@@ -1,4 +1,5 @@
 import { FeedbackChip } from '@/components/lesson/fix-text';
+import { useBackQuit } from '@/components/lesson/use-back-quit';
 import { useEffect, useRef, useState } from 'react';
 import { rememberMode, startMode } from '@/state/answer-mode';
 import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
@@ -50,16 +51,23 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
   const [left, setLeft] = useState(CH_SEC);
   const [hint, setHint] = useState(false);
   const [quit, setQuit] = useState(false);
+  useBackQuit(() => setQuit((q) => !q), !graded);
   const textRef = useRef('');
   useEffect(() => {
     textRef.current = text;
   }, [text]);
   const [sit, model] = D.chal[ci];
-  const run = started && !over && !graded;
   const speech = useSpeech({ onText: (t) => setText(t) });
+  // 시계는 말하기면 마이크가 듣기 시작할 때(또는 첫 글자가 적힐 때)부터 — 권한 창 · 마이크 버튼 누르는 시간까지 빼지 않게
+  const [ticking, setTicking] = useState(false);
   // 마이크를 쓸 수 없으면(권한 거절 · 기기에 없음) 처음부터 쓰기로 — 말하기 탭에 멈춰 있지 않게
   const cm = cmPick === 'voice' && (speech.problem === 'denied' || speech.problem === 'unavailable') ? 'write' : cmPick;
   const voice = cm === 'voice';
+  // 그리는 중에 바로 맞춰요 (React '그리는 동안 상태 고치기' — 효과를 거치지 않게)
+  if (started && !ticking && (!voice || speech.listening || text.trim())) setTicking(true);
+  // live: 답할 수 있는 동안 (입력칸 · 마이크) · run: 시계가 도는 동안
+  const live = started && !over && !graded;
+  const run = live && ticking;
 
   const grade = (timeUp: boolean, raw = text) => {
     const ans = raw.trim();
@@ -85,12 +93,13 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
         const n = l - 1;
         if (n <= 0) {
           clearInterval(iv);
+          // 마이크를 멈춘 뒤 마지막 말이 받아 적힐 틈을 두고 채점해요
+          speech.stop();
+          sfx('tap');
           setTimeout(() => {
-            speech.stop();
-            sfx('tap');
             if (textRef.current.trim()) gradeRef.current(true, textRef.current);
             else setOver(true);
-          }, 0);
+          }, 450);
         }
         return Math.max(0, n);
       });
@@ -109,6 +118,7 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
     setGraded(null);
     setText('');
     setLeft(CH_SEC);
+    setTicking(false);
   };
   const start = () => {
     reset();
@@ -154,7 +164,7 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
           rememberMode(m);
         }}
       />
-      {voice && speech.problem && run ? (
+      {voice && speech.problem && live ? (
         <SpeechProblemLine problem={speech.problem} style={styles.problem} color={Colors.inkSub} />
       ) : null}
       {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 · 순서: 탭 → 입력칸 → 마이크 → 버튼 */}
@@ -162,13 +172,13 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
         value={text}
         onChangeText={setText}
         multiline
-        editable={run && !voice}
+        editable={live && !voice}
         placeholder={!started ? `시작을 누르고 영어로 ${voice ? '말해' : '적어'} 보세요` : voice ? (speech.listening ? '듣고 있어요…' : '마이크를 누르고 말하면 여기에 적혀요') : '영어로 적어 보세요'}
         placeholderTextColor="#9A93A6"
-        style={StyleSheet.flatten([styles.ta, !run && styles.taOff, run && !voice && styles.taOn])}
+        style={StyleSheet.flatten([styles.ta, !live && styles.taOff, live && !voice && styles.taOn])}
         accessibilityLabel="내 답"
       />
-      {run && voice && (
+      {live && voice && (
         <MicButton
           listening={speech.listening}
           label="눌러서 말하기"

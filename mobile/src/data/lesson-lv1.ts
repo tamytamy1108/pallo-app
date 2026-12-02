@@ -47,13 +47,15 @@ export const LV1_01: LessonData = {
       p: "It doesn't + 동사 / It isn't + 보어",
       short: "It doesn't / isn't",
       m: '~하지 않아요 / ~이 아니에요',
-      re: "it (doesn'?t|does not|isn'?t|is not|'s not)",
+      // It's not · It isn't · It doesn't 와 주어가 다른 꼴(The remote doesn't work · My soup isn't hot)까지 — 화면에서 대소문자 · 둥근 따옴표 무시
+      re: "\\bit'?s not\\b|\\b[a-z]+ (doesn'?t|does not|isn'?t|is not)\\b",
+      // 앞 세 예문을 오늘의 패턴 · 스피킹 퀴즈에서 써요 — doesn't · isn't · 's not 세 꼴이 다 나오게 순서를 둬요
       ex: [
         ["It doesn't work.", '그거 작동하지 않아요.'],
-        ["It doesn't fit me.", '사이즈가 저한테 맞지 않아요.'],
-        ["It doesn't look like the photo.", '사진처럼 보이지 않아요.'],
         ["It isn't hot enough.", '충분히 뜨겁지 않아요.'],
         ["It's not iced.", '아이스가 아니에요.'],
+        ["It doesn't fit me.", '사이즈가 저한테 맞지 않아요.'],
+        ["It doesn't look like the photo.", '사진처럼 보이지 않아요.'],
       ],
     },
   ],
@@ -71,7 +73,7 @@ export const LV1_01: LessonData = {
       ['Lily', "I'm sorry. What's wrong with it?", '죄송합니다. 어떤 문제가 있나요?'],
       ['Sonya', "It doesn't taste like oat milk. Did you use oat milk?", '오트밀크 맛이 아닌 것 같아요. 오트밀크를 넣으셨나요?', "It doesn't"],
     ],
-    blank: { sp: 'Lily', ko: 'Lily(직원)가 되어 마지막 대사를 직접 만들어 보세요.', sample: "Oh, I'm so sorry. I used regular milk. I'll make a new one for you." },
+    blank: { sp: 'Lily', ko: 'Lily(직원)가 되어 마지막 대사를 카드로 완성해요', sample: "Oh, I'm so sorry. I used regular milk. I'll make a new one for you.", sampleKo: '아, 정말 죄송해요. 일반 우유를 넣었네요. 새로 만들어 드릴게요.' },
   },
   bankName: 'Word Bank',
   bank: [
@@ -151,7 +153,8 @@ export const LV1_01: LessonData = {
       ['When and where was it?', '언제, 어디에서 있었던 일인가요?'],
       ['What did you want to do?', '무엇을 하고 싶었나요?'],
       ['What did you ask for?', '무엇을 요청했나요?'],
-      ['What was wrong?', '무엇이 문제였나요?'],
+      // 문단에서는 It doesn't ___ 뒤에 들어가요 — 안 된 '동작'을 동사로 (come on time · fit · work)
+      ['What was wrong?', '무엇이 안 됐나요? (It doesn’t 뒤에 동사로)'],
       ['What did you do then?', '그때 무엇을 했나요?'],
       ['What happened in the end?', '결국 어떻게 되었나요?'],
     ],
@@ -159,7 +162,7 @@ export const LV1_01: LessonData = {
     // 주제별 예시 키워드 (질문 6개 순서 · 문단 빈칸에 그대로 들어가는 모양)
     ex: [
       [['home last Friday', 'my office at lunch'], ['order chicken', 'order pizza'], ['extra sauce', 'a coupon'], ['come on time', 'look right'], ['called the store', 'wrote a review'], ['they sent a new one', 'I got a free drink']],
-      [['the mall on Sunday', 'an online shop'], ['buy new shoes', 'get a jacket'], ['a bigger size', 'this in blue'], ['fit', 'work'], ['asked for an exchange', 'sent it back'], ['I got the right size', 'I got my money back']],
+      [['the mall on Sunday', 'a shoe store'], ['buy new shoes', 'get a jacket'], ['a bigger size', 'this in blue'], ['fit', 'work'], ['asked for an exchange', 'sent it back'], ['I got the right size', 'I got my money back']],
       [['a hotel in Busan', 'a guesthouse in Jeju'], ['check in early', 'get a quiet room'], ['an extra towel', 'a phone charger'], ['work', 'get hot'], ['went to the front desk', 'called the staff'], ['they moved me to a new room', 'they fixed it quickly']],
       [['a cafe last week', 'home last night'], ['charge my phone', 'use the Wi-Fi'], ['a charger', 'the Wi-Fi password'], ['turn on', 'connect'], ['restarted it', 'asked the staff'], ['it worked again', 'I bought a new one']],
       [['the train station', 'a concert hall'], ['change my ticket', 'book two seats'], ['a later train', 'seats together'], ['show my seat', 'scan'], ['asked the staff', 'called the help desk'], ['I got a new seat', 'they gave me a new ticket']],
@@ -173,7 +176,7 @@ export const LV1_01: LessonData = {
       ['Have you ever received the wrong food or package?', '잘못된 음식이나 택배를 받아 본 적 있어요?'],
       ['Oh no! What did you do about it?', '저런! 그래서 어떻게 했어요?'],
       ['When something isn’t right, do you say something or let it go?', '뭔가 잘못됐을 때 말하는 편이에요, 넘어가는 편이에요?'],
-      ['Thanks for sharing! You used today’s patterns really well.', '이야기해 줘서 고마워요! 오늘 패턴을 잘 썼어요.'],
+      ['Thanks for sharing! I enjoyed talking with you.', '이야기해 줘서 고마워요! 즐거운 대화였어요.'],
     ],
     replies: [
       ['I’d like to have a big window and a soft bed.', 'A quiet room is the most important for me.', 'I like rooms with a coffee machine.'],

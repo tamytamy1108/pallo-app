@@ -20,8 +20,6 @@ import { Prompt } from '@/components/lesson/prompt';
 import { useHintSteps } from '@/components/lesson/hint-steps';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 
-/** 처음 틀렸을 때 말풍선 (Lv.3·4 고르기와 같은 짧은 응원) */
-const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '조금만 더!', '앗, 아쉬워요!'];
 
 /**
  * 고르기 (프로토타입 TKV.pick): O/X · 듣고 고르기 · 빈칸 · 제한 시간.
@@ -30,7 +28,7 @@ const RETRY_CHEER = ['아깝다!', '거의 다 왔어요!', '괜찮아요!', '�
  * 소리 끄기면 듣고 고르기 대신 글자 보고 고르기(readAlt)로 바꿔요.
  */
 export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpeak?: boolean }) {
-  const { mark, next, goLabel, soundOff, peek, oneTry } = useTask();
+  const { mark, next, goLabel, soundOff, oneTry } = useTask();
   // 답 버튼은 질문 아래 여백을 두고 시작해요 (엄지에 가깝게 · 답한 뒤에도 그 자리) — components/lesson/use-thumb-gap
 
   const t: Task = t0.play && t0.readAlt && soundOff ? { ...t0.readAlt, type: 'pick' } : t0;
@@ -63,7 +61,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
     const ok = t.ans < 0 || k === t.ans;
     if (!ok && !miss.length && !oneTry) {
       setMiss([k]);
-      peek([pickOne(RETRY_CHEER), '한 번 더 해 봐요']);
+      // 아래 띠('Not quite! 한 번 더 해 봐요')가 같은 말을 해서 보라 팔로 말풍선은 띄우지 않아요 (같은 응원이 두 번 겹치지 않게 · 2026-12-02)
       sfx('wrong');
       haptic('error');
       return;
@@ -74,7 +72,8 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
       a[t.save.qi] = P[k];
       setStepData(t.save.key, a);
     }
-    if (t.ans >= 0) mark(ok);
+    // 점수는 처음 고른 답으로: 한 번 틀린 뒤 맞히면 정답 칸은 노랗게 보이지만 '맞힌 문제'로 세지 않아요
+    if (t.ans >= 0) mark(ok && !miss.length);
     sfx(ok ? 'correct' : 'wrong');
     haptic(ok ? 'success' : 'error');
     if (!ok && t.ans >= 0) setTimeout(() => say(P[t.ans]), P[t.ans].split(/\s+/).length * 110 + 450);

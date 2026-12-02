@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { AiTalkBook } from '@/api/ai-talk';
 import { apiErrorMessage } from '@/api/errors';
 import { useAiTalk } from '@/api/use-ai-talk';
-import { Avatar, YellowButton } from '@/components/lesson/lesson-ui';
+import { Avatar, GhostButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { StudyLayout } from '@/components/lesson/study-layout';
 import { StudyTop } from '@/components/lesson/study-top';
 import { TalkScreen, type TalkPattern, type TalkScore } from '@/components/lesson/talk-view';
@@ -20,6 +20,7 @@ import { isJaText } from '@/lib/study-lang';
  * 피드백 · 다음 질문을 받아요 (api/use-ai-talk). 3번 주고받으면 끝나고, 끝 화면에 AI 가 고친 문장이 보여요.
  * 한 과에서 하루 3번까지 — 시작 전 화면에서 남은 횟수를 보여 주고, 다 했으면 시작할 수 없어요.
  * 세트에 첫 질문이 없으면(quota.ready=false) '준비 중'이라 시작할 수 없어요. 교재 대본은 주제 참고용 예시 질문으로만 보내요.
+ * 준비 중이거나 오늘 횟수를 다 썼으면 [대본 대화로 연습하기](onPractice)로 교재 대본 대화를 해서 이 단계를 끝낼 수 있어요 — 본학습 · 과 완료가 막히지 않게.
  */
 export function AiTalkView({
   book,
@@ -32,7 +33,10 @@ export function AiTalkView({
   doneLabel,
   onFinish,
   onLeave,
+  onPractice,
 }: {
+  /** AI 대화를 할 수 없을 때(준비 중 · 오늘 횟수 다 씀) 교재 대본 대화로 바꿔요 */
+  onPractice?: () => void;
   /** 첫 질문 · 지시를 가져올 교재 세트 (과 데이터 book) */
   book: AiTalkBook | null;
   /** 과 콘텐츠 id '레벨-과' — 하루 횟수의 단위 */
@@ -49,7 +53,7 @@ export function AiTalkView({
   const ja = isJaText(sampleQuestions[0]);
   const talk = useAiTalk({ book, lessonId, partner: who, language: ja ? 'JA' : 'EN', sampleQuestions, patterns: patterns.map((p) => p.short) });
 
-  if (!talk.started) return <AiTalkGate who={who} title={title} talk={talk} onLeave={onLeave} />;
+  if (!talk.started) return <AiTalkGate who={who} title={title} talk={talk} onLeave={onLeave} onPractice={onPractice} />;
   return (
     <TalkScreen
       title={title}
@@ -75,12 +79,13 @@ export function AiTalkView({
       onFinish={onFinish}
       onLeave={onLeave}
       doneLabel={doneLabel}
+      quitDesc="AI 대화는 이어서 할 수 없어요 · 지금 나가면 오늘 횟수 1번은 쓴 걸로 세요"
     />
   );
 }
 
 /** 시작 전: 오늘 남은 횟수 + [대화 시작] (다 했으면 [나가기]) */
-function AiTalkGate({ who, title, talk, onLeave }: { who: string; title: string; talk: ReturnType<typeof useAiTalk>; onLeave: () => void }) {
+function AiTalkGate({ who, title, talk, onLeave, onPractice }: { who: string; title: string; talk: ReturnType<typeof useAiTalk>; onLeave: () => void; onPractice?: () => void }) {
   const sound = useSoundToggle();
   const q = talk.quota;
   const left = q.data?.remaining ?? 0;
@@ -89,6 +94,15 @@ function AiTalkGate({ who, title, talk, onLeave }: { who: string; title: string;
 
   let body;
   let foot = null;
+  // AI 대화를 못 할 때: 교재 대본 대화로 이 단계를 끝내요 (없으면 나가기만)
+  const practiceFoot = onPractice ? (
+    <>
+      <YellowButton label="대본 대화로 연습하기" onPress={onPractice} />
+      <GhostButton label="나가기" onPress={onLeave} />
+    </>
+  ) : (
+    <YellowButton label="나가기" onPress={onLeave} />
+  );
   if (q.isPending) body = <LoadingState />;
   else if (q.isError) body = <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />;
   else if (!ready) {
@@ -99,11 +113,11 @@ function AiTalkGate({ who, title, talk, onLeave }: { who: string; title: string;
           <PText style={styles.headT}>{`${who}와 AI 프리토킹`}</PText>
         </View>
         <PText style={styles.desc} color={Colors.inkSub}>
-          아직 준비 중인 AI 대화예요. 다음에 다시 와 주세요!
+          {onPractice ? '아직 준비 중인 AI 대화예요. 오늘은 교재 대본으로 대화해 보고 이 단계를 끝낼 수 있어요.' : '아직 준비 중인 AI 대화예요. 다음에 다시 와 주세요!'}
         </PText>
       </View>
     );
-    foot = <YellowButton label="나가기" onPress={onLeave} />;
+    foot = practiceFoot;
   } else {
     body = (
       <View style={styles.card}>
@@ -115,7 +129,7 @@ function AiTalkGate({ who, title, talk, onLeave }: { who: string; title: string;
           {`${who}가 오늘 배운 표현으로 질문해요. ${talk.turns}번 주고받으면 끝나고, 마지막에 내 문장을 고쳐 줘요.`}
         </PText>
         <View style={StyleSheet.flatten([styles.left, left === 0 && styles.leftOut])}>
-          <PText style={styles.leftT}>{left > 0 ? `오늘 이 과에서 ${left}번 더 할 수 있어요` : `오늘은 ${limit}번 다 했어요. 내일 다시 이야기해요!`}</PText>
+          <PText style={styles.leftT}>{left > 0 ? `오늘 이 과에서 ${left}번 더 할 수 있어요` : onPractice ? `오늘은 ${limit}번 다 했어요. 교재 대본으로 연습할 수 있어요` : `오늘은 ${limit}번 다 했어요. 내일 다시 이야기해요!`}</PText>
           <PText style={styles.leftS} color={Colors.inkSub}>
             {`하루 ${limit}번까지 · 시작하면 한 번으로 세요`}
           </PText>
@@ -127,7 +141,7 @@ function AiTalkGate({ who, title, talk, onLeave }: { who: string; title: string;
         ) : null}
       </View>
     );
-    foot = left > 0 ? <YellowButton label={talk.starting ? '시작하는 중…' : '대화 시작'} disabled={talk.starting} onPress={talk.start} /> : <YellowButton label="나가기" onPress={onLeave} />;
+    foot = left > 0 ? <YellowButton label={talk.starting ? '시작하는 중…' : '대화 시작'} disabled={talk.starting} onPress={talk.start} /> : practiceFoot;
   }
 
   return (

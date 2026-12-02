@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, type Href } from 'expo-router';
+import { router, useIsFocused, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -88,16 +88,18 @@ function PopupHost({ popups }: { popups: Popup[] }) {
   // 연동 반려 · 승인 팝업이 떠 있으면 닫힐 때까지 기다렸다가 떠요 (두 장이 겹치지 않게)
   const rejectionOpen = useRejectionPopupOpen();
   const welcomeOpen = useWelcomePopupOpen();
+  // 홈이 맨 앞일 때만 떠요 — 레슨 같은 화면이 위에 열려 있으면(바로 레슨으로 들어간 경우) 문제 시계 위에 뜨지 않게, 홈으로 돌아오면 그때
+  const front = useIsFocused();
 
   useEffect(() => {
-    if (shownOnce || !list.length || rejectionOpen || welcomeOpen) return;
+    if (shownOnce || !list.length || rejectionOpen || welcomeOpen || !front) return;
     const t = setTimeout(() => {
       shownOnce = true;
       setOpen(true);
       fade.set(withTiming(1, { duration: still ? 0 : 200 }));
     }, 900);
     return () => clearTimeout(t);
-  }, [list.length, still, fade, rejectionOpen, welcomeOpen]);
+  }, [list.length, still, fade, rejectionOpen, welcomeOpen, front]);
 
   const close = () => {
     fade.set(withTiming(0, { duration: still ? 0 : 180 }));

@@ -447,8 +447,10 @@ export function keywordTasks(D: Lesson0): Task[] {
     type: 'match',
     id: `kw-${p.key}`,
     pairs: D.words[p.key].map(([en, , ko]) => [en, ko]),
-    time: 25,
+    // 왕기초: 처음 보는 단어를 읽는 시간까지 (5쌍 40초)
+    time: 40,
     kick: `오늘의 키워드 · ${p.ko} 5 · ${p.d}`,
+    hint: `${p.ko} · ${p.d}`,
   }));
   const picks: PickTask[] = POS.map((p, i) => {
     const [en, pron, ko, yo] = D.words[p.key][(i + 1) % 5];
@@ -458,6 +460,7 @@ export function keywordTasks(D: Lesson0): Task[] {
       label: '이 단어는 어떤 품사일까요?',
       // 문제 머리: 모든 레벨 같은 큰 글씨 + 형광펜 (WordHead)
       head: { kicker: '품사 고르기', pattern: en, short: en, meaning: `${pron} · ${ko}` },
+      q: { ko: '이 단어는 어떤 품사일까요?' },
       opts: POS.map((x) => x.ko),
       ans: i,
       explain: `${p.ko} · ${p.rule}`,
@@ -468,9 +471,58 @@ export function keywordTasks(D: Lesson0): Task[] {
   return [...matches, ...shuffle(picks)];
 }
 
-/** 빈칸 보기: 정답 + 같은 퍼즐의 다른 정답 3개 (겹치면 빼요) */
-function puzzleOpts(p: Puzzle, ans: string) {
-  const others = shuffle([...new Set(p.rows.map((r) => r.ans).filter((a) => a !== ans))]).slice(0, 3);
+const cap = (w: string) => (w ? w[0].toUpperCase() + w.slice(1) : w);
+const same = (a: string, b: string) => a.replace(/[’]/g, "'").toLowerCase() === b.replace(/[’]/g, "'").toLowerCase();
+
+/**
+ * 빈칸 오답 보기 3개: 빈칸에 넣으면 '틀린 문장'이 되는 말만 (바꾸는 곳마다 규칙).
+ * 같은 퍼즐의 다른 정답을 그냥 섞으면 She ___ happy. 에 was · will be 처럼 문법상 맞는 말이 섞여서, 바꾸는 곳 이름을 몰라도 맞는 보기가 둘이 돼요.
+ */
+function puzzleWrong(p: Puzzle, r: PuzzleRow): string[] {
+  const at = (label: string) => p.rows.find((x) => x.label === label)?.ans ?? '';
+  const v = words(p.base[0])[1]?.replace(/[.?!]/g, '') ?? '';
+  if (p.kind === 'be') {
+    const M: Record<string, string[]> = {
+      부정: ['no', 'don’t', 'isn’t'],
+      의문: ['Is', 'Am', 'Do'],
+      의문사: ['Are', 'Do', 'Is'],
+      주어: ['am', 'are', 'be'],
+      과거: ['were', 'is', 'be'],
+      미래: ['will', 'will am', 'be'],
+    };
+    return M[r.label] ?? [];
+  }
+  if (p.kind === 'gen') {
+    const sForm = at('주어');
+    const past = at('과거');
+    const ing = at('진행');
+    const M: Record<string, string[]> = {
+      부정: ['not', 'doesn’t', 'isn’t'],
+      의문: ['Does', 'Are', 'Is'],
+      의문사: ['Do', 'Does', 'Are'],
+      주어: [v, ing || `${v}ing`, 'are'],
+      과거: [sForm || `${v}s`, ing || `${v}ing`, 'will'],
+      미래: ['am', 'does', 'was'],
+      진행: [v, sForm || `${v}s`, past || 'was'],
+      명령: [cap(sForm || `${v}s`), cap(past || 'Was'), 'Does'],
+    };
+    return M[r.label] ?? [];
+  }
+  const M: Record<string, string[]> = {
+    부정: ['not', 'am not', 'doesn’t'],
+    의문: ['Are', 'Does', 'Is'],
+    주어: ['cans', 'is', 'are'],
+  };
+  return M[r.label] ?? [];
+}
+
+/** 빈칸 보기: 정답 + 오답 3개 (규칙이 없는 바꾸는 곳은 같은 퍼즐의 다른 정답 · 대소문자 다른 같은 말은 빼요) */
+function puzzleOpts(p: Puzzle, r: PuzzleRow) {
+  const ans = r.ans;
+  const rule = puzzleWrong(p, r).filter((w) => w && !same(w, ans));
+  const pool = rule.length >= 3 ? rule : [...rule, ...shuffle(p.rows.map((x) => x.ans))];
+  const others: string[] = [];
+  for (const w of pool) if (others.length < 3 && !same(w, ans) && !others.some((o) => same(o, w))) others.push(w);
   const opts = shuffle([ans, ...others]);
   return { opts, ans: opts.indexOf(ans) };
 }
@@ -483,7 +535,8 @@ export function puzzleTasks(D: Lesson0): Task[] {
   return D.puzzles.flatMap((p): Task[] => {
     const kick = `오늘의 퍼즐 · ${VERB_KO[p.kind]}`;
     const base: ShadowTask = { type: 'shadow', en: p.base[0], ko: p.base[2], kick: `${kick} · 기본 문장` };
-    const rows: PickTask[] = p.rows.map((r) => ({ type: 'pick', kick: `${kick} · ${r.label}`, label: `빈칸에 들어갈 말을 골라요 · 기본 문장 ${p.base[0]}`, q: { en: r.q, ko: `바꾸는 곳: ${r.label}` }, ...puzzleOpts(p, r.ans), explain: `${r.label} · ${r.tip}` }));
+    // 문제 아래 작은 줄에 기본 문장과 뜻 (무엇에서 바꾸는지 보이게)
+    const rows: PickTask[] = p.rows.map((r) => ({ type: 'pick', kick: `${kick} · ${r.label}`, label: `빈칸에 들어갈 말을 골라요 · 기본 문장 ${p.base[0]}`, q: { en: r.q, ko: `바꾸는 곳: ${r.label}\n기본 문장 ${p.base[0]} · ${p.base[2]}` }, ...puzzleOpts(p, r), explain: `${r.label} · ${r.tip}` }));
     return [base, ...rows];
   });
 }

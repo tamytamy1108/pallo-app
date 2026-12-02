@@ -24,10 +24,24 @@ const shuffle = <T,>(a: T[]) => {
   return b;
 };
 
+/** 비교용 맨 낱말: 문장부호 · 대소문자 · 둥근 따옴표 무시 (today? · today. · Today 는 같은 낱말) */
+const bare = (w: string) => w.replace(/[’‘]/g, "'").replace(/^[^a-z0-9']+|[^a-z0-9']+$/gi, '').toLowerCase();
+/** 문장 첫머리에서 온 대문자 기능어(Can · Do · What …)는 소문자로 — 대문자가 '첫 낱말이 아님'을 알려 주지 않게 */
+const LOWER_OK = new Set('a an the can can’t can\'t do does did don’t don\'t doesn’t doesn\'t are is am was were will what how why when where who she he we you they it my your his her our their this that there here and but so'.split(' '));
+const plainCase = (w: string) => (w !== 'I' && /^[A-Z]/.test(w) && LOWER_OK.has(bare(w)) ? w[0].toLowerCase() + w.slice(1) : w);
+
 export function makeWordBank(sentence: string, pool: string[], n = 2): WordBankState {
   const words = sentence.trim().split(/\s+/);
-  const lw = new Set(words.map((w) => w.toLowerCase()));
-  const ds = shuffle([...new Set(pool.filter((w) => w && !lw.has(w.toLowerCase())))]).slice(0, n);
+  // 정답 낱말과 문장부호만 다른 카드(today? · English?)는 헷갈리는 카드로 넣지 않아요 — 똑같아 보이는 카드 두 장이 되니까요
+  const lw = new Set(words.map(bare));
+  const seen = new Set<string>();
+  const cand = shuffle(pool.filter((w) => w && bare(w) && !lw.has(bare(w)))).filter((w) => {
+    const k = bare(w);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  const ds = cand.slice(0, n).map(plainCase);
   return { toks: shuffle([...words, ...ds]).map((w, i) => ({ w, id: i })), picked: [] };
 }
 export const wordBankText = (wb: WordBankState) => wb.picked.map((id) => wb.toks[id].w).join(' ');

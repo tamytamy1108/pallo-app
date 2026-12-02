@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useBackQuit } from '@/components/lesson/use-back-quit';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
@@ -38,6 +39,7 @@ export function SitView({ doneLabel = '완료하기', D, skey, source, onFinish,
   const [hear, setHear] = useState<number | null>(null);
   const [talk, setTalk] = useState<number | null>(null);
   const [quit, setQuit] = useState(false);
+  useBackQuit(() => setQuit((q) => !q));
   useEffect(() => setStepData(skey, found), [skey, found]);
 
   const tapSpot = (i: number) => {

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useWindowDimensions, type LayoutChangeEvent, type ViewInstance } from 'react-native';
 
 /**
@@ -13,6 +13,12 @@ export function useThumbGap() {
   const [maxGap] = useState(() => Math.round(Math.max(0, Math.min(60, (winH - 740) * 0.6))));
   const [gap, setGap] = useState<number | null>(maxGap ? null : 0);
   const ref = useRef<ViewInstance>(null);
+  // 재는 동안 보기가 투명해요 — 재기가 늦거나 안 끝나면(웹 배경 탭 · 느린 기기) 0.4초 뒤 여백 없이 보여 줘요 (시계가 도는데 카드가 안 보이지 않게)
+  useEffect(() => {
+    if (gap !== null) return;
+    const t = setTimeout(() => setGap((g) => (g === null ? 0 : g)), 400);
+    return () => clearTimeout(t);
+  }, [gap]);
   const onLayout = () => {
     if (gap !== null) return;
     // 보기 묶음이 길면(짝 맞추기 6줄 · 질문 고르기 5개처럼) 내리지 않아요: 내린 뒤에도 묶음 끝이 화면 78% 안(아래 버튼 · 결과 띠 위)에 들어올 때만 (2026-12-02)

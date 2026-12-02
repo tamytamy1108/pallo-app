@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useBackQuit } from '@/components/lesson/use-back-quit';
 
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
@@ -36,6 +37,7 @@ export function StudyShell({ ctx, title, children }: { ctx: StepCtx; title: stri
   const [prog, setProg] = useState({ done: 0, total: 1 });
   // X: 모든 레벨처럼 '정말 그만할까요?' 를 먼저 물어요
   const [quit, setQuit] = useState(false);
+  useBackQuit(() => setQuit((q) => !q), !celebrate);
   const progress = useCallback((done: number, total: number) => setProg((p) => (p.done === done && p.total === total ? p : { done, total })), []);
   const n = Math.max(1, prog.total);
   const doneLabel = useMemo(() => {

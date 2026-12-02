@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSeque
 
 import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
-import { ASK_EXTRA, GhostButton, YellowButton } from '@/components/lesson/lesson-ui';
+import { ASK_EXTRA, GhostButton, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { showToast } from '@/components/ui/toast';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
@@ -45,7 +45,12 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
   const N = P.length;
   const time = task.time || 30;
   const [Lo] = useState(() => shuffled(N));
-  const [Ro] = useState(() => shuffled(N));
+  // 오른쪽 뜻은 같은 줄에 짝이 오지 않게 섞어요 (몇 쌍이 그냥 옆에 놓여 있으면 맞추는 재미가 없어요)
+  const [Ro] = useState(() => {
+    let r = shuffled(N);
+    for (let t = 0; t < 12 && N > 2 && r.some((v, k) => v === Lo[k]); t += 1) r = shuffled(N);
+    return r;
+  });
   const [done, setDone] = useState<Record<number, true>>({});
   const [sel, setSel] = useState<number | null>(null);
   const [bad, setBad] = useState<{ l: number; r: number } | null>(null);
@@ -135,6 +140,10 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
           </View>
         }
       />
+      {/* 무엇을 하는지 한 줄 (Lv.0 은 품사 이름 · 뜻도) */}
+      <View style={styles.what}>
+        <TaskMsg>{task.hint ? `영어와 뜻을 짝지어요 · ${task.hint}` : '영어와 뜻을 짝지어요'}</TaskMsg>
+      </View>
       <View ref={gridRef} onLayout={gridLayout} style={StyleSheet.flatten([styles.grid, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
         <View style={styles.col}>
           {Lo.map((i) => (
@@ -266,6 +275,7 @@ function Count({ to, delay }: { to: number; delay: number }) {
 }
 
 const styles = StyleSheet.create({
+  what: { marginTop: 10 },
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', gap: 10 },
   timer: { flexDirection: 'row', alignItems: 'center', gap: 10 },

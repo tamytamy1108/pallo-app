@@ -36,15 +36,6 @@ import {
   sayEn,
 } from "../ui";
 
-/** 처음 틀렸을 때 말풍선 (짧은 응원) — 띠에는 할 일 · 남은 기회를 적어요 */
-const RETRY_CHEER = [
-  "아깝다!",
-  "거의 다 왔어요!",
-  "괜찮아요!",
-  "조금만 더!",
-  "앗, 아쉬워요!",
-];
-
 /**
  * 고르기 (프로토타입 TKV.pick): 뜻 · O/X · 듣고 고르기 · 빈칸 · 말하기 대신 고르기(alt) · 제한 시간.
  * 처음 틀리면 그 보기만 지우고 한 번 더 — 두 번째도 틀리면 정답 문장이 카드로 날아와요.
@@ -121,7 +112,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
     // 처음 틀리면 그 보기만 지우고 한 번 더 (시계는 계속 돌아요)
     if (!ok && !missRef.current.length) {
       setMiss([k]);
-      rt.peek([pickOne(RETRY_CHEER), "한 번 더 해 봐요"]);
+      // 아래 띠('Not quite! 한 번 더 해 봐요')가 같은 말을 해서 보라 팔로 말풍선은 띄우지 않아요 (2026-12-02)
       if (t.combo) rt.setCombo(0);
       sfx("wrong");
       haptic("error");

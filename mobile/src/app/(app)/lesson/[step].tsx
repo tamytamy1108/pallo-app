@@ -79,6 +79,8 @@ function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?
   const source = `Lv.${D.lv} ${D.unit}과 · ${stepTitle(step, D)}`;
   // 단계 화면 끝에 이어지는 진행기 (My Story 문장 순서 · 따라 읽기, 챌린지 모범 답 따라 말하기)
   const [tail, setTail] = useState<{ kick: string; tasks: Task[] } | null>(null);
+  // AI 프리토킹을 할 수 없을 때(준비 중 · 오늘 횟수 다 씀) 교재 대본 대화로 이 단계를 끝내요
+  const [practice, setPractice] = useState(false);
   const runnerTasks = useMemo<{ kick: string; tasks: Task[] } | null>(() => {
     if (step.id === 'pat') return { kick: '오늘의 패턴', tasks: patternTasks(D) };
     if (step.id === 'dlg') return { kick: '대화문', tasks: dialogueTasks(D) };
@@ -96,8 +98,25 @@ function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?
   } else if (step.id === 'sit' && D.scene) {
     body = <SitView D={D} skey={skey} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
   } else if (step.id === 'sit' && D.act) {
-    // Lv.2 상황 역할극: 같은 대화 화면에 교재 상황 대사 · 추천 답 (프로토타입은 미션 대화 renderChat)
-    body = <TalkView patterns={D.patterns} C={{ who: D.act.who, lines: D.act.lines, replies: D.act.replies }} title={D.actTitle} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
+    // Lv.2 상황 역할극 (프로토타입 미션 대화 renderChat): 상황 카드 · 차례마다 미션 · 미션 통과 수가 점수 · 마지막에 상대 마무리 한마디
+    const A = D.act;
+    const n = A.turns.length;
+    body = (
+      <TalkView
+        patterns={D.patterns}
+        C={{ who: A.who, lines: A.lines, replies: A.replies, missions: A.turns, intro: { me: A.me, text: A.intro }, close: A.lines[n] ?? null, hintStep: true }}
+        title={D.actTitle}
+        source={source}
+        onFinish={(s) => finish(s)}
+        onLeave={leaveLesson}
+        doneLabel={doneLabel}
+      />
+    );
+  } else if (step.id === 'talk' && practice) {
+    // AI 대화 대신 교재 대본 대화 (질문만 · 마무리 인사는 끝 화면에)
+    const qs = D.talk.lines.filter((l) => /[?？]\s*$/.test(l[0]));
+    const close = D.talk.lines.find((l) => !/[?？]\s*$/.test(l[0])) ?? null;
+    body = <TalkView patterns={D.patterns} C={{ who: D.talk.who, lines: qs, replies: D.talk.replies, turns: 3, close }} title={stepTitle(step, D)} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
   } else if (step.id === 'talk') {
     // AI 프리토킹: 서버 AI 와 대화 (한 과 하루 3번). 첫 질문 · 지시는 교재 세트(D.book)에 등록된 것, 교재 대본은 주제 참고용 예시 질문
     body = (
@@ -105,13 +124,15 @@ function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?
         book={D.book ?? null}
         lessonId={lessonContentId(D.lv, D.unit)}
         who={D.talk.who}
-        sampleQuestions={D.talk.lines.slice(0, 8).map((l) => l[0])}
+        // 예시 질문은 물음표로 끝나는 줄만 (마무리 인사가 질문으로 섞이지 않게)
+        sampleQuestions={D.talk.lines.map((l) => l[0]).filter((q) => /[?？]\s*$/.test(q)).slice(0, 8)}
         patterns={D.patterns}
         title={stepTitle(step, D)}
         source={source}
         onFinish={(s) => finish(s)}
         onLeave={leaveLesson}
         doneLabel={doneLabel}
+        onPractice={() => setPractice(true)}
       />
     );
   } else if (step.id === 'story') {

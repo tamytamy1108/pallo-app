@@ -9,7 +9,7 @@ export const LV2_01: LessonData = {
   unit: 1,
   title: 'Not in the Mood',
   ice: [
-    { en: 'What’s something everyone seems to love but you don’t?', ko: '모두가 좋아하는 것 같은데 나는 별로인 것이 있나요?', hint: 'Everyone seems to love camping, but I’m not in the mood for bugs and cold nights.' },
+    { en: 'What’s something everyone seems to love but you don’t?', ko: '모두가 좋아하는 것 같은데 나는 별로인 것이 있나요?', hint: 'Everyone seems to love camping, but I don’t like bugs and cold nights. After a long week, I’m never in the mood for it.' },
     { en: 'What do you usually do when you’re in a bad mood?', ko: '기분이 안 좋을 때 보통 무엇을 하나요?', hint: 'I’m usually too tired to go out, so I stay home and watch a movie.' },
   ],
   patterns: [
@@ -18,7 +18,7 @@ export const LV2_01: LessonData = {
       p: 'I’m not in the mood for + 명사',
       short: 'not in the mood for',
       m: '~할 기분이 아니에요',
-      re: '(not (really )?)?in the mood( for| to)?',
+      re: "(not|n't|never) (really )?in the mood( for| to)?",
       ex: [
         ['I’m not in the mood for coffee today.', '오늘은 커피를 마실 기분이 아니에요.'],
         ['I’m not in the mood for jokes right now.', '지금 농담할 기분이 아니에요.'],
@@ -37,7 +37,7 @@ export const LV2_01: LessonData = {
         ['It’s too hot to walk outside.', '밖에서 걷기에는 너무 더워요.'],
         ['It’s too late to call him.', '그에게 전화하기에는 너무 늦었어요.'],
         ['It’s too difficult to finish by myself.', '혼자 끝내기에는 너무 어려워요.'],
-        ['It’s too good to be true.', '너무 좋아서 믿기 어렵네요.'],
+        ['It’s too cold to swim today.', '오늘은 수영하기에는 너무 추워요.'],
         ['It’s too early to make a decision.', '결정을 내리기에는 너무 일러요.'],
         ['It’s too complicated to explain in five minutes.', '5분 안에 설명하기에는 너무 복잡해요.'],
       ],
@@ -47,7 +47,7 @@ export const LV2_01: LessonData = {
       p: 'not + 동사 … until + 명사/문장',
       short: 'not … until',
       m: '~할 때까지 …하지 않아요 / ~하고 나서야 …해요',
-      re: 'until',
+      re: "(not|n't|never)\\b.*?\\b(until|till)\\b",
       ex: [
         ['I didn’t go to bed until midnight.', '자정이 되어서야 잠자리에 들었어요.'],
         ['She didn’t reply until the next morning.', '그녀는 다음 날 아침이 되어서야 답장을 했어요.'],
@@ -73,7 +73,7 @@ export const LV2_01: LessonData = {
       ['Sonya', 'I don’t. But as long as it cheers you up, I’m down for it.', '안 좋아하긴 하지. 그래도 네 기분이 나아진다면, 난 좋아.'],
       ['Lily', 'Then let’s go now. I can’t do anything else until I get some food in me.', '그럼 지금 가자. 뭐라도 먹기 전에는 아무것도 못 하겠어.', 'until'],
     ],
-    blank: { sp: 'Sonya', ko: 'Sonya가 되어 마지막 대사를 직접 만들어 보세요.', sample: 'Okay, let’s go. But I’m not in the mood for anything too spicy!' },
+    blank: { sp: 'Sonya', ko: 'Sonya가 되어 마지막 대사를 카드로 완성해요', sample: 'Okay, let’s go. But I’m not in the mood for anything too spicy!', sampleKo: '좋아, 가자. 그래도 너무 매운 건 먹을 기분이 아니야!' },
   },
   bankName: 'Speaking Bank',
   bank: [
@@ -111,16 +111,18 @@ export const LV2_01: LessonData = {
       ['Deal! Thanks for being so flexible. I really appreciate it.', '좋아! 맞춰 줘서 고마워. 정말 고마워.'],
     ],
     turns: [
-      { t: '공감하거나 이해하는 말 하기', re: "must be|rough|exhaust|tired|on your mind|sorry|understand|of course|not at all|no problem|sure" },
+      // 대소문자 · 둥근 따옴표는 화면에서 무시해요 (talk-view missionHit). '안 돼' 쪽 말(I'm not sure · I don't understand)은 통과시키지 않아요
+      { t: '공감하거나 이해하는 말 하기', re: "must be|rough|exhaust|tired|on your mind|sorry|(?<!n't )\\bunderstand|of course|not at all|no problem|go ahead|(?<!not )\\bsure\\b" },
       { t: '오늘 할 수 있는 다른 방법 제안하기', re: "what if|how about|let'?s|why don'?t we|we could|instead|save .* for" },
-      { t: '마음을 편하게 해 주고 둘이 할 계획 말하기', re: 'okay|ok\\b|no problem|understand|two of us|simple|relax|order|stay|just us' },
-      { t: '괜찮은 시간이나 조건을 말하고 계획 정하기', re: "as long as|by (ten|nine|eleven|\\d)|call it a day|deal|perfect|great|until|o'?clock" },
+      { t: '마음을 편하게 해 주고 둘이 할 계획 말하기', re: "\\bok(ay)?\\b|no problem|(?<!n't )\\bunderstand|two of us|simple|relax|order|stay (home|in)|just us|that'?s fine" },
+      { t: '괜찮은 시간이나 조건을 말하고 계획 정하기', re: "as long as|by (ten|nine|eleven|\\d)|call it a day|sounds good|deal|perfect|o'?clock|until (ten|nine|eleven|\\d)" },
     ],
     replies: [
-      ['Not at all. Did you have a rough day?', 'Sure. You must be exhausted.', 'Of course. Is something on your mind?'],
+      // Would you mind…? 에는 '괜찮다'가 Not at all · No, go ahead · Of course not (Sure 는 교과서식으로 '싫다'로 읽혀요)
+      ['Not at all. Did you have a rough day?', 'No, go ahead. You must be exhausted.', 'Of course not. Is something on your mind?'],
       ['What if we just stay home and watch a movie?', 'Then let’s save the club for next weekend.', 'How about a quiet walk by the river?'],
       ['That’s okay. It can be just the two of us.', 'No problem. Let’s order Thai food and relax.', 'I understand. Let’s keep it simple tonight.'],
-      ['Deal. Let’s call it a day by ten.', 'Great. I’ll bring some snacks.', 'Perfect. I’m fine with that as long as we hang out.'],
+      ['Sounds good. Let’s call it a day by ten.', 'Perfect. Let’s finish by nine, and I’ll bring some snacks.', 'Okay. We can call it a day whenever you’re tired.'],
     ],
   },
   story: {
@@ -138,7 +140,7 @@ export const LV2_01: LessonData = {
       ['Is there another challenge you want to try?', '도전해 보고 싶은 다른 일이 있나요?'],
     ],
     template:
-      'When I was younger, I was afraid of ___. It was difficult or scary for me because ___. At the time, it affected my life because ___. In the end, I ___. This happened because ___, and I felt ___. Looking back, I think ___. Next, I want to try ___.',
+      'When I was younger, I was afraid of ___. It was difficult or scary for me because ___. At the time, ___. In the end, I ___. This happened because ___, and I felt ___. Looking back, I think ___. Next, I want to try ___.',
     // 키워드 예시 2개씩 (주제마다 · 질문 8개 순서 · 템플릿 빈칸에 그대로 들어가는 말)
     ex: [
       [['swimming', 'deep water'], ['I couldn’t breathe well', 'I sank fast'], ['I never went to the beach', 'I skipped swimming class'], ['took lessons last summer', 'gave up after a month'], ['a coach helped me', 'I was too busy'], ['proud', 'a little sad'], ['it was worth it', 'it’s okay to stop'], ['surfing', 'scuba diving']],
@@ -152,19 +154,20 @@ export const LV2_01: LessonData = {
   talk: {
     who: 'Logan',
     lines: [
-      ['What usually makes you lose motivation?', '보통 무엇 때문에 의욕이 떨어지나요?'],
-      ['I see. What helps you recharge?', '그렇군요. 무엇이 다시 힘을 내게 해 줘요?'],
+      // 대화는 3번 주고받아서, 오늘 패턴을 쓰는 질문(not in the mood · too ~ to · not … until)을 앞 세 개에 둬요
       ['What are you usually not in the mood for when you’re stressed?', '스트레스 받을 때 보통 무엇을 하기 싫어요?'],
+      ['What are you too tired to do after a long day?', '긴 하루 끝에 너무 피곤해서 못 하는 일이 있어요?'],
+      ['Is there something you won’t start until you feel ready?', '준비됐다고 느낄 때까지 시작하지 않을 일이 있어요?'],
+      ['What helps you recharge?', '무엇이 다시 힘을 내게 해 줘요?'],
       ['Do you prefer to be alone or talk to someone?', '혼자 있는 게 좋아요, 누군가와 이야기하는 게 좋아요?'],
-      ['Is there something you haven’t started because you don’t feel ready yet?', '아직 준비가 안 돼서 시작 못 한 일이 있어요?'],
-      ['Thanks! I loved hearing your stories. Great use of “not … until”!', '고마워요! 이야기 정말 좋았어요.'],
+      ['Thanks! I loved hearing your stories.', '고마워요! 이야기 정말 좋았어요.'],
     ],
     replies: [
-      ['I lose motivation when I’m too tired.', 'Bad weather makes me lose motivation.', 'Too much work makes me lose motivation.'],
-      ['A long walk helps me recharge.', 'I recharge by sleeping in on weekends.', 'Talking to my friends helps me recharge.'],
       ['I’m not in the mood for loud places.', 'I’m not in the mood for cooking.', 'I’m not in the mood for long calls.'],
+      ['I’m too tired to cook dinner.', 'I’m too tired to answer messages.', 'I’m usually too tired to go to the gym.'],
+      ['I won’t start guitar lessons until I have more time.', 'I won’t start a blog until I have a good idea.', 'Not really. I just try first.'],
+      ['A long walk helps me recharge.', 'I recharge by sleeping in on weekends.', 'Talking to my friends helps me recharge.'],
       ['I prefer to be alone for a while.', 'I like to talk to my sister.', 'It depends, but usually alone.'],
-      ['I won’t start guitar lessons until I have more time.', 'I’m too busy to start a blog right now.', 'Not really. I just try first.'],
     ],
   },
 };

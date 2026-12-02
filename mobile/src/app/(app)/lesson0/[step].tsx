@@ -67,7 +67,7 @@ function StepScreen({ D, step, resume }: { D: Lesson0; step: Step0Def; resume?: 
   const tasks = useMemo(() => step0Tasks(D, step.id, `${skey}:answers`), [D, step.id, skey]);
   return (
     <>
-      <TaskRunner skey={skey} kick={step.t} tasks={tasks} source={`Lv.0 ${D.unit}과 · ${step.t}`} resume={resume} onDone={(s) => finish(s)} onLeave={leaveLesson} zoneEnd={zoneEndOf(D.lv, D.unit, step, STEP0_DEFS)} />
+      <TaskRunner slow skey={skey} kick={step.t} tasks={tasks} source={`Lv.0 ${D.unit}과 · ${step.t}`} resume={resume} onDone={(s) => finish(s)} onLeave={leaveLesson} zoneEnd={zoneEndOf(D.lv, D.unit, step, STEP0_DEFS)} />
       {cel ? <Celebrate visible result={cel.result} onHome={goHome} onNext={goNext} onNextUnit={goNextUnit} /> : null}
     </>
   );

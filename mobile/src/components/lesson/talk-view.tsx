@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useBackQuit } from '@/components/lesson/use-back-quit';
 import { useEndOnKeyboard } from '@/components/ui/end-on-keyboard';
 import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
@@ -31,12 +32,31 @@ import { rememberMode, startMode } from '@/state/answer-mode';
 import { naturalOf, notEnglish, words } from '@/components/lesson34/text';
 
 /** 대화 설정: 상대 · 질문들 · 질문마다 예시 답 (프로토타입 chatCfg → D.talk) */
-export type TalkConfig = { who: string; lines: [string, string][]; replies: string[][]; /** 주고받는 횟수 (없으면 3) */ turns?: number };
+export type TalkConfig = {
+  who: string;
+  lines: [string, string][];
+  replies: string[][];
+  /** 주고받는 횟수 (없으면 3 · 미션이 있으면 미션 수) */
+  turns?: number;
+  /** 상황 역할극(Lv.2): 차례마다 미션 하나 — t 화면에 보일 말 · re 통과를 가르는 글자(대소문자 · 둥근 따옴표 무시) */
+  missions?: { t: string; re: string }[];
+  /** 상황 설명 · 내 역할 (대화 위 카드) */
+  intro?: { me: string; text: string } | null;
+  /** 대화를 마친 뒤 상대 마무리 한마디 [영어, 뜻] */
+  close?: [string, string] | null;
+  /** 전구 예시를 두 단계로 (첫 단어 몇 개 → 전체) — 바로 베껴 보내지 않게 */
+  hintStep?: boolean;
+};
 /** 오늘 패턴: 찾는 글자(re) · 칩에 보일 이름(short) */
 /** ex: 그 패턴을 쓴 예문 [영어, 뜻] — 패턴 칩을 누르면 하나 펼쳐 보여요 */
 export type TalkPattern = { re: string; short: string; ex?: [string, string][] };
-/** 단계 점수: 오늘 패턴을 몇 개 썼는지 */
+/** 단계 점수: 오늘 패턴을 몇 개 썼는지 (상황 역할극은 미션을 몇 개 통과했는지) */
 export type TalkScore = { right: number; total: number };
+
+/** 미션을 빠뜨렸을 때 상대가 다시 묻는 말 */
+const MISSION_AGAIN: [string, string] = ['Hmm, what do you think?', '음, 어떻게 생각해?'];
+/** 미션 글자 검사: 대소문자 · 둥근 따옴표(’) 무시 */
+const missionHit = (re: string, v: string) => new RegExp(re, 'i').test(v.replace(/[’]/g, "'"));
 
 const MORE: [string, string][] = [
   ['Haha! Can you tell me a bit more?', '하하! 조금 더 말해 줄래요?'],
@@ -58,7 +78,8 @@ const RX = {
  * 레슨 AI 프리토킹(/lesson/talk)은 AiTalkView — 같은 화면(TalkScreen)에 서버 AI 대화를 그려요.
  */
 export function TalkView({ doneLabel = '완료하기', patterns, C, title, source, onFinish, onLeave }: { patterns: TalkPattern[]; C: TalkConfig; title: string; source: string; onFinish: (s: TalkScore) => void; onLeave: () => void; /** 단계를 끝내는 버튼: 구역이 끝나면 '완료하기', 아니면 '다음' */ doneLabel?: string }) {
-  const N = Math.min(C.turns ?? 3, C.replies.length);
+  const missions = C.missions?.length ? C.missions : null;
+  const N = Math.min(missions ? missions.length : (C.turns ?? 3), C.replies.length, C.lines.length);
   // 일본어 대화 (상대 말이 가나 · 한자): 반응 · 다시 묻기 · 안내를 일본어로, 영어 맞춤법 고치기는 안 해요
   const ja = isJaText(C.lines[0]?.[0]);
   const R = ja ? RX.ja : RX.en;
@@ -68,6 +89,8 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
   const [i, setI] = useState(0);
   const [log, setLog] = useState<TalkMsg[]>(() => [ask(0)]);
   const retried = useRef<Record<number, true>>({});
+  // 미션을 통과한 차례 (점수 · 끝 화면)
+  const [passed, setPassed] = useState<Record<number, boolean>>({});
   // 화면을 떠나면 기다리던 다음 말을 버려요 (나간 뒤에 말이 들리지 않게)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -80,23 +103,31 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
   const send = (v: string) => {
     if (busy) return;
     const g = gradeTalk(v, res);
-    // 약한 답: 같은 질문에서 한 번은 다시 물어요 (칭찬 없이, 다음 질문으로 안 넘어가요)
-    if (g.k === 'weak' && !retried.current[i]) {
+    const m = missions?.[i];
+    const hit = !m || missionHit(m.re, v);
+    // 약한 답 · 미션을 빠뜨린 답: 같은 질문에서 한 번은 다시 물어요 (칭찬 없이, 다음 질문으로 안 넘어가요)
+    if ((g.k === 'weak' || !hit) && !retried.current[i]) {
       retried.current[i] = true;
-      setLog((l) => [...l, { who: 0, en: v, k: i, retry: true }, { react: true, g: 'tip', why: g.why }]);
-      const more = (ja ? MORE_JA : MORE)[i % MORE.length];
+      const why = g.k === 'weak' ? g.why : `미션을 넣어 다시 말해 봐요 · ${m?.t ?? ''}`;
+      setLog((l) => [...l, { who: 0, en: v, k: i, retry: true }, { react: true, g: 'tip', why }]);
+      const more = g.k === 'weak' ? (ja ? MORE_JA : MORE)[i % MORE.length] : MISSION_AGAIN;
       later(800, () => setLog((l) => [...l, { who: 1, en: more[0], ko: more[1] }]));
       return;
     }
-    const rx: TalkMsg = g.k === 'weak' ? { react: true, g: 'tip', en: R.weak, why: '다음엔 한 문장으로 말해 봐요' } : { react: true, g: g.k === 'good' ? 'good' : 'tip', en: g.k === 'good' ? (g.pattern ? R.great : g.reason ? R.reason : R.nice) : R.ok, why: g.why };
+    if (m) setPassed((p) => ({ ...p, [i]: hit }));
+    const rx: TalkMsg = !hit
+      ? { react: true, g: 'tip', en: R.ok, why: `미션: ${m?.t ?? ''} · 끝 화면 예시를 봐요` }
+      : g.k === 'weak'
+        ? { react: true, g: 'tip', en: R.weak, why: '다음엔 한 문장으로 말해 봐요' }
+        : { react: true, g: m || g.k === 'good' ? 'good' : 'tip', en: m ? R.nice : g.k === 'good' ? (g.pattern ? R.great : g.reason ? R.reason : R.nice) : R.ok, why: m ? '미션 통과' : g.why };
     const ni = i + 1;
+    setLog((l) => [...l, { who: 0, en: v, k: i }, rx]);
     if (ni < N) {
-      setLog((l) => [...l, { who: 0, en: v, k: i }, rx]);
       setI(ni);
       later(900, () => setLog((l) => [...l, ask(ni)]));
     } else {
-      setLog((l) => [...l, { who: 0, en: v, k: i }]);
-      later(500, () => setI(ni));
+      // 마지막 대답에도 반응을 보여 준 뒤 끝 화면으로
+      later(1100, () => setI(ni));
     }
   };
 
@@ -121,6 +152,11 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
       examples={(C.replies[i] ?? []).slice(0, 2)}
       timeline={timeline}
       endTitle={R.end}
+      endLine={C.close ? C.close[0] : null}
+      intro={C.intro ?? null}
+      mission={missions && !done ? { k: i + 1, n: N, t: missions[i]?.t ?? '' } : null}
+      hintStep={!!C.hintStep}
+      score={missions ? { right: Object.values(passed).filter(Boolean).length, total: N } : undefined}
       ja={ja}
       onSend={send}
       onFinish={onFinish}
@@ -164,7 +200,22 @@ export function TalkScreen({
   onLeave,
   doneLabel,
   devSkip,
+  intro = null,
+  mission = null,
+  hintStep = false,
+  score,
+  quitDesc = '여기까지 한 건 저장돼요',
 }: {
+  /** 상황 설명 카드 (상황 역할극) */
+  intro?: { me: string; text: string } | null;
+  /** 지금 차례 미션 (상황 역할극) */
+  mission?: { k: number; n: number; t: string } | null;
+  /** 전구 예시를 두 단계로 (첫 단어 → 전체) */
+  hintStep?: boolean;
+  /** 단계 점수를 따로 줄 때 (없으면 오늘 패턴을 몇 개 썼는지) */
+  score?: TalkScore;
+  /** 그만하기 창 설명 */
+  quitDesc?: string;
   title: string;
   source: string;
   partner: string;
@@ -194,8 +245,13 @@ export function TalkScreen({
   const [mode, setMode] = useState<'voice' | 'write'>(() => startMode(noSpeak));
   const [openPat, setOpenPat] = useState<number | null>(null);
   const [ex, setEx] = useState(false);
+  // 두 단계 예시: 처음엔 첫 단어 몇 개만 · 한 번 더 누르면 전체
+  // 전체를 연 차례 번호 — 다음 차례로 넘어가면 다시 앞부분만
+  const [fullAt, setFullAt] = useState(-1);
+  const exFull = fullAt === answered;
   const [draft, setDraft] = useState('');
   const [quit, setQuit] = useState(false);
+  useBackQuit(() => setQuit((q) => !q), !done);
   const scroll = useRef<ScrollViewInstance>(null);
   useEndOnKeyboard(scroll);
   const savedList = useSavedExpressions();
@@ -317,28 +373,50 @@ export function TalkScreen({
   const myTurn = !busy && !!lastMsg && 'who' in lastMsg && lastMsg.who === 1;
 
   const foot = done ? (
-    <YellowButton label={doneLabel} onPress={() => onFinish({ right: usedN, total: patterns.length || 1 })} />
+    <YellowButton label={doneLabel} onPress={() => onFinish(score ?? { right: usedN, total: patterns.length || 1 })} />
   ) : (
     <>
       {ex && (
         <View style={styles.exs}>
-          {examples.map((x) => (
-            <Pressable
-              key={x}
-              onPress={() => {
-                mic.stop();
-                setDraft(x);
-                setMode('write');
-                say(x, 0.92, ME);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`예시 ${x}`}
-              style={styles.ex}>
-              <PText style={styles.exText}>{x}</PText>
-            </Pressable>
-          ))}
+          {examples.map((x) => {
+            const short = hintStep && !exFull;
+            const shown = short ? `${x.split(/\s+/).slice(0, 3).join(' ')} …` : x;
+            return (
+              <Pressable
+                key={x}
+                onPress={() => {
+                  if (short) {
+                    sfx('tap');
+                    setFullAt(answered);
+                    return;
+                  }
+                  mic.stop();
+                  setDraft(x);
+                  setMode('write');
+                  say(x, 0.92, ME);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={short ? `예시 앞부분 ${shown} · 눌러서 전체 보기` : `예시 ${x}`}
+                style={styles.ex}>
+                <PText style={styles.exText}>{shown}</PText>
+              </Pressable>
+            );
+          })}
+          {hintStep && !exFull ? (
+            <PText style={styles.exTip} color={Colors.inkSub}>
+              앞부분만 보여요 · 이어서 말해 보고, 막히면 눌러서 전체를 봐요
+            </PText>
+          ) : null}
         </View>
       )}
+      {mission ? (
+        <View style={styles.mission} accessibilityLabel={`미션 ${mission.k}/${mission.n} ${mission.t}`}>
+          <PText style={styles.missionK} color={Colors.purple}>
+            {`미션 ${mission.k}/${mission.n}`}
+          </PText>
+          <PText style={styles.missionT}>{mission.t}</PText>
+        </View>
+      ) : null}
       <View style={styles.hrow}>
         <BulbButton on={ex} label="예시 보기" disabled={!examples.length} onPress={() => setEx((e) => !e)} />
       </View>
@@ -440,6 +518,14 @@ export function TalkScreen({
           </View>
         ) : (
           <>
+            {intro ? (
+              <View style={styles.intro}>
+                <PText style={styles.introK} color={Colors.purple}>
+                  {`상황 · 나는 ${intro.me}`}
+                </PText>
+                <PText style={styles.introT}>{intro.text}</PText>
+              </View>
+            ) : null}
             {chips}
             <View style={styles.chat}>
               {log.map((m, k) =>
@@ -469,7 +555,7 @@ export function TalkScreen({
         open={quit}
         img="purple"
         title="정말 그만할까요?"
-        desc="여기까지 한 건 저장돼요"
+        desc={quitDesc}
         yes="계속하기"
         no="그만하기"
         onYes={() => setQuit(false)}
@@ -592,6 +678,13 @@ const styles = StyleSheet.create({
   exs: { gap: 6 },
   ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: '#F0E3A6', backgroundColor: '#FFF9D6' },
   exText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
+  exTip: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
+  mission: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, borderColor: '#C9BDEB', backgroundColor: '#F3EFFD' },
+  missionK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
+  missionT: { flexShrink: 1, fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19 },
+  intro: { marginTop: 10, gap: 4, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
+  introK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
+  introT: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 20 },
   inp: { gap: 10 },
   f: ANSWER_FIELD,
   problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
