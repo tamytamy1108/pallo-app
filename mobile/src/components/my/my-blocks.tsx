@@ -52,16 +52,74 @@ export function SecHead({ title, more, onMore, badge }: { title: string; more?: 
 
 /** 숫자 4칸 (프로토타입 .my-stats .tile: 흰 칸 · 잉크 2px · 작은 그림자) */
 /**
- * 숫자 칸 아이콘 색 — 칸마다 달라요 (2026-11-28). 한 줄에 같이 나오는 칸끼리는 색이 겹치지 않아요
- * (회원: 불꽃 · 왕관 · 사람 · 하트 / 프로 · 스텝: 불꽃 · 번개 · 사람 · 하트). 아이콘 선만 파스텔이에요 (칸 · 숫자는 그대로).
+ * 숫자 칸 배지 (2026-12-02) — 동그라미 없이 불꽃 · 왕관 · 사람 · 하트 모양 그대로 색을 꽉 채우고
+ * 잉크 테 + 흰 반짝임을 두른 스티커 배지. 한 줄에 같이 나오는 칸끼리는 색이 겹치지 않아요
+ * (회원: 불꽃 · 왕관 · 사람 · 하트 / 프로 · 스텝: 불꽃 · 번개 · 사람 · 하트). 32 상자.
  */
-const STAT_COLOR: Partial<Record<BadgeIcon, string>> = {
-  flame: Colors.pastelCoral,
-  crown: Colors.pastelGold,
-  bolt: Colors.pastelGold,
-  users: Colors.sky,
-  heart: Colors.pastelPink,
-};
+const STAT_BADGE_SIZE = 30;
+const SHINE = { stroke: Colors.white, strokeWidth: 1.8, fill: 'none' } as const;
+const INK = { stroke: Colors.ink, strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
+
+function StatBadge({ ic }: { ic: BadgeIcon }) {
+  const body = (() => {
+    switch (ic) {
+      case 'flame':
+        return (
+          <>
+            <Path {...INK} fill={Colors.pastelCoral} d="M16 2.5c1.6 4.6 8.8 7.6 8.8 16a8.8 8.8 0 0 1-17.6 0c0-4.2 2.3-6.5 4-7.9.3 2.7 1.6 4.2 3.2 4.2C14.4 10.3 13.7 6.6 16 2.5z" />
+            <Path {...INK} strokeWidth={1.6} fill={Colors.yellow} d="M16 17.2c1.3 2 3.8 3 3.8 6a3.8 3.8 0 0 1-7.6 0c0-1.7 1-2.7 1.9-3.3.2 1 .8 1.7 1.5 1.7-.4-1.7-.2-3 .4-4.4z" />
+            <Path {...SHINE} d="M10.6 19.2c0-1.8.8-3.2 1.7-4" />
+          </>
+        );
+      case 'crown':
+        return (
+          <>
+            <Path {...INK} fill={Colors.yellow} d="M4.5 11.5 11 16.5l5-9 5 9 6.5-5-2.6 14.5H7.1z" />
+            <Path {...INK} strokeWidth={1.6} d="M7.6 21.8h16.8" />
+            <Circle {...INK} strokeWidth={1.6} cx={4.5} cy={10.5} r={2.2} fill={Colors.pastelPink} />
+            <Circle {...INK} strokeWidth={1.6} cx={16} cy={6} r={2.4} fill={Colors.pastelPink} />
+            <Circle {...INK} strokeWidth={1.6} cx={27.5} cy={10.5} r={2.2} fill={Colors.pastelPink} />
+            <Path {...SHINE} d="M9.6 19.6l.6-1.6" />
+          </>
+        );
+      case 'bolt':
+        return (
+          <>
+            <Path {...INK} fill={Colors.yellow} d="M18.5 2.5 5.5 18h9l-1.8 11.5L26.5 13.5h-9z" />
+            <Path {...SHINE} d="M15.4 7.4 11 12.8" />
+          </>
+        );
+      case 'users':
+        // 참여중 = 말풍선 둘 (같이 이야기하는 모임) — 뒤 민트 · 앞 보라
+        return (
+          <>
+            <Path {...INK} fill="#CDEBD0" d="M12 4h13a4.5 4.5 0 0 1 4.5 4.5v6a4.5 4.5 0 0 1-4.5 4.5h-1v3.5L20 19h-8a4.5 4.5 0 0 1-4.5-4.5v-6A4.5 4.5 0 0 1 12 4z" />
+            <Path {...INK} fill="#B9A5EC" d="M6.5 12h11a4 4 0 0 1 4 4v5.5a4 4 0 0 1-4 4h-6.5l-4.2 3.5v-3.5h-.3a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4z" />
+            <Circle cx={8.6} cy={18.8} r={1.3} fill={Colors.ink} />
+            <Circle cx={12.2} cy={18.8} r={1.3} fill={Colors.ink} />
+            <Circle cx={15.8} cy={18.8} r={1.3} fill={Colors.ink} />
+            <Path {...SHINE} d="M5 16.2c.2-1 .8-1.6 1.7-1.8" />
+            <Path {...SHINE} d="M11.2 8c.3-1 .9-1.5 1.8-1.7" />
+          </>
+        );
+      case 'heart':
+        return (
+          <>
+            <Path {...INK} fill={Colors.pastelPink} d="M16 27.5s-10.4-6.2-12.7-12.9C1.8 9.4 5 5 9.5 5c2.8 0 5 1.7 6.5 3.9C17.5 6.7 19.7 5 22.5 5 27 5 30.2 9.4 28.7 14.6 26.4 21.3 16 27.5 16 27.5z" />
+            <Path {...SHINE} d="M7 11c.5-1.6 1.7-2.5 3.1-2.6" />
+          </>
+        );
+      default:
+        return null;
+    }
+  })();
+  if (!body) return <BadgeIc ic={ic} size={STAT_BADGE_SIZE - 6} color={Colors.purple} />;
+  return (
+    <Svg width={STAT_BADGE_SIZE} height={STAT_BADGE_SIZE} viewBox="0 0 32 32">
+      {body}
+    </Svg>
+  );
+}
 
 /** tag: 아이콘 자리에 역할 글자 (참여중 칸 = 운영 중인 동아리가 있으면 HOST · CO-HOST) */
 export function MyStats({ items }: { items: { ic: BadgeIcon; v: string; l: string; onPress: () => void; tag?: RoleKind | null }[] }) {
@@ -72,13 +130,13 @@ export function MyStats({ items }: { items: { ic: BadgeIcon; v: string; l: strin
           {({ pressed }) => (
             <Lift radius={16} pressed={pressed}>
               <View style={styles.stat}>
-                {/* 역할 글자는 아이콘과 같은 높이(18)에 — 칸 높이가 다른 칸과 같아요 */}
+                {/* 역할 글자는 배지와 같은 높이(30)에 — 칸 높이가 다른 칸과 같아요 */}
                 {x.tag ? (
                   <View style={styles.statTag}>
                     <RoleTag kind={x.tag} flush />
                   </View>
                 ) : (
-                  <BadgeIc ic={x.ic} size={18} color={STAT_COLOR[x.ic] ?? Colors.purple} />
+                  <StatBadge ic={x.ic} />
                 )}
                 <PText style={styles.statV}>{x.v}</PText>
                 <PText style={styles.statL} numberOfLines={1}>
@@ -320,8 +378,8 @@ const styles = StyleSheet.create({
   secMore: { fontFamily: Font.body900, fontSize: 13, lineHeight: 19, color: Colors.inkSub, paddingVertical: 6, paddingHorizontal: 2 },
   stats: { flexDirection: 'row', gap: 8, marginRight: 2 },
   statWrap: { flex: 1, minWidth: 0 },
-  stat: { alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 2, borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, backgroundColor: Colors.white },
-  statTag: { height: 18, justifyContent: 'center' },
+  stat: { alignItems: 'center', gap: 2, paddingTop: 9, paddingBottom: 8, paddingHorizontal: 2, borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, backgroundColor: Colors.white },
+  statTag: { height: STAT_BADGE_SIZE, justifyContent: 'center' },
   statV: { fontFamily: Font.display, fontSize: 16, lineHeight: 22 },
   statL: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16, color: Colors.inkSub },
   rankCard: { padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: Radius.card, backgroundColor: Colors.white },
