@@ -172,7 +172,7 @@ function stops(S, P, TOP, SC, roadCol = 0xF3EBDD, tail = null) {
     if (cur) S.label(new THREE.Vector3(x, TOP, z + r + .2), { kind: 'tag', text: n, no: i + 1 }, 2);
     else S.label(new THREE.Vector3(x, TOP, z + r + .05), { kind: 'min', num: i + 1, text: n, soon }, 0);
     if (cur) { const spot = (it) => () => new THREE.Vector3(it.at.x + (it.st === 'cur' ? 1.65 : 1.0), TOP + .02, it.at.z + (it.st === 'cur' ? -.8 : -.55));   // 장면 옆 자리
-      palloRun(S, pallo(sc, x + 1.65, TOP + .02, z - .8), TOP, { land: (info) => spot(info), home: spot(it) });   /* 스터디 맵처럼 포물선 점프로 넘어가요 */ S.label(new THREE.Vector3(x, TOP + h + .45, z), { kind: 'here', text: '지금' }); }   /* 받침 바로 위 (높이 띄우면 확대했을 때 옆 퀘스트에 붙어 보여요) */
+      palloRun(S, pallo(sc, x + 1.65, TOP + .02, z - .8), TOP, { land: (info) => spot(info), home: spot(it) });   /* 스터디 맵처럼 포물선 점프로 넘어가요 */ }   /* '지금' 이름표는 없어요 — 노란 기둥 · 노란 이름표 · 팔로로로 충분 (사용자 결정 2026-12-03) */
   });
   return info;
 }

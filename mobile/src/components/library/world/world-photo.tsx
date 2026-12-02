@@ -13,7 +13,7 @@ import { FocusCard, type CardInfo } from './focus-card';
 import { lvKicker } from './presets';
 import { ICO, type WorldSC } from './scenes';
 import type { LabelSpec } from './stage';
-import { BOX, HERE_H, LabelBody } from './world-labels';
+import { BOX, LabelBody } from './world-labels';
 import type { QuizLevel } from '@/data/situation';
 
 /** 3D 기둥 색 (scenes.js stops: done · cur = 노랑, soon = 회색, open = 흰색) */
@@ -66,7 +66,6 @@ function Photo({ map, sc, cur, w, h, onTap }: { map: FlatMap; sc: WorldSC; cur: 
       if (s.lbl) labels.push({ spec: { kind: 'lv', title: name, sub, st }, x: X(s.lbl[0]), y: Y(s.lbl[1]) });
     } else if (i === cur && s.cur) {
       labels.push({ spec: { kind: 'tag', text: name }, x: X(s.cur.tag[0]), y: Y(s.cur.tag[1]) });
-      labels.push({ spec: { kind: 'here', text: '지금' }, x: X(s.cur.here[0]), y: Y(s.cur.here[1]) - HERE_H });
     } else if (s.open) {
       labels.push({ spec: { kind: 'min', num: i + 1, text: name, soon: st === 'soon' }, x: X(s.open.lbl[0]), y: Y(s.open.lbl[1]) });
     }
