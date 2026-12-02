@@ -315,7 +315,7 @@ export const RANK_COLORS = ['#FFE200', '#D0798E', '#8FA6DC', '#CDEBD0', '#E5E0F5
 /** 이번 달 = 이번 주 이전까지 쌓인 내 포인트 + 이번 주 (프로토타입 ME.monthBase) */
 export const MY_MONTH_BASE = 260;
 
-export type RankRow = { n: string; b: string; pt: number; c: string; me?: boolean };
+export type RankRow = { n: string; b: string; pt: number; c: string; me?: boolean; /** 서버 합성 아바타 얼굴 이미지 주소 — 없으면 이름으로 지은 얼굴 */ uri?: string };
 export function rankPeople(per: 'w' | 'm', me: { name: string; branch: string; weekPoints: number }): RankRow[] {
   const mine = per === 'w' ? me.weekPoints : MY_MONTH_BASE + me.weekPoints;
   const rows: RankRow[] = RANK_PEOPLE.map((p, i) => ({ n: p.n, b: p.b, pt: per === 'w' ? p.w : p.m, c: RANK_COLORS[i % RANK_COLORS.length] }));

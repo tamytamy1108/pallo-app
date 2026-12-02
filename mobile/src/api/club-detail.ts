@@ -2,13 +2,14 @@
  * 동아리 상세 안쪽 탭 (백엔드 /app/api/v2/clubs/{id}/… — MobileClubMember · Board · BoardComment · Meeting · AlbumChat V2 컨트롤러).
  * - 멤버: `GET /members` · `GET /join-requests`(방장) · `POST /members` 가입 신청 · `DELETE /members/me` 신청 취소 · 나가기
  *   · 방장 `POST /join-requests/{membershipId}/approve` · `/reject` · `POST /members/{membershipId}/kick` (사유)
- * - 게시판: `GET · POST /board-posts` · `PUT /board-posts/{postId}/pin` · `POST · DELETE /board-posts/{postId}/likes` · `DELETE /board-posts/{postId}`
- *   · 댓글 `GET · POST /board-posts/{postId}/comments` · `DELETE /board-posts/{postId}/comments/{commentId}`
+ * - 게시판: `GET · POST /board-posts` · `PUT /board-posts/{postId}` 고치기(쓴 사람) · `PUT /board-posts/{postId}/pin` · `POST · DELETE /board-posts/{postId}/likes` · `DELETE /board-posts/{postId}`
+ *   · 댓글 `GET · POST /board-posts/{postId}/comments` · `DELETE /board-posts/{postId}/comments/{commentId}` · 글 사진 `POST /uploads/images/club-board-photo`
  * - 정기 모임: `GET · POST /meetings` · `DELETE /meetings/{meetingId}` · `POST /meetings/{meetingId}/participants` · `DELETE …/participants/me`
  * - 사진첩: `GET /photos` (게시판 사진 모음) · 채팅: `GET · POST /chat-messages` (실시간 아님 — 훅이 주기적으로 다시 받아요)
  * 가입 · 나가기 · 승인 · 거절 · 내보내기는 바뀐 동아리 상세(ClubDetail)를 돌려줘요.
  * 가짜 서버(apiConfig.useMock)일 때는 서버 동아리가 없어서(예시 동아리는 기기 데이터) 훅이 이 함수들을 부르지 않아요.
  */
+import { uploadClubPhoto } from './club-create';
 import { http } from './client';
 import type { CommunityComment, CommunityCommentList } from './community';
 import type { ClubDetail } from './meet-lounge';
@@ -46,6 +47,8 @@ export type ClubBoardPostRow = {
   liked: boolean;
   /** 지울 수 있어요 (쓴 사람 · 방장) */
   canManage: boolean;
+  /** 고칠 수 있어요 (쓴 사람 본인만 — 아직 멤버 · 방장일 때) */
+  canEdit: boolean;
   /** 좋아요 · 댓글을 남길 수 있어요 (멤버 · 방장) */
   canComment: boolean;
   createdAt: string;
@@ -53,6 +56,8 @@ export type ClubBoardPostRow = {
 };
 
 export type ClubBoardPostBody = { category: ClubBoardCategory; title: string; content: string; pinned: boolean; imagePaths: string[] };
+/** 글 고치기 본문 — 필독은 따로(PUT …/pin) 바꿔요 */
+export type ClubBoardPostEditBody = Omit<ClubBoardPostBody, 'pinned'>;
 
 /** 정기 모임 한 회차 — 백엔드 ClubMeetingV2Response (날짜 'YYYY-MM-DD' · 시각 'HH:MM:SS') */
 export type ClubMeetingRow = {
@@ -100,6 +105,8 @@ export const kickClubMember = (id: string, membershipId: number, reason: string)
 
 export const fetchClubBoard = (id: string, { signal }: Opts = {}): Promise<ClubBoardPostRow[]> => http.get(`${clubPath(id)}/board-posts`, { signal });
 export const createClubPost = (id: string, body: ClubBoardPostBody): Promise<ClubBoardPostRow> => http.post(`${clubPath(id)}/board-posts`, body);
+/** 글 고치기 (쓴 사람만 — 공지로 바꾸는 건 방장만, 서버가 403) */
+export const updateClubPost = (id: string, postId: number, body: ClubBoardPostEditBody): Promise<ClubBoardPostRow> => http.put(`${clubPath(id)}/board-posts/${postId}`, body);
 export const pinClubPost = (id: string, postId: number, pinned: boolean): Promise<ClubBoardPostRow> => http.put(`${clubPath(id)}/board-posts/${postId}/pin`, { pinned });
 export const likeClubPost = (id: string, postId: number, on: boolean): Promise<ClubBoardPostRow> =>
   on ? http.post(`${clubPath(id)}/board-posts/${postId}/likes`) : http.delete(`${clubPath(id)}/board-posts/${postId}/likes`);
@@ -109,6 +116,12 @@ export const deleteClubPost = (id: string, postId: number): Promise<void> => htt
 export const fetchClubPostComments = (id: string, postId: number, { signal }: Opts = {}): Promise<CommunityCommentList> =>
   http.get(`${clubPath(id)}/board-posts/${postId}/comments`, { signal, query: { page: 1, size: 50 } });
 export const addClubPostComment = (id: string, postId: number, content: string): Promise<CommunityComment> => http.post(`${clubPath(id)}/board-posts/${postId}/comments`, { content, parentId: null });
+/** 댓글 지우기 (쓴 사람 — 서버가 판정) */
+export const deleteClubPostComment = (id: string, postId: number, commentId: string): Promise<void> =>
+  http.delete(`${clubPath(id)}/board-posts/${postId}/comments/${encodeURIComponent(commentId)}`);
+
+/** 글 사진 한 장 올리기 (POST /uploads/images/club-board-photo) → 글쓰기 imagePaths 에 넣을 path */
+export const uploadClubBoardPhoto = (uri: string): Promise<string> => uploadClubPhoto(uri, 'club-board-photo');
 
 /* ───────── 정기 모임 ───────── */
 

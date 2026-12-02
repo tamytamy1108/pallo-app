@@ -310,8 +310,30 @@ function SayBubble({ text, big, maxWidth, left, top }: { text: string; big: bool
   );
 }
 
-/** 동그란 프로필 얼굴 (프로토타입 lgFace · .fc .lgf: 캐릭터를 116% 로 크게 · 위 22%) — 내 이름이면 내 캐릭터 */
-export function MemberFace({ name, size, border = 2, bg, style, av: given }: { name: string; size: number; border?: number; bg?: string; style?: StyleProp<ViewStyle>; /** 정해 둔 꾸밈 (상황 맵 직원) — 없으면 이름으로 */ av?: Avatar }) {
+/**
+ * 동그란 프로필 얼굴 (프로토타입 lgFace · .fc .lgf: 캐릭터를 116% 로 크게 · 위 22%) — 내 이름이면 내 캐릭터.
+ * uri 를 주면 그 사람이 저장한 모습을 서버가 합성한 얼굴 이미지(배경 포함 · 같은 구도로 잘린 정사각)를 그대로 그려요.
+ * uri 가 없으면(아바타 없음 · 가짜 서버) 이름으로 지은 꾸밈으로 그려요.
+ */
+export function MemberFace({ uri, ...rest }: MemberFaceProps & { /** 서버 합성 아바타 얼굴 이미지 주소 (받은 그대로) */ uri?: string | null }) {
+  if (uri) return <ServerFace uri={uri} size={rest.size} border={rest.border} bg={rest.bg} style={rest.style} />;
+  return <DrawnFace {...rest} />;
+}
+
+type MemberFaceProps = { name: string; size: number; border?: number; bg?: string; style?: StyleProp<ViewStyle>; /** 정해 둔 꾸밈 (상황 맵 직원) — 없으면 이름으로 */ av?: Avatar };
+
+/** 서버 합성 얼굴 — 테두리 · 동그라미만 앱이 그려요 (이미지가 오기 전엔 bg 색) */
+function ServerFace({ uri, size, border = 2, bg, style }: { uri: string; size: number; border?: number; bg?: string; style?: StyleProp<ViewStyle> }) {
+  const inner = size - border * 2;
+  return (
+    <View style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: border, borderColor: Colors.ink, backgroundColor: bg ?? Colors.white, overflow: 'hidden' }, style]}>
+      <Image source={{ uri }} style={{ width: inner, height: inner, borderRadius: inner / 2 }} contentFit="cover" transition={120} accessibilityIgnoresInvertColors />
+    </View>
+  );
+}
+
+/** 이름(또는 정해 둔 꾸밈)으로 앱이 직접 그리는 얼굴 */
+function DrawnFace({ name, size, border = 2, bg, style, av: given }: MemberFaceProps) {
   const mine = useMyAvatar();
   const bgs = useAvBgs();
   const av = given ?? (name === getMe().name ? mine : memberAvatar(name));

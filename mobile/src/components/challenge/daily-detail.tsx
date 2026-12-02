@@ -64,8 +64,6 @@ const profileOf = (code: string, me: boolean) => () => {
 const CTA_LABEL: Record<DetailCta, string> = {
   invite: '멤버 초대',
   join: '참여하기',
-  apply: '참여 신청하기',
-  pending: '승인 대기 중이에요',
   blocked: '참여할 수 없는 챌린지예요',
   waiting: '신청 완료 · 시작하면 알려 드려요',
   verify: '오늘 인증하기',
@@ -76,7 +74,7 @@ const CTA_LABEL: Record<DetailCta, string> = {
 /**
  * 일상 챌린지 상세 (/challenge/[id]) — 서버 화면(api/use-challenge-detail).
  * 첫머리(진행 카드 · 제목 · 홈 탭 · 최근 인증)는 BFF 한 번, 인증 · 순위 탭은 처음 열 때 받아요(순위는 오래 캐시).
- * 아래 고정 [찜] [참여하기 / 승인 대기 / 오늘 인증하기 …]. 참여 · 찜 · 오늘 인증은 서버로, 인증 좋아요 · 답글은 v2 API 가 생기면 붙여요.
+ * 아래 고정 [찜] [참여하기 / 오늘 인증하기 …]. 참여 · 찜 · 오늘 인증은 서버로, 인증 좋아요 · 답글은 v2 API 가 생기면 붙여요.
  * autoVerify(?write=1): 오늘 인증할 수 있으면 인증 시트를 바로 열어요(라운지 카드 [오늘 인증]).
  */
 /** 인증 수를 세는 단위 — 주 N회는 '번'(요일을 안 정해 날짜와 안 맞아요), 매일은 '일' */
@@ -146,7 +144,7 @@ function DetailBody({ c, card, recent, times, autoVerify }: { c: ChallengeDetail
   const joined = c.viewerRole === 'HOST' || c.viewerRole === 'MEMBER';
   const mp = c.myProgress;
   const cta = detailCtaOf(c);
-  const ctaDone = cta !== 'join' && cta !== 'apply' && cta !== 'verify' && cta !== 'invite';
+  const ctaDone = cta !== 'join' && cta !== 'verify' && cta !== 'invite';
 
   const pick = (k: Tab) => {
     sfx('tap');
@@ -160,7 +158,7 @@ function DetailBody({ c, card, recent, times, autoVerify }: { c: ChallengeDetail
       sfx('tap');
       return setChecking(c);
     }
-    if (cta !== 'join' && cta !== 'apply') {
+    if (cta !== 'join') {
       sfx('tap');
       if (cta === 'waiting') showToast(`${md(c.startDate)} 시작하면 알려 드릴게요`);
       else if (cta === 'verified') showToast('오늘은 이미 인증했어요 · 내일 또 만나요');
@@ -168,10 +166,10 @@ function DetailBody({ c, card, recent, times, autoVerify }: { c: ChallengeDetail
     }
     guardMember(() => {
       join.mutate(c.id, {
-        onSuccess: (r) => {
+        onSuccess: () => {
           sfx('pick');
           haptic('success');
-          showToast(r.viewerRole === 'PENDING' ? '참여를 신청했어요 · 호스트가 승인하면 알려 드려요' : `${c.title}에 참여했어요`);
+          showToast(`${c.title}에 참여했어요`);
         },
         onError: (e) => showToast(apiErrorMessage(e)),
       });
@@ -250,7 +248,7 @@ function DetailBody({ c, card, recent, times, autoVerify }: { c: ChallengeDetail
           </PText>
           <PText style={styles.dmeta}>
             {`호스트 ${c.hostName} · 멤버 ${c.participantCount}명 · `}
-            <PText style={styles.dmetaEm}>{joined ? '참여 중' : c.viewerRole === 'PENDING' ? '승인 대기' : `${cycleText(c.verifyCycle, times)} 인증`}</PText>
+            <PText style={styles.dmetaEm}>{joined ? '참여 중' : `${cycleText(c.verifyCycle, times)} 인증`}</PText>
           </PText>
           {c.status !== 'ACTIVE' ? <StatusNote c={c} /> : null}
         </View>
@@ -376,7 +374,7 @@ function HomeTab({
   const rows: [Parameters<typeof ChIcon>[0]['name'], string, string][] = [
     ['cal', `${c.totalDays}일 · ${cycleText(c.verifyCycle, times)}`, `${md(c.startDate)} ~ ${md(c.endDate)}${pre ? ` · D-${c.dDay ?? 0}` : ''}`],
     [c.verifyMethod !== 'TEXT_ONLY' ? 'cam' : 'cmt', c.verifyMethod === 'PHOTO_ONLY' ? '사진으로 인증' : c.verifyMethod === 'PHOTO_AND_TEXT' ? '사진 + 글로 인증' : '글로 인증', c.verifyMethod !== 'TEXT_ONLY' ? '사진이 1장 이상 있어야 체크돼요' : '그날 글 한 줄이면 체크돼요'],
-    ['crown', `호스트 ${c.hostName}${c.viewerRole === 'HOST' ? ' (나)' : ''}`, c.joinMode === 'APPROVAL' ? '호스트가 승인하면 참여해요' : '누구나 바로 참여해요'],
+    ['crown', `호스트 ${c.hostName}${c.viewerRole === 'HOST' ? ' (나)' : ''}`, '누구나 바로 참여해요'],
     ['users', `멤버 ${c.participantCount}명${c.maxParticipants ? ` / ${c.maxParticipants}명` : ''}`, pre ? '시작하면 인증 순위가 생겨요' : `오늘 ${c.todayVerifiedCount}명이 인증했어요`],
   ];
   const lines = (c.description || c.tagline || '')

@@ -52,17 +52,16 @@ export function useChallengeRanking(id: string, open: boolean) {
 
 /**
  * 상세 아래 고정 버튼이 할 일 — 뷰어 관계(viewerRole) · 기간(progress) · 오늘 인증 여부로 정해요.
- * invite: 내가 연 시작 전 챌린지 · join/apply: 참여(승인제면 신청) · pending: 승인 대기 · blocked: 내보내진 사람 ·
+ * invite: 내가 연 시작 전 챌린지 · join: 참여(승인 없이 바로) · blocked: 내보내진 사람 ·
  * waiting: 시작 전 참여 확정 · verify/verified: 오늘 인증 / 인증함 · ended: 끝난 챌린지
  */
-export type DetailCta = 'invite' | 'join' | 'apply' | 'pending' | 'blocked' | 'waiting' | 'verify' | 'verified' | 'ended';
+export type DetailCta = 'invite' | 'join' | 'blocked' | 'waiting' | 'verify' | 'verified' | 'ended';
 
 export function detailCtaOf(c: ChallengeDetail): DetailCta {
   const joined = c.viewerRole === 'HOST' || c.viewerRole === 'MEMBER';
   if (c.progress === 'ENDED') return 'ended';
-  if (c.viewerRole === 'PENDING') return 'pending';
   if (c.viewerRole === 'KICKED') return 'blocked';
-  if (!joined) return c.joinMode === 'APPROVAL' ? 'apply' : 'join';
+  if (!joined) return 'join';
   if (c.progress === 'UPCOMING') return c.viewerRole === 'HOST' ? 'invite' : 'waiting';
   return c.myProgress?.verifiedToday ? 'verified' : 'verify';
 }

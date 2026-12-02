@@ -330,7 +330,7 @@
 
 - 데이터: [appendix/data-model.md](../appendix/data-model.md) › 시작 · 사용 가이드 (`StartScreen` · `Guide` · `GuideSlide` · `GuideView`), 지점 연동 (`BranchLinkRequest`)
 - 앱 API: A19 ~ A23, 관리자 API: `/admin/start-screens` · `/admin/guides` · `/admin/link-requests` — [frontend/api-additions.md](../frontend/api-additions.md)
-- 로그인 · 가입은 기존 1 `/auth/login/:provider` · 2 `/auth/phone/verify` · 4 `PATCH /me` 를 써요. 닉네임 중복 확인은 A22 `GET /members/nickname-check?q=` 가 더 필요해요.
+- 로그인 · 가입은 기존 1 `/auth/login/:provider` · 4 `PATCH /me` 를 써요. 닉네임 중복 확인은 A22 `GET /members/nickname-check?q=` 가 더 필요해요.
 
 ## 수용 기준
 

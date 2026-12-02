@@ -133,6 +133,8 @@ export const queryKeys = {
   meetLoungeAll: ['meet-lounge'] as const,
   meetLounge: (p: MeetLoungeParams) => ['meet-lounge', 'tab', p.branchCodes.join(','), p.branchNames.join(','), p.region ?? 'all'] as const,
   clubLoungeAll: ['meet-lounge', 'clubs'] as const,
+  /** 같은 카테고리 추천 동아리 (동아리 상세 홈) — 목록(쪽 단위)과 다른 모양이라 키를 따로 둬요 */
+  similarClubs: (category: string) => ['meet-lounge', 'clubs', 'similar', category] as const,
   clubLounge: (p: MeetLoungeParams, category: string | null, sort: string) => ['meet-lounge', 'clubs', p.branchCodes.join(','), p.branchNames.join(','), p.region ?? 'all', category ?? 'all', sort] as const,
   /** 번개 상세 · 호스트가 보는 참여 신청 */
   hangoutDetail: (id: string) => ['hangouts', id] as const,

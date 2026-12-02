@@ -28,7 +28,10 @@ import { Wheel } from '@/components/ui/time-wheel';
 
 /** 포스터 여러 장 (최대 max장 · 첫 장이 대표 · 꾹 눌러 끌면 순서 바꾸기 · × 빼기). max=1 이면 사진 한 장 */
 /** coverTaken: 만든 카드가 대표라서 사진은 2번째부터 (대표 표시 없이) */
-export function PosterPicker({ uris, onChange, emptyLabel = '포스터 넣기', max = 10, coverTaken = false }: { uris: string[]; onChange: (u: string[]) => void; emptyLabel?: string; max?: number; coverTaken?: boolean }) {
+/** photo: 포스터가 아니라 글에 붙이는 사진 (동아리 게시판) — 대표 없이 1번부터, 읽어 주는 이름도 '사진' */
+export function PosterPicker({ uris, onChange, emptyLabel = '포스터 넣기', max = 10, coverTaken = false, photo = false }: { uris: string[]; onChange: (u: string[]) => void; emptyLabel?: string; max?: number; coverTaken?: boolean; photo?: boolean }) {
+  const noun = photo ? '사진' : '포스터';
+  const cover = !coverTaken && !photo;
   const add = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: max > 1, selectionLimit: max - uris.length, quality: 0.8 });
     if (r.canceled) return;
@@ -48,21 +51,21 @@ export function PosterPicker({ uris, onChange, emptyLabel = '포스터 넣기', 
           <View
             accessible
             accessibilityRole="image"
-            accessibilityLabel={coverTaken ? `${i + 2}번째 포스터` : `${i + 1}번째 포스터${i ? '' : ' · 대표'}`}
+            accessibilityLabel={coverTaken ? `${i + 2}번째 ${noun}` : `${i + 1}번째 ${noun}${i || !cover ? '' : ' · 대표'}`}
             {...a11y}
-            style={[styles.ptImg, !i && !coverTaken && styles.ptCov]}>
+            style={[styles.ptImg, !i && cover && styles.ptCov]}>
             {/* 한 번 본 사진은 메모리에 — 순서를 바꿔도 다시 불러오며 검게 깜빡이지 않게 */}
             <Image source={u} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
           </View>
-          <Pressable onPress={() => onChange(uris.filter((_, k) => k !== i))} accessibilityRole="button" accessibilityLabel={`${coverTaken ? i + 2 : i + 1}번째 포스터 빼기`} style={styles.rm} hitSlop={8}>
+          <Pressable onPress={() => onChange(uris.filter((_, k) => k !== i))} accessibilityRole="button" accessibilityLabel={`${coverTaken ? i + 2 : i + 1}번째 ${noun} 빼기`} style={styles.rm} hitSlop={8}>
             <Icon name="x" size={12} color="#fff" strokeWidth={3} />
           </Pressable>
-          {max > 1 ? <PText style={[styles.ptS, !i && !coverTaken && styles.ptSCov]}>{coverTaken ? String(i + 2) : i ? String(i + 1) : '대표'}</PText> : null}
+          {max > 1 ? <PText style={[styles.ptS, !i && cover && styles.ptSCov]}>{coverTaken ? String(i + 2) : i || !cover ? String(i + 1) : '대표'}</PText> : null}
         </View>
       )}
       trailing={
         uris.length < max ? (
-          <Pressable onPress={add} accessibilityRole="button" accessibilityLabel="포스터 넣기" style={styles.add}>
+          <Pressable onPress={add} accessibilityRole="button" accessibilityLabel={`${noun} 넣기`} style={styles.add}>
             <Icon name="plus" size={22} strokeWidth={2.6} />
             <PText style={styles.addS}>{uris.length ? `${uris.length}/${max}` : emptyLabel}</PText>
           </Pressable>

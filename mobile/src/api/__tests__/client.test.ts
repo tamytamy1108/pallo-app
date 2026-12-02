@@ -144,7 +144,7 @@ describe('401 → 토큰 갱신', () => {
   it('/auth/* 의 401 은 갱신하지 않아요 (자격 증명이 틀림)', async () => {
     tokenStorage.set({ accessToken: 'old', refreshToken: 'r1' });
     fetchMock.mockResolvedValue(reply(401, { error: 'invalid_credentials', message: '틀렸어요' }));
-    await expect(http.post('/auth/phone/verify', { code: '000000' })).rejects.toMatchObject({ status: 401 });
+    await expect(http.post('/auth/email-login', { email: 'a@b.c', password: 'x' })).rejects.toMatchObject({ status: 401 });
     expect(refreshCalls()).toHaveLength(0);
   });
 });

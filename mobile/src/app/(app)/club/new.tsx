@@ -26,7 +26,9 @@ import { useMe } from '@/state/me';
 import { ANY_LANG, CLUB_LANGS as LANGS, clubWhenLine, langLine } from '@/api/club-plan';
 import { apiErrorMessage } from '@/api/errors';
 import type { ClubBranchScope } from '@/api/club-create';
-import { useClubBranches, useClubCategories, useCreateClub, useEditClubApplication, useMyClubApplications } from '@/api/use-create-club';
+import { useClubBranches, useClubCategories, useCreateClub, useEditClub, useEditClubApplication, useMyClubApplications } from '@/api/use-create-club';
+import { useClubDetail } from '@/api/use-meet-lounge';
+import { clubLive } from '@/components/meet/model';
 import { sameBranch } from '@/api/use-lounge-branches';
 
 /** 카드 예시 글자 — 안 적으면 이대로 올라가요 */
@@ -64,9 +66,16 @@ const pickLangs = (prev: string[], next: string[]) => {
  * 포스터 여러 장 모두 서버에 저장돼요 (가짜 서버는 지금처럼 기기에 남겨요).
  * ?edit=<id>: 검토 중인 내 신청 고치기 (승인 전까지만) — 적어 보낸 값이 채워진 채 열리고(지점은 못 바꿔요), 고친 내용으로 검토해요.
  * 서버: `PUT /me/club-applications/{id}` (그대로 둔 사진은 다시 올리지 않아요).
+ * ?manage=<id>: 운영 중인 내 동아리 고치기 (관리 › 소개 · 사진 · 장소 · 시간 수정하기) — 이름 · 카테고리 · 지점은 잠겨요(승인 심사 근거).
+ * 서버: `PUT /clubs/{id}`. 이미 지난 시작 날짜는 그대로 둬요(달력 대신 글로 보여요). 멤버 알림은 없어요.
  */
 export default function NewClub() {
-  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const { edit, manage } = useLocalSearchParams<{ edit?: string; manage?: string }>();
+  return manage ? <EditLiveClub id={manage} /> : <NewOrEditApplication edit={edit} />;
+}
+
+/** 만들기 · 검토 중 신청 고치기(?edit=) */
+function NewOrEditApplication({ edit }: { edit?: string }) {
   // 고칠 신청 (검토 중일 때만) — 받은 뒤 그 값으로 칸을 채워요
   const apps = useMyClubApplications();
   const old = edit ? apps.list.find((c) => c.id === edit && c.wait) : undefined;
@@ -93,8 +102,34 @@ export default function NewClub() {
   return <ClubForm old={old} />;
 }
 
-/** 만들기 · 고치기 폼 — old 가 있으면 그 값으로 칸을 채운 고치기 */
-function ClubForm({ old }: { old?: Club }) {
+/** 운영 중인 내 동아리 고치기 — 서버 동아리 상세로 칸을 채워요. 내가 방장인 운영 중 동아리만 */
+function EditLiveClub({ id }: { id: string }) {
+  const d = useClubDetail(id);
+  const closeBtn = <SheetButton label="닫기" tone="white" size="foot" onPress={() => router.back()} />;
+  const c = d.club;
+  if (!c)
+    return (
+      <SheetPage title="동아리 고치기" label="동아리 고치기" footer={closeBtn}>
+        {d.isPending ? <LoadingState /> : d.notFound ? <EmptyState title="동아리를 찾을 수 없어요" /> : <ErrorState onRetry={d.refetch} />}
+      </SheetPage>
+    );
+  if (!d.isServer || !c.mine || !clubLive(c))
+    return (
+      <SheetPage title="동아리 고치기" label="동아리 고치기" footer={closeBtn}>
+        <EmptyState title="운영 중인 내 동아리만 고칠 수 있어요" />
+      </SheetPage>
+    );
+  return <ClubForm old={c} live />;
+}
+
+/** 오늘 ('YYYY-MM-DD', 기기 날짜) — 지난 시작 날짜인지 볼 때 */
+const todayYmd = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/** 만들기 · 고치기 폼 — old 가 있으면 그 값으로 칸을 채운 고치기. live = 운영 중인 동아리 고치기(이름 · 카테고리 · 지점 잠금) */
+function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
   const me = useMe();
   const [name, setName] = useState(old?.name ?? '');
   const [tagline, setTagline] = useState(old?.tagline ?? '');
@@ -105,7 +140,10 @@ function ClubForm({ old }: { old?: Club }) {
   const cat = cats.find((c) => c.code === catPick) ?? cats[0];
   const create = useCreateClub();
   const save = useEditClubApplication();
-  const busy = create.isPending || save.isPending;
+  const saveLive = useEditClub();
+  const busy = create.isPending || save.isPending || saveLive.isPending;
+  // 운영 중 고치기: 이미 지난 시작 날짜는 그대로 둬요 (서버도 안 바꾸면 받아요 · 달력은 지난 날을 못 골라요)
+  const startPassed = live && !!old?.start && old.start < todayYmd();
   const [langs, setLangs] = useState<string[]>(old?.langs ?? ['영어']);
   const [reg, setReg] = useState<Region | typeof ALL_REGIONS>(old?.reg ?? '서울');
   // 모이는 시간: 시작 ~ 끝
@@ -180,6 +218,20 @@ function ClubForm({ old }: { old?: Club }) {
     if (!days.length) return jump.to('days', '모이는 요일을 골라 주세요');
     if (!rules) return jump.to('rules', '운영 규칙을 확인해 주세요');
     if (busy) return;
+    if (live && old) {
+      saveLive.mutate(
+        { id: old.id, club: draft(), photoUris: pics },
+        {
+          onSuccess: () => {
+            sfx('save');
+            router.back();
+            showToast('동아리 정보를 고쳤어요');
+          },
+          onError: (e: unknown) => showToast(apiErrorMessage(e)),
+        },
+      );
+      return;
+    }
     if (!cat) return showToast('카테고리를 불러오지 못했어요 · 잠시 뒤 다시 해 주세요');
     if (old) {
       save.mutate(
@@ -210,17 +262,19 @@ function ClubForm({ old }: { old?: Club }) {
 
   return (
     <SheetPage
-      title={old ? '신청 고치기' : '동아리 만들기'}
-      label={old ? '동아리 신청 고치기' : '동아리 만들기'}
-      footer={<SheetButton label={busy ? '보내는 중…' : old ? '고친 내용 보내기' : '승인 요청하기'} size="foot" disabled={busy} onPress={ask} />}>
+      title={live ? '동아리 고치기' : old ? '신청 고치기' : '동아리 만들기'}
+      label={live ? '동아리 고치기' : old ? '동아리 신청 고치기' : '동아리 만들기'}
+      footer={<SheetButton label={busy ? '보내는 중…' : live ? '고친 내용 저장' : old ? '고친 내용 보내기' : '승인 요청하기'} size="foot" disabled={busy} onPress={ask} />}>
       <SheetDesc>
-        {old
+        {live
+          ? '이름 · 카테고리 · 지점은 바꿀 수 없어요. 고친 내용은 바로 보여요.'
+          : old
           ? '승인 전까지 고칠 수 있어요. 지점은 바꿀 수 없고, 고친 내용으로 검토해요.'
           : '매니저가 승인하면 지도에 보이고 가입을 받을 수 있어요. 승인되면 나는 이 동아리의 호스트가 돼요.'}
       </SheetDesc>
       <JumpField name="name" jump={jump}>
         <View ref={nameBox} collapsable={false}>
-          <TextField label="동아리 이름 *" value={name} onChangeText={setName} onFocus={() => reveal(nameBox.current)} placeholder="예) 미드 쉐도잉 모임" />
+          <TextField label={live ? '동아리 이름 · 바꿀 수 없어요' : '동아리 이름 *'} editable={!live} value={name} onChangeText={setName} onFocus={() => reveal(nameBox.current)} placeholder="예) 미드 쉐도잉 모임" />
         </View>
       </JumpField>
       <JumpField name="tagline" jump={jump}>
@@ -248,9 +302,15 @@ function ClubForm({ old }: { old?: Club }) {
           />
         </View>
       </JumpField>
-      <Field label="어떤 동아리인가요?" req>
-        <SheetPills options={cats.map((c) => c.label)} value={cat?.label ?? null} onChange={(label) => setCatPick(cats.find((c) => c.label === label)?.code ?? null)} />
-      </Field>
+      {live ? (
+        <Field label="어떤 동아리인가요? · 바꿀 수 없어요">
+          <SheetPills options={[old?.catLabel ?? '']} value={old?.catLabel ?? null} onChange={() => undefined} />
+        </Field>
+      ) : (
+        <Field label="어떤 동아리인가요?" req>
+          <SheetPills options={cats.map((c) => c.label)} value={cat?.label ?? null} onChange={(label) => setCatPick(cats.find((c) => c.label === label)?.code ?? null)} />
+        </Field>
+      )}
       <JumpField name="langs" jump={jump}>
         <Field label="언어 · 여러 개 골라요" req>
           <MultiPills label="언어" options={LANGS} value={langs} onChange={(next) => setLangs(pickLangs(langs, next))} />
@@ -288,6 +348,11 @@ function ClubForm({ old }: { old?: Club }) {
       <Field label="몇 시부터 몇 시까지 모여요?" req>
         <TimeRange start={time} end={end} onChange={(s, e) => { setTime(s); setEnd(e); }} />
       </Field>
+      {startPassed && old?.start ? (
+        <Field label="시작 날짜">
+          <PText style={styles.hint} color={Colors.inkSub}>{`${Number(old.start.slice(5, 7))}월 ${Number(old.start.slice(8, 10))}일부터 모이고 있어요 · 이미 지난 날짜라 그대로 둬요`}</PText>
+        </Field>
+      ) : (
       <Field label="시작 날짜 · 안 고르면 승인된 날부터">
         <MonthCalendar
           value={start}
@@ -299,6 +364,7 @@ function ClubForm({ old }: { old?: Club }) {
         />
         {start ? <SheetLink label="승인된 날부터로 바꾸기" onPress={() => setStart('')} /> : null}
       </Field>
+      )}
       <Field label="최대 인원 · 나 포함" req>
         <CountPicker value={max} presets={[6, 8, 10, 12]} min={MAX_MIN} max={MAX_MAX} typable anyLabel="무관" onChange={setMax} />
       </Field>

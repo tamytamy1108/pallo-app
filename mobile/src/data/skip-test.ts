@@ -180,8 +180,27 @@ export function assemble(pools: Group[][], stage: number, rnd: Rng): Task[] {
     use.flat().flatMap((g) => (isWhole(g) ? [] : tasksOf(g))).filter((t) => !used.has(t)),
     rnd,
   );
-  const all = [...picked.flat(), ...spare].slice(0, SKIP_TEST_SIZE);
+  const all = capTwoChoice([...picked.flat(), ...spare], new Set(use.flat().flatMap((g) => (isWhole(g) ? tasksOf(g) : [])))).slice(0, SKIP_TEST_SIZE);
   return all.map((t, i) => ({ ...t, kick: `${KICK} · ${i + 1}/${all.length}` }));
+}
+
+/** 보기가 둘뿐인 고르기(A/B · O/X)는 한 테스트에 이만큼까지 — 찍어도 반은 맞아서 많으면 8개 통과가 쉬워져요 (2026-12-02) */
+export const TWO_CHOICE_MAX = 3;
+const isTwoChoice = (t: Task) => t.type === 'pick' && t.opts.length <= 2;
+
+/**
+ * 두 보기 문제가 TWO_CHOICE_MAX 를 넘으면 뒤의 것을 빼요 (뒤 문제가 앞으로 당겨져 채워요 · 통째 묶음 문제는 빼지 않아요).
+ * 다른 문제가 모자라 10문제를 못 채우면 그만큼은 더 남겨요 (Lv.4 #102 예습: 보기 셋인 문제가 6개뿐)
+ */
+function capTwoChoice(ts: Task[], keep: Set<Task>): Task[] {
+  const others = ts.filter((t) => !isTwoChoice(t) || keep.has(t)).length;
+  const max = Math.max(TWO_CHOICE_MAX, SKIP_TEST_SIZE - others);
+  let n = 0;
+  return ts.filter((t) => {
+    if (!isTwoChoice(t) || keep.has(t)) return true;
+    n += 1;
+    return n <= max;
+  });
 }
 
 /** 같은 문제인지 가리는 열쇠: 문제 글자 (고르기는 묻는 말 · 문장 만들기 · 말하기는 문장) */

@@ -24,7 +24,8 @@ import { sparkFirstPost, sparkNote } from '@/state/sparks';
  * '동아리 안내를 확인했어요' 체크 → [가입 신청하기] → '가입 신청을 보냈어요 · 가입 인사 미리 남길래요?' [인사 남기기 / 다음에 할게요].
  * 가입은 신청제예요 (2026-11-30): 호스트가 관리 › 가입 신청에서 승인해야 멤버가 돼요. 거절 · 내보내진 뒤 다시 신청도 이 시트예요.
  * server(서버 동아리): POST /app/api/v2/clubs/{id}/members (api/use-club-detail) · 기기 동아리: 기기에 'ask'(meet-store).
- * 가입 인사는 선택이라 신청을 막지 않아요 (지금은 기기에만 남아요).
+ * 가입 인사는 선택이라 신청을 막지 않아요. 기기 동아리만 신청 뒤에 미리 남길지 물어요(기기에 남아요).
+ * 서버 동아리는 묻지 않아요 (2026-12-02) — 신청 중엔 서버가 글쓰기를 막아서(403), 승인된 뒤 게시판 글쓰기의 '가입 인사'로 직접 올려요.
  */
 export function ClubJoin({ c, open, onClose, server = false }: { c: Club; open: boolean; onClose: () => void; server?: boolean }) {
   const join = useJoinClub(c.id);
@@ -36,6 +37,10 @@ export function ClubJoin({ c, open, onClose, server = false }: { c: Club; open: 
     setMember(asMember);
     sfx('save');
     onClose();
+    if (server) {
+      showToast(asMember ? `${c.name}에 가입했어요 · 게시판에 가입 인사를 남겨 보세요` : '가입 신청을 보냈어요 · 호스트가 확인하면 알려 드려요');
+      return;
+    }
     // 가입 시트가 다 내려간 뒤에 열어요 (아이폰은 내려가는 중에 다른 시트를 못 띄워요)
     runAfterSheetClose(() => setDone(true));
   };

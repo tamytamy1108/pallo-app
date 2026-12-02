@@ -35,6 +35,8 @@ export type MyPageRankEntry = {
   displayName: string;
   /** '내 지점 보이기'를 끈 사람은 null */
   branchName: string | null;
+  /** 서버가 합성한 아바타 얼굴 이미지 주소 (받은 그대로 써요) — 없으면 null 이라 이름으로 지은 기본 얼굴 */
+  avatarPath: string | null;
   points: number;
 };
 
@@ -352,7 +354,7 @@ export function mockMyPage(): MyPage {
       podium: rows
         .filter((r) => !r.me)
         .slice(0, 3)
-        .map((r, i) => ({ rank: i + 1, code: null, displayName: r.n, branchName: r.b, points: r.pt })),
+        .map((r, i) => ({ rank: i + 1, code: null, displayName: r.n, branchName: r.b, avatarPath: null, points: r.pt })),
       me: { rank: myRank, points: me.weekPoints },
     },
     badges: badges.slice(0, 4).map((b) => ({ code: b.code, name: b.name, description: b.desc, imageUrl: null, earned: b.on })),

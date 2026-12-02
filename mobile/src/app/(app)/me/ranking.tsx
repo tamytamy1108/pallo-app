@@ -116,7 +116,7 @@ export default function RankingScreen() {
       <View style={[styles.rkRow, p.me && styles.rkMe]}>
         <PText style={styles.no}>{p.no}</PText>
         <Pressable onPress={() => openProfile(p)} accessibilityRole="button" accessibilityLabel={`${p.n} 프로필`}>
-          <MemberFace name={p.n} size={34} bg={p.c} />
+          <MemberFace name={p.n} uri={p.uri} size={34} bg={p.c} />
         </Pressable>
         <View style={styles.nm}>
           <PText style={styles.nmT} numberOfLines={1}>
@@ -155,7 +155,7 @@ export default function RankingScreen() {
               return (
                 <View key={i} style={styles.pod}>
                   <Pressable onPress={() => openProfile(p)} accessibilityRole="button" accessibilityLabel={`${i + 1}위 ${p.n} 프로필`} style={styles.podAv}>
-                    <MemberFace name={p.n} size={52} bg={p.c} />
+                    <MemberFace name={p.n} uri={p.uri} size={52} bg={p.c} />
                     <View style={styles.medal} pointerEvents="none">
                       <Medal n={i + 1} />
                     </View>

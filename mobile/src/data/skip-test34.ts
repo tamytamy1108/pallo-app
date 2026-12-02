@@ -138,7 +138,7 @@ export const TEST_USE: Record<3 | 4, Record<string, TestUse>> = {
     dtalk: 'none',
     ttalk: 'each', // 독해 질문만 (꼬리 질문 · 예문 만들기는 말하기)
     quiz: 'each',
-    journal: 'whole', // 일기 한 편: 줄을 떼어 내면 글이 끊겨요
+    journal: 'none', // 일기 한 편(빈칸 6개): 떼어 내면 글이 끊기고, 통째로는 10문제 중 6개를 차지해요 · 표현은 KEYWORDS · USEFUL EXPRESSIONS 로 나와요
     ba: 'none',
   },
   4: {

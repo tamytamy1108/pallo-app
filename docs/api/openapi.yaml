@@ -91,7 +91,7 @@ tags:
   - name: 인증 · 시작
     description: >
       화면 app/welcome.tsx (첫 화면 · 카카오로 시작하기 하나) · app/login/index.tsx (→ /welcome
-      으로 보내기만) · app/login/phone.tsx · app/trial/index.tsx (앱 안 체험 예약 한 장) ·
+      으로 보내기만) · app/trial/index.tsx (앱 안 체험 예약 한 장) ·
       app/_layout.tsx (부팅 · 토큰).
 
       가입 단계(약관 → 닉네임 → 캐릭터 → 지점 회원?) 화면은 '가입 · 온보딩' 태그에 있어요. 약관 · 체험 API 는 여기 것을 같이 써요.
@@ -843,77 +843,6 @@ paths:
           $ref: "#/components/responses/NoContent"
         "401":
           $ref: "#/components/responses/Unauthorized"
-      x-domain: core
-  /auth/phone/code:
-    post:
-      tags:
-        - 인증 · 시작
-      operationId: sendPhoneLoginCode
-      summary: 휴대폰 번호로 시작 — 인증번호 보내기
-      description: |
-        화면: app/login/phone.tsx [인증번호 받기] · [인증번호 다시 받기]
-        규칙: 6자리 숫자, 유효 180초. 같은 번호 재요청 간격 · 하루 횟수 제한은 서버가 정해요 (SMS 비용).
-        error: too_many_requests (너무 자주 요청), invalid_request (번호 형식)
-        공개 API.
-      x-status: new
-      x-inventory: "#2"
-      x-screens:
-        - app/login/phone.tsx
-      x-app-code: api/auth.ts sendPhoneCode · data/auth.ts CODE_SECONDS · CODE_LENGTH
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PhoneCodeRequest"
-      responses:
-        "200":
-          description: 보냈어요
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PhoneCodeResponse"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-      x-domain: core
-  /auth/phone/verify:
-    post:
-      tags:
-        - 인증 · 시작
-      operationId: verifyPhoneLoginCode
-      summary: 휴대폰 인증번호 확인 → 로그인 (처음이면 가입)
-      description: >
-        화면: app/login/phone.tsx [확인]
-
-        규칙: 맞으면 토큰 발급. 그 번호의 계정이 없으면 새로 만들어요(온보딩은 GET /me needsOnboarding).
-
-        error: invalid_code (틀림 · 앱이 '인증번호를 확인해 주세요'), code_expired (3분 지남)
-
-        결정 필요: 백엔드에는 이메일 가입/로그인(/auth/signup · /auth/email-login)만 있어요. 휴대폰 로그인을 새로 둘지, 이 화면을 이메일 로그인으로 바꿀지 정해야 해요.
-
-        공개 API.
-      x-status: new
-      x-inventory: "#2"
-      x-screens:
-        - app/login/phone.tsx
-      x-app-code: api/auth.ts verifyPhoneCode
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PhoneVerifyRequest"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AuthTokenPair"
-        "400":
-          $ref: "#/components/responses/BadRequest"
       x-domain: core
   /auth/refresh:
     post:
@@ -4662,7 +4591,7 @@ paths:
         - components/home/session-card.tsx
         - components/home/attend-sheet.tsx
       x-app-code: data/home.ts QR_BEFORE · QR_AFTER · ATTEND_POINTS · SKIP_POINTS ·
-        TODAY_GOAL · data/my.ts SPARK_ATTEND · data/auth.ts CODE_SECONDS
+        TODAY_GOAL · data/my.ts SPARK_ATTEND
       security: []
       responses:
         "200":
@@ -16023,37 +15952,6 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/MasterDataOption"
-    PhoneCodeRequest:
-      type: object
-      required:
-        - phone
-      properties:
-        phone:
-          type: string
-          description: 숫자만
-          example: "01012345678"
-    PhoneCodeResponse:
-      type: object
-      required:
-        - seconds
-      properties:
-        seconds:
-          type: integer
-          description: 몇 초 안에 넣어야 하는지
-          example: 180
-    PhoneVerifyRequest:
-      type: object
-      required:
-        - phone
-        - code
-      properties:
-        phone:
-          type: string
-          example: "01012345678"
-        code:
-          type: string
-          pattern: ^\d{6}$
-          example: "123456"
     LogoutRequest:
       type: object
       properties:
@@ -24168,12 +24066,6 @@ components:
                 - string
                 - "null"
               maxLength: 200
-            joinMode:
-              type: string
-              enum:
-                - OPEN
-                - APPROVAL
-              description: 앱은 늘 OPEN
             maxParticipants:
               type:
                 - integer

@@ -55,7 +55,7 @@ function patchCachedCard(queryClient: QueryClient, id: string, fn: (c: Challenge
   });
 }
 
-/** 참여하기 · 도전 신청 — 돌려주는 값의 viewerRole 로 '참여했어요'(MEMBER) · '승인 기다려요'(PENDING) 를 갈라요 */
+/** 참여하기 · 도전 신청 — 승인 없이 바로 참여(MEMBER)해요 */
 export function useJoinChallenge() {
   const queryClient = useQueryClient();
   return useMutation({

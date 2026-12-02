@@ -10,7 +10,7 @@ import { lounge, ongoing, OTHERS, seed, upcoming } from './_lounge-fixtures';
 /**
  * 라운지 '챌린지' 탭 본문 — 서버 응답(GET /challenges/lounge · /challenges/categories)을 미리 채워 상태마다 그려요.
  * 서브 칩(전체 · 참여 중 · 서버 분류) · 핫한 TOP 3 · 진행 중 | 참여 중 · 곧 시작해요.
- * '역할별' 스토리 — 내가 그 챌린지의 호스트 · 미참여 · 참여 중 · 참여 희망(승인 대기)일 때 카드 버튼 · 섹션이 어떻게 달라지는지.
+ * '역할별' 스토리 — 내가 그 챌린지의 호스트 · 미참여 · 참여 중일 때 카드 버튼 · 섹션이 어떻게 달라지는지.
  * 서브 칩 · 진행 중|참여 중은 컴포넌트 안 상태라 play 로 누른다.
  */
 const meta = {
@@ -84,20 +84,6 @@ export const AsMemberAllVerified: Story = {
   play: () => tap('참여 중'),
 };
 
-/** 참여 희망(승인제 신청 · 승인 대기) — 진행 중 · 곧 시작에 남고 버튼이 '승인 대기', 참여 중 · 남은 인증 수에는 안 들어가요 */
-export const AsPending: Story = {
-  parameters: {
-    queries: seed(
-      lounge([
-        ongoing({ ...OTHERS.diary, viewerRole: 'PENDING' }),
-        upcoming({ ...OTHERS.book, viewerRole: 'PENDING' }),
-        OTHERS.walk,
-      ]),
-    ),
-  },
-};
-/** 참여 희망 · 참여 중 칩 — 아직 참여가 아니라 빈 안내 */
-export const AsPendingJoinedList: Story = { parameters: AsPending.parameters, play: () => tap('참여 중') };
 
 // ---- 그 밖의 상태 ----
 

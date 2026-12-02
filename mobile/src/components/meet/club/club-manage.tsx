@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
@@ -7,7 +8,7 @@ import { useApproveClubJoin, useClubMembers, useCreateClubPost, useKickClubMembe
 import { openProfileFromSheet } from '@/components/common/profile-tap';
 import { SheetButton, SheetButtons, SheetDesc, SheetNote, SheetOptions, type SheetOption } from '@/components/common/sheet-parts';
 import { GrowInput } from '@/components/ui/grow-input';
-import { Sheet } from '@/components/ui/sheet';
+import { runAfterSheetClose, Sheet } from '@/components/ui/sheet';
 import { showToast } from '@/components/ui/toast';
 import { Colors } from '@/constants/theme';
 import { Font } from '@/constants/fonts';
@@ -25,6 +26,8 @@ import type { Member } from '../model';
  * 관리 시트는 운영 중인 동아리에서만 열려요 (관리자 승인 뒤 · 닫히기 전). 호스트는 내가 만든 동아리만.
  * server(서버 동아리 — api/use-club-detail): 멤버 목록 · 가입 신청 승인 · 거절 · 멤버 내보내기 · 공지(게시판 공지 글)를 서버로 해요.
  *   서버 가입은 방장 승인제라 '가입 신청' 메뉴가 있어요. 코호스트 · 호스트 넘기기 · 동아리 닫기는 서버에 아직 없어 서버 동아리엔 안 보여요.
+ *   '소개 · 사진 · 장소 · 시간 수정하기'는 동아리 고치기 화면(club/new?manage=)을 열어요 — 이름 · 카테고리 · 지점은 잠겨요.
+ *   기기 예시 동아리는 고치기 화면이 없어 안내만 떠요. 고쳐도 멤버 알림은 없어요(2026-12-02 결정).
  */
 export type ManageRole = 'host' | 'co';
 
@@ -355,7 +358,7 @@ export function ClubManage({
       ? [
           { ...opt('members', '멤버 목록', `멤버 ${members.length}명 · 누르면 프로필`), to: { k: 'members' } },
           { ...opt('requests', '가입 신청', reqs.length ? `${reqs.length}명 기다려요 · 승인하면 바로 멤버` : '기다리는 신청이 없어요'), to: { k: 'requests' } },
-          { ...opt('edit', '소개 · 사진 · 장소 · 시간 수정하기', '시간 · 장소가 바뀌면 멤버에게 알림이 가요'), to: { k: 'menu' } },
+          { ...opt('edit', '소개 · 사진 · 장소 · 시간 수정하기', '이름 · 카테고리 · 지점은 그대로예요'), to: { k: 'menu' } },
           { ...opt('meet', '공지 · 정기 모임 · 참석 확인', '공지는 게시판 공지 글로 올라가요'), to: { k: 'meet' } },
           { ...opt('kick', '멤버 내보내기', '이유와 함께 알림이 가요', true), to: { k: 'kick' } },
         ]
@@ -365,7 +368,7 @@ export function ClubManage({
         { ...opt('requests', '가입 신청', reqs.length ? `${reqs.length}명 기다려요 · 승인하면 바로 멤버` : '기다리는 신청이 없어요'), to: { k: 'requests' } },
         { ...opt('members', '멤버 목록', `멤버 ${members.length}명 · 누르면 프로필`), to: { k: 'members' } },
         { ...opt('cohost', '코호스트 정하기', `${co.length}명${co.length ? ' · ' + co.join(' · ') : ''} · 지점 관리자에게도 알림`), to: { k: 'cohost' } },
-        { ...opt('edit', '소개 · 사진 · 장소 · 시간 수정하기', '시간 · 장소가 바뀌면 멤버에게 알림이 가요'), to: { k: 'menu' } },
+        { ...opt('edit', '소개 · 사진 · 장소 · 시간 수정하기', '이름 · 카테고리 · 지점은 그대로예요'), to: { k: 'menu' } },
         { ...opt('meet', '공지 · 정기 모임 · 참석 확인', '참석 확인은 호스트 점수 ★에 쓰여요'), to: { k: 'meet' } },
         { ...opt('handover', '호스트 넘기기', '멤버 중 한 명에게 넘겨요', true), to: { k: 'handover' } },
         { ...opt('close', '동아리 닫기', '모든 멤버에게 알림이 가요', true), to: { k: 'close' } },
@@ -381,7 +384,11 @@ export function ClubManage({
         items={menu}
         onPick={(k) => {
           const row = menu.find((r) => r.key === k);
-          if (k === 'edit') showToast('수정은 동아리 만들기 화면을 채운 채로 열어요 · 다음에 붙여요');
+          if (k === 'edit') {
+            if (!server) return showToast('예시 동아리는 고칠 수 없어요');
+            onClose();
+            runAfterSheetClose(() => router.push(`/club/new?manage=${encodeURIComponent(c.id)}`));
+          }
           else if (row) go(row.to);
         }}
       />

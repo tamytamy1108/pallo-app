@@ -9,7 +9,7 @@ import { DETAIL_ID, detail, posts, progress, ranking, seed, upcoming } from './_
 /**
  * 일상 챌린지 상세 — 서버 응답(GET /challenges/{id} BFF · /verifications · /ranking)을 미리 채워 역할마다 그려요.
  * 진행 카드 · 제목 · 홈 | 인증 | 순위 탭 · 아래 고정 [찜] [행동 버튼].
- * 아래 버튼: 참여하기 · 참여 신청하기(승인제) · 승인 대기 중 · 신청 완료 · 오늘 인증하기 · 오늘 인증 완료 · 멤버 초대 · 끝난 챌린지 · 참여할 수 없음.
+ * 아래 버튼: 참여하기 · 신청 완료 · 오늘 인증하기 · 오늘 인증 완료 · 멤버 초대 · 끝난 챌린지 · 참여할 수 없음.
  */
 const meta = {
   title: 'Challenge/DailyDetail',
@@ -26,10 +26,6 @@ type Story = StoryObj<typeof meta>;
 
 /** 미참여 — 참여하기 · 순위 위에 '참여하면 순위에 들어가요' */
 export const AsNonMember: Story = {};
-/** 미참여 · 승인제 — 참여 신청하기 */
-export const AsNonMemberApproval: Story = { parameters: { queries: seed(detail({ joinMode: 'APPROVAL' })) } };
-/** 참여 희망(승인 대기) — 버튼이 승인 대기 중, 내 진행 없음 */
-export const AsPending: Story = { parameters: { queries: seed(detail({ joinMode: 'APPROVAL', viewerRole: 'PENDING' })) } };
 /** 참여 중 · 오늘 아직 — 오늘 인증하기 · 내 인증 */
 export const AsMember: Story = { parameters: { queries: seed(detail({ viewerRole: 'MEMBER', myProgress: progress() }), { rank: ranking(12, 5) }) } };
 /** 참여 중 · 오늘 인증 완료 — 최근 인증 맨 앞이 내 글 */

@@ -12,6 +12,7 @@ import { ALL_REGIONS, NO_LIMIT, REGION_CODE, type Club, type Region } from '@/da
 
 import {
   createClub,
+  editClub,
   fetchClubCategories,
   fetchMyClubApplications,
   resubmitClubApplication,
@@ -21,6 +22,7 @@ import {
   fetchClubBranches,
   type ClubApplication,
   type ClubApplicationBody,
+  type ClubEditBody,
   type ClubBranchScope,
 } from './club-create';
 import { planBodyOf } from './club-plan';
@@ -89,11 +91,14 @@ async function photoPathsOf(uris: string[]) {
   return paths;
 }
 
-/** 화면 동아리 → 고치기 본문 (신청은 여기에 지점을 더해요) */
+/** 화면 동아리 → 신청 고치기 본문 (신청은 여기에 지점을 더해요) */
 async function bodyOf(club: Club, category: string, photoUris: string[]): Promise<ClubApplicationBody> {
+  return { name: club.name, category, ...(await editBodyOf(club, photoUris)) };
+}
+
+/** 화면 동아리 → 운영 중 고치기 본문 (이름 · 카테고리 빼고 — 신청 본문도 이걸 써요) */
+async function editBodyOf(club: Club, photoUris: string[]): Promise<ClubEditBody> {
   return {
-    name: club.name,
-    category,
     tagline: club.tagline ?? '',
     description: club.intro ?? '',
     maxMembers: club.max === NO_LIMIT ? null : club.max,
@@ -149,6 +154,23 @@ export function useEditClubApplication() {
     mutationFn: async ({ id, club, category, photoUris }: EditClubApplicationInput) =>
       updateClubApplication(id, await bodyOf(club, category, photoUris), { mockClub: club }),
     onSettled: (_r, _e, v) => invalidateClub(qc, v.id),
+  });
+}
+
+export type EditClubInput = { id: string; club: Club; photoUris: string[] };
+
+/**
+ * 운영 중인 내 동아리 고치기 (PUT /clubs/{id}) — 신청 고치기와 같은 칸에서 이름 · 카테고리를 빼고 보내요.
+ * 그대로 둔 사진(서버 주소)은 다시 올리지 않아요. 바뀐 상세는 상세 캐시에 바로 넣어요.
+ */
+export function useEditClub() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, club, photoUris }: EditClubInput) => editClub(id, await editBodyOf(club, photoUris)),
+    onSuccess: (d, v) => {
+      qc.setQueryData(queryKeys.clubDetail(v.id), d);
+      invalidateClub(qc, v.id);
+    },
   });
 }
 

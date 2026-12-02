@@ -8,7 +8,7 @@ import { runAfterSheetClose, Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { SPARK_EARN, type Member } from '@/data/my';
+import { SPARK_EARN } from '@/data/my';
 import { REWARDS } from '@/data/rewards';
 import { apiErrorMessage } from '@/api/errors';
 import { useFollowList, useFollowMutation, type FollowRowView } from '@/api/use-follows';
@@ -16,7 +16,7 @@ import { meetLines, useMyMeets } from '@/api/use-my-activity';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { sfx } from '@/lib/feedback';
 import { leaveSheet, stay, type Leave } from '@/lib/see';
-import { toggleFollow, useMe } from '@/state/me';
+import { useMe } from '@/state/me';
 
 import { Lift } from './lift';
 
@@ -118,45 +118,8 @@ export function MeetsSheet({ kind, onClose }: { kind: MeetsKind | null; onClose:
   );
 }
 
-/** 멤버 한 줄: 얼굴 · 이름 · 지점 · [팔로우] (프로토타입 .lg-mrow) */
-export function MemberRow({ m, onOpen }: { m: Member; onOpen: (name: string) => void }) {
-  const me = useMe();
-  const mine = m.name === me.name;
-  const on = !!me.following[m.name];
-  return (
-    <View style={styles.mrow}>
-      <Pressable onPress={() => onOpen(m.name)} accessibilityRole="button" accessibilityLabel={`${m.name} 프로필`} style={styles.mrowL}>
-        <MemberFace name={m.name} size={36} bg={m.color} />
-        <View style={styles.mi}>
-          <View style={styles.mh}>
-            <PText style={styles.mn}>{m.name}</PText>
-            {mine && <PText style={styles.meTag}>나</PText>}
-          </View>
-          <PText style={styles.mb}>{m.branch}</PText>
-        </View>
-      </Pressable>
-      {!mine && (
-        <Pressable
-          onPress={() => {
-            sfx(toggleFollow(m.name) ? 'pick' : 'tap');
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={on ? `${m.name} 팔로잉 취소` : `${m.name} 팔로우`}>
-          {({ pressed }) => (
-            <Lift radius={18} x={3} y={3} pressed={pressed}>
-              <View style={[styles.fbtn, on && styles.fbtnOn]}>
-                <PText style={styles.fbtnT}>{on ? '팔로잉' : '팔로우'}</PText>
-              </View>
-            </Lift>
-          )}
-        </Pressable>
-      )}
-    </View>
-  );
-}
-
 /** 팔로우 목록 한 줄: 얼굴 · 이름 · 지점 · [팔로우] — 서버 목록 줄(api/use-follows). 버튼은 낙관적으로 바뀌고 실패하면 되돌아가요 */
-function FollowRow({ r, onOpen }: { r: FollowRowView; onOpen: (code: string) => void }) {
+export function FollowRow({ r, onOpen }: { r: FollowRowView; onOpen: (code: string) => void }) {
   const follow = useFollowMutation();
   return (
     <View style={styles.mrow}>
