@@ -15,7 +15,7 @@ import { useDecoOnScreen } from './deco-on-screen';
  * 새해 스터디 맵 장식 (1월 1일 ~ 31일) — 밝은 파티 (시안 A 파티 컨페티 + D 팝 불꽃놀이, 사용자 결정 2026-12-02).
  * 크림 → 분홍 바탕 · 금빛 반짝이 · 알록달록 불꽃 · 아래에서 떠오르는 풍선 · 쏟아지는 색종이와 리본 →
  * 아래 분홍 언덕 위 연도 숫자 풍선 · 고깔모자 · 선물상자는 맵 내용 뒤에 깔려요.
- * 'HAPPY' · 'NEW' · 'YEAR' 단어 오너먼트가 고리에 매달린 채 살랑이며 떨어져요 (움직임 줄이기면 제자리에).
+ * 맨 위 'HAPPY NEW YEAR' 글자 깃발은 그대로 걸려 있고, 'HAPPY' · 'NEW' · 'YEAR' 단어 오너먼트가 고리에 매달린 채 살랑이며 떨어져요 (움직임 줄이기면 제자리에).
  * 다른 그림처럼 진한 테두리 선 — 밝은 바탕에서도 또렷하게.
  */
 
@@ -416,8 +416,78 @@ export function NewYearBackLayer() {
 /** 띠 동물 폭 */
 const SHEEP_W = 96;
 
+/** 글자 깃발 — 칸이 비면 단어 사이 (HAPPY · NEW · YEAR) */
+const BANNER = 'HAPPY NEW YEAR'.split('');
+/** 단어 사이 빈칸 너비 (글자 칸의 몇 배) — HAPPY · NEW · YEAR 가 떨어져 보이게 */
+const WORD_GAP = 3.2;
+/** 깃발 자리 높이 — 카드 위 여백(16) 안에만 걸려요 (레벨 칩 · 전체 보기와 겹치지 않게) */
+const NEW_YEAR_BANNER_H = 17;
+const FLAG_H = 13;
+/** 줄이 처지는 칸 가운데 높이 (줄 Q 곡선의 가운데) */
+const FLAG_TOP = 2.5;
+
+// 깃발이 바람에 살랑 (줄에 매달린 위쪽 가운데를 축으로)
+const swingKf = css.keyframes({ from: { transform: [{ rotate: '-6deg' }] }, to: { transform: [{ rotate: '6deg' }] } });
+
+/** 카드 맨 위 'HAPPY NEW YEAR' 글자 깃발 (살랑여요 · 버튼에 가리지 않게 자기 자리에) */
+export function NewYearBanner() {
+  const onScreen = useDecoOnScreen();
+  const still = useStill() || !onScreen;
+  const [width, setWidth] = useState(0);
+  // 글자 칸 1 · 단어 사이 칸 WORD_GAP — 칸마다 줄이 한 번씩 처져요
+  const total = BANNER.reduce((sum, ch) => sum + (ch === ' ' ? WORD_GAP : 1), 0);
+  const slot = width / total;
+  const flagW = Math.min(13, slot - 2);
+  const starts: number[] = [];
+  let cord = 'M0 0.5';
+  BANNER.reduce((at, ch) => {
+    const w = ch === ' ' ? WORD_GAP : 1;
+    starts.push(at);
+    cord += ` Q${(((at + w / 2) * 100) / total).toFixed(2)} ${ch === ' ' ? 6 : 4.5} ${(((at + w) * 100) / total).toFixed(2)} 0.5`;
+    return at + w;
+  }, 0);
+  let letter = 0;
+  return (
+    <View style={styles.banner} pointerEvents="none" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessible accessibilityLabel="Happy New Year">
+      {width > 0 && (
+        <>
+          <Svg width={width} height={NEW_YEAR_BANNER_H} viewBox={`0 0 100 ${NEW_YEAR_BANNER_H}`} preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
+            <Path d={cord} fill="none" stroke={NEWYEAR.ink} strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
+          </Svg>
+          {BANNER.map((ch, k) => {
+            if (ch === ' ') return null;
+            const c = PARTY[letter++ % PARTY.length];
+            const swing = still ? null : loop(swingKf, 1800, (k * 230) % 1800, true, 'ease-in-out');
+            return (
+              <Animated.View key={k} style={[{ position: 'absolute', left: (starts[k] + 0.5) * slot - flagW / 2, top: FLAG_TOP, width: flagW, height: FLAG_H, transformOrigin: '50% 0%' }, swing]}>
+                <Svg width={flagW} height={FLAG_H} viewBox={`0 0 ${flagW} ${FLAG_H}`} style={StyleSheet.absoluteFill}>
+                  <Path d={`M1 1 H${flagW - 1} V${FLAG_H - 4} L${flagW / 2} ${FLAG_H - 1} L1 ${FLAG_H - 4} Z`} fill={c} stroke={NEWYEAR.ink} strokeWidth={1.1} strokeLinejoin="round" />
+                  {/* 반짝이는 줄 (종이 광택) */}
+                  <Path d={`M3.5 2.8 H${flagW - 3.5}`} stroke="#fff" strokeOpacity={0.6} strokeWidth={1.2} strokeLinecap="round" />
+                </Svg>
+                <PText style={[styles.flagText, { color: c === NEWYEAR.orange ? NEWYEAR.ink : NEWYEAR.paper }]}>{ch}</PText>
+              </Animated.View>
+            );
+          })}
+          {/* 줄 양 끝 금별 */}
+          <Twinkle dur={2200} delay={0} low={0.5} still={still} style={[styles.endStar, { left: -6 }]}>
+            <StarShape size={11} color={NEWYEAR.gold} />
+          </Twinkle>
+          <Twinkle dur={2200} delay={1100} low={0.5} still={still} style={[styles.endStar, { right: -6 }]}>
+            <StarShape size={11} color={NEWYEAR.gold} />
+          </Twinkle>
+        </>
+      )}
+    </View>
+  );
+}
+
+
 const styles = StyleSheet.create({
   piece: { position: 'absolute', top: 0 },
+  banner: { position: 'absolute', left: 22, right: 22, top: 0, height: NEW_YEAR_BANNER_H },
+  endStar: { position: 'absolute', top: 3 },
+  flagText: { fontFamily: Font.display, fontSize: 7.5, lineHeight: 9, textAlign: 'center', marginTop: 1.5 },
   ball: { position: 'absolute', width: BALL, height: BALL, borderRadius: BALL / 2, borderWidth: 1.6, borderColor: NEWYEAR.ink, alignItems: 'center', justifyContent: 'center' },
   ballShine: { position: 'absolute', left: 4, top: 3.5, width: 6, height: 4, borderRadius: 3, backgroundColor: '#FFFFFF', opacity: 0.85, transform: [{ rotate: '-30deg' }] },
   ballText: { fontFamily: Font.display, fontSize: 12, lineHeight: 15, color: NEWYEAR.ink, marginTop: 1 },
