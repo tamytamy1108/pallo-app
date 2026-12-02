@@ -498,7 +498,8 @@ function StepScore({ result, title, note }: { result: CelebrateResult; title: st
     if (k === 'pt') return { k, delay, label: '포인트', value: `+${pts}P`, full: `+${result.points}P`, mark: true };
     if (k === 'sp') return { k, delay, label: '스파크', value: `+${sp}`, full: `+${result.sparks}` };
     const done = gd >= result.goalTotal;
-    return { k, delay, label: '오늘 목표', value: done && goal >= gd ? '달성!' : `${goal}/${result.goalTotal}`, full: done ? '달성' : `${gd}/${result.goalTotal}` };
+        // 몇 개 중 몇 개인지 늘 보여요 — 다 채우면 '2/2 달성!' (사용자 결정 2026-12-03)
+    return { k, delay, label: '오늘 목표', value: done && goal >= gd ? `${gd}/${result.goalTotal} 달성!` : `${goal}/${result.goalTotal}`, full: done ? `${gd}/${result.goalTotal} 달성` : `${gd}/${result.goalTotal}` };
   });
   return (
     <View>
@@ -581,7 +582,7 @@ function Rewards({ result, look, quick = false, course }: { result: CelebrateRes
   const soft = look.dark ? 'rgba(255,255,255,0.22)' : 'rgba(30,26,43,0.14)';
   // 어두운 장면: 아래쪽이 밝은 구름 · 빛일 때도 흰 글자가 읽히게 옅은 그림자
   const shade = look.dark ? styles.markShade : undefined;
-  // 숫자는 0부터 차오르고, 오늘 목표는 다 차면 '달성!'으로 바뀌어요
+  // 숫자는 0부터 차오르고, 오늘 목표는 다 차면 '2/2 달성!'으로 바뀌어요
   // 짧은 회차 완료는 숫자도 빨리 (1.1초 안에 끝나요)
   const pts = useCount(result.points, quick ? 320 : 900, quick ? 450 : 800);
   const goal = useCount(gd, quick ? 420 : 1150, quick ? 350 : 600);
@@ -589,7 +590,7 @@ function Rewards({ result, look, quick = false, course }: { result: CelebrateRes
   if (result.points) items.push({ k: 'pt', num: `+${pts}P`, label: '포인트', mark: hi, a11y: `포인트 ${result.points}` });
   // 회차 완료: 포인트 옆에 이 레벨 진도 ('14/20회')
   if (course) items.push({ k: 'cs', num: course, label: '진도', mark: soft, a11y: `이 레벨 진도 ${course}` });
-  if (result.goalTotal) items.push({ k: 'gl', num: full && goal >= gd ? '달성!' : `${goal}/${result.goalTotal}`, label: '오늘 목표', mark: soft, a11y: `오늘 목표 ${gd}/${result.goalTotal}` });
+  if (result.goalTotal) items.push({ k: 'gl', num: full && goal >= gd ? `${gd}/${result.goalTotal} 달성!` : `${goal}/${result.goalTotal}`, label: '오늘 목표', mark: soft, a11y: `오늘 목표 ${gd}/${result.goalTotal}` });
   if (result.sparks) items.push({ k: 'sp', num: `+${result.sparks}`, label: '스파크', mark: soft, a11y: `받은 스파크 ${result.sparks}` });
   if (result.badge) items.push({ k: 'bd', num: result.badge.replace(/\s*배지$/, ''), label: '배지', mark: soft, a11y: result.badge });
   return (

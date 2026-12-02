@@ -331,12 +331,12 @@ export const GOOD_REACTIONS: [string, string][] = [
   ["That's exactly right!", '정답이에요'],
 ];
 
-/** 틀렸을 때 보라 팔로 한마디 (프로토타입 REACT_BY[0].bad) */
+/** 틀렸을 때 보라 팔로 한마디 — 짧은 한 줄만 (말풍선이 길면 단어 카드를 가려요 · 사용자 결정 2026-12-03) */
 export const BAD_REACTIONS: [string, string][] = [
-  ['So close!', '아깝다, 거의 맞았어요!'],
-  ["No worries, you'll get it next time!", '괜찮아요, 다음엔 맞힐 거예요!'],
-  ['Practice makes perfect.', '연습이 완벽을 만들어요.'],
-  ["Let's give it another shot!", '한 번 더 해 봐요!'],
+  ['So close!', ''],
+  ['Almost!', ''],
+  ['Try again!', ''],
+  ['You got this!', ''],
 ];
 
 /** 일본어 문장(상황 맵 일본어 버전)일 때 */
@@ -346,9 +346,9 @@ export const GOOD_REACTIONS_JA: [string, string][] = [
   ['よくできました！', '정답이에요'],
 ];
 export const BAD_REACTIONS_JA: [string, string][] = [
-  ['惜しい！', '아깝다, 거의 맞았어요!'],
-  ['大丈夫、 次は できますよ！', '괜찮아요, 다음엔 맞힐 거예요!'],
-  ['もう 一回 やって みましょう！', '한 번 더 해 봐요!'],
+  ['惜しい！', ''],
+  ['もう 少し！', ''],
+  ['もう 一回！', ''],
 ];
 
 /** 두 번 연속 맞히면 보라 팔로 응원 (프로토타입 CHEER.streak) */

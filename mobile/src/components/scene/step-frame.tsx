@@ -97,7 +97,9 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
     // 장면을 다 끝낸 순간 팔로워에게 '퀘스트 성공' (state/quest-share)
     if (stamp) shareQuest({ key: sceneKey(sceneId), title: sceneQuestTitle(sceneId), href: `/scene/${sceneId}` });
     // 다음 단계: 아직 안 한 단계 · 다 했는데 장면이 아직 완료 안 됐으면 5번으로 (5번을 끝내야 완료)
-    const nextStep = SCENE_STEPS.find((s) => !isDone(sceneStepKey(sceneId, s.id))) ?? (isDone(sceneKey(sceneId)) ? undefined : SCENE_STEPS[SCENE_STEPS.length - 1]);
+    // 다 끝낸 퀘스트를 다시 하는 중이면 순서상 다음 단계로 (미션 익히기 → 상황 롤플레이 …) — 전에는 다음이 없어서 퀘스트 화면으로 돌아갔어요 (2026-12-03)
+    const at = SCENE_STEPS.findIndex((s) => s.id === stepId);
+    const nextStep = SCENE_STEPS.find((s) => !isDone(sceneStepKey(sceneId, s.id))) ?? (isDone(sceneKey(sceneId)) ? SCENE_STEPS[at + 1] : SCENE_STEPS[SCENE_STEPS.length - 1]);
     // 축하음 · 진동은 축하 화면이 내요 (여기서 또 울리면 두 소리가 겹쳐요)
     setCel({
       result: {
@@ -113,7 +115,8 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
         title: stamp ? '퀘스트 완료!' : `${step.t} 완료!`,
         // 장면 연습: 단계 완료는 보라 칸 · 다 끝내면 종이비행기 장면
         scene: true,
-        nextPoints: nextStep?.xp,
+        // 다시 하는 단계는 포인트가 없어서 버튼에 +P 를 안 붙여요
+        nextPoints: nextStep && !isDone(sceneStepKey(sceneId, nextStep.id)) ? nextStep.xp : undefined,
         // 위 진행 줄: 단계마다 '지금 몇 번째 단계' (3/5) · 퀘스트를 다 끝낸 종이비행기 축하 화면엔 진행 줄 없이 (사용자 요청 2026-12-03)
         where: stamp
           ? undefined
