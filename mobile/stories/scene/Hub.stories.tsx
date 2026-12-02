@@ -49,7 +49,7 @@ export const InProgress: Story = {
 /** 다섯 단계 다 끝냄 — 모두 '다시 하기' */
 export const AllDone: Story = { beforeEach: () => SCENE_STEPS.forEach((_, i) => void markDone(key(i))) };
 /** 내 레벨 Lv.2 */
-export const Level2: Story = { beforeEach: () => setQuizLevel(2) };
+export const Level2: Story = { beforeEach: () => setQuizLevel(0, 2) };
 
 /** 장면 목록 시트 — 지금 장면 · 끝낸 장면 · 커밍순 */
 export const ListSheet: Story = {

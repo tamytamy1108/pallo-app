@@ -31,7 +31,7 @@ type Story = StoryObj<typeof meta>;
 /** 미션 익히기 (내 레벨 문장 듣고 따라 말하기) */
 export const Mission: Story = {};
 /** 미션 익히기 · Lv.2 문장 */
-export const MissionLevel2: Story = { beforeEach: () => setQuizLevel(2) };
+export const MissionLevel2: Story = { beforeEach: () => setQuizLevel(0, 2) };
 /** 장면 롤플레이 (직원 말에 대답 고르기) */
 export const Flow: Story = { parameters: at('flow') };
 /** Word Bank 30초 타임어택 */
@@ -41,7 +41,7 @@ export const Quiz: Story = { parameters: at('exq') };
 /** 상황 퀴즈 — 처음 기기에서도 바로 하 */
 export const QuizFirstVisit: Story = { parameters: at('exq'), beforeEach: freshDevice() };
 /** 상황 퀴즈 — 난이도 상 (직원 말 듣고 대답) */
-export const QuizHigh: Story = { parameters: at('exq'), beforeEach: () => setQuizLevel(3) };
+export const QuizHigh: Story = { parameters: at('exq'), beforeEach: () => setQuizLevel(0, 3) };
 /** 상황 퀴즈 — 멈춘 곳(7번째)부터 */
 export const QuizResumed: Story = {
   parameters: at('exq'),

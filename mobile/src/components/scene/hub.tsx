@@ -18,7 +18,7 @@ import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 
 import { Check, Chev, ChevDown, Headphones, XMark } from './icons';
 import { Drop, PressDrop, SUB } from './parts';
-import { setQuizLevel, useQuizLevel } from './scene-store';
+import { useQuizLevel, useSetQuizLevel } from './scene-store';
 import { TierPick } from './tier-pick';
 
 /* 장면 화면 (프로토타입 #study showHub · 상황 맵이면 '장면' 화면) */
@@ -49,6 +49,7 @@ export function HubTop({ map, onBack, onList }: { map: SituationMap; onBack: () 
 export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; scene: SceneWithContent; onListen: () => void; onStep: (s: SceneStep) => void }) {
   const endPad = useScrollEndPad();
   const lv = useQuizLevel();
+  const setLv = useSetQuizLevel();
   const c = scene.content;
   const id = sceneIdOf(map.id, scene.no);
   const doneFlags = [useIsDone(sceneStepKey(id, 'mis')), useIsDone(sceneStepKey(id, 'flow')), useIsDone(sceneStepKey(id, 'bank')), useIsDone(sceneStepKey(id, 'exq')), useIsDone(sceneStepKey(id, 'talk'))];
@@ -93,7 +94,7 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
             <PText style={styles.h3} color={SUB}>
               이 퀘스트 미션
             </PText>
-            <TierPick value={lv} onPick={(t) => setQuizLevel(t.lv)} />
+            <TierPick value={lv} onPick={(t) => setLv(t.lv)} />
           </View>
           {c.flow.mis.map((m, i) => (
             <View key={m.t} style={styles.pl}>

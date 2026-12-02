@@ -22,7 +22,7 @@ import { Spk } from './icons';
 import { jaHints } from './ja-hints';
 import { optionsOf, quizItems, type QuizItem, type QuizPart } from './quiz-items';
 import { BigBtn, CHEER_BOTTOM, FeedbackFoot, Foot, Kick, Opt, reactGoodFor, ResultRow, RetryFoot, ScoreCard, SUB, pick, shuffle, useSay, type OptState } from './parts';
-import { clearQuizPos, getQuizLevel, getQuizPos, saveBest, saveQuizPos, setQuizLevel } from './scene-store';
+import { clearQuizPos, getQuizPos, saveBest, saveQuizPos, useQuizLevel, useSetQuizLevel } from './scene-store';
 import { sceneDoneLabel, StepShell, useStepFinish } from './step-frame';
 import { TierPick } from './tier-pick';
 
@@ -41,8 +41,10 @@ const newRun = (scene: SceneWithContent, lv: QuizLevel): Run => {
  */
 export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWithContent }) {
   const { finish, celebrate, finished } = useStepFinish(sceneId, 'exq');
+  const picked = useQuizLevel();
+  const setLv = useSetQuizLevel();
   const [run, setRun] = useState<Run>(() => {
-    const lv = getQuizLevel();
+    const lv = picked;
     const saved = getQuizPos(sceneId);
     const r = newRun(scene, saved?.lv ?? lv);
     return saved && saved.order.length === r.items.length ? { ...r, order: saved.order, i: saved.i, right: saved.right, res: saved.res } : r;
@@ -120,7 +122,7 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
           scene={scene}
           run={run}
           onAgain={(lv) => {
-            setQuizLevel(lv);
+            setLv(lv);
             start(lv);
             showToast(`${tierOf(lv).name} 난이도로 같은 상황을 다시 풀어요`);
           }}
