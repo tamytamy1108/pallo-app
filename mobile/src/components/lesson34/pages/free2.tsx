@@ -146,9 +146,9 @@ export function FreeTalk1({
   const [hint, setHint] = useState(false);
   const [turnEnd, setTurnEnd] = useState(0);
   const [now, setNow] = useState(0);
-  // 위 막대: AI가 묻는 말 수 중 몇 번째
+  // 위 막대 · 숫자: 아래 '답한 질문 n/3' 과 같은 수 (예전엔 AI 말 줄 수 0/6 이라 아래와 달랐어요 · 2026-12-02)
   const { progress } = api;
-  useEffect(() => progress(done ? C.lines.length : Math.min(i, C.lines.length), C.lines.length), [progress, done, i, C.lines.length]);
+  useEffect(() => progress(done ? 3 : Math.min(3, Math.ceil(i / 2)), 3), [progress, done, i]);
   const sendRef = useRef<(v: string) => void>(() => {});
   // 첫 질문이 길면 뒤집은 목록이 아래부터 보여서 질문 윗부분이 잘려요 → 처음 한 번은 맨 위(첫 질문 시작)부터 (사용자 요청 2026-12-02)
   const listRef = useRef<FlatList<Msg> | null>(null);

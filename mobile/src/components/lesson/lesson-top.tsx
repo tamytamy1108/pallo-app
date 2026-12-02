@@ -38,9 +38,12 @@ export function LessonTop({
         <CloseIcon />
       </Pressable>
       <ProgressBar value={total ? index / total : 0} />
-      <PText style={styles.count}>
-        {Math.min(index + 1, total)}/{total}
-      </PText>
+      {/* 한 장짜리(문제 1개)는 '1/1' 대신 숫자 없이 (단계 화면 StudyShell 과 같은 규칙 · 2026-12-02) */}
+      {total > 1 ? (
+        <PText style={styles.count}>
+          {Math.min(index + 1, total)}/{total}
+        </PText>
+      ) : null}
       {timer && timer.limit > 0 ? <TimePill timer={timer} /> : null}
       <SoundButton off={soundOff} onPress={onToggleSound} />
     </View>

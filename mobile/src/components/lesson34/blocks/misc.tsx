@@ -13,6 +13,8 @@ import { haptic, sfx } from '@/lib/feedback';
 import { stopSpeaking } from '@/lib/tts';
 
 import { Body, Foot, useRunner } from '../frame';
+import { KoReveal } from '../ko-reveal';
+import { Intro } from '../pages/common';
 import { TopPart } from '../parts';
 import { Passage } from '../passage';
 import { NewsPaper } from './news';
@@ -139,6 +141,8 @@ export function ChooseBlock({ task: t }: { task: ChooseTask }) {
     <>
       <Body>
         <TopPart head={t.head} soundOff={rt.soundOff} />
+        {/* 할 일 한 줄 · 별표 버튼: Lv.3 질문 미리 보기와 같은 말 (2026-12-02) */}
+        {t.msg ? <Intro text={t.msg} /> : null}
         <View ref={optsRef} onLayout={measureOpts} style={StyleSheet.flatten([styles.opts, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
           {t.items.map((q, i) => {
             const sel = on.includes(i);
@@ -153,11 +157,8 @@ export function ChooseBlock({ task: t }: { task: ChooseTask }) {
                     <View style={styles.flex}>
                       <PText style={styles.qn} color={SUB}>{`Q${i + 1}`}</PText>
                       <PText style={styles.qEn}>{q.en}</PText>
-                      {q.ko ? (
-                        <PText style={styles.qKo} color={SUB}>
-                          {q.ko}
-                        </PText>
-                      ) : null}
+                      {/* 한국어는 눌러야 보여요 (Lv.3 질문 미리 보기와 같아요 · 2026-12-02) */}
+                      <KoReveal text={q.ko} style={styles.qKo} />
                     </View>
                   </View>
                 )}
@@ -169,7 +170,7 @@ export function ChooseBlock({ task: t }: { task: ChooseTask }) {
       <Foot>
         <FootRow>
           <GoBtn
-            label={full ? `이 ${t.n}개로 시작` : `${t.n}개를 골라요`}
+            label={full ? `별표 ${t.n}개로 시작` : `별표 ${on.length}/${t.n}`}
             disabled={!full}
             onPress={() => {
               rt.insert(t.make(on.slice().sort((a, b) => a - b)));

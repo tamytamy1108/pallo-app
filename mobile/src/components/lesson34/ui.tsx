@@ -86,6 +86,13 @@ export const Kicker = ({ text }: { text: string }) => (
 /** 문제 머리 .tk-head: 큰 디스플레이 글꼴 · 뜻 · 아래 점선 (위 작은 회색 안내 줄 head.k 는 보여 주지 않아요) */
 export function TkHead({ head }: { head: Head }) {
   // 모든 레벨 같은 머리 (WordHead): 단어 · 표현(hl)이면 형광펜, 긴 질문 · 주장은 형광펜 없이
+  if (head.p && head.mHide)
+    return (
+      <View style={s.headHide}>
+        <WordHead title={head.p} hl={head.hl ? 'all' : 0} />
+        <KoReveal text={head.m} />
+      </View>
+    );
   if (head.p) return <WordHead title={head.p} meaning={head.m || undefined} hl={head.hl ? 'all' : 0} />;
   return (
     <View style={s.head}>
@@ -514,6 +521,7 @@ export const s = StyleSheet.create({
   bub: { alignSelf: 'flex-start', paddingVertical: 10, paddingHorizontal: 13, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, borderRadius: 18, borderBottomLeftRadius: 6 },
   bubSpk: { paddingRight: 48 },
   bubEn: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22 },
+  headHide: { gap: 6 },
   bubKo: { fontFamily: Font.body600, fontSize: 12, lineHeight: 17, marginTop: 3 },
   // 고른 말 (DEBATE 받아치기): 노란 말풍선 · 굵고 크게
   bubHl: { backgroundColor: '#FFF3B0', borderWidth: 2.5 },
