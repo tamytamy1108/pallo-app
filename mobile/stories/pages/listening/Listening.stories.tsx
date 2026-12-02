@@ -9,6 +9,8 @@ import { LOADING_FOREVER } from '../../_support/api';
 import { freshDevice } from '../../_support/fresh-device';
 
 const at = (params: Record<string, string>) => ({ route: { pathname: '/listening', params } });
+/** 기본: Lv.1 1과. meta 에 두면 Storybook 이 스토리 주소와 깊게 합쳐 level · map · key 스토리에도 unit 이 남아요 (그러면 다 1과로 열려요) */
+const unit11 = at({ unit: '1-1' });
 
 /**
  * 리스닝 룸 (/listening) — 붙어 있는 보라 재생 카드 · 설정 칩 · 재생 목록 칩 · 문장 줄.
@@ -18,7 +20,6 @@ const at = (params: Record<string, string>) => ({ route: { pathname: '/listening
 const meta = {
   title: 'Pages/Listening',
   component: ListeningScreen,
-  parameters: at({ unit: '1-1' }),
   beforeEach: freshDevice(),
 } satisfies Meta<typeof ListeningScreen>;
 
@@ -26,7 +27,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Lv.1 1과 (패턴 예문 · 대화문 · Bank) */
-export const Unit: Story = {};
+export const Unit: Story = { parameters: unit11 };
 /** Lv.3 토픽 #101 */
 export const UnitLevel3: Story = { parameters: at({ unit: '3-101' }) };
 /** Lv.1 전체 (데이터가 든 과만) */
@@ -41,13 +42,15 @@ export const NoItems: Story = { parameters: at({ unit: '1-9' }) };
 export const NoSource: Story = { parameters: at({}) };
 
 /** 설정: 영어 가리기 — 문장이 흐려지고 눌러서 보기 */
-export const Blind: Story = { beforeEach: freshDevice(() => setListenPrefs({ blind: true })) };
+export const Blind: Story = { parameters: unit11, beforeEach: freshDevice(() => setListenPrefs({ blind: true })) };
 /** 설정을 모두 바꾼 모습 — 자동 재생 끔 · 영어만 · 따라 말하기 4초 · 3번 · 빠르게 · 섞기 */
 export const CustomPrefs: Story = {
+  parameters: unit11,
   beforeEach: freshDevice(() => setListenPrefs({ auto: false, order: 'en', gap: 4, rep: 3, rate: 1.15, shuf: true })),
 };
 /** 소리 끄기(15분) — 위 스피커 꺼짐 · 영어 가리기가 풀림 */
 export const SoundOff: Story = {
+  parameters: unit11,
   beforeEach: freshDevice(() => {
     setListenPrefs({ blind: true });
     setNoListen(true);
@@ -56,6 +59,7 @@ export const SoundOff: Story = {
 };
 /** 재생 목록 '저장한 문장' 칩을 고른 모습 */
 export const SavedFilter: Story = {
+  parameters: unit11,
   play: async ({ canvasElement }) => {
     await userEvent.click(await within(canvasElement).findByRole('button', { name: /저장한 문장/ }));
   },

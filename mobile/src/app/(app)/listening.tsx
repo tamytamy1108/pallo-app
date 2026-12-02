@@ -41,12 +41,16 @@ import { seeAt, SEE } from '@/lib/see';
  */
 function useSource() {
   const p = useLocalSearchParams<{ unit?: string; level?: string; map?: string; key?: string }>();
-  const shelf = useQuery(bookShelfQuery()).data;
-  const maps = useQuery(situationMapsQuery()).data?.maps;
+  const shelfQ = useQuery(bookShelfQuery());
+  const mapsQ = useQuery(situationMapsQuery());
+  const shelf = shelfQ.data;
+  const maps = mapsQ.data?.maps;
+  // 문장을 받아 오는 쪽이 실패했는지 (맵 · 장면 = 맵 목록, 레벨 = 책장 · 과 문장은 앱에 들어 있어요) — 실패를 '문장이 없어요'로 보이지 않게
+  const srcQ = p.map || p.key ? mapsQ : p.level ? shelfQ : null;
   // 상황 맵 문장이면 그 맵 언어에서 고른 난이도의 미션 문장도 같이 (퀘스트 화면 '이 퀘스트 미션'과 같은 문장)
   const sitLang = (p.map ? maps?.find((x) => x.id === p.map)?.lang : p.key && maps ? findScene(maps, p.key)?.map.lang : undefined) ?? 0;
   const tierLv = useQuizLevel(sitLang);
-  return useMemo(() => {
+  const src = useMemo(() => {
     if (p.unit) {
       const { lv, no } = parseUnitId(p.unit);
       const L = shelf && findLevel(shelf, lv);
@@ -67,6 +71,7 @@ function useSource() {
     }
     return { title: '', items: [] as ListenItem[] };
   }, [p.unit, p.level, p.map, p.key, shelf, maps, tierLv]);
+  return { ...src, failed: !!srcQ?.isError, retry: () => srcQ?.refetch() };
 }
 
 /** 맵 lang 번호: 일본어 (data/library LANGS 순서) */
@@ -108,7 +113,7 @@ export default function ListeningScreen() {
 
 function ListeningRoom() {
   const endPad = useScrollEndPad();
-  const { title, items: all } = useSource();
+  const { title, items: all, failed, retry } = useSource();
   // 일본어 상황 맵 문장이면 '일본어 가리기' 처럼 말 이름을 바꿔요
   const langName = langNameOf(all[0]?.en);
   const P = listenPrefs.useStore();
@@ -252,9 +257,15 @@ function ListeningRoom() {
                 ) : null}
               </View>
               <Pressable onPress={() => blur && player.set({ reveal: true })} disabled={!blur} accessibilityLabel={blur ? `${langName} 보기` : undefined}>
-                <PText style={[styles.npE, blur && styles.npEBlur]}>{cur ? cur.en : filter === 'mark' ? '아직 저장한 문장이 없어요' : '문장이 없어요'}</PText>
+                <PText style={[styles.npE, blur && styles.npEBlur]}>{cur ? cur.en : failed ? '불러오지 못했어요' : filter === 'mark' ? '아직 저장한 문장이 없어요' : '문장이 없어요'}</PText>
               </Pressable>
-              <PText style={styles.npK}>{cur ? cur.ko : '문장 옆 책갈피를 누르면 나만의 재생 목록이 생겨요'}</PText>
+              {!cur && failed ? (
+                <Pressable onPress={retry} accessibilityRole="button" hitSlop={8} style={styles.retry}>
+                  <PText style={styles.retryText}>다시 시도</PText>
+                </Pressable>
+              ) : (
+                <PText style={styles.npK}>{cur ? cur.ko : '문장 옆 책갈피를 누르면 나만의 재생 목록이 생겨요'}</PText>
+              )}
               {/* 문장이 없으면 재생 안내 · 버튼을 감춰요 (눌러도 아무것도 안 나와요) */}
               {n ? (
                 <View style={styles.phase}>
@@ -414,6 +425,8 @@ const styles = StyleSheet.create({
   npE: { minHeight: 56, fontFamily: Font.body900, fontSize: 21, lineHeight: 28.35, letterSpacing: -0.3, color: Colors.white },
   npEBlur: { color: 'transparent', textShadowColor: 'rgba(255,255,255,0.85)', textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } },
   npK: { fontFamily: Font.body600, fontSize: 13.5, lineHeight: 19.6, color: 'rgba(255,255,255,0.8)' },
+  retry: { alignSelf: 'flex-start', marginTop: 6 },
+  retryText: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19.6, color: Colors.yellow, textDecorationLine: 'underline' },
   phase: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 18 },
   phaseText: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: Colors.yellow },
   eq: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 14 },
