@@ -314,6 +314,8 @@ export function NewYearBackLayer() {
 
 /** 글자 깃발 — 칸이 비면 단어 사이 (HAPPY · NEW · YEAR) */
 const BANNER = 'HAPPY NEW YEAR'.split('');
+/** 단어 사이 빈칸 너비 (글자 칸의 몇 배) — HAPPY · NEW · YEAR 가 떨어져 보이게 */
+const WORD_GAP = 3.2;
 /** 깃발 자리 높이 — 카드 위 여백(16) 안에만 걸려요 (레벨 칩 · 전체 보기와 겹치지 않게) */
 const NEW_YEAR_BANNER_H = 17;
 const FLAG_H = 13;
@@ -330,11 +332,18 @@ export function NewYearBanner() {
   const onScreen = useDecoOnScreen();
   const still = useStill() || !onScreen;
   const [width, setWidth] = useState(0);
-  const n = BANNER.length;
-  const slot = width / n;
+  // 글자 칸 1 · 단어 사이 칸 WORD_GAP — 칸마다 줄이 한 번씩 처져요
+  const total = BANNER.reduce((sum, ch) => sum + (ch === ' ' ? WORD_GAP : 1), 0);
+  const slot = width / total;
   const flagW = Math.min(13, slot - 2);
+  const starts: number[] = [];
   let cord = 'M0 0.5';
-  for (let k = 0; k < n; k++) cord += ` Q${(((k + 0.5) * 100) / n).toFixed(2)} 4.5 ${(((k + 1) * 100) / n).toFixed(2)} 0.5`;
+  BANNER.reduce((at, ch) => {
+    const w = ch === ' ' ? WORD_GAP : 1;
+    starts.push(at);
+    cord += ` Q${(((at + w / 2) * 100) / total).toFixed(2)} ${ch === ' ' ? 6 : 4.5} ${(((at + w) * 100) / total).toFixed(2)} 0.5`;
+    return at + w;
+  }, 0);
   let letter = 0;
   return (
     <View style={styles.banner} pointerEvents="none" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessible accessibilityLabel="Happy New Year">
@@ -348,7 +357,7 @@ export function NewYearBanner() {
             const c = PARTY[letter++ % PARTY.length];
             const swing = still ? null : loop(swingKf, 1800, (k * 230) % 1800, true, 'ease-in-out');
             return (
-              <Animated.View key={k} style={[{ position: 'absolute', left: (k + 0.5) * slot - flagW / 2, top: FLAG_TOP, width: flagW, height: FLAG_H, transformOrigin: '50% 0%' }, swing]}>
+              <Animated.View key={k} style={[{ position: 'absolute', left: (starts[k] + 0.5) * slot - flagW / 2, top: FLAG_TOP, width: flagW, height: FLAG_H, transformOrigin: '50% 0%' }, swing]}>
                 <Svg width={flagW} height={FLAG_H} viewBox={`0 0 ${flagW} ${FLAG_H}`} style={StyleSheet.absoluteFill}>
                   <Path d={`M1 1 H${flagW - 1} V${FLAG_H - 4} L${flagW / 2} ${FLAG_H - 1} L1 ${FLAG_H - 4} Z`} fill={c} stroke={NEWYEAR.ink} strokeWidth={1.1} strokeLinejoin="round" />
                   {/* 반짝이는 줄 (종이 광택) */}
