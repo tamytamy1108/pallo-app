@@ -51,6 +51,18 @@ export function islandFor(books: Book[], st: Pick<LibState, 'pick' | 'pickAt'>, 
   if (studied >= 0) return studied;
   return Math.max(0, books.findIndex((b) => b.mine));
 }
+/**
+ * 상황 맵 탭에서 처음 보여 줄 맵: 이번에 고른 맵이 없으면 가장 최근에 퀘스트 단계를 한 맵 (스터디 맵이 최근 공부한 섬에서 시작하는 것과 같아요).
+ * 한 적이 없으면 첫 맵. done = 끝낸 단계 키 → 끝낸 때 (state/progress)
+ */
+export function recentSitMap<M extends { id: string }>(maps: M[], done: Record<string, number>): M | undefined {
+  let best: { m: M; at: number } | null = null;
+  for (const m of maps) {
+    const pre = `${m.id}:`;
+    for (const [k, at] of Object.entries(done)) if (k.startsWith(pre) && (!best || at > best.at)) best = { m, at };
+  }
+  return best?.m ?? maps[0];
+}
 /** 새 맵 점: 그 맵을 한 번 열면 꺼져요 (프로토타입 MAPSEEN) */
 export const markMapSeen = (id: string) => libStore.set((s) => (s.seen[id] ? s : { ...s, seen: { ...s.seen, [id]: true } }));
 
