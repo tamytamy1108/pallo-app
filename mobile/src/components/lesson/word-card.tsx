@@ -62,7 +62,7 @@ export function WordCard({ word, state = 'pool', focus = false, shake = 0, wave,
 
   const linked = state === 'linked';
   const body = (pressed: boolean) => (
-    <Animated.View style={move}>
+    <Animated.View style={[move, gloss ? styles.withGloss : null]}>
       <Animated.View style={[styles.ring, ring]} pointerEvents="none" />
       <Animated.View style={[styles.card, JA.test(word) && styles.cardJa, linked && styles.linked, (said || hint) && styles.lit, hint && still && styles.hintStill, (linked || pressed) && styles.down, shake > 0 && styles.wrong]}>
         <PText style={StyleSheet.flatten([styles.text, JA.test(word) && styles.ja, focus && styles.focus])} color={shake > 0 ? Colors.matchBadInk : Colors.ink}>
@@ -132,7 +132,9 @@ const styles = StyleSheet.create({
   text: { fontFamily: Font.display, fontSize: 16, lineHeight: 20, letterSpacing: -0.2 },
   // 일본어 카드는 글자가 촘촘해서 영어보다 크게 (듀오링고처럼 · 사용자 요청 2026-12-03)
   ja: { fontSize: 21, lineHeight: 27, letterSpacing: 0 },
-  gloss: { marginTop: 4, alignSelf: 'center', maxWidth: 120, fontFamily: Font.body700, fontSize: 11.5, lineHeight: 15, textAlign: 'center' },
+  // 뜻은 카드 아래에 띄워 둬요 (카드 줄 높이 · 잇는 선 자리는 카드 기준 그대로) — 그 자리만큼 아래 여백
+  withGloss: { marginBottom: 19 },
+  gloss: { position: 'absolute', top: '100%', left: -20, right: -20, marginTop: 4, fontFamily: Font.body700, fontSize: 11.5, lineHeight: 15, textAlign: 'center' },
   // 일본어 카드: 로마자 · 요미가나가 얹혀서 키를 풀고 위아래 여유 (사용자 요청 2026-12-03)
   cardJa: { height: undefined, minHeight: 56, paddingTop: 9, paddingBottom: 10 },
   focus: { textDecorationLine: 'underline', textDecorationColor: PURPLE_LINE, textDecorationStyle: 'solid' },

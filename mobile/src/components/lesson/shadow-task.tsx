@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { offerChallenge } from '@/lib/chal-offer';
 import { AskBubble, MyTurnBubble } from '@/components/lesson/bubbles';
 import { Peek } from '@/components/lesson/peek';
-import { say, sayTapped } from '@/components/lesson/voice';
+import { say, sayCard, sayTapped } from '@/components/lesson/voice';
 import { rememberMode, startModeWithCard } from '@/state/answer-mode';
 import { WordCard } from '@/components/lesson/word-card';
 import { WordHead } from '@/components/lesson/word-head';
@@ -76,6 +76,8 @@ export function ShadowTask({
   onFootHeight,
   source = '레슨',
   glossOf,
+  jaSplit = false,
+  cardSound = false,
 }: {
   task: Task;
   soundOff: boolean;
@@ -90,13 +92,17 @@ export function ShadowTask({
   source?: string;
   /** 카드 아래 뜻 (일본어 미션 익히기) — 없으면 안 보여요 */
   glossOf?: (word: string) => string | undefined;
+  /** 일본어 문장을 낱말 · 조사로 잘게 나눠요 (미션 익히기만 · 교재 레슨은 띄어쓰기 그대로) */
+  jaSplit?: boolean;
+  /** 카드를 누르면 영어 카드도 소리 (상황 맵 미션 익히기) — 안 주면 일본어 카드만 */
+  cardSound?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const prefs = useLearnPrefs();
   // 일본어는 음성 인식이 한자 · 가나를 섞어 적어서 낱말 채점이 어려워요 → 처음부터 카드로 이어요
   const noSpeak = (noSpeakProp ?? prefs.noSpeak) || getStudyLang() === 'ja';
   // 일본어는 띄어쓰기가 적어 카드가 한 장뿐일 때가 있어요 → 낱말 · 조사 · です 로 더 잘게 (lib/words jaTiles · 보여 주는 문장 · 소리 · 저장은 원래 글 그대로)
-  const words = isJaText(task.en) ? jaTiles(task.en) : task.en.split(/\s+/);
+  const words = jaSplit && isJaText(task.en) ? jaTiles(task.en) : task.en.split(/\s+/);
   const steps = useHintSteps(task.hints);
   const { ref: thumbRef, onLayout: thumbLayout, gap: thumbGap, measuring: thumbMeasuring } = useThumbGap();
   const N = words.length;
@@ -317,7 +323,9 @@ export function ShadowTask({
       return;
     }
     sfx('card');
-    sayTapped(ja ? jaSpoken(words[i] ?? '') : (words[i] ?? ''));
+    const w = ja ? jaSpoken(words[i] ?? '') : (words[i] ?? '');
+    if (cardSound) sayCard(w);
+    else sayTapped(w);
     setUsed([...usedRef.current, i]);
     clearMissBefore(usedRef.current.length);
   }

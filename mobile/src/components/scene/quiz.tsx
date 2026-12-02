@@ -1,4 +1,5 @@
 import { useFinalMiss } from '@/components/lesson/feedback-band';
+import { sayCard } from '@/components/lesson/voice';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -161,6 +162,8 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
 
   const choose = (o: string) => {
     if (done) return;
+    // 누른 보기를 바로 들려줘요 (영어 · 일본어 보기만 · 한국어 뜻 보기는 조용히)
+    sayCard(o);
     const ok = o === item.ans;
     if (!ok && !miss) {
       // 처음 틀리면 그 보기만 지우고 한 번 더 (oopsPop)

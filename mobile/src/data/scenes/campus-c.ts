@@ -26,7 +26,7 @@ export const CAMPUS_C_SCENES: Record<string, SceneContent> = {
       ["I got a B on the midterm.","midterm","___에서 B를 받았어요.","중간고사"],
       ["Could you write me a recommendation letter?","recommendation letter","___를 써 주실 수 있나요?","추천서"],
       ["I'm applying for an internship.","internship","___에 지원하고 있어요.","인턴십"],
-      ["Your argument is clear.","argument","네 ___은 분명해요.","주장"],
+      ["Your argument is clear.","argument","___이 분명해요.","주장"],
       ["Each paragraph needs one main point.","paragraph","___마다 요점이 하나 필요해요.","문단"],
       ["What should I take next semester?","semester","다음 ___에 뭘 들어야 할까요?","학기"],
       ["Your office hours are on Tuesdays, right?","office hours","교수님 ___은 화요일이죠?","면담 시간"],
@@ -99,7 +99,7 @@ export const CAMPUS_C_SCENES: Record<string, SceneContent> = {
       lines: [
         ["Good morning. Please show me your student ID and find your seat.","안녕하세요. 학생증 보여 주고 자리 찾아 앉으세요."],
         ["Phones go in your bag, please. You have ninety minutes.","휴대폰은 가방에 넣어 주세요. 시험 시간은 90분이에요."],
-        ["Good catch. It should say ‘twenty,’ not ‘two.’ I’ll tell everyone.","잘 찾았어요. ‘two’가 아니라 ‘twenty’예요. 다들한테 알릴게요."],
+        ["Good catch. It should say ‘twenty,’ not ‘two.’ I’ll tell everyone.","잘 찾았어요. ‘two’가 아니라 ‘twenty’예요. 모두에게 알릴게요."],
         ["You have fifteen minutes left. Please check your name on the first page.","15분 남았어요. 첫 장에 이름을 썼는지 확인하세요."],
         ["Time’s up. Pencils down, and leave your paper on the desk.","시간 다 됐어요. 연필 내려놓고 시험지는 책상에 두세요.",1],
       ],

@@ -5,7 +5,7 @@ import Animated from 'react-native-reanimated';
 import { Pressable } from '@/components/ui/pressable';
 import { useShake } from '@/components/lesson/shake';
 import { WrongBadge } from '@/components/lesson/word-card';
-import { sayTapped } from '@/components/lesson/voice';
+import { sayCard } from '@/components/lesson/voice';
 import { showToast } from '@/components/ui/toast';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { ASK_EXTRA } from '@/components/lesson/lesson-ui';
@@ -75,7 +75,7 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     sfx('tap');
     haptic('select');
     // 일본어 장면: 낱말을 누르면 소리도 같이 (영어 장면은 그대로)
-    sayTapped(P[i]?.[0] ?? '');
+    sayCard(P[i]?.[0] ?? '');
     setStarted(true);
     setB((s) => ({ ...s, sel: i, bad: null, badL: null, just: null }));
   };

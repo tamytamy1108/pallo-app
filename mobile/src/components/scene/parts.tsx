@@ -38,6 +38,9 @@ const WRONG_OPT_INK = '#A3243C';
 const RATE: Record<string, number> = { Sonya: 0.95, Logan: 0.93 };
 
 /** 영어로 읽어 주기. 소리 끄기면 읽지 않아요 (onEnd 는 불러요) */
+/** 상황 맵 읽는 빠르기 전체를 조금 빠르게 — 느리면 답답해요 (사용자 요청 2026-12-03 · × 1.12) */
+const SAY_SPEED = 1.12;
+
 export function useSay() {
   const { noListen } = useLearnPrefs();
   return (text: string, rate = 0.95, who?: string, onEnd?: () => void) => {
@@ -49,7 +52,7 @@ export function useSay() {
     afterVoices(() => {
       const cast = who ? castOf(who, text) : { voice: baseVoice(text) };
       // 다 읽었거나 저절로 끊기거나 오류면 onEnd (우리가 멈추거나 다른 소리가 끼어들면 안 불러요)
-      speak(text, { rate: rate * (who ? (RATE[who] ?? 1) : 1), ...cast, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onEnd?.() });
+      speak(text, { rate: Math.min(1.25, rate * (who ? (RATE[who] ?? 1) : 1) * SAY_SPEED), ...cast, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onEnd?.() });
     });
   };
 }

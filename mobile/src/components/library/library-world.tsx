@@ -242,7 +242,8 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
             />
           );
         })}
-        <CurQuest world={world} />
+        {/* 이름표는 지금 화면에 보이는 지도 기준 — 새 지도가 들어오기 전엔 앞 지도의 퀘스트 (언어를 바꿔 1.5초 기다리는 동안 이름만 먼저 바뀌지 않게) */}
+        <CurQuest world={layers.find((l) => l.key === (topIn || under == null ? top : under)) ?? world} />
       </View>
     </Raised>
   );

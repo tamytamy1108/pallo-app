@@ -39,6 +39,9 @@ const GENDER: Record<string, 'f' | 'm'> = {
 };
 warmVoices();
 
+/** 읽는 빠르기 전체를 조금 빠르게 — 느리면 답답해요 (사용자 요청 2026-12-03 · 기존 값 × 1.12) */
+const SPEED = 1.12;
+
 export function say(text: string, rate = 0.92, who?: string, onDone?: () => void) {
   // 같은 글을 읽는 중에 다시 누르면 처음부터가 아니라 멈춰요 (듣기 버튼 = 재생 · 멈춤)
   if (speakingText() === text) {
@@ -52,7 +55,7 @@ export function say(text: string, rate = 0.92, who?: string, onDone?: () => void
   // 말하는 사람(인물 · 나)마다 다른 기기 목소리 · 인물이 없으면 기본 읽기 목소리
   afterVoices(() => {
     const voice = who ? voiceFor(who, voiceCodeOf(text), GENDER[who], PREFER[who]) : baseVoice(text);
-    speak(text, { rate, voice, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
+    speak(text, { rate: Math.min(1.25, rate * SPEED), voice, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
   });
 }
 
@@ -132,4 +135,15 @@ export function useDictation(onDone: (text: string) => void) {
     void speech.start(hints);
   };
   return { text, setText, listening: speech.listening, problem: speech.problem, available: speech.available, toggle, stop: speech.stop };
+}
+
+const HANGUL = /[\u3131-\u318e\uac00-\ud7a3]/;
+/**
+ * 상황 맵 카드 · 보기를 누르면 그 말을 바로 들려줘요 — 영어 · 일본어만, 한국어 카드는 조용히 (사용자 요청 2026-12-03).
+ * 미션 익히기 · 롤플레이 · Word Bank · 상황 퀴즈가 써요. 교재 레슨은 sayTapped 그대로 (영어 카드 조용).
+ */
+export function sayCard(text: string) {
+  const t = text.trim();
+  if (!t || HANGUL.test(t) || !(/[A-Za-z]/.test(t) || hasJapanese(t))) return;
+  say(t, 0.9);
 }

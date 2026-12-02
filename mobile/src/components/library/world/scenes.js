@@ -2100,13 +2100,15 @@ BUILD.japan = (EL, SC) => {
       s.tl.position.copy(hp).addScaledVector(dir, -ln / 2); s.tl.scale.set(ln, wid, 1); s.tl.material.rotation = ang; s.tl.material.opacity = op; s.hd.position.copy(hp); s.hd.scale.setScalar(wid * .7); s.hd.material.opacity = op; };
     const main = mkStar('rgba(255,120,200,1)', 0), frag = mkStar('rgba(255,80,120,1)', 2), flare = onTop(glowSp(flareT), 4);
     // 화면 밖 오른쪽 위에서 들어와 왼쪽 아래 화면 밖으로 다 빠져나가요. 가는 길 45% 지점(후지산 위)에서 분홍 조각이 더 가파르게 갈라져요
-    const C0 = scr(.8, -.12), C2 = scr(-.14, .27),   // 달(왼쪽 20% · 위 17%) 오른쪽 위를 스쳐 지나가요 (사용자 요청 2026-12-03)
+    const C0 = scr(.84, -.05), C2 = scr(-.14, .37),   // 달(왼쪽 20% · 위 17%) 오른쪽 위를 스쳐 지나가요 (사용자 요청 2026-12-03)
       // 끝을 왼쪽 아래로 더 (사용자 요청 2026-12-03)
-    SPL = .45, C3 = scr(.45, .92);
+    SPL = .45, C3 = scr(.3, .56);   // 작은 조각은 짧게 (너무 아래까지 떨어졌어요)
     const DM = C2.clone().sub(C0), LM = DM.length(); DM.normalize();
     // 살짝 곡선으로 떨어져요: 가운데가 위로 볼록 (사용자 요청 2026-12-03)
     const PERP = rt.clone().multiplyScalar(-DM.dot(up)).addScaledVector(up, DM.dot(rt)).normalize(), BOW = -LM * .035;   // 위로 볼록 (아래로 휘어 보였어요)
-    const onArc = (d) => C0.clone().addScaledVector(DM, d).addScaledVector(PERP, Math.sin(Math.PI * Math.min(1, Math.max(0, d / LM))) * BOW);
+    // out 을 주면 새 벡터를 만들지 않고 거기에 (매 프레임 쓰는 곳은 out 으로 — 폰에서 쓰레기 줄이기)
+    const onArc = (d, out = new THREE.Vector3()) => out.copy(C0).addScaledVector(DM, d).addScaledVector(PERP, Math.sin(Math.PI * Math.min(1, Math.max(0, d / LM))) * BOW);
+    const ARC_A = new THREE.Vector3(), ARC_B = new THREE.Vector3(), ARC_C = new THREE.Vector3(), ARC_P = new THREE.Vector3();
     const C1 = onArc(LM * SPL), DF = C3.clone().sub(C1), LF = DF.length(); DF.normalize();
     const LEN = 9, LENF = 3.6, SPD = LM / 6.4;   // 조금 더 천천히 (4.6초 → 6.4초 · 사용자 요청 2026-12-03)
     // 더 예쁘게: 머리에 반짝 십자빛이 깜빡이며 돌고, 지나간 자리에 반짝이 가루가 톡톡 남았다 사라져요
@@ -2116,12 +2118,12 @@ BUILD.japan = (EL, SC) => {
     const hide = (s) => { s.tl.material.opacity = s.hd.material.opacity = 0; };
     S.ticks.push((t) => { const tc = t % CT, d = tc * SPD;
       if (tc > FALL) { hide(main); hide(frag); flare.material.opacity = 0; headFl.material.opacity = 0; dust.forEach((u) => { u.sp.material.opacity = 0; }); return; }
-      { const hp = onArc(d), tg = onArc(d + .05).sub(hp).normalize(); place(main, hp.clone().addScaledVector(tg, -d), tg, d, LEN, .7, .62); }   // 조금 더 연하게 (1 → 0.62)
+      { const hp = onArc(d, ARC_A), tg = onArc(d + .05, ARC_B).sub(hp).normalize(); place(main, ARC_C.copy(hp).addScaledVector(tg, -d), tg, d, LEN, .7, .62); }   // 조금 더 연하게 (1 → 0.62)
       headFl.position.copy(main.hd.position); headFl.scale.setScalar(1.1 + Math.sin(t * 9) * .25); headFl.material.rotation = t * 1.5; headFl.material.opacity = .5;
-      // 가루: 머리가 지나간 자리(뒤로 0 ~ 4)에 흩어져 반짝이다 사라져요
-      dust.forEach((u, k) => { const back = ((k / DUST) * 4 + tc * .9) % 4, life = 1 - back / 4, dd = d - back;
-        if (dd < 0) { u.sp.material.opacity = 0; return; }
-        u.sp.position.copy(onArc(dd)).addScaledVector(up, u.off - back * .06); u.sp.scale.setScalar(.16 * life + .04);
+      // 가루: 길 위 정해진 자리에 하나씩 — 머리가 지나가면 켜졌다가 서서히 사라져요 (전엔 꼬리 끝 가루가 머리 쪽으로 순간 이동해 별똥별이 튀어 보였어요)
+      dust.forEach((u, k) => { const at = (k + .5) / DUST * LM, past = d - at, life = past < 0 ? 0 : Math.max(0, 1 - past / 3.2);
+        if (life <= 0) { u.sp.material.opacity = 0; return; }
+        u.sp.position.copy(onArc(at, ARC_P)).addScaledVector(up, u.off - past * .05); u.sp.scale.setScalar(.16 * life + .04);
         u.sp.material.opacity = life * (.35 + Math.max(0, Math.sin(t * 14 + k * 2.3)) * .3); });
       const df = d - LM * SPL;
       if (df < 0 || df > LF + LENF) { hide(frag); flare.material.opacity = 0; return; }
@@ -2150,12 +2152,12 @@ BUILD.japan = (EL, SC) => {
     S.ticks.push((t) => { g.position.y = y0 + Math.sin(t * 1.1 + i * 1.7) * .1; }); });
   // 고래상어: 오키나와 섬(츄라우미 · 맨 아래 섬) 둘레를 천천히 빙빙 돌며 헤엄쳐요 · 꼬리를 흔들며 살짝 오르내려요 (사용자 요청 2026-12-03 — 전엔 하늘 위를 가로질렀어요)
   { const [ws, , anim] = jpWhaleShark(); ws.userData.bg = 1; sc.add(ws); ws.scale.setScalar(WS_SCALE);
-    const home = ISL[0], X = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(), M = new THREE.Matrix4();
+    const home = ISL[0], X = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(), UPV = new THREE.Vector3(), M = new THREE.Matrix4();
     const R = RAD[0] * 2.3, T = 26;   // 섬 가운데에서 거리 · 한 바퀴 26초
     S.ticks.push((t) => { const c = home.g.position, a = -(t / T) * TAU, y = c.y + home.top - .1 + Math.sin(t * .7) * .12;
       ws.position.set(c.x + Math.cos(a) * R, y, c.z + Math.sin(a) * R);
       // 도는 방향(접선)을 보고 헤엄쳐요 · 오르내림에 따라 고개를 살짝
-      X.set(Math.sin(a), Math.cos(t * .7) * .06, -Math.cos(a)).normalize(); Z.crossVectors(X, Y).normalize(); M.makeBasis(X, new THREE.Vector3().crossVectors(Z, X), Z); ws.quaternion.setFromRotationMatrix(M);
+      X.set(Math.sin(a), Math.cos(t * .7) * .06, -Math.cos(a)).normalize(); Z.crossVectors(X, Y).normalize(); M.makeBasis(X, UPV.crossVectors(Z, X), Z); ws.quaternion.setFromRotationMatrix(M);
       anim(t); }); }
   // 섬 밑 구름 고리 · 커밍순 구름도 밤 구름으로
   const day = CLOUD_M(); sc.traverse((m) => { if (m.isMesh && m.material === day) m.material = NIGHT; });

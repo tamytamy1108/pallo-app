@@ -37,8 +37,8 @@ export const rubyWord = ([w, yomi]: JaWord) => ruby(w, yomi);
 /* ───────────── 난이도별 요미가나 (상황 맵 · 교재) ───────────── */
 
 /**
- * 요미가나 다는 정도 — 초급: 한자마다 · 중급: 처음 나온 한자만 (같은 한자 낱말이 다시 나오면 빼요) · 고급: 없음.
- * 빠진 읽기는 힌트(전구)에서 볼 수 있어요.
+ * 요미가나 다는 정도 — kana: 히라가나만 + 로마자 · all: 한자마다 · first: 처음 나온 한자만 (같은 한자 낱말이 다시 나오면 빼요) · none: 없음 (교재 고급).
+ * 상황 맵은 초급 kana · 중급 all · 고급 first (rubyModeOfTier). 빠진 읽기는 힌트(전구)에서 볼 수 있어요.
  */
 export type RubyMode = 'kana' | 'all' | 'first' | 'none';
 /**
@@ -168,7 +168,11 @@ const MAX_KEY = Math.max(...[...DICT.keys()].map((k) => k.length));
 const IS_KANJI = /[㐀-鿿々〆ヶ]/;
 const IS_DIGIT = /[0-9０-９]/;
 /** 사전이 문맥을 못 가리는 말 (글 전체에서 고쳐요) */
-const PHRASE_FIX: [string, string][] = [['いて 十分《じゅうぶん》', 'いて 十分《じゅっぷん》']];
+const PHRASE_FIX: [string, string][] = [
+  ['いて 十分《じゅうぶん》', 'いて 十分《じゅっぷん》'],
+  // もう 十分 いただきました: 10분이 아니라 '충분히'
+  ['もう 十分《じゅっぷん》', 'もう 十分《じゅうぶん》'],
+];
 
 /** 한자 덩어리를 사전 낱말로 빈틈없이 덮어요 (긴 낱말 먼저 · 못 덮으면 null) */
 function cover(tok: string, p: number, end: number, bare = false): [string, string][] | null {

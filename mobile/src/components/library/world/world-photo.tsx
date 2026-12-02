@@ -74,7 +74,8 @@ function Photo({ map, sc, cur, w, h, onTap }: { map: FlatMap; sc: WorldSC; cur: 
   // 다 끝낸 맵(지금 할 퀘스트가 없음)은 마지막으로 끝낸 정류장 옆에 팔로로 (3D 와 같아요)
   const lastDone = rows.map((q) => q[2]).lastIndexOf('done');
   const curStop = cur >= 0 ? map.stops[cur] : !map.study && lastDone >= 0 ? map.stops[lastDone] : undefined;
-  const riderSpot = curStop ? (map.study ? curStop.pallo : (curStop.cur?.pallo ?? curStop.pallo)) : null;
+  // 다 끝낸 맵은 끝낸 정류장 자리(pallo) — 3D 도 끝낸 정류장 옆이라 사진 → 3D 로 넘어갈 때 안 튀어요
+  const riderSpot = curStop ? (map.study || cur < 0 ? curStop.pallo : (curStop.cur?.pallo ?? curStop.pallo)) : null;
   const riderH = (map.study ? RIDER_HGT.study : RIDER_HGT.sit) * ppu * 1.05;
 
   return (

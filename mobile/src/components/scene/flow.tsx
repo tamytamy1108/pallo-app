@@ -1,4 +1,5 @@
 import { useFinalMiss } from '@/components/lesson/feedback-band';
+import { sayCard } from '@/components/lesson/voice';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -147,6 +148,8 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
   const choose = (o: string) => {
     if (done) return;
     const ok = o === ans;
+    // 누른 보기를 바로 들려줘요 (맞으면 아래에서 내 목소리로 읽어요)
+    if (!ok) sayCard(o);
     if (!ok && !miss) {
       setMiss(o);
       onMiss?.();
@@ -158,7 +161,7 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
     sfx(ok ? 'correct' : 'wrong');
     haptic(ok ? 'success' : 'error');
     onAnswered(ok && !miss);
-    setTimeout(() => say(ans, 0.92, ME), 250);
+    setTimeout(() => say(ans, 0.92, ME), ok ? 0 : 450);
   };
   const stateOf = (o: string): OptState => (o === miss ? 'wrong' : !done ? 'idle' : o === ans ? 'right' : o === done ? 'wrong' : 'done');
   const ok = done === ans;
