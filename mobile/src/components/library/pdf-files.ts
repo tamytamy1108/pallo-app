@@ -28,13 +28,17 @@ export const PDF_FILES: Record<string, PdfFile> = {
   'assets/ja-lv4-19.pdf': {
     file: require('@/assets/images/library/ja-lv4-19.pdf'),
     pages: [
-      require('@/assets/images/library/pages/ja-lv4-19-1.jpg'),
+      // 1쪽(프리토크)은 Lv.3 과 같은 쪽이라 그림 한 장을 같이 써요
+      require('@/assets/images/library/pages/ja-lv3-19-1.jpg'),
       require('@/assets/images/library/pages/ja-lv4-19-2.jpg'),
       require('@/assets/images/library/pages/ja-lv4-19-3.jpg'),
       require('@/assets/images/library/pages/ja-lv4-19-4.jpg'),
     ],
   },
 };
+
+/** 이 자료가 앱에 들어 있는지 (없으면 자료 카드를 안 보여요) */
+export const hasPdf = (path: string) => path in PDF_FILES;
 
 /** 쪽 그림 (없으면 빈 목록) */
 export const pdfPages = (path: string) => PDF_FILES[path]?.pages ?? [];

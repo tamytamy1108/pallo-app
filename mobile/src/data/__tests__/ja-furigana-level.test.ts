@@ -109,4 +109,8 @@ describe('kanaRuby — 초급 히라가나 + 로마자', () => {
     expect(kanaRuby('チェックイン')).toBe('ちぇ《che》っく《kku》い《i》ん《n》');
     expect(kanaRuby('はい')).toBe('は《ha》い《i》');
   });
+  test('へは · 말줄임표 앞 は', () => {
+    expect(kanaRuby('渋谷《しぶや》へは')).toBe('し《shi》ぶ《bu》や《ya》へ《e》は《wa》');
+    expect(kanaRuby('数字《すうじ》は…')).toBe('す《su》う《u》じ《ji》は《wa》…');
+  });
 });

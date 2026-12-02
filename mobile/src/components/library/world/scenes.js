@@ -2100,8 +2100,9 @@ BUILD.japan = (EL, SC) => {
       s.tl.position.copy(hp).addScaledVector(dir, -ln / 2); s.tl.scale.set(ln, wid, 1); s.tl.material.rotation = ang; s.tl.material.opacity = op; s.hd.position.copy(hp); s.hd.scale.setScalar(wid * .7); s.hd.material.opacity = op; };
     const main = mkStar('rgba(255,120,200,1)', 0), frag = mkStar('rgba(255,80,120,1)', 2), flare = onTop(glowSp(flareT), 4);
     // 화면 밖 오른쪽 위에서 들어와 왼쪽 아래 화면 밖으로 다 빠져나가요. 가는 길 45% 지점(후지산 위)에서 분홍 조각이 더 가파르게 갈라져요
-    const C0 = scr(1.02, -.1), C2 = scr(-.12, .72),   // 끝을 왼쪽 아래로 더 (사용자 요청 2026-12-03)
-    SPL = .45, C3 = scr(.3, .94);
+    const C0 = scr(.8, -.12), C2 = scr(-.14, .27),   // 달(왼쪽 20% · 위 17%) 오른쪽 위를 스쳐 지나가요 (사용자 요청 2026-12-03)
+      // 끝을 왼쪽 아래로 더 (사용자 요청 2026-12-03)
+    SPL = .45, C3 = scr(.45, .92);
     const DM = C2.clone().sub(C0), LM = DM.length(); DM.normalize();
     // 살짝 곡선으로 떨어져요: 가운데가 위로 볼록 (사용자 요청 2026-12-03)
     const PERP = rt.clone().multiplyScalar(-DM.dot(up)).addScaledVector(up, DM.dot(rt)).normalize(), BOW = -LM * .035;   // 위로 볼록 (아래로 휘어 보였어요)

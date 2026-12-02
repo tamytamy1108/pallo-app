@@ -64,9 +64,10 @@ export function jaHints(x: JaHintInput): HintStep[] {
   // 화면에 읽기가 다 보이는 난이도 (초급 히라가나 · 중급 요미가나) — 읽기 힌트는 고급만
   const allShown = mode === 'all' || mode === 'kana';
   const out: HintStep[] = [];
-  const push = (k: string, raw: string | null | undefined) => {
-    // 초급: 힌트도 화면처럼 히라가나 + 로마자 (한자 · 요미가나 없이)
-    const text = raw && mode === 'kana' ? kanaRuby(autoRuby(raw)) : raw;
+  // 초급: 힌트도 화면처럼 히라가나 + 로마자 — 줄마다 요미가나를 새로 달고(이미 반쯤 달린 줄도) 히라가나로
+  const kanaLine = (line: string) => kanaRuby(autoRuby(noRuby(line)));
+  const push = (k: string, raw: string | null | undefined, ready = false) => {
+    const text = raw && mode === 'kana' && !ready ? raw.split('\n').map(kanaLine).join('\n') : raw;
     if (text && !out.some((h) => h.text === text)) out.push({ k, text });
   };
   const sayRead = x.say && KANJI.test(x.say) && (!allShown || !x.sayShown) ? autoRuby(x.say) : null;
@@ -98,7 +99,8 @@ export function jaHints(x: JaHintInput): HintStep[] {
   push('문법', grammar);
   // 초급은 빈칸 보기도 히라가나라 글자 수 · 첫 글자를 읽기로 세요 (店内 → てんない)
   const blankAns = mode === 'kana' ? noRuby(kanaRuby(autoRuby(x.ans))) : x.ans;
-  push('첫 마디', x.blank ? `「${[...blankAns][0]}」로 시작하는 ${[...blankAns].length}글자` : firstWords(x.ans));
+  if (x.blank) push('첫 마디', `「${[...blankAns][0]}」로 시작하는 ${[...blankAns].length}글자`, true);
+  else push('첫 마디', firstWords(x.ans));
   if (!allShown && x.opts?.some((o) => KANJI.test(o))) push('보기 읽기', x.opts.map((o) => `· ${autoRuby(o)}`).join('\n'));
   return out.slice(0, MAX_HINTS);
 }

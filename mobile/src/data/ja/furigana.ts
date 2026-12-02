@@ -86,7 +86,10 @@ const ROMA: Record<string, string> = {
 const SMALL_Y: Record<string, string> = { ゃ: 'a', ゅ: 'u', ょ: 'o' };
 /** 외래어 작은 모음 (チェ che · ファ fa · ティ ti · ウェ we) */
 const SMALL_V: Record<string, string> = { ぁ: 'a', ぃ: 'i', ぅ: 'u', ぇ: 'e', ぉ: 'o' };
-const STEM: Record<string, string> = { chi: 'ch', shi: 'sh', ji: 'j', fu: 'f', tsu: 'ts', te: 't', de: 'd', u: 'w', vu: 'v', to: 't', do: 'd' };
+const STEM: Record<string, string> = { i: 'y', chi: 'ch', shi: 'sh', ji: 'j', fu: 'f', tsu: 'ts', te: 't', de: 'd', u: 'w', vu: 'v', to: 't', do: 'd' };
+/** 문장부호 (문절 끝을 볼 때 건너뛰어요) */
+const JA_PUNCT = /^[。、！？!?…」』）)]+$/;
+const JA_PUNCT_G = /[。、！？!?…」』）)]/g;
 /** 조사 한 글자 카드는 조사 소리로 (は → wa · へ → e · を → o) */
 const PARTICLE: Record<string, string> = { は: 'wa', へ: 'e', を: 'o' };
 const hiraOf = (s: string) => s.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
@@ -141,14 +144,16 @@ export function kanaRuby(text: string) {
     .split(/(\s+)/)
     .map((tok) => {
       if (/\s/.test(tok) || !/[\u3041-\u309f]/.test(tok)) return tok;
-      const bare = tok.replace(/[。、！？!?]/g, '');
+      const bare = tok.replace(JA_PUNCT_G, '');
       if (PARTICLE[bare]) return tok.replace(bare, `${bare}《${PARTICLE[bare]}》`);
       const ms = morae(tok);
       // 문절 끝 は · へ 는 조사 소리 (目的は mokuteki wa · 大阪へ oosaka e · こんにちは · では)
       const end = ms.map(([, r]) => !!r).lastIndexOf(true);
-      if (end > 0 && ms.slice(end + 1).every(([k]) => /^[。、！？!?]+$/.test(k))) {
+      if (end > 0 && ms.slice(end + 1).every(([k]) => JA_PUNCT.test(k))) {
         if (ms[end][0] === 'は') ms[end][1] = 'wa';
         else if (ms[end][0] === 'へ') ms[end][1] = 'e';
+        // 渋谷へは: へ도 조사
+        if (ms[end][0] === 'は' && ms[end - 1]?.[0] === 'へ') ms[end - 1][1] = 'e';
       }
       return ms.map(([k, r]) => (r ? `${k}《${r}》` : k)).join('');
     })

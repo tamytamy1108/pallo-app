@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Platform, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { downloadPdf } from '@/components/library/pdf-files';
+import { downloadPdf, hasPdf } from '@/components/library/pdf-files';
 import { Pressable } from '@/components/ui/pressable';
 import { Raised } from '@/components/ui/raised';
 import { PText } from '@/components/ui/text';
@@ -80,7 +80,8 @@ export function UnitSummary({ L, ls }: { L: StudyLevel; ls: Lesson }) {
               [`FREE TALK · ${ls.title}`, '질문 5 · SAY IT BETTER 5'],
               [d.q, 'DEBATE · 찬반 토론'],
             ];
-  const pdf = d.kind === 'topic' || d.kind === 'debate' || d.kind === 'ja' ? d.pdf : undefined;
+  const given = d.kind === 'topic' || d.kind === 'debate' || d.kind === 'ja' ? d.pdf : undefined;
+  const pdf = given && hasPdf(given.path) ? given : undefined;
   return (
     <Raised radius={22} style={styles.tight}>
       <View style={styles.sum}>
