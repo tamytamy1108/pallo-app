@@ -166,6 +166,8 @@ function StepCard({ sceneId, step, index, done, next, onPress }: { sceneId: stri
 export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, onClose }: { open: boolean; map: SituationMap; current: number; doneOf: (no: number) => boolean; lockedOf?: (no: number) => boolean; onPick: (s: Scene) => void; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const doneN = map.scenes.filter((x) => x.contentId && doneOf(x.no)).length;
+  // 다음에 할 퀘스트 (라이브러리 목록의 '다음'과 같아요): 열린 퀘스트 중 아직 안 끝낸 첫 퀘스트
+  const nextNo = map.scenes.find((x) => x.contentId && !doneOf(x.no) && !lockedOf?.(x.no))?.no;
   return (
     <LayerModal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.shRoot}>
@@ -175,7 +177,7 @@ export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, o
           <View style={styles.hd}>
             <PText style={styles.hdB}>{map.title} 맵</PText>
             <PText style={styles.hdS} color={SUB}>
-              퀘스트 {doneN}/{map.scenes.length} 끝냄
+              퀘스트 {doneN}/{map.scenes.length} 완료
             </PText>
           </View>
           <ScrollView contentContainerStyle={[styles.ls, { paddingBottom: 24 + insets.bottom }]}>
@@ -198,7 +200,7 @@ export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, o
                     </PText>
                   </View>
                   <PText style={styles.st} color={cur ? Colors.ink : SUB}>
-                    {cur ? '지금' : dn ? '완료' : off ? '커밍순' : member ? '회원 전용' : ''}
+                    {cur ? '지금' : dn ? '완료' : off ? '커밍순' : member ? '회원 전용' : x.no === nextNo ? '다음' : ''}
                   </PText>
                 </View>
               );
