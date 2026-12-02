@@ -44,6 +44,8 @@ function TaskStage({ task, opts, children }: { task: Task; opts: TaskStageOpts; 
     index: opts.index ?? 0,
     total: opts.total ?? 5,
     isLast: opts.isLast ?? false,
+    // 아래 노란 버튼 이름 (진짜 진행기처럼 · 빠져서 스토리 버튼 글씨가 비어 있었어요)
+    goLabel: opts.isLast ? '완료하기' : '다음',
     soundOff: opts.soundOff ?? false,
     noSpeak: opts.noSpeak ?? false,
     source: 'Lv.1 1과 · 스토리북',

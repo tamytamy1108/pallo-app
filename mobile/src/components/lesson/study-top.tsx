@@ -17,9 +17,12 @@ export function StudyTop({ title, done, total, soundOff, onToggleSound, onClose 
         <CloseIcon />
       </Pressable>
       <ProgressBar value={done / n} />
-      <PText style={styles.count}>
-        {Math.min(done + 1, n)}/{n}
-      </PText>
+      {/* 한 장짜리는 '1/1' 대신 숫자 없이 (레슨 위 줄 LessonTop 과 같은 규칙 · 2026-12-02) */}
+      {total > 1 ? (
+        <PText style={styles.count}>
+          {Math.min(done + 1, n)}/{n}
+        </PText>
+      ) : null}
       <SoundButton off={soundOff} onPress={onToggleSound} />
     </View>
   );

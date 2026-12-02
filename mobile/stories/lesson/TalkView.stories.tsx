@@ -7,7 +7,10 @@ import { LV2_01 } from '@/data/lesson-lv2';
 import { freshLesson, tap, wait } from './_support';
 
 const send = async (root: HTMLElement, text: string) => {
-  await userEvent.type(await within(root).findByLabelText('내 대답'), text);
+  // userEvent.type 은 RN-web 칸 상태를 못 바꿔 보내기 버튼이 꺼진 채였어요 — 값을 직접 넣고 input 이벤트를 보내요
+  const box = (await within(root).findByLabelText('내 대답')) as HTMLTextAreaElement;
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(box, text);
+  box.dispatchEvent(new Event('input', { bubbles: true }));
   await tap('보내기', root);
   await wait(1200);
 };
