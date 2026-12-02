@@ -53,15 +53,18 @@ export type QuizRow = [ctx: string, line: string | null, ans: string, ansKo: str
 /** Lv.0 왕기초: 단어 ['w', 한국어, 예문, 정답 단어, 오답 3개] · 문법 ['g', 문장 뜻, 빈칸 문장(___), 정답, 오답 3개, 문법 팁] */
 export type Q0Row = ['w', ko: string, example: string, ans: string, wrong: string[]] | ['g', ko: string, sentence: string, ans: string, wrong: string[], tip: string];
 
-/** 난이도별 KEY 표현 5개 · Word Bank 10개 (초급 = easy · 고급 = hard). 중급은 위 expr · bank 그대로 (2026-12-03) */
+/**
+ * 난이도별 KEY 표현 5개 · Word Bank 10개 (2026-12-03): 초급 easy (A1~A2 · N5) · 중급 mid (B1~B2 장면 전문 단어 · N3) · 고급 hard (C1 실무 · 관용 · N2~N1 · 경어).
+ * mid 가 없으면 중급은 위 expr · bank (처음 만든 장면 기본 단어 — 쉬워서 mid 로 바꿔요)
+ */
 export type LevelWords = { expr: Expr[]; bank: BankRow[] };
-export type SceneLevels = { easy: LevelWords; hard: LevelWords };
+export type SceneLevels = { easy: LevelWords; mid?: LevelWords; hard: LevelWords };
 
 /** lvs: 난이도별 표현 · 단어 (없으면 세 난이도 모두 expr · bank) */
 export type SceneContent = { expr: Expr[]; rp: Roleplay; bank: BankRow[]; flow: Flow; more: MoreQ[]; quiz: QuizRow[]; q0: Q0Row[]; lvs?: SceneLevels };
 
-/** 난이도(콘텐츠 레벨 0~4)의 KEY 표현 · Word Bank: 0 · 1 초급 → easy · 2 중급 → 기본 · 3 · 4 고급 → hard */
-export const levelWords = (c: SceneContent, lv: number): LevelWords => (lv <= 1 ? c.lvs?.easy : lv >= 3 ? c.lvs?.hard : undefined) ?? { expr: c.expr, bank: c.bank };
+/** 난이도(콘텐츠 레벨 0~4)의 KEY 표현 · Word Bank: 0 · 1 초급 → easy · 2 중급 → mid · 3 · 4 고급 → hard */
+export const levelWords = (c: SceneContent, lv: number): LevelWords => (lv <= 1 ? c.lvs?.easy : lv >= 3 ? c.lvs?.hard : c.lvs?.mid) ?? { expr: c.expr, bank: c.bank };
 
 const BASE_SCENES: Record<string, SceneContent> = {
   "travel-1": {

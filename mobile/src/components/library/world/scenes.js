@@ -105,8 +105,9 @@ function palloRun(S, H, TOP, opt = {}) { let run = null; if (opt.home) H.follow 
       if (RM) { H.follow = get; H.s.position.copy(p1); return; }
       const dx = p1.clone().sub(p0).dot(RIGHT); if (Math.abs(dx) > .05) H.s.scale.x = dx < 0 ? -H.w : H.w;
       // slow: 다음 퀘스트 점프 — 웅크림 · 공중 · 착지가 다 보이게 천천히, 조금 더 높이
-      const dur = slow ? Math.min(1.6, 1.05 + d * .06) : d < .1 ? .5 : Math.min(1.25, .6 + d * .06);
-      run = { jump: true, p0, get, t0: null, dur, arc: slow ? Math.min(2.0, 1.1 + d * .12) : d < .1 ? .45 : Math.min(1.5, .7 + d * .1), pre: slow ? .28 : .14, post: slow ? .3 : .18 };
+      // slow 이지만 리듬은 빠르게 (사용자 요청 2026-12-03): 웅크림 0.12 · 공중 0.65~0.85 · 착지 0.22초
+      const dur = slow ? Math.min(.85, .62 + d * .03) : d < .1 ? .5 : Math.min(1.25, .6 + d * .06);
+      run = { jump: true, p0, get, t0: null, dur, arc: slow ? Math.min(1.7, 1.0 + d * .1) : d < .1 ? .45 : Math.min(1.5, .7 + d * .1), pre: slow ? .12 : .14, post: slow ? .22 : .18 };
       S.hopMs = Math.round((run.pre + dur + run.post) * 1000); return; }
     const p0 = H.s.position.clone(); if (H.base != null) p0.y = H.base; const p1 = new THREE.Vector3(info.at.x + (info.st === 'cur' ? 1.65 : 1.0), TOP + .02, info.at.z + (info.st === 'cur' ? -.8 : -.55)), d = p0.distanceTo(p1);
     if (RM) { H.s.position.copy(p1); return; }

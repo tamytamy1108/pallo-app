@@ -63,7 +63,7 @@ const setCurtain = (show: boolean) => {
 };
 
 /** 크림색으로 스르르 덮는 시간 · 다음 화면에서 걷히는 시간 (ms) */
-const DIVE_IN_MS = 340;
+const DIVE_IN_MS = 260;
 const DIVE_OUT_MS = 260;
 let diveFn: (go: () => void) => void = (go) => go();
 
