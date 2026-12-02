@@ -2,7 +2,7 @@
  * 구간 건너뛰기 레벨 테스트 · Lv.3 TOPIC · Lv.4 DEBATE (data/skip-test 의 규칙 그대로 · 10문제 · 8개 통과).
  * 학습코너(components/lesson34/corners)를 그대로 돌려서 문제를 뽑아요 — 코너를 고치면 테스트도 따라 바뀌어요 (2026-12-02).
  * - 구역(예습 · 본학습 · 복습)마다 STEPS34 의 단계를 차례로: 코너가 있는 단계는 코너 문제 중 채점할 수 있는 것만 테스트 문제로 바꿔요
- *   (정답 있는 고르기 · 짝 맞추기 → 짝마다 뜻 고르기 · 일기 빈칸 → 빈칸 고르기 · 단어 카드 문장 · '말하기가 어려워요' 고르기)
+ *   (정답 있는 고르기 · 짝 맞추기 → 짝마다 뜻 고르기 · 일기 빈칸 → 빈칸 고르기 · 단어 카드 문장)
  * - 정답 없는 고르기(편 고르기 · 질문 고르기) · 자유 말하기 · 설명 · 점수 화면은 빠져요
  * - 코너가 아닌 단계 화면(지문 읽기 · 스피킹 퀴즈)과 코너에서 문제로 내지 않는 자료(토론 근거 · 반박 줄)는 아래 EXTRA 로 더해요
  * - 단계마다 내는 방법은 TEST_USE 표: 하나씩 섞어 뽑기 · 통째로만 · 안 내기 (답할 질문만 고르는 단계는 안 내요)
@@ -45,7 +45,7 @@ export function toTest(t: Task34, rnd: Rng): Task[] {
       // 큰 낱말(KEYWORDS)이 있으면 낱말을 묻고 예문은 해설로, 빈칸 문장이 있으면 빈칸 문장을 물어요
       const en = q?.blank ?? q?.big ?? q?.en ?? t.head?.p;
       const ex = q?.big && q.en && q.en !== q.big ? q.en : undefined;
-      // 문장 없는 고르기('말하기가 어려워요' · 바르게 쓴 문장은?)는 묻는 말을 문제 칸에 (고르기 화면은 label 을 보여 주지 않아요)
+      // 문장 없는 고르기는 묻는 말을 문제 칸에 (고르기 화면은 label 을 보여 주지 않아요)
       return [{ type: 'pick', kick: KICK, label: t.label ?? labelOf(t.kick), q: en || q?.ko ? { en, ko: q?.ko } : { ko: t.label }, play: t.play, explain: t.explain ?? ex, ...c }];
     }
     case 'match': {
@@ -62,8 +62,9 @@ export function toTest(t: Task34, rnd: Rng): Task[] {
       return [b];
     }
     case 'say':
-      // 말하기는 정답이 정해져 있지 않아요 — 쓰기 대신 내는 고르기(alt)만
-      return t.alt ? toTest({ ...t.alt, kick: t.alt.kick ?? t.kick }, rnd) : [];
+      // 말하기는 정답이 정해져 있지 않아요. 말하기 대신 내는 고르기(alt · 'OO를 바르게 쓴 문장은?')도 빼요 —
+      // 보기가 둘뿐이고 오답이 문법부터 틀려 너무 쉽게 찍혀요 (사용자 결정 2026-12-02)
+      return [];
     case 'explain':
     case 'choose':
     case 'score':

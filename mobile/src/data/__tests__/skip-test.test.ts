@@ -177,6 +177,15 @@ describe('보기 둘뿐인 고르기(A/B · O/X)는 한 테스트에 3개까지'
       [0, 1, 2].forEach((st) => expect(two(skipTest34(U, st, seeded(seed * 3 + st)))).toBeLessThanOrEqual(st <= 1 ? preMax : TWO_CHOICE_MAX));
   });
 
+  it("KEY EXPRESSIONS '바르게 쓴 문장은?'(말하기 대신 고르기)은 안 나와요", () => {
+    for (const no of [101, 102]) {
+      const U = findUnit34(4, no);
+      if (!U) throw new Error('회차 없음');
+      for (let seed = 1; seed < 20; seed++)
+        for (const t of [0, 1, 2].flatMap((st) => skipTest34(U, st, seeded(seed + st)))) expect(t.type === 'pick' && /바르게 쓴 문장/.test(t.label ?? '')).toBe(false);
+    }
+  });
+
   it('다른 문제가 넉넉하면 3개를 넘지 않아요', () => {
     const p = (n: number, k: number): Task => ({ type: 'pick', q: { en: `q${k}-${n}` }, opts: k === 2 ? ['A', 'B'] : ['a', 'b', 'c'], ans: 0 });
     const ab = Array.from({ length: 10 }, (_, i) => p(i, 2));
