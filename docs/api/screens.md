@@ -8,7 +8,7 @@
 | 묶음 (Swagger 태그) | existing | change | new | 합계 |
 |---|---:|---:|---:|---:|
 | 인증 · 시작 | 11 | 4 | 3 | 18 |
-| 홈 | 10 | 2 | 3 | 15 |
+| 홈 | 9 | 3 | 3 | 15 |
 | 알림 · 공지 | 7 | 1 | 0 | 8 |
 | 공통 · 설정값 | 7 | 1 | 2 | 10 |
 | 가입 · 온보딩 | 5 | 0 | 4 | 9 |
@@ -33,7 +33,7 @@
 | 프로 노트 | 24 | 0 | 7 | 31 |
 | 설정 · 지원 | 8 | 1 | 5 | 14 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **215** | **39** | **135** | **389** |
+| **합계** | **214** | **40** | **135** | **389** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -352,7 +352,7 @@ PATCH /me (닉네임 · 소개) 는 v2 에 생겼어요 (2026-12-01 · my patchM
 ### 리스닝 룸 — `app/listening.tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 문장 목록 (?unit · ?level · ?map · ?key) | GET /library/listen-items | new | data/library-listen.ts LISTEN_ITEMS · data/situation.ts localSceneListenItems |
+| 문장 목록 (?unit · ?level · ?map · ?key) · 상황 퀘스트 · 맵은 맨 앞에 고른 난이도의 미션 문장 (2026-12-02) | GET /library/listen-items (scene · map 에 quizLevel) | new | data/library-listen.ts LISTEN_ITEMS · data/situation.ts localSceneListenItems(scene, lv) |
 | 원어민 음원 재생 | ListenItem.audioUrl (#25 /audio 대신) | new | 기기 TTS expo-speech (components/library/listen-player.ts) |
 | 문장 저장 · 빼기 | POST · DELETE /learning/expression-notes | change · existing | state/expressions.ts toggleExpression |
 | 제목 | GET /library/books · GET /library/maps | new | — |
@@ -422,8 +422,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 처음부터 (멈춘 곳 지우기) | PUT /me/progress/{lessonId}/steps/{stepId} (pos null) | new | state/progress.ts clearPos |
 
 레벨 고르기 화면은 없어졌어요 — 난이도 하 · 중 · 상(콘텐츠 레벨 1 · 2 · 3)은 라이브러리 장면 카드나 이 화면 미션 칸에서 골라요. 카드에서 고르면 미션 익히기(mis)로 바로 가요. 기본값은 하(1).
-기기에만 저장 (API 없음): 마지막으로 고른 난이도 `qLv` (components/scene/scene-store.ts setQuizLevel).
-열린 질문: 마지막으로 고른 난이도를 기기에만 둘지 서버(`/me` 설정)에 둘지.
+기기에만 저장 (API 없음): 마지막으로 고른 난이도 `qLv` — 2026-12-02 부터 언어별(맵 lang 0 영어 · 1 일본어 …)로 따로 기억하고, 아직 안 고른 언어는 내 레벨로 시작해요 (공부 언어면 Lv.0 · 1 하 · Lv.2 중 · Lv.3 · 4 상, 아니면 하 — components/scene/scene-store.ts setQuizLevel(lang, lv) · myTierLv). 레벨별 최고 기록 best 열쇠도 장면 제목 → 장면 id 로 바뀌었어요.
+열린 질문: 언어별 난이도를 기기에만 둘지 서버(`/me` 설정)에 둘지 (README 정할 것 29).
 
 ### 상황 장면 단계 — `app/scene/[id]/[step].tsx`
 (components/scene/** : mission · flow · bank · quiz · talk · step-frame)
@@ -438,15 +438,15 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 홈 스터디 맵 — `components/home/study-map.tsx` · `components/home/skip-sheet.tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 레벨마다 과 칩 목록 (영어 · 레벨 0 ~ 2 = 교재 한 권의 퀴즈 세트, 3 · 4 = 최근 교재 10권) · 받는 중 · 실패(다시 시도) · 열린 교재 없음 | GET /study-map?language=ENGLISH&level= (v2 · 2026-12-01) | existing | api/study-map.ts · use-study-map.ts useStudyMapUnits (가짜 서버 = STUDY_LEVELS 중 MOCK_OPEN) |
+| 레벨마다 과 칩 목록 (영어 · 레벨 0 ~ 2 = 교재 한 권의 퀴즈 세트, 3 · 4 = 최근 교재 10권) · 받는 중 · 실패(다시 시도) · 열린 교재 없음 | GET /study-map?language=ENGLISH&level= (v2 · 2026-12-01) · lessonNo 추가 (2026-12-02) | change | api/study-map.ts · use-study-map.ts useStudyMapUnits · lessonFor (레벨 3 · 4 교재 → 앱 과: lessonNo, 없으면 제목 · 가짜 서버 = STUDY_LEVELS 중 과 콘텐츠가 든 과) |
 | 정류장 진도 · 지금 정류장 (일본어 과 칩은 앱 목록 그대로) | GET /me/progress · GET /library/books | new | state/progress.ts · data/library-lessons.ts |
 | 정류장 눌러 시작 (처음부터면 멈춘 곳 지우기) | PUT /me/progress/last · PUT …/steps/{stepId} (pos null) | new | state/progress.ts setLastStep · clearPos |
 | 구간 건너뛰기 레벨 테스트 받기 (10문제) | GET /me/progress/skip-test | new | data/skip-test.ts skipTestTasks (앱이 과 콘텐츠로 만들어요) · app/skip-test.tsx |
 | 테스트 제출 → 8개 이상이면 그 구역까지 일괄 완료 · 단계마다 +10P | POST /me/progress/skip-test | new | app/skip-test.tsx 채점 → state/skip-test.ts → study-map.tsx pass · data/home.ts SKIP_POINTS |
 | 과 보상 상자 열기 (XP · 배지 · 새 단어 · 연속 학습) | POST /me/progress/{lessonId}/chest | new | state/chest.ts (앱 켜 둔 동안만) · data/home.ts chestReward 고정값 |
-| 열린 과 (맵에 나온 과 = 열린 과) | GET /study-map | existing | (예전 map-state.ts OPEN_UNITS 고정 → 서버 값) |
+| 열린 과 (맵에 나온 과 = 열린 과) | GET /study-map | change | (예전 map-state.ts OPEN_UNITS 고정 → 서버 값) |
 
-열린 질문: 보상 상자 내용(배지 · 아이템) 규칙. 레벨 3 · 4 과(최근 교재)는 앱 레슨 콘텐츠(GET /lessons/{id})가 없어 아직 못 들어가요 — 교재 id 로 콘텐츠를 받을지.
+열린 질문: 보상 상자 내용(배지 · 아이템) 규칙. 레벨 3 · 4 과(최근 교재)는 앱 과에 이어질 때만 맵에 나와요 (lessonNo, 없으면 교재 제목 — 이어지지 않는 교재는 빼요). 비회원 무료는 과 번호가 아니라 교재 목록 순서로 첫 과(회)예요 (state/access.ts isFreeLesson — Lv.3 · 4 과 번호는 101 부터).
 
 ### 내 표현함 (저장 · 빼기) — 레슨 · 장면 · 리스닝 룸 공통
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |

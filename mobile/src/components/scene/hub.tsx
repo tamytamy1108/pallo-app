@@ -12,7 +12,7 @@ import { Colors } from '@/constants/theme';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
 import { sfx } from '@/lib/feedback';
 import { SCENE_STEPS, sceneIdOf, sceneListenItems, sceneStepKey, stepTitle, type Scene, type SceneStep, type SceneWithContent, type SceneStepId, type SituationMap } from '@/data/situation';
-import { useIsDone, useSavedPos } from '@/state/progress';
+import { isDone, useDoneCount, useIsDone, useSavedPos } from '@/state/progress';
 import { LayerModal } from '@/components/ui/sheet-stack';
 import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 
@@ -165,6 +165,8 @@ function StepCard({ sceneId, step, index, done, next, onPress }: { sceneId: stri
 /** 장면 목록 시트 (프로토타입 stLessonSheet · .stc-sh) */
 export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, onClose }: { open: boolean; map: SituationMap; current: number; doneOf: (no: number) => boolean; lockedOf?: (no: number) => boolean; onPick: (s: Scene) => void; onClose: () => void }) {
   const insets = useSafeAreaInsets();
+  // 단계 진도가 바뀌면 다시 그려요 (줄마다 단계 점)
+  useDoneCount(`${map.id}:`);
   const doneN = map.scenes.filter((x) => x.contentId && doneOf(x.no)).length;
   // 다음에 할 퀘스트 (라이브러리 목록의 '다음'과 같아요): 열린 퀘스트 중 아직 안 끝낸 첫 퀘스트
   const nextNo = map.scenes.find((x) => x.contentId && !doneOf(x.no) && !lockedOf?.(x.no))?.no;
@@ -186,6 +188,9 @@ export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, o
               const off = !x.contentId;
               const dn = !off && doneOf(x.no);
               const member = !off && !!lockedOf?.(x.no);
+              // 단계 진도 (라이브러리 퀘스트 줄과 같은 점 5개)
+              const steps = SCENE_STEPS.map((st) => isDone(sceneStepKey(sceneIdOf(map.id, x.no), st.id)));
+              const stepN = steps.filter(Boolean).length;
               const row = (
                 <View style={[styles.r, cur && styles.rCur, off && styles.rOff]}>
                   <View style={[styles.no, off && styles.dim]}>
@@ -198,6 +203,14 @@ export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, o
                     <PText style={styles.txS} color={SUB} numberOfLines={1}>
                       {x.sub}
                     </PText>
+                    {off ? null : (
+                      <View style={styles.prog}>
+                        <PText style={styles.progText}>단계</PText>
+                        {steps.map((on, k) => (
+                          <View key={k} style={[styles.dot, on && styles.dotOn]} />
+                        ))}
+                      </View>
+                    )}
                   </View>
                   <PText style={styles.st} color={cur ? Colors.ink : SUB}>
                     {cur ? '지금' : dn ? '완료' : off ? '커밍순' : member ? '회원 전용' : x.no === nextNo ? '다음' : ''}
@@ -205,7 +218,7 @@ export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, o
                 </View>
               );
               return (
-                <Pressable key={x.no} onPress={() => onPick(x)} accessibilityRole="button" accessibilityLabel={`${x.no}. ${x.title}${off ? ' 커밍순' : member ? ', 지점 회원 전용' : ''}`}>
+                <Pressable key={x.no} onPress={() => onPick(x)} accessibilityRole="button" accessibilityLabel={`${x.no}. ${x.title}${off ? ' 커밍순' : member ? ', 지점 회원 전용' : `, 단계 ${stepN}/${SCENE_STEPS.length}`}`}>
                   {cur ? <Drop dy={3} radius={16}>{row}</Drop> : row}
                 </Pressable>
               );
@@ -369,6 +382,10 @@ const styles = StyleSheet.create({
   no: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   noText: { fontFamily: Font.body900, fontSize: 14, lineHeight: 18 },
   txB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
+  prog: { marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 3 },
+  progText: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16, marginRight: 1 },
+  dot: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.white },
+  dotOn: { backgroundColor: STAGE_PINK },
   txS: { marginTop: 2, fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
   st: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   npDim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: 'rgba(30,26,43,0.5)' },

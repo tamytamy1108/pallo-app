@@ -21,8 +21,8 @@ cd docs/api && npx -y http-server -p 8090 .
 
 | 값 | 개수 | 뜻 |
 |---|---:|---|
-| `existing` | 215 | 이미 있는 API를 그대로 써요. `x-backend` 에 컨트롤러 · DTO 이름. 앱이 이 모양에 맞춰요 |
-| `change` | 39 | 있는 API에 필드 · 동작을 더해야 해요. **`x-gap` 에 적은 것만** 고치면 돼요 |
+| `existing` | 214 | 이미 있는 API를 그대로 써요. `x-backend` 에 컨트롤러 · DTO 이름. 앱이 이 모양에 맞춰요 |
+| `change` | 40 | 있는 API에 필드 · 동작을 더해야 해요. **`x-gap` 에 적은 것만** 고치면 돼요 |
 | `new` | 135 | 아직 없어요. 경로 · 모양은 제안이라 바꿔도 돼요 (바꾸면 이 문서를 같이 고쳐 주세요) |
 
 `existing` · `change` 254개는 백엔드 실제 경로(`@*Mapping`)와 하나씩 대조했어요 (모두 있음). `x-backend` 에 `/app/api/v2` 가 적힌 것(206개)이 새 앱 경로에 이미 있는 것이에요.
@@ -119,6 +119,8 @@ enum `MODIFY` 는 `schema.sql` 기준 전체 값 목록이에요. 그사이 다�
 27. **대표 카드 디자인 · Lv.4 복습 문장 (2026-12-01)**: 대표 카드(포스터) 디자인 · 색 · 분류 기본 포스터를 관리자 웹에서 관리하고 앱이 `GET /card-options`(new)로 받게 할지 — 경로 · 모양은 제안. 라운지 챌린지 목록에 카드마다 `card` 추가(`GET /challenges/lounge` x-gap). Lv.4 회차 콘텐츠에 복습 문장 `recall`(key 와 같은 순서)을 두고, 관리자 웹 회차 편집에서 AI 초안 → 운영자 확인으로 채울지 (pages/03-lesson.md · pages/05-challenge.md)
 
 28. **Lv.4 복습 단계 id (2026-12-02)**: 복습 '편 바꾸기'(`swap`)가 'KEY EXPRESSIONS 다시 꺼내기'(`krecall`)로 바뀌었어요 (`StudyStepId` enum 고침). 이미 `swap` 으로 저장된 진행(`/me/progress/{lesson}/swap`)을 `krecall` 로 옮길지 · 버릴지
+
+29. **스터디 맵 Lv.3 · 4 과 잇기 · 상황 맵 난이도 (2026-12-02)**: `GET /study-map` 교재에 앱 과 번호 `lessonNo` 를 실어 줄지(지금은 앱이 교재 제목으로 찾아요 — `existing` → `change`). 리스닝 룸 `GET /library/listen-items` 에 `quizLevel`(고른 난이도 미션 문장 먼저) 제안. 상황 맵 난이도가 언어별로 바뀌어(처음은 내 레벨) 이것을 서버(`/me` 설정)에 둘지
 
 ## 앱 쪽에서 맞출 것 (프론트 할 일 — 참고)
 
