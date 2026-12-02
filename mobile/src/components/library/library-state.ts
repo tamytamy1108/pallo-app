@@ -3,6 +3,7 @@
  * 앱을 다시 켜면 스터디 맵부터 (2026-11-28) — 기기에는 언어 · 새 맵 본 표시만 남겨요 (프로토타입 `pallo-mapseen`).
  * 진도(끝낸 단계 · 장면 도장)는 @/state/progress 를 읽기만 해요.
  */
+import { showTabFromTop } from '@/lib/tab-reselect';
 import { createStore } from '@/lib/store';
 import { getSavedPos, isDone, sceneKey, stepKey, useDoneCount, type LastStep } from '@/state/progress';
 import { SCENE_STEPS, sceneStepKey, type SceneStepId } from '@/data/situation';
@@ -36,7 +37,11 @@ export const libStore = createStore<LibState>(
 export const setLib = (patch: Partial<LibState>) => libStore.set((s) => ({ ...s, ...patch }));
 /** 섬 고르기 (null = 다시 정해진 순서대로) */
 /** 다음 장면으로 점프하러 라이브러리 상황 맵으로 (그 맵을 골라 두고, 지도가 그려지면 뛰어요) */
-export const hopToScene = (map: string, from: number, to: number) => setLib({ sitMode: true, map, hop: { map, from, to, at: Date.now() } });
+export const hopToScene = (map: string, from: number, to: number) => {
+  // 돌아오면 지도(맨 위)부터 바로 보여요 — 아래로 내려 두었어도 내려간 자리가 먼저 보이지 않게
+  showTabFromTop('library');
+  setLib({ sitMode: true, map, hop: { map, from, to, at: Date.now() } });
+};
 export const pickIsland = (pick: number | null, patch: Partial<LibState> = {}) => setLib({ ...patch, pick, pickAt: Date.now() });
 
 /**

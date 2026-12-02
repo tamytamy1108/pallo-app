@@ -62,12 +62,27 @@ const setCurtain = (show: boolean) => {
   curtainListeners.forEach((l) => l(show));
 };
 
+/** 크림색으로 스르르 덮는 시간 · 다음 화면에서 걷히는 시간 (ms) */
+const DIVE_IN_MS = 260;
+const DIVE_OUT_MS = 260;
+let diveFn: (go: () => void) => void = (go) => go();
+
+/**
+ * 화면이 앱 바탕색(크림)으로 스르르 덮인 뒤 go — 다음 화면이 그려지면 스르르 걷혀요 (넘김 효과 없이).
+ * 다음 퀘스트 점프: 착지한 정류장으로 카메라가 다가가는 동안 써요 (그 정류장 안으로 들어가는 느낌 · 2026-12-03).
+ * 노란 원이 퍼지던 것 대신 — 촌스럽다는 의견 (사용자 2026-12-03). 움직임 줄이기면 바로 go.
+ */
+export const diveInto = (go: () => void) => diveFn(go);
+
 /**
  * 루트 레이아웃 Stack 바로 위에 하나 둬요. 팝업이 닫힌 뒤에도 노란 화면이 이어지게 해요.
  * 화면 주소가 바뀌면(= 다음 화면이 그려졌으면) 한 장면 뒤에 바로 걷혀요.
  */
 export function StartCurtainHost() {
   const o = useSharedValue(0);
+  /** 크림 막 (다음 퀘스트로 들어갈 때) */
+  const c = useSharedValue(0);
+  const still = useReducedMotion();
   const pathname = usePathname();
   const waiting = useRef(false);
   const fallback = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -77,6 +92,7 @@ export function StartCurtainHost() {
       waiting.current = false;
       if (fallback.current) clearTimeout(fallback.current);
       o.set(withDelay(CURTAIN_HOLD, withTiming(0, { duration: CURTAIN_FADE, easing: Easing.out(Easing.quad) })));
+      if (c.get() > 0) c.set(withTiming(0, { duration: DIVE_OUT_MS, easing: Easing.out(Easing.quad) }));
     };
     const l = (show: boolean) => {
       if (!show) {
@@ -91,11 +107,32 @@ export function StartCurtainHost() {
     };
     curtainListeners.add(l);
     liftCurtain = lift;
+    const covered = (go: () => void) => {
+      waiting.current = true;
+      if (fallback.current) clearTimeout(fallback.current);
+      // 화면이 안 바뀌면(오류 등) 조금 뒤 그냥 걷어요
+      fallback.current = setTimeout(lift, 1500);
+      skipNextTransition();
+      go();
+    };
+    diveFn = (go) => {
+      if (still) {
+        go();
+        return;
+      }
+      c.set(0);
+      c.set(
+        withTiming(1, { duration: DIVE_IN_MS, easing: Easing.inOut(Easing.quad) }, (done) => {
+          if (done) scheduleOnRN(covered, go);
+        }),
+      );
+    };
     return () => {
       curtainListeners.delete(l);
       if (fallback.current) clearTimeout(fallback.current);
+      diveFn = (go) => go();
     };
-  }, [o]);
+  }, [o, c, still]);
 
   // 다음 화면으로 바뀌었어요 → 바로 걷어요
   useEffect(() => {
@@ -104,7 +141,13 @@ export function StartCurtainHost() {
   }, [pathname]);
 
   const style = useAnimatedStyle(() => ({ opacity: o.get(), display: o.get() > 0 ? 'flex' : 'none' }));
-  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.curtain, style]} />;
+  const cream = useAnimatedStyle(() => ({ opacity: c.get(), display: c.get() > 0 ? 'flex' : 'none' }));
+  return (
+    <>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.cream, cream]} />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.curtain, style]} />
+    </>
+  );
 }
 
 /* ---------- 팝업 안 효과 ---------- */
@@ -278,6 +321,7 @@ function Spark({ t, cx, cy, angle, dist, rot, fill }: { t: SharedValue<number>; 
 
 const styles = StyleSheet.create({
   curtain: { backgroundColor: Colors.yellow },
+  cream: { backgroundColor: Colors.cream },
   grow: { position: 'absolute', backgroundColor: Colors.yellow, borderWidth: 2.5, borderColor: Colors.ink },
   spark: { position: 'absolute', left: 0, top: 0, width: 22, height: 22 },
   shineClip: { position: 'absolute', left: 2, top: 2, height: 56, borderRadius: 28, overflow: 'hidden' },

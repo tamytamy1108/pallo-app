@@ -158,8 +158,11 @@ const SOUND = [
 const sound = (r) => SOUND.reduce((a, [re, to]) => a.replace(re, to), r);
 
 const strings = new Set();
-for (const f of readdirSync(sceneDir).filter((f) => f.startsWith('ja-') && f.endsWith('.ts'))) {
-  const src = readFileSync(join(sceneDir, f), 'utf8');
+// 장면 파일 + 난이도별 표현 · 단어 파일 (data/scenes-lv · 2026-12-03)
+const lvDir = join(root, 'data', 'scenes-lv');
+const files = [sceneDir, lvDir].flatMap((d) => readdirSync(d).filter((f) => f.startsWith('ja-') && f.endsWith('.ts')).map((f) => join(d, f)));
+for (const file of files) {
+  const src = readFileSync(file, 'utf8');
   for (const m of src.matchAll(/"((?:[^"\\]|\\.)*)"/g)) if (KANJI.test(m[1])) strings.add(m[1].replace(/\\n/g, ' '));
 }
 

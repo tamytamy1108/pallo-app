@@ -8,8 +8,8 @@ const { maps } = toSituationMaps(getMaps(), new Date(2026, 10, 23));
 const jaScenes = maps.filter((m) => m.lang === 1).flatMap((m) => m.scenes.map((s) => ({ id: s.contentId ?? '', c: s.contentId ? SCENE_CONTENT[s.contentId] : undefined })));
 
 describe('일본어 상황 맵 장면', () => {
-  test('일본어 맵 장면 22개 모두 콘텐츠가 있어요', () => {
-    expect(jaScenes).toHaveLength(22);
+  test('일본어 맵 장면 32개 모두 콘텐츠가 있어요', () => {
+    expect(jaScenes).toHaveLength(32);
     for (const s of jaScenes) expect([s.id, !!s.c]).toEqual([s.id, true]);
   });
 

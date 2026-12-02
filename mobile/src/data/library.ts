@@ -5,6 +5,7 @@
  * - 상황 맵 · 장면은 @/data/maps 의 JSON 한 줄에서 와요 (한 줄 = 칩 · 3D 지도 · 장면 목록이 저절로).
  *   3D 지도 모양은 그 줄의 preset 키 (components/library/world/presets.ts).
  */
+import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
 
 import { JA_LEVELS, JA_LV, getJaLesson, isJaLevel } from './ja/levels';
@@ -47,7 +48,8 @@ export const coverName = (L: Pick<StudyLevel, 'series'>) => L.series.split(' · 
 /** 언어별 책장의 한 권 (study 가 없으면 잠긴 섬 · 교재 소개만) */
 export type Book = { id: string; n: string; l: string; s?: string; c: string; jp?: boolean; lab?: string; study?: StudyLevel; mine?: boolean };
 
-export type ListenItem = { en: string; ko: string; tag: string };
+/** who: 말하는 인물 (상황 장면 대화 줄의 직원 · 리스닝 룸이 그 인물 목소리로 읽어요) */
+export type ListenItem = { en: string; ko: string; tag: string; who?: string };
 
 export type { Scene, SituationMap, SoonMap };
 
@@ -177,6 +179,9 @@ export const parseUnitId = (id: string) => {
 
 /** 회차로 세는 교재 (영어 Lv.3 · 4 · 일본어 Lv.3 · 4) — 나머지는 '과' */
 export const isSessionKind = (k: StudyKind) => k === 'topic' || k === 'debate' || k === 'jaFree' || k === 'jaDebate';
+/** 1차 출시 커밍순 (constants/launch): Lv.0~2 = 과 목록 전체 · Lv.3 · 4 = 과 화면의 리스닝 룸 · 예습 · 본학습 · 복습 (자료 PDF 는 열려요) */
+export const lessonsSoon = (L: Pick<StudyLevel, 'kind'>) => !LAUNCH.studyLessons && !isSessionKind(L.kind);
+export const stepsSoon = (L: Pick<StudyLevel, 'kind'>) => lessonsSoon(L) || (!LAUNCH.studySteps && isSessionKind(L.kind));
 /** 레벨 코드로 교재 찾기 (영어 Lv.0 ~ 4 · 일본어 10 ~ — 코드가 겹치지 않아요) */
 export const levelOf = (lv: number): StudyLevel | undefined => STUDY_LEVELS.find((L) => L.lv === lv) ?? JA_LEVELS.find((L) => L.lv === lv);
 /** 교재 안 몇 번째 과인지 (1부터 · 과 번호가 101 처럼 띄엄띄엄이어도 목록 순서) · 목록에 없으면 0 */

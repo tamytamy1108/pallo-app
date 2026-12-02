@@ -38,6 +38,8 @@ const LITE_WARM = 2;
  * 다음에 누를 것 같은 첫 장(상황 맵 탭을 누르면 뜰 맵)만 바로 만들고, 나머지는 마지막 터치 · 스크롤 뒤 이만큼(ms) 조용할 때 하나씩.
  */
 const IDLE_MS = 1800;
+/** 다음 퀘스트 점프가 끝나고 미리 만들기를 쉬는 시간 (ms) */
+const HOP_REST_MS = 4000;
 /** 라이브러리 화면이 터치 · 스크롤 때마다 불러요 (미리 만들기가 끼어들지 않게) */
 export const noteLibTouch = noteTouch;
 
@@ -129,7 +131,20 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
   // 레슨 · 장면 같은 화면이 위에 있으면 멈췄다가 돌아오면 이어서 — 만드는 동안 JS 가 멈춰서 그 화면 누르기가 씹혀요
   const focused = useIsFocused();
   const tabsFront = useTabsFront();
+  // 점프가 끝나고도 문제 화면이 다 열릴 때까지는 미리 만들기를 쉬어요 (그동안 멈추면 화면 넘어가는 게 끊겨요)
+  const hopRest = useRef(0);
   useEffect(() => {
+    if (hop) hopRest.current = Infinity;
+    else if (hopRest.current === Infinity) hopRest.current = Date.now() + HOP_REST_MS;
+  }, [hop]);
+  useEffect(() => {
+    // 다음 퀘스트 점프 중엔 미리 만들지 않아요 — 한 장마다 JS 가 0.2~0.3초 멈춰서 점프가 뚝뚝 끊겼어요 (2026-12-03)
+    if (hop) return;
+    const rest = hopRest.current - Date.now();
+    if (rest > 0) {
+      const r = setTimeout(() => setIdleTick((n) => n + 1), rest + 30);
+      return () => clearTimeout(r);
+    }
     if (!(focused || (tabsFront && warmAllInBackground())) || under || warming || !drawn.has(top)) return;
     const keys = new Set(warmSig.split('\n'));
     // 폰은 지도가 화면에 보이는 동안 미리 만들지 않아요: 한 장마다 JS 가 멈춰서 보는 지도(캠퍼스 분수 · 배)가 멈췄다 움직였다를 되풀이해요 (버퍼링처럼).
@@ -158,7 +173,7 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
       }
     }, WARM_GAP_MS);
     return () => clearTimeout(t);
-  }, [focused, tabsFront, visible, under, warming, drawn, top, layers, warmSig, idleTick]);
+  }, [focused, tabsFront, visible, under, warming, drawn, top, layers, warmSig, idleTick, hop]);
 
   // 지금 다른 지도를 만드는 중이에요 → 그동안만 보이는 지도를 멈춰 둬요 (만드는 동안 JS 가 멈춰서 움직임이 뚝뚝 끊겨 보여요).
   // 전에는 만들 지도가 남아 있기만 해도 멈춰서, 화면을 만지는 동안(미리 만들기가 미뤄지는 동안) 지도가 계속 멈춰 있었어요
@@ -201,6 +216,7 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
               onOpen={onOpen}
               hop={role === 'top' ? hop : null}
               onHop={onHop}
+              instant={role === 'top' && !!hop}
               onDrawn={onDrawn}
               onEnter={onEnter}
               onShown={onShown}
@@ -226,6 +242,8 @@ type LayerProps = {
   /** 돌며 들어오기 시작했어요 */
   onEnter: (key: string) => void;
   onShown: (key: string) => void;
+  /** 다음 퀘스트 점프로 들어오는 지도: 돌기 · 기다림 없이 바로 (안 그려졌으면 같은 구도의 사진판부터) */
+  instant?: boolean;
 } & HopProps;
 
 /**
@@ -233,7 +251,7 @@ type LayerProps = {
  * 그려져 있으면 바로 인트로를 다시 하며 서서히 떠요. 아직이면 그려지는 순간(SWAP_WAIT_MS 안) 돌며 뜨고, 늦으면 사진판부터 떠요.
  * 숨은 지도(idle)는 안 보이고 그리기도 멈춰요. 움직임 줄이기면 돌기 · 서서히 없이 바로 바꿔요.
  */
-function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, onDrawn, onEnter, onShown }: LayerProps) {
+function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, onDrawn, onEnter, onShown, instant = false }: LayerProps) {
   const still = useReducedMotion();
   const ctl = useRef<WorldCtl | null>(null);
   const o = useSharedValue(role === 'top' && turn === 0 ? 1 : 0);
@@ -241,9 +259,9 @@ function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, o
   const waitFrom = useRef<number | null>(null);
   const shownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [coverNow, setCoverNow] = useState(false);
-  const cb = useRef({ onDrawn, onEnter, onShown, dir, key: layer.key });
+  const cb = useRef({ onDrawn, onEnter, onShown, dir, key: layer.key, instant });
   useEffect(() => {
-    cb.current = { onDrawn, onEnter, onShown, dir, key: layer.key };
+    cb.current = { onDrawn, onEnter, onShown, dir, key: layer.key, instant };
   });
   // 아래 두 함수는 ref · 공유 값만 써요
   const [act] = useState(() => {
@@ -271,8 +289,10 @@ function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, o
       return;
     }
     if (role !== 'top' || turn <= 0) return;
-    if (still) {
-      ctl.current?.replay(cb.current.dir);
+    // 퀘스트를 끝내고 다음 퀘스트로 점프하러 왔어요: 앞 지도(스터디 맵 등)를 비추지 않고 바로 이 지도 — 안 그려졌으면 사진판이 덮고 있다가 3D 로 이어져요 (2026-12-03)
+    if (still || cb.current.instant) {
+      // 점프하러 온 지도는 돌지 않아요 (보던 자세 그대로 바로 뛰어요)
+      if (!cb.current.instant) ctl.current?.replay(cb.current.dir);
       o.set(1);
       act.shownAfter(0);
       return;

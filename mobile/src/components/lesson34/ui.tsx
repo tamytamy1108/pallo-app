@@ -17,7 +17,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { useStill } from '@/lib/motion';
-import { speak, stopSpeaking } from '@/lib/tts';
+import { afterVoices, speak, stopSpeaking } from '@/lib/tts';
 import { baseVoice, castOf } from '@/components/lesson/voice';
 import { useIsSaved, toggleExpression } from '@/state/expressions';
 import { WordHead } from '@/components/lesson/word-head';
@@ -49,8 +49,10 @@ export function sayEn(text: string, soundOff: boolean, rate = 0.92, onDone?: () 
   }
   // 다 읽었거나 저절로 끊겨도 onDone (그래야 '말 시작까지' 시계가 멈춰 있지 않아요). 우리가 멈추거나 다른 소리가 끼어들면 안 불러요
   // who: 말하는 인물 (Logan · Aiden 은 남자 목소리 …) — 없으면 기본 목소리
-  const cast = who ? castOf(who, text) : { voice: baseVoice(text) };
-  speak(text, { rate, ...(cast ?? {}), onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
+  afterVoices(() => {
+    const cast = who ? castOf(who, text) : { voice: baseVoice(text) };
+    speak(text, { rate, ...(cast ?? {}), onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
+  });
 }
 
 /** 듣기 단추 .ls-spk (32 · 흰 바탕 · 아래 그림자) — 소리 끄기면 숨겨요 */

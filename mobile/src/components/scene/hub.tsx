@@ -13,6 +13,7 @@ import { useScrollEndPad } from '@/components/ui/scroll-end';
 import { sfx } from '@/lib/feedback';
 import { SCENE_STEPS, sceneIdOf, sceneListenItems, sceneStepKey, stepTitle, type Scene, type SceneStep, type SceneWithContent, type SceneStepId, type SituationMap } from '@/data/situation';
 import { isDone, useDoneCount, useIsDone, useSavedPos } from '@/state/progress';
+import { useLearnPrefs } from '@/state/learn-prefs';
 import { LayerModal } from '@/components/ui/sheet-stack';
 import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 
@@ -51,8 +52,18 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
   const lv = useQuizLevel();
   const setLv = useSetQuizLevel();
   const say = useSay();
-  // 펼친 미션 줄 (긴 문장은 평소 한 줄 … · 누르면 전체 문장 + 읽어 줘요)
+  // 펼친 미션 줄 (긴 문장은 평소 한 줄 … · 누르면 전체 문장 + 읽어 줘요 · 다 읽으면 저절로 접혀요 2026-12-03)
   const [openMis, setOpenMis] = useState<number | null>(null);
+  const { noListen } = useLearnPrefs();
+  const foldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (foldTimer.current) clearTimeout(foldTimer.current);
+  }, []);
+  /** i 번째 줄이 아직 펼쳐져 있으면 잠깐 뒤 접어요 (소리를 끈 사람은 읽을 시간을 더 줘요) */
+  const foldLater = (i: number) => {
+    if (foldTimer.current) clearTimeout(foldTimer.current);
+    foldTimer.current = setTimeout(() => setOpenMis((cur) => (cur === i ? null : cur)), noListen ? FOLD_QUIET_MS : FOLD_AFTER_MS);
+  };
   const c = scene.content;
   const id = sceneIdOf(map.id, scene.no);
   const doneFlags = [useIsDone(sceneStepKey(id, 'mis')), useIsDone(sceneStepKey(id, 'flow')), useIsDone(sceneStepKey(id, 'bank')), useIsDone(sceneStepKey(id, 'exq')), useIsDone(sceneStepKey(id, 'talk'))];
@@ -110,7 +121,8 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
                     return;
                   }
                   setOpenMis(i);
-                  say(m.lv[lv]);
+                  if (foldTimer.current) clearTimeout(foldTimer.current);
+                  say(m.lv[lv], undefined, undefined, () => foldLater(i));
                 }}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: open }}
@@ -428,3 +440,7 @@ const styles = StyleSheet.create({
   npSkip: { height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
   npSkipText: { fontFamily: Font.body800, fontSize: 15, lineHeight: 20 },
 });
+
+/** 미션 문장을 다 읽고 접히기까지 (ms) · 소리를 끈 사람은 읽을 시간 */
+const FOLD_AFTER_MS = 600;
+const FOLD_QUIET_MS = 3000;
