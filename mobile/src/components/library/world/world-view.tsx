@@ -6,9 +6,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import Svg, { Path } from 'react-native-svg';
 
 import { MyCharacter } from '@/components/character/my-character';
-import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { PText } from '@/components/ui/text';
 import { haptic, sfx } from '@/lib/feedback';
 import { diveInto } from '@/components/ui/start-burst';
 
@@ -58,11 +56,9 @@ type Props = {
 /** 지도가 보인 뒤 점프를 시작하기까지 (화면 바뀜이 끝나고 지도를 한 번 보게) */
 const HOP_WAIT_MS = 250;
 /** 착지 반동(눌림) 시간 — palloRun 의 slow post (착지 순간 = 점프 끝 - 이만큼) */
-const LAND_POST_MS = 300;
+const LAND_POST_MS = 220;
 /** 착지 터짐을 보여 주고 정류장 안으로 들어가기까지 */
-const LAND_HOLD_MS = 620;
-/** 뛰기 전 다음 정류장이 노랗게 번쩍하는 시간 ('여기로 가요' 예고) */
-const FLASH_MS = 320;
+const LAND_HOLD_MS = 330;
 
 /**
  * 섬 지도 한 장. 3D(WebGL)를 그려 보고, 이 기기에서 안 되면 2D 지도(WorldFlat)로 바꿔요.
@@ -165,11 +161,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
   const hopDone = useRef(0);
   const hopTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   /** 착지 터짐 자리 (지도 칸 안 좌표) · 지도 쿵 */
-  const [burst, setBurst] = useState<{ x: number; y: number; n: number; top: number; title: string; no: number } | null>(null);
-  const scNow = useRef(sc);
-  useEffect(() => {
-    scNow.current = sc;
-  });
+  const [burst, setBurst] = useState<{ x: number; y: number; n: number } | null>(null);
   const thump = useSharedValue(0);
 
   useEffect(() => {
@@ -348,8 +340,6 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
     if (!h || !hopReady || hopDone.current === hopAt) return;
     hopDone.current = hopAt;
     const { from, to } = h;
-    // 예고: 다음 정류장이 노랗게 두 번 번쩍 → 그다음 뛰어요
-    hopTimers.current.push(setTimeout(() => stage.current?.flashStop(to), HOP_WAIT_MS));
     hopTimers.current.push(
       setTimeout(() => {
         // 점프 시간은 지도가 알려줘요 (웅크림 · 공중 · 착지) → 착지를 보고 나서 바로 열어요
@@ -360,8 +350,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
           hopTimers.current.push(
             setTimeout(() => {
               const r = rider.get();
-              if (r.length >= 3) setBurst({ x: r[0], y: r[1] - r[2] * 0.35, n: Date.now(), top: r[1] - r[2] * 1.15, title: scNow.current[to - 1]?.[0] ?? '', no: to });
-              stage.current?.popStop(to);
+              if (r.length >= 3) setBurst({ x: r[0], y: r[1] - r[2] * 0.35, n: Date.now() });
               thump.set(withSequence(withTiming(6, { duration: 70, easing: Easing.out(Easing.quad) }), withSpring(0, { damping: 9, stiffness: 320 })));
               sfx('sparkle');
               haptic('success');
@@ -383,7 +372,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
             jumpMs ? jumpMs + LAND_HOLD_MS : 0,
           ),
         );
-      }, HOP_WAIT_MS + FLASH_MS),
+      }, HOP_WAIT_MS),
     );
   }, [hopAt, hopReady, rider, thump]);
   useEffect(
@@ -407,32 +396,11 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
         {/* 팔로로는 이름표 · 번호 동그라미 위에 — 정류장 옆에 서면 번호가 캐릭터를 가려서 (2026-12-02) */}
         <RiderView rider={rider} />
         {burst ? <LandBurst key={burst.n} x={burst.x} y={burst.y} /> : null}
-        {burst?.title ? <QuestPop key={`q${burst.n}`} x={burst.x} y={burst.top} no={burst.no} title={burst.title} /> : null}
       </View>
       <FocusCard info={focus} onGo={(no, lv) => open.current(no, lv)} onClose={() => stage.current?.reset()} />
     </Animated.View>
   );
 }
-
-/** 착지하면 퀘스트 이름표가 팔로로 위로 통 튀어나와요 (0.6 → 1.1 → 1 · 다음 목표를 한 번 더 보여 줘요) */
-function QuestPop({ x, y, no, title }: { x: number; y: number; no: number; title: string }) {
-  const k = useSharedValue(0);
-  useEffect(() => {
-    k.set(withSpring(1, { damping: 8, stiffness: 260, mass: 0.7 }));
-  }, [k]);
-  const pop = useAnimatedStyle(() => ({ opacity: Math.min(1, k.get() * 2), transform: [{ translateY: (1 - k.get()) * 14 }, { scale: 0.6 + k.get() * 0.4 }] }));
-  return (
-    <View pointerEvents="none" style={[styles.popWrap, { left: x - POP_W / 2, top: y - 58 }]}>
-      <Animated.View style={[styles.pop, pop]}>
-        <PText style={styles.popK}>퀘스트 {no}</PText>
-        <PText style={styles.popT} numberOfLines={1}>
-          {title}
-        </PText>
-      </Animated.View>
-    </View>
-  );
-}
-const POP_W = 180;
 
 /** 착지 터짐: 고리 하나가 퍼지고 반짝이 10개가 사방으로 (0.6초) */
 const BURST_SPARKS = Array.from({ length: 10 }, (_, i) => ({
@@ -542,10 +510,6 @@ function RiderView({ rider }: { rider: SharedValue<number[]> }) {
 const styles = StyleSheet.create({
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   labelBox: { position: 'absolute', left: 0, top: 0, width: BOX, alignItems: 'center' },
-  popWrap: { position: 'absolute', width: POP_W, alignItems: 'center' },
-  pop: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.yellow, boxShadow: `2px 3px 0 ${Colors.ink}`, alignItems: 'center' },
-  popK: { fontFamily: Font.body900, fontSize: 10, lineHeight: 13, color: Colors.purple },
-  popT: { fontFamily: Font.body900, fontSize: 16, lineHeight: 21 },
   burst: { position: 'absolute', width: 0, height: 0, alignItems: 'center', justifyContent: 'center' },
   ring: { position: 'absolute', width: 70, height: 70, marginLeft: -35, marginTop: -35, left: 0, top: 0, borderRadius: 35, borderWidth: 3, borderColor: Colors.yellow },
   spark: { position: 'absolute', left: -9, top: -9 },

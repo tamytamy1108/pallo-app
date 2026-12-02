@@ -134,47 +134,6 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
 
   const labels: { p: THREE.Vector3; spec: LabelSpec; dy: number }[] = [];
   const ticks: ((t: number) => void)[] = [];
-  /** 정류장 효과 (다음 퀘스트 점프): flash = 노랗게 두 번 번쩍 (뛰기 전 '여기로') · pop = 옆으로 꿀렁 (착지) */
-  type StopFx = { kind: 'flash' | 'pop'; ms: THREE.Mesh[]; t0: number | null; from: THREE.Color[] };
-  let stopFx: StopFx[] = [];
-  const FX_YELLOW = new THREE.Color(0xffe200);
-  ticks.push((t) => {
-    stopFx = stopFx.filter((f) => {
-      if (f.t0 == null) f.t0 = t;
-      const k = (t - f.t0) / (f.kind === 'flash' ? 0.42 : 0.34);
-      const end = k >= 1;
-      f.ms.forEach((m, i) => {
-        if (f.kind === 'flash') {
-          const mat = m.material as THREE.MeshToonMaterial;
-          if (mat.color && f.from[i]) mat.color.copy(f.from[i]).lerp(FX_YELLOW, end ? 0 : Math.abs(Math.sin(k * Math.PI * 2)));
-        } else {
-          const s = end ? 1 : 1 + Math.sin(k * Math.PI) * 0.22 * (1 - k * 0.5);
-          m.scale.x = s;
-          m.scale.z = s;
-        }
-      });
-      return !end;
-    });
-  });
-  /** 정류장 번호의 기둥 · 윗면 */
-  const stopMeshes = (no: number) => {
-    const out: THREE.Mesh[] = [];
-    sc.traverse((o) => {
-      if ((o.userData.info as FocusInfo | undefined)?.no === no && (o as THREE.Mesh).isMesh) out.push(o as THREE.Mesh);
-    });
-    return out;
-  };
-  const stopEffect = (no: number, kind: StopFx['kind']) => {
-    const ms = stopMeshes(no);
-    // 기둥 색은 다른 기둥과 같은 재질을 나눠 써요 → 번쩍일 땐 이 기둥만 따로
-    const from = ms.map((m) => {
-      if (kind !== 'flash') return new THREE.Color();
-      const mat = (m.material as THREE.MeshToonMaterial).clone();
-      m.material = mat;
-      return mat.color ? mat.color.clone() : new THREE.Color();
-    });
-    stopFx.push({ kind, ms, t0: null, from });
-  };
   const v = new THREE.Vector3();
   const label = (p: THREE.Vector3, spec: LabelSpec, dy = 0) => {
     labels.push({ p: p.clone(), spec, dy });
@@ -491,9 +450,6 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     focus,
     hop,
     dive,
-    /** 다음 퀘스트 점프: 뛰기 전 그 정류장이 노랗게 번쩍 · 착지하면 꿀렁 */
-    flashStop: (no: number) => stopEffect(no, 'flash'),
-    popStop: (no: number) => stopEffect(no, 'pop'),
     el: host,
     draw,
     cam,

@@ -107,7 +107,7 @@ function palloRun(S, H, TOP, opt = {}) { let run = null; if (opt.home) H.follow 
       // slow: 다음 퀘스트 점프 — 웅크림 · 공중 · 착지가 다 보이게 천천히, 조금 더 높이
       // slow 이지만 리듬은 빠르게 (사용자 요청 2026-12-03): 웅크림 0.12 · 공중 0.65~0.85 · 착지 0.22초
       const dur = slow ? Math.min(.85, .62 + d * .03) : d < .1 ? .5 : Math.min(1.25, .6 + d * .06);
-      run = { jump: true, p0, get, t0: null, dur, arc: slow ? Math.min(1.7, 1.0 + d * .1) : d < .1 ? .45 : Math.min(1.5, .7 + d * .1), pre: slow ? .16 : .14, post: slow ? .3 : .18, ...(slow ? { sq: .34, land: .36 } : null) };
+      run = { jump: true, p0, get, t0: null, dur, arc: slow ? Math.min(1.7, 1.0 + d * .1) : d < .1 ? .45 : Math.min(1.5, .7 + d * .1), pre: slow ? .12 : .14, post: slow ? .22 : .18 };
       S.hopMs = Math.round((run.pre + dur + run.post) * 1000); return; }
     const p0 = H.s.position.clone(); if (H.base != null) p0.y = H.base; const p1 = new THREE.Vector3(info.at.x + (info.st === 'cur' ? 1.65 : 1.0), TOP + .02, info.at.z + (info.st === 'cur' ? -.8 : -.55)), d = p0.distanceTo(p1);
     if (RM) { H.s.position.copy(p1); return; }
@@ -118,9 +118,9 @@ function palloRun(S, H, TOP, opt = {}) { let run = null; if (opt.home) H.follow 
     if (c < .5) { const k = c / .5, air = Math.sin(k * Math.PI); H.s.position.y = base + air * .38; const sq = k < .12 || k > .88 ? .9 : 1 + air * .05; H.s.scale.y = H.h * sq; H.s.scale.x = Math.sign(H.s.scale.x || 1) * H.w * (2 - sq); }
     else if (H.s.position.y !== base) { H.s.position.y = base; H.s.scale.y = H.h; H.s.scale.x = Math.sign(H.s.scale.x || 1) * H.w; } });
   S.ticks.push((t) => { if (!run || !H.s || !run.jump) return; if (run.t0 == null) run.t0 = t; const T = (t - run.t0), pre = run.pre, post = run.post, fl = run.dur, p1 = run.get(), sgn = Math.sign(H.s.scale.x || 1);
-    if (T < pre) { const q = T / pre, sq = 1 - Math.sin(q * Math.PI) * (run.sq ?? .22); H.s.position.copy(run.p0); H.s.scale.set(sgn * H.w * (2 - sq), H.h * sq, 1); return; }
+    if (T < pre) { const q = T / pre, sq = 1 - Math.sin(q * Math.PI) * .22; H.s.position.copy(run.p0); H.s.scale.set(sgn * H.w * (2 - sq), H.h * sq, 1); return; }
     if (T < pre + fl) { const k = (T - pre) / fl, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; H.s.position.lerpVectors(run.p0, p1, e); H.s.position.y = run.p0.y + (p1.y - run.p0.y) * e + 4 * k * (1 - k) * run.arc; const st = 1 + Math.sin(k * Math.PI) * .1; H.s.scale.set(sgn * H.w / st, H.h * st, 1); return; }
-    if (T < pre + fl + post) { const q = (T - pre - fl) / post, sq = 1 - Math.sin(q * Math.PI) * (run.land ?? .25); H.s.position.copy(p1); if (run.land) H.s.position.y = p1.y + Math.max(0, Math.sin((q - .45) / .55 * Math.PI)) * .28; H.s.scale.set(sgn * H.w * (2 - sq), H.h * sq, 1); return; }
+    if (T < pre + fl + post) { const q = (T - pre - fl) / post, sq = 1 - Math.sin(q * Math.PI) * .25; H.s.position.copy(p1); H.s.scale.set(sgn * H.w * (2 - sq), H.h * sq, 1); return; }
     H.s.position.copy(p1); H.s.scale.set(sgn * H.w, H.h, 1); H.follow = run.get; run = null; });
   S.ticks.push((t) => { if (!run || !H.s || run.jump) return; if (run.t0 == null) run.t0 = t; const k = Math.min(1, (t - run.t0) / run.dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, ph = (k * run.hops) % 1, air = Math.sin(ph * Math.PI);
     H.s.position.lerpVectors(run.p0, run.p1, e); H.s.position.y = run.p0.y + Math.abs(Math.sin(k * run.hops * Math.PI)) * .6;
