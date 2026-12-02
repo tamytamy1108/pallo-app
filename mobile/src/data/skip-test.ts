@@ -124,13 +124,26 @@ function postPool(D: LessonData, rnd: Rng): Task[][] {
   return [real(chalQ), speakQ];
 }
 
-/** 유형 묶음마다 돌아가며 n개 (한 유형만 몰리지 않게) */
-function take(groups: Task[][], n: number, rnd: Rng): Task[] {
-  const qs = groups.map((g) => shuffle(g, rnd));
+/**
+ * 문제 묶음 하나. whole: 통째로만 내는 묶음 (한 편의 글 · 이어지는 흐름) — 순서 그대로 다 넣거나, 자리가 모자라면 아예 빼요.
+ * whole 이 아닌 묶음은 문제를 하나씩 섞어 뽑아요.
+ */
+export type Group = Task[] | { tasks: Task[]; whole: true };
+const tasksOf = (g: Group): Task[] => (Array.isArray(g) ? g : g.tasks);
+const isWhole = (g: Group) => !Array.isArray(g);
+
+/** 유형 묶음마다 돌아가며 n개 (한 유형만 몰리지 않게) · 통째 묶음은 자리가 남을 때 한꺼번에 */
+function take(groups: Group[], n: number, rnd: Rng): Task[] {
+  const qs = groups.map((g) => ({ whole: isWhole(g), q: isWhole(g) ? [...tasksOf(g)] : shuffle(tasksOf(g), rnd) }));
   const out: Task[] = [];
-  while (out.length < n && qs.some((q) => q.length)) {
-    for (const q of qs) {
-      const t = q.shift();
+  while (out.length < n && qs.some((x) => x.q.length)) {
+    for (const x of qs) {
+      if (x.whole) {
+        if (x.q.length && out.length + x.q.length <= n) out.push(...x.q);
+        x.q = [];
+        continue;
+      }
+      const t = x.q.shift();
       if (t && out.length < n) out.push(t);
     }
   }
@@ -139,24 +152,32 @@ function take(groups: Task[][], n: number, rnd: Rng): Task[] {
 
 /**
  * 구역마다 문제 묶음(유형 · 단계마다 한 묶음) → stage(0 ~ 2)까지 건너뛰는 테스트 10문제.
- * pools[구역] = 묶음 목록. 앞 구역 문제가 모자라면 건너뛰는 다른 구역 문제로 채워요.
+ * pools[구역] = 묶음 목록. 앞 구역 문제가 모자라면 건너뛰는 다른 구역 문제로 채워요 (통째 묶음은 낱개로 채우지 않아요).
  */
-export function assemble(pools: Task[][][], stage: number, rnd: Rng): Task[] {
+export function assemble(pools: Group[][], stage: number, rnd: Rng): Task[] {
   const split = SPLIT[stage] ?? SPLIT[2];
-  // 같은 문제(같은 낱말 · 같은 문장)가 여러 단계에 있으면 한 번만
+  // 같은 문제(같은 낱말 · 같은 문장)가 여러 단계에 있으면 한 번만 — 통째 묶음은 한 문제라도 겹치면 묶음을 빼요
   const seen = new Set<string>();
-  const once = (g: Task[]) =>
-    g.filter((t) => {
-      const k = sameKey(t);
-      if (seen.has(k)) return false;
-      seen.add(k);
+  const once = (g: Group): Group | null => {
+    const ts = tasksOf(g);
+    const keys = ts.map(sameKey);
+    if (isWhole(g)) {
+      if (keys.some((k) => seen.has(k))) return null;
+      keys.forEach((k) => seen.add(k));
+      return g;
+    }
+    const left = ts.filter((_, i) => {
+      if (seen.has(keys[i])) return false;
+      seen.add(keys[i]);
       return true;
     });
-  const use = pools.slice(0, split.length).map((gs) => gs.map(once).filter((g) => g.length));
+    return left.length ? left : null;
+  };
+  const use = pools.slice(0, split.length).map((gs) => gs.map(once).filter((g): g is Group => g != null && tasksOf(g).length > 0));
   const picked = use.map((g, i) => take(g, split[i], rnd));
   const used = new Set(picked.flat());
   const spare = shuffle(
-    use.flat(2).filter((t) => !used.has(t)),
+    use.flat().flatMap((g) => (isWhole(g) ? [] : tasksOf(g))).filter((t) => !used.has(t)),
     rnd,
   );
   const all = [...picked.flat(), ...spare].slice(0, SKIP_TEST_SIZE);

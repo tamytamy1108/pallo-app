@@ -1,10 +1,10 @@
 import { getJaLesson, JA_LEVELS } from '@/data/ja/levels';
 import { getLesson0 } from '@/data/lesson-lv0';
 import { LV1_01 } from '@/data/lesson-lv1';
-import { findUnit34, type Unit34 } from '@/data/lessons34';
+import { findUnit34, STEPS34, type Unit34 } from '@/data/lessons34';
 import { getLesson, type Task } from '@/data/lessons';
-import { SKIP_TEST_PASS, SKIP_TEST_SIZE, skipTest0, skipTestJa, skipTestPassed, skipTestTasks } from '@/data/skip-test';
-import { pools34, skipTest34 } from '@/data/skip-test34';
+import { assemble, SKIP_TEST_PASS, SKIP_TEST_SIZE, skipTest0, skipTestJa, skipTestPassed, skipTestTasks } from '@/data/skip-test';
+import { pools34, skipTest34, TEST_USE } from '@/data/skip-test34';
 
 /** 늘 같은 순서로 섞이게 (작은 선형 합동 생성기) */
 const seeded = (seed: number) => () => {
@@ -134,7 +134,7 @@ describe('모든 레벨 레벨 테스트', () => {
 });
 
 describe('Lv.3 · 4 레벨 테스트는 학습코너를 따라가요', () => {
-  const qs = (u: Unit34, zone: number) => pools34(u, seeded(1))[zone].flat();
+  const qs = (u: Unit34, zone: number) => pools34(u, seeded(1))[zone].flatMap((g) => (Array.isArray(g) ? g : g.tasks));
 
   it('KEYWORDS 코너의 낱말을 바꾸면 테스트 문제도 바뀌어요', () => {
     const U = findUnit34(3, 101);
@@ -154,10 +154,50 @@ describe('Lv.3 · 4 레벨 테스트는 학습코너를 따라가요', () => {
     expect(qs(edited, 2).some((t) => t.type === 'build' && t.en === 'This sentence came from the corner.')).toBe(true);
   });
 
-  it('JOURNAL 빈칸 · 독해 질문 · 지난주 단어도 코너에서 나와요', () => {
+  it('독해 질문 · 지난주 단어 · JOURNAL 빈칸도 코너에서 나와요', () => {
     const U = findUnit34(3, 101);
     if (!U || U.lv !== 3) throw new Error('Lv.3 #101 없음');
     const labels = new Set([0, 1, 2].flatMap((z) => qs(U, z)).flatMap((t) => (t.type === 'pick' && t.label ? [t.label] : [])));
     expect([...labels]).toEqual(expect.arrayContaining(['KEYWORDS 익히기', 'TOPIC · 독해 질문', '지난주 단어 · 뜻', '지난주 단어 · 빈칸', 'JOURNAL · 빈칸에 알맞은 표현']));
+  });
+});
+
+describe('Lv.3 · 4 단계마다 내는 방법 (하나씩 · 통째로 · 안 내기)', () => {
+  it.each([3, 4] as const)('Lv.%i 모든 단계가 표에 있어요 (새 단계는 내는 방법을 정해야 해요)', (lv) => {
+    const ids = (['pre', 'main', 'post'] as const).flatMap((st) => STEPS34[lv][st].map((s) => s.id));
+    expect(ids.filter((id) => !(id in TEST_USE[lv]))).toEqual([]);
+  });
+
+  it('답할 질문만 고르는 단계(오늘의 질문 · FREE TALK 준비 · FOLLOW-UP)는 안 내요', () => {
+    expect(TEST_USE[3].pick6).toBe('none');
+    expect(TEST_USE[4].free).toBe('none');
+    expect(TEST_USE[4].fq).toBe('none');
+    for (const [lv, no] of [[4, 101], [4, 102]] as const) {
+      const U = findUnit34(lv, no);
+      if (!U || U.lv !== 4) throw new Error('Lv.4 없음');
+      const asks = new Set([...U.D.debate.askA, ...U.D.debate.askB]);
+      const free = new Set(U.D.free.map((f) => f.en));
+      for (let seed = 1; seed < 20; seed++)
+        for (const t of [0, 1, 2].flatMap((st) => skipTest34(U, st, seeded(seed)))) {
+          const en = t.type === 'pick' ? t.q?.en : undefined;
+          expect(en && (asks.has(en) || free.has(en))).toBeFalsy();
+        }
+    }
+  });
+
+  it('통째 묶음은 순서 그대로 다 들어가거나 아예 빠져요', () => {
+    const p = (n: number, g: string): Task => ({ type: 'pick', q: { en: `${g}${n}` }, opts: ['a', 'b'], ans: 0 });
+    const loose = Array.from({ length: 12 }, (_, i) => p(i, 'x'));
+    const story = [1, 2, 3].map((i) => p(i, 'story'));
+    for (let seed = 1; seed < 30; seed++) {
+      const ts = assemble([[loose, { tasks: story, whole: true }]], 0, seeded(seed)).map((t) => (t.type === 'pick' ? t.q?.en : ''));
+      const at = ts.indexOf('story1');
+      expect(at).toBeGreaterThanOrEqual(0);
+      expect(ts.slice(at, at + 3)).toEqual(['story1', 'story2', 'story3']);
+    }
+    // 자리(예습만 10)보다 길면 아예 빠지고 낱개로도 채우지 않아요
+    const long = Array.from({ length: 11 }, (_, i) => p(i, 'long'));
+    const ts = assemble([[loose, { tasks: long, whole: true }]], 0, seeded(3));
+    expect(ts.some((t) => t.type === 'pick' && t.q?.en?.startsWith('long'))).toBe(false);
   });
 });
