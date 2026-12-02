@@ -178,7 +178,22 @@ pre { background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 12px 
 .sheet { width: 1123px; height: 794px; background: var(--s-bg, #FBF6EA); color: #1E1A2B; padding: 24px 36px 20px; display: flex; flex-direction: column; gap: 12px; margin: 0 auto; font-family: var(--f-body); position: relative; overflow: hidden; }
 /* 머리: 왼쪽 제목 · 오른쪽 팔로들 (캐릭터는 달력 테두리에 닿지 않게 머리 칸 안에만) */
 .sheet .sh-top { position: relative; height: 112px; flex: none; display: flex; align-items: flex-end; justify-content: space-between; }
-.sheet .sh-k { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 900; padding: 4px 12px; border: 2px solid #1E1A2B; border-radius: 999px; background: #fff; }
+.sheet .sh-k { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 900; padding: 4px 12px 4px 4px; border: 2px solid #1E1A2B; border-radius: 999px; background: #fff; }
+/* 언어 구분: 맨 위 언어 색 띠 · 꼬리표 앞 언어 배지 · 아래 오른쪽 언어 이름 */
+.sheet::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 10px; background: var(--lang, #4463A8); }
+.sheet .sh-lang { display: inline-flex; align-items: center; gap: 7px; background: var(--lang, #4463A8); color: #fff; border-radius: 999px; padding: 3px 14px 3px 4px; font-size: 17px; font-weight: 900; letter-spacing: .5px; }
+.sheet .sh-lang b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #fff; color: var(--lang, #4463A8); font-size: 12px; font-weight: 900; border: 1.5px solid #1E1A2B; }
+.sheet .sh-langname { font-family: var(--f-display); font-weight: 800; letter-spacing: 1px; color: var(--lang, #4463A8); font-size: 16px; }
+/* 인스타용 1080 × 1350 (세로 4:5) */
+.sheet.insta { width: 1080px; height: 1350px; padding: 36px 34px 28px; gap: 16px; }
+.sheet.insta .sh-top { height: 150px; }
+.sheet.insta .sh-chars { height: 150px; }
+.sheet.insta .sh-t { font-size: 48px; }
+.sheet.insta .sh-dow div { font-size: 18px; padding: 9px 0; }
+.sheet.insta .sh-n { font-size: min(19px, 12cqh); }
+.sheet.insta .sh-lv { font-size: min(18px, 11cqh); }
+.sheet.insta .sh-lv i { font-size: min(15px, 10cqh); }
+.sheet.insta .sh-foot { font-size: 14px; }
 .sheet .sh-k .dot { width: 10px; height: 10px; border-radius: 50%; background: #FFE200; border: 1.5px solid #1E1A2B; }
 .sheet .sh-t { margin-top: 8px; font-size: 42px; font-weight: 900; letter-spacing: -1px; line-height: 1.05; }
 .sheet .sh-t mark { background: linear-gradient(transparent 58%, var(--s-mark, #FFE200) 58%, var(--s-mark, #FFE200) 92%, transparent 92%); color: inherit; padding: 0 2px; }
@@ -193,7 +208,7 @@ pre { background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 12px 
 .sheet .sh-chars .pur { right: 4px; bottom: 4px; width: 108px; }
 .sheet .sh-bubble { position: absolute; right: 262px; top: 18px; background: #fff; border: 2px solid #1E1A2B; border-radius: 16px; padding: 8px 14px; font-size: 15px; font-weight: 900; white-space: nowrap; box-shadow: 3px 3px 0 #1E1A2B; }
 .sheet .sh-bubble::after { content: ""; position: absolute; right: -9px; top: 50%; width: 12px; height: 12px; background: #fff; border-right: 2px solid #1E1A2B; border-top: 2px solid #1E1A2B; transform: translateY(-50%) rotate(45deg); }
-.sheet .sh-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 1fr; border: 2px solid #1E1A2B; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 4px 4px 0 #1E1A2B; margin-right: 4px; }
+.sheet .sh-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 1fr; border: 2px solid #1E1A2B; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 6px 6px 0 var(--lang, #1E1A2B); margin-right: 6px; }
 .sheet .sh-dow { display: contents; }
 .sheet .sh-dow div { background: var(--s-band, #1E1A2B); color: #fff; text-align: center; font-weight: 900; font-size: 15px; padding: 7px 0; }
 .sheet .sh-dow div.we { color: var(--s-we, #FFB3C4); }
@@ -251,7 +266,7 @@ pre { background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 12px 
   .modal .box { border: 0; padding: 0; background: #fff; max-width: none; }
   .modal .bar, .modal .opts { display: none !important; }
   .sheet-holder { border: 0; padding: 0; background: none; overflow: visible; }
-  .sheet { width: 297mm; height: 209mm; transform: none !important; }
+  .sheet, .sheet.insta { width: 297mm; height: 209mm; transform: none !important; }
   .sheet-holder { height: auto !important; }
 }
 @media (prefers-reduced-motion: no-preference) { .day, .btn, .lessons button { transition: background-color .12s, transform .08s; } }
@@ -394,6 +409,8 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
     <ul>
       <li>A4 가로 한 장에 그 언어의 Lv.0 ~ 2 진도를 같이 넣어요. 칸마다 'Lv.1 5과'처럼 레벨을 앞에 써요. 'Lv.N' 칸은 레벨 색, 'Lv.N' 칸은 레벨마다 다른 색 (파랑 · 청록 · 보라), 과 칸은 월 · 화 · 토 노랑 계열 · 수 · 목 · 일 분홍 계열이고 레벨이 올라갈수록 진해요.</li>
       <li>PNG 내려받기 · 인쇄(또는 PDF로 저장) 두 가지. 흑백으로 뽑아도 레벨 글자가 보여요.</li>
+      <li>크기는 두 가지: <b>프린트용</b> A4 가로(PNG · 인쇄), <b>인스타용</b> 1080 × 1350 세로(PNG만).</li>
+      <li>언어 구분: 맨 위 언어 색 띠, 달력 카드 그림자 언어 색, 꼬리표 앞 'EN 영어' / 'あ 일본어' 배지, 아래 오른쪽 ENGLISH / 日本語.</li>
       <li>계절마다 꾸밈이 바뀌어요 (앱 홈 스터디 맵과 같은 구분 · 진도표의 달 기준): 12월 크리스마스 · 1월 새해 · 2월 겨울 · 3~5월 봄 · 6~8월 여름 · 9~11월 가을. 바탕색 · 요일 띠 · 제목 밑줄 · 말풍선 · 작은 장식이 바뀌어요.</li>
     </ul>
 
@@ -411,7 +428,13 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
         <button class="btn ghost" id="closeModal">닫기</button>
       </div>
     </div>
-    <p class="note opts" style="margin:0">A4 가로 · 보고 있는 달 · 이 언어의 Lv.0 ~ 2를 한 장에 넣어요 (Lv.3 · 4 프리토킹은 진도가 없어요)</p>
+    <div class="row opts" style="align-items:center">
+      <div class="seg" style="min-width:300px;grid-template-columns:1fr 1fr" role="group" aria-label="크기">
+        <button id="fmtPrint" aria-pressed="true">프린트용 · A4 가로</button>
+        <button id="fmtInsta" aria-pressed="false">인스타용 · 1080×1350</button>
+      </div>
+      <p class="note" style="margin:0">보고 있는 달 · 이 언어의 Lv.0 ~ 2를 한 장에 넣어요 (Lv.3 · 4 프리토킹은 진도가 없어요)</p>
+    </div>
     <div class="sheet-holder"><div class="sheet" id="sheet"></div></div>
   </div>
 </div>
@@ -458,7 +481,9 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
       '강남점|en|0': [{ date: '2026-11-23', lesson: 1 }],
       '강남점|en|1': [{ date: '2026-11-16', lesson: 1 }],
       '강남점|en|2': [{ date: '2026-11-16', lesson: 1 }],
+      '강남점|ja|0': [{ date: '2026-11-23', lesson: 1 }],
       '강남점|ja|1': [{ date: '2026-11-16', lesson: 3 }],
+      '강남점|ja|2': [{ date: '2026-11-16', lesson: 1 }],
       '홍대점|en|1': [{ date: '2026-11-30', lesson: 9 }],
     },
     marks: {
@@ -477,7 +502,7 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
   let db = load();
 
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const st = { branch: '강남점', lang: 'en', lv: 1, y: today.getFullYear(), m: today.getMonth(), sel: keyOf(today), open: false, confirmOff: null };
+  const st = { branch: '강남점', lang: 'en', lv: 1, y: today.getFullYear(), m: today.getMonth(), sel: keyOf(today), open: false, confirmOff: null, fmt: 'print' };
 
   // ---------- 날짜 ----------
   function keyOf(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
@@ -867,12 +892,14 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
     while ((cells.length) % 7) cells.push('<div class="sh-c blank"></div>');
     const se = SEASON_LOOK[seasonOfMonth(st.m + 1)];
     const sheetEl = $('sheet');
+    sheetEl.classList.toggle('insta', st.fmt === 'insta');
+    sheetEl.style.setProperty('--lang', lang.c);
     for (const [k, v] of Object.entries({ '--s-bg': se.bg, '--s-mark': se.mark, '--s-band': se.band, '--s-we': se.we, '--s-word': se.size || '36px', '--s-dot': `color-mix(in srgb, ${se.mark} 55%, transparent)` })) sheetEl.style.setProperty(k, v);
     sheetEl.dataset.season = seasonOfMonth(st.m + 1);
     $('sheet').innerHTML = `
       <div class="sh-top">
-        <div class="sh-deco" aria-hidden="true"><span class="sh-season"><small>${st.m + 1}월의 ${se.ko}</small>${se.word}</span>${se.deco.map(([fn, x, y, size, rot]) => DECO[fn](x, y, size, rot)).join('')}</div>
-        <div><div class="sh-k"><span class="dot"></span>${esc(st.branch)} · ${lang.name} Lv.${levels[0].lv} ~ ${levels[levels.length - 1].lv}</div>
+        <div class="sh-deco" aria-hidden="true"><span class="sh-season"><small>${st.m + 1}월의 ${se.ko}</small>${se.word}</span>${se.deco.filter(([, x, y]) => st.fmt !== 'insta' || (x < 540 && !(x < 340 && y > 60))).map(([fn, x, y, size, rot]) => DECO[fn](x, st.fmt === 'insta' ? Math.round(y * 1.34) : y, size, rot)).join('')}</div>
+        <div><div class="sh-k"><span class="sh-lang"><b>${lang.ic}</b>${lang.name}</span>${esc(st.branch)} · Lv.${levels[0].lv} ~ ${levels[levels.length - 1].lv}</div>
           <div class="sh-t"><small>${st.y}년</small><mark>${st.m + 1}월</mark> 진도표</div></div>
         <div class="sh-chars" aria-hidden="true">
           <span class="sh-bubble">${se.say}</span>
@@ -883,7 +910,7 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
       </div>
       <div class="sh-grid"><div class="sh-dow">${DOW.map((x, i) => `<div class="${i >= 5 ? 'we' : ''}">${x}</div>`).join('')}</div>${cells.join('')}</div>
       <div class="sh-foot"><div class="lg">${levels.map((l) => `<span><i style="background:${l.c}"></i>Lv.${l.lv} <i style="background:${slotColor(0, l.lv)};margin-left:4px"></i><i style="background:${slotColor(1, l.lv)}"></i></span>`).join('')}<span>(앞 월 · 화 · 토 · 뒤 수 · 목 · 일)</span><span><i style="background:repeating-linear-gradient(-45deg,#E6DFCC 0 3px,#fff 3px 6px)"></i>휴무</span><span><i style="background:#fff;border-color:#493087;border-radius:50%"></i>레벨 테스트</span></div>
-        <div>Lv.3 · 4 프리토킹은 전산 자료로 진행해요</div></div>`;
+        <div>Lv.3 · 4 프리토킹은 전산 자료로 진행해요 · <span class="sh-langname">${lang.id === 'ja' ? '日本語' : 'ENGLISH'}</span></div></div>`;
     // 줄 수에 맞춰 칸 높이 (요일 줄 + 주 수)
     $('sheet').querySelector('.sh-grid').style.gridTemplateRows = `auto repeat(${cells.length / 7}, 1fr)`;
     fitSheet();
@@ -905,8 +932,17 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
   $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('modal').hidden = true; });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('modal').hidden = true; });
   $('printBtn').onclick = () => window.print();
+  function setFmt(f) {
+    st.fmt = f;
+    $('fmtPrint').setAttribute('aria-pressed', String(f === 'print'));
+    $('fmtInsta').setAttribute('aria-pressed', String(f === 'insta'));
+    $('printBtn').hidden = f === 'insta'; // 인스타용은 PNG 만
+    renderSheet();
+  }
+  $('fmtPrint').onclick = () => setFmt('print');
+  $('fmtInsta').onclick = () => setFmt('insta');
 
-  const fileName = () => `${st.branch}_${st.lang}_Lv0-2_${st.y}-${String(st.m + 1).padStart(2, '0')}_진도.png`;
+  const fileName = () => `${st.branch}_${st.lang}_Lv0-2_${st.y}-${String(st.m + 1).padStart(2, '0')}_진도_${st.fmt === 'insta' ? '인스타' : '프린트'}.png`;
   function withH2C(cb) {
     if (window.html2canvas) return cb();
     const s = document.createElement('script');
@@ -918,7 +954,8 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
     try {
       const sheet = $('sheet'), keep = sheet.style.transform;
       sheet.style.transform = '';
-      const canvas = await window.html2canvas(sheet, { scale: 2, backgroundColor: '#ffffff' });
+      // 인스타용은 정확히 1080 × 1350, 프린트용은 2배로 선명하게
+      const canvas = await window.html2canvas(sheet, { scale: st.fmt === 'insta' ? 1 : 2, backgroundColor: '#ffffff' });
       sheet.style.transform = keep;
       canvas.toBlob((blob) => {
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName();
@@ -934,9 +971,11 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
   // #print · #print-all 로 열면 바로 내려받기 화면
   if (location.hash === '#today') $('todayBtn').click(); // 오늘 칸을 연 채로 열기
   // #print-2027-04 처럼 달을 붙이면 그 달 진도표 (계절 디자인 확인용)
-  const pm = location.hash.match(/^#print-(\d{4})-(\d{2})$/);
+  if (location.hash.startsWith('#insta')) st.fmt = 'insta';
+  if (location.hash.includes('-ja')) { st.lang = 'ja'; renderAll(); }
+  const pm = location.hash.match(/^#(?:print|insta)-(\d{4})-(\d{2})/);
   if (pm) { st.y = +pm[1]; st.m = +pm[2] - 1; renderCal(); }
-  if (location.hash.startsWith('#print')) { $('downloadBtn').click(); }
+  if (location.hash.startsWith('#print') || location.hash.startsWith('#insta')) { $('downloadBtn').click(); if (st.fmt === 'insta') setFmt('insta'); }
 })();
 </script>
 </body>
