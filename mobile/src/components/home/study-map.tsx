@@ -662,7 +662,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
 
 /* ───────── 길: 끝낸 구간은 잉크 실선 · 남은 구간은 점선 ───────── */
 
-function MapPath({ map, done, all, width }: { map: ReturnType<typeof layout>; done: boolean[]; all: boolean; width: number }) {
+export function MapPath({ map, done, all, width }: { map: { nodes: Point[]; chest: Point; height: number }; done: boolean[]; all: boolean; width: number }) {
   const pts: Point[] = [...map.nodes, map.chest];
   const doneIdx = done.reduce((m, d, i) => (d ? i : m), -1);
   const split = all ? pts.length : Math.max(1, doneIdx + 2);
@@ -750,7 +750,7 @@ const lockedShake = css.keyframes({
  * 맵 끝의 보상 상자 (보석함 · treasure-chest). 잠김: 회색 · 열 수 있음: 보라 + 들썩 + 빛 · 이미 연 상자: 열린 모습 그대로.
  * 누르면 챕터 완료 보상 화면 (ChestCelebrate).
  */
-function ChestNode({ label, x, y, ready, opened, labelDark, shake, rider, onPress }: { label: string; x: number; y: number; ready: boolean; opened: boolean; labelDark: TextStyle | null | undefined; shake: number; rider: -1 | 0 | 1; onPress: () => void }) {
+export function ChestNode({ label, x, y, ready, opened, labelDark, shake, rider, onPress }: { label: string; x: number; y: number; ready: boolean; opened: boolean; labelDark: TextStyle | null | undefined; shake: number; rider: -1 | 0 | 1; onPress: () => void }) {
   const still = useStill();
   const live = ready && !opened;
   const W = ready ? 80 : 72;
@@ -793,7 +793,7 @@ function MapState({ pending, error, onRetry }: { pending: boolean; error: boolea
 }
 
 /** 카드 바탕의 옅은 점 무늬 (웹에서는 크기를 직접 줘야 카드 전체에 깔려요) */
-function DotPattern() {
+export function DotPattern() {
   const [size, setSize] = useState({ w: 0, h: 0 });
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
@@ -811,7 +811,8 @@ function DotPattern() {
   );
 }
 
-const styles = StyleSheet.create({
+/** 홈 상황 맵 카드(sit-home-map)도 같은 모양을 써요 */
+export const mapStyles = StyleSheet.create({
   // 새해: 맨 아래 2027 숫자 · 띠 동물 언덕 위로 보상 상자 · 이름이 올라오게
   cardNewYear: { backgroundColor: NEWYEAR.bg, paddingBottom: 72 },
   card: {
@@ -897,6 +898,8 @@ const styles = StyleSheet.create({
   chapLocked: { opacity: 0.55, borderStyle: 'dashed' },
   chapPressed: { transform: [{ scale: 0.94 }] },
   chapText: { fontFamily: Font.display, fontSize: 13, lineHeight: 16 },
+  /** 상황 맵 칩 (한글 맵 이름) */
+  chapTextKo: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 18 },
   // .chap.part::after: 진행 중인 과는 노란 점
   chapDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Colors.yellow, borderWidth: 1.5, borderColor: Colors.ink },
   prog: { marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -1016,3 +1019,5 @@ const styles = StyleSheet.create({
   nextLocked: { backgroundColor: '#EEE8DA' },
   nextText: { flex: 1, fontFamily: Font.body900, fontSize: 15, lineHeight: 20 },
 });
+
+const styles = mapStyles;

@@ -147,20 +147,19 @@ describe('라이브러리 지도 바꾸기', () => {
     expect(of('travel')[0].replays).toEqual([-1]);
   });
 
-  it('아직 안 만든 지도: 1.5초 안에 그려지면 돌며 들어오고, 넘으면 사진판부터 떠서 같은 구도로 이어져요', async () => {
+  it('아직 안 만든 지도: 0.12초 안에 그려지면 돌며 들어오고, 넘으면 사진판부터 떠서 같은 구도로 이어져요', async () => {
     const r = await render(<LibraryWorld world={travel} onOpen={() => {}} />);
     await draw('travel');
     await r.rerender(<LibraryWorld world={biz} onOpen={() => {}} />);
     expect(of('biz')).toHaveLength(0); // 탭 · 칩이 먼저 바뀌어 보이게, 새 지도는 두 프레임 뒤에 만들어요
     await tick(50);
     expect(of('biz')[0].replays).toEqual([]);
-    await tick(150);
     await draw('biz');
-    expect(of('biz')[0].replays).toEqual([1]); // 1.5초 안에 그려졌어요 → 맵 누를 때처럼 돌며 들어와요
+    expect(of('biz')[0].replays).toEqual([1]); // 0.12초 안에 그려졌어요 → 맵 누를 때처럼 돌며 들어와요
 
     await r.rerender(<LibraryWorld world={cafe} onOpen={() => {}} />);
     await tick(50);
-    await tick(1500);
+    await tick(200);
     await draw('cafe');
     expect(of('cafe')[0].replays).toEqual([]); // 사진판이 먼저 떴어요 → 같은 구도로 이어져요
   });
