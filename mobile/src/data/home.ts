@@ -8,6 +8,7 @@
  */
 import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
+import { PRO_SENT_NOTES, sentNoteReactions, teamNameByNo } from '@/data/account';
 
 /* ───────── 출석 (오늘 수업 · 회차 상태는 서버 GET /me/courses/today) ───────── */
 
@@ -150,6 +151,8 @@ export type Noti = {
    * 지점 연동 결과(badge)는 표시가 없어도 비회원 · 회원 모두 받아요 (noti-state forViewer).
    */
   guest?: boolean | 'only';
+  /** 프로만 받는 알림 (내가 보낸 노트에 온 고마워요 · 감사 인사) — 멤버 · 비회원 알림함에는 안 보여요 */
+  pro?: boolean;
 };
 
 export const NOTI_TABS: { key: 'all' | NotiKind; label: string }[] = [
@@ -160,6 +163,41 @@ export const NOTI_TABS: { key: 'all' | NotiKind; label: string }[] = [
   { key: 'event', label: '이벤트' },
 ];
 
+/** 몸 색 (보낸 사람 얼굴) — 팀 멤버 색과 같은 줄에 몸만 돌려 가며 */
+const BODIES: MemberBody[] = ['pink', 'sky', 'purple'];
+
+/**
+ * 프로만: 내가 보낸 노트에 멤버가 보낸 마음 (서버엔 아직 없음 · 받을 종류 제안 PROS_NOTE_THANKS · PROS_NOTE_MESSAGE).
+ * 고마워요는 노트마다 한 줄로 모아요(누를 때마다 한 줄씩 쌓이지 않게) · 감사 인사는 한 사람에 한 줄 + 인사 글.
+ * 누르면 그 보낸 노트로. 이름 · 인사는 보낸 노트 화면(sentNoteReactions)과 같아요.
+ */
+function proNoteNotis(): Noti[] {
+  const s = PRO_SENT_NOTES[0];
+  if (!s) return [];
+  const R = sentNoteReactions(s.id);
+  // 요일은 노트 화면처럼 올해 날짜로 다시 (예시의 wd 는 다른 해 기준일 수 있어요)
+  const wd = '일월화수목금토'[new Date(new Date().getFullYear(), s.m - 1, s.d).getDay()];
+  // 수업 이름은 마이 카드 · 노트 목록과 같게 (예: 영어 월수 7시 30분)
+  const day = `${s.m}/${s.d}(${wd}) ${teamNameByNo(s.team) || s.team}`;
+  const href = `/me/notes/${s.id}`;
+  const face = (i: number): Noti['who'] => ({ name: R.hearts[i][0], bg: R.hearts[i][1], body: BODIES[i % BODIES.length] });
+  const out: Noti[] = R.msgs.map((m, i) => ({
+    id: `pnm-${s.id}-${i}`,
+    kind: 'learn',
+    who: { name: m.who, bg: m.color, body: BODIES[i % BODIES.length] },
+    text: `${m.who}님이 ${day} 노트에 감사 인사를 남겼어요 “${m.text}”`,
+    time: `${10 + i * 2}분 전`,
+    href,
+    read: false,
+    pro: true,
+  }));
+  if (R.hearts.length) {
+    const more = R.hearts.length > 1 ? ` 외 ${R.hearts.length - 1}명` : '';
+    out.push({ id: `pnt-${s.id}`, kind: 'learn', who: face(0), text: `${R.hearts[0][0]}님${more}이 ${day} 노트에 고마워요를 보냈어요`, time: '15분 전', href, read: false, pro: true });
+  }
+  return out;
+}
+
 const ALL_NOTIS: Noti[] = [
   // 비회원만 (연동 전): 연동 요청 · 체험 상담 · 환영 — 회원이 되면 알림함에서 빠져요
   { id: 'g-link', kind: 'notice', icon: 'flag', text: '지점에 연동을 요청했어요 · 지점이 확인하면 바로 알려 드려요', time: '10분 전', href: '/my', read: false, guest: 'only' },
@@ -167,6 +205,8 @@ const ALL_NOTIS: Noti[] = [
   { id: 'g-hello', kind: 'learn', icon: 'book', text: 'PALLO에 오신 걸 환영해요 · 1과는 무료로 끝까지 해 볼 수 있어요', time: '어제', href: '/unit/1?lv=1', read: true, guest: 'only' },
   // 받는 쪽 예시 (추가 제안 · api-additions): 팔로우한 멤버의 '같이 갈래요?' → 알림만 와요 (줄 버튼 없음 · 2026-12-02)
   { id: 'inv1', kind: 'learn', who: { name: '민준', bg: '#E3EAF8', body: 'sky' }, text: '민준님이 오늘 21:00 영어 세션에 가요. 같이 갈래요?', time: '5분 전', href: '', read: false },
+  // 프로만: 내 노트에 온 감사 인사 · 고마워요
+  ...proNoteNotis(),
   // 팔로우한 멤버의 퀘스트 성공 → 같은 단계로 (첫 챕터 · 회원 잠금은 레슨 화면이 지켜요)
   { id: 'qs1', kind: 'learn', who: { name: '소라', bg: '#CDEBD0', body: 'pink' }, text: '소라님이 「1과 Cafe Complaint · 본학습」 퀘스트를 성공했어요!', time: '20분 전', href: '/lesson/sit?lv=1&unit=1', read: false, action: '나도 이어서 하기', toMyLast: true },
   // 시즌 보상 미리 알림 (서버 자동 · api-additions '시즌 보상 자동 지급'): 시즌 시작 · 거의 다 채웠을 때 · 받았을 때

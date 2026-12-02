@@ -9,11 +9,16 @@ import { apiConfig } from '@/api/config';
 import { unreadNotificationsQuery } from '@/api/queries';
 import { NOTIS, type Noti } from '@/data/home';
 import { createStore } from '@/lib/store';
-import { isMember } from '@/state/access';
-import { useMe } from '@/state/me';
+import { isMember, isPro } from '@/state/access';
+import { getMe, useMe } from '@/state/me';
 
-/** 이 사람이 받는 알림인지: 회원 = 비회원 전용('only')만 빼고 전부 · 비회원 = guest 표시 알림 + 지점 연동 결과(badge) */
-const forViewer = (member: boolean) => (n: Noti) => (member ? n.guest !== 'only' : !!n.guest || !!n.badge);
+/**
+ * 이 사람이 받는 알림인지: 회원 = 비회원 전용('only')만 빼고 전부 · 비회원 = guest 표시 알림 + 지점 연동 결과(badge).
+ * 프로 전용(pro: 내 노트에 온 고마워요 · 감사 인사)은 프로만.
+ */
+const forViewer = (member: boolean, pro: boolean) => (n: Noti) => (n.pro && !pro ? false : member ? n.guest !== 'only' : !!n.guest || !!n.badge);
+/** 지금 사람 기준으로 거르기 (가짜 서버 알림함 · api/notifications.ts) */
+export const forCurrentViewer = (n: Noti) => forViewer(isMember(getMe()), isPro(getMe()))(n);
 
 const store = createStore<Record<string, boolean>>(Object.fromEntries(NOTIS.map((n) => [n.id, n.read])), { persist: { key: 'noti-read' } });
 
@@ -38,7 +43,8 @@ export const useArrivedNotis = arrived.useStore;
 export function useNotiList() {
   const fresh = arrived.useStore();
   const member = useMe(isMember);
-  return useMemo(() => [...fresh, ...NOTIS].filter(forViewer(member)), [fresh, member]);
+  const pro = useMe(isPro);
+  return useMemo(() => [...fresh, ...NOTIS].filter(forViewer(member, pro)), [fresh, member, pro]);
 }
 /** 기기에 남은 읽음 상태로 센 안 읽은 수 (가짜 서버 응답 · api/home.ts) */
 export const countDeviceUnread = () => unreadOf([...arrived.get(), ...NOTIS], store.get());
@@ -51,8 +57,9 @@ export const countDeviceUnread = () => unreadOf([...arrived.get(), ...NOTIS], st
 export function useUnreadCount() {
   const fresh = arrived.useStore();
   const member = useMe(isMember);
-  const freshUnread = store.useStore((s) => unreadOf(fresh.filter(forViewer(member)), s));
-  const sampleUnread = store.useStore((s) => unreadOf(NOTIS.filter(forViewer(member)), s));
+  const pro = useMe(isPro);
+  const freshUnread = store.useStore((s) => unreadOf(fresh.filter(forViewer(member, pro)), s));
+  const sampleUnread = store.useStore((s) => unreadOf(NOTIS.filter(forViewer(member, pro)), s));
   const server = useQuery({ ...unreadNotificationsQuery(), enabled: !apiConfig.useMock });
   if (apiConfig.useMock) return sampleUnread + freshUnread;
   return (server.data?.count ?? 0) + freshUnread;
