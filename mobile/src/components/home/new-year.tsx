@@ -281,23 +281,60 @@ function PartyHill({ still }: { still: boolean }) {
 /* ───────── 떨어지는 단어 오너먼트 (HAPPY · NEW · YEAR) ───────── */
 
 const WORDS = ['HAPPY', 'NEW', 'YEAR'] as const;
-type WordFall = { word: (typeof WORDS)[number]; c: string; left: number; dur: number; phase: number; swing: number };
+type WordFall = { word: (typeof WORDS)[number]; left: number; dur: number; phase: number; swing: number };
 
 // 오너먼트처럼 고리에 매달린 채 좌우로 살랑이며 내려와요
 const wordSwingKf = css.keyframes({ from: { transform: [{ rotate: '-9deg' }] }, to: { transform: [{ rotate: '9deg' }] } });
 
-/** 금색 고리 + 진한 테두리 알약 안에 단어 */
-function WordOrnament({ word, c, tilt = 0 }: { word: string; c: string; tilt?: number }) {
+// 글자 방울 색 — 핑크 바탕 위에서 또렷한 사탕 색 (글자는 진한 색)
+const CANDY = ['#FFD84D', '#7FE0B5', '#8CCBFF', '#C3A6FF', '#FFFDF7', '#FFB27A'];
+const BALL = 24;
+const BALL_GAP = 2;
+/** 리본 · 줄 자리 높이 */
+const STRING_TOP = 22;
+
+/** 줄이 처진 곳의 높이 (x: 0 ~ w) */
+const sagY = (x: number, w: number) => {
+  const t = w > 0 ? x / w : 0.5;
+  return 11 + 8 * 4 * t * (1 - t);
+};
+
+/**
+ * 단어 오너먼트 — 리본에 매단 줄에 글자마다 동글동글 사탕 방울이 하나씩 달려요.
+ * 방울은 번갈아 살짝 기울고 높낮이가 달라 아기자기하게 (k: 단어 순서 — 색을 엇갈리게)
+ */
+function WordOrnament({ word, k, tilt = 0 }: { word: string; k: number; tilt?: number }) {
+  const letters = word.split('');
+  const w = letters.length * BALL + (letters.length - 1) * BALL_GAP;
+  const cx = (i: number) => i * (BALL + BALL_GAP) + BALL / 2;
+  const drop = (i: number) => (i % 2 ? 4 : 0);
   return (
-    <View style={[styles.wordWrap, { transform: [{ rotate: `${tilt}deg` }] }]}>
-      <Svg width={14} height={10} viewBox="0 0 14 10">
-        <Circle cx={7} cy={3.6} r={2.6} fill="none" stroke={NEWYEAR.ink} strokeWidth={1.4} />
-        <Rect x={3} y={5.4} width={8} height={4.2} rx={1.2} fill={NEWYEAR.gold} {...INK} />
+    <View style={{ width: w, height: STRING_TOP + BALL + 6, transform: [{ rotate: `${tilt}deg` }] }}>
+      <Svg width={w} height={STRING_TOP + 6} style={StyleSheet.absoluteFill}>
+        {/* 처진 줄 + 방울마다 짧은 실 */}
+        <Path d={`M${cx(0)} ${sagY(cx(0), w)} Q${w / 2} ${11 + 16} ${cx(letters.length - 1)} ${sagY(cx(letters.length - 1), w)}`} fill="none" stroke={NEWYEAR.ink} strokeWidth={1.2} />
+        {letters.map((_, i) => (
+          <Path key={i} d={`M${cx(i)} ${sagY(cx(i), w)} V${STRING_TOP + 2 + drop(i)}`} stroke={NEWYEAR.ink} strokeWidth={1.2} />
+        ))}
+        {/* 가운데 리본 */}
+        <G transform={`translate(${w / 2} 7)`}>
+          <Path d="M0 0 C-4 -6 -11 -5 -10 0 C-11 5 -4 6 0 0 Z" fill={NEWYEAR.red} {...INK} />
+          <Path d="M0 0 C4 -6 11 -5 10 0 C11 5 4 6 0 0 Z" fill={NEWYEAR.red} {...INK} />
+          <Path d="M-1.5 1.5 L-5 9 M1.5 1.5 L5 9" stroke={NEWYEAR.red} strokeWidth={2.4} strokeLinecap="round" />
+          <Circle cx={0} cy={0} r={2.6} fill={NEWYEAR.gold} {...INK} />
+        </G>
       </Svg>
-      <View style={[styles.wordPill, { backgroundColor: c }]}>
-        <View style={styles.wordShine} />
-        <PText style={[styles.wordText, { color: c === NEWYEAR.orange ? NEWYEAR.ink : NEWYEAR.paper }]}>{word}</PText>
-      </View>
+      {letters.map((ch, i) => (
+        <View
+          key={i}
+          style={[
+            styles.ball,
+            { left: cx(i) - BALL / 2, top: STRING_TOP + drop(i), backgroundColor: CANDY[(i + k * 2) % CANDY.length], transform: [{ rotate: `${i % 2 ? 7 : -6}deg` }] },
+          ]}>
+          <View style={styles.ballShine} />
+          <PText style={styles.ballText}>{ch}</PText>
+        </View>
+      ))}
     </View>
   );
 }
@@ -307,7 +344,7 @@ function FallingWord({ w, height }: { w: WordFall; height: number }) {
   return (
     <Animated.View style={[styles.piece, { left: `${w.left}%` }, loop(fall, w.dur, -w.dur * w.phase)]}>
       <Animated.View style={[{ transformOrigin: '50% 0%' }, loop(wordSwingKf, w.swing, 0, true, 'ease-in-out')]}>
-        <WordOrnament word={w.word} c={w.c} />
+        <WordOrnament word={w.word} k={WORDS.indexOf(w.word)} />
       </Animated.View>
     </Animated.View>
   );
@@ -344,8 +381,7 @@ export function NewYearBackLayer() {
   const [words] = useState<WordFall[]>(() =>
     Array.from({ length: 6 }, (_, k) => ({
       word: WORDS[k % WORDS.length],
-      c: PARTY[(k * 2) % PARTY.length],
-      left: k % 2 ? rnd(52, 66) : rnd(4, 20),
+      left: k % 2 ? rnd(44, 56) : rnd(4, 16),
       dur: rnd(15000, 19000),
       phase: k / 6,
       swing: rnd(1600, 2400),
@@ -370,7 +406,7 @@ export function NewYearBackLayer() {
       {still &&
         STILL_WORDS.map((w, k) => (
           <View key={k} style={[styles.piece, { left: `${w.left}%`, top: `${w.top}%` }]}>
-            <WordOrnament word={w.word} c={PARTY[(k * 2) % PARTY.length]} tilt={w.tilt} />
+            <WordOrnament word={w.word} k={k} tilt={w.tilt} />
           </View>
         ))}
     </View>
@@ -382,10 +418,9 @@ const SHEEP_W = 96;
 
 const styles = StyleSheet.create({
   piece: { position: 'absolute', top: 0 },
-  wordWrap: { alignItems: 'center' },
-  wordPill: { marginTop: -1, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, borderWidth: 2, borderColor: NEWYEAR.ink, overflow: 'hidden' },
-  wordShine: { position: 'absolute', left: 6, right: 6, top: 3, height: 3, borderRadius: 2, backgroundColor: NEWYEAR.paper, opacity: 0.45 },
-  wordText: { fontFamily: Font.display, fontSize: 16, lineHeight: 20, letterSpacing: 0.6 },
+  ball: { position: 'absolute', width: BALL, height: BALL, borderRadius: BALL / 2, borderWidth: 1.6, borderColor: NEWYEAR.ink, alignItems: 'center', justifyContent: 'center' },
+  ballShine: { position: 'absolute', left: 4, top: 3.5, width: 6, height: 4, borderRadius: 3, backgroundColor: '#FFFFFF', opacity: 0.85, transform: [{ rotate: '-30deg' }] },
+  ballText: { fontFamily: Font.display, fontSize: 12, lineHeight: 15, color: NEWYEAR.ink, marginTop: 1 },
   hill: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 },
   hat: { position: 'absolute', left: 10, bottom: 32 },
   gift: { position: 'absolute', right: 10, bottom: 33 },
