@@ -49,7 +49,7 @@ function Lesson34Body({ lv, unit, stepId, u, resume }: { lv: 3 | 4; unit: number
   const found = findStep34(lv, stepId);
   const { noSpeak } = useLearnPrefs();
   // 문제 목록은 처음 열 때 한 번만 만들어요 (말하기가 어려워요를 켜고 끄면 문제 안에서 바뀌어요)
-  const [env] = useState(() => (u && found ? { uk: `${lv}:${unit}`, key: stepKey(lv, unit, stepId), source: `Lv.${lv} ${unitName34(u)} · ${found.step.t}`, noSpeak } : null));
+  const [env] = useState(() => (u && found ? { uk: `${lv}:${unit}`, key: stepKey(lv, unit, stepId), source: `Lv.${lv} ${unitName34(u, unitChipAt(lv, unit))} · ${found.step.t}`, noSpeak } : null));
 
   // TOPIC 이야기하기에서는 표현을 저장해도 챌린지 열기 알림을 띄우지 않아요 (프로토타입 noChal)
   useEffect(() => {

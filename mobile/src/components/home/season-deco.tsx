@@ -3,7 +3,7 @@ import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { css } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
-import type { Season } from '@/constants/season';
+import type { Season, SpecialSeason } from '@/constants/season';
 import { useStill } from '@/lib/motion';
 
 import { useDecoOnScreen } from './deco-on-screen';
@@ -11,10 +11,10 @@ import { useDecoOnScreen } from './deco-on-screen';
 /*
  * 봄 · 여름 · 가을 · 겨울 스터디 맵 장식 (프로토타입 renderSeason · SFXK 'e' 종이 컷아웃 · SFX_STY.e).
  * 맵 내용 뒤에서 위 → 아래로 떨어지며 좌우로 뒤집혀요 (fall + sfFlip). 터치는 막지 않아요.
- * 크리스마스(11.22 ~ 12.31)는 christmas.tsx 가 그려요.
+ * 크리스마스(11.22 ~ 12.31)는 christmas.tsx, 새해(1월)는 new-year.tsx 가 그려요.
  */
 
-type Plain = Exclude<Season, 'xmas'>;
+type Plain = Exclude<Season, SpecialSeason>;
 
 const PAPER = '#FFFDF7';
 const PW = { stroke: PAPER, strokeWidth: 1.6, strokeLinejoin: 'round' as const };

@@ -26,7 +26,7 @@ const DEV_BRANCH = '영등포점';
 let season: Season | null = null;
 export const devSeason = () => season;
 
-const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter', 'xmas'];
+const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter', 'xmas', 'newyear'];
 
 /** ?link=pending|linked|rejected|none · ?trial=1|today|past · ?name=닉네임: 연동 상태 · 체험 예약 · 닉네임을 바꿔 봐요 */
 export function applyDevMe({ link, name, trial, follow }: { link?: string; name?: string; trial?: string; follow?: string }) {

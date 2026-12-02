@@ -33,6 +33,12 @@ export const Autumn: Story = { beforeEach: homeDevice({ season: 'autumn' }) };
 export const Winter: Story = { beforeEach: homeDevice({ season: 'winter' }) };
 /** 크리스마스 — 짙은 초록 · 별 · 전구 가랜드 · 눈 언덕 */
 export const Christmas: Story = { beforeEach: homeDevice({ season: 'xmas' }) };
+/** 새해 (1월 1일 ~ 31일) — 남색 새벽 하늘 · 해맞이 산 · 불꽃 · 반짝이 종이 · 복주머니 · 색동 깃발 */
+export const NewYear: Story = { beforeEach: homeDevice({ season: 'newyear' }, doneFirst(2)) };
+/** 새해 · 다 끝냄 — 캐릭터가 상자 옆 (해맞이 산과 겹치지 않는지) */
+export const NewYearAllDone: Story = { beforeEach: homeDevice({ season: 'newyear' }, doneFirst(99)) };
+/** 크리스마스 · 다 끝냄 — 캐릭터가 상자 옆 (눈 언덕 · 나무와 겹치지 않는지) */
+export const ChristmasAllDone: Story = { beforeEach: homeDevice({ season: 'xmas' }, doneFirst(99)) };
 
 /** 3단계 끝냄 — 넷째 정류장에 캐릭터 */
 export const InProgress: Story = { beforeEach: homeDevice({ season: 'spring' }, doneFirst(3)) };

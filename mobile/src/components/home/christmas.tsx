@@ -167,8 +167,8 @@ function FallingPiece({ p, height, still }: { p: Falling; height: number; still:
   );
 }
 
-/** 밝아졌다 어두워졌다 하는 반짝이 (CSS 애니메이션) */
-function Twinkle({ dur, delay, low, children, style, still }: { dur: number; delay: number; low: number; children: React.ReactNode; style: object; still: boolean }) {
+/** 밝아졌다 어두워졌다 하는 반짝이 (CSS 애니메이션) — 새해 맵도 같이 써요 */
+export function Twinkle({ dur, delay, low, children, style, still }: { dur: number; delay: number; low: number; children: React.ReactNode; style: object; still: boolean }) {
   const kf = useMemo(() => css.keyframes({ from: { opacity: low }, to: { opacity: 1 } }), [low]);
   const anim = still
     ? {}
@@ -184,7 +184,8 @@ function Twinkle({ dur, delay, low, children, style, still }: { dur: number; del
   return <Animated.View style={[style, anim]}>{children}</Animated.View>;
 }
 
-function StarShape({ size, color }: { size: number; color: string }) {
+/** 네 갈래 반짝 별 — 새해 맵도 같이 써요 */
+export function StarShape({ size, color }: { size: number; color: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d="M12 1 C12.8 8 16 11.2 23 12 C16 12.8 12.8 16 12 23 C11.2 16 8 12.8 1 12 C8 11.2 11.2 8 12 1 Z" fill={color} />
