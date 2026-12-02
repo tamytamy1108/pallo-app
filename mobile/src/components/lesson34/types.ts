@@ -83,6 +83,8 @@ export type SayTask = {
   deb?: boolean;
   /** 위 라운드 길에서 지금 칸 (DEBATE: 0 주장 · 1~3 반박 · 4 정리) */
   road?: number;
+  /** 라운드 길 칸 이름 (없으면 DEBATE 길) */
+  roadNames?: string[];
   /** 말하기가 어려워요: 쓰기로 바꾸기 어려운 문제는 고르기로 */
   alt?: PickTask;
   save?: (v: string, ctx: SaveCtx) => SaveOut;
@@ -128,6 +130,7 @@ export type PickTask = {
   btns?: boolean;
   /** 위 라운드 길에서 지금 칸 (DEBATE) */
   road?: number;
+  roadNames?: string[];
   /** 고르면 시작하는 시계 (초) — 고르는 동안은 회색 '고르면 시작해요' */
   waitSec?: number;
 };
@@ -137,7 +140,7 @@ export type ExplainTask = { type: 'explain'; kick: string; head?: Head; k: strin
 export type ChooseTask = { type: 'choose'; kick: string; head?: Head; n: number; items: { en: string; ko: string }[]; msg?: string; make: (idx: number[]) => Task34[] };
 export type ScoreTask = { type: 'score'; kick: string; keys: string[]; /** 토론 주제 (신문 키커 띠) */ q?: string };
 /** 표현마다 칸 하나 · 내 예문 쓰기 [표현, 뜻, 지문 예문] (프로토타입 TKV.exprs) */
-export type ExprsTask = { type: 'exprs'; kick: string; items: [string, string, string][]; need: number };
+export type ExprsTask = { type: 'exprs'; kick: string; items: [string, string, string][]; need: number; /** 위 라운드 길 (Lv.3 TOPIC 이야기하기) */ road?: number; roadNames?: string[] };
 
 /** 써 둔 일기 빈칸 채우기 (JOURNAL): lines [문장(___ 하나), 정답, 뜻] · 단어 칩을 눌러 넣어요 · 한 번 다시 · done(완성 글, 처음에 다 맞혔나) */
 export type FillTask = { type: 'fill'; kick: string; head?: Head; lines: [string, string, string][]; date: string; done?: (text: string, firstTry: boolean) => void };
