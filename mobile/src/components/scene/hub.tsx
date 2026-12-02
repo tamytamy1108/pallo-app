@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +17,7 @@ import { LayerModal } from '@/components/ui/sheet-stack';
 import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 
 import { Check, Chev, ChevDown, Headphones, XMark } from './icons';
-import { Drop, PressDrop, SUB } from './parts';
+import { Drop, PressDrop, SUB, useSay } from './parts';
 import { useQuizLevel, useSetQuizLevel } from './scene-store';
 import { TierPick } from './tier-pick';
 
@@ -50,6 +50,9 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
   const endPad = useScrollEndPad();
   const lv = useQuizLevel();
   const setLv = useSetQuizLevel();
+  const say = useSay();
+  // 펼친 미션 줄 (긴 문장은 평소 한 줄 … · 누르면 전체 문장 + 읽어 줘요)
+  const [openMis, setOpenMis] = useState<number | null>(null);
   const c = scene.content;
   const id = sceneIdOf(map.id, scene.no);
   const doneFlags = [useIsDone(sceneStepKey(id, 'mis')), useIsDone(sceneStepKey(id, 'flow')), useIsDone(sceneStepKey(id, 'bank')), useIsDone(sceneStepKey(id, 'exq')), useIsDone(sceneStepKey(id, 'talk'))];
@@ -96,20 +99,37 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
             </PText>
             <TierPick value={lv} onPick={(t) => setLv(t.lv)} />
           </View>
-          {c.flow.mis.map((m, i) => (
-            <View key={m.t} style={styles.pl}>
-              <View style={styles.plNo}>
-                <PText style={styles.plNoText}>{i + 1}</PText>
-              </View>
-              <View style={styles.flex}>
-                <PText style={styles.plB}>{m.t}</PText>
-                {/* 긴 문장(고급)은 한 줄에서 … 로 줄여요 — 단계 목록이 화면 아래로 밀리지 않게. 전체 문장은 미션 익히기 · 리스닝 룸에서 */}
-                <PText style={styles.plS} color={SUB} numberOfLines={1} accessibilityLabel={m.lv[lv]}>
-                  {m.lv[lv]}
-                </PText>
-              </View>
-            </View>
-          ))}
+          {c.flow.mis.map((m, i) => {
+            const open = openMis === i;
+            return (
+              <Pressable
+                key={m.t}
+                onPress={() => {
+                  if (open) {
+                    setOpenMis(null);
+                    return;
+                  }
+                  setOpenMis(i);
+                  say(m.lv[lv]);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: open }}
+                accessibilityLabel={`${m.t}, ${m.lv[lv]}`}
+                accessibilityHint="누르면 전체 문장을 읽어 줘요"
+                style={({ pressed }) => [styles.pl, pressed && styles.plDown]}>
+                <View style={styles.plNo}>
+                  <PText style={styles.plNoText}>{i + 1}</PText>
+                </View>
+                <View style={styles.flex}>
+                  <PText style={styles.plB}>{m.t}</PText>
+                  {/* 긴 문장(고급)은 평소 한 줄 … — 단계 목록이 화면 아래로 밀리지 않게. 누르면 그 줄만 펼쳐져요 */}
+                  <PText style={styles.plS} color={SUB} numberOfLines={open ? undefined : 1}>
+                    {m.lv[lv]}
+                  </PText>
+                </View>
+              </Pressable>
+            );
+          })}
         </View>
       </Drop>
 
@@ -354,6 +374,7 @@ const styles = StyleSheet.create({
   mish: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingBottom: 8, marginBottom: 2, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: '#E3DCCB' },
   h3: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   pl: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  plDown: { opacity: 0.6 },
   plNo: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   plNoText: { fontFamily: Font.body900, fontSize: 11, lineHeight: 14 },
   plB: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 14.5 * 1.35 },
