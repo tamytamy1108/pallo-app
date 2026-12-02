@@ -55,7 +55,7 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
   const doneFlags = [useIsDone(sceneStepKey(id, 'mis')), useIsDone(sceneStepKey(id, 'flow')), useIsDone(sceneStepKey(id, 'bank')), useIsDone(sceneStepKey(id, 'exq')), useIsDone(sceneStepKey(id, 'talk'))];
   const nextId = SCENE_STEPS.find((_, i) => !doneFlags[i])?.id;
   if (!c) return null;
-  const items = sceneListenItems(scene, c).length;
+  const items = sceneListenItems(scene, c, lv).length;
   return (
     <ScrollView style={styles.flex} contentContainerStyle={[styles.body, { paddingBottom: endPad }]} showsVerticalScrollIndicator={false}>
       <View style={styles.hero}>

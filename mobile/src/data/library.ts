@@ -14,7 +14,7 @@ import { BASIC_STEPS } from './lesson-lv0';
 import { STEPS34 } from './steps34';
 import { STUDY_LEVELS } from './library-lessons';
 import { LISTEN_ITEMS } from './library-listen';
-import { localSceneListenItems, sceneIdOf, type Scene, type SituationMap, type SoonMap } from './situation';
+import { localSceneListenItems, sceneIdOf, type QuizLevel, type Scene, type SituationMap, type SoonMap } from './situation';
 
 export type StageKey = 'pre' | 'main' | 'post';
 export type StudyKind = 'basic' | 'pattern' | 'topic' | 'debate' | JaKind;
@@ -214,4 +214,5 @@ export const listenItemsOf = (key: string): ListenItem[] => {
   return D ? jaListenItems(D) : [];
 };
 export const listenItemsOfLevel = (L: StudyLevel) => L.lessons.filter((ls) => ls.data).flatMap((ls) => listenItemsOf(unitId(L.lv, ls.no)));
-export const listenItemsOfMap = (m: SituationMap) => m.scenes.flatMap(localSceneListenItems);
+/** 상황 맵 전체 문장 · lv 를 주면 퀘스트마다 그 난이도 미션 문장도 */
+export const listenItemsOfMap = (m: SituationMap, lv?: QuizLevel) => m.scenes.flatMap((s) => localSceneListenItems(s, lv));

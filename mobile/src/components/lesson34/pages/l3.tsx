@@ -66,7 +66,7 @@ export function Pick6({ ctx, D, api }: P) {
   const tap = (i: number) => {
     if (sel.includes(i)) setAns(key, [sel.filter((x) => x !== i)]);
     else if (sel.length >= 3) {
-      showToast('3개까지 골라요 · 하나를 빼고 골라 주세요');
+      showToast('3개까지 골라요');
       return;
     } else setAns(key, [[...sel, i]]);
     sfx('tap');

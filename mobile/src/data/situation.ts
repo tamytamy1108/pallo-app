@@ -68,14 +68,18 @@ export const DEFAULT_TIER_LV: QuizLevel = 1;
 /** 레벨 → 난이도 칸 (예전에 고른 0 · 4 는 가까운 칸으로) */
 export const tierOf = (lv: QuizLevel): SceneTier => SCENE_TIERS.find((x) => x.lv === lv) ?? (lv < SCENE_TIERS[0].lv ? SCENE_TIERS[0] : SCENE_TIERS[SCENE_TIERS.length - 1]);
 
-/** 리스닝 룸 문장 (프로토타입 lrItemsOf: 표현 예문 + 롤플레이 대사) */
-export function sceneListenItems(scene: Scene, c: SceneContent | null | undefined) {
+/**
+ * 리스닝 룸 문장 (프로토타입 lrItemsOf: 표현 예문 + 롤플레이 대사).
+ * lv 를 주면 맨 앞에 그 난이도의 미션 문장 3개 — 퀘스트 화면 '이 퀘스트 미션'에서 고른 난이도 문장을 미리 들어요
+ */
+export function sceneListenItems(scene: Scene, c: SceneContent | null | undefined, lv?: QuizLevel) {
   if (!c) return [];
-  return [...c.expr.map(([, ko, ex]) => ({ en: ex, ko, tag: `${scene.title} 표현` })), ...c.rp.lines.map(([en, ko]) => ({ en, ko, tag: `${scene.title} 대화` }))];
+  const mis = lv == null ? [] : c.flow.mis.flatMap((m) => (m.lv[lv] ? [{ en: m.lv[lv], ko: m.kos[lv] ?? m.ko, tag: `${scene.title} 미션` }] : []));
+  return [...mis, ...c.expr.map(([, ko, ex]) => ({ en: ex, ko, tag: `${scene.title} 표현` })), ...c.rp.lines.map(([en, ko]) => ({ en, ko, tag: `${scene.title} 대화` }))];
 }
 
 /**
  * 리스닝 룸이 쓰는 장면 문장 — 24 `/lessons/:id/listen-items` 를 옮기기 전까지 앱에 든 콘텐츠를 바로 읽어요.
  * 장면 화면 · 단계 화면은 이걸 쓰지 않고 18 `/lessons/:id` 로 받아요.
  */
-export const localSceneListenItems = (scene: Scene) => sceneListenItems(scene, scene.contentId ? SCENE_CONTENT[scene.contentId] : null);
+export const localSceneListenItems = (scene: Scene, lv?: QuizLevel) => sceneListenItems(scene, scene.contentId ? SCENE_CONTENT[scene.contentId] : null, lv);
