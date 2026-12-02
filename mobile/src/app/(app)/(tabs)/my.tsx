@@ -8,7 +8,7 @@ import { studySectionTitle, studyTabsOf } from '@/api/my-page';
 import { useMyClubRoleBadge } from '@/api/use-my-activity';
 import { useMyHangoutJoinRequests } from '@/api/use-meet-lounge';
 import { useMyPage } from '@/api/use-my-page';
-import { useMyBadges } from '@/api/use-badges';
+import { useBadgeColorIndex, useMyBadges } from '@/api/use-badges';
 import { applyDevMe } from '@/components/home/dev';
 import { Pressable } from '@/components/ui/pressable';
 import { StudyTabs } from '@/components/account/my-study-tabs';
@@ -88,6 +88,8 @@ export default function MyScreen() {
   // 배지 칸: 마이 BFF 미리보기엔 받는 조건이 없어서 아이콘이 다 하트로 떠요 → 배지 목록(GET /me/badges)의 같은 배지로 그려요 (없으면 미리보기 그대로)
   const allBadges = useMyBadges(!!my?.badges?.length).data?.list;
   const badgeRow = my?.badges?.map((b) => allBadges?.find((x) => x.code === b.code) ?? b) ?? null;
+  // 칸 색은 배지 모두 보기와 같게 (모든 배지 목록 순서)
+  const badgeColor = useBadgeColorIndex(!!my?.badges?.length);
   // 참여중 칸 (모두): 운영 중인 동아리가 있으면 아이콘 자리에 HOST · CO-HOST (0개가 되거나 관리자가 떼면 다시 아이콘)
   const joined = { ic: 'users' as const, v: num(my?.stats.joinedMeetCount, '개'), l: '참여중', onPress: goBox('joined'), tag: me.roleBadgeOff ? null : clubRole };
   // 지점 회원인지 = 마이 BFF branchMember (받기 전엔 GET /me 판정으로 — 회원에게 잠김 칸이 잠깐 비치지 않게)
@@ -224,7 +226,7 @@ export default function MyScreen() {
                 <SecHead title="배지" more="모두 보기 ›" onMore={go('/me/badges')} />
                 {/* 칸을 누르면 그 배지의 받는 방법 · 진행 (상세 시트) */}
                 <Appear kind="rise">
-                  {badgeRow?.length ? <BadgeGrid list={badgeRow} onPress={(b, i) => setBadge({ badge: b, colorIndex: i })} /> : <EmptyState title="아직 받은 배지가 없어요" compact />}
+                  {badgeRow?.length ? <BadgeGrid list={badgeRow} colorIndex={badgeColor} onPress={(b, i) => setBadge({ badge: b, colorIndex: badgeColor(b, i) })} /> : <EmptyState title="아직 받은 배지가 없어요" compact />}
                 </Appear>
               </>
             )}

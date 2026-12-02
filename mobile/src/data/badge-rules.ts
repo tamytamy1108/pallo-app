@@ -102,7 +102,7 @@ export function badgeIcon(type: BadgeConditionType, threshold: number): BadgeIco
   return r.strongIc && threshold >= r.strongIc.from ? r.strongIc.ic : r.ic;
 }
 
-/** 높은 단계 배지인지 — 칸 · 상세에서 동그라미 대신 왕관 방패로 그려요 */
+/** 높은 단계 배지인지 — 칸 · 상세에서 같은 입체 동그라미에 금색 고리 · 트로피로 그려요 */
 export function isGrandBadge(cond: { type: BadgeConditionType; threshold: number } | null | undefined): boolean {
   const from = cond ? BADGE_RULE[cond.type].grandFrom : undefined;
   return !!cond && from != null && cond.threshold >= from;

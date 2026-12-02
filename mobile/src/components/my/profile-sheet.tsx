@@ -14,6 +14,7 @@ import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
+import { useBadgeColorIndex } from '@/api/use-badges';
 import { apiErrorMessage } from '@/api/errors';
 import { useFollowMutation, useFollowRecommendations } from '@/api/use-follows';
 import { useMemberProfile, type MemberProfileView } from '@/api/use-member-profile';
@@ -157,6 +158,8 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
   const followM = useFollowMutation();
   const mut = MEMBERS.filter((m) => m.name !== name && m.name !== me.name).slice(h % 3, (h % 3) + 3);
   const badges = p.badges;
+  // 칸 색은 배지 모두 보기와 같게 (모든 배지 목록 순서 — 누구에게나 같아요)
+  const badgeColor = useBadgeColorIndex(badges.length > 0);
   const theirWk = p.stats.totalPoints;
   const myWk = myProfile.data?.stats.totalPoints ?? 0;
   const diff = Math.abs(theirWk - myWk);
@@ -410,7 +413,7 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
         {badges.length > 0 && (
           <>
             <H2 title="배지" />
-            <BadgeGrid list={badges} iconSize={20} />
+            <BadgeGrid list={badges} iconSize={20} colorIndex={badgeColor} />
           </>
         )}
         <View style={styles.bad}>
