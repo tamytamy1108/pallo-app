@@ -18,6 +18,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view
 import { Colors } from '@/constants/theme';
 import { isSceneStep, sceneIdOf, type SceneStepId, type SceneWithContent } from '@/data/situation';
 import { ChapterGate } from '@/components/common/member-lock';
+import { isFreeChapter } from '@/state/access';
 
 const STEP_VIEW: Record<SceneStepId, (p: { sceneId: string; scene: SceneWithContent }) => ReactElement> = { mis: MissionStep, flow: FlowStep, bank: BankStep, exq: QuizStep, talk: TalkStep };
 
@@ -62,13 +63,13 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
 });
 
-/** 비회원은 맵마다 첫 장면만 (components/common/member-lock ChapterGate) */
+/** 비회원은 상황 맵마다 첫 퀘스트만 (components/common/member-lock ChapterGate) */
 export default function SceneStepScreenGate() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  // 장면 id = '맵 id-장면 번호' (예: travel-2)
+  // 퀘스트(장면) id = '맵 id-번호' (예: travel-2)
   const no = Number(id?.slice(id.lastIndexOf('-') + 1)) || 1;
   return (
-    <ChapterGate no={no} label={`장면 ${no}`}>
+    <ChapterGate free={isFreeChapter(no)} label={`퀘스트 ${no}`}>
       <SceneStepScreen />
     </ChapterGate>
   );

@@ -19,6 +19,8 @@ import { findStep34, unitName34, type Unit34 } from '@/data/lessons34';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { setLastStep, stepKey } from '@/state/progress';
 import { ChapterGate } from '@/components/common/member-lock';
+import { unitChipAt } from '@/data/library';
+import { isFreeLesson } from '@/state/access';
 
 /**
  * Lv.3 · 4 레슨 (프로토타입 RUN34 진행기 · STEP_VIEW 단계 화면). 주소: /lesson34/[단계 id]?lv=3|4&unit=회차
@@ -79,11 +81,13 @@ function Lesson34Body({ lv, unit, stepId, u, resume }: { lv: 3 | 4; unit: number
   );
 }
 
-/** 비회원은 맵마다 첫 챕터만 (components/common/member-lock ChapterGate) */
+/** 비회원은 교재마다 첫 과(회)만 (components/common/member-lock ChapterGate · state/access isFreeLesson) */
 export default function Lesson34ScreenGate() {
-  const no = Number(useLocalSearchParams<{ unit?: string }>().unit ?? 1);
+  const p = useLocalSearchParams<{ lv?: string; unit?: string }>();
+  const lv = p.lv === '4' ? 4 : 3;
+  const no = Number(p.unit ?? 1);
   return (
-    <ChapterGate no={no} label={`${no}과`}>
+    <ChapterGate free={isFreeLesson(lv, no)} label={unitChipAt(lv, no)}>
       <Lesson34Screen />
     </ChapterGate>
   );

@@ -9,13 +9,12 @@
 import { sendQuestDone } from '@/api/home';
 import { getSettings } from '@/components/account/store';
 import { STAGE_KO, type Stage } from '@/data/lessons';
-import { MY_BOOK } from '@/data/mock';
 import { getMaps, toSituationMaps } from '@/data/maps';
 import { findScene } from '@/data/situation';
 import { createStore } from '@/lib/store';
 import { isMember } from '@/state/access';
 import { getMe } from '@/state/me';
-import { JA_LEVELS, isJaLevel } from '@/data/ja/levels';
+import { levelLabel, levelOf, unitChipAt } from '@/data/library';
 
 /** 이미 알린 단계 키 → 보낸 시각 */
 const sent = createStore<Record<string, number>>({}, { persist: { key: 'quest-shared' } });
@@ -37,11 +36,12 @@ export function shareQuest({ key, title, href }: { key: string; title: string; h
   return true;
 }
 
-/** 레슨 단계 이름: '1과 Cafe Complaint · 본학습' (Lv.1 은 교재 제목, 나머지는 'Lv.3 2과 · 예습') */
+/** 레슨 단계 이름: 'Lv.1 1과 Cafe Complaint · 본학습' · 'Lv.3 1회 The Present · 예습' (과 이름은 data/library unitChip — 앱 어디서나 같아요) */
 export function lessonQuestTitle(lv: number, unit: number, stage: Stage) {
-  const ja = isJaLevel(lv) ? JA_LEVELS.find((L) => L.lv === lv) : undefined;
-  const name = ja ? `일본어 ${ja.lab} ${unit}과` : lv === 1 && MY_BOOK.titles[unit] ? `${unit}과 ${MY_BOOK.titles[unit]}` : `Lv.${lv} ${unit}과`;
-  return `${name} · ${STAGE_KO[stage]}`;
+  const L = levelOf(lv);
+  const title = L?.lessons.find((x) => x.no === unit)?.title;
+  const level = L ? `${L.lang === 'ja' ? '일본어 ' : ''}${levelLabel(L)}` : `Lv.${lv}`;
+  return `${level} ${unitChipAt(lv, unit)}${title ? ` ${title}` : ''} · ${STAGE_KO[stage]}`;
 }
 
 /** 상황 장면 이름: '여행 맵 · 공항 체크인' (못 찾으면 장면 id) */

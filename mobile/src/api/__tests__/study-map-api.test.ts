@@ -23,26 +23,33 @@ describe('스터디 맵 과 목록 (GET /study-map)', () => {
     ]);
   });
 
-  it('레벨 3 · 4 는 교재가 과 — 교재 id 로 구분 · 서버 순서(최신 먼저) 그대로 1회 · 2회 · 콘텐츠 번호는 없어요', () => {
+  it('레벨 3 · 4 는 교재를 앱 과에 이어요 — 라이브러리와 같은 번호 · 이름 · 진도 키, 이어지지 않는 교재는 빼요', () => {
     const units = toMapUnits({
-      level: 3,
+      level: 4,
       units: [
-        { textbookId: 'tb-new', textbookTitle: 'New Topic', setNumber: 1, setName: 'New' },
-        { textbookId: 'tb-old', textbookTitle: 'Old Topic', setNumber: 1, setName: 'Old' },
+        { textbookId: 'tb-new', textbookTitle: 'Behind the Mask', setNumber: 1, setName: 'x' },
+        { textbookId: 'tb-unknown', textbookTitle: 'Not In App Yet', setNumber: 1, setName: 'y' },
+        { textbookId: 'tb-old', textbookTitle: 'the present', setNumber: 1, setName: 'z' },
       ],
     });
-    expect(units).toEqual([
-      { key: 'tb-new', no: null, chip: '1회', name: 'New Topic', title: 'New Topic', hasData: false },
-      { key: 'tb-old', no: null, chip: '2회', name: 'Old Topic', title: 'Old Topic', hasData: false },
+    expect(units.map((u) => [u.key, u.no, u.chip, u.name])).toEqual([
+      ['101', 101, '1회', '1회 The Present'],
+      ['102', 102, '2회', '2회 Behind the Mask'],
     ]);
   });
 
-  it('가짜 서버도 연 과만 줘요: 레벨 1 은 1과 하나 · 연 교재가 없는 레벨(0 · 3)과 없는 레벨은 빈 목록', async () => {
+  it('서버가 lessonNo 를 주면 제목 대신 그 번호로 이어요', () => {
+    const units = toMapUnits({ level: 3, units: [{ textbookId: 'tb', textbookTitle: '전혀 다른 제목', setNumber: 1, setName: 's', lessonNo: 101 }] });
+    expect(units.map((u) => [u.key, u.chip])).toEqual([['101', '1회']]);
+  });
+
+  it('가짜 서버는 라이브러리에서 열리는 과(콘텐츠가 든 과)만 줘요 · 레벨 3 · 4 는 최신 먼저', async () => {
     const lv1 = await fetchStudyMap(1);
     expect(lv1.units.map((u) => u.setNumber)).toEqual([1]);
-
-    await expect(fetchStudyMap(0)).resolves.toEqual({ level: 0, units: [] });
-    await expect(fetchStudyMap(3)).resolves.toEqual({ level: 3, units: [] });
+    const lv0 = await fetchStudyMap(0);
+    expect(lv0.units.map((u) => u.setNumber)).toEqual([1, 2]);
+    const lv4 = await fetchStudyMap(4);
+    expect(lv4.units.map((u) => u.textbookTitle)).toEqual(['Behind the Mask', 'The Present']);
     await expect(fetchStudyMap(5)).resolves.toEqual({ level: 5, units: [] });
   });
 });

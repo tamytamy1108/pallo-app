@@ -7,7 +7,7 @@
     "title": "여행",
     "series": "TRAVEL",
     "color": "#D0798E",
-    "about": "공항부터 길 묻기까지 · 장면마다 표현 + 롤플레이",
+    "about": "공항부터 길 묻기까지 · 퀘스트마다 표현 + 롤플레이",
     "scenes": [
       { "no": 1, "title": "공항 체크인", "sub": "Check-in counter", "icon": "plane", "contentId": "travel-1" },
       { "no": 2, "title": "기내 주문", "sub": "On the plane", "icon": "seat", "contentId": "travel-2" },
@@ -78,7 +78,7 @@
     "title": "여행",
     "series": "TRAVEL",
     "color": "#D0798E",
-    "about": "입국 심사부터 길 묻기까지 · 일본 여행 장면마다 표현 + 롤플레이",
+    "about": "입국 심사부터 길 묻기까지 · 일본 여행 퀘스트마다 표현 + 롤플레이",
     "scenes": [
       { "no": 1, "title": "입국 심사", "sub": "入国審査", "icon": "pass", "contentId": "ja-travel-1" },
       { "no": 2, "title": "전철 타기", "sub": "電車", "icon": "seat", "contentId": "ja-travel-2" },

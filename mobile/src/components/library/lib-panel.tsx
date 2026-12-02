@@ -10,17 +10,17 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { STAGES, STAGE_COLOR, STAGE_KO, isSessionKind, lessonName, noLabel, stepsOf, sceneId, sceneOpen, unitId, type Book, type Lesson, type Scene, type SituationMap, type StudyLevel } from '@/data/library';
+import { STAGES, STAGE_COLOR, STAGE_KO, isSessionKind, lessonName, noLabel, nowStepIndex, stepKick, stepTitle, stepsOf, sceneId, sceneOpen, unitChip, unitId, type Book, type Lesson, type Scene, type SituationMap, type StudyLevel } from '@/data/library';
 import { SCENE_STEPS, sceneStepKey } from '@/data/situation';
 import { sfx } from '@/lib/feedback';
-import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
+import { canUse, FREE_CHAPTER, isFreeChapter, isFreeLesson } from '@/state/access';
 import { useMe } from '@/state/me';
-import { isDone, stepKey, useDoneCount, useSavedPos } from '@/state/progress';
+import { isDone, stepKey, useDoneCount, useLastStep } from '@/state/progress';
 import { useCloseOnBlur } from '@/lib/use-close-on-blur';
+import { StopPopup } from '@/components/home/stop-popup';
 
 import { levelDoneCount, sceneDone } from './library-state';
 import { openScene, openStep, preloadLesson } from './open-step';
-import { StepPopup } from './step-popup';
 
 const LOCK_LINE = '#B9B2A3';
 const LOCK_INK = '#8C8597';
@@ -49,7 +49,7 @@ function PanelHead({ title, about }: { title: string; about?: string }) {
  */
 export function CurrPanel({ book, focusNo, onFocusY }: { book: Book; focusNo?: number; onFocusY?: (y: number) => void }) {
   const L = book.study;
-  // 비회원은 교재마다 첫 과만 (state/access)
+  // 비회원은 교재마다 첫 과(회)만 — 과 번호가 아니라 목록 순서 (state/access)
   const allOpen = useMe((m) => canUse(m, 'allChapters'));
   const [listY, setListY] = useState<number | null>(null);
   const [rowY, setRowY] = useState<number | null>(null);
@@ -72,8 +72,8 @@ export function CurrPanel({ book, focusNo, onFocusY }: { book: Book; focusNo?: n
             <View key={ls.no} onLayout={ls.no === focusNo ? (e) => setRowY(e.nativeEvent.layout.y) : undefined}>
               {!ls.data ? (
                 <LockRow no={noLabel(L, ls.no)} title={ls.title} sub={ls.pats ? ls.pats.join(' · ') : ls.sub} />
-              ) : !allOpen && !isFreeChapter(ls.no) ? (
-                <MemberRow no={noLabel(L, ls.no)} title={ls.title} sub={ls.pats ? ls.pats.join(' · ') : ls.sub} onPress={() => lockedChapter(`${ls.no}과`, levelFirstDone(L))} />
+              ) : !allOpen && !isFreeLesson(L.lv, ls.no) ? (
+                <MemberRow no={noLabel(L, ls.no)} title={ls.title} sub={ls.pats ? ls.pats.join(' · ') : ls.sub} onPress={() => lockedChapter(unitChip(L, ls.no), levelFirstDone(L))} />
               ) : (
                 <LessonRow L={L} ls={ls} />
               )}
@@ -87,27 +87,27 @@ export function CurrPanel({ book, focusNo, onFocusY }: { book: Book; focusNo?: n
   );
 }
 
-/** 상황 맵: 장면 목록 */
+/** 상황 맵: 퀘스트 목록 */
 export function SitPanel({ map }: { map: SituationMap }) {
-  // 비회원은 맵마다 첫 장면만 (state/access)
+  // 비회원은 상황 맵마다 첫 퀘스트만 (state/access)
   const allOpen = useMe((m) => canUse(m, 'allChapters'));
   const dn = map.scenes.filter((s) => sceneOpen(s) && sceneDone(map, s.no)).length;
   return (
     <PanelCard>
-      <PanelHead title={`${map.title} 맵 · 장면 ${dn}/${map.scenes.length}`} about={map.about} />
+      <PanelHead title={`${map.title} 맵 · 퀘스트 ${dn}/${map.scenes.length}`} about={map.about} />
       <View style={styles.lessons}>
         {map.scenes.map((s) =>
           !sceneOpen(s) ? (
             <LockRow key={s.no} no={String(s.no).padStart(2, '0')} title={s.title} sub={s.sub} />
           ) : !allOpen && !isFreeChapter(s.no) ? (
-            <MemberRow key={s.no} no={String(s.no).padStart(2, '0')} title={s.title} sub={s.sub} onPress={() => lockedChapter(`장면 ${s.no}`, sceneDone(map, FREE_CHAPTER))} />
+            <MemberRow key={s.no} no={String(s.no).padStart(2, '0')} title={s.title} sub={s.sub} onPress={() => lockedChapter(`퀘스트 ${s.no}`, sceneDone(map, FREE_CHAPTER))} />
           ) : (
             <SceneRow key={s.no} map={map} s={s} />
           ),
         )}
       </View>
       <View style={styles.more}>
-        <PText style={styles.moreText}>새 장면과 새 상황 맵은 계속 열려요</PText>
+        <PText style={styles.moreText}>새 퀘스트와 새 상황 맵은 계속 열려요</PText>
       </View>
     </PanelCard>
   );
@@ -134,13 +134,19 @@ export function EmptyBlock({ title, sub, button, onPress }: { title: string; sub
   );
 }
 
-/** '스터디 맵 이어서': 홈 스터디 맵과 같은 지금 과(1과) · 하던 단계 팝업 (프로토타입 resumeStudy) */
+/** '스터디 맵 이어서': 홈 스터디 맵과 같은 지금 과 · 지금 할 단계 (마지막으로 연 과 · data/library nowStepIndex) → 시작 창 */
 function ContinueCard({ L }: { L: StudyLevel }) {
-  const ls = L.lessons[0];
-  const steps = STAGES.flatMap((k) => stepsOf(L, ls)[k].map((s, i) => ({ ...s, stage: k, i })));
+  const last = useLastStep();
+  const allOpen = useMe((m) => canUse(m, 'allChapters'));
+  // 마지막으로 연 과가 이 교재 · 열린 과면 그 과, 아니면 첫 과 (홈 맵과 같아요)
+  const lastLs = last?.lv === L.lv ? L.lessons.find((x) => x.no === last.unit && x.data) : undefined;
+  const ls = lastLs && (allOpen || isFreeLesson(L.lv, lastLs.no)) ? lastLs : L.lessons[0];
+  const steps = STAGES.flatMap((k) => stepsOf(L, ls)[k].map((s) => ({ ...s, stage: k })));
   const count = useDoneCount(`${L.lv}:${ls.no}:`);
-  const cur = steps.find((s) => !isDone(stepKey(L.lv, ls.no, s.id))) ?? steps[0];
-  const pos = useSavedPos(stepKey(L.lv, ls.no, cur.id));
+  const done = (id: string) => isDone(stepKey(L.lv, ls.no, id));
+  const nowAt = nowStepIndex(steps.map((s) => s.id), done, last?.lv === L.lv && last.unit === ls.no ? last.step : undefined);
+  const curAt = nowAt >= 0 ? nowAt : 0;
+  const cur = steps[curAt];
   const [pop, setPop] = useState(false);
   useCloseOnBlur(() => setPop(false));
   return (
@@ -161,8 +167,10 @@ function ContinueCard({ L }: { L: StudyLevel }) {
         </View>
         <Chevron color={Colors.ink} />
       </Pressable>
-      <StepPopup
-        info={pop ? { kick: `${STAGE_KO[cur.stage]} · ${STAGES.indexOf(cur.stage) + 1}-${cur.i + 1}`, title: cur.t, xp: cur.xp, done: isDone(stepKey(L.lv, ls.no, cur.id)), pos } : null}
+      <StopPopup
+        step={pop ? { title: stepTitle(cur, ls.data), xp: cur.xp } : null}
+        kicker={stepKick(cur.stage, curAt + 1)}
+        stepKeyText={stepKey(L.lv, ls.no, cur.id)}
         onClose={() => setPop(false)}
         onGo={(mode) => {
           setPop(false);
@@ -177,7 +185,7 @@ function ContinueCard({ L }: { L: StudyLevel }) {
 function LessonRow({ L, ls }: { L: StudyLevel; ls: Lesson }) {
   useDoneCount(`${L.lv}:${ls.no}:`);
   return (
-    <Pressable onPress={() => router.push(`/unit/${unitId(L.lv, ls.no)}` as Href)} accessibilityRole="button" accessibilityLabel={`${ls.no} ${ls.title}`}>
+    <Pressable onPress={() => router.push(`/unit/${unitId(L.lv, ls.no)}` as Href)} accessibilityRole="button" accessibilityLabel={lessonName(L, ls)}>
       {({ pressed }) => (
         <View style={[styles.row, pressed && styles.rowPressed]}>
           <View style={styles.no}>
@@ -206,7 +214,7 @@ function LessonRow({ L, ls }: { L: StudyLevel; ls: Lesson }) {
   );
 }
 
-/** 상황 장면 한 줄: '연습' 점 5개 = 장면 단계 (미션 · 롤플레이 · 단어 · 퀴즈 · AI 대화) */
+/** 상황 맵 퀘스트 한 줄: '단계' 점 5개 = 퀘스트 단계 (미션 · 롤플레이 · 단어 · 퀴즈 · AI 대화) */
 function SceneRow({ map, s }: { map: SituationMap; s: Scene }) {
   const id = sceneId(map.id, s.no);
   useDoneCount(`${map.id}:${s.no}:`);
@@ -224,7 +232,7 @@ function SceneRow({ map, s }: { map: SituationMap; s: Scene }) {
             </PText>
             <View style={styles.prog}>
               <View style={styles.progItem}>
-                <PText style={styles.progText}>연습</PText>
+                <PText style={styles.progText}>단계</PText>
                 {SCENE_STEPS.map((st) => (
                   <View key={st.id} style={[styles.dot, isDone(sceneStepKey(id, st.id)) && { backgroundColor: Colors.rosePink }]} />
                 ))}

@@ -25,7 +25,7 @@ import { seasonOf, XMAS } from '@/constants/season';
 import { Colors, Spacing } from '@/constants/theme';
 import { chestReward } from '@/data/home';
 import { JA_LEVELS } from '@/data/ja/levels';
-import { stepsOf, stepTitle, type StudyLevel } from '@/data/library';
+import { nowStepIndex, stepKick, stepsOf, stepTitle, type StudyLevel } from '@/data/library';
 import { STUDY_LEVELS } from '@/data/library-lessons';
 import { MY_BOOK, STAGES } from '@/data/mock';
 import { sfx } from '@/lib/feedback';
@@ -36,6 +36,7 @@ import { clearPos, DAILY_GOAL, getTodayDone, isDone, markDone, setLastStep, step
 
 import { canUse } from '@/state/access';
 import { useMe } from '@/state/me';
+import { onHomeFocus } from '@/state/home-map-focus';
 import { onSkipPass } from '@/state/skip-test';
 
 import { devSeason } from './dev';
@@ -54,6 +55,8 @@ const NODE_CUR = 78;
 /** 정류장 이름 칸 최대 폭 · 카드 가장자리에서 띄울 거리 */
 const LABEL_MAX = 180;
 const LABEL_EDGE = 8;
+/** 다 끝낸 과: 캐릭터가 상자 옆 이만큼 떨어져 서요 (rider = 카드 안쪽 방향) */
+const RIDER_BESIDE_CHEST = 56;
 const LOCK_PATH = 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3';
 const ZIG = [-1, 0, 1, 0]; // 왼쪽 → 가운데 → 오른쪽 → 가운데 … 꼬불꼬불 (프로토타입과 같아요)
 /** 내 교재 레벨 (MY_BOOK.level 'Lv.1' → 1) — 아직 아무 단계도 안 열었을 때 홈 맵 레벨 */
@@ -81,7 +84,8 @@ function makeLevelMap(lvWanted: number, no: number | null) {
   const ls = no == null ? undefined : L.lessons.find((x) => x.no === no);
   // 일본어는 과마다 단계 이름이 교재 활동 이름이에요 (ACTIVITY 01 · 話してみよう …)
   const byStage = stepsOf(L, ls);
-  const steps = STAGES.flatMap((g) => byStage[g.key].map((s) => ({ id: s.id, stage: g.key, title: L.lang === 'ja' ? stepTitle(s, ls?.data) : s.t, min: s.min, xp: s.xp })));
+  // 단계 이름은 과 화면 · 완료 화면과 같은 규칙 (data/library stepTitle — 'Word Bank 퀴즈' · 교재 활동 이름 · 일본어 활동 이름)
+  const steps = STAGES.flatMap((g) => byStage[g.key].map((s) => ({ id: s.id, stage: g.key, title: stepTitle(s, ls?.data), min: s.min, xp: s.xp })));
   /** 과의 단계마다 끝냈는지 (key = 과 구분 MapUnit.key). count 는 다시 읽을 때를 알리는 값이에요 (끝낸 수가 바뀌면 새로 읽어요) */
   const readDone = (key: string, count: number) => steps.map((s) => count > 0 && isDone(stepKey(lv, key, s.id)));
   const stageOf = (i: number) => STAGES.findIndex((g) => g.key === steps[i].stage);
@@ -139,8 +143,11 @@ function layout(width: number, steps: LevelMap['steps']) {
 /** 정류장을 잇는 부드러운 곡선 */
 const curve = (p: Point[]) => p.map((q, i) => (i === 0 ? `M${q.x},${q.y}` : `C${p[i - 1].x},${(p[i - 1].y + q.y) / 2} ${q.x},${(p[i - 1].y + q.y) / 2} ${q.x},${q.y}`)).join(' ');
 
-/** 홈 스터디 맵 카드: 지금 과 · 챕터 줄 · 진도 · 꼬불꼬불 퀘스트 길 · 정류장 팝업 · 구간 건너뛰기 */
-export function StudyMap() {
+/**
+ * 홈 스터디 맵 카드: 지금 과 · 과 칩 줄 · 진도 · 꼬불꼬불 단계 길 · 단계 시작 창 · 구간 건너뛰기.
+ * onTop = 다음 과로 넘어갈 때 카드 맨 위가 보이게 (홈이 스크롤을 올려요)
+ */
+export function StudyMap({ onTop }: { onTop?: () => void }) {
   // 마지막으로 연 단계 — 라이브러리 · 홈 맵 · 레슨이 같은 기록을 써요 (프로토타입 ST.last).
   // 맵은 그 과로 열리고, 캐릭터는 그 단계 위에 서요
   const last = useLastStep();
@@ -192,9 +199,14 @@ export function StudyMap() {
   const doneCount = useDoneCount(`${LV}:${lesson}:`);
   const done = M.readDone(lesson, doneCount);
   const all = done.every(Boolean);
-  const lastIdx = cur?.no != null && last?.lv === LV && last.unit === cur.no ? M.steps.findIndex((s) => s.id === last.step) : -1;
-  const current = lastIdx >= 0 ? lastIdx : done.findIndex((d) => !d);
+  // 지금 할 단계 = 캐릭터 자리 (data/library nowStepIndex — 과 화면 '다음' · 라이브러리 '이어서'와 같은 기준). 다 끝냈으면 캐릭터는 보상 상자 옆
+  const stepIds = M.steps.map((s) => s.id);
+  const current = nowStepIndex(stepIds, (id) => done[stepIds.indexOf(id)], cur?.no != null && last?.lv === LV && last.unit === cur.no ? last.step : undefined);
+  /** 이 과에 들어갈 레슨이 있는지 (앱 과 번호 + 과 콘텐츠) — 없으면 정류장을 눌러도 시작 창 대신 안내 */
+  const playable = cur?.no != null && cur.hasData;
   const nextUnit = cur ? units[units.indexOf(cur) + 1] : undefined;
+  /** '다음 과' · 회차 교재는 '다음 회' (칩 글자 끝 — data/library unitChip) */
+  const nextWord = nextUnit?.chip.endsWith('회') ? '회' : '과';
   const map = width ? layout(width, M.steps) : null;
   /** 이번 주 진도: 이번 주 과 중 이 레벨 과 목록에 있는 것만 · 칩 글자 '5과 & 6과' */
   const week = weekOf(LV)
@@ -254,19 +266,23 @@ export function StudyMap() {
     setPickKey(key);
     reveal(key);
   };
-  /** 챕터 칩 · 다음 챕터 · 상자의 '다음 코너로': 비회원은 둘째 챕터부터 잠김 (첫 챕터를 다 끝냈으면 '실제 대화' 권유) */
+  /** 과 칩 · 다음 과 · 상자의 '다음 과로': 비회원은 둘째 과(회)부터 잠김 (첫 과를 다 끝냈으면 '실제 대화' 권유). 넘어갔으면 true */
   const tryLesson = (key: string) => {
-    if (isFree(key)) return pickLesson(key);
+    if (isFree(key)) {
+      pickLesson(key);
+      return true;
+    }
     const firstDone = !!firstUnit && stepsAt(firstUnit).every((s) => isDone(stepKey(LV, firstUnit.key, s.id)));
     lockedChapter(unitOf(key)?.chip ?? '', firstDone);
+    return false;
   };
 
   const go = (i: number, mode: StartMode) => {
     const step = M.steps[i];
     setPopIdx(null);
-    // 맵에 나온 과는 모두 열린 과예요 (서버: 앱에 연 교재 · 일본어: 콘텐츠가 든 과). 레벨 3 · 4 서버 교재만 아직 앱 레슨 번호가 없어 못 들어가요
+    // 앱 과 번호 · 콘텐츠가 없는 과는 정류장에서 이미 막지만, 한 번 더 막아요
     const no = cur?.no ?? null;
-    if (no == null) {
+    if (no == null || !cur?.hasData) {
       showToast(`${cur?.chip ?? '이 과'}는 교재가 들어오면 열려요`);
       return false;
     }
@@ -274,7 +290,8 @@ export function StudyMap() {
     setLastStep(LV, no, step.id);
     // 팝업에서 이미 이어서 / 처음부터를 골랐으면 레슨이 다시 묻지 않게 넘겨요
     const resume = mode === 'start' ? '' : `&resume=${mode}`;
-    router.push(`${M.stepHref(no, step.id)}${resume}` as Href);
+    // from=home: 레슨이 끝나면 홈 맵으로 돌아와요 (components/lesson/use-step-finish)
+    router.push(`${M.stepHref(no, step.id)}${resume}&from=home` as Href);
   };
 
   /** [테스트 보고 건너뛰기] → 레벨 테스트 화면 (모든 레벨 · 일본어 교재 포함 · 과 콘텐츠가 들어온 과만) */
@@ -314,7 +331,7 @@ export function StudyMap() {
       tier: allNow ? 'session' : 'zone',
       zone: stage.key,
       title: allNow ? `${cur.chip} 통과!` : '테스트 통과!',
-      sub: `${stage.label}까지 건너뛰었어요 · 퀘스트 ${skipped.size}개 완료`,
+      sub: `${stage.label}까지 건너뛰었어요 · 단계 ${skipped.size}개 완료`,
       where: { ...where, label: `${stage.label}까지 건너뜀` },
       ...(allNow && cur.no != null ? unitCourse(M.lv, cur.no) : undefined),
     });
@@ -324,6 +341,18 @@ export function StudyMap() {
   useEffect(() =>
     onSkipPass((p) => {
       if (p.lv === LV && cur?.no != null && p.unit === cur.no) pass(p.stage);
+    }),
+  );
+
+  // 홈 맵에서 연 레슨이 과를 끝내고 [다음 과 보기]를 누르면 맵이 그 과로 넘어가요 (state/home-map-focus · use-step-finish)
+  useEffect(() =>
+    onHomeFocus((f) => {
+      if (f.lv !== LV) {
+        setPickLv(f.lv);
+        setPickKey(String(f.unit));
+      } else if (!tryLesson(String(f.unit))) return;
+      setPopIdx(null);
+      onTop?.();
     }),
   );
 
@@ -462,6 +491,10 @@ export function StudyMap() {
                           )}
                           <Pressable
                             onPress={() => {
+                              if (!playable) {
+                                showToast(`${cur.chip}는 교재가 들어오면 열려요`);
+                                return;
+                              }
                               preloadLesson(LV);
                               setPopIdx(n.i);
                             }}
@@ -501,7 +534,7 @@ export function StudyMap() {
                       );
                     })}
 
-                    <ChestNode label={cur.chip} x={map.chest.x} y={map.chest.y} ready={all} opened={all && opened} xmas={xmas} shake={chestShake} onPress={chestTap} />
+                    <ChestNode label={cur.chip} x={map.chest.x} y={map.chest.y} ready={all} opened={all && opened} xmas={xmas} shake={chestShake} rider={current < 0 ? (map.chest.x > width / 2 ? -1 : 1) : 0} onPress={chestTap} />
                   </>
                 )}
               </View>
@@ -510,19 +543,22 @@ export function StudyMap() {
             <MapState pending={unitsQ.isPending} error={unitsQ.isError} onRetry={() => void unitsQ.refetch()} />
           )}
 
-          {/* 다음 챕터: 라이브러리(스터디 맵 · 이 레벨 교재)로 가요. 비회원이 잠긴 챕터를 누르면 잠김 안내 */}
-          {/* 다음 챕터가 없으면(마지막 과 · 예: 일본어 Lv.4 UNIT 19 하나뿐) 안 보여요 */}
+          {/* 다음 과(회): 맵이 다음 칩으로 넘어가고 카드 맨 위로 올라가요. 비회원이 잠긴 과를 누르면 잠김 안내 */}
+          {/* 다음 과가 없으면(마지막 과) 안 보여요 */}
           {nextUnit ? (
             <Pressable
-              onPress={() => (isFree(nextUnit.key) ? openLibrary() : tryLesson(nextUnit.key))}
+              onPress={() => {
+                sfx('tap');
+                if (tryLesson(nextUnit.key)) onTop?.();
+              }}
               accessibilityRole="button"
-              accessibilityLabel={`다음 챕터 ${nextUnit.name}${!isFree(nextUnit.key) ? ', 잠김' : ' · 라이브러리에서 보기'}`}
+              accessibilityLabel={`다음 ${nextWord} ${nextUnit.name}${!isFree(nextUnit.key) ? ', 잠김' : ''}`}
               style={styles.nextWrap}>
               {({ pressed }) => (
                 <Raised radius={20} pressed={pressed}>
                   <View style={StyleSheet.flatten([styles.nextBtn, !isFree(nextUnit.key) && styles.nextLocked])}>
                     <PText style={styles.nextText} numberOfLines={1}>
-                      다음 챕터 · {nextUnit.name}
+                      다음 {nextWord} · {nextUnit.name}
                     </PText>
                     <LineIcon d={!isFree(nextUnit.key) ? LOCK_PATH : ARROW_PATH} size={!isFree(nextUnit.key) ? 20 : 22} width={2.4} />
                   </View>
@@ -535,7 +571,7 @@ export function StudyMap() {
 
       <StopPopup
         step={popStep}
-        kicker={popIdx !== null ? `${STAGES[M.stageOf(popIdx)].label} · ${M.stageOf(popIdx) + 1}-${M.steps.slice(0, popIdx).filter((s) => s.stage === M.steps[popIdx].stage).length + 1}` : ''}
+        kicker={popIdx !== null ? stepKick(M.steps[popIdx].stage, popIdx + 1) : ''}
         stepKeyText={popStep ? stepKey(LV, lesson, popStep.id) : ''}
         onClose={() => setPopIdx(null)}
         onGo={(mode) => (popIdx !== null ? go(popIdx, mode) : false)}
@@ -588,7 +624,7 @@ export function StudyMap() {
             cele.tier === 'session'
               ? () => {
                   setCele(null);
-                  if (nextUnit) tryLesson(nextUnit.key);
+                  if (nextUnit && tryLesson(nextUnit.key)) onTop?.();
                 }
               : undefined
           }
@@ -607,7 +643,7 @@ export function StudyMap() {
             nextUnit
               ? () => {
                   setChestOpen(false);
-                  tryLesson(nextUnit.key);
+                  if (tryLesson(nextUnit.key)) onTop?.();
                 }
               : undefined
           }
@@ -707,7 +743,7 @@ const lockedShake = css.keyframes({
  * 맵 끝의 보상 상자 (보석함 · treasure-chest). 잠김: 회색 · 열 수 있음: 보라 + 들썩 + 빛 · 이미 연 상자: 열린 모습 그대로.
  * 누르면 챕터 완료 보상 화면 (ChestCelebrate).
  */
-function ChestNode({ label, x, y, ready, opened, xmas, shake, onPress }: { label: string; x: number; y: number; ready: boolean; opened: boolean; xmas: boolean; shake: number; onPress: () => void }) {
+function ChestNode({ label, x, y, ready, opened, xmas, shake, rider, onPress }: { label: string; x: number; y: number; ready: boolean; opened: boolean; xmas: boolean; shake: number; rider: -1 | 0 | 1; onPress: () => void }) {
   const still = useStill();
   const live = ready && !opened;
   const W = ready ? 80 : 72;
@@ -732,6 +768,12 @@ function ChestNode({ label, x, y, ready, opened, xmas, shake, onPress }: { label
         )}
       </Pressable>
       <PText style={StyleSheet.flatten([styles.nodeLabel, styles.chestLabel, ready && styles.chestLabelOpen, xmas && styles.labelXmas])}>{label} 보상</PText>
+      {/* 과를 다 끝냈으면 캐릭터가 상자 옆(카드 안쪽)에서 기다려요 — 정류장에서 사라지지 않게 · 위 단계 이름을 가리지 않게 */}
+      {rider !== 0 && (
+        <View style={{ position: 'absolute', left: W / 2 + rider * RIDER_BESIDE_CHEST, top: H + 8, zIndex: 4 }} pointerEvents="none">
+          <Rider />
+        </View>
+      )}
     </View>
   );
 }

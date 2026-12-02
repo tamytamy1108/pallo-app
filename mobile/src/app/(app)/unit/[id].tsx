@@ -13,18 +13,19 @@ import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
 import { LessonSheet } from '@/components/library/lesson-sheet';
 import { openStep, preloadLesson } from '@/components/library/open-step';
-import { StepPopup } from '@/components/library/step-popup';
 import { ListenCard, UnitHero, UnitSummary } from '@/components/library/unit-parts';
+import { StopPopup } from '@/components/home/stop-popup';
 import { Raised } from '@/components/ui/raised';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
-import { STAGES, STAGE_COLOR, STAGE_KO, findLevel, levelLabel, stepsOf, parseUnitId, stepTitle, unitId, type StageKey, type Step, type StudyLevel, type Lesson } from '@/data/library';
+import { STAGES, STAGE_COLOR, STAGE_KO, findLevel, nowStepIndex, stepKick, levelLabel, stepsOf, parseUnitId, stepTitle, unitChipAt, unitId, type StageKey, type Step, type StudyLevel, type Lesson } from '@/data/library';
 import { sfx } from '@/lib/feedback';
-import { isDone, stepKey, useDoneCount, useIsDone, useSavedPos } from '@/state/progress';
+import { isDone, stepKey, useDoneCount, useIsDone, useLastStep, useSavedPos } from '@/state/progress';
 import { ChapterGate } from '@/components/common/member-lock';
+import { isFreeLesson } from '@/state/access';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 import { useCloseOnBlur } from '@/lib/use-close-on-blur';
 
@@ -65,13 +66,18 @@ function UnitBody({ L, ls }: { L: StudyLevel; ls: Lesson }) {
   useDoneCount(`${L.lv}:${ls.no}:`);
   const steps = stepsOf(L, ls);
   const doneIn = (k: StageKey) => steps[k].filter((s) => isDone(stepKey(L.lv, ls.no, s.id))).length;
-  // 처음 열면 아직 남은 단계가 있는 구역부터
-  const [stage, setStage] = useState<StageKey>(() => STAGES.find((k) => doneIn(k) < steps[k].length) ?? 'post');
+  // 과 전체 단계 (번호 = 홈 맵 정류장 번호) · 지금 할 단계 (data/library nowStepIndex — 홈 맵 캐릭터와 같은 기준)
+  const all = STAGES.flatMap((k) => steps[k].map((s) => ({ s, stage: k })));
+  const last = useLastStep();
+  const nowAt = nowStepIndex(all.map((x) => x.s.id), (id) => isDone(stepKey(L.lv, ls.no, id)), last?.lv === L.lv && last.unit === ls.no ? last.step : undefined);
+  const nextId = nowAt >= 0 ? all[nowAt].s.id : undefined;
+  const numOf = (id: string) => all.findIndex((x) => x.s.id === id) + 1;
+  // 처음 열면 지금 할 단계가 있는 구역부터 (다 끝냈으면 복습)
+  const [stage, setStage] = useState<StageKey>(() => (nowAt >= 0 ? all[nowAt].stage : 'post'));
   const [sheet, setSheet] = useState(false);
-  const [pop, setPop] = useState<{ s: Step; i: number } | null>(null);
+  const [pop, setPop] = useState<{ s: Step } | null>(null);
   useCloseOnBlur(() => setPop(null));
   const list = steps[stage];
-  const nextId = list.find((s) => !isDone(stepKey(L.lv, ls.no, s.id)))?.id;
   const popKey = pop ? stepKey(L.lv, ls.no, pop.s.id) : '';
 
   return (
@@ -84,27 +90,28 @@ function UnitBody({ L, ls }: { L: StudyLevel; ls: Lesson }) {
         <ListenCard onPress={() => router.push(`/listening?unit=${unitId(L.lv, ls.no)}` as Href)} />
         <StageTabs stage={stage} counts={STAGES.map((k) => `${doneIn(k)}/${steps[k].length}`)} onStage={setStage} />
         <View style={styles.steps}>
-          {list.map((s, i) => (
+          {list.map((s) => (
             <StepCard
               key={s.id}
               L={L}
               ls={ls}
               s={s}
-              i={i}
+              n={numOf(s.id)}
               stage={stage}
               next={s.id === nextId}
               onPress={() => {
                 preloadLesson(L.lv);
-                setPop({ s, i });
+                setPop({ s });
               }}
             />
           ))}
         </View>
       </ScrollView>
       <LessonSheet open={sheet} onClose={() => setSheet(false)} L={L} current={ls.no} />
-      <PopupFor
-        stepK={popKey}
-        info={pop ? { kick: `${STAGE_KO[stage]} · ${pop.i + 1}`, title: stepTitle(pop.s, ls.data), xp: pop.s.xp, done: isDone(popKey) } : null}
+      <StopPopup
+        step={pop ? { title: stepTitle(pop.s, ls.data), xp: pop.s.xp } : null}
+        kicker={pop ? stepKick(stage, numOf(pop.s.id)) : ''}
+        stepKeyText={popKey}
         onClose={() => setPop(null)}
         onGo={(mode) => {
           const s = pop?.s;
@@ -114,12 +121,6 @@ function UnitBody({ L, ls }: { L: StudyLevel; ls: Lesson }) {
       />
     </SafeAreaView>
   );
-}
-
-/** 시작 창에 멈춘 곳(이어서)을 넣어요 */
-function PopupFor({ stepK, info, onClose, onGo }: { stepK: string; info: { kick: string; title: string; xp: number; done: boolean } | null; onClose: () => void; onGo: (mode: 'start' | 'resume' | 'restart') => void }) {
-  const pos = useSavedPos(stepK);
-  return <StepPopup info={info ? { ...info, pos } : null} onClose={onClose} onGo={onGo} />;
 }
 
 /** 위 줄: ‹ 뒤로 · 가운데 'LV.1 EVERYDAY ENGLISH ▾' (누르면 과 목록) */
@@ -181,7 +182,8 @@ function StageTabs({ stage, counts, onStage }: { stage: StageKey; counts: string
 }
 
 /** 단계 카드 (프로토타입 .st-step): 번호(끝내면 체크) · 이름 · 설명 · 다음/이어서/다시 하기 · +P */
-function StepCard({ L, ls, s, i, stage, next, onPress }: { L: StudyLevel; ls: Lesson; s: Step; i: number; stage: StageKey; next: boolean; onPress: () => void }) {
+/** 단계 카드 하나 — n = 과 전체에서 몇 번째 단계 (홈 맵 정류장 번호와 같아요) */
+function StepCard({ L, ls, s, n, stage, next, onPress }: { L: StudyLevel; ls: Lesson; s: Step; n: number; stage: StageKey; next: boolean; onPress: () => void }) {
   const key = stepKey(L.lv, ls.no, s.id);
   const done = useIsDone(key);
   const resume = useSavedPos(key) !== undefined;
@@ -197,7 +199,7 @@ function StepCard({ L, ls, s, i, stage, next, onPress }: { L: StudyLevel; ls: Le
                   <Path d="m5 12 5 5 9-10" />
                 </Svg>
               ) : (
-                <PText style={styles.snText}>{i + 1}</PText>
+                <PText style={styles.snText}>{n}</PText>
               )}
             </View>
             <View style={styles.stepT}>
@@ -241,12 +243,12 @@ const styles = StyleSheet.create({
   minText: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16.5, color: Colors.inkSub },
 });
 
-/** 비회원은 맵마다 첫 챕터만 (components/common/member-lock ChapterGate) */
+/** 비회원은 교재마다 첫 과(회)만 (components/common/member-lock ChapterGate · state/access isFreeLesson) */
 export default function UnitScreenGate() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const no = id?.includes('-') ? parseUnitId(id).no : Number(id ?? 1);
+  const { id, lv: lvParam } = useLocalSearchParams<{ id: string; lv?: string }>();
+  const { lv, no } = id?.includes('-') ? parseUnitId(id) : { lv: Number(lvParam ?? 1), no: Number(id ?? 1) };
   return (
-    <ChapterGate no={no} label={`${no}과`}>
+    <ChapterGate free={isFreeLesson(lv, no)} label={unitChipAt(lv, no)}>
       <UnitScreen />
     </ChapterGate>
   );

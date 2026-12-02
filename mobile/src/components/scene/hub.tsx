@@ -32,7 +32,7 @@ export function HubTop({ map, onBack, onList }: { map: SituationMap; onBack: () 
     <View style={styles.top}>
       {/* 다른 화면과 같은 뒤로 단추 · 같은 자리 (과 화면 unit/[id] 와 같은 위 줄) */}
       <BackButton onPress={onBack} label="라이브러리로" />
-      <Pressable onPress={onList} accessibilityRole="button" accessibilityLabel="장면 목록 열기" style={styles.mid} hitSlop={6}>
+      <Pressable onPress={onList} accessibilityRole="button" accessibilityLabel="퀘스트 목록 열기" style={styles.mid} hitSlop={6}>
         <PText style={styles.midText} numberOfLines={1}>
           {map.title} 맵
         </PText>
@@ -75,7 +75,7 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
         </Drop>
         <View style={styles.flex}>
           <PText style={styles.heroKick} color={SUB}>
-            {map.series} MAP · SCENE {String(scene.no).padStart(2, '0')}
+            {map.series} MAP · QUEST {String(scene.no).padStart(2, '0')}
           </PText>
           <PText style={styles.h1} accessibilityRole="header">
             {scene.title}
@@ -112,7 +112,7 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
       </Drop>
 
       {/* 리스닝 룸 (보라 카드) */}
-      <PressDrop onPress={onListen} dx={4} dy={4} radius={22} inner={styles.lr} accessibilityLabel={`리스닝 룸 · 이 장면 문장 ${items}개`}>
+      <PressDrop onPress={onListen} dx={4} dy={4} radius={22} inner={styles.lr} accessibilityLabel={`리스닝 룸 · 이 퀘스트 문장 ${items}개`}>
         <View style={styles.lrIc}>
           <Headphones />
         </View>
@@ -169,12 +169,12 @@ export function SceneListSheet({ open, map, current, doneOf, onPick, onClose }: 
     <LayerModal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.shRoot}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="닫기" />
-        <View style={styles.pn} accessibilityRole="none" accessibilityLabel="장면 고르기">
+        <View style={styles.pn} accessibilityRole="none" accessibilityLabel="퀘스트 고르기">
           <View style={styles.grab} />
           <View style={styles.hd}>
             <PText style={styles.hdB}>{map.title} 맵</PText>
             <PText style={styles.hdS} color={SUB}>
-              {doneN}/{map.scenes.length}장면 끝냄
+              퀘스트 {doneN}/{map.scenes.length} 끝냄
             </PText>
           </View>
           <ScrollView contentContainerStyle={[styles.ls, { paddingBottom: 24 + insets.bottom }]}>

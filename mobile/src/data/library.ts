@@ -183,6 +183,17 @@ export const STAGES: StageKey[] = ['pre', 'main', 'post'];
 export const stepsOf = (L: StudyLevel, ls?: Lesson) => STUDY_STEPS[ls?.data?.kind === 'ja' && ls.data.stepKind ? ls.data.stepKind : L.kind];
 export const STAGE_KO: Record<StageKey, string> = { pre: '예습', main: '본학습', post: '복습' };
 export const STAGE_COLOR: Record<StageKey, string> = { pre: Colors.yellow, main: Colors.rosePink, post: Colors.sky };
+/** 단계 시작 창 머리 글자: '본학습 · 4단계' (n = 과 전체에서 몇 번째 단계 · 홈 맵 정류장 번호 · 과 화면 단계 카드 번호와 같아요) */
+export const stepKick = (stage: StageKey, n: number) => `${STAGE_KO[stage]} · ${n}단계`;
+/**
+ * 지금 할 단계 (홈 맵 캐릭터 · 과 화면 '다음' · 라이브러리 '이어서'가 모두 이것만 써요):
+ * 마지막으로 연 단계가 아직 안 끝났으면 그 단계, 아니면 앞에서부터 첫 안 한 단계. 다 끝냈으면 -1.
+ */
+export const nowStepIndex = (ids: readonly string[], done: (id: string) => boolean, lastId?: string) => {
+  const at = lastId ? ids.indexOf(lastId) : -1;
+  if (at >= 0 && !done(ids[at])) return at;
+  return ids.findIndex((id) => !done(id));
+};
 
 /** 책장에서 레벨 찾기 (교재가 있는 권의 study) */
 export const findLevel = (shelf: Book[][], lv: number) => shelf.flat().find((b) => b.study?.lv === lv)?.study;
@@ -194,16 +205,36 @@ export const parseUnitId = (id: string) => {
   return { lv, no };
 };
 
-/** 번호 칸 글자 (프로토타입 noLabel): 토픽형은 #54, 나머지는 두 자리 */
-export const noLabel = (L: StudyLevel, no: number) => (L.kind === 'topic' ? `#${no}` : String(no).padStart(2, '0'));
 /** 회차로 세는 교재 (영어 Lv.3 · 4 · 일본어 Lv.3 · 4) — 나머지는 '과' */
 export const isSessionKind = (k: StudyKind) => k === 'topic' || k === 'debate' || k === 'jaFree' || k === 'jaDebate';
-/** 과 이름 (프로토타입 lessonName) */
-export const lessonName = (L: StudyLevel, ls: Lesson) =>
-  L.kind === 'topic' ? `#${ls.no} ${ls.title}` : L.kind === 'debate' ? ls.title : L.kind === 'jaFree' || L.kind === 'jaDebate' ? `UNIT ${ls.no} ${ls.title}` : `${ls.no}과 ${ls.title}`;
+/** 레벨 코드로 교재 찾기 (영어 Lv.0 ~ 4 · 일본어 10 ~ — 코드가 겹치지 않아요) */
+export const levelOf = (lv: number): StudyLevel | undefined => STUDY_LEVELS.find((L) => L.lv === lv) ?? JA_LEVELS.find((L) => L.lv === lv);
+/** 교재 안 몇 번째 과인지 (1부터 · 과 번호가 101 처럼 띄엄띄엄이어도 목록 순서) · 목록에 없으면 0 */
+export const unitOrder = (L: StudyLevel, no: number) => L.lessons.findIndex((x) => x.no === no) + 1;
+
+/**
+ * 과 이름 규칙 — 홈 스터디 맵 칩 · 라이브러리 · 과 화면 · 완료 화면 · 잠금 안내 · 친구 알림이 모두 이것만 써요.
+ * 과로 세는 교재는 '3과' (과 번호 그대로), 회차로 세는 교재(Lv.3 · 4)는 교재 목록 순서로 '1회'.
+ */
+export const unitChip = (L: StudyLevel, no: number) => (isSessionKind(L.kind) ? `${unitOrder(L, no) || no}회` : `${no}과`);
+/** 레벨 코드로 과 이름 ('3과' · '1회') — 교재를 못 찾으면 '3과' */
+export const unitChipAt = (lv: number, no: number) => {
+  const L = levelOf(lv);
+  return L ? unitChip(L, no) : `${no}과`;
+};
+/** 번호 칸 글자: 과는 과 번호 두 자리, 회차는 목록 순서 두 자리 ('01') */
+export const noLabel = (L: StudyLevel, no: number) => String(isSessionKind(L.kind) ? unitOrder(L, no) || no : no).padStart(2, '0');
+/** 과 이름 + 제목 ('1과 Cafe Complaint' · '1회 The Present') */
+export const lessonName = (L: StudyLevel, ls: Lesson) => `${unitChip(L, ls.no)} ${ls.title}`;
 /** 단계 이름 (프로토타입 stepTitle): Bank → 'Word Bank 퀴즈', 상황 활동 → 교재 활동 이름 */
 export const stepTitle = (s: Step, d?: LessonSummary) =>
   d?.kind === 'pattern' && s.id === 'bank' ? `${d.bankName} 퀴즈` : d?.kind === 'pattern' && s.id === 'sit' ? d.actTitle : d?.kind === 'ja' ? (d.titles[s.id] ?? s.t) : s.t;
+/** 레벨 · 과 · 단계 id 로 단계 이름 — 홈 맵 · 과 화면 · 완료 화면이 같은 이름을 쓰게 (못 찾으면 fallback) */
+export const stepTitleAt = (lv: number, no: number, step: { id: string; t: string }) => {
+  const L = levelOf(lv);
+  const ls = L?.lessons.find((x) => x.no === no);
+  return stepTitle({ id: step.id, t: step.t, d: '', min: 0, xp: 0 }, ls?.data);
+};
 
 /** 리스닝 룸 문장 (프로토타입 lrItemsOf · lrItemsOfLevel) */
 export const listenItemsOf = (key: string): ListenItem[] => {

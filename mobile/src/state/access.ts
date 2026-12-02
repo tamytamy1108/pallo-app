@@ -6,6 +6,7 @@
  * 비회원이 지금 무엇을 기다리는지(연동 대기 · 반려 · 체험 예약)는 상태가 아니라 서버 요약에서 봐요 (api/use-branch-progress).
  * 프로(isPro)는 회원 안의 한 갈래예요 — 리더 전용 멤버십을 이용 중인 멤버. 서버 /me 의 pro 로만 가려요(앱이 따로 판정하지 않아요).
  */
+import { levelOf, unitOrder } from '@/data/library';
 import type { Me } from '@/state/me';
 
 /** 회원 · 비회원 */
@@ -33,13 +34,13 @@ export const MEMBER_FEATURES = {
   eventJoin: '이벤트 참여 · 제안',
   challengeCreate: '챌린지 만들기',
   fullScroll: '라운지 · 이벤트 · 마이 끝까지 보기',
-  allChapters: '스터디 맵 · 상황 맵 둘째 챕터부터',
+  allChapters: '스터디 맵 둘째 과(회) · 상황 맵 둘째 퀘스트부터',
 } as const;
 
 /** 누구나: 혼자 하는 학습 · 구경 · 내 꾸미기 */
 export const OPEN_FEATURES = {
-  lesson: '레슨 · 라이브러리 (첫 챕터)',
-  studyMap: '스터디 맵 · 상황 맵 첫 챕터',
+  lesson: '레슨 · 라이브러리 (첫 과 · 첫 퀘스트)',
+  studyMap: '스터디 맵 첫 과(회) · 상황 맵 첫 퀘스트',
   loungeBrowse: '라운지 · 이벤트 위쪽 구경',
   like: '좋아요',
   customize: '캐릭터 꾸미기',
@@ -52,6 +53,13 @@ export function canUse(me: AccessFields, feature: Feature) {
   return !(feature in MEMBER_FEATURES) || isMember(me);
 }
 
-/** 비회원이 끝까지 해 볼 수 있는 챕터: 맵마다 첫 챕터 (스터디 맵 1과 · 상황 맵 장면 1) */
+/** 비회원이 끝까지 해 볼 수 있는 것: 교재마다 첫 과(회) · 상황 맵마다 첫 퀘스트 */
 export const FREE_CHAPTER = 1;
+/** 상황 맵 퀘스트 (번호가 1부터) */
 export const isFreeChapter = (no: number) => no <= FREE_CHAPTER;
+/** 교재의 과 — 과 번호가 아니라 교재 목록 순서로 (Lv.3 · 4 는 과 번호가 101 부터라 번호로 보면 첫 회도 잠겨요) */
+export const isFreeLesson = (lv: number, no: number) => {
+  const L = levelOf(lv);
+  const at = L ? unitOrder(L, no) : no;
+  return at > 0 && at <= FREE_CHAPTER;
+};

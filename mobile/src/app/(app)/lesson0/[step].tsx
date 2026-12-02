@@ -7,6 +7,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { apiErrorMessage, isNotFound } from '@/api/errors';
 import { basicLessonQuery } from '@/api/queries';
 import { ChapterGate } from '@/components/common/member-lock';
+import { unitChipAt } from '@/data/library';
+import { isFreeLesson } from '@/state/access';
 import { Celebrate } from '@/components/lesson/celebrate';
 import { TaskRunner } from '@/components/lesson/task-runner';
 import { leaveLesson, useStepFinish, zoneEndOf } from '@/components/lesson/use-step-finish';
@@ -78,11 +80,13 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
 });
 
-/** 비회원은 맵마다 첫 챕터만 (components/common/member-lock ChapterGate) */
+/** 비회원은 교재마다 첫 과(회)만 (components/common/member-lock ChapterGate · state/access isFreeLesson) */
 export default function Lesson0ScreenGate() {
-  const no = Number(useLocalSearchParams<{ unit?: string }>().unit ?? 1);
+  const p = useLocalSearchParams<{ lv?: string; unit?: string }>();
+  const lv = 0;
+  const no = Number(p.unit ?? 1);
   return (
-    <ChapterGate no={no} label={`${no}과`}>
+    <ChapterGate free={isFreeLesson(lv, no)} label={unitChipAt(lv, no)}>
       <Lesson0Screen />
     </ChapterGate>
   );

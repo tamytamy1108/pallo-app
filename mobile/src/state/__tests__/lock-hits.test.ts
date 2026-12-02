@@ -1,5 +1,5 @@
 /**
- * 스크롤 잠김 보기 → 3번마다 권유 시트 · 첫 챕터 끝 권유 (state/lock-hits) 테스트. 실행: npm test
+ * 스크롤 잠김 보기 → 3번마다 권유 시트 · 첫 과 끝 권유 (state/lock-hits) 테스트. 실행: npm test
  * 누름(탭)은 세지 않아요 — 그건 guardMember 가 늘 체험 안내 시트를 띄워요.
  */
 import { EMPTY_BRANCH_SUMMARY, type BranchSummary } from '@/api/branch-summary';
@@ -63,9 +63,9 @@ describe('lockView', () => {
     summary({ pendingLinks: [PENDING] });
     for (let i = 0; i < 4; i++) expect(lockView()).toBe(false);
     expect(getLockHits()).toBe(0);
-    chapterUpsell();
+    chapterUpsell('2과');
     expect(guideBusy()).toBe(false);
-    expect(mockToast).toHaveBeenLastCalledWith('다음 챕터는 지점 연동이 끝나면 열려요');
+    expect(mockToast).toHaveBeenLastCalledWith('2과는 지점 연동이 끝나면 열려요');
   });
 
   it('확인 안 한 반려(서버 요약)도 세지 않고 토스트만', () => {
@@ -74,9 +74,9 @@ describe('lockView', () => {
     for (let i = 0; i < 4; i++) expect(lockView()).toBe(false);
     expect(getLockHits()).toBe(0);
     expect(mockToast).toHaveBeenLastCalledWith('지점 연동이 필요해요');
-    chapterUpsell();
+    chapterUpsell('퀘스트 3');
     expect(guideBusy()).toBe(false);
-    expect(mockToast).toHaveBeenLastCalledWith('다음 챕터는 지점 연동이 필요해요');
+    expect(mockToast).toHaveBeenLastCalledWith('퀘스트 3은 지점 연동이 필요해요');
   });
 
   it('회원이면 요약에 대기가 남아 있어도 아무 일 없어요', () => {
@@ -88,7 +88,7 @@ describe('lockView', () => {
     expect(mockToast).not.toHaveBeenCalled();
   });
 
-  it('다가오는 체험이 있으면 첫 챕터 끝에 예약한 체험 시트', () => {
+  it('다가오는 체험이 있으면 첫 과 끝에 예약한 체험 시트', () => {
     guest();
     summary({ upcomingTrials: [TRIAL] });
     chapterUpsell();
@@ -96,7 +96,7 @@ describe('lockView', () => {
     expect(mockToast).not.toHaveBeenCalled();
   });
 
-  it('첫 챕터 끝 권유는 바로 떠요', () => {
+  it('첫 과 끝 권유는 바로 떠요', () => {
     guest();
     chapterUpsell();
     expect(guideBusy()).toBe(true);

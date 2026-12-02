@@ -14,7 +14,8 @@ import { TopBar } from '@/components/ui/top-bar';
 import { Font } from '@/constants/fonts';
 import { Colors, Radius } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
-import { canUse, isFreeChapter, type Feature } from '@/state/access';
+import { josa } from '@/lib/josa';
+import { canUse, type Feature } from '@/state/access';
 import { useMe } from '@/state/me';
 import { updateOnboarding } from '@/state/onboarding';
 
@@ -120,18 +121,19 @@ export function MemberOnly({ feature, title, children }: { feature: Feature; tit
 }
 
 /**
- * 챕터 화면 틀 (과 · 레슨 단계 · 상황 장면): 비회원은 맵마다 첫 챕터만 (state/access FREE_CHAPTER).
- * 둘째 챕터부터를 주소 · 알림으로 바로 열면 위 줄 + '○○는 지점 회원이 되면 열려요' 칸만 보여요.
+ * 과 · 퀘스트 화면 틀 (과 · 레슨 단계 · 상황 맵 퀘스트): 비회원은 교재마다 첫 과(회) · 상황 맵마다 첫 퀘스트만 (state/access).
+ * 잠긴 걸 주소 · 알림으로 바로 열면 위 줄 + '○○는 지점 회원이 되면 열려요' 칸만 보여요.
+ * free = 무료로 열린 것인지 (교재 과는 isFreeLesson · 퀘스트는 isFreeChapter) · label = '2과' · '2회' · '퀘스트 2'
  */
-export function ChapterGate({ no, label, children }: { no: number; label: string; children: ReactNode }) {
-  const allowed = useMe((m) => canUse(m, 'allChapters')) || isFreeChapter(no);
-  useGateOnce(!allowed, `${label}를 하려면`);
+export function ChapterGate({ free, label, children }: { free: boolean; label: string; children: ReactNode }) {
+  const allowed = useMe((m) => canUse(m, 'allChapters')) || free;
+  useGateOnce(!allowed, `${label}${josa(label, '을', '를')} 하려면`);
   if (allowed) return children;
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <TopBar title={label} fallback="/library" />
       <View style={styles.gateBody}>
-        <MemberLock title={`${label}는 지점 회원이 되면 열려요`} sub="비회원은 맵마다 첫 챕터를 끝까지 해 볼 수 있어요." />
+        <MemberLock title={`${label}${josa(label, '은', '는')} 지점 회원이 되면 열려요`} sub="비회원은 교재마다 첫 과, 상황 맵마다 첫 퀘스트를 끝까지 해 볼 수 있어요." />
       </View>
     </SafeAreaView>
   );

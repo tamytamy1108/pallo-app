@@ -27,7 +27,7 @@ const ZP_EASE = Easing.bezier(0.2, 0.9, 0.3, 1.2);
 
 /**
  * 눌러서 확대했을 때 아래 카드 (프로토타입 .m3-zp).
- * 상황 장면: '장면 열기' 대신 난이도 버튼 초급 · 중급 · 고급 (마지막에 고른 난이도가 노랑) — 고르면 그 난이도로 미션 익히기가 바로 열려요 (onGo 의 lv).
+ * 상황 장면: '퀘스트 열기' 대신 난이도 버튼 초급 · 중급 · 고급 (마지막에 고른 난이도가 노랑) — 고르면 그 난이도로 미션 익히기가 바로 열려요 (onGo 의 lv).
  * 스터디 맵 섬(goT 있음) · 곧 열릴 장면은 버튼 하나.
  */
 export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo: (no: number, lv?: QuizLevel) => void; onClose: () => void }) {
@@ -43,7 +43,7 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - p.value) * 170 }] }));
   if (!shown) return null;
   const soon = shown.st === 'soon';
-  const go = soon ? (shown.soonT ?? '곧 열려요') : (shown.goT ?? (shown.st === 'done' ? '다시 하기' : '장면 열기'));
+  const go = soon ? (shown.soonT ?? '곧 열려요') : (shown.goT ?? (shown.st === 'done' ? '다시 하기' : '퀘스트 열기'));
   const tiers = !soon && !shown.goT;
   return (
     <Animated.View style={[styles.zp, LIQUID ? null : [Platform.OS === 'android' ? styles.frostSolid : styles.frost, webBlur], style]} pointerEvents={info ? 'auto' : 'none'}>
@@ -51,7 +51,7 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
       <View style={styles.zpRow}>
         <View style={styles.zpT}>
           <PText style={styles.zpSmall} numberOfLines={1}>
-            {shown.k ?? `${shown.no}번 장면`}
+            {shown.k ?? `퀘스트 ${shown.no}`}
           </PText>
           <PText style={styles.zpB} numberOfLines={1}>
             {shown.n}

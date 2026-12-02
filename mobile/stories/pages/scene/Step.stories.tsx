@@ -69,7 +69,7 @@ export const OtherMap: Story = { parameters: at('flow', 'cafe-1') };
 export const UnknownStep: Story = { parameters: at('nope') };
 /** 콘텐츠가 없는 장면 — '곧 열려요' */
 export const Soon: Story = { parameters: at('mis', 'travel-4') };
-/** 비회원 · 장면 2 — 잠금 */
+/** 비회원 · 퀘스트 2 — 잠금 */
 export const GuestLocked: Story = { globals: { userKind: 'guest' }, parameters: at('mis', 'travel-2') };
 export const Loading: Story = { parameters: { api: { delayMs: LOADING_FOREVER } } };
 export const Error: Story = { parameters: { api: { fail: ['maps'] } } };

@@ -212,7 +212,8 @@ export default function HomeScreen() {
             mapY.current = e.nativeEvent.layout.y;
             mapH.current = e.nativeEvent.layout.height;
           }}>
-          <StudyMap />
+          {/* 다음 과로 넘어가면 카드 맨 위(제목 · 칩 줄)가 보이게 올려요 */}
+          <StudyMap onTop={() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true })} />
         </Appear>
         <Appear kind="rise" delay={260}>
           <LoungePreview />

@@ -31,8 +31,8 @@ describe('shareQuest', () => {
   beforeEach(() => mockSend.mockClear());
   const q = { key: '1:1:sit', title: lessonQuestTitle(1, 1, 'main'), href: '/lesson/sit?lv=1&unit=1' };
 
-  it('제목은 과 이름 · 단계', () => {
-    expect(q.title).toBe('1과 Cafe Complaint · 본학습');
+  it('제목은 레벨 · 과 이름 · 단계 (과 이름은 앱 어디서나 같은 규칙)', () => {
+    expect(q.title).toBe('Lv.1 1과 Cafe Complaint · 본학습');
   });
   it('회원 · 설정 켜짐일 때 같은 단계는 한 번만', () => {
     updateMe(member);

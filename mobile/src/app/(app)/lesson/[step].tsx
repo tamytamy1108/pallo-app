@@ -24,6 +24,8 @@ import { Colors } from '@/constants/theme';
 import { bankTasks, chalFinishTasks, dialogueTasks, patternTasks, speakItems, speakQuizTasks, stepDef, stepTitle, STEP_DEFS, storyTasks, type LessonData, type StepDef, type Task } from '@/data/lessons';
 import { setLastStep, stepKey } from '@/state/progress';
 import { ChapterGate } from '@/components/common/member-lock';
+import { unitChipAt } from '@/data/library';
+import { isFreeLesson } from '@/state/access';
 
 /**
  * 레슨 화면 (프로토타입 #lesson 진행기 · #study 단계 화면). 주소: /lesson/[step]?lv=1&unit=1
@@ -162,11 +164,13 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
 });
 
-/** 비회원은 맵마다 첫 챕터만 (components/common/member-lock ChapterGate) */
+/** 비회원은 교재마다 첫 과(회)만 (components/common/member-lock ChapterGate · state/access isFreeLesson) */
 export default function LessonScreenGate() {
-  const no = Number(useLocalSearchParams<{ unit?: string }>().unit ?? 1);
+  const p = useLocalSearchParams<{ lv?: string; unit?: string }>();
+  const lv = Number(p.lv ?? 1) || 1;
+  const no = Number(p.unit ?? 1);
   return (
-    <ChapterGate no={no} label={`${no}과`}>
+    <ChapterGate free={isFreeLesson(lv, no)} label={unitChipAt(lv, no)}>
       <LessonScreen />
     </ChapterGate>
   );

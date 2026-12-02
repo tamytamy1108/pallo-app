@@ -7,7 +7,6 @@ import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import type { LESSON_STEPS } from '@/data/mock';
 import { useIsDone, useSavedPos } from '@/state/progress';
 import { LayerModal } from '@/components/ui/sheet-stack';
 import { StartShine, useStartBurst } from '@/components/ui/start-burst';
@@ -15,11 +14,12 @@ import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 import { CLOSE_PATH, LineIcon } from './icons';
 import { WideButton } from './parts';
 
-type Step = (typeof LESSON_STEPS)[number];
+/** 팝업에 보일 단계: 이름 · 처음 끝내면 받는 포인트 */
+type Step = { title: string; xp: number };
 export type StartMode = 'start' | 'resume' | 'restart';
 
 /**
- * 정류장을 누르면 가운데 팝업 (프로토타입 stepPopup · .np-m · .np-c).
+ * 단계 시작 창 — 스터디 맵 어디서든 이것 하나 (홈 맵 정류장 · 라이브러리 '이어서' · 과 화면 단계 카드). 프로토타입 stepPopup · .np-m · .np-c.
  * 처음: 팔로 · 단계 이름 · +포인트 → [시작하기!] / 하다 멈춤: 하던 곳 → [이어서 하기] · [처음부터 하기] / 끝냄: [다시 하기].
  * 어두운 바탕 · X · 바깥을 누르면 닫혀요.
  */
@@ -31,7 +31,7 @@ export function StopPopup({
   onGo,
 }: {
   step: Step | null;
-  /** '예습 · 1-1' */
+  /** '본학습 · 4단계' (data/library stepKick) */
   kicker: string;
   /** 진도 키 (state/progress stepKey) */
   stepKeyText: string;
