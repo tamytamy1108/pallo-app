@@ -11,8 +11,8 @@ import { lockedChapter } from '@/components/common/trial-guide';
 import { pickIsland, setLib } from '@/components/library/library-state';
 import { lessonBase, preloadLesson } from '@/components/library/open-step';
 import { Pressable } from '@/components/ui/pressable';
-import { XMAS_GARLAND_CLEAR, XmasBackLayer, XmasGarland } from '@/components/home/christmas';
-import { NEW_YEAR_BANNER_H, NewYearBackLayer, NewYearBanner } from '@/components/home/new-year';
+import { XmasBackLayer, XmasGarland } from '@/components/home/christmas';
+import { NewYearBackLayer, NewYearBanner } from '@/components/home/new-year';
 import { CurrentFx, NodeHop, Rider } from '@/components/home/map-current';
 import { buildWhere, Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';
 import { unitCourse } from '@/components/lesson/use-step-finish';
@@ -58,6 +58,8 @@ const LABEL_MAX = 180;
 const LABEL_EDGE = 8;
 /** 다 끝낸 과: 캐릭터가 상자 옆 이만큼 떨어져 서요 (rider = 카드 안쪽 방향) */
 const RIDER_BESIDE_CHEST = 56;
+/** 크리스마스 전구 줄 · 새해 깃발 아래로 내용을 내리는 만큼 — 두 맵이 같은 높이에서 시작해요 */
+const SPECIAL_TOP_CLEAR = 22;
 const LOCK_PATH = 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3';
 const ZIG = [-1, 0, 1, 0]; // 왼쪽 → 가운데 → 오른쪽 → 가운데 … 꼬불꼬불 (프로토타입과 같아요)
 /** 내 교재 레벨 (MY_BOOK.level 'Lv.1' → 1) — 아직 아무 단계도 안 열었을 때 홈 맵 레벨 */
@@ -384,7 +386,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
         {newYear && <NewYearBanner />}
 
         {/* 맵 내용은 늘 장식보다 앞에 */}
-        <View style={StyleSheet.flatten([styles.content, newYear && { paddingTop: NEW_YEAR_BANNER_H - 8 }, season === 'xmas' && { paddingTop: XMAS_GARLAND_CLEAR }])}>
+        <View style={StyleSheet.flatten([styles.content, isSpecialSeason(season) && { paddingTop: SPECIAL_TOP_CLEAR }])}>
           <View style={styles.head}>
             <View style={styles.headLeft}>
               <Pressable
