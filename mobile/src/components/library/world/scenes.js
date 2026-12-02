@@ -1089,7 +1089,8 @@ function travelBeach(S) { const sc = S.sc;
   const wt = canvasTex(256, 256, (g, W, H) => { g.fillStyle = '#3BB3D6'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 3; for (let i = 0; i < 40; i++) { const x = rnd() * W, y = rnd() * H; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 10, y - 4, x + 22, y); g.stroke(); } }, 18, 18);
   const sea = std(new THREE.PlaneGeometry(160, 160), { map: wt, roughness: .15, metalness: .15 }, { cast: false }); sea.rotation.x = -Math.PI / 2; sea.position.y = -.05; sc.add(bgs(sea)); S.ticks.push((t) => { wt.offset.set(t * .01, t * .006); });
   const sh = new THREE.Mesh(new THREE.CircleGeometry(8.6, 64), new THREE.MeshBasicMaterial({ color: 0x8FDCEB, transparent: true, opacity: .7 })); sh.rotation.x = -Math.PI / 2; sh.scale.y = 1.15; sh.position.y = -.03; sc.add(bgs(sh));
-  const sand = std(new THREE.BoxGeometry(110, .6, 9), { color: 0xEFD9A6, roughness: .95 }); sand.rotation.y = ROW; sand.position.set(-14, -.1, -14); sc.add(bgs(sand));
+  // 모래는 상점가 뒤까지 (전엔 상점 앞에 바다 띠가 보였어요 · 2026-12-03) — 앞쪽 끝은 그대로
+  const sand = std(new THREE.BoxGeometry(110, .6, 13), { color: 0xEFD9A6, roughness: .95 }); sand.rotation.y = ROW; sand.position.set(-15.4, -.1, -15.4); sc.add(bgs(sand));
   rowDash(sc, -10.8, -10.8, 100, 0xFFFFFF, .02, 2.4, 1.6, .16);
   if (JA) jaTownBack(S);
   const SAND_L = 44, SAND_C = -13.6;

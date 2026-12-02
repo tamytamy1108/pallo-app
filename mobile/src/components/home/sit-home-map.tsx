@@ -12,9 +12,11 @@ import { nextSceneNo, recentSitMap, sceneDone, setLib, useProgressVersion } from
 import { openScene } from '@/components/library/open-step';
 import { Pressable } from '@/components/ui/pressable';
 import { Raised } from '@/components/ui/raised';
+import { Sheet } from '@/components/ui/sheet';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
+import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
 import { DARK_THEME, isSpecialSeason } from '@/constants/season';
 import { LANGS, mapLang, sceneId, sceneOpen, type SituationMap } from '@/data/library';
@@ -25,7 +27,7 @@ import { useStudyDays } from '@/state/progress';
 
 import { ARROW_PATH, CHECK_PATH, LineIcon } from './icons';
 import { SeasonLayer } from './season-deco';
-import { ChestNode, DotPattern, MapPath, mapStyles as styles } from './study-map';
+import { DotPattern, MapPath, mapStyles as styles } from './study-map';
 import { useSeason } from './use-season';
 
 const NODE = 64;
@@ -38,7 +40,12 @@ const LANG_INDEX = { en: 0, ja: 1 } as const;
 
 type Point = { x: number; y: number };
 
-/** 퀘스트 정류장 · 보상 상자 자리 (스터디 맵 길과 같은 꼬불꼬불 · 구역 알약은 없어요) */
+/** 상황 맵 칩 바탕 (베이지 · 2026-12-03 사용자) */
+const CHIP_BEIGE = '#F1EBDC';
+/** 홈 상황 맵에서 고를 수 있는 언어: 영어 · 일본어 (일본어는 LAUNCH.japaneseSituation) */
+const SIT_LANGS: number[] = [LANG_INDEX.en, ...(LAUNCH.japaneseSituation ? [LANG_INDEX.ja] : [])];
+
+/** 퀘스트 정류장 자리 (스터디 맵 길과 같은 꼬불꼬불 · 구역 알약 · 보상 상자는 없어요) */
 function layout(width: number, count: number) {
   const amp = width / 2 - 52;
   // 첫 정류장 위 팔로로가 진도 막대에 닿지 않게 (캐릭터는 카드 선 안쪽에)
@@ -48,8 +55,9 @@ function layout(width: number, count: number) {
     nodes.push({ x: Math.round(width / 2 + ZIG[i % 4] * amp), y, i });
     y += 96;
   }
-  const chest = { x: Math.round(width / 2 + ZIG[count % 4] * amp), y: y - 6 };
-  return { nodes, chest, height: y + 70 };
+  // 보상 상자는 숨겨 둬요 (2026-12-03 사용자: 보상이 정해지면) — 길은 마지막 퀘스트에서 끝나요
+  const last = nodes[nodes.length - 1] ?? { x: width / 2, y: 0 };
+  return { nodes, chest: { x: last.x, y: last.y }, height: last.y + 70 };
 }
 
 /**
@@ -62,7 +70,11 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
   const allOpen = useMe((m) => canUse(m, 'allChapters'));
   const doneAt = useStudyDays();
   const mapsQ = useQuery(situationMapsQuery());
-  const lang = LANG_INDEX[myLang as keyof typeof LANG_INDEX] ?? 0;
+  const myIdx: number = LANG_INDEX[myLang as keyof typeof LANG_INDEX] ?? LANG_INDEX.en;
+  /** 고른 언어 (없으면 내 수강 언어 · 못 여는 언어면 영어) */
+  const [pickLang, setPickLang] = useState<number | null>(null);
+  const lang = pickLang ?? (SIT_LANGS.includes(myIdx) ? myIdx : LANG_INDEX.en);
+  const [langOpen, setLangOpen] = useState(false);
   const maps = (mapsQ.data?.maps ?? []).filter((m) => mapLang(m) === lang);
   const [pickId, setPickId] = useState<string | null>(null);
   const cur = maps.find((m) => m.id === pickId) ?? recentSitMap(maps, doneAt);
@@ -86,7 +98,9 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
   const doneCount = done.filter(Boolean).length;
   const all = scenes.length > 0 && done.every(Boolean);
   const nx = cur ? nextSceneNo(cur) : undefined;
+  // 지금 할 퀘스트 = 팔로로 자리 · 다 끝냈으면 마지막 퀘스트 위에
   const current = scenes.findIndex((s) => s.no === nx);
+  const riderAt = current >= 0 ? current : scenes.length - 1;
   const next = cur ? maps[maps.indexOf(cur) + 1] : undefined;
   const map = width && scenes.length ? layout(width, scenes.length) : null;
 
@@ -114,11 +128,22 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
         <View style={styles.content}>
           <View style={styles.head}>
             <View style={styles.headLeft}>
-              <View style={styles.pillDark}>
-                <PText style={styles.pillDarkText} color={Colors.white}>
-                  상황 맵 · {LANGS[lang].ko}
-                </PText>
-              </View>
+              <Pressable
+                onPress={() => {
+                  sfx('tap');
+                  setLangOpen(true);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`상황 맵 ${LANGS[lang].ko} · 언어 바꾸기`}
+                hitSlop={6}>
+                {({ pressed }) => (
+                  <View style={StyleSheet.flatten([styles.pillDark, pressed && styles.pillPressed])}>
+                    <PText style={styles.pillDarkText} color={Colors.white}>
+                      상황 맵 · {LANGS[lang].ko} ▾
+                    </PText>
+                  </View>
+                )}
+              </Pressable>
             </View>
             <Pressable onPress={openLibrary} accessibilityRole="button" accessibilityLabel="라이브러리 상황 맵에서 전체 보기">
               {({ pressed }) => (
@@ -152,7 +177,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                       accessibilityRole="tab"
                       accessibilityState={{ selected: on }}
                       accessibilityLabel={`${m.title} 맵`}
-                      style={({ pressed }) => StyleSheet.flatten([styles.chap, full && styles.chapDone, on && styles.chapOn, pressed && styles.chapPressed])}>
+                      style={({ pressed }) => StyleSheet.flatten([styles.chap, { backgroundColor: CHIP_BEIGE }, full && styles.chapDone, on && styles.chapOn, pressed && styles.chapPressed])}>
                       <PText style={styles.chapTextKo} color={on ? Colors.white : Colors.ink}>
                         {m.title}
                       </PText>
@@ -215,7 +240,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                               {s.title}
                             </PText>
                           </View>
-                          {isCur && (
+                          {n.i === riderAt && (
                             <View style={{ position: 'absolute', left: size / 2, top: size / 2, zIndex: 4 }}>
                               <Rider />
                             </View>
@@ -223,17 +248,6 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                         </View>
                       );
                     })}
-                    <ChestNode
-                      label={`${cur.title} 맵`}
-                      x={map.chest.x}
-                      y={map.chest.y}
-                      ready={all}
-                      opened={false}
-                      labelDark={labelDark}
-                      shake={0}
-                      rider={current < 0 ? (map.chest.x > width / 2 ? -1 : 1) : 0}
-                      onPress={() => showToast(all ? '보상은 곧 열려요' : `퀘스트 ${scenes.length}개를 모두 끝내면 열려요`)}
-                    />
                   </>
                 )}
               </View>
@@ -270,6 +284,46 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
           ) : null}
         </View>
       </View>
+
+      {/* 상황 맵 · 언어 ▾: 영어 · 일본어 */}
+      <Sheet open={langOpen} onClose={() => setLangOpen(false)} title="상황 맵 언어" label="상황 맵 언어 바꾸기">
+        <View style={styles.lvList}>
+          {SIT_LANGS.map((i) => {
+            const l = LANGS[i];
+            const on = i === lang;
+            const count = (mapsQ.data?.maps ?? []).filter((m) => mapLang(m) === i).length;
+            return (
+              <Pressable
+                key={l.ko}
+                onPress={() => {
+                  sfx('tap');
+                  setLangOpen(false);
+                  if (on) return;
+                  setPickLang(i);
+                  setPickId(null);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={`${l.ko} 상황 맵`}>
+                {({ pressed }) => (
+                  <View style={StyleSheet.flatten([styles.lvRow, on && styles.lvRowOn, pressed && styles.pillPressed])}>
+                    <View style={StyleSheet.flatten([styles.lvDot, { backgroundColor: l.color }])}>
+                      <PText style={styles.lvDotT} color={l.ink}>
+                        {l.g}
+                      </PText>
+                    </View>
+                    <View style={styles.lvTx}>
+                      <PText style={styles.lvName}>{l.ko}</PText>
+                      <PText style={styles.lvAbout}>상황 맵 {count}개</PText>
+                    </View>
+                    {on && <PText style={styles.lvCheck}>✓</PText>}
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      </Sheet>
     </Raised>
   );
 }
