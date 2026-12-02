@@ -214,7 +214,7 @@ export function FreeTalk1({
       setBadDone({ ...badDone, [i]: 1 });
       setLog((l) => [
         ...l,
-        { me: true, en: v, nudge: bad === "ko" ? "영어 문장으로 답해 봐요" : "알아들을 수 있는 영어 문장으로 다시 말해 봐요" },
+        { me: true, en: v, nudge: bad === "ko" ? "영어 문장으로 답해 봐요" : "영어 문장으로 다시 말해 봐요" },
       ]);
       const q = [...log].reverse().find((m) => !m.me)?.en ?? C.lines[i][0];
       push(
@@ -344,7 +344,7 @@ export function FreeTalk1({
                           .filter((c) => c.on)
                           .map((c) => c.label)
                           .join(", ")}.`
-                      : "다음엔 SAY IT BETTER 표현을 하나 넣어 말해 봐요."
+                      : "다음엔 SAY IT BETTER 표현 하나 넣기"
                   }
                 />
               </>
