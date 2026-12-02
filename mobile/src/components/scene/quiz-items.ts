@@ -21,7 +21,7 @@ export type QuizPart =
   | { k: 'prompt'; text: string } // .st-prompt 굵은 글씨 (뜻)
   | { k: 'ctx'; text: string } // .sq-ctx 상황 설명
   | { k: 'blank'; before: string; after: string } // 빈칸 문장 (.st-blk)
-  | { k: 'bubble'; who: string; line: string; hide: boolean }; // .sq-bub 상대의 말 (Lv.4 는 글자 없이)
+  | { k: 'bubble'; who: string; line: string; hide: boolean; /** 읽어 주는 목소리 = 이 장면 직원(flow.who · 예: Logan) */ voice?: string }; // .sq-bub 상대의 말 (Lv.4 는 글자 없이)
 
 export type QuizItem = {
   kick: string;
@@ -60,7 +60,7 @@ export function quizItems(c: SceneContent, lv: QuizLevel): QuizItem[] {
   }
   const Q = c.quiz;
   const others = (i: number) => shuffle(Q.filter((_, k) => k !== i).map((q) => q[2]));
-  const bubble = (line: string, hide = false): QuizPart => ({ k: 'bubble', who, line, hide });
+  const bubble = (line: string, hide = false): QuizPart => ({ k: 'bubble', who, line, hide, voice: c.flow.who });
   const ctx = (text: string): QuizPart => ({ k: 'ctx', text });
   return Q.map((q, i): QuizItem => {
     const [cx, l, a, k, b, near, , wb] = q;
