@@ -27,4 +27,4 @@ type Story = StoryObj<typeof meta>;
 /** 스터디 맵 (교재 없는 언어) */
 export const StudyMap: Story = {};
 /** 상황 맵 (맵 없는 언어) */
-export const SituationMap: Story = { args: { tag: '커밍순' } };
+export const SituationMap: Story = { args: { tag: '중국어 맵 · 커밍순' } };

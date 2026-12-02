@@ -241,7 +241,7 @@ export default function LibraryScreen() {
         ) : (
           <Raised radius={26}>
             <View style={styles.flat}>
-              <EmptyIsland tag={st.sitMode ? '커밍순' : `${langLabel} 섬 · 커밍순`} />
+              <EmptyIsland tag={st.sitMode ? `${langLabel} 맵 · 커밍순` : `${langLabel} 섬 · 커밍순`} />
             </View>
           </Raised>
         )}
