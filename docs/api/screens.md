@@ -20,11 +20,11 @@
 | 라운지 피드 | 14 | 1 | 7 | 22 |
 | 스토리 | 0 | 0 | 15 | 15 |
 | 번개 | 26 | 2 | 2 | 30 |
-| 동아리 | 31 | 9 | 7 | 47 |
+| 동아리 | 39 | 9 | 2 | 50 |
 | 여행 · 해외살이 | 0 | 0 | 14 | 14 |
 | 신고 · 차단 | 2 | 0 | 2 | 4 |
 | 챌린지 | 18 | 3 | 6 | 27 |
-| 이벤트 | 12 | 3 | 10 | 25 |
+| 이벤트 | 15 | 3 | 10 | 28 |
 | 마이 | 10 | 1 | 7 | 18 |
 | 프로필 · 팔로우 | 7 | 1 | 0 | 8 |
 | 랭킹 · 배지 | 4 | 1 | 0 | 5 |
@@ -33,7 +33,7 @@
 | 프로 노트 | 24 | 0 | 7 | 31 |
 | 설정 · 지원 | 8 | 1 | 5 | 14 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **220** | **40** | **129** | **389** |
+| **합계** | **231** | **40** | **124** | **395** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -590,18 +590,20 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 상세 첫머리 (이름 · 카테고리 · 지점 · 지역 · 멤버 수 · 소개 · 상태 · 내 관계) | GET /app/api/v2/clubs/{id} (+ categoryCode · branchCode · branchName · region) | existing | api/use-meet-lounge.ts useClubDetail (기기 동아리 = findClub) |
 | 아래 고정 '최근 30일 N명 가입' | (응답에 없음) | new | clubX (서버 동아리는 0) |
-| 홈 · 멤버(방장 표시 · 인사말 · NEW) | GET /clubs/{id}/members (v2 · host 하나, 코호스트 · 인사말 없음) | existing (2026-12-01) | api/club-detail.ts · use-club-detail.ts |
+| 홈 · 멤버(방장 표시 · 인사말 · NEW) | GET /clubs/{id}/members (v2 · host 하나 · 인사말 없음 · branchName 은 방장에게만 — 2026-12-02) | existing (2026-12-01) | api/club-detail.ts · use-club-detail.ts |
 | 관리 시트 › 가입 신청 목록 · [승인] · [거절](사유) | GET /clubs/{id}/join-requests · POST …/join-requests/{membershipId}/approve · reject | existing (2026-12-01) | api/use-club-detail.ts |
 | 관리 시트 › 멤버 [내보내기](사유) | POST /clubs/{id}/members/{membershipId}/kick | existing (2026-12-01) | api/use-club-detail.ts |
-| 홈 · 다가오는 정기 모임 4회 | GET /clubs/{id}/meetings?upcoming=true&limit=4 (v2) | change (참여자 branchName · oneLiner) | api/use-club-detail.ts |
+| 홈 · 다가오는 정기 모임 4회 | GET /clubs/{id}/meetings?upcoming=true&limit=4 (v2) | change (참여자 branchName — 회차 인사말 greeting · vacancyAlert 는 2026-12-02 생김) | api/use-club-detail.ts |
 | 홈 · 일정 목록 12주 (schedule.tsx) | GET /clubs/{id}/meetings?upcoming=true&limit=12 | change | clubSessions(12) |
-| [일정 만들기] (호스트 · 코호스트 · 운영 중일 때만) — 제목 · 날짜 · 시작/끝 · 정원(무관 가능) · 장소 · 메모 → 멤버 모두 알림 | POST /clubs/{id}/meetings (v2 · 방장만 · 정원 2~50 · meetEndTime · 매주 · 격주 · 매월 반복 repeatDates 최대 6번 — 2026-12-02) | change (인원 무관 · 코호스트) | api/use-club-detail.ts · session-new.tsx · repeat-dates.ts |
+| [일정 만들기] (방장 · 운영 중일 때만) — 제목 · 날짜 · 시작/끝 · 정원(무관 가능) · 장소 · 메모 → 멤버 모두 알림 | POST /clubs/{id}/meetings (v2 · 방장만 · 정원 2~50 · meetEndTime · 한 번에 한 회차, 반복 일자 repeatDates 는 2026-12-02 삭제) | change (인원 무관) | api/use-club-detail.ts · session-new.tsx |
 | 홈 · 같은 카테고리 추천 | GET /clubs?category= | change | CLUBS |
 | 가입 신청하기 (club-join.tsx) | POST /app/api/v2/clubs/{id}/members (방장 승인제) | existing | api/use-club-detail useJoinClub · 기기 동아리는 setClubState 'ask' |
 | 가입 인사 남기기 · 고치기 · 지우기 | PUT · DELETE /clubs/{id}/members/me/greeting | new | greet |
 | 나가기 · 신청 취소 (방장은 409) | DELETE /app/api/v2/clubs/{id}/members/me | existing (2026-12-01) | api/use-club-detail.ts |
 | 찜 하트 | PUT · DELETE /clubs/{id}/save | existing | api/meet-lounge.ts · saved |
-| 코호스트 정하기 (앱 화면 아직 없음) | PUT /clubs/{id}/staff | new | clubStaff |
+| 관리 › 호스트 넘기기 (멤버 고르기 → 받는 사람 수락 · 거절 · 방장 취소 · 7일 만료) | POST · DELETE /clubs/{id}/host-handover · POST …/host-handover/accept · /decline (상세 hostHandover) | existing (2026-12-02) | api/club-detail.ts · club-handover.tsx · club-home.tsx |
+| 관리 › 동아리 닫기 (방장 · 멤버 알림) | POST /clubs/{id}/close | existing (2026-12-02) | api/club-detail.ts closeClub · club-manage.tsx |
+| 호스트 소개 숫자 (운영 개월 · 정기 모임 수 · 이번 달 참석) | GET /clubs/{id} hostStats | existing (2026-12-02) | club-home.tsx |
 | 게시판 (필독 먼저 · 최신순 — 칩 · 비멤버 미리보기는 앱이 거름) | GET /clubs/{id}/board-posts (v2 · 배열) | existing (2026-12-01) | api/club-detail.ts · use-club-detail.ts |
 | 필독 올리기 · 풀기 (방장) | PUT /clubs/{id}/board-posts/{postId}/pin | existing (2026-12-01) | api/use-club-detail.ts |
 | 게시판 글쓰기 (공지 · 필독은 방장 · 사진 club-board-photo) | POST /clubs/{id}/board-posts (v2) | change (가입 인사 GREETING 분류) | api/use-club-detail.ts |
@@ -619,11 +621,11 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 회차 상세 · 참석 멤버 한마디 | GET /clubs/{id}/meetings/{meetingId} | change | clubSessions · sessionMembers |
-| 만든 일정 고치기 · 취소 (참석 멤버 알림 · 반복 회차도 한 회차씩) | PUT · DELETE /clubs/{id}/meetings/{meetingId} (v2 · 만든 사람 · 2026-12-02 고치기) | change (코호스트 · 인원 무관) | api/use-club-detail.ts useUpdateClubMeeting · session-new.tsx |
+| 만든 일정 고치기 · 취소 (참석 멤버 알림) | PUT · DELETE /clubs/{id}/meetings/{meetingId} (v2 · 만든 사람 · 방장 · 2026-12-02 고치기) | change (인원 무관) | api/use-club-detail.ts useUpdateClubMeeting · session-new.tsx |
 | 참석하기 | POST /clubs/{id}/meetings/{meetingId}/participants | existing | att |
 | 참석 취소 | DELETE /clubs/{id}/meetings/{meetingId}/participants/me | existing | att |
-| 한마디 남기기 · 지우기 | PUT · DELETE /clubs/{id}/meetings/{meetingId}/participants/me/one-liner | new | shi |
-| 빈자리 알림 | POST · DELETE /clubs/{id}/meetings/{meetingId}/waitlist | new | vac |
+| 회차 인사말 남기기 · 고치기 · 지우기 (빈 글 = 지움) | PUT /clubs/{id}/meetings/{meetingId}/participants/me/greeting | existing (2026-12-02) | api/club-detail.ts |
+| 빈자리 알림 (정원 찬 회차 · 자리 나면 한 번 알리고 꺼짐) | PUT · DELETE /clubs/{id}/meetings/{meetingId}/vacancy-alert | existing (2026-12-02) | api/club-detail.ts |
 | [가입하고 참석하기] | POST /clubs/{id}/members 후 참석 | — | — |
 
 열린 질문: 정기 모임을 방장이 회차마다 만들지(지금 백엔드) vs 동아리 요일 · 시간으로 서버가 자동 생성할지(지금 앱 흉내). 회차 번호 · 주제는 누가 정하나요.
@@ -764,7 +766,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 정보 줄 · 소개 · 함께하는 멤버 · 내 신청 카드 · 문자 문의 시트 · 멤버 주최면 HOST 줄 | GET /events/{id} | change (v2 에 기본 정보 · host · mine · participantCount · applied — 2026-11-30) | api/events.ts fetchEvent · findEvent(예시) · eventContact · membersOf |
-| [참여하기] (설문 · 입금 계좌 · 확인 체크는 아직) | POST /events/{id}/application | change | api/events.ts applyEvent |
+| [참여하기] — 참여 전 설문 답을 같이 보냄 (상세 applicationSurvey · 본문 surveyAnswers, 2026-12-02). 입금 계좌 · 확인 체크는 아직 | POST /events/{id}/application | change | api/events.ts applyEvent · components/event/survey.tsx |
+| 참여 후 설문 보기 · 답하기 (상세 pendingSurveyCount 배지) | GET /events/{id}/surveys · GET …/surveys/{surveyId} · PUT …/surveys/{surveyId}/response | existing (2026-12-02 · 앱은 아직 안 부름) | — |
 | '참여 완료' → 참여 취소 | DELETE /events/{id}/application | existing | api/events.ts cancelEventApplication |
 | 정원 참 [빈자리 알림 받기] (A12) | POST · DELETE /events/{id}/waitlist | new | toggleIn('vac') |
 | [찜] | PUT · DELETE /events/{id}/save | existing | toggleIn('saved') |
@@ -1148,7 +1151,7 @@ v2 에서는 `/me/inquiries` 가 1:1 문의예요 (MobileUserInquiryController).
 | 공지 고정 · 글 숨기기 · 이벤트 바로 열기 | manager · hq (pro 는 ×, 2026-11-26) | 나머지 403 (`x-roles`) | POST · DELETE /community/posts/{postId}/pin · /hide, POST /events |
 | 스토리 고정 · 다른 사람 스토리 내리기 | manager | 나머지 403 | PUT · DELETE /stories/{storyId}/pin, POST /stories/{storyId}/takedown |
 | 이벤트 입금 확인 · 설문 결과 | manager · 그 이벤트 주최 | 나머지 403 | PATCH /events/{id}/applications/{applicationId}, GET /events/{id}/survey-results(.xlsx) |
-| 코호스트 정하기 | 그 동아리 HOST · 자기 지점 manager | 나머지 403 | PUT /clubs/{id}/staff |
+| 호스트 넘기기 (코호스트는 없음 · 2026-12-02) | 그 동아리 HOST(요청 · 취소) · 받는 멤버(수락 · 거절) | 나머지 403 | POST · DELETE /clubs/{id}/host-handover · …/accept · …/decline |
 | 출석 (어느 세션이든 · 등록 팀 · 이용권 확인 없음) | pro · manager · hq | **허용** (진짜 기록 · 포인트 · 랭킹) | POST /study/sessions/{sessionId}/check-in |
 
 ### 프로 (pro · hq) — 홈 출석 카드 · 마이 '내 수업' · PRO'S NOTE

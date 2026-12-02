@@ -44,7 +44,7 @@ info:
 
     ### 누가 부를 수 있나 (역할 · `x-roles` · `x-demo-blocked`)
 
-    역할은 두 가지예요. **계정 역할**은 GET /me 의 `role`, **모임 역할**은 번개 · 동아리 · 챌린지마다 `viewerRole`(HOST · SUB_HOST(코호스트) · MEMBER). 화면 · 버튼까지 전체 표는 `docs/pages/10-roles.md` (6장 행동별 권한 · 7장 데이터 · API) · `docs/pages/09-onboarding.md` (회원 · 비회원 권한).
+    역할은 두 가지예요. **계정 역할**은 GET /me 의 `role`, **모임 역할**은 번개 · 동아리 · 챌린지마다 `viewerRole`(HOST · MEMBER — 동아리 코호스트(SUB_HOST)는 두지 않기로 했어요, 2026-12-02. 방장은 호스트 넘기기로만 바뀌어요). 화면 · 버튼까지 전체 표는 `docs/pages/10-roles.md` (6장 행동별 권한 · 7장 데이터 · API) · `docs/pages/09-onboarding.md` (회원 · 비회원 권한).
 
     | role | 누구 | 앱 |
 
@@ -2717,15 +2717,17 @@ paths:
 
         규칙: PENDING · REJECTED 는 만든 사람만(백엔드 그대로). viewerRole 로 [가입하기 / 가입 신청 / 신청 중 · 취소 / 가입 완료 / 승인 대기] 를 골라요.
       x-status: change
-      x-backend: MobileClubDetailV2Controller GET /app/api/v2/clubs/{id} → ClubV2DetailResponse (2026-11-30 photoPaths · languages · meetDays · meetStartTime · meetEndTime · startsOn · joinScope · chatNotice · card · appliedAt · updatedAt 추가)
+      x-backend: MobileClubDetailV2Controller GET /app/api/v2/clubs/{id} → ClubV2DetailResponse (2026-11-30 photoPaths · languages · meetDays · meetStartTime · meetEndTime · startsOn · joinScope · chatNotice · card · appliedAt · updatedAt 추가 · 2026-12-02 hostAvatarPath · hostStats · hostHandover)
         (2026-11-28 categoryCode · branchCode · branchName · region 추가 — v1 도 같은 몸통)
       x-gap: >
         추가(아직 없음):
         joinCondition(표시 문구)
 
-        · subHosts[](코호스트, 인원 제한 없음) · lastActivityAt · joinedLast30Days · hostIntro(호스트 소개 글) · hostStats{운영 개월 · 정기 모임 수 · 또 만나고 싶어요 수}
+        · lastActivityAt · joinedLast30Days · hostIntro(호스트 소개 글)
 
-        · viewerBookmarked · viewerGreeting · placeName/placeAddress(기본 모이는 곳) — placeAddress 는 멤버 · 호스트 · 코호스트 · 스텝에게만, 그 밖엔 null (안전)
+        · viewerBookmarked · viewerGreeting · placeName/placeAddress(기본 모이는 곳) — placeAddress 는 멤버 · 호스트 · 스텝에게만, 그 밖엔 null (안전)
+
+        (2026-12-02) 코호스트는 두지 않기로 해서 subHosts 는 뺐어요. hostStats 는 서버에 생겼어요(운영 개월 · 정기 모임 수 · 이번 달 참석 인원).
       x-inventory: "#63"
       x-screens:
         - app/club/[id].tsx
@@ -3240,8 +3242,8 @@ paths:
         화면: components/meet/club/club-home.tsx 타임라인(upcoming=true&limit=4) · schedule.tsx 일정 목록 '일정 N · 더보기'(limit=12)
         규칙: 이른 일정부터(백엔드 그대로). 다음 회차 노랑은 첫 행. 상태 글씨(모집 중 · 마감 · 참석 완료)는 full · viewerRole 로.
       x-status: change
-      x-backend: "MobileClubMeetingV2Controller GET /app/api/v2/clubs/{id}/meetings?upcoming=true&limit= → List<ClubMeetingV2Response> (participants · host · attending · canAttend · full · placeAddress 는 멤버 · 방장 · 참석자만) (2026-12-01)"
-      x-gap: "참여자에 branchName · oneLiner(그날 한마디) 추가"
+      x-backend: "MobileClubMeetingV2Controller GET /app/api/v2/clubs/{id}/meetings?upcoming=true&limit= → List<ClubMeetingV2Response> (participants · host · attending · canAttend · full · placeAddress 는 멤버 · 방장 · 참석자만) (2026-12-01) · (2026-12-02) participants[].greeting(회차 인사말 — 멤버 · 방장에게만) · vacancyAlert"
+      x-gap: "참여자에 branchName 추가"
       x-inventory: '#69'
       x-screens:
         - components/meet/club/club-home.tsx
@@ -3273,18 +3275,17 @@ paths:
       tags:
         - 동아리
       operationId: createClubMeeting
-      summary: 동아리 일정 만들기 (호스트 · 코호스트)
+      summary: 동아리 일정 만들기 (방장)
       description: |-
         화면: app/(app)/club/[id].tsx → components/meet/club/session-new.tsx (관리 · 정기 모임 [일정 만들기])
         칸: 제목 · 날짜 · 시작 · 끝 시간 · 정원(인원 무관 가능) · 장소 · 메모. 만들면 멤버 모두에게 알림 (A34).
         내가 만든 동아리는 만든 일정만 보여요 (예시 일정을 지어내지 않음).
-        (2026-12-02) 반복: 매주 · 격주(고른 요일) · 매월 × 최대 6번을 앱이 날짜로 계산해 repeatDates 에 실어요 (components/meet/club/repeat-dates.ts).
-        같은 시간 · 주제 · 장소 · 인원으로 한 번에 만들고, 회차는 각각 따로예요(참석 · 인원 · 고치기 · 취소). 첫 회차부터 6달 안(넘으면 409) · 더 만들 날짜 최대 17개 · 겹치는 날은 한 번만.
+        (2026-12-02) 한 번에 한 회차만 만들어요 — 반복 일자(repeatDates)는 앱 · 서버 모두 뺐어요. 참석 · 인원 · 고치기 · 취소는 회차마다.
         동아리 만들기에서 요일 · 시간을 빼고 모임(회차)마다 정해요.
       x-status: change
-      x-backend: "MobileClubMeetingV2Controller POST /app/api/v2/clubs/{id}/meetings (ClubMeetingV2Request{topic, meetDate, meetTime, meetEndTime, placeName, placeAddress, capacity 2~50, memo, repeatDates} → 201 ClubMeetingV2Response) — 방장만 (2026-12-01 · 2026-12-02 meetEndTime · repeatDates)"
-      x-gap: "capacity \"인원 무관\" 허용 · 코호스트도 만들기"
-      x-roles-note: 그 동아리 HOST · SUB_HOST(코호스트)만, 동아리가 운영 중(승인됨 · 안 닫힘)일 때만
+      x-backend: "MobileClubMeetingV2Controller POST /app/api/v2/clubs/{id}/meetings (ClubMeetingV2Request{topic, meetDate, meetTime, meetEndTime, placeName, placeAddress, capacity 2~50, memo} → 201 ClubMeetingV2Response) — 방장만 (2026-12-01 · 2026-12-02 meetEndTime, repeatDates 삭제)"
+      x-gap: "capacity \"인원 무관\" 허용"
+      x-roles-note: 그 동아리 HOST(방장)만, 동아리가 운영 중(승인됨 · 안 닫힘)일 때만 — 코호스트는 두지 않아요 (2026-12-02)
       x-screens:
         - app/(app)/club/[id].tsx
         - components/meet/club/session-new.tsx
@@ -3352,15 +3353,6 @@ paths:
                     - string
                     - 'null'
                   maxLength: 500
-                repeatDates:
-                  type:
-                    - array
-                    - 'null'
-                  maxItems: 17
-                  description: (2026-12-02) 같이 만들 날짜 (meetDate 말고) — 선택
-                  items:
-                    type: string
-                    format: date
       responses:
         '200':
           description: OK
@@ -3411,13 +3403,13 @@ paths:
       summary: 동아리 일정 고치기 (만든 사람)
       description: |-
         화면: components/meet/club/session-sheet.tsx [일정 고치기] → session-new.tsx 고치기 모드
-        규칙: 그 회차를 만든 사람만. 만들기와 같은 칸에서 repeatDates 만 빼요 — 매주 반복으로 만든 회차도 한 회차씩 고쳐요.
+        규칙: 그 회차를 만든 사람이나 방장. 만들기와 같은 칸이에요.
         날짜 · 시간 · 장소가 바뀌면 참석자에게 알림(CLUB_MEETING_PLAN_CHANGED). 이미 참석한 인원보다 적게 줄이면 409.
       x-status: change
-      x-backend: "MobileClubMeetingV2Controller PUT /app/api/v2/clubs/{id}/meetings/{meetingId} (ClubMeetingV2EditRequest → ClubMeetingV2Response) — 만든 사람만 (2026-12-02)"
-      x-gap: createClubMeeting 과 같아요 (인원 무관 · 코호스트도 고치기)
+      x-backend: "MobileClubMeetingV2Controller PUT /app/api/v2/clubs/{id}/meetings/{meetingId} (ClubMeetingV2EditRequest → ClubMeetingV2Response) — 만든 사람 · 방장 (2026-12-02)"
+      x-gap: createClubMeeting 과 같아요 (인원 무관)
       x-app-code: api/club-detail.ts updateClubMeeting · api/use-club-detail.ts useUpdateClubMeeting
-      x-roles-note: 그 동아리 HOST · SUB_HOST(코호스트)만, 동아리가 운영 중(승인됨 · 안 닫힘)일 때만
+      x-roles-note: 그 회차를 만든 사람 · 방장만, 동아리가 운영 중(승인됨 · 안 닫힘)일 때만
       x-screens:
         - components/meet/club/session-sheet.tsx
         - components/meet/club/session-new.tsx
@@ -3504,12 +3496,12 @@ paths:
       tags:
         - 동아리
       operationId: deleteClubMeeting
-      summary: 동아리 일정 취소 (호스트 · 코호스트)
+      summary: 동아리 일정 취소 (만든 사람 · 방장)
       description: '화면: components/meet/club/session-sheet.tsx [일정 취소]. 참석하기로 한 멤버에게 알림.'
       x-status: change
       x-backend: "MobileClubMeetingV2Controller DELETE /app/api/v2/clubs/{id}/meetings/{meetingId} → 204 (만든 사람) (2026-12-01)"
-      x-gap: 참석 멤버 알림 · 코호스트도 취소 가능
-      x-roles-note: 그 동아리 HOST · SUB_HOST(코호스트)만, 동아리가 운영 중(승인됨 · 안 닫힘)일 때만
+      x-gap: 참석 멤버 알림
+      x-roles-note: 그 회차를 만든 사람 · 방장만, 동아리가 운영 중(승인됨 · 안 닫힘)일 때만
       x-screens:
         - components/meet/club/session-sheet.tsx
       x-app-code: components/meet/meet-store.ts removeSched
@@ -3580,19 +3572,23 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: lounge
-  "/clubs/{id}/meetings/{meetingId}/participants/me/one-liner":
+  "/clubs/{id}/meetings/{meetingId}/participants/me/greeting":
     put:
       tags:
         - 동아리
-      operationId: setClubMeetingOneLiner
-      summary: 정기 모임 한마디 남기기 · 고치기
-      description: "화면: session-sheet.tsx 참석 멤버 내 줄 입력. 참석한 사람만(아니면 403 — '참석하면 한마디 남길
-        수 있어요')."
-      x-status: new
+      operationId: setClubMeetingGreeting
+      summary: 정기 모임 회차 인사말 남기기 · 고치기 · 지우기
+      description: |
+        화면: session-sheet.tsx 참석 멤버 내 줄 입력 · ×
+        규칙: 참석하는 사람만. 빈 글(또는 null)이면 지워요 (따로 DELETE 없음). 바뀐 회차를 돌려줘요.
+        인사말은 동아리 멤버 · 방장에게만 보여요 (그 밖엔 participants[].greeting null).
+        (2026-12-02) 예전 제안 PUT · DELETE …/participants/me/one-liner 를 이 경로로 바꿨어요.
+      x-status: existing
+      x-backend: "MobileClubMeetingV2Controller PUT /app/api/v2/clubs/{id}/meetings/{meetingId}/participants/me/greeting (ClubMeetingGreetingV2Request{greeting} → ClubMeetingV2Response) (2026-12-02)"
       x-inventory: "#70"
       x-screens:
         - components/meet/club/session-sheet.tsx
-      x-app-code: meet-store.ts setText('shi')
+      x-app-code: api/club-detail.ts (participants/me/greeting) · api/use-club-detail.ts
       parameters:
         - $ref: "#/components/parameters/ClubId"
         - $ref: "#/components/parameters/ClubMeetingId"
@@ -3601,71 +3597,78 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/GreetingRequest"
+              type: object
+              properties:
+                greeting:
+                  type:
+                    - string
+                    - "null"
+                  description: 빈 글 · null 이면 지움
       responses:
-        "204":
-          $ref: "#/components/responses/NoContent"
+        "200":
+          description: 바뀐 회차
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClubMeeting"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "403":
           $ref: "#/components/responses/Forbidden"
       x-domain: lounge
-    delete:
-      tags:
-        - 동아리
-      operationId: deleteClubMeetingOneLiner
-      summary: 정기 모임 한마디 지우기
-      description: "화면: session-sheet.tsx 내 한마디 ×"
-      x-status: new
-      x-inventory: "#70"
-      x-screens:
-        - components/meet/club/session-sheet.tsx
-      x-app-code: meet-store.ts setText('shi', null)
-      parameters:
-        - $ref: "#/components/parameters/ClubId"
-        - $ref: "#/components/parameters/ClubMeetingId"
-      responses:
-        "204":
-          $ref: "#/components/responses/NoContent"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-      x-domain: lounge
-  "/clubs/{id}/meetings/{meetingId}/waitlist":
-    post:
+  "/clubs/{id}/meetings/{meetingId}/vacancy-alert":
+    put:
       tags:
         - 동아리
       operationId: joinClubMeetingWaitlist
-      summary: 정기 모임 빈자리 알림 받기
-      description: "화면: session-sheet.tsx · club-home.tsx 타임라인 꽉 찬 회차 [빈자리 알림]. 멤버만, 멱등."
-      x-status: new
+      summary: 정기 모임 빈자리 알림 켜기
+      description: |
+        화면: session-sheet.tsx · club-home.tsx 타임라인 꽉 찬 회차 [빈자리 알림]
+        규칙: 정원이 찬 회차만. 자리가 나면 한 번 알리고 저절로 꺼져요. 바뀐 회차(vacancyAlert)를 돌려줘요.
+        (2026-12-02) 예전 제안 POST · DELETE …/waitlist 를 이 경로로 바꿨어요.
+      x-status: existing
+      x-backend: "MobileClubMeetingV2Controller PUT /app/api/v2/clubs/{id}/meetings/{meetingId}/vacancy-alert → ClubMeetingV2Response (2026-12-02)"
       x-inventory: "#69"
       x-screens:
         - components/meet/club/session-sheet.tsx
-      x-app-code: meet-store.ts toggleIn('vac', sessionId)
+      x-app-code: api/club-detail.ts (meetings/{meetingId}/vacancy-alert) · api/use-club-detail.ts
       parameters:
         - $ref: "#/components/parameters/ClubId"
         - $ref: "#/components/parameters/ClubMeetingId"
       responses:
-        "204":
-          $ref: "#/components/responses/NoContent"
+        "200":
+          description: 바뀐 회차
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClubMeeting"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
       x-domain: lounge
     delete:
       tags:
         - 동아리
       operationId: leaveClubMeetingWaitlist
       summary: 정기 모임 빈자리 알림 끄기
-      description: "화면: session-sheet.tsx [알림 받는 중] 다시 누름"
-      x-status: new
+      description: "화면: session-sheet.tsx [알림 받는 중] 다시 누름. 바뀐 회차를 돌려줘요."
+      x-status: existing
+      x-backend: "MobileClubMeetingV2Controller DELETE /app/api/v2/clubs/{id}/meetings/{meetingId}/vacancy-alert → ClubMeetingV2Response (2026-12-02)"
       x-inventory: "#69"
       x-screens:
         - components/meet/club/session-sheet.tsx
-      x-app-code: meet-store.ts toggleIn('vac', sessionId)
+      x-app-code: api/club-detail.ts (meetings/{meetingId}/vacancy-alert) · api/use-club-detail.ts
       parameters:
         - $ref: "#/components/parameters/ClubId"
         - $ref: "#/components/parameters/ClubMeetingId"
       responses:
-        "204":
-          $ref: "#/components/responses/NoContent"
+        "200":
+          description: 바뀐 회차
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClubMeeting"
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: lounge
@@ -3681,9 +3684,9 @@ paths:
 
         규칙: 순서 나 → 호스트 → 코호스트 → 최근 가입 순. 최근 가입은 NEW 표시(joinedAt 으로 앱이 판단).
 
-        (2026-12-01) v2 행은 role 대신 host(방장인지) 하나예요. 코호스트(SUB_HOST) · branchName · greeting 은 아직 없어요 — 코호스트 화면은 숨겨져 있어 지금은 문제없어요.
+        (2026-12-01) v2 행은 role 대신 host(방장인지) 하나예요. greeting 은 아직 없어요. (2026-12-02) 코호스트는 두지 않기로 했고, branchName 은 방장이 볼 때만 와요(가입 시트 '호스트에게만 내 지점이 보여요').
       x-status: existing
-      x-backend: "MobileClubMemberV2Controller GET /app/api/v2/clubs/{id}/members → List<ClubMemberV2Response{membershipId, code, name, avatarPath, host, pending, joinedAt}> (2026-12-01)"
+      x-backend: "MobileClubMemberV2Controller GET /app/api/v2/clubs/{id}/members → List<ClubMemberV2Response{membershipId, code, name, avatarPath, host, pending, joinedAt, branchName}> (2026-12-01 · 2026-12-02 branchName)"
       x-inventory: "#65"
       x-screens:
         - components/meet/club/club-home.tsx
@@ -3970,27 +3973,55 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: lounge
-  "/clubs/{id}/staff":
-    put:
+  "/clubs/{id}/close":
+    post:
       tags:
         - 동아리
-      operationId: replaceClubSubHosts
-      summary: 코호스트 정하기 (호스트 · 지점 관리자)
-      description: >
-        화면: (앱 화면 아직 없음 — docs/pages/04-lounge.md '코호스트 정하기: 호스트 · 매니저만, 멤버 중
-        최대 3명')
-
-        표시는 club-home.tsx '코호스트 ○○' · 채팅 · 게시판 역할 글씨.
-
-        규칙: 정식 멤버만, 최대 3명(넘으면 invalid_request). 전체 교체.
-      x-status: new
-      x-roles:
-        - manager
-      x-roles-note: 그 동아리 HOST 도 돼요 (지점 관리자는 자기 지점 동아리만)
-      x-inventory: "#66"
+      operationId: closeClub
+      summary: 운영 중인 동아리 닫기 (방장)
+      description: |
+        화면: club-manage.tsx [동아리 닫기] → 확인
+        규칙: 방장만(403) · 운영 중일 때만(409). 멤버에게 알림이 가고, 닫히면 방장 말고는 못 봐요(404).
+      x-status: existing
+      x-backend: "MobileClubDetailV2Controller POST /app/api/v2/clubs/{id}/close → ClubV2DetailResponse (2026-12-02)"
       x-screens:
+        - components/meet/club/club-manage.tsx
+        - components/meet/club/club-handover.tsx
         - components/meet/club/club-home.tsx
-      x-app-code: "model.ts clubStaff (예시: 첫 멤버 한 명)"
+      x-app-code: api/club-detail.ts · api/use-club-detail.ts
+      parameters:
+        - $ref: "#/components/parameters/ClubId"
+      responses:
+        "200":
+          description: 바뀐 동아리 상세
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClubV2Detail"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      x-domain: lounge
+  "/clubs/{id}/host-handover":
+    post:
+      tags:
+        - 동아리
+      operationId: requestClubHostHandover
+      summary: 호스트 넘기기 요청 (방장)
+      description: |
+        화면: club-manage.tsx [호스트 넘기기] → club-handover.tsx 멤버 고르기
+        규칙: 방장만 · 정식 멤버에게만. 받는 사람에게 알림이 가고, 수락할 때까지 동아리 상세 hostHandover 에 '요청 중 · 취소'가 보여요. 7일 지나면 끝나요. 이미 걸린 요청이 있으면 409.
+        (2026-12-02) 코호스트 정하기(PUT /clubs/{id}/staff 제안)는 코호스트를 두지 않기로 해서 뺐어요.
+      x-status: existing
+      x-backend: "MobileClubMemberV2Controller POST /app/api/v2/clubs/{id}/host-handover (ClubHostHandoverV2Request{membershipId} → ClubV2DetailResponse) (2026-12-02)"
+      x-screens:
+        - components/meet/club/club-manage.tsx
+        - components/meet/club/club-handover.tsx
+        - components/meet/club/club-home.tsx
+      x-app-code: api/club-detail.ts · api/use-club-detail.ts
       parameters:
         - $ref: "#/components/parameters/ClubId"
       requestBody:
@@ -3999,28 +4030,118 @@ paths:
           application/json:
             schema:
               type: object
-              required:
-                - memberCodes
+              required: [membershipId]
               properties:
-                memberCodes:
-                  type: array
-                  maxItems: 3
-                  items:
-                    type: string
-                    example: M8F2K1
+                membershipId:
+                  type: integer
+                  format: int64
+                  description: 받을 멤버의 멤버십 id (GET /clubs/{id}/members 의 membershipId)
       responses:
         "200":
-          description: OK
+          description: 바뀐 동아리 상세
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ClubMember"
-        "400":
-          $ref: "#/components/responses/BadRequest"
+                $ref: "#/components/schemas/ClubV2Detail"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      x-domain: lounge
+    delete:
+      tags:
+        - 동아리
+      operationId: cancelClubHostHandover
+      summary: 호스트 넘기기 요청 취소 (방장)
+      description: |
+        화면: club-home.tsx · club-manage.tsx '요청 중' [취소]. 멱등 — 걸린 요청이 없어도 200.
+      x-status: existing
+      x-backend: "MobileClubMemberV2Controller DELETE /app/api/v2/clubs/{id}/host-handover → ClubV2DetailResponse (2026-12-02)"
+      x-screens:
+        - components/meet/club/club-manage.tsx
+        - components/meet/club/club-handover.tsx
+        - components/meet/club/club-home.tsx
+      x-app-code: api/club-detail.ts · api/use-club-detail.ts
+      parameters:
+        - $ref: "#/components/parameters/ClubId"
+      responses:
+        "200":
+          description: 바뀐 동아리 상세
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClubV2Detail"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      x-domain: lounge
+  "/clubs/{id}/host-handover/accept":
+    post:
+      tags:
+        - 동아리
+      operationId: acceptClubHostHandover
+      summary: 호스트 넘기기 수락 (받는 사람)
+      description: |
+        화면: club-home.tsx 위 띠 (hostHandover.toMe) [수락]
+        규칙: 받는 사람만. 수락하면 내가 방장, 옛 방장은 일반 멤버가 돼요. 끝난 요청이면 409.
+      x-status: existing
+      x-backend: "MobileClubMemberV2Controller POST /app/api/v2/clubs/{id}/host-handover/accept → ClubV2DetailResponse (2026-12-02)"
+      x-screens:
+        - components/meet/club/club-manage.tsx
+        - components/meet/club/club-handover.tsx
+        - components/meet/club/club-home.tsx
+      x-app-code: api/club-detail.ts · api/use-club-detail.ts
+      parameters:
+        - $ref: "#/components/parameters/ClubId"
+      responses:
+        "200":
+          description: 바뀐 동아리 상세
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClubV2Detail"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      x-domain: lounge
+  "/clubs/{id}/host-handover/decline":
+    post:
+      tags:
+        - 동아리
+      operationId: declineClubHostHandover
+      summary: 호스트 넘기기 거절 (받는 사람)
+      description: |
+        화면: club-home.tsx 위 띠 (hostHandover.toMe) [거절]. 받는 사람만.
+      x-status: existing
+      x-backend: "MobileClubMemberV2Controller POST /app/api/v2/clubs/{id}/host-handover/decline → ClubV2DetailResponse (2026-12-02)"
+      x-screens:
+        - components/meet/club/club-manage.tsx
+        - components/meet/club/club-handover.tsx
+        - components/meet/club/club-home.tsx
+      x-app-code: api/club-detail.ts · api/use-club-detail.ts
+      parameters:
+        - $ref: "#/components/parameters/ClubId"
+      responses:
+        "200":
+          description: 바뀐 동아리 상세
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClubV2Detail"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
       x-domain: lounge
   /community/posts:
     get:
@@ -5350,8 +5471,8 @@ paths:
         지금 서버(2026-11-26): GET /app/api/v2/events/{id} → EventResponse (없거나 닫혔으면 404). 앱은 host 가 있으면
         주최 줄을 지점 연락처 대신 멤버 얼굴 · 닉네임 · HOST 로, mine 이면 아래 버튼을 '내가 주최하는 이벤트'로 그려요.
       x-status: change
-      x-backend: MobileEventController GET /app/api/v2/events/{eventId} → EventResponse (2026-11-26)
-      x-gap: 신청 인원(participantCount) · 내 신청(applied) 은 있어요 (2026-11-30), 함께하는 멤버는 GET /events/{id}/members. 아직 없음 — 입금 계좌 · 찜 여부 · 설문.
+      x-backend: MobileEventController GET /app/api/v2/events/{eventId} → EventResponse (2026-11-26 · 2026-12-02 applicationSurvey · pendingSurveyCount)
+      x-gap: 신청 인원(participantCount) · 내 신청(applied) 은 있어요 (2026-11-30), 함께하는 멤버는 GET /events/{id}/members. 참여 전 설문(applicationSurvey) · 안 답한 참여 후 설문 수(pendingSurveyCount)도 생겼어요 (2026-12-02). 아직 없음 — 입금 계좌 · 찜 여부.
       x-inventory: "#86"
       x-screens:
         - app/events/[id].tsx
@@ -5383,13 +5504,14 @@ paths:
       description: >
         화면: 이벤트 상세 [참여하기] (app/events/[id].tsx)
 
-        지금 서버(2026-11-30): 본문 없이 신청만 받아 바로 참여로 셈하고, 바뀐 이벤트(EventResponse — participantCount · applied)를 돌려줘요.
+        지금 서버(2026-11-30): 신청만 받아 바로 참여로 셈하고, 바뀐 이벤트(EventResponse — participantCount · applied)를 돌려줘요.
+        (2026-12-02) 본문은 없어도 돼요. 응답 받는 중인 참여 전 설문(상세 applicationSurvey.open)이 있으면 surveyAnswers 로 답을 같이 보내요 — 필수 누락 등 설문과 안 맞으면 400 이고 신청도 안 돼요. 설문이 없거나 마감이면 답은 버려요.
         정원이 차면 409, 지난 이벤트 · 내가 주최한 이벤트는 409. 마이 '참여한 이벤트'(GET /me/meets JOINED)에 나와요.
 
         아래 제안 중 설문 답 · 확인 체크 · 유료 입금 대기(payment_pending · 24시간) · 빈자리 알림은 아직 없어요 (x-gap).
       x-status: change
-      x-backend: MobileEventApplicationController POST /app/api/v2/events/{eventId}/application → EventResponse (2026-11-30)
-      x-gap: 설문 답(EventApplyRequest) · agreed 체크 · 유료 이벤트 입금 대기 · paymentDeadline · 입금 계좌 응답 · 빈자리 알림이 없어요.
+      x-backend: MobileEventApplicationController POST /app/api/v2/events/{eventId}/application (EventApplyRequest{surveyAnswers} — 선택) → EventResponse (2026-11-30 · 2026-12-02 surveyAnswers)
+      x-gap: agreed 체크 · 유료 이벤트 입금 대기 · paymentDeadline · 입금 계좌 응답 · 빈자리 알림이 없어요.
       x-inventory: "#88"
       x-screens:
         - app/events/[id].tsx
@@ -5397,7 +5519,15 @@ paths:
       x-app-code: api/events.ts applyEvent · api/use-events.ts
       parameters:
         - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventApplyRequest"
       responses:
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "200":
           description: 신청됨 — 바뀐 이벤트
           content:
@@ -5724,6 +5854,104 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+      x-domain: community2
+  "/events/{id}/surveys":
+    get:
+      tags:
+        - 이벤트
+      operationId: listEventSurveys
+      summary: 이벤트 설문 목록 (참여 후 설문)
+      description: |
+        응답 받는 중인 설문 + 내가 답한 마감 설문 (최근 연 순). 응답할 수 있는지(canRespond)는 서버가 판정해요. 없거나 닫힌 이벤트면 404.
+        지점이 관리자 웹(app-hub)에서 만든 설문이에요. 상세 pendingSurveyCount 가 진입점 배지예요.
+      x-status: existing
+      x-backend: "MobileEventSurveyController GET /app/api/v2/events/{eventId}/surveys → List<MobileEventSurveyResponse> (2026-12-02)"
+      x-screens:
+        - app/events/[id].tsx
+      x-app-code: (앱이 아직 안 불러요 — 참여 전 설문만 applicationSurvey 로 씀)
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EventSurvey"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-domain: community2
+  "/events/{id}/surveys/{surveyId}":
+    get:
+      tags:
+        - 이벤트
+      operationId: getEventSurvey
+      summary: 이벤트 설문 하나와 내 답
+      description: 작성 중 설문은 404.
+      x-status: existing
+      x-backend: "MobileEventSurveyController GET /app/api/v2/events/{eventId}/surveys/{surveyId} → MobileEventSurveyResponse (2026-12-02)"
+      x-screens:
+        - app/events/[id].tsx
+      x-app-code: (앱이 아직 안 불러요)
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+        - name: surveyId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventSurvey"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-domain: community2
+  "/events/{id}/surveys/{surveyId}/response":
+    put:
+      tags:
+        - 이벤트
+      operationId: submitEventSurvey
+      summary: 이벤트 설문 응답 보내기 · 다시 보내기
+      description: 덮어써요. 참여 신청하지 않았으면 403, 마감이면 409, 답이 설문과 안 맞으면 400. 바뀐 설문을 돌려줘요.
+      x-status: existing
+      x-backend: "MobileEventSurveyController PUT /app/api/v2/events/{eventId}/surveys/{surveyId}/response (EventSurveySubmitRequest{answers} → MobileEventSurveyResponse) (2026-12-02)"
+      x-screens:
+        - app/events/[id].tsx
+      x-app-code: (앱이 아직 안 불러요)
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+        - name: surveyId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answers]
+              properties:
+                answers:
+                  $ref: "#/components/schemas/EventSurveyAnswers"
+      responses:
+        "200":
+          description: 바뀐 설문
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventSurvey"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
       x-domain: community2
   "/events/{id}/waitlist":
     post:
@@ -16928,6 +17156,11 @@ components:
           type: string
         authorName:
           type: string
+        authorAvatarPath:
+          type:
+            - string
+            - "null"
+          description: 쓴 사람 얼굴 이미지 주소 (2026-12-02)
         authorHost:
           type: boolean
           description: 쓴 사람이 방장인지 (이름 옆 '호스트')
@@ -17039,6 +17272,11 @@ components:
         joinedAt:
           type: string
           format: date-time
+        branchName:
+          type:
+            - string
+            - "null"
+          description: 연동된 지점(여러 곳이면 첫 지점) — 방장이 볼 때만, 그 밖엔 null (2026-12-02)
     ClubReasonRequest:
       type: object
       required: [reason]
@@ -21707,6 +21945,11 @@ components:
                 - string
                 - "null"
               description: 글을 올린 지점 (없으면 null)
+            avatarPath:
+              type:
+                - string
+                - "null"
+              description: 쓴 사람 얼굴 이미지 주소 (2026-12-02)
         createdAt:
           type: string
           format: date-time
@@ -22992,48 +23235,6 @@ components:
         totalCount:
           type: integer
           description: 추가 — recommended 전체 수 (5개 넘으면 더보기)
-    ClubMember:
-      type: object
-      description: 백엔드 MobileGroupMemberResponse + 추가
-      required:
-        - id
-        - memberCode
-        - memberName
-        - role
-        - joinedAt
-      properties:
-        id:
-          type: integer
-          format: int64
-          description: 멤버십 id
-        memberCode:
-          type: string
-        memberName:
-          type: string
-        avatarPath:
-          type:
-            - string
-            - "null"
-        role:
-          type: string
-          enum:
-            - HOST
-            - SUB_HOST
-            - MEMBER
-          description: SUB_HOST 추가
-        joinedAt:
-          type: string
-          format: date-time
-        branchName:
-          type:
-            - string
-            - "null"
-          description: 추가
-        greeting:
-          type:
-            - string
-            - "null"
-          description: 추가 — 가입 인사
     ClubDetail:
       type: object
       description: 백엔드 MobileClubDetailResponse 그대로 + "추가"
@@ -23154,12 +23355,6 @@ components:
             type: string
             format: uri
           description: 추가
-        subHosts:
-          type: array
-          maxItems: 3
-          items:
-            $ref: "#/components/schemas/MemberSummary"
-          description: 추가
         lastActivityAt:
           type:
             - string
@@ -23175,18 +23370,22 @@ components:
             - "null"
           description: 추가 — 호스트 소개 글
         hostStats:
-          type: object
-          description: 추가 — 호스트 소개 칸 숫자
+          type:
+            - object
+            - "null"
+          description: 호스트 소개 칸 숫자 — 이 동아리 기준, 운영 중일 때만 (검토 중 · 거절은 null). backend ClubHostStatsV2Response (2026-12-02)
           properties:
-            activeMonths:
-              type: integer
-              description: 운영 기간(개월)
+            runningMonths:
+              type:
+                - integer
+                - "null"
+              description: 운영 몇 개월째(시작한 달 = 1) — 시작 날짜 전이면 null
             meetingCount:
               type: integer
-              description: 정기 모임 수
-            meetAgainCount:
+              description: 지금까지 연 정기 모임 수 (오늘 회차 포함, 다가오는 회차 빼고)
+            attendeesThisMonth:
               type: integer
-              description: 또 만나고 싶어요 수
+              description: 이번 달 회차에 참석한 사람 수 (겹치면 한 번)
         viewerBookmarked:
           type: boolean
           description: 추가
@@ -23326,11 +23525,11 @@ components:
             - string
             - "null"
           description: 추가
-        oneLiner:
+        greeting:
           type:
             - string
             - "null"
-          description: 추가 — 그날 한마디
+          description: 회차 인사말 — 동아리 멤버 · 방장에게만, 그 밖엔 null (2026-12-02 v2)
     ClubMeeting:
       type: object
       description: 백엔드 MobileClubMeetingResponse 그대로 + "추가"
@@ -23380,7 +23579,7 @@ components:
           type:
             - string
             - "null"
-          description: 자세한 주소 — 동아리 멤버 · 호스트 · 코호스트 · 지점 스텝에게만 (안전). 가입 안 한 사람은 null (placeName 은 그대로). 대신 area(시 · 구 · 가까운 역) 를 따로 내려줘요
+          description: 자세한 주소 — 동아리 멤버 · 호스트 · 지점 스텝에게만 (안전). 가입 안 한 사람은 null (placeName 은 그대로). 대신 area(시 · 구 · 가까운 역) 를 따로 내려줘요
         latitude:
           type:
             - number
@@ -23429,9 +23628,9 @@ components:
         myBranchCount:
           type: integer
           description: 추가 — 참석자 중 내 지점 사람 수
-        viewerWaitlisted:
+        vacancyAlert:
           type: boolean
-          description: 추가
+          description: 내가 이 회차 빈자리 알림을 켜 두었는지 (2026-12-02 v2 — 예전 제안 viewerWaitlisted)
     LoungeCountryCount:
       type: object
       required:
@@ -24945,27 +25144,6 @@ components:
             - "null"
           description: 자주 쓰는 질문에서 넣었으면 그 키
           example: allergy
-    EventSurveyAnswer:
-      type: object
-      required:
-        - questionId
-      properties:
-        questionId:
-          type: string
-          example: q1
-        optionIndexes:
-          type: array
-          items:
-            type: integer
-          description: 하나 고르기면 1개, 여러 개면 여럿 (0부터)
-          example:
-            - 0
-        text:
-          type:
-            - string
-            - "null"
-          maxLength: 200
-          description: 짧은 답
     EventBankAccount:
       type: object
       description: 지점 입금 계좌 (지점마다 하나, 운영이 관리)
@@ -24998,19 +25176,81 @@ components:
       example: payment_pending
     EventApplyRequest:
       type: object
-      required:
-        - answers
-        - agreed
+      description: backend EventApplyRequest — 참여 신청 본문(없어도 돼요). 참여 전 설문 답 (2026-12-02)
       properties:
-        answers:
+        surveyAnswers:
+          $ref: "#/components/schemas/EventSurveyAnswers"
+    EventSurveyAnswers:
+      type: object
+      description: >
+        설문 답 — 문항 id → 답. TEXT = 글 · SINGLE_CHOICE = 보기 id · MULTIPLE_CHOICE = 보기 id 배열 · RATING = 1~max 정수,
+        '기타'는 {"optionIds": [...], "other": "..."}. 답하지 않은 문항은 키를 빼요. 서버가 설문 정의로 검사해요(400).
+      additionalProperties: true
+      example: { q1: "o2", q2: ["o1", "o3"], q3: "잘 부탁해요" }
+    EventSurveyDefinition:
+      type: object
+      description: backend SurveyDefinition — 지점이 만든 설문 문서 그대로
+      required: [version, questions]
+      properties:
+        version: { type: integer }
+        title: { type: [string, "null"] }
+        description: { type: [string, "null"] }
+        questions:
           type: array
           items:
-            $ref: "#/components/schemas/EventSurveyAnswer"
-          description: 설문 없으면 빈 배열
-        agreed:
-          type: boolean
-          const: true
-          description: 모임 내용 · 안내(· 입금 계좌)를 확인했어요
+            type: object
+            required: [id, type, title, required]
+            description: "type 으로 갈라요 — TEXT(multiline · maxLength) · SINGLE_CHOICE(options · allowOther) · MULTIPLE_CHOICE(options · allowOther · minSelect · maxSelect) · RATING(max · minLabel · maxLabel)"
+            properties:
+              id: { type: string }
+              type: { type: string, enum: [TEXT, SINGLE_CHOICE, MULTIPLE_CHOICE, RATING] }
+              title: { type: string }
+              description: { type: [string, "null"] }
+              required: { type: boolean }
+              multiline: { type: boolean }
+              maxLength: { type: integer }
+              options:
+                type: array
+                items:
+                  type: object
+                  required: [id, label]
+                  properties:
+                    id: { type: string }
+                    label: { type: string }
+              allowOther: { type: boolean }
+              minSelect: { type: [integer, "null"] }
+              maxSelect: { type: [integer, "null"] }
+              max: { type: integer }
+              minLabel: { type: [string, "null"] }
+              maxLabel: { type: [string, "null"] }
+    EventApplicationSurvey:
+      type: object
+      description: backend EventApplicationSurveyResponse — 이벤트 상세의 참여 전 설문. open 이면 신청할 때 답해야 해요. 마감된 설문은 내가 답했을 때만 와요('내 신청' 카드)
+      required: [id, open, definition]
+      properties:
+        id: { type: string, format: uuid }
+        open: { type: boolean }
+        definition: { $ref: "#/components/schemas/EventSurveyDefinition" }
+        myAnswers:
+          oneOf:
+            - $ref: "#/components/schemas/EventSurveyAnswers"
+            - type: "null"
+    EventSurvey:
+      type: object
+      description: backend MobileEventSurveyResponse — 앱 이벤트 설문 한 건과 내 답. canRespond 는 서버가 판정
+      required: [id, status, definition, answered, canRespond]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, description: "EventSurveyStatus (응답 받는 중 · 마감 등)" }
+        definition: { $ref: "#/components/schemas/EventSurveyDefinition" }
+        answered: { type: boolean }
+        myAnswers:
+          oneOf:
+            - $ref: "#/components/schemas/EventSurveyAnswers"
+            - type: "null"
+        canRespond: { type: boolean }
+        cannotRespondReason: { type: [string, "null"], enum: [CLOSED, NOT_APPLIED, null], description: "CLOSED 마감 · NOT_APPLIED 참여 신청 안 함" }
+        closedAt: { type: [string, "null"], format: date-time }
     EventApplication:
       type: object
       description: 내 신청 ('내 신청' 카드)
@@ -25335,6 +25575,12 @@ components:
         status: { type: string, enum: [OPEN] }
         participantCount: { type: integer, description: "함께하는 인원 = 주최 회원 1명 + 참여 신청 (2026-11-30)" }
         applied: { type: boolean, description: "내가 참여 신청했는지 (2026-11-30)" }
+        pendingSurveyCount: { type: integer, description: "응답 받는 중인데 내가 아직 답하지 않은 참여 후 설문 수 — 상세 진입점 배지 (2026-12-02)" }
+        applicationSurvey:
+          description: 참여 전 설문 — 상세 · 신청 · 취소 응답에만 (목록 · 없으면 null) (2026-12-02)
+          oneOf:
+            - $ref: "#/components/schemas/EventApplicationSurvey"
+            - type: "null"
     EventProposal:
       type: object
       description: 백엔드 EventProposalResponse — 보낸 내용 그대로 + 처리 상태. date 는 KST, 시각은 'HH:mm'(끝 '24:00' = 밤 12시)
@@ -29392,10 +29638,7 @@ components:
       properties:
         code: { type: string }
         displayName: { type: string }
-        avatar:
-          oneOf:
-            - $ref: "#/components/schemas/AvatarLook"
-            - type: "null"
+        avatarPath: { type: [string, "null"], description: "서버가 합성한 아바타 얼굴 이미지 주소 — 없으면 null(앱이 이름으로 지은 얼굴). 2026-12-02 꾸밈 정보(avatar) 대신" }
         branchName: { type: [string, "null"] }
         viewerFollowing: { type: boolean, description: 보는 내가 팔로우 중인지 (버튼 상태 — 추천은 늘 false) }
         me: { type: boolean, description: 나면 버튼을 그리지 않아요 }
@@ -29460,6 +29703,23 @@ components:
                 - type: "null"
             appliedAt: { type: [string, "null"], format: date-time }
             updatedAt: { type: [string, "null"], format: date-time }
+            hostAvatarPath: { type: [string, "null"], description: "방장 얼굴 — 서버가 합성한 아바타 이미지 주소 (2026-12-02)" }
+            hostHandover:
+              description: 걸려 있는 호스트 넘기기 요청 — 방장 · 받는 사람에게만, 그 밖엔 null. backend ClubHostHandoverV2Response (2026-12-02)
+              oneOf:
+                - $ref: "#/components/schemas/ClubHostHandover"
+                - type: "null"
+    ClubHostHandover:
+      type: object
+      description: 호스트 넘기기 요청 (요청 + 7일이 지나면 끝나요)
+      required: [toCode, toName, fromName, requestedAt, expiresAt, toMe]
+      properties:
+        toCode: { type: string, description: 받는 사람 회원 code }
+        toName: { type: string }
+        fromName: { type: string, description: 요청한 방장 이름 }
+        requestedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time, description: 요청 + 7일 }
+        toMe: { type: boolean, description: "내가 받는 사람 — 수락 · 거절 띠. 방장이면 false ('요청 중 · 취소')" }
     HangoutV2Create:
       type: object
       description: backend MobileHangoutV2CreateRequest
@@ -29502,10 +29762,7 @@ components:
       properties:
         code: { type: string }
         displayName: { type: string }
-        avatar:
-          oneOf:
-            - $ref: "#/components/schemas/AvatarLook"
-            - type: "null"
+        avatarPath: { type: [string, "null"], description: "서버가 합성한 아바타 얼굴 이미지 주소 — 없으면 null(앱이 이름으로 지은 얼굴). 2026-12-02 꾸밈 정보(avatar) 대신" }
         branchName: { type: [string, "null"] }
         greeting: { type: [string, "null"] }
         host: { type: boolean, description: 주최 회원 }

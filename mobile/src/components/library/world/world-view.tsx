@@ -359,10 +359,11 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
       {cover != null && <PhotoCover map={cover} sc={sc} hide={drawn} now={coverNow} />}
       <View style={styles.fill} {...pan.panHandlers} accessible={false} />
       <View style={styles.fill} pointerEvents="none">
-        <RiderView rider={rider} />
         {labels.map((spec, i) => (
           <WorldLabel key={i} i={i} spec={spec} xy={xy} zoomed={zoomed} frameW={size?.w ?? 0} />
         ))}
+        {/* 팔로로는 이름표 · 번호 동그라미 위에 — 정류장 옆에 서면 번호가 캐릭터를 가려서 (2026-12-02) */}
+        <RiderView rider={rider} />
       </View>
       <FocusCard info={focus} onGo={(no, lv) => open.current(no, lv)} onClose={() => stage.current?.reset()} />
     </View>
