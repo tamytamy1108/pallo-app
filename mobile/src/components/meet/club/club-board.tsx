@@ -72,7 +72,7 @@ const pinsFirst = (L: BoardPost[]) => [...L.filter((x) => x.pin), ...L.filter((x
  * server(서버 동아리): 글(사진 포함) · 좋아요 · 댓글(지우기 포함) · 필독 · 지우기를 서버로 (api/use-club-detail). 가입 인사는 서버 '자유' 글로 올라가요.
  * 글 사진은 서버 동아리만 붙여요 — 올린 사진은 사진첩에도 모여요. 고치기는 서버 동아리의 내 글만(쓴 사람만 — 방장도 남의 글은 지우기 · 필독만).
  */
-export function ClubBoard({ c, inC, myName, staff, isHost = false, server = false }: { c: Club; inC: boolean; myName: string; staff: string[]; isHost?: boolean; server?: boolean }) {
+export function ClubBoard({ c, inC, myName, staff, isHost = false, isCo = false, server = false }: { c: Club; inC: boolean; myName: string; staff: string[]; isHost?: boolean; /** 서버 동아리 코호스트 — 공지를 쓸 수 있어요 */ isCo?: boolean; server?: boolean }) {
   const [f, setF] = useState<Filter>('all');
   const [write, setWrite] = useState(false);
   const [cm, setCm] = useState<string | null>(null);
@@ -239,7 +239,7 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false, server = fals
         open={write}
         onClose={() => setWrite(false)}
         c={c}
-        host={server ? isHost : host === myName || staff.includes(myName)}
+        host={server ? isHost || isCo : host === myName || staff.includes(myName)}
         canPin={isHost}
         photos={server}
         busy={createPost.isPending}

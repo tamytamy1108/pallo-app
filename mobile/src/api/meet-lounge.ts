@@ -165,6 +165,8 @@ export type ClubDetail = ClubPlanFields & {
   hostCode: string;
   hostName: string;
   viewerRole: MeetViewerRole;
+  /** 내가 이 동아리의 코호스트인지 (옛 서버엔 없어요) */
+  viewerCoHost?: boolean;
   rejectionReason: string | null;
   statusReason: string | null;
   branchCode: string | null;
@@ -284,6 +286,7 @@ export function clubOfDetail(d: ClubDetail): Club {
     tagline: d.tagline ?? undefined,
     memo: undefined,
     mine: d.viewerRole === 'HOST',
+    co: !!d.viewerCoHost,
     wait: d.status === 'PENDING',
     rejected: d.status === 'REJECTED' ? { reason: d.rejectionReason ?? '', at: 0 } : undefined,
     closed: d.status === 'CLOSED' || d.status === 'SUSPENDED' ? { at: 0, by: 'admin', reason: d.statusReason ?? undefined } : undefined,

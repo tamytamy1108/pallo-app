@@ -25,6 +25,8 @@ export type ClubMemberRow = {
   name: string;
   avatarPath: string | null;
   host: boolean;
+  /** 코호스트 (방장이 정해요 · 공지 · 정기 모임을 함께 맡아요). 옛 서버엔 없어요 */
+  coHost?: boolean;
   /** 가입 신청 대기 (가입 신청 목록에서만) */
   pending: boolean;
   joinedAt: string;
@@ -114,6 +116,9 @@ export const joinClub = (id: string): Promise<ClubDetail> => http.post(`${clubPa
 export const leaveClub = (id: string): Promise<ClubDetail> => http.delete(`${clubPath(id)}/members/me`);
 export const approveClubJoin = (id: string, membershipId: number): Promise<ClubDetail> => http.post(`${clubPath(id)}/join-requests/${membershipId}/approve`);
 export const rejectClubJoin = (id: string, membershipId: number, reason: string): Promise<ClubDetail> => http.post(`${clubPath(id)}/join-requests/${membershipId}/reject`, { reason });
+/** 방장: 멤버를 코호스트로 정하기 · 빼기 — 정해진 · 빠진 멤버에게 서버가 알려요 */
+export const setClubCoHost = (id: string, membershipId: number, on: boolean): Promise<ClubDetail> =>
+  on ? http.post(`${clubPath(id)}/members/${membershipId}/co-host`) : http.delete(`${clubPath(id)}/members/${membershipId}/co-host`);
 export const kickClubMember = (id: string, membershipId: number, reason: string): Promise<ClubDetail> => http.post(`${clubPath(id)}/members/${membershipId}/kick`, { reason });
 
 /* ───────── 게시판 ───────── */

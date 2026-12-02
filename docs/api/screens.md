@@ -1,14 +1,14 @@
 # 화면별 API 지도
 
-앱 `mobile/src/app/` 의 화면 69개를 하나씩 열어 **서버가 필요한 곳**을 적었어요. API 자세한 모양은 [`openapi.yaml`](openapi.yaml) (Swagger)에 있어요.
+앱 `mobile/src/app/` 의 화면 68개를 하나씩 열어 **서버가 필요한 곳**을 적었어요. API 자세한 모양은 [`openapi.yaml`](openapi.yaml) (Swagger)에 있어요.
 상태: `existing` 이미 있음 · `change` 있는 것에 필드 · 동작 추가 · `new` 새로 필요. 경로는 `/app/api/v2` 뒤에 붙어요 (새 앱 · 2026-11. 아직 v2 로 안 옮긴 예전 API 는 `/app/api/v1`, 공개 API는 `/public/api/v1`).
 
 ## 한눈에
 
 | 묶음 (Swagger 태그) | existing | change | new | 합계 |
 |---|---:|---:|---:|---:|
-| 인증 · 시작 | 11 | 4 | 3 | 18 |
-| 홈 | 9 | 3 | 3 | 15 |
+| 인증 · 시작 | 11 | 4 | 1 | 16 |
+| 홈 | 10 | 3 | 2 | 15 |
 | 알림 · 공지 | 7 | 1 | 0 | 8 |
 | 공통 · 설정값 | 7 | 1 | 2 | 10 |
 | 가입 · 온보딩 | 5 | 0 | 4 | 9 |
@@ -20,20 +20,20 @@
 | 라운지 피드 | 14 | 1 | 7 | 22 |
 | 스토리 | 0 | 0 | 15 | 15 |
 | 번개 | 26 | 2 | 2 | 30 |
-| 동아리 | 29 | 9 | 7 | 45 |
+| 동아리 | 31 | 9 | 7 | 47 |
 | 여행 · 해외살이 | 0 | 0 | 14 | 14 |
 | 신고 · 차단 | 2 | 0 | 2 | 4 |
 | 챌린지 | 18 | 3 | 6 | 27 |
 | 이벤트 | 12 | 3 | 10 | 25 |
 | 마이 | 10 | 1 | 7 | 18 |
-| 프로필 · 팔로우 | 6 | 1 | 1 | 8 |
-| 랭킹 · 배지 | 2 | 1 | 2 | 5 |
+| 프로필 · 팔로우 | 7 | 1 | 0 | 8 |
+| 랭킹 · 배지 | 4 | 1 | 0 | 5 |
 | 캐릭터 · 상점 | 3 | 0 | 2 | 5 |
 | 수강 · 결제 | 15 | 7 | 5 | 27 |
 | 프로 노트 | 24 | 0 | 7 | 31 |
 | 설정 · 지원 | 8 | 1 | 5 | 14 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **214** | **40** | **135** | **389** |
+| **합계** | **220** | **40** | **129** | **389** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -105,7 +105,7 @@ Apple · Google 버튼 · '먼저 둘러볼게요'는 없앴어요 (2026-11-24).
 | 종 분홍 점 (1분마다 · 푸시 오면 바로) | GET /me/notifications/unread-count → {count} | existing | noti-state.ts useUnreadCount · api/use-notifications.ts |
 | Notice board 띠 (3개 순환) | GET /notices?limit=3 | existing | data/mock.ts BOARD_NOTICES |
 | 오늘 스터디 카드 (스터디 회원 · 내가 참여 · 리딩하는 수업만) | GET /me/courses/today | existing (2026-12-01) | api/use-today-courses.ts · api/home.ts |
-| 함께 가자 — 사전출석한 수업에 팔로우한 멤버 부르기 | POST /me/courses/{courseId}/invites | new | api/home.ts sendSessionInvite |
+| 함께 가자 — 사전출석한 수업에 팔로우한 멤버 부르기 (사전 출석 안 한 회차 · 지난 날짜 409) | POST /me/courses/{courseId}/invites → {sent} | existing (2026-12-02) | api/home.ts sendSessionInvite |
 | 오늘 스터디 자리를 누구냐에 따라 (components/home/home-card.tsx): 회원 출석 카드 · 연동 대기 잠긴 라벤더 · 못 찾음 '다시 요청하기' · 체험 D-n · 둘러보기 카드 | GET /me (memberAccessLevel) · GET /me/branch-summary | existing | state/access.ts userKind · api/use-branch-progress.ts |
 | 지점 연동 결과 푸시 배너 · 잠긴 카드가 풀리는 순간 | 푸시 + GET /me/notifications (BRANCH_LINK_*) → GET /me 다시 | change | state/link-events.ts · components/home/link-push.tsx · link-unlock.tsx · link-admin-dev.tsx(개발용 '지점 처리 흉내') |
 | 출석 · 사전 출석 막기 (비회원) | 없음 (앱 guardMember) — 서버도 403 member_only | — | components/common/trial-guide.tsx |
@@ -595,7 +595,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 관리 시트 › 멤버 [내보내기](사유) | POST /clubs/{id}/members/{membershipId}/kick | existing (2026-12-01) | api/use-club-detail.ts |
 | 홈 · 다가오는 정기 모임 4회 | GET /clubs/{id}/meetings?upcoming=true&limit=4 (v2) | change (참여자 branchName · oneLiner) | api/use-club-detail.ts |
 | 홈 · 일정 목록 12주 (schedule.tsx) | GET /clubs/{id}/meetings?upcoming=true&limit=12 | change | clubSessions(12) |
-| [일정 만들기] (호스트 · 코호스트 · 운영 중일 때만) — 제목 · 날짜 · 시작/끝 · 정원(무관 가능) · 장소 · 메모 → 멤버 모두 알림 | POST /clubs/{id}/meetings (v2 · 방장만 · 정원 2~50) | change (endTime · 인원 무관 · 코호스트) | api/use-club-detail.ts · session-new.tsx |
+| [일정 만들기] (호스트 · 코호스트 · 운영 중일 때만) — 제목 · 날짜 · 시작/끝 · 정원(무관 가능) · 장소 · 메모 → 멤버 모두 알림 | POST /clubs/{id}/meetings (v2 · 방장만 · 정원 2~50 · meetEndTime · 매주 · 격주 · 매월 반복 repeatDates 최대 6번 — 2026-12-02) | change (인원 무관 · 코호스트) | api/use-club-detail.ts · session-new.tsx · repeat-dates.ts |
 | 홈 · 같은 카테고리 추천 | GET /clubs?category= | change | CLUBS |
 | 가입 신청하기 (club-join.tsx) | POST /app/api/v2/clubs/{id}/members (방장 승인제) | existing | api/use-club-detail useJoinClub · 기기 동아리는 setClubState 'ask' |
 | 가입 인사 남기기 · 고치기 · 지우기 | PUT · DELETE /clubs/{id}/members/me/greeting | new | greet |
@@ -605,6 +605,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 게시판 (필독 먼저 · 최신순 — 칩 · 비멤버 미리보기는 앱이 거름) | GET /clubs/{id}/board-posts (v2 · 배열) | existing (2026-12-01) | api/club-detail.ts · use-club-detail.ts |
 | 필독 올리기 · 풀기 (방장) | PUT /clubs/{id}/board-posts/{postId}/pin | existing (2026-12-01) | api/use-club-detail.ts |
 | 게시판 글쓰기 (공지 · 필독은 방장 · 사진 club-board-photo) | POST /clubs/{id}/board-posts (v2) | change (가입 인사 GREETING 분류) | api/use-club-detail.ts |
+| 내 글 고치기 (쓴 사람만 · canEdit · 공지로 바꾸기는 방장만) | PUT /clubs/{id}/board-posts/{postId} | existing (2026-12-02) | api/use-club-detail.ts useEditClubPost |
 | 내 글 삭제 [되돌리기] | DELETE /clubs/{id}/board-posts/{postId} | existing | setBoard |
 | 글 ♡ | POST · DELETE /clubs/{id}/board-posts/{postId}/likes | existing | bliked |
 | 글 댓글 · 내 댓글 지우기 | GET · POST /clubs/{id}/board-posts/{postId}/comments · DELETE …/comments/{commentId} | existing | api/use-club-detail.ts |
@@ -618,7 +619,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 회차 상세 · 참석 멤버 한마디 | GET /clubs/{id}/meetings/{meetingId} | change | clubSessions · sessionMembers |
-| 만든 일정 고치기 · 취소 (참석 멤버 알림) | PUT · DELETE /clubs/{id}/meetings/{meetingId} | change | meet-store.ts removeSched |
+| 만든 일정 고치기 · 취소 (참석 멤버 알림 · 반복 회차도 한 회차씩) | PUT · DELETE /clubs/{id}/meetings/{meetingId} (v2 · 만든 사람 · 2026-12-02 고치기) | change (코호스트 · 인원 무관) | api/use-club-detail.ts useUpdateClubMeeting · session-new.tsx |
 | 참석하기 | POST /clubs/{id}/meetings/{meetingId}/participants | existing | att |
 | 참석 취소 | DELETE /clubs/{id}/meetings/{meetingId}/participants/me | existing | att |
 | 한마디 남기기 · 지우기 | PUT · DELETE /clubs/{id}/meetings/{meetingId}/participants/me/one-liner | new | shi |
@@ -636,6 +637,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | [승인 요청하기] → 승인 대기 카드 (언어 · 요일 · 시작/끝 시각 · 시작일 · 가입 범위 · 채팅방 공지 · 카드/사진) | POST /clubs | existing | api/club-create.ts · api/club-plan.ts · api/use-create-club.ts |
 | 내 신청 카드 (검토 중 1~3일 · 거절 이유) | GET /me/club-applications | existing | api/use-create-club.ts |
 | 신청 고치기 · 다시 요청 · 신청 취소 | PUT /me/club-applications/{id} · POST …/{id}/resubmit · DELETE …/{id} | existing | api/use-create-club.ts |
+| 운영 중인 내 동아리 고치기 (방장 · 이름 · 분류 · 지점 빼고) | PUT /clubs/{id} | existing (2026-12-02) | api/use-create-club.ts useEditClub |
 | 호스트 기록 · 운영 규칙 상자 | (서버 없음) | — | meet-store.ts hostLog · data/host-rules.ts |
 
 정한 것: 동아리 지점 · 지역은 만들 때 골라요(지역 '전체' = 어느 지역에서나 보이고 지도 숫자엔 안 셈 · 예전 동아리는 지점 없음 → 지점 필터를 걸면 안 보여요). 열린 질문: 앱 폼에 '소개(description)' 칸이 없어요. 가입 조건 'Lv.2 이상 · 수강생만'을 서버가 검증할지, 표시 + 승인제로만 둘지. 매니저 승인은 콘솔(apphub) 몫 — 앱에는 승인 화면이 없어요.
@@ -687,7 +689,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 핫 · 진행 중 · 참여 중 · 곧 시작 · 오늘 인증 N개 남았어요 (2026-11-28 서버 BFF) · 카드 네모 칸 = 만든 대표 카드 → 대표 사진 → 분류 기본 포스터 (2026-12-01) | GET /challenges/lounge?category= (v2) — 카드마다 card(만든 대표 카드) 추가 필요 | change | api/challenges.ts fetchChallengeLounge · api/use-challenge-lounge.ts |
 | 분류 칩 (마스터데이터 CHALLENGE_CATEGORY) | GET /challenges/categories (v2) | existing | api/challenges.ts fetchChallengeCategories |
-| 카드 [참여하기] (누구나=바로 참여 · 승인제=승인 대기) · 하트 찜 | POST /challenges/{id}/members · PUT · DELETE /challenges/{id}/save (v2) | existing | api/challenges.ts joinChallenge · setChallengeSaved |
+| 카드 [참여하기] (승인 없이 바로 참여 · 내보내진 사람은 못 해요 — 2026-12-02) · 하트 찜 | POST /challenges/{id}/members · PUT · DELETE /challenges/{id}/save (v2) | existing | api/challenges.ts joinChallenge · setChallengeSaved |
 | 표현 챌린지 줄 · 지점 거르기 · 검색 | GET /challenges?kind=&category=&branch=&q= | change | data/challenge.ts CHALLENGES · hotScore · isPre |
 | 표현 필터 검색 (표현 · 뜻 · 예문 · 연 사람 · 출처) | GET /challenges?kind=expression&q= | change | challenge-tab.tsx ExprSearch |
 | 카드 [오늘 인증] → 인증 시트 | POST /challenges/{id}/verifications | change | addCheckin |
@@ -817,7 +819,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 내 이름 · 지점 · 역할 · 레벨 (앱 전체 useMe) | GET /me | change | state/me.ts ME0 |
 | 캐릭터 카드 · 숫자 4칸(회원: 연속 학습 · 이번 주 랭킹 · 참여 중인 모임 · 받은 배지 / 프로: 이번 달 세션 · 출석 체크 · 보낸 노트 · 받은 고마워요) · 팔로잉/팔로워 수 · 스파크 · 배지 미리보기 · 내 활동 개수(찜한 챌린지 포함) — 칸이 null 이면 안 그려요 | GET /me/mypage (v2 MyPageV2Response) | existing | api/my-page.ts · api/use-my-page.ts (가짜 서버 mockMyPage) |
-| 랭킹 요약 (시상대 1~3위 + 내 순위) | GET /me/mypage (ranking — 지금은 서버도 예시 값, 랭킹 구현 때 GET /ranking/members 와 같은 판정으로) | existing | api/my-page.ts ranking |
+| 랭킹 요약 (시상대 1~3위 + 내 순위) | GET /me/mypage (ranking — 2026-12-02 부터 GET /ranking/members 이번 주 1~3위 · 내 순위와 같은 실값 · 행마다 avatarPath) | existing | api/my-page.ts ranking |
 | 내 모임 시트 — 동아리 · 번개 · 이벤트 탭 (챌린지 탭 · 제안한 이벤트는 아직 기기 상태) | GET /me/meets?box=JOINED (v2 MyMeetsV2Response) | existing | api/my-activity.ts · api/use-my-activity.ts useMyMeets (가짜 서버 = meet-store) |
 | 찜한 모임 시트 | GET /me/meets?box=SAVED | existing (늘 빈 목록 — 찜 도메인 없음) | useMyMeets · meetLines |
 | 찜한 챌린지 시트 (하트 = PUT · DELETE /challenges/{id}/save) | GET /me/saved-challenges (v2 SavedChallengesV2Response) | existing (찜 도메인 생김 2026-11-28) | useSavedChallenges (가짜 서버 = data/challenge saved) |
@@ -860,7 +862,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 캐릭터 룸 · 이름 · @아이디 · 지점 · 학습 언어 · 팔로잉/팔로워 · 함께 아는 멤버 · 이번 주 포인트 비교 · 학습 현황 · 배지 · 동아리 | GET /members/{code}/profile (v2) | change | api/member-profile.ts · api/use-member-profile.ts (함께 아는 멤버 · 역할 표시 · 학습 언어는 아직 예시 · 기본값) |
 | 한 줄 소개 (그 사람이 마이에서 남긴 글 · 안 남겼으면 줄 숨김) | GET /members/{code}/profile (bio) | change | data/my.ts memberBio |
 | [팔로우] · 끊기 | PUT · DELETE /members/{code}/follow | existing | api/follows.ts · api/use-follows.ts |
-| 팔로우 직후 추천 멤버 · 추천 멤버 n명 시트 | GET /me/follow-recommendations?basedOn= | new | profile-sheet.tsx recs |
+| 팔로우 직후 추천 멤버 · 추천 멤버 n명 시트 ('○○님이 팔로우 중') | GET /me/follow-recommendations?limit= → {items: [{member, viaDisplayName}]} | existing (2026-12-02) | api/use-follows.ts useFollowRecommendations |
 | 팔로잉 · 팔로워 시트 | GET /members/{code}/following · /followers | existing | api/follows.ts |
 | 신고하기 · 차단하기 | (공통 신고 · 차단 API 몫 — 여기서 정의 안 함) | — | — |
 
@@ -882,8 +884,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 랭킹 · 퀘스트 — `app/me/ranking.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 개인 × 이번 주 / 이번 달 (내 순위 띠 · 시상대 · 4~10위 · 10위 밖 내 근처 줄 · 10위까지 남은 점수) | GET /ranking/members?period=WEEK\|MONTH | new | api/ranking.ts · api/use-ranking.ts (가짜 서버 rankPeople) |
-| 지점 대항전 (지점별 합계 막대 · 우리 지점 강조 — 합산은 서버) | GET /ranking/branches?period=WEEK\|MONTH | new | api/ranking.ts · api/use-ranking.ts (가짜 서버 mockBranchRanking) |
+| 개인 × 이번 주 / 이번 달 (내 순위 띠 · 시상대 · 4~10위 · 10위 밖 내 근처 줄 · 10위까지 남은 점수) | GET /ranking/members?period=WEEK\|MONTH | existing (2026-12-02) | api/ranking.ts · api/use-ranking.ts (가짜 서버 rankPeople) |
+| 지점 대항전 (지점별 합계 막대 · 우리 지점 강조 — 합산은 서버) | GET /ranking/branches?period=WEEK\|MONTH | existing (2026-12-02) | api/ranking.ts · api/use-ranking.ts (가짜 서버 mockBranchRanking) |
 | 얼굴 누르면 프로필 | GET /members/{code}/profile | change | — |
 | 챌린지 카드 · 내 표현함 | (챌린지 · 학습 도메인 몫) | — | state/expressions |
 

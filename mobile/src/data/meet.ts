@@ -102,6 +102,8 @@ export type Club = {
   cond: string;
   host: string;
   days: number[];
+  /** 내가 이 동아리의 코호스트 (서버 동아리 — 공지 · 정기 모임을 함께 맡아요) */
+  co?: boolean;
   mine?: boolean;
   /** 매니저 검토 중 (동아리 만들기 신청 뒤 · 승인 전) */
   wait?: boolean;
