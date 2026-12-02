@@ -66,13 +66,13 @@ export function useBoard(c: Club, inC: boolean, myName: string) {
 const pinsFirst = (L: BoardPost[]) => [...L.filter((x) => x.pin), ...L.filter((x) => !x.pin)];
 
 /**
- * 게시판 탭 (전체 · 공지 · 모임 후기 · 가입 인사). inC = 잠금 없이 보기(멤버 · 호스트 · 코호스트 · 스텝, model clubOpen). 가입 안 한 사람만 글 2개 흐리게 + '글 n개 더'.
+ * 게시판 탭 (전체 · 공지 · 모임 후기 · 가입 인사). inC = 잠금 없이 보기(멤버 · 호스트, model clubOpen). 가입 안 한 사람만 글 2개 흐리게 + '글 n개 더'.
  * 글쓰기는 칩 줄 오른쪽 끝. 필독 글은 한 줄로 맨 위에 있고, 누르면 글 전체가 열려요.
  * isHost: 호스트만 필독을 정해요 — 글쓰기에서 '필독으로 올리기', 글 아래 '필독으로', 필독 글 안 '필독 풀기'.
  * server(서버 동아리): 글(사진 포함) · 좋아요 · 댓글(지우기 포함) · 필독 · 지우기를 서버로 (api/use-club-detail). 가입 인사는 서버 '자유' 글로 올라가요.
  * 글 사진은 서버 동아리만 붙여요 — 올린 사진은 사진첩에도 모여요. 고치기는 서버 동아리의 내 글만(쓴 사람만 — 방장도 남의 글은 지우기 · 필독만).
  */
-export function ClubBoard({ c, inC, myName, staff, isHost = false, isCo = false, server = false }: { c: Club; inC: boolean; myName: string; staff: string[]; isHost?: boolean; /** 서버 동아리 코호스트 — 공지를 쓸 수 있어요 */ isCo?: boolean; server?: boolean }) {
+export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { c: Club; inC: boolean; myName: string; isHost?: boolean; server?: boolean }) {
   const [f, setF] = useState<Filter>('all');
   const [write, setWrite] = useState(false);
   const [cm, setCm] = useState<string | null>(null);
@@ -99,7 +99,7 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false, isCo = false,
   const onErr = (e: unknown) => showToast(apiErrorMessage(e));
   const L = all.filter((q) => f === 'all' || q.k === f);
   const host = clubHost(c);
-  const roleOf = (q: BoardPost) => (server ? (sp(q).host ? '호스트' : '') : q.w === host ? '호스트' : staff.includes(q.w) ? '코호스트' : '');
+  const roleOf = (q: BoardPost) => (server ? (sp(q).host ? '호스트' : '') : q.w === host ? '호스트' : '');
 
   const setPin = (q: BoardPost, pin: boolean) => {
     const done = () => {
@@ -134,7 +134,7 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false, isCo = false,
       <View key={q.id} style={[styles.bp, i > 0 && styles.line]}>
         <View style={styles.hd}>
           <ProfileTap name={q.w}>
-            <CrownFace name={q.w} size={26} me={q.w === myName} role={role} />
+            <CrownFace name={q.w} uri={server ? sp(q).face : undefined} size={26} me={q.w === myName} role={role} />
           </ProfileTap>
           <PText style={styles.hdB}>{q.w}</PText>
           {kind ? <RoleTag kind={kind} /> : null}
@@ -239,7 +239,7 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false, isCo = false,
         open={write}
         onClose={() => setWrite(false)}
         c={c}
-        host={server ? isHost || isCo : host === myName || staff.includes(myName)}
+        host={server ? isHost : host === myName}
         canPin={isHost}
         photos={server}
         busy={createPost.isPending}
@@ -362,7 +362,7 @@ function PinnedPostSheet({ q, role, me, onClose, onUnpin }: { q: BoardPost | nul
           <PText style={[styles.ti, keepAll]}>{shown.ti}</PText>
           <View style={[styles.hd, { marginTop: 10 }]}>
             <ProfileTap name={shown.w}>
-              <CrownFace name={shown.w} size={26} me={me} role={role} />
+              <CrownFace name={shown.w} uri={'face' in shown ? (shown as ServerBoardPost).face : undefined} size={26} me={me} role={role} />
             </ProfileTap>
             <PText style={styles.hdB}>{shown.w}</PText>
             {kind ? <RoleTag kind={kind} /> : null}
@@ -400,7 +400,7 @@ function PostPhotos({ photos, title, onOpen }: { photos: string[]; title: string
 type WriteInitial = { k: BoardPost['k']; ti: string; bd: string; photos: string[] };
 
 /**
- * 게시판 글쓰기 (호스트 · 코호스트는 공지도 · 호스트는 필독으로도). photos: 사진을 붙일 수 있어요 (서버 동아리) · busy: 올리는 중.
+ * 게시판 글쓰기 (호스트는 공지 · 필독도). photos: 사진을 붙일 수 있어요 (서버 동아리) · busy: 올리는 중.
  * initial 이 있으면 글 고치기 — 그 값으로 칸을 채우고, 필독은 여기서 바꾸지 않아요(글 아래 '필독으로' · 필독 글 안 '필독 풀기').
  */
 function BoardWrite({ open, onClose, c, host, canPin, photos: withPhotos = false, busy = false, initial, onPost }: { open: boolean; onClose: () => void; c: Club; host: boolean; canPin: boolean; photos?: boolean; busy?: boolean; initial?: WriteInitial; onPost: (k: BoardPost['k'], ti: string, bd: string, pin: boolean, photos: string[]) => void }) {

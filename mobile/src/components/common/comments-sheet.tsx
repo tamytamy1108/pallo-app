@@ -21,6 +21,8 @@ import { HeartPop } from '@/components/ui/heart-pop';
 export type Comment = {
   id: string;
   author: string;
+  /** 쓴 사람 얼굴 — 서버 합성 아바타 이미지 주소 (없으면 이름으로 지은 모습) */
+  avatar?: string | null;
   text: string;
   /** '3시간' · '방금' 처럼 보이는 글 */
   time: string;
@@ -308,7 +310,7 @@ function CommentRow({ c, mine, isAuthor, authorName, meName, open, onExpand, onL
   return (
     <View style={styles.cr}>
       <ProfileTap name={c.author} onPress={() => onWho(c.author)}>
-        <MemberFace name={c.author} me={mine} size={38} />
+        <MemberFace name={c.author} me={mine} uri={c.avatar} size={38} />
       </ProfileTap>
       <View style={styles.cb}>
         <Head c={c} isAuthor={isAuthor} />
@@ -345,7 +347,7 @@ function ReplyRow({ r, mine, isAuthor, onLike, onWho }: { r: Comment; mine: bool
   return (
     <View style={[styles.cr, styles.rp]}>
       <ProfileTap name={r.author} onPress={() => onWho(r.author)}>
-        <MemberFace name={r.author} me={mine} size={28} />
+        <MemberFace name={r.author} me={mine} uri={r.avatar} size={28} />
       </ProfileTap>
       <View style={styles.cb}>
         <Head c={r} isAuthor={isAuthor} />

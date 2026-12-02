@@ -10072,7 +10072,7 @@ paths:
       x-gap: >
         1) languages(배우는 언어 · 레벨) · follow(팔로우 도메인) · stats(연속 출석 · 이번 주 순위 · 포인트) 를 실제 값으로.
 
-        2) 응답에 없음: 함께 아는 멤버 · 추천 멤버 · 계정 역할 표시(PRO · STAFF · HOST) · 차단(차단 사이면 404) · 프로필 공개 범위(visible) · '내 지점 보이기' 끔이면 branchName null.
+        2) 응답에 없음: 함께 아는 멤버 · 추천 멤버 · 계정 역할 표시(PRO · STAFF · HOST) · 차단(차단 사이면 404) · 프로필 공개 범위(visible).
       x-inventory: "#7"
       x-screens:
         - app/me/profile/[id].tsx
@@ -10106,7 +10106,7 @@ paths:
       description: |
         화면: 마이 › 내 활동 › 내 모임 시트(box=JOINED) · 찜한 모임 시트(box=SAVED)
         규칙: JOINED = 동아리(방장인 활동 중 동아리 먼저 → 정식 멤버로 가입한 것) · 번개(내가 연 것 → 참여한 것, 지난 것 포함 — 다가오는/지난 나누기는 앱).
-        이벤트 참여 · 모임 찜은 도메인이 없어 빈 목록 (마이 탭 activity.savedMeetCount = 0 과 같아요). myRole CO_HOST 는 동아리 코호스트가 생기기 전까지 안 와요.
+        이벤트 참여 · 모임 찜은 도메인이 없어 빈 목록 (마이 탭 activity.savedMeetCount = 0 과 같아요).
       x-status: existing
       x-backend: "MobileMyActivityV2Controller GET /app/api/v2/me/meets → MyMeetsV2Response (2026-12-01 행에 applied — 이벤트에 내가 참여 신청했는지, 번개는 늘 false)"
       x-screens:
@@ -10143,7 +10143,7 @@ paths:
                         nextMeetDate: { type: [string, 'null'], format: date }
                         nextMeetTime: { type: [string, 'null'], example: '19:30:00' }
                         nextMeetPlace: { type: [string, 'null'] }
-                        myRole: { type: string, enum: [HOST, CO_HOST, MEMBER] }
+                        myRole: { type: string, enum: [HOST, MEMBER] }
                   meetups:
                     type: array
                     items: { $ref: '#/components/schemas/MyGatheringItem' }
@@ -11599,9 +11599,9 @@ paths:
       summary: 설정 (알림 · 공개 범위 · 하루 목표)
       description: >
         화면: app/me/settings/index.tsx. 기본값: 세션 · 1시간 전 · 번개 · 동아리 채팅 · 팔로우 · 댓글
-        켬, 랭킹 변동 · 광고 끔, 전체 공개, 랭킹 이름 보이기 켬, 지점 보이기 켬, 하루 목표 2.
+        켬, 랭킹 변동 · 광고 끔, 전체 공개, 하루 목표 2.
 
-        서버가 이 값으로 푸시를 거르고 랭킹 익명 · 프로필 공개 범위를 적용해요.
+        서버가 이 값으로 푸시를 거르고 프로필 공개 범위를 적용해요.
 
         말하기가 어려워요 · 소리 끄기 · 효과음은 기기에만 저장 (API 없음).
 
@@ -11631,7 +11631,7 @@ paths:
         notifications.marketing 을 켜면 서버가 marketingConsentAt 을 지금 시각으로 기록 · 끄면 철회
         기록 (동의 이력은 consent 테이블에 남기는 게 맞는지 열린 질문).
 
-        profileScope · branchVisible 은 기존 프로필의 clubsVisible · activitiesVisible 와 별개 값이에요.
+        profileScope 는 기존 프로필의 clubsVisible · activitiesVisible 와 별개 값이에요.
       x-status: new
       x-inventory: "#30"
       x-screens:
@@ -13442,7 +13442,6 @@ paths:
         규칙(서버가 계산): 포인트 = 포인트 장부 합계 (퀘스트 단계 xp · 빠른 답 보너스 · 출석 30P 등). 같은 점수면 먼저 도달한 사람이 위.
         이 기간 포인트가 0 인 사람은 순위에 없어요(me.rank null · 마이 요약 GET /me/mypage ranking.me.rank 와 같은 판정).
         top = 1~10위. around = 10위 밖일 때만 — 11위면 나 한 줄, 12위부터는 내 앞 · 나 · 내 뒤(꼴찌면 뒤 없음).
-        이름 · 지점 공개 규칙은 마이 요약 랭킹 칸과 같아요('랭킹에 내 이름 보이기' 끔 → code null · '익명 회원', 본인에게는 그대로).
         순위 · 합계 · 남은 점수는 서버가 정하고 화면은 받은 대로 그려요. 학습 · 출석하면 바로 바뀌어야 해요(캐시 짧게).
 
         (2026-11-28) 예전 GET /ranking?scope= 하나였는데, 개인 · 지점 대항전은 응답 모양이 달라 경로를 둘로 나눴어요 (앱 api/ranking.ts).
@@ -25930,7 +25929,7 @@ components:
           type:
             - string
             - "null"
-          description: "'내 지점 보이기' 끄면 null"
+          description: 연동된 지점 — 없으면 null
           example: 하남점
         studyLangs:
           type: array
@@ -26183,16 +26182,16 @@ components:
           type:
             - string
             - "null"
-          description: 회원 code — 이름을 숨긴 회원이면 null
+          description: 회원 code — 가짜 서버 예시 줄이면 null
         displayName:
           type: string
-          description: 이름 (숨긴 회원은 '익명 회원')
+          description: 이름
           example: 민지
         branchName:
           type:
             - string
             - "null"
-          description: 지점 (숨겼거나 없으면 null)
+          description: 지점 (없으면 null)
           example: 영등포
         avatarPath:
           type:
@@ -28510,8 +28509,6 @@ components:
       required:
         - notifications
         - profileScope
-        - rankNameVisible
-        - branchVisible
         - dailyGoal
       properties:
         notifications:
@@ -28563,12 +28560,6 @@ components:
             - same_branch
             - met_members
           description: 전체 공개 · 같은 지점만 · 함께한 모임 멤버만
-        rankNameVisible:
-          type: boolean
-          description: 끄면 랭킹에 '익명 회원'
-        branchVisible:
-          type: boolean
-          description: 내 지점 보이기
         dailyGoal:
           type: integer
           minimum: 1
@@ -28604,10 +28595,6 @@ components:
             - public
             - same_branch
             - met_members
-        rankNameVisible:
-          type: boolean
-        branchVisible:
-          type: boolean
         dailyGoal:
           type: integer
           minimum: 1

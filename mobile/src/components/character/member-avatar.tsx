@@ -11,6 +11,6 @@ import { MemberFace } from './avatar';
  * av: 정해 둔 꾸밈 (상황 맵 직원처럼 이름 말고 직업으로 꾸밀 때).
  * 담당: 마이 A — 라운지 · 마이 B · 랭킹이 가져다 써요.
  */
-export function MemberAvatar({ name, size = 36, border = 2, bg, style, av }: { name: string; size?: number; border?: number; bg?: string; style?: StyleProp<ViewStyle>; av?: Avatar }) {
-  return <MemberFace name={name} size={size} border={border} bg={bg} style={style} av={av} />;
+export function MemberAvatar({ name, size = 36, border = 2, bg, style, av, uri }: { name: string; size?: number; border?: number; bg?: string; style?: StyleProp<ViewStyle>; av?: Avatar; /** 서버 합성 얼굴 이미지 주소 — 있으면 그 이미지 */ uri?: string | null }) {
+  return <MemberFace name={name} uri={uri} size={size} border={border} bg={bg} style={style} av={av} />;
 }

@@ -81,6 +81,8 @@ export type Post = {
   /** 글쓴이 회원 code — 프로필을 열 때 (없으면 이름으로: 예시 글) */
   whoCode?: string;
   av: string;
+  /** 서버 합성 아바타 얼굴 이미지 주소 — 없으면 이름으로 지은 얼굴 */
+  face?: string | null;
   avc?: string;
   br: string;
   role: string;

@@ -176,9 +176,9 @@ function useMockChanged(changed: unknown, invalidate: () => void) {
   }, [changed, invalidate]);
 }
 
-export type MyClubRow = { c: Club; role?: 'host' | 'co' };
+export type MyClubRow = { c: Club; role?: 'host' };
 export type MyMeetsView = {
-  /** 운영 중(방장 · 코호스트) 먼저, 그다음 가입 · 찜한 동아리 */
+  /** 운영 중(방장) 먼저, 그다음 가입 · 찜한 동아리 */
   clubs: MyClubRow[];
   /** 번개 — EventRow 모양 */
   meetups: EventItem[];
@@ -196,7 +196,7 @@ export function useMyMeets(box: MyMeetBox, open: boolean) {
     if (open) invalidate();
   }, [open, invalidate]);
   const st = useMeetStore((s) => s);
-  useMockChanged(box === 'SAVED' ? st.saved : [st.joined, st.club, st.cohost, st.myClubs], invalidate);
+  useMockChanged(box === 'SAVED' ? st.saved : [st.joined, st.club, st.myClubs], invalidate);
 
   const view = useMemo<MyMeetsView | undefined>(() => {
     const d: MyMeets | undefined = q.data;
@@ -204,7 +204,7 @@ export function useMyMeets(box: MyMeetBox, open: boolean) {
     return {
       clubs: d.clubs.map((x) => ({
         c: findClub(x.id, myClubs) ?? clubOf(x),
-        role: x.myRole === 'HOST' ? 'host' : x.myRole === 'CO_HOST' ? 'co' : undefined,
+        role: x.myRole === 'HOST' ? 'host' : undefined,
       })),
       meetups: d.meetups.map((x) => {
         const m = findMeet(x.id, myMeets);
@@ -223,13 +223,13 @@ export function useMyMeets(box: MyMeetBox, open: boolean) {
 }
 
 /**
- * 마이 '참여중' 칸의 역할 표시 — 내 모임(GET /me/meets?box=JOINED) 동아리 가운데 방장이 있으면 'host', 코호스트만 있으면 'co', 없으면 null.
+ * 마이 '참여중' 칸의 역할 표시 — 내 모임(GET /me/meets?box=JOINED) 동아리 가운데 방장이 있으면 'host', 없으면 null.
  * 내 모임 화면과 같은 캐시를 써요.
  */
-export function useMyClubRoleBadge(): 'host' | 'co' | null {
+export function useMyClubRoleBadge(): 'host' | null {
   const { data } = useQuery({
     ...myMeetsQuery('JOINED'),
-    select: (d: MyMeets) => (d.clubs.some((c) => c.myRole === 'HOST') ? ('host' as const) : d.clubs.some((c) => c.myRole === 'CO_HOST') ? ('co' as const) : null),
+    select: (d: MyMeets) => (d.clubs.some((c) => c.myRole === 'HOST') ? ('host' as const) : null),
   });
   return data ?? null;
 }

@@ -164,14 +164,40 @@ export type ClubDetail = ClubPlanFields & {
   status: string;
   hostCode: string;
   hostName: string;
+  /** 서버 합성 아바타 얼굴 이미지 주소 (받은 그대로) — 없으면 null 이라 이름으로 지은 얼굴 */
+  hostAvatarPath: string | null;
   viewerRole: MeetViewerRole;
-  /** 내가 이 동아리의 코호스트인지 (옛 서버엔 없어요) */
-  viewerCoHost?: boolean;
   rejectionReason: string | null;
   statusReason: string | null;
   branchCode: string | null;
   branchName: string | null;
   region: string | null;
+  /** 호스트 소개 숫자(이 동아리 기준, v2 상세만) — 운영 중일 때만, 검토 중 · 거절 신청은 null */
+  hostStats?: ClubHostStats | null;
+  /** 걸려 있는 호스트 넘기기 요청(v2 상세만) — 방장 · 받는 사람에게만, 그 밖엔 null */
+  hostHandover?: ClubHostHandover | null;
+};
+
+/** 걸려 있는 호스트 넘기기 요청 — 서버 ClubHostHandoverV2Response */
+export type ClubHostHandover = {
+  toCode: string;
+  toName: string;
+  fromName: string;
+  requestedAt: string;
+  /** 요청이 끝나는 때 (요청 + 7일) */
+  expiresAt: string;
+  /** 내가 받는 사람 — 수락 · 거절 (방장이면 false · '요청 중 · 취소') */
+  toMe: boolean;
+};
+
+/** 호스트 소개 숫자 — 서버 ClubHostStatsV2Response (서버가 센 그대로 그려요) */
+export type ClubHostStats = {
+  /** 운영 몇 개월째 (시작한 달 = 1) — 시작 날짜 전이면 null */
+  runningMonths: number | null;
+  /** 지금까지 연 정기 모임 수 (오늘 회차 포함) */
+  meetingCount: number;
+  /** 이번 달 회차에 참석한 사람 수 (겹치면 한 번) */
+  attendeesThisMonth: number;
 };
 
 /** 고른 지점 · 지역. branchNames 는 가짜 서버만 써요 (예시 데이터가 지점 이름으로 되어 있어서) */
@@ -281,12 +307,14 @@ export function clubOfDetail(d: ClubDetail): Club {
     max: d.maxMembers ?? 0,
     cond: '',
     host: d.hostName,
+    hostFace: d.hostAvatarPath,
+    hostStats: d.hostStats ?? null,
+    handover: d.hostHandover ?? null,
     days: NO_DAYS,
     intro: d.description || d.tagline || undefined,
     tagline: d.tagline ?? undefined,
     memo: undefined,
     mine: d.viewerRole === 'HOST',
-    co: !!d.viewerCoHost,
     wait: d.status === 'PENDING',
     rejected: d.status === 'REJECTED' ? { reason: d.rejectionReason ?? '', at: 0 } : undefined,
     closed: d.status === 'CLOSED' || d.status === 'SUSPENDED' ? { at: 0, by: 'admin', reason: d.statusReason ?? undefined } : undefined,
@@ -480,6 +508,7 @@ function mockClubDetail(id: string): ClubDetail {
     status: c.wait ? 'PENDING' : c.rejected ? 'REJECTED' : c.closed ? 'CLOSED' : 'ACTIVE',
     hostCode: c.host,
     hostName: c.host,
+    hostAvatarPath: null,
     viewerRole: r.viewerRole,
     rejectionReason: c.rejected?.reason ?? null,
     statusReason: c.closed?.reason ?? null,

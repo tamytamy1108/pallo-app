@@ -1,8 +1,7 @@
 /**
  * 팔로우 (api/follows.ts · api/use-follows.ts toFollowRow) — 가짜 서버는 기기 안 팔로우 상태로 목록 · 팔로우를 흉내 내고,
- * 서버 줄은 시트 줄 모양으로 옮겨요 (캐릭터가 없으면 기본 모습 · 지점이 없으면 빈 글자).
+ * 서버 줄은 시트 줄 모양으로 옮겨요 (얼굴은 서버 이미지 주소 그대로 · 지점이 없으면 빈 글자).
  */
-import { avFresh } from '@/data/my';
 import { getMe, updateMe } from '@/state/me';
 
 import { fetchFollowList, setFollowing, type FollowMember } from '../follows';
@@ -39,8 +38,8 @@ describe('팔로우 — 가짜 서버', () => {
 });
 
 describe('서버 줄 → 시트 줄', () => {
-  it('캐릭터 · 지점이 없으면 기본 모습 · 빈 글자, 버튼 상태는 viewerFollowing', () => {
-    const m: FollowMember = { code: 'AB12CD3', displayName: '지우', avatar: null, branchName: null, viewerFollowing: true, me: false };
-    expect(toFollowRow(m)).toEqual({ code: 'AB12CD3', name: '지우', av: avFresh(), branch: '', on: true, me: false });
+  it('얼굴은 서버 이미지 주소 그대로 · 지점이 없으면 빈 글자, 버튼 상태는 viewerFollowing', () => {
+    const m: FollowMember = { code: 'AB12CD3', displayName: '지우', avatarPath: 'https://img.example/f.png', branchName: null, viewerFollowing: true, me: false };
+    expect(toFollowRow(m)).toEqual({ code: 'AB12CD3', name: '지우', branch: '', on: true, me: false, uri: 'https://img.example/f.png' });
   });
 });

@@ -105,7 +105,7 @@ export default function RankingScreen() {
   const q = view === 'me' ? members : branches;
   const perLabel = per === 'WEEK' ? '이번 주' : '이번 달';
 
-  // 프로필은 회원 code 로 열어요 — code 가 없는 줄(비공개 · 예시 값)은 이름으로 (가짜 서버만 찾아요)
+  // 프로필은 회원 code 로 열어요 — code 가 없는 줄(가짜 서버 예시 값)은 이름으로 (가짜 서버만 찾아요)
   const openProfile = (p: RankingRow) => {
     sfx('tap');
     router.push((p.me ? '/my' : `/me/profile/${encodeURIComponent(p.code ?? p.n)}`) as Href);

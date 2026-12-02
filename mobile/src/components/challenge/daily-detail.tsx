@@ -403,7 +403,7 @@ function HomeTab({
             {ic === 'crown' ? (
               // 호스트 줄: 연 사람의 팔로로 얼굴 (누르면 그 사람 프로필)
               <ProfileTap name={c.hostName} onPress={profileOf(c.hostCode, c.viewerRole === 'HOST')}>
-                <Face name={c.hostName} size={32} />
+                <Face name={c.hostName} uri={c.hostAvatarPath} size={32} />
               </ProfileTap>
             ) : (
               <View style={styles.drowIc}>
@@ -512,7 +512,7 @@ function CheckinRow({
     <Pressable onLongPress={me ? undefined : () => onReport(v.authorName)} delayLongPress={450} style={[styles.chf, i > 0 && styles.chfLine]}>
       <View style={styles.chfHd}>
         <ProfileTap name={v.authorName} onPress={profileOf(v.authorCode, me)}>
-          <Face name={v.authorName} size={34} />
+          <Face name={v.authorName} uri={v.authorAvatarPath} size={34} />
         </ProfileTap>
         <PText style={styles.chfN} numberOfLines={1}>{`${v.authorName}${me ? ' (나)' : ''}`}</PText>
         <PText style={styles.chfT}>{`${v.day}일째 · ${agoLabel(Date.parse(v.createdAt))}`}</PText>
@@ -645,7 +645,7 @@ function RankTab({ c }: { c: ChallengeDetail }) {
             return (
               <View key={k} style={styles.podCol}>
                 <ProfileTap name={r.memberName} onPress={profileOf(r.memberCode, r.me)}>
-                  <Face name={r.memberName} size={k === 0 ? 54 : 44} />
+                  <Face name={r.memberName} uri={r.avatarPath} size={k === 0 ? 54 : 44} />
                 </ProfileTap>
                 <PText numberOfLines={1} style={[styles.podB, r.me && { color: Colors.purple }]}>{`${r.memberName}${r.me ? ' (나)' : ''}`}</PText>
                 <PText style={styles.podS}>{`${r.verifiedDays}${countUnit(c)}`}</PText>
@@ -679,7 +679,7 @@ function RankLine({ r, first = false, of, unit }: { r: ChallengeRankEntry; first
     <View style={[styles.rl, !first && styles.rlLine, r.me && styles.rlMe]}>
       <PText style={styles.rlNo}>{r.rank}</PText>
       <ProfileTap name={r.memberName} onPress={profileOf(r.memberCode, r.me)}>
-        <Face name={r.memberName} size={30} />
+        <Face name={r.memberName} uri={r.avatarPath} size={30} />
       </ProfileTap>
       <View style={styles.rlNm}>
         <PText numberOfLines={1} style={styles.rlN}>

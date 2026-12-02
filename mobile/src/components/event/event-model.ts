@@ -5,7 +5,8 @@
  */
 import { BRANCH_ACCOUNT, EVENT_ADDR, EVENT_DESC, EVENTS, eventContact, SURVEY_LIB, SURVEY_SETS, type EventItem, type SurveyQuestion } from '@/data/events';
 import { daysUntil, isPast, MONTHS, WEEK, won } from '@/data/meet';
-import type { ServerEvent } from '@/api/events';
+import type { ServerApplicationSurvey, ServerEvent, ServerSurveyAnswers } from '@/api/events';
+import type { SurveyAnswers } from '@/components/meet/meet-store';
 import type { CardDesign } from '@/data/poster-colors';
 
 export const findEvent = (id: string) => EVENTS.find((e) => e.id === id);
@@ -44,17 +45,76 @@ export function fromServer(r: ServerEvent): EventItem {
     mine: r.mine,
     cur: r.participantCount,
     applied: r.applied,
+    closed: r.status === 'CLOSED',
     max: r.capacity ?? NO_CAP,
     noCap: r.capacity == null,
     fee: r.fee || undefined,
     posters: r.photos,
     card: r.card ? { color: r.card.color, words: r.card.words, design: (r.card.design ?? undefined) as CardDesign | undefined } : undefined,
+    ...surveyFields(r.applicationSurvey),
   };
+}
+
+/** 서버 참여 전 설문 → 앱 질문(보기 순서로 답하는 모양) · 열림 · 내 답. 앱 시트가 그리지 않는 평점 문항은 빼요(서버도 막아요). */
+function surveyFields(s: ServerApplicationSurvey | null | undefined): Pick<EventItem, 'surveyQs' | 'surveyOpen' | 'myAnswers'> {
+  if (!s) return {};
+  const qs: SurveyQuestion[] = s.definition.questions
+    .filter((q) => q.type !== 'RATING')
+    .map((q) => ({
+      id: q.id,
+      q: q.title,
+      t: q.type === 'TEXT' ? 'text' : q.type === 'MULTIPLE_CHOICE' ? 'multi' : 'one',
+      opts: (q.options ?? []).map((o) => o.label),
+      optIds: (q.options ?? []).map((o) => o.id),
+      req: q.required,
+      max: q.maxLength,
+    }));
+  return { surveyQs: qs, surveyOpen: s.open, myAnswers: s.myAnswers ? fromServerAnswers(qs, s.myAnswers) : undefined };
+}
+
+/** 앱 답(질문 순서 → 보기 순서 · 글) → 서버 답(문항 id → 보기 id · 글). 빈 답은 빼요 */
+export function toServerAnswers(Q: SurveyQuestion[], A: SurveyAnswers): ServerSurveyAnswers {
+  const out: ServerSurveyAnswers = {};
+  Q.forEach((q, i) => {
+    const a = A[i];
+    if (!q.id) return;
+    if (q.t === 'text') {
+      if (typeof a === 'string' && a.trim()) out[q.id] = a.trim();
+    } else if (q.t === 'multi') {
+      if (Array.isArray(a) && a.length) out[q.id] = a.map((j) => q.optIds?.[j] ?? '');
+    } else if (typeof a === 'number' && q.optIds?.[a]) {
+      out[q.id] = q.optIds[a];
+    }
+  });
+  return out;
+}
+
+/** 서버 답 → 앱 답 ('내 신청' 카드에 그리기용). 모르는 보기(그사이 바뀐 설문)는 빼요 */
+function fromServerAnswers(Q: SurveyQuestion[], raw: ServerSurveyAnswers): SurveyAnswers {
+  const out: SurveyAnswers = {};
+  Q.forEach((q, i) => {
+    const v = q.id ? raw[q.id] : undefined;
+    if (v == null) return;
+    if (q.t === 'text') {
+      if (typeof v === 'string') out[i] = v;
+    } else if (q.t === 'multi') {
+      const picked = (Array.isArray(v) ? v : []).map((id) => q.optIds?.indexOf(id) ?? -1).filter((j) => j >= 0);
+      if (picked.length) out[i] = picked;
+    } else if (typeof v === 'string') {
+      const j = q.optIds?.indexOf(v) ?? -1;
+      if (j >= 0) out[i] = j;
+    }
+  });
+  return out;
 }
 export const feeText = (e: EventItem) => (e.fee ? won(e.fee) : '무료');
 export const eventAddr = (e: EventItem) => e.addr || e.place;
 export const eventDesc = (e: EventItem) => e.desc ?? '';
-export const surveyOf = (e: EventItem): SurveyQuestion[] => (e.survey ? (SURVEY_SETS[e.survey] || []).map((k) => SURVEY_LIB[k]) : []);
+/** 신청 설문 질문 전부 — 서버 참여 전 설문이 있으면 그것, 없으면 예시 설문(가짜 서버 모드) */
+export const surveyOf = (e: EventItem): SurveyQuestion[] =>
+  e.surveyQs ?? (e.survey ? (SURVEY_SETS[e.survey] || []).map((k) => SURVEY_LIB[k]) : []);
+/** 참여 확인 시트에서 답할 질문 — 서버 설문이 마감됐으면 없어요(답 없이 신청) */
+export const joinSurveyOf = (e: EventItem): SurveyQuestion[] => (e.surveyQs && !e.surveyOpen ? [] : surveyOf(e));
 /** 입금 계좌 [은행, 계좌번호, 예금주] — 서버에 아직 없어서 진짜 서버 모드에선 없어요 */
 export const accountOf = (e: EventItem) => e.acct;
 

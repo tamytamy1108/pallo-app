@@ -7,10 +7,12 @@
  * - GET /events/{id}/members  함께하는 멤버 (주최가 맨 앞, 그다음 먼저 신청한 순)
  * - POST · DELETE /events/{id}/application  참여 신청 · 취소 → 바뀐 이벤트 (`MobileEventApplicationController`)
  * - PUT /events/{id}/application/greeting  함께하는 멤버 칸 한마디 인사 (빈 글이면 지움)
- * 이벤트는 회원 제안을 지점 매니저가 승인할 때만 열려요 (앱에서 바로 여는 경로는 없어요 — 앱엔 직원 개념이 없어요).
+ * 이벤트는 회원 제안을 지점 매니저가 승인하거나 지점이 직접 열어요 (앱에서 바로 여는 경로는 없어요 — 앱엔 직원 개념이 없어요).
+ * 지점이 신청을 마감하면 status CLOSED 로 남고, 날짜 · 장소 · 참가비를 바꾸거나 취소 · 삭제하면 신청자 · 주최에게 알림(종류 EVENT)이 가요.
  * 함께하는 인원(participantCount) = 주최 1명 + 신청, 정원에 닿으면 서버가 신청을 막아요(409).
  *
- * 아직 신청 설문 · 입금 확인 · 빈자리 알림 API 는 없어요 — 설문 답은 기기 안에만 남아요.
+ * 참여 전 설문(지점이 만든 '신청 설문')은 상세 · 신청 · 취소 응답의 applicationSurvey 로 와요 — 답은 참여 신청 본문(surveyAnswers)으로 함께 보내고
+ * (필수 질문을 빼면 400, 신청도 안 돼요), 취소하면 서버가 지워요. 아직 입금 확인 · 빈자리 알림 API 는 없어요.
  * 가짜 서버(EXPO_PUBLIC_API_MOCK=1)는 이 파일의 목록을 읽어요. 제안이 승인되면(가짜 서버 mockDecideEventProposal) 여기에 한 줄 생겨요.
  */
 import { EVENTS, type EventItem } from '@/data/events';
@@ -52,19 +54,47 @@ export type ServerEvent = {
   host: { code: string; nickname: string } | null;
   /** 내가 주최한 이벤트인지 */
   mine: boolean;
-  status: 'OPEN';
+  /** OPEN 모집 중 · CLOSED 신청 마감(새 신청은 409, 신청한 사람은 취소할 수 있어요). 취소 · 삭제된 이벤트는 앱에 안 와요(404) */
+  status: 'OPEN' | 'CLOSED';
   /** 함께하는 인원 — 주최 멤버 1명(있으면) + 참여 신청 */
   participantCount: number;
   /** 내가 참여 신청했는지 */
   applied: boolean;
+  /** 참여 전 설문 — 상세 · 신청 · 취소 응답에만 (목록 · 없으면 null). 가짜 서버는 안 채워요 */
+  applicationSurvey?: ServerApplicationSurvey | null;
+};
+
+/** 설문 문항 (백엔드 SurveyQuestion — JSON 문서 그대로). 참여 전 설문엔 RATING 이 없어요. */
+export type ServerSurveyQuestion = {
+  id: string;
+  type: 'TEXT' | 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'RATING';
+  title: string;
+  description?: string | null;
+  required: boolean;
+  /** TEXT 최대 글자 수 */
+  maxLength?: number;
+  /** 선택형 보기 */
+  options?: { id: string; label: string }[];
+};
+
+/** 답 하나 (문항 id → 값): TEXT=글 · SINGLE_CHOICE=보기 id · MULTIPLE_CHOICE=보기 id 배열. 답하지 않은 문항은 키를 빼요 */
+export type ServerSurveyAnswers = Record<string, string | string[]>;
+
+/** 백엔드 EventApplicationSurveyResponse — 참여 전 설문. open 이면 신청할 때 답해요. 마감된 설문은 내가 답한 경우에만 와요 */
+export type ServerApplicationSurvey = {
+  id: string;
+  open: boolean;
+  definition: { title: string; description: string; questions: ServerSurveyQuestion[] };
+  /** 내가 신청할 때 보낸 답 — 없으면 null */
+  myAnswers: ServerSurveyAnswers | null;
 };
 
 /** 백엔드 EventMemberResponse — 함께하는 멤버 한 줄 */
 export type EventMember = {
   code: string;
   displayName: string;
-  /** 꾸민 캐릭터 — 아직 안 골랐으면 null (아직 화면에 안 써요) */
-  avatar: unknown | null;
+  /** 서버 합성 아바타 얼굴 이미지 주소 (받은 그대로) — 없으면 null 이라 이름으로 지은 얼굴 */
+  avatarPath: string | null;
   branchName: string | null;
   /** 남긴 인사 — 없으면 null (주최는 늘 null) */
   greeting: string | null;
@@ -213,11 +243,15 @@ const mockOpen = (id: string) => {
   return e;
 };
 
-/** POST /events/{id}/application — 참여 신청 → 바뀐 이벤트. 끝난 · 내가 주최 · 이미 신청 · 마감이면 409 */
-export function applyEvent(id: string): Promise<ServerEvent> {
+/**
+ * POST /events/{id}/application — 참여 신청 → 바뀐 이벤트. 끝난 · 내가 주최 · 이미 신청 · 마감이면 409.
+ * surveyAnswers 는 참여 전 설문 답 — 응답 받는 중인 설문이 있으면 서버가 검사해요(필수 누락 등 400, 신청도 안 돼요).
+ */
+export function applyEvent(id: string, surveyAnswers?: ServerSurveyAnswers): Promise<ServerEvent> {
   if (apiConfig.useMock)
     return mock('applyEvent', () => {
       const e = mockOpen(id);
+      if (e.status === 'CLOSED') throw mockConflict('신청이 마감된 이벤트예요.');
       if (e.date < todayIso()) throw mockConflict('끝난 이벤트예요.');
       if (e.mine) throw mockConflict('내가 주최하는 이벤트예요.');
       if (e.applied) throw mockConflict('이미 참여 신청한 이벤트예요.');
@@ -226,7 +260,7 @@ export function applyEvent(id: string): Promise<ServerEvent> {
       e.participantCount += 1;
       return { ...e };
     });
-  return http.post(`/events/${id}/application`);
+  return http.post(`/events/${id}/application`, surveyAnswers ? { surveyAnswers } : undefined);
 }
 
 /** DELETE /events/{id}/application — 참여 취소 → 바뀐 이벤트. 신청 안 했으면 404, 끝난 이벤트면 409 */
@@ -265,7 +299,7 @@ export function fetchEventMembers(id: string, { signal }: Opts = {}): Promise<Ev
       const e = mockOpen(id);
       const me = getMe();
       const row = (code: string, name: string, branch: string | null, over: Partial<EventMember> = {}): EventMember => ({
-        code, displayName: name, avatar: null, branchName: branch, greeting: null, host: false, me: false, ...over,
+        code, displayName: name, avatarPath: null, branchName: branch, greeting: null, host: false, me: false, ...over,
       });
       const L: EventMember[] = [];
       if (e.host) L.push(row(e.host.code, e.mine ? me.name : e.host.nickname, e.branchName, { host: true, me: e.mine }));

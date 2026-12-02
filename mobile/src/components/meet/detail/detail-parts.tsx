@@ -48,7 +48,7 @@ export function InfoRow({ icon, main, sub, end, first }: { icon: IconName; main:
  * 호스트 줄 (정보 줄 안): 아이콘 자리에 호스트 얼굴(왕관) · 이름 · 지점(또는 sub) · [프로필 ›]. 누르면 그 사람 프로필.
  * 내가 호스트면 누르지 않아요.
  */
-export function HostRow({ name, branch, sub, me = false }: { name: string; branch: string; sub?: string; me?: boolean }) {
+export function HostRow({ name, branch, sub, me = false, uri }: { name: string; branch: string; sub?: string; me?: boolean; /** 서버 합성 얼굴 이미지 주소 */ uri?: string | null }) {
   return (
     <Pressable
       disabled={me}
@@ -56,7 +56,7 @@ export function HostRow({ name, branch, sub, me = false }: { name: string; branc
       accessibilityRole={me ? undefined : 'button'}
       accessibilityLabel={me ? `호스트 ${name} · 나` : `호스트 ${name} 프로필 보기`}
       style={({ pressed }) => [styles.row, styles.rowLine, styles.hostRow, pressed && styles.hostPressed]}>
-      <CrownFace name={name} size={32} me={me} role={me ? '호스트 · 나' : '호스트'} />
+      <CrownFace name={name} uri={uri} size={32} me={me} role={me ? '호스트 · 나' : '호스트'} />
       <View style={styles.rowTx}>
         <View style={styles.hostName}>
           <PText style={styles.main}>{name}</PText>
@@ -127,7 +127,7 @@ export function MemberRow({ m, first, tail }: { m: Member; first?: boolean; tail
       accessibilityRole={m.me ? undefined : 'button'}
       accessibilityLabel={m.me ? undefined : `${m.n} 프로필`}
       style={[styles.mrow, !first && styles.rowLine]}>
-      <CrownFace name={m.n} me={m.me} role={m.t} />
+      <CrownFace name={m.n} uri={m.uri} me={m.me} role={m.t} />
       <View style={styles.mi}>
         <View style={styles.mh}>
           <PText style={styles.mb}>{m.n}</PText>
@@ -168,12 +168,13 @@ export function HiForm({ initial = '', placeholder, button, onSave, onCancel }: 
 
 /** 멤버 목록 + 내 인사 (프로토타입 lgMemSec) */
 /** ended: 끝난 모임 — 인사 남기기 칸 · '참여하면 인사를…' 안내를 숨겨요 */
-export function MemberSection({ title, members, club, ended, onHi, onHiDel }: { title: string; members: Member[]; club?: boolean; ended?: boolean; onHi: (t: string) => void; onHiDel: () => void }) {
+/** onHi 를 안 주면 인사 남기기 칸 없이 멤버만 보여요 (서버 동아리 — 가입 인사는 게시판 '가입 인사' 글로, 2026-12-02) */
+export function MemberSection({ title, members, club, ended, onHi, onHiDel }: { title: string; members: Member[]; club?: boolean; ended?: boolean; onHi?: (t: string) => void; onHiDel?: () => void }) {
   const [all, setAll] = useState(false);
   const [edit, setEdit] = useState(false);
   const mine = members.find((m) => m.me);
   const row = (m: Member, i: number) => {
-    if (!m.me) return <MemberRow key={m.n + i} m={m} first={i === 0} />;
+    if (!m.me || !onHi) return <MemberRow key={m.n + i} m={m} first={i === 0} />;
     const tail = edit ? (
       <HiForm
         initial={m.hi}
@@ -210,7 +211,7 @@ export function MemberSection({ title, members, club, ended, onHi, onHiDel }: { 
           <PText style={styles.mallT}>멤버 {members.length}명 모두 보기 ›</PText>
         </Pressable>
       ) : null}
-      {ended ? null : mine ? (
+      {ended || !onHi ? null : mine ? (
         mine.hi ? null : (
           <View style={{ marginTop: 8 }}>
             <HiForm placeholder={club ? '동아리 멤버들에게 인사 남기기' : '함께할 멤버들에게 인사 남기기'} button="남기기" onSave={onHi} />

@@ -61,6 +61,7 @@ function toSheetComment(r: HangoutReview, replies: HangoutReview[] = []): Commen
   return {
     id: r.id,
     author: r.authorNickname,
+    avatar: r.authorAvatarPath,
     text: r.content,
     time: agoLabel(Date.parse(r.createdAt)),
     mine: r.isMine,

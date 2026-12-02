@@ -52,11 +52,11 @@ export function useClubChat(c: Club, joinedOnce: boolean, myName: string) {
  * server(서버 동아리): GET · POST /clubs/{id}/chat-messages — 멤버 · 호스트만 읽어요(가입 전엔 서버가 안 줘서 잠금 칸만).
  *   실시간 연결은 아직 없어서 live(채팅 탭이 열려 있을 때) 동안 몇 초마다 다시 받아요 (api/use-club-detail CHAT_POLL_MS).
  */
-export function ClubChat({ c, inC, joined = inC, myName, staff, docked = false, server = false, live = false }: { c: Club; inC: boolean; joined?: boolean; myName: string; staff: string[]; docked?: boolean; server?: boolean; live?: boolean }) {
+export function ClubChat({ c, inC, joined = inC, myName, docked = false, server = false, live = false }: { c: Club; inC: boolean; joined?: boolean; myName: string; docked?: boolean; server?: boolean; live?: boolean }) {
   const device = useClubChat(c, joined, myName);
   const srv = useClubChatServer(c.id, server && inC, live);
   const M = server ? srv.msgs : device;
-  const role = (n?: string, h?: boolean) => (h ? '호스트' : n && staff.includes(n) ? '코호스트' : '');
+  const role = (h?: boolean) => (h ? '호스트' : '');
   const msg = (m: ChatMsg, i: number, peek = false) => {
     if (m.day) return <PText key={i} style={styles.day}>{m.day}</PText>;
     if (m.sys) return <PText key={i} style={styles.sys}>{m.sys}</PText>;
@@ -69,7 +69,7 @@ export function ClubChat({ c, inC, joined = inC, myName, staff, docked = false, 
           </View>
         </View>
       );
-    const r = peek ? (m.host ? '호스트' : '') : role(m.n, m.host);
+    const r = peek ? (m.host ? '호스트' : '') : role(m.host);
     const kind = meetRoleKind(r);
     return (
       <View key={i} style={styles.msg}>

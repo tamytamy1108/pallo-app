@@ -125,7 +125,7 @@ export function FollowRow({ r, onOpen }: { r: FollowRowView; onOpen: (code: stri
     <View style={styles.mrow}>
       <Pressable onPress={() => onOpen(r.code)} accessibilityRole="button" accessibilityLabel={`${r.name} 프로필`} style={styles.mrowL}>
         {/* 나는 기기에 있는 내 캐릭터 그대로 */}
-        <MemberFace name={r.name} size={36} av={r.me ? undefined : r.av} />
+        <MemberFace name={r.name} uri={r.uri} size={36} />
         <View style={styles.mi}>
           <View style={styles.mh}>
             <PText style={styles.mn} numberOfLines={1}>

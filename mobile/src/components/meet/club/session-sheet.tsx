@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { apiErrorMessage } from '@/api/errors';
-import { useAttendClubMeeting, type ServerSession } from '@/api/use-club-detail';
+import { useAttendClubMeeting, useClubMeetingVacancyAlert, useGreetClubMeeting, type ServerSession } from '@/api/use-club-detail';
 
 import { Pressable } from '@/components/ui/pressable';
 import { FieldLabel, keepAll, SheetButton } from '@/components/common/sheet-parts';
@@ -28,12 +28,29 @@ type Me = { name: string; branch: string };
  * 아래 버튼: 가입하고 참석하기 / 참석하기 · 남은 자리 / 참석 완료(취소) / 빈자리 알림.
  * 참석하면 '참석 완료!' 창 → [인사말 남기기](내 줄 입력칸 열림) / [다음에 할게요].
  * server(서버 동아리 회차): 참석 · 취소는 서버로(POST · DELETE /clubs/{id}/meetings/{meetingId}/participants), 참석 멤버 · 주소도 서버 값.
- *   인사말 · 빈자리 알림은 서버에 아직 없어 이 기기에만 남아요.
+ *   인사말(PUT …/participants/me/greeting)과 빈자리 알림(PUT · DELETE …/vacancy-alert)도 서버로 해요 (2026-12-02). 기기 동아리 회차는 이 기기에만 남아요.
+ *   전날 알림은 서버에 없어 약속하지 않아요 (문구 뺌, 2026-12-02).
  */
-export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel, onEdit, server = null }: { c: Club; q: Session | null; inC: boolean; all: Member[]; me: Me; onClose: () => void; onJoinClub: () => void; /** 호스트 · 코호스트가 만든 일정이면: 이 일정 취소 */ onCancel?: () => void; /** 만든 사람: 이 일정 수정 (날짜 · 시간 · 장소 · 주제 · 인원 · 한마디) */ onEdit?: () => void; server?: ServerSession | null }) {
+export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel, onEdit, server = null }: { c: Club; q: Session | null; inC: boolean; all: Member[]; me: Me; onClose: () => void; onJoinClub: () => void; /** 호스트가 만든 일정이면: 이 일정 취소 */ onCancel?: () => void; onEdit?: () => void, server?: ServerSession | null }) {
   const attendM = useAttendClubMeeting(c.id);
-  const vac = useMeetStore((s) => (q ? !!s.vac[q.id] : false));
-  const myHi = useMeetStore((s) => (q ? (s.shi[q.id] ?? '') : ''));
+  const vacM = useClubMeetingVacancyAlert(c.id);
+  const greetM = useGreetClubMeeting(c.id);
+  const localVac = useMeetStore((s) => (q ? !!s.vac[q.id] : false));
+  const localHi = useMeetStore((s) => (q ? (s.shi[q.id] ?? '') : ''));
+  // 서버 회차는 서버 값(내 빈자리 알림 · 내 인사말), 기기 회차는 기기 값
+  const vac = server ? server.vacancyAlert : localVac;
+  const myHi = server ? (server.people.find((m) => m.me)?.hi ?? '') : localHi;
+  const onErr = (e: unknown) => showToast(apiErrorMessage(e));
+  /** 인사말 저장 · 지우기(빈 글) */
+  const saveHi = (t: string | null, after?: () => void) => {
+    if (!q) return;
+    if (!server) {
+      setText('shi', q.id, t);
+      after?.();
+      return;
+    }
+    greetM.mutate({ meetingId: server.meetingId, greeting: t ?? '' }, { onSuccess: () => after?.(), onError: onErr });
+  };
   const [edit, setEdit] = useState(false);
   const [done, setDone] = useState(false);
   // 상세 시트 ↔ '참석 완료!' 시트는 하나가 다 내려간 뒤에 다른 하나를 올려요 (아이폰은 내려가는 중에 다른 시트를 못 띄워요)
@@ -49,12 +66,12 @@ export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel
   };
   if (!q) return null;
   const full = (server ? server.full : q.cur >= q.cap) && !q.me;
-  const at = server ? server.people.map((m) => (m.me ? { ...m, hi: myHi } : m)) : sessionMembers(all, q, me, myHi);
+  const at = server ? server.people : sessionMembers(all, q, me, myHi);
   // 만든 일정은 호스트가 적은 장소 (없으면 동아리 장소) · 서버 회차는 서버가 준 장소 · 주소(멤버에게만)
   const spot0: [string, string] = server
     ? [server.place ?? '', server.address && server.address !== server.place ? server.address : '호스트가 정한 장소예요']
     : q.made ? [q.place || clubSpot(c)[0], q.place ? '호스트가 정한 장소예요' : clubSpot(c)[1]] : clubSpot(c);
-  // 자세한 주소 · 복사는 멤버 · 호스트 · 코호스트 · 스텝만 (inC = model clubOpen). 가입 안 한 사람은 장소 이름 + 시 · 구 · 역 근처만 봐요
+  // 자세한 주소 · 복사는 멤버 · 호스트만 (inC = model clubOpen). 가입 안 한 사람은 장소 이름 + 시 · 구 · 역 근처만 봐요
   const area = areaLine(spot0[1], '', spot0[0]);
   const spot: [string, string] = inC ? spot0 : [spot0[0], [area, '가입하면 자세한 주소가 보여요'].filter(Boolean).join(' · ')];
 
@@ -87,7 +104,7 @@ export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel
       <View style={styles.att}>
         <View style={styles.attL}>
           <Icon name="check" size={18} color="#fff" strokeWidth={3} />
-          <PText style={styles.attT}>참석 완료 · 전날 알림을 보내 드려요</PText>
+          <PText style={styles.attT}>참석 완료</PText>
         </View>
         <Pressable onPress={attend} accessibilityRole="button" hitSlop={10}>
           <PText style={styles.attX}>취소</PText>
@@ -100,8 +117,14 @@ export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel
       tone="white"
       size="foot"
       onPress={() => {
+        const done = () => showToast(vac ? '빈자리 알림을 껐어요' : '자리가 나면 한 번 알려 드릴게요');
+        if (server) {
+          if (vacM.isPending) return;
+          vacM.mutate({ meetingId: server.meetingId, on: !vac }, { onSuccess: done, onError: onErr });
+          return;
+        }
         toggleIn('vac', q.id);
-        showToast(vac ? '빈자리 알림을 껐어요' : '자리가 나면 바로 알려 드릴게요');
+        done();
       }}
     />
   ) : (
@@ -168,10 +191,7 @@ export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel
                         initial={m.hi}
                         placeholder="예) 퇴근하고 바로 갈게요!"
                         button={m.hi ? '저장' : '남기기'}
-                        onSave={(t) => {
-                          setText('shi', q.id, t);
-                          setEdit(false);
-                        }}
+                        onSave={(t) => saveHi(t, () => setEdit(false))}
                         onCancel={() => setEdit(false)}
                       />
                     ) : (
@@ -182,7 +202,7 @@ export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel
                             <PText style={styles.hiactT}>{m.hi ? '수정' : '인사말 남기기'}</PText>
                           </Pressable>
                           {m.hi ? (
-                            <Pressable onPress={() => setText('shi', q.id, null)} accessibilityRole="button" hitSlop={6}>
+                            <Pressable onPress={() => saveHi(null)} accessibilityRole="button" hitSlop={6}>
                               <PText style={styles.hiactT}>삭제</PText>
                             </Pressable>
                           ) : null}
@@ -204,7 +224,7 @@ export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel
         onClose={backToDetail}
         label="참석 완료"
         title="참석 완료!"
-        desc={`${q.label} · ${q.th}\n함께할 멤버들에게 인사말 남겨 보세요!\n전날 알림도 보내 드려요.`}
+        desc={`${q.label} · ${q.th}\n함께할 멤버들에게 인사말 남겨 보세요!`}
         button="인사말 남기기"
         onMain={() => {
           setEdit(true);

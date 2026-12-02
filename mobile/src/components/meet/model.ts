@@ -137,7 +137,7 @@ export const clubHost = (c: Club) => c.host.split(' ')[0];
 export const clubSpot = (c: Club): [string, string] => CLUB_SPOT[c.id] ?? [c.when.split(' · ')[1] || `${c.br} 근처`, '자세한 주소는 호스트가 정하면 보여요'];
 export const dayNames = (c: Club) => c.days.map((d) => WEEK[d]).join('·');
 
-export type Member = { n: string; c: string; b: string; t: string; hi: string; me?: boolean };
+export type Member = { n: string; c: string; b: string; t: string; hi: string; me?: boolean; /** 서버 합성 아바타 얼굴 이미지 주소 — 없으면 이름으로 지은 모습 */ uri?: string | null };
 
 /** 참여 신청한 사람 이름들 → 신청 줄 (얼굴 색 · 지점은 예시 멤버에서 찾고, 없으면 번개 지점) */
 export const reqMembers = (names: string[], br: string): Member[] =>
@@ -148,25 +148,23 @@ export const reqMembers = (names: string[], br: string): Member[] =>
 
 type MeArg = { name: string; branch: string };
 /**
- * 함께하는 멤버 (프로토타입 lgMembers): 나(참여했으면) → 호스트 → 예시 멤버. staff 는 코호스트 이름들.
+ * 함께하는 멤버 (프로토타입 lgMembers): 나(참여했으면) → 호스트 → 예시 멤버.
  */
 /** 호스트 이름만 ('하나 프로' · '매니저 Jay' → '하나' · 'Jay') — 프로필 주소 · 멤버 줄에 써요 */
 export const hostName = (host: string) => host.replace(/^매니저 /, '').replace(/ 프로$/, '').trim() || host;
 
 /**
- * 다른 멤버 프로필 이름 옆 글자 — 모임 역할(HOST · CO-HOST)만, 운영 중인 동아리가 1개 이상일 때 (0개면 없어요). 앱엔 계정 역할(PRO · STAFF)이 없어요.
- * 호스트: 그 사람이 호스트인 동아리 · 코호스트: 호스트가 그 사람을 코호스트로 정한 동아리 (닫히면 같이 없어져요).
+ * 다른 멤버 프로필 이름 옆 글자 — 모임 역할(HOST)만, 운영 중인 동아리가 1개 이상일 때 (0개면 없어요). 앱엔 계정 역할(PRO · STAFF)이 없어요.
+ * 호스트: 그 사람이 호스트인 동아리 (닫히면 같이 없어져요).
  */
-export function useMemberRoleTags(name: string): { meet: 'host' | 'co' | null; hostN: number; coN: number } {
-  const cohost = useMeetStore((s) => s.cohost);
+export function useMemberRoleTags(name: string): { meet: 'host' | null; hostN: number } {
   const mine = useMeetStore((s) => s.myClubs);
   const live = [...mine, ...CLUBS].filter(clubLive);
   const hostN = live.filter((c) => !c.mine && hostName(c.host) === name).length;
-  const coN = live.filter((c) => (cohost[c.id] ?? []).includes(name)).length;
-  return { meet: hostN ? 'host' : coN ? 'co' : null, hostN, coN };
+  return { meet: hostN ? 'host' : null, hostN };
 }
 
-export function membersOf(it: { id: string; host: string; br: string; mine?: boolean }, cur: number, inMe: boolean, myHi: string, me: MeArg, staff: string[] = [], club = false) {
+export function membersOf(it: { id: string; host: string; br: string; mine?: boolean }, cur: number, inMe: boolean, myHi: string, me: MeArg, club = false) {
   const h = hashId(it.id);
   const hn = hostName(it.host);
   const L: Member[] = it.mine ? [] : [{ n: hn, c: C.pk, b: it.br === '전 지점' ? '본사' : it.br, t: '호스트', hi: club ? '편하게 와서 편하게 말해요. 반가워요!' : '처음 오는 분도 환영이에요. 입구에서 손 흔들게요!' }];
@@ -176,16 +174,13 @@ export function membersOf(it: { id: string; host: string; br: string; mine?: boo
     const [n, c, b] = pool[(h + i) % pool.length];
     L.push({ n: i >= pool.length ? n + (Math.floor(i / pool.length) + 1) : n, c, b, t: '', hi: MEMBER_HI[(h + i) % MEMBER_HI.length] });
   }
-  L.forEach((m) => {
-    if (!m.t && staff.includes(m.n)) m.t = '코호스트';
-  });
   return L.slice(0, cur);
 }
 /**
- * 잠금 없이 동아리를 다 보는 사람 (게시판 · 사진첩 · 채팅 · 정기 모임 참석): 멤버 · 호스트 · 코호스트(호스트가 정한 뒤).
+ * 잠금 없이 동아리를 다 보는 사람 (게시판 · 사진첩 · 채팅 · 정기 모임 참석): 멤버 · 호스트.
  * 가입 안 한 사람만 흐린 미리보기 + 잠금 칸이에요. 호스트 권한이 있는 곳엔 잠금이 없어요.
  */
-export const clubOpen = (joined: boolean, role: 'host' | 'co' | null) => joined || !!role;
+export const clubOpen = (joined: boolean, role: 'host' | null) => joined || !!role;
 
 const LANG_NAME: Record<StudyLang, string> = { en: '영어', ja: '일본어', zh: '중국어', es: '스페인어' };
 /** '하남점' · '하남' · '대전 둔산점' 을 같은 모양으로 (띄어쓰기 · 끝의 '점' 빼고) */
@@ -209,18 +204,11 @@ export function joinBlock(cond: string, me: Pick<Me, 'branch' | 'level' | 'lang'
   return null;
 }
 
-/** 동아리 코호스트 (예시: 첫 멤버 한 명, 프로토타입 lgStaffOf) — 호스트가 관리에서 정하면 그 이름들(meet-store cohost)로 바뀌어요 */
-export function clubStaff(c: Club, cur: number, me: MeArg) {
-  if (c.mine) return [];
-  const L = membersOf(c, cur, false, '', me, [], true);
-  return L.filter((m) => m.t !== '호스트').slice(0, 1).map((m) => m.n);
-}
-
-/** made: 호스트 · 코호스트가 만든 일정 (장소 · 메모 · 끝 시간이 있을 수 있어요) */
+/** made: 호스트가 만든 일정 (장소 · 메모 · 끝 시간이 있을 수 있어요) */
 export type Session = { id: string; k: number; label: string; cap: number; cur: number; me: boolean; day: number; mon: number; no: number; wd: string; tm: string; th: string; made?: boolean; place?: string; memo?: string; end?: string };
 /**
  * 다가오는 정기 모임 (기본 4주 안 4회).
- * - 호스트 · 코호스트가 만든 일정(made)이 있으면 그걸 날짜순으로 보여 줘요.
+ * - 호스트가 만든 일정(made)이 있으면 그걸 날짜순으로 보여 줘요.
  * - 내가 만든 동아리는 만든 일정만 (예시 일정을 지어내지 않아요). 예시 동아리는 모이는 요일 기준 예시 일정(프로토타입 lgClubSess) + 만든 일정.
  */
 export function clubSessions(c: Club, att: Record<string, boolean>, max = 4, span = 29, made: ClubSched[] = []): Session[] {

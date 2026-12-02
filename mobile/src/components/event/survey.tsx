@@ -61,7 +61,7 @@ export function SurveyForm({ questions, answers, onChange }: { questions: Survey
               onChangeText={(t) => onChange({ ...answers, [i]: t })}
               placeholder="답을 적어 주세요"
               placeholderTextColor="#8C8597"
-              maxLength={60}
+              maxLength={q.max ?? 60}
               // 길게 적어도 옆으로 밀리지 않고 줄이 바뀌어 다 보여요 (GrowInput) · Enter 는 줄 바꿈 대신 닫기
               submitBehavior="blurAndSubmit"
               returnKeyType="done"

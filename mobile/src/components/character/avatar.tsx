@@ -322,8 +322,8 @@ export function MemberFace({ uri, ...rest }: MemberFaceProps & { /** 서버 합�
 
 type MemberFaceProps = { name: string; size: number; border?: number; bg?: string; style?: StyleProp<ViewStyle>; /** 정해 둔 꾸밈 (상황 맵 직원) — 없으면 이름으로 */ av?: Avatar };
 
-/** 서버 합성 얼굴 — 테두리 · 동그라미만 앱이 그려요 (이미지가 오기 전엔 bg 색) */
-function ServerFace({ uri, size, border = 2, bg, style }: { uri: string; size: number; border?: number; bg?: string; style?: StyleProp<ViewStyle> }) {
+/** 서버 합성 얼굴 — 테두리 · 동그라미만 앱이 그려요 (이미지가 오기 전엔 bg 색). 얼굴 부품마다 uri 가 있으면 이걸 그려요. */
+export function ServerFace({ uri, size, border = 2, bg, style }: { uri: string; size: number; border?: number; bg?: string; style?: StyleProp<ViewStyle> }) {
   const inner = size - border * 2;
   return (
     <View style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: border, borderColor: Colors.ink, backgroundColor: bg ?? Colors.white, overflow: 'hidden' }, style]}>

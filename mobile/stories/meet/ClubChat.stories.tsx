@@ -10,7 +10,7 @@ import { CLUB_FREE, meetState } from './_fixtures';
 const meta = {
   title: 'Meet/ClubChat',
   component: ClubChat,
-  args: { c: CLUB_FREE, inC: true, myName: '태미', staff: ['민서'] },
+  args: { c: CLUB_FREE, inC: true, myName: '태미' },
   decorators: [padded],
   beforeEach: meetState(),
 } satisfies Meta<typeof ClubChat>;

@@ -294,7 +294,7 @@
 | `nRank` | 랭킹 변동 | 끔 |
 | `nMkt` | 이벤트 · 혜택 정보 (광고) | 끔 |
 
-기타 설정 기본: `profile` 전체 공개 · `rankName` 켬 · `showBr` 켬 · `goal` 2 · `sound` 켬.
+기타 설정 기본: `profile` 전체 공개 · `goal` 2 · `sound` 켬.
 
 ## 꾸미기
 

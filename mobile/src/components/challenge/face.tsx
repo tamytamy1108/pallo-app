@@ -15,13 +15,15 @@ type Props = {
   /** 카드 위 얼굴 (.chav: 2px 그림자) */
   shadow?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** 서버 합성 얼굴 이미지 주소 — 있으면 그 이미지, 없으면 이름으로 지은 모습 */
+  uri?: string | null;
 };
 
-export function Face({ name, size = 36, shadow = false, style }: Props) {
+export function Face({ name, size = 36, shadow = false, style, uri }: Props) {
   return (
     <View style={[{ width: size + (shadow ? 2 : 0), height: size + (shadow ? 2 : 0) }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {shadow ? <View style={[styles.shadow, { width: size, height: size, borderRadius: size / 2 }]} /> : null}
-      <MemberAvatar name={name} size={size} />
+      <MemberAvatar name={name} size={size} uri={uri} />
     </View>
   );
 }

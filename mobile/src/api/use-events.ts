@@ -10,7 +10,16 @@ import { CATEGORY_OF_KIND, fromServer, withSampleExtras } from '@/components/eve
 import type { Member } from '@/components/meet/model';
 import type { EventKind } from '@/data/events';
 
-import { applyEvent, cancelEventApplication, greetEvent, type EventListParams, type EventMember, type EventPage, type ServerEvent } from './events';
+import {
+  applyEvent,
+  cancelEventApplication,
+  greetEvent,
+  type EventListParams,
+  type EventMember,
+  type EventPage,
+  type ServerEvent,
+  type ServerSurveyAnswers,
+} from './events';
 import { apiConfig } from './config';
 import { eventMembersQuery, eventQuery, eventsQuery, pastEventsQuery, queryKeys } from './queries';
 import { branchCodesOf, useLoungeBranches } from './use-lounge-branches';
@@ -69,6 +78,7 @@ export const memberOf = (m: EventMember): Member => ({
   t: m.host ? (m.me ? '호스트 · 나' : '호스트') : m.me ? '나' : '',
   hi: m.greeting ?? '',
   me: m.me,
+  uri: m.avatarPath,
 });
 
 /** 함께하는 멤버 — 주최가 맨 앞, 그다음 먼저 신청한 순 (서버 순서) */
@@ -90,7 +100,8 @@ export function useEventApplication(id: string) {
     void qc.invalidateQueries({ queryKey: queryKeys.myMeets('SAVED') });
     void qc.invalidateQueries({ queryKey: queryKeys.myPage });
   };
-  const apply = useMutation({ mutationFn: () => applyEvent(id), onSuccess: done });
+  // 참여 전 설문 답(서버 설문이 있을 때)을 신청과 함께 보내요 — 틀리면 400 이라 신청도 안 돼요
+  const apply = useMutation({ mutationFn: (surveyAnswers?: ServerSurveyAnswers) => applyEvent(id, surveyAnswers), onSuccess: done });
   const cancel = useMutation({ mutationFn: () => cancelEventApplication(id), onSuccess: done });
   return { apply, cancel, busy: apply.isPending || cancel.isPending };
 }

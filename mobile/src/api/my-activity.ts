@@ -11,7 +11,7 @@
  * 챌린지 찜은 api/challenges(setChallengeSaved), 글 스크랩은 api/community(toggleCommunityScrap) 를 그대로 써요.
  *
  * 서버가 지금 채우는 것: 내 모임의 동아리(방장 · 정식 멤버) · 번개(연 것 · 참여한 것), 찜한 동아리 · 번개 · 이벤트, 찜한 챌린지, 내 표현함(표현 노트).
- * 이벤트 참여는 도메인이 없어 빈 목록이에요. 코호스트(CO_HOST)는 방장이 정한 동아리에서 와요.
+ * 이벤트 참여는 도메인이 없어 빈 목록이에요.
  *
  * 가짜 서버는 기기 상태로 같은 모양을 만들어요 (id 는 기기 데이터 id 그대로 — 훅이 그 id 로 기기 데이터를 다시 찾아 그려요).
  */
@@ -33,7 +33,7 @@ import { mock } from './mock';
 type Opts = { signal?: AbortSignal };
 
 export type MyMeetBox = 'JOINED' | 'SAVED';
-export type MyClubRole = 'HOST' | 'CO_HOST' | 'MEMBER';
+export type MyClubRole = 'HOST' | 'MEMBER';
 
 /** 동아리 한 줄 (다음 모임이 없으면 nextMeet* = null) */
 export type MyClubItem = {
@@ -200,8 +200,8 @@ const serverEventToItem = (e: ServerEvent): MyGatheringItem => ({
 /** 내 모임: 동아리 · 번개는 기기 상태로 (운영 중 동아리 → 가입한 동아리 · 참여한 번개), 이벤트는 가짜 서버 이벤트(주최 → 신청)로 */
 function mockJoined(): MyMeets {
   const st = getMeetStore();
-  const { hostOf, coOf } = myClubRoles(getMe().name, st.myClubs, st.cohost);
-  const run = [...hostOf.map((c) => clubToItem(c, 'HOST')), ...coOf.map((c) => clubToItem(c, 'CO_HOST'))];
+  const { hostOf } = myClubRoles(st.myClubs);
+  const run = hostOf.map((c) => clubToItem(c, 'HOST'));
   const runIds = new Set(run.map((c) => c.id));
   const joined = CLUBS.filter((c) => st.club[c.id] === 'in' && !runIds.has(c.id)).map((c) => clubToItem(c, 'MEMBER'));
   return {

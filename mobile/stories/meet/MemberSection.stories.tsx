@@ -30,7 +30,5 @@ export const JoinedNoGreeting: Story = { args: { members: clubMembers(CLUB_FREE,
 export const JoinedWithGreeting: Story = { args: { members: clubMembers(CLUB_FREE, 5, true, '잘 부탁드려요! 영어 대사 연습 같이 해요.') } };
 /** 5명 넘음 — '멤버 n명 모두 보기' */
 export const ManyMembers: Story = { args: { members: clubMembers(CLUB_FREE, 12) } };
-/** 서브 호스트 표시 */
-export const WithSubHost: Story = { args: { members: clubMembers(CLUB_FREE, 4, false, '', ['민서']) } };
 /** 한 명 (호스트만) */
 export const HostOnly: Story = { args: { members: clubMembers(CLUB_FREE, 1) } };

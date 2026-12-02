@@ -52,7 +52,7 @@ export function EventRow({ e, onOpen, feeLabel }: { e: EventItem; onOpen?: () =>
           <PText style={feeLabel ? styles.feeLabel : styles.fee}>{feeLabel ?? feeText(e)}</PText>
           {!feeLabel && e.fee0 ? <PText numberOfLines={1} style={styles.fee0}>{won(e.fee0)}</PText> : null}
           <View style={styles.sp} />
-          <PText numberOfLines={1} style={styles.left}>{past ? `${cur}명 참여` : e.mine ? '내가 주최' : joined ? '참여 완료' : e.noCap ? '인원 무관' : left <= 0 ? '마감' : `${left}자리 남음`}</PText>
+          <PText numberOfLines={1} style={styles.left}>{past ? `${cur}명 참여` : e.mine ? '내가 주최' : joined ? '참여 완료' : e.closed ? '신청 마감' : e.noCap ? '인원 무관' : left <= 0 ? '마감' : `${left}자리 남음`}</PText>
         </View>
       </View>
     </Pressable>

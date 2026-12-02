@@ -68,6 +68,7 @@ export function toCardPost(d: CommunityPost): Post {
     who: d.author.nickname,
     whoCode: d.author.code,
     av: AV[nameHash(d.author.code) % AV.length],
+    face: d.author.avatarPath,
     br: d.author.branchName ?? '',
     role: '',
     time: agoLabel(at),
@@ -90,6 +91,7 @@ export function toSheetComment(c: CommunityComment, replies: CommunityComment[] 
   return {
     id: c.id,
     author: c.authorNickname,
+    avatar: c.authorAvatarPath,
     text: c.content,
     time: agoLabel(Date.parse(c.createdAt)),
     mine: c.isMine,
@@ -416,7 +418,7 @@ function mockPostDto(p: Post): CommunityPost {
     commentCount: postComments(s, p).reduce((n, c) => n + 1 + (c.replies?.length ?? 0), 0),
     likedByMe: liked,
     scrappedByMe: !!s.saved[p.id],
-    author: { code: p.mine ? MOCK_ME : p.who, nickname: p.who, branchName: p.br || null },
+    author: { code: p.mine ? MOCK_ME : p.who, nickname: p.who, branchName: p.br || null, avatarPath: null },
     createdAt: new Date(at).toISOString(),
   };
 }
