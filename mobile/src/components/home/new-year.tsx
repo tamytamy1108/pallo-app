@@ -374,12 +374,12 @@ export function NewYearBanner() {
 const styles = StyleSheet.create({
   piece: { position: 'absolute', top: 0 },
   hill: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 },
-  digits: { position: 'absolute', left: 0, right: 96, bottom: 2, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 2 },
+  digits: { position: 'absolute', left: 0, right: 96, bottom: 4, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 2 },
   digit: { alignItems: 'center' },
   // 숫자 풍선(가운데에서 조금 왼쪽) 오른쪽 언덕 위에 서요
   sheep: { position: 'absolute', bottom: 22, left: '50%', marginLeft: 30 },
   digitText: { fontFamily: Font.display, fontSize: 36, lineHeight: 40, textShadowRadius: 0.1, textShadowOffset: { width: 2, height: 2 } },
-  digitString: { width: 1, height: 6, backgroundColor: NEWYEAR.ink },
+  digitString: { width: 1, height: 16, backgroundColor: NEWYEAR.ink },
   banner: { position: 'absolute', left: 8, right: 8, top: 4, height: NEW_YEAR_BANNER_H },
   endStar: { position: 'absolute', top: 0 },
   flagText: { fontFamily: Font.display, fontSize: 11, lineHeight: 15, textAlign: 'center', marginTop: 3 },
