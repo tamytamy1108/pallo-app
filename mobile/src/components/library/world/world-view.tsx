@@ -1,10 +1,11 @@
 import { type ExpoWebGLRenderingContext } from 'expo-gl';
 import { useIsFocused } from 'expo-router';
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, PanResponder, Platform, StyleSheet, View } from 'react-native';
+import { AppState, PanResponder, Platform, StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { MyCharacter } from '@/components/character/my-character';
+import { curtainFrom } from '@/components/ui/start-burst';
 
 import { FocusCard } from './focus-card';
 import { flatMapOf, type FlatMap } from './flat-maps';
@@ -51,8 +52,8 @@ type Props = {
 
 /** 지도가 보인 뒤 점프를 시작하기까지 (화면 바뀜이 끝나고 지도를 한 번 보게) */
 const HOP_WAIT_MS = 650;
-/** 착지하고 문제 화면을 열기까지 (착지한 모습을 잠깐 보여 줘요) */
-const LAND_HOLD_MS = 350;
+/** 착지하고 노란 원이 퍼지기 시작하기까지 (착지해 눌리는 모습을 보여 줘요) */
+const LAND_HOLD_MS = 150;
 
 /**
  * 섬 지도 한 장. 3D(WebGL)를 그려 보고, 이 기기에서 안 되면 2D 지도(WorldFlat)로 바꿔요.
@@ -154,6 +155,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
   /** 마지막으로 뛴 점프 (같은 점프를 두 번 하지 않게) · 점프 타이머 (화면을 떠날 때만 지워요) */
   const hopDone = useRef(0);
   const hopTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const box = useRef<ViewInstance>(null);
 
   useEffect(() => {
     hopCb.current = onHop;
@@ -338,15 +340,22 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
         hopTimers.current.push(
           setTimeout(
             () => {
-              hopCb.current?.(to);
-              hopTimers.current.push(setTimeout(() => stage.current?.reset(), 600));
+              const open = () => {
+                hopCb.current?.(to);
+                hopTimers.current.push(setTimeout(() => stage.current?.reset(), 600));
+              };
+              // 착지한 팔로로 자리에서 노란 원이 화면 가득 퍼지고 → 문제 화면 (그 정류장 안으로 들어가는 느낌)
+              const r = rider.get();
+              const node = box.current;
+              if (!jumpMs || r.length < 3 || !node) return open();
+              node.measureInWindow((bx, by) => curtainFrom(bx + r[0], by + r[1] - r[2] / 2, open));
             },
             jumpMs ? jumpMs + LAND_HOLD_MS : 0,
           ),
         );
       }, HOP_WAIT_MS),
     );
-  }, [hopAt, hopReady]);
+  }, [hopAt, hopReady, rider]);
   useEffect(
     () => () => {
       hopTimers.current.forEach(clearTimeout);
@@ -356,7 +365,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
 
   return (
     // 크기 0 은 받지 않아요: 웹은 가려진 화면(위에 퀘스트 화면)의 크기가 0 이라, 그때 만든 지도는 빈 흰 판에 이름표 · 팔로로만 왼쪽 위에 몰려 남았어요 (2026-12-03)
-    <View style={styles.fill} onLayout={(e) => !size && e.nativeEvent.layout.width > 0 && e.nativeEvent.layout.height > 0 && setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+    <View ref={box} style={styles.fill} onLayout={(e) => !size && e.nativeEvent.layout.width > 0 && e.nativeEvent.layout.height > 0 && setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {size && <SafeGLView key={glKey} style={styles.fill} onContextCreate={onContextCreate} msaaSamples={lite ? 0 : 2} />}
       {cover != null && <PhotoCover map={cover} sc={sc} hide={drawn} now={coverNow} />}
       <View style={styles.fill} {...pan.panHandlers} accessible={false} />

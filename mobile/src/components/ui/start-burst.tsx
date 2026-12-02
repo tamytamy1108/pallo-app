@@ -62,12 +62,29 @@ const setCurtain = (show: boolean) => {
   curtainListeners.forEach((l) => l(show));
 };
 
+/** 원이 퍼지는 시간 (ms) · 다 덮은 뒤 넘어가요 */
+const IRIS_MS = 420;
+let irisFrom: (x: number, y: number, go: () => void) => void = (_x, _y, go) => go();
+
+/**
+ * 화면의 한 점(x, y · 창 기준)에서 노란 원이 화면 가득 퍼진 뒤 go — 다음 화면이 그려지면 노란 막이 걷혀요.
+ * 다음 퀘스트 점프: 팔로로가 착지한 정류장 안으로 들어가는 느낌 (시작하기 버튼과 같은 노란 막 · 2026-12-03).
+ * 움직임 줄이기면 바로 go.
+ */
+export const curtainFrom = (x: number, y: number, go: () => void) => irisFrom(x, y, go);
+
 /**
  * 루트 레이아웃 Stack 바로 위에 하나 둬요. 팝업이 닫힌 뒤에도 노란 화면이 이어지게 해요.
  * 화면 주소가 바뀌면(= 다음 화면이 그려졌으면) 한 장면 뒤에 바로 걷혀요.
  */
 export function StartCurtainHost() {
   const o = useSharedValue(0);
+  const still = useReducedMotion();
+  const { width: W, height: H } = useWindowDimensions();
+  /** 퍼지는 원: 가운데 · 반지름 (0 = 없음) */
+  const ix = useSharedValue(0);
+  const iy = useSharedValue(0);
+  const ir = useSharedValue(0);
   const pathname = usePathname();
   const waiting = useRef(false);
   const fallback = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -91,11 +108,35 @@ export function StartCurtainHost() {
     };
     curtainListeners.add(l);
     liftCurtain = lift;
+    irisFrom = (x, y, go) => {
+      if (still) {
+        go();
+        return;
+      }
+      haptic('tap');
+      // 가장 먼 모서리까지 덮는 반지름
+      const R = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 8;
+      ix.set(x);
+      iy.set(y);
+      ir.set(0);
+      ir.set(
+        withTiming(R, { duration: IRIS_MS, easing: Easing.in(Easing.quad) }, (done) => {
+          if (done) scheduleOnRN(cover, go);
+        }),
+      );
+    };
+    const cover = (go: () => void) => {
+      l(true);
+      ir.set(0);
+      skipNextTransition();
+      go();
+    };
     return () => {
       curtainListeners.delete(l);
       if (fallback.current) clearTimeout(fallback.current);
+      irisFrom = (_x, _y, go) => go();
     };
-  }, [o]);
+  }, [o, still, W, H, ix, iy, ir]);
 
   // 다음 화면으로 바뀌었어요 → 바로 걷어요
   useEffect(() => {
@@ -104,7 +145,16 @@ export function StartCurtainHost() {
   }, [pathname]);
 
   const style = useAnimatedStyle(() => ({ opacity: o.get(), display: o.get() > 0 ? 'flex' : 'none' }));
-  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.curtain, style]} />;
+  const iris = useAnimatedStyle(() => {
+    const r = ir.get();
+    return { display: r > 0 ? 'flex' : 'none', left: ix.get() - r, top: iy.get() - r, width: r * 2, height: r * 2, borderRadius: r };
+  });
+  return (
+    <>
+      <Animated.View pointerEvents="none" style={[styles.iris, iris]} />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.curtain, style]} />
+    </>
+  );
 }
 
 /* ---------- 팝업 안 효과 ---------- */
@@ -278,6 +328,7 @@ function Spark({ t, cx, cy, angle, dist, rot, fill }: { t: SharedValue<number>; 
 
 const styles = StyleSheet.create({
   curtain: { backgroundColor: Colors.yellow },
+  iris: { position: 'absolute', backgroundColor: Colors.yellow, borderWidth: 2.5, borderColor: Colors.ink },
   grow: { position: 'absolute', backgroundColor: Colors.yellow, borderWidth: 2.5, borderColor: Colors.ink },
   spark: { position: 'absolute', left: 0, top: 0, width: 22, height: 22 },
   shineClip: { position: 'absolute', left: 2, top: 2, height: 56, borderRadius: 28, overflow: 'hidden' },
