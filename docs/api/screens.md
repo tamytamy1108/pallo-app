@@ -432,7 +432,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 레벨마다 과 칩 목록 (영어 · 레벨 0 ~ 2 = 교재 한 권의 퀴즈 세트, 3 · 4 = 최근 교재 10권) · 받는 중 · 실패(다시 시도) · 열린 교재 없음 | GET /study-map?language=ENGLISH&level= (v2 · 2026-12-01) · lessonNo 추가 (2026-12-02) | change | api/study-map.ts · use-study-map.ts useStudyMapUnits · lessonFor (레벨 3 · 4 교재 → 앱 과: lessonNo, 없으면 제목 · 가짜 서버 = STUDY_LEVELS 중 과 콘텐츠가 든 과) |
 | 정류장 진도 · 지금 정류장 (일본어 과 칩은 앱 목록 그대로) | GET /me/progress · GET /library/books | new | state/progress.ts · data/library-lessons.ts |
 | 정류장 눌러 시작 (처음부터면 멈춘 곳 지우기) | PUT /me/progress/last · PUT …/steps/{stepId} (pos null) | new | state/progress.ts setLastStep · clearPos |
-| 구간 건너뛰기 레벨 테스트 받기 (10문제) | GET /me/progress/skip-test | new | data/skip-test.ts skipTestTasks (앱이 과 콘텐츠로 만들어요) · app/skip-test.tsx |
+| 구간 건너뛰기 레벨 테스트 받기 (10문제 · 보기 둘인 고르기 3개까지 · Lv.3 · 4 는 학습코너에서 단계별 TEST_USE 대로) | GET /me/progress/skip-test | new | data/skip-test.ts skipTestTasks (앱이 과 콘텐츠로 만들어요) · data/skip-test34.ts TEST_USE · app/skip-test.tsx |
 | 테스트 제출 → 8개 이상이면 그 구역까지 일괄 완료 · 단계마다 +10P | POST /me/progress/skip-test | new | app/skip-test.tsx 채점 → state/skip-test.ts → study-map.tsx pass · data/home.ts SKIP_POINTS |
 | 과 보상 상자 열기 (XP · 배지 · 새 단어 · 연속 학습) | POST /me/progress/{lessonId}/chest | new | state/chest.ts (앱 켜 둔 동안만) · data/home.ts chestReward 고정값 |
 | 열린 과 (맵에 나온 과 = 열린 과) | GET /study-map | change | (예전 map-state.ts OPEN_UNITS 고정 → 서버 값) |

@@ -11203,17 +11203,27 @@ paths:
       description: >
         화면: components/home/skip-sheet.tsx (홈 스터디 맵 구역 알약 → '테스트 보고 건너뛰기') → app/skip-test.tsx (10문제 화면 · 2026-11-29)
 
-        문제 유형: 예습 = 패턴 빈칸 · Word Bank 뜻 빈칸 · 대화문 다음 대사 / 본학습 = 상황 대화 대답 · 프리토킹 대답 · 대답 문장 만들기(build) / 복습 = 상황에 맞는 말 · 한국어 보고 영어로 말하기(shadow). 유형마다 돌아가며 뽑고, 앞 구역 문제가 모자라면 다른 구역 문제로 채워요.
+        규칙 (모든 레벨): 그 과의 건너뛸 구역 콘텐츠로 10문제 (예습까지 10 · 본학습까지 4 + 6 · 복습까지 3 + 5 + 2 — 본학습이 가장 많아요), 문제마다 기회 한 번, passCount 8. 유형(단계)마다 돌아가며 뽑고, 앞 구역 문제가 모자라면 건너뛰는 다른 구역 문제로 채워요. 같은 문제는 한 번만.
 
-        규칙: 그 과의 건너뛸 구역 콘텐츠로 10문제 (예습까지 10 · 본학습까지 4 + 6 · 복습까지 3 + 5 + 2 — 본학습이 가장 많아요), 문제마다 기회 한 번, passCount 8.
+        보기가 둘뿐인 고르기(A/B · O/X)는 한 테스트에 3개까지 — 찍어도 반은 맞아서 많으면 통과가 쉬워져요. 다른 문제가 모자라 10문제를 못 채우면 그만큼만 더 넣어요 (2026-12-02).
 
-        지금: 앱이 과 콘텐츠로 문제를 만들고 채점해요 (모든 레벨 · data/skip-test.ts · Lv.3 · 4 는 data/skip-test34.ts · 고르기 · 문장 만들기 · 따라 말하기 · 순서 맞추기 = 앱 Task 모양 · 정답 없는 고르기(질문 n개 · 편 고르기)는 내지 않아요). 서버로 옮기면 같은 규칙으로.
+        Lv.1 · 2: 예습 = 패턴 빈칸 · Word Bank 뜻 빈칸 · 대화문 다음 대사 / 본학습 = 상황 대화 대답 · 프리토킹 대답 · 대답 문장 만들기(build) / 복습 = 상황에 맞는 말 · 한국어 보고 영어로 말하기(shadow).
+
+        Lv.0 · 일본어: 그 구역 단계의 레슨 문제를 테스트용으로 바꿔 써요 (짝 맞추기 → 짝마다 뜻 고르기 · 질문에 답하기 → 알맞은 답 고르기 · 정답 없는 고르기와 의견 묻는 답하기는 빼요).
+
+        Lv.3 · 4 (2026-12-02): 학습코너(components/lesson34/corners.ts)를 그대로 돌려 뽑아요 — 코너 콘텐츠가 바뀌면 테스트도 따라 바뀌어요. 코너 문제 중 정답이 있는 것만: 고르기 · 짝 맞추기(짝마다 뜻 고르기) · 단어 카드 문장(build). 자유 말하기 · 설명 · 점수 화면 · 정답 없는 고르기(편 · 질문 고르기)와, 말하기 대신 내는 고르기(Lv.4 KEY EXPRESSIONS '바르게 쓴 문장은?' — 보기 둘 · 너무 쉬워요)는 빼요.
+
+        Lv.3 · 4 단계마다 내는 방법 (TEST_USE): each = 하나씩 섞어 뽑기 · whole = 순서 그대로 통째로만(자리가 모자라면 아예 빼요) · none = 안 내기. 표에 없는 단계는 none.
+        Lv.3 — each: KEYWORDS 익히기 · TOPIC 지문 읽기(지문 문장 뜻) · USEFUL EXPRESSIONS · 지난주 단어 · TOPIC 이야기하기(독해 질문만) · 스피킹 퀴즈 / none: 오늘의 질문 미리 보기(답할 질문만 골라요) · AI 대화 · JOURNAL(일기 한 편을 떼어 낼 수 없고 통째로는 너무 커요) · Before / After.
+        Lv.4 — each: KEY EXPRESSIONS(뜻) · 내 입장 정하기(양쪽 근거가 어느 편인지) · DEBATE(Logan 반박 줄이 어느 편인지) · SAY IT BETTER · KEY EXPRESSIONS 다시 꺼내기 / none: FREE TALK 준비(답할 질문만 골라요) · FREE TALK 1:1 · FOLLOW-UP · FINAL POSITION.
+
+        지금: 앱이 만들고 채점해요 (data/skip-test.ts · data/skip-test34.ts TEST_USE · 문제는 앱 Task 모양 = 고르기 · 문장 만들기 · 따라 말하기 · 순서 맞추기). 서버로 옮기면 같은 규칙으로.
       x-status: new
       x-inventory: A5
       x-screens:
         - components/home/skip-sheet.tsx
         - components/home/study-map.tsx
-      x-app-code: data/skip-test.ts skipTestTasks · SKIP_TEST_SIZE · SKIP_TEST_PASS · app/skip-test.tsx
+      x-app-code: data/skip-test.ts skipTestTasks · assemble · TWO_CHOICE_MAX · SKIP_TEST_SIZE · SKIP_TEST_PASS · data/skip-test34.ts skipTest34 · TEST_USE · app/skip-test.tsx
       parameters:
         - name: lesson
           in: query
