@@ -413,7 +413,9 @@ export function DailyTalk({
 
   // ---- 대화 끝 · 정리 ----
   if (done) {
-    const qa = Q.map((qq, i) => ({ qq, i, raw: (ans[i] ?? []).join(" "), fixed: (fxAns[i] ?? []).join(" ") }))
+    // 한 질문에 여러 번 답했으면 문장 끝을 맞춰 이어요 (마침표 없이 붙어 'better Because' 처럼 보이던 것 · 실기기 2026-12-02)
+    const joinAns = (xs: string[]) => xs.map((x) => x.trim()).filter(Boolean).map((x) => (/[.!?…]["”’]?$/.test(x) ? x : `${x}.`)).join(" ");
+    const qa = Q.map((qq, i) => ({ qq, i, raw: joinAns(ans[i] ?? []), fixed: joinAns(fxAns[i] ?? []) }))
       .filter((x) => x.raw)
       .map((x) => ({
         ...x,
@@ -432,7 +434,8 @@ export function DailyTalk({
     // AI 피드백 칸 (시안 2026-12-02 · 큰 한 줄 + 작은 설명 · 키워드 형광펜)
     const good: FbItem[] = [
       { m: `질문 ${answered}개에 끝까지 답했어요`, s: answered > 3 ? `필수 3개 + 보너스 ${answered - 3}개` : undefined },
-      ...(usedW.length ? [{ m: "키워드를 넣었어요", hl: usedW.slice(0, 3) }] : []),
+      // 쓴 키워드는 모두 (위 '쓴 키워드 n' 숫자와 같게 · 예전엔 3개까지만 보여서 4개를 쓰면 하나가 빠졌어요 · 실기기 2026-12-02)
+      ...(usedW.length ? [{ m: "키워드를 넣었어요", hl: usedW }] : []),
       ...(longest >= 25 ? [{ m: `가장 긴 답 ${longest}단어`, s: "생각을 길게 이어 갔어요" }] : []),
     ];
     const weak: FbItem[] = [
@@ -584,8 +587,9 @@ export function DailyTalk({
     // 정말 짧은 답(6단어 미만 · because · I don't know)만 한 번 더 말해 달라고 해요 — 성의 있는 한두 문장은 바로 넘어가요 (2026-12-02)
     const shortA = words(v) < 6;
     // 질문에서 벗어났다고 보는 건 꽤 길게 말했는데 질문 낱말 · 키워드가 하나도 없을 때만 (맞는 답을 '질문으로 돌아가요'로 막던 일이 잦아서 · 2026-12-02)
+    // 꼬리 질문 · 더 이야기하기에 한 답은 첫 질문 낱말이 없어도 맞는 답이에요 — 예전엔 꼬리 질문에 맞게 답해도 '질문으로 돌아가요'가 떴어요 (실기기 2026-12-02)
     const offT =
-      !q.tw.test(v) && !Object.keys(msg.kw ?? {}).length && words(v) >= 10;
+      fu === 0 && !extra && !q.tw.test(v) && !Object.keys(msg.kw ?? {}).length && words(v) >= 10;
     const kwHit = Object.keys(msg.kw ?? {})[0];
     const R = kwHit ? `Nice use of “${kwHit}”!` : L3_REACT[(log.length + 1 + qi) % L3_REACT.length];
     if (offT && !steer[qi]) {
