@@ -1,10 +1,10 @@
 import { getJaLesson, JA_LEVELS } from '@/data/ja/levels';
 import { getLesson0 } from '@/data/lesson-lv0';
 import { LV1_01 } from '@/data/lesson-lv1';
-import { findUnit34 } from '@/data/lessons34';
+import { findUnit34, type Unit34 } from '@/data/lessons34';
 import { getLesson, type Task } from '@/data/lessons';
 import { SKIP_TEST_PASS, SKIP_TEST_SIZE, skipTest0, skipTestJa, skipTestPassed, skipTestTasks } from '@/data/skip-test';
-import { skipTest34 } from '@/data/skip-test34';
+import { pools34, skipTest34 } from '@/data/skip-test34';
 
 /** 늘 같은 순서로 섞이게 (작은 선형 합동 생성기) */
 const seeded = (seed: number) => () => {
@@ -130,5 +130,34 @@ describe('모든 레벨 레벨 테스트', () => {
       }
     }
     expect(n).toBeGreaterThan(5);
+  });
+});
+
+describe('Lv.3 · 4 레벨 테스트는 학습코너를 따라가요', () => {
+  const qs = (u: Unit34, zone: number) => pools34(u, seeded(1))[zone].flat();
+
+  it('KEYWORDS 코너의 낱말을 바꾸면 테스트 문제도 바뀌어요', () => {
+    const U = findUnit34(3, 101);
+    if (!U || U.lv !== 3) throw new Error('Lv.3 #101 없음');
+    const [k0, ...rest] = U.D.keywords;
+    const edited: Unit34 = { ...U, D: { ...U.D, keywords: [['brand-new word', '새 낱말 뜻', k0[2], k0[3]], ...rest] } };
+    const pre = qs(edited, 0);
+    expect(pre.some((t) => t.type === 'pick' && t.q?.en === 'brand-new word' && t.opts[t.ans] === '새 낱말 뜻')).toBe(true);
+    expect(qs(U, 0).some((t) => t.type === 'pick' && t.q?.en === 'brand-new word')).toBe(false);
+  });
+
+  it('SAY IT BETTER 코너의 문장을 바꾸면 복습 문제도 바뀌어요', () => {
+    const U = findUnit34(4, 101);
+    if (!U || U.lv !== 4) throw new Error('Lv.4 #101 없음');
+    const [b0, ...rest] = U.D.better;
+    const edited: Unit34 = { ...U, D: { ...U.D, better: [[b0[0], 'This sentence came from the corner.', b0[2]], ...rest] } };
+    expect(qs(edited, 2).some((t) => t.type === 'build' && t.en === 'This sentence came from the corner.')).toBe(true);
+  });
+
+  it('JOURNAL 빈칸 · 독해 질문 · 지난주 단어도 코너에서 나와요', () => {
+    const U = findUnit34(3, 101);
+    if (!U || U.lv !== 3) throw new Error('Lv.3 #101 없음');
+    const labels = new Set([0, 1, 2].flatMap((z) => qs(U, z)).flatMap((t) => (t.type === 'pick' && t.label ? [t.label] : [])));
+    expect([...labels]).toEqual(expect.arrayContaining(['KEYWORDS 익히기', 'TOPIC · 독해 질문', '지난주 단어 · 뜻', '지난주 단어 · 빈칸', 'JOURNAL · 빈칸에 알맞은 표현']));
   });
 });
