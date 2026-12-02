@@ -177,7 +177,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     const b = infoOf(to);
     if (!b) return 0;
     if (a) api.place?.(a);
-    fly(b.at, 2.3, 0.02);
+    fly(b.at, 2.3, 0.038); // 줌인은 빠르게 (약 0.45초 · 사용자 요청 2026-12-03)
     api.hopMs = 0;
     api.onFocus?.(b, true);
     return api.hopMs || 1500;
@@ -185,7 +185,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
   /** 다음 퀘스트로 들어갈 때: 그 정류장으로 카메라가 천천히 더 다가가요 */
   const dive = (no: number) => {
     const b = infoOf(no);
-    if (b) fly(b.at, 3.6, 0.03);
+    if (b) fly(b.at, 3.6, 0.06); // 약 0.3초
   };
   /**
    * 정류장 이름표 · 번호 동그라미를 눌렀는지 (이름표는 3D 위에 그린 글자라 광선에 안 걸려요).
