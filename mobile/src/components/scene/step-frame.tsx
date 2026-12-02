@@ -13,6 +13,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { situationMapsQuery } from '@/api/queries';
+import { lockedChapter } from '@/components/common/trial-guide';
 import { hopToScene, setLib } from '@/components/library/library-state';
 import { mapLang, sceneOpen } from '@/data/library';
 import { findScene, SCENE_STEPS, sceneIdOf, sceneStepKey, type SceneStepId } from '@/data/situation';
@@ -33,6 +34,9 @@ import { QuitSheet } from './parts';
  */
 export const backToHub = (sceneId: string) => router.dismissTo(`/scene/${sceneId}` as Href);
 
+/** 축하 화면을 닫고 퀘스트 화면으로 돌아간 뒤 권유 창을 띄우기까지 (화면 바뀜이 끝나게) */
+const UPSELL_AFTER_MS = 350;
+
 /** 장면 연습의 마지막 단계 (5번 AI 미션 대화) — 이 단계를 끝낼 때만 장면이 완료돼요 */
 const LAST_STEP = SCENE_STEPS[SCENE_STEPS.length - 1].id;
 
@@ -49,7 +53,7 @@ export const nextSceneLabel = (title: string) => (/[관점]$/.test(title) ? `${t
  * 축하 화면에서 '이어서 하기' = 다음 단계, 아니면 장면 화면으로.
  */
 export function useStepFinish(sceneId: string, stepId: SceneStepId) {
-  const [cel, setCel] = useState<{ result: CelebrateResult; next: SceneStepId | null; nextScene: { map: string; from: number; to: number; title: string } | null; nextMap: { id: string; title: string } | null } | null>(null);
+  const [cel, setCel] = useState<{ result: CelebrateResult; next: SceneStepId | null; nextScene: { map: string; from: number; to: number; title: string } | null; nextMap: { id: string; title: string } | null; lockedNext: { no: number; title: string } | null } | null>(null);
   const maps = useQuery(situationMapsQuery());
   const allOpen = useMe((m) => canUse(m, 'allChapters'));
   const found = maps.data ? findScene(maps.data.maps, sceneId) : null;
@@ -63,6 +67,12 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
     const nx = found.map.scenes.find((s) => s.no > found.scene.no && can(s)) ?? found.map.scenes.find(can);
     if (!nx) return null;
     return { map: found.map.id, from: found.scene.no, to: nx.no, title: nx.title };
+  };
+  /** 비회원: 무료 퀘스트를 끝냈고 다음 퀘스트가 회원 전용이면 그 퀘스트 — 누르면 회원 권유 창 (state/lock-hits chapterUpsell) */
+  const lockedNextOf = () => {
+    if (!found || allOpen) return null;
+    const nx = found.map.scenes.find((s) => s.no > found.scene.no && sceneOpen(s) && !isFreeChapter(s.no));
+    return nx ? { no: nx.no, title: nx.title } : null;
   };
   /** 이 맵 퀘스트를 다 끝냈으면 같은 언어의 다음 상황 맵 (없으면 null) */
   const nextMapOf = () => {
@@ -118,6 +128,7 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
       // 퀘스트를 다 끝낼 때마다 (다시 끝내도) 다음 퀘스트 · 맵에 남은 퀘스트가 없으면 다음 상황 맵
       nextScene: questDone ? nextSceneOf() : null,
       nextMap: questDone ? nextMapOf() : null,
+      lockedNext: questDone ? lockedNextOf() : null,
     });
   };
   // 장면 연습을 다 끝냈고 다음 장면이 있으면: 집 + [다음 장면하러 가볼까요?] → 라이브러리 상황 맵에서 팔로로가 다음 장면으로 뛰고 그 장면이 열려요
@@ -133,7 +144,14 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
     router.navigate('/library' as Href);
   };
   const ns = cel?.nextScene ?? null;
-  const nm = !ns ? (cel?.nextMap ?? null) : null;
+  const lk = !ns ? (cel?.lockedNext ?? null) : null;
+  const nm = !ns && !lk ? (cel?.nextMap ?? null) : null;
+  // 비회원이 무료 퀘스트를 끝냈어요: 다음 퀘스트 버튼 → 퀘스트 화면으로 돌아가며 회원 권유 창 (라이브러리에서 잠긴 퀘스트를 누를 때와 같아요)
+  const goLockedNext = (n: { no: number }) => {
+    setCel(null);
+    backToHub(sceneId);
+    setTimeout(() => lockedChapter(`퀘스트 ${n.no}`, true), UPSELL_AFTER_MS);
+  };
   const celebrate = cel ? (
     <Celebrate
       visible
@@ -142,8 +160,8 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
         setCel(null);
         backToHub(sceneId);
       }}
-      onNext={cel.next ? () => router.replace({ pathname: '/scene/[id]/[step]', params: { id: sceneId, step: cel.next ?? 'mis' } }) : ns ? () => goNextScene(ns) : nm ? () => goNextMap(nm.id) : undefined}
-      nextLabel={!cel.next && ns ? nextSceneLabel(ns.title) : !cel.next && nm ? `${nm.title} 맵 보러 갈까요?` : undefined}
+      onNext={cel.next ? () => router.replace({ pathname: '/scene/[id]/[step]', params: { id: sceneId, step: cel.next ?? 'mis' } }) : ns ? () => goNextScene(ns) : lk ? () => goLockedNext(lk) : nm ? () => goNextMap(nm.id) : undefined}
+      nextLabel={cel.next ? undefined : ns ? nextSceneLabel(ns.title) : lk ? nextSceneLabel(lk.title) : nm ? `${nm.title} 맵 보러 갈까요?` : undefined}
       homeLabel="퀘스트 화면으로"
     />
   ) : null;
