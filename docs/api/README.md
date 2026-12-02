@@ -118,6 +118,8 @@ enum `MODIFY` 는 `schema.sql` 기준 전체 값 목록이에요. 그사이 다�
 
 27. **대표 카드 디자인 · Lv.4 복습 문장 (2026-12-01)**: 대표 카드(포스터) 디자인 · 색 · 분류 기본 포스터를 관리자 웹에서 관리하고 앱이 `GET /card-options`(new)로 받게 할지 — 경로 · 모양은 제안. 라운지 챌린지 목록에 카드마다 `card` 추가(`GET /challenges/lounge` x-gap). Lv.4 회차 콘텐츠에 복습 문장 `recall`(key 와 같은 순서)을 두고, 관리자 웹 회차 편집에서 AI 초안 → 운영자 확인으로 채울지 (pages/03-lesson.md · pages/05-challenge.md)
 
+28. **Lv.4 복습 단계 id (2026-12-02)**: 복습 '편 바꾸기'(`swap`)가 'KEY EXPRESSIONS 다시 꺼내기'(`krecall`)로 바뀌었어요 (`StudyStepId` enum 고침). 이미 `swap` 으로 저장된 진행(`/me/progress/{lesson}/swap`)을 `krecall` 로 옮길지 · 버릴지
+
 ## 앱 쪽에서 맞출 것 (프론트 할 일 — 참고)
 
 - `api/errors.ts` 의 `{code,message}` → `{error,message}`, `api/client.ts` 의 `Page {items,nextCursor}` → `{rows,nextCursor}`

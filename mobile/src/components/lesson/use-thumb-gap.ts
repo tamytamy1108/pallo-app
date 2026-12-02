@@ -4,13 +4,13 @@ import { useWindowDimensions, type LayoutChangeEvent, type ViewInstance } from '
 /**
  * 고르기 답 버튼 자리 (2026-11-30 정한 것 · 레슨 고르기 · 상황 맵 롤플레이 · 상황 퀴즈 같이 써요).
  * 답 버튼은 질문 아래 여백을 두고 시작해요 (엄지에 가깝게). 화면 높이로 한 번만 정해서, 답한 뒤 결과 띠가 올라와도 버튼이 움직이지 않아요.
- * 모든 문제 공통 질문 → 답 28px(ASK_GAP) 위에 더해요: 큰 폰(844) +120 · 중간(812) 약 +86 · 작은 폰(740 이하) +0 — 작은 폰은 틀렸을 때 나오는 보라 팔로 · 결과 띠 자리가 모자라요.
+ * 모든 문제 공통 질문 → 답 28px(ASK_GAP) 위에 더해요: 큰 폰(844) +60 · 중간(812) 약 +43 (2026-12-02 반으로 · 위 여백이 크다고 해서) · 작은 폰(740 이하) +0 — 작은 폰은 틀렸을 때 나오는 보라 팔로 · 결과 띠 자리가 모자라요.
  * 질문이 길면 여백을 줄여요: 첫 보기가 화면 가운데보다 아래로 내려가지 않게. 보기 묶음이 길어서 내리면 아래가 넘치면 내리지 않아요. 처음 그릴 때 여백 없이 잰 자리로 한 번만 정해요 (재는 동안 보기는 잠깐 투명 · measuring).
  * 힌트 글이 질문과 보기 사이에 열리면 그 여백을 먼저 써요 (onAboveLayout) — 여백보다 길 때만 보기가 내려가요.
  */
 export function useThumbGap() {
   const { height: winH } = useWindowDimensions();
-  const [maxGap] = useState(() => Math.round(Math.max(0, Math.min(120, (winH - 740) * 1.2))));
+  const [maxGap] = useState(() => Math.round(Math.max(0, Math.min(60, (winH - 740) * 0.6))));
   const [gap, setGap] = useState<number | null>(maxGap ? null : 0);
   const ref = useRef<ViewInstance>(null);
   const onLayout = () => {

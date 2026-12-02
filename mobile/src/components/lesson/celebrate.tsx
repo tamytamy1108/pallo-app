@@ -254,7 +254,7 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
   // 버튼 규칙: 다음 단계가 있으면 집 + [이어서 하기], 과 · 회차를 다 끝냈으면 집 + [다음 과 보기]
   // 회차 완료는 늘 집 + [다음 과 보기] (다음 과로 가는 길을 안 줬으면 집으로)
   const unitEnd = session && !result.scene;
-  const nextLabel = onNext ? (nextLabelProp ?? '이어서 하기') : onNextUnit || unitEnd ? '다음 과 보기' : '계속하기';
+  const nextLabel = onNext ? (nextLabelProp ?? '이어서 하기') : onNextUnit || unitEnd ? (unitWord === '회' ? '다음 회차 보기' : '다음 과 보기') : '계속하기';
   const go = onNext ?? onNextUnit ?? (unitEnd ? onHome : undefined);
   const nextBg = full && look.bg === Colors.yellow ? Colors.white : Colors.yellow;
 
@@ -951,12 +951,31 @@ function HlTitle({ style, color, delay, thin = false, children }: { style: objec
     p.set(withDelay(delay, withTiming(1, { duration: 450, easing: Easing.bezier(0.3, 0, 0.2, 1) })));
   }, [still, w, delay, p]);
   const band = useAnimatedStyle(() => ({ width: (w + 10) * p.get() }));
+  // 두 줄로 넘어가면 띠가 아랫줄 폭 전체에 깔려 어색해요 → 그때는 마지막 낱말에만 형광펜 (2026-12-02)
+  const [multi, setMulti] = useState(false);
+  const lh = (StyleSheet.flatten(style) as { lineHeight?: number }).lineHeight ?? 36;
+  const bg = color === Colors.yellow ? '#F28CB1' : Colors.yellow;
+  const cut = children.lastIndexOf(' ');
   return (
-    <View style={hlStyles.wrap} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    <View
+      style={hlStyles.wrap}
+      onLayout={(e) => {
+        setW(e.nativeEvent.layout.width);
+        setMulti(e.nativeEvent.layout.height > lh * 1.5);
+      }}>
       {/* 띠 색: 어두운 무대(노란 제목)엔 분홍 · 밝은 하늘(잉크 제목)엔 노랑 — 분홍 노을 하늘에서도 띠가 묻히지 않게 */}
-      <Animated.View style={[hlStyles.band, { backgroundColor: color === Colors.yellow ? '#F28CB1' : Colors.yellow }, thin && hlStyles.bandThin, band]} />
+      {multi ? null : <Animated.View style={[hlStyles.band, { backgroundColor: bg }, thin && hlStyles.bandThin, band]} />}
       <PText style={style} color={color} accessibilityRole="header">
-        {children}
+        {multi && cut > 0 ? (
+          <>
+            {children.slice(0, cut + 1)}
+            <PText style={[style, { backgroundColor: bg }]} color={color}>
+              {children.slice(cut + 1)}
+            </PText>
+          </>
+        ) : (
+          children
+        )}
       </PText>
     </View>
   );

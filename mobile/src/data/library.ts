@@ -161,18 +161,18 @@ export const STUDY_STEPS: Record<StudyKind, Record<StageKey, Step[]>> = {
   debate: {
     pre: [
       { id: 'free', t: 'FREE TALK 준비', d: '5개 중 3개 골라 1분씩 · 사회적 관점까지', min: 6, xp: 10 },
-      { id: 'key', t: 'KEY EXPRESSIONS', d: '뜻 타임어택 → 표현마다 10초 즉석 문장', min: 4, xp: 5 },
+      { id: 'key', t: 'KEY EXPRESSIONS', d: '뜻 타임어택 → 표현 6개로 10초 즉석 문장', min: 4, xp: 5 },
       { id: 'side', t: '내 입장 정하기', d: 'SITUATION 듣기 → 편 고르기 → 1분 30초 리허설', min: 5, xp: 10 },
     ],
     main: [
       { id: 'free2', t: 'FREE TALK · 1:1', d: 'AI와 질문 5개 · SAY IT BETTER 표현 2개 넣기 미션', min: 8, xp: 15 },
       { id: 'deb', t: 'DEBATE · AI 3라운드', d: '1차 주장 → 반박 20 · 15 · 10초 → 정리 · 점수와 MVP', min: 10, xp: 20 },
-      { id: 'fq', t: 'FOLLOW-UP 질문 만들기', d: '상대를 흔들 질문 · 날카로움 1~5 · 상대 질문에 1분 답', min: 5, xp: 15 },
+      { id: 'fq', t: 'FOLLOW-UP 질문 만들기', d: 'Logan 말 하나에 질문하기 → Logan 질문에 답하기', min: 5, xp: 15 },
     ],
     post: [
-      { id: 'better', t: 'SAY IT BETTER 즉시 변환', d: '평소 표현을 듣고 10초 안에 업그레이드 표현으로', min: 2, xp: 10 },
-      { id: 'krecall', t: 'KEY EXPRESSIONS 다시 꺼내기', d: '예문 빈칸에 맞는 표현 고르기 → 그 문장 소리 내어 말하기', min: 3, xp: 10 },
-      { id: 'final', t: 'FINAL POSITION + 즉흥 룰렛', d: '처음 ↔ 지금 입장 · 보너스 15초 준비 1분 스피치', min: 4, xp: 10 },
+      { id: 'better', t: 'SAY IT BETTER 즉시 변환', d: '평소 표현을 단어 카드로 업그레이드 문장으로', min: 2, xp: 10 },
+      { id: 'krecall', t: 'KEY EXPRESSIONS 다시 꺼내기', d: '예문 빈칸에 맞는 표현 고르기 → 그 문장 말하기', min: 3, xp: 10 },
+      { id: 'final', t: 'FINAL POSITION + 즉흥 룰렛', d: '지금도 같은 생각인지 한두 문장 · 보너스 즉흥 1분 스피치', min: 4, xp: 10 },
     ],
   },
 };

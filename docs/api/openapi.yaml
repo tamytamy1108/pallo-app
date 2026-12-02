@@ -7928,7 +7928,7 @@ paths:
       operationId: getMyLessonAnswers
       summary: 이 과에서 내가 한 답 (처음 답변 · 입장 · 대화)
       description: >
-        화면: app/lesson34/[step].tsx (Before / After · DEBATE · 편 바꾸기 · FINAL
+        화면: app/lesson34/[step].tsx (Before / After · DEBATE · FINAL
         POSITION 이 앞 코너 답을 이어 받아요) · components/lesson/answer-task.tsx (Lv.1 · 2
         처음 답변 → 복습 비교)
 
@@ -17931,7 +17931,7 @@ components:
 
         topic: kwl tread match pick6 warm dtalk ttalk quiz journal ba ·
 
-        debate: free key side free2 deb fq better swap final ·
+        debate: free key side free2 deb fq better krecall final ·
 
         scene: mis flow bank exq talk ·
 
@@ -17946,6 +17946,8 @@ components:
         jaDebate: jwarm jdread jside jdisc jr1 jr2 jr3 jshake jfinal
 
         (2026-11-30) jtalk 는 Lv.0 · 0.5 는 답하기, Lv.1 · 2 는 AI 대화 · jchat · jr3 도 AI 대화 · jba 는 jwarm · jdisc 에서 저장한 내 답(20 /me/progress/:lesson/:step 의 answers)을 다시 보여 줘요
+
+        (2026-12-02) Lv.4 복습 'swap'(편 바꾸기)은 'krecall'(KEY EXPRESSIONS 다시 꺼내기 — 회차 콘텐츠 recall 문장 빈칸에 표현 고르기 → 소리 내어 말하기)로 바뀌었어요. Lv.3 'ttalk' 이름은 'JOURNAL 이야기하기'
       enum:
         - kw
         - puz
@@ -17976,7 +17978,7 @@ components:
         - deb
         - fq
         - better
-        - swap
+        - krecall
         - final
         - mis
         - flow

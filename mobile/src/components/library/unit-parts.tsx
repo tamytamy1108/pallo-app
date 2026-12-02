@@ -89,7 +89,7 @@ export function UnitSummary({ L, ls }: { L: StudyLevel; ls: Lesson }) {
             ]
           : [
               [`FREE TALK · ${ls.title}`, '질문 5 · SAY IT BETTER 5'],
-              [d.q, d.qKo],
+              [d.q, 'DEBATE · 찬반 토론'],
             ];
   const pdf = d.kind === 'topic' || d.kind === 'debate' ? d.pdf : undefined;
   return (

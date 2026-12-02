@@ -45,10 +45,26 @@ export const LV4_HW: Lv4Unit = {
     q: 'Should adults be allowed to sell an organ?', qKo: '성인의 장기 판매를 허용해야 할까요?',
     situation: 'A proposed law would let adults sell a kidney under medical supervision. Supporters say regulation could make transactions safer and reduce transplant waiting lists. Opponents fear that financial pressure could make consent meaningless.',
     situationKo: '의료 감독 아래 성인이 신장을 팔 수 있게 하는 법안이 나왔어요. 찬성 측은 규제가 거래를 더 안전하게 하고 이식 대기 명단을 줄인다고 말하고, 반대 측은 경제적 압박이 동의를 무의미하게 만들 수 있다고 걱정해요.',
-    A: { t: 'ALLOW REGULATED SALES', ko: '규제 아래 판매 허용', arg: 'Adults should have the right to make informed choices about their bodies. Legal sales could include screening, fair payment, and lifelong care. A ban may push sales underground.' },
-    B: { t: 'KEEP SALES ILLEGAL', ko: '판매는 계속 불법', arg: 'Organ transaction could turn poverty into a forced decision. Debt may undermine genuine consent, while wealthy patients gain an unfair advantage. Improve unpaid donation instead.' },
+    A: { t: 'ALLOW REGULATED SALES', ko: '규제 아래 판매 허용', arg: 'Adults should have the right to make informed choices about their bodies. Legal sales could include screening, fair payment, and lifelong care. A ban may push sales underground.', argKo: ['성인은 자기 몸에 대해 알고 선택할 권리가 있어야 해요.', '합법 판매에는 검사 · 공정한 값 · 평생 관리가 들어갈 수 있어요.', '금지하면 판매가 음지로 숨을 수 있어요.'] },
+    B: { t: 'KEEP SALES ILLEGAL', ko: '판매는 계속 불법', arg: 'Organ transaction could turn poverty into a forced decision. Debt may undermine genuine consent, while wealthy patients gain an unfair advantage. Improve unpaid donation instead.', argKo: ['장기 거래는 가난을 강요된 결정으로 바꿀 수 있어요.', '빚 때문에 진짜 동의가 흔들리고, 부유한 환자만 유리해질 수 있어요.', '대신 무상 기증을 늘려야 해요.'] },
     askA: ['If a seller cannot pay rent, how voluntary is that choice?', 'What would stop brokers from targeting people in debt?', 'Who should cover a donor’s medical costs years later?'],
     askB: ['If sales continue illegally, how would a ban protect sellers?', 'Should a decision as serious as organ sale be jeopardized by financial pressure?', 'How would you reduce waiting lists without payment?'],
+    rebut: {
+      A: 'Poor sellers already take risks in secret, so a legal market with doctors watching is the safer choice.',
+      B: 'Even with screening, money talks. People in debt will say yes because they feel they have no choice.',
+    },
+    claimReply: {
+      A: [
+        'Because it’s my body. If I fully understand the risks, the choice should be mine.',
+        'Screening would check health and pressure, fair payment would stop brokers, and care would last for life.',
+        'Yes. A ban doesn’t stop demand, so people would just buy and sell in secret.',
+      ],
+      B: [
+        'If rent is due and you have no money, saying no is hardly a free choice.',
+        'Rich patients could buy their way up the list while poor patients keep waiting.',
+        'Opt-out systems like Spain’s already save lives without putting a price on organs.',
+      ],
+    },
     reply: { A: 'That’s a fair question. Strict screening and lifelong care would make sure no one sells out of desperation.', B: 'Good question. We could expand opt-out donation systems, like Spain does, to shorten waiting lists.' }
   }
 };
@@ -110,10 +126,26 @@ export const LV4_101: Lv4Unit = {
     ],
     situation: 'For years, stars such as Adele and Billie Eilish have asked fans to put their phones down, and a growing number of performers now go further by turning their shows into phone-free zones. Many use pouches from the US company Yondr: phones are sealed inside at the door and can be unlocked only at special stations outside the performance area. Yondr says it has secured more than 20 million devices at 10,000 events, including shows by Bob Dylan, Madonna, and Paul McCartney. In 2026, Harry Styles had phone cameras covered at a show in Manchester and handed out free disposable cameras instead, and one reviewer said everyone was “just there living in the moment.” Supporters say bans stop new songs from leaking and keep screens from distracting other fans, and the lead singer of The Lumineers has said audiences “actually really welcome” the break. Bans have drawbacks, though: entry lines can be long, and phones matter in emergencies; one man at the Styles show needed his to check his wife’s blood sugar levels. Phones can even help artists: when concert clips go viral, they can boost ticket sales and keep artists in the conversation. Blur’s Damon Albarn told the BBC that such bans go too far, asking, “Where does it end?” and arguing that fans won’t want their phones if performers engage them properly. Should concerts go phone-free?',
     situationKo: '아델, 빌리 아일리시 같은 스타들은 오래전부터 팬들에게 휴대폰을 내려놓아 달라고 했고, 이제는 공연을 아예 휴대폰 금지 구역으로 만드는 가수도 늘고 있어요. 입구에서 휴대폰을 파우치에 봉인하고, 공연장 밖 전용 장소에서만 열 수 있어요. 지지하는 쪽은 신곡 유출을 막고 화면이 다른 팬을 방해하지 않는다고 말해요. 하지만 입장 줄이 길어지고, 응급 상황엔 휴대폰이 꼭 필요하며, 공연 영상이 화제가 되면 티켓 판매에도 도움이 돼요. 이런 금지는 지나치다는 의견도 있어요.',
-    A: { t: 'GO PHONE-FREE', ko: '“Live it, don’t film it.” · 휴대폰 금지', arg: 'Screens block views and distract everyone behind you. Without them, new songs don’t leak and the whole crowd shares the moment.' },
-    B: { t: 'LET FANS DECIDE', ko: '“My ticket, my memories.” · 팬이 결정', arg: 'Fans pay to be there and deserve a keepsake. Phones matter in emergencies, viral clips help artists, and a great show should hold fans’ attention without a ban.' },
+    A: { t: 'GO PHONE-FREE', ko: '“Live it, don’t film it.” · 휴대폰 금지', arg: 'Screens block views and distract everyone behind you. Without them, new songs don’t leak and the whole crowd shares the moment.', argKo: ['화면이 시야를 가리고 뒷사람을 방해해요.', '휴대폰이 없으면 신곡이 새어 나가지 않고, 모두가 그 순간을 함께해요.'] },
+    B: { t: 'LET FANS DECIDE', ko: '“My ticket, my memories.” · 팬이 결정', arg: 'Fans pay to be there and deserve a keepsake. Phones matter in emergencies, viral clips help artists, and a great show should hold fans’ attention without a ban.', argKo: ['팬은 돈을 내고 왔으니 추억을 남길 자격이 있어요.', '휴대폰은 급한 일에 필요하고, 퍼지는 영상은 가수에게 도움이 되고, 좋은 공연이라면 금지 없이도 팬의 관심을 붙잡아야 해요.'] },
     askA: ['If a fan’s family needs to reach them, is a phone-free show still fair?', 'Isn’t it the artist’s job to be more interesting than a phone?', 'If fans paid for a ticket, why shouldn’t they take home a keepsake?'],
     askB: ['How often do you actually watch the videos you film at concerts?', 'Should one fan’s souvenir matter more than another fan’s view?', 'If you filmed the whole show, did you really see it?'],
+    rebut: {
+      A: 'If everyone films, the artist ends up playing to a wall of screens. That isn’t a real show anymore.',
+      B: 'Fans already share the moment online. A ban only punishes the people who film for a few seconds.',
+    },
+    claimReply: {
+      A: [
+        'Honestly, yes. When ten phones go up in front of you, you’re watching screens, not the stage.',
+        'Unreleased songs stay a surprise, and everyone sings along instead of filming.',
+      ],
+      B: [
+        'Because the ticket was expensive. A short clip is how I remember the night.',
+        'If my family can’t reach me in an emergency, a phone-free show isn’t safe.',
+        'Clips go viral and bring in new fans. Many artists became famous that way.',
+        'If the show is great, people forget their phones. A ban just covers up a boring show.',
+      ],
+    },
     reply: { A: 'Fair question. Phones could stay at a station near the exit, so families can still reach fans in an emergency.', B: 'Good question. Honestly, I rarely rewatch them, but a short clip is still a keepsake I care about.' },
     useful: ['Be that as it may, …', 'Be that as it may, a blurry video is no substitute for being there.', '그렇다 하더라도 · 상대 말을 인정하고 반박할 때'],
     dkey: 6   // key의 뒤 6개가 DEBATE KEY EXPRESSIONS
