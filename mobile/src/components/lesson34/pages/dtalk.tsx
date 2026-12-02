@@ -72,6 +72,11 @@ type Mode = "voice" | "write";
 const FU_MAX = 1;
 /** 이어 하기 인사 (저장할 땐 빼요) */
 const BACK = "Welcome back! Let’s pick up where we left off.";
+/** 이어하기 인사를 마지막 AI 말 바로 앞에 넣어요 (마지막이 내 말이면 맨 끝에) */
+export const withBack = <M extends { me?: boolean }>(log: M[], back: M): M[] => {
+  const k = log.length - 1;
+  return k >= 0 && !log[k].me ? [...log.slice(0, k), back, log[k]] : [...log, back];
+};
 /**
  * 눈을 깜빡이는 노랑 팔로 (원본 그림 그대로 · 눈 흰자 위에 잉크색 눈꺼풀이 내려왔다 올라가요).
  * 눈 자리는 c-upright-yellow.png(480×306)에서 잰 비율이에요.
@@ -259,7 +264,8 @@ export function DailyTalk({
     ko: `Q${n} · ${q.ko}`,
   });
   const [log, setLog] = useState<Msg[]>(() =>
-    snap ? [...snap.log, { en: `${BACK} ${[...snap.log].reverse().find((m) => !m.me)?.en ?? ""}`.trim(), ko: "지난번 대화에서 이어서 해요" }] : order ? [opener(Q[order[0]], order[0] + 1)] : [],
+    // 이어하기: 인사는 마지막 질문 바로 앞에 한 줄 (질문을 인사에 다시 붙이면 같은 말이 두 번 보여요 · 2026-12-02)
+    snap ? withBack(snap.log, { en: BACK, ko: "지난번 대화에서 이어서 해요" }) : order ? [opener(Q[order[0]], order[0] + 1)] : [],
   );
   const [used, setUsed] = useState<Record<string, 1>>(snap?.used ?? {});
   // [내 말, 고친 문장, 갈래(줄임말 / 맞춤법 …), 고친 자리(cuz → because · …)]
@@ -595,7 +601,7 @@ export function DailyTalk({
       const [en, ko] = NUDGE[nk % NUDGE.length](bitOf(msg.fixed ?? v));
       setNk(nk + 1);
       if (prep) ai(en, ko);
-      else ai(`${en} Try using “${w}” — like: “${ex}”`, `${ko} · ‘${w}’를 넣어 봐요`);
+      else ai(`${en} Try using “${w}” — like: “${ex}”`, `${ko} · ‘${w}’ 넣어서 말해 봐요`);
     } else if (extra) {
       ai(
         `${R} Thanks for sharing more. Pick another question below, or finish the chat.`,

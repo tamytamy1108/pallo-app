@@ -8,6 +8,7 @@ import type { StepCtx } from '@/components/lesson34/finish';
 import { RunnerCtx, type Runner } from '@/components/lesson34/frame';
 import type { LogItem, Task34 } from '@/components/lesson34/types';
 import { findStep34, findUnit34, unitName34, type Unit34 } from '@/data/lessons34';
+import { unitChipAt } from '@/data/library';
 
 /**
  * Lv.3 · 4 문제 블록(blocks/*)을 진행기(TaskRunner) 없이 하나만 그려 보는 도구.
@@ -24,6 +25,7 @@ function makeRunner(p: RunnerParams, again: () => void): Runner {
     soundOff: false,
     noSpeak: false,
     goLabel: '다음',
+    last: false,
     combo: 0,
     source: STORY_SOURCE,
     bestKey: 'story:match',
@@ -70,7 +72,7 @@ export const unitOf = (lv: 3 | 4, no = 101): Unit34 => {
 export const envOf = (lv: 3 | 4, unit: number, id: string, noSpeak = false): CornerEnv => ({
   uk: `${lv}:${unit}`,
   key: `${lv}:${unit}:${id}`,
-  source: `Lv.${lv} ${unitName34(unitOf(lv, unit))} · ${findStep34(lv, id)?.step.t ?? id}`,
+  source: `Lv.${lv} ${unitName34(unitOf(lv, unit), unitChipAt(lv, unit))} · ${findStep34(lv, id)?.step.t ?? id}`,
   noSpeak,
 });
 

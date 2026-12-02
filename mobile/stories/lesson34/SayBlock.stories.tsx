@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import { userEvent, within } from 'storybook/test';
 
 import { SayBlock } from '@/components/lesson34/blocks/say';
-import type { ChooseTask, SayTask } from '@/components/lesson34/types';
+import type { ChooseTask, PickTask, SayTask } from '@/components/lesson34/types';
 import { findUnit34 } from '@/data/lessons34';
 
 import { freshDevice } from '../_support/fresh-device';
@@ -34,12 +34,38 @@ const better1: SayTask = {
   model: up1,
   modelLabel: 'SAY IT BETTER',
 };
-const fq1 = taskOf(4, 'fq', 0, 'say');
-const fq2 = taskOf(4, 'fq', 1, 'say');
+/**
+ * FOLLOW-UP 질문 말하기: 2026-12-02 부터 'Logan의 어느 말에 질문할까요?' 고르기 뒤에 붙어요 (편이 없으면 편 고르기부터)
+ * — 고르기의 then 으로 말하기 문제를 꺼내요 (예전엔 코너 첫 문제가 말하기라 스토리 전체가 에러였어요)
+ */
+const fqAsk = (sel: number): SayTask => {
+  let list = tasksOf(4, 'fq');
+  for (let k = 0; k < 3 && list[0]?.type === 'pick'; k += 1) {
+    const p = list[0] as PickTask;
+    list = p.then ? p.then(p.opts.length > 2 ? sel : 0, true) : [];
+  }
+  const t = list[0];
+  if (t?.type !== 'say') throw new Error(`스토리: fq 말하기 문제를 못 찾았어요 (${t?.type})`);
+  return t;
+};
+const fq1 = fqAsk(0);
+const fq2 = fqAsk(1);
 /** 준비 시간(15초)이 있는 말하기 — 편 바꾸기가 빠져서(2026-12-01) FINAL POSITION 문제에 준비 시간을 붙여 봐요 */
-const prep1: SayTask = { ...taskOf(4, 'final', 0, 'say'), prep: 15 };
-const roulette = taskOf(4, 'final', 1, 'say');
-const finalPos = taskOf(4, 'final', 0, 'say');
+/** 코너의 말하기 문제를 모두 (고르기 뒤에 붙는 것까지 · 고르기는 첫 보기로) — FINAL POSITION 도 2026-12-02 부터 고르기가 먼저예요 */
+const saysOf = (id: string): SayTask[] => {
+  const out: SayTask[] = [];
+  const walk = (list: ReturnType<typeof tasksOf>, depth: number) =>
+    list.forEach((t) => {
+      if (t.type === 'say') out.push(t);
+      else if (t.type === 'pick' && t.then && depth < 3) walk(t.then(0, true), depth + 1);
+    });
+  walk(tasksOf(4, id), 0);
+  return out;
+};
+const finals = saysOf('final');
+const finalPos = finals[0];
+const prep1: SayTask = { ...finalPos, prep: 15 };
+const roulette = finals.find((t) => t.roulette) ?? finalPos;
 const ttalk1 = taskOf(3, 'ttalk', 0, 'say');
 /** 꼬리 질문 · 문장 업그레이드가 붙은 말하기 (지금 코너엔 없지만 블록이 지원하는 모양) */
 const withFollow: SayTask = {
@@ -58,9 +84,13 @@ const writeAnswer =
     const c = within(document.body);
     if (opts.tab) await userEvent.click(await c.findByRole('tab', { name: /쓰기/ }));
     for (let i = 0; i < (opts.times ?? 1); i++) {
-      if (i > 0) await userEvent.click(await c.findByRole('button', { name: '한 번 더' }));
-      await userEvent.type(await c.findByLabelText('영어로 쓰기'), text);
-      await userEvent.click(c.getByRole('button', { name: '확인' }));
+      if (i > 0) await userEvent.click(await c.findByRole('button', { name: /한 번 더|다시 답하기/ }));
+      // userEvent.type 은 RN-web 칸 상태를 못 바꿀 때가 있어서 값을 직접 넣고 input 이벤트를 보내요
+      const box = (await c.findByLabelText('영어로 쓰기', {}, { timeout: 5000 })) as HTMLTextAreaElement;
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(box, text);
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      // 보내기 버튼 이름: '답변하기' (예전 '확인')
+      await userEvent.click(await c.findByRole('button', { name: /답변하기|확인/ }));
     }
   };
 

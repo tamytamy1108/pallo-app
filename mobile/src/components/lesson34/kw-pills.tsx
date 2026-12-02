@@ -20,9 +20,19 @@ export function KwPills({ items, isUsed }: { items: Kw[]; isUsed?: (w: string) =
   return (
     <>
       <View style={st.kws}>
-        {items.map(([w]) => {
+        {items.map(([w, m, ex]) => {
           const on = !!isUsed?.(w);
           const isOpen = open === w;
+          // 뜻 · 예문이 없는 알약(질문 틀 'Why do you think …?')은 펼칠 게 없어서 누르지 않아요
+          if (!m && !ex)
+            return (
+              <View key={w} style={StyleSheet.flatten([st.kc, on && st.kcOn])}>
+                {on ? <CheckIcon size={11} color="#2F6B2A" /> : null}
+                <PText style={st.kcT} color={on ? '#2F6B2A' : Colors.purple}>
+                  {w}
+                </PText>
+              </View>
+            );
           return (
             <Pressable
               key={w}

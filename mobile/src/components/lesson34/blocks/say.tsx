@@ -18,6 +18,7 @@ import { SPEECH_PROBLEM_TEXT, useSpeech } from '@/lib/speech';
 import { stopSpeaking } from '@/lib/tts';
 
 import { Body, Foot, useRunner } from '../frame';
+import { KoReveal } from '../ko-reveal';
 import { KwPills } from '../kw-pills';
 import { AnsCards, ExtraView, FollowBubble, Marked, ModelCard, TopPart, UpgradeCard } from '../parts';
 import { Ring, RING_PURPLE, useCountdown } from '../ring';
@@ -47,7 +48,7 @@ const asFollow = (t: SayTask): SayTask =>
     ? {
         ...t,
         ask: { en: t.follow[0], ko: t.follow[1] },
-        kick: `${t.kick} · 팔로의 꼬리 질문`,
+        kick: `${t.kick} · 팔로로의 꼬리 질문`,
         checks: [],
         need: 0,
         split: undefined,
@@ -308,7 +309,15 @@ function SayInner({ task }: { task: SayTask }) {
   // 넣어 볼 표현: 팔로로 대화처럼 묻는 말풍선 안 알약 — 누르면 뜻 · 예문이 펼쳐지고, 답에 쓰면 초록 체크 (2026-12-02)
   const saidNow = `${st.append?.base ?? ''} ${st.draft}`;
   const kws = t.use?.length ? <KwPills items={t.use} isUsed={(w) => phraseRe(w).test(saidNow)} /> : undefined;
-  const topAsk = kws ? <TopPart head={t.head} ask={t.ask} card={t.card} soundOff={soundOff} kws={kws} /> : top;
+  // 묻는 말풍선이 없는 문제(FOLLOW-UP 질문 틀 등)는 알약을 머리 아래에 따로 (2026-12-02 · 말풍선이 없으면 안 보였어요)
+  const topAsk = !kws ? top : t.ask ? (
+    <TopPart head={t.head} ask={t.ask} card={t.card} soundOff={soundOff} kws={kws} />
+  ) : (
+    <>
+      {top}
+      {kws}
+    </>
+  );
   const modes = t.noWrite ? null : (
     <ModeTabs<Mode>
       list={[
@@ -331,11 +340,7 @@ function SayInner({ task }: { task: SayTask }) {
           <TopPart head={t.head} soundOff={soundOff} />
           <View style={styles.spin}>
             <PText style={styles.spinT}>{cand.en}</PText>
-            {cand.ko ? (
-              <PText style={styles.spinKo} color={SUB}>
-                {cand.ko}
-              </PText>
-            ) : null}
+            <KoReveal key={cand.en} text={cand.ko} style={styles.spinKo} />
           </View>
           {(task.roulette?.length ?? 0) > 1 ? (
             <Pressable onPress={otherTopic} accessibilityRole="button" hitSlop={8} style={styles.otherTopic}>
@@ -389,7 +394,7 @@ function SayInner({ task }: { task: SayTask }) {
                     inputRef.current?.focus();
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel={`${w}로 이어 쓰기`}
+                  accessibilityLabel={`이어 쓰기 · ${w}`}
                   style={styles.starter}>
                   <PText style={styles.starterT}>{w}…</PText>
                 </Pressable>
