@@ -169,10 +169,10 @@ function stops(S, P, TOP, SC, roadCol = 0xF3EBDD, tail = null) {
     const pil = at(mesh(new THREE.CylinderGeometry(r, r * 1.05, h, 32), col, { line: .05 }), x, TOP + h / 2, z); pil.userData.info = it; sc.add(pil);
     const top = new THREE.Mesh(new THREE.CircleGeometry(r * .82, 32), new THREE.MeshBasicMaterial({ map: iconTex(ic, { bg: soon ? '#EFEAE0' : '#fff', fg: soon ? '#9A93A6' : '#1E1A2B' }), transparent: true }));
     top.rotation.x = -Math.PI / 2; top.position.set(x, TOP + h + .01, z); top.userData.info = it; sc.add(top);
-    if (cur) S.label(new THREE.Vector3(x, TOP, z + r + .2), { kind: 'tag', text: n }, 2);
+    if (cur) S.label(new THREE.Vector3(x, TOP, z + r + .2), { kind: 'tag', text: n, no: i + 1 }, 2);
     else S.label(new THREE.Vector3(x, TOP, z + r + .05), { kind: 'min', num: i + 1, text: n, soon }, 0);
     if (cur) { const spot = (it) => () => new THREE.Vector3(it.at.x + (it.st === 'cur' ? 1.65 : 1.0), TOP + .02, it.at.z + (it.st === 'cur' ? -.8 : -.55));   // 장면 옆 자리
-      palloRun(S, pallo(sc, x + 1.65, TOP + .02, z - .8), TOP, { land: (info) => spot(info), home: spot(it) });   /* 스터디 맵처럼 포물선 점프로 넘어가요 */ S.label(new THREE.Vector3(x, TOP + h + 1.05, z), { kind: 'here', text: 'START' }); }
+      palloRun(S, pallo(sc, x + 1.65, TOP + .02, z - .8), TOP, { land: (info) => spot(info), home: spot(it) });   /* 스터디 맵처럼 포물선 점프로 넘어가요 */ S.label(new THREE.Vector3(x, TOP + h + 1.05, z), { kind: 'here', text: '지금' }); }
   });
   return info;
 }

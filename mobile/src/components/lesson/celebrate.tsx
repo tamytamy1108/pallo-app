@@ -195,9 +195,11 @@ type CelebrateProps = {
   sub?: string;
   /** [이어서 하기] 대신 쓸 글자 (장면 연습 완료: '기내 주문하러 가볼까요?') */
   nextLabel?: string;
+  /** 집 버튼 읽어 주는 말 (상황 퀘스트는 '퀘스트 화면으로') */
+  homeLabel?: string;
 };
 
-export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: subProp, nextLabel: nextLabelProp }: CelebrateProps) {
+export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: subProp, nextLabel: nextLabelProp, homeLabel = '홈으로' }: CelebrateProps) {
   const insets = useSafeAreaInsets();
   const tier = tierOf(result);
   const course = useMemo(() => {
@@ -302,7 +304,7 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
                 onHome();
               }}
               accessibilityRole="button"
-              accessibilityLabel="홈으로">
+              accessibilityLabel={homeLabel}>
               {({ pressed }) => (
                 <View style={StyleSheet.flatten([styles.home, pressed && styles.down])}>
                   <HomeIcon />

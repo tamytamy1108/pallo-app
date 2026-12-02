@@ -36,6 +36,8 @@ export const Colors = {
   pastelCoral: '#F29A8A',
   pastelGold: '#EDB54A',
   pastelPink: '#EF9BB4',
+  /** 다음에 할 칸 바탕 (퀘스트 화면 단계 카드 · 라이브러리 퀘스트 줄) */
+  nextSoft: '#FFFBE0',
 } as const;
 
 export const Radius = {

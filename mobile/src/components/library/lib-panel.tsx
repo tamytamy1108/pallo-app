@@ -19,7 +19,7 @@ import { isDone, stepKey, useDoneCount, useLastStep } from '@/state/progress';
 import { useCloseOnBlur } from '@/lib/use-close-on-blur';
 import { StopPopup } from '@/components/home/stop-popup';
 
-import { levelDoneCount, sceneDone } from './library-state';
+import { levelDoneCount, nextSceneNo, sceneDone } from './library-state';
 import { openScene, openStep, preloadLesson } from './open-step';
 
 const LOCK_LINE = '#B9B2A3';
@@ -92,9 +92,10 @@ export function SitPanel({ map }: { map: SituationMap }) {
   // 비회원은 상황 맵마다 첫 퀘스트만 (state/access)
   const allOpen = useMe((m) => canUse(m, 'allChapters'));
   const dn = map.scenes.filter((s) => sceneOpen(s) && sceneDone(map, s.no)).length;
+  const nx = nextSceneNo(map);
   return (
     <PanelCard>
-      <PanelHead title={`${map.title} 맵 · 퀘스트 ${dn}/${map.scenes.length}`} about={map.about} />
+      <PanelHead title={`${map.title} 맵 · 퀘스트 ${dn}/${map.scenes.length} 완료`} about={map.about} />
       <View style={styles.lessons}>
         {map.scenes.map((s) =>
           !sceneOpen(s) ? (
@@ -102,7 +103,7 @@ export function SitPanel({ map }: { map: SituationMap }) {
           ) : !allOpen && !isFreeChapter(s.no) ? (
             <MemberRow key={s.no} no={String(s.no).padStart(2, '0')} title={s.title} sub={s.sub} onPress={() => lockedChapter(`퀘스트 ${s.no}`, sceneDone(map, FREE_CHAPTER))} />
           ) : (
-            <SceneRow key={s.no} map={map} s={s} />
+            <SceneRow key={s.no} map={map} s={s} next={s.no === nx} />
           ),
         )}
       </View>
@@ -215,13 +216,16 @@ function LessonRow({ L, ls }: { L: StudyLevel; ls: Lesson }) {
 }
 
 /** 상황 맵 퀘스트 한 줄: '단계' 점 5개 = 퀘스트 단계 (미션 · 롤플레이 · 단어 · 퀴즈 · AI 대화) */
-function SceneRow({ map, s }: { map: SituationMap; s: Scene }) {
+/** 퀘스트 한 줄: 끝낸 퀘스트 '완료' · 다음에 할 퀘스트 '다음' (노랑 바탕) */
+function SceneRow({ map, s, next }: { map: SituationMap; s: Scene; next: boolean }) {
   const id = sceneId(map.id, s.no);
   useDoneCount(`${map.id}:${s.no}:`);
+  const done = sceneDone(map, s.no);
+  const tag = done ? '완료' : next ? '다음' : '';
   return (
-    <Pressable onPress={() => openScene(id)} accessibilityRole="button" accessibilityLabel={`${s.no} ${s.title}`}>
+    <Pressable onPress={() => openScene(id)} accessibilityRole="button" accessibilityLabel={`${s.no} ${s.title}${tag ? ` · ${tag}` : ''}`}>
       {({ pressed }) => (
-        <View style={[styles.row, pressed && styles.rowPressed]}>
+        <View style={[styles.row, next && styles.rowNext, pressed && styles.rowPressed]}>
           <View style={styles.no}>
             <PText style={styles.noText}>{String(s.no).padStart(2, '0')}</PText>
           </View>
@@ -239,6 +243,7 @@ function SceneRow({ map, s }: { map: SituationMap; s: Scene }) {
               </View>
             </View>
           </View>
+          {tag ? <PText style={[styles.tag, done && styles.tagDone]}>{tag}</PText> : null}
           <Chevron />
         </View>
       )}
@@ -249,7 +254,7 @@ function SceneRow({ map, s }: { map: SituationMap; s: Scene }) {
 /** 데이터 없는 과 · 장면: 점선 · 자물쇠 '커밍순' (눌러도 열리지 않아요) */
 function LockRow({ no, title, sub }: { no: string; title: string; sub: string }) {
   return (
-    <Pressable onPress={() => showToast('교재 데이터가 들어오면 열려요')} accessibilityRole="button" accessibilityLabel={`${title} 커밍순`}>
+    <Pressable onPress={() => showToast('곧 열려요')} accessibilityRole="button" accessibilityLabel={`${title} 커밍순`}>
       <View style={[styles.row, styles.rowLock]}>
         <View style={[styles.no, styles.noLock]}>
           <PText style={[styles.noText, { color: LOCK_INK }]}>{no}</PText>
@@ -324,6 +329,9 @@ const styles = StyleSheet.create({
   lessons: { gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, paddingRight: 10, paddingLeft: 12, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   rowPressed: { transform: [{ scale: 0.98 }] },
+  rowNext: { backgroundColor: Colors.nextSoft },
+  tag: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
+  tagDone: { color: Colors.inkSub },
   rowLock: { borderStyle: 'dashed', borderColor: LOCK_LINE, backgroundColor: 'transparent' },
   rowMember: { borderColor: LOCK_LINE, backgroundColor: '#F4F0E6', opacity: 0.85 },
   no: { width: 44, height: 44, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },

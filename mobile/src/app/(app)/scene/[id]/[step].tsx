@@ -16,7 +16,7 @@ import { JaRubyProvider } from '@/components/ui/ja-ruby';
 import { rubyModeOfTier } from '@/data/ja/furigana';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { Colors } from '@/constants/theme';
-import { isSceneStep, sceneIdOf, type SceneStepId, type SceneWithContent } from '@/data/situation';
+import { isSceneStep, sceneIdOf, sceneNoOf, type SceneStepId, type SceneWithContent } from '@/data/situation';
 import { ChapterGate } from '@/components/common/member-lock';
 import { isFreeChapter } from '@/state/access';
 
@@ -45,7 +45,7 @@ function SceneStepScreen() {
     <>
       {/* 단계는 장면 화면 위로 쌓여요 (뒤로 가기 = 장면 화면). 스와이프로 닫으면 멈춘 곳을 못 남겨서 막아요 */}
       <Stack.Screen options={{ ...SCREEN.push, gestureEnabled: false }} />
-      {isJaMap(load.map.id) ? (
+      {load.map.lang === JA_LANG ? (
         <JaRubyProvider mode={rubyModeOfTier(lv)}>
           <Step key={`${sceneId}-${step}`} sceneId={sceneId} scene={load.scene} />
         </JaRubyProvider>
@@ -56,8 +56,8 @@ function SceneStepScreen() {
   );
 }
 
-/** 일본어 상황 맵 (ja-travel · ja-cafe …) */
-const isJaMap = (mapId: string) => mapId.startsWith('ja-');
+/** 맵 lang 번호: 일본어 (data/maps LANGS 순서 — 0 영어 · 1 일본어) */
+const JA_LANG = 1;
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
@@ -66,8 +66,7 @@ const styles = StyleSheet.create({
 /** 비회원은 상황 맵마다 첫 퀘스트만 (components/common/member-lock ChapterGate) */
 export default function SceneStepScreenGate() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  // 퀘스트(장면) id = '맵 id-번호' (예: travel-2)
-  const no = Number(id?.slice(id.lastIndexOf('-') + 1)) || 1;
+  const no = sceneNoOf(id);
   return (
     <ChapterGate free={isFreeChapter(no)} label={`퀘스트 ${no}`}>
       <SceneStepScreen />

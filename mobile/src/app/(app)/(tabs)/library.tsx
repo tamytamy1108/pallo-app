@@ -14,7 +14,7 @@ import { EmptyIsland } from '@/components/library/empty-island';
 import { LibHead, MapTabs, SitChips } from '@/components/library/lib-head';
 import { CurrPanel, EmptyBlock, PanelCard, SitPanel, levelProgress } from '@/components/library/lib-panel';
 import { LibraryWorld, noteLibTouch, type LibWorld } from '@/components/library/library-world';
-import { islandFor, libStore, markMapSeen, nextLessonNo, nextSceneNo, pickIsland, sceneDone, setLib, useProgressVersion } from '@/components/library/library-state';
+import { islandFor, libStore, markMapSeen, nextLessonNo, nextSceneNo, pickIsland, sceneDone, sceneResume, setLib, useProgressVersion } from '@/components/library/library-state';
 import { ToTop } from '@/components/library/to-top';
 import { FLAT_MAPS } from '@/components/library/world/flat-maps';
 import { MAP_PRESETS } from '@/components/library/world/presets';
@@ -144,12 +144,20 @@ export default function LibraryScreen() {
         return;
       }
       const id = sceneId(sitMap.id, no);
-      router.push(`/scene/${id}` as Href);
-      if (lv != null) {
-        setQuizLevel(lv);
-        // 장면 화면을 밑에 깔고 미션 익히기를 바로 — 뒤로 가면 장면 화면(5단계)이 나와요
-        router.push({ pathname: '/scene/[id]/[step]', params: { id, step: 'mis' } });
+      if (lv == null) {
+        router.push(`/scene/${id}` as Href);
+        return;
       }
+      setQuizLevel(lv);
+      const at = sceneResume(id);
+      if (at?.fresh) {
+        // 처음 하는 퀘스트: 퀘스트 화면을 밑에 깔고 미션 익히기를 바로 — 뒤로 가면 퀘스트 화면(5단계)이 나와요
+        router.push(`/scene/${id}` as Href);
+        router.push({ pathname: '/scene/[id]/[step]', params: { id, step: 'mis' } });
+        return;
+      }
+      // 하던 퀘스트: 퀘스트 화면에서 이어서 할 단계의 시작 창(이어서 / 처음부터)을 바로 띄워요 · 다 끝낸 퀘스트는 퀘스트 화면만
+      router.push({ pathname: '/scene/[id]', params: at ? { id, step: at.step } : { id } });
       return;
     }
     // 스터디 맵 '교재 보기': 그 섬을 고르고, 아래 과 목록에서 지금 풀어야 할 과까지 내려가요 (CurrPanel 이 그 줄 자리를 알려 주면 스크롤)

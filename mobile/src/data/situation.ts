@@ -13,6 +13,8 @@ export type { Scene, SituationMap, SoonMap };
 export type SceneWithContent = Scene & { content: SceneContent };
 
 export const sceneIdOf = (mapId: string, no: number) => `${mapId}-${no}`;
+/** 장면 id('travel-2') → 퀘스트 번호 (2) · 못 읽으면 1 */
+export const sceneNoOf = (id: string | undefined) => Number(id?.slice(id.lastIndexOf('-') + 1)) || 1;
 
 /** 장면 id('travel-1') → 맵 · 장면. maps = 16 `/library/maps` 로 받은 열린 맵. 없는 id 면 null */
 export function findScene(maps: SituationMap[], id: string | undefined): { map: SituationMap; scene: Scene } | null {
@@ -28,11 +30,11 @@ export type SceneStepId = 'mis' | 'flow' | 'bank' | 'exq' | 'talk';
 export type SceneStep = { id: SceneStepId; t: string; d: string; min: number; xp: number };
 
 export const SCENE_STEPS: SceneStep[] = [
-  { id: 'mis', t: '미션 익히기', d: '미션 3개 · 고른 난이도 문장 듣고 따라 말하기', min: 5, xp: 10 },
-  { id: 'flow', t: '상황 롤플레이', d: '도착 → 미션 1 · 2 → 돌발 → 미션 3 · 직원 말에 대답하기', min: 5, xp: 15 },
-  { id: 'bank', t: 'Word Bank', d: '이 퀘스트 단어 10개 · 30초 타임어택', min: 3, xp: 5 },
-  { id: 'exq', t: '상황 퀴즈', d: '실제 상황 15문제 · 고른 난이도로', min: 6, xp: 10 },
-  { id: 'talk', t: 'AI 미션 대화', d: 'AI 직원과 대화하며 미션 3개 해내기', min: 6, xp: 15 },
+  { id: 'mis', t: '미션 익히기', d: '미션 문장 3개 듣고 따라 말하기', min: 5, xp: 10 },
+  { id: 'flow', t: '상황 롤플레이', d: '상대 말에 알맞은 대답 고르기', min: 5, xp: 15 },
+  { id: 'bank', t: 'Word Bank', d: '단어 10개 · 30초 타임어택', min: 3, xp: 5 },
+  { id: 'exq', t: '상황 퀴즈', d: '실제 상황 15문제', min: 6, xp: 10 },
+  { id: 'talk', t: 'AI 미션 대화', d: 'AI와 대화하며 미션 3개 해내기', min: 6, xp: 15 },
 ];
 
 export const isSceneStep = (x: string | undefined): x is SceneStepId => SCENE_STEPS.some((s) => s.id === x);
@@ -57,9 +59,9 @@ export type SceneTier = { t: '하' | '중' | '상'; name: '초급' | '중급' | 
  * lv = 미션 문장 · 롤플레이 대답 · 상황 퀴즈 방식에 쓰는 콘텐츠 레벨.
  */
 export const SCENE_TIERS: SceneTier[] = [
-  { t: '하', name: '초급', lv: 1, d: '한국어 뜻을 보고 영어 표현을 골라요' },
+  { t: '하', name: '초급', lv: 1, d: '한국어 뜻을 보고 알맞은 표현을 골라요' },
   { t: '중', name: '중급', lv: 2, d: '상황을 읽고 할 말을 골라요 · 빈칸 채우기' },
-  { t: '상', name: '고급', lv: 3, d: '직원의 영어 말을 듣고 대답해요' },
+  { t: '상', name: '고급', lv: 3, d: '상대의 말을 듣고 대답해요' },
 ];
 export const DEFAULT_TIER_LV: QuizLevel = 1;
 
