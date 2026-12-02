@@ -314,13 +314,13 @@ export function NewYearBackLayer() {
 
 /** 글자 깃발 — 칸이 비면 단어 사이 (HAPPY · NEW · YEAR) */
 const BANNER = 'HAPPY NEW YEAR'.split('');
-/** 깃발 자리 높이 — study-map 이 카드 내용을 이만큼 내려요 */
-export const NEW_YEAR_BANNER_H = 46;
+/** 깃발 자리 높이 (깃발 끝 = 카드 위에서 약 35) */
+const NEW_YEAR_BANNER_H = 46;
 const FLAG_H = 26;
 /** 띠 동물 폭 */
 const SHEEP_W = 96;
 /** 줄이 처지는 칸 가운데 높이 (줄 Q 곡선의 가운데) */
-const FLAG_TOP = 10;
+const FLAG_TOP = 7;
 
 // 깃발이 바람에 살랑 (줄에 매달린 위쪽 가운데를 축으로)
 const swingKf = css.keyframes({ from: { transform: [{ rotate: '-6deg' }] }, to: { transform: [{ rotate: '6deg' }] } });
@@ -333,8 +333,8 @@ export function NewYearBanner() {
   const n = BANNER.length;
   const slot = width / n;
   const flagW = Math.min(24, slot - 2);
-  let cord = 'M0 6';
-  for (let k = 0; k < n; k++) cord += ` Q${(((k + 0.5) * 100) / n).toFixed(2)} 16 ${(((k + 1) * 100) / n).toFixed(2)} 6`;
+  let cord = 'M0 2';
+  for (let k = 0; k < n; k++) cord += ` Q${(((k + 0.5) * 100) / n).toFixed(2)} 12 ${(((k + 1) * 100) / n).toFixed(2)} 2`;
   let letter = 0;
   return (
     <View style={styles.banner} pointerEvents="none" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessible accessibilityLabel="Happy New Year">
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   sheep: { position: 'absolute', bottom: 20, left: '50%', marginLeft: 28 },
   digitText: { fontFamily: Font.display, fontSize: 36, lineHeight: 40, textShadowRadius: 0.1, textShadowOffset: { width: 2, height: 2 } },
   digitString: { width: 1, height: 16, backgroundColor: NEWYEAR.ink },
-  banner: { position: 'absolute', left: 8, right: 8, top: 4, height: NEW_YEAR_BANNER_H },
+  banner: { position: 'absolute', left: 8, right: 8, top: 2, height: NEW_YEAR_BANNER_H },
   endStar: { position: 'absolute', top: 0 },
   flagText: { fontFamily: Font.display, fontSize: 11, lineHeight: 15, textAlign: 'center', marginTop: 3 },
 });
