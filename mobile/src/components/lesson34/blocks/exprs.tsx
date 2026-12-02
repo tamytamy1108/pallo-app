@@ -125,7 +125,7 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
       <>
         <Body>
           <TopPart soundOff={rt.soundOff} />
-          <Msg text={fixN === 0 ? 'AI가 내 예문을 검수했어요' : 'AI가 내 예문을 검수했어요 · 고친 문장을 소리 내어 읽어 봐요'} />
+          <Msg text="AI가 내 예문을 검수했어요" />
           {rows.map((r, k) => {
             const F = aiFix(r.mine, []);
             const fx = fixOf(r);
@@ -150,7 +150,7 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
                   {!used ? <Note k="표현 넣기" color="#C2416B" bg="#FBE1E8" text={`‘${r.w}’가 들어가야 해요`} /> : null}
                   {/* AI가 고친 문장: 모든 레벨 같은 보라 칸 */}
                   {junk ? (
-                    <Note k="다시 써 봐요" color="#C2416B" bg="#FBE1E8" text="알아볼 수 없는 말이 섞여 있어요 · 영어 문장으로 다시 써 봐요" />
+                    <Note k="다시 써 봐요" color="#C2416B" bg="#FBE1E8" text="알아볼 수 없는 말이 섞여 있어요" />
                   ) : fx ? (
                     <BetterBox r={{ kind: 'better', better: fx, why: aiB[r.i] ? [] : F.why }} soundOff={rt.soundOff} from={r.mine} />
                   ) : used ? (

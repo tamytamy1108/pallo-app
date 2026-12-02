@@ -119,9 +119,6 @@ function MatchRound({ task, onAgain }: { task: MatchTask; onAgain: () => void })
             </View>
           }
         />
-        <PText style={styles.guide} color={SUB}>
-          왼쪽 영어를 누르고 맞는 뜻을 골라요
-        </PText>
         <View ref={gridRef} onLayout={measureGrid} style={StyleSheet.flatten([styles.grid, thumbGap ? { marginTop: 4 + thumbGap } : null, measuring && styles.measuring])}>
           <View style={styles.col}>
             {L.map((i) => (
@@ -253,7 +250,6 @@ function MatchResult({ task, nDone, used, best, miss, onAgain }: { task: MatchTa
 }
 
 const styles = StyleSheet.create({
-  guide: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20, marginTop: 14 },
   timer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   time: { fontFamily: Font.display, fontSize: 24, lineHeight: 30, minWidth: 72, fontVariant: ['tabular-nums'] },
   bar: { flex: 1, height: 16, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, backgroundColor: '#F1EBDC', overflow: 'hidden' },
