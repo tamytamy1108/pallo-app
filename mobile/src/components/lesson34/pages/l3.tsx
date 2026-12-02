@@ -187,7 +187,7 @@ export function BeforeAfter({ ctx, D, api }: P) {
               {({ pressed }) => (
                 <View style={[st.nobeforeBtn, pressed && st.nobeforeBtnDown]}>
                   <PText style={st.nobeforeA} color={Colors.ink}>
-                    AI 대화
+                    AI 대화 하기
                   </PText>
                 </View>
               )}
