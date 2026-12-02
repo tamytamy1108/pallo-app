@@ -314,13 +314,13 @@ export function NewYearBackLayer() {
 
 /** 글자 깃발 — 칸이 비면 단어 사이 (HAPPY · NEW · YEAR) */
 const BANNER = 'HAPPY NEW YEAR'.split('');
-/** 깃발 자리 높이 (깃발 끝 = 카드 위에서 약 35) */
-const NEW_YEAR_BANNER_H = 46;
-const FLAG_H = 26;
+/** 깃발 자리 높이 — 카드 위 여백(16) 안에만 걸려요 (레벨 칩 · 전체 보기와 겹치지 않게) */
+const NEW_YEAR_BANNER_H = 17;
+const FLAG_H = 13;
 /** 띠 동물 폭 */
 const SHEEP_W = 96;
 /** 줄이 처지는 칸 가운데 높이 (줄 Q 곡선의 가운데) */
-const FLAG_TOP = 7;
+const FLAG_TOP = 2.5;
 
 // 깃발이 바람에 살랑 (줄에 매달린 위쪽 가운데를 축으로)
 const swingKf = css.keyframes({ from: { transform: [{ rotate: '-6deg' }] }, to: { transform: [{ rotate: '6deg' }] } });
@@ -332,9 +332,9 @@ export function NewYearBanner() {
   const [width, setWidth] = useState(0);
   const n = BANNER.length;
   const slot = width / n;
-  const flagW = Math.min(24, slot - 2);
-  let cord = 'M0 2';
-  for (let k = 0; k < n; k++) cord += ` Q${(((k + 0.5) * 100) / n).toFixed(2)} 12 ${(((k + 1) * 100) / n).toFixed(2)} 2`;
+  const flagW = Math.min(13, slot - 2);
+  let cord = 'M0 0.5';
+  for (let k = 0; k < n; k++) cord += ` Q${(((k + 0.5) * 100) / n).toFixed(2)} 4.5 ${(((k + 1) * 100) / n).toFixed(2)} 0.5`;
   let letter = 0;
   return (
     <View style={styles.banner} pointerEvents="none" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessible accessibilityLabel="Happy New Year">
@@ -350,9 +350,9 @@ export function NewYearBanner() {
             return (
               <Animated.View key={k} style={[{ position: 'absolute', left: (k + 0.5) * slot - flagW / 2, top: FLAG_TOP, width: flagW, height: FLAG_H, transformOrigin: '50% 0%' }, swing]}>
                 <Svg width={flagW} height={FLAG_H} viewBox={`0 0 ${flagW} ${FLAG_H}`} style={StyleSheet.absoluteFill}>
-                  <Path d={`M1 1 H${flagW - 1} V${FLAG_H - 7} L${flagW / 2} ${FLAG_H - 1} L1 ${FLAG_H - 7} Z`} fill={c} stroke={NEWYEAR.ink} strokeWidth={1.3} strokeLinejoin="round" />
+                  <Path d={`M1 1 H${flagW - 1} V${FLAG_H - 4} L${flagW / 2} ${FLAG_H - 1} L1 ${FLAG_H - 4} Z`} fill={c} stroke={NEWYEAR.ink} strokeWidth={1.1} strokeLinejoin="round" />
                   {/* 반짝이는 줄 (종이 광택) */}
-                  <Path d={`M4.5 4.5 H${flagW - 4.5}`} stroke="#fff" strokeOpacity={0.6} strokeWidth={1.6} strokeLinecap="round" />
+                  <Path d={`M3.5 2.8 H${flagW - 3.5}`} stroke="#fff" strokeOpacity={0.6} strokeWidth={1.2} strokeLinecap="round" />
                 </Svg>
                 <PText style={[styles.flagText, { color: c === NEWYEAR.orange ? NEWYEAR.ink : NEWYEAR.paper }]}>{ch}</PText>
               </Animated.View>
@@ -360,10 +360,10 @@ export function NewYearBanner() {
           })}
           {/* 줄 양 끝 금별 */}
           <Twinkle dur={2200} delay={0} low={0.5} still={still} style={[styles.endStar, { left: -6 }]}>
-            <StarShape size={14} color={NEWYEAR.gold} />
+            <StarShape size={11} color={NEWYEAR.gold} />
           </Twinkle>
           <Twinkle dur={2200} delay={1100} low={0.5} still={still} style={[styles.endStar, { right: -6 }]}>
-            <StarShape size={14} color={NEWYEAR.gold} />
+            <StarShape size={11} color={NEWYEAR.gold} />
           </Twinkle>
         </>
       )}
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   sheep: { position: 'absolute', bottom: 20, left: '50%', marginLeft: 28 },
   digitText: { fontFamily: Font.display, fontSize: 36, lineHeight: 40, textShadowRadius: 0.1, textShadowOffset: { width: 2, height: 2 } },
   digitString: { width: 1, height: 16, backgroundColor: NEWYEAR.ink },
-  banner: { position: 'absolute', left: 8, right: 8, top: 2, height: NEW_YEAR_BANNER_H },
-  endStar: { position: 'absolute', top: 0 },
-  flagText: { fontFamily: Font.display, fontSize: 11, lineHeight: 15, textAlign: 'center', marginTop: 3 },
+  banner: { position: 'absolute', left: 22, right: 22, top: 0, height: NEW_YEAR_BANNER_H },
+  endStar: { position: 'absolute', top: 3 },
+  flagText: { fontFamily: Font.display, fontSize: 7.5, lineHeight: 9, textAlign: 'center', marginTop: 1.5 },
 });
