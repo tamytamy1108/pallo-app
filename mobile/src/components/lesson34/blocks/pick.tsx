@@ -255,7 +255,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
             {t.hint && hintOn ? (
               <View style={styles.hint} onLayout={onAboveLayout}>
                 <PText style={styles.hintT}>
-                  힌트 · 지문의 이 부분을 다시 읽어 봐요
+                  힌트 · 지문의 이 부분
                 </PText>
                 <PText style={styles.hintB}>{t.hint[0]}</PText>
                 <PText style={styles.hintT} color={SUB}>

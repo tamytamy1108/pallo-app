@@ -615,7 +615,7 @@ export function DailyTalk({
       setAll(true);
       ai(
         `${R} That’s all six questions! Want to keep talking about any of them? Pick one below, or finish the chat.`,
-        "6개 모두 답했어요 · 보너스까지 끝! 더 이야기할 질문을 고르거나 대화를 마쳐요",
+        "6개 모두 답했어요! 더 이야기할 질문을 고르거나 대화를 마쳐요",
       );
     }
   };
@@ -785,7 +785,7 @@ export function DailyTalk({
           <SkipBtn label="대화 마치기" onPress={finishTalk} />
         ) : (
           <PText style={st.endT} color={SUB}>
-            답한 질문 {answered}/3 · 3개 필수, 더 하면 보너스
+            답한 질문 {answered}/3 · 더 하면 보너스
           </PText>
         )}
         <ModeTabs<Mode>
