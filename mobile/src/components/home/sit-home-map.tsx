@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { situationMapsQuery } from '@/api/queries';
 import { lockedChapter } from '@/components/common/trial-guide';
@@ -161,32 +162,23 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
           {cur ? (
             <>
               <PText variant="title" numberOfLines={2} style={styles.title} color={onDark}>
-                {cur.title} 맵
+                {mapName(cur)}
               </PText>
 
               {/* 칩 = 상황 맵 (스터디 맵의 과 칩 자리) */}
               <ScrollView ref={chipRow} horizontal showsHorizontalScrollIndicator={false} style={styles.chapScroll} contentContainerStyle={styles.chapRow}>
-                {maps.map((m) => {
-                  const on = m.id === cur.id;
-                  return (
-                    <Pressable
-                      key={m.id}
-                      onPress={() => {
-                        sfx('tap');
-                        haptic('select');
-                        setPickId(m.id);
-                      }}
-                      accessibilityRole="tab"
-                      accessibilityState={{ selected: on }}
-                      accessibilityLabel={`${m.title} 맵`}
-                      // 다 끝낸 맵도 노랑 · 체크 없이 (사용자 결정 2026-12-03) · 누르면 아래로 쑥 눌려요
-                      style={({ pressed }) => StyleSheet.flatten([styles.chap, { backgroundColor: CHIP_BEIGE }, on && styles.chapOn, pressed && local.chipDown])}>
-                      <PText style={styles.chapTextKo} color={on ? Colors.white : Colors.ink}>
-                        {m.title}
-                      </PText>
-                    </Pressable>
-                  );
-                })}
+                {maps.map((m) => (
+                  <MapChip
+                    key={m.id}
+                    title={m.title}
+                    on={m.id === cur.id}
+                    onPress={() => {
+                      sfx('tap');
+                      haptic('select');
+                      setPickId(m.id);
+                    }}
+                  />
+                ))}
               </ScrollView>
 
               <View style={styles.prog}>
@@ -331,6 +323,42 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
 }
 
 /** 맵 칩을 누르면: 조금 작아지며 아래로 쑥 (앱 버튼처럼 눌리는 느낌) */
+/** 맵 제목은 그 맵 언어로 (칩은 한국어 그대로 · 사용자 요청 2026-12-03): 영어 맵 'Travel Map' · 일본어 맵 '旅行マップ' */
+const JA_MAP: Record<string, string> = { TRAVEL: '旅行', BUSINESS: 'ビジネス', 'CAFÉ': 'カフェ', CAMPUS: 'キャンパス' };
+const mapName = (m: SituationMap) => {
+  const key = m.series.toUpperCase();
+  if (m.lang === 1) return JA_MAP[key] ? `${JA_MAP[key]}マップ` : `${m.title} 맵`;
+  if (m.lang === 0) return `${key.charAt(0)}${key.slice(1).toLowerCase()} Map`;
+  return `${m.title} 맵`;
+};
+
+/** 맵 칩: 누르면 아래로 쑥 눌렸다가, 고른 칩은 톡 튀어 올라 떠 있어요 (그림자 위로 · 사용자 요청 2026-12-03) · 다 끝낸 맵도 노랑 · 체크 없이 */
+function MapChip({ title, on, onPress }: { title: string; on: boolean; onPress: () => void }) {
+  const reduce = useReducedMotion();
+  const lift = useSharedValue(on ? LIFT : 0);
+  useEffect(() => {
+    lift.value = reduce ? (on ? LIFT : 0) : withSpring(on ? LIFT : 0, { damping: 9, stiffness: 320, mass: 0.6 });
+  }, [on, reduce, lift]);
+  const up = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.value }] }));
+  return (
+    <Animated.View style={up}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: on }}
+        accessibilityLabel={`${title} 맵`}
+        style={({ pressed }) => StyleSheet.flatten([styles.chap, { backgroundColor: CHIP_BEIGE }, on && styles.chapOn, on && local.chipLifted, pressed && local.chipDown])}>
+        <PText style={styles.chapTextKo} color={on ? Colors.white : Colors.ink}>
+          {title}
+        </PText>
+      </Pressable>
+    </Animated.View>
+  );
+}
+/** 고른 칩이 떠오르는 높이 (pt) */
+const LIFT = 4;
+
 const local = StyleSheet.create({
   chipDown: { transform: [{ translateY: 2 }, { scale: 0.93 }], opacity: 0.92 },
+  chipLifted: { boxShadow: `0 ${LIFT}px 0 rgba(0,0,0,0.35)` },
 });

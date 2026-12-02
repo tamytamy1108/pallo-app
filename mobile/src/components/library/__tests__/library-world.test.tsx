@@ -50,6 +50,9 @@ jest.mock('@/components/library/world/world-support', () => ({ liteWorld: () => 
 // 지도 칸은 라이브러리 화면 안에서만 미리 만들어요 (테스트엔 길 안내가 없어서 늘 보고 있는 것으로)
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
 jest.mock('@/components/ui/raised', () => ({ Raised: ({ children }: { children: ReactNode }) => children }));
+// 지금 퀘스트 이름표 (왼쪽 아래) 글자 — 글꼴 불러오기 없이
+jest.mock('@/components/ui/text', () => ({ PText: ({ children }: { children: ReactNode }) => children }));
+jest.mock('@/constants/fonts', () => ({ Font: {} }));
 
 const W = (slot: string, order: number): LibWorld => ({ slot, id: slot, sc: [['a', 'b', 'open']], order });
 const study = W('study', -1);

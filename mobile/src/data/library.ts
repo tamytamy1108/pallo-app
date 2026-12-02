@@ -109,7 +109,8 @@ export const findBook = (shelf: Book[][], id: string) => shelf.flat().find((b) =
 
 /** 3D 지도 이름표에 쓰는 짧은 교재 이름 */
 const SHORT: Record<string, string> = { 'HELLO ENGLISH': 'HELLO', 'EVERYDAY ENGLISH': 'EVERYDAY', 'REAL ENGLISH': 'REAL', 'TOPIC TALK': 'TOPIC TALK', 'FREE TALK & DEBATE': 'DEBATE' };
-export const bookTag = (b: Book) => `${b.lab ?? b.l} ${b.jp ? '' : (SHORT[b.s ?? ''] ?? '')}`.trim();
+/** 섬 이름표: 레벨 + 교재 이름 (영어 'Lv.4 DEBATE' · 일본어 'Lv.2 日本語の夢' — 일본어도 교재 이름을 붙여요 · 사용자 요청 2026-12-03) */
+export const bookTag = (b: Book) => `${b.lab ?? b.l} ${b.jp ? b.n : (SHORT[b.s ?? ''] ?? '')}`.trim();
 
 /** 맵의 언어 (없으면 영어) */
 export const mapLang = (m: SituationMap | SoonMap) => m.lang;
