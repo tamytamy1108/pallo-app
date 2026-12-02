@@ -28,7 +28,9 @@ import { QrScanner } from '@/components/home/qr-scanner';
 import { HomeCard } from '@/components/home/home-card';
 import { ProNoteHome } from '@/components/home/pro-note-home';
 import { SeatMove } from '@/components/home/seat-move';
+import { SitHomeMap } from '@/components/home/sit-home-map';
 import { StudyMap } from '@/components/home/study-map';
+import { LAUNCH } from '@/constants/launch';
 import { Logo } from '@/components/logo';
 import { Appear } from '@/components/ui/appear';
 import { Raised } from '@/components/ui/raised';
@@ -213,7 +215,12 @@ export default function HomeScreen() {
             mapH.current = e.nativeEvent.layout.height;
           }}>
           {/* 다음 과로 넘어가면 카드 맨 위(제목 · 칩 줄)가 보이게 올려요 */}
-          <StudyMap onTop={() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true })} />
+          {/* 1차 출시: 스터디 맵이 커밍순이라 그 자리에 상황 맵 (constants/launch) */}
+          {LAUNCH.homeStudyMap ? (
+            <StudyMap onTop={() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true })} />
+          ) : (
+            <SitHomeMap onTop={() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true })} />
+          )}
         </Appear>
         <Appear kind="rise" delay={260}>
           <LoungePreview />
