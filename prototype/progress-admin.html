@@ -309,7 +309,7 @@ pre { background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 12px 
     <section class="card">
       <h3>지점 날 설정</h3>
       <div class="scroll"><table id="markTable"></table></div>
-      <p class="note">지점의 모든 언어 · 레벨에 같이 적용돼요. 빨간날은 공휴일 목록에서 자동으로 와요.</p>
+      <p class="note">휴무는 지점의 모든 언어 · 레벨(Lv.0 ~ 4)에, 레벨 테스트는 Lv.0 ~ 2에만 적용돼요. 빨간날은 공휴일 목록에서 자동으로 와요.</p>
     </section>
   </div>
 
@@ -337,7 +337,7 @@ pre { background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 12px 
       <li><b>빨간날(공휴일)</b>: 그날 진도는 건너뛰어요. 뒤 진도는 밀리지 않아요. 예) 화요일이 공휴일이면 그 주 A과는 월 · 토에만 해요.</li>
       <li>일요일은 빨간날이어도 수업해요 (지금 앱 규칙과 같아요).</li>
       <li><b>직접 휴무</b>: 달력상 빨간날이 아니어도 지점이 쉬는 날. 빨간날과 똑같이 진도만 건너뛰어요. 어느 레벨 화면에서 정해도 <b>그 지점의 모든 언어 · 레벨</b>에 같이 적용돼요 (정하기 전에 한 번 더 확인해요).</li>
-      <li><b>레벨 테스트</b>: 그날은 레벨 테스트만 해요. 빨간날과 달리 <b>진도가 한 칸 밀려요</b>: 그 칸에 하려던 과를 다음 칸에 해요. 같은 주의 같은 과 날이 같이 따라와요 (수요일에 잡으면 수 · 목 · 일, 화요일에 잡으면 월 · 화 · 토 · 빨간날과 휴무인 날은 빼요). 한 번 더 누르면 셋 다 지워져요. 금요일은 늘 휴무라 잡을 수 없어요.<br>예) 12/16(수)에 레벨 테스트 → 수 · 목 · 일 테스트, 원래 수 · 목 · 일에 할 10과는 다음 주 월 · 화 · 토로, 그 주 수 · 목 · 일은 11과 …</li>
+      <li><b>레벨 테스트</b>: 그날은 레벨 테스트만 해요. 빨간날과 달리 <b>진도가 한 칸 밀려요</b>: 그 칸에 하려던 과를 다음 칸에 해요. 같은 주의 같은 과 날이 같이 따라와요 (수요일에 잡으면 수 · 목 · 일, 화요일에 잡으면 월 · 화 · 토 · 빨간날과 휴무인 날은 빼요). 한 번 더 누르면 셋 다 지워져요. 금요일은 늘 휴무라 잡을 수 없어요. 지점의 모든 언어 <b>Lv.0 ~ 2에만</b> 적용되고, <b>Lv.3 · 4 프리토킹에는 적용하지 않아요</b> (Lv.3 · 4는 휴무만 반영).<br>예) 12/16(수)에 레벨 테스트 → 수 · 목 · 일 테스트, 원래 수 · 목 · 일에 할 10과는 다음 주 월 · 화 · 토로, 그 주 수 · 목 · 일은 11과 …</li>
       <li><b>수업</b>(빨간날에 지정): 빨간날이지만 지점이 수업하는 날. 원래 그날 과를 해요.</li>
     </ul>
 
@@ -348,7 +348,7 @@ monday(d) = d 가 속한 주의 월요일
 lessonOn(지점, 언어, 레벨, d):
   금요일                          → 휴무
   지점 날 설정 = 휴무             → 휴무
-  지점 날 설정 = 레벨 테스트      → 레벨 테스트
+  지점 날 설정 = 레벨 테스트 && 레벨 ≤ 2 → 레벨 테스트   (Lv.3 · 4 는 레벨 테스트를 보지 않아요)
   빨간날 && 일요일 아님 && 설정 ≠ 수업 → 휴무 (공휴일 이름)
   a = d 이하에서 가장 늦은 기준      (없으면 → 진도 없음)
   weeks = (monday(d) - monday(a.date)) / 7일
@@ -364,6 +364,7 @@ lessonOn(지점, 언어, 레벨, d):
     <h4>저장할 데이터 (예시)</h4>
 <pre>progress_anchor  (branch_id, lang, level, date, lesson_no)        유니크: branch_id + lang + level + date
 branch_day_mark  (branch_id, date, kind: OFF | LEVEL_TEST | CLASS, memo)  유니크: branch_id + date
+                 OFF · CLASS → 모든 언어 · Lv.0 ~ 4 / LEVEL_TEST → 모든 언어 · Lv.0 ~ 2 만 (Lv.3 · 4 프리토킹 제외)
 public_holiday   (date, name)                                       전국 공통</pre>
 
     <h4>API (예시)</h4>
@@ -578,7 +579,7 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
       $('hero').innerHTML = `<div><div class="k">Lv.${L.lv} · 프리토킹</div><div class="t">${esc(L.series)}</div><div class="s">전 지점 같은 자료로 진행해요</div></div>`;
       $('freeNote').innerHTML = `<h3>Lv.${L.lv}는 정할 진도가 없어요</h3>
         <p>Lv.3 · 4는 프리토킹 레벨이에요. 전산에 올린 자료를 기준으로 전 지점이 같이 진행해서, 지점에서 교재 진도처럼 정할 것이 없어요. 앱에도 올린 자료가 자동으로 보여요.</p>
-        <p>휴무 · 레벨 테스트는 Lv.0 ~ 2 화면에서 정하면 Lv.3 · 4에도 같이 적용돼요.</p>`;
+        <p>휴무는 Lv.0 ~ 2 화면에서 정하면 Lv.3 · 4에도 같이 적용돼요. 레벨 테스트는 Lv.3 · 4에 적용하지 않아요.</p>`;
       return;
     }
     const { text } = courseRange();
@@ -650,7 +651,9 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
     if (fri) segNote = '금요일은 늘 휴무예요.';
     else if (holiday && d.getDay() !== 0) segNote = `빨간날(${holiday})이라 기본은 휴무예요. 지점이 수업하면 '수업'을 눌러 주세요.`;
     else if (holiday && d.getDay() === 0) segNote = `빨간날(${holiday})이지만 일요일은 수업해요.`;
-    if (cur !== 'auto') segNote += (segNote ? ' ' : '') + `${st.branch}의 모든 언어 · 레벨에 같이 적용돼요. 한 번 더 누르면 지워져요.`;
+    if (cur !== 'auto') segNote += (segNote ? ' ' : '') + (cur === 'test'
+      ? `${st.branch}의 모든 언어 Lv.0 ~ 2에 적용돼요 (Lv.3 · 4 프리토킹은 빼요). 한 번 더 누르면 지워져요.`
+      : `${st.branch}의 모든 언어 · 레벨에 같이 적용돼요. 한 번 더 누르면 지워져요.`);
     // 휴무 확인: 지금 보는 레벨만이 아니라 지점 전체에 적용된다는 것을 한 번 더 보여 줘요
     const confirmOff = st.confirmOff === k ? `<div class="confirm" role="alert">
         <p><b>${d.getMonth() + 1}월 ${d.getDate()}일 (${wd(d)})을 휴무로 정할까요?</b><br>지금 보는 Lv.${L.lv}만이 아니라 <b>${st.branch}의 모든 언어 · 레벨</b> (영어 · 일본어 Lv.0 ~ 4)이 이 날 같이 쉬어요.</p>
@@ -753,7 +756,7 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
           toast(`레벨 테스트를 지웠어요 · ${dayList(group)}`);
         } else {
           for (const x of group) db.marks[st.branch][x] = { kind: 'test', memo: '레벨 테스트' };
-          toast(`레벨 테스트로 정했어요 · ${dayList(group)}`);
+          toast(`레벨 테스트로 정했어요 · ${dayList(group)} · Lv.0 ~ 2`);
         }
         save();
       } else if (t.dataset.kind === 'off' && !(m && m.kind === 'off') && lessonOn(parse(st.sel)).kind !== 'off') {
