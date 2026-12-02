@@ -37,6 +37,11 @@ export function ClubHome({ c, inC, block, members, staff, recs, myBranch, onSess
   const intro = c.mine ? '' : HOST_INTRO[catKey(c)] || HOST_INTRO.study;
   // 내 지점 멤버 수 (이 회차 참석 멤버 중 내 지점)
   const mineN = (q: Session) => members.filter((m) => !m.me && m.b.split(' · ').includes(myBranch)).slice(0, q.cur).length;
+  // 모이는 때: 다가오는 모임이 있으면 그 모임 · 없으면 (예전 동아리) 정해 둔 요일 · 시간 · 그것도 없으면 준비 중
+  // 새 동아리는 요일 · 시간을 정하지 않고 호스트가 모임마다 정해요 (session-new)
+  const next = SS[0];
+  const whenMain = next ? `다음 모임 · ${next.label}` : c.when || '모임 일정 준비 중';
+  const whenSub = next ? next.th || '다가오는 모임' : c.when ? (clubStartLine(c) ?? '매주 모여요') : onNewSession ? '모임을 만들면 여기에 보여요' : '모임이 잡히면 알려 드려요';
   const row = (q: Session, i: number) => <SessionRow key={q.id} c={c} q={q} i={i} album={album} mine={mineN(q)} onPress={() => onSession(q)} />;
 
   return (
@@ -44,7 +49,7 @@ export function ClubHome({ c, inC, block, members, staff, recs, myBranch, onSess
       <DSec>소개</DSec>
       <PText style={[styles.desc, keepAll]}>{clubDesc(c)}</PText>
       <InfoRows>
-        <InfoRow first icon="cal" main={c.when} sub={clubStartLine(c) ?? '매주 모여요'} />
+        <InfoRow first icon="cal" main={whenMain} sub={whenSub} />
         <InfoRow icon="pin" main={`${c.br}${c.reg ? ' · ' + c.reg : ''}`} sub={clubLangLine(c)} />
         <InfoRow icon="users" main={`멤버 ${members.length}명`} sub={clubCapLine(c)} />
         <HostRow name={c.mine ? me.name : host} branch={c.br} me={!!c.mine} sub={c.br} />

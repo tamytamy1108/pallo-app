@@ -30,7 +30,7 @@ type Me = { name: string; branch: string };
  * server(서버 동아리 회차): 참석 · 취소는 서버로(POST · DELETE /clubs/{id}/meetings/{meetingId}/participants), 참석 멤버 · 주소도 서버 값.
  *   인사말 · 빈자리 알림은 서버에 아직 없어 이 기기에만 남아요.
  */
-export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel, server = null }: { c: Club; q: Session | null; inC: boolean; all: Member[]; me: Me; onClose: () => void; onJoinClub: () => void; /** 호스트 · 코호스트가 만든 일정이면: 이 일정 취소 */ onCancel?: () => void; server?: ServerSession | null }) {
+export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel, onEdit, server = null }: { c: Club; q: Session | null; inC: boolean; all: Member[]; me: Me; onClose: () => void; onJoinClub: () => void; /** 호스트 · 코호스트가 만든 일정이면: 이 일정 취소 */ onCancel?: () => void; /** 만든 사람: 이 일정 수정 (날짜 · 시간 · 장소 · 주제 · 인원 · 한마디) */ onEdit?: () => void; server?: ServerSession | null }) {
   const attendM = useAttendClubMeeting(c.id);
   const vac = useMeetStore((s) => (q ? !!s.vac[q.id] : false));
   const myHi = useMeetStore((s) => (q ? (s.shi[q.id] ?? '') : ''));
@@ -139,10 +139,19 @@ export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel
             <PText style={[styles.memoT, keepAll]}>{q.memo}</PText>
           </View>
         ) : null}
-        {onCancel ? (
-          <Pressable onPress={onCancel} accessibilityRole="button" hitSlop={8} style={styles.cancel}>
-            <PText style={styles.cancelT}>이 일정 취소하기</PText>
-          </Pressable>
+        {onEdit || onCancel ? (
+          <View style={styles.acts}>
+            {onEdit ? (
+              <Pressable onPress={onEdit} accessibilityRole="button" hitSlop={8}>
+                <PText style={styles.editT}>이 일정 수정하기</PText>
+              </Pressable>
+            ) : null}
+            {onCancel ? (
+              <Pressable onPress={onCancel} accessibilityRole="button" hitSlop={8}>
+                <PText style={styles.cancelT}>이 일정 취소하기</PText>
+              </Pressable>
+            ) : null}
+          </View>
         ) : null}
         <View style={{ gap: 6 }}>
           <FieldLabel>참석 멤버 {q.cur}명</FieldLabel>
@@ -211,7 +220,8 @@ const styles = StyleSheet.create({
   memo: { borderWidth: 1.5, borderColor: Colors.line, borderRadius: 14, backgroundColor: Colors.white, paddingHorizontal: 14, paddingVertical: 10, gap: 2 },
   memoK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17, color: Colors.purple },
   memoT: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 20 },
-  cancel: { alignSelf: 'flex-start' },
+  acts: { flexDirection: 'row', gap: 16, alignSelf: 'flex-start' },
+  editT: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: Colors.ink, textDecorationLine: 'underline' },
   cancelT: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: '#B23A5A', textDecorationLine: 'underline' },
   dk: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: Colors.purple, marginBottom: -8 },
   addr: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },

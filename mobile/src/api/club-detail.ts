@@ -65,6 +65,8 @@ export type ClubMeetingRow = {
   topic: string;
   meetDate: string;
   meetTime: string;
+  /** 끝 시간 'HH:MM:SS' — 안 정한 회차 · 옛 서버는 없어요 */
+  meetEndTime?: string | null;
   placeName: string;
   /** 멤버 · 방장 · 참석자에게만 */
   placeAddress: string | null;
@@ -82,7 +84,20 @@ export type ClubMeetingRow = {
   participants: { code: string; name: string; avatarPath: string | null; host: boolean }[];
 };
 
-export type ClubMeetingBody = { topic: string; meetDate: string; meetTime: string; placeName: string; placeAddress: string | null; capacity: number; memo: string | null };
+/** 일정 만들기 본문 — repeatDates: 매주 반복으로 같이 만들 날짜 ('YYYY-MM-DD' · meetDate 말고 · 최대 30개). 서버가 한 번에 만들고 멤버에게 알림 한 건 */
+export type ClubMeetingBody = {
+  topic: string;
+  meetDate: string;
+  meetTime: string;
+  meetEndTime: string | null;
+  placeName: string;
+  placeAddress: string | null;
+  capacity: number;
+  memo: string | null;
+  repeatDates: string[] | null;
+};
+/** 한 회차 고치기 본문 — 만들기에서 반복만 뺀 칸 (매주 반복으로 만든 회차도 하나씩 고쳐요) */
+export type ClubMeetingEditBody = Omit<ClubMeetingBody, 'repeatDates'>;
 
 /** 사진첩 — 백엔드 ClubAlbumV2Response (가입 전엔 6장만) */
 export type ClubAlbum = { total: number; photos: { path: string; postId: number; postTitle: string; authorName: string; createdAt: string }[] };
@@ -128,6 +143,9 @@ export const uploadClubBoardPhoto = (uri: string): Promise<string> => uploadClub
 /** 다가오는 회차 (이른 일정부터, 최대 30) */
 export const fetchClubMeetings = (id: string, { signal }: Opts = {}): Promise<ClubMeetingRow[]> => http.get(`${clubPath(id)}/meetings`, { signal, query: { upcoming: true, limit: 30 } });
 export const createClubMeeting = (id: string, body: ClubMeetingBody): Promise<ClubMeetingRow> => http.post(`${clubPath(id)}/meetings`, body);
+/** 만든 사람: 한 회차 고치기 — 날짜 · 시간 · 장소가 바뀌면 서버가 참석자에게 알려요. 참석 인원은 이미 참석한 수 아래로 못 줄여요(409) */
+export const updateClubMeeting = (id: string, meetingId: number, body: ClubMeetingEditBody): Promise<ClubMeetingRow> =>
+  http.put(`${clubPath(id)}/meetings/${meetingId}`, body);
 export const deleteClubMeeting = (id: string, meetingId: number): Promise<void> => http.delete(`${clubPath(id)}/meetings/${meetingId}`);
 export const attendClubMeeting = (id: string, meetingId: number, on: boolean): Promise<ClubMeetingRow> =>
   on ? http.post(`${clubPath(id)}/meetings/${meetingId}/participants`) : http.delete(`${clubPath(id)}/meetings/${meetingId}/participants/me`);

@@ -18,10 +18,11 @@ export type ClubCard = { color: string; words: string[]; design: string | null }
 export type ClubPlanBody = {
   /** 빈 목록 = 언어 무관 */
   languages: ClubLanguageCode[];
+  /** 요일 · 시간은 선택 — 새 앱은 동아리에 정하지 않고 모임(회차)마다 정해요 (빈 목록 · null) */
   meetDays: DayCode[];
-  /** 'HH:mm' */
-  meetStartTime: string;
-  meetEndTime: string;
+  /** 'HH:mm' · null = 안 정함 */
+  meetStartTime: string | null;
+  meetEndTime: string | null;
   /** 'YYYY-MM-DD' · null = 승인된 날부터 */
   startsOn: string | null;
   joinScope: ClubJoinScope;
@@ -78,8 +79,8 @@ export function planBodyOf(c: Club): ClubPlanBody {
   return {
     languages: langs.includes(ANY_LANG) ? [] : langs.flatMap((l) => (CLUB_LANG_CODE[l] ? [CLUB_LANG_CODE[l]] : [])),
     meetDays: c.days.map((d) => DAY_CODES[d]),
-    meetStartTime: c.time?.[0] ?? '',
-    meetEndTime: c.time?.[1] ?? '',
+    meetStartTime: c.time?.[0] || null,
+    meetEndTime: c.time?.[1] || null,
     startsOn: c.start ?? null,
     joinScope: joinScopeOf(c.cond),
     chatNotice: c.memo ?? null,

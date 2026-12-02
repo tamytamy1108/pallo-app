@@ -22,6 +22,7 @@ import {
   createClubMeeting,
   createClubPost,
   deleteClubMeeting,
+  updateClubMeeting,
   deleteClubPost,
   deleteClubPostComment,
   fetchClubAlbum,
@@ -45,6 +46,7 @@ import {
   type ClubChatPage,
   type ClubChatRow,
   type ClubMeetingBody,
+  type ClubMeetingEditBody,
   type ClubMeetingRow,
   type ClubMemberRow,
 } from './club-detail';
@@ -263,11 +265,12 @@ function sessionOfRow(r: ClubMeetingRow, i: number, myCode: string | null): Serv
   const t0 = new Date();
   t0.setHours(0, 0, 0, 0);
   const tm = r.meetTime.slice(0, 5);
+  const end = r.meetEndTime ? r.meetEndTime.slice(0, 5) : undefined;
   return {
     id: 'm' + r.id,
     meetingId: r.id,
     k: Math.round((d.getTime() - t0.getTime()) / DAY_MS),
-    label: `${d.getMonth() + 1}.${d.getDate()}(${WEEK[d.getDay()]}) ${tm}`,
+    label: `${d.getMonth() + 1}.${d.getDate()}(${WEEK[d.getDay()]}) ${tm}${end ? '~' + end : ''}`,
     // 정원 없는 옛 회차는 지금 인원보다 넉넉히 (마감으로 보이지 않게)
     cap: r.capacity ?? r.participantCount + 1,
     cur: r.participantCount,
@@ -281,6 +284,7 @@ function sessionOfRow(r: ClubMeetingRow, i: number, myCode: string | null): Serv
     made: r.host,
     place: r.placeName,
     memo: r.memo ?? undefined,
+    end,
     people: r.participants.map((p) => {
       const me = !!myCode && p.code === myCode;
       return { n: p.name, c: me ? C.y : p.host ? C.pk : C.sky, b: '', t: p.host ? (me ? '호스트 · 나' : '호스트') : me ? '나' : '', hi: '', me };
@@ -311,6 +315,9 @@ function useMeetingMutation<V, R>(id: string, fn: (v: V) => Promise<R>) {
 
 /** 방장: 일정 만들기 */
 export const useCreateClubMeeting = (id: string) => useMeetingMutation<ClubMeetingBody, ClubMeetingRow>(id, (b) => createClubMeeting(id, b));
+/** 만든 사람: 한 회차 고치기 */
+export const useUpdateClubMeeting = (id: string) =>
+  useMeetingMutation<{ meetingId: number; body: ClubMeetingEditBody }, ClubMeetingRow>(id, (v) => updateClubMeeting(id, v.meetingId, v.body));
 /** 만든 사람: 일정 취소 (참석자에게 서버가 알려요) */
 export const useDeleteClubMeeting = (id: string) => useMeetingMutation<number, void>(id, (meetingId) => deleteClubMeeting(id, meetingId));
 /** 참석 · 참석 취소 */

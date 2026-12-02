@@ -18,7 +18,7 @@ const W: Record<CreateKind, [string, string, string, LgIconName]> = {
   photo: ['커뮤니티 글쓰기', '사진 · 일상 · 스터디 · 여행', LG_C.y, 'cam'],
   story: ['스토리 올리기', '24시간 뒤 하이라이트로', '#fff', 'plus'],
   bolt: ['번개 열기', '날짜 · 장소 · 인원만 정하면 지도에', LG_C.pk, 'bolt'],
-  club: ['동아리 만들기', '매주 모임 · 매니저 승인 후 열려요', LG_C.lpu, 'flag'],
+  club: ['동아리 만들기', '정기 모임 · 매니저 승인 후 열려요', LG_C.lpu, 'flag'],
   plane: ['동행 구하기', '해외여행 같이 갈 사람', LG_C.lsky, 'plane'],
   abroad: ['나도 해외에 있어요', '내 해외 카드 올리기', '#fff', 'globe'],
 };

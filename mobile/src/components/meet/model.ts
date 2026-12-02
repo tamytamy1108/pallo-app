@@ -131,8 +131,8 @@ export const clubX = (c: Club) => {
 /** '영어로 이야기해요' · 언어 무관이면 '어떤 언어든 함께해요' · 모르면(서버 동아리) 빈 글자 */
 export const clubLangLine = (c: Club) => (!c.lang ? '' : c.lang === '무관' || c.lang === '언어 무관' ? '어떤 언어든 함께해요' : `${c.lang}로 이야기해요`);
 /** '최대 12명' · '인원 무관' */
-export const clubCapLine = (c: Club) => (c.max > 0 ? `최대 ${c.max}명` : '인원 무관');
-export const clubDesc = (c: Club) => c.intro || c.memo || DESC[c.id] || `${c.when}에 모여 ${clubLangLine(c)}. 처음 와도 편하게 섞일 수 있어요.`;
+export const clubCapLine = (c: Club) => (c.max > 0 ? `정원 ${c.max}명` : '정원 무관');
+export const clubDesc = (c: Club) => c.intro || c.memo || DESC[c.id] || `${c.when ? `${c.when}에 모여 ` : ''}${clubLangLine(c)}. 처음 와도 편하게 섞일 수 있어요.`;
 export const clubHost = (c: Club) => c.host.split(' ')[0];
 export const clubSpot = (c: Club): [string, string] => CLUB_SPOT[c.id] ?? [c.when.split(' · ')[1] || `${c.br} 근처`, '자세한 주소는 호스트가 정하면 보여요'];
 export const dayNames = (c: Club) => c.days.map((d) => WEEK[d]).join('·');
@@ -273,7 +273,7 @@ export function clubContent(c: Club) {
   const who = { H: [hn, C.pk], A: pick(0), B: pick(1), C: pick(2), D: pick(3) } as Record<string, readonly string[]>;
   const m = CLUB_META[c.id];
   const E = CLUB_EXPR[c.lang] || CLUB_EXPR[c.langs?.[0] ?? ''] || CLUB_EXPR['영어'];
-  const V: Record<string, string> = { D: c.when, T: m?.thing || c.name, S: m?.spot2 || clubSpot(c)[0], L: c.lang, BR: c.br, N: c.name, E1: E[0], E2: E[1], E3: E[2], E4: E[3], E5: E[4], An: who.A[0], Bn: who.B[0], Cn: who.C[0], Dn: who.D[0], Hn: hn };
+  const V: Record<string, string> = { D: c.when || '모임 날', T: m?.thing || c.name, S: m?.spot2 || clubSpot(c)[0], L: c.lang, BR: c.br, N: c.name, E1: E[0], E2: E[1], E3: E[2], E4: E[3], E5: E[4], An: who.A[0], Bn: who.B[0], Cn: who.C[0], Dn: who.D[0], Hn: hn };
   const fill = (t: string) => t.replace(/\{(\w+)\}/g, (all, k: string) => V[k] ?? all);
   const R = CLUB_CONTENT[catKey(c)] || CLUB_CONTENT.study;
   const posts = R.posts.map(([k, w, ti, bd, t, lk, cm]): ClubPost => [k, w, fill(ti), fill(bd), t, lk, cm.map(([cw, ct]) => [cw, fill(ct)])]);
