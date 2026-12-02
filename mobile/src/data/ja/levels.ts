@@ -4,7 +4,7 @@
  * Lv.0 · 0.5 는 한 교재의 Part 1 · 2 라서 한 권(섬 하나)으로 묶어요: 0.5 의 1 ~ 10과 → Lv.0 의 9 ~ 18과.
  * 과 id (/unit/[id]) · 진도 열쇠 · 레슨 주소가 모두 이 코드를 써요 → 영어 진도와 섞이지 않아요.
  */
-import type { Lesson, LessonSummary, StudyLevel } from '@/data/library';
+import type { Lesson, LessonSummary, Pdf, StudyLevel } from '@/data/library';
 
 import { JA_LV0 } from './lv0';
 import { JA_LV05 } from './lv05';
@@ -37,6 +37,12 @@ export const jaKindOf = (D: JaLessonContent, levelKind: JaKind): JaKind => (D.ki
 const titlesOf = (D: JaLessonContent): Record<string, string> =>
   D.kind === 'pattern' ? { jact: D.act.title, jtalk: D.talk.title, ...(D.extra ? { jextra: D.extra.title } : {}) } : {};
 
+/** 일본어 Lv.3 · 4 회차 자료 PDF ('레벨 코드-과' · components/library/pdf-files 에 파일 · 쪽 그림) */
+const JA_PDF: Record<string, Pdf> = {
+  '13-19': { path: 'assets/ja-lv3-19.pdf', name: 'PALLO 일본어 Lv.3 UNIT 19.pdf', size: '257KB · 2쪽' },
+  '14-19': { path: 'assets/ja-lv4-19.pdf', name: 'PALLO 일본어 Lv.4 UNIT 19.pdf', size: '534KB · 4쪽' },
+};
+
 function summaryOf(D: JaLessonContent): LessonSummary {
   switch (D.kind) {
     case 'kana':
@@ -52,6 +58,7 @@ function summaryOf(D: JaLessonContent): LessonSummary {
           { p: `ジャーナル · ${D.journal.title}`, m: `${D.journal.titleKo} · 본문 · 今日の表現 · 内容確認` },
         ],
         titles: {},
+        pdf: JA_PDF[`${D.lv}-${D.unit}`],
       };
     case 'debate':
       return {
@@ -62,6 +69,7 @@ function summaryOf(D: JaLessonContent): LessonSummary {
           { p: `ディベート · ${D.debate.q}`, m: D.debate.qKo },
         ],
         titles: {},
+        pdf: JA_PDF[`${D.lv}-${D.unit}`],
       };
   }
 }

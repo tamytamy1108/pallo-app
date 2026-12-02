@@ -480,11 +480,11 @@ const tailTokens = (t: string) => {
   return w.slice(from).map((x, k) => ({ t: x, i: from + k, cut: k === 0 && from > 0 }));
 };
 
-/** 문장에서 패턴 부분에 걸친 단어들 (보라 밑줄) */
 /** 조사 카드만 누르면 글자 소리(ha · he)로 읽혀서, 조사 소리(wa · e)로 */
 const JA_PARTICLE_SOUND: Record<string, string> = { は: 'わ', へ: 'え' };
 const jaSpoken = (w: string) => JA_PARTICLE_SOUND[w.replace(/[。、！？!?]/g, '')] ?? w;
 
+/** 문장에서 패턴 부분에 걸친 단어들 (보라 밑줄) */
 function focusFlags(en: string, re: RegExp | null | undefined, words: string[]) {
   const m = re ? en.replace(/[’]/g, "'").match(re) : null;
   // 카드 하나하나가 문장 어디에 있는지 (일본어 카드는 띄어쓰기보다 잘게 나뉘어요)

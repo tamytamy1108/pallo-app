@@ -222,10 +222,6 @@ const sakura = (x, z, y = 0, s = 1) => { const g = new THREE.Group(); g.add(at(m
   [[0, .95, 0, .48], [.32, .84, .16, .34], [-.3, .87, -.1, .34], [.05, 1.2, -.05, .32]].forEach(([a, b, c, r], i) => g.add(at(mesh(new THREE.IcosahedronGeometry(r * s, 1), SAKURA_C[i % 3], { line: .03 }), a * s, b * s, c * s))); return at(g, x, y, z); };
 /** 벚나무 꽃덩어리 묶음 — 단풍나무(mapleT)와 같은 둥근 덩어리 · 민무늬 */
 function bloomCrown(g, s, clumps) { clumps.forEach(([a, b, c, r], i) => g.add(at(std(new THREE.IcosahedronGeometry(r * s, 1), { color: SAKURA_C[i % 3], roughness: .85 }), a * s, b * s, c * s))); }
-/** 푸릇한 나무 — 배경 (단풍나무와 같은 둥근 덩어리 · 초록 여러 색) — 캠퍼스 뒤 숲 (벚꽃이 어색하다고 해서 · 2026-12-03) */
-const GREEN_T = [0x5DAA5E, 0x6DBE6A, 0x4E9A52, 0x7CC874, 0x58A560];
-const greenT = (x, z, y = 0, s = 1) => { const g = new THREE.Group(), tr = std(new THREE.CylinderGeometry(.13 * s, .22 * s, 2.2 * s, 8), { color: 0x6E5040 }); tr.position.y = 1.1 * s; g.add(tr);
-  [[0, 2.6, 0, 1], [.8, 2.3, .3, .8], [-.8, 2.3, -.2, .8], [.2, 2.4, -.8, .75], [-.3, 3.2, .3, .8]].forEach(([a, b, c, r], i) => g.add(at(std(new THREE.IcosahedronGeometry(r * s, 1), { color: GREEN_T[(i + Math.round(Math.abs(x * 3 + z))) % GREEN_T.length], roughness: .9 }), a * s, b * s, c * s))); return at(g, x, y, z); };
 /** 벚나무 — 배경 */
 const sakuraT = (x, z, y = 0, s = 1) => { const g = new THREE.Group(), tr = std(new THREE.CylinderGeometry(.13 * s, .22 * s, 2.2 * s, 8), { color: 0x7A5440 }); tr.position.y = 1.1 * s; g.add(tr);
   bloomCrown(g, s, [[0, 2.6, 0, 1], [.8, 2.3, .3, .8], [-.8, 2.3, -.2, .8], [.2, 2.4, -.8, .75], [-.3, 3.2, .3, .8]]); return at(g, x, y, z); };
@@ -946,14 +942,7 @@ function uniLibrary(S) { const sc = S.sc; lawn(sc); const g = new THREE.Group(),
   const bans = []; for (let i = -3; i <= 3; i += 2) { const [x, z] = along(-7.2, -7.2, i * 2.4); bans.push(bannerPost(sc, x, z)); }
   S.ticks.push((t) => bans.forEach((b, i) => b && clothWave(b, t, .07, 3.2, 4.5, 'x', i * 1.3)));
   libraryGarden(S, roofF);
-  // 일본어 캠퍼스: 도서관 뒤를 푸릇한 나무로 가득 (두 줄 · 벚꽃은 어색해서 초록으로 · 사용자 2026-12-03)
-  if (JA) for (const [d, off, k] of [[-19.5, 0, 1.55], [-23, 1.8, 1.8]]) for (let t = -18; t <= 18; t += 3.6) { const [x, z] = along(d, d, t + off); sc.add(greenT(x, z, -.25, k + ((t * 7) % 3) * .08)); }
-  // 꽃잎이 조금 흩날려요 (도서관 옆 벚꽃나무 · 바람 따라 앞으로 · 사용자 요청 2026-12-03)
-  if (JA) { const N = 24, pg = new THREE.PlaneGeometry(.24, .16), pm = new THREE.MeshBasicMaterial({ color: 0xFFDCE7, side: THREE.DoubleSide, transparent: true, opacity: .95 }), im = new THREE.InstancedMesh(pg, pm, N), o = new THREE.Object3D();
-    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; sc.add(im);
-    let pr = 11; const prnd = () => (pr = (pr * 9301 + 49297) % 233280) / 233280;   // 따로 쓰는 난수: 뒤에 놓는 벤치 · 사람 자리가 바뀌지 않게
-    const fl = Array.from({ length: N }, (_, i) => { const [x, z] = along(-19.5 - prnd() * 3, -19.5 - prnd() * 3, -16 + (i / N) * 32 + prnd() * 1.4); return { x, z, ph: prnd(), sp: .035 + prnd() * .03 }; });
-    S.ticks.push((t) => { fl.forEach((u, i) => { const k = (t * u.sp + u.ph) % 1, drift = k * 13; o.position.set(u.x + drift * .7071 + Math.sin(t * .8 + u.ph * 9) * .45, 6.4 - k * 6.6, u.z + drift * .7071 + Math.cos(t * .6 + u.ph * 7) * .35); o.rotation.set(t * 1.2 + u.ph * 5, t * .7 + u.ph, u.ph * 3); o.scale.setScalar(k > .93 ? Math.max(.01, (1 - k) / .07) : 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.instanceMatrix.needsUpdate = true; }); }
+  // 도서관 뒤 나무 줄 · 꽃잎은 뺐어요 (벚꽃 → 초록 나무 둘 다 별로라 '차라리 없애' · 사용자 2026-12-03)
   benchSitters(sc); crowd(sc, 2, -7, 3, 0); walkers(S); [[-10, 6], [6, -10], [9, 4], [4, 9]].forEach(([x, z], i) => sc.add(JA ? (i % 2 || CAMPUS_V() === 5 ? ginkgoT(x, z, -.25, 1.0) : sakuraT(x, z, -.25, 1.05)) : tree(x, z, -.25, 1.7, i % 2 ? 0x5DAA5E : 0x6DBE6A))); }
 /** 잔디 벤치에 앉은 학생들 (2026-11-29): 앉은 사람은 꼭 벤치 위에 — 허공에 앉지 않게 (엉덩이 높이 .26 × 1.15 = 좌판 윗면 .24) */
 function benchSitters(sc) { const C = [0x1F4E9C, 0xE0483F, 0xF2C230, 0x2F8F5B, 0xF7F4EE, 0x8E6CF0], wood = { color: 0xB07A4A, roughness: .8 }, iron = { color: 0x2B2B2E, metalness: .4, roughness: .6 };

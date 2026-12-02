@@ -40,9 +40,12 @@ export const rubyWord = ([w, yomi]: JaWord) => ruby(w, yomi);
  * 요미가나 다는 정도 — 초급: 한자마다 · 중급: 처음 나온 한자만 (같은 한자 낱말이 다시 나오면 빼요) · 고급: 없음.
  * 빠진 읽기는 힌트(전구)에서 볼 수 있어요.
  */
-export type RubyMode = 'all' | 'first' | 'none';
-/** 상황 맵 난이도 레벨 (1 초급 · 2 중급 · 3 고급) → 요미가나 */
-export const rubyModeOfTier = (lv: number): RubyMode => (lv <= 1 ? 'all' : lv === 2 ? 'first' : 'none');
+export type RubyMode = 'kana' | 'all' | 'first' | 'none';
+/**
+ * 상황 맵 난이도 레벨 (1 초급 · 2 중급 · 3 고급) → 요미가나 (듀오링고처럼 · 사용자 요청 2026-12-03)
+ * 초급: 한자 · 가타카나 없이 히라가나만 + 글자 위 영어 발음(로마자) · 중급: 가타카나 · 한자 + 요미가나 · 고급: 처음 나온 한자만 요미가나
+ */
+export const rubyModeOfTier = (lv: number): RubyMode => (lv <= 1 ? 'kana' : lv === 2 ? 'all' : 'first');
 
 /** 요미가나 붙은 낱말의 한자 부분 (처음 나온 한자인지 셀 때 써요) */
 const RUBY_PART = /((?:[ァ-ヿ]+)?[㐀-鿿々〆ヶ0-9０-９][^\s\u200b《》]*?)《([^》]+)》/g;
@@ -67,7 +70,90 @@ export function firstRuby(text: string, seen: Set<string>) {
 export const noRuby = (s: string) => s.replace(/《[^》]*》/g, '');
 
 /** 글 하나를 난이도대로: all 그대로 · first 처음 나온 한자만 · none 빼기 */
-export const rubyFor = (text: string, mode: RubyMode, seen: Set<string>) => (mode === 'all' ? text : mode === 'none' ? noRuby(text) : firstRuby(text, seen));
+export const rubyFor = (text: string, mode: RubyMode, seen: Set<string>) =>
+  mode === 'kana' ? kanaRuby(text) : mode === 'all' ? text : mode === 'none' ? noRuby(text) : firstRuby(text, seen);
+
+/* ───────────── 초급: 히라가나 + 로마자 ───────────── */
+
+const ROMA: Record<string, string> = {
+  あ: 'a', い: 'i', う: 'u', え: 'e', お: 'o', か: 'ka', き: 'ki', く: 'ku', け: 'ke', こ: 'ko', が: 'ga', ぎ: 'gi', ぐ: 'gu', げ: 'ge', ご: 'go',
+  さ: 'sa', し: 'shi', す: 'su', せ: 'se', そ: 'so', ざ: 'za', じ: 'ji', ず: 'zu', ぜ: 'ze', ぞ: 'zo', た: 'ta', ち: 'chi', つ: 'tsu', て: 'te', と: 'to',
+  だ: 'da', ぢ: 'ji', づ: 'zu', で: 'de', ど: 'do', な: 'na', に: 'ni', ぬ: 'nu', ね: 'ne', の: 'no', は: 'ha', ひ: 'hi', ふ: 'fu', へ: 'he', ほ: 'ho',
+  ば: 'ba', び: 'bi', ぶ: 'bu', べ: 'be', ぼ: 'bo', ぱ: 'pa', ぴ: 'pi', ぷ: 'pu', ぺ: 'pe', ぽ: 'po', ま: 'ma', み: 'mi', む: 'mu', め: 'me', も: 'mo',
+  や: 'ya', ゆ: 'yu', よ: 'yo', ら: 'ra', り: 'ri', る: 'ru', れ: 're', ろ: 'ro', わ: 'wa', ゐ: 'i', ゑ: 'e', を: 'o', ん: 'n', ゔ: 'vu',
+  ぁ: 'a', ぃ: 'i', ぅ: 'u', ぇ: 'e', ぉ: 'o',
+};
+const SMALL_Y: Record<string, string> = { ゃ: 'a', ゅ: 'u', ょ: 'o' };
+/** 외래어 작은 모음 (チェ che · ファ fa · ティ ti · ウェ we) */
+const SMALL_V: Record<string, string> = { ぁ: 'a', ぃ: 'i', ぅ: 'u', ぇ: 'e', ぉ: 'o' };
+const STEM: Record<string, string> = { chi: 'ch', shi: 'sh', ji: 'j', fu: 'f', tsu: 'ts', te: 't', de: 'd', u: 'w', vu: 'v', to: 't', do: 'd' };
+/** 조사 한 글자 카드는 조사 소리로 (は → wa · へ → e · を → o) */
+const PARTICLE: Record<string, string> = { は: 'wa', へ: 'e', を: 'o' };
+const hiraOf = (s: string) => s.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+
+/** 히라가나 낱말 → 소리마디 [글자, 로마자] (きゃ · っ · ー 는 옆 마디에 붙여요) */
+function morae(word: string): [string, string][] {
+  const out: [string, string][] = [];
+  let gem = '';
+  const ch = [...word];
+  for (let i = 0; i < ch.length; i++) {
+    const c = ch[i];
+    if (c === 'っ') {
+      gem += c;
+      continue;
+    }
+    if (c === 'ー' && out.length) {
+      const last = out[out.length - 1];
+      last[0] += c;
+      last[1] += last[1].slice(-1);
+      continue;
+    }
+    let kana = c;
+    let r = ROMA[c];
+    const y = ch[i + 1] && SMALL_Y[ch[i + 1]];
+    if (r && y) {
+      kana += ch[++i];
+      r = r === 'shi' ? `sh${y}` : r === 'chi' ? `ch${y}` : r === 'ji' ? `j${y}` : `${r.slice(0, -1)}y${y}`;
+    }
+    const v = r && !y && ch[i + 1] && SMALL_V[ch[i + 1]];
+    if (r && v) {
+      kana += ch[++i];
+      r = `${STEM[r] ?? r.slice(0, -1)}${v}`;
+    }
+    if (!r) {
+      out.push([gem + kana, '']);
+      gem = '';
+      continue;
+    }
+    if (gem) r = (r.startsWith('ch') ? 't' : r[0]).repeat(gem.length) + r;
+    out.push([gem + kana, r]);
+    gem = '';
+  }
+  if (gem) out.push([gem, '']);
+  return out;
+}
+
+/** 초급: 한자는 읽기(히라가나)로 · 가타카나도 히라가나로 · 마디마다 로마자 '《mi》' (글 위에 작게 그려요) */
+export function kanaRuby(text: string) {
+  // 읽기로 바꿀 때 한자 앞 가타카나는 남겨요 (タクシー乗り場《のりば》 → タクシーのりば)
+  const kana = hiraOf(text.replace(RUBY_PART, (_all, b: string, r: string) => (b.match(/^[ァ-ヿ]*/)?.[0] ?? '') + r));
+  return kana
+    .split(/(\s+)/)
+    .map((tok) => {
+      if (/\s/.test(tok) || !/[\u3041-\u309f]/.test(tok)) return tok;
+      const bare = tok.replace(/[。、！？!?]/g, '');
+      if (PARTICLE[bare]) return tok.replace(bare, `${bare}《${PARTICLE[bare]}》`);
+      const ms = morae(tok);
+      // 문절 끝 は · へ 는 조사 소리 (目的は mokuteki wa · 大阪へ oosaka e · こんにちは · では)
+      const end = ms.map(([, r]) => !!r).lastIndexOf(true);
+      if (end > 0 && ms.slice(end + 1).every(([k]) => /^[。、！？!?]+$/.test(k))) {
+        if (ms[end][0] === 'は') ms[end][1] = 'wa';
+        else if (ms[end][0] === 'へ') ms[end][1] = 'e';
+      }
+      return ms.map(([k, r]) => (r ? `${k}《${r}》` : k)).join('');
+    })
+    .join('');
+}
 
 /* ───────────── 읽기 사전으로 요미가나 (읽기 데이터가 없는 상황 맵 장면) ───────────── */
 

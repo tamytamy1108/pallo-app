@@ -5,7 +5,7 @@
  * 낱말 · 문법은 그 장면의 Word Bank(bank) · 왕기초 문제(q0) 에서 이 문장에 든 것만 골라요.
  */
 import type { HintStep } from '@/components/lesson/hint-steps';
-import { autoRuby, rubyModeOfTier } from '@/data/ja/furigana';
+import { autoRuby, kanaRuby, noRuby, rubyModeOfTier } from '@/data/ja/furigana';
 import type { SceneContent } from '@/data/situation-content';
 
 const KANJI = /[㐀-鿿々]/;
@@ -61,23 +61,28 @@ export type JaHintInput = {
 /** 고르기 · 따라 말하기 문제의 힌트 차례 */
 export function jaHints(x: JaHintInput): HintStep[] {
   const mode = rubyModeOfTier(x.lv);
+  // 화면에 읽기가 다 보이는 난이도 (초급 히라가나 · 중급 요미가나) — 읽기 힌트는 고급만
+  const allShown = mode === 'all' || mode === 'kana';
   const out: HintStep[] = [];
-  const push = (k: string, text: string | null | undefined) => {
+  const push = (k: string, raw: string | null | undefined) => {
+    // 초급: 힌트도 화면처럼 히라가나 + 로마자 (한자 · 요미가나 없이)
+    const text = raw && mode === 'kana' ? kanaRuby(autoRuby(raw)) : raw;
     if (text && !out.some((h) => h.text === text)) out.push({ k, text });
   };
-  const sayRead = x.say && KANJI.test(x.say) && (mode !== 'all' || !x.sayShown) ? autoRuby(x.say) : null;
+  const sayRead = x.say && KANJI.test(x.say) && (!allShown || !x.sayShown) ? autoRuby(x.say) : null;
   const sayKo = x.sayKo && !x.sayKoShown ? x.sayKo : null;
   const words = sceneWords(x.c, `${x.ans} ${x.say ?? ''}`, x.blank ? x.ans : undefined);
   const grammar = grammarTip(x.c, x.ans, x.blank ? x.ans : undefined);
 
   if (x.cards) {
     // 카드 잇기 (미션 익히기): 순서를 알려 주지 않는 힌트부터 — 카드 읽기 → 낱말 → 문법 → 첫 마디 → 문장 전체 읽기
-    const kanjiCards = [...new Set(x.ans.split(/\s+/).filter((w) => KANJI.test(w)))]   // 문절째로 읽어요 (낱말만 떼면 何 · 人 · 中 소리가 바뀌어요).sort((a, b) => a.length - b.length || a.localeCompare(b, 'ja'));
-    if (mode !== 'all') push('카드 읽기', kanjiCards.map(autoRuby).join('   '));
+    // 문절째로 읽어요 (낱말만 떼면 何 · 人 · 中 소리가 바뀌어요)
+    const kanjiCards = [...new Set(x.ans.split(/\s+/).filter((w) => KANJI.test(w)))].sort((a, b) => a.length - b.length || a.localeCompare(b, 'ja'));
+    if (!allShown) push('카드 읽기', kanjiCards.map(autoRuby).join('   '));
     push('낱말', words.join('\n'));
     push('문법', grammar);
     push('첫 마디', firstWords(x.ans));
-    if (mode !== 'all' && KANJI.test(x.ans)) push('문장 전체 읽기', autoRuby(x.ans));
+    if (!allShown && KANJI.test(x.ans)) push('문장 전체 읽기', autoRuby(x.ans));
     return out.slice(0, MAX_HINTS);
   }
   if (x.sayShown === false) {
@@ -91,7 +96,9 @@ export function jaHints(x: JaHintInput): HintStep[] {
     push('낱말', words.join('\n'));
   }
   push('문법', grammar);
-  push('첫 마디', x.blank ? `「${x.ans[0]}」로 시작하는 ${x.ans.length}글자` : firstWords(x.ans));
-  if (mode !== 'all' && x.opts?.some((o) => KANJI.test(o))) push('보기 읽기', x.opts.map((o) => `· ${autoRuby(o)}`).join('\n'));
+  // 초급은 빈칸 보기도 히라가나라 글자 수 · 첫 글자를 읽기로 세요 (店内 → てんない)
+  const blankAns = mode === 'kana' ? noRuby(kanaRuby(autoRuby(x.ans))) : x.ans;
+  push('첫 마디', x.blank ? `「${[...blankAns][0]}」로 시작하는 ${[...blankAns].length}글자` : firstWords(x.ans));
+  if (!allShown && x.opts?.some((o) => KANJI.test(o))) push('보기 읽기', x.opts.map((o) => `· ${autoRuby(o)}`).join('\n'));
   return out.slice(0, MAX_HINTS);
 }

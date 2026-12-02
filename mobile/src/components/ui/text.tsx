@@ -86,7 +86,9 @@ function mixJapanese(children: ReactNode, jaFont: string) {
  * 낱말(띄어쓰기) 단위로 줄바꿈 · 글자 스타일은 그대로, 자리(여백 · 정렬)는 바깥 상자로.
  */
 // 읽기를 얹는 자리는 한자(또는 숫자)부터: お願《ねが》い 의 히라가나 お 는 위에 안 덮여요 (가타카나가 섞인 낱말은 통째로)
-const RUBY = /((?:[ァ-ヿ]+)?[㐀-鿿々〆ヶ0-9０-９][^\s\u200b《》]*?)《([^》]+)》/g;
+// 초급은 히라가나 위에 로마자도 ('み《mi》' · data/ja/furigana kanaRuby)
+const RUBY = /((?:[ァ-ヿ]+)?[㐀-鿿々〆ヶ0-9０-９][^\s\u200b《》]*?|[ぁ-ゟー]+?)《([^》]+)》/g;
+const LATIN = /^[a-z]+$/;
 // 글자 그림자도 글자 쪽으로 — 리스닝 룸 '가리기'(글자 투명 + 그림자 흐림)가 요미가나 글에서도 똑같이 흐려지게
 const TEXT_KEYS = new Set(['color', 'fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'letterSpacing', 'lineHeight', 'textDecorationLine', 'textDecorationColor', 'textDecorationStyle', 'textTransform', 'textShadowColor', 'textShadowOffset', 'textShadowRadius']);
 
@@ -116,7 +118,7 @@ function RubyText({ text, flat }: { text: string; flat: TextStyle }) {
               parts.push(plain(tok.slice(last, m.index), `p${last}`));
               parts.push(
                 <View key={`r${m.index}`} style={{ alignItems: 'center' }}>
-                  <Text style={{ ...base, fontFamily: Font.ja700, fontSize: rubySize, lineHeight: rubySize * 1.25, letterSpacing: 0 }}>{m[2]}</Text>
+                  <Text style={LATIN.test(m[2]) ? { ...base, fontFamily: Font.body700, fontSize: rubySize, lineHeight: rubySize * 1.3, letterSpacing: 0, opacity: 0.55 } : { ...base, fontFamily: Font.ja700, fontSize: rubySize, lineHeight: rubySize * 1.25, letterSpacing: 0 }}>{m[2]}</Text>
                   {plain(m[1], `b${m.index}`)}
                 </View>,
               );

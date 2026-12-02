@@ -10,6 +10,9 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { SPRING } from '@/lib/motion';
 
+/** 가나 · 한자가 든 카드 */
+const JA = /[\u3040-\u30ff\u3400-\u9fff]/;
+
 const PURPLE_LINE = '#6B4FC8';
 
 type Props = {
@@ -59,8 +62,8 @@ export function WordCard({ word, state = 'pool', focus = false, shake = 0, wave,
   const body = (pressed: boolean) => (
     <Animated.View style={move}>
       <Animated.View style={[styles.ring, ring]} pointerEvents="none" />
-      <Animated.View style={[styles.card, linked && styles.linked, (said || hint) && styles.lit, hint && still && styles.hintStill, (linked || pressed) && styles.down, shake > 0 && styles.wrong]}>
-        <PText style={StyleSheet.flatten([styles.text, focus && styles.focus])} color={shake > 0 ? Colors.matchBadInk : Colors.ink}>
+      <Animated.View style={[styles.card, JA.test(word) && styles.cardJa, linked && styles.linked, (said || hint) && styles.lit, hint && still && styles.hintStill, (linked || pressed) && styles.down, shake > 0 && styles.wrong]}>
+        <PText style={StyleSheet.flatten([styles.text, JA.test(word) && styles.ja, focus && styles.focus])} color={shake > 0 ? Colors.matchBadInk : Colors.ink}>
           {word}
         </PText>
         {shake > 0 && <WrongBadge />}
@@ -120,5 +123,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   text: { fontFamily: Font.display, fontSize: 16, lineHeight: 20, letterSpacing: -0.2 },
+  // 일본어 카드는 글자가 촘촘해서 영어보다 크게 (듀오링고처럼 · 사용자 요청 2026-12-03)
+  ja: { fontSize: 21, lineHeight: 27, letterSpacing: 0 },
+  // 일본어 카드: 로마자 · 요미가나가 얹혀서 키를 풀고 위아래 여유 (사용자 요청 2026-12-03)
+  cardJa: { height: undefined, minHeight: 56, paddingTop: 9, paddingBottom: 10 },
   focus: { textDecorationLine: 'underline', textDecorationColor: PURPLE_LINE, textDecorationStyle: 'solid' },
 });

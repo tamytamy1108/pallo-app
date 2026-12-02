@@ -1,14 +1,14 @@
-import { Asset } from 'expo-asset';
-import { Linking, Platform, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { Platform, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { downloadPdf } from '@/components/library/pdf-files';
 import { Pressable } from '@/components/ui/pressable';
 import { Raised } from '@/components/ui/raised';
 import { PText } from '@/components/ui/text';
-import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { coverName, isSessionKind, levelLabel, noLabel, type Lesson, type Pdf, type StudyLevel } from '@/data/library';
+import { coverName, isSessionKind, levelLabel, noLabel, type Lesson, type StudyLevel } from '@/data/library';
 import { sfx } from '@/lib/feedback';
 
 /** 교재 표지 (프로토타입 .mini-cover) — 과 화면은 76×102, 교재 소개는 110 폭 */
@@ -60,26 +60,6 @@ export function UnitHero({ L, ls }: { L: StudyLevel; ls: Lesson }) {
   );
 }
 
-const PDF_FILES: Record<string, number> = {
-  'assets/lv3-101-the-present.pdf': require('@/assets/images/library/lv3-101-the-present.pdf'),
-  'assets/lv4-101-the-present.pdf': require('@/assets/images/library/lv4-101-the-present.pdf'),
-};
-
-/** 회차 자료 PDF 내려받기 (프로토타입 .st-pdf) */
-async function openPdf(pdf: Pdf) {
-  sfx('tap');
-  const mod = PDF_FILES[pdf.path];
-  if (!mod) return;
-  try {
-    const a = Asset.fromModule(mod);
-    await a.downloadAsync();
-    await Linking.openURL(a.localUri ?? a.uri);
-    showToast('자료를 내려받았어요');
-  } catch {
-    showToast('잠시 뒤 다시 눌러 주세요');
-  }
-}
-
 /** 이번 과 핵심 (오늘의 패턴 · 이번 회차) 카드 (프로토타입 .st-sum) */
 export function UnitSummary({ L, ls }: { L: StudyLevel; ls: Lesson }) {
   const d = ls.data;
@@ -100,7 +80,7 @@ export function UnitSummary({ L, ls }: { L: StudyLevel; ls: Lesson }) {
               [`FREE TALK · ${ls.title}`, '질문 5 · SAY IT BETTER 5'],
               [d.q, 'DEBATE · 찬반 토론'],
             ];
-  const pdf = d.kind === 'topic' || d.kind === 'debate' ? d.pdf : undefined;
+  const pdf = d.kind === 'topic' || d.kind === 'debate' || d.kind === 'ja' ? d.pdf : undefined;
   return (
     <Raised radius={22} style={styles.tight}>
       <View style={styles.sum}>
@@ -117,15 +97,30 @@ export function UnitSummary({ L, ls }: { L: StudyLevel; ls: Lesson }) {
           </View>
         ))}
         {pdf && (
-          <Pressable onPress={() => openPdf(pdf)} accessibilityRole="button" accessibilityLabel="자료 다운받기" style={({ pressed }) => [styles.pdf, pressed && styles.pdfPressed]}>
-            <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={Colors.ink} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
-              <Path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
-            </Svg>
-            <View>
-              <PText style={styles.pdfB}>자료 다운받기</PText>
-              <PText style={styles.pdfS}>PDF · {pdf.size}</PText>
-            </View>
-          </Pressable>
+          // 누르면 앱 안에서 바로 자료 보기 · 오른쪽 ↓ 는 내려받기 (영어 · 일본어 Lv.3 · 4 · 사용자 요청 2026-12-03)
+          <View style={styles.pdfRow}>
+            <Pressable
+              onPress={() => {
+                sfx('tap');
+                router.push({ pathname: '/material', params: { path: pdf.path, name: pdf.name, size: pdf.size } });
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="자료 보기"
+              style={({ pressed }) => [styles.pdf, styles.pdfView, pressed && styles.pdfPressed]}>
+              <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={Colors.ink} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+                <Path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" />
+              </Svg>
+              <View style={styles.pdfT}>
+                <PText style={styles.pdfB}>자료 보기</PText>
+                <PText style={styles.pdfS}>PDF · {pdf.size}</PText>
+              </View>
+            </Pressable>
+            <Pressable onPress={() => downloadPdf(pdf)} accessibilityRole="button" accessibilityLabel="자료 다운받기" style={({ pressed }) => [styles.pdf, styles.pdfDl, pressed && styles.pdfPressed]}>
+              <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={Colors.ink} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
+                <Path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+              </Svg>
+            </Pressable>
+          </View>
         )}
       </View>
     </Raised>
@@ -194,7 +189,11 @@ const styles = StyleSheet.create({
   plT: { flex: 1, minWidth: 0 },
   plB: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 19.6 },
   plS: { marginTop: 1, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
-  pdf: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, boxShadow: `0 3px 0 ${Colors.ink}` },
+  pdfRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  pdfView: { flex: 1 },
+  pdfT: { flex: 1, minWidth: 0 },
+  pdfDl: { width: 52, justifyContent: 'center', paddingHorizontal: 0, backgroundColor: Colors.white },
+  pdf: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, boxShadow: `0 3px 0 ${Colors.ink}` },
   pdfPressed: { transform: [{ translateY: 3 }], boxShadow: `0 0 0 ${Colors.ink}` },
   pdfB: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 20 },
   pdfS: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: '#5A4A00' },
