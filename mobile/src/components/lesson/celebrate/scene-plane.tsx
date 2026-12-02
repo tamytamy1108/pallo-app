@@ -57,9 +57,9 @@ export function PlaneScene({ box }: { box: SceneBox }) {
         {/* 풋풋한 연필 꾸밈 (사용자 요청 2026-12-03): 기존 하트와 같은 옅은 보라 연필 — 작은 하트 하나 · 별 둘. 기울이지 않아요 */}
         {(
           [
-            [HEART, 214, 326, 0.6],
-            [STAR5, 120, 322, 0.75],
-            [STAR5, 340, 268, 0.6],
+            [HEART, 318, 52, 0.6],
+            [STAR5, 64, 84, 0.75],
+            [STAR5, 206, 66, 0.6],
           ] as const
         ).map(([d, x, y, k], i) => (
           <G key={i} transform={`translate(${X(x)} ${Y(y)}) scale(${S(k)})`}>
