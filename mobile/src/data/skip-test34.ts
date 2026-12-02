@@ -4,14 +4,15 @@
  * - 구역(예습 · 본학습 · 복습)마다 STEPS34 의 단계를 차례로: 코너가 있는 단계는 코너 문제 중 채점할 수 있는 것만 테스트 문제로 바꿔요
  *   (정답 있는 고르기 · 짝 맞추기 → 짝마다 뜻 고르기 · 일기 빈칸 → 빈칸 고르기 · 단어 카드 문장 · '말하기가 어려워요' 고르기)
  * - 정답 없는 고르기(편 고르기 · 질문 고르기) · 자유 말하기 · 설명 · 점수 화면은 빠져요
- * - 코너가 아닌 단계 화면(지문 읽기 · 스피킹 퀴즈)과 코너에서 문제로 내지 않는 자료(토론 근거 · 상대 질문)는 아래 EXTRA 로 더해요
+ * - 코너가 아닌 단계 화면(지문 읽기 · 스피킹 퀴즈)과 코너에서 문제로 내지 않는 자료(토론 근거 · 반박 줄)는 아래 EXTRA 로 더해요
+ * - 단계마다 내는 방법은 TEST_USE 표: 하나씩 섞어 뽑기 · 통째로만 · 안 내기 (답할 질문만 고르는 단계는 안 내요)
  */
 import { corner34, type CornerEnv } from '@/components/lesson34/corners';
 import type { Task34 } from '@/components/lesson34/types';
 import type { BuildTask, Task } from '@/data/lessons';
 import { STEPS34, type Lv3Unit, type Lv4Unit, type Unit34 } from '@/data/lessons34';
 
-import { assemble, KICK, pick, real, shuffle, type Rng } from './skip-test';
+import { assemble, KICK, pick, real, shuffle, type Group, type Rng } from './skip-test';
 
 const STAGES = ['pre', 'main', 'post'] as const;
 
@@ -114,21 +115,46 @@ const EXTRA4: Record<string, Extra<Lv4Unit>> = {
       ...sentences(R.B).map((s) => pick(rnd, B.B.t, sides, { label: '어느 편의 반박일까요?', q: { en: s } })),
     ]);
   },
-  // FOLLOW-UP: 상대 질문이 어느 편에게 하는 질문인지
-  fq: (D, rnd) => {
-    const B = D.debate;
-    const sides = [B.A.t, B.B.t];
-    return real([
-      ...B.askA.map((q) => pick(rnd, B.A.t, sides, { label: '이 질문은 어느 편에게 하는 질문일까요?', q: { en: q } })),
-      ...B.askB.map((q) => pick(rnd, B.B.t, sides, { label: '이 질문은 어느 편에게 하는 질문일까요?', q: { en: q } })),
-    ]);
-  },
 };
 
 /** 스피킹 퀴즈 (Lv.3 단계 화면): 한국어 보고 영어로 말하기 */
 const speak3 = (u: Unit34): Task[] => (u.lv === 3 ? u.sq.map(({ en, ko }) => ({ type: 'shadow', en, ko, kick: `${KICK} · 영어로 말하기` })) : []);
 
-/** 단계 하나 → 테스트 문제 묶음 (코너 문제 + 코너 밖 자료) */
+/**
+ * 단계마다 테스트에 내는 방법 (사용자 결정 2026-12-02 · 아무거나 섞어 뽑으면 안 되는 단계가 있어요)
+ * - each : 문제를 하나씩 섞어 뽑아도 돼요 (뜻 고르기 · 빈칸 · 독해 질문처럼 한 문제로 끝나는 것)
+ * - whole: 통째로만 — 순서 그대로 다 내거나, 자리가 모자라면 아예 빼요 (한 편의 글 · 이어지는 흐름)
+ * - none : 내지 않아요 (답할 질문 · 편만 고르는 단계 · AI 대화 · 자유 말하기)
+ * 표에 없는 단계는 none — 새 단계가 생기면 여기에 정해 주세요 (테스트가 빠진 단계를 알려 줘요).
+ */
+export type TestUse = 'each' | 'whole' | 'none';
+export const TEST_USE: Record<3 | 4, Record<string, TestUse>> = {
+  3: {
+    kwl: 'each',
+    tread: 'each',
+    match: 'each',
+    pick6: 'none', // 오늘의 질문 미리 보기: 답할 질문만 골라요
+    warm: 'each',
+    dtalk: 'none',
+    ttalk: 'each', // 독해 질문만 (꼬리 질문 · 예문 만들기는 말하기)
+    quiz: 'each',
+    journal: 'whole', // 일기 한 편: 줄을 떼어 내면 글이 끊겨요
+    ba: 'none',
+  },
+  4: {
+    free: 'none', // FREE TALK 준비: 답할 질문 3개만 골라요
+    key: 'each',
+    side: 'each', // 편 고르기는 빠지고 양쪽 근거 문제만
+    free2: 'none',
+    deb: 'each', // 반박은 말하기라 빠지고 Logan 반박 줄 문제만
+    fq: 'none', // FOLLOW-UP: 질문할 말 고르기 · Logan 질문에 답하기
+    better: 'each',
+    krecall: 'each',
+    final: 'none',
+  },
+};
+
+/** 단계 하나 → 테스트 문제 (코너 문제 + 코너 밖 자료) */
 function stepTasks(u: Unit34, id: string, rnd: Rng): Task[] {
   const corner = corner34(u, id, envOf(u));
   const fromCorner = corner ? corner.build().flatMap((t) => toTest(t, rnd)) : [];
@@ -136,9 +162,17 @@ function stepTasks(u: Unit34, id: string, rnd: Rng): Task[] {
   return [...fromCorner, ...extra];
 }
 
-/** 구역마다 단계 묶음 (단계 하나 = 묶음 하나 · 문제가 없는 단계는 빠져요) */
-export function pools34(u: Unit34, rnd: Rng): Task[][][] {
-  return STAGES.map((st) => STEPS34[u.lv][st].map((s) => stepTasks(u, s.id, rnd)).filter((g) => g.length));
+/** 구역마다 단계 묶음 (단계 하나 = 묶음 하나 · 문제가 없거나 none 인 단계는 빠져요) */
+export function pools34(u: Unit34, rnd: Rng): Group[][] {
+  return STAGES.map((st) =>
+    STEPS34[u.lv][st].flatMap((s): Group[] => {
+      const use = TEST_USE[u.lv][s.id] ?? 'none';
+      if (use === 'none') return [];
+      const ts = stepTasks(u, s.id, rnd);
+      if (!ts.length) return [];
+      return [use === 'whole' ? { tasks: ts, whole: true } : ts];
+    }),
+  );
 }
 
 /** Lv.3 · 4 한 회차: 구역 stage(0 ~ 2)까지 건너뛰는 테스트 10문제 */
