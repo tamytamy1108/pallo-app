@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 
+import { userEvent, within } from 'storybook/test';
+
 import UnitScreenGate from '@/app/(app)/unit/[id]';
 import { markDone, savePos, stepKey } from '@/state/progress';
 
@@ -36,7 +38,8 @@ export const AllDone: Story = { beforeEach: freshLesson({ seed: done('pat', 'dlg
 /** 복습 탭 눌러 보기 */
 export const PostTab: Story = { play: async () => tap(/^복습/) };
 /** 단계 카드 누름 — 시작 창 */
-export const StepPopup: Story = { play: async () => tap(/^오늘의 패턴/) };
+/** 단계 누르면 뜨는 창 — 화면이 늦게 그려지면 기본 1초 안에 버튼을 못 찾아서 5초까지 기다려요 */
+export const StepPopup: Story = { play: async () => userEvent.click(await within(document.body).findByRole('button', { name: /^오늘의 패턴/ }, { timeout: 5000 })) };
 /** 과 목록 시트 */
 export const LessonSheet: Story = { play: async () => tap('과 목록 열기') };
 /** Lv.2 1과 */

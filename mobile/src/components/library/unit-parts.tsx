@@ -8,7 +8,7 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { coverName, levelLabel, type Lesson, type Pdf, type StudyLevel } from '@/data/library';
+import { coverName, isSessionKind, levelLabel, noLabel, type Lesson, type Pdf, type StudyLevel } from '@/data/library';
 import { sfx } from '@/lib/feedback';
 
 /** 교재 표지 (프로토타입 .mini-cover) — 과 화면은 76×102, 교재 소개는 110 폭 */
@@ -36,7 +36,8 @@ export function MiniCover({ color, n, l, s, width = 76, jp = false }: { color: s
 
 /** 위 머리: 표지 + LESSON 01 · 제목 · 한 줄 이야기 (프로토타입 .st-hero) */
 export function UnitHero({ L, ls }: { L: StudyLevel; ls: Lesson }) {
-  const kick = L.kind === 'topic' || ls.no >= 100 ? `SESSION #${ls.no}` : L.kind === 'jaFree' || L.kind === 'jaDebate' ? `UNIT ${ls.no}` : `LESSON ${String(ls.no).padStart(2, '0')}`;
+  // 회차 번호는 스터디 맵 '1회' 와 같은 순서 번호 (예전엔 SESSION #101 · 2026-12-02)
+  const kick = L.kind === 'jaFree' || L.kind === 'jaDebate' ? `UNIT ${ls.no}` : isSessionKind(L.kind) ? `SESSION ${noLabel(L, ls.no)}` : `LESSON ${String(ls.no).padStart(2, '0')}`;
   return (
     <View style={styles.hero}>
       <Raised radius={8} style={styles.coverShadow}>

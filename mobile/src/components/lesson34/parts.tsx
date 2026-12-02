@@ -233,11 +233,8 @@ export function ModelCard({ label, en, ko, soundOff, source }: { label: string; 
       </View>
       <View style={styles.modelB}>
         <PText style={styles.modelT}>{en}</PText>
-        {ko ? (
-          <PText style={styles.ko} color={SUB}>
-            {ko}
-          </PText>
-        ) : null}
+        {/* 모범 답 번역도 눌러야 보여요 (Lv.3 · 4 같은 규칙 · 2026-12-02) */}
+        <KoReveal key={en} text={ko} style={styles.ko} color={SUB} />
       </View>
     </View>
   );

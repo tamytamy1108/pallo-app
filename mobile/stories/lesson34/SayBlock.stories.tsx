@@ -152,6 +152,12 @@ export const ResultSplitFull: Story = {
   parameters: { runner: { noSpeak: true } },
   play: writeAnswer('I prefer staying home on weekends. I like it because it helps me recharge. For example, last weekend I read a book all day. These days many people feel the same way.'),
 };
+/** 모범 답에 한국어 번역이 있을 때 — 번역은 '뜻 보기'를 눌러야 보여요 */
+export const ResultModelKo: Story = {
+  args: { task: { ...free1, modelKo: free1.modelKo || '샤워할 때는 8점쯤, 버스에서는 아마 10점이에요.' } },
+  parameters: { runner: { noSpeak: true } },
+  play: writeAnswer('I prefer staying home on weekends. I like it because it helps me recharge. For example, last weekend I read a book all day. These days many people feel the same way.'),
+};
 /** 꼬리 질문이 붙음 — 통과하면 팔로의 꼬리 질문 + [꼬리 질문 답하기] · 문장 업그레이드 카드 */
 export const ResultWithFollow: Story = { args: { task: withFollow }, parameters: { runner: { noSpeak: true } }, play: writeAnswer(GOOD) };
 /** 질문 날카로움(1~5) + 상대의 답 말풍선 */
