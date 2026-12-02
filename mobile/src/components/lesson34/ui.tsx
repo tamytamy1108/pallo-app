@@ -481,10 +481,11 @@ export function GoBtn({ label, onPress, disabled, color = Colors.yellow, compact
 
 /** 라운드 길 (DEBATE): 주장 → 반박 1 · 2 · 3 → 정리. 지난 칸은 검정 ✓ · 지금 칸은 노랑 · 남은 칸은 흰 바탕 */
 export const ROAD = ['주장', '반박 1', '반박 2', '반박 3', '정리'];
-export function RoadBar({ cur }: { cur: number }) {
+/** names: 칸 이름 (없으면 DEBATE 길) — Lv.3 TOPIC 이야기하기는 '꼬리 질문 · 독해 1 · 독해 2 · 예문' */
+export function RoadBar({ cur, names = ROAD }: { cur: number; names?: string[] }) {
   return (
-    <View style={s.road} accessibilityLabel={`${ROAD[cur] ?? ''} · ${cur + 1}/${ROAD.length}`}>
-      {ROAD.map((n, i) => {
+    <View style={s.road} accessibilityLabel={`${names[cur] ?? ''} · ${cur + 1}/${names.length}`}>
+      {names.map((n, i) => {
         const done = i < cur;
         const now = i === cur;
         return (

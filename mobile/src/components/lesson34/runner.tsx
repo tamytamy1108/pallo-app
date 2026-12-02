@@ -181,7 +181,7 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
       <RunnerCtx.Provider value={rt}>
         <View style={styles.flex}>
           {/* 라운드 길 (DEBATE): 문제마다 머리말이 바뀌는 대신 지금 어디인지 늘 같은 자리에 */}
-          {'road' in t && t.road != null ? <RoadBar cur={t.road} /> : null}
+          {'road' in t && t.road != null ? <RoadBar cur={t.road} names={'roadNames' in t ? t.roadNames : undefined} /> : null}
           {/* 소리 켜고 끄기로는 다시 그리지 않아요 (쓰던 예문 · 빈칸 칩 · 타이머가 처음으로 돌아가던 문제 · 2026-12-02) — 말하기가 어려워요는 문제 모양이 바뀌어서 다시 그려요 */}
           <Block key={`${i}:${nonce}:${noSpeak ? 1 : 0}`} task={t} />
         </View>

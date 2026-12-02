@@ -131,12 +131,16 @@ const ttalk = (D: Lv3Unit): Corner => {
   const T = D.topic;
   const lineOf = (x: string) => T.lines.find(([e]) => phraseRe(x).test(e))?.[0] ?? '';
   const followModel = T.followModel;
+  // 위 라운드 길: 꼬리 질문 → 독해 1 · 2 → 예문 (화면마다 머리말이 달라 지금 어디인지 알기 어려웠어요 · 2026-12-02)
+  const roadNames = ['꼬리 질문', ...T.check.map((_, i) => `독해 ${i + 1}`), '예문'];
   return {
     kick: `TOPIC · ${T.title}`,
     build: () => [
       {
         type: 'say',
         kick: 'TOPIC · 꼬리 질문',
+        road: 0,
+        roadNames,
         ask: { en: T.follow[0], ko: T.follow[1] },
         minWords: 15,
         need: 0,
@@ -147,6 +151,8 @@ const ttalk = (D: Lv3Unit): Corner => {
       ...T.check.map(([en, ko, model, wrong = []], i): Task34 => ({
         type: 'pick',
         kick: `TOPIC · 독해 질문 ${i + 1}/${T.check.length}`,
+        road: i + 1,
+        roadNames,
         q: { en, ko },
         opts: [model, ...wrong],
         ans: 0,
@@ -154,7 +160,7 @@ const ttalk = (D: Lv3Unit): Corner => {
         noCards: true,
         hint: passageHint(T.lines, model),
       })),
-      { type: 'exprs', kick: 'TOPIC · 표현으로 예문 만들기', items: T.expr.map(([w, m]) => [w, m, lineOf(w)]), need: 3 },
+      { type: 'exprs', kick: 'TOPIC · 표현으로 예문 만들기', road: T.check.length + 1, roadNames, items: T.expr.map(([w, m]) => [w, m, lineOf(w)]), need: 3 },
     ],
   };
 };
