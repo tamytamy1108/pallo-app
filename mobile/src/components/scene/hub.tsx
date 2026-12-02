@@ -103,7 +103,8 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
               </View>
               <View style={styles.flex}>
                 <PText style={styles.plB}>{m.t}</PText>
-                <PText style={styles.plS} color={SUB}>
+                {/* 긴 문장(고급)은 한 줄에서 … 로 줄여요 — 단계 목록이 화면 아래로 밀리지 않게. 전체 문장은 미션 익히기 · 리스닝 룸에서 */}
+                <PText style={styles.plS} color={SUB} numberOfLines={1} accessibilityLabel={m.lv[lv]}>
                   {m.lv[lv]}
                 </PText>
               </View>
