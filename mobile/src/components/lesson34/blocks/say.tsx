@@ -18,9 +18,10 @@ import { SPEECH_PROBLEM_TEXT, useSpeech } from '@/lib/speech';
 import { stopSpeaking } from '@/lib/tts';
 
 import { Body, Foot, useRunner } from '../frame';
+import { KwPills } from '../kw-pills';
 import { AnsCards, ExtraView, FollowBubble, Marked, ModelCard, TopPart, UpgradeCard } from '../parts';
 import { Ring, RING_PURPLE, useCountdown } from '../ring';
-import { minSentOf, naturalOf, notEnglish, nrm, pickOne, sentN, splitAnswer, upgradeOf, words, type Split } from '../text';
+import { minSentOf, naturalOf, notEnglish, nrm, phraseRe, pickOne, sentN, splitAnswer, upgradeOf, words, type Split } from '../text';
 import type { SayExtra, SayTask } from '../types';
 import { CardHead, CmpBox, EndMsg, EndNote, FootRow, GoBtn, MicKey, ModeTabs, Msg, SkipBtn, Spk, SplitGuide, SUB, sayEn } from '../ui';
 import { PickBlock } from './pick';
@@ -65,30 +66,6 @@ const asFollow = (t: SayTask): SayTask =>
         roulette: undefined,
       }
     : t;
-
-/** 답하기 전에 넣어 볼 표현 (표현 · 뜻 한 줄씩) — 쓰기 탭: 누르면 입력 · 말하기 탭: 누르면 표현을 읽어 줘요. 안내 문구는 없어요 (2026-12-01) */
-function UseExprs({ items, onPick, soundOff }: { items: [string, string][]; onPick?: (w: string) => void; soundOff: boolean }) {
-  return (
-    <View style={styles.use}>
-      {items.map(([w, m]) => (
-        <Pressable
-          key={w}
-          sound={onPick ? 'pick' : undefined}
-          onPress={() => (onPick ? onPick(w) : sayEn(w, soundOff))}
-          accessibilityRole="button"
-          accessibilityLabel={onPick ? `${w} 넣기` : `${w} 듣기, ${m}`}
-          style={({ pressed }) => StyleSheet.flatten([styles.useRow, pressed && styles.useRowOn])}>
-          <PText style={styles.useW} color={Colors.purple}>
-            {w}
-          </PText>
-          <PText style={styles.useM} color="#8478B5">
-            {m}
-          </PText>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
 
 /**
  * 시간 제한 말하기 (프로토타입 TKV.say).
@@ -328,9 +305,10 @@ function SayInner({ task }: { task: SayTask }) {
   };
 
   const top = <TopPart head={t.head} ask={t.roulette && st.topic ? { en: st.topic.en, ko: st.topic.ko } : t.ask} card={t.card} soundOff={soundOff} />;
-  // 쓰기일 땐 표현을 누르면 쓰기 칸 끝에 넣어 줘요
-  const addExpr = (w: string) => setSt((s) => ({ ...s, draft: s.draft.trim() ? `${s.draft.replace(/\s+$/, '')} ${w}` : w }));
-  const use = t.use?.length ? <UseExprs items={t.use} onPick={!voice ? addExpr : undefined} soundOff={soundOff} /> : null;
+  // 넣어 볼 표현: 팔로로 대화처럼 묻는 말풍선 안 알약 — 누르면 뜻 · 예문이 펼쳐지고, 답에 쓰면 초록 체크 (2026-12-02)
+  const saidNow = `${st.append?.base ?? ''} ${st.draft}`;
+  const kws = t.use?.length ? <KwPills items={t.use} isUsed={(w) => phraseRe(w).test(saidNow)} /> : undefined;
+  const topAsk = kws ? <TopPart head={t.head} ask={t.ask} card={t.card} soundOff={soundOff} kws={kws} /> : top;
   const modes = t.noWrite ? null : (
     <ModeTabs<Mode>
       list={[
@@ -386,8 +364,7 @@ function SayInner({ task }: { task: SayTask }) {
         <Body>
           {/* 시계는 맨 위 (모든 시간 제한 화면 같은 자리) */}
           {writeLimit ? <Ring left={cd.left ?? writeLimit} total={writeLimit} label={writeOver ? '시간 끝 · 그래도 써 봐요' : '쓰는 시간'} /> : null}
-          {top}
-          {use}
+          {topAsk}
           {st.append ? <CmpBox label="먼저 말한 내용" text={st.append.base} /> : null}
           {!st.append && t.split ? (
             <SplitGuide keys={t.split.keys} notes={[needSent(t, rt.lv) > 1 ? `${needSent(t, rt.lv)}문장 이상 써야 넘어가요` : '', rt.noSpeak ? '시간 제한 없이' : ''].filter(Boolean)} />
@@ -445,8 +422,7 @@ function SayInner({ task }: { task: SayTask }) {
       <Body>
         {/* 시계는 맨 위 (모든 시간 제한 화면 같은 자리) */}
         {ring ? <Ring left={cd.left ?? ring.total} total={ring.total} label={ring.label} color={ring.color} /> : null}
-        {top}
-        {use}
+        {topAsk}
         {st.append ? <CmpBox label="먼저 말한 내용" text={st.append.base} /> : null}
         {!prepping && !st.append && t.split ? <SplitGuide keys={t.split.keys} notes={needSent(t, rt.lv) > 1 ? [`${needSent(t, rt.lv)}문장 이상 말해야 넘어가요`] : []} /> : st.append ? <Msg text={`**${st.append.missing.join(' · ')}**만 이어서 말해요`} /> : null}
         {speech.problem && speech.problem !== 'unavailable' ? <Msg text={SPEECH_PROBLEM_TEXT[speech.problem]} /> : null}
@@ -493,7 +469,7 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
   useEffect(() => {
     if (t.exact) return;
     let alive = true;
-    const kws: [string, string][] = t.use ?? [];
+    const kws: [string, string][] = (t.use ?? []).map(([w, m]) => [w, m]);
     void aiBetter({ kind: 'better', text: res.v, question: st.topic?.en ?? t.ask?.en ?? t.head?.p ?? '', keywords: kws, model, stepId: 'say' }).then((r) => {
       if (alive) setBetter(r);
     });
@@ -694,13 +670,6 @@ const styles = StyleSheet.create({
   spinKo: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
   otherTopic: { alignSelf: 'center', paddingVertical: 4 },
   otherTopicT: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19, textDecorationLine: 'underline' },
-  // 넣어 볼 표현: 팔로로 대화의 키워드 알약과 같은 둥근 알약 · 글 길이만큼 (화면 폭 꽉 찬 줄이면 고르기 보기처럼 보여서 · 2026-12-02)
-  use: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  // 넣어 볼 표현: 모든 레벨 표현 칩과 같은 연보라 (AI 대화 키워드 칩 · 오늘의 패턴)
-  useRow: { flexDirection: 'row', alignItems: 'baseline', columnGap: 6, paddingVertical: 5, paddingHorizontal: 12, borderWidth: 1.5, borderColor: Colors.purple, borderRadius: 999, backgroundColor: '#F1ECFB' },
-  useRowOn: { backgroundColor: '#E5DDF6' },
-  useW: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19 },
-  useM: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
   spinT: { fontFamily: Font.body900, fontSize: 19, lineHeight: 26.6 },
 });
 

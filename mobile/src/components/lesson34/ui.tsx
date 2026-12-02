@@ -99,7 +99,7 @@ export function TkHead({ head }: { head: Head }) {
 }
 
 /** 캐릭터 · 인물이 묻는 말풍선 .ls-ask */
-export function AskBubble({ ask, soundOff }: { ask: Ask; soundOff: boolean }) {
+export function AskBubble({ ask, soundOff, kws }: { ask: Ask; soundOff: boolean; /** 말풍선 안 키워드 알약 (팔로로 대화와 같은 모양) */ kws?: ReactNode }) {
   // AI 대화와 같은 모양: 동그란 프사(40) + 위에 이름 + 말풍선 (사용자 결정 2026-11-29 · 모든 레벨 같아요)
   return (
     <View style={s.ask}>
@@ -113,6 +113,7 @@ export function AskBubble({ ask, soundOff }: { ask: Ask; soundOff: boolean }) {
           <PText style={ask.hl ? s.bubEnHl : s.bubEn}>{ask.en}</PText>
           {/* 한국어 뜻은 눌러야 보여요 (Lv.3 · 4 모든 화면 같은 규칙 · 2026-12-02) */}
           {ask.ko ? <KoReveal text={ask.ko} style={s.bubKo} color={SUB} /> : null}
+          {kws}
           {!soundOff ? <BubbleSpeaker onPress={() => sayEn(ask.en, false, 0.92, undefined, ask.who)} /> : null}
         </View>
       </View>

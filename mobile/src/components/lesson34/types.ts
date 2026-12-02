@@ -2,6 +2,7 @@
  * Lv.3 · 4 레슨 문제(블록) 모양 — 프로토타입 TKV.* 에 넘기던 객체를 그대로 데이터로.
  * 블록: say · pick · match · explain · choose · blind · duo · score · read(다듬은 글 다시 읽기) · exprs(표현 칸 예문) · fill(일기 빈칸)
  */
+import type { Kw } from './kw-pills';
 import type { SlotKey } from './text';
 
 /** 문제 머리: k 작은 안내(안 보여요) · p 큰 글씨 · m 뜻 · hl 이면 p 전체에 형광펜 (단어 · 표현) */
@@ -61,8 +62,8 @@ export type SayTask = {
   modelLabel?: string;
   modelKo?: string;
   prompt?: string;
-  /** 답하기 전에 보여 주는 넣어 볼 표현 [표현, 뜻] (2~4개) */
-  use?: [string, string][];
+  /** 답하기 전에 묻는 말풍선 안에 보여 주는 넣어 볼 표현 [표현, 뜻, 예문] (2~4개 · 누르면 뜻 · 예문이 펼쳐져요) */
+  use?: Kw[];
   prepTip?: string;
   ph?: string;
   okMsg?: string;
