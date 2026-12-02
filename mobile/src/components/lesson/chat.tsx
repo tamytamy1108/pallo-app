@@ -53,7 +53,7 @@ export function BubbleSpeaker({ onPress }: { onPress: () => void }) {
 /**
  * 내 말 아래 피드백 이름 (2026-12-02 정리): 틀린 곳 고침 = '바른 문장' · 더 자연스러운 말 = '자연스럽게 말하기' · tip = 코칭 한 줄(앞 이름 없이)
  */
-export function TalkFeedback({ said, praise, fixed, why, better, tip, example }: { said?: string; praise?: [string, string?]; fixed?: string; why?: string; better?: string; tip?: string; example?: { label: string; en: string } }) {
+export function TalkFeedback({ said, praise, fixed, why, better, tip, example }: { said?: string; praise?: [string, string?]; fixed?: string; why?: string; better?: string; tip?: string; /** marks: 특히 좋은 표현 자리 — 노랑 형광펜 (2026-12-02) */ example?: { label: string; en: string; marks?: RegExp[] } }) {
   // 줄여 말하기만 다르면 자연스럽게 말하기는 빼요
   const showBetter = !!better && !onlyContractions(fixed ?? said ?? '', better);
   if (!praise && !fixed && !showBetter && !tip && !example) return null;
@@ -102,11 +102,45 @@ export function TalkFeedback({ said, praise, fixed, why, better, tip, example }:
           <PText style={styles.fbK} color="#8478B5">
             {example.label}
           </PText>
-          <PText style={styles.fbB}>{example.en}</PText>
+          <PText style={styles.fbB}>
+            {hlParts(example.en, example.marks).map((p, i) =>
+              p.on ? (
+                <PText key={i} style={[styles.fbB, styles.fbHl]}>
+                  {p.t}
+                </PText>
+              ) : (
+                p.t
+              ),
+            )}
+          </PText>
         </View>
       ) : null}
     </In>
   );
+}
+
+/** 문장을 형광펜 조각으로 나눠요 (정규식에 걸린 곳만 on · 겹치면 앞 것) */
+function hlParts(text: string, marks: RegExp[] = []): { t: string; on: boolean }[] {
+  const hits: [number, number][] = [];
+  marks.forEach((re) => {
+    const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`);
+    let m: RegExpExecArray | null;
+    while ((m = g.exec(text))) {
+      if (!m[0].length) break;
+      hits.push([m.index, m.index + m[0].length]);
+    }
+  });
+  hits.sort((a, b) => a[0] - b[0]);
+  const out: { t: string; on: boolean }[] = [];
+  let pos = 0;
+  hits.forEach(([a, b]) => {
+    if (a < pos) return;
+    if (a > pos) out.push({ t: text.slice(pos, a), on: false });
+    out.push({ t: text.slice(a, b), on: true });
+    pos = b;
+  });
+  if (pos < text.length) out.push({ t: text.slice(pos), on: false });
+  return out;
 }
 
 export function MyMsg({ children, saved, onSave, fresh = false }: { children: ReactNode; saved?: boolean; onSave?: () => void; fresh?: boolean }) {
@@ -143,6 +177,7 @@ const styles = StyleSheet.create({
   fbGood: { flexShrink: 1, fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
   fbFix: { gap: 1 },
   fbEx: { gap: 1 },
+  fbHl: { backgroundColor: '#FFF1A8' },
   fbK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   fbB: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20, color: Colors.ink },
   fbSub: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },

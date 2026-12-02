@@ -4,11 +4,11 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSeque
 
 import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
-import { ASK_EXTRA, GhostButton, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
+import { GhostButton, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { showToast } from '@/components/ui/toast';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
-import { TimeBar } from '@/components/lesson/time-bar';
+import { capSec, TimeBar } from '@/components/lesson/time-bar';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -20,7 +20,6 @@ import { MarkStats } from '@/components/lesson/mark-stats';
 import { RaceCard } from '@/components/lesson/race-result';
 import { sayTapped } from '@/components/lesson/voice';
 import { studyLangKo } from '@/lib/study-lang';
-import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 
 /**
  * 짝 맞추기 타임어택 (프로토타입 TKV.match): 표현 ↔ 뜻, 30초 · 연속으로 맞히면 콤보 · 최고 기록.
@@ -43,7 +42,8 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
   const { mark, next, again, goLabel } = useTask();
   const P = task.pairs;
   const N = P.length;
-  const time = task.time || 30;
+  // 최대 30초 (lesson/time-bar MAX_SEC)
+  const time = capSec(task.time || 30);
   const [Lo] = useState(() => shuffled(N));
   // 오른쪽 뜻은 같은 줄에 짝이 오지 않게 섞어요 (몇 쌍이 그냥 옆에 놓여 있으면 맞추는 재미가 없어요)
   const [Ro] = useState(() => {
@@ -66,7 +66,6 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
   }, []);
   const nDone = Object.keys(done).length;
   // 카드 자리는 고르기 답 버튼과 같은 규칙으로 엄지 가까이 (큰 폰만 · use-thumb-gap)
-  const { ref: gridRef, onLayout: gridLayout, gap: thumbGap, measuring } = useThumbGap();
 
   // 1초마다 시계 · 0이 되면 끝
   useEffect(() => {
@@ -146,7 +145,8 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
           <TaskMsg>{`${task.hint} ${task.pairs.length}개 · 영어와 뜻을 짝지어요`}</TaskMsg>
         </View>
       ) : null}
-      <View ref={gridRef} onLayout={gridLayout} style={StyleSheet.flatten([styles.grid, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
+      {/* 짝 카드는 늘 시계 바로 아래 — 판마다 같은 자리 (Lv.3 · 4 짝 맞추기 · 상황 맵 Word Bank 와 같게 · 2026-12-02) */}
+      <View style={styles.grid}>
         <View style={styles.col}>
           {Lo.map((i) => (
             <Card key={i} text={P[i][0]} en state={done[i] ? 'ok' : bad?.l === i ? 'bad' : sel === i ? 'sel' : 'idle'} onPress={() => pickL(i)} />
@@ -287,7 +287,6 @@ const styles = StyleSheet.create({
   combo: { height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
   comboText: { fontFamily: Font.display, fontSize: 12, lineHeight: 16 },
   grid: { flexDirection: 'row', gap: 10 },
-  measuring: { opacity: 0 },
   col: { flex: 1, gap: 7 },
   mc: { minHeight: 56, paddingVertical: 5, paddingHorizontal: 8, borderRadius: 18, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 6.5, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   mcDown: { borderBottomWidth: 2.5, marginTop: 4 },

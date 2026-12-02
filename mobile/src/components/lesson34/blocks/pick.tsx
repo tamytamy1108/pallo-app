@@ -142,6 +142,8 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
   };
 
   const head = from ?? t;
+  // 앞에서 이미 고른 보기 (같은 기록 이름 · 이 문제는 빼고)
+  const usedOpts = new Set(t.usedFrom ? rt.logs().filter((x) => x.k.startsWith(t.usedFrom ?? '') && x.k !== t.kick).map((x) => x.v) : []);
   const showLabel = !t.btns && !!t.label && !(t.play && !soundOff);
   return (
     <>
@@ -294,6 +296,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
             ])}
           >
             {order.map((i) => {
+              const used = usedOpts.has(t.opts[i]);
               const isRight = done && (i === t.ans || (t.ans < 0 && i === sel));
               const isWrong = (done && i === sel && !right) || miss.includes(i);
               return (
@@ -315,14 +318,21 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
                         style={StyleSheet.flatten([
                           styles.opt,
                           t.ox && styles.oxOpt,
+                          used && !isRight && styles.used,
                           isRight && styles.right,
                           isWrong && styles.wrong,
                           pressed && !done && styles.optOn,
                         ])}
                       >
+                        {/* 앞 라운드에서 이미 받아친 말: 연보라 바탕 + 작은 '이미 받아쳤어요' */}
+                        {used ? (
+                          <PText style={styles.usedTag} color={Colors.purple}>
+                            이미 받아쳤어요
+                          </PText>
+                        ) : null}
                         <PText
                           style={t.ox ? styles.oxT : styles.optT}
-                          color={isWrong ? L.noInk : Colors.ink}
+                          color={isWrong ? L.noInk : used && !isRight ? SUB : Colors.ink}
                         >
                           {t.opts[i]}
                         </PText>
@@ -424,6 +434,8 @@ function exParts([en, ko]: [string, string], word?: string) {
 }
 
 const styles = StyleSheet.create({
+  used: { backgroundColor: Colors.lavender, borderColor: '#B9ABE0' },
+  usedTag: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, marginBottom: 2 },
   wait: { height: 46, borderRadius: 23, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: '#F0E9DA', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, marginBottom: 12 },
   waitT: { fontFamily: Font.display, fontSize: 20, lineHeight: 26, fontVariant: ['tabular-nums'] },
   waitL: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17 },

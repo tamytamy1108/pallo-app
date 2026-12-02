@@ -20,7 +20,8 @@ import { stopSpeaking } from '@/lib/tts';
 import { Body, Foot, useRunner } from '../frame';
 import { KoReveal } from '../ko-reveal';
 import { KwPills } from '../kw-pills';
-import { AnsCards, ExtraView, FollowBubble, Marked, ModelCard, TopPart, UpgradeCard } from '../parts';
+import { AnsCards, ExtraView, FollowBubble, Marked, ModelCard, phraseMarks, TopPart, UpgradeCard } from '../parts';
+import { capSec } from '@/components/lesson/time-bar';
 import { Ring, RING_PURPLE, useCountdown } from '../ring';
 import { minSentOf, naturalOf, notEnglish, nrm, phraseRe, pickOne, sentN, splitAnswer, upgradeOf, words, type Split } from '../text';
 import type { SayExtra, SayTask } from '../types';
@@ -194,7 +195,8 @@ function SayInner({ task }: { task: SayTask }) {
   }, [st.ph, st.mode, st.follow]);
 
   // 쓰기에도 시간 제한 (Lv.1·2 30초 챌린지처럼): 말하기 시간의 3배 · 적어도 30초. 끝나면 쓴 데까지 채점 (안 썼으면 계속 써도 돼요)
-  const writeLimit = !voice && t.limit && !rt.noSpeak && !st.append && st.ph === 'go' ? Math.max(30, t.limit * 3) : 0;
+  // 모든 시계는 최대 30초 (사용자 결정 2026-12-02 · 예전엔 말하기 시간의 3배)
+  const writeLimit = !voice && t.limit && !rt.noSpeak && !st.append && st.ph === 'go' ? capSec(Math.max(30, t.limit * 3)) : 0;
   const wKey = `${writeLimit}:${st.follow}`;
   const [overKey, setOverKey] = useState('');
   const writeOver = overKey === wKey;
@@ -351,7 +353,7 @@ function SayInner({ task }: { task: SayTask }) {
           ) : null}
         </Body>
         <Foot>
-          <GoBtn label={`${task.prep ?? 15}초 생각하고 1분 말하기`} onPress={startTopic} />
+          <GoBtn label={`${task.prep ?? 15}초 생각하고 30초 말하기`} onPress={startTopic} />
         </Foot>
       </>
     );
@@ -523,12 +525,13 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
         <Foot>
           {again ? (
             <>
-              {/* 다시 해 보기: 모든 레벨 같은 'Not quite!' 띠 + [답변하기] 하나 */}
+              {/* 다시 해 보기는 고를 수 있어요: [한 번 더] 또는 [다음] (필수 재도전 없앰 · 사용자 결정 2026-12-02) */}
               <EndNote good={false}>
-                <EndMsg title="Not quite!" rest="한 번 더 답해 봐요" />
+                <EndMsg title="Not quite!" rest="한 번 더 해 보거나 넘어가요" />
               </EndNote>
               <FootRow>
-                <GoBtn label="답변하기" onPress={() => onAgain({ mode: st.mode, tries: st.tries, goT: true, late: false, ph: 'go' })} />
+                <SkipBtn label="한 번 더" onPress={() => onAgain({ mode: st.mode, tries: st.tries, goT: true, late: false, ph: 'go' })} />
+                <GoBtn label={rt.goLabel} onPress={rt.next} />
               </FootRow>
             </>
           ) : (
@@ -597,7 +600,8 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
         {/* 채점 기준 체크 목록은 뺐어요 (사용자 결정 2026-12-01 · 결과 띠 한 줄로 알려 줘요) */}
         {upg && !(miss.length && st.tries < 3) ? <UpgradeCard from={upg.from} to={upg.to} ko={upg.ko} soundOff={soundOff} source={source} /> : null}
         {t.follow && res.ok ? <FollowBubble en={t.follow[0]} ko={t.follow[1]} /> : null}
-        {model ? <ModelCard label={t.modelLabel || '이렇게 말할 수도 있어요'} en={model} ko={st.topic?.model ? undefined : t.modelKo} soundOff={soundOff} source={source} /> : null}
+        {/* 모범 답: 이 회차 좋은 표현 · 이 문제에 넣어 볼 표현을 노랑 형광펜으로 */}
+        {model ? <ModelCard label={t.modelLabel || '이렇게 말할 수도 있어요'} en={model} ko={st.topic?.model ? undefined : t.modelKo} soundOff={soundOff} source={source} marks={[...(t.marks ?? []), ...phraseMarks([...(rt.phrases ?? []), ...(t.use ?? []).map((k) => k[0])])]} /> : null}
         {res.extra ? <ExtraView extra={res.extra} soundOff={soundOff} /> : null}
       </Body>
       <Foot>
@@ -608,7 +612,7 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
           ) : (
             <EndMsg
               title={res.ok && !res.late ? GOOD_REACTIONS[words(res.v) % GOOD_REACTIONS.length][0] : res.late ? 'So close!' : 'Not quite!'}
-              rest={[bold, rest.replace(/^ · /, ''), !res.ok ? `기회 ${left}번` : ''].filter(Boolean).join(' · ')}
+              rest={[bold, rest.replace(/^ · /, '')].filter(Boolean).join(' · ')}
               good={res.ok && !res.late}
             />
           )}
@@ -626,8 +630,10 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
               <GoBtn label={rt.goLabel} onPress={rt.next} />
             </>
           ) : re ? (
+            // 다시 답하기는 고를 수 있어요: [한 번 더] 또는 [다음] — 같은 걸 언제까지 해야 하는지 몰라 답답했어요 (사용자 결정 2026-12-02)
             <>
- <GoBtn label="답변하기" onPress={() => onAgain({ mode: st.mode, tries: st.tries, topic: st.topic, ph: 'go', goT: true })} />
+              <SkipBtn label="한 번 더" onPress={() => onAgain({ mode: st.mode, tries: st.tries, topic: st.topic, ph: 'go', goT: true })} />
+              <GoBtn label={rt.goLabel} onPress={rt.next} />
             </>
           ) : t.follow && res.ok ? (
             <>

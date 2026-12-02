@@ -242,10 +242,11 @@ const styles = StyleSheet.create({
   expB: { fontFamily: Font.body900, fontSize: 19, lineHeight: 25.6, letterSpacing: -0.3 },
   expP: { fontFamily: Font.body700, fontSize: 14, lineHeight: 22.4 },
   how: { gap: 12 },
-  howCard: { paddingVertical: 8, paddingHorizontal: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: `4px 4px 0px ${Colors.ink}` },
+  // 베이지 판 위에 단계마다 흰 줄 (너무 밋밋하다는 의견 · 사용자 결정 2026-12-02)
+  howCard: { gap: 8, padding: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: '#F1EBDC', boxShadow: `4px 4px 0px ${Colors.ink}` },
   // 번호 동그라미(28) 가운데 · 첫 줄 가운데부터 마지막 줄 가운데까지
-  howLine: { position: 'absolute', left: 16 + 13, top: 8 + 26, bottom: 8 + 26, width: 2, backgroundColor: Colors.ink },
-  howRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
+  howLine: { position: 'absolute', left: 12 + 12 + 13, top: 12 + 26, bottom: 12 + 26, width: 2, backgroundColor: Colors.ink },
+  howRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, backgroundColor: Colors.white },
   howNo: { width: 28, height: 28, borderRadius: 14, backgroundColor: Colors.yellow, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
   howNoT: { fontFamily: Font.display, fontSize: 12, lineHeight: 16 },
   howName: { flex: 1, minWidth: 0, fontFamily: Font.body900, fontSize: 17, lineHeight: 23, letterSpacing: -0.3 },

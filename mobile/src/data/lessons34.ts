@@ -121,3 +121,12 @@ export function findStep34(lv: 3 | 4, id: string) {
  * 이 파일은 data/library 를 불러오지 않아요 (data/library 가 STEPS34 를 불러서, 서로 부르면 앱이 켜질 때 멈춰요)
  */
 export const unitName34 = (u: Unit34, chip: string) => `${chip} ${u.title}`;
+
+/**
+ * 이 회차에서 '알아 두면 좋은 표현' — 모범 답 · 더 좋은 답변 예시에서 노랑 형광펜으로 칠해요 (사용자 결정 2026-12-02).
+ * Lv.3: KEYWORDS · USEFUL EXPRESSIONS · 저널 표현 · Lv.4: KEY EXPRESSIONS · SAY IT BETTER 표현 · USEFUL LINE
+ */
+export function goodPhrases34(u: Unit34): string[] {
+  const list = u.lv === 3 ? [...u.D.keywords.map((k) => k[0]), ...u.D.topic.expr.map((e) => e[0]), ...u.D.journal.use] : [...u.D.key.map((k) => k[0]), ...u.D.better.map((b) => b[1]), ...(u.D.debate.useful ? [u.D.debate.useful[0]] : [])];
+  return [...new Set(list.map((w) => w.trim()).filter((w) => w.length > 2))];
+}

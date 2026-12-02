@@ -64,7 +64,8 @@ function free2Of(D: Lv4Unit) {
     who: "Aiden" as const,
     title: "FREE TALK · 1:1",
     lines,
-    turnSec: 60,
+    // 질문마다 30초 — 시간이 끝나면 다음 질문으로 (모든 시계 최대 30초 · 사용자 결정 2026-12-02)
+    turnSec: 30,
     follow: {
       min: 10,
       en: "Interesting! Can you develop that a bit more? Why?",
@@ -134,7 +135,7 @@ export function FreeTalk1({
   );
   const [i, setI] = useState(snap?.i ?? 0);
   const [fuDone, setFuDone] = useState<Record<number, 1>>(snap?.fuDone ?? {});
-  const [mtry, setMtry] = useState(snap?.mtry ?? 0);
+  const [mtry] = useState(snap?.mtry ?? 0);
   // 질문마다 영어가 아닌 답은 한 번만 다시 묻고, 또 그러면 다음으로 넘어가요 (끝없이 같은 질문 반복 방지 · 2026-12-02)
   const [badDone, setBadDone] = useState<Record<number, 1>>(snap?.badDone ?? {});
   const [done, setDone] = useState(false);
@@ -266,21 +267,7 @@ export function FreeTalk1({
     }
     const nx = C.lines[i + 1];
     const endNow = !nx || !!nx[2];
-    // 표현 미션: 끝나기 전에 기준을 못 채우면 한 번 더 기회 (최대 2번)
-    if (endNow) {
-      const all = nrm(
-        nextLog
-          .filter((m) => m.me)
-          .map((m) => m.en)
-          .join(" "),
-      );
-      const used = C.checks.filter(([, re]) => re.test(all)).length;
-      if (used < C.mission.need && mtry < 2) {
-        setMtry(mtry + 1);
-        push(C.mission.en);
-        return;
-      }
-    }
+    // 표현 미션을 못 채워도 붙잡지 않아요 — 예전엔 끝나기 전에 다시 말하게 했는데 너무 길었어요 (사용자 결정 2026-12-02)
     setI(i + 1);
     if (nx) push(nx[0]);
     if (endNow) {
@@ -298,6 +285,23 @@ export function FreeTalk1({
   });
 
   const left = Math.round((turnEnd - now) / 1000);
+  // 이 질문 시간(30초)이 끝나면: 내 차례였으면 다음 질문으로 넘어가요 — 답한 질문 3개를 다 못 채워도 붙잡지 않게 (사용자 결정 2026-12-02)
+  const overAt = useRef(0);
+  useEffect(() => {
+    if (done || noSpeak || !turnEnd || left > 0 || overAt.current === turnEnd) return;
+    const mineTurn = log.length > 0 && !log[log.length - 1].me;
+    if (!mineTurn) return;
+    overAt.current = turnEnd;
+    // 화면을 그리는 중이 아니라 다음 차례에 (시계 tick 처럼)
+    const tm = setTimeout(() => {
+      speech.stop();
+      setDraft("");
+      showToast("시간이 끝나서 다음 질문으로 넘어가요");
+      advance(log, "", true);
+    }, 0);
+    return () => clearTimeout(tm);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [left, done, noSpeak, turnEnd]);
   return (
     <>
       {/* 시계는 맨 위 (사용자 결정 2026-11-29: 시계 → 질문 → 내 차례 '…' 순서) */}
@@ -328,7 +332,24 @@ export function FreeTalk1({
           <View style={st.tail}>
             {/* 내 차례: 모든 레벨 AI 대화와 같은 '…' 말풍선 */}
             {!done && log.length && !log[log.length - 1].me ? <Waiting /> : null}
-            <MissionCard title={`${C.mission.label} 미션`} done={nOn} need={C.mission.need} items={checks.map((c) => ({ t: c.label, on: c.on }))} />
+            {/* 미션 표현을 누르면 입력칸에 들어가요 (쓰기로 바뀌어요) */}
+            <MissionCard
+              title={`${C.mission.label} 미션`}
+              sub={done ? undefined : "표현을 넣어서 답해 보세요 · 누르면 입력칸에 들어가요"}
+              done={nOn}
+              need={C.mission.need}
+              items={checks.map((c) => ({ t: c.label, on: c.on }))}
+              onPick={
+                done
+                  ? undefined
+                  : (t) => {
+                      sfx("tap");
+                      speech.stop();
+                      setDraft((d) => (d.trim() ? `${d.trim()} ` : "") + t);
+                      setCm("write");
+                    }
+              }
+            />
             {done ? (
               <>
                 <Stats
@@ -338,16 +359,8 @@ export function FreeTalk1({
                     [`${nOn}/${checks.length}`, "SAY IT BETTER"],
                   ]}
                 />
-                <Intro
-                  text={
-                    nOn
-                      ? `잘 썼어요: ${checks
-                          .filter((c) => c.on)
-                          .map((c) => c.label)
-                          .join(", ")}.`
-                      : "다음엔 SAY IT BETTER 표현 하나 넣기"
-                  }
-                />
+                {/* 쓴 표현은 위 미션 칸 체크로 보여요 ('잘 썼어요: …' 줄은 빼요 · 사용자 결정 2026-12-02) */}
+                {nOn ? null : <Intro text="다음엔 SAY IT BETTER 표현 하나 넣기" />}
               </>
             ) : null}
           </View>
@@ -373,7 +386,7 @@ export function FreeTalk1({
                   fixed={m.fixed}
                   why={m.why}
                   better={m.example ? undefined : m.better}
-                  example={m.example ? { label: "더 좋은 답변 예시 · SAY IT BETTER", en: m.example } : undefined}
+                  example={m.example ? { label: "더 좋은 답변 예시 · SAY IT BETTER", en: m.example, marks: C.checks.map(([, re]) => re) } : undefined}
                 />
               )}
             </View>

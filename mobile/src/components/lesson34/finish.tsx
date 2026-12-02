@@ -18,7 +18,8 @@ import { lessonQuestTitle, shareQuest } from '@/state/quest-share';
 import { stopSpeaking } from '@/lib/tts';
 
 /** resume: 앞 화면 팝업에서 이미 '이어서 하기'를 골랐으면 'resume' (다시 묻지 않아요) */
-export type StepCtx = { lv: 3 | 4; unit: number; step: Step34 & { stage: Stage }; source: string; resume?: 'resume' | 'restart' };
+/** phrases: 이 회차의 좋은 표현 (모범 답 노랑 형광펜 · data/lessons34 goodPhrases34) */
+export type StepCtx = { lv: 3 | 4; unit: number; step: Step34 & { stage: Stage }; source: string; resume?: 'resume' | 'restart'; phrases?: string[] };
 
 export const lesson34Href = (lv: number, unit: number, id: string) => `/lesson34/${id}?lv=${lv}&unit=${unit}` as const;
 

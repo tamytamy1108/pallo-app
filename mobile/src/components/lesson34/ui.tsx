@@ -10,6 +10,7 @@ import { offerChallenge } from '@/lib/chal-offer';
 import { BubbleSpeaker } from '@/components/lesson/chat';
 import { Avatar, MicButton, ModeTabs as LessonModeTabs, SaveButton, SpeakerButton, NoSpeakToggle as LessonNoSpeakToggle } from '@/components/lesson/lesson-ui';
 import { Appear } from '@/components/ui/appear';
+import { Pressable } from '@/components/ui/pressable';
 import { StudyButton } from '@/components/ui/study-button';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -308,7 +309,8 @@ export function ChkRow({ label, items, center }: { label?: string; items: { t: s
  * 대화 미션 카드: 머리(미션 이름 + n/필요 수) · 아래로 표현 한 줄씩 (동그라미 체크).
  * 쓴 표현은 노랑 체크 + 진한 글씨 · 다 채우면 n/n 도 노랑, 아직이면 빈 동그라미 + 옅은 글씨 (사용자 요청 2026-12-01 · 가독성)
  */
-export function MissionCard({ title, done, need, items }: { title: string; done: number; need: number; items: { t: string; on?: boolean }[] }) {
+/** 미션 칸: sub = 제목 아래 안내 한 줄 · onPick 을 주면 줄을 눌러 그 표현을 입력칸에 넣어요 (SAY IT BETTER · 2026-12-02) */
+export function MissionCard({ title, sub, done, need, items, onPick }: { title: string; sub?: string; done: number; need: number; items: { t: string; on?: boolean }[]; onPick?: (t: string) => void }) {
   const full = done >= need;
   return (
     <View style={s.mis}>
@@ -320,8 +322,19 @@ export function MissionCard({ title, done, need, items }: { title: string; done:
           </PText>
         </View>
       </View>
+      {sub ? (
+        <PText style={s.misSub} color={SUB}>
+          {sub}
+        </PText>
+      ) : null}
       {items.map((x) => (
-        <View key={x.t} style={s.misRow}>
+        <Pressable
+          key={x.t}
+          disabled={!onPick}
+          onPress={() => onPick?.(x.t)}
+          accessibilityRole={onPick ? 'button' : undefined}
+          accessibilityLabel={onPick ? `${x.t} · 입력칸에 넣기` : undefined}
+          style={({ pressed }) => StyleSheet.flatten([s.misRow, pressed && s.misRowDown])}>
           <View style={StyleSheet.flatten([s.misDot, x.on && s.misDotOn])}>
             {x.on ? (
               <Svg width={8} height={8} viewBox="0 0 24 24">
@@ -332,7 +345,7 @@ export function MissionCard({ title, done, need, items }: { title: string; done:
           <PText style={s.misI} color={x.on ? Colors.ink : SUB}>
             {x.t}
           </PText>
-        </View>
+        </Pressable>
       ))}
     </View>
   );
@@ -557,6 +570,8 @@ export const s = StyleSheet.create({
   misNOn: { backgroundColor: Colors.yellow, borderColor: Colors.ink },
   misNT: { fontFamily: Font.body900, fontSize: 11, lineHeight: 14 },
   misRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 7 },
+  misRowDown: { opacity: 0.6 },
+  misSub: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17, marginTop: -2 },
   misDot: { width: 14, height: 14, marginTop: 2, borderRadius: 7, borderWidth: 1.5, borderColor: '#C9C1D6', alignItems: 'center', justifyContent: 'center' },
   misDotOn: { borderColor: Colors.ink, backgroundColor: Colors.yellow },
   misI: { flex: 1, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
