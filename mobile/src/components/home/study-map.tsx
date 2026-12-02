@@ -375,7 +375,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
 
   return (
     <Raised radius={26}>
-      <View style={StyleSheet.flatten([styles.card, theme && { backgroundColor: theme.bg }, newYear && { backgroundColor: NEWYEAR.bg }])}>
+      <View style={StyleSheet.flatten([styles.card, theme && { backgroundColor: theme.bg }, newYear && styles.cardNewYear])}>
         {season === 'xmas' ? <XmasBackLayer /> : season === 'newyear' ? <NewYearBackLayer /> : <DotPattern />}
         {!isSpecialSeason(season) && <SeasonLayer season={season} />}
         {/* 가랜드는 버튼 · 알약 뒤에 깔려요 */}
@@ -812,6 +812,8 @@ function DotPattern() {
 }
 
 const styles = StyleSheet.create({
+  // 새해: 맨 아래 2027 숫자 · 띠 동물 언덕 위로 보상 상자 · 이름이 올라오게
+  cardNewYear: { backgroundColor: NEWYEAR.bg, paddingBottom: 72 },
   card: {
     paddingTop: 16,
     paddingHorizontal: 14,
