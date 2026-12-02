@@ -513,6 +513,9 @@ const FT_WORDS = (
  * 규칙 교정(fixSentence · lesson34 aiFix)은 이 낱말을 고치지 않아요. 실제 앱은 서버 AI 교정이라 이런 일이 없어요.
  * 비슷하게 생긴 진짜 낱말 짝(than · then, lose · loose …)과 생활 낱말(음식 · 취미 · 일상)을 넣었어요.
  */
+/** 자주 쓰는 낱말 (Lv.0~4 규칙 교정이 같이 써요 · 이 낱말은 오타로 고치지 않아요 · love → live 로 바꾸던 것 2026-12-02) */
+export const COMMON_WORDS = new Set<string>('a about actually after again all also always am an and annoying any anything are around as ask at away back bad be beach because been before being best better big book bored boring both busy but buy by call came can car care cat change cheap child city class close coffee cold come cook cool could country crazy cute dad day days definitely different do does dog done door down drama drink drive during each early easy eat else end enjoy enough especially even evening ever every everyone everything exactly example family famous far fast favorite feel few find fine first food for free friend friends from fun funny game get give go going good got great had happy hard has have he health hear help her here him his hobby home hope hot hour house how hungry husband idea if important in interesting into is it just keep kind know language last late later learn least leave less let life like little live long look lot love lunch make many maybe me mean meet might mind money more morning most mother movie much music must my name need never new next nice night no not nothing now of off often old on once one only or other our out over own parents party people person phone picture place plan play please popular pretty probably problem quite rain read ready really reason relax remember rest right run same say school see seem should show since sister sleep slow small so some someone something sometimes song soon sorry special spend sport start stay still stop story study such summer sure take talk teacher tell than thank that the their them then there these they thing things think this those though time tired to today together tomorrow too travel tried trip true try understand until up us use usually very visit wait walk want was watch water way we weather week weekend weekends well went were what when where which while who why will winter with without work worry would write wrong year years yes yesterday yet you young your yourself'.split(' '));
+
 export const REAL_WORDS = new Set<string>(
   'accept advice advise affect alive almond angel angle band bands bean beans beer bike biking bitter board bored boss bread breakfast bus cake calm cat cats cheese close clothes cloths cold commute cookie cookies cool coworker coworkers dairy desert dessert diary dog dogs drama dramas effect except farm for fore form four freezing from full game games gym hike hiking hole honey hot hour hungry ice iced idol idols its juice kpop latte lay lie life live loose lose loud mail male matcha meal meat meet meeting meetings milk mocha movie movies noisy oat oats office one our pair peace pear pepper pet pets piece plain plane queue quiet quit quite relaxed relaxing rice right run running salt salty sea see series show shows sleepy snack snacks soda some son song songs sour soy spicy stressed stressful subway sugar sum sun sweet swim swimming tail tale taxi tea than their then there though thought threw through throw tired to too tough train two waist wait ware warm waste weak wear weather week weight were where whether whole wine won write yoga'.split(' '),
 );
@@ -524,8 +527,27 @@ export type FixPart = { t: string; fix?: string; spelling?: boolean };
  * (don't ↔ doesn't, he have → has, a + 모음 → an, 소문자 i → I). 실제 앱은 AI 교정으로 바꿔요.
  * known: 이 대화에 나온 낱말 (질문 · 예시 답 · 오늘의 패턴)
  */
+/** 자판에서 이웃한 글자 */
+const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+const keyNear = (a: string, b: string) => {
+  const r1 = KEY_ROWS.findIndex((r) => r.includes(a));
+  const r2 = KEY_ROWS.findIndex((r) => r.includes(b));
+  return r1 >= 0 && r2 >= 0 && Math.abs(r1 - r2) <= 1 && Math.abs(KEY_ROWS[r1].indexOf(a) - KEY_ROWS[r2].indexOf(b)) <= 1;
+};
+/**
+ * 오타처럼 보이는 차이만 고쳐요: 같은 길이에서 바뀐 글자는 자판 이웃 글자이거나 두 글자 뒤바뀜이어야 해요
+ * (short → sport · shirt 처럼 사전에 없는 진짜 낱말을 바꾸던 것 · 실기기 2026-12-02). 길이가 다르면(빠짐 · 더함) 그대로 오타로 봐요.
+ */
+const slipLike = (typed: string, word: string) => {
+  // 길이가 다르면 첫 글자는 같아야 해요 (beach → each 처럼 첫 글자를 떼면 다른 낱말이에요)
+  if (typed.length !== word.length) return typed[0] === word[0];
+  const d = [...typed].map((c, i) => (c !== word[i] ? i : -1)).filter((i) => i >= 0);
+  if (d.length === 2 && d[1] === d[0] + 1 && typed[d[0]] === word[d[1]] && typed[d[1]] === word[d[0]]) return true;
+  return d.every((i) => keyNear(typed[i], word[i]));
+};
+
 export function fixSentence(text: string, known: string[]): FixPart[] {
-  const dict = new Set([...FT_WORDS, ...REAL_WORDS]);
+  const dict = new Set([...FT_WORDS, ...REAL_WORDS, ...COMMON_WORDS]);
   known.forEach((x) =>
     String(x || '')
       .toLowerCase()
@@ -565,7 +587,8 @@ export function fixSentence(text: string, known: string[]): FixPart[] {
     for (const d of dict) {
       if (Math.abs(d.length - lc.length) > lim) continue;
       const v = editDistance(d, lc);
-      if (v <= lim && (v < bd || (v === bd && d[0] === lc[0]))) {
+      // 같은 거리면 첫 글자가 같은 것 → 글자가 빠진 것(lke → like)을 먼저 골라요
+      if (v <= lim && slipLike(lc, d) && (v < bd || (v === bd && d[0] === lc[0] && (best[0] !== lc[0] || d.length > best.length)))) {
         bd = v;
         best = d;
       }

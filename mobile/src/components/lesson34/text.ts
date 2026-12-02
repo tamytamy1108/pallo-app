@@ -4,7 +4,7 @@
  */
 import { endMark } from '@/lib/end-mark';
 import type { LiveFix } from '@/data/lessons34';
-import { REAL_WORDS } from '@/lib/words';
+import { COMMON_WORDS, REAL_WORDS } from '@/lib/words';
 
 export const nrm = (v: string) => String(v || '').replace(/[’‘]/g, "'");
 export const escRe = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]");
@@ -306,7 +306,7 @@ export function notEnglish(v: string) {
   return null;
 }
 /** 자주 쓰는 낱말 — 한 글자만 틀린 오타를 고칠 때 이 중 하나로만 (이름 · 새 낱말은 건드리지 않아요) */
-const COMMON = new Set('a about actually after again all also always am an and annoying any anything are around as ask at away back bad be beach because been before being best better big book bored boring both busy but buy by call came can car care cat change cheap child city class close coffee cold come cook cool could country crazy cute dad day days definitely different do does dog done door down drama drink drive during each early easy eat else end enjoy enough especially even evening ever every everyone everything exactly example family famous far fast favorite feel few find fine first food for free friend friends from fun funny game get give go going good got great had happy hard has have he health hear help her here him his hobby home hope hot hour house how hungry husband idea if important in interesting into is it just keep kind know language last late later learn least leave less let life like little live long look lot love lunch make many maybe me mean meet might mind money more morning most mother movie much music must my name need never new next nice night no not nothing now of off often old on once one only or other our out over own parents party people person phone picture place plan play please popular pretty probably problem quite rain read ready really reason relax remember rest right run same say school see seem should show since sister sleep slow small so some someone something sometimes song soon sorry special spend sport start stay still stop story study such summer sure take talk teacher tell than thank that the their them then there these they thing things think this those though time tired to today together tomorrow too travel tried trip true try understand until up us use usually very visit wait walk want was watch water way we weather week weekend weekends well went were what when where which while who why will winter with without work worry would write wrong year years yes yesterday yet you young your yourself'.split(' '));
+const COMMON = COMMON_WORDS;
 /** 아는 영어 낱말이 하나라도 있나 (asdf · qwer 같은 장난 글자 거르기) — I · my 같은 아주 짧은 말도 쳐요 */
 export const hasKnownWord = (v: string) =>
   nrm(v)
@@ -339,6 +339,12 @@ const nearKey = (a: string, b: string) => {
   const q = keyAt(b);
   return !!p && !!q && Math.abs(p.r - q.r) <= 1 && Math.abs(p.i - q.i) <= 1;
 };
+/** 같은 길이 한 글자 바꿈은 자판 이웃 글자일 때만 (뒤바뀜 · 한 글자 빠짐/더함은 그대로 오타로 봐요) */
+const slipOk = (low: string, c: string) => {
+  if (c.length !== low.length) return low[0] === c[0];
+  const d = [...low].map((ch, i) => (ch !== c[i] ? i : -1)).filter((i) => i >= 0);
+  return d.length !== 1 || nearKey(low[d[0]], c[d[0]]);
+};
 /** 후보가 여럿이면 한 글자를 자판 이웃 글자로 잘못 누른 것 하나만 골라요 */
 const slipOf = (low: string, cand: string[]) => {
   const near = cand.filter((c) => {
@@ -354,7 +360,8 @@ function fixWordTypos(text: string) {
     let x = w;
     const low = x.toLowerCase();
     if (low.length >= 4 && !known(low) && !low.includes("'")) {
-      const cand = [...COMMON].filter((c) => c.length >= 3 && oneEdit(low, c));
+      // 같은 길이에서 한 글자만 다르면 자판 이웃 글자일 때만 오타로 봐요 — short → sport 처럼 사전에 없는 진짜 낱말을 바꾸던 것 (실기기 2026-12-02)
+      const cand = [...COMMON].filter((c) => c.length >= 3 && oneEdit(low, c) && slipOk(low, c));
       const pick = cand.length === 1 ? cand[0] : slipOf(low, cand);
       if (pick) x = /^[A-Z]/.test(x) ? pick[0].toUpperCase() + pick.slice(1) : pick;
     }
