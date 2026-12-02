@@ -232,7 +232,12 @@ pre { background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 12px 
 .sheet .sh-lv b { padding: 0 6px; flex: 1; display: grid; place-items: center; background: var(--kc, transparent); }
 .sheet .sh-lv.no b { color: #9A93A6; font-weight: 500; }
 .sheet .sh-foot { flex: none; margin-top: 2px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #5A5366; font-weight: 700; gap: 16px; flex-wrap: wrap; }
-.sheet .sh-foot .lg { display: flex; gap: 14px; flex-wrap: wrap; }
+.sheet .sh-foot .lg { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; background: #fff; border: 1.5px solid #1E1A2B; border-radius: 999px; padding: 4px 14px; color: #1E1A2B; }
+/* 바탕 점무늬 (계절 색) */
+.sheet { background-image: radial-gradient(circle, var(--s-dot, rgba(0,0,0,.06)) 1.4px, transparent 1.9px); background-size: 18px 18px; }
+/* 계절 이름 스티커 (가운데 빈자리) */
+.sheet .sh-season { position: absolute; left: 318px; top: 24px; font-family: var(--f-display); font-weight: 800; font-size: var(--s-word, 36px); letter-spacing: -.5px; line-height: 1; color: var(--s-band, #1E1A2B); text-shadow: 3px 3px 0 var(--s-mark, #FFE200); transform: rotate(-4deg); white-space: nowrap; }
+.sheet .sh-season small { display: block; font-family: var(--f-body); font-size: 13px; font-weight: 900; letter-spacing: 2px; color: #5A5366; text-shadow: none; margin: 0 0 4px 2px; }
 .sheet .sh-foot .lg i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid #1E1A2B; vertical-align: -2px; margin-right: 5px; }
 
 @media print {
@@ -816,15 +821,15 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
     starPink: (x, y, z, r) => DECO.star(x, y, z, r, '#F06AA0'),
   };
   // 장식 자리: 제목 오른쪽 ~ 말풍선 왼쪽 빈자리 (x 240 ~ 600 · y 0 ~ 92)
-  const SPOTS = [[262, 4], [330, 50], [384, 10], [440, 64], [492, 18], [548, 60], [596, 6]];
-  const deco = (names, sizes = [24, 20, 30, 18, 26, 22, 18]) => SPOTS.map(([x, y], i) => [names[i % names.length], x, y, sizes[i], (i * 37) % 70 - 35]);
+  const SPOTS = [[214, 4], [296, 2], [306, 80], [404, 82], [500, 84], [560, 0], [588, 44]];
+  const deco = (names, sizes = [24, 26, 26, 22, 30, 28, 22]) => SPOTS.map(([x, y], i) => [names[i % names.length], x, y, sizes[i], (i * 37) % 70 - 35]);
   const SEASON_LOOK = {
-    spring: { bg: '#FFF4F6', mark: '#FFC2D4', band: '#B85C77', we: '#FFE0EA', say: '봄처럼 새로 시작해요!', deco: deco(['blossom', 'petal', 'blossom', 'petal']) },
-    summer: { bg: '#F0FAF2', mark: '#A6E8B4', band: '#2F7A55', we: '#FFE9A8', say: '여름에도 같이 달려요!', deco: deco(['sun', 'clover', 'leaf', 'clover']) },
-    autumn: { bg: '#FFF4E6', mark: '#FFC58A', band: '#9A4E25', we: '#FFD9B0', say: '가을엔 한 걸음 더!', deco: deco(['maple', 'mapleRed', 'acorn', 'maple']) },
-    winter: { bg: '#F1F6FC', mark: '#BFDDF7', band: '#2E4A7A', we: '#FFD0DC', say: '추워도 같이 해요!', deco: deco(['snow', 'snow', 'star', 'snow']) },
-    xmas: { bg: '#FFF8E8', mark: '#FFB3B8', band: '#1B4A3A', we: '#FFB3B8', say: '메리 크리스마스!', deco: deco(['ornament', 'holly', 'star', 'ornamentGreen', 'snow']) },
-    newyear: { bg: '#FFF4E4', mark: '#FFD0E2', band: '#1E1A2B', we: '#FFB3C4', say: '새해 복 많이 받아요!', deco: deco(['confetti', 'starPink', 'confettiBlue', 'dot', 'confettiOrange', 'star']) },
+    spring: { word: 'SPRING', ko: '봄', bg: '#FFF4F6', mark: '#FFC2D4', band: '#B85C77', we: '#FFE0EA', say: '봄처럼 새로 시작해요!', deco: deco(['blossom', 'petal', 'blossom', 'petal']) },
+    summer: { word: 'SUMMER', ko: '여름', bg: '#F0FAF2', mark: '#A6E8B4', band: '#2F7A55', we: '#FFE9A8', say: '여름에도 같이 달려요!', deco: deco(['sun', 'clover', 'leaf', 'clover']) },
+    autumn: { word: 'AUTUMN', ko: '가을', bg: '#FFF4E6', mark: '#FFC58A', band: '#9A4E25', we: '#FFD9B0', say: '가을엔 한 걸음 더!', deco: deco(['maple', 'mapleRed', 'acorn', 'maple']) },
+    winter: { word: 'WINTER', ko: '겨울', bg: '#F1F6FC', mark: '#BFDDF7', band: '#2E4A7A', we: '#FFD0DC', say: '추워도 같이 해요!', deco: deco(['snow', 'snow', 'star', 'snow']) },
+    xmas: { word: 'CHRISTMAS', ko: '크리스마스', size: '30px', bg: '#FFF8E8', mark: '#FFB3B8', band: '#1B4A3A', we: '#FFB3B8', say: '메리 크리스마스!', deco: deco(['ornament', 'holly', 'star', 'ornamentGreen', 'snow']) },
+    newyear: { word: 'NEW YEAR', ko: '새해', size: '32px', bg: '#FFF4E4', mark: '#FFD0E2', band: '#1E1A2B', we: '#FFB3C4', say: '새해 복 많이 받아요!', deco: deco(['confetti', 'starPink', 'confettiBlue', 'dot', 'confettiOrange', 'star']) },
   };
 
   const ICON_MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A8.5 8.5 0 1 1 9.4 3.5a6.8 6.8 0 0 0 11.1 11.1z" fill="#FFE200" stroke="#1E1A2B" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -858,11 +863,11 @@ GET    /branches/{id}/progress/print?month=2026-12&level=1|all                �
     while ((cells.length) % 7) cells.push('<div class="sh-c blank"></div>');
     const se = SEASON_LOOK[seasonOfMonth(st.m + 1)];
     const sheetEl = $('sheet');
-    for (const [k, v] of Object.entries({ '--s-bg': se.bg, '--s-mark': se.mark, '--s-band': se.band, '--s-we': se.we })) sheetEl.style.setProperty(k, v);
+    for (const [k, v] of Object.entries({ '--s-bg': se.bg, '--s-mark': se.mark, '--s-band': se.band, '--s-we': se.we, '--s-word': se.size || '36px', '--s-dot': `color-mix(in srgb, ${se.mark} 55%, transparent)` })) sheetEl.style.setProperty(k, v);
     sheetEl.dataset.season = seasonOfMonth(st.m + 1);
     $('sheet').innerHTML = `
       <div class="sh-top">
-        <div class="sh-deco" aria-hidden="true">${se.deco.map(([fn, x, y, size, rot]) => DECO[fn](x, y, size, rot)).join('')}</div>
+        <div class="sh-deco" aria-hidden="true"><span class="sh-season"><small>${st.m + 1}월의 ${se.ko}</small>${se.word}</span>${se.deco.map(([fn, x, y, size, rot]) => DECO[fn](x, y, size, rot)).join('')}</div>
         <div><div class="sh-k"><span class="dot"></span>${esc(st.branch)} · ${lang.name} Lv.${levels[0].lv} ~ ${levels[levels.length - 1].lv}</div>
           <div class="sh-t"><small>${st.y}년</small><mark>${st.m + 1}월</mark> 진도표</div></div>
         <div class="sh-chars" aria-hidden="true">
