@@ -25,7 +25,8 @@ const keyOf = (w: LibWorld) => `${w.slot}|${w.id}|${JSON.stringify(w.sc)}|${w.sc
  * 1.5초까지 기다렸다가 돌며 들어와요 — 영어 → 일본어처럼 아직 안 만든 지도로 바꿔도 바로 뚝 나타나지 않고 맵 누를 때처럼 살짝 돌며 와요 (웹 · 폰 모두).
  * 폰은 한 장 만드는 데 0.4~1.3초라 그동안 앞 지도가 멈춰 보일 수 있어요. 1.5초를 넘기면 그 지도의 사진판(같은 구도)부터 뜨고, 3D 가 그려지면 이어서 움직여요
  */
-const SWAP_WAIT_MS = 1500;
+// 0.12초로 (사용자 요청 2026-12-03 '더 빨랐으면'): 금방 그려지는 지도는 그대로 돌며 들어오고, 아니면 사진판이 바로 떠요 (앞 지도에 머물지 않게)
+const SWAP_WAIT_MS = 120;
 /**
  * 미리 만들기: 지금 지도가 다 뜨고(인트로 · 서서히 뜨기 끝) 하나씩 이어서 — 한 장 만드는 동안 JS 가 0.3~1.3초 멈춰요.
  * 그사이 이만큼(ms) 쉬어요 (누르기 · 화면 갱신이 끼어들 틈)
@@ -38,6 +39,8 @@ const LITE_WARM = 2;
  * 다음에 누를 것 같은 첫 장(상황 맵 탭을 누르면 뜰 맵)만 바로 만들고, 나머지는 마지막 터치 · 스크롤 뒤 이만큼(ms) 조용할 때 하나씩.
  */
 const IDLE_MS = 1800;
+/** 웹 · 지금 탭에서 첫 장(다음에 누를 것 같은 지도) 미리 만들기 전에 기다리는 조용한 시간 */
+const FIRST_IDLE_MS = 900;
 /** 다음 퀘스트 점프가 끝나고 미리 만들기를 쉬는 시간 (ms) */
 const HOP_REST_MS = 4000;
 /** 라이브러리 화면이 터치 · 스크롤 때마다 불러요 (미리 만들기가 끼어들지 않게) */
@@ -157,9 +160,10 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
     const first = !!next && keyOf(next) === keyOf(warmNow.current[0] ?? next);
     // 다른 탭에 있을 때는 첫 장도 조용할 때만 (그 탭 누르기가 씹히지 않게)
     const quiet = quietFor();
-    // 폰은 첫 장도 조용할 때만 — 들어오자마자 만들면 보는 중에 지도가 멈칫해요
-    if (next && (!first || !focused || !warmAllInBackground()) && quiet < IDLE_MS) {
-      const r = setTimeout(() => setIdleTick((n) => n + 1), IDLE_MS - quiet + 30);
+    // 첫 장도 조용할 때만 — 지도를 막 바꾼 직후에 만들면 방금 연 지도가 멈췄다 움직여요 (웹도 · 2026-12-03)
+    const wait = first && focused && warmAllInBackground() ? FIRST_IDLE_MS : IDLE_MS;
+    if (next && quiet < wait) {
+      const r = setTimeout(() => setIdleTick((n) => n + 1), wait - quiet + 30);
       return () => clearTimeout(r);
     }
     const t = setTimeout(() => {
