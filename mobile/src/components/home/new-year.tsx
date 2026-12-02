@@ -318,7 +318,7 @@ const BANNER = 'HAPPY NEW YEAR'.split('');
 export const NEW_YEAR_BANNER_H = 46;
 const FLAG_H = 26;
 /** 띠 동물 폭 */
-const SHEEP_W = 76;
+const SHEEP_W = 96;
 /** 줄이 처지는 칸 가운데 높이 (줄 Q 곡선의 가운데) */
 const FLAG_TOP = 10;
 
@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
   digits: { position: 'absolute', left: 0, right: 96, bottom: 4, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 2 },
   digit: { alignItems: 'center' },
   // 숫자 풍선(가운데에서 조금 왼쪽) 오른쪽 언덕 위에 서요
-  sheep: { position: 'absolute', bottom: 22, left: '50%', marginLeft: 30 },
+  sheep: { position: 'absolute', bottom: 20, left: '50%', marginLeft: 28 },
   digitText: { fontFamily: Font.display, fontSize: 36, lineHeight: 40, textShadowRadius: 0.1, textShadowOffset: { width: 2, height: 2 } },
   digitString: { width: 1, height: 16, backgroundColor: NEWYEAR.ink },
   banner: { position: 'absolute', left: 8, right: 8, top: 4, height: NEW_YEAR_BANNER_H },
