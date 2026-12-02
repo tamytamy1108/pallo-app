@@ -1,4 +1,4 @@
-import { isSpecialSeason, seasonOf } from '@/constants/season';
+import { isSpecialSeason, seasonOf, zodiacOf } from '@/constants/season';
 
 const on = (m: number, d: number) => seasonOf(new Date(2026, m - 1, d, 12));
 
@@ -24,5 +24,11 @@ describe('홈 스터디 맵 계절 (휴대폰 날짜)', () => {
     expect(isSpecialSeason('xmas')).toBe(true);
     expect(isSpecialSeason('newyear')).toBe(true);
     expect(isSpecialSeason('winter')).toBe(false);
+  });
+
+  it('띠: 2027 정미년 = 양 · 2026 병오년 = 말 · 2024 = 용', () => {
+    expect(zodiacOf(2027)).toBe('sheep');
+    expect(zodiacOf(2026)).toBe('horse');
+    expect(zodiacOf(2024)).toBe('dragon');
   });
 });

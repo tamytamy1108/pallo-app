@@ -51,3 +51,9 @@ export const NEWYEAR = {
 
 /** 어두운 바탕을 까는 계절 (지금은 크리스마스만) — 카드 바탕 · 글자 그림자 · 밝은 글자 */
 export const DARK_THEME: Partial<Record<Season, { bg: string; top: string; cream: string }>> = { xmas: XMAS };
+
+/** 십이지 (띠) — 2027 정미년 = 양 (자 · 축 · 인 · 묘 · 진 · 사 · 오 · 미 · 신 · 유 · 술 · 해) */
+export const ZODIAC = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'sheep', 'monkey', 'rooster', 'dog', 'pig'] as const;
+export type Zodiac = (typeof ZODIAC)[number];
+/** 그해의 띠 (서기 4년 = 쥐띠 기준). 엄밀히는 설날부터 바뀌지만 새해 맵(1월)은 그해 띠로 */
+export const zodiacOf = (year: number): Zodiac => ZODIAC[(((year - 4) % 12) + 12) % 12];

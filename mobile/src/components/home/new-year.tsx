@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { css } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Pattern, Rect, Stop } from 'react-native-svg';
 
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
-import { NEWYEAR } from '@/constants/season';
+import { NEWYEAR, zodiacOf } from '@/constants/season';
 import { useStill } from '@/lib/motion';
 
 import { StarShape, Twinkle } from './christmas';
@@ -25,11 +25,11 @@ const PARTY = [NEWYEAR.red, NEWYEAR.orange, NEWYEAR.green, NEWYEAR.blue, NEWYEAR
 
 /* ───────── 떨어지는 색종이 · 리본 ───────── */
 
-type Bit = { kind: 'confetti'; c: string } | { kind: 'streamer'; c: string } | { kind: 'star'; c: string };
+type Bit = { kind: 'confetti'; c: string } | { kind: 'dot'; c: string } | { kind: 'streamer'; c: string } | { kind: 'star'; c: string };
 
 const BITS: Bit[] = [
   ...PARTY.map((c) => ({ kind: 'confetti' as const, c })),
-  ...PARTY.map((c) => ({ kind: 'confetti' as const, c })),
+  ...PARTY.map((c) => ({ kind: 'dot' as const, c })),
   { kind: 'streamer', c: NEWYEAR.pink },
   { kind: 'streamer', c: NEWYEAR.blue },
   { kind: 'streamer', c: NEWYEAR.orange },
@@ -40,6 +40,7 @@ function BitShape({ bit, size }: { bit: Bit; size: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       {bit.kind === 'confetti' && <Rect x={8} y={4} width={8} height={16} rx={1.4} fill={bit.c} {...INK} />}
+      {bit.kind === 'dot' && <Circle cx={12} cy={12} r={5.5} fill={bit.c} {...INK} />}
       {bit.kind === 'streamer' && (
         <>
           <Path d="M5 3 C13 5 3 10 11 12 C19 14 9 19 17 21" fill="none" stroke={NEWYEAR.ink} strokeWidth={5} strokeLinecap="round" />
@@ -63,8 +64,14 @@ function PartyBackground({ width, height }: { width: number; height: number }) {
           <Stop offset="0.5" stopColor={NEWYEAR.mid} />
           <Stop offset="1" stopColor={NEWYEAR.bottom} />
         </LinearGradient>
+        {/* 앱 기본 맵처럼 옅은 물방울 점 (분홍 · 노랑) */}
+        <Pattern id="nyDots" width={24} height={24} patternUnits="userSpaceOnUse">
+          <Circle cx={6} cy={6} r={1.6} fill="#F4BCD0" fillOpacity={0.55} />
+          <Circle cx={18} cy={18} r={1.6} fill="#F6D27A" fillOpacity={0.55} />
+        </Pattern>
       </Defs>
       <Rect width="100%" height="100%" fill="url(#nyGrad)" />
+      <Rect width="100%" height="100%" fill="url(#nyDots)" />
     </Svg>
   );
 }
@@ -73,7 +80,7 @@ function PartyBackground({ width, height }: { width: number; height: number }) {
 
 type Falling = { bit: Bit; left: number; size: number; dur: number; phase: number; spin: number; spinDelay: number };
 type Balloon = { c: string; left: number; size: number; dur: number; phase: number; sway: number };
-type Burst = { x: number; y: number; size: number; c: string; dur: number; delay: number };
+type Burst = { x: number; y: number; size: number; c: string; c2: string; dur: number; delay: number };
 type Spark = { x: number; y: number; size: number; dur: number; delay: number };
 
 // 색종이는 빙글빙글 뒤집히며 흔들려요
@@ -129,29 +136,31 @@ function RisingBalloon({ b, height }: { b: Balloon; height: number }) {
   );
 }
 
-// 팝 불꽃: 작게 시작해 퍼지며 밝아졌다가 사라져요
+// 팝 불꽃: 작게 시작해 퍼지며 밝아졌다가 사라져요. 맵 글자 뒤에서도 읽히게 가장 밝을 때도 조금 비쳐요
 const burstKf = css.keyframes({
   '0%': { opacity: 0, transform: [{ scale: 0.2 }] },
-  '15%': { opacity: 1, transform: [{ scale: 0.85 }] },
-  '50%': { opacity: 1, transform: [{ scale: 1 }] },
+  '15%': { opacity: 0.8, transform: [{ scale: 0.85 }] },
+  '50%': { opacity: 0.75, transform: [{ scale: 1 }] },
   '75%, 100%': { opacity: 0, transform: [{ scale: 1.1 }] },
 });
-const RAYS = 10;
+const RAYS = 12;
 
-function BurstShape({ size, c }: { size: number; c: string }) {
+/** 두 겹 불꽃: 바깥 긴 줄 · 짧은 줄이 번갈아 (c) + 안쪽 점 고리 (c2) + 가운데 반짝 */
+function BurstShape({ size, c, c2 }: { size: number; c: string; c2: string }) {
+  const at = (a: number, r: number) => `${(12 + Math.cos(a) * r).toFixed(2)} ${(12 + Math.sin(a) * r).toFixed(2)}`;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <G stroke={c} strokeWidth={2} strokeLinecap="round">
+      <G stroke={c} strokeWidth={1.8} strokeLinecap="round">
         {Array.from({ length: RAYS }, (_, k) => {
           const a = (k / RAYS) * Math.PI * 2;
-          const p = (r: number) => `${(12 + Math.cos(a) * r).toFixed(2)} ${(12 + Math.sin(a) * r).toFixed(2)}`;
-          return <Path key={k} d={`M${p(3.6)} L${p(9.6)}`} />;
+          return <Path key={k} d={`M${at(a, 4.6)} L${at(a, k % 2 ? 8.4 : 10.6)}`} />;
         })}
       </G>
       {Array.from({ length: RAYS }, (_, k) => {
         const a = ((k + 0.5) / RAYS) * Math.PI * 2;
-        return <Circle key={k} cx={12 + Math.cos(a) * 7.4} cy={12 + Math.sin(a) * 7.4} r={0.9} fill={c} />;
+        return <Circle key={k} cx={12 + Math.cos(a) * 3.2} cy={12 + Math.sin(a) * 3.2} r={0.85} fill={c2} />;
       })}
+      <Path d="M12 9.6 L12.7 11.3 L14.4 12 L12.7 12.7 L12 14.4 L11.3 12.7 L9.6 12 L11.3 11.3 Z" fill={NEWYEAR.gold} />
     </Svg>
   );
 }
@@ -159,8 +168,64 @@ function BurstShape({ size, c }: { size: number; c: string }) {
 function Firework({ b }: { b: Burst }) {
   return (
     <Animated.View style={[{ position: 'absolute', left: `${b.x}%`, top: `${b.y}%`, width: b.size, height: b.size, opacity: 0 }, loop(burstKf, b.dur, b.delay, false, 'ease-out')]}>
-      <BurstShape size={b.size} c={b.c} />
+      <BurstShape size={b.size} c={b.c} c2={b.c2} />
     </Animated.View>
+  );
+}
+
+/* ───────── 그해 띠 동물 (2027 정미년 = 붉은 양) ───────── */
+
+// 양이 가끔 통 뛰어요
+const hopKf = css.keyframes({
+  '0%, 70%, 100%': { transform: [{ translateY: 0 }] },
+  '78%': { transform: [{ translateY: -7 }] },
+  '86%': { transform: [{ translateY: 0 }] },
+  '91%': { transform: [{ translateY: -3 }] },
+});
+
+const SHEEP_FACE = '#4A4060';
+
+/** 빨간 고깔모자 · 빨간 목도리를 한 복슬복슬 양 (붉은 양의 해) — 종이 컷아웃 · 진한 테두리 */
+function Sheep({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size * (60 / 72)} viewBox="0 0 72 60">
+      {/* 다리 */}
+      <G fill={SHEEP_FACE} {...INK}>
+        <Rect x={27} y={44} width={5} height={11} rx={2} />
+        <Rect x={36} y={45} width={5} height={10} rx={2} />
+        <Rect x={47} y={44} width={5} height={11} rx={2} />
+        <Rect x={55} y={43} width={5} height={11} rx={2} />
+      </G>
+      {/* 복슬복슬 몸 */}
+      <Path
+        d="M24 38 a7 7 0 0 1 3 -12 a8 8 0 0 1 12 -6 a8 8 0 0 1 13 0 a8 8 0 0 1 11 6 a7 7 0 0 1 2 12 a7 7 0 0 1 -9 7 a8 8 0 0 1 -12 1 a8 8 0 0 1 -12 -1 a7 7 0 0 1 -8 -7 Z"
+        fill={NEWYEAR.paper}
+        {...INK}
+        strokeWidth={1.6}
+      />
+      <Path d="M36 30 a3 3 0 0 1 5 -1 M48 33 a3 3 0 0 1 5 -1 M42 39 a3 3 0 0 1 5 -1" fill="none" stroke="#E6DCC8" strokeWidth={1.4} strokeLinecap="round" />
+      {/* 귀 · 얼굴 */}
+      <Ellipse cx={8} cy={30} rx={5} ry={2.6} fill={SHEEP_FACE} {...INK} transform="rotate(-25 8 30)" />
+      <Ellipse cx={28} cy={28} rx={5} ry={2.6} fill={SHEEP_FACE} {...INK} transform="rotate(25 28 28)" />
+      <Ellipse cx={18} cy={33} rx={9} ry={10} fill={SHEEP_FACE} {...INK} strokeWidth={1.6} />
+      {/* 머리 위 털 뭉치 */}
+      <Path d="M11 25 a4 4 0 0 1 5 -4 a4 4 0 0 1 7 1 a4 4 0 0 1 2 5 Z" fill={NEWYEAR.paper} {...INK} />
+      {/* 눈 · 볼 · 입 */}
+      <Circle cx={14.5} cy={32} r={2} fill="#fff" />
+      <Circle cx={21.5} cy={32} r={2} fill="#fff" />
+      <Circle cx={15} cy={32.4} r={1} fill={NEWYEAR.ink} />
+      <Circle cx={22} cy={32.4} r={1} fill={NEWYEAR.ink} />
+      <Circle cx={12.5} cy={36.5} r={1.8} fill="#F7A9C0" />
+      <Circle cx={23.5} cy={36.5} r={1.8} fill="#F7A9C0" />
+      <Path d="M16.4 37.6 Q18 39 19.6 37.6" fill="none" stroke="#fff" strokeWidth={1.1} strokeLinecap="round" />
+      {/* 빨간 목도리 */}
+      <Path d="M12 41.5 Q18 45 25 41 L26 44.5 Q18 48.5 11.5 45 Z" fill={NEWYEAR.red} {...INK} />
+      <Path d="M22 44 L25 52 L28.5 50 L25.6 43 Z" fill={NEWYEAR.red} {...INK} />
+      {/* 빨간 고깔모자 */}
+      <Path d="M12 23 L24 21.5 L16 4 Z" fill={NEWYEAR.red} {...INK} strokeWidth={1.6} />
+      <Path d="M14.2 16 L20.4 15.2 M13.2 19.8 L22.4 18.7" stroke={NEWYEAR.paper} strokeWidth={2} />
+      <Circle cx={16} cy={4} r={3} fill={NEWYEAR.gold} {...INK} />
+    </Svg>
   );
 }
 
@@ -176,7 +241,7 @@ function DigitBalloon({ d, c, lift }: { d: string; c: string; lift: number }) {
   );
 }
 
-function PartyHill() {
+function PartyHill({ still }: { still: boolean }) {
   // 1월이면 그해, 그 전(12월에 미리 보기)이면 다가오는 해
   const now = new Date();
   const year = String(now.getMonth() === 0 ? now.getFullYear() : now.getFullYear() + 1);
@@ -198,6 +263,12 @@ function PartyHill() {
           <DigitBalloon key={k} d={d} c={PARTY[k % PARTY.length]} lift={k % 2 ? 5 : 0} />
         ))}
       </View>
+      {/* 그해 띠 동물 — 지금은 양(2027 정미년)만 그려 뒀어요. 다른 해는 숫자 풍선만 */}
+      {zodiacOf(Number(year)) === 'sheep' && (
+        <Animated.View style={[styles.sheep, still ? null : loop(hopKf, 2600, 400)]}>
+          <Sheep size={SHEEP_W} />
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -211,7 +282,7 @@ export function NewYearBackLayer() {
   const still = useStill() || !onScreen;
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const [bits] = useState<Falling[]>(() =>
-    Array.from({ length: 26 }, () => {
+    Array.from({ length: 20 }, () => {
       const dur = rnd(10000, 16000);
       return { bit: BITS[Math.floor(Math.random() * BITS.length)], left: rnd(2, 92), size: Math.round(rnd(14, 22)), dur, phase: Math.random(), spin: rnd(800, 1600), spinDelay: rnd(0, 1200) };
     }),
@@ -220,7 +291,7 @@ export function NewYearBackLayer() {
     Array.from({ length: 6 }, (_, k) => ({ c: PARTY[k % PARTY.length], left: k % 2 ? rnd(72, 88) : rnd(2, 16), size: Math.round(rnd(22, 30)), dur: rnd(16000, 24000), phase: k / 6, sway: rnd(2200, 3400) })),
   );
   const [bursts] = useState<Burst[]>(() =>
-    Array.from({ length: 6 }, (_, k) => ({ x: rnd(4, 80), y: rnd(16, 66), size: Math.round(rnd(44, 66)), c: PARTY[(k + 2) % PARTY.length], dur: rnd(2600, 3800), delay: rnd(0, 3000) })),
+    Array.from({ length: 6 }, (_, k) => ({ x: rnd(4, 80), y: rnd(16, 66), size: Math.round(rnd(42, 60)), c: PARTY[(k + 2) % PARTY.length], c2: PARTY[(k + 4) % PARTY.length], dur: rnd(2600, 3800), delay: rnd(0, 3000) })),
   );
   const [sparks] = useState<Spark[]>(() => Array.from({ length: 14 }, () => ({ x: rnd(3, 94), y: rnd(2, 85), size: Math.round(rnd(8, 13)), dur: rnd(1600, 3000), delay: rnd(0, 3000) })));
 
@@ -235,7 +306,7 @@ export function NewYearBackLayer() {
       {/* 움직임 줄이기를 켠 사람에게는 불꽃 · 풍선 · 색종이를 안 보여 줘요 */}
       {!still && bursts.map((b, k) => <Firework key={k} b={b} />)}
       {height > 0 && !still && balloons.map((b, k) => <RisingBalloon key={k} b={b} height={height} />)}
-      <PartyHill />
+      <PartyHill still={still} />
       {height > 0 && !still && bits.map((p, k) => <FallingBit key={k} p={p} height={height} />)}
     </View>
   );
@@ -246,6 +317,8 @@ const BANNER = 'HAPPY NEW YEAR'.split('');
 /** 깃발 자리 높이 — study-map 이 카드 내용을 이만큼 내려요 */
 export const NEW_YEAR_BANNER_H = 46;
 const FLAG_H = 26;
+/** 띠 동물 폭 */
+const SHEEP_W = 76;
 /** 줄이 처지는 칸 가운데 높이 (줄 Q 곡선의 가운데) */
 const FLAG_TOP = 10;
 
@@ -278,11 +351,20 @@ export function NewYearBanner() {
               <Animated.View key={k} style={[{ position: 'absolute', left: (k + 0.5) * slot - flagW / 2, top: FLAG_TOP, width: flagW, height: FLAG_H, transformOrigin: '50% 0%' }, swing]}>
                 <Svg width={flagW} height={FLAG_H} viewBox={`0 0 ${flagW} ${FLAG_H}`} style={StyleSheet.absoluteFill}>
                   <Path d={`M1 1 H${flagW - 1} V${FLAG_H - 7} L${flagW / 2} ${FLAG_H - 1} L1 ${FLAG_H - 7} Z`} fill={c} stroke={NEWYEAR.ink} strokeWidth={1.3} strokeLinejoin="round" />
+                  {/* 반짝이는 줄 (종이 광택) */}
+                  <Path d={`M4.5 4.5 H${flagW - 4.5}`} stroke="#fff" strokeOpacity={0.6} strokeWidth={1.6} strokeLinecap="round" />
                 </Svg>
                 <PText style={[styles.flagText, { color: c === NEWYEAR.orange ? NEWYEAR.ink : NEWYEAR.paper }]}>{ch}</PText>
               </Animated.View>
             );
           })}
+          {/* 줄 양 끝 금별 */}
+          <Twinkle dur={2200} delay={0} low={0.5} still={still} style={[styles.endStar, { left: -6 }]}>
+            <StarShape size={14} color={NEWYEAR.gold} />
+          </Twinkle>
+          <Twinkle dur={2200} delay={1100} low={0.5} still={still} style={[styles.endStar, { right: -6 }]}>
+            <StarShape size={14} color={NEWYEAR.gold} />
+          </Twinkle>
         </>
       )}
     </View>
@@ -292,10 +374,13 @@ export function NewYearBanner() {
 const styles = StyleSheet.create({
   piece: { position: 'absolute', top: 0 },
   hill: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 },
-  digits: { position: 'absolute', left: 0, right: 0, bottom: 2, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 2 },
+  digits: { position: 'absolute', left: 0, right: 96, bottom: 2, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 2 },
   digit: { alignItems: 'center' },
+  // 숫자 풍선(가운데에서 조금 왼쪽) 오른쪽 언덕 위에 서요
+  sheep: { position: 'absolute', bottom: 22, left: '50%', marginLeft: 30 },
   digitText: { fontFamily: Font.display, fontSize: 26, lineHeight: 30, textShadowRadius: 0.1, textShadowOffset: { width: 1.5, height: 1.5 } },
   digitString: { width: 1, height: 6, backgroundColor: NEWYEAR.ink },
   banner: { position: 'absolute', left: 8, right: 8, top: 4, height: NEW_YEAR_BANNER_H },
+  endStar: { position: 'absolute', top: 0 },
   flagText: { fontFamily: Font.display, fontSize: 11, lineHeight: 15, textAlign: 'center', marginTop: 3 },
 });
