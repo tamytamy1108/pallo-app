@@ -1,4 +1,5 @@
 import { FeedbackChip } from '@/components/lesson/fix-text';
+import { GrowthPaper } from '../blocks/news';
 import { useEffect, useRef, useState } from 'react';
 import { StarIcon } from '@/components/lesson/icons';
 import { aiBetter, type AiBetterResult } from '@/api/ai';
@@ -159,6 +160,13 @@ export function BeforeAfter({ ctx, D, api }: P) {
     const sAvg = Math.round(filled.reduce((n, i) => n + sentences(a[i]), 0) / Math.max(1, filled.length));
     return { all, old, used, filled, sAvg };
   })();
+  // 신문에 실을 질문: 대화 때 답과 지금 답이 다 있는 첫 질문
+  const growth = (() => {
+    if (!out || !view || noBefore) return null;
+    const i = view.filled.find((k) => before[k]);
+    if (i == null) return null;
+    return { unit: ctx.unit, oldW: words(view.old), newW: words(view.all), kw: view.used.length, sAvg: view.sAvg, q: qs[i].en, before: before[i] ?? '', after: out.a[i] };
+  })();
   // 비교하기를 누르면 아래에 생긴 결과로 스르르 내려가요 (안 내리면 생긴 줄 몰라요)
   const baScroll = useRef<ScrollViewInstance>(null);
   // 칸을 누르면 그 칸이 키보드 · 아래 '비교하기' 에 가리지 않게 위로 올려요 (카드 자리 + 카드 안 칸 자리 · 2026-12-02)
@@ -170,9 +178,14 @@ export function BeforeAfter({ ctx, D, api }: P) {
       baScroll.current?.scrollTo({ y: Math.max(0, y - 160), animated: true });
     }, 300);
   };
+  // 신문이 있으면 신문 맨 위로 (맨 끝으로 내리면 신문을 지나쳐요)
+  const newsY = useRef<number | null>(null);
   useEffect(() => {
     if (!out) return;
-    const tm = setTimeout(() => baScroll.current?.scrollToEnd({ animated: true }), 120);
+    const tm = setTimeout(() => {
+      if (newsY.current != null) baScroll.current?.scrollTo({ y: Math.max(0, newsY.current - 12), animated: true });
+      else baScroll.current?.scrollToEnd({ animated: true });
+    }, 160);
     return () => clearTimeout(tm);
   }, [out]);
   return (
@@ -219,13 +232,20 @@ export function BeforeAfter({ ctx, D, api }: P) {
         ))}
         {out && view ? (
           <>
-            <Stats
-              items={[
-                [noBefore ? String(words(view.all)) : `${words(view.old)}→${words(view.all)}`, '단어 수'],
-                [String(view.used.length), '키워드'],
-                [String(view.sAvg), '문장 / 답'],
-              ]}
-            />
+            {/* 주간 성장 신문 (2026-12-02): 대화 때 답이 있을 때만 — 숫자 줄은 신문 아래칸에 있어서 신문이 없을 때만 따로 */}
+            {growth ? (
+              <View onLayout={(e) => (newsY.current = e.nativeEvent.layout.y)}>
+                <GrowthPaper g={growth} />
+              </View>
+            ) : (
+              <Stats
+                items={[
+                  [noBefore ? String(words(view.all)) : `${words(view.old)}→${words(view.all)}`, '단어 수'],
+                  [String(view.used.length), '키워드'],
+                  [String(view.sAvg), '문장 / 답'],
+                ]}
+              />
+            )}
             {view.filled.map((i) => (
               <View key={i} style={st.cmpOne}>
                 {before[i] ? <CmpBox label="BEFORE" text={before[i] ?? ''} /> : null}
