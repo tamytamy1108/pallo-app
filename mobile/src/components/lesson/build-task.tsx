@@ -95,7 +95,7 @@ export function BuildTask({ task }: { task: Task }) {
       {/* 처음 틀린 뒤 안내: 띠 대신 카드 위 작은 글 (띠 한국어는 모든 레벨 같은 BAND_KO) — 엄지 여백을 먼저 써요 */}
       {tries && !result ? (
         <View onLayout={onAboveLayout}>
-          <TaskMsg>{kept ? `맞은 앞부분 ${kept}단어는 남겨 뒀어요 · 이어서 맞춰요` : '한 번 더 맞춰 봐요 · 기회가 한 번 남았어요'}</TaskMsg>
+          <TaskMsg>{kept ? `${kept}단어는 남겨 뒀어요` : '한 번 더 해 봐요'}</TaskMsg>
         </View>
       ) : null}
       {/* 카드 자리는 고르기 답 버튼과 같은 규칙으로 엄지 가까이 (큰 폰만 · use-thumb-gap) */}

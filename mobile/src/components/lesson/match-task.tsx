@@ -142,7 +142,7 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
       />
       {/* 무엇을 하는지 한 줄 (Lv.0 은 품사 이름 · 뜻도) */}
       <View style={styles.what}>
-        <TaskMsg>{task.hint ? `영어와 뜻을 짝지어요 · ${task.hint}` : '영어와 뜻을 짝지어요'}</TaskMsg>
+        <TaskMsg>{task.hint ? `${task.hint} · 뜻 짝 맞추기` : '뜻 짝 맞추기'}</TaskMsg>
       </View>
       <View ref={gridRef} onLayout={gridLayout} style={StyleSheet.flatten([styles.grid, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
         <View style={styles.col}>

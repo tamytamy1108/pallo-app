@@ -35,6 +35,12 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
   const key = stepKey(ctx.lv, ctx.unit, ctx.step.id);
   const savedPos = useSavedPos(key);
   const [snap] = useState(() => {
+    // 앞 화면에서 [처음부터]를 골랐으면 멈춘 곳을 버리고 새로 (다시 묻지 않아요)
+    if (ctx.resume === 'restart') {
+      dropRun(key);
+      clearPos(key);
+      return undefined;
+    }
     if (savedPos == null) return undefined;
     const run = loadRun(key);
     if (run) return run;

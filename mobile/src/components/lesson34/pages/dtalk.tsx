@@ -322,7 +322,7 @@ export function DailyTalk({
   const noPre = !prep ? (
     <View style={st.nopre}>
       <PText style={st.nopreT} color="#B4233A">
-        예습을 안 했어요 · 키워드를 미리 보면 더 쉬워요
+        예습을 안 했어요
       </PText>
       <Pressable onPress={goPrep} accessibilityRole="button" accessibilityLabel="예습 하러 가기" hitSlop={6}>
         {({ pressed }) => (
@@ -681,7 +681,7 @@ export function DailyTalk({
           snap && !done ? (
             <View style={st.nopre}>
               <PText style={st.nopreT} color={SUB}>
-                지난번 대화에서 이어서 해요
+                이어서 해요
               </PText>
               <Pressable
                 onPress={() => {

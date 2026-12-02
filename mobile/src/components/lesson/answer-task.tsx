@@ -170,7 +170,7 @@ export function AnswerTask({ task }: { task: Task }) {
       {/* 단어 카드: 내 문장이 아니라 예시 답을 카드로 맞춰요 — 처음에 알려 줘요 */}
       {mode === 'card' && !saved ? (
         <View style={styles.tipRow}>
-          <TaskMsg>예시 답을 단어 카드로 맞춰요 · 막히면 전구</TaskMsg>
+          <TaskMsg>예시 답을 카드로 맞춰요</TaskMsg>
         </View>
       ) : null}
       <View style={StyleSheet.flatten([styles.answer, saved && styles.locked])} pointerEvents={saved ? 'none' : 'auto'}>
@@ -182,7 +182,7 @@ export function AnswerTask({ task }: { task: Task }) {
             <PText style={styles.saidText}>{draft}</PText>
             {tidy && tidy !== draft.trim() ? (
               <PText style={styles.tidy} color={Colors.inkSub}>
-                {`이렇게 쓰면 더 좋아요 · ${tidy}`}
+                {`바른 문장 · ${tidy}`}
               </PText>
             ) : null}
           </View>
@@ -203,8 +203,8 @@ export function AnswerTask({ task }: { task: Task }) {
 function answerProblem(v: string): string | null {
   const ne = notEnglish(v);
   if (ne === 'ko') return '영어로 답해 볼까요?';
-  if (ne === 'junk' || !hasKnownWord(v)) return '알아볼 수 있는 영어 문장으로 답해 봐요';
-  if (words(v) < 2) return '한 단어 말고 한 문장으로 답해 봐요 · I + 동사 …';
+  if (ne === 'junk' || !hasKnownWord(v)) return '영어 문장으로 답해요';
+  if (words(v) < 2) return '한 문장으로 답해요';
   return null;
 }
 
