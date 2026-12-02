@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
+import { useShake } from '../../lesson/shake';
 
 import { Appear } from '@/components/ui/appear';
 import { Pressable } from '@/components/ui/pressable';
@@ -263,12 +264,7 @@ function Line({ en, ko, word, mark, sel, shake, onPress, onLayout }: { onLayout?
 }
 
 function Slot({ word, mark, sel, shake, onPress }: { word?: string; mark: Mark; sel: boolean; shake: number; onPress: () => void }) {
-  const x = useSharedValue(0);
-  useEffect(() => {
-    if (!shake) return;
-    x.set(withSequence(withTiming(-6, { duration: 70 }), withTiming(6, { duration: 90 }), withTiming(-4, { duration: 80 }), withTiming(0, { duration: 70 })));
-  }, [shake, x]);
-  const anim = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
+  const anim = useShake(shake);
   const filled = word != null;
   const label = filled ? `${word} · 눌러서 빼기` : '빈칸';
   return (

@@ -16,7 +16,8 @@ import type { SceneWithContent } from '@/data/situation';
 import type { Flow, Moment } from '@/data/situation-content';
 import { useLearnPrefs } from '@/state/learn-prefs';
 
-import { Avatar, BigBtn, CHEER_BOTTOM, Drop, FeedbackFoot, Foot, Opt, PINK_INK, reactGoodFor, ResultRow, RetryFoot, ScoreCard, SpeakRound, SUB, pick, shuffle, useSay, type OptState } from './parts';
+import { ScoreHead } from '@/components/lesson/celebrate';
+import { Avatar, BigBtn, CHEER_BOTTOM, Drop, FeedbackFoot, Foot, Opt, PINK_INK, reactGoodFor, ResultRow, RetryFoot, SpeakRound, SUB, pick, shuffle, useSay, type OptState } from './parts';
 import { jaHints } from './ja-hints';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
@@ -214,7 +215,7 @@ function FlowEnd({ sceneId, X, M, L, res, right, scene, onDone }: { sceneId: str
       <ScrollView style={styles.flex} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <Track M={M} i={M.length} />
         <StaffBubble X={X} en={X.end[0]} ko={X.end[1]} show L={L} revealed />
-        <ScoreCard kick="한 번에 맞힌 대답" right={right} total={M.length} />
+        <ScoreHead title="상황 롤플레이 완료!" right={right} total={M.length} style={styles.scoreTop} />
         <View style={styles.resList}>
           {M.map((x, k) => (
             <ResultRow key={k} ok={!!res[k]} head={`${x.k}${x.t ? ` · ${x.t}` : ''}`} en={x.lv[L]} ko={x.kos[L] ?? x.ko} source={`${scene.title} · 상황 롤플레이`} />
@@ -248,5 +249,7 @@ const styles = StyleSheet.create({
   sayBtn: { position: 'absolute', top: 10, right: 10 },
   opts: { gap: 10 },
   measuring: { opacity: 0 },
+  // Logan 말풍선과 결과 제목 사이 여백
+  scoreTop: { marginTop: 16 },
   resList: { gap: 8 },
 });

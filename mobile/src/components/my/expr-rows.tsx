@@ -15,6 +15,7 @@ import { apiErrorMessage } from '@/api/errors';
 import { canRestoreExpression, useRemoveMyExpression, useRestoreMyExpression } from '@/api/use-my-activity';
 
 import { LgIcon } from './icons';
+import { SpeakerButton } from '@/components/lesson/lesson-ui';
 
 /** 영어 문장 듣기 (프로토타입 lgSay · 0.92배) */
 export const sayEn = (t: string) => sayExpression(t, { rate: 0.92 });
@@ -69,9 +70,7 @@ export function ExprRows({ list, onUnsave }: { list: SavedExpression[]; onUnsave
               <PText style={styles.b}>{x.fixed || x.en}</PText>
               <PText style={styles.s}>{x.ko}</PText>
             </View>
-            <Pressable onPress={() => sayEn(x.fixed || x.en)} accessibilityRole="button" accessibilityLabel="듣기" style={styles.spk}>
-              <LgIcon name="spk" size={16} stroke={Colors.purple} />
-            </Pressable>
+            <SpeakerButton onPress={() => sayEn(x.fixed || x.en)} />
             {LAUNCH.exprChallenge ? (
               <Pressable
                 onPress={() => {
@@ -102,7 +101,6 @@ const styles = StyleSheet.create({
   tx: { flex: 1, minWidth: 0, gap: 2 },
   b: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21 },
   s: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 17.5, color: Colors.inkSub },
-  spk: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   ch: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 30, paddingHorizontal: 10, borderRadius: 15, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow },
   chT: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16 },
   mk: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },

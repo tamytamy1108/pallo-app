@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import Animated from 'react-native-reanimated';
 import { Pressable } from '@/components/ui/pressable';
+import { useShake } from '@/components/lesson/shake';
 import { WrongBadge } from '@/components/lesson/word-card';
 import { sayTapped } from '@/components/lesson/voice';
 import { showToast } from '@/components/ui/toast';
@@ -118,12 +120,12 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
             <View style={styles.grid}>
               <View style={styles.col}>
                 {b.L.map((i) => (
-                  <Card key={i} label={P[i][0]} en done={!!b.done[i]} sel={b.sel === i} bad={b.badL === i} onPress={() => tapLeft(i)} />
+                  <Card key={i} label={P[i][0]} en done={!!b.done[i]} sel={b.sel === i} bad={b.badL === i} shake={b.badL === i ? b.miss : 0} onPress={() => tapLeft(i)} />
                 ))}
               </View>
               <View style={styles.col}>
                 {b.R.map((i) => (
-                  <Card key={i} label={P[i][1]} done={!!b.done[i]} bad={b.bad === i} onPress={() => tapRight(i)} />
+                  <Card key={i} label={P[i][1]} done={!!b.done[i]} bad={b.bad === i} shake={b.bad === i ? b.miss : 0} onPress={() => tapRight(i)} />
                 ))}
               </View>
             </View>
@@ -137,11 +139,13 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
 }
 
 /** 짝 카드 (#lesson .tk-mc) */
-function Card({ label, en, done, sel, bad, onPress }: { label: string; en?: boolean; done: boolean; sel?: boolean; bad?: boolean; onPress: () => void }) {
+function Card({ label, en, done, sel, bad, shake = 0, onPress }: { label: string; en?: boolean; done: boolean; sel?: boolean; bad?: boolean; shake?: number; onPress: () => void }) {
+  // 틀리면 모든 코너와 같은 좌우 흔들림 (miss 수가 바뀔 때마다)
+  const moved = useShake(shake);
   return (
     <Pressable onPress={onPress} disabled={done} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: sel, disabled: done }}>
       {({ pressed }) => (
-        <View style={done && styles.okWrap}>
+        <Animated.View style={[done && styles.okWrap, moved]}>
           {!done && !bad && !pressed ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.mcShadow]} /> : null}
           <View style={[styles.mc, sel && !done && styles.mcSel, done && styles.mcOk, bad && styles.mcBad, (done || (pressed && !bad)) && { transform: [{ translateY: done ? 4 : 3 }] }]}>
             <PText style={[styles.mcText, en ? styles.mcEn : null]} color={done ? Colors.matchOkInk : bad ? Colors.matchBadInk : Colors.ink}>
@@ -149,7 +153,7 @@ function Card({ label, en, done, sel, bad, onPress }: { label: string; en?: bool
             </PText>
             {bad && <WrongBadge />}
           </View>
-        </View>
+        </Animated.View>
       )}
     </Pressable>
   );

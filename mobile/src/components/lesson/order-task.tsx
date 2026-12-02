@@ -14,6 +14,7 @@ import { Colors } from '@/constants/theme';
 import type { OrderTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { shuffled } from '@/lib/words';
+import { useShake } from '@/components/lesson/shake';
 import { say, sayTapped, stopSay } from '@/components/lesson/voice';
 
 /**
@@ -213,7 +214,10 @@ function DragLine({ children, onPlace }: { children: React.ReactNode; onPlace: (
 function Line({ who, en, num, state, onPress }: { who: string; en: string; num?: string; state: 'pool' | 'in' | 'ok' | 'no'; onPress?: () => void }) {
   const box = StyleSheet.flatten([styles.ln, state === 'ok' && styles.lnOk, state === 'no' && styles.lnNo]);
   const n = StyleSheet.flatten([styles.n, state === 'in' && styles.nIn, state === 'ok' && styles.nOk, state === 'no' && styles.nNo]);
+  // 틀린 자리: 모든 코너와 같은 좌우 흔들림
+  const moved = useShake(state === 'no');
   return (
+    <Animated.View style={moved}>
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={`${who ? who + ' ' : ''}${en}`} accessibilityHint={state === 'pool' ? '위 줄에 놓기' : state === 'in' ? '빼기' : undefined}>
       {({ pressed }) => (
         <View style={StyleSheet.flatten([box, pressed && styles.lnDown])}>
@@ -229,6 +233,7 @@ function Line({ who, en, num, state, onPress }: { who: string; en: string; num?:
         </View>
       )}
     </Pressable>
+    </Animated.View>
   );
 }
 

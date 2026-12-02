@@ -2,7 +2,6 @@ import { useFinalMiss } from '@/components/lesson/feedback-band';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { Pressable } from '@/components/ui/pressable';
 import { Peek, useStreakCheer } from '@/components/lesson/peek';
 import { showToast } from '@/components/ui/toast';
 import { PText } from '@/components/ui/text';
@@ -14,14 +13,14 @@ import { useLearnPrefs } from '@/state/learn-prefs';
 import { savePos } from '@/state/progress';
 
 import { useHintSteps } from '@/components/lesson/hint-steps';
-import { ASK_GAP } from '@/components/lesson/lesson-ui';
+import { ASK_GAP, SpeakerButton } from '@/components/lesson/lesson-ui';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { isJaText } from '@/lib/study-lang';
 
-import { Spk } from './icons';
 import { jaHints } from './ja-hints';
 import { optionsOf, quizItems, type QuizItem, type QuizPart } from './quiz-items';
-import { BigBtn, CHEER_BOTTOM, FeedbackFoot, Foot, Kick, Opt, reactGoodFor, ResultRow, RetryFoot, ScoreCard, SUB, pick, shuffle, useSay, type OptState } from './parts';
+import { ScoreHead } from '@/components/lesson/celebrate';
+import { BigBtn, CHEER_BOTTOM, FeedbackFoot, Foot, Kick, Opt, reactGoodFor, ResultRow, RetryFoot, SUB, pick, shuffle, useSay, type OptState } from './parts';
 import { clearQuizPos, getQuizPos, saveBest, saveQuizPos, useQuizLevel, useSetQuizLevel } from './scene-store';
 import { sceneDoneLabel, StepShell, useStepFinish } from './step-frame';
 import { TierPick } from './tier-pick';
@@ -298,9 +297,9 @@ function Part({ part, top, fill }: { part: QuizPart; top?: boolean; fill?: { wor
             <PText style={styles.bubLine}>{part.line}</PText>
           )}
           {!noListen ? (
-            <Pressable onPress={() => say(part.line, 0.92, part.who)} accessibilityRole="button" accessibilityLabel="다시 듣기" style={styles.sqSpk} hitSlop={6}>
-              <Spk size={16} />
-            </Pressable>
+            <View style={styles.sqSpk}>
+              <SpeakerButton onPress={() => say(part.line, 0.92, part.who)} label="다시 듣기" />
+            </View>
           ) : null}
         </View>
       );
@@ -315,7 +314,7 @@ function Result({ sceneId, scene, run, onAgain, onDone }: { sceneId: string; sce
   return (
     <View style={styles.flex}>
       <ScrollView style={styles.flex} contentContainerStyle={[styles.body, styles.resBody]} showsVerticalScrollIndicator={false}>
-        <ScoreCard kick="맞힌 문제" right={run.right} total={N} note={run.right === N ? '하나도 안 틀렸어요!' : '틀린 문제는 아래에서 다시 들어 보세요.'} />
+        <ScoreHead title="상황 퀴즈 완료!" right={run.right} total={N} note={run.right === N ? '하나도 안 틀렸어요!' : '틀린 문제는 아래에서 다시 들어 보세요.'} />
         <View style={styles.resList}>
           {run.order.map((k) => {
             const it = run.items[k];
@@ -360,7 +359,7 @@ const styles = StyleSheet.create({
   bubWho: { fontFamily: Font.display, fontSize: 10, lineHeight: 14, letterSpacing: 0.6 },
   bubLine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 16 * 1.4 },
   bubHid: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
-  sqSpk: { position: 'absolute', right: 8, top: '50%', marginTop: -16, width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
+  sqSpk: { position: 'absolute', right: 8, top: '50%', marginTop: -16 },
   opts: { gap: 10 },
   measuring: { opacity: 0 },
   tip: { marginTop: 10, gap: 2, paddingVertical: 10, paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, backgroundColor: '#E9F4FF' },

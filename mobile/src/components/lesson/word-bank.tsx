@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
+import { useShakeX } from './shake';
 import Svg, { Path } from 'react-native-svg';
 
 import { Pressable } from '@/components/ui/pressable';
@@ -130,12 +131,8 @@ export function WordBank({
 /** 작은 단어 카드 (.st-wc2) */
 export function Chip({ w, state = 'pool', pressed = false, shake = 0, tone }: { w: string; state?: 'pool' | 'in' | 'hint' | 'used'; pressed?: boolean; shake?: number; tone?: 'pink' | 'purple' }) {
   const still = useReducedMotion();
-  const x = useSharedValue(0);
+  const x = useShakeX(shake);
   const bob = useSharedValue(0);
-  useEffect(() => {
-    if (!shake) return;
-    x.set(withSequence(withTiming(-6, { duration: 70 }), withTiming(6, { duration: 90 }), withTiming(-4, { duration: 80 }), withTiming(0, { duration: 70 })));
-  }, [shake, x]);
   // 3번 틀리면 맞는 카드가 노랗게 통통 (shHint 1.1초)
   useEffect(() => {
     if (state !== 'hint' || still) {

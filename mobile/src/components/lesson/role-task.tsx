@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } 
 
 import { Pressable } from '@/components/ui/pressable';
 import { SpeakerIcon } from '@/components/lesson/icons';
-import { Avatar, pplColor } from '@/components/lesson/lesson-ui';
+import { Avatar, L, pplColor } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say } from '@/components/lesson/voice';
 import { PText } from '@/components/ui/text';
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', gap: 12 },
   card: { alignItems: 'center', gap: 6, paddingVertical: 18, paddingHorizontal: 10, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 6, backgroundColor: Colors.white },
   cardDown: { borderBottomWidth: 2, marginTop: 4 },
-  spk: { position: 'absolute', right: -6, bottom: -2, width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
+  spk: { position: 'absolute', right: -6, bottom: -2, width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: L.speakerBg, alignItems: 'center', justifyContent: 'center' },
   name: { fontFamily: Font.body900, fontSize: 18, lineHeight: 24 },
   role: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
   lines: { fontFamily: Font.body700, fontSize: 12, lineHeight: 16 },

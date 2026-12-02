@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { shakeSeq } from '../../lesson/shake';
 
 import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
@@ -175,13 +176,12 @@ function Tile({ label, en, ok, sel, bad, onPress }: { label: string; en?: boolea
     fade.set(withDelay(380, withTiming(0.72, { duration: 320 })));
   }, [ok, still, s, y, flash, fade]);
 
-  // 틀림: 좌우 흔들림 (레슨 1 카드와 같은 박자) + 분홍 번쩍
+  // 틀림: 모든 코너와 같은 좌우 흔들림 + 분홍 번쩍
   useEffect(() => {
     if (!bad || still) return;
-    x.set(withSequence(withTiming(-6, { duration: 70 }), withTiming(6, { duration: 90 }), withTiming(-4, { duration: 80 }), withTiming(0, { duration: 70 })));
-    s.set(withSequence(withTiming(0.97, { duration: 70 }), withSpring(1, LIFT)));
+    x.set(shakeSeq());
     flash.set(withSequence(withTiming(0.7, { duration: 70 }), withTiming(0, { duration: 330, easing: OUT })));
-  }, [bad, still, x, s, flash]);
+  }, [bad, still, x, flash]);
 
   const move = useAnimatedStyle(() => ({ opacity: fade.get(), transform: [{ translateX: x.get() }, { translateY: y.get() }, { scale: s.get() }] }));
   const glow = useAnimatedStyle(() => ({ opacity: flash.get() }));

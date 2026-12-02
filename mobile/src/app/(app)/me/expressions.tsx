@@ -8,6 +8,7 @@ import { BottomBar } from '@/components/bottom-bar';
 import { openChallenge, sayEn, useUnsaveExpression } from '@/components/my/expr-rows';
 import { LgIcon, type IcName } from '@/components/my/icons';
 import { Lift } from '@/components/my/lift';
+import { SpeakerButton } from '@/components/lesson/lesson-ui';
 import { PageTop } from '@/components/my/page-top';
 import { Button } from '@/components/ui/button';
 import { PText } from '@/components/ui/text';
@@ -54,9 +55,7 @@ function ExprCard({ x, on, onToggle, onUnsave }: { x: SavedExpression; on: boole
           </View>
           {c.mine && <PText style={styles.mine}>내 문장</PText>}
           <View style={styles.tools}>
-            <Pressable onPress={() => sayEn(c.ex)} accessibilityRole="button" accessibilityLabel="듣기" hitSlop={6} style={styles.tool}>
-              <LgIcon name="spk" size={16} stroke={Colors.purple} />
-            </Pressable>
+            <SpeakerButton onPress={() => sayEn(c.ex)} size={30} />
             <Pressable onPress={onUnsave} accessibilityRole="button" accessibilityLabel="저장 취소" hitSlop={6} style={styles.tool}>
               <LgIcon name="save" size={16} fill={Colors.purple} stroke={Colors.purple} />
             </Pressable>
@@ -206,7 +205,7 @@ const styles = StyleSheet.create({
   fromT: { flexShrink: 1, fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub },
   ex: { fontFamily: Font.body600, fontSize: 12.5, lineHeight: 18, color: '#8478B5' },
   mine: { position: 'absolute', right: 10, top: 10, fontFamily: Font.body900, fontSize: 10.5, lineHeight: 14, color: '#2E8B57', backgroundColor: '#E3F5EA', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
-  tools: { position: 'absolute', right: 6, bottom: 6, flexDirection: 'row' },
+  tools: { position: 'absolute', right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 2 },
   tool: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
   more: { height: 44, marginTop: 8, borderWidth: 2, borderStyle: 'dashed', borderColor: Colors.line, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   moreT: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19, color: Colors.inkSub },

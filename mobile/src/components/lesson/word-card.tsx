@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { useShakeX } from './shake';
 import Svg, { Path } from 'react-native-svg';
 
 import { Pressable } from '@/components/ui/pressable';
@@ -26,11 +27,7 @@ type Props = {
 
 /** 단어 카드 한 장 (프로토타입 .sh-w) */
 export function WordCard({ word, state = 'pool', focus = false, shake = 0, wave, onPress }: Props) {
-  const x = useSharedValue(0);
-  useEffect(() => {
-    if (!shake) return;
-    x.set(withSequence(withTiming(-6, { duration: 70 }), withTiming(6, { duration: 90 }), withTiming(-4, { duration: 80 }), withTiming(0, { duration: 70 })));
-  }, [shake, x]);
+  const x = useShakeX(shake);
 
   // 정답 힌트: 노란 카드가 위아래로 통통 · 둘레에 노란 빛이 퍼졌다 사라져요 (프로토타입 #shPool .sh-w.hint · shHint 1.1초)
   const still = useReducedMotion();

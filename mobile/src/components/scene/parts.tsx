@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
 import { baseVoice, castOf } from '@/components/lesson/voice';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
+import { useShake } from '../lesson/shake';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { offerChallenge } from '@/lib/chal-offer';
@@ -164,14 +165,8 @@ export type OptState = 'idle' | 'right' | 'wrong' | 'done';
  * 색 · 크기는 스터디 맵 고르기(lesson/pick-task .opt)와 같아요 — 두 곳을 같이 바꿔요.
  */
 export function Opt({ label, sub, state, onPress }: { label: string; sub?: string; state: OptState; onPress: () => void }) {
-  const still = useReducedMotion();
-  const shake = useSharedValue(0);
-  useEffect(() => {
-    // optNo: 틀리면 좌우로 흔들려요 (.45초)
-    if (state !== 'wrong' || still) return;
-    shake.set(withSequence(withTiming(-7, { duration: 90 }), withTiming(7, { duration: 90 }), withTiming(-4, { duration: 90 }), withTiming(4, { duration: 90 }), withTiming(0, { duration: 90, easing: Easing.out(Easing.quad) })));
-  }, [state, still, shake]);
-  const moved = useAnimatedStyle(() => ({ transform: [{ translateX: shake.get() }] }));
+  // 틀리면 모든 코너와 같은 좌우 흔들림
+  const moved = useShake(state === 'wrong');
   const wrong = state === 'wrong';
   const right = state === 'right';
   const locked = state !== 'idle';
@@ -244,29 +239,7 @@ export function Foot({ children }: { children: ReactNode }) {
   );
 }
 
-/* ---------- 결과 (.st-score · .st-res) ---------- */
-export function ScoreCard({ kick, right, total, note, img }: { kick: string; right: number; total: number; note?: string; img?: boolean }) {
-  return (
-    <Drop dx={4} dy={4} radius={22}>
-      <View style={styles.score}>
-        {img ? <Image source={require('@/assets/characters/c-upright-yellow.png')} style={styles.scoreImg} contentFit="contain" /> : null}
-        <PText style={styles.kick} color={SUB}>
-          {kick}
-        </PText>
-        <PText style={styles.scoreNum}>
-          {right}
-          <PText style={styles.scoreOf}> / {total}</PText>
-        </PText>
-        {note ? (
-          <PText style={styles.qko} color={SUB}>
-            {note}
-          </PText>
-        ) : null}
-      </View>
-    </Drop>
-  );
-}
-
+/* ---------- 결과 줄 (.st-res) — 머리는 lesson/celebrate ScoreHead ---------- */
 export function ResultRow({ ok, en, ko, head, source }: { ok: boolean; en: string; ko: string; head?: string; source: string }) {
   return (
     <View style={[styles.res, !ok && styles.resNo]}>
@@ -380,10 +353,6 @@ const styles = StyleSheet.create({
   optKo: { marginTop: 3, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 12.5 * 1.4 },
   foot: { paddingTop: 10, paddingHorizontal: 20, gap: 10, backgroundColor: Colors.cream },
   footFade: { position: 'absolute', left: 0, right: 0, top: -22, height: 22 },
-  score: { paddingVertical: 20, paddingHorizontal: 16, alignItems: 'center', gap: 4, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white },
-  scoreImg: { width: 110, height: 100 },
-  scoreNum: { fontFamily: Font.display, fontSize: 46, lineHeight: 46 * 1.1 },
-  scoreOf: { fontFamily: Font.display, fontSize: 18 },
   qko: { fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.5, textAlign: 'center' },
   res: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingLeft: 14, paddingRight: 12, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   resNo: { borderStyle: 'dashed' },

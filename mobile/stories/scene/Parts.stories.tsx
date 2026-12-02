@@ -2,8 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import { View } from 'react-native';
 import { fn } from 'storybook/test';
 
+import { ScoreHead } from '@/components/lesson/celebrate';
 import { Mic } from '@/components/scene/icons';
-import { Avatar, BigBtn, Drop, FeedbackFoot, Kick, Opt, PressDrop, QuitSheet, ResultRow, SaveBtn, ScoreCard, SpeakRound, SpeakSquare } from '@/components/scene/parts';
+import { Avatar, BigBtn, Drop, FeedbackFoot, Kick, Opt, PressDrop, QuitSheet, ResultRow, SaveBtn, SpeakRound, SpeakSquare } from '@/components/scene/parts';
 import { PText } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
 import { saveExpression } from '@/state/expressions';
@@ -67,9 +68,9 @@ export const Buttons: Story = {
 export const Scores: Story = {
   render: () => (
     <View style={{ gap: 12 }}>
-      <ScoreCard kick="상황 퀴즈 · Lv.1" right={15} total={15} img />
-      <ScoreCard kick="상황 퀴즈 · Lv.2" right={9} total={15} note="틀린 문제를 다시 볼까요?" />
-      <ScoreCard kick="장면 롤플레이" right={0} total={4} note="처음엔 다 어려워요" />
+      <ScoreHead title="상황 퀴즈 완료!" right={15} total={15} note="하나도 안 틀렸어요!" />
+      <ScoreHead title="상황 퀴즈 완료!" right={9} total={15} />
+      <ScoreHead title="상황 롤플레이 완료!" right={0} total={4} />
     </View>
   ),
 };
