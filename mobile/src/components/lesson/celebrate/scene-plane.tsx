@@ -17,14 +17,8 @@ const FLY = 0.8;
 const DOT_GAP = 11;
 /** 연필 하트 (가운데 위 오목한 점이 0,0 · 너비 약 16) */
 const HEART = 'M0 0 c-6 -8 -16 -2 -8 8 l8 8 l8 -8 c8 -10 -2 -16 -8 -8 Z';
-/** 손글씨 pallo (이어 쓴 소문자 · 바닥선 y=0 · 너비 약 52) + 밑줄 한 번 */
-const HAND_PALLO =
-  'M0 -9 L0 12 M0 -7 C4 -12 11 -10 11 -4 C11 2 4 3 0 -1 ' +
-  'M23 -7 C19 -11 13 -9 13 -4 C13 1 19 2 23 -3 M23 -9 L23 -1 C23 1 24 2 26 0 ' +
-  'C29 -6 31 -16 29 -19 C27 -21 25 -13 26 -6 C26.5 -1 28 1 31 0 ' +
-  'C34 -6 36 -16 34 -19 C32 -21 30 -13 31 -6 C31.5 -1 33 1 37 -1 ' +
-  'C38 -6 41 -9 44 -9 C49 -9 49 0 44 1 C40 2 38 -3 41 -7 C43 -9 48 -10 52 -8';
-const HAND_LINE = 'M-2 17 C14 13 34 21 56 14';
+/** 연필 별 (가운데가 0,0 · 지름 약 20 · 다섯 꼭짓점) */
+const STAR5 = 'M0 -10 L2.9 -3.1 L9.5 -3.1 L4.2 1.2 L6.2 8.1 L0 4 L-6.2 8.1 L-4.2 1.2 L-9.5 -3.1 L-2.9 -3.1 Z';
 
 /**
  * 종이비행기 (장면 연습 완료): 모눈 공책 배경. 팔로로를 태운 종이비행기가 공중제비를 두 번 돌며 점선 비행 자국을 그려요. 별이 반짝.
@@ -60,17 +54,18 @@ export function PlaneScene({ box }: { box: SceneBox }) {
           strokeLinejoin="round"
           opacity={0.4}
         />
-        {/* 풋풋한 연필 꾸밈 (사용자 요청 2026-12-03): 왼쪽 아래 손글씨 pallo + 밑줄 · 작은 분홍 하트 두 개. 글씨는 기울이지 않아요 */}
-        <G transform={`translate(${X(44)} ${Y(322)}) scale(${S(1)})`}>
-          <Path d={HAND_PALLO} fill="none" stroke="#F28CB1" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
-          <Path d={HAND_LINE} fill="none" stroke="#F28CB1" strokeWidth={1.8} strokeLinecap="round" opacity={0.55} />
-        </G>
-        <G transform={`translate(${X(112)} ${Y(298)}) scale(${S(0.6)})`}>
-          <Path d={HEART} fill="rgba(242,140,177,0.28)" stroke="#F28CB1" strokeWidth={2.4} strokeLinejoin="round" opacity={0.85} />
-        </G>
-        <G transform={`translate(${X(338)} ${Y(292)}) scale(${S(0.55)})`}>
-          <Path d={HEART} fill="rgba(242,140,177,0.28)" stroke="#F28CB1" strokeWidth={2.4} strokeLinejoin="round" opacity={0.8} />
-        </G>
+        {/* 풋풋한 연필 꾸밈 (사용자 요청 2026-12-03): 기존 하트와 같은 옅은 보라 연필 — 작은 하트 하나 · 별 둘. 기울이지 않아요 */}
+        {(
+          [
+            [HEART, 214, 326, 0.6],
+            [STAR5, 120, 322, 0.75],
+            [STAR5, 340, 268, 0.6],
+          ] as const
+        ).map(([d, x, y, k], i) => (
+          <G key={i} transform={`translate(${X(x)} ${Y(y)}) scale(${S(k)})`}>
+            <Path d={d} fill="none" stroke={Colors.purple} strokeWidth={1.8 / k} strokeLinejoin="round" opacity={0.4} />
+          </G>
+        ))}
       </Svg>
 
       {[
