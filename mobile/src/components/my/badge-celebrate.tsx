@@ -50,15 +50,18 @@ export function BadgeCelebrateHost() {
   const all = useMyBadges(!!shown || queue.length > 0);
   const badgeColor = useBadgeColorIndex(!!shown || queue.length > 0);
 
-  // 탭 화면이고 아무 시트도 없으면 줄 맨 앞 배지를 띄워요
-  useEffect(() => {
-    if (shown || closing || !onTab || !queue.length || all.isPending) return;
+  // 탭 화면이고 아무 시트도 없으면 줄 맨 앞 배지를 띄워요 (그리는 중에 바로 — 효과에서 상태를 바꾸면 한 번 더 그려져요)
+  if (!shown && !closing && onTab && queue.length && !all.isPending) {
     const [next, ...rest] = queue;
     setQueue(rest);
     setShown(next);
+  }
+  // 배지가 올라올 때마다 팡파레 · 진동
+  useEffect(() => {
+    if (!shown) return;
     sfx('fanfare');
     haptic('success');
-  }, [shown, closing, onTab, queue, all.isPending]);
+  }, [shown]);
 
   const close = () => {
     if (!shown) return;
