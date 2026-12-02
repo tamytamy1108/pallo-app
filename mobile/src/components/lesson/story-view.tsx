@@ -144,7 +144,7 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
     }
     const badI = St.qs.map((_, i) => i).filter((i) => sv.a[i] && !runCheck(i, sv.a[i]));
     if (badI.length) {
-      showToast(`Q${badI[0] + 1} 키워드를 고쳐 주세요 · 예시를 눌러도 돼요`);
+      showToast(`Q${badI[0] + 1} 키워드를 고쳐 주세요`);
       go(badI[0]);
       if (kmode === 'write') input.current?.focus();
       return;

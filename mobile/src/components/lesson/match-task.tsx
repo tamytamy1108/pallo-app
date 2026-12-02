@@ -140,10 +140,12 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
           </View>
         }
       />
-      {/* 무엇을 하는지 한 줄 (Lv.0 은 품사 이름 · 뜻도) */}
-      <View style={styles.what}>
-        <TaskMsg>{task.hint ? `${task.hint} · 뜻 짝 맞추기` : '뜻 짝 맞추기'}</TaskMsg>
-      </View>
+      {/* Lv.0 은 어떤 품사 묶음인지 한 줄 (영어 · 뜻 짝 맞추기는 보면 알아서 다른 레벨은 안내 없이) */}
+      {task.hint ? (
+        <View style={styles.what}>
+          <TaskMsg>{`${task.hint} ${task.pairs.length}개 · 영어와 뜻을 짝지어요`}</TaskMsg>
+        </View>
+      ) : null}
       <View ref={gridRef} onLayout={gridLayout} style={StyleSheet.flatten([styles.grid, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
         <View style={styles.col}>
           {Lo.map((i) => (

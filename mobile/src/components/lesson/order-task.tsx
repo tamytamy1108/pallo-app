@@ -86,14 +86,14 @@ export function OrderTask({ task }: { task: Task }) {
   const nNo = wrong.filter(Boolean).length;
   // 띠 한국어는 모든 레벨 같은 BAND_KO — 다 맞춘 뒤 한마디(task.after) · 틀린 줄 수는 본문 위 안내로 보여 줘요
   const msg = shown
-    ? '이게 정답 순서예요 · 흐름을 한 번 읽어 봐요'
+    ? '정답 순서예요'
     : allRight
       ? (task.after ?? '순서가 완벽해요!')
       : checked
-        ? `빨간 ${nNo}줄은 자리가 달라요${nNo < N && !wrong[0] ? ' · 맞은 앞줄은 남겨 둘게요' : ''}`
+        ? `빨간 ${nNo}줄은 자리가 달라요`
         : task.listen && !soundOff && !placed.length
           ? playing
-            ? '대화를 들어요 · 들은 순서대로 줄을 놓아요'
+            ? '대화를 듣고 순서대로 줄을 놓아요'
             : '들은 순서대로 줄을 놓아요'
           : '';
 

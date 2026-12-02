@@ -279,7 +279,7 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
                 </View>
               ))}
               <PText style={styles.qko} color={Colors.inkSub}>
-                {nUsed >= 2 ? '패턴을 자연스럽게 섞었어요!' : nUsed === 1 ? '좋아요. 다음엔 패턴 하나를 더 넣어 봐요.' : '아래 모범 답처럼 오늘의 패턴을 넣어 다시 해 봐요.'} · 단어 {graded.words}개 · {graded.sec}초
+                {nUsed >= 2 ? '패턴을 자연스럽게 섞었어요!' : nUsed === 1 ? '다음엔 패턴 하나를 더 넣어 봐요.' : '모범 답처럼 패턴을 넣어 봐요.'} · 단어 {graded.words}개 · {graded.sec}초
               </PText>
             </View>
             {/* 모범 답: 보라 머리띠 + 오늘의 패턴은 노란 형광펜 · 듣기는 둥근 하늘색 버튼 */}
@@ -303,9 +303,6 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
                       part.t
                     ),
                   )}
-                </PText>
-                <PText style={styles.modelS} color={Colors.inkSub}>
-                  노란 부분이 오늘의 패턴이에요
                 </PText>
               </View>
             </View>
@@ -367,7 +364,6 @@ const styles = StyleSheet.create({
   modelB: { gap: 8, paddingTop: 14, paddingBottom: 14, paddingHorizontal: 16 },
   modelT: { fontFamily: Font.body800, fontSize: 17, lineHeight: 27, color: Colors.ink },
   modelHit: { fontFamily: Font.body900, backgroundColor: Colors.yellow },
-  modelS: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
   mine: { gap: 4, paddingVertical: 12, paddingHorizontal: 16, borderWidth: 1.5, borderColor: Colors.line, borderRadius: 18, backgroundColor: '#FBF8F1' },
   mineK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   mineT: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, color: Colors.ink },

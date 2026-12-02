@@ -292,7 +292,7 @@ function WcTalk({
   return (
     <StudyLayout foot={foot} scrollRef={scroll}>
       <PText style={styles.intro} color={Colors.inkSub}>
-        {R.me} 역할로 {R.who}에게 답해요 · 단어 카드를 순서대로 눌러요
+        {R.me}가 되어 단어 카드로 {R.who}에게 답해요
       </PText>
       <View style={styles.dots} accessibilityLabel={`주고받기 ${Math.min(i + 1, W.length)}/${W.length}`}>
         {W.map((_, k) => (
@@ -338,7 +338,7 @@ function WcTalk({
             </View>
           </View>
           <PText style={styles.intro} color={Colors.inkSub}>
-            {right === W.length ? `완벽해요! ${R.who}의 문제를 다 해결했어요.` : `${R.who}의 문제를 해결했어요. 틀렸던 문장은 한 번 더 소리 내어 읽어 봐요.`}
+            {right === W.length ? `완벽해요! ${R.who}의 문제를 다 해결했어요.` : `${R.who}의 문제를 해결했어요.`}
           </PText>
         </>
       ) : (
