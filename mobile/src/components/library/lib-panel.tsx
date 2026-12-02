@@ -343,7 +343,8 @@ const styles = StyleSheet.create({
   // Lv.3 · 4 는 예습 점이 4개라 한 줄에 다 들어가게 틈 · 점을 조금 좁혀요 (넘치면 복습만 다음 줄로 떨어졌어요)
   prog: { marginTop: 5, flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 4 },
   progItem: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  progText: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16 },
+  // 글자와 첫 점 사이는 점끼리보다 조금 더 (붙어 보이지 않게)
+  progText: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16, marginRight: 2 },
   dot: { width: 7, height: 7, borderRadius: 3.5, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.white },
   soon: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   soonText: { fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: LOCK_INK },

@@ -256,16 +256,19 @@ function ListeningRoom() {
                   </PText>
                 ) : null}
               </View>
-              <Pressable onPress={() => blur && player.set({ reveal: true })} disabled={!blur} accessibilityLabel={blur ? `${langName} 보기` : undefined}>
-                <PText style={[styles.npE, blur && styles.npEBlur]}>{cur ? cur.en : failed ? '불러오지 못했어요' : filter === 'mark' ? '아직 저장한 문장이 없어요' : '문장이 없어요'}</PText>
-              </Pressable>
-              {!cur && failed ? (
-                <Pressable onPress={retry} accessibilityRole="button" hitSlop={8} style={styles.retry}>
-                  <PText style={styles.retryText}>다시 시도</PText>
+              {/* 문장 · 뜻은 붙여 두고, 두 줄 문장 자리는 그 아래에 남겨요 (문장이 바뀌어도 카드 높이가 그대로 · 한 줄 문장이면 문장과 뜻 사이가 벌어지지 않게) */}
+              <View style={[styles.npText, !n && styles.npTextEmpty]}>
+                <Pressable onPress={() => blur && player.set({ reveal: true })} disabled={!blur} accessibilityLabel={blur ? `${langName} 보기` : undefined}>
+                  <PText style={[styles.npE, blur && styles.npEBlur]}>{cur ? cur.en : failed ? '불러오지 못했어요' : filter === 'mark' ? '아직 저장한 문장이 없어요' : '문장이 없어요'}</PText>
                 </Pressable>
-              ) : (
-                <PText style={styles.npK}>{cur ? cur.ko : '문장 옆 책갈피를 누르면 나만의 재생 목록이 생겨요'}</PText>
-              )}
+                {!cur && failed ? (
+                  <Pressable onPress={retry} accessibilityRole="button" hitSlop={8} style={styles.retry}>
+                    <PText style={styles.retryText}>다시 시도</PText>
+                  </Pressable>
+                ) : (
+                  <PText style={styles.npK}>{cur ? cur.ko : '문장 옆 책갈피를 누르면 나만의 재생 목록이 생겨요'}</PText>
+                )}
+              </View>
               {/* 문장이 없으면 재생 안내 · 버튼을 감춰요 (눌러도 아무것도 안 나와요) */}
               {n ? (
                 <View style={styles.phase}>
@@ -409,6 +412,9 @@ function EqBar({ delay, on, color, max }: { delay: number; on: boolean; color: s
   return <Animated.View style={[styles.eqBar, { backgroundColor: color }, style]} />;
 }
 
+/** 문장 두 줄(28.35 × 2) + 틈 4 + 뜻 한 줄(19.6) — 문장이 바뀌어도 재생 카드 높이가 그대로 */
+const NP_TEXT_H = 81;
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 44, marginTop: 16, paddingHorizontal: 16 },
@@ -422,10 +428,13 @@ const styles = StyleSheet.create({
   np: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 24, backgroundColor: Colors.purple, paddingVertical: 14, paddingHorizontal: 16, gap: 8 },
   npH: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   npHText: { fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: 'rgba(255,255,255,0.8)' },
-  npE: { minHeight: 56, fontFamily: Font.body900, fontSize: 21, lineHeight: 28.35, letterSpacing: -0.3, color: Colors.white },
+  npText: { gap: 4, minHeight: NP_TEXT_H },
+  // 문장이 없으면 바뀔 일이 없어 자리를 남기지 않아요
+  npTextEmpty: { minHeight: 0 },
+  npE: { fontFamily: Font.body900, fontSize: 21, lineHeight: 28.35, letterSpacing: -0.3, color: Colors.white },
   npEBlur: { color: 'transparent', textShadowColor: 'rgba(255,255,255,0.85)', textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } },
   npK: { fontFamily: Font.body600, fontSize: 13.5, lineHeight: 19.6, color: 'rgba(255,255,255,0.8)' },
-  retry: { alignSelf: 'flex-start', marginTop: 6 },
+  retry: { alignSelf: 'flex-start', marginTop: 2 },
   retryText: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19.6, color: Colors.yellow, textDecorationLine: 'underline' },
   phase: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 18 },
   phaseText: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: Colors.yellow },
