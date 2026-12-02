@@ -322,13 +322,12 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
   );
 }
 
-/** 맵 칩을 누르면: 조금 작아지며 아래로 쑥 (앱 버튼처럼 눌리는 느낌) */
 /** 맵 제목은 그 맵 언어로 (칩은 한국어 그대로 · 사용자 요청 2026-12-03): 영어 맵 'Travel Map' · 일본어 맵 '旅行マップ' */
-const JA_MAP: Record<string, string> = { TRAVEL: '旅行', BUSINESS: 'ビジネス', 'CAFÉ': 'カフェ', CAMPUS: 'キャンパス' };
+const JA_MAP: Record<string, string> = { TRAVEL: '旅行', BUSINESS: 'ビジネス', 'CAFÉ': 'カフェ', CAMPUS: 'キャンパス', AIRPORT: '空港' };
 const mapName = (m: SituationMap) => {
   const key = m.series.toUpperCase();
   if (m.lang === 1) return JA_MAP[key] ? `${JA_MAP[key]}マップ` : `${m.title} 맵`;
-  if (m.lang === 0) return `${key.charAt(0)}${key.slice(1).toLowerCase()} Map`;
+  if (m.lang === 0) return `${key.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase())} Map`;
   return `${m.title} 맵`;
 };
 

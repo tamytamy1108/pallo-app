@@ -951,7 +951,8 @@ function uniLibrary(S) { const sc = S.sc; lawn(sc); const g = new THREE.Group(),
   // 꽃잎이 조금 흩날려요 (도서관 옆 벚꽃나무 · 바람 따라 앞으로 · 사용자 요청 2026-12-03)
   if (JA) { const N = 24, pg = new THREE.PlaneGeometry(.24, .16), pm = new THREE.MeshBasicMaterial({ color: 0xFFDCE7, side: THREE.DoubleSide, transparent: true, opacity: .95 }), im = new THREE.InstancedMesh(pg, pm, N), o = new THREE.Object3D();
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; sc.add(im);
-    const fl = Array.from({ length: N }, (_, i) => { const [x, z] = along(-19.5 - rnd() * 3, -19.5 - rnd() * 3, -16 + (i / N) * 32 + rnd() * 1.4); return { x, z, ph: rnd(), sp: .035 + rnd() * .03 }; });
+    let pr = 11; const prnd = () => (pr = (pr * 9301 + 49297) % 233280) / 233280;   // 따로 쓰는 난수: 뒤에 놓는 벤치 · 사람 자리가 바뀌지 않게
+    const fl = Array.from({ length: N }, (_, i) => { const [x, z] = along(-19.5 - prnd() * 3, -19.5 - prnd() * 3, -16 + (i / N) * 32 + prnd() * 1.4); return { x, z, ph: prnd(), sp: .035 + prnd() * .03 }; });
     S.ticks.push((t) => { fl.forEach((u, i) => { const k = (t * u.sp + u.ph) % 1, drift = k * 13; o.position.set(u.x + drift * .7071 + Math.sin(t * .8 + u.ph * 9) * .45, 6.4 - k * 6.6, u.z + drift * .7071 + Math.cos(t * .6 + u.ph * 7) * .35); o.rotation.set(t * 1.2 + u.ph * 5, t * .7 + u.ph, u.ph * 3); o.scale.setScalar(k > .93 ? Math.max(.01, (1 - k) / .07) : 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.instanceMatrix.needsUpdate = true; }); }
   benchSitters(sc); crowd(sc, 2, -7, 3, 0); walkers(S); [[-10, 6], [6, -10], [9, 4], [4, 9]].forEach(([x, z], i) => sc.add(JA ? (i % 2 || CAMPUS_V() === 5 ? ginkgoT(x, z, -.25, 1.0) : sakuraT(x, z, -.25, 1.05)) : tree(x, z, -.25, 1.7, i % 2 ? 0x5DAA5E : 0x6DBE6A))); }
 /** 잔디 벤치에 앉은 학생들 (2026-11-29): 앉은 사람은 꼭 벤치 위에 — 허공에 앉지 않게 (엉덩이 높이 .26 × 1.15 = 좌판 윗면 .24) */
@@ -2084,7 +2085,7 @@ BUILD.japan = (EL, SC) => {
     S.ticks.push((t) => { const fin = (t % FIN) > FIN - 2.4;
       fwk.forEach((w, k) => { const T2 = fin ? 1.3 + (k % 3) * .22 : w.T, cyc = t / T2 + w.ph, n = Math.floor(cyc), q = cyc - n;
         if (n !== w.n) { w.n = n; const h1 = hash(k, n), h2 = hash(n, k + 7), h3 = hash(k + n, 3); const [sx, sy] = SPOT[Math.floor(h1 * SPOT.length)];
-          w.at = scr(sx + (h2 - .5) * .08, sy + (h3 - .5) * .06); w.from = w.at.clone().addScaledVector(up, -hh * .45); w.kind = 3;   // 불꽃은 전부 반짝이 (사용자 요청 2026-12-03 — 국화 · 고리는 뺐어요) w.R = (fin ? 78 : 46 + h3 * 52) * PX * 2.3;
+          w.at = scr(sx + (h2 - .5) * .08, sy + (h3 - .5) * .06); w.from = w.at.clone().addScaledVector(up, -hh * .45); w.kind = 3; /* 불꽃은 전부 반짝이 (사용자 요청 2026-12-03 — 국화 · 고리는 뺐어요) */ w.R = (fin ? 78 : 46 + h3 * 52) * PX * 2.3;
           const c = COLS[Math.floor(h3 * COLS.length)], c2 = COLS[Math.floor(h1 * 97) % COLS.length]; w.main.material.map = KT[w.kind]; w.main.material.color.setHex(c); w.inner.material.map = KT[3]; w.inner.material.color.setHex(c2); w.rk.material.color.setHex(c); w.fl.material.color.setHex(0xFFF4DC); w.cr.forEach((s) => s.material.color.setHex(0xFFF6E0)); }
         const up2 = .2, k2 = (q - up2) / .7, hideAll = () => { w.main.material.opacity = w.inner.material.opacity = w.fl.material.opacity = 0; w.cr.forEach((s) => { s.material.opacity = 0; }); };
         if (q < up2) { const u = q / up2, e = 1 - (1 - u) * (1 - u); w.rk.position.lerpVectors(w.from, w.at, e); w.rk.position.addScaledVector(rt, Math.sin(u * 9 + k) * .04); w.rk.scale.setScalar(.16 + Math.sin(t * 40 + k) * .04); w.rk.material.opacity = .95 * (1 - u * .3); hideAll(); return; }

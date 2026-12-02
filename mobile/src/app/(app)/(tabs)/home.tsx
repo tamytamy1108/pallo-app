@@ -172,7 +172,7 @@ export default function HomeScreen() {
         }}
         scrollEventThrottle={64}>
         {/* 칸마다 조금씩 늦게 아래에서 올라와요 (프로토타입 .rise · 0 / .04 / .06 / .1 / .14 / .26초) */}
-        <Appear kind="rise" style={styles.head}>
+        <Appear everyFocus kind="rise" style={styles.head}>
           <Logo />
           <Pressable
             onPress={() => {
@@ -192,18 +192,18 @@ export default function HomeScreen() {
           </Pressable>
         </Appear>
 
-        <Appear kind="rise" delay={40}>
+        <Appear everyFocus kind="rise" delay={40}>
           <Greeting name={name} />
         </Appear>
-        <Appear kind="rise" delay={60}>
+        <Appear everyFocus kind="rise" delay={60}>
           <NoticeStrip />
         </Appear>
-        <Appear kind="rise" delay={100}>
+        <Appear everyFocus kind="rise" delay={100}>
           <HomeCard onOpen={openAttend} onMove={setMoving} />
         </Appear>
         {/* 프로: 안 보낸 지난 수업 노트 · 오늘 노트 이어 쓰기 */}
         {pro ? (
-          <Appear kind="rise" delay={110}>
+          <Appear everyFocus kind="rise" delay={110}>
             <ProNoteHome />
           </Appear>
         ) : null}
@@ -222,7 +222,7 @@ export default function HomeScreen() {
             <SitHomeMap onTop={() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true })} />
           )}
         </Appear>
-        <Appear kind="rise" delay={260}>
+        <Appear everyFocus kind="rise" delay={260}>
           <LoungePreview />
         </Appear>
       </ScrollView>

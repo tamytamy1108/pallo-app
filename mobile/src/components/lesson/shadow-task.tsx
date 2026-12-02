@@ -20,7 +20,7 @@ import { haptic, sfx } from '@/lib/feedback';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { useSpeech } from '@/lib/speech';
 import { getStudyLang, isJaText } from '@/lib/study-lang';
-import { matchSpeech, segmentJa, shuffled, wordKey } from '@/lib/words';
+import { jaTiles, matchSpeech, segmentJa, shuffled, wordKey } from '@/lib/words';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
@@ -92,14 +92,15 @@ export function ShadowTask({
   const prefs = useLearnPrefs();
   // 일본어는 음성 인식이 한자 · 가나를 섞어 적어서 낱말 채점이 어려워요 → 처음부터 카드로 이어요
   const noSpeak = (noSpeakProp ?? prefs.noSpeak) || getStudyLang() === 'ja';
-  const words = task.en.split(/\s+/);
+  // 일본어는 띄어쓰기가 적어 카드가 한 장뿐일 때가 있어요 → 낱말 · 조사 · です 로 더 잘게 (lib/words jaTiles · 보여 주는 문장 · 소리 · 저장은 원래 글 그대로)
+  const words = isJaText(task.en) ? jaTiles(task.en) : task.en.split(/\s+/);
   const steps = useHintSteps(task.hints);
   const { ref: thumbRef, onLayout: thumbLayout, gap: thumbGap, measuring: thumbMeasuring } = useThumbGap();
   const N = words.length;
   // 일본어 문장: 들린 말은 띄어쓰기가 없어서, 카드 모양대로 띄어 쓴 뒤 영어와 같은 길로 봐요
   const ja = isJaText(task.en);
   const prep = (t: string) => (ja ? segmentJa(t, words) : heardForCards(t, words));
-  const focus = focusFlags(task.en, task.focus);
+  const focus = focusFlags(task.en, task.focus, words);
 
   const [mix] = useState(() => shuffled(N));
   const [used, setUsedState] = useState<number[]>([]);
@@ -480,12 +481,18 @@ const tailTokens = (t: string) => {
 };
 
 /** 문장에서 패턴 부분에 걸친 단어들 (보라 밑줄) */
-function focusFlags(en: string, re?: RegExp | null) {
+function focusFlags(en: string, re: RegExp | null | undefined, words: string[]) {
   const m = re ? en.replace(/[’]/g, "'").match(re) : null;
-  const toks = [...en.matchAll(/\S+/g)];
+  // 카드 하나하나가 문장 어디에 있는지 (일본어 카드는 띄어쓰기보다 잘게 나뉘어요)
+  let from = 0;
+  const toks = words.map((w) => {
+    const index = en.indexOf(w, from);
+    from = index < 0 ? from : index + w.length;
+    return { at: index < 0 ? from : index, len: w.length };
+  });
   if (!m || m.index == null) return toks.map(() => false);
   const [a, b] = [m.index, m.index + m[0].length];
-  return toks.map((t) => (t.index ?? 0) < b && (t.index ?? 0) + t[0].length > a);
+  return toks.map((t) => t.at < b && t.at + t.len > a);
 }
 
 /** 위 머리: 패턴(노란 형광) + 뜻 + 점선 — 모든 레벨 같은 WordHead. ' + ' 앞 패턴 부분에만 형광펜, ' + ' 가 없거나 short 가 비면 형광펜 없이 */

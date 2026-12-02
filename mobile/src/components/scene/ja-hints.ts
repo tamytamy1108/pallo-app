@@ -7,6 +7,7 @@
 import type { HintStep } from '@/components/lesson/hint-steps';
 import { autoRuby, rubyModeOfTier } from '@/data/ja/furigana';
 import type { SceneContent } from '@/data/situation-content';
+import { jaTiles } from '@/lib/words';
 
 const KANJI = /[㐀-鿿々]/;
 const MAX_HINTS = 5;
@@ -72,7 +73,7 @@ export function jaHints(x: JaHintInput): HintStep[] {
 
   if (x.cards) {
     // 카드 잇기 (미션 익히기): 순서를 알려 주지 않는 힌트부터 — 카드 읽기 → 낱말 → 문법 → 첫 마디 → 문장 전체 읽기
-    const kanjiCards = [...new Set(x.ans.split(/\s+/).filter((w) => KANJI.test(w)))].sort((a, b) => a.length - b.length || a.localeCompare(b, 'ja'));
+    const kanjiCards = [...new Set(jaTiles(x.ans).filter((w) => KANJI.test(w)))].sort((a, b) => a.length - b.length || a.localeCompare(b, 'ja'));
     if (mode !== 'all') push('카드 읽기', kanjiCards.map(autoRuby).join('   '));
     push('낱말', words.join('\n'));
     push('문법', grammar);

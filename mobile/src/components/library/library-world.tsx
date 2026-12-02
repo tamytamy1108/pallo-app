@@ -1,6 +1,7 @@
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { Raised } from '@/components/ui/raised';
@@ -247,13 +248,18 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
   );
 }
 
+/** 이름표 유리 느낌 (focus-card 와 같아요): 아이폰 리퀴드 글라스 · 웹은 흐림 · 안드로이드는 거의 불투명 (사용자 요청 2026-12-03 '글라시 처럼') */
+const LIQUID = isLiquidGlassAvailable();
+const webBlur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' } as ViewStyle) : null;
+
 /** 상황 맵 왼쪽 아래: 지금 할 퀘스트 이름 (지도 위엔 노란 번호만 · 이름이 정류장 · 건물을 가리지 않게 · 사용자 요청 2026-12-03) */
 function CurQuest({ world }: { world: LibWorld }) {
   if (!world.slot.startsWith('sit:')) return null;
   const i = world.sc.findIndex((r) => r[2] === 'cur');
   if (i < 0) return null;
   return (
-    <View style={styles.cur} pointerEvents="none">
+    <View style={[styles.cur, LIQUID ? null : [Platform.OS === 'android' ? styles.frostSolid : styles.frost, webBlur]]} pointerEvents="none">
+      {LIQUID ? <GlassView pointerEvents="none" glassEffectStyle="regular" style={styles.glass} /> : null}
       <View style={styles.curNo}>
         <PText style={styles.curNoText}>{i + 1}</PText>
       </View>
@@ -373,7 +379,10 @@ function MapLayer({ layer, role, turn, waitMs, live, dir, visible, onOpen, hop, 
 }
 
 const styles = StyleSheet.create({
-  cur: { position: 'absolute', zIndex: 10, left: 12, bottom: 12, maxWidth: '70%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 11, height: 30, borderRadius: 15, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, boxShadow: `2px 2px 0 ${Colors.ink}` },
+  cur: { position: 'absolute', zIndex: 10, left: 12, bottom: 12, maxWidth: '70%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 11, height: 30, borderRadius: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)', overflow: 'hidden', boxShadow: '0 4px 14px rgba(30,26,43,0.18)' },
+  frost: { backgroundColor: 'rgba(255,255,255,0.55)' },
+  frostSolid: { backgroundColor: 'rgba(255,255,255,0.86)' },
+  glass: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 15 },
   curNo: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   curNoText: { fontFamily: Font.display, fontSize: 10, lineHeight: 12 },
   curText: { flexShrink: 1, fontFamily: Font.body900, fontSize: 12, lineHeight: 15 },
