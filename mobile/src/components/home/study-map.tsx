@@ -541,7 +541,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
                       );
                     })}
 
-                    <ChestNode label={cur.chip} x={map.chest.x} y={map.chest.y} ready={all} opened={all && opened} labelDark={labelDark} shake={chestShake} rider={current < 0 ? (map.chest.x > width / 2 ? -1 : 1) : 0} onPress={chestTap} />
+                    <ChestNode label={cur.chip} x={map.chest.x} y={map.chest.y} ready={all} opened={all && opened} labelDark={labelDark ?? (newYear && !all ? styles.chestLabelNewYear : null)} shake={chestShake} rider={current < 0 ? (map.chest.x > width / 2 ? -1 : 1) : 0} onPress={chestTap} />
                   </>
                 )}
               </View>
@@ -991,6 +991,8 @@ const styles = StyleSheet.create({
   chestPressed: { transform: [{ translateY: 3 }] },
   chestLabel: { color: '#9A93A6', marginTop: 2 },
   chestLabelOpen: { color: Colors.ink },
+  // 새해 핑크 바탕에선 잠긴 상자 이름 회색이 묻혀서 진한 보조 글자로
+  chestLabelNewYear: { color: Colors.inkSub },
   // 크리스마스 · 새해 어두운 바탕: 밝은 글자 + 바탕색 그림자 (그림자 색은 계절마다 따로)
   labelDark: {
     textShadowRadius: 4,

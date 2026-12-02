@@ -21,7 +21,7 @@ import { useDecoOnScreen } from './deco-on-screen';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const INK = { stroke: NEWYEAR.ink, strokeWidth: 1.3, strokeLinejoin: 'round' as const };
-const PARTY = [NEWYEAR.red, NEWYEAR.orange, NEWYEAR.green, NEWYEAR.blue, NEWYEAR.pink];
+const PARTY = [NEWYEAR.red, NEWYEAR.orange, NEWYEAR.green, NEWYEAR.blue, NEWYEAR.purple];
 
 /* ───────── 떨어지는 색종이 · 리본 ───────── */
 
@@ -30,7 +30,7 @@ type Bit = { kind: 'confetti'; c: string } | { kind: 'dot'; c: string } | { kind
 const BITS: Bit[] = [
   ...PARTY.map((c) => ({ kind: 'confetti' as const, c })),
   ...PARTY.map((c) => ({ kind: 'dot' as const, c })),
-  { kind: 'streamer', c: NEWYEAR.pink },
+  { kind: 'streamer', c: NEWYEAR.purple },
   { kind: 'streamer', c: NEWYEAR.blue },
   { kind: 'streamer', c: NEWYEAR.orange },
   { kind: 'star', c: NEWYEAR.gold },
@@ -64,10 +64,10 @@ function PartyBackground({ width, height }: { width: number; height: number }) {
           <Stop offset="0.5" stopColor={NEWYEAR.mid} />
           <Stop offset="1" stopColor={NEWYEAR.bottom} />
         </LinearGradient>
-        {/* 앱 기본 맵처럼 옅은 물방울 점 (분홍 · 노랑) */}
+        {/* 핑크 바탕 위 흰 물방울 점 */}
         <Pattern id="nyDots" width={24} height={24} patternUnits="userSpaceOnUse">
-          <Circle cx={6} cy={6} r={1.6} fill="#F4BCD0" fillOpacity={0.55} />
-          <Circle cx={18} cy={18} r={1.6} fill="#F6D27A" fillOpacity={0.55} />
+          <Circle cx={6} cy={6} r={2} fill="#FFFFFF" fillOpacity={0.55} />
+          <Circle cx={18} cy={18} r={2} fill="#FFFFFF" fillOpacity={0.55} />
         </Pattern>
       </Defs>
       <Rect width="100%" height="100%" fill="url(#nyGrad)" />
@@ -247,12 +247,17 @@ function PartyHill({ still }: { still: boolean }) {
   const year = String(now.getMonth() === 0 ? now.getFullYear() : now.getFullYear() + 1);
   return (
     <View style={styles.hill} pointerEvents="none">
-      <Svg width="100%" height="100%" viewBox="0 0 370 120" preserveAspectRatio="xMidYMax slice" style={StyleSheet.absoluteFill}>
-        <Path d="M0 86 Q60 72 130 84 T260 80 T370 84 V120 H0 Z" fill={NEWYEAR.hill} stroke={NEWYEAR.ink} strokeWidth={2} />
-        {/* 고깔모자 (왼쪽 끝) · 선물상자 (오른쪽 끝) — 작게 · 바닥 가까이 (보상 상자 이름을 가리지 않게) */}
+      {/* 언덕은 카드 폭에 맞춰 늘리고, 모자 · 선물은 따로 그려 카드 테두리 안쪽에 둬요 (좁은 폰에서 잘리지 않게) */}
+      <Svg width="100%" height="100%" viewBox="0 0 370 120" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
+        <Path d="M0 86 Q60 72 130 84 T260 80 T370 84 V120 H0 Z" fill={NEWYEAR.hill} stroke={NEWYEAR.ink} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+      </Svg>
+      {/* 고깔모자 (왼쪽 끝) · 선물상자 (오른쪽 끝) — 작게 · 바닥 가까이 (보상 상자 이름을 가리지 않게) */}
+      <Svg width={24} height={36} viewBox="4 50 24 36" style={styles.hat}>
         <Path d="M6 84 L16 58 L26 84 Z" fill={NEWYEAR.blue} {...INK} strokeWidth={1.6} />
         <Path d="M10 74 L22 74" stroke={NEWYEAR.paper} strokeWidth={2.6} />
         <Circle cx={16} cy={56} r={3.4} fill={NEWYEAR.gold} {...INK} />
+      </Svg>
+      <Svg width={34} height={32} viewBox="335 54 34 32" style={styles.gift}>
         <Rect x={340} y={68} width={24} height={17} rx={2} fill={NEWYEAR.red} {...INK} strokeWidth={1.6} />
         <Rect x={337} y={63} width={30} height={7} rx={1.6} fill={NEWYEAR.red} {...INK} strokeWidth={1.6} />
         <Path d="M352 63 V85" stroke={NEWYEAR.gold} strokeWidth={3} />
@@ -383,6 +388,8 @@ export function NewYearBanner() {
 const styles = StyleSheet.create({
   piece: { position: 'absolute', top: 0 },
   hill: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 },
+  hat: { position: 'absolute', left: 10, bottom: 32 },
+  gift: { position: 'absolute', right: 10, bottom: 33 },
   digits: { position: 'absolute', left: 0, right: 96, bottom: 4, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 2 },
   digit: { alignItems: 'center' },
   // 숫자 풍선(가운데에서 조금 왼쪽) 오른쪽 언덕 위에 서요
