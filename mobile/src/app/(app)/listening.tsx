@@ -43,6 +43,9 @@ function useSource() {
   const p = useLocalSearchParams<{ unit?: string; level?: string; map?: string; key?: string }>();
   const shelf = useQuery(bookShelfQuery()).data;
   const maps = useQuery(situationMapsQuery()).data?.maps;
+  // 상황 맵 문장이면 그 맵 언어에서 고른 난이도의 미션 문장도 같이 (퀘스트 화면 '이 퀘스트 미션'과 같은 문장)
+  const sitLang = (p.map ? maps?.find((x) => x.id === p.map)?.lang : p.key && maps ? findScene(maps, p.key)?.map.lang : undefined) ?? 0;
+  const tierLv = useQuizLevel(sitLang);
   return useMemo(() => {
     if (p.unit) {
       const { lv, no } = parseUnitId(p.unit);
@@ -56,14 +59,14 @@ function useSource() {
     }
     if (p.map) {
       const m = maps?.find((x) => x.id === p.map);
-      return { title: m ? `${m.title} 맵` : '', items: m ? listenItemsOfMap(m) : [] };
+      return { title: m ? `${m.title} 맵` : '', items: m ? listenItemsOfMap(m, tierLv) : [] };
     }
     if (p.key) {
       const f = maps ? findScene(maps, p.key) : null;
-      return { title: f ? `${f.map.title} · ${f.scene.title}` : '', items: f ? localSceneListenItems(f.scene) : [] };
+      return { title: f ? `${f.map.title} · ${f.scene.title}` : '', items: f ? localSceneListenItems(f.scene, tierLv) : [] };
     }
     return { title: '', items: [] as ListenItem[] };
-  }, [p.unit, p.level, p.map, p.key, shelf, maps]);
+  }, [p.unit, p.level, p.map, p.key, shelf, maps, tierLv]);
 }
 
 /** 맵 lang 번호: 일본어 (data/library LANGS 순서) */
