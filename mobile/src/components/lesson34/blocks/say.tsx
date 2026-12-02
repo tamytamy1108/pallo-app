@@ -181,7 +181,7 @@ function SayInner({ task }: { task: SayTask }) {
       cd.stop();
       if (!text.trim()) {
         setSt((s) => ({ ...s, ph: 'go' }));
-        showToast('말한 내용이 없어요 · 다시 눌러 말해 보세요');
+        showToast('말한 내용이 없어요');
         return;
       }
       evaluate(text.trim(), Math.max(1, Math.round((Date.now() - t0.current) / 1000)));
@@ -544,7 +544,7 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
             <>
               {/* 다시 해 보기: 모든 레벨 같은 'Not quite!' 띠 + [답변하기] 하나 */}
               <EndNote good={false}>
-                <EndMsg title="Not quite!" rest="한 번 더 답해 봐요 · 기회가 한 번 남았어요" />
+                <EndMsg title="Not quite!" rest="한 번 더 답해 봐요" />
               </EndNote>
               <FootRow>
                 <GoBtn label="답변하기" onPress={() => onAgain({ mode: st.mode, tries: st.tries, goT: true, late: false, ph: 'go' })} />
@@ -598,7 +598,7 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
       bold = (more ?? '').split(' · ')[0];
       rest = ((more ?? '').split(' · ')[1] || '') + tail;
     }
-  } else rest = (t.noMsg || '기준을 다 채우지 못했어요 · 한 번 더 해 볼까요?') + tail;
+  } else rest = (t.noMsg || '한 번 더 해 봐요') + tail;
 
   return (
     <>
@@ -623,7 +623,7 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
         {/* 결과 리액션: 모든 레벨처럼 영어 한마디 제목 + 한국어 안내 한 줄 (별점 없이) */}
         <EndNote good={res.ok && !res.late}>
           {spent ? (
-            <EndMsg title="Good try!" rest="기회 3번을 다 썼어요 · 모범 답을 보고 넘어가요" />
+            <EndMsg title="Good try!" rest="모범 답을 보고 넘어가요" />
           ) : (
             <EndMsg
               title={res.ok && !res.late ? GOOD_REACTIONS[words(res.v) % GOOD_REACTIONS.length][0] : res.late ? 'So close!' : 'Not quite!'}
@@ -721,7 +721,7 @@ function GrammarNote({ text, better, soundOff }: { text: string; better?: AiBett
     return (
       <View style={styles.gram}>
         <PText style={styles.gramK} color={PINK}>
-          {bad === 'ko' ? '영어 문장이 아니에요' : '알아볼 수 있는 영어 문장이 아니에요'}
+          {bad === 'ko' ? '영어 문장이 아니에요' : '알아볼 수 없어요'}
         </PText>
         <PText style={styles.gramW} color={SUB}>
           영어 문장으로 답해 봐요
