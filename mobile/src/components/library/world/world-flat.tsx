@@ -113,11 +113,6 @@ function WorldSimple({ id, sc, onOpen }: { id: string; sc: WorldSC; onOpen: (no:
           })}
         </>
       )}
-      <View style={styles.note} pointerEvents="none">
-        <PText style={styles.noteText} color={Colors.inkSub}>
-          간단한 지도
-        </PText>
-      </View>
       <FocusCard info={focus} onGo={(no, lv) => onOpen(no, lv)} onClose={() => setFocus(null)} />
     </View>
   );
@@ -133,6 +128,4 @@ const styles = StyleSheet.create({
   tagSoon: { borderStyle: 'dashed', borderColor: SOON_LINE, backgroundColor: 'rgba(255,255,255,0.88)' },
   tagText: { fontFamily: Font.body900, fontSize: 11, lineHeight: 14.3 },
   tagSub: { fontFamily: Font.body800, fontSize: 10, lineHeight: 11.5, color: '#5A5366' },
-  note: { position: 'absolute', top: 12, left: 12, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.75)' },
-  noteText: { fontFamily: Font.body800, fontSize: 10.5, lineHeight: 14 },
 });
