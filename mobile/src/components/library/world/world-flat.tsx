@@ -85,7 +85,7 @@ function WorldSimple({ id, sc, onOpen }: { id: string; sc: WorldSC; onOpen: (no:
                   onPress={() => setFocus(info(i))}
                   accessibilityRole="button"
                   accessibilityLabel={`${label}${soon ? ', 곧 열려요' : st === 'done' ? ', 완료' : here ? ', 지금' : ''}`}
-                  style={({ pressed }) => pressed && styles.pressed}>
+                  style={({ pressed }) => [styles.stopBtn, pressed && styles.pressed]}>
                   <Svg width={ISLE + 8} height={ISLE * 0.62 + 10} viewBox="-4 -4 62 44">
                     <Ellipse cx={27} cy={22} rx={27} ry={14} fill={Colors.ink} />
                     <Ellipse cx={27} cy={18} rx={27} ry={14} fill={soon ? '#E9E3D6' : '#F2DDB0'} stroke={Colors.ink} strokeWidth={2.2} />
@@ -96,8 +96,8 @@ function WorldSimple({ id, sc, onOpen }: { id: string; sc: WorldSC; onOpen: (no:
                       </G>
                     )}
                   </Svg>
-                </Pressable>
-                <View style={StyleSheet.flatten([styles.tag, here && styles.tagCur, soon && styles.tagSoon])} pointerEvents="none">
+                {/* 이름표도 같은 버튼 안 — 이름을 눌러도 열려요 */}
+                <View style={StyleSheet.flatten([styles.tag, here && styles.tagCur, soon && styles.tagSoon])}>
                   <PText style={StyleSheet.flatten([styles.tagText, soon && { color: SOON_INK }])} numberOfLines={1}>
                     {study ? name : `${i + 1}. ${name}`}
                   </PText>
@@ -107,6 +107,7 @@ function WorldSimple({ id, sc, onOpen }: { id: string; sc: WorldSC; onOpen: (no:
                     </PText>
                   )}
                 </View>
+                </Pressable>
               </View>
             );
           })}
@@ -125,6 +126,7 @@ function WorldSimple({ id, sc, onOpen }: { id: string; sc: WorldSC; onOpen: (no:
 const styles = StyleSheet.create({
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#BFE4EC' },
   stop: { position: 'absolute', width: 120, alignItems: 'center' },
+  stopBtn: { alignItems: 'center' },
   pressed: { transform: [{ scale: 0.95 }] },
   tag: { marginTop: 2, maxWidth: 120, paddingTop: 2, paddingBottom: 3, paddingHorizontal: 8, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center' },
   tagCur: { backgroundColor: Colors.yellow, boxShadow: `2px 2px 0 ${Colors.ink}` },
