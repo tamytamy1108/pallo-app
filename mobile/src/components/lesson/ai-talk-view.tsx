@@ -79,7 +79,7 @@ export function AiTalkView({
       onFinish={onFinish}
       onLeave={onLeave}
       doneLabel={doneLabel}
-      quitDesc="AI 대화는 이어서 할 수 없어요 · 지금 나가면 오늘 횟수 1번은 쓴 걸로 세요"
+      quitDesc="오늘 1번 쓴 걸로 세요"
     />
   );
 }
@@ -97,7 +97,7 @@ function AiTalkGate({ who, title, talk, onLeave, onPractice }: { who: string; ti
   // AI 대화를 못 할 때: 교재 대본 대화로 이 단계를 끝내요 (없으면 나가기만)
   const practiceFoot = onPractice ? (
     <>
-      <YellowButton label="대본 대화로 연습하기" onPress={onPractice} />
+      <YellowButton label="대본 대화" onPress={onPractice} />
       <GhostButton label="나가기" onPress={onLeave} />
     </>
   ) : (
@@ -113,7 +113,7 @@ function AiTalkGate({ who, title, talk, onLeave, onPractice }: { who: string; ti
           <PText style={styles.headT}>{`${who}와 AI 프리토킹`}</PText>
         </View>
         <PText style={styles.desc} color={Colors.inkSub}>
-          {onPractice ? '아직 준비 중인 AI 대화예요. 오늘은 교재 대본으로 대화해 보고 이 단계를 끝낼 수 있어요.' : '아직 준비 중인 AI 대화예요. 다음에 다시 와 주세요!'}
+          {onPractice ? '준비 중이에요 · 대본 대화로 끝낼 수 있어요' : '준비 중이에요'}
         </PText>
       </View>
     );
@@ -129,7 +129,7 @@ function AiTalkGate({ who, title, talk, onLeave, onPractice }: { who: string; ti
           {`${who}가 오늘 배운 표현으로 질문해요. ${talk.turns}번 주고받으면 끝나고, 마지막에 내 문장을 고쳐 줘요.`}
         </PText>
         <View style={StyleSheet.flatten([styles.left, left === 0 && styles.leftOut])}>
-          <PText style={styles.leftT}>{left > 0 ? `오늘 이 과에서 ${left}번 더 할 수 있어요` : onPractice ? `오늘은 ${limit}번 다 했어요. 교재 대본으로 연습할 수 있어요` : `오늘은 ${limit}번 다 했어요. 내일 다시 이야기해요!`}</PText>
+          <PText style={styles.leftT}>{left > 0 ? `오늘 이 과에서 ${left}번 더 할 수 있어요` : onPractice ? `오늘 ${limit}번 다 했어요 · 대본 대화는 돼요` : `오늘은 ${limit}번 다 했어요. 내일 다시 이야기해요!`}</PText>
           <PText style={styles.leftS} color={Colors.inkSub}>
             {`하루 ${limit}번까지 · 시작하면 한 번으로 세요`}
           </PText>

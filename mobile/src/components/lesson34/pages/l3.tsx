@@ -181,13 +181,13 @@ export function BeforeAfter({ ctx, D, api }: P) {
         {noBefore ? (
           <View style={st.nobefore}>
             <PText style={st.nobeforeT} color="#B4233A">
-              AI 대화(DAILY TOPIC)를 먼저 하면 그때 답과 비교할 수 있어요 · 지금은 다시 답하기만 해요
+              AI 대화를 안 해서 비교할 답이 없어요
             </PText>
             <Pressable onPress={() => { stopSpeaking(); router.replace(lesson34Href(ctx.lv, ctx.unit, 'dtalk')); }} accessibilityRole="button" accessibilityLabel="AI 대화 하러 가기" hitSlop={6}>
               {({ pressed }) => (
                 <View style={[st.nobeforeBtn, pressed && st.nobeforeBtnDown]}>
                   <PText style={st.nobeforeA} color={Colors.ink}>
-                    AI 대화 하기
+                    AI 대화
                   </PText>
                 </View>
               )}

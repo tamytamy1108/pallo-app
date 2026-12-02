@@ -429,7 +429,15 @@ const debate = (D: Lv4Unit, env: CornerEnv): Corner => ({
     };
     // 편을 이미 골랐어도 같은 자리에 '내 편' 카드를 둬요 — DEBATE 안에서 편을 고른 뒤 앱을 다시 켜면 목록이 한 칸 짧아져 멈춘 번호가 한 라운드 밀리던 것 (2026-12-02)
     const mine: Task34 | null = my
-      ? { type: 'explain', kick: 'DEBATE · 내 편', k: `나는 SIDE ${my}`, title: deb[my].t, body: deb[my].ko || deb.q, go: '1차 주장 하기' }
+      ? {
+          type: 'explain',
+          kick: 'DEBATE · 내 편',
+          k: `나는 SIDE ${my}`,
+          title: deb[my].t,
+          // 빈 화면이 되지 않게 내 편 주장을 한 줄씩 (영어 · 뜻) — 1차 주장 전에 한 번 보고 가요
+          ex: deb[my].arg.split(/(?<=[.!?])\s+/).map((en, k): [string, string] => [en, deb[my].argKo?.[k] ?? '']),
+          go: '1차 주장 하기',
+        }
       : null;
     return mine && my ? [intro, mine, ...debTasks(D, env, my)] : [intro, sidePick];
   },
