@@ -28,8 +28,9 @@ export function LabelBody({ spec, zoomed }: { spec: LabelSpec; zoomed: boolean }
       </View>
     );
   }
+  // '지금'은 전체 보기에서만 — 확대하면 지금 퀘스트는 노란 이름표로 보이고, '지금'이 옆 퀘스트 이름표에 붙어 '지금 호텔 체크인'처럼 읽혀요
   if (spec.kind === 'here')
-    return (
+    return zoomed ? null : (
       <View style={styles.here}>
         <PText style={styles.hereText}>{spec.text}</PText>
       </View>

@@ -9,7 +9,7 @@ import { Colors } from '@/constants/theme';
 
 import { flatMapOf } from './flat-maps';
 import { FocusCard, type CardInfo } from './focus-card';
-import { STUDY_BUILDS, lvOf } from './presets';
+import { STUDY_BUILDS, lvKicker } from './presets';
 import { ICO, type WorldSC } from './scenes';
 import { WorldPhoto } from './world-photo';
 import type { QuizLevel } from '@/data/situation';
@@ -55,7 +55,7 @@ function WorldSimple({ id, sc, onOpen }: { id: string; sc: WorldSC; onOpen: (no:
 
   const info = (i: number): CardInfo => {
     const [name, sub, st] = sc[i];
-    return study ? { n: name, st, no: i + 1, k: `${lvOf(name, i)} · ${sub}`, goT: '교재 보기', soonT: '커밍순' } : { n: name, st, no: i + 1 };
+    return study ? { n: name, st, no: i + 1, k: lvKicker(name, i, sub), goT: '교재 보기', soonT: '커밍순' } : { n: name, st, no: i + 1 };
   };
 
   return (

@@ -10,7 +10,7 @@ import { Colors } from '@/constants/theme';
 
 import type { FlatMap, FlatStop } from './flat-maps';
 import { FocusCard, type CardInfo } from './focus-card';
-import { lvOf } from './presets';
+import { lvKicker } from './presets';
 import { ICO, type WorldSC } from './scenes';
 import type { LabelSpec } from './stage';
 import { BOX, HERE_H, LabelBody } from './world-labels';
@@ -39,7 +39,7 @@ export function WorldPhoto({ map, sc, onOpen }: { map: FlatMap; sc: WorldSC; onO
 
   const info = (i: number): CardInfo => {
     const [n, sub, st] = sc[i];
-    return map.study ? { n, st, no: i + 1, k: `${lvOf(n, i)} · ${sub}`, goT: '교재 보기', soonT: '커밍순' } : { n, st, no: i + 1 };
+    return map.study ? { n, st, no: i + 1, k: lvKicker(n, i, sub), goT: '교재 보기', soonT: '커밍순' } : { n, st, no: i + 1 };
   };
 
   return (

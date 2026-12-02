@@ -361,7 +361,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
       <View style={styles.fill} pointerEvents="none">
         <RiderView rider={rider} />
         {labels.map((spec, i) => (
-          <WorldLabel key={i} i={i} spec={spec} xy={xy} zoomed={zoomed} />
+          <WorldLabel key={i} i={i} spec={spec} xy={xy} zoomed={zoomed} frameW={size?.w ?? 0} />
         ))}
       </View>
       <FocusCard info={focus} onGo={(no, lv) => open.current(no, lv)} onClose={() => stage.current?.reset()} />
@@ -386,22 +386,37 @@ function PhotoCover({ map, sc, hide, now }: { map: FlatMap; sc: WorldSC; hide: b
   );
 }
 
-/** 이름표 하나: 3D 점의 화면 좌표를 따라가요 */
-function WorldLabel({ i, spec, xy, zoomed }: { i: number; spec: LabelSpec; xy: SharedValue<number[]>; zoomed: boolean }) {
+/** 이름표가 지도 테두리(2) + 틈 안쪽에 있어야 보여요 · 테두리 쪽으로 이만큼에 걸쳐 흐려져요 */
+const LABEL_EDGE = 3;
+const LABEL_FADE = 8;
+/** 0 → 다 감춤 · 1 → 다 보임 (테두리까지 남은 거리로) */
+const edgeFade = (room: number) => {
+  'worklet';
+  return Math.min(1, Math.max(0, (room - LABEL_EDGE) / LABEL_FADE));
+};
+
+/** 이름표 하나: 3D 점의 화면 좌표를 따라가요.
+ * 확대하면 먼 섬 · 옆 퀘스트 이름표가 지도 테두리에 걸려 잘려요 — 위 · 왼쪽 · 오른쪽 테두리에 가까워지면 서서히 감춰요 */
+function WorldLabel({ i, spec, xy, zoomed, frameW }: { i: number; spec: LabelSpec; xy: SharedValue<number[]>; zoomed: boolean; frameW: number }) {
   const here = spec.kind === 'here';
+  const labelW = useSharedValue(0);
   const pos = useAnimatedStyle(() => {
     const x = xy.value[2 * i];
     const y = xy.value[2 * i + 1];
     if (x === undefined || y === undefined) return { opacity: 0 };
-    return { opacity: 1, transform: [{ translateX: x - BOX / 2 }, { translateY: here ? y - HERE_H : y }] };
+    const top = here ? y - HERE_H : y;
+    const half = labelW.value / 2;
+    const opacity = Math.min(edgeFade(top), edgeFade(x - half), edgeFade(frameW - (x + half)));
+    return { opacity, transform: [{ translateX: x - BOX / 2 }, { translateY: top }] };
   });
   return (
     <Animated.View style={[styles.labelBox, pos]}>
-      <LabelBody spec={spec} zoomed={zoomed} />
+      <View onLayout={(e) => labelW.set(e.nativeEvent.layout.width)}>
+        <LabelBody spec={spec} zoomed={zoomed} />
+      </View>
     </Animated.View>
   );
 }
-
 
 /** 내 캐릭터 (프로토타입 .m3-me): 아래 가운데가 3D 점에 오고, 콩콩 뛸 때 눌림 · 방향 반전을 따라가요.
  * 그림은 정해진 크기(RIDER_W × RIDER_H, 프로토타입 .av-char 520:332)로 그리고 크기는 scale 로 맞춰요 */

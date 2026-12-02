@@ -35,4 +35,7 @@ export const STUDY_BUILDS: readonly string[] = [MAP_PRESETS['island-study'].buil
 /** 섬 이름 'Lv.0.5 …' → 'Lv.0.5' (일본어는 0.5 레벨이 있어서 섬 순서 번호와 달라요) */
 export const lvOf = (name: string, i: number) => /^Lv\.[\d.]+/.exec(name)?.[0] ?? `Lv.${i}`;
 
+/** 섬 카드 윗줄: 이름에 이미 'Lv.2' 가 있으면 진도만 ('Lv.2 REAL' 위에 'Lv.2 · 0/20과' 처럼 두 번 안 나오게) */
+export const lvKicker = (name: string, i: number, sub: string) => (/^Lv\.[\d.]+/.test(name) ? sub : `${lvOf(name, i)} · ${sub}`);
+
 export const isMapPreset = (key: string): key is MapPresetKey => Object.hasOwn(MAP_PRESETS, key);
