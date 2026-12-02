@@ -224,7 +224,8 @@ function ListeningRoom() {
           }}
         />
       </View>
-      <PText style={styles.kick}>리스닝 룸 · {title}</PText>
+      {/* 이름을 아직 못 받았으면 '리스닝 룸 ·' 처럼 점만 남지 않게 */}
+      <PText style={styles.kick}>{title ? `리스닝 룸 · ${title}` : '리스닝 룸'}</PText>
       <ScrollView
         ref={scroll}
         style={styles.bodyBox}
@@ -243,42 +244,50 @@ function ListeningRoom() {
             <View style={styles.np}>
               <View style={styles.npH}>
                 <PText style={styles.npHText}>{cur ? cur.tag : ''}</PText>
-                <PText style={styles.npHText}>
-                  약 {mins}분 · 들은 문장 {state.heard.size}
-                </PText>
+                {/* 들을 문장이 없으면 '약 1분'도 없어요 */}
+                {n ? (
+                  <PText style={styles.npHText}>
+                    약 {mins}분 · 들은 문장 {state.heard.size}
+                  </PText>
+                ) : null}
               </View>
               <Pressable onPress={() => blur && player.set({ reveal: true })} disabled={!blur} accessibilityLabel={blur ? `${langName} 보기` : undefined}>
                 <PText style={[styles.npE, blur && styles.npEBlur]}>{cur ? cur.en : filter === 'mark' ? '아직 저장한 문장이 없어요' : '문장이 없어요'}</PText>
               </Pressable>
               <PText style={styles.npK}>{cur ? cur.ko : '문장 옆 책갈피를 누르면 나만의 재생 목록이 생겨요'}</PText>
-              <View style={styles.phase}>
-                <Eq on={state.playing} color={Colors.yellow} />
-                <PText style={styles.phaseText}>{phase}</PText>
-              </View>
-              <View style={styles.ctl}>
-                <Pressable onPress={() => go(-1)} accessibilityRole="button" accessibilityLabel="이전 문장" style={styles.ctlBtn}>
-                  <Svg width={20} height={20} viewBox="0 0 24 24" fill={Colors.white}>
-                    <Path d="M6 5h2v14H6zM20 5.5v13a1 1 0 0 1-1.5.86l-10-6.5a1 1 0 0 1 0-1.72l10-6.5A1 1 0 0 1 20 5.5z" />
-                  </Svg>
-                </Pressable>
-                <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={state.playing ? '멈춤' : '재생'} style={({ pressed }) => [styles.play, pressed && styles.playPressed]}>
-                  {state.playing ? (
-                    <Svg width={24} height={24} viewBox="0 0 24 24" fill={Colors.ink}>
-                      <Rect x={6} y={4} width={4} height={16} rx={1.5} />
-                      <Rect x={14} y={4} width={4} height={16} rx={1.5} />
+              {/* 문장이 없으면 재생 안내 · 버튼을 감춰요 (눌러도 아무것도 안 나와요) */}
+              {n ? (
+                <View style={styles.phase}>
+                  <Eq on={state.playing} color={Colors.yellow} />
+                  <PText style={styles.phaseText}>{phase}</PText>
+                </View>
+              ) : null}
+              {n ? (
+                <View style={styles.ctl}>
+                  <Pressable onPress={() => go(-1)} accessibilityRole="button" accessibilityLabel="이전 문장" style={styles.ctlBtn}>
+                    <Svg width={20} height={20} viewBox="0 0 24 24" fill={Colors.white}>
+                      <Path d="M6 5h2v14H6zM20 5.5v13a1 1 0 0 1-1.5.86l-10-6.5a1 1 0 0 1 0-1.72l10-6.5A1 1 0 0 1 20 5.5z" />
                     </Svg>
-                  ) : (
-                    <Svg width={26} height={26} viewBox="0 0 24 24" fill={Colors.ink}>
-                      <Path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z" />
+                  </Pressable>
+                  <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={state.playing ? '멈춤' : '재생'} style={({ pressed }) => [styles.play, pressed && styles.playPressed]}>
+                    {state.playing ? (
+                      <Svg width={24} height={24} viewBox="0 0 24 24" fill={Colors.ink}>
+                        <Rect x={6} y={4} width={4} height={16} rx={1.5} />
+                        <Rect x={14} y={4} width={4} height={16} rx={1.5} />
+                      </Svg>
+                    ) : (
+                      <Svg width={26} height={26} viewBox="0 0 24 24" fill={Colors.ink}>
+                        <Path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z" />
+                      </Svg>
+                    )}
+                  </Pressable>
+                  <Pressable onPress={() => go(1)} accessibilityRole="button" accessibilityLabel="다음 문장" style={styles.ctlBtn}>
+                    <Svg width={20} height={20} viewBox="0 0 24 24" fill={Colors.white}>
+                      <Path d="M16 5h2v14h-2zM4 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 4 5.5z" />
                     </Svg>
-                  )}
-                </Pressable>
-                <Pressable onPress={() => go(1)} accessibilityRole="button" accessibilityLabel="다음 문장" style={styles.ctlBtn}>
-                  <Svg width={20} height={20} viewBox="0 0 24 24" fill={Colors.white}>
-                    <Path d="M16 5h2v14h-2zM4 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 4 5.5z" />
-                  </Svg>
-                </Pressable>
-              </View>
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
           </Raised>
         </View>
@@ -327,7 +336,7 @@ function ListeningRoom() {
                     <PText style={styles.rtS}>{x.ko}</PText>
                   </View>
                 </Pressable>
-                <MarkButton en={x.en} ko={x.ko} source={`리스닝 룸 · ${title}`} />
+                <MarkButton en={x.en} ko={x.ko} source={title ? `리스닝 룸 · ${title}` : '리스닝 룸'} />
               </View>
             );
           })}

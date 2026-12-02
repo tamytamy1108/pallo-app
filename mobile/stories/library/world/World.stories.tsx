@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
+import type { Decorator, Meta, StoryObj } from '@storybook/react-native-web-vite';
 import { fn } from 'storybook/test';
 import { View } from 'react-native';
 
@@ -24,6 +24,15 @@ const studySC = (sel = 1): WorldSC =>
 const sitSC = (id: string, done = 0, lockFrom = 99): WorldSC =>
   sitMap(id).scenes.map((s, i): [string, string, string] => [s.title, s.icon, !s.contentId || i + 1 >= lockFrom ? 'soon' : i < done ? 'done' : i === done ? 'cur' : 'open']);
 
+/** 라이브러리 탭의 지도 칸과 같은 크기 · 테두리 (지도는 칸을 꽉 채워 그려요) */
+const mapFrame: Decorator = (Story) => (
+  <View style={{ padding: 20 }}>
+    <View style={{ aspectRatio: 340 / 430, borderWidth: 2, borderColor: '#1E1A2B', borderRadius: 26, overflow: 'hidden', backgroundColor: '#BFE4EC' }}>
+      <Story />
+    </View>
+  </View>
+);
+
 const studyWorld: LibWorld = { slot: 'study', id: MAP_PRESETS['island-study'].build, sc: studySC(), order: -1 };
 const travelWorld: LibWorld = { slot: 'sit:travel', id: MAP_PRESETS['island-travel'].build, sc: sitSC('travel', 1), order: 0 };
 
@@ -47,17 +56,18 @@ export const Study3D: Story = {};
 export const Travel3D: Story = { args: { world: travelWorld } };
 
 /** 2D 스터디 맵 사진판 — 지금 섬(노랑) · 커밍순 섬 */
-export const FlatStudy: Story = { render: () => <WorldFlat id="study2" sc={studySC()} onOpen={fn()} /> };
+export const FlatStudy: Story = { decorators: [mapFrame], render: () => <WorldFlat id="study2" sc={studySC()} onOpen={fn()} /> };
 /** 2D 상황 맵 사진판 — 여행 · 장면 1 끝냄, 2 지금 */
-export const FlatTravel: Story = { render: () => <WorldFlat id="travel" sc={sitSC('travel', 1)} onOpen={fn()} /> };
+export const FlatTravel: Story = { decorators: [mapFrame], render: () => <WorldFlat id="travel" sc={sitSC('travel', 1)} onOpen={fn()} /> };
 /** 2D · 비회원 (둘째 장면부터 흐림) */
-export const FlatTravelGuest: Story = { render: () => <WorldFlat id="travel" sc={sitSC('travel', 0, 2)} onOpen={fn()} /> };
+export const FlatTravelGuest: Story = { decorators: [mapFrame], render: () => <WorldFlat id="travel" sc={sitSC('travel', 0, 2)} onOpen={fn()} /> };
 /** 2D · 다른 맵 모양 (비즈니스 · 카페 · 캠퍼스) */
-export const FlatBiz: Story = { render: () => <WorldFlat id="biz" sc={sitSC('biz', 2)} onOpen={fn()} /> };
-export const FlatCafe: Story = { render: () => <WorldFlat id="cafe" sc={sitSC('cafe')} onOpen={fn()} /> };
-export const FlatCampus: Story = { render: () => <WorldFlat id="campus" sc={sitSC('campus', 3)} onOpen={fn()} /> };
+export const FlatBiz: Story = { decorators: [mapFrame], render: () => <WorldFlat id="biz" sc={sitSC('biz', 2)} onOpen={fn()} /> };
+export const FlatCafe: Story = { decorators: [mapFrame], render: () => <WorldFlat id="cafe" sc={sitSC('cafe')} onOpen={fn()} /> };
+export const FlatCampus: Story = { decorators: [mapFrame], render: () => <WorldFlat id="campus" sc={sitSC('campus', 3)} onOpen={fn()} /> };
 /** 사진이 없는 맵 · 정류장이 사진보다 많을 때 — 그린 2D 지도(예비) */
 export const FlatDrawnFallback: Story = {
+  decorators: [mapFrame],
   render: () => <WorldFlat id="unknown" sc={[['Check-in', 'flag', 'done'], ['Lounge', 'cup', 'cur'], ['Boarding', 'run', 'open'], ['Duty Free', 'heart', 'soon'], ['Arrival', 'book', 'soon']]} onOpen={fn()} />,
 };
 
@@ -71,7 +81,7 @@ export const Focus: Story = {
         { n: 'Night Market', st: 'soon', no: 5 },
         { n: 'Lv.2 DAILY', st: 'open', no: 3, k: '영어 교재', goT: '교재 보기' },
       ].map((info) => (
-        <View key={info.n} style={{ height: 90 }}>
+        <View key={info.n} style={{ height: info.st === 'soon' || info.goT ? 90 : 150 }}>
           <FocusCard info={info} onGo={fn()} onClose={fn()} />
         </View>
       ))}

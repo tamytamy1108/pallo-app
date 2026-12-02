@@ -3,9 +3,10 @@ import { fn } from 'storybook/test';
 import { View } from 'react-native';
 
 import { ListenCard, MiniCover, UnitHero, UnitSummary } from '@/components/library/unit-parts';
+import { BOOKS } from '@/data/library';
 
 import { padded } from '../_support/padded';
-import { book, level } from './_fixtures';
+import { level } from './_fixtures';
 
 /** 과 화면 조각 — 교재 표지 · 머리(LESSON 01 / SESSION #101) · 이번 과 핵심 카드 · 리스닝 룸 카드. */
 const meta = {
@@ -27,9 +28,8 @@ export const CoverJapanese: Story = { args: { color: '#2A7F5A', n: '日本語の
 export const AllCovers: Story = {
   render: () => (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-      {['en-0', 'en-1', 'en-2', 'en-3', 'en-4', 'ja-0', 'ja-05', 'ja-1', 'ja-2'].map((id) => {
-        const b = book(id);
-        return <MiniCover key={id} color={b.c} n={b.n} l={b.l} s={b.s} jp={!!b.jp} />;
+      {BOOKS.flat().map((b) => {
+        return <MiniCover key={b.id} color={b.c} n={b.n} l={b.l} s={b.s} jp={!!b.jp} />;
       })}
     </View>
   ),

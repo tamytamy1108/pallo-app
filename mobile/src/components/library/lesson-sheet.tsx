@@ -19,14 +19,15 @@ export function LessonSheet({ open, onClose, L, current }: { open: boolean; onCl
   return (
     <Sheet open={open} onClose={onClose} label="과 고르기" gap={8}>
       <View style={styles.hd}>
-        <PText style={styles.hdB}>{`${levelLabel(L).toUpperCase()} ${L.series}`}</PText>
+        <PText style={styles.hdB}>{`${levelLabel(L)} ${L.series}`}</PText>
         <PText style={styles.hdS}>
           {dn}/{L.lessons.length}{isSessionKind(L.kind) ? '회' : '과'} 끝냄
         </PText>
       </View>
       {L.lessons.map((x) => {
-        const cur = x.no === current;
         const off = !x.data;
+        // 아직 안 열린 과는 '지금'이 될 수 없어요 (흐린 줄에 '지금'이 붙지 않게)
+        const cur = x.no === current && !off;
         const st = cur ? '지금' : x.data && lessonDone(L, x) ? '완료' : x.data ? '' : '커밍순';
         return (
           <Pressable

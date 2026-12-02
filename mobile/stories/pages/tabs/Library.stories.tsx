@@ -51,9 +51,9 @@ export const SituationProgress: Story = {
 export const SituationNewMap: Story = { beforeEach: start({ sit: true, map: 'cafe' }) };
 /** 상황 맵 · 비회원 */
 export const SituationGuest: Story = { globals: { userKind: 'guest' }, beforeEach: start({ sit: true, map: 'travel' }) };
-/** 일본어 — 표지만 있는 교재(과 목록 없음) */
+/** 일본어로 연 때 — 출시 설정(constants/launch japanese: false)이 꺼져 있으면 영어로 돌아가요. 일본어 교재 줄은 Library/LibPanel JapaneseNoLessons 에서 */
 export const Japanese: Story = { beforeEach: start({ lang: 'ja' }) };
-/** 일본어 상황 맵 — 맵 없음 '커밍순' */
+/** 일본어 상황 맵으로 연 때 — 출시 설정이 꺼져 있으면 영어 상황 맵으로 돌아가요 */
 export const JapaneseSituation: Story = { beforeEach: start({ lang: 'ja', sit: true }) };
 /** 중국어 — 교재 없음: 빈 섬 + '열리면 알림 받기' */
 export const ChineseEmpty: Story = { beforeEach: start({ lang: 'zh' }) };

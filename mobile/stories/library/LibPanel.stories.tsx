@@ -70,7 +70,7 @@ export const SituationCafe: Story = { render: () => <SitPanel map={sitMap('cafe'
 export const Empty: Story = {
   render: () => (
     <PanelCard>
-      <EmptyBlock title="중국어 교재 · 커밍순" sub="섬이 열리면 여기서 바로 예습 · 본학습 · 복습할 수 있어요." button="열리면 알림 받기" onPress={fn()} />
+      <EmptyBlock title="중국어 교재 · 커밍순" sub="섬이 열리면 바로 공부할 수 있어요." button="열리면 알림 받기" onPress={fn()} />
     </PanelCard>
   ),
 };
@@ -78,7 +78,7 @@ export const Empty: Story = {
 export const EmptyNoButton: Story = {
   render: () => (
     <PanelCard>
-      <EmptyBlock title="중국어 상황 맵 · 커밍순" sub="여행 · 카페 맵부터 열려요." />
+      <EmptyBlock title="중국어 상황 맵 · 커밍순" sub="열리면 바로 퀘스트를 할 수 있어요." />
     </PanelCard>
   ),
 };

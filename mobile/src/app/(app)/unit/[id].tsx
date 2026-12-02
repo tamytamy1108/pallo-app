@@ -83,7 +83,7 @@ function UnitBody({ L, ls }: { L: StudyLevel; ls: Lesson }) {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <Stack.Screen options={SCREEN.push} />
-      <TopBar title={`${levelLabel(L).toUpperCase()} ${L.series}`} onList={() => setSheet(true)} />
+      <TopBar title={`${levelLabel(L)} ${L.series}`} onList={() => setSheet(true)} />
       <ScrollView {...pull.scrollProps} contentContainerStyle={[styles.body, { paddingBottom: endPad }]}>
         <UnitHero L={L} ls={ls} />
         <UnitSummary L={L} ls={ls} />
