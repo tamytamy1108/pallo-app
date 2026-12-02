@@ -133,9 +133,9 @@ export function UnitSummary({ L, ls }: { L: StudyLevel; ls: Lesson }) {
 }
 
 /** 헤드폰 (프로토타입 ICO_HP) */
-export function HeadphoneIcon({ size = 22 }: { size?: number }) {
+export function HeadphoneIcon({ size = 22, color = Colors.ink }: { size?: number; color?: string }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={Colors.ink} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H4zM17 15h3v5h-3z" />
     </Svg>
   );

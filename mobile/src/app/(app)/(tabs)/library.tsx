@@ -34,7 +34,9 @@ import { usePullRefresh } from '@/components/ui/pull-refresh';
 
 const LANG_INDEX = { en: 0, ja: 1, zh: 2, es: 3 } as const;
 /** 출시 때 라이브러리에서 아직 안 여는 언어 (constants/launch) — 메뉴에서 흐리게, 저장된 언어였으면 영어로 */
-const langLaunched = (i: number) => i !== LANG_INDEX.ja || LAUNCH.japanese;
+const langLaunched = (i: number) => i !== LANG_INDEX.ja || LAUNCH.japanese || LAUNCH.japaneseSituation;
+/** 일본어 스터디 맵(교재 섬)은 LAUNCH.japanese 가 켜질 때까지 커밍순 — 상황 맵만 열려요 (2026-12-03) */
+const studyLaunched = (i: number) => i !== LANG_INDEX.ja || LAUNCH.japanese;
 const NO_BOOKS: Book[] = [];
 const NO_MAPS: SituationMap[] = [];
 
@@ -77,7 +79,7 @@ export default function LibraryScreen() {
   const allSits = mapsQ.data?.maps ?? NO_MAPS;
   const sits = allSits.filter((m) => mapLang(m) === st.lang);
   const soons = (mapsQ.data?.soon ?? []).filter((m) => mapLang(m) === st.lang);
-  const books = shelfQ.data?.[st.lang] ?? NO_BOOKS;
+  const books = studyLaunched(st.lang) ? (shelfQ.data?.[st.lang] ?? NO_BOOKS) : NO_BOOKS;
   // 지금 보는 쪽(스터디 맵 = 책장 · 상황 맵 = 맵 목록)만 기다려요
   const q = st.sitMode ? mapsQ : shelfQ;
   // NEW 는 가장 오른쪽(가장 늦게 연) 맵에만 — 맵은 연 순서대로 왼쪽 → 오른쪽 (2026-11-29)
