@@ -34,6 +34,7 @@ import {
   fetchClubPostComments,
   joinClub,
   kickClubMember,
+  setClubCoHost,
   leaveClub,
   likeClubPost,
   pinClubPost,
@@ -76,7 +77,8 @@ function useMyCode(): string | null {
 /** 서버 멤버 → 화면 멤버 줄 (지점은 서버가 주지 않아 비워요) */
 export function memberOfRow(r: ClubMemberRow, myCode: string | null): Member {
   const me = !!myCode && r.code === myCode;
-  return { n: r.name, c: me ? C.y : r.host ? C.pk : C.sky, b: '', t: r.host ? (me ? '호스트 · 나' : '호스트') : me ? '나' : '', hi: '', me };
+  const role = r.host ? '호스트' : r.coHost ? '코호스트' : '';
+  return { n: r.name, c: me ? C.y : r.host ? C.pk : C.sky, b: '', t: role ? (me ? `${role} · 나` : role) : me ? '나' : '', hi: '', me };
 }
 
 /** 멤버 목록 — 나를 맨 앞에 (기기 멤버 목록과 같은 순서) */
@@ -139,6 +141,9 @@ export const useLeaveClub = (id: string) => useMembershipMutation<void>(id, () =
 export const useApproveClubJoin = (id: string) => useMembershipMutation<number>(id, (membershipId) => approveClubJoin(id, membershipId));
 /** 방장: 가입 거절 (사유) */
 export const useRejectClubJoin = (id: string) => useMembershipMutation<{ membershipId: number; reason: string }>(id, ({ membershipId, reason }) => rejectClubJoin(id, membershipId, reason));
+/** 방장: 코호스트로 정하기 · 빼기 */
+export const useSetClubCoHost = (id: string) =>
+  useMembershipMutation<{ membershipId: number; on: boolean }>(id, ({ membershipId, on }) => setClubCoHost(id, membershipId, on));
 /** 방장: 멤버 내보내기 (사유) */
 export const useKickClubMember = (id: string) => useMembershipMutation<{ membershipId: number; reason: string }>(id, ({ membershipId, reason }) => kickClubMember(id, membershipId, reason));
 

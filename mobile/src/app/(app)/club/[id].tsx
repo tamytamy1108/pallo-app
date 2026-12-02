@@ -103,7 +103,8 @@ export default function ClubDetail() {
   const pending = !joined && rel === 'PENDING';
   const again = !joined && (rel === 'REJECTED' || rel === 'KICKED');
   // 코호스트: 호스트가 관리에서 정한 사람들 (안 정했으면 예시) — 서버엔 코호스트가 아직 없어요
-  const staff = remote ? [] : (picked ?? clubStaff(c, cur, meArg));
+  // 코호스트 이름 — 서버 동아리는 멤버 목록의 coHost, 기기 동아리는 고른 값(없으면 예시)
+  const staff = remote ? srvMembers.rows.filter((r) => r.coHost).map((r) => r.name) : (picked ?? clubStaff(c, cur, meArg));
   const members = remote ? srvMembers.members : membersOf(c, cur, joined || !!c.mine, greet, meArg, staff, true);
   const x = clubX(c);
   const cat = clubCat(c);
@@ -114,7 +115,7 @@ export default function ClubDetail() {
   // 호스트 · 코호스트는 운영 중인 동아리에서만 (검토 중 · 거절 · 닫힘이면 관리 권한이 없어요). 호스트는 내가 만든 동아리만
   const live = clubLive(c);
   // 서버 동아리는 서버가 정한 내 관계만 (방장 = 호스트)
-  const role: ManageRole | null = !live ? null : remote ? (c.mine ? 'host' : null) : devRole ?? (devAs === 'member' ? null : c.mine || clubHost(c) === me.name ? 'host' : staff.includes(me.name) ? 'co' : null);
+  const role: ManageRole | null = !live ? null : remote ? (c.mine ? 'host' : c.co ? 'co' : null) : devRole ?? (devAs === 'member' ? null : c.mine || clubHost(c) === me.name ? 'host' : staff.includes(me.name) ? 'co' : null);
   // 잠금 없이 보기: 멤버 · 호스트 · 코호스트. 가입 안 한 사람만 게시판 · 사진첩 · 채팅이 잠겨요
   const inC = clubOpen(joined, role);
 
@@ -152,7 +153,7 @@ export default function ClubDetail() {
     tab === 'home' ? (
       <ClubHome c={c} inC={inC} block={block} sessions={remote ? srvSessions : undefined} onNewSession={role ? () => setNewSess(true) : undefined} members={members} staff={staff} recs={recs} myBranch={me.branch} onSession={(s) => setSid(s.id)} />
     ) : tab === 'board' ? (
-      <ClubBoard c={c} inC={inC} myName={me.name} staff={staff} isHost={role === 'host'} server={remote} />
+      <ClubBoard c={c} inC={inC} myName={me.name} staff={staff} isHost={role === 'host'} isCo={role === 'co'} server={remote} />
     ) : tab === 'photo' ? (
       <ClubAlbum c={c} inC={inC} server={remote} />
     ) : (

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { apiErrorMessage } from '@/api/errors';
-import { useApproveClubJoin, useClubMembers, useCreateClubPost, useKickClubMember, useRejectClubJoin, type PendingJoin } from '@/api/use-club-detail';
+import { useApproveClubJoin, useClubMembers, useCreateClubPost, useKickClubMember, useRejectClubJoin, useSetClubCoHost, type PendingJoin } from '@/api/use-club-detail';
 
 import { openProfileFromSheet } from '@/components/common/profile-tap';
 import { SheetButton, SheetButtons, SheetDesc, SheetNote, SheetOptions, type SheetOption } from '@/components/common/sheet-parts';
@@ -25,7 +25,8 @@ import type { Member } from '../model';
  *   서버 동아리는 서버로, 기기 동아리는 기기 예시 신청(meet-store creq)으로 같은 흐름이에요.
  * 관리 시트는 운영 중인 동아리에서만 열려요 (관리자 승인 뒤 · 닫히기 전). 호스트는 내가 만든 동아리만.
  * server(서버 동아리 — api/use-club-detail): 멤버 목록 · 가입 신청 승인 · 거절 · 멤버 내보내기 · 공지(게시판 공지 글)를 서버로 해요.
- *   서버 가입은 방장 승인제라 '가입 신청' 메뉴가 있어요. 코호스트 · 호스트 넘기기 · 동아리 닫기는 서버에 아직 없어 서버 동아리엔 안 보여요.
+ *   서버 가입은 방장 승인제라 '가입 신청' 메뉴가 있어요. 코호스트 정하기 · 빼기도 서버로 해요(POST · DELETE /members/{id}/co-host, 본인에게 알림).
+ *   서버 코호스트는 멤버 목록 · 공지 · 정기 모임을 맡아요. 호스트 넘기기 · 동아리 닫기는 서버에 아직 없어 서버 동아리엔 안 보여요.
  *   '소개 · 사진 · 장소 · 시간 수정하기'는 동아리 고치기 화면(club/new?manage=)을 열어요 — 이름 · 카테고리 · 지점은 잠겨요.
  *   기기 예시 동아리는 고치기 화면이 없어 안내만 떠요. 고쳐도 멤버 알림은 없어요(2026-12-02 결정).
  */
@@ -89,6 +90,7 @@ export function ClubManage({
   const approve = useApproveClubJoin(c.id);
   const reject = useRejectClubJoin(c.id);
   const kick = useKickClubMember(c.id);
+  const setCo = useSetClubCoHost(c.id);
   const notice = useCreateClubPost(c.id);
   const onErr = (e: unknown) => showToast(apiErrorMessage(e));
   const reqs = pendingJoins.rows;
@@ -240,11 +242,22 @@ export function ClubManage({
     return (
       <Sheet open={open} onClose={onClose} title={`코호스트 ${co.length}명`} label="코호스트 정하기" scrollKey="cohost">
         <SheetDesc>코호스트는 공지 · 정기 모임 · 참석 확인을 함께 맡아요. 누르면 정하거나 빼요.</SheetDesc>
-        <SheetNote>정하거나 빼면 그 멤버와 지점 관리자에게 알림이 가요.</SheetNote>
+        <SheetNote>{server ? '정하거나 빼면 그 멤버에게 알림이 가요.' : '정하거나 빼면 그 멤버와 지점 관리자에게 알림이 가요.'}</SheetNote>
         {others.length ? (
           <SheetOptions
             items={others.map((m) => opt(m.n, m.n, co.includes(m.n) ? '코호스트 · 누르면 빼요' : m.b))}
             onPick={(k) => {
+              // 서버 동아리: 멤버십 id 로 정하거나 빼요 (서버가 본인에게 알려요)
+              if (server) {
+                const row = srvMembers.rows.find((r) => r.name === k && !r.host);
+                if (!row || setCo.isPending) return;
+                const on = !row.coHost;
+                setCo.mutate(
+                  { membershipId: row.membershipId, on },
+                  { onSuccess: () => showToast(on ? `${k}님이 코호스트가 됐어요 · 알림을 보냈어요` : `${k}님을 코호스트에서 뺐어요 · 알림을 보냈어요`), onError: onErr },
+                );
+                return;
+              }
               if (co.includes(k)) {
                 setCohosts(c.id, co.filter((x) => x !== k));
                 showToast(`${k}님을 코호스트에서 뺐어요 · 본인과 지점 관리자에게 알렸어요`);
@@ -358,11 +371,16 @@ export function ClubManage({
       ? [
           { ...opt('members', '멤버 목록', `멤버 ${members.length}명 · 누르면 프로필`), to: { k: 'members' } },
           { ...opt('requests', '가입 신청', reqs.length ? `${reqs.length}명 기다려요 · 승인하면 바로 멤버` : '기다리는 신청이 없어요'), to: { k: 'requests' } },
+          { ...opt('cohost', '코호스트 정하기', `${co.length}명${co.length ? ' · ' + co.join(' · ') : ''} · 공지 · 정기 모임을 함께 맡아요`), to: { k: 'cohost' } },
           { ...opt('edit', '소개 · 사진 · 장소 · 시간 수정하기', '이름 · 카테고리 · 지점은 그대로예요'), to: { k: 'menu' } },
           { ...opt('meet', '공지 · 정기 모임 · 참석 확인', '공지는 게시판 공지 글로 올라가요'), to: { k: 'meet' } },
           { ...opt('kick', '멤버 내보내기', '이유와 함께 알림이 가요', true), to: { k: 'kick' } },
         ]
-      : [{ ...opt('members', '멤버 목록', `멤버 ${members.length}명 · 누르면 프로필`), to: { k: 'members' } }]
+      : [
+          // 서버 코호스트: 멤버 목록 · 공지 · 정기 모임
+          { ...opt('members', '멤버 목록', `멤버 ${members.length}명 · 누르면 프로필`), to: { k: 'members' } },
+          { ...opt('meet', '공지 · 정기 모임 · 참석 확인', '공지는 게시판 공지 글로 올라가요'), to: { k: 'meet' } },
+        ]
     : host
     ? [
         { ...opt('requests', '가입 신청', reqs.length ? `${reqs.length}명 기다려요 · 승인하면 바로 멤버` : '기다리는 신청이 없어요'), to: { k: 'requests' } },
@@ -392,7 +410,7 @@ export function ClubManage({
           else if (row) go(row.to);
         }}
       />
-      {host || server ? null : <SheetNote>호스트만 할 수 있어요: 가입 신청 승인 · 거절 · 코호스트 정하기 · 빼기 · 소개 · 사진 · 장소 · 시간 수정하기 · 호스트 넘기기 · 동아리 닫기</SheetNote>}
+      {host ? null : server ? <SheetNote>호스트만 할 수 있어요: 가입 신청 승인 · 거절 · 코호스트 정하기 · 빼기 · 소개 · 사진 수정하기 · 멤버 내보내기</SheetNote> : <SheetNote>호스트만 할 수 있어요: 가입 신청 승인 · 거절 · 코호스트 정하기 · 빼기 · 소개 · 사진 · 장소 · 시간 수정하기 · 호스트 넘기기 · 동아리 닫기</SheetNote>}
       <SheetButton label="닫기" tone="white" size="inline" sound="back" onPress={onClose} />
     </Sheet>
   );
