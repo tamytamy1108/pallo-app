@@ -161,6 +161,9 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
     // 다른 탭에 있을 때는 첫 장도 조용할 때만 (그 탭 누르기가 씹히지 않게)
     const quiet = quietFor();
     // 첫 장도 조용할 때만 — 지도를 막 바꾼 직후에 만들면 방금 연 지도가 멈췄다 움직여요 (웹도 · 2026-12-03)
+    // 라이브러리를 보고 있는 동안(웹)은 다음에 누를 것 같은 한 장만 — 나머지를 줄줄이 만들면 1초마다 지도가 멈칫했어요
+    // (일본어로 바꾸면 다섯 장이 한꺼번에라 5초 동안 끊겼어요 · 2026-12-03). 나머지는 다른 탭에 가 있을 때 만들고, 누르면 사진판 → 3D 로 바로 떠요
+    if (next && !first && focused && warmAllInBackground()) return;
     const wait = first && focused && warmAllInBackground() ? FIRST_IDLE_MS : IDLE_MS;
     if (next && quiet < wait) {
       const r = setTimeout(() => setIdleTick((n) => n + 1), wait - quiet + 30);

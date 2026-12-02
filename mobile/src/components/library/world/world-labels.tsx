@@ -35,10 +35,16 @@ export function LabelBody({ spec, zoomed }: { spec: LabelSpec; zoomed: boolean }
         <PText style={styles.hereText}>{spec.text}</PText>
       </View>
     );
+  // 지금 할 퀘스트: 노란 번호 동그라미 + 작은 흰 이름표 (다른 정류장 번호와 같은 모양 · 크고 두꺼운 노란 알약 대신 · 2026-12-03)
   if (spec.kind === 'tag')
     return (
-      <View style={[styles.tag, styles.tagCur]}>
-        <PText style={styles.tagText} numberOfLines={1}>
+      <View style={styles.cur}>
+        {spec.no != null ? (
+          <View style={[styles.min, styles.curNo]}>
+            <PText style={styles.minText}>{spec.no}</PText>
+          </View>
+        ) : null}
+        <PText style={styles.curText} numberOfLines={1}>
           {spec.text}
         </PText>
       </View>
@@ -69,6 +75,9 @@ const styles = StyleSheet.create({
   tagText: { fontFamily: Font.body900, fontSize: 11, lineHeight: 14.3 },
   min: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   minText: { fontFamily: Font.display, fontSize: 10, lineHeight: 12 },
+  cur: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 2, paddingRight: 7, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.white, boxShadow: `1px 2px 0 ${Colors.ink}` },
+  curNo: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, backgroundColor: Colors.yellow },
+  curText: { fontFamily: Font.body800, fontSize: 10, lineHeight: 13 },
   here: { height: HERE_H, paddingHorizontal: 9, borderRadius: 10, backgroundColor: Colors.ink, justifyContent: 'center' },
   hereText: { fontFamily: Font.body900, fontSize: 10, lineHeight: 12, color: Colors.yellow },
 });

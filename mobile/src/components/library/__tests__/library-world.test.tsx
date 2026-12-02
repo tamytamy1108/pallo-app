@@ -71,32 +71,27 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('라이브러리 지도 바꾸기', () => {
-  it('지금 지도가 그려진 뒤 다른 지도를 하나씩 미리 만들어요', async () => {
+  it('보고 있는 동안(웹)은 지금 지도가 그려진 뒤 다음에 누를 것 같은 한 장만 미리 만들어요', async () => {
     await render(<LibraryWorld world={study} warm={[travel, biz]} onOpen={() => {}} />);
     expect(fakes.map((f) => f.id)).toEqual(['study']);
     await draw('study');
     await tick(1000);
     expect(fakes.map((f) => f.id)).toEqual(['study', 'travel']);
     expect(of('travel')[0].active).toBe(false);
-    await tick(3000);
-    expect(fakes).toHaveLength(2); // travel 이 다 그려질 때까지 다음 지도는 기다려요
     await draw('travel');
-    await tick(1000);
-    expect(fakes.map((f) => f.id)).toEqual(['study', 'travel', 'biz']);
+    await tick(5000);
+    // 나머지(biz)는 줄줄이 만들지 않아요 — 1초마다 지도가 멈칫했어요 (2026-12-03)
+    expect(fakes.map((f) => f.id)).toEqual(['study', 'travel']);
   });
 
   it('다른 지도를 만드는 동안만 보이는 지도를 멈추고, 그 사이에는 움직여요', async () => {
     await render(<LibraryWorld world={study} warm={[travel, biz]} onOpen={() => {}} />);
     expect(of('study')[0].active).toBe(true); // 만드는 중 (아직 그리기 전)
     await draw('study');
-    await tick(100);
+    await tick(1000);
     expect(of('study')[0].active).toBe(false); // travel 을 만드는 중
     await draw('travel');
-    expect(of('study')[0].active).toBe(true); // 다음 차례(biz)를 기다리는 동안은 움직여요
-    await tick(1000);
-    expect(of('study')[0].active).toBe(false); // biz 를 만드는 중
-    await draw('biz');
-    expect(of('study')[0].active).toBe(true);
+    expect(of('study')[0].active).toBe(true); // 다 만들면 다시 움직여요
     expect(of('travel')[0].active).toBe(false);
   });
 
@@ -126,16 +121,15 @@ describe('라이브러리 지도 바꾸기', () => {
     expect(fakes.map((f) => f.id)).toEqual(['study', 'travel']);
   });
 
-  it('메모리가 적은 폰은 다음에 갈 지도 두 장만 미리 만들어요', async () => {
+  it('메모리가 적은 폰도 보고 있는 동안은 다음에 갈 지도 한 장만 미리 만들어요', async () => {
     mockLite = true;
     await render(<LibraryWorld world={study} warm={[travel, biz, cafe]} onOpen={() => {}} />);
     await draw('study');
     await tick(1000);
     await draw('travel');
     await tick(1000);
-    await draw('biz');
     await tick(3000);
-    expect(fakes.map((f) => f.id)).toEqual(['study', 'travel', 'biz']);
+    expect(fakes.map((f) => f.id)).toEqual(['study', 'travel']); // 가벼운 폰도 보고 있는 동안은 한 장만
   });
 
   it('왼쪽 맵으로 가면 반대로 돌아요', async () => {

@@ -178,6 +178,13 @@ function stops(S, P, TOP, SC, roadCol = 0xF3EBDD, tail = null) {
     if (cur) { const spot = (it) => () => new THREE.Vector3(it.at.x + (it.st === 'cur' ? 1.65 : 1.0), TOP + .02, it.at.z + (it.st === 'cur' ? -.8 : -.55));   // 장면 옆 자리
       palloRun(S, pallo(sc, x + 1.65, TOP + .02, z - .8), TOP, { land: (info) => spot(info), home: spot(it) });   /* 스터디 맵처럼 포물선 점프로 넘어가요 */ }   /* '지금' 이름표는 없어요 — 노란 기둥 · 노란 이름표 · 팔로로로 충분 (사용자 결정 2026-12-03) */
   });
+  // 퀘스트를 다 끝낸 맵(지금 할 퀘스트가 없음)에도 팔로로는 있어요 — 마지막으로 끝낸 정류장 옆 (전엔 사라졌어요 · 2026-12-03)
+  if (info.length && !info.some((it) => it.st === 'cur')) {
+    const last = [...info].reverse().find((it) => it.st === 'done') ?? info[0];
+    const spot = (it) => () => new THREE.Vector3(it.at.x + (it.st === 'cur' ? 1.65 : 1.0), TOP + .02, it.at.z + (it.st === 'cur' ? -.8 : -.55));
+    const p = spot(last)();
+    palloRun(S, pallo(sc, p.x, p.y, p.z), TOP, { land: (it) => spot(it), home: spot(last) });
+  }
   return info;
 }
 const CAM = new THREE.Vector3(11, 12, 13);
@@ -933,6 +940,8 @@ function uniLibrary(S) { const sc = S.sc; lawn(sc); const g = new THREE.Group(),
   const bans = []; for (let i = -3; i <= 3; i += 2) { const [x, z] = along(-7.2, -7.2, i * 2.4); bans.push(bannerPost(sc, x, z)); }
   S.ticks.push((t) => bans.forEach((b, i) => b && clothWave(b, t, .07, 3.2, 4.5, 'x', i * 1.3)));
   libraryGarden(S, roofF);
+  // 일본어 캠퍼스: 도서관 뒤를 벚꽃나무로 가득 (두 줄 · 사용자 요청 2026-12-03)
+  if (JA) for (const [d, off, k] of [[-19.5, 0, 1.55], [-23, 1.8, 1.8]]) for (let t = -18; t <= 18; t += 3.6) { const [x, z] = along(d, d, t + off); sc.add(sakuraT(x, z, -.25, k + ((t * 7) % 3) * .08)); }
   benchSitters(sc); crowd(sc, 2, -7, 3, 0); walkers(S); [[-10, 6], [6, -10], [9, 4], [4, 9]].forEach(([x, z], i) => sc.add(JA ? (i % 2 || CAMPUS_V() === 5 ? ginkgoT(x, z, -.25, 1.0) : sakuraT(x, z, -.25, 1.05)) : tree(x, z, -.25, 1.7, i % 2 ? 0x5DAA5E : 0x6DBE6A))); }
 /** 잔디 벤치에 앉은 학생들 (2026-11-29): 앉은 사람은 꼭 벤치 위에 — 허공에 앉지 않게 (엉덩이 높이 .26 × 1.15 = 좌판 윗면 .24) */
 function benchSitters(sc) { const C = [0x1F4E9C, 0xE0483F, 0xF2C230, 0x2F8F5B, 0xF7F4EE, 0x8E6CF0], wood = { color: 0xB07A4A, roughness: .8 }, iron = { color: 0x2B2B2E, metalness: .4, roughness: .6 };
@@ -1090,7 +1099,8 @@ function travelBeach(S) { const sc = S.sc;
   const sea = std(new THREE.PlaneGeometry(160, 160), { map: wt, roughness: .15, metalness: .15 }, { cast: false }); sea.rotation.x = -Math.PI / 2; sea.position.y = -.05; sc.add(bgs(sea)); S.ticks.push((t) => { wt.offset.set(t * .01, t * .006); });
   const sh = new THREE.Mesh(new THREE.CircleGeometry(8.6, 64), new THREE.MeshBasicMaterial({ color: 0x8FDCEB, transparent: true, opacity: .7 })); sh.rotation.x = -Math.PI / 2; sh.scale.y = 1.15; sh.position.y = -.03; sc.add(bgs(sh));
   // 모래는 상점가 뒤까지 (전엔 상점 앞에 바다 띠가 보였어요 · 2026-12-03) — 앞쪽 끝은 그대로
-  const sand = std(new THREE.BoxGeometry(110, .6, 13), { color: 0xEFD9A6, roughness: .95 }); sand.rotation.y = ROW; sand.position.set(-15.4, -.1, -15.4); sc.add(bgs(sand));
+  // 일본어 맵은 상점 앞에 돌길이 있어서 원래 너비 그대로 (넓히면 길이 모래에 덮였어요)
+  const sand = std(new THREE.BoxGeometry(110, .6, JA ? 9 : 13), { color: 0xEFD9A6, roughness: .95 }); sand.rotation.y = ROW; sand.position.set(JA ? -14 : -15.4, -.1, JA ? -14 : -15.4); sc.add(bgs(sand));
   rowDash(sc, -10.8, -10.8, 100, 0xFFFFFF, .02, 2.4, 1.6, .16);
   if (JA) jaTownBack(S);
   const SAND_L = 44, SAND_C = -13.6;
