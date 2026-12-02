@@ -7196,18 +7196,19 @@ paths:
         언제: 맵에서 레벨을 볼 때 (레벨마다 따로 불러요)
 
         규칙: 앱 공개 교재만. 레벨 0 · 1 · 2 는 그 레벨 교재 한 권(가장 최근 등록)의 퀴즈 세트가 과 — 세트 번호 오름차순 ('1과 · 2과').
-        레벨 3 · 4 는 교재가 계속 바뀌어요 — 세트가 있는 최근 등록 교재 최대 10권(최신 먼저)이 과, 교재마다 번호가 가장 작은 세트 하나 (칩 · 제목은 textbookTitle).
+        레벨 3 · 4 는 교재가 계속 바뀌어요 — 세트가 있는 최근 등록 교재 최대 10권(최신 먼저)이 과, 교재마다 번호가 가장 작은 세트 하나. 앱은 교재를 앱 과에 이어(lessonNo, 없으면 제목) 라이브러리와 같은 '1회 · 2회' 이름 · 순서로 보여요.
         맵에 나온 과는 모두 열린 과예요. 교재 · 세트가 없으면 units 빈 배열 (앱은 '열린 교재 없음' 안내).
         레벨 5 · 범위 밖은 400. 일본어는 아직 맵에 없어 앱에 든 목록(GET /library/books 제안) 그대로.
-      x-status: existing
+      x-status: change
       x-backend: MobileStudyMapController GET /app/api/v2/study-map?language&level → StudyMapResponse {level, units[]
         (StudyMapUnitResponse textbookId · textbookTitle · setNumber · setName)} (StudyMapReadService, 2026-12-01)
-      x-gap: 과 진도 · 잠김 · 보상 상자는 이 응답에 없어요 — 진도는 앱이 교재 id(레벨 3 · 4) · 세트 번호를 열쇠로 따로 들고 있어요.
-        레벨 3 · 4 과는 앱 레슨 콘텐츠(GET /lessons/{id})가 없어 아직 못 들어가요
+      x-gap: (2026-12-02) StudyMapUnitResponse 에 lessonNo(선택 · 앱 과 번호, 예 101) 추가 — 레벨 3 · 4 교재를 앱 과(레슨 콘텐츠 · 진도 키 '3-101' · 비회원 첫 회)에 잇는 값.
+        없으면 앱이 교재 제목으로 앱 과를 찾고(대소문자 · 기호 무시), 이어지지 않는 교재는 맵에서 빼요 — 제목이 바뀌면 맵에서 사라질 수 있어요.
+        과 진도 · 잠김 · 보상 상자는 이 응답에 없어요 — 진도 키는 앱 과 번호예요 (라이브러리 · 레슨과 같은 키). 칩 이름 · 순서('1과' · '1회')는 앱이 라이브러리 교재 목록 순서로 붙여요
       x-inventory: "#17"
       x-screens:
         - components/home/study-map.tsx
-      x-app-code: api/study-map.ts fetchStudyMap · api/use-study-map.ts useStudyMapUnits (가짜 서버 = data/library-lessons STUDY_LEVELS 중 MOCK_OPEN)
+      x-app-code: api/study-map.ts fetchStudyMap · api/use-study-map.ts useStudyMapUnits · toMapUnits · lessonFor (가짜 서버 = data/library-lessons STUDY_LEVELS 중 과 콘텐츠가 든 과)
       parameters:
         - name: language
           in: query
@@ -7349,6 +7350,16 @@ paths:
           schema:
             type: string
             example: travel-1
+        - name: quizLevel
+          in: query
+          required: false
+          description: (2026-12-02) scene · map 일 때 고른 난이도 (하=1 · 중=2 · 상=3). 주면 장면마다 맨 앞에 그 난이도의 미션 문장 3개(tag '장면 제목 미션')를 넣어요 — 퀘스트 화면 '이 퀘스트 미션'과 같은 문장 (data/situation.ts sceneListenItems lv)
+          schema:
+            type: integer
+            enum:
+              - 1
+              - 2
+              - 3
       responses:
         "200":
           description: OK
@@ -28109,6 +28120,10 @@ components:
           example: 1
         setName:
           type: string
+        lessonNo:
+          type: integer
+          description: (추가 · 2026-12-02) 이 교재의 앱 과 번호 (/lessons/{lv}-{no} 의 no · 진도 키). 레벨 3 · 4 교재를 앱 과에 잇는 값 — 없으면 앱이 교재 제목으로 찾아요
+          example: 101
     ProsNoteQuestion:
       type: object
       description: 백엔드 ProsNoteQuestionResponse — 질문 · AI 답. status 는 시각을 반영해요 (오래 멈춘 ANSWERING 은 FAILED)
