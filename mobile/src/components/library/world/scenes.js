@@ -100,11 +100,14 @@ function palloRun(S, H, TOP, opt = {}) { let run = null; if (opt.home) H.follow 
   S.rider = H; const RIGHT = new THREE.Vector3(13, 0, -11).normalize(), RM = S.el.reduced;
   // 다음 장면 점프(stage.hop) 전에: 끝낸 장면 옆에 바로 놓아요
   S.place = (info) => { if (!H.s || !opt.land) return; const get = opt.land(info); if (!get) return; run = null; H.follow = get; H.s.position.copy(get()); };
-  S.onFocus = (info) => { if (!H.s) return;
+  S.onFocus = (info, slow = false) => { if (!H.s) return;
     if (opt.land) { const get = opt.land(info); if (!get) return; const p0 = H.s.position.clone(); if (H.follow) p0.y = H.follow().y; const p1 = get(), d = p0.distanceTo(p1);
       if (RM) { H.follow = get; H.s.position.copy(p1); return; }
       const dx = p1.clone().sub(p0).dot(RIGHT); if (Math.abs(dx) > .05) H.s.scale.x = dx < 0 ? -H.w : H.w;
-      run = { jump: true, p0, get, t0: null, dur: d < .1 ? .5 : Math.min(1.25, .6 + d * .06), arc: d < .1 ? .45 : Math.min(1.5, .7 + d * .1) }; return; }
+      // slow: 다음 퀘스트 점프 — 웅크림 · 공중 · 착지가 다 보이게 천천히, 조금 더 높이
+      const dur = slow ? Math.min(1.6, 1.05 + d * .06) : d < .1 ? .5 : Math.min(1.25, .6 + d * .06);
+      run = { jump: true, p0, get, t0: null, dur, arc: slow ? Math.min(2.0, 1.1 + d * .12) : d < .1 ? .45 : Math.min(1.5, .7 + d * .1), pre: slow ? .28 : .14, post: slow ? .3 : .18 };
+      S.hopMs = Math.round((run.pre + dur + run.post) * 1000); return; }
     const p0 = H.s.position.clone(); if (H.base != null) p0.y = H.base; const p1 = new THREE.Vector3(info.at.x + (info.st === 'cur' ? 1.65 : 1.0), TOP + .02, info.at.z + (info.st === 'cur' ? -.8 : -.55)), d = p0.distanceTo(p1);
     if (RM) { H.s.position.copy(p1); return; }
     const dx = p1.clone().sub(p0).dot(RIGHT); if (Math.abs(dx) > .05) H.s.scale.x = dx < 0 ? -H.w : H.w;
@@ -113,7 +116,7 @@ function palloRun(S, H, TOP, opt = {}) { let run = null; if (opt.home) H.follow 
   S.ticks.push((t) => { if (run || !H.s || RM) return; const base = H.follow ? H.follow().y : H.base == null ? (H.base = H.s.position.y) : H.base, c = (t + .8) % 2.6;
     if (c < .5) { const k = c / .5, air = Math.sin(k * Math.PI); H.s.position.y = base + air * .38; const sq = k < .12 || k > .88 ? .9 : 1 + air * .05; H.s.scale.y = H.h * sq; H.s.scale.x = Math.sign(H.s.scale.x || 1) * H.w * (2 - sq); }
     else if (H.s.position.y !== base) { H.s.position.y = base; H.s.scale.y = H.h; H.s.scale.x = Math.sign(H.s.scale.x || 1) * H.w; } });
-  S.ticks.push((t) => { if (!run || !H.s || !run.jump) return; if (run.t0 == null) run.t0 = t; const T = (t - run.t0), pre = .14, post = .18, fl = run.dur, p1 = run.get(), sgn = Math.sign(H.s.scale.x || 1);
+  S.ticks.push((t) => { if (!run || !H.s || !run.jump) return; if (run.t0 == null) run.t0 = t; const T = (t - run.t0), pre = run.pre, post = run.post, fl = run.dur, p1 = run.get(), sgn = Math.sign(H.s.scale.x || 1);
     if (T < pre) { const q = T / pre, sq = 1 - Math.sin(q * Math.PI) * .22; H.s.position.copy(run.p0); H.s.scale.set(sgn * H.w * (2 - sq), H.h * sq, 1); return; }
     if (T < pre + fl) { const k = (T - pre) / fl, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; H.s.position.lerpVectors(run.p0, p1, e); H.s.position.y = run.p0.y + (p1.y - run.p0.y) * e + 4 * k * (1 - k) * run.arc; const st = 1 + Math.sin(k * Math.PI) * .1; H.s.scale.set(sgn * H.w / st, H.h * st, 1); return; }
     if (T < pre + fl + post) { const q = (T - pre - fl) / post, sq = 1 - Math.sin(q * Math.PI) * .25; H.s.position.copy(p1); H.s.scale.set(sgn * H.w * (2 - sq), H.h * sq, 1); return; }

@@ -4,7 +4,7 @@ import { showToast } from '@/components/ui/toast';
 import { sfx } from '@/lib/feedback';
 import { useSpeech } from '@/lib/speech';
 import { getLearnPrefs, setNoListen, setNoSpeak, useLearnPrefs } from '@/state/learn-prefs';
-import { ME, speak, speakingText, stopSpeaking, voiceFor, warmVoices, type VoicePick } from '@/lib/tts';
+import { afterVoices, ME, speak, speakingText, stopSpeaking, voiceFor, warmVoices, type VoicePick } from '@/lib/tts';
 import { hasJapanese, voiceCodeOf } from '@/lib/study-lang';
 
 /**
@@ -42,8 +42,10 @@ export function say(text: string, rate = 0.92, who?: string, onDone?: () => void
     return;
   }
   // 말하는 사람(인물 · 나)마다 다른 기기 목소리 · 인물이 없으면 기본 읽기 목소리
-  const voice = who ? voiceFor(who, voiceCodeOf(text), GENDER[who], PREFER[who]) : baseVoice(text);
-  speak(text, { rate, voice, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
+  afterVoices(() => {
+    const voice = who ? voiceFor(who, voiceCodeOf(text), GENDER[who], PREFER[who]) : baseVoice(text);
+    speak(text, { rate, voice, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
+  });
 }
 
 export const stopSay = () => stopSpeaking();

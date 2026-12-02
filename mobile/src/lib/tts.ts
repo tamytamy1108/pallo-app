@@ -111,6 +111,8 @@ type Voice = { id: string; name: string; lang: string; enhanced: boolean };
 export type VoicePick = { name: string; lang: string };
 let voices: Voice[] | null = null;
 let loading = false;
+/** 음성 목록을 받는 중이면 그 약속 (다 받으면 끝나요) */
+let pending: Promise<void> | null = null;
 
 /**
  * 기기 음성 목록을 한 번 받아 둬요 (웹은 처음엔 비어 있을 때가 있어서, 비었으면 다음에 다시 받아요).
@@ -121,7 +123,7 @@ export function warmVoices() {
   // 테스트 · 음성 목록을 못 주는 환경에선 건너뛰어요 (기본 음성 + 높낮이로 구분)
   if (typeof Tts.getAvailableVoicesAsync !== 'function') return;
   loading = true;
-  Tts.getAvailableVoicesAsync()
+  pending = Tts.getAvailableVoicesAsync()
     .then((list) => {
       const got = list
         .map((v) => ({ id: v.identifier, name: v.name, lang: v.language.replace('_', '-'), enhanced: v.quality === Tts.VoiceQuality.Enhanced }))
@@ -131,11 +133,35 @@ export function warmVoices() {
     .catch(() => undefined)
     .finally(() => {
       loading = false;
+      pending = null;
     });
 }
 
-const FEMALE = /samantha|karen|moira|tessa|victoria|allison|ava\b|susan|zoe|nicky|serena|fiona|kate|\bflo\b|shelley|sandy|female|google us english|kyoko|o-ren|yuna|sora/i;
-const MALE = /\balex\b|daniel|fred|\btom\b|aaron|arthur|evan|nathan|oliver|rishi|gordon|\breed\b|\beddy\b|rocko|\bmale\b|otoya|hattori|minsu/i;
+/** 음성 목록을 기다리는 최대 시간 (ms) — 이보다 늦으면 기본 음성으로 읽어요 */
+const VOICES_WAIT_MS = 800;
+
+/**
+ * 인물 목소리로 읽기 전에 기기 음성 목록을 받을 때까지 잠깐 기다려요.
+ * 앱을 막 열고 바로 읽으면 목록이 아직 없어서 기본 음성(여자 목소리)으로 읽었어요 — Logan 이 여자 목소리로 나오던 것 (2026-12-03)
+ */
+export function afterVoices(run: () => void) {
+  warmVoices();
+  if (voices || !pending) {
+    run();
+    return;
+  }
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    run();
+  };
+  void pending.then(go);
+  setTimeout(go, VOICES_WAIT_MS);
+}
+
+const FEMALE = /samantha|karen|moira|tessa|victoria|allison|ava\b|susan|zoe|nicky|serena|fiona|kate|\bflo\b|shelley|sandy|martha|stephanie|catherine|female|google us english|kyoko|o-ren|yuna|sora|-x-(iob|iog|sfg|tpc|tpf|gba|gbc|gbg|aua|auc)-/i;
+const MALE = /\balex\b|daniel|fred|\btom\b|aaron|arthur|evan|nathan|oliver|rishi|gordon|\breed\b|\beddy\b|rocko|\bmale\b|otoya|hattori|minsu|-x-(iol|iom|tpd|gbb|gbd|rjs|aub|aud)-/i;
 const genderOf = (v: Voice) => (FEMALE.test(v.name) ? 'f' : 'm');
 
 /** 이미 정한 목소리: `${언어}:${사람}` → 음성 id */

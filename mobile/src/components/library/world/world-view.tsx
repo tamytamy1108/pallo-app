@@ -49,10 +49,10 @@ type Props = {
   onHop?: (to: number) => void;
 };
 
-/** 지도가 보인 뒤 점프를 시작하기까지 (축하 화면이 닫히는 화면 바뀜이 끝나게 · 지도는 이미 그려져 있어요) */
-const HOP_WAIT_MS = 320;
-/** 점프(웅크리기 · 포물선 · 착지 ≈ 1~1.5초)가 끝나고 문제 화면을 열기까지 — 착지하자마자 */
-const HOP_OPEN_MS = 1350;
+/** 지도가 보인 뒤 점프를 시작하기까지 (화면 바뀜이 끝나고 지도를 한 번 보게) */
+const HOP_WAIT_MS = 650;
+/** 착지하고 문제 화면을 열기까지 (착지한 모습을 잠깐 보여 줘요) */
+const LAND_HOLD_MS = 350;
 
 /**
  * 섬 지도 한 장. 3D(WebGL)를 그려 보고, 이 기기에서 안 되면 2D 지도(WorldFlat)로 바꿔요.
@@ -333,14 +333,15 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
     const { from, to } = h;
     hopTimers.current.push(
       setTimeout(() => {
-        const jumped = stage.current?.hop(from, to) ?? false;
+        // 점프 시간은 지도가 알려줘요 (웅크림 · 공중 · 착지) → 착지를 보고 나서 바로 열어요
+        const jumpMs = stage.current?.hop(from, to) ?? 0;
         hopTimers.current.push(
           setTimeout(
             () => {
               hopCb.current?.(to);
               hopTimers.current.push(setTimeout(() => stage.current?.reset(), 600));
             },
-            jumped ? HOP_OPEN_MS : 0,
+            jumpMs ? jumpMs + LAND_HOLD_MS : 0,
           ),
         );
       }, HOP_WAIT_MS),

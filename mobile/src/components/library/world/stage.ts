@@ -142,11 +142,12 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
   // ---- 누르면 확대 ----
   const home = tgt.clone();
   const ray = new THREE.Raycaster();
-  let tw: { a: THREE.Vector3; b: THREE.Vector3; za: number; zb: number; t: number } | null = null;
+  let tw: { a: THREE.Vector3; b: THREE.Vector3; za: number; zb: number; t: number; speed: number } | null = null;
   // 도는 인트로(프로토타입: 옆으로 0.42 라디안 돌며 0.78 → 1 배)는 replay 로만 시작해요 — 처음 그림은 늘 끝 자세 (지도 사진판과 같은 구도)
   let intro: { t: number; a: number; at?: number; base?: THREE.Vector3 } | null = null;
-  const fly = (to: THREE.Vector3, z: number) => {
-    tw = { a: tgt.clone(), b: to.clone(), za: cam.zoom, zb: z, t: 0 };
+  /** speed: 한 프레임에 나아가는 몫 (0.045 ≈ 0.4초 · 점프 따라갈 땐 천천히) */
+  const fly = (to: THREE.Vector3, z: number, speed = 0.045) => {
+    tw = { a: tgt.clone(), b: to.clone(), za: cam.zoom, zb: z, t: 0, speed };
   };
   const reset = () => {
     host.onFocus?.(null);
@@ -168,16 +169,18 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
   };
   /**
    * 다음 장면으로 점프 (장면 연습을 다 끝내고 '다음 장면하러 가볼까요?'): 팔로로를 끝낸 장면(from) 옆에 놓고 다음 장면(to)으로 포물선 점프 · 카메라가 따라가요.
-   * 아래 카드는 띄우지 않아요 (곧 그 장면이 열려요). 그 장면이 지도에 없으면 false
+   * 아래 카드는 띄우지 않아요 (곧 그 장면이 열려요). 점프가 다 끝나기까지 걸리는 시간(ms)을 돌려줘요 · 그 장면이 지도에 없으면 0
+   * 점프는 천천히 · 카메라도 천천히 따라가요 (다 빠르면 무슨 일이 일어났는지 안 보여요 · 2026-12-03)
    */
   const hop = (from: number, to: number) => {
     const a = infoOf(from);
     const b = infoOf(to);
-    if (!b) return false;
+    if (!b) return 0;
     if (a) api.place?.(a);
-    fly(b.at, 2.3);
-    api.onFocus?.(b);
-    return true;
+    fly(b.at, 2.3, 0.02);
+    api.hopMs = 0;
+    api.onFocus?.(b, true);
+    return api.hopMs || 1500;
   };
   /**
    * 정류장 이름표 · 번호 동그라미를 눌렀는지 (이름표는 3D 위에 그린 글자라 광선에 안 걸려요).
@@ -301,7 +304,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
       applyOrbit();
     }
     if (tw) {
-      tw.t = Math.min(1, tw.t + 0.045);
+      tw.t = Math.min(1, tw.t + tw.speed);
       const k = 1 - Math.pow(1 - tw.t, 3);
       tgt.lerpVectors(tw.a, tw.b, k);
       if (!intro) applyOrbit();
@@ -453,7 +456,10 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     replay,
     rebind,
     dispose,
-    onFocus: null as ((info: FocusInfo) => void) | null,
+    /** slow: 다음 퀘스트 점프 (천천히 · 높이) */
+    onFocus: null as ((info: FocusInfo, slow?: boolean) => void) | null,
+    /** 마지막 점프가 끝나기까지 (ms · palloRun 이 넣어요) */
+    hopMs: 0,
     /** 팔로로를 그 정류장 옆에 바로 놓아요 (palloRun 이 넣어요 · hop 이 써요) */
     place: null as ((info: FocusInfo) => void) | null,
     /** 팔로 캐릭터 (palloRun 이 넣어요) */
