@@ -8,12 +8,14 @@ import { useEffect, useRef, useState } from 'react';
 import type { ListenItem } from '@/data/library';
 import { getLearnPrefs } from '@/state/learn-prefs';
 import { langNameOf, voiceCodeOf } from '@/lib/study-lang';
-import { speak, stopSpeaking } from '@/lib/tts';
+import { afterVoices, speak, stopSpeaking } from '@/lib/tts';
+import { baseVoice, castOf } from '@/components/lesson/voice';
 
 import { listenPrefs } from './listen-prefs';
 
 /** 다 읽으면(또는 멈추거나 오류 · 너무 오래 걸리면) 끝나요. 저절로 끊긴 줄은 한 번 더 읽어요 (lib/tts) */
-function sayAsync(text: string, lang: 'en-US' | 'ja-JP' | 'ko-KR', rate: number) {
+/** who: 말하는 인물 (상황 장면 대화 줄 = 그 장면 직원 · Logan 은 남자 목소리) — 없으면 기본 읽기 목소리 (2026-12-03 · 전엔 모두 기기 기본 여자 목소리) */
+function sayAsync(text: string, lang: 'en-US' | 'ja-JP' | 'ko-KR', rate: number, who?: string) {
   return new Promise<void>((resolve) => {
     let done = false;
     const end = () => {
@@ -30,6 +32,8 @@ function sayAsync(text: string, lang: 'en-US' | 'ja-JP' | 'ko-KR', rate: number)
       speak(text, {
         language: lang,
         rate,
+        // 한국어 뜻은 기기 기본 · 영어 · 일본어는 인물 목소리 또는 기본 읽기 목소리
+        ...(lang === 'ko-KR' ? null : who ? castOf(who, text) : { voice: baseVoice(text) }),
         onEnd: (why) => {
           if (why === 'stopped' && !retried) {
             retried = true;
@@ -39,7 +43,7 @@ function sayAsync(text: string, lang: 'en-US' | 'ja-JP' | 'ko-KR', rate: number)
           end();
         },
       });
-    go();
+    afterVoices(go);
     // 소식이 안 오면 넘어가요 (느린 속도 · 긴 문장은 더 기다려요)
     setTimeout(end, Math.max(12000, 3000 + (text.length * 110) / rate));
   });
@@ -97,7 +101,7 @@ export function useListenPlayer(list: () => ListenItem[]) {
       }
       for (let r = 0; r < P.rep; r++) {
         set({ phase: P.rep > 1 ? `${langNameOf(it.en)} 듣기 ${r + 1}/${P.rep}` : `${langNameOf(it.en)} 듣기` });
-        await sayAsync(it.en, voiceCodeOf(it.en), P.rate);
+        await sayAsync(it.en, voiceCodeOf(it.en), P.rate, it.who);
         if (!alive()) return;
         for (let k = P.gap; k > 0; k--) {
           set({ phase: `따라 말해 보세요 · ${k}` });

@@ -47,7 +47,8 @@ export const coverName = (L: Pick<StudyLevel, 'series'>) => L.series.split(' · 
 /** 언어별 책장의 한 권 (study 가 없으면 잠긴 섬 · 교재 소개만) */
 export type Book = { id: string; n: string; l: string; s?: string; c: string; jp?: boolean; lab?: string; study?: StudyLevel; mine?: boolean };
 
-export type ListenItem = { en: string; ko: string; tag: string };
+/** who: 말하는 인물 (상황 장면 대화 줄의 직원 · 리스닝 룸이 그 인물 목소리로 읽어요) */
+export type ListenItem = { en: string; ko: string; tag: string; who?: string };
 
 export type { Scene, SituationMap, SoonMap };
 
