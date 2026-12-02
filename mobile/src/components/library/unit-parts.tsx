@@ -13,15 +13,23 @@ import { sfx } from '@/lib/feedback';
 
 /** 교재 표지 (프로토타입 .mini-cover) — 과 화면은 76×102, 교재 소개는 110 폭 */
 const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: '"DM Serif Display", Georgia, serif' });
+/** 일본어 표지 이름을 한 줄로 맞추는 글자 수 · 레벨 알약에 원래 크기로 들어가는 글자 수 */
+const JP_ONE_LINE = 5;
+const PILL_CHARS = 7;
+
 export function MiniCover({ color, n, l, s, width = 76, jp = false }: { color: string; n: string; l: string; s?: string; width?: number; jp?: boolean }) {
   const k = width / 76;
+  // 일본어 표지 이름이 다섯 글자면 한 줄에 맞춰요 ('ジャーナ / ル' · '日本語の / 花' 처럼 한 글자만 다음 줄로 떨어지지 않게)
+  const jpFit = jp && [...n].length === JP_ONE_LINE;
+  // 레벨 알약은 한 줄: 'レベル 0/0.5' 처럼 길면 글자를 줄여요 (두 줄로 부풀지 않게)
+  const lFit = Math.min(1, PILL_CHARS / [...l].length);
   return (
     <View style={[styles.cover, { width, height: (width * 102) / 76, backgroundColor: color, paddingTop: 10 * k, borderRadius: 8 }]}>
-      <PText style={[jp ? styles.coverJp : styles.coverN, { fontSize: (jp ? 11 : 18) * k, lineHeight: (jp ? 15 : 18) * k, letterSpacing: jp ? 1.5 * k : 0, paddingHorizontal: jp ? 9 * k : 0 }]} color={Colors.white}>
+      <PText style={[jp ? styles.coverJp : styles.coverN, { fontSize: (jp ? (jpFit ? 10 : 11) : 18) * k, lineHeight: (jp ? 15 : 18) * k, letterSpacing: jp ? (jpFit ? 0.5 : 1.5) * k : 0, paddingHorizontal: jp ? 9 * k : 0 }]} color={Colors.white}>
         {n}
       </PText>
-      <View style={[styles.coverL, { marginTop: 7 * k, paddingHorizontal: 8 * k }]}>
-        <PText style={[styles.coverLText, { fontSize: 10 * k, lineHeight: 14 * k }]} color={Colors.white}>
+      <View style={[styles.coverL, { marginTop: 7 * k, paddingHorizontal: (lFit < 1 ? 5 : 8) * k }]}>
+        <PText style={[styles.coverLText, { fontSize: 10 * k * lFit, lineHeight: 14 * k }]} color={Colors.white} numberOfLines={1}>
           {l}
         </PText>
       </View>

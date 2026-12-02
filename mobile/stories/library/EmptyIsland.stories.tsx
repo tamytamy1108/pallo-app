@@ -1,15 +1,24 @@
-import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
+import type { Decorator, Meta, StoryObj } from '@storybook/react-native-web-vite';
+import { View } from 'react-native';
 
 import { EmptyIsland } from '@/components/library/empty-island';
 
-import { padded } from '../_support/padded';
 
 /** 교재 · 상황 맵이 아직 없는 언어의 빈 섬 그림 — 이름표 글자만 바뀐다. */
+/** 라이브러리 탭의 지도 칸과 같은 크기 · 테두리 (지도는 칸을 꽉 채워 그려요) */
+const mapFrame: Decorator = (Story) => (
+  <View style={{ padding: 20 }}>
+    <View style={{ aspectRatio: 340 / 430, borderWidth: 2, borderColor: '#1E1A2B', borderRadius: 26, overflow: 'hidden', backgroundColor: '#BFE4EC' }}>
+      <Story />
+    </View>
+  </View>
+);
+
 const meta = {
   title: 'Library/EmptyIsland',
   component: EmptyIsland,
   args: { tag: '중국어 섬 · 커밍순' },
-  decorators: [padded],
+  decorators: [mapFrame],
 } satisfies Meta<typeof EmptyIsland>;
 
 export default meta;
