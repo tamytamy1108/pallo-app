@@ -4,7 +4,7 @@
  */
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter' | 'xmas' | 'newyear';
 
-/** 어두운 바탕을 까는 특별 계절 (크리스마스 · 새해) — 글자를 밝게 바꿔요 */
+/** 계절 장식(season-deco) 대신 따로 그리는 특별 계절 (크리스마스 · 새해) */
 export type SpecialSeason = Extract<Season, 'xmas' | 'newyear'>;
 export const isSpecialSeason = (s: Season): s is SpecialSeason => s === 'xmas' || s === 'newyear';
 
@@ -32,18 +32,22 @@ export const XMAS = {
   gold: '#FFD23F',
 };
 
-/** 새해 맵 색 — 남색 새벽 하늘이 아래로 갈수록 해 뜨는 빛으로 */
+/** 새해 맵 색 — 밝은 파티: 크림이 아래로 갈수록 분홍 · 진한 테두리 선 (글자는 다른 계절처럼 진한 색) */
 export const NEWYEAR = {
-  bg: '#1F2A5C',
-  top: '#161F48',
-  mid: '#2A3570',
-  bottom: '#6A4E86',
-  cream: '#FFF8E8',
+  bg: '#FFF6DC',
+  top: '#FFF6DC',
+  mid: '#FFF0DE',
+  bottom: '#FDE3EE',
+  hill: '#FFCFE0',
+  ink: '#1E1A2B',
   paper: '#FFFDF7',
   red: '#E5414B',
-  gold: '#FFD23F',
-  sun: '#FF8A4C',
+  orange: '#FFB020',
+  green: '#3FA65A',
+  blue: '#5B8FE0',
+  pink: '#F06AA0',
+  gold: '#FFC93C',
 };
 
-/** 특별 계절의 카드 색 (바탕 · 글자 그림자 · 밝은 글자) */
-export const SPECIAL_THEME: Record<SpecialSeason, { bg: string; top: string; cream: string }> = { xmas: XMAS, newyear: NEWYEAR };
+/** 어두운 바탕을 까는 계절 (지금은 크리스마스만) — 카드 바탕 · 글자 그림자 · 밝은 글자 */
+export const DARK_THEME: Partial<Record<Season, { bg: string; top: string; cream: string }>> = { xmas: XMAS };
