@@ -6,12 +6,18 @@
  * 이 파일은 프로토타입에서 뽑아 만든 거라 손으로 고치기보다 다시 뽑는 게 좋아요.
  */
 import { BIZ_SCENES } from './scenes/biz';
+import { BIZ_B_SCENES } from './scenes/biz-b';
 import { CAFE_SCENES } from './scenes/cafe';
+import { CAFE_B_SCENES } from './scenes/cafe-b';
 import { CAMPUS_A_SCENES } from './scenes/campus-a';
 import { CAMPUS_B_SCENES } from './scenes/campus-b';
+import { CAMPUS_C_SCENES } from './scenes/campus-c';
 import { JA_BIZ_SCENES } from './scenes/ja-biz';
+import { JA_BIZ_B_SCENES } from './scenes/ja-biz-b';
 import { JA_CAFE_SCENES } from './scenes/ja-cafe';
+import { JA_CAFE_B_SCENES } from './scenes/ja-cafe-b';
 import { JA_CAMPUS_SCENES } from './scenes/ja-campus';
+import { JA_CAMPUS_B_SCENES } from './scenes/ja-campus-b';
 import { JA_TRAVEL_A_SCENES } from './scenes/ja-travel-a';
 import { JA_TRAVEL_B_SCENES } from './scenes/ja-travel-b';
 import { TRAVEL_A_SCENES } from './scenes/travel-a';
@@ -472,13 +478,19 @@ export const SCENE_CONTENT: Record<string, SceneContent> = {
   ...TRAVEL_A_SCENES,
   ...TRAVEL_B_SCENES,
   ...BIZ_SCENES,
+  ...BIZ_B_SCENES,
   ...CAFE_SCENES,
+  ...CAFE_B_SCENES,
   ...CAMPUS_A_SCENES,
   ...CAMPUS_B_SCENES,
+  ...CAMPUS_C_SCENES,
   // 일본어 상황 맵 (구절마다 띄어 쓴 일본어 · 뜻은 한국어)
   ...JA_TRAVEL_A_SCENES,
   ...JA_TRAVEL_B_SCENES,
   ...JA_BIZ_SCENES,
+  ...JA_BIZ_B_SCENES,
   ...JA_CAFE_SCENES,
+  ...JA_CAFE_B_SCENES,
   ...JA_CAMPUS_SCENES,
+  ...JA_CAMPUS_B_SCENES,
 };

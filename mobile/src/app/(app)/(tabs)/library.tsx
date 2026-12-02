@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { router, type Href } from 'expo-router';
+import { router, useIsFocused, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
@@ -8,7 +8,7 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 import { apiErrorMessage } from '@/api/errors';
 import { bookShelfQuery, situationMapsQuery } from '@/api/queries';
 import { lockedChapter } from '@/components/common/trial-guide';
-import { SceneLang, setQuizLevel } from '@/components/scene/scene-store';
+import { getQuizLevel, SceneLang, setQuizLevel } from '@/components/scene/scene-store';
 import { Pressable } from '@/components/ui/pressable';
 import { EmptyIsland } from '@/components/library/empty-island';
 import { LibHead, MapTabs, SitChips } from '@/components/library/lib-head';
@@ -118,13 +118,23 @@ export default function LibraryScreen() {
     // 영어 = 하늘 계단 · 놀이공원 섬, 일본어 = 일본 도시 섬 (오키나와 → 홋카이도)
     return { slot: 'study', id: MAP_PRESETS[ja ? 'island-study-ja' : 'island-study'].build, sc, order: -1 };
   })();
-  const world = sitMap ? sitWorld(sitMap) : !st.sitMode ? studyWorld : null;
-  // 장면 연습을 다 끝내고 '다음 장면하러 가볼까요?': 이 상황 맵에서 팔로로가 다음 장면으로 뛰고, 착지하면 그 장면이 열려요
+  const liveWorld = sitMap ? sitWorld(sitMap) : !st.sitMode ? studyWorld : null;
+  // 장면 연습을 다 끝내고 '다음 장면하러 가볼까요?': 이 상황 맵에서 팔로로가 다음 장면으로 뛰고, 착지하면 그 장면의 문제 화면까지 바로 열려요
   const hop = st.hop && sitMap?.id === st.hop.map ? st.hop : null;
+  const [hopHold, setHopHold] = useState(false);
   const onHop = (no: number) => {
+    // 점프한 지도는 문제 화면이 위로 덮을 때까지 그대로 (바로 새 진도로 다시 만들면 화면이 멈칫해요)
+    setHopHold(true);
     setLib({ hop: null });
-    onOpen(no);
+    onOpen(no, sitMap ? getQuizLevel(sitMap.lang) : undefined);
   };
+  // 라이브러리가 가려져 있는 동안(퀘스트 · 문제 화면이 위) · 점프하는 동안엔 지도를 새 진도로 다시 만들지 않아요.
+  // 다시 만드는 동안 JS 가 0.4~1.3초 멈춰서, 퀘스트를 끝내고 돌아오면 지도가 멈췄다가 점프했어요 (버퍼링처럼 · 2026-12-03).
+  // 웹은 가려진 화면의 크기가 0 이라 그때 만든 지도는 빈 판으로 남았어요. 돌아와서 보일 때 새 진도로 바꿔요
+  const focused = useIsFocused();
+  // 문제 화면이 덮으면(가려짐) 점프 붙잡기는 끝 — 그다음부터는 가려져 있어서 붙잡혀요
+  if (!focused && hopHold) setHopHold(false);
+  const world = useHeldWorld(liveWorld, !focused || !!hop || hopHold);
   // 한 번에 갈 수 있는 지도를 미리 만들어 둬요 (바로 바뀌게) — 다음에 누를 것 같은 지도부터:
   // 스터디 맵에서는 상황 맵 탭을 누르면 뜰 맵 → 다른 상황 맵 · 상황 맵에서는 옆 상황 맵 → 스터디 맵 → 나머지
   const tabSit = sits.find((m) => m.id === st.map) ?? sitStart;
@@ -152,15 +162,7 @@ export default function LibraryScreen() {
         return;
       }
       setQuizLevel(sitMap.lang, lv);
-      const at = sceneResume(id);
-      if (at?.fresh) {
-        // 처음 하는 퀘스트: 퀘스트 화면을 밑에 깔고 미션 익히기를 바로 — 뒤로 가면 퀘스트 화면(5단계)이 나와요
-        router.push(`/scene/${id}` as Href);
-        router.push({ pathname: '/scene/[id]/[step]', params: { id, step: 'mis' } });
-        return;
-      }
-      // 하던 퀘스트: 퀘스트 화면에서 이어서 할 단계의 시작 창(이어서 / 처음부터)을 바로 띄워요 · 다 끝낸 퀘스트는 퀘스트 화면만
-      router.push({ pathname: '/scene/[id]', params: at ? { id, step: at.step } : { id } });
+      openQuest(id);
       return;
     }
     // 스터디 맵 '교재 보기': 그 섬을 고르고, 아래 과 목록에서 지금 풀어야 할 과까지 내려가요 (CurrPanel 이 그 줄 자리를 알려 주면 스크롤)
@@ -194,7 +196,7 @@ export default function LibraryScreen() {
       const h = hopNow.current;
       if (h?.at !== hopAt) return;
       setLib({ hop: null });
-      router.push(`/scene/${sceneId(h.map, h.to)}` as Href);
+      openQuest(sceneId(h.map, h.to));
     }, HOP_GIVE_UP_MS);
     return () => clearTimeout(t);
   }, [hopAt]);
@@ -267,11 +269,35 @@ export default function LibraryScreen() {
   );
 }
 
+/**
+ * 퀘스트를 고른 난이도로 열어요.
+ * 처음 하는 퀘스트: 퀘스트 화면을 밑에 깔고 미션 익히기를 바로 — 뒤로 가면 퀘스트 화면(5단계)이 나와요.
+ * 하던 퀘스트: 퀘스트 화면에서 이어서 할 단계의 시작 창(이어서 / 처음부터)을 바로 띄워요 · 다 끝낸 퀘스트는 퀘스트 화면만
+ */
+function openQuest(id: string) {
+  const at = sceneResume(id);
+  if (at?.fresh) {
+    router.push(`/scene/${id}` as Href);
+    router.push({ pathname: '/scene/[id]/[step]', params: { id, step: 'mis' } });
+    return;
+  }
+  router.push({ pathname: '/scene/[id]', params: at ? { id, step: at.step } : { id } });
+}
+
+/** hold 인 동안은 앞에 보이던 지도(같은 칸)를 그대로 · 풀리면 지금 지도. 지도 칸(slot)이 바뀌면 hold 여도 바로 바꿔요 */
+function useHeldWorld(world: LibWorld | null, hold: boolean): LibWorld | null {
+  const sig = world ? `${world.slot}|${world.id}|${JSON.stringify(world.sc)}|${world.sc.sel ?? ''}` : '';
+  const [held, setHeld] = useState({ sig, world });
+  const sameSlot = held.world?.slot === world?.slot;
+  if (held.sig !== sig && (!hold || !sameSlot)) setHeld({ sig, world });
+  return hold && sameSlot ? held.world : world;
+}
+
 /** '교재 보기'로 내려갈 레벨 · 누른 때 (같은 레벨을 다시 눌러도 다시 내려가게) */
 const jumpAt = (lv: number) => ({ lv, at: Date.now() });
 
 /** 다음 장면 점프: 지도가 이만큼 안에 안 그려지면 점프 없이 그 장면을 열어요 */
-const HOP_GIVE_UP_MS = 6000;
+const HOP_GIVE_UP_MS = 4000;
 
 /** '교재 보기'로 내려갈 때 그 과 줄 위에 남길 틈 */
 const JUMP_GAP = 16;

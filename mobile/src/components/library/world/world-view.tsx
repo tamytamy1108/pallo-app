@@ -11,7 +11,7 @@ import { flatMapOf, type FlatMap } from './flat-maps';
 import { SafeGLView } from './safe-gl-view';
 import { BOX, HERE_H, LabelBody } from './world-labels';
 import { mountWorld, type WorldSC } from './scenes';
-import { INTRO_MS, type FocusInfo, type Host, type LabelSpec, type Stage } from './stage';
+import { type FocusInfo, type Host, type LabelSpec, type Stage } from './stage';
 import { WorldFlat } from './world-flat';
 import { WorldPhoto } from './world-photo';
 import { canTryWorld3D, devCapture, GL_START_TIMEOUT, liteWorld } from './world-support';
@@ -49,10 +49,10 @@ type Props = {
   onHop?: (to: number) => void;
 };
 
-/** 지도가 다 들어온 뒤 점프를 시작하기까지 (돌며 들어오는 인트로가 끝나고 한숨 쉬고) */
-const HOP_WAIT_MS = INTRO_MS + 250;
-/** 점프(웅크리기 · 포물선 · 착지 ≈ 1.6초)가 끝나고 장면을 열기까지 */
-const HOP_OPEN_MS = 1700;
+/** 지도가 보인 뒤 점프를 시작하기까지 (축하 화면이 닫히는 화면 바뀜이 끝나게 · 지도는 이미 그려져 있어요) */
+const HOP_WAIT_MS = 320;
+/** 점프(웅크리기 · 포물선 · 착지 ≈ 1~1.5초)가 끝나고 문제 화면을 열기까지 — 착지하자마자 */
+const HOP_OPEN_MS = 1350;
 
 /**
  * 섬 지도 한 장. 3D(WebGL)를 그려 보고, 이 기기에서 안 되면 2D 지도(WorldFlat)로 바꿔요.
@@ -354,7 +354,8 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
   );
 
   return (
-    <View style={styles.fill} onLayout={(e) => !size && setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+    // 크기 0 은 받지 않아요: 웹은 가려진 화면(위에 퀘스트 화면)의 크기가 0 이라, 그때 만든 지도는 빈 흰 판에 이름표 · 팔로로만 왼쪽 위에 몰려 남았어요 (2026-12-03)
+    <View style={styles.fill} onLayout={(e) => !size && e.nativeEvent.layout.width > 0 && e.nativeEvent.layout.height > 0 && setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {size && <SafeGLView key={glKey} style={styles.fill} onContextCreate={onContextCreate} msaaSamples={lite ? 0 : 2} />}
       {cover != null && <PhotoCover map={cover} sc={sc} hide={drawn} now={coverNow} />}
       <View style={styles.fill} {...pan.panHandlers} accessible={false} />
