@@ -260,7 +260,7 @@ function PartyHill({ still }: { still: boolean }) {
       </Svg>
       <View style={styles.digits}>
         {year.split('').map((d, k) => (
-          <DigitBalloon key={k} d={d} c={PARTY[k % PARTY.length]} lift={k % 2 ? 5 : 0} />
+          <DigitBalloon key={k} d={d} c={PARTY[k % PARTY.length]} lift={k % 2 ? 6 : 0} />
         ))}
       </View>
       {/* 그해 띠 동물 — 지금은 양(2027 정미년)만 그려 뒀어요. 다른 해는 숫자 풍선만 */}
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
   digit: { alignItems: 'center' },
   // 숫자 풍선(가운데에서 조금 왼쪽) 오른쪽 언덕 위에 서요
   sheep: { position: 'absolute', bottom: 22, left: '50%', marginLeft: 30 },
-  digitText: { fontFamily: Font.display, fontSize: 26, lineHeight: 30, textShadowRadius: 0.1, textShadowOffset: { width: 1.5, height: 1.5 } },
+  digitText: { fontFamily: Font.display, fontSize: 36, lineHeight: 40, textShadowRadius: 0.1, textShadowOffset: { width: 2, height: 2 } },
   digitString: { width: 1, height: 6, backgroundColor: NEWYEAR.ink },
   banner: { position: 'absolute', left: 8, right: 8, top: 4, height: NEW_YEAR_BANNER_H },
   endStar: { position: 'absolute', top: 0 },
