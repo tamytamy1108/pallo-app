@@ -172,7 +172,7 @@ export const CAFE_LV: Record<string, SceneLevels> = {
         ["Make it a double, please.","double","___로 해 주세요.","더블","샷 두 개"],
         ["The cold brew is smoother.","cold brew","___가 더 부드러워요.","콜드브루"],
         ["I'll try the flat white.","flat white","___ 마셔 볼게요.","플랫화이트"],
-        ["Is this a light or dark roast?","roast","이건 약하게 ___한 거예요, 진하게 한 거예요?","로스팅","볶기"],
+        ["Is this a light or dark roast?","roast","이건 약하게 ___한 거예요, 진하게 한 거예요?","로스팅","원두 볶은 정도"],
         ["I'm a first-timer here.","first-timer","저 여기 ___예요.","처음 온 사람"],
         ["What's your signature drink?","signature","여기 ___ 음료가 뭐예요?","대표"],
       ],
