@@ -24,6 +24,7 @@ import { stepKey } from "@/state/progress";
 
 import type { StepCtx } from "../finish";
 import { answers, dropFree2, setFree2, setTalk } from "../store";
+import { withBack } from "./dtalk";
 import { aiFix, naturalOf, notEnglish, nrm, words } from "../text";
 import { FootRow, GoBtn, MicKey, MissionCard, ModeTabs, SUB, sayEn } from "../ui";
 import { Intro, PFoot, Stats } from "./common";
@@ -125,7 +126,7 @@ export function FreeTalk1({
   const [snap] = useState(() => answers().free2?.[snapKey]);
   const [log, setLog] = useState<Msg[]>(() =>
     snap
-      ? [...(snap.log as Msg[]), { en: `Welcome back! ${[...snap.log].reverse().find((m) => !m.me)?.en ?? ""}`.trim() }]
+      ? withBack(snap.log as Msg[], { en: "Welcome back! Let’s pick up where we left off." })
       : [
           // Lv.4 는 한국어 해석 없이 (AI 말도 영어만)
           { en: C.lines[0][0] },

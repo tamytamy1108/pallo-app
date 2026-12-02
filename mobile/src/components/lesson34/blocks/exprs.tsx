@@ -60,7 +60,7 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
   const whyNot = (i: number) => {
     const x = (v[i] ?? '').trim();
     if (!x || good(i, x)) return '';
-    if (!phraseRe(t.items[i][0]).test(x)) return `‘${t.items[i][0]}’를 넣어요`;
+    if (!phraseRe(t.items[i][0]).test(x)) return `‘${t.items[i][0]}’ 넣어서 써요`;
     if (words(x) < 4) return `${4 - words(x)}단어 더 · 4단어 이상`;
     return '알아볼 수 있는 영어 문장으로 써요';
   };
@@ -147,7 +147,7 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
                     {/* 틀린 낱말 분홍 밑줄 (아래 바른 문장 초록과 짝) */}
                     <WrongText text={r.mine} fixed={fx ?? undefined} light style={styles.mine} />
                   </View>
-                  {!used ? <Note k="표현 넣기" color="#C2416B" bg="#FBE1E8" text={`‘${r.w}’가 들어가야 해요`} /> : null}
+                  {!used ? <Note k="표현 넣기" color="#C2416B" bg="#FBE1E8" text={`‘${r.w}’ 없이 썼어요`} /> : null}
                   {/* AI가 고친 문장: 모든 레벨 같은 보라 칸 */}
                   {junk ? (
                     <Note k="다시 써 봐요" color="#C2416B" bg="#FBE1E8" text="알아볼 수 없는 말이 섞여 있어요" />

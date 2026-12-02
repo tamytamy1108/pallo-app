@@ -268,26 +268,49 @@ const key = (D: Lv4Unit): Corner => {
           kick: `KEY EXPRESSIONS · ② 즉석 문장 ${i + 1}/${S.length}`,
           head: { k: 'KEY EXPRESSION · 10초', p: w, m, hl: true },
           ask,
-          prompt: `${w}를 넣어 한 문장으로 답해요`,
+          prompt: `‘${w}’ 넣어서 한 문장으로 답해요`,
           limit: 10,
           combo: true,
           checks: [[`${w} 넣었어요`, phraseRe(w)]],
           marks: [phraseRe(w)],
           model: ex,
           modelLabel: '예문',
-          alt: { type: 'pick', label: `${w}를 바르게 쓴 문장은?`, opts: [ex, keyAltWrong(ex, w, K, j)], ans: 0 },
+          alt: { type: 'pick', label: `바르게 쓴 문장은? · ${w}`, opts: [ex, keyAltWrong(ex, w, K, j)], ans: 0 },
         }),
       ),
     ],
   };
 };
 
+/** 표현 안 한 단어만 살짝 틀리게: 전치사 바꾸기 → 관사 빼기 → s 빼기 · it 빼기 · 끝 단어에 s (while it lasts → while it last · on autopilot → in autopilot) */
+const PREP_SWAP: Record<string, string> = { on: 'in', in: 'on', at: 'in', for: 'to', to: 'for', of: 'for', with: 'by', by: 'with', up: 'out', out: 'up' };
+const nearMiss = (said: string) => {
+  const ws = said.split(/(\s+)/);
+  const prep = ws.findIndex((x) => PREP_SWAP[x.toLowerCase()]);
+  if (prep >= 0) {
+    const x = ws[prep];
+    const to = PREP_SWAP[x.toLowerCase()];
+    ws[prep] = x[0] === x[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to;
+    return ws.join('');
+  }
+  if (/\b(the|a|an)\s+/i.test(said)) return said.replace(/\b(the|a|an)\s+/i, '');
+  // 복수 · 3인칭 s 빼기 (miles away → mile away · lasts → last) → it 빼기 (play it cool → play cool) → 끝 단어에 s
+  const plural = said.match(/\b(\w{3,}[^s\W])s\b/);
+  if (plural) return said.replace(plural[0], plural[1]);
+  if (/\bit\s+/i.test(said)) return said.replace(/\bit\s+/i, '');
+  const last = said.match(/(\w+)$/)?.[1] ?? '';
+  return last.length > 2 ? `${said}s` : '';
+};
 /**
- * '말하기가 어려워요' 고르기의 오답: 예문 속 그 표현(꼴이 바뀐 것까지 · fullPhraseRe)을 다른 표현으로 바꿔요.
+ * '말하기가 어려워요' 고르기의 오답: 예문 속 그 표현(꼴이 바뀐 것까지 · fullPhraseRe) 안 한 단어만 틀리게 (nearMiss) — 안 되면 다른 표현으로 바꿔요.
  * 예문에 표현이 글자 그대로 없으면(was miles away · romanticizing) 예전엔 아무것도 안 바뀌어 같은 보기가 둘이었어요 —
  * 그래도 못 바꾸면 다른 표현의 예문을 오답으로 써요 (2026-12-02)
  */
 const keyAltWrong = (ex: string, w: string, K: readonly (readonly [string, string, string, ...unknown[]])[], j: number) => {
+  // 표현 자체를 다른 표현으로 바꾸면 문장이 깨져서 읽자마자 답이 보여요 — 표현 안 한 단어만 틀리게 (2026-12-02)
+  const hit = ex.match(fullPhraseRe(w))?.[0];
+  const near = hit ? nearMiss(hit) : '';
+  if (hit && near && near !== hit) return ex.replace(hit, near);
   const other = K[(j + 1) % K.length];
   const swapped = ex.replace(fullPhraseRe(w), other[0]);
   if (swapped !== ex) return swapped;

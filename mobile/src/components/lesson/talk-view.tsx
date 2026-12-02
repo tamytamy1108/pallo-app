@@ -632,7 +632,7 @@ export function Waiting() {
 /** 상대가 말을 만드는 중: 왼쪽 얼굴 + 흰 '…' 말풍선 */
 function PartnerTyping({ who }: { who: string }) {
   return (
-    <View style={styles.typing} accessibilityLabel={`${who}가 말하는 중`}>
+    <View style={styles.typing} accessibilityLabel={`말하는 중 · ${who}`}>
       <Avatar name={who} size={40} />
       <View style={styles.typingBub}>
         <Dots />

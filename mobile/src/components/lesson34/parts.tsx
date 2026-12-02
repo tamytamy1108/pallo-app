@@ -11,6 +11,7 @@ import { AnswerCards } from '@/components/lesson/word-bank';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 
+import { KoReveal } from './ko-reveal';
 import { markParts, type Split } from './text';
 import type { Ask, CardBlock, Head, SayExtra } from './types';
 import { RunnerCtx } from './frame';
@@ -270,12 +271,11 @@ export function FollowBubble({ en, ko }: { en: string; ko: string }) {
       <Image source={IMG.purple} style={styles.fqImg} contentFit="contain" />
       <View style={styles.fqBub}>
         <PText style={styles.fqK} color={Colors.purple}>
-          팔로의 꼬리 질문
+          팔로로의 꼬리 질문
         </PText>
         <PText style={styles.fqB}>{en}</PText>
-        <PText style={styles.fqS} color={SUB}>
-          {ko}
-        </PText>
+        {/* 한국어는 눌러야 보여요 (Lv.3 · 4 같은 규칙 · 2026-12-02) */}
+        <KoReveal key={en} text={ko} style={styles.fqS} />
         <View style={styles.fqTail} />
       </View>
     </View>

@@ -110,7 +110,7 @@ function AiTalkGate({ who, title, talk, onLeave, onPractice }: { who: string; ti
       <View style={styles.card}>
         <View style={styles.head}>
           <Avatar name={who} size={44} />
-          <PText style={styles.headT}>{`${who}와 AI 프리토킹`}</PText>
+          <PText style={styles.headT}>{`AI 프리토킹 · ${who}`}</PText>
         </View>
         <PText style={styles.desc} color={Colors.inkSub}>
           {onPractice ? '준비 중이에요 · 대본 대화로 끝낼 수 있어요' : '준비 중이에요'}
@@ -123,7 +123,7 @@ function AiTalkGate({ who, title, talk, onLeave, onPractice }: { who: string; ti
       <View style={styles.card}>
         <View style={styles.head}>
           <Avatar name={who} size={44} />
-          <PText style={styles.headT}>{`${who}와 AI 프리토킹`}</PText>
+          <PText style={styles.headT}>{`AI 프리토킹 · ${who}`}</PText>
         </View>
         <PText style={styles.desc} color={Colors.inkSub}>
           {`${talk.turns}번 주고받아요 · 끝나면 내 문장을 고쳐 줘요`}
