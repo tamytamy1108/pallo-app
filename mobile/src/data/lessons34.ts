@@ -5,7 +5,6 @@
  */
 import { LV3_101, LV3_101_SQ } from '@/data/lesson34-lv3';
 import { LV4_101, LV4_HW } from '@/data/lesson34-lv4';
-import { unitChipAt } from '@/data/library';
 
 // 단계 목록은 따로 둔 파일에서 (library ↔ lessons34 가 서로 부르면 처음 읽을 때 STEPS34 가 비어 앱이 멈춰요 · 2026-12-02)
 import { STEPS34, type Stage } from '@/data/steps34';
@@ -112,5 +111,8 @@ export function findStep34(lv: 3 | 4, id: string) {
   return step ? { step, all, index } : null;
 }
 
-/** 회차 이름 ('1회 The Present') — 과 이름 규칙은 data/library unitChip 하나 */
-export const unitName34 = (u: Unit34) => `${unitChipAt(u.lv, u.no)} ${u.title}`;
+/**
+ * 회차 이름 ('1회 The Present'). chip = data/library unitChipAt 로 만든 과 이름 —
+ * 이 파일은 data/library 를 불러오지 않아요 (data/library 가 STEPS34 를 불러서, 서로 부르면 앱이 켜질 때 멈춰요)
+ */
+export const unitName34 = (u: Unit34, chip: string) => `${chip} ${u.title}`;

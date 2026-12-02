@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { ScrollView, StyleSheet, View, type ScrollViewInstance, type TextStyle } from 'react-native';
 import Animated, { css, cubicBezier } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg';
 
@@ -12,6 +12,7 @@ import { pickIsland, setLib } from '@/components/library/library-state';
 import { lessonBase, preloadLesson } from '@/components/library/open-step';
 import { Pressable } from '@/components/ui/pressable';
 import { XmasBackLayer, XmasGarland } from '@/components/home/christmas';
+import { NewYearBackLayer, NewYearBunting } from '@/components/home/new-year';
 import { CurrentFx, NodeHop, Rider } from '@/components/home/map-current';
 import { buildWhere, Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';
 import { unitCourse } from '@/components/lesson/use-step-finish';
@@ -21,7 +22,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
-import { seasonOf, XMAS } from '@/constants/season';
+import { isSpecialSeason, SPECIAL_THEME } from '@/constants/season';
 import { Colors, Spacing } from '@/constants/theme';
 import { chestReward } from '@/data/home';
 import { JA_LEVELS } from '@/data/ja/levels';
@@ -39,10 +40,10 @@ import { useMe } from '@/state/me';
 import { onHomeFocus } from '@/state/home-map-focus';
 import { onSkipPass } from '@/state/skip-test';
 
-import { devSeason } from './dev';
 import { ChestCelebrate } from './chest-celebrate';
 import { ARROW_PATH, CHECK_PATH, LineIcon } from './icons';
 import { SeasonLayer } from './season-deco';
+import { useSeason } from './use-season';
 import { SkipSheet } from './skip-sheet';
 import { StopPopup, type StartMode } from './stop-popup';
 import { TreasureChest } from './treasure-chest';
@@ -191,9 +192,12 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
   const [skipStage, setSkipStage] = useState<number | null>(null);
   const [cele, setCele] = useState<CelebrateResult | null>(null);
   // 11월 22일 ~ 12월 31일은 크리스마스 맵 · 나머지는 기기 날짜의 계절
-  const [season] = useState(() => devSeason() ?? seasonOf());
-  const xmas = season === 'xmas';
-  const onDark = xmas ? XMAS.cream : Colors.ink;
+  // 휴대폰 날짜로 정하고 자정 · 앱으로 돌아올 때 다시 봐요 (use-season)
+  const season = useSeason();
+  /** 크리스마스 · 새해: 어두운 바탕 · 밝은 글자 (constants/season SPECIAL_THEME) */
+  const theme = isSpecialSeason(season) ? SPECIAL_THEME[season] : null;
+  const onDark = theme ? theme.cream : Colors.ink;
+  const labelDark = theme ? StyleSheet.flatten([styles.labelDark, { color: theme.cream, textShadowColor: theme.top }]) : null;
 
   // 진도: 라이브러리와 같은 기록 (state/progress). 끝낸 수가 바뀔 때마다 다시 읽어요
   const doneCount = useDoneCount(`${LV}:${lesson}:`);
@@ -370,11 +374,12 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
 
   return (
     <Raised radius={26}>
-      <View style={StyleSheet.flatten([styles.card, xmas && { backgroundColor: XMAS.bg }])}>
-        {xmas ? <XmasBackLayer /> : <DotPattern />}
-        {season !== 'xmas' && <SeasonLayer season={season} />}
+      <View style={StyleSheet.flatten([styles.card, theme && { backgroundColor: theme.bg }])}>
+        {season === 'xmas' ? <XmasBackLayer /> : season === 'newyear' ? <NewYearBackLayer /> : <DotPattern />}
+        {!isSpecialSeason(season) && <SeasonLayer season={season} />}
         {/* 가랜드는 버튼 · 알약 뒤에 깔려요 */}
-        {xmas && <XmasGarland />}
+        {season === 'xmas' && <XmasGarland />}
+        {season === 'newyear' && <NewYearBunting />}
 
         {/* 맵 내용은 늘 장식보다 앞에 */}
         <View style={styles.content}>
@@ -400,7 +405,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
               {week.length > 0 && (
                 <Pressable onPress={goWeek} accessibilityRole="button" accessibilityLabel={`이번 주 진도 ${weekText}로 가기`} hitSlop={6}>
                   {({ pressed }) => (
-                    <View style={StyleSheet.flatten([styles.weekChip, xmas && { backgroundColor: XMAS.cream }, pressed && styles.pillPressed])}>
+                    <View style={StyleSheet.flatten([styles.weekChip, theme && { backgroundColor: theme.cream }, pressed && styles.pillPressed])}>
                       <PText style={styles.weekText}>이번 주 진도</PText>
                     </View>
                   )}
@@ -521,7 +526,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
                           </Pressable>
                           {/* 이름은 정류장 가운데 기준 · 카드 밖으로 안 나가게 폭을 줄이고 길면 두 줄 (Lv.4 'SAY IT BETTER 즉시 변환' 같은 긴 이름) */}
                           <View style={{ width: Math.min(LABEL_MAX, 2 * (Math.min(n.x, width - n.x) - LABEL_EDGE)) }}>
-                            <PText numberOfLines={2} style={StyleSheet.flatten([styles.nodeLabel, xmas && styles.labelXmas])}>
+                            <PText numberOfLines={2} style={StyleSheet.flatten([styles.nodeLabel, labelDark])}>
                               {step.title}
                             </PText>
                           </View>
@@ -534,7 +539,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
                       );
                     })}
 
-                    <ChestNode label={cur.chip} x={map.chest.x} y={map.chest.y} ready={all} opened={all && opened} xmas={xmas} shake={chestShake} rider={current < 0 ? (map.chest.x > width / 2 ? -1 : 1) : 0} onPress={chestTap} />
+                    <ChestNode label={cur.chip} x={map.chest.x} y={map.chest.y} ready={all} opened={all && opened} labelDark={labelDark} shake={chestShake} rider={current < 0 ? (map.chest.x > width / 2 ? -1 : 1) : 0} onPress={chestTap} />
                   </>
                 )}
               </View>
@@ -743,7 +748,7 @@ const lockedShake = css.keyframes({
  * 맵 끝의 보상 상자 (보석함 · treasure-chest). 잠김: 회색 · 열 수 있음: 보라 + 들썩 + 빛 · 이미 연 상자: 열린 모습 그대로.
  * 누르면 챕터 완료 보상 화면 (ChestCelebrate).
  */
-function ChestNode({ label, x, y, ready, opened, xmas, shake, rider, onPress }: { label: string; x: number; y: number; ready: boolean; opened: boolean; xmas: boolean; shake: number; rider: -1 | 0 | 1; onPress: () => void }) {
+function ChestNode({ label, x, y, ready, opened, labelDark, shake, rider, onPress }: { label: string; x: number; y: number; ready: boolean; opened: boolean; labelDark: TextStyle | null | undefined; shake: number; rider: -1 | 0 | 1; onPress: () => void }) {
   const still = useStill();
   const live = ready && !opened;
   const W = ready ? 80 : 72;
@@ -767,7 +772,7 @@ function ChestNode({ label, x, y, ready, opened, xmas, shake, rider, onPress }: 
           </Animated.View>
         )}
       </Pressable>
-      <PText style={StyleSheet.flatten([styles.nodeLabel, styles.chestLabel, ready && styles.chestLabelOpen, xmas && styles.labelXmas])}>{label} 보상</PText>
+      <PText style={StyleSheet.flatten([styles.nodeLabel, styles.chestLabel, ready && styles.chestLabelOpen, labelDark])}>{label} 보상</PText>
       {/* 과를 다 끝냈으면 캐릭터가 상자 옆(카드 안쪽)에서 기다려요 — 정류장에서 사라지지 않게 · 위 단계 이름을 가리지 않게 */}
       {rider !== 0 && (
         <View style={{ position: 'absolute', left: W / 2 + rider * RIDER_BESIDE_CHEST, top: H + 8, zIndex: 4 }} pointerEvents="none">
@@ -982,9 +987,8 @@ const styles = StyleSheet.create({
   chestPressed: { transform: [{ translateY: 3 }] },
   chestLabel: { color: '#9A93A6', marginTop: 2 },
   chestLabelOpen: { color: Colors.ink },
-  labelXmas: {
-    color: XMAS.cream,
-    textShadowColor: XMAS.top,
+  // 크리스마스 · 새해 어두운 바탕: 밝은 글자 + 바탕색 그림자 (그림자 색은 계절마다 따로)
+  labelDark: {
     textShadowRadius: 4,
     textShadowOffset: { width: 0, height: 1 },
   },
