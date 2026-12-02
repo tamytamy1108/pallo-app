@@ -12,7 +12,7 @@ import { pickIsland, setLib } from '@/components/library/library-state';
 import { lessonBase, preloadLesson } from '@/components/library/open-step';
 import { Pressable } from '@/components/ui/pressable';
 import { XmasBackLayer, XmasGarland } from '@/components/home/christmas';
-import { NewYearBackLayer, NewYearBunting } from '@/components/home/new-year';
+import { NEW_YEAR_BANNER_H, NewYearBackLayer, NewYearBanner } from '@/components/home/new-year';
 import { CurrentFx, NodeHop, Rider } from '@/components/home/map-current';
 import { buildWhere, Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';
 import { unitCourse } from '@/components/lesson/use-step-finish';
@@ -22,7 +22,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
-import { isSpecialSeason, SPECIAL_THEME } from '@/constants/season';
+import { DARK_THEME, isSpecialSeason, NEWYEAR } from '@/constants/season';
 import { Colors, Spacing } from '@/constants/theme';
 import { chestReward } from '@/data/home';
 import { JA_LEVELS } from '@/data/ja/levels';
@@ -194,8 +194,9 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
   // 11월 22일 ~ 12월 31일은 크리스마스 맵 · 나머지는 기기 날짜의 계절
   // 휴대폰 날짜로 정하고 자정 · 앱으로 돌아올 때 다시 봐요 (use-season)
   const season = useSeason();
-  /** 크리스마스 · 새해: 어두운 바탕 · 밝은 글자 (constants/season SPECIAL_THEME) */
-  const theme = isSpecialSeason(season) ? SPECIAL_THEME[season] : null;
+  /** 크리스마스: 어두운 바탕 · 밝은 글자 (constants/season DARK_THEME) — 새해는 밝은 파티 바탕이라 글자는 그대로 */
+  const theme = DARK_THEME[season] ?? null;
+  const newYear = season === 'newyear';
   const onDark = theme ? theme.cream : Colors.ink;
   const labelDark = theme ? StyleSheet.flatten([styles.labelDark, { color: theme.cream, textShadowColor: theme.top }]) : null;
 
@@ -374,15 +375,16 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
 
   return (
     <Raised radius={26}>
-      <View style={StyleSheet.flatten([styles.card, theme && { backgroundColor: theme.bg }])}>
+      <View style={StyleSheet.flatten([styles.card, theme && { backgroundColor: theme.bg }, newYear && { backgroundColor: NEWYEAR.bg }])}>
         {season === 'xmas' ? <XmasBackLayer /> : season === 'newyear' ? <NewYearBackLayer /> : <DotPattern />}
         {!isSpecialSeason(season) && <SeasonLayer season={season} />}
         {/* 가랜드는 버튼 · 알약 뒤에 깔려요 */}
         {season === 'xmas' && <XmasGarland />}
-        {season === 'newyear' && <NewYearBunting />}
+        {/* 새해: 'HAPPY NEW YEAR' 글자 깃발은 자기 자리에 (내용을 그만큼 내려서 버튼에 가리지 않게) */}
+        {newYear && <NewYearBanner />}
 
         {/* 맵 내용은 늘 장식보다 앞에 */}
-        <View style={styles.content}>
+        <View style={StyleSheet.flatten([styles.content, newYear && { paddingTop: NEW_YEAR_BANNER_H - 8 }])}>
           <View style={styles.head}>
             <View style={styles.headLeft}>
               <Pressable
