@@ -412,15 +412,16 @@ export function TalkScreen({
           ) : null}
         </View>
       )}
-      {mission ? (
-        <View style={styles.mission} accessibilityLabel={`미션 ${mission.k}/${mission.n} ${mission.t}`}>
-          <PText style={styles.missionK} color={Colors.purple}>
-            {`미션 ${mission.k}/${mission.n}`}
-          </PText>
-          <PText style={styles.missionT}>{mission.t}</PText>
-        </View>
-      ) : null}
+      {/* 전구는 미션 줄 오른쪽 끝 (Lv.4 FREE TALK '답한 질문' 줄과 같은 자리 · 2026-12-02) — 미션이 없으면 전구만 오른쪽 */}
       <View style={styles.hrow}>
+        {mission ? (
+          <View style={[styles.mission, styles.missionFlex]} accessibilityLabel={`미션 ${mission.k}/${mission.n} ${mission.t}`}>
+            <PText style={styles.missionK} color={Colors.purple}>
+              {`미션 ${mission.k}/${mission.n}`}
+            </PText>
+            <PText style={styles.missionT}>{mission.t}</PText>
+          </View>
+        ) : null}
         <BulbButton on={ex} label="예시 보기" disabled={!examples.length} onPress={() => setEx((e) => !e)} />
       </View>
       <ModeTabs
@@ -680,12 +681,13 @@ const styles = StyleSheet.create({
   waitDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.ink },
   typing: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   typingBub: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingHorizontal: 15, borderRadius: 20, borderBottomLeftRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
-  hrow: { flexDirection: 'row', justifyContent: 'flex-end' },
+  hrow: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 10 },
   exs: { gap: 6 },
   ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: '#F0E3A6', backgroundColor: '#FFF9D6' },
   exText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
   exTip: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
   mission: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, borderColor: '#C9BDEB', backgroundColor: '#F3EFFD' },
+  missionFlex: { flex: 1 },
   missionK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   missionT: { flexShrink: 1, fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19 },
   intro: { marginTop: 10, gap: 4, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
