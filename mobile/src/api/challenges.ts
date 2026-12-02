@@ -2,7 +2,7 @@
  * 라운지 '챌린지' 탭 — `GET /app/api/v2/challenges/lounge?category=` (백엔드 MobileChallengeLoungeV2Controller).
  * 핫 · 진행 중 · 참여 중 · 곧 시작과 오늘 남은 인증 수를 한 번에 받아요. 나누기 · 정렬 · 숫자(D-day · 오늘 인증 수)는 서버가 해요.
  * 분류 칩은 `GET /challenges/categories` — 마스터데이터(CHALLENGE_CATEGORY) 하나에서만 와요(앱이 분류 목록을 따로 들지 않아요).
- * 참여는 `POST /challenges/{id}/members`(누구나=바로 참여 · 승인제=승인 대기), 찜은 `PUT · DELETE /challenges/{id}/save`.
+ * 참여는 `POST /challenges/{id}/members`(승인 없이 바로 참여), 찜은 `PUT · DELETE /challenges/{id}/save`.
  * 상세 화면은 `GET /challenges/{id}`(챌린지 정보 + 최근 인증 BFF), 인증 탭은 `GET /challenges/{id}/verifications`(쪽 단위),
  * 순위 탭은 `GET /challenges/{id}/ranking` — 두 탭은 열 때 받아요.
  * 오늘 인증은 `POST /challenges/{id}/verifications` — 사진은 먼저 `POST /uploads/images/challenge-verification-photo` 로 올려요.
@@ -54,7 +54,8 @@ import { mock } from './mock';
 type Opts = { signal?: AbortSignal };
 
 export type ChallengeProgress = 'UPCOMING' | 'ONGOING' | 'ENDED';
-export type ChallengeViewerRole = 'HOST' | 'MEMBER' | 'PENDING' | 'REJECTED' | 'KICKED' | 'NONE';
+/** 참여는 승인 없이 바로라 신청 · 거절 상태가 없어요. KICKED 는 호스트가 내보낸 사람 (다시 참여할 수 없어요) */
+export type ChallengeViewerRole = 'HOST' | 'MEMBER' | 'KICKED' | 'NONE';
 /** PER_WEEK: 주 N회 (N 은 상세의 verifyTimesPerWeek · 요일은 정하지 않아요) */
 export type ChallengeVerifyCycle = 'DAILY' | 'THREE_PER_WEEK' | 'WEEKLY' | 'PER_WEEK';
 
@@ -186,7 +187,7 @@ export function fetchChallengeLounge(category: string | null, { signal }: Opts =
 /** 참여 뒤 내 관계 — 서버는 챌린지 상세(MobileChallengeDetailResponse)를 주는데, 화면은 viewerRole 만 써요 */
 export type ChallengeJoinResult = { viewerRole: ChallengeViewerRole };
 
-/** POST /challenges/{id}/members — 누구나 참여면 MEMBER, 승인제면 PENDING. 이미 참여 · 정원 초과 · 끝난 챌린지는 409 */
+/** POST /challenges/{id}/members — 바로 MEMBER. 이미 참여 · 내보내짐 · 정원 초과 · 끝난 챌린지는 409 */
 export function joinChallenge(id: string): Promise<ChallengeJoinResult> {
   if (apiConfig.useMock)
     return mock('challengeJoin', (): ChallengeJoinResult => {
@@ -211,9 +212,8 @@ export function setChallengeSaved(id: string, on: boolean): Promise<void> {
 
 /** 백엔드 ChallengeVerifyMethod 그대로 — TEXT_ONLY 가 아니면 사진이 1장 이상 있어야 해요 */
 export type ChallengeVerifyMethod = 'PHOTO_AND_TEXT' | 'PHOTO_ONLY' | 'TEXT_ONLY';
-export type ChallengeJoinMode = 'OPEN' | 'APPROVAL';
 
-/** 정식 참여자의 내 진행 (참여 전 · 승인 대기면 null) */
+/** 정식 참여자의 내 진행 (참여 전이면 null) */
 export type ChallengeMyProgress = {
   verifiedDays: number;
   totalDays: number;
@@ -243,7 +243,6 @@ export type ChallengeDetail = {
   progress: ChallengeProgress;
   verifyCycle: ChallengeVerifyCycle;
   verifyMethod: ChallengeVerifyMethod;
-  joinMode: ChallengeJoinMode;
   participantCount: number;
   maxParticipants: number | null;
   todayVerifiedCount: number;
@@ -340,7 +339,6 @@ function mockDetail(p: Challenge): ChallengeDetail {
     progress: c.progress,
     verifyCycle: c.verifyCycle,
     verifyMethod: p.way === 'photo' ? 'PHOTO_AND_TEXT' : 'TEXT_ONLY',
-    joinMode: 'OPEN',
     participantCount: c.participantCount,
     maxParticipants: null,
     todayVerifiedCount: c.todayVerifiedCount,

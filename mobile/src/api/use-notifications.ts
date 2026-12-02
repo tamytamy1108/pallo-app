@@ -46,8 +46,6 @@ export type NotiRowView = {
   who?: Noti['who'];
   badge?: Noti['badge'];
   action?: string;
-  /** 줄 버튼이 [좋아요] 하트 (같이 갈래요? 알림) */
-  like: boolean;
   /** 앱을 쓰는 동안 기기에서 생긴 알림 — 읽음을 기기에만 남겨요 (서버에 없는 id) */
   local: boolean;
 };
@@ -93,7 +91,6 @@ function toRow(item: NotificationItem, local: boolean, readOnDevice: boolean): N
     who: x?.who,
     badge: x?.badge,
     action: x?.action,
-    like: !!x?.like,
     local,
   };
 }

@@ -54,8 +54,6 @@
 | A37 | POST · DELETE | `/me/notifications/:id/like` | **'같이 갈래요?' 알림에 좋아요 · 취소** (예전 [같이 가기] → 사전 출석 시트 대신, 2026-12-01). 받은 `session_invite` 알림에만. 좋아요하면 보낸 사람에게 알림 `invite_liked` '민준님이 좋아요를 눌렀어요' (같은 알림 · 같은 사람은 한 번만 — 취소했다 다시 눌러도 또 보내지 않아요). 알림 목록 항목에 `liked` 를 돌려주면 기기 값 대신 그걸 써요 | `api/notifications.ts` `likeNotification` · `state/noti-like.ts` · `app/notifications.tsx` |
 | A38 | GET | `/me/hangouts/join-requests` | **번개 참여 신청 관리 (호스트)**: 내가 연(지나지 않은) 번개마다 대기 중 신청 `[{ hangout: { id, title, startsAt }, requests: [{ participantId, memberName, requestedAt, expiresAt }] }]`. 마이 › '번개 참여 신청 관리' 줄의 숫자 · `/meet/requests` 페이지 · 푸시 `HANGOUT_JOIN_REQUEST`(referenceId = 번개 id, 그 번개를 맨 위에). 수락 · 거절은 기존 `/hangouts/{id}/join-requests/...` 그대로. 지금 앱은 기기 번개만 모아요 | `components/meet/model.ts` `useHostRequests` · `app/meet/requests.tsx` |
 
-> 인증 2-a: 기존 2 `/auth/phone/verify` 앞에 **인증번호 보내기** `POST /auth/phone/code` 가 하나 더 필요해요 (`src/api/auth.ts` `sendPhoneCode`).
-
 ### 함께 가자 · 퀘스트 성공 — 보내는 규칙 (제안)
 
 - **A24 함께 가자**: 회원만 · 내가 팔로우하는 사람에게만 · 사전 출석이 된 세션만. 같은 세션 · 같은 사람에게는 한 번만 (두 번째는 무시하고 `sent`에 안 셈). 받는 사람이 그 세션에 이미 사전 출석했으면 알림 대신 건너뛰어요.

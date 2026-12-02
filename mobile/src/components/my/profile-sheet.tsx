@@ -15,22 +15,22 @@ import { Font } from '@/constants/fonts';
 import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
 import { apiErrorMessage } from '@/api/errors';
-import { useFollowMutation } from '@/api/use-follows';
+import { useFollowMutation, useFollowRecommendations } from '@/api/use-follows';
 import { useMemberProfile, type MemberProfileView } from '@/api/use-member-profile';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { AccountPage } from '@/components/account/parts';
 import { meQuery } from '@/api/queries';
 import { queryClient } from '@/api/query-client';
-import { MEMBERS, nameHash, type Avatar, type Member } from '@/data/my';
+import { MEMBERS, nameHash, type Avatar } from '@/data/my';
 import { sfx } from '@/lib/feedback';
 import { useMyAvatar } from '@/state/avatar';
-import { getMe, toggleFollow, useMe } from '@/state/me';
+import { getMe, useMe } from '@/state/me';
 
 import { PfIcon } from './icons';
 import { profileMeets, type MeetKind } from './profile-meets';
 import { Lift } from './lift';
 import { BadgeGrid } from './my-blocks';
-import { FollowSheet, MemberRow } from './my-sheets';
+import { FollowRow, FollowSheet } from './my-sheets';
 import { RoleTag } from '@/components/common/role-tag';
 import { useMemberRoleTags } from '@/components/meet/model';
 
@@ -160,9 +160,10 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
   const theirWk = p.stats.totalPoints;
   const myWk = myProfile.data?.stats.totalPoints ?? 0;
   const diff = Math.abs(theirWk - myWk);
-  const recs: (Member & { why: string })[] = MEMBERS.filter((m) => m.name !== name && m.name !== me.name && !me.following[m.name] && !recHide[m.name])
-    .slice(0, 6)
-    .map((m, k) => ({ ...m, why: [`${name}님이\n팔로우 중`, `같은 ${String(m.branch || '').split(' · ')[0]}\n토요일 세션`, '같은 동아리\n멤버예요'][k % 3] }));
+  // 이런 멤버도 있어요 — 서버 추천(내 팔로잉이 팔로우하는 사람 중 임의). 팔로우했거나 [×]로 숨긴 사람은 빼요
+  // TODO(고도화) 추천 기준이 임시예요 — 순위 · 숨김 서버 저장은 백엔드 MobileFollowListReadService.recommendations
+  const recQ = useFollowRecommendations(fol && justFollowed);
+  const recs = (recQ.data ?? []).filter((r) => !r.on && !recHide[r.code]).map((r) => ({ ...r, why: r.via ? `${r.via}님이\n팔로우 중` : '함께 아는\n멤버예요' }));
 
   const follow = () => {
     const on = !fol;
@@ -248,18 +249,18 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
             />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.recWrap} contentContainerStyle={styles.rec}>
               {recs.map((r) => (
-                <View key={r.name} style={styles.rc}>
-                  <Pressable onPress={() => setRecHide((x) => ({ ...x, [r.name]: true }))} accessibilityRole="button" accessibilityLabel={`${r.name} 추천 숨기기`} style={styles.rcX} hitSlop={8}>
+                <View key={r.code} style={styles.rc}>
+                  <Pressable onPress={() => setRecHide((x) => ({ ...x, [r.code]: true }))} accessibilityRole="button" accessibilityLabel={`${r.name} 추천 숨기기`} style={styles.rcX} hitSlop={8}>
                     <PText style={styles.rcXT}>×</PText>
                   </Pressable>
-                  <Pressable onPress={() => openOther(r.name)} accessibilityRole="button" accessibilityLabel={`${r.name} 프로필`}>
-                    <MemberFace name={r.name} size={64} bg={r.color} style={styles.rcAv} />
+                  <Pressable onPress={() => openOther(r.code)} accessibilityRole="button" accessibilityLabel={`${r.name} 프로필`}>
+                    <MemberFace name={r.name} size={64} av={r.av} style={styles.rcAv} />
                   </Pressable>
                   <PText style={styles.rcB}>{r.name}</PText>
                   <PText style={styles.rcS}>{r.why}</PText>
                   <Pressable
                     onPress={() => {
-                      toggleFollow(r.name);
+                      followM.mutate({ code: r.code, on: true });
                       sfx('pick');
                       showToast(`${r.name}님을 팔로우했어요`);
                     }}
@@ -428,11 +429,11 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
 
       <FollowSheet name={list ? name : null} code={p.code} counts={{ following: p.following, followers: p.followers }} tab={list ?? 'fer'} onTab={setList} onClose={() => setList(null)} onOpen={openOther} />
       <Sheet open={recAll} onClose={() => setRecAll(false)} title={`추천 멤버 ${recs.length}명`} label="추천 멤버">
-        <PText style={styles.ds}>함께 아는 멤버 · 같은 세션 · 같은 동아리</PText>
+        <PText style={styles.ds}>내가 팔로우하는 멤버가 팔로우하는 사람이에요</PText>
         {recs.length ? (
           recs.map((r, i) => (
-            <View key={r.name} style={i > 0 && styles.line}>
-              <MemberRow m={{ ...r, branch: r.why.replace('\n', ' ') }} onOpen={openOther} />
+            <View key={r.code} style={i > 0 && styles.line}>
+              <FollowRow r={{ ...r, branch: r.why.replace('\n', ' ') }} onOpen={openOther} />
             </View>
           ))
         ) : (

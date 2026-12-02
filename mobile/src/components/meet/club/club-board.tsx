@@ -1,7 +1,10 @@
+import { Image } from 'expo-image';
 import { useState } from 'react';
 
 import { apiErrorMessage } from '@/api/errors';
-import { useAddClubPostComment, useClubBoard, useClubPostComments, useCreateClubPost, useDeleteClubPost, useLikeClubPost, usePinClubPost, type ServerBoardPost } from '@/api/use-club-detail';
+import { CLUB_BOARD_MAX_PHOTOS, useAddClubPostComment, useClubBoard, useClubPostComments, useCreateClubPost, useDeleteClubPost, useDeleteClubPostComment, useEditClubPost, useLikeClubPost, usePinClubPost, type ServerBoardPost } from '@/api/use-club-detail';
+import { PosterPicker } from '@/components/event/form-parts';
+import { PhotoViewer } from '@/components/ui/photo-viewer';
 import { meetRoleKind, RoleTag } from '@/components/common/role-tag';
 import { StyleSheet, View } from 'react-native';
 
@@ -66,7 +69,8 @@ const pinsFirst = (L: BoardPost[]) => [...L.filter((x) => x.pin), ...L.filter((x
  * 게시판 탭 (전체 · 공지 · 모임 후기 · 가입 인사). inC = 잠금 없이 보기(멤버 · 호스트 · 코호스트 · 스텝, model clubOpen). 가입 안 한 사람만 글 2개 흐리게 + '글 n개 더'.
  * 글쓰기는 칩 줄 오른쪽 끝. 필독 글은 한 줄로 맨 위에 있고, 누르면 글 전체가 열려요.
  * isHost: 호스트만 필독을 정해요 — 글쓰기에서 '필독으로 올리기', 글 아래 '필독으로', 필독 글 안 '필독 풀기'.
- * server(서버 동아리): 글 · 좋아요 · 댓글 · 필독 · 지우기를 서버로 (api/use-club-detail). 가입 인사는 서버 '자유' 글로 올라가요.
+ * server(서버 동아리): 글(사진 포함) · 좋아요 · 댓글(지우기 포함) · 필독 · 지우기를 서버로 (api/use-club-detail). 가입 인사는 서버 '자유' 글로 올라가요.
+ * 글 사진은 서버 동아리만 붙여요 — 올린 사진은 사진첩에도 모여요. 고치기는 서버 동아리의 내 글만(쓴 사람만 — 방장도 남의 글은 지우기 · 필독만).
  */
 export function ClubBoard({ c, inC, myName, staff, isHost = false, server = false }: { c: Club; inC: boolean; myName: string; staff: string[]; isHost?: boolean; server?: boolean }) {
   const [f, setF] = useState<Filter>('all');
@@ -82,6 +86,13 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false, server = fals
   const likePost = useLikeClubPost(c.id);
   const deletePost = useDeleteClubPost(c.id);
   const addComment = useAddClubPostComment(c.id);
+  const delComment = useDeleteClubPostComment(c.id);
+  const editPost = useEditClubPost(c.id);
+  // 고치는 글 (시트가 내려가는 동안에도 내용이 남게 글은 남겨 두고 열림만 끄요)
+  const [editQ, setEditQ] = useState<ServerBoardPost | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  // 크게 보는 글 사진 (글 · 몇 번째)
+  const [shot, setShot] = useState<{ photos: string[]; at: number } | null>(null);
   const all: BoardPost[] = server ? srv.posts : deviceAll;
   const sp = (q: BoardPost) => q as ServerBoardPost;
   const isLiked = (q: BoardPost) => (server ? sp(q).liked : !!liked[q.id]);
@@ -134,6 +145,7 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false, server = fals
         </View>
         <PText style={styles.ti}>{q.ti}</PText>
         <PText style={[styles.bd, keepAll]}>{q.bd}</PText>
+        {server && sp(q).photos.length ? <PostPhotos photos={sp(q).photos} title={q.ti} onOpen={(at) => setShot({ photos: sp(q).photos, at })} /> : null}
         <View style={styles.ft}>
           <Pressable
             disabled={!inC}
@@ -161,6 +173,18 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false, server = fals
           ) : null}
           {q.mine ? (
             <>
+              {server && sp(q).canEdit ? (
+                <Pressable
+                  onPress={() => {
+                    setEditQ(sp(q));
+                    setEditOpen(true);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${q.ti} 고치기`}
+                  hitSlop={6}>
+                  <PText style={styles.ftT}>수정</PText>
+                </Pressable>
+              ) : null}
               <Pressable
                 onPress={() => {
                   if (server) return deletePost.mutate(sp(q).postId, { onSuccess: () => showToast('글을 지웠어요'), onError: onErr });
@@ -217,10 +241,12 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false, server = fals
         c={c}
         host={server ? isHost : host === myName || staff.includes(myName)}
         canPin={isHost}
-        onPost={(k, ti, bd, pin) => {
+        photos={server}
+        busy={createPost.isPending}
+        onPost={(k, ti, bd, pin, photos) => {
           if (server) {
             createPost.mutate(
-              { k, title: ti, content: bd, pinned: pin },
+              { k, title: ti, content: bd, pinned: pin, photos },
               {
                 onSuccess: () => {
                   setWrite(false);
@@ -241,6 +267,31 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false, server = fals
           showToast(pin ? '필독으로 올렸어요' + (sparkNote(got) || ' · 게시판 맨 위에 보여요') : '게시판에 올렸어요' + sparkNote(got));
         }}
       />
+      {editQ ? (
+        <BoardWrite
+          key={'edit-' + editQ.id}
+          open={editOpen}
+          onClose={() => setEditOpen(false)}
+          c={c}
+          host={isHost}
+          canPin={false}
+          photos
+          busy={editPost.isPending}
+          initial={{ k: editQ.k, ti: editQ.ti, bd: editQ.bd, photos: editQ.photos }}
+          onPost={(k, ti, bd, _pin, photos) =>
+            editPost.mutate(
+              { postId: editQ.postId, k, title: ti, content: bd, photos },
+              {
+                onSuccess: () => {
+                  setEditOpen(false);
+                  showToast('글을 고쳤어요');
+                },
+                onError: onErr,
+              },
+            )
+          }
+        />
+      ) : null}
       <PinnedPostSheet
         q={rq ?? null}
         role={rq ? roleOf(rq) : ''}
@@ -267,6 +318,16 @@ export function ClubBoard({ c, inC, myName, staff, isHost = false, server = fals
             c.id,
             all.map((x) => (x.id === cq.id ? { ...x, cm: [...x.cm, [myName, t]] } : x)),
           );
+        }}
+        onDelete={server && cq ? (commentId) => delComment.mutate({ postId: sp(cq).postId, commentId }, { onError: onErr }) : undefined}
+      />
+      <PhotoViewer
+        count={shot?.photos.length ?? 0}
+        start={shot ? shot.at : null}
+        onClose={() => setShot(null)}
+        renderPhoto={(j, box) => {
+          const size = Math.max(0, Math.min(box.width, box.height));
+          return shot ? <Image source={{ uri: shot.photos[j] }} style={[styles.big, { width: size, height: size }]} contentFit="contain" /> : null;
         }}
       />
     </View>
@@ -315,33 +376,64 @@ function PinnedPostSheet({ q, role, me, onClose, onUnpin }: { q: BoardPost | nul
   );
 }
 
-/** 게시판 글쓰기 (호스트 · 코호스트는 공지도 · 호스트는 필독으로도) */
-function BoardWrite({ open, onClose, c, host, canPin, onPost }: { open: boolean; onClose: () => void; c: Club; host: boolean; canPin: boolean; onPost: (k: BoardPost['k'], ti: string, bd: string, pin: boolean) => void }) {
+/** 글 사진 줄 (앞 3장 · 더 있으면 마지막 칸에 +n) — 누르면 크게 */
+function PostPhotos({ photos, title, onOpen }: { photos: string[]; title: string; onOpen: (at: number) => void }) {
+  const shown = photos.slice(0, 3);
+  const more = photos.length - shown.length;
+  return (
+    <View style={styles.pics}>
+      {shown.map((u, i) => (
+        <Pressable key={u + i} onPress={() => onOpen(i)} accessibilityRole="button" accessibilityLabel={`${title} 사진 ${i + 1}번째 크게 보기`} style={styles.pic}>
+          <Image source={{ uri: u }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          {more > 0 && i === shown.length - 1 ? (
+            <View style={styles.picMore}>
+              <PText style={styles.picMoreT}>+{more}</PText>
+            </View>
+          ) : null}
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** 고치는 글의 처음 값 (글 고치기) */
+type WriteInitial = { k: BoardPost['k']; ti: string; bd: string; photos: string[] };
+
+/**
+ * 게시판 글쓰기 (호스트 · 코호스트는 공지도 · 호스트는 필독으로도). photos: 사진을 붙일 수 있어요 (서버 동아리) · busy: 올리는 중.
+ * initial 이 있으면 글 고치기 — 그 값으로 칸을 채우고, 필독은 여기서 바꾸지 않아요(글 아래 '필독으로' · 필독 글 안 '필독 풀기').
+ */
+function BoardWrite({ open, onClose, c, host, canPin, photos: withPhotos = false, busy = false, initial, onPost }: { open: boolean; onClose: () => void; c: Club; host: boolean; canPin: boolean; photos?: boolean; busy?: boolean; initial?: WriteInitial; onPost: (k: BoardPost['k'], ti: string, bd: string, pin: boolean, photos: string[]) => void }) {
   const kinds: string[] = [...(host ? ['공지'] : []), '모임 후기', '가입 인사'];
-  const [k, setK] = useState<string>('모임 후기');
+  const [k, setK] = useState<string>(initial ? KIND[initial.k] : '모임 후기');
   // 빠진 칸이 있으면 그 칸으로 데려가요
   const jump = useFieldJump();
-  const [ti, setTi] = useState('');
-  const [bd, setBd] = useState('');
+  const [ti, setTi] = useState(initial?.ti ?? '');
+  const [bd, setBd] = useState(initial?.bd ?? '');
   const [pin, setPin] = useState<string>(PIN_NO);
+  const [pics, setPics] = useState<string[]>(initial?.photos ?? []);
   return (
     <Sheet
       open={open}
       onClose={onClose}
-      title="게시판 글쓰기"
+      title={initial ? '글 고치기' : '게시판 글쓰기'}
       onClosed={() => {
+        // 고치기는 열 때마다 새로 그려져요(key) — 닫힌 뒤 비우지 않아요
+        if (initial) return;
         setTi('');
         setBd('');
         setPin(PIN_NO);
+        setPics([]);
       }}
       footer={
         <SheetButton
-          label="올리기"
+          label={busy ? '올리는 중…' : initial ? '고친 내용 저장' : '올리기'}
           size="foot"
+          disabled={busy}
           onPress={() => {
             if (!ti.trim()) return jump.to('title', '제목을 적어 주세요');
             if (!bd.trim()) return jump.to('body', '내용을 적어 주세요');
-            onPost(k === '공지' ? 'note' : k === '가입 인사' ? 'hi' : 'rev', ti.trim(), bd.trim(), canPin && pin === PIN_YES);
+            onPost(k === '공지' ? 'note' : k === '가입 인사' ? 'hi' : 'rev', ti.trim(), bd.trim(), canPin && pin === PIN_YES, withPhotos ? pics : []);
           }}
         />
       }>
@@ -362,6 +454,12 @@ function BoardWrite({ open, onClose, c, host, canPin, onPost }: { open: boolean;
       <JumpField name="body" jump={jump}>
         <GrowInput value={bd} onChangeText={setBd} multiline placeholder="예) 오늘은 5km를 뛰고 카페에서 영어로 20분 이야기했어요!" placeholderTextColor="#8C8597" style={styles.ta} accessibilityLabel="글 내용" />
       </JumpField>
+      {withPhotos ? (
+        <View style={{ gap: 6 }}>
+          <FieldLabel>사진 (선택) · 사진첩에도 모여요</FieldLabel>
+          <PosterPicker photo uris={pics} onChange={setPics} emptyLabel="사진 넣기" max={CLUB_BOARD_MAX_PHOTOS} />
+        </View>
+      ) : null}
     </Sheet>
   );
 }
@@ -392,6 +490,11 @@ const styles = StyleSheet.create({
   // 칩과 같은 높이 · 이벤트 탭 제안 버튼처럼 노랑 + 잉크 테두리
   write: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 32, paddingHorizontal: 11, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow },
   writeT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
+  pics: { flexDirection: 'row', gap: 6, marginTop: 10 },
+  pic: { width: 88, height: 88, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.ink, overflow: 'hidden', backgroundColor: Colors.line },
+  picMore: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)' },
+  picMoreT: { fontFamily: Font.body900, fontSize: 18, lineHeight: 24, color: Colors.white },
+  big: { borderRadius: 18 },
   empty: { textAlign: 'center', paddingVertical: 30, fontFamily: Font.body700, fontSize: 14, color: Colors.inkSub },
   ta: { minHeight: 110, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, fontFamily: Font.body600, fontSize: 14, lineHeight: 22.4, color: Colors.ink, textAlignVertical: 'top' },
 });

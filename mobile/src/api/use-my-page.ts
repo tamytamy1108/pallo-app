@@ -28,7 +28,7 @@ function toView(d: MyPage): MyPageView {
   return {
     ...d,
     ranking: {
-      podium: d.ranking.podium.map((p, i) => ({ n: p.displayName, b: p.branchName ?? '', pt: p.points, c: RANK_COLORS[i % RANK_COLORS.length] })),
+      podium: d.ranking.podium.map((p, i) => ({ n: p.displayName, b: p.branchName ?? '', pt: p.points, c: RANK_COLORS[i % RANK_COLORS.length], uri: p.avatarPath ?? undefined })),
       myRank: d.ranking.me.rank,
       myPoints: d.ranking.me.points,
     },

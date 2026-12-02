@@ -31,7 +31,6 @@ export function detail(c: Partial<ChallengeDetail> = {}): ChallengeDetail {
     progress: 'ONGOING',
     verifyCycle: 'DAILY',
     verifyMethod: 'TEXT_ONLY',
-    joinMode: 'OPEN',
     participantCount: 24,
     maxParticipants: 50,
     todayVerifiedCount: 9,

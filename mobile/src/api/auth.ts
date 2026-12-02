@@ -6,7 +6,7 @@
  * 토큰 갱신(A16 `POST /auth/refresh`)은 공용 클라이언트가 401 때 알아서 해요 (api/client.ts `refreshSession`).
  * `/auth/*` 경로는 401 이 와도 갱신하지 않아요 (자격 증명이 틀렸다는 뜻이라).
  */
-import { CODE_LENGTH, CODE_SECONDS, type LoginProvider } from '@/data/auth';
+import type { LoginProvider } from '@/data/auth';
 
 import { http } from './client';
 import { apiConfig } from './config';
@@ -75,24 +75,6 @@ export async function loginWithProvider(provider: Exclude<LoginProvider, 'kakao'
   const res = apiConfig.useMock
     ? await mockLogin(provider)
     : await http.post<LoginResponse>(`/auth/login/${provider}`, { providerToken });
-  keepTokens(res);
-  return res;
-}
-
-/** 2-a POST /auth/phone/code — 인증번호 보내기. 몇 초 안에 넣어야 하는지 돌려줘요 */
-export function sendPhoneCode(phone: string): Promise<{ seconds: number }> {
-  if (apiConfig.useMock) return mock('phoneCode', () => ({ seconds: CODE_SECONDS }));
-  return http.post('/auth/phone/code', { phone });
-}
-
-/** 2-b POST /auth/phone/verify — 틀리면 ApiError(code: 'invalid_code') */
-export async function verifyPhoneCode(phone: string, code: string): Promise<LoginResponse> {
-  const res = apiConfig.useMock
-    ? await mock('phoneVerify', () => {
-        if (!new RegExp(`^\\d{${CODE_LENGTH}}$`).test(code)) throw new ApiError({ kind: 'client', status: 400, code: 'invalid_code', message: '인증번호를 확인해 주세요' });
-        return { accessToken: 'mock-phone', refreshToken: 'mock-refresh' };
-      })
-    : await http.post<LoginResponse>('/auth/phone/verify', { phone, code });
   keepTokens(res);
   return res;
 }

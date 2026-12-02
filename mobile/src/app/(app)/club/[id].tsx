@@ -20,7 +20,7 @@ import { Icon } from '@/components/meet/icons';
 import { removeSched, setClubState, useMeetStore } from '@/components/meet/meet-store';
 import { clubCat, clubHost, clubOpen, clubSessions, clubStaff, clubX, joinBlock, clubLive, membersOf, useAllClubs } from '@/components/meet/model';
 import { apiConfig } from '@/api/config';
-import { useClubDetail } from '@/api/use-meet-lounge';
+import { useClubDetail, useSimilarClubs } from '@/api/use-meet-lounge';
 import { useClubMembers, useClubSessions, useDeleteClubMeeting, useLeaveClub, usePendingJoins, type ServerSession } from '@/api/use-club-detail';
 import { apiErrorMessage } from '@/api/errors';
 import { useMeetSave } from '@/api/use-my-activity';
@@ -80,6 +80,8 @@ export default function ClubDetail() {
   const remote = detail.isServer && !apiConfig.useMock;
   const srvMembers = useClubMembers(key, remote);
   const srvSessions = useClubSessions(key, remote);
+  // 같은 카테고리 추천: 서버 동아리는 서버 목록에서, 기기 동아리는 예시 목록에서
+  const similar = useSimilarClubs(c, remote);
   const leaveClub = useLeaveClub(key);
   const delMeeting = useDeleteClubMeeting(key);
   // 호스트: 기다리는 가입 신청 (운영 중인 내 동아리 · 개발용 호스트로 보기면 기기 동아리의 예시 신청)
@@ -102,7 +104,7 @@ export default function ClubDetail() {
   const members = remote ? srvMembers.members : membersOf(c, cur, joined || !!c.mine, greet, meArg, staff, true);
   const x = clubX(c);
   const cat = clubCat(c);
-  const recs = clubs.filter((q) => q.id !== c.id && q.cc === c.cc).slice(0, 3);
+  const recs = remote ? similar : clubs.filter((q) => q.id !== c.id && q.cc === c.cc).slice(0, 3);
   const q = sid ? (remote ? srvSessions.all.find((s) => s.id === sid) : clubSessions(c, att, 12, 91, made).find((s) => s.id === sid)) ?? null : null;
   const devAs = __DEV__ ? (as === 'host' || as === 'co' ? as : devClubRole) : 'auto';
   const devRole: ManageRole | null = devAs === 'host' || devAs === 'co' ? devAs : null;

@@ -127,6 +127,23 @@ export function useClubLoungeList(p: MeetLoungeParams, base: MeetLoungeView['clu
   };
 }
 
+/** 지점 · 지역을 거르지 않은 목록 (추천 동아리) */
+const NO_FILTER: MeetLoungeParams = { branchCodes: [], branchNames: [], region: null };
+
+/**
+ * 같은 카테고리 추천 동아리 (동아리 상세 홈 아래 — 서버 동아리만, on = 서버 동아리 && 가짜 서버 아님).
+ * GET /clubs/lounge?category= 추천 순 첫 쪽에서 이 동아리를 빼고 앞 3개 — 지점 · 지역은 거르지 않아요.
+ */
+export function useSimilarClubs(c: Club | undefined, on: boolean) {
+  const cc = c?.cc ?? '';
+  const q = useQuery({
+    queryKey: queryKeys.similarClubs(cc),
+    queryFn: ({ signal }) => fetchClubLounge({ ...NO_FILTER, category: cc, sort: 'REC', page: 1, size: 4 }, { signal }),
+    enabled: on && !!cc,
+  });
+  return useMemo(() => (q.data?.rows ?? []).filter((r) => r.id !== c?.id).slice(0, 3).map(clubOfRow), [q.data, c?.id]);
+}
+
 /* ───────── 번개 상세 ───────── */
 
 /** 없는 모임 · 볼 수 없는 모임(검토 중 동아리 등) — 서버는 404 로 답해요 */

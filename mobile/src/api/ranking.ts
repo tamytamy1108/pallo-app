@@ -1,5 +1,6 @@
 /**
- * PALLO 랭킹 — `GET /app/api/v2/ranking/members` · `GET /ranking/branches` (?period=WEEK|MONTH). 백엔드 아직 없음 — 포인트 장부(`/me/rewards`)와 같이 만들어요.
+ * PALLO 랭킹 — `GET /app/api/v2/ranking/members` · `GET /ranking/branches` (?period=WEEK|MONTH). 백엔드 `MobileRankingV2Controller` —
+ * 서버 포인트 장부(point_ledger_entries)를 KST 기간으로 모아요. 지점은 집계하는 시점의 소속 지점으로 묶어요.
  * (docs/appendix/api-inventory.md 31 은 `/ranking?scope=` 하나였는데, 개인 · 지점 대항전은 응답 모양이 달라 경로를 둘로 나눴어요.)
  *
  * 순위 · 합계 · 10위까지 남은 점수 · 내 앞뒤 줄은 서버가 정해요 — 화면은 받은 대로 그리기만 해요.
@@ -77,7 +78,7 @@ function mockEntries(period: RankingPeriod): RankingEntry[] {
   const rows = rankPeople(period === 'WEEK' ? 'w' : 'm', getMe());
   return rows
     .filter((r) => !r.me || r.pt > 0)
-    .map((r, i) => ({ rank: i + 1, code: null, displayName: r.n, branchName: r.b || null, points: r.pt, isMe: !!r.me }));
+    .map((r, i) => ({ rank: i + 1, code: null, displayName: r.n, branchName: r.b || null, avatarPath: null, points: r.pt, isMe: !!r.me }));
 }
 
 export function mockMemberRanking(period: RankingPeriod): MemberRanking {
@@ -89,7 +90,8 @@ export function mockMemberRanking(period: RankingPeriod): MemberRanking {
     periodStart: periodStartOf(period),
     top: all.slice(0, 10),
     me: { rank: mine?.rank ?? null, points: mine?.points ?? 0 },
-    around: out ? all.slice(Math.max(10, mine.rank - 2), mine.rank + 1) : [],
+    // 11위는 나 한 줄, 12위부터는 앞 · 나 · 뒤 (서버와 같은 규칙)
+    around: out ? (mine.rank === 11 ? [mine] : all.slice(mine.rank - 2, mine.rank + 1)) : [],
     pointsToTop10: out ? all[9].points - mine.points + 1 : null,
   };
 }

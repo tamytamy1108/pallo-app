@@ -9,6 +9,7 @@
  * - PUT    /me/club-applications/{id}            검토 중인 신청 고치기 (이름 · 카테고리 포함 · 지점 빼고). 그새 처리됐으면 409
  * - POST   /me/club-applications/{id}/resubmit   거절된 신청을 같은 내용으로 다시 신청
  * - DELETE /me/club-applications/{id}            검토 중 취소 · 거절된 신청 지우기
+ * - PUT    /clubs/{id}                           운영 중인 내 동아리 고치기 (이름 · 카테고리 · 지점 빼고, 방장만)
  * 승인 전 동아리는 라운지 목록(운영 중만)에 안 보이고, 상세(GET /clubs/{id})는 만든 나에게만 보여요. 승인 · 거절은 app-hub 에서 해요.
  *
  * 가짜 서버는 앱 예시 카테고리(data/meet CLUB_CATS)와 기기 상태(meet-store myClubs)로 지금처럼 동작해요.
@@ -60,6 +61,9 @@ export type ClubApplicationBody = {
   plan: ClubPlanBody;
 };
 
+/** 운영 중인 동아리 고치기 본문 — 서버 ClubEditV2Request (신청 고치기에서 이름 · 카테고리를 뺀 칸 — 승인 뒤엔 못 바꿔요) */
+export type ClubEditBody = Omit<ClubApplicationBody, 'name' | 'category'>;
+
 /** 설립 신청 본문 — 서버 ClubV2CreateRequest (고치기 + 지점) */
 export type ClubCreateBody = ClubApplicationBody & { branchCode: string };
 
@@ -83,10 +87,11 @@ export function fetchClubBranches(scope: ClubBranchScope, { signal }: Opts = {})
 }
 
 /**
- * POST /uploads/images/club-photo — 고른 사진(기기 uri) 한 장을 올리고 서버 path 를 돌려줘요.
+ * POST /uploads/images/{purpose} — 고른 사진(기기 uri) 한 장을 올리고 서버 path 를 돌려줘요.
+ * purpose: club-photo(동아리 포스터, 기본) · club-board-photo(게시판 글 사진 — api/club-detail uploadClubBoardPhoto).
  * 폰은 { uri, name, type } 를 그대로 FormData 에 넣고, 웹은 uri(blob:) 를 Blob 으로 읽어 넣어요. 가짜 서버는 uri 를 그대로 돌려줘요.
  */
-export async function uploadClubPhoto(uri: string): Promise<string> {
+export async function uploadClubPhoto(uri: string, purpose: 'club-photo' | 'club-board-photo' = 'club-photo'): Promise<string> {
   if (apiConfig.useMock) return mock('uploadClubPhoto', () => uri);
   const form = new FormData();
   if (Platform.OS === 'web') {
@@ -97,7 +102,7 @@ export async function uploadClubPhoto(uri: string): Promise<string> {
     // RN FormData 는 파일을 { uri, name, type } 로 받아요 (DOM 타입에는 없는 모양이라 넓혀 넣어요)
     form.append('file', { uri, name: png ? 'club.png' : 'club.jpg', type: png ? 'image/png' : 'image/jpeg' } as unknown as Blob);
   }
-  const res = await http.post<{ path: string }>('/uploads/images/club-photo', form);
+  const res = await http.post<{ path: string }>(`/uploads/images/${purpose}`, form);
   return res.path;
 }
 
@@ -128,6 +133,14 @@ export function updateClubApplication(id: string, body: ClubApplicationBody, { m
       return null;
     });
   return http.put(applicationPath(id), body);
+}
+
+/**
+ * PUT /clubs/{id} — 운영 중인 내 동아리 고치기 (방장만 · 이름 · 카테고리 · 지점 빼고). 정원을 지금 멤버 수보다 줄이면 409.
+ * 서버 동아리만 불러요 — 기기 예시 동아리는 관리 메뉴에서 고치기가 열리지 않아요.
+ */
+export function editClub(id: string, body: ClubEditBody): Promise<ClubDetail> {
+  return http.put(`/clubs/${encodeURIComponent(id)}`, body);
 }
 
 /** POST /me/club-applications/{id}/resubmit — 거절된 신청 다시 신청 */

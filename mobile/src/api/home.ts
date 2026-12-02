@@ -265,7 +265,10 @@ export function fetchLaunchPopups({ signal }: Opts = {}): Promise<LaunchPopup[]>
 
 /* ───────── 함께 가자 · 퀘스트 성공 알리기 (추가 제안 · docs/frontend/api-additions.md) ───────── */
 
-/** 사전 출석한 수업에 팔로우한 멤버를 불러요 → 받는 사람마다 푸시 + 알림함 '○○님이 오늘 19:30 영어 세션에 가요' (백엔드 아직 없음) */
+/**
+ * POST /me/courses/:id/invites — 사전 출석한 수업에 팔로우한 멤버를 불러요 → 받는 사람마다 푸시 + 알림함 '같이 갈래요? · ○○님이 오늘 19:30 영어 세션에 가요'.
+ * 사전 출석하지 않은 회차 · 지난 날짜는 409. 팔로우하지 않는 code 는 서버가 빼고, 실제로 간 수를 sent 로 줘요 (백엔드 MobileSessionInviteV2Controller).
+ */
 export function sendSessionInvite({ courseId, date, codes }: { courseId: string; date: string; codes: string[] }): Promise<{ sent: number }> {
   if (apiConfig.useMock)
     return mock('sessionInvite', () => {

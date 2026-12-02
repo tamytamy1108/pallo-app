@@ -21,6 +21,7 @@ export function toRankingRow(e: RankingEntry): RankingRow {
     pt: e.points,
     c: e.isMe ? Colors.purple : RANK_COLORS[(e.rank - 1) % RANK_COLORS.length],
     me: e.isMe,
+    uri: e.avatarPath ?? undefined,
   };
 }
 

@@ -26,7 +26,7 @@ import { CapBar, IconLine, LgBtn, SUB } from './parts';
 /*
  * 라운지 챌린지 탭 — 서버 카드 (api/challenges ChallengeSummary). 모양은 목업 카드(cards.tsx DailyCard · HotBox)와 같고,
  * 숫자 · 상태(D-day · 오늘 인증 수 · 참여 여부 · 오늘 인증했는지)는 서버 값을 그대로 그려요.
- * 참여하기 · 도전 신청 · 찜(하트)은 서버로 보내요 (api/use-challenge-lounge). 그림 · 핫 줄 · 승인 대기 · 신청 완료를 누르면 상세(/challenge/[id])로.
+ * 참여하기 · 도전 신청 · 찜(하트)은 서버로 보내요 (api/use-challenge-lounge). 그림 · 핫 줄 · 신청 완료를 누르면 상세(/challenge/[id])로.
  * 인증 올리기는 아직 v2 API 가 없어서 '준비 중' 알림만 띄워요.
  */
 
@@ -132,16 +132,15 @@ export function LoungeChallengeCard({ c }: { c: ChallengeSummary }) {
     guardMember(() => {
       sfx('tap');
       join.mutate(c.id, {
-        onSuccess: (r) =>
-          showToast(r.viewerRole === 'PENDING' ? '참여를 신청했어요 · 호스트가 승인하면 알려 드려요' : `${c.title}에 참여했어요`, seeAt({ pathname: '/challenge/[id]', params: { id: c.id } })),
+        onSuccess: () =>
+          showToast(`${c.title}에 참여했어요`, seeAt({ pathname: '/challenge/[id]', params: { id: c.id } })),
         onError: (e) => showToast(apiErrorMessage(e)),
       });
     }, '챌린지에 참여하려면');
 
-  // 버튼 하나: 참여하기 / 도전 신청 · 승인 대기 · 신청 완료 · 오늘 인증 / 인증 완료
+  // 버튼 하나: 참여하기 / 도전 신청 · 신청 완료 · 오늘 인증 / 인증 완료
   let btn: ReactNode;
-  if (c.viewerRole === 'PENDING') btn = <LgBtn label="승인 대기" tone="done" onPress={() => openDetail(c.id)} />;
-  else if (!joined) btn = <LgBtn label={pre ? '도전 신청' : '참여하기'} tone="purple" off={join.isPending} onPress={onJoin} />;
+  if (!joined) btn = <LgBtn label={pre ? '도전 신청' : '참여하기'} tone="purple" off={join.isPending} onPress={onJoin} />;
   else if (pre) btn = <LgBtn label="신청 완료" tone="done" onPress={() => openDetail(c.id)} />;
   else btn = <LgBtn label={c.verifiedToday ? '인증 완료' : '오늘 인증'} tone={c.verifiedToday ? 'done' : 'yellow'} onPress={() => (c.verifiedToday ? openDetail(c.id) : verifyToday(c.id))} />;
 

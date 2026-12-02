@@ -24,7 +24,7 @@ import { CHECK_PATH, LineIcon } from './icons';
 /**
  * '함께 가자고 할까요?' (사전 출석이 끝나면 · docs/pages/01-home.md 함께 가자).
  * 내가 팔로우한 멤버 목록(GET /me/following · 얼굴 · 이름 · 지점)에서 여러 명 고르기 + 모두 선택 → [n명에게 보내기] · [다음에].
- * 아래 '2주간 보지 않기'를 누르면 14일 동안 안 떠요 (state/invite-prompt). 맞는 API: 추가 제안 POST /me/courses/:id/invites (백엔드 아직 없음).
+ * 아래 '2주간 보지 않기'를 누르면 14일 동안 안 떠요 (state/invite-prompt). API: POST /me/courses/:id/invites (api/home sendSessionInvite).
  */
 export function InviteSheet({ at, onClose }: { at: { course: TodayCourse; date: string } | null; onClose: () => void }) {
   // 내 팔로잉 — 시트가 열려 있을 때만 받아요 (탈퇴한 사람은 서버가 빼요)
@@ -44,7 +44,7 @@ export function InviteSheet({ at, onClose }: { at: { course: TodayCourse; date: 
     mutationFn: sendSessionInvite,
     onSuccess: ({ sent }) => {
       sfx('send');
-      showToast(`${sent}명에게 알렸어요`);
+      showToast(sent ? `${sent}명에게 알렸어요` : '알릴 수 있는 멤버가 없어요');
       onClose();
     },
     onError: (e) => showToast(apiErrorMessage(e)),

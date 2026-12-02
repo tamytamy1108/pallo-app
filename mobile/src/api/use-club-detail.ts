@@ -23,6 +23,7 @@ import {
   createClubPost,
   deleteClubMeeting,
   deleteClubPost,
+  deleteClubPostComment,
   fetchClubAlbum,
   fetchClubChat,
   fetchClubBoard,
@@ -37,6 +38,8 @@ import {
   pinClubPost,
   rejectClubJoin,
   sendClubChat,
+  updateClubPost,
+  uploadClubBoardPhoto,
   type ClubBoardCategory,
   type ClubBoardPostRow,
   type ClubChatPage,
@@ -144,7 +147,7 @@ const KIND_OF: Record<ClubBoardCategory, BoardPost['k']> = { NOTICE: 'note', REV
 export const CATEGORY_OF: Record<BoardPost['k'], ClubBoardCategory> = { note: 'NOTICE', rev: 'REVIEW', hi: 'FREE' };
 
 /** 서버 글을 그리는 모양 — 기기 글 모양 + 서버가 정한 값 */
-export type ServerBoardPost = BoardPost & { postId: number; liked: boolean; comments: number; canComment: boolean; host: boolean; photos: string[] };
+export type ServerBoardPost = BoardPost & { postId: number; liked: boolean; comments: number; canComment: boolean; canEdit: boolean; host: boolean; photos: string[] };
 
 function postOfRow(r: ClubBoardPostRow): ServerBoardPost {
   return {
@@ -163,6 +166,7 @@ function postOfRow(r: ClubBoardPostRow): ServerBoardPost {
     liked: r.liked,
     comments: r.commentCount,
     canComment: r.canComment,
+    canEdit: r.canEdit,
     host: r.authorHost,
     photos: r.imagePaths,
   };
@@ -182,11 +186,26 @@ function useBoardMutation<V, R>(id: string, fn: (v: V) => Promise<R>, extra: (qc
   });
 }
 
-/** 글쓰기 (공지 · 필독은 방장만 — 서버가 403) */
+/** 글 하나에 붙일 수 있는 사진 수 (백엔드 ClubBoardPost.MAX_PHOTOS) */
+export const CLUB_BOARD_MAX_PHOTOS = 10;
+
+/** 글쓰기 (공지 · 필독은 방장만 — 서버가 403). photos = 고른 사진(기기 uri) — 한 장씩 올린 뒤 그 path 로 글을 보내요 (사진첩에도 모여요) */
 export const useCreateClubPost = (id: string) =>
-  useBoardMutation<{ k: BoardPost['k']; title: string; content: string; pinned: boolean }, ClubBoardPostRow>(id, (v) =>
-    createClubPost(id, { category: CATEGORY_OF[v.k], title: v.title, content: v.content, pinned: v.pinned, imagePaths: [] }),
-  );
+  useBoardMutation<{ k: BoardPost['k']; title: string; content: string; pinned: boolean; photos?: string[] }, ClubBoardPostRow>(id, async (v) => {
+    const imagePaths: string[] = [];
+    for (const uri of v.photos ?? []) imagePaths.push(await uploadClubBoardPhoto(uri));
+    return createClubPost(id, { category: CATEGORY_OF[v.k], title: v.title, content: v.content, pinned: v.pinned, imagePaths });
+  });
+/** 서버가 준 사진 주소인지 (고칠 때 그대로 두는 사진 — 다시 올리지 않아요). 기기 사진은 file: · blob: · content: · data: */
+const isServerPhoto = (uri: string) => /^https?:\/\//i.test(uri);
+
+/** 글 고치기 (쓴 사람만) — 새로 고른 사진만 올리고, 그대로 둔 사진은 받은 주소 그대로 보내요. 필독은 그대로 */
+export const useEditClubPost = (id: string) =>
+  useBoardMutation<{ postId: number; k: BoardPost['k']; title: string; content: string; photos: string[] }, ClubBoardPostRow>(id, async (v) => {
+    const imagePaths: string[] = [];
+    for (const uri of v.photos) imagePaths.push(isServerPhoto(uri) ? uri : await uploadClubBoardPhoto(uri));
+    return updateClubPost(id, v.postId, { category: CATEGORY_OF[v.k], title: v.title, content: v.content, imagePaths });
+  });
 export const usePinClubPost = (id: string) => useBoardMutation<{ postId: number; pinned: boolean }, ClubBoardPostRow>(id, (v) => pinClubPost(id, v.postId, v.pinned));
 export const useLikeClubPost = (id: string) => useBoardMutation<{ postId: number; on: boolean }, ClubBoardPostRow>(id, (v) => likeClubPost(id, v.postId, v.on));
 export const useDeleteClubPost = (id: string) => useBoardMutation<number, void>(id, (postId) => deleteClubPost(id, postId));
@@ -211,6 +230,16 @@ export function useClubPostComments(id: string, postId: number | null, myName: s
     [q.data, myName],
   );
   return { comments, isPending: postId != null && q.isPending };
+}
+
+/** 댓글 지우기 — 글의 댓글 수도 바뀌어서 게시판도 다시 받아요 */
+export function useDeleteClubPostComment(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { postId: number; commentId: string }) => deleteClubPostComment(id, v.postId, v.commentId),
+    onSuccess: (_d, v) =>
+      Promise.all([queryClient.invalidateQueries({ queryKey: keys.comments(id, v.postId) }), queryClient.invalidateQueries({ queryKey: keys.board(id) })]),
+  });
 }
 
 export function useAddClubPostComment(id: string) {

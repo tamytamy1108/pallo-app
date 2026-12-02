@@ -144,8 +144,6 @@ export type Noti = {
   action?: string;
   /** 누르면 알림 속 단계가 아니라 내가 마지막으로 공부한 곳으로 (친구 퀘스트 성공 알림) */
   toMyLast?: boolean;
-  /** 줄 버튼이 [좋아요] 하트 — 누르면 보낸 사람에게 좋아요 (화면 이동 없음 · state/noti-like). '같이 갈래요?' 알림 */
-  like?: boolean;
   /**
    * 누가 받는 알림인지 — 없으면 회원만 (세션 · 프로 노트 · 모임 · 이벤트 신청 · 시즌 보상 · 지점 공지).
    * true = 회원 · 비회원 둘 다 · 'only' = 비회원만 (연동 요청 · 체험 상담 · 환영 — 회원 알림함에는 안 보여요).
@@ -167,8 +165,8 @@ const ALL_NOTIS: Noti[] = [
   { id: 'g-link', kind: 'notice', icon: 'flag', text: '지점에 연동을 요청했어요 · 지점이 확인하면 바로 알려 드려요', time: '10분 전', href: '/my', read: false, guest: 'only' },
   { id: 'g-trial', kind: 'notice', icon: 'cal', text: '체험 상담 신청이 접수됐어요 · 지점에서 곧 연락드려요', time: '1시간 전', href: '/me/consultations', read: false, guest: 'only' },
   { id: 'g-hello', kind: 'learn', icon: 'book', text: 'PALLO에 오신 걸 환영해요 · 1과는 무료로 끝까지 해 볼 수 있어요', time: '어제', href: '/unit/1?lv=1', read: true, guest: 'only' },
-  // 받는 쪽 예시 (추가 제안 · api-additions): 팔로우한 멤버의 '같이 갈래요?' → [좋아요]로 답해요 (사전 출석 시트로 가지 않아요 · 2026-12-01)
-  { id: 'inv1', kind: 'learn', who: { name: '민준', bg: '#E3EAF8', body: 'sky' }, text: '민준님이 오늘 21:00 영어 세션에 가요. 같이 갈래요?', time: '5분 전', href: '', read: false, like: true },
+  // 받는 쪽 예시 (추가 제안 · api-additions): 팔로우한 멤버의 '같이 갈래요?' → 알림만 와요 (줄 버튼 없음 · 2026-12-02)
+  { id: 'inv1', kind: 'learn', who: { name: '민준', bg: '#E3EAF8', body: 'sky' }, text: '민준님이 오늘 21:00 영어 세션에 가요. 같이 갈래요?', time: '5분 전', href: '', read: false },
   // 팔로우한 멤버의 퀘스트 성공 → 같은 단계로 (첫 챕터 · 회원 잠금은 레슨 화면이 지켜요)
   { id: 'qs1', kind: 'learn', who: { name: '소라', bg: '#CDEBD0', body: 'pink' }, text: '소라님이 「1과 Cafe Complaint · 본학습」 퀘스트를 성공했어요!', time: '20분 전', href: '/lesson/sit?lv=1&unit=1', read: false, action: '나도 이어서 하기', toMyLast: true },
   // 시즌 보상 미리 알림 (서버 자동 · api-additions '시즌 보상 자동 지급'): 시즌 시작 · 거의 다 채웠을 때 · 받았을 때

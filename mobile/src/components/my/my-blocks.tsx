@@ -112,7 +112,7 @@ export function RankSummary({ podium, myRank, myPoints, branch, onPress }: { pod
               if (!p) return <View key={i} style={styles.pd} />;
               return (
                 <View key={i} style={styles.pd}>
-                  <MemberFace name={p.n} size={40} bg={p.c} />
+                  <MemberFace name={p.n} uri={p.uri} size={40} bg={p.c} />
                   <PText style={styles.pdName} numberOfLines={1}>
                     {p.n}
                   </PText>

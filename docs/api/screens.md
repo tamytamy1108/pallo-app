@@ -75,15 +75,6 @@ Apple · Google 버튼 · '먼저 둘러볼게요'는 없앴어요 (2026-11-24).
 - 비회원 둘러보기에서 홈 GET 들(공지 · 팝업 · 라운지 미리보기 · 테마 · 체험 시간)을 토큰 없이 열지 — 스펙에는 "토큰 있으면 붙이고 없어도 됨"(security `{}` + bearer)으로 적었어요. /study · /me/notifications 는 로그인 필요.
 - 지점 QR(카카오싱크) 유입 시 응답 inquiryBranchName 으로 가는 "상담 접수 확인 화면"과 POST /qr-inquiries/{candidateId}/preference · GET /public/api/v1/branches/{code}/consultation-hours 는 백엔드에 있지만 앱 화면이 없어요.
 
-### 휴대폰 번호로 시작 — `app/login/phone.tsx`
-| 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
-|---|---|---|---|
-| 인증번호 받기 · 다시 받기 | POST /auth/phone/code | new | api/auth.ts sendPhoneCode · CODE_SECONDS=180 |
-| 인증번호 확인 → 로그인 | POST /auth/phone/verify | new | api/auth.ts verifyPhoneCode (INVALID_CODE → invalid_code) |
-
-참고 (백엔드에 있고 앱 화면 없음): POST /auth/email-login (existing).
-열린 질문: 휴대폰 OTP 로그인을 새로 만들지, 이 화면을 이메일 로그인으로 바꿀지.
-
 ### 이메일 회원가입 — `app/(auth)/signup.tsx` (첫 화면 '카카오로 시작하기' 아래 [회원가입])
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|

@@ -3,7 +3,7 @@ import { getLesson0 } from '@/data/lesson-lv0';
 import { LV1_01 } from '@/data/lesson-lv1';
 import { findUnit34, STEPS34, type Unit34 } from '@/data/lessons34';
 import { getLesson, type Task } from '@/data/lessons';
-import { assemble, SKIP_TEST_PASS, SKIP_TEST_SIZE, skipTest0, skipTestJa, skipTestPassed, skipTestTasks } from '@/data/skip-test';
+import { assemble, TWO_CHOICE_MAX, SKIP_TEST_PASS, SKIP_TEST_SIZE, skipTest0, skipTestJa, skipTestPassed, skipTestTasks } from '@/data/skip-test';
 import { pools34, skipTest34, TEST_USE } from '@/data/skip-test34';
 
 /** 늘 같은 순서로 섞이게 (작은 선형 합동 생성기) */
@@ -116,7 +116,7 @@ describe('모든 레벨 레벨 테스트', () => {
   ])('Lv.%i #%i · 구역마다 10문제', (lv, no) => {
     const U = findUnit34(lv, no);
     expect(U).toBeTruthy();
-    if (U) [0, 1, 2].forEach((st) => checkGradable(skipTest34(U, st, seeded(st + 5))));
+    for (let seed = 1; seed < 15; seed++) if (U) [0, 1, 2].forEach((st) => checkGradable(skipTest34(U, st, seeded(st + seed * 5))));
   });
 
   it('일본어: 교재가 있는 과마다 10문제 · 정답 없는 고르기(편 고르기)는 빠져요', () => {
@@ -154,11 +154,38 @@ describe('Lv.3 · 4 레벨 테스트는 학습코너를 따라가요', () => {
     expect(qs(edited, 2).some((t) => t.type === 'build' && t.en === 'This sentence came from the corner.')).toBe(true);
   });
 
-  it('독해 질문 · 지난주 단어 · JOURNAL 빈칸도 코너에서 나와요', () => {
+  it('독해 질문 · 지난주 단어도 코너에서 나와요', () => {
     const U = findUnit34(3, 101);
     if (!U || U.lv !== 3) throw new Error('Lv.3 #101 없음');
     const labels = new Set([0, 1, 2].flatMap((z) => qs(U, z)).flatMap((t) => (t.type === 'pick' && t.label ? [t.label] : [])));
-    expect([...labels]).toEqual(expect.arrayContaining(['KEYWORDS 익히기', 'TOPIC · 독해 질문', '지난주 단어 · 뜻', '지난주 단어 · 빈칸', 'JOURNAL · 빈칸에 알맞은 표현']));
+    expect([...labels]).toEqual(expect.arrayContaining(['KEYWORDS 익히기', 'TOPIC · 독해 질문', '지난주 단어 · 뜻', '지난주 단어 · 빈칸']));
+  });
+});
+
+describe('보기 둘뿐인 고르기(A/B · O/X)는 한 테스트에 3개까지', () => {
+  const two = (ts: Task[]) => ts.filter((t) => t.type === 'pick' && t.opts.length <= 2).length;
+
+  it.each([
+    [3, 101, 3],
+    [4, 101, 3],
+    // #102 예습 · 본학습은 보기 셋 이상인 문제가 6개뿐이라 본학습까지는 4개까지 (10문제를 채워야 해요)
+    [4, 102, 4],
+  ])('Lv.%i #%i', (lv, no, preMax) => {
+    const U = findUnit34(lv, no);
+    if (!U) throw new Error('회차 없음');
+    for (let seed = 1; seed < 30; seed++)
+      [0, 1, 2].forEach((st) => expect(two(skipTest34(U, st, seeded(seed * 3 + st)))).toBeLessThanOrEqual(st <= 1 ? preMax : TWO_CHOICE_MAX));
+  });
+
+  it('다른 문제가 넉넉하면 3개를 넘지 않아요', () => {
+    const p = (n: number, k: number): Task => ({ type: 'pick', q: { en: `q${k}-${n}` }, opts: k === 2 ? ['A', 'B'] : ['a', 'b', 'c'], ans: 0 });
+    const ab = Array.from({ length: 10 }, (_, i) => p(i, 2));
+    const abc = Array.from({ length: 10 }, (_, i) => p(i, 3));
+    for (let seed = 1; seed < 20; seed++) {
+      const ts = assemble([[ab, abc]], 0, seeded(seed));
+      expect(ts).toHaveLength(SKIP_TEST_SIZE);
+      expect(two(ts)).toBe(TWO_CHOICE_MAX);
+    }
   });
 });
 
@@ -172,6 +199,7 @@ describe('Lv.3 · 4 단계마다 내는 방법 (하나씩 · 통째로 · 안 �
     expect(TEST_USE[3].pick6).toBe('none');
     expect(TEST_USE[4].free).toBe('none');
     expect(TEST_USE[4].fq).toBe('none');
+    expect(TEST_USE[3].journal).toBe('none');
     for (const [lv, no] of [[4, 101], [4, 102]] as const) {
       const U = findUnit34(lv, no);
       if (!U || U.lv !== 4) throw new Error('Lv.4 없음');
