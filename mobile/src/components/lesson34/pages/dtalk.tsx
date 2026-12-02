@@ -224,7 +224,14 @@ export function DailyTalk({
   const { noSpeak } = useLearnPrefs();
   // 끝내지 않은 대화가 있으면 그대로 이어서 (보낼 때마다 저장해요 · 그만하기 창의 '여기까지 한 건 저장돼요'가 참이 되게 · 2026-12-02)
   const chatKey = stepKey(ctx.lv, ctx.unit, "dtalk");
-  const [snap] = useState<ChatSnap | undefined>(() => answers().chat?.[chatKey]);
+  // 스터디 맵에서 [처음부터]를 골랐으면(resume=restart) 지난 대화를 버리고 새로 시작해요 — 전엔 늘 'Welcome back'으로 이어져서 다시 할 수 없었어요 (2026-12-02)
+  const [snap] = useState<ChatSnap | undefined>(() => {
+    if (ctx.resume === "restart") {
+      dropChat(chatKey);
+      return undefined;
+    }
+    return answers().chat?.[chatKey];
+  });
   const [prep] = useState(() =>
     STEPS34[3].pre.every((s) => isDone(stepKey(ctx.lv, ctx.unit, s.id))),
   );
@@ -622,9 +629,10 @@ export function DailyTalk({
   };
   const finishTalk = () => {
     speech.stop();
+    // Before / After 의 BEFORE: 그 질문에 처음 한 답만 (되묻기 · 꼬리 질문 · 더 이야기하기 답까지 붙이면 AFTER 와 비교가 안 돼요 · 2026-12-02)
     setAns(
       stepKey(ctx.lv, ctx.unit, "dtalk"),
-      Q.map((_, i) => (ans[i] ?? []).join(" ")),
+      Q.map((_, i) => (ans[i] ?? [])[0] ?? ""),
     );
     dropChat(chatKey);
     setDone(true);
@@ -665,6 +673,34 @@ export function DailyTalk({
                   </Pressable>
                 ))}
               </View>
+            </View>
+          ) : undefined
+        }
+        ListFooterComponent={
+          // 지난 대화에서 이어 할 때 맨 위(뒤집은 목록의 꼬리): 처음부터 새로 하기
+          snap && !done ? (
+            <View style={st.nopre}>
+              <PText style={st.nopreT} color={SUB}>
+                지난번 대화에서 이어서 해요
+              </PText>
+              <Pressable
+                onPress={() => {
+                  speech.stop();
+                  stopSpeaking();
+                  router.replace(`${lesson34Href(ctx.lv, ctx.unit, "dtalk")}&resume=restart`);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="AI 대화 처음부터 하기"
+                hitSlop={6}
+              >
+                {({ pressed }) => (
+                  <View style={[st.nopreBtn, pressed && st.nopreBtnDown]}>
+                    <PText style={st.nopreA} color={Colors.ink}>
+                      처음부터
+                    </PText>
+                  </View>
+                )}
+              </Pressable>
             </View>
           ) : undefined
         }

@@ -72,12 +72,17 @@ export type Debate = {
 export type Lv4Unit = {
   ice: { en: string; ko: string; hint: string }[];
   free: FreeQ[];
-  /** SAY IT BETTER: [평소 표현, 업그레이드 표현, 쓰임?] */
-  better: [string, string, string?][];
+  /**
+   * SAY IT BETTER: [평소 표현, 업그레이드 표현, 쓰임?, 핵심 구 글자?]
+   * 핵심 구(정규식 · 대소문자 무시)가 있으면 FREE TALK 미션이 그 구를 썼는지로 봐요 — 없으면 업그레이드 문장의 2~4번째 낱말
+   */
+  better: [string, string, string?, string?][];
   /** KEY EXPRESSIONS: [표현, 뜻, 예문, 즉석 문장 질문?] */
   key: [string, string, string, KeyAsk?][];
   /** 복습 KEY EXPRESSIONS 다시 꺼내기 문장 (key 와 같은 순서 · 예습 예문과 다른 문장) — 없으면 예습 예문 */
   recall?: string[];
+  /** FINAL 보너스 즉흥 스피치 토픽 (회차 주제와 이어지게) — 없으면 모든 회차 공통 토픽 */
+  roulette?: { en: string; ko?: string; model?: string }[];
   debate: Debate;
 };
 

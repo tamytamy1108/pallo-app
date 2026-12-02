@@ -18,7 +18,7 @@ import { stopSpeaking } from '@/lib/tts';
 import { Body, Foot, useRunner } from '../frame';
 import { ModelCard, TopPart } from '../parts';
 import { Passage } from '../passage';
-import { words as countWords, wordRe } from '../text';
+import { words as countWords, phraseRe } from '../text';
 import type { ChooseTask, ExplainTask, ScoreTask } from '../types';
 import { FootRow, GoBtn, IMG, Msg, Rich, Spk, SUB, sayEn } from '../ui';
 
@@ -191,7 +191,8 @@ export function ScoreBlock({ task: t }: { task: ScoreTask }) {
     const L = rt.logs().filter((x) => x.deb);
     const all = L.map((x) => x.v).join(' ');
     const cnt = (re: RegExp) => (all.match(re) || []).length;
-    const keyRe = t.keys.map((k) => wordRe(k));
+    // 표현 전체로 찾아요 (첫 낱말만 보면 'a keepsake' 가 a 하나로, 'go too far' 가 good 으로도 맞아요 · 라운드 채점과 같은 phraseRe)
+    const keyRe = t.keys.map((k) => phraseRe(k));
     const keyN = keyRe.filter((re) => re.test(all)).length;
     const clamp = (n: number) => Math.max(1, Math.min(5, Math.round(n)));
     const sc: [string, number][] = [

@@ -267,12 +267,15 @@ const AI_GRAM: [RegExp, string | ((...m: string[]) => string), string][] = [
   [/\bI\s+(is|are)\b/g, 'I am', 'I 뒤엔 am'],
   [/\bI\s+am\s+agree\b/gi, 'I agree', 'agree 는 am 없이'],
   [/\bevery\s+(weekends|days|weeks|mornings|nights|months)\b/gi, (_m, w) => `every ${w.replace(/s$/, '')}`, 'every 뒤엔 단수'],
-  [/\b(he|she|it)\s+((?:just|really|always|never|also|usually)\s+)?(like|want|need|taste|look|feel|make|seem|work|get|have|do|go)\b/gi, (_m, a, adv, v) => `${a} ${adv || ''}${third(v)}`, 'he · she · it 뒤 동사엔 -s'],
+  // 앞에 do/does/did · 조동사 · to · make/let/help/see 가 오면 동사 원형이 맞아요 (Does she like · make it work · let it go)
+  [/(?<!\b(?:do|does|did|don't|doesn't|didn't|can|can't|could|couldn't|will|won't|would|should|must|may|might|to|make|makes|made|let|lets|help|helps|helped|see|saw|watch|watched|hear|heard|have|has|had)\s+)\b(he|she|it)\s+((?:just|really|always|never|also|usually)\s+)?(like|want|need|taste|look|feel|make|seem|work|get|have|do|go)\b/gi, (_m, a, adv, v) => `${a} ${adv || ''}${third(v)}`, 'he · she · it 뒤 동사엔 -s'],
   [/\bmore\s+(better|easier|bigger|faster|happier|worse)\b/gi, '$1', '비교급엔 more 없이'],
   [/\bvery\s+very\b/gi, 'really', 'very very → really'],
   [/\bin\s+(weekend|weekends)\b/gi, 'on weekends', 'on weekends'],
-  [/\ba\s+(?=[aeio]\w)/gi, 'an ', '모음 앞엔 an'],
-  [/\b(\w{2,})\s+\1\b/gi, '$1', '같은 단어가 두 번'],
+  // 글자는 모음이어도 소리가 자음이면 a (a one-hour · a European · a once-in-a-lifetime)
+  [/\ba\s+(?=[aeio]\w)(?!one\b|one-|once\b|eu)/gi, 'an ', '모음 앞엔 an'],
+  // had had · that that 은 맞는 영어라 지우지 않아요
+  [/\b(?!(?:had|that)\s)(\w{2,})\s+\1\b/gi, '$1', '같은 단어가 두 번'],
   [/\bits\s+(?=(so|very|really|a|an|the|not|just|kind|pretty|too|getting|been|hard|easy|fun|okay|ok|good|bad|nice|great|boring|annoying|weird|funny|crazy|my|your)\b)/gi, "it's ", 'it is 줄임 → it’s'],
   [/\bthere\s+is\s+(many|lots|a lot|so many|some)\b/gi, (_m, w) => `there are ${w}`, '여럿이면 there are'],
   [/\b(people|they|we|my friends|my parents)\s+is\b/gi, (_m, w) => `${w} are`, '여럿이면 are'],
@@ -298,6 +301,8 @@ export function notEnglish(v: string) {
   // 웃음 · 같은 소리 되풀이 (hahaha · hehehe · lolol · hmmmm) 만 있으면 알아볼 수 없는 답 (2026-12-02)
   const flat = w.join('').toLowerCase().replace(/[^a-z]/g, '');
   if (flat && (/^(.{1,3}?)\1{2,}.?.?$/.test(flat) || /^(h+[aeio]+){2,}h*$/.test(flat) || /^(lo?l|kk+|zz+|hm+|ugh|ah+|oh+)+$/.test(flat))) return 'junk' as const;
+  // 두 낱말 이상인데 아는 영어 낱말(I · my · the · is …)이 하나도 없으면 자판 두드리기 (asdf qwer zxcv · 2026-12-02)
+  if (w.length >= 2 && !hasKnownWord(v)) return 'junk' as const;
   return null;
 }
 /** 자주 쓰는 낱말 — 한 글자만 틀린 오타를 고칠 때 이 중 하나로만 (이름 · 새 낱말은 건드리지 않아요) */

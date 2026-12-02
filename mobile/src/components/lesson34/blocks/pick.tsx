@@ -70,7 +70,9 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
     onAboveLayout,
   } = useThumbGap();
   const cd = useCountdown();
-  const timed = !!t.limit && !rt.noSpeak;
+  // 고르기 시계는 '읽고 고르는' 시간이라 말하기가 어려워요 모드에서도 켜 두되 1.5배 (다른 레벨 단어 카드 모드와 같아요)
+  const timed = !!t.limit;
+  const limit = t.limit ? Math.round(t.limit * (rt.noSpeak ? 1.5 : 1)) : 0;
   const done = sel != null;
   const right = done && (t.ans < 0 ? sel >= 0 : sel === t.ans);
   // 의견 · 편 고르기 (정답 없음): '정답이에요' 대신 '내 생각을 골랐어요'
@@ -90,14 +92,17 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    if (!timed || !t.limit) return;
-    cd.start(t.limit, () => {
-      // 시간이 끝나면 정답 공개 (프로토타입처럼 점수에는 넣지 않아요)
+    if (!timed || !limit) return;
+    // 화면이 다 뜬 뒤(등장 움직임 0.6초)부터 시계를 돌려요 — 보기가 나오기 전에 시간이 줄지 않게
+    const go = setTimeout(() => cd.start(limit, () => {
+      // 시간이 끝나면 정답 공개 · 못 맞힌 문제로 세요 (점수 전체에서 빠지면 점수가 부풀려 보여요 · 2026-12-02)
       setSel(-1);
+      if (t.ans >= 0) rt.mark(false);
       rt.setCombo(0);
       sfx("wrong");
       haptic("warning");
-    });
+    }), 600);
+    return () => clearTimeout(go);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // 틀린 뒤 정답 카드가 다 날아오면 읽어 줘요
@@ -121,7 +126,8 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
     }
     cd.stop();
     setSel(k);
-    if (t.ans >= 0) rt.mark(ok);
+    // 점수는 처음 고른 답으로: 한 번 틀린 뒤 맞히면 정답 칸은 노랗게 보이지만 '맞힌 문제'로 세지 않아요 (Lv.0 · 1 · 2 와 같은 규칙)
+    if (t.ans >= 0) rt.mark(ok && !missRef.current.length);
     if (t.combo) rt.setCombo(ok && !missRef.current.length ? rt.combo + 1 : 0);
     rt.log({ k: t.kick ?? "", v: t.opts[k], ok });
     // 편 고르기(정답 없음)는 맞다 · 틀리다 소리 없이 고른 소리만
@@ -144,8 +150,8 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
         {/* 시계는 맨 위 (모든 시간 제한 화면 같은 자리) */}
         {timed && !done ? (
           <Ring
-            left={cd.left ?? t.limit ?? 0}
-            total={t.limit ?? 1}
+            left={cd.left ?? limit}
+            total={limit || 1}
             label="남은 시간"
           />
         ) : null}

@@ -50,6 +50,8 @@ export type SayTask = {
   /** 체크 몇 개면 통과 (없으면 전부) */
   need?: number;
   minWords?: number;
+  /** 꼭 켜져야 하는 체크 이름 (need 개수와 따로 · 예: FOLLOW-UP '질문 형태') */
+  must?: string[];
   marks?: RegExp[];
   model?: string;
   modelLabel?: string;

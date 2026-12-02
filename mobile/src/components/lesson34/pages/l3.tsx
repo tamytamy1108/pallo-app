@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StarIcon } from '@/components/lesson/icons';
 import { aiBetter, type AiBetterResult } from '@/api/ai';
 import { BetterBox } from '../parts';
+import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
@@ -16,9 +17,9 @@ import { haptic, sfx } from '@/lib/feedback';
 import { stepKey } from '@/state/progress';
 import { stopSpeaking } from '@/lib/tts';
 
-import type { StepCtx } from '../finish';
+import { lesson34Href, type StepCtx } from '../finish';
 import { answers, setAfter, setAns, useAnswers } from '../store';
-import { sentences, words } from '../text';
+import { keywordRe, nrm, sentences, words } from '../text';
 import { CmpBox, FootRow, GoBtn, Spk, SUB } from '../ui';
 import { Passage } from '../passage';
 import { KoReveal } from '../ko-reveal';
@@ -37,7 +38,7 @@ export function TopicRead({ D, api }: P) {
   return (
     <>
       <ScrollView style={st.flex} contentContainerStyle={st.body} showsVerticalScrollIndicator={false}>
-        <Passage kicker="JOURNAL" title={T.title} sub="천천히 듣고 읽어요 · 표현 6개가 나와요" lines={T.lines} withKo soundOff={api.soundOff} hl={hl} />
+        <Passage kicker="TOPIC" title={T.title} sub="천천히 듣고 읽어요 · 표현 6개가 나와요" lines={T.lines} withKo soundOff={api.soundOff} hl={hl} />
       </ScrollView>
       <PFoot>
         <FootRow>
@@ -108,10 +109,13 @@ export function BeforeAfter({ ctx, D, api }: P) {
   const meKey = stepKey(ctx.lv, ctx.unit, 'ba');
   const qs = D.daily;
   const [before] = useState(() => (answers().ans[fromKey] ?? []) as (string | undefined)[]);
+  // 비교할 질문: AI 대화 때 답한 질문 중 앞 3개 (필수 3개 · 보너스까지 다 다시 쓰라고 하지 않아요)
   const [idx] = useState(() => {
     const has = qs.map((_, i) => i).filter((i) => before[i]);
-    return has.length ? has : [0, 1];
+    return has.length ? has.slice(0, 3) : [0, 1];
   });
+  // AI 대화를 안 했으면 비교할 BEFORE 가 없어요 — 위에 알려 주고, 결과엔 BEFORE · 늘어난 단어 수를 빼요
+  const noBefore = !idx.some((i) => before[i]);
   const [after, setAfterLocal] = useState<string[]>(() => {
     const a = answers().after[meKey];
     return Array.isArray(a) ? a : [];
@@ -149,9 +153,8 @@ export function BeforeAfter({ ctx, D, api }: P) {
     const a = out.a;
     const all = idx.map((i) => a[i] || '').join(' ');
     const old = idx.map((i) => before[i] || '').join(' ');
-    const norm = (x: string) => x.toLowerCase().replace(/[’]/g, "'");
-    // 키워드는 표현 전체로 찾아요 (첫 낱말만 보면 'on autopilot' 이 'on' 하나로도 맞아요)
-    const used = D.keywords.filter(([w]) => norm(all).includes(norm(w))).map((k) => k[0]);
+    // 키워드는 AI 대화와 같은 규칙(keywordRe)으로 찾아요 — grown on · slowing down 처럼 꼴이 바뀐 것도
+    const used = D.keywords.filter(([w]) => keywordRe(w).test(nrm(all))).map((k) => k[0]);
     const filled = idx.filter((i) => a[i]);
     const sAvg = Math.round(filled.reduce((n, i) => n + sentences(a[i]), 0) / Math.max(1, filled.length));
     return { all, old, used, filled, sAvg };
@@ -175,6 +178,22 @@ export function BeforeAfter({ ctx, D, api }: P) {
   return (
     <>
       <ScrollView ref={baScroll} style={st.flex} contentContainerStyle={st.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        {noBefore ? (
+          <View style={st.nobefore}>
+            <PText style={st.nobeforeT} color="#B4233A">
+              AI 대화(DAILY TOPIC)를 먼저 하면 그때 답과 비교할 수 있어요 · 지금은 다시 답하기만 해요
+            </PText>
+            <Pressable onPress={() => { stopSpeaking(); router.replace(lesson34Href(ctx.lv, ctx.unit, 'dtalk')); }} accessibilityRole="button" accessibilityLabel="AI 대화 하러 가기" hitSlop={6}>
+              {({ pressed }) => (
+                <View style={[st.nobeforeBtn, pressed && st.nobeforeBtnDown]}>
+                  <PText style={st.nobeforeA} color={Colors.ink}>
+                    AI 대화 하기
+                  </PText>
+                </View>
+              )}
+            </Pressable>
+          </View>
+        ) : null}
         {idx.map((i) => (
           <PCard key={i} style={st.baQ} onLayout={(e) => (cardY.current[i] = e.nativeEvent.layout.y)}>
             <View style={st.baH}>
@@ -201,19 +220,19 @@ export function BeforeAfter({ ctx, D, api }: P) {
           <>
             <Stats
               items={[
-                [`${words(view.old)}→${words(view.all)}`, '단어 수'],
+                [noBefore ? String(words(view.all)) : `${words(view.old)}→${words(view.all)}`, '단어 수'],
                 [String(view.used.length), '키워드'],
                 [String(view.sAvg), '문장 / 답'],
               ]}
             />
             {view.filled.map((i) => (
               <View key={i} style={st.cmpOne}>
-                <CmpBox label="BEFORE" text={before[i] || '(대화 답변 없음)'} />
+                {before[i] ? <CmpBox label="BEFORE" text={before[i] ?? ''} /> : null}
                 <CmpBox label="AFTER" text={out.a[i]} after />
                 <BetterBox r={better[i]} soundOff={api.soundOff} from={out.a[i]} />
               </View>
             ))}
-            <BaNext longer={words(view.all) > words(view.old)} used={view.used} sAvg={view.sAvg} />
+            <BaNext longer={!noBefore && words(view.all) > words(view.old)} used={view.used} sAvg={view.sAvg} />
           </>
         ) : null}
       </ScrollView>
@@ -249,6 +268,11 @@ function BaNext({ longer, used, sAvg }: { longer: boolean; used: string[]; sAvg:
 
 const st = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  nobefore: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#FDE3E8' },
+  nobeforeT: { flex: 1, fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18 },
+  nobeforeBtn: { paddingVertical: 7, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow },
+  nobeforeBtnDown: { transform: [{ scale: 0.96 }] },
+  nobeforeA: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17 },
   body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
   sit: { padding: 18, gap: 6, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: '#F2C79E', boxShadow: `4px 4px 0px ${Colors.ink}` },
   sitK: { fontFamily: Font.display, fontSize: 10.5, lineHeight: 13 },
