@@ -11,7 +11,7 @@ import { JA_LEVELS, JA_LV, getJaLesson, isJaLevel } from './ja/levels';
 import { JA_STEPS, type JaKind } from './ja/steps';
 import { jaListenItems } from './ja/tasks';
 import { BASIC_STEPS } from './lesson-lv0';
-import { STEPS34 } from './lessons34';
+import { STEPS34 } from './steps34';
 import { STUDY_LEVELS } from './library-lessons';
 import { LISTEN_ITEMS } from './library-listen';
 import { localSceneListenItems, sceneIdOf, type Scene, type SituationMap, type SoonMap } from './situation';
