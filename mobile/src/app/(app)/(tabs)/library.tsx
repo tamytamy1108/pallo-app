@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useIsFocused, type Href } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
@@ -135,6 +135,10 @@ export default function LibraryScreen() {
   // 문제 화면이 덮으면(가려짐) 점프 붙잡기는 끝 — 그다음부터는 가려져 있어서 붙잡혀요
   if (!focused && hopHold) setHopHold(false);
   const world = useHeldWorld(liveWorld, !focused || !!hop || hopHold);
+  // 점프하러 돌아온 순간: 그리기 전에 맨 위(지도)로 — 아래로 내려 두었으면 아래가 먼저 보였다가 올라갔어요 (2026-12-03)
+  useLayoutEffect(() => {
+    if (focused && hop) scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [focused, hop]);
   // 한 번에 갈 수 있는 지도를 미리 만들어 둬요 (바로 바뀌게) — 다음에 누를 것 같은 지도부터:
   // 스터디 맵에서는 상황 맵 탭을 누르면 뜰 맵 → 다른 상황 맵 · 상황 맵에서는 옆 상황 맵 → 스터디 맵 → 나머지
   const tabSit = sits.find((m) => m.id === st.map) ?? sitStart;

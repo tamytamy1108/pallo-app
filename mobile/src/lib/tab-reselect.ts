@@ -22,11 +22,29 @@ export function emitTabReselect(tab: TabName) {
   listeners.get(tab)?.forEach((l) => l(true));
 }
 
+/** 다음에 보일 때 맨 위부터 보여 줄 탭 (보던 자리를 잊어요) */
+const topNext = new Set<TabName>();
+
+/**
+ * 그 탭이 다음에 보일 때 맨 위부터 (보던 자리 무시).
+ * 퀘스트를 끝내고 다음 퀘스트로 점프하러 라이브러리에 돌아올 때 — 아래로 내려 두었으면 아래가 먼저 보였다가 위로 움직였어요 (2026-12-03)
+ */
+export function showTabFromTop(tab: TabName) {
+  lastY.set(tab, 0);
+  topNext.add(tab);
+  if (front === tab) restorers.get(tab)?.(0);
+}
+
 /** 탭 화면이 막 보이게 됐을 때 탭 바가 불러요: 마지막으로 보던 자리로 (움직임 없이) */
 export function restoreTabScroll(tab: TabName) {
   front = tab;
   const y = lastY.get(tab) ?? 0;
   const restore = restorers.get(tab);
+  if (restore && topNext.delete(tab)) {
+    // 그리기 전에 바로 맨 위로 (폰은 숨긴 동안에도 스크롤 자리가 남아 있어요)
+    restore(0);
+    return;
+  }
   if (!restore || y <= 0) return;
   // 숨겨 둔 화면이 다시 자리를 잡은 다음에 옮겨요
   requestAnimationFrame(() => restore(y));
