@@ -41,21 +41,13 @@ export function PlaneScene({ box }: { box: SceneBox }) {
       <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
         <Path d={paper} stroke="rgba(143,166,220,0.3)" strokeWidth={1.3} />
         <Path d={`M${S(34)} 0 V${h}`} stroke="#F28CB1" strokeWidth={2} opacity={0.6} />
-        {/* 연필 낙서 (옅은 보라) */}
+        {/* 연필 낙서 (옅은 보라 하트) — 왼쪽 아래 꼬불 선은 뭔지 알 수 없어서 뺐어요 (2026-12-03) */}
         <Path
           d={`M${X(318)} ${Y(318)} c${S(-6)} ${S(-8)} ${S(-16)} ${S(-2)} ${S(-8)} ${S(8)} l${S(8)} ${S(8)} l${S(8)} ${S(-8)} c${S(8)} ${S(-10)} ${S(-2)} ${S(-16)} ${S(-8)} ${S(-8)} Z`}
           fill="none"
           stroke={Colors.purple}
           strokeWidth={1.8}
           strokeLinejoin="round"
-          opacity={0.4}
-        />
-        <Path
-          d={`M${X(52)} ${Y(334)} c${S(10)} ${S(-12)} ${S(22)} ${S(4)} ${S(10)} ${S(8)} s${S(-12)} ${S(-14)} ${S(4)} ${S(-16)} s${S(14)} ${S(10)} ${S(20)} ${S(2)}`}
-          fill="none"
-          stroke={Colors.purple}
-          strokeWidth={1.8}
-          strokeLinecap="round"
           opacity={0.4}
         />
       </Svg>
