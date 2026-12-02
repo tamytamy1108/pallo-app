@@ -417,7 +417,7 @@ function SayInner({ task }: { task: SayTask }) {
               ))}
             </View>
           ) : null}
-          <GrowInput
+          <GrowInput answer
             ref={inputRef}
             value={st.draft}
             onChangeText={(draft) => setSt((s) => ({ ...s, draft }))}
@@ -452,7 +452,7 @@ function SayInner({ task }: { task: SayTask }) {
       <Foot>
         {modes}
         {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 */}
-        <GrowInput
+        <GrowInput answer
           value={heard}
           editable={false}
           multiline

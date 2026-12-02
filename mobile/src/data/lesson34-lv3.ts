@@ -88,9 +88,10 @@ export const LV3_101: Lv3Unit = {
       ['To save face, we told everyone we were laughing at a funny video.', '체면을 지키려고, 다들에게 웃긴 영상을 보고 웃는 거라고 했어요.'],
       ['Now we both wear name tags at lunch, just in case.', '이제 우리 둘 다 혹시 몰라 점심때 이름표를 달아요.']
     ],
+    followModel: 'Yes! I once forgot a new coworker’s name right after lunch. It was on the tip of my tongue, so I played it cool for a week.',
     expr: [['on the tip of my tongue', '생각날 듯 말 듯하다'], ['play it cool', '태연한 척하다'], ['sneak a peek', '몰래 보다'], ['dodge', '피하다'], ['come clean', '사실대로 털어놓다'], ['save face', '체면을 지키다']],
     check: [
-      ['How did the writer try to find out the coworker’s name?', '글쓴이는 동료 이름을 알아내려고 어떻게 했나요?', 'The writer tried to sneak a peek at his ID card and searched the company chat for hours.', ['The writer asked the manager to introduce him again.', 'The writer called him by a nickname until he said his name.']],
+      ['How did the writer try to find out the coworker’s name?', '글쓴이는 동료 이름을 알아내려고 어떻게 했나요?', 'The writer tried to sneak a peek at his ID card and searched the company chat for hours.', ['The writer asked the manager to introduce him again at the next team meeting.', 'The writer called him by a nickname for weeks until he finally said his name.']],
       ['How did the coworker know the writer’s name?', '동료는 글쓴이 이름을 어떻게 알았나요?', 'He read it off the writer’s coffee mug.', ['He checked the writer’s ID card at lunch.', 'A friend told him the writer’s name.']]
     ]
   },

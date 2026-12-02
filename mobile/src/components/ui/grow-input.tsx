@@ -13,6 +13,8 @@ type Props = ComponentProps<typeof TextInput> & {
   maxLines?: number;
   /** 포커스 때 보라 테두리 링 (웹 · 새 구조 네이티브). 칸이 따로 포커스 모양을 그리면 false */
   ring?: boolean;
+  /** 레슨 '내 답' 칸: 포커스 때 테두리가 노랑 · 주황 (ANSWER_FOCUS · 모든 레슨 답 칸 같은 색) */
+  answer?: boolean;
 };
 
 const isWeb = Platform.OS === 'web';
@@ -28,7 +30,10 @@ type FocusEvents = Pick<ComponentProps<typeof TextInput>, 'onFocus' | 'onBlur'>;
  * 입력칸 포커스 링: 브라우저 기본 포커스 테두리 대신 앱의 보라 링 (닉네임 칸과 같은 색).
  * 한 줄 칸(TextField · OnbInput)도 같이 써요. ring 이 false 면 링 없이 (칸이 따로 포커스 모양을 그릴 때).
  */
-export function useFocusRing({ onFocus, onBlur }: FocusEvents, ring = true) {
+/** 답 쓰는 칸 포커스 색 (노랑 · 주황 · 2026-12-02 사용자 요청 — 모든 레슨 답 칸 같은 색) */
+export const ANSWER_FOCUS = '#F5A400';
+
+export function useFocusRing({ onFocus, onBlur }: FocusEvents, ring = true, answer = false) {
   const [focused, setFocused] = useState(false);
   return {
     onFocus: ((e) => {
@@ -39,7 +44,7 @@ export function useFocusRing({ onFocus, onBlur }: FocusEvents, ring = true) {
       setFocused(false);
       onBlur?.(e);
     }) satisfies FocusEvents['onBlur'],
-    ringStyle: ring && focused ? styles.ring : styles.noRing,
+    ringStyle: answer ? (focused ? styles.answerOn : styles.noRing) : ring && focused ? styles.ring : styles.noRing,
     focused,
   };
 }
@@ -76,7 +81,7 @@ const shiftKeyOf = (ev: object) => 'shiftKey' in ev && ev.shiftKey === true;
  * 네이티브는 onContentSizeChange, 웹은 글이 바뀔 때마다 <textarea> 의 scrollHeight 를 재요 (RN-web 은 스스로 늘지 않아요).
  * 모양(테두리 · 둥글기 · 안쪽 여백)은 각 자리 style 그대로 — 댓글 알약은 알약대로, 양식 칸은 네모대로.
  */
-export const GrowInput = forwardRef<ComponentRef<typeof TextInput>, Props>(function GrowInput({ style, onContentSizeChange, onChangeText, onLayout, onFocus, onBlur, onKeyPress, maxLines, ring = true, ...rest }, ref) {
+export const GrowInput = forwardRef<ComponentRef<typeof TextInput>, Props>(function GrowInput({ style, onContentSizeChange, onChangeText, onLayout, onFocus, onBlur, onKeyPress, maxLines, ring = true, answer = false, ...rest }, ref) {
   const inner = useRef<ComponentRef<typeof TextInput>>(null);
   const setRef = (node: ComponentRef<typeof TextInput> | null) => {
     inner.current = node;
@@ -105,6 +110,7 @@ export const GrowInput = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
       onBlur,
     },
     ring,
+    answer,
   );
   const [contentH, setContentH] = useState(0);
 
@@ -190,4 +196,6 @@ const styles = StyleSheet.create({
   ring: { outlineStyle: 'solid', outlineWidth: 2, outlineColor: Colors.purple, outlineOffset: 2 },
   // 'auto' 외곽선은 굵기 0 이어도 브라우저가 주황 링을 그려서 solid · 투명으로 덮어요
   noRing: { outlineStyle: 'solid', outlineWidth: 0, outlineColor: 'transparent' },
+  // 답 쓰는 칸: 테두리 자체가 노랑 · 주황으로 (아이폰 · 안드로이드 · 웹 같은 모양 · 브라우저 기본 테두리 없이)
+  answerOn: { outlineStyle: 'solid', outlineWidth: 0, outlineColor: 'transparent', borderColor: ANSWER_FOCUS, borderWidth: 2 },
 });

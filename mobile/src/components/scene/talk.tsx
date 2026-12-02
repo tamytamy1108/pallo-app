@@ -252,7 +252,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
                   <SpeechProblemLine problem={speech.problem} style={styles.problem} color={SUB} />
                 ) : null}
                 {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 */}
-                <GrowInput
+                <GrowInput answer
                   value={draft}
                   editable={false}
                   maxLines={5}
@@ -266,7 +266,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
               </>
             ) : (
               <View style={styles.inp}>
-                <GrowInput
+                <GrowInput answer
                   value={draft}
                   onChangeText={setDraft}
                   submitBehavior="submit"

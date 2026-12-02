@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactNode } from 'react';
+import { memo, useCallback, useMemo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -89,6 +89,9 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
   const groundY = GY(316);
   const sky = useMemo(() => mixPalettes(prog.sky ?? prog.tod ?? prog.p, [0, 0.33, 0.66, 1], COASTER_SKY), [prog.sky, prog.tod, prog.p]);
 
+  // 하늘이 바뀌는 동안(구역 완료 · 0.05초마다 prog.sky 만 바뀌어요) 언덕 · 레일 · 기차는 다시 그리지 않아요 —
+  // 장면 전체가 초당 20번 다시 그려져서 휴대폰에서 끊기던 원인이에요 (2026-12-02). 하늘 그림만 새 색으로.
+  const heroProg = useMemo(() => ({ i: prog.i, n: prog.n, p: prog.p, short: prog.short, tod: prog.tod }), [prog.i, prog.n, prog.p, prog.short, prog.tod]);
   const zone = zoneOf(prog.tod);
   const skyT = prog.sky ?? prog.tod ?? prog.p;
   const night = Math.max(0, Math.min(1, (skyT - NIGHT_FROM) / (NIGHT_FULL - NIGHT_FROM)));
@@ -217,7 +220,7 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
       {/* 과 완료: 꼭대기 기차 뒤에서 색종이가 거듭 팡 */}
       {zone === 2 ? <Confetti t={rain} x={crestPt.x} y={crestPt.y - S(30)} k={F.k} n={16} /> : null}
       {CARS.slice(0, cars)
-        .map((c, j) => <Car key={c.hero} t={ride} j={j} gap={gap} train={train} track={track} k={F.k} hero={c.hero} body={c.body} prog={j === 0 ? prog : undefined} stop={stop} dash={zone === 2 ? dash : undefined} lap={zone === 2 ? lap : undefined} />)
+        .map((c, j) => <Car key={c.hero} t={ride} j={j} gap={gap} train={train} track={track} k={F.k} hero={c.hero} body={c.body} prog={j === 0 ? heroProg : undefined} stop={stop} dash={zone === 2 ? dash : undefined} lap={zone === 2 ? lap : undefined} />)
         .reverse()}
       {zoned || prog.short ? null : <Confetti t={pop} x={X(180)} y={GY(318)} k={F.k} />}
     </View>
@@ -225,7 +228,7 @@ export function CoasterScene({ box, prog }: { box: SceneBox; prog: SceneProgress
 }
 
 /** 구름 두 조각이 아주 천천히 왼쪽으로 */
-function Drift({ t, w, top, k }: { t: SharedValue<number>; w: number; top: number; k: number }) {
+const Drift = memo(function Drift({ t, w, top, k }: { t: SharedValue<number>; w: number; top: number; k: number }) {
   const a = useAnimatedStyle(() => ({ transform: [{ translateX: -w * t.get() }] }));
   return (
     <Layer style={[at(0, top, w, 70 * k), a]}>
@@ -235,10 +238,10 @@ function Drift({ t, w, top, k }: { t: SharedValue<number>; w: number; top: numbe
       ])}
     </Layer>
   );
-}
+});
 
 /** 삼각 깃발 줄 (가운데가 처진 줄 · 바람에 살랑) · bulbs: 깃발 사이 전구 (false 꺼짐 · true 켜져 빛나요 · 없으면 전구 없이) */
-function Bunting({ t, w, top, k, bulbs }: { t: SharedValue<number>; w: number; top: number; k: number; bulbs?: boolean }) {
+const Bunting = memo(function Bunting({ t, w, top, k, bulbs }: { t: SharedValue<number>; w: number; top: number; k: number; bulbs?: boolean }) {
   const a = useAnimatedStyle(() => ({ transform: [{ rotate: `${Math.sin(t.get() * Math.PI * 2) * 1.2}deg` }, { translateY: Math.sin(t.get() * Math.PI * 4) * 1.5 * k }] }));
   const art = useMemo(() => {
     const sag = 20 * k;
@@ -270,7 +273,7 @@ function Bunting({ t, w, top, k, bulbs }: { t: SharedValue<number>; w: number; t
     );
   }, [w, k, bulbs]);
   return <Layer style={[at(0, top, w, 50 * k), styles.topOrigin, a]}>{art}</Layer>;
-}
+});
 
 /**
  * 언덕 (여정): 구간마다 다른 땅을 달려요. 0 초록 들판 · 1 소나무 숲 · 2 모래 언덕과 선인장 · 3 눈 언덕 · 4 사탕 나라 도착 (분홍 언덕 · 결승 문).
@@ -309,7 +312,7 @@ function midHillY(x: number) {
   return 240;
 }
 
-function Hills({ w, h, groundY, k, X, Y, leg }: { w: number; h: number; groundY: number; k: number; X: (x: number) => number; Y: (y: number) => number; leg: number }) {
+const Hills = memo(function Hills({ w, h, groundY, k, X, Y, leg }: { w: number; h: number; groundY: number; k: number; X: (x: number) => number; Y: (y: number) => number; leg: number }) {
   return useMemo(() => {
     const z = ZONES[leg] ?? ZONES[0];
     const s = (n: number) => n * k;
@@ -648,10 +651,10 @@ function Hills({ w, h, groundY, k, X, Y, leg }: { w: number; h: number; groundY:
       </Svg>
     );
   }, [w, h, groundY, k, X, Y, leg]);
-}
+});
 
 /** 레일: 받침 기둥(두 톤 · 받침돌) · 층층이 엇갈린 버팀대 · 침목 · 테두리 있는 두꺼운 레일(아랫면 그늘 + 반짝 줄) */
-function Rails({ track, w, h, groundY, k, X, posts: at, chain }: { track: ReturnType<typeof buildTrack>; w: number; h: number; groundY: number; k: number; X: (x: number) => number; posts: { xs: number[]; until: number }; chain?: boolean }) {
+const Rails = memo(function Rails({ track, w, h, groundY, k, X, posts: at, chain }: { track: ReturnType<typeof buildTrack>; w: number; h: number; groundY: number; k: number; X: (x: number) => number; posts: { xs: number[]; until: number }; chain?: boolean }) {
   return useMemo(() => {
     // 언덕 아래 기둥: 그 x 에서 레일 높이를 찾아 땅까지
     const nearest = (x: number) => {
@@ -708,13 +711,13 @@ function Rails({ track, w, h, groundY, k, X, posts: at, chain }: { track: Return
       </Svg>
     );
   }, [track, w, h, groundY, k, X, at, chain]);
-}
+});
 
 /**
  * 출발 승강장 (구역 완료에서만): 나무 마루 · 기둥 둘 · 줄무늬 차양 · 꼭대기 깃발 · 신호등.
  * go: 신호등 (false 빨강 = 출발 기다려요 · true 초록 = 출발했어요). 깃발은 바람에 살랑.
  */
-function Station({ t, w, h, groundY, k, X, Y, go }: { t: SharedValue<number>; w: number; h: number; groundY: number; k: number; X: (x: number) => number; Y: (y: number) => number; go: boolean }) {
+const Station = memo(function Station({ t, w, h, groundY, k, X, Y, go }: { t: SharedValue<number>; w: number; h: number; groundY: number; k: number; X: (x: number) => number; Y: (y: number) => number; go: boolean }) {
   const art = useMemo(() => {
     const s = (n: number) => n * k;
     const left = X(-4);
@@ -777,7 +780,7 @@ function Station({ t, w, h, groundY, k, X, Y, go }: { t: SharedValue<number>; w:
       </Layer>
     </>
   );
-}
+});
 
 /**
  * 코스터 차: 길 위 점에 바퀴 밑을 대고 진행 방향으로 기울어요 (고리에선 거꾸로 돌아요).
@@ -785,7 +788,7 @@ function Station({ t, w, h, groundY, k, X, Y, go }: { t: SharedValue<number>; w:
  * 팔로로는 꺾이는 반대쪽으로 몸이 쏠리고, 언덕 꼭대기를 넘을 땐 엉덩이가 살짝 떠요 (붕 뜨는 느낌).
  * j: 앞에서 몇 번째 칸 (0 = 맨 앞) — 맨 앞 칸에서 j × gap 만큼 길 따라 뒤에 있어요.
  */
-function Car({ t, j, gap, train, track, k, hero, body, prog, stop, dash, lap }: { t: SharedValue<number>; j: number; gap: number; train: { dist: number[]; endSpeed: number; extra: number }; track: ReturnType<typeof buildTrack>; k: number; hero: HeroKey; body: string; prog?: SceneProgress; stop: { from: number; to: number } | null; dash?: SharedValue<number>; lap?: SharedValue<number> }) {
+const Car = memo(function Car({ t, j, gap, train, track, k, hero, body, prog, stop, dash, lap }: { t: SharedValue<number>; j: number; gap: number; train: { dist: number[]; endSpeed: number; extra: number }; track: ReturnType<typeof buildTrack>; k: number; hero: HeroKey; body: string; prog?: SceneProgress; stop: { from: number; to: number } | null; dash?: SharedValue<number>; lap?: SharedValue<number> }) {
   const cs = CAR_SCALE * k;
   const cw = 66 * cs;
   const ch = 58 * cs;
@@ -868,7 +871,7 @@ function Car({ t, j, gap, train, track, k, hero, body, prog, stop, dash, lap }: 
       </View>
     </Layer>
   );
-}
+});
 
 /** 길 따라 잰 거리 d → 길 위 자리 (0 ~ 1 · 길 밖이면 −1) */
 function paramAt(dist: number[], d: number) {
@@ -901,7 +904,7 @@ function carParam(t: number, dist: number[], endSpeed: number, extra: number, ba
 }
 
 /** 처음 한 번 색종이 팡 (가운데 아래에서 위로 터져 떨어져요) */
-function Confetti({ t, x, y, k, n = 26 }: { t: SharedValue<number>; x: number; y: number; k: number; /** 조각 수 */ n?: number }) {
+const Confetti = memo(function Confetti({ t, x, y, k, n = 26 }: { t: SharedValue<number>; x: number; y: number; k: number; /** 조각 수 */ n?: number }) {
   const bits = useMemo(() => {
     const r = rng(19);
     return Array.from({ length: n }, () => {
@@ -916,7 +919,7 @@ function Confetti({ t, x, y, k, n = 26 }: { t: SharedValue<number>; x: number; y
       ))}
     </>
   );
-}
+});
 
 function Bit({ t, x, y, b }: { t: SharedValue<number>; x: number; y: number; b: { vx: number; vy: number; w: number; h: number; dot: boolean; c: string; spin: number } }) {
   const a = useAnimatedStyle(() => {

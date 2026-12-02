@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Easing, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
@@ -50,6 +50,8 @@ function thrustOf(zone: Zone, p: number) {
  * short: 발사를 짧게 (0.9초).
  */
 export function SpaceScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) {
+  // 하늘이 바뀌는 동안(구역 완료 · 0.05초마다 prog.sky 만 바뀌어요) 땅 · 구름 · 주인공은 다시 그리지 않아요 (끊김 원인 · 2026-12-02)
+  const heroProg = useMemo(() => ({ i: prog.i, n: prog.n, p: prog.p, short: prog.short, tod: prog.tod }), [prog.i, prog.n, prog.p, prog.short, prog.tod]);
   const { w, h } = box;
   const F = useFrame(box);
   const { S, X, Y } = F;
@@ -441,7 +443,7 @@ export function SpaceScene({ box, prog }: { box: SceneBox; prog: SceneProgress }
       <Planet t={float} x={XI(46)} y={Y(150)} r={S(20)} />
       {/* 과 완료: 가까이 다가온 큰 고리 행성 */}
       {zone === 2 ? <Planet t={float} x={XI(272)} y={Y(342)} r={S(34)} /> : null}
-      <Route prog={prog} zone={zone} plant={plant} X={XI} Y={Y} S={S} />
+      <Route prog={heroProg} zone={zone} plant={plant} X={XI} Y={Y} S={S} />
 
       {/* 예습: 발사탑 카운트다운 (3 · 2 · 1 + 불빛 셋) */}
       {zone === 0 ? <Countdown t={count} x={X(262)} top={Y(300)} S={S} /> : null}
@@ -491,13 +493,13 @@ export function SpaceScene({ box, prog }: { box: SceneBox; prog: SceneProgress }
           ].map(([x, y, ph, s]) => <Twinkle key={`c${x}`} t={tw} phase={ph} x={X(x)} y={Y(y)} size={S(s)} color={ph > 0.5 ? '#FF8FB1' : Colors.yellow} line={INK} />)
         : null}
 
-      <Jetter zone={zone} launch={launch} hover={hover} flick={flick} left={X(180) - heroW / 2} top={hoverTop} w={heroW} h={heroH} k={F.k} drop={drop} prog={prog} />
+      <Jetter zone={zone} launch={launch} hover={hover} flick={flick} left={X(180) - heroW / 2} top={hoverTop} w={heroW} h={heroH} k={F.k} drop={drop} prog={heroProg} />
     </View>
   );
 }
 
 /** 별똥별: 꼬리를 끌며 왼쪽 아래로 휙 (한 바퀴의 앞 22% 동안만) */
-function ShootingStar({ t, phase, x, y, len }: { t: SharedValue<number>; phase: number; x: number; y: number; len: number }) {
+const ShootingStar = memo(function ShootingStar({ t, phase, x, y, len }: { t: SharedValue<number>; phase: number; x: number; y: number; len: number }) {
   const a = useAnimatedStyle(() => {
     const p = (t.get() + phase) % 1;
     const q = Math.min(1, p / 0.22);
@@ -517,10 +519,10 @@ function ShootingStar({ t, phase, x, y, len }: { t: SharedValue<number>; phase: 
       </Svg>
     </Layer>
   );
-}
+});
 
 /** 고리 행성: 고리 뒤쪽 → 행성 → 고리 앞쪽 순서로 그려 고리가 행성을 감싸요. 아주 천천히 둥실 */
-function Planet({ t, x, y, r }: { t: SharedValue<number>; x: number; y: number; r: number }) {
+const Planet = memo(function Planet({ t, x, y, r }: { t: SharedValue<number>; x: number; y: number; r: number }) {
   const a = useAnimatedStyle(() => ({ transform: [{ translateY: -Math.sin(t.get() * Math.PI * 2) * r * 0.25 }] }));
   const s = r * 4;
   const c = s / 2;
@@ -566,7 +568,7 @@ function Planet({ t, x, y, r }: { t: SharedValue<number>; x: number; y: number; 
       </Svg>
     </Layer>
   );
-}
+});
 
 /** 2차 곡선 위 한 점 (u 0 ~ 1 · 무대 좌표) */
 const routeAt = (u: number) => {
@@ -582,7 +584,7 @@ const ZONE_FILL = [1 / 3, 2 / 3, 1];
  * 구역이 있으면 길이 구역만큼 (1/3 · 2/3 · 끝까지) 채워지고, 과 완료엔 끝 행성까지 색이 들어요. 회차 진도가 더 앞서면 그만큼 더 채워요.
  * 깃발은 끝낸 과의 행성에만 꽂혀요. 이번 과 깃발은 plant 시계에 맞춰 톡 솟아요.
  */
-function Route({ prog, zone, plant, X, Y, S }: { prog: SceneProgress; zone: Zone; plant: SharedValue<number>; X: (x: number) => number; Y: (y: number) => number; S: (n: number) => number }) {
+const Route = memo(function Route({ prog, zone, plant, X, Y, S }: { prog: SceneProgress; zone: Zone; plant: SharedValue<number>; X: (x: number) => number; Y: (y: number) => number; S: (n: number) => number }) {
   const { i, n } = prog;
   const art = useMemo(() => {
     const at1 = (j: number) => (n > 1 ? j / (n - 1) : 1);
@@ -631,20 +633,20 @@ function Route({ prog, zone, plant, X, Y, S }: { prog: SceneProgress; zone: Zone
         ))}
     </>
   );
-}
+});
 
 /** 작은 깃발 (기둥 + 노란 삼각기) · 아래 끝이 (x, y) */
-function Flag({ x, y, s }: { x: number; y: number; s: number }) {
+const Flag = memo(function Flag({ x, y, s }: { x: number; y: number; s: number }) {
   return (
     <G>
       <Line x1={x} y1={y} x2={x} y2={y - 16 * s} stroke={INK} strokeWidth={1.8} strokeLinecap="round" />
       <Path d={`M${x} ${y - 16 * s} L${x + 11 * s} ${y - 12.5 * s} L${x} ${y - 9 * s} Z`} fill={Colors.yellow} stroke={INK} strokeWidth={1.4} strokeLinejoin="round" />
     </G>
   );
-}
+});
 
 /** 이번 과 깃발: 행성 위로 톡 솟아 꽂혀요 */
-function PlantFlag({ t, x, y, s }: { t: SharedValue<number>; x: number; y: number; s: number }) {
+const PlantFlag = memo(function PlantFlag({ t, x, y, s }: { t: SharedValue<number>; x: number; y: number; s: number }) {
   const fw = 14 * s;
   const fh = 18 * s;
   const a = useAnimatedStyle(() => ({ opacity: Math.min(1, t.get() * 3), transform: [{ scaleY: POP(t.get()) }] }));
@@ -655,20 +657,20 @@ function PlantFlag({ t, x, y, s }: { t: SharedValue<number>; x: number; y: numbe
       </Svg>
     </Layer>
   );
-}
+});
 
 /** 날아오르면 별 줄기가 아래로 휙휙 (발사 전엔 안 보여요) */
-function Rush({ t, gate, phase, x, top, dist, len }: { t: SharedValue<number>; gate: SharedValue<number>; phase: number; x: number; top: number; dist: number; len: number }) {
+const Rush = memo(function Rush({ t, gate, phase, x, top, dist, len }: { t: SharedValue<number>; gate: SharedValue<number>; phase: number; x: number; top: number; dist: number; len: number }) {
   const a = useAnimatedStyle(() => {
     const p = (t.get() + phase) % 1;
     const on = kf(gate.get(), [35, 50], [0, 1]);
     return { opacity: on * kf(p, [0, 20, 100], [0, 0.75, 0]), transform: [{ translateY: top + dist * p }] };
   });
   return <Layer style={[at(x, 0, 2, len), styles.rush, a]} />;
-}
+});
 
 /** 연기 뭉치: 발사 순간 발사대에서 몽글 퍼지며 옆으로 흩어져 사라져요 (한 번) */
-function Puff({ t, delay, x, y, dx, size }: { t: SharedValue<number>; delay: number; x: number; y: number; dx: number; size: number }) {
+const Puff = memo(function Puff({ t, delay, x, y, dx, size }: { t: SharedValue<number>; delay: number; x: number; y: number; dx: number; size: number }) {
   const a = useAnimatedStyle(() => {
     const p = Math.min(1, Math.max(0, (t.get() - (SHAKE - 0.06) - delay) / 0.62));
     const e = OUT(p);
@@ -687,14 +689,14 @@ function Puff({ t, delay, x, y, dx, size }: { t: SharedValue<number>; delay: num
       </Svg>
     </Layer>
   );
-}
+});
 
 /**
  * 발 불꽃 팔로로: 덜덜 → 쿵 웅크림 → 슝 (2.4초) → 둥실.
  * 두 발끝에서 불꽃이 다리 방향으로 뿜어져요 (떨 때 작게 · 발사 순간 크게 · 떠 있을 땐 보통, 두 불꽃이 엇갈려 깜빡).
  * 불꽃 빛이 몸 아래쪽을 따뜻하게 비추고, 슝 오를 땐 몸이 위로 늘어났다 돌아와요.
  */
-function Jetter({ zone, launch, hover, flick, left, top, w, h, k, drop, prog }: { zone: Zone; launch: SharedValue<number>; hover: SharedValue<number>; flick: SharedValue<number>; left: number; top: number; w: number; h: number; k: number; drop: number; prog: SceneProgress }) {
+const Jetter = memo(function Jetter({ zone, launch, hover, flick, left, top, w, h, k, drop, prog }: { zone: Zone; launch: SharedValue<number>; hover: SharedValue<number>; flick: SharedValue<number>; left: number; top: number; w: number; h: number; k: number; drop: number; prog: SceneProgress }) {
   const go = useAnimatedStyle(() => {
     const p = launch.get();
     // 예습: 발사대 위에서 부르르 (시동) · 숨 고르듯 살짝 웅크렸다 펴요
@@ -745,10 +747,10 @@ function Jetter({ zone, launch, hover, flick, left, top, w, h, k, drop, prog }: 
       </Layer>
     </Layer>
   );
-}
+});
 
 /** 발 불꽃 하나: 바깥 주황 + 안 노랑 + 흰 심지. 발끝(위 가운데)을 축으로 다리 방향으로 기울고 깜빡여요 */
-function FootFlame({ zone, launch, flick, phase, x, y, fw, fh, tilt }: { zone: Zone; launch: SharedValue<number>; flick: SharedValue<number>; phase: number; x: number; y: number; fw: number; fh: number; tilt: number }) {
+const FootFlame = memo(function FootFlame({ zone, launch, flick, phase, x, y, fw, fh, tilt }: { zone: Zone; launch: SharedValue<number>; flick: SharedValue<number>; phase: number; x: number; y: number; fw: number; fh: number; tilt: number }) {
   const a = useAnimatedStyle(() => {
     const thrust = thrustOf(zone, launch.get());
     const f = Math.abs(Math.sin((flick.get() + phase) * Math.PI));
@@ -763,10 +765,10 @@ function FootFlame({ zone, launch, flick, phase, x, y, fw, fh, tilt }: { zone: Z
       </Svg>
     </Layer>
   );
-}
+});
 
 /** 소용돌이 은하 (과 완료 · 달 자리): 번진 빛 + 두 갈래 팔 + 밝은 심 */
-function Galaxy({ x, y, s }: { x: number; y: number; s: number }) {
+const Galaxy = memo(function Galaxy({ x, y, s }: { x: number; y: number; s: number }) {
   const arm = (k: number) => `M${x} ${y} Q${x + 22 * s * k} ${y - 4 * s * k} ${x + 26 * s * k} ${y + 8 * s * k} Q${x + 24 * s * k} ${y + 18 * s * k} ${x + 8 * s * k} ${y + 16 * s * k}`;
   return (
     <G transform={`rotate(-22 ${x} ${y}) translate(${x} ${y}) scale(1 0.5) translate(${-x} ${-y})`}>
@@ -780,10 +782,10 @@ function Galaxy({ x, y, s }: { x: number; y: number; s: number }) {
       <Circle cx={x} cy={y} r={3.6 * s} fill="#FFF4D6" stroke={INK} strokeWidth={1.2} />
     </G>
   );
-}
+});
 
 /** 발사탑 (예습): 두 기둥 + 엇갈린 버팀대 + 위 카운트다운 판 자리 · 불빛 세 개 자리 */
-function Tower({ x, base, top, S }: { x: number; base: number; top: number; S: (n: number) => number }) {
+const Tower = memo(function Tower({ x, base, top, S }: { x: number; base: number; top: number; S: (n: number) => number }) {
   const l = x - S(9);
   const r = x + S(9);
   const railTop = top + S(18);
@@ -807,12 +809,12 @@ function Tower({ x, base, top, S }: { x: number; base: number; top: number; S: (
       ))}
     </G>
   );
-}
+});
 
 const LAMP_C = ['#FF7A59', Colors.yellow, '#7BE0A0'];
 
 /** 카운트다운: 판에 3 → 2 → 1, 그 사이 불빛이 빨강 · 노랑 · 초록 차례로 켜져요 (멈추면 1 · 불빛 셋 모두) */
-function Countdown({ t, x, top, S }: { t: SharedValue<number>; x: number; top: number; S: (n: number) => number }) {
+const Countdown = memo(function Countdown({ t, x, top, S }: { t: SharedValue<number>; x: number; top: number; S: (n: number) => number }) {
   const railTop = top + S(18);
   return (
     <>
@@ -824,9 +826,9 @@ function Countdown({ t, x, top, S }: { t: SharedValue<number>; x: number; top: n
       ))}
     </>
   );
-}
+});
 
-function Digit({ t, j, d, x, top, S }: { t: SharedValue<number>; j: number; d: number; x: number; top: number; S: (n: number) => number }) {
+const Digit = memo(function Digit({ t, j, d, x, top, S }: { t: SharedValue<number>; j: number; d: number; x: number; top: number; S: (n: number) => number }) {
   const a = useAnimatedStyle(() => {
     const k = Math.min(2, Math.floor(t.get() * 3));
     const local = t.get() * 3 - j;
@@ -843,9 +845,9 @@ function Digit({ t, j, d, x, top, S }: { t: SharedValue<number>; j: number; d: n
       </Svg>
     </Layer>
   );
-}
+});
 
-function Lamp({ t, j, x, y, r, color }: { t: SharedValue<number>; j: number; x: number; y: number; r: number; color: string }) {
+const Lamp = memo(function Lamp({ t, j, x, y, r, color }: { t: SharedValue<number>; j: number; x: number; y: number; r: number; color: string }) {
   const a = useAnimatedStyle(() => ({ opacity: t.get() >= j / 3 + 0.03 ? 1 : 0 }));
   const s = r * 5;
   return (
@@ -863,6 +865,6 @@ function Lamp({ t, j, x, y, r, color }: { t: SharedValue<number>; j: number; x: 
       </Svg>
     </Layer>
   );
-}
+});
 
 const styles = StyleSheet.create({ leftOrigin: { transformOrigin: '0% 50%' }, topOrigin: { transformOrigin: '50% 0%' }, bottomOrigin: { transformOrigin: '50% 100%' }, bottomLeftOrigin: { transformOrigin: '0% 100%' }, rush: { borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.8)' } });

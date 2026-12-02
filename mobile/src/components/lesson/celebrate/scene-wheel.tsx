@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useAnimatedStyle, useDerivedValue, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -50,6 +50,8 @@ export const litCarsOf = (i: number, n: number) => (i >= n ? N : Math.min(N, Mat
  * 진도: 과마다 곤돌라가 하나씩 더 불이 켜지고 (마지막 과는 모두), 불꽃은 큰 장면(5의 배수 · 마지막 과)에서만.
  */
 export function WheelScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) {
+  // 하늘이 바뀌는 동안(구역 완료 · 0.05초마다 prog.sky 만 바뀌어요) 땅 · 구름 · 주인공은 다시 그리지 않아요 (끊김 원인 · 2026-12-02)
+  const heroProg = useMemo(() => ({ i: prog.i, n: prog.n, p: prog.p, short: prog.short, tod: prog.tod }), [prog.i, prog.n, prog.p, prog.short, prog.tod]);
   const { w, h } = box;
   const F = useFrame(box);
   const { S, X, Y } = F;
@@ -79,7 +81,7 @@ export function WheelScene({ box, prog }: { box: SceneBox; prog: SceneProgress }
   const mx = X(334);
   // 달: 오른쪽 위 (관람차 꼭대기보다 높이 · 사용자 요청)
   const my = Y(12);
-  const cars = Array.from({ length: N }, (_, i) => <Gondola key={i} t={turn} deg={deg} i={i} on={i < lit} glow={i === 0 && zone === 2} cx={cx} cy={cy} R={R} k={F.k} prog={prog} />);
+  const cars = Array.from({ length: N }, (_, i) => <Gondola key={i} t={turn} deg={deg} i={i} on={i < lit} glow={i === 0 && zone === 2} cx={cx} cy={cy} R={R} k={F.k} prog={heroProg} />);
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -252,7 +254,7 @@ function skylineOf(w: number, g: number, k: number) {
 /**
  * 놀이공원 (관람차 뒤 양옆): 구간마다 하나씩 더 — 1 회전목마(왼쪽) · 2 성(오른쪽) · 3 자이로드롭(왼쪽 뒤) · 4 성에 깃발 불빛.
  */
-function Park({ leg, w, ground, k }: { leg: number; w: number; ground: number; k: number }) {
+const Park = memo(function Park({ leg, w, ground, k }: { leg: number; w: number; ground: number; k: number }) {
   if (leg < 1) return null;
   const s = (n: number) => n * k;
   const g = ground + 2;
@@ -296,9 +298,9 @@ function Park({ leg, w, ground, k }: { leg: number; w: number; ground: number; k
       ) : null}
     </Svg>
   );
-}
+});
 
-function Legs({ cx, cy, ground, k, w }: { cx: number; cy: number; ground: number; k: number; w: number }) {
+const Legs = memo(function Legs({ cx, cy, ground, k, w }: { cx: number; cy: number; ground: number; k: number; w: number }) {
   const spread = 92 * k;
   const leg = (x: number) => {
     // 축에서 땅까지 두께 있는 기둥 (크림 + 잉크 테두리)
@@ -318,12 +320,12 @@ function Legs({ cx, cy, ground, k, w }: { cx: number; cy: number; ground: number
       <Rect x={cx - spread - 18 * k} y={ground - 8 * k} width={(spread + 18 * k) * 2} height={12 * k} rx={5 * k} fill="#6A5AA6" stroke={INK} strokeWidth={LINE} />
     </Svg>
   );
-}
+});
 
 /**
  * 바퀴. 테 안쪽 전구는 이 레벨의 과 수만큼 (최대 24) — 끝낸 과마다 하나씩 노랗게 켜지고, 남은 과는 꺼진 회색 전구예요.
  */
-function Wheel({ deg, cx, cy, R, k, bulbs, litBulbs, litSpokes }: { deg: SharedValue<number>; cx: number; cy: number; R: number; k: number; bulbs: number; litBulbs: number; litSpokes: number }) {
+const Wheel = memo(function Wheel({ deg, cx, cy, R, k, bulbs, litBulbs, litSpokes }: { deg: SharedValue<number>; cx: number; cy: number; R: number; k: number; bulbs: number; litBulbs: number; litSpokes: number }) {
   const a = useAnimatedStyle(() => ({ transform: [{ rotate: `${deg.get()}deg` }] }));
   const size = R * 2 + 24 * k;
   const c = size / 2;
@@ -384,7 +386,7 @@ function Wheel({ deg, cx, cy, R, k, bulbs, litBulbs, litSpokes }: { deg: SharedV
     );
   }, [R, c, k, size, bulbs, litBulbs, litSpokes]);
   return <Layer style={[at(cx - c, cy - c, size, size), a]}>{art}</Layer>;
-}
+});
 
 /**
  * 곤돌라 하나: 바퀴 테의 고리에 매달려 늘 수평 · 살짝 흔들려요. 0번이 팔로로가 탄 큰 곤돌라.
@@ -392,7 +394,7 @@ function Wheel({ deg, cx, cy, R, k, bulbs, litBulbs, litSpokes }: { deg: SharedV
  * 팔로로는 곤돌라가 흔들리면 반대로 살짝 기울어 균형을 잡고, 신나서 살짝 들썩여요.
  * on: 불 켜진 곤돌라 (뒤에 따뜻한 빛 · 안쪽이 환하게) · 꺼진 곤돌라는 흐리게.
  */
-function Gondola({ t, deg, i, on, glow, cx, cy, R, k, prog }: { t: SharedValue<number>; deg: SharedValue<number>; i: number; on: boolean; glow: boolean; cx: number; cy: number; R: number; k: number; prog: SceneProgress }) {
+const Gondola = memo(function Gondola({ t, deg, i, on, glow, cx, cy, R, k, prog }: { t: SharedValue<number>; deg: SharedValue<number>; i: number; on: boolean; glow: boolean; cx: number; cy: number; R: number; k: number; prog: SceneProgress }) {
   const big = i === 0;
   // 큰 곤돌라: 팔로로(폭 64)가 기둥 사이에 7 이상 띄워 앉고, 앞판은 몸 아래 1/4 만 가려요
   const gw = (big ? 92 : 40) * k;
@@ -454,9 +456,9 @@ function Gondola({ t, deg, i, on, glow, cx, cy, R, k, prog }: { t: SharedValue<n
       ) : null}
     </Layer>
   );
-}
+});
 
-function Cabin({ w, h, k, color, lit, front, part }: { w: number; h: number; k: number; color: string; lit: boolean; front: number; part: 'all' | 'back' | 'front' }) {
+const Cabin = memo(function Cabin({ w, h, k, color, lit, front, part }: { w: number; h: number; k: number; color: string; lit: boolean; front: number; part: 'all' | 'back' | 'front' }) {
   const m = 3 * k;
   const roofB = 15 * k;
   const baseT = h - front;
@@ -493,13 +495,13 @@ function Cabin({ w, h, k, color, lit, front, part }: { w: number; h: number; k: 
       ) : null}
     </Svg>
   );
-}
+});
 
 /**
  * 바닥: 천막 두 채 · 땅(관람차 아래 빛 웅덩이 · 타일 길 · 풀) · 덤불 · 가로등 · 줄 전구 (짝수 · 홀수 전구가 번갈아 깜빡).
  * 가로등 · 덤불은 땅 선 위로 솟아서 Svg 를 HEAD 만큼 위로 올려 그려요 (잘리지 않게).
  */
-function Ground({ t, w, top, height, k, cx }: { t: SharedValue<number>; w: number; top: number; height: number; k: number; cx: number }) {
+const Ground = memo(function Ground({ t, w, top, height, k, cx }: { t: SharedValue<number>; w: number; top: number; height: number; k: number; cx: number }) {
   const wire = useMemo(() => {
     const y0 = 16 * k;
     const sag = 12 * k;
@@ -641,13 +643,13 @@ function Ground({ t, w, top, height, k, cx }: { t: SharedValue<number>; w: numbe
       <Layer style={[at(0, top - 24 * k), odd]}>{bulbs(1)}</Layer>
     </>
   );
-}
+});
 
 /**
  * 타는 곳 (예습 화면): 맨 아래 선 큰 곤돌라 밑을 받치는 발판 + 양옆 난간 + 왼쪽 작은 매표소 · 줄 서는 기둥.
  * 땅 선 위로 솟는 매표소 높이(TOP)만큼 Svg 를 올려 그려요 (잘리지 않게).
  */
-function Station({ cx, ground, k, w }: { cx: number; ground: number; k: number; w: number }) {
+const Station = memo(function Station({ cx, ground, k, w }: { cx: number; ground: number; k: number; w: number }) {
   const s = (n: number) => n * k;
   const TOP = s(84);
   const g = TOP;
@@ -696,7 +698,7 @@ function Station({ cx, ground, k, w }: { cx: number; ground: number; k: number; 
       ))}
     </Svg>
   );
-}
+});
 
 const styles = StyleSheet.create({
   topOrigin: { transformOrigin: '50% 0%' },

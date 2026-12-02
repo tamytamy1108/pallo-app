@@ -1,5 +1,5 @@
 
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Easing, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -72,6 +72,8 @@ function sunOf(p: number) {
  * short: 가까이에서 빠르게 날아 들어와요 (0.45초).
  */
 export function SkyScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) {
+  // 하늘이 바뀌는 동안(구역 완료 · 0.05초마다 prog.sky 만 바뀌어요) 땅 · 구름 · 주인공은 다시 그리지 않아요 (끊김 원인 · 2026-12-02)
+  const heroProg = useMemo(() => ({ i: prog.i, n: prog.n, p: prog.p, short: prog.short, tod: prog.tod }), [prog.i, prog.n, prog.p, prog.short, prog.tod]);
   const { w, h } = box;
   const F = useFrame(box);
   const { S, X, Y } = F;
@@ -225,7 +227,7 @@ export function SkyScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) 
       <BigCloud t={swayB} left={0.48 * w} top={seaTop + S(40)} cw={0.78 * w} seed={73} tone={sky.tone.near} amp={S(22)} />
       {/* 팔로로 그림자: 바로 아래 큰 구름 ② 윗면에 (높이 오르면 작고 옅게) */}
       <FloorShadow enter={enter} bob={bob} reach={reach} x={X(236)} y={seaTop + S(40) + 0.78 * w * CUMULUS_RATIO * 0.3} w={S(96)} k={F.k} />
-      <Flyer enter={enter} bob={bob} reach={reach} w={w} k={F.k} left={X(236) - heroW / 2} top={Y(150) - heroH / 2} heroW={heroW} heroH={heroH} prog={prog} />
+      <Flyer enter={enter} bob={bob} reach={reach} w={w} k={F.k} left={X(236) - heroW / 2} top={Y(150) - heroH / 2} heroW={heroW} heroH={heroH} prog={heroProg} />
       {/* 팔로로 앞을 지나가는 옅은 안개 구름 (테두리 없이 · 구름 속을 나는 느낌) */}
       <Strip t={mist} w={w} top={Y(122)} tone={sky.tone.mist} fade={0.8 * (1 - 0.45 * sky.night)} items={[{ x: 0.12 * w, y: 0, cw: S(118), seed: 52 }, { x: 0.66 * w, y: S(40), cw: S(92), seed: 57 }]} />
     </View>
@@ -236,7 +238,7 @@ export function SkyScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) 
  * 아래 땅 (여정): 구간마다 다른 땅 위를 날아요. 0 도시 · 1 들판과 풍차 · 2 눈 덮인 산 · 3 바다와 돛단배 · 4 섬 도착 (야자수 · 노란 깃발).
  * 밤이 되면 남보라로 어둡게 덮어요.
  */
-function SkyLand({ leg, w, top, height, k, night, haze }: { leg: number; w: number; top: number; height: number; k: number; night: number; haze: string }) {
+const SkyLand = memo(function SkyLand({ leg, w, top, height, k, night, haze }: { leg: number; w: number; top: number; height: number; k: number; night: number; haze: string }) {
   const s = (n: number) => n * k;
   const g = s(34);
   const sea = (y: number) => (
@@ -333,7 +335,7 @@ function SkyLand({ leg, w, top, height, k, night, haze }: { leg: number; w: numb
       </G>
     </Svg>
   );
-}
+});
 
 type Roof = 'flat' | 'gable' | 'step' | 'tower' | 'antenna' | 'dome';
 /** 도시 길 높이 (땅 칸 위에서): 빌딩 바닥 · 보도 · 차도 · 공원 */
@@ -608,7 +610,7 @@ function cityArt(w: number, s: (n: number) => number, haze: string) {
 }
 
 /** 길 위 작은 차 (둥근 몸 · 창 · 바퀴 둘) */
-function Car({ x, y, s }: { x: number; y: number; s: (n: number) => number }) {
+const Car = memo(function Car({ x, y, s }: { x: number; y: number; s: (n: number) => number }) {
   return (
     <G>
       <Path d={`M${x + s(6)} ${y - s(4)} l${s(4)} ${-s(6)} h${s(12)} l${s(5)} ${s(6)}`} fill="#E1ECFA" stroke={INK} strokeWidth={1.6} strokeLinejoin="round" />
@@ -618,10 +620,10 @@ function Car({ x, y, s }: { x: number; y: number; s: (n: number) => number }) {
       <Circle cx={x + s(30)} cy={y - s(2)} r={s(1.3)} fill="#FFF3C4" />
     </G>
   );
-}
+});
 
 /** 초승달 (번진 빛 + 왼쪽으로 굽은 달) */
-function Moon({ x, y, r, opacity }: { x: number; y: number; r: number; opacity: number }) {
+const Moon = memo(function Moon({ x, y, r, opacity }: { x: number; y: number; r: number; opacity: number }) {
   return (
     <>
       {/* 달빛: 겹겹이 번지는 빛 + 아래로 비스듬히 내려오는 옅은 빛줄기 */}
@@ -632,10 +634,10 @@ function Moon({ x, y, r, opacity }: { x: number; y: number; r: number; opacity: 
       <Path d={`M${x} ${y - r} A${r} ${r} 0 1 0 ${x} ${y + r} A${r * 0.72} ${r} 0 1 1 ${x} ${y - r} Z`} fill="#FFF3C4" stroke={INK} strokeWidth={LINE} strokeLinejoin="round" opacity={opacity} />
     </>
   );
-}
+});
 
 /** 구름 띠: 화면 폭만큼 왼쪽으로 흘러가고 다시 처음부터 (세 벌을 이어 붙여 이음매가 안 보여요) */
-function Strip({ t, w, top, items, tone, fade }: { t: SharedValue<number>; w: number; top: number; items: { x: number; y: number; cw: number; seed: number }[]; tone: CloudTone; fade: number }) {
+const Strip = memo(function Strip({ t, w, top, items, tone, fade }: { t: SharedValue<number>; w: number; top: number; items: { x: number; y: number; cw: number; seed: number }[]; tone: CloudTone; fade: number }) {
   const a = useAnimatedStyle(() => ({ transform: [{ translateX: -w * t.get() }] }));
   const tall = Math.max(...items.map((c) => c.y + c.cw * CUMULUS_RATIO)) + 4;
   return (
@@ -643,21 +645,21 @@ function Strip({ t, w, top, items, tone, fade }: { t: SharedValue<number>; w: nu
       {[-1, 0, 1].flatMap((o) => items.map((c, i) => <Cumulus key={`${o}-${i}`} w={c.cw} seed={c.seed} tone={tone} style={at(c.x + o * w, c.y)} />))}
     </Layer>
   );
-}
+});
 
 
 /** 바닥 큰 뭉게구름 하나: 제자리에서 천천히 좌우로 흔들려요 (화면 밖으로 넘친 채 · 흘러가 버리지 않아요) */
-function BigCloud({ t, left, top, cw, seed, tone, amp }: { t: SharedValue<number>; left: number; top: number; cw: number; seed: number; tone: CloudTone; amp: number }) {
+const BigCloud = memo(function BigCloud({ t, left, top, cw, seed, tone, amp }: { t: SharedValue<number>; left: number; top: number; cw: number; seed: number; tone: CloudTone; amp: number }) {
   const a = useAnimatedStyle(() => ({ transform: [{ translateX: amp * Math.sin(t.get() * Math.PI * 2) }] }));
   return (
     <Layer style={[at(left, top, cw, cw * CUMULUS_RATIO), a]}>
       <Cumulus w={cw} seed={seed} tone={tone} />
     </Layer>
   );
-}
+});
 
 /** 구름 바닥 그림자: 날아 들어오며 나타나고, 팔로로가 위로 뜨면 작고 옅어져요 */
-function FloorShadow({ enter, bob, reach, x, y, w, k }: { enter: SharedValue<number>; bob: SharedValue<number>; reach: number; x: number; y: number; w: number; k: number }) {
+const FloorShadow = memo(function FloorShadow({ enter, bob, reach, x, y, w, k }: { enter: SharedValue<number>; bob: SharedValue<number>; reach: number; x: number; y: number; w: number; k: number }) {
   const a = useAnimatedStyle(() => {
     const e = FLY_IN(enter.get());
     const c = 0.5 - 0.5 * Math.cos(bob.get() * Math.PI * 2);
@@ -668,14 +670,14 @@ function FloorShadow({ enter, bob, reach, x, y, w, k }: { enter: SharedValue<num
       <ContactShadow w={w} h={14 * k} color="#5D74B8" opacity={0.35} />
     </Layer>
   );
-}
+});
 
 /**
  * 날아 들어오는 팔로로 + 현수막 (왼쪽 아래에서 기울어진 채 → 둥실).
  * 현수막 줄은 팔로로 왼손 끝에 이어져요 (줄 끝은 손 뒤로 숨어요). 등 뒤로 바람 자국이 흘러가고, 뒤에서 은은한 햇빛.
  * 둥실 위로 오를 땐 몸이 살짝 들리고(뒤로 기울고), 내려올 땐 앞으로 숙여요.
  */
-function Flyer({ enter, bob, reach, w, k, left, top, heroW, heroH, prog }: { enter: SharedValue<number>; bob: SharedValue<number>; reach: number; w: number; k: number; left: number; top: number; heroW: number; heroH: number; prog: SceneProgress }) {
+const Flyer = memo(function Flyer({ enter, bob, reach, w, k, left, top, heroW, heroH, prog }: { enter: SharedValue<number>; bob: SharedValue<number>; reach: number; w: number; k: number; left: number; top: number; heroW: number; heroH: number; prog: SceneProgress }) {
   const inA = useAnimatedStyle(() => {
     const e = FLY_IN(enter.get());
     return { transform: [{ translateX: -(1 - e) * w * 0.95 * reach }, { translateY: (1 - e) * 130 * k * reach }, { rotate: `${-16 * (1 - e) * reach}deg` }] };
@@ -696,13 +698,13 @@ function Flyer({ enter, bob, reach, w, k, left, top, heroW, heroH, prog }: { ent
       </Layer>
     </Layer>
   );
-}
+});
 
 /**
  * 팔로로가 타는 종이비행기 (상황 맵 종이비행기와 같은 그림 · viewBox 80 × 30 · 코가 오른쪽).
  * 몸 아래쪽에 대고 살짝 기울여요. part: back 먼 쪽 날개(몸 뒤) · front 가까운 날개 + 몸통(몸 앞 · 다리가 날개 뒤로 들어가요).
  */
-function RidePlane({ w, h, part }: { w: number; h: number; part: 'back' | 'front' }) {
+const RidePlane = memo(function RidePlane({ w, h, part }: { w: number; h: number; part: 'back' | 'front' }) {
   const pw = w * 1.36;
   const ph = (pw * 30) / 80;
   // 그림이 80 단위로 늘어나서 선도 같이 굵어져요 → 화면에서 앱 선 굵기(LINE)로 보이게 줄여요
@@ -723,14 +725,14 @@ function RidePlane({ w, h, part }: { w: number; h: number; part: 'back' | 'front
       </Svg>
     </View>
   );
-}
+});
 
 
 /**
  * 구름 바다 (복습 · 과 완료 — 높이 올라 땅이 안 보일 때): 뭉게구름을 세 줄로 겹쳐 쌓아요.
  * 뒤 줄은 작고 옅게(윤곽 없이) · 가운데 줄은 옅은 파란 윤곽 · 앞 줄은 크게 잉크 윤곽. 앞 줄 아래는 구름 몸 색으로 채워 틈이 없어요.
  */
-function CloudSea({ w, top, height, k, tones }: { w: number; top: number; height: number; k: number; tones: { far: CloudTone; mid: CloudTone; near: CloudTone } }) {
+const CloudSea = memo(function CloudSea({ w, top, height, k, tones }: { w: number; top: number; height: number; k: number; tones: { far: CloudTone; mid: CloudTone; near: CloudTone } }) {
   const rows = [
     { tone: tones.far, cw: w * 0.46, step: 0.36, y: 0, shift: 0.1, seed: 101 },
     { tone: tones.mid, cw: w * 0.58, step: 0.42, y: 34 * k, shift: -0.18, seed: 131 },
@@ -772,4 +774,4 @@ function CloudSea({ w, top, height, k, tones }: { w: number; top: number; height
       </Svg>
     </View>
   );
-}
+});

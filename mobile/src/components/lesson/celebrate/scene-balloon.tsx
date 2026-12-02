@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Easing, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -88,6 +88,8 @@ const SEAMS = GORE_C.slice(1).map((_, j) => `M80 6 ${down(-1 + (2 * (j + 1)) / G
  * short: 아래에서 조금만 떠올라요 (0.5초).
  */
 export function BalloonScene({ box, prog }: { box: SceneBox; prog: SceneProgress }) {
+  // 하늘이 바뀌는 동안(구역 완료 · 0.05초마다 prog.sky 만 바뀌어요) 땅 · 구름 · 주인공은 다시 그리지 않아요 (끊김 원인 · 2026-12-02)
+  const heroProg = useMemo(() => ({ i: prog.i, n: prog.n, p: prog.p, short: prog.short, tod: prog.tod }), [prog.i, prog.n, prog.p, prog.short, prog.tod]);
   const { w, h } = box;
   const F = useFrame(box);
   const { S, X, Y } = F;
@@ -165,7 +167,7 @@ export function BalloonScene({ box, prog }: { box: SceneBox; prog: SceneProgress
 
       {alt < 2 ? <Land t={rise} kind={LANDS[legOf(prog)]} p={prog.p} w={w} top={groundTop} height={h - Y(300)} k={F.k} /> : null}
 
-      <Balloon rise={rise} sway={sway} short={prog.short} prog={prog} left={X(192) - (BW * bk) / 2} top={Y(28) - S(14) * prog.p} bk={bk} lift={prog.short ? S(90) : h} />
+      <Balloon rise={rise} sway={sway} short={prog.short} prog={heroProg} left={X(192) - (BW * bk) / 2} top={Y(28) - S(14) * prog.p} bk={bk} lift={prog.short ? S(90) : h} />
     </View>
   );
 }
@@ -175,7 +177,7 @@ export function BalloonScene({ box, prog }: { box: SceneBox; prog: SceneProgress
  * 뒤 줄은 작고 옅게(윤곽 없이) · 가운데 줄은 옅은 윤곽 · 앞 줄은 크게 잉크 윤곽. 앞 줄 아래는 구름 몸 색으로 채워 틈이 없어요.
  * 열기구가 떠오르는 동안 조금 아래로 가라앉아요.
  */
-function CloudSea({ t, w, top, height, k, tones }: { t: SharedValue<number>; w: number; top: number; height: number; k: number; tones: { far: CloudTone; mid: CloudTone; near: CloudTone } }) {
+const CloudSea = memo(function CloudSea({ t, w, top, height, k, tones }: { t: SharedValue<number>; w: number; top: number; height: number; k: number; tones: { far: CloudTone; mid: CloudTone; near: CloudTone } }) {
   const sink = useAnimatedStyle(() => ({ transform: [{ translateY: DROP(t.get()) * 26 * k }] }));
   const rows = [
     { tone: tones.far, cw: w * 0.46, step: 0.36, y: 0, shift: 0.1, seed: 101 },
@@ -217,9 +219,9 @@ function CloudSea({ t, w, top, height, k, tones }: { t: SharedValue<number>; w: 
       </Svg>
     </Layer>
   );
-}
+});
 
-function FallingCloud({ t, phase, left, from, to, cw, seed, tone }: { t: SharedValue<number>; phase: number; left: number; from: number; to: number; cw: number; seed: number; tone: CloudTone }) {
+const FallingCloud = memo(function FallingCloud({ t, phase, left, from, to, cw, seed, tone }: { t: SharedValue<number>; phase: number; left: number; from: number; to: number; cw: number; seed: number; tone: CloudTone }) {
   const a = useAnimatedStyle(() => {
     const p = (t.get() + phase) % 1;
     return { transform: [{ translateY: from + (to - from) * p }] };
@@ -229,10 +231,10 @@ function FallingCloud({ t, phase, left, from, to, cw, seed, tone }: { t: SharedV
       <Cumulus w={cw} seed={seed} tone={tone} />
     </Layer>
   );
-}
+});
 
 /** 새 한 마리: 오른쪽 → 왼쪽으로 날며 날개를 파닥 */
-function Bird({ t, flap, phase, y, w, size }: { t: SharedValue<number>; flap: SharedValue<number>; phase: number; y: number; w: number; size: number }) {
+const Bird = memo(function Bird({ t, flap, phase, y, w, size }: { t: SharedValue<number>; flap: SharedValue<number>; phase: number; y: number; w: number; size: number }) {
   const a = useAnimatedStyle(() => {
     const p = (t.get() + phase) % 1;
     return { transform: [{ translateX: w + size - (w + size * 3) * p }, { translateY: Math.sin(p * Math.PI * 4) * size * 0.25 }] };
@@ -247,7 +249,7 @@ function Bird({ t, flap, phase, y, w, size }: { t: SharedValue<number>; flap: Sh
       </Layer>
     </Layer>
   );
-}
+});
 
 type LandKind = 'town' | 'hills' | 'sea' | 'clouds' | 'island';
 /** 여정 구간 → 아래: 마을 → 산 → 바다 → 구름 위 → 마지막 과 무지개 섬 도착 */
@@ -258,7 +260,7 @@ const LANDS: readonly LandKind[] = ['town', 'hills', 'sea', 'clouds', 'island'];
  * 진도가 클수록 더 멀리 (높이 떠 있어요) — 첫 과는 땅이 거의 그대로 · 마지막 과는 바다 윗자락만 보여요.
  * town: 언덕 · 집 · 나무 · hills: 눈 덮인 산 + 초록 언덕 · sea: 먼 섬 + 물결 · 돛단배
  */
-function Land({ t, kind, p, w, top, height, k }: { t: SharedValue<number>; kind: LandKind; p: number; w: number; top: number; height: number; k: number }) {
+const Land = memo(function Land({ t, kind, p, w, top, height, k }: { t: SharedValue<number>; kind: LandKind; p: number; w: number; top: number; height: number; k: number }) {
   // 마지막 과에도 바다 · 돛단배가 보상 줄 위에 보이게 (너무 멀리 내려가지 않게)
   const far = 0.08 + 0.16 * p;
   const back = useAnimatedStyle(() => ({ transform: [{ translateY: DROP(t.get()) * height * far * 0.8 }] }));
@@ -470,7 +472,7 @@ function Land({ t, kind, p, w, top, height, k }: { t: SharedValue<number>; kind:
       </Layer>
     </>
   );
-}
+});
 
 /** 팔로로 자리 (바구니 안 · 몸 아래 40%는 바구니 앞판 뒤로 · 눈과 팔은 테 위로 또렷하게) */
 const RIDER_W = 62;
@@ -482,7 +484,7 @@ const RIDER_BOTTOM = RIM_Y + RIDER_W * (332 / 520) * 0.4;
  * 팔로로는 바구니 안에 타요 — 뒤(줄 · 풍선 · 바구니 안쪽) → 팔로로 → 바구니 앞판(테 · 엮은 줄) 순서로 그려 아랫몸이 앞판 뒤로 들어가요.
  * 팔로로는 바구니 안에서 살짝 통통 뛰고, 풍선이 기울면 반대로 몸을 살짝 기울여 균형을 잡아요.
  */
-function Balloon({ rise, sway, short, prog, left, top, bk, lift }: { rise: SharedValue<number>; sway: SharedValue<number>; short: boolean; prog: SceneProgress; left: number; top: number; bk: number; lift: number }) {
+const Balloon = memo(function Balloon({ rise, sway, short, prog, left, top, bk, lift }: { rise: SharedValue<number>; sway: SharedValue<number>; short: boolean; prog: SceneProgress; left: number; top: number; bk: number; lift: number }) {
   // 버너 '화르륵' 하고 떠올라요
   useSceneSound([['burner', short ? 0 : 150]]);
   const bounce = useClock(1700, { delay: short ? 600 : 2300, rest: 0 });
@@ -515,10 +517,10 @@ function Balloon({ rise, sway, short, prog, left, top, bk, lift }: { rise: Share
       </Layer>
     </Layer>
   );
-}
+});
 
 /** 바구니 앞판: 테 띠 + 엮은 몸통 (팔로로 아랫몸 앞에) */
-function BasketFront({ w, h }: { w: number; h: number }) {
+const BasketFront = memo(function BasketFront({ w, h }: { w: number; h: number }) {
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { width: w, height: h }]}>
       <Svg width={w} height={h} viewBox={`0 0 ${BW} ${BH}`}>
@@ -535,10 +537,10 @@ function BasketFront({ w, h }: { w: number; h: number }) {
       </Svg>
     </View>
   );
-}
+});
 
 /** 풍선 · 줄 · 바구니 안쪽 (팔로로 뒤) */
-function BalloonBack({ w, h }: { w: number; h: number }) {
+const BalloonBack = memo(function BalloonBack({ w, h }: { w: number; h: number }) {
   return (
     <Svg width={w} height={h} viewBox={`0 0 ${BW} ${BH}`}>
       <Defs>
@@ -574,7 +576,7 @@ function BalloonBack({ w, h }: { w: number; h: number }) {
       <Rect x={40} y={229} width={80} height={6} rx={3} fill="#A86A35" stroke={INK} strokeWidth={2} />
     </Svg>
   );
-}
+});
 
 const styles = StyleSheet.create({
   topOrigin: { transformOrigin: '50% 0%' },

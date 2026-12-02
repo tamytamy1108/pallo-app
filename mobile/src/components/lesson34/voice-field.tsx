@@ -48,7 +48,7 @@ export function VoiceField({
   };
   return (
     <View>
-      <GrowInput
+      <GrowInput answer
         value={value}
         onChangeText={onChangeText}
         placeholder={on ? '듣는 중…' : placeholder}

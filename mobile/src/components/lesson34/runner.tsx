@@ -6,17 +6,17 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 import { DevSkip } from '@/components/dev-skip';
 import { LessonTop } from '@/components/lesson/lesson-top';
 import { Peek } from '@/components/lesson/peek';
-import { ConfirmDialog } from '@/components/ui/dialog';
+import { LessonModal } from '@/components/lesson/lesson-modal';
 import { showToast } from '@/components/ui/toast';
 import { Colors } from '@/constants/theme';
 import { findStep34 } from '@/data/lessons34';
-import { sfx } from '@/lib/feedback';
+import { haptic, sfx } from '@/lib/feedback';
 import { setNoSpeak, useLearnPrefs } from '@/state/learn-prefs';
 import { clearPos, isDone, savePos, stepKey, useSavedPos } from '@/state/progress';
 import { stopSpeaking } from '@/lib/tts';
 
 import { MatchBlock } from './blocks/match';
-import { BlindBlock, ChooseBlock, DuoBlock, ExplainBlock, ReadBlock, ScoreBlock } from './blocks/misc';
+import { ChooseBlock, ExplainBlock, ScoreBlock } from './blocks/misc';
 import { ExprsBlock } from './blocks/exprs';
 import { BuildBlock } from './blocks/build';
 import { FillBlock } from './blocks/fill';
@@ -26,7 +26,6 @@ import { leave34, useSoundToggle, useStepFinish, type StepCtx } from './finish';
 import { RunnerCtx, type Runner } from './frame';
 import { dropRun, loadRun, saveRun } from './store';
 import type { LogItem, Task34 } from './types';
-import { IMG } from './ui';
 
 /**
  * Lv.3 · 4 코너 진행기 (프로토타입 openTasks · tkRender · tkNext · tkClose).
@@ -146,8 +145,9 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
 
   // X → '정말 그만할까요?' → 그만하면 슬픈 소리 + 멈춘 곳 저장
   const quit = () => {
-    // 슬픈 소리는 확인 창이 내요 (confirmSfx)
     setAskQuit(false);
+    sfx('quit');
+    haptic('warning');
     stopSpeaking();
     if (i > 0 && i < tasks.length) {
       saveRun(key, { tasks, i, res: res.current });
@@ -168,28 +168,26 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
         </View>
       </RunnerCtx.Provider>
       <Peek n={peek?.n ?? 0} line={peek?.line ?? null} bottom={PEEK_BOTTOM} />
-      <ConfirmDialog
+      {/* 그만하기 · 이어 하기 창: 모든 레벨 같은 아래 카드 (Lv.0~2 진행기 · 단계 화면과 같은 LessonModal · 2026-12-02) */}
+      <LessonModal
         open={askQuit && !finished}
-        variant="card"
+        img="purple"
         title="정말 그만할까요?"
-        message={left <= 1 ? '마지막 문제만 남았어요!' : `${left}문제만 더 하면 끝나요`}
-        confirmLabel="그만하기"
-        cancelLabel="계속하기"
-        destructive
-        confirmSfx="quit"
-        onConfirm={quit}
-        onCancel={() => setAskQuit(false)}
+        desc={left <= 1 ? '마지막 문제만 남았어요!' : `${left}문제만 더 하면 끝나요`}
+        yes="계속하기"
+        no="그만하기"
+        onYes={() => setAskQuit(false)}
+        onNo={quit}
       />
-      <ConfirmDialog
+      <LessonModal
         open={askResume && !askQuit}
-        variant="card"
-        image={IMG.yellow}
+        img="yellow"
         title="이어서 할까요?"
-        message={`${snap?.i ?? 0}/${snap?.tasks.length ?? 0}까지 했어요`}
-        confirmLabel="이어서 하기"
-        cancelLabel="처음부터 하기"
-        onConfirm={() => setAskResume(false)}
-        onCancel={() => {
+        desc={`${snap?.i ?? 0}/${snap?.tasks.length ?? 0}까지 했어요`}
+        yes="이어서 하기"
+        no="처음부터 하기"
+        onYes={() => setAskResume(false)}
+        onNo={() => {
           dropRun(key);
           clearPos(key);
           res.current = {};
@@ -218,14 +216,8 @@ function Block({ task }: { task: Task34 }) {
       return <ExplainBlock task={task} />;
     case 'choose':
       return <ChooseBlock task={task} />;
-    case 'blind':
-      return <BlindBlock task={task} />;
-    case 'duo':
-      return <DuoBlock task={task} />;
     case 'score':
       return <ScoreBlock task={task} />;
-    case 'read':
-      return <ReadBlock task={task} />;
     case 'exprs':
       return <ExprsBlock task={task} />;
     case 'fill':
