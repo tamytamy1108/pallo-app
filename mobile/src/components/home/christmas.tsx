@@ -273,6 +273,8 @@ const BULBS = 13;
 const BULB_W = 14;
 const BULB_H = 18;
 const GARLAND_H = 40;
+/** 전구 줄 아래로 내용을 내리는 만큼 — 전구 끝(카드 위에서 30)보다 8 아래에서 시작 */
+export const XMAS_GARLAND_CLEAR = 22;
 
 /** 카드 맨 위 전구 가랜드 (깜빡여요) */
 export function XmasGarland() {

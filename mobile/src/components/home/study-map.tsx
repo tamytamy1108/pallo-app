@@ -11,7 +11,7 @@ import { lockedChapter } from '@/components/common/trial-guide';
 import { pickIsland, setLib } from '@/components/library/library-state';
 import { lessonBase, preloadLesson } from '@/components/library/open-step';
 import { Pressable } from '@/components/ui/pressable';
-import { XmasBackLayer, XmasGarland } from '@/components/home/christmas';
+import { XMAS_GARLAND_CLEAR, XmasBackLayer, XmasGarland } from '@/components/home/christmas';
 import { NEW_YEAR_BANNER_H, NewYearBackLayer, NewYearBanner } from '@/components/home/new-year';
 import { CurrentFx, NodeHop, Rider } from '@/components/home/map-current';
 import { buildWhere, Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';
@@ -384,7 +384,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
         {newYear && <NewYearBanner />}
 
         {/* 맵 내용은 늘 장식보다 앞에 */}
-        <View style={StyleSheet.flatten([styles.content, newYear && { paddingTop: NEW_YEAR_BANNER_H - 8 }])}>
+        <View style={StyleSheet.flatten([styles.content, newYear && { paddingTop: NEW_YEAR_BANNER_H - 8 }, season === 'xmas' && { paddingTop: XMAS_GARLAND_CLEAR }])}>
           <View style={styles.head}>
             <View style={styles.headLeft}>
               <Pressable
