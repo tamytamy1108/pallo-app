@@ -31,7 +31,6 @@ const kwl = (D: Lv3Unit): Corner => ({
     D.keywords.map(([w, m, ex, exKo], i, K) => ({
       type: 'pick',
       kick: `KEYWORDS 익히기 · ${i + 1}/${K.length}`,
-      label: '예문을 보고 뜻을 골라요',
       // Lv.3 예문엔 한국어 뜻을 안 보여요 (저장할 땐 뜻도 함께)
       q: { en: ex, big: w, ex: [ex, ''] },
       opts: [m, K[(i + 3) % K.length][1], K[(i + 7) % K.length][1]],
@@ -68,7 +67,6 @@ const warm = (D: Lv3Unit): Corner => ({
     const meaning: Task34[] = P.map(([w, m, ex], i) => ({
       type: 'pick',
       kick: `지난주 단어 · 뜻 ${i + 1}/${P.length}`,
-      label: '뜻을 골라요',
       q: { en: w, big: w },
       limit: 5,
       opts: [m, P[(i + 1) % P.length][1], P[(i + 2) % P.length][1]],
@@ -81,7 +79,6 @@ const warm = (D: Lv3Unit): Corner => ({
     const blanks: Task34[] = items.map(({ w, m, ex }, i) => ({
       type: 'pick',
       kick: `지난주 단어 · 빈칸 ${i + 1}/${items.length}`,
-      label: '빈칸에 알맞은 단어는?',
       q: { en: ex, blank: blankOf(ex, w) },
       opts: W,
       ans: W.indexOf(w),
@@ -144,13 +141,11 @@ const ttalk = (D: Lv3Unit): Corner => {
         minWords: 15,
         need: 0,
         model: followModel,
-        prompt: '내 경험으로 말해요',
         use: exprsToTry(T.expr, T.follow[0], followModel ?? ''),
       },
       ...T.check.map(([en, ko, model, wrong = []], i): Task34 => ({
         type: 'pick',
         kick: `TOPIC · 독해 질문 ${i + 1}/${T.check.length}`,
-        label: '지문 내용에 맞는 답을 골라요',
         q: { en, ko },
         opts: [model, ...wrong],
         ans: 0,
@@ -220,7 +215,7 @@ const free = (D: Lv4Unit, env: CornerEnv): Corner => ({
       kick: 'FREE TALK 준비',
       n: 3,
       items: D.free,
-      msg: '1번에서 5번으로 갈수록 질문이 깊어져요 · 3개를 골라 1분씩 말해요',
+      msg: '3개를 골라 1분씩 말해요',
       make: (idx) =>
         idx.map((qi, k) => ({
           type: 'say',
@@ -626,7 +621,6 @@ const keyRecall = (D: Lv4Unit): Corner => ({
       {
         type: 'pick',
         kick: `KEY EXPRESSIONS 다시 꺼내기 · ${i + 1}/${picked.length}`,
-        label: '빈칸에 알맞은 표현은?',
         q: { en: ex, blank: keyBlank(ex, w) },
         opts: [w, ...shuffled(W.filter((x) => x !== w)).slice(0, 3)],
         ans: 0,

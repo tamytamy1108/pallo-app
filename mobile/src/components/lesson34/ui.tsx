@@ -21,6 +21,7 @@ import { baseVoice, castOf } from '@/components/lesson/voice';
 import { useIsSaved, toggleExpression } from '@/state/expressions';
 import { WordHead } from '@/components/lesson/word-head';
 
+import { KoReveal } from './ko-reveal';
 import type { SlotKey } from './text';
 import type { Ask, Head } from './types';
 
@@ -110,11 +111,8 @@ export function AskBubble({ ask, soundOff }: { ask: Ask; soundOff: boolean }) {
         </PText>
         <View style={StyleSheet.flatten([s.bub, !soundOff && s.bubSpk, ask.hl && s.bubHl])}>
           <PText style={ask.hl ? s.bubEnHl : s.bubEn}>{ask.en}</PText>
-          {ask.ko ? (
-            <PText style={s.bubKo} color={SUB}>
-              {ask.ko}
-            </PText>
-          ) : null}
+          {/* 한국어 뜻은 눌러야 보여요 (Lv.3 · 4 모든 화면 같은 규칙 · 2026-12-02) */}
+          {ask.ko ? <KoReveal text={ask.ko} style={s.bubKo} color={SUB} /> : null}
           {!soundOff ? <BubbleSpeaker onPress={() => sayEn(ask.en, false, 0.92, undefined, ask.who)} /> : null}
         </View>
       </View>
