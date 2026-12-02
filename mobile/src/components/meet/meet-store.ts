@@ -287,6 +287,17 @@ export const closeMyClub = (id: string, by: 'host' | 'admin', reason?: string) =
 export const addSched = (clubId: string, q: ClubSched) =>
   store.set((s) => ({ ...s, sched: { ...s.sched, [clubId]: [...(s.sched[clubId] ?? []), q].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)) } }));
 /** 만든 일정 취소 (참석하기로 한 멤버에게 알림) */
+/** 일정 여러 회차를 한 번에 (매주 반복) — 회차마다 따로 참석 · 고치기 · 취소해요 */
+export const addScheds = (clubId: string, list: Omit<ClubSched, 'id' | 'at'>[]) => {
+  const at = Date.now();
+  list.forEach((q, i) => addSched(clubId, { ...q, id: `${clubId}@s${at}-${i}`, at }));
+};
+/** 내가 만든 일정 한 회차 고치기 (가짜 서버) */
+export const editSched = (clubId: string, id: string, patch: Partial<Omit<ClubSched, 'id' | 'at'>>) =>
+  store.set((s) => ({
+    ...s,
+    sched: { ...s.sched, [clubId]: (s.sched[clubId] ?? []).map((q) => (q.id === id ? { ...q, ...patch } : q)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)) },
+  }));
 export const removeSched = (clubId: string, id: string) =>
   store.set((s) => {
     const att = Object.fromEntries(Object.entries(s.att).filter(([k]) => k !== id));

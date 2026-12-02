@@ -18,7 +18,7 @@ import { AskSheet } from '@/components/meet/detail/sheets';
 import { guardMember } from '@/components/common/trial-guide';
 import { Icon } from '@/components/meet/icons';
 import { removeSched, setClubState, useMeetStore } from '@/components/meet/meet-store';
-import { clubCat, clubHost, clubOpen, clubSessions, clubStaff, clubX, joinBlock, clubLive, membersOf, useAllClubs } from '@/components/meet/model';
+import { clubCat, clubHost, clubOpen, clubSessions, clubStaff, clubX, joinBlock, clubLive, membersOf, useAllClubs, type Session } from '@/components/meet/model';
 import { apiConfig } from '@/api/config';
 import { useClubDetail, useSimilarClubs } from '@/api/use-meet-lounge';
 import { useClubMembers, useClubSessions, useDeleteClubMeeting, useLeaveClub, usePendingJoins, type ServerSession } from '@/api/use-club-detail';
@@ -75,6 +75,9 @@ export default function ClubDetail() {
   const [manage, setManage] = useState(false);
   const [apply, setApply] = useState(false);
   const [newSess, setNewSess] = useState(false);
+  // 고칠 회차 (열림은 따로 — 닫히는 움직임이 끝나면 비워요)
+  const [editSess, setEditSess] = useState<ServerSession | Session | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
   const made = useMeetStore((s) => s.sched[key]);
   // 서버 동아리 (가짜 서버면 서버 동아리가 없어요 — 예시 동아리는 기기 데이터)
   const remote = detail.isServer && !apiConfig.useMock;
@@ -239,6 +242,17 @@ export default function ClubDetail() {
         />
       ) : null}
       {role ? <SessionNewSheet c={c} open={newSess} onClose={() => setNewSess(false)} server={remote} /> : null}
+      {role && editSess ? (
+        <SessionNewSheet
+          key={editSess.id}
+          c={c}
+          open={editOpen}
+          onClose={() => setEditOpen(false)}
+          onClosed={() => setEditSess(null)}
+          server={remote}
+          edit={editSess}
+        />
+      ) : null}
       <AskSheet
         open={leave}
         onClose={() => setLeave(false)}
@@ -272,6 +286,16 @@ export default function ClubDetail() {
         me={meArg}
         server={remote ? (q as ServerSession | null) : null}
         onClose={() => setSid(null)}
+        onEdit={
+          role && q?.made
+            ? () => {
+                setSid(null);
+                // 회차 시트는 q 가 비면 바로 사라져서(닫힘 신호 없음) 곧장 열어요
+                setEditSess(q);
+                setEditOpen(true);
+              }
+            : undefined
+        }
         onCancel={
           role && q?.made
             ? () => {

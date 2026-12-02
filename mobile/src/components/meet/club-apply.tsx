@@ -82,7 +82,7 @@ function ApplyCard({ c, onOpen, onCancel }: { c: Club; onOpen: () => void; onCan
             {c.name}
           </PText>
           <PText numberOfLines={1} style={styles.s}>
-            {withJeom(c.br)} · {c.when}
+            {withJeom(c.br)}{c.when ? ` · ${c.when}` : ''}
           </PText>
           <PText numberOfLines={2} style={[styles.st, bad && { color: RED }]}>
             {applyLine(c)}
@@ -174,9 +174,10 @@ export function ClubApplySheet({ c, open, onClose, onClosed }: { c: Club; open: 
       <SumCard
         rows={[
           ['pin', `지점 · ${withJeom(c.br)}${c.reg ? ' · ' + c.reg : ''}`],
-          ['cal', `모이는 때 · ${c.when}${startLine ? ` · ${startLine}` : ''}`],
+          // 새 신청은 요일 · 시간이 없어요 — 승인 뒤 모임마다 정해요 (예전 신청은 정해 둔 요일 · 시간)
+          ['cal', c.when ? `모이는 때 · ${c.when}${startLine ? ` · ${startLine}` : ''}` : '모이는 때 · 승인 뒤 모임마다 정해요'],
           ['grid', `언어 · ${c.lang}`],
-          ['users', `최대 인원 · ${c.max === NO_LIMIT ? '무관' : `${c.max}명`}`],
+          ['users', `동아리 정원 · ${c.max === NO_LIMIT ? '무관' : `${c.max}명`}`],
           ['check', `가입 조건 · ${c.cond}`],
         ]}
       />

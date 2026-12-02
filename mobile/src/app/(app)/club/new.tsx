@@ -3,7 +3,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { SheetButton, SheetDesc, SheetLink, SheetPills } from '@/components/common/sheet-parts';
-import { defaultEnd, MonthCalendar, MultiPills, PosterPicker, TimeRange } from '@/components/event/form-parts';
+import { MultiPills, PosterPicker } from '@/components/event/form-parts';
 import { ClubRow } from '@/components/meet/club-list';
 import { PosterPreview } from '@/components/meet/poster';
 import { CardMaker } from '@/components/ui/card-maker';
@@ -20,10 +20,10 @@ import { showToast } from '@/components/ui/toast';
 import { JumpField, useFieldJump } from '@/components/ui/field-jump';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { ALL_REGIONS, branchOnly, CLUB_MEMBERS, NO_LIMIT, REGIONS, WEEK, type Club, type Region } from '@/data/meet';
+import { ALL_REGIONS, branchOnly, CLUB_MEMBERS, NO_LIMIT, REGIONS, type Club, type Region } from '@/data/meet';
 import { sfx } from '@/lib/feedback';
 import { useMe } from '@/state/me';
-import { ANY_LANG, CLUB_LANGS as LANGS, clubWhenLine, langLine } from '@/api/club-plan';
+import { ANY_LANG, CLUB_LANGS as LANGS, langLine } from '@/api/club-plan';
 import { apiErrorMessage } from '@/api/errors';
 import type { ClubBranchScope } from '@/api/club-create';
 import { useClubBranches, useClubCategories, useCreateClub, useEditClub, useEditClubApplication, useMyClubApplications } from '@/api/use-create-club';
@@ -35,8 +35,10 @@ import { sameBranch } from '@/api/use-lounge-branches';
 const CARD_EX = ['NEW', 'CLUB'];
 
 /* '언어 무관'(ANY_LANG) 은 혼자만 골라져요 (고르면 다른 언어가 풀리고, 다른 언어를 고르면 '언어 무관' 이 풀려요) */
-const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
-const MAX_MIN = 3;
+/** 동아리 정원 (나 포함) — 모임 한 번 인원이 아니라 가입할 수 있는 멤버 수라 넉넉하게. 서버는 2명부터 받아요 */
+const MAX_MIN = 2;
+const MAX_MAX = 300;
+const MAX_PRESETS = [20, 30, 50, 100];
 /** 한 줄 소개 길이 (서버 clubs.tagline 컬럼과 같아요) */
 const TAGLINE_MAX = 50;
 /** 지점 칸 거르기 — 거르기는 서버가 해요 (GET /clubs/creatable-branches?scope=) */
@@ -44,10 +46,6 @@ const BR_SCOPES: [ClubBranchScope, string][] = [
   ['ALL', '전체 지점'],
   ['MINE', '내 멤버십 지점만'],
 ];
-const MAX_MAX = 40;
-/** 시작 날짜: 승인(1~3일) 뒤부터 · 석 달 안에서 골라요 */
-const START_MIN = 1;
-const START_MAX = 90;
 
 /** 새로 고른 언어 목록 → '무관' 은 혼자만 */
 const pickLangs = (prev: string[], next: string[]) => {
@@ -59,15 +57,16 @@ const pickLangs = (prev: string[], next: string[]) => {
 
 /**
  * 동아리 만들기 (docs/pages/04-lounge.md '동아리 만들기' — 프로토타입 lgMkClub).
- * 이름 · 한 줄 소개 · 소개 · 카테고리 · 언어(여러 개 · 무관) · 지점 · 지역 · 요일(여러 개) · 시간(몇 시부터 몇 시까지) · 최대 인원(무관 가능) · 가입 조건 · 채팅방 공지 · 포스터 → [승인 요청하기].
+ * 이름 · 한 줄 소개 · 소개 · 카테고리 · 언어(여러 개 · 무관) · 지점 · 지역 · 동아리 정원(선택 · 기본 무관) · 가입 조건 · 채팅방 공지 · 포스터 → [승인 요청하기].
+ * 요일 · 시간 · 날짜는 여기서 정하지 않아요 — 승인된 뒤 호스트가 모임(회차)을 만들 때마다 정해요 (meet/club/session-new). 서버에는 빈 값으로 가요.
  * 올리면 매니저 승인 대기 — 서버: 포스터를 `/uploads/images/club-photo` 로 한 장씩 올린 뒤 v2 `POST /clubs` (api/use-create-club).
  * 카테고리는 서버 CLUB_CATEGORY 목록(`GET /clubs/categories`)을 그려요. 지점 칸은 기본 전체 지점이고 '내 멤버십 지점만'으로
- * 좁힐 수 있어요 — 거르기는 서버가 해요(`GET /clubs/creatable-branches?scope=`). 언어 · 요일 · 시간 · 시작 날짜 · 가입 조건 · 채팅방 공지 · 카드 ·
+ * 좁힐 수 있어요 — 거르기는 서버가 해요(`GET /clubs/creatable-branches?scope=`). 언어 · 가입 조건 · 채팅방 공지 · 카드 ·
  * 포스터 여러 장 모두 서버에 저장돼요 (가짜 서버는 지금처럼 기기에 남겨요).
  * ?edit=<id>: 검토 중인 내 신청 고치기 (승인 전까지만) — 적어 보낸 값이 채워진 채 열리고(지점은 못 바꿔요), 고친 내용으로 검토해요.
  * 서버: `PUT /me/club-applications/{id}` (그대로 둔 사진은 다시 올리지 않아요).
- * ?manage=<id>: 운영 중인 내 동아리 고치기 (관리 › 소개 · 사진 · 장소 · 시간 수정하기) — 이름 · 카테고리 · 지점은 잠겨요(승인 심사 근거).
- * 서버: `PUT /clubs/{id}`. 이미 지난 시작 날짜는 그대로 둬요(달력 대신 글로 보여요). 멤버 알림은 없어요.
+ * ?manage=<id>: 운영 중인 내 동아리 고치기 (관리 › 소개 · 사진 수정하기) — 이름 · 카테고리 · 지점은 잠겨요(승인 심사 근거).
+ * 서버: `PUT /clubs/{id}`. 멤버 알림은 없어요.
  */
 export default function NewClub() {
   const { edit, manage } = useLocalSearchParams<{ edit?: string; manage?: string }>();
@@ -122,12 +121,6 @@ function EditLiveClub({ id }: { id: string }) {
   return <ClubForm old={c} live />;
 }
 
-/** 오늘 ('YYYY-MM-DD', 기기 날짜) — 지난 시작 날짜인지 볼 때 */
-const todayYmd = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-
 /** 만들기 · 고치기 폼 — old 가 있으면 그 값으로 칸을 채운 고치기. live = 운영 중인 동아리 고치기(이름 · 카테고리 · 지점 잠금) */
 function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
   const me = useMe();
@@ -142,17 +135,10 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
   const save = useEditClubApplication();
   const saveLive = useEditClub();
   const busy = create.isPending || save.isPending || saveLive.isPending;
-  // 운영 중 고치기: 이미 지난 시작 날짜는 그대로 둬요 (서버도 안 바꾸면 받아요 · 달력은 지난 날을 못 골라요)
-  const startPassed = live && !!old?.start && old.start < todayYmd();
   const [langs, setLangs] = useState<string[]>(old?.langs ?? ['영어']);
   const [reg, setReg] = useState<Region | typeof ALL_REGIONS>(old?.reg ?? '서울');
-  // 모이는 시간: 시작 ~ 끝
-  const [time, setTime] = useState(old?.time?.[0] ?? '20:00');
-  const [end, setEnd] = useState(() => old?.time?.[1] ?? defaultEnd('20:00'));
-  const [max, setMax] = useState<number | null>(old ? (old.max === NO_LIMIT ? null : old.max) : 12);
-  const [days, setDays] = useState<string[]>(() => (old ? old.days.map((d) => WEEK[d]) : ['수']));
-  // 시작 날짜 ('YYYY-MM-DD') · 비우면 승인된 날부터
-  const [start, setStart] = useState(old?.start ?? '');
+  // 동아리 정원 · null = 무관 (기본)
+  const [max, setMax] = useState<number | null>(old && old.max !== NO_LIMIT ? old.max : null);
   // 동아리 지점 — 만들 때 골라요 (서버 POST /clubs 의 branchCode). 선택지는 서버가 거른 목록 (기본 전체 지점), 처음 고른 칸은 내 지점
   const [brScope, setBrScope] = useState<ClubBranchScope>('ALL');
   const brList = useClubBranches(brScope);
@@ -189,14 +175,13 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
     lang: langLine(langs),
     langs,
     br: brNow,
-    // 예) 매주 수 · 금 20:00 (요일을 안 고르면 시간만)
-    when: clubWhenLine(days, time, end),
-    time: [time, end],
+    // 요일 · 시간은 모임마다 정해요 (동아리에는 없어요)
+    when: '',
     n: 1,
     max: max ?? NO_LIMIT,
     cond: condNow,
     host: me.name,
-    days: days.map((d) => '일월화수목금토'.indexOf(d)),
+    days: [],
     wait: true,
     mine: true,
     intro: intro.trim() || undefined,
@@ -204,7 +189,6 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
     memo: memo.trim() || undefined,
     posters: pics.length ? pics : undefined,
     card: fillWords(usedCard(card, pics.length > 0), CARD_EX),
-    start: start || undefined,
   });
 
   // 빠진 칸이 있으면 그 칸으로 데려가요
@@ -215,7 +199,6 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
     if (!intro.trim()) return jump.to('intro', '동아리 소개를 적어 주세요');
     if (!brNow) return jump.to('branch', '지점을 골라 주세요');
     if (!langs.length) return jump.to('langs', '언어를 골라 주세요');
-    if (!days.length) return jump.to('days', '모이는 요일을 골라 주세요');
     if (!rules) return jump.to('rules', '운영 규칙을 확인해 주세요');
     if (busy) return;
     if (live && old) {
@@ -340,33 +323,9 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
       <Field label="지역" req>
         <SheetPills options={[ALL_REGIONS, ...REGIONS.map(([r]) => r)]} value={reg} onChange={setReg} />
       </Field>
-      <JumpField name="days" jump={jump}>
-        <Field label="모이는 요일 · 여러 개 골라요" req>
-          <MultiPills options={DAYS} value={days} onChange={setDays} />
-        </Field>
-      </JumpField>
-      <Field label="몇 시부터 몇 시까지 모여요?" req>
-        <TimeRange start={time} end={end} onChange={(s, e) => { setTime(s); setEnd(e); }} />
-      </Field>
-      {startPassed && old?.start ? (
-        <Field label="시작 날짜">
-          <PText style={styles.hint} color={Colors.inkSub}>{`${Number(old.start.slice(5, 7))}월 ${Number(old.start.slice(8, 10))}일부터 모이고 있어요 · 이미 지난 날짜라 그대로 둬요`}</PText>
-        </Field>
-      ) : (
-      <Field label="시작 날짜 · 안 고르면 승인된 날부터">
-        <MonthCalendar
-          value={start}
-          onChange={setStart}
-          minDays={START_MIN}
-          maxDays={START_MAX}
-          hint="승인된 날부터 모여요 · 날을 정하려면 골라 주세요"
-          pick={(d) => `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]})부터 모여요`}
-        />
-        {start ? <SheetLink label="승인된 날부터로 바꾸기" onPress={() => setStart('')} /> : null}
-      </Field>
-      )}
-      <Field label="최대 인원 · 나 포함" req>
-        <CountPicker value={max} presets={[6, 8, 10, 12]} min={MAX_MIN} max={MAX_MAX} typable anyLabel="무관" onChange={setMax} />
+      <Field label="동아리 정원 · 나 포함 · 선택">
+        <CountPicker value={max} presets={MAX_PRESETS} min={MAX_MIN} max={MAX_MAX} typable anyLabel="무관" onChange={setMax} />
+        <PText style={styles.hint} color={Colors.inkSub}>모임마다 오는 인원은 모임을 만들 때 따로 정해요</PText>
       </Field>
       <Field label="가입 조건" req>
         <SheetPills options={conds} value={condNow} onChange={setCond} />
