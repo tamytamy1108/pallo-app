@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
@@ -17,11 +17,11 @@ import { RunnerCtx } from './frame';
 import { AskBubble, BgText, CardHead, ChkRow, CmpBox, IMG, MarkBtn, PINK_INK, sayEn, Spk, SUB, TkHead } from './ui';
 
 /** 문제 윗부분 (프로토타입 tkHead): 머리 · 묻는 말풍선 · 카드 */
-export function TopPart({ head, ask, card, soundOff }: { head?: Head; ask?: Ask; card?: CardBlock; soundOff: boolean }) {
+export function TopPart({ head, ask, card, soundOff, kws }: { head?: Head; ask?: Ask; card?: CardBlock; soundOff: boolean; kws?: ReactNode }) {
   return (
     <>
       {head ? <TkHead head={head} /> : null}
-      {ask ? <AskBubble ask={ask} soundOff={soundOff} /> : null}
+      {ask ? <AskBubble ask={ask} soundOff={soundOff} kws={kws} /> : null}
       {card ? <CardView card={card} soundOff={soundOff} /> : null}
     </>
   );

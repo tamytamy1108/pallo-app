@@ -14,7 +14,7 @@ import { FeedbackChip, TryAnswer, WrongText } from "@/components/lesson/fix-text
 import { BubbleSpeaker, TalkFeedback } from "@/components/lesson/chat";
 import { Waiting } from "@/components/lesson/talk-view";
 import { GrowInput } from "@/components/ui/grow-input";
-import { CheckIcon, StarIcon } from "@/components/lesson/icons";
+import { StarIcon } from "@/components/lesson/icons";
 import { PalloFace } from "@/components/lesson/chat-face";
 import { Pressable } from "@/components/ui/pressable";
 import { ANSWER_FIELD, BODY_TOP } from "@/components/lesson/lesson-ui";
@@ -52,6 +52,7 @@ import { stopSpeaking } from '@/lib/tts';
 import { aiBetter } from "@/api/ai";
 import { router } from "expo-router";
 import { KoReveal } from "../ko-reveal";
+import { KwPills, type Kw } from "../kw-pills";
 
 type Msg = {
   me?: boolean;
@@ -272,7 +273,6 @@ export function DailyTalk({
   const [done, setDone] = useState(false);
   const [cm, setCm] = useState<Mode>(() => startMode(noSpeak));
   const [draft, setDraft] = useState("");
-  const [open, setOpen] = useState<string | null>(null);
   // 위 막대: DAILY TOPIC 질문 6개 중 몇 번째 (질문 고르는 동안은 0)
   const { progress } = api;
   // 질문 3개 필수 (더 하면 보너스 · 2026-12-02) — 답한 질문 수 / 3
@@ -735,41 +735,8 @@ export function DailyTalk({
                   {/* 지금 질문의 키워드는 말풍선 안에 (질문 카드를 따로 두지 않아요) */}
                   {m === lastAi && !done ? (
                     <>
-                  {/* 키워드 알약: 누르면 뜻 · 예문이 상자 안에 펼쳐져요 */}
-                  <View style={st.kws}>
-                    {q.kw.map((k) => {
-                      const [w] = D.keywords[k];
-                      const on = !!used[w];
-                      const isOpen = open === w;
-                      return (
-                        <Pressable
-                          key={w}
-                          onPress={() => setOpen(isOpen ? null : w)}
-                          sound="pick"
-                          accessibilityRole="button"
-                          accessibilityState={{ expanded: isOpen }}
-                          style={StyleSheet.flatten([st.kc, on && st.kcOn, isOpen && st.kcOpen])}
-                        >
-                          {on ? <CheckIcon size={11} color="#2F6B2A" /> : null}
-                          <PText style={st.kcT} color={isOpen ? Colors.white : on ? "#2F6B2A" : Colors.purple}>
-                            {w}
-                          </PText>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                  {q.kw.map((k) => {
-                    const [w, m, ex] = D.keywords[k];
-                    return open === w ? (
-                      <View key={w} style={st.kx}>
-                        <PText style={st.kxB}>{w}</PText>
-                        <PText style={st.kxM} color={SUB}>
-                          {m}
-                        </PText>
-                        <PText style={st.kxE}>{ex}</PText>
-                      </View>
-                    ) : null;
-                  })}
+                  {/* 키워드 알약: 누르면 뜻 · 예문이 상자 안에 펼쳐져요 (TOPIC 이야기하기와 같은 알약) */}
+                  <KwPills key={q.en} items={q.kw.map((k): Kw => { const [w, m, ex] = D.keywords[k]; return [w, m, ex]; })} isUsed={(w) => !!used[w]} />
                     </>
                   ) : null}
                   {!api.soundOff ? <BubbleSpeaker onPress={() => sayEn(m.en, false, 0.95)} /> : null}
@@ -918,15 +885,6 @@ const st = StyleSheet.create({
   hdK: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16 },
   qt: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   qcB: { flex: 1, fontFamily: Font.body900, fontSize: 17, lineHeight: 23.8, letterSpacing: -0.2 },
-  kws: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 },
-  kc: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1.5, borderColor: Colors.purple, backgroundColor: "#F1ECFB", borderRadius: 999, paddingHorizontal: 11, paddingVertical: 4 },
-  kcOn: { borderColor: "#2F6B2A", backgroundColor: "#EAF6E7" },
-  kcOpen: { backgroundColor: Colors.purple, borderColor: Colors.purple },
-  kcT: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
-  kx: { marginTop: 2, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: Colors.cream, gap: 2 },
-  kxB: { fontFamily: Font.body900, fontSize: 14, lineHeight: 19 },
-  kxM: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
-  kxE: { fontFamily: Font.body600, fontSize: 13.5, lineHeight: 19.5 },
   fb: { paddingBottom: 16, paddingHorizontal: 16, gap: 12, overflow: "hidden" },
   fbHead: { flexDirection: "row", alignItems: "flex-end", marginHorizontal: -16, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, backgroundColor: Colors.purple },
   fbHeadT: { flex: 1, gap: 4 },

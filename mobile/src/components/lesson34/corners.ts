@@ -141,7 +141,8 @@ const ttalk = (D: Lv3Unit): Corner => {
         minWords: 15,
         need: 0,
         model: followModel,
-        use: exprsToTry(T.expr, T.follow[0], followModel ?? ''),
+        // 예문은 지문에서 그 표현이 나온 문장
+        use: exprsToTry(T.expr, T.follow[0], followModel ?? '').map(([w, m]): [string, string, string] => [w, m, lineOf(w)]),
       },
       ...T.check.map(([en, ko, model, wrong = []], i): Task34 => ({
         type: 'pick',
