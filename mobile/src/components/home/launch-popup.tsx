@@ -101,6 +101,14 @@ function PopupHost({ popups }: { popups: Popup[] }) {
     return () => clearTimeout(t);
   }, [list.length, still, fade, rejectionOpen, welcomeOpen, front]);
 
+  // 떠 있는 동안 다른 화면이 홈 위로 열리면(알림 · 링크로 레슨에 바로 들어감) 창을 내려 두고, 홈으로 돌아오면 다시 띄워요 — 레슨 위에 공지 창이 남던 것 (실기기 2026-12-02)
+  useEffect(() => {
+    if (front || !open) return;
+    fade.set(0);
+    setOpen(false);
+    shownOnce = false;
+  }, [front, open, fade]);
+
   const close = () => {
     fade.set(withTiming(0, { duration: still ? 0 : 180 }));
     setTimeout(() => setOpen(false), still ? 0 : 180);
