@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { ROLE_LABEL, RoleTag, type RoleKind } from '@/components/common/role-tag';
 import { Pressable } from '@/components/ui/pressable';
@@ -141,37 +141,60 @@ const BADGE_BG = [Colors.yellow, Colors.rosePink, Colors.sky, '#CDEBD0'];
 /** 배지 동그라미 바탕색 — 칸 순서대로 노랑 · 분홍 · 하늘 · 민트 (상세 시트도 같은 색) */
 export const badgeBg = (i: number) => BADGE_BG[((i % 4) + 4) % 4];
 
-/** 왕관 방패 (높은 단계 배지 · 120 상자): 은빛 방패(안쪽 한 겹 더 밝게 · 비스듬한 반짝임) + 노란 왕관 + 잉크 마이크 */
-const SHIELD = 'M60 22 98 32v28c0 26-18 42-38 50-20-8-38-24-38-50V32z';
-/** 안쪽 방패 — 바깥 방패를 0.8배로 줄인 것 (은빛 테두리가 한 겹 보여요) */
-const SHIELD_IN = 'M60 30 90.4 38v22.4c0 20.8-14.4 33.6-30.4 40-16-6.4-30.4-19.2-30.4-40V38z';
-/** 왼쪽 위 비스듬한 반짝임 */
-const SHINE = 'M35 41 44 38.5 37 72 31.5 66z';
-const SILVER = '#B9C0CC';
-const SILVER_LIGHT = '#E4E8EF';
-const CROWN = 'M40 28 44 8l10 11 6-14 6 14 10-11 4 20z';
-const SHIELD_MIC = 'M45 59a15 15 0 0 0 30 0M60 74v8M53 82h14';
+/**
+ * 트로피 배지 (높은 단계 배지 · 120 상자) — 다른 배지와 같은 입체 동그라미(색 고리 · 밝은 안쪽 원 · 흰 반짝임)에
+ * 차분한 금색 고리(가운데 밝은 금테 한 줄)와 트로피(컵에 작은 흰 별)만 달라요.
+ * 운영 그림 원본: docs/frontend/badge-art/speak-1000.svg (같은 모양)
+ */
+const GOLD = '#EDC04F';
+/** 금 고리 가운데를 도는 밝은 금테 */
+const GOLD_LINE = '#FFF1C4';
+const TROPHY_CUP = 'M46 36h28v11c0 10.5-6.3 17-14 17s-14-6.5-14-17z';
+const TROPHY_HANDLES = 'M46 40h-5.5c0 8 3 12 7.5 13M74 40h5.5c0 8-3 12-7.5 13';
+const TROPHY_STEM = 'M60 64v7';
+/** 컵에 새긴 작은 별 */
+const TROPHY_STAR = 'M60 41.5 61.47 45.03 65.23 45.3 62.36 47.75 63.23 51.42 60 49.45 56.77 51.42 57.64 47.75 54.77 45.3 58.53 45.03z';
+/** 트로피만 살짝 크게 — 다른 배지 아이콘과 비슷한 크기로 보이게 (가운데 60, 58 기준 1.14배) */
+const TROPHY_BOX = '7.5 5.5 105 105';
+const TROPHY_BASE = 'M49 71h22a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H49a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z';
 
-/** 높은 단계 배지 그림 — 동그라미와 같은 정사각 상자 안에 그려서 칸 크기 · 이름 줄이 그대로예요. 못 받았으면 회색 */
-function GrandShield({ on, size }: { on: boolean; size: number }) {
-  // 잉크 선은 어느 크기에서나 동그라미 테두리와 같은 2pt, 마이크 선은 2.2pt 이상
-  const line = (2 * 110) / size;
-  const mic = Math.max(4.5, (2.4 * 110) / size);
-  const ink = on ? Colors.ink : '#C9C1B1';
+/** 높은 단계 배지 그림 — 동그라미와 같은 정사각 상자라 칸 크기 · 이름 줄이 그대로예요. 못 받았으면 회색 */
+function GrandTrophy({ on, size }: { on: boolean; size: number }) {
+  // 트로피 선은 마이크 · 아이콘과 같은 굵기 (2.2pt 이상)
+  const w = Math.max(4, (2.2 * 120) / size);
+  const ink = on ? Colors.ink : '#A39C8E';
+  const fill = on ? '#FFD95C' : 'none';
+  const trophy = (
+    <>
+      <Path d={TROPHY_HANDLES} fill="none" stroke={ink} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={TROPHY_CUP} fill={fill} stroke={ink} strokeWidth={w} strokeLinejoin="round" />
+      <Path d={TROPHY_STEM} stroke={ink} strokeWidth={w} strokeLinecap="round" />
+      <Path d={TROPHY_BASE} fill={fill} stroke={ink} strokeWidth={w} strokeLinejoin="round" />
+      {on ? <Path d={TROPHY_STAR} fill={Colors.white} /> : null}
+    </>
+  );
+  if (!on) {
+    return (
+      <View style={[styles.bdIc, styles.bdOff, { width: size, height: size, borderRadius: size / 2 }]}>
+        <Svg width={size} height={size} viewBox={TROPHY_BOX} style={StyleSheet.absoluteFill}>
+          {trophy}
+        </Svg>
+      </View>
+    );
+  }
+  // 금테는 바깥 잉크 선과 안쪽 원 선 사이 가운데에 (어느 크기에서나 두 선에 닿지 않게)
+  const line = (2 * 120) / size;
+  const ringR = (60 - line + 45 + line * 0.3) / 2;
   return (
-    // 방패 · 왕관이 차지하는 칸(가로 22~98 · 세로 4~110)에 맞춰 여백을 줄여요 — 동그라미와 비슷한 크기로 보이게
-    <Svg width={size} height={size} viewBox="5 2 110 110">
-      <Path d={SHIELD} fill={on ? SILVER : '#EDE7DA'} stroke={ink} strokeWidth={line} strokeLinejoin="round" />
-      {on ? (
-        <>
-          <Path d={SHIELD_IN} fill={SILVER_LIGHT} stroke={ink} strokeWidth={line * 0.6} strokeLinejoin="round" />
-          <Path d={SHINE} fill={Colors.white} />
-        </>
-      ) : null}
-      <Path d={CROWN} fill={on ? Colors.yellow : '#E3DCCB'} stroke={ink} strokeWidth={line} strokeLinejoin="round" />
-      <Rect x={53} y={42} width={14} height={24} rx={7} fill="none" stroke={on ? Colors.ink : '#A39C8E'} strokeWidth={mic} />
-      <Path d={SHIELD_MIC} fill="none" stroke={on ? Colors.ink : '#A39C8E'} strokeWidth={mic} strokeLinecap="round" />
-    </Svg>
+    <View style={[styles.bdRaised, { width: size, height: size }]}>
+      <RaisedCircle bg={GOLD} size={size} />
+      <Svg width={size} height={size} viewBox="0 0 120 120" style={StyleSheet.absoluteFill}>
+        <Circle cx={60} cy={60} r={ringR} fill="none" stroke={GOLD_LINE} strokeWidth={1.8} />
+      </Svg>
+      <Svg width={size} height={size} viewBox={TROPHY_BOX} style={StyleSheet.absoluteFill}>
+        {trophy}
+      </Svg>
+    </View>
   );
 }
 
@@ -200,15 +223,15 @@ function RaisedCircle({ bg, size }: { bg: string; size: number }) {
 /**
  * 배지 동그라미 하나 (칸 · 상세 시트 같이 써요).
  * 받은 아이콘 배지는 입체 동그라미, 못 받은 건 납작한 회색이에요.
- * 높은 단계 배지(말하기 1000 등 · data/badge-rules isGrandBadge)는 동그라미 대신 은빛 왕관 방패로 그려요.
+ * 높은 단계 배지(말하기 1000 등 · data/badge-rules isGrandBadge)는 같은 입체 동그라미에 금색 고리 · 트로피로 그려요.
  * 서버 그림(imageUrl)이 있으면 그림이 배지 전체예요 — 콘솔 미리보기처럼 둘레에 동그라미를 따로 그리지 않아요(못 받았으면 흐리게).
- * 입체 동그라미 · 방패는 그림이 없을 때만 (운영 그림 원본: docs/frontend/badge-art).
+ * 입체 동그라미 · 트로피는 그림이 없을 때만 (운영 그림 원본: docs/frontend/badge-art).
  */
 export function BadgeArt({ b, bg, size = 52, iconSize = 22 }: { b: Badge; bg: string; size?: number; iconSize?: number }) {
   if (b.imageUrl) {
     return <Image source={b.imageUrl} style={[{ width: size, height: size }, !b.on && styles.bdImgOff]} contentFit="contain" accessible={false} />;
   }
-  if (isGrandBadge(b.cond)) return <GrandShield on={b.on} size={size} />;
+  if (isGrandBadge(b.cond)) return <GrandTrophy on={b.on} size={size} />;
   if (b.on) {
     return (
       <View style={[styles.bdRaised, { width: size, height: size }]}>

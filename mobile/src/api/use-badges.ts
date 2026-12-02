@@ -2,6 +2,7 @@
  * 내 배지 (api/badges.ts) 를 배지 칸 모양(data/my Badge)으로 바꿔요 — 배지 모두 보기 시트 · 축하 시트 · 마이 탭 배지 칸이 같이 써요.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { BADGE_RULE, badgeIcon } from '@/data/badge-rules';
 import type { Badge } from '@/data/my';
@@ -69,6 +70,21 @@ export function useMyBadges(enabled = true) {
       return { list, earned: list.filter((b) => b.on).length, latest, near };
     },
   });
+}
+
+/**
+ * 배지 칸 색 순서 — 배지 모두 보기 목록(모든 배지 · 누구에게나 같은 순서)에서의 자리.
+ * 마이 탭 · 남의 프로필 · 축하 시트 · 상세 시트가 같은 배지를 같은 색으로 그리게 해요. 목록을 받기 전이나 목록에 없으면 fallback.
+ */
+export function useBadgeColorIndex(enabled = true) {
+  const list = useMyBadges(enabled).data?.list;
+  return useCallback(
+    (b: Pick<Badge, 'code'>, fallback: number) => {
+      const i = list?.findIndex((x) => x.code === b.code) ?? -1;
+      return i >= 0 ? i : fallback;
+    },
+    [list],
+  );
 }
 
 /** 배지 하나 (상세 시트) — 모두 보기 목록에서 찾아요. 목록을 받기 전엔 fallback(마이 탭 미리보기 칸)을 보여 줘요 */
