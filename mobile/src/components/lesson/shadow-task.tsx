@@ -38,6 +38,24 @@ const MODE_TABS: [Mode, string][] = [
   ['voice', '말하기'],
 ];
 
+/** 음성 인식이 다르게 적는 낱말 → 카드 낱말 (한국 음식 이름 등) */
+const HEARD_ALIAS: [RegExp, string][] = [[/\b(topokki|topoki|tokbokki|ddukbokki|ddeokbokki|dukbokki|tteokboki)\b/gi, 'tteokbokki']];
+/**
+ * 들린 말을 카드 모양에 맞춰요: 하이픈 낱말(trade-off · one-hour)은 'trade off' · 'tradeoff' 로 들려도 카드 한 장으로,
+ * 음식 이름처럼 철자가 갈리는 낱말은 카드 철자로 (2026-12-02 · 스피킹 퀴즈에서 맞게 말해도 안 이어지던 것)
+ */
+function heardForCards(t: string, cards: string[]) {
+  let out = t;
+  for (const [re, to] of HEARD_ALIAS) out = out.replace(re, to);
+  for (const c of cards) {
+    const w = c.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
+    if (!w.includes('-')) continue;
+    const re = new RegExp(`\\b${w.split('-').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s-]?')}\\b`, 'gi');
+    out = out.replace(re, w);
+  }
+  return out;
+}
+
 /**
  * 따라 말하기 문제 (프로토타입 TKV.shadow).
  * 한국어 뜻을 보고, 섞인 단어 카드를 순서대로 이어 문장을 만들어요.
@@ -80,7 +98,7 @@ export function ShadowTask({
   const N = words.length;
   // 일본어 문장: 들린 말은 띄어쓰기가 없어서, 카드 모양대로 띄어 쓴 뒤 영어와 같은 길로 봐요
   const ja = isJaText(task.en);
-  const prep = (t: string) => (ja ? segmentJa(t, words) : t);
+  const prep = (t: string) => (ja ? segmentJa(t, words) : heardForCards(t, words));
   const focus = focusFlags(task.en, task.focus);
 
   const [mix] = useState(() => shuffled(N));

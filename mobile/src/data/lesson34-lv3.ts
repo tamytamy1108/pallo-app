@@ -13,18 +13,24 @@ const unIng = (w: string) => {
 const SUBJ: Record<string, string> = { "i'm": 'I', 'i am': 'I', "you're": 'you', 'you are': 'you', "we're": 'we', 'we are': 'we', "they're": 'they', 'they are': 'they', "he's": 'he', 'he is': 'he', "she's": 'she', 'she is': 'she' };
 const BE = "(i'm|i am|you're|you are|we're|we are|they're|they are|he's|he is|she's|she is)";
 const BASE: Record<string, string> = { lik: 'like', lov: 'love', believ: 'believe', hat: 'hate' };
-const third = (subj: string) => (subj === 'he' || subj === 'she' ? 's' : '');
+/** 3인칭 동사 끝: go → goes · watch → watches · study → studies · like → likes (he · she 일 때만) */
+const verbFor = (subj: string, v: string) => {
+  if (subj !== 'he' && subj !== 'she') return v;
+  if (/(s|sh|ch|x|z|o)$/i.test(v)) return `${v}es`;
+  if (/[^aeiou]y$/i.test(v)) return `${v.slice(0, -1)}ies`;
+  return `${v}s`;
+};
 
 /** 대화 중 바로 짚어 주는 현재형 실수 [찾기, 고치기, 이유] (프로토타입 LV3_101.live — 실제 앱은 AI 교정) */
 const LIVE: LiveFix[] = [
   [/\b(i'm|i am|you're|you are|we're|we are|they're|they are|he's|he is|she's|she is)\s+agree\b/i,
     (v: string) => v.replace(/\b(i'm|i am)\s+agree/i, 'I agree').replace(/\b(you|we|they)('re| are)\s+agree/i, '$1 agree').replace(/\b(he|she)('s| is)\s+agree/i, '$1 agrees'), 'agree는 동사라 be동사를 붙이지 않아요'],
   [new RegExp(`\\b${BE}\\s+(want|know|lik|lov|need|believ|understand|hat|prefer)ing\\b`, 'i'),
-    (v: string) => v.replace(new RegExp(`\\b${BE}\\s+(want|know|lik|lov|need|believ|understand|hat|prefer)ing\\b`, 'i'), (_m: string, p: string, b: string) => { const subj = SUBJ[p.toLowerCase()]; return `${subj} ${BASE[b.toLowerCase()] ?? b}${third(subj)}`; }), 'know · like · want 같은 상태동사는 -ing를 안 써요'],
-  [new RegExp(`\\b${BE}\\s+(usually|always|often|never)\\s+\\w+ing\\b`, 'i'),
-    (v: string) => v.replace(new RegExp(`\\b${BE}\\s+(usually|always|often|never)\\s+(\\w+ing)\\b`, 'i'), (_m: string, p: string, adv: string, vb: string) => { const subj = SUBJ[p.toLowerCase()]; return `${subj} ${adv} ${unIng(vb)}${third(subj)}`; }), '늘 하는 습관은 현재형'],
-  [/\bi\s+(work|study|learn|prepare|try)\s+(on\s+)?(\w+\s+){0,5}(these days|this week|this month|right now|lately)\b/i,
-    (v: string) => v.replace(/\bi\s+(work|study|learn|prepare|try)\b/i, (_m: string, vb: string) => `I’m ${vb === 'try' ? 'trying' : vb === 'prepare' ? 'preparing' : vb + 'ing'}`), '요즘 · 이번 주처럼 잠깐 하는 일은 현재진행형'],
+    (v: string) => v.replace(new RegExp(`\\b${BE}\\s+(want|know|lik|lov|need|believ|understand|hat|prefer)ing\\b`, 'i'), (_m: string, p: string, b: string) => { const subj = SUBJ[p.toLowerCase()]; return `${subj} ${verbFor(subj, BASE[b.toLowerCase()] ?? b)}`; }), 'know · like · want 같은 상태동사는 -ing를 안 써요'],
+  // always 는 빼요: I'm always running late 처럼 '늘 그래서 불만'일 때 진행형이 맞는 영어예요
+  [new RegExp(`\\b${BE}\\s+(usually|often|never)\\s+\\w+ing\\b`, 'i'),
+    (v: string) => v.replace(new RegExp(`\\b${BE}\\s+(usually|often|never)\\s+(\\w+ing)\\b`, 'i'), (_m: string, p: string, adv: string, vb: string) => { const subj = SUBJ[p.toLowerCase()]; return `${subj} ${adv} ${verbFor(subj, unIng(vb))}`; }), '늘 하는 습관은 현재형'],
+  // (요즘 하는 일 → 현재진행형 규칙은 뺐어요: I work from home these days 처럼 현재형도 맞는 영어라 틀렸다고 가르치게 돼요 · 2026-12-02)
 ];
 
 export const LV3_101: Lv3Unit = {
@@ -51,7 +57,7 @@ export const LV3_101: Lv3Unit = {
   ],
   keywords: [   // [표현, 뜻, 예문, 예문 뜻]
     ['hooked on', '~에 빠진', 'I got hooked on a Spanish drama last month, and now I watch two episodes every night.', '지난달 스페인 드라마에 빠져서, 지금은 매일 밤 두 편씩 봐요.'],
-    ['can’t get enough of', '~을 못 끊다, 아무리 해도 질리지 않다', 'I can’t get enough of spicy tteokbokki, so I eat it at least three times a week.', '매운 떡볶이를 끊을 수가 없어서 일주일에 적어도 세 번은 먹어요.'],
+    ['can’t get enough of', '아무리 해도 질리지 않다, ~에 푹 빠지다', 'I can’t get enough of spicy tteokbokki, so I eat it at least three times a week.', '매운 떡볶이를 끊을 수가 없어서 일주일에 적어도 세 번은 먹어요.'],
     ['daily grind', '고된 일상', 'After a long week of the daily grind, I just want to lie on my couch all weekend.', '고된 일상을 보낸 긴 한 주가 끝나면 주말 내내 소파에 눕고만 싶어요.'],
     ['on autopilot', '기계적으로, 생각 없이', 'I take the same bus every morning, so I do my whole commute on autopilot.', '매일 아침 같은 버스를 타서 출근길 내내 기계적으로 움직여요.'],
     ['rat race', '치열한 경쟁', 'My cousin quit the rat race in Seoul and opened a small cafe by the beach on Jeju Island.', '사촌은 서울의 치열한 경쟁을 그만두고 제주 바닷가에 작은 카페를 열었어요.'],
@@ -85,7 +91,7 @@ export const LV3_101: Lv3Unit = {
       ['He stared at me for a second and then started laughing.', '그는 잠깐 저를 쳐다보더니 웃기 시작했어요.'],
       ['“Thank goodness,” he said. “I forgot yours on the first day too. I’ve been reading it off your coffee mug.”', '“다행이다. 저도 첫날 당신 이름을 잊었어요. 그동안 커피 머그에 적힌 걸 보고 읽었어요.”'],
       ['I was so relieved that I almost cried.', '너무 안심돼서 울 뻔했어요.'],
-      ['To save face, we told everyone we were laughing at a funny video.', '체면을 지키려고, 다들에게 웃긴 영상을 보고 웃는 거라고 했어요.'],
+      ['To save face, we told everyone we were laughing at a funny video.', '체면을 지키려고, 모두에게 웃긴 영상을 보고 웃는 거라고 했어요.'],
       ['Now we both wear name tags at lunch, just in case.', '이제 우리 둘 다 혹시 몰라 점심때 이름표를 달아요.']
     ],
     followModel: 'Yes! I once forgot a new coworker’s name right after lunch. It was on the tip of my tongue, so I played it cool for a week.',
@@ -100,7 +106,7 @@ export const LV3_101: Lv3Unit = {
     sample: 'These days, I’m working on a big project, so the daily grind feels heavy. I usually wake up at seven and do my commute on autopilot. Lately, yoga has really grown on me, and it helps me slow down.',
     fill: [
       ['These days, I’m totally ___ a new drama.', 'hooked on', '요즘 새 드라마에 푹 빠져 있어요.'],
-      ['After work, I watch an episode to escape the ___.', 'daily grind', '퇴근하면 지루한 일상을 잊으려고 한 편씩 봐요.'],
+      ['After work, I watch an episode to escape the ___.', 'daily grind', '퇴근하면 고된 일상을 잊으려고 한 편씩 봐요.'],
       ['On weekends, I try to ___ and take long walks.', 'slow down', '주말에는 여유를 갖고 오래 걸으려고 해요.'],
       ['My new neighborhood is starting to ___ me.', 'grow on', '새 동네가 점점 좋아지고 있어요.'],
       ['I keep Sunday mornings free for some ___.', 'breathing room', '숨 돌릴 틈이 필요해서 일요일 아침은 비워 둬요.'],

@@ -42,7 +42,8 @@ export function BuildBlock({ task: t }: { task: BuildTask34 }) {
       return;
     }
     setResult({ ok, rx: pickOne(GOOD_REACTIONS) });
-    rt.mark(ok);
+    // 점수는 처음 맞춘 것만 (다시 맞추면 칭찬은 하지만 맞힌 문제로 세지 않아요)
+    rt.mark(ok && !tries);
     if (t.combo) rt.setCombo(ok && !tries ? rt.combo + 1 : 0);
     rt.log({ k: t.kick, v: text, ok });
     sfx(ok ? 'correct' : 'wrong');

@@ -69,9 +69,10 @@ function free2Of(D: Lv4Unit) {
       en: "Interesting! Can you develop that a bit more? Why?",
       ko: "흥미롭네요! 조금 더 이어서 말해 줄래요? 왜요?",
     },
-    checks: ups.map((up): [string, RegExp] => [
+    // 미션 판정: 데이터의 핵심 구(넷째 칸)로 — 없으면 예전처럼 업그레이드 문장의 2~4번째 낱말 (둥근 따옴표는 곧은 따옴표로 맞춰 봐요)
+    checks: D.better.map(([, up, , core]): [string, RegExp] => [
       up.replace(/[.]$/, ""),
-      new RegExp(escRx(up.split(" ").slice(1, 4).join(" ")), "i"),
+      new RegExp(core ?? escRx(up.replace(/[’]/g, "'").split(" ").slice(1, 4).join(" ")), "i"),
     ]),
     mission: {
       need: 2,
@@ -256,8 +257,8 @@ export function FreeTalk1({
   /** 다음 줄로: 단답이면 꼬리 질문 한 번 → 다음 질문 → 마지막이면 표현 미션 확인 후 끝 */
   const advance = (nextLog: Msg[], v: string, skipFollow: boolean) => {
     setLog(nextLog);
-    // 단답이면 다음으로 안 넘어가고 꼬리 질문 (한 질문에 한 번)
-    if (!skipFollow && words(v) < C.follow.min && !fuDone[i]) {
+    // 단답이면 다음으로 안 넘어가고 꼬리 질문 (한 질문에 한 번) — 표현 미션으로 다시 말하는 중이면(mtry) 꼬리 질문을 끼우지 않아요
+    if (!skipFollow && mtry === 0 && words(v) < C.follow.min && !fuDone[i]) {
       setFuDone({ ...fuDone, [i]: 1 });
       push(C.follow.en);
       return;
@@ -333,7 +334,7 @@ export function FreeTalk1({
                   items={[
                     [String(log.filter((m) => m.me).length), "내 발화"],
                     [String(words(mine)), "단어"],
-                    [`${nOn}/${checks.length}`, "KEY 표현"],
+                    [`${nOn}/${checks.length}`, "SAY IT BETTER"],
                   ]}
                 />
                 <Intro
@@ -343,7 +344,7 @@ export function FreeTalk1({
                           .filter((c) => c.on)
                           .map((c) => c.label)
                           .join(", ")}.`
-                      : "다음엔 KEY 표현을 하나 넣어 말해 봐요."
+                      : "다음엔 SAY IT BETTER 표현을 하나 넣어 말해 봐요."
                   }
                 />
               </>

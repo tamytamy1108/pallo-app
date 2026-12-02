@@ -179,13 +179,17 @@ export function SplitView({ split }: { split: Split }) {
 
 /** 바른 문장 (보라 칸 · 모든 레벨 같은 이름 '바른 문장' · 2026-12-02) */
 export function BetterBox({ r, soundOff, from }: { r?: AiBetterResult; soundOff: boolean; /** 내가 한 말 — 주면 고친 낱말이 초록 */ from?: string }) {
+  // 내 말 뒤에 문장을 덧붙인 답(키워드 예문 'For example, …')은 '바른 문장'이 아니라 '자연스럽게 말하기' — 맞게 쓴 답을 틀린 것처럼 보이지 않게 (2026-12-02)
+  const nWords = (x: string) => x.trim().split(/\s+/).filter(Boolean).length;
+  const added = !!(r && from && nWords(r.better) - nWords(from) >= 4 && r.better.toLowerCase().startsWith(from.trim().replace(/[.!?]$/, '').toLowerCase().slice(0, 12)));
+  const note = r ? (added ? r.why.filter((w) => !editsOnly([w]).length) : editsOnly(r.why)) : [];
   return (
     <View style={styles.better} accessibilityLabel="바른 문장">
       <View style={styles.betterH}>
         {/* 이름: 바른 문장 스티커 알약 (고치는 동안엔 글씨만) */}
         <View style={styles.flex1}>
           {r ? (
-            <FeedbackChip kind="fix" />
+            <FeedbackChip kind={added ? 'nat' : 'fix'} />
           ) : (
             <PText style={styles.betterK} color={Colors.purple}>
               고치는 중…
@@ -196,11 +200,11 @@ export function BetterBox({ r, soundOff, from }: { r?: AiBetterResult; soundOff:
       </View>
       {r ? (
         <>
-          <FixText text={r.better} from={from} style={styles.betterT} />
-          {/* 어떻게 고쳤나만 (cuz → because) — 갈래 이름은 빼요 (2026-12-02) */}
-          {editsOnly(r.why).length ? (
+          <FixText text={r.better} from={added ? undefined : from} style={styles.betterT} />
+          {/* 어떻게 고쳤나만 (cuz → because) — 갈래 이름은 빼요 (2026-12-02) · 덧붙인 답이면 무엇을 더했는지 */}
+          {note.length ? (
             <PText style={styles.betterW} color="#6E6585">
-              {editsOnly(r.why).join(' · ')}
+              {note.join(' · ')}
             </PText>
           ) : null}
         </>

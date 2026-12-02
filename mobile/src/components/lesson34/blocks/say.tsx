@@ -149,6 +149,8 @@ function SayInner({ task }: { task: SayTask }) {
     // 문장 수는 칸 나누기(답 · 이유 · …)와 상관없이 꼭 채워야 해요 (예전엔 칸이 4개면 문장 수를 안 봤어요)
     const short = ns && sn < ns ? ns - sn : 0;
     if (short) missing.push(`문장 ${short}개를 더 말해요 · 지금 ${sn}문장`);
+    // 꼭 필요한 체크(must)가 꺼져 있으면 무엇이 빠졌는지 띠에 알려요
+    for (const l of t.must ?? []) if (!checks.find((c) => c.l === l)?.on) missing.push(`'${l}'을 꼭 넣어요`);
     // 숨은 기준이 없게: 영어가 아니면 · 최소 단어 수가 모자라면 띠에 그대로 알려요 (예전엔 '기준을 다 채우지 못했어요'만 · 2026-12-02)
     const notEn = !!notEnglish(v);
     const few = t.minWords && words(v) < t.minWords ? t.minWords - words(v) : 0;

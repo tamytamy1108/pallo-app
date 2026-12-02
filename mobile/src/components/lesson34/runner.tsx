@@ -12,7 +12,7 @@ import { Colors } from '@/constants/theme';
 import { findStep34 } from '@/data/lessons34';
 import { haptic, sfx } from '@/lib/feedback';
 import { setNoSpeak, useLearnPrefs } from '@/state/learn-prefs';
-import { clearPos, isDone, savePos, stepKey, useSavedPos } from '@/state/progress';
+import { clearPos, getStepData, isDone, savePos, setStepData, stepKey, useSavedPos } from '@/state/progress';
 import { stopSpeaking } from '@/lib/tts';
 
 import { MatchBlock } from './blocks/match';
@@ -60,7 +60,14 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
   const [peek, setPeek] = useState<{ n: number; line: [string, string] } | null>(null);
   const showPeek = (line: [string, string]) => setPeek((p) => ({ n: (p?.n ?? 0) + 1, line }));
   const res = useRef<Record<number, boolean>>(snap?.res ?? {});
-  const logs = useRef<LogItem[]>([]);
+  // 답 기록 (DEBATE 점수 · MVP 가 써요): 기기에 남겨서 이어 하기 · 앱을 다시 켠 뒤에도 앞 라운드가 빠지지 않게 (2026-12-02)
+  const logKey = `${key}:logs`;
+  const [firstLogs] = useState<LogItem[]>(() => {
+    if (snap) return getStepData<LogItem[]>(logKey) ?? [];
+    setStepData(logKey, []);
+    return [];
+  });
+  const logs = useRef<LogItem[]>(firstLogs);
   const score = useRef<{ right: number; total: number } | null>(null);
   const { noSpeak } = useLearnPrefs();
   const { soundOff, toggleSound } = useSoundToggle();
@@ -116,16 +123,19 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
       goLabel: last && zoneEnd ? '완료하기' : '다음',
       last,
       next,
+      // 연속으로 맞혀도 보라 팔로는 안 띄워요: 결과 띠에 이미 팔로가 있어서 두 마리가 겹쳐요 (2026-12-02)
+      // 문제마다 마지막 결과 (고르기 · 단어 카드는 처음 시도로 넘겨 줘요 — 말하기는 다시 말해 채우면 맞힌 것)
       mark: (ok) => {
-        const first = !(i in res.current);
         res.current = { ...res.current, [i]: ok };
-        if (!first) return;
-        // 연속으로 맞혀도 보라 팔로는 안 띄워요: 결과 띠에 이미 팔로가 있어서 두 마리가 겹쳐요 (2026-12-02)
       },
       peek: showPeek,
       combo,
       setCombo,
-      log: (x) => logs.current.push(x),
+      // 같은 라운드를 '한 번 더' 하면 그 라운드는 마지막 답만 남겨요 (라운드 수 · because 수가 부풀지 않게)
+      log: (x) => {
+        logs.current = x.deb ? [...logs.current.filter((y) => !(y.deb && y.k === x.k)), x] : [...logs.current, x];
+        setStepData(logKey, logs.current);
+      },
       logs: () => logs.current,
       insert: (add) => setTasks((list) => [...list.slice(0, i + 1), ...add, ...list.slice(i + 1)]),
       replaceRest: (add) => setTasks((list) => [...list.slice(0, i + 1), ...add]),
@@ -192,6 +202,7 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
           clearPos(key);
           res.current = {};
           logs.current = [];
+          setStepData(logKey, []);
           setTasks(build());
           setI(0);
           setNonce((n) => n + 1);
