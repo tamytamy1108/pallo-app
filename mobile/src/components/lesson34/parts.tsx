@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
@@ -12,6 +13,7 @@ import { Colors } from '@/constants/theme';
 
 import { markParts, type Split } from './text';
 import type { Ask, CardBlock, Head, SayExtra } from './types';
+import { RunnerCtx } from './frame';
 import { AskBubble, BgText, CardHead, ChkRow, CmpBox, IMG, MarkBtn, PINK_INK, sayEn, Spk, SUB, TkHead } from './ui';
 
 /** 문제 윗부분 (프로토타입 tkHead): 머리 · 묻는 말풍선 · 카드 */
@@ -48,6 +50,8 @@ export function CardView({ card, soundOff }: { card: CardBlock; soundOff: boolea
       return <ChkRow center label={card.label} items={card.items.map((t) => ({ t, on: card.on }))} />;
     case 'bg':
       return <BgText text={card.text} />;
+    case 'logs':
+      return <LogsCard label={card.label} prefix={card.prefix} />;
     case 'before':
       return <CmpBox label={card.label} text={card.text} />;
     case 'plain':
@@ -284,6 +288,30 @@ export function AnsCards({ sentence, label, soundOff }: { sentence: string; labe
 }
 
 /** 말한 뒤 결과 아래 더 보여 줄 것: AI가 정리한 저널 · 질문 날카로움 */
+/** 이번 판에 내가 한 말 다시 보기 (DEBATE 정리 때 '내가 받아친 말') — 쓴 말이 없으면 안 그려요 */
+function LogsCard({ label, prefix }: { label: string; prefix: string }) {
+  // 진행기 밖(스토리북)에서는 기록이 없어요
+  const rt = useContext(RunnerCtx);
+  if (!rt) return null;
+  const mine = rt
+    .logs()
+    .filter((x) => x.k.startsWith(prefix) && x.v.trim())
+    .map((x) => x.v.trim());
+  if (!mine.length) return null;
+  return (
+    <View style={styles.logs}>
+      <PText style={styles.logsK} color={Colors.purple}>
+        {label}
+      </PText>
+      {mine.map((v, i) => (
+        <View key={i} style={styles.logRow}>
+          <PText style={styles.logT}>{`${'①②③④⑤'[i] ?? `${i + 1}.`} ${v}`}</PText>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function ExtraView({ extra, soundOff }: { extra: SayExtra; soundOff: boolean }) {
   if (extra.kind === 'journal')
     return (
@@ -305,6 +333,15 @@ export function ExtraView({ extra, soundOff }: { extra: SayExtra; soundOff: bool
           ))}
         </View>
       </>
+    );
+  if (extra.kind === 'next')
+    return (
+      <View style={styles.nextWrap}>
+        <PText style={styles.nextK} color={SUB}>
+          {extra.label}
+        </PText>
+        <AskBubble ask={{ who: extra.who, c: extra.c, en: extra.en }} soundOff={soundOff} />
+      </View>
     );
   return (
     <>
@@ -335,6 +372,12 @@ const FixLine = ({ a, b }: { a: string; b: string }) => (
 );
 
 const styles = StyleSheet.create({
+  logs: { gap: 6 },
+  logsK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
+  logRow: { borderWidth: 1.5, borderColor: '#E3DCCB', borderRadius: 14, backgroundColor: Colors.white, paddingVertical: 9, paddingHorizontal: 12 },
+  logT: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19 },
+  nextWrap: { gap: 4 },
+  nextK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   flex1: { flex: 1, minWidth: 0 },
   guide: { gap: 6 },
   gRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, backgroundColor: Colors.white },

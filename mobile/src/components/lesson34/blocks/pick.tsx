@@ -155,6 +155,15 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
             label="남은 시간"
           />
         ) : null}
+        {/* 고르면 시작하는 시계 (DEBATE 반박): 고르는 동안은 회색으로 멈춰 있어요 */}
+        {t.waitSec && !done ? (
+          <View style={styles.wait} accessibilityLabel={`${t.waitSec}초 · 고르면 시작해요`}>
+            <PText style={styles.waitT} color="#A39C8E">{`0:${String(t.waitSec).padStart(2, '0')}`}</PText>
+            <PText style={styles.waitL} color={SUB}>
+              고르면 시작해요
+            </PText>
+          </View>
+        ) : null}
         <TopPart
           head={head.head}
           ask={t.ask ?? from?.ask}
@@ -415,6 +424,9 @@ function exParts([en, ko]: [string, string], word?: string) {
 }
 
 const styles = StyleSheet.create({
+  wait: { height: 46, borderRadius: 23, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: '#F0E9DA', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, marginBottom: 12 },
+  waitT: { fontFamily: Font.display, fontSize: 20, lineHeight: 26, fontVariant: ['tabular-nums'] },
+  waitL: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17 },
   card: { gap: 10 },
   sent: {
     fontFamily: Font.display,

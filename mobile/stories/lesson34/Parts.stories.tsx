@@ -22,6 +22,7 @@ const CARDS: Record<CardBlock['kind'], CardBlock> = {
   kw2: { kind: 'kw2', items: [{ w: KW[0][0], m: KW[0][1], star: true }, { w: KW[1][0], m: KW[1][1] }] },
   chips: { kind: 'chips', label: '넣어 볼 단어', items: J.use },
   bg: { kind: 'bg', text: LV4_101.free[0].bg },
+  logs: { kind: 'logs', label: '내가 받아친 말', prefix: 'DEBATE · 반박' },
   before: { kind: 'before', label: '예습 때 내 입장 · SIDE A', text: LV4_101.debate.A.t },
   plain: { kind: 'plain', label: '평소 표현', en: LV4_101.better[0][0] },
   useful: { kind: 'useful', label: 'USEFUL LINE · 반박을 부드럽게', en: 'Be that as it may, I still think we need rules.' },
