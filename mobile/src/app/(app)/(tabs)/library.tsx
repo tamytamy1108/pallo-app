@@ -8,7 +8,7 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 import { apiErrorMessage } from '@/api/errors';
 import { bookShelfQuery, situationMapsQuery } from '@/api/queries';
 import { lockedChapter } from '@/components/common/trial-guide';
-import { setQuizLevel } from '@/components/scene/scene-store';
+import { SceneLang, setQuizLevel } from '@/components/scene/scene-store';
 import { Pressable } from '@/components/ui/pressable';
 import { EmptyIsland } from '@/components/library/empty-island';
 import { LibHead, MapTabs, SitChips } from '@/components/library/lib-head';
@@ -148,7 +148,7 @@ export default function LibraryScreen() {
         router.push(`/scene/${id}` as Href);
         return;
       }
-      setQuizLevel(lv);
+      setQuizLevel(sitMap.lang, lv);
       const at = sceneResume(id);
       if (at?.fresh) {
         // 처음 하는 퀘스트: 퀘스트 화면을 밑에 깔고 미션 익히기를 바로 — 뒤로 가면 퀘스트 화면(5단계)이 나와요
@@ -227,7 +227,10 @@ export default function LibraryScreen() {
           <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
         ) : world ? (
           <View onLayout={(e) => setWorldBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
-            <LibraryWorld world={world} warm={warm} onOpen={onOpen} visible={worldSeen} hop={hop} onHop={onHop} />
+            {/* 퀘스트 카드의 난이도 버튼은 이 맵 언어의 난이도 (영어 · 일본어 따로) */}
+            <SceneLang.Provider value={sitMap?.lang ?? st.lang}>
+              <LibraryWorld world={world} warm={warm} onOpen={onOpen} visible={worldSeen} hop={hop} onHop={onHop} />
+            </SceneLang.Provider>
           </View>
         ) : (
           <Raised radius={26}>

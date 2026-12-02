@@ -6,7 +6,7 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { SCREEN } from '@/lib/transitions';
 import { HubBody, HubTop, SceneListSheet, StepPopup } from '@/components/scene/hub';
-import { clearQuizPos } from '@/components/scene/scene-store';
+import { clearQuizPos, SceneLang } from '@/components/scene/scene-store';
 import { showToast } from '@/components/ui/toast';
 import { useScene } from '@/components/scene/use-scene';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
@@ -38,7 +38,12 @@ function SceneScreen() {
       </SafeAreaView>
     );
   }
-  return <SceneHub key={id} sceneId={sceneIdOf(load.map.id, load.scene.no)} map={load.map} scene={load.scene} openStep={step} />;
+  // 퀘스트 화면의 난이도는 이 맵 언어의 난이도 (영어 · 일본어 따로)
+  return (
+    <SceneLang.Provider value={load.map.lang}>
+      <SceneHub key={id} sceneId={sceneIdOf(load.map.id, load.scene.no)} map={load.map} scene={load.scene} openStep={step} />
+    </SceneLang.Provider>
+  );
 }
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/library'));

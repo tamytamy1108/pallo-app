@@ -66,10 +66,14 @@ function useSource() {
   }, [p.unit, p.level, p.map, p.key, shelf, maps]);
 }
 
+/** 맵 lang 번호: 일본어 (data/library LANGS 순서) */
+const JA_MAP_LANG = 1;
+
 /** 일본어 상황 맵 문장이면 장면 화면과 같은 난이도별 요미가나 (교재 문장은 data 에서 이미 레벨대로 달려 와요) */
 function useSceneRuby() {
   const p = useLocalSearchParams<{ map?: string; key?: string }>();
-  const lv = useQuizLevel();
+  // 요미가나는 일본어 맵의 난이도로
+  const lv = useQuizLevel(JA_MAP_LANG);
   return (p.map ?? p.key ?? '').startsWith('ja-') ? rubyModeOfTier(lv) : null;
 }
 

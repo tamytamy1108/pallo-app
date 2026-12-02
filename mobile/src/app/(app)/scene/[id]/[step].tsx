@@ -10,7 +10,7 @@ import { FlowStep } from '@/components/scene/flow';
 import { MissionStep } from '@/components/scene/mission';
 import { QuizStep } from '@/components/scene/quiz';
 import { TalkStep } from '@/components/scene/talk';
-import { useQuizLevel } from '@/components/scene/scene-store';
+import { SceneLang, useQuizLevel } from '@/components/scene/scene-store';
 import { useScene } from '@/components/scene/use-scene';
 import { JaRubyProvider } from '@/components/ui/ja-ruby';
 import { rubyModeOfTier } from '@/data/ja/furigana';
@@ -31,7 +31,7 @@ function SceneStepScreen() {
   // 장면 화면에서 이미 받은 맵 · 콘텐츠면 기다리지 않아요
   const load = useScene(id);
   // 일본어 장면: 초급 요미가나 모두 · 중급 처음 나온 한자만 · 고급 없음 (빠진 읽기는 힌트에서)
-  const lv = useQuizLevel();
+  const lv = useQuizLevel(JA_LANG);
   if (load.state !== 'ready' || !isSceneStep(step)) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
@@ -45,13 +45,16 @@ function SceneStepScreen() {
     <>
       {/* 단계는 장면 화면 위로 쌓여요 (뒤로 가기 = 장면 화면). 스와이프로 닫으면 멈춘 곳을 못 남겨서 막아요 */}
       <Stack.Screen options={{ ...SCREEN.push, gestureEnabled: false }} />
-      {load.map.lang === JA_LANG ? (
-        <JaRubyProvider mode={rubyModeOfTier(lv)}>
+      {/* 단계 안의 난이도는 이 맵 언어의 난이도 (영어 · 일본어 따로 기억해요) */}
+      <SceneLang.Provider value={load.map.lang}>
+        {load.map.lang === JA_LANG ? (
+          <JaRubyProvider mode={rubyModeOfTier(lv)}>
+            <Step key={`${sceneId}-${step}`} sceneId={sceneId} scene={load.scene} />
+          </JaRubyProvider>
+        ) : (
           <Step key={`${sceneId}-${step}`} sceneId={sceneId} scene={load.scene} />
-        </JaRubyProvider>
-      ) : (
-        <Step key={`${sceneId}-${step}`} sceneId={sceneId} scene={load.scene} />
-      )}
+        )}
+      </SceneLang.Provider>
     </>
   );
 }

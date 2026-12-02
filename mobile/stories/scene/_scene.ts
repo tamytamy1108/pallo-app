@@ -17,5 +17,7 @@ export function sceneOf(id: string): { map: SituationMap; scene: SceneWithConten
 
 /** 난이도를 정해 둬요 (하 = 1 · 중 = 2 · 상 = 3) */
 export function pickedAll(lv: 1 | 2 | 3 = 1) {
-  setQuizLevel(lv);
+  // 영어 · 일본어 맵 모두
+  setQuizLevel(0, lv);
+  setQuizLevel(1, lv);
 }
