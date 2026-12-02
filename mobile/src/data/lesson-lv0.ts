@@ -439,7 +439,7 @@ const POS: { key: keyof Lesson0['words']; ko: string; d: string; rule: string; e
   { key: 'adj', ko: '형용사', d: '상태 · 모양을 말하는 말 (~한)', rule: '상태 · 모양을 말하는 말', ex: (w, ko, yo) => ({ pre: 'I am ', hl: w, post: '.', ko: `나는 ${yo ?? ko}` }) },
 ];
 /** 품사 고르기 전구 힌트: 정답은 말하지 않고 가르는 법만 */
-const POS_HINT = "뜻의 끝을 봐요 · '~하다'면 동사 · '~한 · ~운'처럼 꾸미는 말이면 형용사 · 이름이면 명사\n문장에 넣어 봐요 · I ___ (동사) · I am ___ (형용사) · my ___ (명사)";
+const POS_HINT = "'~하다'면 동사 · '~한'이면 형용사 · 이름이면 명사\nI ___ (동사) · I am ___ (형용사) · my ___ (명사)";
 
 /** ⓪ 오늘의 키워드: 품사마다 뜻 짝 맞추기 → 품사 고르기 3문제 */
 export function keywordTasks(D: Lesson0): Task[] {

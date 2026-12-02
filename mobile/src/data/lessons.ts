@@ -212,7 +212,6 @@ export function dialogueTasks(D: LessonData): Task[] {
       type: 'build',
       en: G.blank.sample,
       ko: G.blank.sampleKo ?? G.blank.ko,
-      tip: G.blank.sampleKo ? G.blank.ko : undefined,
       label: `마지막 대사 · ${G.blank.sp}`,
       kick: '대화문 · ③ 마지막 대사 만들기',
       pool,

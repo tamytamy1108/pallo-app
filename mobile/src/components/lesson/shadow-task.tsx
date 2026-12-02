@@ -19,7 +19,7 @@ import { BAD_REACTIONS, BAD_REACTIONS_JA, GOOD_REACTIONS, GOOD_REACTIONS_JA, typ
 import { haptic, sfx } from '@/lib/feedback';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { useSpeech } from '@/lib/speech';
-import { getStudyLang, isJaText, langNameOf } from '@/lib/study-lang';
+import { getStudyLang, isJaText } from '@/lib/study-lang';
 import { matchSpeech, segmentJa, shuffled, wordKey } from '@/lib/words';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useLearnPrefs } from '@/state/learn-prefs';
@@ -399,7 +399,7 @@ export function ShadowTask({
         {/* 들린 말: 말하기 모드에서만, 듣는 중이거나 방금 들린 게 있을 때 */}
         {!done && mode === 'voice' && (speech.listening || heard !== '') && (
           <PText style={styles.heard} color={Colors.inkSub} numberOfLines={2}>
-            {heard ? '들린 말 · ' : `듣고 있어요 · ${langNameOf(task.en)}로 말해요`}
+            {heard ? '들린 말 · ' : '듣고 있어요'}
             {/* 틀리게 말한 낱말은 빨갛게 (오래 말하면 뒤쪽 12낱말만) */}
             {heard !== '' &&
               tailTokens(heard).map(({ t, i, cut }) => (

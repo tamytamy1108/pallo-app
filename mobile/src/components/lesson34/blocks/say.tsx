@@ -721,7 +721,7 @@ function GrammarNote({ text, better, soundOff }: { text: string; better?: AiBett
     return (
       <View style={styles.gram}>
         <PText style={styles.gramK} color={PINK}>
-          {bad === 'ko' ? '영어 문장이 아니에요' : '알아볼 수 없어요'}
+          {bad === 'ko' ? '영어 문장이 아니에요' : '알아볼 수 없는 말이에요'}
         </PText>
         <PText style={styles.gramW} color={SUB}>
           영어 문장으로 답해 봐요
