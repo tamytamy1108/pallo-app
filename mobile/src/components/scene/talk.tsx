@@ -5,7 +5,7 @@ import { useEndOnKeyboard } from '@/components/ui/end-on-keyboard';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
-import { editsOfParts, FixBox, WrongText } from '@/components/lesson/fix-text';
+import { editsOfParts, FeedbackChip, FixText, onlyContractions, WrongText } from '@/components/lesson/fix-text';
 import { TalkFeedback } from '@/components/lesson/chat';
 import { aiBetter } from '@/api/ai';
 import { nrm } from '@/components/lesson34/text';
@@ -21,7 +21,7 @@ import { haptic, sfx } from '@/lib/feedback';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { useSpeech } from '@/lib/speech';
 import type { SceneWithContent } from '@/data/situation';
-import type { Flow, MoreQ } from '@/data/situation-content';
+import type { Flow, Mission, MoreQ } from '@/data/situation-content';
 import { ANSWER_FIELD, BulbButton, SpeakerButton, MicButton, ModeTabs, SaveButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useLearnPrefs } from '@/state/learn-prefs';
@@ -190,7 +190,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
           </View>
 
           {done ? (
-            <TalkEnd X={X} C={C} log={log} dict={dict} used={used} scene={scene} />
+            <TalkEnd X={X} C={C} log={log} dict={dict} used={used} scene={scene} L={L} />
           ) : (
             <>
               <Chips X={X} used={used} />
@@ -403,7 +403,7 @@ function Wait() {
 }
 
 /** 끝: Great talk! — 질문과 내 답(고친 곳 표시) · 저장 */
-function TalkEnd({ X, C, log, dict, used, scene }: { X: Flow; C: { lines: [string, string][] }; log: Msg[]; dict: Set<string>; used: boolean[]; scene: SceneWithContent }) {
+function TalkEnd({ X, C, log, dict, used, scene, L }: { X: Flow; C: { lines: [string, string][] }; log: Msg[]; dict: Set<string>; used: boolean[]; scene: SceneWithContent; L: number }) {
   const pairs = log.filter((m): m is Extract<Msg, { who: 'me' }> => m.who === 'me' && !m.retry);
   return (
     <View style={styles.end}>
@@ -412,20 +412,23 @@ function TalkEnd({ X, C, log, dict, used, scene }: { X: Flow; C: { lines: [strin
         <View style={styles.tlLine} />
         {pairs.map((m, k) => {
           const r = marked(fixParts(m.en, dict), X.mis);
+          // 내 답은 바른 문장으로 고친 판 (고친 낱말 초록) · 자연스럽게 말하기가 있으면 아래에 (대화 중 칸과 같아요 · 2026-12-03)
+          const shown = r.fixed ? r.text : m.en;
+          const nat = m.better && !onlyContractions(shown, m.better) ? m.better : null;
           return (
             <View key={k} style={styles.it}>
-              <View style={[styles.itDot, r.fixed && { backgroundColor: '#F6D3DD' }]} />
+              <View style={styles.itDot} />
               <PText style={styles.itQ} color={SUB}>
                 {X.who} · {C.lines[m.k][0]}
               </PText>
-              {/* 내 답: 틀린 낱말 분홍 밑줄 (2026-12-02 · 대화 피드백과 같은 색 약속 · 쓴 낱말 노랑은 위 미션 알약으로만) */}
               <View style={styles.itA}>
-                <WrongText text={m.en} fixed={r.fixed ? r.text : undefined} light style={styles.itText} />
+                {r.fixed ? <FixText text={shown} from={m.en} style={styles.itText} /> : <PText style={styles.itText}>{shown}</PText>}
                 <SaveMine original={m.en} text={r.text} fixed={r.fixed} source={`${scene.title} · AI 미션 대화`} />
               </View>
-              {r.fixed ? (
-                <View style={styles.itFix}>
-                  <FixBox said={m.en} fixed={r.text} edits={editsOfParts(r.pieces)} />
+              {nat ? (
+                <View style={styles.itNat}>
+                  <FeedbackChip kind="nat" />
+                  <FixText text={nat} from={shown} tone="lilac" style={styles.itText} />
                 </View>
               ) : null}
             </View>
@@ -433,6 +436,74 @@ function TalkEnd({ X, C, log, dict, used, scene }: { X: Flow; C: { lines: [strin
         })}
       </View>
       <Chips X={X} used={used} />
+      {/* 놓친 미션: 모범 문장(미션 표현 노랑 형광펜) · 듣기 · 저장 — 다음에 연습할 표현으로 남겨요 */}
+      {used.some((u) => !u) ? (
+        <View style={styles.missed}>
+          <PText style={styles.missedH}>놓친 미션</PText>
+          {X.mis.map((m, k) => (used[k] ? null : <MissedRow key={m.t} mis={m} L={L} source={`${scene.title} · AI 미션 대화`} />))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** 미션 문장 (내 레벨) · 미션 표현에 노랑 형광펜 */
+function modelOf(mis: Mission, L: number) {
+  return { en: mis.lv[L] ?? mis.lv[0], ko: mis.kos[L] ?? mis.ko };
+}
+function MissionLine({ mis, text, style }: { mis: Mission; text: string; style: object }) {
+  const out: { t: string; on: boolean }[] = [];
+  const re = new RegExp(mis.re, 'ig');
+  const src = text.replace(/[’]/g, "'");
+  let pos = 0;
+  let x: RegExpExecArray | null;
+  while ((x = re.exec(src)) && x[0].length) {
+    if (x.index > pos) out.push({ t: text.slice(pos, x.index), on: false });
+    out.push({ t: text.slice(x.index, x.index + x[0].length), on: true });
+    pos = x.index + x[0].length;
+  }
+  if (pos < text.length) out.push({ t: text.slice(pos), on: false });
+  return (
+    <PText style={style}>
+      {out.map((p, i) =>
+        p.on ? (
+          <PText key={i} style={[style, styles.hl]}>
+            {p.t}
+          </PText>
+        ) : (
+          p.t
+        ),
+      )}
+    </PText>
+  );
+}
+
+/** 끝 화면: 놓친 미션 한 줄 */
+function MissedRow({ mis, L, source }: { mis: Mission; L: number; source: string }) {
+  const say = useSay();
+  const { noListen } = useLearnPrefs();
+  const m = modelOf(mis, L);
+  const on = useIsSaved(m.en);
+  return (
+    <View style={styles.missRow}>
+      <View style={styles.flex}>
+        <PText style={styles.itQ} color={SUB}>
+          {mis.t}
+        </PText>
+        <MissionLine mis={mis} text={m.en} style={styles.itText} />
+        <PText style={styles.missKo} color={SUB}>
+          {m.ko}
+        </PText>
+      </View>
+      {noListen ? null : <SpeakerButton onPress={() => say(m.en, 0.92)} />}
+      <SaveButton
+        saved={on}
+        onPress={() => {
+          const saved = toggleExpression({ en: m.en, ko: m.ko, source });
+          sfx(saved ? 'save' : 'tap');
+          haptic('select');
+        }}
+      />
     </View>
   );
 }
@@ -499,6 +570,11 @@ const styles = StyleSheet.create({
   field: ANSWER_FIELD,
   endFoot: { paddingHorizontal: 20, paddingBottom: 18, paddingTop: 10, gap: 10 },
   end: { marginTop: 14, marginBottom: 22 },
+  hl: { backgroundColor: Colors.yellow },
+  missed: { marginTop: 18, gap: 8 },
+  missedH: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
+  missRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingLeft: 12, paddingRight: 10, borderRadius: 14, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1' },
+  missKo: { marginTop: 2, fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
   endH: { marginBottom: 14, fontFamily: Font.display, fontSize: 22, lineHeight: 28, color: Colors.purple },
   tl: { paddingLeft: 26, gap: 14 },
   tlLine: { position: 'absolute', left: 9, top: 6, bottom: 6, width: 2.5, borderRadius: 2, backgroundColor: '#DCD3F2' },
@@ -507,7 +583,7 @@ const styles = StyleSheet.create({
   itQ: { marginBottom: 4, fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
   itA: { paddingVertical: 9, paddingLeft: 12, paddingRight: 44, borderRadius: 14, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1', justifyContent: 'center' },
   itText: { fontFamily: Font.body700, fontSize: 15, lineHeight: 15 * 1.55 },
-  itFix: { marginTop: 8 },
+  itNat: { marginTop: 8, gap: 4, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1' },
   strike: { color: '#C2416B', textDecorationLine: 'line-through' },
   ins: { fontFamily: Font.body900, color: '#2E8B57', backgroundColor: '#E3F5EA' },
   mark: { backgroundColor: Colors.yellow },
