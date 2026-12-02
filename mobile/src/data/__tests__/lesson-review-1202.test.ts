@@ -85,3 +85,25 @@ describe('Lv.2 상황 역할극 미션', () => {
     expect(A?.lines[A.turns.length]?.[0]).toMatch(/Deal!/);
   });
 });
+
+describe('Lv.0 한글 발음 표기', () => {
+  it('같은 낱말은 어느 문장에서나 같은 발음 표기 (밋 · 미트처럼 갈리지 않게)', () => {
+    const seen = new Map<string, Set<string>>();
+    for (const D of LESSONS0_ALL) {
+      const lines: [string, string][] = [
+        ...Object.values(D.words).flatMap((ws) => ws.map((w) => [w[0], w[1]] as [string, string])),
+        ...D.puzzles.map((p) => [p.base[0], p.base[1]] as [string, string]),
+        ...D.drill.map((d) => [d[0], d[1]] as [string, string]),
+        ...D.free.map((d) => [d[0], d[1]] as [string, string]),
+      ];
+      for (const [en, pron] of lines) {
+        const ew = en.match(/[A-Za-z’']+/g) ?? [];
+        const pw = pron.replace(/\?/g, '').split(/\s+/).filter(Boolean);
+        if (ew.length !== pw.length) continue;
+        ew.forEach((w, k) => seen.set(w.toLowerCase(), new Set([...(seen.get(w.toLowerCase()) ?? []), pw[k]])));
+      }
+    }
+    const split = [...seen].filter(([, v]) => v.size > 1).map(([w, v]) => `${w}: ${[...v].join(' / ')}`);
+    expect(split).toEqual([]);
+  });
+});
