@@ -270,9 +270,10 @@ export function XmasBackLayer() {
 
 const BULB_COLORS = ['#E5414B', '#FFD23F', '#3FA65A', '#5B8FE0', '#F7A9C0'];
 const BULBS = 13;
-const BULB_W = 14;
-const BULB_H = 18;
-const GARLAND_H = 40;
+// 카드 위 여백(16) 안에만 걸려요 — 레벨 칩 · 전체 보기와 겹치지 않게
+const BULB_W = 9;
+const BULB_H = 12;
+const GARLAND_H = 20;
 
 /** 카드 맨 위 전구 가랜드 (깜빡여요) */
 export function XmasGarland() {
@@ -281,19 +282,18 @@ export function XmasGarland() {
   const still = useStill() || !onScreen;
   const [width, setWidth] = useState(0);
   const sx = width / 100;
-  const sy = GARLAND_H / 30;
-  let wire = 'M0 4';
+    let wire = 'M0 1';
   for (let k = 0; k < BULBS; k++) {
     const x1 = ((k + 1) * 100) / BULBS;
     const xm = ((k + 0.5) * 100) / BULBS;
-    wire += ` Q${xm.toFixed(2)} 22 ${x1.toFixed(2)} 4`;
+    wire += ` Q${xm.toFixed(2)} 9 ${x1.toFixed(2)} 1`;
   }
 
   return (
     <View style={styles.garland} pointerEvents="none" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {width > 0 && (
         <>
-          <Svg width={width} height={GARLAND_H} viewBox="0 0 100 30" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
+          <Svg width={width} height={GARLAND_H} viewBox={`0 0 100 ${GARLAND_H}`} preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
             <Path d={wire} fill="none" stroke="#3E7D4E" strokeWidth={1.1} vectorEffect="non-scaling-stroke" />
           </Svg>
           {Array.from({ length: BULBS }, (_, k) => {
@@ -305,11 +305,11 @@ export function XmasGarland() {
                 delay={1600 - ((k * 370) % 1600)}
                 low={0.35}
                 still={still}
-                style={{ position: 'absolute', left: bx * sx - BULB_W / 2, top: 12 * sy, width: BULB_W, height: BULB_H }}>
+                style={{ position: 'absolute', left: bx * sx - BULB_W / 2, top: 3.5, width: BULB_W, height: BULB_H }}>
                 {/* 늘리지 않은 픽셀 좌표로 그려야 전구가 매끈하게 둥글어요 */}
                 <Svg width={BULB_W} height={BULB_H} viewBox={`0 0 ${BULB_W} ${BULB_H}`}>
-                  <Rect x={BULB_W / 2 - 2.4} y={0} width={4.8} height={4.4} rx={1.2} fill="#5C5470" />
-                  <Ellipse cx={BULB_W / 2} cy={10.6} rx={5.9} ry={6.6} fill={BULB_COLORS[k % BULB_COLORS.length]} stroke={XMAS.paper} strokeWidth={1.2} />
+                  <Rect x={BULB_W / 2 - 1.7} y={0} width={3.4} height={3.2} rx={0.9} fill="#5C5470" />
+                  <Ellipse cx={BULB_W / 2} cy={7.4} rx={3.9} ry={4.3} fill={BULB_COLORS[k % BULB_COLORS.length]} stroke={XMAS.paper} strokeWidth={1} />
                 </Svg>
               </Twinkle>
             );
@@ -323,5 +323,5 @@ export function XmasGarland() {
 const styles = StyleSheet.create({
   piece: { position: 'absolute', top: 0 },
   drift: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 130 },
-  garland: { position: 'absolute', left: 0, right: 0, top: -4, height: GARLAND_H },
+  garland: { position: 'absolute', left: 0, right: 0, top: 0, height: GARLAND_H },
 });
