@@ -57,9 +57,8 @@ export const unitStepKeys = (lv: number, unit: number) => levelStepIds(lv).map((
  * 아무것도 그리지 않는 상태(받기 전 · 실패 · 0개)를 위한 안내 — 부품 위에 점선 메모를 붙인다.
  * 부품이 null 이어도 캔버스가 비지 않게 (스모크 검사 · 보는 사람 모두).
  */
-export const withNote =
-  (note: string): Decorator =>
-  (Story) => (
+export const withNote = (note: string): Decorator => {
+  const WithNote: Decorator = (Story) => (
     <View style={styles.wrap}>
       <View style={styles.note}>
         <PText variant="small" color={Colors.inkSub}>
@@ -69,6 +68,8 @@ export const withNote =
       <Story />
     </View>
   );
+  return WithNote;
+};
 
 /** 시트 · 팝업(포털로 뜨는 것) 뒤에 까는 홈 바탕 자리 */
 export const behindSheet: Decorator = (Story) => (

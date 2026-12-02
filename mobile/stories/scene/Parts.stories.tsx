@@ -95,7 +95,6 @@ export const SmallButtons: Story = {
         <SpeakSquare text={SAVED} />
         <SaveBtn en="Not saved." ko="저장 안 함" source={SRC} />
         <SaveBtn en={SAVED} ko="저장됨" source={SRC} />
-        <SaveBtn en={SAVED} ko="저장됨" source={SRC} shape="square" />
       </View>
       <Kick>공항 체크인 · 미션 1/3</Kick>
       <Drop dy={4} radius={16}>

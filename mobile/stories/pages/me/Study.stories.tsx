@@ -19,7 +19,9 @@ type Story = StoryObj<typeof meta>;
 export const Member: Story = { globals: { userKind: 'member' } };
 export const ChangeRequested: Story = {
   globals: { userKind: 'member' },
-  beforeEach: fresh({}, () => submitChangeRequest({ label: '팀 변경', txt: '11/30(월)까지 영어 화목 19:30, 12/1(화)부터 영어 월수 21:00에서 들어요', msg: '' })),
+  beforeEach: fresh({}, () => {
+    submitChangeRequest({ label: '팀 변경', txt: '11/30(월)까지 영어 화목 19:30, 12/1(화)부터 영어 월수 21:00에서 들어요', msg: '' });
+  }),
 };
 export const Guest: Story = { globals: { userKind: 'guest' } };
 export const Pending: Story = { globals: { userKind: 'pending' } };

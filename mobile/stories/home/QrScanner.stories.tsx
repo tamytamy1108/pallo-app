@@ -12,7 +12,7 @@ import { behindSheet } from './_home';
 const meta = {
   title: 'Home/QrScanner',
   component: QrScanner,
-  args: { open: true, summaryText: '20:00 · 영어', onClose: fn(), onChange: fn(), onScanned: fn() },
+  args: { open: true, summaryText: '20:00 · 영어', onClose: fn(), onScanned: fn() },
   decorators: [behindSheet],
 } satisfies Meta<typeof QrScanner>;
 
