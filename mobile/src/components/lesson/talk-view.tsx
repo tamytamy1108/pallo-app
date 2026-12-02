@@ -269,10 +269,13 @@ export function TalkScreen({
     const t = setTimeout(() => say(m.en, 0.95, partner), 300);
     return () => clearTimeout(t);
   }, [log, done, partner]);
+  // 내가 한 번이라도 답한 뒤부터 아래로 따라가요 — 처음부터 내리면 위 제목 · 상황 카드가 잘린 채 시작했어요 (2026-12-02)
+  const iAnswered = log.some((m) => 'who' in m && m.who === 0);
   useEffect(() => {
+    if (!iAnswered && !ex) return;
     const t = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
     return () => clearTimeout(t);
-  }, [log.length, ex, busy]);
+  }, [log.length, ex, busy, iAnswered]);
   // 오늘 패턴 칩이 새로 켜지면 · 대화가 끝나면 소리
   const usedBefore = useRef(usedN);
   useEffect(() => {
@@ -309,7 +312,7 @@ export function TalkScreen({
   const head = (
     <View style={styles.head}>
       <Avatar name={partner} size={36} />
-      <PText style={styles.headT}>{done ? `${partner}와 이야기를 마쳤어요` : `${partner}와 ${total}번 이야기해요`}</PText>
+      <PText style={styles.headT}>{done ? `${withWa(partner)} 이야기를 마쳤어요` : `${withWa(partner)} ${total}번 이야기해요`}</PText>
     </View>
   );
   // 패턴 칩: 누르면 그 패턴을 쓴 예시 답을 펼쳐요 (다시 누르면 접어요) — 예문이 없으면 이 질문 예시 답 중 그 패턴을 쓴 것
@@ -655,6 +658,9 @@ function Dot({ delay }: { delay: number }) {
   const a = useAnimatedStyle(() => ({ opacity: 0.35 + 0.65 * v.get(), transform: [{ translateY: -3 * v.get() }] }));
   return <Animated.View style={[styles.waitDot, a]} />;
 }
+
+/** 영어 이름 + 와/과: 모음(a e i o u y)으로 끝나면 와, 아니면 과 (Sonya와 · Lily와 · Logan과 · Aiden과 · 2026-12-02) */
+const withWa = (name: string) => `${name}${/[aeiouy]$/i.test(name.trim()) ? '와' : '과'}`;
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },

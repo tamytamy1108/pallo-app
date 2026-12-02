@@ -101,7 +101,7 @@ export const LV2_01: LessonData = {
     who: 'Sonya',
     me: 'Lily',
     title: 'Not Today',
-    intro: '소냐와 릴리는 오늘 저녁 계획이 있었지만, 소냐가 힘든 하루를 보내서 나갈 기분이 아니에요. 릴리가 되어 무슨 일인지 묻고, 덜 피곤한 활동을 제안하고, 새 계획을 정해요.',
+    intro: 'Sonya와 Lily는 오늘 저녁 계획이 있었지만, Sonya가 힘든 하루를 보내서 나갈 기분이 아니에요. Lily가 되어 무슨 일인지 묻고, 덜 피곤한 활동을 제안하고, 새 계획을 정해요.',
     opener: 'Hey, are we still going out tonight? You don’t seem to be in the mood.',
     lines: [
       ['I’ve had a really long day. Would you mind if we did something more relaxing instead?', '오늘 정말 길었어. 대신 좀 편한 걸 해도 괜찮을까?'],

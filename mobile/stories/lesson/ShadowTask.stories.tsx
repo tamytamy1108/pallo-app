@@ -3,14 +3,16 @@ import { View } from 'react-native';
 import { fn } from 'storybook/test';
 
 import { ShadowTask } from '@/components/lesson/shadow-task';
-import { chalFinishTasks, patternTasks, roleLineTasks, storyTasks, type ShadowTask as ShadowTaskData } from '@/data/lessons';
+import { chalFinishTasks, patternTasks, roleLineTasks, splitSentences, type ShadowTask as ShadowTaskData } from '@/data/lessons';
 import { saveExpression } from '@/state/expressions';
 
 import { D1, DLG, freshLesson, tap } from './_support';
 
 const PAT = patternTasks(D1)[0];
 const ROLE = roleLineTasks(DLG.role, 'Sonya')[1];
-const PARA = storyTasks('I was at a cafe. I said, "Hi." "Do you have oat milk?" It wasn’t hot.').filter((t): t is ShadowTaskData => t.type === 'shadow')[2];
+/** My Story 문단 따라 읽기 (세 번째 문장) — storyTasks 가 문장 순서 맞추기로 바뀌어(2026-12) 문단 따라 읽기 문제를 직접 만들어요 */
+const PARA_SS = splitSentences('I was at a cafe. I said, "Hi." "Do you have oat milk?" It wasn’t hot.');
+const PARA: ShadowTaskData = { type: 'shadow', kick: 'My Story · 따라 읽기', en: PARA_SS[2], ko: '', own: { no: 3, total: PARA_SS.length }, para: { ss: PARA_SS, k: 2, all: PARA_SS.join(' ') } };
 const CHAL = chalFinishTasks("Excuse me. I'd like to change the milk to soy milk.", '카페에서 우유를 두유로 바꿔 달라고 하고 싶어요.')[0] as ShadowTaskData;
 
 const linkAll = async (root: HTMLElement, task: ShadowTaskData) => {
