@@ -69,5 +69,5 @@ const styles = StyleSheet.create({
   min: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   minText: { fontFamily: Font.display, fontSize: 10, lineHeight: 12 },
   here: { height: HERE_H, paddingHorizontal: 9, borderRadius: 10, backgroundColor: Colors.ink, justifyContent: 'center' },
-  hereText: { fontFamily: Font.display, fontSize: 10, lineHeight: 12, color: Colors.yellow },
+  hereText: { fontFamily: Font.body900, fontSize: 10, lineHeight: 12, color: Colors.yellow },
 });

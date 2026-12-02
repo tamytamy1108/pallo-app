@@ -13,9 +13,9 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { situationMapsQuery } from '@/api/queries';
-import { hopToScene } from '@/components/library/library-state';
-import { sceneOpen } from '@/data/library';
-import { findScene, SCENE_STEPS, sceneStepKey, type SceneStepId } from '@/data/situation';
+import { hopToScene, setLib } from '@/components/library/library-state';
+import { mapLang, sceneOpen } from '@/data/library';
+import { findScene, SCENE_STEPS, sceneIdOf, sceneStepKey, type SceneStepId } from '@/data/situation';
 import { canUse, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
 import { setNoListen, useLearnPrefs } from '@/state/learn-prefs';
@@ -49,16 +49,28 @@ export const nextSceneLabel = (title: string) => (/[관점]$/.test(title) ? `${t
  * 축하 화면에서 '이어서 하기' = 다음 단계, 아니면 장면 화면으로.
  */
 export function useStepFinish(sceneId: string, stepId: SceneStepId) {
-  const [cel, setCel] = useState<{ result: CelebrateResult; next: SceneStepId | null; nextScene: { map: string; from: number; to: number; title: string } | null } | null>(null);
+  const [cel, setCel] = useState<{ result: CelebrateResult; next: SceneStepId | null; nextScene: { map: string; from: number; to: number; title: string } | null; nextMap: { id: string; title: string } | null } | null>(null);
   const maps = useQuery(situationMapsQuery());
   const allOpen = useMe((m) => canUse(m, 'allChapters'));
-  /** 이 맵의 바로 다음 장면 (열린 장면 · 비회원은 무료 챕터까지만) — 장면 연습을 다 끝내면 '다음 장면하러 가볼까요?' */
+  const found = maps.data ? findScene(maps.data.maps, sceneId) : null;
+  /**
+   * 이 맵에서 다음에 할 퀘스트 (열린 퀘스트 · 아직 안 끝낸 것 · 비회원은 무료 챕터까지만) — 퀘스트를 끝내면 '다음 퀘스트하러 가볼까요?'.
+   * 뒤쪽에서 먼저 찾고, 없으면 앞쪽에 남은 퀘스트
+   */
   const nextSceneOf = () => {
-    const found = maps.data ? findScene(maps.data.maps, sceneId) : null;
     if (!found) return null;
-    const nx = found.map.scenes.find((s) => s.no === found.scene.no + 1);
-    if (!nx || !sceneOpen(nx) || (!allOpen && !isFreeChapter(nx.no))) return null;
+    const can = (s: (typeof found.map.scenes)[number]) => s.no !== found.scene.no && sceneOpen(s) && !isDone(sceneKey(sceneIdOf(found.map.id, s.no))) && (allOpen || isFreeChapter(s.no));
+    const nx = found.map.scenes.find((s) => s.no > found.scene.no && can(s)) ?? found.map.scenes.find(can);
+    if (!nx) return null;
     return { map: found.map.id, from: found.scene.no, to: nx.no, title: nx.title };
+  };
+  /** 이 맵 퀘스트를 다 끝냈으면 같은 언어의 다음 상황 맵 (없으면 null) */
+  const nextMapOf = () => {
+    if (!found || !maps.data || !allOpen) return null;
+    const same = maps.data.maps.filter((m) => mapLang(m) === mapLang(found.map) && m.scenes.some(sceneOpen));
+    const at = same.findIndex((m) => m.id === found.map.id);
+    const nm = [...same.slice(at + 1), ...same.slice(0, at)].find((m) => m.scenes.some((s) => sceneOpen(s) && !isDone(sceneKey(sceneIdOf(m.id, s.no)))));
+    return nm ? { id: nm.id, title: nm.title } : null;
   };
   const finish = (score?: { right: number; total: number }) => {
     stopSpeaking();
@@ -70,7 +82,8 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
     if (first) awardPoints(`step:${key}`, 'step', step.xp);
     const allDone = SCENE_STEPS.every((s) => isDone(sceneStepKey(sceneId, s.id)));
     // 장면 완료(지도에 도장 · 종이비행기 · 다음 장면 버튼)는 5번 단계를 끝낼 때만 — 순서를 바꿔 다른 단계가 마지막이어도 5번을 끝내야 완료돼요 (사용자 결정 2026-12-01)
-    const stamp = allDone && stepId === LAST_STEP ? markDone(sceneKey(sceneId)) : false;
+    const questDone = allDone && stepId === LAST_STEP;
+    const stamp = questDone ? markDone(sceneKey(sceneId)) : false;
     // 장면을 다 끝낸 순간 팔로워에게 '퀘스트 성공' (state/quest-share)
     if (stamp) shareQuest({ key: sceneKey(sceneId), title: sceneQuestTitle(sceneId), href: `/scene/${sceneId}` });
     // 다음 단계: 아직 안 한 단계 · 다 했는데 장면이 아직 완료 안 됐으면 5번으로 (5번을 끝내야 완료)
@@ -94,7 +107,7 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
         // 위 진행 줄: 단계마다 '지금 몇 번째 단계' (3/5) · 다섯 단계를 다 끝낸 순간엔 다섯 칸 다 채우고 '5/5 완료'
         // (순서와 상관없이 마지막으로 남은 단계를 끝냈을 때예요 — 4번째 단계로 끝나도 4/5 로 보이지 않게)
         where: stamp
-          ? { groups: [{ label: '단계', cells: SCENE_STEPS.map(() => 'done' as const) }], label: `단계 ${SCENE_STEPS.length}/${SCENE_STEPS.length} 완료`, note: step.t }
+          ? { groups: [{ label: '단계', cells: SCENE_STEPS.map(() => 'done' as const) }], label: `단계 ${SCENE_STEPS.length}/${SCENE_STEPS.length} 완료`, note: found ? `${found.scene.title} 퀘스트` : step.t }
           : {
               groups: [{ label: '단계', cells: SCENE_STEPS.map((s) => (s.id === stepId ? 'now' : isDone(sceneStepKey(sceneId, s.id)) ? 'done' : 'todo')) }],
               label: `단계 ${SCENE_STEPS.findIndex((s) => s.id === stepId) + 1}/${SCENE_STEPS.length}`,
@@ -102,7 +115,9 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
             },
       },
       next: nextStep?.id ?? null,
-      nextScene: stamp ? nextSceneOf() : null,
+      // 퀘스트를 다 끝낼 때마다 (다시 끝내도) 다음 퀘스트 · 맵에 남은 퀘스트가 없으면 다음 상황 맵
+      nextScene: questDone ? nextSceneOf() : null,
+      nextMap: questDone ? nextMapOf() : null,
     });
   };
   // 장면 연습을 다 끝냈고 다음 장면이 있으면: 집 + [다음 장면하러 가볼까요?] → 라이브러리 상황 맵에서 팔로로가 다음 장면으로 뛰고 그 장면이 열려요
@@ -111,7 +126,14 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
     hopToScene(n.map, n.from, n.to);
     router.navigate('/library' as Href);
   };
+  // 다음 상황 맵 보러: 라이브러리 상황 맵에서 그 맵을 골라 둬요
+  const goNextMap = (id: string) => {
+    setCel(null);
+    setLib({ sitMode: true, map: id });
+    router.navigate('/library' as Href);
+  };
   const ns = cel?.nextScene ?? null;
+  const nm = !ns ? (cel?.nextMap ?? null) : null;
   const celebrate = cel ? (
     <Celebrate
       visible
@@ -120,8 +142,9 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
         setCel(null);
         backToHub(sceneId);
       }}
-      onNext={cel.next ? () => router.replace({ pathname: '/scene/[id]/[step]', params: { id: sceneId, step: cel.next ?? 'mis' } }) : ns ? () => goNextScene(ns) : undefined}
-      nextLabel={!cel.next && ns ? nextSceneLabel(ns.title) : undefined}
+      onNext={cel.next ? () => router.replace({ pathname: '/scene/[id]/[step]', params: { id: sceneId, step: cel.next ?? 'mis' } }) : ns ? () => goNextScene(ns) : nm ? () => goNextMap(nm.id) : undefined}
+      nextLabel={!cel.next && ns ? nextSceneLabel(ns.title) : !cel.next && nm ? `${nm.title} 맵 보러 갈까요?` : undefined}
+      homeLabel="퀘스트 화면으로"
     />
   ) : null;
   return { finish, celebrate, finished: cel != null };

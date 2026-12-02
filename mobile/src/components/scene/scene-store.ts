@@ -12,7 +12,7 @@ export type QuizPos = { i: number; right: number; order: number[]; res: (boolean
 type SceneState = {
   /** 마지막으로 고른 난이도의 레벨 (없으면 하) */
   qLv: QuizLevel | null;
-  /** 장면 제목 → 레벨 → 최고 맞힌 수 */
+  /** 장면 id → 레벨 → 최고 맞힌 수 (예전엔 장면 제목이라 영어 · 일본어 맵의 같은 이름 장면이 겹쳤어요) */
   best: Record<string, Partial<Record<QuizLevel, number>>>;
   /** 장면 id → 퀴즈 멈춘 곳 */
   quizPos: Record<string, QuizPos>;
@@ -28,12 +28,10 @@ export const getQuizLevel = () => quizLevelOf(store.get());
 /** 난이도 고르기 (라이브러리 장면 카드 · 장면 화면 미션 칸 · 다른 난이도로 다시 풀기) */
 export const setQuizLevel = (lv: QuizLevel) => store.set((s) => ({ ...s, qLv: lv }));
 
-export const useBest = (title: string) => store.useStore((s) => s.best[title]);
-export const getBest = (title: string) => store.get().best[title] ?? {};
-export const saveBest = (title: string, lv: QuizLevel, right: number) =>
+export const saveBest = (sceneId: string, lv: QuizLevel, right: number) =>
   store.set((s) => {
-    const was = s.best[title] ?? {};
-    return { ...s, best: { ...s.best, [title]: { ...was, [lv]: Math.max(was[lv] ?? 0, right) } } };
+    const was = s.best[sceneId] ?? {};
+    return { ...s, best: { ...s.best, [sceneId]: { ...was, [lv]: Math.max(was[lv] ?? 0, right) } } };
   });
 
 export const getQuizPos = (sceneId: string): QuizPos | undefined => store.get().quizPos[sceneId];

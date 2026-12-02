@@ -91,7 +91,7 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
         <View style={styles.sum}>
           <View style={styles.mish}>
             <PText style={styles.h3} color={SUB}>
-              오늘의 미션
+              이 퀘스트 미션
             </PText>
             <TierPick value={lv} onPick={(t) => setQuizLevel(t.lv)} />
           </View>
@@ -162,7 +162,7 @@ function StepCard({ sceneId, step, index, done, next, onPress }: { sceneId: stri
 }
 
 /** 장면 목록 시트 (프로토타입 stLessonSheet · .stc-sh) */
-export function SceneListSheet({ open, map, current, doneOf, onPick, onClose }: { open: boolean; map: SituationMap; current: number; doneOf: (no: number) => boolean; onPick: (s: Scene) => void; onClose: () => void }) {
+export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, onClose }: { open: boolean; map: SituationMap; current: number; doneOf: (no: number) => boolean; lockedOf?: (no: number) => boolean; onPick: (s: Scene) => void; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const doneN = map.scenes.filter((x) => x.contentId && doneOf(x.no)).length;
   return (
@@ -182,6 +182,7 @@ export function SceneListSheet({ open, map, current, doneOf, onPick, onClose }: 
               const cur = x.no === current;
               const off = !x.contentId;
               const dn = !off && doneOf(x.no);
+              const member = !off && !!lockedOf?.(x.no);
               const row = (
                 <View style={[styles.r, cur && styles.rCur, off && styles.rOff]}>
                   <View style={[styles.no, off && styles.dim]}>
@@ -196,12 +197,12 @@ export function SceneListSheet({ open, map, current, doneOf, onPick, onClose }: 
                     </PText>
                   </View>
                   <PText style={styles.st} color={cur ? Colors.ink : SUB}>
-                    {cur ? '지금' : dn ? '완료' : off ? '커밍순' : ''}
+                    {cur ? '지금' : dn ? '완료' : off ? '커밍순' : member ? '회원 전용' : ''}
                   </PText>
                 </View>
               );
               return (
-                <Pressable key={x.no} onPress={() => onPick(x)} accessibilityRole="button" accessibilityLabel={`${x.no}. ${x.title}${off ? ' 커밍순' : ''}`}>
+                <Pressable key={x.no} onPress={() => onPick(x)} accessibilityRole="button" accessibilityLabel={`${x.no}. ${x.title}${off ? ' 커밍순' : member ? ', 지점 회원 전용' : ''}`}>
                   {cur ? <Drop dy={3} radius={16}>{row}</Drop> : row}
                 </Pressable>
               );
@@ -259,7 +260,7 @@ export function StepPopup({
               <Image source={done && !resume ? require('@/assets/characters/c-tilted-yellow.png') : require('@/assets/characters/c-upright-yellow.png')} style={styles.npImg} contentFit="contain" />
             </Animated.View>
             <PText style={styles.npK} color={SUB}>
-              본학습 · {index + 1}
+              {index + 1}단계
             </PText>
             <PText style={styles.npT}>{stepTitle(step)}</PText>
             {resume ? (
@@ -346,7 +347,7 @@ const styles = StyleSheet.create({
   rtS: { marginTop: 2, fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
   steps: { gap: 10 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white },
-  stepNext: { backgroundColor: '#FFFBE0' },
+  stepNext: { backgroundColor: Colors.nextSoft },
   sn: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   snText: { fontFamily: Font.display, fontSize: 13, lineHeight: 17 },
   min: { alignItems: 'flex-end' },

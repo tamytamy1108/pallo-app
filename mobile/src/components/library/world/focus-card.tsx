@@ -27,7 +27,7 @@ const ZP_EASE = Easing.bezier(0.2, 0.9, 0.3, 1.2);
 
 /**
  * 눌러서 확대했을 때 아래 카드 (프로토타입 .m3-zp).
- * 상황 장면: '퀘스트 열기' 대신 난이도 버튼 초급 · 중급 · 고급 (마지막에 고른 난이도가 노랑) — 고르면 그 난이도로 미션 익히기가 바로 열려요 (onGo 의 lv).
+ * 상황 장면: '퀘스트 열기' 대신 난이도 버튼 초급 · 중급 · 고급 (마지막에 고른 난이도가 노랑) — 고르면 그 난이도로: 처음 하는 퀘스트는 미션 익히기가 바로, 하던 퀘스트는 이어서 할 단계 시작 창이 열려요 (onGo 의 lv).
  * 스터디 맵 섬(goT 있음) · 곧 열릴 장면은 버튼 하나.
  */
 export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo: (no: number, lv?: QuizLevel) => void; onClose: () => void }) {

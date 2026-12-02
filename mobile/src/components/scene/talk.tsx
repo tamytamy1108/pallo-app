@@ -152,7 +152,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
           <View style={styles.head}>
             <Avatar who={X.who} role={X.role} size={36} color={X.c} />
             <PText style={styles.headB} numberOfLines={1}>
-              {done ? `${X.who}와 이야기를 마쳤어요` : i < NM ? `${X.who}와 미션 대화` : `${X.who}와 계속 이야기해요`}
+              {done ? '대화를 마쳤어요' : i < NM ? `${X.who} · 미션 대화` : `${X.who} · 계속 대화해요`}
             </PText>
             <View style={styles.dots} accessibilityLabel={`미션 ${Math.min(i, NM)}/${NM}`}>
               {X.mis.map((_, k) => (

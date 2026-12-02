@@ -41,11 +41,13 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const [b, setB] = useState<Board>(() => newBoard(N));
   const [left, setLeft] = useState(TIME);
   const [won, setWon] = useState<number | null>(null);
+  // 시계는 첫 카드를 누를 때부터 가요 (화면이 뜨자마자 가면 보기도 전에 시간이 줄어요)
+  const [started, setStarted] = useState(false);
   const nDone = Object.keys(b.done).length;
   // 짝 카드는 질문 아래 여백을 두고 시작해요 (엄지에 가깝게) — 레슨 고르기와 같아요 (components/lesson/use-thumb-gap)
   // 다 맞히면 걸린 시간, 시간이 다 되면 30초
   const end = won != null ? { used: won } : left <= 0 ? { used: TIME } : null;
-  const running = end == null;
+  const running = end == null && started;
 
   // 1초마다 시간이 줄어요
   useEffect(() => {
@@ -58,6 +60,7 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     setB(newBoard(N));
     setLeft(TIME);
     setWon(null);
+    setStarted(false);
     setRound((r) => r + 1);
   };
 
@@ -66,6 +69,7 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     haptic('select');
     // 일본어 장면: 낱말을 누르면 소리도 같이 (영어 장면은 그대로)
     sayTapped(P[i]?.[0] ?? '');
+    setStarted(true);
     setB((s) => ({ ...s, sel: i, bad: null, badL: null, just: null }));
   };
   const tapRight = (j: number) => {
@@ -91,13 +95,13 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   };
 
   return (
-    <StepShell sceneId={sceneId} progress={{ index: 0, total: 1 }} finished={finished || !!end} dev={{ finish: () => finish({ right: nDone, total: N }) }}>
+    <StepShell sceneId={sceneId} progress={{ index: nDone, total: N }} finished={finished || !!end} dev={{ finish: () => finish({ right: nDone, total: N }) }}>
       {end ? (
         <BankEnd key={round} sceneId={sceneId} n={nDone} N={N} used={end.used} best={b.best} miss={b.miss} onAgain={again} onDone={() => finish({ right: nDone, total: N })} />
       ) : (
         <View style={styles.flex}>
           <ScrollView style={styles.flex} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-            <Kick>Word Bank · 30초 타임어택</Kick>
+            <Kick>{started ? 'Word Bank · 30초 타임어택' : '왼쪽 카드를 누르면 30초가 시작돼요'}</Kick>
             <TimeBar
               left={left}
               total={TIME}

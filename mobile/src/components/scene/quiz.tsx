@@ -65,7 +65,7 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   useEffect(() => {
     if (phase !== 'q' || run.i <= 0 || run.i >= N) return;
     saveQuizPos(sceneId, { i: run.i, right: run.right, order: run.order, res: run.res, lv: run.lv });
-    savePos(sceneStepKey(sceneId, 'exq'), run.i);
+    savePos(sceneStepKey(sceneId, 'exq'), run.i, N);
   }, [phase, run, N, sceneId]);
 
   const start = (lv: QuizLevel) => {
@@ -81,7 +81,7 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     const i = answered ? run.i + 1 : run.i;
     if (i <= 0 || i >= N) return;
     saveQuizPos(sceneId, { i, right: run.right, order: run.order, res: run.res, lv: run.lv });
-    savePos(sceneStepKey(sceneId, 'exq'), i);
+    savePos(sceneStepKey(sceneId, 'exq'), i, N);
     showToast(`${i}/${N} 저장했어요 · 이어서 할 수 있어요`);
   };
 
@@ -108,7 +108,7 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
           onNext={() => {
             setAnswered(false);
             if (run.i + 1 >= N) {
-              saveBest(scene.title, run.lv, run.right);
+              saveBest(sceneId, run.lv, run.right);
               clearQuizPos(sceneId);
               setPhase('result');
             } else setRun((r) => ({ ...r, i: r.i + 1 }));

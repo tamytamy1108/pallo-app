@@ -18,7 +18,8 @@ export type FocusInfo = { n: string; st: string; no: number; at: THREE.Vector3; 
 /** 이름표 (프로토타입 .m3-lv · .m3-tag · .m3-here) */
 export type LabelSpec =
   | { kind: 'lv'; title: string; sub: string; st: string }
-  | { kind: 'tag'; text: string }
+  /** no = 정류장(퀘스트) 번호 — 이름표를 눌러도 그 정류장이 열려요 */
+  | { kind: 'tag'; text: string; no?: number }
   | { kind: 'min'; num: number; text: string; soon: boolean }
   | { kind: 'here'; text: string };
 
@@ -66,6 +67,11 @@ export const INTRO_MS = 380;
  * 분수 · 배가 훌쩍 건너뛰지 않고 멈춘 자리에서 이어져요. 멈춰 있던(paused) 동안은 흐르지 않아요
  */
 const STEP_MAX_MS = 50;
+/** 정류장 이름표 누르는 자리 (world-labels 의 tag · min 크기 + 손가락 여유) */
+const LABEL_H = 20;
+const LABEL_PAD = 8;
+const LABEL_HALF_W = 44;
+const LABEL_MIN_HALF_W = 16;
 
 export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts) {
   const { width: w, height: h } = host;
@@ -173,8 +179,30 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     api.onFocus?.(b);
     return true;
   };
+  /**
+   * 정류장 이름표 · 번호 동그라미를 눌렀는지 (이름표는 3D 위에 그린 글자라 광선에 안 걸려요).
+   * 이름표는 점 아래로 그려져요 — 가로는 가운데 기준, 세로는 점 조금 위부터 이름표 높이만큼. 여럿이면 가장 가까운 것
+   */
+  const labelAt = (x: number, y: number): FocusInfo | null => {
+    const zoomed = cam.zoom > 1.5;
+    let best: { d: number; no: number } | null = null;
+    for (const l of labels) {
+      const no = l.spec.kind === 'min' ? l.spec.num : l.spec.kind === 'tag' ? l.spec.no : undefined;
+      if (no == null) continue;
+      const [lx, ly0] = proj(l.p);
+      const ly = ly0 + l.dy;
+      const half = l.spec.kind === 'tag' || zoomed ? LABEL_HALF_W : LABEL_MIN_HALF_W;
+      const dx = Math.abs(x - lx);
+      if (dx > half || y < ly - LABEL_PAD || y > ly + LABEL_H + LABEL_PAD) continue;
+      const d = dx + Math.abs(y - (ly + LABEL_H / 2));
+      if (!best || d < best.d) best = { d, no };
+    }
+    return best ? infoOf(best.no) : null;
+  };
   /** 화면 좌표(CSS px)를 눌렀을 때 */
   const tap = (x: number, y: number) => {
+    const near = labelAt(x, y);
+    if (near) return focus(near);
     ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, -(y / h) * 2 + 1), cam);
     const hit = ray.intersectObjects(sc.children, true).find((q) => (q.object as THREE.Mesh).isMesh && (q.object as THREE.Mesh).material !== inkMat);
     let o: THREE.Object3D | null = hit ? hit.object : null;

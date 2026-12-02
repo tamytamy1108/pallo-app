@@ -4,7 +4,8 @@
  * 진도(끝낸 단계 · 장면 도장)는 @/state/progress 를 읽기만 해요.
  */
 import { createStore } from '@/lib/store';
-import { isDone, sceneKey, stepKey, useDoneCount, type LastStep } from '@/state/progress';
+import { getSavedPos, isDone, sceneKey, stepKey, useDoneCount, type LastStep } from '@/state/progress';
+import { SCENE_STEPS, sceneStepKey, type SceneStepId } from '@/data/situation';
 import { STAGES, stepsOf, sceneId, sceneOpen, type Book, type Lesson, type SituationMap, type StudyLevel } from '@/data/library';
 
 /**
@@ -68,3 +69,15 @@ export const levelDoneCount = (L: StudyLevel) => L.lessons.filter((ls) => ls.dat
 export const sceneDone = (m: SituationMap, no: number) => isDone(sceneKey(sceneId(m.id, no)));
 /** 다음 장면 = 열린 장면 중 아직 안 끝낸 첫 장면 */
 export const nextSceneNo = (m: SituationMap) => m.scenes.find((s) => sceneOpen(s) && !sceneDone(m, s.no))?.no;
+/**
+ * 퀘스트에서 이어서 할 단계 (지도에서 난이도를 골랐을 때): 하던 곳이 있는 단계 → 아직 안 끝낸 첫 단계.
+ * fresh = 아직 아무 단계도 안 한 퀘스트 (바로 1단계로) · 다 끝낸 퀘스트면 null (퀘스트 화면만)
+ */
+export function sceneResume(id: string): { step: SceneStepId; fresh: boolean } | null {
+  const keyOf = (s: SceneStepId) => sceneStepKey(id, s);
+  const paused = SCENE_STEPS.find((s) => getSavedPos(keyOf(s.id)) != null);
+  const left = SCENE_STEPS.find((s) => !isDone(keyOf(s.id)));
+  const at = paused ?? left;
+  if (!at) return null;
+  return { step: at.id, fresh: !paused && SCENE_STEPS.every((s) => !isDone(keyOf(s.id))) };
+}
