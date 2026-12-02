@@ -25,11 +25,13 @@ type Props = {
   shake?: number;
   /** 문장을 다 이었을 때 파도처럼 한 번 통 (몇 ms 뒤에) */
   wave?: number;
+  /** 카드 아래 작은 뜻 (일본어 미션 익히기 · 사용자 요청 2026-12-03) */
+  gloss?: string;
   onPress?: () => void;
 };
 
 /** 단어 카드 한 장 (프로토타입 .sh-w) */
-export function WordCard({ word, state = 'pool', focus = false, shake = 0, wave, onPress }: Props) {
+export function WordCard({ word, state = 'pool', focus = false, shake = 0, wave, gloss, onPress }: Props) {
   const x = useShakeX(shake);
 
   // 정답 힌트: 노란 카드가 위아래로 통통 · 둘레에 노란 빛이 퍼졌다 사라져요 (프로토타입 #shPool .sh-w.hint · shHint 1.1초)
@@ -68,6 +70,11 @@ export function WordCard({ word, state = 'pool', focus = false, shake = 0, wave,
         </PText>
         {shake > 0 && <WrongBadge />}
       </Animated.View>
+      {gloss ? (
+        <PText style={styles.gloss} color={Colors.inkSub} numberOfLines={1}>
+          {gloss}
+        </PText>
+      ) : null}
     </Animated.View>
   );
 
@@ -125,6 +132,7 @@ const styles = StyleSheet.create({
   text: { fontFamily: Font.display, fontSize: 16, lineHeight: 20, letterSpacing: -0.2 },
   // 일본어 카드는 글자가 촘촘해서 영어보다 크게 (듀오링고처럼 · 사용자 요청 2026-12-03)
   ja: { fontSize: 21, lineHeight: 27, letterSpacing: 0 },
+  gloss: { marginTop: 4, alignSelf: 'center', maxWidth: 120, fontFamily: Font.body700, fontSize: 11.5, lineHeight: 15, textAlign: 'center' },
   // 일본어 카드: 로마자 · 요미가나가 얹혀서 키를 풀고 위아래 여유 (사용자 요청 2026-12-03)
   cardJa: { height: undefined, minHeight: 56, paddingTop: 9, paddingBottom: 10 },
   focus: { textDecorationLine: 'underline', textDecorationColor: PURPLE_LINE, textDecorationStyle: 'solid' },

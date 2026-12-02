@@ -75,6 +75,7 @@ export function ShadowTask({
   onMark,
   onFootHeight,
   source = '레슨',
+  glossOf,
 }: {
   task: Task;
   soundOff: boolean;
@@ -87,6 +88,8 @@ export function ShadowTask({
   onFootHeight?: (h: number) => void;
   /** 표현 저장 출처 */
   source?: string;
+  /** 카드 아래 뜻 (일본어 미션 익히기) — 없으면 안 보여요 */
+  glossOf?: (word: string) => string | undefined;
 }) {
   const insets = useSafeAreaInsets();
   const prefs = useLearnPrefs();
@@ -383,14 +386,14 @@ export function ShadowTask({
 
         {/* 문장 줄 · 카드 자리는 고르기 답 버튼과 같은 규칙으로 엄지 가까이 (큰 폰만 · use-thumb-gap) */}
         <View ref={thumbRef} onLayout={thumbLayout} style={StyleSheet.flatten([styles.thumbBox, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, thumbMeasuring && styles.measuring])}>
-          <Chain words={words} used={used} focus={focus} done={done} />
+          <Chain words={words} used={used} focus={focus} done={done} glossOf={glossOf} />
           {!done && <View style={styles.rule} />}
 
           {!done && (
             <View style={styles.pool}>
               {pool.map((i) => (
                 <Appear key={i} kind="popIn">
-                  <WordCard word={words[i]} state={said.includes(i) ? 'said' : hintCard === i ? 'hint' : 'pool'} shake={shake?.i === i ? shake.n : 0} onPress={() => tapCard(i)} />
+                  <WordCard word={words[i]} gloss={glossOf?.(words[i])} state={said.includes(i) ? 'said' : hintCard === i ? 'hint' : 'pool'} shake={shake?.i === i ? shake.n : 0} onPress={() => tapCard(i)} />
                 </Appear>
               ))}
             </View>
@@ -508,7 +511,7 @@ function PatternHead({ head }: { head: NonNullable<Task['head']> }) {
 }
 
 /** 이어진 카드 줄 + 다음 빈칸. 같은 줄에 붙은 카드 사이엔 잉크 연결선 */
-function Chain({ words, used, focus, done }: { words: string[]; used: number[]; focus: boolean[]; done: boolean }) {
+function Chain({ words, used, focus, done, glossOf }: { words: string[]; used: number[]; focus: boolean[]; done: boolean; glossOf?: (word: string) => string | undefined }) {
   const [rows, setRows] = useState<Record<number, number>>({});
   const onRow = (k: number) => (e: LayoutChangeEvent) => {
     const y = Math.round(e.nativeEvent.layout.y);
@@ -520,7 +523,7 @@ function Chain({ words, used, focus, done }: { words: string[]; used: number[]; 
         <Appear key={k} kind="linkUp" onLayout={onRow(k)} style={styles.chainItem}>
           {k > 0 && rows[k] != null && rows[k] === rows[k - 1] && <View style={styles.link} />}
           {/* 다 이으면 줄 전체가 파도처럼 (2번째마다 .05초 · 3번째마다 .1초 늦게) */}
-          <WordCard word={words[k]} state="linked" focus={focus[k]} wave={done ? ((k + 1) % 3 === 0 ? 100 : (k + 1) % 2 === 0 ? 50 : 0) : undefined} />
+          <WordCard word={words[k]} gloss={glossOf?.(words[k])} state="linked" focus={focus[k]} wave={done ? ((k + 1) % 3 === 0 ? 100 : (k + 1) % 2 === 0 ? 50 : 0) : undefined} />
         </Appear>
       ))}
       {!done && <View style={styles.slot} />}
