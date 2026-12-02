@@ -7,7 +7,7 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { isSessionKind, levelLabel, unitId, type StudyLevel } from '@/data/library';
+import { isSessionKind, levelLabel, noLabel, unitChip, unitId, type StudyLevel } from '@/data/library';
 import { sfx } from '@/lib/feedback';
 
 import { lessonDone, useProgressVersion } from './library-state';
@@ -32,10 +32,10 @@ export function LessonSheet({ open, onClose, L, current }: { open: boolean; onCl
           <Pressable
             key={x.no}
             accessibilityRole="button"
-            accessibilityLabel={`${x.no} ${x.title} ${st}`}
+            accessibilityLabel={`${unitChip(L, x.no)} ${x.title} ${st}`}
             onPress={() => {
               if (!x.data) {
-                showToast(`${x.no}과는 교재 데이터가 들어오면 열려요`);
+                showToast(`${unitChip(L, x.no)}는 교재 데이터가 들어오면 열려요`);
                 return;
               }
               sfx('tap');
@@ -44,7 +44,8 @@ export function LessonSheet({ open, onClose, L, current }: { open: boolean; onCl
             }}
             style={[styles.r, cur && styles.rCur, off && styles.rOff]}>
             <View style={[styles.no, off && styles.dim]}>
-              <PText style={styles.noText}>{x.no}</PText>
+              {/* 번호: 과는 과 번호, 회차는 맵과 같은 순서 번호 (101 → 1 · 2026-12-02) */}
+              <PText style={styles.noText}>{isSessionKind(L.kind) ? Number(noLabel(L, x.no)) : x.no}</PText>
             </View>
             <View style={[styles.tx, off && styles.dim]}>
               <PText style={styles.txB} numberOfLines={1}>

@@ -227,7 +227,7 @@ const free = (D: Lv4Unit, env: CornerEnv): Corner => ({
         idx.map((qi, k) => ({
           type: 'say',
           kick: `FREE TALK 준비 · ${k + 1}/${idx.length} · 1분`,
-          head: { k: `FREE TALK ${qi + 1}`, p: D.free[qi].en, m: D.free[qi].ko },
+          head: { k: `FREE TALK ${qi + 1}`, p: D.free[qi].en, m: D.free[qi].ko, mHide: true },
           card: { kind: 'bg', text: D.free[qi].bg },
           limit: 60,
           prompt: '답 → 이유 → 예시 → 사회적 관점',

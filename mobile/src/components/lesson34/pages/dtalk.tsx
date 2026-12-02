@@ -492,10 +492,10 @@ export function DailyTalk({
                 <View style={st.qPill}>
                   <PText style={st.qPillT} color={Colors.white}>{`Q${x.i + 1}`}</PText>
                 </View>
-                <PText style={st.qaKo} color={SUB}>
-                  {x.qq.ko}
-                </PText>
+                {/* 질문은 영어로 · 한국어는 뜻 보기 (Lv.3 같은 규칙 · 예전엔 한국어만 · 2026-12-02) */}
+                <PText style={st.qaEn}>{x.qq.en}</PText>
               </View>
+              <KoReveal text={x.qq.ko} style={st.qaKo} />
               {/* 내 답: Lv.0–2 와 같은 베이지 '내 답' 칸 */}
               <View style={st.mine}>
                 <FeedbackChip kind="mine" />
@@ -925,7 +925,8 @@ const st = StyleSheet.create({
   mine: { borderWidth: 1.5, borderColor: Colors.line, backgroundColor: "#FBF8F1", borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14, gap: 4 },
   mineK: { fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16 },
   mineT: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22 },
-  qaHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  qaHead: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  qaEn: { flex: 1, fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
   qaKo: { flex: 1, fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17.5 },
   kw: { paddingTop: 4 },
   kwRow: { flexDirection: "row", alignItems: "baseline", gap: 6 },
