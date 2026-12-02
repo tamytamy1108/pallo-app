@@ -12,7 +12,7 @@ import { pickIsland, setLib } from '@/components/library/library-state';
 import { lessonBase, preloadLesson } from '@/components/library/open-step';
 import { Pressable } from '@/components/ui/pressable';
 import { XmasBackLayer, XmasGarland } from '@/components/home/christmas';
-import { NewYearBackLayer } from '@/components/home/new-year';
+import { NewYearBackLayer, NewYearBanner } from '@/components/home/new-year';
 import { CurrentFx, NodeHop, Rider } from '@/components/home/map-current';
 import { buildWhere, Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';
 import { unitCourse } from '@/components/lesson/use-step-finish';
@@ -380,7 +380,8 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
         {!isSpecialSeason(season) && <SeasonLayer season={season} />}
         {/* 가랜드는 버튼 · 알약 뒤에 깔려요 */}
         {season === 'xmas' && <XmasGarland />}
-        {/* 새해: 'HAPPY NEW YEAR' 글자 깃발은 자기 자리에 (내용을 그만큼 내려서 버튼에 가리지 않게) */}
+        {/* 새해: 맨 위 'HAPPY NEW YEAR' 글자 깃발 (위 여백 안 · 버튼에 가리지 않게) */}
+        {newYear && <NewYearBanner />}
 
         {/* 맵 내용은 늘 장식보다 앞에 */}
         <View style={styles.content}>
