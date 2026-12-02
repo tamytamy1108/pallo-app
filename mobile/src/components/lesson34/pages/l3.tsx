@@ -38,7 +38,7 @@ export function TopicRead({ D, api }: P) {
   return (
     <>
       <ScrollView style={st.flex} contentContainerStyle={st.body} showsVerticalScrollIndicator={false}>
-        <Passage kicker="TOPIC" title={T.title} sub="천천히 듣고 읽어요 · 표현 6개가 나와요" lines={T.lines} withKo soundOff={api.soundOff} hl={hl} />
+        <Passage kicker="TOPIC" title={T.title} lines={T.lines} withKo soundOff={api.soundOff} hl={hl} />
       </ScrollView>
       <PFoot>
         <FootRow>
@@ -201,6 +201,7 @@ export function BeforeAfter({ ctx, D, api }: P) {
               <Spk text={qs[i].en} soundOff={api.soundOff} />
             </View>
             <PText style={st.qb}>{qs[i].en}</PText>
+            <KoReveal text={qs[i].ko} style={st.qe} />
             {before[i] ? <CmpBox label="BEFORE · 대화 때" text={before[i] ?? ''} /> : null}
             {out ? (
               <View style={st.mine} accessibilityLabel={`Q${i + 1} 내 답`}>

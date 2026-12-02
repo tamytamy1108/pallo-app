@@ -175,7 +175,7 @@ const journal = (D: Lv3Unit, env: CornerEnv): Corner => {
       {
         type: 'fill',
         kick: 'JOURNAL · 빈칸 채우기',
-        head: { k: J.title, p: J.q, m: J.ko },
+        head: { k: J.title, p: J.q, m: J.ko, mHide: true },
         lines: J.fill,
         date: today(),
         done: (text) => {
@@ -222,7 +222,7 @@ const free = (D: Lv4Unit, env: CornerEnv): Corner => ({
       kick: 'FREE TALK 준비',
       n: 3,
       items: D.free,
-      msg: '3개를 골라 1분씩 말해요',
+      msg: '말하고 싶은 질문 3개에 별표해요',
       make: (idx) =>
         idx.map((qi, k) => ({
           type: 'say',
