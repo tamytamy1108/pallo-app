@@ -18,7 +18,7 @@ import { SPEECH_PROBLEM_TEXT, useSpeech } from '@/lib/speech';
 import { stopSpeaking } from '@/lib/tts';
 
 import { Body, Foot, useRunner } from '../frame';
-import { AnsCards, ExtraView, FollowBubble, Marked, ModelCard, SplitView, TopPart, UpgradeCard } from '../parts';
+import { AnsCards, ExtraView, FollowBubble, Marked, ModelCard, TopPart, UpgradeCard } from '../parts';
 import { Ring, RING_PURPLE, useCountdown } from '../ring';
 import { minSentOf, naturalOf, notEnglish, nrm, pickOne, sentN, splitAnswer, upgradeOf, words, type Split } from '../text';
 import type { SayExtra, SayTask } from '../types';
@@ -29,7 +29,7 @@ type Mode = 'voice' | 'write';
 type Ph = 'spin' | 'ready' | 'prep' | 'go' | 'rec' | 'res';
 /** short = 필수 문장 수에 모자란 문장 수 (0 이면 채웠어요) — 모자라면 다음으로 못 넘어가요 */
 type Res = { v: string; sec: number | null; checks: { l: string; on: boolean }[]; nOn: number; ok: boolean; split: Split | null; missing: string[]; late: boolean; short: number; /** 영어가 아닌 답 (한국어 · 알아볼 수 없는 말) */ notEn?: boolean; /** 최소 단어 수까지 모자란 단어 수 */ few?: number; extra?: SayExtra };
-type St = { mode: Mode; ph: Ph; topic?: { en: string; ko: string; model?: string }; append?: { base: string; missing: string[] }; tries: number; draft: string; late: boolean; goT: boolean; res?: Res; follow: boolean };
+type St = { mode: Mode; ph: Ph; topic?: { en: string; ko?: string; model?: string }; append?: { base: string; missing: string[] }; tries: number; draft: string; late: boolean; goT: boolean; res?: Res; follow: boolean };
 
 /** 프리토킹 레벨은 MIN_SENT 문장 이상 · 필수 (짧은 · 정답형 · 30초 미만은 빼고) — 프로토타입 needSent */
 const needSent = (t: SayTask, lv?: number) => (!(t.exact || t.oneLine || (t.limit && t.limit < 30)) ? minSentOf(lv) : 0);
@@ -118,7 +118,8 @@ function SayInner({ task }: { task: SayTask }) {
   const inputRef = useRef<ComponentRef<typeof GrowInput>>(null);
   const goT = useRef(false);
   const [heard, setHeard] = useState('');
-  const [spinText, setSpinText] = useState('?');
+  // 즉흥 토픽: 한 장 보여 주고 '다른 토픽'으로 바꿔요 (룰렛 돌리기 대신 · 2026-12-02)
+  const [cand, setCand] = useState(() => (task.roulette ? pickOne(task.roulette) : undefined));
   const t0 = useRef(0);
   // 듣기 · 시계 콜백은 화면이 다시 그려지기 전에 불려요 → 지금 상태를 ref 로도 봐요
   const stRef = useRef(st);
@@ -154,7 +155,7 @@ function SayInner({ task }: { task: SayTask }) {
     const ok = nOn >= need && !few && !notEn && !missing.length;
     rt.mark(ok);
     if (t.combo) rt.setCombo(ok && !cur.late ? rt.combo + 1 : 0);
-    rt.log({ k: t.kick, v, ok, late: cur.late, deb: t.deb });
+    rt.log({ k: t.kick, v, ok, late: cur.late, deb: t.deb, typed: cur.mode === 'write' });
     const out = t.save?.(v, { checksOn: nOn });
     if (out?.next) rt.replaceRest(out.next);
     if (out?.extra?.kind === 'sharp') {
@@ -302,24 +303,21 @@ function SayInner({ task }: { task: SayTask }) {
     return () => void Reflect.deleteProperty(globalThis, '__palloSay');
   });
 
-  // 즉흥 룰렛: 처음 보는 토픽을 뽑아요
-  const spin = () => {
-    if (!task.roulette) return;
-    const list = task.roulette;
-    let n = 0;
-    setSpinText(pickOne(list).en);
-    const iv = setInterval(() => {
-      n += 1;
-      sfx('tap');
-      setSpinText(pickOne(list).en);
-      if (n > 9) {
-        clearInterval(iv);
-        const topic = pickOne(list);
-        sfx('correct');
-        setSt((s) => ({ ...s, topic, ph: s.mode === 'voice' ? 'ready' : 'go' }));
-        if (stRef.current.mode === 'voice') setTimeout(() => sayEn(topic.en, soundOff, 0.95), 200);
-      }
-    }, 120);
+  // 즉흥 토픽: 다른 토픽 · 이 토픽으로 시작
+  const otherTopic = () => {
+    const list = task.roulette ?? [];
+    if (list.length < 2) return;
+    let next = pickOne(list);
+    while (next.en === cand?.en) next = pickOne(list);
+    sfx('tap');
+    setCand(next);
+  };
+  const startTopic = () => {
+    if (!cand) return;
+    const topic = cand;
+    sfx('pick');
+    setSt((s) => ({ ...s, topic, ph: s.mode === 'voice' ? 'ready' : 'go' }));
+    if (stRef.current.mode === 'voice') setTimeout(() => sayEn(topic.en, soundOff, 0.95), 200);
   };
 
   const switchMode = (mode: Mode) => {
@@ -345,19 +343,30 @@ function SayInner({ task }: { task: SayTask }) {
   // ---- 결과 ----
   if (st.ph === 'res' && st.res) return <SayResult t={t} st={st} res={st.res} top={top} sIn={sIn} onAgain={reset} />;
 
-  // ---- 룰렛 ----
-  if (st.ph === 'spin')
+  // ---- 즉흥 토픽 (한 장) ----
+  if (st.ph === 'spin' && cand)
     return (
       <>
         <Body>
           <TopPart head={t.head} soundOff={soundOff} />
-          <View style={styles.spin} accessibilityLiveRegion="polite">
-            <PText style={styles.spinT}>{spinText}</PText>
+          <View style={styles.spin}>
+            <PText style={styles.spinT}>{cand.en}</PText>
+            {cand.ko ? (
+              <PText style={styles.spinKo} color={SUB}>
+                {cand.ko}
+              </PText>
+            ) : null}
           </View>
-          <Msg text="룰렛이 처음 보는 토픽을 골라요 · 15초 준비 → 1분 스피치" />
+          {(task.roulette?.length ?? 0) > 1 ? (
+            <Pressable onPress={otherTopic} accessibilityRole="button" hitSlop={8} style={styles.otherTopic}>
+              <PText style={styles.otherTopicT} color={Colors.purple}>
+                다른 토픽
+              </PText>
+            </Pressable>
+          ) : null}
         </Body>
         <Foot>
-          <GoBtn label="룰렛 돌리기" onPress={spin} disabled={spinText !== '?'} />
+          <GoBtn label={`${task.prep ?? 15}초 생각하고 1분 말하기`} onPress={startTopic} />
         </Foot>
       </>
     );
@@ -601,11 +610,11 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
           <Marked text={res.v} marks={t.marks} fixed={fixedOf(res.v, better)} />
           <GrammarNote text={res.v} better={better} soundOff={soundOff} />
         </View>
-        {res.split ? <SplitView split={res.split} /> : null}
+        {/* 칸 나눠 보기 카드는 빼요: 내 답변 · 자연스럽게와 같은 문장을 세 번 보게 돼요. 빠진 칸은 아래 띠가 알려 줘요 (2026-12-02) */}
         {/* 채점 기준 체크 목록은 뺐어요 (사용자 결정 2026-12-01 · 결과 띠 한 줄로 알려 줘요) */}
         {upg && !(miss.length && st.tries < 3) ? <UpgradeCard from={upg.from} to={upg.to} ko={upg.ko} soundOff={soundOff} source={source} /> : null}
         {t.follow && res.ok ? <FollowBubble en={t.follow[0]} ko={t.follow[1]} /> : null}
-        {model ? <ModelCard label={st.topic?.model ? 'AI 모범 답' : t.modelLabel || '이렇게 말할 수도 있어요'} en={model} ko={st.topic?.model ? undefined : t.modelKo} soundOff={soundOff} source={source} /> : null}
+        {model ? <ModelCard label={t.modelLabel || '이렇게 말할 수도 있어요'} en={model} ko={st.topic?.model ? undefined : t.modelKo} soundOff={soundOff} source={source} /> : null}
         {res.extra ? <ExtraView extra={res.extra} soundOff={soundOff} /> : null}
       </Body>
       <Foot>
@@ -678,7 +687,11 @@ const styles = StyleSheet.create({
   msgB: { fontFamily: Font.body900, fontSize: 13, lineHeight: 20.15 },
   said: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, textAlign: 'center', paddingHorizontal: 8 },
   ta: ANSWER_FIELD,
-  spin: { minHeight: 110, padding: 16, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.yellow, boxShadow: `4px 4px 0px ${Colors.ink}`, alignItems: 'center', justifyContent: 'center' },
+  // 토픽 카드: 다른 학습 코너 카드와 같은 흰 바탕 · 잉크 테두리 · 그림자
+  spin: { minHeight: 110, padding: 20, gap: 8, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white, boxShadow: `4px 4px 0px ${Colors.ink}`, justifyContent: 'center' },
+  spinKo: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
+  otherTopic: { alignSelf: 'center', paddingVertical: 4 },
+  otherTopicT: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19, textDecorationLine: 'underline' },
   // 넣어 볼 표현: 팔로로 대화의 키워드 알약과 같은 둥근 알약 · 글 길이만큼 (화면 폭 꽉 찬 줄이면 고르기 보기처럼 보여서 · 2026-12-02)
   use: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   // 넣어 볼 표현: 모든 레벨 표현 칩과 같은 연보라 (AI 대화 키워드 칩 · 오늘의 패턴)
@@ -686,7 +699,7 @@ const styles = StyleSheet.create({
   useRowOn: { backgroundColor: '#E5DDF6' },
   useW: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19 },
   useM: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
-  spinT: { fontFamily: Font.body900, fontSize: 19, lineHeight: 26.6, textAlign: 'center' },
+  spinT: { fontFamily: Font.body900, fontSize: 19, lineHeight: 26.6 },
 });
 
 /** 바른 문장이 내 말과 다를 때만 (문장 끝 마침표 · 따옴표 차이는 같다고 봐요) */

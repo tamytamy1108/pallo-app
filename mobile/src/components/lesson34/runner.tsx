@@ -8,7 +8,6 @@ import { Peek } from '@/components/lesson/peek';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { showToast } from '@/components/ui/toast';
 import { Colors } from '@/constants/theme';
-import { CHEER_STREAK, pickOne } from '@/data/lessons';
 import { findStep34 } from '@/data/lessons34';
 import { sfx } from '@/lib/feedback';
 import { setNoSpeak, useLearnPrefs } from '@/state/learn-prefs';
@@ -59,7 +58,6 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
   const [combo, setCombo] = useState(0);
   // 보라 팔로 빼꼼: 2문제 연속 맞히면 응원 · 처음 틀리면 안내 (Lv.1·2 와 같은 규칙)
   const [peek, setPeek] = useState<{ n: number; line: [string, string] } | null>(null);
-  const streak = useRef(0);
   const showPeek = (line: [string, string]) => setPeek((p) => ({ n: (p?.n ?? 0) + 1, line }));
   const res = useRef<Record<number, boolean>>(snap?.res ?? {});
   const logs = useRef<LogItem[]>([]);
@@ -85,8 +83,13 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
   }, [i, tasks, key]);
 
   const done = () => {
-    const r = Object.values(res.current);
-    finish(score.current ?? (r.length ? { right: r.filter(Boolean).length, total: r.length } : null));
+    // '맞혔어요'는 정답이 있는 문제(고르기 · 짝 맞추기 · 카드 맞추기)만 세요. 말하기만 있는 코너(DEBATE · FOLLOW-UP · FINAL …)는 포인트만 (2026-12-02)
+    const T = tasksRef.current;
+    const isQuiz = (x?: Task34) => !!x && ((x.type === 'pick' && x.ans >= 0) || x.type === 'match' || x.type === 'build');
+    const r = Object.entries(res.current)
+      .filter(([k]) => isQuiz(T[Number(k)]))
+      .map(([, v]) => v);
+    finish(r.length ? { right: r.filter(Boolean).length, total: r.length } : null);
   };
   const next = () => {
     stopSpeaking();
@@ -116,8 +119,7 @@ export function TaskRunner({ ctx, kick, build }: { ctx: StepCtx; kick: string; b
         const first = !(i in res.current);
         res.current = { ...res.current, [i]: ok };
         if (!first) return;
-        streak.current = ok ? streak.current + 1 : 0;
-        if (ok && streak.current >= 2 && streak.current % 2 === 0) setTimeout(() => showPeek([pickOne(CHEER_STREAK), '']), 900);
+        // 연속으로 맞혀도 보라 팔로는 안 띄워요: 결과 띠에 이미 팔로가 있어서 두 마리가 겹쳐요 (2026-12-02)
       },
       peek: showPeek,
       combo,

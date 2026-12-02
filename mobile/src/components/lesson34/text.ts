@@ -2,6 +2,7 @@
  * Lv.3 · 4 문장 도우미 — 프로토타입 규칙(nrm · wordRe · phraseRe · splitAnswer · polish …) 그대로.
  * 실제 앱은 '칸 나누기 · 교정 · 업그레이드'를 AI(`/ai/feedback`)가 해요. 여기는 프로토타입과 같은 규칙 기반이에요.
  */
+import { endMark } from '@/lib/end-mark';
 import type { LiveFix } from '@/data/lessons34';
 import { REAL_WORDS } from '@/lib/words';
 
@@ -92,7 +93,7 @@ export function markParts(v: string, res: RegExp[] = []) {
 // ---- 답을 칸으로 나눠 보기 (선택 · 이유 · 예시 · 사회적 관점) — 프로토타입 SPLIT_RULES · splitAnswer ----
 export type SlotKey = 'choice' | 'reason' | 'example' | 'society';
 const SPLIT_RULES: Record<SlotKey, [string, RegExp | null]> = {
-  choice: ['선택', null],
+  choice: ['답', null],
   reason: ['이유', /\b(because|since|that's why|the reason|so that|as it|it helps|makes me)\b/i],
   example: ['예시', /\b(for example|for instance|like when|once|last (week|year|month|summer|weekend)|when i was|the other day|one time|a few (days|weeks|years) ago)\b/i],
   society: ['사회적 관점', /\b(people|society|young people|generation|koreans?|culture|most of us|nowadays|these days|everyone)\b/i],
@@ -149,7 +150,7 @@ export function upgradeOf(v: string) {
     if (x) {
       let up = x.replace(re, to);
       up = up[0].toUpperCase() + up.slice(1);
-      if (!/[.!?]$/.test(up)) up += '.';
+      if (!/[.!?]$/.test(up)) up += endMark(up);
       return { from: x, to: up, ko };
     }
   }
@@ -186,7 +187,7 @@ export function polish(v: string, pairs: [string, string][] = []) {
   const capped = out.replace(/(^|[.!?]\s+)([a-z])/g, (_m, p: string, c: string) => p + c.toUpperCase()).replace(/\bi\b/g, 'I');
   if (capped !== out && fixes.length < 2) fixes.push(['소문자 i · 문장 첫 글자', '대문자로']);
   out = capped;
-  if (!/[.!?]$/.test(out)) out += '.';
+  if (!/[.!?]$/.test(out)) out += endMark(out);
   return { text: out, fixes };
 }
 export function polishLive(v: string, live: LiveFix[]) {
@@ -461,7 +462,7 @@ export function naturalOf(v: string) {
     break;
   }
   out = capFirst(out);
-  if (!/[.!?]$/.test(out)) out += '.';
+  if (!/[.!?]$/.test(out)) out += endMark(out);
   return out === nrm(v).trim() || !ko.length ? null : { text: out, ko: ko.join(' · ') };
 }
 

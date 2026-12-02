@@ -304,18 +304,16 @@ export function ExtraView({ extra, soundOff }: { extra: SayExtra; soundOff: bool
     );
   return (
     <>
-      <View style={styles.score}>
-        <PText style={styles.scoreK} color={SUB}>
-          질문 날카로움
-        </PText>
-        <PText style={styles.scoreN}>
-          {extra.n}
-          <PText style={styles.scoreOf} color={SUB}>
-            {' / 5'}
+      {/* 질문 날카로움: 별 한 줄만 (큰 점수 카드 대신 · 2026-12-02) */}
+      <View style={styles.stars} accessibilityLabel={`질문 날카로움 ${extra.n}점 / 5점`}>
+        <PText style={styles.starsK}>질문 날카로움</PText>
+        <PText style={styles.starsV}>
+          <PText style={styles.starsV} color="#E0B400">
+            {'★'.repeat(Math.max(0, Math.min(5, extra.n)))}
           </PText>
-        </PText>
-        <PText style={styles.ko} color={SUB}>
-          {extra.n >= 4 ? '상대가 쉽게 피할 수 없는 질문이에요' : '상대 주장의 단어를 짚고 If로 조건을 걸면 더 날카로워요'}
+          <PText style={styles.starsV} color="#D6CDBA">
+            {'★'.repeat(5 - Math.max(0, Math.min(5, extra.n)))}
+          </PText>
         </PText>
       </View>
       <AskBubble ask={{ who: extra.who, c: extra.c, en: extra.en, ko: extra.ko }} soundOff={soundOff} />
@@ -366,6 +364,9 @@ const styles = StyleSheet.create({
   exKo: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   exEn: { fontFamily: Font.body800, fontSize: 14.5, lineHeight: 21.75 },
   mine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 24.8 },
+  stars: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
+  starsK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
+  starsV: { fontSize: 16, lineHeight: 20, letterSpacing: 1 },
   hl: { backgroundColor: '#FFF1A8' },
   // 틀린 낱말: 분홍 글씨 + 밑줄 (AI 대화 내 말과 같은 약속)
   wrong: { color: WRONG_PINK_DARK, textDecorationLine: 'underline', textDecorationColor: WRONG_PINK_DARK },

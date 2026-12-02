@@ -39,6 +39,9 @@ export function fixStoryParagraph(text: string): { fixed: string; why: string[] 
     const r = rest.trim();
     // 문장이면 그대로 (because sometimes I feel … 처럼 주어가 중간에 와도 · 2026-12-02)
     if (VERBISH.test(r) || PRON.test(r) || /\b(i|you|he|she|it|we|they)\b/i.test(r) || r.split(/\s+/).length > 4) return m;
+    // 관사 없이 3낱말 이상 · 복수 주어 + 동사 (because screens block the view)는 문장이에요
+    const w = r.split(/\s+/);
+    if ((w.length >= 3 && !DET.test(r)) || (!DET.test(r) && w.length >= 2 && /s$/i.test(w[0]))) return m;
     const np = isBareSingular(r) ? `${/^[aeiou]/i.test(r) ? 'an' : 'a'} ${r}` : r;
     why.push(`because ${r} → because of ${np} (because 뒤엔 문장, 명사만 쓰려면 because of)`);
     return `because of ${np}`;

@@ -71,7 +71,7 @@ export type SayTask = {
   oneLine?: boolean;
   noWrite?: boolean;
   /** 즉흥 룰렛 토픽 */
-  roulette?: { en: string; ko: string; model?: string }[];
+  roulette?: { en: string; ko?: string; model?: string }[];
   /** 디베이트 라운드 (점수 계산에 들어가요) */
   deb?: boolean;
   /** 말하기가 어려워요: 쓰기로 바꾸기 어려운 문제는 고르기로 */
@@ -107,6 +107,16 @@ export type PickTask = {
   ox?: boolean;
   /** 고른 뒤 뒤에 끼울 문제 */
   then?: (sel: number, ok: boolean) => Task34[];
+  /** 위 상대 말풍선 (FOLLOW-UP 등) */
+  ask?: Ask;
+  /** 위 카드 (FINAL · 예습 때 내 말) */
+  card?: CardBlock;
+  /** 보기마다 아래 작은 한국어 뜻 */
+  optsKo?: string[];
+  /** 정답 없는 고르기: 고르면 결과 띠 없이 바로 다음 (FOLLOW-UP · FINAL 2026-12-02) */
+  quick?: boolean;
+  /** 보기 두 개를 아래 버튼으로 (opts[0] 노란 버튼 · opts[1] 흰 버튼) — '해 볼래요 / 완료하기' 같은 고르기 */
+  btns?: boolean;
 };
 
 export type MatchTask = { type: 'match'; kick: string; id: string; pairs: [string, string][]; time: number };
@@ -128,4 +138,4 @@ export type BuildTask34 = { type: 'build'; kick: string; head?: Head; card?: Car
 export type Task34 = SayTask | PickTask | MatchTask | ExplainTask | ChooseTask | BlindTask | DuoTask | ScoreTask | ReadTask | ExprsTask | FillTask | BuildTask34;
 
 /** 문제마다 쌓는 기록 (디베이트 점수 · 콤보) */
-export type LogItem = { k: string; v: string; ok: boolean; late?: boolean; deb?: boolean };
+export type LogItem = { k: string; v: string; ok: boolean; late?: boolean; deb?: boolean; /** 쓰기로 답했어요 (유창성은 말로 한 답만) */ typed?: boolean };

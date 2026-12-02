@@ -194,6 +194,22 @@ const DEB_CHECKS: CheckRule[] = [
 ];
 const sideOf = (env: CornerEnv) => answers().side[env.uk];
 const other = (k: 'A' | 'B') => (k === 'A' ? 'B' : 'A');
+/**
+ * 상대 주장을 질문하기 좋은 한 줄씩으로 나눠요: 문장 → 쉼표로 이어진 주장(각 3낱말 이상 · while/because 로 시작하는 꼬리는 그대로)
+ * 'Phones matter in emergencies, viral clips help artists, and a great show …' → 세 줄
+ */
+export function claimsOf(arg: string): string[] {
+  return arg
+    .split(/(?<=[.!?])\s+/)
+    .filter(Boolean)
+    .flatMap((sen) => {
+      const body = sen.replace(/[.!?]$/, '');
+      const parts = body.split(/,\s+(?:and\s+)?/);
+      const ok = parts.length > 1 && parts.every((x) => x.split(/\s+/).length >= 3 && !/^(while|which|because|although|if|when|so|but)\b/i.test(x));
+      if (!ok) return [sen];
+      return parts.map((x) => `${x[0].toUpperCase()}${x.slice(1)}.`);
+    });
+}
 
 /** 예습 FREE TALK 준비: 5개 중 3개 → 1분씩 → 답 · 이유 · 예시 · 사회적 관점 칸 */
 const free = (D: Lv4Unit, env: CornerEnv): Corner => ({
@@ -227,7 +243,7 @@ const free = (D: Lv4Unit, env: CornerEnv): Corner => ({
   ],
 });
 
-/** 예습 KEY EXPRESSIONS: 뜻 30초 타임어택 → 표현마다 10초 즉석 문장 */
+/** 예습 KEY EXPRESSIONS: 뜻 30초 타임어택 → 표현 6개로 10초 즉석 문장 */
 const key = (D: Lv4Unit): Corner => {
   const K = D.key;
   const parts = K.length > 6 ? [K.slice(0, 6), K.slice(6)] : [K];
@@ -243,10 +259,11 @@ const key = (D: Lv4Unit): Corner => {
           kick: `KEY EXPRESSIONS · ① 뜻 타임어택${parts.length > 1 ? (j ? ' · DEBATE' : ' · FREE TALK') : ''}`,
         }),
       ),
-      ...K.map(
-        ([w, m, ex, ask], i): SayTask => ({
+      // 즉석 문장은 표현 6개만 (12개 다 하면 너무 길어요 · 2026-12-02) — 뜻 타임어택은 전부
+      ...shuffled(K.map((k, j) => ({ k, j }))).slice(0, 6).map(
+        ({ k: [w, m, ex, ask], j }, i, S): SayTask => ({
           type: 'say',
-          kick: `KEY EXPRESSIONS · ② 즉석 문장 ${i + 1}/${K.length}`,
+          kick: `KEY EXPRESSIONS · ② 즉석 문장 ${i + 1}/${S.length}`,
           head: { k: 'KEY EXPRESSION · 10초', p: w, m, hl: true },
           ask,
           prompt: `${w}를 넣어 한 문장으로 답해요`,
@@ -256,7 +273,7 @@ const key = (D: Lv4Unit): Corner => {
           marks: [phraseRe(w)],
           model: ex,
           modelLabel: '예문',
-          alt: { type: 'pick', label: `${w}를 바르게 쓴 문장은?`, opts: [ex, ex.replace(new RegExp(escRe(w), 'i'), K[(i + 1) % K.length][0])], ans: 0 },
+          alt: { type: 'pick', label: `${w}를 바르게 쓴 문장은?`, opts: [ex, ex.replace(new RegExp(escRe(w), 'i'), K[(j + 1) % K.length][0])], ans: 0 },
         }),
       ),
     ],
@@ -288,13 +305,14 @@ const side = (D: Lv4Unit, env: CornerEnv): Corner => {
       {
         type: 'pick',
         kick: '내 입장 · 편 고르기',
-        label: '어느 편에 설까요?',
-        q: { en: deb.q, ko: deb.qKo },
+        // 고르면 바로 리허설로 (FOLLOW-UP · FINAL 과 같은 방식 · 2026-12-02)
+        head: { k: '내 입장', p: '어느 편에 설까요?', m: deb.q },
         keep: true,
         opts: [`A · ${deb.A.t}`, `B · ${deb.B.t}`],
         ans: -1,
+        quick: true,
         sayAns: false,
-        explain: '좋아요! 이제 1차 발언을 리허설해요',
+        noCards: true,
         then: (sel) => {
           const k = sel === 0 ? 'A' : 'B';
           setSide(env.uk, { side: k, text: '' });
@@ -344,7 +362,7 @@ const debTasks = (D: Lv4Unit, env: CornerEnv, my: 'A' | 'B'): Task34[] => {
     R('② 반박 배틀 · 20초', 20, `I'm on side ${op}. ${opArg[0]} ${opArg[1] || ''}`, deb[op].ko ? `SIDE ${op} · ${deb[op].ko}` : `SIDE ${op} · ${deb[op].t}`),
     R('③ 반박 배틀 · 15초', 15, ask[0], '상대 질문에 바로 답해요'),
     R('④ 반박 배틀 · 10초', 10, ask[1], '짧고 분명하게'),
-    R('⑤ 재반박 · 20초', 20, opArg[2] || opArg[opArg.length - 1], '상대 마지막 주장을 받아쳐요'),
+    R('⑤ 재반박 · 20초', 20, deb.rebut?.[op] || opArg[2] || opArg[opArg.length - 1], '상대가 새로 꺼낸 말을 받아쳐요'),
     {
       type: 'say',
       deb: true,
@@ -379,13 +397,13 @@ const debate = (D: Lv4Unit, env: CornerEnv): Corner => ({
     const sidePick: Task34 = {
       type: 'pick',
       kick: 'DEBATE · 편 고르기',
-      label: '예습에서 편을 고르지 않았어요 · 어느 편에 설까요?',
-      q: { en: deb.q, ko: deb.qKo },
+      head: { k: 'DEBATE', p: '어느 편에 설까요?', m: deb.q },
       keep: true,
       opts: [`A · ${deb.A.t}`, `B · ${deb.B.t}`],
       ans: -1,
+      quick: true,
       sayAns: false,
-      explain: '좋아요! 토론을 시작해요',
+      noCards: true,
       then: (sel) => {
         const k = sel === 0 ? 'A' : 'B';
         setSide(env.uk, { side: k, text: '' });
@@ -396,44 +414,72 @@ const debate = (D: Lv4Unit, env: CornerEnv): Corner => ({
   },
 });
 
-/** 본학습 FOLLOW-UP: 상대를 흔들 질문 → 날카로움 1~5 → 상대 질문에 1분 답 */
+/**
+ * 본학습 FOLLOW-UP (2026-12-02 개편 · 가볍게): ① Logan 말 중 하나 고르기 → ② 그 말에 질문 한 문장 (별 · Logan 답)
+ * → ③ Logan 이 되묻는 질문에 답하기 (써 볼 표현 칩 하나). 긴 주장 박스 · 체크 목록 · 교재 질문 예시 카드는 빼요.
+ * 교재 자료(상대 주장 · 질문 · 답 · USEFUL LINE)만 있으면 AI 가 다 만들 수 있는 짜임이에요.
+ */
 const followUp = (D: Lv4Unit, env: CornerEnv): Corner => ({
   kick: 'FOLLOW-UP 질문 만들기',
   build: () => {
     const deb = D.debate;
     const my = sideOf(env)?.side || 'A';
     const op = other(my);
-    const opWords = deb[op].arg.toLowerCase().match(/[a-z]{5,}/g) || [];
-    const reply = deb.reply?.[op] || 'That’s a fair question. Let me think about it.';
+    const lines = claimsOf(deb[op].arg);
+    const replies = deb.claimReply?.[op] ?? [];
+    const reply = (sel: number) => replies[sel] || deb.reply?.[op] || 'That’s a fair question. Let me think about it.';
     const U = deb.useful;
-    const askOp = op === 'A' ? deb.askA : deb.askB;
     const askMy = my === 'A' ? deb.askA : deb.askB;
-    return [
-      {
+    const askTask = (sel: number): Task34 => {
+      const line = lines[sel] ?? lines[0];
+      const words = line.toLowerCase().match(/[a-z]{5,}/g) || [];
+      return {
         type: 'say',
-        kick: 'FOLLOW-UP · ① 상대를 흔들 질문',
-        head: { k: `상대 SIDE ${op}`, p: deb[op].t },
-        card: { kind: 'bg', text: deb[op].arg },
+        kick: 'FOLLOW-UP · 이 말에 질문해요',
+        head: { k: 'Logan이 한 말', p: line, m: '' },
+        prompt: '이 말에 영어로 질문해 봐요',
+        ph: '영어로 질문해 보세요',
+        // 어느 주장에나 맞는 질문 틀
+        use: [
+          ['Why do you think …?', ''],
+          ['Is it really true that …?', ''],
+          ['What if …?', ''],
+        ],
         need: 0,
+        minWords: 3,
+        oneLine: true,
         checks: [
-          ['질문 형태', /\?|^(what|why|how|if|should|would|do|does|is|can|who|wouldn't|isn't)\b/i],
-          ['상대 주장의 말을 짚었어요', (v) => opWords.some((w) => v.toLowerCase().includes(w))],
-          ['가정 · 조건 (If / What if)', /\b(if|what if|what would)\b/i],
+          ['질문 형태', /\?|^(what|why|how|if|should|would|do|does|is|are|can|who|isn't|aren't)\b/i],
+          ['Logan 말을 짚었어요', (v) => words.some((w) => v.toLowerCase().includes(w))],
+          ['가정 · 조건 (If / What if)', /\b(if|what if)\b/i],
           ['KEY 표현', (v) => D.key.some(([w]) => phraseRe(w).test(v))],
         ],
-        model: askOp[0],
-        modelLabel: '교재 질문 예시',
-        save: (_v, { checksOn }) => ({ extra: { kind: 'sharp', n: 1 + checksOn, who: 'Logan', c: LOGAN, en: reply, ko: `SIDE ${op}가 답해요` } }),
+        save: (_v, { checksOn }) => ({ extra: { kind: 'sharp', n: 1 + checksOn, who: 'Logan', c: LOGAN, en: reply(sel), ko: 'Logan이 답했어요' } }),
+      };
+    };
+    return [
+      {
+        type: 'pick',
+        kick: 'FOLLOW-UP · 어느 말에 질문할까요',
+        ask: { who: 'Logan', c: LOGAN, en: 'Ask me anything about my side!', ko: '' },
+        head: { k: 'FOLLOW-UP', p: 'Logan의 어느 말에 질문할까요?', m: '이상하거나 반박하고 싶은 말 하나를 골라요' },
+        opts: lines,
+        ans: -1,
+        keep: true,
+        quick: true,
+        sayAns: false,
+        noCards: true,
+        then: (sel) => [askTask(sel)],
       },
       {
         type: 'say',
-        kick: 'FOLLOW-UP · ② 상대 질문에 1분 안에 답하기',
-        ask: { who: 'Logan', c: LOGAN, en: askMy[2], ko: '상대편 질문이에요' },
+        kick: 'FOLLOW-UP · Logan 질문에 답하기',
+        ask: { who: 'Logan', c: LOGAN, en: askMy[2], ko: '이번엔 Logan이 물어요' },
         listen: askMy[2],
         limit: 60,
         need: 2,
+        use: U ? [[U[0], U[2]]] : undefined,
         checks: DEB_CHECKS.slice(1).concat([['질문에 바로 답했어요 (Yes / No / I think)', /^(yes|no|well|i think|i believe|honestly|that's)/i]], U ? [[`USEFUL LINE (${U[0]})`, /be that as it may/i]] : []),
-        card: U ? { kind: 'useful', label: `USEFUL LINE · ${U[2]}`, en: U[1] } : undefined,
       },
     ];
   },
@@ -493,13 +539,11 @@ const keyRecall = (D: Lv4Unit): Corner => ({
         type: 'say',
         kick: `KEY EXPRESSIONS 다시 꺼내기 · ${i + 1}/${picked.length} · 말하기`,
         head: { k: `KEY EXPRESSION · ${sayTime(ex)}초`, p: ex, m: `${w} · ${m}` },
-        prompt: '채운 문장을 소리 내어 말해요',
+        // 안내 줄 · 예문 카드는 빼요: 말할 문장이 이미 위에 크게 있어요 (사용자 요청 2026-12-02)
         limit: sayTime(ex),
         combo: true,
         checks: [[`${w} 넣었어요`, phraseRe(w)]],
         marks: [phraseRe(w)],
-        model: ex,
-        modelLabel: '예문',
       },
     ]);
   },
@@ -510,46 +554,75 @@ const keyRecall = (D: Lv4Unit): Corner => ({
 const ROULETTE = [
   {
     en: 'Should homework be banned?',
-    ko: '숙제를 없애야 할까요?',
     model: 'I don’t think homework should be banned, but it should be shorter. Practice at home helps students remember what they learned in class. For example, ten minutes of math every night works better than two hours on the weekend. If schools cut busywork, kids would still have time to rest and play.',
   },
   {
     en: 'Is social media doing more harm than good?',
-    ko: 'SNS는 득보다 실이 클까요?',
     model: 'I believe social media does a bit more harm than good, mainly because of how we use it. It keeps us comparing our lives with perfect pictures. For example, I often feel worse after scrolling for an hour before bed. If platforms limited endless feeds, people could enjoy the good parts without losing sleep.',
   },
   {
     en: 'Should tipping be required everywhere?',
-    ko: '팁을 어디서나 의무로 해야 할까요?',
     model: 'I don’t think tipping should be required everywhere. Workers deserve a fair wage that doesn’t depend on a customer’s mood. For example, in Korea the price on the menu is the price you pay, and service is still friendly. A clear, fair wage is better for both workers and customers.',
   },
   {
     en: 'Would you rather live 100 years ago or 100 years from now?',
-    ko: '100년 전과 100년 후, 어디서 살래요?',
     model: 'I would rather live 100 years from now, because medicine and technology will probably be much better. Many illnesses that are serious today might be easy to treat. For example, my grandmother’s knee surgery took months to recover from, but it could take days in the future. Society will still have problems, but I’m curious to see how people solve them.',
   },
 ];
+/**
+ * 복습 FINAL POSITION (2026-12-02 개편 · 가볍게): ① 예습 때 내 말을 보고 '지금도 같은 생각?' 둘 중 하나
+ * → ② 왜 그런지 한두 문장 → ③ 보너스 해 볼래요? (안 해도 돼요) → ④ 토픽 한 장 · 15초 생각하고 1분.
+ */
 const finalPos = (D: Lv4Unit, env: CornerEnv): Corner => ({
   kick: 'FINAL POSITION',
   build: () => {
     const deb = D.debate;
     const B = sideOf(env);
+    const before = B?.text || (B ? deb[B.side].t : '');
+    const sayTask = (changed: boolean): Task34 => ({
+      type: 'say',
+      kick: 'FINAL POSITION · 왜 그런지',
+      head: { k: 'FINAL POSITION', p: '왜 그런지 한두 문장으로', m: deb.q },
+      use: [[changed ? 'At first I thought …, but now …' : 'I still think …, because …', '']],
+      limit: 60,
+      need: 1,
+      oneLine: true,
+      checks: [
+        ['이유 (because)', /because|since/i],
+        ['지금 내 생각 (still · now · changed)', /\b(still|now|changed my mind|at first)\b/i],
+      ],
+      save: (v) => setAfter(`${env.uk}:final`, v),
+    });
+    const bonus: Task34 = { type: 'say', kick: '보너스 · 즉흥 1분 스피치', head: { k: 'BONUS', p: '즉흥 1분 스피치', m: '' }, roulette: ROULETTE, prep: 15, limit: 60, need: 2, checks: DEB_CHECKS.slice(0, 3) };
     return [
       {
-        type: 'say',
-        kick: 'FINAL POSITION · 처음 ↔ 지금',
-        head: { k: 'FINAL MISSION', p: deb.q, m: deb.qKo },
-        card: B ? { kind: 'before', label: `예습 때 내 입장 · SIDE ${B.side}`, text: B.text || deb[B.side].t } : undefined,
-        limit: 60,
-        need: 2,
-        checks: [
-          ['처음 (At first I thought)', /\b(at first|before|i used to)\b/i],
-          ['지금 (Now I think / I still think)', /\b(now|still|changed my mind)\b/i],
-          ['이유 (because)', /because|since/i],
+        type: 'pick',
+        kick: 'FINAL POSITION',
+        head: { k: 'FINAL POSITION', p: '지금도 같은 생각이에요?', m: deb.q },
+        card: before ? { kind: 'before', label: '예습 때 나', text: before } : undefined,
+        opts: ['네, 그대로예요', '조금 바뀌었어요'],
+        ans: -1,
+        keep: true,
+        quick: true,
+        sayAns: false,
+        noCards: true,
+        then: (sel) => [
+          sayTask(sel === 1),
+          {
+            type: 'pick',
+            kick: '보너스',
+            head: { k: 'BONUS', p: '즉흥 1분 스피치 해 볼래요?', m: '처음 보는 토픽 하나 · 안 해도 돼요' },
+            opts: ['해 볼래요', '완료하기'],
+            ans: -1,
+            keep: true,
+            quick: true,
+            btns: true,
+            sayAns: false,
+            noCards: true,
+            then: (k) => (k === 0 ? [bonus] : []),
+          },
         ],
-        save: (v) => setAfter(`${env.uk}:final`, v),
       },
-      { type: 'say', kick: '보너스 · 즉흥 룰렛', head: { k: 'BONUS', p: '처음 보는 토픽 · 15초 준비 → 1분', m: '' }, roulette: ROULETTE.map((r) => ({ ...r, ko: '' })), prep: 15, limit: 60, need: 2, checks: DEB_CHECKS.slice(0, 3) },
     ];
   },
 });

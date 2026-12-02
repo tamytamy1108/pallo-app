@@ -43,7 +43,8 @@ export type Lv3Unit = {
 export type FreeQ = { bg: string; en: string; ko: string; model?: string; modelKo?: string };
 /** KEY EXPRESSIONS 즉석 문장에서 묻는 질문 (그 표현으로 한 문장 답) */
 export type KeyAsk = { en: string; ko: string };
-export type Side = { t: string; ko: string; arg: string };
+/** argKo: 주장 문장마다 한국어 뜻 (arg 를 문장으로 나눈 순서 · 교재를 올리면 AI 가 함께 만들어요 · 없으면 영어만) */
+export type Side = { t: string; ko: string; arg: string; argKo?: string[] };
 export type Debate = {
   q: string;
   qKo: string;
@@ -55,6 +56,10 @@ export type Debate = {
   askA: string[];
   askB: string[];
   reply?: { A: string; B: string };
+  /** 그 편(A · B)이 DEBATE ⑤ 재반박 때 새로 꺼내는 말 (1~2차 발언과 겹치지 않게 · 자료 올리면 AI 가 만들어요) */
+  rebut?: { A: string; B: string };
+  /** FOLLOW-UP: 상대 주장 한 줄(claimsOf 순서)마다 질문받으면 하는 답 — 없으면 reply */
+  claimReply?: { A: string[]; B: string[] };
   /** USEFUL LINE: [표현, 예문, 쓰임] */
   useful?: [string, string, string];
   /** key 의 뒤 n개가 DEBATE KEY EXPRESSIONS */
@@ -94,18 +99,18 @@ export const STEPS34: Record<3 | 4, Record<Stage, Step34[]>> = {
   4: {
     pre: [
       { id: 'free', t: 'FREE TALK 준비', d: '5개 중 3개 골라 1분씩 · 사회적 관점까지', min: 6, xp: 10 },
-      { id: 'key', t: 'KEY EXPRESSIONS', d: '뜻 타임어택 → 표현마다 10초 즉석 문장', min: 4, xp: 5 },
+      { id: 'key', t: 'KEY EXPRESSIONS', d: '뜻 타임어택 → 표현 6개로 10초 즉석 문장', min: 4, xp: 5 },
       { id: 'side', t: '내 입장 정하기', d: 'SITUATION 듣기 → 편 고르기 → 1분 30초 리허설', min: 5, xp: 10 },
     ],
     main: [
       { id: 'free2', t: 'FREE TALK · 1:1', d: 'AI와 질문 5개 · SAY IT BETTER 표현 2개 넣기 미션', min: 8, xp: 15 },
       { id: 'deb', t: 'DEBATE · AI 3라운드', d: '1차 주장 → 반박 20 · 15 · 10초 → 정리 · 점수와 MVP', min: 10, xp: 20 },
-      { id: 'fq', t: 'FOLLOW-UP 질문 만들기', d: '상대를 흔들 질문 · 날카로움 1~5 · 상대 질문에 1분 답', min: 5, xp: 15 },
+      { id: 'fq', t: 'FOLLOW-UP 질문 만들기', d: 'Logan 말 하나에 질문하기 → Logan 질문에 답하기', min: 5, xp: 15 },
     ],
     post: [
-      { id: 'better', t: 'SAY IT BETTER 즉시 변환', d: '평소 표현을 듣고 10초 안에 업그레이드 표현으로', min: 2, xp: 10 },
-      { id: 'krecall', t: 'KEY EXPRESSIONS 다시 꺼내기', d: '예문 빈칸에 맞는 표현 고르기 → 그 문장 소리 내어 말하기', min: 3, xp: 10 },
-      { id: 'final', t: 'FINAL POSITION + 즉흥 룰렛', d: '처음 ↔ 지금 입장 · 보너스 15초 준비 1분 스피치', min: 4, xp: 10 },
+      { id: 'better', t: 'SAY IT BETTER 즉시 변환', d: '평소 표현을 단어 카드로 업그레이드 문장으로', min: 2, xp: 10 },
+      { id: 'krecall', t: 'KEY EXPRESSIONS 다시 꺼내기', d: '예문 빈칸에 맞는 표현 고르기 → 그 문장 말하기', min: 3, xp: 10 },
+      { id: 'final', t: 'FINAL POSITION + 즉흥 룰렛', d: '지금도 같은 생각인지 한두 문장 · 보너스 즉흥 1분 스피치', min: 4, xp: 10 },
     ],
   },
 };
@@ -122,7 +127,7 @@ const noKo4 = (D: Lv4Unit): Lv4Unit => ({
   ice: D.ice.map((q) => ({ ...q, ko: '' })),
   free: D.free.map((q) => ({ ...q, ko: '', modelKo: '' })),
   key: D.key.map(([w, m, ex, ask]) => [w, m, ex, ask ? { ...ask, ko: '' } : undefined]),
-  debate: { ...D.debate, qKo: '', situationKo: '', warm: D.debate.warm?.map(([en]): [string, string] => [en, '']), A: { ...D.debate.A, ko: '' }, B: { ...D.debate.B, ko: '' } },
+  debate: { ...D.debate, qKo: '', situationKo: '', warm: D.debate.warm?.map(([en]): [string, string] => [en, '']), A: { ...D.debate.A, ko: '', argKo: undefined }, B: { ...D.debate.B, ko: '', argKo: undefined } },
 });
 const UNITS: Unit34[] = [
   { lv: 3, no: 101, title: 'The Present', D: LV3_101, sq: LV3_101_SQ },

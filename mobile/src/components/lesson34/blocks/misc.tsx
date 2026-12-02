@@ -204,36 +204,40 @@ export function ScoreBlock({ task: t }: { task: ScoreTask }) {
       ['논리', clamp(1 + cnt(/\b(because|so|therefore|that's why|if|then|which means)\b/gi) * 0.8)],
       ['근거', clamp(1 + cnt(/\b(for example|for instance|in fact|research|studies|data|percent|\d+)\b/gi) * 1.2)],
       ['표현', clamp(1 + keyN * 1.3)],
-      ['유창성', clamp(L.length ? (L.filter((x) => !x.late && countWords(x.v) >= 8).length / L.length) * 5 : 1)],
     ];
+    // 유창성은 말로 답한 라운드로만 매겨요 — 다 쓰기로 했으면 칸을 빼고 15점 만점 (2026-12-02)
+    const spoken = L.filter((x) => !x.typed);
+    if (spoken.length) sc.push(['유창성', clamp((spoken.filter((x) => !x.late && countWords(x.v) >= 8).length / spoken.length) * 5)]);
     const sents = all.split(/(?<=[.!?])\s+/).filter((x) => countWords(x) >= 5);
     const mvp = sents
       .map((x) => ({ x, n: keyRe.filter((re) => re.test(x)).length * 3 + (/(because|for example)/i.test(x) ? 2 : 0) + Math.min(countWords(x), 20) / 10 }))
       .sort((a, b) => b.n - a.n)[0];
     const tot = sc.reduce((n, [, v]) => n + v, 0);
-    return { sc, mvp: mvp?.x, tot, rounds: L.length, keyN };
+    return { sc, mvp: mvp?.x, tot, max: sc.length * 5, rounds: L.length, keyN };
   });
   useEffect(() => {
-    rt.setScore(Math.round(r.tot / 4), 5);
+    rt.setScore(Math.round((r.tot / r.max) * 5), 5);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const shown = useCountUp(r.tot, 500, 900);
-  const grade = r.tot >= 16 ? '최고의 토론!' : r.tot >= 11 ? '설득력 있었어요' : r.tot >= 7 ? '좋은 시작이에요' : '첫 토론, 잘했어요';
+  // 등급은 만점 대비 비율로 (20점 · 15점 모두)
+  const pct = r.tot / r.max;
+  const grade = pct >= 0.8 ? '최고의 토론!' : pct >= 0.55 ? '설득력 있었어요' : pct >= 0.35 ? '좋은 시작이에요' : '첫 토론, 잘했어요';
   return (
     <>
       <Body center>
         {/* 결과: 팔로로 → 점수가 세어 올라가요 → 네 칸이 차례로 차올라요 (사용자 요청 2026-12-01 · 가운데 배치) */}
         <View style={styles.res}>
           <Appear kind="reactHop">
-            <Image source={r.tot >= 14 ? IMG.yellow : IMG.tilted} style={styles.resImg} contentFit="contain" />
+            <Image source={pct >= 0.7 ? IMG.yellow : IMG.tilted} style={styles.resImg} contentFit="contain" />
           </Appear>
           <PText style={styles.resK} color={Colors.purple}>
-            {`DEBATE · 라운드 ${r.rounds}개`}
+            {r.rounds ? `DEBATE · 라운드 ${r.rounds}개` : 'DEBATE'}
           </PText>
           <View style={styles.resRow}>
             <PText style={styles.resB}>{shown}</PText>
             <PText style={styles.resOf} color={SUB}>
-              / 20
+              {`/ ${r.max}`}
             </PText>
           </View>
           <Appear kind="rise" delay={1300}>
@@ -244,7 +248,7 @@ export function ScoreBlock({ task: t }: { task: ScoreTask }) {
         </View>
         <View style={styles.tiles}>
           {r.sc.map(([l, v], i) => (
-            <ScoreTile key={l} label={l} v={v} delay={700 + i * 180} />
+            <ScoreTile key={l} label={l} v={v} delay={700 + i * 180} three={r.sc.length === 3} />
           ))}
         </View>
         {r.mvp ? <ModelCard label="MVP 문장 · 오늘 가장 설득력 있던 말" en={r.mvp} soundOff={rt.soundOff} source={`${rt.source} · DEBATE MVP 문장`} /> : null}
@@ -279,9 +283,10 @@ function useCountUp(to: number, delay: number, dur: number) {
 }
 
 /** 점수 칸 하나: 이름 · n/5 · 다섯 칸이 하나씩 차올라요 */
-function ScoreTile({ label, v, delay }: { label: string; v: number; delay: number }) {
+/** three: 칸이 3개(쓰기로만 답해 유창성이 빠짐)면 한 줄에 셋 — 마지막 칸만 혼자 넓게 늘어나지 않게 (사용자 요청 2026-12-02) */
+function ScoreTile({ label, v, delay, three }: { label: string; v: number; delay: number; three?: boolean }) {
   return (
-    <Appear kind="rise" delay={delay} style={styles.tile}>
+    <Appear kind="rise" delay={delay} style={three ? [styles.tile, styles.tile3] : styles.tile}>
       <View style={styles.tileTop}>
         <PText style={styles.tileL}>{label}</PText>
         <PText style={styles.tileV}>
@@ -627,6 +632,7 @@ const styles = StyleSheet.create({
   resPillT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: { flexBasis: '47%', flexGrow: 1, gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, boxShadow: `3px 3px 0px ${Colors.ink}` },
+  tile3: { flexBasis: '30%', paddingHorizontal: 12 },
   tileTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   tileL: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
   tileV: { fontFamily: Font.display, fontSize: 18, lineHeight: 22 },

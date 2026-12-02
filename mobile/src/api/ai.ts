@@ -4,6 +4,7 @@
  * 지금 쓰는 곳: My Story 문단 (kind fix) — 키워드를 템플릿에 끼워 넣은 문단을 자연스러운 문장으로.
  *   Lv.3 복습 Before / After (kind better) — 내 답을 보고 다듬은 더 좋은 예시 답.
  */
+import { endMark } from '@/lib/end-mark';
 import { fixStoryParagraph } from '@/lib/story-fix';
 
 import { http } from './client';
@@ -48,7 +49,7 @@ export function localBetter(req: Omit<AiBetterRequest, 'kind'>): AiBetterResult 
     };
   }
   const { fixed, why } = fixStoryParagraph(raw);
-  let better = /[.!?]$/.test(fixed) ? fixed : `${fixed}.`;
+  let better = /[.!?]$/.test(fixed) ? fixed : `${fixed}${endMark(fixed)}`;
   const out = [...why];
   if (kw && !req.keywords.some(([w]) => kwUsed(better, w))) {
     if (kw[2]) {
