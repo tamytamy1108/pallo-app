@@ -6,7 +6,6 @@ import type { ShadowTask as Task } from '@/data/lessons';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
 
-import { jaGloss } from '@/data/ja/mission-gloss';
 import { isJaText } from '@/lib/study-lang';
 
 import { jaHints } from './ja-hints';
@@ -44,7 +43,6 @@ export function MissionStep({ sceneId, scene }: { sceneId: string; scene: SceneW
         key={i}
         task={tasks[i]}
         soundOff={noListen}
-        glossOf={isJaText(tasks[i].en) ? jaGloss : undefined}
         jaSplit
         cardSound
         nextLabel={last ? sceneDoneLabel(sceneId, 'mis') : '다음'}

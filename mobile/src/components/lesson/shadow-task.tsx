@@ -314,6 +314,8 @@ export function ShadowTask({
   }
 
   function tapCard(i: number) {
+    // 누르기만 해도 그 카드 소리 (틀린 카드도 · 상황 맵 미션 · 사용자 요청 2026-12-03)
+    if (cardSound && !speech.listening && wordKey(words[i]) !== wordKey(words[usedRef.current.length])) sayCard(ja ? jaSpoken(words[i] ?? '') : (words[i] ?? ''));
     if (wordKey(words[i]) !== wordKey(words[usedRef.current.length])) {
       sfx('wrong');
       haptic('error');

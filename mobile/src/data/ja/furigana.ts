@@ -101,7 +101,7 @@ function morae(word: string): [string, string][] {
   const ch = [...word];
   for (let i = 0; i < ch.length; i++) {
     const c = ch[i];
-    if (c === 'っ') {
+    if (c === 'っ' || c === 'ッ') {
       gem += c;
       continue;
     }
@@ -112,13 +112,14 @@ function morae(word: string): [string, string][] {
       continue;
     }
     let kana = c;
-    let r = ROMA[c];
-    const y = ch[i + 1] && SMALL_Y[ch[i + 1]];
+    // 가타카나는 글자는 그대로 두고 소리만 히라가나 표로 읽어요
+    let r = ROMA[hiraOf(c)];
+    const y = ch[i + 1] && SMALL_Y[hiraOf(ch[i + 1])];
     if (r && y) {
       kana += ch[++i];
       r = r === 'shi' ? `sh${y}` : r === 'chi' ? `ch${y}` : r === 'ji' ? `j${y}` : `${r.slice(0, -1)}y${y}`;
     }
-    const v = r && !y && ch[i + 1] && SMALL_V[ch[i + 1]];
+    const v = r && !y && ch[i + 1] && SMALL_V[hiraOf(ch[i + 1])];
     if (r && v) {
       kana += ch[++i];
       r = `${STEM[r] ?? r.slice(0, -1)}${v}`;
@@ -136,14 +137,14 @@ function morae(word: string): [string, string][] {
   return out;
 }
 
-/** 초급: 한자는 읽기(히라가나)로 · 가타카나도 히라가나로 · 마디마다 로마자 '《mi》' (글 위에 작게 그려요) */
+/** 초급: 한자는 읽기(히라가나)로 · 가타카나 외래어는 그대로 (ホテル · 사용자 결정 2026-12-03) · 마디마다 로마자 '《mi》' (글 위에 작게 그려요) */
 export function kanaRuby(text: string) {
   // 읽기로 바꿀 때 한자 앞 가타카나는 남겨요 (タクシー乗り場《のりば》 → タクシーのりば)
-  const kana = hiraOf(text.replace(RUBY_PART, (_all, b: string, r: string) => (b.match(/^[ァ-ヿ]*/)?.[0] ?? '') + r));
+  const kana = text.replace(RUBY_PART, (_all, b: string, r: string) => (b.match(/^[ァ-ヿ]*/)?.[0] ?? '') + r);
   return kana
     .split(/(\s+)/)
     .map((tok) => {
-      if (/\s/.test(tok) || !/[\u3041-\u309f]/.test(tok)) return tok;
+      if (/\s/.test(tok) || !/[\u3041-\u309f\u30a1-\u30fa]/.test(tok)) return tok;
       const bare = tok.replace(JA_PUNCT_G, '');
       if (PARTICLE[bare]) return tok.replace(bare, `${bare}《${PARTICLE[bare]}》`);
       const ms = morae(tok);

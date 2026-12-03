@@ -86,8 +86,8 @@ function mixJapanese(children: ReactNode, jaFont: string) {
  * 낱말(띄어쓰기) 단위로 줄바꿈 · 글자 스타일은 그대로, 자리(여백 · 정렬)는 바깥 상자로.
  */
 // 읽기를 얹는 자리는 한자(또는 숫자)부터: お願《ねが》い 의 히라가나 お 는 위에 안 덮여요 (가타카나가 섞인 낱말은 통째로)
-// 초급은 히라가나 위에 로마자도 ('み《mi》' · data/ja/furigana kanaRuby)
-const RUBY = /((?:[ァ-ヿ]+)?[㐀-鿿々〆ヶ0-9０-９][^\s\u200b《》]*?|[ぁ-ゟー]+?)《([^》]+)》/g;
+// 초급은 가나(히라가나 · 가타카나) 위에 로마자도 ('み《mi》' · 'ホ《ho》' · data/ja/furigana kanaRuby)
+const RUBY = /((?:[ァ-ヿ]+)?[㐀-鿿々〆ヶ0-9０-９][^\s\u200b《》]*?|[ぁ-ゟァ-ヿー]+?)《([^》]+)》/g;
 const LATIN = /^[a-z]+$/;
 // 글자 그림자도 글자 쪽으로 — 리스닝 룸 '가리기'(글자 투명 + 그림자 흐림)가 요미가나 글에서도 똑같이 흐려지게
 const TEXT_KEYS = new Set(['color', 'fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'letterSpacing', 'lineHeight', 'textDecorationLine', 'textDecorationColor', 'textDecorationStyle', 'textTransform', 'textShadowColor', 'textShadowOffset', 'textShadowRadius']);

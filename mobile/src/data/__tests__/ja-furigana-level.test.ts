@@ -93,9 +93,9 @@ describe('교재 요미가나', () => {
 });
 
 describe('kanaRuby — 초급 히라가나 + 로마자', () => {
-  test('한자 · 가타카나를 히라가나로, 마디마다 로마자', () => {
+  test('한자는 히라가나로 · 가타카나는 그대로, 마디마다 로마자', () => {
     expect(kanaRuby('観光《かんこう》です。')).toBe('か《ka》ん《n》こ《ko》う《u》で《de》す《su》。');
-    expect(kanaRuby('ホテル')).toBe('ほ《ho》て《te》る《ru》');
+    expect(kanaRuby('ホテル')).toBe('ホ《ho》テ《te》ル《ru》');
   });
   test('きゃ · っ · ー · 조사', () => {
     expect(kanaRuby('きゃく')).toBe('きゃ《kya》く《ku》');
@@ -103,10 +103,10 @@ describe('kanaRuby — 초급 히라가나 + 로마자', () => {
     expect(kanaRuby('は')).toBe('は《wa》');
   });
   test('한자 앞 가타카나는 남기고 · 문절 끝 は/へ 는 wa/e · 작은 모음', () => {
-    expect(kanaRuby('タクシー乗《の》り場《ば》')).toBe('た《ta》く《ku》しー《shii》の《no》り《ri》ば《ba》');
+    expect(kanaRuby('タクシー乗《の》り場《ば》')).toBe('タ《ta》ク《ku》シー《shii》の《no》り《ri》ば《ba》');
     expect(kanaRuby('目的《もくてき》は')).toBe('も《mo》く《ku》て《te》き《ki》は《wa》');
     expect(kanaRuby('こんにちは。')).toBe('こ《ko》ん《n》に《ni》ち《chi》は《wa》。');
-    expect(kanaRuby('チェックイン')).toBe('ちぇ《che》っく《kku》い《i》ん《n》');
+    expect(kanaRuby('チェックイン')).toBe('チェ《che》ック《kku》イ《i》ン《n》');
     expect(kanaRuby('はい')).toBe('は《ha》い《i》');
   });
   test('へは · 말줄임표 앞 は', () => {
