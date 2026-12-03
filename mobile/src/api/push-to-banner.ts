@@ -3,6 +3,7 @@
  * 서버(backend infra/push/PushExecutor)가 보내는 모양:
  * - notification.title · notification.body  배너 제목 · 한 줄
  * - data.type · data.referenceId            무엇에 대한 알림인지 (백엔드 PushNotificationType) — 갈 화면은 여기서 정해요
+ * - data.actorName · data.actorAvatarPath   누가 한 일인지 (좋아요 · 댓글 · 초대) — 있으면 앱 아이콘 대신 그 사람 얼굴
  */
 import type { Href } from 'expo-router';
 
@@ -79,10 +80,18 @@ export function hrefOfOpenedPush(message: Pick<PushMessage, 'data'>): Href {
   return hrefOf(message.data?.type, message.data?.referenceId) ?? '/notifications';
 }
 
+/** data.actorName · data.actorAvatarPath → 배너 얼굴 (사람이 한 일 · 이름이 없으면 앱 아이콘) */
+function actorOf(data: PushMessage['data']): PushBannerMsg['actor'] {
+  const name = typeof data?.actorName === 'string' ? data.actorName.trim() : '';
+  if (!name) return undefined;
+  const path = typeof data?.actorAvatarPath === 'string' && data.actorAvatarPath ? data.actorAvatarPath : null;
+  return { name, avatarPath: path };
+}
+
 /** FCM 메시지 → 배너. 제목이 없으면(데이터만 온 푸시) 배너를 띄우지 않아요 */
 export function pushToBanner(message: Pick<PushMessage, 'notification' | 'data'>): PushBannerMsg | null {
   const title = message.notification?.title?.trim();
   if (!title) return null;
   const body = message.notification?.body?.trim() || undefined;
-  return { title, body, href: hrefOf(message.data?.type, message.data?.referenceId) };
+  return { title, body, href: hrefOf(message.data?.type, message.data?.referenceId), actor: actorOf(message.data) };
 }

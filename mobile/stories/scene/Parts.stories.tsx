@@ -3,8 +3,9 @@ import { View } from 'react-native';
 import { fn } from 'storybook/test';
 
 import { ScoreHead } from '@/components/lesson/celebrate';
+import { LessonModal } from '@/components/lesson/lesson-modal';
 import { Mic } from '@/components/scene/icons';
-import { Avatar, BigBtn, Drop, FeedbackFoot, Kick, Opt, PressDrop, QuitSheet, ResultRow, SaveBtn, SpeakRound, SpeakSquare } from '@/components/scene/parts';
+import { Avatar, BigBtn, Drop, FeedbackFoot, Kick, Opt, PressDrop, ResultRow, SaveBtn, SpeakRound, SpeakSquare } from '@/components/scene/parts';
 import { PText } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
 import { saveExpression } from '@/state/expressions';
@@ -130,5 +131,5 @@ export const Avatars: Story = {
     </View>
   ),
 };
-/** 그만하기 시트 — [계속하기] · 그만하기 */
-export const Quit: Story = { render: () => <QuitSheet open onStay={fn()} onQuit={fn()} /> };
+/** 그만하기 — 스터디 맵 레슨과 같은 LessonModal [계속하기] · [그만하기] (바탕을 누르면 계속하기) */
+export const Quit: Story = { render: () => <LessonModal open img="purple" title="정말 그만할까요?" desc="여기까지 한 건 저장돼요" yes="계속하기" no="그만하기" onYes={fn()} onNo={fn()} onDim={fn()} /> };

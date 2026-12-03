@@ -7,7 +7,9 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 import { Pressable } from '@/components/ui/pressable';
 import { DevSkip } from '@/components/dev-skip';
 import { Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';
-import { LessonTop } from '@/components/lesson/lesson-top';
+import { LessonModal } from '@/components/lesson/lesson-modal';
+import { LessonTop, SoundButton } from '@/components/lesson/lesson-top';
+import { CloseIcon } from '@/components/lesson/icons';
 import { useBackQuit } from '@/components/lesson/use-back-quit';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -26,8 +28,6 @@ import { clearPos, DAILY_GOAL, getTodayDone, isDone, markDone, sceneKey } from '
 import { sceneQuestTitle, shareQuest } from '@/state/quest-share';
 import { stopSpeaking } from '@/lib/tts';
 
-import { Sound, XMark } from './icons';
-import { QuitSheet } from './parts';
 
 /**
  * 장면 화면으로: 그 장면 화면이 뒤에 쌓여 있으면 거기까지 돌아가고, 없으면(홈 '이어서 하기' · 주소로 바로 · 새로고침) 지금 화면을 장면 화면으로 바꿔요.
@@ -220,29 +220,28 @@ export function StepShell({
         <LessonTop index={progress.index} total={progress.total} soundOff={noListen} onToggleSound={toggleSound} onClose={close} />
       ) : (
         <View style={styles.top}>
-          <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="그만하고 퀘스트 화면으로" style={styles.iconBtn} hitSlop={4}>
-            <XMark size={18} w={2.6} />
+          <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="그만하고 퀘스트 화면으로" style={styles.iconBtn} hitSlop={6}>
+            <CloseIcon />
           </Pressable>
           <PText style={styles.title} numberOfLines={1} accessibilityRole="header">
             {title}
           </PText>
-          <Pressable
-            onPress={toggleSound}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: noListen }}
-            accessibilityLabel={noListen ? '소리 켜기' : '15분 동안 소리 끄기'}
-            style={[styles.snd, noListen && styles.sndOff]}
-            hitSlop={4}>
-            <Sound off={noListen} color={noListen ? '#5B4BA8' : Colors.ink} />
-          </Pressable>
+          <SoundButton off={noListen} onPress={toggleSound} />
         </View>
       )}
       <View style={styles.flex}>{children}</View>
       {finished ? null : <DevSkip onNext={dev?.next} onFinish={dev?.finish} />}
-      <QuitSheet
+      {/* 그만할까요?: 스터디 맵 레슨과 같은 아래 카드 (LessonModal) · 바탕을 누르면 계속하기 */}
+      <LessonModal
         open={ask}
-        onStay={() => setAsk(false)}
-        onQuit={() => {
+        img="purple"
+        title="정말 그만할까요?"
+        desc="여기까지 한 건 저장돼요"
+        yes="계속하기"
+        no="그만하기"
+        onYes={() => setAsk(false)}
+        onDim={() => setAsk(false)}
+        onNo={() => {
           setAsk(false);
           sfx('quit');
           quit();
@@ -255,9 +254,8 @@ export function StepShell({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
   flex: { flex: 1 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 10 },
-  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  // 제목 줄도 레슨 위 줄(LessonTop)과 같은 높이 · 여백 · X 40 · 소리 버튼
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 4 },
+  iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, textAlign: 'center', fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
-  snd: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginRight: 3 },
-  sndOff: { backgroundColor: '#E6DEFA' },
 });

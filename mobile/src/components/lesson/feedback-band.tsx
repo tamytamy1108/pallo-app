@@ -41,6 +41,7 @@ export function FeedbackBand({
   en,
   ko,
   save,
+  fullKo = false,
   children,
 }: {
   kind: 'good' | 'bad' | 'retry';
@@ -50,13 +51,15 @@ export function FeedbackBand({
   say?: () => void;
   /** 듣기 버튼 옆 저장(책갈피) 버튼 (상황 맵이 넘겨요) */
   save?: ReactNode;
+  /** 한국어 줄을 줄이지 않고 그대로 (Lv.3·4 결과 줄: '빠진 칸 · 넣어 다시 답해 봐요' 처럼 꼭 알려야 할 말) — 비어 있으면 줄이 없어요 */
+  fullKo?: boolean;
   children?: ReactNode;
 }) {
   const good = kind === 'good';
-  const line = ko && ko.length <= BAND_KO_MAX ? ko : BAND_KO[kind];
+  const line = fullKo ? ko : ko && ko.length <= BAND_KO_MAX ? ko : BAND_KO[kind];
   return (
     // 버튼을 안에 안 넣고 바로 아래 둘 때도 같은 간격 (리액션 ↔ 버튼 18)
-    <View style={[styles.wrap, !children && styles.alone]} accessibilityLiveRegion="polite" accessibilityLabel={`${en}. ${line}`}>
+    <View style={[styles.wrap, !children && styles.alone]} accessibilityLiveRegion="polite" accessibilityLabel={line ? `${en}. ${line}` : en}>
       <View style={styles.row}>
         <Appear kind="reactHop">
           <Image source={good ? require('@/assets/characters/c-upright-yellow.png') : require('@/assets/characters/c-upright-purple.png')} style={styles.char} contentFit="contain" />
@@ -67,9 +70,11 @@ export function FeedbackBand({
               {en}
             </PText>
           </Appear>
-          <PText style={styles.ko} color={Colors.inkSub}>
-            {line}
-          </PText>
+          {line ? (
+            <PText style={styles.ko} color={Colors.inkSub}>
+              {line}
+            </PText>
+          ) : null}
         </View>
         {save}
       </View>

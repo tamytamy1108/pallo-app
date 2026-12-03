@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { fn } from 'storybook/test';
 
-import { AskBubble, BgText, CardHead, ChkRow, CmpBox, EndMsg, EndNote, FootRow, GoBtn, Kicker, MarkBtn, MicKey, ModeTabs, Msg, NoSpeakToggle, SkipBtn, Spk, Stars, TkHead, UsedList } from '@/components/lesson34/ui';
+import { AskBubble, BgText, CardHead, ChkRow, CmpBox, EndNote, FootRow, GoBtn, Kicker, MarkBtn, MicKey, ModeTabs, Msg, NoSpeakToggle, SkipBtn, Spk, Stars, TkHead, UsedList } from '@/components/lesson34/ui';
 import { saveExpression } from '@/state/expressions';
 
 import { freshDevice } from '../_support/fresh-device';
@@ -163,18 +163,17 @@ export const Mic: Story = {
     </View>
   ),
 };
-/** 결과 줄 — 잘함(노랑 팔로 · 보라 제목) · 아쉬움(보라 팔로 · 분홍 제목) · 제목 따로 */
+/** 결과 줄 (모든 레벨 같은 FeedbackBand) — 잘함(노랑 팔로 · 보라 제목) · 아쉬움(보라 팔로 · 분홍 제목) · 제목 따로 + 아래 버튼 */
 export const EndNotes: Story = {
   render: () => (
     <View style={{ gap: 16 }}>
-      <EndNote good>
-        <EndMsg rest="좋아요! 기준을 다 채웠어요 · 단어 32개" good />
-      </EndNote>
-      <EndNote good={false}>
-        <EndMsg rest="기준을 다 채우지 못했어요 · 한 번 더 해 볼까요? · 단어 6개" />
-      </EndNote>
-      <EndNote good={false}>
-        <EndMsg title="5초를 넘겼어요" rest=" · 콤보가 끊겼어요 · 단어 9개" />
+      <EndNote good rest="좋아요! 기준을 다 채웠어요 · 단어 32개" />
+      <EndNote good={false} rest="기준을 다 채우지 못했어요 · 한 번 더 해 볼까요? · 단어 6개" />
+      <EndNote good={false} title="5초를 넘겼어요" rest=" · 콤보가 끊겼어요 · 단어 9개">
+        <FootRow>
+          <SkipBtn label="한 번 더" onPress={fn()} />
+          <GoBtn label="다음" onPress={fn()} />
+        </FootRow>
       </EndNote>
     </View>
   ),

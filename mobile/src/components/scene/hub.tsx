@@ -17,8 +17,12 @@ import { useLearnPrefs } from '@/state/learn-prefs';
 import { LayerModal } from '@/components/ui/sheet-stack';
 import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 
-import { Check, Chev, ChevDown, Headphones, XMark } from './icons';
-import { Drop, PressDrop, SUB, useSay } from './parts';
+import { ChevDown, XMark } from './icons';
+import { WideButton } from '@/components/home/parts';
+import { ListenCard, StepCard } from '@/components/library/unit-parts';
+import { Raised } from '@/components/ui/raised';
+
+import { Drop, SUB, useSay } from './parts';
 import { useQuizLevel, useSetQuizLevel } from './scene-store';
 import { TierPick } from './tier-pick';
 import { autoRuby, kanaRuby, noRuby } from '@/data/ja/furigana';
@@ -107,7 +111,8 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
       </View>
 
       {/* 오늘의 미션 · 고른 난이도(하 · 중 · 상)의 문장 — 여기서 바로 바꿔요 */}
-      <Drop dx={4} dy={4} radius={22}>
+      {/* 과 화면(unit/[id])의 카드들과 같은 그림자 · 폭 (Raised) */}
+      <Raised radius={22} style={styles.tight}>
         <View style={styles.sum}>
           <View style={styles.mish}>
             <PText style={styles.h3} color={SUB}>
@@ -148,55 +153,37 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
             );
           })}
         </View>
-      </Drop>
+      </Raised>
 
-      {/* 리스닝 룸 (보라 카드) */}
-      <PressDrop onPress={onListen} dx={4} dy={4} radius={22} inner={styles.lr} accessibilityLabel={`리스닝 룸 · 이 퀘스트 문장 ${items}개`}>
-        <View style={styles.lrIc}>
-          <Headphones />
-        </View>
-        <View style={styles.flex}>
-          <PText style={styles.rtB} color={Colors.white}>
-            리스닝 룸
-          </PText>
-        </View>
-        <Chev color={Colors.white} />
-      </PressDrop>
+      {/* 리스닝 룸 (보라 카드) — 과 화면과 같은 공용 카드 */}
+      <ListenCard onPress={onListen} accessibilityLabel={`리스닝 룸 · 이 퀘스트 문장 ${items}개`} />
 
       <View style={styles.steps}>
         {SCENE_STEPS.map((s, i) => (
-          <StepCard key={s.id} sceneId={id} step={s} index={i} done={doneFlags[i]} next={s.id === nextId} onPress={() => onStep(s)} />
+          <SceneStepCard key={s.id} sceneId={id} step={s} index={i} done={doneFlags[i]} next={s.id === nextId} onPress={() => onStep(s)} />
         ))}
       </View>
     </ScrollView>
   );
 }
 
-function StepCard({ sceneId, step, index, done, next, onPress }: { sceneId: string; step: SceneStep; index: number; done: boolean; next: boolean; onPress: () => void }) {
+/** 단계 카드 — 모양은 과 화면과 같은 공용 StepCard (설명 한 줄 · 누르면 내려앉아요) */
+function SceneStepCard({ sceneId, step, index, done, next, onPress }: { sceneId: string; step: SceneStep; index: number; done: boolean; next: boolean; onPress: () => void }) {
   const resume = useSavedPos(sceneStepKey(sceneId, step.id)) != null;
   const tag = resume ? '이어서' : next ? '다음' : done ? '다시 하기' : '';
   return (
-    <PressDrop
+    <StepCard
+      no={index + 1}
+      title={stepTitle(step)}
+      desc={step.d}
+      tag={tag}
+      xp={step.xp}
+      done={done}
+      next={next}
+      color={STAGE_PINK}
+      accessibilityLabel={`${index + 1}. ${stepTitle(step)} · ${step.d}${tag ? ` · ${tag}` : ''} · +${step.xp}P`}
       onPress={onPress}
-      dx={4}
-      dy={4}
-      radius={22}
-      inner={[styles.step, next && styles.stepNext]}
-      accessibilityLabel={`${index + 1}. ${stepTitle(step)} · ${step.d}${tag ? ` · ${tag}` : ''} · +${step.xp}P`}>
-      <View style={[styles.sn, (next || done) && { backgroundColor: STAGE_PINK }]}>{done ? <Check size={16} /> : <PText style={styles.snText}>{index + 1}</PText>}</View>
-      <View style={styles.flex}>
-        <PText style={styles.rtB}>{stepTitle(step)}</PText>
-        <PText style={styles.rtS} color={SUB} numberOfLines={1}>
-          {step.d}
-        </PText>
-      </View>
-      <View style={styles.min}>
-        {tag ? <PText style={styles.minB}>{tag}</PText> : null}
-        <PText style={styles.minP} color={SUB}>
-          +{step.xp}P
-        </PText>
-      </View>
-    </PressDrop>
+    />
   );
 }
 
@@ -337,24 +324,21 @@ export function StepPopup({
                 <PText style={styles.npPtText}>+{step.xp}P</PText>
               </Animated.View>
             )}
+            {/* 시작 버튼 · 처음부터 하기: 스터디 맵 단계 창(home/stop-popup)과 같은 WideButton · 테두리 알약 */}
             <View ref={goRef} collapsable={false}>
-            <PressDrop
-              onPress={() => {
-                sfx('tap');
-                burst.start(goRef, () => onGo(step.id, resume ? 'resume' : 'start'), charRef);
-              }}
-              dx={4}
-              dy={4}
-              radius={30}
-              inner={styles.npBtn}
-              accessibilityLabel={resume ? '이어서 하기' : done ? '다시 하기' : '시작하기!'}>
-              <PText style={styles.npBtnText}>{resume ? '이어서 하기' : done ? '다시 하기' : '시작하기!'}</PText>
-            </PressDrop>
-            <StartShine right={0} />
+              <WideButton
+                label={resume ? '이어서 하기' : done ? '다시 하기' : '시작하기!'}
+                onPress={() => {
+                  sfx('tap');
+                  burst.start(goRef, () => onGo(step.id, resume ? 'resume' : 'start'), charRef);
+                }}
+                style={styles.npBtn}
+              />
+              <StartShine />
             </View>
             {resume ? (
               <View ref={restartRef} collapsable={false}>
-                <Pressable onPress={() => burst.start(restartRef, () => onGo(step.id, 'restart'), charRef)} accessibilityRole="button" accessibilityLabel="처음부터 하기" style={styles.npSkip}>
+                <Pressable onPress={() => burst.start(restartRef, () => onGo(step.id, 'restart'), charRef)} accessibilityRole="button" accessibilityLabel="처음부터 하기" style={({ pressed }) => StyleSheet.flatten([styles.npSkip, pressed && styles.npSkipDown])}>
                   <PText style={styles.npSkipText}>처음부터 하기</PText>
                 </Pressable>
               </View>
@@ -396,18 +380,9 @@ const styles = StyleSheet.create({
   plNoText: { fontFamily: Font.body900, fontSize: 11, lineHeight: 14 },
   plB: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 14.5 * 1.35 },
   plS: { marginTop: 1, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 12.5 * 1.45 },
-  lr: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.purple },
-  lrIc: { width: 40, height: 40, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
-  rtB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 15 * 1.3, letterSpacing: -0.2 },
-  rtS: { marginTop: 2, fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
   steps: { gap: 10 },
-  step: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white },
-  stepNext: { backgroundColor: Colors.nextSoft },
-  sn: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
-  snText: { fontFamily: Font.display, fontSize: 13, lineHeight: 17 },
-  min: { alignItems: 'flex-end' },
-  minB: { fontFamily: Font.body900, fontSize: 12, lineHeight: 18 },
-  minP: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16.5 },
+  // 그림자는 간격 안으로 (과 화면 카드와 같아요)
+  tight: { marginBottom: 0 },
   shRoot: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(30,26,43,0.45)' },
   pn: { maxHeight: '72%', borderWidth: 2, borderBottomWidth: 0, borderColor: Colors.ink, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: Colors.cream },
   grab: { width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(30,26,43,0.2)', alignSelf: 'center', marginTop: 10, marginBottom: 4 },
@@ -440,9 +415,10 @@ const styles = StyleSheet.create({
   npFill: { height: '100%', backgroundColor: Colors.yellow, borderRightWidth: 2, borderColor: Colors.ink },
   npPt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 2, marginBottom: 10 },
   npPtText: { fontFamily: Font.display, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
-  npBtn: { height: 60, borderRadius: 30, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
-  npBtnText: { fontFamily: Font.body900, fontSize: 17, lineHeight: 24 },
-  npSkip: { height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
+  // 스터디 맵 단계 창(home/stop-popup .btn · .again)과 같은 값
+  npBtn: { marginRight: 4, marginBottom: 4 },
+  npSkip: { height: 60, borderRadius: 30, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
+  npSkipDown: { backgroundColor: 'rgba(30,26,43,0.06)' },
   npSkipText: { fontFamily: Font.body800, fontSize: 15, lineHeight: 20 },
 });
 

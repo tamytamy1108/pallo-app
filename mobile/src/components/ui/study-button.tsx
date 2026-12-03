@@ -10,7 +10,7 @@ import { Colors } from '@/constants/theme';
 /**
  * 학습 화면 아래 알약 버튼 하나 (프로토타입 #lesson .ls-foot .btn · #stBody .st-foot .btn).
  * Lv.1·2 · Lv.3·4 · 상황 장면이 모두 이 모양을 써요: 높이 54 · 둥글기 27 · 테두리 2.5 · 아래 잉크 그림자 5.
- * 누르면 0.15초 동안 4 내려앉고(프로토타입 .press · --ease), 꺼지면 회색에 그림자가 없어요.
+ * 누르면 0.1초 동안 4 내려앉고(프로토타입 .press 는 .15초 · 폰에서 굼떠 보여서 짧게 · --ease), 꺼지면 회색에 그림자가 없어요.
  */
 export const STUDY_BTN = { height: 54, radius: 27, border: 2.5, drop: 5, press: 4 } as const;
 
@@ -58,7 +58,7 @@ export function StudyButton({ label, onPress, disabled = false, dim = false, bg 
   );
 }
 
-// 프로토타입 .press: transform · box-shadow .15s cubic-bezier(.16,1,.3,1)
+// 프로토타입 .press: transform · box-shadow .15s cubic-bezier(.16,1,.3,1) — 여기는 .1초 (components/ui/raised Sink 와 같아요)
 const press = css.create({ t: { transitionProperty: ['transform', 'boxShadow'], transitionDuration: '100ms', transitionTimingFunction: cubicBezier(0.16, 1, 0.3, 1) } }).t;
 
 const styles = StyleSheet.create({

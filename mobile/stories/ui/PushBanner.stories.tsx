@@ -44,5 +44,5 @@ export const LongText: Story = {
  * 갈 화면 없음: 배너는 누르면 닫히고, 앱이 꺼져 있을 때 OS 알림을 누르면 알림함으로 (hrefOfOpenedPush).
  */
 export const InviteLiked: Story = {
-  args: { title: '지우님이 좋아요를 눌렀어요', body: "오늘 21:00 영어 세션에 보낸 '같이 갈래요?'", href: undefined },
+  args: { title: '지우님이 좋아요를 눌렀어요', body: "오늘 21:00 영어 세션에 보낸 '같이 갈래요?'", href: undefined, actor: { name: '지우' } },
 };

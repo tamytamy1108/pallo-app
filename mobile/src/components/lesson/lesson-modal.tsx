@@ -1,5 +1,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
+
+import { Pressable } from '@/components/ui/pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GhostButton, YellowButton } from '@/components/lesson/lesson-ui';
@@ -27,6 +29,7 @@ export function LessonModal({
   no,
   onYes,
   onNo,
+  onDim,
 }: {
   open: boolean;
   img: 'purple' | 'yellow';
@@ -36,11 +39,14 @@ export function LessonModal({
   no: string;
   onYes: () => void;
   onNo: () => void;
+  /** 어두운 바탕을 누를 때 (없으면 아무 일도 없어요) — 상황 맵 단계는 바탕을 누르면 '계속하기' */
+  onDim?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   return (
     <LayerModal visible={open} transparent animationType="fade" onRequestClose={onYes} statusBarTranslucent>
       <View style={StyleSheet.flatten([styles.dim, { paddingBottom: 16 + insets.bottom }])}>
+        {onDim ? <Pressable style={StyleSheet.absoluteFill} onPress={onDim} accessibilityLabel={yes} /> : null}
         <View style={styles.card} accessibilityRole="alert" accessibilityLabel={`${title}. ${desc}`}>
           <Image source={IMG[img]} style={styles.img} contentFit="contain" />
           <PText style={styles.title}>{title}</PText>

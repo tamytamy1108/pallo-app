@@ -13,7 +13,8 @@ import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
 import { LR_ORD, LR_SPD, NEXT, listenPrefs, setListenPrefs } from '@/components/library/listen-prefs';
 import { useListenPlayer } from '@/components/library/listen-player';
-import { BookmarkIcon, CheckIcon, CloseIcon } from '@/components/lesson/icons';
+import { CheckIcon, CloseIcon } from '@/components/lesson/icons';
+import { SaveButton } from '@/components/lesson/lesson-ui';
 import { ProgressBar, SoundButton } from '@/components/lesson/lesson-top';
 import { Raised } from '@/components/ui/raised';
 import { LoadingState } from '@/components/ui/state-view';
@@ -371,26 +372,20 @@ function listenPrefsSaved(saved: ReturnType<typeof useSavedExpressions>): Listen
   return saved.map((m) => ({ en: m.en, ko: m.ko, tag: '저장한 문장' }));
 }
 
-/** 책갈피: 내 표현함에 저장 ↔ 빼기 (프로토타입 markSpan · .st-ib). 실서버에서 내 표현함을 받기 전에는 흐리게 · 누를 수 없게 */
+/** 책갈피: 내 표현함에 저장 ↔ 빼기 — 모든 학습 화면 같은 동그란 저장 버튼 (lesson-ui SaveButton 32) */
 function MarkButton({ en, ko, source }: { en: string; ko: string; source: string }) {
   const ready = useExpressionsReady();
   const saved = useSavedExpressions().some((x) => x.en === en) && ready;
   return (
-    <Pressable
-      disabled={!ready}
+    <SaveButton
+      saved={saved}
       onPress={() => {
         const on = toggleExpression({ en, ko, source });
         sfx(on ? 'save' : 'tap');
         if (on) showToast('내 표현함에 저장했어요', seeAt(SEE.expressions));
         else showToast('표현함에서 뺐어요');
       }}
-      accessibilityRole="button"
-      accessibilityState={{ selected: saved, disabled: !ready, busy: !ready }}
-      accessibilityLabel={!ready ? '내 표현함 불러오는 중' : saved ? '표현함에서 빼기' : '내 표현함에 저장'}
-      hitSlop={4}
-      style={({ pressed }) => [styles.ib, saved && styles.ibOn, pressed && styles.ibPressed, !ready && styles.ibWait]}>
-      <BookmarkIcon filled={saved} />
-    </Pressable>
+    />
   );
 }
 
@@ -420,8 +415,9 @@ function EqBar({ delay, on, color, max }: { delay: number; on: boolean; color: s
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 44, marginTop: 16, paddingHorizontal: 16 },
-  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  // 위 줄: 레슨 위 줄(lesson-top LessonTop)과 같은 높이 · 여백 · X 40
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 4 },
+  close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   count: { fontFamily: Font.display, fontSize: 13, lineHeight: 16 },
   kick: { marginTop: 20, paddingHorizontal: 20, fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
   bodyBox: { marginTop: 14 },
@@ -464,10 +460,6 @@ const styles = StyleSheet.create({
   rtB: { fontFamily: Font.body800, fontSize: 14.5, lineHeight: 20.3 },
   rtBlur: { color: 'transparent', textShadowColor: 'rgba(30,26,43,0.7)', textShadowRadius: 7, textShadowOffset: { width: 0, height: 0 } },
   rtS: { marginTop: 1, fontFamily: Font.body600, fontSize: 12, lineHeight: 16.8, color: Colors.inkSub },
-  ib: { width: 36, height: 36, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
-  ibOn: { backgroundColor: Colors.yellow },
-  ibPressed: { transform: [{ scale: 0.92 }] },
-  ibWait: { opacity: 0.4 },
   pressed: { transform: [{ scale: 0.96 }] },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 48 },
 });

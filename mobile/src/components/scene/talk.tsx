@@ -22,7 +22,7 @@ import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { useSpeech } from '@/lib/speech';
 import type { SceneWithContent } from '@/data/situation';
 import type { Flow, Mission, MoreQ } from '@/data/situation-content';
-import { ANSWER_FIELD, BulbButton, SpeakerButton, MicButton, ModeTabs, SaveButton, YellowButton } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, BulbButton, EndTalkPill, SpeakerButton, MicButton, ModeTabs, SaveButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
@@ -229,17 +229,14 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
             ) : null}
             <View style={[styles.hrow, i >= NM && styles.hrowEnd]}>
               {i >= NM ? (
-                <Pressable
+                // '대화 마치기' 작은 알약 (Lv.3·4 AI 대화와 같아요 · 사용자 결정 2026-12-03) · 소리는 예전 그대로 (정답 소리)
+                <EndTalkPill
                   onPress={() => {
                     sfx('correct');
                     speech.stop();
                     setOver(true);
                   }}
-                  accessibilityRole="button"
-                  accessibilityLabel="대화 마치기"
-                  style={styles.link}>
-                  <PText style={styles.linkText}>대화 마치기</PText>
-                </Pressable>
+                />
               ) : null}
               {/* 힌트 전구: 모든 레벨 같은 BulbButton (사용자 결정 2026-12-01 버튼 통일 1단계) */}
               <BulbButton
@@ -564,8 +561,6 @@ const styles = StyleSheet.create({
   exText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
   hrow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: -2 },
   hrowEnd: { justifyContent: 'space-between', alignItems: 'center' },
-  link: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center', boxShadow: '2px 2px 0 #1E1A2B' },
-  linkText: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
   problem: { textAlign: 'center', fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   inp: { gap: 10 },
   field: ANSWER_FIELD,
