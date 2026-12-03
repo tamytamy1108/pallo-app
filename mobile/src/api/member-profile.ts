@@ -1,13 +1,13 @@
 /**
  * 남의 프로필 — `GET /app/api/v2/members/{code}/profile` (백엔드 MobileMemberProfileV2Controller). 프로필 시트 한 장의 값을 한 번에 받아요.
  *
- * 서버는 도메인이 아직 없는 값을 기본값으로 줘요 (언어 [] · 학습 현황 0 · null) — 앱은 받은 대로 그려요. 팔로우는 실제 값(api/follows).
- * TODO(고도화): 언어 · 학습 현황 · 포인트 달리기 · 함께 아는 멤버 · 추천 멤버 · 계정 역할(PRO · STAFF · HOST) · 차단은
- * 서버 도메인이 생기면 응답에 채워요 (지금 함께 아는 멤버 · 추천 · 역할 표시는 예시 값 그대로).
+ * 서버는 도메인이 아직 없는 값을 기본값으로 줘요 (언어 [] · 학습 현황 0 · null) — 앱은 받은 대로 그려요. 팔로우 · 함께 아는 멤버는 실제 값.
+ * 참여 중 목록 · 이름 옆 HOST 는 api/member-meets (GET /members/{code}/meets), 추천 멤버는 api/follows (GET /me/follow-recommendations).
+ * TODO(고도화): 언어 · 학습 현황 · 포인트 달리기는 서버 도메인이 생기면 응답에 채워요.
  *
  * 가짜 서버는 code 자리에 멤버 이름을 받아 예시 값(data/my)으로 그려요 — 예시 화면(모임 · 챌린지)이 이름으로 열기 때문이에요.
  */
-import { followLists, findMember, MY_BADGES, memberAvatar, memberBio, memberLangs, nameHash } from '@/data/my';
+import { followLists, findMember, MEMBERS, MY_BADGES, memberAvatar, memberBio, memberLangs, nameHash } from '@/data/my';
 import { getMe } from '@/state/me';
 
 import { toLook, type AvatarLook } from './avatar';
@@ -31,6 +31,11 @@ export type MemberProfile = {
   languages: string[];
   /** 팔로잉 · 팔로워 수(탈퇴한 사람 뺌) · 보는 내가 팔로우 중인지 */
   follow: { following: number; followers: number; viewerFollowing: boolean };
+  /**
+   * 함께 아는 멤버 — 보는 내가 팔로우하는 사람 가운데 이 사람을 팔로우하는 사람 (탈퇴 · 차단 뺌). members 는 내가 최근 팔로우한 순 앞 몇 명,
+   * total 은 전체 수. 내 프로필이면 0 · 빈 목록
+   */
+  mutual: { total: number; members: { code: string; displayName: string; /** 서버 합성 얼굴 이미지 주소 — 없으면 null */ avatarPath: string | null }[] };
   /** 참여 중인 모임 (마이 탭 숫자 칸과 같은 기준) */
   joinedMeetCount: number;
   /** TODO(고도화) 학습 현황 — 서버는 지금 0 · null */
@@ -44,6 +49,7 @@ function mockProfile(name: string): MemberProfile {
   const h = nameHash(name);
   const me = getMe();
   const L = followLists(name, me, me.following);
+  const mut = name === me.name ? [] : MEMBERS.filter((m) => m.name !== name && m.name !== me.name).slice(h % 3, (h % 3) + 3);
   return {
     code: name,
     displayName: name,
@@ -53,7 +59,9 @@ function mockProfile(name: string): MemberProfile {
     bio: memberBio(name) || null,
     languages: memberLangs(name),
     follow: { following: L.fing.length, followers: L.fer.length, viewerFollowing: !!me.following[name] },
-    // 예시 '참여 중' 목록(components/my/profile-meets)은 아직 이름으로 고른 예시예요 — 숫자만 대략 맞춰요
+    // 예시 멤버 중 이름으로 고른 세 명 (나 · 이 사람 빼고) — 예전 시트의 예시와 같은 고르기
+    mutual: { total: mut.length, members: mut.map((m) => ({ code: m.name, displayName: m.name, avatarPath: null })) },
+    // 프로필 화면의 '참여 중' 숫자는 api/member-meets 목록에서 세요 — 이 값은 마이 탭과 같은 기준의 참고값
     joinedMeetCount: 1 + (h % 4),
     stats: { streakDays: 3 + (h % 40), weekRank: 2 + (h % 9), weekPoints: 90 + ((h * 7) % 140), totalPoints: 1200 + ((h * 37) % 3000) },
     badges: MY_BADGES.filter((_, i) => (h + i) % 3 !== 0)

@@ -20,7 +20,6 @@ import { showToast, showWarnToast } from '@/components/ui/toast';
 import { JumpField, useFieldJump } from '@/components/ui/field-jump';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { BRANCHES } from '@/data/events';
 import { WEEK } from '@/data/meet';
 import { EmptyState, LoadingState } from '@/components/ui/state-view';
 import { apiErrorMessage } from '@/api/errors';
@@ -106,8 +105,8 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
   // 유료면 1인 금액을 직접 적어요 (숫자만 · 쉼표는 보여 줄 때만)
   const [price, setPrice] = useState(src?.fee ? String(src.fee) : '');
   const priceN = Number(price) || 0;
-  // 지도 권역 — 서버 지점의 지역, 없으면 앱 지점 목록에서 이름으로
-  const region = branch?.region ?? (BRANCHES.find((b) => withJeom(b[0]) === withJeom(br)) || BRANCHES[0])[2];
+  // 장소 검색 예시 글자의 권역 — 서버 지점의 지역 (지점을 고르기 전 · 지역이 없으면 권역 없이)
+  const region = branch?.region ?? undefined;
 
   // 빠진 칸이 있으면 그 칸으로 데려가요
   const jump = useFieldJump();

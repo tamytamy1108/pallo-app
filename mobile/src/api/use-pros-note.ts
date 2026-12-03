@@ -9,8 +9,11 @@ import { useEffect } from 'react';
 import { PN_WAIT, type Diary, type ProNote } from '@/data/account';
 
 import { apiConfig } from './config';
-import type { ProsNoteBox, ProsNoteDetail, ProsNoteListItem, ProsNoteMember, ProsNoteMessage, ProsNoteSummary, StudyDiary, StudyDiaryRow } from './pros-notes';
+import { ApiError } from './errors';
+import type { ProsNoteBox, ProsNoteDetail, ProsNoteListItem, ProsNoteMember, ProsNoteMessage, ProsNoteMessageInput, ProsNoteSummary, StudyDiary, StudyDiaryRow } from './pros-notes';
 import {
+  deleteProsNoteMessage,
+  editProsNoteMessage,
   fetchProsNoteDiary,
   fetchProsNotes,
   fetchStudyDiaries,
@@ -154,11 +157,35 @@ export function useThankProsNote(id: string) {
   });
 }
 
-/** 프로님께 감사 인사 보내기 — 그 노트(보낸 마음)를 다시 받아요 */
+/**
+ * 프로님께 감사 인사 보내기(노트당 한 번) — 그 노트(보낸 마음)를 다시 받아요.
+ * 이미 보냈다는 409 면(다른 기기에서 보냄 등) 노트를 다시 받아 보낸 상태로 바꿔요 — 문구는 부르는 쪽이 서버 문구 그대로 띄워요.
+ */
 export function useSendProsNoteMessage(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (text: string) => sendProsNoteMessage(id, text),
+    mutationFn: (input: ProsNoteMessageInput) => sendProsNoteMessage(id, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.prosNote(id) }),
+    onError: (e) => {
+      if (e instanceof ApiError && e.status === 409) void queryClient.invalidateQueries({ queryKey: queryKeys.prosNote(id) });
+    },
+  });
+}
+
+/** 내 감사 인사 고치기 (글 · 공개 범위) — 그 노트를 다시 받아요 */
+export function useEditProsNoteMessage(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ messageId, ...input }: ProsNoteMessageInput & { messageId: number }) => editProsNoteMessage(id, messageId, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.prosNote(id) }),
+  });
+}
+
+/** 내 감사 인사 지우기 — 그 노트를 다시 받아요 (지우면 다시 보낼 수 있어요) */
+export function useDeleteProsNoteMessage(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (messageId: number) => deleteProsNoteMessage(id, messageId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.prosNote(id) }),
   });
 }

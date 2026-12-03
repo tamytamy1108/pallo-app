@@ -1125,11 +1125,20 @@ function PopWord({ delay, still, children }: { delay: number; still: boolean; ch
 function Rise({ delay, style, children }: { delay: number; style?: object; children: React.ReactNode }) {
   const still = useReducedMotion();
   const p = useSharedValue(still ? 1 : 0);
+  // 보이기 전엔 누를 수 없어요 — 단계 끝 버튼을 두 번 누르면 아직 안 보이는 [이어서 하기]가 눌려 축하 없이 다음 단계로 넘어갔어요 (2026-12-03)
+  const [live, setLive] = useState(still);
   useEffect(() => {
-    if (!still) p.set(withDelay(delay, withTiming(1, { duration: 500, easing: RISE })));
+    if (still) return;
+    p.set(withDelay(delay, withTiming(1, { duration: 500, easing: RISE })));
+    const t = setTimeout(() => setLive(true), delay);
+    return () => clearTimeout(t);
   }, [delay, still, p]);
   const a = useAnimatedStyle(() => ({ opacity: Math.min(1, p.get()), transform: [{ translateY: (1 - p.get()) * 14 }, { scale: 0.97 + 0.03 * p.get() }] }));
-  return <Animated.View style={[style, a]}>{children}</Animated.View>;
+  return (
+    <Animated.View pointerEvents={live || still ? 'auto' : 'none'} style={[style, a]}>
+      {children}
+    </Animated.View>
+  );
 }
 
 const NUDGE_EASE = Easing.bezierFn(0.42, 0, 0.58, 1);

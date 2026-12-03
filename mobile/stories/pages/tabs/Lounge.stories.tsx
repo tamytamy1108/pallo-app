@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 
 import LoungeScreen from '@/app/(app)/(tabs)/lounge';
-import { blockMember } from '@/components/common/report-sheet';
+import { seedMockBlock } from '@/api/blocks';
 import { FEED } from '@/data/lounge';
 import { setAllSub, setBranches, setComSub, setCountry, setLoungeTab, setTripMode } from '@/data/lounge-store';
 
@@ -35,7 +35,7 @@ export const CommunityEmpty: Story = { beforeEach: setup(() => (setLoungeTab('co
 export const CommunityAllBlocked: Story = {
   beforeEach: setup(() => {
     setLoungeTab('com');
-    FEED.forEach((p) => 'who' in p && blockMember(p.who));
+    FEED.forEach((p) => 'who' in p && seedMockBlock(p.who));
   }),
 };
 /** 지점 고름 (영등포) */

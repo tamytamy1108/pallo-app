@@ -9,6 +9,8 @@ import { useSaveNotificationSettings, useSyncNotificationSettings } from '@/api/
 import { usePushPermission } from '@/api/use-push-registration';
 import type { NotificationToggles } from '@/api/notification-settings';
 import { useMyLinkRequests } from '@/api/use-link-requests';
+import { useBlockList, useBlockMutation } from '@/api/use-blocks';
+import { MemberFace } from '@/components/character/avatar';
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { AccountPage, Box, Toggle } from '@/components/account/parts';
@@ -33,7 +35,8 @@ import { useMe } from '@/state/me';
  * 누구나 열어요 (비회원도 알림 · 차단). 회원 전용 줄은 비회원에게 안 보여요: 스터디 세션 알림.
  * 내 지점(지점 연동 요청 내역 · 상태)은 2026-11-27 다시 넣었어요 — 누구나, 확인 중인 요청이 있으면 '확인 중 N'.
  * 약관 · 개인정보 처리방침은 2026-11-30 다시 넣었어요 — 가입 뒤에도 늘 볼 수 있어야 해요.
- * 뺀 것: 학습 언어 · 레벨(전산 웹 · 프로가 정해요) · 회원 탈퇴 · 말하기 어려움 · 소리 끄기(레슨 안에 있어요) · 하루 목표 · 공개 범위 · 신고 내역 · 이용권 · 공지사항 · 앱 버전 화면(맨 아래 한 줄로) · 결제 내역(화면째 없앴어요 2026-11-30).
+ * 회원 탈퇴는 2026-12-03 맨 아래 버전 줄 밑 링크로 다시 넣었어요 — 스토어 심사 요건(앱 안에서 계정 삭제) · 화면은 /me/delete.
+ * 뺀 것: 학습 언어 · 레벨(전산 웹 · 프로가 정해요) · 말하기 어려움 · 소리 끄기(레슨 안에 있어요) · 하루 목표 · 공개 범위 · 신고 내역 · 이용권 · 공지사항 · 앱 버전 화면(맨 아래 한 줄로) · 결제 내역(화면째 없앴어요 2026-11-30).
  * 뺀 설정 값은 기본값 그대로 서버에 남아요. 효과음은 @/lib/feedback 이 가져요.
  * 알림 · 안전 토글: GET · PUT /me/notification-settings (api/use-notification-settings)
  * 폰 알림 권한이 꺼져 있으면 알림 칸 맨 위에 '켜기' 줄 (api/use-push-registration 의 usePushPermission · 2026-12-01).
@@ -56,6 +59,8 @@ export default function SettingsScreen() {
   const [sheet, setSheet] = useState<null | 'nick' | 'block' | 'oss'>(openSheet === 'nick' ? 'nick' : null);
   const loginName = Object.keys(logins).find((k) => logins[k]);
   const links = useMyLinkRequests();
+  // 설정 › 차단한 멤버 숫자 (GET /me/blocks — 출시 때 차단을 켰을 때만 받아요)
+  const blocks = useBlockList(LAUNCH.block);
   const pendingLinks = links.data?.pendingCount ?? 0;
   const scrollRef = useRef<ScrollViewInstance>(null);
   const onNotiLayout = (e: LayoutChangeEvent) => {
@@ -113,7 +118,7 @@ export default function SettingsScreen() {
           value={set.shareProgress !== false}
           onPress={() => toggle({ shareProgress: set.shareProgress === false })}
         />
-        {LAUNCH.block ? <GoRow title="차단한 멤버" value="0명" onPress={() => setSheet('block')} /> : null}
+        {LAUNCH.block ? <GoRow title="차단한 멤버" value={blocks.data ? `${blocks.data.total}명` : ''} onPress={() => setSheet('block')} /> : null}
       </Sec>
       <Sec title="도움">
         <GoRow title="자주 묻는 질문" onPress={() => go('/me/support')} />
@@ -136,6 +141,10 @@ export default function SettingsScreen() {
         <Pressable onPress={() => setSheet('oss')} accessibilityRole="button" hitSlop={8}>
           <PText style={styles.verLink}>오픈소스 라이선스</PText>
         </Pressable>
+        {/* 회원 탈퇴 — 스토어 심사 요건(앱 안에서 계정 삭제 · 2026-12-03 다시 넣음). 프로토타입처럼 설정 맨 아래 흐린 글자 링크 */}
+        <Pressable onPress={() => go('/me/delete')} accessibilityRole="button" hitSlop={8}>
+          <PText style={styles.verLink}>회원 탈퇴</PText>
+        </Pressable>
       </View>
 
       <NickSheet open={sheet === 'nick'} onClose={() => setSheet(null)} name={me.name} bio={me.bio || set.bio} />
@@ -147,10 +156,52 @@ export default function SettingsScreen() {
           </View>
         ))}
       </Sheet>
-      <Sheet open={sheet === 'block'} onClose={() => setSheet(null)} title="차단한 멤버 0명">
-        <PText style={styles.empty}>차단한 멤버가 없어요.</PText>
-      </Sheet>
+      <BlockedSheet open={sheet === 'block'} onClose={() => setSheet(null)} />
     </AccountPage>
+  );
+}
+
+/** 설정 › 차단한 멤버 — 서버 목록(GET /me/blocks) · 줄마다 [차단 해제] (DELETE /members/{code}/block) */
+function BlockedSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const q = useBlockList(open);
+  const unblock = useBlockMutation();
+  const items = q.data?.items ?? [];
+  return (
+    <Sheet open={open} onClose={onClose} title={q.data ? `차단한 멤버 ${q.data.total}명` : '차단한 멤버'}>
+      {q.isError ? (
+        <>
+          <PText style={styles.empty}>차단한 멤버를 불러오지 못했어요.</PText>
+          <Button label="다시 불러오기" wide onPress={() => q.refetch()} />
+        </>
+      ) : q.isPending ? (
+        <PText style={styles.empty}>불러오는 중이에요…</PText>
+      ) : items.length ? (
+        items.map((m) => (
+          <View key={m.code} style={styles.brow}>
+            <MemberFace name={m.displayName} uri={m.avatarPath} size={36} />
+            <PText style={styles.brName} numberOfLines={1}>
+              {m.displayName}
+            </PText>
+            <Pressable
+              onPress={() =>
+                unblock.mutate(
+                  { code: m.code, name: m.displayName, on: false },
+                  { onSuccess: () => showToast(`${m.displayName}님 차단을 풀었어요`), onError: (e) => showWarnToast(apiErrorMessage(e)) },
+                )
+              }
+              disabled={unblock.isPending}
+              accessibilityRole="button"
+              accessibilityLabel={`${m.displayName} 차단 해제`}
+              hitSlop={6}
+              style={({ pressed }) => [styles.unblock, pressed && styles.pressed]}>
+              <PText style={styles.unblockT}>차단 해제</PText>
+            </Pressable>
+          </View>
+        ))
+      ) : (
+        <PText style={styles.empty}>차단한 멤버가 없어요.</PText>
+      )}
+    </Sheet>
   );
 }
 
@@ -316,6 +367,10 @@ const styles = StyleSheet.create({
   oss: { paddingVertical: 10, borderBottomWidth: 1.5, borderColor: Colors.line },
   ossB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   ossS: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
+  brow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
+  brName: { flex: 1, minWidth: 0, fontFamily: Font.body900, fontSize: 14.5, lineHeight: 20 },
+  unblock: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
+  unblockT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
   empty: { paddingVertical: 30, textAlign: 'center', fontFamily: Font.body700, fontSize: 14, lineHeight: 21, color: Colors.inkSub },
   fields: { gap: 14 },
   field: { gap: 6 },

@@ -68,9 +68,11 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
   }, []);
   const nDone = Object.keys(done).length;
 
+  // 카드가 보인 뒤에 시계가 돌아요 (MatchBoard onShown)
+  const [shown, setShown] = useState(false);
   // 1초마다 시계 · 0이 되면 끝
   useEffect(() => {
-    if (end) return;
+    if (end || !shown) return;
     const iv = setInterval(() => {
       setLeft((l) => {
         if (l <= 1) {
@@ -82,7 +84,7 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
       });
     }, 1000);
     return () => clearInterval(iv);
-  }, [end, time]);
+  }, [end, time, shown]);
 
   const pickL = (i: number) => {
     sfx('tap');
@@ -138,6 +140,10 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
         rightState={(i) => (done[i] ? 'ok' : bad?.r === i ? 'bad' : 'idle')}
         onLeft={pickL}
         onRight={pickR}
+        onShown={() => {
+          t0.current = now();
+          setShown(true);
+        }}
       />
     </TaskLayout>
   );
@@ -162,6 +168,7 @@ export function MatchBoard({
   rightState,
   onLeft,
   onRight,
+  onShown,
 }: {
   left: number;
   total: number;
@@ -173,9 +180,19 @@ export function MatchBoard({
   rightState: (i: number) => MatchCardState;
   onLeft: (i: number) => void;
   onRight: (i: number) => void;
+  /** 카드 자리를 다 재고 카드가 보이면 한 번 (시계는 이때부터 · 재는 동안 시간이 줄지 않게) */
+  onShown?: () => void;
 }) {
   // 카드 자리는 고르기 답 버튼과 같은 규칙 (use-thumb-gap): 시계 → 카드 ASK_GAP + 엄지 여백 · 판이 길면 +0
-  const { ref: gridRef, onLayout: measureGrid, gap: thumbGap, measuring } = useThumbGap();
+  // 화면이 다 올라온 뒤 재고(settle), 잰 자리는 [한 번 더]에도 그대로 써요 (첫 판만 높이가 다르던 일 · 2026-12-02)
+  const { ref: gridRef, onLayout: measureGrid, gap: thumbGap, measuring } = useThumbGap({ settle: true, key: 'match-board' });
+  const shownCb = useRef(onShown);
+  useEffect(() => {
+    shownCb.current = onShown;
+  });
+  useEffect(() => {
+    if (!measuring) shownCb.current?.();
+  }, [measuring]);
   return (
     <>
       <TimeBar
@@ -190,7 +207,7 @@ export function MatchBoard({
           </View>
         }
       />
-      <View ref={gridRef} onLayout={measureGrid} style={StyleSheet.flatten([styles.grid, { marginTop: ASK_EXTRA + thumbGap }, measuring && styles.measuring])}>
+      <View ref={gridRef} onLayout={measureGrid} pointerEvents={measuring ? 'none' : 'auto'} style={StyleSheet.flatten([styles.grid, { marginTop: ASK_EXTRA + thumbGap }, measuring && styles.measuring])}>
         <View style={styles.col}>
           {leftOrder.map((i) => (
             <Card key={i} text={pairs[i]?.[0] ?? ''} en state={leftState(i)} onPress={() => onLeft(i)} />
@@ -217,7 +234,8 @@ function Card({ text, en = false, state, onPress }: { text: string; en?: boolean
       {({ pressed }) => (
         <Animated.View style={a}>
           <View style={StyleSheet.flatten([styles.mc, state === 'sel' && styles.mcSel, ok && styles.mcOk, state === 'bad' && styles.mcBad, pressed && !ok && styles.mcDown])}>
-            <PText style={en ? styles.mcEn : styles.mcKo} color={ok ? Colors.matchOkInk : state === 'bad' ? Colors.matchBadInk : Colors.ink}>
+            {/* 두 줄까지 · 긴 표현은 글자를 줄여요 (세 줄이 되면 왼쪽 · 오른쪽 카드 줄이 엇갈렸어요 · 2026-12-03) */}
+            <PText style={[en ? styles.mcEn : styles.mcKo, text.length > 22 && styles.mcLong]} numberOfLines={2} color={ok ? Colors.matchOkInk : state === 'bad' ? Colors.matchBadInk : Colors.ink}>
               {text}
             </PText>
             {state === 'bad' && <WrongBadge />}
@@ -334,6 +352,7 @@ const styles = StyleSheet.create({
   mcBad: { backgroundColor: Colors.matchBad, borderColor: Colors.matchBadLine, borderStyle: 'dashed', borderBottomWidth: 2.5, marginTop: 4 },
   mcEn: { fontFamily: Font.display, fontSize: 15, lineHeight: 20, textAlign: 'center' },
   mcKo: { fontFamily: Font.body900, fontSize: 15, lineHeight: 20, textAlign: 'center' },
+  mcLong: { fontSize: 13, lineHeight: 17 },
   footMsg: { textAlign: 'center', fontFamily: Font.body800, fontSize: 13, lineHeight: 20 },
   res: { alignItems: 'center', gap: 8, paddingTop: 30 },
   resChar: { width: 130, height: 83 },
@@ -356,4 +375,4 @@ const styles = StyleSheet.create({
 });
 
 /** 짝 카드 모양 (테두리 2.5 · 아래 6.5 · 맞은 짝은 .72 로 옅게) — Lv.3·4 짝 맞추기(lesson34/blocks/match)도 같은 값 */
-export const MATCH_CARD = { card: styles.mc, down: styles.mcDown, sel: styles.mcSel, ok: styles.mcOk, bad: styles.mcBad, en: styles.mcEn, ko: styles.mcKo };
+export const MATCH_CARD = { card: styles.mc, down: styles.mcDown, sel: styles.mcSel, ok: styles.mcOk, bad: styles.mcBad, en: styles.mcEn, ko: styles.mcKo, long: styles.mcLong };

@@ -65,9 +65,10 @@ export const AV_BODY_LID: Record<string, string> = {
   'purple-lash': '#493087',
 };
 
-/** 몸(팔로로)은 가입 때 고른 그대로예요 — 꾸미기에는 몸 탭이 없어요 */
-export type AvTab = AvCat | 'bg' | 'say';
+/** 꾸미기 분류 탭 — 맨 앞 '팔로로'는 몸 고르기 (가입 때와 같은 서버 목록 · 무료) */
+export type AvTab = 'body' | AvCat | 'bg' | 'say';
 export const AV_CATS: readonly (readonly [AvTab, string])[] = [
+  ['body', '팔로로'],
   ['hair', '헤어'],
   ['eye', '눈'],
   ['hat', '모자'],

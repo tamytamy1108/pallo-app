@@ -36,7 +36,7 @@ export function LessonSheet({ open, onClose, L, current }: { open: boolean; onCl
             accessibilityLabel={`${unitChip(L, x.no)} ${x.title} ${st}`}
             onPress={() => {
               if (!x.data) {
-                showToast(`${unitChip(L, x.no)}는 교재 데이터가 들어오면 열려요`);
+                showToast(`${unitChip(L, x.no)}는 커밍순이에요`);
                 return;
               }
               sfx('tap');

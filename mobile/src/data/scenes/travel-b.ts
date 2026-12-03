@@ -63,7 +63,7 @@ export const TRAVEL_B_SCENES: Record<string, SceneContent> = {
       ["직원이 영수증이 필요한지 물어요.","Would you like the receipt?","Yes, please.","네, 주세요.",null,["Yes, I'd like.","No, I'd like it."],"Yes, give.",[]],
       ["어제 산 신발이 안 맞아요. 돈을 돌려받고 싶어요.","How can I help you?","I'd like a refund, please.","환불받고 싶어요.","refund",["I'd like a discount, please.","I'd like a receipt, please."],"Money back, please.",["return","refill"]],
       ["색은 마음에 안 드는데 옷은 좋아요. 다른 색으로 바꾸고 싶어요.",null,"Can I exchange this for another color?","이걸 다른 색으로 교환할 수 있나요?","exchange",["Can I change my clothes here?","Can I paint this another color?"],"Can I change color this?",["excuse","expand"]],
-      ["직원이 영수증이 있냐고 물어요. 가지고 있어요.","Do you have the receipt?","Yes, here it is.","네, 여기 있어요.","here",["Yes, there it goes.","No, here I am."],"Yes, receipt is exist.",["there","hear"]],
+      ["직원이 영수증이 있냐고 물어요. 가지고 있어요.","Do you have the receipt?","Yes, here it is.","네, 여기 있어요.","here",["Yes, there it goes.","No, here I am."],"Yes, receipt is exist.",["her","hear"]],
       ["계산된 금액이 가격표보다 비싸요.","That'll be 60 dollars.","I think I was overcharged.","돈이 더 많이 계산된 것 같아요.","overcharged",["I think I was undercharged.","I think my phone is charged."],"Price is wrong, too expensive.",["overcooked","overpaid"]],
       ["선물이라 포장해 줬으면 해요.",null,"Could you gift-wrap it, please?","선물 포장해 주실 수 있나요?","gift-wrap",["Could you give it to me, please?","Could you wrap me up, please?"],"Please pack beautiful for present.",["gift-card","gift-shop"]],
       ["직원이 봉투가 필요하냐고 물어요. 가방이 있어서 필요 없어요.","Do you need a bag?","No, thanks. I have one.","아니요, 괜찮아요. 있어요.",null,["No, thanks. I need one.","Yes, I have one."],"No, my bag exist.",[]],

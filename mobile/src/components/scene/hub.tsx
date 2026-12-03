@@ -37,6 +37,9 @@ const previewOf = (s: string, lv: number) => (lv <= 1 && isJaText(s) ? noRuby(ka
 const STAGE_PINK = Colors.rosePink; // 본학습 색 (STAGE_COL.main)
 
 /** 위 줄: ‹ (라이브러리로) · 가운데 '여행 맵 ▾' (누르면 장면 목록) */
+/** 상황 맵 표지 언어 알약 (그 언어로) */
+const LANG_TAG = ['ENGLISH', '日本語', '中文', 'ESPAÑOL'];
+
 export function HubTop({ map, onBack, onList }: { map: SituationMap; onBack: () => void; onList: () => void }) {
   return (
     <View style={styles.top}>
@@ -94,7 +97,7 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
               </PText>
               <View style={styles.coverLang}>
                 <PText style={styles.coverLangText} color={Colors.white} numberOfLines={1}>
-                  {map.lang === 1 ? '日本語' : 'ENGLISH'}
+                  {LANG_TAG[map.lang] ?? 'ENGLISH'}
                 </PText>
               </View>
             </View>

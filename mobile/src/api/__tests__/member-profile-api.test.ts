@@ -21,6 +21,7 @@ const SERVER: MemberProfile = {
   bio: null,
   languages: [],
   follow: { following: 0, followers: 0, viewerFollowing: false },
+  mutual: { total: 0, members: [] },
   joinedMeetCount: 2,
   stats: { streakDays: 0, weekRank: null, weekPoints: 0, totalPoints: 0 },
   badges: [{ code: 'first-hangout', name: '첫 번개', description: '번개 첫 참여', imageUrl: 'https://cdn.example/badge-images/a.png' }],
@@ -39,6 +40,21 @@ describe('서버 프로필 → 프로필 시트', () => {
       // 받는 조건 · 받은 날은 남의 프로필에선 안 와요 (배지 상세 칸 · 2026-11-28)
       { code: 'first-hangout', ic: 'heart', imageUrl: 'https://cdn.example/badge-images/a.png', name: '첫 번개', desc: '번개 첫 참여', on: true, cond: null, earnedAt: null },
     ]);
+  });
+
+  it('함께 아는 멤버는 얼굴 주소 그대로 · 이름은 보이는 이름 · 전체 수는 서버 값', () => {
+    const v = toMemberProfileView({
+      ...SERVER,
+      mutual: { total: 5, members: [{ code: 'QW12ER3', displayName: '하나', avatarPath: 'https://cdn.example/avatars/q.png' }, { code: 'ZX98CV7', displayName: '명랑한 수달', avatarPath: null }] },
+    });
+    expect(v.mutual).toEqual({
+      total: 5,
+      members: [
+        { code: 'QW12ER3', name: '하나', uri: 'https://cdn.example/avatars/q.png' },
+        { code: 'ZX98CV7', name: '명랑한 수달', uri: null },
+      ],
+    });
+    expect(toMemberProfileView(SERVER).mutual).toEqual({ total: 0, members: [] });
   });
 
   it('가짜 서버는 이름으로 예시 프로필을 줘요 (캐릭터 · 배지 포함)', async () => {

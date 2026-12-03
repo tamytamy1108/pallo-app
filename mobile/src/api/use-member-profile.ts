@@ -1,6 +1,6 @@
 /**
  * 남의 프로필 (api/member-profile.ts) 을 프로필 시트 모양으로 바꿔요 — 캐릭터는 Avatar, 배지는 배지 칸(Badge).
- * 도메인이 아직 없는 값(언어 · 팔로우 · 학습 현황)은 서버 기본값을 그대로 옮겨요 — TODO(고도화) 는 api/member-profile.ts 에.
+ * 도메인이 아직 없는 값(언어 · 학습 현황)은 서버 기본값을 그대로 옮겨요 — TODO(고도화) 는 api/member-profile.ts 에.
  */
 import { useQuery } from '@tanstack/react-query';
 
@@ -25,6 +25,8 @@ export type MemberProfileView = {
   following: number;
   followers: number;
   viewerFollowing: boolean;
+  /** 함께 아는 멤버 — 앞 몇 명(얼굴 · 이름)과 전체 수. 얼굴은 서버 이미지(uri), 없으면 이름으로 지은 얼굴 */
+  mutual: { total: number; members: { code: string; name: string; uri: string | null }[] };
   meetN: number;
   stats: MemberProfile['stats'];
   /** 받은 배지만 */
@@ -43,6 +45,7 @@ export function toMemberProfileView(d: MemberProfile): MemberProfileView {
     following: d.follow.following,
     followers: d.follow.followers,
     viewerFollowing: d.follow.viewerFollowing,
+    mutual: { total: d.mutual.total, members: d.mutual.members.map((m) => ({ code: m.code, name: m.displayName, uri: m.avatarPath })) },
     meetN: d.joinedMeetCount,
     stats: d.stats,
     badges: d.badges.map((b) => toBadge({ ...b, earned: true })),

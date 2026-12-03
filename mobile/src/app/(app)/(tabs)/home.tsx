@@ -34,10 +34,12 @@ import { LAUNCH } from '@/constants/launch';
 import { Logo } from '@/components/logo';
 import { Appear } from '@/components/ui/appear';
 import { Raised } from '@/components/ui/raised';
+import { LoadingState } from '@/components/ui/state-view';
 import { showToast } from '@/components/ui/toast';
 import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { shouldAskInvite } from '@/state/invite-prompt';
+import { useProgressReady } from '@/state/progress';
 import { useMe } from '@/state/me';
 import { useTabScrollMemory } from '@/lib/tab-reselect';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
@@ -57,6 +59,8 @@ export default function HomeScreen() {
   const name = useMe((m) => m.name);
   // 프로만: 안 보낸 노트 띠 · 노트 이어 쓰기 (서버 /me 의 pro)
   const pro = useMe((m) => m.pro);
+  // 실서버: 서버 학습 진도를 받기 전엔 맵 대신 불러오는 중 (기기에 남은 옛 진도를 먼저 보여 주지 않아요)
+  const progressReady = useProgressReady();
   const unread = useUnreadCount();
   const scroll = useRef<ScrollViewInstance>(null);
   // 탭을 다시 누르면 맨 위로 · 다른 탭에 다녀오면 보던 자리 그대로 (lib/tab-reselect)
@@ -216,7 +220,9 @@ export default function HomeScreen() {
           }}>
           {/* 다음 과로 넘어가면 카드 맨 위(제목 · 칩 줄)가 보이게 올려요 */}
           {/* 1차 출시: 스터디 맵이 커밍순이라 그 자리에 상황 맵 (constants/launch) */}
-          {LAUNCH.homeStudyMap ? (
+          {!progressReady ? (
+            <LoadingState />
+          ) : LAUNCH.homeStudyMap ? (
             <StudyMap onTop={() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true })} />
           ) : (
             <SitHomeMap onTop={() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true })} />

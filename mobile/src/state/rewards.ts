@@ -9,6 +9,7 @@ import { PRO_REWARDS, REWARD, REWARDS, isProRewardItem } from '@/data/rewards';
 import { createStore } from '@/lib/store';
 import { isPro as isProOf } from '@/state/access';
 import { grantAvatarItems, isOwned, useOwned } from '@/state/avatar';
+import { deviceRewards } from '@/state/ledger';
 import { useMe } from '@/state/me';
 
 type RewardState = {
@@ -40,6 +41,7 @@ const eul = (w: string) => {
  * noti: false 면 알림은 부르는 쪽이 따로 (주간 랭킹처럼 스파크와 한 줄로 알릴 때) */
 export function grantReward(id: string, { noti = true }: { noti?: boolean } = {}): boolean {
   const r = REWARD[id];
+  if (!deviceRewards()) return false; // 실서버: 서버 보상(GET /me/rewards)이 생길 때까지 기기에서 주지 않아요 (2026-12-03)
   if (!r || store.get().got[id]) return false;
   if (r.pro && !LAUNCH.proRewards) return false; // 프로 보상 아이템은 아직 숨김 (constants/launch)
   grantAvatarItems(r.items);

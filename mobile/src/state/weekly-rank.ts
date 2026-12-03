@@ -7,6 +7,7 @@
 import { addNoti } from '@/components/home/noti-state';
 import { RANK_TOP_N, rankPeople, SPARK_RANK_TOP } from '@/data/my';
 
+import { deviceRewards } from './ledger';
 import { getMe } from './me';
 import { grantReward } from './rewards';
 import { sparkRankTop } from './sparks';
@@ -22,6 +23,7 @@ export const weekPlaceOf = (points: number) => rankPeople('w', { name: '', branc
  * 같은 주는 한 번만 (장부 멱등키 rank:{wk}) — 앱을 몇 번 켜도 그대로예요.
  */
 export function settleLastWeek(): number {
+  if (!deviceRewards()) return 0; // 실서버: 기기 포인트 · 샘플 사람으로 순위를 매기지 않아요 (2026-12-03)
   const lw = getMe().lastWeek;
   if (!lw || lw.points <= 0) return 0;
   const place = weekPlaceOf(lw.points);

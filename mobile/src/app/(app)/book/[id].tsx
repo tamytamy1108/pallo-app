@@ -83,7 +83,7 @@ export default function BookScreen() {
             </Raised>
           </ScrollView>
           <BottomBar>
-            <LgButton label="1과 미리 보기" white onPress={() => showToast('1과 미리 보기는 교재 데이터가 들어오면 열려요')} />
+            <LgButton label="1과 미리 보기" white onPress={() => showToast('1과 미리 보기는 커밍순이에요')} />
             <LgButton
               label="이 레벨 상담 신청"
               onPress={() => {

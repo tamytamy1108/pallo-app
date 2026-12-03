@@ -36,7 +36,7 @@ const BUNDLED = [...STUDY_LEVELS, ...JA_LEVELS];
 const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 /** 레벨 3 · 4 서버 교재 → 앱 과: lessonNo 가 있으면 그 번호, 없으면 제목이 같은(한쪽이 다른 쪽을 품는) 과 */
-function lessonFor(L: StudyLevel | undefined, u: StudyMapUnit): Lesson | undefined {
+export function lessonFor(L: StudyLevel | undefined, u: Pick<StudyMapUnit, 'textbookTitle' | 'lessonNo'>): Lesson | undefined {
   if (!L) return undefined;
   if (u.lessonNo != null) return L.lessons.find((x) => x.no === u.lessonNo);
   const t = norm(u.textbookTitle);

@@ -153,17 +153,6 @@ type MeArg = { name: string; branch: string };
 /** 호스트 이름만 ('하나 프로' · '매니저 Jay' → '하나' · 'Jay') — 프로필 주소 · 멤버 줄에 써요 */
 export const hostName = (host: string) => host.replace(/^매니저 /, '').replace(/ 프로$/, '').trim() || host;
 
-/**
- * 다른 멤버 프로필 이름 옆 글자 — 모임 역할(HOST)만, 운영 중인 동아리가 1개 이상일 때 (0개면 없어요). 앱엔 계정 역할(PRO · STAFF)이 없어요.
- * 호스트: 그 사람이 호스트인 동아리 (닫히면 같이 없어져요).
- */
-export function useMemberRoleTags(name: string): { meet: 'host' | null; hostN: number } {
-  const mine = useMeetStore((s) => s.myClubs);
-  const live = [...mine, ...CLUBS].filter(clubLive);
-  const hostN = live.filter((c) => !c.mine && hostName(c.host) === name).length;
-  return { meet: hostN ? 'host' : null, hostN };
-}
-
 export function membersOf(it: { id: string; host: string; br: string; mine?: boolean }, cur: number, inMe: boolean, myHi: string, me: MeArg, club = false) {
   const h = hashId(it.id);
   const hn = hostName(it.host);

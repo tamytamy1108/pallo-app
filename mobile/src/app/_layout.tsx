@@ -12,6 +12,7 @@ import { apiErrorMessage } from '@/api/errors';
 import { ApiProvider } from '@/api/provider';
 import { AvatarCatalogSync } from '@/api/use-avatar-catalog';
 import { ExpressionsSync } from '@/api/use-expression-sync';
+import { LearnProgressSync } from '@/api/use-learn-progress-sync';
 import { MyAvatarSync } from '@/api/use-my-avatar';
 import { ForegroundPushBanner } from '@/api/use-foreground-push';
 import { PushOpenNavigator } from '@/api/use-push-open';
@@ -140,6 +141,8 @@ function RootNavigator() {
         {signedIn && !onboarding ? <MyAvatarSync /> : null}
         {/* 레슨 · 상황 · 리스닝 룸 저장 버튼(state/expressions)을 서버 내 표현함과 이어요 (실서버만) */}
         {signedIn && !onboarding ? <ExpressionsSync /> : null}
+        {/* 끝낸 단계 · 멈춘 곳 · 오늘 목표 · 상자(state/progress · today-goal · chest)를 서버 학습 진도와 이어요 (실서버만) */}
+        {signedIn && !onboarding ? <LearnProgressSync /> : null}
         </TightTopInsets>
       </DevNotch>
     </GestureHandlerRootView>

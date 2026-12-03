@@ -91,7 +91,7 @@ export const LISTEN_ITEMS: Record<string, ListenItem[]> = {
     {"en":"Then let’s go now. I can’t do anything else until I get some food in me.","ko":"그럼 지금 가자. 뭐라도 먹기 전에는 아무것도 못 하겠어.","tag":"대화문"},
     {"en":"Did you have a rough day?","ko":"힘든 하루였나요?","tag":"Speaking Bank"},
     {"en":"That works, but let’s keep it short.","ko":"그렇게 해도 좋아요, 하지만 짧게 끝내요.","tag":"Speaking Bank"},
-    {"en":"We can exercise for twenty minutes and call it a day.","ko":"20분 정도 운동하고 마무리 해요.","tag":"Speaking Bank"},
+    {"en":"We can exercise for twenty minutes and call it a day.","ko":"20분 정도 운동하고 마무리해요.","tag":"Speaking Bank"},
     {"en":"Are you sore from yesterday?","ko":"어제 운동해서 몸이 뻐근해요?","tag":"Speaking Bank"},
     {"en":"I don’t think I’ll feel social.","ko":"사람들과 어울릴 기분은 아닐 것 같아요.","tag":"Speaking Bank"},
     {"en":"Is something on your mind?","ko":"신경 쓰이는 일 있어요?","tag":"Speaking Bank"},

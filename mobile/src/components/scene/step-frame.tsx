@@ -23,7 +23,7 @@ import { findScene, SCENE_STEPS, sceneIdOf, sceneStepKey, type SceneStepId } fro
 import { canUse, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
 import { setNoListen, useLearnPrefs } from '@/state/learn-prefs';
-import { awardPoints, rewardMark, sparksSince } from '@/state/ledger';
+import { awardPoints, deviceRewards, rewardMark, sparksSince } from '@/state/ledger';
 import { clearPos, DAILY_GOAL, getTodayDone, isDone, markDone, sceneKey } from '@/state/progress';
 import { sceneQuestTitle, shareQuest } from '@/state/quest-share';
 import { stopSpeaking } from '@/lib/tts';
@@ -106,7 +106,7 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
       result: {
         correct: score?.right ?? 0,
         total: score?.total ?? 0, // 점수 없는 단계(따라 말하기)는 정확도 칸 없이
-        points: first ? step.xp : 0,
+        points: first && deviceRewards() ? step.xp : 0,
         goalDone: Math.min(getTodayDone(), DAILY_GOAL),
         goalTotal: DAILY_GOAL,
         sparks: sparksSince(mark),
@@ -117,7 +117,7 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
         // 장면 연습: 단계 완료는 보라 칸 · 다 끝내면 종이비행기 장면
         scene: true,
         // 다시 하는 단계는 포인트가 없어서 버튼에 +P 를 안 붙여요
-        nextPoints: nextStep && !isDone(sceneStepKey(sceneId, nextStep.id)) ? nextStep.xp : undefined,
+        nextPoints: deviceRewards() && nextStep && !isDone(sceneStepKey(sceneId, nextStep.id)) ? nextStep.xp : undefined,
         // 위 진행 줄: 단계마다 '지금 몇 번째 단계' (3/5) · 퀘스트를 다 끝낸 종이비행기 축하 화면엔 진행 줄 없이 (사용자 요청 2026-12-03)
         where: stamp
           ? undefined
@@ -176,6 +176,7 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
  * X 는 '정말 그만할까요?' (끝낸 뒤엔 바로 장면 화면으로). onQuit 에서 멈춘 곳을 저장해요.
  */
 export function StepShell({
+  saves = false,
   sceneId,
   progress,
   title,
@@ -184,6 +185,8 @@ export function StepShell({
   dev,
   children,
 }: {
+  /** 그만둔 자리를 남기는 단계(상황 퀴즈)만 '여기까지 한 건 저장돼요' — 다른 단계는 다음에 처음부터 (2026-12-03) */
+  saves?: boolean;
   sceneId: string;
   /** 진행 막대 (index 0부터) — 없으면 제목 줄 */
   progress?: { index: number; total: number };
@@ -236,7 +239,7 @@ export function StepShell({
         open={ask}
         img="purple"
         title="정말 그만할까요?"
-        desc="여기까지 한 건 저장돼요"
+        desc={saves ? '여기까지 한 건 저장돼요' : '다음에는 처음부터 해요'}
         yes="계속하기"
         no="그만하기"
         onYes={() => setAsk(false)}

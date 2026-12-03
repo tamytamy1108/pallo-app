@@ -140,17 +140,5 @@ export const LESSON_STEPS: { id: string; stage: Stage; title: string; min: numbe
   { id: 'chal', stage: 'post', title: '30초 말하기 챌린지', min: 3, xp: 10 },
 ];
 
-/** 내 교재 · 진도 (예시) */
-export const MY_BOOK = {
-  level: 'Lv.1',
-  lessonCount: 20,
-  weekLessons: [5, 6],
-  /** 레벨마다 이번 주 반 진도 = 늘 두 과 (월화토 A과 · 수목일 B과 · 임시 · 반 진도 API 가 생기면 서버 값으로). 홈 스터디 맵이 보고 있는 레벨 것을 보여요 */
-  // 일본어 교재는 레벨 코드 10 ~ 14 (data/ja/levels JA_LV) · Lv.0 은 히라가나 · 카타카나 (1 · 2과) 다음 · Lv.3 · 4 는 들어온 회차가 하나뿐이라 한 회
-  weekByLevel: { 0: [1, 2], 1: [5, 6], 2: [5, 6], 3: [101, 102], 4: [101, 102], 10: [3, 4], 11: [5, 6], 12: [5, 6], 13: [19], 14: [19] } as Record<number, number[]>,
-  titles: { 1: 'Cafe Complaint', 2: 'Operation Cookbook' } as Record<number, string>,
-  doneSteps: [] as string[],
-};
-
 /** 오늘 내 세션 (시작 시각은 오늘 날짜의 시:분) */
 export const TODAY_SESSION = { startHour: 20, startMinute: 0 };

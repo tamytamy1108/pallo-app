@@ -10,7 +10,7 @@ import { showToast } from '@/components/ui/toast';
 import { STUDY_LEVELS } from '@/data/library-lessons';
 import { findStep34, type Stage, type Step34 } from '@/data/lessons34';
 import { sfx } from '@/lib/feedback';
-import { awardPoints, rewardMark, sparksSince } from '@/state/ledger';
+import { awardPoints, deviceRewards, rewardMark, sparksSince } from '@/state/ledger';
 import { clearPos, DAILY_GOAL, getTodayDone, isDone, markDone, stepKey } from '@/state/progress';
 import { setNoListen, useLearnPrefs } from '@/state/learn-prefs';
 
@@ -73,7 +73,7 @@ export function useStepFinish(ctx: StepCtx) {
     setRes({
       correct: score?.right ?? 0,
       total: score?.total ?? 0,
-      points: first ? ctx.step.xp : 0,
+      points: first && deviceRewards() ? ctx.step.xp : 0,
       goalDone: Math.min(getTodayDone(), DAILY_GOAL),
       goalTotal: DAILY_GOAL,
       sparks: sparksSince(mark),
@@ -84,7 +84,7 @@ export function useStepFinish(ctx: StepCtx) {
       color: STUDY_LEVELS.find((L) => L.lv === ctx.lv)?.c,
       lv: ctx.lv,
       sub: !unitDone && stageDone && nx ? `다음은 ${STAGE_KO[nx.stage]} · ${nx.t}` : undefined,
-      nextPoints: nx?.xp,
+      nextPoints: deviceRewards() ? nx?.xp : undefined,
       where: buildWhere(all, (id) => isDone(stepKey(ctx.lv, ctx.unit, id)), ctx.step.id, ctx.step.t),
       // 구역 완료 장면도 그 과 자리에서
       ...(unitDone || stageDone ? unitCourse(ctx.lv, ctx.unit) : undefined),

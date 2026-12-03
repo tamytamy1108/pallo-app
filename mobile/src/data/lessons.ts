@@ -178,7 +178,8 @@ export const taskLimit = (t: Task, noSpeak: boolean, slow = false) => {
         : t.type === 'build'
           ? Math.max(TK_LIMIT.build ?? 20, Math.round(t.en.split(/\s+/).length * 2.5))
           : TK_LIMIT[t.type];
-  return b ? Math.round(b * (noSpeak ? 1.5 : 1) * (slow ? 1.5 : 1)) : 0;
+  // 모든 시계는 30초까지 (사용자 결정 2026-12-02 · 1.5배를 곱해도 넘지 않게 · 2026-12-03)
+  return b ? Math.min(30, Math.round(b * (noSpeak ? 1.5 : 1) * (slow ? 1.5 : 1))) : 0;
 };
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[’']/g, "['’]");

@@ -107,6 +107,7 @@ export type MyPageNotePreview = {
   date: string;
   courseTitle: string;
   branchName: string;
+  /** 리더의 앱 표시명 (앱 미연동 리더면 회원 이름) */
   leaderName: string;
   questionCount: number;
   /** 첫 질문 — 질문이 없으면 null */

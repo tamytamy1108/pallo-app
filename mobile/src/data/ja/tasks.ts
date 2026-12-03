@@ -198,8 +198,8 @@ const poolOf = (D: JaPatternLesson) => {
   const f = furiOn(D.lv);
   return [...D.patterns.flatMap((p) => p.ex.flatMap((e) => words(jaOf(e, f)))), ...D.dialogue.lines.flatMap((l) => words(f ? ruby(l[1], l[2]) : l[1]))];
 };
-/** 첫 카드 힌트 (낮은 레벨): 뜻 아래 줄에 '첫 카드 · 今' */
-const firstHint = (D: JaPatternLesson, ko: string, ja: string) => (hintOn(D.lv) ? `${ko}\n첫 카드 · ${words(ja)[0] ?? ''}` : ko);
+/** 뜻 줄 — 예전 '첫 카드 · 今' 힌트는 정답 첫 카드를 알려 줘서 뺐어요 (사용자 결정 2026-12-03 · 정답을 알려 주는 힌트 없음) */
+const firstHint = (_D: JaPatternLesson, ko: string, _ja: string) => ko;
 
 /** 형광펜: 영어처럼 패턴의 말 부분 — 일본어 패턴은 '동사 + ている' 의 뒤 'ている' (앞이 품사) */
 const patternTail = (p: string) => (/^[가-힣『(（]/.test(p.trim()) && p.includes('+') ? (p.split('+').pop()?.trim() ?? '') : '');

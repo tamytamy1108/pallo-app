@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import { fn } from 'storybook/test';
 
 import { ExprCard } from '@/components/challenge/cards';
-import { blockMember } from '@/components/common/report-sheet';
+import { seedMockBlock } from '@/api/blocks';
 
 import { padded } from '../_support/padded';
 import { challenge, chView, setup } from '../lounge/_fixtures';
@@ -40,6 +40,6 @@ export const FreeSource: Story = { args: { p: challenge('c2') } };
 /** 옆으로 넘기는 줄 안 카드 */
 export const Carousel: Story = { args: { carousel: true, width: 330 } };
 /** 차단한 사람 문장은 안 보임 */
-export const WithBlocked: Story = { beforeEach: setup(() => ['지우', '소라', 'Leo', '하나', '유키'].forEach(blockMember)) };
+export const WithBlocked: Story = { beforeEach: setup(() => ['지우', '소라', 'Leo', '하나', '유키'].forEach(seedMockBlock)) };
 /** 긴 표현 */
 export const LongExpression: Story = { args: { p: { ...c1, id: 'sb-long', hl: 'I couldn’t agree with you more on that particular point', ko: '그 점에 대해서는 전적으로 동의해요 · 회의 표현' } } };

@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Peek, useStreakCheer } from '@/components/lesson/peek';
 import { showToast } from '@/components/ui/toast';
 import { PText } from '@/components/ui/text';
+import { useJaRuby } from '@/components/ui/ja-ruby';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
@@ -84,12 +85,12 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     if (i <= 0 || i >= N) return;
     saveQuizPos(sceneId, { i, right: run.right, order: run.order, res: run.res, lv: run.lv });
     savePos(sceneStepKey(sceneId, 'exq'), i, N);
-    showToast(`${i}/${N} 저장했어요 · 이어서 할 수 있어요`);
+    showToast(`${i}/${N} 저장했어요`);
   };
 
   const index = phase === 'q' ? run.i : Math.max(0, N - 1);
   return (
-    <StepShell sceneId={sceneId} progress={{ index, total: N }} title="상황 퀴즈" finished={finished || phase === 'result'} onQuit={onQuit} dev={{ finish: () => finish({ right: run.right, total: N }) }}>
+    <StepShell saves sceneId={sceneId} progress={{ index, total: N }} title="상황 퀴즈" finished={finished || phase === 'result'} onQuit={onQuit} dev={{ finish: () => finish({ right: run.right, total: N }) }}>
       {phase === 'q' ? (
         <Question
           key={`${run.lv}-${run.i}`}
@@ -140,7 +141,9 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
   // 두 번 틀리면: 답은 노란 칸으로 보이니 띠에는 짧은 응원만
   const miss2 = useFinalMiss();
   const say = useSay();
-  const [opts] = useState(() => optionsOf(item));
+  // 일본어 초급(히라가나): 보이는 모양이 같은 보기는 하나만
+  const annotate = useJaRuby();
+  const [opts] = useState(() => optionsOf(item, annotate?.kana ? annotate : undefined));
   // 일본어: 전구를 누를 때마다 다른 힌트 (읽기 · 뜻 · 낱말 · 문법 · 첫 마디 · 보기 읽기)
   const [hints] = useState(() => (isJaText(item.ans) ? jaHints({ c: scene.content, lv, ans: item.ans, opts, ...quizSay(item), blank: item.q?.k === 'blank' }) : []));
   const { ref: optsRef, onLayout: measureOpts, gap: thumbGap, measuring, onAboveLayout } = useThumbGap();
@@ -257,6 +260,7 @@ function quizSay(item: QuizItem) {
 function Part({ part, top, fill }: { part: QuizPart; top?: boolean; fill?: { word: string; ok: boolean } }) {
   const { noListen } = useLearnPrefs();
   const say = useSay();
+  const ja = useJaRuby() != null;
   switch (part.k) {
     case 'word':
       return <PText style={styles.word}>{part.text}</PText>;
@@ -269,6 +273,29 @@ function Part({ part, top, fill }: { part: QuizPart; top?: boolean; fill?: { wor
         </PText>
       );
     case 'blank':
+      // 일본어 장면: 앞뒤 글을 어절마다 따로 그려요 — 한 글(PText)에 빈칸과 섞이면 요미가나 · 초급 히라가나가 안 붙어 한자가 그대로 남았어요 (2026-12-03)
+      if (ja)
+        return (
+          <View style={styles.blankRow}>
+            {part.before.split(/\s+/).filter(Boolean).map((w, i) => (
+              <PText key={`b${i}`} style={styles.blankLine}>
+                {w}
+              </PText>
+            ))}
+            {fill ? (
+              <PText style={[styles.blankLine, styles.fill, fill.ok ? styles.fillOk : styles.fillBad]} color={fill.ok ? Colors.ink : Colors.matchBadInk}>
+                {fill.word}
+              </PText>
+            ) : (
+              <View style={styles.blk} />
+            )}
+            {part.after.split(/\s+/).filter(Boolean).map((w, i) => (
+              <PText key={`a${i}`} style={styles.blankLine}>
+                {w}
+              </PText>
+            ))}
+          </View>
+        );
       return (
         <PText style={styles.blankLine}>
           {part.before}
@@ -352,6 +379,7 @@ const styles = StyleSheet.create({
   ctx: { flex: 1, fontFamily: Font.body800, fontSize: 17, lineHeight: 17 * 1.5 },
   ctxSub: { fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.5 },
   blankLine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 16 * 1.6 },
+  blankRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 5, rowGap: 2 },
   blk: { width: 64, height: 18, borderBottomWidth: 3, borderColor: Colors.ink },
   fill: { fontFamily: Font.body900 },
   fillOk: { backgroundColor: Colors.yellow },

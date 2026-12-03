@@ -43,7 +43,8 @@ function MatchRound({ task, onAgain }: { task: MatchTask; onAgain: () => void })
   const [L] = useState(() => shuffle(P.map((_, i) => i)));
   const [R] = useState(() => shuffle(P.map((_, i) => i)));
   // 카드 자리: 다른 고르기 문제와 같은 규칙 (use-thumb-gap) — 시계 → 카드 ASK_GAP + 엄지 여백 · 판이 길면 +0
-  const { ref: gridRef, onLayout: measureGrid, gap: thumbGap, measuring } = useThumbGap();
+  // 화면이 다 올라온 뒤 재고(settle), 잰 자리는 [한 번 더]에도 그대로 (첫 판만 높이가 다르던 일 · 2026-12-02)
+  const { ref: gridRef, onLayout: measureGrid, gap: thumbGap, measuring } = useThumbGap({ settle: true, key: 'match34' });
   const [done, setDone] = useState<Record<number, true>>({});
   const [sel, setSel] = useState<number | null>(null);
   const [combo, setCombo] = useState(0);
@@ -56,8 +57,9 @@ function MatchRound({ task, onAgain }: { task: MatchTask; onAgain: () => void })
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const nDone = Object.keys(done).length;
 
-  // 시계는 카드가 보이면 바로 돌아요
+  // 시계는 카드가 보인 뒤에 돌아요 (자리 재는 동안 시간이 줄지 않게)
   useEffect(() => {
+    if (measuring) return;
     t0.current = Date.now();
     timer.current = setInterval(() => {
       setLeft((x) => {
@@ -71,7 +73,7 @@ function MatchRound({ task, onAgain }: { task: MatchTask; onAgain: () => void })
     return () => {
       if (timer.current) clearInterval(timer.current);
     };
-  }, [task.time]);
+  }, [task.time, measuring]);
 
   const pickR = (j: number) => {
     if (sel == null) {
@@ -120,7 +122,7 @@ function MatchRound({ task, onAgain }: { task: MatchTask; onAgain: () => void })
             </View>
           }
         />
-        <View ref={gridRef} onLayout={measureGrid} style={StyleSheet.flatten([styles.grid, { marginTop: ASK_EXTRA + thumbGap }, measuring && styles.measuring])}>
+        <View ref={gridRef} onLayout={measureGrid} pointerEvents={measuring ? 'none' : 'auto'} style={StyleSheet.flatten([styles.grid, { marginTop: ASK_EXTRA + thumbGap }, measuring && styles.measuring])}>
           <View style={styles.col}>
             {L.map((i) => (
               <Tile key={i} label={P[i][0]} en ok={!!done[i]} sel={sel === i} bad={bad?.l === i ? bad.n : 0} onPress={() => {
@@ -195,7 +197,8 @@ function Tile({ label, en, ok, sel, bad, onPress }: { label: string; en?: boolea
           {/* 카드 모양은 Lv.0~2 · 상황 맵 짝 맞추기(MATCH_CARD)와 같아요 — 옅어지기(.72)는 위 움직임이 맡아요 */}
           <View style={[MATCH_CARD.card, sel && MATCH_CARD.sel, ok && MATCH_CARD.ok, ok && styles.okFadeByMotion, red && MATCH_CARD.bad, pressed && !ok && MATCH_CARD.down]}>
             <Animated.View pointerEvents="none" style={[styles.flash, { backgroundColor: red ? '#FF9DB1' : Colors.white }, glow]} />
-            <PText style={en ? MATCH_CARD.en : MATCH_CARD.ko} color={ok ? Colors.matchOkInk : red ? Colors.matchBadInk : Colors.ink}>
+            {/* 두 줄까지 · 긴 표현은 글자를 줄여요 (세 줄이 되면 왼쪽 · 오른쪽 카드 줄이 엇갈렸어요 · 2026-12-03) */}
+            <PText style={[en ? MATCH_CARD.en : MATCH_CARD.ko, label.length > 22 && MATCH_CARD.long]} numberOfLines={2} color={ok ? Colors.matchOkInk : red ? Colors.matchBadInk : Colors.ink}>
               {label}
             </PText>
             {red && <WrongBadge />}

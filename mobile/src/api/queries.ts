@@ -19,6 +19,7 @@ import { fetchMe } from './me';
 import type { NotificationCategory } from './notifications';
 import { fetchMyLinkRequests } from './branch-link';
 import { fetchBranchSummary } from './branch-summary';
+import { fetchClassProgress } from './class-progress';
 import { fetchChallengeCategories, fetchChallengeDetail, fetchChallengeLounge, fetchChallengeRanking } from './challenges';
 import { fetchMyExpressions, fetchMyMeets, fetchSavedChallenges, type MyMeetBox } from './my-activity';
 import { fetchMemberProfile } from './member-profile';
@@ -41,6 +42,8 @@ export const queryKeys = {
   me: ['me'] as const,
   linkRequests: ['me', 'branch-link-requests'] as const,
   branchSummary: ['me', 'branch-summary'] as const,
+  /** 내 반 진도 (지점 진도 관리 값 · 서버 계산) — 스터디 맵 이번 주 진도 · 전체 진도 달력 */
+  classProgress: ['me', 'week-lessons'] as const,
   myPage: ['me', 'mypage'] as const,
   /** 내 스파크 잔액 · 모으는 방법 — 스파크가 움직이는 동작(구매 등) 뒤에 다시 받아요 */
   mySparks: ['me', 'sparks'] as const,
@@ -50,6 +53,8 @@ export const queryKeys = {
   unseenBadges: ['me', 'badges', 'unseen'] as const,
   /** 남의 프로필 시트 (회원 code) */
   memberProfile: (code: string) => ['members', code, 'profile'] as const,
+  /** 남의 프로필 '참여 중' 동아리 · 번개 · 챌린지 (회원 code) — 팔로우하면 ['members'] 로 같이 다시 받아요 */
+  memberMeets: (code: string) => ['members', code, 'meets'] as const,
   /** PALLO 랭킹 — 포인트가 바뀌면 ranking 으로 둘 다 다시 받아요 */
   ranking: ['ranking'] as const,
   memberRanking: (period: RankingPeriod) => ['ranking', 'members', period] as const,
@@ -173,6 +178,9 @@ export const linkRequestsQuery = () => queryOptions({ queryKey: queryKeys.linkRe
 
 /** GET /me/branch-summary — 연동 대기 · 확인 안 한 반려 · 다가오는 체험 (홈 · 마이 · 잠김 칸이 나눠 써요) */
 export const branchSummaryQuery = () => queryOptions({ queryKey: queryKeys.branchSummary, queryFn: ({ signal }) => fetchBranchSummary({ signal }) });
+
+/** GET /me/week-lessons — 내 반 진도 (api/class-progress.ts · 화면은 api/use-class-progress) */
+export const classProgressQuery = () => queryOptions({ queryKey: queryKeys.classProgress, queryFn: ({ signal }) => fetchClassProgress({ signal }) });
 
 /** GET /me/mypage — 마이 탭 숫자 · 랭킹 요약 · 배지 · 내 활동 개수 (api/my-page.ts) */
 export const myPageQuery = () => queryOptions({ queryKey: queryKeys.myPage, queryFn: ({ signal }) => fetchMyPage({ signal }) });

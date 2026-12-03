@@ -154,7 +154,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     }
     stopSpeaking();
     sfx('tap');
-    showToast(`듣고 있어요 · ${langName}로 말해 보세요`);
+    showToast(`${langName}로 말해 보세요`);
     void speech.start(C.replies[i] ?? []);
   };
 

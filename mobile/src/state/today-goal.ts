@@ -2,6 +2,8 @@
  * 오늘의 학습 목표 — 하나뿐인 셈. 맞는 API: 19 `/me/progress` (오늘 끝낸 단계 · 서버가 날짜를 정해요).
  * Lv.1 · 2 레슨, Lv.3 · 4 레슨, 상황 장면, 구간 건너뛰기 모두 state/progress 의 markDone 이 처음 끝낼 때 여기에 적어요.
  * 홈 '오늘의 목표' 카드 · 축하 화면은 여기서만 읽어요. 날짜(기기 시각 · 자정 기준)마다 따로 세서, 자정이 지나면 0부터.
+ * 실서버: 로그인 뒤 서버 기록(단계마다 KST 로 자른 처음 끝낸 날)으로 갈아 끼워요 (replaceTodayDays · api/use-learn-progress-sync).
+ * 끝낼 때는 여기 먼저 적고(화면이 바로 바뀌게) 서버 응답의 오늘 개수와 다르면 다시 받아요. 서버가 거절하면 빼요 (unrecordToday).
  */
 import { useEffect } from 'react';
 
@@ -75,6 +77,39 @@ export function recordToday(key: string, now = Date.now()) {
     return { ...s, days };
   });
   return countOn(store.get(), day);
+}
+
+/** 서버가 끝내기를 거절해 되돌릴 때: 그 키를 모든 날짜에서 빼요 */
+export function unrecordToday(key: string) {
+  store.set((s) => {
+    if (!Object.values(s.days).some((l) => l.includes(key))) return s;
+    const days: Record<string, string[]> = {};
+    Object.entries(s.days).forEach(([d, l]) => (days[d] = l.filter((k) => k !== key)));
+    return { ...s, days };
+  });
+}
+
+/**
+ * 실서버: GET /me/progress 로 받은 날짜별 처음 끝낸 단계(서버가 KST 로 자른 doneDate)로 갈아 끼워요.
+ * keep 이 true 인 기기 기록(서버에 잇지 못한 일본어 교재 단계 · 보내는 중인 단계)은 그대로 둬요. 최근 KEEP_DAYS 일만 남겨요
+ */
+export function replaceTodayDays(server: Record<string, string[]>, keep: (key: string) => boolean) {
+  store.set((s) => {
+    const merged: Record<string, string[]> = {};
+    Object.entries(server).forEach(([d, l]) => (merged[d] = [...l]));
+    Object.entries(s.days).forEach(([d, l]) =>
+      l.filter(keep).forEach((k) => {
+        const list = (merged[d] ??= []);
+        if (!list.includes(k)) list.push(k);
+      }),
+    );
+    const days: Record<string, string[]> = {};
+    Object.keys(merged)
+      .sort()
+      .slice(-KEEP_DAYS)
+      .forEach((d) => (days[d] = merged[d]));
+    return { ...s, days };
+  });
 }
 
 /** 오늘 끝낸 단계 수 (목표를 넘어도 그대로 · 화면에서 Math.min) */

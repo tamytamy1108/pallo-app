@@ -37,8 +37,8 @@ export const cancelChangeRequest = () => changeStore.set(null);
 
 // ---------- PRO'S NOTE ----------
 
-/** 가짜 서버가 남긴 감사 인사 — at 은 보낸 시각(ms) */
-export type NoteMessage = { kind: '감사 인사' | '질문'; text: string; at?: number };
+/** 가짜 서버가 남긴 감사 인사 (노트당 하나) — at 은 보낸 시각 · editedAt 은 고친 시각(ms), visibility 없으면 같은 반도 보기 */
+export type NoteMessage = { kind: '감사 인사' | '질문'; text: string; at?: number; editedAt?: number; visibility?: 'CLASS' | 'LEADER_ONLY' };
 type NoteState = {
   read: Record<string, boolean>;
   thanks: Record<string, boolean>;
@@ -50,7 +50,8 @@ export const useNoteState = () => noteStore.useStore();
 export const getNoteState = noteStore.get;
 export const markNoteRead = (id: string) => noteStore.set((s) => (s.read[id] ? s : { ...s, read: { ...s.read, [id]: true } }));
 export const setNoteThanks = (id: string, on: boolean) => noteStore.set((s) => ({ ...s, thanks: { ...s.thanks, [id]: on } }));
-export const sendNoteMessage = (id: string, m: NoteMessage) => noteStore.set((s) => ({ ...s, msgs: { ...s.msgs, [id]: [...(s.msgs[id] ?? []), m] } }));
+/** 그 노트의 내 감사 인사를 두거나(보내기 · 고치기) 지워요(null) — 노트당 하나 */
+export const setNoteMessage = (id: string, m: NoteMessage | null) => noteStore.set((s) => ({ ...s, msgs: { ...s.msgs, [id]: m ? [m] : [] } }));
 export const saveDiary = (id: string, d: Diary) => noteStore.set((s) => ({ ...s, diary: { ...s.diary, [id]: d } }));
 
 // ---------- 설정 ----------

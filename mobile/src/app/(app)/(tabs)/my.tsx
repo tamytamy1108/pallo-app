@@ -91,7 +91,7 @@ export default function MyScreen() {
   // 칸 색은 배지 모두 보기와 같게 (모든 배지 목록 순서)
   const badgeColor = useBadgeColorIndex(!!my?.badges?.length);
   // 참여중 칸 (모두): 운영 중인 동아리가 있으면 아이콘 자리에 HOST · CO-HOST (0개가 되거나 관리자가 떼면 다시 아이콘)
-  const joined = { ic: 'users' as const, v: num(my?.stats.joinedMeetCount, '개'), l: '참여중', onPress: goBox('joined'), tag: me.roleBadgeOff ? null : clubRole };
+  const joined = { ic: 'users' as const, v: num(my?.stats.joinedMeetCount, '개'), l: '참여 중', onPress: goBox('joined'), tag: me.roleBadgeOff ? null : clubRole };
   // 지점 회원인지 = 마이 BFF branchMember (받기 전엔 GET /me 판정으로 — 회원에게 잠김 칸이 잠깐 비치지 않게)
   const member = my ? my.branchMember : isMember(me);
   // 내 스터디 칸 탭: 리딩 팀(프로) · 내 스터디 · 지점마다 멤버십 (api/my-page studyTabsOf) — 고른 탭은 전체 보기로도 넘겨요

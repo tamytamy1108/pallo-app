@@ -97,7 +97,7 @@ function AiTalkGate({ who, title, talk, onLeave, onPractice }: { who: string; ti
   // AI 대화를 못 할 때: 교재 대본 대화로 이 단계를 끝내요 (없으면 나가기만)
   const practiceFoot = onPractice ? (
     <>
-      <YellowButton label="대본 대화 하기" onPress={onPractice} />
+      <YellowButton label="대본 대화하기" onPress={onPractice} />
       <GhostButton label="나가기" onPress={onLeave} />
     </>
   ) : (
@@ -113,7 +113,7 @@ function AiTalkGate({ who, title, talk, onLeave, onPractice }: { who: string; ti
           <PText style={styles.headT}>{`AI 프리토킹 · ${who}`}</PText>
         </View>
         <PText style={styles.desc} color={Colors.inkSub}>
-          {onPractice ? '준비 중이에요 · 대본 대화로 끝낼 수 있어요' : '준비 중이에요'}
+          {'AI 대화는 커밍순이에요'}
         </PText>
       </View>
     );

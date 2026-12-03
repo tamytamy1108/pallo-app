@@ -25,10 +25,16 @@ export const sameBranch = (a: string, b: string) => withJeom(a) === withJeom(b);
 
 const EMPTY: LoungeBranch[] = [];
 
+/** 라운지 지점 목록 + 받는 중 · 실패 (지점 고르기 시트가 로딩 · 다시 불러오기를 보여 줄 때) */
+export function useLoungeBranchesQuery() {
+  const q = useQuery(branchOptionsQuery());
+  const branches = useMemo(() => (q.data ? q.data.map((b) => ({ key: b.name, code: b.code, name: withJeom(b.name), region: b.region ?? '기타' })) : EMPTY), [q.data]);
+  return { branches, isPending: q.isPending, isError: q.isError, refetch: q.refetch };
+}
+
 /** 라운지 지점 목록 (가나다순은 서버 순서 그대로). 받기 전 · 실패하면 빈 목록 */
 export function useLoungeBranches(): LoungeBranch[] {
-  const q = useQuery(branchOptionsQuery());
-  return useMemo(() => (q.data ? q.data.map((b) => ({ key: b.name, code: b.code, name: withJeom(b.name), region: b.region ?? '기타' })) : EMPTY), [q.data]);
+  return useLoungeBranchesQuery().branches;
 }
 
 /** 고른 지점 이름들 → 서버 지점 코드 (목록에 없는 이름은 빠져요) */

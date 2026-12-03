@@ -8,7 +8,7 @@ import { nextStepAfter, STAGE_KO, type AnyStepDef } from '@/data/lessons';
 import { JA_LEVELS } from '@/data/ja/levels';
 import { stepTitleAt, unitChipAt } from '@/data/library';
 import { STUDY_LEVELS } from '@/data/library-lessons';
-import { awardPoints, rewardMark, sparksSince } from '@/state/ledger';
+import { awardPoints, deviceRewards, rewardMark, sparksSince } from '@/state/ledger';
 import { DAILY_GOAL, getBest, getTodayDone, isDone, markDone, setBest, stepKey } from '@/state/progress';
 import { focusHomeUnit } from '@/state/home-map-focus';
 import { lessonQuestTitle, shareQuest } from '@/state/quest-share';
@@ -96,7 +96,7 @@ export function useStepFinish<S extends AnyStepDef>(lv: number, unit: number, st
     // 처음 끝낸 단계면 팔로워에게 '퀘스트 성공' (회원 · 설정 켜짐 · 한 번만 — state/quest-share)
     if (first) shareQuest({ key, title: lessonQuestTitle(lv, unit, step.stage), href: `${base}/${step.id}?lv=${lv}&unit=${unit}` });
     if (gain) awardPoints(`speed:${key}:${speed}`, 'speed', gain);
-    const points = (first ? step.xp : 0) + gain;
+    const points = deviceRewards() ? (first ? step.xp : 0) + gain : 0;
 
     const done = (id: string) => isDone(stepKey(lv, unit, id));
     const next = nextStepAfter(step, done, defs);
@@ -125,7 +125,7 @@ export function useStepFinish<S extends AnyStepDef>(lv: number, unit: number, st
         unitComplete: sessionDone,
         tier: sessionDone ? 'session' : stageDone || unitDone ? 'zone' : 'step',
         zone: step.stage,
-        nextPoints: next?.xp,
+        nextPoints: deviceRewards() ? next?.xp : undefined,
         where: buildWhere(defs, done, step.id, nameOf(step)),
         // 구역 완료 장면도 그 과 자리에서
         ...(unitDone || stageDone ? unitCourse(lv, unit) : undefined),

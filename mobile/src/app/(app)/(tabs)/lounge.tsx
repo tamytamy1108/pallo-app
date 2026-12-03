@@ -461,9 +461,8 @@ function RecommendedFeed({ brs }: { brs: string[] }) {
   return <PostFeed feed={useRecommendedFeed(sub, brs)} active={active} empty={sub === 'hot' ? '최근 7일 동안 올라온 글이 없어요.' : NO_POSTS} />;
 }
 
-/** 서버 글 목록 — 끝에 가까워지면 다음 쪽 (차단한 사람 · 숨긴 사람 글은 빼요) */
+/** 서버 글 목록 — 끝에 가까워지면 다음 쪽 (차단은 서버가 이미 뺐어요 · 숨긴 사람 글은 여기서 빼요) */
 function PostFeed({ feed, active, empty }: { feed: ReturnType<typeof useCommunityFeed>; active: boolean; empty: string }) {
-  const blocked = useBlockedNames();
   const hidden = useLounge((s) => s.hidden);
   const { q, posts, loadMore } = feed;
   useEffect(() => {
@@ -473,7 +472,7 @@ function PostFeed({ feed, active, empty }: { feed: ReturnType<typeof useCommunit
       nearEnd.delete(loadMore);
     };
   }, [active, loadMore]);
-  const shown = posts.filter((d) => !blocked.includes(d.author.nickname) && !hidden[d.author.nickname]);
+  const shown = posts.filter((d) => !hidden[d.author.nickname]);
   if (q.isPending) return <View style={styles.feed}><ActivityIndicator style={styles.spin} color={Colors.inkSub} /></View>;
   if (q.isError && !posts.length) return <View style={styles.feed}><Empty text={'글을 불러오지 못했어요.\n아래로 당겨 다시 시도해 주세요.'} /></View>;
   if (!shown.length) return <View style={styles.feed}><Empty text={empty} /></View>;

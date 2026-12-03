@@ -7,6 +7,8 @@ import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
 import { BottomBar } from '@/components/bottom-bar';
 import { AvatarStage, ItemArt, StageArt } from '@/components/character/avatar';
+import { BodyArt } from '@/components/character/body-art';
+import { CheckIcon } from '@/components/lesson/icons';
 import { ColorPick } from '@/components/my/color-pick';
 import { SparkIcon } from '@/components/my/icons';
 import { Lift } from '@/components/my/lift';
@@ -15,11 +17,12 @@ import { PageTop } from '@/components/my/page-top';
 import { PText } from '@/components/ui/text';
 import { INSUFFICIENT_SPARKS, PRICE_CHANGED } from '@/api/avatar';
 import { useSyncAvatarCatalog } from '@/api/use-avatar-catalog';
+import { useAssetCatalog } from '@/api/use-onboarding';
 import { useFreshMyAvatar, useSaveAvatar } from '@/api/use-my-avatar';
 import { useMySparks } from '@/api/use-sparks';
 import { apiErrorMessage, isApiError } from '@/api/errors';
 import { ConfirmDialog } from '@/components/ui/dialog';
-import { EmptyState } from '@/components/ui/state-view';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { showToast, showWarnToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors, ScrollEnd } from '@/constants/theme';
@@ -38,6 +41,7 @@ import {
 import { sfx } from '@/lib/feedback';
 import { avItem, useAvBgs, useAvItems } from '@/state/av-catalog';
 import { avatarChanged, avatarCost, cloneAvatar, getMyAvatar, isOwned, randomLook, useMyAvatar, useOwned } from '@/state/avatar';
+import { deviceRewards } from '@/state/ledger';
 import { useRewards, useShowsAvItem } from '@/state/rewards';
 import { REWARD, rewardOfItem } from '@/data/rewards';
 import { wearReward } from '@/components/my/reward-sheet';
@@ -46,13 +50,15 @@ import { sayClip, sayRuns } from '@/components/character/say-text';
 
 /** 말풍선 글자 수 (이모지도 한 글자 · components/character/say-text) */
 const SAY_MAX = 10;
+/** 팔로로 몸 그림 원본 520 × 332 */
+const BODY_RATIO = 332 / 520;
 
 const pk = <T,>(L: readonly T[]) => L[Math.floor(Math.random() * L.length)];
 type LeaveAction = Parameters<NonNullable<Parameters<typeof usePreventRemove>[1]>>[0]['data']['action'];
 
 /**
  * 꾸미기 · 스파크 상점 (프로토타입 renderMyPush 'shop'): 위 줄 · 붙어 있는 미리보기(랜덤 · 원래대로 · 초기화 · 좌우 바꾸기는 뺐어요)
- * · 분류 탭 → 타일 칸 → 아래 고정 [사고 저장하기]. 저장하기 전에는 아무 데도 반영되지 않아요.
+ * · 분류 탭(팔로로 · 헤어 …) → 타일 칸 → 아래 고정 [사고 저장하기]. 저장하기 전에는 아무 데도 반영되지 않아요.
  * 아이템 · 배경 · 배경 효과 목록과 그림은 서버 에셋 카탈로그(app-hub '에셋 관리' · 판매 중만 · 화면 순서)를 따르고,
  * 가짜 서버면 앱 번들을 써요 (state/av-catalog). 화면을 열 때 카탈로그가 오래됐으면 다시 받아요.
  */
@@ -65,6 +71,9 @@ export default function CustomizeScreen() {
   // 화면을 처음 그릴 때 가진 것(산 것 포함)을 서버에서 다시 받아 둬요 — 받기 전에는 저장하지 않아요
   const ownReady = useFreshMyAvatar();
   useSyncAvatarCatalog();
+  // 고를 수 있는 팔로로 = 가입 때와 같은 목록 (GET /asset-catalog pallolos · 노출 · 무료만 · 화면 순서) — 바꿔도 스파크는 안 들어요
+  const catalog = useAssetCatalog();
+  const pallolos = catalog.data?.pallolos ?? [];
   // 프로만 받는 보상 아이템은 프로에게만 (이미 받았으면 누구나) — state/rewards useShowsAvItem
   const shows = useShowsAvItem();
   const items = useAvItems().filter((i) => shows(i.id));
@@ -75,11 +84,11 @@ export default function CustomizeScreen() {
   const { try: tryReward, tab } = useLocalSearchParams<{ try?: string; tab?: string }>();
   const rewards = useRewards();
   const [d, setD] = useState<Avatar>(() => (tryReward && REWARD[tryReward] ? wearReward(getMyAvatar(), REWARD[tryReward].items) : cloneAvatar(getMyAvatar())));
-  // 처음 탭: ?tab= → 입어 보는 보상의 첫 아이템 분류 → 헤어
+  // 처음 탭: ?tab= → 입어 보는 보상의 첫 아이템 분류 → 팔로로
   const [cat, setCat] = useState<AvTab>(() => {
     const first = tryReward ? REWARD[tryReward]?.items[0] : undefined;
     const want = tab ?? (first?.startsWith('bg:') ? 'bg' : first && avItem(first)?.cat);
-    return AV_CATS.find(([k]) => k === want)?.[0] ?? 'hair';
+    return AV_CATS.find(([k]) => k === want)?.[0] ?? 'body';
   });
   const [gen, setGen] = useState(0); // 머리 색 막대를 다시 맞출 때 (원래대로 · 초기화 · 랜덤)
   const [earn, setEarn] = useState(false);
@@ -127,14 +136,15 @@ export default function CustomizeScreen() {
     if (lock && !isOwned(own, key)) {
       // 시즌 · 프로 보상이면 지금 진행도 같이 (예: 12월 출석 7일 보상 · 지금 2/7일)
       const r = rewardOfItem(key) ?? rewardOfItem('bg:' + key);
-      showToast(r ? `잠긴 아이템 · ${lock} · 지금 ${rewards.progress[r.id] ?? 0}/${r.need}${r.unit}` : `잠긴 아이템 · ${lock}`);
+      // 진행도는 기기 샘플이라 실서버에선 보이지 않아요 (state/ledger deviceRewards)
+      showToast(r && deviceRewards() ? `잠긴 아이템 · ${lock} · 지금 ${rewards.progress[r.id] ?? 0}/${r.need}${r.unit}` : `잠긴 아이템 · ${lock}`);
       return;
     }
     sfx('tap');
     edit((x) => {
       if (key.startsWith('bg:')) x.bg = key.slice(3);
       else if (key.startsWith('fx-')) x.eq.fx = x.eq.fx === key ? null : key;
-      else if (cat !== 'say' && cat !== 'bg') x.eq[cat] = x.eq[cat] === key ? null : key;
+      else if (cat !== 'say' && cat !== 'bg' && cat !== 'body') x.eq[cat] = x.eq[cat] === key ? null : key;
     });
   };
 
@@ -202,6 +212,7 @@ export default function CustomizeScreen() {
         <Lift radius={16} color={Colors.purple} shadow={on}>
           <View style={[styles.tile, on && styles.tileOn]}>
             <View style={[styles.art, locked && styles.artLock]}>{art}</View>
+            {on ? <OnMark /> : null}
             <PText style={styles.tileB} numberOfLines={1}>
               {name}
             </PText>
@@ -233,7 +244,55 @@ export default function CustomizeScreen() {
   const fxs = items.filter((i) => i.cat === 'fx');
 
   let grid: ReactNode;
-  if (cat === 'hair') {
+  if (cat === 'body') {
+    // 칸 폭의 1.5배 그림을 위쪽에 맞춰 얼굴 · 팔만 보이게 잘라요 (가입 캐릭터 고르기와 같은 자르기)
+    const imgW = artW * 1.5;
+    grid = catalog.isPending ? (
+      <LoadingState />
+    ) : catalog.isError ? (
+      <ErrorState onRetry={() => catalog.refetch()} />
+    ) : pallolos.length ? (
+      <>
+        {sub('팔로로 · 무료')}
+        <View style={styles.tiles} accessibilityRole="radiogroup" accessibilityLabel="팔로로 고르기">
+          {pallolos.map((p) => {
+            const on = d.body === p.code;
+            return (
+              <Pressable
+                key={p.code}
+                onPress={() => {
+                  sfx('pick');
+                  edit((x) => void (x.body = p.code));
+                }}
+                accessibilityRole="radio"
+                accessibilityLabel={`${p.name} 팔로로`}
+                accessibilityState={{ checked: on }}
+                style={{ width: tileW }}>
+                <Lift radius={16} color={Colors.purple} shadow={on}>
+                  <View style={[styles.tile, on && styles.tileOn]}>
+                    <View style={styles.art}>
+                      <View style={{ position: 'absolute', top: 6, left: (artW - imgW) / 2, width: imgW, height: imgW * BODY_RATIO }}>
+                        <BodyArt code={p.code} />
+                      </View>
+                    </View>
+                    {on ? <OnMark /> : null}
+                    <PText style={styles.tileB} numberOfLines={1}>
+                      {p.name}
+                    </PText>
+                    <PText style={[styles.tileS, { color: on ? Colors.purple : Colors.inkSub }]} numberOfLines={1}>
+                      {on ? '고른 팔로로' : '무료'}
+                    </PText>
+                  </View>
+                </Lift>
+              </Pressable>
+            );
+          })}
+        </View>
+      </>
+    ) : (
+      <EmptyState title="고를 수 있는 팔로로가 없어요" />
+    );
+  } else if (cat === 'hair') {
     grid = (
       <>
         <ColorPick key={`h${gen}`} title="머리 색 · 무료" cur={d.hc} swatches={HAIR_SW} onPick={(hex) => edit((x) => void (x.hc = hex))} />
@@ -247,6 +306,7 @@ export default function CustomizeScreen() {
                     <PText style={styles.noneT}>없음</PText>
                   </View>
                 </View>
+                {!d.eq.hair ? <OnMark /> : null}
                 <PText style={styles.tileB}>머리 없음</PText>
                 <PText style={[styles.tileS, { color: Colors.inkSub }]}>원래 모습</PText>
               </View>
@@ -300,8 +360,8 @@ export default function CustomizeScreen() {
         />
         <View style={styles.ideas}>
           {SAY_IDEAS.map((x) => (
-            <Pressable key={x} onPress={() => edit((y) => void (y.say = x))} accessibilityRole="button" style={styles.idea}>
-              <PText style={styles.ideaT}>{sayRuns(x)}</PText>
+            <Pressable key={x} onPress={() => edit((y) => void (y.say = x))} accessibilityRole="button" accessibilityState={{ selected: d.say === x }} style={[styles.idea, d.say === x && styles.ideaOn]}>
+              <PText style={[styles.ideaT, d.say === x && styles.ideaTOn]}>{sayRuns(x)}</PText>
             </Pressable>
           ))}
         </View>
@@ -433,6 +493,15 @@ export default function CustomizeScreen() {
   );
 }
 
+/** 고른 칸 오른쪽 위 보라 체크 — 지금 미리보기에 입혀진 것 (저장 전이어도) */
+function OnMark() {
+  return (
+    <View pointerEvents="none" style={styles.onMark}>
+      <CheckIcon size={11} color={Colors.white} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.cream },
   spark: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingHorizontal: 2 },
@@ -451,7 +520,8 @@ const styles = StyleSheet.create({
   sub: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.inkSub, marginTop: 6, marginHorizontal: 2, marginBottom: -2 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: { alignItems: 'center', gap: 4, paddingTop: 8, paddingHorizontal: 6, paddingBottom: 10, borderWidth: 2, borderColor: Colors.line, borderRadius: 16, backgroundColor: Colors.white },
-  tileOn: { borderWidth: 2.5, borderColor: Colors.purple },
+  tileOn: { borderWidth: 2.5, borderColor: Colors.purple, backgroundColor: Colors.lavender },
+  onMark: { position: 'absolute', top: 5, right: 5, width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: Colors.white, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center' },
   art: { width: '100%', height: 64, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 10 },
   artLock: { opacity: 0.4 },
   tileB: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18 },
@@ -465,7 +535,9 @@ const styles = StyleSheet.create({
   sayIn: { height: 48, paddingVertical: 0, includeFontPadding: false, textAlignVertical: 'center', borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, paddingHorizontal: 14, fontFamily: Font.body800, fontSize: 15, backgroundColor: Colors.white, color: Colors.ink },
   ideas: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   idea: { height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.white, justifyContent: 'center' },
+  ideaOn: { borderColor: Colors.purple, backgroundColor: Colors.lavender },
   ideaT: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
+  ideaTOn: { color: Colors.purple },
   sayP: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   fee: { flexShrink: 0, paddingHorizontal: 2, justifyContent: 'center' },

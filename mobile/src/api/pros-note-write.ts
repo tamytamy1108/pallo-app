@@ -40,6 +40,7 @@ export type ProsNoteQuestion = {
 export type ProsNoteAttendee = {
   /** 앱 계정 코드 — 앱을 안 쓰는 회원이면 null */
   code: string | null;
+  /** 앱 표시명 (앱을 안 쓰는 회원이면 회원 이름) */
   name: string;
   /** 출석 시각 'HH:mm' */
   checkedInAt: string;

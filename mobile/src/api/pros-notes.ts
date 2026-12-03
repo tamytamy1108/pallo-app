@@ -4,14 +4,16 @@
  * 마이 PRO'S NOTE 카드(GET /me/mypage proNote)에서 열어요. 쓴 리더나 받은 사람만 볼 수 있고(아니면 404), 열람은 받은 사람만 남아요.
  * 서버 노트는 리더가 수업 중 정리한 질문 + AI 답변이에요.
  *
- * 받은 사람의 반응도 같은 컨트롤러 — 고마워요(PUT · DELETE /{id}/thanks) · 감사 인사(POST /{id}/messages) · 스터디 일기(GET · PUT /{id}/diary,
- * 모아 보기 GET /me/pros-notes/diaries). 한 장 응답에 고마워요 누른 사람 · 감사 인사가 같이 와요(같은 노트를 받은 사람과 리더가 봐요).
+ * 받은 사람의 반응도 같은 컨트롤러 — 고마워요(PUT · DELETE /{id}/thanks) · 감사 인사(노트당 하나 — POST /{id}/messages, 고치기 · 지우기
+ * PUT · DELETE /{id}/messages/{messageId}) · 스터디 일기(GET · PUT /{id}/diary, 모아 보기 GET /me/pros-notes/diaries).
+ * 한 장 응답에 고마워요 누른 사람 · 감사 인사가 같이 와요 — 감사 인사는 보낸 사람이 고른 공개 범위대로(같은 반도 · 프로님만).
+ * 이름은 모두 앱 표시명(닉네임)이에요.
  * 다른 멤버 얼굴은 서버가 합성한 이미지 주소(avatarPath)를 받은 그대로 써요 — 없으면 이름으로 그린 얼굴.
  *
  * `extras` 는 서버에 아직 없는 칸 — 가짜 서버만 채워요(항목 종류 · 예문 · 반에 남긴 인사).
  * 서버 응답엔 없으니 화면은 그 칸을 그리지 않아요(항목 종류는 '질문', 예문 없음).
  */
-import { getNoteState, markNoteRead, saveDiary, sendNoteMessage, setNoteThanks } from '@/components/account/store';
+import { getNoteState, markNoteRead, saveDiary, setNoteMessage, setNoteThanks, type NoteMessage } from '@/components/account/store';
 import { DIARY_EXAMPLES, MY_TEAMS, noteReactions, PRO_NOTES, PRO_SENT_NOTES, sentNoteReactions, teamNameByNo, TODAY, type ProNoteTag } from '@/data/account';
 import { getMe } from '@/state/me';
 
@@ -39,6 +41,7 @@ export type ProsNoteSummary = {
     time: string;
     endTime: string;
   };
+  /** 리더의 앱 표시명 (앱 미연동 리더면 회원 이름) */
   leaderName: string;
   questionCount: number;
   /** 받은 사람 수 */
@@ -63,14 +66,23 @@ export type ProsNoteMember = {
   me: boolean;
 };
 
-/** 감사 인사 한 건 (같은 노트를 받은 사람과 리더가 봐요) */
+/** 감사 인사 공개 범위 — CLASS 같은 반도 보기(같은 노트를 받은 사람 + 리더, 기본) · LEADER_ONLY 프로님만 보기(리더 + 나) */
+export type ProsNoteMessageVisibility = 'CLASS' | 'LEADER_ONLY';
+
+/** 감사 인사 한 건 — 받은 사람 한 명이 노트 하나에 하나. 프로님만 보기 글은 리더와 보낸 본인 응답에만 와요 */
 export type ProsNoteMessage = {
   id: number;
   kind: 'THANKS' | 'QUESTION';
+  visibility: ProsNoteMessageVisibility;
   text: string;
   sentAt: string;
+  /** 마지막으로 고친 시각 — 안 고쳤으면 null */
+  editedAt: string | null;
   from: ProsNoteMember;
 };
+
+/** 감사 인사 보내기 · 고치기 본문 */
+export type ProsNoteMessageInput = { text: string; visibility: ProsNoteMessageVisibility };
 
 /** 감사 인사 길이 상한 — 백엔드 ProsNoteMessage.MAX_LENGTH 와 같아요 */
 export const PROS_NOTE_MESSAGE_MAX = 200;
@@ -144,8 +156,20 @@ export function mockSentProsNote(d: ProsNoteDetailBase) {
   mockWritten.set(d.note.id, d);
 }
 
-/** 가짜 서버의 감사 인사 번호 (예시 · 기기에 남긴 글) */
+/** 가짜 서버의 감사 인사 번호 (예시) — 기기에 남긴 내 글은 노트당 하나라 번호가 늘 MOCK_MINE */
 let mockMessageSeq = 0;
+const MOCK_MINE = 900_000;
+
+/** 기기에 남긴 내 감사 인사 → 서버 모양 */
+const mockMine = (m: NoteMessage): ProsNoteMessage => ({
+  id: MOCK_MINE,
+  kind: m.kind === '질문' ? 'QUESTION' : 'THANKS',
+  visibility: m.visibility ?? 'CLASS',
+  text: m.text,
+  sentAt: new Date(m.at ?? Date.now()).toISOString(),
+  editedAt: m.editedAt ? new Date(m.editedAt).toISOString() : null,
+  from: mockMember(getMe().name, true),
+});
 const mockMember = (name: string, me = false): ProsNoteMember => ({ code: null, name, avatarPath: null, me });
 
 /**
@@ -160,8 +184,8 @@ function mockReactions(id: string, sent: boolean): Omit<ProsNoteDetail, keyof Pr
   const thankedBy = [...(thanked ? [mockMember(me, true)] : []), ...R.hearts.map(([who]) => mockMember(who))];
   const base = Date.now() - 3 * 3600_000;
   const messages: ProsNoteMessage[] = [
-    ...R.msgs.map((m, i) => ({ id: ++mockMessageSeq, kind: 'THANKS' as const, text: m.text, sentAt: new Date(base + i * 600_000).toISOString(), from: mockMember(m.who) })),
-    ...(sent ? [] : (msgs[id] ?? [])).map((m) => ({ id: ++mockMessageSeq, kind: 'THANKS' as const, text: m.text, sentAt: new Date(m.at ?? Date.now()).toISOString(), from: mockMember(me, true) })),
+    ...R.msgs.map((m, i) => ({ id: ++mockMessageSeq, kind: 'THANKS' as const, visibility: 'CLASS' as const, text: m.text, sentAt: new Date(base + i * 600_000).toISOString(), editedAt: null, from: mockMember(m.who) })),
+    ...(sent ? [] : (msgs[id] ?? []).slice(-1)).map(mockMine),
   ];
   return { thanked, thanksCount: thankedBy.length, thankedBy, messages };
 }
@@ -271,16 +295,46 @@ function mockToggleThanks(id: string, on: boolean): ProsNoteThanksState {
   return { thanked, thanksCount };
 }
 
-/** POST /me/pros-notes/{id}/messages — 프로님께 감사 인사 (1~200자 · 노트 하나에 10번까지 · 리더에게 알림) */
-export function sendProsNoteMessage(id: string, text: string): Promise<ProsNoteMessage> {
+/** POST /me/pros-notes/{id}/messages — 프로님께 감사 인사 (1~200자 · 노트 하나에 한 번, 두 번째는 409 · 리더에게 알림). 공개 범위 기본 = 같은 반도 */
+export function sendProsNoteMessage(id: string, { text, visibility }: ProsNoteMessageInput): Promise<ProsNoteMessage> {
   if (apiConfig.useMock)
     return mock('prosNoteMessage', () => {
       mockRecipientOnly(id);
-      const at = Date.now();
-      sendNoteMessage(id, { kind: '감사 인사', text: text.trim(), at });
-      return { id: ++mockMessageSeq, kind: 'THANKS', text: text.trim(), sentAt: new Date(at).toISOString(), from: mockMember(getMe().name, true) };
+      if (getNoteState().msgs[id]?.length) throw new ApiError({ kind: 'client', status: 409, code: 'illegal_operation', message: '이 노트에는 이미 감사 인사를 보냈어요.' });
+      const m: NoteMessage = { kind: '감사 인사', text: text.trim(), at: Date.now(), visibility };
+      setNoteMessage(id, m);
+      return mockMine(m);
     });
-  return http.post(`/me/pros-notes/${enc(id)}/messages`, { text });
+  return http.post(`/me/pros-notes/${enc(id)}/messages`, { text, visibility });
+}
+
+/** 가짜 서버: 내 감사 인사 — 없거나 남의 글이면 404 */
+function mockOwnMessage(id: string, messageId: number): NoteMessage {
+  mockRecipientOnly(id);
+  const m = getNoteState().msgs[id]?.slice(-1)[0];
+  if (!m || messageId !== MOCK_MINE) throw mockNotFound();
+  return m;
+}
+
+/** PUT /me/pros-notes/{id}/messages/{messageId} — 내 감사 인사 고치기 (글 · 공개 범위, 리더에게 다시 알리지 않아요) */
+export function editProsNoteMessage(id: string, messageId: number, { text, visibility }: ProsNoteMessageInput): Promise<ProsNoteMessage> {
+  if (apiConfig.useMock)
+    return mock('prosNoteMessageEdit', () => {
+      const m: NoteMessage = { ...mockOwnMessage(id, messageId), text: text.trim(), visibility, editedAt: Date.now() };
+      setNoteMessage(id, m);
+      return mockMine(m);
+    });
+  return http.put(`/me/pros-notes/${enc(id)}/messages/${messageId}`, { text, visibility });
+}
+
+/** DELETE /me/pros-notes/{id}/messages/{messageId} — 내 감사 인사 지우기 (멱등 · 지우면 다시 보낼 수 있어요) */
+export function deleteProsNoteMessage(id: string, messageId: number): Promise<void> {
+  if (apiConfig.useMock)
+    return mock('prosNoteMessageDelete', () => {
+      mockRecipientOnly(id);
+      if (getNoteState().msgs[id]?.length && messageId === MOCK_MINE) setNoteMessage(id, null);
+    });
+  return http.delete<void>(`/me/pros-notes/${enc(id)}/messages/${messageId}`);
 }
 
 /** GET /me/pros-notes/{id}/diary — 그 노트에 쓴 내 일기 (안 썼으면 204 → null) */

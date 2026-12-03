@@ -6,9 +6,17 @@
  * 얼마를 주는지는 부르는 쪽 데이터에 있어요 (단계 xp · ATTEND_POINTS · SPARK_ATTEND). 여기는 규칙을 만들지 않아요.
  * 스파크 주는 규칙은 state/sparks 한 곳 (주간 랭킹 TOP 3 · 프로 출석률은 서버만).
  */
+import { apiConfig } from '@/api/config';
 import { createStore } from '@/lib/store';
 
 import { getMe, updateMe } from './me';
+
+/**
+ * 포인트 · 스파크를 기기에서 셈하는지 — 가짜 서버(mock)에서만 (2026-12-03).
+ * 실서버에선 앱이 주고 · 셈하지 않아요: 서버가 모르는 숫자(+P · 스파크 +N · 주간 랭킹 마감 · 시즌 보상)를 보이지 않게.
+ * 실서버 잔액은 GET /me/sparks · 랭킹은 서버 값을 그대로 그려요.
+ */
+export const deviceRewards = () => apiConfig.useMock;
 
 export type Currency = 'points' | 'sparks';
 
@@ -40,6 +48,7 @@ export const hasReward = (id: string, currency: Currency = 'points') => store.ge
 
 /** 장부에 한 줄 남기고 잔액에 더해요. 이미 받은 id · 0 이면 아무것도 안 하고 false */
 export function award(e: Omit<RewardEvent, 'at'> & { at?: number }): boolean {
+  if (!deviceRewards()) return false; // 실서버면 기기에서 주지 않아요
   if (!e.amount || hasReward(e.id, e.currency)) return false;
   const event: RewardEvent = { ...e, at: e.at ?? Date.now() };
   store.set((s) => ({ events: [...s.events, event] }));
@@ -55,6 +64,7 @@ export const awardSparks = (id: string, type: RewardType, amount: number) => awa
 
 /** 받은 것을 도로 가져가요 (모임 참여 취소 등 · 가짜 서버의 회수). 장부에서 지우고 잔액에서 빼요 → 같은 id 를 다시 받을 수 있어요. 없으면 false */
 export function revokeReward(id: string, currency: Currency): boolean {
+  if (!deviceRewards()) return false;
   const e = store.get().events.find((x) => x.id === id && x.currency === currency);
   if (!e) return false;
   store.set((s) => ({ events: s.events.filter((x) => x !== e) }));

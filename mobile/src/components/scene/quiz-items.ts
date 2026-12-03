@@ -90,5 +90,17 @@ export function quizItems(c: SceneContent, lv: QuizLevel): QuizItem[] {
 }
 
 /** 보기 4개: 정답 + 오답 앞에서 3개를 섞어요 */
-export const optionsOf = (it: QuizItem) => shuffle([it.ans, ...it.opts.filter((x) => x && x !== it.ans).slice(0, 3)]);
+/**
+ * look: 화면에 보이는 모양 — 일본어 초급은 한자를 히라가나로 보여서 初めて · 始めて 가 둘 다 'はじめて' 예요.
+ * 보이는 모양이 정답 · 다른 보기와 같은 오답은 빼요 (같은 보기가 두 개 나왔어요 · 2026-12-03)
+ */
+export const optionsOf = (it: QuizItem, look: (s: string) => string = (s) => s) => {
+  const seen = new Set([look(it.ans)]);
+  const wrong = it.opts.filter((x) => {
+    if (!x || seen.has(look(x))) return false;
+    seen.add(look(x));
+    return true;
+  });
+  return shuffle([it.ans, ...wrong.slice(0, 3)]);
+};
 

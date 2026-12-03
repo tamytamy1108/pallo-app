@@ -166,9 +166,9 @@ export const CAFE_SCENES: Record<string, SceneContent> = {
       ["g","저한텐 너무 달아요.","It's too sweet ___ me.","for",["to","at","with"],"too + 형용사 + for 사람 = ~에게 너무 ~해요"],
       ["g","휘핑크림 빼 달라고 했어요.","I asked ___ no whipped cream.","for",["to","at","of"],"ask for + 물건 = ~를 달라고 하다"],
       ["g","다시 만들어 주실 수 있나요?","Could you ___ it again?","make",["makes","made","making"],"Could you + 동사원형? = 정중한 부탁이에요."],
-      ["g","카드가 두 번 결제됐어요.","I was charged ___.","twice",["two","second","double"],"once(한 번) · twice(두 번) · three times(세 번)"],
+      ["g","카드가 두 번 결제됐어요.","I was charged ___.","twice",["two","second","dual"],"once(한 번) · twice(두 번) · three times(세 번)"],
       ["g","음료가 차가워요.","My drink ___ cold.","is",["are","am","be"],"하나(My drink)는 is · 여러 개(My drinks)는 are"],
-      ["g","제 영수증에 실수가 있어요.","There's a mistake ___ my receipt.","on",["at","to","of"],"종이에 적힌 것은 on (on the receipt, on the menu)"],
+      ["g","제 영수증에 오류가 있어요.","There's a mistake ___ my receipt.","on",["at","to","of"],"종이에 적힌 것은 on (on the receipt, on the menu)"],
     ],
   },
 };

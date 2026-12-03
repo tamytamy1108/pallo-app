@@ -20,7 +20,7 @@ import { FLAT_MAPS } from '@/components/library/world/flat-maps';
 import { MAP_PRESETS } from '@/components/library/world/presets';
 import type { WorldSC } from '@/components/library/world/scenes';
 import { Raised } from '@/components/ui/raised';
-import { ErrorState } from '@/components/ui/state-view';
+import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { showToast } from '@/components/ui/toast';
 import { LAUNCH } from '@/constants/launch';
 import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
@@ -28,7 +28,7 @@ import { LANGS, bookTag, islandBook, studyIslands, mapLang, sceneId, sceneOpen, 
 import type { QuizLevel } from '@/data/situation';
 import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
-import { useLastStep, useStudyDays } from '@/state/progress';
+import { useLastStep, useProgressReady, useStudyDays } from '@/state/progress';
 import { useTabScrollMemory } from '@/lib/tab-reselect';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 
@@ -50,6 +50,8 @@ export default function LibraryScreen() {
   const st = libStore.useStore();
   const myLang = useMe((m) => m.lang);
   useProgressVersion();
+  // 실서버: 서버 학습 진도를 받기 전엔 지도 · 과 목록 대신 불러오는 중 (기기에 남은 옛 진도를 먼저 보여 주지 않아요)
+  const progressReady = useProgressReady();
   const lastStep = useLastStep();
   const doneAt = useStudyDays();
   const shelfQ = useQuery(bookShelfQuery());
@@ -231,7 +233,11 @@ export default function LibraryScreen() {
           <SitChips maps={sits} soons={soons} current={sitMap?.id ?? ''} isNew={isNew} onPick={(id) => setLib({ map: id })} onSoon={() => showToast('다음 상황 맵을 준비하고 있어요')} />
         )}
 
-        {q.isPending ? (
+        {!progressReady ? (
+          <PanelCard>
+            <LoadingState />
+          </PanelCard>
+        ) : q.isPending ? (
           // 맵 목록을 아직 못 받았어요 (보통은 스플래시 동안 받아 둬요): 도는 표시 대신 같은 자리 · 같은 크기의 지도 판을 먼저
           <Raised radius={26}>
             <View style={styles.flat}>{!st.sitMode && <Image source={FLAT_MAPS[ja ? 'japan' : 'study2'].img} style={StyleSheet.absoluteFill} contentFit="fill" cachePolicy="memory-disk" transition={0} accessible={false} />}</View>
@@ -256,7 +262,7 @@ export default function LibraryScreen() {
           </Raised>
         )}
 
-        {q.isPending || q.isError ? null : sitMap ? (
+        {!progressReady || q.isPending || q.isError ? null : sitMap ? (
           <SitPanel map={sitMap} />
         ) : st.sitMode ? (
           <PanelCard>
