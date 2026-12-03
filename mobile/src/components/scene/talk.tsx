@@ -112,8 +112,8 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     const base = fx.fixed ? fx.text : v;
     const nat = sceneNatural(base);
     const me: Extract<Msg, { who: 'me' }> = { who: 'me', en: v, k: i, ...fix, ...(nat ? { better: nat } : {}) };
-    if (!ja)
-      void aiBetter({ kind: 'better', text: base, question: C.lines[i]?.[0] ?? '', keywords: [], stepId: 'scene-talk' }).then((r) => {
+    // 일본어도 같은 AI 자연스럽게 말하기를 받아요 (lang ja · 가짜 서버는 영어 규칙이라 그대로 돌려줘서 안 보여요)
+    void aiBetter({ kind: 'better', text: base, question: C.lines[i]?.[0] ?? '', keywords: [], stepId: 'scene-talk', ...(ja ? { lang: 'ja' } : {}) }).then((r) => {
         const b = r.better.trim();
         const plain = (x: string) => nrm(x).toLowerCase().replace(/[.!?\s]+$/, '').trim();
         if (!b || plain(b) === plain(base) || plain(b) === plain(v)) return;
