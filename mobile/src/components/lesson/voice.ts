@@ -34,11 +34,9 @@ const PREFER: Record<string, VoicePick> = {
   ...cast('en-ZA', { Helen: 'Tessa', Rachel: 'Tessa' }),
   ...cast('en-IN', { Megan: 'Tara', Zio: 'Tara', David: 'Rishi', Ryan: 'Rishi', Jun: 'Aman', Owen: 'Aman' }),
   ...cast('en-GB', { Jordan: 'Daniel', Noah: 'Daniel' }),
-  ...cast('ja-JP', {
-    Aoi: 'Kyoko', Ito: 'Kyoko', Yui: 'Kyoko', Hana: 'Flo', Morita: 'Flo', Haruka: 'Sandy', Mio: 'Shelley', Sato: 'Shelley',
-    Haruto: 'Eddy', Nakamura: 'Eddy', Takahashi: 'Eddy', Yamada: 'Eddy', Ishikawa: 'Reed', Kobayashi: 'Reed', Suzuki: 'Reed', Tanaka: 'Reed',
-    Kenta: 'Rocko', Mori: 'Rocko', Riku: 'Rocko', Watanabe: 'Rocko', Yamamoto: 'Rocko',
-  }),
+  // 일본어는 애플 기본 목소리만 (Kyoko 여 · Otoya 남) — Eloquence(Eddy · Flo …)는 일본어를 읽으면 깨져요 (사용자 2026-12-03)
+  ...cast('ja-JP', { Aoi: 'Kyoko', Ito: 'Kyoko', Yui: 'Kyoko', Hana: 'Kyoko', Morita: 'Kyoko', Haruka: 'Kyoko', Mio: 'Kyoko', Sato: 'Kyoko' }),
+  ...cast('ja-JP', { Haruto: 'Otoya', Nakamura: 'Otoya', Takahashi: 'Otoya', Yamada: 'Otoya', Ishikawa: 'Otoya', Kobayashi: 'Otoya', Suzuki: 'Otoya', Tanaka: 'Otoya', Kenta: 'Otoya', Mori: 'Otoya', Riku: 'Otoya', Watanabe: 'Otoya', Yamamoto: 'Otoya' }),
 };
 /** 인물이 없는 글(문장 · 예문 · 모범 답) 기본 읽기 목소리 */
 const BASE = '@base';

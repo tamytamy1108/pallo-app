@@ -162,6 +162,8 @@ export function afterVoices(run: () => void) {
 
 const FEMALE = /samantha|karen|moira|tessa|victoria|allison|ava\b|susan|zoe|nicky|serena|fiona|kate|\bflo\b|shelley|sandy|martha|stephanie|catherine|female|google us english|kyoko|o-ren|yuna|sora|-x-(iob|iog|sfg|tpc|tpf|gba|gbc|gbg|aua|auc)-/i;
 const MALE = /\balex\b|daniel|fred|\btom\b|aaron|arthur|evan|nathan|oliver|rishi|gordon|\breed\b|\beddy\b|rocko|\bmale\b|otoya|hattori|minsu|-x-(iol|iom|tpd|gbb|gbd|rjs|aub|aud)-/i;
+/** 애플 Eloquence 목소리 이름 */
+const ELOQUENCE = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
 const genderOf = (v: Voice) => (FEMALE.test(v.name) ? 'f' : 'm');
 
 /** 이미 정한 목소리: `${언어}:${사람}` → 음성 id */
@@ -190,7 +192,8 @@ export function voiceFor(who: string, language: string, gender?: 'f' | 'm', pref
   }
   // 같은 언어 · 고음질 · 그 나라 말(en-US) 먼저
   const pool = voices
-    .filter((v) => v.lang.startsWith(base))
+    // 일본어는 Eloquence 목소리(Eddy · Flo · Reed …)를 빼요 — 일본어를 읽으면 소리가 깨져요 (사용자 2026-12-03)
+    .filter((v) => v.lang.startsWith(base) && !(base === 'ja' && ELOQUENCE.test(v.name)))
     .sort((a, b) => Number(b.enhanced) - Number(a.enhanced) || Number(b.lang === language) - Number(a.lang === language) || a.name.localeCompare(b.name));
   if (!pool.length) return undefined;
   const used = new Set([...cast].filter(([k]) => k.startsWith(`${language}:`)).map(([, id]) => id));

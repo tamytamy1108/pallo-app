@@ -12,7 +12,7 @@ import { kfc } from '@/lib/motion';
 
 /**
  * 보라 팔로가 오른쪽 옆에서 빼꼼 나와 한마디 하고 들어가요 (프로토타입 lsPeek · .cheer).
- * n 이 바뀔 때마다 한 번 나와요. 2.8초 뒤 들어가요. line[1] 이 비면 한 줄 응원('잘하고 있어요!')만.
+ * n 이 바뀔 때마다 한 번 나와요. 1.2초 뒤 들어가요 (모두 1.5초). line[1] 이 비면 한 줄 응원('잘하고 있어요!')만.
  */
 const SLIDE = Easing.bezier(0.3, 1.4, 0.5, 1);
 /** cheerWave 1.1s ease-in-out — 키프레임 구간마다 */
@@ -42,12 +42,12 @@ export function Peek({ n, line, bottom }: { n: number; line: [string, string] | 
       x.set(still ? 0 : withTiming(0, { duration: 550, easing: SLIDE }));
       bubble.set(still ? 1 : withDelay(300, withTiming(1, { duration: 450, easing: SLIDE })));
       wave.set(0);
-      if (!still) wave.set(withDelay(450, withRepeat(withTiming(1, { duration: 1100, easing: Easing.linear }), 1, false)));
+      if (!still) wave.set(withDelay(450, withRepeat(withTiming(1, { duration: 750, easing: Easing.linear }), 1, false)));
       hide = setTimeout(() => {
         x.set(still ? 1 : withTiming(1, { duration: 300 }));
         bubble.set(withTiming(0, { duration: 150 }));
         free = setTimeout(() => setFixedBottom(null), 340);
-      }, 1500);   // 2.8초 → 1.5초 (더 빨리 들어가게 · 사용자 요청 2026-12-03 · 들어와서 나가기까지 약 2초)
+      }, 1200);   // 들어와서 나가기까지 1.5초 (머무는 1.2초 + 나가기 0.3초 · 사용자 요청 2026-12-03)
     }, 120);
     return () => {
       clearTimeout(go);
