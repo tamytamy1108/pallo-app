@@ -5,6 +5,13 @@
 import { pushToBanner } from '../push-to-banner';
 
 describe('푸시 → 배너', () => {
+  it('누가 한 일이면 그 사람 얼굴 (data.actorName · actorAvatarPath) — 없으면 앱 아이콘', () => {
+    const liked = { notification: { title: '지우님이 좋아요를 눌렀어요' }, data: { type: 'SESSION_INVITE_LIKED', actorName: '지우', actorAvatarPath: 'https://cdn.example/a/1.png' } };
+    expect(pushToBanner(liked)?.actor).toEqual({ name: '지우', avatarPath: 'https://cdn.example/a/1.png' });
+    expect(pushToBanner({ notification: { title: '지우님이 좋아요를 눌렀어요' }, data: { actorName: '지우' } })?.actor).toEqual({ name: '지우', avatarPath: null });
+    expect(pushToBanner({ notification: { title: '새 공지가 올라왔어요' }, data: { type: 'NOTICE' } })?.actor).toBeUndefined();
+  });
+
   it('제목 · 한 줄을 싣고, PRO\'S NOTE 는 그 노트 화면으로', () => {
     expect(pushToBanner({ notification: { title: '새 PRO\'S NOTE 가 왔어요', body: '강남점 20:00 수업' }, data: { type: 'PROS_NOTE', referenceId: 'a1b2' } })).toEqual({
       title: '새 PRO\'S NOTE 가 왔어요',

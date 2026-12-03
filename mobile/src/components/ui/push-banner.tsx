@@ -6,6 +6,7 @@ import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
+import { MemberFace } from '@/components/character/avatar';
 import { SYMBOL } from '@/components/home/icons';
 import { markNotiRead } from '@/components/home/noti-state';
 import { Pressable } from '@/components/ui/pressable';
@@ -27,6 +28,8 @@ export type PushBannerMsg = {
   notiId?: string;
   /** 내려올 때 떨림 (기본 tap) */
   haptic?: HapticKind;
+  /** 누가 한 일인지 (좋아요 · 댓글 · 초대 …) — 있으면 앱 아이콘 대신 그 사람 얼굴 */
+  actor?: { name: string; /** 서버 합성 얼굴 이미지 (없으면 이름으로 그린 얼굴) */ avatarPath?: string | null };
 };
 
 const HIDDEN_Y = -180;
@@ -44,6 +47,7 @@ let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
 /**
  * 앱을 보고 있을 때 온 푸시를 위에서 내려 보여요 (폰 알림 모양: 앱 아이콘 · PALLO · 지금 · 제목 · 한 줄).
+ * 사람이 한 일(좋아요 · 댓글 …)이면 앱 아이콘 자리에 그 사람 얼굴 (msg.actor).
  * 어디서든 showPushBanner({ title, body, href }) 로 불러요. 떠 있는 게 있으면 새 것으로 바꿔 끼워요.
  * PushBannerHost 는 맨 바깥(_layout)에 한 번만 있어요.
  * 부르는 곳: 지점 연동 결과(state/link-events) · 앱이 켜져 있을 때 온 FCM(api/use-foreground-push).
@@ -72,7 +76,7 @@ function PushBanner({ msg }: { msg: PushBannerMsg }) {
   const fade = useSharedValue(still ? 0 : 1);
   // 밀고 있는 중이면 손을 뗄 때 눌림(onPress)으로 치지 않아요
   const dragged = useSharedValue(false);
-  const { title, body, href, notiId } = msg;
+  const { title, body, href, notiId, actor } = msg;
 
   const hide = () => {
     clearTimeout(hideTimer);
@@ -143,7 +147,7 @@ function PushBanner({ msg }: { msg: PushBannerMsg }) {
             <View>
               <View pointerEvents="none" style={[styles.shadow, pressed && styles.shadowPressed]} />
               <View style={[styles.card, pressed && styles.cardPressed]}>
-                <AppIcon />
+                {actor ? <MemberFace name={actor.name} uri={actor.avatarPath} size={40} /> : <AppIcon />}
                 <View style={styles.tx}>
                   <View style={styles.meta}>
                     <PText style={styles.app}>PALLO</PText>

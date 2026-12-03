@@ -40,9 +40,17 @@ export const LongText: Story = {
   },
 };
 /**
- * '같이 갈래요?'에 좋아요 (A37 SESSION_INVITE_LIKED) — 초대를 보낸 사람이 받아요.
+ * 얼굴은 늘 상대예요: 지우가 민준에게 '같이 갈래요?' → 민준에게 지우 얼굴 · 민준이 좋아요 → 지우에게 민준 얼굴.
+ * 서버가 data.actorName · actorAvatarPath 를 실어 보내요 (api/push-to-banner).
+ */
+/** '같이 갈래요?' 받음 (SESSION_INVITE_RECEIVED) — 민준이 받아요, 보낸 지우 얼굴 */
+export const InviteReceived: Story = {
+  args: { title: '지우님이 오늘 21:00 영어 세션에 가요', body: '같이 갈래요?', href: undefined, actor: { name: '지우' } },
+};
+/**
+ * '같이 갈래요?'에 좋아요 (A37 SESSION_INVITE_LIKED) — 초대를 보낸 지우가 받아요, 누른 민준 얼굴.
  * 갈 화면 없음: 배너는 누르면 닫히고, 앱이 꺼져 있을 때 OS 알림을 누르면 알림함으로 (hrefOfOpenedPush).
  */
 export const InviteLiked: Story = {
-  args: { title: '지우님이 좋아요를 눌렀어요', body: "오늘 21:00 영어 세션에 보낸 '같이 갈래요?'", href: undefined },
+  args: { title: '민준님이 좋아요를 눌렀어요', body: "오늘 21:00 영어 세션에 보낸 '같이 갈래요?'", href: undefined, actor: { name: '민준' } },
 };

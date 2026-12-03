@@ -5,7 +5,8 @@ import { useShake } from './shake';
 
 import { Pressable } from '@/components/ui/pressable';
 import { WrongBadge } from '@/components/lesson/word-card';
-import { GhostButton, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
+import { ASK_EXTRA, GhostButton, YellowButton } from '@/components/lesson/lesson-ui';
+import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { showToast } from '@/components/ui/toast';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
@@ -66,7 +67,6 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
     t0.current = now();
   }, []);
   const nDone = Object.keys(done).length;
-  // 카드 자리는 고르기 답 버튼과 같은 규칙으로 엄지 가까이 (큰 폰만 · use-thumb-gap)
 
   // 1초마다 시계 · 0이 되면 끝
   useEffect(() => {
@@ -131,7 +131,6 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
         left={left}
         total={time}
         combo={comboN}
-        guide={matchGuide(N, studyLangKo(), task.hint)}
         pairs={P}
         leftOrder={Lo}
         rightOrder={Ro}
@@ -145,19 +144,17 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
 }
 
 /** 짝 맞추기 안내 한 줄 — 모든 레벨 · 상황 맵 Word Bank 같은 말 (Lv.0 은 앞에 품사 묶음) */
-export const matchGuide = (n: number, lang: string, hint?: string) => `${hint ? `${hint} ` : ''}${n}개 · ${lang}와 뜻을 짝지어요`;
 
 export type MatchCardState = 'idle' | 'sel' | 'ok' | 'bad';
 
 /**
- * 짝 맞추기 판: 시계 → 안내 한 줄(가운데) → 짝 카드. 스터디 맵 짝 맞추기 · 상황 맵 Word Bank 가 같이 써요.
+ * 짝 맞추기 판: 시계 → 짝 카드 (안내 문구 없음 · 모든 짝 맞추기 같게 · 사용자 결정 2026-12-03). 스터디 맵 짝 맞추기 · 상황 맵 Word Bank 가 같이 써요.
  * 데이터 · 시계 · 점수는 부르는 쪽이 갖고, 여기는 그리기만.
  */
 export function MatchBoard({
   left,
   total,
   combo,
-  guide,
   pairs,
   leftOrder,
   rightOrder,
@@ -169,7 +166,6 @@ export function MatchBoard({
   left: number;
   total: number;
   combo: number;
-  guide: string;
   pairs: readonly (readonly [string, string])[];
   leftOrder: number[];
   rightOrder: number[];
@@ -178,6 +174,8 @@ export function MatchBoard({
   onLeft: (i: number) => void;
   onRight: (i: number) => void;
 }) {
+  // 카드 자리는 고르기 답 버튼과 같은 규칙 (use-thumb-gap): 시계 → 카드 ASK_GAP + 엄지 여백 · 판이 길면 +0
+  const { ref: gridRef, onLayout: measureGrid, gap: thumbGap, measuring } = useThumbGap();
   return (
     <>
       <TimeBar
@@ -192,11 +190,7 @@ export function MatchBoard({
           </View>
         }
       />
-      <View style={styles.what}>
-        <TaskMsg>{guide}</TaskMsg>
-      </View>
-      {/* 짝 카드는 늘 시계 · 안내 바로 아래 — 판마다 같은 자리 (Lv.3 · 4 짝 맞추기 · 상황 맵 Word Bank 와 같게 · 2026-12-02) */}
-      <View style={styles.grid}>
+      <View ref={gridRef} onLayout={measureGrid} style={StyleSheet.flatten([styles.grid, { marginTop: ASK_EXTRA + thumbGap }, measuring && styles.measuring])}>
         <View style={styles.col}>
           {leftOrder.map((i) => (
             <Card key={i} text={pairs[i]?.[0] ?? ''} en state={leftState(i)} onPress={() => onLeft(i)} />
@@ -322,7 +316,6 @@ function Count({ to, delay }: { to: number; delay: number }) {
 }
 
 const styles = StyleSheet.create({
-  what: { marginTop: 10 },
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', gap: 10 },
   timer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -332,6 +325,7 @@ const styles = StyleSheet.create({
   combo: { height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
   comboText: { fontFamily: Font.display, fontSize: 12, lineHeight: 16 },
   grid: { flexDirection: 'row', gap: 10 },
+  measuring: { opacity: 0 },
   col: { flex: 1, gap: 7 },
   mc: { minHeight: 56, paddingVertical: 5, paddingHorizontal: 8, borderRadius: 18, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 6.5, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   mcDown: { borderBottomWidth: 2.5, marginTop: 4 },

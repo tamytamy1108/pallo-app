@@ -13,6 +13,8 @@ import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 
 import { MATCH_CARD, matchHead } from '@/components/lesson/match-task';
+import { ASK_EXTRA } from '@/components/lesson/lesson-ui';
+import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 
 import { Body, Foot, useRunner } from '../frame';
 import { answers, setBest } from '../store';
@@ -40,7 +42,8 @@ function MatchRound({ task, onAgain }: { task: MatchTask; onAgain: () => void })
   const N = P.length;
   const [L] = useState(() => shuffle(P.map((_, i) => i)));
   const [R] = useState(() => shuffle(P.map((_, i) => i)));
-  // 버튼 자리: 다른 고르기 문제처럼 엄지 가까이 (화면 높이로 한 번만 정해요)
+  // 카드 자리: 다른 고르기 문제와 같은 규칙 (use-thumb-gap) — 시계 → 카드 ASK_GAP + 엄지 여백 · 판이 길면 +0
+  const { ref: gridRef, onLayout: measureGrid, gap: thumbGap, measuring } = useThumbGap();
   const [done, setDone] = useState<Record<number, true>>({});
   const [sel, setSel] = useState<number | null>(null);
   const [combo, setCombo] = useState(0);
@@ -117,8 +120,7 @@ function MatchRound({ task, onAgain }: { task: MatchTask; onAgain: () => void })
             </View>
           }
         />
-        {/* 짝 카드는 늘 시계 바로 아래 (엄지 여백을 화면이 들어오는 중에 재면 첫 판만 높이가 달라졌어요 · 상황 맵 Word Bank 와 같게 · 2026-12-02) */}
-        <View style={styles.grid}>
+        <View ref={gridRef} onLayout={measureGrid} style={StyleSheet.flatten([styles.grid, { marginTop: ASK_EXTRA + thumbGap }, measuring && styles.measuring])}>
           <View style={styles.col}>
             {L.map((i) => (
               <Tile key={i} label={P[i][0]} en ok={!!done[i]} sel={sel === i} bad={bad?.l === i ? bad.n : 0} onPress={() => {
@@ -255,7 +257,8 @@ const styles = StyleSheet.create({
   fill: { height: '100%', backgroundColor: Colors.rosePink, borderRightWidth: 2, borderColor: Colors.ink },
   combo: { height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: Colors.ink, justifyContent: 'center' },
   comboT: { fontFamily: Font.display, fontSize: 12, lineHeight: 16 },
-  grid: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  grid: { flexDirection: 'row', gap: 10 },
+  measuring: { opacity: 0 },
   col: { flex: 1, gap: 7 },
   flash: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 16, opacity: 0 },
   okFadeByMotion: { opacity: 1 },

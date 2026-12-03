@@ -5,7 +5,7 @@ import { sayCard } from '@/components/lesson/voice';
 import { showToast } from '@/components/ui/toast';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { BODY_GAP, BODY_TOP, GhostButton } from '@/components/lesson/lesson-ui';
-import { matchGuide, matchHead, MatchBoard } from '@/components/lesson/match-task';
+import { matchHead, MatchBoard } from '@/components/lesson/match-task';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
@@ -102,12 +102,11 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
         <BankEnd key={round} sceneId={sceneId} n={nDone} N={N} used={end.used} best={b.best} miss={b.miss} onAgain={again} onDone={() => finish({ right: nDone, total: N })} />
       ) : (
         <ScrollView style={styles.flex} contentContainerStyle={styles.board} showsVerticalScrollIndicator={false}>
-          {/* 스터디 맵 짝 맞추기와 같은 판 (시계 → 가운데 안내 한 줄 → 짝 카드) */}
+          {/* 스터디 맵 짝 맞추기와 같은 판 (시계 → 짝 카드) */}
           <MatchBoard
             left={left}
             total={TIME}
             combo={b.combo}
-            guide={matchGuide(N, lang)}
             pairs={P}
             leftOrder={b.L}
             rightOrder={b.R}

@@ -24,6 +24,7 @@ import { Colors } from '@/constants/theme';
 import { OSS_LICENSES } from '@/data/account';
 import { setSfxOn, sfx, useSfxOn } from '@/lib/feedback';
 import { isMember } from '@/state/access';
+import { openFirstGuide } from '@/state/first-guide';
 import { useMe } from '@/state/me';
 
 /**
@@ -116,6 +117,13 @@ export default function SettingsScreen() {
       </Sec>
       <Sec title="도움">
         <GoRow title="자주 묻는 질문" onPress={() => go('/me/support')} />
+        <GoRow
+          title="앱 사용 가이드"
+          onPress={() => {
+            openFirstGuide();
+            router.navigate('/home');
+          }}
+        />
         {/* 비회원 · 연동 전: 마이 아래 메뉴가 없어서 상담 신청 내역 · 버그 보고는 여기서 (회원은 마이 아래 메뉴) */}
         {member ? null : <GoRow title="상담 신청 내역" onPress={() => go('/me/consultations')} />}
         {member ? null : <GoRow title="버그 보고" onPress={() => go('/me/support?view=bug')} />}
