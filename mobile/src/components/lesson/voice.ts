@@ -17,12 +17,28 @@ import { hasJapanese, voiceCodeOf } from '@/lib/study-lang';
  * 인물 목소리 (사용자 결정 2026-12-01 · 후보 시트): 정해 둔 기기 목소리만 (높낮이는 아이폰에서 소리가 깨져서 안 바꿔요).
  * Lily Samantha · Sonya Karen(호주) · Logan Daniel(영국) · Aiden Reed(영국) · 나 Samantha · 기본 읽기 Karen
  */
+/** 사람 → 목소리 이름 묶음을 한 언어 코드로 */
+function cast(lang: string, names: Record<string, string>): Record<string, VoicePick> {
+  return Object.fromEntries(Object.entries(names).map(([who, name]) => [who, { name, lang }]));
+}
 const PREFER: Record<string, VoicePick> = {
   Lily: { name: 'Samantha', lang: 'en-US' },
   Sonya: { name: 'Karen', lang: 'en-AU' },
   Logan: { name: 'Daniel', lang: 'en-GB' },
   Aiden: { name: 'Reed', lang: 'en-GB' },
   [ME]: { name: 'Samantha', lang: 'en-US' },
+  // 상황 맵 직원도 목소리를 정해 둬요 (2026-12-03 · '자동'은 말한 차례에 따라 바뀌어서 지금 목소리를 들어 볼 수 없었어요).
+  // 기계 같은 옛 목소리(Fred · Ralph · Albert · Kathy)는 빼고, 같은 맵 안에서는 되도록 겹치지 않게.
+  ...cast('en-US', { Grace: 'Flo', Mia: 'Sandy', Sophie: 'Flo', Martha: 'Shelley', Tammy: 'Shelley', Tiffany: 'Sandy', Ben: 'Eddy', Jason: 'Eddy', Paul: 'Eddy', Chris: 'Rocko', Eric: 'Rocko', Marcus: 'Reed' }),
+  ...cast('en-IE', { Emma: 'Moira', Olivia: 'Moira' }),
+  ...cast('en-ZA', { Helen: 'Tessa', Rachel: 'Tessa' }),
+  ...cast('en-IN', { Megan: 'Tara', Zio: 'Tara', David: 'Rishi', Ryan: 'Rishi', Jun: 'Aman', Owen: 'Aman' }),
+  ...cast('en-GB', { Jordan: 'Daniel', Noah: 'Daniel' }),
+  ...cast('ja-JP', {
+    Aoi: 'Kyoko', Ito: 'Kyoko', Yui: 'Kyoko', Hana: 'Flo', Morita: 'Flo', Haruka: 'Sandy', Mio: 'Shelley', Sato: 'Shelley',
+    Haruto: 'Eddy', Nakamura: 'Eddy', Takahashi: 'Eddy', Yamada: 'Eddy', Ishikawa: 'Reed', Kobayashi: 'Reed', Suzuki: 'Reed', Tanaka: 'Reed',
+    Kenta: 'Rocko', Mori: 'Rocko', Riku: 'Rocko', Watanabe: 'Rocko', Yamamoto: 'Rocko',
+  }),
 };
 /** 인물이 없는 글(문장 · 예문 · 모범 답) 기본 읽기 목소리 */
 const BASE = '@base';
