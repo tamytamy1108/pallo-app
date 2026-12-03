@@ -360,3 +360,6 @@ const styles = StyleSheet.create({
   endChar: { width: 88, height: 70, marginBottom: -2 },
   endMsg: { flex: 1, fontFamily: Font.body800, fontSize: 15, lineHeight: 22 },
 });
+
+/** 짝 카드 모양 (테두리 2.5 · 아래 6.5 · 맞은 짝은 .72 로 옅게) — Lv.3·4 짝 맞추기(lesson34/blocks/match)도 같은 값 */
+export const MATCH_CARD = { card: styles.mc, down: styles.mcDown, sel: styles.mcSel, ok: styles.mcOk, bad: styles.mcBad, en: styles.mcEn, ko: styles.mcKo };

@@ -17,7 +17,7 @@ import { GrowInput } from "@/components/ui/grow-input";
 import { StarIcon } from "@/components/lesson/icons";
 import { PalloFace } from "@/components/lesson/chat-face";
 import { Pressable } from "@/components/ui/pressable";
-import { ANSWER_FIELD, BODY_TOP } from "@/components/lesson/lesson-ui";
+import { ANSWER_FIELD, BODY_TOP, EndTalkPill } from "@/components/lesson/lesson-ui";
 import { PText } from "@/components/ui/text";
 import { showToast } from "@/components/ui/toast";
 import { speechProblemAction } from "@/components/lesson/speech-problem";
@@ -760,7 +760,13 @@ export function DailyTalk({
       <PFoot keyboard>
         {/* 대화 마치기 · 안내는 위에 — 보내기 · 마이크가 늘 맨 아래에 있게 (키보드가 떠 있을 땐 입력 줄만 남겨요) */}
         {kbH > 0 ? null : answered >= 3 ? (
-          <SkipBtn label="대화 마치기" onPress={finishTalk} />
+          // '대화 마치기' 작은 알약 (상황 맵 AI 대화와 같아요 · 사용자 결정 2026-12-03) · 소리는 예전 그대로 (tap)
+          <EndTalkPill
+            onPress={() => {
+              sfx('tap');
+              finishTalk();
+            }}
+          />
         ) : (
           <PText style={st.endT} color={SUB}>
             답한 질문 {answered}/3 · 더 하면 보너스

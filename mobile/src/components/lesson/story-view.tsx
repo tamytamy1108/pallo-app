@@ -363,7 +363,7 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
                   다듬어서 소리 내어 읽어 보세요
                 </PText>
               </View>
-              {!sound.soundOff && <SpeakerButton onPress={() => say(sv.para)} label="내 문단 듣기" tone="sky" size={44} />}
+              {!sound.soundOff && <SpeakerButton onPress={() => say(sv.para)} label="내 문단 듣기" tone="sky" size={40} />}
             </View>
             {editPara ? (
               <GrowInput answer

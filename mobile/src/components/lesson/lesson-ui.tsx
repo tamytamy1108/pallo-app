@@ -226,6 +226,22 @@ export function ModeTabs<K extends string>({ tabs, value, onChange, disabled = f
 }
 
 /** 전구 (힌트 · 예시) — on 이면 노랑, n 이 있으면 단계 숫자 배지 */
+/**
+ * '대화 마치기' 작은 알약 (사용자 결정 2026-12-03): 높이 36 · 둥글기 18 · 테두리 2 · 흰 바탕 · 2,2 그림자 · 13/800.
+ * 상황 맵 AI 대화 · Lv.3·4 AI 대화가 같이 써요. 소리는 부르는 쪽이 정해요.
+ */
+export function EndTalkPill({ onPress, label = '대화 마치기', style }: { onPress: () => void; label?: string; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={[endPill.box, style]}>
+      <PText style={endPill.text}>{label}</PText>
+    </Pressable>
+  );
+}
+const endPill = StyleSheet.create({
+  box: { alignSelf: 'flex-start', height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center', boxShadow: '2px 2px 0 #1E1A2B' },
+  text: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
+});
+
 export function BulbButton({ on, n, onPress, disabled = false, label = '힌트' }: { on: boolean; n?: number; onPress: () => void; disabled?: boolean; label?: string }) {
   return (
     <Pressable
@@ -255,7 +271,7 @@ export function BulbButton({ on, n, onPress, disabled = false, label = '힌트' 
 }
 
 /** 동그란 듣기 버튼 (.ls-spk) — 소리 끄기면 부르는 쪽에서 빼요 */
-/** 소리 버튼: 모든 레벨 하늘색 하나로 (2026-12-01 — 흰색이 섞여 있던 걸 통일) */
+/** 소리 버튼: 모든 레벨 하늘색 하나로 (2026-12-01 — 흰색이 섞여 있던 걸 통일). 크기는 두 가지 — 말풍선 · 카드 줄 안 32 · 질문 머리줄 · 듣기 버튼 40 */
 export function SpeakerButton({ onPress, size = 32, tone = 'sky', label = '듣기' }: { onPress: () => void; size?: number; tone?: 'white' | 'sky'; label?: string }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}>

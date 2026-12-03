@@ -4,16 +4,15 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { sayCard } from '@/components/lesson/voice';
 import { showToast } from '@/components/ui/toast';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
-import { BODY_GAP, BODY_TOP } from '@/components/lesson/lesson-ui';
+import { BODY_GAP, BODY_TOP, GhostButton } from '@/components/lesson/lesson-ui';
 import { matchGuide, matchHead, MatchBoard } from '@/components/lesson/match-task';
-import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import type { SceneWithContent } from '@/data/situation';
 import { levelWords } from '@/data/situation-content';
 
-import { BigBtn, Foot, PressDrop, shuffle } from './parts';
+import { BigBtn, Foot, shuffle } from './parts';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
 import { MarkStats } from '@/components/lesson/mark-stats';
@@ -147,9 +146,8 @@ function BankEnd({ sceneId, n, N, used, best, miss, onAgain, onDone }: { sceneId
         {/* 결과 리액션: 레슨 짝 맞추기 결과와 같은 띠 (팔로 자리 · 제목 같아요) */}
         <FeedbackBand kind={all ? 'good' : 'bad'} en={head[0]} ko={all ? BAND_KO.good : BAND_KO.bad} />
         <View style={styles.row}>
-          <PressDrop onPress={onAgain} dy={5} radius={27} inner={styles.skip} accessibilityLabel="한 번 더">
-            <PText style={styles.skipText}>한 번 더</PText>
-          </PressDrop>
+          {/* 스터디 맵 짝 맞추기 결과와 같은 흰 버튼 */}
+          <GhostButton label="한 번 더" onPress={onAgain} />
           <View style={styles.flex}>
             <BigBtn label={sceneDoneLabel(sceneId, 'bank')} onPress={onDone} />
           </View>
@@ -179,6 +177,4 @@ const styles = StyleSheet.create({
   endChar: { width: 88, height: 82 },
   endMsg: { flex: 1, fontFamily: Font.body800, fontSize: 15, lineHeight: 15 * 1.45 },
   row: { flexDirection: 'row', gap: 10 },
-  skip: { height: 54, minWidth: 76, paddingHorizontal: 20, borderRadius: 27, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
-  skipText: { fontFamily: Font.body900, fontSize: 15, lineHeight: 20 },
 });

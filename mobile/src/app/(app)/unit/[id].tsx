@@ -13,10 +13,9 @@ import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
 import { LessonSheet } from '@/components/library/lesson-sheet';
 import { openStep, preloadLesson } from '@/components/library/open-step';
-import { HeadphoneIcon, ListenCard, UnitHero, UnitSummary } from '@/components/library/unit-parts';
+import { HeadphoneIcon, ListenCard, StepCard, UnitHero, UnitSummary } from '@/components/library/unit-parts';
 import { LockRow } from '@/components/library/lib-panel';
 import { StopPopup } from '@/components/home/stop-popup';
-import { Raised } from '@/components/ui/raised';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -108,7 +107,7 @@ function UnitBody({ L, ls }: { L: StudyLevel; ls: Lesson }) {
         <StageTabs stage={stage} counts={STAGES.map((k) => `${doneIn(k)}/${steps[k].length}`)} onStage={setStage} />
         <View style={styles.steps}>
           {list.map((s) => (
-            <StepCard
+            <UnitStepCard
               key={s.id}
               L={L}
               ls={ls}
@@ -200,40 +199,14 @@ function StageTabs({ stage, counts, onStage }: { stage: StageKey; counts: string
   );
 }
 
-/** 단계 카드 (프로토타입 .st-step): 번호(끝내면 체크) · 이름 · 설명 · 다음/이어서/다시 하기 · +P */
-/** 단계 카드 하나 — n = 과 전체에서 몇 번째 단계 (홈 맵 정류장 번호와 같아요) */
-function StepCard({ L, ls, s, n, stage, next, onPress }: { L: StudyLevel; ls: Lesson; s: Step; n: number; stage: StageKey; next: boolean; onPress: () => void }) {
+/** 단계 카드 하나 — n = 과 전체에서 몇 번째 단계 (홈 맵 정류장 번호와 같아요) · 모양은 공용 StepCard (상황 맵 퀘스트 화면과 같아요) */
+function UnitStepCard({ L, ls, s, n, stage, next, onPress }: { L: StudyLevel; ls: Lesson; s: Step; n: number; stage: StageKey; next: boolean; onPress: () => void }) {
   const key = stepKey(L.lv, ls.no, s.id);
   const done = useIsDone(key);
   const resume = useSavedPos(key) !== undefined;
   const tag = resume ? '이어서' : next ? '다음' : done ? '다시 하기' : '';
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${stepTitle(s, ls.data)} ${tag}`}>
-      {({ pressed }) => (
-        <Raised radius={22} pressed={pressed} style={styles.tight}>
-          <View style={[styles.step, next && styles.stepNext]}>
-            <View style={[styles.sn, (next || done) && { backgroundColor: STAGE_COLOR[stage] }]}>
-              {done ? (
-                <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={Colors.ink} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round">
-                  <Path d="m5 12 5 5 9-10" />
-                </Svg>
-              ) : (
-                <PText style={styles.snText}>{n}</PText>
-              )}
-            </View>
-            <View style={styles.stepT}>
-              <PText style={styles.stepB}>{stepTitle(s, ls.data)}</PText>
-              <PText style={styles.stepS}>{s.d}</PText>
-            </View>
-            <View style={styles.min}>
-              {tag ? <PText style={styles.minB}>{tag}</PText> : null}
-              <PText style={styles.minText}>+{s.xp}P</PText>
-            </View>
-          </View>
-        </Raised>
-      )}
-    </Pressable>
-  );
+  const title = stepTitle(s, ls.data);
+  return <StepCard no={n} title={title} desc={s.d} tag={tag} xp={s.xp} done={done} next={next} color={STAGE_COLOR[stage]} accessibilityLabel={`${title} ${tag}`} onPress={onPress} />;
 }
 
 const styles = StyleSheet.create({
@@ -250,17 +223,6 @@ const styles = StyleSheet.create({
   segEm: { fontFamily: Font.display, fontSize: 11, lineHeight: 19, opacity: 0.75 },
   steps: { gap: 10 },
   soonList: { gap: 8 },
-  tight: { marginBottom: 0 },
-  step: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
-  stepNext: { backgroundColor: '#FFFBE0' },
-  sn: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
-  snText: { fontFamily: Font.display, fontSize: 13, lineHeight: 16 },
-  stepT: { flex: 1, minWidth: 0, gap: 2 },
-  stepB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 19.5, letterSpacing: -0.2 },
-  stepS: { fontFamily: Font.body600, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
-  min: { alignItems: 'flex-end' },
-  minB: { fontFamily: Font.body900, fontSize: 12, lineHeight: 18 },
-  minText: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16.5, color: Colors.inkSub },
 });
 
 /** 비회원은 교재마다 첫 과(회)만 (components/common/member-lock ChapterGate · state/access isFreeLesson) */

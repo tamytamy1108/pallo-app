@@ -12,13 +12,13 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 
-import { matchHead } from '@/components/lesson/match-task';
+import { MATCH_CARD, matchHead } from '@/components/lesson/match-task';
 
 import { Body, Foot, useRunner } from '../frame';
 import { answers, setBest } from '../store';
 import { shuffle } from '../text';
 import type { MatchTask } from '../types';
-import { EndMsg, EndNote, FootRow, GoBtn, SkipBtn, SUB } from '../ui';
+import { EndNote, FootRow, GoBtn, SkipBtn, SUB } from '../ui';
 import { MarkStats } from '@/components/lesson/mark-stats';
 import { RaceCard } from '@/components/lesson/race-result';
 
@@ -167,8 +167,9 @@ function Tile({ label, en, ok, sel, bad, onPress }: { label: string; en?: boolea
     y.set(withSpring(sel ? -3 : 0, LIFT));
   }, [sel, ok, still, s, y]);
 
-  // 맞음: 통 → 반짝 → 가라앉기
+  // 맞음: 통 → 반짝 → 가라앉기 (움직임 줄이기면 바로 옅게 — 끝난 짝은 늘 .72)
   useEffect(() => {
+    if (ok && still) fade.set(0.72);
     if (!ok || still) return;
     s.set(withSequence(withTiming(1.12, { duration: 120, easing: OUT }), withSpring(0.96, SETTLE)));
     y.set(withSequence(withTiming(-6, { duration: 120, easing: OUT }), withSpring(0, SETTLE)));
@@ -189,9 +190,10 @@ function Tile({ label, en, ok, sel, bad, onPress }: { label: string; en?: boolea
     <Pressable onPress={onPress} disabled={ok} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!sel, disabled: ok }}>
       {({ pressed }) => (
         <Animated.View style={move}>
-          <View style={[styles.tile, sel && styles.tileSel, ok && styles.tileOk, red && styles.tileBad, pressed && !ok && styles.tileOn]}>
+          {/* 카드 모양은 Lv.0~2 · 상황 맵 짝 맞추기(MATCH_CARD)와 같아요 — 옅어지기(.72)는 위 움직임이 맡아요 */}
+          <View style={[MATCH_CARD.card, sel && MATCH_CARD.sel, ok && MATCH_CARD.ok, ok && styles.okFadeByMotion, red && MATCH_CARD.bad, pressed && !ok && MATCH_CARD.down]}>
             <Animated.View pointerEvents="none" style={[styles.flash, { backgroundColor: red ? '#FF9DB1' : Colors.white }, glow]} />
-            <PText style={en ? styles.tileEn : styles.tileKo} color={ok ? Colors.matchOkInk : red ? Colors.matchBadInk : Colors.ink}>
+            <PText style={en ? MATCH_CARD.en : MATCH_CARD.ko} color={ok ? Colors.matchOkInk : red ? Colors.matchBadInk : Colors.ink}>
               {label}
             </PText>
             {red && <WrongBadge />}
@@ -235,13 +237,12 @@ function MatchResult({ task, nDone, used, best, miss, onAgain }: { task: MatchTa
         </View>
       </Body>
       <Foot>
-        <EndNote good={all}>
-          <EndMsg title={title} rest={msg} good={all} />
+        <EndNote good={all} title={title} rest={msg}>
+          <FootRow>
+            <SkipBtn label="한 번 더" onPress={onAgain} />
+            <GoBtn label={rt.goLabel === '완료하기' ? '완료하기' : '다음'} onPress={rt.next} />
+          </FootRow>
         </EndNote>
-        <FootRow>
-          <SkipBtn label="한 번 더" onPress={onAgain} />
-          <GoBtn label={rt.goLabel === '완료하기' ? '완료하기' : '다음'} onPress={rt.next} />
-        </FootRow>
       </Foot>
     </>
   );
@@ -256,14 +257,8 @@ const styles = StyleSheet.create({
   comboT: { fontFamily: Font.display, fontSize: 12, lineHeight: 16 },
   grid: { flexDirection: 'row', gap: 10, marginTop: 4 },
   col: { flex: 1, gap: 7 },
-  tile: { minHeight: 56, paddingVertical: 5, paddingHorizontal: 8, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, boxShadow: `0px 4px 0px ${Colors.ink}`, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  tileSel: { backgroundColor: Colors.yellow },
   flash: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 16, opacity: 0 },
-  tileOk: { backgroundColor: Colors.matchOk, borderColor: Colors.matchOkLine, boxShadow: 'none' },
-  tileBad: { backgroundColor: Colors.matchBad, borderColor: Colors.matchBadLine, borderStyle: 'dashed', boxShadow: 'none' },
-  tileOn: { transform: [{ translateY: 3 }], boxShadow: `0px 1px 0px ${Colors.ink}` },
-  tileEn: { fontFamily: Font.display, fontSize: 15, lineHeight: 19.5, textAlign: 'center' },
-  tileKo: { fontFamily: Font.body800, fontSize: 15, lineHeight: 19.5, textAlign: 'center' },
+  okFadeByMotion: { opacity: 1 },
   footMsg: { paddingBottom: 8 },
   res: { flex: 1, alignItems: 'center', gap: 8, paddingTop: 30 }, // 레슨 짝 맞추기 결과와 같은 자리
   stageWrap: { alignSelf: 'stretch' },

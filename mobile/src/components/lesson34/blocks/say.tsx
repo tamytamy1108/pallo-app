@@ -25,7 +25,7 @@ import { capSec } from '@/components/lesson/time-bar';
 import { Ring, RING_PURPLE, useCountdown } from '../ring';
 import { minSentOf, naturalOf, notEnglish, nrm, phraseRe, pickOne, sentN, splitAnswer, upgradeOf, words, type Split } from '../text';
 import type { SayExtra, SayTask } from '../types';
-import { CardHead, CmpBox, EndMsg, EndNote, FootRow, GoBtn, MicKey, ModeTabs, Msg, SkipBtn, Spk, SplitGuide, SUB, sayEn } from '../ui';
+import { CardHead, CmpBox, EndNote, FootRow, GoBtn, MicKey, ModeTabs, Msg, SkipBtn, Spk, SplitGuide, SUB, sayEn } from '../ui';
 import { PickBlock } from './pick';
 
 type Mode = 'voice' | 'write';
@@ -526,13 +526,12 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
           {again ? (
             <>
               {/* 다시 해 보기는 고를 수 있어요: [한 번 더] 또는 [다음] (필수 재도전 없앰 · 사용자 결정 2026-12-02) */}
-              <EndNote good={false}>
-                <EndMsg title="Not quite!" rest="한 번 더 해 보거나 넘어가요" />
+              <EndNote good={false} title="Not quite!" rest="한 번 더 해 보거나 넘어가요">
+                <FootRow>
+                  <SkipBtn label="한 번 더" onPress={() => onAgain({ mode: st.mode, tries: st.tries, goT: true, late: false, ph: 'go' })} />
+                  <GoBtn label={rt.goLabel} onPress={rt.next} />
+                </FootRow>
               </EndNote>
-              <FootRow>
-                <SkipBtn label="한 번 더" onPress={() => onAgain({ mode: st.mode, tries: st.tries, goT: true, late: false, ph: 'go' })} />
-                <GoBtn label={rt.goLabel} onPress={rt.next} />
-              </FootRow>
             </>
           ) : (
             <FootRow>
@@ -606,53 +605,47 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
       </Body>
       <Foot>
         {/* 결과 리액션: 모든 레벨처럼 영어 한마디 제목 + 한국어 안내 한 줄 (별점 없이) */}
-        <EndNote good={res.ok && !res.late}>
-          {spent ? (
-            <EndMsg title="Good try!" rest="모범 답을 보고 넘어가요" />
-          ) : (
-            <EndMsg
-              title={res.ok && !res.late ? GOOD_REACTIONS[words(res.v) % GOOD_REACTIONS.length][0] : res.late ? 'So close!' : 'Not quite!'}
-              rest={[bold, rest.replace(/^ · /, '')].filter(Boolean).join(' · ')}
-              good={res.ok && !res.late}
-            />
-          )}
+        <EndNote
+          good={res.ok && !res.late}
+          title={spent ? 'Good try!' : res.ok && !res.late ? GOOD_REACTIONS[words(res.v) % GOOD_REACTIONS.length][0] : res.late ? 'So close!' : 'Not quite!'}
+          rest={spent ? '모범 답을 보고 넘어가요' : [bold, rest.replace(/^ · /, '')].filter(Boolean).join(' · ')}>
+          <FootRow>
+            {spent ? (
+              <GoBtn label={rt.goLabel} onPress={rt.next} />
+            ) : res.short ? (
+              // 문장 수가 모자라도 붙잡지 않아요: 이어서 쓰기(지금 답 + 더 쓴 것) 또는 다음으로 (사용자 결정 2026-12-01)
+              <>
+                <SkipBtn
+                  label={st.mode === 'voice' ? '이어서 말하기' : '이어서 쓰기'}
+                  onPress={() => onAgain({ mode: st.mode, tries: st.tries, topic: st.topic, follow: st.follow, ph: 'go', goT: true, draft: '', append: { base: res.v, missing: [`문장 ${res.short}개 더`] } })}
+                />
+                <GoBtn label={rt.goLabel} onPress={rt.next} />
+              </>
+            ) : re ? (
+              // 다시 답하기는 고를 수 있어요: [한 번 더] 또는 [다음] — 같은 걸 언제까지 해야 하는지 몰라 답답했어요 (사용자 결정 2026-12-02)
+              <>
+                <SkipBtn label="한 번 더" onPress={() => onAgain({ mode: st.mode, tries: st.tries, topic: st.topic, ph: 'go', goT: true })} />
+                <GoBtn label={rt.goLabel} onPress={rt.next} />
+              </>
+            ) : t.follow && res.ok ? (
+              <>
+                <SkipBtn label={rt.goLabel} onPress={rt.next} />
+                <GoBtn
+                  label="꼬리 질문 답하기"
+                  onPress={() => {
+                    onAgain({ mode: st.mode, follow: true, ph: 'go' });
+                    setTimeout(() => sayEn(t.follow?.[0] ?? '', soundOff, 0.95), 250);
+                  }}
+                />
+              </>
+            ) : (
+              <>
+                <SkipBtn label="한 번 더" onPress={() => onAgain({ mode: st.mode, topic: st.topic, tries: st.tries, follow: st.follow })} />
+                <GoBtn label={rt.goLabel} onPress={rt.next} />
+              </>
+            )}
+          </FootRow>
         </EndNote>
-        <FootRow>
-          {spent ? (
-            <GoBtn label={rt.goLabel} onPress={rt.next} />
-          ) : res.short ? (
-            // 문장 수가 모자라도 붙잡지 않아요: 이어서 쓰기(지금 답 + 더 쓴 것) 또는 다음으로 (사용자 결정 2026-12-01)
-            <>
-              <SkipBtn
-                label={st.mode === 'voice' ? '이어서 말하기' : '이어서 쓰기'}
-                onPress={() => onAgain({ mode: st.mode, tries: st.tries, topic: st.topic, follow: st.follow, ph: 'go', goT: true, draft: '', append: { base: res.v, missing: [`문장 ${res.short}개 더`] } })}
-              />
-              <GoBtn label={rt.goLabel} onPress={rt.next} />
-            </>
-          ) : re ? (
-            // 다시 답하기는 고를 수 있어요: [한 번 더] 또는 [다음] — 같은 걸 언제까지 해야 하는지 몰라 답답했어요 (사용자 결정 2026-12-02)
-            <>
-              <SkipBtn label="한 번 더" onPress={() => onAgain({ mode: st.mode, tries: st.tries, topic: st.topic, ph: 'go', goT: true })} />
-              <GoBtn label={rt.goLabel} onPress={rt.next} />
-            </>
-          ) : t.follow && res.ok ? (
-            <>
-              <SkipBtn label={rt.goLabel} onPress={rt.next} />
-              <GoBtn
-                label="꼬리 질문 답하기"
-                onPress={() => {
-                  onAgain({ mode: st.mode, follow: true, ph: 'go' });
-                  setTimeout(() => sayEn(t.follow?.[0] ?? '', soundOff, 0.95), 250);
-                }}
-              />
-            </>
-          ) : (
-            <>
-              <SkipBtn label="한 번 더" onPress={() => onAgain({ mode: st.mode, topic: st.topic, tries: st.tries, follow: st.follow })} />
-              <GoBtn label={rt.goLabel} onPress={rt.next} />
-            </>
-          )}
-        </FootRow>
       </Foot>
     </>
   );
