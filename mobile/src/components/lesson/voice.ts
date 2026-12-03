@@ -15,12 +15,12 @@ import { hasJapanese, voiceCodeOf } from '@/lib/study-lang';
  */
 /**
  * 인물 목소리 (사용자 결정 2026-12-03): 영어 여자 인물은 모두 Samantha · 남자 인물은 모두 Daniel · 나는 Karen.
- * 주인공 넷만 서로 다르게 (그리고 나 Karen 과도 다르게): Lily Samantha · Logan Daniel · Sonya Moira(아일랜드) · Aiden Reed(영국).
- * 일본어는 Kyoko(여) · Otoya(남) — Eloquence(Eddy · Flo …)는 일본어를 읽으면 깨져요.
+ * 주인공 넷만 서로 다르게 (그리고 나 Karen 과도 다르게): Lily Samantha · Logan Daniel · Sonya Tessa(남아공 · Moira 는 끊겨 들려서) · Aiden Reed(영국).
+ * 일본어 인물은 모두 여자 · Kyoko (Otoya 는 아이폰에 따로 받아야 해서) — Eloquence(Eddy · Flo …)는 일본어를 읽으면 깨져요.
  * 높낮이는 아이폰에서 소리가 깨져서 안 바꿔요.
  */
 const PREFER: Record<string, VoicePick> = {
-  Sonya: { name: 'Moira', lang: 'en-IE' },
+  Sonya: { name: 'Tessa', lang: 'en-ZA' },
   Aiden: { name: 'Reed', lang: 'en-GB' },
   [ME]: { name: 'Karen', lang: 'en-AU' },
 };
@@ -46,9 +46,10 @@ const GENDER: Record<string, 'f' | 'm'> = {
   // 상황 맵 직원 (2026-12-03 · 성별이 없으면 남은 목소리 중 아무거나라 Eric 이 우연히 남자였어요) — 영어
   Ben: 'm', Chris: 'm', David: 'm', Eric: 'm', Jason: 'm', Jordan: 'm', Marcus: 'm', Noah: 'm', Owen: 'm', Paul: 'm', Ryan: 'm',
   Emma: 'f', Grace: 'f', Helen: 'f', Martha: 'f', Megan: 'f', Mia: 'f', Olivia: 'f', Rachel: 'f', Sophie: 'f', Tammy: 'f', Tiffany: 'f', Zio: 'f',
-  // 일본어
-  Haruto: 'm', Jun: 'm', Kenta: 'm', Riku: 'm', Ishikawa: 'm', Kobayashi: 'm', Mori: 'm', Nakamura: 'm', Suzuki: 'm', Takahashi: 'm', Tanaka: 'm', Watanabe: 'm', Yamada: 'm', Yamamoto: 'm',
-  Aoi: 'f', Hana: 'f', Haruka: 'f', Mio: 'f', Yui: 'f', Ito: 'f', Morita: 'f', Sato: 'f',
+  Jun: 'm',
+  // 일본어: 모두 여자 인물 (아이폰 기본 일본어 목소리가 Kyoko 하나라서 · 사용자 결정 2026-12-03 · Haruto → Sakura · Kenta → Saki · Riku → Rina)
+  Ishikawa: 'f', Kobayashi: 'f', Mori: 'f', Nakamura: 'f', Suzuki: 'f', Takahashi: 'f', Tanaka: 'f', Watanabe: 'f', Yamada: 'f', Yamamoto: 'f',
+  Sakura: 'f', Saki: 'f', Rina: 'f', Aoi: 'f', Hana: 'f', Haruka: 'f', Mio: 'f', Yui: 'f', Ito: 'f', Morita: 'f', Sato: 'f',
 };
 warmVoices();
 
