@@ -1,7 +1,7 @@
 /**
  * 일본어 상황 맵 힌트 — 전구를 누를 때마다 다른 힌트가 하나씩 (components/lesson/hint-steps).
- * 요미가나가 빠지는 중급 · 고급에서 읽기를 먼저, 그다음 뜻 · 장면 낱말 · 문법 · 첫 마디 · 보기 읽기.
- * 답을 통째로 알려 주는 힌트(문장 전체 읽기 · 상대 말 글자)는 뒤로 미뤄요.
+ * 요미가나가 빠지는 고급에서 읽기를 먼저, 그다음 뜻 · 장면 낱말 · 문법 · (카드 잇기만) 첫 마디 · 보기 읽기.
+ * 정답을 알려 주는 힌트(문장 전체 읽기 · 고르기 문제의 첫 마디)는 없어요 (사용자 요청 2026-12-03).
  * 낱말 · 문법은 그 장면의 Word Bank(bank) · 왕기초 문제(q0) 에서 이 문장에 든 것만 골라요.
  */
 import type { HintStep } from '@/components/lesson/hint-steps';
@@ -66,8 +66,8 @@ export function jaHints(x: JaHintInput): HintStep[] {
   const out: HintStep[] = [];
   // 초급: 힌트도 화면처럼 한자 없이(가타카나는 그대로) + 로마자 — 줄마다 요미가나를 새로 달고(이미 반쯤 달린 줄도) 히라가나로
   const kanaLine = (line: string) => kanaRuby(autoRuby(noRuby(line)));
-  const push = (k: string, raw: string | null | undefined, ready = false) => {
-    const text = raw && mode === 'kana' && !ready ? raw.split('\n').map(kanaLine).join('\n') : raw;
+  const push = (k: string, raw: string | null | undefined) => {
+    const text = raw && mode === 'kana' ? raw.split('\n').map(kanaLine).join('\n') : raw;
     if (text && !out.some((h) => h.text === text)) out.push({ k, text });
   };
   const sayRead = x.say && KANJI.test(x.say) && (!allShown || !x.sayShown) ? autoRuby(x.say) : null;
