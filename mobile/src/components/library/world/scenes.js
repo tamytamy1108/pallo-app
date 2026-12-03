@@ -936,26 +936,26 @@ function todaiLibBuild(g) { const st = { color: 0xC9C2B4, roughness: .9 }, roofM
   return []; }
 
 // 캠퍼스 1안 · 기둥 도서관 (신고전 · 돔 · 계단 · 배너)
-/** 일본어 캠퍼스 도서관 뒤 배경 시안 (개발 중 비교: globalThis.__campusBg = 1~4 · 0 이면 없음 · 2026-12-03) */
-const CAMPUS_BG = () => { let v = +(globalThis.__campusBg || 0); if (!v && typeof __DEV__ !== 'undefined' && __DEV__) { try { v = +(globalThis.localStorage?.getItem('__campusBg') || 0); } catch { v = 0; } } return v >= 1 && v <= 4 ? v : 0; };
-function campusBack(sc, v) {
-  if (!v) return;
+/** 일본어 캠퍼스 도서관 뒤 호수 (사용자 결정 2026-12-03 · 시안 12개 중 호수로): 잔잔한 물 · 모래 물가 · 연잎 · 노 젓는 작은 배 · 물가 소나무 */
+function campusLake(S) {
+  const sc = S.sc;
   const put = (o, d, t, y = -.25, k = 1) => { const [x, z] = along(d, d, t); o.position.set(x, y, z); o.rotation.y = ROW; o.scale.multiplyScalar(k); sc.add(o); return o; };
-  if (v === 1) { // 하얀 회벽 담장 + 기와 지붕 + 뒤로 소나무 줄
-    const wall = new THREE.Group(); wall.add(at(mesh(new THREE.BoxGeometry(44, 1.5, .4), 0xF3EEE2, { line: .03 }), 0, .75, 0));
-    wall.add(at(mesh(new THREE.BoxGeometry(44.4, .22, .9), 0x4C525C, { line: .02 }), 0, 1.6, 0)); wall.add(at(mesh(new THREE.BoxGeometry(44, .3, .42), 0x8A6A4C), 0, .15, 0));
-    put(wall, -17.6, 0);
-    for (let t = -20; t <= 20; t += 3.4) sc.add(pineT(...along(-20.5 - (Math.abs(t) % 2), -20.5 - (Math.abs(t) % 2), t), -.25, 1.6 + ((t * 7) % 3) * .1));
-  } else if (v === 2) { // 초록 언덕 겹겹이 + 언덕 위 삼층탑
-    [[-28, -13, 12, 0x7FB069], [-29, 12, 13, 0x6EA35C], [-27, 0, 10, 0x8CBF73]].forEach(([d, t, r, c]) => { const h = std(new THREE.IcosahedronGeometry(r, 2), { color: c, roughness: .95, flatShading: true }); h.scale.set(1, .8, .6); put(h, d, t, -1); });
-    const pg = pagodaToon(0, 0, 0, 2.6); put(pg, -22.5, -13, 5.2);
-    for (const t of [-18, -9, 9, 15, 19]) sc.add(pineT(...along(-21, -21, t), 0, 1.5));
-  } else if (v === 3) { // 다른 강의동 건물 줄 (벽돌 · 회벽 · 기와)
-    [[-15, 0xB5654A, 3.4], [-7.5, 0xEDE6D6, 2.8], [7.5, 0xC27A5C, 3.0], [15, 0xEDE6D6, 3.4]].forEach(([t, wall, h]) => put(jaHouseToon(0, 0, 0, 5, h, 3, wall, 0x4C525C), -20.5, t, -.25, 1.5));
-    for (const t of [-11, 11, -19, 19]) sc.add(ginkgoT(...along(-18.5, -18.5, t), -.25, 1.2));
-  } else if (v === 4) { // 노란 은행나무 길 (두 줄)
-    for (const [d, off, k] of [[-19.5, 0, 1.5], [-23, 1.8, 1.75]]) for (let t = -18; t <= 18; t += 3.6) sc.add(ginkgoT(...along(d + off * 0, d, t + off), -.25, k + ((t * 7) % 3) * .08));
-  }
+  const shore = std(new THREE.CylinderGeometry(15, 15, .14, 48), { color: 0xD9C9A0, roughness: .95 }); shore.scale.set(2.3, 1, .62); put(shore, -25.5, 0, -.3);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(14.2, 14.2, .16, 48), new THREE.MeshStandardMaterial({ color: 0x7FC3DD, roughness: .15, metalness: .1 })); water.scale.set(2.3, 1, .55); water.userData.water = 1; put(water, -25.5, 0, -.24);
+  // 물결 반짝임 (가는 흰 줄이 천천히 흘러요)
+  const glints = []; for (let k = 0; k < 14; k++) { const g = new THREE.Mesh(new THREE.BoxGeometry(1.2 + (k % 3) * .5, .02, .08), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: .6 })); put(g, -23 - (k % 4) * 1.6, -16 + k * 2.4, -.14); glints.push([g, k]); }
+  // 연잎
+  for (const [d, t] of [[-22.5, -12], [-23, -10.5], [-22.2, 9], [-23.4, 11], [-22.8, 12.4]]) { const pad = std(new THREE.CylinderGeometry(.55, .55, .05, 16), { color: 0x5E9E4E }); put(pad, d, t, -.13); }
+  // 노 젓는 작은 배 (천천히 오가요)
+  const boat = new THREE.Group(); boat.add(at(std(new THREE.BoxGeometry(.8, .26, 2.0), { color: 0xF4F1EA, roughness: .5 }), 0, .13, 0)); boat.add(at(std(new THREE.BoxGeometry(.82, .06, 2.02), { color: 0xC8402E }), 0, .26, 0));
+  put(boat, -25, 0, -.14, 1.3);
+  // 물가 소나무 · 뒤쪽 낮은 언덕
+  for (const t of [-21, -17, 17, 21]) sc.add(pineT(...along(-21, -21, t), -.25, 1.5));
+  for (const [t, c] of [[-14, 0x7FB069], [0, 0x8CBF73], [14, 0x6EA35C]]) { const h = std(new THREE.IcosahedronGeometry(9, 2), { color: c, roughness: .95, flatShading: true }); h.scale.set(1.3, .45, .55); put(h, -34, t, -1.5); }
+  S.ticks.push((t) => {
+    glints.forEach(([g, k]) => { g.material.opacity = .25 + Math.max(0, Math.sin(t * 1.3 + k * 1.7)) * .5; });
+    const p = Math.sin(t * .12) * 9, [x, z] = along(-25, -25, p); boat.position.x = x; boat.position.z = z; boat.position.y = -.14 + Math.sin(t * 1.4) * .03; boat.rotation.y = ROW + (Math.cos(t * .12) > 0 ? 0 : Math.PI);
+  });
 }
 
 function uniLibrary(S) { const sc = S.sc; lawn(sc); const g = new THREE.Group(), stn = { color: 0xE8DCC4, roughness: .85 };
@@ -965,7 +965,7 @@ function uniLibrary(S) { const sc = S.sc; lawn(sc); const g = new THREE.Group(),
   S.ticks.push((t) => bans.forEach((b, i) => b && clothWave(b, t, .07, 3.2, 4.5, 'x', i * 1.3)));
   libraryGarden(S, roofF);
   // 도서관 뒤 나무 줄 · 꽃잎은 뺐어요 (벚꽃 → 초록 나무 둘 다 별로라 '차라리 없애' · 사용자 2026-12-03)
-  if (JA) campusBack(sc, CAMPUS_BG());
+  if (JA) campusLake(S);
   benchSitters(sc); crowd(sc, 2, -7, 3, 0); walkers(S); [[-10, 6], [6, -10], [9, 4], [4, 9]].forEach(([x, z], i) => sc.add(JA ? (i % 2 || CAMPUS_V() === 5 ? ginkgoT(x, z, -.25, 1.0) : sakuraT(x, z, -.25, 1.05)) : tree(x, z, -.25, 1.7, i % 2 ? 0x5DAA5E : 0x6DBE6A))); }
 /** 잔디 벤치에 앉은 학생들 (2026-11-29): 앉은 사람은 꼭 벤치 위에 — 허공에 앉지 않게 (엉덩이 높이 .26 × 1.15 = 좌판 윗면 .24) */
 function benchSitters(sc) { const C = [0x1F4E9C, 0xE0483F, 0xF2C230, 0x2F8F5B, 0xF7F4EE, 0x8E6CF0], wood = { color: 0xB07A4A, roughness: .8 }, iron = { color: 0x2B2B2E, metalness: .4, roughness: .6 };
@@ -2130,7 +2130,8 @@ BUILD.japan = (EL, SC) => {
     // 살짝 곡선으로 떨어져요: 가운데가 위로 볼록 (사용자 요청 2026-12-03)
     const PERP = rt.clone().multiplyScalar(-DM.dot(up)).addScaledVector(up, DM.dot(rt)).normalize(), BOW = -LM * .035;   // 위로 볼록 (아래로 휘어 보였어요)
     // out 을 주면 새 벡터를 만들지 않고 거기에 (매 프레임 쓰는 곳은 out 으로 — 폰에서 쓰레기 줄이기)
-    const onArc = (d, out = new THREE.Vector3()) => out.copy(C0).addScaledVector(DM, d).addScaledVector(PERP, Math.sin(Math.PI * Math.min(1, Math.max(0, d / LM))) * BOW);
+    // 곡선은 길 끝을 지나서도 그대로 이어져요 (끝에서 자르면 꼬리 방향이 확 꺾여 마지막에 멈칫해 보였어요 · 2026-12-03)
+    const onArc = (d, out = new THREE.Vector3()) => out.copy(C0).addScaledVector(DM, d).addScaledVector(PERP, Math.sin(Math.PI * Math.max(0, d / LM)) * BOW);
     const ARC_A = new THREE.Vector3(), ARC_B = new THREE.Vector3(), ARC_C = new THREE.Vector3(), ARC_P = new THREE.Vector3();
     const C1 = onArc(LM * SPL), DF = C3.clone().sub(C1), LF = DF.length(); DF.normalize();
     const LEN = 9, LENF = 3.6, SPD = LM / 6.4;   // 조금 더 천천히 (4.6초 → 6.4초 · 사용자 요청 2026-12-03)

@@ -42,12 +42,12 @@ export function Peek({ n, line, bottom }: { n: number; line: [string, string] | 
       x.set(still ? 0 : withTiming(0, { duration: 550, easing: SLIDE }));
       bubble.set(still ? 1 : withDelay(300, withTiming(1, { duration: 450, easing: SLIDE })));
       wave.set(0);
-      if (!still) wave.set(withDelay(450, withRepeat(withTiming(1, { duration: 1100, easing: Easing.linear }), 2, false)));
+      if (!still) wave.set(withDelay(450, withRepeat(withTiming(1, { duration: 1100, easing: Easing.linear }), 1, false)));
       hide = setTimeout(() => {
-        x.set(still ? 1 : withTiming(1, { duration: 380 }));
+        x.set(still ? 1 : withTiming(1, { duration: 300 }));
         bubble.set(withTiming(0, { duration: 150 }));
-        free = setTimeout(() => setFixedBottom(null), 420);
-      }, 2800);
+        free = setTimeout(() => setFixedBottom(null), 340);
+      }, 1500);   // 2.8초 → 1.5초 (더 빨리 들어가게 · 사용자 요청 2026-12-03 · 들어와서 나가기까지 약 2초)
     }, 120);
     return () => {
       clearTimeout(go);
