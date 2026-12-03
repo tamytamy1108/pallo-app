@@ -16,6 +16,7 @@ import { useListenPlayer } from '@/components/library/listen-player';
 import { BookmarkIcon, CheckIcon, CloseIcon } from '@/components/lesson/icons';
 import { ProgressBar, SoundButton } from '@/components/lesson/lesson-top';
 import { Raised } from '@/components/ui/raised';
+import { LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -24,7 +25,7 @@ import { useScrollEndPad } from '@/components/ui/scroll-end';
 import { findLevel, lessonName, levelLabel, listenItemsOf, listenItemsOfLevel, listenItemsOfMap, parseUnitId, type ListenItem } from '@/data/library';
 import { findScene, localSceneListenItems } from '@/data/situation';
 import { sfx } from '@/lib/feedback';
-import { toggleExpression, useSavedExpressions } from '@/state/expressions';
+import { toggleExpression, useExpressionsReady, useSavedExpressions } from '@/state/expressions';
 import { setNoListen, useLearnPrefs } from '@/state/learn-prefs';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 import { langNameOf } from '@/lib/study-lang';
@@ -119,6 +120,8 @@ function ListeningRoom() {
   const P = listenPrefs.useStore();
   const { noListen } = useLearnPrefs();
   const saved = useSavedExpressions();
+  // 실서버: 내 표현함(서버 목록)을 받기 전엔 '저장한 문장' 이 비어 보이지 않게 불러오는 중으로
+  const savedReady = useExpressionsReady();
   const [filter, setFilter] = useState('all');
   const [seed, setSeed] = useState(() => 1 + Math.floor(Math.random() * 1e9));
   // 다시 섞기: 지금 seed 로 다음 seed 를 만들어요 (그리는 중에 무작위 함수를 부르지 않게)
@@ -324,11 +327,12 @@ function ListeningRoom() {
             </Pressable>
           ))}
           <Pressable onPress={() => pickFilter('mark')} accessibilityRole="button" accessibilityState={{ selected: filter === 'mark' }} style={({ pressed }) => [styles.chip, filter === 'mark' && styles.chipSel, pressed && styles.pressed]}>
-            <PText style={[styles.chipText, filter === 'mark' && { color: Colors.white }]}>저장한 문장 {saved.length}</PText>
+            <PText style={[styles.chipText, filter === 'mark' && { color: Colors.white }]}>{savedReady ? `저장한 문장 ${saved.length}` : '저장한 문장'}</PText>
           </Pressable>
         </ChipScroll>
 
         {/* 문장 줄 */}
+        {filter === 'mark' && !savedReady ? <LoadingState /> : null}
         <View style={styles.list}>
           {list.map((x, i) => {
             const now = i === state.i;
@@ -367,11 +371,13 @@ function listenPrefsSaved(saved: ReturnType<typeof useSavedExpressions>): Listen
   return saved.map((m) => ({ en: m.en, ko: m.ko, tag: '저장한 문장' }));
 }
 
-/** 책갈피: 내 표현함에 저장 ↔ 빼기 (프로토타입 markSpan · .st-ib) */
+/** 책갈피: 내 표현함에 저장 ↔ 빼기 (프로토타입 markSpan · .st-ib). 실서버에서 내 표현함을 받기 전에는 흐리게 · 누를 수 없게 */
 function MarkButton({ en, ko, source }: { en: string; ko: string; source: string }) {
-  const saved = useSavedExpressions().some((x) => x.en === en);
+  const ready = useExpressionsReady();
+  const saved = useSavedExpressions().some((x) => x.en === en) && ready;
   return (
     <Pressable
+      disabled={!ready}
       onPress={() => {
         const on = toggleExpression({ en, ko, source });
         sfx(on ? 'save' : 'tap');
@@ -379,10 +385,10 @@ function MarkButton({ en, ko, source }: { en: string; ko: string; source: string
         else showToast('표현함에서 뺐어요');
       }}
       accessibilityRole="button"
-      accessibilityState={{ selected: saved }}
-      accessibilityLabel={saved ? '표현함에서 빼기' : '내 표현함에 저장'}
+      accessibilityState={{ selected: saved, disabled: !ready, busy: !ready }}
+      accessibilityLabel={!ready ? '내 표현함 불러오는 중' : saved ? '표현함에서 빼기' : '내 표현함에 저장'}
       hitSlop={4}
-      style={({ pressed }) => [styles.ib, saved && styles.ibOn, pressed && styles.ibPressed]}>
+      style={({ pressed }) => [styles.ib, saved && styles.ibOn, pressed && styles.ibPressed, !ready && styles.ibWait]}>
       <BookmarkIcon filled={saved} />
     </Pressable>
   );
@@ -461,6 +467,7 @@ const styles = StyleSheet.create({
   ib: { width: 36, height: 36, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   ibOn: { backgroundColor: Colors.yellow },
   ibPressed: { transform: [{ scale: 0.92 }] },
+  ibWait: { opacity: 0.4 },
   pressed: { transform: [{ scale: 0.96 }] },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 48 },
 });

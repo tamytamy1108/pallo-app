@@ -52,7 +52,7 @@ jest.mock('@/components/ui/text', () => ({ PText: jest.requireActual<typeof impo
 // 효과음 · 진동은 소리 없이 (이름이 뭐든 아무것도 안 하는 함수)
 jest.mock('@/lib/feedback', () => new Proxy({ __esModule: true }, { get: (t, k) => (k in t ? t[k as keyof typeof t] : () => {}) }));
 jest.mock('@/components/ui/toast', () => ({ showToast: jest.fn(), showWarnToast: jest.fn() }));
-jest.mock('@/components/account/member-face', () => ({ MemberFace: () => null }));
+jest.mock('@/components/character/avatar', () => ({ MemberFace: () => null }));
 jest.mock('@/components/ui/sheet', () => ({
   Sheet: ({ open, children, footer }: { open: boolean; children: ReactNode; footer?: ReactNode }) => (open ? <>{children}{footer}</> : null),
 }));

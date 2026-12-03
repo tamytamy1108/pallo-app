@@ -22,11 +22,11 @@ const LOCATE_LINE: Record<LocateStatus, [string, string | null]> = {
 
 /**
  * 가입 › 앱 구경 › 나에게 가장 가까운 지점 (6/6).
- * 화면이 열리면 내 위치를 한 번 받아(권한을 처음이면 물어요) GET /branches?lat=&lng= 로 가까운 순 · 지점마다 방향 · 거리를 보여 줘요.
+ * 화면이 열리면 내 위치를 한 번 받아(권한을 처음이면 물어요) GET /branches 의 지점 좌표와 기기 안에서 견줘 가까운 순 · 지점마다 방향 · 거리를 보여 줘요.
  * 위치를 못 받으면(거절 · 위치 꺼짐 · 위치 모듈 없는 옛 빌드) 지역별 목록 그대로 — 위 줄의 버튼으로 다시 찾아요 (다시 못 묻게 거절했으면 앱 설정).
  * 지점 하나를 누르면 그 지점 안내 전체 화면(onboarding/branch)으로 가요. 거기서 '앱 둘러보기' → 홈.
  * 고른 지점은 나의 지점(me.branch)이 돼요 (연동은 아니라서 비회원 권한 그대로). 쉬는 지점은 체험처럼 흐리게 막아요 (purpose trial).
- * 위치는 저장하지 않고, 서버에는 약 100m 로 깎아 목록 요청에만 실어요.
+ * 위치는 저장하지도 서버로 보내지도 않아요 (기기 밖으로 나가지 않게 — 위치정보법상 개인위치정보 수집이 되지 않도록).
  */
 export default function OnboardingNear() {
   const branchCode = useOnboarding((s) => s.branchCode);

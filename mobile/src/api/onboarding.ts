@@ -40,19 +40,22 @@ export type Compass = 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW';
 /** 위경도 한 점 */
 export type LatLng = { lat: number; lng: number };
 
-/**
- * 지점 시트 한 줄. distanceMeters · direction 은 내 위치(near)를 보냈을 때만 — 내 위치에서 지점까지 거리 · 방위.
- * 위치를 안 보냈거나 지점 좌표가 없으면 null 이고, 위치를 보내면 서버가 가까운 순으로 줘요 (좌표 없는 지점은 맨 뒤).
- */
-export type BranchOption = {
+/** GET /branches 한 줄 — 지점 좌표(latitude · longitude)는 등록 안 된 지점이면 null */
+export type BranchOptionRow = {
   code: string;
   name: string;
   status: 'ACTIVE' | 'PAUSED';
   linkStatus: 'linked' | 'pending' | null;
   region: string | null;
-  distanceMeters: number | null;
-  direction: Compass | null;
+  latitude: number | null;
+  longitude: number | null;
 };
+
+/**
+ * 지점 시트 한 줄 — 서버 줄에 내 위치에서 지점까지 거리 · 방위를 앱에서 붙인 것 (withDistances).
+ * 내 위치가 없거나 지점 좌표가 없으면 null. 내 위치는 서버로 보내지 않아요 (위치정보법 — 기기 밖으로 나가지 않게).
+ */
+export type BranchOption = BranchOptionRow & { distanceMeters: number | null; direction: Compass | null };
 
 const COMPASS_LABEL: Record<Compass, string> = { N: '북쪽', NE: '북동쪽', E: '동쪽', SE: '남동쪽', S: '남쪽', SW: '남서쪽', W: '서쪽', NW: '북서쪽' };
 
@@ -70,11 +73,37 @@ export function relativePlace(b: Pick<BranchOption, 'distanceMeters' | 'directio
   return b.direction ? `${COMPASS_LABEL[b.direction]} ${d}` : d;
 }
 
-/** 거리를 하나라도 받았으면 서버가 가까운 순으로 준 목록 그대로, 아니면 null (지역 묶음으로 보여요) */
+/** 거리를 하나라도 붙였으면 가까운 순으로 정렬된 목록 그대로, 아니면 null (지역 묶음으로 보여요) */
 export const nearestBranches = (rows: BranchOption[]): BranchOption[] | null => (rows.some((b) => b.distanceMeters != null) ? rows : null);
 
-/** 서버에 보내는 위치는 소수 셋째 자리(약 100m)까지만 — 정확한 위치를 넘기지 않고, 조금 움직여도 같은 목록을 다시 써요 */
-export const roundLatLng = (p: LatLng): LatLng => ({ lat: Math.round(p.lat * 1000) / 1000, lng: Math.round(p.lng * 1000) / 1000 });
+const COMPASS_ORDER: Compass[] = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+/** 두 점 사이 거리(m, 반올림) · from 에서 본 to 의 8방위 (같은 점이면 null) — 하버사인 근사, 지점 '가까운 순' 표시용 */
+export function measure(from: LatLng, to: LatLng): { distanceMeters: number; direction: Compass | null } {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const p1 = rad(from.lat);
+  const p2 = rad(to.lat);
+  const dl = rad(to.lng - from.lng);
+  const a = Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  const distanceMeters = Math.round(2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(a))));
+  if (from.lat === to.lat && from.lng === to.lng) return { distanceMeters, direction: null };
+  const y = Math.sin(dl) * Math.cos(p2);
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  const bearing = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  return { distanceMeters, direction: COMPASS_ORDER[Math.round(bearing / 45) % 8] ?? null };
+}
+
+/**
+ * 내 위치(near)에서 지점마다 거리 · 방위를 붙여요. near 가 있으면 가까운 순 (좌표 없는 지점은 맨 뒤, 그 안은 받은 순서 = 이름순),
+ * 없으면 받은 순서 그대로 거리 없이.
+ */
+export function withDistances(rows: BranchOptionRow[], near: LatLng | null): BranchOption[] {
+  const out = rows.map((b): BranchOption => {
+    const at = near && b.latitude != null && b.longitude != null ? { lat: b.latitude, lng: b.longitude } : null;
+    return { ...b, ...(near && at ? measure(near, at) : { distanceMeters: null, direction: null }) };
+  });
+  return near ? out.sort((a, b) => (a.distanceMeters ?? Infinity) - (b.distanceMeters ?? Infinity)) : out;
+}
 
 /** 날짜(YYYY-MM-DD, KST)마다 상담 희망 시각(HH:mm) — 상담 시간이 없는 날은 빈 목록, 오늘은 지난 시각을 빼요 */
 export type TrialSlotDays = { days: { date: string; times: string[] }[] };
@@ -193,8 +222,8 @@ const MOCK_CONSENTS: ConsentDoc[] = [
 ].map((c, i) => ({ ...c, versionId: `mock-consent-${c.code.toLowerCase()}`, body: `${c.title} 전문 (가짜)`, version: 1, effectiveFrom: '2026-01-01', sortOrder: i + 1 }));
 
 const withJeom = (n: string) => (n.endsWith('점') ? n : `${n}점`);
-const MOCK_BRANCHES: BranchOption[] = BRANCHES.map(([n, r]) => ({ code: withJeom(n), name: withJeom(n), status: 'ACTIVE', linkStatus: null, region: r, distanceMeters: null, direction: null }));
-
+/** 가짜 서버 지점 code (= 이름) */
+const MOCK_BRANCH_CODES = BRANCHES.map(([n]) => withJeom(n));
 /** 가짜 서버의 지점 좌표: 이름으로 정한 수도권 안 한 점 (열 곳 중 한 곳은 좌표 없음 — 맨 뒤로 가요) */
 function mockBranchPoint(code: string): LatLng | null {
   const h = hash(code);
@@ -202,32 +231,13 @@ function mockBranchPoint(code: string): LatLng | null {
   return { lat: 37.3 + (h % 400) / 1000, lng: 126.75 + ((h * 7) % 550) / 1000 };
 }
 
-/** 가짜 서버의 거리 · 방위 (서버 GeoPoint 와 같은 하버사인 · 8방위) */
-function mockDistance(from: LatLng, to: LatLng): { distanceMeters: number; direction: Compass | null } {
-  const rad = (d: number) => (d * Math.PI) / 180;
-  const p1 = rad(from.lat);
-  const p2 = rad(to.lat);
-  const dl = rad(to.lng - from.lng);
-  const a = Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
-  const distanceMeters = Math.round(2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(a))));
-  if (from.lat === to.lat && from.lng === to.lng) return { distanceMeters, direction: null };
-  const y = Math.sin(dl) * Math.cos(p2);
-  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
-  const bearing = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
-  const order: Compass[] = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-  return { distanceMeters, direction: order[Math.round(bearing / 45) % 8] ?? null };
-}
-
-/** 가짜 GET /branches — near 를 주면 거리 · 방위를 붙여 가까운 순 (좌표 없는 지점은 맨 뒤, 그 안은 이름순) */
-export function mockBranchOptions(near?: LatLng | null): BranchOption[] {
-  const rows = MOCK_BRANCHES.map((b) => ({ ...b }));
-  if (!near) return rows;
-  return rows
-    .map((b) => {
-      const at = mockBranchPoint(b.code);
-      return at ? { ...b, ...mockDistance(near, at) } : b;
-    })
-    .sort((a, b) => (a.distanceMeters ?? Infinity) - (b.distanceMeters ?? Infinity));
+/** 가짜 GET /branches — 이름순 · 좌표는 mockBranchPoint */
+export function mockBranchOptions(): BranchOptionRow[] {
+  return BRANCHES.map(([n, r]) => {
+    const code = withJeom(n);
+    const at = mockBranchPoint(code);
+    return { code, name: code, status: 'ACTIVE', linkStatus: null, region: r, latitude: at?.lat ?? null, longitude: at?.lng ?? null };
+  });
 }
 
 const MOCK_PALLOLOS: Pallolo[] = [
@@ -259,7 +269,8 @@ export function mockTrialSlots(branchCode: string): TrialSlotDays {
   };
 }
 
-const mockBranchName = (code: string) => MOCK_BRANCHES.find((b) => b.code === code)?.name ?? code;
+/** 가짜 서버는 지점 code 가 곧 이름 */
+const mockBranchName = (code: string) => code;
 
 /** 가짜 지점 안내: 하남점 · 잠실점은 다 적은 지점, 나머지는 주소만 적은 지점 (사진은 없어요 — 스토리가 따로 채워요) */
 export function mockBranchPublicGuide(code: string): BranchPublicGuide {
@@ -349,18 +360,17 @@ export function submitOnboarding(body: OnboardingBody): Promise<OnboardingResult
   return http.post('/onboarding', body);
 }
 
-/** GET /branches — 지점 시트 */
-export function fetchBranchOptions({ near, signal }: Opts & { near?: LatLng | null } = {}): Promise<BranchOption[]> {
-  const p = near ? roundLatLng(near) : null;
-  if (apiConfig.useMock) return mock('branchOptions', () => mockBranchOptions(p));
-  return http.get('/branches', { signal, ...(p ? { query: { lat: p.lat, lng: p.lng } } : {}) });
+/** GET /branches — 지점 시트 (지점 좌표까지). 내 위치는 보내지 않아요 — 거리 · 정렬은 앱에서 (withDistances) */
+export function fetchBranchOptions({ signal }: Opts = {}): Promise<BranchOptionRow[]> {
+  if (apiConfig.useMock) return mock('branchOptions', () => mockBranchOptions());
+  return http.get('/branches', { signal });
 }
 
 /** GET /branches/{code}/guide — 고른 지점 안내 (운영 중인 지점만, 아니면 404) */
 export function fetchBranchPublicGuide(branchCode: string, { signal }: Opts = {}): Promise<BranchPublicGuide> {
   if (apiConfig.useMock)
     return mock('branchPublicGuide', () => {
-      if (!MOCK_BRANCHES.some((b) => b.code === branchCode)) throw mockNotFound();
+      if (!MOCK_BRANCH_CODES.includes(branchCode)) throw mockNotFound();
       return mockBranchPublicGuide(branchCode);
     });
   return http.get(`/branches/${encodeURIComponent(branchCode)}/guide`, { signal });
@@ -370,7 +380,7 @@ export function fetchBranchPublicGuide(branchCode: string, { signal }: Opts = {}
 export function fetchTrialSlots(branchCode: string, { signal }: Opts = {}): Promise<TrialSlotDays> {
   if (apiConfig.useMock)
     return mock('trialSlots', () => {
-      if (!MOCK_BRANCHES.some((b) => b.code === branchCode)) throw mockNotFound();
+      if (!MOCK_BRANCH_CODES.includes(branchCode)) throw mockNotFound();
       return mockTrialSlots(branchCode);
     });
   return http.get('/trial-slots', { signal, query: { branchCode } });

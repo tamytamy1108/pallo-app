@@ -59,7 +59,7 @@ export default function ClubDetail() {
   // 개발용 ?as=host, 또는 마이 '개발 · 사람'의 동아리 역할(lib/dev-profile devClubRole): 호스트 · 멤버로 보기
   const { id, as } = useLocalSearchParams<{ id: string; as?: string }>();
   const key = String(id);
-  // 기기에 있는 동아리(예시 · 내가 만든 것)는 그대로, 아니면 서버 첫머리(GET /clubs/{id}) — 탭 안 내용(게시판 · 사진첩 · 채팅 · 정기 모임)은 아직 예시예요
+  // 기기에 있는 동아리(예시 · 내가 만든 것)는 그대로, 아니면 서버 첫머리(GET /clubs/{id}) — 탭 안 내용(게시판 · 사진첩 · 채팅 · 정기 모임)도 서버 동아리면 서버 값이에요 (api/use-club-detail)
   const detail = useClubDetail(key);
   const c = detail.club;
   const me = useMe();

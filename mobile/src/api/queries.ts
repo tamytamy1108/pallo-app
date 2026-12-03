@@ -35,7 +35,7 @@ import { fetchClubDetail, fetchHangoutDetail, fetchHangoutJoinRequests, fetchMee
 import { fetchLoungeUnreadCounts, type LoungeUnreadCounts, type LoungeUnreadSince } from './lounge';
 import { fetchMyTrialApplications } from './trial-applications';
 import { fetchNotificationSettings } from './notification-settings';
-import { fetchAssetCatalog, fetchBranchOptions, fetchBranchPublicGuide, fetchOnboardingInfo, fetchTrialSlots, roundLatLng, type LatLng } from './onboarding';
+import { fetchAssetCatalog, fetchBranchOptions, fetchBranchPublicGuide, fetchOnboardingInfo, fetchTrialSlots } from './onboarding';
 
 export const queryKeys = {
   me: ['me'] as const,
@@ -63,6 +63,10 @@ export const queryKeys = {
   savedChallenges: ['me', 'saved-challenges'] as const,
   myExpressions: ['me', 'expressions'] as const,
   prosNote: (id: string) => ['me', 'pros-notes', id] as const,
+  /** 그 노트의 내 스터디 일기 — 노트 한 장(prosNote) 키 아래라 노트를 무효화하면 같이 다시 받아요 */
+  prosNoteDiary: (id: string) => ['me', 'pros-notes', id, 'diary'] as const,
+  /** 내 스터디 일기 모아 보기 */
+  studyDiaries: ['me', 'pros-notes', 'diaries'] as const,
   /** 노트 목록 — 열람 뒤 'list' 아래를 통째로 다시 받아요 (NEW 표시) */
   prosNotesAll: ['me', 'pros-notes', 'list'] as const,
   prosNotes: (box: ProsNoteBox, courseId: string | null) => ['me', 'pros-notes', 'list', box, courseId ?? 'all'] as const,
@@ -74,9 +78,8 @@ export const queryKeys = {
   branchGuides: ['me', 'branch-guides'] as const,
   trialApplications: ['me', 'trial-applications'] as const,
   onboardingInfo: ['onboarding'] as const,
-  /** 지점 시트 전체 (위치별 목록도 이 키 아래라 이걸로 다시 받으면 다 새로 받아요) */
+  /** 지점 시트 (지점 좌표까지 — 내 위치 거리 · 정렬은 앱에서) */
   branchOptions: ['branches'] as const,
-  branchOptionsNear: (p: LatLng | null) => (p ? (['branches', 'near', roundLatLng(p).lat, roundLatLng(p).lng] as const) : (['branches'] as const)),
   trialSlots: (branchCode: string) => ['trial-slots', branchCode] as const,
   branchPublicGuide: (branchCode: string) => ['branch-public-guide', branchCode] as const,
   assetCatalog: ['asset-catalog'] as const,
@@ -238,9 +241,8 @@ export const trialApplicationsQuery = () => queryOptions({ queryKey: queryKeys.t
 /** GET /onboarding — 약관 · 미리 채울 값 · 닉네임 규칙 · 언어 · 이유 (가입 중엔 안 바뀌어요) */
 export const onboardingInfoQuery = () => queryOptions({ queryKey: queryKeys.onboardingInfo, queryFn: ({ signal }) => fetchOnboardingInfo({ signal }), staleTime: CONTENT_STALE_MS });
 
-/** GET /branches(?lat=&lng=) — 지점 시트 (연동 상태가 바뀌니 시트를 열 때마다 새로). 위치를 주면 가까운 순 · 거리 · 방위 */
-export const branchOptionsQuery = (near: LatLng | null = null) =>
-  queryOptions({ queryKey: queryKeys.branchOptionsNear(near), queryFn: ({ signal }) => fetchBranchOptions({ near, signal }) });
+/** GET /branches — 지점 시트 (연동 상태가 바뀌니 시트를 열 때마다 새로). 내 위치는 보내지 않아요 — 거리 · 방위는 useBranchOptions 가 붙여요 */
+export const branchOptionsQuery = () => queryOptions({ queryKey: queryKeys.branchOptions, queryFn: ({ signal }) => fetchBranchOptions({ signal }) });
 
 /** GET /branches/{code}/guide — 고른 지점 안내 (지점이 콘솔에서 고칠 때만 바뀌어요) */
 export const branchPublicGuideQuery = (branchCode: string) =>

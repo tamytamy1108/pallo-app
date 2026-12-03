@@ -4,15 +4,20 @@
  * 마이 PRO'S NOTE 카드(GET /me/mypage proNote)에서 열어요. 쓴 리더나 받은 사람만 볼 수 있고(아니면 404), 열람은 받은 사람만 남아요.
  * 서버 노트는 리더가 수업 중 정리한 질문 + AI 답변이에요.
  *
- * `extras` 는 서버에 아직 없는 칸 — 가짜 서버만 채워요(항목 종류 · 예문 · 반에 남긴 인사 · 고마워요 · 친구들 반응).
+ * 받은 사람의 반응도 같은 컨트롤러 — 고마워요(PUT · DELETE /{id}/thanks) · 감사 인사(POST /{id}/messages) · 스터디 일기(GET · PUT /{id}/diary,
+ * 모아 보기 GET /me/pros-notes/diaries). 한 장 응답에 고마워요 누른 사람 · 감사 인사가 같이 와요(같은 노트를 받은 사람과 리더가 봐요).
+ * 다른 멤버 얼굴은 서버가 합성한 이미지 주소(avatarPath)를 받은 그대로 써요 — 없으면 이름으로 그린 얼굴.
+ *
+ * `extras` 는 서버에 아직 없는 칸 — 가짜 서버만 채워요(항목 종류 · 예문 · 반에 남긴 인사).
  * 서버 응답엔 없으니 화면은 그 칸을 그리지 않아요(항목 종류는 '질문', 예문 없음).
  */
-import { getNoteState, markNoteRead } from '@/components/account/store';
-import { MY_TEAMS, PRO_NOTES, PRO_SENT_NOTES, teamNameByNo, TODAY, type ProNoteTag } from '@/data/account';
+import { getNoteState, markNoteRead, saveDiary, sendNoteMessage, setNoteThanks } from '@/components/account/store';
+import { DIARY_EXAMPLES, MY_TEAMS, noteReactions, PRO_NOTES, PRO_SENT_NOTES, sentNoteReactions, teamNameByNo, TODAY, type ProNoteTag } from '@/data/account';
 import { getMe } from '@/state/me';
 
 import { http, type Page } from './client';
 import { apiConfig } from './config';
+import { ApiError } from './errors';
 import { mock, mockNotFound } from './mock';
 
 type Opts = { signal?: AbortSignal };
@@ -46,7 +51,32 @@ export type ProsNoteSummary = {
   previewQuestion: string;
 };
 
-export type ProsNoteDetail = {
+/** 노트 화면의 회원 한 명 (고마워요 누른 사람 · 감사 인사 쓴 사람) */
+export type ProsNoteMember = {
+  /** 앱 계정 코드 — 프로필 열기 (연동이 끊겼거나 가짜 서버 예시면 null) */
+  code: string | null;
+  /** 앱 표시명 */
+  name: string;
+  /** 서버가 합성한 얼굴 이미지 주소 (받은 그대로) — 없으면 null 이고 이름으로 그려요 */
+  avatarPath: string | null;
+  /** 보는 사람 본인 — 내 캐릭터로 그려요 */
+  me: boolean;
+};
+
+/** 감사 인사 한 건 (같은 노트를 받은 사람과 리더가 봐요) */
+export type ProsNoteMessage = {
+  id: number;
+  kind: 'THANKS' | 'QUESTION';
+  text: string;
+  sentAt: string;
+  from: ProsNoteMember;
+};
+
+/** 감사 인사 길이 상한 — 백엔드 ProsNoteMessage.MAX_LENGTH 와 같아요 */
+export const PROS_NOTE_MESSAGE_MAX = 200;
+
+/** 노트 한 장 (머리 + 질의응답) — 보내기 응답(POST /send)도 이 모양이에요 */
+export type ProsNoteDetailBase = {
   note: ProsNoteSummary;
   questions: {
     id: string;
@@ -63,10 +93,29 @@ export type ProsNoteDetail = {
     examples: string[][];
     /** 반에 남긴 인사 */
     bye: string;
-    /** 받은 고마워요 수 (보낸 노트) */
-    thanksCount: number;
   };
 };
+
+/** GET /me/pros-notes/{id} — 질의응답 + 받은 사람들의 반응 */
+export type ProsNoteDetail = ProsNoteDetailBase & {
+  /** 내가 고마워요를 눌렀는지 (리더는 늘 false) */
+  thanked: boolean;
+  thanksCount: number;
+  /** 고마워요 누른 사람 — 최근 누른 순 */
+  thankedBy: ProsNoteMember[];
+  /** 감사 인사 — 보낸 순 */
+  messages: ProsNoteMessage[];
+};
+
+export type ProsNoteThanksState = { thanked: boolean; thanksCount: number };
+
+/** 그 노트에 쓴 내 스터디 일기 (나만 봐요) — 스티커 키 · 질문 번호의 뜻은 data/account DIARY_STICKERS · DIARY_QUESTIONS */
+export type StudyDiary = { noteId: string; stickers: string[]; questionIndex: number; text: string; savedAt: string };
+export type StudyDiaryInput = { stickers: string[]; questionIndex: number; text: string };
+
+/** 일기 모아 보기 한 줄 — 그 노트의 수업 · 리더 이름과 일기 */
+export type StudyDiaryRow = { course: ProsNoteSummary['course']; leaderName: string; diary: StudyDiary };
+export type StudyDiaryPage = Page<StudyDiaryRow> & { totalCount: number };
 
 export type ProsNoteBox = 'RECEIVED' | 'SENT';
 
@@ -90,13 +139,35 @@ const mockCourseId = (no: string) => {
 };
 
 /** 가짜 서버: 앱에서 쓰고 보낸 노트 (api/pros-note-write.ts) — 상세 · 보낸 노트 목록이 같이 봐요 */
-const mockWritten = new Map<string, ProsNoteDetail>();
-export function mockSentProsNote(d: ProsNoteDetail) {
+const mockWritten = new Map<string, ProsNoteDetailBase>();
+export function mockSentProsNote(d: ProsNoteDetailBase) {
   mockWritten.set(d.note.id, d);
 }
 
+/** 가짜 서버의 감사 인사 번호 (예시 · 기기에 남긴 글) */
+let mockMessageSeq = 0;
+const mockMember = (name: string, me = false): ProsNoteMember => ({ code: null, name, avatarPath: null, me });
+
+/**
+ * 가짜 서버: 반응 — 예시 멤버(받은 노트 noteReactions · 보낸 노트 sentNoteReactions)에 기기에 남긴 내 고마워요 · 감사 인사(store)를 얹어요.
+ * 내 것은 받은 노트에서만 (리더는 내 노트에 못 해요).
+ */
+function mockReactions(id: string, sent: boolean): Omit<ProsNoteDetail, keyof ProsNoteDetailBase> {
+  const { thanks, msgs } = getNoteState();
+  const R = sent ? sentNoteReactions(id) : noteReactions(id);
+  const me = getMe().name;
+  const thanked = !sent && !!thanks[id];
+  const thankedBy = [...(thanked ? [mockMember(me, true)] : []), ...R.hearts.map(([who]) => mockMember(who))];
+  const base = Date.now() - 3 * 3600_000;
+  const messages: ProsNoteMessage[] = [
+    ...R.msgs.map((m, i) => ({ id: ++mockMessageSeq, kind: 'THANKS' as const, text: m.text, sentAt: new Date(base + i * 600_000).toISOString(), from: mockMember(m.who) })),
+    ...(sent ? [] : (msgs[id] ?? [])).map((m) => ({ id: ++mockMessageSeq, kind: 'THANKS' as const, text: m.text, sentAt: new Date(m.at ?? Date.now()).toISOString(), from: mockMember(me, true) })),
+  ];
+  return { thanked, thanksCount: thankedBy.length, thankedBy, messages };
+}
+
 /** 가짜 서버: 예시 노트(받은 PRO_NOTES · 보낸 PRO_SENT_NOTES)를 서버 모양으로 */
-function mockProsNote(id: string): ProsNoteDetail {
+function mockProsNoteBase(id: string): ProsNoteDetailBase {
   const written = mockWritten.get(id);
   if (written) return written;
   const sent = PRO_SENT_NOTES.find((x) => x.id === id);
@@ -117,15 +188,41 @@ function mockProsNote(id: string): ProsNoteDetail {
       previewQuestion: n.items[0]?.[1] ?? '',
     },
     questions: n.items.map(([, title, body], i) => ({ id: `${n.id}-${i}`, question: title, answer: body, status: 'ANSWERED', askedAt: `${date}T12:00:00Z` })),
-    extras: { tags: n.items.map(([tag]) => tag), examples: n.items.map(([, , , ex]) => ex), bye: n.bye, thanksCount: sent ? sent.thanksN : 0 },
+    extras: { tags: n.items.map(([tag]) => tag), examples: n.items.map(([, , , ex]) => ex), bye: n.bye },
   };
 }
+
+function mockProsNote(id: string): ProsNoteDetail {
+  const base = mockProsNoteBase(id);
+  // 앱에서 써서 보낸 노트는 아직 아무도 반응하지 않았어요
+  if (mockWritten.has(id)) return { ...base, thanked: false, thanksCount: 0, thankedBy: [], messages: [] };
+  return { ...base, ...mockReactions(id, base.note.viewerRole === 'LEADER') };
+}
+
+/** 가짜 서버: 받은 노트만 반응할 수 있어요 (리더는 409 · 없는 노트는 404) */
+function mockRecipientOnly(id: string) {
+  if (mockProsNoteBase(id).note.viewerRole === 'LEADER') throw new ApiError({ kind: 'client', status: 409, code: 'illegal_operation', message: '내가 보낸 노트에는 할 수 없어요.' });
+}
+
+/** 가짜 서버의 일기 — 기기에 쓴 것 → 없으면 예시. 저장 시각은 기기 글('11.6 22:40')을 올해 날짜로 읽어요 */
+function mockDiary(id: string): StudyDiary | null {
+  const d = getNoteState().diary[id] ?? DIARY_EXAMPLES[id];
+  if (!d?.at) return null;
+  const [md = '', hm = '00:00'] = d.at.split(' ');
+  const [m, day] = md.split('.').map(Number);
+  const [h, min] = hm.split(':').map(Number);
+  const savedAt = new Date(TODAY.getFullYear(), (m || 1) - 1, day || 1, h || 0, min || 0).toISOString();
+  return { noteId: id, stickers: d.st, questionIndex: d.q, text: d.t, savedAt };
+}
+
+/** 기기 일기 저장 시각 글 'M.D HH:mm' */
+const diaryStamp = (t: Date) => `${t.getMonth() + 1}.${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
 
 /** 가짜 서버 목록: 예시 노트를 칸 · 수업으로 거르고 cursor(쪽 번호)로 나눠요 */
 function mockProsNotes({ box, courseId, cursor, limit = 20 }: ProsNoteListParams): Page<ProsNoteListItem> {
   const { read } = getNoteState();
   const all = (box === 'SENT' ? PRO_SENT_NOTES : PRO_NOTES)
-    .map((n) => ({ n, note: mockProsNote(n.id).note }))
+    .map((n) => ({ n, note: mockProsNoteBase(n.id).note }))
     .filter((x) => box === 'SENT' || !courseId || x.note.course.courseId === courseId)
     .map(({ n, note }) => ({ note, unread: box === 'RECEIVED' && !!n.isNew && !read[n.id] }));
   if (box === 'SENT') all.unshift(...[...mockWritten.values()].reverse().map((d) => ({ note: d.note, unread: false })));
@@ -151,4 +248,68 @@ export function fetchProsNote(id: string, { signal }: Opts = {}): Promise<ProsNo
 export function markProsNoteRead(id: string): Promise<void> {
   if (apiConfig.useMock) return mock('prosNoteRead', () => markNoteRead(id));
   return http.post<void>(`/me/pros-notes/${encodeURIComponent(id)}/read`);
+}
+
+const enc = encodeURIComponent;
+
+/** PUT /me/pros-notes/{id}/thanks — 고마워요 (멱등 · 받은 사람마다 처음 한 번 리더에게 알림) */
+export function thankProsNote(id: string): Promise<ProsNoteThanksState> {
+  if (apiConfig.useMock) return mock('prosNoteThank', () => mockToggleThanks(id, true));
+  return http.put(`/me/pros-notes/${enc(id)}/thanks`);
+}
+
+/** DELETE /me/pros-notes/{id}/thanks — 고마워요 취소 (멱등) */
+export function unthankProsNote(id: string): Promise<ProsNoteThanksState> {
+  if (apiConfig.useMock) return mock('prosNoteUnthank', () => mockToggleThanks(id, false));
+  return http.delete(`/me/pros-notes/${enc(id)}/thanks`);
+}
+
+function mockToggleThanks(id: string, on: boolean): ProsNoteThanksState {
+  mockRecipientOnly(id);
+  setNoteThanks(id, on);
+  const { thanked, thanksCount } = mockProsNote(id);
+  return { thanked, thanksCount };
+}
+
+/** POST /me/pros-notes/{id}/messages — 프로님께 감사 인사 (1~200자 · 노트 하나에 10번까지 · 리더에게 알림) */
+export function sendProsNoteMessage(id: string, text: string): Promise<ProsNoteMessage> {
+  if (apiConfig.useMock)
+    return mock('prosNoteMessage', () => {
+      mockRecipientOnly(id);
+      const at = Date.now();
+      sendNoteMessage(id, { kind: '감사 인사', text: text.trim(), at });
+      return { id: ++mockMessageSeq, kind: 'THANKS', text: text.trim(), sentAt: new Date(at).toISOString(), from: mockMember(getMe().name, true) };
+    });
+  return http.post(`/me/pros-notes/${enc(id)}/messages`, { text });
+}
+
+/** GET /me/pros-notes/{id}/diary — 그 노트에 쓴 내 일기 (안 썼으면 204 → null) */
+export function fetchProsNoteDiary(id: string, { signal }: Opts = {}): Promise<StudyDiary | null> {
+  if (apiConfig.useMock) return mock('prosNoteDiary', () => mockDiary(id));
+  return http.get<StudyDiary | null>(`/me/pros-notes/${enc(id)}/diary`, { signal }).then((d) => d ?? null);
+}
+
+/** PUT /me/pros-notes/{id}/diary — 일기 저장(덮어쓰기 · 스티커 하나 이상이나 한 줄 이상) */
+export function saveProsNoteDiary(id: string, input: StudyDiaryInput): Promise<StudyDiary> {
+  if (apiConfig.useMock)
+    return mock('prosNoteDiarySave', () => {
+      mockRecipientOnly(id);
+      saveDiary(id, { st: input.stickers, q: input.questionIndex, t: input.text.trim(), at: diaryStamp(new Date()) });
+      return mockDiary(id) as StudyDiary;
+    });
+  return http.put(`/me/pros-notes/${enc(id)}/diary`, input);
+}
+
+/** GET /me/pros-notes/diaries?cursor&limit — 내 스터디 일기 모아 보기 (수업 날짜 최근 순) */
+export function fetchStudyDiaries({ cursor, limit }: { cursor?: string | null; limit?: number } = {}, { signal }: Opts = {}): Promise<StudyDiaryPage> {
+  if (apiConfig.useMock)
+    return mock('studyDiaries', () => {
+      const rows = PRO_NOTES.map((n) => ({ n, diary: mockDiary(n.id) }))
+        .filter((x): x is { n: (typeof PRO_NOTES)[number]; diary: StudyDiary } => x.diary != null)
+        .map(({ n, diary }) => ({ course: mockProsNoteBase(n.id).note.course, leaderName: n.pro, diary }));
+      const size = limit ?? 20;
+      const page = cursor ? Number(cursor) || 0 : 0;
+      return { items: rows.slice(page * size, (page + 1) * size), nextCursor: (page + 1) * size < rows.length ? String(page + 1) : null, totalCount: rows.length };
+    });
+  return http.get('/me/pros-notes/diaries', { query: { cursor: cursor ?? undefined, limit }, signal });
 }

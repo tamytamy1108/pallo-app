@@ -1,8 +1,8 @@
 /**
  * 마이 B 화면들이 같이 쓰는 작은 상태 (가짜 데이터용 · 백엔드가 생기면 서버 값으로 바꿔요).
  * - 변경 신청: 내 스터디 카드 · 신청서가 같이 봐요 (프로토타입 CHG · `pallo-chg`) — API 39 `/me/change-requests`
- * - PRO'S NOTE: 읽음 · 고마워요 · 보낸 인사 · 스터디 일기 (프로토타입 PNR · PNT · PNM · PND) — API 44 · 45
- * - 설정 · 로그인 연결 · 레벨 변경 요청 (프로토타입 SET · LOGINS · LVREQ) — API 30 · 46 (1:1 문의는 서버: api/support)
+ * - PRO'S NOTE: 읽음 · 고마워요 · 보낸 인사 · 스터디 일기 (프로토타입 PNR · PNT · PNM · PND) — 가짜 서버(api/pros-notes.ts)만 써요, 실서버는 /me/pros-notes
+ * - 설정 · 로그인 연결 (프로토타입 SET · LOGINS) — API 30 · 46 (1:1 문의는 서버: api/support)
  * 모두 기기에 남아요 (프로토타입 `pallo-chg` · `pallo-pn` · `pallo-set` 과 같은 일).
  */
 import { LOGINS_DEFAULT, SETTINGS_DEFAULT, type Diary, type Settings } from '@/data/account';
@@ -37,7 +37,8 @@ export const cancelChangeRequest = () => changeStore.set(null);
 
 // ---------- PRO'S NOTE ----------
 
-export type NoteMessage = { kind: '감사 인사' | '질문'; text: string };
+/** 가짜 서버가 남긴 감사 인사 — at 은 보낸 시각(ms) */
+export type NoteMessage = { kind: '감사 인사' | '질문'; text: string; at?: number };
 type NoteState = {
   read: Record<string, boolean>;
   thanks: Record<string, boolean>;
@@ -48,11 +49,7 @@ const noteStore = createStore<NoteState>({ read: {}, thanks: {}, msgs: {}, diary
 export const useNoteState = () => noteStore.useStore();
 export const getNoteState = noteStore.get;
 export const markNoteRead = (id: string) => noteStore.set((s) => (s.read[id] ? s : { ...s, read: { ...s.read, [id]: true } }));
-export const toggleNoteThanks = (id: string) => {
-  const on = !noteStore.get().thanks[id];
-  noteStore.set((s) => ({ ...s, thanks: { ...s.thanks, [id]: on } }));
-  return on;
-};
+export const setNoteThanks = (id: string, on: boolean) => noteStore.set((s) => ({ ...s, thanks: { ...s.thanks, [id]: on } }));
 export const sendNoteMessage = (id: string, m: NoteMessage) => noteStore.set((s) => ({ ...s, msgs: { ...s.msgs, [id]: [...(s.msgs[id] ?? []), m] } }));
 export const saveDiary = (id: string, d: Diary) => noteStore.set((s) => ({ ...s, diary: { ...s.diary, [id]: d } }));
 
@@ -78,11 +75,6 @@ export function toggleLogin(name: string) {
   loginStore.set({ ...L, [name]: !L[name] });
   return true;
 }
-
-/** 레벨 변경 요청 (예: '한 단계 위로 · 수업이 쉬워요') */
-const levelReqStore = createStore<string | null>(null, { persist: { key: 'level-request', load: (v, initial) => (typeof v === 'string' ? v : initial) } });
-export const useLevelRequest = () => levelReqStore.useStore();
-export const requestLevelChange = (v: string) => levelReqStore.set(v);
 
 /** 공지 읽음 (프로토타입 NREAD — 안 읽은 공지는 제목 옆 분홍 점) */
 const noticeReadStore = createStore<Record<string, boolean>>({}, { persist: { key: 'notice-read' } });

@@ -5,20 +5,19 @@ import { StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 're
 
 import { apiErrorMessage } from '@/api/errors';
 import { useMyPage } from '@/api/use-my-page';
-import { useNoteWait, useProsNotes, type NoteRowView } from '@/api/use-pros-note';
+import { type NoteRowView, useNoteWait, useProsNotes, useStudyDiaries } from '@/api/use-pros-note';
 import { useProsNoteDrafts } from '@/api/use-pros-note-write';
 import { Pressable } from '@/components/ui/pressable';
 import { AccountPage, Box, Icon, Lift } from '@/components/account/parts';
 import { DiaryList } from '@/components/account/diary-list';
 import { NoteRow, savedNoteItems } from '@/components/account/pro-note-parts';
-import { useNoteState } from '@/components/account/store';
 import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { DIARY_EXAMPLES, PN_TAG_COLOR, teamNameByNo } from '@/data/account';
+import { PN_TAG_COLOR, teamNameByNo } from '@/data/account';
 import { sfx } from '@/lib/feedback';
 import { toggleExpression, useSavedExpressions } from '@/state/expressions';
 import { MemberOnly } from '@/components/common/member-lock';
@@ -28,7 +27,7 @@ import { ChipScroll } from '@/components/ui/chip-scroll';
  * PRO'S NOTE 모아 보기 (프로토타입 pnListHTML): 오늘 준비 중 · 나의 스터디 일기 · 저장한 표현 · 전체 / 팀별 / 저장한 표현 탭.
  * ?view=diary 면 나의 스터디 일기 모아 보기 (프로토타입 내 활동 › 일기 diaryHTML).
  * 값: 목록 = GET /me/pros-notes (api/use-pros-note.ts useProsNotes · 받은 노트 RECEIVED · 팀 칩 = courseId),
- * 팀 칩 = GET /me/mypage (study.teams). 저장한 표현 · 일기는 기기에만. 앱엔 프로가 없어서 보낸 노트(SENT) 칸은 그리지 않아요.
+ * 팀 칩 = GET /me/mypage (study.teams). 일기 = GET /me/pros-notes/diaries (useStudyDiaries). 저장한 표현은 기기에만. 앱엔 프로가 없어서 보낸 노트(SENT) 칸은 그리지 않아요.
  * '오늘 n팀 노트 준비 중' 은 서버에 아직 없어 가짜 서버일 때만.
  */
 function ProNotesScreen() {
@@ -71,7 +70,6 @@ function monthGroups(rows: NoteRowView[]) {
 }
 
 function NotesList() {
-  const { diary } = useNoteState();
   const saved = savedNoteItems(useSavedExpressions());
   // 팀 칩 = 내 스터디에서 듣는 수업 (마이 집계 study.teams · courseId 로 서버가 걸러요)
   const teams = useMyPage().data?.study?.teams ?? [];
@@ -81,10 +79,9 @@ function NotesList() {
   const { tab: firstTab } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<string>(firstTab === 'saved' ? 'saved' : 'all');
   const q = useProsNotes('RECEIVED', tab === 'all' || tab === 'saved' ? null : tab);
-  // 일기는 기기에만 — 받아 온 노트 중 일기를 쓴 것 (최근 순)
-  const diaries = (q.data ?? []).filter((n) => (diary[n.id] ?? DIARY_EXAMPLES[n.id])?.at);
-  const last = diaries[0];
-  const lastD = last ? (diary[last.id] ?? DIARY_EXAMPLES[last.id]) : null;
+  // 내 스터디 일기 (서버) — 칸에는 전체 수와 가장 최근 수업 일기 한 줄
+  const diaries = useStudyDiaries().data;
+  const last = diaries?.rows[0];
   const sv = saved[saved.length - 1];
   const tabs: [string, string][] = [['all', '전체'], ...teams.map((t): [string, string] => [t.courseId, t.courseTitle]), ['saved', `저장한 표현 ${saved.length}`]];
 
@@ -146,9 +143,9 @@ function NotesList() {
         <Tile
           icon={<Image source={require('@/assets/characters/c-upright-yellow.png')} style={styles.tileImg} contentFit="contain" />}
           title="나의 스터디 일기"
-          n={diaries.length}
+          n={diaries?.total ?? 0}
           unit="편"
-          preview={last && lastD ? `${last.m}.${last.d} · ${(lastD.t || '').slice(0, 18)}…` : '노트 맨 아래에서 써요'}
+          preview={last ? `${last.m}.${last.d} · ${(last.diary.t || '').slice(0, 18)}…` : '노트 맨 아래에서 써요'}
           onPress={() => {
             sfx('tap');
             router.push({ pathname: '/me/notes', params: { view: 'diary' } });
