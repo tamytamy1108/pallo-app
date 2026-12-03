@@ -465,8 +465,8 @@ export function ShadowTask({
             {/* 힌트 전구: 다른 문제처럼 아래 고정 칸 위 오른편 */}
             {steps.bulb}
             {/* 틀렸을 때 띠: 자리를 늘 잡아 두고 보였다 숨기기만 — 칸이 커졌다 줄며 카드가 튀거나 가려지지 않게 (2026-12-03) */}
-            <View style={[styles.retrySlot, !retry && styles.retryHidden]} pointerEvents="none" accessibilityElementsHidden={!retry} importantForAccessibility={retry ? 'auto' : 'no-hide-descendants'}>
-              <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry} />
+            <View style={styles.retrySlot} pointerEvents="none">
+              {retry ? <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry} /> : null}
             </View>
             {mode === 'voice' && speech.problem && (
               <SpeechProblemLine problem={speech.problem} style={styles.problem} color={Colors.inkSub} />
@@ -579,8 +579,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24 },
   bodyNoHead: { gap: 14 },
-  retrySlot: { minHeight: 78 },
-  retryHidden: { opacity: 0 },
+  // 띠 높이 그대로 (위 8 + 캐릭터 줄 68 + 아래 18) — 보였다 숨겨도 칸 높이가 안 변해요
+  retrySlot: { minHeight: 94 },
   thumbBox: { gap: 14 },
   measuring: { opacity: 0 },
   koNoHead: { marginTop: 0 },
