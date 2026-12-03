@@ -206,9 +206,10 @@ const ALL_NOTIS: Noti[] = [
   { id: 'g-trial', kind: 'notice', icon: 'cal', text: '체험 상담 신청이 접수됐어요 · 지점에서 곧 연락드려요', time: '1시간 전', href: '/me/consultations', read: false, guest: 'only' },
   { id: 'g-hello', kind: 'learn', icon: 'book', text: 'PALLO에 오신 걸 환영해요 · 1과는 무료로 끝까지 해 볼 수 있어요', time: '어제', href: '/unit/1?lv=1', read: true, guest: 'only' },
   // 받는 쪽 예시 (추가 제안 · api-additions A37): 팔로우한 멤버의 '같이 갈래요?' → [좋아요]로 답해요 (사전 출석 시트로 가지 않아요 · 2026-12-01)
-  { id: 'inv1', kind: 'learn', who: { name: '민준', bg: '#E3EAF8', body: 'sky' }, text: '민준님이 오늘 21:00 영어 세션에 가요. 같이 갈래요?', time: '5분 전', href: '', read: false, like: true },
-  // 보낸 쪽 예시 (A37 invite_liked): 내가 보낸 '같이 갈래요?'에 받은 사람이 [좋아요] → 푸시 + 알림함 한 줄 (누른 사람 얼굴 · 화면 이동 없음)
-  { id: 'invl1', kind: 'learn', who: { name: '지우', bg: '#FCE3EA', body: 'pink' }, text: '지우님이 내 \'같이 갈래요?\'에 좋아요를 눌렀어요', time: '8분 전', href: '', read: false },
+  { id: 'inv1', kind: 'learn', who: { name: '지우', bg: '#FCE3EA', body: 'pink' }, text: '지우님이 오늘 21:00 영어 세션에 가요. 같이 갈래요?', time: '5분 전', href: '', read: false, like: true },
+  // 보낸 쪽 예시 (A37 SESSION_INVITE_LIKED): 내가 보낸 '같이 갈래요?'에 받은 사람이 [좋아요] → 푸시 + 알림함 한 줄 (누른 사람 얼굴 · 화면 이동 없음)
+  // 얼굴은 늘 상대: 지우가 민준에게 초대 → 민준은 지우 얼굴 · 민준이 좋아요 → 지우는 민준 얼굴
+  { id: 'invl1', kind: 'learn', who: { name: '민준', bg: '#E3EAF8', body: 'sky' }, text: '민준님이 내 \'같이 갈래요?\'에 좋아요를 눌렀어요', time: '8분 전', href: '', read: false },
   // 프로만: 내 노트에 온 감사 인사 · 고마워요
   ...proNoteNotis(),
   // 팔로우한 멤버의 퀘스트 성공 → 같은 단계로 (첫 챕터 · 회원 잠금은 레슨 화면이 지켜요)
