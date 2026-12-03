@@ -83,7 +83,7 @@ export function Foot({ children }: { children: ReactNode }) {
 
 /** 아래 고정 칸 위 흐림: 글이 칸 밑으로 스르르 사라지게 (리액션이 떠 있는 느낌) */
 export const FootFade = () => (
-  <LinearGradient pointerEvents="none" colors={['rgba(251,246,234,0)', Colors.cream]} style={{ position: 'absolute', left: 0, right: 0, top: -28, height: 28 }} />
+  <LinearGradient pointerEvents="none" colors={['rgba(251,246,234,0)', Colors.cream]} style={{ position: 'absolute', left: 0, right: 0, top: -26, height: 26 }} />
 );
 
 

@@ -17,7 +17,7 @@ import { BetterBox, TopPart, UpgradeCard } from '../parts';
 import { aiBetter } from '@/api/ai';
 import { aiFix, junkWith, phraseRe, upgradeOf, words } from '../text';
 import type { ExprsTask } from '../types';
-import { CardHead, EndMsg, EndNote, FootRow, GoBtn, Msg, Spk, SUB } from '../ui';
+import { CardHead, EndNote, FootRow, GoBtn, Msg, Spk, SUB } from '../ui';
 import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
 import { Appear } from '@/components/ui/appear';
 import { useFocusRing } from '@/components/ui/grow-input';
@@ -164,12 +164,11 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
           })}
         </Body>
         <Foot>
-          <EndNote good={fixN === 0}>
-            <EndMsg rest={fixN === 0 ? `완벽해요! 예문 ${rows.length}개 모두 맞아요` : `좋아요! 고친 문장 ${fixN}개`} good={fixN === 0} />
+          <EndNote good={fixN === 0} rest={fixN === 0 ? `완벽해요! 예문 ${rows.length}개 모두 맞아요` : `좋아요! 고친 문장 ${fixN}개`}>
+            <FootRow>
+              <GoBtn label={rt.goLabel} onPress={rt.next} />
+            </FootRow>
           </EndNote>
-          <FootRow>
-            <GoBtn label={rt.goLabel} onPress={rt.next} />
-          </FootRow>
         </Foot>
       </>
     );

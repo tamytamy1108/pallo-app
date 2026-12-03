@@ -1,5 +1,4 @@
 import { FeedbackChip } from '@/components/lesson/fix-text';
-import { Image } from 'expo-image';
 import { CHAT_FACE, PalloFace } from '@/components/lesson/chat-face';
 import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -8,8 +7,8 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpri
 
 import { offerChallenge } from '@/lib/chal-offer';
 import { BubbleSpeaker } from '@/components/lesson/chat';
+import { FeedbackBand } from '@/components/lesson/feedback-band';
 import { Avatar, MicButton, ModeTabs as LessonModeTabs, SaveButton, SpeakerButton, NoSpeakToggle as LessonNoSpeakToggle } from '@/components/lesson/lesson-ui';
-import { Appear } from '@/components/ui/appear';
 import { Pressable } from '@/components/ui/pressable';
 import { StudyButton } from '@/components/ui/study-button';
 import { PText } from '@/components/ui/text';
@@ -426,36 +425,17 @@ export function MicKey({ on, combo, onPress }: { label?: string; live?: string; 
   return <MicButton listening={on} combo={combo} onPress={onPress} />;
 }
 
-/** 아래 띠의 결과 줄: 팔로(맞으면 노랑 · 아니면 보라) + 한 줄 (프로토타입 endFB) */
-export function EndNote({ good, children }: { good: boolean; children: ReactNode }) {
-  return (
-    <View style={s.end} accessibilityLiveRegion="polite">
-      <Appear kind="reactHop">
-        <Image source={good ? IMG.yellow : IMG.purple} style={s.endImg} contentFit="contain" />
-      </Appear>
-      <View style={s.flex}>{children}</View>
-    </View>
-  );
-}
 /**
- * 결과 줄 글씨: 큰 제목 + 작은 한 줄 (상황 장면 정답 띠와 같은 크기).
- * title 이 없으면 rest 의 첫 '!' 또는 ' · ' 앞을 제목으로 써요.
+ * 아래 띠의 결과 줄 (프로토타입 endFB): 모든 레벨 같은 리액션 띠(lesson/feedback-band) — 맞으면 노랑 팔로 · 보라 제목, 아니면 보라 팔로 · 분홍 제목.
+ * title 이 없으면 rest 의 첫 '!' 또는 ' · ' 앞을 제목으로 써요. 한국어 줄은 줄이지 않아요 (빠진 칸 · 시간 안내).
+ * 아래 버튼(FootRow)은 children 으로 — 띠와 버튼 사이가 Lv.0~2 와 같은 18 이에요.
  */
-export function EndMsg({ title, rest, good = false }: { title?: string; rest: string; good?: boolean }) {
+export function EndNote({ good, title, rest, children }: { good: boolean; title?: string; rest: string; children?: ReactNode }) {
   const [head, sub] = title ? [title, rest.replace(/^ · /, '')] : splitHead(rest);
   return (
-    <View>
-      <Appear kind="reactWord" delay={100} style={s.endWord}>
-        <PText style={s.endTitle} color={good ? Colors.purple : PINK_INK}>
-          {head}
-        </PText>
-      </Appear>
-      {sub ? (
-        <PText style={s.endSub} color={SUB}>
-          {sub}
-        </PText>
-      ) : null}
-    </View>
+    <FeedbackBand kind={good ? 'good' : 'bad'} en={head} ko={sub} fullKo>
+      {children}
+    </FeedbackBand>
   );
 }
 function splitHead(text: string): [string, string] {
@@ -594,12 +574,5 @@ export const s = StyleSheet.create({
   usedIOff: { borderColor: '#B9B2A3' },
   usedT: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
   tabsWrap: {},
-  // 독해 질문 정답 띠(lesson/feedback-band)와 같은 크기로 — 띠가 두꺼워 보이지 않게
-  // 리액션 띠: Lv.0~2 FeedbackBand 와 같은 크기 · 간격 (제목 25 · 버튼까지 18)
-  end: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 8, marginBottom: 8 },
-  endImg: { width: 88, height: 70, marginBottom: -2 },
-  endTitle: { fontFamily: Font.display, fontSize: 25, lineHeight: 30, letterSpacing: -0.4 },
-  endWord: { transformOrigin: 'left bottom', alignSelf: 'flex-start' },
-  endSub: { marginTop: 2, fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
   row: { flexDirection: 'row', gap: 10 },
 });

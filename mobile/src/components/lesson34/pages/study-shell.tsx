@@ -6,9 +6,9 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { DevSkip } from '@/components/dev-skip';
 import { Pressable } from '@/components/ui/pressable';
-import { CloseIcon, SpeakerIcon } from '@/components/lesson/icons';
+import { CloseIcon } from '@/components/lesson/icons';
 import { LessonModal } from '@/components/lesson/lesson-modal';
-import { COUNT, ProgressBar } from '@/components/lesson/lesson-top';
+import { COUNT, ProgressBar, SoundButton } from '@/components/lesson/lesson-top';
 import { PText } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
 import { findStep34 } from '@/data/lessons34';
@@ -62,15 +62,8 @@ export function StudyShell({ ctx, title, children }: { ctx: StepCtx; title: stri
             {Math.min(prog.done, n)}/{n}
           </PText>
         ) : null}
-        <Pressable
-          onPress={toggleSound}
-          accessibilityRole="switch"
-          accessibilityLabel="소리 끄기"
-          accessibilityState={{ checked: soundOff }}
-          style={StyleSheet.flatten([styles.icon, soundOff && styles.off])}
-          hitSlop={6}>
-          <SpeakerIcon off={soundOff} color={soundOff ? '#5B4BA8' : Colors.ink} />
-        </Pressable>
+        {/* 문제 진행기와 같은 소리 버튼 (켜기 · 15분 끄기 이름도 같아요) */}
+        <SoundButton off={soundOff} onPress={toggleSound} />
       </View>
       <View style={styles.flex}>{children({ soundOff, finish: finishQuiet, progress, doneLabel })}</View>
       {!celebrate ? <DevSkip onFinish={() => finishQuiet(null)} /> : null}
@@ -98,6 +91,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 4 },
   icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  off: { backgroundColor: '#E6DEFA' },
   count: COUNT,
 });

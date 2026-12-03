@@ -21,7 +21,6 @@ import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
-import { LayerModal } from '@/components/ui/sheet-stack';
 import { isJaText } from '@/lib/study-lang';
 import { afterVoices, speak } from '@/lib/tts';
 
@@ -288,33 +287,6 @@ export function Avatar({ who, role, size }: { who: string; role?: string; size: 
   return <MemberAvatar name={who} size={size} av={role ? staffLookOf(who, role) : undefined} />;
 }
 
-/* ---------- 그만할까요? (프로토타입 stQuitAsk · .ls-m) ---------- */
-export function QuitSheet({ open, onStay, onQuit }: { open: boolean; onStay: () => void; onQuit: () => void }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <LayerModal visible={open} transparent animationType="fade" onRequestClose={onStay} statusBarTranslucent>
-      <View style={[styles.quitDim, { paddingBottom: 16 + insets.bottom }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onStay} accessibilityLabel="계속하기" />
-        <Drop dy={6} radius={26} style={styles.full}>
-        <View style={styles.quitCard} accessibilityRole="alert" accessibilityLabel="정말 그만할까요?">
-          <Image source={require('@/assets/characters/c-purple-standard-3d.png')} style={styles.quitImg} contentFit="contain" />
-          <PText style={styles.quitTitle}>정말 그만할까요?</PText>
-          <PText style={styles.quitMsg} color={SUB}>
-            여기까지 한 건 저장돼요
-          </PText>
-          <View style={styles.full}>
-            <BigBtn label="계속하기" onPress={onStay} />
-          </View>
-          <Pressable onPress={onQuit} accessibilityRole="button" accessibilityLabel="그만하기" style={styles.skip}>
-            <PText style={styles.skipText}>그만하기</PText>
-          </Pressable>
-        </View>
-        </Drop>
-      </View>
-    </LayerModal>
-  );
-}
-
 /** 배열 섞기 (프로토타입 stShuffle) */
 export function shuffle<T>(a: readonly T[]): T[] {
   const b = a.slice();
@@ -348,17 +320,17 @@ export const reactGoodFor = (sample: string) => (isJaText(sample) ? REACT_GOOD_J
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  full: { alignSelf: 'stretch' },
   kick: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   opt: { minHeight: 54, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2.5, borderColor: Colors.ink, borderBottomWidth: 6, backgroundColor: Colors.white, justifyContent: 'center' },
   optDown: { borderBottomWidth: 2.5, marginTop: 3.5 },
   // 정답: 레슨 고르기와 같은 노란 칸
   optRight: { backgroundColor: Colors.yellow, borderBottomWidth: 2.5, marginTop: 3.5 },
-  optWrong: { backgroundColor: L.noBg, borderColor: L.noRed, borderStyle: 'dashed', borderBottomWidth: 2.5, marginTop: 3.5, opacity: 0.8 },
+  optWrong: { backgroundColor: L.noBg, borderColor: L.noRed, borderStyle: 'dashed', borderBottomWidth: 2.5, marginTop: 3.5 },
   optText: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21 },
   optKo: { marginTop: 3, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 12.5 * 1.4 },
   foot: { paddingTop: 10, paddingHorizontal: 20, gap: 10, backgroundColor: Colors.cream },
-  footFade: { position: 'absolute', left: 0, right: 0, top: -22, height: 22 },
+  // 위 흐림 높이: 모든 레벨 문제 화면과 같은 26 (lesson/task-layout · lesson34/frame)
+  footFade: { position: 'absolute', left: 0, right: 0, top: -26, height: 26 },
   qko: { fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.5, textAlign: 'center' },
   res: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingLeft: 14, paddingRight: 12, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   resNo: { borderStyle: 'dashed' },
@@ -367,11 +339,4 @@ const styles = StyleSheet.create({
   resEn: { fontFamily: Font.body800, fontSize: 14, lineHeight: 14 * 1.4 },
   resKo: { marginTop: 1, fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
   av: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
-  quitDim: { flex: 1, justifyContent: 'flex-end', padding: 16, backgroundColor: 'rgba(30,26,43,0.45)' },
-  quitCard: { alignItems: 'center', gap: 6, paddingHorizontal: 18, paddingBottom: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 26, backgroundColor: Colors.white },
-  quitImg: { width: 104, height: 104, marginTop: -52 },
-  quitTitle: { fontFamily: Font.body900, fontSize: 20, lineHeight: 28 },
-  quitMsg: { marginBottom: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 20 },
-  skip: { alignSelf: 'stretch', height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
-  skipText: { fontFamily: Font.body800, fontSize: 15, lineHeight: 20 },
 });

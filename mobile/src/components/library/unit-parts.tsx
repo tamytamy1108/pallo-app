@@ -137,10 +137,10 @@ export function HeadphoneIcon({ size = 22, color = Colors.ink }: { size?: number
   );
 }
 
-/** 보라 리스닝 룸 카드 (프로토타입 .st-lrbtn) */
-export function ListenCard({ sub, onPress }: { sub?: string; onPress: () => void }) {
+/** 보라 리스닝 룸 카드 (프로토타입 .st-lrbtn) — 과 화면 · 상황 맵 퀘스트 화면이 같이 써요 */
+export function ListenCard({ sub, onPress, accessibilityLabel }: { sub?: string; onPress: () => void; accessibilityLabel?: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={sub ? `리스닝 룸 · ${sub}` : '리스닝 룸'}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? (sub ? `리스닝 룸 · ${sub}` : '리스닝 룸')}>
       {({ pressed }) => (
         <Raised radius={22} pressed={pressed} style={styles.tight}>
           <View style={styles.lr}>
@@ -160,6 +160,66 @@ export function ListenCard({ sub, onPress }: { sub?: string; onPress: () => void
             <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={Colors.white} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
               <Path d="m9 6 6 6-6 6" />
             </Svg>
+          </View>
+        </Raised>
+      )}
+    </Pressable>
+  );
+}
+
+/**
+ * 단계 카드 (프로토타입 .st-step): 번호(끝내면 체크) · 이름 · 설명 한 줄 · 다음/이어서/다시 하기 · +P.
+ * 과 화면(unit/[id]) · 상황 맵 퀘스트 화면(scene/hub)이 같이 써요. 누르면 내용이 그림자 자리로 내려앉아요 (Raised).
+ */
+export function StepCard({
+  no,
+  title,
+  desc,
+  tag,
+  xp,
+  done,
+  next,
+  color,
+  accessibilityLabel,
+  onPress,
+}: {
+  no: number;
+  title: string;
+  desc: string;
+  /** '이어서' · '다음' · '다시 하기' · '' */
+  tag: string;
+  xp: number;
+  done: boolean;
+  next: boolean;
+  /** 다음 · 끝낸 단계 번호 바탕색 (구역 색) */
+  color: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
+      {({ pressed }) => (
+        <Raised radius={22} pressed={pressed} style={styles.tight}>
+          <View style={[styles.step, next && styles.stepNext]}>
+            <View style={[styles.sn, (next || done) && { backgroundColor: color }]}>
+              {done ? (
+                <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={Colors.ink} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round">
+                  <Path d="m5 12 5 5 9-10" />
+                </Svg>
+              ) : (
+                <PText style={styles.snText}>{no}</PText>
+              )}
+            </View>
+            <View style={styles.stepT}>
+              <PText style={styles.stepB}>{title}</PText>
+              <PText style={styles.stepS} numberOfLines={1}>
+                {desc}
+              </PText>
+            </View>
+            <View style={styles.min}>
+              {tag ? <PText style={styles.minB}>{tag}</PText> : null}
+              <PText style={styles.minText}>+{xp}P</PText>
+            </View>
           </View>
         </Raised>
       )}
@@ -203,4 +263,14 @@ const styles = StyleSheet.create({
   lrT: { flex: 1, minWidth: 0, gap: 2 },
   lrB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 19.5 },
   lrS: { fontFamily: Font.body600, fontSize: 12, lineHeight: 17, color: 'rgba(255,255,255,0.75)' },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
+  stepNext: { backgroundColor: Colors.nextSoft },
+  sn: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
+  snText: { fontFamily: Font.display, fontSize: 13, lineHeight: 16 },
+  stepT: { flex: 1, minWidth: 0, gap: 2 },
+  stepB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 19.5, letterSpacing: -0.2 },
+  stepS: { fontFamily: Font.body600, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
+  min: { alignItems: 'flex-end' },
+  minB: { fontFamily: Font.body900, fontSize: 12, lineHeight: 18 },
+  minText: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16.5, color: Colors.inkSub },
 });

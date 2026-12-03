@@ -15,7 +15,7 @@ import { KoReveal } from '../ko-reveal';
 import { Body, Foot, useRunner } from '../frame';
 import { TopPart } from '../parts';
 import type { FillTask } from '../types';
-import { EndMsg, EndNote, FootRow, GoBtn, LINE, MarkBtn, PINK_INK, Spk, Stars, SUB, sayEn } from '../ui';
+import { EndNote, FootRow, GoBtn, LINE, MarkBtn, PINK_INK, Spk, Stars, SUB, sayEn } from '../ui';
 
 type Ph = 'fill' | 'retry' | 'done';
 /** 칸 상태: 맞음(노랑 · 잠김) · 틀림(분홍 · 흔들림) · 다시 채울 칸(분홍 점선) · 정답 보여 줌 */
@@ -144,6 +144,41 @@ export function FillBlock({ task: t }: { task: FillTask }) {
 
   const doneMsg = allFirst ? '완벽해요! 일기가 완성됐어요' : stars === 2 ? '잘했어요! 다시 해서 다 맞혔어요' : '괜찮아요! 정답으로 채웠어요';
 
+  // 넣어 볼 단어 · 버튼 (결과 띠가 있으면 띠 안에)
+  const footBody = (
+    <>
+      {/* 넣어 볼 단어: 빈칸을 채우는 동안 늘 보이게 아래 고정 칸에 */}
+      {ph !== 'done' ? (
+      <View style={styles.bankWrap}>
+        <PText style={styles.bankT} color={SUB}>
+          넣어 볼 단어
+        </PText>
+        <View style={styles.bank}>
+          {bank.map((w, b) =>
+            put.includes(b) ? (
+              <View key={`${b}:off`} style={styles.chipOff}>
+                <PText style={styles.chipT} color="transparent">
+                  {w}
+                </PText>
+              </View>
+            ) : (
+              <Appear key={`${b}:on`} kind="popIn">
+                <Pressable onPress={() => tapChip(b)} disabled={busy} accessibilityRole="button" accessibilityLabel={`${w} 넣기`} hitSlop={4}>
+                  {({ pressed }) => (
+                    <View style={StyleSheet.flatten([styles.chip, pressed && styles.pressed])}>
+                      <PText style={styles.chipT}>{w}</PText>
+                    </View>
+                  )}
+                </Pressable>
+              </Appear>
+            ),
+          )}
+        </View>
+      </View>
+      ) : null}
+      <FootRow>{ph === 'done' ? <GoBtn label={rt.goLabel} onPress={rt.next} /> : <GoBtn label="확인" disabled={!full || busy} onPress={check} />}</FootRow>
+    </>
+  );
   return (
     <>
       {/* 다시 채울 때 · 끝났을 때 아래(단어 칩 · 결과)까지 내려가요 */}
@@ -188,45 +223,14 @@ export function FillBlock({ task: t }: { task: FillTask }) {
         )}
       </Body>
       <Foot>
-        {ph === 'done' ? (
-          <EndNote good={stars >= 2}>
-            <EndMsg rest={doneMsg} good={stars >= 2} />
+        {/* 결과 리액션: 모든 레벨 같은 띠 — 아래 단어 · 버튼은 띠 안으로 (띠와 사이 18) */}
+        {ph === 'done' || ph === 'retry' ? (
+          <EndNote good={ph === 'done' && stars >= 2} rest={ph === 'done' ? doneMsg : '아쉬워요! 분홍 칸만 한 번 더'}>
+            {footBody}
           </EndNote>
-        ) : ph === 'retry' ? (
-          <EndNote good={false}>
-            <EndMsg rest="아쉬워요! 분홍 칸만 한 번 더" />
-          </EndNote>
-        ) : null}
-        {/* 넣어 볼 단어: 빈칸을 채우는 동안 늘 보이게 아래 고정 칸에 */}
-        {ph !== 'done' ? (
-        <View style={styles.bankWrap}>
-          <PText style={styles.bankT} color={SUB}>
-            넣어 볼 단어
-          </PText>
-          <View style={styles.bank}>
-            {bank.map((w, b) =>
-              put.includes(b) ? (
-                <View key={`${b}:off`} style={styles.chipOff}>
-                  <PText style={styles.chipT} color="transparent">
-                    {w}
-                  </PText>
-                </View>
-              ) : (
-                <Appear key={`${b}:on`} kind="popIn">
-                  <Pressable onPress={() => tapChip(b)} disabled={busy} accessibilityRole="button" accessibilityLabel={`${w} 넣기`} hitSlop={4}>
-                    {({ pressed }) => (
-                      <View style={StyleSheet.flatten([styles.chip, pressed && styles.pressed])}>
-                        <PText style={styles.chipT}>{w}</PText>
-                      </View>
-                    )}
-                  </Pressable>
-                </Appear>
-              ),
-            )}
-          </View>
-        </View>
-        ) : null}
-        <FootRow>{ph === 'done' ? <GoBtn label={rt.goLabel} onPress={rt.next} /> : <GoBtn label="확인" disabled={!full || busy} onPress={check} />}</FootRow>
+        ) : (
+          footBody
+        )}
       </Foot>
     </>
   );

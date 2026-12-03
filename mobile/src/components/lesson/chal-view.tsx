@@ -289,7 +289,7 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
                   모범 답
                 </PText>
                 {!sound.soundOff && (
-                  <SpeakerButton onPress={() => say(model)} size={36} tone="sky" label="모범 답 듣기" />
+                  <SpeakerButton onPress={() => say(model)} size={40} tone="sky" label="모범 답 듣기" />
                 )}
               </View>
               <View style={styles.modelB}>
