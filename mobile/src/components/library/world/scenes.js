@@ -936,25 +936,42 @@ function todaiLibBuild(g) { const st = { color: 0xC9C2B4, roughness: .9 }, roofM
   return []; }
 
 // 캠퍼스 1안 · 기둥 도서관 (신고전 · 돔 · 계단 · 배너)
-/** 일본어 캠퍼스 도서관 뒤 호수 (사용자 결정 2026-12-03 · 시안 12개 중 호수로): 잔잔한 물 · 모래 물가 · 연잎 · 노 젓는 작은 배 · 물가 소나무 */
+/**
+ * 일본어 캠퍼스 도서관 뒤 호수 (사용자 결정 2026-12-03 · 시안 12개 중 호수로).
+ * 크게 깔지 말고 긴 타원 · 입체적으로 (사용자 2026-12-03): 흙둑이 솟고 물은 그 안에 내려앉아요 ·
+ * 가장자리는 얕은 물(밝게) → 가운데 깊은 물(진하게) · 물가 돌 · 갈대 · 연잎 · 오가는 작은 배 · 양끝 소나무.
+ */
 function campusLake(S) {
-  const sc = S.sc;
-  const put = (o, d, t, y = -.25, k = 1) => { const [x, z] = along(d, d, t); o.position.set(x, y, z); o.rotation.y = ROW; o.scale.multiplyScalar(k); sc.add(o); return o; };
-  const shore = std(new THREE.CylinderGeometry(15, 15, .14, 48), { color: 0xD9C9A0, roughness: .95 }); shore.scale.set(2.3, 1, .62); put(shore, -25.5, 0, -.3);
-  const water = new THREE.Mesh(new THREE.CylinderGeometry(14.2, 14.2, .16, 48), new THREE.MeshStandardMaterial({ color: 0x7FC3DD, roughness: .15, metalness: .1 })); water.scale.set(2.3, 1, .55); water.userData.water = 1; put(water, -25.5, 0, -.24);
-  // 물결 반짝임 (가는 흰 줄이 천천히 흘러요)
-  const glints = []; for (let k = 0; k < 14; k++) { const g = new THREE.Mesh(new THREE.BoxGeometry(1.2 + (k % 3) * .5, .02, .08), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: .6 })); put(g, -23 - (k % 4) * 1.6, -16 + k * 2.4, -.14); glints.push([g, k]); }
-  // 연잎
-  for (const [d, t] of [[-22.5, -12], [-23, -10.5], [-22.2, 9], [-23.4, 11], [-22.8, 12.4]]) { const pad = std(new THREE.CylinderGeometry(.55, .55, .05, 16), { color: 0x5E9E4E }); put(pad, d, t, -.13); }
-  // 노 젓는 작은 배 (천천히 오가요)
-  const boat = new THREE.Group(); boat.add(at(std(new THREE.BoxGeometry(.8, .26, 2.0), { color: 0xF4F1EA, roughness: .5 }), 0, .13, 0)); boat.add(at(std(new THREE.BoxGeometry(.82, .06, 2.02), { color: 0xC8402E }), 0, .26, 0));
-  put(boat, -25, 0, -.14, 1.3);
-  // 물가 소나무 · 뒤쪽 낮은 언덕
-  for (const t of [-21, -17, 17, 21]) sc.add(pineT(...along(-21, -21, t), -.25, 1.5));
-  for (const [t, c] of [[-14, 0x7FB069], [0, 0x8CBF73], [14, 0x6EA35C]]) { const h = std(new THREE.IcosahedronGeometry(9, 2), { color: c, roughness: .95, flatShading: true }); h.scale.set(1.3, .45, .55); put(h, -34, t, -1.5); }
+  const sc = S.sc, A = 11.5, B = 3.4;   // 긴 반지름(옆) · 짧은 반지름(앞뒤)
+  const lake = new THREE.Group(); const [cx, cz] = along(-20, -20, 0); lake.position.set(cx, -.25, cz); lake.rotation.y = ROW; sc.add(lake);
+  const oval = (r, h, y, color, sx = 1, sz = 1, mat = {}) => { const m = std(new THREE.CylinderGeometry(r, r, h, 64), { color, roughness: .9, ...mat }); m.scale.set(A * sx / r, 1, B * sz / r); m.position.y = y; lake.add(m); return m; };
+  // 흙둑 (풀빛 비탈 → 모래 물가) · 물은 둑 윗면보다 낮게 → 움푹 들어간 호수
+  const ring = (ox, oz, ix, iz, depth, bevel, color, y) => { const sh = new THREE.Shape(); sh.absellipse(0, 0, A * ox, B * oz, 0, Math.PI * 2); const hole = new THREE.Path(); hole.absellipse(0, 0, A * ix, B * iz, 0, Math.PI * 2, true); sh.holes.push(hole);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel * .6, bevelSegments: 3, curveSegments: 64 }); geo.rotateX(-Math.PI / 2); const m = std(geo, { color, roughness: .92 }); m.position.y = y; lake.add(m); return m; };
+  ring(1.2, 1.55, 1.04, 1.12, .22, .3, 0x86B864, 0);       // 풀 둑 (둥글게 솟아요)
+  ring(1.05, 1.13, .99, 1.0, .1, .08, 0xD8C49A, .02);        // 모래 물가
+  const shallow = oval(1, .2, .06, 0x8ED6E6, 1.01, 1.02, { roughness: .2, metalness: .05 });
+  const deep = oval(1, .2, .065, 0x3D92BC, .78, .6, { roughness: .12, metalness: .1, transparent: true, opacity: .9 });
+  shallow.userData.water = 1; deep.userData.water = 1;
+  // 물가 돌 (둑 위를 빙 둘러 · 크기 · 기울기 조금씩 다르게)
+  const rock = { color: 0x9C968C, roughness: .95, flatShading: true };
+  for (let k = 0; k < 26; k++) { const th = (k / 26) * Math.PI * 2 + (k % 3) * .05; const r = .22 + ((k * 7) % 5) * .06; const m = std(new THREE.DodecahedronGeometry(r, 0), rock); m.position.set(Math.cos(th) * A * 1.06, .22, Math.sin(th) * B * 1.15); m.rotation.set(k, k * 2, 0); m.scale.y = .7; lake.add(m); }
+  // 갈대 (양끝 두 무리)
+  const reed = { color: 0x6F8F3E, roughness: .9 }, head = { color: 0x8A5A32 };
+  for (const side of [-1, 1]) for (let k = 0; k < 9; k++) { const x = side * (A * .86 - (k % 3) * .35), z = -B * .35 + (k % 4) * .3, h = .7 + (k % 3) * .2; const g = new THREE.Group(); g.add(at(std(new THREE.CylinderGeometry(.025, .035, h, 5), reed), 0, h / 2, 0)); g.add(at(std(new THREE.CapsuleGeometry(.05, .16, 2, 6), head), 0, h, 0)); g.rotation.z = (k % 2 ? .12 : -.1); lake.add(at(g, x, .12, z)); }
+  // 연잎 (꽃 몇 개)
+  for (const [x, z, f] of [[-7.6, .9, 1], [-6.7, 1.4, 0], [-8.2, -.6, 0], [7.2, -1.1, 1], [8, .4, 0]]) { const pad = std(new THREE.CylinderGeometry(.42, .42, .03, 14), { color: 0x5E9E4E }); pad.position.set(x, .18, z); lake.add(pad); if (f) lake.add(at(std(new THREE.ConeGeometry(.14, .18, 6), { color: 0xF6B6C8 }), x + .1, .27, z)); }
+  // 물결 반짝임
+  const glints = []; for (let k = 0; k < 10; k++) { const g = new THREE.Mesh(new THREE.BoxGeometry(.8 + (k % 3) * .4, .02, .06), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: .6 })); g.position.set(-A * .6 + k * A * .13, .18, ((k % 3) - 1) * B * .35); lake.add(g); glints.push([g, k]); }
+  // 노 젓는 작은 배
+  const boat = new THREE.Group(); boat.add(at(std(new THREE.BoxGeometry(1.5, .22, .62), { color: 0xF4F1EA, roughness: .5 }), 0, .11, 0)); boat.add(at(std(new THREE.BoxGeometry(1.52, .05, .64), { color: 0xC8402E }), 0, .23, 0)); boat.add(at(std(new THREE.CylinderGeometry(.02, .02, 1.1, 5), { color: 0x8A5A32 }), .1, .25, 0, ));
+  lake.add(at(boat, 0, .14, 0));
+  // 양끝 물가 소나무
+  // 뒤쪽 소나무는 지붕 위로 튀어나와 뺐어요 — 양끝에만
+  for (const [x, z] of [[-A * 1.22, .4], [-A * 1.1, -B * 1.2], [A * 1.2, -.2], [A * 1.06, -B * 1.3]]) { const t = pineT(0, 0, 0, 1.3); t.position.set(x, .2, z); lake.add(t); }
   S.ticks.push((t) => {
-    glints.forEach(([g, k]) => { g.material.opacity = .25 + Math.max(0, Math.sin(t * 1.3 + k * 1.7)) * .5; });
-    const p = Math.sin(t * .12) * 9, [x, z] = along(-25, -25, p); boat.position.x = x; boat.position.z = z; boat.position.y = -.14 + Math.sin(t * 1.4) * .03; boat.rotation.y = ROW + (Math.cos(t * .12) > 0 ? 0 : Math.PI);
+    glints.forEach(([g, k]) => { g.material.opacity = .2 + Math.max(0, Math.sin(t * 1.3 + k * 1.7)) * .55; });
+    boat.position.x = Math.sin(t * .14) * A * .5; boat.position.y = .14 + Math.sin(t * 1.4) * .025; boat.rotation.y = Math.cos(t * .14) > 0 ? 0 : Math.PI;
   });
 }
 

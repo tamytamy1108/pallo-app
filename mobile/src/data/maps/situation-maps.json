@@ -174,6 +174,18 @@
     "scenes": []
   },
   {
+    "id": "ja-next",
+    "preset": "island-travel-ja",
+    "lang": "ja",
+    "order": 99,
+    "title": "새 맵",
+    "series": "SOON",
+    "color": "#9A93A6",
+    "about": "",
+    "locked": true,
+    "scenes": []
+  },
+  {
     "id": "airport",
     "preset": "island-travel",
     "lang": "en",
