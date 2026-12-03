@@ -69,7 +69,8 @@ const pinsFirst = (L: BoardPost[]) => [...L.filter((x) => x.pin), ...L.filter((x
  * 게시판 탭 (전체 · 공지 · 모임 후기 · 가입 인사). inC = 잠금 없이 보기(멤버 · 호스트, model clubOpen). 가입 안 한 사람만 글 2개 흐리게 + '글 n개 더'.
  * 글쓰기는 칩 줄 오른쪽 끝. 필독 글은 한 줄로 맨 위에 있고, 누르면 글 전체가 열려요.
  * isHost: 호스트만 필독을 정해요 — 글쓰기에서 '필독으로 올리기', 글 아래 '필독으로', 필독 글 안 '필독 풀기'.
- * server(서버 동아리): 글(사진 포함) · 좋아요 · 댓글(지우기 포함) · 필독 · 지우기를 서버로 (api/use-club-detail). 가입 인사는 서버 '자유' 글로 올라가요.
+ * server(서버 동아리): 글(사진 포함) · 좋아요 · 댓글(지우기 포함) · 필독 · 지우기를 서버로 (api/use-club-detail). 가입 인사는 서버 '가입 인사'(GREETING) 글이에요
+ * (가입 신청 때 남긴 인사는 방장이 승인하면 서버가 올려요). 첫 글 · 첫 인사 스파크는 서버가 주고 글쓰기 응답으로 알려 줘요.
  * 글 사진은 서버 동아리만 붙여요 — 올린 사진은 사진첩에도 모여요. 고치기는 서버 동아리의 내 글만(쓴 사람만 — 방장도 남의 글은 지우기 · 필독만).
  */
 export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { c: Club; inC: boolean; myName: string; isHost?: boolean; server?: boolean }) {
@@ -248,10 +249,11 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
             createPost.mutate(
               { k, title: ti, content: bd, pinned: pin, photos },
               {
-                onSuccess: () => {
+                onSuccess: (row) => {
                   setWrite(false);
                   setF('all');
-                  const got = sparkFirstPost();
+                  // 첫 글 · 첫 인사 보상은 서버가 줘요 (응답 sparks)
+                  const got = row.sparks ?? 0;
                   showToast(pin ? '필독으로 올렸어요' + (sparkNote(got) || ' · 게시판 맨 위에 보여요') : '게시판에 올렸어요' + sparkNote(got));
                 },
                 onError: onErr,

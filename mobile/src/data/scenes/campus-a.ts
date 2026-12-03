@@ -143,7 +143,7 @@ export const CAMPUS_A_SCENES: Record<string, SceneContent> = {
       ["예를 하나 들어 달라고 부탁해요.","This idea is called opportunity cost.","Could you give me an example?","예를 하나 들어 주실 수 있나요?","example",["Could you give me an exam?","Could you give me a minute?"],"Can you show me one example thing?",["exam","sample"]],
       ["에세이 마감이 언제인지 물어봐요.",null,"When is the essay due?","에세이 마감이 언제예요?","due",["When is the essay done?","Where is the essay due?"],"When is the essay's dead line?",["end","close"]],
       ["아파서 과제를 못 끝냈어요. 연장을 부탁해요.","Is everything okay with the essay?","I was sick. Could I get an extension?","아팠어요. 마감을 연장해 주실 수 있나요?","extension",["I was sick. Could I get a doctor?","I was sick. Could I get a refund?"],"I was sick. Please extend me the date.",["extend","expansion"]],
-      ["이게 시험에 나오는지 궁금해요.",null,"Will this be on the exam?","이거 시험에 나오나요?","on",["Will this be in the classroom?","Will this be after the exam?"],"This comes out in the test?",["in","at"]],
+      ["이게 시험에 나오는지 궁금해요.",null,"Will this be on the exam?","이거 시험에 나오나요?","on",["Will this be in the classroom?","Will this be after the exam?"],"This comes out in the test?",["of","at"]],
       ["지난 수업에 빠졌어요. 슬라이드가 온라인에 있는지 물어요.","You weren't in class on Monday, right?","Right, I missed it. Are the slides online?","네, 빠졌어요. 슬라이드 온라인에 있나요?","missed",["Right, I missed you. Are the slides online?","Right, I was there. Are the slides online?"],"Right, I didn't go. Slides are in internet?",["lost","passed"]],
       ["에세이 길이 제한이 얼마인지 물어봐요.",null,"What's the word limit for the essay?","에세이 단어 수 제한이 얼마예요?","word limit",["What's the time limit for the exam?","What's the word for the essay?"],"Essay is how many letters?",["page number","letter count"]],
       ["교수님이 질문 있냐고 물어요. 손을 들고 말해요.","Any questions?","Yes, I have a quick question.","네, 짧은 질문이 하나 있어요.","quick",["Yes, I have a quick break.","No, I have no idea."],"Yes, I have one small curious.",["fast","speed"]],
@@ -168,7 +168,7 @@ export const CAMPUS_A_SCENES: Record<string, SceneContent> = {
       ["g","과제에 대해 질문이 있어요.","I have a question ___ the assignment.","about",["for","to","at"],"~에 대한 질문 = a question about ~"],
       ["g","잘 이해가 안 돼요.","I ___ understand.","don't",["doesn't","am not","not"],"I의 부정은 don't + 동사원형이에요."],
       ["g","질문해도 될까요?","May I ___ a question?","ask",["asks","asked","asking"],"May I + 동사원형? = ~해도 될까요?"],
-      ["g","이게 시험에 나오나요?","Will this be ___ the exam?","on",["in","at","to"],"시험에 나온다 = be on the exam"],
+      ["g","이게 시험에 나오나요?","Will this be ___ the exam?","on",["of","at","to"],"시험에 나온다 = be on the exam"],
     ],
   },
   "campus-3": {

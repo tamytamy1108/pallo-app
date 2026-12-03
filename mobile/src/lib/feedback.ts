@@ -8,6 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 
 import { createStore } from '@/lib/store';
+import { mockOnlyPersist, savePrefs } from '@/state/app-prefs';
 
 /**
  * 프로토타입 이름과 짝: hop=boing(노랑 팔로 깡충) · big=pop(노란 큰 버튼 '뿅') · toggle=pluck(켜고 끄기 · 좋아요 '띵')
@@ -67,12 +68,24 @@ const FILES = {
 } satisfies Record<string, number>;
 type SfxFile = keyof typeof FILES;
 
-/** 효과음 켜고 끄기 (설정 › 효과음). 프로토타입 `pallo-sound` 처럼 기기에 남아요 (폰 · 웹 모두) */
-const soundStore = createStore({ on: true }, { persist: { key: 'sound' } });
+/**
+ * 효과음 켜고 끄기 (설정 › 효과음). 계정마다 서버에 남아요 (PATCH /me/preferences soundOn · state/app-prefs) — 소리 낼 때마다 바로 읽어서 값은 이 가게(메모리)에.
+ * 실서버는 로그인 뒤 PreferencesSync 가 서버 값을 넣어 줘요. 가짜 서버는 프로토타입 `pallo-sound` 처럼 기기에 남아요.
+ */
+const soundStore = createStore({ on: true }, mockOnlyPersist<{ on: boolean }>({ key: 'sound' }));
 // React Compiler 가 x.use() 를 React use() 로 보지 않게 useXxx 이름으로 꺼내 써요
 const useSoundStore = soundStore.use;
 export const useSfxOn = () => useSoundStore((s) => s.on);
-export const setSfxOn = (on: boolean) => soundStore.set({ on });
+/** 바로 바꿔 보여 주고 서버로 — 실패하면(아직 그 값이면) 되돌려요 */
+export const setSfxOn = (on: boolean) => {
+  const prev = soundStore.get().on;
+  soundStore.set({ on });
+  savePrefs({ soundOn: on }).catch(() => {
+    if (soundStore.get().on === on) soundStore.set({ on: prev });
+  });
+};
+/** 서버 값으로 맞춰요 (PreferencesSync 만 — 서버로 다시 보내지 않아요) */
+export const applySfxOn = (on: boolean) => soundStore.set({ on });
 
 // 소리마다 플레이어 하나 (처음 울릴 때 만들어 두고 계속 다시 써요)
 // keepAudioSessionActive: 효과음이 끝나도 앱 소리 창구(아이폰 AVAudioSession)를 닫지 않아요.

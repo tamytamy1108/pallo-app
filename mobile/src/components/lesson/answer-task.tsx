@@ -147,7 +147,7 @@ export function AnswerTask({ task }: { task: Task }) {
       ) : null}
       {mode === 'voice' && <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available} onPress={() => mic.toggle(q.hint.split(/\s+/))} />}
       {/* 단어 카드는 문장을 다 맞춰야 답변할 수 있어요 */}
-      <YellowButton label="답변하기" onPress={check} disabled={mode === 'card' ? wb.picked.length < ansWords.length : !text.trim()} />
+      <YellowButton label="확인" onPress={check} disabled={mode === 'card' ? wb.picked.length < ansWords.length : !text.trim()} />
     </>
   );
 

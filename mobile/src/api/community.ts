@@ -37,6 +37,8 @@ export type CommunityPost = {
   /** avatarPath: 서버 합성 아바타 얼굴 이미지 주소 — 없으면 null 이라 이름으로 지은 얼굴 */
   author: { code: string; nickname: string; branchName: string | null; avatarPath: string | null };
   createdAt: string;
+  /** 이 글로 받은 스파크 — 실서버 글쓰기 응답에만 (첫 글 +20, 동아리 첫 글 · 첫 인사와 통틀어 한 번 — 이미 받았으면 0). 피드 · 상세는 0 */
+  sparks?: number;
 };
 
 export type CommunityPostPage = { items: CommunityPost[]; nextCursor: string | null };

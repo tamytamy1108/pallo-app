@@ -8,8 +8,9 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 
-/** 문제 시계: 시작 시각 · 제한(초) · 답한 뒤 결과 (프로토타입 #lsTime · tkTimeUp · tkMark) */
-export type LessonTimer = { start: number; limit: number; result?: { sec: number; fast: boolean } };
+/** 문제 시계: 시작 시각 · 제한(초) · 답한 뒤 결과 (프로토타입 #lsTime · tkTimeUp · tkMark).
+ * left 를 주면 부르는 쪽이 센 남은 초를 그대로 보여요 (30초 챌린지: 말하기 시작할 때부터 세요) */
+export type LessonTimer = { start: number; limit: number; result?: { sec: number; fast: boolean }; left?: number };
 
 /**
  * 레슨 위 줄: 왼쪽 X · 진행 막대(노랑) · 1/9 · 문제 시계 · 오른쪽 소리 버튼 (프로토타입 #lesson .pr-top).
@@ -82,9 +83,9 @@ export function ProgressBar({ value }: { value: number }) {
 }
 
 /** 남은 시간 0:24 → 3초 남으면 분홍 → '시간 초과'. 답하면 걸린 시간 'n초' (시간 안에 맞히면 노랑) */
-function TimePill({ timer }: { timer: LessonTimer }) {
+export function TimePill({ timer }: { timer: LessonTimer }) {
   const [now, setNow] = useState(() => Date.now());
-  const running = !timer.result;
+  const running = !timer.result && timer.left == null;
   useEffect(() => {
     if (!running) return;
     const t = setInterval(() => setNow(Date.now()), 250);
@@ -97,7 +98,7 @@ function TimePill({ timer }: { timer: LessonTimer }) {
     text = `${r.sec}초`;
     tone = r.fast ? 'fast' : r.sec > timer.limit ? 'over' : 'base';
   } else {
-    const left = Math.max(0, timer.limit - Math.floor((now - timer.start) / 1000));
+    const left = Math.max(0, timer.left ?? timer.limit - Math.floor((now - timer.start) / 1000));
     text = left ? `0:${String(left).padStart(2, '0')}` : '시간 초과';
     tone = !left ? 'over' : left <= 3 ? 'low' : 'base';
   }

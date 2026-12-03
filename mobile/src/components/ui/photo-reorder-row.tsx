@@ -6,7 +6,7 @@
  * - 사진마다 키가 늘 같아서(주소) 순서가 바뀌어도 사진을 다시 불러오지 않아요 (검게 깜빡이지 않게).
  * - 스크린 리더: 사진 칸에 '앞으로 옮기기 · 뒤로 옮기기' 동작 (renderItem 의 a11y 를 사진 칸에 펼쳐 주세요).
  * - 웹(마우스)에서는 꾹 누르지 않고 바로 끌어요. 2장부터 줄 아래에 안내 한 줄.
- * 쓰는 곳: 사진을 올리는 모든 곳 — 동아리 · 번개 · 이벤트 제안 · 챌린지 포스터(event/form-parts PosterPicker) · 라운지 새 게시물(app/(app)/compose) · 챌린지 인증 사진(challenge/check-sheet).
+ * 쓰는 곳: 사진을 올리는 모든 곳 — 동아리 · 번개 · 이벤트 제안 · 챌린지 포스터(event/form-parts PosterPicker) · 라운지 새 게시물(app/(app)/compose).
  */
 import { useEffect, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type AccessibilityActionEvent, type AccessibilityActionInfo, type StyleProp, type ViewStyle } from 'react-native';

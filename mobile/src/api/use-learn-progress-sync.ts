@@ -41,6 +41,7 @@ import {
   type ServerTodayGoal,
 } from './learn-progress';
 import { studyMapQuery } from './queries';
+import { announceServerReward } from './server-rewards';
 import { FIXED_BOOK_MAX_LEVEL, STUDY_MAP_LANGUAGE } from './study-map';
 import { lessonFor } from './use-study-map';
 
@@ -122,8 +123,10 @@ export function useSyncLearnProgress() {
     if (!enabled) return;
     const failed = (e: unknown) => showWarnToast(`학습 기록을 저장하지 못했어요 · ${apiErrorMessage(e)}`);
     // 서버 오늘 개수가 기기와 다르면(다른 기기에서 공부 · 자정) 다시 받아 맞춰요
-    const settle = (today: ServerTodayGoal) => {
-      if (today.done !== getTodayDone()) void queryClient.invalidateQueries({ queryKey: learnProgressKey });
+    // 서버가 준 포인트 · 스파크(단계 포인트 · 오늘 목표 · 연속 학습)는 토스트로 알리고 잔액 · 랭킹을 다시 받아요
+    const settle = (res: { today: ServerTodayGoal; points: number; sparks: number }) => {
+      if (res.today.done !== getTodayDone()) void queryClient.invalidateQueries({ queryKey: learnProgressKey });
+      announceServerReward(res);
     };
     const at = (lv: number, unit: number) => lessonAtOf(queryClient, lv, unit);
     const complete = async (t: ProgressTarget) => {
@@ -132,12 +135,12 @@ export function useSyncLearnProgress() {
         return true;
       }
       if (t.kind === 'scene') {
-        settle((await completeSceneStep(t.sceneId, t.step)).today);
+        settle(await completeSceneStep(t.sceneId, t.step));
         return true;
       }
       const where = await at(t.lv, t.unit);
       if (!where) return false;
-      settle((await completeTextbookStep(where, t.step)).today);
+      settle(await completeTextbookStep(where, t.step));
       return true;
     };
     const offProgress = connectProgressRemote({
@@ -161,7 +164,7 @@ export function useSyncLearnProgress() {
       skip: async (lv, unit, stage, steps) => {
         const where = await at(lv, unit);
         if (!where) return false;
-        settle((await completeSkipTest(where, STAGES[stage]?.key ?? 'post', steps)).today);
+        settle(await completeSkipTest(where, STAGES[stage]?.key ?? 'post', steps));
         return true;
       },
       failed,

@@ -7,7 +7,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, waitFor } from '@testing-library/react-native';
 
-import { showWarnToast } from '@/components/ui/toast';
+import { showToast, showWarnToast } from '@/components/ui/toast';
 import { STUDY_LEVELS } from '@/data/library-lessons';
 import { chestKey, isChestOpened, markChestOpened } from '@/state/chest';
 import { getLastStep, getSavedPos, getTodayDone, isDone, markDone, sceneKey, stepKey } from '@/state/progress';
@@ -104,6 +104,24 @@ it('단계를 끝내면 스터디 맵 과(교재 id · 세트 번호)로 보내�
   });
   expect(isDone(stepKey(1, 2, 'sit'))).toBe(false);
   expect(showWarnToast).toHaveBeenCalledWith(expect.stringContaining('학습 기록을 저장하지 못했어요'));
+  await view.unmount();
+});
+
+it('서버가 준 포인트 · 스파크는 토스트로 알리고, 아무것도 안 줬으면(다시 한 단계) 조용해요', async () => {
+  const view = await mount();
+  jest.mocked(http.post).mockResolvedValueOnce({ first: true, today: { date: today, done: 3, goal: 2, streak: 2 }, points: 5, sparks: 10, weekPoints: 25 });
+  await act(async () => {
+    markDone(stepKey(1, 2, 'bank'));
+  });
+  await waitFor(() => expect(showToast).toHaveBeenCalledWith('+5P · 스파크 +10'));
+
+  jest.mocked(showToast).mockClear();
+  jest.mocked(http.post).mockResolvedValueOnce({ first: false, today: { date: today, done: 3, goal: 2, streak: 2 }, points: 0, sparks: 0, weekPoints: 25 });
+  await act(async () => {
+    markDone(stepKey(1, 2, 'bank'));
+  });
+  await waitFor(() => expect(http.post).toHaveBeenCalledTimes(2));
+  expect(showToast).not.toHaveBeenCalled();
   await view.unmount();
 });
 

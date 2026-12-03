@@ -138,10 +138,15 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
       if (add.length) rt.insert(add);
     }
     // 정답 없는 빠른 고르기: 고른 보기를 잠깐 보여 주고 바로 다음
-    if (t.quick && t.ans < 0) setTimeout(rt.next, 380);
+    // 말풍선에 고른 줄이 칠해진 걸 볼 수 있게 조금 더 머물러요 (못 찾으면 전처럼 0.38초)
+    const shown = (t.ask ?? from?.ask)?.en.toLowerCase().includes(t.opts[k].trim().replace(/[.!?]+$/, '').toLowerCase());
+    if (t.quick && t.ans < 0) setTimeout(rt.next, shown ? 900 : 380);
   };
 
   const head = from ?? t;
+  // 정답 없는 고르기(DEBATE 반박): 고른 줄을 위 말풍선에서 노란 형광펜으로 (사용자 요청 2026-12-03)
+  const baseAsk = t.ask ?? from?.ask;
+  const markedAsk = baseAsk && t.ans < 0 && sel != null && sel >= 0 ? { ...baseAsk, mark: t.opts[sel] } : baseAsk;
   // 앞에서 이미 고른 보기 (같은 기록 이름 · 이 문제는 빼고)
   const usedOpts = new Set(t.usedFrom ? rt.logs().filter((x) => x.k.startsWith(t.usedFrom ?? '') && x.k !== t.kick).map((x) => x.v) : []);
   const showLabel = !t.btns && !!t.label && !(t.play && !soundOff);
@@ -168,7 +173,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
         ) : null}
         <TopPart
           head={head.head}
-          ask={t.ask ?? from?.ask}
+          ask={markedAsk}
           card={t.card ?? from?.card}
           soundOff={soundOff}
         />
@@ -440,10 +445,11 @@ const styles = StyleSheet.create({
   waitT: { fontFamily: Font.display, fontSize: 20, lineHeight: 26, fontVariant: ['tabular-nums'] },
   waitL: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17 },
   card: { gap: 10 },
+  // 질문 22 · 빈칸 문장 23 — Lv.0~2 고르기(pick-task sent) · 상황 맵 퀴즈(word)와 같아요 (디자인 통일 2026-12-03)
   sent: {
     fontFamily: Font.display,
-    fontSize: 19,
-    lineHeight: 27.55,
+    fontSize: 22,
+    lineHeight: 30,
     letterSpacing: -0.3,
   },
   sentRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
@@ -451,8 +457,8 @@ const styles = StyleSheet.create({
   tools: { flexDirection: "row", gap: 6, paddingTop: 2 },
   blank: {
     fontFamily: Font.body900,
-    fontSize: 18,
-    lineHeight: 28,
+    fontSize: 23,
+    lineHeight: 30,
     letterSpacing: -0.3,
   },
   label: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 20, marginTop: ASK_EXTRA },

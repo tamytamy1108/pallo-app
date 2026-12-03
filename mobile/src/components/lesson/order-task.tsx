@@ -92,11 +92,7 @@ export function OrderTask({ task }: { task: Task }) {
       ? (task.after ?? '순서가 완벽해요!')
       : checked
         ? `빨간 ${nNo}줄은 자리가 달라요`
-        : task.listen && !soundOff && !placed.length
-          ? playing
-            ? '대화를 듣고 순서대로 줄을 놓아요'
-            : '들은 순서대로 줄을 놓아요'
-          : '';
+        : '';
 
   const foot = allRight ? (
     <FeedbackBand kind="good" en="Perfect order!" ko={BAND_KO.good}>
@@ -134,7 +130,7 @@ export function OrderTask({ task }: { task: Task }) {
     </FeedbackBand>
   ) : (
     <YellowButton
-      label={full ? '확인' : '다 놓으면 확인'}
+      label="확인"
       disabled={!full}
       onPress={() => {
         const ok = placed.every((v, i) => v === i);

@@ -6,6 +6,7 @@ import { StyleSheet, TextInput, View, type LayoutChangeEvent, type ScrollViewIns
 import { apiErrorMessage } from '@/api/errors';
 import { usePatchMe } from '@/api/session';
 import { useSaveNotificationSettings, useSyncNotificationSettings } from '@/api/use-notification-settings';
+import { usePreferencesStatus } from '@/api/use-preferences';
 import { usePushPermission } from '@/api/use-push-registration';
 import type { NotificationToggles } from '@/api/notification-settings';
 import { useMyLinkRequests } from '@/api/use-link-requests';
@@ -38,7 +39,8 @@ import { useMe } from '@/state/me';
  * 회원 탈퇴는 2026-12-03 맨 아래 버전 줄 밑 링크로 다시 넣었어요 — 스토어 심사 요건(앱 안에서 계정 삭제) · 화면은 /me/delete.
  * 뺀 것: 학습 언어 · 레벨(전산 웹 · 프로가 정해요) · 말하기 어려움 · 소리 끄기(레슨 안에 있어요) · 하루 목표 · 공개 범위 · 신고 내역 · 이용권 · 공지사항 · 앱 버전 화면(맨 아래 한 줄로) · 결제 내역(화면째 없앴어요 2026-11-30).
  * 뺀 설정 값은 기본값 그대로 서버에 남아요. 효과음은 @/lib/feedback 이 가져요.
- * 알림 · 안전 토글: GET · PUT /me/notification-settings (api/use-notification-settings)
+ * 알림 · 안전 토글: GET · PUT /me/notification-settings (api/use-notification-settings) — 받기 전엔 '불러오는 중' 한 줄 (실서버는 기기에 안 남겨서 처음 값이 잠깐 보이면 틀려요)
+ * 효과음: GET · PATCH /me/preferences (api/use-preferences · 로그인 뒤 루트가 받아요) — 받기 전엔 '불러오는 중' 한 줄
  * 폰 알림 권한이 꺼져 있으면 알림 칸 맨 위에 '켜기' 줄 (api/use-push-registration 의 usePushPermission · 2026-12-01).
  */
 export default function SettingsScreen() {
@@ -46,7 +48,9 @@ export default function SettingsScreen() {
   const member = isMember(me);
   const set = useSettings();
   // 알림 · 안전 토글 = GET · PUT /me/notification-settings. 받은 값 · 저장한 값은 기기 설정(set)에 들어와요
-  useSyncNotificationSettings();
+  const noti = useSyncNotificationSettings();
+  const notiOk = !!noti.data;
+  const prefs = usePreferencesStatus();
   const saveNoti = useSaveNotificationSettings();
   const toggle = (patch: Partial<NotificationToggles>, done?: () => void) =>
     saveNoti.mutate(patch, { onSuccess: done, onError: (e) => showWarnToast(apiErrorMessage(e)) });
@@ -89,35 +93,46 @@ export default function SettingsScreen() {
         )}
         {/* 알림은 이름만 (설명 없이 · 2026-11-25) */}
         {/* 스터디 세션(출석)은 회원만 — 비회원에게는 줄을 안 보여요 */}
-        {member && <ToggleRow title="스터디 세션 알림" value={set.nSession} onPress={() => toggle({ nSession: !set.nSession })} />}
+        {!notiOk && <LoadRow title="알림 설정" failed={noti.isError} onRetry={() => void noti.refetch()} />}
+        {member && notiOk && <ToggleRow title="스터디 세션 알림" value={set.nSession} onPress={() => toggle({ nSession: !set.nSession })} />}
         {/* 비회원(연동 전 포함)은 모임 · 이벤트 참여 · 글쓰기 · 랭킹이 잠겨 있어서 그 알림 줄도 안 보여요 — 팔로우 · 마케팅만 */}
-        {member && <ToggleRow title="번개 · 이벤트 소식" value={set.nMeet} onPress={() => toggle({ nMeet: !set.nMeet })} />}
+        {member && notiOk && <ToggleRow title="번개 · 이벤트 소식" value={set.nMeet} onPress={() => toggle({ nMeet: !set.nMeet })} />}
         {/* 라운지 알림: 예전 '동아리 채팅' 값(nClubChat)을 그대로 써요 — 동아리 채팅 · 라운지 새 소식 */}
-        {member && <ToggleRow title="라운지 알림" value={set.nClubChat} onPress={() => toggle({ nClubChat: !set.nClubChat })} />}
-        <ToggleRow title="팔로우 알림" value={set.nFriend} onPress={() => toggle({ nFriend: !set.nFriend })} />
-        {member && <ToggleRow title="댓글 · 좋아요 · 인사" value={set.nCmt} onPress={() => toggle({ nCmt: !set.nCmt })} />}
-        {member && <ToggleRow title="랭킹 변동" value={set.nRank} onPress={() => toggle({ nRank: !set.nRank })} />}
-        <ToggleRow
-          title="마케팅 정보 수신"
-          value={set.nMkt}
-          onPress={() => {
-            const on = !set.nMkt;
-            toggle({ nMkt: on }, () => showToast(on ? '마케팅 정보 수신에 동의했어요' : '마케팅 정보 수신 동의를 철회했어요'));
-          }}
-        />
+        {member && notiOk && <ToggleRow title="라운지 알림" value={set.nClubChat} onPress={() => toggle({ nClubChat: !set.nClubChat })} />}
+        {notiOk && <ToggleRow title="팔로우 알림" value={set.nFriend} onPress={() => toggle({ nFriend: !set.nFriend })} />}
+        {member && notiOk && <ToggleRow title="댓글 · 좋아요 · 인사" value={set.nCmt} onPress={() => toggle({ nCmt: !set.nCmt })} />}
+        {member && notiOk && <ToggleRow title="랭킹 변동" value={set.nRank} onPress={() => toggle({ nRank: !set.nRank })} />}
+        {notiOk && (
+          <ToggleRow
+            title="마케팅 정보 수신"
+            value={set.nMkt}
+            onPress={() => {
+              const on = !set.nMkt;
+              toggle({ nMkt: on }, () => showToast(on ? '마케팅 정보 수신에 동의했어요' : '마케팅 정보 수신 동의를 철회했어요'));
+            }}
+          />
+        )}
       </Sec>
       <Sec title="소리">
         {/* 끄면 앱 안 효과음이 모두 꺼져요 — 버튼 누를 때 '톡' · 정답 · 오답 · 축하 (@/lib/feedback). 문장 읽어 주기는 따로 (레슨 · 듣기 버튼) */}
-        <ToggleRow title="효과음" sub="버튼 누를 때 소리 · 정답 · 오답 소리" value={sound} onPress={() => setSfxOn(!sound)} silent />
+        {prefs.ready ? (
+          <ToggleRow title="효과음" sub="버튼 누를 때 소리 · 정답 · 오답 소리" value={sound} onPress={() => setSfxOn(!sound)} silent />
+        ) : (
+          <LoadRow title="효과음" failed={prefs.failed} onRetry={prefs.retry} />
+        )}
       </Sec>
       <Sec title="안전">
         {/* 예전 저장에는 이 값이 없어요 → 없으면 켜진 걸로 (state/quest-share) */}
-        <ToggleRow
-          title="내 퀘스트 성공을 팔로워에게 알리기"
-          sub="레슨 단계 · 상황 맵 퀘스트를 끝내면 팔로워 알림함에 떠요"
-          value={set.shareProgress !== false}
-          onPress={() => toggle({ shareProgress: set.shareProgress === false })}
-        />
+        {notiOk ? (
+          <ToggleRow
+            title="내 퀘스트 성공을 팔로워에게 알리기"
+            sub="레슨 단계 · 상황 맵 퀘스트를 끝내면 팔로워 알림함에 떠요"
+            value={set.shareProgress !== false}
+            onPress={() => toggle({ shareProgress: set.shareProgress === false })}
+          />
+        ) : (
+          <LoadRow title="퀘스트 공유" failed={noti.isError} onRetry={() => void noti.refetch()} />
+        )}
         {LAUNCH.block ? <GoRow title="차단한 멤버" value={blocks.data ? `${blocks.data.total}명` : ''} onPress={() => setSheet('block')} /> : null}
       </Sec>
       <Sec title="도움">
@@ -240,6 +255,25 @@ function GoRow({ title, value, onPress }: { title: string; value?: string; onPre
           {value}
         </PText>
       ) : null}
+      <PText style={styles.chev}>›</PText>
+    </Pressable>
+  );
+}
+
+/** 서버 설정을 받기 전 한 줄 — 받는 중이면 '불러오는 중', 못 받았으면 눌러서 다시 받기 */
+function LoadRow({ title, failed, onRetry }: { title: string; failed: boolean; onRetry: () => void }) {
+  if (!failed) {
+    return (
+      <View style={styles.row} accessibilityLabel={`${title} 불러오는 중`}>
+        <PText style={styles.rowB}>{title}</PText>
+        <PText style={styles.rowV}>불러오는 중이에요…</PText>
+      </View>
+    );
+  }
+  return (
+    <Pressable onPress={onRetry} accessibilityRole="button" accessibilityLabel={`${title}을 불러오지 못했어요, 다시 불러오기`} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <PText style={styles.rowB}>{title}</PText>
+      <PText style={styles.rowV}>못 불러왔어요 · 다시</PText>
       <PText style={styles.chev}>›</PText>
     </Pressable>
   );

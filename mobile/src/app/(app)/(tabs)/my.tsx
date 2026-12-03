@@ -45,7 +45,7 @@ const go = (href: string) => () => {
   sfx('tap');
   router.push(href as Href);
 };
-/** 내 모임 · 찜한 모임 · 찜한 챌린지 = 저장함 화면 (토스트 [보러가기] 와 같은 곳 · lib/see) */
+/** 내 모임 · 찜한 모임 · 찜한 챌린지 · 내가 쓴 글 = 저장함 화면 (토스트 [보러가기] 와 같은 곳 · lib/see) */
 const goBox = (box: SavedBox) => () => {
   sfx('tap');
   router.push(savedBoxHref(box));
@@ -240,16 +240,8 @@ export default function MyScreen() {
                   ...(hostReqCount ? [{ label: '번개 참여 신청 관리', icon: <LgIcon name="users" size={18} />, value: `${hostReqCount}명`, onPress: go('/meet/requests') }] : []),
                   { label: '찜한 모임', icon: <LgIcon name="heart" size={18} />, value: num(my?.activity.savedMeetCount, '개'), onPress: goBox('meets') },
                   { label: '찜한 챌린지', icon: <LgIcon name="heart" size={18} />, value: num(my?.activity.savedChallengeCount, '개'), onPress: goBox('challenges') },
-                  {
-                    label: '내가 쓴 글',
-                    icon: <LgIcon name="image" size={18} />,
-                    value: num(my?.activity.postCount, '개'),
-                    onPress: () => {
-                      sfx('tap');
-                      router.push('/lounge');
-                      showToast('내가 쓴 글은 커뮤니티에서 볼 수 있어요');
-                    },
-                  },
+                  // 내가 쓴 글 목록 → 줄을 누르면 그 글 상세 (저장함 화면의 mine 칸)
+                  { label: '내가 쓴 글', icon: <LgIcon name="image" size={18} />, value: num(my?.activity.postCount, '개'), onPress: goBox('mine') },
                   { label: '내 표현함', icon: <LgIcon name="save" size={18} />, value: num(my?.activity.savedExpressionCount, '개'), onPress: go('/me/expressions') },
                   { label: '랭킹 · 퀘스트', icon: <LgIcon name="flame" size={18} />, onPress: go('/me/ranking') },
                 ]}

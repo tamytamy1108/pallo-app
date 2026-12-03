@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
   dn: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 16, paddingTop: 6, gap: 10 },
   hero: { flexDirection: 'row', gap: 14, alignItems: 'flex-end' },
-  cover: { width: 76, height: 102, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.cream, overflow: 'hidden' },
+  cover: { width: 76, height: 102, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, overflow: 'hidden' },
   coverBand: { height: 36, borderBottomWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
   coverMid: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4 },
   coverS: { fontFamily: Font.display, fontSize: 9.4, lineHeight: 12, letterSpacing: 0.3, color: Colors.ink },

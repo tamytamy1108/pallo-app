@@ -204,7 +204,7 @@ export function TalkScreen({
   mission = null,
   hintStep = false,
   score,
-  quitDesc = '여기까지 한 건 저장돼요',
+  saves = false,
 }: {
   /** 상황 설명 카드 (상황 역할극) */
   intro?: { me: string; text: string } | null;
@@ -214,8 +214,9 @@ export function TalkScreen({
   hintStep?: boolean;
   /** 단계 점수를 따로 줄 때 (없으면 오늘 패턴을 몇 개 썼는지) */
   score?: TalkScore;
-  /** 그만하기 창 설명 */
-  quitDesc?: string;
+  /** 그만해도 여기까지 한 게 남는지 — 그만하기 창 설명 (모든 단계 같은 규칙 · StepShell saves) */
+  saves?: boolean;
+
   title: string;
   source: string;
   partner: string;
@@ -559,7 +560,7 @@ export function TalkScreen({
         open={quit}
         img="purple"
         title="정말 그만할까요?"
-        desc={quitDesc}
+        desc={saves ? '여기까지 한 건 저장돼요' : '다음에는 처음부터 해요'}
         yes="계속하기"
         no="그만하기"
         onYes={() => setQuit(false)}

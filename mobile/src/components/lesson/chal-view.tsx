@@ -13,7 +13,6 @@ import { StudyLayout } from '@/components/lesson/study-layout';
 import { StudyTop } from '@/components/lesson/study-top';
 import { say, stopSay, useSoundToggle } from '@/components/lesson/voice';
 import { showToast } from '@/components/ui/toast';
-import { TimeBar } from '@/components/lesson/time-bar';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -197,17 +196,15 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
           }}
         />
       )}
-      {/* 말하기는 마이크가 끝내기 버튼 (다시 누르면 채점) · 쓰기만 [다 적었어요] · '다른 상황'은 위 상황 카드 안 */}
-      {!started || over ? <YellowButton label={over ? '한 번 더' : '시작'} onPress={start} /> : !voice ? <YellowButton label="다 적었어요" onPress={() => grade(false)} /> : null}
+      {/* 말하기는 마이크가 끝내기 버튼 (다시 누르면 채점) · 쓰기만 [확인] · '다른 상황'은 위 상황 카드 안 */}
+      {!started || over ? <YellowButton label={over ? '한 번 더' : '시작'} onPress={start} /> : !voice ? <YellowButton label="확인" onPress={() => grade(false)} /> : null}
     </>
   );
 
   return (
     <View style={styles.flex}>
-      <StudyTop title={title} done={graded ? 1 : 0} total={1} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => (graded ? onLeave() : setQuit(true))} />
+      <StudyTop title={title} done={graded ? 1 : 0} total={1} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => (graded ? onLeave() : setQuit(true))} timer={{ start: 0, limit: CH_SEC, left }} />
       <StudyLayout foot={foot} scrollRef={scroll}>
-        {/* 시계는 맨 위 (모든 시간 제한 화면 같은 자리) */}
-        <TimeBar left={left} total={CH_SEC} label={voice ? '말하는 시간' : '쓰는 시간'} />
         <View style={styles.sit}>
           {/* 상황 번호 + 바꾸기를 한 알약으로: 누르면 다음 상황 (보라 동그라미 새로고침) */}
           <View style={styles.sitTop}>
@@ -313,7 +310,7 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
         open={quit}
         img="purple"
         title="정말 그만할까요?"
-        desc="여기까지 한 건 저장돼요"
+        desc="다음에는 처음부터 해요"
         yes="계속하기"
         no="그만하기"
         onYes={() => setQuit(false)}

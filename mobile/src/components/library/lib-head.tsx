@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -191,10 +191,22 @@ export function MapTabs({ sitMode, sitNew, onMode }: { sitMode: boolean; sitNew:
   );
 }
 
-/** 상황 맵 고르기 칩 (프로토타입 .st-schips): 새 맵은 NEW, 곧 열릴 맵은 점선 */
-export function SitChips({ maps, soons, current, isNew, onPick, onSoon }: { maps: SituationMap[]; soons: SoonMap[]; current: string; isNew: (m: SituationMap) => boolean; onPick: (id: string) => void; onSoon: () => void }) {
+type SitChipsProps = {
+  maps: SituationMap[];
+  soons: SoonMap[];
+  current: string;
+  isNew: (m: SituationMap) => boolean;
+  onPick: (id: string) => void;
+  onSoon: () => void;
+  /** 줄 자리 (홈 상황 맵 카드는 카드 여백에 맞춰요) — 칩 모양은 그대로 */
+  rowStyle?: StyleProp<ViewStyle>;
+  rowContentStyle?: StyleProp<ViewStyle>;
+};
+
+/** 상황 맵 고르기 칩 (프로토타입 .st-schips): 새 맵은 NEW, 곧 열릴 맵은 점선 — 라이브러리 · 홈 상황 맵 카드가 같이 써요 */
+export function SitChips({ maps, soons, current, isNew, onPick, onSoon, rowStyle, rowContentStyle }: SitChipsProps) {
   return (
-    <ChipScroll horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow} contentContainerStyle={styles.chips} accessibilityRole="tablist">
+    <ChipScroll horizontal showsHorizontalScrollIndicator={false} style={rowStyle ?? styles.chipsRow} contentContainerStyle={rowContentStyle ?? styles.chips} accessibilityRole="tablist">
       {maps.map((m) => {
         const on = m.id === current;
         return (

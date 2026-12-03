@@ -3,7 +3,6 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
-import Svg, { Path } from 'react-native-svg';
 
 import { apiErrorMessage } from '@/api/errors';
 import { bookShelfQuery } from '@/api/queries';
@@ -11,6 +10,7 @@ import { TopBar } from '@/components/ui/top-bar';
 import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
 import { BottomBar } from '@/components/bottom-bar';
+import { SoonMark } from '@/components/library/lib-panel';
 import { MiniCover } from '@/components/library/unit-parts';
 import { Raised } from '@/components/ui/raised';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
@@ -71,9 +71,7 @@ export default function BookScreen() {
                     <PText style={styles.d}>{i + 1}과</PText>
                     <PText style={styles.t}>{t}</PText>
                     {i ? (
-                      <Svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke={Colors.rosePink} strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" accessibilityLabel="잠김">
-                        <Path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />
-                      </Svg>
+                      <SoonMark />
                     ) : (
                       <PText style={styles.pre}>미리 보기</PText>
                     )}

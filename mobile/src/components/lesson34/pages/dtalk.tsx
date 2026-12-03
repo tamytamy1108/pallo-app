@@ -389,7 +389,7 @@ export function DailyTalk({
           {/* 질문 미리 보기와 같은 버튼: 별표 0/3 → 3개 고르면 시작 */}
           <FootRow>
             <GoBtn
-              label={sel.length === 3 ? "별표 3개로 시작" : `별표 ${sel.length}/3`}
+              label={sel.length === 3 ? "시작" : `별표 ${sel.length}/3`}
               disabled={sel.length !== 3}
               onPress={() =>
                 begin([

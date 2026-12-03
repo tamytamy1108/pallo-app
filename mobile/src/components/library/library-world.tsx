@@ -13,6 +13,7 @@ import { noteTouch, quietFor, useTabsFront } from '@/lib/quiet';
 import type { WorldSC } from './world/scenes';
 import { INTRO_MS } from './world/stage';
 import { liteWorld, warmAllInBackground } from './world/world-support';
+import { mapGlass, useGlassDark } from './world/map-glass';
 import { WorldView, type WorldCtl } from './world/world-view';
 import type { QuizLevel } from '@/data/situation';
 
@@ -33,6 +34,8 @@ const SWAP_WAIT_MS = 120;
 /** 영어 ↔ 일본어로 바꿀 때는 3D 가 그려질 때까지 이만큼 기다려 돌며 들어와요 (사진판이 뚝 뜨지 않게 · 사용자 요청 2026-12-03) */
 const LANG_WAIT_MS = 1500;
 const isJa = (id: string) => id === 'japan' || id.endsWith('-ja');
+/** 아래쪽(이름 칸 · 난이도 띠 자리)이 어두운 지도 — 아이폰 유리 위 글자를 흰색으로 (사용자 요청 2026-12-03) */
+const DARK_MAPS = new Set(['biz', 'cafe-ja']);
 /**
  * 미리 만들기: 지금 지도가 다 뜨고(인트로 · 서서히 뜨기 끝) 하나씩 이어서 — 한 장 만드는 동안 JS 가 0.3~1.3초 멈춰요.
  * 그사이 이만큼(ms) 쉬어요 (누르기 · 화면 갱신이 끼어들 틈)
@@ -217,6 +220,12 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
     setLayers((ls) => ls.filter((l) => l.key === k || l.slot !== slot));
   };
 
+  const shownWorld = layers.find((l) => l.key === (topIn || under == null ? top : under)) ?? world;
+  const shownDark = DARK_MAPS.has(shownWorld.id);
+  useEffect(() => {
+    mapGlass.set((s) => (s.dark === shownDark ? s : { ...s, dark: shownDark }));
+  }, [shownDark]);
+
   return (
     <Raised radius={26}>
       <View style={styles.box}>
@@ -243,7 +252,7 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
           );
         })}
         {/* 이름표는 지금 화면에 보이는 지도 기준 — 새 지도가 들어오기 전엔 앞 지도의 퀘스트 (언어를 바꿔 1.5초 기다리는 동안 이름만 먼저 바뀌지 않게) */}
-        <CurQuest world={layers.find((l) => l.key === (topIn || under == null ? top : under)) ?? world} />
+        <CurQuest world={shownWorld} />
       </View>
     </Raised>
   );
@@ -255,7 +264,9 @@ const webBlur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(14px)', WebkitB
 
 /** 상황 맵 왼쪽 아래: 지금 할 퀘스트 이름 (지도 위엔 노란 번호만 · 이름이 정류장 · 건물을 가리지 않게 · 사용자 요청 2026-12-03) */
 function CurQuest({ world }: { world: LibWorld }) {
-  if (!world.slot.startsWith('sit:')) return null;
+  const bandOpen = mapGlass.useStore((s) => s.open);
+  const dark = useGlassDark();
+  if (bandOpen || !world.slot.startsWith('sit:')) return null;
   const i = world.sc.findIndex((r) => r[2] === 'cur');
   if (i < 0) return null;
   return (
@@ -264,7 +275,7 @@ function CurQuest({ world }: { world: LibWorld }) {
       <View style={styles.curNo}>
         <PText style={styles.curNoText}>{i + 1}</PText>
       </View>
-      <PText style={styles.curText} numberOfLines={1}>
+      <PText style={[styles.curText, dark && styles.curTextLight]} numberOfLines={1}>
         {world.sc[i][0]}
       </PText>
     </View>
@@ -387,5 +398,6 @@ const styles = StyleSheet.create({
   curNo: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   curNoText: { fontFamily: Font.display, fontSize: 10, lineHeight: 12 },
   curText: { flexShrink: 1, fontFamily: Font.body900, fontSize: 12, lineHeight: 15 },
+  curTextLight: { color: Colors.white },
   box: { aspectRatio: 340 / 430, borderWidth: 2, borderColor: Colors.ink, borderRadius: 26, overflow: 'hidden', backgroundColor: '#BFE4EC' },
 });

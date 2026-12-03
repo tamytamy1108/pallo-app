@@ -247,7 +247,7 @@ export const CAFE_B_SCENES: Record<string, SceneContent> = {
       ["w","나누다","Let's split the bill.","split",["pay","take","keep"]],
       ["w","따로","Can we pay separately?","separately",["together","quickly","later"]],
       ["w","세금","Is tax included?","tax",["tip","fee","cup"]],
-      ["g","카드로 낼 수 있나요?","Can I pay ___ card?","by",["in","on","at"],"pay by card = 카드로 내요 · pay in cash = 현금으로 내요"],
+      ["g","카드로 낼 수 있나요?","Can I pay ___ card?","by",["in","to","at"],"pay by card = 카드로 내요 · pay in cash = 현금으로 내요"],
       ["g","현금으로 낼게요.","I'll pay ___ cash.","in",["by","on","at"],"pay in cash = 현금으로 내요"],
       ["g","얼마예요?","How ___ is it?","much",["many","long","often"],"How much ~? = 얼마예요? (값을 물을 때)"],
       ["g","영수증 받을 수 있나요?","Can I get ___ receipt?","a",["an","the","some"],"자음 소리로 시작하는 말 앞엔 a (a receipt · a card)"],

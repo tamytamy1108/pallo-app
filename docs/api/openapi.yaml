@@ -979,28 +979,29 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
-  /blocks:
-    post:
+  "/members/{code}/block":
+    put:
       tags:
         - 신고 · 차단
       operationId: blockMember
       summary: 멤버 차단
-      description: >
-        화면: components/common/report-sheet.tsx 차단 사유 → [차단하기] → '○○님을 차단했어요'
-        [되돌리기]
-
-        규칙: 차단하면 서로의 글 · 댓글 · 스토리가 안 보여요(서버가 모든 라운지 목록에서 빼요). 상대에게 알리지 않아요. 멱등.
-      x-status: new
-      x-inventory: "#77"
+      description: |
+        화면: components/common/report-sheet.tsx 차단 사유 → [차단하기] · 프로필 [차단하기]
+        규칙 (2026-12-03): 멱등, 204. 본문 {reason} 은 선택. 자기 자신은 400, 없는 code · 탈퇴한 사람은 404.
+        차단하면 서로의 글 · 댓글 · 챌린지 인증 · 동아리 게시판 · 채팅 · 팔로우 추천에서 빠져요 (서버가 목록에서 걸러요). 상대에게 알리지 않아요.
+      x-status: existing
+      x-backend: "MobileMemberBlockV2Controller PUT /app/api/v2/members/{code}/block (BlockMemberV2Request {reason}) → 204 (2026-12-03)"
       x-screens:
         - components/common/report-sheet.tsx
-      x-app-code: report-sheet.tsx blockMember · blockStore · BLOCK_REASONS
+      x-app-code: "api/blocks.ts · api/use-blocks.ts"
+      parameters:
+        - $ref: "#/components/parameters/MemberCodePath"
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/BlockCreateRequest"
+              $ref: "#/components/schemas/BlockMemberV2Input"
       responses:
         "204":
           $ref: "#/components/responses/NoContent"
@@ -1008,21 +1009,25 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: lounge
-  "/blocks/{memberCode}":
     delete:
       tags:
         - 신고 · 차단
       operationId: unblockMember
       summary: 차단 풀기
-      description: "화면: report-sheet.tsx 차단 토스트 [되돌리기] (설정 › 차단한 멤버에서도 같은 API). 멱등."
-      x-status: new
-      x-inventory: "#77"
+      description: |
+        화면: report-sheet.tsx 차단 토스트 [되돌리기] · 설정 › 차단한 멤버 [차단 해제]
+        규칙 (2026-12-03): 멱등, 204.
+      x-status: existing
+      x-backend: "MobileMemberBlockV2Controller DELETE /app/api/v2/members/{code}/block → 204 (2026-12-03)"
       x-screens:
         - components/common/report-sheet.tsx
-      x-app-code: report-sheet.tsx unblockMember
+        - app/me/settings/index.tsx
+      x-app-code: "api/blocks.ts · api/use-blocks.ts"
       parameters:
-        - $ref: "#/components/parameters/MemberCode"
+        - $ref: "#/components/parameters/MemberCodePath"
       responses:
         "204":
           $ref: "#/components/responses/NoContent"
@@ -1044,13 +1049,12 @@ paths:
 
         예약 내용 시트(components/common/trial-booking.tsx)의 지점 번호 · [지점에 전화하기] 는 GET /me/branch-summary upcomingTrials[].branchPhone 을 써요 (2026-11-30 가짜 번호 뺌) — null 이면 번호 줄 · 전화 단추를 안 그려요. 지점에 전화번호 칸이 아직 없어 지금은 늘 null 이에요.
 
-        가까운 지점: 가입 › 가장 가까운 지점(app/onboarding/near.tsx)과 시트는 위치 권한이 있으면 lat · lng 를 보내요 (앱이 소수 셋째 자리 ≈ 100m 로 줄여서).
-        그러면 서버가 지점마다 distanceMeters · direction(8방위)을 붙여 가까운 순으로 줘요 — 좌표 없는 지점은 맨 뒤 · 거리 null.
-        위도 · 경도는 같이 보내야 하고 범위 밖이면 400. 서버는 위치를 저장하지 않아요. 앱은 '남동쪽 8.8km' 처럼 보여요.
+        가까운 지점 (2026-12-03 바뀜): 내 위치를 서버로 보내지 않아요 (위치정보법 — 개인위치정보를 모으지 않게). 서버는 지점마다 좌표(latitude · longitude, 없으면 둘 다 null)를 주고,
+        가까운 순 · 거리 · 방위는 앱이 기기 안에서 계산해요 (lib/location.ts). 앱은 '남동쪽 8.8km' 처럼 보여요. 예전 ?lat=&lng= · distanceMeters · direction 은 없어졌어요.
       x-status: change
       x-backend: "MobileBranchOptionController GET /app/api/v2/branches (로그인 필요 ·
-        List<BranchOptionResponse>: code, name, status, linkStatus, region, distanceMeters, direction ·
-        ?lat=&lng= 주면 가까운 순) — 가입 단계 지점 시트 ·
+        List<BranchOptionResponse>: code, name, status, linkStatus, region, latitude, longitude —
+        2026-12-03 부터 위치를 받지 않아요) — 가입 단계 지점 시트 ·
         체험 예약이 이것을 불러요 (api/onboarding.ts). 예전 공개 API PublicBranchController GET
         /public/api/v1/branches 도 남아 있어요"
       x-gap: phone(지점 대표 전화) 를 추가해 주세요 (체험 예약 확정의 [지점에 전화하기]). region 은 서버가
@@ -1064,23 +1068,6 @@ paths:
         - components/onboarding/trial-form.tsx
         - app/onboarding/near.tsx
       x-app-code: api/onboarding.ts fetchBranchOptions(near) · relativePlace · lib/location.ts · data/account.ts BRANCH_REGIONS (branch-sheet 가 씀)
-      parameters:
-        - name: lat
-          in: query
-          required: false
-          description: 내 위치 위도 (lng 와 같이) — 주면 거리 · 방위 · 가까운 순
-          schema:
-            type: number
-            minimum: -90
-            maximum: 90
-        - name: lng
-          in: query
-          required: false
-          description: 내 위치 경도 (lat 와 같이)
-          schema:
-            type: number
-            minimum: -180
-            maximum: 180
       responses:
         "200":
           description: OK
@@ -2176,7 +2163,7 @@ paths:
 
         - 사진은 POST /uploads/images/challenge-verification-photo 로 먼저 올리고 path 를 순서대로.
 
-        - 정식 참여자(호스트 포함)만 (403), 진행 중 · 활성 챌린지만 (409). 사진은 3장까지 — 앱도 3장으로 맞췄어요 (CHALLENGE_VERIFY_MAX_PHOTOS).
+        - 정식 참여자(호스트 포함)만 (403), 진행 중 · 활성 챌린지만 (409). 사진은 1장만 — 2장부터 400 (앱 CHALLENGE_VERIFY_MAX_PHOTOS 와 같게).
       x-status: existing
       x-backend: MobileChallengeVerificationV2Controller POST /app/api/v2/challenges/{id}/verifications
         (MobileChallengeVerificationCreateRequest {content ≤500, imagePaths ≤3}) → 201 (2026-11-28 · v1 은 지움)
@@ -5714,54 +5701,199 @@ paths:
         - 이벤트
       operationId: listEventReviews
       summary: 지난 이벤트 후기
-      description: >
-        화면: 지난 이벤트 상세 [후기 보기] → 후기 시트 (components/common/comments-sheet.tsx). 공통
-        댓글 모듈 모양 (대상 타입 EVENT 새로).
-      x-status: new
+      description: |
+        화면: 지난 이벤트 상세 [후기 보기] → 후기 시트 (components/common/comments-sheet.tsx)
+        규칙 (2026-12-03): 공용 댓글 모듈(EVENT_REVIEW) 모양 그대로 — 최상위 후기 최신순, 답글은 후기 안에 오래된 순(한 단계). 지운 후기도 답글이 있으면 안내 문구로 남아요.
+        읽기는 앱에 보이는 이벤트면 누구나. ?page=(1부터)&size=(기본 50) → {rows, totalCount, commentCount} — 새 목록 약속(cursor)과 달라요.
+      x-status: existing
+      x-backend: "MobileEventReviewController GET /app/api/v2/events/{eventId}/reviews?page=&size= → CommentListResponse (2026-12-03)"
       x-screens:
         - app/events/[id].tsx
-      x-app-code: app/events/[id].tsx useState cmts (기기에도 안 남음)
+      x-app-code: "api/event-extras.ts · api/use-event-extras.ts"
       parameters:
-        - $ref: "#/components/parameters/PathId"
-        - $ref: "#/components/parameters/ChallengePage1"
-        - $ref: "#/components/parameters/Size"
+        - name: id
+          in: path
+          required: true
+          description: 이벤트 id
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/CommentPage"
+        - $ref: "#/components/parameters/CommentSize"
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ThreadCommentList"
+                $ref: "#/components/schemas/CommentList"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: community2
     post:
       tags:
         - 이벤트
       operationId: addEventReview
-      summary: 후기 달기
-      description: 후기 시트 입력칸. 비회원(체험)은 앱이 막아요 ('댓글을 달려면'). 참여자만 쓸지는 열린 질문.
-      x-status: new
+      summary: 후기 · 답글 달기
+      description: |
+        화면: 후기 시트 입력칸
+        규칙 (2026-12-03): 주최 회원 · 참여 신청한 회원이 이벤트 날짜가 지난 뒤에만 (아니면 403 · 409). 1~1000자, parentId 를 주면 답글. 201.
+      x-status: existing
+      x-backend: "MobileEventReviewController POST /app/api/v2/events/{eventId}/reviews (CommentCreateRequest) → 201 CommentResponse (2026-12-03)"
       x-screens:
         - app/events/[id].tsx
-      x-app-code: app/events/[id].tsx setCmts
+      x-app-code: "api/event-extras.ts"
       parameters:
-        - $ref: "#/components/parameters/PathId"
+        - name: id
+          in: path
+          required: true
+          description: 이벤트 id
+          schema:
+            type: string
+            format: uuid
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ThreadCommentCreateRequest"
+              $ref: "#/components/schemas/CommentCreateRequest"
       responses:
         "201":
           description: 달림
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ThreadComment"
+                $ref: "#/components/schemas/Comment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      x-domain: community2
+  "/events/{id}/reviews/{reviewId}":
+    put:
+      tags:
+        - 이벤트
+      operationId: updateEventReview
+      summary: 내 후기 고치기
+      description: |
+        규칙 (2026-12-03): 쓴 사람만 (아니면 409).
+      x-status: existing
+      x-backend: "MobileEventReviewController PUT /app/api/v2/events/{eventId}/reviews/{reviewId} (CommentUpdateRequest) → CommentResponse (2026-12-03)"
+      x-screens:
+        - app/events/[id].tsx
+      x-app-code: "api/event-extras.ts"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 이벤트 id
+          schema:
+            type: string
+            format: uuid
+        - name: reviewId
+          in: path
+          required: true
+          description: 후기 id
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentUpdateRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      x-domain: community2
+    delete:
+      tags:
+        - 이벤트
+      operationId: deleteEventReview
+      summary: 내 후기 지우기
+      description: |
+        규칙 (2026-12-03): 쓴 사람만 (아니면 409). 204.
+      x-status: existing
+      x-backend: "MobileEventReviewController DELETE /app/api/v2/events/{eventId}/reviews/{reviewId} → 204 (2026-12-03)"
+      x-screens:
+        - app/events/[id].tsx
+      x-app-code: "api/event-extras.ts"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 이벤트 id
+          schema:
+            type: string
+            format: uuid
+        - name: reviewId
+          in: path
+          required: true
+          description: 후기 id
+          schema:
+            type: integer
+      responses:
+        "204":
+          $ref: "#/components/responses/NoContent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      x-domain: community2
+  "/events/{id}/reviews/{reviewId}/like":
+    post:
+      tags:
+        - 이벤트
+      operationId: toggleEventReviewLike
+      summary: 후기 하트 누르기 · 취소 (토글)
+      description: |
+        규칙 (2026-12-03): 읽을 수 있으면 누구나 → 바뀐 후기.
+      x-status: existing
+      x-backend: "MobileEventReviewController POST /app/api/v2/events/{eventId}/reviews/{reviewId}/like → CommentResponse (2026-12-03)"
+      x-screens:
+        - app/events/[id].tsx
+      x-app-code: "api/event-extras.ts"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 이벤트 id
+          schema:
+            type: string
+            format: uuid
+        - name: reviewId
+          in: path
+          required: true
+          description: 후기 id
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: community2
   "/events/{id}/save":
     put:
@@ -5961,27 +6093,73 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
       x-domain: community2
-  "/events/{id}/waitlist":
-    post:
+  "/events/{id}/vacancy-alert":
+    get:
+      tags:
+        - 이벤트
+      operationId: getEventVacancyAlert
+      summary: 이벤트 빈자리 알림 켜 두었는지
+      description: |
+        화면: 정원이 찬 이벤트 상세 [빈자리 알림 받기 / 알림 받는 중]
+        규칙 (2026-12-03): 없거나 닫힌 이벤트면 404.
+      x-status: existing
+      x-backend: "MobileEventVacancyAlertController GET /app/api/v2/events/{eventId}/vacancy-alert → EventVacancyAlertResponse {on} (2026-12-03)"
+      x-screens:
+        - app/events/[id].tsx
+      x-app-code: "api/event-extras.ts · api/use-event-extras.ts"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 이벤트 id
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HangoutVacancyAlert"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-domain: community2
+    put:
       tags:
         - 이벤트
       operationId: joinEventWaitlist
-      summary: 빈자리 알림 받기
+      summary: 이벤트 빈자리 알림 받기
       description: |
-        화면: 이벤트 상세 — 정원이 찼을 때 [빈자리 알림 받기] → '자리가 나면 바로 알려 드릴게요'. 멱등.
-        자리가 나면(취소 · 입금 기한 지남) 서버가 푸시. 먼저 신청한 사람부터 / 모두에게 동시에는 열린 질문.
-      x-status: new
-      x-inventory: A12
+        화면: 이벤트 상세 — 정원이 찼을 때 [빈자리 알림 받기]
+        규칙 (2026-12-03): 모집 중 · 안 끝남 · 정원 다 참일 때만 (아니면 409 — 주최 · 이미 신청 · 참여할 수 없는 회원도 409). 멱등.
+        신청자가 취소해 자리가 나면 켠 사람 모두에게 알림(알림함 + 푸시, 누르면 이벤트 상세)을 한 번 보내고 저절로 꺼져요. 번개 빈자리 알림과 같은 모양.
+      x-status: existing
+      x-backend: "MobileEventVacancyAlertController PUT /app/api/v2/events/{eventId}/vacancy-alert → EventVacancyAlertResponse {on} (2026-12-03)"
       x-screens:
         - app/events/[id].tsx
-      x-app-code: components/meet/meet-store.ts toggleIn('vac')
+      x-app-code: "api/event-extras.ts · api/use-event-extras.ts"
       parameters:
-        - $ref: "#/components/parameters/PathId"
+        - name: id
+          in: path
+          required: true
+          description: 이벤트 id
+          schema:
+            type: string
+            format: uuid
       responses:
-        "204":
-          $ref: "#/components/responses/NoContent"
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HangoutVacancyAlert"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
       x-domain: community2
@@ -5989,20 +6167,34 @@ paths:
       tags:
         - 이벤트
       operationId: leaveEventWaitlist
-      summary: 빈자리 알림 끄기
-      description: 화면 이벤트 상세 '알림 받는 중' 다시 누름 → '빈자리 알림을 껐어요'. 멱등.
-      x-status: new
-      x-inventory: A12
+      summary: 이벤트 빈자리 알림 끄기
+      description: |
+        화면: 이벤트 상세 [알림 받는 중] 다시 누름
+        규칙 (2026-12-03): 멱등.
+      x-status: existing
+      x-backend: "MobileEventVacancyAlertController DELETE /app/api/v2/events/{eventId}/vacancy-alert → EventVacancyAlertResponse {on} (2026-12-03)"
       x-screens:
         - app/events/[id].tsx
-      x-app-code: components/meet/meet-store.ts toggleIn('vac')
+      x-app-code: "api/event-extras.ts · api/use-event-extras.ts"
       parameters:
-        - $ref: "#/components/parameters/PathId"
+        - name: id
+          in: path
+          required: true
+          description: 이벤트 id
+          schema:
+            type: string
+            format: uuid
       responses:
-        "204":
-          $ref: "#/components/responses/NoContent"
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HangoutVacancyAlert"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: community2
   /events/form-options:
     get:
@@ -8605,22 +8797,28 @@ paths:
       operationId: listMyBlocks
       summary: 차단한 멤버 목록
       description: |
-        화면: 설정 '차단한 멤버 n명' 시트. 차단 · 풀기는 공통(신고 · 차단) API 몫.
-      x-status: new
-      x-inventory: A11
+        화면: 설정 '차단한 멤버 n명' 시트
+        규칙 (2026-12-03): 최근 차단 순. ?cursor=&limit= (기본 20 · 최대 50) → {items, nextCursor, total} — 새 목록 약속(size · rows)과 달라요 (README 정할 것 11번).
+      x-status: existing
+      x-backend: "MobileMyBlockV2Controller GET /app/api/v2/me/blocks?cursor=&limit= → BlockPageV2Response {items[code, displayName, avatarPath], nextCursor, total} (2026-12-03)"
       x-screens:
         - app/me/settings/index.tsx
-      x-app-code: settings/index.tsx '0명' 고정
+      x-app-code: "api/blocks.ts · api/use-blocks.ts"
       parameters:
         - $ref: "#/components/parameters/Cursor"
-        - $ref: "#/components/parameters/Size"
+        - name: limit
+          in: query
+          required: false
+          description: 한 쪽 개수 (기본 20 · 최대 50)
+          schema:
+            type: integer
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/BlockedMemberPage"
+                $ref: "#/components/schemas/BlockPageV2"
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
@@ -10340,6 +10538,34 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
       x-domain: my
+  "/members/{code}/meets":
+    get:
+      tags:
+        - 프로필 · 팔로우
+      operationId: getMemberMeets
+      summary: 남의 프로필 '참여 중' 목록 (동아리 · 번개 · 챌린지)
+      description: |
+        화면: 멤버 프로필 시트 '참여 중'
+        규칙 (2026-12-03): 프로필 한 장(/members/{code}/profile)과 따로 — 세 도메인을 읽어서예요. 없는 · 탈퇴한 code 는 404. host = 이 사람이 방장 · 연 사람인지.
+      x-status: existing
+      x-backend: "MobileMemberMeetsV2Controller GET /app/api/v2/members/{code}/meets → MemberMeetsV2Response {clubs, hangouts, challenges} (2026-12-03)"
+      x-screens:
+        - components/my/profile-sheet.tsx
+      x-app-code: "api/member-meets.ts"
+      parameters:
+        - $ref: "#/components/parameters/MemberCodePath"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberMeetsV2"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-domain: lounge
   /me/meets:
     get:
       tags:
@@ -10545,6 +10771,43 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
       x-domain: my
+  "/me/posts":
+    get:
+      tags:
+        - 마이
+      operationId: listMyPosts
+      summary: 내가 쓴 글
+      description: "화면: 마이 › 내 활동 › 내가 쓴 글(/me/saved?box=mine) — 내가 쓴 커뮤니티 글, 피드와 같은 카드, 최신순. 지운 글은 빠지고 관리자가 숨긴 글은 남아요(상세에서 숨김 사유). 개수는 마이 집계 activity.postCount 와 같은 기준. 활성 멤버십이 없으면 403."
+      x-status: existing
+      x-backend: MobileMyActivityV2Controller GET /app/api/v2/me/posts?page=&size= → PageResponse<CommunityPostResponse>{rows, totalCount} (page 1부터 · size 기본 20, 2026-12-03)
+      x-screens:
+        - app/me/saved.tsx
+      x-app-code: api/my-activity.ts · api/use-my-activity.ts
+      parameters:
+        - $ref: "#/components/parameters/PageOneBased"
+        - name: size
+          in: query
+          required: false
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rows, totalCount]
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CommunityFeedPost"
+                  totalCount: { type: integer }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      x-domain: my
   /me/expressions:
     get:
       tags:
@@ -10600,31 +10863,47 @@ paths:
     post:
       tags:
         - 마이
-      operationId: restoreMyExpression
-      summary: 뺀 표현 되돌리기
-      description: "화면: app/me/expressions.tsx '표현을 뺐어요' [되돌리기]. 목록 행의 correctionRequestId 와 expression 을 그대로 보내요 (correctionRequestId 가 null 인 행은 되돌릴 수 없어요)."
+      operationId: saveMyExpression
+      summary: 표현 넣기 (학습 화면 저장 · 뺀 표현 되돌리기)
+      description: |
+        화면: 교재 · 상황 · 프리토킹 · 리스닝 룸의 [저장] (state/expressions.ts) · app/me/expressions.tsx '표현을 뺐어요' [되돌리기]
+        규칙 (2026-12-03): 본문 하나로 두 가지 — correctionRequestId 가 있으면 되돌리기(표현만 보내요, 그 첨삭 요청에 없는 표현은 400 · 남의 · 없는 첨삭 요청은 404),
+        없으면 학습 저장(sourceKind 필수 · meaning · fixedSentence · sourceTitle 선택). 둘 중 하나만 (아니면 400).
+        같은 표현(대소문자 · 앞뒤 공백 무시)이 이미 있으면 그 줄 그대로 200 (멱등). 회원당 100개 — 새 줄이 생겨야 하는데 100개면 409 illegal_operation '표현은 100개까지 저장할 수 있어요…'.
       x-status: existing
-      x-backend: MobileMyExpressionV2Controller POST /app/api/v2/me/expressions (MyExpressionRestoreRequest{correctionRequestId, expression}) → MyExpressionV2Response (2026-11-30)
+      x-backend: MobileMyExpressionV2Controller POST /app/api/v2/me/expressions (MyExpressionSaveRequest) → MyExpressionV2Response (2026-12-03)
       x-screens:
         - app/me/expressions.tsx
-      x-app-code: api/my-activity.ts restoreExpression · api/use-my-activity.ts
+        - app/library/listen.tsx
+      x-app-code: api/my-activity.ts saveExpression · restoreExpression · state/expressions.ts (ExpressionsSync)
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [correctionRequestId, expression]
+              required: [expression]
               properties:
-                correctionRequestId: { type: string, format: uuid }
-                expression: { type: string, maxLength: 200 }
+                correctionRequestId: { type: [string, "null"], format: uuid, description: 되돌리기일 때만 }
+                expression: { type: string, maxLength: 500 }
+                meaning: { type: [string, "null"], maxLength: 300 }
+                fixedSentence: { type: [string, "null"], maxLength: 500, description: 고친 문장 (프리토킹 · 프로 노트) }
+                sourceKind:
+                  type: [string, "null"]
+                  enum: [BOOK, SITUATION, FREE_TALK, LISTENING, null]
+                  description: 학습 저장일 때 필수 — 나온 곳 종류
+                sourceTitle: { type: [string, "null"], maxLength: 200 }
       responses:
         "200":
-          description: 되돌린 표현 (목록 행과 같은 모양)
+          description: 넣은 표현 (목록 행과 같은 모양)
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
       x-domain: my
   "/me/expressions/{id}":
     delete:
@@ -11260,131 +11539,115 @@ paths:
       tags:
         - 진도 · 보상
       operationId: getMyLearnProgress
-      summary: 내 학습 진도 (끝낸 단계 · 멈춘 곳 · 마지막 단계 · 오늘 목표 · 상자)
-      description: >
-        화면: app/(tabs)/library.tsx (섬 진도 3/20과 · 이어서) · app/unit/[id].tsx (단계 카드
-        다음 · 이어서 · 체크) · app/scene/[id]/index.tsx (단계 체크 · 도장) ·
-        components/home/study-map.tsx (홈 맵 · 상자) · 홈 '오늘의 목표' 카드
-
-        언제: 앱 시작 · 라이브러리 / 홈 진입 · 단계 끝낸 뒤 다시 받기
-
-        규칙: lesson 을 주면 그 과만 + 화면 복원용 snapshot · data 까지, 안 주면 전체(가볍게 · snapshot 없이).
-
-        진도 키 모양은 앱 그대로: 교재 '레벨:과:단계' (1:1:pat), 상황 장면 '맵 id:장면 번호:단계' (travel:1:mis), 장면 도장 'scene:장면 id' (scene:travel-1).
-
-        오늘 목표: 날짜는 서버(Asia/Seoul 자정 기준)가 정해요 — 지금은 기기 자정. 같은 단계는 하루 한 번만 세고, 장면 도장은 세지 않아요. 목표 수 = 2 (data/home.ts TODAY_GOAL).
-
-        last = 마지막으로 연 단계 (A14) → 홈 스터디 맵이 여기서 시작.
-      x-status: new
-      x-inventory: "#19 · A14"
+      summary: 내 학습 진도 (끝낸 단계 · 멈춘 곳 · 장면 도장 · 상자 · 마지막 단계 · 오늘 목표)
+      description: |
+        화면: app/(tabs)/library.tsx · app/unit/[id].tsx · app/scene/[id]/index.tsx · components/home/study-map.tsx · 홈 '오늘의 목표' 카드
+        언제: 로그인 뒤 · 앱으로 돌아올 때 (api/learn-progress.ts — 기기 진도와 합쳐요)
+        규칙 (2026-12-03): 교재 과는 (교재 id, 퀴즈 세트 번호) — 예전 제안의 '레벨:과:단계' 키 대신 lesson {textbookId, language, level, textbookTitle, setNumber}. 상황 장면은 sceneId · stepId.
+        전체 한 번에 (예전 제안의 ?lesson= 과 화면 복원용 snapshot · data 는 없어요 — 멈춘 곳은 pos · total 만).
+        오늘 목표(today)는 서버가 KST 날짜로 세요 (date · done · goal · streak).
+      x-status: existing
+      x-backend: "MobileLearnProgressV2Controller GET /app/api/v2/me/progress → LearnProgressV2Response (2026-12-03)"
       x-screens:
         - app/(tabs)/library.tsx
         - app/unit/[id].tsx
         - app/scene/[id]/index.tsx
         - components/home/study-map.tsx
-        - components/library/lesson-sheet.tsx
-        - components/library/step-popup.tsx
-      x-app-code: state/progress.ts (done · pos · posOf · best · last · snapshots ·
-        step-data) · state/today-goal.ts · state/chest.ts ·
-        components/scene/scene-store.ts
-      parameters:
-        - name: lesson
-          in: query
-          required: false
-          description: 과 id ('1-1' · '3-101' · 'travel-1'). 없으면 전체
-          schema:
-            type: string
-            example: 1-1
+      x-app-code: "api/learn-progress.ts · api/use-learn-progress-sync · state/progress.ts · state/today-goal.ts · state/chest.ts"
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LearnProgress"
+                $ref: "#/components/schemas/LearnProgressV2"
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: learn
-  "/me/progress/{lessonId}/chest":
+  "/me/progress/textbooks/{textbookId}/sets/{setNumber}/chest":
     post:
       tags:
         - 진도 · 보상
       operationId: openLessonChest
       summary: 과 보상 상자 열기
-      description: >
-        화면: components/home/study-map.tsx (맵 끝 보석함) →
-        components/home/chest-celebrate.tsx (챕터 완료 보상 화면)
-
-        언제: 과의 모든 단계를 끝내고 상자를 누를 때 (안 끝냈으면 앱이 흔들기만 하고 부르지 않아요)
-
-        서버가 계산: 보상 내용(XP · 배지 · 새 단어 수 · 연속 학습)은 관리자 '보상 상자 내용'에서. 지금은 data/home.ts chestReward 예시 고정값.
-
-        멱등: 이미 연 상자면 받은 보상을 그대로 다시 돌려줘요 (alreadyOpened=true · 다시 지급 X). 열린 상자 목록은 GET /me/progress 의 chests.
-
-        error: chest_locked (아직 안 끝낸 단계가 있음 → 409)
-      x-status: new
-      x-inventory: A4
+      description: |
+        화면: components/home/study-map.tsx (맵 끝 보석함) → components/home/chest-celebrate.tsx
+        규칙 (2026-12-03): 멱등 — 이미 연 상자면 alreadyOpened=true. 열린 상자 목록은 GET /me/progress 의 chests.
+        예전 제안의 보상 내용(XP · 배지 · 새 단어 수)과 '안 끝낸 단계가 있으면 409'는 없어요 — 상자 보상은 앱 data/home.ts chestReward 그대로.
+      x-status: existing
+      x-backend: "MobileLearnProgressV2Controller POST /app/api/v2/me/progress/textbooks/{textbookId}/sets/{setNumber}/chest → ChestOpenV2Response {alreadyOpened} (2026-12-03)"
       x-screens:
         - components/home/study-map.tsx
         - components/home/chest-celebrate.tsx
-        - components/home/treasure-chest.tsx
-      x-app-code: state/chest.ts markChestOpened (앱 켜 둔 동안만) · data/home.ts chestReward
+      x-app-code: "api/learn-progress.ts · state/chest.ts markChestOpened"
       parameters:
-        - $ref: "#/components/parameters/LearnLessonId"
+        - name: textbookId
+          in: path
+          required: true
+          description: 교재 id
+          schema:
+            type: string
+            format: uuid
+        - name: setNumber
+          in: path
+          required: true
+          description: 퀴즈 세트 번호 (= 과)
+          schema:
+            type: integer
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ChestReward"
+                $ref: "#/components/schemas/LearnChestOpen"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
       x-domain: learn
-  "/me/progress/{lessonId}/steps/{stepId}":
+  "/me/progress/textbooks/{textbookId}/sets/{setNumber}/steps/{stepId}/position":
     put:
       tags:
         - 진도 · 보상
       operationId: saveStepPosition
-      summary: 멈춘 곳 저장 (이어서 하기)
-      description: >
-        화면: components/lesson/task-runner.tsx · components/lesson34/quiz-runner.tsx
-        · components/lesson34/runner.tsx · components/scene/quiz.tsx ·
-        story-view · sit-view · answer-task
-
-        언제: 문제를 넘길 때마다 · 그만둘 때 → 다시 열면 '이어서 할까요? (3/9)'
-
-        규칙: pos=null 이면 멈춘 곳 지우기 ('처음부터' · 끝냈을 때). snapshot = 화면 복원용 상태(문제 목록 · 결과 · 고른 역할 · 퀴즈 순서 · 고른 퀴즈 레벨),
-
-        data = 단계에서 쓴 내용 (My Story 키워드 · 상황 활동 찾은 인물 · 처음 답변). 둘 다 화면마다 모양이 달라서 서버는 JSON 그대로 맡아 두기만 해요 (64KB 이하 제안).
-
-        자주 불러서 앱이 몇 초 모아 보내거나 그만둘 때만 보내도 돼요.
-      x-status: new
-      x-inventory: "#20"
+      summary: 교재 단계 멈춘 곳 저장 (이어서 하기)
+      description: |
+        화면: components/lesson/task-runner.tsx · components/lesson34/runner.tsx → 다시 열면 '이어서 할까요? (3/9)'
+        규칙 (2026-12-03): pos = 멈춘 문제 번호(0부터), total = 전체 문제 수. pos=null 이면 지우기('처음부터'). 범위(0~999 · 1~999) 밖이면 400. 204.
+        예전 제안의 snapshot · data(화면 복원 상태 · My Story 키워드 등)는 서버에 없어요 — 기기에만 남아요.
+      x-status: existing
+      x-backend: "MobileLearnProgressV2Controller PUT /app/api/v2/me/progress/textbooks/{textbookId}/sets/{setNumber}/steps/{stepId}/position (StepPositionV2Request) → 204 (2026-12-03)"
       x-screens:
         - components/lesson/task-runner.tsx
-        - components/lesson34/quiz-runner.tsx
-        - components/lesson/story-view.tsx
-        - components/lesson/sit-view.tsx
-        - components/lesson/answer-task.tsx
         - components/lesson34/runner.tsx
-        - components/scene/quiz.tsx
-      x-app-code: state/progress.ts savePos · clearPos · saveSnapshot · setStepData ·
-        components/scene/scene-store.ts saveQuizPos ·
-        components/lesson34/store.ts saveRun
+      x-app-code: "api/learn-progress.ts · state/progress.ts savePos · clearPos"
       parameters:
-        - $ref: "#/components/parameters/LearnLessonId"
-        - $ref: "#/components/parameters/LearnStepId"
+        - name: textbookId
+          in: path
+          required: true
+          description: 교재 id
+          schema:
+            type: string
+            format: uuid
+        - name: setNumber
+          in: path
+          required: true
+          description: 퀴즈 세트 번호 (= 과)
+          schema:
+            type: integer
+        - name: stepId
+          in: path
+          required: true
+          description: 단계 id (앱 자산 id — 서버는 모양만 봐요)
+          schema:
+            type: string
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/StepPositionSave"
+              $ref: "#/components/schemas/LearnStepPosition"
       responses:
         "204":
           $ref: "#/components/responses/NoContent"
@@ -11395,111 +11658,190 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
       x-domain: learn
-  "/me/progress/{lessonId}/steps/{stepId}/complete":
+  "/me/progress/textbooks/{textbookId}/sets/{setNumber}/steps/{stepId}/complete":
     post:
       tags:
         - 진도 · 보상
       operationId: completeStudyStep
-      summary: 단계 끝내기 → 포인트 · 오늘 목표 · 다음 단계
-      description: >
-        화면: components/lesson/use-step-finish.ts (Lv.1 · 2) ·
-        components/lesson34/finish.tsx (Lv.3 · 4) ·
-        components/scene/step-frame.tsx (상황 장면) → 축하 화면
-        components/lesson/celebrate.tsx
-
-        언제: 단계 마지막 문제를 끝냈을 때
-
-        서버가 계산 (지금 앱 규칙 그대로):
-
-        - 처음 끝낼 때만 단계 포인트 xp (단계표: Lv.1 · 2 pat 5 · dlg 10 · bank 5 · sit 15 · story 15 · talk 15 · quiz 10 · chal 10 / Lv.3 · 4 · 장면은 data/library.ts STUDY_STEPS · data/situation.ts SCENE_STEPS). 다시 해도 0.
-
-        - 빠른 답 보너스 (Lv.1 · 2 만): speed = round(xp × 0.5 × fast / timed). 지난 최고 speed 보다 큰 만큼만 더 줘요 (gain = max(0, speed − best)), best 갱신.
-
-        - 포인트 장부 이벤트 id: 'step:{진도 키}' · 'speed:{진도 키}:{speed}' — 같은 id 는 두 번 안 줘요 (state/ledger.ts). 이번 주 포인트(weekPoints)에 더해요.
-
-        - 오늘 목표: 처음 끝낸 단계를 오늘 날짜에 한 번만 셈.
-
-        - 상황 장면: 다섯 단계(mis flow bank exq talk)를 다 끝낸 순간 장면 도장(scene:장면 id)도 찍어요 → sceneStamped.
-
-        - 단계 끝내면 멈춘 곳(pos · snapshot)은 지워요.
-
-        - next: 같은 구역(예습 · 본학습 · 복습)의 안 한 단계 → 다음 구역 (data/lessons.ts nextStepAfter).
-
-        상황 퀴즈(exq)는 best 에 '레벨별 최고 맞힌 수'도 남겨요 (quizLevel 을 같이 보내면).
-      x-status: new
-      x-inventory: "#21"
+      summary: 교재 단계 끝내기 → 포인트 · 스파크 · 오늘 목표
+      description: |
+        화면: components/lesson/use-step-finish.ts (Lv.1 · 2) · components/lesson34/finish.tsx (Lv.3 · 4) → 축하 화면
+        규칙 (2026-12-03): 멱등 — 처음 끝낼 때만 first=true · 포인트 · 스파크를 줘요 (서버 RewardService 가 장부에 남겨요 — 앱은 직접 쌓지 않아요). 다시 끝내면 first=false · 0.
+        응답 today = 오늘 목표, weekPoints = 이번 주 포인트. 끝내면 멈춘 곳은 지워져요.
+        앱에 안 보이는 교재 · 없는 세트는 404, 단계 id 모양이 틀리면 400.
+        예전 제안의 빠른 답 보너스(speed) · next(다음 단계)는 없어요 — 다음 단계는 앱이 정해요.
+      x-status: existing
+      x-backend: "MobileLearnProgressV2Controller POST /app/api/v2/me/progress/textbooks/{textbookId}/sets/{setNumber}/steps/{stepId}/complete → StepCompleteV2Response (2026-12-03)"
       x-screens:
         - components/lesson/use-step-finish.ts
         - components/lesson34/finish.tsx
-        - components/scene/step-frame.tsx
         - components/lesson/celebrate.tsx
-      x-app-code: state/progress.ts markDone · setBest · state/ledger.ts awardPoints ·
-        state/today-goal.ts recordToday · components/scene/scene-store.ts
-        saveBest
+      x-app-code: "api/learn-progress.ts · state/progress.ts markDone"
       parameters:
-        - $ref: "#/components/parameters/LearnLessonId"
-        - $ref: "#/components/parameters/LearnStepId"
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/StepCompleteRequest"
+        - name: textbookId
+          in: path
+          required: true
+          description: 교재 id
+          schema:
+            type: string
+            format: uuid
+        - name: setNumber
+          in: path
+          required: true
+          description: 퀴즈 세트 번호 (= 과)
+          schema:
+            type: integer
+        - name: stepId
+          in: path
+          required: true
+          description: 단계 id (앱 자산 id — 서버는 모양만 봐요)
+          schema:
+            type: string
       responses:
         "200":
-          description: OK (이미 끝낸 단계면 first=false · points 는 보너스만)
+          description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StepCompleteResult"
+                $ref: "#/components/schemas/LearnStepComplete"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+      x-domain: learn
+  "/me/progress/scenes/{sceneId}/steps/{stepId}/complete":
+    post:
+      tags:
+        - 진도 · 보상
+      operationId: completeSceneStep
+      summary: 상황 장면 단계 끝내기
+      description: |
+        화면: components/scene/step-frame.tsx → 축하 화면
+        규칙 (2026-12-03): 교재 단계 끝내기와 같아요 (멱등 · 처음만 포인트 · 스파크 · 오늘 목표). 장면 도장은 따로 PUT …/stamp.
+      x-status: existing
+      x-backend: "MobileLearnProgressV2Controller POST /app/api/v2/me/progress/scenes/{sceneId}/steps/{stepId}/complete → StepCompleteV2Response (2026-12-03)"
+      x-screens:
+        - components/scene/step-frame.tsx
+      x-app-code: "api/learn-progress.ts · components/scene/scene-store.ts"
+      parameters:
+        - name: sceneId
+          in: path
+          required: true
+          description: 상황 장면 id (앱 자산 id)
+          schema:
+            type: string
+        - name: stepId
+          in: path
+          required: true
+          description: 단계 id (앱 자산 id — 서버는 모양만 봐요)
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearnStepComplete"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: learn
+  "/me/progress/scenes/{sceneId}/steps/{stepId}/position":
+    put:
+      tags:
+        - 진도 · 보상
+      operationId: saveSceneStepPosition
+      summary: 상황 장면 단계 멈춘 곳 저장
+      description: |
+        화면: components/scene/quiz.tsx
+        규칙 (2026-12-03): 교재 멈춘 곳과 같은 본문 {pos, total} — pos=null 이면 지우기. 204.
+      x-status: existing
+      x-backend: "MobileLearnProgressV2Controller PUT /app/api/v2/me/progress/scenes/{sceneId}/steps/{stepId}/position → 204 (2026-12-03)"
+      x-screens:
+        - components/scene/quiz.tsx
+      x-app-code: "api/learn-progress.ts · components/scene/scene-store.ts saveQuizPos"
+      parameters:
+        - name: sceneId
+          in: path
+          required: true
+          description: 상황 장면 id (앱 자산 id)
+          schema:
+            type: string
+        - name: stepId
+          in: path
+          required: true
+          description: 단계 id (앱 자산 id — 서버는 모양만 봐요)
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LearnStepPosition"
+      responses:
+        "204":
+          $ref: "#/components/responses/NoContent"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: learn
+  "/me/progress/scenes/{sceneId}/stamp":
+    put:
+      tags:
+        - 진도 · 보상
+      operationId: stampScene
+      summary: 상황 장면 도장 찍기
+      description: |
+        화면: app/scene/[id]/index.tsx (다섯 단계를 다 끝낸 장면) · 상황 맵 도장
+        규칙 (2026-12-03): 멱등, 204. 도장 목록은 GET /me/progress 의 sceneStamps.
+      x-status: existing
+      x-backend: "MobileLearnProgressV2Controller PUT /app/api/v2/me/progress/scenes/{sceneId}/stamp → 204 (2026-12-03)"
+      x-screens:
+        - app/scene/[id]/index.tsx
+      x-app-code: "api/learn-progress.ts · components/scene/scene-store.ts"
+      parameters:
+        - name: sceneId
+          in: path
+          required: true
+          description: 상황 장면 id (앱 자산 id)
+          schema:
+            type: string
+      responses:
+        "204":
+          $ref: "#/components/responses/NoContent"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
       x-domain: learn
   /me/progress/last:
     put:
       tags:
         - 진도 · 보상
       operationId: setLastStudyStep
-      summary: 마지막으로 연 단계 남기기
-      description: >
-        화면: app/lesson0/[step].tsx · app/lesson/[step].tsx · app/lesson34/[step].tsx (단계 열 때) ·
-        components/home/study-map.tsx (정류장 눌러 시작)
-
-        언제: 단계 화면 열 때마다 (상황 장면은 안 남겨요)
-      x-status: new
-      x-inventory: A14
+      summary: 마지막으로 연 교재 단계 남기기
+      description: |
+        화면: app/lesson0/[step].tsx · app/lesson/[step].tsx · app/lesson34/[step].tsx (단계 열 때) · components/home/study-map.tsx
+        규칙 (2026-12-03): 본문 {textbookId, setNumber, stepId} (예전 제안 {lv, unit, step} 대신). 204. 상황 장면은 안 남겨요.
+      x-status: existing
+      x-backend: "MobileLearnProgressV2Controller PUT /app/api/v2/me/progress/last (LastStepV2Request) → 204 (2026-12-03)"
       x-screens:
-        - app/lesson0/[step].tsx
         - app/lesson/[step].tsx
         - app/lesson34/[step].tsx
         - components/home/study-map.tsx
-      x-app-code: state/progress.ts setLastStep
+      x-app-code: "api/learn-progress.ts · state/progress.ts setLastStep"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required:
-                - lv
-                - unit
-                - step
-              properties:
-                lv:
-                  type: integer
-                  example: 1
-                unit:
-                  type: integer
-                  description: 과 번호 (Lv.3 · 4 는 회차 101 …)
-                  example: 1
-                step:
-                  type: string
-                  description: 단계 id
-                  example: dlg
+              $ref: "#/components/schemas/LearnLastStepInput"
       responses:
         "204":
           $ref: "#/components/responses/NoContent"
@@ -11507,6 +11849,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: learn
   /me/progress/events:
     post:
@@ -11604,41 +11948,38 @@ paths:
       tags:
         - 진도 · 보상
       operationId: submitSkipTest
-      summary: 건너뛰기 테스트 제출 → 통과하면 그 구역까지 일괄 완료
-      description: >
-        화면: components/home/skip-sheet.tsx → components/home/study-map.tsx
-        pass() → 축하 화면 '테스트 통과!'
-
-        서버가 계산: 채점 · 통과 판정. 통과하면 처음부터 그 구역까지 안 끝낸 단계를 모두 완료 처리, 단계마다 +10P (data/home.ts SKIP_POINTS · 장부 id 'skip:{진도 키}', type skip),
-
-        오늘 목표에도 셈 (각 단계 처음 끝낸 것으로). 이미 끝낸 단계는 포인트 없음.
-
-        error: skip_test_failed 대신 passed=false 로 돌려줘요 (화면이 결과를 보여 줘야 해서).
-      x-status: new
-      x-inventory: "#22"
+      summary: 건너뛰기 테스트 통과 → 그 구역까지 단계 한 번에 끝내기
+      description: |
+        화면: components/home/skip-sheet.tsx → app/skip-test.tsx → components/home/study-map.tsx pass() → '테스트 통과!'
+        규칙 (2026-12-03): 문제는 앱이 만들고 채점해요 — 서버는 통과를 믿고 받은 단계(stepIds, 최대 30개)만 끝내요. stage(pre · main · post)는 기록용.
+        처음 끝낸 단계만 포인트 · 스파크 · 오늘 목표에 세요. 응답 completedSteps = 이번에 새로 끝난 단계.
+        예전 제안의 서버 채점 · passed=false 는 없어요 (통과했을 때만 불러요).
+      x-status: existing
+      x-backend: "MobileLearnProgressV2Controller POST /app/api/v2/me/progress/skip-test (SkipTestCompleteV2Request) → SkipTestCompleteV2Response (2026-12-03)"
       x-screens:
         - components/home/skip-sheet.tsx
         - components/home/study-map.tsx
-      x-app-code: data/skip-test.ts skipTestPassed · state/skip-test.ts passSkipTest → components/home/study-map.tsx pass · state/ledger.ts awardPoints('skip')
+        - app/skip-test.tsx
+      x-app-code: "api/learn-progress.ts · state/skip-test.ts passSkipTest"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SkipTestSubmit"
+              $ref: "#/components/schemas/LearnSkipTestInput"
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SkipTestResult"
+                $ref: "#/components/schemas/LearnSkipTestResult"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "409":
-          $ref: "#/components/responses/Conflict"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: learn
   /me/push-tokens:
     put:
@@ -11779,6 +12120,30 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
+  /me/points:
+    get:
+      tags:
+        - 진도 · 보상
+      operationId: getMyPoints
+      summary: 내 포인트 (이번 주 · 이번 달)
+      description: |
+        규칙 (2026-12-03): KST 이번 주(월요일부터) · 이번 달 포인트. 포인트는 앱이 쌓지 않아요 — 단계 끝내기 · 출석 · 모임 · 첫 글 같은 원래 동작을 서버(RewardService)가 처리하며 장부에 남겨요.
+        앱은 아직 이 API 를 안 불러요 (단계 끝내기 응답 weekPoints · GET /me/mypage 를 써요).
+      x-status: existing
+      x-backend: "MobilePointV2Controller GET /app/api/v2/me/points → MyPointsV2Response {weekStart, weekPoints, monthStart, monthPoints} (2026-12-03)"
+      x-screens:
+        - app/(app)/(tabs)/my.tsx
+      x-app-code: "(아직 안 부름)"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyPointsV2"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: learn
   /me/notification-settings:
     get:
       tags:
@@ -11898,6 +12263,62 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
+  /me/preferences:
+    get:
+      tags:
+        - 설정 · 지원
+      operationId: getMyAppPreferences
+      summary: 개인 설정 ('함께 가자' 쉬기 · 효과음 · 리스닝 룸)
+      description: |
+        화면: 로그인 뒤 받아 기기 설정에 덮어써요 — '함께 가자' 시트 쉬기 · 설정 효과음 · 리스닝 룸 설정
+        규칙 (2026-12-03): 기기를 바꿔도 따라오는 값. 저장한 적 없으면 기본값 (saved=false). 알림 · 마케팅 · 퀘스트 공유는 /me/notification-settings 몫.
+      x-status: existing
+      x-backend: "MobileAppPreferenceV2Controller GET /app/api/v2/me/preferences → MyAppPreferencesResponse (2026-12-03)"
+      x-screens:
+        - app/me/settings/index.tsx
+        - components/library/listen-prefs.ts
+      x-app-code: "api/preferences.ts · state/app-prefs.ts · state/invite-prompt.ts"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyAppPreferences"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: my
+    patch:
+      tags:
+        - 설정 · 지원
+      operationId: patchMyAppPreferences
+      summary: 개인 설정 바꾸기 (보낸 칸만)
+      description: |
+        규칙 (2026-12-03): 보낸 칸만 바꿔요. listenGapSeconds 0~4 · listenRepeat 1~3 밖이면 400.
+      x-status: existing
+      x-backend: "MobileAppPreferenceV2Controller PATCH /app/api/v2/me/preferences (MyAppPreferencesPatchRequest) → MyAppPreferencesResponse (2026-12-03)"
+      x-screens:
+        - app/me/settings/index.tsx
+        - components/library/listen-prefs.ts
+      x-app-code: "api/preferences.ts · state/app-prefs.ts"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MyAppPreferencesPatch"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyAppPreferences"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: my
   "/me/sanctions":
     get:
       tags:
@@ -12002,30 +12423,36 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
-  /me/study-diaries:
+  /me/pros-notes/diaries:
     get:
       tags:
         - 프로 노트
       operationId: listMyStudyDiaries
       summary: 내 스터디 일기 모아 보기
-      description: "화면: components/account/diary-list.tsx (/me/notes?view=diary) — 최근
-        순 · 누르면 그 노트로"
-      x-status: new
-      x-inventory: A7
+      description: |
+        화면: 마이 › 스터디 일기 모아 보기
+        규칙 (2026-12-03): 수업 날짜 최근 순. ?cursor=&limit= (기본 20 · 최대 50) → {items[course, leaderName, diary], nextCursor, totalCount}.
+      x-status: existing
+      x-backend: "MobileProsNoteV2Controller GET /app/api/v2/me/pros-notes/diaries → StudyDiaryPageV2Response (2026-12-03)"
       x-screens:
-        - components/account/diary-list.tsx
         - app/me/notes/index.tsx
-      x-app-code: store.ts diary · data/account.ts DIARY_EXAMPLES
+        - components/account/diary-list.tsx
+      x-app-code: "api/pros-notes.ts"
       parameters:
         - $ref: "#/components/parameters/Cursor"
-        - $ref: "#/components/parameters/Size"
+        - name: limit
+          in: query
+          required: false
+          description: 한 쪽 개수 (기본 20 · 최대 50)
+          schema:
+            type: integer
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StudyDiaryPage"
+                $ref: "#/components/schemas/StudyDiaryPageV2"
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
@@ -13451,48 +13878,61 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
       x-domain: my
-  "/pros-notes/{noteId}/diary":
-    parameters:
-      - name: noteId
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
+  "/me/pros-notes/{noteId}/diary":
     get:
       tags:
         - 프로 노트
       operationId: getProsNoteDiary
       summary: 그 노트에 쓴 내 스터디 일기
-      description: "화면: notes/[id].tsx · pro-note-parts.tsx '오늘의 스터디 일기' (나만 봐요). 안 썼으면 204"
-      x-status: new
-      x-inventory: A7
+      description: |
+        규칙 (2026-12-03): 받은 사람만 (쓴 리더 409 · 남 404). 안 썼으면 204.
+      x-status: existing
+      x-backend: "MobileProsNoteV2Controller GET /app/api/v2/me/pros-notes/{noteId}/diary → StudyDiaryV2Response | 204 (2026-12-03)"
       x-screens:
-        - components/account/pro-note-parts.tsx
-      x-app-code: store.ts useNoteState().diary · data/account.ts DIARY_EXAMPLES
+        - app/me/notes/[id].tsx
+      x-app-code: "api/pros-notes.ts"
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          description: 노트 id
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StudyDiary"
+                $ref: "#/components/schemas/StudyDiaryV2"
         "204":
           $ref: "#/components/responses/NoContent"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: my
     put:
       tags:
         - 프로 노트
       operationId: saveProsNoteDiary
-      summary: 스터디 일기 저장 (덮어쓰기)
-      description: 스티커 하나 이상 또는 한 줄 이상 (아니면 400 · 앱 문구 '스티커를 고르거나 한 줄 써 주세요')
-      x-status: new
-      x-inventory: A7
+      summary: 스터디 일기 저장 (덮어쓰기, 나만 봄)
+      description: |
+        규칙 (2026-12-03): 스티커 하나 이상이나 한 글자 이상 (아니면 400). 받은 사람만.
+      x-status: existing
+      x-backend: "MobileProsNoteV2Controller PUT /app/api/v2/me/pros-notes/{noteId}/diary (StudyDiaryV2Request) → StudyDiaryV2Response (2026-12-03)"
       x-screens:
-        - components/account/pro-note-parts.tsx
-      x-app-code: store.ts saveDiary
+        - app/me/notes/[id].tsx
+      x-app-code: "api/pros-notes.ts"
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          description: 노트 id
+          schema:
+            type: string
+            format: uuid
       requestBody:
         required: true
         content:
@@ -13505,32 +13945,35 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StudyDiary"
+                $ref: "#/components/schemas/StudyDiaryV2"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
       x-domain: my
-  "/pros-notes/{noteId}/messages":
+  "/me/pros-notes/{noteId}/messages":
     post:
       tags:
         - 프로 노트
       operationId: sendProsNoteMessage
       summary: 프로님께 감사 인사 보내기
-      description: >
-        화면: notes/[id].tsx 감사 인사 시트 (예시 문구 고르기 또는 직접 쓰기). 같은 팀 멤버에게도 '보낸 마음'으로
-        보여요.
-
-        kind=question 자리는 store 타입에만 있고 화면에는 아직 없어요.
-      x-status: new
-      x-inventory: "#45"
+      description: |
+        규칙 (2026-12-03): 노트 하나에 한 번 (두 번째는 409 — 지우면 다시 보낼 수 있어요). 받은 사람만.
+        visibility = CLASS(같은 반도 봄, 기본) · PRO(프로님만). 처음 보낼 때만 쓴 리더에게 알려요 (고쳐도 다시 안 알림).
+      x-status: existing
+      x-backend: "MobileProsNoteV2Controller POST /app/api/v2/me/pros-notes/{noteId}/messages (ProsNoteMessageV2Request {kind, visibility, text}) → ProsNoteMessageV2Response (2026-12-03)"
       x-screens:
         - app/me/notes/[id].tsx
-      x-app-code: store.ts sendNoteMessage · data/account.ts PN_THANKS
+      x-app-code: "api/pros-notes.ts"
       parameters:
         - name: noteId
           in: path
           required: true
+          description: 노트 id
           schema:
             type: string
             format: uuid
@@ -13539,31 +13982,103 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required:
-                - kind
-                - text
-              properties:
-                kind:
-                  type: string
-                  enum:
-                    - thanks
-                    - question
-                  description: 감사 인사 · 질문
-                text:
-                  type: string
-                  maxLength: 200
+              $ref: "#/components/schemas/ProsNoteMessageV2Input"
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProsNoteMessage"
+                $ref: "#/components/schemas/ProsNoteMessageV2"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      x-domain: my
+  "/me/pros-notes/{noteId}/messages/{messageId}":
+    put:
+      tags:
+        - 프로 노트
+      operationId: updateProsNoteMessage
+      summary: 내 감사 인사 고치기
+      description: |
+        규칙 (2026-12-03): 글 · 공개 범위 (빼면 그대로). 보낸 본인만 (남의 글 404). 리더에게 다시 알리지 않아요.
+      x-status: existing
+      x-backend: "MobileProsNoteV2Controller PUT /app/api/v2/me/pros-notes/{noteId}/messages/{messageId} (ProsNoteMessageEditV2Request {visibility, text}) → ProsNoteMessageV2Response (2026-12-03)"
+      x-screens:
+        - app/me/notes/[id].tsx
+      x-app-code: "api/pros-notes.ts"
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          description: 노트 id
+          schema:
+            type: string
+            format: uuid
+        - name: messageId
+          in: path
+          required: true
+          description: 감사 인사 id
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProsNoteMessageV2Edit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProsNoteMessageV2"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-domain: my
+    delete:
+      tags:
+        - 프로 노트
+      operationId: deleteProsNoteMessage
+      summary: 내 감사 인사 지우기
+      description: |
+        규칙 (2026-12-03): 멱등, 204. 지우면 그 노트에 다시 보낼 수 있어요. 남의 글은 404.
+      x-status: existing
+      x-backend: "MobileProsNoteV2Controller DELETE /app/api/v2/me/pros-notes/{noteId}/messages/{messageId} → 204 (2026-12-03)"
+      x-screens:
+        - app/me/notes/[id].tsx
+      x-app-code: "api/pros-notes.ts"
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          description: 노트 id
+          schema:
+            type: string
+            format: uuid
+        - name: messageId
+          in: path
+          required: true
+          description: 감사 인사 id
+          schema:
+            type: integer
+      responses:
+        "204":
+          $ref: "#/components/responses/NoContent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: my
   "/me/pros-notes/{noteId}/read":
     post:
@@ -13593,25 +14108,27 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
       x-domain: my
-  "/pros-notes/{noteId}/thanks":
-    parameters:
-      - name: noteId
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
+  "/me/pros-notes/{noteId}/thanks":
     put:
       tags:
         - 프로 노트
       operationId: thankProsNote
       summary: 고마워요 누르기 (멱등)
-      description: "화면: notes/[id].tsx 하트 [고마워요]. 프로에게 알림"
-      x-status: new
-      x-inventory: "#45"
+      description: |
+        규칙 (2026-12-03): 받은 사람만 (쓴 리더 409). 받은 사람마다 처음 한 번만 쓴 리더에게 알려요.
+      x-status: existing
+      x-backend: "MobileProsNoteV2Controller PUT /app/api/v2/me/pros-notes/{noteId}/thanks → ProsNoteThanksV2Response {thanked, thanksCount} (2026-12-03)"
       x-screens:
         - app/me/notes/[id].tsx
-      x-app-code: store.ts toggleNoteThanks
+      x-app-code: "api/pros-notes.ts"
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          description: 노트 id
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: OK
@@ -13623,17 +14140,29 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
       x-domain: my
     delete:
       tags:
         - 프로 노트
       operationId: unthankProsNote
-      summary: 고마워요 취소
-      x-status: new
-      x-inventory: "#45"
+      summary: 고마워요 취소 (멱등)
+      description: |
+        규칙 (2026-12-03): 받은 사람만.
+      x-status: existing
+      x-backend: "MobileProsNoteV2Controller DELETE /app/api/v2/me/pros-notes/{noteId}/thanks → ProsNoteThanksV2Response (2026-12-03)"
       x-screens:
         - app/me/notes/[id].tsx
-      x-app-code: store.ts toggleNoteThanks
+      x-app-code: "api/pros-notes.ts"
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          description: 노트 id
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: OK
@@ -13643,6 +14172,8 @@ paths:
                 $ref: "#/components/schemas/ProsNoteThanksState"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: my
   /pros-notes/incoming:
     get:
@@ -15892,21 +16423,6 @@ components:
       required: true
       schema:
         type: string
-    LearnLessonId:
-      name: lessonId
-      in: path
-      required: true
-      description: 과 id — 교재 '레벨-과' (1-1 · 3-101) 또는 상황 장면 id (travel-1)
-      schema:
-        type: string
-        example: 1-1
-    LearnStepId:
-      name: stepId
-      in: path
-      required: true
-      description: 단계 id (StudyStepId)
-      schema:
-        $ref: "#/components/schemas/StudyStepId"
     LoungeBranchCodes:
       name: branchCodes
       in: query
@@ -16028,14 +16544,6 @@ components:
       schema:
         type: string
         example: M8F2K1
-    MemberCode:
-      name: memberCode
-      in: path
-      required: true
-      description: 회원 코드 (MobileUser.code)
-      schema:
-        type: string
-        example: M8F2K1
     ChallengePage1:
       name: page
       in: query
@@ -16071,6 +16579,273 @@ components:
         type: string
         example: "3051"
   schemas:
+    LessonRefV2:
+      type: object
+      description: 교재 과 = (교재 id, 퀴즈 세트 번호) — LessonRefV2Response
+      required: [textbookId, language, level, textbookTitle, setNumber]
+      properties:
+        textbookId: { type: string, format: uuid }
+        language: { type: string, example: en }
+        level: { type: integer, example: 1 }
+        textbookTitle: { type: string }
+        setNumber: { type: integer, example: 2 }
+    TodayGoalV2:
+      type: object
+      description: 오늘 목표 — KST 날짜 기준 (TodayGoalV2Response)
+      required: [date, done, goal, streak]
+      properties:
+        date: { type: string, format: date }
+        done: { type: integer }
+        goal: { type: integer, example: 2 }
+        streak: { type: integer, description: 연속 학습 일수 }
+    LearnProgressV2:
+      type: object
+      description: GET /me/progress — LearnProgressV2Response (2026-12-03)
+      required: [steps, sceneSteps, sceneStamps, chests, today]
+      properties:
+        steps:
+          type: array
+          description: 교재 단계 (끝냈거나 멈춘 곳이 있는 것)
+          items:
+            type: object
+            required: [lesson, stepId, skipped]
+            properties:
+              lesson: { $ref: "#/components/schemas/LessonRefV2" }
+              stepId: { type: string, example: bank }
+              doneAt: { type: [string, "null"], format: date-time }
+              doneDate: { type: [string, "null"], format: date, description: KST 끝낸 날 (건너뛴 단계는 null) }
+              pos: { type: [integer, "null"] }
+              total: { type: [integer, "null"] }
+              skipped: { type: boolean, description: 건너뛰기 테스트로 끝냈는지 }
+        sceneSteps:
+          type: array
+          items:
+            type: object
+            required: [sceneId, stepId]
+            properties:
+              sceneId: { type: string, example: travel-1 }
+              stepId: { type: string, example: mis }
+              doneAt: { type: [string, "null"], format: date-time }
+              doneDate: { type: [string, "null"], format: date }
+              pos: { type: [integer, "null"] }
+              total: { type: [integer, "null"] }
+        sceneStamps:
+          type: array
+          description: 도장 찍은 장면 id
+          items: { type: string }
+        chests:
+          type: array
+          description: 연 상자 (과)
+          items: { $ref: "#/components/schemas/LessonRefV2" }
+        last:
+          description: 마지막으로 연 교재 단계 — 없으면 null
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [lesson, stepId, at]
+              properties:
+                lesson: { $ref: "#/components/schemas/LessonRefV2" }
+                stepId: { type: string }
+                at: { type: string, format: date-time }
+        today: { $ref: "#/components/schemas/TodayGoalV2" }
+    LearnStepComplete:
+      type: object
+      description: StepCompleteV2Response — 처음 끝냈을 때만 first=true · 포인트 · 스파크
+      required: [first, today, points, sparks, weekPoints]
+      properties:
+        first: { type: boolean }
+        today: { $ref: "#/components/schemas/TodayGoalV2" }
+        points: { type: integer, description: 이번에 받은 포인트 }
+        sparks: { type: integer, description: 이번에 받은 스파크 }
+        weekPoints: { type: integer, description: 이번 주 포인트 합 }
+    LearnStepPosition:
+      type: object
+      description: StepPositionV2Request — pos=null 이면 멈춘 곳 지우기
+      properties:
+        pos: { type: [integer, "null"], minimum: 0, maximum: 999 }
+        total: { type: [integer, "null"], minimum: 1, maximum: 999 }
+    LearnChestOpen:
+      type: object
+      required: [alreadyOpened]
+      properties:
+        alreadyOpened: { type: boolean }
+    LearnLastStepInput:
+      type: object
+      required: [textbookId, setNumber, stepId]
+      properties:
+        textbookId: { type: string, format: uuid }
+        setNumber: { type: integer }
+        stepId: { type: string }
+    LearnSkipTestInput:
+      type: object
+      description: SkipTestCompleteV2Request — 앱이 채점해 통과했을 때만
+      required: [textbookId, setNumber, stage, stepIds]
+      properties:
+        textbookId: { type: string, format: uuid }
+        setNumber: { type: integer }
+        stage: { type: string, enum: [pre, main, post] }
+        stepIds:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items: { type: string }
+    LearnSkipTestResult:
+      type: object
+      required: [completedSteps, today, points, sparks, weekPoints]
+      properties:
+        completedSteps: { type: array, items: { type: string }, description: 이번에 새로 끝난 단계 }
+        today: { $ref: "#/components/schemas/TodayGoalV2" }
+        points: { type: integer }
+        sparks: { type: integer }
+        weekPoints: { type: integer }
+    BlockMemberV2Input:
+      type: object
+      description: BlockMemberV2Request — 본문 전체가 선택
+      properties:
+        reason: { type: [string, "null"], example: 스팸 · 광고 }
+    BlockPageV2:
+      type: object
+      description: BlockPageV2Response (cursor · limit → items · nextCursor · total)
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [code, displayName]
+            properties:
+              code: { type: string }
+              displayName: { type: string }
+              avatarPath: { type: [string, "null"] }
+        nextCursor: { type: [string, "null"] }
+        total: { type: integer, description: 설정 '차단한 멤버 n명' }
+    StudyDiaryV2:
+      type: object
+      description: StudyDiaryV2Response
+      required: [noteId, stickers, questionIndex, savedAt]
+      properties:
+        noteId: { type: string, format: uuid }
+        stickers: { type: array, items: { type: string } }
+        questionIndex: { type: integer }
+        text: { type: [string, "null"] }
+        savedAt: { type: string, format: date-time }
+    StudyDiaryPageV2:
+      type: object
+      description: StudyDiaryPageV2Response
+      required: [items, totalCount]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [course, diary]
+            properties:
+              course: { $ref: "#/components/schemas/ProsNoteCourse" }
+              leaderName: { type: [string, "null"] }
+              diary: { $ref: "#/components/schemas/StudyDiaryV2" }
+        nextCursor: { type: [string, "null"] }
+        totalCount: { type: integer }
+    ProsNoteMessageV2Input:
+      type: object
+      required: [text]
+      properties:
+        kind: { type: string, enum: [THANKS, QUESTION], default: THANKS }
+        visibility: { type: string, enum: [CLASS, LEADER_ONLY], default: CLASS, description: CLASS 같은 반도 봄 · LEADER_ONLY 프로님만 }
+        text: { type: string }
+    ProsNoteMessageV2Edit:
+      type: object
+      properties:
+        visibility: { type: [string, "null"], enum: [CLASS, LEADER_ONLY, null], description: 빼면 그대로 }
+        text: { type: [string, "null"] }
+    ProsNoteMessageV2:
+      type: object
+      description: ProsNoteMessageV2Response
+      required: [id, kind, visibility, text, sentAt]
+      properties:
+        id: { type: integer }
+        kind: { type: string, enum: [THANKS, QUESTION] }
+        visibility: { type: string, enum: [CLASS, LEADER_ONLY] }
+        text: { type: string }
+        sentAt: { type: string, format: date-time }
+        editedAt: { type: [string, "null"], format: date-time }
+        from:
+          type: object
+          description: 보낸 멤버 (ProsNoteMemberV2Response)
+    MyAppPreferences:
+      type: object
+      description: MyAppPreferencesResponse — 저장한 적 없으면 기본값 · saved=false
+      required: [saved, soundOn, listenAuto, listenOrder, listenGapSeconds, listenRepeat, listenRate, listenBlind, listenShuffle]
+      properties:
+        saved: { type: boolean }
+        inviteSnoozeUntil: { type: [string, "null"], format: date-time, description: "'함께 가자' 시트 쉬기 기한 — 지났으면 null" }
+        soundOn: { type: boolean, description: 효과음 }
+        listenAuto: { type: boolean }
+        listenOrder: { type: string, enum: [EN_KO, EN, KO_EN] }
+        listenGapSeconds: { type: integer, enum: [0, 2, 4] }
+        listenRepeat: { type: integer, minimum: 1, maximum: 3 }
+        listenRate: { type: string, enum: [SLOW, NORMAL, FAST] }
+        listenBlind: { type: boolean }
+        listenShuffle: { type: boolean }
+    MyAppPreferencesPatch:
+      type: object
+      description: 보낸 칸만 바꿔요
+      properties:
+        inviteSnoozeUntil: { type: [string, "null"], format: date-time }
+        soundOn: { type: boolean }
+        listenAuto: { type: boolean }
+        listenOrder: { type: string, enum: [EN_KO, EN, KO_EN] }
+        listenGapSeconds: { type: integer, minimum: 0, maximum: 4 }
+        listenRepeat: { type: integer, minimum: 1, maximum: 3 }
+        listenRate: { type: string, enum: [SLOW, NORMAL, FAST] }
+        listenBlind: { type: boolean }
+        listenShuffle: { type: boolean }
+    MyPointsV2:
+      type: object
+      required: [weekStart, weekPoints, monthStart, monthPoints]
+      properties:
+        weekStart: { type: string, format: date }
+        weekPoints: { type: integer }
+        monthStart: { type: string, format: date }
+        monthPoints: { type: integer }
+    MemberMeetsV2:
+      type: object
+      description: MemberMeetsV2Response
+      required: [clubs, hangouts, challenges]
+      properties:
+        clubs:
+          type: array
+          items:
+            type: object
+            required: [id, name, memberCount, host]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              branchName: { type: [string, "null"] }
+              memberCount: { type: integer }
+              host: { type: boolean }
+        hangouts:
+          type: array
+          items:
+            type: object
+            required: [id, title, date, host]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              branchName: { type: [string, "null"] }
+              date: { type: string, format: date }
+              time: { type: [string, "null"], example: "19:30:00" }
+              host: { type: boolean }
+        challenges:
+          type: array
+          items:
+            type: object
+            required: [id, title, participantCount, host]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              participantCount: { type: integer }
+              endDate: { type: [string, "null"], format: date }
+              host: { type: boolean }
     Error:
       type: object
       description: 모든 오류 응답 (GlobalExceptionHandler). message 는 화면에 그대로 띄울 수 있는 한국어로 부탁해요
@@ -16528,28 +17303,17 @@ components:
             - "null"
           description: (추가) 지점 대표 전화 — [지점에 전화하기]
           example: 031-790-1234
-        distanceMeters:
+        latitude:
           type:
-            - integer
+            - number
             - "null"
-          description: lat · lng 를 보냈을 때만 — 내 위치에서 지점까지 거리(m). 지점 좌표가 없으면 null
-          example: 8800
-        direction:
+          description: 지점 좌표 (WGS84) — 하나라도 없으면 둘 다 null. 앱이 기기 안에서 내 위치와 견줘 가까운 순 · 거리 · 방위를 매겨요 (2026-12-03)
+          example: 37.5172
+        longitude:
           type:
-            - string
+            - number
             - "null"
-          enum:
-            - N
-            - NE
-            - E
-            - SE
-            - S
-            - SW
-            - W
-            - NW
-            - null
-          description: lat · lng 를 보냈을 때만 — 내 위치에서 본 지점 방위 (8방위)
-          example: SE
+          example: 127.0473
     MyTrialBooking:
       type: object
       description: (추가 · GET /me trialBooking) 앱 state/me.ts Me.trial + 예약 내용
@@ -20697,261 +21461,6 @@ components:
             type: array
             items:
               type: string
-    LearnProgress:
-      type: object
-      required:
-        - steps
-        - last
-        - today
-        - chests
-        - sceneStamps
-      properties:
-        steps:
-          type: array
-          items:
-            $ref: "#/components/schemas/StepProgress"
-        last:
-          type:
-            - object
-            - "null"
-          description: 마지막으로 연 단계 (A14)
-          required:
-            - lv
-            - unit
-            - step
-            - at
-          properties:
-            lv:
-              type: integer
-              example: 1
-            unit:
-              type: integer
-              example: 1
-            step:
-              type: string
-              example: dlg
-            at:
-              type: string
-              format: date-time
-        today:
-          $ref: "#/components/schemas/TodayGoalStatus"
-        chests:
-          type: array
-          description: 연 보상 상자 키 '레벨:과'
-          items:
-            type: string
-          example:
-            - 1:1
-        sceneStamps:
-          type: array
-          description: 도장 찍은 장면 id
-          items:
-            type: string
-          example:
-            - travel-1
-    StepProgress:
-      type: object
-      required:
-        - key
-        - lessonId
-        - stepId
-      properties:
-        key:
-          type: string
-          description: 앱 진도 키 ('1:1:pat' · 'travel:1:mis')
-          example: 1:1:pat
-        lessonId:
-          type: string
-          example: 1-1
-        stepId:
-          $ref: "#/components/schemas/StudyStepId"
-        doneAt:
-          type:
-            - string
-            - "null"
-          format: date-time
-          description: 처음 끝낸 시각 (null = 안 끝냄)
-        pos:
-          type:
-            - integer
-            - "null"
-          description: 멈춘 문제 번호 (0부터)
-          example: 3
-        total:
-          type:
-            - integer
-            - "null"
-          description: 멈춘 곳 전체 문제 수 ('3/9까지')
-          example: 9
-        best:
-          type: object
-          description: 최고 기록 (짝 맞추기 걸린 초 match · 빠른 답 speed · 상황 퀴즈 레벨별 맞힌 수 quiz.L1 …)
-          additionalProperties:
-            type: number
-          example:
-            match: 18
-            speed: 3
-            quiz.L2: 13
-        snapshot:
-          description: (lesson= 줄 때만) 화면 복원 상태 — 서버는 JSON 그대로
-          type:
-            - object
-            - "null"
-          additionalProperties: true
-        data:
-          description: (lesson= 줄 때만) 단계에서 쓴 내용 — JSON 그대로
-          type:
-            - object
-            - "null"
-          additionalProperties: true
-    TodayGoalStatus:
-      type: object
-      description: 오늘의 학습 목표 (서버 날짜 기준)
-      required:
-        - date
-        - done
-        - goal
-      properties:
-        date:
-          type: string
-          format: date
-          example: 2026-11-24
-        done:
-          type: integer
-          description: 오늘 처음 끝낸 단계 수 (목표를 넘어도 그대로)
-          example: 1
-        goal:
-          type: integer
-          example: 2
-        streak:
-          type: integer
-          description: 연속 학습 일수 (서버가 계산)
-          example: 5
-    StepPositionSave:
-      type: object
-      required:
-        - pos
-      properties:
-        pos:
-          type:
-            - integer
-            - "null"
-          description: 멈춘 문제 번호. null 이면 지우기
-          example: 3
-        total:
-          type: integer
-          example: 9
-        snapshot:
-          type:
-            - object
-            - "null"
-          additionalProperties: true
-          description: 화면 복원 상태 (task-runner Snap · QuizPos · 고른 역할 등)
-        data:
-          type:
-            - object
-            - "null"
-          additionalProperties: true
-          description: 단계에서 쓴 내용 (My Story 키워드 · 찾은 인물 · 처음 답변)
-    StepCompleteRequest:
-      type: object
-      properties:
-        right:
-          type: integer
-          description: 맞힌 수
-          example: 8
-        total:
-          type: integer
-          description: 전체 (점수 없는 단계는 0)
-          example: 9
-        timed:
-          type: integer
-          description: 제한 시간이 있던 문제 수
-          example: 9
-        fast:
-          type: integer
-          description: 시간 안에 맞힌 수
-          example: 6
-        best:
-          type: object
-          additionalProperties:
-            type: number
-          description: 이번 기록 (match 초 등) — 더 좋으면 서버가 갱신
-        quizLevel:
-          type: integer
-          enum:
-            - 0
-            - 1
-            - 2
-            - 3
-            - 4
-          description: 상황 퀴즈(exq) 고른 난이도의 콘텐츠 레벨 — 화면은 하 · 중 · 상 세 칸만 써요 (하=1 · 중=2 · 상=3, data/situation.ts SCENE_TIERS). 0 · 4 는 콘텐츠에만 있고 지금 화면에서는 안 보내요
-    StepCompleteResult:
-      type: object
-      required:
-        - first
-        - points
-        - todayDone
-        - todayGoal
-        - stageComplete
-        - lessonComplete
-        - sceneStamped
-        - next
-      properties:
-        first:
-          type: boolean
-          description: 처음 끝냈는지
-        points:
-          type: integer
-          description: 이번에 받은 포인트 합 (단계 + 빠른 답 보너스)
-          example: 13
-        pointsBreakdown:
-          type: array
-          items:
-            type: object
-            required:
-              - type
-              - amount
-            properties:
-              type:
-                type: string
-                enum:
-                  - step
-                  - speed
-                example: step
-              amount:
-                type: integer
-                example: 10
-        weekPoints:
-          type: integer
-          description: 반영 뒤 이번 주 포인트
-          example: 240
-        todayDone:
-          type: integer
-          example: 2
-        todayGoal:
-          type: integer
-          example: 2
-        stageComplete:
-          type: boolean
-          description: 이번에 그 구역(예습 · 본학습 · 복습)을 다 끝냈는지 → 큰 축하
-        lessonComplete:
-          type: boolean
-          description: 과(회차) 전체를 다 끝냈는지 → 상자 열 수 있음
-        sceneStamped:
-          type: boolean
-          description: 상황 장면 다섯 단계를 다 끝내 도장이 찍혔는지
-        next:
-          type:
-            - object
-            - "null"
-          description: 다음 할 단계 (없으면 null)
-          properties:
-            stepId:
-              $ref: "#/components/schemas/StudyStepId"
-            xp:
-              type: integer
-              description: 다음 단계 포인트 (축하 화면 '+10P')
     SkipTest:
       type: object
       required:
@@ -21021,124 +21530,6 @@ components:
                 type: array
                 items:
                   type: string
-    SkipTestSubmit:
-      type: object
-      required:
-        - testId
-        - lessonId
-        - stage
-        - answers
-      properties:
-        testId:
-          type: string
-        lessonId:
-          type: string
-          example: 1-1
-        stage:
-          $ref: "#/components/schemas/StudyStage"
-        answers:
-          type: array
-          items:
-            type: object
-            description: 문제마다 처음 낸 답 하나 (기회 한 번)
-            required:
-              - id
-            properties:
-              id:
-                type: string
-              pick:
-                type: integer
-                description: pick — 고른 보기 번호
-              text:
-                type: string
-                description: build — 만든 문장
-              said:
-                type: string
-                description: shadow — 음성 인식 결과 글 (README 정할 것 — 채점을 앱이 할지 서버가 할지)
-    SkipTestResult:
-      type: object
-      required:
-        - passed
-        - right
-        - total
-        - completedSteps
-        - points
-      properties:
-        passed:
-          type: boolean
-        right:
-          type: integer
-        total:
-          type: integer
-        completedSteps:
-          type: array
-          items:
-            $ref: "#/components/schemas/StudyStepId"
-          description: 이번에 완료 처리된 단계
-        points:
-          type: integer
-          description: 받은 포인트 (단계마다 +10)
-          example: 30
-        weekPoints:
-          type: integer
-        todayDone:
-          type: integer
-        todayGoal:
-          type: integer
-        lessonComplete:
-          type: boolean
-    ChestReward:
-      type: object
-      description: 챕터 완료 보상 (data/home.ts ChestReward)
-      required:
-        - alreadyOpened
-        - xp
-        - nextLevel
-        - toNext
-        - barFrom
-        - barTo
-        - badge
-        - newWords
-        - streak
-      properties:
-        alreadyOpened:
-          type: boolean
-          description: 이미 열었던 상자 (다시 지급 X)
-        xp:
-          type: integer
-          example: 120
-        nextLevel:
-          type: integer
-          description: 다음 레벨
-          example: 4
-        toNext:
-          type: integer
-          description: 다음 레벨까지 남은 XP
-          example: 180
-        barFrom:
-          type: number
-          minimum: 0
-          maximum: 1
-          description: 레벨 막대 받기 전
-          example: 0.38
-        barTo:
-          type: number
-          minimum: 0
-          maximum: 1
-          description: 받은 뒤
-          example: 0.82
-        badge:
-          type: string
-          description: 받은 배지 이름
-          example: 카페 마스터
-        newWords:
-          type: integer
-          description: 이 과에서 배운 새 단어 수
-          example: 8
-        streak:
-          type: integer
-          description: 연속 학습 일수
-          example: 5
     SpeechRecognizeResult:
       type: object
       required:
@@ -24102,31 +24493,6 @@ components:
         resultMemo:
           type: [string, "null"]
           description: 처리 결과 메모 (운영진이 닫을 때 남김, 2026-11-30)
-    BlockCreateRequest:
-      type: object
-      required:
-        - memberCode
-        - reason
-      properties:
-        memberCode:
-          type: string
-        reason:
-          type: string
-          enum:
-            - 스팸 · 광고
-            - 불쾌하거나 무례한 말
-            - 개인정보를 물어봐요
-            - 모임에서 불편한 일이 있었어요
-            - 그냥 보고 싶지 않아요
-            - 기타
-        source:
-          type: object
-          description: 어디서 차단했는지 (지점 보고용)
-          properties:
-            kind:
-              $ref: "#/components/schemas/ReportTargetKind"
-            id:
-              type: string
     ChallengeKind:
       type: string
       description: daily = 일상 챌린지 · expression = 표현 챌린지(나만의 문장 완성하기)

@@ -4,6 +4,7 @@
  *   GET /app/api/v2/me/saved-challenges         → 찜한 챌린지
  *   GET /app/api/v2/me/expressions?page=&size=  → 내 표현함 (page 는 1부터)
  *   GET /app/api/v2/me/saved-posts?page=&size=  → 라운지 저장함 (스크랩한 커뮤니티 글, 피드 카드 모양)
+ *   GET /app/api/v2/me/posts?page=&size=        → 내가 쓴 글 (최신순, 피드 카드 모양 · 관리자가 숨긴 내 글도 나와요)
  * 바꾸기:
  *   PUT · DELETE /clubs|hangouts|events/{id}/save → 모임 찜 · 찜 취소 (멱등, 204)
  *   POST /me/expressions                         → 표현 넣기 (200, 같은 표현이면 그 줄 그대로). 본문 둘 중 하나:
@@ -150,6 +151,8 @@ const MEET_SAVE_PATH: Record<MeetSaveKind, string> = { CLUB: '/clubs', HANGOUT: 
 export type SavedPostPage = { rows: CommunityPost[]; totalCount: number };
 /** 라운지 저장함 캐시 키 — 저장함(use-my-activity)과 글 하나 보기(use-community useCommunityPost: 받아 둔 카드를 먼저 보여 주고, 하트 · 스크랩이 맞춰 바꿔요)가 같이 써요 */
 export const SAVED_POSTS_KEY = ['me', 'saved-posts'] as const;
+/** 내가 쓴 글 캐시 키 — 저장함처럼 글 하나 보기가 받아 둔 카드를 먼저 보여 줘요 */
+export const MY_POSTS_KEY = ['me', 'posts'] as const;
 
 // ---------- 가짜 서버 (기기 상태 → 서버 모양) ----------
 
@@ -387,4 +390,13 @@ export function setMeetSaved(kind: MeetSaveKind, id: string, on: boolean): Promi
 export function fetchSavedPosts({ page = 1, size = 50, signal }: Opts & { page?: number; size?: number } = {}): Promise<SavedPostPage> {
   if (apiConfig.useMock) return mock('savedPosts', (): SavedPostPage => ({ rows: [], totalCount: 0 }));
   return http.get('/me/saved-posts', { query: { page, size }, signal });
+}
+
+/**
+ * GET /me/posts?page=&size= — 내가 쓴 글 (최신순, page 는 1부터). 지운 글은 빠지고 관리자가 숨긴 글은 남아요. 활성 멤버십이 없으면 403.
+ * 가짜 서버일 때 화면은 기기 라운지 글(data/lounge-store 의 mine)을 그려서 이 함수를 부르지 않아요 — 빈 쪽을 돌려줘요.
+ */
+export function fetchMyPosts({ page = 1, size = 50, signal }: Opts & { page?: number; size?: number } = {}): Promise<SavedPostPage> {
+  if (apiConfig.useMock) return mock('myPosts', (): SavedPostPage => ({ rows: [], totalCount: 0 }));
+  return http.get('/me/posts', { query: { page, size }, signal });
 }

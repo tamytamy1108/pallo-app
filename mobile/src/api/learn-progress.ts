@@ -13,7 +13,8 @@ export type LessonRef = { textbookId: string; language: string; level: number; t
 /** 백엔드 TodayGoalV2Response — date 는 서버(KST) 날짜 */
 export type ServerTodayGoal = { date: string; done: number; goal: number; streak: number };
 type StepRow = { stepId: string; doneAt: string | null; doneDate: string | null; pos: number | null; total: number | null };
-export type TextbookStepRow = StepRow & { lesson: LessonRef };
+/** skipped: 건너뛰기 테스트로 끝낸 단계 (doneDate 없음 — 오늘 목표에 안 세요 · 실제로 끝내면 그때 포인트) */
+export type TextbookStepRow = StepRow & { lesson: LessonRef; skipped?: boolean };
 export type SceneStepRow = StepRow & { sceneId: string };
 /** 백엔드 LearnProgressV2Response */
 export type LearnProgress = {
@@ -24,8 +25,10 @@ export type LearnProgress = {
   last: { lesson: LessonRef; stepId: string; at: string } | null;
   today: ServerTodayGoal;
 };
-export type StepCompleteResult = { first: boolean; today: ServerTodayGoal };
-export type SkipTestCompleteResult = { completedSteps: string[]; today: ServerTodayGoal };
+/** points · sparks: 이번에 서버가 준 보상 (백엔드 RewardService) · weekPoints: 반영 뒤 이번 주 포인트 */
+export type StepCompleteResult = { first: boolean; today: ServerTodayGoal; points: number; sparks: number; weekPoints: number };
+/** 건너뛴 단계는 포인트 · 오늘 목표에 안 세요 (points · sparks 는 늘 0) */
+export type SkipTestCompleteResult = { completedSteps: string[]; today: ServerTodayGoal; points: number; sparks: number; weekPoints: number };
 /** 서버에 보낼 교재 과 자리 */
 export type LessonAt = { textbookId: string; setNumber: number };
 

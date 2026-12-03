@@ -364,7 +364,7 @@ function SayInner({ task }: { task: SayTask }) {
   const starters = needN > 1 && nowN >= 1 && nowN < needN && !/\b(because|for example|so)\s*$/i.test(st.draft.trim());
 
   // ---- 글로 쓰기 (시간 없음) ----
-  // 키보드가 올라오면 아래 조작 묶음(쓰기 칸 · 답변하기)과 화면 전체가 같이 올라가요
+  // 키보드가 올라오면 아래 조작 묶음(쓰기 칸 · 확인)과 화면 전체가 같이 올라가요
   if (!voice)
     return (
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -416,7 +416,7 @@ function SayInner({ task }: { task: SayTask }) {
             accessibilityLabel="영어로 쓰기"
           />
           <FootRow>
-            <GoBtn label="답변하기" disabled={!st.draft.trim()} onPress={() => evaluate(st.draft.trim(), null)} />
+            <GoBtn label="확인" disabled={!st.draft.trim()} onPress={() => evaluate(st.draft.trim(), null)} />
           </FootRow>
         </Foot>
       </KeyboardAvoidingView>

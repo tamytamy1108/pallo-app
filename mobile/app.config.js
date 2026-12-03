@@ -89,4 +89,34 @@ const withFirebase = (config) => {
   return addBuildProperties(withFiles, { ios: { useFrameworks: 'dynamic' } });
 };
 
-module.exports = ({ config }) => withFirebase(withKakao(config));
+/**
+ * 스토어에 올릴 빌드(EAS production 프로필)는 설정이 하나라도 빠지면 멈춰요 (2026-12-03).
+ * 빠져도 빌드는 되는데 앱이 조용히 망가지는 것들 — 가짜 데이터(mock)로 뜨는 앱 · 빈 서버 주소 · 카카오 로그인 없는 앱 · 푸시 없는 앱.
+ * 값은 EAS 'production' 환경변수에 넣어요 (파일은 파일 변수). 개발 · 미리보기 · 웹은 그대로예요.
+ */
+const productionProblems = (env, files) => {
+  const problems = [];
+  if (env.EXPO_PUBLIC_API_MOCK !== '0') problems.push('EXPO_PUBLIC_API_MOCK=0 이 아니에요 (가짜 데이터로 떠요)');
+  if (!/^https:\/\/[^/\s]+/.test(env.EXPO_PUBLIC_API_BASE_URL ?? '')) problems.push('EXPO_PUBLIC_API_BASE_URL 이 https:// 서버 주소가 아니에요');
+  if (!env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY) problems.push('EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY 가 없어요 (카카오 로그인이 안 돼요)');
+  if (!files.android) problems.push('google-services.json 이 없어요 (파일 변수 GOOGLE_SERVICES_JSON)');
+  if (!files.ios) problems.push('GoogleService-Info.plist 가 없어요 (파일 변수 GOOGLE_SERVICE_INFO_PLIST)');
+  return problems;
+};
+
+const assertProductionReady = (env = process.env) => {
+  if (env.EAS_BUILD_PROFILE !== 'production') return;
+  const problems = productionProblems(env, {
+    android: resolveFile('GOOGLE_SERVICES_JSON', 'google-services.json'),
+    ios: resolveFile('GOOGLE_SERVICE_INFO_PLIST', 'GoogleService-Info.plist'),
+  });
+  if (problems.length) {
+    throw new Error(`[production 빌드 멈춤] EAS production 환경 설정을 확인해 주세요:\n- ${problems.join('\n- ')}`);
+  }
+};
+
+module.exports = ({ config }) => {
+  assertProductionReady();
+  return withFirebase(withKakao(config));
+};
+module.exports.productionProblems = productionProblems;

@@ -79,12 +79,11 @@ export function AiTalkView({
       onFinish={onFinish}
       onLeave={onLeave}
       doneLabel={doneLabel}
-      quitDesc="지금 나가도 오늘 횟수 1번을 써요"
     />
   );
 }
 
-/** 시작 전: 오늘 남은 횟수 + [대화 시작] (다 했으면 [나가기]) */
+/** 시작 전: 오늘 남은 횟수 + [시작] (다 했으면 [나가기]) */
 function AiTalkGate({ who, title, talk, onLeave, onPractice }: { who: string; title: string; talk: ReturnType<typeof useAiTalk>; onLeave: () => void; onPractice?: () => void }) {
   const sound = useSoundToggle();
   const q = talk.quota;
@@ -141,7 +140,7 @@ function AiTalkGate({ who, title, talk, onLeave, onPractice }: { who: string; ti
         ) : null}
       </View>
     );
-    foot = left > 0 ? <YellowButton label={talk.starting ? '시작하는 중…' : '대화 시작'} disabled={talk.starting} onPress={talk.start} /> : practiceFoot;
+    foot = left > 0 ? <YellowButton label={talk.starting ? '시작하는 중…' : '시작'} disabled={talk.starting} onPress={talk.start} /> : practiceFoot;
   }
 
   return (

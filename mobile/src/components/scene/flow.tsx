@@ -238,7 +238,8 @@ const OPTS_TOP = ASK_GAP - 10;
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  body: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 24, gap: 10 },
+  // 옆 여백 20: 스터디 맵 문제 화면 · 아래 버튼(Foot)과 같아요 — 보기와 아래 버튼 끝이 맞아요
+  body: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 24, gap: 10 },
   trk: { flexDirection: 'row', gap: 6 },
   trkItem: { flex: 1, gap: 5 },
   trkBar: { height: 8, borderRadius: 4, backgroundColor: '#E2D9C7' },

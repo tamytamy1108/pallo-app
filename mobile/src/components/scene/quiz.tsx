@@ -194,7 +194,7 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
     <View style={styles.flex}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {/* 문제 위 회색 안내 줄은 뺐어요 — 스터디 맵 고르기와 같게 (사용자 결정 2026-12-03) */}
-        {/* 문제는 스터디 맵 고르기처럼 칸 없이 글자로 · 빈칸 문장 · 상황 설명만 옅은 칸에 */}
+        {/* 문제는 스터디 맵 고르기처럼 칸 없이 글자로 · 빈칸 문장 · 상황 설명만 흰 문장 칸에 */}
         <View style={styles.qc}>
           <View style={styles.qcTop}>
             <Part part={item.top} top />
@@ -268,7 +268,7 @@ function Part({ part, top, fill }: { part: QuizPart; top?: boolean; fill?: { wor
       return <PText style={styles.prompt}>{part.text}</PText>;
     case 'ctx':
       return (
-        <PText style={top ? styles.ctx : styles.ctxSub} color={top ? Colors.ink : SUB}>
+        <PText style={top ? styles.ctx : [styles.ctxSub, styles.center]} color={top ? Colors.ink : SUB}>
           {part.text}
         </PText>
       );
@@ -297,7 +297,7 @@ function Part({ part, top, fill }: { part: QuizPart; top?: boolean; fill?: { wor
           </View>
         );
       return (
-        <PText style={styles.blankLine}>
+        <PText style={[styles.blankLine, styles.center]}>
           {part.before}
           {/* 답하면 고른 말이 빈칸에 들어가요 — 맞으면 노란 칸, 틀리면 빨간 칸 */}
           {fill ? (
@@ -368,18 +368,21 @@ const OPTS_TOP = ASK_GAP - 14;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 24, gap: 10 },
+  // 옆 여백 20: 스터디 맵 문제 화면 · 아래 버튼(Foot)과 같아요 — 보기와 아래 버튼 끝이 맞아요
+  body: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 24, gap: 10 },
   resBody: { paddingTop: 14 },
   qc: { gap: 10, marginTop: 14, marginBottom: 4 },
   qcTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  qcQ: { paddingVertical: 14, paddingHorizontal: 16, borderRadius: 16, backgroundColor: '#F1EADB' },
+  // 문장 칸: 스터디 맵 예문 카드(lesson/pick-task exCard)와 같은 흰 칸 · 가운데 글자
+  qcQ: { paddingVertical: 12, paddingHorizontal: 18, borderRadius: 16, backgroundColor: Colors.white },
+  center: { textAlign: 'center' },
   // 글자 크기는 스터디 맵과 같게: 낱말 23 · 문제 22 (사용자 결정 2026-12-03)
   word: { flex: 1, fontFamily: Font.body900, fontSize: 23, lineHeight: 30, letterSpacing: -0.3 },
   prompt: { flex: 1, fontFamily: Font.body900, fontSize: 22, lineHeight: 30, letterSpacing: -0.3 },
   ctx: { flex: 1, fontFamily: Font.body800, fontSize: 17, lineHeight: 17 * 1.5 },
   ctxSub: { fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.5 },
   blankLine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 16 * 1.6 },
-  blankRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 5, rowGap: 2 },
+  blankRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'center', columnGap: 5, rowGap: 2 },
   blk: { width: 64, height: 18, borderBottomWidth: 3, borderColor: Colors.ink },
   fill: { fontFamily: Font.body900 },
   fillOk: { backgroundColor: Colors.yellow },

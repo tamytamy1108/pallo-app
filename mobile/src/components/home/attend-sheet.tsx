@@ -259,8 +259,8 @@ function DoneView({ done, onClose }: { done: AttendDone | null; onClose: () => v
       <PText style={styles.doneMsg} color={Colors.inkSub}>
         오늘도 와줘서 반가워요. 즐겁게 말하고 와요!
       </PText>
-      {/* 출석 포인트 · 이번 주 몇 번째는 기기 셈이라 실서버에선 숨겨요 (서버가 줄 때까지 · 2026-12-03) */}
-      {deviceRewards() ? (
+      {/* 출석 포인트 · 이번 주 몇 번째: 가짜 서버는 기기 셈, 실서버는 서버가 준 값 — 포인트가 없는 출석(프로)이면 숨겨요 */}
+      {deviceRewards() || (done?.points ?? 0) > 0 ? (
       <View style={styles.reward}>
         <PText style={styles.rewardText}>
           출석 포인트{' '}

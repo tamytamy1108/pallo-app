@@ -101,7 +101,8 @@ function PaperShape({ shape, size }: { shape: Shape; size: number }) {
 /* ───────── 바탕: 짙은 초록 그라데이션 + 눈 점 ───────── */
 
 function XmasBackground({ width, height }: { width: number; height: number }) {
-  // 웹에서는 크기를 직접 줘야 바탕이 카드 전체에 깔려요
+  // 웹에서는 크기를 직접 줘야 바탕이 카드 전체에 깔려요.
+  // 크기가 바뀌면(지도가 늦게 떠서 카드가 길어지면) 새로 그려요 — 폰은 무늬를 처음 크기로 기억해서 아래쪽 점무늬 · 그라데이션이 빠졌어요 (사용자 제보 2026-12-03)
   return (
     <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
       <Defs>
@@ -128,6 +129,42 @@ function XmasBackground({ width, height }: { width: number; height: number }) {
 
 type Falling = { shape: Shape; left: number; size: number; dur: number; phase: number; sway: number; swayDelay: number };
 type Star = { x: number; y: number; size: number; dur: number; delay: number; gold: boolean };
+/** 장식이 피해 갈 자리 (카드 안 좌표 · pt): 퀘스트 동그라미 · 이름 */
+export type DecoBox = { x: number; y: number; w: number; h: number };
+
+const NO_BOXES: DecoBox[] = [];
+const NO_SPANS: [number, number][] = [];
+/** 떨어지는 장식이 흔들리는 폭 (swayKf ±18) + 기울어 커지는 몫 */
+const SWAY_REACH = 22;
+/** 떨어지기 시작 · 끝 자리 (fall 키프레임: 카드 위 60 → 카드 아래 60) */
+const FALL_EDGE = 60;
+/** 자리 앞뒤로 스르르 사라졌다 나타나는 몫 (한 번 떨어지는 길이의 비율) */
+const FADE = 0.015;
+
+const overlaps = (a: DecoBox, b: DecoBox) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+/** 떨어지는 장식 하나가 피할 자리 위를 지나는 동안 (한 번 떨어지는 길이 0~1 구간들 · 가까우면 합쳐요) */
+function hiddenSpans(p: Falling, width: number, height: number, avoid: DecoBox[]): [number, number][] {
+  const left = (p.left / 100) * width;
+  const run = height + FALL_EDGE * 2;
+  const spans = avoid
+    .filter((b) => left + p.size + SWAY_REACH > b.x && left - SWAY_REACH < b.x + b.w)
+    // 처음 · 끝에 아주 가까운 구간은 처음 · 끝까지로 (사라지는 몫이 들어갈 자리가 없어요)
+    .map((b): [number, number] => {
+      const a = (b.y - p.size - 4 + FALL_EDGE) / run;
+      const z = (b.y + b.h + 4 + FALL_EDGE) / run;
+      return [a < FADE * 2 ? 0 : a, z > 1 - FADE * 2 ? 1 : z];
+    })
+    .filter(([a, z]) => z > a)
+    .sort((m, n) => m[0] - n[0]);
+  const merged: [number, number][] = [];
+  for (const sp of spans) {
+    const last = merged.at(-1);
+    if (last && sp[0] - last[1] < FADE * 3) last[1] = Math.max(last[1], sp[1]);
+    else merged.push([sp[0], sp[1]]);
+  }
+  return merged;
+}
 
 // 프로토타입 @keyframes sway — 좌우로 흔들리며 기울어요 (alternate · ease-in-out)
 const swayKf = css.keyframes({
@@ -140,11 +177,19 @@ const swayKf = css.keyframes({
  * CSS 애니메이션이라 브라우저 · 화면 스레드가 직접 그려요 (장식이 30개여도 끊기지 않게).
  * 처음엔 음수 delay 로 중간부터 시작해서 카드가 이미 장식으로 차 있어요.
  */
-function FallingPiece({ p, height, still }: { p: Falling; height: number; still: boolean }) {
-  const fall = useMemo(
-    () => css.keyframes({ from: { transform: [{ translateY: -60 }] }, to: { transform: [{ translateY: height + 60 }] } }),
-    [height],
-  );
+function FallingPiece({ p, height, still, hidden }: { p: Falling; height: number; still: boolean; hidden: [number, number][] }) {
+  // 퀘스트 동그라미 · 이름 위를 지나는 동안은 스르르 사라져요 (hidden 구간)
+  const fall = useMemo(() => {
+    // [진행 0~1, 보이기 0|1] — 구간 사이는 FADE*3 보다 멀고, 처음 · 끝 FADE*2 안의 구간은 0 · 1 로 붙여 둬서 순서가 꼬이지 않아요
+    const stops: [number, number][] = [[0, hidden[0]?.[0] === 0 ? 0 : 1]];
+    for (const [a, z] of hidden) {
+      if (a > 0) stops.push([a - FADE, 1], [a, 0]);
+      if (z < 1) stops.push([z, 0], [z + FADE, 1]);
+    }
+    stops.push([1, hidden.at(-1)?.[1] === 1 ? 0 : 1]);
+    const at = (t: number) => -FALL_EDGE + t * (height + FALL_EDGE * 2);
+    return css.keyframes(Object.fromEntries(stops.map(([t, opacity]) => [`${(t * 100).toFixed(3)}%`, { opacity, transform: [{ translateY: at(t) }] }])));
+  }, [height, hidden]);
   const fallAnim = still
     ? {}
     : { animationName: fall, animationDuration: `${Math.round(p.dur)}ms`, animationDelay: `-${Math.round(p.dur * p.phase)}ms`, animationIterationCount: 'infinite' as const, animationTimingFunction: 'linear' as const };
@@ -230,7 +275,7 @@ function SnowForest() {
 /* ───────── 카드에 까는 두 겹 ───────── */
 
 /** 맵 내용 뒤: 바탕 · 별 · 떨어지는 장식 · 숲 */
-export function XmasBackLayer() {
+export function XmasBackLayer({ avoid = NO_BOXES }: { avoid?: DecoBox[] }) {
   // 움직임 줄이기 · 다른 화면 · 카드가 스크롤로 화면 밖이면 멈춰요
   const onScreen = useDecoOnScreen();
   const still = useStill() || !onScreen;
@@ -249,13 +294,16 @@ export function XmasBackLayer() {
       };
     }),
   );
-  const [stars] = useState<Star[]>(() =>
-    Array.from({ length: 16 }, (_, k) => ({ x: rnd(3, 94), y: rnd(2, 96), size: Math.round(rnd(7, 13)), dur: rnd(1600, 3000), delay: rnd(0, 3000), gold: k % 3 === 0 })),
+  // 반짝이 후보를 넉넉히 뽑아 두고, 퀘스트 동그라미 · 이름과 겹치지 않는 것만 16개
+  const [starPool] = useState<Star[]>(() =>
+    Array.from({ length: 40 }, (_, k) => ({ x: rnd(3, 94), y: rnd(2, 96), size: Math.round(rnd(7, 13)), dur: rnd(1600, 3000), delay: rnd(0, 3000), gold: k % 3 === 0 })),
   );
+  const hidden = useMemo(() => pieces.map((p) => hiddenSpans(p, width, height, avoid)), [pieces, width, height, avoid]);
+  const stars = (width > 0 ? starPool.filter((s) => !avoid.some((b) => overlaps(b, { x: (s.x / 100) * width - 4, y: (s.y / 100) * height - 4, w: s.size + 8, h: s.size + 8 }))) : starPool).slice(0, 16);
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e: LayoutChangeEvent) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
-      {width > 0 && <XmasBackground width={width} height={height} />}
+      {width > 0 && <XmasBackground key={`${width}x${height}`} width={width} height={height} />}
       {stars.map((s, k) => (
         <Twinkle key={k} dur={s.dur} delay={s.delay} low={0.25} still={still} style={{ position: 'absolute', left: `${s.x}%`, top: `${s.y}%` }}>
           <StarShape size={s.size} color={s.gold ? XMAS.gold : '#FFF3C4'} />
@@ -263,7 +311,7 @@ export function XmasBackLayer() {
       ))}
       <SnowForest />
       {/* 움직임 줄이기를 켠 사람에게는 떨어지는 장식을 안 보여 줘요 */}
-      {height > 0 && !still && pieces.map((p, k) => <FallingPiece key={k} p={p} height={height} still={still} />)}
+      {height > 0 && !still && pieces.map((p, k) => <FallingPiece key={k} p={p} height={height} still={still} hidden={hidden[k] ?? NO_SPANS} />)}
     </View>
   );
 }

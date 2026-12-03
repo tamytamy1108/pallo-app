@@ -21,6 +21,7 @@ import { LG_PCAT } from '@/data/lounge';
 import { getLounge, setLoungeTab } from '@/data/lounge-store';
 import { clampPostRatio, plainFraming, type PhotoFraming } from '@/lib/photo-framing';
 import { useMe } from '@/state/me';
+import { sparkNote } from '@/state/sparks';
 
 /*
  * 글쓰기 2단계 (프로토타입 lgPostNew · lgPostStep1 · lgPostStep2).
@@ -119,12 +120,13 @@ export default function ComposeScreen() {
     write.mutate(
       { cat: pc[0], text: t, photos: drafts, ratio: r, branchCode: pickedCode, who: me.name },
       {
-        onSuccess: () => {
+        onSuccess: (p) => {
           // 올린 글이 안 보이는 탭이면 커뮤니티로
           const tab = getLounge().tab;
           if (tab !== 'all' && tab !== 'com') setLoungeTab('com');
           close();
-          showToast('커뮤니티에 올렸어요');
+          // 첫 글 스파크는 실서버 응답(sparks)으로 — 가짜 서버는 없어요
+          showToast('커뮤니티에 올렸어요' + sparkNote(p.sparks ?? 0));
         },
         onError: (e: unknown) => showToast(apiErrorMessage(e)),
       },

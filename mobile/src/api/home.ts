@@ -137,8 +137,22 @@ export function cancelPreCheckIn({ courseId, date }: { courseId: string; date: s
   return http.delete(`/me/courses/${encodeURIComponent(courseId)}/pre-check-in`, undefined, { query: { date } });
 }
 
-/** 백엔드 SessionCheckInV2Response — role 은 서버가 배정으로 정한 이번 출석의 자리 */
-export type SessionCheckIn = { courseId: string; sessionId: string; role: CourseRole; prosNoteId: string | null };
+/**
+ * 백엔드 SessionCheckInV2Response — role 은 서버가 배정으로 정한 이번 출석의 자리.
+ * 보상(실서버만 · 백엔드 RewardService): firstTime 이번 출석으로 받았는지 · points 멤버 +30 (프로 0) · sparks +50 ·
+ * weekCount 이번 주 몇 번째 출석 · weekPoints 반영 뒤 이번 주 포인트. 가짜 서버는 안 주고 기기 장부가 셈해요
+ */
+export type SessionCheckIn = {
+  courseId: string;
+  sessionId: string;
+  role: CourseRole;
+  prosNoteId: string | null;
+  firstTime?: boolean;
+  points?: number;
+  sparks?: number;
+  weekCount?: number;
+  weekPoints?: number;
+};
 
 /** POST /me/sessions/:sessionId/check-in — 열린 회차에 테이블 QR 로 출석. qr 은 카메라가 읽은 값 그대로 (테이블 · 자리는 서버가 정해요) */
 export function sendCheckIn({ sessionId, qr }: { sessionId: string; qr: string }): Promise<SessionCheckIn> {

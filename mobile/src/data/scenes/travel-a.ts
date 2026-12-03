@@ -80,7 +80,7 @@ export const TRAVEL_A_SCENES: Record<string, SceneContent> = {
       ["g","이 주소로 가 주세요.","Could you take me ___ this address?","to",["at","in","for"],"~로 데려다줄 때는 take me to + 장소"],
       ["g","얼마나 걸려요?","How long will it ___?","take",["takes","took","taking"],"will 다음에는 동사원형 (will take)"],
       ["g","여기서 내려 주세요.","Could you drop me ___ here?","off",["on","out","down"],"drop ~ off = ~를 내려 주다"],
-      ["g","카드로 내도 되나요?","Can I pay ___ card?","by",["on","at","for"],"by card = 카드로 · in cash = 현금으로"],
+      ["g","카드로 내도 되나요?","Can I pay ___ card?","by",["to","at","for"],"by card = 카드로 · in cash = 현금으로"],
       ["g","요금이 얼마예요?","How ___ is the fare?","much",["many","long","far"],"돈이 얼마인지 물을 땐 How much ~?"],
       ["g","가방이 두 개 있어요.","I have two ___.","bags",["bag","bages","bagss"],"두 개 이상이면 끝에 -s (bag → bags)"],
       ["g","창문 좀 열어도 될까요?","Do you mind ___ I open the window?","if",["that","when","so"],"Do you mind if I ~? = 제가 ~해도 될까요?"],

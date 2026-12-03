@@ -14,7 +14,7 @@ import { EmptyIsland } from '@/components/library/empty-island';
 import { LibHead, MapTabs, SitChips } from '@/components/library/lib-head';
 import { CurrPanel, EmptyBlock, PanelCard, SitPanel, levelProgress } from '@/components/library/lib-panel';
 import { LibraryWorld, noteLibTouch, type LibWorld } from '@/components/library/library-world';
-import { islandFor, libStore, markMapSeen, nextLessonNo, nextSceneNo, pickIsland, recentSitMap, sceneDone, sceneResume, setLib, useProgressVersion } from '@/components/library/library-state';
+import { islandFor, libStore, markMapSeen, myIslandBooks, nextLessonNo, nextSceneNo, pickIsland, recentSitMap, sceneDone, sceneResume, setLib, useProgressVersion } from '@/components/library/library-state';
 import { ToTop } from '@/components/library/to-top';
 import { FLAT_MAPS } from '@/components/library/world/flat-maps';
 import { MAP_PRESETS } from '@/components/library/world/presets';
@@ -112,13 +112,15 @@ export default function LibraryScreen() {
   };
   const studyWorld = ((): LibWorld | null => {
     if (!books.length) return null;
+    // 이름표가 노란 섬 = 내 섬 (영어는 내 레벨 · 내 레벨이 없는 언어는 팔로가 처음 서는 섬 · components/library/library-state)
+    const mine = myIslandBooks(books, lastStep);
     // 섬 하나 = 레벨 하나 · 일본어 Lv.0 섬에는 0 · 0.5 두 권, 책장에 아직 없는 레벨(Lv.3 · 4 …)도 커밍순 섬으로 보여요
     const sc: WorldSC = isles.map((isle) => {
       const main = books[islandBook(books, isle, bi) ?? -1];
       // 섬 이름표: 책 이름 (일본어 Lv.0 섬은 'Lv.0/0.5') · 책장에 아직 없는 레벨은 'Lv.3' 처럼
       const title = main ? bookTag(main) : isle.lv;
       if (!main?.study) return [title, '커밍순', 'soon'];
-      return [title, levelProgress(main.study), isle.books.some((i) => books[i]?.mine) ? 'cur' : 'open'];
+      return [title, levelProgress(main.study), isle.books.some((i) => mine.includes(i)) ? 'cur' : 'open'];
     });
     sc.sel = Math.max(0, isles.findIndex((isle) => isle.books.includes(bi)));
     // 영어 = 하늘 계단 · 놀이공원 섬, 일본어 = 일본 도시 섬 (오키나와 → 홋카이도)

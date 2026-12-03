@@ -14,8 +14,8 @@ import type { ToastAction } from '@/components/ui/toast';
 import { runAfterSheetClose } from '@/components/ui/sheet';
 
 /** 저장함 화면(/me/saved?box=)의 칸: 찜한 모임 · 내 모임 · 찜한 챌린지 · 라운지 저장함 */
-export type SavedBox = 'meets' | 'joined' | 'challenges' | 'posts';
-export const SAVED_BOXES: readonly SavedBox[] = ['meets', 'joined', 'challenges', 'posts'];
+export type SavedBox = 'meets' | 'joined' | 'challenges' | 'posts' | 'mine';
+export const SAVED_BOXES: readonly SavedBox[] = ['meets', 'joined', 'challenges', 'posts', 'mine'];
 export const isSavedBox = (v: unknown): v is SavedBox => typeof v === 'string' && (SAVED_BOXES as readonly string[]).includes(v);
 export const savedBoxHref = (box: SavedBox): Href => ({ pathname: '/me/saved', params: { box } });
 

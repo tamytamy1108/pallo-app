@@ -261,6 +261,8 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
   const nextLabel = onNext ? (nextLabelProp ?? '이어서 하기') : onNextUnit || unitEnd ? (unitWord === '회' ? '다음 회차 보기' : '다음 과 보기') : '계속하기';
   const go = onNext ?? onNextUnit ?? (unitEnd ? onHome : undefined);
   const nextBg = full && look.bg === Colors.yellow ? Colors.white : Colors.yellow;
+  const [nextW, setNextW] = useState(0);
+  const [ptsW, setPtsW] = useState(0);
 
   return (
     <LayerModal visible={visible} animationType="fade" onRequestClose={onHome} statusBarTranslucent>
@@ -321,12 +323,11 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
               accessibilityRole="button"
               accessibilityLabel={nextLabel}>
               {({ pressed }) => (
-                <View style={StyleSheet.flatten([styles.next, { backgroundColor: nextBg }, pressed && styles.down])}>
-                  <PText style={styles.nextText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                    {nextLabel}
-                  </PText>
+                <View style={StyleSheet.flatten([styles.next, { backgroundColor: nextBg }, pressed && styles.down])} onLayout={(e) => setNextW(e.nativeEvent.layout.width)}>
+                  {/* 긴 퀘스트 이름도 '…' 없이 한 줄에: 버튼 안 남은 너비에 맞춰 글자를 줄여요 (웹은 adjustsFontSizeToFit 이 안 돼서 재서 맞춰요) */}
+                  <NextText label={nextLabel} room={nextW - NEXT_PAD - (ptsW ? ptsW + NEXT_GAP : 0)} />
                   {onNext && result.nextPoints ? (
-                    <View style={styles.nextPts}>
+                    <View style={styles.nextPts} onLayout={(e) => setPtsW(e.nativeEvent.layout.width)}>
                       <PText style={styles.nextPtsText} color={Colors.yellow}>
                         +{result.nextPoints}P
                       </PText>
@@ -432,6 +433,31 @@ function scoreTimeline(r: CelebrateResult) {
   const rowAt = (i: number) => rule + 180 + i * 280;
   const n = scoreRowsOf(r).length;
   return { title, count, countStep, countDur, scored, rule, rowAt, end: n ? rowAt(n - 1) + 380 : rule + 200 };
+}
+
+/** 다음 버튼 안쪽 여백(22 × 2) + 테두리(2.5 × 2) · 글자와 +P 사이 (styles.next) */
+const NEXT_PAD = 22 * 2 + STUDY_BTN.border * 2;
+const NEXT_GAP = 8;
+/** 다음 버튼 글자를 이보다 작게는 줄이지 않아요 */
+const NEXT_MIN = 0.7;
+
+/** 다음 버튼 글자: 한 줄 · 남은 너비(room)보다 길면 글자를 줄여요 (본래 너비는 안 보이는 글자로 재요) */
+function NextText({ label, room }: { label: string; room: number }) {
+  const [natural, setNatural] = useState(0);
+  // 글꼴을 비율대로 줄여도 너비가 딱 비례하지 않아서 4% 여유 (ui/fit-text 와 같아요)
+  const scale = room > 0 && natural > room ? Math.max(NEXT_MIN, (room / natural) * 0.96) : 1;
+  return (
+    <View style={styles.nextTextBox}>
+      <PText style={StyleSheet.flatten([styles.nextText, scale < 1 && { fontSize: styles.nextText.fontSize * scale }])} numberOfLines={1}>
+        {label}
+      </PText>
+      <View style={styles.nextMeasure} pointerEvents="none" aria-hidden>
+        <PText style={styles.nextText} numberOfLines={1} onLayout={(e) => setNatural(e.nativeEvent.layout.width)}>
+          {label}
+        </PText>
+      </View>
+    </View>
+  );
 }
 
 /**
@@ -1214,6 +1240,8 @@ const styles = StyleSheet.create({
   next: { height: STUDY_BTN.height, borderRadius: STUDY_BTN.radius, borderWidth: STUDY_BTN.border, borderColor: Colors.ink, marginBottom: STUDY_BTN.drop, boxShadow: `0px ${STUDY_BTN.drop}px 0px ${Colors.ink}`, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 22 },
   down: { transform: [{ translateY: STUDY_BTN.press }], boxShadow: `0px ${STUDY_BTN.drop - STUDY_BTN.press}px 0px ${Colors.ink}` },
   nextText: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
+  nextTextBox: { flexShrink: 1, minWidth: 0 },
+  nextMeasure: { position: 'absolute', left: 0, top: 0, width: 4000, flexDirection: 'row', alignItems: 'flex-start', opacity: 0 },
   nextPts: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: Colors.ink },
   nextPtsText: { fontFamily: Font.display, fontSize: 13, lineHeight: 17 },
   piece: { position: 'absolute', left: 0, top: 0, borderWidth: 1, borderColor: Colors.ink },

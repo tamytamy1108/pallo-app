@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { apiErrorMessage } from '@/api/errors';
-import { useJoinClub } from '@/api/use-club-detail';
+import { useCreateClubPost, useJoinClub, useWriteClubJoinGreeting } from '@/api/use-club-detail';
 import { StyleSheet, View } from 'react-native';
 
 import { GrowInput } from '@/components/ui/grow-input';
@@ -24,11 +24,16 @@ import { sparkFirstPost, sparkNote } from '@/state/sparks';
  * '동아리 안내를 확인했어요' 체크 → [가입 신청하기] → '가입 신청을 보냈어요 · 가입 인사 미리 남길래요?' [인사 남기기 / 다음에 할게요].
  * 가입은 신청제예요 (2026-11-30): 호스트가 관리 › 가입 신청에서 승인해야 멤버가 돼요. 거절 · 내보내진 뒤 다시 신청도 이 시트예요.
  * server(서버 동아리): POST /app/api/v2/clubs/{id}/members (api/use-club-detail) · 기기 동아리: 기기에 'ask'(meet-store).
- * 가입 인사는 선택이라 신청을 막지 않아요. 기기 동아리만 신청 뒤에 미리 남길지 물어요(기기에 남아요).
- * 서버 동아리는 묻지 않아요 (2026-12-02) — 신청 중엔 서버가 글쓰기를 막아서(403), 승인된 뒤 게시판 글쓰기의 '가입 인사'로 직접 올려요.
+ * 가입 인사는 선택이라 신청을 막지 않아요. 신청 뒤에 미리 남길지 물어요.
+ * - 기기 동아리: 기기에 남아요 (가입되면 게시판 · 멤버 목록에 보여요).
+ * - 서버 동아리 (2026-12-03): 대기 중이면 PUT /members/me/greeting 으로 신청에 붙여 두고, 방장이 승인하는 순간 서버가 게시판
+ *   '가입 인사'(GREETING) 글로 올리고 첫 인사 스파크(+20)를 줘요. 바로 멤버가 됐으면 게시판 글쓰기로 바로 올려요 (응답 sparks 로 알려요).
  */
 export function ClubJoin({ c, open, onClose, server = false }: { c: Club; open: boolean; onClose: () => void; server?: boolean }) {
   const join = useJoinClub(c.id);
+  const greet = useWriteClubJoinGreeting(c.id);
+  const post = useCreateClubPost(c.id);
+  const greetBusy = greet.isPending || post.isPending;
   const [ok, setOk] = useState(false);
   const [done, setDone] = useState(false);
   // 서버가 바로 멤버로 받아 준 경우(승인 없이) — 인사 창 제목만 달라져요
@@ -37,14 +42,29 @@ export function ClubJoin({ c, open, onClose, server = false }: { c: Club; open: 
     setMember(asMember);
     sfx('save');
     onClose();
-    if (server) {
-      showToast(asMember ? `${c.name}에 가입했어요 · 게시판에 가입 인사를 남겨 보세요` : '가입 신청을 보냈어요 · 호스트가 확인하면 알려 드려요');
-      return;
-    }
     // 가입 시트가 다 내려간 뒤에 열어요 (아이폰은 내려가는 중에 다른 시트를 못 띄워요)
     runAfterSheetClose(() => setDone(true));
   };
   const [hi, setHi] = useState('');
+  const greeted = (note: string) => {
+    setDone(false);
+    setHi('');
+    showToast('가입 인사를 남겼어요' + note);
+  };
+  const onErr = (e: unknown) => showWarnToast(apiErrorMessage(e));
+  const sendGreeting = () => {
+    const t = hi.trim();
+    if (!t) return showWarnToast('가입 인사를 적어 주세요');
+    if (!server) {
+      setText('greet', c.id, t);
+      return greeted(sparkNote(sparkFirstPost()) || (member ? ' · 게시판에 올라갔어요' : ' · 가입되면 게시판에 올라가요'));
+    }
+    if (greetBusy) return;
+    // 바로 멤버: 게시판 '가입 인사' 글로 바로 — 첫 인사 스파크는 서버 응답으로
+    if (member) return post.mutate({ k: 'hi', title: GREETING_TITLE, content: t, pinned: false }, { onSuccess: (row) => greeted(sparkNote(row.sparks ?? 0) || ' · 게시판에 올라갔어요'), onError: onErr });
+    // 승인 대기: 신청에 붙여 두면 승인될 때 서버가 올려요 (스파크도 그때)
+    greet.mutate(t, { onSuccess: () => greeted(' · 가입되면 게시판에 올라가요'), onError: onErr });
+  };
   return (
     <>
       <Sheet
@@ -82,17 +102,20 @@ export function ClubJoin({ c, open, onClose, server = false }: { c: Club; open: 
         onClose={() => setDone(false)}
         label="가입 인사"
         title={member ? `${c.name}에 가입했어요!` : '가입 신청을 보냈어요'}
-        desc={member ? "가입 인사 남길래요? 게시판 '가입 인사'와 멤버 목록에 보여요." : "호스트가 확인하면 알려 드려요. 그동안 가입 인사를 미리 남길래요? 가입하면 게시판 '가입 인사'와 멤버 목록에 보여요."}
-        button="인사 남기기"
-        onMain={() => {
-          if (!hi.trim()) return showWarnToast('가입 인사를 적어 주세요');
-          setText('greet', c.id, hi.trim());
-          setDone(false);
-          setHi('');
-          showToast('가입 인사를 남겼어요' + (sparkNote(sparkFirstPost()) || (member ? ' · 게시판에 올라갔어요' : ' · 가입되면 게시판에 올라가요')));
-        }}
+        desc={
+          server
+            ? member
+              ? "가입 인사 남길래요? 게시판 '가입 인사'에 올라가요."
+              : "호스트가 확인하면 알려 드려요. 그동안 가입 인사를 미리 남길래요? 가입되면 게시판 '가입 인사'에 올라가요."
+            : member
+              ? "가입 인사 남길래요? 게시판 '가입 인사'와 멤버 목록에 보여요."
+              : "호스트가 확인하면 알려 드려요. 그동안 가입 인사를 미리 남길래요? 가입하면 게시판 '가입 인사'와 멤버 목록에 보여요."
+        }
+        button={greetBusy ? '보내는 중…' : '인사 남기기'}
+        onMain={sendGreeting}
         onSkip={() => {
           setDone(false);
+          if (server) return showToast(member ? "언제든 게시판 '가입 인사'에 남길 수 있어요" : "가입되면 게시판 '가입 인사'에 남길 수 있어요");
           showToast(member ? '언제든 멤버 목록에서 인사를 남길 수 있어요' : '가입되면 멤버 목록에서 인사를 남길 수 있어요');
         }}>
         <GrowInput value={hi} onChangeText={setHi} multiline maxLength={200} placeholder="예) 안녕하세요! 영어로 말하는 시간을 꾸준히 만들고 싶어요. 잘 부탁드려요!" placeholderTextColor="#8C8597" style={styles.ta} accessibilityLabel="가입 인사" />
@@ -100,6 +123,9 @@ export function ClubJoin({ c, open, onClose, server = false }: { c: Club; open: 
     </>
   );
 }
+
+/** 가입 인사 글 제목 — 서버가 승인 때 올리는 글(ClubBoardPost.GREETING_TITLE) · 기기 게시판 인사 글과 같은 말 */
+const GREETING_TITLE = '안녕하세요!';
 
 const styles = StyleSheet.create({
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },

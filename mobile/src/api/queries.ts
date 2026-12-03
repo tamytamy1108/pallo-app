@@ -36,6 +36,7 @@ import { fetchClubDetail, fetchHangoutDetail, fetchHangoutJoinRequests, fetchMee
 import { fetchLoungeUnreadCounts, type LoungeUnreadCounts, type LoungeUnreadSince } from './lounge';
 import { fetchMyTrialApplications } from './trial-applications';
 import { fetchNotificationSettings } from './notification-settings';
+import { fetchPreferences } from './preferences';
 import { fetchAssetCatalog, fetchBranchOptions, fetchBranchPublicGuide, fetchOnboardingInfo, fetchTrialSlots } from './onboarding';
 
 export const queryKeys = {
@@ -63,6 +64,8 @@ export const queryKeys = {
   myAvatar: ['me', 'avatar'] as const,
   /** 내 알림 설정 (설정 › 알림 · 안전) */
   notificationSettings: ['me', 'notification-settings'] as const,
+  /** 내 앱 개인 설정 ('함께 가자' 쉬기 · 효과음 · 리스닝 룸) — api/preferences */
+  preferences: ['me', 'preferences'] as const,
   /** 마이 › 내 활동 목록 (내 모임 · 찜한 모임 · 찜한 챌린지 · 내 표현함) */
   myMeets: (box: MyMeetBox) => ['me', 'meets', box] as const,
   savedChallenges: ['me', 'saved-challenges'] as const,
@@ -203,6 +206,9 @@ export const myAvatarQuery = () => queryOptions({ queryKey: queryKeys.myAvatar, 
 /** GET /me/notification-settings — 설정 화면을 열 때마다 새로 받아요 (다른 기기에서 바꿨을 수 있어요) */
 export const notificationSettingsQuery = () =>
   queryOptions({ queryKey: queryKeys.notificationSettings, queryFn: ({ signal }) => fetchNotificationSettings({ signal }), staleTime: 0 });
+/** GET /me/preferences — 로그인 뒤 PreferencesSync 가 받아 가게에 넣어요 (api/use-preferences) */
+export const preferencesQuery = () =>
+  queryOptions({ queryKey: queryKeys.preferences, queryFn: ({ signal }) => fetchPreferences({ signal }) });
 /** 마이 › 내 모임 · 찜한 모임 (api/my-activity) */
 export const myMeetsQuery = (box: MyMeetBox) => queryOptions({ queryKey: queryKeys.myMeets(box), queryFn: ({ signal }) => fetchMyMeets(box, { signal }) });
 /** GET /challenges/lounge — 라운지 챌린지 탭 (api/challenges.ts) */

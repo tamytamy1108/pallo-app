@@ -113,7 +113,7 @@ export function ExplainBlock({ task: t }: { task: ExplainTask }) {
       </Body>
       <Foot>
         <FootRow>
-          <GoBtn label={rt.last ? rt.goLabel : t.go || '알겠어요'} onPress={rt.next} />
+          <GoBtn label={rt.last ? rt.goLabel : t.go || '다음'} onPress={rt.next} />
         </FootRow>
       </Foot>
     </>
@@ -170,7 +170,7 @@ export function ChooseBlock({ task: t }: { task: ChooseTask }) {
       <Foot>
         <FootRow>
           <GoBtn
-            label={full ? `별표 ${t.n}개로 시작` : `별표 ${on.length}/${t.n}`}
+            label={full ? '시작' : `별표 ${on.length}/${t.n}`}
             disabled={!full}
             onPress={() => {
               rt.insert(t.make(on.slice().sort((a, b) => a - b)));

@@ -14,7 +14,7 @@
 | 가입 · 온보딩 | 5 | 0 | 4 | 9 |
 | 라이브러리 | 1 | 0 | 3 | 4 |
 | 학습 · 레슨 | 0 | 0 | 3 | 3 |
-| 진도 · 보상 | 0 | 0 | 8 | 8 |
+| 진도 · 보상 | 10 | 0 | 2 | 12 |
 | 음성 · AI | 3 | 0 | 3 | 6 |
 | 표현함 | 2 | 2 | 0 | 4 |
 | 라운지 피드 | 14 | 1 | 7 | 22 |
@@ -22,18 +22,18 @@
 | 번개 | 26 | 2 | 2 | 30 |
 | 동아리 | 39 | 9 | 2 | 50 |
 | 여행 · 해외살이 | 0 | 0 | 14 | 14 |
-| 신고 · 차단 | 2 | 0 | 2 | 4 |
+| 신고 · 차단 | 4 | 0 | 0 | 4 |
 | 챌린지 | 18 | 3 | 6 | 27 |
-| 이벤트 | 15 | 3 | 10 | 28 |
-| 마이 | 10 | 1 | 7 | 18 |
-| 프로필 · 팔로우 | 7 | 1 | 0 | 8 |
+| 이벤트 | 23 | 3 | 6 | 32 |
+| 마이 | 11 | 1 | 7 | 19 |
+| 프로필 · 팔로우 | 8 | 1 | 0 | 9 |
 | 랭킹 · 배지 | 4 | 1 | 0 | 5 |
 | 캐릭터 · 상점 | 3 | 0 | 2 | 5 |
 | 수강 · 결제 | 15 | 7 | 5 | 27 |
-| 프로 노트 | 24 | 0 | 7 | 31 |
-| 설정 · 지원 | 8 | 1 | 5 | 14 |
+| 프로 노트 | 32 | 0 | 1 | 33 |
+| 설정 · 지원 | 11 | 1 | 4 | 16 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **231** | **40** | **124** | **395** |
+| **합계** | **264** | **40** | **105** | **409** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -111,7 +111,7 @@ Apple · Google 버튼 · '먼저 둘러볼게요'는 없앴어요 (2026-11-24).
 | 출석 · 사전 출석 막기 (비회원) | 없음 (앱 guardMember) — 서버도 403 member_only | — | components/common/trial-guide.tsx |
 | 스터디 맵 진도 · 마지막 단계 · 건너뛰기 | learn 도메인 | — | state/progress.ts · map-state.ts · skip-sheet.tsx |
 | 맵의 이번 주 과 | GET /me/week-lessons | new | data/mock.ts MY_BOOK.weekLessons · weekByLevel |
-| 맵 보상 상자 열기 | POST /me/progress/chests/{chestKey}/open | new (A4 · learn 과 겹치면 그쪽) | state/chest.ts · chestReward() |
+| 맵 보상 상자 열기 | POST /me/progress/textbooks/{textbookId}/sets/{setNumber}/chest | existing | api/learn-progress.ts · state/chest.ts · chestReward() |
 | 맵 계절 · 크리스마스 색 | GET /home/theme | new | constants/season.ts seasonOf · XMAS |
 | 라운지 미리보기 슬라이드 (글 · 챌린지 · 번개 섞어서) | GET /lounge/highlights | existing (2026-12-01) | api/home.ts fetchLoungeHighlights · use-lounge-highlights.ts |
 | 앱 시작 팝업 | GET /popups | existing | data/home.ts LAUNCH_POPUPS |
@@ -317,8 +317,8 @@ PATCH /me (닉네임 · 소개) 는 v2 에 생겼어요 (2026-12-01 · my patchM
 |---|---|---|---|
 | 스터디 맵 섬 · 과 카드 (언어별 책장) | GET /library/books | new | data/library.ts BOOKS · data/library-lessons.ts STUDY_LEVELS |
 | 상황 맵 칩 · 3D 섬 · 장면 카드 · 곧 열림 칩 (일본어 맵 4개 · -ja 프리셋 · 2026-11-29) | GET /library/maps | new | data/maps/situation-maps.json |
-| 섬 진도 (3/20과) · 이어서 하기 · 장면 도장 | GET /me/progress | new | state/progress.ts (done · last) |
-| 과 시트 · 단계 팝업 (components/library/lesson-sheet.tsx · step-popup.tsx) 멈춘 곳 '3/9까지' | GET /me/progress?lesson= | new | state/progress.ts pos · posOf |
+| 섬 진도 (3/20과) · 이어서 하기 · 장면 도장 | GET /me/progress | existing | api/learn-progress.ts · state/progress.ts (done · last) |
+| 과 시트 · 단계 팝업 (components/library/lesson-sheet.tsx · step-popup.tsx) 멈춘 곳 '3/9까지' | GET /me/progress (전체 한 번에 · pos · total) | existing | api/learn-progress.ts · state/progress.ts pos · posOf |
 
 기기에만 저장 (API 없음): 고른 언어 · 스터디/상황 탭 · 고른 맵 · 고른 섬 (components/library/library-state.ts), 새 맵 본 표시 `seen` (NEW 끄기).
 '열리면 알림 받기' 버튼 · '알려드릴게요' 토스트는 2026-11-30 뺐어요 (안 열린 교재 · 곧 열릴 맵) — 알림 신청 API 는 필요 없어요. 맵이 안 열린 언어는 언어 메뉴에서 못 골라요 (GET /library/maps 에 그 언어 맵이 없거나 모두 locked).
@@ -334,7 +334,7 @@ PATCH /me (닉네임 · 소개) 는 v2 에 생겼어요 (2026-12-01 · my patchM
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 표지 · 제목 · 오늘의 패턴 요약 · 단계 카드 | GET /library/books (study.lessons[].data) | new | data/library-lessons.ts |
-| 단계 카드 다음 · 이어서 · 체크 | GET /me/progress?lesson= | new | state/progress.ts |
+| 단계 카드 다음 · 이어서 · 체크 | GET /me/progress | existing | api/learn-progress.ts · state/progress.ts |
 | Lv.3 · 4 회차 자료 PDF 받기 (영어 · 일본어 — 일본어 2026-12-03) · 카드 오른쪽 ↓ | POST /materials/textbooks/{id}/downloads | existing | components/library/pdf-files.ts PDF_FILES (앱에 든 PDF 4개) |
 | 자료 카드 누르면 자료 보기로 (쪽 그림) | GET /library/books (과 요약 pdf.pages) | new | components/library/pdf-files.ts pdfPages |
 | 1차 출시: 리스닝 룸 · 예습 · 본학습 · 복습 커밍순 줄 (자료만 열림) | — (앱 설정 constants/launch studySteps) | — | — |
@@ -357,7 +357,7 @@ PATCH /me (닉네임 · 소개) 는 v2 에 생겼어요 (2026-12-01 · my patchM
 | 문장 저장 · 빼기 | POST · DELETE /learning/expression-notes | change · existing | state/expressions.ts toggleExpression |
 | 제목 | GET /library/books · GET /library/maps | new | — |
 
-기기에만 저장 (API 없음): 리스닝 설정 (자동 · 순서 · 간격 · 반복 · 속도 · 가리기 · 섞기, components/library/listen-prefs.ts) — 설정 도메인(#30 `/me/settings` listenPrefs)으로 옮길지는 설정 쪽에서 결정. 소리 끄기 15분 (state/learn-prefs.ts).
+리스닝 설정 (자동 · 순서 · 간격 · 반복 · 속도 · 가리기 · 섞기, components/library/listen-prefs.ts)은 `GET · PATCH /me/preferences` 로 서버에 둬요 (existing, 2026-12-03). 기기에만 저장 (API 없음): 소리 끄기 15분 (state/learn-prefs.ts).
 
 ### 레슨 Lv.0 HELLO ENGLISH — `app/lesson0/[step].tsx`
 (단계: 예습 kw 키워드 · puz 퍼즐 / 본학습 ours Our Story · self 스스로 변형하기 / 복습 drill 문장 연습 · free 프리토킹 — 문제 카드는 Lv.1 · 2 와 같은 components/lesson/task-runner 를 써요)
@@ -365,18 +365,18 @@ PATCH /me (닉네임 · 소개) 는 v2 에 생겼어요 (2026-12-01 · my patchM
 |---|---|---|---|
 | 과 콘텐츠 받기 (Lesson0, kind basic) | GET /lessons/{id} (id `0-1`) | new | data/lesson-lv0.ts LV0_01 · LV0_02 |
 | 과 목록 · 기본 문장 3개 요약 | GET /library/books (study.lessons[].data kind basic) | new | data/library-lessons.ts STUDY_LEVELS lv 0 |
-| 단계 열 때 마지막 단계 남기기 | PUT /me/progress/last | new | state/progress.ts setLastStep |
-| 단계 끝 → 포인트 · 오늘 목표 · 다음 단계 | POST /me/progress/{lessonId}/steps/{stepId}/complete | new | components/lesson/use-step-finish.ts |
+| 단계 열 때 마지막 단계 남기기 | PUT /me/progress/last | existing | api/learn-progress.ts · state/progress.ts setLastStep |
+| 단계 끝 → 포인트 · 스파크 · 오늘 목표 | POST /me/progress/textbooks/{textbookId}/sets/{setNumber}/steps/{stepId}/complete | existing | components/lesson/use-step-finish.ts |
 
 ### 레슨 Lv.1 · 2 — `app/lesson/[step].tsx`
 (components/lesson/** : task-runner · shadow · order · role · build · match · answer · pick · sit-view · story-view · talk-view · chal-view · celebrate)
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 과 콘텐츠 받기 (LessonData) | GET /lessons/{id} | new | data/lesson-lv1.ts LV1_01 · data/lesson-lv2.ts LV2_01 |
-| 단계 열 때 마지막 단계 남기기 | PUT /me/progress/last | new | state/progress.ts setLastStep |
-| 문제 넘길 때 · 그만둘 때 멈춘 곳 · 화면 상태 · 쓴 내용 | PUT /me/progress/{lessonId}/steps/{stepId} | new | state/progress.ts savePos · saveSnapshot · setStepData |
+| 단계 열 때 마지막 단계 남기기 | PUT /me/progress/last | existing | api/learn-progress.ts · state/progress.ts setLastStep |
+| 문제 넘길 때 · 그만둘 때 멈춘 곳 (화면 상태 · 쓴 내용은 기기에만) | PUT /me/progress/textbooks/{textbookId}/sets/{setNumber}/steps/{stepId}/position | existing | state/progress.ts savePos · saveSnapshot · setStepData |
 | 처음 답변 저장 (복습 비교) | PATCH /me/answers/{lessonId} | new | components/lesson/answer-task.tsx setStepData |
-| 단계 끝 → 포인트 · 빠른 답 보너스 · 오늘 목표 · 다음 단계 | POST /me/progress/{lessonId}/steps/{stepId}/complete | new | components/lesson/use-step-finish.ts · state/ledger.ts · state/today-goal.ts |
+| 단계 끝 → 포인트 · 스파크 · 오늘 목표 (빠른 답 보너스는 서버에 없음) | POST /me/progress/textbooks/{textbookId}/sets/{setNumber}/steps/{stepId}/complete | existing | components/lesson/use-step-finish.ts · state/today-goal.ts |
 | AI 프리토킹 (talk) — 오늘 횟수 · 시작 · 대답 (과마다 하루 3번 · 첫 질문은 교재 세트) | GET /ai-talks/quota · POST /ai-talks · POST /ai-talks/{id}/replies | existing (2026-12-01) | api/ai-talk.ts · use-ai-talk.ts |
 | Lv.2 상황 역할극 (sit · act) | POST /ai/talk | new | 대본 D.talk · D.act + lib/words.ts gradeTalk · fixSentence |
 | 30초 챌린지 채점 | POST /ai/feedback (kind chal) | new | components/lesson/chal-view.tsx (패턴 정규식) |
@@ -391,10 +391,10 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 회차 콘텐츠 받기 (Unit34) · Lv.4 복습 문장 recall (관리자 웹 AI 초안 → 운영자 확인, 2026-12-01) | GET /lessons/{id} | new | data/lesson34-lv3.ts LV3_101 · data/lesson34-lv4.ts LV4_101 · LV4_HW (recall 샘플 18문장) |
-| 마지막 단계 · 멈춘 곳 | PUT /me/progress/last · PUT /me/progress/{lessonId}/steps/{stepId} | new | state/progress.ts · components/lesson34/store.ts saveRun (실행 동안만) |
+| 마지막 단계 · 멈춘 곳 | PUT /me/progress/last · PUT /me/progress/textbooks/{textbookId}/sets/{setNumber}/steps/{stepId}/position | existing | state/progress.ts · components/lesson34/store.ts saveRun (실행 동안만) |
 | 앞 코너 답 이어 받기 (별표 질문 · 대화 답 · 저널 · Before/After · 내 입장 · FREE TALK 말) | GET · PATCH /me/answers/{lessonId} | new | components/lesson34/store.ts (ans · after · side · talk) |
-| 짝 맞추기 최고 기록 | POST …/complete (best) · GET /me/progress | new | components/lesson34/store.ts setBest |
-| 단계 끝 → 포인트 · 오늘 목표 · 다음 단계 | POST /me/progress/{lessonId}/steps/{stepId}/complete | new | components/lesson34/finish.tsx |
+| 짝 맞추기 최고 기록 | (서버에 best 칸 없음 — 기기에만) | new | components/lesson34/store.ts setBest |
+| 단계 끝 → 포인트 · 스파크 · 오늘 목표 | POST /me/progress/textbooks/{textbookId}/sets/{setNumber}/steps/{stepId}/complete | existing | components/lesson34/finish.tsx |
 | AI 대화 DAILY TOPIC · FREE TALK 1:1 · DEBATE 3라운드 · FOLLOW-UP | POST /ai/talk | new | pages/dtalk.tsx · pages/free2.tsx · corners.ts · blocks/misc.tsx (대본) |
 | AI 교정 · 칸 나누기 · SAY IT BETTER · 토론 점수 + MVP · 질문 날카로움 · 일기 정리 · 더 좋은 예시 답(better) | POST /ai/feedback | new | components/lesson34/text.ts aiFix · polishLive · splitAnswer · upgradeOf · polish · api/ai.ts aiBetter |
 | 표현 저장 (JOURNAL 자동 저장 포함) | POST · DELETE /learning/expression-notes | change · existing | components/lesson34/ui.tsx · corners.ts |
@@ -408,8 +408,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 과 · 회차 콘텐츠 받기 (JaLessonContent, kind jaKana · jaPattern · jaFree · jaDebate) | GET /lessons/{id} (id 레벨 코드 `10-1` · `11-3` · `13-19`) | new | data/ja/lv0.ts · lv05.ts · lv1a · lv1b · lv2a · lv2b · lv34.ts (api/learn.ts fetchJaLesson) |
 | 책장 일본어 칸 · 과 목록 · 과 요약 (kind ja) | GET /library/books (study.lv 10 ~ 14 · lab · lang ja) | new | data/ja/levels.ts JA_LEVELS |
 | 리스닝 룸 과 문장 | GET /library/listen-items?unit=10-3 | new | data/ja/tasks.ts jaListenItems |
-| 단계 열 때 마지막 단계 남기기 | PUT /me/progress/last | new | state/progress.ts setLastStep |
-| 단계 끝 → 포인트 · 오늘 목표 · 다음 단계 | POST /me/progress/{lessonId}/steps/{stepId}/complete | new | components/lesson/use-step-finish.ts |
+| 단계 열 때 마지막 단계 남기기 | PUT /me/progress/last | existing | api/learn-progress.ts · state/progress.ts setLastStep |
+| 단계 끝 → 포인트 · 스파크 · 오늘 목표 | POST /me/progress/textbooks/{textbookId}/sets/{setNumber}/steps/{stepId}/complete | existing | components/lesson/use-step-finish.ts |
 
 과 id · 진도 열쇠가 영어와 겹치지 않게 레벨 코드를 10 + 레벨로 써요. 앱 콘텐츠 타입의 kind 는 지금 영어와 같은 이름(pattern · debate)이 섞여 있어 문서는 ja 접두어로 적었어요 (README 정할 것 17).
 
@@ -418,8 +418,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 맵 · 장면 찾기 | GET /library/maps | new | data/maps |
 | 장면 콘텐츠 받기 | GET /lessons/{id} | new | data/situation-content.ts SCENE_CONTENT |
-| 단계 체크 · 이어서 · 도장 | GET /me/progress?lesson= | new | state/progress.ts · components/scene/scene-store.ts |
-| 처음부터 (멈춘 곳 지우기) | PUT /me/progress/{lessonId}/steps/{stepId} (pos null) | new | state/progress.ts clearPos |
+| 단계 체크 · 이어서 · 도장 | GET /me/progress (sceneSteps · sceneStamps) | existing | state/progress.ts · components/scene/scene-store.ts |
+| 처음부터 (멈춘 곳 지우기) | PUT …/steps/{stepId}/position (pos null) | existing | state/progress.ts clearPos |
 
 레벨 고르기 화면은 없어졌어요 — 난이도 하 · 중 · 상(콘텐츠 레벨 1 · 2 · 3)은 라이브러리 장면 카드나 이 화면 미션 칸에서 골라요. 카드에서 고르면 미션 익히기(mis)로 바로 가요. 기본값은 하(1).
 기기에만 저장 (API 없음): 마지막으로 고른 난이도 `qLv` — 2026-12-02 부터 언어별(맵 lang 0 영어 · 1 일본어 …)로 따로 기억하고, 아직 안 고른 언어는 내 레벨로 시작해요 (공부 언어면 Lv.0 · 1 하 · Lv.2 중 · Lv.3 · 4 상, 아니면 하 — components/scene/scene-store.ts setQuizLevel(lang, lv) · myTierLv). 레벨별 최고 기록 best 열쇠도 장면 제목 → 장면 id 로 바뀌었어요.
@@ -431,8 +431,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 장면 콘텐츠 · 난이도별 KEY 표현 5개 · Word Bank 10개 (`lvs` easy · mid · hard, 2026-12-03) | GET /lessons/{id} | new | SCENE_CONTENT · data/scenes-lv/*.ts |
 | 일본어 미션 익히기 카드 아래 작은 뜻 (2026-12-03) | (API 없음 · 앱에 든 사전) | — | data/ja/mission-gloss.json (카드 글자 → 뜻 924개) |
-| 상황 퀴즈 멈춘 곳 (순서 · 결과 · 레벨) | PUT /me/progress/{lessonId}/steps/exq | new | components/scene/scene-store.ts saveQuizPos |
-| 단계 끝 → 포인트 · 레벨별 최고 기록 · 다섯 단계 다 끝내면 도장 | POST /me/progress/{lessonId}/steps/{stepId}/complete | new | components/scene/step-frame.tsx · scene-store.ts saveBest |
+| 상황 퀴즈 멈춘 곳 (pos · total — 순서 · 결과 · 레벨은 기기에만) | PUT /me/progress/scenes/{sceneId}/steps/exq/position | existing | components/scene/scene-store.ts saveQuizPos |
+| 단계 끝 → 포인트 · 스파크 · 다섯 단계 다 끝내면 도장 (레벨별 최고 기록은 기기에만) | POST /me/progress/scenes/{sceneId}/steps/{stepId}/complete · PUT /me/progress/scenes/{sceneId}/stamp | existing | components/scene/step-frame.tsx · scene-store.ts saveBest |
 | AI 미션 대화 (미션 3개 확인 · 고친 문장) | POST /ai/talk (scene-talk) | new | components/scene/talk.tsx · talk-grade.ts missionHits · fixParts |
 | AI 미션 대화 '더 자연스럽게' (영어 · 일본어) | POST /ai/feedback (kind better · lang) | new | components/scene/talk.tsx aiBetter · talk-grade.ts sceneNatural · lib/ja-fix.ts fixJa · jaNatural |
 | 표현 저장 · 고친 문장 저장 | POST · DELETE /learning/expression-notes | change · existing | components/scene/parts.tsx · talk.tsx |
@@ -441,11 +441,11 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 레벨마다 과 칩 목록 (영어 · 레벨 0 ~ 2 = 교재 한 권의 퀴즈 세트, 3 · 4 = 최근 교재 10권) · 받는 중 · 실패(다시 시도) · 열린 교재 없음 | GET /study-map?language=ENGLISH&level= (v2 · 2026-12-01) · lessonNo 추가 (2026-12-02) | change | api/study-map.ts · use-study-map.ts useStudyMapUnits · lessonFor (레벨 3 · 4 교재 → 앱 과: lessonNo, 없으면 제목 · 가짜 서버 = STUDY_LEVELS 중 과 콘텐츠가 든 과) |
-| 정류장 진도 · 지금 정류장 (일본어 과 칩은 앱 목록 그대로) | GET /me/progress · GET /library/books | new | state/progress.ts · data/library-lessons.ts |
-| 정류장 눌러 시작 (처음부터면 멈춘 곳 지우기) | PUT /me/progress/last · PUT …/steps/{stepId} (pos null) | new | state/progress.ts setLastStep · clearPos |
+| 정류장 진도 · 지금 정류장 (일본어 과 칩은 앱 목록 그대로) | GET /me/progress (existing) · GET /library/books | new | state/progress.ts · data/library-lessons.ts |
+| 정류장 눌러 시작 (처음부터면 멈춘 곳 지우기) | PUT /me/progress/last · PUT …/steps/{stepId}/position (pos null) | existing | state/progress.ts setLastStep · clearPos |
 | 구간 건너뛰기 레벨 테스트 받기 (10문제 · 보기 둘인 고르기 3개까지 · Lv.3 · 4 는 학습코너에서 단계별 TEST_USE 대로) | GET /me/progress/skip-test | new | data/skip-test.ts skipTestTasks (앱이 과 콘텐츠로 만들어요) · data/skip-test34.ts TEST_USE · app/skip-test.tsx |
-| 테스트 제출 → 8개 이상이면 그 구역까지 일괄 완료 · 단계마다 +10P | POST /me/progress/skip-test | new | app/skip-test.tsx 채점 → state/skip-test.ts → study-map.tsx pass · data/home.ts SKIP_POINTS |
-| 과 보상 상자 열기 (XP · 배지 · 새 단어 · 연속 학습) | POST /me/progress/{lessonId}/chest | new | state/chest.ts (앱 켜 둔 동안만) · data/home.ts chestReward 고정값 |
+| 테스트 통과 → 그 구역까지 일괄 완료 (앱이 채점 · 통과했을 때만 stepIds 보냄) | POST /me/progress/skip-test | existing | app/skip-test.tsx 채점 → state/skip-test.ts → api/learn-progress.ts |
+| 과 보상 상자 열기 (보상 내용은 앱 고정값) | POST /me/progress/textbooks/{textbookId}/sets/{setNumber}/chest | existing | api/learn-progress.ts · state/chest.ts · data/home.ts chestReward 고정값 |
 | 열린 과 (맵에 나온 과 = 열린 과) | GET /study-map | change | (예전 map-state.ts OPEN_UNITS 고정 → 서버 값) |
 
 열린 질문: 보상 상자 내용(배지 · 아이템) 규칙. 레벨 3 · 4 과(최근 교재)는 앱 과에 이어질 때만 맵에 나와요 (lessonNo, 없으면 교재 제목 — 이어지지 않는 교재는 빼요). 비회원 무료는 과 번호가 아니라 교재 목록 순서로 첫 과(회)예요 (state/access.ts isFreeLesson — Lv.3 · 4 과 번호는 101 부터).
@@ -455,7 +455,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 맵 칩 (영어 · 일본어 고르기 · 다 끝낸 맵 노랑) · 퀘스트 길 | GET /library/maps | new | data/maps/situation-maps.json (맵마다 퀘스트 8개) |
-| 다 끝낸 퀘스트 · 다음 퀘스트 · 최근 맵 | GET /me/progress | new | components/library/library-state.ts sceneDone · nextSceneNo · recentSitMap |
+| 다 끝낸 퀘스트 · 다음 퀘스트 · 최근 맵 | GET /me/progress | existing | components/library/library-state.ts sceneDone · nextSceneNo · recentSitMap |
 | 퀘스트 눌러 시작 | (상황 장면) | — | components/library/open-step.ts openScene |
 
 ### 내 표현함 (저장 · 빼기) — 레슨 · 장면 · 리스닝 룸 공통
@@ -516,7 +516,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 💬 댓글 창 · 답글 · 수정 · 삭제 · 댓글 ♡ | GET · POST /community/posts/{postId}/comments · PUT · DELETE …/comments/{commentId} · POST …/like | existing | LG_CMTS · cmts |
 | ⋯ 공지로 고정 (프로 · 지점 관리자) | POST · DELETE /community/posts/{postId}/pin | new | 토스트만 |
 | ⋯ 이 글 숨기기 [되돌리기] (프로 · 지점 관리자) | POST · DELETE /community/posts/{postId}/hide | new | hideMember (사람 단위) |
-| ⋯ 신고 · 차단 | POST /reports (live) · POST /blocks · DELETE /blocks/{memberCode} | new | report-sheet.tsx |
+| ⋯ 신고 · 차단 | POST /reports (live) · PUT · DELETE /members/{code}/block | existing | report-sheet.tsx · api/blocks.ts |
 | 해외살이 카드 '○○에게 질문하기' | POST /members/{code}/questions | new | AskSheet (토스트만) |
 | 보내기(링크 복사) | 없음 — 앱이 공유 링크를 만들어요 | — | 토스트만 |
 
@@ -689,10 +689,10 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 신고 사유 고르기 | GET /reports/reasons | live | api/reports.ts (REPORT_REASON 마스터데이터) |
 | 신고하기 | POST /reports | live | api/reports.ts · 내 신고 내역은 아직 reportStore(기기) |
-| 차단하기 (사유 6개) [되돌리기] | POST /blocks · DELETE /blocks/{memberCode} | new | blockStore |
+| 차단하기 (사유 6개) [되돌리기] | PUT · DELETE /members/{code}/block | existing | api/blocks.ts · api/use-blocks.ts |
 | 차단한 사람 글 · 스토리 숨기기 | 서버가 모든 라운지 목록에서 빼요 (앱 필터 없앰) | — | useBlockedNames · useIsBlocked |
 
-다른 도메인 몫: 차단 목록 보기 `GET /blocks` · 내 신고 내역 `GET /me/reports` (설정 화면, me 도메인).
+다른 도메인 몫: 차단 목록 보기 `GET /me/blocks` · 내 신고 내역 `GET /me/reports` (설정 화면, me 도메인).
 열린 질문: 차단을 회원 코드로 하나요(지금 앱은 이름)? 같은 대상 중복 신고 처리.
 
 ### 화면 없음 · API 불필요
@@ -736,7 +736,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 오늘 인증 시트 — `components/challenge/check-sheet.tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 사진 올리기 (앨범 · 촬영, 최대 3장 — 서버와 같게 · CHALLENGE_VERIFY_MAX_PHOTOS) | POST /uploads/images/challenge-verification-photo | existing (다른 조각) | expo-image-picker uri |
+| 사진 올리기 (앨범 · 촬영, 1장 — 서버와 같게 · CHALLENGE_VERIFY_MAX_PHOTOS) | POST /uploads/images/challenge-verification-photo | existing (다른 조각) | expo-image-picker uri |
 | 인증하기 (하루 1번 · 사진 방식은 1장 이상 · 글 500자) | POST /app/api/v2/challenges/{id}/verifications | existing | api/use-challenge-detail.ts (가짜 서버 = addCheckin) |
 
 ### 응원 시트 — `components/challenge/cheer-sheet.tsx`
@@ -788,11 +788,11 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | [참여하기] — 참여 전 설문 답을 같이 보냄 (상세 applicationSurvey · 본문 surveyAnswers, 2026-12-02). 입금 계좌 · 확인 체크는 아직 | POST /events/{id}/application | change | api/events.ts applyEvent · components/event/survey.tsx |
 | 참여 후 설문 보기 · 답하기 (상세 pendingSurveyCount 배지) | GET /events/{id}/surveys · GET …/surveys/{surveyId} · PUT …/surveys/{surveyId}/response | existing (2026-12-02 · 앱은 아직 안 부름) | — |
 | '참여 완료' → 참여 취소 | DELETE /events/{id}/application | existing | api/events.ts cancelEventApplication |
-| 정원 참 [빈자리 알림 받기] (A12) | POST · DELETE /events/{id}/waitlist | new | toggleIn('vac') |
+| 정원 참 [빈자리 알림 받기] (A12) | GET · PUT · DELETE /events/{id}/vacancy-alert | existing | api/event-extras.ts |
 | [찜] | PUT · DELETE /events/{id}/save | existing | toggleIn('saved') |
 | 함께하는 멤버 목록 | GET /events/{id}/members | existing | api/events.ts fetchEventMembers |
 | 함께하는 멤버 내 인사 남기기 (빈 값 = 지우기) | PUT /events/{id}/application/greeting | existing | api/events.ts setEventGreeting |
-| 지난 이벤트 [후기 보기] · 후기 달기 | GET · POST /events/{id}/reviews | new | useState cmts |
+| 지난 이벤트 [후기 보기] · 후기 달기 · 고치기 · 지우기 · 하트 | GET · POST /events/{id}/reviews · PUT · DELETE …/{reviewId} · POST …/{reviewId}/like | existing | api/event-extras.ts |
 | 주소 · 계좌번호 · 전화번호 복사 | (API 없음 — 클립보드) | — | — |
 
 ### 이벤트 제안 — `app/events/propose.tsx`
@@ -845,7 +845,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 내 모임 시트 — 동아리 · 번개 · 이벤트 탭 (챌린지 탭 · 제안한 이벤트는 아직 기기 상태) | GET /me/meets?box=JOINED (v2 MyMeetsV2Response) | existing | api/my-activity.ts · api/use-my-activity.ts useMyMeets (가짜 서버 = meet-store) |
 | 찜한 모임 시트 | GET /me/meets?box=SAVED | existing (늘 빈 목록 — 찜 도메인 없음) | useMyMeets · meetLines |
 | 찜한 챌린지 시트 (하트 = PUT · DELETE /challenges/{id}/save) | GET /me/saved-challenges (v2 SavedChallengesV2Response) | existing (찜 도메인 생김 2026-11-28) | useSavedChallenges (가짜 서버 = data/challenge saved) |
-| 내가 쓴 글 → 라운지로 | (라운지 몫) | — | state/me.ts postCount |
+| 내가 쓴 글 목록 → 글 상세 | GET /me/posts (개수는 GET /me/mypage activity.postCount) | existing | api/my-activity.ts · /me/saved?box=mine |
 | 내 표현함 목록 (`app/me/expressions.tsx` — 찾기 · 나온 곳 칩은 받은 첫 쪽 100개 안에서) · 개수는 GET /me/mypage activity.savedExpressionCount | GET /me/expressions?page=&size= (PageResponse<MyExpressionV2Response>) | existing (표현 노트 · 나온 곳 · 고친 문장은 null) | useMyExpressions (가짜 서버 = state/expressions) |
 | PRO'S NOTE 카드(새 노트 n · 최근 받은/보낸 노트 · n/m명 읽음) · 내 수업(프로, 이번 주 맡은 세션) · 내 스터디(이용권 · 듣는 팀 · 리더) — 서버가 준 칸만 | GET /me/mypage (proNote · myClasses · study) | existing | components/account/pro-note-card.tsx · my-class-card.tsx · my-study-card.tsx |
 | 스텝 숫자 칸 참여한 세션 → 참여한 세션 시트 (전체 · 이번 달 · 달마다 기록 · 대타/참여 · +스파크) | GET /me/pro-sessions (A34) | new | api/pro-sessions.ts · components/account/pro-sessions-sheet.tsx |
@@ -886,6 +886,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | [팔로우] · 끊기 | PUT · DELETE /members/{code}/follow | existing | api/follows.ts · api/use-follows.ts |
 | 팔로우 직후 추천 멤버 · 추천 멤버 n명 시트 ('○○님이 팔로우 중') | GET /me/follow-recommendations?limit= → {items: [{member, viaDisplayName}]} | existing (2026-12-02) | api/use-follows.ts useFollowRecommendations |
 | 팔로잉 · 팔로워 시트 | GET /members/{code}/following · /followers | existing | api/follows.ts |
+| '참여 중' 목록 (동아리 · 번개 · 챌린지, 방장 표시) | GET /members/{code}/meets | existing (2026-12-03) | api/member-meets.ts |
 | 신고하기 · 차단하기 | (공통 신고 · 차단 API 몫 — 여기서 정의 안 함) | — | — |
 
 주소 파라미터를 이름 → 회원 code 로 바꿔야 해요 (`/me/profile/Hyun` → `/me/profile/M8F2K1`).
@@ -1005,7 +1006,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 오늘 준비 중 (서버에 없어 가짜 서버일 때만) | GET /pros-notes/incoming | new | use-pros-note.ts useNoteWait (PN_WAIT) |
 | 리더: '노트 쓰는 중 · 아직 안 보냈어요' 칸 (누르면 회차로 쓰기 화면) | GET /me/pros-notes/drafts (v2 · 2026-12-01) | existing | api/pros-note-write.ts · use-pros-note-write.ts |
 | '저장한 표현' 탭 · 저장 취소 | 학습 도메인 표현함 API | — | state/expressions |
-| 스터디 일기 모아 보기 | GET /me/study-diaries | new | store diary · DIARY_EXAMPLES |
+| 스터디 일기 모아 보기 | GET /me/pros-notes/diaries | existing | api/pros-notes.ts · components/account/diary-list.tsx |
 
 ### PRO'S NOTE 쓰기 (리더) — `app/me/notes/write/[sessionId].tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
@@ -1037,9 +1038,9 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 항목(서버: 질문 + AI 답 → 종류 '질문') · 보낸 노트면 n/m명 읽음. 예문 · 마무리 인사 · 같은 팀이 보낸 마음 · 고마워요 바는 서버에 없어 안 그려요 | GET /me/pros-notes/{noteId} | existing | api/use-pros-note.ts (가짜 서버 = PRO_NOTES · noteReactions) |
 | 열면 읽음 (받은 노트만 · 마이 '새 노트 n' 다시 받기) | POST /me/pros-notes/{noteId}/read | existing | api/use-pros-note.ts useMarkProsNoteRead |
-| [고마워요] 켜기 · 끄기 | PUT · DELETE /pros-notes/{noteId}/thanks | new | toggleNoteThanks |
-| 감사 인사 보내기 | POST /pros-notes/{noteId}/messages | new | sendNoteMessage · PN_THANKS |
-| 오늘의 스터디 일기 보기 · 저장 | GET · PUT /pros-notes/{noteId}/diary | new | saveDiary · DIARY_EXAMPLES |
+| [고마워요] 켜기 · 끄기 | PUT · DELETE /me/pros-notes/{noteId}/thanks | existing | api/pros-notes.ts |
+| 감사 인사 보내기 · 고치기 · 지우기 | POST /me/pros-notes/{noteId}/messages · PUT · DELETE …/messages/{messageId} | existing | api/pros-notes.ts |
+| 오늘의 스터디 일기 보기 · 저장 | GET · PUT /me/pros-notes/{noteId}/diary | existing | api/pros-notes.ts |
 | 항목 [저장] → 내 표현함 | 학습 도메인 표현함 API | — | toggleExpression |
 
 열린 질문:
@@ -1065,14 +1066,15 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 학습 언어 · 레벨 값 | GET /me/study-level (또는 /me) | new | set.lang · me.level |
 | 로그인 계정 값 (출시 땐 줄을 숨겨요 — LAUNCH.loginAccount, 2026-12-01) | GET /me/auth-providers | new | useLogins |
 | 알림 7개 · 광고 동의(날짜 기록) · 프로필 공개 · 랭킹 이름 · 지점 보이기 · 하루 목표 | GET · PATCH /me/settings | new | SETTINGS_DEFAULT · updateSettings · setMarketing |
-| 차단한 멤버 n명 시트 | GET /me/blocks | new | '0명' 고정 |
+| 효과음 · '함께 가자' 시트 쉬기 (기기를 바꿔도 따라옴) | GET · PATCH /me/preferences | existing (2026-12-03) | api/preferences.ts · state/app-prefs.ts · state/invite-prompt.ts |
+| 차단한 멤버 n명 시트 · [차단 해제] | GET /me/blocks · DELETE /members/{code}/block | existing | api/blocks.ts · api/use-blocks.ts |
 | 이용권 'n회 남음' | GET /me/memberships | change | getMembership |
 | 도움 › 약관 · 개인정보 처리방침 → /me/settings/terms (2026-11-30 다시 넣음 · 가입 뒤에도 늘 보이게) | GET /onboarding consents | existing | onboardingInfoQuery |
 | 맨 아래 '버전 1.0.0' · [오픈소스 라이선스] 시트 (앱 버전 화면 대신 · 2026-11-30) | (API 없음 — app.json version · OSS_LICENSES) | — | expo-constants · data/account.ts OSS_LICENSES |
 | 로그아웃 → 첫 화면(/) | POST /auth/logout (core) | new | router.replace('/') |
 | 회원 탈퇴 → /me/delete | | | |
 
-기기에만 저장 (API 없음): 말하기가 어려워요(15분) · 소리 끄기(15분) · 효과음 (state/learn-prefs · lib/feedback).
+기기에만 저장 (API 없음): 말하기가 어려워요(15분) · 소리 끄기(15분) (state/learn-prefs). 효과음은 2026-12-03부터 /me/preferences soundOn.
 열린 질문: 하루 목표(dailyGoal)를 서버 설정에 둘지 — 홈 퀘스트 · 연속 학습 계산이 쓰면 서버, 아니면 기기. 광고 동의를 /me/consents(약관 동의 이력)로 남길지 settings 시각만 둘지.
 
 ### 학습 언어 · 레벨 — `app/me/settings/langlv.tsx`

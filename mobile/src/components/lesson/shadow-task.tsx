@@ -7,7 +7,7 @@ import { AskBubble, MyTurnBubble } from '@/components/lesson/bubbles';
 import { Peek } from '@/components/lesson/peek';
 import { say, sayCard, sayTapped } from '@/components/lesson/voice';
 import { rememberMode, startModeWithCard } from '@/state/answer-mode';
-import { WordCard } from '@/components/lesson/word-card';
+import { AnswerSlot, WordCard } from '@/components/lesson/word-card';
 import { WordHead } from '@/components/lesson/word-head';
 import { Appear } from '@/components/ui/appear';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
@@ -539,7 +539,7 @@ function Chain({ words, used, focus, done, glossOf }: { words: string[]; used: n
           <WordCard word={words[k]} gloss={glossOf?.(words[k])} state="linked" focus={focus[k]} wave={done ? ((k + 1) % 3 === 0 ? 100 : (k + 1) % 2 === 0 ? 50 : 0) : undefined} />
         </Appear>
       ))}
-      {!done && <View style={styles.slot} />}
+      {!done && <AnswerSlot />}
     </View>
   );
 }
@@ -590,7 +590,6 @@ const styles = StyleSheet.create({
   chain: { marginTop: 24, flexDirection: 'row', flexWrap: 'wrap', gap: 10, minHeight: 47 },
   chainItem: { flexDirection: 'row', alignItems: 'center' },
   link: { position: 'absolute', left: -12, width: 14, height: 3, marginTop: 1.5, backgroundColor: Colors.ink },
-  slot: { width: 50, height: 44, marginTop: 3, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: '#B9B2A3' },
   rule: { marginTop: 12, height: 2.5, backgroundColor: Colors.ink, borderRadius: 2 },
   pool: { marginTop: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
   heardWrong: { fontFamily: Font.body900 },

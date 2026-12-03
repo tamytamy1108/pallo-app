@@ -73,6 +73,14 @@ export function islandFor(books: Book[], st: Pick<LibState, 'pick' | 'pickAt'>, 
   return Math.max(0, books.findIndex((b) => b.mine));
 }
 /**
+ * 지도 이름표를 노랗게 칠할 '내 섬' 교재 번호들: 내 레벨 교재(mine).
+ * 그 언어에 내 레벨 교재가 없으면(수강하지 않는 일본어 등) 처음 들어왔을 때 팔로가 서는 섬 — 최근 공부한 레벨 · 없으면 첫 섬
+ */
+export function myIslandBooks(books: Book[], last: LastStep | null): number[] {
+  const mine = books.flatMap((b, i) => (b.mine ? [i] : []));
+  return mine.length ? mine : [islandFor(books, { pick: null, pickAt: 0 }, last)];
+}
+/**
  * 상황 맵 탭에서 처음 보여 줄 맵: 이번에 고른 맵이 없으면 가장 최근에 퀘스트 단계를 한 맵 (스터디 맵이 최근 공부한 섬에서 시작하는 것과 같아요).
  * 한 적이 없으면 첫 맵. done = 끝낸 단계 키 → 끝낸 때 (state/progress)
  */

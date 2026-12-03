@@ -44,7 +44,7 @@ export function TopicRead({ D, api }: P) {
       <PFoot>
         <FootRow>
           <GoBtn
-            label="다 읽었어요"
+            label={api.doneLabel}
             onPress={() => {
               // 전체 듣기 중이면 소리부터 멈춰요 (축하 화면 위로 계속 읽지 않게)
               stopSpeaking();
@@ -97,7 +97,7 @@ export function Pick6({ ctx, D, api }: P) {
       </ScrollView>
       <PFoot>
         <FootRow>
-          <GoBtn label={sel.length === 3 ? '별표 3개로 준비 끝' : `별표 ${sel.length}/3`} disabled={sel.length !== 3} onPress={() => api.finish()} />
+          <GoBtn label={sel.length === 3 ? api.doneLabel : `별표 ${sel.length}/3`} disabled={sel.length !== 3} onPress={() => api.finish()} />
         </FootRow>
       </PFoot>
     </>
@@ -167,9 +167,9 @@ export function BeforeAfter({ ctx, D, api }: P) {
     if (i == null) return null;
     return { unit: ctx.unit, oldW: words(view.old), newW: words(view.all), kw: view.used.length, sAvg: view.sAvg, q: qs[i].en, before: before[i] ?? '', after: out.a[i] };
   })();
-  // 비교하기를 누르면 아래에 생긴 결과로 스르르 내려가요 (안 내리면 생긴 줄 몰라요)
+  // 확인(비교)을 누르면 아래에 생긴 결과로 스르르 내려가요 (안 내리면 생긴 줄 몰라요)
   const baScroll = useRef<ScrollViewInstance>(null);
-  // 칸을 누르면 그 칸이 키보드 · 아래 '비교하기' 에 가리지 않게 위로 올려요 (카드 자리 + 카드 안 칸 자리 · 2026-12-02)
+  // 칸을 누르면 그 칸이 키보드 · 아래 '확인' 에 가리지 않게 위로 올려요 (카드 자리 + 카드 안 칸 자리 · 2026-12-02)
   const cardY = useRef<Record<number, number>>({});
   const fieldY = useRef<Record<number, number>>({});
   const showField = (i: number) => {
@@ -258,7 +258,7 @@ export function BeforeAfter({ ctx, D, api }: P) {
         ) : null}
       </ScrollView>
       <PFoot>
-        <FootRow>{out ? <GoBtn label={api.doneLabel} onPress={() => api.finish()} /> : <GoBtn label="비교하기" onPress={compare} />}</FootRow>
+        <FootRow>{out ? <GoBtn label={api.doneLabel} onPress={() => api.finish()} /> : <GoBtn label="확인" onPress={compare} />}</FootRow>
       </PFoot>
     </>
   );

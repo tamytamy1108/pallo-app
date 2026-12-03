@@ -267,14 +267,21 @@ export function LockRow({ no, lead, title, sub, toast = '커밍순이에요' }: 
             {sub}
           </PText>
         </View>
-        <View style={styles.soon}>
-          <Svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={LOCK_INK} strokeWidth={2.4} strokeLinecap="round">
-            <Path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" />
-          </Svg>
-          <PText style={styles.soonText}>커밍순</PText>
-        </View>
+        <SoonMark />
       </View>
     </Pressable>
+  );
+}
+
+/** 자물쇠 '커밍순' 표시 (LockRow 오른쪽 · 교재 소개 목차의 잠긴 과도 같아요) */
+export function SoonMark() {
+  return (
+    <View style={styles.soon}>
+      <Svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={LOCK_INK} strokeWidth={2.4} strokeLinecap="round">
+        <Path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" />
+      </Svg>
+      <PText style={styles.soonText}>커밍순</PText>
+    </View>
   );
 }
 

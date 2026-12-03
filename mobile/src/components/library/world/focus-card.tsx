@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -12,9 +12,11 @@ import { useQuizLevel } from '@/components/scene/scene-store';
 import { TierPick } from '@/components/scene/tier-pick';
 import type { QuizLevel } from '@/data/situation';
 
+import { mapGlass, useGlassDark } from './map-glass';
 import type { FocusInfo } from './stage';
 
 const SOON_LINE = '#9A93A6';
+
 
 /** 아래 카드에 필요한 것만 (3D 지도 · 2D 지도가 같이 써요) */
 export type CardInfo = Pick<FocusInfo, 'n' | 'st' | 'no' | 'k' | 'goT' | 'soonT'>;
@@ -37,6 +39,24 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
   const reduced = useReducedMotion();
   // 닫히는 동안에도 마지막 카드를 보여 줘요 (그리는 중에 바로 기억)
   if (info && info !== shown) setShown(info);
+  const dark = useGlassDark();
+  // 띠가 떠 있는 동안 왼쪽 아래 이름 알약을 숨겨요 (이 카드가 연 것만 이 카드가 닫아요)
+  const mine = useRef(false);
+  useEffect(() => {
+    if (info) {
+      mine.current = true;
+      mapGlass.set((s) => ({ ...s, open: true }));
+    } else if (mine.current) {
+      mine.current = false;
+      mapGlass.set((s) => ({ ...s, open: false }));
+    }
+  }, [info]);
+  useEffect(
+    () => () => {
+      if (mine.current) mapGlass.set((s) => ({ ...s, open: false }));
+    },
+    [],
+  );
   useEffect(() => {
     p.set(reduced ? (info ? 1 : 0) : withTiming(info ? 1 : 0, { duration: 350, easing: ZP_EASE }));
   }, [info, p, reduced]);
@@ -50,15 +70,15 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
       {LIQUID ? <GlassView pointerEvents="none" glassEffectStyle="regular" style={styles.glass} /> : null}
       <View style={styles.zpRow}>
         <View style={styles.zpT}>
-          <PText style={styles.zpSmall} numberOfLines={1}>
+          <PText style={[styles.zpSmall, dark && styles.zpSmallLight]} numberOfLines={1}>
             {shown.k ?? `퀘스트 ${shown.no}`}
           </PText>
-          <PText style={styles.zpB} numberOfLines={1}>
+          <PText style={[styles.zpB, dark && styles.lightText]} numberOfLines={1}>
             {shown.n}
           </PText>
         </View>
         {tiers ? (
-          <TierPick value={lv} onPick={(t) => onGo(shown.no, t.lv)} />
+          <TierPick value={lv} onPick={(t) => onGo(shown.no, t.lv)} light={dark} />
         ) : (
           <Pressable onPress={() => onGo(shown.no)} accessibilityRole="button" accessibilityLabel={go} style={({ pressed }) => [styles.zpGo, soon && styles.zpGoSoon, pressed && styles.pressed]}>
             <PText style={[styles.zpGoText, soon && { color: '#8C8597' }]}>{go}</PText>
@@ -86,6 +106,8 @@ const styles = StyleSheet.create({
   zpT: { flex: 1, minWidth: 0 },
   zpSmall: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, color: Colors.purple },
   zpB: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
+  zpSmallLight: { color: Colors.yellow },
+  lightText: { color: Colors.white },
   zpGo: { height: 40, paddingHorizontal: 16, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, justifyContent: 'center' },
   zpGoSoon: { backgroundColor: '#EFEAE0', borderStyle: 'dashed', borderColor: SOON_LINE },
   zpGoText: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },

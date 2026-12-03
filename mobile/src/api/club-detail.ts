@@ -1,9 +1,10 @@
 /**
  * 동아리 상세 안쪽 탭 (백엔드 /app/api/v2/clubs/{id}/… — MobileClubMember · Board · BoardComment · Meeting · AlbumChat V2 컨트롤러).
- * - 멤버: `GET /members` · `GET /join-requests`(방장) · `POST /members` 가입 신청 · `DELETE /members/me` 신청 취소 · 나가기
+ * - 멤버: `GET /members` · `GET /join-requests`(방장) · `POST /members` 가입 신청(`{ greeting }` 선택) · `DELETE /members/me` 신청 취소 · 나가기
+ *   · 대기 중 가입 인사 남기기 · 바꾸기 `PUT /members/me/greeting`(204 — 방장이 승인하면 게시판 '가입 인사' 글이 돼요)
  *   · 방장 `POST /join-requests/{membershipId}/approve` · `/reject` · `POST /members/{membershipId}/kick` (사유) · 동아리 닫기 `POST /close`
  *   · 호스트 넘기기: 방장 `POST /host-handover`(받을 멤버십 id) · `DELETE /host-handover` 취소, 받는 사람 `POST /host-handover/accept` · `/decline`
- * - 게시판: `GET · POST /board-posts` · `PUT /board-posts/{postId}` 고치기(쓴 사람) · `PUT /board-posts/{postId}/pin` · `POST · DELETE /board-posts/{postId}/likes` · `DELETE /board-posts/{postId}`
+ * - 게시판: `GET · POST /board-posts`(글쓰기 응답 `sparks` = 첫 글 · 첫 인사 보상) · `PUT /board-posts/{postId}` 고치기(쓴 사람) · `PUT /board-posts/{postId}/pin` · `POST · DELETE /board-posts/{postId}/likes` · `DELETE /board-posts/{postId}`
  *   · 댓글 `GET · POST /board-posts/{postId}/comments` · `DELETE /board-posts/{postId}/comments/{commentId}` · 글 사진 `POST /uploads/images/club-board-photo`
  * - 정기 모임: `GET · POST /meetings` · `DELETE /meetings/{meetingId}` · `POST /meetings/{meetingId}/participants` · `DELETE …/participants/me`
  *   · 회차 인사말 `PUT …/participants/me/greeting` · 빈자리 알림 `PUT · DELETE /meetings/{meetingId}/vacancy-alert`
@@ -34,7 +35,8 @@ export type ClubMemberRow = {
   branchName: string | null;
 };
 
-export type ClubBoardCategory = 'NOTICE' | 'FREE' | 'QUESTION' | 'REVIEW';
+/** GREETING = 가입 인사 (2026-12-03 서버에 생겼어요 — 그 전 앱이 '가입 인사'로 올린 글은 FREE 로 남아 있어요) */
+export type ClubBoardCategory = 'NOTICE' | 'FREE' | 'QUESTION' | 'REVIEW' | 'GREETING';
 
 /** 게시판 글 — 백엔드 ClubBoardPostV2Response */
 export type ClubBoardPostRow = {
@@ -59,6 +61,8 @@ export type ClubBoardPostRow = {
   canComment: boolean;
   createdAt: string;
   imagePaths: string[];
+  /** 이 글로 받은 스파크 — 글쓰기 응답에만 (첫 글 · 첫 인사 +20, 이미 받았으면 0). 목록 · 상세는 0 */
+  sparks?: number;
 };
 
 export type ClubBoardPostBody = { category: ClubBoardCategory; title: string; content: string; pinned: boolean; imagePaths: string[] };
@@ -118,7 +122,11 @@ export type ClubChatPage = { items: ClubChatRow[]; nextBefore: number | null };
 
 export const fetchClubMembers = (id: string, { signal }: Opts = {}): Promise<ClubMemberRow[]> => http.get(`${clubPath(id)}/members`, { signal });
 export const fetchClubJoinRequests = (id: string, { signal }: Opts = {}): Promise<ClubMemberRow[]> => http.get(`${clubPath(id)}/join-requests`, { signal });
-export const joinClub = (id: string): Promise<ClubDetail> => http.post(`${clubPath(id)}/members`);
+/** 가입 신청 — greeting(선택, 200자)은 신청에 붙어 있다가 방장이 승인하면 게시판 '가입 인사' 글이 돼요 */
+export const joinClub = (id: string, greeting?: string): Promise<ClubDetail> =>
+  http.post(`${clubPath(id)}/members`, greeting ? { greeting } : undefined);
+/** 대기 중인 내 가입 신청의 인사 남기기 · 바꾸기 (빈 글이면 지워요 · 대기 중이 아니면 409) */
+export const writeClubJoinGreeting = (id: string, greeting: string): Promise<void> => http.put(`${clubPath(id)}/members/me/greeting`, { greeting });
 export const leaveClub = (id: string): Promise<ClubDetail> => http.delete(`${clubPath(id)}/members/me`);
 export const approveClubJoin = (id: string, membershipId: number): Promise<ClubDetail> => http.post(`${clubPath(id)}/join-requests/${membershipId}/approve`);
 export const rejectClubJoin = (id: string, membershipId: number, reason: string): Promise<ClubDetail> => http.post(`${clubPath(id)}/join-requests/${membershipId}/reject`, { reason });

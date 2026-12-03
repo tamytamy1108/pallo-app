@@ -511,8 +511,8 @@ export function toggleChallengeVerificationCommentLike(id: string, postId: numbe
 
 // ---- 오늘 인증 올리기 ----
 
-/** 인증 한 번에 올릴 수 있는 사진 수 (서버 MobileChallengeVerificationCreateRequest 최대 3장) */
-export const CHALLENGE_VERIFY_MAX_PHOTOS = 3;
+/** 인증 한 번에 올릴 수 있는 사진 수 (서버 MobileChallengeVerificationCreateRequest 와 같게 1장) */
+export const CHALLENGE_VERIFY_MAX_PHOTOS = 1;
 /** 인증 글 최대 길이 (서버 500자) */
 export const CHALLENGE_VERIFY_MAX_LEN = 500;
 
