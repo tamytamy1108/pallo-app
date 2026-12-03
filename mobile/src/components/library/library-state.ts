@@ -3,6 +3,9 @@
  * 앱을 다시 켜면 스터디 맵부터 (2026-11-28) — 기기에는 언어 · 새 맵 본 표시만 남겨요 (프로토타입 `pallo-mapseen`).
  * 진도(끝낸 단계 · 장면 도장)는 @/state/progress 를 읽기만 해요.
  */
+import { router, type Href } from 'expo-router';
+
+import { tabsShownYet } from '@/lib/quiet';
 import { showTabFromTop } from '@/lib/tab-reselect';
 import { createStore } from '@/lib/store';
 import { getSavedPos, isDone, sceneKey, stepKey, useDoneCount, type LastStep } from '@/state/progress';
@@ -42,6 +45,19 @@ export const hopToScene = (map: string, from: number, to: number) => {
   showTabFromTop('library');
   setLib({ sitMode: true, map, hop: { map, from, to, at: Date.now() } });
 };
+/**
+ * 퀘스트 · 과 화면 닫기: 탭(라이브러리 · 홈 상황 맵 카드 …)에서 열었으면 그리로 뒤로.
+ * 주소 · 링크로 바로 들어왔으면 밑에 저절로 깔린 홈 탭으로 '뒤로' 가 버려서 — 라이브러리의 그 맵(patch)으로 가요
+ */
+export function leaveToLibrary(patch: Partial<LibState>) {
+  if (tabsShownYet() && router.canGoBack()) {
+    router.back();
+    return;
+  }
+  setLib(patch);
+  if (router.canDismiss()) router.dismissAll();
+  router.navigate('/library' as Href);
+}
 export const pickIsland = (pick: number | null, patch: Partial<LibState> = {}) => setLib({ ...patch, pick, pickAt: Date.now() });
 
 /**

@@ -32,3 +32,31 @@ describe('일본어 답 고치기 (AI 미션 대화)', () => {
     expect(sceneNatural('観光です。')).toBeNull();
   });
 });
+
+describe('맞는 일본어 문장은 고치지 않아요 (코드 점검 2026-12-03)', () => {
+  it.each([
+    'どうぞよろしくお願いします',
+    'いつもありがとうございます',
+    '何でもいいです',
+    'どこでも大丈夫です',
+    'いつか行きたいです',
+    '10時です',
+    '２人です',
+    'バス停はどこですか',
+    'どうして手が痛いですか',
+    'たべて手を洗います',
+    'これわかります',
+    '名前わすれました',
+  ])('%s', (s) => {
+    expect(fixJa(s)).toBe(s);
+    expect(marked(fixParts(s, new Set()), []).fixed).toBe(false);
+  });
+  it('してくれ 는 바꾸지 않아요', () => {
+    expect(jaNatural('してくれ')).toBeNull();
+  });
+  it('띄어쓰기는 고친 곳으로 안 쳐요 · 같은 글자는 한 조각', () => {
+    const parts = diffWords('目的は 何です', '目的は何ですか？');
+    expect(parts.filter((p) => p.fix != null).map((p) => p.fix)).toEqual(['か？']);
+    expect(parts[0]).toEqual({ t: '目的は何です' });
+  });
+});

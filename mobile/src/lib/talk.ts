@@ -29,7 +29,8 @@ export function diffWords(answer: string, corrected: string): FixPart[] {
   if (answer.trim() === corrected.trim()) return [{ t: answer.trim() }];
   // 일본어는 띄어쓰기가 없어서 글자 단위로 비교해요 (2026-12-03)
   const ja = JA_CHAR.test(answer) && JA_CHAR.test(corrected);
-  const cut = (x: string) => (ja ? Array.from(x.trim()) : x.trim().split(/\s+/).filter(Boolean));
+  // 일본어: 띄어쓰기는 고친 곳으로 안 쳐요 (빼고 비교)
+  const cut = (x: string) => (ja ? Array.from(x.replace(/\s+/g, '')) : x.trim().split(/\s+/).filter(Boolean));
   const sep = ja ? '' : ' ';
   const a = cut(answer);
   const b = cut(corrected);
@@ -83,5 +84,13 @@ export function diffWords(answer: string, corrected: string): FixPart[] {
     else if (sg.ins.length) parts.push({ t: sg.del.join(sep), fix: sg.ins.join(sep) });
     else parts.push({ t: sg.del.join(sep) });
   });
-  return parts;
+  if (!ja) return parts;
+  // 일본어: 바뀌지 않은 글자는 한 조각으로 이어요
+  const merged: FixPart[] = [];
+  for (const p of parts) {
+    const last = merged[merged.length - 1];
+    if (last && last.fix == null && p.fix == null) last.t += p.t;
+    else merged.push({ ...p });
+  }
+  return merged;
 }

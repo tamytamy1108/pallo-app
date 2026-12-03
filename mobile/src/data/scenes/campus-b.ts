@@ -119,7 +119,7 @@ export const CAMPUS_B_SCENES: Record<string, SceneContent> = {
     ],
     flow: {
       who: "Jordan", role: "하이킹 동아리 회장", c: "#B8562D",
-      arrive: { staff: ["Hey! Are you interested in hiking?","안녕하세요! 하이킹에 관심 있어요?"], ko: "관심 있다고 해요", lv: ["Yes. Hiking.","Yes, I'm interested.","Yes, I'm really interested in hiking.","Yeah, I love hiking. I used to go a lot back in Korea.","Definitely! I used to hike with my friends in Korea almost every weekend, so I've been looking for a club like this."], kos: ["네. 하이킹이요.","네, 관심 있어요.","네, 하이킹에 정말 관심 있어요.","네, 하이킹 좋아해요. 한국에서 자주 다녔어요.","당연하죠! 한국에서 친구들이랑 거의 주말마다 등산했어서, 이런 동아리를 찾고 있었어요."] },
+      arrive: { staff: ["Hey! Are you interested in hiking?","안녕하세요! 하이킹에 관심 있어요?"], ko: "관심 있다고 해요", lv: ["Yes. Hiking.","Yes, I'm interested.","Yes, I'm really interested in hiking.","Yeah, I love hiking. I used to go a lot back in Korea.","Definitely! I used to hike with my friends in Korea almost every weekend, so I've been looking for a club like this."], kos: ["네. 하이킹이요.","네, 관심 있어요.","네, 하이킹에 정말 관심 있어요.","네, 하이킹 좋아해요. 한국에서 자주 다녔어요.","당연하죠! 한국에서 친구들이랑 거의 주말마다 등산을 해서, 이런 동아리를 찾고 있었어요."] },
       mis: [
         { t: "활동 물어보기", sit: "부스에 사진이 잔뜩 붙어 있어요", ko: "이 동아리는 뭐 해요?", re: "what|do you do|activities", staff: ["Here's a flyer about our club.","저희 동아리 전단이에요."], lv: ["What do you do?","What does your club do?","Thanks. What does your club do, exactly?","Thanks! What kind of activities do you usually do?","Thanks! These photos look amazing. What do you usually do besides hiking, and where do you go?"], kos: ["뭐 해요?","이 동아리는 뭐 해요?","감사해요. 정확히 뭐 하는 동아리예요?","감사해요! 보통 어떤 활동을 해요?","감사해요! 사진 정말 멋지네요. 하이킹 말고는 보통 뭐 하고, 어디로 가요?"] },
         { t: "모임 일정 묻기", sit: "활동이 마음에 들어요", ko: "얼마나 자주 모여요?", re: "how often|when|meet|schedule|day", staff: ["We go on a hike every other Saturday.","격주 토요일마다 하이킹을 가요."], lv: ["When?","How often do you meet?","Sounds fun. How often do you meet?","That sounds great. Do you have regular meetings during the week, too?","That sounds perfect. Do you also meet during the week, and how much time does it usually take?"], kos: ["언제요?","얼마나 자주 모여요?","재밌겠네요. 얼마나 자주 모여요?","좋네요. 주중에도 정기 모임이 있어요?","딱 좋네요. 주중에도 모이고, 보통 시간이 얼마나 걸려요?"] },
@@ -222,7 +222,7 @@ export const CAMPUS_B_SCENES: Record<string, SceneContent> = {
       ["Do you want to grab dinner together tonight?","오늘 저녁 같이 먹을래?",["Sure, I'd love to!","Sounds great. Where should we go?","Maybe next time. I'm really tired."]],
     ],
     quiz: [
-      ["새 룸메이트를 처음 만났어요.","Hey, you must be my new roommate!","Yes! I'm Minji. Nice to meet you.","응! 난 민지야. 만나서 반가워.","Nice",["Yes! I'm Minji. Nice to meet me.","Yes! You must be Minji."],"Yes! I am Minji. Meet you nice.",["Good","Glad"]],
+      ["새 룸메이트를 처음 만났어요.","Hey, you must be my new roommate!","Yes! I'm Minji. Nice to meet you.","응! 난 민지야. 만나서 반가워.","Nice",["Yes! I'm Minji. Nice to meet me.","Yes! You must be Minji."],"Yes! I am Minji. Meet you nice.",["Fine","Kind"]],
       ["룸메이트가 어느 침대가 좋은지 물어요. 창가 쪽이 좋아요.","Do you want the bed by the window or the door?","I'll take the one by the window, if that's okay.","괜찮다면 창가 쪽으로 할게.","take",["I'll take the window out, if that's okay.","I'll sleep by the door, please."],"Me, window bed. You, door bed.",["took","make"]],
       ["룸메이트가 자정쯤 잔대요. 나도 괜찮아요.","I usually go to bed around midnight. Is that okay?","Sure, that works for me.","응, 난 괜찮아.","works",["Sure, I work at midnight.","Sure, I'll wake you up at midnight."],"Okay, no problem is.",["walks","worked"]],
       ["청소를 번갈아 하자고 제안해요.",null,"Should we take turns cleaning?","청소는 번갈아 할까?","turns",["Should we take a turn on the left?","Should we clean the turns?"],"We clean, one time you, one time me?",["times","tours"]],
@@ -236,7 +236,7 @@ export const CAMPUS_B_SCENES: Record<string, SceneContent> = {
       ["룸메이트가 주말에 친구가 자고 가도 되는지 물어요. 미리 말만 해 주면 돼요.","Is it okay if my friend stays over this weekend?","Sure, just let me know ahead of time.","응, 미리 말만 해 줘.","ahead of",["Sure, just let me know after the time.","Sure, your friend can know me."],"Okay, before you tell me.",["head of","ahead to"]],
       ["룸메이트가 내 우유를 마셨대요. 괜찮다고 해요.","Sorry, I drank some of your milk.","No worries. Just replace it when you can.","괜찮아. 나중에 채워 놓기만 해 줘.","replace",["No worries. Just replay it when you can.","No worries. I'll drink yours, too."],"It's okay. Buy me new milk.",["replay","repeat"]],
       ["RA가 수리 요청서를 써 달래요.","Can you fill out a maintenance request online?","Sure. Is there a link I can use?","네. 쓸 수 있는 링크가 있나요?","link",["Sure. Is there a line I can use?","Sure. Can you fill it out for me?"],"Okay. Where is the internet paper?",["line","lake"]],
-      ["룸메이트가 같이 저녁을 먹자고 해요. 좋아요.","Do you want to grab dinner together?","Sure, I'd love to!","좋아, 꼭 같이 먹자!","love",["Sure, I'd love you!","Sure, I'd grab you."],"Yes, let's eat rice together!",["like","live"]],
+      ["룸메이트가 같이 저녁을 먹자고 해요. 좋아요.","Do you want to grab dinner together?","Sure, I'd love to!","좋아, 꼭 같이 먹자!","love",["Sure, I'd love you!","Sure, I'd grab you."],"Yes, let's eat rice together!",["live","leave"]],
     ],
     q0: [
       ["w","룸메이트","This is my roommate, Chris.","roommate",["classmate","neighbor","landlord"]],

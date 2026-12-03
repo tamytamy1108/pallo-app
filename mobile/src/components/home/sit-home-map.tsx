@@ -11,6 +11,7 @@ import { NewYearBackLayer, NewYearBanner } from '@/components/home/new-year';
 import { CurrentFx, NodeHop, Rider } from '@/components/home/map-current';
 import { nextSceneNo, recentSitMap, sceneDone, setLib, useProgressVersion } from '@/components/library/library-state';
 import { openScene } from '@/components/library/open-step';
+import { showTabFromTop } from '@/lib/tab-reselect';
 import { Pressable } from '@/components/ui/pressable';
 import { diveInto } from '@/components/ui/start-burst';
 import { Raised } from '@/components/ui/raised';
@@ -93,6 +94,8 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
   const openLibrary = () => {
     sfx('tap');
     setLib({ sitMode: true, lang, ...(cur ? { map: cur.id } : null) });
+    // 고른 맵의 지도(맨 위)부터 — 라이브러리를 아래로 내려 두었으면 다른 맵 목록 중간이 먼저 보였어요
+    showTabFromTop('library');
     diveInto(() => router.navigate('/library' as Href));
   };
 

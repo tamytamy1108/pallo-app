@@ -69,7 +69,7 @@ export const STUDY_LEVELS: StudyLevel[] = [
     kind: "pattern",
     about: "패턴 3개 · 대화문 · Speaking Bank",
     lessons: [
-      {"no":1,"title":"Not in the Mood","sub":"Sonya skips her run for Thai food","pats":["I’m not in the mood for","too ~ to","not … until"],"data":{"kind":"pattern","patterns":[{"p":"I’m not in the mood for + 명사","m":"~할 기분이 아니에요"},{"p":"too + 형용사 + to + 동사","m":"~하기에는 너무 …해요"},{"p":"not + 동사 … until + 명사/문장","m":"~할 때까지 …하지 않아요 / ~하고 나서야 …해요"}],"bankName":"Speaking Bank","actTitle":"Not Today · 상황 역할극"}},
+      {"no":1,"title":"Not in the Mood","sub":"Lily skips her run for Thai food","pats":["I’m not in the mood for","too ~ to","not … until"],"data":{"kind":"pattern","patterns":[{"p":"I’m not in the mood for + 명사","m":"~할 기분이 아니에요"},{"p":"too + 형용사 + to + 동사","m":"~하기에는 너무 …해요"},{"p":"not + 동사 … until + 명사/문장","m":"~할 때까지 …하지 않아요 / ~하고 나서야 …해요"}],"bankName":"Speaking Bank","actTitle":"Not Today · 상황 역할극"}},
       {"no":2,"title":"Home Brew","sub":"Logan tries Aiden’s homemade coffee","pats":["How long has it been since ~?","What made you ~?","I’m looking forward to"]},
       {"no":3,"title":"Late Arrival","sub":"Lily’s flight delay pushes her check-in past midnight","pats":["be supposed to","I was wondering if I could","might be able to"]},
       {"no":4,"title":"Packing Lunch","sub":"Logan tells Lily to stick to a few go-to meals","pats":["I’m struggling with","I can’t afford to","It takes ~ to"]},

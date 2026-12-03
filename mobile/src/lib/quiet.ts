@@ -15,12 +15,16 @@ export const noteTouch = () => {
 export const quietFor = () => Date.now() - lastTouch;
 
 let tabsFront = false;
+/** 앱을 켜고 아래 탭 화면이 한 번이라도 맨 앞에 보였나요 (아니면 주소 · 링크로 학습 화면에 바로 들어왔어요) */
+let tabsSeen = false;
+export const tabsShownYet = () => tabsSeen;
 const subs = new Set<() => void>();
 
 /** 아래 탭 화면이 맨 앞에 있어요 (탭 바가 알려요) */
 export const setTabsFront = (front: boolean) => {
   if (tabsFront === front) return;
   tabsFront = front;
+  if (front) tabsSeen = true;
   subs.forEach((s) => s());
 };
 

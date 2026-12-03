@@ -179,7 +179,7 @@ export const LV1_01: LessonData = {
       ['Thanks for sharing! I enjoyed talking with you.', '이야기해 줘서 고마워요! 즐거운 대화였어요.'],
     ],
     replies: [
-      ['I’d like to have a big window and a soft bed.', 'A quiet room is the most important for me.', 'I like rooms with a coffee machine.'],
+      ['I’d like to have a big window and a soft bed.', 'A quiet room is the most important thing for me.', 'I like rooms with a coffee machine.'],
       ['I like an ocean view.', 'I’d like to see the city at night.', 'A mountain view is my favorite.'],
       ['Yes. I ordered pizza, but I got pasta.', 'Yes. The package wasn’t mine.', 'No, I haven’t. I’m lucky!'],
       ['I called the store and asked for a new one.', 'I just ate it. It was good!', 'I sent it back and got a refund.'],

@@ -21,6 +21,8 @@ import { lockedChapter } from '@/components/common/trial-guide';
 import { josa } from '@/lib/josa';
 import { useCloseOnBlur } from '@/lib/use-close-on-blur';
 import { preloadSceneStep } from '@/components/library/open-step';
+import { leaveToLibrary } from '@/components/library/library-state';
+import { mapLang } from '@/data/library';
 
 /**
  * 상황 맵 장면 화면 (프로토타입 openStudy → showHub, 상황 맵이면 '장면' 화면).
@@ -46,7 +48,8 @@ function SceneScreen() {
   );
 }
 
-const leave = () => (router.canGoBack() ? router.back() : router.replace('/library'));
+/** 라이브러리 상황 맵의 이 맵으로 (주소로 바로 들어왔을 때도 · components/library/library-state) */
+const leave = (map: SituationMap) => leaveToLibrary({ sitMode: true, map: map.id, lang: mapLang(map) });
 
 function SceneHub({ sceneId, map, scene, openStep: first }: { sceneId: string; map: SituationMap; scene: SceneWithContent; openStep?: string }) {
   const [sheet, setSheet] = useState(false);
@@ -74,7 +77,7 @@ function SceneHub({ sceneId, map, scene, openStep: first }: { sceneId: string; m
         map={map}
         onBack={() => {
           sfx('back');
-          leave();
+          leave(map);
         }}
         onList={() => {
           sfx('tap');

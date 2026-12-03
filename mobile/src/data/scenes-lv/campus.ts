@@ -516,7 +516,7 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
         ["He's on academic probation.","academic probation","그는 ___ 중이에요.","학사 경고"],
         ["I totally blanked on question three.","blanked","3번에서 머리가 ___.","하얘졌어요","머리가 하얘지다"],
         ["I crammed all night.","cram","밤새 ___.","벼락치기했어요","벼락치기하다"],
-        ["I had to pull an all-nighter.","pull an all-nighter","어제 ___ 했어요.","밤을 새워야","밤을 새우다"],
+        ["I had to pull an all-nighter.","pull an all-nighter","___ 했어요.","밤을 새워야","밤을 새우다"],
         ["Please disregard question five.","disregard","5번 문제는 ___ 주세요.","무시해","무시하다"],
         ["Remember to show your working.","show your working","___ 잊지 마세요.","풀이 쓰는 거","풀이 과정을 쓰다"],
       ],

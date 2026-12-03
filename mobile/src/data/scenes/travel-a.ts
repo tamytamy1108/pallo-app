@@ -62,7 +62,7 @@ export const TRAVEL_A_SCENES: Record<string, SceneContent> = {
       ["20달러를 냈어요. 거스름돈은 기사님이 가지시라고 해요.",null,"Keep the change.","잔돈은 가지세요.","change",["Change the music, please.","Keep the receipt."],"Change, you eat.",["charge","chance"]],
       ["회사에 낼 영수증이 필요해요.",null,"Can I get a receipt, please?","영수증 주시겠어요?","receipt",["Can I get a recipe, please?","Can I get a ride, please?"],"Give me the bill paper.",["recipe","reception"]],
       ["기사님이 길이 막힌다고 다른 길로 가도 되는지 물어요.","Traffic's bad. Do you mind if I take another route?","Sure, that's fine with me.","네, 저는 괜찮아요.",null,["Sure, I'll take it.","Yes, I mind."],"Okay, you go other road.",[]],
-      ["차가 너무 빨리 달려서 무서워요.",null,"Could you slow down a little, please?","조금만 천천히 가 주시겠어요?","slow down",["Could you speed up a little, please?","Could you calm down a little, please?"],"Too fast, please go slowly slowly.",["slow up","low down"]],
+      ["차가 너무 빨리 달려서 무서워요.",null,"Could you slow down a little, please?","조금만 천천히 가 주시겠어요?","slow down",["Could you speed up a little, please?","Could you calm down a little, please?"],"Too fast, please go slowly slowly.",["slow off","low down"]],
       ["기사님이 가방을 트렁크에 실어 준대요.","Let me help you with your bags.","That's very kind of you. Thanks.","정말 친절하시네요. 감사해요.","kind",["That's very kind of me.","You're welcome. Thanks."],"Thank you for your kindness service.",["mind","find"]],
       ["차 안이 답답해요. 창문을 조금 열고 싶어요.",null,"Do you mind if I open the window?","창문 좀 열어도 될까요?","window",["Do you mind if I open the trunk?","Do you mind opening the door?"],"Window open, okay?",["widow","wind"]],
       ["기사님이 안전벨트를 매 달라고 해요.","Could you buckle up, please?","Oh, sure. Sorry.","아, 네. 죄송해요.",null,["Oh, sure. Go ahead.","Oh, I'm fine, thanks."],"Oh yes, I wear it now belt.",[]],

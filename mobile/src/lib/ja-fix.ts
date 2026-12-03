@@ -23,9 +23,11 @@ const TYPO: [RegExp, string][] = [
 ];
 
 /** 주제 조사로 쓴 わ (앞말이 이런 낱말일 때만) */
-const TOPIC_WA = /(私|わたし|僕|ぼく|これ|それ|あれ|ここ|そこ|目的|名前|部屋|予約|今日|明日|趣味|仕事)わ/g;
+// わ 뒤가 낱말 끝(띄어쓰기 · 문장부호 · 한자 · 가타카나)일 때만 — これわかります · 名前わすれました 의 わ 는 동사 첫 글자예요
+const TOPIC_WA = /(私|わたし|僕|ぼく|これ|それ|あれ|ここ|そこ|目的|名前|部屋|予約|今日|明日|趣味|仕事)わ(?=[\s、。！？!?\u3400-\u9fff\u30a0-\u30ff]|$)/g;
 
-const QWORD = /(何|なに|なん|どこ|どちら|いつ|だれ|誰|どう|どれ|どの|いくら|なぜ|どうして|いくつ)/;
+// 뒤에 も · でも · ぞ · か 가 붙으면 묻는 말이 아니에요 (どうぞ · いつも · 何でも · どこでも · いつか)
+const QWORD = /(何|なに|なん|どこ|どちら|いつ|だれ|誰|どう|どれ|どの|いくら|なぜ|どうして|いくつ)(?!も|でも|ぞ|か)/;
 
 /** 한자 앞에 그 한자의 읽기를 한 번 더 쓴 것 (なん何 → 何) */
 function dropLeftoverReading(text: string) {
@@ -39,11 +41,13 @@ function dropLeftoverReading(text: string) {
   while ((m = re.exec(r))) {
     out += r.slice(last, m.index);
     const [, base, yomi] = m;
-    if (out.endsWith(yomi) && out.length > yomi.length - 1) out = out.slice(0, out.length - yomi.length);
+    // 읽기가 두 글자 이상일 때만 (手《て》 · 木《き》 처럼 한 글자 읽기는 앞말 끝 글자와 우연히 같아요: たべて手)
+    if (yomi.length >= 2 && out.endsWith(yomi)) out = out.slice(0, out.length - yomi.length);
     out += base;
     last = m.index + m[0].length;
   }
-  return out + r.slice(last);
+  // autoRuby 가 숫자 · 가타카나 뒤에 끼우는 보이지 않는 칸(U+200B)은 빼요 — 맞는 문장이 '고침'으로 보였어요
+  return (out + r.slice(last)).replace(/\u200b/g, '');
 }
 
 export function fixJa(text: string): string {
@@ -62,7 +66,7 @@ export function fixJa(text: string): string {
 const JA_NAT: [RegExp, string][] = [
   [/^ありがとう[。！!]?$/, 'ありがとうございます。'],
   [/(.+?)(が|を)?(ほしい|欲しい)です([。！!]?)$/, '$1をお願いします。'],
-  [/(.+?)(を)?(ちょうだい|くれ)([。！!]?)$/, '$1をください。'],
+  [/(.+?[^てで])(を)?(ちょうだい|くれ)([。！!]?)$/, '$1をください。'],
   [/(.+?)(は)?どこ[？?]?$/, '$1はどこですか？'],
   [/(.+?)(は)?いくら[？?]?$/, '$1はいくらですか？'],
 ];

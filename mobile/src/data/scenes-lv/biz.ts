@@ -269,7 +269,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
         ["Yes, that’s right.","네, 맞아요.","Yes, that’s right. It’s ten percent."],
         ["I don’t know yet.","아직 모르겠어요.","Sorry, I don’t know yet."],
         ["Please look at this.","이걸 봐 주세요.","Please look at this. It’s our plan."],
-        ["Is that okay?","괜찮으세요?","We start in April. Is that okay?"],
+        ["Is that okay?","괜찮을까요?","We start in April. Is that okay?"],
       ],
       bank: [
         ["Look at this number.","number","이 ___를 보세요.","숫자"],
@@ -510,7 +510,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
       ],
       bank: [
         ["He got held up in traffic.","got held up","그분은 차가 막혀서 ___.","늦어졌어요","지체되다"],
-        ["Could you sign this NDA first?","NDA","먼저 이 ___에 서명해 주시겠어요?","기밀 유지서"],
+        ["Could you sign this NDA first?","NDA","먼저 이 ___에 서명해 주시겠어요?","비밀 유지 계약서"],
         ["Is there somewhere I can freshen up?","freshen up","잠깐 ___ 곳이 있을까요?","씻을","씻고 단장하다"],
         ["You can work in the breakout area.","breakout area","___에서 일하셔도 돼요.","휴게 업무 공간"],
         ["Feel free to set up shop in here.","set up shop","여기서 편하게 ___ 되세요.","자리 잡으시면","자리를 잡고 일하다"],

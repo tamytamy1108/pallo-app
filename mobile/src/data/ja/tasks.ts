@@ -499,7 +499,7 @@ function debateTasks(D: JaDebateUnit, id: string, key: string, prev: PrevAnswers
       const ko = mine ? `내 입장 · ${mine.ko}` : r.rule;
       return [0, 1, 2].map((i) =>
         frameAns(
-          i === 0 ? `${r.t} — ${mine ? `私は${side}の立場です。` : '私の立場と'}理由は三つあります。${lead[i]}、` : `${r.t} — ${lead[i]}、`,
+          i === 0 ? `${r.t} — ${mine ? `私は${side}の立場です。` : '私は○○の立場です。'}理由は三つあります。${lead[i]}、` : `${r.t} — ${lead[i]}、`,
           `${ko}\n이유 ${i + 1}/3`,
           `${i === 0 && side ? `私は立場${side}です。理由は三つあります。` : ''}${lead[i]}、${args[i] ?? ''}`,
           10 + i,

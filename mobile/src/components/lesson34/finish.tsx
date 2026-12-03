@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { buildWhere, Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';
 import { finishHome, finishNextUnit, fromQuery, unitCourse, useLessonFrom } from '@/components/lesson/use-step-finish';
+import { leaveToLibrary } from '@/components/library/library-state';
 import { unitChipAt } from '@/data/library';
 import { STAGE_KO } from '@/data/lessons';
 import { showToast } from '@/components/ui/toast';
@@ -24,7 +25,7 @@ export type StepCtx = { lv: 3 | 4; unit: number; step: Step34 & { stage: Stage }
 export const lesson34Href = (lv: number, unit: number, id: string) => `/lesson34/${id}?lv=${lv}&unit=${unit}` as const;
 
 /** 레슨 닫기: 앞 화면이 있으면 그리로, 주소로 바로 들어왔으면 라이브러리로 */
-export const leave34 = () => (router.canGoBack() ? router.back() : router.replace('/library'));
+export const leave34 = () => leaveToLibrary({ sitMode: false });
 
 /** 소리 끄기 (위 줄 스피커 하나 · 15분) */
 export function useSoundToggle() {
