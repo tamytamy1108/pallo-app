@@ -387,7 +387,7 @@ export function ShadowTask({
 
   return (
     <View style={styles.flex}>
-      <ScrollView ref={bodyScroll} style={styles.flex} contentContainerStyle={StyleSheet.flatten([styles.body, !task.head && styles.bodyNoHead])} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={bodyScroll} style={styles.flex} contentContainerStyle={StyleSheet.flatten([styles.body, !task.head && styles.bodyNoHead, !done && styles.bodyRoom])} showsVerticalScrollIndicator={false}>
         {task.head && <PatternHead head={task.head} />}
         {task.ctx && <AskBubble who={task.ctx.who} en={task.ctx.en} ko={task.ctx.ko} soundOff={soundOff} onSay={() => task.ctx && say(task.ctx.en, 0.92, task.ctx.who)} />}
         {task.me ? <MyTurnBubble me={task.me} ko={task.ko} /> : <View style={StyleSheet.flatten([styles.ko, !task.head && styles.koNoHead])}>
@@ -445,6 +445,12 @@ export function ShadowTask({
 
       {/* 아래 고정: 모드 탭 · 말하기 버튼 / 다 이으면 반응 · 다음 */}
       {!done && <Peek n={peek?.n ?? 0} line={peek?.line ?? null} bottom={footH + 12} />}
+      {/* 틀렸을 때 띠: 아래 고정 칸 위에 떠요 — 칸 안에 넣으면 칸이 커졌다 줄며 카드 자리가 위아래로 튀고 카드가 가려졌어요 (2026-12-03) */}
+      {retry && !done ? (
+        <View style={[styles.retryFloat, { bottom: footH }]} pointerEvents="none">
+          <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry} />
+        </View>
+      ) : null}
       <View
         style={StyleSheet.flatten([styles.foot, { paddingBottom: 16 + insets.bottom }])}
         onLayout={(e) => {
@@ -464,7 +470,6 @@ export function ShadowTask({
           <>
             {/* 힌트 전구: 다른 문제처럼 아래 고정 칸 위 오른편 */}
             {steps.bulb}
-            {retry ? <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry} /> : null}
             {mode === 'voice' && speech.problem && (
               <SpeechProblemLine problem={speech.problem} style={styles.problem} color={Colors.inkSub} />
             )}
@@ -576,6 +581,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24 },
   bodyNoHead: { gap: 14 },
+  // 틀렸을 때 뜨는 띠 자리만큼 아래 여유 (카드가 띠 밑에 가리지 않게 · 스크롤로 다 보여요)
+  bodyRoom: { paddingBottom: 96 },
+  retryFloat: { position: 'absolute', left: 20, right: 20, backgroundColor: Colors.cream },
   thumbBox: { gap: 14 },
   measuring: { opacity: 0 },
   koNoHead: { marginTop: 0 },

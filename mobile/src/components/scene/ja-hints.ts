@@ -76,14 +76,14 @@ export function jaHints(x: JaHintInput): HintStep[] {
   const grammar = grammarTip(x.c, x.ans, x.blank ? x.ans : undefined);
 
   if (x.cards) {
-    // 카드 잇기 (미션 익히기): 순서를 알려 주지 않는 힌트부터 — 카드 읽기 → 낱말 → 문법 → 첫 마디 → 문장 전체 읽기
+    // 카드 잇기 (미션 익히기): 순서를 알려 주지 않는 힌트부터 — 카드 읽기 → 낱말 → 문법 → 첫 마디
     // 문절째로 읽어요 (낱말만 떼면 何 · 人 · 中 소리가 바뀌어요)
     const kanjiCards = [...new Set(x.ans.split(/\s+/).filter((w) => KANJI.test(w)))].sort((a, b) => a.length - b.length || a.localeCompare(b, 'ja'));
     if (!allShown) push('카드 읽기', kanjiCards.map(autoRuby).join('   '));
     push('낱말', words.join('\n'));
     push('문법', grammar);
     push('첫 마디', firstWords(x.ans));
-    if (!allShown && KANJI.test(x.ans)) push('문장 전체 읽기', autoRuby(x.ans));
+    // '문장 전체 읽기'는 뺐어요 — 정답 문장을 통째로 알려 줘서 (사용자 요청 2026-12-03)
     return out.slice(0, MAX_HINTS);
   }
   if (x.sayShown === false) {
@@ -97,10 +97,7 @@ export function jaHints(x: JaHintInput): HintStep[] {
     push('낱말', words.join('\n'));
   }
   push('문법', grammar);
-  // 초급은 빈칸 보기도 히라가나라 글자 수 · 첫 글자를 읽기로 세요 (店内 → てんない)
-  const blankAns = mode === 'kana' ? noRuby(kanaRuby(autoRuby(x.ans))) : x.ans;
-  if (x.blank) push('첫 마디', `「${[...blankAns][0]}」로 시작하는 ${[...blankAns].length}글자`, true);
-  else push('첫 마디', firstWords(x.ans));
+  // 고르기 문제의 '첫 마디'(정답 첫 낱말 · 빈칸 첫 글자와 글자 수)는 뺐어요 — 보기 중 정답이 바로 보여서 (사용자 요청 2026-12-03)
   if (!allShown && x.opts?.some((o) => KANJI.test(o))) push('보기 읽기', x.opts.map((o) => `· ${autoRuby(o)}`).join('\n'));
   return out.slice(0, MAX_HINTS);
 }

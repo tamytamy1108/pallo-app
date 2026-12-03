@@ -936,6 +936,28 @@ function todaiLibBuild(g) { const st = { color: 0xC9C2B4, roughness: .9 }, roofM
   return []; }
 
 // 캠퍼스 1안 · 기둥 도서관 (신고전 · 돔 · 계단 · 배너)
+/** 일본어 캠퍼스 도서관 뒤 배경 시안 (개발 중 비교: globalThis.__campusBg = 1~4 · 0 이면 없음 · 2026-12-03) */
+const CAMPUS_BG = () => { let v = +(globalThis.__campusBg || 0); if (!v && typeof __DEV__ !== 'undefined' && __DEV__) { try { v = +(globalThis.localStorage?.getItem('__campusBg') || 0); } catch { v = 0; } } return v >= 1 && v <= 4 ? v : 0; };
+function campusBack(sc, v) {
+  if (!v) return;
+  const put = (o, d, t, y = -.25, k = 1) => { const [x, z] = along(d, d, t); o.position.set(x, y, z); o.rotation.y = ROW; o.scale.multiplyScalar(k); sc.add(o); return o; };
+  if (v === 1) { // 하얀 회벽 담장 + 기와 지붕 + 뒤로 소나무 줄
+    const wall = new THREE.Group(); wall.add(at(mesh(new THREE.BoxGeometry(44, 1.5, .4), 0xF3EEE2, { line: .03 }), 0, .75, 0));
+    wall.add(at(mesh(new THREE.BoxGeometry(44.4, .22, .9), 0x4C525C, { line: .02 }), 0, 1.6, 0)); wall.add(at(mesh(new THREE.BoxGeometry(44, .3, .42), 0x8A6A4C), 0, .15, 0));
+    put(wall, -17.6, 0);
+    for (let t = -20; t <= 20; t += 3.4) sc.add(pineT(...along(-20.5 - (Math.abs(t) % 2), -20.5 - (Math.abs(t) % 2), t), -.25, 1.6 + ((t * 7) % 3) * .1));
+  } else if (v === 2) { // 초록 언덕 겹겹이 + 언덕 위 삼층탑
+    [[-28, -13, 12, 0x7FB069], [-29, 12, 13, 0x6EA35C], [-27, 0, 10, 0x8CBF73]].forEach(([d, t, r, c]) => { const h = std(new THREE.IcosahedronGeometry(r, 2), { color: c, roughness: .95, flatShading: true }); h.scale.set(1, .8, .6); put(h, d, t, -1); });
+    const pg = pagodaToon(0, 0, 0, 2.6); put(pg, -22.5, -13, 5.2);
+    for (const t of [-18, -9, 9, 15, 19]) sc.add(pineT(...along(-21, -21, t), 0, 1.5));
+  } else if (v === 3) { // 다른 강의동 건물 줄 (벽돌 · 회벽 · 기와)
+    [[-15, 0xB5654A, 3.4], [-7.5, 0xEDE6D6, 2.8], [7.5, 0xC27A5C, 3.0], [15, 0xEDE6D6, 3.4]].forEach(([t, wall, h]) => put(jaHouseToon(0, 0, 0, 5, h, 3, wall, 0x4C525C), -20.5, t, -.25, 1.5));
+    for (const t of [-11, 11, -19, 19]) sc.add(ginkgoT(...along(-18.5, -18.5, t), -.25, 1.2));
+  } else if (v === 4) { // 노란 은행나무 길 (두 줄)
+    for (const [d, off, k] of [[-19.5, 0, 1.5], [-23, 1.8, 1.75]]) for (let t = -18; t <= 18; t += 3.6) sc.add(ginkgoT(...along(d + off * 0, d, t + off), -.25, k + ((t * 7) % 3) * .08));
+  }
+}
+
 function uniLibrary(S) { const sc = S.sc; lawn(sc); const g = new THREE.Group(), stn = { color: 0xE8DCC4, roughness: .85 };
   const roofF = libBuild(g, 1);   // 도서관 시안 (?library=1)
   g.rotation.y = ROW; sc.add(bgs(at(g, -13, -.25, -13)));
@@ -943,6 +965,7 @@ function uniLibrary(S) { const sc = S.sc; lawn(sc); const g = new THREE.Group(),
   S.ticks.push((t) => bans.forEach((b, i) => b && clothWave(b, t, .07, 3.2, 4.5, 'x', i * 1.3)));
   libraryGarden(S, roofF);
   // 도서관 뒤 나무 줄 · 꽃잎은 뺐어요 (벚꽃 → 초록 나무 둘 다 별로라 '차라리 없애' · 사용자 2026-12-03)
+  if (JA) campusBack(sc, CAMPUS_BG());
   benchSitters(sc); crowd(sc, 2, -7, 3, 0); walkers(S); [[-10, 6], [6, -10], [9, 4], [4, 9]].forEach(([x, z], i) => sc.add(JA ? (i % 2 || CAMPUS_V() === 5 ? ginkgoT(x, z, -.25, 1.0) : sakuraT(x, z, -.25, 1.05)) : tree(x, z, -.25, 1.7, i % 2 ? 0x5DAA5E : 0x6DBE6A))); }
 /** 잔디 벤치에 앉은 학생들 (2026-11-29): 앉은 사람은 꼭 벤치 위에 — 허공에 앉지 않게 (엉덩이 높이 .26 × 1.15 = 좌판 윗면 .24) */
 function benchSitters(sc) { const C = [0x1F4E9C, 0xE0483F, 0xF2C230, 0x2F8F5B, 0xF7F4EE, 0x8E6CF0], wood = { color: 0xB07A4A, roughness: .8 }, iron = { color: 0x2B2B2E, metalness: .4, roughness: .6 };
