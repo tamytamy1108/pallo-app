@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { LessonSoon } from '@/components/library/lesson-soon';
 import { useLocalSearchParams } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
 import { useEffect, useState } from 'react';
@@ -14,7 +15,6 @@ import { SpeakQuizRunner } from '@/components/lesson34/quiz-runner';
 import { TaskRunner } from '@/components/lesson34/runner';
 import { Screen } from '@/components/screen';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
-import { PText } from '@/components/ui/text';
 import { findStep34, goodPhrases34, unitName34, type Unit34 } from '@/data/lessons34';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { setLastStep, stepKey } from '@/state/progress';
@@ -65,10 +65,10 @@ function Lesson34Body({ lv, unit, stepId, u, resume }: { lv: 3 | 4; unit: number
   const screen = <Stack.Screen options={SCREEN.rise} />;
   if (!u || !found || !env) {
     return (
-      <Screen title="준비 중">
+      <>
         {screen}
-        <PText>교재 데이터가 들어오면 열려요</PText>
-      </Screen>
+        <LessonSoon />
+      </>
     );
   }
   const ctx: StepCtx = { lv, unit, step: found.step, source: env.source, resume, phrases: goodPhrases34(u) };

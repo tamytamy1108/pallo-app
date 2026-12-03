@@ -72,9 +72,11 @@ export default function LibraryScreen() {
   useEffect(() => {
     if (inited.current) return;
     inited.current = true;
+    // 홈 상황 맵 카드 · 퀘스트 화면에서 맵을 골라 두고 왔으면 그 맵 언어 그대로 (일본어 맵을 골랐는데 영어 맵이 떴어요)
+    if (st.map) return;
     const want = langLaunched(LANG_INDEX[myLang]) ? LANG_INDEX[myLang] : LANG_INDEX.en;
     if (want !== st.lang) setLib({ lang: want });
-  }, [myLang, st.lang]);
+  }, [myLang, st.lang, st.map]);
 
   const allSits = mapsQ.data?.maps ?? NO_MAPS;
   const sits = allSits.filter((m) => mapLang(m) === st.lang);
@@ -155,7 +157,7 @@ export default function LibraryScreen() {
     if (sitMap) {
       const s = sitMap.scenes.find((x) => x.no === no);
       if (!s || !sceneOpen(s)) {
-        showToast(`${s ? s.title : '이'} 퀘스트는 곧 열려요`);
+        showToast(`${s ? s.title : '이'} 퀘스트는 커밍순이에요`);
         return;
       }
       if (!allOpen && !isFreeChapter(no)) {

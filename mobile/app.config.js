@@ -8,7 +8,7 @@ const path = require('path');
  * - 카카오: .env.local 의 EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY 가 있을 때 @react-native-kakao/core
  *   (카카오톡 앱으로 갔다 돌아오는 URL scheme 등).
  * - Firebase(앱 푸시 · FCM): google-services.json(Android) · GoogleService-Info.plist(iOS) 가 있을 때
- *   @react-native-firebase/app. 파일은 Firebase 콘솔에서 com.academy.pallo 앱으로 받아 이 폴더에 두거나,
+ *   @react-native-firebase/app. 파일은 Firebase 콘솔에서 kr.co.pallo 앱으로 받아 이 폴더에 두거나,
  *   EAS 빌드에선 파일 환경변수(GOOGLE_SERVICES_JSON · GOOGLE_SERVICE_INFO_PLIST)로 경로를 넘겨요. 저장소엔 올리지 않아요.
  */
 const resolveFile = (envName, fallback) => {

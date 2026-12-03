@@ -92,7 +92,7 @@ const BASE_SCENES: Record<string, SceneContent> = {
       ["Can I have an aisle seat?","aisle seat","___로 주실 수 있나요?","통로 자리"],
       ["Your bag is overweight.","overweight","가방이 ___예요.","무게 초과"],
       ["Is this my carry-on?","carry-on","이건 ___인가요?","기내용 가방"],
-      ["Boarding starts at Gate 12.","gate","12번 ___에서 탑승해요.","탑승구"],
+      ["Boarding starts at Gate 23.","gate","23번 ___에서 탑승해요.","탑승구"],
       ["The flight is delayed.","delayed","비행기가 ___.","지연됐어요","지연된"],
       ["Do you have any liquids?","liquids","___ 있으세요?","액체류"],
       ["Please put your bag on the scale.","scale","가방을 ___에 올려 주세요.","저울"],
@@ -103,11 +103,11 @@ const BASE_SCENES: Record<string, SceneContent> = {
       arrive: { staff: ["Good morning. Can I see your passport, please?","안녕하세요. 여권 보여 주시겠어요?"], ko: "여권을 건네요", lv: ["Here.","Here you go.","Sure, here's my passport.","Of course. Here's my passport and my booking number.","Sure, here you go. I checked in online, but I still need to drop off a bag."], kos: ["여기요.","여기 있어요.","네, 여기 제 여권이요.","물론이죠. 여기 제 여권이랑 예약 번호예요.","네, 여기요. 온라인으로 체크인했는데, 가방은 아직 부쳐야 해요."] },
       mis: [
         { t: "창가 자리 받기", sit: "직원이 원하는 자리를 물어봐요", ko: "창가 자리로 주세요", re: "window", staff: ["Do you have a seat preference?","원하시는 자리 있으세요?"], lv: ["Window, please.","Can I have a window seat?","Can I have a window seat, please? I like to look outside.","Would it be possible to get a window seat near the front?","I'd prefer a window seat if there's one left, ideally not too far back."], kos: ["창가요.","창가 자리로 주실 수 있나요?","창가 자리로 주실 수 있나요? 밖을 보는 걸 좋아해서요.","앞쪽 창가 자리로 받을 수 있을까요?","남아 있다면 창가 자리가 좋아요. 되도록 너무 뒤쪽은 아니었으면 해요."] },
-        { t: "가방 부치기", sit: "직원이 부칠 짐을 물어봐요", ko: "이 가방을 부치고 싶어요", re: "bag|check", staff: ["Are you checking any bags today?","오늘 부치실 짐 있으세요?"], lv: ["Bag, please.","I'd like to check this bag.","Yes, I'd like to check this bag. It's about 20 kilos.","Could I check this one and carry the small one on?","Just this one. It might be a little overweight — is there any way to avoid the fee?"], kos: ["가방이요.","이 가방을 부치고 싶어요.","네, 이 가방을 부치고 싶어요. 20킬로쯤 돼요.","이건 부치고, 작은 건 기내에 들고 타도 될까요?","이거 하나예요. 무게가 조금 넘을 수도 있는데, 요금을 안 낼 방법이 있을까요?"] },
+        { t: "가방 부치기", sit: "직원이 부칠 짐을 물어봐요", ko: "이 가방을 부치고 싶어요", re: "bag|check", staff: ["Are you checking any bags today?","오늘 부치실 짐 있으세요?"], lv: ["Bag, please.","I'd like to check this bag.","Yes, I'd like to check this bag. It's about 20 kilos.","Could I check this one and carry the small one on?","Just this bag. It might be a little overweight — is there any way to avoid the fee?"], kos: ["가방이요.","이 가방을 부치고 싶어요.","네, 이 가방을 부치고 싶어요. 20킬로쯤 돼요.","이건 부치고, 작은 건 기내에 들고 타도 될까요?","이 가방 하나예요. 무게가 조금 넘을 수도 있는데, 요금을 안 낼 방법이 있을까요?"] },
         { t: "탑승 시간 묻기", sit: "탑승권을 받았어요", ko: "탑승은 몇 시예요?", re: "what time|when|boarding|gate", staff: ["All set. Here's your boarding pass.","다 됐습니다. 탑승권 여기 있어요."], lv: ["Boarding time?","What time is boarding?","Thank you. What time is boarding, and which gate?","Thanks. What time should I be at the gate?","Thanks a lot. Roughly when does boarding start, and is the gate far from security?"], kos: ["탑승 시간이요?","탑승은 몇 시예요?","감사합니다. 탑승은 몇 시고, 게이트는 어디예요?","감사해요. 게이트에 몇 시까지 가야 하나요?","정말 감사해요. 탑승은 대략 언제 시작하고, 게이트가 보안 검색대에서 멀어요?"] },
       ],
       twist: { k: "돌발 상황! 가방 무게가 초과됐어요", staff: ["Your bag is three kilos over the limit.","가방이 3킬로 초과예요."], ko: "짐을 빼거나 요금을 물어봐요", lv: ["Oh. How much?","Oh no. How much is the fee?","Oh, I see. Can I take some things out?","Could I move a few things into my carry-on instead?","I'd rather not pay the fee. Would it be okay if I repacked it quickly over there?"], kos: ["아. 얼마예요?","이런. 요금이 얼마예요?","아, 그렇군요. 짐을 좀 빼도 될까요?","대신 몇 가지를 기내용 가방으로 옮겨도 될까요?","요금은 안 내고 싶어요. 저쪽에서 얼른 다시 싸도 괜찮을까요?"] },
-      end: ["Boarding starts at 9:30 at Gate 12. Have a nice flight!","탑승은 9시 30분, 12번 게이트예요. 좋은 비행 되세요!"],
+      end: ["Boarding starts at 10:40 at Gate 23. Have a nice flight!","탑승은 10시 40분, 23번 게이트예요. 즐거운 비행 되세요!"],
     },
     more: [
       ["Is this your first trip to Sydney?","시드니는 처음 가세요?",["Yes, it's my first time.","No, I've been there once.","Yes! I'm so excited."]],
@@ -126,7 +126,7 @@ const BASE_SCENES: Record<string, SceneContent> = {
       ["보조배터리는 부치는 가방이 아니라 기내용 가방에 넣어 뒀어요.","Do you have any batteries in your checked bag?","No, my power bank is in my carry-on.","아니요, 보조배터리는 기내용 가방에 있어요.","power bank",["No, my phone is fully charged.","Yes, could you charge it for me?"],"I have auxiliary battery in my bag.",["charger","adapter"]],
       ["탑승권을 받았어요. 언제부터 탈 수 있는지 궁금해요.","Here's your boarding pass.","What time does boarding start?","탑승은 몇 시에 시작해요?","boarding",["What time does the flight land?","Where can I buy a boarding pass?"],"When is the riding time?",["riding","landing"]],
       ["몇 번 게이트로 가야 하는지 몰라요.",null,"Which gate do I go to?","몇 번 게이트로 가요?","gate",["Which gate did you come from?","Is the gate free?"],"Gate number is what?",["door","exit"]],
-      ["전광판에 내 비행기 옆에 Delayed가 떴어요.",null,"Is my flight delayed?","제 비행기 지연됐나요?","delayed",["Is my flight full?","Is my flight cheap?"],"My airplane is late-late?",["late","stopped"]],
+      ["전광판에 내 비행기 옆에 Delayed가 떴어요.",null,"Is my flight delayed?","제 비행기 지연됐나요?","delayed",["Is my flight full?","Is my flight cheap?"],"My airplane is late-late?",["canceled","stopped"]],
       ["친구랑 같이 왔어요. 붙어 앉고 싶어요.","Is there anything else I can help you with?","Could my friend and I sit together?","친구랑 같이 앉을 수 있을까요?","together",["Could my friend sit in my seat?","Could my friend check in for me?"],"Me and friend, same place sit, please.",["alone","apart"]],
       ["수하물 태그를 받았어요. 도착해서 가방을 어디서 찾는지 궁금해요.","Here's your baggage claim tag.","Thanks. Where do I pick up my bag?","감사해요. 가방은 어디서 찾아요?","pick up",["Thanks. Where do I drop off my bag?","Thanks. Can I keep this tag?"],"Thanks. Where is my bag coming?",["pick out","take on"]],
       ["직원이 여권을 달라고 해요.","Can I see your passport, please?","Sure, here you go.","네, 여기요.",null,["Sure, go ahead.","Sure, I'll see it."],"Sure, here you are going.",[]],
@@ -216,7 +216,7 @@ const BASE_SCENES: Record<string, SceneContent> = {
       ["이어폰에서 소리가 안 나요.",null,"My headphones aren't working.","이어폰이 안 돼요.","working",["My headphones are too loud.","My headphones are in my bag."],"My earphone is broken-ed.",["walking","worked"]],
       ["도착까지 얼마나 남았는지 궁금해요.",null,"How long until we land?","착륙까지 얼마나 남았어요?","land",["How long until we take off?","How long is the flight back?"],"When we arrive time?",["lend","line"]],
       ["속이 울렁거려요. 비행기 멀미 같아요.","Are you okay?","I'm feeling a little airsick.","비행기 멀미가 좀 나요.","airsick",["I'm feeling a little homesick.","I'm feeling a little hungry."],"I have flying sickness.",["airline","airy"]],
-      ["짐칸에 가방을 올려야 하는데 너무 높아요.",null,"Could you help me put this up there?","이거 위에 올리는 것 좀 도와주실 수 있나요?","put",["Could you help me take this down later?","Could you put me up there?"],"Help me, bag, up.",["pull","push"]],
+      ["짐칸에 가방을 올려야 하는데 너무 높아요.",null,"Could you help me put this up there?","이거 위에 올리는 것 좀 도와주실 수 있나요?","put",["Could you help me take this down later?","Could you put me up there?"],"Help me, bag, up.",["pull","pat"]],
     ],
     q0: [
       ["w","물","Could I get some water?","water",["juice","tea","milk"]],
@@ -332,7 +332,7 @@ const BASE_SCENES: Record<string, SceneContent> = {
     rp: {
       who: "Ms. Lee", c: "#493087", title: "첫 미팅", intro: "협력사 담당자를 처음 만났어요. 인사하고, 내 역할을 소개하고, 회의를 시작해 보세요.",
       lines: [
-        ["Hi, you must be from PALLO. I’m Tiffany Lee.","안녕하세요, 팔로에서 오셨죠? 티파니 리이에요."],
+        ["Hi, you must be from PALLO. I’m Tiffany Lee.","안녕하세요, 팔로에서 오셨죠? 티파니 리예요."],
         ["Nice to meet you too. What do you do at PALLO?","저도 반가워요. 팔로에서 어떤 일을 하세요?"],
         ["Interesting! How long have you been on that team?","흥미롭네요! 그 팀에는 얼마나 계셨어요?"],
         ["Great. Shall we get started? Here’s today’s agenda.","좋아요. 시작할까요? 오늘 안건이에요.",1],
@@ -357,7 +357,7 @@ const BASE_SCENES: Record<string, SceneContent> = {
       mis: [
         { t: "내 역할 소개하기", sit: "어떤 일을 하는지 물어봐요", ko: "마케팅을 맡고 있어요", re: "in charge|marketing|lead|team|responsible", staff: ["So, what do you do at PALLO?","팔로에서 어떤 일을 하세요?"], lv: ["Marketing.","I'm in charge of marketing.","I'm in charge of marketing for the Asia team.","I'm in charge of marketing in Asia, mainly social media and events.","I lead marketing for Asia — basically anything from campaigns to partnerships like this one."], kos: ["마케팅이요.","마케팅을 맡고 있어요.","아시아팀 마케팅을 맡고 있어요.","아시아 마케팅을 맡고 있어요. 주로 SNS랑 행사예요.","아시아 마케팅을 이끌고 있어요. 캠페인부터 이번 같은 협업까지 다 해요."] },
         { t: "회의 시작하기", sit: "다들 모였어요", ko: "시작할까요?", re: "shall we|start|begin|kick off", staff: ["Everyone's here now.","이제 다 모였네요."], lv: ["Start?","Shall we get started?","Great. Shall we get started?","Great, everyone's here. Shall we start with the agenda?","Perfect timing. Shall we kick off with a quick round of introductions and then go through the agenda?"], kos: ["시작해요?","시작할까요?","좋아요. 시작할까요?","좋아요, 다 오셨네요. 안건부터 시작할까요?","딱 맞춰 오셨네요. 간단히 서로 소개하고 나서 안건을 살펴볼까요?"] },
-        { t: "연락 이어 가기", sit: "회의가 끝났어요", ko: "계속 연락해요", re: "keep in touch|email|follow up|talk soon|call", staff: ["Thanks for coming today.","오늘 와 주셔서 감사해요."], lv: ["Thank you. Bye.","Thank you. Let's keep in touch.","Thank you. It was great talking to you. Let's keep in touch.","Thanks for your time. I'll send you the details by email. Let's keep in touch.","Thanks so much. I'll follow up with a summary by Friday, and let's set up the next call then."], kos: ["감사합니다. 안녕히 계세요.","감사합니다. 계속 연락해요.","감사합니다. 이야기 나눠서 정말 좋았어요. 계속 연락해요.","시간 내 주셔서 감사해요. 자세한 내용은 메일로 보내 드릴게요. 계속 연락해요.","정말 감사해요. 금요일까지 요약본을 보내 드릴 테니, 그때 다음 통화를 잡아요."] },
+        { t: "연락 이어 가기", sit: "회의가 끝났어요", ko: "계속 연락해요", re: "keep in touch|email|follow up|talk soon|call", staff: ["Thanks for coming today.","오늘 와 주셔서 감사해요."], lv: ["Thank you. Talk soon.","Thank you. Let's keep in touch.","Thank you. It was great talking to you. Let's keep in touch.","Thanks for your time. I'll send you the details by email. Let's keep in touch.","Thanks so much. I'll follow up with a summary by Friday, and let's set up the next call then."], kos: ["감사합니다. 또 연락해요.","감사합니다. 계속 연락해요.","감사합니다. 이야기 나눠서 정말 좋았어요. 계속 연락해요.","시간 내 주셔서 감사해요. 자세한 내용은 메일로 보내 드릴게요. 계속 연락해요.","정말 감사해요. 금요일까지 요약본을 보내 드릴 테니, 그때 다음 통화를 잡아요."] },
       ],
       twist: { k: "돌발 상황! 매니저가 늦는대요", staff: ["Sorry, my manager is running ten minutes late.","죄송해요, 매니저가 10분 늦는대요."], ko: "괜찮다고 하고 다른 걸 먼저 해요", lv: ["Okay. No problem.","That's okay. We can wait.","No problem. Shall we start with small talk?","No worries. Shall we go over the timeline while we wait?","Not a problem at all. Why don't we cover the smaller points first and save the budget for when she arrives?"], kos: ["네. 괜찮아요.","괜찮아요. 기다릴 수 있어요.","괜찮아요. 가볍게 이야기부터 할까요?","괜찮아요. 기다리는 동안 일정을 먼저 볼까요?","전혀 문제없어요. 작은 것부터 다루고, 예산은 그분이 오시면 이야기할까요?"] },
       end: ["Sounds great. Talk soon!","좋아요. 또 연락해요!"],
@@ -441,7 +441,7 @@ const BASE_SCENES: Record<string, SceneContent> = {
       mis: [
         { t: "주문 바꾸기", sit: "음료가 나오기 전이에요", ko: "주문을 바꿀 수 있을까요?", re: "change|switch", staff: ["It's almost ready.","거의 다 됐어요."], lv: ["Change, please.","Can I change my order?","Sorry, can I change my order?","Sorry, is it too late to change my order?","I'm really sorry — if it's not too much trouble, could I still change my order?"], kos: ["바꿀게요.","주문 바꿀 수 있을까요?","죄송한데, 주문 바꿀 수 있을까요?","죄송한데, 주문 바꾸기엔 너무 늦었나요?","정말 죄송해요. 번거롭지 않으시면 아직 주문을 바꿀 수 있을까요?"] },
         { t: "우유 바꾸기", sit: "뭘로 바꿀지 물어봐요", ko: "오트밀크로 해 주세요", re: "oat", staff: ["Sure. What would you like?","그럼요. 뭘로 드릴까요?"], lv: ["Oat milk, please.","Could I get it with oat milk?","Could I get it with oat milk instead?","Could I get it with oat milk instead of regular milk?","Could you make it with oat milk instead, and maybe a little less ice?"], kos: ["오트밀크요.","오트밀크로 해 주실 수 있나요?","대신 오트밀크로 해 주실 수 있나요?","일반 우유 대신 오트밀크로 해 주실 수 있나요?","대신 오트밀크로 만들어 주시고, 얼음도 조금 적게 해 주실 수 있나요?"] },
-        { t: "자리 묻기", sit: "음료를 받았어요", ko: "빈자리 있나요?", re: "table|seat|sit", staff: ["Here you go. For here or to go?","여기 있어요. 드시고 가세요?"], lv: ["Here. Table?","For here. Is there a free table?","For here, please. Is there a free table?","For here, please. Is there a free table by the window?","For here, thanks. Is there anywhere quiet to sit? I need to make a call."], kos: ["여기서요. 자리요?","먹고 갈게요. 빈자리 있나요?","먹고 갈게요, 감사합니다. 빈자리 있나요?","먹고 갈게요. 창가에 빈자리 있나요?","먹고 갈게요, 감사해요. 조용히 앉을 곳 있을까요? 전화를 해야 해서요."] },
+        { t: "자리 묻기", sit: "음료를 받았어요", ko: "빈자리 있나요?", re: "table|seat|sit", staff: ["Here you go. For here or to go?","여기 있어요. 드시고 가세요?"], lv: ["Here. Table?","For here. Is there a free table?","For here, please. Is there a free table?","For here, please. Is there a free table by the window?","For here, thanks. Is there anywhere quiet to sit? I need to make a call."], kos: ["여기서요. 자리요?","먹고 갈게요. 빈자리 있나요?","여기서 먹고 갈게요. 빈자리 있나요?","먹고 갈게요. 창가에 빈자리 있나요?","먹고 갈게요, 감사해요. 조용히 앉을 곳 있을까요? 전화를 해야 해서요."] },
       ],
       twist: { k: "돌발 상황! 오트밀크가 떨어졌어요", staff: ["Oh, sorry. We're out of oat milk today.","아, 죄송해요. 오늘 오트밀크가 떨어졌어요."], ko: "다른 우유로 바꿔요", lv: ["Soy milk, then.","That's okay. Do you have soy milk?","No problem. Could I get it with soy milk?","That's fine. What other milk do you have?","Ah, no worries. Which non-dairy option would you recommend instead?"], kos: ["그럼 두유요.","괜찮아요. 두유 있어요?","괜찮아요. 두유로 해 주실 수 있나요?","괜찮아요. 다른 우유는 뭐가 있어요?","아, 괜찮아요. 대신 어떤 식물성 우유를 추천하세요?"] },
       end: ["Sure! There's a free table by the window.","네! 창가에 빈자리 있어요."],

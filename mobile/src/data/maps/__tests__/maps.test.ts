@@ -10,14 +10,17 @@ describe('toSituationMaps', () => {
   });
   afterEach(() => warn.mockRestore());
 
-  test('앱에 든 JSON: 영어 4개 · 일본어 4개 맵 + 커밍순 칩, 샘플 공항 맵은 숨김', () => {
+  test('앱에 든 JSON: 영어 4개 · 일본어 4개 맵 + 언어마다 커밍순 칩, 샘플 공항 맵은 숨김', () => {
     const { maps, soon } = toSituationMaps(getMaps(), NOW);
     expect(maps.map((m) => m.id)).toEqual(['travel', 'biz', 'cafe', 'campus', 'ja-travel', 'ja-biz', 'ja-cafe', 'ja-campus']);
     // 맵마다 퀘스트 8개씩 (2026-12-03)
     expect(maps.map((m) => m.scenes.length)).toEqual([8, 8, 8, 8, 8, 8, 8, 8]);
     // 일본어 맵은 같은 섬의 일본 분위기 모양 (벚꽃 · 도리이 · 일본어 간판)
     expect(maps.filter((m) => m.lang === 1).map((m) => m.preset)).toEqual(['island-travel-ja', 'island-biz-ja', 'island-cafe-ja', 'island-campus-ja']);
-    expect(soon).toEqual([{ id: 'next', title: '새 맵', when: '커밍순', lang: 0 }]);
+    expect(soon).toEqual([
+      { id: 'next', title: '새 맵', when: '커밍순', lang: 0 },
+      { id: 'ja-next', title: '새 맵', when: '커밍순', lang: 1 },
+    ]);
     expect(maps[0].scenes[0].contentId).toBe('travel-1');
     expect(maps[0].scenes[3].contentId).toBe('travel-4');
     expect(warn).not.toHaveBeenCalled();

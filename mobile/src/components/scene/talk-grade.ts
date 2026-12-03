@@ -3,7 +3,9 @@
  * 프로토타입은 대본이 정해진 대화예요. 실제 앱은 같은 자리에 AI 응답 · 교정을 붙여요.
  */
 import type { Mission } from '@/data/situation-content';
+import { fixJa, jaNatural } from '@/lib/ja-fix';
 import { isJaText } from '@/lib/study-lang';
+import { diffWords } from '@/lib/talk';
 import { COMMON_WORDS, REAL_WORDS } from '@/lib/words';
 
 const FT_FILLER = new Set(['haha', 'hahaha', 'hah', 'lol', 'lmao', 'hehe', 'ok', 'okay', 'yes', 'yeah', 'yep', 'no', 'nope', 'hmm', 'hm', 'um', 'uh', 'idk', 'sure', 'maybe', 'thanks', 'thank', 'wow', 'oh', 'cool', 'nice', 'good', 'fine']);
@@ -96,8 +98,11 @@ export type Piece = { t: string; fix?: string };
 
 /** 고치기: 스펠링(아는 단어와 한두 글자 차이) + 자주 틀리는 문법 몇 가지 */
 export function fixParts(text: string, dict: Set<string>): Piece[] {
-  // 일본어는 철자 고치기를 하지 않아요 (영어 낱말 사전 · 문법 규칙이라서)
-  if (isJaText(text)) return [{ t: text }];
+  // 일본어: 자주 틀리는 것만 규칙으로 고쳐 글자 단위로 비교해요 (ja-fix · 2026-12-03)
+  if (isJaText(text)) {
+    const fixed = fixJa(text);
+    return fixed === text.trim() ? [{ t: text }] : diffWords(text, fixed);
+  }
   const parts: Piece[] = text
     .replace(/[’]/g, "'")
     .split(/(\s+)/)
@@ -218,7 +223,7 @@ const SCENE_NAT: [RegExp, string][] = [
   [/^\s*how much\?*$/i, 'How much is it?'],
 ];
 export function sceneNatural(text: string): string | null {
-  if (isJaText(text)) return null;
+  if (isJaText(text)) return jaNatural(text);
   let out = text.replace(/[’]/g, "'").trim();
   let changed = false;
   for (const [re, to] of SCENE_NAT) {

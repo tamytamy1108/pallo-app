@@ -14,15 +14,28 @@ import { hasJapanese, voiceCodeOf } from '@/lib/study-lang';
  * - useDictation: 한 번 말하고 잠깐 멈추면 그 말을 답으로 (스피킹 퀴즈 · 프리토킹 · 키워드)
  */
 /**
- * 인물 목소리 (사용자 결정 2026-12-01 · 후보 시트): 정해 둔 기기 목소리만 (높낮이는 아이폰에서 소리가 깨져서 안 바꿔요).
- * Lily Samantha · Sonya Karen(호주) · Logan Daniel(영국) · Aiden Reed(영국) · 나 Samantha · 기본 읽기 Karen
+ * 인물 목소리 (사용자 결정 2026-12-03): 영어 여자 인물은 모두 Samantha · 남자 인물은 모두 Daniel · 나는 Karen.
+ * 주인공 넷만 서로 다르게 (그리고 나 Karen 과도 다르게): Lily Samantha · Logan Daniel · Sonya Tessa(남아공 · Moira 는 끊겨 들려서) · Aiden Reed(영국).
+ * 일본어 인물은 모두 여자 · Kyoko (Otoya 는 아이폰에 따로 받아야 해서) — Eloquence(Eddy · Flo …)는 일본어를 읽으면 깨져요.
+ * 높낮이는 아이폰에서 소리가 깨져서 안 바꿔요.
  */
 const PREFER: Record<string, VoicePick> = {
-  Lily: { name: 'Samantha', lang: 'en-US' },
-  Sonya: { name: 'Karen', lang: 'en-AU' },
-  Logan: { name: 'Daniel', lang: 'en-GB' },
+  Sonya: { name: 'Tessa', lang: 'en-ZA' },
   Aiden: { name: 'Reed', lang: 'en-GB' },
-  [ME]: { name: 'Samantha', lang: 'en-US' },
+  [ME]: { name: 'Karen', lang: 'en-AU' },
+};
+/** 성별로 정한 목소리 (PREFER 에 없는 인물) */
+const BY_GENDER: Record<'en' | 'ja', Record<'f' | 'm', VoicePick>> = {
+  en: { f: { name: 'Samantha', lang: 'en-US' }, m: { name: 'Daniel', lang: 'en-GB' } },
+  ja: { f: { name: 'Kyoko', lang: 'ja-JP' }, m: { name: 'Otoya', lang: 'ja-JP' } },
+};
+/** 이 사람이 이 말(언어)을 읽을 목소리 — 정해 둔 목소리 → 성별 목소리 → (성별 모름) 자동 */
+const preferOf = (who: string, code: string): VoicePick | undefined => {
+  const own = PREFER[who];
+  if (own && own.lang.slice(0, 2) === code.slice(0, 2)) return own;
+  const g = GENDER[who];
+  const lang = code.slice(0, 2);
+  return g && (lang === 'en' || lang === 'ja') ? BY_GENDER[lang][g] : own;
 };
 /** 인물이 없는 글(문장 · 예문 · 모범 답) 기본 읽기 목소리 */
 const BASE = '@base';
@@ -33,11 +46,15 @@ const GENDER: Record<string, 'f' | 'm'> = {
   // 상황 맵 직원 (2026-12-03 · 성별이 없으면 남은 목소리 중 아무거나라 Eric 이 우연히 남자였어요) — 영어
   Ben: 'm', Chris: 'm', David: 'm', Eric: 'm', Jason: 'm', Jordan: 'm', Marcus: 'm', Noah: 'm', Owen: 'm', Paul: 'm', Ryan: 'm',
   Emma: 'f', Grace: 'f', Helen: 'f', Martha: 'f', Megan: 'f', Mia: 'f', Olivia: 'f', Rachel: 'f', Sophie: 'f', Tammy: 'f', Tiffany: 'f', Zio: 'f',
-  // 일본어
-  Haruto: 'm', Jun: 'm', Kenta: 'm', Riku: 'm', Ishikawa: 'm', Kobayashi: 'm', Mori: 'm', Nakamura: 'm', Suzuki: 'm', Takahashi: 'm', Tanaka: 'm', Watanabe: 'm', Yamada: 'm', Yamamoto: 'm',
-  Aoi: 'f', Hana: 'f', Haruka: 'f', Mio: 'f', Yui: 'f', Ito: 'f', Morita: 'f', Sato: 'f',
+  Jun: 'm',
+  // 일본어: 모두 여자 인물 (아이폰 기본 일본어 목소리가 Kyoko 하나라서 · 사용자 결정 2026-12-03 · Haruto → Sakura · Kenta → Yuzu · Riku → Rina)
+  Ishikawa: 'f', Kobayashi: 'f', Mori: 'f', Nakamura: 'f', Suzuki: 'f', Takahashi: 'f', Tanaka: 'f', Watanabe: 'f', Yamada: 'f', Yamamoto: 'f',
+  Sakura: 'f', Yuzu: 'f', Rina: 'f', Aoi: 'f', Hana: 'f', Haruka: 'f', Mio: 'f', Yui: 'f', Ito: 'f', Morita: 'f', Sato: 'f',
 };
 warmVoices();
+
+/** 읽는 빠르기 전체를 조금 빠르게 — 느리면 답답해요 (사용자 요청 2026-12-03 · 기존 값 × 1.12) */
+const SPEED = 1.12;
 
 export function say(text: string, rate = 0.92, who?: string, onDone?: () => void) {
   // 같은 글을 읽는 중에 다시 누르면 처음부터가 아니라 멈춰요 (듣기 버튼 = 재생 · 멈춤)
@@ -51,15 +68,15 @@ export function say(text: string, rate = 0.92, who?: string, onDone?: () => void
   }
   // 말하는 사람(인물 · 나)마다 다른 기기 목소리 · 인물이 없으면 기본 읽기 목소리
   afterVoices(() => {
-    const voice = who ? voiceFor(who, voiceCodeOf(text), GENDER[who], PREFER[who]) : baseVoice(text);
-    speak(text, { rate, voice, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
+    const voice = who ? voiceFor(who, voiceCodeOf(text), GENDER[who], preferOf(who, voiceCodeOf(text))) : baseVoice(text);
+    speak(text, { rate: Math.min(1.25, rate * SPEED), voice, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
   });
 }
 
 export const stopSay = () => stopSpeaking();
 
 /** 인물 목소리 (Lv.3·4 읽어 주기도 같은 목소리): 기기 음성 id · 높낮이 */
-export const castOf = (who: string, text: string) => ({ voice: voiceFor(who, voiceCodeOf(text), GENDER[who], PREFER[who]) });
+export const castOf = (who: string, text: string) => ({ voice: voiceFor(who, voiceCodeOf(text), GENDER[who], preferOf(who, voiceCodeOf(text))) });
 
 /** 기본 읽기 목소리 (영어만 Karen · 다른 언어는 기기 기본) */
 export const baseVoice = (text: string) => {
@@ -132,4 +149,17 @@ export function useDictation(onDone: (text: string) => void) {
     void speech.start(hints);
   };
   return { text, setText, listening: speech.listening, problem: speech.problem, available: speech.available, toggle, stop: speech.stop };
+}
+
+const HANGUL = /[\u3131-\u318e\uac00-\ud7a3]/;
+/**
+ * 상황 맵 카드 · 보기를 누르면 그 말을 바로 들려줘요 — 영어 · 일본어만, 한국어 카드는 조용히 (사용자 요청 2026-12-03).
+ * 미션 익히기 · 롤플레이 · Word Bank · 상황 퀴즈가 써요. 교재 레슨은 sayTapped 그대로 (영어 카드 조용).
+ */
+export function sayCard(text: string) {
+  const t = text.trim();
+  if (!t || HANGUL.test(t) || !(/[A-Za-z]/.test(t) || hasJapanese(t))) return;
+  if (getLearnPrefs().noListen) return;
+  // say() 는 같은 글을 읽는 중이면 멈춰요(듣기 버튼) — 카드는 누를 때마다 새로 읽어요
+  afterVoices(() => speak(t, { rate: 0.9 * SPEED, voice: baseVoice(t) }));
 }

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { LessonSoon } from '@/components/library/lesson-soon';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
@@ -13,12 +14,11 @@ import { Celebrate } from '@/components/lesson/celebrate';
 import { TalkView } from '@/components/lesson/talk-view';
 import { TaskRunner } from '@/components/lesson/task-runner';
 import { leaveLesson, useStepFinish, zoneEndOf } from '@/components/lesson/use-step-finish';
-import { Screen } from '@/components/screen';
+import { JaRubyProvider } from '@/components/ui/ja-ruby';
 import { SafeAreaView } from '@/components/ui/safe-area';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
-import { PText } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
-import { JA_LEVELS, jaDefsFor } from '@/data/ja/levels';
+import { JA_LEVELS, JA_LV, jaDefsFor } from '@/data/ja/levels';
 import type { JaStepDef } from '@/data/ja/steps';
 import { jaTalkOf } from '@/data/ja/talk';
 import { jaSideOf, jaTasks } from '@/data/ja/tasks';
@@ -52,15 +52,22 @@ function LessonJaScreen() {
   const step = defs.find((s) => s.id === p.step);
   if (!D || !step) {
     return (
-      <Screen title="준비 중">
-        <PText>교재 데이터가 들어오면 열려요.</PText>
-      </Screen>
+      <LessonSoon />
     );
   }
   return (
     <GestureHandlerRootView style={styles.flex}>
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <StepScreen key={`${lv}:${unit}:${step.id}`} D={D} step={step} defs={defs} resume={p.resume === 'resume' || p.resume === 'restart' ? p.resume : undefined} />
+        {/* 초급(Lv.0 · 1): 한자 없이 히라가나 + 로마자 · 가타카나는 그대로 — 상황 맵 초급과 같아요 (사용자 결정 2026-12-03).
+            히라가나 · 가타카나를 배우는 과는 로마자가 답을 알려 줘서 빼요 */}
+        {D.lv <= JA_LV['1'] && D.kind !== 'kana' ? (
+          <JaRubyProvider mode="kana">
+            <StepScreen key={`${lv}:${unit}:${step.id}`} D={D} step={step} defs={defs} resume={p.resume === 'resume' || p.resume === 'restart' ? p.resume : undefined} />
+          </JaRubyProvider>
+        ) : (
+          // 중급 · 고급은 교재 데이터의 요미가나 규칙 그대로 (자동 요미가나를 덧붙이지 않아요)
+          <StepScreen key={`${lv}:${unit}:${step.id}`} D={D} step={step} defs={defs} resume={p.resume === 'resume' || p.resume === 'restart' ? p.resume : undefined} />
+        )}
       </SafeAreaView>
     </GestureHandlerRootView>
   );
@@ -96,9 +103,7 @@ function StepScreen({ D, step, defs, resume }: { D: JaLessonContent; step: JaSte
     );
   if (!tasks.length)
     return (
-      <Screen title="준비 중">
-        <PText>이 단계는 교재 데이터가 들어오면 열려요.</PText>
-      </Screen>
+      <LessonSoon inner />
     );
   return (
     <>

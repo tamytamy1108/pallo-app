@@ -20,12 +20,14 @@ import { Font } from '@/constants/fonts';
 import { Colors, ScrollEnd } from '@/constants/theme';
 import { findBook } from '@/data/library';
 import { sfx } from '@/lib/feedback';
+import { leaveToLibrary } from '@/components/library/library-state';
 
 /** 목차 미리 보기 (프로토타입 bookHTML — 1과만 미리 보기) */
 const TOC_EN = ['Hello! · 인사하기', 'My Name Is · 내 소개', 'Numbers · 숫자 말하기', 'My Day · 하루 이야기'];
 const TOC_JA = ['はじめまして · 처음 만나요', 'これは何ですか · 이건 뭐예요?', 'どこですか · 어디예요?', 'いくらですか · 얼마예요?'];
 
-const back = () => (router.canGoBack() ? router.back() : router.replace('/library'));
+/** 라이브러리 스터디 맵으로 (주소로 바로 들어왔을 때도 · components/library/library-state) */
+const back = () => leaveToLibrary({ sitMode: false });
 
 /**
  * 교재 소개 (잠긴 교재 · 프로토타입 bookHTML): 표지 · 소개 · 목차(1과만 미리 보기) · [1과 미리 보기] [이 레벨 상담 신청 → 체험 신청]

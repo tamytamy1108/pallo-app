@@ -38,6 +38,9 @@ const WRONG_OPT_INK = '#A3243C';
 const RATE: Record<string, number> = { Sonya: 0.95, Logan: 0.93 };
 
 /** 영어로 읽어 주기. 소리 끄기면 읽지 않아요 (onEnd 는 불러요) */
+/** 상황 맵 읽는 빠르기 전체를 조금 빠르게 — 느리면 답답해요 (사용자 요청 2026-12-03 · × 1.12) */
+const SAY_SPEED = 1.12;
+
 export function useSay() {
   const { noListen } = useLearnPrefs();
   return (text: string, rate = 0.95, who?: string, onEnd?: () => void) => {
@@ -49,7 +52,7 @@ export function useSay() {
     afterVoices(() => {
       const cast = who ? castOf(who, text) : { voice: baseVoice(text) };
       // 다 읽었거나 저절로 끊기거나 오류면 onEnd (우리가 멈추거나 다른 소리가 끼어들면 안 불러요)
-      speak(text, { rate: rate * (who ? (RATE[who] ?? 1) : 1), ...cast, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onEnd?.() });
+      speak(text, { rate: Math.min(1.25, rate * (who ? (RATE[who] ?? 1) : 1) * SAY_SPEED), ...cast, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onEnd?.() });
     });
   };
 }
@@ -326,19 +329,19 @@ export const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.l
 
 /** 프로토타입 REACT_BY[0] (영어) */
 export const REACT_GOOD: [string, string][] = [
-  ['Nailed it!', '완벽하게 해냈어요!'],
-  ['Spot on!', '딱 맞았어요!'],
-  ['You got it!', '맞혔어요!'],
-  ['Way to go!', '잘했어요, 바로 그거예요!'],
-  ["That's exactly right!", '정확히 맞아요!'],
+  ['Nailed it!', '정답이에요'],
+  ['Spot on!', '정답이에요'],
+  ['You got it!', '정답이에요'],
+  ['Way to go!', '정답이에요'],
+  ["That's exactly right!", '정답이에요'],
 ];
 /** 일본어 상황 맵 칭찬 */
 export const REACT_GOOD_JA: [string, string][] = [
-  ['完璧！', '완벽하게 해냈어요!'],
-  ['その通り！', '딱 맞았어요!'],
-  ['正解です！', '맞혔어요!'],
-  ['よくできました！', '잘했어요, 바로 그거예요!'],
-  ['すごい！', '정말 잘했어요!'],
+  ['完璧！', '정답이에요'],
+  ['その通り！', '정답이에요'],
+  ['正解です！', '정답이에요'],
+  ['よくできました！', '정답이에요'],
+  ['すごい！', '정답이에요'],
 ];
 /** 문장(sample)이 일본어면 일본어 칭찬 */
 export const reactGoodFor = (sample: string) => (isJaText(sample) ? REACT_GOOD_JA : REACT_GOOD);

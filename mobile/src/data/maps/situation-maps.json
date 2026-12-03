@@ -15,7 +15,7 @@
       { "no": 4, "title": "택시 타기", "sub": "Taxi", "icon": "taxi", "contentId": "travel-4" },
       { "no": 5, "title": "호텔 체크인", "sub": "Hotel", "icon": "hotel", "contentId": "travel-5" },
       { "no": 6, "title": "식당 주문", "sub": "Restaurant", "icon": "food", "contentId": "travel-6" },
-      { "no": 7, "title": "쇼핑 · 환불", "sub": "Shopping", "icon": "bag", "contentId": "travel-7" },
+      { "no": 7, "title": "쇼핑", "sub": "Shopping", "icon": "bag", "contentId": "travel-7" },
       { "no": 8, "title": "길 묻기", "sub": "Directions", "icon": "map", "contentId": "travel-8" }
     ]
   },
@@ -165,6 +165,18 @@
     "id": "next",
     "preset": "island-travel",
     "lang": "en",
+    "order": 99,
+    "title": "새 맵",
+    "series": "SOON",
+    "color": "#9A93A6",
+    "about": "",
+    "locked": true,
+    "scenes": []
+  },
+  {
+    "id": "ja-next",
+    "preset": "island-travel-ja",
+    "lang": "ja",
     "order": 99,
     "title": "새 맵",
     "series": "SOON",

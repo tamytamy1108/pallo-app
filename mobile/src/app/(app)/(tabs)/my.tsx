@@ -137,7 +137,7 @@ export default function MyScreen() {
           keepY(e.nativeEvent.contentOffset.y);
           checkScrollLock('my');
         }} scrollEventThrottle={64}>
-        <Appear kind="rise" style={styles.head}>
+        <Appear everyFocus kind="rise" style={styles.head}>
           {/* 화면 제목은 영어 · 탭 버튼은 한국어 그대로 (2026-11-25) */}
           <PText variant="headline" accessibilityRole="header" accessibilityLabel="마이">
             My page
@@ -157,13 +157,13 @@ export default function MyScreen() {
           </View>
         </Appear>
 
-        <Appear kind="rise" delay={40}>
+        <Appear everyFocus kind="rise" delay={40}>
           <View onLayout={(e) => setHeroSlotW(Math.round(e.nativeEvent.layout.width))}>
             <MyHero width={cardW} sparks={my?.sparks} follow={my?.follow} onFollow={setFollow} />
           </View>
         </Appear>
 
-        <Appear kind="rise" delay={60}>
+        <Appear everyFocus kind="rise" delay={60}>
           <MyStats
             items={[
               { ic: 'flame', v: num(my?.stats.streakDays, '일'), l: '연속 학습', onPress: () => setStreak(true) },
@@ -176,7 +176,7 @@ export default function MyScreen() {
 
         {/* PRO'S NOTE · 내 스터디 = 서버가 준 칸만 · 지점 안내 = 회원만 */}
         {my?.proNote ? (
-          <Appear kind="rise" delay={80}>
+          <Appear everyFocus kind="rise" delay={80}>
             <ProNoteCard note={my.proNote} />
           </Appear>
         ) : null}
@@ -192,7 +192,7 @@ export default function MyScreen() {
                 setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }), 120);
               }
             }}>
-            <Appear kind="rise" delay={100}>
+            <Appear everyFocus kind="rise" delay={100}>
               {/* 제목 옆 '전체 보기 ›' → 내 스터디 화면 (랭킹 · 배지와 같은 머리줄). 지점 연동된 회원은 제목 바로 옆에 '연동됨'.
                   프로는 리딩 팀 카드 (스터디도 들으면 카드 위 [리딩 팀 · 내 스터디] 탭) · 지점마다 멤버십이면 지점 탭 */}
               <SecHead title={studySectionTitle(studyTabs)} more="전체 보기 ›" onMore={go(`/me/study?tab=${studyTab}`)} badge={member ? <LinkTag link="linked" /> : null} />
@@ -201,7 +201,7 @@ export default function MyScreen() {
           </View>
         ) : null}
         {member && (
-          <Appear kind="rise" delay={120}>
+          <Appear everyFocus kind="rise" delay={120}>
             <BranchBoard />
           </Appear>
         )}
@@ -210,7 +210,7 @@ export default function MyScreen() {
         <ScrollLock screen="my" peek={MY_PEEK} panel={<MemberLock />} locked={!member}>
           <View style={styles.stack}>
             <SecHead title="랭킹" more="전체 보기 ›" onMore={go('/me/ranking')} />
-            <Appear kind="rise">
+            <Appear everyFocus kind="rise">
               {page.isPending ? (
                 <LoadingState />
               ) : page.isError ? (
@@ -225,14 +225,14 @@ export default function MyScreen() {
               <>
                 <SecHead title="배지" more="모두 보기 ›" onMore={go('/me/badges')} />
                 {/* 칸을 누르면 그 배지의 받는 방법 · 진행 (상세 시트) */}
-                <Appear kind="rise">
+                <Appear everyFocus kind="rise">
                   {badgeRow?.length ? <BadgeGrid list={badgeRow} colorIndex={badgeColor} onPress={(b, i) => setBadge({ badge: b, colorIndex: badgeColor(b, i) })} /> : <EmptyState title="아직 받은 배지가 없어요" compact />}
                 </Appear>
               </>
             )}
 
             <SecHead title="내 활동" more="전체 보기 ›" onMore={go('/me/expressions')} />
-            <Appear kind="rise">
+            <Appear everyFocus kind="rise">
               <MyList
                 rows={[
                   { label: '내 모임', icon: <LgIcon name="users" size={18} />, value: num(my?.activity.joinedMeetCount, '개'), onPress: goBox('joined') },
@@ -260,7 +260,7 @@ export default function MyScreen() {
 
         {/* 아래 메뉴(설정 · 버그 보고)는 회원만 — 비회원 · 연동 전은 잠김 칸에서 끝나요 (설정은 위 톱니로). 자주 묻는 질문은 설정 안 · 이용권 · 결제 내역 줄은 뺐어요 */}
         {member ? (
-          <Appear kind="rise">
+          <Appear everyFocus kind="rise">
             <MyList
               rows={[
                 { label: '설정', onPress: openSettings },
