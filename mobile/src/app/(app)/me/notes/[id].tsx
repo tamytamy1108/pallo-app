@@ -3,15 +3,15 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { apiErrorMessage, isNotFound } from '@/api/errors';
-import { useProsNote, type NoteView } from '@/api/use-pros-note';
+import { PROS_NOTE_MESSAGE_MAX, type ProsNoteMember, type ProsNoteMessage } from '@/api/pros-notes';
+import { useProsNote, useSendProsNoteMessage, useThankProsNote, type NoteView } from '@/api/use-pros-note';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { ProfileTap } from '@/components/common/profile-tap';
-import { MemberFace } from '@/components/account/member-face';
+import { openProfile, ProfileTap } from '@/components/common/profile-tap';
+import { MemberFace } from '@/components/character/avatar';
 import { AccountPage, Bar, Box, Icon, Lift, TextLink } from '@/components/account/parts';
 import { DiaryCard, noteExpression } from '@/components/account/pro-note-parts';
-import { sendNoteMessage, toggleNoteThanks, useNoteState } from '@/components/account/store';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
@@ -19,20 +19,22 @@ import { PText } from '@/components/ui/text';
 import { showToast, showWarnToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { noteReactions, PN_TAG_COLOR, sentNoteReactions, PN_THANKS, type ProNote } from '@/data/account';
+import { PN_TAG_COLOR, PN_THANKS, type ProNote } from '@/data/account';
 import { haptic, sfx } from '@/lib/feedback';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useMe } from '@/state/me';
 import { MemberOnly } from '@/components/common/member-lock';
 import { HeartPop } from '@/components/ui/heart-pop';
 import { seeAt } from '@/lib/see';
+import { agoLabel } from '@/lib/when';
 
 /**
  * PRO'S NOTE 한 장 (프로토타입 pnDetHTML): 항목(항목별 저장 → 내 표현함) · 스터디 일기 · 프로님께 보낸 마음.
  * 값은 GET /me/pros-notes/{id} (api/use-pros-note.ts) — 받은 노트면 열 때 열람을 남겨요(마이 '새 노트 n' · 리더의 읽음 수).
- * 서버 노트 항목 = 리더가 정리한 질문 + AI 답변(종류는 '질문'). 서버에 아직 없는 칸(예문 · 반에 남긴 인사 · 고마워요 · 친구들 반응)은 안 그려요 —
- * 가짜 서버는 예시 노트로 다 채워요. 스터디 일기는 기기에만 저장.
- * 아래 고정(반응이 있을 때만): [고마워요] · [감사 인사 보내기]. 알림 · 마이 카드에서 바로 열면 위에 '전체 보기'.
+ * 서버 노트 항목 = 리더가 정리한 질문 + AI 답변(종류는 '질문'). 서버에 아직 없는 칸(예문 · 반에 남긴 인사)은 안 그려요 — 가짜 서버는 예시 노트로 채워요.
+ * 고마워요 · 감사 인사 · 스터디 일기는 서버(PUT /thanks · POST /messages · PUT /diary). 보낸 마음(누른 사람 · 감사 인사)은 같은 노트를 받은 사람과 리더가 봐요.
+ * 다른 멤버 얼굴은 서버가 합성한 이미지(avatarPath), 내 것은 내 캐릭터.
+ * 아래 고정(받은 노트): [고마워요] · [감사 인사 보내기]. 알림 · 마이 카드에서 바로 열면 위에 '전체 보기'.
  */
 function ProNoteScreen() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
@@ -61,13 +63,10 @@ function ProNoteScreen() {
 }
 
 function Note({ n, fromList }: { n: NoteView; fromList: boolean }) {
-  const { thanks, msgs } = useNoteState();
-  const me = useMe();
   const [sheet, setSheet] = useState(false);
-  const R = noteReactions(n.id);
-  const ty = !!thanks[n.id];
-  const hearts: [string, string, boolean][] = [...(ty ? [[me.name, Colors.yellow, true] as [string, string, boolean]] : []), ...R.hearts.map(([w, c]): [string, string, boolean] => [w, c, false])];
-  const mine = msgs[n.id] ?? [];
+  const thank = useThankProsNote(n.id);
+  // 누르는 동안(다시 받을 때까지)은 바꿀 값으로 먼저 보여요
+  const ty = thank.isPending && thank.variables != null ? thank.variables : n.thanked;
 
   return (
     <AccountPage
@@ -86,20 +85,22 @@ function Note({ n, fromList }: { n: NoteView; fromList: boolean }) {
       }
       bodyStyle={styles.body}
       bottom={
-        // 고마워요 · 감사 인사는 서버에 아직 없어 반응이 올 때만 (가짜 서버)
-        n.reactions ? (
         <Bar>
           <Pressable
-            onPress={() => {
-              const on = toggleNoteThanks(n.id);
-              if (on) {
-                sfx('save');
-                haptic('success');
-                showToast('고마워요를 보냈어요');
-              }
-            }}
+            onPress={() =>
+              thank.mutate(!ty, {
+                onSuccess: (r) => {
+                  if (!r.thanked) return;
+                  sfx('save');
+                  haptic('success');
+                  showToast('고마워요를 보냈어요');
+                },
+                onError: (e) => showWarnToast(apiErrorMessage(e)),
+              })
+            }
+            disabled={thank.isPending}
             accessibilityRole="button"
-            accessibilityState={{ selected: ty }}
+            accessibilityState={{ selected: ty, busy: thank.isPending }}
             accessibilityLabel={ty ? '고마워요 보냈어요' : '고마워요'}
             style={styles.tyWrap}>
             {({ pressed }) => (
@@ -117,7 +118,6 @@ function Note({ n, fromList }: { n: NoteView; fromList: boolean }) {
             <Button label="감사 인사 보내기" wide onPress={() => setSheet(true)} />
           </View>
         </Bar>
-        ) : undefined
       }>
       <View style={styles.dh}>
         <PText style={styles.dhB}>{`${n.m}월 ${n.d}일 ${n.wd}요일`}</PText>
@@ -127,44 +127,25 @@ function Note({ n, fromList }: { n: NoteView; fromList: boolean }) {
         <NoteItem key={i} n={n} i={i} />
       ))}
       <DiaryCard n={n} />
-      {n.reactions ? (
-      <View style={styles.sent}>
-        <PText style={styles.sentH}>{`${n.pro} 프로님께 보낸 마음`}</PText>
-        <View style={styles.hearts}>
-          <View style={styles.avs}>
-            {hearts.slice(0, 5).map(([w, c, isMe], i) => (
-              <View key={w} style={i ? styles.avOver : undefined}>
-                <ProfileTap name={w}>
-                  <MemberFace name={w} color={c} size={26} me={isMe} />
-                </ProfileTap>
-              </View>
-            ))}
-          </View>
-          <Icon name="heart" size={14} color={Colors.rosePink} />
-          <PText style={styles.heartsText}>
-            <PText style={styles.heartsName}>{hearts[0][2] ? '나' : hearts[0][0]}</PText>
-            {`${hearts.length > 1 ? ` 외 ${hearts.length - 1}명` : ''}이 고마워요를 보냈어요`}
-          </PText>
+      {n.thankedBy.length || n.messages.length ? (
+        <View style={styles.sent}>
+          <PText style={styles.sentH}>{`${n.pro} 프로님께 보낸 마음`}</PText>
+          <Hearts members={n.thankedBy} />
+          {n.messages.map((m) => (
+            <Msg key={m.id} m={m} />
+          ))}
         </View>
-        {R.msgs.map((m) => (
-          <Msg key={m.who} who={m.who} color={m.color} text={m.text} time={m.time} />
-        ))}
-        {mine.map((m, i) => (
-          <Msg key={`me${i}`} who={me.name} color={Colors.yellow} text={m.text} time="방금" me />
-        ))}
-      </View>
       ) : null}
-      {n.reactions ? <ThanksSheet n={n} open={sheet} onClose={() => setSheet(false)} /> : null}
+      <ThanksSheet n={n} open={sheet} onClose={() => setSheet(false)} />
     </AccountPage>
   );
 }
 
 /**
- * 내가 보낸 노트 (프로): 같은 노트 모양 · 아래는 고마워요 버튼 대신 반에서 몇 명 읽었는지(서버 값).
- * 반에 남긴 인사 · 받은 고마워요 · 친구들 인사는 서버에 아직 없어 가짜 서버일 때만.
+ * 내가 보낸 노트 (프로): 같은 노트 모양 · 아래는 고마워요 버튼 대신 반에서 몇 명 읽었는지 · 받은 고마워요 · 감사 인사(서버 값).
+ * 반에 남긴 인사는 서버에 아직 없어 가짜 서버일 때만.
  */
 function SentNoteView({ n }: { n: NoteView }) {
-  const R = sentNoteReactions(n.id);
   return (
     <AccountPage title={`${n.m}/${n.d}(${n.wd}) PRO'S NOTE`} bodyStyle={styles.body}>
       <View style={styles.dh}>
@@ -181,32 +162,48 @@ function SentNoteView({ n }: { n: NoteView }) {
             <PText style={styles.byeT}>{n.bye}</PText>
           </>
         ) : null}
-        <PText style={styles.sentH}>{`${n.readN}/${n.total}명 읽음${n.thanksN != null ? ` · 고마워요 ${n.thanksN}` : ''}`}</PText>
+        <PText style={styles.sentH}>{`${n.readN}/${n.total}명 읽음 · 고마워요 ${n.thanksN}`}</PText>
         {/* 받은 마음: 누가 고마워요를 눌렀는지 (받은 노트의 '보낸 마음'과 같은 줄) · 감사 인사 */}
-        {n.reactions && R.hearts.length ? (
-          <View style={styles.hearts}>
-            <View style={styles.avs}>
-              {R.hearts.slice(0, 5).map(([w, c], i) => (
-                <View key={w} style={i ? styles.avOver : undefined}>
-                  <ProfileTap name={w}>
-                    <MemberFace name={w} color={c} size={26} />
-                  </ProfileTap>
-                </View>
-              ))}
-            </View>
-            <Icon name="heart" size={14} color={Colors.rosePink} />
-            <PText style={styles.heartsText}>
-              <PText style={styles.heartsName}>{R.hearts[0][0]}</PText>
-              {`${R.hearts.length > 1 ? ` 외 ${R.hearts.length - 1}명` : ''}이 고마워요를 보냈어요`}
-            </PText>
-          </View>
-        ) : null}
-        {n.reactions && R.msgs.length ? <PText style={styles.sentH}>{`감사 인사 ${R.msgs.length}`}</PText> : null}
-        {n.reactions
-          ? R.msgs.map((m) => <Msg key={m.who} who={m.who} color={m.color} text={m.text} time={m.time} />)
-          : null}
+        <Hearts members={n.thankedBy} />
+        {n.messages.length ? <PText style={styles.sentH}>{`감사 인사 ${n.messages.length}`}</PText> : null}
+        {n.messages.map((m) => (
+          <Msg key={m.id} m={m} />
+        ))}
       </View>
     </AccountPage>
+  );
+}
+
+/** 멤버 얼굴 — 나는 내 캐릭터, 다른 멤버는 서버 합성 얼굴(없으면 이름으로 그린 얼굴). 누르면 프로필 */
+function Face({ m, size }: { m: ProsNoteMember; size: number }) {
+  const me = useMe();
+  const name = m.me ? me.name : m.name;
+  return (
+    <ProfileTap name={name} onPress={() => openProfile(m.me ? me.name : (m.code ?? m.name))}>
+      <MemberFace name={name} uri={m.me ? null : m.avatarPath} size={size} />
+    </ProfileTap>
+  );
+}
+
+/** 고마워요 누른 사람 줄 — 얼굴 다섯까지 겹쳐서 · '나 외 n명이 고마워요를 보냈어요' (아무도 없으면 안 그려요) */
+function Hearts({ members }: { members: ProsNoteMember[] }) {
+  if (!members.length) return null;
+  const first = members[0];
+  return (
+    <View style={styles.hearts}>
+      <View style={styles.avs}>
+        {members.slice(0, 5).map((m, i) => (
+          <View key={m.code ?? `${m.name}-${i}`} style={i ? styles.avOver : undefined}>
+            <Face m={m} size={26} />
+          </View>
+        ))}
+      </View>
+      <Icon name="heart" size={14} color={Colors.rosePink} />
+      <PText style={styles.heartsText}>
+        <PText style={styles.heartsName}>{first.me ? '나' : first.name}</PText>
+        {`${members.length > 1 ? ` 외 ${members.length - 1}명` : ''}이 고마워요를 보냈어요`}
+      </PText>
+    </View>
   );
 }
 
@@ -252,19 +249,19 @@ function NoteItem({ n, i }: { n: NoteView; i: number }) {
   );
 }
 
-function Msg({ who, color, text, time, me = false }: { who: string; color: string; text: string; time: string; me?: boolean }) {
+function Msg({ m }: { m: ProsNoteMessage }) {
+  const me = useMe();
+  const who = m.from.me ? me.name : m.from.name;
   return (
-    <View style={[styles.m, me && styles.mMe]}>
-      <ProfileTap name={who}>
-        <MemberFace name={who} color={color} size={34} me={me} />
-      </ProfileTap>
+    <View style={[styles.m, m.from.me && styles.mMe]}>
+      <Face m={m.from} size={34} />
       <View style={styles.mTx}>
         <View style={styles.mHd}>
           <PText style={styles.mWho}>{who}</PText>
-          {me ? <PText style={styles.mMeTag}>나</PText> : null}
-          <PText style={styles.mTime}>{time}</PText>
+          {m.from.me ? <PText style={styles.mMeTag}>나</PText> : null}
+          <PText style={styles.mTime}>{agoLabel(Date.parse(m.sentAt))}</PText>
         </View>
-        <PText style={styles.mText}>{text}</PText>
+        <PText style={styles.mText}>{m.text}</PText>
       </View>
     </View>
   );
@@ -274,18 +271,23 @@ function Msg({ who, color, text, time, me = false }: { who: string; color: strin
 function ThanksSheet({ n, open, onClose }: { n: ProNote; open: boolean; onClose: () => void }) {
   const [pick, setPick] = useState<number | null>(null);
   const [typed, setTyped] = useState('');
+  const message = useSendProsNoteMessage(n.id);
   const send = () => {
     const t = typed.trim() || (pick != null ? PN_THANKS[pick] : '');
     if (!t) {
       showWarnToast('감사 인사를 고르거나 써 주세요');
       return;
     }
-    sendNoteMessage(n.id, { kind: '감사 인사', text: t });
-    sfx('save');
-    setPick(null);
-    setTyped('');
-    onClose();
-    showToast('감사 인사를 보냈어요');
+    message.mutate(t, {
+      onSuccess: () => {
+        sfx('save');
+        setPick(null);
+        setTyped('');
+        onClose();
+        showToast('감사 인사를 보냈어요');
+      },
+      onError: (e) => showWarnToast(apiErrorMessage(e)),
+    });
   };
   return (
     <Sheet
@@ -294,7 +296,7 @@ function ThanksSheet({ n, open, onClose }: { n: ProNote; open: boolean; onClose:
       title={`${n.pro} 프로님께 감사 인사`}
       footer={
         <View>
-          <Button label="감사 인사 보내기" wide onPress={send} />
+          <Button label={message.isPending ? '보내는 중…' : '감사 인사 보내기'} wide disabled={message.isPending} onPress={send} />
         </View>
       }>
       <View style={styles.thx}>
@@ -315,7 +317,7 @@ function ThanksSheet({ n, open, onClose }: { n: ProNote; open: boolean; onClose:
             </Pressable>
           );
         })}
-        <GrowInput value={typed} onChangeText={setTyped} multiline placeholder="직접 써도 돼요" placeholderTextColor="#9B94A6" accessibilityLabel="감사 인사 직접 쓰기" style={styles.thxIn} />
+        <GrowInput value={typed} onChangeText={setTyped} maxLength={PROS_NOTE_MESSAGE_MAX} multiline placeholder="직접 써도 돼요" placeholderTextColor="#9B94A6" accessibilityLabel="감사 인사 직접 쓰기" style={styles.thxIn} />
       </View>
     </Sheet>
   );

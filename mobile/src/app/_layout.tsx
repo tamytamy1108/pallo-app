@@ -11,6 +11,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { apiErrorMessage } from '@/api/errors';
 import { ApiProvider } from '@/api/provider';
 import { AvatarCatalogSync } from '@/api/use-avatar-catalog';
+import { ExpressionsSync } from '@/api/use-expression-sync';
 import { MyAvatarSync } from '@/api/use-my-avatar';
 import { ForegroundPushBanner } from '@/api/use-foreground-push';
 import { PushOpenNavigator } from '@/api/use-push-open';
@@ -137,6 +138,8 @@ function RootNavigator() {
         {/* 팔로로 · 꾸미기 아이템 · 배경 목록과 그림을 서버 카탈로그로 맞춰요 (state/av-catalog) — 가입 중에도 (캐릭터 고르기 · 무대의 팔로로 그림) */}
         {signedIn ? <AvatarCatalogSync /> : null}
         {signedIn && !onboarding ? <MyAvatarSync /> : null}
+        {/* 레슨 · 상황 · 리스닝 룸 저장 버튼(state/expressions)을 서버 내 표현함과 이어요 (실서버만) */}
+        {signedIn && !onboarding ? <ExpressionsSync /> : null}
         </TightTopInsets>
       </DevNotch>
     </GestureHandlerRootView>

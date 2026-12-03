@@ -406,10 +406,6 @@ export const LOGINS_DEFAULT: Record<string, boolean> = { 카카오: true, 애플
 
 export const OSS_LICENSES: [string, string][] = [['Noto Sans KR', 'SIL Open Font License 1.1'], ['Unbounded', 'SIL Open Font License 1.1'], ['React Native', 'MIT'], ['Lottie', 'Apache 2.0']];
 
-/** 학습 언어 · 레벨 (프로토타입 langlvHTML) */
-export const MY_LEVEL = { book: 'Lv.1 · EVERYDAY ENGLISH', since: '2026.07.01 시작 · 지금 3과', weeks: '12주째' };
-export const OTHER_LANGS: [string, string, string][] = [['일본어', '레벨 0부터 · 영등포 · 잠실', 'ja'], ['중국어', '입문반 · 연신내', 'zh'], ['스페인어', '기초반 · 대구 달서', 'es']];
-
 // ---------- 이용권 사용 내역 ----------
 
 export const PASS_LOG = Array.from({ length: 12 }, (_, i) => {

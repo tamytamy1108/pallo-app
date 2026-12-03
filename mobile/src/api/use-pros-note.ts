@@ -1,15 +1,25 @@
 /**
  * PRO'S NOTE 목록(GET /me/pros-notes) · 한 장(GET /me/pros-notes/{id}) 을 노트 화면 부품 모양(ProNote 항목 튜플)으로 바꾸고, 받은 노트면 열람을 남겨요.
- * 서버에 아직 없는 칸(항목 종류 · 예문 · 반에 남긴 인사 · 고마워요 · 친구들 반응)은 extras 가 없으면 비워 두고 화면이 그리지 않아요.
+ * 서버에 아직 없는 칸(항목 종류 · 예문 · 반에 남긴 인사)은 extras 가 없으면 비워 두고 화면이 그리지 않아요.
+ * 받은 사람의 반응(고마워요 · 감사 인사 · 스터디 일기)도 여기 — 바꾸는 훅이 성공하면 그 노트 · 일기 목록을 다시 받아요.
  */
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import { PN_WAIT, type ProNote } from '@/data/account';
+import { PN_WAIT, type Diary, type ProNote } from '@/data/account';
 
 import { apiConfig } from './config';
-import type { ProsNoteBox, ProsNoteDetail, ProsNoteListItem, ProsNoteSummary } from './pros-notes';
-import { fetchProsNotes, markProsNoteRead } from './pros-notes';
+import type { ProsNoteBox, ProsNoteDetail, ProsNoteListItem, ProsNoteMember, ProsNoteMessage, ProsNoteSummary, StudyDiary, StudyDiaryRow } from './pros-notes';
+import {
+  fetchProsNoteDiary,
+  fetchProsNotes,
+  fetchStudyDiaries,
+  markProsNoteRead,
+  saveProsNoteDiary,
+  sendProsNoteMessage,
+  thankProsNote,
+  unthankProsNote,
+} from './pros-notes';
 import { prosNoteQuery, queryKeys } from './queries';
 
 const WD = '일월화수목금토';
@@ -28,17 +38,21 @@ export type NoteView = ProNote & {
   /** 받은 사람 수 · 그중 연 사람 수 (보낸 노트) */
   total: number;
   readN: number;
-  /** 받은 고마워요 수 — 서버에 아직 없으면 null (안 그려요) */
-  thanksN: number | null;
-  /** 친구들 반응(고마워요 바 · 보낸 마음) — 서버에 아직 없으면 false (안 그려요) */
-  reactions: boolean;
+  /** 내가 고마워요를 눌렀는지 (받은 노트) */
+  thanked: boolean;
+  /** 고마워요 수 */
+  thanksN: number;
+  /** 고마워요 누른 사람 — 최근 누른 순 */
+  thankedBy: ProsNoteMember[];
+  /** 감사 인사 — 보낸 순 */
+  messages: ProsNoteMessage[];
 };
 
 /** 답변이 없을 때 항목 설명 자리 */
 const noAnswer = (status: ProsNoteDetail['questions'][number]['status']) => (status === 'ANSWERING' ? '답변을 만들고 있어요' : '답변을 받지 못했어요');
 
 /** 노트 머리(날짜 · 수업 · 리더 · 받은/연 사람 수) — 목록 줄 · 상세가 같이 써요 */
-function headView(s: ProsNoteSummary): Omit<NoteView, 'items' | 'bye' | 'thanksN' | 'reactions'> {
+function headView(s: ProsNoteSummary): Omit<NoteView, 'items' | 'bye' | 'thanked' | 'thanksN' | 'thankedBy' | 'messages'> {
   const [y, m, day] = s.course.date.split('-').map(Number);
   return {
     id: s.id,
@@ -62,8 +76,10 @@ export function toNoteView(d: ProsNoteDetail): NoteView {
     ...headView(d.note),
     items: d.questions.map((q, i) => [x?.tags[i] ?? '질문', q.question, q.answer ?? noAnswer(q.status), x?.examples[i] ?? []]),
     bye: x?.bye ?? '',
-    thanksN: x ? x.thanksCount : null,
-    reactions: !!x,
+    thanked: d.thanked,
+    thanksN: d.thanksCount,
+    thankedBy: d.thankedBy,
+    messages: d.messages,
   };
 }
 
@@ -76,8 +92,10 @@ export function toNoteRow({ note, unread }: ProsNoteListItem): NoteRowView {
     ...headView(note),
     items: [['질문', `${note.previewQuestion}${more}`, '', []]],
     bye: '',
-    thanksN: null,
-    reactions: false,
+    thanked: false,
+    thanksN: 0,
+    thankedBy: [],
+    messages: [],
     fresh: unread,
   };
 }
@@ -124,5 +142,76 @@ export function useMarkProsNoteRead() {
         queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
         queryClient.invalidateQueries({ queryKey: queryKeys.prosNotesAll }),
       ]),
+  });
+}
+
+/** 고마워요 누르기 · 취소 — 그 노트(누른 사람 · 수)를 다시 받아요 */
+export function useThankProsNote(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (on: boolean) => (on ? thankProsNote(id) : unthankProsNote(id)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.prosNote(id) }),
+  });
+}
+
+/** 프로님께 감사 인사 보내기 — 그 노트(보낸 마음)를 다시 받아요 */
+export function useSendProsNoteMessage(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (text: string) => sendProsNoteMessage(id, text),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.prosNote(id) }),
+  });
+}
+
+/** 일기 저장 시각 → 화면 글 'M.D HH:mm' (기기 시각대) */
+function diaryStamp(iso: string) {
+  const t = new Date(iso);
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  return `${t.getMonth() + 1}.${t.getDate()} ${p2(t.getHours())}:${p2(t.getMinutes())}`;
+}
+
+/** 서버 일기 → 일기 카드 모양 (st 스티커 · q 질문 번호 · t 글 · at 저장 시각 글) */
+export function toDiary(d: StudyDiary): Diary {
+  return { st: d.stickers, q: d.questionIndex, t: d.text, at: diaryStamp(d.savedAt) };
+}
+
+/** 그 노트에 쓴 내 스터디 일기 — 안 썼으면 null */
+export function useProsNoteDiary(id: string) {
+  return useQuery({
+    queryKey: queryKeys.prosNoteDiary(id),
+    queryFn: ({ signal }) => fetchProsNoteDiary(id, { signal }),
+    select: (d) => (d ? toDiary(d) : null),
+  });
+}
+
+/** 스터디 일기 저장(덮어쓰기) — 그 노트 일기 · 일기 모아 보기를 다시 받아요 */
+export function useSaveProsNoteDiary(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (d: Diary) => saveProsNoteDiary(id, { stickers: d.st, questionIndex: d.q, text: d.t }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.prosNoteDiary(id) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.studyDiaries }),
+      ]),
+  });
+}
+
+/** 일기 모아 보기 한 줄 — 수업 날짜(해 · 달 · 날 · 요일) · 수업 이름 · 리더 · 일기 */
+export type DiaryRowView = { noteId: string; y: number; m: number; d: number; wd: string; place: string; pro: string; diary: Diary };
+
+function toDiaryRow(r: StudyDiaryRow): DiaryRowView {
+  const [y, m, day] = r.course.date.split('-').map(Number);
+  return { noteId: r.diary.noteId, y, m, d: day, wd: WD[new Date(y, m - 1, day).getDay()], place: r.course.title, pro: r.leaderName, diary: toDiary(r.diary) };
+}
+
+/** 내 스터디 일기 모아 보기 — 수업 날짜 최근 순, 끝까지 보려면 fetchNextPage. total 은 내가 쓴 일기 전체 수 */
+export function useStudyDiaries() {
+  return useInfiniteQuery({
+    queryKey: queryKeys.studyDiaries,
+    queryFn: ({ pageParam, signal }) => fetchStudyDiaries({ cursor: pageParam }, { signal }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
+    select: (data) => ({ rows: data.pages.flatMap((p) => p.items).map(toDiaryRow), total: data.pages[0]?.totalCount ?? 0 }),
   });
 }

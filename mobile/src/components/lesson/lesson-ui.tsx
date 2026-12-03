@@ -10,6 +10,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
+import { useExpressionsReady } from '@/state/expressions';
 
 /**
  * 레슨 화면 공용 부품 — 프로토타입 #lesson · #study 의 버튼 · 탭 · 말풍선 모양을 한곳에.
@@ -267,13 +268,23 @@ export function SpeakerButton({ onPress, size = 32, tone = 'sky', label = '듣�
   );
 }
 
-/** 표현 저장 (책갈피) */
+/**
+ * 표현 저장 (책갈피). 실서버에서 내 표현함(서버 목록)을 아직 받지 못했으면 저장했는지 모르니 흐리게 · 누를 수 없게 그려요 (state/expressions useExpressionsReady)
+ */
 export function SaveButton({ saved, onPress, size = 32 }: { saved: boolean; onPress: () => void; size?: number }) {
+  const ready = useExpressionsReady();
+  const on = ready && saved;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={saved ? '표현함에서 빼기' : '표현 저장'} accessibilityState={{ selected: saved }} hitSlop={6}>
+    <Pressable
+      onPress={onPress}
+      disabled={!ready}
+      accessibilityRole="button"
+      accessibilityLabel={!ready ? '내 표현함 불러오는 중' : on ? '표현함에서 빼기' : '표현 저장'}
+      accessibilityState={{ selected: on, disabled: !ready, busy: !ready }}
+      hitSlop={6}>
       {({ pressed }) => (
-        <View style={StyleSheet.flatten([styles.round, { width: size, height: size, borderRadius: size / 2 }, saved && styles.saved, pressed && styles.roundDown])}>
-          <BookmarkIcon size={Math.round(size * 0.45)} filled={saved} />
+        <View style={StyleSheet.flatten([styles.round, { width: size, height: size, borderRadius: size / 2 }, on && styles.saved, pressed && styles.roundDown, !ready && styles.saveWait])}>
+          <BookmarkIcon size={Math.round(size * 0.45)} filled={on} />
         </View>
       )}
     </Pressable>
@@ -357,6 +368,7 @@ const styles = StyleSheet.create({
   bulbBadgeText: { fontFamily: Font.display, fontSize: 11, lineHeight: 14 },
   round: { borderWidth: 2, borderColor: Colors.ink, borderBottomWidth: 4, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   roundDown: { borderBottomWidth: 2, marginTop: 2 },
+  saveWait: { opacity: 0.4 },
   saved: { backgroundColor: Colors.yellow },
   ns: { height: 36, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.42)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   nsOn: { backgroundColor: 'rgba(208,121,142,0.85)' },

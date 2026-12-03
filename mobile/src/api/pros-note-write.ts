@@ -22,7 +22,7 @@ import { http } from './client';
 import { apiConfig } from './config';
 import { fetchTodayCourses } from './home';
 import { mock, mockNotFound } from './mock';
-import { mockSentProsNote, type ProsNoteAnswerStatus, type ProsNoteDetail, type ProsNoteSummary } from './pros-notes';
+import { mockSentProsNote, type ProsNoteAnswerStatus, type ProsNoteDetailBase, type ProsNoteSummary } from './pros-notes';
 
 /** 질문 길이 상한 — 백엔드 ProsNoteQuestion.MAX_LENGTH 와 같아요 */
 export const PROS_NOTE_QUESTION_MAX = 300;
@@ -43,6 +43,8 @@ export type ProsNoteAttendee = {
   name: string;
   /** 출석 시각 'HH:mm' */
   checkedInAt: string;
+  /** 서버가 합성한 얼굴 이미지 주소 (받은 그대로) — 없으면 null 이고 이름으로 그려요 */
+  avatarPath?: string | null;
 };
 
 export type ProsNoteDraft = {
@@ -113,7 +115,7 @@ export function removeProsNoteQuestion(noteId: string, questionId: string): Prom
 }
 
 /** POST /me/pros-notes/{id}/send — 반에 보내기 (답을 못 받은 질문이 있으면 409) */
-export function sendProsNote(noteId: string): Promise<ProsNoteDetail> {
+export function sendProsNote(noteId: string): Promise<ProsNoteDetailBase> {
   if (apiConfig.useMock) return mock('prosNoteSend', () => mockSend(noteId));
   return http.post(`/me/pros-notes/${enc(noteId)}/send`);
 }
@@ -208,12 +210,12 @@ async function mockAnswer(noteId: string, questionId: string | null, text: strin
   });
 }
 
-function mockSend(noteId: string): ProsNoteDetail {
+function mockSend(noteId: string): ProsNoteDetailBase {
   const d = mockDraft(noteId);
   if (!d.questions.length || d.questions.some((q) => q.status !== 'ANSWERED'))
     throw block('답변을 받지 못한 질문이 있어요.');
   mockSent.add(d.id);
-  const detail: ProsNoteDetail = {
+  const detail: ProsNoteDetailBase = {
     note: {
       id: d.id,
       course: d.course,

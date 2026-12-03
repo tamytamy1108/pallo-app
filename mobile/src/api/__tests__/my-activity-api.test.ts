@@ -6,7 +6,7 @@ import { getMeetStore } from '@/components/meet/meet-store';
 import { getSavedExpressions } from '@/state/expressions';
 
 import { setMockOptions } from '../mock';
-import { fetchMyExpressions, fetchMyMeets, removeMyExpression, restoreMyExpression, setMeetSaved } from '../my-activity';
+import { EXPRESSION_MAX_LENGTH, expressionSaveBody, fetchMyExpressions, fetchMyMeets, removeMyExpression, restoreMyExpression, saveMyExpression, setMeetSaved } from '../my-activity';
 
 jest.mock('../config', () => ({
   apiConfig: { env: 'dev', baseUrl: '', useMock: true, mockDelayMs: 0, timeoutMs: 15000 },
@@ -49,5 +49,27 @@ describe('내 표현함 빼기 · 되돌리기 (가짜 서버)', () => {
     expect(restored.id).toBe(card.id);
     expect(getSavedExpressions()[1].id).toBe(card.id);
     expect((await fetchMyExpressions()).totalCount).toBe(before.length);
+  });
+});
+
+describe('학습 화면 저장 (가짜 서버 · POST /me/expressions, 첨삭 요청 id 없이)', () => {
+  it('기기 표현함 맨 위에 나온 곳과 함께 들어가고, 같은 표현을 두 번 보내도 한 장이에요', async () => {
+    const before = getSavedExpressions().length;
+    const body = expressionSaveBody({ en: 'Can I get it to go?', ko: '포장해 주세요', source: '리스닝 룸 · 카페' });
+    expect(body).toEqual({ expression: 'Can I get it to go?', meaning: '포장해 주세요', fixedSentence: null, sourceKind: 'LISTENING', sourceTitle: '리스닝 룸 · 카페' });
+
+    const saved = await saveMyExpression(body);
+    const again = await saveMyExpression(body);
+    expect(again.id).toBe(saved.id);
+    expect(saved).toMatchObject({ example: 'Can I get it to go?', sourceKind: 'LISTENING', sourceTitle: '리스닝 룸 · 카페' });
+    expect(getSavedExpressions()[0].en).toBe('Can I get it to go?');
+    expect((await fetchMyExpressions()).totalCount).toBe(before + 1);
+  });
+
+  it('표현이 500자를 넘으면 보내지 않고 400 오류로 끝나요 — 표현함은 그대로', async () => {
+    const before = getSavedExpressions().length;
+    const body = expressionSaveBody({ en: 'a'.repeat(EXPRESSION_MAX_LENGTH + 1), ko: '', source: '프리토킹' });
+    await expect(saveMyExpression(body)).rejects.toMatchObject({ status: 400, code: 'too_long' });
+    expect(getSavedExpressions().length).toBe(before);
   });
 });

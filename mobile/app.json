@@ -9,14 +9,14 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "bundleIdentifier": "com.academy.pallo",
+      "bundleIdentifier": "kr.co.pallo",
       "infoPlist": {
         "CFBundleDisplayName": "PALLO",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.academy.pallo",
+      "package": "kr.co.pallo",
       "adaptiveIcon": {
         "backgroundColor": "#493087",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -65,7 +65,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "가까운 지점을 거리순으로 보여 드리려면 현재 위치가 필요해요. 위치는 저장하지 않아요."
+          "locationWhenInUsePermission": "가까운 지점을 거리순으로 보여 드리려면 현재 위치가 필요해요. 위치는 폰 안에서만 쓰고 서버로 보내거나 저장하지 않아요."
         }
       ]
     ],

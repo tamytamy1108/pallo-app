@@ -2,7 +2,17 @@
  * 내 표현함 — 학습에서 저장한 표현 카드. 맞는 API: `/me/expressions`.
  * 담당: 마이 A (내 표현함 화면 · 예시 데이터). 레슨은 저장 · 빼기, 챌린지는 1개 이상 골라 불러오기에 써요.
  * 함수 이름 · 필드 뜻은 바꾸지 않아요 (늘리기만).
+ *
+ * 실서버: 기기 예시(SEED)를 쓰지 않고 빈 채로 시작해요 (기기에 남기지도 않아요 — 서버가 원본).
+ * 로그인 뒤 api/use-expression-sync 의 ExpressionsSync 가 서버와 이어 줘요 (connectExpressionRemote).
+ * - 처음 · 다시 받을 때마다 GET /me/expressions 목록으로 이 가게를 갈아 끼워요 (replaceExpressions) — 저장했는지(useIsSaved)도 서버 기준.
+ *   처음 받기 전에는 useExpressionsReady() 가 false — 저장 버튼(lesson-ui SaveButton)은 누를 수 없게 흐리게 보여요
+ * - 저장 · 빼기는 누르자마자 여기서 바꾸고(화면은 바로 바뀌어요) 서버로 보내요 (POST /me/expressions 학습 저장 · DELETE /me/expressions/{id}).
+ *   실패하면 여기 값을 되돌리고 알려요. 같은 표현을 빠르게 저장 → 빼기 하면 앞 요청이 끝난 뒤 차례로 보내요 (빼기에 서버 id 가 필요해서)
+ * - 로그아웃하면(이어 준 곳이 끊기면) 비우고 다시 '받기 전' 으로 돌아가요 (다른 계정 표현이 남지 않게)
+ * 가짜 서버는 이어지지 않아 지금처럼 예시로 시작해 기기에만 남아요.
  */
+import { apiConfig } from '@/api/config';
 import { SEED_EXPRESSIONS } from '@/data/my';
 import { createStore } from '@/lib/store';
 
@@ -28,13 +38,26 @@ export type SavedExpression = {
   correctionRequestId?: string;
 };
 
-// 처음엔 프로토타입 예시 14개가 들어 있어요 (어느 화면에서 먼저 열어도 같게). 저장 · 빼기는 기기에 남아요
-const store = createStore<SavedExpression[]>(SEED_EXPRESSIONS, {
-  persist: {
-    key: 'expressions',
-    load: (saved, initial) => (Array.isArray(saved) ? saved.filter((x): x is SavedExpression => !!x && typeof x.en === 'string' && typeof x.id === 'string') : initial),
-  },
-});
+const real = !apiConfig.useMock;
+
+// 가짜 서버: 처음엔 프로토타입 예시 14개가 들어 있어요 (어느 화면에서 먼저 열어도 같게). 저장 · 빼기는 기기에 남아요
+// 실서버: 빈 채로 시작해 서버 목록을 받으면 채워요 (기기에 남기지 않아요)
+const store = createStore<SavedExpression[]>(
+  real ? [] : SEED_EXPRESSIONS,
+  real
+    ? {}
+    : {
+        persist: {
+          key: 'expressions',
+          load: (saved, initial) => (Array.isArray(saved) ? saved.filter((x): x is SavedExpression => !!x && typeof x.en === 'string' && typeof x.id === 'string') : initial),
+        },
+      },
+);
+
+/** 서버 목록을 받았는지 — 가짜 서버는 늘 true. 실서버는 처음 받기 전 · 로그아웃 뒤 false */
+const ready = createStore<boolean>(!real);
+/** 저장했는지를 믿어도 되는지 (실서버는 서버 목록을 받은 뒤). 받기 전에는 저장 버튼을 누를 수 없게 해요 */
+export const useExpressionsReady = () => ready.useStore();
 
 export const useSavedExpressions = () => store.useStore();
 export const getSavedExpressions = store.get;
@@ -42,12 +65,102 @@ export const useIsSaved = (en: string) => store.useStore((list) => list.some((x)
 /** 저장한 표현 수 (마이 › 내 활동) */
 export const useSavedCount = () => store.useStore((list) => list.length);
 
+/**
+ * 서버 연결 (실서버만). save: POST /me/expressions 학습 저장 → 서버 한 장(카드 모양) · remove: DELETE /me/expressions/{id}
+ * settled: 저장 · 빼기 요청이 끝날 때마다(성공 · 실패 모두 — 표현함 · 마이 개수 다시 받기) · failed: 실패 (여기 값은 이미 되돌린 뒤)
+ */
+export type ExpressionRemote = {
+  save: (e: Omit<SavedExpression, 'id' | 'savedAt'>) => Promise<SavedExpression>;
+  remove: (id: string) => Promise<void>;
+  settled: () => void;
+  failed: (e: unknown, saving: boolean) => void;
+};
+
+let remote: ExpressionRemote | null = null;
+/** 서버에서 받은(서버에 있는) 표현 id — 기기에만 있던 예시 · 저장 중인 임시 id 로는 서버에 빼기를 보내지 않아요 */
+let serverIds = new Set<string>();
+/** 표현(en)별로 보내는 중인 요청 줄 — 끝나면 그 표현의 서버 id (없으면 null) */
+const chains = new Map<string, Promise<string | null>>();
+
+/** 서버와 잇기 (api/use-expression-sync). 돌려주는 함수로 끊어요 — 끊으면(로그아웃) 실서버는 비우고 '받기 전' 으로 */
+export function connectExpressionRemote(r: ExpressionRemote) {
+  remote = r;
+  return () => {
+    if (remote !== r) return;
+    remote = null;
+    if (real) {
+      serverIds = new Set();
+      store.set([]);
+      ready.set(false);
+    }
+  };
+}
+
+/** 서버 목록으로 갈아 끼워요 — 저장 · 빼기를 보내는 중인 표현은 누른 값(기기 값)을 그대로 둬요 */
+export function replaceExpressions(list: SavedExpression[]) {
+  serverIds = new Set(list.map((x) => x.id));
+  store.set((cur) => [...cur.filter((x) => chains.has(x.en)), ...list.filter((x) => !chains.has(x.en))]);
+  ready.set(true);
+}
+
+/** 같은 표현의 요청을 차례로 보내요. op 는 앞 요청이 끝난 뒤의 서버 id 를 받아 새 서버 id 를 돌려줘요. 실패하면 undo 를 불러요 */
+function send(r: ExpressionRemote, en: string, firstId: string | null, op: (id: string | null) => Promise<string | null>, undo: (e: unknown) => void) {
+  const prev = chains.get(en) ?? Promise.resolve(firstId);
+  const next = prev.then(op).catch((e: unknown) => {
+    undo(e);
+    return firstId;
+  });
+  chains.set(en, next);
+  void next.then(() => {
+    if (chains.get(en) === next) chains.delete(en);
+    r.settled();
+  });
+}
+
 export function saveExpression(e: Omit<SavedExpression, 'id' | 'savedAt'>) {
-  store.set((list) => (list.some((x) => x.en === e.en) ? list : [{ ...e, id: `x${Date.now()}${list.length}`, savedAt: Date.now() }, ...list]));
+  if (store.get().some((x) => x.en === e.en)) return;
+  store.set((list) => [{ ...e, id: `x${Date.now()}${list.length}`, savedAt: Date.now() }, ...list]);
+  const r = remote;
+  if (!r) return;
+  send(
+    r,
+    e.en,
+    null,
+    async () => {
+      const saved = await r.save(e);
+      serverIds.add(saved.id);
+      // 그 사이 뺐으면 여기엔 없어요 — 뒤에 이어진 빼기가 돌려준 id 로 서버에서도 빼요
+      store.set((list) => list.map((x) => (x.en === e.en ? { ...x, id: saved.id, savedAt: saved.savedAt, correctionRequestId: saved.correctionRequestId } : x)));
+      return saved.id;
+    },
+    (err) => {
+      store.set((list) => list.filter((x) => x.en !== e.en));
+      r.failed(err, true);
+    },
+  );
 }
 
 export function removeExpression(en: string) {
-  store.set((list) => list.filter((x) => x.en !== en));
+  const list = store.get();
+  const at = list.findIndex((x) => x.en === en);
+  if (at < 0) return;
+  const x = list[at];
+  store.set((cur) => cur.filter((y) => y.en !== en));
+  const r = remote;
+  if (!r) return;
+  send(
+    r,
+    en,
+    serverIds.has(x.id) ? x.id : null,
+    async (id) => {
+      if (id) await r.remove(id);
+      return null;
+    },
+    (err) => {
+      restoreExpression(x, at);
+      r.failed(err, false);
+    },
+  );
 }
 
 /** 빼기를 되돌릴 때: 원래 자리에 다시 넣어요 */
