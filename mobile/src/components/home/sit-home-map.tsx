@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { situationMapsQuery } from '@/api/queries';
 import { lockedChapter } from '@/components/common/trial-guide';
@@ -11,6 +12,7 @@ import { CurrentFx, NodeHop, Rider } from '@/components/home/map-current';
 import { nextSceneNo, recentSitMap, sceneDone, setLib, useProgressVersion } from '@/components/library/library-state';
 import { openScene } from '@/components/library/open-step';
 import { Pressable } from '@/components/ui/pressable';
+import { diveInto } from '@/components/ui/start-burst';
 import { Raised } from '@/components/ui/raised';
 import { Sheet } from '@/components/ui/sheet';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
@@ -20,7 +22,7 @@ import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
 import { DARK_THEME, isSpecialSeason } from '@/constants/season';
 import { LANGS, mapLang, sceneId, sceneOpen, type SituationMap } from '@/data/library';
-import { sfx } from '@/lib/feedback';
+import { haptic, sfx } from '@/lib/feedback';
 import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
 import { useStudyDays } from '@/state/progress';
@@ -87,10 +89,11 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
   const onDark = theme ? theme.cream : Colors.ink;
   const labelDark = theme ? StyleSheet.flatten([styles.labelDark, { color: theme.cream, textShadowColor: theme.top }]) : null;
 
+  // 전체 보기: 화면이 크림색으로 스르르 덮였다가 라이브러리가 스르르 (탭이 뚝 바뀌지 않게 · 2026-12-03)
   const openLibrary = () => {
     sfx('tap');
     setLib({ sitMode: true, lang, ...(cur ? { map: cur.id } : null) });
-    router.navigate('/library' as Href);
+    diveInto(() => router.navigate('/library' as Href));
   };
 
   const scenes = cur?.scenes ?? [];
@@ -159,32 +162,23 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
           {cur ? (
             <>
               <PText variant="title" numberOfLines={2} style={styles.title} color={onDark}>
-                {cur.title} 맵
+                {mapName(cur)}
               </PText>
 
               {/* 칩 = 상황 맵 (스터디 맵의 과 칩 자리) */}
               <ScrollView ref={chipRow} horizontal showsHorizontalScrollIndicator={false} style={styles.chapScroll} contentContainerStyle={styles.chapRow}>
-                {maps.map((m) => {
-                  const on = m.id === cur.id;
-                  const full = m.scenes.every((s) => !sceneOpen(s) || sceneDone(m, s.no));
-                  return (
-                    <Pressable
-                      key={m.id}
-                      onPress={() => {
-                        sfx('tap');
-                        setPickId(m.id);
-                      }}
-                      accessibilityRole="tab"
-                      accessibilityState={{ selected: on }}
-                      accessibilityLabel={`${m.title} 맵`}
-                      style={({ pressed }) => StyleSheet.flatten([styles.chap, { backgroundColor: CHIP_BEIGE }, full && styles.chapDone, on && styles.chapOn, pressed && styles.chapPressed])}>
-                      <PText style={styles.chapTextKo} color={on ? Colors.white : Colors.ink}>
-                        {m.title}
-                      </PText>
-                      {full && <LineIcon d={CHECK_PATH} size={12} width={3.6} color={on ? Colors.yellow : Colors.ink} />}
-                    </Pressable>
-                  );
-                })}
+                {maps.map((m) => (
+                  <MapChip
+                    key={m.id}
+                    title={m.title}
+                    on={m.id === cur.id}
+                    onPress={() => {
+                      sfx('tap');
+                      haptic('select');
+                      setPickId(m.id);
+                    }}
+                  />
+                ))}
               </ScrollView>
 
               <View style={styles.prog}>
@@ -327,3 +321,43 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
     </Raised>
   );
 }
+
+/** 맵 제목은 그 맵 언어로 (칩은 한국어 그대로 · 사용자 요청 2026-12-03): 영어 맵 'Travel Map' · 일본어 맵 '旅行マップ' */
+const JA_MAP: Record<string, string> = { TRAVEL: '旅行', BUSINESS: 'ビジネス', 'CAFÉ': 'カフェ', CAMPUS: 'キャンパス', AIRPORT: '空港' };
+const mapName = (m: SituationMap) => {
+  const key = m.series.toUpperCase();
+  if (m.lang === 1) return JA_MAP[key] ? `${JA_MAP[key]}マップ` : `${m.title} 맵`;
+  if (m.lang === 0) return `${key.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase())} Map`;
+  return `${m.title} 맵`;
+};
+
+/** 맵 칩: 누르면 아래로 쑥 눌렸다가, 고른 칩은 톡 튀어 올라 떠 있어요 (그림자 위로 · 사용자 요청 2026-12-03) · 다 끝낸 맵도 노랑 · 체크 없이 */
+function MapChip({ title, on, onPress }: { title: string; on: boolean; onPress: () => void }) {
+  const reduce = useReducedMotion();
+  const lift = useSharedValue(on ? LIFT : 0);
+  useEffect(() => {
+    lift.value = reduce ? (on ? LIFT : 0) : withSpring(on ? LIFT : 0, { damping: 9, stiffness: 320, mass: 0.6 });
+  }, [on, reduce, lift]);
+  const up = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.value }] }));
+  return (
+    <Animated.View style={up}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: on }}
+        accessibilityLabel={`${title} 맵`}
+        style={({ pressed }) => StyleSheet.flatten([styles.chap, { backgroundColor: CHIP_BEIGE }, on && styles.chapOn, on && local.chipLifted, pressed && local.chipDown])}>
+        <PText style={styles.chapTextKo} color={on ? Colors.white : Colors.ink}>
+          {title}
+        </PText>
+      </Pressable>
+    </Animated.View>
+  );
+}
+/** 고른 칩이 떠오르는 높이 (pt) */
+const LIFT = 4;
+
+const local = StyleSheet.create({
+  chipDown: { transform: [{ translateY: 2 }, { scale: 0.93 }], opacity: 0.92 },
+  chipLifted: { boxShadow: `0 ${LIFT}px 0 rgba(0,0,0,0.35)` },
+});

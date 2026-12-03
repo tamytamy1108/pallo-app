@@ -43,6 +43,8 @@ export function MissionStep({ sceneId, scene }: { sceneId: string; scene: SceneW
         key={i}
         task={tasks[i]}
         soundOff={noListen}
+        jaSplit
+        cardSound
         nextLabel={last ? sceneDoneLabel(sceneId, 'mis') : '다음'}
         onNext={() => {
           stopSpeaking();

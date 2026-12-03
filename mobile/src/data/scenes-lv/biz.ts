@@ -17,7 +17,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
         ["I like my job.","job","제 ___이 좋아요.","직업"],
         ["Our office is in Seoul.","office","저희 ___는 서울에 있어요.","사무실"],
         ["I work for a big company.","company","큰 ___에서 일해요.","회사"],
-        ["She is my manager.","manager","그녀는 제 ___예요.","매니저"],
+        ["She is my manager.","manager","이분이 제 ___예요.","매니저"],
         ["What is your email?","email","___ 주소가 뭐예요?","이메일"],
         ["Here is my phone number.","phone number","제 ___예요.","전화번호"],
         ["The meeting is at two.","meeting","___는 2시예요.","회의"],
@@ -33,7 +33,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
         ["Let’s stay in touch and set up another call next week.","계속 연락하고 다음 주에 통화 한 번 더 잡아요.","Thanks for today. Let’s stay in touch and set up another call next week."],
       ],
       bank: [
-        ["She’s my counterpart at the Seoul office.","counterpart","그녀는 서울 지사에서 제 ___예요.","상대 담당자"],
+        ["She’s my counterpart at the Seoul office.","counterpart","그분은 서울 지사에서 제 ___예요.","상대 담당자"],
         ["We’re a subsidiary of a larger group.","subsidiary","저희는 더 큰 그룹의 ___예요.","자회사"],
         ["I oversee the marketing projects.","oversee","저는 마케팅 프로젝트를 ___해요.","총괄","총괄하다"],
         ["I manage a portfolio of beauty brands.","portfolio","저는 뷰티 브랜드 ___를 관리해요.","포트폴리오"],
@@ -188,7 +188,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
         ["As per our call, the date is May 3rd.","as per our call","___, 날짜는 5월 3일이에요.","통화한 대로"],
         ["I think the file got corrupted.","corrupted","파일이 ___ 것 같아요.","깨진","손상된"],
         ["The attachment didn’t come through.","didn’t come through","첨부 파일이 ___.","안 왔어요","제대로 전달되다"],
-        ["Please reply at your earliest convenience.","at your earliest convenience","___ 회신 부탁드려요.","가능한 빨리"],
+        ["Please reply at your earliest convenience.","at your earliest convenience","___ 회신 부탁드려요.","가능한 한 빨리"],
         ["I’ve been swamped this week.","swamped","이번 주에 일이 ___.","산더미예요","일에 파묻힌"],
         ["It opens fine on my end.","on my end","제 ___ 잘 열려요.","쪽에선","내 쪽(화면)에서는"],
         ["Just flagging that the deadline has moved.","flagging","마감이 바뀐 걸 ___ 드려요.","짚어","짚어 알리다"],
@@ -237,7 +237,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
         ["We’d want a longer commitment.","commitment","저희는 더 긴 ___을 원해요.","약정"],
         ["We’ll send the invoice next week.","invoice","다음 주에 ___를 보낼게요.","청구서"],
         ["I’m sure we can reach a compromise.","compromise","분명 ___할 수 있을 거예요.","타협"],
-        ["Is there a setup fee?","setup fee","___가 있나요?","설치비"],
+        ["Is there a setup fee?","setup fee","___가 있나요?","초기 설정비"],
       ],
     },
     hard: {
@@ -352,7 +352,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
     mid: {
       expr: [
         ["Can everyone see my screen now, or is it still black?","이제 다들 제 화면 보이세요, 아직 까맣나요?","Can everyone see my screen now, or is it still black?"],
-        ["Sorry, your voice dropped for a second. Could you repeat the last part?","죄송해요, 소리가 잠깐 끊겼어요. 마지막 부분 다시 말해 주실래요?","Sorry, your voice dropped for a second. Could you repeat the last part?"],
+        ["Sorry, your audio dropped out for a second. Could you repeat the last part?","죄송해요, 소리가 잠깐 끊겼어요. 마지막 부분 다시 말해 주실래요?","Sorry, your audio dropped out for a second. Could you repeat the last part?"],
         ["I think there’s a delay on the line, so let’s take turns speaking.","연결이 지연되는 것 같으니 번갈아 말해요.","I think there’s a delay on the line, so let’s take turns speaking."],
         ["I’ll send a summary email with the action items after this.","끝나고 할 일 정리한 요약 메일 보낼게요.","I’ll send a summary email with the action items after this."],
         ["Let me try sharing again. It might take a few seconds.","다시 공유해 볼게요, 몇 초 걸릴 수도 있어요.","Let me try sharing again. It might take a few seconds."],
@@ -460,7 +460,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
   "biz-8": {
     easy: {
       expr: [
-        ["Hello, I’m Minji Kim.","안녕하세요, 김민지예요.","Hello, I’m Minji Kim from Seoul."],
+        ["Hello, I’m Minji Park.","안녕하세요, 박민지예요.","Hello, I’m Minji Park from Seoul."],
         ["I have a meeting.","회의가 있어요.","Hi. I have a meeting at ten."],
         ["Where is the restroom?","화장실이 어디예요?","Excuse me, where is the restroom?"],
         ["Can I sit here?","여기 앉아도 돼요?","Thank you. Can I sit here?"],
@@ -474,7 +474,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
         ["Please sit in this chair.","chair","이 ___에 앉으세요.","의자"],
         ["What is the Wi-Fi password?","password","와이파이 ___가 뭐예요?","비밀번호"],
         ["This is my laptop.","laptop","이건 제 ___이에요.","노트북"],
-        ["The room is on floor five.","floor","회의실은 5___에 있어요.","층"],
+        ["The meeting room is on the fifth floor.","floor","회의실은 5___에 있어요.","층"],
         ["Please open the door.","door","___ 좀 열어 주세요.","문"],
         ["Let's have lunch later.","lunch","나중에 ___ 먹어요.","점심"],
       ],
@@ -509,7 +509,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
         ["Would it be all right if I got everything up and running before the others arrive?","다른 분들 오시기 전에 다 켜고 준비해 둬도 될까요?","Would it be all right if I got everything up and running before the others arrive?"],
       ],
       bank: [
-        ["He got held up in traffic.","got held up","그는 차가 막혀 ___.","늦어졌어요","지체되다"],
+        ["He got held up in traffic.","got held up","그분은 차가 막혀서 ___.","늦어졌어요","지체되다"],
         ["Could you sign this NDA first?","NDA","먼저 이 ___에 서명해 주시겠어요?","기밀 유지서"],
         ["Is there somewhere I can freshen up?","freshen up","잠깐 ___ 곳이 있을까요?","씻을","씻고 단장하다"],
         ["You can work in the breakout area.","breakout area","___에서 일하셔도 돼요.","휴게 업무 공간"],
@@ -517,7 +517,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
         ["You’ll need to swipe in downstairs.","swipe in","아래층에서 출입증을 ___ 해요.","찍어야","출입증을 찍고 들어가다"],
         ["Let me show you around the office.","show you around","사무실 ___ 드릴게요.","구경시켜","둘러보게 안내하다"],
         ["My dongle only works with USB-C.","dongle","제 ___는 USB-C만 돼요.","변환 잭"],
-        ["Tap your pass at the turnstile.","turnstile","___에 출입증을 대세요.","개찰구"],
+        ["Tap your pass at the turnstile.","turnstile","___에 출입증을 대세요.","출입 게이트"],
         ["Please make yourself at home while you wait.","make yourself at home","기다리시는 동안 ___.","편하게 계세요"],
       ],
     },

@@ -21,6 +21,11 @@ import { Check, Chev, ChevDown, Headphones, XMark } from './icons';
 import { Drop, PressDrop, SUB, useSay } from './parts';
 import { useQuizLevel, useSetQuizLevel } from './scene-store';
 import { TierPick } from './tier-pick';
+import { autoRuby, kanaRuby, noRuby } from '@/data/ja/furigana';
+import { isJaText } from '@/lib/study-lang';
+
+/** 미션 미리보기: 일본어 초급은 단계 화면처럼 한자 없이 히라가나로 (로마자는 빼고 한 줄로) */
+const previewOf = (s: string, lv: number) => (lv <= 1 && isJaText(s) ? noRuby(kanaRuby(autoRuby(s))) : s);
 
 /* 장면 화면 (프로토타입 #study showHub · 상황 맵이면 '장면' 화면) */
 
@@ -136,7 +141,7 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
                   <PText style={styles.plB}>{m.t}</PText>
                   {/* 긴 문장(고급)은 평소 한 줄 … — 단계 목록이 화면 아래로 밀리지 않게. 누르면 그 줄만 펼쳐져요 */}
                   <PText style={styles.plS} color={SUB} numberOfLines={open ? undefined : 1}>
-                    {m.lv[lv]}
+                    {previewOf(m.lv[lv], lv)}
                   </PText>
                 </View>
               </Pressable>

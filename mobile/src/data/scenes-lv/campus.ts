@@ -37,7 +37,7 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
         ["I'm minoring in economics.","minoring","경제학을 ___하고 있어요.","부전공","부전공하다"],
         ["I'm still undeclared.","undeclared","아직 전공 ___이에요.","미정"],
         ["I'm enrolled in this course.","enrolled","이 수업에 ___ 있어요.","등록돼","등록된"],
-        ["I'm bilingual in Korean and English.","bilingual","저는 한국어와 영어 ___예요.","2개 국어","두 언어를 하는"],
+        ["I'm bilingual in Korean and English.","bilingual","저는 한국어와 영어 ___를 해요.","2개 국어","두 언어를 하는"],
         ["Let's start with an icebreaker.","icebreaker","___로 시작할게요.","분위기 풀기"],
         ["How do you pronounce your name?","pronounce","이름을 어떻게 ___?","발음해요","발음하다"],
         ["I study psychology.","psychology","___을 공부해요.","심리학"],
@@ -49,7 +49,7 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
       expr: [
         ["I go by Min, since my full name tends to trip people up.","제 이름이 좀 헷갈려서 그냥 민이라고 불러 주세요.","Hi, I’m Minji, but I go by Min, since my full name tends to trip people up."],
         ["I’m on exchange for the year, so I’m still finding my feet.","1년 교환 학생이라 아직 적응하는 중이에요.","I’m on exchange for the year, so I’m still finding my feet."],
-        ["Funnily enough, I ended up in economics almost by accident after switching from art.","재미있게도 미술에서 바꾸다가 거의 우연히 경제학을 하게 됐어요.","Funnily enough, I ended up in economics almost by accident after switching from art."],
+        ["Funnily enough, I ended up in economics almost by accident after switching from art.","재미있게도 미술에서 전공을 바꾸면서 거의 우연히 경제학을 하게 됐어요.","Funnily enough, I ended up in economics almost by accident after switching from art."],
         ["Something you wouldn’t guess about me is that I used to compete in taekwondo.","의외일 텐데, 저 예전에 태권도 선수였어요.","Something you wouldn’t guess about me is that I used to compete in taekwondo."],
         ["I’m still getting used to things here, so please bear with my English.","아직 여기 적응 중이라 제 영어 좀 너그럽게 봐 주세요.","I’m still getting used to things here, so please bear with my English."],
       ],
@@ -71,7 +71,7 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
     easy: {
       expr: [
         ["I have a question.","질문 있어요.","Excuse me, I have a question."],
-        ["Slowly, please.","천천히 말해 주세요.","Sorry, slowly, please."],
+        ["Please speak slowly.","천천히 말해 주세요.","Sorry, please speak slowly."],
         ["What does this mean?","이게 무슨 뜻이에요?","What does this mean? This word here."],
         ["I don’t know.","모르겠어요.","Sorry, I don’t know."],
         ["I was sick.","아팠어요.","I was sick last week."],
@@ -81,7 +81,7 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
         ["The homework is hard.","homework","___가 어려워요.","숙제"],
         ["When is the test?","test","___가 언제예요?","시험"],
         ["What does it mean?","mean","무슨 ___이에요?","뜻","뜻하다"],
-        ["Look at page ten.","page","10___를 보세요.","쪽","페이지"],
+        ["Look at page ten.","page","10___을 보세요.","쪽","페이지"],
         ["Can you help me?","help","저 좀 ___ 주실래요?","도와","돕다"],
         ["I was sick yesterday.","sick","어제 ___.","아팠어요","아픈"],
         ["I'm very tired.","tired","너무 ___.","피곤해요","피곤한"],
@@ -104,7 +104,7 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
         ["I'm stuck on price elasticity.","elasticity","가격 ___이 이해가 안 돼요.","탄력성"],
         ["Which citation style should I use?","citation","어떤 ___ 형식을 써요?","인용"],
         ["Do we need a bibliography?","bibliography","___가 필요한가요?","참고 문헌"],
-        ["Is there a late penalty?","late penalty","___가 있나요?","지각 감점"],
+        ["Is there a late penalty?","late penalty","___이 있나요?","늦은 제출 감점"],
         ["Do you need any documentation?","documentation","___가 필요한가요?","증빙 서류"],
         ["Plagiarism is taken very seriously.","plagiarism","___은 아주 엄하게 다뤄요.","표절"],
         ["I don't get this formula.","formula","이 ___이 이해 안 돼요.","공식"],
@@ -126,7 +126,7 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
         ["Is the deadline set in stone?","set in stone","마감이 ___?","확정인가요","바꿀 수 없는"],
         ["Will I get points docked?","docked","점수가 ___?","깎이나요","깎이다"],
         ["Is there any wiggle room on the deadline?","wiggle room","마감에 ___이 있을까요?","여유"],
-        ["That proof went over my head.","over my head","그 증명은 ___였어요.","이해 밖","이해하기 어려운"],
+        ["That proof went over my head.","over my head","그 증명은 ___이었어요.","이해 밖","이해하기 어려운"],
         ["I know you're pressed for time.","pressed for time","교수님이 ___ 거 알아요.","바쁘신","시간이 없는"],
         ["Could I pick your brain about this?","pick your brain","이것 좀 ___ 될까요?","여쭤봐도","조언을 구하다"],
       ],
@@ -179,7 +179,7 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
       expr: [
         ["To keep things fair, why don’t we each play to our strengths when we divvy up tasks?","공평하게, 일을 나눌 때 각자 강점을 살리는 게 어때요?","To keep things fair, why don’t we each play to our strengths when we divvy up tasks?"],
         ["Shall we pencil in Thursday evenings and see if that works for everyone going forward?","일단 목요일 저녁으로 잡아 두고 앞으로 다들 괜찮은지 볼까요?","Shall we pencil in Thursday evenings and see if that works for everyone going forward?"],
-        ["If we get our drafts in a week early, we’ll have some breathing room to polish it.","초안을 일주일 일찍 내면 다듬을 여유가 생길 거예요.","If we get our drafts in a week early, we’ll have some breathing room to polish it."],
+        ["If we get our drafts in a week early, we’ll have some breathing room to polish everything.","초안을 일주일 일찍 내면 다듬을 여유가 생길 거예요.","If we get our drafts in a week early, we’ll have some breathing room to polish everything."],
         ["I’m happy to take the lead on the research side if nobody else is itching to.","다른 사람이 꼭 하고 싶은 게 아니면 조사 쪽은 제가 주도할게요.","I’m happy to take the lead on the research side if nobody else is itching to."],
         ["Let’s make sure we’re all on the same page before we go our separate ways tonight.","오늘 헤어지기 전에 다들 같은 생각인지 확인해요.","Let’s make sure we’re all on the same page before we go our separate ways tonight."],
       ],
@@ -222,7 +222,7 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
     mid: {
       expr: [
         ["Could you tell me exactly when these books need to be brought back?","이 책들을 정확히 언제까지 반납해야 하는지 알려 주실래요?","Could you tell me exactly when these books need to be brought back?"],
-        ["I haven’t finished this one yet, could I keep it for another week?","이건 아직 다 못 읽었는데 일주일 더 빌릴 수 있을까요?","I haven’t finished this one yet, could I keep it for another week?"],
+        ["I haven’t finished this one yet. Could I keep it for another week?","이건 아직 다 못 읽었는데 일주일 더 빌릴 수 있을까요?","I haven’t finished this one yet. Could I keep it for another week?"],
         ["Are there any group rooms available for tomorrow afternoon around three?","내일 오후 3시쯤 쓸 수 있는 그룹실이 있나요?","Are there any group rooms available for tomorrow afternoon around three?"],
         ["If this book is out, can I put my name on a waiting list?","이 책이 대출 중이면 대기 명단에 이름을 올릴 수 있나요?","If this book is out, can I put my name on a waiting list?"],
         ["Is there a limit on how many books I can take out at once?","한 번에 빌릴 수 있는 책 권수에 제한이 있나요?","Is there a limit on how many books I can take out at once?"],
@@ -243,10 +243,10 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
     hard: {
       expr: [
         ["Would you mind double-checking the due date? I’d hate to rack up any fines.","반납일 한 번만 확인해 주실래요? 연체료가 쌓이는 건 싫어서요.","Would you mind double-checking the due date? I’d hate to rack up any fines."],
-        ["I’m not quite done with this one, is there any chance I could renew it online?","이건 아직 다 못 봤는데 혹시 온라인으로 연장할 수 있을까요?","I’m not quite done with this one, is there any chance I could renew it online?"],
+        ["I’m not quite done with this one. Is there any chance I could renew it online?","이건 아직 다 못 봤는데 혹시 온라인으로 연장할 수 있을까요?","I’m not quite done with this one. Is there any chance I could renew it online?"],
         ["Is there any way to snag a group room for tomorrow, or are they all booked up?","내일 그룹실을 잡을 방법이 있을까요, 아니면 다 찼나요?","Is there any way to snag a group room for tomorrow, or are they all booked up?"],
         ["If it’s already out, could you put a hold on it and let me know when it’s back?","이미 대출 중이면 예약해 두고 돌아오면 알려 주실래요?","If it’s already out, could you put a hold on it and let me know when it’s back?"],
-        ["I think this one’s been misshelved, it wasn’t where the catalog said it would be.","이 책이 잘못 꽂혀 있었나 봐요, 목록에 나온 자리에 없었어요.","I think this one’s been misshelved, it wasn’t where the catalog said it would be."],
+        ["I think this one’s been misshelved. It wasn’t where the catalog said it would be.","이 책이 잘못 꽂혀 있었나 봐요, 목록에 나온 자리에 없었어요.","I think this one’s been misshelved. It wasn’t where the catalog said it would be."],
       ],
       bank: [
         ["The book was recalled, so please bring it back early.","recalled","그 책이 ___ 일찍 가져와 주세요.","반납 요청돼서","반납 요청된"],
@@ -257,7 +257,7 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
         ["Could you pencil me in for four?","pencil me in","4시로 ___ 주실래요?","잡아","임시로 예약하다"],
         ["Fines accrue daily.","accrue","벌금은 매일 ___.","쌓여요","누적되다"],
         ["I think it's misshelved.","misshelved","잘못 ___ 것 같아요.","꽂힌","잘못 꽂힌"],
-        ["That edition isn't in circulation.","in circulation","그 판은 ___ 아니에요.","대출 가능","대출되는 중인"],
+        ["That edition isn't in circulation.","in circulation","그 판은 ___ 자료가 아니에요.","대출 가능","대출할 수 있는"],
         ["Rooms are first come, first served.","first come, first served","스터디룸은 ___예요.","선착순"],
       ],
     },
@@ -288,9 +288,9 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
       expr: [
         ["What kind of trips does the club usually go on during the semester?","동아리는 학기 중에 보통 어떤 여행을 가요?","These photos are amazing. What kind of trips does the club usually go on during the semester?"],
         ["How often do you meet, and is it mostly on weekends or weekdays?","얼마나 자주 모이고, 주로 주말이에요 평일이에요?","How often do you meet, and is it mostly on weekends or weekdays?"],
-        ["I’ve never done any serious hiking, is that going to be a problem?","제대로 등산해 본 적이 없는데 그래도 괜찮을까요?","I’ve never done any serious hiking, is that going to be a problem?"],
-        ["I’d love to join, is there a form I need to fill out?","꼭 가입하고 싶은데 작성해야 할 양식이 있나요?","I’d love to join, is there a form I need to fill out?"],
-        ["I have a lab on Saturday mornings, is there another way to take part?","토요일 오전에 실험 수업이 있는데 다른 방법으로 참여할 수 있나요?","I have a lab on Saturday mornings, is there another way to take part?"],
+        ["I’ve never done any serious hiking. Is that going to be a problem?","제대로 등산해 본 적이 없는데 그래도 괜찮을까요?","I’ve never done any serious hiking. Is that going to be a problem?"],
+        ["I’d love to join. Is there a form I need to fill out?","꼭 가입하고 싶은데 작성해야 할 양식이 있나요?","I’d love to join. Is there a form I need to fill out?"],
+        ["I have a lab on Saturday mornings. Is there another way to take part?","토요일 오전에 실험 수업이 있는데 다른 방법으로 참여할 수 있나요?","I have a lab on Saturday mornings. Is there another way to take part?"],
       ],
       bank: [
         ["Is there an orientation for new members?","orientation","신입 ___ 있어요?","오리엔테이션"],
@@ -307,10 +307,10 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
     },
     hard: {
       expr: [
-        ["This looks right up my alley, what does a typical outing with you guys look like?","딱 제 취향이네요, 보통 다 같이 나가면 어떻게 해요?","This looks right up my alley, what does a typical outing with you guys look like?"],
+        ["This looks right up my alley. What does a typical outing with you guys look like?","딱 제 취향이네요, 보통 다 같이 나가면 어떻게 해요?","This looks right up my alley. What does a typical outing with you guys look like?"],
         ["How often do you head out, and is it a big deal if I can’t make every trip?","얼마나 자주 나가요? 매번 못 가도 괜찮을까요?","How often do you head out, and is it a big deal if I can’t make every trip?"],
         ["I’m a total newbie, so I hope you don’t mind showing me the ropes.","완전 초보라서 요령 좀 알려 주시면 좋겠어요.","I’m a total newbie, so I hope you don’t mind showing me the ropes."],
-        ["Count me in, what’s the best way to get on the mailing list?","저도 할게요, 메일링 리스트에 들어가려면 어떻게 해요?","Count me in, what’s the best way to get on the mailing list?"],
+        ["Count me in! What’s the best way to get on the mailing list?","저도 할게요, 메일링 리스트에 들어가려면 어떻게 해요?","Count me in! What’s the best way to get on the mailing list?"],
         ["Saturdays clash with my lab, so could I just tag along on Sundays instead?","토요일은 실험이랑 겹쳐서, 대신 일요일에만 따라가도 될까요?","Saturdays clash with my lab, so could I just tag along on Sundays instead?"],
       ],
       bank: [
@@ -352,7 +352,7 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
     mid: {
       expr: [
         ["Do you usually go to bed early, or do you stay up late?","보통 일찍 자요, 아니면 늦게까지 안 자요?","So, do you usually go to bed early, or do you stay up late?"],
-        ["The heater in our room isn’t working, could someone take a look?","우리 방 히터가 안 되는데 누가 좀 봐 주실 수 있나요?","Hi, the heater in our room isn’t working, could someone take a look?"],
+        ["The heater in our room isn’t working. Could someone take a look?","우리 방 히터가 안 되는데 누가 좀 봐 주실 수 있나요?","Hi, the heater in our room isn’t working. Could someone take a look?"],
         ["Would you mind turning the music down a little? I have class early.","음악 소리 좀 줄여 주실래요? 아침 일찍 수업이 있어서요.","Sorry, would you mind turning the music down a little? I have class early."],
         ["I left my key inside, and now I can’t get into my room.","열쇠를 안에 두고 나와서 방에 못 들어가요.","I left my key inside, and now I can’t get into my room."],
         ["Could we agree on a time to turn the lights off on weeknights?","평일 밤에 불 끄는 시간을 정해 둘까요?","Could we agree on a time to turn the lights off on weeknights?"],
@@ -372,10 +372,10 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
     },
     hard: {
       expr: [
-        ["Just so we’re on the same page, are you more of a night owl or an early riser?","서로 맞춰 두려고요, 밤형이에요 아침형이에요?","Just so we’re on the same page, are you more of a night owl or an early riser?"],
-        ["The radiator’s been on the fritz since I moved in, could you put in a request?","이사 온 날부터 라디에이터가 고장인데 수리 신청 좀 넣어 주실래요?","The radiator’s been on the fritz since I moved in, could you put in a request?"],
+        ["Just so we’re on the same page, are you more of a night owl or an early riser?","서로 맞춰 두려고요, 올빼미형이에요, 아침형이에요?","Just so we’re on the same page, are you more of a night owl or an early riser?"],
+        ["The radiator’s been on the fritz since I moved in. Could you put in a request?","이사 온 날부터 라디에이터가 고장인데 수리 신청 좀 넣어 주실래요?","The radiator’s been on the fritz since I moved in. Could you put in a request?"],
         ["Sorry to be that neighbor, but could you keep it down a bit after eleven?","이런 말 하기 그렇지만 11시 이후엔 좀 조용히 해 주실래요?","Sorry to be that neighbor, but could you keep it down a bit after eleven?"],
-        ["I’ve managed to lock myself out, is there someone on call who could let me in?","문이 잠겨서 못 들어가는데, 문 열어 줄 당직자가 있을까요?","I’ve managed to lock myself out, is there someone on call who could let me in?"],
+        ["I’ve managed to lock myself out. Is there someone on call who could let me in?","문이 잠겨서 못 들어가는데, 문 열어 줄 당직자가 있을까요?","I’ve managed to lock myself out. Is there someone on call who could let me in?"],
         ["Maybe we could set a few ground rules now so nothing gets awkward down the line.","나중에 어색해지지 않게 지금 몇 가지 규칙을 정해 두면 어때요?","Maybe we could set a few ground rules now so nothing gets awkward down the line."],
       ],
       bank: [
@@ -485,7 +485,7 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
         ["I think there might be a mistake in the numbers for question five.","5번 문제 숫자에 오류가 있는 것 같아요.","Sorry, I think there might be a mistake in the numbers for question five."],
         ["Could you tell me how much time we have left?","시간이 얼마나 남았는지 알려 주실래요?","I can’t see the clock. Could you tell me how much time we have left?"],
         ["Should I raise my hand if I have a question during the test?","시험 중에 질문이 있으면 손을 들면 되나요?","Should I raise my hand if I have a question during the test?"],
-        ["My laptop froze, can I email my exam to you instead?","노트북이 멈췄는데 대신 시험지를 메일로 보내도 될까요?","Oh no, my laptop froze, can I email my exam to you instead?"],
+        ["My laptop froze. Can I email my exam to you instead?","노트북이 멈췄는데 대신 시험지를 메일로 보내도 될까요?","Oh no, my laptop froze. Can I email my exam to you instead?"],
       ],
       bank: [
         ["Please ask the proctor.","proctor","___에게 물어보세요.","감독관"],
@@ -503,7 +503,7 @@ export const CAMPUS_LV: Record<string, SceneLevels> = {
     hard: {
       expr: [
         ["Sorry to interrupt, but are graphing calculators permitted, or only the basic kind?","방해해서 죄송한데 공학용 계산기도 되나요, 아니면 일반 계산기만 되나요?","Sorry to interrupt, but are graphing calculators permitted, or only the basic kind?"],
-        ["I think there may be a misprint in question five, the numbers don’t add up.","5번 문제에 인쇄 오류가 있는 것 같아요, 숫자가 안 맞아요.","I think there may be a misprint in question five, the numbers don’t add up."],
+        ["I think there may be a misprint in question five. The numbers don’t add up.","5번 문제에 인쇄 오류가 있는 것 같아요, 숫자가 안 맞아요.","I think there may be a misprint in question five. The numbers don’t add up."],
         ["Would you mind giving us a heads-up when there are ten minutes left?","10분 남았을 때 미리 알려 주실 수 있을까요?","Would you mind giving us a heads-up when there are ten minutes left?"],
         ["Is it acceptable to email my answers if the upload portal keeps crashing?","제출 사이트가 계속 멈추면 답안을 메일로 보내도 될까요?","Is it acceptable to email my answers if the upload portal keeps crashing?"],
         ["I’m not sure whether to show my working here, or if the final answer is enough.","여기 풀이 과정을 써야 하는지, 최종 답만 써도 되는지 모르겠어요.","I’m not sure whether to show my working here, or if the final answer is enough."],
