@@ -10,6 +10,9 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import type { Badge } from '@/data/my';
 import { haptic, sfx } from '@/lib/feedback';
+import { useFirstGuideDue } from '@/state/first-guide';
+import { useRejectionPopupOpen } from '@/components/home/link-rejected-popup';
+import { useWelcomePopupOpen } from '@/components/home/link-welcome-popup';
 
 import { BadgeShine } from './badge-shine';
 import { badgeBg } from './my-blocks';
@@ -30,6 +33,12 @@ export function BadgeCelebrateHost() {
   // 다음에 띄울 배지들 — 지금 시트가 다 닫히면 하나씩 꺼내요
   const [queue, setQueue] = useState<Badge[]>([]);
   const onTab = (useSegments() as string[]).includes('(tabs)');
+  // 처음 사용 가이드가 떠 있는 동안은 줄만 세워 두고, 끝나면 띄워요
+  const guideDue = useFirstGuideDue();
+  // 연동 승인 · 반려 팝업이 떠 있으면 닫힐 때까지 기다려요 (가이드가 끝나며 함께 풀려도 겹치지 않게)
+  const welcomeOpen = useWelcomePopupOpen();
+  const rejectionOpen = useRejectionPopupOpen();
+  const linkPopup = welcomeOpen || rejectionOpen;
   // 이번에 띄웠거나 줄 세운 코드 — 본 것으로 보내기 전에 다시 받아도 같은 배지를 또 띄우지 않게
   const handled = useRef(new Set<string>());
   // [배지 보기] — 시트가 다 닫힌 뒤 옮겨요
@@ -51,7 +60,7 @@ export function BadgeCelebrateHost() {
   const badgeColor = useBadgeColorIndex(!!shown || queue.length > 0);
 
   // 탭 화면이고 아무 시트도 없으면 줄 맨 앞 배지를 띄워요 (그리는 중에 바로 — 효과에서 상태를 바꾸면 한 번 더 그려져요)
-  if (!shown && !closing && onTab && queue.length && !all.isPending) {
+  if (!shown && !closing && onTab && !guideDue && !linkPopup && queue.length && !all.isPending) {
     const [next, ...rest] = queue;
     setQueue(rest);
     setShown(next);

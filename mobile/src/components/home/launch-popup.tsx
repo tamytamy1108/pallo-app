@@ -15,6 +15,7 @@ import { Colors } from '@/constants/theme';
 import type { PopupBackground, LaunchPopup as Popup } from '@/data/home';
 import { createStore } from '@/lib/store';
 import { LayerModal } from '@/components/ui/sheet-stack';
+import { useFirstGuideDue } from '@/state/first-guide';
 
 import { nowDate } from './attendance';
 import { LineIcon } from './icons';
@@ -88,18 +89,20 @@ function PopupHost({ popups }: { popups: Popup[] }) {
   // 연동 반려 · 승인 팝업이 떠 있으면 닫힐 때까지 기다렸다가 떠요 (두 장이 겹치지 않게)
   const rejectionOpen = useRejectionPopupOpen();
   const welcomeOpen = useWelcomePopupOpen();
+  // 처음 사용 가이드가 끝날 때까지도 기다려요
+  const guideDue = useFirstGuideDue();
   // 홈이 맨 앞일 때만 떠요 — 레슨 같은 화면이 위에 열려 있으면(바로 레슨으로 들어간 경우) 문제 시계 위에 뜨지 않게, 홈으로 돌아오면 그때
   const front = useIsFocused();
 
   useEffect(() => {
-    if (shownOnce || !list.length || rejectionOpen || welcomeOpen || !front) return;
+    if (shownOnce || !list.length || rejectionOpen || welcomeOpen || guideDue || !front) return;
     const t = setTimeout(() => {
       shownOnce = true;
       setOpen(true);
       fade.set(withTiming(1, { duration: still ? 0 : 200 }));
     }, 900);
     return () => clearTimeout(t);
-  }, [list.length, still, fade, rejectionOpen, welcomeOpen, front]);
+  }, [list.length, still, fade, rejectionOpen, welcomeOpen, guideDue, front]);
 
   // 떠 있는 동안 다른 화면이 홈 위로 열리면(알림 · 링크로 레슨에 바로 들어감) 창을 내려 두고, 홈으로 돌아오면 다시 띄워요 — 레슨 위에 공지 창이 남던 것 (실기기 2026-12-02)
   useEffect(() => {
