@@ -19,18 +19,20 @@ import { toggleIn, useMeetStore } from '@/components/meet/meet-store';
 import { CH_CATS, findChallenge, useChallengeState, type ChCatKey, type Challenge } from '@/data/challenge';
 import type { EventItem } from '@/data/events';
 import { ALL_REGIONS, CLUB_CATS, MONTHS, NO_LIMIT, WEEK, type Club, type Meet } from '@/data/meet';
-import { useSavedExpressions, type ExpressionFrom, type SavedExpression } from '@/state/expressions';
+import { useSavedExpressions, type SavedExpression } from '@/state/expressions';
 
 import type { ChallengeSummary } from './challenges';
 import { toggleCommunityScrap } from './community';
 import { apiConfig } from './config';
 import {
   fetchSavedPosts,
+  EXPRESSION_FROM,
+  expressionSaveBody,
   removeMyExpression,
   SAVED_POSTS_KEY,
   restoreMyExpression,
+  saveMyExpression,
   setMeetSaved,
-  type ExpressionSourceKind,
   type MeetSaveKind,
   type MyClubItem,
   type MyExpression,
@@ -146,19 +148,21 @@ const summaryItem = (c: ChallengeSummary): SavedChallengeItem => ({
   hostedByMe: c.viewerRole === 'HOST',
 });
 
-const FROM_OF: Record<ExpressionSourceKind, ExpressionFrom> = { BOOK: 'book', SITUATION: 'trip', FREE_TALK: 'free', LISTENING: 'listen' };
-
-/** 표현 한 장 → 표현 카드 모양 (기기 데이터가 없을 때만) */
-const expressionOf = (x: MyExpression): SavedExpression => ({
+/**
+ * 표현 한 장 → 표현 카드 모양 (기기 데이터가 없을 때 · 실서버 표현함 가게 state/expressions).
+ * 학습 화면에서 저장한 줄(나온 곳 있음)은 기기에서 저장한 카드와 같은 모양 — 핵심 표현은 문장에서 뽑아요(exprCard).
+ * AI 첨삭에서 저장한 줄(나온 곳 없음)은 짧은 표현이라 그대로 핵심 표현 · 뜻이에요.
+ */
+export const expressionOf = (x: MyExpression): SavedExpression => ({
   id: x.id,
   en: x.example ?? x.expression,
   ko: x.meaning ?? '',
   fixed: x.fixedSentence ?? undefined,
   source: x.sourceTitle ?? '',
   savedAt: Date.parse(x.savedAt),
-  from: x.sourceKind ? FROM_OF[x.sourceKind] : undefined,
-  core: x.expression,
-  coreKo: x.meaning ?? undefined,
+  from: x.sourceKind ? EXPRESSION_FROM[x.sourceKind] : undefined,
+  core: x.sourceKind ? undefined : x.expression,
+  coreKo: x.sourceKind ? undefined : (x.meaning ?? undefined),
   correctionRequestId: x.correctionRequestId ?? undefined,
 });
 
@@ -386,15 +390,23 @@ export function useRemoveMyExpression() {
   });
 }
 
-/** 뺄 때 되돌릴 수 있는지 — 실서버는 첨삭 요청 id 가 있어야 다시 넣을 수 있어요 (가짜 서버는 늘 돼요) */
-export const canRestoreExpression = (x: SavedExpression) => apiConfig.useMock || !!x.correctionRequestId;
+/**
+ * 뺄 때 되돌릴 수 있는지 — 실서버는 AI 첨삭에서 저장한 줄(첨삭 요청 id)이나 학습 화면에서 저장한 줄(나온 곳)이어야 다시 넣을 수 있어요
+ * (둘 다 없는 옛 줄은 못 해요). 가짜 서버는 늘 돼요
+ */
+export const canRestoreExpression = (x: SavedExpression) => apiConfig.useMock || !!x.correctionRequestId || !!x.from;
 
-/** 방금 뺀 표현 되돌리기 (POST /me/expressions) — at: 뺄 때 목록 자리 (가짜 서버만 그 자리에 다시 넣어요) */
+/**
+ * 방금 뺀 표현 되돌리기 — at: 뺄 때 목록 자리 (가짜 서버만 그 자리에 다시 넣어요).
+ * 실서버: AI 첨삭 줄은 POST /me/expressions(첨삭 요청 id + 표현), 학습 화면 줄은 POST /me/expressions 학습 저장(카드 그대로 다시 저장)
+ */
 export function useRestoreMyExpression() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ x, at }: { x: SavedExpression; at: number }) =>
-      restoreMyExpression({ correctionRequestId: x.correctionRequestId ?? '', expression: x.core ?? x.en }, { card: x, at }),
+      apiConfig.useMock || x.correctionRequestId
+        ? restoreMyExpression({ correctionRequestId: x.correctionRequestId ?? '', expression: x.core ?? x.en }, { card: x, at })
+        : saveMyExpression(expressionSaveBody(x)),
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.myExpressions }),

@@ -29,6 +29,9 @@ import { getLastStep } from '@/state/progress';
 import { lessonBase } from '@/components/library/open-step';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 import type { NotiIcon } from '@/data/home';
+import { LgIcon } from '@/components/common/icons';
+import { HeartPop } from '@/components/ui/heart-pop';
+import { toggleNotiLike, useNotiLiked } from '@/state/noti-like';
 
 /**
  * 알림함 (프로토타입 notiHTML · .nt-tabs · .nt-row) — GET /me/notifications (api/use-notifications.ts).
@@ -182,13 +185,41 @@ function Row({ n, onPress }: { n: NotiRowView; onPress: () => void }) {
         <PText style={styles.txS} color={Colors.inkSub}>
           {n.time}
         </PText>
-        {n.action ? (
+        {n.like ? (
+          <LikeButton n={n} />
+        ) : n.action ? (
           <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={n.action} hitSlop={4} style={({ pressed }) => StyleSheet.flatten([styles.act, pressed && styles.actPressed])}>
             <PText style={styles.actText}>{n.action} ›</PText>
           </Pressable>
         ) : null}
       </View>
       {unread && <View style={styles.dot} />}
+    </Pressable>
+  );
+}
+
+/** '같이 갈래요?' 알림의 [좋아요] — 보낸 사람에게 좋아요 · 다시 누르면 취소 (화면 이동 없음 · state/noti-like) */
+function LikeButton({ n }: { n: NotiRowView }) {
+  const on = useNotiLiked(n.id);
+  const markRead = useMarkNotificationRead();
+  const name = n.who?.name;
+  const press = () => {
+    if (!n.read) markRead.mutate(n);
+    const now = toggleNotiLike(n.id);
+    if (now) showToast(name ? `${name}님에게 좋아요를 보냈어요` : '좋아요를 보냈어요');
+  };
+  return (
+    <Pressable
+      onPress={press}
+      accessibilityRole="button"
+      accessibilityLabel={on ? '좋아요 취소' : '좋아요'}
+      accessibilityState={{ selected: on }}
+      hitSlop={4}
+      style={({ pressed }) => StyleSheet.flatten([styles.act, styles.like, on && styles.likeOn, pressed && styles.actPressed])}>
+      <HeartPop on={on}>
+        <LgIcon name="heart" size={15} strokeWidth={2.4} fill={on ? Colors.rosePink : 'none'} />
+      </HeartPop>
+      <PText style={styles.actText}>좋아요</PText>
     </Pressable>
   );
 }
@@ -234,6 +265,8 @@ const styles = StyleSheet.create({
   actPressed: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: '0 0 0 #1E1A2B' },
   actText: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17 },
   // [좋아요]: 흰 바탕 + 빈 하트 → 누르면 연분홍 바탕 + 분홍 하트
+  like: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: Colors.white },
+  likeOn: { backgroundColor: '#FCE3EA' },
   dot: { width: 8, height: 8, marginTop: 8, borderRadius: 4, backgroundColor: Colors.rosePink },
   more: { marginTop: 14 },
   empty: { textAlign: 'center', paddingVertical: 30, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14 },

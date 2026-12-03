@@ -1,25 +1,27 @@
 /**
  * PRO'S NOTE 부품: 항목 → 표현 카드 변환 · 노트 한 줄 · 스터디 일기 카드.
  * 프로토타입 pnRow · pnDiaryHTML (.pn-row · .pn-dy). 항목 저장은 내 표현함(@/state/expressions)으로 가요.
+ * 스터디 일기는 서버(GET · PUT /me/pros-notes/{id}/diary — api/use-pros-note.ts).
  */
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { apiErrorMessage } from '@/api/errors';
+import { useProsNoteDiary, useSaveProsNoteDiary } from '@/api/use-pros-note';
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
-import { showToast } from '@/components/ui/toast';
+import { showToast, showWarnToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { DIARY_EXAMPLES, DIARY_QUESTIONS, DIARY_STICKERS, PRO_NOTES, teamNameByNo, type Diary, type ProNote, type ProNoteTag } from '@/data/account';
+import { DIARY_QUESTIONS, DIARY_STICKERS, PRO_NOTES, teamNameByNo, type Diary, type ProNote, type ProNoteTag } from '@/data/account';
 import { sfx } from '@/lib/feedback';
 import type { SavedExpression } from '@/state/expressions';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 
 import { Box, Icon, Lift } from './parts';
-import { saveDiary, useNoteState } from './store';
 
 export const PN_SOURCE = "PRO'S NOTE";
 
@@ -96,20 +98,19 @@ export function NoteRow({ n, fresh, first, onPress }: { n: NoteLike; fresh: bool
   );
 }
 
-/** 그 노트의 일기 (내가 쓴 것 → 없으면 예시) */
-export function useDiaryOf(id: string): Diary | null {
-  const { diary } = useNoteState();
-  return diary[id] ?? DIARY_EXAMPLES[id] ?? null;
-}
-
-const stamp = () => {
-  const t = new Date();
-  return `${t.getMonth() + 1}.${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
-};
+/** 일기 글 길이 상한 — 백엔드 ProsNoteDiary.MAX_TEXT_LENGTH 와 같아요 */
+const DIARY_TEXT_MAX = 500;
 
 /** 오늘의 스터디 일기: 잘한 것 스티커(여러 개) + 질문 하나 + 자유롭게 쓰기 · 나만 봐요 (프로토타입 pnDiaryHTML) */
 export function DiaryCard({ n }: { n: NoteLike }) {
-  const saved = useDiaryOf(n.id);
+  const q = useProsNoteDiary(n.id);
+  // 불러오는 중엔 비워 둬요 (빈 쓰기 칸이 잠깐 보였다 저장한 일기로 바뀌지 않게) — 못 불러오면 새로 쓸 수 있어요
+  if (q.isPending) return null;
+  return <DiaryCardBody n={n} saved={q.data ?? null} />;
+}
+
+function DiaryCardBody({ n, saved }: { n: NoteLike; saved: Diary | null }) {
+  const save = useSaveProsNoteDiary(n.id);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Diary>(() => saved ?? { st: [], q: 0, t: '' });
   const ed = !saved?.at || editing;
@@ -121,15 +122,19 @@ export function DiaryCard({ n }: { n: NoteLike }) {
     sfx(on ? 'pick' : 'tap');
     setDraft({ ...draft, st: on ? [...draft.st, k] : draft.st.filter((x) => x !== k) });
   };
-  const save = () => {
+  const submit = () => {
     if (!draft.t.trim() && !draft.st.length) {
       showToast('스티커를 고르거나 한 줄 써 주세요');
       return;
     }
-    saveDiary(n.id, { ...draft, at: stamp() });
-    setEditing(false);
-    sfx('save');
-    showToast('스터디 일기를 저장했어요 · 나만 볼 수 있어요');
+    save.mutate(draft, {
+      onSuccess: () => {
+        setEditing(false);
+        sfx('save');
+        showToast('스터디 일기를 저장했어요 · 나만 볼 수 있어요');
+      },
+      onError: (e) => showWarnToast(apiErrorMessage(e)),
+    });
   };
 
   return (
@@ -169,6 +174,7 @@ export function DiaryCard({ n }: { n: NoteLike }) {
             <GrowInput
               value={draft.t}
               onChangeText={(t) => setDraft({ ...draft, t })}
+              maxLength={DIARY_TEXT_MAX}
               multiline
               placeholder="생각나는 대로 짧게 써요"
               placeholderTextColor="#9B94A6"
@@ -185,11 +191,11 @@ export function DiaryCard({ n }: { n: NoteLike }) {
                 hitSlop={8}>
                 <PText style={styles.ch}>질문 바꾸기 ↻</PText>
               </Pressable>
-              <Pressable onPress={save} accessibilityRole="button" style={styles.edit}>
+              <Pressable onPress={submit} disabled={save.isPending} accessibilityRole="button" accessibilityState={{ busy: save.isPending }} style={styles.edit}>
                 {({ pressed }) => (
                   <Lift radius={20} dx={0} dy={3} pressed={pressed}>
                     <View style={styles.sv}>
-                      <PText style={styles.svText}>{saved?.at ? '고쳐서 저장' : '일기 저장'}</PText>
+                      <PText style={styles.svText}>{save.isPending ? '저장하는 중…' : saved?.at ? '고쳐서 저장' : '일기 저장'}</PText>
                     </View>
                   </Lift>
                 )}

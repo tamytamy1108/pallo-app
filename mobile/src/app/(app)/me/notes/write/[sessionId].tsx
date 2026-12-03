@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { apiErrorMessage, isApiError } from '@/api/errors';
 import { PROS_NOTE_QUESTION_MAX, type ProsNoteDraft } from '@/api/pros-note-write';
 import { isAnswered, useProsNoteWrite, type NoteWriteItem } from '@/api/use-pros-note-write';
-import { MemberFace } from '@/components/account/member-face';
+import { MemberFace } from '@/components/character/avatar';
 import { AccountPage, Bar, Box, Icon, Lift, TextLink } from '@/components/account/parts';
 import { MemberOnly } from '@/components/common/member-lock';
 import { Button } from '@/components/ui/button';
@@ -23,7 +23,6 @@ import { haptic, sfx } from '@/lib/feedback';
 
 const WD = '일월화수목금토';
 /** 받는 사람 얼굴 색 (이름 순서대로 돌려 써요) */
-const FACE = [Colors.yellow, Colors.sky, Colors.rosePink, Colors.lavender];
 
 /** 확인 창 하나 — 무엇을 묻는지 */
 type Ask = { kind: 'send' } | { kind: 'remove'; item: NoteWriteItem } | { kind: 'leave' } | { kind: 'discard' };
@@ -250,7 +249,7 @@ function WriteItem({ no, item, onEdit, onRemove, onRetry }: { no: number; item: 
   );
 }
 
-/** 받는 사람 — 내가 앉은 테이블 출석자 */
+/** 받는 사람 — 내가 앉은 테이블 출석자 (얼굴 = 서버 합성 이미지, 없으면 이름으로 그린 얼굴) */
 function Recipients({ d }: { d: ProsNoteDraft }) {
   return (
     <View style={styles.to}>
@@ -259,7 +258,7 @@ function Recipients({ d }: { d: ProsNoteDraft }) {
         <View style={styles.faces}>
           {d.attendees.map((a, i) => (
             <View key={a.code ?? `${a.name}-${i}`} style={styles.face}>
-              <MemberFace name={a.name} color={FACE[i % FACE.length]} size={34} />
+              <MemberFace name={a.name} uri={a.avatarPath} size={34} />
               <PText style={styles.faceName} numberOfLines={1}>
                 {a.name}
               </PText>

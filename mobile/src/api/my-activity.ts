@@ -6,8 +6,10 @@
  *   GET /app/api/v2/me/saved-posts?page=&size=  → 라운지 저장함 (스크랩한 커뮤니티 글, 피드 카드 모양)
  * 바꾸기:
  *   PUT · DELETE /clubs|hangouts|events/{id}/save → 모임 찜 · 찜 취소 (멱등, 204)
+ *   POST /me/expressions                         → 표현 넣기 (200, 같은 표현이면 그 줄 그대로). 본문 둘 중 하나:
+ *                                                  · 첨삭 요청 id + 표현 → 방금 뺀 AI 첨삭 표현 되돌리기 (뜻은 서버가 채워요)
+ *                                                  · 나온 곳 종류 + 표현 · 뜻 · 고친 문장 · 나온 곳 이름 → 학습 화면(교재 · 상황 · 프리토킹 · 리스닝 룸)에서 저장
  *   DELETE /me/expressions/{id}                  → 표현함에서 빼기 (멱등, 204)
- *   POST /me/expressions                         → 방금 뺀 표현 되돌리기 (첨삭 요청 id + 표현, 뜻은 서버가 채워요)
  * 챌린지 찜은 api/challenges(setChallengeSaved), 글 스크랩은 api/community(toggleCommunityScrap) 를 그대로 써요.
  *
  * 서버가 지금 채우는 것: 내 모임의 동아리(방장 · 정식 멤버) · 번개(연 것 · 참여한 것), 찜한 동아리 · 번개 · 이벤트, 찜한 챌린지, 내 표현함(표현 노트).
@@ -20,12 +22,13 @@ import { getMeetStore, toggleIn } from '@/components/meet/meet-store';
 import { chCat, findChallenge, getChallengeState, isExpr, type Challenge } from '@/data/challenge';
 import type { EventItem } from '@/data/events';
 import { CLUB_CATS, CLUBS, MEETS, MONTHS, type Club, type Meet } from '@/data/meet';
-import { getSavedExpressions, removeExpression, restoreExpression, type ExpressionFrom, type SavedExpression } from '@/state/expressions';
+import { exprFrom, getSavedExpressions, removeExpression, restoreExpression, saveExpression, type ExpressionFrom, type SavedExpression } from '@/state/expressions';
 import { getMe } from '@/state/me';
 import { findEvent } from '@/components/event/event-model';
 import { mockEventById, mockJoinedEvents, type ServerEvent } from './events';
 
 import { http } from './client';
+import { ApiError } from './errors';
 import type { CommunityPost } from './community';
 import { apiConfig } from './config';
 import { mock } from './mock';
@@ -117,6 +120,27 @@ export type MyExpressionPage = { rows: MyExpression[]; totalCount: number };
 
 /** 되돌리기 본문 (POST /me/expressions) */
 export type MyExpressionRestoreBody = { correctionRequestId: string; expression: string };
+
+/** 표현 길이 한도 — 서버 expression 칸(VARCHAR 500, 회원당 한 줄 유니크)과 같아요 */
+export const EXPRESSION_MAX_LENGTH = 500;
+
+/**
+ * 내 표현함 최대 개수 — 서버 ExpressionNote.MAX_PER_MEMBER 와 같아요. 서버가 이 개수를 넘는 새 저장을 409(문구 그대로 보여 줘요)로 막으니,
+ * 목록 첫 쪽을 이 크기로 받으면 늘 전부 들어와요 (저장했는지 판단 · 내 표현함 화면 모두 첫 쪽만 봐요)
+ */
+export const EXPRESSION_MAX_COUNT = 100;
+
+/**
+ * 학습 화면 저장 본문 (POST /me/expressions, 첨삭 요청 id 없이) — expression 500자(EXPRESSION_MAX_LENGTH) · meaning 300자 ·
+ * fixedSentence 500자 · sourceTitle 200자까지. 첨삭 요청 id 와 나온 곳 종류를 같이 보내면 서버가 400 이에요
+ */
+export type MyExpressionSaveBody = {
+  expression: string;
+  meaning: string | null;
+  fixedSentence: string | null;
+  sourceKind: ExpressionSourceKind;
+  sourceTitle: string | null;
+};
 
 /** 찜하는 모임 종류 → 경로 (PUT · DELETE /{path}/{id}/save) */
 export type MeetSaveKind = 'CLUB' | 'HANGOUT' | 'EVENT';
@@ -248,6 +272,17 @@ const challengeToItem = (p: Challenge): SavedChallengeItem => ({
 });
 
 const SOURCE_KIND: Record<ExpressionFrom, ExpressionSourceKind> = { book: 'BOOK', trip: 'SITUATION', free: 'FREE_TALK', listen: 'LISTENING' };
+/** 서버 나온 곳 종류 → 기기 카드의 나온 곳 */
+export const EXPRESSION_FROM: Record<ExpressionSourceKind, ExpressionFrom> = { BOOK: 'book', SITUATION: 'trip', FREE_TALK: 'free', LISTENING: 'listen' };
+
+/** 기기 카드 → 학습 저장 본문 (POST /me/expressions). 나온 곳 종류가 없으면 저장한 곳 글자로 짐작해요 (exprFrom) */
+export const expressionSaveBody = (x: Omit<SavedExpression, 'id' | 'savedAt'>): MyExpressionSaveBody => ({
+  expression: x.en,
+  meaning: x.ko || null,
+  fixedSentence: x.fixed || null,
+  sourceKind: SOURCE_KIND[exprFrom(x)],
+  sourceTitle: x.source || null,
+});
 
 const expressionToItem = (x: SavedExpression): MyExpression => ({
   id: x.id,
@@ -285,13 +320,31 @@ export function fetchSavedChallenges({ signal }: Opts = {}): Promise<SavedChalle
 }
 
 /** GET /me/expressions?page=&size= (page 는 1부터) */
-export function fetchMyExpressions({ page = 1, size = 100, signal }: Opts & { page?: number; size?: number } = {}): Promise<MyExpressionPage> {
+export function fetchMyExpressions({ page = 1, size = EXPRESSION_MAX_COUNT, signal }: Opts & { page?: number; size?: number } = {}): Promise<MyExpressionPage> {
   if (apiConfig.useMock)
     return mock('myExpressions', () => {
       const all = getSavedExpressions().map(expressionToItem);
       return { rows: all.slice((page - 1) * size, page * size), totalCount: all.length };
     });
   return http.get('/me/expressions', { query: { page, size }, signal });
+}
+
+/**
+ * POST /me/expressions (첨삭 요청 id 없이) — 학습 화면에서 저장. 같은 표현(대소문자 · 앞뒤 공백 무시)이 이미 있으면 그 줄을 그대로 돌려줘요.
+ * 레슨 · 상황 · 리스닝 룸의 저장 버튼은 state/expressions 가 부르고(ExpressionsSync 가 이어 줌), 표현함 [되돌리기] 는 첨삭 요청 id 가 없는 줄에 써요.
+ * 표현이 500자(EXPRESSION_MAX_LENGTH)를 넘으면 보내지 않고 400 오류로 끝내요 (서버도 같은 한도). 가짜 서버는 기기 표현함에 넣어요.
+ */
+export function saveMyExpression(body: MyExpressionSaveBody): Promise<MyExpression> {
+  if (body.expression.trim().length > EXPRESSION_MAX_LENGTH)
+    return Promise.reject(new ApiError({ kind: 'client', status: 400, code: 'too_long', message: `표현은 ${EXPRESSION_MAX_LENGTH}자까지 저장할 수 있어요` }));
+  if (apiConfig.useMock)
+    return mock('saveMyExpression', () => {
+      saveExpression({ en: body.expression, ko: body.meaning ?? '', fixed: body.fixedSentence ?? undefined, source: body.sourceTitle ?? '', from: EXPRESSION_FROM[body.sourceKind] });
+      const saved = getSavedExpressions().find((x) => x.en === body.expression);
+      if (!saved) throw new Error(`저장한 표현을 찾지 못했어요: ${body.expression}`);
+      return expressionToItem(saved);
+    });
+  return http.post<MyExpression>('/me/expressions', body);
 }
 
 /** DELETE /me/expressions/{id} — 표현함에서 빼기. 없거나 이미 뺐어도 성공(204) */

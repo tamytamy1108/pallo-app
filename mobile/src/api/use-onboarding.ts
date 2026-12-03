@@ -3,6 +3,7 @@
  * 보내기 훅은 실패하면 토스트를 띄우고(부르는 화면마다 빠뜨리지 않게), 끝나면 바뀌는 목록을 다시 받아요.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { showToast } from '@/components/ui/toast';
 import { markLinkWaited } from '@/state/link-waited';
@@ -10,7 +11,7 @@ import { getOnboarding, updateOnboarding } from '@/state/onboarding';
 
 import { createLinkRequest } from './branch-link';
 import { apiErrorMessage } from './errors';
-import { branchGuideView, nearestBranches, submitOnboarding, type BranchOption, type LatLng, type OnboardingBody, type OnboardingResult } from './onboarding';
+import { branchGuideView, nearestBranches, submitOnboarding, withDistances, type BranchOption, type BranchOptionRow, type LatLng, type OnboardingBody, type OnboardingResult } from './onboarding';
 import { assetCatalogQuery, branchOptionsQuery, branchPublicGuideQuery, onboardingInfoQuery, queryKeys, trialSlotsQuery } from './queries';
 import { createTrialApplication, type TrialApplicationBody } from './trial-applications';
 
@@ -53,8 +54,19 @@ export function groupBranches(rows: BranchOption[]): BranchGroup[] {
 
 const selectBranchOptions = (rows: BranchOption[]) => ({ rows, groups: groupBranches(rows), nearest: nearestBranches(rows) });
 
-/** GET /branches — 지점 시트 (지역 묶음까지). near(내 위치)를 주면 가까운 순 · 거리 · 방위도 */
-export const useBranchOptions = (near: LatLng | null = null) => useQuery({ ...branchOptionsQuery(near), select: selectBranchOptions });
+/**
+ * GET /branches — 지점 시트 (지역 묶음까지). near(내 위치)를 주면 기기 안에서 거리 · 방위를 붙여 가까운 순으로.
+ * 내 위치는 서버로 보내지 않아요 (개인위치정보를 수집하지 않게 — 위치정보법).
+ */
+export function useBranchOptions(near: LatLng | null = null) {
+  const lat = near?.lat;
+  const lng = near?.lng;
+  const select = useCallback(
+    (rows: BranchOptionRow[]) => selectBranchOptions(withDistances(rows, lat != null && lng != null ? { lat, lng } : null)),
+    [lat, lng],
+  );
+  return useQuery({ ...branchOptionsQuery(), select });
+}
 
 /** 지금 온보딩 값으로 POST /onboarding 본문을 만들어요 (고른 길의 블록 하나만) */
 export function onboardingBody(path: OnboardingBody['path']): OnboardingBody {
