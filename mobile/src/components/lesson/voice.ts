@@ -14,29 +14,28 @@ import { hasJapanese, voiceCodeOf } from '@/lib/study-lang';
  * - useDictation: 한 번 말하고 잠깐 멈추면 그 말을 답으로 (스피킹 퀴즈 · 프리토킹 · 키워드)
  */
 /**
- * 인물 목소리 (사용자 결정 2026-12-01 · 후보 시트): 정해 둔 기기 목소리만 (높낮이는 아이폰에서 소리가 깨져서 안 바꿔요).
- * Lily Samantha · Sonya Karen(호주) · Logan Daniel(영국) · Aiden Reed(영국) · 나 Samantha · 기본 읽기 Karen
+ * 인물 목소리 (사용자 결정 2026-12-03): 영어 여자 인물은 모두 Samantha · 남자 인물은 모두 Daniel · 나는 Karen.
+ * 주인공 넷만 서로 다르게 (그리고 나 Karen 과도 다르게): Lily Samantha · Logan Daniel · Sonya Moira(아일랜드) · Aiden Reed(영국).
+ * 일본어는 Kyoko(여) · Otoya(남) — Eloquence(Eddy · Flo …)는 일본어를 읽으면 깨져요.
+ * 높낮이는 아이폰에서 소리가 깨져서 안 바꿔요.
  */
-/** 사람 → 목소리 이름 묶음을 한 언어 코드로 */
-function cast(lang: string, names: Record<string, string>): Record<string, VoicePick> {
-  return Object.fromEntries(Object.entries(names).map(([who, name]) => [who, { name, lang }]));
-}
 const PREFER: Record<string, VoicePick> = {
-  Lily: { name: 'Samantha', lang: 'en-US' },
-  Sonya: { name: 'Karen', lang: 'en-AU' },
-  Logan: { name: 'Daniel', lang: 'en-GB' },
+  Sonya: { name: 'Moira', lang: 'en-IE' },
   Aiden: { name: 'Reed', lang: 'en-GB' },
-  [ME]: { name: 'Samantha', lang: 'en-US' },
-  // 상황 맵 직원도 목소리를 정해 둬요 (2026-12-03 · '자동'은 말한 차례에 따라 바뀌어서 지금 목소리를 들어 볼 수 없었어요).
-  // 기계 같은 옛 목소리(Fred · Ralph · Albert · Kathy)는 빼고, 같은 맵 안에서는 되도록 겹치지 않게.
-  ...cast('en-US', { Grace: 'Flo', Mia: 'Sandy', Sophie: 'Flo', Martha: 'Shelley', Tammy: 'Shelley', Tiffany: 'Sandy', Ben: 'Eddy', Jason: 'Eddy', Paul: 'Eddy', Chris: 'Rocko', Eric: 'Rocko', Marcus: 'Reed' }),
-  ...cast('en-IE', { Emma: 'Moira', Olivia: 'Moira' }),
-  ...cast('en-ZA', { Helen: 'Tessa', Rachel: 'Tessa' }),
-  ...cast('en-IN', { Megan: 'Tara', Zio: 'Tara', David: 'Rishi', Ryan: 'Rishi', Jun: 'Aman', Owen: 'Aman' }),
-  ...cast('en-GB', { Jordan: 'Daniel', Noah: 'Daniel' }),
-  // 일본어는 애플 기본 목소리만 (Kyoko 여 · Otoya 남) — Eloquence(Eddy · Flo …)는 일본어를 읽으면 깨져요 (사용자 2026-12-03)
-  ...cast('ja-JP', { Aoi: 'Kyoko', Ito: 'Kyoko', Yui: 'Kyoko', Hana: 'Kyoko', Morita: 'Kyoko', Haruka: 'Kyoko', Mio: 'Kyoko', Sato: 'Kyoko' }),
-  ...cast('ja-JP', { Haruto: 'Otoya', Nakamura: 'Otoya', Takahashi: 'Otoya', Yamada: 'Otoya', Ishikawa: 'Otoya', Kobayashi: 'Otoya', Suzuki: 'Otoya', Tanaka: 'Otoya', Kenta: 'Otoya', Mori: 'Otoya', Riku: 'Otoya', Watanabe: 'Otoya', Yamamoto: 'Otoya' }),
+  [ME]: { name: 'Karen', lang: 'en-AU' },
+};
+/** 성별로 정한 목소리 (PREFER 에 없는 인물) */
+const BY_GENDER: Record<'en' | 'ja', Record<'f' | 'm', VoicePick>> = {
+  en: { f: { name: 'Samantha', lang: 'en-US' }, m: { name: 'Daniel', lang: 'en-GB' } },
+  ja: { f: { name: 'Kyoko', lang: 'ja-JP' }, m: { name: 'Otoya', lang: 'ja-JP' } },
+};
+/** 이 사람이 이 말(언어)을 읽을 목소리 — 정해 둔 목소리 → 성별 목소리 → (성별 모름) 자동 */
+const preferOf = (who: string, code: string): VoicePick | undefined => {
+  const own = PREFER[who];
+  if (own && own.lang.slice(0, 2) === code.slice(0, 2)) return own;
+  const g = GENDER[who];
+  const lang = code.slice(0, 2);
+  return g && (lang === 'en' || lang === 'ja') ? BY_GENDER[lang][g] : own;
 };
 /** 인물이 없는 글(문장 · 예문 · 모범 답) 기본 읽기 목소리 */
 const BASE = '@base';
@@ -68,7 +67,7 @@ export function say(text: string, rate = 0.92, who?: string, onDone?: () => void
   }
   // 말하는 사람(인물 · 나)마다 다른 기기 목소리 · 인물이 없으면 기본 읽기 목소리
   afterVoices(() => {
-    const voice = who ? voiceFor(who, voiceCodeOf(text), GENDER[who], PREFER[who]) : baseVoice(text);
+    const voice = who ? voiceFor(who, voiceCodeOf(text), GENDER[who], preferOf(who, voiceCodeOf(text))) : baseVoice(text);
     speak(text, { rate: Math.min(1.25, rate * SPEED), voice, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
   });
 }
@@ -76,7 +75,7 @@ export function say(text: string, rate = 0.92, who?: string, onDone?: () => void
 export const stopSay = () => stopSpeaking();
 
 /** 인물 목소리 (Lv.3·4 읽어 주기도 같은 목소리): 기기 음성 id · 높낮이 */
-export const castOf = (who: string, text: string) => ({ voice: voiceFor(who, voiceCodeOf(text), GENDER[who], PREFER[who]) });
+export const castOf = (who: string, text: string) => ({ voice: voiceFor(who, voiceCodeOf(text), GENDER[who], preferOf(who, voiceCodeOf(text))) });
 
 /** 기본 읽기 목소리 (영어만 Karen · 다른 언어는 기기 기본) */
 export const baseVoice = (text: string) => {
