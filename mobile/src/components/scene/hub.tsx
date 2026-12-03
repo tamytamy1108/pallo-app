@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
-import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -80,10 +81,12 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
   const id = sceneIdOf(map.id, scene.no);
   const doneFlags = [useIsDone(sceneStepKey(id, 'mis')), useIsDone(sceneStepKey(id, 'flow')), useIsDone(sceneStepKey(id, 'bank')), useIsDone(sceneStepKey(id, 'exq')), useIsDone(sceneStepKey(id, 'talk'))];
   const nextId = SCENE_STEPS.find((_, i) => !doneFlags[i])?.id;
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const showNext = useShowNextStep(scrollRef, SCENE_STEPS.findIndex((s) => s.id === nextId));
   if (!c) return null;
   const items = sceneListenItems(scene, c, lv).length;
   return (
-    <ScrollView style={styles.flex} contentContainerStyle={[styles.body, { paddingBottom: endPad }]} showsVerticalScrollIndicator={false}>
+    <ScrollView ref={scrollRef} onLayout={showNext.onViewLayout} onScroll={showNext.onScroll} scrollEventThrottle={16} style={styles.flex} contentContainerStyle={[styles.body, { paddingBottom: endPad }]} showsVerticalScrollIndicator={false}>
       <View style={styles.hero}>
         <Drop dx={3} dy={3} radius={8}>
           {/* 상황 맵 표지 (사용자 결정 2026-12-03): 크림 바탕 · 위 색 띠에 실제 로고 글자 PALLO · 아래 시리즈 이름 + 검은 언어 알약 */}
@@ -164,13 +167,84 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
       {/* 리스닝 룸 (보라 카드) — 과 화면과 같은 공용 카드 */}
       <ListenCard onPress={onListen} accessibilityLabel={`리스닝 룸 · 이 퀘스트 문장 ${items}개`} />
 
-      <View style={styles.steps}>
+      <View style={styles.steps} onLayout={showNext.onStepsLayout}>
         {SCENE_STEPS.map((s, i) => (
-          <SceneStepCard key={s.id} sceneId={id} step={s} index={i} done={doneFlags[i]} next={s.id === nextId} onPress={() => onStep(s)} />
+          <View key={s.id} onLayout={(e) => showNext.onCardLayout(i, e)}>
+            <SceneStepCard sceneId={id} step={s} index={i} done={doneFlags[i]} next={s.id === nextId} onPress={() => onStep(s)} />
+          </View>
         ))}
       </View>
     </ScrollView>
   );
+}
+
+/**
+ * '다음' 단계 카드가 보이게 부드럽게 내려요 (사용자 요청 2026-12-03).
+ * 단계를 끝내고 퀘스트 화면으로 돌아오면 늘 · 처음 열 때는 그 카드가 화면 밖에 있을 때만.
+ */
+function useShowNextStep(scrollRef: RefObject<ScrollViewInstance | null>, nextAt: number) {
+  const box = useRef({ y: 0, h: 0, stepsY: -1 });
+  const cards = useRef<{ y: number; h: number }[]>([]);
+  const nextRef = useRef(nextAt);
+  const opened = useRef(false);
+  const focused = useRef(false);
+  useEffect(() => {
+    nextRef.current = nextAt;
+  }, [nextAt]);
+
+  /** 카드가 화면 안에 다 보이게 (이미 보이면 그대로) · 잴 것이 아직 없으면 false */
+  const bring = useCallback(() => {
+    const card = cards.current[nextRef.current];
+    const { y, h, stepsY } = box.current;
+    if (!card || !h || stepsY < 0) return false;
+    const top = stepsY + card.y;
+    const bottom = top + card.h;
+    if (top < y + NEXT_GAP) scrollRef.current?.scrollTo({ y: Math.max(0, top - NEXT_GAP), animated: true });
+    else if (bottom > y + h - NEXT_GAP) scrollRef.current?.scrollTo({ y: bottom + NEXT_GAP - h, animated: true });
+    return true;
+  }, [scrollRef]);
+  // 처음 열 때: 다 잰 뒤 한 번
+  const tryOpen = useCallback(() => {
+    if (!opened.current && bring()) opened.current = true;
+  }, [bring]);
+
+  // 돌아올 때: 화면이 다 바뀐 뒤에 (처음 포커스는 위 tryOpen 이 맡아요)
+  useFocusEffect(
+    useCallback(() => {
+      if (!focused.current) {
+        focused.current = true;
+        return;
+      }
+      const t = setTimeout(bring, BACK_SCROLL_MS);
+      return () => clearTimeout(t);
+    }, [bring]),
+  );
+
+  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    box.current.y = e.nativeEvent.contentOffset.y;
+  }, []);
+  const onViewLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      box.current.h = e.nativeEvent.layout.height;
+      tryOpen();
+    },
+    [tryOpen],
+  );
+  const onStepsLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      box.current.stepsY = e.nativeEvent.layout.y;
+      tryOpen();
+    },
+    [tryOpen],
+  );
+  const onCardLayout = useCallback(
+    (i: number, e: LayoutChangeEvent) => {
+      cards.current[i] = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height };
+      tryOpen();
+    },
+    [tryOpen],
+  );
+  return { onScroll, onViewLayout, onStepsLayout, onCardLayout };
 }
 
 /** 단계 카드 — 모양은 과 화면과 같은 공용 StepCard (설명 한 줄 · 누르면 내려앉아요) */
@@ -428,6 +502,10 @@ const styles = StyleSheet.create({
   npSkipDown: { backgroundColor: 'rgba(30,26,43,0.06)' },
   npSkipText: { fontFamily: Font.body800, fontSize: 15, lineHeight: 20 },
 });
+
+/** '다음' 단계 카드 위아래 여백 · 돌아온 뒤 내리기까지 (화면 바뀜이 끝나게 · ms) */
+const NEXT_GAP = 16;
+const BACK_SCROLL_MS = 350;
 
 /** 미션 문장을 다 읽고 접히기까지 (ms) · 소리를 끈 사람은 읽을 시간 */
 const FOLD_AFTER_MS = 600;

@@ -1195,7 +1195,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: Font.body900, fontSize: 32, lineHeight: 40, letterSpacing: -1.2 },
   titleRow: { flexDirection: 'row', flexWrap: 'wrap' },
   word: { marginRight: 8 },
-  kicker: { fontFamily: Font.poster, fontSize: 30, lineHeight: 34, letterSpacing: 0.2 },
+  // Anton 은 원래 줄 높이가 글자의 1.5배라 34 로 줄이면 아이폰에서 윗부분이 잘렸어요 → 45 로 그리고 늘어난 만큼 위아래를 당겨 자리는 그대로 (2026-12-03)
+  kicker: { fontFamily: Font.poster, fontSize: 30, lineHeight: 45, marginTop: -6, marginBottom: -5, letterSpacing: 0.2 },
   // 스티커처럼 잉크 그림자 — 하늘색이 바뀌어도 읽혀요
   kickerOn: { textShadowColor: Colors.ink, textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 0 },
   sub: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20, opacity: 0.85 },

@@ -19,6 +19,7 @@ import { useLearnPrefs } from '@/state/learn-prefs';
 
 import { ScoreHead } from '@/components/lesson/celebrate';
 import { Avatar, BigBtn, CHEER_BOTTOM, Drop, FeedbackFoot, Foot, Opt, PINK_INK, reactGoodFor, ResultRow, RetryFoot, SpeakRound, SUB, pick, shuffle, useSay, type OptState } from './parts';
+import { beginnerGloss } from './gloss-line';
 import { jaHints } from './ja-hints';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
@@ -125,6 +126,8 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
   const m = M[i];
   const ans = m.lv[L];
   const ansKo = m.kos[L] ?? m.ko;
+  // 보기마다 뜻: 오답 보기는 같은 대화의 다른 줄이라 그 줄의 뜻을 써요 (답이 나온 뒤 모든 보기에 · 사용자 요청 2026-12-04)
+  const koOf = (o: string) => (o === ans ? ansKo : (() => { const b = M.find((x) => x.lv[L] === o); return b ? (b.kos[L] ?? b.ko) : undefined; })());
   // 직원 말 글자는 고급까지 보여요 (고급은 뜻 없이 영어만 · 빠르게 읽어 줘요 — 사용자 결정 2026-12-03). 글자 없는 듣기는 Lv.4 만
   const show = L <= 3 || noListen;
   const [opts] = useState(() => shuffle([ans, ...shuffle(M.filter((_, k) => k !== i).map((x) => x.lv[L])).slice(0, 2)]));
@@ -175,8 +178,9 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
         {/* 힌트 글은 다른 문제처럼 문제(직원 말) 바로 아래, 보기 위 */}
         {steps.cards}
         <View ref={optsRef} onLayout={measureOpts} style={[styles.opts, { marginTop: OPTS_TOP + thumbGap }, measuring && styles.measuring]} accessibilityLabel="보기">
+          {/* 낱말 뜻(B-2)은 답이 나온 뒤 모든 보기에 — 고르기 전에 보이면 답을 알려 줘요 (2026-12-04) */}
           {opts.map((o, k) => (
-            <Opt key={`${k}-${o}`} label={o} sub={done && o === ans && ansKo ? ansKo : undefined} state={stateOf(o)} onPress={() => choose(o)} />
+            <Opt key={`${k}-${o}`} label={o} sub={done ? koOf(o) : undefined} gloss={done ? beginnerGloss(o, L) : undefined} state={stateOf(o)} onPress={() => choose(o)} />
           ))}
         </View>
       </ScrollView>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useBackQuit } from '@/components/lesson/use-back-quit';
 import { useEndOnKeyboard } from '@/components/ui/end-on-keyboard';
-import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { Keyboard, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { GrowInput } from '@/components/ui/grow-input';
@@ -299,6 +299,8 @@ export function TalkScreen({
     sfx('send');
     setDraft('');
     setEx(false);
+    // 보내면 키보드를 내려 답 · 다음 말이 보이게 (칸을 누르면 다시 올라와요)
+    Keyboard.dismiss();
     Promise.resolve(onSend(v)).catch(() => {
       setDraft(v);
       setMode('write');

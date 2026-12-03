@@ -2238,7 +2238,7 @@ BUILD.japan = (EL, SC) => {
  * SC: 스터디 맵 [[이름, 진도, 'soon'|'cur'|'open'], …] (+ SC.sel = 고른 섬) · 상황 맵 [[장면 이름, 아이콘, 'done'|'cur'|'open'|'soon'], …]
  * onOpen(번호): 아래 카드의 버튼을 눌렀을 때
  */
-export function mountWorld(host, id, SC, onOpen) {
+export function mountWorld(host, id, SC, onOpen, firstDraw = true) {
   OPEN = onOpen;
   let f = BUILD[id];
   if (!f) {
@@ -2250,6 +2250,11 @@ export function mountWorld(host, id, SC, onOpen) {
   const t0 = Date.now();
   const S = f(host, SC);
   const t1 = Date.now();
+  // firstDraw = false: 첫 그림은 부르는 쪽이 나눠서 (prepSteps → draw · world-view)
+  if (!firstDraw) {
+    if (__DEV__) console.log(`[gl] ${id} 지도 만들기 ${t1 - t0}ms`);
+    return S;
+  }
   S.draw();
   // 바꾼 지도가 늦게 뜨면 어디가 오래 걸리는지 보려고 (만들기 · 첫 그림 = 셰이더 준비 포함)
   if (__DEV__) console.log(`[gl] ${id} 지도 만들기 ${t1 - t0}ms · 첫 그림 ${Date.now() - t1}ms`);

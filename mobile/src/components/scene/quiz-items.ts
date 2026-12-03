@@ -14,6 +14,7 @@ import type { SceneContent } from '@/data/situation-content';
 import { langNameOf } from '@/lib/study-lang';
 
 import { shuffle } from './parts';
+import { blankGloss, optGloss } from './quiz-gloss';
 
 /** 문제 위 칸 · 아래 칸에 들어가는 것 */
 export type QuizPart =
@@ -32,6 +33,10 @@ export type QuizItem = {
   opts: string[];
   /** 문법 팁 (Lv.0 문법) */
   tip?: string;
+  /** 빈칸 낱말의 한국어 뜻 — 답한 뒤에만 정답 보기 아래에 (よんで → 불러) */
+  gloss?: string;
+  /** 빈칸 문제 보기마다 한국어 뜻 (정답 + 오답) — 문제를 끝낸 뒤에만 모든 보기 아래에 */
+  optKo?: Record<string, string>;
   /** 결과 · 저장에 쓰는 [영어 문장, 뜻] */
   mk: [string, string];
   /** 문제가 나오면 읽어 줄 상대의 말 */
@@ -68,12 +73,20 @@ export function quizItems(c: SceneContent, lv: QuizLevel): QuizItem[] {
     if (b && i % 3 === 2 && lv <= 2) {
       // 빈칸 오답: 그 문제의 오답 2개 + 다른 문제의 빈칸 단어 (정답 문장에 없는 것)
       const more = Q.map((_, n) => Q[(i + 5 + n) % Q.length][4]).filter((x): x is string => !!x && x !== b && !wb.includes(x) && x.length > 3 && !a.includes(x));
+      const opts = [...wb.filter(Boolean), ...more].slice(0, 3);
+      const optKo: Record<string, string> = {};
+      for (const o of [b, ...opts]) {
+        const ko = optGloss(c, a, b, o);
+        if (ko) optKo[o] = ko;
+      }
       return {
         kick: lv === 1 ? '빈칸에 들어갈 말을 골라요' : '빈칸을 채워 이 상황에 맞는 문장을 완성해요',
         top: lv === 1 ? { k: 'prompt', text: k } : ctx(cx),
         q: blankOf(a, b),
         ans: b,
-        opts: [...wb.filter(Boolean), ...more].slice(0, 3),
+        opts,
+        gloss: blankGloss(c, a, b),
+        optKo,
         mk,
       };
     }

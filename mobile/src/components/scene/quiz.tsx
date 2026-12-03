@@ -209,7 +209,8 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
         {steps.cards}
         <View ref={optsRef} onLayout={measureOpts} style={[styles.opts, { marginTop: OPTS_TOP + thumbGap }, measuring && styles.measuring]} accessibilityLabel="보기">
           {opts.map((o, k) => (
-            <Opt key={`${k}-${o}`} label={o} state={stateOf(o)} onPress={() => choose(o)} />
+            // 빈칸 문제: 문제를 끝내면 모든 보기 아래에 그 낱말 뜻 (답하기 전엔 안 보여요 — 정답 힌트가 되니까)
+            <Opt key={`${k}-${o}`} label={o} sub={done ? item.optKo?.[o] : undefined} state={stateOf(o)} onPress={() => choose(o)} />
           ))}
         </View>
         {done && item.tip ? (

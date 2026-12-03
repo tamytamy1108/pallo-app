@@ -66,7 +66,7 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
   const go = soon ? (shown.soonT ?? '커밍순') : (shown.goT ?? (shown.st === 'done' ? '다시 하기' : '퀘스트 열기'));
   const tiers = !soon && !shown.goT;
   return (
-    <Animated.View style={[styles.zp, LIQUID ? null : [Platform.OS === 'android' ? styles.frostSolid : styles.frost, webBlur], style]} pointerEvents={info ? 'auto' : 'none'}>
+    <Animated.View style={[styles.zp, LIQUID ? null : [Platform.OS === 'web' ? styles.frost : styles.frostSolid, webBlur], style]} pointerEvents={info ? 'auto' : 'none'}>
       {LIQUID ? <GlassView pointerEvents="none" glassEffectStyle="regular" style={styles.glass} /> : null}
       <View style={styles.zpRow}>
         <View style={styles.zpT}>
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
   zp: { position: 'absolute', left: 12, right: 12, bottom: 12, paddingVertical: 12, paddingRight: 12, paddingLeft: 16, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: 'transparent', boxShadow: `3px 4px 0 ${Colors.ink}` },
   // 유리: 2px 테두리 안쪽에 딱 맞게 (모서리 18 - 테두리 2)
   glass: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 16 },
-  // 유리 대신: 비치는 흰색 (안드로이드는 흐림이 없어 글자가 읽히게 더 진하게)
+  // 유리 대신: 웹은 흐림 + 비치는 흰색 · 폰(유리 없는 아이폰 · Expo Go · 안드로이드)은 흐림이 없어 뒤 지도 글자와 겹치지 않게 거의 흰색 (2026-12-03)
   frost: { backgroundColor: 'rgba(255,255,255,0.62)' },
   frostSolid: { backgroundColor: 'rgba(255,255,255,0.86)' },
   zpRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

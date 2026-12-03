@@ -20,7 +20,7 @@
 | 라운지 피드 | 14 | 1 | 7 | 22 |
 | 스토리 | 0 | 0 | 15 | 15 |
 | 번개 | 26 | 2 | 2 | 30 |
-| 동아리 | 39 | 9 | 2 | 50 |
+| 동아리 | 40 | 9 | 1 | 50 |
 | 여행 · 해외살이 | 0 | 0 | 14 | 14 |
 | 신고 · 차단 | 4 | 0 | 0 | 4 |
 | 챌린지 | 18 | 3 | 6 | 27 |
@@ -33,7 +33,7 @@
 | 프로 노트 | 32 | 0 | 1 | 33 |
 | 설정 · 지원 | 11 | 1 | 4 | 16 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **264** | **40** | **105** | **409** |
+| **합계** | **265** | **40** | **104** | **409** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -533,7 +533,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 사진 올리기 (최대 10장 · 원본 20MB · 긴 변 1080px JPEG) | POST /uploads/images/community-post-image (공통) | existing | 기기 uri 그대로 |
-| [올리기] (주제 · 본문 · 사진 · 비율) | POST /community/posts | change | addPost |
+| [올리기] (주제 · 본문 · 사진 · 비율) | POST /community/posts (응답 sparks = 첫 글 +20 — 2026-12-03) | change | addPost |
 
 기기에만 저장 (API 없음): 사진 자르기(확대 · 위치)는 올리기 전에 앱이 잘라요 → 서버엔 잘린 사진만.
 열린 질문: 앱에 제목 칸이 없어요 — title 을 선택으로 할지, 서버가 본문 앞부분으로 채울지. 앱 글은 BRANCH_LOUNGE + PUBLIC 로 보내도 되는지.
@@ -616,16 +616,16 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 홈 · 일정 목록 12주 (schedule.tsx) | GET /clubs/{id}/meetings?upcoming=true&limit=12 | change | clubSessions(12) |
 | [일정 만들기] (방장 · 운영 중일 때만) — 제목 · 날짜 · 시작/끝 · 정원(무관 가능) · 장소 · 메모 → 멤버 모두 알림 | POST /clubs/{id}/meetings (v2 · 방장만 · 정원 2~50 · meetEndTime · 한 번에 한 회차, 반복 일자 repeatDates 는 2026-12-02 삭제) | change (인원 무관) | api/use-club-detail.ts · session-new.tsx |
 | 홈 · 같은 카테고리 추천 | GET /clubs?category= | change | CLUBS |
-| 가입 신청하기 (club-join.tsx) | POST /app/api/v2/clubs/{id}/members (방장 승인제) | existing | api/use-club-detail useJoinClub · 기기 동아리는 setClubState 'ask' |
-| 가입 인사 남기기 · 고치기 · 지우기 | PUT · DELETE /clubs/{id}/members/me/greeting | new | greet |
+| 가입 신청하기 (club-join.tsx · 가입 인사 함께 보내기 선택) | POST /app/api/v2/clubs/{id}/members (방장 승인제 · 본문 {greeting} 선택 — 2026-12-03) | existing | api/use-club-detail useJoinClub · 기기 동아리는 setClubState 'ask' |
+| 가입 인사 남기기 · 바꾸기 · 지우기 (신청 대기 중 — 승인되면 게시판 '가입 인사' 글 · 첫 인사 +20✦) | PUT /app/api/v2/clubs/{id}/members/me/greeting (204 · 빈 글 = 지움 · 대기 중 아니면 409) | change (2026-12-03 — 멤버 된 뒤 고치기 · DELETE 는 없음) | api/use-club-detail.ts useWriteClubJoinGreeting |
 | 나가기 · 신청 취소 (방장은 409) | DELETE /app/api/v2/clubs/{id}/members/me | existing (2026-12-01) | api/use-club-detail.ts |
 | 찜 하트 | PUT · DELETE /clubs/{id}/save | existing | api/meet-lounge.ts · saved |
 | 관리 › 호스트 넘기기 (멤버 고르기 → 받는 사람 수락 · 거절 · 방장 취소 · 7일 만료) | POST · DELETE /clubs/{id}/host-handover · POST …/host-handover/accept · /decline (상세 hostHandover) | existing (2026-12-02) | api/club-detail.ts · club-handover.tsx · club-home.tsx |
 | 관리 › 동아리 닫기 (방장 · 멤버 알림) | POST /clubs/{id}/close | existing (2026-12-02) | api/club-detail.ts closeClub · club-manage.tsx |
 | 호스트 소개 숫자 (운영 개월 · 정기 모임 수 · 이번 달 참석) | GET /clubs/{id} hostStats | existing (2026-12-02) | club-home.tsx |
-| 게시판 (필독 먼저 · 최신순 — 칩 · 비멤버 미리보기는 앱이 거름) | GET /clubs/{id}/board-posts (v2 · 배열) | existing (2026-12-01) | api/club-detail.ts · use-club-detail.ts |
+| 게시판 (필독 먼저 · 최신순 — 비멤버 미리보기는 앱이 거름) | GET /clubs/{id}/board-posts?category= (v2 · 배열 · 2026-12-03 한 종류 거르기 · GREETING) | existing (2026-12-01) | api/club-detail.ts · use-club-detail.ts |
 | 필독 올리기 · 풀기 (방장) | PUT /clubs/{id}/board-posts/{postId}/pin | existing (2026-12-01) | api/use-club-detail.ts |
-| 게시판 글쓰기 (공지 · 필독은 방장 · 사진 club-board-photo) | POST /clubs/{id}/board-posts (v2) | change (가입 인사 GREETING 분류) | api/use-club-detail.ts |
+| 게시판 글쓰기 (공지 · 필독은 방장 · 사진 club-board-photo) | POST /clubs/{id}/board-posts (v2 · 가입 인사 GREETING · 응답 sparks = 첫 글 +20 토스트에 붙임) | existing (2026-12-03) | api/use-club-detail.ts |
 | 내 글 고치기 (쓴 사람만 · canEdit · 공지로 바꾸기는 방장만) | PUT /clubs/{id}/board-posts/{postId} | existing (2026-12-02) | api/use-club-detail.ts useEditClubPost |
 | 내 글 삭제 [되돌리기] | DELETE /clubs/{id}/board-posts/{postId} | existing | setBoard |
 | 글 ♡ | POST · DELETE /clubs/{id}/board-posts/{postId}/likes | existing | bliked |

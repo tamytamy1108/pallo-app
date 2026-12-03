@@ -1,9 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { BODY_GAP, BODY_TOP } from '@/components/lesson/lesson-ui';
-import type { ReactNode, RefObject } from 'react';
+import { useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useKeyboardTop } from '@/components/ui/end-on-keyboard';
 import { Colors } from '@/constants/theme';
 
 /**
@@ -27,8 +28,12 @@ export function StudyLayout({
 }) {
   const insets = useSafeAreaInsets();
   // 키보드가 올라오면 아래 조작 묶음(쓰기 칸 · 버튼)과 화면 전체가 같이 올라가요
+  // 이 틀이 화면 위에서 떨어진 만큼(위 줄 · 안전 영역) 더 올려야 쓰기 칸이 키보드에 가리지 않아요 (2026-12-03 · 상황 맵 AI 대화와 같은 고침)
+  const kbBox = useRef<ComponentRef<typeof View>>(null);
+  const [kbTop, onKbLayout] = useKeyboardTop(kbBox);
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View ref={kbBox} onLayout={onKbLayout} style={styles.flex}>
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={kbTop}>
       <View style={styles.flex}>
         <ScrollView automaticallyAdjustKeyboardInsets
           ref={scrollRef}
@@ -47,6 +52,7 @@ export function StudyLayout({
         </View>
       ) : null}
     </KeyboardAvoidingView>
+    </View>
   );
 }
 

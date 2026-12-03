@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import { rememberMode, startMode } from '@/state/answer-mode';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { useEndOnKeyboard } from '@/components/ui/end-on-keyboard';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useEndOnKeyboard, useKeyboardTop } from '@/components/ui/end-on-keyboard';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
 import { editsOfParts, FeedbackChip, FixText, onlyContractions, WrongText } from '@/components/lesson/fix-text';
@@ -27,11 +27,15 @@ import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
 
+import { beginnerGloss, GlossLine } from './gloss-line';
 import { Check } from './icons';
 import { Avatar, BigBtn, SUB, useSay } from './parts';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
 import { blankOne, sceneNatural, dictOf, fixParts, FT_MORE, FT_MORE_JA, grade, isJaMis, marked, missionHits } from './talk-grade';
+
+/** 대화를 끌면 키보드 내리기 — 웹은 코드로 스크롤해도 내려가서 (쓰기 칸을 누르자마자 닫혀요) 빼요 */
+const DRAG_DISMISS = Platform.OS === 'ios' ? 'interactive' : Platform.OS === 'android' ? 'on-drag' : 'none';
 
 /** 대화 기록 한 줄: 직원 말(k = 질문 번호 · say = 다시 묻기) · 내 말 · 반응 */
 type Msg = { who: 'staff'; k: number; say?: [string, string] } | { who: 'me'; en: string; k: number; retry?: boolean; fixed?: string; why?: string; better?: string } | { who: 'react'; g: 'good' | 'tip' | 'ok'; en?: string; why?: string };
@@ -73,6 +77,10 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const retried = useRef<Record<number, true>>({});
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useEndOnKeyboard(scroll);
+  const kbBox = useRef<ComponentRef<typeof View>>(null);
+  const [kbTop, onKbLayout] = useKeyboardTop(kbBox);
+  // 전구 · '대화 마치기' 줄은 대화 위에 떠 있어요 — 그 높이만큼 대화 아래를 비워 마지막 말이 가리지 않게
+  const [floatH, setFloatH] = useState(0);
   const done = over || i >= N;
 
   const mine = log.filter((m): m is Extract<Msg, { who: 'me' }> => m.who === 'me' && !m.retry);
@@ -122,6 +130,8 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     sfx('tap');
     setDraft('');
     setEx(false);
+    // 보내면 키보드를 내려 답 · 다음 질문이 보이게 (칸을 누르면 다시 올라와요)
+    Keyboard.dismiss();
     // 약한 답: 같은 질문에서 한 번은 '조금 더 말해 줄래요?' (다음 질문으로 안 넘어가요)
     if (g.k === 'weak' && !retried.current[i]) {
       retried.current[i] = true;
@@ -164,142 +174,152 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   return (
     <StepShell sceneId={sceneId} progress={{ index: used.filter(Boolean).length, total: NM }} finished={finished || done} onQuit={() => speech.stop()} dev={{ finish: () => finish({ right: used.filter(Boolean).length, total: X.mis.length }) }}>
       {/* 키보드가 올라오면 아래 입력 줄(쓰기 칸 · 보내기)과 화면 전체가 같이 올라가요 */}
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" ref={scroll} style={styles.flex} contentContainerStyle={styles.body} onContentSizeChange={() => !done && log.length > 1 && scroll.current?.scrollToEnd({ animated: true })} showsVerticalScrollIndicator={false}>
-          <View style={styles.head}>
-            <Avatar who={X.who} role={X.role} size={36} color={X.c} />
-            <PText style={styles.headB} numberOfLines={1}>
-              {done ? '대화를 마쳤어요' : i < NM ? `${X.who} · 미션 대화` : `${X.who} · 계속 대화해요`}
-            </PText>
-            <View style={styles.dots} accessibilityLabel={`미션 ${Math.min(i, NM)}/${NM}`}>
-              {X.mis.map((_, k) => (
-                <View key={k} style={[styles.dot, k < i && { backgroundColor: Colors.yellow }, k === i && { backgroundColor: Colors.purple }]} />
-              ))}
-              {!done ? (
-                <PText style={styles.dotsEm} color={SUB}>
-                  {i < NM ? (
-                    <>
-                      미션 <PText style={[styles.dotsEm, styles.dotsNum]}>{`${i + 1}/${NM}`}</PText>
-                    </>
-                  ) : (
-                    `자유 대화 ${i - NM + 1}`
-                  )}
+      <View ref={kbBox} onLayout={onKbLayout} style={styles.flex}>
+        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={kbTop}>
+          <View style={styles.flex}>
+            {/* 대화를 아래로 끌면 키보드가 내려가요 (아이폰은 손가락을 따라) */}
+            <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode={DRAG_DISMISS} ref={scroll} style={styles.flex} contentContainerStyle={[styles.body, !done && { paddingBottom: 16 + floatH }]} onContentSizeChange={() => !done && log.length > 1 && scroll.current?.scrollToEnd({ animated: true })} showsVerticalScrollIndicator={false}>
+              <View style={styles.head}>
+                <Avatar who={X.who} role={X.role} size={36} color={X.c} />
+                <PText style={styles.headB} numberOfLines={1}>
+                  {done ? '대화를 마쳤어요' : i < NM ? `${X.who} · 미션 대화` : `${X.who} · 계속 대화해요`}
                 </PText>
-              ) : null}
-            </View>
-          </View>
-
-          {done ? (
-            <TalkEnd X={X} C={C} log={log} dict={dict} used={used} scene={scene} L={L} />
-          ) : (
-            <>
-              <Chips X={X} used={used} />
-              <View style={styles.chat}>
-                {log.map((m, k) => (
-                  <Bubble key={k} m={m} X={X} lines={C.lines} />
-                ))}
-                <Wait />
+                <View style={styles.dots} accessibilityLabel={`미션 ${Math.min(i, NM)}/${NM}`}>
+                  {X.mis.map((_, k) => (
+                    <View key={k} style={[styles.dot, k < i && { backgroundColor: Colors.yellow }, k === i && { backgroundColor: Colors.purple }]} />
+                  ))}
+                  {!done ? (
+                    <PText style={styles.dotsEm} color={SUB}>
+                      {i < NM ? (
+                        <>
+                          미션 <PText style={[styles.dotsEm, styles.dotsNum]}>{`${i + 1}/${NM}`}</PText>
+                        </>
+                      ) : (
+                        `자유 대화 ${i - NM + 1}`
+                      )}
+                    </PText>
+                  ) : null}
+                </View>
               </View>
-            </>
-          )}
-        </ScrollView>
 
-        {done ? (
-          <View style={styles.endFoot}>
-            <BigBtn label={sceneDoneLabel(sceneId, 'talk')} onPress={() => finish({ right: used.filter(Boolean).length, total: X.mis.length })} />
-          </View>
-        ) : (
-          <View style={styles.bar}>
-            {ex ? (
-              <Appear kind="rise" style={styles.exs}>
-                {exs.map((x, k) => (
-                  <Pressable
-                    key={k}
-                    onPress={() => {
-                      setDraft(x);
-                      setMode('write');
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={x}
-                    style={styles.ex}>
-                    <PText style={styles.exText}>{x}</PText>
-                  </Pressable>
-                ))}
-              </Appear>
-            ) : null}
-            <View style={[styles.hrow, i >= NM && styles.hrowEnd]}>
-              {i >= NM ? (
-                // '대화 마치기' 작은 알약 (Lv.3·4 AI 대화와 같아요 · 사용자 결정 2026-12-03) · 소리는 예전 그대로 (정답 소리)
-                <EndTalkPill
-                  onPress={() => {
-                    sfx('correct');
-                    speech.stop();
-                    setOver(true);
-                  }}
-                />
-              ) : null}
-              {/* 힌트 전구: 모든 레벨 같은 BulbButton (사용자 결정 2026-12-01 버튼 통일 1단계) */}
-              <BulbButton
-                on={ex}
-                label="예시 보기"
-                onPress={() => {
-                  setEx((v) => !v);
-                  haptic('select');
-                }}
-              />
-            </View>
-            <ModeTabs
-              tabs={[
-                ['say', '말하기'],
-                ['write', '쓰기'],
-              ]}
-              value={mode}
-              onChange={(k) => {
-                speech.stop();
-                setMode(k);
-                rememberMode(k);
-              }}
-            />
-            {mode === 'say' ? (
-              <>
-                {speech.problem ? (
-                  <SpeechProblemLine problem={speech.problem} style={styles.problem} color={SUB} />
+              {done ? (
+                <TalkEnd X={X} C={C} log={log} dict={dict} used={used} scene={scene} L={L} />
+              ) : (
+                <>
+                  <Chips X={X} used={used} />
+                  <View style={styles.chat}>
+                    {log.map((m, k) => (
+                      <Bubble key={k} m={m} X={X} lines={C.lines} />
+                    ))}
+                    <Wait />
+                  </View>
+                </>
+              )}
+            </ScrollView>
+            {/* 바탕 없이 대화 위에 떠요 — 버튼만 보이고 뒤로 대화가 비쳐요 (2026-12-03) */}
+            {done ? null : (
+              <View style={styles.float} onLayout={(e) => setFloatH(e.nativeEvent.layout.height)}>
+                {ex ? (
+                  <Appear kind="rise" style={styles.exs}>
+                    {exs.map((x, k) => (
+                      <Pressable
+                        key={k}
+                        onPress={() => {
+                          setDraft(x);
+                          setMode('write');
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={x}
+                        style={styles.ex}>
+                        <PText style={styles.exText}>{x}</PText>
+                      </Pressable>
+                    ))}
+                  </Appear>
                 ) : null}
-                {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 */}
-                <GrowInput answer
-                  value={draft}
-                  editable={false}
-                  maxLines={5}
-                  placeholder={speech.listening ? '듣고 있어요…' : '마이크를 누르고 말하면 여기에 적혀요'}
-                  placeholderTextColor="#A39C8E"
-                  style={styles.field}
-                  accessibilityLabel="들린 말"
-                />
-                {/* 말하기: 모든 레벨 같은 MicButton (듣는 중엔 분홍 '듣는 중' · 다시 누르면 보내요) */}
-                <MicButton listening={speech.listening} disabled={!speech.available} onPress={mic} />
-              </>
-            ) : (
-              <View style={styles.inp}>
-                <GrowInput answer
-                  value={draft}
-                  onChangeText={setDraft}
-                  submitBehavior="submit"
-                  maxLines={5}
-                  placeholder={`${langName}로 답해 보세요`}
-                  placeholderTextColor="#A39C8E"
-                  style={styles.field}
-                  autoCapitalize="sentences"
-                  autoCorrect={false}
-                  returnKeyType="send"
-                  onSubmitEditing={() => send(draft)}
-                  accessibilityLabel={`${langName}로 답해 보세요`}
-                />
-                <YellowButton label="보내기" onPress={() => send(draft)} />
+                <View style={[styles.hrow, i >= NM && styles.hrowEnd]}>
+                  {i >= NM ? (
+                    // '대화 마치기' 작은 알약 (Lv.3·4 AI 대화와 같아요 · 사용자 결정 2026-12-03) · 소리는 예전 그대로 (정답 소리)
+                    <EndTalkPill
+                      onPress={() => {
+                        sfx('correct');
+                        speech.stop();
+                        setOver(true);
+                      }}
+                    />
+                  ) : null}
+                  {/* 힌트 전구: 모든 레벨 같은 BulbButton (사용자 결정 2026-12-01 버튼 통일 1단계) */}
+                  <BulbButton
+                    on={ex}
+                    label="예시 보기"
+                    onPress={() => {
+                      setEx((v) => !v);
+                      haptic('select');
+                    }}
+                  />
+                </View>
               </View>
             )}
           </View>
-        )}
-      </KeyboardAvoidingView>
+
+          {done ? (
+            <View style={styles.endFoot}>
+              <BigBtn label={sceneDoneLabel(sceneId, 'talk')} onPress={() => finish({ right: used.filter(Boolean).length, total: X.mis.length })} />
+            </View>
+          ) : (
+            <View style={styles.bar}>
+              <ModeTabs
+                tabs={[
+                  ['say', '말하기'],
+                  ['write', '쓰기'],
+                ]}
+                value={mode}
+                onChange={(k) => {
+                  speech.stop();
+                  setMode(k);
+                  rememberMode(k);
+                }}
+              />
+              {mode === 'say' ? (
+                <>
+                  {speech.problem ? (
+                    <SpeechProblemLine problem={speech.problem} style={styles.problem} color={SUB} />
+                  ) : null}
+                  {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 */}
+                  <GrowInput answer
+                    value={draft}
+                    editable={false}
+                    maxLines={5}
+                    placeholder={speech.listening ? '듣고 있어요…' : '마이크를 누르고 말하면 여기에 적혀요'}
+                    placeholderTextColor="#A39C8E"
+                    style={styles.field}
+                    accessibilityLabel="들린 말"
+                  />
+                  {/* 말하기: 모든 레벨 같은 MicButton (듣는 중엔 분홍 '듣는 중' · 다시 누르면 보내요) */}
+                  <MicButton listening={speech.listening} disabled={!speech.available} onPress={mic} />
+                </>
+              ) : (
+                <View style={styles.inp}>
+                  <GrowInput answer
+                    value={draft}
+                    onChangeText={setDraft}
+                    submitBehavior="submit"
+                    maxLines={5}
+                    placeholder={`${langName}로 답해 보세요`}
+                    placeholderTextColor="#A39C8E"
+                    style={styles.field}
+                    autoCapitalize="sentences"
+                    autoCorrect={false}
+                    returnKeyType="send"
+                    onSubmitEditing={() => send(draft)}
+                    accessibilityLabel={`${langName}로 답해 보세요`}
+                  />
+                  <YellowButton label="보내기" onPress={() => send(draft)} />
+                </View>
+              )}
+            </View>
+          )}
+        </KeyboardAvoidingView>
+      </View>
       {celebrate}
     </StepShell>
   );
@@ -481,16 +501,24 @@ function MissedRow({ mis, L, source }: { mis: Mission; L: number; source: string
   const { noListen } = useLearnPrefs();
   const m = modelOf(mis, L);
   const on = useIsSaved(m.en);
+  // 초급 일본어: 낱말별 뜻 (B-2) — 한국어 문장 줄 대신
+  const gloss = beginnerGloss(m.en, L);
   return (
     <View style={styles.missRow}>
       <View style={styles.flex}>
         <PText style={styles.itQ} color={SUB}>
           {mis.t}
         </PText>
-        <MissionLine mis={mis} text={m.en} style={styles.itText} />
-        <PText style={styles.missKo} color={SUB}>
-          {m.ko}
-        </PText>
+        {gloss ? (
+          <GlossLine sentence={m.en} chunks={gloss} />
+        ) : (
+          <>
+            <MissionLine mis={mis} text={m.en} style={styles.itText} />
+            <PText style={styles.missKo} color={SUB}>
+              {m.ko}
+            </PText>
+          </>
+        )}
       </View>
       {noListen ? null : <SpeakerButton onPress={() => say(m.en, 0.92)} />}
       <SaveButton
@@ -559,7 +587,8 @@ const styles = StyleSheet.create({
   // 힌트(예시 답) 칸: 다른 힌트와 같은 연노랑 · 테두리 없음 (사용자 결정 2026-12-03)
   ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#FFF4B8' },
   exText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
-  hrow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: -2 },
+  float: { position: 'absolute', left: 20, right: 20, bottom: 0, gap: 10, pointerEvents: 'box-none' },
+  hrow: { flexDirection: 'row', justifyContent: 'flex-end', pointerEvents: 'box-none' },
   hrowEnd: { justifyContent: 'space-between', alignItems: 'center' },
   problem: { textAlign: 'center', fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   inp: { gap: 10 },

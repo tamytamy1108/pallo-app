@@ -17,13 +17,15 @@ import { mockOnlyPersist, savePrefs } from '@/state/app-prefs';
  * · refresh(당겨서 새로고침 '뾱') · pull(끌어 내리기 시작 '뽀옹')
  * · 회차 완료 장면: whoosh(날아 들어오기 · 코스터 '휙') · burner(열기구 '화르륵') · launch(우주 발사 '슝') · sparkle(꾸미기 소품 받기 '반짝') · chime(관람차 불 '띵') — scripts/sfx/scene-sfx.py 로 구워요
  */
-export type Sfx = 'correct' | 'wrong' | 'hop' | 'peek' | 'save' | 'fanfare' | 'quit' | 'tap' | 'back' | 'tab' | 'big' | 'toggle' | 'open' | 'send' | 'card' | 'nav' | 'pick' | 'soft' | 'tick' | 'tick-hi' | 'refresh' | 'pull' | 'whoosh' | 'burner' | 'launch' | 'sparkle' | 'chime' | 'celebrate' | 'count-0' | 'count-1' | 'count-2' | 'count-3' | 'count-4' | 'count-end';
+export type Sfx = 'correct' | 'wrong' | 'hop' | 'peek' | 'save' | 'fanfare' | 'quit' | 'tap' | 'back' | 'tab' | 'big' | 'toggle' | 'open' | 'send' | 'card' | 'nav' | 'pick' | 'soft' | 'tick' | 'tick-hi' | 'refresh' | 'pull' | 'whoosh' | 'burner' | 'launch' | 'sparkle' | 'chime' | 'celebrate' | 'count-0' | 'count-1' | 'count-2' | 'count-3' | 'count-4' | 'count-end' | 'aww';
 export type HapticKind = 'tap' | 'select' | 'success' | 'warning' | 'error';
 
 const FILES = {
   tap: require('@/assets/sfx/tap.wav'),
   correct: require('@/assets/sfx/correct.wav'),
   wrong: require('@/assets/sfx/wrong.wav'),
+  // 짝 맞추기 시간이 끝났을 때 귀여운 '뿌-우…' (아래로 미끄러지는 두 음 · 2026-12-03)
+  aww: require('@/assets/sfx/aww.wav'),
   hop: require('@/assets/sfx/hop.wav'),
   peek: require('@/assets/sfx/peek.wav'),
   save: require('@/assets/sfx/save.wav'),

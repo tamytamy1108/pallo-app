@@ -8,10 +8,12 @@ import { Raised } from '@/components/ui/raised';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
+import { prefetchImages } from '@/lib/prefetch-images';
 import { noteTouch, quietFor, useTabsFront } from '@/lib/quiet';
 
 import type { WorldSC } from './world/scenes';
 import { INTRO_MS } from './world/stage';
+import { plateImages } from './world/flat-maps';
 import { liteWorld, warmAllInBackground } from './world/world-support';
 import { mapGlass, useGlassDark } from './world/map-glass';
 import { WorldView, type WorldCtl } from './world/world-view';
@@ -80,6 +82,11 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
   const [layers, setLayers] = useState<Layer[]>(() => [{ ...world, key }]);
   const [top, setTop] = useState(key);
   const [under, setUnder] = useState<string | null>(null);
+  /**
+   * 지금 맨 위 · 아래 지도 (바꾼 즉시) — 미리 만들기의 '숨은 지도 치우기' 타이머가 화면이 다시 그려지기 전에 돌면
+   * 예전 top 으로 걸러서 방금 올린 새 지도를 치웠어요 (영어 → 일본어: 일본어 스터디 맵이 영영 안 뜨고 영어 섬이 그대로 · 2026-12-04)
+   */
+  const showing = useRef<{ top: string; under: string | null }>({ top: key, under: null });
   const [dir, setDir] = useState(1);
   /** 맵을 바꾼 횟수 (맨 위 지도가 새로 들어올 때마다 하나씩) */
   const [turn, setTurn] = useState(0);
@@ -99,6 +106,8 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
   const warmSig = want.map(keyOf).join('\n');
   useEffect(() => {
     if (__DEV__) console.log(`[lib] 지도 칸 · 가벼운 폰 ${lite} · 미리 만들 지도 ${warmNow.current.length}장`);
+    // 안 만든 지도로 바꾸면 바로 그 지도의 사진판이 떠요 → 사진을 미리 읽어 둬요 (열 장 · 1MB 쯤)
+    void prefetchImages(plateImages());
   }, [lite]);
 
   const worldNow = useRef(world);
@@ -131,6 +140,7 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
     raf = requestAnimationFrame(() => {
       raf = requestAnimationFrame(add);
     });
+    showing.current = { top: key, under: prev.key };
     setUnder(prev.key);
     setTop(key);
     setTopIn(false);
@@ -185,7 +195,8 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
     }
     const t = setTimeout(() => {
       setLayers((ls) => {
-        const kept = ls.filter((l) => l.key === top || keys.has(l.key));
+        const now = showing.current;
+        const kept = ls.filter((l) => l.key === now.top || l.key === now.under || keys.has(l.key));
         return add ? [...kept, { ...add, key: keyOf(add) }] : kept;
       });
       if (add) {
@@ -215,6 +226,7 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
   // 새 지도가 다 떴어요: 아래 지도는 숨기고, 같은 자리의 옛 지도(진도가 바뀌어 새로 만든 경우)는 치워요
   const onShown = (k: string) => {
     if (k !== top) return;
+    showing.current = { top: k, under: null };
     setUnder(null);
     const slot = layers.find((l) => l.key === k)?.slot;
     setLayers((ls) => ls.filter((l) => l.key === k || l.slot !== slot));
@@ -270,7 +282,7 @@ function CurQuest({ world }: { world: LibWorld }) {
   const i = world.sc.findIndex((r) => r[2] === 'cur');
   if (i < 0) return null;
   return (
-    <View style={[styles.cur, LIQUID ? null : [Platform.OS === 'android' ? styles.frostSolid : styles.frost, webBlur]]} pointerEvents="none">
+    <View style={[styles.cur, LIQUID ? null : [Platform.OS === 'web' ? styles.frost : styles.frostSolid, webBlur]]} pointerEvents="none">
       {LIQUID ? <GlassView pointerEvents="none" glassEffectStyle="regular" style={styles.glass} /> : null}
       <View style={styles.curNo}>
         <PText style={styles.curNoText}>{i + 1}</PText>

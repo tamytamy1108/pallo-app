@@ -24,6 +24,7 @@ import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
+import { sfx } from '@/lib/feedback';
 
 /*
  * 짝 맞추기(타임어택) 결과 카드 · 'B 결승선 달리기'
@@ -154,6 +155,13 @@ function Scene({ W, N, nDone, all, timeUp }: { W: number; N: number; nDone: numb
   const drip = useSharedValue(still ? 0.3 : 0);
   const pop = useSharedValue(still ? 1 : 0);
   const cloud = useSharedValue(0);
+
+  // 시간이 끝나 멈춘 순간 귀여운 아쉬움 소리 (사용자 요청 2026-12-03 · 움직임 줄이기면 바로)
+  useEffect(() => {
+    if (!timeUp || all) return;
+    const t = setTimeout(() => sfx('aww'), still ? 0 : RUN_DELAY + runMs);
+    return () => clearTimeout(t);
+  }, [timeUp, all, still, runMs]);
 
   useEffect(() => {
     if (still) return;

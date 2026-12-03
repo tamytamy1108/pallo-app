@@ -23,7 +23,9 @@ import { useLearnPrefs } from '@/state/learn-prefs';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { isJaText } from '@/lib/study-lang';
 import { afterVoices, speak } from '@/lib/tts';
+import type { GlossChunk } from '@/data/scenes/ja-gloss';
 
+import { GlossLine } from './gloss-line';
 import { Check, XMark } from './icons';
 
 /* 상황 장면 화면들이 같이 쓰는 작은 부품 (프로토타입 #study 의 .st-* · .ls-fb 모양) */
@@ -169,7 +171,8 @@ export type OptState = 'idle' | 'right' | 'wrong' | 'done';
  * 보기 하나: 아래 테두리가 두꺼운 눌리는 칸. 누르면 내려앉고, 정답은 노랑 · 틀린 보기는 빨강 점선 (+ 좌우로 흔들림).
  * 색 · 크기는 스터디 맵 고르기(lesson/pick-task .opt)와 같아요 — 두 곳을 같이 바꿔요.
  */
-export function Opt({ label, sub, state, onPress }: { label: string; sub?: string; state: OptState; onPress: () => void }) {
+/** gloss: 초급 일본어 낱말별 뜻 (B-2) — 있으면 문장 대신 조각으로 그리고, 아래 한국어 문장 줄은 안 보여요 (낱말 뜻이 이미 말해 줘요) */
+export function Opt({ label, sub, gloss, state, onPress }: { label: string; sub?: string; gloss?: GlossChunk[]; state: OptState; onPress: () => void }) {
   // 틀리면 모든 코너와 같은 좌우 흔들림
   const moved = useShake(state === 'wrong');
   const wrong = state === 'wrong';
@@ -180,10 +183,14 @@ export function Opt({ label, sub, state, onPress }: { label: string; sub?: strin
       <Pressable onPress={onPress} disabled={locked} accessibilityRole="button" accessibilityLabel={sub ? `${label} ${sub}` : label} accessibilityState={{ disabled: locked, selected: right }}>
         {({ pressed }) => (
           <View style={StyleSheet.flatten([styles.opt, pressed && !locked && styles.optDown, right && styles.optRight, wrong && styles.optWrong])}>
-            <PText style={styles.optText} color={wrong ? WRONG_OPT_INK : Colors.ink}>
-              {label}
-            </PText>
-            {sub ? (
+            {gloss ? (
+              <GlossLine sentence={label} chunks={gloss} color={wrong ? WRONG_OPT_INK : Colors.ink} />
+            ) : (
+              <PText style={styles.optText} color={wrong ? WRONG_OPT_INK : Colors.ink}>
+                {label}
+              </PText>
+            )}
+            {sub && !gloss ? (
               <Appear kind="rise">
                 <PText style={styles.optKo} color="#5A5368">
                   {sub}
