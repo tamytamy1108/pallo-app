@@ -64,7 +64,7 @@ export function jaHints(x: JaHintInput): HintStep[] {
   // 화면에 읽기가 다 보이는 난이도 (초급 히라가나 · 중급 요미가나) — 읽기 힌트는 고급만
   const allShown = mode === 'all' || mode === 'kana';
   const out: HintStep[] = [];
-  // 초급: 힌트도 화면처럼 히라가나 + 로마자 — 줄마다 요미가나를 새로 달고(이미 반쯤 달린 줄도) 히라가나로
+  // 초급: 힌트도 화면처럼 한자 없이(가타카나는 그대로) + 로마자 — 줄마다 요미가나를 새로 달고(이미 반쯤 달린 줄도) 히라가나로
   const kanaLine = (line: string) => kanaRuby(autoRuby(noRuby(line)));
   const push = (k: string, raw: string | null | undefined, ready = false) => {
     const text = raw && mode === 'kana' && !ready ? raw.split('\n').map(kanaLine).join('\n') : raw;

@@ -43,7 +43,7 @@ export const rubyWord = ([w, yomi]: JaWord) => ruby(w, yomi);
 export type RubyMode = 'kana' | 'all' | 'first' | 'none';
 /**
  * 상황 맵 난이도 레벨 (1 초급 · 2 중급 · 3 고급) → 요미가나 (듀오링고처럼 · 사용자 요청 2026-12-03)
- * 초급: 한자 · 가타카나 없이 히라가나만 + 글자 위 영어 발음(로마자) · 중급: 가타카나 · 한자 + 요미가나 · 고급: 처음 나온 한자만 요미가나
+ * 초급: 한자는 히라가나로 · 가타카나 외래어는 그대로 + 글자 위 영어 발음(로마자) · 중급: 가타카나 · 한자 + 요미가나 · 고급: 처음 나온 한자만 요미가나
  */
 export const rubyModeOfTier = (lv: number): RubyMode => (lv <= 1 ? 'kana' : lv === 2 ? 'all' : 'first');
 
