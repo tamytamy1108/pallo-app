@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
+import { closeFirstGuide, useFirstGuideDue } from '@/state/first-guide';
 import { resetOnboarding, updateOnboarding } from '@/state/onboarding';
 
 import { showToast } from '@/components/ui/toast';
@@ -31,7 +32,7 @@ function wrapper({ children }: { children: ReactNode }) {
   );
 }
 
-const render = () => renderHook(() => ({ session: useSession(), complete: useCompleteOnboarding() }), { wrapper });
+const render = () => renderHook(() => ({ session: useSession(), complete: useCompleteOnboarding(), guideDue: useFirstGuideDue() }), { wrapper });
 
 beforeEach(() => {
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -39,6 +40,7 @@ beforeEach(() => {
   resetOnboarding();
   setMockOptions({ delayMs: 0, fail: [] });
   jest.mocked(showToast).mockClear();
+  closeFirstGuide();
 });
 
 describe('로그인 상태', () => {
@@ -68,6 +70,8 @@ describe('로그인 상태', () => {
     await waitFor(() => expect(result.current.session).toEqual({ status: 'signedIn', needsOnboarding: true }));
     await act(() => result.current.complete.mutateAsync());
     await waitFor(() => expect(result.current.session).toEqual({ status: 'signedIn', needsOnboarding: false }));
+    // 홈에 처음 들어가면 앱 사용 가이드가 떠요
+    expect(result.current.guideDue).toBe(true);
   });
 
   it('가입 끝내기 뒤 /me 다시 받기가 실패해도 가입 화면에 갇히지 않아요 (needsOnboarding=false)', async () => {
@@ -89,6 +93,7 @@ describe('로그인 상태', () => {
     await act(() => expect(result.current.complete.mutateAsync()).rejects.toBeTruthy());
     expect(result.current.session).toEqual({ status: 'signedIn', needsOnboarding: true });
     expect(showToast).toHaveBeenCalled();
+    expect(result.current.guideDue).toBe(false);
   });
 
   it('토큰이 사라지면(로그아웃 · 갱신 실패) signedOut · 받아 둔 서버 데이터를 비워요', async () => {

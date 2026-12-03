@@ -1,4 +1,5 @@
 import { BadgeCelebrateHost } from '@/components/my/badge-celebrate';
+import { FirstGuideHost } from '@/components/common/first-guide';
 import TabBar from '@/components/tab-bar';
 
 /**
@@ -16,6 +17,7 @@ export default function TabsLayout() {
     <>
       <TabBar />
       <BadgeCelebrateHost />
+      <FirstGuideHost />
     </>
   );
 }

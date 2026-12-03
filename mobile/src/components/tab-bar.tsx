@@ -13,6 +13,7 @@ import { Colors } from '@/constants/theme';
 import { SPRING } from '@/lib/motion';
 import { TabFocusContext } from '@/lib/tab-focus';
 import { noteTouch, quietFor, setTabsFront } from '@/lib/quiet';
+import { createStore } from '@/lib/store';
 import { emitTabReselect, restoreTabScroll, type TabName } from '@/lib/tab-reselect';
 
 /** 프로토타입(prototype/index.html 의 TABS)과 같은 다섯 탭 · 같은 아이콘이에요. */
@@ -23,6 +24,12 @@ const TABS = [
   { name: 'event', href: '/event', label: '이벤트', d: 'M3 7h18v3.5a1.5 1.5 0 0 0 0 3V17H3v-3.5a1.5 1.5 0 0 0 0-3zM15 7v10' },
   { name: 'my', href: '/my', label: '마이', d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 21a7.5 7.5 0 0 1 15 0' },
 ] as const;
+
+export const TAB_COUNT = TABS.length;
+/** 떠 있는 탭 바 크기 — 처음 사용 가이드(common/first-guide)가 탭 칸 자리를 같은 값으로 계산해요 */
+export const TAB_BAR = { side: 14, pad: 6, height: 62 } as const;
+/** 화면 아래에서 탭 바까지 */
+export const tabBarBottom = (insetBottom: number) => Math.max(insetBottom, 12);
 
 /** 지금 탭 번호: 주소의 첫 칸으로 (/home → 0, /library → 1 …) */
 function tabIndexOf(path: string) {
@@ -49,7 +56,7 @@ export default function TabBar() {
           떼기를 켜면 숨은 라이브러리가 창에서 빠져 iOS 에서 GL 판이 안 만들어지거나, 두 화면을 붙여 두면 홈이 안 그려졌어요 */}
       <TabSlot style={styles.slot} detachInactiveScreens={false} renderFn={(d, o) => renderTab(d, o, libReady)} />
       <TabList asChild>
-        <View style={StyleSheet.flatten([styles.bar, LIQUID ? styles.barLiquid : [styles.barFrost, webBlur], { bottom: Math.max(insets.bottom, 12) }])} onLayout={(e) => setBarW(e.nativeEvent.layout.width)}>
+        <View style={StyleSheet.flatten([styles.bar, LIQUID ? styles.barLiquid : [styles.barFrost, webBlur], { bottom: tabBarBottom(insets.bottom) }])} onLayout={(e) => setBarW(e.nativeEvent.layout.width)}>
           {/* 고른 탭 알약: 누른 탭으로 스프링처럼 살짝 지나쳤다 돌아오며 미끄러져요 (프로토타입 .tab-ind · transform .45s var(--spring)) */}
           {/* 아이폰(iOS 26~)은 시스템 유리(Liquid Glass)를 그대로 깔아요 */}
           {LIQUID ? <GlassView pointerEvents="none" glassEffectStyle="regular" style={styles.glass} /> : null}
@@ -73,8 +80,17 @@ const LIB_QUIET_MS = 1200;
  * 라이브러리 탭(3D 섬 지도)을 처음 누르기 전에 뒤에서 미리 열어 둬요 — 지도(GL 판 · 3D 장면)를 만드는 데
  * 폰에서 한 장에 0.4~0.8초 걸려서, 누른 뒤에 만들면 사진판 → 3D 로 바뀌는 게 보여요. 화면을 안 만질 때만 열어요 (만드는 동안 JS 가 멈춰요).
  */
+// 지금 바로 라이브러리를 열어 둬요 (처음 사용 가이드가 뜰 때 — 가이드 도중 라이브러리 단계에서 멈칫하지 않게)
+const libNowStore = createStore(false);
+export const preloadLibraryNow = () => libNowStore.set(true);
+
 function useLibraryPreload() {
-  const [ready, setReady] = useState(false);
+  const [quietReady, setReady] = useState(false);
+  const now = libNowStore.useStore() && canPreloadWorld();
+  const ready = quietReady || now;
+  useEffect(() => {
+    if (now) router.prefetch('/library');
+  }, [now]);
   useEffect(() => {
     if (ready || !canPreloadWorld()) return;
     let t: ReturnType<typeof setTimeout>;
@@ -219,10 +235,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     // 탭 화면(focused zIndex 1)보다 위에 — 탭 칸은 평범한 View 라 폰에서 납작해져(view flattening) 화면과 형제가 돼요
     zIndex: 10,
-    left: 14,
-    right: 14,
-    height: 62,
-    padding: 6,
+    left: TAB_BAR.side,
+    right: TAB_BAR.side,
+    height: TAB_BAR.height,
+    padding: TAB_BAR.pad,
     borderRadius: 30,
     flexDirection: 'row',
     shadowColor: Colors.ink,

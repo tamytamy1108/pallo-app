@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useBranchProgress } from '@/api/use-branch-progress';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { createStore } from '@/lib/store';
+import { useFirstGuideDue } from '@/state/first-guide';
 import { isMember } from '@/state/access';
 import { useLinkEvents } from '@/state/link-events';
 import { clearLinkWaited, markLinkWaited, useLinkWaited } from '@/state/link-waited';
@@ -32,6 +33,8 @@ export function LinkWelcomePopup() {
   const waited = useLinkWaited();
   // 홈 카드가 풀리는 순간을 보는 중이면 그게 끝날 때까지 기다려요
   const moment = useLinkEvents((s) => s.homeMoment);
+  // 처음 사용 가이드가 끝날 때까지 기다려요
+  const guideDue = useFirstGuideDue();
   const [ready, setReady] = useState(false);
 
   // 비회원인데 연동 대기가 보이면 기억해 둬요
@@ -39,7 +42,7 @@ export function LinkWelcomePopup() {
     if (!member && pending) markLinkWaited();
   }, [member, pending]);
 
-  const due = member && waited && !moment;
+  const due = member && waited && !moment && !guideDue;
   useEffect(() => {
     if (!due || ready) return;
     const t = setTimeout(() => setReady(true), OPEN_DELAY_MS);
