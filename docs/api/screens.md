@@ -396,7 +396,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 짝 맞추기 최고 기록 | POST …/complete (best) · GET /me/progress | new | components/lesson34/store.ts setBest |
 | 단계 끝 → 포인트 · 오늘 목표 · 다음 단계 | POST /me/progress/{lessonId}/steps/{stepId}/complete | new | components/lesson34/finish.tsx |
 | AI 대화 DAILY TOPIC · FREE TALK 1:1 · DEBATE 3라운드 · FOLLOW-UP | POST /ai/talk | new | pages/dtalk.tsx · pages/free2.tsx · corners.ts · blocks/misc.tsx (대본) |
-| AI 교정 · 칸 나누기 · SAY IT BETTER · 토론 점수 + MVP · 질문 날카로움 · 일기 정리 | POST /ai/feedback | new | components/lesson34/text.ts aiFix · polishLive · splitAnswer · upgradeOf · polish |
+| AI 교정 · 칸 나누기 · SAY IT BETTER · 토론 점수 + MVP · 질문 날카로움 · 일기 정리 · 더 좋은 예시 답(better) | POST /ai/feedback | new | components/lesson34/text.ts aiFix · polishLive · splitAnswer · upgradeOf · polish · api/ai.ts aiBetter |
 | 표현 저장 (JOURNAL 자동 저장 포함) | POST · DELETE /learning/expression-notes | change · existing | components/lesson34/ui.tsx · corners.ts |
 
 ⚠ Lv.3 `live` (LiveFix = [RegExp, 함수, 이유])와 `daily[].tw` (RegExp)는 JSON 으로 못 보내요. 제안: 교정은 `/ai/feedback` kind=fix 로 서버에서, 콘텐츠에는 정규식 소스 문자열(`tw`)과 치환 문자열로만 표현되는 `LiveFixRule` 만. 함수가 필요한 규칙 2개(상태동사 -ing · 빈도부사 + -ing)는 JSON 규칙으로 못 옮겨요.
@@ -434,6 +434,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 상황 퀴즈 멈춘 곳 (순서 · 결과 · 레벨) | PUT /me/progress/{lessonId}/steps/exq | new | components/scene/scene-store.ts saveQuizPos |
 | 단계 끝 → 포인트 · 레벨별 최고 기록 · 다섯 단계 다 끝내면 도장 | POST /me/progress/{lessonId}/steps/{stepId}/complete | new | components/scene/step-frame.tsx · scene-store.ts saveBest |
 | AI 미션 대화 (미션 3개 확인 · 고친 문장) | POST /ai/talk (scene-talk) | new | components/scene/talk.tsx · talk-grade.ts missionHits · fixParts |
+| AI 미션 대화 '더 자연스럽게' (영어 · 일본어) | POST /ai/feedback (kind better · lang) | new | components/scene/talk.tsx aiBetter · talk-grade.ts sceneNatural · lib/ja-fix.ts fixJa · jaNatural |
 | 표현 저장 · 고친 문장 저장 | POST · DELETE /learning/expression-notes | change · existing | components/scene/parts.tsx · talk.tsx |
 
 ### 홈 스터디 맵 — `components/home/study-map.tsx` · `components/home/skip-sheet.tsx`

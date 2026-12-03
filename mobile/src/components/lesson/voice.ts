@@ -47,9 +47,9 @@ const GENDER: Record<string, 'f' | 'm'> = {
   Ben: 'm', Chris: 'm', David: 'm', Eric: 'm', Jason: 'm', Jordan: 'm', Marcus: 'm', Noah: 'm', Owen: 'm', Paul: 'm', Ryan: 'm',
   Emma: 'f', Grace: 'f', Helen: 'f', Martha: 'f', Megan: 'f', Mia: 'f', Olivia: 'f', Rachel: 'f', Sophie: 'f', Tammy: 'f', Tiffany: 'f', Zio: 'f',
   Jun: 'm',
-  // 일본어: 모두 여자 인물 (아이폰 기본 일본어 목소리가 Kyoko 하나라서 · 사용자 결정 2026-12-03 · Haruto → Sakura · Kenta → Saki · Riku → Rina)
+  // 일본어: 모두 여자 인물 (아이폰 기본 일본어 목소리가 Kyoko 하나라서 · 사용자 결정 2026-12-03 · Haruto → Sakura · Kenta → Yuzu · Riku → Rina)
   Ishikawa: 'f', Kobayashi: 'f', Mori: 'f', Nakamura: 'f', Suzuki: 'f', Takahashi: 'f', Tanaka: 'f', Watanabe: 'f', Yamada: 'f', Yamamoto: 'f',
-  Sakura: 'f', Saki: 'f', Rina: 'f', Aoi: 'f', Hana: 'f', Haruka: 'f', Mio: 'f', Yui: 'f', Ito: 'f', Morita: 'f', Sato: 'f',
+  Sakura: 'f', Yuzu: 'f', Rina: 'f', Aoi: 'f', Hana: 'f', Haruka: 'f', Mio: 'f', Yui: 'f', Ito: 'f', Morita: 'f', Sato: 'f',
 };
 warmVoices();
 

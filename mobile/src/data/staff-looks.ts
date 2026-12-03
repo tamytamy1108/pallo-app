@@ -45,7 +45,7 @@ export const STAFF_LOOKS: Record<string, Avatar> = {
   'ja-travel-2': look('coral', 'sky', { hat: 'h-cap', eye: 'e-happy', wear: 'w-suit', acc: 'a-watch' }), // 역무원 Suzuki
   'ja-travel-3': look('yellow', 'sky', { hat: 'h-cap', wear: 'w-suit', acc: 'a-pearl', mitt: 'g-white' }), // 택시 기사 Yamada
   'ja-travel-4': look('pink', 'cream', { hair: 'hr-bun', eye: 'e-lash', wear: 'w-suit', acc: 'a-bow' }), // 호텔 프런트 Nakamura
-  'ja-travel-5': look('coral', 'cafe', { hair: 'hr-pony', eye: 'e-happy', face: 'f-cheek', wear: 'w-apron' }), // 라멘집 점원 Saki
+  'ja-travel-5': look('coral', 'cafe', { hair: 'hr-pony', eye: 'e-happy', face: 'f-cheek', wear: 'w-apron' }), // 라멘집 점원 Yuzu
   'ja-travel-6': look('green', 'cream', { hair: 'hr-pony', eye: 'e-sparkle', wear: 'w-apron' }), // 편의점 점원 Yui
   'ja-travel-7': look('pink', 'cherry', { hair: 'hr-bob', eye: 'e-lash', face: 'f-cheek', wear: 'w-sweater', acc: 'a-pearl' }), // 옷 가게 점원 Sato
   'ja-travel-8': look('coral', 'sea', { hat: 'h-straw', eye: 'e-happy', face: 'f-freck', wear: 'w-tee', acc: 'a-bag' }), // 길 가던 행인 Haruka
