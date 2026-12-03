@@ -39,3 +39,10 @@ export const LongText: Story = {
     body: '목요일 20:00 수업이 19:30 으로 30분 앞당겨져요. 바뀐 시간이 어려우면 지점에 미리 알려 주세요. 대타 신청도 할 수 있어요',
   },
 };
+/**
+ * '같이 갈래요?'에 좋아요 (A37 SESSION_INVITE_LIKED) — 초대를 보낸 사람이 받아요.
+ * 갈 화면 없음: 배너는 누르면 닫히고, 앱이 꺼져 있을 때 OS 알림을 누르면 알림함으로 (hrefOfOpenedPush).
+ */
+export const InviteLiked: Story = {
+  args: { title: '지우님이 좋아요를 눌렀어요', body: "오늘 21:00 영어 세션에 보낸 '같이 갈래요?'", href: undefined },
+};
