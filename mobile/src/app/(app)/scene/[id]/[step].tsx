@@ -35,7 +35,7 @@ function SceneStepScreen() {
   if (load.state !== 'ready' || !isSceneStep(step)) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
-        {load.state === 'loading' ? <LoadingState /> : load.state === 'error' ? <ErrorState message={load.message} onRetry={load.retry} /> : <EmptyState title="곧 열려요" />}
+        {load.state === 'loading' ? <LoadingState /> : load.state === 'error' ? <ErrorState message={load.message} onRetry={load.retry} /> : <EmptyState title="커밍순" />}
       </SafeAreaView>
     );
   }

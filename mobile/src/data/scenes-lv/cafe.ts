@@ -47,7 +47,7 @@ export const CAFE_LV: Record<string, SceneLevels> = {
     },
     hard: {
       expr: [
-        ["Sorry to be a pain, but would you mind subbing the dairy for oat?","번거롭게 해서 죄송한데 우유를 귀리 우유로 바꿔 주실 수 있을까요?","I just remembered. Sorry to be a pain, but would you mind subbing the dairy for oat?"],
+        ["Sorry to be a pain, but would you mind swapping the dairy for oat?","번거롭게 해서 죄송한데 우유를 귀리 우유로 바꿔 주실 수 있을까요?","I just remembered. Sorry to be a pain, but would you mind swapping the dairy for oat?"],
         ["If it’s not too late, I’d like to switch my order to an iced one.","아직 늦지 않았다면 주문을 아이스로 바꾸고 싶어요.","Actually, if it’s not too late, I’d like to switch my order to an iced one."],
         ["Could you go a little lighter on the syrup than you normally would?","평소보다 시럽을 조금 덜 넣어 주실 수 있을까요?","It was a bit much last time. Could you go a little lighter on the syrup than you normally would?"],
         ["No worries if not, but is there any chance of a seat by the window?","안 되면 괜찮은데, 혹시 창가 자리가 있을까요?","It’s pretty packed. No worries if not, but is there any chance of a seat by the window?"],
@@ -63,7 +63,7 @@ export const CAFE_LV: Record<string, SceneLevels> = {
         ["Is there an upcharge for oat?","upcharge","귀리 우유는 ___이 있나요?","추가 요금"],
         ["Actually, scratch that, make it iced.","scratch that","아, ___, 아이스로 해 주세요.","방금 거 취소","방금 말 취소"],
         ["I'll try to snag a seat by the window.","snag a seat","창가 ___ 볼게요.","자리를 잡아","자리를 잡다"],
-        ["Sorry, it's standing room only right now.","standing room only","죄송해요, 지금은 ___이에요.","서서만 가능","입석만 남은"],
+        ["Sorry, it's standing room only right now.","standing room only","죄송해요, 지금은 ___해요.","서서만 가능","입석만 남은"],
       ],
     },
   },
@@ -85,8 +85,8 @@ export const CAFE_LV: Record<string, SceneLevels> = {
         ["It's very busy today.","busy","오늘 정말 ___.","북적여요","북적이는"],
         ["All the tables are full.","full","테이블이 다 ___.","찼어요","꽉 찬"],
         ["What's the Wi-Fi password?","password","와이파이 ___가 뭐예요?","비밀번호"],
-        ["Sorry, is this yours?","yours","죄송한데, 이거 ___?","당신 거예요","당신의 것"],
-        ["Can I sit next to you?","next to","당신 ___에 앉아도 돼요?","옆","~ 옆에"],
+        ["Sorry, is this yours?","yours","죄송한데, 이거 ___?","그쪽 거예요","당신의 것"],
+        ["Can I sit next to you?","next to","___에 앉아도 돼요?","옆","~ 옆에"],
       ],
     },
     mid: {
@@ -136,7 +136,7 @@ export const CAFE_LV: Record<string, SceneLevels> = {
     easy: {
       expr: [
         ["This is wrong.","이거 잘못 나왔어요.","Sorry, this is wrong."],
-        ["I wanted a latte.","라테를 원했어요.","Sorry, I wanted a latte, not a mocha."],
+        ["I wanted a latte.","라테를 시켰어요.","Sorry, I wanted a latte, not a mocha."],
         ["It’s too cold.","너무 차가워요.","It’s too cold. Can I get a new one?"],
         ["A new one, please.","새 걸로 주세요.","Sorry, a new one, please."],
         ["Is this mine?","이거 제 거예요?","Excuse me, is this mine?"],
@@ -159,14 +159,14 @@ export const CAFE_LV: Record<string, SceneLevels> = {
         ["Excuse me, I think I was given someone else’s drink by mistake.","실례지만 실수로 다른 분 음료를 받은 것 같아요.","Excuse me, I think I was given someone else’s drink by mistake."],
         ["I actually ordered an oat latte, but this one has regular milk.","사실 오트 라테를 시켰는데 이건 일반 우유가 들었어요.","Sorry, I actually ordered an oat latte, but this one has regular milk."],
         ["Would it be possible to make it again with less syrup?","시럽을 덜 넣어서 다시 만들어 주실 수 있을까요?","It’s okay. Would it be possible to make it again with less syrup?"],
-        ["It’s a little too sweet for me, could you tone it down?","저한텐 좀 너무 단데, 조금 덜 달게 해 주실래요?","Thanks for remaking it. It’s a little too sweet for me, could you tone it down?"],
+        ["It’s a little too sweet for me. Could you tone it down?","저한텐 좀 너무 단데, 조금 덜 달게 해 주실래요?","Thanks for remaking it. It’s a little too sweet for me. Could you tone it down?"],
         ["If it’s easier, I’d be happy to just get my money back.","그게 더 편하시면 그냥 환불받아도 괜찮아요.","No problem. If it’s easier, I’d be happy to just get my money back."],
       ],
       bank: [
         ["I think there's been a misunderstanding.","misunderstanding","___이 있었던 것 같아요.","오해"],
         ["Could you replace this drink?","replace","이 음료 ___해 주실래요?","교체"],
         ["I don't want to make a complaint.","complaint","___하려는 건 아니에요.","항의"],
-        ["It's a bit overly sweet for me.","overly sweet","저한텐 좀 ___.","너무 달아요","지나치게 단"],
+        ["It's overly sweet for me.","overly sweet","저한텐 좀 ___.","너무 달아요","지나치게 단"],
         ["The latte tastes watery.","watery","라테가 ___.","밍밍해요","묽은"],
         ["The milk looks curdled.","curdled","우유가 ___ 것 같아요.","상한","엉겨서 상한"],
         ["I asked for a different flavor.","flavor","다른 ___으로 시켰어요.","맛"],
@@ -180,7 +180,7 @@ export const CAFE_LV: Record<string, SceneLevels> = {
         ["I hate to be that person, but I don’t think this is what I ordered.","까다롭게 굴고 싶진 않은데, 이건 제가 주문한 게 아닌 것 같아요.","I hate to be that person, but I don’t think this is what I ordered."],
         ["No rush at all, but would you mind making it again whenever you get a chance?","전혀 급하지 않은데, 시간 되실 때 다시 만들어 주실 수 있을까요?","No rush at all, but would you mind making it again whenever you get a chance?"],
         ["It’s a touch on the sweet side for me, so maybe go lighter on the syrup?","저한텐 살짝 단 편이라 시럽을 좀 덜 넣어 주시면 어떨까요?","It’s a touch on the sweet side for me, so maybe go lighter on the syrup?"],
-        ["Honestly, no harm done, these things happen when it’s as busy as this.","정말 괜찮아요, 이렇게 바쁠 땐 그럴 수 있죠.","Honestly, no harm done, these things happen when it’s as busy as this."],
+        ["Honestly, no harm done; these things happen when it’s as busy as this.","정말 괜찮아요, 이렇게 바쁠 땐 그럴 수 있죠.","Honestly, no harm done; these things happen when it’s as busy as this."],
         ["If it’s all the same to you, I’d rather just get a refund.","괜찮으시다면 그냥 환불받는 게 좋겠어요.","If it’s all the same to you, I’d rather just get a refund."],
       ],
       bank: [
@@ -221,7 +221,7 @@ export const CAFE_LV: Record<string, SceneLevels> = {
     },
     mid: {
       expr: [
-        ["Could you tell me how big the medium size is compared to large?","미디엄이 라지에 비해 얼마나 큰지 알려 주실래요?","It’s my first time here. Could you tell me how big the medium size is compared to large?"],
+        ["Could you tell me how big the medium size is compared to the large?","미디엄이 라지에 비해 얼마나 큰지 알려 주실래요?","It’s my first time here. Could you tell me how big the medium size is compared to the large?"],
         ["I’d like an iced latte with oat milk and light ice.","오트밀크에 얼음 적게 해서 아이스 라테 주세요.","It’s so hot out. I’d like an iced latte with oat milk and light ice."],
         ["I’ll be drinking it here, so could I get a glass?","여기서 마실 거라 유리잔에 주실 수 있나요?","I’ll be drinking it here, so could I get a glass?"],
         ["What would you recommend for someone who doesn’t like strong coffee?","진한 커피를 안 좋아하는 사람한테 뭘 추천하세요?","What would you recommend for someone who doesn’t like strong coffee?"],
@@ -237,7 +237,7 @@ export const CAFE_LV: Record<string, SceneLevels> = {
         ["Could I have it in a mug?","mug","___에 주실래요?","머그잔"],
         ["Can I get crushed ice?","crushed ice","___으로 주실래요?","간 얼음"],
         ["What's the difference between a latte and a macchiato?","macchiato","라테랑 ___의 차이가 뭐예요?","마키아토"],
-        ["It's for dine-in, please.","dine-in","___으로 할게요.","매장 식사"],
+        ["It's for dine-in, please.","dine-in","___으로 할게요.","매장 이용"],
       ],
     },
     hard: {
@@ -245,7 +245,7 @@ export const CAFE_LV: Record<string, SceneLevels> = {
         ["I’m new here, so what would you say is the one thing I have to try?","여기 처음인데, 꼭 먹어 봐야 할 하나를 꼽자면 뭘까요?","I’m new here, so what would you say is the one thing I have to try?"],
         ["Could I get that iced, but go easy on the ice so it doesn’t get watery?","아이스로 주시되 묽어지지 않게 얼음은 조금만 넣어 주실래요?","Could I get that iced, but go easy on the ice so it doesn’t get watery?"],
         ["I think I’ll stick around and have it here, if you’ve got a proper mug.","제대로 된 머그잔이 있으면 그냥 여기 있다가 마실게요.","I think I’ll stick around and have it here, if you’ve got a proper mug."],
-        ["Honestly, I’m torn between the medium and the large, which one’s better value?","솔직히 미디엄이랑 라지 사이에서 고민돼요, 어느 쪽이 더 이득이에요?","Honestly, I’m torn between the medium and the large, which one’s better value?"],
+        ["Honestly, I’m torn between the medium and the large. Which one’s better value?","솔직히 미디엄이랑 라지 사이에서 고민돼요, 어느 쪽이 더 이득이에요?","Honestly, I’m torn between the medium and the large. Which one’s better value?"],
         ["Would you mind leaving a bit of room at the top for milk?","우유 넣게 위에 공간을 조금 남겨 주실 수 있을까요?","Would you mind leaving a bit of room at the top for milk?"],
       ],
       bank: [
@@ -338,7 +338,7 @@ export const CAFE_LV: Record<string, SceneLevels> = {
       ],
       bank: [
         ["I want to pay now.","pay","지금 ___하고 싶어요.","계산","계산하다"],
-        ["I don't have money.","money","___이 없어요.","돈"],
+        ["I don't have any money.","money","___이 없어요.","돈"],
         ["It's five dollars.","dollars","5___예요.","달러"],
         ["What's the price?","price","___이 얼마예요?","가격"],
         ["I have some coins.","coins","___이 좀 있어요.","동전"],
@@ -374,9 +374,9 @@ export const CAFE_LV: Record<string, SceneLevels> = {
       expr: [
         ["Would it be a pain to split this down the middle, or should we pay separately?","반반 나누는 게 번거로우시면 따로 계산할까요?","Would it be a pain to split this down the middle, or should we pay separately?"],
         ["I need this for work, so could you itemize it and put the company name on it?","회사용이라 품목별로 적고 회사 이름도 넣어 주실 수 있나요?","I need this for work, so could you itemize it and put the company name on it?"],
-        ["I’m not sure what’s customary here, is it rude to skip the tip at the counter?","여기 관례를 잘 모르는데, 카운터에서 팁을 안 내면 실례인가요?","I’m not sure what’s customary here, is it rude to skip the tip at the counter?"],
-        ["Don’t bother printing it out, you can just email it over to me whenever.","출력하실 필요 없고 편하실 때 이메일로 보내 주세요.","Don’t bother printing it out, you can just email it over to me whenever."],
-        ["Put your wallet away, this one’s on me, you can get the next round.","지갑 넣어, 이번엔 내가 살게, 다음에 네가 사.","Put your wallet away, this one’s on me, you can get the next round."],
+        ["I’m not sure what’s customary here. Is it rude to skip the tip at the counter?","여기 관례를 잘 모르는데, 카운터에서 팁을 안 내면 실례인가요?","I’m not sure what’s customary here. Is it rude to skip the tip at the counter?"],
+        ["Don’t bother printing it out; you can just email it over to me whenever.","출력하실 필요 없고 편하실 때 이메일로 보내 주세요.","Don’t bother printing it out; you can just email it over to me whenever."],
+        ["Put your wallet away; this one’s on me. You can get the next round.","지갑 넣어, 이번엔 내가 살게, 다음에 네가 사.","Put your wallet away; this one’s on me. You can get the next round."],
       ],
       bank: [
         ["Let's go Dutch today.","go Dutch","오늘은 ___ 해요.","각자 내기","각자 내다"],
@@ -388,7 +388,7 @@ export const CAFE_LV: Record<string, SceneLevels> = {
         ["The payment didn't go through.","didn't go through","결제가 ___.","안 됐어요","처리되지 않다"],
         ["Does that include VAT?","VAT","___ 포함인가요?","부가세"],
         ["My company will foot the bill.","foot the bill","회사가 ___ 거예요.","부담할","비용을 내다"],
-        ["We've gone paperless, so it's email only.","paperless","저희는 ___ 해서 이메일로만 드려요.","종이 없이","종이를 안 쓰는"],
+        ["We've gone paperless, so it's email only.","paperless","저희는 ___ 운영해서 이메일로만 드려요.","종이 없이","종이를 안 쓰는"],
       ],
     },
   },
@@ -418,8 +418,8 @@ export const CAFE_LV: Record<string, SceneLevels> = {
       expr: [
         ["I placed a mobile order about five minutes ago under the name Minji.","5분 전쯤 민지 이름으로 모바일 주문했어요.","Hi, I placed a mobile order about five minutes ago under the name Minji."],
         ["Could you pour it into my own tumbler instead of a paper cup?","종이컵 말고 제 텀블러에 담아 주실 수 있나요?","Could you pour it into my own tumbler instead of a paper cup?"],
-        ["This one is really hot, could I get an extra cup holder?","이건 너무 뜨거워서 컵 홀더 하나 더 주실래요?","This one is really hot, could I get an extra cup holder?"],
-        ["I’m carrying two drinks to the office, do you have a tray?","음료 두 잔을 회사까지 들고 가야 하는데 트레이 있어요?","I’m carrying two drinks to the office, do you have a tray?"],
+        ["This one is really hot. Could I get an extra cup holder?","이건 너무 뜨거워서 컵 홀더 하나 더 주실래요?","This one is really hot. Could I get an extra cup holder?"],
+        ["I’m carrying two drinks to the office. Do you have a tray?","음료 두 잔을 회사까지 들고 가야 하는데 트레이 있어요?","I’m carrying two drinks to the office. Do you have a tray?"],
         ["Has my order come out yet, or is it still being made?","제 주문 나왔나요, 아니면 아직 만드는 중인가요?","Sorry, has my order come out yet, or is it still being made?"],
       ],
       bank: [
@@ -437,15 +437,15 @@ export const CAFE_LV: Record<string, SceneLevels> = {
     },
     hard: {
       expr: [
-        ["I put in an order on the app a few minutes ago, is it up yet?","몇 분 전에 앱으로 주문했는데 나왔나요?","Morning! I put in an order on the app a few minutes ago, is it up yet?"],
-        ["Would you mind making it in my tumbler, I’m trying to cut down on paper cups.","종이컵을 줄이려고 하는데 제 텀블러에 만들어 주실래요?","Would you mind making it in my tumbler, I’m trying to cut down on paper cups."],
-        ["Sorry, this one’s scalding, could you slip an extra sleeve on it for me?","죄송한데 이게 너무 뜨거워서 슬리브 하나 더 끼워 주실래요?","Sorry, this one’s scalding, could you slip an extra sleeve on it for me?"],
+        ["I put in an order on the app a few minutes ago. Is it up yet?","몇 분 전에 앱으로 주문했는데 나왔나요?","Morning! I put in an order on the app a few minutes ago. Is it up yet?"],
+        ["Would you mind making it in my tumbler? I’m trying to cut down on paper cups.","종이컵을 줄이려고 하는데 제 텀블러에 만들어 주실래요?","Would you mind making it in my tumbler? I’m trying to cut down on paper cups."],
+        ["Sorry, this one’s scalding. Could you slip an extra sleeve on it for me?","죄송한데 이게 너무 뜨거워서 슬리브 하나 더 끼워 주실래요?","Sorry, this one’s scalding. Could you slip an extra sleeve on it for me?"],
         ["I’ve got to lug these all the way to the office, so a carrier would be great.","이걸 회사까지 들고 가야 해서 캐리어가 있으면 좋겠어요.","I’ve got to lug these all the way to the office, so a carrier would be great."],
-        ["No worries if you’re slammed, I can just wait at the end of the bar.","바쁘시면 괜찮아요, 바 끝에서 기다릴게요.","No worries if you’re slammed, I can just wait at the end of the bar."],
+        ["No worries if you’re slammed; I can just wait at the end of the bar.","바쁘시면 괜찮아요, 바 끝에서 기다릴게요.","No worries if you’re slammed; I can just wait at the end of the bar."],
       ],
       bank: [
         ["I'm cutting it close for my meeting.","cutting it close","회의 시간이 ___.","빠듯해요","시간이 빠듯하다"],
-        ["It's a grab and go kind of morning.","grab and go","오늘 아침은 ___예요.","들고 바로 가기"],
+        ["It's a grab-and-go kind of morning.","grab-and-go","오늘 아침은 ___예요.","들고 바로 가기"],
         ["We take 10% off for a BYO cup.","BYO","___ 컵은 10% 할인이에요.","개인 지참","직접 가져온"],
         ["Careful, it's still steaming.","steaming","조심하세요, 아직 ___.","김이 나요","김이 나는"],
         ["I can't juggle two cups and my bag.","juggle","컵 두 개랑 가방을 다 ___ 수 없어요.","들","한꺼번에 다루다"],
@@ -481,9 +481,9 @@ export const CAFE_LV: Record<string, SceneLevels> = {
     },
     mid: {
       expr: [
-        ["It’s been raining all week, I’m really starting to miss the sunshine.","일주일 내내 비가 와서 햇빛이 정말 그리워요.","Ugh, it’s been raining all week, I’m really starting to miss the sunshine."],
-        ["I’d like to try something different today, what’s on the seasonal menu?","오늘은 색다른 걸 마셔 보고 싶은데, 시즌 메뉴는 뭐예요?","I’d like to try something different today, what’s on the seasonal menu?"],
-        ["I come here almost every day, it’s become part of my routine.","거의 매일 여기 와요, 이제 일상이 됐어요.","I come here almost every day, it’s become part of my routine."],
+        ["It’s been raining all week. I’m really starting to miss the sunshine.","일주일 내내 비가 와서 햇빛이 정말 그리워요.","Ugh, it’s been raining all week. I’m really starting to miss the sunshine."],
+        ["I’d like to try something different today. What’s on the seasonal menu?","오늘은 색다른 걸 마셔 보고 싶은데, 시즌 메뉴는 뭐예요?","I’d like to try something different today. What’s on the seasonal menu?"],
+        ["I come here almost every day. It’s become part of my routine.","거의 매일 여기 와요, 이제 일상이 됐어요.","I come here almost every day. It’s become part of my routine."],
         ["Do you know a good place around here for a quick lunch?","이 근처에 간단히 점심 먹을 괜찮은 데 아세요?","By the way, do you know a good place around here for a quick lunch?"],
         ["Congratulations on the new job, but we’re really going to miss you here.","새 직장 축하해요, 그래도 여기서 정말 보고 싶을 거예요.","Congratulations on the new job, but we’re really going to miss you here."],
       ],
@@ -503,13 +503,13 @@ export const CAFE_LV: Record<string, SceneLevels> = {
     hard: {
       expr: [
         ["Brutal out there today, isn’t it? I nearly turned around and went home.","오늘 밖이 장난 아니죠? 그냥 집에 돌아갈 뻔했어요.","Brutal out there today, isn’t it? I nearly turned around and went home."],
-        ["Surprise me, I’m in the mood to switch things up from my usual.","아무거나 놀라게 해 주세요, 평소 거 말고 바꿔 보고 싶어요.","Surprise me, I’m in the mood to switch things up from my usual."],
-        ["You’ve probably got my order memorized by now, I’m in here so often.","하도 자주 와서 이제 제 주문 외우셨겠어요.","You’ve probably got my order memorized by now, I’m in here so often."],
+        ["Surprise me; I’m in the mood to switch things up from my usual.","알아서 골라 주세요, 평소 마시던 거 말고 좀 바꿔 보고 싶어요.","Surprise me; I’m in the mood to switch things up from my usual."],
+        ["You’ve probably got my order memorized by now; I’m in here so often.","하도 자주 와서 이제 제 주문 외우셨겠어요.","You’ve probably got my order memorized by now; I’m in here so often."],
         ["Any hidden gems for lunch around here that aren’t swarming with tourists?","관광객으로 붐비지 않는 근처 숨은 점심 맛집 있어요?","Any hidden gems for lunch around here that aren’t swarming with tourists?"],
-        ["That’s fantastic news, though it won’t be the same around here without you.","정말 좋은 소식이에요, 그래도 당신 없으면 여기가 예전 같지 않을 거예요.","That’s fantastic news, though it won’t be the same around here without you."],
+        ["That’s fantastic news, though it won’t be the same around here without you.","정말 좋은 소식이에요, 그래도 바리스타님 없으면 여기가 예전 같지 않을 거예요.","That’s fantastic news, though it won’t be the same around here without you."],
       ],
       bank: [
-        ["I'm a creature of habit.","creature of habit","저는 ___이에요.","늘 같은 것만","습관대로 하는 사람"],
+        ["I'm a creature of habit.","creature of habit","저는 ___ 하는 사람이에요.","늘 하던 대로만","습관대로 하는 사람"],
         ["It's a bit nippy out this morning.","nippy","오늘 아침 밖이 좀 ___.","쌀쌀해요","쌀쌀한"],
         ["You look a bit under the weather.","under the weather","좀 ___ 보여요.","아파","몸이 안 좋은"],
         ["There's a hidden gem of a noodle place nearby.","hidden gem","근처에 ___ 국숫집이 있어요.","숨은 맛집","숨은 보석 같은 곳"],

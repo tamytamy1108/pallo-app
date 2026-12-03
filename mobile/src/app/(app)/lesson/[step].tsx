@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { LessonSoon } from '@/components/library/lesson-soon';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
@@ -17,9 +18,7 @@ import { StoryView } from '@/components/lesson/story-view';
 import { TalkView } from '@/components/lesson/talk-view';
 import { TaskRunner } from '@/components/lesson/task-runner';
 import { leaveLesson, useStepFinish, zoneEndOf } from '@/components/lesson/use-step-finish';
-import { Screen } from '@/components/screen';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
-import { PText } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
 import { bankTasks, chalFinishTasks, dialogueTasks, patternTasks, speakItems, speakQuizTasks, stepDef, stepTitle, STEP_DEFS, storyTasks, type LessonData, type StepDef, type Task } from '@/data/lessons';
 import { setLastStep, stepKey } from '@/state/progress';
@@ -50,9 +49,7 @@ function LessonScreen() {
   const D = q.data;
   if (!D || !step) {
     return (
-      <Screen title="준비 중">
-        <PText>교재 데이터가 들어오면 열려요.</PText>
-      </Screen>
+      <LessonSoon />
     );
   }
   return (
@@ -143,9 +140,7 @@ function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?
     body = <ChalView D={D} title={stepTitle(step, D)} onShadow={(model, sit) => setTail({ kick: '30초 챌린지 · 모범 답 따라 말하기', tasks: chalFinishTasks(model, sit) })} onFinish={() => finish(null)} onLeave={leaveLesson} />;
   } else {
     body = (
-      <Screen title="준비 중">
-        <PText>이 단계는 다음에 만들어요.</PText>
-      </Screen>
+      <LessonSoon title="이 단계는 커밍순이에요" inner />
     );
   }
 

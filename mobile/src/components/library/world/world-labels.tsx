@@ -35,9 +35,14 @@ export function LabelBody({ spec, zoomed }: { spec: LabelSpec; zoomed: boolean }
         <PText style={styles.hereText}>{spec.text}</PText>
       </View>
     );
+  // 지금 할 퀘스트: 지도 위엔 노란 번호만 — 이름은 지도 왼쪽 아래 (library-world CurQuest · 사용자 요청 2026-12-03)
   if (spec.kind === 'tag')
-    return (
-      <View style={[styles.tag, styles.tagCur]}>
+    return spec.no != null ? (
+      <View style={[styles.min, styles.curNo]}>
+        <PText style={styles.minText}>{spec.no}</PText>
+      </View>
+    ) : (
+      <View style={styles.tag}>
         <PText style={styles.tagText} numberOfLines={1}>
           {spec.text}
         </PText>
@@ -61,14 +66,14 @@ const styles = StyleSheet.create({
   lv: { paddingTop: 4, paddingBottom: 5, paddingHorizontal: 10, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', boxShadow: `2px 2px 0 ${Colors.ink}` },
   lvCur: { backgroundColor: Colors.yellow },
   lvSoon: { borderStyle: 'dashed', borderColor: SOON_LINE, backgroundColor: 'rgba(255,255,255,0.9)', boxShadow: 'none' },
-  lvTitle: { fontFamily: Font.display, fontSize: 11, lineHeight: 12.65 },
+  lvTitle: { fontFamily: Font.display, fontSize: 10, lineHeight: 11.5 },   // 11 → 10 (교재 이름이 커 보였어요 · 2026-12-03)
   lvSub: { fontFamily: Font.body800, fontSize: 10, lineHeight: 11.5, color: SUB },
   tag: { paddingTop: 2, paddingBottom: 3, paddingHorizontal: 8, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
-  tagCur: { backgroundColor: Colors.yellow, boxShadow: `2px 2px 0 ${Colors.ink}` },
   tagSoon: { borderStyle: 'dashed', borderColor: SOON_LINE, backgroundColor: 'rgba(255,255,255,0.88)' },
   tagText: { fontFamily: Font.body900, fontSize: 11, lineHeight: 14.3 },
   min: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   minText: { fontFamily: Font.display, fontSize: 10, lineHeight: 12 },
+  curNo: { width: 24, height: 24, borderRadius: 12, backgroundColor: Colors.yellow, boxShadow: `1px 2px 0 ${Colors.ink}` },
   here: { height: HERE_H, paddingHorizontal: 9, borderRadius: 10, backgroundColor: Colors.ink, justifyContent: 'center' },
   hereText: { fontFamily: Font.body900, fontSize: 10, lineHeight: 12, color: Colors.yellow },
 });

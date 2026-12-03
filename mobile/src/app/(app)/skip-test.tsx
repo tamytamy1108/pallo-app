@@ -1,4 +1,5 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { LessonSoon } from '@/components/library/lesson-soon';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
@@ -9,10 +10,8 @@ import { basicLessonQuery, jaLessonQuery, patternLessonQuery, unit34Query } from
 import { LessonModal } from '@/components/lesson/lesson-modal';
 import { TaskRunner, type TaskScore } from '@/components/lesson/task-runner';
 import { leaveLesson } from '@/components/lesson/use-step-finish';
-import { Screen } from '@/components/screen';
 import { SafeAreaView } from '@/components/ui/safe-area';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
-import { PText } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
 import { isJaLevel, JA_LEVELS } from '@/data/ja/levels';
 import type { Task } from '@/data/lessons';
@@ -83,9 +82,7 @@ function Loaded<T>({ q, children }: { q: UseQueryResult<T>; children: (data: T) 
     );
   if (!q.data)
     return (
-      <Screen title="준비 중">
-        <PText>교재 데이터가 들어오면 테스트를 볼 수 있어요.</PText>
-      </Screen>
+      <LessonSoon title="테스트는 커밍순이에요" sub="열리면 바로 테스트를 볼 수 있어요." />
     );
   return <Frame>{children(q.data)}</Frame>;
 }

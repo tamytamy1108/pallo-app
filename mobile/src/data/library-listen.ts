@@ -130,7 +130,7 @@ export const LISTEN_ITEMS: Record<string, ListenItem[]> = {
     {"en":"He stared at me for a second and then started laughing.","ko":"그는 잠깐 저를 쳐다보더니 웃기 시작했어요.","tag":"지문"},
     {"en":"“Thank goodness,” he said. “I forgot yours on the first day too. I’ve been reading it off your coffee mug.”","ko":"“다행이다. 저도 첫날 당신 이름을 잊었어요. 그동안 커피 머그에 적힌 걸 보고 읽었어요.”","tag":"지문"},
     {"en":"I was so relieved that I almost cried.","ko":"너무 안심돼서 울 뻔했어요.","tag":"지문"},
-    {"en":"To save face, we told everyone we were laughing at a funny video.","ko":"체면을 지키려고, 다들에게 웃긴 영상을 보고 웃는 거라고 했어요.","tag":"지문"},
+    {"en":"To save face, we told everyone we were laughing at a funny video.","ko":"체면을 지키려고, 모두에게 웃긴 영상을 보고 웃는 거라고 했어요.","tag":"지문"},
     {"en":"Now we both wear name tags at lunch, just in case.","ko":"이제 우리 둘 다 혹시 몰라 점심때 이름표를 달아요.","tag":"지문"},
   ],
   "4-101": [

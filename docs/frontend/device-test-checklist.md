@@ -25,7 +25,7 @@
 
 - [ ] **푸시: 로그인 → 권한 → 토큰 등록 → 로그아웃 해제** (2026-11-26, 미커밋)
   - 왜: Firebase 는 네이티브 모듈이라 웹 미리보기에선 꺼져 있고(`push.web.ts`), iOS 는 시뮬레이터에서 토큰을 못 받는다.
-  - 준비: Firebase 콘솔에서 `com.academy.pallo` 앱 2개 등록 → `google-services.json` · `GoogleService-Info.plist` 를 `mobile/` 에 → APNs 키(.p8) 업로드 → 개발 빌드 다시 만들기. mock 을 끄고 dev 서버에 붙인다(`migration-app-v2-push-tokens.sql` 적용된 DB).
+  - 준비: Firebase 콘솔에서 `kr.co.pallo` 앱 2개 등록 → `google-services.json` · `GoogleService-Info.plist` 를 `mobile/` 에 → APNs 키(.p8) 업로드 → 개발 빌드 다시 만들기. mock 을 끄고 dev 서버에 붙인다(`migration-app-v2-push-tokens.sql` 적용된 DB).
   - 재현: 로그인 → 알림 권한 창이 뜨는지(Android 13+ · iOS) → 허용 → DB `mobile_push_tokens` 에 이 계정 · 기기 OS 로 한 행 → 앱 껐다 켜기(행 하나 그대로, `updated_at` 만 바뀜) → 로그아웃 → 행이 지워지는지. 거절하면 행이 안 생기는지.
   - 같은 기기에서 다른 계정으로 로그인하면 행의 계정이 바뀌는지도.
 

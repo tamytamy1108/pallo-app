@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { LessonSoon } from '@/components/library/lesson-soon';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
@@ -12,10 +13,8 @@ import { isFreeLesson } from '@/state/access';
 import { Celebrate } from '@/components/lesson/celebrate';
 import { TaskRunner } from '@/components/lesson/task-runner';
 import { leaveLesson, useStepFinish, zoneEndOf } from '@/components/lesson/use-step-finish';
-import { Screen } from '@/components/screen';
 import { SafeAreaView } from '@/components/ui/safe-area';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
-import { PText } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
 import { step0Def, step0Tasks, STEP0_DEFS, type Lesson0, type Step0Def } from '@/data/lesson-lv0';
 import { setLastStep, stepKey } from '@/state/progress';
@@ -40,9 +39,7 @@ function Lesson0Screen() {
   const D = q.data;
   if (!D || !step) {
     return (
-      <Screen title="준비 중">
-        <PText>교재 데이터가 들어오면 열려요.</PText>
-      </Screen>
+      <LessonSoon />
     );
   }
   return (

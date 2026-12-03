@@ -117,7 +117,7 @@ export function useStepFinish<S extends AnyStepDef>(lv: number, unit: number, st
         sparks: sparksSince(mark),
         timed: score?.timed,
         fast: score?.fast,
-        title: sessionDone ? `${unitChipAt(lv, unit)} 완료!` : stageDone ? `${STAGE_KO[step.stage]} 완료!` : `${nameOf(step)} 완료!`,
+        title: sessionDone ? `${unitChipAt(lv, unit)} 완료!` : stageDone ? `${STAGE_KO[step.stage]} 완료!` : `${step.t} 완료!`, // 축하 제목은 단계 이름으로 — 활동 이름(순간동사와 계속동사의 차이)은 길어서 두 줄로 넘쳤어요 (사용자 결정 2026-12-03)
         color: ALL_LEVELS.find((L) => L.lv === lv)?.c,
         lv,
         sub: !sessionDone && stageDone && next ? `다음은 ${STAGE_KO[next.stage]} · ${nameOf(next)}` : undefined,

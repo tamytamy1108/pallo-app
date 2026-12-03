@@ -1,5 +1,5 @@
 import { jaHints } from '@/components/scene/ja-hints';
-import { autoRuby, firstRuby, rubyFor, rubyModeOfTier } from '@/data/ja/furigana';
+import { autoRuby, firstRuby, kanaRuby, rubyFor, rubyModeOfTier } from '@/data/ja/furigana';
 import { getJaLesson } from '@/data/ja/levels';
 import { jaTasks } from '@/data/ja/tasks';
 import { SCENE_CONTENT } from '@/data/situation-content';
@@ -33,9 +33,9 @@ describe('상황 맵 요미가나 (읽기 사전)', () => {
 
 describe('난이도별 요미가나', () => {
   it('초급 모두 · 중급 처음 나온 한자만 · 고급 없음', () => {
-    expect(rubyModeOfTier(1)).toBe('all');
-    expect(rubyModeOfTier(2)).toBe('first');
-    expect(rubyModeOfTier(3)).toBe('none');
+    expect(rubyModeOfTier(1)).toBe('kana');
+    expect(rubyModeOfTier(2)).toBe('all');
+    expect(rubyModeOfTier(3)).toBe('first');
     const a = autoRuby('店内で お願いします。');
     const b = autoRuby('はい、 店内で 飲みます。');
     const seen = new Set<string>();
@@ -53,9 +53,9 @@ describe('난이도별 요미가나', () => {
 
 describe('상황 맵 힌트', () => {
   const c = SCENE_CONTENT['ja-cafe-1'];
-  it('중급 · 고급은 읽기부터, 여러 가지 힌트를 줘요', () => {
+  it('고급은 읽기부터, 여러 가지 힌트를 줘요 (초급 · 중급은 화면에 읽기가 다 보여요)', () => {
     const m = c.flow.mis[0];
-    const h = jaHints({ c, lv: 2, say: m.staff[0], sayKo: m.staff[1], sayShown: true, sayKoShown: false, ans: m.lv[2], opts: [m.lv[2]] });
+    const h = jaHints({ c, lv: 3, say: m.staff[0], sayKo: m.staff[1], sayShown: true, sayKoShown: false, ans: m.lv[3], opts: [m.lv[3]] });
     expect(h[0].k).toBe('상대 말 읽기');
     expect(new Set(h.map((x) => x.k)).size).toBeGreaterThanOrEqual(3);
   });
@@ -89,5 +89,28 @@ describe('교재 요미가나', () => {
     const tasks = jaTasks(lv1, 'jpat', 'k');
     expect(tasks.some((t) => t.type === 'shadow' && t.en.includes('《'))).toBe(true);
     expect(tasks.every((t) => t.type !== 'shadow' || !t.hints)).toBe(true);
+  });
+});
+
+describe('kanaRuby — 초급 히라가나 + 로마자', () => {
+  test('한자는 히라가나로 · 가타카나는 그대로, 마디마다 로마자', () => {
+    expect(kanaRuby('観光《かんこう》です。')).toBe('か《ka》ん《n》こ《ko》う《u》で《de》す《su》。');
+    expect(kanaRuby('ホテル')).toBe('ホ《ho》テ《te》ル《ru》');
+  });
+  test('きゃ · っ · ー · 조사', () => {
+    expect(kanaRuby('きゃく')).toBe('きゃ《kya》く《ku》');
+    expect(kanaRuby('ちょっと')).toBe('ちょ《cho》っと《tto》');
+    expect(kanaRuby('は')).toBe('は《wa》');
+  });
+  test('한자 앞 가타카나는 남기고 · 문절 끝 は/へ 는 wa/e · 작은 모음', () => {
+    expect(kanaRuby('タクシー乗《の》り場《ば》')).toBe('タ《ta》ク《ku》シー《shii》の《no》り《ri》ば《ba》');
+    expect(kanaRuby('目的《もくてき》は')).toBe('も《mo》く《ku》て《te》き《ki》は《wa》');
+    expect(kanaRuby('こんにちは。')).toBe('こ《ko》ん《n》に《ni》ち《chi》は《wa》。');
+    expect(kanaRuby('チェックイン')).toBe('チェ《che》ック《kku》イ《i》ン《n》');
+    expect(kanaRuby('はい')).toBe('は《ha》い《i》');
+  });
+  test('へは · 말줄임표 앞 は', () => {
+    expect(kanaRuby('渋谷《しぶや》へは')).toBe('し《shi》ぶ《bu》や《ya》へ《e》は《wa》');
+    expect(kanaRuby('数字《すうじ》は…')).toBe('す《su》う《u》じ《ji》は《wa》…');
   });
 });

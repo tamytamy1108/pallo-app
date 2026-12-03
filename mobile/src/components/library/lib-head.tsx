@@ -91,13 +91,13 @@ function LangItem({ i, on, locked, onPick }: { i: number; on: boolean; locked: b
       <Pressable
         accessibilityRole="menuitem"
         accessibilityState={{ checked: on, disabled: locked }}
-        accessibilityHint={locked ? '곧 열려요' : undefined}
+        accessibilityHint={locked ? '커밍순' : undefined}
         onPress={() => {
           if (!locked) return onPick();
           sfx('soft');
           haptic('warning');
           if (!still) x.set(withSequence(withTiming(-8, { duration: 60 }), withTiming(8, { duration: 80 }), withTiming(-6, { duration: 70 }), withTiming(4, { duration: 60 }), withTiming(0, { duration: 60 })));
-          showToast(`${l.ko} 맵은 곧 열려요`);
+          showToast(`${l.ko} 맵은 커밍순이에요`);
         }}
         style={({ pressed }) => [styles.mItem, on && styles.mOn, pressed && !locked && styles.mPressed]}>
         <View style={[styles.mRow, locked && styles.mOff]}>
@@ -135,14 +135,14 @@ function LangChip({ i, on, locked, onPick }: { i: number; on: boolean; locked: b
         accessibilityRole="tab"
         accessibilityState={{ selected: on, disabled: locked }}
         accessibilityLabel={`${l.ko} 교재`}
-        accessibilityHint={locked ? '곧 열려요' : undefined}
+        accessibilityHint={locked ? '커밍순' : undefined}
         onPress={() => {
           if (on) return;
           if (locked) {
             sfx('soft');
             haptic('warning');
             if (!still) x.set(withSequence(withTiming(-8, { duration: 60 }), withTiming(8, { duration: 80 }), withTiming(-6, { duration: 70 }), withTiming(4, { duration: 60 }), withTiming(0, { duration: 60 })));
-            showToast(`${l.ko} 맵은 곧 열려요`);
+            showToast(`${l.ko} 맵은 커밍순이에요`);
             return;
           }
           sfx('tap');

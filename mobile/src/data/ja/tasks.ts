@@ -16,6 +16,8 @@ const hintOn = (lv: number) => lv <= HINT_MAX_LV;
  * 상황 맵 난이도와 같은 요미가나 규칙: Lv.0 · 1 (초급) 한자마다 · Lv.2 (중급) 단계마다 처음 나온 한자만 · Lv.3 · 4 (고급) 없음.
  * 빠진 읽기는 전구 힌트(hints)에서 볼 수 있어요.
  */
+/** 초급(Lv.0 · 1): 레슨 화면이 한자 없이 히라가나 + 로마자 (lessonja 의 JaRubyProvider kana) */
+const kanaOnly = (lv: number) => lv <= 11;
 const rubyModeOf = (lv: number): RubyMode => (lv <= 11 ? 'all' : lv === FURI_MAX_LV ? 'first' : 'none');
 /** 중급: 요미가나가 다 붙지 않으니 읽기 힌트를 줘요 */
 const readHintOn = (lv: number) => rubyModeOf(lv) !== 'all';
@@ -268,7 +270,8 @@ function actTasks(D: JaPatternLesson, key: string): Task[] {
   // 漢字 읽기 문제(정답이 읽기)는 문제에 요미가나를 달면 답이 보여서 한자만 · 나머지는 문제 · 보기에 요미가나
   const readQuiz = A.rows.every(([, a]) => !hasKanji(a) && /^[\u3040-\u309f・ー\s]+$/.test(a));
   const r = (t: string, y?: string) => (f && !readQuiz && y ? ruby(t, y) : t);
-  const picks: PickTask[] = A.rows.map(([q, a, why, qy, ay]) => {
+  // 초급은 화면에 한자가 없어서 읽기 고르기 문제(정답이 읽기)는 빼요 (사용자 결정 2026-12-03)
+  const picks: PickTask[] = kanaOnly(D.lv) && readQuiz ? [] : A.rows.map(([q, a, why, qy, ay]) => {
     const ans = r(a, ay);
     const hint = hintOn(D.lv) || !readQuiz ? A.note : undefined;
     // 중급: 고르는 법 → 문제 읽기 (읽기 고르기 문제는 읽기가 답이라 첫 글자만) 를 하나씩
@@ -333,7 +336,8 @@ function vocabTasks(D: JaPatternLesson): Task[] {
       hints: readHintOn(D.lv) ? hintsOf(['글자 수', `읽기는 ${y.length}글자`], ['첫 글자', `「${y[0]}」로 시작해요`]) : undefined,
     }));
   // 뜻 짝 맞추기는 요미가나를 달고, 한자 읽기 고르기는 한자만 (읽기가 정답이라서)
-  return [...wordMatch(v, '단어장 · 뜻 짝 맞추기', 'voc', furiOn(D.lv)), ...reads];
+  // 초급은 화면에 한자가 없어서(히라가나 + 로마자) 한자 읽기 문제는 빼요 (사용자 결정 2026-12-03)
+  return [...wordMatch(v, '단어장 · 뜻 짝 맞추기', 'voc', furiOn(D.lv)), ...(kanaOnly(D.lv) ? [] : reads)];
 }
 
 /** ACTIVITY 02: 표현 짝 맞추기 → 한국어 보고 일본어로 */
@@ -499,7 +503,7 @@ function debateTasks(D: JaDebateUnit, id: string, key: string, prev: PrevAnswers
       const ko = mine ? `내 입장 · ${mine.ko}` : r.rule;
       return [0, 1, 2].map((i) =>
         frameAns(
-          i === 0 ? `${r.t} — ${mine ? `私は${side}の立場です。` : '私の立場と'}理由は三つあります。${lead[i]}、` : `${r.t} — ${lead[i]}、`,
+          i === 0 ? `${r.t} — ${mine ? `私は${side}の立場です。` : '私は○○の立場です。'}理由は三つあります。${lead[i]}、` : `${r.t} — ${lead[i]}、`,
           `${ko}\n이유 ${i + 1}/3`,
           `${i === 0 && side ? `私は立場${side}です。理由は三つあります。` : ''}${lead[i]}、${args[i] ?? ''}`,
           10 + i,

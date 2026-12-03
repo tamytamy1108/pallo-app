@@ -23,10 +23,17 @@ export const talkAnswers = (log: TalkMsg[]) => log.filter((m): m is Extract<Talk
  * 붙어 있는 바뀐 낱말은 한 조각으로 묶고, 지우기만 한 곳은 바로 뒤(끝이면 앞) 낱말까지 묶어 보여 줘요
  * ('I very like' → 'I [very like → like]'). 조각을 이어 붙이면(fixedText) 고친 문장이에요.
  */
+const JA_CHAR = /[\u3040-\u30ff\u3400-\u9fff]/;
+
 export function diffWords(answer: string, corrected: string): FixPart[] {
   if (answer.trim() === corrected.trim()) return [{ t: answer.trim() }];
-  const a = answer.trim().split(/\s+/).filter(Boolean);
-  const b = corrected.trim().split(/\s+/).filter(Boolean);
+  // 일본어는 띄어쓰기가 없어서 글자 단위로 비교해요 (2026-12-03)
+  const ja = JA_CHAR.test(answer) && JA_CHAR.test(corrected);
+  // 일본어: 띄어쓰기는 고친 곳으로 안 쳐요 (빼고 비교)
+  const cut = (x: string) => (ja ? Array.from(x.replace(/\s+/g, '')) : x.trim().split(/\s+/).filter(Boolean));
+  const sep = ja ? '' : ' ';
+  const a = cut(answer);
+  const b = cut(corrected);
   // 가장 긴 공통 부분(LCS) 표
   const dp: number[][] = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
@@ -72,10 +79,18 @@ export function diffWords(answer: string, corrected: string): FixPart[] {
 
   const parts: FixPart[] = [];
   segs.forEach((sg, k) => {
-    if (k) parts.push({ t: ' ' });
+    if (k && sep) parts.push({ t: sep });
     if ('same' in sg) parts.push({ t: sg.same });
-    else if (sg.ins.length) parts.push({ t: sg.del.join(' '), fix: sg.ins.join(' ') });
-    else parts.push({ t: sg.del.join(' ') });
+    else if (sg.ins.length) parts.push({ t: sg.del.join(sep), fix: sg.ins.join(sep) });
+    else parts.push({ t: sg.del.join(sep) });
   });
-  return parts;
+  if (!ja) return parts;
+  // 일본어: 바뀌지 않은 글자는 한 조각으로 이어요
+  const merged: FixPart[] = [];
+  for (const p of parts) {
+    const last = merged[merged.length - 1];
+    if (last && last.fix == null && p.fix == null) last.t += p.t;
+    else merged.push({ ...p });
+  }
+  return merged;
 }

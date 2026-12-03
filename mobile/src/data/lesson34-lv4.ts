@@ -158,7 +158,7 @@ export const LV4_101: Lv4Unit = {
       ],
     },
     reply: { A: 'Fair question. Phones could stay at a station near the exit, so families can still reach fans in an emergency.', B: 'Good question. Honestly, I rarely rewatch them, but a short clip is still a keepsake I care about.' },
-    closing: { A: 'To sum up, a phone-free show lets the whole crowd live the moment together, and that is worth a short wait at the door.', B: 'To sum up, fans paid for their memories, and a great show should hold their attention without a ban.' },
+    closing: { A: 'To sum up, a phone-free show lets the whole crowd live in the moment together, and that is worth a short wait at the door.', B: 'To sum up, fans paid for their memories, and a great show should hold their attention without a ban.' },
     useful: ['Be that as it may, …', 'Be that as it may, a blurry video is no substitute for being there.', '그렇다 하더라도 · 상대 말을 인정하고 반박할 때'],
     dkey: 6   // key의 뒤 6개가 DEBATE KEY EXPRESSIONS
   }

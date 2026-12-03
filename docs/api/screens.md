@@ -1,6 +1,6 @@
 # 화면별 API 지도
 
-앱 `mobile/src/app/` 의 화면 68개를 하나씩 열어 **서버가 필요한 곳**을 적었어요. API 자세한 모양은 [`openapi.yaml`](openapi.yaml) (Swagger)에 있어요.
+앱 `mobile/src/app/` 의 화면 69개를 하나씩 열어 **서버가 필요한 곳**을 적었어요. API 자세한 모양은 [`openapi.yaml`](openapi.yaml) (Swagger)에 있어요.
 상태: `existing` 이미 있음 · `change` 있는 것에 필드 · 동작 추가 · `new` 새로 필요. 경로는 `/app/api/v2` 뒤에 붙어요 (새 앱 · 2026-11. 아직 v2 로 안 옮긴 예전 API 는 `/app/api/v1`, 공개 API는 `/public/api/v1`).
 
 ## 한눈에
@@ -335,15 +335,24 @@ PATCH /me (닉네임 · 소개) 는 v2 에 생겼어요 (2026-12-01 · my patchM
 |---|---|---|---|
 | 표지 · 제목 · 오늘의 패턴 요약 · 단계 카드 | GET /library/books (study.lessons[].data) | new | data/library-lessons.ts |
 | 단계 카드 다음 · 이어서 · 체크 | GET /me/progress?lesson= | new | state/progress.ts |
-| Lv.3 · 4 회차 자료 PDF 받기 | POST /materials/textbooks/{id}/downloads | existing | components/library/unit-parts.tsx PDF_FILES (앱에 든 PDF) |
+| Lv.3 · 4 회차 자료 PDF 받기 (영어 · 일본어 — 일본어 2026-12-03) · 카드 오른쪽 ↓ | POST /materials/textbooks/{id}/downloads | existing | components/library/pdf-files.ts PDF_FILES (앱에 든 PDF 4개) |
+| 자료 카드 누르면 자료 보기로 (쪽 그림) | GET /library/books (과 요약 pdf.pages) | new | components/library/pdf-files.ts pdfPages |
+| 1차 출시: 리스닝 룸 · 예습 · 본학습 · 복습 커밍순 줄 (자료만 열림) | — (앱 설정 constants/launch studySteps) | — | — |
 | 리스닝 룸으로 | (리스닝 룸) | — | — |
 
-열린 질문: 회차 PDF 를 백엔드 Textbook 으로 등록해 `pdf.textbookId` 를 실어 줄 수 있는지 (그러면 기존 다운로드 API 그대로).
+열린 질문: 회차 PDF 를 백엔드 Textbook 으로 등록해 `pdf.textbookId` 를 실어 줄 수 있는지 (그러면 기존 다운로드 API 그대로). 쪽 그림(`pdf.pages`)을 누가 만들지 (README 정할 것 32).
+
+### 자료 보기 — `app/material.tsx`
+(2026-12-03 새 화면. 주소 `/material?path=…&name=…&size=…` · 쪽마다 그림을 위아래로 넘겨 봐요 · 아이폰은 두 손가락으로 키워 봐요)
+| 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
+|---|---|---|---|
+| 쪽 그림 보기 | GET /library/books (과 요약 pdf.pages — 그림 주소만 받아 바로 그려요) | new | components/library/pdf-files.ts PDF_FILES.pages (앱에 든 JPG) |
+| 오른쪽 위 ↓ 내려받기 | POST /materials/textbooks/{id}/downloads | existing | components/library/pdf-files.ts downloadPdf |
 
 ### 리스닝 룸 — `app/listening.tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 문장 목록 (?unit · ?level · ?map · ?key) · 상황 퀘스트 · 맵은 맨 앞에 고른 난이도의 미션 문장 (2026-12-02) | GET /library/listen-items (scene · map 에 quizLevel) | new | data/library-listen.ts LISTEN_ITEMS · data/situation.ts localSceneListenItems(scene, lv) |
+| 문장 목록 (?unit · ?level · ?map · ?key) · 상황 퀘스트 · 맵은 맨 앞에 고른 난이도의 미션 문장 (2026-12-02) · KEY 표현도 그 난이도 것 · 대화 줄은 그 장면 직원 목소리(`who`) (2026-12-03) | GET /library/listen-items (scene · map 에 quizLevel) | new | data/library-listen.ts LISTEN_ITEMS · data/situation.ts localSceneListenItems(scene, lv) |
 | 원어민 음원 재생 | ListenItem.audioUrl (#25 /audio 대신) | new | 기기 TTS expo-speech (components/library/listen-player.ts) |
 | 문장 저장 · 빼기 | POST · DELETE /learning/expression-notes | change · existing | state/expressions.ts toggleExpression |
 | 제목 | GET /library/books · GET /library/maps | new | — |
@@ -387,7 +396,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 짝 맞추기 최고 기록 | POST …/complete (best) · GET /me/progress | new | components/lesson34/store.ts setBest |
 | 단계 끝 → 포인트 · 오늘 목표 · 다음 단계 | POST /me/progress/{lessonId}/steps/{stepId}/complete | new | components/lesson34/finish.tsx |
 | AI 대화 DAILY TOPIC · FREE TALK 1:1 · DEBATE 3라운드 · FOLLOW-UP | POST /ai/talk | new | pages/dtalk.tsx · pages/free2.tsx · corners.ts · blocks/misc.tsx (대본) |
-| AI 교정 · 칸 나누기 · SAY IT BETTER · 토론 점수 + MVP · 질문 날카로움 · 일기 정리 | POST /ai/feedback | new | components/lesson34/text.ts aiFix · polishLive · splitAnswer · upgradeOf · polish |
+| AI 교정 · 칸 나누기 · SAY IT BETTER · 토론 점수 + MVP · 질문 날카로움 · 일기 정리 · 더 좋은 예시 답(better) | POST /ai/feedback | new | components/lesson34/text.ts aiFix · polishLive · splitAnswer · upgradeOf · polish · api/ai.ts aiBetter |
 | 표현 저장 (JOURNAL 자동 저장 포함) | POST · DELETE /learning/expression-notes | change · existing | components/lesson34/ui.tsx · corners.ts |
 
 ⚠ Lv.3 `live` (LiveFix = [RegExp, 함수, 이유])와 `daily[].tw` (RegExp)는 JSON 으로 못 보내요. 제안: 교정은 `/ai/feedback` kind=fix 로 서버에서, 콘텐츠에는 정규식 소스 문자열(`tw`)과 치환 문자열로만 표현되는 `LiveFixRule` 만. 함수가 필요한 규칙 2개(상태동사 -ing · 빈도부사 + -ing)는 JSON 규칙으로 못 옮겨요.
@@ -420,10 +429,12 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 (components/scene/** : mission · flow · bank · quiz · talk · step-frame)
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 장면 콘텐츠 | GET /lessons/{id} | new | SCENE_CONTENT |
+| 장면 콘텐츠 · 난이도별 KEY 표현 5개 · Word Bank 10개 (`lvs` easy · mid · hard, 2026-12-03) | GET /lessons/{id} | new | SCENE_CONTENT · data/scenes-lv/*.ts |
+| 일본어 미션 익히기 카드 아래 작은 뜻 (2026-12-03) | (API 없음 · 앱에 든 사전) | — | data/ja/mission-gloss.json (카드 글자 → 뜻 924개) |
 | 상황 퀴즈 멈춘 곳 (순서 · 결과 · 레벨) | PUT /me/progress/{lessonId}/steps/exq | new | components/scene/scene-store.ts saveQuizPos |
 | 단계 끝 → 포인트 · 레벨별 최고 기록 · 다섯 단계 다 끝내면 도장 | POST /me/progress/{lessonId}/steps/{stepId}/complete | new | components/scene/step-frame.tsx · scene-store.ts saveBest |
 | AI 미션 대화 (미션 3개 확인 · 고친 문장) | POST /ai/talk (scene-talk) | new | components/scene/talk.tsx · talk-grade.ts missionHits · fixParts |
+| AI 미션 대화 '더 자연스럽게' (영어 · 일본어) | POST /ai/feedback (kind better · lang) | new | components/scene/talk.tsx aiBetter · talk-grade.ts sceneNatural · lib/ja-fix.ts fixJa · jaNatural |
 | 표현 저장 · 고친 문장 저장 | POST · DELETE /learning/expression-notes | change · existing | components/scene/parts.tsx · talk.tsx |
 
 ### 홈 스터디 맵 — `components/home/study-map.tsx` · `components/home/skip-sheet.tsx`
@@ -438,6 +449,14 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 열린 과 (맵에 나온 과 = 열린 과) | GET /study-map | change | (예전 map-state.ts OPEN_UNITS 고정 → 서버 값) |
 
 열린 질문: 보상 상자 내용(배지 · 아이템) 규칙. 레벨 3 · 4 과(최근 교재)는 앱 과에 이어질 때만 맵에 나와요 (lessonNo, 없으면 교재 제목 — 이어지지 않는 교재는 빼요). 비회원 무료는 과 번호가 아니라 교재 목록 순서로 첫 과(회)예요 (state/access.ts isFreeLesson — Lv.3 · 4 과 번호는 101 부터).
+
+### 홈 상황 맵 카드 — `components/home/sit-home-map.tsx` (2026-12-03)
+1차 출시 동안 홈 스터디 맵 자리에 와요 (constants/launch `homeStudyMap` false — 스터디 맵 과 목록 · 단계는 커밍순).
+| 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
+|---|---|---|---|
+| 맵 칩 (영어 · 일본어 고르기 · 다 끝낸 맵 노랑) · 퀘스트 길 | GET /library/maps | new | data/maps/situation-maps.json (맵마다 퀘스트 8개) |
+| 다 끝낸 퀘스트 · 다음 퀘스트 · 최근 맵 | GET /me/progress | new | components/library/library-state.ts sceneDone · nextSceneNo · recentSitMap |
+| 퀘스트 눌러 시작 | (상황 장면) | — | components/library/open-step.ts openScene |
 
 ### 내 표현함 (저장 · 빼기) — 레슨 · 장면 · 리스닝 룸 공통
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |

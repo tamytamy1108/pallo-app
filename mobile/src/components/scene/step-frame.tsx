@@ -8,6 +8,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { DevSkip } from '@/components/dev-skip';
 import { Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';
 import { LessonTop } from '@/components/lesson/lesson-top';
+import { useBackQuit } from '@/components/lesson/use-back-quit';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -195,6 +196,8 @@ export function StepShell({
 }) {
   const { noListen } = useLearnPrefs();
   const [ask, setAsk] = useState(false);
+  // 안드로이드 뒤로 가기도 X 처럼 '정말 그만할까요?' (레슨과 같아요 · 전에는 묻지 않고 나가서 상황 퀴즈 멈춘 곳도 안 남았어요)
+  useBackQuit(() => setAsk((a) => !a), !finished);
   const quit = () => {
     stopSpeaking();
     onQuit?.();

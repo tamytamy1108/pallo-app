@@ -24,6 +24,7 @@ import { Colors } from '@/constants/theme';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
 import { STAGES, STAGE_COLOR, STAGE_KO, findLevel, nowStepIndex, stepKick, levelLabel, stepsOf, stepsSoon, parseUnitId, stepTitle, unitChipAt, unitId, type StageKey, type Step, type StudyLevel, type Lesson } from '@/data/library';
 import { sfx } from '@/lib/feedback';
+import { leaveToLibrary } from '@/components/library/library-state';
 import { isDone, stepKey, useDoneCount, useIsDone, useLastStep, useSavedPos } from '@/state/progress';
 import { ChapterGate } from '@/components/common/member-lock';
 import { isFreeLesson } from '@/state/access';
@@ -33,7 +34,8 @@ import { useCloseOnBlur } from '@/lib/use-close-on-blur';
 /** 커밍순 줄의 흐린 글자색 (components/library/lib-panel LockRow 와 같아요) */
 const SOON_INK = '#8C8597';
 
-const back = () => (router.canGoBack() ? router.back() : router.replace('/library'));
+/** 라이브러리 스터디 맵으로 (주소로 바로 들어왔을 때도 · components/library/library-state) */
+const back = () => leaveToLibrary({ sitMode: false });
 
 /**
  * 과 화면 (프로토타입 #study · showHub): 표지 · 제목 → 오늘의 패턴(이번 회차) → 리스닝 룸 → 예습 · 본학습 · 복습 탭 → 단계 카드.

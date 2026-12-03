@@ -346,7 +346,8 @@ const styles = StyleSheet.create({
   over: { gap: 2, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 2, borderColor: '#C2416B', borderRadius: 22, backgroundColor: '#FFF1F3', alignItems: 'center' },
   overB: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 20 },
   overS: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
-  hint: { gap: 6, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: '#FFF9D6', boxShadow: '4px 4px 0 #1E1A2B' },
+  // 힌트 칸: 다른 힌트와 같은 연노랑 · 테두리 · 그림자 없음 (사용자 결정 2026-12-03)
+  hint: { gap: 6, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#FFF4B8' },
   kick2: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   hintB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   hintS: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 17 },

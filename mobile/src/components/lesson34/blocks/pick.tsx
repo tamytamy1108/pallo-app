@@ -499,7 +499,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   oxT: { fontFamily: Font.display, fontSize: 34, lineHeight: 42 },
-  hint: { padding: 12, borderRadius: 14, backgroundColor: "#FFF6BF", gap: 3 },
+  // 힌트 칸은 다른 힌트와 같은 연노랑 · 테두리 없음 (사용자 결정 2026-12-03)
+  hint: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: "#FFF4B8", gap: 3 },
   hintT: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
   hintB: { fontFamily: Font.body900, fontSize: 13, lineHeight: 19 },
   measuring: { opacity: 0 },

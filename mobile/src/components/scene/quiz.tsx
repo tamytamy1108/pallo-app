@@ -1,4 +1,5 @@
 import { useFinalMiss } from '@/components/lesson/feedback-band';
+import { sayCard } from '@/components/lesson/voice';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -20,7 +21,7 @@ import { isJaText } from '@/lib/study-lang';
 import { jaHints } from './ja-hints';
 import { optionsOf, quizItems, type QuizItem, type QuizPart } from './quiz-items';
 import { ScoreHead } from '@/components/lesson/celebrate';
-import { BigBtn, CHEER_BOTTOM, FeedbackFoot, Foot, Kick, Opt, reactGoodFor, ResultRow, RetryFoot, SUB, pick, shuffle, useSay, type OptState } from './parts';
+import { BigBtn, CHEER_BOTTOM, FeedbackFoot, Foot, Opt, reactGoodFor, ResultRow, RetryFoot, SUB, pick, shuffle, useSay, type OptState } from './parts';
 import { clearQuizPos, getQuizPos, saveBest, saveQuizPos, useQuizLevel, useSetQuizLevel } from './scene-store';
 import { sceneDoneLabel, StepShell, useStepFinish } from './step-frame';
 import { TierPick } from './tier-pick';
@@ -161,6 +162,8 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
 
   const choose = (o: string) => {
     if (done) return;
+    // 누른 보기를 바로 들려줘요 (영어 · 일본어 보기만 · 한국어 뜻 보기는 조용히)
+    sayCard(o);
     const ok = o === item.ans;
     if (!ok && !miss) {
       // 처음 틀리면 그 보기만 지우고 한 번 더 (oopsPop)
@@ -187,7 +190,7 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
   return (
     <View style={styles.flex}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <Kick style={styles.kickTop}>{item.kick}</Kick>
+        {/* 문제 위 회색 안내 줄은 뺐어요 — 스터디 맵 고르기와 같게 (사용자 결정 2026-12-03) */}
         {/* 문제는 스터디 맵 고르기처럼 칸 없이 글자로 · 빈칸 문장 · 상황 설명만 옅은 칸에 */}
         <View style={styles.qc}>
           <View style={styles.qcTop}>
@@ -207,10 +210,8 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
           ))}
         </View>
         {done && item.tip ? (
+          // 설명은 스터디 맵 고르기 해설처럼 흰 카드 · 이름표 없이 (사용자 결정 2026-12-03)
           <View style={styles.tip}>
-            <PText style={styles.tipB} color="#2E5E9A">
-              문법 팁
-            </PText>
             <PText style={styles.tipS}>{item.tip}</PText>
           </View>
         ) : null}
@@ -342,12 +343,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 24, gap: 10 },
   resBody: { paddingTop: 14 },
-  kickTop: { marginTop: 14 },
-  qc: { gap: 10, marginBottom: 4 },
+  qc: { gap: 10, marginTop: 14, marginBottom: 4 },
   qcTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   qcQ: { paddingVertical: 14, paddingHorizontal: 16, borderRadius: 16, backgroundColor: '#F1EADB' },
-  word: { flex: 1, fontFamily: Font.body900, fontSize: 26, lineHeight: 26 * 1.4, letterSpacing: -0.3 },
-  prompt: { flex: 1, fontFamily: Font.body900, fontSize: 20, lineHeight: 28, letterSpacing: -0.3 },
+  // 글자 크기는 스터디 맵과 같게: 낱말 23 · 문제 22 (사용자 결정 2026-12-03)
+  word: { flex: 1, fontFamily: Font.body900, fontSize: 23, lineHeight: 30, letterSpacing: -0.3 },
+  prompt: { flex: 1, fontFamily: Font.body900, fontSize: 22, lineHeight: 30, letterSpacing: -0.3 },
   ctx: { flex: 1, fontFamily: Font.body800, fontSize: 17, lineHeight: 17 * 1.5 },
   ctxSub: { fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.5 },
   blankLine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 16 * 1.6 },
@@ -363,9 +364,8 @@ const styles = StyleSheet.create({
   sqSpk: { position: 'absolute', right: 8, top: '50%', marginTop: -16 },
   opts: { gap: 10 },
   measuring: { opacity: 0 },
-  tip: { marginTop: 10, gap: 2, paddingVertical: 10, paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, backgroundColor: '#E9F4FF' },
-  tipB: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, letterSpacing: 0.44 },
-  tipS: { fontFamily: Font.body800, fontSize: 14, lineHeight: 14 * 1.45 },
+  tip: { marginTop: 16, borderRadius: 16, backgroundColor: Colors.white, paddingVertical: 12, paddingHorizontal: 18, alignItems: 'center' },
+  tipS: { fontFamily: Font.body800, fontSize: 14, lineHeight: 14 * 1.45, textAlign: 'center' },
   resList: { gap: 8 },
   again: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 4 },
   againText: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },

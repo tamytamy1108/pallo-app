@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import Animated from 'react-native-reanimated';
-import { Pressable } from '@/components/ui/pressable';
-import { useShake } from '@/components/lesson/shake';
-import { WrongBadge } from '@/components/lesson/word-card';
-import { sayTapped } from '@/components/lesson/voice';
+import { sayCard } from '@/components/lesson/voice';
 import { showToast } from '@/components/ui/toast';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
-import { ASK_EXTRA } from '@/components/lesson/lesson-ui';
-import { matchHead } from '@/components/lesson/match-task';
-import { TimeBar } from '@/components/lesson/time-bar';
+import { BODY_GAP, BODY_TOP } from '@/components/lesson/lesson-ui';
+import { matchGuide, matchHead, MatchBoard } from '@/components/lesson/match-task';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -18,7 +13,7 @@ import { haptic, sfx } from '@/lib/feedback';
 import type { SceneWithContent } from '@/data/situation';
 import { levelWords } from '@/data/situation-content';
 
-import { BigBtn, Foot, Kick, PressDrop, shuffle } from './parts';
+import { BigBtn, Foot, PressDrop, shuffle } from './parts';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
 import { MarkStats } from '@/components/lesson/mark-stats';
@@ -43,6 +38,7 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const bankRows = levelWords(scene.content, lv).bank;
   const P = bankRows.map((b) => [b[1], b[4] ?? b[3]] as const);
   const N = P.length;
+  const lang = langNameOf(bankRows[0]?.[1]);
   const { finish, celebrate, finished } = useStepFinish(sceneId, 'bank');
   const [round, setRound] = useState(0);
   const [b, setB] = useState<Board>(() => newBoard(N));
@@ -75,13 +71,13 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     sfx('tap');
     haptic('select');
     // 일본어 장면: 낱말을 누르면 소리도 같이 (영어 장면은 그대로)
-    sayTapped(P[i]?.[0] ?? '');
+    sayCard(P[i]?.[0] ?? '');
     setStarted(true);
     setB((s) => ({ ...s, sel: i, bad: null, badL: null, just: null }));
   };
   const tapRight = (j: number) => {
     if (b.sel == null) {
-      showToast(`왼쪽 ${langNameOf(bankRows[0]?.[1])}를 먼저 골라요`);
+      showToast(`왼쪽 ${lang}를 먼저 골라요`);
       return;
     }
     if (j === b.sel) {
@@ -102,65 +98,29 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   };
 
   return (
-    <StepShell sceneId={sceneId} progress={{ index: nDone, total: N }} finished={finished || !!end} dev={{ finish: () => finish({ right: nDone, total: N }) }}>
+    <StepShell sceneId={sceneId} progress={{ index: N ? nDone / N : 0, total: 1 }} finished={finished || !!end} dev={{ finish: () => finish({ right: nDone, total: N }) }}>
       {end ? (
         <BankEnd key={round} sceneId={sceneId} n={nDone} N={N} used={end.used} best={b.best} miss={b.miss} onAgain={again} onDone={() => finish({ right: nDone, total: N })} />
       ) : (
-        <View style={styles.flex}>
-          <ScrollView style={styles.flex} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-            <Kick>{started ? 'Word Bank · 30초 타임어택' : '왼쪽 카드를 누르면 30초가 시작돼요'}</Kick>
-            <TimeBar
-              left={left}
-              total={TIME}
-              label="남은 시간"
-              trailing={
-                <View style={styles.combo}>
-                  <PText style={styles.comboText} color={Colors.yellow}>
-                    x{b.combo}
-                  </PText>
-                </View>
-              }
-            />
-            {/* 짝이 10쌍이라 엄지 쪽 여백(useThumbGap) 없이 타이머 바로 아래부터 — 여백을 두면 아래 짝이 화면 밖으로 밀려요 */}
-            <View style={styles.grid}>
-              <View style={styles.col}>
-                {b.L.map((i) => (
-                  <Card key={i} label={P[i][0]} en done={!!b.done[i]} sel={b.sel === i} bad={b.badL === i} shake={b.badL === i ? b.miss : 0} onPress={() => tapLeft(i)} />
-                ))}
-              </View>
-              <View style={styles.col}>
-                {b.R.map((i) => (
-                  <Card key={i} label={P[i][1]} done={!!b.done[i]} bad={b.bad === i} shake={b.bad === i ? b.miss : 0} onPress={() => tapRight(i)} />
-                ))}
-              </View>
-            </View>
-          </ScrollView>
-
-        </View>
+        <ScrollView style={styles.flex} contentContainerStyle={styles.board} showsVerticalScrollIndicator={false}>
+          {/* 스터디 맵 짝 맞추기와 같은 판 (시계 → 가운데 안내 한 줄 → 짝 카드) */}
+          <MatchBoard
+            left={left}
+            total={TIME}
+            combo={b.combo}
+            guide={matchGuide(N, lang)}
+            pairs={P}
+            leftOrder={b.L}
+            rightOrder={b.R}
+            leftState={(i) => (b.done[i] ? 'ok' : b.badL === i ? 'bad' : b.sel === i ? 'sel' : 'idle')}
+            rightState={(i) => (b.done[i] ? 'ok' : b.bad === i ? 'bad' : 'idle')}
+            onLeft={tapLeft}
+            onRight={tapRight}
+          />
+        </ScrollView>
       )}
       {celebrate}
     </StepShell>
-  );
-}
-
-/** 짝 카드 (#lesson .tk-mc) */
-function Card({ label, en, done, sel, bad, shake = 0, onPress }: { label: string; en?: boolean; done: boolean; sel?: boolean; bad?: boolean; shake?: number; onPress: () => void }) {
-  // 틀리면 모든 코너와 같은 좌우 흔들림 (miss 수가 바뀔 때마다)
-  const moved = useShake(shake);
-  return (
-    <Pressable onPress={onPress} disabled={done} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: sel, disabled: done }}>
-      {({ pressed }) => (
-        <Animated.View style={[done && styles.okWrap, moved]}>
-          {!done && !bad && !pressed ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.mcShadow]} /> : null}
-          <View style={[styles.mc, sel && !done && styles.mcSel, done && styles.mcOk, bad && styles.mcBad, (done || (pressed && !bad)) && { transform: [{ translateY: done ? 4 : 3 }] }]}>
-            <PText style={[styles.mcText, en ? styles.mcEn : null]} color={done ? Colors.matchOkInk : bad ? Colors.matchBadInk : Colors.ink}>
-              {label}
-            </PText>
-            {bad && <WrongBadge />}
-          </View>
-        </Animated.View>
-      )}
-    </Pressable>
   );
 }
 
@@ -202,25 +162,9 @@ function BankEnd({ sceneId, n, N, used, best, miss, onAgain, onDone }: { sceneId
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
+  // 짝 맞추기 판: 스터디 맵 문제 화면(TaskLayout)과 같은 여백
+  board: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24, gap: BODY_GAP },
   body: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 24, gap: 14 },
-  timer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  time: { minWidth: 62, fontFamily: Font.display, fontSize: 24, lineHeight: 30 },
-  bar: { flex: 1, height: 12, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, backgroundColor: '#F1EBDC', overflow: 'hidden' },
-  fill: { height: '100%', backgroundColor: Colors.rosePink, borderRightWidth: 2, borderColor: Colors.ink },
-  combo: { height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: Colors.ink, justifyContent: 'center' },
-  comboText: { fontFamily: Font.display, fontSize: 12, lineHeight: 16 },
-  msg: { fontFamily: Font.body800, fontSize: 13, lineHeight: 13 * 1.55, textAlign: 'center' },
-  // 질문 → 짝 카드: ASK_GAP (레슨 고르기와 같아요)
-  grid: { flexDirection: 'row', gap: 10, marginTop: ASK_EXTRA },
-  col: { flex: 1, gap: 7 },
-  mcShadow: { top: 4, bottom: -4, borderRadius: 18, backgroundColor: Colors.ink },
-  okWrap: { opacity: 0.72 },
-  mc: { minHeight: 56, paddingVertical: 5, paddingHorizontal: 8, borderRadius: 18, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
-  mcSel: { backgroundColor: Colors.yellow },
-  mcOk: { backgroundColor: Colors.matchOk, borderColor: Colors.matchOkLine },
-  mcBad: { backgroundColor: Colors.matchBad, borderColor: Colors.matchBadLine, borderStyle: 'dashed' },
-  mcText: { fontFamily: Font.body800, fontSize: 15, lineHeight: 15 * 1.3, textAlign: 'center' },
-  mcEn: { fontFamily: Font.display },
   res: { alignItems: 'center', gap: 8, paddingTop: 36, paddingHorizontal: 4 }, // 레슨 짝 맞추기 결과와 같은 자리 (위에서부터)
   resImg: { width: 130, height: 120 },
   rn: { fontFamily: Font.display, fontSize: 44, lineHeight: 52, letterSpacing: -1 },

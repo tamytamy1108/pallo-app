@@ -112,10 +112,10 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     const base = fx.fixed ? fx.text : v;
     const nat = sceneNatural(base);
     const me: Extract<Msg, { who: 'me' }> = { who: 'me', en: v, k: i, ...fix, ...(nat ? { better: nat } : {}) };
-    if (!ja)
-      void aiBetter({ kind: 'better', text: base, question: C.lines[i]?.[0] ?? '', keywords: [], stepId: 'scene-talk' }).then((r) => {
+    // 일본어도 같은 AI 자연스럽게 말하기를 받아요 (lang ja · 가짜 서버는 영어 규칙이라 그대로 돌려줘서 안 보여요)
+    void aiBetter({ kind: 'better', text: base, question: C.lines[i]?.[0] ?? '', keywords: [], stepId: 'scene-talk', ...(ja ? { lang: 'ja' } : {}) }).then((r) => {
         const b = r.better.trim();
-        const plain = (x: string) => nrm(x).toLowerCase().replace(/[.!?\s]+$/, '').trim();
+        const plain = (x: string) => nrm(x).toLowerCase().replace(/[.!?。．？！\s]+$/, '').trim();
         if (!b || plain(b) === plain(base) || plain(b) === plain(v)) return;
         setLog((l) => l.map((x) => (x.who === 'me' && x.en === v && x.k === me.k ? { ...x, better: b } : x)));
       });
@@ -559,7 +559,8 @@ const styles = StyleSheet.create({
   waitImg: { width: 58, height: 52, marginBottom: -6 },
   bar: { paddingTop: 10, paddingHorizontal: 20, paddingBottom: 18, gap: 10, backgroundColor: Colors.cream },
   exs: { gap: 6 },
-  ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: '#F0E3A6', backgroundColor: '#FFF9D6' },
+  // 힌트(예시 답) 칸: 다른 힌트와 같은 연노랑 · 테두리 없음 (사용자 결정 2026-12-03)
+  ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#FFF4B8' },
   exText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
   hrow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: -2 },
   hrowEnd: { justifyContent: 'space-between', alignItems: 'center' },
