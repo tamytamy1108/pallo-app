@@ -113,7 +113,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
   const tapQuest = (m: SituationMap, no: number) => {
     const s = m.scenes.find((x) => x.no === no);
     if (!s || !sceneOpen(s)) {
-      showToast(`${s ? s.title : '이'} 퀘스트는 곧 열려요`);
+      showToast(`${s ? s.title : '이'} 퀘스트는 커밍순이에요`);
       return;
     }
     if (!allOpen && !isFreeChapter(no)) {

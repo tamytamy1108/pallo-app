@@ -559,7 +559,8 @@ const styles = StyleSheet.create({
   waitImg: { width: 58, height: 52, marginBottom: -6 },
   bar: { paddingTop: 10, paddingHorizontal: 20, paddingBottom: 18, gap: 10, backgroundColor: Colors.cream },
   exs: { gap: 6 },
-  ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: '#F0E3A6', backgroundColor: '#FFF9D6' },
+  // 힌트(예시 답) 칸: 다른 힌트와 같은 연노랑 · 테두리 없음 (사용자 결정 2026-12-03)
+  ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#FFF4B8' },
   exText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
   hrow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: -2 },
   hrowEnd: { justifyContent: 'space-between', alignItems: 'center' },

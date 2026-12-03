@@ -43,7 +43,7 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - p.value) * 170 }] }));
   if (!shown) return null;
   const soon = shown.st === 'soon';
-  const go = soon ? (shown.soonT ?? '곧 열려요') : (shown.goT ?? (shown.st === 'done' ? '다시 하기' : '퀘스트 열기'));
+  const go = soon ? (shown.soonT ?? '커밍순') : (shown.goT ?? (shown.st === 'done' ? '다시 하기' : '퀘스트 열기'));
   const tiers = !soon && !shown.goT;
   return (
     <Animated.View style={[styles.zp, LIQUID ? null : [Platform.OS === 'android' ? styles.frostSolid : styles.frost, webBlur], style]} pointerEvents={info ? 'auto' : 'none'}>

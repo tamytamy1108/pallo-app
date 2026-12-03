@@ -84,7 +84,7 @@ function WorldSimple({ id, sc, onOpen }: { id: string; sc: WorldSC; onOpen: (no:
                 <Pressable
                   onPress={() => setFocus(info(i))}
                   accessibilityRole="button"
-                  accessibilityLabel={`${label}${soon ? ', 곧 열려요' : st === 'done' ? ', 완료' : here ? ', 지금' : ''}`}
+                  accessibilityLabel={`${label}${soon ? ', 커밍순' : st === 'done' ? ', 완료' : here ? ', 지금' : ''}`}
                   style={({ pressed }) => [styles.stopBtn, pressed && styles.pressed]}>
                   <Svg width={ISLE + 8} height={ISLE * 0.62 + 10} viewBox="-4 -4 62 44">
                     <Ellipse cx={27} cy={22} rx={27} ry={14} fill={Colors.ink} />

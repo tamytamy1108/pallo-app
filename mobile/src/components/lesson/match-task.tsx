@@ -126,47 +126,96 @@ export function MatchTask({ task, recordKey }: { task: Task; recordKey: string }
   if (end) return <MatchResult task={task} recordKey={recordKey} sec={end.sec} nDone={end.nDone < 0 ? nDone : end.nDone} best={end.best} miss={end.miss} mark={mark} next={next} again={again} goLabel={goLabel} />;
 
   return (
-    <TaskLayout
-      foot={null}>
-      <TimeBar
+    <TaskLayout foot={null}>
+      <MatchBoard
         left={left}
         total={time}
+        combo={comboN}
+        guide={matchGuide(N, studyLangKo(), task.hint)}
+        pairs={P}
+        leftOrder={Lo}
+        rightOrder={Ro}
+        leftState={(i) => (done[i] ? 'ok' : bad?.l === i ? 'bad' : sel === i ? 'sel' : 'idle')}
+        rightState={(i) => (done[i] ? 'ok' : bad?.r === i ? 'bad' : 'idle')}
+        onLeft={pickL}
+        onRight={pickR}
+      />
+    </TaskLayout>
+  );
+}
+
+/** 짝 맞추기 안내 한 줄 — 모든 레벨 · 상황 맵 Word Bank 같은 말 (Lv.0 은 앞에 품사 묶음) */
+export const matchGuide = (n: number, lang: string, hint?: string) => `${hint ? `${hint} ` : ''}${n}개 · ${lang}와 뜻을 짝지어요`;
+
+export type MatchCardState = 'idle' | 'sel' | 'ok' | 'bad';
+
+/**
+ * 짝 맞추기 판: 시계 → 안내 한 줄(가운데) → 짝 카드. 스터디 맵 짝 맞추기 · 상황 맵 Word Bank 가 같이 써요.
+ * 데이터 · 시계 · 점수는 부르는 쪽이 갖고, 여기는 그리기만.
+ */
+export function MatchBoard({
+  left,
+  total,
+  combo,
+  guide,
+  pairs,
+  leftOrder,
+  rightOrder,
+  leftState,
+  rightState,
+  onLeft,
+  onRight,
+}: {
+  left: number;
+  total: number;
+  combo: number;
+  guide: string;
+  pairs: readonly (readonly [string, string])[];
+  leftOrder: number[];
+  rightOrder: number[];
+  leftState: (i: number) => MatchCardState;
+  rightState: (i: number) => MatchCardState;
+  onLeft: (i: number) => void;
+  onRight: (i: number) => void;
+}) {
+  return (
+    <>
+      <TimeBar
+        left={left}
+        total={total}
         label="남은 시간"
         trailing={
           <View style={styles.combo}>
             <PText style={styles.comboText} color={Colors.yellow}>
-              x{comboN}
+              x{combo}
             </PText>
           </View>
         }
       />
-      {/* Lv.0 은 어떤 품사 묶음인지 한 줄 (영어 · 뜻 짝 맞추기는 보면 알아서 다른 레벨은 안내 없이) */}
-      {task.hint ? (
-        <View style={styles.what}>
-          <TaskMsg>{`${task.hint} ${task.pairs.length}개 · 영어와 뜻을 짝지어요`}</TaskMsg>
-        </View>
-      ) : null}
-      {/* 짝 카드는 늘 시계 바로 아래 — 판마다 같은 자리 (Lv.3 · 4 짝 맞추기 · 상황 맵 Word Bank 와 같게 · 2026-12-02) */}
+      <View style={styles.what}>
+        <TaskMsg>{guide}</TaskMsg>
+      </View>
+      {/* 짝 카드는 늘 시계 · 안내 바로 아래 — 판마다 같은 자리 (Lv.3 · 4 짝 맞추기 · 상황 맵 Word Bank 와 같게 · 2026-12-02) */}
       <View style={styles.grid}>
         <View style={styles.col}>
-          {Lo.map((i) => (
-            <Card key={i} text={P[i][0]} en state={done[i] ? 'ok' : bad?.l === i ? 'bad' : sel === i ? 'sel' : 'idle'} onPress={() => pickL(i)} />
+          {leftOrder.map((i) => (
+            <Card key={i} text={pairs[i]?.[0] ?? ''} en state={leftState(i)} onPress={() => onLeft(i)} />
           ))}
         </View>
         <View style={styles.col}>
-          {Ro.map((i) => (
-            <Card key={i} text={P[i][1]} state={done[i] ? 'ok' : bad?.r === i ? 'bad' : 'idle'} onPress={() => pickR(i)} />
+          {rightOrder.map((i) => (
+            <Card key={i} text={pairs[i]?.[1] ?? ''} state={rightState(i)} onPress={() => onRight(i)} />
           ))}
         </View>
       </View>
-    </TaskLayout>
+    </>
   );
 }
 
 const now = () => Date.now();
 const secondsSince = (t: number) => Math.max(1, Math.round((Date.now() - t) / 1000));
 
-function Card({ text, en = false, state, onPress }: { text: string; en?: boolean; state: 'idle' | 'sel' | 'ok' | 'bad'; onPress: () => void }) {
+function Card({ text, en = false, state, onPress }: { text: string; en?: boolean; state: MatchCardState; onPress: () => void }) {
   const a = useShake(state === 'bad');
   const ok = state === 'ok';
   return (

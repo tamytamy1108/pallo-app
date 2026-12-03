@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { LessonSoon } from '@/components/library/lesson-soon';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
@@ -13,10 +14,8 @@ import { Celebrate } from '@/components/lesson/celebrate';
 import { TalkView } from '@/components/lesson/talk-view';
 import { TaskRunner } from '@/components/lesson/task-runner';
 import { leaveLesson, useStepFinish, zoneEndOf } from '@/components/lesson/use-step-finish';
-import { Screen } from '@/components/screen';
 import { SafeAreaView } from '@/components/ui/safe-area';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
-import { PText } from '@/components/ui/text';
 import { Colors } from '@/constants/theme';
 import { JA_LEVELS, jaDefsFor } from '@/data/ja/levels';
 import type { JaStepDef } from '@/data/ja/steps';
@@ -52,9 +51,7 @@ function LessonJaScreen() {
   const step = defs.find((s) => s.id === p.step);
   if (!D || !step) {
     return (
-      <Screen title="준비 중">
-        <PText>교재 데이터가 들어오면 열려요.</PText>
-      </Screen>
+      <LessonSoon />
     );
   }
   return (
@@ -96,9 +93,7 @@ function StepScreen({ D, step, defs, resume }: { D: JaLessonContent; step: JaSte
     );
   if (!tasks.length)
     return (
-      <Screen title="준비 중">
-        <PText>이 단계는 교재 데이터가 들어오면 열려요.</PText>
-      </Screen>
+      <LessonSoon />
     );
   return (
     <>

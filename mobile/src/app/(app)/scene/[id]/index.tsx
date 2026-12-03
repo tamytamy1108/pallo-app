@@ -36,7 +36,7 @@ function SceneScreen() {
   if (load.state !== 'ready') {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
-        {load.state === 'loading' ? <LoadingState /> : load.state === 'error' ? <ErrorState message={load.message} onRetry={load.retry} /> : <EmptyState title="곧 열려요" />}
+        {load.state === 'loading' ? <LoadingState /> : load.state === 'error' ? <ErrorState message={load.message} onRetry={load.retry} /> : <EmptyState title="커밍순" />}
       </SafeAreaView>
     );
   }
@@ -105,7 +105,7 @@ function SceneHub({ sceneId, map, scene, openStep: first }: { sceneId: string; m
         onClose={() => setSheet(false)}
         onPick={(x) => {
           if (!x.contentId) {
-            showToast(`퀘스트 ${x.no}${josa(String(x.no), '은', '는')} 곧 열려요`);
+            showToast(`퀘스트 ${x.no}${josa(String(x.no), '은', '는')} 커밍순이에요`);
             return;
           }
           if (!allOpen && !isFreeChapter(x.no)) {

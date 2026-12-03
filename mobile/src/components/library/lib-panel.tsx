@@ -254,7 +254,7 @@ function SceneRow({ map, s, next }: { map: SituationMap; s: Scene; next: boolean
 }
 
 /** 데이터 없는 과 · 장면: 점선 · 자물쇠 '커밍순' (눌러도 열리지 않아요) */
-export function LockRow({ no, lead, title, sub, toast = '곧 열려요' }: { no: string; lead?: ReactNode; title: string; sub: string; toast?: string }) {
+export function LockRow({ no, lead, title, sub, toast = '커밍순이에요' }: { no: string; lead?: ReactNode; title: string; sub: string; toast?: string }) {
   return (
     <Pressable onPress={() => showToast(toast)} accessibilityRole="button" accessibilityLabel={`${title} 커밍순`}>
       <View style={[styles.row, styles.rowLock]}>

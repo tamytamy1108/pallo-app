@@ -101,7 +101,7 @@ function Photo({ map, sc, cur, w, h, onTap }: { map: FlatMap; sc: WorldSC; cur: 
             key={i}
             onPress={() => onTap(i)}
             accessibilityRole="button"
-            accessibilityLabel={`${sc[i][0]}${sc[i][2] === 'soon' ? ', 곧 열려요' : i === cur ? ', 지금' : ''}`}
+            accessibilityLabel={`${sc[i][0]}${sc[i][2] === 'soon' ? ', 커밍순' : i === cur ? ', 지금' : ''}`}
             style={[styles.hit, hit]}
           />
         );
