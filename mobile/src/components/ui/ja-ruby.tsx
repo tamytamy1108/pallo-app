@@ -2,7 +2,8 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
 import { autoRuby, rubyFor, type RubyMode } from '@/data/ja/furigana';
 
-type Annotate = (text: string) => string;
+/** kana: 이미 요미가나가 달린 글도 히라가나 + 로마자로 바꿔요 (일본어 레슨 초급 · 읽기 데이터가 미리 붙어 와요) */
+type Annotate = ((text: string) => string) & { kana?: boolean };
 const JaRubyContext = createContext<Annotate | null>(null);
 
 /**
@@ -14,13 +15,17 @@ const JaRubyContext = createContext<Annotate | null>(null);
 function makeAnnotate(mode: RubyMode): Annotate {
   const seen = new Set<string>();
   const done = new Map<string, string>();
-  return (text) => {
+  const fn: Annotate = (text) => {
     const hit = done.get(text);
     if (hit != null) return hit;
+    // 이미 로마자가 달린 글(초급 힌트 등)은 그대로 — 두 번 바꾸면 깨져요
+    if (/《[a-z]/i.test(text)) return text;
     const out = rubyFor(autoRuby(text), mode, seen);
     done.set(text, out);
     return out;
   };
+  fn.kana = mode === 'kana';
+  return fn;
 }
 
 export function JaRubyProvider({ mode, children }: { mode: RubyMode; children: ReactNode }) {

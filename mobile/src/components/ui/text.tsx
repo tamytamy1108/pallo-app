@@ -163,7 +163,7 @@ export function PText({ variant = 'body', color = Colors.ink, style, children, .
   const only = Children.toArray(children);
   // 상황 맵 장면 안(JaRubyProvider)이면 일본어 글에 난이도대로 요미가나를 달아요
   const annotate = useJaRuby();
-  const one = only.length === 1 && typeof only[0] === 'string' ? (annotate && !only[0].includes('《') ? annotate(only[0]) : only[0]) : null;
+  const one = only.length === 1 && typeof only[0] === 'string' ? (annotate && (annotate.kana || !only[0].includes('《')) ? annotate(only[0]) : only[0]) : null;
   if (one?.includes('《')) return <RubyText text={one} flat={flat} />;
   const body = hangulFont ? mixKorean(children, hangulFont, flat.letterSpacing ?? 0) : children;
   // 일본어 글꼴을 따로 고른 자리(닉네임 Dela Gothic · 你好)는 그대로
