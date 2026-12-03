@@ -60,9 +60,14 @@ function LessonJaScreen() {
       <SafeAreaView style={styles.safe} edges={['top']}>
         {/* 초급(Lv.0 · 1): 한자 없이 히라가나 + 로마자 · 가타카나는 그대로 — 상황 맵 초급과 같아요 (사용자 결정 2026-12-03).
             히라가나 · 가타카나를 배우는 과는 로마자가 답을 알려 줘서 빼요 */}
-        <JaRubyProvider mode={D.lv <= JA_LV['1'] && D.kind !== 'kana' ? 'kana' : 'all'}>
+        {D.lv <= JA_LV['1'] && D.kind !== 'kana' ? (
+          <JaRubyProvider mode="kana">
+            <StepScreen key={`${lv}:${unit}:${step.id}`} D={D} step={step} defs={defs} resume={p.resume === 'resume' || p.resume === 'restart' ? p.resume : undefined} />
+          </JaRubyProvider>
+        ) : (
+          // 중급 · 고급은 교재 데이터의 요미가나 규칙 그대로 (자동 요미가나를 덧붙이지 않아요)
           <StepScreen key={`${lv}:${unit}:${step.id}`} D={D} step={step} defs={defs} resume={p.resume === 'resume' || p.resume === 'restart' ? p.resume : undefined} />
-        </JaRubyProvider>
+        )}
       </SafeAreaView>
     </GestureHandlerRootView>
   );
@@ -98,7 +103,7 @@ function StepScreen({ D, step, defs, resume }: { D: JaLessonContent; step: JaSte
     );
   if (!tasks.length)
     return (
-      <LessonSoon />
+      <LessonSoon inner />
     );
   return (
     <>

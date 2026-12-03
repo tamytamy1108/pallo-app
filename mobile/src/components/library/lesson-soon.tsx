@@ -15,10 +15,11 @@ import { Colors } from '@/constants/theme';
  * 과 · 단계 데이터가 아직 없을 때 (예전 '준비 중' 화면 · 2026-12-03): 라이브러리 커밍순과 같은 섬 그림 + 라이브러리로 돌아가는 버튼.
  * 라이브러리 · 홈에서는 데이터 없는 과를 커밍순으로 막아서 보통은 안 와요 — 옛 링크 · 주소로 바로 열었을 때만.
  */
-export function LessonSoon({ title = '이 과는 커밍순이에요', sub = '열리면 바로 공부할 수 있어요.' }: { title?: string; sub?: string }) {
+/** inner: 이미 위쪽 안전 여백이 있는 화면(레슨 본문) 안에서 그릴 때 — 위 여백을 한 번 더 넣지 않아요 */
+export function LessonSoon({ title = '이 과는 커밍순이에요', sub = '열리면 바로 공부할 수 있어요.', inner = false }: { title?: string; sub?: string; inner?: boolean }) {
   const back = () => leaveToLibrary({});
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={inner ? ['bottom'] : ['top', 'bottom']}>
       <View style={styles.top}>
         <Pressable onPress={back} hitSlop={12} accessibilityRole="button" accessibilityLabel="닫기">
           <CloseIcon size={22} />

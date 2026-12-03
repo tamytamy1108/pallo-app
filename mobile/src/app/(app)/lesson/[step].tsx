@@ -140,7 +140,7 @@ function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?
     body = <ChalView D={D} title={stepTitle(step, D)} onShadow={(model, sit) => setTail({ kick: '30초 챌린지 · 모범 답 따라 말하기', tasks: chalFinishTasks(model, sit) })} onFinish={() => finish(null)} onLeave={leaveLesson} />;
   } else {
     body = (
-      <LessonSoon title="이 단계는 커밍순이에요" />
+      <LessonSoon title="이 단계는 커밍순이에요" inner />
     );
   }
 

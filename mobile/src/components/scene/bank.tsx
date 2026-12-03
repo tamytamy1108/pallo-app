@@ -165,7 +165,6 @@ const styles = StyleSheet.create({
   // 짝 맞추기 판: 스터디 맵 문제 화면(TaskLayout)과 같은 여백
   board: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24, gap: BODY_GAP },
   body: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 24, gap: 14 },
-  msg: { fontFamily: Font.body800, fontSize: 13, lineHeight: 13 * 1.55, textAlign: 'center' },
   res: { alignItems: 'center', gap: 8, paddingTop: 36, paddingHorizontal: 4 }, // 레슨 짝 맞추기 결과와 같은 자리 (위에서부터)
   resImg: { width: 130, height: 120 },
   rn: { fontFamily: Font.display, fontSize: 44, lineHeight: 52, letterSpacing: -1 },
