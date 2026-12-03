@@ -7576,7 +7576,7 @@ paths:
 
         과: data/library-listen.ts LISTEN_ITEMS (Lv.1 · 2 패턴 예문 · 대화문 · Bank / Lv.3 키워드 예문 · 지문 / Lv.4 FREE TALK · SAY IT BETTER · KEY),
 
-        장면: 표현 예문 + 롤플레이 대사 (data/situation.ts sceneListenItems), 레벨 · 맵 = 그 안 과 · 장면을 이어 붙인 것.
+        장면: 표현 예문 + 롤플레이 대사 (data/situation.ts sceneListenItems), 레벨 · 맵 = 그 안 과 · 장면을 이어 붙인 것. 대사 줄에는 who(그 장면 직원 이름 · SceneFlow.who)를 실어 주세요 — 리스닝 룸이 그 인물 목소리로 읽어요 (2026-12-03).
 
         소리는 지금 기기 TTS(expo-speech) → 원어민 음원이 있으면 audioUrl 로 주세요 (#25 /audio/:sentenceId 를 따로 부르지 않게 주소를 같이).
 
@@ -7621,7 +7621,7 @@ paths:
         - name: quizLevel
           in: query
           required: false
-          description: (2026-12-02) scene · map 일 때 고른 난이도 (하=1 · 중=2 · 상=3). 주면 장면마다 맨 앞에 그 난이도의 미션 문장 3개(tag '장면 제목 미션')를 넣어요 — 퀘스트 화면 '이 퀘스트 미션'과 같은 문장 (data/situation.ts sceneListenItems lv)
+          description: (2026-12-02) scene · map 일 때 고른 난이도 (하=1 · 중=2 · 상=3). 주면 장면마다 맨 앞에 그 난이도의 미션 문장 3개(tag '장면 제목 미션')를 넣어요 — 퀘스트 화면 '이 퀘스트 미션'과 같은 문장 (data/situation.ts sceneListenItems lv). 2026-12-03 부터 KEY 표현 예문도 그 난이도 것 (SceneLessonContent.lvs — 하 easy · 중 mid · 상 hard)
           schema:
             type: integer
             enum:
@@ -7656,17 +7656,21 @@ paths:
 
         규칙: 한 줄 = 맵 하나 (docs/frontend/map-data.md). 앱이 order 로 정렬하고, hidden 은 빼고, locked 또는 opensAt 이 아직이면 '곧 열림' 칩으로 바꿔요 (data/maps/index.ts toSituationMaps).
 
-        hidden 맵은 서버가 빼고 보내도 돼요. 장면 수가 프리셋 정류장 수를 넘으면 앱이 넘는 장면을 버리니, 관리자 웹 저장 때 막아 주세요 (island-travel 8 · island-biz 5 · island-cafe 3 · island-campus 6 · island-study 5 · 일본어 맵 island-travel-ja 8 · island-biz-ja 5 · island-cafe-ja 3 · island-campus-ja 6).
+        hidden 맵은 서버가 빼고 보내도 돼요. 장면 수가 프리셋 정류장 수를 넘으면 앱이 넘는 장면을 버리니, 관리자 웹 저장 때 막아 주세요 (2026-12-03 부터 상황 맵 프리셋은 모두 8 — island-travel · island-biz · island-cafe · island-campus · 일본어 -ja 넷 모두 8, island-study 5).
 
-        일본어 상황 맵 (2026-11-29): lang ja 맵 4개(ja-travel · ja-biz · ja-cafe · ja-campus · 장면 22개)는 -ja 프리셋 = 같은 섬 · 같은 정류장에 일본 분위기. 앱이 학습 언어(lang)에 맞는 맵만 보여 줘요. 장면 문장은 구절마다 띄어 쓴 일본어 · 뜻은 한국어.
+        일본어 상황 맵 (2026-11-29): lang ja 맵 4개(ja-travel · ja-biz · ja-cafe · ja-campus · 장면 32개 — 2026-12-03 맵마다 퀘스트 8개, 영어 맵도 8개씩 32개)는 -ja 프리셋 = 같은 섬 · 같은 정류장에 일본 분위기. 앱이 학습 언어(lang)에 맞는 맵만 보여 줘요. 장면 문장은 구절마다 띄어 쓴 일본어 · 뜻은 한국어.
 
         맵 id 는 진도 키(travel:1:mis)에 들어가서 한 번 정하면 바꾸면 안 돼요.
 
         opensAt 비교는 지금 기기 날짜 기준이에요 → 서버가 locked 를 계산해 보내 주면 더 정확해요.
+
+        홈 상황 맵 카드 (2026-12-03): 1차 출시 동안(LAUNCH.homeStudyMap=false) 홈 스터디 맵 자리에 상황 맵 카드가 와요 (components/home/sit-home-map.tsx) — 이 응답으로 맵 칩(영어 · 일본어 고르기)과 퀘스트 길을 그리고, 다 끝낸 맵 · 다음 퀘스트는 진도(GET /me/progress)로 정해요. 새 API 는 없어요.
       x-status: new
       x-inventory: "#16"
       x-screens:
         - app/(tabs)/library.tsx
+        - app/(tabs)/home.tsx
+        - components/home/sit-home-map.tsx
         - app/scene/[id]/index.tsx
         - app/scene/[id]/[step].tsx
         - app/listening.tsx
@@ -7954,22 +7958,25 @@ paths:
       operationId: downloadLessonPdf
       summary: 회차 자료 PDF 받기 (Lv.3 · 4)
       description: >
-        화면: app/unit/[id].tsx → components/library/unit-parts.tsx '자료 다운받기'
-        (Lv.3 TOPIC · Lv.4 DEBATE 회차 PDF)
+        화면: app/unit/[id].tsx → components/library/unit-parts.tsx 자료 카드 (영어 Lv.3 TOPIC · Lv.4 DEBATE · 일본어 Lv.3 · 4 회차 PDF)
+        · app/material.tsx 자료 보기 오른쪽 위 ↓ (2026-12-03)
 
-        언제: PDF 버튼 누를 때. 지금 앱은 PDF 두 개를 앱에 넣어 두고 열어요 (unit-parts.tsx PDF_FILES).
+        언제: 자료 카드 오른쪽 ↓ 또는 자료 보기 ↓ 누를 때. 카드 자체를 누르면 앱 안 자료 보기(LessonPdf.pages 쪽 그림)로 가요 — 그때는 이 API 를 부르지 않아요.
+        지금 앱은 PDF 네 개(영어 Lv.3 · 4 #101 · 일본어 Lv.3 · 4 UNIT 19)와 쪽 그림을 앱에 넣어 두고 열어요 (components/library/pdf-files.ts PDF_FILES).
+        1차 출시는 Lv.3 · 4 과 화면의 리스닝 룸 · 예습 · 본학습 · 복습이 커밍순이고 자료만 열려요 (constants/launch studySteps).
 
         규칙: 백엔드 그대로 — 기록을 남기고 PDF 주소 · 파일명을 줘요 (같은 사람 10분 안 반복은 한 번). downloadable=false 면 403.
 
-        필요한 것: 회차 PDF 를 Textbook 으로 등록하고, /library/books 의 과 요약(LessonSummaryTopic.pdf · LessonSummaryDebate.pdf)에 그 textbookId 를 실어 주세요.
+        필요한 것: 회차 PDF 를 Textbook 으로 등록하고, /library/books 의 과 요약(LessonSummaryTopic.pdf · LessonSummaryDebate.pdf · LessonSummaryJa.pdf)에 그 textbookId 와 쪽 그림 주소(pages)를 실어 주세요.
       x-status: existing
       x-backend: MobileTextbookController POST /materials/textbooks/{id}/downloads →
         TextbookFileAccessResponse
       x-screens:
         - app/unit/[id].tsx
+        - app/material.tsx
         - components/library/unit-parts.tsx
-      x-app-code: components/library/unit-parts.tsx openPdf · PDF_FILES ·
-        data/library-lessons.ts pdf
+      x-app-code: components/library/pdf-files.ts PDF_FILES · downloadPdf · pdfPages ·
+        data/library-lessons.ts pdf · data/ja/levels.ts JA_PDF
       parameters:
         - name: id
           in: path
@@ -18762,6 +18769,8 @@ components:
           type: string
           description: 요약 카드 머리 ('오늘의 패턴' · '오늘 익힐 글자' · '이번 회차')
           example: 오늘의 패턴
+        pdf:
+          $ref: "#/components/schemas/LessonPdf"
         rows:
           type: array
           items:
@@ -18787,8 +18796,8 @@ components:
           $ref: "#/components/schemas/StudyKind"
     LessonPdf:
       type: object
-      description: 회차 자료 PDF. 지금 앱은 path(앱에 든 파일)를 써요 → textbookId 로 바꿔 POST
-        /materials/textbooks/{id}/downloads 로 받기
+      description: 회차 자료 PDF (영어 Lv.3 · 4 · 일본어 Lv.3 · 4 — 2026-12-03 일본어 추가). 지금 앱은 path(앱에 든 파일)를 써요 → textbookId 로 바꿔 POST
+        /materials/textbooks/{id}/downloads 로 받기. 앱 안 자료 보기(app/material.tsx)는 pages(쪽 그림)를 위아래로 넘겨 봐요
       required:
         - textbookId
         - name
@@ -18805,6 +18814,12 @@ components:
           type: string
           description: 표시용 크기 · 쪽수
           example: 748KB · 2쪽
+        pages:
+          type: array
+          description: (추가 · 2026-12-03) 자료 보기 쪽 그림 주소 — PDF 를 쪽마다 JPG(가로 1400px · A4 비율)로 그린 것. 없으면 자료 보기 대신 내려받기만. 지금 앱은 앱에 든 그림 (components/library/pdf-files.ts PDF_FILES.pages)
+          items:
+            type: string
+            format: uri
     ListenItemList:
       type: object
       required:
@@ -18836,6 +18851,10 @@ components:
           type: string
           description: 묶음 이름 (패턴 · '공항 체크인 표현' · '공항 체크인 대화')
           example: I'd like to
+        who:
+          type: string
+          description: (2026-12-03) 말하는 인물 — 상황 장면 대화 줄의 직원 이름(SceneFlow.who). 앱이 그 인물 목소리(성별)로 읽어요. 없으면 기본 읽기 목소리
+          example: Logan
         sentenceId:
           type: string
           description: (추가) 문장 id (#25 음원 키)
@@ -20379,17 +20398,7 @@ components:
         rp:
           $ref: "#/components/schemas/SceneRoleplay"
         bank:
-          type: array
-          description: Word Bank [예문, 단어, 뜻 빈칸 문장, 뜻]
-          items:
-            type: array
-            prefixItems:
-              - type: string
-              - type: string
-              - type: string
-              - type: string
-            minItems: 4
-            maxItems: 4
+          $ref: "#/components/schemas/SceneBankRows"
         flow:
           $ref: "#/components/schemas/SceneFlow"
         more:
@@ -20459,6 +20468,58 @@ components:
                   - type: string
                 minItems: 6
                 maxItems: 6
+        lvs:
+          $ref: "#/components/schemas/SceneLevels"
+    SceneBankRows:
+      type: array
+      description: Word Bank [예문, 단어, 뜻 빈칸 문장, 뜻, (선택) 기본형 뜻 — 2026-12-03 예 '앉아도' → '앉다']
+      items:
+        type: array
+        prefixItems:
+          - type: string
+          - type: string
+          - type: string
+          - type: string
+          - type: string
+        minItems: 4
+        maxItems: 5
+    SceneLevelWords:
+      type: object
+      description: 한 난이도의 KEY 표현 5개 · Word Bank 10개 (data/situation-content.ts LevelWords)
+      required:
+        - expr
+        - bank
+      properties:
+        expr:
+          type: array
+          description: KEY 표현 [표현, 뜻, 예문]
+          items:
+            type: array
+            prefixItems:
+              - type: string
+              - type: string
+              - type: string
+            minItems: 3
+            maxItems: 3
+        bank:
+          $ref: "#/components/schemas/SceneBankRows"
+    SceneLevels:
+      type: object
+      description: >
+        (2026-12-03) 난이도별 KEY 표현 · Word Bank (data/situation-content.ts SceneLevels · data/scenes-lv/*.ts).
+        초급 easy (A1~A2 · N5) · 중급 mid (B1~B2 장면 전문 단어 · N3) · 고급 hard (C1 실무 · 관용 · N2~N1 · 경어).
+        앱이 콘텐츠 레벨로 고르기: 0 · 1 → easy, 2 → mid, 3 · 4 → hard (levelWords). mid 가 없으면 중급은 위 expr · bank,
+        lvs 가 없으면 세 난이도 모두 expr · bank 를 써요. 리스닝 룸 KEY 표현도 고른 난이도 것.
+      required:
+        - easy
+        - hard
+      properties:
+        easy:
+          $ref: "#/components/schemas/SceneLevelWords"
+        mid:
+          $ref: "#/components/schemas/SceneLevelWords"
+        hard:
+          $ref: "#/components/schemas/SceneLevelWords"
     SceneRoleplay:
       type: object
       description: 롤플레이 대본 (리스닝 룸 · 상황 퀴즈 화자 이름)

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { offerChallenge } from '@/lib/chal-offer';
 import { AskBubble, MyTurnBubble } from '@/components/lesson/bubbles';
 import { Peek } from '@/components/lesson/peek';
-import { say, sayTapped } from '@/components/lesson/voice';
+import { say, sayCard, sayTapped } from '@/components/lesson/voice';
 import { rememberMode, startModeWithCard } from '@/state/answer-mode';
 import { WordCard } from '@/components/lesson/word-card';
 import { WordHead } from '@/components/lesson/word-head';
@@ -75,6 +75,9 @@ export function ShadowTask({
   onMark,
   onFootHeight,
   source = '레슨',
+  glossOf,
+  jaSplit = false,
+  cardSound = false,
 }: {
   task: Task;
   soundOff: boolean;
@@ -87,13 +90,19 @@ export function ShadowTask({
   onFootHeight?: (h: number) => void;
   /** 표현 저장 출처 */
   source?: string;
+  /** 카드 아래 뜻 (일본어 미션 익히기) — 없으면 안 보여요 */
+  glossOf?: (word: string) => string | undefined;
+  /** 일본어 문장을 낱말 · 조사로 잘게 나눠요 (미션 익히기만 · 교재 레슨은 띄어쓰기 그대로) */
+  jaSplit?: boolean;
+  /** 카드를 누르면 영어 카드도 소리 (상황 맵 미션 익히기) — 안 주면 일본어 카드만 */
+  cardSound?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const prefs = useLearnPrefs();
   // 일본어는 음성 인식이 한자 · 가나를 섞어 적어서 낱말 채점이 어려워요 → 처음부터 카드로 이어요
   const noSpeak = (noSpeakProp ?? prefs.noSpeak) || getStudyLang() === 'ja';
   // 일본어는 띄어쓰기가 적어 카드가 한 장뿐일 때가 있어요 → 낱말 · 조사 · です 로 더 잘게 (lib/words jaTiles · 보여 주는 문장 · 소리 · 저장은 원래 글 그대로)
-  const words = isJaText(task.en) ? jaTiles(task.en) : task.en.split(/\s+/);
+  const words = jaSplit && isJaText(task.en) ? jaTiles(task.en) : task.en.split(/\s+/);
   const steps = useHintSteps(task.hints);
   const { ref: thumbRef, onLayout: thumbLayout, gap: thumbGap, measuring: thumbMeasuring } = useThumbGap();
   const N = words.length;
@@ -305,6 +314,8 @@ export function ShadowTask({
   }
 
   function tapCard(i: number) {
+    // 누르기만 해도 그 카드 소리 (틀린 카드도 · 상황 맵 미션 · 사용자 요청 2026-12-03)
+    if (cardSound && !speech.listening && wordKey(words[i]) !== wordKey(words[usedRef.current.length])) sayCard(ja ? jaSpoken(words[i] ?? '') : (words[i] ?? ''));
     if (wordKey(words[i]) !== wordKey(words[usedRef.current.length])) {
       sfx('wrong');
       haptic('error');
@@ -314,7 +325,12 @@ export function ShadowTask({
       return;
     }
     sfx('card');
-    sayTapped(ja ? jaSpoken(words[i] ?? '') : (words[i] ?? ''));
+    const w = ja ? jaSpoken(words[i] ?? '') : (words[i] ?? '');
+    // 마지막 카드면 곧 문장 전체를 읽으니 카드 소리는 건너뛰어요 (겹치거나 한 장짜리 문장이 조용해지지 않게) · 말하는 중엔 마이크에 들어가지 않게 조용히
+    const last = usedRef.current.length + 1 === N;
+    if (cardSound) {
+      if (!last && !speech.listening) sayCard(w);
+    } else sayTapped(w);
     setUsed([...usedRef.current, i]);
     clearMissBefore(usedRef.current.length);
   }
@@ -383,14 +399,14 @@ export function ShadowTask({
 
         {/* 문장 줄 · 카드 자리는 고르기 답 버튼과 같은 규칙으로 엄지 가까이 (큰 폰만 · use-thumb-gap) */}
         <View ref={thumbRef} onLayout={thumbLayout} style={StyleSheet.flatten([styles.thumbBox, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, thumbMeasuring && styles.measuring])}>
-          <Chain words={words} used={used} focus={focus} done={done} />
+          <Chain words={words} used={used} focus={focus} done={done} glossOf={glossOf} />
           {!done && <View style={styles.rule} />}
 
           {!done && (
             <View style={styles.pool}>
               {pool.map((i) => (
                 <Appear key={i} kind="popIn">
-                  <WordCard word={words[i]} state={said.includes(i) ? 'said' : hintCard === i ? 'hint' : 'pool'} shake={shake?.i === i ? shake.n : 0} onPress={() => tapCard(i)} />
+                  <WordCard word={words[i]} gloss={glossOf?.(words[i])} state={said.includes(i) ? 'said' : hintCard === i ? 'hint' : 'pool'} shake={shake?.i === i ? shake.n : 0} onPress={() => tapCard(i)} />
                 </Appear>
               ))}
             </View>
@@ -448,7 +464,10 @@ export function ShadowTask({
           <>
             {/* 힌트 전구: 다른 문제처럼 아래 고정 칸 위 오른편 */}
             {steps.bulb}
-            {retry ? <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry} /> : null}
+            {/* 틀렸을 때 띠: 자리를 늘 잡아 두고 보였다 숨기기만 — 칸이 커졌다 줄며 카드가 튀거나 가려지지 않게 (2026-12-03) */}
+            <View style={styles.retrySlot} pointerEvents="none">
+              {retry ? <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry} /> : null}
+            </View>
             {mode === 'voice' && speech.problem && (
               <SpeechProblemLine problem={speech.problem} style={styles.problem} color={Colors.inkSub} />
             )}
@@ -480,11 +499,11 @@ const tailTokens = (t: string) => {
   return w.slice(from).map((x, k) => ({ t: x, i: from + k, cut: k === 0 && from > 0 }));
 };
 
-/** 문장에서 패턴 부분에 걸친 단어들 (보라 밑줄) */
 /** 조사 카드만 누르면 글자 소리(ha · he)로 읽혀서, 조사 소리(wa · e)로 */
 const JA_PARTICLE_SOUND: Record<string, string> = { は: 'わ', へ: 'え' };
 const jaSpoken = (w: string) => JA_PARTICLE_SOUND[w.replace(/[。、！？!?]/g, '')] ?? w;
 
+/** 문장에서 패턴 부분에 걸친 단어들 (보라 밑줄) */
 function focusFlags(en: string, re: RegExp | null | undefined, words: string[]) {
   const m = re ? en.replace(/[’]/g, "'").match(re) : null;
   // 카드 하나하나가 문장 어디에 있는지 (일본어 카드는 띄어쓰기보다 잘게 나뉘어요)
@@ -508,7 +527,7 @@ function PatternHead({ head }: { head: NonNullable<Task['head']> }) {
 }
 
 /** 이어진 카드 줄 + 다음 빈칸. 같은 줄에 붙은 카드 사이엔 잉크 연결선 */
-function Chain({ words, used, focus, done }: { words: string[]; used: number[]; focus: boolean[]; done: boolean }) {
+function Chain({ words, used, focus, done, glossOf }: { words: string[]; used: number[]; focus: boolean[]; done: boolean; glossOf?: (word: string) => string | undefined }) {
   const [rows, setRows] = useState<Record<number, number>>({});
   const onRow = (k: number) => (e: LayoutChangeEvent) => {
     const y = Math.round(e.nativeEvent.layout.y);
@@ -520,7 +539,7 @@ function Chain({ words, used, focus, done }: { words: string[]; used: number[]; 
         <Appear key={k} kind="linkUp" onLayout={onRow(k)} style={styles.chainItem}>
           {k > 0 && rows[k] != null && rows[k] === rows[k - 1] && <View style={styles.link} />}
           {/* 다 이으면 줄 전체가 파도처럼 (2번째마다 .05초 · 3번째마다 .1초 늦게) */}
-          <WordCard word={words[k]} state="linked" focus={focus[k]} wave={done ? ((k + 1) % 3 === 0 ? 100 : (k + 1) % 2 === 0 ? 50 : 0) : undefined} />
+          <WordCard word={words[k]} gloss={glossOf?.(words[k])} state="linked" focus={focus[k]} wave={done ? ((k + 1) % 3 === 0 ? 100 : (k + 1) % 2 === 0 ? 50 : 0) : undefined} />
         </Appear>
       ))}
       {!done && <View style={styles.slot} />}
@@ -560,6 +579,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24 },
   bodyNoHead: { gap: 14 },
+  // 띠 높이 그대로 (위 8 + 캐릭터 줄 68 + 아래 18) — 보였다 숨겨도 칸 높이가 안 변해요
+  retrySlot: { minHeight: 94 },
   thumbBox: { gap: 14 },
   measuring: { opacity: 0 },
   koNoHead: { marginTop: 0 },

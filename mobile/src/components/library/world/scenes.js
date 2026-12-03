@@ -222,10 +222,6 @@ const sakura = (x, z, y = 0, s = 1) => { const g = new THREE.Group(); g.add(at(m
   [[0, .95, 0, .48], [.32, .84, .16, .34], [-.3, .87, -.1, .34], [.05, 1.2, -.05, .32]].forEach(([a, b, c, r], i) => g.add(at(mesh(new THREE.IcosahedronGeometry(r * s, 1), SAKURA_C[i % 3], { line: .03 }), a * s, b * s, c * s))); return at(g, x, y, z); };
 /** 벚나무 꽃덩어리 묶음 — 단풍나무(mapleT)와 같은 둥근 덩어리 · 민무늬 */
 function bloomCrown(g, s, clumps) { clumps.forEach(([a, b, c, r], i) => g.add(at(std(new THREE.IcosahedronGeometry(r * s, 1), { color: SAKURA_C[i % 3], roughness: .85 }), a * s, b * s, c * s))); }
-/** 푸릇한 나무 — 배경 (단풍나무와 같은 둥근 덩어리 · 초록 여러 색) — 캠퍼스 뒤 숲 (벚꽃이 어색하다고 해서 · 2026-12-03) */
-const GREEN_T = [0x5DAA5E, 0x6DBE6A, 0x4E9A52, 0x7CC874, 0x58A560];
-const greenT = (x, z, y = 0, s = 1) => { const g = new THREE.Group(), tr = std(new THREE.CylinderGeometry(.13 * s, .22 * s, 2.2 * s, 8), { color: 0x6E5040 }); tr.position.y = 1.1 * s; g.add(tr);
-  [[0, 2.6, 0, 1], [.8, 2.3, .3, .8], [-.8, 2.3, -.2, .8], [.2, 2.4, -.8, .75], [-.3, 3.2, .3, .8]].forEach(([a, b, c, r], i) => g.add(at(std(new THREE.IcosahedronGeometry(r * s, 1), { color: GREEN_T[(i + Math.round(Math.abs(x * 3 + z))) % GREEN_T.length], roughness: .9 }), a * s, b * s, c * s))); return at(g, x, y, z); };
 /** 벚나무 — 배경 */
 const sakuraT = (x, z, y = 0, s = 1) => { const g = new THREE.Group(), tr = std(new THREE.CylinderGeometry(.13 * s, .22 * s, 2.2 * s, 8), { color: 0x7A5440 }); tr.position.y = 1.1 * s; g.add(tr);
   bloomCrown(g, s, [[0, 2.6, 0, 1], [.8, 2.3, .3, .8], [-.8, 2.3, -.2, .8], [.2, 2.4, -.8, .75], [-.3, 3.2, .3, .8]]); return at(g, x, y, z); };
@@ -940,20 +936,36 @@ function todaiLibBuild(g) { const st = { color: 0xC9C2B4, roughness: .9 }, roofM
   return []; }
 
 // 캠퍼스 1안 · 기둥 도서관 (신고전 · 돔 · 계단 · 배너)
+/** 일본어 캠퍼스 도서관 뒤 배경 시안 (개발 중 비교: globalThis.__campusBg = 1~4 · 0 이면 없음 · 2026-12-03) */
+const CAMPUS_BG = () => { let v = +(globalThis.__campusBg || 0); if (!v && typeof __DEV__ !== 'undefined' && __DEV__) { try { v = +(globalThis.localStorage?.getItem('__campusBg') || 0); } catch { v = 0; } } return v >= 1 && v <= 4 ? v : 0; };
+function campusBack(sc, v) {
+  if (!v) return;
+  const put = (o, d, t, y = -.25, k = 1) => { const [x, z] = along(d, d, t); o.position.set(x, y, z); o.rotation.y = ROW; o.scale.multiplyScalar(k); sc.add(o); return o; };
+  if (v === 1) { // 하얀 회벽 담장 + 기와 지붕 + 뒤로 소나무 줄
+    const wall = new THREE.Group(); wall.add(at(mesh(new THREE.BoxGeometry(44, 1.5, .4), 0xF3EEE2, { line: .03 }), 0, .75, 0));
+    wall.add(at(mesh(new THREE.BoxGeometry(44.4, .22, .9), 0x4C525C, { line: .02 }), 0, 1.6, 0)); wall.add(at(mesh(new THREE.BoxGeometry(44, .3, .42), 0x8A6A4C), 0, .15, 0));
+    put(wall, -17.6, 0);
+    for (let t = -20; t <= 20; t += 3.4) sc.add(pineT(...along(-20.5 - (Math.abs(t) % 2), -20.5 - (Math.abs(t) % 2), t), -.25, 1.6 + ((t * 7) % 3) * .1));
+  } else if (v === 2) { // 초록 언덕 겹겹이 + 언덕 위 삼층탑
+    [[-28, -13, 12, 0x7FB069], [-29, 12, 13, 0x6EA35C], [-27, 0, 10, 0x8CBF73]].forEach(([d, t, r, c]) => { const h = std(new THREE.IcosahedronGeometry(r, 2), { color: c, roughness: .95, flatShading: true }); h.scale.set(1, .8, .6); put(h, d, t, -1); });
+    const pg = pagodaToon(0, 0, 0, 2.6); put(pg, -22.5, -13, 5.2);
+    for (const t of [-18, -9, 9, 15, 19]) sc.add(pineT(...along(-21, -21, t), 0, 1.5));
+  } else if (v === 3) { // 다른 강의동 건물 줄 (벽돌 · 회벽 · 기와)
+    [[-15, 0xB5654A, 3.4], [-7.5, 0xEDE6D6, 2.8], [7.5, 0xC27A5C, 3.0], [15, 0xEDE6D6, 3.4]].forEach(([t, wall, h]) => put(jaHouseToon(0, 0, 0, 5, h, 3, wall, 0x4C525C), -20.5, t, -.25, 1.5));
+    for (const t of [-11, 11, -19, 19]) sc.add(ginkgoT(...along(-18.5, -18.5, t), -.25, 1.2));
+  } else if (v === 4) { // 노란 은행나무 길 (두 줄)
+    for (const [d, off, k] of [[-19.5, 0, 1.5], [-23, 1.8, 1.75]]) for (let t = -18; t <= 18; t += 3.6) sc.add(ginkgoT(...along(d + off * 0, d, t + off), -.25, k + ((t * 7) % 3) * .08));
+  }
+}
+
 function uniLibrary(S) { const sc = S.sc; lawn(sc); const g = new THREE.Group(), stn = { color: 0xE8DCC4, roughness: .85 };
   const roofF = libBuild(g, 1);   // 도서관 시안 (?library=1)
   g.rotation.y = ROW; sc.add(bgs(at(g, -13, -.25, -13)));
   const bans = []; for (let i = -3; i <= 3; i += 2) { const [x, z] = along(-7.2, -7.2, i * 2.4); bans.push(bannerPost(sc, x, z)); }
   S.ticks.push((t) => bans.forEach((b, i) => b && clothWave(b, t, .07, 3.2, 4.5, 'x', i * 1.3)));
   libraryGarden(S, roofF);
-  // 일본어 캠퍼스: 도서관 뒤를 푸릇한 나무로 가득 (두 줄 · 벚꽃은 어색해서 초록으로 · 사용자 2026-12-03)
-  if (JA) for (const [d, off, k] of [[-19.5, 0, 1.55], [-23, 1.8, 1.8]]) for (let t = -18; t <= 18; t += 3.6) { const [x, z] = along(d, d, t + off); sc.add(greenT(x, z, -.25, k + ((t * 7) % 3) * .08)); }
-  // 꽃잎이 조금 흩날려요 (도서관 옆 벚꽃나무 · 바람 따라 앞으로 · 사용자 요청 2026-12-03)
-  if (JA) { const N = 24, pg = new THREE.PlaneGeometry(.24, .16), pm = new THREE.MeshBasicMaterial({ color: 0xFFDCE7, side: THREE.DoubleSide, transparent: true, opacity: .95 }), im = new THREE.InstancedMesh(pg, pm, N), o = new THREE.Object3D();
-    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; sc.add(im);
-    let pr = 11; const prnd = () => (pr = (pr * 9301 + 49297) % 233280) / 233280;   // 따로 쓰는 난수: 뒤에 놓는 벤치 · 사람 자리가 바뀌지 않게
-    const fl = Array.from({ length: N }, (_, i) => { const [x, z] = along(-19.5 - prnd() * 3, -19.5 - prnd() * 3, -16 + (i / N) * 32 + prnd() * 1.4); return { x, z, ph: prnd(), sp: .035 + prnd() * .03 }; });
-    S.ticks.push((t) => { fl.forEach((u, i) => { const k = (t * u.sp + u.ph) % 1, drift = k * 13; o.position.set(u.x + drift * .7071 + Math.sin(t * .8 + u.ph * 9) * .45, 6.4 - k * 6.6, u.z + drift * .7071 + Math.cos(t * .6 + u.ph * 7) * .35); o.rotation.set(t * 1.2 + u.ph * 5, t * .7 + u.ph, u.ph * 3); o.scale.setScalar(k > .93 ? Math.max(.01, (1 - k) / .07) : 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.instanceMatrix.needsUpdate = true; }); }
+  // 도서관 뒤 나무 줄 · 꽃잎은 뺐어요 (벚꽃 → 초록 나무 둘 다 별로라 '차라리 없애' · 사용자 2026-12-03)
+  if (JA) campusBack(sc, CAMPUS_BG());
   benchSitters(sc); crowd(sc, 2, -7, 3, 0); walkers(S); [[-10, 6], [6, -10], [9, 4], [4, 9]].forEach(([x, z], i) => sc.add(JA ? (i % 2 || CAMPUS_V() === 5 ? ginkgoT(x, z, -.25, 1.0) : sakuraT(x, z, -.25, 1.05)) : tree(x, z, -.25, 1.7, i % 2 ? 0x5DAA5E : 0x6DBE6A))); }
 /** 잔디 벤치에 앉은 학생들 (2026-11-29): 앉은 사람은 꼭 벤치 위에 — 허공에 앉지 않게 (엉덩이 높이 .26 × 1.15 = 좌판 윗면 .24) */
 function benchSitters(sc) { const C = [0x1F4E9C, 0xE0483F, 0xF2C230, 0x2F8F5B, 0xF7F4EE, 0x8E6CF0], wood = { color: 0xB07A4A, roughness: .8 }, iron = { color: 0x2B2B2E, metalness: .4, roughness: .6 };
@@ -2111,12 +2123,15 @@ BUILD.japan = (EL, SC) => {
       s.tl.position.copy(hp).addScaledVector(dir, -ln / 2); s.tl.scale.set(ln, wid, 1); s.tl.material.rotation = ang; s.tl.material.opacity = op; s.hd.position.copy(hp); s.hd.scale.setScalar(wid * .7); s.hd.material.opacity = op; };
     const main = mkStar('rgba(255,120,200,1)', 0), frag = mkStar('rgba(255,80,120,1)', 2), flare = onTop(glowSp(flareT), 4);
     // 화면 밖 오른쪽 위에서 들어와 왼쪽 아래 화면 밖으로 다 빠져나가요. 가는 길 45% 지점(후지산 위)에서 분홍 조각이 더 가파르게 갈라져요
-    const C0 = scr(1.02, -.1), C2 = scr(-.12, .72),   // 끝을 왼쪽 아래로 더 (사용자 요청 2026-12-03)
-    SPL = .45, C3 = scr(.3, .94);
+    const C0 = scr(.84, -.05), C2 = scr(-.14, .37),   // 달(왼쪽 20% · 위 17%) 오른쪽 위를 스쳐 지나가요 (사용자 요청 2026-12-03)
+      // 끝을 왼쪽 아래로 더 (사용자 요청 2026-12-03)
+    SPL = .45, C3 = scr(.14, .46);   // 작은 조각은 짧게 · 왼쪽 아래로 (곧장 아래로 떨어져 보였어요 · 사용자 2026-12-03)
     const DM = C2.clone().sub(C0), LM = DM.length(); DM.normalize();
     // 살짝 곡선으로 떨어져요: 가운데가 위로 볼록 (사용자 요청 2026-12-03)
     const PERP = rt.clone().multiplyScalar(-DM.dot(up)).addScaledVector(up, DM.dot(rt)).normalize(), BOW = -LM * .035;   // 위로 볼록 (아래로 휘어 보였어요)
-    const onArc = (d) => C0.clone().addScaledVector(DM, d).addScaledVector(PERP, Math.sin(Math.PI * Math.min(1, Math.max(0, d / LM))) * BOW);
+    // out 을 주면 새 벡터를 만들지 않고 거기에 (매 프레임 쓰는 곳은 out 으로 — 폰에서 쓰레기 줄이기)
+    const onArc = (d, out = new THREE.Vector3()) => out.copy(C0).addScaledVector(DM, d).addScaledVector(PERP, Math.sin(Math.PI * Math.min(1, Math.max(0, d / LM))) * BOW);
+    const ARC_A = new THREE.Vector3(), ARC_B = new THREE.Vector3(), ARC_C = new THREE.Vector3(), ARC_P = new THREE.Vector3();
     const C1 = onArc(LM * SPL), DF = C3.clone().sub(C1), LF = DF.length(); DF.normalize();
     const LEN = 9, LENF = 3.6, SPD = LM / 6.4;   // 조금 더 천천히 (4.6초 → 6.4초 · 사용자 요청 2026-12-03)
     // 더 예쁘게: 머리에 반짝 십자빛이 깜빡이며 돌고, 지나간 자리에 반짝이 가루가 톡톡 남았다 사라져요
@@ -2126,12 +2141,12 @@ BUILD.japan = (EL, SC) => {
     const hide = (s) => { s.tl.material.opacity = s.hd.material.opacity = 0; };
     S.ticks.push((t) => { const tc = t % CT, d = tc * SPD;
       if (tc > FALL) { hide(main); hide(frag); flare.material.opacity = 0; headFl.material.opacity = 0; dust.forEach((u) => { u.sp.material.opacity = 0; }); return; }
-      { const hp = onArc(d), tg = onArc(d + .05).sub(hp).normalize(); place(main, hp.clone().addScaledVector(tg, -d), tg, d, LEN, .7, .62); }   // 조금 더 연하게 (1 → 0.62)
+      { const hp = onArc(d, ARC_A), tg = onArc(d + .05, ARC_B).sub(hp).normalize(); place(main, ARC_C.copy(hp).addScaledVector(tg, -d), tg, d, LEN, .7, .62); }   // 조금 더 연하게 (1 → 0.62)
       headFl.position.copy(main.hd.position); headFl.scale.setScalar(1.1 + Math.sin(t * 9) * .25); headFl.material.rotation = t * 1.5; headFl.material.opacity = .5;
-      // 가루: 머리가 지나간 자리(뒤로 0 ~ 4)에 흩어져 반짝이다 사라져요
-      dust.forEach((u, k) => { const back = ((k / DUST) * 4 + tc * .9) % 4, life = 1 - back / 4, dd = d - back;
-        if (dd < 0) { u.sp.material.opacity = 0; return; }
-        u.sp.position.copy(onArc(dd)).addScaledVector(up, u.off - back * .06); u.sp.scale.setScalar(.16 * life + .04);
+      // 가루: 길 위 정해진 자리에 하나씩 — 머리가 지나가면 켜졌다가 서서히 사라져요 (전엔 꼬리 끝 가루가 머리 쪽으로 순간 이동해 별똥별이 튀어 보였어요)
+      dust.forEach((u, k) => { const at = (k + .5) / DUST * LM, past = d - at, life = past < 0 ? 0 : Math.max(0, 1 - past / 3.2);
+        if (life <= 0) { u.sp.material.opacity = 0; return; }
+        u.sp.position.copy(onArc(at, ARC_P)).addScaledVector(up, u.off - past * .05); u.sp.scale.setScalar(.16 * life + .04);
         u.sp.material.opacity = life * (.35 + Math.max(0, Math.sin(t * 14 + k * 2.3)) * .3); });
       const df = d - LM * SPL;
       if (df < 0 || df > LF + LENF) { hide(frag); flare.material.opacity = 0; return; }
@@ -2160,12 +2175,12 @@ BUILD.japan = (EL, SC) => {
     S.ticks.push((t) => { g.position.y = y0 + Math.sin(t * 1.1 + i * 1.7) * .1; }); });
   // 고래상어: 오키나와 섬(츄라우미 · 맨 아래 섬) 둘레를 천천히 빙빙 돌며 헤엄쳐요 · 꼬리를 흔들며 살짝 오르내려요 (사용자 요청 2026-12-03 — 전엔 하늘 위를 가로질렀어요)
   { const [ws, , anim] = jpWhaleShark(); ws.userData.bg = 1; sc.add(ws); ws.scale.setScalar(WS_SCALE);
-    const home = ISL[0], X = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(), M = new THREE.Matrix4();
+    const home = ISL[0], X = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(), UPV = new THREE.Vector3(), M = new THREE.Matrix4();
     const R = RAD[0] * 2.3, T = 26;   // 섬 가운데에서 거리 · 한 바퀴 26초
     S.ticks.push((t) => { const c = home.g.position, a = -(t / T) * TAU, y = c.y + home.top - .1 + Math.sin(t * .7) * .12;
       ws.position.set(c.x + Math.cos(a) * R, y, c.z + Math.sin(a) * R);
       // 도는 방향(접선)을 보고 헤엄쳐요 · 오르내림에 따라 고개를 살짝
-      X.set(Math.sin(a), Math.cos(t * .7) * .06, -Math.cos(a)).normalize(); Z.crossVectors(X, Y).normalize(); M.makeBasis(X, new THREE.Vector3().crossVectors(Z, X), Z); ws.quaternion.setFromRotationMatrix(M);
+      X.set(Math.sin(a), Math.cos(t * .7) * .06, -Math.cos(a)).normalize(); Z.crossVectors(X, Y).normalize(); M.makeBasis(X, UPV.crossVectors(Z, X), Z); ws.quaternion.setFromRotationMatrix(M);
       anim(t); }); }
   // 섬 밑 구름 고리 · 커밍순 구름도 밤 구름으로
   const day = CLOUD_M(); sc.traverse((m) => { if (m.isMesh && m.material === day) m.material = NIGHT; });

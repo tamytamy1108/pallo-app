@@ -33,7 +33,7 @@ export type LessonSummary =
   | { kind: 'topic'; topicTitle: string; pdf?: Pdf }
   | { kind: 'debate'; q: string; qKo: string; pdf?: Pdf }
   /** 일본어 교재 (data/ja): 요약 카드 머리 · 줄 · 과마다 다른 단계 이름 · 레벨과 다른 단계 묶음(히라가나 · 카타카나 과) */
-  | { kind: 'ja'; head: string; rows: { p: string; m: string }[]; titles: Record<string, string>; stepKind?: JaKind };
+  | { kind: 'ja'; head: string; rows: { p: string; m: string }[]; titles: Record<string, string>; stepKind?: JaKind; pdf?: Pdf };
 
 export type Lesson = { no: number; title: string; sub: string; pats?: string[]; data?: LessonSummary };
 
