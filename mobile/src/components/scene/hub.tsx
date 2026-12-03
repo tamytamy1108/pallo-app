@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
+import { ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,13 +27,13 @@ import { useQuizLevel, useSetQuizLevel } from './scene-store';
 import { TierPick } from './tier-pick';
 import { autoRuby, kanaRuby, noRuby } from '@/data/ja/furigana';
 import { isJaText } from '@/lib/study-lang';
+import { Logo } from '@/components/logo';
 
 /** 미션 미리보기: 일본어 초급은 단계 화면처럼 한자 없이 히라가나로 (로마자는 빼고 한 줄로) */
 const previewOf = (s: string, lv: number) => (lv <= 1 && isJaText(s) ? noRuby(kanaRuby(autoRuby(s))) : s);
 
 /* 장면 화면 (프로토타입 #study showHub · 상황 맵이면 '장면' 화면) */
 
-const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: "'DM Serif Display', Georgia, serif" });
 const STAGE_PINK = Colors.rosePink; // 본학습 색 (STAGE_COL.main)
 
 /** 위 줄: ‹ (라이브러리로) · 가운데 '여행 맵 ▾' (누르면 장면 목록) */
@@ -83,18 +83,21 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
     <ScrollView style={styles.flex} contentContainerStyle={[styles.body, { paddingBottom: endPad }]} showsVerticalScrollIndicator={false}>
       <View style={styles.hero}>
         <Drop dx={3} dy={3} radius={8}>
-          <View style={[styles.cover, { backgroundColor: map.c }]}>
-            <PText style={styles.coverN} color={Colors.white}>
-              PALLO
-            </PText>
-            <View style={styles.coverL}>
-              <PText style={styles.coverLText} color={Colors.white}>
-                {map.title}
-              </PText>
+          {/* 상황 맵 표지 (사용자 결정 2026-12-03): 크림 바탕 · 위 색 띠에 실제 로고 글자 PALLO · 아래 시리즈 이름 + 검은 언어 알약 */}
+          <View style={styles.cover}>
+            <View style={[styles.coverBand, { backgroundColor: map.c }]}>
+              <Logo width={46} color={Colors.white} bang={false} />
             </View>
-            <PText style={styles.coverS} color={Colors.white}>
-              {map.series}
-            </PText>
+            <View style={styles.coverMid}>
+              <PText style={styles.coverS} numberOfLines={1}>
+                {map.series}
+              </PText>
+              <View style={styles.coverLang}>
+                <PText style={styles.coverLangText} color={Colors.white} numberOfLines={1}>
+                  {map.lang === 1 ? '日本語' : 'ENGLISH'}
+                </PText>
+              </View>
+            </View>
           </View>
         </Drop>
         <View style={styles.flex}>
@@ -362,11 +365,12 @@ const styles = StyleSheet.create({
   dn: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 16, paddingTop: 6, gap: 10 },
   hero: { flexDirection: 'row', gap: 14, alignItems: 'flex-end' },
-  cover: { width: 76, height: 102, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', paddingTop: 10 },
-  coverN: { fontFamily: SERIF, fontSize: 18, lineHeight: 18 },
-  coverL: { marginTop: 7, borderWidth: 1, borderColor: Colors.white, borderRadius: 999, paddingHorizontal: 8 },
-  coverLText: { fontFamily: SERIF, fontSize: 10, lineHeight: 14 },
-  coverS: { marginTop: 6, fontFamily: SERIF, fontSize: 6.5, lineHeight: 9, letterSpacing: 0.5, textAlign: 'center', paddingHorizontal: 4 },
+  cover: { width: 76, height: 102, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.cream, overflow: 'hidden' },
+  coverBand: { height: 36, borderBottomWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
+  coverMid: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4 },
+  coverS: { fontFamily: Font.display, fontSize: 9.4, lineHeight: 12, letterSpacing: 0.3, color: Colors.ink },
+  coverLang: { borderRadius: 999, backgroundColor: Colors.ink, paddingHorizontal: 6, paddingVertical: 1 },
+  coverLangText: { fontFamily: Font.display, fontSize: 6.3, lineHeight: 9 },
   heroKick: { fontFamily: Font.display, fontSize: 11, lineHeight: 15, letterSpacing: 0.3 },
   h1: { marginTop: 4, fontFamily: Font.display, fontSize: 24, lineHeight: 24 * 1.15, letterSpacing: -0.8 },
   heroSub: { marginTop: 5, fontFamily: Font.body600, fontSize: 13, lineHeight: 13 * 1.4 },
