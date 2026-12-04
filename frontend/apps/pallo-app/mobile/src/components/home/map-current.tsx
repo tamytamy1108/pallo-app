@@ -8,7 +8,6 @@ import Animated, {
   Easing,
   useAnimatedReaction,
   useAnimatedStyle,
-  useDerivedValue,
   useReducedMotion,
   useSharedValue,
   withDelay,
@@ -166,16 +165,16 @@ export function NodeHop({ on, style, children }: { on: boolean; style: ViewStyle
  * 캐릭터가 착지한 정류장도 같이 반동 (사용자 요청 2026-12-04): 발이 닿는 순간 납작 → 1.35배로 확 부풀어요.
  * on 이 true 로 바뀌는 순간 한 번 틀어요 (key 를 바꿔 다시 틀 수 있어요).
  */
-export function LandBounce({ on, touched, arrive, style, children }: { on: boolean; touched: boolean; arrive?: SharedValue<number>; style?: ViewStyle; children: ReactNode }) {
+export function LandBounce({ on, touched, lift, style, children }: { on: boolean; touched: boolean; lift?: SharedValue<number>; style?: ViewStyle; children: ReactNode }) {
   const reduced = useReducedMotion();
   const k = useSharedValue(0);
-  /** 크게 부풀기 (0 → 1) — 캐릭터의 마지막 점프 진행(arrive 0 → 1)을 그대로 따라가요: 날아오는 만큼 같은 속도로 커져서 발이 닿는 순간 다 커져요
-   *  (사용자 요청 2026-12-04 · '착지할 때까지 커지는 속도를 맞춰') */
+  /** 크게 부풀기 (0 → 1) — 첫 착지 땐 제 크기로 납작만, 캐릭터가 반동으로 튀어 오를 때(lift 0 → 꼭대기) 그 높이를 그대로 따라 커져요
+   *  (사용자 요청 2026-12-04 · '점프 반동 일으킬 때 커져야 · 첫 착지 때 말고') */
   const grow = useSharedValue(0);
   useAnimatedReaction(
-    () => arrive?.value ?? 0,
+    () => lift?.value ?? 0,
     (v) => {
-      if (on && !reduced) grow.set(Math.max(grow.get(), v));
+      if (on && !reduced) grow.set(Math.max(grow.get(), Math.min(1, v / BOUNCE[0].up)));
     },
     [on, reduced],
   );
@@ -409,12 +408,8 @@ export function useRiderHop() {
 
   const layer = flying ? <FlyingRider pts={pts} p={p} sq={sq} bo={bo} /> : null;
   /** 반동 높이 — 착지한 정류장이 같은 속도로 커지게 (LandBounce lift) */
-  /** 마지막 점프 진행 (0 → 1 · 발이 닿을 때 1) — 가는 정류장이 같은 속도로 커지게 (LandBounce arrive) */
-  const arrive = useDerivedValue(() => {
-    const n = pts.value.length - 1;
-    return n < 1 ? 0 : Math.min(1, Math.max(0, p.value - (n - 1)));
-  });
-  return { flying, go, settle, layer, arrive };
+  /** 착지 뒤 반동 높이 — 착지한 정류장이 같은 속도로 커지게 (LandBounce lift) */
+  return { flying, go, settle, layer, lift: bo };
 }
 
 /** 뛰는 캐릭터 (Rider 와 같은 모습 · 같은 자리 맞춤 · 맵 위 한 겹) */
