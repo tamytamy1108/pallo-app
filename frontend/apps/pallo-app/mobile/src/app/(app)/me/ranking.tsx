@@ -132,18 +132,31 @@ export default function RankingScreen() {
     </Animated.View>
   );
 
-  const mineBand = (label: string, rank: number | null, points: number) => (
-    <View style={styles.mine}>
-      <PalloFace />
-      <PText style={styles.mineT}>{label}</PText>
-      <PText style={styles.mineB}>{rank ? `${rank}위` : '–'}</PText>
-      <PText style={styles.minePt}>{points.toLocaleString()}P</PText>
-    </View>
-  );
+  const mineBand = (label: string, rank: number | null, points: number, onPress?: () => void) => {
+    const band = (
+      <View style={styles.mine}>
+        <PalloFace />
+        <PText style={styles.mineT}>{label}</PText>
+        <PText style={styles.mineB}>{rank ? `${rank}위` : '–'}</PText>
+        <PText style={styles.minePt}>{points.toLocaleString()}P</PText>
+      </View>
+    );
+    if (!onPress) return band;
+    return (
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label} ${rank ? `${rank}위` : '없음'} · ${points}포인트 · 내 리워드`} style={({ pressed }) => pressed && styles.minePressed}>
+        {band}
+      </Pressable>
+    );
+  };
+  // 내 순위 띠 → 내 리워드 › 포인트 (포인트 받는 법 · TOP 3 까지)
+  const openPoints = () => {
+    sfx('tap');
+    router.push('/me/rewards?tab=points');
+  };
 
   const memberBody = (d: MemberRankingView) => (
     <>
-      {mineBand('내 순위', d.myRank, d.myPoints)}
+      {mineBand('내 순위', d.myRank, d.myPoints, openPoints)}
       {d.top.length === 0 ? (
         <EmptyState title={`아직 ${perLabel} 랭킹이 없어요`} compact />
       ) : (
@@ -337,6 +350,7 @@ export default function RankingScreen() {
 }
 
 const styles = StyleSheet.create({
+  minePressed: { opacity: 0.7 },
   screen: { flex: 1, backgroundColor: Colors.cream },
   body: { paddingHorizontal: 16, gap: 14 },
   rank: { padding: 16, gap: 12, borderWidth: 2, borderColor: INK, borderRadius: Radius.card, backgroundColor: Colors.white },

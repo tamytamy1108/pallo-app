@@ -1468,7 +1468,8 @@ paths:
                       properties:
                         key:
                           type: string
-                          enum: [circle, stripe, char, wave, diag, bubble, big, stage, check, half]
+                          # 고르기 줄 20가지 (2026-12-04). 예전 key circle · char · check · stage 는 저장된 값으로만 받고 앱이 rainbow · hill · diag · neon 으로 그려요
+                          enum: [stripe, wave, diag, bubble, big, half, polaroid, note, film, rainbow, hill, flag, ticket, game, neon, cassette, comic, counter, jersey, stamp]
                         name:
                           type: string
                           example: 큰 원
@@ -26016,7 +26017,7 @@ components:
             - string
             - "null"
           maxLength: 20
-          description: 무늬 이름 (비우면 기본)
+          description: 무늬 이름 (비우면 기본) — stripe · wave · diag · bubble · big · half · polaroid · note · film · rainbow · hill · flag · ticket · game · neon · cassette · comic · counter · jersey · stamp. 예전 key(circle · char · check · stage)도 받아요 (앱이 비슷한 새 디자인으로 그려요)
     EventCategory:
       type: object
       required:

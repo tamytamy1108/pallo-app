@@ -40,7 +40,7 @@ import {
   type Challenge,
   type ChEntry,
 } from '@/data/challenge';
-import { CARD_DESIGNS } from '@/data/poster-colors';
+import { knownDesign } from '@/data/poster-colors';
 import { getMe } from '@/state/me';
 
 import { Platform } from 'react-native';
@@ -607,7 +607,7 @@ function mockCreate(body: ChallengeCreateBody): ChallengeApplication {
     guide: body.description,
     pw: body.card?.words ?? [],
     pbg: body.card?.color,
-    pdes: CARD_DESIGNS.find((d) => d.key === body.card?.design)?.key,
+    pdes: knownDesign(body.card?.design),
     plan: planOf(body.startDate, D, body.verifyTimesPerWeek != null, body.verifyTimesPerWeek ?? 7),
     cover: body.imagePath ?? undefined,
   });

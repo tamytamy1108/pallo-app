@@ -37,7 +37,8 @@ export function settleLastWeek(): number {
     text: `지난주 랭킹 ${place}위! 스파크 +${SPARK_RANK_TOP}${crown ? ' · 황금 왕관' : ''}`,
     time: '방금',
     at: Date.now(),
-    href: crown ? '/me/customize?try=crown' : '/me/customize',
+    // 왕관을 처음 받았으면 입어 보기 · 아니면 내 리워드 › 스파크 (받은 스파크 · 이번 주)
+    href: crown ? '/me/customize?try=crown' : '/me/rewards?tab=sparks',
     read: false,
   });
   return place;

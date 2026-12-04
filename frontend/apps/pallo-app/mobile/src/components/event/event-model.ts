@@ -7,7 +7,7 @@ import { BRANCH_ACCOUNT, EVENT_ADDR, EVENT_DESC, EVENTS, eventContact, SURVEY_LI
 import { daysUntil, isPast, MONTHS, WEEK, won } from '@/data/meet';
 import type { ServerApplicationSurvey, ServerEvent, ServerSurveyAnswers } from '@/api/events';
 import type { SurveyAnswers } from '@/components/meet/meet-store';
-import type { CardDesign } from '@/data/poster-colors';
+import { knownDesign } from '@/data/poster-colors';
 
 export const findEvent = (id: string) => EVENTS.find((e) => e.id === id);
 
@@ -50,7 +50,7 @@ export function fromServer(r: ServerEvent): EventItem {
     noCap: r.capacity == null,
     fee: r.fee || undefined,
     posters: r.photos,
-    card: r.card ? { color: r.card.color, words: r.card.words, design: (r.card.design ?? undefined) as CardDesign | undefined } : undefined,
+    card: r.card ? { color: r.card.color, words: r.card.words, design: knownDesign(r.card.design) } : undefined,
     ...surveyFields(r.applicationSurvey),
   };
 }

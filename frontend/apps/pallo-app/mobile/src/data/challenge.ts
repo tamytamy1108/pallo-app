@@ -13,7 +13,7 @@ import { exprCard, exprFrom, type SavedExpression } from '@/state/expressions';
 import { getMe } from '@/state/me';
 import { dayKey } from '@/state/today-goal';
 import type { PhotoFraming } from '@/lib/photo-framing';
-import type { CardDesign } from './poster-colors';
+import { DEFAULT_DESIGN, type CardDesign } from './poster-colors';
 
 import { SEED_NEW_AT } from './seed-time';
 
@@ -504,7 +504,7 @@ export function draftDaily(o: DailyDraft): Challenge {
     rec: true,
     ...(o.pw.length ? { pw: o.pw.map((x) => x.toUpperCase()).join('\n') } : {}),
     ...(o.cover ? { cover: o.cover } : {}),
-    ...(o.pbg ? { pbg: o.pbg, pdes: o.pdes ?? 'circle' } : {}),
+    ...(o.pbg ? { pbg: o.pbg, pdes: o.pdes ?? DEFAULT_DESIGN } : {}),
     who: me.name,
     av: CH_C.y,
     br: me.branch.split(' · ')[0],

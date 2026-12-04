@@ -29,6 +29,7 @@ import { HeartPop } from '@/components/ui/heart-pop';
 import { Icon } from '../icons';
 import { CrownFace } from '../member-face';
 import { setBoard, toggleIn, useMeetStore, type BoardPost } from '../meet-store';
+import { seeSparks } from '@/lib/see';
 import { sparkFirstPost, sparkNote } from '@/state/sparks';
 import { clubContent, clubHost } from '../model';
 import { chipStyles, Peek } from './club-parts';
@@ -254,7 +255,7 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
                   setF('all');
                   // 첫 글 · 첫 인사 보상은 서버가 줘요 (응답 sparks)
                   const got = row.sparks ?? 0;
-                  showToast(pin ? '필독으로 올렸어요' + (sparkNote(got) || ' · 게시판 맨 위에 보여요') : '게시판에 올렸어요' + sparkNote(got));
+                  showToast(pin ? '필독으로 올렸어요' + (sparkNote(got) || ' · 게시판 맨 위에 보여요') : '게시판에 올렸어요' + sparkNote(got), seeSparks(got));
                 },
                 onError: onErr,
               },
@@ -266,7 +267,7 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
           setWrite(false);
           setF('all');
           const got = sparkFirstPost();
-          showToast(pin ? '필독으로 올렸어요' + (sparkNote(got) || ' · 게시판 맨 위에 보여요') : '게시판에 올렸어요' + sparkNote(got));
+          showToast(pin ? '필독으로 올렸어요' + (sparkNote(got) || ' · 게시판 맨 위에 보여요') : '게시판에 올렸어요' + sparkNote(got), seeSparks(got));
         }}
       />
       {editQ ? (

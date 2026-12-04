@@ -48,7 +48,7 @@ export function SparkSheet({ open, onClose }: { open: boolean; onClose: () => vo
           </View>
         ))}
       </View>
-      {/* 보상마다 받았는지 · 지금 진행은 마이 › 내 보상 */}
+      {/* 보상마다 받았는지 · 지금 진행은 마이 › 내 리워드 */}
       <Pressable
         onPress={() => {
           sfx('tap');
@@ -56,10 +56,10 @@ export function SparkSheet({ open, onClose }: { open: boolean; onClose: () => vo
           onClose();
         }}
         accessibilityRole="button"
-        accessibilityLabel="내 보상 보기"
+        accessibilityLabel="내 리워드 보기"
         hitSlop={10}
         style={({ pressed }) => [styles.more, pressed && styles.mitemOn]}>
-        <PText style={styles.moreT}>내 보상 보기 ›</PText>
+        <PText style={styles.moreT}>내 리워드 보기 ›</PText>
       </Pressable>
     </Sheet>
   );

@@ -17,6 +17,7 @@ import { sfx } from '@/lib/feedback';
 import { ConfirmCheck, DoneSheet } from '../detail/sheets';
 import { Icon } from '../icons';
 import { setClubState, setText } from '../meet-store';
+import { seeSparks } from '@/lib/see';
 import { sparkFirstPost, sparkNote } from '@/state/sparks';
 
 /**
@@ -46,10 +47,11 @@ export function ClubJoin({ c, open, onClose, server = false }: { c: Club; open: 
     runAfterSheetClose(() => setDone(true));
   };
   const [hi, setHi] = useState('');
-  const greeted = (note: string) => {
+  // got: 받은 첫 인사 스파크 — 받았으면 [보기] → 내 리워드 › 스파크
+  const greeted = (note: string, got = 0) => {
     setDone(false);
     setHi('');
-    showToast('가입 인사를 남겼어요' + note);
+    showToast('가입 인사를 남겼어요' + note, seeSparks(got));
   };
   const onErr = (e: unknown) => showWarnToast(apiErrorMessage(e));
   const sendGreeting = () => {
@@ -57,11 +59,12 @@ export function ClubJoin({ c, open, onClose, server = false }: { c: Club; open: 
     if (!t) return showWarnToast('가입 인사를 적어 주세요');
     if (!server) {
       setText('greet', c.id, t);
-      return greeted(sparkNote(sparkFirstPost()) || (member ? ' · 게시판에 올라갔어요' : ' · 가입되면 게시판에 올라가요'));
+      const got = sparkFirstPost();
+      return greeted(sparkNote(got) || (member ? ' · 게시판에 올라갔어요' : ' · 가입되면 게시판에 올라가요'), got);
     }
     if (greetBusy) return;
     // 바로 멤버: 게시판 '가입 인사' 글로 바로 — 첫 인사 스파크는 서버 응답으로
-    if (member) return post.mutate({ k: 'hi', title: GREETING_TITLE, content: t, pinned: false }, { onSuccess: (row) => greeted(sparkNote(row.sparks ?? 0) || ' · 게시판에 올라갔어요'), onError: onErr });
+    if (member) return post.mutate({ k: 'hi', title: GREETING_TITLE, content: t, pinned: false }, { onSuccess: (row) => greeted(sparkNote(row.sparks ?? 0) || ' · 게시판에 올라갔어요', row.sparks ?? 0), onError: onErr });
     // 승인 대기: 신청에 붙여 두면 승인될 때 서버가 올려요 (스파크도 그때)
     greet.mutate(t, { onSuccess: () => greeted(' · 가입되면 게시판에 올라가요'), onError: onErr });
   };

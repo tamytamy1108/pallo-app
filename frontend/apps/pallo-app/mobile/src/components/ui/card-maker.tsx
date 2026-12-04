@@ -6,7 +6,7 @@ import { PText, tightLines } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
-import { CARD_COLORS, CARD_DESIGNS, cardDark, fitWordSize, newCard, type CardDesign, type MadeCard } from '@/data/poster-colors';
+import { CARD_COLORS, CARD_DESIGNS, cardDark, fitWordSize, newCard, resolveDesign, type CardDesign, type MadeCard } from '@/data/poster-colors';
 
 import { CardArt } from './card-art';
 
@@ -67,7 +67,7 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
   };
   const setWord = (i: number, t: string) => card && onChange({ ...card, words: card.words.map((w, k) => (k === i ? clean(t) : w)) });
   const pickDesign = (design: CardDesign) => {
-    if (!card || (card.design ?? 'circle') === design) return;
+    if (!card || resolveDesign(card.design) === design) return;
     sfx('pick');
     haptic('select');
     onChange({ ...card, design });
@@ -106,7 +106,7 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
         <>
           <View style={styles.row}>
             <View style={[styles.pv, { width: pw, height: ph, borderRadius: square ? 16 : 14 }]}>
-              {renderPreview ? renderPreview(card, words, pw, ph) : <CardArt design={card.design ?? 'circle'} color={card.color} words={words} />}
+              {renderPreview ? renderPreview(card, words, pw, ph) : <CardArt design={resolveDesign(card.design)} color={card.color} words={words} />}
             </View>
             <View style={[styles.ins, { height: ph }]}>
               {[0, 1].map((i) => (
@@ -126,14 +126,14 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
           </View>
           <PText style={styles.sub}>디자인</PText>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.designs}>
-            {CARD_DESIGNS.filter((d) => !d.hidden).map((d) => {
-              const sel = d.key === (card.design ?? 'circle');
+            {CARD_DESIGNS.map((d) => {
+              const sel = d.key === resolveDesign(card.design);
               return (
                 <Pressable key={d.key} onPress={() => pickDesign(d.key)} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={`카드 디자인 ${d.name}`} style={styles.des}>
                   <View style={[styles.desCard, sel && styles.desOn]}>
                     <CardArt design={d.key} color={card.color} words={words} />
                   </View>
-                  <PText style={[styles.desT, sel && styles.desTOn]}>{d.name}</PText>
+                  <PText numberOfLines={1} style={[styles.desT, sel && styles.desTOn]}>{d.name}</PText>
                 </Pressable>
               );
             })}
@@ -188,8 +188,9 @@ const styles = StyleSheet.create({
   hint: { marginTop: -2, fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub },
   colors: { gap: 8, paddingVertical: 2, paddingRight: 4 },
   sub: { marginBottom: -4, fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
-  designs: { gap: 8, paddingVertical: 3, paddingRight: 4 },
-  des: { alignItems: 'center', gap: 4 },
+  designs: { gap: 4, paddingVertical: 3, paddingRight: 4 },
+  // 이름이 긴 디자인(카세트테이프 · 팔로 카운터)도 옆 칸과 안 겹치게 칸 폭을 정해요
+  des: { width: 64, alignItems: 'center', gap: 4 },
   desCard: { width: 56, height: 70, borderRadius: 10, borderWidth: 1.5, borderColor: 'rgba(30,26,43,0.35)', overflow: 'hidden' },
   desOn: { borderWidth: 3, borderColor: Colors.ink },
   desT: { fontFamily: Font.body700, fontSize: 10.5, lineHeight: 14, color: Colors.inkSub },

@@ -1,4 +1,4 @@
-import { useLocalSearchParams, usePreventRemove, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams, usePreventRemove, useNavigation } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
@@ -136,8 +136,9 @@ export default function CustomizeScreen() {
     if (lock && !isOwned(own, key)) {
       // 시즌 · 프로 보상이면 지금 진행도 같이 (예: 12월 출석 7일 보상 · 지금 2/7일)
       const r = rewardOfItem(key) ?? rewardOfItem('bg:' + key);
-      // 진행도는 기기 샘플이라 실서버에선 보이지 않아요 (state/ledger deviceRewards)
-      showToast(r && deviceRewards() ? `잠긴 아이템 · ${lock} · 지금 ${rewards.progress[r.id] ?? 0}/${r.need}${r.unit}` : `잠긴 아이템 · ${lock}`);
+      // 진행도는 기기 샘플이라 실서버에선 보이지 않아요 (state/ledger deviceRewards) · 시즌 보상 아이템이면 [보기] → 내 리워드 › 보상
+      if (r) showToast(deviceRewards() ? `잠긴 아이템 · ${lock} · 지금 ${rewards.progress[r.id] ?? 0}/${r.need}${r.unit}` : `잠긴 아이템 · ${lock}`, { label: '보기', onPress: () => router.push('/me/rewards?tab=rewards') });
+      else showToast(`잠긴 아이템 · ${lock}`);
       return;
     }
     sfx('tap');
@@ -384,7 +385,16 @@ export default function CustomizeScreen() {
       <PageTop
         title="꾸미기"
         right={
-          <Pressable onPress={() => setEarn(true)} accessibilityRole="button" accessibilityLabel={sparks == null ? '스파크 불러오는 중 · 모으는 방법' : `스파크 ${sparks}개 · 모으는 방법`} hitSlop={8} style={styles.spark}>
+          // 스파크 칸 → 내 리워드 › 스파크 (모자랄 때 경고의 [모으는 방법]은 그대로 시트)
+          <Pressable
+            onPress={() => {
+              sfx('tap');
+              router.push('/me/rewards?tab=sparks');
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={sparks == null ? '스파크 불러오는 중 · 내 리워드' : `스파크 ${sparks}개 · 내 리워드`}
+            hitSlop={8}
+            style={styles.spark}>
             <SparkIcon />
             <PText style={styles.sparkT}>{sparks == null ? '–' : sparks.toLocaleString()} 스파크</PText>
           </Pressable>

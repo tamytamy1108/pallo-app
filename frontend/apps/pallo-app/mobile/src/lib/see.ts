@@ -41,6 +41,13 @@ export const seeAt = (to: SeeTarget): ToastAction | undefined => {
   return { label: '보러가기', onPress: () => router.push(to) };
 };
 
+/**
+ * 스파크를 받은 토스트의 [보기] → 내 리워드 › 스파크. 받은 게 없으면(0) 버튼 없이.
+ * 학습 · 상황 단계 · 축하 화면 토스트에는 붙이지 않아요 (공부 흐름을 끊지 않게 · 2026-12-04 사용자).
+ * 예) showToast('인사를 남겼어요' + sparkNote(got), seeSparks(got))
+ */
+export const seeSparks = (got: number): ToastAction | undefined => (got > 0 ? { label: '보기', onPress: () => router.push('/me/rewards?tab=sparks') } : undefined);
+
 export const SEE = {
   savedMeets: { box: 'meets' },
   joinedMeets: { box: 'joined' },

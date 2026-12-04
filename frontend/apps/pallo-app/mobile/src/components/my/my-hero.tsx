@@ -77,10 +77,19 @@ export function MyHero({
               </View>
             )}
           </Pressable>
-          <View style={styles.spark} accessibilityLabel={sparks == null ? '스파크 불러오는 중' : `스파크 ${sparks}개`}>
+          {/* 스파크 칸 → 내 리워드 › 스파크 (잔액 · 이번 주 받은 것 · 모으는 방법) */}
+          <Pressable
+            onPress={() => {
+              sfx('tap');
+              router.push('/me/rewards?tab=sparks');
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={sparks == null ? '스파크 불러오는 중 · 내 리워드' : `스파크 ${sparks}개 · 내 리워드`}
+            hitSlop={8}
+            style={({ pressed }) => [styles.spark, pressed && styles.sparkDown]}>
             <SparkIcon />
             <PText style={styles.sparkN}>{sparks == null ? '–' : sparks.toLocaleString()}</PText>
-          </View>
+          </Pressable>
           <View style={styles.id}>
             <View style={styles.nameRow}>
               <PText style={styles.name}>{me.name}</PText>
@@ -259,6 +268,7 @@ const styles = StyleSheet.create({
   },
   spark: { position: 'absolute', top: 28, left: 22, zIndex: 4, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: 14, paddingVertical: 4, paddingHorizontal: 10 },
   sparkN: { fontFamily: Font.display, fontSize: 13, lineHeight: 17 },
+  sparkDown: { opacity: 0.7 },
   id: { paddingHorizontal: 6, paddingBottom: 6, gap: 2 },
   nameRow: { flexDirection: 'row', alignItems: 'center' },
   name: { fontFamily: Font.display, fontSize: 22, lineHeight: 28 },

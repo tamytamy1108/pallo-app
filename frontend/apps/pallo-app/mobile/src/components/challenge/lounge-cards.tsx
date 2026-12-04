@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { type ChallengeSummary, type ChallengeVerifyCycle } from '@/api/challenges';
 import { CardArt } from '@/components/ui/card-art';
 import { CH_PW, chPbgOf, type ChCatKey } from '@/data/challenge';
-import { CARD_DESIGNS } from '@/data/poster-colors';
+import { knownDesign } from '@/data/poster-colors';
 import { apiErrorMessage } from '@/api/errors';
 import { useJoinChallenge, useSetChallengeSaved } from '@/api/use-challenge-lounge';
 import { guardMember } from '@/components/common/trial-guide';
@@ -103,7 +103,7 @@ export function Thumb({ c, size, style }: { c: ThumbOf; size: number; style?: ob
   const src = c.thumbnailPath ?? c.imagePath;
   const card = c.card;
   if (card && card.words.length) {
-    const design = CARD_DESIGNS.find((d) => d.key === card.design)?.key;
+    const design = knownDesign(card.design);
     if (design) {
       return (
         <View style={[styles.thumb, { width: size }, style]}>

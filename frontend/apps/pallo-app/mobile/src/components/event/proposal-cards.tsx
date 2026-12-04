@@ -16,7 +16,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { ColorCard } from '@/components/ui/card-maker';
 import { withJeom } from '@/components/onboarding/branch-list';
-import { cardWords, type CardDesign } from '@/data/poster-colors';
+import { cardWords, knownDesign, resolveDesign } from '@/data/poster-colors';
 import { WEEK, won } from '@/data/meet';
 import { FieldLabel, keepAll, SheetButton, SheetButtons } from '@/components/common/sheet-parts';
 import { SumCard } from '@/components/meet/detail/sheets';
@@ -32,7 +32,7 @@ export function toProposal(r: EventProposal): Proposal {
     date: r.date,
     cat: r.categoryLabel,
     cover: r.photos[0],
-    card: r.card ? { color: r.card.color, words: r.card.words, design: (r.card.design ?? undefined) as CardDesign | undefined } : undefined,
+    card: r.card ? { color: r.card.color, words: r.card.words, design: knownDesign(r.card.design) } : undefined,
     cap: r.expectedAttendees ?? 0,
     time: [r.startTime, r.endTime],
     body: r.description,
@@ -249,7 +249,7 @@ function ProposalSheet({ q, open, onClose, onClosed, onRemove }: { q: Proposal; 
 /** 대표 그림: 만든 카드 · 사진 · 없으면 연보라 칸 */
 function Cover({ q, size }: { q: Proposal; size: number }) {
   const box = [styles.th, { width: size, height: size }];
-  if (q.card) return <ColorCard design={q.card.design ?? 'circle'} color={q.card.color} words={cardWords(q.card.words, ['NEW', 'EVENT'])} size={(12 * size) / 58} width={size} center style={box} />;
+  if (q.card) return <ColorCard design={resolveDesign(q.card.design)} color={q.card.color} words={cardWords(q.card.words, ['NEW', 'EVENT'])} size={(12 * size) / 58} width={size} center style={box} />;
   if (q.cover) return <Image source={{ uri: q.cover }} style={box} contentFit="cover" />;
   return <View style={[box, { backgroundColor: Colors.lavender }]} />;
 }

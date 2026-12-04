@@ -49,7 +49,7 @@ export function grantReward(id: string, { noti = true }: { noti?: boolean } = {}
   if (r.pro && !LAUNCH.proRewards) return false; // 프로 보상 아이템은 아직 숨김 (constants/launch)
   grantAvatarItems(r.items);
   store.set((s) => ({ ...s, progress: { ...s.progress, [id]: r.need }, got: { ...s.got, [id]: Date.now() } }));
-  if (noti) addNoti({ id: `reward-${id}`, kind: 'event', icon: 'flag', text: `${r.pro ? '프로 보상' : '시즌 보상'} · ${r.name}${eul(r.name)} 받았어요! ${r.rule}${eul(r.rule)} 채웠어요. 내 보상에서 볼 수 있어요`, time: '방금', href: '/me/rewards', read: false });
+  if (noti) addNoti({ id: `reward-${id}`, kind: 'event', icon: 'flag', text: `${r.pro ? '프로 보상' : '시즌 보상'} · ${r.name}${eul(r.name)} 받았어요! ${r.rule}${eul(r.rule)} 채웠어요. 내 리워드에서 볼 수 있어요`, time: '방금', href: '/me/rewards', read: false });
   return true;
 }
 
