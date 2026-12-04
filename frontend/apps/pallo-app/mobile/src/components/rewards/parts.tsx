@@ -516,7 +516,7 @@ const styles = StyleSheet.create({
   // 모으는 방법: 알약 대신 작은 타일 셋 (노랑 동그라미 아이콘 + 이름 · 사용자 요청 2026-12-04) — 위와 얇은 선으로 나눠요
   earn: { flexDirection: 'row', gap: 6, marginTop: 0, paddingTop: 10, borderTopWidth: 1, borderColor: 'rgba(30,26,43,0.12)' },
   // 높이를 낮게: 아이콘 · 이름을 옆으로 나란히 (사용자 요청 2026-12-04 · 타일 높낮이 더 좁게)
-  chip: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 12, backgroundColor: Colors.white },
+  chip: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6, paddingHorizontal: 7, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.white },
   chipOn: { opacity: 0.7 },
-  chipT: { flexShrink: 1, fontFamily: Font.body800, fontSize: 12, lineHeight: 16, color: Colors.ink },
+  chipT: { flexShrink: 0, fontFamily: Font.body800, fontSize: 12, lineHeight: 16, color: Colors.ink },
 });
