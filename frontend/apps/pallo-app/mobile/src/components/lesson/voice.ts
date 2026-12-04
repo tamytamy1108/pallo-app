@@ -31,6 +31,8 @@ const BY_GENDER: Record<'en' | 'ja', Record<'f' | 'm', VoicePick>> = {
 };
 /** 이 사람이 이 말(언어)을 읽을 목소리 — 정해 둔 목소리 → 성별 목소리 → (성별 모름) 자동 */
 const preferOf = (who: string, code: string): VoicePick | undefined => {
+  // 일본어는 누가 읽든 언제나 여자 목소리 Kyoko (사용자 결정 2026-12-03 · 나 · 성별 모르는 인물도 — 기기 기본이 남자 Otoya 인 폰이 있어요 2026-12-04)
+  if (code.startsWith('ja')) return BY_GENDER.ja.f;
   const own = PREFER[who];
   if (own && own.lang.slice(0, 2) === code.slice(0, 2)) return own;
   const g = GENDER[who];
@@ -69,7 +71,7 @@ export function say(text: string, rate = 0.92, who?: string, onDone?: () => void
   }
   // 말하는 사람(인물 · 나)마다 다른 기기 목소리 · 인물이 없으면 기본 읽기 목소리
   afterVoices(() => {
-    const voice = who ? voiceFor(who, voiceCodeOf(text), GENDER[who], preferOf(who, voiceCodeOf(text))) : baseVoice(text);
+    const voice = who ? voiceFor(who, voiceCodeOf(text), genderOf(who, voiceCodeOf(text)), preferOf(who, voiceCodeOf(text))) : baseVoice(text);
     speak(text, { rate: Math.min(1.25, rate * SPEED), voice, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
   });
 }
@@ -77,11 +79,15 @@ export function say(text: string, rate = 0.92, who?: string, onDone?: () => void
 export const stopSay = () => stopSpeaking();
 
 /** 인물 목소리 (Lv.3·4 읽어 주기도 같은 목소리): 기기 음성 id · 높낮이 */
-export const castOf = (who: string, text: string) => ({ voice: voiceFor(who, voiceCodeOf(text), GENDER[who], preferOf(who, voiceCodeOf(text))) });
+export const castOf = (who: string, text: string) => ({ voice: voiceFor(who, voiceCodeOf(text), genderOf(who, voiceCodeOf(text)), preferOf(who, voiceCodeOf(text))) });
 
-/** 기본 읽기 목소리 (영어만 Karen · 다른 언어는 기기 기본) */
+/** 목소리 고를 성별: 일본어는 늘 여자 (Kyoko 가 없는 기기에서도 남자 목소리로 가지 않게) */
+const genderOf = (who: string, code: string) => (code.startsWith('ja') ? 'f' : GENDER[who]);
+
+/** 기본 읽기 목소리 (영어 Karen · 일본어 Kyoko(여자) · 다른 언어는 기기 기본) — 일본어 모범 답 · 카드를 기기 기본(남자일 수 있어요)으로 읽던 걸 막아요 */
 export const baseVoice = (text: string) => {
   const code = voiceCodeOf(text);
+  if (code.startsWith('ja')) return voiceFor(BASE, code, 'f', BY_GENDER.ja.f);
   return code.startsWith('en') ? voiceFor(BASE, code, undefined, BASE_VOICE) : undefined;
 };
 

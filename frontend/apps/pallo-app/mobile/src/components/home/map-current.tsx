@@ -232,6 +232,9 @@ const SAME_MS = 300;
 /** 뛰기 전 웅크림 · 착지 납작 */
 const CROUCH_MS = 90;
 const LAND_MS = 180;
+/** 착지 뒤 반동: 통 — 통 두 번 튄 다음에 퀘스트가 열려요 (사용자 요청 2026-12-04 · 착지하자마자 열리면 밋밋했어요) */
+const BOUNCE = [{ up: 20, ms: 300 }, { up: 8, ms: 200 }] as const;
+const BOUNCE_MS = BOUNCE.reduce((n, b) => n + b.ms + 90, 0);
 /** 착지 뒤 화면이 안 넘어가면(같은 화면 시트 등) 이만큼 뒤 원래 자리로 */
 const HOLD_MS = 1500;
 /** 착지 뒤 화면이 넘어가는 동안 그 자리에 있는 시간 */
@@ -282,6 +285,8 @@ export function useRiderHop() {
   const pts = useSharedValue<Seg[]>([]);
   const p = useSharedValue(0);
   const sq = useSharedValue(0);
+  /** 착지 뒤 반동 높이 (pt · 위로) */
+  const bo = useSharedValue(0);
 
   const clear = useCallback(() => {
     timers.current.forEach(clearTimeout);
@@ -292,9 +297,11 @@ export function useRiderHop() {
     clear();
     cancelAnimation(p);
     cancelAnimation(sq);
+    cancelAnimation(bo);
+    bo.set(0);
     busy.current = false;
     setFlying(false);
-  }, [clear, p, sq]);
+  }, [clear, p, sq, bo]);
   // 화면을 떠나면(퀘스트가 열렸거나 다른 탭) 멈추고 원래 자리로 — 뛰는 중이었으면 열지 않아요
   // 화면을 떠나면(퀘스트가 열렸거나 다른 탭): 뛰는 중이었으면 바로 멈추고 열지 않아요.
   // 이미 착지해서 퀘스트가 열리는 중이면, 넘어가는 동안(LEAVE_MS) 그 자리에 있다가 원래 자리로 — 넘어가는 화면 뒤로 캐릭터가 뚝 돌아가 보이지 않게
@@ -327,6 +334,7 @@ export function useRiderHop() {
       pts.set(seg);
       p.set(0);
       sq.set(0);
+      bo.set(0);
       setFlying(true);
       sfx('hop');
       // 웅크렸다 → 칸마다 포물선(시간은 고르게 · 진짜 뛰는 것처럼) → 착지하며 납작
@@ -337,6 +345,20 @@ export function useRiderHop() {
           withTiming(0, { duration: 70 }),
           withDelay(Math.max(0, air - 70), withTiming(0.85, { duration: 70, easing: Easing.out(Easing.quad) })),
           withTiming(0, { duration: LAND_MS - 70, easing: Easing.out(Easing.back(2)) }),
+          // 반동마다: 튀어 오를 땐 펴지고 → 다시 닿으면 납작 → 펴짐
+          ...BOUNCE.flatMap((b) => [withDelay(b.ms, withTiming(0.6 * (b.up / BOUNCE[0].up), { duration: 60 })), withTiming(0, { duration: 90, easing: Easing.out(Easing.back(2)) })]),
+        ),
+      );
+      bo.set(
+        withDelay(
+          CROUCH_MS + air + LAND_MS,
+          withSequence(
+            ...BOUNCE.flatMap((b) => [
+              withTiming(b.up, { duration: b.ms / 2, easing: Easing.out(Easing.quad) }),
+              withTiming(0, { duration: b.ms / 2, easing: Easing.in(Easing.quad) }),
+              withDelay(90, withTiming(0, { duration: 0 })),
+            ]),
+          ),
         ),
       );
       timers.current.push(
@@ -345,18 +367,18 @@ export function useRiderHop() {
           onLand();
           // 열린 화면 뒤에서 그 자리에 있다가 화면을 떠나면 settle · 안 떠나면 잠시 뒤 원래 자리로
           if (!keep) timers.current.push(setTimeout(settle, HOLD_MS));
-        }, CROUCH_MS + air + LAND_MS),
+        }, CROUCH_MS + air + LAND_MS + BOUNCE_MS),
       );
     },
-    [reduced, p, sq, pts, settle],
+    [reduced, p, sq, bo, pts, settle],
   );
 
-  const layer = flying ? <FlyingRider pts={pts} p={p} sq={sq} /> : null;
+  const layer = flying ? <FlyingRider pts={pts} p={p} sq={sq} bo={bo} /> : null;
   return { flying, go, settle, layer };
 }
 
 /** 뛰는 캐릭터 (Rider 와 같은 모습 · 같은 자리 맞춤 · 맵 위 한 겹) */
-function FlyingRider({ pts, p, sq }: { pts: SharedValue<Seg[]>; p: SharedValue<number>; sq: SharedValue<number> }) {
+function FlyingRider({ pts, p, sq, bo }: { pts: SharedValue<Seg[]>; p: SharedValue<number>; sq: SharedValue<number>; bo: SharedValue<number> }) {
   const av = useMyAvatar();
   // 지금 칸 · 칸 안 진행(0~1) · 뛰는 높이
   const pos = useAnimatedStyle(() => {
@@ -377,7 +399,7 @@ function FlyingRider({ pts, p, sq }: { pts: SharedValue<Seg[]>; p: SharedValue<n
     const f = t - i;
     const air = 4 * f * (1 - f);
     const s = sq.value;
-    return { transform: [{ translateY: -a[i + 1].h * air }, { scaleX: 1 + 0.24 * s - 0.08 * air }, { scaleY: 1 - 0.22 * s + 0.12 * air }] };
+    return { transform: [{ translateY: -a[i + 1].h * air - bo.value }, { scaleX: 1 + 0.24 * s - 0.08 * air }, { scaleY: 1 - 0.22 * s + 0.12 * air }] };
   });
   const shadow = useAnimatedStyle(() => {
     const n = pts.value.length - 1;
@@ -385,7 +407,8 @@ function FlyingRider({ pts, p, sq }: { pts: SharedValue<Seg[]>; p: SharedValue<n
     const t = Math.min(Math.max(p.value, 0), n);
     const f = t - Math.min(Math.floor(t), n - 1);
     const air = 4 * f * (1 - f);
-    return { opacity: 1 - 0.65 * air, transform: [{ scale: 1 - 0.5 * air + 0.2 * sq.value }] };
+    const up = Math.min(1, bo.value / 40);
+    return { opacity: 1 - 0.65 * air - 0.4 * up, transform: [{ scale: 1 - 0.5 * air - 0.3 * up + 0.2 * sq.value }] };
   });
   return (
     <Animated.View style={[styles.origin, styles.flyLayer, pos]} pointerEvents="none">
