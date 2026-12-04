@@ -89,6 +89,9 @@ export type ChallengeSummary = {
   verifiedToday: boolean;
   /** 내가 찜했는지 (카드의 하트 · 참여 여부와 상관없어요) */
   saved: boolean;
+  /** 연 사람 — 카드 네모 칸 왼쪽 아래 프로필 (상세의 hostName · hostAvatarPath 와 같아요 · 서버가 아직 안 보내면 undefined) */
+  hostName?: string;
+  hostAvatarPath?: string | null;
 };
 
 /** 분류 칩 하나 — 마스터데이터 code · 이름. code 를 라운지 조회 category 로 그대로 보내요 */
@@ -149,6 +152,8 @@ function mockSummary(p: Challenge): ChallengeSummary {
     viewerRole: p.mine ? 'HOST' : isJoined(p, s) ? 'MEMBER' : 'NONE',
     verifiedToday: !pre && !!s.checked[p.id],
     saved: !!s.saved[p.id],
+    hostName: p.who,
+    hostAvatarPath: null,
   };
 }
 

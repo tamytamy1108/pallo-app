@@ -8,7 +8,8 @@
 
 /** 카드 디자인 (카드 고르기 보드에서 고른 10가지 — 그림은 components/ui/card-art) */
 export type CardDesign = 'circle' | 'stripe' | 'char' | 'wave' | 'diag' | 'bubble' | 'big' | 'stage' | 'check' | 'half';
-export const CARD_DESIGNS: readonly { key: CardDesign; name: string }[] = [
+/** hidden: 고르기 줄에서 뺀 디자인 (이미 만든 카드는 그대로 그려요) */
+export const CARD_DESIGNS: readonly { key: CardDesign; name: string; hidden?: true }[] = [
   { key: 'circle', name: '큰 원' },
   { key: 'stripe', name: '줄무늬 띠' },
   { key: 'char', name: '무대 캐릭터' },
@@ -16,7 +17,8 @@ export const CARD_DESIGNS: readonly { key: CardDesign; name: string }[] = [
   { key: 'diag', name: '사선 띠' },
   { key: 'bubble', name: '말풍선' },
   { key: 'big', name: '큰 글자' },
-  { key: 'stage', name: '무대 조명' },
+  // 무대 조명: 다른 디자인으로 바꿀 때까지 고르기 줄에서 빼요 (사용자 결정 2026-12-04)
+  { key: 'stage', name: '무대 조명', hidden: true },
   { key: 'check', name: '체크 띠' },
   { key: 'half', name: '반반' },
 ];

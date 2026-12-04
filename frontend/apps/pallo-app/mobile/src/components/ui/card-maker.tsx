@@ -126,7 +126,7 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
           </View>
           <PText style={styles.sub}>디자인</PText>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.designs}>
-            {CARD_DESIGNS.map((d) => {
+            {CARD_DESIGNS.filter((d) => !d.hidden).map((d) => {
               const sel = d.key === (card.design ?? 'circle');
               return (
                 <Pressable key={d.key} onPress={() => pickDesign(d.key)} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={`카드 디자인 ${d.name}`} style={styles.des}>

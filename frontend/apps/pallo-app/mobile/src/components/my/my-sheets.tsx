@@ -9,7 +9,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { SPARK_EARN } from '@/data/my';
-import { REWARDS } from '@/data/rewards';
+import { SEASON_REWARDS } from '@/data/rewards';
 import { apiErrorMessage } from '@/api/errors';
 import { useFollowList, useFollowMutation, type FollowRowView } from '@/api/use-follows';
 import { meetLines, useMyMeets } from '@/api/use-my-activity';
@@ -40,13 +40,27 @@ export function SparkSheet({ open, onClose }: { open: boolean; onClose: () => vo
       </View>
       <Ds>시즌 아이템은 스파크로 못 사요. 조건을 채우면 자동으로 들어와요.</Ds>
       <View style={styles.stCard}>
-        {REWARDS.map((r, i) => (
+        {/* 프로 보상은 아직 숨김 (constants/launch) — 시즌 보상만 */}
+        {SEASON_REWARDS.map((r, i) => (
           <View key={r.id} style={[styles.stRow, i > 0 && styles.line]}>
             <PText style={styles.stB}>{r.window ? `${r.rule} (${r.window})` : r.rule}</PText>
             <PText style={styles.stV}>{r.name}</PText>
           </View>
         ))}
       </View>
+      {/* 보상마다 받았는지 · 지금 진행은 마이 › 내 보상 */}
+      <Pressable
+        onPress={() => {
+          sfx('tap');
+          runAfterSheetClose(() => router.push('/me/rewards'));
+          onClose();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel="내 보상 보기"
+        hitSlop={10}
+        style={({ pressed }) => [styles.more, pressed && styles.mitemOn]}>
+        <PText style={styles.moreT}>내 보상 보기 ›</PText>
+      </Pressable>
     </Sheet>
   );
 }

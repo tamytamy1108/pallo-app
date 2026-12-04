@@ -21,8 +21,11 @@ type RewardState = {
   seen: Record<string, true>;
 };
 
-/** 처음 진행: 규칙마다 0. 프로 무대는 샘플로 1달 채운 모습 (서버가 생기면 GET /me/rewards 값) */
-const fresh = (): RewardState => ({ progress: { ...Object.fromEntries(REWARDS.map((r) => [r.id, 0])), 'pro-stage': 1 }, got: {}, seen: {} });
+/**
+ * 처음 진행: 규칙마다 0. 샘플로 산타 세트는 12월 출석 4일 · 프로 무대는 1달 채운 모습.
+ * 12월 출석 수는 아직 앱에 실제 값이 없어요 (오늘 스터디 API 는 오늘 것만) — 서버가 생기면 GET /me/rewards 값으로 바꿔요.
+ */
+const fresh = (): RewardState => ({ progress: { ...Object.fromEntries(REWARDS.map((r) => [r.id, 0])), santa: 4, 'pro-stage': 1 }, got: {}, seen: {} });
 
 const store = createStore<RewardState>(fresh(), { persist: { key: 'rewards' } });
 
@@ -46,7 +49,7 @@ export function grantReward(id: string, { noti = true }: { noti?: boolean } = {}
   if (r.pro && !LAUNCH.proRewards) return false; // 프로 보상 아이템은 아직 숨김 (constants/launch)
   grantAvatarItems(r.items);
   store.set((s) => ({ ...s, progress: { ...s.progress, [id]: r.need }, got: { ...s.got, [id]: Date.now() } }));
-  if (noti) addNoti({ id: `reward-${id}`, kind: 'event', icon: 'flag', text: `${r.pro ? '프로 보상' : '시즌 보상'} · ${r.name}${eul(r.name)} 받았어요! ${r.rule}${eul(r.rule)} 채웠어요. 꾸미기에서 입어 보세요`, time: '방금', href: `/me/customize?try=${id}`, read: false });
+  if (noti) addNoti({ id: `reward-${id}`, kind: 'event', icon: 'flag', text: `${r.pro ? '프로 보상' : '시즌 보상'} · ${r.name}${eul(r.name)} 받았어요! ${r.rule}${eul(r.rule)} 채웠어요. 내 보상에서 볼 수 있어요`, time: '방금', href: '/me/rewards', read: false });
   return true;
 }
 

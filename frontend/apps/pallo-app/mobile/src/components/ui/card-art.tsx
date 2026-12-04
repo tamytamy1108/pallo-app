@@ -67,6 +67,9 @@ function Art({ design, look, words, w, h, safeTop }: { design: CardDesign; look:
   );
 }
 
+/** 글자 위 여백 (왼쪽 위 글자 모두 같은 높이) */
+const TEXT_TOP = 18;
+
 /** 글자 자리 · 크기 · 글꼴 (시안 그대로) */
 function Words({ design, look, words, W, k, down }: { design: CardDesign; look: Look; words: string[]; W: number; k: number; down: number }) {
   const t = words.join('\n');
@@ -85,29 +88,32 @@ function Words({ design, look, words, W, k, down }: { design: CardDesign; look: 
     // 줄 간격은 시안처럼 촘촘히 (윗부분이 안 잘리게 tightLines)
     return <PText style={[styles.w, scaled({ ...pos, ...tightLines(fs, anton ? 1.02 : 0.98), letterSpacing: anton ? 0 : -0.5 }, k), { fontFamily: font, color }]}>{runs}</PText>;
   };
+  // 글자는 말풍선(특수 모양)만 빼고 모두 왼쪽 위 — 왼쪽 아래는 챌린지 카드에서 프로필 사진이 덮어요 (사용자 결정 2026-12-04).
+  // 위 여백은 18 (전에는 11~13 이라 너무 위에 붙어 보였어요)
   switch (design) {
     case 'circle':
     case 'stripe':
-      return txt(29, W - 26, { left: 13, bottom: 24 });
+      return txt(29, W - 26, { left: 14, top: TEXT_TOP });
     case 'char':
-      return txt(18, W - 26, { left: 13, top: 13 });
+      return txt(18, W - 26, { left: 14, top: TEXT_TOP });
     case 'diag':
-      return txt(32, W - 22, { left: 11, bottom: 11 });
+      // 위 사선 띠(36) 바로 아래
+      return txt(32, W - 22, { left: 12, top: 36 + 12 });
     case 'bubble':
       return txt(32, 100, { left: 24, top: 34 }, INK);
     case 'big': {
       const sh = look.acc !== look.text ? look.acc : look.bg === INK ? PINK : INK;
       return (
         <>
-          {txt(47, W - 25, { left: 14, top: 27 }, sh)}
-          {txt(47, W - 25, { left: 11, top: 24 })}
+          {txt(47, W - 25, { left: 15, top: TEXT_TOP + 3 }, sh)}
+          {txt(47, W - 25, { left: 12, top: TEXT_TOP })}
         </>
       );
     }
     case 'stage':
-      return txt(27.5, W - 22, { left: 11, top: 11 });
+      return txt(27.5, W - 22, { left: 12, top: TEXT_TOP });
     default:
-      return txt(32, W - 22, { left: 11, top: 13 });
+      return txt(32, W - 22, { left: 12, top: TEXT_TOP });
   }
 }
 
@@ -122,8 +128,10 @@ function Deco({ design, look, W, H, k }: { design: CardDesign; look: Look; W: nu
     case 'circle':
       return (
         <>
-          <View style={[styles.round, z({ right: -32, top: -32, width: 154, height: 154, borderRadius: 77, borderWidth: 2, backgroundColor: acc })]} />
-          <View style={[styles.round, z({ right: 37, top: 42, width: 52, height: 52, borderRadius: 26, borderWidth: 2, backgroundColor: '#fff' })]} />
+          {/* 글자가 왼쪽 위라 큰 원은 오른쪽 아래로 (2026-12-04) */}
+          {/* 위 끝이 두 줄 글자(위 18 ~ 약 80) 아래로 오게 — 크게 두면 둘째 줄을 덮었어요 */}
+          <View style={[styles.round, z({ right: -46, bottom: -58, width: 132, height: 132, borderRadius: 66, borderWidth: 2, backgroundColor: acc })]} />
+          <View style={[styles.round, z({ right: 20, bottom: 18, width: 40, height: 40, borderRadius: 20, borderWidth: 2, backgroundColor: '#fff' })]} />
         </>
       );
     case 'stripe':
@@ -132,7 +140,7 @@ function Deco({ design, look, W, H, k }: { design: CardDesign; look: Look; W: nu
           <Svg style={StyleSheet.absoluteFill} {...svg(W, H)}>
             <Slants w={W} h={H} gap={30} width={15} color="rgba(255,255,255,0.2)" />
           </Svg>
-          <View style={[styles.band, z({ left: -16, right: -16, top: H * 0.42, height: 44, borderTopWidth: 2, borderBottomWidth: 2, backgroundColor: acc })]} />
+          <View style={[styles.band, z({ left: -16, right: -16, top: H * 0.6, height: 44, borderTopWidth: 2, borderBottomWidth: 2, backgroundColor: acc })]} />
         </>
       );
     case 'char': {
@@ -150,7 +158,8 @@ function Deco({ design, look, W, H, k }: { design: CardDesign; look: Look; W: nu
             key={look.bg === YELLOW ? 'purple' : 'yellow'}
             source={look.bg === YELLOW ? require('@/assets/characters/c-upright-purple.png') : require('@/assets/characters/c-upright-yellow.png')}
             contentFit="contain"
-            style={z({ position: 'absolute', left: W / 2 - 24, bottom: 36, width: 74, height: 74 })}
+            // 발이 무대(분홍 원) 위에 올라서게 — 전에는 무대 위에 떠 보였어요 (2026-12-04)
+            style={z({ position: 'absolute', left: W / 2 - 24, bottom: 29, width: 74, height: 74 })}
           />
         </>
       );

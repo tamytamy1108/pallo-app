@@ -18,6 +18,11 @@ export type RewardRule = {
   unit: string;
   /** 기간 (없으면 늘) */
   window?: string;
+  /** 기간 첫날 · 마지막 날 (YYYY-MM-DD · 보상 화면이 진행 중 · 기간 끝남을 가르고 남은 날을 세요). window 가 있으면 같이 써요 */
+  from?: string;
+  to?: string;
+  /** 남은 만큼 한 줄의 하는 일 ('2일 더 출석하면 받아요'). 없으면 '채우면' */
+  act?: string;
   /** 프로만 받는 보상 — 프로가 아니면 꾸미기에 안 보여요 (이미 받은 건 계속 보여요) */
   pro?: true;
   /** 좁은 칸에 쓰는 짧은 조건 (출석률 박스 아래 아이템 칸) */
@@ -31,7 +36,7 @@ const PRO_RATE_GOOD = 90;
 export const PRO_STAGE_MONTHS = 3;
 
 export const REWARDS: RewardRule[] = [
-  { id: 'santa', name: '산타 세트', items: ['h-santa', 'f-beard', 'w-santa', 's-snow', 'bg:snow'], rule: '12월 출석 7일', need: 7, unit: '일', window: '12.1 ~ 12.31' },
+  { id: 'santa', name: '산타 세트', items: ['h-santa', 'f-beard', 'w-santa', 's-snow', 'bg:snow'], rule: '12월 출석 7일', need: 7, unit: '일', window: '12.1 ~ 12.31', from: '2026-12-01', to: '2026-12-31', act: '출석하면' },
   { id: 'crown', name: '황금 왕관', items: ['h-crown'], rule: '주간 랭킹 TOP 3', need: 1, unit: '번' },
   { id: 'medal', name: '금메달', items: ['a-medal'], rule: '지점 대항전 우승', need: 1, unit: '번' },
   // 프로 출석률 보상 (2026-11-30) — 맡은 세션이 4개 이상인 달만 세요. 달이 끝나면(다음 달 1일) 지급

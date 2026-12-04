@@ -235,6 +235,8 @@ export default function MyScreen() {
             <Appear everyFocus kind="rise">
               <MyList
                 rows={[
+                  // 시즌 보상마다 받았는지 · 지금 진행 (마이 › 내 보상)
+                  { label: '내 보상', icon: <LgIcon name="gift" size={18} />, onPress: go('/me/rewards') },
                   { label: '내 모임', icon: <LgIcon name="users" size={18} />, value: num(my?.activity.joinedMeetCount, '개'), onPress: goBox('joined') },
                   // 번개 호스트: 내가 연 번개에 들어온 참여 신청을 한 곳에서 수락 · 거절 — 답할 신청이 있을 때만 줄이 보여요
                   ...(hostReqCount ? [{ label: '번개 참여 신청 관리', icon: <LgIcon name="users" size={18} />, value: `${hostReqCount}명`, onPress: go('/meet/requests') }] : []),

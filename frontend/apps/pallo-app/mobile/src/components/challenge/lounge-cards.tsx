@@ -16,6 +16,7 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
+import { Face } from './face';
 import { sfx } from '@/lib/feedback';
 import { seeAt, SEE } from '@/lib/see';
 
@@ -152,6 +153,12 @@ export function LoungeChallengeCard({ c }: { c: ChallengeSummary }) {
           <Pressable onPress={() => openDetail(c.id)} accessibilityRole="button" accessibilityLabel={`${c.title} 자세히 보기`} style={styles.pst}>
             <Thumb c={c} size={96} style={StyleSheet.absoluteFill} />
           </Pressable>
+          {/* 연 사람 프로필: 네모 칸 왼쪽 아래 (개설 미리보기 · 일상 카드와 같아요 · 카드 문구는 왼쪽 위라 안 가려요) */}
+          {c.hostName ? (
+            <Pressable onPress={() => router.push({ pathname: '/me/profile/[id]', params: { id: c.hostName ?? '' } })} accessibilityRole="button" accessibilityLabel={`${c.hostName} 프로필`} style={styles.hostAv}>
+              <Face name={c.hostName} uri={c.hostAvatarPath ?? undefined} size={42} shadow />
+            </Pressable>
+          ) : null}
           <View style={styles.pcb}>
             <View style={styles.dHeart}>
               <ServerSaveHeart c={c} />
@@ -233,6 +240,7 @@ const styles = StyleSheet.create({
   shell: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, overflow: 'hidden' },
   row: { flexDirection: 'row' },
   pst: { width: 96, minHeight: 112, borderRightWidth: 2, borderColor: Colors.ink },
+  hostAv: { position: 'absolute', left: 10, bottom: 10 },
   thumb: { overflow: 'hidden', backgroundColor: Colors.lavender },
   pcb: { flex: 1, minWidth: 0, paddingTop: 11, paddingHorizontal: 12, paddingBottom: 12 },
   // 하트(오른쪽 위 30)와 겹치지 않게
