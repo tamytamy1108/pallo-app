@@ -405,7 +405,8 @@ function TopTrack({ ratio }: { ratio: number }) {
     <View style={styles.tt} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={styles.flagRow}>
         <PText style={styles.flagT}>TOP 3</PText>
-        <Svg width={16} height={22} viewBox="0 0 16 22">
+        {/* TOP 3 글자 · 깃발을 크게 (사용자 요청 2026-12-04 · 작아서 눈에 안 띄었어요) */}
+        <Svg width={27} height={36} viewBox="0 0 16 22">
           <Path d="M3 2v20" stroke={Colors.white} strokeWidth={2} strokeLinecap="round" />
           <Path d="M3 2.5h11l-3 4 3 4H3z" fill={Colors.yellow} stroke={Colors.ink} strokeWidth={1.3} strokeLinejoin="round" />
         </Svg>
@@ -521,8 +522,8 @@ const styles = StyleSheet.create({
   ptRank: { marginTop: 2, fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: Colors.white },
   ptRankN: { fontFamily: Font.display, fontSize: 13, lineHeight: 19, color: Colors.yellow },
   tt: { gap: 2 },
-  flagRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'flex-end', gap: 3, marginRight: 4, marginBottom: -4 },
-  flagT: { marginBottom: 9, fontFamily: Font.display, fontSize: 10, lineHeight: 13, color: Colors.lavender },
+  flagRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'flex-end', gap: 4, marginRight: 2, marginBottom: -6 },
+  flagT: { marginBottom: 14, fontFamily: Font.display, fontSize: 15, lineHeight: 19, color: Colors.yellow },
   ttBar: { height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.purpleDeep, overflow: 'hidden' },
   ttFill: { height: '100%', borderRadius: 6, backgroundColor: Colors.yellow },
   knobLane: { position: 'absolute', left: 9, right: 9, bottom: -2, height: 18 },
