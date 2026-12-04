@@ -177,10 +177,15 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
     if (!map || riderAt < 0 || to < 0) return open();
     // 착지 → 정류장도 같이 통통 (LandBounce) → 반동이 끝나면 크림으로 스르르 덮이며 퀘스트로 (diveInto · 사용자 요청 2026-12-04 —
     // 정류장에서 동그라미가 펼쳐지는 건 별로라 뺐어요)
-    hop.go(hopPath(map.nodes, riderAt, to), () => diveInto(open), { onTouch: () => setLanded({ no, at: Date.now() }) });
+    // 가는 정류장은 뛰기 시작할 때 정해요 — 마지막 점프 동안 같이 커져서 발이 닿는 순간 다 커져요 (사용자 요청 2026-12-04)
+    const at = ++hopCount.current;
+    setTarget({ no, at, touched: false });
+    hop.go(hopPath(map.nodes, riderAt, to), () => diveInto(open), { onTouch: () => setTarget({ no, at, touched: true }) });
   };
-  /** 착지한 정류장 (반동 틀기) */
-  const [landed, setLanded] = useState<{ no: number; at: number } | null>(null);
+  /** 뛸 때마다 하나씩 (같은 정류장을 다시 눌러도 반동을 새로 틀게) */
+  const hopCount = useRef(0);
+  /** 캐릭터가 뛰어가는 정류장 (touched = 발이 닿음 → 납작) */
+  const [target, setTarget] = useState<{ no: number; at: number; touched: boolean } | null>(null);
 
   return (
     <Raised radius={26}>
@@ -293,7 +298,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                           <Pressable onPress={() => tapQuest(cur, s.no)} accessibilityRole="button" accessibilityLabel={`퀘스트 ${s.no} ${s.title}${isDoneQ ? ', 완료' : locked ? ', 잠김' : ''}`}>
                             {({ pressed }) => (
                               <NodeHop on={isCur && !pressed} style={{ width: size, height: size + 5 }}>
-                                <LandBounce key={landed?.no === s.no ? landed.at : 'still'} on={landed?.no === s.no} lift={hop.lift}>
+                                <LandBounce key={target?.no === s.no ? target.at : 'still'} on={target?.no === s.no} touched={target?.no === s.no && target.touched} arrive={hop.arrive}>
                                 <View
                                   style={StyleSheet.flatten([
                                     styles.node,

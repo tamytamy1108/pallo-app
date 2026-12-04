@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
 import { AV_ART, AV_BG_ART, AV_GEO, type AvRect } from '@/components/character/av-assets';
 import { AvatarChar } from '@/components/character/avatar';
@@ -331,22 +331,7 @@ function WayIcon({ w }: { w: SparkWay }) {
 
 const WAY_MEDAL_SIZE = 40;
 
-/** 작은 색 그림 (시안 아이콘 · 잉크 선) */
-function Glyph({ size = 22, children }: { size?: number; children: ReactNode }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={Colors.ink} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round">
-      {children}
-    </Svg>
-  );
-}
 
-const CalGlyph = ({ size }: { size?: number }) => (
-  <Glyph size={size}>
-    <Rect x={4} y={5.5} width={16} height={14.5} rx={2.5} fill={Colors.white} />
-    <Path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
-    <Path d="M9 14.5l2 2 4-4" strokeWidth={2.2} />
-  </Glyph>
-);
 
 /* ───────── 이번 주 포인트 ───────── */
 
@@ -427,23 +412,17 @@ function TopTrack({ ratio }: { ratio: number }) {
 }
 
 /** 포인트 모으는 방법 칩 — 누르면 모으러 가는 곳으로 (단계 · 빠른 답 = 라이브러리 · 출석 = 홈) */
+/** 포인트 모으는 방법 칩 배지 — 스파크 줄과 같은 입체 배지 · 출석은 '세션 출석' 줄과 같은 하늘색 달력 (사용자 요청 2026-12-04 · 같은 일은 같은 아이콘) */
+const EARN_MEDAL: Record<PointWay['key'], { bg: string; glyph: MedalGlyphName }> = {
+  step: { bg: Colors.yellow, glyph: 'home' },
+  attend: WAY_MEDAL.attend,
+  speed: { bg: Colors.pastelCoral, glyph: 'bolt' },
+};
+
 function EarnChip({ w }: { w: PointWay }) {
   return (
     <Pressable onPress={go(w.href)} accessibilityRole="button" accessibilityLabel={`${w.label} ${w.value} · 하러 가기`} hitSlop={4} style={({ pressed }) => [styles.chip, pressed && styles.chipOn]}>
-      <View style={styles.chipIc}>
-        {w.key === 'step' ? (
-          <Glyph size={13}>
-            <Path d="M5 19V9l7-5 7 5v10z" fill={Colors.white} />
-            <Path d="M10 19v-5h4v5" />
-          </Glyph>
-        ) : w.key === 'attend' ? (
-          <CalGlyph size={13} />
-        ) : (
-          <Glyph size={13}>
-            <Path d="M13.5 3L6 13.5h5L10 21l8-11h-5.2z" fill={Colors.white} />
-          </Glyph>
-        )}
-      </View>
+      <Medal bg={EARN_MEDAL[w.key].bg} glyph={EARN_MEDAL[w.key].glyph} size={26} soft />
       <PText style={styles.chipT} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {w.label}
       </PText>
@@ -539,6 +518,5 @@ const styles = StyleSheet.create({
   // 높이를 낮게: 아이콘 · 이름을 옆으로 나란히 (사용자 요청 2026-12-04 · 타일 높낮이 더 좁게)
   chip: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 12, backgroundColor: Colors.white },
   chipOn: { opacity: 0.7 },
-  chipIc: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   chipT: { flexShrink: 1, fontFamily: Font.body800, fontSize: 12, lineHeight: 16, color: Colors.ink },
 });
