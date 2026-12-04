@@ -9,7 +9,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-import { AV_ART, AV_BG_ART, AV_BODY, AV_GEO, type AvRect } from '@/components/character/av-assets';
+import { AV_ART, AV_BG_ART, AV_GEO, type AvRect } from '@/components/character/av-assets';
 import { AvatarChar } from '@/components/character/avatar';
 import { LgIcon, SparkIcon } from '@/components/my/icons';
 import { wearReward } from '@/components/my/reward-sheet';
@@ -40,35 +40,47 @@ export function SummaryRow({ sparks, points, rank, got, total, onPick }: Summary
   const sparkV = sparks == null ? '–' : sparks.toLocaleString();
   return (
     <View style={styles.tiles}>
-      <Tile tab="sparks" onPick={onPick} label={`스파크 ${sparkV} · 상점에서 써요`} style={[styles.tile1]} raised>
-        <View style={styles.lbRow}>
-          <SparkIcon size={14} />
-          <PText style={styles.lb}>스파크</PText>
-        </View>
+      <Tile tab="sparks" onPick={onPick} label={`스파크 ${sparkV} · 상점에서 써요`} style={styles.tile1} icon={<SparkIcon size={14} />} title="스파크">
         <FitText style={styles.tileV}>{sparkV}</FitText>
-        <PText style={styles.tileS}>상점에서 써요</PText>
+        <FitText style={styles.tileS}>상점에서 써요</FitText>
       </Tile>
-      <Tile tab="points" onPick={onPick} label={`이번 주 ${points.toLocaleString()}포인트${rank != null ? ` · 지금 ${rank}위` : ''}`} style={styles.tile2}>
-        <PText style={styles.lb}>이번 주</PText>
+      <Tile tab="points" onPick={onPick} label={`이번 주 ${points.toLocaleString()}포인트${rank != null ? ` · 지금 ${rank}위` : ''}`} style={styles.tile2} icon={<PBadge />} title="이번 주">
         <Num value={points.toLocaleString()} unit="P" />
-        <PText style={styles.tileS}>{rank != null ? `지금 ${rank}위` : ' '}</PText>
+        <FitText style={styles.tileS}>{rank != null ? `지금 ${rank}위` : ' '}</FitText>
       </Tile>
-      <Tile tab="rewards" onPick={onPick} label={`보상 ${total}개 중 ${got}개 받음`} style={styles.tile3}>
-        <PText style={styles.lb}>보상</PText>
+      <Tile tab="rewards" onPick={onPick} label={`보상 ${total}개 중 ${got}개 받음`} style={styles.tile3} icon={<LgIcon name="gift" size={14} sw={2} fill={Colors.yellow} />} title="보상">
         <Num value={String(got)} unit={`/${total}`} faint />
-        <PText style={styles.tileS}>받음</PText>
+        <FitText style={styles.tileS}>받음</FitText>
       </Tile>
     </View>
   );
 }
 
-function Tile({ tab, onPick, label, style, raised = false, children }: { tab: RewardTab; onPick: (t: RewardTab) => void; label: string; style: StyleProp<ViewStyle>; raised?: boolean; children: ReactNode }) {
+/** 맨 위 칸 하나 — 세 칸 모두 같은 모양(폭 · 높이 · 아래 두꺼운 잉크 선 · 라벨 앞 작은 그림), 바탕색만 달라요 */
+function Tile({ tab, onPick, label, style, icon, title, children }: { tab: RewardTab; onPick: (t: RewardTab) => void; label: string; style: StyleProp<ViewStyle>; icon: ReactNode; title: string; children: ReactNode }) {
   return (
-    <Pressable onPress={() => onPick(tab)} accessibilityRole="button" accessibilityLabel={`${label} · 보러 가기`} style={[styles.tileWrap, tab === 'sparks' && styles.tileWide]}>
+    <Pressable onPress={() => onPick(tab)} accessibilityRole="button" accessibilityLabel={`${label} · 보러 가기`} style={styles.tileWrap}>
       {({ pressed }) => (
-        <View style={[styles.tile, style, raised && styles.drop, pressed && styles.pressed]}>{children}</View>
+        <View style={[styles.tile, style, styles.drop, pressed && styles.pressed]}>
+          <View style={styles.lbRow}>
+            {icon}
+            <PText style={styles.lb} numberOfLines={1}>
+              {title}
+            </PText>
+          </View>
+          {children}
+        </View>
       )}
     </Pressable>
+  );
+}
+
+/** 포인트 작은 표시 (스파크 불꽃과 같은 크기 · 잉크 선 동그라미 안 P) */
+function PBadge() {
+  return (
+    <View style={styles.pBadge}>
+      <PText style={styles.pBadgeT}>P</PText>
+    </View>
   );
 }
 
@@ -87,7 +99,7 @@ function Num({ value, unit, faint = false }: { value: string; unit: string; fain
 /* ───────── 칸 제목 ───────── */
 
 /** 칸 제목(왼쪽 아이콘 선택) + 오른쪽 링크 (주소로 가거나 onMore) */
-export function PartHead({ title, icon, more, href, onMore }: { title: string; icon?: ReactNode; more?: string; href?: string; onMore?: () => void }) {
+export function PartHead({ title, icon, count, more, href, onMore }: { title: string; icon?: ReactNode; count?: string; more?: string; href?: string; onMore?: () => void }) {
   const press = onMore ?? (href ? go(href) : undefined);
   return (
     <View style={styles.head}>
@@ -96,6 +108,7 @@ export function PartHead({ title, icon, more, href, onMore }: { title: string; i
         <PText style={styles.headT} accessibilityRole="header">
           {title}
         </PText>
+        {count ? <PText style={styles.headN}>{count}</PText> : null}
       </View>
       {more && press ? (
         <Pressable onPress={press} accessibilityRole="button" accessibilityLabel={more.replace(' ›', '')} hitSlop={10}>
@@ -120,25 +133,20 @@ function Bar({ ratio, color, thick = false }: { ratio: number; color: string; th
 const STICKER_W = 150;
 const ART_H = 120;
 
-/** 보상: 가로로 넘기는 카드 줄 · '모두 보기' 를 누르면 두 줄 격자로 펼쳐요 */
-export function RewardPart({ stickers }: { stickers: RewardSticker[] }) {
-  const [all, setAll] = useState(false);
-  const many = stickers.length > 2;
+/**
+ * 보상: 제목 옆에 받은 수('0/3') · 가로로 넘기는 카드 줄 (보상이 늘면 옆으로 넘겨요 · 기간 끝난 건 맨 뒤에 흐리게).
+ * 카드를 누르면 자세히 보기 창 (onOpen · 화면이 rewards/detail-sheet 를 띄워요). '모두 보기' 펼치기는 같은 카드만 다시 늘어놔서 뺐어요 (2026-12-04)
+ */
+export function RewardPart({ stickers, got, total, onOpen }: { stickers: RewardSticker[]; got: number; total: number; onOpen: (id: string) => void }) {
   return (
     <View style={styles.part}>
-      <PartHead title="보상" more={many ? (all ? '접기' : '모두 보기 ›') : undefined} onMore={() => setAll((v) => !v)} />
+      <PartHead title="보상" count={`${got}/${total}`} />
       {stickers.length === 0 ? (
         <EmptyState title="지금 받을 수 있는 보상이 없어요" compact />
-      ) : all ? (
-        <View style={styles.grid}>
-          {stickers.map((k) => (
-            <StickerCard key={k.s.rule.id} k={k} style={styles.gridCell} />
-          ))}
-        </View>
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.stkScroll} contentContainerStyle={styles.stkRow}>
           {stickers.map((k) => (
-            <StickerCard key={k.s.rule.id} k={k} style={styles.stkCell} />
+            <StickerCard key={k.s.rule.id} k={k} onOpen={onOpen} />
           ))}
         </ScrollView>
       )}
@@ -148,7 +156,7 @@ export function RewardPart({ stickers }: { stickers: RewardSticker[] }) {
 
 const TONE = { rose: Colors.rosePink, purple: Colors.purple, mute: Colors.inkSub } as const;
 
-function StickerCard({ k, style }: { k: RewardSticker; style: StyleProp<ViewStyle> }) {
+function StickerCard({ k, onOpen }: { k: RewardSticker; onOpen: (id: string) => void }) {
   const { s, lit, bar, line } = k;
   const r = s.rule;
   const got = s.phase === 'got';
@@ -157,12 +165,19 @@ function StickerCard({ k, style }: { k: RewardSticker; style: StyleProp<ViewStyl
   const summary = [r.name, r.rule, got ? '받음' : ended ? '' : '진행 중', bar?.label, line?.text].filter(Boolean).join(' · ');
   const artBg = got ? Colors.yellow : lit ? Colors.blush : Colors.cream;
   return (
-    <View style={[styles.stkOuter, style]}>
+    <View style={[styles.stkOuter, styles.stkCell]}>
       {got ? <View style={styles.stkShadow} pointerEvents="none" /> : null}
       <View style={[styles.stk, ended && styles.ended]}>
-        <View accessible accessibilityLabel={summary}>
+        <Pressable
+          onPress={() => {
+            sfx('tap');
+            onOpen(r.id);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`${summary} · 자세히 보기`}
+          style={({ pressed }) => pressed && styles.pressed}>
           <View style={[styles.art, { backgroundColor: artBg }]} onLayout={(e) => setArtW(e.nativeEvent.layout.width)}>
-            {artW > 0 ? <RewardArt items={r.items} lit={lit} width={artW} height={ART_H} /> : null}
+            {artW > 0 ? <RewardArt items={r.items} lit={lit || ended} width={artW} height={ART_H} /> : null}
           </View>
           <PText style={styles.nm} numberOfLines={2}>
             {r.name}
@@ -175,7 +190,7 @@ function StickerCard({ k, style }: { k: RewardSticker; style: StyleProp<ViewStyl
             </View>
           ) : null}
           {line && !got ? <PText style={[styles.line, { color: TONE[line.tone] }]}>{line.text}</PText> : null}
-        </View>
+        </Pressable>
         {got ? (
           <Pressable onPress={go(`/me/customize?try=${r.id}`)} accessibilityRole="button" accessibilityLabel={`${r.name} 꾸미기에서 입어 보기`} hitSlop={8} style={styles.wearBtn}>
             <PText style={styles.wearT}>입어 보기 ›</PText>
@@ -198,10 +213,11 @@ const boxRect = (id: string): AvRect | null => {
 };
 
 /**
- * 보상 아이템을 크게: 아이템이 여럿(세트)이면 내 팔로로가 그 아이템만 입은 모습, 하나면 아이템만.
- * lit=false 면 같은 그림을 잉크색으로 칠해 흐린 실루엣. 그림 칸 안쪽 여백(≥ 8)을 두고 맞춰서 테두리에 안 잘려요.
+ * 보상 아이템을 크게: 아이템이 여럿(세트)이면 내 팔로로가 그 아이템만 입은 모습, 하나면 아이템만(왕관 · 메달).
+ * 언제나 실제 색 그림 — lit=false(시작 전 · 기간 끝남)면 같은 그림을 조금 흐리게 (회색 실루엣은 안 써요 · 2026-12-04).
+ * 그림 칸 안쪽 여백(≥ 8)을 두고 가운데에 맞춰서 테두리에 안 잘려요.
  */
-function RewardArt({ items, lit, width, height }: { items: string[]; lit: boolean; width: number; height: number }) {
+export function RewardArt({ items, lit, width, height }: { items: string[]; lit: boolean; width: number; height: number }) {
   const my = useMyAvatar();
   const boxItems = items.filter((id) => AV_ART[id] && boxRect(id));
   const bg = items.find((id) => id.startsWith('bg:'))?.slice(3);
@@ -213,7 +229,7 @@ function RewardArt({ items, lit, width, height }: { items: string[]; lit: boolea
 
   if (boxItems.length === 0) {
     // 배경 보상(프로 무대) · 그림 없는 아이템: 배경 그림을 칸에 · 없으면 선물 아이콘
-    if (bg && AV_BG_ART[bg]) return <Image source={AV_BG_ART[bg]} style={[StyleSheet.absoluteFill, !lit && styles.sil]} contentFit="cover" tintColor={lit ? undefined : Colors.ink} />;
+    if (bg && AV_BG_ART[bg]) return <Image source={AV_BG_ART[bg]} style={[StyleSheet.absoluteFill, !lit && styles.sil]} contentFit="cover" />;
     return (
       <View style={styles.center}>
         <LgIcon name="gift" size={44} stroke={lit ? Colors.ink : Colors.inkSub} />
@@ -236,14 +252,12 @@ function RewardArt({ items, lit, width, height }: { items: string[]; lit: boolea
   const w = CW * k;
   const h = CH * k;
 
-  if (lit && set) return <AvatarChar av={look} width={w} blink={false} style={{ position: 'absolute', left, top }} />;
-  const tint = lit ? undefined : Colors.ink;
+  if (set) return <AvatarChar av={look} width={w} blink={false} style={[{ position: 'absolute', left, top }, !lit && styles.sil]} />;
   return (
     <View style={[{ position: 'absolute', left, top, width: w, height: h }, !lit && styles.sil]} pointerEvents="none">
-      {set ? <Image source={AV_BODY[my.body] ?? AV_BODY.yellow} style={StyleSheet.absoluteFill} contentFit="fill" tintColor={tint} /> : null}
       {boxItems.map((id) => {
         const r = boxRect(id) as AvRect;
-        return <Image key={id} source={AV_ART[id]} style={{ position: 'absolute', left: r[0] * w, top: r[1] * h, width: r[2] * w, height: r[3] * h }} contentFit="fill" tintColor={tint} />;
+        return <Image key={id} source={AV_ART[id]} style={{ position: 'absolute', left: r[0] * w, top: r[1] * h, width: r[2] * w, height: r[3] * h }} contentFit="fill" />;
       })}
     </View>
   );
@@ -264,9 +278,14 @@ export function SparkPart({ s }: { s: SparkOverview }) {
   );
 }
 
+/** 스파크 모으는 방법 한 줄 — 누르면 모으러 가는 곳으로 (다 받은 줄도 같은 곳 · state/rewards-overview WAY_HREF) */
 export function SparkRow({ w, first = false }: { w: SparkWay; first?: boolean }) {
   return (
-    <View style={[styles.row, !first && styles.rowLine, w.faded && styles.rowDone]} accessible accessibilityLabel={`${w.label} 스파크 ${w.amount} · ${w.status}`}>
+    <Pressable
+      onPress={go(w.href)}
+      accessibilityRole="button"
+      accessibilityLabel={`${w.label} 스파크 ${w.amount} · ${w.status} · 하러 가기`}
+      style={({ pressed }) => [styles.row, !first && styles.rowLine, w.faded && styles.rowDone, pressed && styles.rowOn]}>
       <WayIcon w={w} />
       <View style={styles.rowTx}>
         <PText style={[styles.rowT, w.faded && styles.rowTDone]}>{w.label}</PText>
@@ -276,7 +295,8 @@ export function SparkRow({ w, first = false }: { w: SparkWay; first?: boolean })
         <PText style={styles.amtT}>{`+${w.amount}`}</PText>
         {w.faded ? null : <SparkIcon size={13} />}
       </View>
-    </View>
+      <PText style={styles.chev}>›</PText>
+    </Pressable>
   );
 }
 
@@ -416,9 +436,10 @@ export function PointPart({ p }: { p: PointOverview }) {
   );
 }
 
+/** 포인트 모으는 방법 칩 — 누르면 모으러 가는 곳으로 (단계 · 빠른 답 = 라이브러리 · 출석 = 홈) */
 function EarnChip({ w }: { w: PointWay }) {
   return (
-    <View style={styles.chip} accessible accessibilityLabel={`${w.label} ${w.value}`}>
+    <Pressable onPress={go(w.href)} accessibilityRole="button" accessibilityLabel={`${w.label} ${w.value} · 하러 가기`} hitSlop={4} style={({ pressed }) => [styles.chip, pressed && styles.rowOn]}>
       {w.key === 'step' ? (
         <Glyph size={16}>
           <Path d="M5 19V9l7-5 7 5v10z" fill={Colors.skyMist} />
@@ -432,7 +453,8 @@ function EarnChip({ w }: { w: PointWay }) {
         </Glyph>
       )}
       <PText style={styles.chipT}>{w.label}</PText>
-    </View>
+      <PText style={styles.chipGo}>›</PText>
+    </Pressable>
   );
 }
 
@@ -440,7 +462,6 @@ const styles = StyleSheet.create({
   // 맨 위 세 칸 (1.25 : 1 : 1)
   tiles: { flexDirection: 'row', gap: 8, paddingBottom: 3 },
   tileWrap: { flex: 1, minWidth: 0 },
-  tileWide: { flex: 1.25 },
   tile: { height: 108, justifyContent: 'space-between', paddingTop: 12, paddingBottom: 11, paddingHorizontal: 12, borderWidth: LINE, borderColor: Colors.ink, borderRadius: 20, overflow: 'hidden' },
   tile1: { backgroundColor: Colors.yellow },
   tile2: { backgroundColor: Colors.lavender },
@@ -449,7 +470,9 @@ const styles = StyleSheet.create({
   drop: { borderBottomWidth: LINE + 3 },
   pressed: { opacity: 0.85 },
   lbRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  lb: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
+  lb: { flexShrink: 1, fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
+  pBadge: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.6, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
+  pBadgeT: { fontFamily: Font.display, fontSize: 8, lineHeight: 10 },
   tileV: { fontFamily: Font.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.5 },
   tileS: { fontFamily: Font.body700, fontSize: 11, lineHeight: 15, opacity: 0.75 },
   numRow: { flexDirection: 'row', alignItems: 'baseline' },
@@ -461,6 +484,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginHorizontal: 2 },
   headL: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   headT: { fontFamily: Font.body900, fontSize: 18, lineHeight: 25 },
+  headN: { fontFamily: Font.display, fontSize: 15, lineHeight: 21, color: Colors.inkSub },
   headP: { fontFamily: Font.display, fontSize: 17, lineHeight: 24 },
   more: { fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: Colors.purple },
 
@@ -473,14 +497,12 @@ const styles = StyleSheet.create({
   stkScroll: { marginHorizontal: -16 },
   stkRow: { gap: 10, paddingHorizontal: 16, paddingTop: 2, paddingBottom: 4 },
   stkCell: { width: STICKER_W },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
-  gridCell: { width: '48.5%' },
   stkOuter: { paddingBottom: 3 },
   stkShadow: { position: 'absolute', left: 0, right: 0, top: 3, bottom: 0, borderRadius: 22, backgroundColor: Colors.ink },
   stk: { flex: 1, padding: 12, paddingBottom: 13, borderWidth: LINE, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white },
   ended: { opacity: 0.6 },
   art: { height: ART_H, borderRadius: 16, overflow: 'hidden' },
-  sil: { opacity: 0.2 },
+  sil: { opacity: 0.55 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   nm: { marginTop: 10, fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   cd: { marginTop: 2, fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
@@ -495,6 +517,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, paddingVertical: 12, paddingHorizontal: 14 },
   rowLine: { borderTopWidth: 1.5, borderColor: Colors.line },
   rowDone: { backgroundColor: Colors.cream },
+  rowOn: { opacity: 0.7 },
+  chev: { marginLeft: -4, fontFamily: Font.body800, fontSize: 18, lineHeight: 22, color: Colors.inkSub },
   ic: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1.8, borderColor: Colors.ink, backgroundColor: Colors.cream },
   icOk: { backgroundColor: Colors.yellow },
   ring: { alignItems: 'center', justifyContent: 'center' },
@@ -521,4 +545,5 @@ const styles = StyleSheet.create({
   earn: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: Colors.cream },
   chipT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
+  chipGo: { marginLeft: -1, fontFamily: Font.body800, fontSize: 13, lineHeight: 17, color: Colors.inkSub },
 });

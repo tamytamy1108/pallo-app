@@ -52,6 +52,8 @@ import { sayClip, sayRuns } from '@/components/character/say-text';
 const SAY_MAX = 10;
 /** 팔로로 몸 그림 원본 520 × 332 */
 const BODY_RATIO = 332 / 520;
+/** 그림 칸 높이 (styles.art) */
+const ART_H = 64;
 
 const pk = <T,>(L: readonly T[]) => L[Math.floor(Math.random() * L.length)];
 type LeaveAction = Parameters<NonNullable<Parameters<typeof usePreventRemove>[1]>>[0]['data']['action'];
@@ -246,8 +248,9 @@ export default function CustomizeScreen() {
 
   let grid: ReactNode;
   if (cat === 'body') {
-    // 칸 폭의 1.5배 그림을 위쪽에 맞춰 얼굴 · 팔만 보이게 잘라요 (가입 캐릭터 고르기와 같은 자르기)
-    const imgW = artW * 1.5;
+    // 팔로로는 칸 안에 온전히 (테두리 · 칸 끝에 잘리지 않게 위아래 4 · 2026-12-04) — 전에는 1.5배로 키워 얼굴 · 팔만 보이게 잘라서
+    // 몸이 칸 아래 끝에 가로로 잘린 띠처럼 보였어요
+    const imgW = Math.min(artW - 8, (ART_H - 8) / BODY_RATIO);
     grid = catalog.isPending ? (
       <LoadingState />
     ) : catalog.isError ? (
@@ -272,7 +275,7 @@ export default function CustomizeScreen() {
                 <Lift radius={16} color={Colors.purple} shadow={on}>
                   <View style={[styles.tile, on && styles.tileOn]}>
                     <View style={styles.art}>
-                      <View style={{ position: 'absolute', top: 6, left: (artW - imgW) / 2, width: imgW, height: imgW * BODY_RATIO }}>
+                      <View style={{ position: 'absolute', top: (ART_H - imgW * BODY_RATIO) / 2, left: (artW - imgW) / 2, width: imgW, height: imgW * BODY_RATIO }}>
                         <BodyArt code={p.code} />
                       </View>
                     </View>

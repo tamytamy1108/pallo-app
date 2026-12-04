@@ -224,7 +224,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   bar: { flexDirection: 'row', gap: 10, paddingTop: 12, paddingHorizontal: 16, backgroundColor: Colors.cream, borderTopWidth: 2, borderColor: Colors.ink },
   pressed: { transform: [{ scale: 0.96 }] },
-  body: { paddingHorizontal: 16, paddingTop: 8 },
+  // 위 줄(제목 아래 선) ↔ 첫 칸 간격 16 — 마이 하위 화면 모두 같게 (랭킹 · 배지 · 내 리워드 · 2026-12-04)
+  body: { paddingHorizontal: 16, paddingTop: 16 },
   box: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 22 },
   head: { marginTop: 22, marginBottom: 8, fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   link: { paddingVertical: 6, paddingHorizontal: 2, alignSelf: 'flex-start' },

@@ -14,6 +14,7 @@ import { RANK_TOP_N, SPARK_ATTEND, SPARK_FIRST_POST, SPARK_MEET, SPARK_RANK_TOP,
 import { useRewards as useLedger, type RewardEvent } from '@/state/ledger';
 import { useMe } from '@/state/me';
 import { myStudyStreak, useStudyDays } from '@/state/progress';
+import { avBgs, avItem } from '@/state/av-catalog';
 import { useRewardStatus, type RewardSections, type RewardStatus } from '@/state/reward-status';
 import { STREAK_SPARK_EVERY } from '@/state/sparks';
 import { DAILY_GOAL, dayKey, useTodayDone, weekKey } from '@/state/today-goal';
@@ -39,6 +40,8 @@ export type SparkWay = {
   done: boolean;
   /** 진행 막대 (있는 것만) */
   progress: { cur: number; need: number } | null;
+  /** 모으러 가는 곳 (줄을 누르면) */
+  href: string;
 };
 
 export type SparkOverview = {
@@ -49,7 +52,8 @@ export type SparkOverview = {
   ways: SparkWay[];
 };
 
-export type PointWay = { key: 'step' | 'attend' | 'speed'; label: string; value: string };
+/** 포인트 모으는 방법 한 칸 — href = 모으러 가는 곳 (칸을 누르면) */
+export type PointWay = { key: 'step' | 'attend' | 'speed'; label: string; value: string; href: string };
 
 export type PointOverview = {
   /** 이번 주 포인트 */
@@ -68,12 +72,45 @@ export type PointOverview = {
 /** 보상 카드 한 장 (가로 줄 · 모두 보기) */
 export type RewardSticker = {
   s: RewardStatus;
-  /** 아이템을 색으로 (받음 · 진행이 시작됨). 아니면 회색 실루엣 */
+  /** 그림을 그대로 (받음 · 진행 중). false = 시작 전 · 기간 끝남 → 같은 색 그림을 조금 흐리게 */
   lit: boolean;
   /** 가는 진행 막대 + 오른쪽 글자 ('4/7' · '5위'). 셀 수 없으면 null */
   bar: { ratio: number; label: string; tone: 'ink' | 'purple' } | null;
   /** 아래 짧은 한 줄 ('3일 더 · 28일 남음' · '80P 더' · '12월 4일 받음' · '기간 끝남') */
   line: { text: string; tone: 'rose' | 'purple' | 'mute' } | null;
+  /** 카드를 누르면 뜨는 자세히 보기 창 값 */
+  detail: RewardDetail;
+};
+
+/** 자세히 보기 창의 진행: 칸 수(산타 7일 · 프로 무대 3달) · 이번 주 순위(왕관) · 없음(금메달처럼 셀 값이 없으면 조건만) */
+export type RewardProgress =
+  | {
+      kind: 'count';
+      /** 1 ~ need 칸: done = 채움 · next = 다음에 채워질 칸(테두리) */
+      boxes: { n: number; done: boolean; next: boolean }[];
+      unit: string;
+      /** '3일 더 출석하면 받아요 · 남은 기간 28일' (진행 중일 때만) */
+      line: string | null;
+    }
+  | {
+      kind: 'rank';
+      /** '이번 주 지금 8위 · TOP 3까지 181P' */
+      line: string;
+      /** TOP 3 까지 막대 (모르면 null) */
+      ratio: number | null;
+    };
+
+/** 자세히 보기 창 (보상 카드를 누르면) */
+export type RewardDetail = {
+  /** 맨 위 한 줄 ('진행 중' · '12월 4일에 받았어요' · '기간 끝남' · '12.1부터 세어요') */
+  status: { text: string; tone: 'ink' | 'purple' | 'mute' };
+  /** 조건 + 기간 ('12월 출석 7일 · 12.1 ~ 12.31') */
+  condition: string;
+  progress: RewardProgress | null;
+  /** 들어오는 아이템 (bg = 배경) */
+  items: { key: string; name: string; bg: boolean }[];
+  /** 아래 버튼 (받음 → 입어 보기 · 왕관 진행 중 → 랭킹 보기). 할 게 없으면 null — 닫기만 */
+  action: { label: string; href: string } | null;
 };
 
 export type RewardsOverview = {
@@ -106,6 +143,13 @@ export function rankLine(rank: number | null) {
   return rank <= RANK_TOP_N ? `지금 ${rank}위 · 이대로면 월요일에 받아요` : `지금 ${rank}위 · TOP ${RANK_TOP_N} 안에 들면 받아요`;
 }
 
+/**
+ * 스파크 모으러 가는 곳 (줄을 누르면 · 다 받은 줄도 같은 곳으로):
+ * 오늘 목표 · 연속 학습 · 출석 = 홈(오늘 공부 · 출석 카드 · data/badge-rules 와 같아요), 모임 = 라운지 번개 · 동아리 탭,
+ * 첫 글 = 라운지 커뮤니티 탭, 랭킹 = 랭킹 화면
+ */
+const WAY_HREF: Record<SparkWay['key'], string> = { goal: '/home', streak: '/home', attend: '/home', meet: '/lounge?tab=meet', post: '/lounge?tab=com', rank: '/me/ranking' };
+
 /** 스파크 칸: 이번 주 받은 스파크 · 모으는 방법마다 상태 (규칙 값은 data/my · data/home SPARK_*) */
 export function sparkOverview({ balance, events, now, todayDone, streak, weekRank }: SparkInput): SparkOverview {
   const from = weekStartMs(now);
@@ -127,12 +171,12 @@ export function sparkOverview({ balance, events, now, todayDone, streak, weekRan
     balance,
     weekEarned: week.reduce((n, e) => n + e.amount, 0),
     ways: [
-      { key: 'goal', label: '오늘 목표 달성', amount: SPARK_GOAL, done: goalDone, faded: goalDone, status: goalDone ? '오늘 받았어요' : `오늘 ${Math.min(todayDone, DAILY_GOAL)}/${DAILY_GOAL}개`, short: goalDone ? '오늘 완료' : `오늘 ${Math.min(todayDone, DAILY_GOAL)}/${DAILY_GOAL}개`, progress: { cur: goalDone ? DAILY_GOAL : Math.min(todayDone, DAILY_GOAL), need: DAILY_GOAL } },
-      { key: 'streak', label: `${STREAK_SPARK_EVERY}일 연속 학습`, amount: SPARK_STREAK, done: streakDone, faded: streakDone, status: streakDone ? '오늘 받았어요' : `연속 ${streak}일 · ${STREAK_SPARK_EVERY - streakCur}일 더`, short: streakDone ? '오늘 받음' : `${STREAK_SPARK_EVERY - streakCur}일 더`, progress: { cur: streakCur, need: STREAK_SPARK_EVERY } },
-      { key: 'attend', label: '세션 출석', amount: SPARK_ATTEND, done: attend > 0, faded: false, status: attend ? `이번 주 ${attend}번 받았어요` : '출석할 때마다 받아요', short: attend ? `이번 주 ${attend}번 받음` : '출석할 때마다', progress: null },
-      { key: 'meet', label: '모임 참여', amount: SPARK_MEET, done: meet > 0, faded: false, status: meet ? `이번 주 ${meet}번 받았어요` : '모임마다 받아요', short: meet ? `이번 주 ${meet}번 받음` : '참여할 때마다', progress: null },
-      { key: 'post', label: '첫 글 · 첫 인사', amount: SPARK_FIRST_POST, done: post, faded: post, status: post ? '받았어요' : '한 번 받아요', short: post ? '받음' : '게시판에 한 번', progress: null },
-      { key: 'rank', label: `주간 랭킹 TOP ${RANK_TOP_N}`, amount: SPARK_RANK_TOP, done: false, faded: false, status: rankLine(weekRank), short: weekRank == null ? `TOP ${RANK_TOP_N} 안에 들면` : `지금 ${weekRank}위`, progress: null },
+      { key: 'goal', label: '오늘 목표 달성', amount: SPARK_GOAL, done: goalDone, faded: goalDone, status: goalDone ? '오늘 받았어요' : `오늘 ${Math.min(todayDone, DAILY_GOAL)}/${DAILY_GOAL}개`, short: goalDone ? '오늘 완료' : `오늘 ${Math.min(todayDone, DAILY_GOAL)}/${DAILY_GOAL}개`, progress: { cur: goalDone ? DAILY_GOAL : Math.min(todayDone, DAILY_GOAL), need: DAILY_GOAL }, href: WAY_HREF.goal },
+      { key: 'streak', label: `${STREAK_SPARK_EVERY}일 연속 학습`, amount: SPARK_STREAK, done: streakDone, faded: streakDone, status: streakDone ? '오늘 받았어요' : `연속 ${streak}일 · ${STREAK_SPARK_EVERY - streakCur}일 더`, short: streakDone ? '오늘 받음' : `${STREAK_SPARK_EVERY - streakCur}일 더`, progress: { cur: streakCur, need: STREAK_SPARK_EVERY }, href: WAY_HREF.streak },
+      { key: 'attend', label: '세션 출석', amount: SPARK_ATTEND, done: attend > 0, faded: false, status: attend ? `이번 주 ${attend}번 받았어요` : '출석할 때마다 받아요', short: attend ? `이번 주 ${attend}번 받음` : '출석할 때마다', progress: null, href: WAY_HREF.attend },
+      { key: 'meet', label: '모임 참여', amount: SPARK_MEET, done: meet > 0, faded: false, status: meet ? `이번 주 ${meet}번 받았어요` : '모임마다 받아요', short: meet ? `이번 주 ${meet}번 받음` : '참여할 때마다', progress: null, href: WAY_HREF.meet },
+      { key: 'post', label: '첫 글 · 첫 인사', amount: SPARK_FIRST_POST, done: post, faded: post, status: post ? '받았어요' : '한 번 받아요', short: post ? '받음' : '게시판에 한 번', progress: null, href: WAY_HREF.post },
+      { key: 'rank', label: `주간 랭킹 TOP ${RANK_TOP_N}`, amount: SPARK_RANK_TOP, done: false, faded: false, status: rankLine(weekRank), short: weekRank == null ? `TOP ${RANK_TOP_N} 안에 들면` : `지금 ${weekRank}위`, progress: null, href: WAY_HREF.rank },
     ],
   };
 }
@@ -148,9 +192,9 @@ export function pointOverview({ points, rank, thirdPoints }: { points: number; r
     toTop,
     status,
     ways: [
-      { key: 'step', label: '단계 처음 끝냄', value: '단계마다 +P' },
-      { key: 'attend', label: '출석', value: `+${ATTEND_POINTS}P` },
-      { key: 'speed', label: '빠른 답 보너스', value: '시간 안에 맞히면 더' },
+      { key: 'step', label: '단계 처음 끝냄', value: '단계마다 +P', href: '/library' },
+      { key: 'attend', label: '출석', value: `+${ATTEND_POINTS}P`, href: '/home' },
+      { key: 'speed', label: '빠른 답 보너스', value: '시간 안에 맞히면 더', href: '/library' },
     ],
     resetNote: '매주 월요일 새로 시작해요',
   };
@@ -168,26 +212,64 @@ const gotDay = (at: number) => {
   return `${d.getMonth() + 1}월 ${d.getDate()}일 받음`;
 };
 
+/** 아이템 이름 (서버 카탈로그 → 없으면 키) · 배경은 'bg:' 키 */
+export const rewardItemName = (key: string) => (key.startsWith('bg:') ? (avBgs().find((b) => b.id === key.slice(3))?.name ?? key.slice(3)) : (avItem(key)?.name ?? key));
+
+/** 자세히 보기 창 값: 상태 한 줄 · 조건(기간) · 진행 · 아이템 · 버튼 */
+export function rewardDetail(s: RewardStatus, p: PointOverview): RewardDetail {
+  const r = s.rule;
+  const status: RewardDetail['status'] =
+    s.phase === 'got' ? { text: s.gotLabel ?? '받았어요', tone: 'purple' } : s.phase === 'ended' ? { text: '기간 끝남', tone: 'mute' } : s.startsOn ? { text: `${s.startsOn}부터 세어요`, tone: 'mute' } : { text: '진행 중', tone: 'ink' };
+  const open = s.phase === 'open';
+
+  let progress: RewardProgress | null = null;
+  if (s.bar) {
+    // 다음 칸은 진행 중 · 기간이 시작됐을 때만 (cur 다음 칸)
+    const nextN = open && !s.startsOn && s.cur < s.need ? s.cur + 1 : 0;
+    const line = open ? [s.note, s.startsOn ? null : s.timeLeft].filter(Boolean).join(' · ') : null;
+    progress = { kind: 'count', boxes: Array.from({ length: s.need }, (_, i) => ({ n: i + 1, done: i < s.cur, next: i + 1 === nextN })), unit: r.unit, line: line || null };
+  } else if (r.id === 'crown' && open) {
+    const inTop = p.rank != null && p.rank <= RANK_TOP_N;
+    const toTop = p.toTop != null ? ` · TOP ${RANK_TOP_N}까지 ${p.toTop.toLocaleString()}P` : '';
+    // 순위가 아직 없어도 3위 점수를 알면 TOP 3 까지 포인트 (카드의 '361P 더' 와 같은 값)
+    const line = p.rank == null ? (p.toTop != null ? `이번 주 TOP ${RANK_TOP_N}까지 ${p.toTop.toLocaleString()}P` : `이번 주 TOP ${RANK_TOP_N} 안에 들면 받아요`) : inTop ? `이번 주 지금 ${p.rank}위 · 이대로면 월요일에 받아요` : `이번 주 지금 ${p.rank}위${toTop}`;
+    progress = { kind: 'rank', line, ratio: topRatio(p) };
+  }
+
+  const action = s.phase === 'got' ? { label: '입어 보기', href: `/me/customize?try=${r.id}` } : r.id === 'crown' && open ? { label: '랭킹 보기', href: '/me/ranking' } : null;
+  return {
+    status,
+    condition: r.window ? `${r.rule} · ${r.window}` : r.rule,
+    progress,
+    items: r.items.map((key) => ({ key, name: rewardItemName(key), bg: key.startsWith('bg:') })),
+    action,
+  };
+}
+
 /** 보상 카드 한 장: 색 · 막대 · 아래 한 줄 (왕관은 이번 주 순위 · TOP 3 까지 포인트로) */
 export function rewardSticker(s: RewardStatus, p: PointOverview): RewardSticker {
+  const lit = s.phase === 'got' || (s.phase === 'open' && !s.startsOn);
+  return { ...stickerFace(s, p), lit, detail: rewardDetail(s, p) };
+}
+
+function stickerFace(s: RewardStatus, p: PointOverview): Omit<RewardSticker, 'detail' | 'lit'> {
   const r = s.rule;
-  if (s.phase === 'got') return { s, lit: true, bar: null, line: { text: gotDay(s.gotAt ?? 0), tone: 'mute' } };
-  if (s.phase === 'ended') return { s, lit: false, bar: null, line: { text: '기간 끝남', tone: 'mute' } };
+  if (s.phase === 'got') return { s, bar: null, line: { text: gotDay(s.gotAt ?? 0), tone: 'mute' } };
+  if (s.phase === 'ended') return { s, bar: null, line: { text: '기간 끝남', tone: 'mute' } };
   if (r.id === 'crown') {
     const ratio = topRatio(p);
     const inTop = p.rank != null && p.rank <= RANK_TOP_N;
     return {
       s,
-      lit: false,
       bar: p.rank != null && ratio != null ? { ratio, label: `${p.rank}위`, tone: 'purple' } : null,
       line: inTop ? { text: `TOP ${RANK_TOP_N} 안이에요`, tone: 'purple' } : p.toTop != null ? { text: `${p.toTop.toLocaleString()}P 더`, tone: 'purple' } : null,
     };
   }
-  if (!s.bar) return { s, lit: false, bar: null, line: null };
+  if (!s.bar) return { s, bar: null, line: null };
   const left = s.need - s.cur;
   const days = s.daysLeft == null ? null : s.daysLeft <= 1 ? '오늘 마감' : `${s.daysLeft}일 남음`;
   const text = s.startsOn ? `${s.startsOn}부터 세어요` : left > 0 ? [`${left}${r.unit} 더`, days].filter(Boolean).join(' · ') : '다 채웠어요';
-  return { s, lit: s.cur > 0, bar: { ratio: s.ratio, label: `${s.cur}/${s.need}`, tone: 'ink' }, line: { text, tone: 'rose' } };
+  return { s, bar: { ratio: s.ratio, label: `${s.cur}/${s.need}`, tone: 'ink' }, line: { text, tone: 'rose' } };
 }
 
 /** 카드 줄 순서: 진행 중 → 받음(최근 것 먼저) → 기간 끝남 */
