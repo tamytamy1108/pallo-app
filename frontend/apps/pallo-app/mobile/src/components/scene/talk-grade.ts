@@ -1,0 +1,246 @@
+/**
+ * AI 미션 대화 채점 · 고치기 (프로토타입 ftGrade · ftFix · ftHTML · blankOne 그대로).
+ * 프로토타입은 대본이 정해진 대화예요. 실제 앱은 같은 자리에 AI 응답 · 교정을 붙여요.
+ */
+import type { Mission } from '@/data/situation-content';
+import { fixJa, jaNatural } from '@/lib/ja-fix';
+import { isJaText } from '@/lib/study-lang';
+import { diffWords } from '@/lib/talk';
+import { COMMON_WORDS, REAL_WORDS, unreadable, unreadableWhy } from '@/lib/words';
+
+const FT_FILLER = new Set(['haha', 'hahaha', 'hah', 'lol', 'lmao', 'hehe', 'ok', 'okay', 'yes', 'yeah', 'yep', 'no', 'nope', 'hmm', 'hm', 'um', 'uh', 'idk', 'sure', 'maybe', 'thanks', 'thank', 'wow', 'oh', 'cool', 'nice', 'good', 'fine']);
+
+const FT_WORDS = (
+  'i you he she it we they me my your his her our their this that these those a an the and but or so because if when what where why how who which do does did done have has had having be is am are was were been being can could will would should may might must not no yes to of in on at for with from by about as up down out over into than then there here very really just too also only more most some any all every each many much one two three good bad big small new old hot cold nice great quiet loud soft hard window bed room hotel view city night ocean mountain coffee machine food pizza pasta package order ordered wrong right store call called ask asked send sent new one refund back usually say said something politely let go small it depends situation like want get got make made eat ate drink went go going come came see saw look looks looked work works worked working wifi wi-fi phone charger password key water air conditioner problem staff front desk please thanks thank sorry okay ok sure think know feel tired busy happy sad today tonight yesterday weekend week time day morning lunch dinner home office cafe shop friend friends family lucky never ever always sometimes often first last next people place thing things kind favorite best better well again still alone sister brother motivation recharge sleep sleeping walk walking weather mood loud places cooking calls guitar lessons blog start try'
+).split(' ');
+
+const pick = <T>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
+
+/** 미션 확인 정규식 (프로토타입 SV.D.patterns = 미션 3개의 re) */
+export const missionHits = (mis: Mission[], txt: string) => {
+  // 일본어는 띄어쓰기 없이 맞춰요 (들린 말 · 쓴 말 모두)
+  const t = isJaMis(mis) ? txt.replace(/\s+/g, '') : txt.replace(/[’]/g, "'");
+  return mis.map((m) => new RegExp(m.re, 'i').test(t));
+};
+
+/** 일본어 장면인지 (미션 문장 글자로) */
+export const isJaMis = (mis: Mission[]) => mis.some((m) => isJaText(m.lv[1] ?? m.lv[0]));
+
+export type Grade = { k: 'weak' | 'good' | 'ok'; en?: string; why: string };
+
+/** 일본어 답 채점: 글자 수 · 이유(から · ので) · 미션 표현 */
+function gradeJa(v: string, mis: Mission[]): Grade {
+  const t = v.replace(/\s+/g, '');
+  const ja = (t.match(/[\u3005\u3040-\u30ff\u3400-\u9fff]/g) ?? []).length;
+  if (/[가-힣]/.test(t) && ja < 4) return { k: 'weak', why: '일본어로 답해 볼까요?' };
+  if (ja < 4 || /^(はい|いいえ|うん|ええ|そう|そうです)[。！？]*$/.test(t)) return { k: 'weak', why: '한 문장으로 답해 볼까요?' };
+  if (missionHits(mis, v).some(Boolean)) return { k: 'good', en: pick(['いいですね！', 'すばらしい！']), why: '오늘의 표현을 썼어요' };
+  if (/(から|ので|けど|でも|それで|だから)/.test(t)) return { k: 'good', en: pick(['いいですね！', 'なるほど！']), why: '이유까지 말했어요' };
+  if (ja >= 12) return { k: 'good', en: pick(['いいですね！', 'そうなんですね！']), why: '' };
+  return { k: 'ok', en: pick(['なるほど。', 'そうですか！']), why: '〜から로 이유를 붙여 보면 더 좋아요' };
+}
+
+export function grade(v: string, mis: Mission[]): Grade {
+  // 알아볼 수 없는 답(한국어 · 자판 두드리기 · 웃음)은 길이와 상관없이 약한 답 — 레슨 대화 gradeTalk 와 같은 규칙 (2026-12-04)
+  // 예전엔 세 낱말 장난 글자(asdf qwer zxcv) · 다섯 글자 웃음(ははははは)이 'I see.' · 'なるほど。'로 넘어갔어요
+  const ja = isJaMis(mis);
+  const bad = unreadable(v, ja);
+  if (bad) return { k: 'weak', why: unreadableWhy(bad, ja) };
+  if (ja) return gradeJa(v, mis);
+  const t = v.toLowerCase().replace(/[’]/g, "'");
+  const ws = t.match(/[a-z']+/g) ?? [];
+  const real = ws.filter((w) => !FT_FILLER.has(w));
+  if (/[가-힣]/.test(t) && ws.length < 3) return { k: 'weak', why: '영어로 답해 볼까요?' };
+  if (ws.length < 3 || real.length < 2) return { k: 'weak', why: '한 문장으로 답해 볼까요?' };
+  const reason = /\b(because|so|since|that's why|and|but|when|if)\b/.test(t);
+  if (missionHits(mis, v).some(Boolean)) return { k: 'good', en: pick(['Great answer!', 'Nice, I like that!']), why: '오늘의 패턴을 썼어요' };
+  if (reason) return { k: 'good', en: pick(['Great answer!', 'Oh, that makes sense!']), why: '이유까지 말했어요' };
+  if (ws.length >= 7) return { k: 'good', en: pick(['Nice!', 'Oh, I see!']), why: '' };
+  return { k: 'ok', en: pick(['I see.', 'Okay!']), why: 'because로 이유를 붙여 보면 더 좋아요' };
+}
+
+/** 같은 질문에서 한 번은 '조금 더 말해 줄래요?' */
+export const FT_MORE: [string, string][] = [
+  ['Haha! Can you tell me a bit more?', '하하! 조금 더 말해 줄래요?'],
+  ['Hmm, can you say it in a full sentence?', '음, 한 문장으로 말해 줄래요?'],
+];
+export const FT_MORE_JA: [string, string][] = [
+  ['ははっ！ もう 少し 教えて もらえますか？', '하하! 조금 더 말해 줄래요?'],
+  ['うーん、 一つの 文で 言って もらえますか？', '음, 한 문장으로 말해 줄래요?'],
+];
+
+const lev = (a: string, b: string) => {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      // 두 글자 자리 바꿈(freind → friend)은 한 번 틀린 걸로 (2026-12-03)
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  return d[a.length][b.length];
+};
+
+/** 아는 단어: 기본 낱말 + 이 대화의 직원 말 · 추천 답 · 미션 이름 */
+export function dictOf(lines: string[], replies: string[][], mis: Mission[]) {
+  // 자주 쓰는 영어 낱말도 아는 단어로 — 맞게 쓴 낱말을 비슷한 대화 낱말로 바꾸지 않게 (2026-12-03)
+  const set = new Set([...FT_WORDS, ...COMMON_WORDS]);
+  const add = (x: string) =>
+    x
+      .toLowerCase()
+      .replace(/[’]/g, "'")
+      .split(/[^a-z'-]+/)
+      .forEach((w) => {
+        if (w) set.add(w.replace(/^'+|'+$/g, ''));
+      });
+  lines.forEach(add);
+  replies.forEach((r) => r.forEach(add));
+  mis.forEach((m) => add(m.t));
+  return set;
+}
+
+export type Piece = { t: string; fix?: string };
+
+/** 고치기: 스펠링(아는 단어와 한두 글자 차이) + 자주 틀리는 문법 몇 가지 */
+export function fixParts(text: string, dict: Set<string>): Piece[] {
+  // 일본어: 자주 틀리는 것만 규칙으로 고쳐 글자 단위로 비교해요 (ja-fix · 2026-12-03)
+  if (isJaText(text)) {
+    const fixed = fixJa(text);
+    return fixed === text.trim() ? [{ t: text }] : diffWords(text, fixed);
+  }
+  const parts: Piece[] = text
+    .replace(/[’]/g, "'")
+    .split(/(\s+)/)
+    .map((t) => ({ t }));
+  const W = parts.filter((p) => p.t.trim());
+  const core = (p: Piece) => p.t.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, '');
+  const setFix = (p: Piece, word: string) => {
+    const c = core(p);
+    if (c) p.fix = p.t.replace(c, word);
+  };
+  W.forEach((p, k) => {
+    const c = core(p);
+    const lc = c.toLowerCase();
+    const prev = W[k - 1] ? core(W[k - 1]).toLowerCase() : '';
+    const prev2 = W[k - 2] ? core(W[k - 2]).toLowerCase() : '';
+    if (!c) return;
+    if (lc === 'i' && c === 'i') return setFix(p, 'I');
+    if (lc === "don't" && (/^(it|he|she|this|that)$/.test(prev) || /^(the|my|your|his|her|our|this|that)$/.test(prev2))) return setFix(p, "doesn't");
+    if (lc === "doesn't" && /^(i|you|we|they)$/.test(prev)) return setFix(p, "don't");
+    if (lc === 'have' && /^(he|she|it)$/.test(prev)) return setFix(p, 'has');
+    if (lc === 'has' && /^(i|you|we|they)$/.test(prev)) return setFix(p, 'have');
+    if (lc === 'a' && W[k + 1] && /^[aeiou]/i.test(core(W[k + 1])) && !/^(uni|use|one|eu)/i.test(core(W[k + 1]))) return setFix(p, 'an');
+    // 진짜 낱말(REAL_WORDS: oat · quiet …)은 오타로 고치지 않아요
+    const stemKnown = [/s$/, /es$/, /ed$/, /d$/, /ing$/, /ly$/].some((re) => re.test(lc) && dict.has(lc.replace(re, ''))) || dict.has(lc.replace(/ing$/, 'e')) || dict.has(lc.replace(/ies$/, 'y'));
+    // 세 글자 낱말은 고치지 않아요 — sky → say 처럼 맞는 낱말을 틀리게 바꾸던 일 (2026-12-03)
+    if (lc.length < 4 || dict.has(lc) || REAL_WORDS.has(lc) || stemKnown || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
+    const lim = lc.length > 6 ? 2 : 1;
+    let best: string | null = null;
+    let bd = 9;
+    for (const d of dict) {
+      if (Math.abs(d.length - lc.length) > lim) continue;
+      const v = lev(d, lc);
+      if (v <= lim && (v < bd || (v === bd && d[0] === lc[0]))) {
+        bd = v;
+        best = d;
+      }
+    }
+    if (best) setFix(p, c[0] === c[0].toUpperCase() ? best[0].toUpperCase() + best.slice(1) : best);
+  });
+  return parts;
+}
+
+/** 조각 + 미션 표현 형광펜 자리 (프로토타입 ftHTML) */
+export function marked(parts: Piece[], mis: Mission[]) {
+  const joined = parts.map((p) => p.fix ?? p.t).join('');
+  const marks: [number, number][] = [];
+  mis.forEach((m) => {
+    const re = new RegExp(m.re, 'ig');
+    const src = joined.replace(/[’]/g, "'");
+    let x: RegExpExecArray | null;
+    while ((x = re.exec(src))) {
+      marks.push([x.index, x.index + x[0].length]);
+      if (!x[0].length) break;
+    }
+  });
+  let pos = 0;
+  const out = parts.map((p) => {
+    const shown = p.fix ?? p.t;
+    const a = pos;
+    const b = pos + shown.length;
+    pos = b;
+    return { ...p, mark: !!shown.trim() && !p.fix && marks.some(([x, y]) => a < y && b > x) };
+  });
+  return { pieces: out, fixed: parts.some((p) => p.fix), text: joined.replace(/\s+/g, ' ').trim() };
+}
+
+/** 상황 맵 힌트: 미션 핵심 단어(또는 뜻이 담긴 가장 긴 단어) 하나를 빈칸으로 (프로토타입 blankOne) */
+export function blankOne(x: string, mis?: Mission) {
+  if (isJaText(x)) return blankOneJa(x, mis);
+  const STOP = /^(please|would|could|there|thanks|thank|about|really|maybe|right|sorry)$/i;
+  const w = x.split(' ');
+  const misRe = mis ? new RegExp(`^(${mis.re})`, 'i') : null;
+  const bare = (t: string) => t.replace(/[^A-Za-z'’-]/g, '');
+  if (misRe && w.some((t) => misRe.test(bare(t)))) return w.map((t) => (misRe.test(bare(t)) ? t.replace(/[A-Za-z'’-]+/, '____') : t)).join(' ');
+  let bi = -1;
+  let bl = 0;
+  w.forEach((t, k) => {
+    const c = bare(t);
+    if (c.length > bl && !STOP.test(c) && !/['’]/.test(c)) {
+      bl = c.length;
+      bi = k;
+    }
+  });
+  if (bi < 0) return x;
+  w[bi] = w[bi].replace(/[A-Za-z'’-]+/, '____');
+  return w.join(' ');
+}
+
+/** 일본어 힌트: 미션 핵심 말이 든 구절의 그 말을, 없으면 가장 긴 구절을 빈칸으로 */
+function blankOneJa(x: string, mis?: Mission) {
+  const w = x.split(' ');
+  const re = mis ? new RegExp(mis.re) : null;
+  const hit = re ? w.findIndex((t) => re.test(t)) : -1;
+  if (hit >= 0 && re) {
+    w[hit] = w[hit].replace(re, '____');
+    return w.join(' ');
+  }
+  let bi = 0;
+  w.forEach((t, k) => {
+    if (t.replace(/[。、？！]/g, '').length > w[bi].replace(/[。、？！]/g, '').length) bi = k;
+  });
+  w[bi] = w[bi].replace(/[^。、？！]+/, '____');
+  return w.join(' ');
+}
+
+/**
+ * 자연스럽게 말하기 (상황 맵 · 2026-12-03): 가게 · 공항 같은 자리에서 더 공손하고 자연스러운 말로.
+ * 바른 문장에서 출발해요. 바뀐 게 없으면 null (줄여 말하기 · 마침표만 바뀐 건 안 보여요).
+ */
+const SCENE_NAT: [RegExp, string][] = [
+  [/^\s*i want to\b/i, "I'd like to"],
+  [/^\s*i want\b/i, "I'd like"],
+  [/^\s*give me\b/i, 'Could I have'],
+  [/^\s*i need\b/i, "I'd like"],
+  [/\bcan i get\b/i, 'Could I get'],
+  [/\bcan i have\b/i, 'Could I have'],
+  [/\bcan you\b/i, 'Could you'],
+  [/^\s*how much\?*$/i, 'How much is it?'],
+];
+export function sceneNatural(text: string): string | null {
+  if (isJaText(text)) return jaNatural(text);
+  let out = text.replace(/[’]/g, "'").trim();
+  let changed = false;
+  for (const [re, to] of SCENE_NAT) {
+    if (!re.test(out)) continue;
+    out = out.replace(re, to);
+    changed = true;
+  }
+  if (!changed) return null;
+  out = out.charAt(0).toUpperCase() + out.slice(1);
+  // 부탁하는 말(Could …)은 물음표로
+  if (/^could\b/i.test(out)) out = out.replace(/[.!]?$/, '?').replace(/\?\?$/, '?');
+  else if (!/[.!?]$/.test(out)) out += '.';
+  return out;
+}
+

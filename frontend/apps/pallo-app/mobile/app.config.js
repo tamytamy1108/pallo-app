@@ -1,0 +1,122 @@
+const fs = require('fs');
+const path = require('path');
+
+/**
+ * app.json 을 그대로 쓰고, 키 · 파일이 있을 때만 네이티브 설정 플러그인을 붙여요. 없으면 플러그인이 빌드를 멈추게 해서,
+ * 키 없이도 웹 미리보기 · mock 개발은 그대로 되게 했어요. 바꾼 뒤엔 개발 빌드를 다시 만들어야 해요.
+ *
+ * - 카카오: .env.local 의 EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY 가 있을 때 @react-native-kakao/core
+ *   (카카오톡 앱으로 갔다 돌아오는 URL scheme 등).
+ * - Firebase(앱 푸시 · FCM): google-services.json(Android) · GoogleService-Info.plist(iOS) 가 있을 때
+ *   @react-native-firebase/app. 파일은 Firebase 콘솔에서 kr.co.pallo 앱으로 받아 이 폴더에 두거나,
+ *   EAS 빌드에선 파일 환경변수(GOOGLE_SERVICES_JSON · GOOGLE_SERVICE_INFO_PLIST)로 경로를 넘겨요. 저장소엔 올리지 않아요.
+ */
+const resolveFile = (envName, fallback) => {
+  const p = process.env[envName] ?? path.resolve(process.cwd(), fallback);
+  return fs.existsSync(p) ? p : null;
+};
+
+/**
+ * expo-build-properties 는 한 항목에 모아요 — 두 번 넣으면 뒤 항목이 앞 항목의 값(예: android.extraMavenRepos)을 지워요.
+ * 플랫폼별(android · ios) 객체 안의 키를 합치고, extraMavenRepos 는 이어 붙여요.
+ */
+const addBuildProperties = (config, props) => {
+  const plugins = config.plugins ?? [];
+  const index = plugins.findIndex((p) => (Array.isArray(p) ? p[0] : p) === 'expo-build-properties');
+  const prev = index >= 0 && Array.isArray(plugins[index]) ? plugins[index][1] ?? {} : {};
+  const merged = { ...prev };
+  for (const platform of Object.keys(props)) {
+    const next = { ...prev[platform], ...props[platform] };
+    if (prev[platform]?.extraMavenRepos && props[platform]?.extraMavenRepos) {
+      next.extraMavenRepos = [...prev[platform].extraMavenRepos, ...props[platform].extraMavenRepos];
+    }
+    merged[platform] = next;
+  }
+  const entry = ['expo-build-properties', merged];
+  return {
+    ...config,
+    plugins: index >= 0 ? plugins.map((p, i) => (i === index ? entry : p)) : [...plugins, entry],
+  };
+};
+
+const withKakao = (config) => {
+  const nativeAppKey = process.env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY;
+  if (!nativeAppKey) return config;
+  const withPlugin = {
+    ...config,
+    plugins: [
+      ...(config.plugins ?? []),
+      ['@react-native-kakao/core', { nativeAppKey, android: { authCodeHandlerActivity: true }, ios: { handleKakaoOpenUrl: true } }],
+    ],
+  };
+  // 카카오 안드로이드 SDK(com.kakao.sdk:v2-*)는 Maven Central 에 없고 카카오 저장소에만 있어요. 플러그인이 안 붙여 줘서 여기서 붙여요.
+  return addBuildProperties(withPlugin, {
+    android: { extraMavenRepos: ['https://devrepo.kakao.com/nexus/content/groups/public/'] },
+  });
+};
+
+const withFirebase = (config) => {
+  const androidFile = resolveFile('GOOGLE_SERVICES_JSON', 'google-services.json');
+  const iosFile = resolveFile('GOOGLE_SERVICE_INFO_PLIST', 'GoogleService-Info.plist');
+  if (!androidFile && !iosFile) return config;
+  if (!androidFile || !iosFile) {
+    // 한쪽만 있으면 다른 플랫폼 prebuild 가 깨져요 — 조용히 넘어가지 않고 알려요.
+    console.warn('[firebase] google-services.json · GoogleService-Info.plist 중 하나만 있어요. 둘 다 둬야 푸시가 켜져요.');
+    return config;
+  }
+  const withFiles = {
+    ...config,
+    ios: {
+      ...config.ios,
+      googleServicesFile: iosFile,
+      // SDK 51 부터 자동으로 안 붙어요 — 원격 알림 수신 권한 · 백그라운드 수신.
+      entitlements: { ...config.ios?.entitlements, 'aps-environment': 'production' },
+      infoPlist: {
+        ...config.ios?.infoPlist,
+        UIBackgroundModes: [...new Set([...(config.ios?.infoPlist?.UIBackgroundModes ?? []), 'remote-notification'])],
+      },
+    },
+    android: { ...config.android, googleServicesFile: androidFile },
+    // 앱 코드(src/lib/push.ts)가 이 값을 보고 Firebase 를 불러요 — 네이티브 모듈이 없는 빌드에서 부르면 앱이 죽어요.
+    extra: { ...config.extra, push: { enabled: true } },
+    plugins: [
+      ...(config.plugins ?? []),
+      '@react-native-firebase/app',
+      '@react-native-firebase/messaging',
+    ],
+  };
+  // RN Firebase 는 iOS 에서 dynamic framework 만 지원해요(static 이면 pod install 이 깨짐).
+  return addBuildProperties(withFiles, { ios: { useFrameworks: 'dynamic' } });
+};
+
+/**
+ * 스토어에 올릴 빌드(EAS production 프로필)는 설정이 하나라도 빠지면 멈춰요 (2026-12-03).
+ * 빠져도 빌드는 되는데 앱이 조용히 망가지는 것들 — 가짜 데이터(mock)로 뜨는 앱 · 빈 서버 주소 · 카카오 로그인 없는 앱 · 푸시 없는 앱.
+ * 값은 EAS 'production' 환경변수에 넣어요 (파일은 파일 변수). 개발 · 미리보기 · 웹은 그대로예요.
+ */
+const productionProblems = (env, files) => {
+  const problems = [];
+  if (env.EXPO_PUBLIC_API_MOCK !== '0') problems.push('EXPO_PUBLIC_API_MOCK=0 이 아니에요 (가짜 데이터로 떠요)');
+  if (!/^https:\/\/[^/\s]+/.test(env.EXPO_PUBLIC_API_BASE_URL ?? '')) problems.push('EXPO_PUBLIC_API_BASE_URL 이 https:// 서버 주소가 아니에요');
+  if (!env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY) problems.push('EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY 가 없어요 (카카오 로그인이 안 돼요)');
+  if (!files.android) problems.push('google-services.json 이 없어요 (파일 변수 GOOGLE_SERVICES_JSON)');
+  if (!files.ios) problems.push('GoogleService-Info.plist 가 없어요 (파일 변수 GOOGLE_SERVICE_INFO_PLIST)');
+  return problems;
+};
+
+const assertProductionReady = (env = process.env) => {
+  if (env.EAS_BUILD_PROFILE !== 'production') return;
+  const problems = productionProblems(env, {
+    android: resolveFile('GOOGLE_SERVICES_JSON', 'google-services.json'),
+    ios: resolveFile('GOOGLE_SERVICE_INFO_PLIST', 'GoogleService-Info.plist'),
+  });
+  if (problems.length) {
+    throw new Error(`[production 빌드 멈춤] EAS production 환경 설정을 확인해 주세요:\n- ${problems.join('\n- ')}`);
+  }
+};
+
+module.exports = ({ config }) => {
+  assertProductionReady();
+  return withFirebase(withKakao(config));
+};
+module.exports.productionProblems = productionProblems;
