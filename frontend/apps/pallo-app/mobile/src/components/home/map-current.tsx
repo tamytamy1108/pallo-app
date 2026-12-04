@@ -171,11 +171,12 @@ export function LandBounce({ on, style, children }: { on: boolean; style?: ViewS
   const grow = useSharedValue(0);
   useEffect(() => {
     if (!on || reduced) return;
-    // 발이 닿는 순간 납작 → 펴지며 크게 부풂 → (화면이 덮인 뒤) 천천히 제 크기로
-    k.set(withSequence(withTiming(1, { duration: 70, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 140, easing: Easing.out(Easing.quad) })));
+    // 발이 닿는 순간 납작 → 캐릭터가 튀어 오를 때 같이 부풂 → (화면이 덮인 뒤) 천천히 제 크기로
+    // 캐릭터 착지 납작(LAND_MS) 동안 같이 납작 → 캐릭터가 튀어 오를 때(BOUNCE 오름) 같이 펴지며 부풀어요 — 정류장이 캐릭터를 밀어 올리는 것처럼
+    k.set(withSequence(withTiming(1, { duration: 70, easing: Easing.out(Easing.quad) }), withDelay(LAND_MS - 140, withTiming(0, { duration: 70 }))));
     grow.set(
       withSequence(
-        withDelay(60, withTiming(1, { duration: 200, easing: Easing.out(Easing.back(2.2)) })),
+        withDelay(LAND_MS, withTiming(1, { duration: BOUNCE[0].ms / 2, easing: Easing.out(Easing.quad) })),
         withDelay(LEAVE_MS, withTiming(0, { duration: 220, easing: Easing.inOut(Easing.quad) })),
       ),
     );
@@ -260,7 +261,7 @@ const SAME_MS = 300;
 const CROUCH_MS = 90;
 const LAND_MS = 180;
 /** 착지 뒤 반동: 한 번 통 튀어 올라 공중 꼭대기에 있을 때 퀘스트가 열려요 (사용자 요청 2026-12-04 · 착지하자마자 열리면 밋밋 · 두 번은 느렸어요) */
-const BOUNCE = [{ up: 22, ms: 280 }] as const;
+const BOUNCE = [{ up: 40, ms: 280 }] as const;
 /** 착지 납작이 끝난 뒤 반동 꼭대기까지 */
 const BOUNCE_MS = BOUNCE[0].ms / 2;
 /** 착지 뒤 화면이 안 넘어가면(같은 화면 시트 등) 이만큼 뒤 원래 자리로 */
