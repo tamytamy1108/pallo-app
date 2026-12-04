@@ -257,29 +257,30 @@ export function Foot({ children }: { children: ReactNode }) {
 /* ---------- 결과 줄 (.st-res) — 머리는 lesson/celebrate ScoreHead ---------- */
 /** gloss: 일본어 낱말별 뜻 (B-2) — 있으면 문장 + 회색 뜻 줄 대신 조각으로 (보기와 같은 모양 · 우리 통일 2026-12-04) */
 export function ResultRow({ ok, en, ko, head, source, gloss, script }: { ok: boolean; en: string; ko: string; head?: string; source: string; gloss?: GlossChunk[]; script?: GlossScript }) {
+  // 위 한 줄: 맞음/틀림 · 제목 · 듣기 · 저장 → 아래: 문장이 칸 폭 전체를 써요 (사용자 결정 2026-12-04 · 양옆 단추 때문에 문장이 좁아져 줄이 많았어요)
   return (
     <View style={[styles.res, !ok && styles.resNo]}>
-      <View style={[styles.resOk, !ok && { backgroundColor: '#F6D3DC' }]}>{ok ? <Check size={14} /> : <XMark size={12} />}</View>
-      <View style={styles.flex}>
-        {head ? (
-          // 낱말 뜻(B-2) 줄은 위에 읽기(요미가나 · 로마자)가 붙어서 제목과 붙어 보여요 → 한 칸 더 띄워요 (2026-12-04)
-          <PText style={[styles.resHead, gloss && styles.resHeadGloss]} color={SUB}>
-            {head}
-          </PText>
-        ) : null}
-        {gloss ? (
-          <GlossLine sentence={en} chunks={gloss} script={script} size={14} />
-        ) : (
-          <>
-            <PText style={styles.resEn}>{en}</PText>
-            <PText style={styles.resKo} color={SUB}>
-              {ko}
-            </PText>
-          </>
-        )}
+      <View style={styles.resTop}>
+        <View style={[styles.resOk, !ok && { backgroundColor: '#F6D3DC' }]}>{ok ? <Check size={14} /> : <XMark size={12} />}</View>
+        <PText style={[styles.resHead, styles.flex]} color={SUB} numberOfLines={1}>
+          {head ?? ''}
+        </PText>
+        <SpeakSquare text={en} />
+        <SaveBtn en={en} ko={ko} source={source} />
       </View>
-      <SpeakSquare text={en} />
-      <SaveBtn en={en} ko={ko} source={source} />
+      {gloss ? (
+        // 낱말 뜻(B-2) 줄은 위에 읽기(요미가나 · 로마자)가 붙어서 윗줄과 붙어 보여요 → 한 칸 더 띄워요 (2026-12-04)
+        <View style={styles.resGloss}>
+          <GlossLine sentence={en} chunks={gloss} script={script} size={14} />
+        </View>
+      ) : (
+        <View>
+          <PText style={styles.resEn}>{en}</PText>
+          <PText style={styles.resKo} color={SUB}>
+            {ko}
+          </PText>
+        </View>
+      )}
     </View>
   );
 }
@@ -346,11 +347,12 @@ const styles = StyleSheet.create({
   optKo: { marginTop: 3, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 12.5 * 1.4 },
   foot: { paddingTop: 10, paddingHorizontal: 20, gap: 10, backgroundColor: Colors.cream },
   qko: { fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.5, textAlign: 'center' },
-  res: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingLeft: 14, paddingRight: 12, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
+  res: { gap: 10, paddingTop: 10, paddingBottom: 14, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
+  resTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   resNo: { borderStyle: 'dashed' },
   resOk: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   resHead: { fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
-  resHeadGloss: { marginBottom: 8 },
+  resGloss: { marginTop: 4 },
   resEn: { fontFamily: Font.body800, fontSize: 14, lineHeight: 14 * 1.4 },
   resKo: { marginTop: 1, fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
   av: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
