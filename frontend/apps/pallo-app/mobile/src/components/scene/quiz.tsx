@@ -361,9 +361,10 @@ function Result({ sceneId, scene, run, onAgain, onDone }: { sceneId: string; sce
       <ScrollView style={styles.flex} contentContainerStyle={[styles.body, styles.resBody]} showsVerticalScrollIndicator={false}>
         <ScoreHead title="상황 퀴즈 완료!" right={run.right} total={N} note={run.right === N ? '하나도 안 틀렸어요!' : '틀린 문제는 아래에서 다시 들어 보세요.'} />
         <View style={styles.resList}>
-          {run.order.map((k) => {
+          {run.order.map((k, i) => {
             const it = run.items[k];
-            return <ResultRow key={k} ok={run.res[k] === true} en={it.mk[0]} ko={it.mk[1]} source={source} gloss={sceneGloss(it.mk[0])} script={glossScriptOf(run.lv)} />;
+            // 위 한 줄에 문제 번호 (결과 줄은 맞음/틀림 · 제목 · 듣기 · 저장이 한 줄 — 제목이 없으면 가운데가 비어 보여요)
+            return <ResultRow key={k} head={`문제 ${i + 1}`} ok={run.res[k] === true} en={it.mk[0]} ko={it.mk[1]} source={source} gloss={sceneGloss(it.mk[0])} script={glossScriptOf(run.lv)} />;
           })}
         </View>
       </ScrollView>
