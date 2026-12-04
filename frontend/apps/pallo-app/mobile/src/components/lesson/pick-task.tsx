@@ -19,7 +19,7 @@ import { getStudyLang, hasJapanese } from '@/lib/study-lang';
 import { Prompt } from '@/components/lesson/prompt';
 import { useHintSteps } from '@/components/lesson/hint-steps';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
-import { useRevealAnswer } from '@/components/ui/reveal-answer';
+import { useRevealAnswer, withMark } from '@/components/ui/reveal-answer';
 
 
 /**
@@ -143,7 +143,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
           ) : null}
         </View>
       ) : null}
-      <View ref={optsRef} onLayout={measureOpts} style={StyleSheet.flatten([t.ox ? styles.ox : styles.opts, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
+      <View ref={withMark(optsRef, reveal.mark('opts'))} onLayout={measureOpts} style={StyleSheet.flatten([t.ox ? styles.ox : styles.opts, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
         {order.map((i) => {
           const isRight = done && (i === t.ans || (t.ans < 0 && i === sel));
           const isWrong = (done && i === sel && !right) || miss.includes(i);

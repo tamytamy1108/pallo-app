@@ -187,8 +187,27 @@ const chunkOf = ([ja = '', ko = '', role]: string[]): GlossChunk => ({ ja, ko, r
 export const JA_GLOSS_SENTENCES = Object.keys(JA_GLOSS);
 export const SCENE_GLOSS_SENTENCES = Object.keys(SCENE_TABLE);
 
-/** 문장의 낱말 조각 (없으면 undefined → 지금처럼 문장 한 줄) */
-export function glossOf(sentence: string): GlossChunk[] | undefined {
+/**
+ * 퀴즈 빈칸 낱말은 문장에 따라 뜻이 달라요 — [낱말, 정답 문장에 든 말, 이 문장에서의 뜻] (콘텐츠 검토 2026-12-04).
+ * 표(json)는 가장 흔한 뜻이고, 여기 적은 문장에서만 바꿔요.
+ */
+const WORD_IN_SENTENCE: [word: string, inSentence: string, ko: string][] = [
+  ['遠い', 'お電話が', '(전화가) 잘 안 들려요'],
+  ['から', '韓国から 来ました', '~에서'],
+  ['に', 'に します', '~로'],
+  ['もう', 'もう 一本', '하나 더'],
+  ['早く', '早く 着いて', '일찍'],
+  ['作りたい', '友達を', '사귀고 싶어'],
+  ['出します', 'QRコード', '띄울게요'],
+];
+
+/** 문장의 낱말 조각 (없으면 undefined → 지금처럼 문장 한 줄) · context: 퀴즈 빈칸 낱말이면 정답 문장 (문장 속 뜻) */
+export function glossOf(sentence: string, context?: string): GlossChunk[] | undefined {
+  const inCtx = context ? WORD_IN_SENTENCE.find(([w, inS]) => w === sentence && context.includes(inS)) : undefined;
+  if (inCtx) {
+    const base = glossOf(sentence);
+    return [{ ja: sentence, ko: inCtx[2], role: base?.[0]?.role ?? 'n' }];
+  }
   const own = JA_GLOSS[sentence];
   if (own) return own.map(([ja, ko, role]) => ({ ja, ko, role }));
   return SCENE_TABLE[sentence]?.map(chunkOf);

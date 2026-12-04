@@ -224,7 +224,7 @@ export const BIZ_B_SCENES: Record<string, SceneContent> = {
     quiz: [
       ["안내 데스크에 도착했어요. 카터 씨를 만나러 왔다고 해요.","Good morning. How can I help you?","I'm here to see Mr. Carter.","카터 씨를 뵈러 왔어요.","here to see",["I'm here to show Mr. Carter.","I'm here to be Mr. Carter."],"I come for meeting Carter.",["here to look","there to see"]],
       ["10시 회의가 있다고 말해요.",null,"I have a ten o'clock meeting.","10시에 회의가 있어요.","meeting",["I have a ten o'clock meal.","I had a ten o'clock meeting yesterday."],"My meeting is 10 hour.",["meaning","matching"]],
-      ["직원이 이름을 물어봐요. 명함을 건네요.","May I have your name, please?","Sure. Here's my business card.","네. 제 명함이에요.","business card",["Sure. Here's my credit card.","Sure. Here's my business plan."],"Yes. This is my name card.",["name card","bus card"]],
+      ["직원이 이름을 물어봐요. 명함을 건네요.","May I have your name, please?","Sure. Here's my business card.","네. 제 명함이에요.","business card",["Sure. Here's my credit card.","Sure. Here's my business plan."],"Yes. This is my name card.",["business trip","bus card"]],
       ["방문증을 받았어요. 어디에 다는지 물어요.","Here's your visitor badge.","Thanks. Where should I wear it?","감사해요. 어디에 달면 돼요?","wear",["Thanks. Where should I wait?","Thanks. Where did I wear it?"],"Thanks. Where I put this on my body?",["where","wash"]],
       ["기다리는 동안 와이파이를 쓰고 싶어요.",null,"Could I get the Wi-Fi password?","와이파이 비밀번호 알 수 있을까요?","password",["Could I get the Wi-Fi passport?","Could I get the Wi-Fi fixed?"],"Wi-Fi secret number, please.",["passport","passage"]],
       ["회의실이 몇 층인지 물어요.",null,"Which floor is the meeting room on?","회의실은 몇 층이에요?","floor",["Which flower is the meeting room on?","Which door is the meeting room?"],"Meeting room is how many floor?",["flour","flow"]],

@@ -209,6 +209,8 @@ export const GLOSS: [sentence: string, word: string, ko: string][] = [
   ['三年生です。', '三年生', '3학년'],
   ['体調を 崩して しまって、 遅れました。', '崩して', '(몸이) 안 좋아져'],
   ['メールで 提出しても いいですか？', 'メールで', '메일로'],
+  // 번호표 번호: Word Bank 의 '차례'(私の 番) 가 아니라 '번' (콘텐츠 검토 2026-12-04)
+  ['十二番です。', '番', '번'],
 ];
 
 
@@ -243,6 +245,7 @@ export const OPT_GLOSS: [word: string, ko: string][] = [
   ['account', '계정 · 계좌'],
   ['adapter', '어댑터'],
   ['after', '~ 후에'],
+  ['since', '~ 이후로'],
   ['against', '~에 반대해'],
   ['ahead to', '(안 쓰는 말)'],
   ['allergy', '알레르기'],
@@ -269,6 +272,7 @@ export const OPT_GLOSS: [word: string, ko: string][] = [
   ['bridge', '다리'],
   ['bucket', '양동이'],
   ['bus card', '버스 카드'],
+  ['business trip', '출장'],
   ['business tour', '사업 시찰'],
   ['busy trip', '바쁜 여행'],
   ['butter', '버터'],
@@ -423,7 +427,7 @@ export const OPT_GLOSS: [word: string, ko: string][] = [
   ['more', '더'],
   ['move in', '이사 오다'],
   ['move off', '출발하다 · 떠나다'],
-  ['name card', '명함'],
+  ['name card', '명함 (아시아식 영어)'],
   ['nearly', '거의'],
   ['nerve', '신경 · 용기'],
   ['new', '새'],

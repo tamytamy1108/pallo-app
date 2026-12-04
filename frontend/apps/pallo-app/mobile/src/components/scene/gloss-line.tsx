@@ -19,7 +19,7 @@ export const beginnerGloss = (sentence: string, lv: number) => (lv <= 1 ? glossO
 export const glossScriptOf = (lv: number): GlossScript => (lv <= 1 ? 'kana' : 'kanji');
 
 /** 모든 난이도 일본어 문장 · 빈칸 낱말의 낱말별 뜻 (우리 통일 · 2026-12-04) — 없으면 undefined (영어 · 뜻 표에 없는 글) */
-export const sceneGloss = (text: string) => glossOf(text);
+export const sceneGloss = (text: string, context?: string) => glossOf(text, context);
 
 /**
  * 일본어 문장 B-2: 조각마다 위 읽기 · 형광펜 칠한 일본어 · 바로 아래 같은 색 한국어 뜻.

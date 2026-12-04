@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { baseVoice, castOf } from '@/components/lesson/voice';
-import { LinearGradient } from 'expo-linear-gradient';
+import { BandFade } from '@/components/lesson/band-fade';
 import { type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -243,12 +243,12 @@ export function BigBtn({ label, onPress, color = Colors.yellow, disabled, icon, 
   );
 }
 
-/** 화면 아래 고정 칸 (.st-foot): 위로 크림색이 번지며 본문을 덮어요 */
+/** 화면 아래 고정 칸 (.st-foot): 위로 크림색이 번지며 본문을 덮어요 (모든 문제 같은 BandFade) */
 export function Foot({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.foot, { paddingBottom: 16 + insets.bottom }]}>
-      <LinearGradient pointerEvents="none" colors={['rgba(251,246,234,0)', Colors.cream]} style={styles.footFade} />
+      <BandFade />
       {children}
     </View>
   );
@@ -262,7 +262,8 @@ export function ResultRow({ ok, en, ko, head, source, gloss, script }: { ok: boo
       <View style={[styles.resOk, !ok && { backgroundColor: '#F6D3DC' }]}>{ok ? <Check size={14} /> : <XMark size={12} />}</View>
       <View style={styles.flex}>
         {head ? (
-          <PText style={styles.resHead} color={SUB}>
+          // 낱말 뜻(B-2) 줄은 위에 읽기(요미가나 · 로마자)가 붙어서 제목과 붙어 보여요 → 한 칸 더 띄워요 (2026-12-04)
+          <PText style={[styles.resHead, gloss && styles.resHeadGloss]} color={SUB}>
             {head}
           </PText>
         ) : null}
@@ -344,13 +345,12 @@ const styles = StyleSheet.create({
   optText: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21 },
   optKo: { marginTop: 3, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 12.5 * 1.4 },
   foot: { paddingTop: 10, paddingHorizontal: 20, gap: 10, backgroundColor: Colors.cream },
-  // 위 흐림 높이: 모든 레벨 문제 화면과 같은 26 (lesson/task-layout · lesson34/frame)
-  footFade: { position: 'absolute', left: 0, right: 0, top: -26, height: 26 },
   qko: { fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.5, textAlign: 'center' },
   res: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingLeft: 14, paddingRight: 12, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   resNo: { borderStyle: 'dashed' },
   resOk: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   resHead: { fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
+  resHeadGloss: { marginBottom: 8 },
   resEn: { fontFamily: Font.body800, fontSize: 14, lineHeight: 14 * 1.4 },
   resKo: { marginTop: 1, fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
   av: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },

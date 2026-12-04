@@ -1,4 +1,4 @@
-import { LinearGradient } from 'expo-linear-gradient';
+import { BAND_FADE_H, BandFade } from '@/components/lesson/band-fade';
 import { BODY_GAP, BODY_TOP } from '@/components/lesson/lesson-ui';
 import { useCallback, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { StyleSheet, View, type ScrollViewInstance, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
@@ -45,7 +45,7 @@ export function StudyLayout({
   );
   // 본문 안 글 칸(내 문단 고치기 등)을 누르면 키보드가 올라온 뒤 그 칸이 아래 조작 묶음 위로 보이게 (예전 automaticallyAdjustKeyboardInsets 가 하던 일)
   const bodyBox = useRef<ViewInstance>(null);
-  useShowFocusedOnKeyboard(bodyBox, (target) => keepInView(target, bodyBox.current, pinRef.current, { current: pin.offset.value }, CARET_ROOM + FADE_H, true));
+  useShowFocusedOnKeyboard(bodyBox, (target) => keepInView(target, bodyBox.current, pinRef.current, { current: pin.offset.value }, CARET_ROOM + BAND_FADE_H, true));
   return (
     <View ref={kbBox} onLayout={kb.onLayout} style={styles.flex}>
     <Animated.View style={[styles.flex, kb.style]}>
@@ -62,10 +62,11 @@ export function StudyLayout({
           }}>
           {children}
         </Animated.ScrollView>
-        {foot ? <LinearGradient colors={['rgba(251,246,234,0)', Colors.cream]} style={styles.fade} pointerEvents="none" /> : null}
       </View>
       {foot ? (
         <View style={StyleSheet.flatten([styles.foot, { paddingBottom: 16 + insets.bottom }])} onLayout={(e) => onFootH?.(e.nativeEvent.layout.height)}>
+          {/* 리액션 띠 위 흐림 (모든 문제 같은 BandFade) */}
+          <BandFade />
           {foot}
         </View>
       ) : null}
@@ -74,12 +75,8 @@ export function StudyLayout({
   );
 }
 
-/** 스크롤 칸 아래를 덮는 흐림 높이 */
-const FADE_H = 18;
-
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 20, gap: BODY_GAP },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE_H },
   foot: { paddingHorizontal: 20, paddingTop: 10, gap: 10, backgroundColor: Colors.cream },
 });

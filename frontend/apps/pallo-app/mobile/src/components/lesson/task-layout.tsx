@@ -1,4 +1,4 @@
-import { LinearGradient } from 'expo-linear-gradient';
+import { BandFade } from '@/components/lesson/band-fade';
 import { BODY_GAP, BODY_TOP } from '@/components/lesson/lesson-ui';
 import { createContext, useCallback, useContext, useRef, type ReactNode, type RefObject } from 'react';
 import { StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
@@ -43,7 +43,7 @@ export function useTask() {
 }
 
 /**
- * 한 문제 화면 틀 (프로토타입 #lsBody + #lsFoot): 위는 스크롤(아래 26px 흐리게), 아래는 버튼 자리 고정.
+ * 한 문제 화면 틀 (프로토타입 #lsBody + #lsFoot): 위는 스크롤(아래 칸 위 BandFade 로 흐리게), 아래는 버튼 자리 고정.
  * 아래 높이를 진행기에 알려 줘요 → 보라 팔로가 버튼 위 빈 곳에서 나와요.
  */
 export function TaskLayout({ children, foot, scrollRef, onScrollY }: { children: ReactNode; foot?: ReactNode; scrollRef?: RefObject<ScrollViewInstance | null>; onScrollY?: (y: number) => void }) {
@@ -78,9 +78,10 @@ export function TaskLayout({ children, foot, scrollRef, onScrollY }: { children:
           onScroll={onScrollY ? (e) => onScrollY(e.nativeEvent.contentOffset.y) : undefined}>
           {children}
         </Animated.ScrollView>
-        <LinearGradient colors={['rgba(251,246,234,0)', Colors.cream]} style={styles.fade} pointerEvents="none" />
       </View>
       <View style={StyleSheet.flatten([styles.foot, { paddingBottom: 16 + insets.bottom }])} onLayout={(e) => setFootH(e.nativeEvent.layout.height)}>
+        {/* 리액션 띠 위 흐림: 위 내용이 띠 앞에서 잘리지 않고 스르르 사라져요 (모든 문제 같은 BandFade) */}
+        <BandFade />
         {foot}
       </View>
     </Animated.View>
@@ -91,6 +92,5 @@ export function TaskLayout({ children, foot, scrollRef, onScrollY }: { children:
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24, gap: BODY_GAP },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 26 },
   foot: { paddingHorizontal: 20, paddingTop: 10, gap: 10, backgroundColor: Colors.cream },
 });

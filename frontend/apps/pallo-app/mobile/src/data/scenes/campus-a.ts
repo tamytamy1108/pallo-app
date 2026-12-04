@@ -66,7 +66,7 @@ export const CAMPUS_A_SCENES: Record<string, SceneContent> = {
       ["첫날이라 조금 긴장되지만 설레요.","How are you feeling on your first day?","I'm a little nervous, but excited.","조금 긴장되지만 설레요.","nervous",["I'm a little bored, but excited.","I'm a little late, but excited."],"My heart is fluttering, but excited.",["nerve","angry"]],
       ["교수님을 어떻게 불러야 할지 물어봐요.",null,"What should we call you, Professor?","교수님을 어떻게 불러 드리면 될까요?","call",["What should we bring, Professor?","When should we call you, Professor?"],"Teacher, what is your name calling?",["say","name"]],
       ["친구도 교환학생이래요. 어디서 왔는지 물어요.","I'm an exchange student, too.","Oh, really? Where are you from?","아, 정말요? 어디서 왔어요?","Where",["Oh, really? Where are you going?","Oh, really? When did you come?"],"Oh, really? You are which country?",["What","Who"]],
-      ["수업이 끝났어요. 다음 수업에 보자고 해요.","Well, I have to go. Bye!","See you next class!","다음 수업에 봐요!","next",["See you last class!","See you in a minute!"],"Let's look next class!",["last","after"]],
+      ["수업이 끝났어요. 다음 수업에 보자고 해요.","Well, I have to go. Bye!","See you next class!","다음 수업에 봐요!","next",["See you last class!","See you in a minute!"],"Let's look next class!",["last","since"]],
     ],
     q0: [
       ["w","교환학생","I'm an exchange student.","exchange student",["transfer student","new student","guest student"]],

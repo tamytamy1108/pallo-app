@@ -18,7 +18,7 @@ import { GOOD_REACTIONS } from "@/data/lessons";
 import { haptic, sfx } from "@/lib/feedback";
 import { WordHead } from "@/components/lesson/word-head";
 import { useThumbGap } from "@/components/lesson/use-thumb-gap";
-import { useRevealAnswer } from "@/components/ui/reveal-answer";
+import { useRevealAnswer, withMark } from "@/components/ui/reveal-answer";
 
 import { Body, Foot, useRunner } from "../frame";
 import { AnsCards, TopPart } from "../parts";
@@ -295,7 +295,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
         ) : null}
         {t.btns ? null : (
           <View
-            ref={optsRef}
+            ref={withMark(optsRef, reveal.mark("opts"))}
             onLayout={measureOpts}
             style={StyleSheet.flatten([
               t.ox ? styles.ox : styles.opts,

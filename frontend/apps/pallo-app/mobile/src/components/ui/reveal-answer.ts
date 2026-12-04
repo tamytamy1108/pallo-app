@@ -4,7 +4,8 @@
  * 다 못 담을 만큼 길면 정답 칸이 먼저예요 — 정답 칸 위쪽이 화면 위로 밀려나지 않을 만큼만 내려요.
  *   const { scrollRef: answerScrollRef, mark: markAnswer } = useRevealAnswer(!!done);
  *   <ScrollView ref={answerScrollRef}> … <View ref={markAnswer('ans')} collapsable={false}><Opt … /></View> …
- * 이름 'ans' 가 정답 칸이에요. 다른 이름(고른 보기 · 해설)은 들어가면 좋은 것들.
+ * 이름 'ans' 가 정답 칸이에요. 다른 이름(고른 보기 · 해설 · 'opts' 보기 묶음 전체)은 들어가면 좋은 것들.
+ * 보기 묶음('opts')을 달면 정답이 이미 보여도 보기 후보가 모두 띠 위로 보이게 내려요 (사용자 요청 2026-12-04).
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { ScrollViewInstance, ViewInstance } from 'react-native';
@@ -18,6 +19,12 @@ const TOP_ROOM = 12;
 const REVEAL_AT_MS = [140, 560];
 
 type Box = { top: number; bottom: number };
+
+/** 엄지 자리 ref(useThumbGap) 와 보이게 할 칸 표시를 한 칸에 같이 달 때 */
+export const withMark = (r: RefObject<ViewInstance | null>, m: (v: ViewInstance | null) => void) => (v: ViewInstance | null) => {
+  r.current = v;
+  m(v);
+};
 type Measurable = Pick<ViewInstance, 'measureInWindow'>;
 
 const boxOf = (v: Measurable | null | undefined) =>

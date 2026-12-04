@@ -61,7 +61,7 @@ export const TRAVEL_B_SCENES: Record<string, SceneContent> = {
       ["직원이 계산 방법을 물어요. 카드로 내고 싶어요.","How would you like to pay?","By card, please.","카드로 할게요.","card",["By cash, please.","By bus, please."],"I will pay to card.",["cart","check"]],
       ["여행자라 면세가 되는지 궁금해요.",null,"Can I get a tax refund?","택스 리펀(세금 환급) 받을 수 있나요?","tax refund",["Can I get a tax form for my job?","Can I get a refund on my ticket?"],"Please make it duty-free price.",["tax return","tax free"]],
       ["직원이 영수증이 필요한지 물어요.","Would you like the receipt?","Yes, please.","네, 주세요.",null,["Yes, I'd like.","No, I'd like it."],"Yes, give.",[]],
-      ["어제 산 신발이 안 맞아요. 돈을 돌려받고 싶어요.","How can I help you?","I'd like a refund, please.","환불받고 싶어요.","refund",["I'd like a discount, please.","I'd like a receipt, please."],"Money back, please.",["return","refill"]],
+      ["어제 산 신발이 안 맞아요. 돈을 돌려받고 싶어요.","How can I help you?","I'd like a refund, please.","환불받고 싶어요.","refund",["I'd like a discount, please.","I'd like a receipt, please."],"Money back, please.",["refuse","refill"]],
       ["색은 마음에 안 드는데 옷은 좋아요. 다른 색으로 바꾸고 싶어요.",null,"Can I exchange this for another color?","이걸 다른 색으로 교환할 수 있나요?","exchange",["Can I change my clothes here?","Can I paint this another color?"],"Can I change color this?",["excuse","expand"]],
       ["직원이 영수증이 있냐고 물어요. 가지고 있어요.","Do you have the receipt?","Yes, here it is.","네, 여기 있어요.","here",["Yes, there it goes.","No, here I am."],"Yes, receipt is exist.",["her","hear"]],
       ["계산된 금액이 가격표보다 비싸요.","That'll be 60 dollars.","I think I was overcharged.","돈이 더 많이 계산된 것 같아요.","overcharged",["I think I was undercharged.","I think my phone is charged."],"Price is wrong, too expensive.",["overcooked","overpaid"]],

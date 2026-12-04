@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { BODY_GAP, BODY_TOP } from '@/components/lesson/lesson-ui';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { BandFade } from '@/components/lesson/band-fade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
@@ -81,10 +81,8 @@ export function Foot({ children }: { children: ReactNode }) {
   );
 }
 
-/** 아래 고정 칸 위 흐림: 글이 칸 밑으로 스르르 사라지게 (리액션이 떠 있는 느낌) */
-export const FootFade = () => (
-  <LinearGradient pointerEvents="none" colors={['rgba(251,246,234,0)', Colors.cream]} style={{ position: 'absolute', left: 0, right: 0, top: -26, height: 26 }} />
-);
+/** 아래 고정 칸 위 흐림: 글이 칸 밑으로 스르르 사라지게 (리액션이 떠 있는 느낌) · 모든 레벨 · 상황 맵 같은 리액션 띠 흐림 (lesson/band-fade) — 아래 칸의 첫 자식으로 */
+export const FootFade = BandFade;
 
 
 const styles = StyleSheet.create({

@@ -388,7 +388,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
         ["I might drop off the call at three.","drop off the call","3시에 ___ 수도 있어요.","먼저 나갈","통화에서 나가다"],
         ["I’ll ping you the deck after this.","ping","끝나고 자료를 ___ 드릴게요.","보내","메시지로 보내다"],
         ["Let’s split into breakout rooms.","breakout rooms","___으로 나눠서 얘기해요.","소그룹 방"],
-        ["I have a hard stop at four.","a hard stop","4시에 ___이 있어요.","끝낼 시간","반드시 끝내야 하는 시각"],
+        ["I have a hard stop at four.","a hard stop","4시에는 ___ 해요.","꼭 끝내야","반드시 끝내야 하는 시각"],
       ],
     },
   },

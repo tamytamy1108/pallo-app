@@ -534,7 +534,8 @@ function MissedRow({ mis, L, source }: { mis: Mission; L: number; source: string
   return (
     <View style={styles.missRow}>
       <View style={styles.flex}>
-        <PText style={styles.itQ} color={SUB}>
+        {/* 낱말 뜻 줄은 위에 읽기가 붙어서 제목과 한 칸 더 띄워요 (2026-12-04) */}
+        <PText style={[styles.itQ, gloss && styles.itQGloss]} color={SUB}>
           {mis.t}
         </PText>
         {gloss ? (
@@ -632,6 +633,7 @@ const styles = StyleSheet.create({
   it: {},
   itDot: { position: 'absolute', left: -23, top: 4, width: 14, height: 14, borderRadius: 7, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.yellow },
   itQ: { marginBottom: 4, fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
+  itQGloss: { marginBottom: 8 },
   // 내 답 칸: 글 + 저장 버튼 한 줄 (놓친 미션 missRow 와 같은 안쪽 여백 · 가운데 맞춤)
   itA: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingLeft: 12, paddingRight: 10, borderRadius: 14, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1' },
   itText: { fontFamily: Font.body700, fontSize: 15, lineHeight: 15 * 1.55 },

@@ -10,11 +10,13 @@ import { rememberMode, startModeWithCard } from '@/state/answer-mode';
 import { AnswerSlot, WordCard } from '@/components/lesson/word-card';
 import { WordHead } from '@/components/lesson/word-head';
 import { Appear } from '@/components/ui/appear';
+import { BandFade } from '@/components/lesson/band-fade';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
+import { rubyPieces } from '@/data/ja/furigana';
 import { BAD_REACTIONS, BAD_REACTIONS_JA, GOOD_REACTIONS, GOOD_REACTIONS_JA, type ShadowTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
@@ -103,6 +105,8 @@ export function ShadowTask({
   const noSpeak = (noSpeakProp ?? prefs.noSpeak) || getStudyLang() === 'ja';
   // 일본어는 띄어쓰기가 적어 카드가 한 장뿐일 때가 있어요 → 낱말 · 조사 · です 로 더 잘게 (lib/words jaTiles · 보여 주는 문장 · 소리 · 저장은 원래 글 그대로)
   const words = jaSplit && isJaText(task.en) ? jaTiles(task.en) : task.en.split(/\s+/);
+  // 카드에 보이는 글: 일본어 카드는 문장 전체로 단 요미가나를 나눠 써요 (카드만 따로 달면 相手の 方 · 試験の 時 읽기가 틀려요)
+  const [shown] = useState(() => (jaSplit && isJaText(task.en) ? rubyPieces(task.en, words) : words));
   const steps = useHintSteps(task.hints);
   const { ref: thumbRef, onLayout: thumbLayout, gap: thumbGap, measuring: thumbMeasuring } = useThumbGap();
   const N = words.length;
@@ -399,14 +403,14 @@ export function ShadowTask({
 
         {/* 문장 줄 · 카드 자리는 고르기 답 버튼과 같은 규칙으로 엄지 가까이 (큰 폰만 · use-thumb-gap) */}
         <View ref={thumbRef} onLayout={thumbLayout} style={StyleSheet.flatten([styles.thumbBox, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, thumbMeasuring && styles.measuring])}>
-          <Chain words={words} used={used} focus={focus} done={done} glossOf={glossOf} />
+          <Chain words={words} shown={shown} used={used} focus={focus} done={done} glossOf={glossOf} />
           {!done && <View style={styles.rule} />}
 
           {!done && (
             <View style={styles.pool}>
               {pool.map((i) => (
                 <Appear key={i} kind="popIn">
-                  <WordCard word={words[i]} gloss={glossOf?.(words[i])} state={said.includes(i) ? 'said' : hintCard === i ? 'hint' : 'pool'} shake={shake?.i === i ? shake.n : 0} onPress={() => tapCard(i)} />
+                  <WordCard word={shown[i]} gloss={glossOf?.(words[i])} state={said.includes(i) ? 'said' : hintCard === i ? 'hint' : 'pool'} shake={shake?.i === i ? shake.n : 0} onPress={() => tapCard(i)} />
                 </Appear>
               ))}
             </View>
@@ -451,6 +455,8 @@ export function ShadowTask({
           setFootH(e.nativeEvent.layout.height);
           onFootHeight?.(e.nativeEvent.layout.height);
         }}>
+        {/* 리액션 띠 위 흐림: 'Not quite!' 띠가 올라와도 단어 카드 줄이 딱 잘리지 않고 스르르 사라져요 (모든 문제 같은 BandFade · 2026-12-04) */}
+        <BandFade />
         {done ? (
           <>
             {/* 리액션: 모든 레벨 같은 띠 (FeedbackBand) + 붙은 버튼 */}
@@ -524,7 +530,7 @@ function PatternHead({ head }: { head: NonNullable<Task['head']> }) {
 }
 
 /** 이어진 카드 줄 + 다음 빈칸. 같은 줄에 붙은 카드 사이엔 잉크 연결선 */
-function Chain({ words, used, focus, done, glossOf }: { words: string[]; used: number[]; focus: boolean[]; done: boolean; glossOf?: (word: string) => string | undefined }) {
+function Chain({ words, shown, used, focus, done, glossOf }: { words: string[]; shown: string[]; used: number[]; focus: boolean[]; done: boolean; glossOf?: (word: string) => string | undefined }) {
   const [rows, setRows] = useState<Record<number, number>>({});
   const onRow = (k: number) => (e: LayoutChangeEvent) => {
     const y = Math.round(e.nativeEvent.layout.y);
@@ -536,7 +542,7 @@ function Chain({ words, used, focus, done, glossOf }: { words: string[]; used: n
         <Appear key={k} kind="linkUp" onLayout={onRow(k)} style={styles.chainItem}>
           {k > 0 && rows[k] != null && rows[k] === rows[k - 1] && <View style={styles.link} />}
           {/* 다 이으면 줄 전체가 파도처럼 (2번째마다 .05초 · 3번째마다 .1초 늦게) */}
-          <WordCard word={words[k]} gloss={glossOf?.(words[k])} state="linked" focus={focus[k]} wave={done ? ((k + 1) % 3 === 0 ? 100 : (k + 1) % 2 === 0 ? 50 : 0) : undefined} />
+          <WordCard word={shown[k]} gloss={glossOf?.(words[k])} state="linked" focus={focus[k]} wave={done ? ((k + 1) % 3 === 0 ? 100 : (k + 1) % 2 === 0 ? 50 : 0) : undefined} />
         </Appear>
       ))}
       {!done && <AnswerSlot />}

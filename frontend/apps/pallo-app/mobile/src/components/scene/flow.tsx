@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useHintSteps } from '@/components/lesson/hint-steps';
 import { ASK_GAP } from '@/components/lesson/lesson-ui';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
-import { useRevealAnswer } from '@/components/ui/reveal-answer';
+import { useRevealAnswer, withMark } from '@/components/ui/reveal-answer';
 import { Peek, useStreakCheer } from '@/components/lesson/peek';
 import { isJaText } from '@/lib/study-lang';
 import { PText } from '@/components/ui/text';
@@ -180,7 +180,7 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
         <StaffBubble X={X} en={m.staff[0]} ko={m.staff[1]} show={show} L={L} revealed={!!done} />
         {/* 힌트 글은 다른 문제처럼 문제(직원 말) 바로 아래, 보기 위 */}
         {steps.cards}
-        <View ref={optsRef} onLayout={measureOpts} style={[styles.opts, { marginTop: OPTS_TOP + thumbGap }, measuring && styles.measuring]} accessibilityLabel="보기">
+        <View ref={withMark(optsRef, markAnswer('opts'))} onLayout={measureOpts} style={[styles.opts, { marginTop: OPTS_TOP + thumbGap }, measuring && styles.measuring]} accessibilityLabel="보기">
           {/* 낱말 뜻(B-2)은 답이 나온 뒤 모든 보기에 — 고르기 전에 보이면 답을 알려 줘요 (2026-12-04) */}
           {opts.map((o, k) => (
             <View key={`${k}-${o}`} ref={o === ans ? markAnswer('ans') : o === done ? markAnswer('pick') : undefined} collapsable={false}>

@@ -5,7 +5,7 @@
  * 낱말 · 문법은 그 장면의 Word Bank(bank) · 왕기초 문제(q0) 에서 이 문장에 든 것만 골라요.
  */
 import type { HintStep } from '@/components/lesson/hint-steps';
-import { autoRuby, kanaRuby, noRuby, rubyModeOfTier } from '@/data/ja/furigana';
+import { autoRuby, kanaRuby, noRuby, rubyModeOfTier, rubyPieces } from '@/data/ja/furigana';
 import type { SceneContent } from '@/data/situation-content';
 
 const KANJI = /[㐀-鿿々]/;
@@ -90,8 +90,12 @@ export function jaHints(x: JaHintInput): HintStep[] {
   if (x.cards) {
     // 카드 잇기 (미션 익히기): 순서를 알려 주지 않는 힌트부터 — 카드 읽기 → 낱말 → 문법 → 첫 마디
     // 문절째로 읽어요 (낱말만 떼면 何 · 人 · 中 소리가 바뀌어요)
-    const kanjiCards = [...new Set(x.ans.split(/\s+/).filter((w) => KANJI.test(w)))].sort((a, b) => a.length - b.length || a.localeCompare(b, 'ja'));
-    if (!allShown) push('카드 읽기', kanjiCards.map(autoRuby).join('   '));
+    // 읽기는 문장 전체로 달아 어절대로 나눠요 (試験の 時 · お忙しい 中 처럼 앞 낱말로 읽기가 바뀌어요)
+    const toks = x.ans.trim().split(/\s+/);
+    const rubied = rubyPieces(x.ans, toks);
+    const read = new Map(toks.map((w, k) => [w, rubied[k]] as const));
+    const kanjiCards = [...new Set(toks.filter((w) => KANJI.test(w)))].sort((a, b) => a.length - b.length || a.localeCompare(b, 'ja'));
+    if (!allShown) push('카드 읽기', kanjiCards.map((w) => read.get(w) ?? autoRuby(w)).join('   '));
     push('낱말', words.join('\n'));
     push('문법', grammar);
     push('첫 마디', firstWords(x.ans));

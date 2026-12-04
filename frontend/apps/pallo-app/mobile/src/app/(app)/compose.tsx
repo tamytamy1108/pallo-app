@@ -1,6 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { apiErrorMessage } from '@/api/errors';
 import { useCommunityWriteForm, useWriteCommunityPost } from '@/api/use-community';
@@ -258,12 +259,28 @@ export default function ComposeScreen() {
 }
 
 /**
+ * 세로로 긴 사진: 시트는 이미 화면 위 끝(바깥 눌러 닫을 자리 72)까지 커져 있어서, 틀이 폭 그대로면 시트 안을 위아래로 스크롤해야 했어요.
+ * 사진 맞추기 화면이 스크롤 없이 한눈에 들어오게 — 틀 높이를 남는 높이까지로 줄이고 (비율 그대로 · 가운데) 폭을 그만큼 좁혀요 (2026-12-04).
+ * CHROME = 시트 손잡이 · 제목 · 아래 사진 줄 · 안내 줄 · 다음 버튼 칸 높이를 더한 값.
+ */
+const CHROME = 330;
+function usePreviewFit(r: number) {
+  const { height: winH, width: winW } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const maxH = winH - insets.top - 72 - insets.bottom - CHROME;
+  const full = winW - 36;
+  if (maxH <= 0 || full / r <= maxH) return null;
+  return { width: Math.max(160, maxH * r), alignSelf: 'center' as const };
+}
+
+/**
  * 사진 맞추기 틀 (게시물 틀 비율 r = 첫 장 비율, 3:4 ~ 1.91:1): 두 손가락 확대(최대 4배) · 한 손가락 이동 · 두 번 눌러 처음대로.
  * 피드 카드 사진 칸과 같은 모양 — 가로는 칸 폭 그대로(넘치지 않아요), 세로는 폭 / r. 사진이 틀보다 길면 넘친 쪽이 잘려 보여요.
  */
 function CropFrame({ d, r, onChange, onRemove }: { d: Draft; r: number; onChange: (f: PhotoFraming) => void; onRemove: () => void }) {
+  const fit = usePreviewFit(r);
   return (
-    <PhotoFrame uri={d.uri} framing={d.framing} onChange={onChange} style={[styles.prev, { aspectRatio: r }]} accessibilityLabel="올릴 사진 미리 보기 · 끌어서 위치 맞추기">
+    <PhotoFrame uri={d.uri} framing={d.framing} onChange={onChange} style={[styles.prev, { aspectRatio: r }, fit]} accessibilityLabel="올릴 사진 미리 보기 · 끌어서 위치 맞추기">
       <LgButton label="사진 빼기" tone="white" height={34} fontSize={12.5} onPress={onRemove} style={styles.unimg} />
     </PhotoFrame>
   );

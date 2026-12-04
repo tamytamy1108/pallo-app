@@ -1702,18 +1702,18 @@ BUILD.study2 = (EL, SC) => {
 
 
 // ================= 일본어 스터디 맵 · 일본 도시 섬 =================
-// 레벨 순서 = 실제 지도의 남서 → 북동: 0 오키나와(Lv.0 · 0.5 두 권) · 1 오사카(Lv.1) · 2 교토(Lv.2) · 3 도쿄(Lv.3) · 4 홋카이도 삿포로(Lv.4)
+// 레벨 순서 = 실제 지도의 남서 → 북동: 0 오키나와(Lv.0 · 0.5 두 권) · 1 오사카(Lv.1) · 2 교토(Lv.2) · 3 도쿄(Lv.3) · 4 삿포로(Lv.4)
 // 하늘에 뜬 도시 섬마다 그 도시 랜드마크 · 배경은 마쓰리 밤 (달 · 제등 줄 · 불꽃 · 달빛 후지산 · 밤 구름) 그림 한 장
 const JP_CITY = [
-  // 땅 색이 섬마다 달라요: 오키나와 바다 · 모래 · 잔디 · 오사카 따뜻한 벽돌 포장(도톤보리) · 교토 이끼 정원 · 도쿄 하늘빛 보도 · 홋카이도 하얀 눈
+  // 땅 색이 섬마다 달라요: 오키나와 바다 · 모래 · 잔디 · 오사카 따뜻한 벽돌 포장(도톤보리) · 교토 이끼 정원 · 도쿄 하늘빛 보도 · 삿포로 하얀 눈
   { ko: '오키나와', en: 'OKINAWA', top: 0xF7DFA6, soil: 0xE2BF86, glow: .3 },
   { ko: '오사카', en: 'OSAKA', top: 0xF2B07E, soil: 0xB98263, glow: .28 },
   { ko: '교토', en: 'KYOTO', top: 0x86C46A, soil: 0xB98E6C, glow: .28 },
   { ko: '도쿄', en: 'TOKYO', top: 0xA9B8F0, soil: 0x8E8CB4, glow: .28 },
-  { ko: '홋카이도', en: 'HOKKAIDO', top: 0xFFFFFF, soil: 0xC9D6E6, glow: .5 },
+  { ko: '삿포로', en: 'SAPPORO', top: 0xFFFFFF, soil: 0xC9D6E6, glow: .5 },
 ];
 const VERMIL = 0xE2532D;
-// 떠 있는 도시 섬: 흙 판 + 풀(홋카이도는 눈) · 아래로 갈수록 좁아지는 바위 뿌리 · 밑에 구름 고리
+// 떠 있는 도시 섬: 흙 판 + 풀(삿포로는 눈) · 아래로 갈수록 좁아지는 바위 뿌리 · 밑에 구름 고리
 // 일본 섬 판: islandGeo 와 같은 판 (같은 꼭짓점) — 가운데 맞추기(center)만 한 번에 해요 (three 의 center 는 꼭짓점을 여러 번 훑어서 판 10장에 오래 걸렸어요)
 function jpIslandGeo(R, rad, depth) { const sh = new THREE.Shape(), N = 120;
   for (let i = 0; i <= N; i++) { const a = i / N * TAU, r = rad * R(a), x = Math.cos(a) * r, y = Math.sin(a) * r; i ? sh.lineTo(x, y) : sh.moveTo(x, y); }
@@ -1732,7 +1732,7 @@ function jpIsle(sc, R, rad, x, z, c, i) { const g = new THREE.Group();
   [[rad, .35, c.soil, .1], [rad * .96, .2, c.top, .68]].forEach(([r, d, col, yy]) => { const m = M3(jpIslandGeo(R, r, d), col, .05); m.rotation.y = Math.PI; if (col === c.top) lit(m); g.add(at(m, 0, yy, 0)); });
   // 풀 가장자리 몽글몽글
   for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, rr = rad * .96 * R(a), d = lit(jpSph(.11 * (.8 + (k % 3) * .2), c.top, 0)); d.scale.y = 1.5; d.position.set(Math.cos(a) * rr, .66, Math.sin(a) * rr); g.add(d); }
-  // 바위 뿌리 (두 단 원뿔) · 늘어진 덩굴 (홋카이도는 고드름처럼 하얗게)
+  // 바위 뿌리 (두 단 원뿔) · 늘어진 덩굴 (삿포로는 고드름처럼 하얗게)
   const c1 = new THREE.ConeGeometry(rad * .92, 1.0, 10, 2); c1.rotateX(Math.PI); g.add(at(M3(c1, 0xA9846E, .04), 0, -.55, 0));
   const c2 = new THREE.ConeGeometry(rad * .5, 1.0, 8, 2); c2.rotateX(Math.PI); g.add(at(M3(c2, 0x7E6457, .03), 0, -1.35, 0));
   const vc = i === 4 ? 0xE8F1FA : 0x5DAA5E;
@@ -1922,7 +1922,7 @@ function jpMark(S, g, lv, y) { const A = [];
     for (let k = 0; k < 6; k++) { const st = flat(new THREE.PlaneGeometry(.06, .36), 0xFFFFFF, .95); st.rotation.z = .7; st.position.set(-.15 + Math.cos(.7) * (k - 2.5) * .1, y + .006, .45 - Math.sin(.7) * (k - 2.5) * .1); g.add(st); }
     for (let k = 0; k < 6; k++) { const st = flat(new THREE.PlaneGeometry(.06, .36), 0xFFFFFF, .95); st.rotation.z = .7 + Math.PI / 2; st.position.set(-.55 + Math.sin(.7) * (k - 2.5) * .1, y + .006, .05 + Math.cos(.7) * (k - 2.5) * .1); g.add(st); }
     [[.55, .2], [-.85, -.3], [.2, .75]].forEach(([x, z]) => { g.add(at(M3(new THREE.CylinderGeometry(.02, .025, .16, 6), 0x7A5440, 0), x, y + .08, z)); g.add(at(jpSph(.09, 0x6DBE6A, .012), x, y + .2, z)); }); }
-  if (lv === 4) { // 홋카이도 삿포로: 시계탑 · 눈사람 · 눈 덮인 전나무 · 눈 내림
+  if (lv === 4) { // 삿포로: 시계탑 · 눈사람 · 눈 덮인 전나무 · 눈 내림
     const ct = new THREE.Group(); ct.add(at(M3(new THREE.BoxGeometry(.6, .34, .38), 0xF7F4EE, .015), 0, .17, 0)); ct.add(at(jpRoof(.86, .56, .2, 0xC8433A), 0, .44, 0));
     for (let k = 0; k < 3; k++) ct.add(at(M3(new THREE.BoxGeometry(.08, .12, .01), 0x7FA7E8, 0), -.18 + k * .18, .18, .195));
     ct.add(at(M3(new THREE.BoxGeometry(.2, .32, .2), 0xF7F4EE, .012), 0, .66, 0)); const cf = new THREE.Mesh(new THREE.CircleGeometry(.075, 20), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (c, W) => { c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(64, 64, 60, 0, 7); c.fill(); c.lineWidth = 8; c.strokeStyle = '#1E1A2B'; c.stroke(); c.lineCap = 'round'; c.beginPath(); c.moveTo(64, 64); c.lineTo(64, 26); c.moveTo(64, 64); c.lineTo(90, 72); c.stroke(); }) }));
@@ -2062,7 +2062,7 @@ function jpSkyTex() { const W = 680, H = 860, c = makeCanvas(); c.width = W; c.h
 /** 섬 둘레를 도는 고래상어 크기 */
 const WS_SCALE = 1.8;   // 1.0 은 너무 작았어요 (사용자 · 2026-12-03)
 BUILD.japan = (EL, SC) => {
-  // 영어 맵(study2)처럼 좌우로 번갈아 · 위로 갈수록 높이 (하늘 계단): 오키나와 → 오사카 → 교토 → 도쿄 → 홋카이도 · 마쓰리 밤하늘 · 달빛 후지산 앞에 떠요
+  // 영어 맵(study2)처럼 좌우로 번갈아 · 위로 갈수록 높이 (하늘 계단): 오키나와 → 오사카 → 교토 → 도쿄 → 삿포로 · 마쓰리 밤하늘 · 달빛 후지산 앞에 떠요
   const SP = [[-3.1, -9.6], [3.3, -4.9], [-3.3, -.3], [3.1, 4.3], [-2.2, 8.6]], HT = [0, 1.4, 2.8, 4.2, 5.6], SH = [SHAPES.peanut, SHAPES.squircle, SHAPES.scallop, SHAPES.squircle, SHAPES.bean], RAD = [1.5, 1.5, 1.45, 1.5, 1.55];
   const S = stage(EL, { half: 8.6, pos: CAM, target: new THREE.Vector3(0, 3.4, 0), bg: jpSkyTex(), az: [.2, 1.2] }), sc = S.sc;
   // 구름 바다 (영어 맵 study2 와 같은 방식): 아래 넓게 깔린 안개 판 + 줄지어 흘러가는 몽실 구름 — 밤이라 라벤더빛

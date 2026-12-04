@@ -123,7 +123,7 @@ export default function LibraryScreen() {
       return [title, levelProgress(main.study), isle.books.some((i) => mine.includes(i)) ? 'cur' : 'open'];
     });
     sc.sel = Math.max(0, isles.findIndex((isle) => isle.books.includes(bi)));
-    // 영어 = 하늘 계단 · 놀이공원 섬, 일본어 = 일본 도시 섬 (오키나와 → 홋카이도)
+    // 영어 = 하늘 계단 · 놀이공원 섬, 일본어 = 일본 도시 섬 (오키나와 → 삿포로)
     return { slot: 'study', id: MAP_PRESETS[ja ? 'island-study-ja' : 'island-study'].build, sc, order: -1 };
   })();
   const liveWorld = sitMap ? sitWorld(sitMap) : !st.sitMode ? studyWorld : null;

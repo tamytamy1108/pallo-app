@@ -17,7 +17,7 @@ import { savePos } from '@/state/progress';
 import { useHintSteps } from '@/components/lesson/hint-steps';
 import { ASK_GAP, SpeakerButton } from '@/components/lesson/lesson-ui';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
-import { useRevealAnswer } from '@/components/ui/reveal-answer';
+import { useRevealAnswer, withMark } from '@/components/ui/reveal-answer';
 import { isJaText } from '@/lib/study-lang';
 
 import { glossScriptOf, sceneGloss } from './gloss-line';
@@ -212,12 +212,12 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
         </View>
         {/* 힌트 글은 다른 문제처럼 문제 칸 바로 아래, 보기 위 */}
         {steps.cards}
-        <View ref={optsRef} onLayout={measureOpts} style={[styles.opts, { marginTop: OPTS_TOP + thumbGap }, measuring && styles.measuring]} accessibilityLabel="보기">
+        <View ref={withMark(optsRef, markAnswer('opts'))} onLayout={measureOpts} style={[styles.opts, { marginTop: OPTS_TOP + thumbGap }, measuring && styles.measuring]} accessibilityLabel="보기">
           {opts.map((o, k) => (
             // 문제를 끝내면 모든 보기에 뜻 (답하기 전엔 안 보여요 — 정답 힌트가 되니까).
             // 일본어는 문장 · 빈칸 낱말 모두 낱말별 뜻 B-2 (우리 통일 · 2026-12-04) · 영어는 아래 회색 뜻 줄 그대로
             <View key={`${k}-${o}`} ref={o === item.ans ? markAnswer('ans') : o === done ? markAnswer('pick') : undefined} collapsable={false}>
-              <Opt label={o} sub={done ? item.optKo?.[o] : undefined} gloss={done ? sceneGloss(o) : undefined} script={glossScriptOf(lv)} state={stateOf(o)} onPress={() => choose(o)} />
+              <Opt label={o} sub={done ? item.optKo?.[o] : undefined} gloss={done ? sceneGloss(o, item.mk[0]) : undefined} script={glossScriptOf(lv)} state={stateOf(o)} onPress={() => choose(o)} />
             </View>
           ))}
         </View>

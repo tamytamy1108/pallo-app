@@ -389,7 +389,7 @@ const BASE_SCENES: Record<string, SceneContent> = {
     ],
     q0: [
       ["w","회의","Shall we start the meeting?","meeting",["meal","menu","message"]],
-      ["w","명함","Here's my business card.","business card",["name card","credit card","ID card"]],
+      ["w","명함","Here's my business card.","business card",["business trip","credit card","ID card"]],
       ["w","~을 담당하는","I'm in charge of marketing.","in charge of",["in change of","on charge of","charge for"]],
       ["w","동료","This is my coworker, Jin.","coworker",["customer","boss","guest"]],
       ["w","일정","Let's check the schedule.","schedule",["budget","contract","invoice"]],
