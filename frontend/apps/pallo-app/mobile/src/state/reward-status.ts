@@ -35,6 +35,10 @@ export type RewardStatus = {
   note: string;
   /** 기간이 있는 보상의 남은 기간 ('남은 기간 28일' · '오늘 마감') — 진행 중일 때만 */
   timeLeft: string | null;
+  /** 남은 날 수 (오늘 포함 · 기간이 있고 진행 중일 때만) */
+  daysLeft: number | null;
+  /** 기간 첫날 전이면 'M.D' (그날부터 세어요) */
+  startsOn: string | null;
 };
 
 export type RewardSections = { open: RewardStatus[]; got: RewardStatus[]; ended: RewardStatus[]; total: number };
@@ -91,18 +95,19 @@ export function rewardStatusOf(r: RewardRule, { progress, got, now, weekRank }: 
 
   if (phase === 'got') {
     const d = new Date(gotAt ?? 0);
-    return { ...base, gotLabel: `${d.getMonth() + 1}월 ${d.getDate()}일에 받았어요`, note: '', timeLeft: null };
+    return { ...base, gotLabel: `${d.getMonth() + 1}월 ${d.getDate()}일에 받았어요`, note: '', timeLeft: null, daysLeft: null, startsOn: null };
   }
-  if (phase === 'ended') return { ...base, gotLabel: null, note: '기간이 끝났어요', timeLeft: null };
+  if (phase === 'ended') return { ...base, gotLabel: null, note: '기간이 끝났어요', timeLeft: null, daysLeft: null, startsOn: null };
 
   const left = r.need - cur;
   const note = notYet && r.from ? `${md(r.from)}부터 세어요` : !bar ? onceNote(r, weekRank) : left > 0 ? `${left}${r.unit} 더 ${r.act ?? '채우면'} 받아요` : '다 채웠어요 · 곧 들어와요';
   let timeLeft: string | null = null;
+  let daysLeft: number | null = null;
   if (r.to && !notYet) {
-    const days = Math.round((dayStart(r.to) - today) / DAY) + 1;
-    timeLeft = days <= 1 ? '오늘 마감' : `남은 기간 ${days}일`;
+    daysLeft = Math.round((dayStart(r.to) - today) / DAY) + 1;
+    timeLeft = daysLeft <= 1 ? '오늘 마감' : `남은 기간 ${daysLeft}일`;
   }
-  return { ...base, gotLabel: null, note, timeLeft };
+  return { ...base, gotLabel: null, note, timeLeft, daysLeft, startsOn: notYet && r.from ? md(r.from) : null };
 }
 
 /** 보상을 진행 중 · 받은 보상(최근 받은 것 먼저) · 지난 보상으로 나눠요 */

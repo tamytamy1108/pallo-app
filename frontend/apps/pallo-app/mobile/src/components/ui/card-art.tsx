@@ -6,7 +6,7 @@ import Svg, { Circle, ClipPath, Defs, G, Line, Path, Pattern, Polygon, Rect, Tex
 import { PText, tightLines } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { cardColor, cardDark, resolveDesign, type CardDesign } from '@/data/poster-colors';
-import { posterLineWidth, runFont, SCRIPT_RUNS } from '@/lib/script-fonts';
+import { HANGUL, posterLineWidth, runFont, SCRIPT_RUNS } from '@/lib/script-fonts';
 
 /*
  * 대표 카드 그림 (디자인 20가지 · 고른 색 · 적은 문구). 시안: 카드 고르기 보드(2026-12-04)에서 고른 N2 N4–N7 N10 · A2 A6 A7 A9 A14 A15 · B2 B4 B5 B8–B12.
@@ -169,6 +169,12 @@ function Words({ design, look, words, W, H, k, down }: { design: CardDesign; loo
   }
 }
 
+/**
+ * 형광펜 길이용 글자 폭: 크기 맞추기(posterLineWidth)는 한글을 1로 넉넉히 세는데, 실제 한글 글꼴(Black Han Sans)은 약 0.8이라
+ * 그대로 쓰면 한글 줄 형광펜이 글자보다 길게 삐져나왔어요 (아이폰에서 확인 · 2026-12-04)
+ */
+const inkWidth = (word: string) => posterLineWidth(word, 'anton') - [...word].filter((ch) => HANGUL.test(ch)).length * 0.2;
+
 /** 형광펜 줄 색 (시안 A6) */
 const highlightOf = (look: Look) => {
   if (look.bg === YELLOW) return 'rgba(208,121,142,0.75)';
@@ -201,7 +207,7 @@ function SvgWords({ mode, look, words, W, H, k, top, room }: { mode: 'note' | 'n
     const hl = highlightOf(look);
     body = words.map((word, i) => (
       <G key={i}>
-        <Rect x={x - 3} y={base(i) - fs * 0.38} width={posterLineWidth(word, 'anton') * fs + 6} height={fs * 0.42} rx={2} fill={hl} />
+        <Rect x={x - 3} y={base(i) - fs * 0.38} width={inkWidth(word) * fs + 6} height={fs * 0.42} rx={2} fill={hl} />
         {line(word, i, { fill: look.text })}
       </G>
     ));

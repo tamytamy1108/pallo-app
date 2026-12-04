@@ -3,7 +3,7 @@
  *  - 스파크 잔액 = GET /me/sparks (api/use-sparks). 이번 주 받은 스파크 · 모으는 방법마다 지금 상태 = 기기 장부(state/ledger) ·
  *    오늘 목표(state/today-goal) · 연속 학습(state/progress). 서버가 생기면 GET /me/rewards 로 같은 모양을 채워요.
  *  - 포인트 = 마이 BFF(GET /me/mypage) ranking — 이번 주 내 포인트 · 순위 · 3위 점수. 매주 월요일 0부터 (서버 weekStart · state/me weekKey).
- *  - 보상 = state/reward-status (진행 중 · 받은 보상 · 지난 보상).
+ *  - 보상 = state/reward-status (진행 중 · 받은 보상 · 지난 보상) → 가로로 넘기는 보상 카드 줄(stickers: 진행 중 → 받음 → 기간 끝남).
  * 화면은 여기서 만든 값을 그리기만 해요.
  */
 import { useMyPage } from '@/api/use-my-page';
@@ -14,7 +14,7 @@ import { RANK_TOP_N, SPARK_ATTEND, SPARK_FIRST_POST, SPARK_MEET, SPARK_RANK_TOP,
 import { useRewards as useLedger, type RewardEvent } from '@/state/ledger';
 import { useMe } from '@/state/me';
 import { myStudyStreak, useStudyDays } from '@/state/progress';
-import { useRewardStatus, type RewardSections } from '@/state/reward-status';
+import { useRewardStatus, type RewardSections, type RewardStatus } from '@/state/reward-status';
 import { STREAK_SPARK_EVERY } from '@/state/sparks';
 import { DAILY_GOAL, dayKey, useTodayDone, weekKey } from '@/state/today-goal';
 
@@ -31,6 +31,10 @@ export type SparkWay = {
   amount: number;
   /** 지금 상태 한 줄 ('오늘 1/2개' · '받았어요') */
   status: string;
+  /** 줄 아래 짧은 한 줄 ('2일 더' · '오늘 완료') */
+  short: string;
+  /** 이번 몫을 다 받아서 흐리게 (오늘 목표 · 연속 학습 · 첫 글 — 출석 · 모임은 매번 받으니 안 흐려요) */
+  faded: boolean;
   /** 오늘 · 이번에 받을 몫을 이미 받았는지 */
   done: boolean;
   /** 진행 막대 (있는 것만) */
@@ -45,7 +49,7 @@ export type SparkOverview = {
   ways: SparkWay[];
 };
 
-export type PointWay = { label: string; value: string };
+export type PointWay = { key: 'step' | 'attend' | 'speed'; label: string; value: string };
 
 export type PointOverview = {
   /** 이번 주 포인트 */
@@ -61,7 +65,24 @@ export type PointOverview = {
   resetNote: string;
 };
 
-export type RewardsOverview = { sparks: SparkOverview; points: PointOverview; rewards: RewardSections };
+/** 보상 카드 한 장 (가로 줄 · 모두 보기) */
+export type RewardSticker = {
+  s: RewardStatus;
+  /** 아이템을 색으로 (받음 · 진행이 시작됨). 아니면 회색 실루엣 */
+  lit: boolean;
+  /** 가는 진행 막대 + 오른쪽 글자 ('4/7' · '5위'). 셀 수 없으면 null */
+  bar: { ratio: number; label: string; tone: 'ink' | 'purple' } | null;
+  /** 아래 짧은 한 줄 ('3일 더 · 28일 남음' · '80P 더' · '12월 4일 받음' · '기간 끝남') */
+  line: { text: string; tone: 'rose' | 'purple' | 'mute' } | null;
+};
+
+export type RewardsOverview = {
+  sparks: SparkOverview;
+  points: PointOverview;
+  rewards: RewardSections;
+  /** 진행 중 → 받음 → 기간 끝남 */
+  stickers: RewardSticker[];
+};
 
 type SparkInput = {
   balance: number | null;
@@ -106,12 +127,12 @@ export function sparkOverview({ balance, events, now, todayDone, streak, weekRan
     balance,
     weekEarned: week.reduce((n, e) => n + e.amount, 0),
     ways: [
-      { key: 'goal', label: '오늘 목표 달성', amount: SPARK_GOAL, done: goalDone, status: goalDone ? '오늘 받았어요' : `오늘 ${Math.min(todayDone, DAILY_GOAL)}/${DAILY_GOAL}개`, progress: { cur: goalDone ? DAILY_GOAL : Math.min(todayDone, DAILY_GOAL), need: DAILY_GOAL } },
-      { key: 'streak', label: `${STREAK_SPARK_EVERY}일 연속 학습`, amount: SPARK_STREAK, done: streakDone, status: streakDone ? '오늘 받았어요' : `연속 ${streak}일 · ${STREAK_SPARK_EVERY - streakCur}일 더`, progress: { cur: streakCur, need: STREAK_SPARK_EVERY } },
-      { key: 'attend', label: '세션 출석', amount: SPARK_ATTEND, done: attend > 0, status: attend ? `이번 주 ${attend}번 받았어요` : '출석할 때마다 받아요', progress: null },
-      { key: 'meet', label: '번개 · 정기 모임 참여', amount: SPARK_MEET, done: meet > 0, status: meet ? `이번 주 ${meet}번 받았어요` : '모임마다 받아요', progress: null },
-      { key: 'post', label: '게시판 첫 글 · 첫 인사', amount: SPARK_FIRST_POST, done: post, status: post ? '받았어요' : '한 번 받아요', progress: null },
-      { key: 'rank', label: `주간 랭킹 TOP ${RANK_TOP_N}`, amount: SPARK_RANK_TOP, done: false, status: rankLine(weekRank), progress: null },
+      { key: 'goal', label: '오늘 목표 달성', amount: SPARK_GOAL, done: goalDone, faded: goalDone, status: goalDone ? '오늘 받았어요' : `오늘 ${Math.min(todayDone, DAILY_GOAL)}/${DAILY_GOAL}개`, short: goalDone ? '오늘 완료' : `오늘 ${Math.min(todayDone, DAILY_GOAL)}/${DAILY_GOAL}개`, progress: { cur: goalDone ? DAILY_GOAL : Math.min(todayDone, DAILY_GOAL), need: DAILY_GOAL } },
+      { key: 'streak', label: `${STREAK_SPARK_EVERY}일 연속 학습`, amount: SPARK_STREAK, done: streakDone, faded: streakDone, status: streakDone ? '오늘 받았어요' : `연속 ${streak}일 · ${STREAK_SPARK_EVERY - streakCur}일 더`, short: streakDone ? '오늘 받음' : `${STREAK_SPARK_EVERY - streakCur}일 더`, progress: { cur: streakCur, need: STREAK_SPARK_EVERY } },
+      { key: 'attend', label: '세션 출석', amount: SPARK_ATTEND, done: attend > 0, faded: false, status: attend ? `이번 주 ${attend}번 받았어요` : '출석할 때마다 받아요', short: attend ? `이번 주 ${attend}번 받음` : '출석할 때마다', progress: null },
+      { key: 'meet', label: '모임 참여', amount: SPARK_MEET, done: meet > 0, faded: false, status: meet ? `이번 주 ${meet}번 받았어요` : '모임마다 받아요', short: meet ? `이번 주 ${meet}번 받음` : '참여할 때마다', progress: null },
+      { key: 'post', label: '첫 글 · 첫 인사', amount: SPARK_FIRST_POST, done: post, faded: post, status: post ? '받았어요' : '한 번 받아요', short: post ? '받음' : '게시판에 한 번', progress: null },
+      { key: 'rank', label: `주간 랭킹 TOP ${RANK_TOP_N}`, amount: SPARK_RANK_TOP, done: false, faded: false, status: rankLine(weekRank), short: weekRank == null ? `TOP ${RANK_TOP_N} 안에 들면` : `지금 ${weekRank}위`, progress: null },
     ],
   };
 }
@@ -127,13 +148,50 @@ export function pointOverview({ points, rank, thirdPoints }: { points: number; r
     toTop,
     status,
     ways: [
-      { label: '단계 처음 끝내기', value: '단계마다 +P' },
-      { label: '세션 출석', value: `+${ATTEND_POINTS}P` },
-      { label: '빠른 답', value: '시간 안에 맞히면 더' },
+      { key: 'step', label: '단계 처음 끝냄', value: '단계마다 +P' },
+      { key: 'attend', label: '출석', value: `+${ATTEND_POINTS}P` },
+      { key: 'speed', label: '빠른 답 보너스', value: '시간 안에 맞히면 더' },
     ],
     resetNote: '매주 월요일 새로 시작해요',
   };
 }
+
+/** 막대 칸 비율: TOP 3 까지 남은 만큼 (이미 TOP 3 면 꽉 · 모르면 null) */
+export function topRatio(p: Pick<PointOverview, 'points' | 'rank' | 'toTop'>) {
+  if (p.rank != null && p.rank <= RANK_TOP_N) return 1;
+  if (p.toTop == null) return null;
+  return p.points / (p.points + p.toTop);
+}
+
+const gotDay = (at: number) => {
+  const d = new Date(at);
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 받음`;
+};
+
+/** 보상 카드 한 장: 색 · 막대 · 아래 한 줄 (왕관은 이번 주 순위 · TOP 3 까지 포인트로) */
+export function rewardSticker(s: RewardStatus, p: PointOverview): RewardSticker {
+  const r = s.rule;
+  if (s.phase === 'got') return { s, lit: true, bar: null, line: { text: gotDay(s.gotAt ?? 0), tone: 'mute' } };
+  if (s.phase === 'ended') return { s, lit: false, bar: null, line: { text: '기간 끝남', tone: 'mute' } };
+  if (r.id === 'crown') {
+    const ratio = topRatio(p);
+    const inTop = p.rank != null && p.rank <= RANK_TOP_N;
+    return {
+      s,
+      lit: false,
+      bar: p.rank != null && ratio != null ? { ratio, label: `${p.rank}위`, tone: 'purple' } : null,
+      line: inTop ? { text: `TOP ${RANK_TOP_N} 안이에요`, tone: 'purple' } : p.toTop != null ? { text: `${p.toTop.toLocaleString()}P 더`, tone: 'purple' } : null,
+    };
+  }
+  if (!s.bar) return { s, lit: false, bar: null, line: null };
+  const left = s.need - s.cur;
+  const days = s.daysLeft == null ? null : s.daysLeft <= 1 ? '오늘 마감' : `${s.daysLeft}일 남음`;
+  const text = s.startsOn ? `${s.startsOn}부터 세어요` : left > 0 ? [`${left}${r.unit} 더`, days].filter(Boolean).join(' · ') : '다 채웠어요';
+  return { s, lit: s.cur > 0, bar: { ratio: s.ratio, label: `${s.cur}/${s.need}`, tone: 'ink' }, line: { text, tone: 'rose' } };
+}
+
+/** 카드 줄 순서: 진행 중 → 받음(최근 것 먼저) → 기간 끝남 */
+export const rewardStickers = (r: RewardSections, p: PointOverview) => [...r.open, ...r.got, ...r.ended].map((s) => rewardSticker(s, p));
 
 /** 내 리워드 화면 훅 */
 export function useRewardsOverview(): RewardsOverview {
@@ -146,9 +204,11 @@ export function useRewardsOverview(): RewardsOverview {
   const mePoints = useMe((s) => s.weekPoints);
   const rewards = useRewardStatus();
   const rank = page?.ranking.myRank ?? null;
+  const points = pointOverview({ points: page?.ranking.myPoints ?? mePoints, rank, thirdPoints: page?.ranking.podium[RANK_TOP_N - 1]?.pt ?? null });
   return {
     sparks: sparkOverview({ balance, events, now, todayDone, streak: myStudyStreak(done, now.getTime()), weekRank: rank }),
-    points: pointOverview({ points: page?.ranking.myPoints ?? mePoints, rank, thirdPoints: page?.ranking.podium[RANK_TOP_N - 1]?.pt ?? null }),
+    points,
     rewards,
+    stickers: rewardStickers(rewards, points),
   };
 }

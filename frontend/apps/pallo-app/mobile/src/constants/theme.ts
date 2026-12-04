@@ -40,6 +40,10 @@ export const Colors = {
   cocoa: '#6B4429',
   /** 다음에 할 칸 바탕 (퀘스트 화면 단계 카드 · 라이브러리 퀘스트 줄) */
   nextSoft: '#FFFBE0',
+  /** 연분홍 그림 바탕 (내 리워드 진행 중 보상 카드 · 2026-12-04) */
+  blush: '#F6D9DF',
+  /** 가는 진행 막대 빈 자리 (크림보다 한 톤 짙게) */
+  track: '#EFE8D6',
 } as const;
 
 export const Radius = {
