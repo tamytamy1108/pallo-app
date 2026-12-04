@@ -160,6 +160,28 @@ export function NodeHop({ on, style, children }: { on: boolean; style: ViewStyle
   return <Animated.View style={[style, styles.bottomOrigin, loop(nodeHop, '1.4s', 'linear', still || !on, beat)]}>{children}</Animated.View>;
 }
 
+/**
+ * 캐릭터가 착지한 정류장도 같이 반동 (사용자 요청 2026-12-04): 발이 닿는 순간 납작 → 튀어 오름.
+ * on 이 true 로 바뀌는 순간 한 번 틀어요 (key 를 바꿔 다시 틀 수 있어요).
+ */
+export function LandBounce({ on, style, children }: { on: boolean; style?: ViewStyle; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const k = useSharedValue(0);
+  useEffect(() => {
+    if (!on || reduced) return;
+    // 발이 닿는 순간 납작 → 살짝 튀어 오름 → 제자리
+    k.set(
+      withSequence(
+        withTiming(1, { duration: 70, easing: Easing.out(Easing.quad) }),
+        withTiming(-0.35, { duration: 90, easing: Easing.out(Easing.quad) }),
+        withTiming(0, { duration: 80, easing: Easing.inOut(Easing.quad) }),
+      ),
+    );
+  }, [on, reduced, k]);
+  const st = useAnimatedStyle(() => ({ transform: [{ scaleX: 1 + 0.12 * k.value }, { scaleY: 1 - 0.16 * k.value }] }));
+  return <Animated.View style={[style, styles.bottomOrigin, st]}>{children}</Animated.View>;
+}
+
 /*
  * 맵 위에서 뛰는 '내 캐릭터' (프로토타입 rideHTML · .ride.me.tall).
  * 마이 › 꾸미기에서 저장한 모습(AvatarChar · useMyAvatar)을 그대로 올려요. 기본 모습은 노랑 · 비니 · 나비넥타이 · 깃발 · 보라 신발.
@@ -232,9 +254,10 @@ const SAME_MS = 300;
 /** 뛰기 전 웅크림 · 착지 납작 */
 const CROUCH_MS = 90;
 const LAND_MS = 180;
-/** 착지 뒤 반동: 통 — 통 두 번 튄 다음에 퀘스트가 열려요 (사용자 요청 2026-12-04 · 착지하자마자 열리면 밋밋했어요) */
-const BOUNCE = [{ up: 20, ms: 300 }, { up: 8, ms: 200 }] as const;
-const BOUNCE_MS = BOUNCE.reduce((n, b) => n + b.ms + 90, 0);
+/** 착지 뒤 반동: 한 번 통 튀어 올라 공중 꼭대기에 있을 때 퀘스트가 열려요 (사용자 요청 2026-12-04 · 착지하자마자 열리면 밋밋 · 두 번은 느렸어요) */
+const BOUNCE = [{ up: 22, ms: 280 }] as const;
+/** 착지 납작이 끝난 뒤 반동 꼭대기까지 */
+const BOUNCE_MS = BOUNCE[0].ms / 2;
 /** 착지 뒤 화면이 안 넘어가면(같은 화면 시트 등) 이만큼 뒤 원래 자리로 */
 const HOLD_MS = 1500;
 /** 착지 뒤 화면이 넘어가는 동안 그 자리에 있는 시간 */
@@ -321,7 +344,7 @@ export function useRiderHop() {
   useEffect(() => clear, [clear]);
 
   const go = useCallback(
-    (path: HopPoint[], onLand: () => void, { keep = false }: { keep?: boolean } = {}) => {
+    (path: HopPoint[], onLand: () => void, { keep = false, onTouch }: { keep?: boolean; onTouch?: () => void } = {}) => {
       if (busy.current) return;
       if (reduced || path.length === 0) {
         onLand();
@@ -345,22 +368,19 @@ export function useRiderHop() {
           withTiming(0, { duration: 70 }),
           withDelay(Math.max(0, air - 70), withTiming(0.85, { duration: 70, easing: Easing.out(Easing.quad) })),
           withTiming(0, { duration: LAND_MS - 70, easing: Easing.out(Easing.back(2)) }),
-          // 반동마다: 튀어 오를 땐 펴지고 → 다시 닿으면 납작 → 펴짐
-          ...BOUNCE.flatMap((b) => [withDelay(b.ms, withTiming(0.6 * (b.up / BOUNCE[0].up), { duration: 60 })), withTiming(0, { duration: 90, easing: Easing.out(Easing.back(2)) })]),
         ),
       );
       bo.set(
         withDelay(
           CROUCH_MS + air + LAND_MS,
           withSequence(
-            ...BOUNCE.flatMap((b) => [
-              withTiming(b.up, { duration: b.ms / 2, easing: Easing.out(Easing.quad) }),
-              withTiming(0, { duration: b.ms / 2, easing: Easing.in(Easing.quad) }),
-              withDelay(90, withTiming(0, { duration: 0 })),
-            ]),
+            withTiming(BOUNCE[0].up, { duration: BOUNCE[0].ms / 2, easing: Easing.out(Easing.quad) }),
+            withTiming(0, { duration: BOUNCE[0].ms / 2, easing: Easing.in(Easing.quad) }),
           ),
         ),
       );
+      // 발이 정류장에 닿는 순간 (정류장도 같이 눌렸다 튀어요 — LandBounce)
+      if (onTouch) timers.current.push(setTimeout(onTouch, CROUCH_MS + air));
       timers.current.push(
         setTimeout(() => {
           busy.current = false;

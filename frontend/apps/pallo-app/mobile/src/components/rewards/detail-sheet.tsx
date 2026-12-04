@@ -22,7 +22,7 @@ import { type RewardDetail, type RewardSticker } from '@/state/rewards-overview'
 
 import { wearReward } from '@/components/my/reward-sheet';
 
-import { RewardBackdrop, sceneOf } from './backdrop';
+import { RewardBackdrop } from './backdrop';
 import { RewardArt } from './parts';
 
 const STATUS_COLOR = { ink: Colors.ink, purple: Colors.purple, mute: Colors.inkSub } as const;
@@ -99,7 +99,7 @@ function BigArt({ items, lit, width }: { items: string[]; lit: boolean; width: n
   if (set) return <AvatarStage av={look} width={width} border style={[styles.center, !lit && styles.dim]} />;
   return (
     <View style={[styles.solo, { width, height }]}>
-      <RewardBackdrop kind={sceneOf(items)} width={width - 4} height={height - 4} dim={!lit} />
+      <RewardBackdrop items={items} width={width - 4} height={height - 4} dim={!lit} />
       <RewardArt items={items} lit={lit} width={width - 4} height={height - 4} />
     </View>
   );

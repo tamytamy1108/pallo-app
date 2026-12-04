@@ -56,14 +56,8 @@ export const Colors = {
  * top → bottom 은 세로 그라데이션, 나머지는 장식(눈 · 햇살 · 색종이) 색이에요.
  */
 export const Scene = {
-  /** 산타: 눈 오는 밤 — 남색 → 쪽빛 하늘 · 흰 눈 · 눈 덮인 땅 */
-  snow: { top: '#1F2A63', bottom: '#4B57A6', flake: '#FFFFFF', ground: '#F4F7FF', groundShade: '#D9E2F7', moon: '#FFF3B8' },
-  /** 왕관: 금빛 햇살 — 크림 → 노랑 · 가운데서 퍼지는 빛줄기 */
+  /** 보상 고정 바탕 — 금빛 햇살 (아이템 하나 · 배경 없는 세트 · components/rewards/backdrop) — 크림 → 노랑 · 가운데서 퍼지는 빛줄기 */
   sun: { top: '#FFF6D2', bottom: '#FFD84A', ray: '#FFE98A', glow: '#FFFBEA', spark: '#FFFFFF' },
-  /** 메달: 시상대 조명 — 짙은 보라 무대 · 위에서 내려오는 두 줄기 조명 · 금빛 반짝임 · 둥근 무대 바닥 (2026-12-04 · 하늘색 색종이가 별로라 바꿈) */
-  stage: { top: '#2A1D5C', bottom: '#4A3590', beam: '#FFF3B8', spark: '#FFE200', floor: '#5E48A8', floorTop: '#7A63C4' },
-  /** 프로 보상 · 그 밖: 라벤더 별밤 */
-  star: { top: '#F1ECFB', bottom: '#C9B8EE', star: '#FFFFFF', dot: '#FFE200' },
 } as const;
 
 export const Radius = {

@@ -8,7 +8,7 @@ import { situationMapsQuery } from '@/api/queries';
 import { lockedChapter } from '@/components/common/trial-guide';
 import { XmasBackLayer, XmasGarland, type DecoBox } from '@/components/home/christmas';
 import { NewYearBackLayer, NewYearBanner } from '@/components/home/new-year';
-import { CurrentFx, hopPath, NodeHop, Rider, useRiderHop } from '@/components/home/map-current';
+import { CurrentFx, hopPath, LandBounce, NodeHop, Rider, useRiderHop } from '@/components/home/map-current';
 import { libStore, nextSceneNo, recentSitMap, sceneDone, setLib, useProgressVersion } from '@/components/library/library-state';
 import { openScene } from '@/components/library/open-step';
 import { MapCoverMini } from '@/components/scene/hub';
@@ -175,8 +175,12 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
     const open = () => openScene(sceneId(m.id, no));
     const to = m.scenes.indexOf(s);
     if (!map || riderAt < 0 || to < 0) return open();
-    hop.go(hopPath(map.nodes, riderAt, to), open);
+    // 착지 → 정류장도 같이 통통 (LandBounce) → 반동이 끝나면 크림으로 스르르 덮이며 퀘스트로 (diveInto · 사용자 요청 2026-12-04 —
+    // 정류장에서 동그라미가 펼쳐지는 건 별로라 뺐어요)
+    hop.go(hopPath(map.nodes, riderAt, to), () => diveInto(open), { onTouch: () => setLanded({ no, at: Date.now() }) });
   };
+  /** 착지한 정류장 (반동 틀기) */
+  const [landed, setLanded] = useState<{ no: number; at: number } | null>(null);
 
   return (
     <Raised radius={26}>
@@ -289,6 +293,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                           <Pressable onPress={() => tapQuest(cur, s.no)} accessibilityRole="button" accessibilityLabel={`퀘스트 ${s.no} ${s.title}${isDoneQ ? ', 완료' : locked ? ', 잠김' : ''}`}>
                             {({ pressed }) => (
                               <NodeHop on={isCur && !pressed} style={{ width: size, height: size + 5 }}>
+                                <LandBounce key={landed?.no === s.no ? landed.at : 'still'} on={landed?.no === s.no}>
                                 <View
                                   style={StyleSheet.flatten([
                                     styles.node,
@@ -305,6 +310,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                                     </PText>
                                   )}
                                 </View>
+                                </LandBounce>
                               </NodeHop>
                             )}
                           </Pressable>

@@ -22,7 +22,7 @@ import { Colors } from '@/constants/theme';
 import { DEFAULT_HAIR_COLOR, type Avatar } from '@/data/my';
 import { sfx } from '@/lib/feedback';
 import { useMyAvatar } from '@/state/avatar';
-import { RewardBackdrop, sceneOf } from './backdrop';
+import { RewardBackdrop } from './backdrop';
 import { Medal, type MedalGlyphName } from './medal';
 import { topRatio, type PointOverview, type PointWay, type RewardSticker, type RewardTab, type SparkOverview, type SparkWay } from '@/state/rewards-overview';
 
@@ -180,7 +180,7 @@ function StickerCard({ k, onOpen }: { k: RewardSticker; onOpen: (id: string) => 
           <View style={styles.art} onLayout={(e) => setArtW(e.nativeEvent.layout.width - ART_LINE * 2)}>
             {artW > 0 ? (
               <>
-                <RewardBackdrop kind={sceneOf(r.items)} width={artW} height={ART_H - ART_LINE * 2} dim={!lit && !ended} />
+                <RewardBackdrop items={r.items} width={artW} height={ART_H - ART_LINE * 2} dim={!lit && !ended} />
                 <RewardArt items={r.items} lit={lit || ended} width={artW} height={ART_H - ART_LINE * 2} />
               </>
             ) : null}
