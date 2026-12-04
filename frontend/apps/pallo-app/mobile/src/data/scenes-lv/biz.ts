@@ -115,7 +115,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
         ["To be honest, I’m not convinced April gives us enough runway for proper testing.","솔직히 4월이면 제대로 테스트할 여유가 충분한지 모르겠어요.","To be honest, I’m not convinced April gives us enough runway for proper testing."],
         ["I take your point, but I’d be wary of putting all our eggs in one basket.","무슨 말인지 알지만, 한 곳에만 다 거는 건 조심스러워요.","I take your point, but I’d be wary of putting all our eggs in one basket."],
         ["Sorry, if I could just finish my thought before we jump to the next item.","죄송한데, 다음 안건으로 넘어가기 전에 제 생각 마저 말할게요.","Sorry, if I could just finish my thought before we jump to the next item."],
-        ["Building on what Claire said, we could pair social media with a few targeted partnerships.","클레어 말에 덧붙이면, SNS에 타깃 제휴 몇 개를 더할 수 있어요.","Building on what Claire said, we could pair social media with a few targeted partnerships."],
+        ["Building on what Jenny said, we could pair social media with a few targeted partnerships.","제니 말에 덧붙이면, SNS에 타깃 제휴 몇 개를 더할 수 있어요.","Building on what Jenny said, we could pair social media with a few targeted partnerships."],
         ["So just to make sure we’re all aligned, May is the target and testing starts Monday.","다들 같은 생각인지 확인하면, 목표는 5월이고 테스트는 월요일 시작이에요.","So just to make sure we’re all aligned, May is the target and testing starts Monday."],
       ],
       bank: [
@@ -135,7 +135,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
   "biz-3": {
     easy: {
       expr: [
-        ["Thank you for your email.","메일 감사해요.","Hi Claire, thank you for your email."],
+        ["Thank you for your email.","메일 감사해요.","Hi Jenny, thank you for your email."],
         ["Here is the file.","파일 여기 있어요.","Here is the file. Please check."],
         ["Sorry I am late.","늦어서 죄송해요.","Sorry I am late with this."],
         ["See you on Monday.","월요일에 봬요.","Thanks! See you on Monday."],
@@ -156,7 +156,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
     },
     mid: {
       expr: [
-        ["Please find attached the updated schedule we discussed on Monday.","월요일에 얘기한 수정 일정표를 첨부했어요.","Hi Claire, please find attached the updated schedule we discussed on Monday."],
+        ["Please find attached the updated schedule we discussed on Monday.","월요일에 얘기한 수정 일정표를 첨부했어요.","Hi Jenny, please find attached the updated schedule we discussed on Monday."],
         ["Apologies for the late reply; things were really busy here yesterday.","답장 늦어서 죄송해요. 어제 여기가 정말 바빴어요.","Apologies for the late reply; things were really busy here yesterday."],
         ["Could you remind me when the final files are due?","최종 파일 마감이 언제인지 다시 알려 주시겠어요?","Quick question: could you remind me when the final files are due?"],
         ["Sorry about that. I’ll resend it as a PDF right away.","죄송해요, 바로 PDF로 다시 보내 드릴게요.","Sorry about that. I’ll resend it as a PDF right away."],

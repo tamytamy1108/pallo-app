@@ -33,7 +33,6 @@ import { FULL_SHOW, HERO, progressOf, useSceneSound, type HeroKey, type ScenePro
 import { SessionScene, sessionKindOf, sessionLookOf, type SessionKind } from './celebrate/session-scene';
 import { StepHero, type StepMove } from './celebrate/step-hero';
 import { cheerOf, StepStage } from './celebrate/step-stage';
-import { useSayReaction } from './react-voice';
 
 /**
  * 완료 등급 (docs 완료 화면 통일안). 위로 갈수록 화려해요.
@@ -1103,7 +1102,6 @@ function StageTitle({ kicker, title, color, outline = false }: { kicker: string;
   const name = useMe((m) => m.name).trim();
   const line = fillName(title, name);
   // 분홍 한마디만 소리로 ('GREAT,' → 'Great!' · 닉네임 들어간 제목은 안 읽어요 · 축하 종소리 뒤에 · 사용자 요청 2026-12-04)
-  useSayReaction(kicker, 1150);
   const neon = useSharedValue(still ? 1 : 0);
   useEffect(() => {
     if (!still) neon.set(withDelay(250, withTiming(1, { duration: 900, easing: Easing.linear })));

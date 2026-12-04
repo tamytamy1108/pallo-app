@@ -25,7 +25,7 @@ export const STAFF_LOOKS: Record<string, Avatar> = {
   'travel-7': look('purple', 'cherry', { hair: 'hr-bob', face: 'f-cheek', wear: 'w-sweater', acc: 'a-pearl' }), // 옷 가게 직원 Nora
   'travel-8': look('coral', 'sea', { hat: 'h-straw', face: 'f-freck', wear: 'w-tee', acc: 'a-bag' }), // 지나가던 현지인 Jun
   // 비즈니스
-  'biz-2': look('pink', 'class', { hair: 'hr-long', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 협력사 팀장 Claire
+  'biz-2': look('pink', 'class', { hair: 'hr-long', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 협력사 팀장 Jenny
   'biz-3': look('pink', 'class', { hair: 'hr-long', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }),
   'biz-4': look('yellow', 'sky', { hair: 'hr-quiff', wear: 'w-suit', acc: 'a-tie' }), // 영업 담당 David
   'biz-5': look('pink', 'class', { hair: 'hr-long', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl', hand: 'd-mic' }),

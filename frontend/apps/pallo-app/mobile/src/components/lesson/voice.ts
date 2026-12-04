@@ -45,7 +45,7 @@ const GENDER: Record<string, 'f' | 'm'> = {
   Lily: 'f', Sonya: 'f', Logan: 'm', Aiden: 'm',
   // 상황 맵 직원 (2026-12-03 · 성별이 없으면 남은 목소리 중 아무거나라 Eric 이 우연히 남자였어요) — 영어
   Ben: 'm', Chris: 'm', David: 'm', Eric: 'm', Jason: 'm', Jordan: 'm', Marcus: 'm', Noah: 'm', Owen: 'm', Paul: 'm', Ryan: 'm',
-  Emma: 'f', Grace: 'f', Helen: 'f', Martha: 'f', Megan: 'f', Mia: 'f', Olivia: 'f', Rachel: 'f', Sophie: 'f', Tammy: 'f', Claire: 'f', Nora: 'f',
+  Emma: 'f', Grace: 'f', Helen: 'f', Martha: 'f', Megan: 'f', Mia: 'f', Olivia: 'f', Rachel: 'f', Sophie: 'f', Tammy: 'f', Jenny: 'f', Nora: 'f',
   Jun: 'm',
   // 일본어: 모두 여자 인물 · 여자 이름 (아이폰 기본 일본어 목소리가 Kyoko 하나라서 · 사용자 결정 2026-12-03 · 성 Tanaka · Suzuki … → 이름 2026-12-04)
   Sakura: 'f', Yuzu: 'f', Rina: 'f', Aoi: 'f', Hana: 'f', Haruka: 'f', Mio: 'f', Yui: 'f',

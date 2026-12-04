@@ -24,7 +24,7 @@ import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { holdSfx, sfx } from '@/lib/feedback';
+import { sfx } from '@/lib/feedback';
 
 /*
  * 짝 맞추기(타임어택) 결과 카드 · 'B 결승선 달리기'
@@ -62,7 +62,6 @@ const RUN_MAX_MS = 1300;
 const RUN_EASE = Easing.bezier(0.25, 0.6, 0.35, 1);
 const HOP_MS = 100; // 한 번 폴짝 = 위 100 + 아래 100
 const PANT_MS = 600;
-const AWW_MS = 900; // '뿌-우' 효과음 길이 (assets/sfx/aww.wav)
 const DRIP_MS = 1400;
 const POP_SPRING = { damping: 9, stiffness: 260, mass: 0.6 };
 const FLAG_POP = { up: 130, spring: { damping: 8, stiffness: 300, mass: 0.5 } };
@@ -162,8 +161,6 @@ function Scene({ W, N, nDone, all, timeUp }: { W: number; N: number; nDone: numb
     if (!timeUp || all) return;
     const at = still ? 0 : RUN_DELAY + runMs;
     const t = setTimeout(() => sfx('aww'), at);
-    // 'Time's up!' 리액션 읽기가 '뿌-우' 뒤에 나오게 자리를 미리 잡아요 (lesson/react-voice)
-    holdSfx(at + AWW_MS);
     return () => clearTimeout(t);
   }, [timeUp, all, still, runMs]);
 

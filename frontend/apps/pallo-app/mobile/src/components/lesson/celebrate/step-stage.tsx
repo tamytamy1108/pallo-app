@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 
 import { ENTER_LAND, NameStage } from '@/components/onboarding/start-stage';
 import { useMyBody } from '@/components/onboarding/start-palloro';
-import { useSayReaction } from '@/components/lesson/react-voice';
 import { sfx } from '@/lib/feedback';
 import { useMe } from '@/state/me';
 
@@ -40,7 +39,6 @@ export function StepStage({ greet }: { greet: string }) {
   const body = useMyBody();
   const [cheer, setCheer] = useState(false);
   // 분홍 한마디만 소리로 ('NICE TRY,' → 'Nice try!' · 닉네임은 안 읽어요 · 축하 종소리 · '통' 뒤에 · 사용자 요청 2026-12-04)
-  useSayReaction(greet, ENTER_LAND + 260);
   useEffect(() => {
     // 무대에 닿는 순간 '통' 소리 · 조금 뒤 닉네임에서 스파크
     const a = setTimeout(() => sfx('hop'), ENTER_LAND);

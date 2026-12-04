@@ -10,7 +10,7 @@ export const BIZ_SCENES: Record<string, SceneContent> = {
       ["Let’s move on to the next item.","다음 안건으로 넘어가죠.","We’re running out of time. Let’s move on to the next item."],
     ],
     rp: {
-      who: "Ms. Lee", c: "#1F4E79", title: "출시 일정 회의", intro: "클레어 팀과 앱 출시 일정을 정하는 회의예요. 내 의견을 말하고, 동의하거나 다른 생각을 덧붙여 보세요.",
+      who: "Ms. Lee", c: "#1F4E79", title: "출시 일정 회의", intro: "제니 팀과 앱 출시 일정을 정하는 회의예요. 내 의견을 말하고, 동의하거나 다른 생각을 덧붙여 보세요.",
       lines: [
         ["So, we’re thinking of launching the app in March. What do you think?","그래서 3월에 앱을 출시하려고 해요. 어떻게 생각하세요?"],
         ["I see. Why do you think April is better?","그렇군요. 왜 4월이 더 낫다고 보세요?"],
@@ -32,7 +32,7 @@ export const BIZ_SCENES: Record<string, SceneContent> = {
       ["Let's sum up the meeting.","sum up","회의를 ___해요.","정리","요약하다"],
     ],
     flow: {
-      who: "Claire", role: "협력사 팀장", c: "#1F4E79",
+      who: "Jenny", role: "협력사 팀장", c: "#1F4E79",
       arrive: { staff: ["Good morning! Grab a seat. Ready to begin?","좋은 아침이에요! 앉으세요. 시작할 준비 됐어요?"], ko: "준비됐다고 답해요", lv: ["Yes. Ready.","Yes, I'm ready.","Good morning. Yes, I'm ready to begin.","Good morning! Yes, I've got my notes right here.","Morning! All set — I brought last week's numbers, so we can dive right in."], kos: ["네. 준비됐어요.","네, 준비됐어요.","좋은 아침이에요. 네, 시작할 준비 됐어요.","좋은 아침이에요! 네, 메모도 여기 챙겨 왔어요.","좋은 아침이에요! 준비 끝났어요. 지난주 숫자도 가져왔으니 바로 시작해요."] },
       mis: [
         { t: "내 의견 말하기", sit: "출시 날짜를 어떻게 생각하냐고 물어요", ko: "4월이 더 나은 것 같아요", re: "april|think|opinion|better", staff: ["We're thinking of launching in March. What do you think?","3월에 출시하려고 해요. 어떻게 생각하세요?"], lv: ["April.","I think April is better.","In my opinion, April is better for us.","I think April would be better. We need more time for testing.","Honestly, I'd push for April — it gives us an extra month to test and fix bugs before launch."], kos: ["4월이요.","4월이 더 나은 것 같아요.","제 생각엔 저희한테는 4월이 더 나아요.","4월이 더 나을 것 같아요. 테스트할 시간이 더 필요해요.","솔직히 저는 4월로 하고 싶어요. 출시 전에 테스트하고 버그를 고칠 시간이 한 달 더 생기니까요."] },
@@ -87,16 +87,16 @@ export const BIZ_SCENES: Record<string, SceneContent> = {
   },
   "biz-3": {
     expr: [
-      ["Thanks for getting back to me.","답장 주셔서 감사해요.","Hi Claire, thanks for getting back to me so quickly."],
+      ["Thanks for getting back to me.","답장 주셔서 감사해요.","Hi Jenny, thanks for getting back to me so quickly."],
       ["Please find attached the schedule.","일정표를 첨부했어요.","Please find attached the updated schedule."],
       ["Just a quick reminder.","잠깐 다시 알려 드려요.","Just a quick reminder that our call is at 3 p.m."],
       ["Sorry for the late reply.","답장이 늦어서 죄송해요.","Sorry for the late reply. I was out of the office."],
       ["Looking forward to hearing from you.","답장 기다릴게요.","Let me know what you think. Looking forward to hearing from you."],
     ],
     rp: {
-      who: "Mia", c: "#0F5257", title: "메일 답장하기", intro: "팀 동료 미아가 클레어에게 온 메일에 같이 답장하자고 해요. 첫 줄부터 마무리까지 한 줄씩 말해 보세요.",
+      who: "Mia", c: "#0F5257", title: "메일 답장하기", intro: "팀 동료 미아가 제니에게 온 메일에 같이 답장하자고 해요. 첫 줄부터 마무리까지 한 줄씩 말해 보세요.",
       lines: [
-        ["Claire just emailed us about the April launch. Can you reply?","클레어가 4월 출시 건으로 메일을 보냈어요. 답장해 줄래요?"],
+        ["Jenny just emailed us about the April launch. Can you reply?","제니가 4월 출시 건으로 메일을 보냈어요. 답장해 줄래요?"],
         ["Good. How do you want to open the email?","좋아요. 메일 첫 줄은 어떻게 쓸까요?"],
         ["Nice. Don’t forget to attach the new schedule.","좋아요. 새 일정표 첨부하는 거 잊지 마요."],
         ["Perfect. How will you close it?","완벽해요. 마무리는 어떻게 할래요?"],
@@ -108,7 +108,7 @@ export const BIZ_SCENES: Record<string, SceneContent> = {
       ["I'll reply by email.","reply","메일로 ___할게요.","답장"],
       ["Please check the attachment.","attachment","___을 확인해 주세요.","첨부 파일"],
       ["I'll cc my manager.","cc","매니저를 ___에 넣을게요.","참조"],
-      ["Can you forward this to Claire?","forward","이걸 클레어에게 ___해 줄래요?","전달"],
+      ["Can you forward this to Jenny?","forward","이걸 제니에게 ___해 줄래요?","전달"],
       ["Let me know by Friday.","let me know","금요일까지 ___.","알려 주세요"],
       ["Just a quick reminder about the meeting.","reminder","회의 관련 ___이에요.","알림"],
       ["I'll update the file.","update","파일을 ___할게요.","업데이트"],
@@ -117,8 +117,8 @@ export const BIZ_SCENES: Record<string, SceneContent> = {
       ["Sorry, I'm out of the office today.","out of the office","죄송해요, 오늘은 ___예요.","부재중"],
     ],
     flow: {
-      who: "Claire", role: "협력사 팀장 (메신저)", c: "#0F5257",
-      arrive: { staff: ["Hi! Do you have a minute?","안녕하세요! 잠깐 시간 돼요?"], ko: "된다고 답해요", lv: ["Sure!","Sure, what's up?","Hi Claire! Sure, what's up?","Hi Claire! Sure, I've got a few minutes. What's up?","Hey Claire! Perfect timing — I was just about to message you. What's up?"], kos: ["그럼요!","그럼요, 무슨 일이에요?","안녕하세요, 클레어! 그럼요, 무슨 일이에요?","안녕하세요, 클레어! 네, 잠깐 시간 있어요. 무슨 일이에요?","안녕하세요, 클레어! 마침 연락하려던 참이었어요. 무슨 일이에요?"] },
+      who: "Jenny", role: "협력사 팀장 (메신저)", c: "#0F5257",
+      arrive: { staff: ["Hi! Do you have a minute?","안녕하세요! 잠깐 시간 돼요?"], ko: "된다고 답해요", lv: ["Sure!","Sure, what's up?","Hi Jenny! Sure, what's up?","Hi Jenny! Sure, I've got a few minutes. What's up?","Hey Jenny! Perfect timing — I was just about to message you. What's up?"], kos: ["그럼요!","그럼요, 무슨 일이에요?","안녕하세요, 제니! 그럼요, 무슨 일이에요?","안녕하세요, 제니! 네, 잠깐 시간 있어요. 무슨 일이에요?","안녕하세요, 제니! 마침 연락하려던 참이었어요. 무슨 일이에요?"] },
       mis: [
         { t: "파일 보내기", sit: "새 일정표를 보내 달래요", ko: "지금 보낸다고 해요", re: "send|sent|attach", staff: ["Can you send me the updated schedule?","업데이트된 일정표 보내 줄 수 있어요?"], lv: ["Okay. Here.","Sure, I'll send it now.","Sure. I just sent you the file.","Sure thing. I've attached the updated schedule to my email.","Of course — I just sent it over. Let me know if it doesn't open on your end."], kos: ["네. 여기요.","네, 지금 보낼게요.","네. 방금 파일 보냈어요.","그럼요. 업데이트된 일정표를 메일에 첨부했어요.","물론이죠. 방금 보냈어요. 그쪽에서 안 열리면 알려 주세요."] },
         { t: "늦은 답장 사과하기", sit: "어제 메시지에 답을 못 했어요", ko: "늦게 답해서 미안하다고 해요", re: "sorry|apolog", staff: ["Did you see my message from yesterday?","어제 보낸 메시지 봤어요?"], lv: ["Sorry!","Sorry for the late reply.","Yes, sorry for the late reply. I was busy.","Yes, sorry for the late reply. I was in meetings all day.","I did — sorry for the slow reply! Yesterday was back-to-back meetings, but I'm on it now."], kos: ["미안해요!","답장이 늦어서 미안해요.","네, 답장이 늦어서 미안해요. 바빴어요.","네, 답장이 늦어서 미안해요. 하루 종일 회의였어요.","봤어요. 답이 늦어서 미안해요! 어제 회의가 줄줄이 있었는데, 지금 바로 볼게요."] },
@@ -136,14 +136,14 @@ export const BIZ_SCENES: Record<string, SceneContent> = {
       ["Is this the final version?","이게 최종본이에요?",["Yes, it's final.","Not yet, one more change.","Let me double-check."]],
     ],
     quiz: [
-      ["클레어가 빨리 답장을 줬어요. 메일 첫 줄에 고맙다고 써요.",null,"Thanks for getting back to me so quickly.","빨리 답장 주셔서 감사해요.","getting back",["Thanks for coming back home so quickly.","Thanks for getting my back so quickly."],"Thank you for your fast answer mail.",["going back","getting black"]],
+      ["제니가 빨리 답장을 줬어요. 메일 첫 줄에 고맙다고 써요.",null,"Thanks for getting back to me so quickly.","빨리 답장 주셔서 감사해요.","getting back",["Thanks for coming back home so quickly.","Thanks for getting my back so quickly."],"Thank you for your fast answer mail.",["going back","getting black"]],
       ["메일에 새 일정표를 붙였다고 알려요.",null,"Please find attached the updated schedule.","업데이트된 일정표를 첨부했어요.","attached",["Please find the schedule yourself.","Please find attached the old schedule."],"I put the schedule file in the mail.",["attacked","touched"]],
       ["어제 받은 메일에 하루 늦게 답해요.",null,"Sorry for the late reply.","답장이 늦어서 죄송해요.","late",["Sorry for the early reply.","Sorry, I'll reply later."],"Sorry for my slow answer letter.",["lately","later"]],
       ["통화가 3시라는 걸 다시 알려 줘요.",null,"Just a quick reminder that our call is at 3.","통화가 3시라는 거 잠깐 다시 알려 드려요.","reminder",["Just a quick reminder that our call was yesterday.","Just remember me the call is at 3."],"I remind again, call 3 o'clock.",["remainder","remember"]],
       ["메일을 마무리하며 답장을 기다린다고 써요.",null,"Looking forward to hearing from you.","답장 기다릴게요.","hearing",["Looking forward to hear from you.","Looking for hearing you."],"I wait your answer.",["hear","heard"]],
       ["메시지 받았냐고 물어요. 지금 보고 있어요.","Did you get my message?","Yes, I'm looking at it now.","네, 지금 보고 있어요.","looking at",["Yes, I'm looking for it now.","Yes, I'm watching it on TV now."],"Yes, I am confirming now.",["looking for","looking to"]],
       ["매니저도 메일 참조에 넣자고 해요.",null,"Let's cc my manager on this email.","이 메일에 매니저도 참조로 넣어요.","cc",["Let's see my manager on this email.","Let's call my manager's email."],"Let's put manager in reference.",["see","sea"]],
-      ["이 메일을 클레어에게 전달해 달래요.","Can you forward this to Claire?","Sure, I'll forward it to her right away.","네, 바로 전달할게요.","forward",["Sure, I'll forget it right away.","Sure, I'll send it to you right away."],"Okay, I deliver to her.",["foreword","toward"]],
+      ["이 메일을 제니에게 전달해 달래요.","Can you forward this to Jenny?","Sure, I'll forward it to her right away.","네, 바로 전달할게요.","forward",["Sure, I'll forget it right away.","Sure, I'll send it to you right away."],"Okay, I deliver to her.",["foreword","toward"]],
       ["파일이 안 열린대요. 다시 보내요.","The file won't open.","Sorry, let me resend it as a PDF.","죄송해요, PDF로 다시 보낼게요.","resend",["Sorry, let me reopen it as a PDF.","Sorry, let me send you a PDF last week."],"Sorry, again send PDF.",["respond","rest"]],
       ["어제 사무실에 없어서 답을 못 했어요.",null,"I was out of the office yesterday.","어제 사무실에 없었어요.","out of the office",["I was out of my mind yesterday.","I was in the office yesterday."],"Yesterday I was absent from company.",["out the office","off the office"]],
       ["최종 파일 마감이 금요일인지 확인해요.","We need the final files soon.","Just to confirm, is the deadline Friday?","확인차 여쭤요, 마감이 금요일인가요?","confirm",["Just to confirm, is the deadline lunch?","Just to check, was the deadline last Friday?"],"Deadline is Friday, right? Check please.",["conform","comfort"]],
@@ -155,7 +155,7 @@ export const BIZ_SCENES: Record<string, SceneContent> = {
     q0: [
       ["w","답장하다","I'll reply by email.","reply",["repair","replace","review"]],
       ["w","첨부 파일","Please check the attachment.","attachment",["apartment","department","agreement"]],
-      ["w","전달하다","Can you forward this to Claire?","forward",["follow","foreign","forget"]],
+      ["w","전달하다","Can you forward this to Jenny?","forward",["follow","foreign","forget"]],
       ["w","마감","When is the deadline?","deadline",["headline","timeline","online"]],
       ["w","다시 알려 줌 · 알림","Just a quick reminder.","reminder",["remainder","remember","report"]],
       ["w","확인하다","Please confirm the date.","confirm",["conform","comfort","control"]],
@@ -264,7 +264,7 @@ export const BIZ_SCENES: Record<string, SceneContent> = {
       ["Thank you for your attention.","들어 주셔서 감사해요.","That’s all from me. Thank you for your attention."],
     ],
     rp: {
-      who: "Ms. Lee", c: "#2E3A87", title: "발표 후 질문", intro: "클레어 팀 앞에서 출시 계획 발표를 마쳤어요. 이어지는 질문에 차분히 답해 보세요.",
+      who: "Ms. Lee", c: "#2E3A87", title: "발표 후 질문", intro: "제니 팀 앞에서 출시 계획 발표를 마쳤어요. 이어지는 질문에 차분히 답해 보세요.",
       lines: [
         ["Thanks for the presentation. Can I ask a question?","발표 감사해요. 질문해도 될까요?"],
         ["How will you measure the success of the launch?","출시 성공은 어떻게 측정할 건가요?"],
@@ -287,7 +287,7 @@ export const BIZ_SCENES: Record<string, SceneContent> = {
       ["Thank you for your attention.","attention","___해 주셔서 감사해요.","집중"],
     ],
     flow: {
-      who: "Claire", role: "협력사 팀장", c: "#2E3A87",
+      who: "Jenny", role: "협력사 팀장", c: "#2E3A87",
       arrive: { staff: ["That was a great presentation. Do you have time for questions?","좋은 발표였어요. 질문받을 시간 있으세요?"], ko: "물론이라고 답해요", lv: ["Yes. Sure.","Sure, go ahead.","Of course. I'm happy to take questions.","Of course! I'd be happy to take any questions.","Absolutely — I saved ten minutes for questions, so fire away."], kos: ["네. 그럼요.","그럼요, 말씀하세요.","물론이죠. 질문 기꺼이 받을게요.","물론이죠! 어떤 질문이든 기꺼이 받을게요.","그럼요. 질문 시간으로 10분 남겨 뒀어요. 편하게 물어보세요."] },
       mis: [
         { t: "질문에 답하기", sit: "성공을 어떻게 재는지 물어요", ko: "좋은 질문이라고 하고 답해요", re: "question|users|track|measure", staff: ["How will you measure success?","성공은 어떻게 측정할 건가요?"], lv: ["Users.","Great question. By new users.","That's a great question. We'll look at new users.","That's a great question. We'll track new users and how many stay after a month.","Great question. We'll mainly track sign-ups and one-month retention — those two tell us if people actually like it."], kos: ["사용자요.","좋은 질문이에요. 신규 사용자로요.","좋은 질문이에요. 신규 사용자를 볼 거예요.","좋은 질문이에요. 신규 사용자랑 한 달 뒤에 몇 명이 남는지 볼 거예요.","좋은 질문이에요. 주로 가입 수와 한 달 유지율을 볼 거예요. 그 두 가지로 사람들이 정말 좋아하는지 알 수 있거든요."] },
