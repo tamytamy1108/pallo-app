@@ -161,24 +161,29 @@ export function NodeHop({ on, style, children }: { on: boolean; style: ViewStyle
 }
 
 /**
- * 캐릭터가 착지한 정류장도 같이 반동 (사용자 요청 2026-12-04): 발이 닿는 순간 납작 → 튀어 오름.
+ * 캐릭터가 착지한 정류장도 같이 반동 (사용자 요청 2026-12-04): 발이 닿는 순간 납작 → 1.35배로 확 부풀어요.
  * on 이 true 로 바뀌는 순간 한 번 틀어요 (key 를 바꿔 다시 틀 수 있어요).
  */
 export function LandBounce({ on, style, children }: { on: boolean; style?: ViewStyle; children: ReactNode }) {
   const reduced = useReducedMotion();
   const k = useSharedValue(0);
+  /** 크게 부풀기 (0 → 1) — 착지하면 정류장이 확 커진 채로 퀘스트가 열려요 (사용자 요청 2026-12-04 · '3번이 더 커져야') */
+  const grow = useSharedValue(0);
   useEffect(() => {
     if (!on || reduced) return;
-    // 발이 닿는 순간 납작 → 살짝 튀어 오름 → 제자리
-    k.set(
+    // 발이 닿는 순간 납작 → 펴지며 크게 부풂 → (화면이 덮인 뒤) 천천히 제 크기로
+    k.set(withSequence(withTiming(1, { duration: 70, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 140, easing: Easing.out(Easing.quad) })));
+    grow.set(
       withSequence(
-        withTiming(1, { duration: 70, easing: Easing.out(Easing.quad) }),
-        withTiming(-0.35, { duration: 90, easing: Easing.out(Easing.quad) }),
-        withTiming(0, { duration: 80, easing: Easing.inOut(Easing.quad) }),
+        withDelay(60, withTiming(1, { duration: 200, easing: Easing.out(Easing.back(2.2)) })),
+        withDelay(LEAVE_MS, withTiming(0, { duration: 220, easing: Easing.inOut(Easing.quad) })),
       ),
     );
-  }, [on, reduced, k]);
-  const st = useAnimatedStyle(() => ({ transform: [{ scaleX: 1 + 0.12 * k.value }, { scaleY: 1 - 0.16 * k.value }] }));
+  }, [on, reduced, k, grow]);
+  const st = useAnimatedStyle(() => {
+    const g = 1 + GROW * grow.value;
+    return { transform: [{ scaleX: g * (1 + 0.14 * k.value) }, { scaleY: g * (1 - 0.2 * k.value) }] };
+  });
   return <Animated.View style={[style, styles.bottomOrigin, st]}>{children}</Animated.View>;
 }
 
@@ -262,6 +267,8 @@ const BOUNCE_MS = BOUNCE[0].ms / 2;
 const HOLD_MS = 1500;
 /** 착지 뒤 화면이 넘어가는 동안 그 자리에 있는 시간 */
 const LEAVE_MS = 700;
+/** 착지한 정류장이 부푸는 크기 (1.35배) */
+const GROW = 0.35;
 /** 뛰는 높이: 제자리 · 한 칸(거리에 따라 · 최대) · 크게 한 번 */
 const LIFT_SAME = 26;
 const LIFT_MIN = 26;
