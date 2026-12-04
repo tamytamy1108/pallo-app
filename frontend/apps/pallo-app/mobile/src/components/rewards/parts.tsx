@@ -432,14 +432,14 @@ function EarnChip({ w }: { w: PointWay }) {
     <Pressable onPress={go(w.href)} accessibilityRole="button" accessibilityLabel={`${w.label} ${w.value} · 하러 가기`} hitSlop={4} style={({ pressed }) => [styles.chip, pressed && styles.chipOn]}>
       <View style={styles.chipIc}>
         {w.key === 'step' ? (
-          <Glyph size={16}>
+          <Glyph size={13}>
             <Path d="M5 19V9l7-5 7 5v10z" fill={Colors.white} />
             <Path d="M10 19v-5h4v5" />
           </Glyph>
         ) : w.key === 'attend' ? (
-          <CalGlyph size={16} />
+          <CalGlyph size={13} />
         ) : (
-          <Glyph size={16}>
+          <Glyph size={13}>
             <Path d="M13.5 3L6 13.5h5L10 21l8-11h-5.2z" fill={Colors.white} />
           </Glyph>
         )}
@@ -534,9 +534,10 @@ const styles = StyleSheet.create({
   knobLane: { position: 'absolute', left: 9, right: 9, bottom: -2, height: 18 },
   knob: { position: 'absolute', top: 0, width: 18, height: 18, marginLeft: -9, borderRadius: 9, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   // 모으는 방법: 알약 대신 작은 타일 셋 (노랑 동그라미 아이콘 + 이름 · 사용자 요청 2026-12-04) — 위와 얇은 선으로 나눠요
-  earn: { flexDirection: 'row', gap: 8, marginTop: 2, paddingTop: 12, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
-  chip: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.1)' },
+  earn: { flexDirection: 'row', gap: 6, marginTop: 0, paddingTop: 10, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
+  // 높이를 낮게: 아이콘 · 이름을 옆으로 나란히 (사용자 요청 2026-12-04 · 타일 높낮이 더 좁게)
+  chip: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.1)' },
   chipOn: { backgroundColor: 'rgba(255,255,255,0.2)' },
-  chipIc: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
-  chipT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 16, color: Colors.white },
+  chipIc: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
+  chipT: { flexShrink: 1, fontFamily: Font.body800, fontSize: 12, lineHeight: 16, color: Colors.white },
 });
