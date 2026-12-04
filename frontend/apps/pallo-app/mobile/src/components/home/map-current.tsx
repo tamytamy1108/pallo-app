@@ -6,6 +6,7 @@ import Animated, {
   css,
   cubicBezier,
   Easing,
+  useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -164,23 +165,28 @@ export function NodeHop({ on, style, children }: { on: boolean; style: ViewStyle
  * 캐릭터가 착지한 정류장도 같이 반동 (사용자 요청 2026-12-04): 발이 닿는 순간 납작 → 1.35배로 확 부풀어요.
  * on 이 true 로 바뀌는 순간 한 번 틀어요 (key 를 바꿔 다시 틀 수 있어요).
  */
-export function LandBounce({ on, style, children }: { on: boolean; style?: ViewStyle; children: ReactNode }) {
+export function LandBounce({ on, lift, style, children }: { on: boolean; lift?: SharedValue<number>; style?: ViewStyle; children: ReactNode }) {
   const reduced = useReducedMotion();
   const k = useSharedValue(0);
-  /** 크게 부풀기 (0 → 1) — 착지하면 정류장이 확 커진 채로 퀘스트가 열려요 (사용자 요청 2026-12-04 · '3번이 더 커져야') */
+  /** 크게 부풀기 (0 → 1) — 캐릭터 반동 높이(lift)를 그대로 따라가요: 캐릭터가 올라가는 만큼 같은 속도로 커지고, 꼭대기에서 다 커진 채로 퀘스트가 열려요
+   *  (사용자 요청 2026-12-04 · '커지는 속도를 캐릭터가 올라가는 속도와 똑같이') */
   const grow = useSharedValue(0);
   useEffect(() => {
     if (!on || reduced) return;
-    // 발이 닿는 순간 납작 → 캐릭터가 튀어 오를 때 같이 부풂 → (화면이 덮인 뒤) 천천히 제 크기로
-    // 캐릭터 착지 납작(LAND_MS) 동안 같이 납작 → 캐릭터가 튀어 오를 때(BOUNCE 오름) 같이 펴지며 부풀어요 — 정류장이 캐릭터를 밀어 올리는 것처럼
+    // 캐릭터 착지 납작(LAND_MS) 동안 같이 납작 → 캐릭터가 튀어 오를 때 펴져요
     k.set(withSequence(withTiming(1, { duration: 70, easing: Easing.out(Easing.quad) }), withDelay(LAND_MS - 140, withTiming(0, { duration: 70 }))));
-    grow.set(
-      withSequence(
-        withDelay(LAND_MS, withTiming(1, { duration: BOUNCE[0].ms / 2, easing: Easing.out(Easing.quad) })),
-        withDelay(LEAVE_MS, withTiming(0, { duration: 220, easing: Easing.inOut(Easing.quad) })),
-      ),
-    );
+    // 화면이 덮인 뒤 천천히 제 크기로 (맵에 돌아왔을 때 커진 채로 있지 않게)
+    const t = setTimeout(() => grow.set(withTiming(0, { duration: 220, easing: Easing.inOut(Easing.quad) })), LAND_MS + BOUNCE[0].ms + LEAVE_MS);
+    return () => clearTimeout(t);
   }, [on, reduced, k, grow]);
+  // 올라가는 동안만 따라가요 (꼭대기 지나 내려와도 큰 채로)
+  useAnimatedReaction(
+    () => lift?.value ?? 0,
+    (v) => {
+      if (on && !reduced) grow.set(Math.max(grow.get(), Math.min(1, v / BOUNCE[0].up)));
+    },
+    [on, reduced],
+  );
   const st = useAnimatedStyle(() => {
     const g = 1 + GROW * grow.value;
     return { transform: [{ scaleX: g * (1 + 0.14 * k.value) }, { scaleY: g * (1 - 0.2 * k.value) }] };
@@ -402,7 +408,8 @@ export function useRiderHop() {
   );
 
   const layer = flying ? <FlyingRider pts={pts} p={p} sq={sq} bo={bo} /> : null;
-  return { flying, go, settle, layer };
+  /** 반동 높이 — 착지한 정류장이 같은 속도로 커지게 (LandBounce lift) */
+  return { flying, go, settle, layer, lift: bo };
 }
 
 /** 뛰는 캐릭터 (Rider 와 같은 모습 · 같은 자리 맞춤 · 맵 위 한 겹) */

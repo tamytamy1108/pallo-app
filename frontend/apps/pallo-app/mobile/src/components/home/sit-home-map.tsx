@@ -293,7 +293,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                           <Pressable onPress={() => tapQuest(cur, s.no)} accessibilityRole="button" accessibilityLabel={`퀘스트 ${s.no} ${s.title}${isDoneQ ? ', 완료' : locked ? ', 잠김' : ''}`}>
                             {({ pressed }) => (
                               <NodeHop on={isCur && !pressed} style={{ width: size, height: size + 5 }}>
-                                <LandBounce key={landed?.no === s.no ? landed.at : 'still'} on={landed?.no === s.no}>
+                                <LandBounce key={landed?.no === s.no ? landed.at : 'still'} on={landed?.no === s.no} lift={hop.lift}>
                                 <View
                                   style={StyleSheet.flatten([
                                     styles.node,
