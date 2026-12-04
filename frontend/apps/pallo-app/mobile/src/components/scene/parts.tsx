@@ -261,7 +261,7 @@ export function ResultRow({ ok, en, ko, head, source, gloss, script }: { ok: boo
   return (
     <View style={[styles.res, !ok && styles.resNo]}>
       <View style={styles.resTop}>
-        <View style={[styles.resOk, !ok && { backgroundColor: '#F6D3DC' }]}>{ok ? <Check size={14} /> : <XMark size={12} />}</View>
+        <View style={[styles.resOk, !ok && { backgroundColor: '#F6D3DC' }]}>{ok ? <Check size={15} /> : <XMark size={13} />}</View>
         <PText style={[styles.resHead, styles.flex]} color={SUB} numberOfLines={1}>
           {head ?? ''}
         </PText>
@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
   res: { gap: 10, paddingTop: 10, paddingBottom: 14, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   resTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   resNo: { borderStyle: 'dashed' },
-  resOk: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
+  resOk: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   resHead: { fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
   resGloss: { marginTop: 4 },
   resEn: { fontFamily: Font.body800, fontSize: 14, lineHeight: 14 * 1.4 },
