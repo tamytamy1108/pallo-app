@@ -353,7 +353,7 @@ const CalGlyph = ({ size }: { size?: number }) => (
 /**
  * 이번 주 포인트 카드 (2026-12-04 · 보라 카드): 노랑 큰 숫자 · 흰 '지금 8위' · 오른쪽 순위 메달(배지와 같은 입체 동그라미 + 리본)
  * → 나 ↔ TOP 3 진행 막대(끝에 작은 깃발 · 내 자리 동그라미) → 모으는 방법 알약 버튼.
- * 글자 대비: 흰 · 노랑 · 연보라 모두 보라 바탕 위 7:1 이상.
+ * 글자 대비: 연보라 바탕 위 잉크 · 보라 글자 (7:1 이상) · 막대는 흰 바탕에 노랑 채움.
  */
 export function PointPart({ p }: { p: PointOverview }) {
   const ratio = topRatio(p);
@@ -412,7 +412,7 @@ function TopTrack({ ratio }: { ratio: number }) {
         <PText style={styles.flagT}>TOP 3</PText>
         {/* TOP 3 글자 · 깃발을 크게 (사용자 요청 2026-12-04 · 작아서 눈에 안 띄었어요) */}
         <Svg width={27} height={36} viewBox="0 0 16 22">
-          <Path d="M3 2v20" stroke={Colors.white} strokeWidth={2} strokeLinecap="round" />
+          <Path d="M3 2v20" stroke={Colors.ink} strokeWidth={2} strokeLinecap="round" />
           <Path d="M3 2.5h11l-3 4 3 4H3z" fill={Colors.yellow} stroke={Colors.ink} strokeWidth={1.3} strokeLinejoin="round" />
         </Svg>
       </View>
@@ -519,25 +519,26 @@ const styles = StyleSheet.create({
   amtT: { fontFamily: Font.display, fontSize: 14, lineHeight: 19, letterSpacing: -0.3 },
 
   // 이번 주 포인트 카드
-  pt: { padding: 16, paddingBottom: 17, borderWidth: LINE, borderColor: Colors.ink, borderRadius: 20, backgroundColor: Colors.purple, gap: 12 },
+  // 위 '포인트' 칸과 같은 연보라 (사용자 요청 2026-12-04) — 글자는 잉크 · 강조는 보라, 막대 채움 · 아이콘은 노랑 그대로
+  pt: { padding: 16, paddingBottom: 17, borderWidth: LINE, borderColor: Colors.ink, borderRadius: 20, backgroundColor: Colors.lavender, gap: 12 },
   ptTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   ptL: { flexShrink: 1, minWidth: 0 },
-  ptBig: { fontFamily: Font.display, fontSize: 36, lineHeight: 44, letterSpacing: -0.7, color: Colors.yellow },
-  ptUnit: { fontFamily: Font.display, fontSize: 18, lineHeight: 24, color: Colors.yellow },
-  ptRank: { marginTop: 2, fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: Colors.white },
-  ptRankN: { fontFamily: Font.display, fontSize: 13, lineHeight: 19, color: Colors.yellow },
+  ptBig: { fontFamily: Font.display, fontSize: 36, lineHeight: 44, letterSpacing: -0.7, color: Colors.ink },
+  ptUnit: { fontFamily: Font.display, fontSize: 18, lineHeight: 24, color: Colors.ink },
+  ptRank: { marginTop: 2, fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
+  ptRankN: { fontFamily: Font.display, fontSize: 13, lineHeight: 19, color: Colors.purple },
   tt: { gap: 2 },
   flagRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'flex-end', gap: 4, marginRight: 2, marginBottom: -6 },
-  flagT: { marginBottom: 14, fontFamily: Font.display, fontSize: 15, lineHeight: 19, color: Colors.yellow },
-  ttBar: { height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.purpleDeep, overflow: 'hidden' },
+  flagT: { marginBottom: 14, fontFamily: Font.display, fontSize: 15, lineHeight: 19, color: Colors.purple },
+  ttBar: { height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.white, overflow: 'hidden' },
   ttFill: { height: '100%', borderRadius: 6, backgroundColor: Colors.yellow },
   knobLane: { position: 'absolute', left: 9, right: 9, bottom: -2, height: 18 },
   knob: { position: 'absolute', top: 0, width: 18, height: 18, marginLeft: -9, borderRadius: 9, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   // 모으는 방법: 알약 대신 작은 타일 셋 (노랑 동그라미 아이콘 + 이름 · 사용자 요청 2026-12-04) — 위와 얇은 선으로 나눠요
-  earn: { flexDirection: 'row', gap: 6, marginTop: 0, paddingTop: 10, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
+  earn: { flexDirection: 'row', gap: 6, marginTop: 0, paddingTop: 10, borderTopWidth: 1, borderColor: 'rgba(30,26,43,0.12)' },
   // 높이를 낮게: 아이콘 · 이름을 옆으로 나란히 (사용자 요청 2026-12-04 · 타일 높낮이 더 좁게)
-  chip: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.1)' },
-  chipOn: { backgroundColor: 'rgba(255,255,255,0.2)' },
+  chip: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 12, backgroundColor: Colors.white },
+  chipOn: { opacity: 0.7 },
   chipIc: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
-  chipT: { flexShrink: 1, fontFamily: Font.body800, fontSize: 12, lineHeight: 16, color: Colors.white },
+  chipT: { flexShrink: 1, fontFamily: Font.body800, fontSize: 12, lineHeight: 16, color: Colors.ink },
 });
