@@ -1588,7 +1588,7 @@ BUILD.campus = (EL, SC) => { const ja = JA;
 const LV_COL = [[0xD9D4CB, 0xEDE9E1], [0x7CC9A9, 0xA7E0C4], [0xA99BDF, 0xC9BFF0], [0xE9A3B8, 0xF6C6D4], [0xF2C060, 0xFADB94]];
 // 아래 카드: 위 줄 k = 'Lv.1 · 3/20과' (레벨은 이름 Lv.0.5 … 에서) · 굵은 줄 n = 섬 이름 (city 가 오면 도시 이름 '오사카')
 const lvOf = (n, i) => (/^Lv\.[\d.]+/.exec(n) || [`Lv.${i}`])[0];
-function lvInfo(S, SC, i, p, city) { const [n, sub, st] = SC[i] || ['', '', 'soon']; return { n: city || n, st, no: i + 1, at: p.clone(), k: city ? `${lvOf(n, i)} · ${sub}` : sub, goT: '교재 보기', soonT: '커밍순' }; }
+function lvInfo(S, SC, i, p, city) { const [n, sub, st] = SC[i] || ['', '', 'soon']; return { n, st, no: i + 1, at: p.clone(), k: sub, goT: '교재 보기', soonT: '커밍순' }; } // 아래 카드: 윗줄 진도만 · 제목은 교재 이름 — 영어 맵과 같게 (사용자 요청 2026-12-05)
 function lvTag(S, SC, i, p, dy = 0) { const [n, sub, st] = SC[i] || ['', '', 'soon']; S.label(p, { kind: 'lv', title: n, sub, st }, dy); }
 const tagIt = (o, it) => { o.traverse((m) => { m.userData.info = it; }); o.userData.info = it; return o; };
 

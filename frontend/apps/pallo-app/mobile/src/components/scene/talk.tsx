@@ -1,5 +1,7 @@
 import { Image } from 'expo-image';
 import { rememberMode, startMode } from '@/state/answer-mode';
+import { BandFade } from '@/components/lesson/band-fade';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useEndOnKeyboard, useKeyboardLift, useKeyboardPinEnd } from '@/components/ui/end-on-keyboard';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
@@ -55,6 +57,14 @@ function talkCfg(X: Flow, more: MoreQ[], L: number) {
  * 끝나면 Great talk! — 내 말을 고쳐 보여 주고(분홍 취소선 → 초록) 표현함에 저장할 수 있어요.
  */
 export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWithContent }) {
+  // 아래 입력 칸 · 완료 칸이 홈 바(아이폰 아래 막대)에 걸리지 않게 (점검 2026-12-05)
+  const insets = useSafeAreaInsets();
+  // 직원 다음 말 타이머: 화면을 떠나면(그만하기 · 대화 마치기) 지워요 — 떠난 뒤 말이 끼어들지 않게 (점검 2026-12-05)
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const later = (fn: () => void, ms: number) => {
+    timers.current.push(setTimeout(fn, ms));
+  };
   const c = scene.content;
   const X = c.flow;
   const L = useQuizLevel();
@@ -154,7 +164,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
       const pool = ja ? FT_MORE_JA : FT_MORE;
       const more = pool[i % pool.length];
       setLog((l) => [...l, { ...me, retry: true }, { who: 'react', g: 'tip', why: g.why }]);
-      setTimeout(() => setLog((l) => [...l, { who: 'staff', k: i, say: more }]), 800);
+      later(() => setLog((l) => [...l, { who: 'staff', k: i, say: more }]), 800);
       return;
     }
     const before = used;
@@ -165,7 +175,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     setI(ni);
     if (ni < N) {
       setLog((l) => [...l, me, rx]);
-      setTimeout(() => setLog((l) => [...l, { who: 'staff', k: ni }]), 900);
+      later(() => setLog((l) => [...l, { who: 'staff', k: ni }]), 900);
     } else {
       sfx('correct');
       haptic('success');
@@ -288,11 +298,13 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
           </View>
 
           {done ? (
-            <View style={styles.endFoot}>
+            <View style={[styles.endFoot, { paddingBottom: Math.max(18, insets.bottom + 8) }]}>
+              <BandFade />
               <BigBtn label={doneLabel} onPress={() => finish({ right: used.filter(Boolean).length, total: X.mis.length })} />
             </View>
           ) : (
-            <View style={styles.bar}>
+            <View style={[styles.bar, { paddingBottom: Math.max(18, insets.bottom + 8) }]}>
+              <BandFade />
               <ModeTabs
                 tabs={[
                   ['say', '말하기'],

@@ -24,7 +24,7 @@ import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { showToast } from '@/components/ui/toast';
 import { LAUNCH } from '@/constants/launch';
 import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
-import { LANGS, bookTag, islandBook, studyIslands, mapLang, sceneId, sceneOpen, type Book, type SituationMap } from '@/data/library';
+import { LANGS, bookTag, islandBook, isSessionKind, studyIslands, mapLang, sceneId, sceneOpen, type Book, type SituationMap } from '@/data/library';
 import type { QuizLevel } from '@/data/situation';
 import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
@@ -120,7 +120,8 @@ export default function LibraryScreen() {
       // 섬 이름표: 책 이름 (일본어 Lv.0 섬은 'Lv.0/0.5') · 책장에 아직 없는 레벨은 'Lv.3' 처럼
       const title = main ? bookTag(main) : isle.lv;
       if (!main?.study) return [title, '커밍순', 'soon'];
-      return [title, levelProgress(main.study), isle.books.some((i) => mine.includes(i)) ? 'cur' : 'open'];
+      // 회차로 세는 Lv.3 · 4 는 진도('0/1회')를 안 보여요 — 이름표 · 아래 카드 모두 이름만 (사용자 요청 2026-12-05)
+      return [title, isSessionKind(main.study.kind) ? '' : levelProgress(main.study), isle.books.some((i) => mine.includes(i)) ? 'cur' : 'open'];
     });
     sc.sel = Math.max(0, isles.findIndex((isle) => isle.books.includes(bi)));
     // 영어 = 하늘 계단 · 놀이공원 섬, 일본어 = 일본 도시 섬 (오키나와 → 삿포로)

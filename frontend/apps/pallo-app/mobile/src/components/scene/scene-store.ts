@@ -124,7 +124,8 @@ export function moveToTiers() {
       quizPos[key] = pos;
       return;
     }
-    quizPos[quizPosKey(key, pos.lv)] = pos;
+    // 예전 Lv.0 · Lv.4 로 저장된 자리는 그 단계(초급 · 고급)로 바꿔 둬요 — 다시 열 때 옛 형식 문제가 나오지 않게 (점검 2026-12-05)
+    quizPos[quizPosKey(key, pos.lv)] = { ...pos, lv: tierOf(pos.lv).lv };
     movePos(sceneStepKey(key, 'exq', DEFAULT_TIER_LV), sceneStepKey(key, 'exq', pos.lv));
   });
   store.set((cur) => ({ ...cur, quizPos, tiers: true }));

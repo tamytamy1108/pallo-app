@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
 
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
@@ -29,7 +28,8 @@ const ZP_EASE = Easing.bezier(0.2, 0.9, 0.3, 1.2);
  * 상황 장면: '퀘스트 열기' 대신 난이도 글자 탭 초급 · 중급 · 고급 (퀘스트 화면과 같은 모양 · 마지막에 고른 난이도에 노란 형광펜 · 2026-12-03) — 고르면 그 난이도로: 처음 하는 퀘스트는 미션 익히기가 바로, 하던 퀘스트는 이어서 할 단계 시작 창이 열려요 (onGo 의 lv).
  * 스터디 맵 섬(goT 있음) · 곧 열릴 장면은 버튼 하나.
  */
-export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo: (no: number, lv?: QuizLevel) => void; onClose: () => void }) {
+/** onClose: 화면을 누르면 닫혀요 (부르는 쪽이 처리) — 카드 안 ✕ 는 없어요 */
+export function FocusCard({ info, onGo }: { info: CardInfo | null; onGo: (no: number, lv?: QuizLevel) => void; onClose?: () => void }) {
   const [shown, setShown] = useState<CardInfo | null>(info);
   const lv = useQuizLevel();
   const p = useSharedValue(0);
@@ -62,12 +62,14 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
   const go = soon ? (shown.soonT ?? '커밍순') : (shown.goT ?? (shown.st === 'done' ? '다시 하기' : '퀘스트 열기'));
   const tiers = !soon && !shown.goT;
   return (
-    <Animated.View style={[styles.zp, styles.solid, style]} pointerEvents={info ? 'auto' : 'none'}>
+    <Animated.View style={[styles.zp, styles.glass, style]} pointerEvents={info ? 'auto' : 'none'}>
       <View style={styles.zpRow}>
         <View style={styles.zpT}>
-          <PText style={styles.zpSmall} numberOfLines={1}>
-            {shown.k ?? `퀘스트 ${shown.no}`}
-          </PText>
+          {shown.k === '' ? null : (
+            <PText style={styles.zpSmall} numberOfLines={1}>
+              {shown.k ?? `퀘스트 ${shown.no}`}
+            </PText>
+          )}
           <PText style={styles.zpB} numberOfLines={1}>
             {shown.n}
           </PText>
@@ -79,11 +81,6 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
             <PText style={[styles.zpGoText, soon && { color: '#8C8597' }]}>{go}</PText>
           </Pressable>
         )}
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="전체 보기" hitSlop={6} style={({ pressed }) => [styles.zpX, pressed && styles.pressed]}>
-          <Svg width={14} height={14} viewBox="0 0 14 14">
-            <Path d="M2 2l10 10M12 2L2 12" stroke={Colors.ink} strokeWidth={2.4} strokeLinecap="round" />
-          </Svg>
-        </Pressable>
       </View>
     </Animated.View>
   );
@@ -91,15 +88,16 @@ export function FocusCard({ info, onGo, onClose }: { info: CardInfo | null; onGo
 
 const styles = StyleSheet.create({
   // .m3-zp
-  zp: { position: 'absolute', left: 12, right: 12, bottom: 12, paddingVertical: 12, paddingRight: 12, paddingLeft: 16, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: 'transparent', boxShadow: `3px 4px 0 ${Colors.ink}` },
-  solid: { backgroundColor: Colors.white },
+  // 얇게 (위아래 8) · 반투명 유리 (사용자 요청 2026-12-05) — 닫기 ✕ 는 빼요: 화면 아무 데나 누르면 닫혀요
+  zp: { position: 'absolute', left: 12, right: 12, bottom: 12, paddingVertical: 8, paddingRight: 8, paddingLeft: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: 'transparent', boxShadow: `3px 4px 0 ${Colors.ink}` },
+  // 유리: 뒤 풍경이 비쳐요 — 웹은 흐림(blur)이 있어서 더 투명하게, 폰은 흐림이 없어 글자가 읽히게 조금 덜 투명 (사용자 요청 2026-12-05 · 글라시)
+  glass: Platform.OS === 'web' ? ({ backgroundColor: 'rgba(255,255,255,0.45)', backdropFilter: 'blur(18px) saturate(1.4)', WebkitBackdropFilter: 'blur(18px) saturate(1.4)' } as ViewStyle) : { backgroundColor: 'rgba(255,255,255,0.62)' },
   zpRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   zpT: { flex: 1, minWidth: 0 },
   zpSmall: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, color: Colors.purple },
   zpB: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
-  zpGo: { height: 40, paddingHorizontal: 16, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, justifyContent: 'center' },
+  zpGo: { height: 36, paddingHorizontal: 16, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, justifyContent: 'center' },
   zpGoSoon: { backgroundColor: '#EFEAE0', borderStyle: 'dashed', borderColor: SOON_LINE },
   zpGoText: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
-  zpX: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.96 }] },
 });

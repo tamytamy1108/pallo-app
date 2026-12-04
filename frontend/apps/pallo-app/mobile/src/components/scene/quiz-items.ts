@@ -52,7 +52,8 @@ function blankOf(sentence: string, word: string): QuizPart {
 }
 
 export function quizItems(c: SceneContent, lv: QuizLevel): QuizItem[] {
-  const who = c.rp.who;
+  // 말풍선 이름은 롤플레이와 같은 사람으로 ('Emi · 입국 심사관') — 목소리(flow.who)와 이름이 달라 보였어요 (점검 2026-12-05)
+  const who = c.flow.role ? `${c.flow.who} · ${c.flow.role}` : c.flow.who;
   if (lv === 0 && c.q0.length) {
     return c.q0.map((row) => {
       if (row[0] === 'w') {
@@ -73,7 +74,8 @@ export function quizItems(c: SceneContent, lv: QuizLevel): QuizItem[] {
     const mk: [string, string] = [a, k];
     if (b && i % 3 === 2 && lv <= 2) {
       // 빈칸 오답: 그 문제의 오답 2개 + 다른 문제의 빈칸 단어 (정답 문장에 없는 것)
-      const more = Q.map((_, n) => Q[(i + 5 + n) % Q.length][4]).filter((x): x is string => !!x && x !== b && !wb.includes(x) && x.length > 3 && !a.includes(x));
+      const more = Q.map((_, n) => Q[(i + 5 + n) % Q.length][4]).filter((x): x is string => !!x && x !== b && !wb.includes(x) && (isJaText(x) ? x.length > 1 && !!optGloss(c, a, b, x) : x.length > 3) && !a.includes(x));
+      // 영어는 4자 이상(관사 · 전치사 빼기) · 일본어는 2자 이상이고 뜻이 있는 낱말만 — 일본어 빈칸 단어는 2~3자가 많아서 오답이 3개보다 적게 나왔어요 (점검 2026-12-05)
       const opts = [...wb.filter(Boolean), ...more].slice(0, 3);
       const optKo: Record<string, string> = {};
       for (const o of [b, ...opts]) {

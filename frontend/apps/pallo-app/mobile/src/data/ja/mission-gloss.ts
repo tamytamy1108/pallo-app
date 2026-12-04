@@ -14,6 +14,7 @@ const TABLE: Record<string, string> = GLOSS;
 const IN_SENTENCE: [card: string, inSentence: string, ko: string][] = [
   ['迷って', '道に 迷って', '헤매 (길을 잃어)'],
   ['出しますか', 'ゴミ', '내놔요?'],
+  ['どうぞ', 'どうぞ よろしく', '부디 (잘)'],
 ];
 
 /** 카드 한 장의 뜻 (없으면 undefined) — sentence 를 주면 그 문장 속 뜻이 먼저예요 */

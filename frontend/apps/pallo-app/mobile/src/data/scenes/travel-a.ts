@@ -22,8 +22,8 @@ export const TRAVEL_A_SCENES: Record<string, SceneContent> = {
     },
     bank: [
       ["Could you take me to this address?","address","이 ___로 가 주시겠어요?","주소"],
-      ["How much is the fare?","fare","___가 얼마예요?","요금"],
-      ["There's a lot of traffic today.","traffic","오늘 ___가 심해요.","교통 체증"],
+      ["How much is the fare?","fare","___이 얼마예요?","요금"],
+      ["There's a lot of traffic today.","traffic","오늘 ___이 심해요.","교통 체증"],
       ["Could you open the trunk?","trunk","___ 좀 열어 주시겠어요?","트렁크 (호주: boot)"],
       ["Could you drop me off at the corner?","drop me off","모퉁이에서 ___ 주시겠어요?","내려","내려 주다"],
       ["Could you turn on the meter?","meter","___ 좀 켜 주시겠어요?","미터기"],
@@ -53,7 +53,7 @@ export const TRAVEL_A_SCENES: Record<string, SceneContent> = {
     ],
     quiz: [
       ["기사님이 어디로 가는지 물어요. 휴대폰에 있는 주소를 보여 줘요.","Where are you headed?","Could you take me to this address?","이 주소로 가 주시겠어요?","address",["Could you take me to this restaurant later?","Could you tell me your address?"],"Please go this address.",["access","dress"]],
-      ["공항까지 얼마나 걸리는지 알고 싶어요.",null,"How long will it take to get to the airport?","공항까지 얼마나 걸려요?","long",["How far is the airport from Seoul?","How much will it cost to park at the airport?"],"Airport, how many time?",["much","many"]],
+      ["공항까지 얼마나 걸리는지 알고 싶어요.",null,"How long will it take to get to the airport?","공항까지 얼마나 걸려요?","long",["How far is the airport from Seoul?","How much will it cost to park at the airport?"],"Airport, how many time?",["often","many"]],
       ["큰 캐리어가 있어요. 트렁크에 넣고 싶어요.",null,"Could you open the trunk, please?","트렁크 좀 열어 주시겠어요?","trunk",["Could you open the window, please?","Could you close the door, please?"],"Trunk open, please.",["truck","track"]],
       ["택시가 출발했는데 미터기가 안 켜져 있어요.",null,"Could you turn on the meter, please?","미터기 좀 켜 주시겠어요?","meter",["Could you turn on the radio, please?","Could you turn off the air con, please?"],"Meter is sleeping, no?",["mirror","motor"]],
       ["목적지에 거의 다 왔어요. 모퉁이에서 내리고 싶어요.","Where would you like me to stop?","Could you drop me off at the corner?","모퉁이에서 내려 주시겠어요?","drop me off",["Could you pick me up at the corner?","Could you turn at the corner?"],"Corner, I get down.",["drop me out","drop me by"]],
@@ -88,7 +88,7 @@ export const TRAVEL_A_SCENES: Record<string, SceneContent> = {
   },
   "travel-5": {
     expr: [
-      ["I have a reservation under Kim.","김으로 예약했어요.","Hi, I have a reservation under Kim."],
+      ["I have a reservation under Kim.","김 이름으로 예약했어요.","Hi, I have a reservation under Kim."],
       ["What time is check-out?","체크아웃은 몇 시예요?","What time is check-out tomorrow?"],
       ["Is breakfast included?","조식 포함인가요?","Is breakfast included in the price?"],
       ["Could I get a late check-out?","체크아웃을 늦게 해도 될까요?","My flight is at night. Could I get a late check-out?"],
@@ -119,7 +119,7 @@ export const TRAVEL_A_SCENES: Record<string, SceneContent> = {
     ],
     flow: {
       who: "Jason", role: "호텔 프런트 직원", c: "#5B3A6E",
-      arrive: { staff: ["Good afternoon. Are you checking in?","안녕하세요. 체크인하세요?"], ko: "예약했다고 말해요", lv: ["Yes. Kim.","I have a reservation under Kim.","Yes, I have a reservation under Kim.","Hi, yes. I booked a double room for three nights under Kim.","Hi there, yes. I have a double room booked for three nights under Minji Kim. Here's my confirmation."], kos: ["네. 김이요.","김으로 예약했어요.","네, 김으로 예약했어요.","안녕하세요, 네. 김으로 더블룸 3박 예약했어요.","안녕하세요, 네. 김민지 이름으로 더블룸 3박 예약했어요. 여기 예약 확인서예요."] },
+      arrive: { staff: ["Good afternoon. Are you checking in?","안녕하세요. 체크인하세요?"], ko: "예약했다고 말해요", lv: ["Yes. Kim.","I have a reservation under Kim.","Yes, I have a reservation under Kim.","Hi, yes. I booked a double room for three nights under Kim.","Hi there, yes. I have a double room booked for three nights under Minji Kim. Here's my confirmation."], kos: ["네. 김이요.","김 이름으로 예약했어요.","네, 김 이름으로 예약했어요.","안녕하세요, 네. 김 이름으로 더블룸 3박 예약했어요.","안녕하세요, 네. 김민지 이름으로 더블룸 3박 예약했어요. 여기 예약 확인서예요."] },
       mis: [
         { t: "조식 확인하기", sit: "방 키를 받았어요", ko: "조식 포함인가요?", re: "breakfast", staff: ["Here's your key. You're in room 1204.","키 여기 있어요. 1204호예요."], lv: ["Breakfast?","Is breakfast included?","Thanks. Is breakfast included?","Thank you. Is breakfast included, and where do we have it?","Thanks a lot. Just to check, is breakfast included in my rate, or do I pay for it separately?"], kos: ["조식이요?","조식 포함인가요?","감사해요. 조식 포함인가요?","감사합니다. 조식 포함인가요? 어디서 먹어요?","정말 감사해요. 확인차 여쭤보는데, 조식이 요금에 포함돼 있나요, 아니면 따로 내야 하나요?"] },
         { t: "체크아웃 시간 묻기", sit: "조식 안내를 들었어요", ko: "체크아웃은 몇 시예요?", re: "check[- ]?out", staff: ["Breakfast is from 6:30 to 10 on the second floor.","조식은 2층에서 6시 반부터 10시까지예요."], lv: ["Check-out?","What time is check-out?","Great. And what time is check-out?","Perfect. What time do I need to check out on Friday?","Sounds good. And what time is check-out? My flight isn't until the evening."], kos: ["체크아웃이요?","체크아웃은 몇 시예요?","좋아요. 그럼 체크아웃은 몇 시예요?","좋아요. 금요일에 몇 시까지 체크아웃해야 해요?","좋네요. 그리고 체크아웃은 몇 시예요? 비행기가 저녁이라서요."] },
@@ -137,7 +137,7 @@ export const TRAVEL_A_SCENES: Record<string, SceneContent> = {
       ["Any plans for this evening?","오늘 저녁 계획 있으세요?",["I'm going to see the Opera House.","Can you recommend a restaurant?","I'm just going to rest."]],
     ],
     quiz: [
-      ["프런트에 도착했어요. 김이라는 이름으로 예약했어요.","Good afternoon. Checking in?","Yes, I have a reservation under Kim.","네, 김으로 예약했어요.","reservation",["Yes, I'd like to make a reservation for Kim.","Yes, I'm checking out today."],"Yes, I did booking with Kim name.",["reception","resort"]],
+      ["프런트에 도착했어요. 김이라는 이름으로 예약했어요.","Good afternoon. Checking in?","Yes, I have a reservation under Kim.","네, 김 이름으로 예약했어요.","reservation",["Yes, I'd like to make a reservation for Kim.","Yes, I'm checking out today."],"Yes, I did booking with Kim name.",["reception","resort"]],
       ["숙박비에 아침 식사가 포함인지 궁금해요.",null,"Is breakfast included?","조식 포함인가요?","included",["Is breakfast ready?","Is breakfast expensive?"],"Breakfast is service?",["including","inside"]],
       ["체크아웃이 몇 시인지 물어요.",null,"What time is check-out?","체크아웃은 몇 시예요?","check-out",["What time is check-in?","What time is it now?"],"Check-out time is when o'clock?",["check-in","checkup"]],
       ["직원이 보증금이 필요하다고 해요. 나중에 돌려받는지 궁금해요.","We'll need a $100 deposit.","Will I get the deposit back?","보증금은 돌려받나요?","back",["Will I get the room back?","Will I pay the deposit later?"],"Deposit is return to me?",["bag","black"]],
@@ -162,7 +162,7 @@ export const TRAVEL_A_SCENES: Record<string, SceneContent> = {
       ["w","보증금","We need a deposit.","deposit",["discount","receipt","tax"]],
       ["w","층","My room is on the 12th floor.","floor",["flower","room","door"]],
       ["w","엘리베이터 (호주: lift)","Where's the elevator?","elevator",["escalator","stairs","exit"]],
-      ["g","김으로 예약했어요.","I have a reservation ___ Kim.","under",["on","at","by"],"예약자 이름은 under + 이름"],
+      ["g","김 이름으로 예약했어요.","I have a reservation ___ Kim.","under",["on","at","by"],"예약자 이름은 under + 이름"],
       ["g","조식 포함인가요?","Is breakfast ___?","included",["include","includes","including"],"be + 과거분사 = ~되어 있다 (is included)"],
       ["g","방은 12층에 있어요.","Your room is ___ the 12th floor.","on",["in","at","to"],"몇 층에 있을 때는 on + 층"],
       ["g","3박 묵을 거예요.","I'm staying ___ three nights.","for",["during","in","at"],"기간은 for + 숫자 (for three nights)"],

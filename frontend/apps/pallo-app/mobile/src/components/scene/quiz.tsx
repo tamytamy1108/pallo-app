@@ -12,7 +12,7 @@ import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { sceneStepKey, tierOf, type QuizLevel, type SceneWithContent } from '@/data/situation';
 import { useLearnPrefs } from '@/state/learn-prefs';
-import { savePos } from '@/state/progress';
+import { clearPos, savePos } from '@/state/progress';
 
 import { useHintSteps } from '@/components/lesson/hint-steps';
 import { ASK_GAP, SpeakerButton } from '@/components/lesson/lesson-ui';
@@ -47,17 +47,24 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const { finish, celebrate, finished } = useStepFinish(sceneId, 'exq');
   const picked = useQuizLevel();
   const setLv = useSetQuizLevel();
+  // 이어서 할 때: 지금 고른 단계(초급 · 중급 · 고급)로만 만들어요 (예전에 저장된 Lv.0 · Lv.4 형식이 다시 나오지 않게) ·
+  // 맞힌 수는 문제마다 남긴 결과(res)로 다시 세요 — 답한 뒤 다음을 누르기 전에 앱이 꺼지면 같은 문제를 두 번 세던 걸 막아요 (점검 2026-12-05)
+  const [resumed] = useState(() => {
+    const saved = getQuizPos(sceneId, picked);
+    const r = newRun(scene, picked);
+    return saved && saved.order.length === r.items.length ? saved : null;
+  });
   const [run, setRun] = useState<Run>(() => {
-    const lv = picked;
-    const saved = getQuizPos(sceneId, lv);
-    const r = newRun(scene, saved?.lv ?? lv);
-    return saved && saved.order.length === r.items.length ? { ...r, order: saved.order, i: saved.i, right: saved.right, res: saved.res } : r;
+    const r = newRun(scene, picked);
+    if (!resumed) return r;
+    const done = resumed.order.slice(0, resumed.i);
+    return { ...r, order: resumed.order, i: resumed.i, res: resumed.res, right: done.filter((k) => resumed.res[k] === true).length };
   });
   const [phase, setPhase] = useState<'q' | 'result'>('q');
   const cheer = useStreakCheer();
 
   useEffect(() => {
-    if (getQuizPos(sceneId, run.lv)) {
+    if (resumed) {
       const t = setTimeout(() => showToast(`${run.i + 1}번 문제부터 이어서 해요`), 300);
       return () => clearTimeout(t);
     }
@@ -76,6 +83,7 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
 
   const start = (lv: QuizLevel) => {
     clearQuizPos(sceneId, lv);
+    clearPos(sceneStepKey(sceneId, 'exq', lv));
     setRun(newRun(scene, lv));
     setPhase('q');
   };
@@ -116,6 +124,8 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
             if (run.i + 1 >= N) {
               saveBest(sceneId, run.lv, run.right);
               clearQuizPos(sceneId, run.lv);
+              // 퀘스트 화면의 '이어서 14/15' 도 지워요 (결과까지 왔으면 이어서 할 게 없어요)
+              clearPos(sceneStepKey(sceneId, 'exq', run.lv));
               setPhase('result');
             } else setRun((r) => ({ ...r, i: r.i + 1 }));
           }}

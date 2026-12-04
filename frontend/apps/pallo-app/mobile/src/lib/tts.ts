@@ -234,6 +234,8 @@ export function afterVoices(run: () => void) {
 const FEMALE = /samantha|karen|moira|tessa|victoria|allison|ava\b|susan|zoe|nicky|serena|fiona|kate|\bflo\b|shelley|sandy|martha|stephanie|catherine|female|google us english|kyoko|o-ren|yuna|sora|-x-(iob|iog|sfg|tpc|tpf|gba|gbc|gbg|aua|auc)-/i;
 const MALE = /\balex\b|daniel|fred|\btom\b|aaron|arthur|evan|nathan|oliver|rishi|gordon|\breed\b|\beddy\b|rocko|\bmale\b|otoya|hattori|minsu|-x-(iol|iom|tpd|gbb|gbd|rjs|aub|aud)-/i;
 /** 애플 Eloquence 목소리 이름 */
+/** 남자 일본어 목소리 이름 (iOS · Android · 웹) */
+const JA_MALE = /^(Otoya|Hattori|Ichiro|Keita)\b/i;
 const ELOQUENCE = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
 const genderOf = (v: Voice) => (FEMALE.test(v.name) ? 'f' : 'm');
 
@@ -270,7 +272,9 @@ export function voiceFor(who: string, language: string, gender?: 'f' | 'm', pref
   const used = new Set([...cast].filter(([k]) => k.startsWith(`${language}:`)).map(([, id]) => id));
   const free = pool.filter((v) => !used.has(v.id));
   const fit = (list: Voice[]) => (gender ? list.filter((v) => genderOf(v) === gender) : list);
-  const pick = fit(free)[0] ?? free[0] ?? fit(pool)[0] ?? pool[0];
+  // 일본어는 여자 목소리만 (사용자 결정) — Kyoko 가 없는 기기에서 남자 목소리(Otoya · Hattori …)로 넘어가지 않게, 성별이 '여자'로 정해졌으면 남자로 알려진 목소리는 빼요 (점검 2026-12-05)
+  const notMale = (list: Voice[]) => (base === 'ja' && gender === 'f' ? list.filter((v) => !JA_MALE.test(v.name) && genderOf(v) !== 'm') : list);
+  const pick = fit(free)[0] ?? notMale(free)[0] ?? fit(pool)[0] ?? notMale(pool)[0] ?? pool[0];
   cast.set(key, pick.id);
   return pick.id;
 }
