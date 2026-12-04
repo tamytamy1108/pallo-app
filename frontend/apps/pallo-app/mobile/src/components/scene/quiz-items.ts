@@ -76,10 +76,15 @@ export function quizItems(c: SceneContent, lv: QuizLevel): QuizItem[] {
       // 빈칸 오답: 그 문제의 오답 2개 + 다른 문제의 빈칸 단어 (정답 문장에 없는 것)
       const more = Q.map((_, n) => Q[(i + 5 + n) % Q.length][4]).filter((x): x is string => !!x && x !== b && !wb.includes(x) && (isJaText(x) ? x.length > 1 && !!optGloss(c, a, b, x) : x.length > 3) && !a.includes(x));
       // 영어는 4자 이상(관사 · 전치사 빼기) · 일본어는 2자 이상이고 뜻이 있는 낱말만 — 일본어 빈칸 단어는 2~3자가 많아서 오답이 3개보다 적게 나왔어요 (점검 2026-12-05)
-      const opts = [...wb.filter(Boolean), ...more].slice(0, 3);
+      // 문장 첫 단어 빈칸이면 빌려 온 영어 오답도 첫 글자를 대문자로 — 정답만 대문자라 답이 티 났어요 (cafe-1 Light · 점검 2026-12-05)
+      const cap = (x: string) => (!isJaText(x) && /^[A-Z]/.test(b) && /^[a-z]/.test(x) ? x[0].toUpperCase() + x.slice(1) : x);
+      const shown = new Map<string, string>(); // 보이는 낱말 → 뜻을 찾을 원래 낱말
+      for (const x of wb.filter(Boolean)) shown.set(x, x);
+      for (const x of more) if (!shown.has(cap(x)) && cap(x) !== b) shown.set(cap(x), x);
+      const opts = [...shown.keys()].slice(0, 3);
       const optKo: Record<string, string> = {};
       for (const o of [b, ...opts]) {
-        const ko = optGloss(c, a, b, o);
+        const ko = optGloss(c, a, b, shown.get(o) ?? o);
         if (ko) optKo[o] = ko;
       }
       return {

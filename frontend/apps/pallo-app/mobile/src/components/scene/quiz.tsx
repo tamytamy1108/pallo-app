@@ -99,7 +99,8 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     showToast(`${i}/${N} 저장했어요`);
   };
 
-  const index = phase === 'q' ? run.i : Math.max(0, N - 1);
+  // 결과 화면에선 막대를 끝까지 (숫자는 15/15 그대로 · 막대만 80%에서 멈춰 보였어요 · 점검 2026-12-05)
+  const index = phase === 'q' ? run.i : N;
   return (
     <StepShell saves sceneId={sceneId} progress={{ index, total: N }} title="상황 퀴즈" finished={finished || phase === 'result'} onQuit={onQuit} dev={{ finish: () => finish({ right: run.right, total: N }) }}>
       {phase === 'q' ? (
