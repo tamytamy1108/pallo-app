@@ -5,8 +5,8 @@
 
 | 파일 | 내용 |
 |---|---|
-| [`openapi.yaml`](openapi.yaml) | API 409개: 요청 · 응답 모양, 쓰는 화면, 규칙 · 누가 부를 수 있나(역할) |
-| [`screens.md`](screens.md) | 화면 69개마다 무슨 API를 부르는지 · 지금 가짜 데이터가 어디 있는지 · 열린 질문 |
+| [`openapi.yaml`](openapi.yaml) | API 410개: 요청 · 응답 모양, 쓰는 화면, 규칙 · 누가 부를 수 있나(역할) |
+| [`screens.md`](screens.md) | 화면 70개마다 무슨 API를 부르는지 · 지금 가짜 데이터가 어디 있는지 · 열린 질문 |
 | [`index.html`](index.html) | Swagger UI로 보기 |
 
 ## 보는 법
@@ -23,7 +23,7 @@ cd docs/api && npx -y http-server -p 8090 .
 |---|---:|---|
 | `existing` | 265 | 이미 있는 API를 그대로 써요. `x-backend` 에 컨트롤러 · DTO 이름. 앱이 이 모양에 맞춰요 |
 | `change` | 40 | 있는 API에 필드 · 동작을 더해야 해요. **`x-gap` 에 적은 것만** 고치면 돼요 |
-| `new` | 104 | 아직 없어요. 경로 · 모양은 제안이라 바꿔도 돼요 (바꾸면 이 문서를 같이 고쳐 주세요) |
+| `new` | 105 | 아직 없어요. 경로 · 모양은 제안이라 바꿔도 돼요 (바꾸면 이 문서를 같이 고쳐 주세요) |
 
 `existing` · `change` 305개는 백엔드 실제 경로(`@*Mapping`)와 하나씩 대조했어요 (모두 있음). `x-backend` 에 `/app/api/v2` 가 적힌 것(258개)이 새 앱 경로에 이미 있는 것이에요.
 각 API에 붙은 다른 표시: `x-screens`(쓰는 화면 파일) · `x-app-code`(지금 가짜 데이터 위치) · `x-inventory`(예전 목록 `docs/appendix/api-inventory.md` 번호, `docs/frontend/api-additions.md` A번호).
@@ -142,6 +142,8 @@ enum `MODIFY` 는 `schema.sql` 기준 전체 값 목록이에요. 그사이 다�
 33. **학습 진도 서버 저장 (2026-12-03)**: `/me/progress` 가 (교재 id, 퀴즈 세트 번호) · 장면 id 로 정해져 예전 제안의 진도 키('1:1:pat') · `?lesson=` · 화면 복원 snapshot · 단계 data(My Story 키워드 등) · 빠른 답 보너스(speed) · 짝 맞추기 · 상황 퀴즈 레벨별 최고 기록(best) · 상자 보상 내용은 서버에 없어요 — 기기에만 둘지 서버에 칸을 더할지. 건너뛰기 테스트 문제 받기(`GET /me/progress/skip-test`) · 보상 장부(`GET /me/rewards`) · 퀘스트 성공 알리기(`POST /me/progress/events`)는 아직 new. 개인 설정이 `/me/preferences`(효과음 · 리스닝 · 함께 가자 쉬기)로 따로 나와 `/me/settings`(new)에는 공개 범위 · 하루 목표만 남았어요 — 이것도 preferences 로 합칠지. 차단 목록 · 일기 모아 보기는 `cursor · limit → {items, nextCursor, total(Count)}`, 이벤트 후기는 `page → {rows, totalCount}` (11번과 같이)
 
 34. **동아리 가입 인사 (2026-12-03 저녁)**: 서버는 승인 대기 중인 신청에만 인사를 붙이고(`PUT /clubs/{id}/members/me/greeting`, 대기 중 아니면 409), 승인되면 게시판 GREETING 글로 옮겨요. 앱 club-home.tsx 멤버 줄의 '내 인사 고치기 · 지우기'(문서 `deleteClubGreeting` new)를 게시판 '가입 인사' 글 고치기 · 지우기로 대신할지, 멤버 목록에 인사를 실을지
+
+35. **내 리워드 보상 진행 (2026-12-04)**: 마이 › 내 리워드 화면이 생겼어요. 앱 주석은 보상 진행을 `GET /me/rewards` 로 받는다고 적었지만 그 경로는 이미 포인트 · 스파크 장부라, 문서는 `GET /me/rewards/status`(new)로 제안했어요 — 경로를 이대로 둘지. 산타 세트(12월 출석 7일)의 이번 달 출석 수 · 금메달(지점 대항전 우승) 현황은 앱에 실제 값이 없어 서버가 세어 줘야 해요. 보상 규칙(이름 · 조건 · 기간 · 아이템)을 서버(관리자 웹)에서 관리할지 앱 고정값(data/rewards.ts)으로 둘지
 
 ## 앱 쪽에서 맞출 것 (프론트 할 일 — 참고)
 

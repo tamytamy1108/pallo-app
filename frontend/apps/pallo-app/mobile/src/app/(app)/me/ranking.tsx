@@ -26,6 +26,7 @@ import { Colors, Radius } from '@/constants/theme';
 import { RANK_COLORS } from '@/data/my';
 import { sfx } from '@/lib/feedback';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
+import { useMe } from '@/state/me';
 
 const INK = Colors.ink;
 /** --spring: cubic-bezier(.2,.9,.3,1.3) · --ease: cubic-bezier(.16,1,.3,1) (CSS 애니메이션용) */
@@ -64,13 +65,10 @@ function Medal({ n, size = 40 }: { n: number; size?: number }) {
   );
 }
 
-/** 내 순위 띠 왼쪽 동그라미 (프로토타입 .face + ICON('pallo')) */
+/** 내 순위 띠 왼쪽 동그라미: 내가 꾸민 팔로로 얼굴 (순위 줄 · 시상대와 같은 MemberFace · 전에는 늘 기본 노랑 그림이었어요 · 2026-12-04) */
 function PalloFace() {
-  return (
-    <View style={styles.face}>
-      <Image source={require('@/assets/characters/c-upright-yellow.png')} style={styles.faceImg} contentFit="contain" />
-    </View>
-  );
+  const name = useMe((m) => m.name);
+  return <MemberFace name={name} size={42} bg={Colors.white} />;
 }
 
 // 시상대 막대가 아래에서 자라요 (@keyframes grow · .7s --spring) · 지점 막대는 왼쪽에서 (barIn .8s --ease)
@@ -132,10 +130,17 @@ export default function RankingScreen() {
     </Animated.View>
   );
 
-  const mineBand = (label: string, rank: number | null, points: number, onPress?: () => void) => {
+  // face: 내 순위는 내 팔로로 얼굴 · 우리 지점은 기본 팔로 그림
+  const mineBand = (label: string, rank: number | null, points: number, onPress?: () => void, mine = false) => {
     const band = (
       <View style={styles.mine}>
-        <PalloFace />
+        {mine ? (
+          <PalloFace />
+        ) : (
+          <View style={styles.face}>
+            <Image source={require('@/assets/characters/c-upright-yellow.png')} style={styles.faceImg} contentFit="contain" />
+          </View>
+        )}
         <PText style={styles.mineT}>{label}</PText>
         <PText style={styles.mineB}>{rank ? `${rank}위` : '–'}</PText>
         <PText style={styles.minePt}>{points.toLocaleString()}P</PText>
@@ -156,7 +161,7 @@ export default function RankingScreen() {
 
   const memberBody = (d: MemberRankingView) => (
     <>
-      {mineBand('내 순위', d.myRank, d.myPoints, openPoints)}
+      {mineBand('내 순위', d.myRank, d.myPoints, openPoints, true)}
       {d.top.length === 0 ? (
         <EmptyState title={`아직 ${perLabel} 랭킹이 없어요`} compact />
       ) : (

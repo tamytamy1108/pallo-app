@@ -14,7 +14,7 @@ import { lessonBase, preloadLesson } from '@/components/library/open-step';
 import { Pressable } from '@/components/ui/pressable';
 import { XmasBackLayer, XmasGarland } from '@/components/home/christmas';
 import { NewYearBackLayer, NewYearBanner } from '@/components/home/new-year';
-import { CurrentFx, NodeHop, Rider } from '@/components/home/map-current';
+import { CurrentFx, hopPath, NodeHop, Rider, useRiderHop, type HopPoint } from '@/components/home/map-current';
 import { buildWhere, Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';
 import { unitCourse } from '@/components/lesson/use-step-finish';
 import { Raised } from '@/components/ui/raised';
@@ -192,6 +192,13 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
   const [width, setWidth] = useState(0);
   const [popIdx, setPopIdx] = useState<number | null>(null);
   useCloseOnBlur(() => setPopIdx(null));
+  // 단계를 누르면 캐릭터가 그 단계로 깡충깡충 뛰어간 뒤 시작 창이 열려요 (상황 맵과 같아요 · 2026-12-04)
+  // 시작 창이 열려 있는 동안은 그 단계 위에 있다가, 창을 닫으면 원래 자리(진도)로
+  const hop = useRiderHop();
+  const closePop = () => {
+    setPopIdx(null);
+    hop.settle();
+  };
   const [skipStage, setSkipStage] = useState<number | null>(null);
   const [cele, setCele] = useState<CelebrateResult | null>(null);
   // 11월 22일 ~ 12월 31일은 크리스마스 맵 · 나머지는 기기 날짜의 계절
@@ -257,7 +264,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
     if (lv === LV) return;
     setPickLv(lv);
     setPickKey(null);
-    setPopIdx(null);
+    closePop();
   };
 
   /** 전체 보기 → 라이브러리 스터디 맵, 이 레벨 교재 섬을 골라 둔 채로 */
@@ -372,6 +379,27 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
       return;
     }
     setChestOpen(true);
+  };
+
+  const tapStep = (i: number) => {
+    if (hop.flying) return;
+    if (!playable) {
+      showToast(`${cur?.chip ?? '이 과'}는 커밍순이에요`);
+      return;
+    }
+    preloadLesson(LV);
+    const open = () => setPopIdx(i);
+    if (!map) return open();
+    // 다 끝낸 과면 캐릭터는 보상 상자 옆에서 출발 (ChestNode 의 캐릭터 자리)
+    let path: HopPoint[];
+    if (current >= 0) path = hopPath(map.nodes, current, i);
+    else {
+      const W = 80;
+      const H = Math.round(W * (106 / 120));
+      const side = map.chest.x > width / 2 ? -1 : 1;
+      path = [{ x: map.chest.x + side * RIDER_BESIDE_CHEST, y: map.chest.y + H / 2 + 5 }, ...hopPath(map.nodes, map.nodes.length - 1, i)];
+    }
+    hop.go(path, open, { keep: true });
   };
 
   const popStep = popIdx !== null ? M.steps[popIdx] : null;
@@ -501,14 +529,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
                             </View>
                           )}
                           <Pressable
-                            onPress={() => {
-                              if (!playable) {
-                                showToast(`${cur.chip}는 커밍순이에요`);
-                                return;
-                              }
-                              preloadLesson(LV);
-                              setPopIdx(n.i);
-                            }}
+                            onPress={() => tapStep(n.i)}
                             accessibilityRole="button"
                             accessibilityLabel={`${stage.label} ${step.title}${isDoneStep ? ', 완료' : ''}`}>
                             {({ pressed }) => (
@@ -536,7 +557,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
                               {step.title}
                             </PText>
                           </View>
-                          {isCur && (
+                          {isCur && !hop.flying && (
                             <View style={{ position: 'absolute', left: size / 2, top: size / 2, zIndex: 4 }}>
                               <Rider />
                             </View>
@@ -545,7 +566,8 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
                       );
                     })}
 
-                    <ChestNode label={cur.chip} x={map.chest.x} y={map.chest.y} ready={all} opened={all && opened} labelDark={labelDark ?? (newYear && !all ? styles.chestLabelNewYear : null)} shake={chestShake} rider={current < 0 ? (map.chest.x > width / 2 ? -1 : 1) : 0} onPress={chestTap} />
+                    <ChestNode label={cur.chip} x={map.chest.x} y={map.chest.y} ready={all} opened={all && opened} labelDark={labelDark ?? (newYear && !all ? styles.chestLabelNewYear : null)} shake={chestShake} rider={current < 0 && !hop.flying ? (map.chest.x > width / 2 ? -1 : 1) : 0} onPress={chestTap} />
+                    {hop.layer}
                   </>
                 )}
               </View>
@@ -584,7 +606,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
         step={popStep}
         kicker={popIdx !== null ? stepKick(M.steps[popIdx].stage, popIdx + 1) : ''}
         stepKeyText={popStep ? stepKey(LV, lesson, popStep.id) : ''}
-        onClose={() => setPopIdx(null)}
+        onClose={closePop}
         onGo={(mode) => (popIdx !== null ? go(popIdx, mode) : false)}
       />
       {/* 스터디 맵 · Lv 칩: 레벨 바꾸기 */}

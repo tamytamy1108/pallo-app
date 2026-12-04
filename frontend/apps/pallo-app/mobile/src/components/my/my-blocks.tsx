@@ -257,7 +257,7 @@ function GrandTrophy({ on, size }: { on: boolean; size: number }) {
 }
 
 /** 색을 흰색 쪽으로 섞어 밝게 (0~1) — 입체 배지의 안쪽 원 */
-function lighten(hex: string, t: number): string {
+export function lighten(hex: string, t: number): string {
   const n = parseInt(hex.slice(1), 16);
   const mix = (c: number) => Math.round(c + (255 - c) * t);
   const r = mix((n >> 16) & 255);
@@ -266,14 +266,17 @@ function lighten(hex: string, t: number): string {
   return `#${((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1)}`;
 }
 
-/** 입체 동그라미 (받은 아이콘 배지 · 120 상자): 바깥 색 고리 → 얇은 잉크 선 → 밝은 안쪽 원 → 왼쪽 위 흰 반짝임 (은빛 방패와 같은 결) */
-function RaisedCircle({ bg, size }: { bg: string; size: number }) {
-  const line = (2 * 120) / size;
+/**
+ * 입체 동그라미 (받은 아이콘 배지 · 120 상자): 바깥 색 고리 → 얇은 잉크 선 → 밝은 안쪽 원 → 왼쪽 위 흰 반짝임 (은빛 방패와 같은 결).
+ * 내 리워드 작은 메달(components/rewards/medal)도 같이 써요 — 작은 크기는 lineW(잉크 선 pt)를 가늘게 · inner 로 안쪽 원 밝기를.
+ */
+export function RaisedCircle({ bg, size, lineW = 2, inner = 0.55 }: { bg: string; size: number; lineW?: number; inner?: number }) {
+  const line = (lineW * 120) / size;
   return (
     <Svg width={size} height={size} viewBox="0 0 120 120" style={StyleSheet.absoluteFill}>
       <Circle cx={60} cy={60} r={60 - line / 2} fill={bg} stroke={Colors.ink} strokeWidth={line} />
-      <Circle cx={60} cy={60} r={45} fill={lighten(bg, 0.55)} stroke={Colors.ink} strokeWidth={line * 0.6} />
-      <Path d="M27.4 44.8A36 36 0 0 1 47.7 26.2" fill="none" stroke={Colors.white} strokeWidth={Math.max(6, (3 * 120) / size)} strokeLinecap="round" />
+      <Circle cx={60} cy={60} r={45} fill={lighten(bg, inner)} stroke={Colors.ink} strokeWidth={line * 0.6} />
+      <Path d="M27.4 44.8A36 36 0 0 1 47.7 26.2" fill="none" stroke={Colors.white} strokeWidth={Math.max(6, (lineW * 1.5 * 120) / size)} strokeLinecap="round" />
     </Svg>
   );
 }

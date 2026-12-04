@@ -8,9 +8,10 @@ import { situationMapsQuery } from '@/api/queries';
 import { lockedChapter } from '@/components/common/trial-guide';
 import { XmasBackLayer, XmasGarland, type DecoBox } from '@/components/home/christmas';
 import { NewYearBackLayer, NewYearBanner } from '@/components/home/new-year';
-import { CurrentFx, NodeHop, Rider } from '@/components/home/map-current';
+import { CurrentFx, hopPath, NodeHop, Rider, useRiderHop } from '@/components/home/map-current';
 import { libStore, nextSceneNo, recentSitMap, sceneDone, setLib, useProgressVersion } from '@/components/library/library-state';
 import { openScene } from '@/components/library/open-step';
+import { MapCoverMini } from '@/components/scene/hub';
 import { useCenterChip } from '@/lib/center-chip';
 import { showTabFromTop } from '@/lib/tab-reselect';
 import { Pressable } from '@/components/ui/pressable';
@@ -157,7 +158,11 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
         ];
       });
 
+  // 퀘스트를 누르면 팔로로가 그 퀘스트로 깡충깡충 뛰어간 뒤에 열려요 (사용자 요청 2026-12-04)
+  const hop = useRiderHop();
   const tapQuest = (m: SituationMap, no: number) => {
+    // 뛰는 중엔 다른 퀘스트를 눌러도 무시
+    if (hop.flying) return;
     const s = m.scenes.find((x) => x.no === no);
     if (!s || !sceneOpen(s)) {
       showToast(`${s ? s.title : '이'} 퀘스트는 커밍순이에요`);
@@ -167,7 +172,10 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
       lockedChapter(`퀘스트 ${no}`, sceneDone(m, FREE_CHAPTER));
       return;
     }
-    openScene(sceneId(m.id, no));
+    const open = () => openScene(sceneId(m.id, no));
+    const to = m.scenes.indexOf(s);
+    if (!map || riderAt < 0 || to < 0) return open();
+    hop.go(hopPath(map.nodes, riderAt, to), open);
   };
 
   return (
@@ -305,7 +313,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                               {s.title}
                             </PText>
                           </View>
-                          {n.i === riderAt && (
+                          {n.i === riderAt && !hop.flying && (
                             <View style={{ position: 'absolute', left: size / 2, top: size / 2, zIndex: 4 }}>
                               <Rider />
                             </View>
@@ -313,6 +321,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                         </View>
                       );
                     })}
+                    {hop.layer}
                   </>
                 )}
               </View>
@@ -335,13 +344,24 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
               accessibilityRole="button"
               accessibilityLabel={`다음 맵 ${next.title}`}
               style={styles.nextWrap}>
+              {/* 다음 맵 표지판 (2026-12-04 '더 예쁘게'): 작은 표지 · NEXT MAP + 맵 이름 · 노란 동그라미 화살표 (라운지 머리 버튼과 같은 모양) */}
               {({ pressed }) => (
                 <Raised radius={20} pressed={pressed}>
-                  <View style={styles.nextBtn}>
-                    <PText style={styles.nextText} numberOfLines={1}>
-                      다음 맵 · {next.title}
-                    </PText>
-                    <LineIcon d={ARROW_PATH} size={22} width={2.4} />
+                  <View style={StyleSheet.flatten([styles.nextBtn, local.nextBtn])}>
+                    <MapCoverMini map={next} width={30} />
+                    <View style={local.nextTx}>
+                      <PText style={local.nextKick} color="#8C8597" numberOfLines={1}>
+                        NEXT MAP
+                      </PText>
+                      <PText style={local.nextName} numberOfLines={1}>
+                        {next.title}
+                      </PText>
+                    </View>
+                    <View style={local.goRing}>
+                      <View style={local.go}>
+                        <LineIcon d={ARROW_PATH} size={18} width={2.8} />
+                      </View>
+                    </View>
                   </View>
                 </Raised>
               )}
@@ -442,4 +462,12 @@ const local = StyleSheet.create({
   chipNew: { fontFamily: Font.display, fontSize: 9, lineHeight: 11, letterSpacing: 0.2 },
   // 커밍순 칩: 라이브러리와 같은 점선 · 비침 바탕 (홈 칩 크기 그대로)
   chipSoon: { borderStyle: 'dashed', borderColor: '#9A93A6', backgroundColor: 'rgba(241,235,220,0.18)' },
+  // 다음 맵 표지판: 크기 · 자리는 그대로 (높이 56) · 왼쪽 표지 · 오른쪽 동그라미 쪽은 여백을 좁혀요
+  nextBtn: { paddingLeft: 12, paddingRight: 8, gap: 12 },
+  nextTx: { flex: 1, minWidth: 0 },
+  nextKick: { fontFamily: Font.display, fontSize: 10, lineHeight: 13, letterSpacing: 0.8 },
+  nextName: { fontFamily: Font.body900, fontSize: 17, lineHeight: 22, color: Colors.ink },
+  // 라운지 머리의 노란 버튼(흰 테) — 흰 바탕에서도 보이게 바깥에 잉크 테를 한 겹 더
+  goRing: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.ink, padding: 2 },
+  go: { flex: 1, borderRadius: 18, backgroundColor: Colors.yellow, borderWidth: 2, borderColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
 });

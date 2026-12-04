@@ -56,7 +56,22 @@ const COVER_TONES: Record<string, CoverTone> = {
 };
 /** 표에 없는 새 시리즈는 예전처럼 흰 바탕 */
 const COVER_TONE_DEFAULT: CoverTone = { body: Colors.white, ink: Colors.ink, pill: Colors.ink, pillInk: Colors.white };
-const coverToneOf = (series: string) => COVER_TONES[series] ?? COVER_TONE_DEFAULT;
+export const coverToneOf = (series: string) => COVER_TONES[series] ?? COVER_TONE_DEFAULT;
+
+/** 작은 상황 맵 표지 (홈 '다음 맵' 표지판 · 위 표지와 같은 두 색 · 글자 없이 위 띠 + 알약 자리만) */
+export function MapCoverMini({ map, width = 30 }: { map: Pick<SituationMap, 'c' | 'series'>; width?: number }) {
+  const tone = coverToneOf(map.series);
+  const h = Math.round(width * (102 / 76));
+  return (
+    <View style={[styles.mini, { width, height: h, backgroundColor: tone.body }]}>
+      <View style={[styles.miniBand, { height: Math.round(h * (36 / 102)), backgroundColor: map.c }]} />
+      <View style={styles.miniMid}>
+        <View style={[styles.miniLine, { backgroundColor: tone.ink, width: width * 0.5 }]} />
+        <View style={[styles.miniPill, { backgroundColor: tone.pill, width: width * 0.36 }]} />
+      </View>
+    </View>
+  );
+}
 
 export function HubTop({ map, onBack, onList }: { map: SituationMap; onBack: () => void; onList: () => void }) {
   return (
@@ -471,6 +486,11 @@ const styles = StyleSheet.create({
   coverS: { fontFamily: Font.display, fontSize: 9.4, lineHeight: 12, letterSpacing: 0.3 },
   coverLang: { borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   coverLangText: { fontFamily: Font.display, fontSize: 6.3, lineHeight: 9 },
+  mini: { borderRadius: 5, borderWidth: 2, borderColor: Colors.ink, overflow: 'hidden' },
+  miniBand: { borderBottomWidth: 2, borderColor: Colors.ink },
+  miniMid: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  miniLine: { height: 3, borderRadius: 2 },
+  miniPill: { height: 4, borderRadius: 2 },
   heroKick: { fontFamily: Font.display, fontSize: 11, lineHeight: 15, letterSpacing: 0.3 },
   h1: { marginTop: 4, fontFamily: Font.display, fontSize: 24, lineHeight: 24 * 1.15, letterSpacing: -0.8 },
   heroSub: { marginTop: 5, fontFamily: Font.body600, fontSize: 13, lineHeight: 13 * 1.4 },

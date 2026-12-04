@@ -50,7 +50,7 @@ const BELL = 'M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0';
 export default function HomeScreen() {
   const pull = usePullRefresh();
   // 개발용 주소 값 (?now= · ?season= · ?link= · ?admin=) — 웹에서만, 화면엔 아무것도 안 그려요
-  const dev = useLocalSearchParams<{ now?: string; season?: string; link?: string; name?: string; admin?: string; trial?: string; follow?: string; attend?: string; course?: string }>();
+  const dev = useLocalSearchParams<{ now?: string; season?: string; link?: string; name?: string; admin?: string; trial?: string; follow?: string; attend?: string; course?: string; go?: string }>();
   useState(() => applyDevParams(dev));
   useEffect(() => applyDevMe({ link: dev.link, name: dev.name, trial: dev.trial, follow: dev.follow }), [dev.link, dev.name, dev.trial, dev.follow]);
   useEffect(() => applyDevAdmin(dev.admin), [dev.admin]);
@@ -109,6 +109,19 @@ export default function HomeScreen() {
     // 한 번 연 뒤엔 주소에서 지워요 (다시 홈에 와도 또 열리지 않게)
     router.setParams({ attend: undefined, course: undefined });
   }, [dev.attend, dev.course]);
+
+  // 내 리워드 '하러 가기' → /home?go=study (스터디 맵까지 내려가요) · ?go=attend (출석 시트: 지금 출석할 수 있으면 출석, 아니면 사전 출석)
+  useEffect(() => {
+    if (dev.go === 'study') {
+      router.setParams({ go: undefined });
+      const t = setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true }), 350);
+      return () => clearTimeout(t);
+    }
+    if (dev.go !== 'attend' || !today.date) return;
+    router.setParams({ go: undefined });
+    scroll.current?.scrollTo({ y: 0, animated: true });
+    openAttend(today.courses.some(canCheckIn) ? 'checkin' : 'rsvp');
+  }, [dev.go, today.date]);
 
   const confirm = (mode: SheetMode, course: TodayCourse) => {
     setSheet(null);

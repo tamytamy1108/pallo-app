@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Path, Rect } from 'react-native-svg';
 
 import { AV_ART, AV_BG_ART, AV_GEO, type AvRect } from '@/components/character/av-assets';
 import { AvatarChar } from '@/components/character/avatar';
@@ -22,6 +22,8 @@ import { Colors } from '@/constants/theme';
 import { DEFAULT_HAIR_COLOR, type Avatar } from '@/data/my';
 import { sfx } from '@/lib/feedback';
 import { useMyAvatar } from '@/state/avatar';
+import { RewardBackdrop, sceneOf } from './backdrop';
+import { Medal, type MedalGlyphName } from './medal';
 import { topRatio, type PointOverview, type PointWay, type RewardSticker, type RewardTab, type SparkOverview, type SparkWay } from '@/state/rewards-overview';
 
 const go = (href: string) => () => {
@@ -34,23 +36,27 @@ const LINE = 2;
 
 /* ───────── 맨 위 세 칸 ───────── */
 
+/** 라벨 앞 작은 메달 (배지와 같은 입체 동그라미 · 320 폭에서도 라벨 줄에 들어가는 크기) */
+const TILE_MEDAL = 24;
+
 type SummaryProps = { sparks: number | null; points: number; rank: number | null; got: number; total: number; onPick: (t: RewardTab) => void };
 
 export function SummaryRow({ sparks, points, rank, got, total, onPick }: SummaryProps) {
   const sparkV = sparks == null ? '–' : sparks.toLocaleString();
   return (
     <View style={styles.tiles}>
-      <Tile tab="sparks" onPick={onPick} label={`스파크 ${sparkV} · 상점에서 써요`} style={styles.tile1} icon={<SparkIcon size={14} />} title="스파크">
+      <Tile tab="sparks" onPick={onPick} label={`스파크 ${sparkV} · 상점에서 써요`} style={styles.tile1} icon={<Medal bg={Colors.pastelCoral} glyph="flame" size={TILE_MEDAL} />} title="스파크">
         <FitText style={styles.tileV}>{sparkV}</FitText>
         <FitText style={styles.tileS}>상점에서 써요</FitText>
       </Tile>
-      <Tile tab="points" onPick={onPick} label={`이번 주 ${points.toLocaleString()}포인트${rank != null ? ` · 지금 ${rank}위` : ''}`} style={styles.tile2} icon={<PBadge />} title="이번 주">
+      <Tile tab="points" onPick={onPick} label={`포인트 ${points.toLocaleString()}${rank != null ? ` · 이번 주 ${rank}위` : ''}`} style={styles.tile2} icon={<Medal bg={Colors.sky} glyph="p" size={TILE_MEDAL} />} title="포인트">
         <Num value={points.toLocaleString()} unit="P" />
-        <FitText style={styles.tileS}>{rank != null ? `지금 ${rank}위` : ' '}</FitText>
+        <FitText style={styles.tileS}>{rank != null ? `이번 주 ${rank}위` : '이번 주'}</FitText>
       </Tile>
-      <Tile tab="rewards" onPick={onPick} label={`보상 ${total}개 중 ${got}개 받음`} style={styles.tile3} icon={<LgIcon name="gift" size={14} sw={2} fill={Colors.yellow} />} title="보상">
+      <Tile tab="rewards" onPick={onPick} label={`보상 ${total}개 중 ${got}개 받음`} style={styles.tile3} icon={<Medal bg={Colors.rosePink} glyph="gift" size={TILE_MEDAL} />} title="보상">
         <Num value={String(got)} unit={`/${total}`} faint />
-        <FitText style={styles.tileS}>받음</FitText>
+        {/* 받은 수에 따라 신나는 한마디 (사용자 요청 2026-12-04 · '받음'은 밋밋해요) */}
+        <FitText style={styles.tileS}>{got >= total && total > 0 ? '다 모았어요!' : got > 0 ? '획득!' : '모아 봐요!'}</FitText>
       </Tile>
     </View>
   );
@@ -64,23 +70,17 @@ function Tile({ tab, onPick, label, style, icon, title, children }: { tab: Rewar
         <View style={[styles.tile, style, styles.drop, pressed && styles.pressed]}>
           <View style={styles.lbRow}>
             {icon}
-            <PText style={styles.lb} numberOfLines={1}>
-              {title}
-            </PText>
+            {/* 좁은 폰(320)에서 메달 옆 라벨이 안 들어가면 말줄임 대신 글자를 조금 줄여요 */}
+            <View style={styles.lbFit}>
+              <FitText style={styles.lb} min={0.8}>
+                {title}
+              </FitText>
+            </View>
           </View>
           {children}
         </View>
       )}
     </Pressable>
-  );
-}
-
-/** 포인트 작은 표시 (스파크 불꽃과 같은 크기 · 잉크 선 동그라미 안 P) */
-function PBadge() {
-  return (
-    <View style={styles.pBadge}>
-      <PText style={styles.pBadgeT}>P</PText>
-    </View>
   );
 }
 
@@ -132,6 +132,8 @@ function Bar({ ratio, color, thick = false }: { ratio: number; color: string; th
 
 const STICKER_W = 150;
 const ART_H = 120;
+/** 그림 칸 잉크 테 (그림 · 바탕은 테 안쪽에 맞춰 그려요) */
+const ART_LINE = 1.5;
 
 /**
  * 보상: 제목 옆에 받은 수('0/3') · 가로로 넘기는 카드 줄 (보상이 늘면 옆으로 넘겨요 · 기간 끝난 건 맨 뒤에 흐리게).
@@ -163,7 +165,6 @@ function StickerCard({ k, onOpen }: { k: RewardSticker; onOpen: (id: string) => 
   const ended = s.phase === 'ended';
   const [artW, setArtW] = useState(0);
   const summary = [r.name, r.rule, got ? '받음' : ended ? '' : '진행 중', bar?.label, line?.text].filter(Boolean).join(' · ');
-  const artBg = got ? Colors.yellow : lit ? Colors.blush : Colors.cream;
   return (
     <View style={[styles.stkOuter, styles.stkCell]}>
       {got ? <View style={styles.stkShadow} pointerEvents="none" /> : null}
@@ -176,8 +177,13 @@ function StickerCard({ k, onOpen }: { k: RewardSticker; onOpen: (id: string) => 
           accessibilityRole="button"
           accessibilityLabel={`${summary} · 자세히 보기`}
           style={({ pressed }) => pressed && styles.pressed}>
-          <View style={[styles.art, { backgroundColor: artBg }]} onLayout={(e) => setArtW(e.nativeEvent.layout.width)}>
-            {artW > 0 ? <RewardArt items={r.items} lit={lit || ended} width={artW} height={ART_H} /> : null}
+          <View style={styles.art} onLayout={(e) => setArtW(e.nativeEvent.layout.width - ART_LINE * 2)}>
+            {artW > 0 ? (
+              <>
+                <RewardBackdrop kind={sceneOf(r.items)} width={artW} height={ART_H - ART_LINE * 2} dim={!lit && !ended} />
+                <RewardArt items={r.items} lit={lit || ended} width={artW} height={ART_H - ART_LINE * 2} />
+              </>
+            ) : null}
           </View>
           <PText style={styles.nm} numberOfLines={2}>
             {r.name}
@@ -300,40 +306,28 @@ export function SparkRow({ w, first = false }: { w: SparkWay; first?: boolean })
   );
 }
 
-/** 줄 왼쪽 동그라미: 받았으면 노랑 체크 · 셀 수 있으면 진행 고리(5/7) · 아니면 그림 */
+/** 줄마다 메달 색 · 아이콘 (배지 칸과 같은 노랑 · 분홍 · 하늘 · 민트 · 금) */
+const WAY_MEDAL: Record<SparkWay['key'], { bg: string; glyph: MedalGlyphName }> = {
+  goal: { bg: Colors.yellow, glyph: 'target' },
+  streak: { bg: Colors.pastelCoral, glyph: 'flame' },
+  attend: { bg: Colors.sky, glyph: 'cal' },
+  meet: { bg: Colors.mint, glyph: 'users' },
+  post: { bg: Colors.pastelPink, glyph: 'chat' },
+  rank: { bg: Colors.gold, glyph: 'trophy' },
+};
+
+/**
+ * 줄 왼쪽 메달 (배지 모두 보기와 같은 입체 동그라미):
+ * 받았으면 진한 색 + 체크 도장 · 셀 수 있으면 둘레 진행 고리 + 가운데 '3/7' · 아니면 연한 색 + 아이콘
+ */
 function WayIcon({ w }: { w: SparkWay }) {
-  if (w.faded) {
-    return (
-      <View style={[styles.ic, styles.icOk]}>
-        <LgIcon name="check" size={18} sw={3.2} />
-      </View>
-    );
-  }
-  if (w.progress) return <Ring cur={w.progress.cur} need={w.progress.need} />;
-  return (
-    <View style={styles.ic}>
-      <WayGlyph k={w.key} />
-    </View>
-  );
+  const m = WAY_MEDAL[w.key];
+  if (w.faded) return <Medal bg={m.bg} glyph={m.glyph} size={WAY_MEDAL_SIZE} check />;
+  if (w.progress) return <Medal bg={m.bg} label={`${w.progress.cur}/${w.progress.need}`} size={WAY_MEDAL_SIZE} progress={w.progress} soft />;
+  return <Medal bg={m.bg} glyph={m.glyph} size={WAY_MEDAL_SIZE} soft />;
 }
 
-function Ring({ cur, need, size = 40, stroke = 5 }: { cur: number; need: number; size?: number; stroke?: number }) {
-  const c = size / 2;
-  const r = (size - stroke) / 2 - 1;
-  const len = 2 * Math.PI * r;
-  const p = need > 0 ? Math.min(1, cur / need) : 0;
-  return (
-    <View style={[styles.ring, { width: size, height: size }]}>
-      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={c} cy={c} r={r} fill={Colors.white} stroke={Colors.track} strokeWidth={stroke} />
-        {p > 0 ? <Circle cx={c} cy={c} r={r} fill="none" stroke={Colors.yellow} strokeWidth={stroke} strokeDasharray={`${len * p} ${len}`} strokeLinecap="round" transform={`rotate(-90 ${c} ${c})`} /> : null}
-        <Circle cx={c} cy={c} r={r + stroke / 2} fill="none" stroke={Colors.ink} strokeWidth={1.6} />
-        <Circle cx={c} cy={c} r={r - stroke / 2} fill="none" stroke={Colors.ink} strokeWidth={1.6} />
-      </Svg>
-      <PText style={styles.ringT}>{`${cur}/${need}`}</PText>
-    </View>
-  );
-}
+const WAY_MEDAL_SIZE = 40;
 
 /** 작은 색 그림 (시안 아이콘 · 잉크 선) */
 function Glyph({ size = 22, children }: { size?: number; children: ReactNode }) {
@@ -352,50 +346,20 @@ const CalGlyph = ({ size }: { size?: number }) => (
   </Glyph>
 );
 
-function WayGlyph({ k }: { k: SparkWay['key'] }) {
-  switch (k) {
-    case 'meet':
-      return (
-        <Glyph>
-          <Circle cx={8.5} cy={8.5} r={3.2} fill={Colors.sky} />
-          <Circle cx={16} cy={9.5} r={2.7} fill={Colors.lavender} />
-          <Path d="M3 19c.5-3.8 2.7-5.6 5.5-5.6s5 1.8 5.5 5.6z" fill={Colors.sky} />
-          <Path d="M13.6 14.2c.8-.5 1.6-.8 2.4-.8 2.5 0 4.2 1.6 4.6 5.6h-6.2" fill={Colors.lavender} />
-        </Glyph>
-      );
-    case 'attend':
-      return <CalGlyph />;
-    case 'rank':
-      return (
-        <Glyph>
-          <Path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0z" fill={Colors.yellow} />
-          <Path d="M7.5 6H4.5c0 3 1.3 4.3 3.4 4.6M16.5 6h3c0 3-1.3 4.3-3.4 4.6M12 13.5v3" />
-          <Rect x={8.5} y={16.5} width={7} height={3.5} rx={1} fill={Colors.purple} />
-        </Glyph>
-      );
-    case 'post':
-      return (
-        <Glyph>
-          <Path d="M4 6.5h16v9.5H11l-4.5 3.5V16H4z" fill={Colors.lavender} />
-          <Circle cx={9} cy={11.2} r={1} fill={Colors.ink} stroke="none" />
-          <Circle cx={12} cy={11.2} r={1} fill={Colors.ink} stroke="none" />
-          <Circle cx={15} cy={11.2} r={1} fill={Colors.ink} stroke="none" />
-        </Glyph>
-      );
-    default:
-      return <LgIcon name="check" size={18} />;
-  }
-}
-
 /* ───────── 이번 주 포인트 ───────── */
 
+/**
+ * 이번 주 포인트 카드 (2026-12-04 · 보라 카드): 노랑 큰 숫자 · 흰 '지금 8위' · 오른쪽 순위 메달(배지와 같은 입체 동그라미 + 리본)
+ * → 나 ↔ TOP 3 진행 막대(끝에 작은 깃발 · 내 자리 동그라미) → 모으는 방법 알약 버튼.
+ * 글자 대비: 흰 · 노랑 · 연보라 모두 보라 바탕 위 7:1 이상.
+ */
 export function PointPart({ p }: { p: PointOverview }) {
   const ratio = topRatio(p);
   const inTop = p.rank != null && p.rank <= 3;
   return (
     <View style={styles.part}>
       <PartHead title="이번 주 포인트" icon={<PText style={styles.headP}>P</PText>} more="랭킹 보기 ›" href="/me/ranking" />
-      <View style={styles.pt} accessible accessibilityLabel={`이번 주 ${p.points}포인트 · ${p.status}`}>
+      <View style={[styles.pt, styles.drop]} accessible accessibilityLabel={`이번 주 ${p.points}포인트 · ${p.status}`}>
         <View style={styles.ptTop}>
           <View style={styles.ptL}>
             <View style={styles.numRow}>
@@ -414,23 +378,43 @@ export function PointPart({ p }: { p: PointOverview }) {
               <PText style={styles.ptRank}>이번 주 아직 순위가 없어요</PText>
             )}
           </View>
-          {p.toTop != null ? (
-            <View style={styles.ptR}>
-              <PText style={styles.ptRL}>TOP 3까지</PText>
-              <PText style={styles.ptRN}>{`${p.toTop.toLocaleString()}P`}</PText>
-            </View>
-          ) : inTop ? (
-            <View style={styles.ptR}>
-              <PText style={styles.ptRL}>TOP 3 안이에요</PText>
-            </View>
-          ) : null}
         </View>
-        {ratio != null ? <Bar ratio={ratio} color={Colors.purple} thick /> : null}
+        {ratio != null ? <TopTrack ratio={ratio} /> : null}
+        {p.toTop != null ? (
+          <PText style={styles.ptGoal}>
+            {'TOP 3까지 '}
+            <PText style={styles.ptGoalN}>{`${p.toTop.toLocaleString()}P`}</PText>
+          </PText>
+        ) : inTop ? (
+          <PText style={styles.ptGoal}>TOP 3 안이에요</PText>
+        ) : null}
         <View style={styles.earn}>
           {p.ways.map((w) => (
             <EarnChip key={w.key} w={w} />
           ))}
         </View>
+      </View>
+    </View>
+  );
+}
+
+/** 나 ↔ TOP 3 막대 — 노랑 채움 끝에 내 자리 동그라미 · 오른쪽 끝(TOP 3 선)에 작은 깃발 (장식 · 읽는 값은 아래 글자) */
+function TopTrack({ ratio }: { ratio: number }) {
+  const pct = `${Math.round(Math.max(0, Math.min(1, ratio)) * 100)}%` as const;
+  return (
+    <View style={styles.tt} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={styles.flagRow}>
+        <PText style={styles.flagT}>TOP 3</PText>
+        <Svg width={16} height={22} viewBox="0 0 16 22">
+          <Path d="M3 2v20" stroke={Colors.white} strokeWidth={2} strokeLinecap="round" />
+          <Path d="M3 2.5h11l-3 4 3 4H3z" fill={Colors.yellow} stroke={Colors.ink} strokeWidth={1.3} strokeLinejoin="round" />
+        </Svg>
+      </View>
+      <View style={styles.ttBar}>
+        <View style={[styles.ttFill, { width: pct }]} />
+      </View>
+      <View style={styles.knobLane} pointerEvents="none">
+        <View style={[styles.knob, { left: pct }]} />
       </View>
     </View>
   );
@@ -452,7 +436,9 @@ function EarnChip({ w }: { w: PointWay }) {
           <Path d="M13.5 3L6 13.5h5L10 21l8-11h-5.2z" fill={Colors.yellow} />
         </Glyph>
       )}
-      <PText style={styles.chipT}>{w.label}</PText>
+      <PText style={styles.chipT} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+        {w.label}
+      </PText>
       <PText style={styles.chipGo}>›</PText>
     </Pressable>
   );
@@ -469,10 +455,9 @@ const styles = StyleSheet.create({
   // 아래로만 3 내려앉은 그림자 (시안 0 3px 0)
   drop: { borderBottomWidth: LINE + 3 },
   pressed: { opacity: 0.85 },
-  lbRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  lb: { flexShrink: 1, fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
-  pBadge: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.6, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
-  pBadgeT: { fontFamily: Font.display, fontSize: 8, lineHeight: 10 },
+  lbRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: -3 },
+  lbFit: { flex: 1, minWidth: 0 },
+  lb: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   tileV: { fontFamily: Font.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.5 },
   tileS: { fontFamily: Font.body700, fontSize: 11, lineHeight: 15, opacity: 0.75 },
   numRow: { flexDirection: 'row', alignItems: 'baseline' },
@@ -501,7 +486,7 @@ const styles = StyleSheet.create({
   stkShadow: { position: 'absolute', left: 0, right: 0, top: 3, bottom: 0, borderRadius: 22, backgroundColor: Colors.ink },
   stk: { flex: 1, padding: 12, paddingBottom: 13, borderWidth: LINE, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white },
   ended: { opacity: 0.6 },
-  art: { height: ART_H, borderRadius: 16, overflow: 'hidden' },
+  art: { height: ART_H, borderRadius: 16, borderWidth: ART_LINE, borderColor: Colors.ink, overflow: 'hidden' },
   sil: { opacity: 0.55 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   nm: { marginTop: 10, fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
@@ -519,10 +504,6 @@ const styles = StyleSheet.create({
   rowDone: { backgroundColor: Colors.cream },
   rowOn: { opacity: 0.7 },
   chev: { marginLeft: -4, fontFamily: Font.body800, fontSize: 18, lineHeight: 22, color: Colors.inkSub },
-  ic: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1.8, borderColor: Colors.ink, backgroundColor: Colors.cream },
-  icOk: { backgroundColor: Colors.yellow },
-  ring: { alignItems: 'center', justifyContent: 'center' },
-  ringT: { fontFamily: Font.display, fontSize: 9, lineHeight: 12 },
   rowTx: { flex: 1, minWidth: 0 },
   rowT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21 },
   rowTDone: { color: Colors.inkSub, opacity: 0.75 },
@@ -532,18 +513,25 @@ const styles = StyleSheet.create({
   amtT: { fontFamily: Font.display, fontSize: 14, lineHeight: 19, letterSpacing: -0.3 },
 
   // 이번 주 포인트 카드
-  pt: { padding: 16, borderWidth: LINE, borderColor: Colors.ink, borderRadius: 20, backgroundColor: Colors.white, gap: 14 },
-  ptTop: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 },
+  pt: { padding: 16, paddingBottom: 17, borderWidth: LINE, borderColor: Colors.ink, borderRadius: 20, backgroundColor: Colors.purple, gap: 12 },
+  ptTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   ptL: { flexShrink: 1, minWidth: 0 },
-  ptBig: { fontFamily: Font.display, fontSize: 34, lineHeight: 42, letterSpacing: -0.7 },
-  ptUnit: { fontFamily: Font.display, fontSize: 18, lineHeight: 24 },
-  ptRank: { marginTop: 2, fontFamily: Font.body800, fontSize: 13, lineHeight: 19 },
-  ptRankN: { fontFamily: Font.display, fontSize: 13, lineHeight: 19 },
-  ptR: { alignItems: 'flex-end' },
-  ptRL: { fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: Colors.purple },
-  ptRN: { fontFamily: Font.display, fontSize: 18, lineHeight: 24, color: Colors.purple },
-  earn: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: Colors.cream },
-  chipT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
-  chipGo: { marginLeft: -1, fontFamily: Font.body800, fontSize: 13, lineHeight: 17, color: Colors.inkSub },
+  ptBig: { fontFamily: Font.display, fontSize: 36, lineHeight: 44, letterSpacing: -0.7, color: Colors.yellow },
+  ptUnit: { fontFamily: Font.display, fontSize: 18, lineHeight: 24, color: Colors.yellow },
+  ptRank: { marginTop: 2, fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: Colors.white },
+  ptRankN: { fontFamily: Font.display, fontSize: 13, lineHeight: 19, color: Colors.yellow },
+  tt: { gap: 2 },
+  flagRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'flex-end', gap: 3, marginRight: 4, marginBottom: -4 },
+  flagT: { marginBottom: 9, fontFamily: Font.display, fontSize: 10, lineHeight: 13, color: Colors.lavender },
+  ttBar: { height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.purpleDeep, overflow: 'hidden' },
+  ttFill: { height: '100%', borderRadius: 6, backgroundColor: Colors.yellow },
+  knobLane: { position: 'absolute', left: 9, right: 9, bottom: -2, height: 18 },
+  knob: { position: 'absolute', top: 0, width: 18, height: 18, marginLeft: -9, borderRadius: 9, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
+  ptGoal: { marginTop: -2, alignSelf: 'flex-end', fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: Colors.lavender },
+  ptGoalN: { fontFamily: Font.display, fontSize: 15, lineHeight: 19, color: Colors.yellow },
+  earn: { flexDirection: 'row', gap: 6, marginTop: 2 },
+  // 칩 셋은 언제나 한 줄 (사용자 요청 2026-12-04): 글자 길이만큼 나눠 갖고, 아주 좁으면 글자가 조금 줄어요
+  chip: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, paddingHorizontal: 8, borderRadius: 17, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.lavender },
+  chipT: { flexShrink: 1, fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
+  chipGo: { marginLeft: -1, fontFamily: Font.body800, fontSize: 14, lineHeight: 17, color: Colors.purple },
 });

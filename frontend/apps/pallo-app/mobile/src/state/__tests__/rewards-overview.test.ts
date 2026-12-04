@@ -70,11 +70,11 @@ describe('isRewardTab', () => {
 });
 
 describe('모으러 가는 곳', () => {
-  it('스파크 줄마다: 홈 · 라운지 번개 · 커뮤니티 · 랭킹', () => {
-    expect(sparkOverview(base).ways.map((w) => w.href)).toEqual(['/home', '/home', '/home', '/lounge?tab=meet', '/lounge?tab=com', '/me/ranking']);
+  it('스파크 줄마다: 스터디 맵 · 출석 시트 · 라운지 번개 · 새 글 · 랭킹', () => {
+    expect(sparkOverview(base).ways.map((w) => w.href)).toEqual(['/home?go=study', '/home?go=study', '/home?go=attend', '/lounge?tab=meet', '/compose', '/me/ranking']);
   });
-  it('포인트 칩마다: 라이브러리 · 홈 · 라이브러리', () => {
-    expect(pointOverview({ points: 0, rank: null, thirdPoints: null }).ways.map((w) => w.href)).toEqual(['/library', '/home', '/library']);
+  it('포인트 칩마다: 스터디 맵 · 출석 시트 · 스터디 맵', () => {
+    expect(pointOverview({ points: 0, rank: null, thirdPoints: null }).ways.map((w) => w.href)).toEqual(['/home?go=study', '/home?go=attend', '/home?go=study']);
   });
 });
 
@@ -95,7 +95,7 @@ describe('보상 자세히 보기 (rewardSticker.detail)', () => {
     expect(prog.line).toBe('3일 더 출석하면 받아요 · 남은 기간 28일');
     expect(k.detail.items.map((i) => i.key)).toEqual(REWARD.santa.items);
     expect(k.detail.items.find((i) => i.bg)?.key).toBe('bg:snow');
-    expect(k.detail.action).toBeNull();
+    expect(k.detail.action).toEqual({ label: '출석하러 가기', href: '/home?go=attend' });
   });
 
   it('산타 받음: 받은 날 · 칸 다 채움 · 입어 보기', () => {
@@ -121,18 +121,18 @@ describe('보상 자세히 보기 (rewardSticker.detail)', () => {
     const k = rewardSticker(rewardStatusOf(REWARD.crown, st), p8);
     expect(k.lit).toBe(true);
     expect(k.detail.progress).toEqual({ kind: 'rank', line: '이번 주 지금 8위 · TOP 3까지 181P', ratio: 180 / 361 });
-    expect(k.detail.action).toEqual({ label: '랭킹 보기', href: '/me/ranking' });
+    expect(k.detail.action).toEqual({ label: '포인트 쌓으러 가기', href: '/home?go=study' });
     const none = rewardSticker(rewardStatusOf(REWARD.crown, st), pointOverview({ points: 0, rank: null, thirdPoints: null }));
     expect(none.detail.progress).toEqual({ kind: 'rank', line: '이번 주 TOP 3 안에 들면 받아요', ratio: null });
     const noRank = rewardSticker(rewardStatusOf(REWARD.crown, st), pointOverview({ points: 0, rank: null, thirdPoints: 360 }));
     expect(noRank.detail.progress).toEqual({ kind: 'rank', line: '이번 주 TOP 3까지 361P', ratio: 0 });
   });
 
-  it('금메달: 대항전 값이 없어서 조건만 (진행 · 버튼 없음)', () => {
+  it('금메달: 대항전 값이 없어서 조건만 (진행 없음 · 포인트 쌓으러 가기)', () => {
     const k = rewardSticker(rewardStatusOf(REWARD.medal, st), p8);
     expect(k.detail.condition).toBe('지점 대항전 우승');
     expect(k.detail.progress).toBeNull();
-    expect(k.detail.action).toBeNull();
+    expect(k.detail.action).toEqual({ label: '포인트 쌓으러 가기', href: '/home?go=study' });
     expect(k.detail.items).toEqual([{ key: 'a-medal', name: '금메달', bg: false }]);
   });
 });

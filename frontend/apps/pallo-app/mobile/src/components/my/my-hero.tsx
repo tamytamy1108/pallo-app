@@ -56,7 +56,8 @@ export function MyHero({
     <>
       <Raised radius={Radius.card}>
         <View style={[styles.card, { width }]}>
-          <AvatarStage av={av} width={stageW} border big />
+          {/* 말풍선은 왼쪽 위 스파크 칸(무대 안 y 16~41) 아래로 — 겹쳐서 글자가 가려졌어요 (2026-12-04) */}
+          <AvatarStage av={av} width={stageW} border big sayTop={SAY_TOP} />
           <Pressable
             onPress={() => {
               sfx('tap');
@@ -248,6 +249,9 @@ function DecoShadow() {
     </Svg>
   );
 }
+
+/** 무대 안 말풍선 윗자리: 스파크 칸(top 28 - 카드 여백 10 - 무대 테두리 2 = 16 · 높이 25) 아래 6pt */
+const SAY_TOP = 47;
 
 const styles = StyleSheet.create({
   card: { padding: 10, gap: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: Radius.card, backgroundColor: Colors.white },

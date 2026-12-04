@@ -1,6 +1,6 @@
 # 화면별 API 지도
 
-앱 `mobile/src/app/` 의 화면 69개를 하나씩 열어 **서버가 필요한 곳**을 적었어요. API 자세한 모양은 [`openapi.yaml`](openapi.yaml) (Swagger)에 있어요.
+앱 `mobile/src/app/` 의 화면 70개를 하나씩 열어 **서버가 필요한 곳**을 적었어요. API 자세한 모양은 [`openapi.yaml`](openapi.yaml) (Swagger)에 있어요.
 상태: `existing` 이미 있음 · `change` 있는 것에 필드 · 동작 추가 · `new` 새로 필요. 경로는 `/app/api/v2` 뒤에 붙어요 (새 앱 · 2026-11. 아직 v2 로 안 옮긴 예전 API 는 `/app/api/v1`, 공개 API는 `/public/api/v1`).
 
 ## 한눈에
@@ -14,7 +14,7 @@
 | 가입 · 온보딩 | 5 | 0 | 4 | 9 |
 | 라이브러리 | 1 | 0 | 3 | 4 |
 | 학습 · 레슨 | 0 | 0 | 3 | 3 |
-| 진도 · 보상 | 10 | 0 | 2 | 12 |
+| 진도 · 보상 | 10 | 0 | 3 | 13 |
 | 음성 · AI | 3 | 0 | 3 | 6 |
 | 표현함 | 2 | 2 | 0 | 4 |
 | 라운지 피드 | 14 | 1 | 7 | 22 |
@@ -33,7 +33,7 @@
 | 프로 노트 | 32 | 0 | 1 | 33 |
 | 설정 · 지원 | 11 | 1 | 4 | 16 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **265** | **40** | **104** | **409** |
+| **합계** | **265** | **40** | **105** | **410** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -708,7 +708,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 라운지 '챌린지' 탭 — `components/challenge/challenge-tab.tsx` (라운지 `app/(tabs)/lounge.tsx` 안)
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 핫 · 진행 중 · 참여 중 · 곧 시작 · 오늘 인증 N개 남았어요 (2026-11-28 서버 BFF) · 카드 네모 칸 = 만든 대표 카드 → 대표 사진 → 분류 기본 포스터 (2026-12-01) | GET /challenges/lounge?category= (v2) — 카드마다 card(만든 대표 카드) 추가 필요 | change | api/challenges.ts fetchChallengeLounge · api/use-challenge-lounge.ts |
+| 핫 · 진행 중 · 참여 중 · 곧 시작 · 오늘 인증 N개 남았어요 (2026-11-28 서버 BFF) · 카드 네모 칸 = 만든 대표 카드 → 대표 사진 → 분류 기본 포스터 (2026-12-01) | GET /challenges/lounge?category= (v2) — 카드마다 card(만든 대표 카드) · 카드 왼쪽 아래 연 사람 프로필 hostName · hostAvatarPath(2026-12-04) 추가 필요 | change | api/challenges.ts fetchChallengeLounge · api/use-challenge-lounge.ts |
 | 분류 칩 (마스터데이터 CHALLENGE_CATEGORY) | GET /challenges/categories (v2) | existing | api/challenges.ts fetchChallengeCategories |
 | 카드 [참여하기] (승인 없이 바로 참여 · 내보내진 사람은 못 해요 — 2026-12-02) · 하트 찜 | POST /challenges/{id}/members · PUT · DELETE /challenges/{id}/save (v2) | existing | api/challenges.ts joinChallenge · setChallengeSaved |
 | 표현 챌린지 줄 · 지점 거르기 · 검색 | GET /challenges?kind=&category=&branch=&q= | change | data/challenge.ts CHALLENGES · hotScore · isPre |
@@ -903,6 +903,18 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 
 기기에만 저장 (API 없음): 저장 전 고르는 중인 모습(draft) · [좌우] [랜덤] [원래대로] [초기화] (저장 전까지 화면 상태) · 캐릭터 그림 PNG · 좌표(av-assets.ts, 앱 번들).
 포인트 · 스파크 지급: 앱이 POST 하지 않아요. 단계 완료 · 출석 등 원래 API 를 서버가 처리하면서 장부에 쌓아요 (state/ledger.ts 는 없어짐).
+
+### 내 리워드 — `app/me/rewards.tsx` · `components/rewards/**` · `state/rewards-overview.ts` · `state/reward-status.ts` (2026-12-04)
+들어오는 곳: 마이 내 활동 '내 리워드' · 마이 스파크 칸 · 꾸미기 스파크 칸 · 잠긴 시즌 아이템 · 랭킹 내 순위 · 보상 알림(`/me/rewards?tab=sparks|points|rewards`).
+| 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
+|---|---|---|---|
+| 맨 위 세 칸 — 스파크 잔액 · 이번 주 받은 스파크 · 보상 n/전체 받음 | GET /me/sparks · GET /me/rewards?currency=sparks · GET /me/rewards/status | existing · new · new | api/use-sparks.ts · state/ledger.ts · state/reward-status.ts |
+| 보상 카드 가로 줄(진행 중 → 받음 → 기간 끝남) · 카드 누르면 자세히 보기 창(조건 · 기간 · 칸 진행 · 들어오는 아이템) | GET /me/rewards/status | new | data/rewards.ts REWARDS · state/rewards.ts (산타 12월 출석 수는 샘플 4) |
+| 황금 왕관 진행 — 이번 주 지금 n위 · TOP 3까지 몇 P | GET /me/mypage (stats.weekRank · ranking.myRank · myPoints · podium 3위 pt) | existing | api/use-my-page.ts |
+| 스파크 모으기 줄(오늘 목표 · 연속 학습 · 출석 · 모임 · 첫 글 · 랭킹 TOP 3 — 지금 상태 · 다 받음 흐리게) → 누르면 모으러 가는 곳 | GET /me/sparks (earnRules) · GET /me/progress (오늘 목표 · 연속 학습) · GET /me/rewards?currency=sparks | existing · existing · new | state/rewards-overview.ts sparkOverview · data/my.ts SPARK_* |
+| 이번 주 포인트 · 순위 · 모으는 방법 칩 (매주 월요일 0부터) | GET /me/mypage (ranking) | existing | state/rewards-overview.ts pointOverview |
+
+기기에만 저장 (API 없음): ?tab= 칸까지 내려가기 · 열린 자세히 보기 창. 보상 지급은 서버가 조건을 채우면 해요 (앱 grantReward 는 가짜 서버).
 
 ### 랭킹 · 퀘스트 — `app/me/ranking.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |

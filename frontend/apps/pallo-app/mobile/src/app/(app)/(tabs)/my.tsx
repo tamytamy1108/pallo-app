@@ -235,8 +235,6 @@ export default function MyScreen() {
             <Appear everyFocus kind="rise">
               <MyList
                 rows={[
-                  // 스파크 · 포인트 · 시즌 보상 진행을 한 곳에서 (마이 › 내 리워드)
-                  { label: '내 리워드', icon: <LgIcon name="gift" size={18} />, onPress: go('/me/rewards') },
                   { label: '내 모임', icon: <LgIcon name="users" size={18} />, value: num(my?.activity.joinedMeetCount, '개'), onPress: goBox('joined') },
                   // 번개 호스트: 내가 연 번개에 들어온 참여 신청을 한 곳에서 수락 · 거절 — 답할 신청이 있을 때만 줄이 보여요
                   ...(hostReqCount ? [{ label: '번개 참여 신청 관리', icon: <LgIcon name="users" size={18} />, value: `${hostReqCount}명`, onPress: go('/meet/requests') }] : []),
@@ -245,6 +243,8 @@ export default function MyScreen() {
                   // 내가 쓴 글 목록 → 줄을 누르면 그 글 상세 (저장함 화면의 mine 칸)
                   { label: '내가 쓴 글', icon: <LgIcon name="image" size={18} />, value: num(my?.activity.postCount, '개'), onPress: goBox('mine') },
                   { label: '내 표현함', icon: <LgIcon name="save" size={18} />, value: num(my?.activity.savedExpressionCount, '개'), onPress: go('/me/expressions') },
+                  // 스파크 · 포인트 · 시즌 보상 진행을 한 곳에서 (마이 › 내 리워드 · 내 표현함 아래 · 2026-12-04)
+                  { label: '내 리워드', icon: <LgIcon name="gift" size={18} />, onPress: go('/me/rewards') },
                   { label: '랭킹 · 퀘스트', icon: <LgIcon name="flame" size={18} />, onPress: go('/me/ranking') },
                 ]}
               />

@@ -145,10 +145,10 @@ export function rankLine(rank: number | null) {
 
 /**
  * 스파크 모으러 가는 곳 (줄을 누르면 · 다 받은 줄도 같은 곳으로):
- * 오늘 목표 · 연속 학습 · 출석 = 홈(오늘 공부 · 출석 카드 · data/badge-rules 와 같아요), 모임 = 라운지 번개 · 동아리 탭,
- * 첫 글 = 라운지 커뮤니티 탭, 랭킹 = 랭킹 화면
+ * 오늘 목표 · 연속 학습 = 홈 스터디 맵까지 내려가요(?go=study), 출석 = 홈 출석 시트(?go=attend), 모임 = 라운지 번개 · 동아리 탭,
+ * 첫 글 = 새 글 쓰기 창, 랭킹 = 랭킹 화면
  */
-const WAY_HREF: Record<SparkWay['key'], string> = { goal: '/home', streak: '/home', attend: '/home', meet: '/lounge?tab=meet', post: '/lounge?tab=com', rank: '/me/ranking' };
+const WAY_HREF: Record<SparkWay['key'], string> = { goal: '/home?go=study', streak: '/home?go=study', attend: '/home?go=attend', meet: '/lounge?tab=meet', post: '/compose', rank: '/me/ranking' };
 
 /** 스파크 칸: 이번 주 받은 스파크 · 모으는 방법마다 상태 (규칙 값은 data/my · data/home SPARK_*) */
 export function sparkOverview({ balance, events, now, todayDone, streak, weekRank }: SparkInput): SparkOverview {
@@ -192,9 +192,9 @@ export function pointOverview({ points, rank, thirdPoints }: { points: number; r
     toTop,
     status,
     ways: [
-      { key: 'step', label: '단계 처음 끝냄', value: '단계마다 +P', href: '/library' },
-      { key: 'attend', label: '출석', value: `+${ATTEND_POINTS}P`, href: '/home' },
-      { key: 'speed', label: '빠른 답 보너스', value: '시간 안에 맞히면 더', href: '/library' },
+      { key: 'step', label: '단계 끝내기', value: '단계마다 +P', href: '/home?go=study' },
+      { key: 'attend', label: '출석', value: `+${ATTEND_POINTS}P`, href: '/home?go=attend' },
+      { key: 'speed', label: '빠른 답', value: '시간 안에 맞히면 더', href: '/home?go=study' },
     ],
     resetNote: '매주 월요일 새로 시작해요',
   };
@@ -214,6 +214,13 @@ const gotDay = (at: number) => {
 
 /** 아이템 이름 (서버 카탈로그 → 없으면 키) · 배경은 'bg:' 키 */
 export const rewardItemName = (key: string) => (key.startsWith('bg:') ? (avBgs().find((b) => b.id === key.slice(3))?.name ?? key.slice(3)) : (avItem(key)?.name ?? key));
+
+/** 진행 중 보상의 '하러 가기' 버튼 (사용자 요청 2026-12-04 · 자세히 보기 창에서 바로 모으러 가요) */
+function goAction(r: RewardStatus['rule']): RewardDetail['action'] {
+  if (r.id === 'crown' || r.id === 'medal') return { label: '포인트 쌓으러 가기', href: '/home?go=study' };
+  if (r.pro || r.act === '출석하면' || r.unit === '일') return { label: '출석하러 가기', href: '/home?go=attend' };
+  return { label: '공부하러 가기', href: '/home?go=study' };
+}
 
 /** 자세히 보기 창 값: 상태 한 줄 · 조건(기간) · 진행 · 아이템 · 버튼 */
 export function rewardDetail(s: RewardStatus, p: PointOverview): RewardDetail {
@@ -236,7 +243,8 @@ export function rewardDetail(s: RewardStatus, p: PointOverview): RewardDetail {
     progress = { kind: 'rank', line, ratio: topRatio(p) };
   }
 
-  const action = s.phase === 'got' ? { label: '입어 보기', href: `/me/customize?try=${r.id}` } : r.id === 'crown' && open ? { label: '랭킹 보기', href: '/me/ranking' } : null;
+  // 받은 보상 = 입어 보기 · 진행 중 = 그 보상을 모으러 가는 곳 (출석 = 홈 출석 시트, 순위 · 대항전 = 스터디 맵에서 포인트 쌓기)
+  const action = s.phase === 'got' ? { label: '입어 보기', href: `/me/customize?try=${r.id}` } : open ? goAction(r) : null;
   return {
     status,
     condition: r.window ? `${r.rule} · ${r.window}` : r.rule,
@@ -265,7 +273,8 @@ function stickerFace(s: RewardStatus, p: PointOverview): Omit<RewardSticker, 'de
       line: inTop ? { text: `TOP ${RANK_TOP_N} 안이에요`, tone: 'purple' } : p.toTop != null ? { text: `${p.toTop.toLocaleString()}P 더`, tone: 'purple' } : null,
     };
   }
-  if (!s.bar) return { s, bar: null, line: null };
+  // 셀 값이 없는 보상(금메달)도 받는 법 한 줄은 보여요 — 빈 카드처럼 보였어요 (2026-12-04)
+  if (!s.bar) return { s, bar: null, line: r.id === 'medal' ? { text: '우리 지점이 우승하면 받아요', tone: 'purple' } : null };
   const left = s.need - s.cur;
   const days = s.daysLeft == null ? null : s.daysLeft <= 1 ? '오늘 마감' : `${s.daysLeft}일 남음`;
   const text = s.startsOn ? `${s.startsOn}부터 세어요` : left > 0 ? [`${left}${r.unit} 더`, days].filter(Boolean).join(' · ') : '다 채웠어요';

@@ -1,7 +1,7 @@
 /**
  * 보상 자세히 보기 창 (내 리워드 › 보상 카드를 누르면 · app/(app)/me/rewards.tsx).
  * 큰 그림(내 팔로로가 보상 아이템을 입은 모습 · 시작 전 · 기간 끝남은 회색 실루엣) → 이름 · 상태 한 줄 → 조건(기간)
- * → 진행(칸 · 순위 막대) → 들어오는 아이템 → [닫기] [입어 보기 · 랭킹 보기].
+ * → 진행(칸 · 순위 막대) → 들어오는 아이템 → [닫기] [입어 보기 · 출석하러 가기 · 포인트 쌓으러 가기].
  * 값은 state/rewards-overview rewardDetail 이 만들고, 여기는 그리기만 해요.
  */
 import { router, type Href } from 'expo-router';
@@ -22,6 +22,7 @@ import { type RewardDetail, type RewardSticker } from '@/state/rewards-overview'
 
 import { wearReward } from '@/components/my/reward-sheet';
 
+import { RewardBackdrop, sceneOf } from './backdrop';
 import { RewardArt } from './parts';
 
 const STATUS_COLOR = { ink: Colors.ink, purple: Colors.purple, mute: Colors.inkSub } as const;
@@ -53,10 +54,19 @@ export function RewardDetailSheet({ sticker, onClose }: { sticker: RewardSticker
       onClose={onClose}
       label={`${r.name} 자세히`}
       footer={
-        <>
+        d.action ? (
+          // '포인트 쌓으러 가기'처럼 긴 버튼이 한 줄로 들어가게 하러 가기 쪽을 더 넓게 (닫기 1 : 하러 가기 1.7)
+          <View style={styles.footRow}>
+            <View style={styles.footClose}>
+              <Button label="닫기" variant="secondary" wide onPress={onClose} />
+            </View>
+            <View style={styles.footGo}>
+              <Button label={d.action.label} wide onPress={() => goTo(d.action?.href ?? '/me/rewards')} />
+            </View>
+          </View>
+        ) : (
           <Button label="닫기" variant="secondary" wide onPress={onClose} />
-          {d.action ? <Button label={d.action.label} wide onPress={() => goTo(d.action?.href ?? '/me/rewards')} /> : null}
-        </>
+        )
       }>
       <BigArt items={r.items} lit={k.lit} width={artW} />
       <View style={styles.head}>
@@ -77,7 +87,8 @@ export function RewardDetailSheet({ sticker, onClose }: { sticker: RewardSticker
 }
 
 /**
- * 큰 그림 (언제나 실제 색 그림): 세트(아이템 여럿)는 무대 위 내 팔로로가 입은 모습, 하나(왕관 · 메달)는 아이템만 가운데에.
+ * 큰 그림 (언제나 실제 색 그림): 세트(아이템 여럿)는 무대 위 내 팔로로가 입은 모습(산타 = 눈 오는 밤 무대), 하나(왕관 · 메달)는 아이템만 가운데에
+ * 보상 카드와 같은 장면 바탕(rewards/backdrop: 왕관 = 금빛 햇살 · 메달 = 하늘색 색종이).
  * lit=false(시작 전 · 기간 끝남)면 조금 흐리게.
  */
 function BigArt({ items, lit, width }: { items: string[]; lit: boolean; width: number }) {
@@ -88,6 +99,7 @@ function BigArt({ items, lit, width }: { items: string[]; lit: boolean; width: n
   if (set) return <AvatarStage av={look} width={width} border style={[styles.center, !lit && styles.dim]} />;
   return (
     <View style={[styles.solo, { width, height }]}>
+      <RewardBackdrop kind={sceneOf(items)} width={width - 4} height={height - 4} dim={!lit} />
       <RewardArt items={items} lit={lit} width={width - 4} height={height - 4} />
     </View>
   );
@@ -156,6 +168,9 @@ function ItemChips({ items }: { items: RewardDetail['items'] }) {
 }
 
 const styles = StyleSheet.create({
+  footRow: { flexDirection: 'row', gap: 10 },
+  footClose: { flex: 1 },
+  footGo: { flex: 1.7 },
   center: { alignSelf: 'center' },
   dim: { opacity: 0.55 },
   solo: { alignSelf: 'center', borderWidth: 2, borderColor: Colors.ink, borderRadius: 20, backgroundColor: Colors.cream, overflow: 'hidden' },

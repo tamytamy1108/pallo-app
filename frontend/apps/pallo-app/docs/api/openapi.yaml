@@ -12137,6 +12137,36 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
+  /me/rewards/status:
+    get:
+      tags:
+        - 진도 · 보상
+      operationId: getMyRewardStatus
+      summary: 내 리워드 — 시즌 · 랭킹 보상 진행 (받음 · 진행 중 · 기간 끝남)
+      description: |
+        화면: 마이 › 내 리워드(app/me/rewards.tsx) 보상 카드 가로 줄 · 자세히 보기 창(components/rewards/detail-sheet.tsx) · 꾸미기 잠긴 시즌 아이템.
+        보상 규칙(산타 세트 '12월 출석 7일' · 황금 왕관 '주간 랭킹 TOP 3' · 금메달 '지점 대항전 우승' · 프로 출석률 보상)마다 지금까지 센 수 · 받은 때를 줘요.
+        지금은 기기 값(state/rewards.ts progress · got)과 앱 고정 규칙(data/rewards.ts REWARDS)이라, 12월 출석 수는 샘플(4)이에요 — 서버가 이번 달 출석을 세어 주세요.
+        지급은 서버가 해요 (조건을 채우면 아이템을 넣고 알림 → href /me/rewards). 앱은 POST 하지 않아요.
+        프로 보상(pro=true)은 프로 · 스텝에게만 내려 주세요 (이미 받은 건 계속).
+        같은 화면의 나머지 값: 스파크 잔액 GET /me/sparks · 이번 주 포인트 · 순위 · 3위 점수 GET /me/mypage ranking · 받은 스파크 내역 GET /me/rewards?currency=sparks.
+        (앱 주석의 'GET /me/rewards' 는 장부 경로와 겹쳐서 /me/rewards/status 로 제안 · 2026-12-04)
+      x-status: new
+      x-screens:
+        - app/me/rewards.tsx
+        - components/rewards/detail-sheet.tsx
+        - app/me/customize.tsx
+      x-app-code: data/rewards.ts REWARDS · state/rewards.ts · state/reward-status.ts · state/rewards-overview.ts
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyRewardStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: my
   /me/points:
     get:
       tags:
@@ -24786,6 +24816,11 @@ components:
           type: string
           description: (추가) 연 사람 이름
           example: 소라
+        hostAvatarPath:
+          type:
+            - string
+            - "null"
+          description: (추가 2026-12-04) 연 사람 얼굴 — 서버가 합성한 아바타 이미지 주소. 카드 네모 칸 왼쪽 아래 프로필 (상세 ChallengeDetail.hostAvatarPath 와 같은 값)
         hostBranchName:
           type:
             - string
@@ -27479,6 +27514,94 @@ components:
         at:
           type: string
           format: date-time
+    MyRewardStatus:
+      type: object
+      description: 내 리워드 보상 진행 (규칙 순서대로 · 화면이 받음 · 진행 중 · 기간 끝남으로 나눠요)
+      required:
+        - rows
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/RewardGoal"
+    RewardGoal:
+      type: object
+      description: 보상 하나 (data/rewards.ts RewardRule + 내 진행)
+      required:
+        - id
+        - name
+        - items
+        - rule
+        - need
+        - unit
+        - progress
+      properties:
+        id:
+          type: string
+          example: santa
+        name:
+          type: string
+          example: 산타 세트
+        items:
+          type: array
+          description: 들어오는 꾸미기 아이템 id (배경은 'bg:' 붙임)
+          items:
+            type: string
+          example: [h-santa, f-beard, w-santa, s-snow, "bg:snow"]
+        rule:
+          type: string
+          example: 12월 출석 7일
+        short:
+          type:
+            - string
+            - "null"
+          description: 좁은 칸에 쓰는 짧은 조건
+        need:
+          type: integer
+          example: 7
+        unit:
+          type: string
+          example: 일
+        act:
+          type:
+            - string
+            - "null"
+          description: 남은 만큼 한 줄의 하는 일 ('2일 더 출석하면 받아요') — 없으면 '채우면'
+          example: 출석하면
+        window:
+          type:
+            - string
+            - "null"
+          description: 기간 글자 (없으면 늘)
+          example: 12.1 ~ 12.31
+        from:
+          type:
+            - string
+            - "null"
+          format: date
+          description: 기간 첫날 (진행 중 · 시작 전 · 기간 끝남 · 남은 날 계산)
+          example: 2026-12-01
+        to:
+          type:
+            - string
+            - "null"
+          format: date
+          description: 기간 마지막 날
+          example: 2026-12-31
+        pro:
+          type: boolean
+          description: 프로만 받는 보상
+        progress:
+          type: integer
+          minimum: 0
+          description: 지금까지 센 수 (need 를 넘지 않아요). 랭킹 · 대항전처럼 한 번이면 되는 보상은 0 또는 1
+          example: 4
+        gotAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: 받은 때 (아직이면 null)
     RewardLedgerPage:
       allOf:
         - $ref: "#/components/schemas/CursorPage"
