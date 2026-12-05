@@ -31,6 +31,7 @@ import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
 
 import { GlossLine, glossScriptOf, sceneGloss } from './gloss-line';
+import { isJaText } from '@/lib/study-lang';
 import { Check } from './icons';
 import { Avatar, BigBtn, SUB, useSay } from './parts';
 import { useQuizLevel } from './scene-store';
@@ -245,7 +246,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
                   <Chips X={X} used={used} />
                   <View style={styles.chat}>
                     {log.map((m, k) => (
-                      <Bubble key={k} m={m} X={X} lines={C.lines} />
+                      <Bubble key={k} m={m} X={X} lines={C.lines} lv={L} />
                     ))}
                     <Wait />
                   </View>
@@ -379,7 +380,7 @@ function Chips({ X, used }: { X: Flow; used: boolean[] }) {
   );
 }
 
-function Bubble({ m, X, lines }: { m: Msg; X: Flow; lines: [string, string][] }) {
+function Bubble({ m, X, lines, lv }: { m: Msg; X: Flow; lines: [string, string][]; lv: number }) {
   if (m.who === 'react') {
     if (!m.en && !m.why) return null;
     const tone = m.g === 'good' ? styles.reactGood : m.g === 'tip' ? styles.reactTip : null;
@@ -401,15 +402,23 @@ function Bubble({ m, X, lines }: { m: Msg; X: Flow; lines: [string, string][] })
       </Appear>
     );
   const L = m.say ?? lines[m.k];
+  const gloss = isJaText(L[0]) ? sceneGloss(L[0]) : undefined;
   return (
     <Appear kind="rise" style={styles.staff}>
       <Avatar who={X.who} role={X.role} size={40} color={X.c} />
       <View style={styles.flex}>
         <View style={styles.staffB}>
-          <PText style={styles.staffEn}>{L[0]}</PText>
-          <PText style={styles.staffKo} color={SUB}>
-            {L[1]}
-          </PText>
+          {/* 일본어 직원 말: 회색 뜻 줄 대신 낱말별 뜻 조각 (B-2 · 점검 2026-12-05) */}
+          {gloss ? (
+            <GlossLine sentence={L[0]} chunks={gloss} script={glossScriptOf(lv)} size={15} />
+          ) : (
+            <>
+              <PText style={styles.staffEn}>{L[0]}</PText>
+              <PText style={styles.staffKo} color={SUB}>
+                {L[1]}
+              </PText>
+            </>
+          )}
           <StaffSay text={L[0]} who={X.who} />
         </View>
       </View>
@@ -604,7 +613,8 @@ const styles = StyleSheet.create({
   chipOn: { borderColor: Colors.ink, backgroundColor: Colors.yellow },
   chipText: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
   chat: { gap: 12, marginTop: 14, paddingBottom: 6 },
-  staff: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', maxWidth: '90%' },
+  // 직원 말풍선은 오른쪽 힌트 전구(56) 자리를 비워 둬요 — 키보드가 올라오면 전구가 말풍선을 가렸어요 (점검 2026-12-05)
+  staff: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', maxWidth: '82%' },
   staffB: { paddingVertical: 10, paddingLeft: 13, paddingRight: 48, borderRadius: 18, borderBottomLeftRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   staffEn: { fontFamily: Font.body700, fontSize: 15, lineHeight: 15 * 1.45 },
   staffKo: { marginTop: 3, fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },

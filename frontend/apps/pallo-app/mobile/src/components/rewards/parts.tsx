@@ -23,6 +23,7 @@ import { DEFAULT_HAIR_COLOR, type Avatar } from '@/data/my';
 import { sfx } from '@/lib/feedback';
 import { useMyAvatar } from '@/state/avatar';
 import { RewardBackdrop } from './backdrop';
+import { SparkLogSheet } from './spark-log-sheet';
 import { Medal, type MedalGlyphName } from './medal';
 import { topRatio, type PointOverview, type PointWay, type RewardSticker, type RewardTab, type SparkOverview, type SparkWay } from '@/state/rewards-overview';
 
@@ -274,25 +275,31 @@ export function RewardArt({ items, lit, width, height }: { items: string[]; lit:
 /* ───────── 스파크 모으기 ───────── */
 
 export function SparkPart({ s }: { s: SparkOverview }) {
+  // 줄을 누르면 그 방법으로 받은 기록 창 (사용자 요청 2026-12-05) — 창 아래 버튼으로 모으러 가요
+  const [log, setLog] = useState<SparkWay | null>(null);
   return (
     <View style={styles.part}>
+      <SparkLogSheet way={log} onClose={() => setLog(null)} />
       <PartHead title="스파크 모으기" icon={<Medal bg={Colors.pastelCoral} glyph="flame" size={HEAD_MEDAL} />} more="상점 ›" href="/me/customize" />
       <View style={styles.list}>
         {s.ways.map((w, i) => (
-          <SparkRow key={w.key} w={w} first={i === 0} />
+          <SparkRow key={w.key} w={w} first={i === 0} onPress={() => setLog(w)} />
         ))}
       </View>
     </View>
   );
 }
 
-/** 스파크 모으는 방법 한 줄 — 누르면 모으러 가는 곳으로 (다 받은 줄도 같은 곳 · state/rewards-overview WAY_HREF) */
-export function SparkRow({ w, first = false }: { w: SparkWay; first?: boolean }) {
+/** 스파크 모으는 방법 한 줄 — 누르면 받은 기록 창 (창 아래 버튼 = 모으러 가는 곳 · state/rewards-overview WAY_HREF) */
+export function SparkRow({ w, first = false, onPress }: { w: SparkWay; first?: boolean; onPress: () => void }) {
   return (
     <Pressable
-      onPress={go(w.href)}
+      onPress={() => {
+        sfx('tap');
+        onPress();
+      }}
       accessibilityRole="button"
-      accessibilityLabel={`${w.label} 스파크 ${w.amount} · ${w.status} · 하러 가기`}
+      accessibilityLabel={`${w.label} 스파크 ${w.amount} · ${w.status} · 받은 기록 보기`}
       style={({ pressed }) => [styles.row, !first && styles.rowLine, w.faded && styles.rowDone, pressed && styles.rowOn]}>
       <WayIcon w={w} />
       <View style={styles.rowTx}>

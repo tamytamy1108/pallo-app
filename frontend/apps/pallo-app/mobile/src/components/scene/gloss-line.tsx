@@ -37,18 +37,21 @@ export function GlossLine({ sentence, chunks, script = 'kana', color = Colors.in
         const r = reads[k];
         const tone = ROLE_COLOR[c.role];
         return (
-          <View key={k} style={styles.chunk}>
-            <View style={styles.jaRow}>
-              {/* 가나 한 마디마다 바로 위에 로마자 (앱 다른 곳 요미가나와 같은 줄 맞춤) · 형광펜은 가나 뒤에만, 조각 양끝만 둥글게 */}
-              {r.units.map(([kana, roma], u) => (
-                <View key={u} style={styles.unit}>
-                  <Text style={[topStyle, styles.romaCell, { color, fontSize: romaSize, lineHeight: romaSize * 1.3 }, u === 0 && styles.padL, u === r.units.length - 1 && styles.padR]}>{roma || ' '}</Text>
-                  <Text style={[styles.ja, styles.hlCell, { color, fontSize: size, lineHeight: size * 1.4, backgroundColor: tone.bg }, u === 0 && styles.hlL, u === r.units.length - 1 && styles.hlR]}>{kana}</Text>
-                </View>
-              ))}
-              {r.punct ? <Text style={[styles.ja, { color, fontSize: size, lineHeight: size * 1.4 }]}>{r.punct}</Text> : null}
+          // 한국어 뜻은 형광펜 조각 바로 아래 가운데 — 문장 부호(、。)는 뜻 칸 밖 오른쪽에 붙여요 (부호까지 포함해 가운데 맞추면 뜻이 오른쪽으로 밀렸어요 · 사용자 요청 2026-12-05)
+          <View key={k} style={styles.chunkRow}>
+            <View style={styles.chunk}>
+              <View style={styles.jaRow}>
+                {/* 가나 한 마디마다 바로 위에 로마자 (앱 다른 곳 요미가나와 같은 줄 맞춤) · 형광펜은 가나 뒤에만, 조각 양끝만 둥글게 */}
+                {r.units.map(([kana, roma], u) => (
+                  <View key={u} style={styles.unit}>
+                    <Text style={[topStyle, styles.romaCell, { color, fontSize: romaSize, lineHeight: romaSize * 1.3 }, u === 0 && styles.padL, u === r.units.length - 1 && styles.padR]}>{roma || ' '}</Text>
+                    <Text style={[styles.ja, styles.hlCell, { color, fontSize: size, lineHeight: size * 1.4, backgroundColor: tone.bg }, u === 0 && styles.hlL, u === r.units.length - 1 && styles.hlR]}>{kana}</Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={[styles.ko, { color: tone.ink }]}>{c.ko}</Text>
             </View>
-            <Text style={[styles.ko, { color: tone.ink }]}>{c.ko}</Text>
+            {r.punct ? <Text style={[styles.ja, { color, fontSize: size, lineHeight: size * 1.4, marginTop: romaSize * 1.3 }]}>{r.punct}</Text> : null}
           </View>
         );
       })}
@@ -58,6 +61,7 @@ export function GlossLine({ sentence, chunks, script = 'kana', color = Colors.in
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 4, rowGap: 6 },
+  chunkRow: { flexDirection: 'row', alignItems: 'flex-start' },
   chunk: { alignItems: 'center' },
   roma: { fontFamily: Font.body700, letterSpacing: 0, opacity: 0.55 },
   yomi: { fontFamily: Font.ja700, letterSpacing: 0 },

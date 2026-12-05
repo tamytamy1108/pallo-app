@@ -30,6 +30,8 @@ import { ASK_EXTRA, BODY_TOP, MicButton, ModeTabs, SaveButton, SpeakerButton, Ta
 import { Prompt } from '@/components/lesson/prompt';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { useHintSteps } from '@/components/lesson/hint-steps';
+import { GlossLine, sceneGloss } from '@/components/scene/gloss-line';
+import { useJaRuby } from '@/components/ui/ja-ruby';
 
 const GLOW_STEP = 170;
 const WRONG_INK = '#C2416B'; // 틀린 카드와 같은 빨강 (프로토타입 오답 색) // 말한 카드가 하나씩 빛나는 간격 (ms)
@@ -112,6 +114,8 @@ export function ShadowTask({
   const N = words.length;
   // 일본어 문장: 들린 말은 띄어쓰기가 없어서, 카드 모양대로 띄어 쓴 뒤 영어와 같은 길로 봐요
   const ja = isJaText(task.en);
+  const ruby = useJaRuby();
+  const sentGloss = ja ? sceneGloss(task.en) : undefined;
   const prep = (t: string) => (ja ? segmentJa(t, words) : heardForCards(t, words));
   const focus = focusFlags(task.en, task.focus, words);
 
@@ -436,8 +440,15 @@ export function ShadowTask({
         {done && !task.para && (
           <Appear kind="tkRise" style={styles.sent}>
             <View style={styles.flex}>
-              <PText style={styles.sentEn}>{task.en}</PText>
-              <PText style={styles.sentKo}>{task.ko}</PText>
+              {/* 일본어는 회색 뜻 줄 대신 낱말별 뜻 조각 (B-2 · 모든 일본어 뜻은 조각 모양 · 점검 2026-12-05) — 뜻 표에 없는 문장만 예전처럼 */}
+              {sentGloss ? (
+                <GlossLine sentence={task.en} chunks={sentGloss} script={ruby?.kana ? 'kana' : 'kanji'} size={15} />
+              ) : (
+                <>
+                  <PText style={styles.sentEn}>{task.en}</PText>
+                  <PText style={styles.sentKo}>{task.ko}</PText>
+                </>
+              )}
             </View>
             {!soundOff && (
               <SpeakerButton onPress={() => say(task.en)} label="문장 듣기" tone="sky" />

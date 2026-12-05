@@ -8,7 +8,7 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 import { apiErrorMessage } from '@/api/errors';
 import { bookShelfQuery, situationMapsQuery } from '@/api/queries';
 import { lockedChapter } from '@/components/common/trial-guide';
-import { getQuizLevel, SceneLang, setQuizLevel } from '@/components/scene/scene-store';
+import { getQuizLevel, SceneLang, setQuizLevel, useQuizLevel } from '@/components/scene/scene-store';
 import { Pressable } from '@/components/ui/pressable';
 import { EmptyIsland } from '@/components/library/empty-island';
 import { LibHead, MapTabs, SitChips } from '@/components/library/lib-head';
@@ -24,6 +24,8 @@ import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { showToast } from '@/components/ui/toast';
 import { LAUNCH } from '@/constants/launch';
 import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
+import { JaRubyProvider } from '@/components/ui/ja-ruby';
+import { rubyModeOfTier } from '@/data/ja/furigana';
 import { LANGS, bookTag, islandBook, isSessionKind, studyIslands, mapLang, sceneId, sceneOpen, type Book, type SituationMap } from '@/data/library';
 import type { QuizLevel } from '@/data/situation';
 import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
@@ -46,6 +48,8 @@ const NO_MAPS: SituationMap[] = [];
  * 책장은 17 `/library/books`, 상황 맵은 16 `/library/maps` 로 받아요 (스플래시 동안 미리 받아 둬요).
  */
 export default function LibraryScreen() {
+  // 일본어 상황 맵 목록 읽기 단계 (퀘스트 화면에서 고른 초급 · 중급 · 고급)
+  const jaTier = useQuizLevel(1);
   const pull = usePullRefresh();
   const st = libStore.useStore();
   const myLang = useMe((m) => m.lang);
@@ -268,7 +272,14 @@ export default function LibraryScreen() {
         )}
 
         {!progressReady || q.isPending || q.isError ? null : sitMap ? (
-          <SitPanel map={sitMap} />
+          // 일본어 맵: 퀘스트 이름(道を聞く …)에도 읽기 — 퀘스트 화면 · 단계 화면과 같은 규칙 (점검 2026-12-05)
+          sitMap.lang === 1 ? (
+            <JaRubyProvider mode={rubyModeOfTier(jaTier)}>
+              <SitPanel map={sitMap} />
+            </JaRubyProvider>
+          ) : (
+            <SitPanel map={sitMap} />
+          )
         ) : st.sitMode ? (
           <PanelCard>
             <EmptyBlock title={`${langLabel} 상황 맵 · 커밍순`} sub="열리면 바로 퀘스트를 할 수 있어요." />

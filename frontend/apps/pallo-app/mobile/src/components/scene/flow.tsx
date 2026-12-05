@@ -20,7 +20,7 @@ import { useLearnPrefs } from '@/state/learn-prefs';
 
 import { ScoreHead } from '@/components/lesson/celebrate';
 import { Avatar, BigBtn, CHEER_BOTTOM, Drop, FeedbackFoot, Foot, Opt, PINK_INK, reactGoodFor, ResultRow, RetryFoot, SpeakRound, SUB, pick, shuffle, useSay, type OptState } from './parts';
-import { glossScriptOf, sceneGloss } from './gloss-line';
+import { GlossLine, glossScriptOf, sceneGloss } from './gloss-line';
 import { jaHints } from './ja-hints';
 import { useQuizLevel } from './scene-store';
 import { StepShell, useSceneDoneLabel, useStepFinish } from './step-frame';
@@ -95,7 +95,10 @@ function Track({ M, i }: { M: Beat[]; i: number }) {
 /** 직원 말풍선 (.fl-bub · .fl-say) */
 function StaffBubble({ X, en, ko, show, L, revealed }: { X: Flow; en: string; ko: string; show: boolean; L: number; revealed: boolean }) {
   const open = show || revealed;
-  const koShown = L <= 1 || (!show && revealed);
+  // 뜻: 초급은 처음부터 · 중급 · 고급은 대답한 뒤에 (일본어 중급에 직원 말 뜻이 끝까지 안 나왔어요 · 점검 2026-12-05)
+  const koShown = L <= 1 || revealed;
+  // 일본어는 뜻을 회색 줄 대신 낱말별 조각으로 (B-2 · 모든 일본어 뜻은 조각 모양)
+  const gloss = open && koShown && isJaText(en) ? sceneGloss(en) : undefined;
   return (
     <View style={styles.bubRow}>
       <Avatar who={X.who} role={X.role} size={46} color={X.c} />
@@ -104,8 +107,14 @@ function StaffBubble({ X, en, ko, show, L, revealed }: { X: Flow; en: string; ko
           <PText style={styles.who} color={SUB}>
             {X.who} · {X.role}
           </PText>
-          {open ? <PText style={styles.sayEn}>{en}</PText> : <PText style={styles.sayHid}>듣고 대답해요</PText>}
-          {koShown ? (
+          {gloss ? (
+            <GlossLine sentence={en} chunks={gloss} script={glossScriptOf(L)} size={16} />
+          ) : open ? (
+            <PText style={styles.sayEn}>{en}</PText>
+          ) : (
+            <PText style={styles.sayHid}>듣고 대답해요</PText>
+          )}
+          {koShown && !gloss ? (
             <PText style={styles.sayKo} color={SUB}>
               {ko}
             </PText>

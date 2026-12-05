@@ -191,9 +191,12 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
                 <View style={styles.flex}>
                   <PText style={styles.plB}>{m.t}</PText>
                   {/* 긴 문장(고급)은 평소 한 줄 … — 단계 목록이 화면 아래로 밀리지 않게. 누르면 그 줄만 펼쳐져요 */}
-                  <PText style={styles.plS} color={SUB} numberOfLines={open ? undefined : 1}>
-                    {previewOf(m.lv[lv], lv)}
-                  </PText>
+                  {/* 일본어는 읽기(요미가나 · 로마자)가 붙으면 줄 수 제한이 안 먹어서, 접혀 있을 땐 읽기 + 한 줄 높이만 보여요 (점검 2026-12-05) */}
+                  <View style={!open && isJaText(m.lv[lv]) ? styles.plOne : undefined}>
+                    <PText style={styles.plS} color={SUB} numberOfLines={open ? undefined : 1}>
+                      {previewOf(m.lv[lv], lv)}
+                    </PText>
+                  </View>
                 </View>
               </Pressable>
             );
@@ -503,6 +506,7 @@ const styles = StyleSheet.create({
   plNo: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   plNoText: { fontFamily: Font.body900, fontSize: 11, lineHeight: 14 },
   plB: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 14.5 * 1.35 },
+  plOne: { maxHeight: 12.5 * 1.45 + 10, overflow: 'hidden' },
   plS: { marginTop: 1, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 12.5 * 1.45 },
   steps: { gap: 10 },
   // 그림자는 간격 안으로 (과 화면 카드와 같아요)
@@ -530,7 +534,8 @@ const styles = StyleSheet.create({
   npWrap: { width: '100%', maxWidth: 320 },
   np: { alignItems: 'stretch', gap: 6, paddingHorizontal: 20, paddingBottom: 16, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 28, backgroundColor: Colors.white },
   npX: { position: 'absolute', top: 12, right: 12, width: 34, height: 34, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
-  npImgWrap: { alignSelf: 'center', marginTop: -54, marginBottom: 2 },
+  // 팔로는 카드 위 선 위에 서요 (발끝이 선에 닿기만 · 선을 넘거나 선에 잘리지 않게 — 캐릭터는 테두리 안/밖 한쪽에만 · 점검 2026-12-05)
+  npImgWrap: { alignSelf: 'center', marginTop: -92, marginBottom: -6 },
   npImg: { width: 112, height: 100 },
   npK: { textAlign: 'center', fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   npT: { textAlign: 'center', fontFamily: Font.body900, fontSize: 21, lineHeight: 29 },

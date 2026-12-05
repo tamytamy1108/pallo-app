@@ -40,8 +40,12 @@ export type SparkWay = {
   done: boolean;
   /** 진행 막대 (있는 것만) */
   progress: { cur: number; need: number } | null;
-  /** 모으러 가는 곳 (줄을 누르면) */
+  /** 모으러 가는 곳 (기록 창의 '모으러 가기' 버튼) */
   href: string;
+  /** 이 방법으로 받은 스파크 기록 (최근 것부터 · 줄을 누르면 뜨는 기록 창) */
+  history: { at: number; amount: number }[];
+  /** 기록 창 아래 버튼 글 ('학습해서 스파크 모으러 가기!') */
+  goLabel: string;
 };
 
 export type SparkOverview = {
@@ -148,6 +152,15 @@ export function rankLine(rank: number | null) {
  * 오늘 목표 · 연속 학습 = 홈 스터디 맵까지 내려가요(?go=study), 출석 = 홈 출석 시트(?go=attend), 모임 = 라운지 번개 · 동아리 탭,
  * 첫 글 = 새 글 쓰기 창, 랭킹 = 랭킹 화면
  */
+/** 기록 창 아래 버튼 글 */
+const WAY_GO: Record<SparkWay['key'], string> = {
+  goal: '학습해서 스파크 모으러 가기!',
+  streak: '학습해서 스파크 모으러 가기!',
+  attend: '출석해서 스파크 모으러 가기!',
+  meet: '모임 가서 스파크 모으러 가기!',
+  post: '글 쓰고 스파크 모으러 가기!',
+  rank: '랭킹 올리러 가기!',
+};
 const WAY_HREF: Record<SparkWay['key'], string> = { goal: '/home?go=study', streak: '/home?go=study', attend: '/home?go=attend', meet: '/lounge?tab=meet', post: '/compose', rank: '/me/ranking' };
 
 /** 스파크 칸: 이번 주 받은 스파크 · 모으는 방법마다 상태 (규칙 값은 data/my · data/home SPARK_*) */
@@ -167,16 +180,24 @@ export function sparkOverview({ balance, events, now, todayDone, streak, weekRan
   const meet = weekCount('meet');
   const post = has('first-post');
 
+  // 방법마다 받은 기록 (최근 30개) — 줄을 누르면 기록 창 (사용자 요청 2026-12-05)
+  const historyOf = (key: SparkWay['key']) =>
+    sparks
+      .filter((e) => e.type === key)
+      .sort((a, b) => b.at - a.at)
+      .slice(0, 30)
+      .map((e) => ({ at: e.at, amount: e.amount }));
+  const withLog = (w: Omit<SparkWay, 'history' | 'goLabel'>): SparkWay => ({ ...w, history: historyOf(w.key), goLabel: WAY_GO[w.key] });
   return {
     balance,
     weekEarned: week.reduce((n, e) => n + e.amount, 0),
     ways: [
-      { key: 'goal', label: '오늘 목표 달성', amount: SPARK_GOAL, done: goalDone, faded: goalDone, status: goalDone ? '오늘 받았어요' : `오늘 ${Math.min(todayDone, DAILY_GOAL)}/${DAILY_GOAL}개`, short: goalDone ? '오늘 완료' : `오늘 ${Math.min(todayDone, DAILY_GOAL)}/${DAILY_GOAL}개`, progress: { cur: goalDone ? DAILY_GOAL : Math.min(todayDone, DAILY_GOAL), need: DAILY_GOAL }, href: WAY_HREF.goal },
-      { key: 'streak', label: `${STREAK_SPARK_EVERY}일 연속 학습`, amount: SPARK_STREAK, done: streakDone, faded: streakDone, status: streakDone ? '오늘 받았어요' : `연속 ${streak}일 · ${STREAK_SPARK_EVERY - streakCur}일 더`, short: streakDone ? '오늘 받음' : `${STREAK_SPARK_EVERY - streakCur}일 더`, progress: { cur: streakCur, need: STREAK_SPARK_EVERY }, href: WAY_HREF.streak },
-      { key: 'attend', label: '세션 출석', amount: SPARK_ATTEND, done: attend > 0, faded: false, status: attend ? `이번 주 ${attend}번 받았어요` : '출석할 때마다 받아요', short: attend ? `이번 주 ${attend}번 받음` : '출석할 때마다', progress: null, href: WAY_HREF.attend },
-      { key: 'meet', label: '모임 참여', amount: SPARK_MEET, done: meet > 0, faded: false, status: meet ? `이번 주 ${meet}번 받았어요` : '모임마다 받아요', short: meet ? `이번 주 ${meet}번 받음` : '참여할 때마다', progress: null, href: WAY_HREF.meet },
-      { key: 'post', label: '첫 글 · 첫 인사', amount: SPARK_FIRST_POST, done: post, faded: post, status: post ? '받았어요' : '한 번 받아요', short: post ? '받음' : '게시판에 한 번', progress: null, href: WAY_HREF.post },
-      { key: 'rank', label: `주간 랭킹 TOP ${RANK_TOP_N}`, amount: SPARK_RANK_TOP, done: false, faded: false, status: rankLine(weekRank), short: weekRank == null ? `TOP ${RANK_TOP_N} 안에 들면` : `지금 ${weekRank}위`, progress: null, href: WAY_HREF.rank },
+      withLog({ key: 'goal', label: '오늘 목표 달성', amount: SPARK_GOAL, done: goalDone, faded: goalDone, status: goalDone ? '오늘 받았어요' : `오늘 ${Math.min(todayDone, DAILY_GOAL)}/${DAILY_GOAL}개`, short: goalDone ? '오늘 완료' : `오늘 ${Math.min(todayDone, DAILY_GOAL)}/${DAILY_GOAL}개`, progress: { cur: goalDone ? DAILY_GOAL : Math.min(todayDone, DAILY_GOAL), need: DAILY_GOAL }, href: WAY_HREF.goal }),
+      withLog({ key: 'streak', label: `${STREAK_SPARK_EVERY}일 연속 학습`, amount: SPARK_STREAK, done: streakDone, faded: streakDone, status: streakDone ? '오늘 받았어요' : `연속 ${streak}일 · ${STREAK_SPARK_EVERY - streakCur}일 더`, short: streakDone ? '오늘 받음' : `${STREAK_SPARK_EVERY - streakCur}일 더`, progress: { cur: streakCur, need: STREAK_SPARK_EVERY }, href: WAY_HREF.streak }),
+      withLog({ key: 'attend', label: '세션 출석', amount: SPARK_ATTEND, done: attend > 0, faded: false, status: attend ? `이번 주 ${attend}번 받았어요` : '출석할 때마다 받아요', short: attend ? `이번 주 ${attend}번 받음` : '출석할 때마다', progress: null, href: WAY_HREF.attend }),
+      withLog({ key: 'meet', label: '모임 참여', amount: SPARK_MEET, done: meet > 0, faded: false, status: meet ? `이번 주 ${meet}번 받았어요` : '모임마다 받아요', short: meet ? `이번 주 ${meet}번 받음` : '참여할 때마다', progress: null, href: WAY_HREF.meet }),
+      withLog({ key: 'post', label: '첫 글 · 첫 인사', amount: SPARK_FIRST_POST, done: post, faded: post, status: post ? '받았어요' : '한 번 받아요', short: post ? '받음' : '게시판에 한 번', progress: null, href: WAY_HREF.post }),
+      withLog({ key: 'rank', label: `주간 랭킹 TOP ${RANK_TOP_N}`, amount: SPARK_RANK_TOP, done: false, faded: false, status: rankLine(weekRank), short: weekRank == null ? `TOP ${RANK_TOP_N} 안에 들면` : `지금 ${weekRank}위`, progress: null, href: WAY_HREF.rank }),
     ],
   };
 }
