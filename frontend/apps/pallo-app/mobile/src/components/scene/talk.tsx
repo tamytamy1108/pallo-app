@@ -241,7 +241,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
                   <Chips X={X} used={used} />
                   <View style={styles.chat}>
                     {log.map((m, k) => (
-                      <Bubble key={k} m={m} X={X} lines={C.lines} lv={L} />
+                      <Bubble key={k} m={m} X={X} lines={C.lines} lv={L} answered={done || (m.who === 'staff' && m.k < i)} />
                     ))}
                     <Wait />
                   </View>
@@ -376,7 +376,7 @@ function Chips({ X, used }: { X: Flow; used: boolean[] }) {
   );
 }
 
-function Bubble({ m, X, lines, lv }: { m: Msg; X: Flow; lines: [string, string][]; lv: number }) {
+function Bubble({ m, X, lines, lv, answered }: { m: Msg; X: Flow; lines: [string, string][]; lv: number; answered: boolean }) {
   if (m.who === 'react') {
     if (!m.en && !m.why) return null;
     const tone = m.g === 'good' ? styles.reactGood : m.g === 'tip' ? styles.reactTip : null;
@@ -398,7 +398,9 @@ function Bubble({ m, X, lines, lv }: { m: Msg; X: Flow; lines: [string, string][
       </Appear>
     );
   const L = m.say ?? lines[m.k];
-  const gloss = isJaText(L[0]) ? sceneGloss(L[0]) : undefined;
+  // 뜻: 초급은 처음부터 · 중급 · 고급은 내가 그 질문에 대답한 뒤에 (롤플레이와 같은 규칙 · 사용자 요청 2026-12-05)
+  const koShown = lv <= 1 || answered;
+  const gloss = koShown && isJaText(L[0]) ? sceneGloss(L[0]) : undefined;
   return (
     <Appear kind="rise" style={styles.staff}>
       <Avatar who={X.who} role={X.role} size={40} color={X.c} />
@@ -410,9 +412,11 @@ function Bubble({ m, X, lines, lv }: { m: Msg; X: Flow; lines: [string, string][
           ) : (
             <>
               <PText style={styles.staffEn}>{L[0]}</PText>
-              <PText style={styles.staffKo} color={SUB}>
-                {L[1]}
-              </PText>
+              {koShown ? (
+                <PText style={styles.staffKo} color={SUB}>
+                  {L[1]}
+                </PText>
+              ) : null}
             </>
           )}
           <StaffSay text={L[0]} who={X.who} />
