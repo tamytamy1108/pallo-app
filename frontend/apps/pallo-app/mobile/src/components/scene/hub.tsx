@@ -16,6 +16,7 @@ import { SCENE_STEPS, SCENE_TIERS, sceneIdOf, sceneListenItems, sceneStepKey, sc
 import { isDone, useDoneCount, useIsDone, useSavedPos } from '@/state/progress';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { LayerModal } from '@/components/ui/sheet-stack';
+import { NoJaRuby } from '@/components/ui/ja-ruby';
 import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 
 import { ChevDown, XMark } from './icons';
@@ -125,6 +126,8 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
   return (
     <ScrollView ref={scrollRef} onLayout={showNext.onViewLayout} onScroll={showNext.onScroll} scrollEventThrottle={16} style={styles.flex} contentContainerStyle={[styles.body, { paddingBottom: endPad }]} showsVerticalScrollIndicator={false}>
       <View style={styles.hero}>
+        {/* 표지에는 읽기(요미가나 · 로마자)를 달지 않아요 — 로고 같은 표지 글자 (사용자 요청 2026-12-05) */}
+        <NoJaRuby>
         <Drop dx={3} dy={3} radius={8}>
           {/* 상황 맵 표지 (사용자 결정 2026-12-03): 위 색 띠에 실제 로고 글자 PALLO · 아래 시리즈 이름 + 언어 알약. 아래 색은 COVER_TONES (2026-12-04) */}
           <View style={[styles.cover, { backgroundColor: tone.body }]}>
@@ -143,6 +146,7 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
             </View>
           </View>
         </Drop>
+        </NoJaRuby>
         <View style={styles.flex}>
           <PText style={styles.heroKick} color={SUB}>
             {map.series} MAP · QUEST {String(scene.no).padStart(2, '0')}
