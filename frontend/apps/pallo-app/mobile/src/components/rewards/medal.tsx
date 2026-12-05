@@ -13,7 +13,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 
-export type MedalGlyphName = 'flame' | 'cal' | 'users' | 'chat' | 'trophy' | 'gift' | 'target' | 'p' | 'home' | 'bolt';
+export type MedalGlyphName = 'flame' | 'cal' | 'users' | 'chat' | 'trophy' | 'gift' | 'target' | 'p' | 'home' | 'bolt' | 'book';
 
 type MedalProps = {
   bg: string;
@@ -141,6 +141,13 @@ const GLYPH: Record<Exclude<MedalGlyphName, 'p'>, ReactNode> = {
     </>
   ),
   bolt: <Path d="M13.5 2.5 5 13.5h6.5L10 21.5l9-12h-6.5z" fill={Colors.yellow} />,
+  // 펼친 책 — 포인트 칸 '학습' 칩 (사용자 요청 2026-12-05 · 홈 집 모양은 학습으로 안 읽혀요)
+  book: (
+    <>
+      <Path d="M12 6.5C10 4.8 7 4.3 3 4.8v13.5c4-.5 7 0 9 1.7 2-1.7 5-2.2 9-1.7V4.8c-4-.5-7 0-9 1.7z" fill={Colors.white} />
+      <Path d="M12 6.5V20" />
+    </>
+  ),
 };
 
 const styles = StyleSheet.create({

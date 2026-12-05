@@ -421,7 +421,7 @@ function TopTrack({ ratio }: { ratio: number }) {
 /** 포인트 모으는 방법 칩 — 누르면 모으러 가는 곳으로 (단계 · 빠른 답 = 라이브러리 · 출석 = 홈) */
 /** 포인트 모으는 방법 칩 배지 — 스파크 줄과 같은 입체 배지 · 출석은 '세션 출석' 줄과 같은 하늘색 달력 (사용자 요청 2026-12-04 · 같은 일은 같은 아이콘) */
 const EARN_MEDAL: Record<PointWay['key'], { bg: string; glyph: MedalGlyphName }> = {
-  step: { bg: Colors.yellow, glyph: 'home' },
+  step: { bg: Colors.yellow, glyph: 'book' },
   attend: WAY_MEDAL.attend,
   speed: { bg: Colors.pastelCoral, glyph: 'bolt' },
 };
