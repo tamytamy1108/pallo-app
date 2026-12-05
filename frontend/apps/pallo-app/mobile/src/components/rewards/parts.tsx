@@ -6,7 +6,7 @@
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { AV_ART, AV_BG_ART, AV_GEO, type AvRect } from '@/components/character/av-assets';
@@ -428,7 +428,7 @@ const EARN_MEDAL: Record<PointWay['key'], { bg: string; glyph: MedalGlyphName }>
 
 function EarnChip({ w }: { w: PointWay }) {
   return (
-    <Pressable onPress={go(w.href)} accessibilityRole="button" accessibilityLabel={`${w.label} ${w.value} · 하러 가기`} hitSlop={4} style={({ pressed }) => [styles.chip, pressed && styles.chipOn]}>
+    <Pressable onPress={go(w.href)} accessibilityRole="button" accessibilityLabel={`${w.label} ${w.value} · 하러 가기`} hitSlop={4} style={({ pressed }) => [styles.chip, styles.chipGlass, pressed && styles.chipOn]}>
       <Medal bg={EARN_MEDAL[w.key].bg} glyph={EARN_MEDAL[w.key].glyph} size={26} soft />
       <PText style={styles.chipT} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {w.label}
@@ -523,7 +523,9 @@ const styles = StyleSheet.create({
   // 모으는 방법: 알약 대신 작은 타일 셋 (노랑 동그라미 아이콘 + 이름 · 사용자 요청 2026-12-04) — 위와 얇은 선으로 나눠요
   earn: { flexDirection: 'row', gap: 6, marginTop: 0, paddingTop: 10, borderTopWidth: 1, borderColor: 'rgba(30,26,43,0.12)' },
   // 높이를 낮게: 아이콘 · 이름을 옆으로 나란히 (사용자 요청 2026-12-04 · 타일 높낮이 더 좁게)
-  chip: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6, paddingHorizontal: 7, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.white },
+  chip: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6, paddingHorizontal: 7, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.ink },
+  // 반투명 유리 — 연보라 칸이 비쳐요 (사용자 요청 2026-12-05 · 글라시)
+  chipGlass: Platform.OS === 'web' ? ({ backgroundColor: 'rgba(255,255,255,0.5)', backdropFilter: 'blur(12px) saturate(1.3)', WebkitBackdropFilter: 'blur(12px) saturate(1.3)' } as ViewStyle) : { backgroundColor: 'rgba(255,255,255,0.55)' },
   chipOn: { opacity: 0.7 },
   chipT: { flexShrink: 0, fontFamily: Font.body800, fontSize: 12, lineHeight: 16, color: Colors.ink },
 });
