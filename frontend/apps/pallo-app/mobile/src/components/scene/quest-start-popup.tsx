@@ -34,7 +34,9 @@ export function QuestStartPopup({ open, kicker, title, level, onGo, onClose }: {
             </PText>
             <PText style={styles.t}>{title}</PText>
             {/* 난이도는 설명 글 없이 이름만 크게 (사용자 요청 2026-12-05) */}
+            {/* 난이도 고르기(TierPick)의 고른 칸과 같은 노랑 형광펜 — 알약 대신 (사용자 요청 2026-12-05) */}
             <View style={styles.lv}>
+              <View style={styles.lvMark} />
               <PText style={styles.lvT}>{level}</PText>
             </View>
             <WideButton
@@ -62,7 +64,8 @@ const styles = StyleSheet.create({
   img: { width: 112, height: 100 },
   k: { textAlign: 'center', fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   t: { textAlign: 'center', fontFamily: Font.body900, fontSize: 21, lineHeight: 29 },
-  lv: { alignSelf: 'center', marginTop: 4, marginBottom: 14, paddingHorizontal: 18, paddingVertical: 4, borderRadius: 999, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow },
-  lvT: { fontFamily: Font.body900, fontSize: 18, lineHeight: 25 },
+  lv: { alignSelf: 'center', marginTop: 2, marginBottom: 14, paddingHorizontal: 4 },
+  lvMark: { position: 'absolute', left: 0, right: 0, top: '52%', height: '34%', borderRadius: 2, backgroundColor: Colors.yellow },
+  lvT: { fontFamily: Font.body900, fontSize: 20, lineHeight: 26 },
   btn: { marginRight: 4 },
 });
