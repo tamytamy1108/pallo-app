@@ -63,7 +63,7 @@ export function SparkLogSheet({ way, onClose }: { way: SparkWay | null; onClose:
         </View>
       ) : (
         <PText style={styles.empty} color={Colors.inkSub}>
-          {`${w.status} · 받으면 여기에 쌓여요`}
+          {w.status}
         </PText>
       )}
     </Sheet>

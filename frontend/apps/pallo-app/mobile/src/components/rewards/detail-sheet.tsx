@@ -1,7 +1,7 @@
 /**
  * 보상 자세히 보기 창 (내 리워드 › 보상 카드를 누르면 · app/(app)/me/rewards.tsx).
  * 큰 그림(내 팔로로가 보상 아이템을 입은 모습 · 시작 전 · 기간 끝남은 회색 실루엣) → 이름 · 상태 한 줄 → 조건(기간)
- * → 진행(칸 · 순위 막대) → 들어오는 아이템 → [닫기] [입어 보기 · 출석하러 가기 · 포인트 쌓으러 가기].
+ * → 진행(칸 · 순위 막대) → 들어오는 아이템 → [닫기] [입어 보기 · 출석하러 가기 · 학습하러 가기].
  * 값은 state/rewards-overview rewardDetail 이 만들고, 여기는 그리기만 해요.
  */
 import { router, type Href } from 'expo-router';
@@ -55,7 +55,7 @@ export function RewardDetailSheet({ sticker, onClose }: { sticker: RewardSticker
       label={`${r.name} 자세히`}
       footer={
         d.action ? (
-          // '포인트 쌓으러 가기'처럼 긴 버튼이 한 줄로 들어가게 하러 가기 쪽을 더 넓게 (닫기 1 : 하러 가기 1.7)
+          // 긴 버튼이 한 줄로 들어가게 하러 가기 쪽을 더 넓게 (닫기 1 : 하러 가기 1.7)
           <View style={styles.footRow}>
             <View style={styles.footClose}>
               <Button label="닫기" variant="secondary" wide onPress={onClose} />

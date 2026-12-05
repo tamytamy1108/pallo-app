@@ -123,18 +123,18 @@ describe('보상 자세히 보기 (rewardSticker.detail)', () => {
     const k = rewardSticker(rewardStatusOf(REWARD.crown, st), p8);
     expect(k.lit).toBe(true);
     expect(k.detail.progress).toEqual({ kind: 'rank', line: '이번 주 지금 8위 · TOP 3까지 181P', ratio: 180 / 361 });
-    expect(k.detail.action).toEqual({ label: '포인트 쌓으러 가기', href: '/home?go=study' });
+    expect(k.detail.action).toEqual({ label: '학습하러 가기', href: '/home?go=study' });
     const none = rewardSticker(rewardStatusOf(REWARD.crown, st), pointOverview({ points: 0, rank: null, thirdPoints: null }));
     expect(none.detail.progress).toEqual({ kind: 'rank', line: '이번 주 TOP 3 안에 들면 받아요', ratio: null });
     const noRank = rewardSticker(rewardStatusOf(REWARD.crown, st), pointOverview({ points: 0, rank: null, thirdPoints: 360 }));
     expect(noRank.detail.progress).toEqual({ kind: 'rank', line: '이번 주 TOP 3까지 361P', ratio: 0 });
   });
 
-  it('금메달: 대항전 값이 없어서 조건만 (진행 없음 · 포인트 쌓으러 가기)', () => {
+  it('금메달: 대항전 값이 없어서 조건만 (진행 없음 · 학습하러 가기)', () => {
     const k = rewardSticker(rewardStatusOf(REWARD.medal, st), p8);
     expect(k.detail.condition).toBe('지점 대항전 우승');
     expect(k.detail.progress).toBeNull();
-    expect(k.detail.action).toEqual({ label: '포인트 쌓으러 가기', href: '/home?go=study' });
+    expect(k.detail.action).toEqual({ label: '학습하러 가기', href: '/home?go=study' });
     expect(k.detail.items).toEqual([{ key: 'a-medal', name: '금메달', bg: false }]);
   });
 });

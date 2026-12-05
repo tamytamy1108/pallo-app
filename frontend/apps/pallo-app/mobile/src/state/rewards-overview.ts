@@ -45,7 +45,7 @@ export type SparkWay = {
   href: string;
   /** 이 방법으로 받은 스파크 기록 (최근 것부터 · 줄을 누르면 뜨는 기록 창) */
   history: { at: number; amount: number }[];
-  /** 기록 창 아래 버튼 글 ('학습해서 스파크 모으러 가기!') */
+  /** 기록 창 아래 버튼 글 ('학습하러 가기') */
   goLabel: string;
 };
 
@@ -155,12 +155,13 @@ export function rankLine(rank: number | null) {
  */
 /** 기록 창 아래 버튼 글 */
 const WAY_GO: Record<SparkWay['key'], string> = {
-  goal: '학습해서 스파크 모으러 가기!',
-  streak: '학습해서 스파크 모으러 가기!',
-  attend: '출석해서 스파크 모으러 가기!',
-  meet: '모임 가서 스파크 모으러 가기!',
-  post: '라운지에서 스파크 모으러 가기!',
-  rank: '랭킹 올리러 가기!',
+  // 좁은 화면에서도 한 줄 — 짧게 (사용자 요청 2026-12-05)
+  goal: '학습하러 가기',
+  streak: '학습하러 가기',
+  attend: '출석하러 가기',
+  meet: '모임 보러 가기',
+  post: '라운지 가기',
+  rank: '랭킹 보기',
 };
 const WAY_HREF: Record<SparkWay['key'], string> = { goal: '/home?go=study', streak: '/home?go=study', attend: '/home?go=attend', meet: '/lounge?tab=meet', post: '/lounge', rank: '/me/ranking' };
 
@@ -214,7 +215,7 @@ export function pointOverview({ points, rank, thirdPoints }: { points: number; r
     toTop,
     status,
     ways: [
-      { key: 'step', label: '단계 끝내기', value: '단계마다 +P', href: '/home?go=study' },
+      { key: 'step', label: '학습', value: '단계마다 +P', href: '/home?go=study' },
       { key: 'attend', label: '출석', value: `+${ATTEND_POINTS}P`, href: '/home?go=attend' },
       { key: 'speed', label: '빠른 답', value: '시간 안에 맞히면 더', href: '/home?go=study' },
     ],
@@ -239,9 +240,9 @@ export const rewardItemName = (key: string) => (key.startsWith('bg:') ? (avBgs()
 
 /** 진행 중 보상의 '하러 가기' 버튼 (사용자 요청 2026-12-04 · 자세히 보기 창에서 바로 모으러 가요) */
 function goAction(r: RewardStatus['rule']): RewardDetail['action'] {
-  if (r.id === 'crown' || r.id === 'medal') return { label: '포인트 쌓으러 가기', href: '/home?go=study' };
+  if (r.id === 'crown' || r.id === 'medal') return { label: '학습하러 가기', href: '/home?go=study' };
   if (r.pro || r.act === '출석하면' || r.unit === '일') return { label: '출석하러 가기', href: '/home?go=attend' };
-  return { label: '공부하러 가기', href: '/home?go=study' };
+  return { label: '학습하러 가기', href: '/home?go=study' };
 }
 
 /** 자세히 보기 창 값: 상태 한 줄 · 조건(기간) · 진행 · 아이템 · 버튼 */
