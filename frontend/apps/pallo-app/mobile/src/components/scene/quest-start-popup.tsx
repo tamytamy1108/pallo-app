@@ -17,9 +17,11 @@ import { sfx } from '@/lib/feedback';
 import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 
 import { XMark } from './icons';
+import { TierPick } from './tier-pick';
+import type { QuizLevel, SceneTier } from '@/data/situation';
 import { Drop, SUB } from './parts';
 
-export function QuestStartPopup({ open, kicker, title, level, onGo, onClose }: { open: boolean; kicker: string; title: string; /** 고른 난이도 (초급 · 중급 · 고급) — 노랑 알약으로 크게 */ level: string; onGo: () => void; onClose: () => void }) {
+export function QuestStartPopup({ open, kicker, title, level, onLevel, onGo, onClose }: { open: boolean; kicker: string; title: string; /** 고른 난이도 — 초급 · 중급 · 고급 세 칸 중 고른 칸에 노랑 형광펜 (창 안에서 바꿀 수도 있어요) */ level: QuizLevel; onLevel: (t: SceneTier) => void; onGo: () => void; onClose: () => void }) {
   // 시작 효과: 스터디 맵 · 퀘스트 단계 창과 같은 burst (팔로 콩 · 반짝 · 노랑이 화면을 덮으며 시작 · 사용자 요청 2026-12-05)
   const burst = useStartBurst();
   const goRef = useRef<ViewInstance>(null);
@@ -42,10 +44,9 @@ export function QuestStartPopup({ open, kicker, title, level, onGo, onClose }: {
             </PText>
             <PText style={styles.t}>{title}</PText>
             {/* 난이도는 설명 글 없이 이름만 크게 (사용자 요청 2026-12-05) */}
-            {/* 난이도 고르기(TierPick)의 고른 칸과 같은 노랑 형광펜 — 알약 대신 (사용자 요청 2026-12-05) */}
+            {/* 시안 C (사용자 결정 2026-12-05): 초급 · 중급 · 고급 세 칸을 다 보여 주고 고른 칸만 형광펜 — 아래 카드의 난이도 고르기와 같은 모양 */}
             <View style={styles.lv}>
-              <View style={styles.lvMark} />
-              <PText style={styles.lvT}>{level}</PText>
+              <TierPick value={level} onPick={onLevel} />
             </View>
             <View ref={goRef} collapsable={false}>
               <WideButton
@@ -77,8 +78,6 @@ const styles = StyleSheet.create({
   img: { width: 112, height: 100 },
   k: { textAlign: 'center', fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   t: { textAlign: 'center', fontFamily: Font.body900, fontSize: 21, lineHeight: 29 },
-  lv: { alignSelf: 'center', marginTop: 2, marginBottom: 14, paddingHorizontal: 4 },
-  lvMark: { position: 'absolute', left: 0, right: 0, top: '52%', height: '34%', borderRadius: 2, backgroundColor: Colors.yellow },
-  lvT: { fontFamily: Font.body900, fontSize: 20, lineHeight: 26 },
+  lv: { alignSelf: 'center', marginBottom: 10 },
   btn: { marginRight: 4 },
 });

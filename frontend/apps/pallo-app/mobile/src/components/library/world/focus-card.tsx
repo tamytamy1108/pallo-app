@@ -71,7 +71,8 @@ export function FocusCard({ info, onGo }: { info: CardInfo | null; onGo: (no: nu
       open={!!ask}
       kicker={shown.k ?? `퀘스트 ${no}`}
       title={shown.n}
-      level={ask?.name ?? ''}
+      level={ask?.lv ?? lv}
+      onLevel={setAsk}
       onClose={() => setAsk(null)}
       onGo={() => {
         // burst 가 화면을 덮은 뒤 불려요 — 창은 넘어간 다음에 닫혀요
