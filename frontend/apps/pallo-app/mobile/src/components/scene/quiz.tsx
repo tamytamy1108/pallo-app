@@ -20,7 +20,7 @@ import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { useRevealAnswer, withMark } from '@/components/ui/reveal-answer';
 import { isJaText } from '@/lib/study-lang';
 
-import { glossScriptOf, sceneGloss } from './gloss-line';
+import { GlossLine, glossScriptOf, sceneGloss } from './gloss-line';
 import { jaHints } from './ja-hints';
 import { optionsOf, quizItems, type QuizItem, type QuizPart } from './quiz-items';
 import { ScoreHead } from '@/components/lesson/celebrate';
@@ -213,11 +213,11 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
         {/* 문제는 스터디 맵 고르기처럼 칸 없이 글자로 · 빈칸 문장 · 상황 설명만 흰 문장 칸에 */}
         <View style={styles.qc}>
           <View style={styles.qcTop}>
-            <Part part={item.top} top />
+            <Part part={item.top} top revealed={!!done} />
           </View>
           {item.q ? (
             <View style={styles.qcQ}>
-              <Part part={item.q} fill={done ? { word: done, ok } : undefined} />
+              <Part part={item.q} fill={done ? { word: done, ok } : undefined} revealed={!!done} />
             </View>
           ) : null}
         </View>
@@ -277,10 +277,12 @@ function quizSay(item: QuizItem) {
 }
 
 /** 문제 칸 하나 (.sq-word · .st-prompt · .sq-ctx · 빈칸 문장 · 말풍선) */
-function Part({ part, top, fill }: { part: QuizPart; top?: boolean; fill?: { word: string; ok: boolean } }) {
+function Part({ part, top, fill, revealed = false }: { part: QuizPart; top?: boolean; fill?: { word: string; ok: boolean }; revealed?: boolean }) {
   const { noListen } = useLearnPrefs();
   const say = useSay();
-  const ja = useJaRuby() != null;
+  const rubyCtx = useJaRuby();
+  const ja = rubyCtx != null;
+  const script = rubyCtx?.kana ? 'kana' : 'kanji';
   switch (part.k) {
     case 'word':
       return <PText style={styles.word}>{part.text}</PText>;
@@ -331,6 +333,7 @@ function Part({ part, top, fill }: { part: QuizPart; top?: boolean; fill?: { wor
         </PText>
       );
     case 'bubble': {
+      const gloss = revealed && isJaText(part.line) ? sceneGloss(part.line) : undefined;
       // Lv.4: 글자 없이 듣기만 (답한 뒤에도 그대로) — 소리를 끄면 상대의 말을 글로 보여 줘요 (정답이 아니라 질문이라서)
       const hidden = part.hide && !noListen;
       return (
@@ -342,8 +345,19 @@ function Part({ part, top, fill }: { part: QuizPart; top?: boolean; fill?: { wor
             <PText style={styles.bubHid} color={SUB}>
               듣고 답해요 · 스피커를 눌러 다시 들어요
             </PText>
+          ) : revealed && gloss ? (
+            // 대답한 뒤: 일본어는 낱말별 뜻 조각 (롤플레이 · 미션 대화와 같은 규칙 · 사용자 요청 2026-12-05)
+            <GlossLine sentence={part.line} chunks={gloss} script={script} size={15} />
           ) : (
-            <PText style={styles.bubLine}>{part.line}</PText>
+            <>
+              <PText style={styles.bubLine}>{part.line}</PText>
+              {/* 대답한 뒤: 영어는 회색 뜻 한 줄 */}
+              {revealed && part.ko ? (
+                <PText style={styles.bubKo} color={SUB}>
+                  {part.ko}
+                </PText>
+              ) : null}
+            </>
           )}
           {!noListen ? (
             <View style={styles.sqSpk}>
@@ -412,6 +426,7 @@ const OPTS_TOP = ASK_GAP - 14;
 
 // 위 막대 ↔ 첫 내용 간격: 모든 문제 화면 같은 BODY_TOP (스터디 맵 레슨 · 미션 익히기 · Word Bank 와 같아요 · 점검 2026-12-05)
 const styles = StyleSheet.create({
+  bubKo: { marginTop: 3, fontFamily: Font.body600, fontSize: 12.5, lineHeight: 18 },
   flex: { flex: 1 },
   // 옆 여백 20: 스터디 맵 문제 화면 · 아래 버튼(Foot)과 같아요 — 보기와 아래 버튼 끝이 맞아요
   body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24, gap: 10 },

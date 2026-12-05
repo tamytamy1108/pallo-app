@@ -482,9 +482,13 @@ function TalkEnd({ X, C, log, dict, used, scene, L }: { X: Flow; C: { lines: [st
           return (
             <View key={k} style={styles.it}>
               <View style={styles.itDot} />
-              <PText style={styles.itQ} color={SUB}>
-                {X.who} · {C.lines[m.k][0]}
-              </PText>
+              {/* 이름 · 질문을 따로 그려야 질문(일본어)에 레벨 읽기(초급 로마자 · 요미가나)가 붙어요 — 한 줄에 섞으면 읽기가 빠졌어요 (점검 2026-12-05) */}
+              <View style={styles.itQRow}>
+                <PText style={styles.itQ} color={SUB}>{`${X.who} · `}</PText>
+                <PText style={[styles.itQ, styles.flex]} color={SUB}>
+                  {C.lines[m.k][0]}
+                </PText>
+              </View>
               {/* 저장 버튼은 칸 안 오른쪽 · 세로 가운데 (놓친 미션 줄과 같은 안쪽 여백 · 2026-12-04 칸 밖으로 삐져나오던 것 고침) */}
               <View style={styles.itA}>
                 <View style={styles.flex}>{r.fixed ? <FixText text={shown} from={m.en} style={styles.itText} /> : <PText style={styles.itText}>{shown}</PText>}</View>
@@ -601,6 +605,7 @@ function SaveMine({ original, text, fixed, source }: { original: string; text: s
 
 // 위 막대 ↔ 첫 내용 간격: 모든 문제 화면 같은 BODY_TOP (스터디 맵 레슨 · 미션 익히기 · Word Bank 와 같아요 · 점검 2026-12-05)
 const styles = StyleSheet.create({
+  itQRow: { flexDirection: 'row', alignItems: 'flex-end' },
   flex: { flex: 1, minWidth: 0 },
   body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 16 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },

@@ -23,7 +23,7 @@ export type QuizPart =
   | { k: 'prompt'; text: string } // .st-prompt 굵은 글씨 (뜻)
   | { k: 'ctx'; text: string } // .sq-ctx 상황 설명
   | { k: 'blank'; before: string; after: string } // 빈칸 문장 (.st-blk)
-  | { k: 'bubble'; who: string; line: string; hide: boolean; /** 읽어 주는 목소리 = 이 장면 직원(flow.who · 예: Logan) */ voice?: string }; // .sq-bub 상대의 말 (Lv.4 는 글자 없이)
+  | { k: 'bubble'; who: string; line: string; hide: boolean; /** 대답한 뒤 보여 줄 한국어 뜻 (data/scenes/quiz-line-ko) */ ko?: string; /** 읽어 주는 목소리 = 이 장면 직원(flow.who · 예: Logan) */ voice?: string }; // .sq-bub 상대의 말 (Lv.4 는 글자 없이)
 
 export type QuizItem = {
   kick: string;

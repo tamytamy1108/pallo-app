@@ -12110,12 +12110,18 @@ paths:
         단계 완료 · 출석 · 구간 건너뛰기 같은 원래 API 를 서버가 처리하면서 장부에 쌓아요(이벤트 id 로 중복 막기: 'step:1:1:pat' · 'attend:2026-11-23:1', 화폐마다 한 번).
 
         잔액(weekPoints · sparks)은 GET /me/mypage summary · GET /me/sparks 로.
+
+        스파크 받은 기록 창 (2026-12-05): 내 리워드 › 스파크 모으기 줄(오늘 목표 · 연속 학습 · 출석 · 모임 · 첫 글 · 랭킹)을 누르면
+        그 방법으로 받은 기록을 최근 것부터 보여 줘요 (날짜 · +스파크, 받은 횟수 · 합). 앱은 지금 기기 장부에서 type 으로 걸러 최근 30개를 써요 →
+        서버는 `currency=sparks&type=goal` 처럼 type 으로 거르고 size 로 잘라 주세요.
       x-status: new
       x-inventory: A3
       x-screens:
         - state/ledger.ts
         - app/me/customize.tsx
-      x-app-code: state/ledger.ts RewardEvent · award · listRewards
+        - app/me/rewards.tsx
+        - components/rewards/spark-log-sheet.tsx
+      x-app-code: state/ledger.ts RewardEvent · award · listRewards · state/rewards-overview.ts sparkOverview history
       parameters:
         - name: currency
           in: query
@@ -12125,6 +12131,12 @@ paths:
             enum:
               - points
               - sparks
+        - name: type
+          in: query
+          required: false
+          description: 받은 방법 하나로 거르기 (스파크 받은 기록 창 · 2026-12-05). 없으면 모두.
+          schema:
+            $ref: "#/components/schemas/RewardEventType"
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Size"
       responses:
@@ -27473,6 +27485,22 @@ components:
                   - MEMBER
                   - PRO
                 description: PRO = 프로 · 스텝에게만 보여요 (프로로 참여 · 출석률 우수). 없으면 MEMBER (A35 · 2026-11-27)
+    RewardEventType:
+      type: string
+      description: >
+        받은 · 쓴 방법 (state/ledger.ts RewardType, 늘리기만) — step 단계 처음 끝냄 · speed 빠른 답 보너스 · skip 구간 건너뛰기 ·
+        attend 세션 출석 · shop 상점에서 씀 · goal 오늘 목표 달성 · streak 연속 학습 · meet 모임 참여 · post 첫 글 · 첫 인사 · rank 주간 랭킹 TOP
+      enum:
+        - step
+        - speed
+        - skip
+        - attend
+        - shop
+        - goal
+        - streak
+        - meet
+        - post
+        - rank
     RewardEvent:
       type: object
       description: state/ledger.ts RewardEvent
@@ -27488,14 +27516,7 @@ components:
           description: 이벤트 id (같은 일로 두 번 안 받게)
           example: attend:2026-11-23:1
         type:
-          type: string
-          description: 단계 처음 끝냄 · 빠른 답 보너스 · 구간 건너뛰기 · 세션 출석 · 상점에서 씀 (늘리기만)
-          enum:
-            - step
-            - speed
-            - skip
-            - attend
-            - shop
+          $ref: "#/components/schemas/RewardEventType"
         currency:
           type: string
           enum:

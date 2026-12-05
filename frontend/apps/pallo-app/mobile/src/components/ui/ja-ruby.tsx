@@ -35,3 +35,8 @@ export function JaRubyProvider({ mode, children }: { mode: RubyMode; children: R
 
 /** PText 가 써요: 요미가나 달기 (상자 밖이면 null) */
 export const useJaRuby = () => useContext(JaRubyContext);
+
+/** 이 안에서는 요미가나를 달지 않아요 — 낱말마다 형광펜을 칠하는 줄(자연스럽게 말하기)처럼 읽기가 끼면 줄이 깨지는 곳 */
+export function NoJaRuby({ children }: { children: ReactNode }) {
+  return <JaRubyContext.Provider value={null}>{children}</JaRubyContext.Provider>;
+}

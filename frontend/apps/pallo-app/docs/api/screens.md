@@ -911,7 +911,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 맨 위 세 칸 — 스파크 잔액 · 이번 주 받은 스파크 · 보상 n/전체 받음 | GET /me/sparks · GET /me/rewards?currency=sparks · GET /me/rewards/status | existing · new · new | api/use-sparks.ts · state/ledger.ts · state/reward-status.ts |
 | 보상 카드 가로 줄(진행 중 → 받음 → 기간 끝남) · 카드 누르면 자세히 보기 창(조건 · 기간 · 칸 진행 · 들어오는 아이템) | GET /me/rewards/status | new | data/rewards.ts REWARDS · state/rewards.ts (산타 12월 출석 수는 샘플 4) |
 | 황금 왕관 진행 — 이번 주 지금 n위 · TOP 3까지 몇 P | GET /me/mypage (stats.weekRank · ranking.myRank · myPoints · podium 3위 pt) | existing | api/use-my-page.ts |
-| 스파크 모으기 줄(오늘 목표 · 연속 학습 · 출석 · 모임 · 첫 글 · 랭킹 TOP 3 — 지금 상태 · 다 받음 흐리게) → 누르면 모으러 가는 곳 | GET /me/sparks (earnRules) · GET /me/progress (오늘 목표 · 연속 학습) · GET /me/rewards?currency=sparks | existing · existing · new | state/rewards-overview.ts sparkOverview · data/my.ts SPARK_* |
+| 스파크 모으기 줄(오늘 목표 · 연속 학습 · 출석 · 모임 · 첫 글 · 랭킹 TOP 3 — 지금 상태 · 다 받음 흐리게) | GET /me/sparks (earnRules) · GET /me/progress (오늘 목표 · 연속 학습) · GET /me/rewards?currency=sparks | existing · existing · new | state/rewards-overview.ts sparkOverview · data/my.ts SPARK_* |
+| 스파크 줄 누르면 받은 기록 창 — 그 방법으로 받은 날짜 · +스파크 (최근 것부터) · 받은 횟수 · 합 → 아래 [○○ 스파크 모으러 가기] (2026-12-05) | GET /me/rewards?currency=sparks&type={goal\|streak\|attend\|meet\|post\|rank}&size=30 | new | components/rewards/spark-log-sheet.tsx · state/rewards-overview.ts history · goLabel |
 | 이번 주 포인트 · 순위 · 모으는 방법 칩 (매주 월요일 0부터) | GET /me/mypage (ranking) | existing | state/rewards-overview.ts pointOverview |
 
 기기에만 저장 (API 없음): ?tab= 칸까지 내려가기 · 열린 자세히 보기 창. 보상 지급은 서버가 조건을 채우면 해요 (앱 grantReward 는 가짜 서버).

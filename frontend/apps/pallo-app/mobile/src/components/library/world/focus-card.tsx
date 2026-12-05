@@ -8,7 +8,9 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { useQuizLevel } from '@/components/scene/scene-store';
 import { TierPick } from '@/components/scene/tier-pick';
-import type { QuizLevel } from '@/data/situation';
+import { Button } from '@/components/ui/button';
+import { runAfterSheetClose, Sheet } from '@/components/ui/sheet';
+import type { QuizLevel, SceneTier } from '@/data/situation';
 
 import { mapGlass } from './map-glass';
 import type { FocusInfo } from './stage';
@@ -32,6 +34,8 @@ const ZP_EASE = Easing.bezier(0.2, 0.9, 0.3, 1.2);
 export function FocusCard({ info, onGo }: { info: CardInfo | null; onGo: (no: number, lv?: QuizLevel) => void; onClose?: () => void }) {
   const [shown, setShown] = useState<CardInfo | null>(info);
   const lv = useQuizLevel();
+  // 난이도를 누르면 바로 넘어가지 않고 확인 창 (사용자 요청 2026-12-05) — [시작하기!] 를 눌러야 퀘스트가 열려요
+  const [ask, setAsk] = useState<SceneTier | null>(null);
   const p = useSharedValue(0);
   const reduced = useReducedMotion();
   // 닫히는 동안에도 마지막 카드를 보여 줘요 (그리는 중에 바로 기억)
@@ -61,7 +65,31 @@ export function FocusCard({ info, onGo }: { info: CardInfo | null; onGo: (no: nu
   const soon = shown.st === 'soon';
   const go = soon ? (shown.soonT ?? '커밍순') : (shown.goT ?? (shown.st === 'done' ? '다시 하기' : '퀘스트 열기'));
   const tiers = !soon && !shown.goT;
+  const no = shown.no;
   return (
+    <>
+    <Sheet open={!!ask} onClose={() => setAsk(null)} label="퀘스트 시작 확인" footer={
+      <>
+        <Button label="취소" variant="secondary" wide onPress={() => setAsk(null)} />
+        <Button
+          label="시작하기!"
+          wide
+          onPress={() => {
+            const t = ask;
+            setAsk(null);
+            if (t) runAfterSheetClose(() => onGo(no, t.lv));
+          }}
+        />
+      </>
+    }>
+      <PText style={styles.askK}>{shown.k ?? `퀘스트 ${no}`}</PText>
+      <PText style={styles.askT}>{shown.n}</PText>
+      {ask ? (
+        <PText style={styles.askS} color={Colors.inkSub}>
+          {`${ask.name} · ${ask.d}`}
+        </PText>
+      ) : null}
+    </Sheet>
     <Animated.View style={[styles.zp, styles.glass, style]} pointerEvents={info ? 'auto' : 'none'}>
       <View style={styles.zpRow}>
         <View style={styles.zpT}>
@@ -75,7 +103,7 @@ export function FocusCard({ info, onGo }: { info: CardInfo | null; onGo: (no: nu
           </PText>
         </View>
         {tiers ? (
-          <TierPick value={lv} onPick={(t) => onGo(shown.no, t.lv)} />
+          <TierPick value={lv} onPick={(t) => setAsk(t)} />
         ) : (
           <Pressable onPress={() => onGo(shown.no)} accessibilityRole="button" accessibilityLabel={go} style={({ pressed }) => [styles.zpGo, soon && styles.zpGoSoon, pressed && styles.pressed]}>
             <PText style={[styles.zpGoText, soon && { color: '#8C8597' }]}>{go}</PText>
@@ -83,6 +111,7 @@ export function FocusCard({ info, onGo }: { info: CardInfo | null; onGo: (no: nu
         )}
       </View>
     </Animated.View>
+    </>
   );
 }
 
@@ -100,4 +129,7 @@ const styles = StyleSheet.create({
   zpGoSoon: { backgroundColor: '#EFEAE0', borderStyle: 'dashed', borderColor: SOON_LINE },
   zpGoText: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
   pressed: { transform: [{ scale: 0.96 }] },
+  askK: { textAlign: 'center', fontFamily: Font.body900, fontSize: 12, lineHeight: 17, color: Colors.purple },
+  askT: { textAlign: 'center', fontFamily: Font.body900, fontSize: 21, lineHeight: 29 },
+  askS: { textAlign: 'center', fontFamily: Font.body700, fontSize: 13.5, lineHeight: 19 },
 });
