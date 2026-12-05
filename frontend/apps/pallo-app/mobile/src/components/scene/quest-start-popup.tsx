@@ -3,7 +3,9 @@
  * 퀘스트 화면의 단계 시작 창(hub StepPopup)과 같은 모양: 위 선 위에 선 팔로 · 작은 윗줄 · 큰 제목 · 설명 · [시작하기!] · 오른쪽 위 ✕.
  */
 import { Image } from 'expo-image';
-import { StyleSheet, View } from 'react-native';
+import { useRef } from 'react';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { WideButton } from '@/components/home/parts';
 import { LayerModal } from '@/components/ui/sheet-stack';
@@ -12,23 +14,29 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
+import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 
 import { XMark } from './icons';
 import { Drop, SUB } from './parts';
 
 export function QuestStartPopup({ open, kicker, title, level, onGo, onClose }: { open: boolean; kicker: string; title: string; /** 고른 난이도 (초급 · 중급 · 고급) — 노랑 알약으로 크게 */ level: string; onGo: () => void; onClose: () => void }) {
+  // 시작 효과: 스터디 맵 · 퀘스트 단계 창과 같은 burst (팔로 콩 · 반짝 · 노랑이 화면을 덮으며 시작 · 사용자 요청 2026-12-05)
+  const burst = useStartBurst();
+  const goRef = useRef<ViewInstance>(null);
+  const charRef = useRef<ViewInstance>(null);
   return (
     <LayerModal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.dim}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="닫기" />
+        <Animated.View style={[styles.wrap, burst.cardStyle]}>
         <Drop dy={6} radius={28} style={styles.wrap}>
           <View style={styles.card} accessibilityLabel={`${title} 시작`}>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" style={styles.x} hitSlop={6}>
               <XMark size={18} w={2.8} />
             </Pressable>
-            <View style={styles.imgWrap}>
+            <Animated.View ref={charRef} style={[styles.imgWrap, burst.charStyle]}>
               <Image source={require('@/assets/characters/c-upright-yellow.png')} style={styles.img} contentFit="contain" />
-            </View>
+            </Animated.View>
             <PText style={styles.k} color={SUB}>
               {kicker}
             </PText>
@@ -39,16 +47,21 @@ export function QuestStartPopup({ open, kicker, title, level, onGo, onClose }: {
               <View style={styles.lvMark} />
               <PText style={styles.lvT}>{level}</PText>
             </View>
-            <WideButton
-              label="시작하기!"
-              onPress={() => {
-                sfx('tap');
-                onGo();
-              }}
-              style={styles.btn}
-            />
+            <View ref={goRef} collapsable={false}>
+              <WideButton
+                label="시작하기!"
+                onPress={() => {
+                  sfx('tap');
+                  burst.start(goRef, onGo, charRef);
+                }}
+                style={styles.btn}
+              />
+              <StartShine />
+            </View>
           </View>
         </Drop>
+        </Animated.View>
+        {burst.layer}
       </View>
     </LayerModal>
   );

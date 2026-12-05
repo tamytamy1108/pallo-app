@@ -74,9 +74,10 @@ export function FocusCard({ info, onGo }: { info: CardInfo | null; onGo: (no: nu
       level={ask?.name ?? ''}
       onClose={() => setAsk(null)}
       onGo={() => {
+        // burst 가 화면을 덮은 뒤 불려요 — 창은 넘어간 다음에 닫혀요
         const t = ask;
-        setAsk(null);
         if (t) onGo(no, t.lv);
+        setTimeout(() => setAsk(null), 400);
       }}
     />
     <Animated.View style={[styles.zp, styles.glass, style]} pointerEvents={info ? 'auto' : 'none'}>
