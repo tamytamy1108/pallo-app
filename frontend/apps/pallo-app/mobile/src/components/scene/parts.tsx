@@ -13,7 +13,7 @@ import { Appear } from '@/components/ui/appear';
 import { MemberAvatar } from '@/components/character/member-avatar';
 import { staffLookOf } from '@/data/staff-looks';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
-import { L, SaveButton, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
+import { GhostButton, L, SaveButton, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { StudyButton } from '@/components/ui/study-button';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -222,7 +222,12 @@ export function FeedbackFoot({ ok, title, sub, say, ko, source, next, onNext }: 
 }
 
 /** 처음 틀렸을 때 아래 띠: 'Not quite!' · 한 번 더 (스터디 맵 고르기와 같은 말) */
-export const RetryFoot = () => <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry} />;
+/** 틀렸을 때 띠: 다른 보기를 다시 골라도 되고, [정답 보기]로 답을 보고 넘어가도 돼요 — 다시 하기는 늘 선택 (사용자 규칙 · 점검 2026-12-05) */
+export const RetryFoot = ({ onReveal }: { onReveal?: () => void }) => (
+  <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry}>
+    {onReveal ? <GhostButton label="정답 보기" onPress={onReveal} /> : null}
+  </FeedbackBand>
+);
 
 /** 아래 고정 큰 버튼 (#stBody .st-foot .btn — 높이 54 · 둥글기 27 · 테두리 2.5 · 그림자 0 5) */
 export function BigBtn({ label, onPress, color = Colors.yellow, disabled, icon, textColor = Colors.ink }: { label: string; onPress: () => void; color?: string; disabled?: boolean; icon?: ReactNode; textColor?: string }) {

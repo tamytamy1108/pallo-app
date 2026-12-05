@@ -625,7 +625,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: Colors.white,
   },
-  sentEn: { fontFamily: Font.display, fontSize: 14.5, lineHeight: 20, letterSpacing: -0.2 },
+  // 결과 카드 문장 글꼴: 다른 문제 · 결과 줄과 같은 본문 굵은 글꼴 (점검 2026-12-05 · 예전엔 숫자용 디스플레이 글꼴)
+  sentEn: { fontFamily: Font.body800, fontSize: 15, lineHeight: 15 * 1.4 },
   sentKo: { marginTop: 3, fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
   foot: { paddingHorizontal: 20, paddingTop: 10, gap: 10, backgroundColor: Colors.cream },
   problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },

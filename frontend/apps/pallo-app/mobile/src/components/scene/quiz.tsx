@@ -15,7 +15,7 @@ import { useLearnPrefs } from '@/state/learn-prefs';
 import { clearPos, savePos } from '@/state/progress';
 
 import { useHintSteps } from '@/components/lesson/hint-steps';
-import { ASK_GAP, SpeakerButton } from '@/components/lesson/lesson-ui';
+import { ASK_GAP, BODY_TOP, SpeakerButton } from '@/components/lesson/lesson-ui';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { useRevealAnswer, withMark } from '@/components/ui/reveal-answer';
 import { isJaText } from '@/lib/study-lang';
@@ -243,7 +243,7 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
       {!done && (miss || steps.has) ? (
         <Foot>
           {steps.bulb}
-          {miss ? <RetryFoot /> : null}
+          {miss ? <RetryFoot onReveal={() => choose(miss)} /> : null}
         </Foot>
       ) : null}
       {done ? (
@@ -410,11 +410,12 @@ function Result({ sceneId, scene, run, onAgain, onDone }: { sceneId: string; sce
 /** 질문 → 보기 = ASK_GAP (모든 문제 같아요): 본문 줄 사이 14px 에 더해요 */
 const OPTS_TOP = ASK_GAP - 14;
 
+// 위 막대 ↔ 첫 내용 간격: 모든 문제 화면 같은 BODY_TOP (스터디 맵 레슨 · 미션 익히기 · Word Bank 와 같아요 · 점검 2026-12-05)
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   // 옆 여백 20: 스터디 맵 문제 화면 · 아래 버튼(Foot)과 같아요 — 보기와 아래 버튼 끝이 맞아요
-  body: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 24, gap: 10 },
-  resBody: { paddingTop: 14 },
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24, gap: 10 },
+  resBody: { paddingTop: BODY_TOP },
   qc: { gap: 10, marginTop: 14, marginBottom: 4 },
   qcTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   // 문장 칸: 스터디 맵 예문 카드(lesson/pick-task exCard)와 같은 흰 칸 · 가운데 글자

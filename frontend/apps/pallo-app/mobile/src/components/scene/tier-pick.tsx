@@ -47,7 +47,7 @@ export function TierPick({
         const on = value === t.lv;
         const done = steps?.[t.lv];
         const doneN = done?.filter(Boolean).length ?? 0;
-        const prog = done ? ` · 단계 ${doneN}/${done.length} 완료` : '';
+        const prog = done ? ` · ${doneN}/${done.length} 완료` : '';
         return (
           <Pressable key={t.t} onPress={() => pick(t)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`난이도 ${t.name}${prog} · ${t.d}`} hitSlop={{ top: 6, bottom: 6, left: 7, right: 7 }}>
             {({ pressed }) => (

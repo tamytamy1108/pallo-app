@@ -25,7 +25,7 @@ import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { useSpeech } from '@/lib/speech';
 import type { SceneWithContent } from '@/data/situation';
 import type { Flow, Mission, MoreQ } from '@/data/situation-content';
-import { ANSWER_FIELD, BulbButton, EndTalkPill, SpeakerButton, MicButton, ModeTabs, SaveButton, YellowButton } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, BODY_TOP, BulbButton, EndTalkPill, SpeakerButton, MicButton, ModeTabs, SaveButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
@@ -225,15 +225,10 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
                   {X.mis.map((_, k) => (
                     <View key={k} style={[styles.dot, k < i && { backgroundColor: Colors.yellow }, k === i && { backgroundColor: Colors.purple }]} />
                   ))}
-                  {!done ? (
+                  {/* 미션 몇 번째인지는 위 막대 숫자(1/3)가 이미 보여 줘요 — 같은 숫자를 두 번 쓰지 않고, 미션 뒤 자유 대화만 적어요 (점검 2026-12-05) */}
+                  {!done && i >= NM ? (
                     <PText style={styles.dotsEm} color={SUB}>
-                      {i < NM ? (
-                        <>
-                          미션 <PText style={[styles.dotsEm, styles.dotsNum]}>{`${i + 1}/${NM}`}</PText>
-                        </>
-                      ) : (
-                        `자유 대화 ${i - NM + 1}`
-                      )}
+                      {`자유 대화 ${i - NM + 1}`}
                     </PText>
                   ) : null}
                 </View>
@@ -307,9 +302,10 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
             <View style={[styles.bar, { paddingBottom: Math.max(18, insets.bottom + 8) }]}>
               <BandFade />
               <ModeTabs
+                // 말하기는 늘 오른쪽 (미션 익히기 '단어 카드 | 말하기'와 같은 순서 · 점검 2026-12-05)
                 tabs={[
-                  ['say', '말하기'],
                   ['write', '쓰기'],
+                  ['say', '말하기'],
                 ]}
                 value={mode}
                 onChange={(k) => {
@@ -599,9 +595,10 @@ function SaveMine({ original, text, fixed, source }: { original: string; text: s
   );
 }
 
+// 위 막대 ↔ 첫 내용 간격: 모든 문제 화면 같은 BODY_TOP (스터디 맵 레슨 · 미션 익히기 · Word Bank 와 같아요 · 점검 2026-12-05)
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  body: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 },
+  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 16 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
   headB: { flexShrink: 1, fontFamily: Font.body900, fontSize: 16.5, lineHeight: 23 },
   dots: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 5 },

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useHintSteps } from '@/components/lesson/hint-steps';
-import { ASK_GAP } from '@/components/lesson/lesson-ui';
+import { ASK_GAP, BODY_TOP } from '@/components/lesson/lesson-ui';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { useRevealAnswer, withMark } from '@/components/ui/reveal-answer';
 import { Peek, useStreakCheer } from '@/components/lesson/peek';
@@ -202,7 +202,7 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
       {!done && (miss || steps.has) ? (
         <Foot>
           {steps.bulb}
-          {miss ? <RetryFoot /> : null}
+          {miss ? <RetryFoot onReveal={() => choose(miss)} /> : null}
         </Foot>
       ) : null}
       {done ? (
@@ -255,10 +255,11 @@ function FlowEnd({ sceneId, X, M, L, res, right, scene, onDone }: { sceneId: str
 /** 질문 → 보기 = ASK_GAP (모든 문제 같아요): 본문 줄 사이 10px 에 더해요 */
 const OPTS_TOP = ASK_GAP - 10;
 
+// 위 막대 ↔ 첫 내용 간격: 모든 문제 화면 같은 BODY_TOP (스터디 맵 레슨 · 미션 익히기 · Word Bank 와 같아요 · 점검 2026-12-05)
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   // 옆 여백 20: 스터디 맵 문제 화면 · 아래 버튼(Foot)과 같아요 — 보기와 아래 버튼 끝이 맞아요
-  body: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 24, gap: 10 },
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24, gap: 10 },
   trk: { flexDirection: 'row', gap: 6 },
   trkItem: { flex: 1, gap: 5 },
   trkBar: { height: 8, borderRadius: 4, backgroundColor: '#E2D9C7' },

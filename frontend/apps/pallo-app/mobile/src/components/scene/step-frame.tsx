@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useContext, useState, type ReactNode } from 'react';
@@ -137,8 +138,8 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
         where: big
           ? undefined
           : {
-              groups: [{ label: '단계', cells: SCENE_STEPS.map((s) => (s.id === stepId ? 'now' : isDone(keyOf(s.id)) ? 'done' : 'todo')) }],
-              label: `단계 ${SCENE_STEPS.findIndex((s) => s.id === stepId) + 1}/${SCENE_STEPS.length}`,
+              groups: [{ label: '진행', cells: SCENE_STEPS.map((s) => (s.id === stepId ? 'now' : isDone(keyOf(s.id)) ? 'done' : 'todo')) }],
+              label: `진행 ${SCENE_STEPS.findIndex((s) => s.id === stepId) + 1}/${SCENE_STEPS.length}`,
               note: step.t,
             },
       },
@@ -247,7 +248,11 @@ export function StepShell({
           <SoundButton off={noListen} onPress={toggleSound} />
         </View>
       )}
-      <View style={styles.flex}>{children}</View>
+      <View style={styles.flex}>
+        {children}
+        {/* 위 막대 아래로 스크롤되는 내용은 크림색으로 스르르 사라져요 — 선에 뚝 잘려 보이지 않게 (아래 반응 띠와 같은 결 · 점검 2026-12-05) */}
+        <LinearGradient pointerEvents="none" colors={TOP_FADE} style={styles.topFade} />
+      </View>
       {finished ? null : <DevSkip onNext={dev?.next} onFinish={dev?.finish} />}
       {/* 그만할까요?: 스터디 맵 레슨과 같은 아래 카드 (LessonModal) · 바탕을 누르면 계속하기 */}
       <LessonModal
@@ -269,7 +274,11 @@ export function StepShell({
   );
 }
 
+/** 위 가장자리 흐림: 크림 → 투명 */
+const TOP_FADE = [Colors.cream, 'rgba(251,246,234,0)'] as const;
+
 const styles = StyleSheet.create({
+  topFade: { position: 'absolute', left: 0, right: 0, top: 0, height: 14 },
   safe: { flex: 1, backgroundColor: Colors.cream },
   flex: { flex: 1 },
   // 제목 줄도 레슨 위 줄(LessonTop)과 같은 높이 · 여백 · X 40 · 소리 버튼

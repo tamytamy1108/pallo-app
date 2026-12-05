@@ -163,12 +163,13 @@ function BankEnd({ sceneId, n, N, used, best, miss, onAgain, onDone }: { sceneId
   );
 }
 
+// 위 막대 ↔ 첫 내용 간격: 모든 문제 화면 같은 BODY_TOP (스터디 맵 레슨 · 미션 익히기 · Word Bank 와 같아요 · 점검 2026-12-05)
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   // 짝 맞추기 판: 스터디 맵 문제 화면(TaskLayout)과 같은 여백
   board: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24, gap: BODY_GAP },
-  body: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 24, gap: 14 },
+  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 24, gap: 14 },
   res: { alignItems: 'center', gap: 8, paddingTop: 36, paddingHorizontal: 20 }, // 레슨 짝 맞추기 결과와 같은 자리 (위에서부터) · 양옆 20 (다른 카드와 같게 · 2026-12-04)
   resImg: { width: 130, height: 120 },
   rn: { fontFamily: Font.display, fontSize: 44, lineHeight: 52, letterSpacing: -1 },

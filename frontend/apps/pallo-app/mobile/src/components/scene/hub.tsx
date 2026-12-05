@@ -351,7 +351,7 @@ export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, o
                     </PText>
                     {off ? null : (
                       <View style={styles.prog}>
-                        <PText style={styles.progText}>단계</PText>
+                        <PText style={styles.progText}>진행</PText>
                         {steps.map((on, k) => (
                           <View key={k} style={[styles.dot, on && styles.dotOn]} />
                         ))}
@@ -364,7 +364,7 @@ export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, o
                 </View>
               );
               return (
-                <Pressable key={x.no} onPress={() => onPick(x)} accessibilityRole="button" accessibilityLabel={`${x.no}. ${x.title}${off ? ' 커밍순' : member ? ', 지점 회원 전용' : `, 단계 ${stepN}/${SCENE_STEPS.length}`}`}>
+                <Pressable key={x.no} onPress={() => onPick(x)} accessibilityRole="button" accessibilityLabel={`${x.no}. ${x.title}${off ? ' 커밍순' : member ? ', 지점 회원 전용' : `, 진행 ${stepN}/${SCENE_STEPS.length}`}`}>
                   {cur ? <Drop dy={3} radius={16}>{row}</Drop> : row}
                 </Pressable>
               );
@@ -422,7 +422,7 @@ export function StepPopup({
               <Image source={done && !resume ? require('@/assets/characters/c-tilted-yellow.png') : require('@/assets/characters/c-upright-yellow.png')} style={styles.npImg} contentFit="contain" />
             </Animated.View>
             <PText style={styles.npK} color={SUB}>
-              {index + 1}단계
+              {`STEP ${index + 1}`}
             </PText>
             <PText style={styles.npT}>{stepTitle(step)}</PText>
             {resume ? (

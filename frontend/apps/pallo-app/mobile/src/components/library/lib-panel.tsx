@@ -241,7 +241,7 @@ function SceneRow({ map, s, next }: { map: SituationMap; s: Scene; next: boolean
             </PText>
             <View style={styles.prog}>
               <View style={styles.progItem}>
-                <PText style={styles.progText}>단계</PText>
+                <PText style={styles.progText}>진행</PText>
                 {SCENE_STEPS.map((st) => (
                   <View key={st.id} style={[styles.dot, isDone(sceneStepKey(id, st.id, lv)) && { backgroundColor: Colors.rosePink }]} />
                 ))}
