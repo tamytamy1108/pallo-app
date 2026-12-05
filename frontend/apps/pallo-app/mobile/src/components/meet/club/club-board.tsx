@@ -30,7 +30,8 @@ import { Icon } from '../icons';
 import { CrownFace } from '../member-face';
 import { setBoard, toggleIn, useMeetStore, type BoardPost } from '../meet-store';
 import { seeSparks } from '@/lib/see';
-import { sparkFirstPost, sparkNote } from '@/state/sparks';
+import { sparkMonthTalk, sparkNote } from '@/state/sparks';
+import { giveTalkSpark } from '@/lib/talk-spark';
 import { clubContent, clubHost } from '../model';
 import { chipStyles, Peek } from './club-parts';
 
@@ -266,7 +267,7 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
           setBoard(c.id, [...all.slice(0, pins), { id: c.id + 'u' + Date.now(), k, w: myName, mine: true, pin: pin || undefined, ti, bd, t: '방금', lk: 0, cm: [] }, ...all.slice(pins)]);
           setWrite(false);
           setF('all');
-          const got = sparkFirstPost();
+          const got = sparkMonthTalk();
           showToast(pin ? '필독으로 올렸어요' + (sparkNote(got) || ' · 게시판 맨 위에 보여요') : '게시판에 올렸어요' + sparkNote(got), seeSparks(got));
         }}
       />
@@ -316,11 +317,12 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
         comments={comments}
         onSend={(t) => {
           if (!cq) return;
-          if (server) return addComment.mutate({ postId: sp(cq).postId, content: t }, { onError: onErr });
+          if (server) return addComment.mutate({ postId: sp(cq).postId, content: t }, { onError: onErr, onSuccess: () => void giveTalkSpark() });
           setBoard(
             c.id,
             all.map((x) => (x.id === cq.id ? { ...x, cm: [...x.cm, [myName, t]] } : x)),
           );
+          giveTalkSpark();
         }}
         onDelete={server && cq ? (commentId) => delComment.mutate({ postId: sp(cq).postId, commentId }, { onError: onErr }) : undefined}
       />

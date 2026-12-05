@@ -28,6 +28,7 @@ import { devClubRole } from '@/lib/dev-profile';
 import { sfx } from '@/lib/feedback';
 import { seeAt, SEE } from '@/lib/see';
 import { useMe } from '@/state/me';
+import { giveTalkSpark } from '@/lib/talk-spark';
 
 /**
  * 번개 상세 (docs/pages/04-lounge.md '상세 화면' — 프로토타입 lgDetail 의 번개 쪽).
@@ -301,7 +302,7 @@ function DeviceMeetDetail({ m }: { m: Meet }) {
         open={reviews}
         onClose={() => setReviews(false)}
         comments={cmts}
-        onSend={(t) => guardMember(() => setCmts((L) => [...L, { id: 'me' + Date.now(), author: me.name, text: t, time: '방금', mine: true }]), '댓글을 달려면')}
+        onSend={(t) => guardMember(() => { setCmts((L) => [...L, { id: 'me' + Date.now(), author: me.name, text: t, time: '방금', mine: true }]); giveTalkSpark(); }, '댓글을 달려면')}
       />
     </>
   );

@@ -2,7 +2,7 @@
  * 내 리워드 화면 값 (state/rewards-overview): 스파크 모으는 방법마다 상태 · 이번 주 받은 스파크 · 포인트 순위 줄. 실행: npm test
  */
 import { SPARK_GOAL } from '@/data/home';
-import { SPARK_ATTEND, SPARK_FIRST_POST, SPARK_MEET, SPARK_RANK_TOP, SPARK_STREAK } from '@/data/my';
+import { SPARK_ATTEND, SPARK_MEET, SPARK_MONTH_TALK, SPARK_RANK_TOP, SPARK_STREAK } from '@/data/my';
 import { REWARD } from '@/data/rewards';
 import type { RewardEvent } from '@/state/ledger';
 import { rewardStatusOf } from '@/state/reward-status';
@@ -16,7 +16,7 @@ const base = { balance: 200, events: [] as RewardEvent[], now, todayDone: 0, str
 
 describe('sparkOverview', () => {
   it('규칙 값은 data 그대로 (+10 · +100 · +50 · +40 · +20 · +150)', () => {
-    expect(sparkOverview(base).ways.map((w) => w.amount)).toEqual([SPARK_GOAL, SPARK_STREAK, SPARK_ATTEND, SPARK_MEET, SPARK_FIRST_POST, SPARK_RANK_TOP]);
+    expect(sparkOverview(base).ways.map((w) => w.amount)).toEqual([SPARK_GOAL, SPARK_STREAK, SPARK_ATTEND, SPARK_MEET, SPARK_MONTH_TALK, SPARK_RANK_TOP]);
   });
 
   it('이번 주 받은 스파크: 월요일부터만 · 쓴 것(-)은 빼요', () => {
@@ -38,9 +38,11 @@ describe('sparkOverview', () => {
     expect(sparkOverview({ ...base, streak: 7, events: [ev('streak:2026-12-04', 'streak', SPARK_STREAK, 4)] }).ways[1]).toMatchObject({ status: '오늘 받았어요', progress: { cur: 7, need: 7 } });
   });
 
-  it('첫 글 · 첫 인사는 한 번', () => {
-    expect(sparkOverview(base).ways[4].status).toBe('한 번 받아요');
-    expect(sparkOverview({ ...base, events: [ev('first-post', 'post', SPARK_FIRST_POST, 20 - 30)] }).ways[4]).toMatchObject({ status: '받았어요', done: true });
+  it('이달의 소통은 달마다 한 번 — 지난달 기록은 안 세요', () => {
+    expect(sparkOverview(base).ways[4]).toMatchObject({ label: '이달의 소통', status: '글 · 댓글 · 후기 · 고마워요 중 한 번', done: false });
+    const m = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    expect(sparkOverview({ ...base, events: [ev(`talk:${m}`, 'post', SPARK_MONTH_TALK, 1)] }).ways[4]).toMatchObject({ status: '이번 달 받았어요', done: true });
+    expect(sparkOverview({ ...base, events: [ev('talk:2020-01', 'post', SPARK_MONTH_TALK, 40)] }).ways[4].done).toBe(false);
   });
 });
 
@@ -71,7 +73,7 @@ describe('isRewardTab', () => {
 
 describe('모으러 가는 곳', () => {
   it('스파크 줄마다: 스터디 맵 · 출석 시트 · 라운지 번개 · 새 글 · 랭킹', () => {
-    expect(sparkOverview(base).ways.map((w) => w.href)).toEqual(['/home?go=study', '/home?go=study', '/home?go=attend', '/lounge?tab=meet', '/compose', '/me/ranking']);
+    expect(sparkOverview(base).ways.map((w) => w.href)).toEqual(['/home?go=study', '/home?go=study', '/home?go=attend', '/lounge?tab=meet', '/lounge', '/me/ranking']);
   });
   it('포인트 칩마다: 스터디 맵 · 출석 시트 · 스터디 맵', () => {
     expect(pointOverview({ points: 0, rank: null, thirdPoints: null }).ways.map((w) => w.href)).toEqual(['/home?go=study', '/home?go=attend', '/home?go=study']);

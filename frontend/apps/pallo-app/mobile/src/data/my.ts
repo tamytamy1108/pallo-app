@@ -95,8 +95,8 @@ export const SPARK_ATTEND = 50;
 export const SPARK_MEET = 40;
 /** 7일 연속 학습 (7의 배수가 된 날) */
 export const SPARK_STREAK = 100;
-/** 게시판 첫 글 · 첫 인사 (한 사람 한 번) */
-export const SPARK_FIRST_POST = 20;
+/** 이달의 소통 — 글 · 댓글 · 모임 후기 · 고마워요 중 하나, 달마다 한 번 (사용자 결정 2026-12-05 · 예전 '첫 글 · 첫 인사' +20 한 번) */
+export const SPARK_MONTH_TALK = 30;
 /** 주간 랭킹 TOP 3 (주마다 · 처음 한 번은 황금 왕관도) */
 export const SPARK_RANK_TOP = 150;
 /** 스파크 주는 주간 순위 (1 ~ 3위) */
@@ -119,7 +119,7 @@ export const SPARK_EARN: readonly (readonly [string, string])[] = [
   ['오늘 목표 달성', `+${SPARK_GOAL}`],
   ['번개 · 정기 모임 참여', `+${SPARK_MEET}`],
   ['7일 연속 학습', `+${SPARK_STREAK}`],
-  ['게시판 첫 글 · 첫 인사', `+${SPARK_FIRST_POST}`],
+  ['이달의 소통 (글 · 댓글 · 후기 · 고마워요)', `+${SPARK_MONTH_TALK}`],
   ['주간 랭킹 TOP 3', `+${SPARK_RANK_TOP} · 왕관`],
 ];
 

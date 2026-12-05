@@ -23,6 +23,7 @@ import { seeAt, SEE } from '@/lib/see';
 import { whenLabel } from '@/lib/when';
 import { useMe } from '@/state/me';
 import { HeartPop } from '@/components/ui/heart-pop';
+import { giveTalkSpark } from '@/lib/talk-spark';
 
 import { Face } from './face';
 import { LgIcon } from './icons';
@@ -262,7 +263,7 @@ export function PostCard({ p }: { p: Post }) {
           {p.text}
         </PText>
       ) : null}
-      <CommentsSheet open={sheet === 'cmt'} onClose={() => setSheet(null)} comments={cmts} onSend={(t) => guardMember(() => addPostComment(p, me.name, t), '댓글을 달려면')} />
+      <CommentsSheet open={sheet === 'cmt'} onClose={() => setSheet(null)} comments={cmts} onSend={(t) => guardMember(() => { addPostComment(p, me.name, t); giveTalkSpark(); }, '댓글을 달려면')} />
       <PostMenu open={sheet === 'more'} id={p.id} who={p.who} code={p.whoCode} onClose={() => setSheet(null)} />
       <LikersSheet open={sheet === 'likers'} id={p.id} who={p.who} likes={p.likes} onClose={() => setSheet(null)} />
     </View>
@@ -317,8 +318,8 @@ function CommunityCommentsSheet({ open, postId, author, onClose }: { open: boole
       comments={list}
       author={author}
       onChange={(next) => setLocal({ base: comments, list: next })}
-      onSend={(t) => add.mutate({ content: t })}
-      onReply={(parentId, t) => add.mutate({ content: t, parentId })}
+      onSend={(t) => add.mutate({ content: t }, { onSuccess: () => void giveTalkSpark() })}
+      onReply={(parentId, t) => add.mutate({ content: t, parentId }, { onSuccess: () => void giveTalkSpark() })}
       onEdit={(commentId, t) => edit.mutate({ commentId, content: t })}
       onDelete={(commentId) => del.mutate(commentId)}
       onLike={(commentId) => likeC.mutate(commentId)}
@@ -350,7 +351,7 @@ export function AbroadCard({ p }: { p: Abroad }) {
         </View>
       </View>
       <Acts id={p.id} likes={p.likes} cmts={cmts.length} onCmt={() => setSheet('cmt')} onLikers={() => setSheet('likers')} />
-      <CommentsSheet open={sheet === 'cmt'} onClose={() => setSheet(null)} comments={cmts} onSend={(t) => guardMember(() => addPostComment(p, me.name, t), '댓글을 달려면')} />
+      <CommentsSheet open={sheet === 'cmt'} onClose={() => setSheet(null)} comments={cmts} onSend={(t) => guardMember(() => { addPostComment(p, me.name, t); giveTalkSpark(); }, '댓글을 달려면')} />
       <PostMenu open={sheet === 'more'} id={p.id} who={p.who} onClose={() => setSheet(null)} />
       <LikersSheet open={sheet === 'likers'} id={p.id} who={p.who} likes={p.likes} onClose={() => setSheet(null)} />
       <AskSheet open={sheet === 'ask'} who={p.who} sub={p.br} onClose={() => setSheet(null)} />

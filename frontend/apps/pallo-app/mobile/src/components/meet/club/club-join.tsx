@@ -18,7 +18,7 @@ import { ConfirmCheck, DoneSheet } from '../detail/sheets';
 import { Icon } from '../icons';
 import { setClubState, setText } from '../meet-store';
 import { seeSparks } from '@/lib/see';
-import { sparkFirstPost, sparkNote } from '@/state/sparks';
+import { sparkMonthTalk, sparkNote } from '@/state/sparks';
 
 /**
  * 동아리 가입 신청 (프로토타입 lgClubJoinSheet → lgClubJoinDone → lgGreetAsk):
@@ -59,7 +59,7 @@ export function ClubJoin({ c, open, onClose, server = false }: { c: Club; open: 
     if (!t) return showWarnToast('가입 인사를 적어 주세요');
     if (!server) {
       setText('greet', c.id, t);
-      const got = sparkFirstPost();
+      const got = sparkMonthTalk();
       return greeted(sparkNote(got) || (member ? ' · 게시판에 올라갔어요' : ' · 가입되면 게시판에 올라가요'), got);
     }
     if (greetBusy) return;
