@@ -51,6 +51,11 @@ export type JaHintInput = {
   sayKoShown?: boolean;
   /** 상대 말 대신 문제 문장 (빈칸 문장) 이면 '문장 읽기' 로 */
   sayIsQuestion?: boolean;
+  /** 화면에 이미 한자마다 읽기가 다 보이는지 (고급은 처음 나온 한자만 읽기라 문제마다 달라요) — 그러면 읽기 힌트는 빼요 */
+  sayReadShown?: boolean;
+  optsReadShown?: boolean;
+  /** 화면에 보이는 한국어 (상황 설명 · 돌발 설명 등) — 여기에 뜻이 있는 낱말은 힌트에서 빼요 */
+  koShown?: string[];
   /** 정답 (문장 또는 빈칸 낱말) · 빈칸 문제인지 */
   ans: string;
   blank?: boolean;
@@ -72,7 +77,7 @@ export function jaHints(x: JaHintInput): HintStep[] {
     const text = raw && mode === 'kana' ? raw.split('\n').map(kanaLine).join('\n') : raw;
     if (text && !out.some((h) => h.text === text)) out.push({ k, text });
   };
-  const sayRead = x.say && KANJI.test(x.say) && (!allShown || !x.sayShown) ? autoRuby(x.say) : null;
+  const sayRead = x.say && KANJI.test(x.say) && (!allShown || !x.sayShown) && !(x.sayShown && x.sayReadShown) ? autoRuby(x.say) : null;
   const sayKo = x.sayKo && !x.sayKoShown ? x.sayKo : null;
   // 정답을 가리키지 않게 (사용자 요청 2026-12-03 · 정답을 그대로 알려 주는 힌트 없애기):
   // - 빈칸: 상대 말에 든 낱말만 · 빈칸 답과 겹치는 낱말은 빼요 · 문법 힌트 없음 (빈칸 답 모양이 보여서)
@@ -82,11 +87,15 @@ export function jaHints(x: JaHintInput): HintStep[] {
   const inAll = (w: string) => others.every((o) => o.includes(w));
   // 상대 말 뜻이 이미 화면에 보이면(초급 롤플레이 뜻 조각) 상대 말 낱말은 힌트에 또 넣지 않아요 (사용자 요청 2026-12-06 — 같은 뜻이 두 번 나왔어요)
   const sayForWords = x.sayKoShown ? '' : (x.say ?? '');
-  const words = x.blank
+  const words0 = x.blank
     ? sceneWords(x.c, sayForWords, x.ans, (w) => !x.ans.includes(w) && !w.includes(x.ans))
     : x.cards
       ? sceneWords(x.c, `${x.ans} ${x.say ?? ''}`)
       : [...new Set([...sceneWords(x.c, sayForWords), ...sceneWords(x.c, x.ans, undefined, inAll)])].slice(0, 3);
+  // 뜻이 이미 화면(한국어 상황 설명)이나 앞 힌트(상대 말 뜻)에 있는 낱말은 빼요 (사용자 요청 2026-12-06 — 여권 · パスポート 가 두 번 나왔어요)
+  const koSeen = [...(x.koShown ?? []), ...(x.cards ? [] : [sayKo ?? ''])].filter(Boolean);
+  const meaningOf = (line: string) => line.slice(line.indexOf(' · ') + 3).trim();
+  const words = (x.cards ? words0 : words0.filter((w) => !koSeen.some((k) => k.includes(meaningOf(w)))));
   const grammar = x.blank ? null : grammarTip(x.c, x.ans, undefined, others);
 
   if (x.cards) {
@@ -123,6 +132,6 @@ export function jaHints(x: JaHintInput): HintStep[] {
   const pointsAtAnswer = (h: HintStep) =>
     !x.cards && !x.blank && (h.k === '낱말' || h.k === '문법') && noRuby(h.text).split(/[\n\s·]+/).map(plain).some((w) => w.length >= 2 && a.includes(w) && rest.every((o) => !o.includes(w)));
   const kept = out.filter((h) => !pointsAtAnswer(h));
-  if (!allShown && x.opts?.some((o) => KANJI.test(o))) kept.push({ k: '보기 읽기', text: x.opts.map((o) => `· ${autoRuby(o)}`).join('\n') });
+  if (!allShown && !x.optsReadShown && x.opts?.some((o) => KANJI.test(o))) kept.push({ k: '보기 읽기', text: x.opts.map((o) => `· ${autoRuby(o)}`).join('\n') });
   return kept.slice(0, MAX_HINTS);
 }

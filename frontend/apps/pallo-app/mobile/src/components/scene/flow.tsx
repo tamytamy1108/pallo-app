@@ -19,6 +19,7 @@ import type { Flow, Moment } from '@/data/situation-content';
 import { useLearnPrefs } from '@/state/learn-prefs';
 
 import { ScoreHead } from '@/components/lesson/celebrate';
+import { useJaRuby } from '@/components/ui/ja-ruby';
 import { Avatar, BigBtn, CHEER_BOTTOM, Drop, FeedbackFoot, Foot, Opt, PINK_INK, reactGoodFor, ResultRow, RetryFoot, SpeakRound, SUB, pick, shuffle, useSay, type OptState } from './parts';
 import { GlossLine, glossScriptOf, sceneGloss } from './gloss-line';
 import { jaHints } from './ja-hints';
@@ -142,7 +143,18 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
   const show = L <= 3 || noListen;
   const [opts] = useState(() => shuffle([ans, ...shuffle(M.filter((_, k) => k !== i).map((x) => x.lv[L])).slice(0, 2)]));
   // 일본어: 전구 힌트 — 직원 말 읽기 · 뜻 · 장면 낱말 · 문법 · 첫 마디 · 보기 읽기 (고급은 듣기라 낱말부터)
-  const [hints] = useState(() => (isJaText(ans) ? jaHints({ c: scene.content, lv: L, say: m.staff[0], sayKo: m.staff[1], sayShown: show, sayKoShown: L <= 1, ans, opts }) : []));
+  // 화면에 이미 보이는 것(한자 읽기 · 한국어 돌발 설명)은 힌트로 다시 주지 않아요 (사용자 요청 2026-12-06)
+  const annotate = useJaRuby();
+  const [hints] = useState(() =>
+    isJaText(ans)
+      ? jaHints({
+          c: scene.content, lv: L, say: m.staff[0], sayKo: m.staff[1], sayShown: show, sayKoShown: L <= 1, ans, opts,
+          sayReadShown: annotate?.allRead?.(m.staff[0]) ?? false,
+          optsReadShown: opts.every((o, k) => annotate?.allRead?.(o, [m.staff[0], ...opts.slice(0, k)]) ?? false),
+          koShown: m.twist ? [m.twist] : [],
+        })
+      : [],
+  );
   const { ref: optsRef, onLayout: measureOpts, gap: thumbGap, measuring, onAboveLayout } = useThumbGap();
   const steps = useHintSteps(hints, onAboveLayout, 10, 28); // 위: body gap 10 · 아래: body gap 10 + OPTS_TOP 18
   // 답 버튼 자리: 레슨 고르기와 같이 질문 → 보기 28px + 엄지 쪽 여백 (답한 뒤에도 그 자리)

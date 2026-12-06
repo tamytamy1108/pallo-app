@@ -89,8 +89,32 @@ describe('상대 말 뜻이 보이는 초급 롤플레이 (2026-12-06)', () => {
     const opts = [m.lv[1], c.flow.mis[0].lv[1], c.flow.mis[1].lv[1]];
     const shown = jaHints({ c, lv: 1, ans: m.lv[1], say: m.staff[0], sayKo: m.staff[1], sayShown: true, sayKoShown: true, opts });
     expect(shown.some((h) => h.k === '낱말' && noRuby(h.text).includes('パスポート'))).toBe(false);
-    // 뜻이 가려진 중급은 그대로 낱말 힌트를 줘요
-    const hidden = jaHints({ c, lv: 2, ans: m.lv[2], say: m.staff[0], sayKo: m.staff[1], sayShown: true, sayKoShown: false, opts });
+    // 뜻이 화면에도 앞 힌트에도 없으면 낱말 힌트는 그대로 줘요
+    const hidden = jaHints({ c, lv: 2, ans: m.lv[2], say: m.staff[0], sayShown: true, opts });
     expect(hidden.some((h) => h.k === '낱말' && noRuby(h.text).includes('パスポート'))).toBe(true);
+  });
+});
+
+describe('화면 · 앞 힌트에 이미 있는 건 다시 주지 않아요 (중급 · 고급 · 2026-12-06)', () => {
+  const c = SCENE_CONTENT['ja-travel-1'];
+  const m = c.flow.arrive;
+  const opts = [m.lv[2], c.flow.mis[0].lv[2], c.flow.mis[1].lv[2]];
+  const words = (h: { k: string; text: string }[]) => h.filter((x) => x.k === '낱말').map((x) => noRuby(x.text)).join('\n');
+  it('상대 말 뜻 힌트에 든 뜻의 낱말은 빼요 (여권 · パスポート)', () => {
+    const h = jaHints({ c, lv: 2, ans: m.lv[2], say: m.staff[0], sayKo: m.staff[1], sayShown: true, sayKoShown: false, opts });
+    expect(h.some((x) => x.k === '상대 말 뜻')).toBe(true);
+    expect(words(h)).not.toContain('パスポート');
+  });
+  it('한국어 상황 설명에 든 뜻의 낱말은 빼요', () => {
+    const h = jaHints({ c, lv: 2, ans: m.lv[2], say: m.staff[0], sayShown: true, opts, koShown: ['심사관이 여권을 달라고 해요.'] });
+    expect(words(h)).not.toContain('パスポート');
+  });
+  it('고급: 한자 읽기가 화면에 다 보이면 읽기 힌트 · 보기 읽기 힌트를 주지 않아요', () => {
+    const base = { c, lv: 3, ans: m.lv[3], say: m.staff[0], sayKo: m.staff[1], sayShown: true, sayKoShown: false, opts: [m.lv[3], c.flow.mis[0].lv[3]] };
+    const shown = jaHints({ ...base, sayReadShown: true, optsReadShown: true }).map((x) => x.k);
+    expect(shown).not.toContain('상대 말 읽기');
+    expect(shown).not.toContain('보기 읽기');
+    const hidden = jaHints({ ...base, sayReadShown: false, optsReadShown: false }).map((x) => x.k);
+    expect(hidden).toContain('상대 말 읽기');
   });
 });

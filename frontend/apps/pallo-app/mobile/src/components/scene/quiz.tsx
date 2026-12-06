@@ -159,7 +159,8 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
   const annotate = useJaRuby();
   const [opts] = useState(() => optionsOf(item, annotate?.kana ? annotate : undefined));
   // 일본어: 전구를 누를 때마다 다른 힌트 (읽기 · 뜻 · 낱말 · 문법 · 첫 마디 · 보기 읽기)
-  const [hints] = useState(() => (isJaText(item.ans) ? jaHints({ c: scene.content, lv, ans: item.ans, opts, ...quizSay(item), blank: item.q?.k === 'blank' }) : []));
+  // 화면에 이미 보이는 것(한자 읽기 · 한국어 상황 설명)은 힌트로 다시 주지 않아요 (사용자 요청 2026-12-06)
+  const [hints] = useState(() => (isJaText(item.ans) ? jaHints({ c: scene.content, lv, ans: item.ans, opts, ...quizSay(item), ...shownOf(item, opts, annotate), blank: item.q?.k === 'blank' }) : []));
   const { ref: optsRef, onLayout: measureOpts, gap: thumbGap, measuring, onAboveLayout } = useThumbGap();
   const steps = useHintSteps(hints, onAboveLayout, 14, 24); // 위: 문제 칸 marginBottom 4 + body gap 10 · 아래: body gap 10 + OPTS_TOP 14
   // 답 버튼 자리: 레슨 고르기와 같이 질문 → 보기 28px + 엄지 쪽 여백 (답한 뒤에도 그 자리)
@@ -267,6 +268,28 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
 }
 
 /** 힌트에 쓸 문제 속 일본어: 상대의 말 (Lv.4 는 글자 없이) 또는 빈칸 문장 */
+/** 문제 화면에 이미 보이는 것: 일본어 글(위 칸 → 보기 순서로 그려요)의 한자 읽기가 다 달리는지 · 한국어 글 */
+function shownOf(item: QuizItem, opts: string[], annotate: ReturnType<typeof useJaRuby>) {
+  const drawn: string[] = [];
+  const koShown: string[] = [];
+  let sayReadShown = true;
+  for (const p of [item.top, item.q]) {
+    if (!p) continue;
+    if (p.k === 'bubble') {
+      if (p.hide) continue;
+      sayReadShown = sayReadShown && (annotate?.allRead?.(p.line, [...drawn]) ?? false);
+      drawn.push(p.line);
+    } else if (p.k === 'blank') {
+      for (const t of [p.before, p.after].filter(Boolean)) {
+        sayReadShown = sayReadShown && (annotate?.allRead?.(t, [...drawn]) ?? false);
+        drawn.push(t);
+      }
+    } else koShown.push(p.text);
+  }
+  const optsReadShown = opts.every((o, k) => annotate?.allRead?.(o, [...drawn, ...opts.slice(0, k)]) ?? false);
+  return { sayReadShown, optsReadShown, koShown };
+}
+
 function quizSay(item: QuizItem) {
   const parts = [item.top, item.q];
   const bub = parts.find((p) => p?.k === 'bubble');
