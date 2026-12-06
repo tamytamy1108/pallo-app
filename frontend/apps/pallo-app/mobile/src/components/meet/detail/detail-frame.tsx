@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { Keyboard, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import Animated, { useAnimatedKeyboard, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DETAIL_OPENS } from '@/components/common/member-lock';
 import { checkScrollLock, ScrollLock } from '@/components/common/scroll-lock';
 
 import { BackButton } from '@/components/ui/back-button';
@@ -32,6 +33,8 @@ import { usePullRefresh } from '@/components/ui/pull-refresh';
 type Props = {
   id: string;
   club?: boolean;
+  /** 비회원 잠김 칸 아이콘 줄 (이벤트 · 번개 · 동아리마다 열리는 것) — club 이면 동아리 */
+  kind?: 'event' | 'meet';
   /** 내가 올린 포스터 사진들 */
   posters?: string[];
   /** 내가 만든 카드 (있으면 대표) */
@@ -67,10 +70,10 @@ const DetailScrollContext = createContext<ScrollToTarget | null>(null);
 /** 상세 본문 안의 칸을 위 막대 바로 아래로 올려 보여 줘요 (신청 직후 '내 신청' 카드 등). 상세 틀 밖이면 아무것도 안 해요 */
 export const useDetailScrollTo = (): ScrollToTarget => useContext(DetailScrollContext) ?? (() => {});
 
-/** 비회원이 상세에서 볼 수 있는 본문 높이 (날짜 · 장소 · 참가비 줄쯤까지) */
+/** 비회원이 상세에서 볼 수 있는 본문 높이 (날짜 · 장소 · 참가비 줄쯤까지) — 잠김 칸이 첫 화면에 보이지 않게 ScrollLock 이 화면 높이만큼은 더 보여 줘요 (2026-12-07) */
 const DETAIL_PEEK = 240;
 
-export function DetailFrame({ id, club, posters, card, title, kicker, heading, children, cta, ctaNote, sub, tabs, tabBody, tabKey, dock }: Props) {
+export function DetailFrame({ id, club, kind, posters, card, title, kicker, heading, children, cta, ctaNote, sub, tabs, tabBody, tabKey, dock }: Props) {
   const pull = usePullRefresh();
   const insets = useSafeAreaInsets();
   const kbShown = useKeyboardShown();
@@ -201,7 +204,7 @@ export function DetailFrame({ id, club, posters, card, title, kicker, heading, c
           <DetailScrollContext.Provider value={scrollToTarget}>
             <KeepVisibleContext.Provider value={Platform.OS === 'web' ? null : keepGrowing}>
               {/* 비회원은 제목 아래 본문을 위쪽만 보고 '지점 회원이 되면 다 볼 수 있어요' 칸 (이벤트 · 번개 · 동아리 공통) */}
-              <ScrollLock screen="detail" peek={DETAIL_PEEK}>
+              <ScrollLock screen="detail" peek={DETAIL_PEEK} opens={club ? DETAIL_OPENS.club : kind ? DETAIL_OPENS[kind] : undefined}>
                 {tabs ? <View style={{ minHeight: Math.max(0, (scrollH || winH) - dockH - tabH - ScrollEnd) }}>{tabBody}</View> : children}
               </ScrollLock>
             </KeepVisibleContext.Provider>

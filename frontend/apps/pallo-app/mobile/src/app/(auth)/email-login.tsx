@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
 import { Pressable } from '@/components/ui/pressable';
 import { SafeAreaView } from '@/components/ui/safe-area';
+import { useScrollEndPad } from '@/components/ui/scroll-end';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { TopBar } from '@/components/ui/top-bar';
@@ -28,6 +29,8 @@ const WRONG = '이메일 또는 비밀번호가 맞지 않아요';
  * 로그인되면 토큰이 남고, 로그인 상태(api/session.tsx)가 알아서 홈(또는 가입 과정)으로 보내요 (app/_layout.tsx).
  */
 export default function EmailLoginScreen() {
+  // 맨 아래 여백 = 모든 화면 같은 ScrollEnd (홈 줄 위로 — 전에는 홈 줄을 안 더했어요)
+  const endPad = useScrollEndPad();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [wrong, setWrong] = useState(false);
@@ -54,7 +57,7 @@ export default function EmailLoginScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <TopBar title="이메일로 로그인" fallback="/" />
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.body, { paddingBottom: endPad }]} keyboardShouldPersistTaps="handled">
         <View style={styles.field}>
           <PText style={styles.label}>이메일</PText>
           <TextField
@@ -115,7 +118,7 @@ export default function EmailLoginScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
-  body: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 40, gap: 18 },
+  body: { paddingHorizontal: 18, paddingTop: 16, gap: 18 },
   field: { gap: 6 },
   // 가입 화면 라벨과 같아요
   label: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 12.5 * 1.4 },

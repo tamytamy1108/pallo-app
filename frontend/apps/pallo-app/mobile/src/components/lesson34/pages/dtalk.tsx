@@ -22,7 +22,7 @@ import { PText } from "@/components/ui/text";
 import { showToast } from "@/components/ui/toast";
 import { speechProblemAction } from "@/components/lesson/speech-problem";
 import { Font } from "@/constants/fonts";
-import { Colors } from "@/constants/theme";
+import { Colors, ScrollEnd } from "@/constants/theme";
 import { STEPS34, type Lv3Unit } from "@/data/lessons34";
 import { sfx } from "@/lib/feedback";
 import { useKeyboardHeight } from "@/lib/keyboard";
@@ -845,7 +845,8 @@ const st = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   flex2: { flex: 2 },
   // 질문 고르기 · 준비 화면: 위에서부터 (아래로 붙이면 첫 칸이 너무 내려가요)
-  body: { flexGrow: 1, paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
+  // 맨 아래 여백 = 모든 화면 같은 ScrollEnd 40 — 아래 칸 위 흐림(34)에 마지막 칸이 덮이지 않게 (2026-12-07)
+  body: { flexGrow: 1, paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: ScrollEnd, gap: 10 },
   intro: {
     fontFamily: Font.body700,
     fontSize: 13.5,
@@ -891,7 +892,8 @@ const st = StyleSheet.create({
   stickyWrap: { backgroundColor: Colors.cream },
   pinned: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4, gap: 10 },
   // 뒤집은 목록: flex-end 가 화면 위쪽 — 말이 적을 때도 맨 위에서부터 쌓여요
-  chatBody: { flexGrow: 1, justifyContent: "flex-end", paddingHorizontal: 20, paddingTop: 20, paddingBottom: 10 },
+  // 뒤집은 목록(inverted)이라 paddingTop 이 화면 맨 아래 — 맨 아래 여백 ScrollEnd 40 (아래 칸 위 흐림 34에 말풍선이 덮이지 않게 · 2026-12-07)
+  chatBody: { flexGrow: 1, justifyContent: "flex-end", paddingHorizontal: 20, paddingTop: ScrollEnd, paddingBottom: 10 },
   gap: { height: 10 },
   waitGap: { paddingTop: 10 },
   qc: { paddingVertical: 14, paddingHorizontal: 16, gap: 6, borderRadius: 22 },

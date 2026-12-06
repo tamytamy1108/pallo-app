@@ -85,8 +85,9 @@ export default function EventDetail() {
   const myHi = members.find((m) => m.me)?.hi ?? '';
   const fail = (err: unknown) => showToast(apiErrorMessage(err));
 
+  // 아래 버튼 글자는 짧게 — 옆에 참가비가 있어 버튼이 좁아요. 잘리면 글을 줄여요 (남은 자리는 위 인원 줄에 · 2026-12-07 사용자)
   const main = e.mine && !past ? (
-    <MainBtn label="내가 주최하는 이벤트" variant="done" onPress={() => showToast('함께하는 멤버가 모이면 알려 드릴게요')} />
+    <MainBtn label="내가 주최해요" variant="done" onPress={() => showToast('함께하는 멤버가 모이면 알려 드릴게요')} />
   ) : past ? (
     <MainBtn label="후기 보기" variant="wh" onPress={() => setReviews(true)} />
   ) : e.closed && !joined ? (
@@ -107,13 +108,14 @@ export default function EventDetail() {
       }
     />
   ) : (
-    <MainBtn label={joined ? '참여 완료' : e.noCap ? '참여하기' : `참여하기 · 남은 자리 ${e.max - cur}`} variant={joined ? 'done' : 'y'} onPress={() => (joined ? setCancel(true) : guardMember(() => setJoin(true), '파티에 가려면'))} />
+    <MainBtn label={joined ? '참여 완료' : '참여하기'} variant={joined ? 'done' : 'y'} onPress={() => (joined ? setCancel(true) : guardMember(() => setJoin(true), '파티에 가려면'))} />
   );
 
   return (
     <>
       <DetailFrame
         id={e.id}
+        kind="event"
         posters={e.posters}
         card={e.card}
         title={e.title}

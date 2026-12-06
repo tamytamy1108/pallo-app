@@ -5,7 +5,7 @@ import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from '
 import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { Button } from '@/components/ui/button';
-import { Colors } from '@/constants/theme';
+import { Colors, ScrollEnd } from '@/constants/theme';
 import type { TrialDraft } from '@/state/trial-booking';
 
 import { langLook } from './app-parts';
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
   flex: { flex: 1 },
   // 키 큰 폰에서는 가운데로, 짧은 폰에서는 스크롤
-  body: { flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 20 },
+  body: { flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: ScrollEnd },
   // 표가 무대 판 아래쪽을 덮어요 (판 위에 올라오게 zIndex)
   ticket: { marginTop: -STAGE_OVERLAP, marginHorizontal: TICKET_INSET, zIndex: 2 },
   notice: { marginTop: 18, marginHorizontal: TICKET_INSET },

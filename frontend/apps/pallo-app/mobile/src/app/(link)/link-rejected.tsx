@@ -9,7 +9,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { TopBar } from '@/components/ui/top-bar';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, ScrollEnd } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { SCREEN } from '@/lib/transitions';
 import { useLinkEvents } from '@/state/link-events';
@@ -75,7 +75,7 @@ export default function LinkRejectedScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
-  body: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: 24 },
+  body: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: ScrollEnd },
   title: { marginTop: 24, textAlign: 'center', fontFamily: Font.body900, fontSize: 22, lineHeight: 29, letterSpacing: -0.6 },
   note: { marginTop: 18, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   noteLabel: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15 },

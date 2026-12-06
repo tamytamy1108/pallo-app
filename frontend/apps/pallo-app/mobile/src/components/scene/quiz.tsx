@@ -8,7 +8,7 @@ import { showToast } from '@/components/ui/toast';
 import { PText } from '@/components/ui/text';
 import { useJaRuby } from '@/components/ui/ja-ruby';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, ScrollEnd } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { sceneStepKey, tierOf, type QuizLevel, type SceneWithContent } from '@/data/situation';
 import { useLearnPrefs } from '@/state/learn-prefs';
@@ -452,7 +452,8 @@ const styles = StyleSheet.create({
   bubKo: { marginTop: 3, fontFamily: Font.body600, fontSize: 12.5, lineHeight: 18 },
   flex: { flex: 1 },
   // 옆 여백 20: 스터디 맵 문제 화면 · 아래 버튼(Foot)과 같아요 — 보기와 아래 버튼 끝이 맞아요
-  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24, gap: 10 },
+  // 맨 아래 여백 = 모든 화면 같은 ScrollEnd 40 — 아래 칸 위 흐림(34)에 마지막 칸이 덮이지 않게 (2026-12-07)
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: ScrollEnd, gap: 10 },
   resBody: { paddingTop: BODY_TOP },
   qc: { gap: 10, marginTop: 14, marginBottom: 4 },
   qcTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },

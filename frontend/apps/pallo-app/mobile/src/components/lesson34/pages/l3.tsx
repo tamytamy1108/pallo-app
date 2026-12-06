@@ -12,7 +12,7 @@ import { ANSWER_FIELD, BODY_TOP } from '@/components/lesson/lesson-ui';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, ScrollEnd } from '@/constants/theme';
 import type { Lv3Unit } from '@/data/lessons34';
 import { haptic, sfx } from '@/lib/feedback';
 import { stepKey } from '@/state/progress';
@@ -294,7 +294,8 @@ const st = StyleSheet.create({
   nobeforeBtn: { paddingVertical: 7, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow },
   nobeforeBtnDown: { transform: [{ scale: 0.96 }] },
   nobeforeA: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17 },
-  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
+  // 맨 아래 여백 = 모든 화면 같은 ScrollEnd 40 — 아래 칸 위 흐림(34)에 마지막 칸이 덮이지 않게 (2026-12-07)
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: ScrollEnd, gap: 10 },
   sit: { padding: 18, gap: 6, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: '#F2C79E', boxShadow: `4px 4px 0px ${Colors.ink}` },
   sitK: { fontFamily: Font.display, fontSize: 10.5, lineHeight: 13 },
   sitB: { fontFamily: Font.body900, fontSize: 19, lineHeight: 27.55, letterSpacing: -0.3 },

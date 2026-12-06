@@ -17,7 +17,7 @@ const COPY: Record<Exclude<Upsell, 'trial'>, { kicker: string; title: string; bo
   lock: {
     kicker: 'MEMBERS ONLY',
     title: '체험해 보시겠어요?',
-    body: '잠긴 과 · 퀘스트 · 라운지 · 이벤트는 지점 회원이 되면 다 열려요. 가까운 지점에서 회화 상담과 체험 세션을 한 번 받아 보세요.',
+    body: '잠긴 과 · 퀘스트 · 라운지 · 이벤트는 지점 회원이 되면 열려요. 가까운 지점에서 회화 상담을 한 번 받아 보세요.',
   },
   chapter: {
     kicker: 'NEXT TAKE',

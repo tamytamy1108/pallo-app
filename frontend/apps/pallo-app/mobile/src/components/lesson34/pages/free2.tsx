@@ -12,7 +12,7 @@ import { PText } from "@/components/ui/text";
 import { showToast } from "@/components/ui/toast";
 import { speechProblemAction } from "@/components/lesson/speech-problem";
 import { Font } from "@/constants/fonts";
-import { Colors } from "@/constants/theme";
+import { Colors, ScrollEnd } from "@/constants/theme";
 import type { Lv4Unit } from "@/data/lessons34";
 import { sfx } from "@/lib/feedback";
 import { SPEECH_PROBLEM_TEXT, useSpeech } from "@/lib/speech";
@@ -513,7 +513,9 @@ const Gap = () => <View style={st.gap} />;
 const st = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   // 뒤집은 목록이라 flex-end 가 화면 위쪽: 말이 적을 때도 위에서부터 쌓여요 (시계 바로 아래)
-  body: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 20, gap: 10 },
+  // 뒤집은 목록(inverted)이라 paddingTop 이 화면 맨 아래 · paddingBottom 이 맨 위예요.
+  // 맨 아래 여백 = 모든 화면 같은 ScrollEnd 40 — 아래 칸 위 흐림(34)에 미션 칸이 덮이지 않게 (2026-12-07)
+  body: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 20, paddingTop: ScrollEnd, paddingBottom: BODY_TOP, gap: 10 },
   chat: { gap: 10 },
   gap: { height: 10 },
   introWrap: { paddingBottom: 10 },
