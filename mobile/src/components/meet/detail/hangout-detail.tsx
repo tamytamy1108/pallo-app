@@ -105,7 +105,7 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
     <MainBtn label="신청 마감 · 시작 3시간 전" variant="off" />
   ) : (
     <MainBtn
-      label={rejected ? '다시 신청하기' : d.maxCapacity > 0 ? `참여 신청하기 · 남은 자리 ${Math.max(0, d.maxCapacity - cur)}` : '참여 신청하기'}
+      label={rejected ? '다시 신청하기' : '참여 신청하기'}
       variant="y"
       onPress={() => guardMember(() => setJoin(true), '번개에 참여하려면')}
     />
