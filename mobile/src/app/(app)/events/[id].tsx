@@ -115,7 +115,7 @@ export default function EventDetail() {
     <>
       <DetailFrame
         id={e.id}
-        kind="event"
+        kind={past ? 'eventPast' : 'event'}
         posters={e.posters}
         card={e.card}
         title={e.title}

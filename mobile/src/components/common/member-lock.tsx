@@ -53,10 +53,17 @@ export const DETAIL_OPENS = {
     { label: '빈자리 알림', d: BELL_PATH },
     { label: '함께하는 멤버', d: TEAM_PATH },
   ],
+  /** 끝난 이벤트: 참여 · 빈자리 알림은 없고, 후기는 누구나 봐요 — 가려진 건 함께한 멤버 */
+  eventPast: [{ label: '함께한 멤버', d: TEAM_PATH }],
   meet: [
     { label: '번개 참여', d: LG_IC.bolt },
     { label: '빈자리 알림', d: BELL_PATH },
-    { label: '댓글', d: LG_IC.cmt },
+    { label: '함께하는 멤버', d: TEAM_PATH },
+  ],
+  /** 끝난 번개: 후기 시트의 댓글은 회원만 */
+  meetPast: [
+    { label: '함께한 멤버', d: TEAM_PATH },
+    { label: '후기 댓글', d: LG_IC.cmt },
   ],
   club: [
     { label: '동아리 가입', d: LG_IC.flag },

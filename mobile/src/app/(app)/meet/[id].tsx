@@ -140,7 +140,7 @@ function DeviceMeetDetail({ m }: { m: Meet }) {
     <>
       <DetailFrame
         id={m.id}
-        kind="meet"
+        kind={past ? 'meetPast' : 'meet'}
         posters={m.posters}
         card={m.card}
         title={m.title}
@@ -208,7 +208,7 @@ function DeviceMeetDetail({ m }: { m: Meet }) {
           />
         ) : null}
         <MemberSection
-          title="함께하는 멤버"
+          title={past ? '함께한 멤버' : '함께하는 멤버'}
           members={members}
           onHi={(t) => {
             setText('mhi', m.id, t);
