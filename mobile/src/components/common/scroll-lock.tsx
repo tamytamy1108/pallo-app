@@ -1,12 +1,12 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { MemberLock } from '@/components/common/member-lock';
 import { memberGate } from '@/components/common/trial-guide';
 import { Pressable } from '@/components/ui/pressable';
-import { Colors } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { canUse } from '@/state/access';
 import { lockView } from '@/state/lock-hits';
 import { useMe } from '@/state/me';
@@ -62,6 +62,9 @@ function LockedTail({ screen, peek, panel, inset, children }: { screen: LockScre
   const { height } = useWindowDimensions();
   const panelRef = useRef<ComponentRef<typeof View>>(null);
   const counted = useRef(false);
+  // 내용이 잠김 높이보다 짧으면(이벤트 두 개뿐 등) 가릴 게 없어요 — 흐림 없이 끝까지 보여 주고 잠김 칸만 아래에 (2026-12-07 사용자)
+  const [contentH, setContentH] = useState(0);
+  const fits = contentH > 0 && contentH <= peek;
 
   // 화면에 다시 들어오면 다시 셀 수 있어요
   useFocusEffect(
@@ -93,12 +96,14 @@ function LockedTail({ screen, peek, panel, inset, children }: { screen: LockScre
   return (
     <View>
       <View style={[styles.clip, { maxHeight: peek }]}>
-        {children}
-        <Pressable onPress={() => memberGate('끝까지 보려면')} sound={false} accessibilityRole="button" accessibilityLabel={LOCK_TOAST} style={styles.fade}>
-          <LinearGradient colors={['rgba(251,246,234,0)', 'rgba(251,246,234,0.85)', Colors.cream]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
-        </Pressable>
+        <View onLayout={(e) => setContentH(e.nativeEvent.layout.height)}>{children}</View>
+        {fits ? null : (
+          <Pressable onPress={() => memberGate('끝까지 보려면')} sound={false} accessibilityRole="button" accessibilityLabel={LOCK_TOAST} style={styles.fade}>
+            <LinearGradient colors={['rgba(251,246,234,0)', 'rgba(251,246,234,0.85)', Colors.cream]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+          </Pressable>
+        )}
       </View>
-      <View ref={panelRef} collapsable={false} style={[styles.panel, { paddingHorizontal: inset }]}>
+      <View ref={panelRef} collapsable={false} style={[fits ? styles.panelAfter : styles.panel, { paddingHorizontal: inset }]}>
         {panel ?? <MemberLock title={LOCK_TOAST} sub="지금은 위쪽만 미리 볼 수 있어요. 지점에서 연동하면 끝까지 열려요." />}
       </View>
     </View>
@@ -109,4 +114,6 @@ const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 170 },
   panel: { marginTop: -24 },
+  // 다 보여 줄 때: 마지막 카드 위로 겹치지 않게
+  panelAfter: { marginTop: Spacing.stack },
 });
