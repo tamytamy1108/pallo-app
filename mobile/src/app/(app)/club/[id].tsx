@@ -203,9 +203,9 @@ export default function ClubDetail() {
           ) : pending ? (
             <PText style={styles.j30}>호스트가 확인하면 알려 드려요</PText>
           ) : again ? (
-            <PText style={styles.j30}>{rel === 'KICKED' ? '호스트가 동아리에서 내보냈어요 · 다시 신청할 수 있어요' : '가입 신청이 거절됐어요 · 다시 신청할 수 있어요'}</PText>
+            <PText style={styles.j30}>{rel === 'KICKED' ? '호스트가 동아리에서 내보냈어요' : '가입 신청이 거절됐어요'}</PText>
           ) : c.mine && c.wait ? (
-            <PText style={styles.j30}>승인되면 지도에 보이고, 나는 이 동아리의 호스트가 돼요</PText>
+            <PText style={styles.j30}>승인되면 지도에 보여요</PText>
           ) : block ? (
             <PText style={styles.j30}>{block}</PText>
           ) : null
