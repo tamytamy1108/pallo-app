@@ -1,0 +1,277 @@
+{
+  "howto": [
+    "맵 한 줄 추가: data/maps/situation-maps.json 에 맵 하나 (\"lang\": 새 언어 코드 · 장면 contentId 는 '<언어>-<맵>-<번호>' 모양 · 제목은 한국어, sub 는 그 언어 이름)",
+    "장면 콘텐츠: data/scenes/<언어>-<맵>.ts (SceneContent 한 덩어리씩) + data/scenes-lv/<언어>-<맵>.ts (난이도별 KEY 표현 5개 · Word Bank 10개) → data/situation-content.ts 에 등록",
+    "아래 '언어마다 정하는 칸' 표를 한 줄씩 정하기 (뜻 보여 주는 모양 · 읽기 · 힌트 · 목소리 · 말하기 채점 · 카드 나누기 · 리액션 제목 · AI 대화)",
+    "그 언어 전용 뜻 데이터 채우기 (영어식 회색 줄이면 보기 뜻 표 · 일본어식 뜻 조각이면 문장마다 조각 표)",
+    "코드 손댈 곳 체크리스트를 위에서부터 (공부 언어 · 목소리 · 음성 인식 · 카드 · 리액션 · AI 대화 · 라이브러리 언어 고르기)",
+    "테스트: 뜻 빠짐 · 카드 나누기 · 초급 글자 규칙 · 장면 콘텐츠 모양 테스트를 새 언어에도 만들기",
+    "이 페이지의 화면을 새 언어로 다시 찍어서 영어 · 일본어 칸과 나란히 비교 (같은 자리 · 같은 순서 · 같은 시점에 뜻이 나오는지)"
+  ],
+  "entry": [
+    {
+      "img": "lib-card.png",
+      "t": "라이브러리 › 상황 맵",
+      "lines": [
+        "섬의 퀘스트 번호를 누르면 아래 유리 카드: 퀘스트 N · 제목 · 초급/중급/고급",
+        "카드는 반투명 유리 · ✕ 없음 (화면 아무 데나 누르면 닫힘)",
+        "언어는 오른쪽 위 언어 고르기로 바꿔요 (영어 맵 · 일본어 맵이 따로)"
+      ]
+    },
+    {
+      "img": "lib-pop.png",
+      "t": "난이도 누르면: 시작 창",
+      "lines": [
+        "화면 가운데 창 (아래서 올라오지 않음)",
+        "팔로가 창 선 위에 서 있어요 · 퀘스트 N · 제목",
+        "초급 · 중급 · 고급 세 칸 중 고른 칸만 노랑 형광펜 (창 안에서 바꿀 수 있어요)",
+        "[시작하기!] → 팔로 콩 · 반짝 · 노랑이 덮으며 퀘스트 화면으로",
+        "설명 글 없음"
+      ]
+    },
+    {
+      "img": "hub-en.png",
+      "t": "퀘스트 화면 (영어)",
+      "lines": [
+        "교재 표지: PALLO · TRAVEL · ENGLISH 띠",
+        "TRAVEL MAP · QUEST 01 · 한국어 제목 · 영어 부제",
+        "이 퀘스트 미션: 난이도 탭 + 미션 3개 (한국어 제목 + 그 난이도 미션 문장)",
+        "리스닝 룸 · 단계 5개 (미션 익히기 +10P · 롤플레이 +15P · Word Bank +5P · 상황 퀴즈 +10P · AI 미션 대화 +15P)"
+      ]
+    },
+    {
+      "img": "hub-ja.png",
+      "t": "퀘스트 화면 (일본어)",
+      "lines": [
+        "교재 표지 띠: 日本語 · 표지에는 요미가나 · 로마자 없음",
+        "부제 = 일본어 제목 (초급이면 히라가나 + 위 로마자)",
+        "미션 문장도 고른 난이도의 읽기 규칙대로 (초급 히라가나 + 로마자)",
+        "나머지 자리 · 순서는 영어와 같음"
+      ]
+    },
+    {
+      "img": "hub-ja-pop.png",
+      "t": "단계 누르면: 단계 창",
+      "lines": [
+        "STEP N · 단계 이름 · +P",
+        "[시작하기!] 하나 · 오른쪽 위 ✕",
+        "영어 · 일본어 같은 모양"
+      ]
+    }
+  ],
+  "common": [
+    "단계 순서와 문제 수: 미션 익히기(미션 3) → 상황 롤플레이(5순간: 도착 · 미션 1 · 미션 2 · 돌발 · 미션 3) → Word Bank(10짝 · 30초) → 상황 퀴즈(15문제) → AI 미션 대화(미션 3)",
+    "난이도 세 칸 초급 · 중급 · 고급 (콘텐츠 레벨 1 · 2 · 3) · 진도는 난이도마다 따로",
+    "위 진행 막대 · 소리 끄기 · 닫기 자리, 단계 화면 맨 위 흐림(그라데이션)",
+    "틀렸을 때: 고른 칸 빨간 점선 + 좌우 흔들림 한 번 + 소리 · 아래 다시 하기 띠 + [정답 보기] · 두 번째 오답이면 그 문제 끝",
+    "맞았을 때: 정답 노랑 · 아래 리액션 띠 + 저장 + [다음] · 띠 위 내용은 흐려지며 끝남 (딱 잘리지 않음)",
+    "힌트 전구를 누르면 힌트 칸은 위 칸(문제 · 말풍선 · 문장)에서 14, 아래 보기 · 카드까지 28 — 모든 화면 같아요",
+    "리액션 제목은 소리로 읽지 않아요 (효과음만)",
+    "결과 화면 줄: ✕/✓(28pt) · 제목 · 듣기 · 저장이 한 줄, 문장은 아래 꽉 찬 폭",
+    "시간 재는 화면은 30초를 넘지 않아요 · 다시 하기는 늘 고를 수 있게 ([한 번 더] / [다음])",
+    "뜻을 언제 보여 주는지 (모양만 언어마다 다름): 초급은 직원 말 뜻 처음부터 · 중급 · 고급은 대답한 뒤 · 보기 뜻은 모든 레벨 대답한 뒤",
+    "읽어 주는 목소리: 언어마다 여자 목소리 하나로 고정 · 직원 말 빠르기 초급 · 중급 0.88 / 고급 0.98",
+    "끝 화면 위 진행 막대는 늘 꽉 차요 (놓친 미션이 있어도)"
+  ],
+  "slots": [
+    {
+      "topic": "뜻 보여 주는 모양",
+      "en": "문장 아래 회색 한국어 한 줄",
+      "ja": "낱말별 뜻 조각 (B-2): 낱말 하늘 · 조사 분홍 · 서술어 민트 형광펜 + 바로 아래 같은 색 한국어 · 뜻은 조각 가운데",
+      "new": "띄어쓰기 언어(스페인어 · 프랑스어 …)는 영어식 회색 줄로 충분 · 띄어쓰기 없는 언어(중국어 …)는 일본어식 조각 권장"
+    },
+    {
+      "topic": "읽기 (글자 위 작은 글)",
+      "en": "없음",
+      "ja": "초급: 한자 → 히라가나 + 위 로마자 · 중급: 모든 한자 요미가나 · 고급: 처음 나온 한자만 요미가나 · 표지 · '자연스럽게 말하기' 줄은 읽기 없음",
+      "new": "발음 표기가 필요한 문자(병음 · 한글 로마자 …)만 같은 세 단계로 · 라틴 문자 언어는 없음"
+    },
+    {
+      "topic": "힌트 전구 (롤플레이 · 퀴즈)",
+      "en": "없음",
+      "ja": "누를 때마다 하나씩 (최대 5): 상대 말 읽기 · 상대 말 뜻 · 낱말 · 문법 · 보기 읽기 — 정답을 알려 주는 힌트는 없음",
+      "new": "읽기 · 문법 장벽이 큰 언어면 일본어 방식 · 아니면 영어처럼 없음"
+    },
+    {
+      "topic": "미션 익히기 카드",
+      "en": "띄어쓰기대로 낱말 카드",
+      "ja": "낱말 · 조사 · です 단위로 잘게 (jaTiles) · 카드에 읽기",
+      "new": "띄어쓰기 언어는 영어처럼 · 아니면 나누는 규칙을 새로 (테스트 포함)"
+    },
+    {
+      "topic": "미션 익히기 말하기",
+      "en": "말하기 탭으로 시작 · 음성 인식으로 카드 잇기",
+      "ja": "단어 카드로 시작 (일본어 음성 채점 안 함) · 말하기 탭은 보임",
+      "new": "그 언어 음성 인식 품질을 실제 폰에서 보고 정하기"
+    },
+    {
+      "topic": "완성 문장 · 결과 줄 뜻",
+      "en": "영어 + 회색 한국어 줄",
+      "ja": "뜻 조각 (뜻 표에 없는 문장만 회색 줄)",
+      "new": "위 '뜻 보여 주는 모양'과 같은 방식"
+    },
+    {
+      "topic": "리액션 띠 제목 · 팔로 말",
+      "en": "Nailed it! · Not quite! · You got it! + 한국어 줄",
+      "ja": "そのとおり！ · おしい！ · かんぺき！ + 읽기 + 한국어 줄 · 빼꼼 말 もう いっかい！",
+      "new": "그 언어 짧은 칭찬 · 아쉬움 말 표 (모르는 제목이면 기본값 하나)"
+    },
+    {
+      "topic": "목소리",
+      "en": "영어 여자 목소리",
+      "ja": "Kyoko (여자) 고정 · 남자 목소리 걸러냄 · 조사 は/へ 카드는 わ/え 소리",
+      "new": "그 언어 여자 목소리 하나 고정 + 폰에 없을 때 대체"
+    },
+    {
+      "topic": "AI 대화 입력 · 되묻기",
+      "en": "영어로 쓰기/말하기 · 약한 답이면 Can you tell me a bit more?",
+      "ja": "'일본어로 답해 보세요' · 되묻기 일본어 + 한국어 줄 · 반응 いいですね！",
+      "new": "안내 글 · 되묻기 · 반응 말을 그 언어로"
+    },
+    {
+      "topic": "AI 대화 고치기 · 자연스럽게 말하기",
+      "en": "틀린 낱말 분홍 → 바른 문장 초록 · 보라 칸 자연스럽게 말하기",
+      "ja": "같은 자리 · 일본어 고치기 규칙(fixJa) · 자연스럽게 말하기 줄은 읽기 없이 한 줄 · 형광펜은 낱말 단위 (글자로 비교한 뒤 앞뒤 히라가나 · 활용 꼬리의 한자까지 넓혀요: できました · 回りました · に泊まります)",
+      "new": "그 언어 고치기 규칙 · 띄어쓰기 없는 언어면 형광펜을 낱말 끝까지 넓히는 규칙 (lib/talk.ts snapJa 참고)"
+    },
+    {
+      "topic": "AI 대화 [예시 보기]",
+      "en": "미션 표현 또는 가장 긴 낱말을 ____ 빈칸으로",
+      "ja": "문장 첫 덩어리 등 일본어 빈칸 규칙 (blankOneJa)",
+      "new": "빈칸으로 가릴 단위 정하기"
+    },
+    {
+      "topic": "퀴즈 보기 고르기",
+      "en": "문장 첫 빈칸이면 빌려 온 오답도 첫 글자 대문자",
+      "ja": "초급(히라가나)에서 모양이 같아 보이는 오답은 하나만",
+      "new": "대소문자 · 문자 모양 때문에 답이 티 나지 않게"
+    },
+    {
+      "topic": "퀴즈 직원 말 뜻",
+      "en": "대답한 뒤 말풍선 아래 회색 한국어 줄 (data/scenes/quiz-line-ko.ts)",
+      "ja": "대답한 뒤 말풍선 글이 뜻 조각으로 (ja-gloss-scenes.json)",
+      "new": "직원 말마다 뜻 데이터 + 빠짐 테스트"
+    }
+  ],
+  "stepData": {
+    "mis": [
+      "flow.mis[0..2]: t(미션 이름) · sit(상황 한 줄) · lv[레벨](미션 문장) · kos[레벨](한국어 뜻) · re(AI 대화에서 미션 했는지 보는 정규식)",
+      "일본어: 문장마다 뜻 조각 (ja-gloss-scenes.json)"
+    ],
+    "flow": [
+      "flow.who · role · c(얼굴 색) · arrive / mis[3] / twist(k = 돌발 설명) 각 순간: staff[직원 말, 뜻] · lv[레벨 대답] · kos[레벨 뜻] · end[마무리 말, 뜻]",
+      "보기 3개 = 그 순간 정답 + 다른 순간 문장 2개 (따로 안 적어요)",
+      "일본어: 직원 말 · 대답 문장 모두 뜻 조각"
+    ],
+    "bank": [
+      "lvs.easy / mid / hard .bank (없으면 bank): BankRow [예문, 낱말, 뜻 빈칸 문장, 뜻, (단어 그대로 뜻)] × 10",
+      "초급 easy = A1~A2 · N5 · 중급 mid = B1~B2 장면 단어 · N3 · 고급 hard = C1 · N2~N1 · 경어"
+    ],
+    "exq": [
+      "quiz: QuizRow [상황(한국어), 직원 말|null, 정답, 정답 뜻, 빈칸 낱말|null, 그럴듯한 오답 2, 어색한 직역(안 씀), 빈칸 오답 2] × 15 이상",
+      "q0: 왕기초 낱말 · 문법 문제",
+      "영어 전용: en-opt-ko.ts (뜻 없는 오답 문장의 한국어)",
+      "일본어 전용: quiz-gloss.ts (빈칸 낱말의 문장 속 뜻) · ja-gloss-scenes.json (보기 뜻 조각)",
+      "영어 직원 말 뜻: data/scenes/quiz-line-ko.ts (QUIZ_LINE_KO) · 일본어 직원 말 뜻 조각: ja-gloss-scenes.json"
+    ],
+    "talk": [
+      "flow.mis (미션 3 · re 정규식) · more: MoreQ [직원 질문, 뜻, 추천 답 3] — 미션 뒤 이어지는 질문",
+      "AI 응답 · 고치기는 서버 (api/ai-talk, lang 넘김)"
+    ]
+  },
+  "code": [
+    {
+      "where": "lib/study-lang.ts",
+      "what": "StudyLang ('en' | 'ja') · speechLocale · studyLangKo('일본어로 적어 보세요') · hasJapanese(글자로 언어 알아내기)",
+      "note": "한자만 쓰는 언어는 hasJapanese 가 일본어로 잘못 잡아요 → 글자 대신 맵 lang 으로 정하게 바꿔야 해요"
+    },
+    {
+      "where": "components/lesson/voice.ts · lib/tts.ts · lib/say-expression.ts",
+      "what": "언어별 고정 여자 목소리 (일본어 Kyoko · 남자 목소리 거르기)",
+      "note": ""
+    },
+    {
+      "where": "lib/speech.ts",
+      "what": "음성 인식 언어 · 말하기 채점",
+      "note": "일본어는 미션 익히기 말하기 채점 안 함"
+    },
+    {
+      "where": "lib/words.ts (jaTiles)",
+      "what": "미션 익히기 카드 나누기",
+      "note": "테스트 lib/__tests__/ja-tiles.test.ts"
+    },
+    {
+      "where": "data/ja/furigana.ts · components/ui/ja-ruby.tsx",
+      "what": "읽기 붙이기 (rubyModeOfTier · JaRubyProvider · NoJaRuby)",
+      "note": "읽기 층이 있는 언어만"
+    },
+    {
+      "where": "components/scene/gloss-line.tsx · data/scenes/ja-gloss.ts · ja-gloss-scenes.json · ja-gloss-needs.ts",
+      "what": "뜻 조각 (B-2)",
+      "note": "테스트 components/scene/__tests__/ja-gloss.test.ts · data/__tests__/mission-gloss.test.ts"
+    },
+    {
+      "where": "data/scenes/en-opt-ko.ts",
+      "what": "영어 보기 회색 뜻 줄",
+      "note": "테스트 en-opt-ko.test.ts"
+    },
+    {
+      "where": "data/scenes/quiz-line-ko.ts",
+      "what": "영어 상황 퀴즈 직원 말 한국어 뜻 (대답한 뒤)",
+      "note": "테스트 components/scene/__tests__/quiz-line-ko.test.ts"
+    },
+    {
+      "where": "components/scene/ja-hints.ts · components/lesson/hint-steps.tsx",
+      "what": "힌트 전구",
+      "note": ""
+    },
+    {
+      "where": "components/scene/quiz-items.ts · quiz-gloss.ts",
+      "what": "퀴즈 문제 만들기 · 오답 고르기 · 빈칸 낱말 뜻",
+      "note": "테스트 quiz-items.test.ts · quiz-gloss.test.ts"
+    },
+    {
+      "where": "components/lesson/feedback-band.tsx · celebrate.tsx",
+      "what": "리액션 띠 제목 (REACT_JA) · 축하 화면 말",
+      "note": ""
+    },
+    {
+      "where": "components/scene/talk.tsx · talk-grade.ts · lib/ja-fix.ts · api/ai-talk.ts",
+      "what": "AI 대화: 안내 · 되묻기(FT_MORE_JA) · 고치기 · 자연스럽게 말하기 · 예시 빈칸",
+      "note": ""
+    },
+    {
+      "where": "components/lesson/fix-text.tsx",
+      "what": "고친 곳 · 자연스럽게 말하기 줄 (일본어는 읽기 없이, 초급은 가나로)",
+      "note": ""
+    },
+    {
+      "where": "app/(app)/scene/[id]/index.tsx · [step].tsx",
+      "what": "퀘스트 화면 · 단계 화면에서 공부 언어 잡기 (holdStudyLang) · 읽기 켜기",
+      "note": ""
+    },
+    {
+      "where": "app/(app)/(tabs)/library.tsx · components/onboarding/app-langs.tsx",
+      "what": "라이브러리 언어 고르기 · 언어별 맵 목록",
+      "note": ""
+    },
+    {
+      "where": "data/__tests__/ja-scenes.test.ts · ja-beginner-no-kanji-quiz.test.ts",
+      "what": "장면 콘텐츠 모양 · 초급 글자 규칙 테스트",
+      "note": "새 언어용으로 같은 테스트"
+    },
+    {
+      "where": "lib/talk.ts (diffWords · snapJa)",
+      "what": "고친 곳 · 자연스럽게 말하기 형광펜 비교",
+      "note": "테스트 lib/__tests__/ja-fix.test.ts"
+    },
+    {
+      "where": "components/lesson/hint-steps.tsx (HINT_TOP · HINT_BELOW)",
+      "what": "힌트 칸 위 14 · 아래 28",
+      "note": "화면마다 이미 둔 간격을 넘겨요"
+    }
+  ],
+  "gaps": [
+    "스터디 맵 쪽은 이 페이지에 없어요 (지금은 상황 맵만)"
+  ]
+}

@@ -161,7 +161,7 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
   // 일본어: 전구를 누를 때마다 다른 힌트 (읽기 · 뜻 · 낱말 · 문법 · 첫 마디 · 보기 읽기)
   const [hints] = useState(() => (isJaText(item.ans) ? jaHints({ c: scene.content, lv, ans: item.ans, opts, ...quizSay(item), blank: item.q?.k === 'blank' }) : []));
   const { ref: optsRef, onLayout: measureOpts, gap: thumbGap, measuring, onAboveLayout } = useThumbGap();
-  const steps = useHintSteps(hints, onAboveLayout);
+  const steps = useHintSteps(hints, onAboveLayout, 14, 24); // 위: 문제 칸 marginBottom 4 + body gap 10 · 아래: body gap 10 + OPTS_TOP 14
   // 답 버튼 자리: 레슨 고르기와 같이 질문 → 보기 28px + 엄지 쪽 여백 (답한 뒤에도 그 자리)
 
   const [miss, setMiss] = useState<string | null>(null);

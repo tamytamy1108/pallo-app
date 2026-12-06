@@ -197,9 +197,10 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
 
   const exs = (C.replies[i] ?? []).slice(0, 2).map((x) => blankOne(x, X.mis[i]));
 
-  // 위 줄은 다른 단계처럼 진행 막대 — 해낸 미션 수만큼 차요
+  // 위 줄은 다른 단계처럼 진행 막대 — 해낸 미션 수만큼 차요 · 끝 화면은 다른 단계처럼 꽉 차요
+  // (놓친 미션이 있으면 막대는 2/3 인데 숫자는 3/3 으로 어긋났어요 · 2026-12-06)
   return (
-    <StepShell sceneId={sceneId} progress={{ index: used.filter(Boolean).length, total: NM }} finished={finished || done} onQuit={() => speech.stop()} dev={{ finish: () => finish({ right: used.filter(Boolean).length, total: X.mis.length }) }}>
+    <StepShell sceneId={sceneId} progress={{ index: finished || done ? NM : used.filter(Boolean).length, total: NM }} finished={finished || done} onQuit={() => speech.stop()} dev={{ finish: () => finish({ right: used.filter(Boolean).length, total: X.mis.length }) }}>
       {/* 키보드가 올라오면 아래 입력 줄(쓰기 칸 · 보내기)과 화면 전체가 같이 올라가요 */}
       <View ref={kbBox} onLayout={kb.onLayout} style={styles.flex}>
         <Animated.View style={[styles.flex, kb.style]}>

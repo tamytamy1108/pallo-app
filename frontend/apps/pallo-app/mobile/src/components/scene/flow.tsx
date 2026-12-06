@@ -144,7 +144,7 @@ function BeatView({ onMiss, X, M, i, L, scene, onAnswered, onNext }: { X: Flow; 
   // 일본어: 전구 힌트 — 직원 말 읽기 · 뜻 · 장면 낱말 · 문법 · 첫 마디 · 보기 읽기 (고급은 듣기라 낱말부터)
   const [hints] = useState(() => (isJaText(ans) ? jaHints({ c: scene.content, lv: L, say: m.staff[0], sayKo: m.staff[1], sayShown: show, sayKoShown: L <= 1, ans, opts }) : []));
   const { ref: optsRef, onLayout: measureOpts, gap: thumbGap, measuring, onAboveLayout } = useThumbGap();
-  const steps = useHintSteps(hints, onAboveLayout);
+  const steps = useHintSteps(hints, onAboveLayout, 10, 28); // 위: body gap 10 · 아래: body gap 10 + OPTS_TOP 18
   // 답 버튼 자리: 레슨 고르기와 같이 질문 → 보기 28px + 엄지 쪽 여백 (답한 뒤에도 그 자리)
 
   const [miss, setMiss] = useState<string | null>(null);

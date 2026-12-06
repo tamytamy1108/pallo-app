@@ -32,7 +32,7 @@ import { useMe } from '@/state/me';
  * 이벤트 상세 (docs/pages/06-event.md '이벤트 상세' — 라운지 상세 공통 틀 + 차이).
  * 정보 줄: 날짜 · 장소(복사) · 참가비 · 인원 · 신청 설문 · 주최 · 문의(복사 · 전화 · 문자 버튼) → 소개 → 함께하는 멤버 → 아래 고정 [찜][참가비][참여하기].
  * 신청하면 제목 바로 아래 '내 신청' 카드가 떠요.
- * 진짜 서버 모드는 GET /events/{id} 가 준 값만 그려요 — 서버에 없는 계좌 · 주최 연락처 · 할인 전 금액 칸은 비어요(안 보여요).
+ * 진짜 서버 모드는 GET /events/{id} 가 준 값만 그려요 — 입금 계좌 · 주최 문의 전화는 지점 안내 설정 값(account · contact)이고, 지점이 안 적었으면 그 칸은 안 보여요.
  * 신청 설문 = 서버 참여 전 설문(applicationSurvey): 응답 받는 중이면 참여 확인 시트에서 답해 신청과 함께 보내고, 내 답은 서버에서 와요.
  * 가짜 서버 모드는 예시 이벤트(e1 …)와 예시 값까지 모두 보여요 (event-model withSampleExtras).
  * 참여 신청 · 취소 = POST · DELETE /events/{id}/application (인원 · 내 신청 여부는 서버 값), 함께하는 멤버 = GET /events/{id}/members,
@@ -134,7 +134,7 @@ export default function EventDetail() {
               }}
             />
             {/* 끝난 이벤트는 참가비 대신 후기 보기가 줄을 꽉 채워요 */}
-            {past ? null : <FeeBlock fee={e.fee} fee0={e.fee0 ? won(e.fee0) : undefined} />}
+            {past ? null : <FeeBlock fee={e.fee} />}
             {main}
           </>
         }>
@@ -146,11 +146,7 @@ export default function EventDetail() {
             <InfoRow
               icon="heart"
               main={
-                <PText style={infoStyles.main}>
-                  참가비 {won(e.fee)}
-                  {e.fee0 ? ' ' : ''}
-                  {e.fee0 ? <PText style={infoStyles.fee0}>{won(e.fee0)}</PText> : null}
-                </PText>
+                <PText style={infoStyles.main}>참가비 {won(e.fee)}</PText>
               }
               sub={past ? undefined : joined ? '입금 계좌는 위 ‘내 신청’에 있어요' : '신청하면 입금 계좌를 알려 드려요. 입금이 확인되면 확정돼요.'}
             />
@@ -172,13 +168,13 @@ export default function EventDetail() {
           {e.hostMember ? (
             <HostRow name={e.hostMember.name} branch={e.hostMember.branch} me={e.hostMember.name === me.name} />
           ) : !tel ? (
-            // 주최 연락처는 서버에 아직 없어요 — 주최 이름만
+            // 지점이 지점 안내에 전화번호를 안 적었어요 — 주최 이름만
             <InfoRow icon="crown" main={`주최 ${e.host}`} />
           ) : (
             <InfoRow
               icon="crown"
               main={`주최 ${tel[0]}`}
-              sub={`${tel[1]}\n${tel[2].replace(' ~ ', '~')}${tel[0].includes(e.host) ? '' : ' · 담당 ' + e.host}`}
+              sub={[tel[1], [tel[2].replace(' ~ ', '~'), tel[0].includes(e.host) ? '' : `담당 ${e.host}`].filter(Boolean).join(' · ')].filter(Boolean).join('\n')}
               end={
                 <View style={styles.ctBtns}>
                   <CopyButton text={tel[1]} label={`${tel[0]} 번호 복사`} />

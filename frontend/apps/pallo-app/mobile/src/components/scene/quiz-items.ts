@@ -13,6 +13,8 @@ import type { QuizRow, SceneContent } from '@/data/situation-content';
 
 import { isJaText, langNameOf } from '@/lib/study-lang';
 
+import { QUIZ_LINE_KO } from '@/data/scenes/quiz-line-ko';
+
 import { enOptKoMap } from './en-opt-ko';
 import { shuffle } from './parts';
 import { blankGloss, optGloss } from './quiz-gloss';
@@ -67,7 +69,8 @@ export function quizItems(c: SceneContent, lv: QuizLevel): QuizItem[] {
   }
   const Q = c.quiz;
   const others = (i: number) => shuffle(Q.filter((_, k) => k !== i).map((q) => q[2]));
-  const bubble = (line: string, hide = false): QuizPart => ({ k: 'bubble', who, line, hide, voice: c.flow.who });
+  // 영어 직원 말은 대답한 뒤 회색 뜻 줄 (QUIZ_LINE_KO) · 일본어는 화면에서 뜻 조각(sceneGloss)으로 그려요
+  const bubble = (line: string, hide = false): QuizPart => ({ k: 'bubble', who, line, hide, voice: c.flow.who, ko: QUIZ_LINE_KO[line] });
   const ctx = (text: string): QuizPart => ({ k: 'ctx', text });
   const item = (q: QuizRow, i: number): QuizItem => {
     const [cx, l, a, k, b, near, , wb] = q;

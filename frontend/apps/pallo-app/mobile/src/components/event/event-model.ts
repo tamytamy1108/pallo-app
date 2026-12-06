@@ -1,7 +1,7 @@
 /**
  * 이벤트 계산 (프로토타입 lgBody case 'event' · lgEvRow · svOf · lgAcct 를 옮긴 것).
- * 진짜 서버 모드는 서버가 준 값(fromServer)만 그려요. 서버에 없는 값(인원 · 할인 전 금액 · 설문 · 계좌 · 연락처 · 포스터 글자 …)은
- * 가짜 서버 모드에서만 예시 데이터로 채워요(withSampleExtras) — 화면이 어떤 값을 쓰는지 다 보이게.
+ * 진짜 서버 모드는 서버가 준 값(fromServer)만 그려요 — 입금 계좌 · 주최 문의 전화도 서버(지점 안내 설정) 값이에요.
+ * 가짜 서버 모드는 예시 이벤트의 값(설문 · 계좌 · 연락처 · 소개 …)을 얹어요(withSampleExtras) — 화면이 어떤 값을 쓰는지 다 보이게.
  */
 import { BRANCH_ACCOUNT, EVENT_ADDR, EVENT_DESC, EVENTS, eventContact, SURVEY_LIB, SURVEY_SETS, type EventItem, type SurveyQuestion } from '@/data/events';
 import { daysUntil, isPast, MONTHS, WEEK, won } from '@/data/meet';
@@ -52,6 +52,8 @@ export function fromServer(r: ServerEvent): EventItem {
     posters: r.photos,
     card: r.card ? { color: r.card.color, words: r.card.words, design: knownDesign(r.card.design) } : undefined,
     ...surveyFields(r.applicationSurvey),
+    acct: r.account ? [r.account.bankName, r.account.accountNumber, r.account.holder] : undefined,
+    contact: r.contact ? [`PALLO ${r.branchName}`, r.contact.phone, r.contact.hours ?? ''] : undefined,
   };
 }
 
@@ -115,11 +117,11 @@ export const surveyOf = (e: EventItem): SurveyQuestion[] =>
   e.surveyQs ?? (e.survey ? (SURVEY_SETS[e.survey] || []).map((k) => SURVEY_LIB[k]) : []);
 /** 참여 확인 시트에서 답할 질문 — 서버 설문이 마감됐으면 없어요(답 없이 신청) */
 export const joinSurveyOf = (e: EventItem): SurveyQuestion[] => (e.surveyQs && !e.surveyOpen ? [] : surveyOf(e));
-/** 입금 계좌 [은행, 계좌번호, 예금주] — 서버에 아직 없어서 진짜 서버 모드에선 없어요 */
+/** 입금 계좌 [은행, 계좌번호, 예금주] — 유료 이벤트이고 지점이 지점 안내에 계좌를 적었을 때만 */
 export const accountOf = (e: EventItem) => e.acct;
 
 /**
- * 가짜 서버 모드 전용: 서버 모양(fromServer)에 없는 값을 예시 데이터로 채워요 — 같은 id 의 예시 이벤트(m2 · e1 …)가 있으면 그 값 전부,
+ * 가짜 서버 모드 전용: 가짜 서버가 안 채우는 값을 예시 데이터로 채워요 — 같은 id 의 예시 이벤트(m2 · e1 …)가 있으면 그 값 전부,
  * 없으면(가짜 서버가 승인으로 연 이벤트) 소개 · 계좌 · 연락처만. 진짜 서버 모드에서는 부르지 않아요.
  */
 export function withSampleExtras(e: EventItem): EventItem {

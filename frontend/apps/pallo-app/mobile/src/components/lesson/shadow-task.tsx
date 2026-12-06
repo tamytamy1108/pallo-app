@@ -109,8 +109,9 @@ export function ShadowTask({
   const words = jaSplit && isJaText(task.en) ? jaTiles(task.en) : task.en.split(/\s+/);
   // 카드에 보이는 글: 일본어 카드는 문장 전체로 단 요미가나를 나눠 써요 (카드만 따로 달면 相手の 方 · 試験の 時 읽기가 틀려요)
   const [shown] = useState(() => (jaSplit && isJaText(task.en) ? rubyPieces(task.en, words) : words));
-  const steps = useHintSteps(task.hints);
   const { ref: thumbRef, onLayout: thumbLayout, gap: thumbGap, measuring: thumbMeasuring } = useThumbGap();
+  // 힌트 칸: 위 14 · 아래 28 (body 에 gap 이 없어요 · 카드 묶음은 엄지 여백이 있을 때만 ASK_EXTRA 14 를 더 띄워요)
+  const steps = useHintSteps(task.hints, undefined, 0, thumbGap ? ASK_EXTRA : 0);
   const N = words.length;
   // 일본어 문장: 들린 말은 띄어쓰기가 없어서, 카드 모양대로 띄어 쓴 뒤 영어와 같은 길로 봐요
   const ja = isJaText(task.en);

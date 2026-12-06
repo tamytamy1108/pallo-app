@@ -145,7 +145,7 @@ export type Noti = {
   action?: string;
   /** 누르면 알림 속 단계가 아니라 내가 마지막으로 공부한 곳으로 (친구 퀘스트 성공 알림) */
   toMyLast?: boolean;
-  /** 줄 버튼이 [좋아요] 하트 — 누르면 보낸 사람에게 좋아요 (화면 이동 없음 · state/noti-like). '같이 갈래요?' 알림 */
+  /** 받은 '같이 갈래요?' 알림 — 가짜 알림함에서 meta SESSION_INVITE 로 바뀌어 줄 버튼이 [좋아요] 하트가 돼요 (api/notifications likeNotification) */
   like?: boolean;
   /**
    * 누가 받는 알림인지 — 없으면 회원만 (세션 · 프로 노트 · 모임 · 이벤트 신청 · 시즌 보상 · 지점 공지).

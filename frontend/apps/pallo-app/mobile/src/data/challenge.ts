@@ -277,7 +277,7 @@ export function srcText(src: ChSrc | null | undefined, ls = 0, myLv = 'Lv.1') {
   if ((o.t || '').startsWith(CH_SRC[k].label)) return o.t || '';
   return `${CH_SRC[k].label} · ${o.t || ''}`;
 }
-export const challengeSrc = (p: Challenge) => srcText(p.src, p.ls ?? 0, getMe().level);
+export const challengeSrc = (p: Challenge) => srcText(p.src, p.ls ?? 0);
 
 /** chPbg: 카드 왼쪽 색 */
 export const posterBg = (p: Challenge) => p.pbg ?? (p.bg === 'sk' ? CH_C.sky : CH_PBG[p.cat ?? 'study'] || CH_C.y);

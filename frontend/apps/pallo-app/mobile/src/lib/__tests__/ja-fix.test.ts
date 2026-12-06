@@ -60,3 +60,16 @@ describe('맞는 일본어 문장은 고치지 않아요 (코드 점검 2026-12-
     expect(parts[0]).toEqual({ t: '目的は何です' });
   });
 });
+
+describe('일본어 형광펜은 낱말 단위로 (사용자 요청 2026-12-06)', () => {
+  const fixes = (a: string, b: string) => diffWords(a, b).filter((p) => p.fix != null).map((p) => p.fix);
+  it('낱말 가운데를 자르지 않아요', () => {
+    expect(fixes('観光です。', '観光できました。')).toEqual(['できました']);
+    expect(fixes('友達と東京を回ります。', '友達と東京を回りました。')).toEqual(['回りました']);
+    expect(fixes('新宿のホテルです。', '新宿のホテルに泊まります。')).toEqual(['に泊まります']);
+  });
+  it('새로 넣은 말 · 한자로 시작하는 말은 그대로', () => {
+    expect(fixes('いっしゅうかんです。', 'いっしゅうかんの よていです。')).toEqual(['のよてい']);
+    expect(fixes('観光です。', '観光で来ました。')).toEqual(['来ました']);
+  });
+});

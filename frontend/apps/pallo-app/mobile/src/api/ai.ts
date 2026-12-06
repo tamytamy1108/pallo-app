@@ -1,6 +1,6 @@
 /**
- * AI 교정 (api-inventory #28 · POST /ai/feedback). 백엔드가 아직 없어서 가짜 서버(useMock)일 땐 규칙 교정으로 대신해요.
- * 실제 서버가 ai_unavailable(503) 등으로 실패해도 규칙 교정으로 이어 가요 — 화면은 늘 결과를 받아요.
+ * AI 교정 (api-inventory #28 · POST /ai/feedback). 가짜 서버(useMock)일 땐 규칙 교정으로 대신해요.
+ * 실제 서버가 ai_feedback_unavailable(503) · 하루 50번 초과(429) 등으로 실패해도 규칙 교정으로 이어 가요 — 화면은 늘 결과를 받아요.
  * 지금 쓰는 곳: My Story 문단 (kind fix) — 키워드를 템플릿에 끼워 넣은 문단을 자연스러운 문장으로.
  *   Lv.3 복습 Before / After (kind better) — 내 답을 보고 다듬은 더 좋은 예시 답.
  */

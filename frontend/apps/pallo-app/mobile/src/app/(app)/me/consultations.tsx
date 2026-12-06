@@ -49,7 +49,7 @@ const appliedOn = (instant: string) => {
  * 상담 신청 내역 (/me/consultations) — 내가 보낸 체험 상담 신청 전부 (가입 때 · 앱 안에서).
  * 체험 전(지점 회원이 아닌) 사람만 봐요 — 회원은 마이에 줄이 없고, 주소로 와도 마이로 돌려보내요 (2026-11-26).
  * 다가오는 상담(가까운 순 · D-day) / 지난 신청(최근 순, 흐리게). 줄을 누르면 신청 내용 시트.
- * 바꾸기 · 취소는 앱에서 하지 않아요 — 지점에 전화 (지점 전화번호가 아직 서버에 없어 버튼 대신 안내).
+ * 바꾸기 · 취소는 앱에서 하지 않아요 — 지점에 전화 (서버가 준 지점 전화번호가 있으면 [지점에 전화하기], 지점이 번호를 안 적었으면 안내만).
  * API: GET /trial-applications (api/trial-applications) — mock 을 끄면 실제 서버. 언어 이름은 서버가 붙여 줘요.
  */
 export default function ConsultationsScreen() {

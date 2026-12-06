@@ -2,7 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { FramedImage, PhotoFrame } from '@/components/ui/photo-frame';
+import { FramedImage } from '@/components/ui/photo-frame';
 import { Pressable } from '@/components/ui/pressable';
 import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
@@ -24,7 +24,7 @@ const MAX_PHOTOS = CHALLENGE_VERIFY_MAX_PHOTOS;
 /** 인증할 챌린지 — 상세 BFF 의 챌린지에서 필요한 것만 */
 export type CheckTarget = Pick<ChallengeDetail, 'id' | 'title' | 'verifyMethod' | 'guideText'>;
 
-/** 고른 사진 · 맞춘 모양 (확대 · 위치 — 원본 비율은 framing.aspect) */
+/** 고른 사진 — framing 은 늘 처음 모양(가운데 · 확대 없음)이고 원본 비율(framing.aspect)로 원본 비율 틀을 정해요 */
 type Draft = { uri: string; framing: PhotoFraming };
 
 /**
@@ -33,8 +33,10 @@ type Draft = { uri: string; framing: PhotoFraming };
  * - 사진 + 댓글 방식: ① 앨범 · 촬영으로 사진 1장 고르기(원본 비율 ↔ 1:1 · 바꾸려면 [사진 빼기]) → [다음] ② 한 줄 소감(선택) → [인증하기]
  *   사진 없이는 다음으로 못 가요.
  * challenge 가 있으면 열려요. 하루 한 번만 — 이미 인증했으면 부르는 쪽에서 막아요(서버도 409).
- * [인증하기] 를 누르면 사진을 서버에 올린 뒤 인증 글을 보내요(POST /challenges/{id}/verifications). 사진 맞춤(확대 · 위치 · 1:1)은
- * 고를 때 미리보기용이고, 서버에는 원본이 올라가요.
+ * [인증하기] 를 누르면 사진을 서버에 올린 뒤 인증 글을 보내요(POST /challenges/{id}/verifications). 미리 보기는 틀 가운데로 꽉 채워 보여요
+ * (비율 바꾸기 1:1 ↔ 원본도 미리보기용) — 서버에는 원본이 올라가요.
+ * TODO(고도화) 두 손가락 확대 · 한 손가락 이동으로 보일 곳 고르기 — 서버에 확대 · 위치 칸이 생기면 미리 보기를 components/ui/photo-frame 의
+ * PhotoFrame 으로 바꿔요 (글쓰기 app/(app)/compose.tsx 와 같이).
  * onPosted: 올린 뒤 (상세 화면이 인증 탭으로 옮겨 줘요)
  */
 export function CheckSheet({ challenge, onClose, onPosted }: { challenge: CheckTarget | null; onClose: () => void; onPosted?: () => void }) {
@@ -78,7 +80,6 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: CheckT
     const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 });
     if (!r.canceled) add(r.assets);
   };
-  const reframe = (framing: PhotoFraming) => setDrafts((L) => L.map((x, k) => (k === 0 ? { ...x, framing } : x)));
   const unPick = () => {
     setDrafts([]);
     sfx('tap');
@@ -149,14 +150,15 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: CheckT
         {d ? (
           // 사진 칸은 늘 같은 크기 — 사진 비율 · 비율 바꾸기에 따라 틀만 칸 가운데서 바뀌고 시트 높이는 그대로예요
           <View style={styles.stage}>
-            <PhotoFrame key={d.uri} uri={d.uri} framing={d.framing} onChange={reframe} style={[styles.prev, frameSize(ratio)]} accessibilityLabel="올릴 사진 맞추기">
+            <View key={d.uri} style={[styles.prev, frameSize(ratio)]}>
+              <FramedImage uri={d.uri} framing={d.framing} accessibilityLabel="올릴 사진 미리 보기" />
               <Pressable onPress={() => setSquare((v) => !v)} accessibilityRole="button" accessibilityLabel="비율 바꾸기 · 원본 비율 ↔ 1:1 정사각형" style={styles.ratioTg}>
                 <ChIcon name="ratio" size={16} color={Colors.white} width={2.6} />
               </Pressable>
               <View style={styles.unPick}>
                 <LgBtn label="사진 빼기" tone="white" height={34} fontSize={12.5} onPress={unPick} />
               </View>
-            </PhotoFrame>
+            </View>
           </View>
         ) : (
           <View style={styles.photos}>

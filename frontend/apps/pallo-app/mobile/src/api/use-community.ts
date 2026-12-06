@@ -283,7 +283,7 @@ export type WriteCommunityPostInput = {
 /**
  * 커뮤니티 글쓰기 — 사진을 한 장씩 올려(순서 유지) 받은 path 로 글을 보내요. 다 되면 커뮤니티 · 추천 피드와 마이(내 글 수)를 다시 받아요.
  * 사진 하나라도 실패하면 글은 보내지 않아요 (이미 올라간 사진은 서버에 쓰이지 않은 채 PENDING 으로 남아요).
- * 장마다 맞춘 확대 · 위치(frames)는 아직 서버 칸이 없어 가짜 서버 글에만 남아요 — 실서버 글은 틀 가운데로 꽉 채워 그려요.
+ * 사진은 틀 가운데로 꽉 채워 그려요 — 장마다 확대 · 위치 맞추기(frames)는 TODO(고도화) (app/(app)/compose.tsx 참고).
  * 첫 글 스파크는 실서버가 줘요 — 응답 sparks 를 화면이 토스트에 붙이고, 여기선 잔액만 다시 받아요 (가짜 서버는 sparks 가 없어요).
  */
 export function useWriteCommunityPost() {

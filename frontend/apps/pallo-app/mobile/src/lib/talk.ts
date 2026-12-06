@@ -92,5 +92,49 @@ export function diffWords(answer: string, corrected: string): FixPart[] {
     if (last && last.fix == null && p.fix == null) last.t += p.t;
     else merged.push({ ...p });
   }
-  return merged;
+  return snapJa(merged);
+}
+
+/**
+ * 일본어 형광펜을 낱말 끝까지 넓혀요 (사용자 요청 2026-12-06 — 글자 단위로만 비교하면 'で|きました' 처럼 낱말 가운데가 잘려 칠해졌어요).
+ * 바뀐 곳이 히라가나로 시작하면 앞 히라가나(같은 낱말 · できました 의 で)를, 히라가나로 끝나면 뒤 히라가나(활용 꼬리 · 泊まります 의 す)를 함께 칠해요.
+ * 한자 · 가타카나 · 문장부호 · 띄어쓰기에서 멈추고, 조사 하나만 바뀐 곳(を → に) · 새로 넣기만 한 곳은 넓히지 않아요.
+ */
+const HIRA = /[\u3041-\u309F]/;
+const KANJI = /[\u3400-\u9FFF\u3005]/;
+const PARTICLE = /^(?:は|が|を|に|で|と|の|へ|も|や|から|まで|より)$/;
+function snapJa(parts: FixPart[]): FixPart[] {
+  const out = parts.map((p) => ({ ...p }));
+  for (let k = 0; k < out.length; k++) {
+    const p = out[k];
+    // 바꾼 곳만 넓혀요 — 새로 넣기만 한 곳(の よてい)은 이미 낱말 단위라 그대로 (넓히면 가나 글 전체가 칠해졌어요)
+    if (p.fix == null || !p.fix || !p.t) continue;
+    const onlyParticle = PARTICLE.test(p.fix);
+    const prev = out[k - 1];
+    if (!onlyParticle && HIRA.test(p.fix[0]) && prev && prev.fix == null) {
+      let n = 0;
+      while (n < prev.t.length && HIRA.test(prev.t[prev.t.length - 1 - n])) n++;
+      // 바로 앞이 한자면 활용 꼬리예요 (回|りました) — 그 한자(두 글자까지)도 같이 칠해요. 조사로 시작하면(に泊まります) 안 붙여요
+      const h = n;
+      if (!/^(?:は|が|を|に|で|と|の|へ|も|や)/.test(prev.t.slice(prev.t.length - h) + p.fix)) while (n - h < 2 && n < prev.t.length && KANJI.test(prev.t[prev.t.length - 1 - n])) n++;
+      if (n) {
+        const take = prev.t.slice(prev.t.length - n);
+        prev.t = prev.t.slice(0, prev.t.length - n);
+        p.t = take + p.t;
+        p.fix = take + p.fix;
+      }
+    }
+    const next = out[k + 1];
+    if (!onlyParticle && HIRA.test(p.fix[p.fix.length - 1]) && next && next.fix == null) {
+      let n = 0;
+      while (n < next.t.length && HIRA.test(next.t[n])) n++;
+      if (n) {
+        const take = next.t.slice(0, n);
+        next.t = next.t.slice(n);
+        p.t += take;
+        p.fix += take;
+      }
+    }
+  }
+  return out.filter((p) => p.t || p.fix);
 }

@@ -2167,7 +2167,7 @@ BUILD.japan = (EL, SC) => {
     // 화면 밖 오른쪽 위에서 들어와 왼쪽 아래 화면 밖으로 다 빠져나가요. 가는 길 45% 지점(후지산 위)에서 분홍 조각이 더 가파르게 갈라져요
     const C0 = scr(.84, -.05), C2 = scr(-.14, .37),   // 달(왼쪽 20% · 위 17%) 오른쪽 위를 스쳐 지나가요 (사용자 요청 2026-12-03)
       // 끝을 왼쪽 아래로 더 (사용자 요청 2026-12-03)
-    SPL = .45, C3 = scr(.14, .46);   // 작은 조각은 짧게 · 왼쪽 아래로 (곧장 아래로 떨어져 보였어요 · 사용자 2026-12-03)
+    SPL = .45, C3 = scr(-.1, .75);   // 작은 조각: 왼쪽 아래로 같은 기울기 그대로 화면 밖까지 (전엔 하늘 가운데 .14, .46 에서 끝나 중간에 사라져 보였어요 · 사용자 요청 2026-12-06)
     const DM = C2.clone().sub(C0), LM = DM.length(); DM.normalize();
     // 살짝 곡선으로 떨어져요: 가운데가 위로 볼록 (사용자 요청 2026-12-03)
     const PERP = rt.clone().multiplyScalar(-DM.dot(up)).addScaledVector(up, DM.dot(rt)).normalize(), BOW = -LM * .035;   // 위로 볼록 (아래로 휘어 보였어요)
@@ -2180,7 +2180,7 @@ BUILD.japan = (EL, SC) => {
     // 더 예쁘게: 머리에 반짝 십자빛이 깜빡이며 돌고, 지나간 자리에 반짝이 가루가 톡톡 남았다 사라져요
     const headFl = onTop(glowSp(flareT), 5), DUST = 14, dust = Array.from({ length: DUST }, (_, k) => ({ sp: onTop(glowSp(dotT), 6 + k), at: 0, off: (hash(k, 5) - .5) * .5, col: k % 3 ? 0xFFF6FF : 0xA8E4FF }));
     dust.forEach((u) => u.sp.material.color.setHex(u.col));   // 천천히, 같은 빠르기로 쭉 (끝에서 느려지면 멈칫하는 것처럼 보였어요)
-    const FALL = (LM + LEN) / SPD, CT = FALL + 1.2;   // 꼬리까지 화면을 다 빠져나가면 1.2초 쉬고 다음 별똥별
+    const FALL = Math.max(LM + LEN, LM * SPL + LF + LENF) / SPD, CT = FALL + 1.2;   // 꼬리까지 화면을 다 빠져나가면 1.2초 쉬고 다음 별똥별
     const hide = (s) => { s.tl.material.opacity = s.hd.material.opacity = 0; };
     S.ticks.push((t) => { const tc = t % CT, d = tc * SPD;
       if (tc > FALL) { hide(main); hide(frag); flare.material.opacity = 0; headFl.material.opacity = 0; dust.forEach((u) => { u.sp.material.opacity = 0; }); return; }

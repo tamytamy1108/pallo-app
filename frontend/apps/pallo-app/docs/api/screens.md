@@ -17,23 +17,23 @@
 | 진도 · 보상 | 10 | 0 | 3 | 13 |
 | 음성 · AI | 3 | 0 | 3 | 6 |
 | 표현함 | 2 | 2 | 0 | 4 |
-| 라운지 피드 | 14 | 1 | 7 | 22 |
+| 라운지 피드 | 12 | 3 | 7 | 22 |
 | 스토리 | 0 | 0 | 15 | 15 |
-| 번개 | 26 | 2 | 2 | 30 |
-| 동아리 | 40 | 9 | 1 | 50 |
+| 번개 | 24 | 4 | 2 | 30 |
+| 동아리 | 38 | 11 | 1 | 50 |
 | 여행 · 해외살이 | 0 | 0 | 14 | 14 |
 | 신고 · 차단 | 4 | 0 | 0 | 4 |
 | 챌린지 | 18 | 3 | 6 | 27 |
-| 이벤트 | 23 | 3 | 6 | 32 |
+| 이벤트 | 22 | 4 | 6 | 32 |
 | 마이 | 11 | 1 | 7 | 19 |
 | 프로필 · 팔로우 | 8 | 1 | 0 | 9 |
 | 랭킹 · 배지 | 4 | 1 | 0 | 5 |
-| 캐릭터 · 상점 | 3 | 0 | 2 | 5 |
+| 캐릭터 · 상점 | 2 | 1 | 2 | 5 |
 | 수강 · 결제 | 15 | 7 | 5 | 27 |
-| 프로 노트 | 32 | 0 | 1 | 33 |
+| 프로 노트 | 31 | 1 | 1 | 33 |
 | 설정 · 지원 | 11 | 1 | 4 | 16 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **265** | **40** | **105** | **410** |
+| **합계** | **256** | **49** | **105** | **410** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -513,7 +513,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | ♡ 좋아요 · 사진 두 번 탭(켜기만) | POST /community/posts/{postId}/like (본문 {liked}) | change | lounge-store liked · toggleLike · likeOn |
 | 좋아요 누른 사람 시트 (30명 + 외 N명) | GET /community/posts/{postId}/likes | new | LG_LIKERS |
 | 저장 (라운지 저장함) | POST /community/posts/{postId}/scrap (토글) · 저장함 목록 GET /me/saved-posts | existing | lounge-store saved · api/my-activity.ts |
-| 💬 댓글 창 · 답글 · 수정 · 삭제 · 댓글 ♡ | GET · POST /community/posts/{postId}/comments · PUT · DELETE …/comments/{commentId} · POST …/like | existing | LG_CMTS · cmts |
+| 💬 댓글 창 · 답글 · 수정 · 삭제 · 댓글 ♡ | GET · POST /community/posts/{postId}/comments · PUT · DELETE …/comments/{commentId} · POST …/like (POST 응답 sparks = 이달의 소통 — 2026-12-05) | change | LG_CMTS · cmts |
 | ⋯ 공지로 고정 (프로 · 지점 관리자) | POST · DELETE /community/posts/{postId}/pin | new | 토스트만 |
 | ⋯ 이 글 숨기기 [되돌리기] (프로 · 지점 관리자) | POST · DELETE /community/posts/{postId}/hide | new | hideMember (사람 단위) |
 | ⋯ 신고 · 차단 | POST /reports (live) · PUT · DELETE /members/{code}/block | existing | report-sheet.tsx · api/blocks.ts |
@@ -533,7 +533,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 사진 올리기 (최대 10장 · 원본 20MB · 긴 변 1080px JPEG) | POST /uploads/images/community-post-image (공통) | existing | 기기 uri 그대로 |
-| [올리기] (주제 · 본문 · 사진 · 비율) | POST /community/posts (응답 sparks = 첫 글 +20 — 2026-12-03) | change | addPost |
+| [올리기] (주제 · 본문 · 사진 · 비율) | POST /community/posts (응답 sparks = 이달의 소통 +30 — 2026-12-05, 서버는 아직 첫 글 +20) | change | addPost |
 
 기기에만 저장 (API 없음): 사진 자르기(확대 · 위치)는 올리기 전에 앱이 잘라요 → 서버엔 잘린 사진만.
 열린 질문: 앱에 제목 칸이 없어요 — title 을 선택으로 할지, 서버가 본문 앞부분으로 채울지. 앱 글은 BRANCH_LOUNGE + PUBLIC 로 보내도 되는지.
@@ -588,7 +588,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 호스트 [모집 닫기] (되돌릴 수 없음 · recruitClosed) | POST /app/api/v2/hangouts/{id}/recruit/close | existing | useCloseHangoutRecruit (기기 번개 = updateMyMeet(closed)) |
 | 꽉 참 → [빈자리 알림 받기] · [알림 받는 중] (자리가 나면 한 번 알리고 저절로 꺼짐) | GET · PUT · DELETE /hangouts/{id}/vacancy-alert | existing (2026-12-01) | api/hangout-extras.ts · use-hangout-extras.ts |
 | 찜 하트 | PUT · DELETE /hangouts/{id}/save | existing | api/meet-lounge.ts · saved |
-| 지난 번개 [후기 보기] (후기 · 답글 · 수정 · 삭제 · ♡ — 쓰기는 호스트 · 확정 참여자, 모임 날짜가 지난 뒤) | GET · POST /hangouts/{id}/reviews · PUT · DELETE …/reviews/{reviewId} · POST …/{reviewId}/like | existing (2026-12-01) | components/meet/detail/hangout-reviews-sheet.tsx · api/hangout-extras.ts |
+| 지난 번개 [후기 보기] (후기 · 답글 · 수정 · 삭제 · ♡ — 쓰기는 호스트 · 확정 참여자, 모임 날짜가 지난 뒤) | GET · POST /hangouts/{id}/reviews · PUT · DELETE …/reviews/{reviewId} · POST …/{reviewId}/like (POST 응답 sparks = 이달의 소통 — 2026-12-05) | change | components/meet/detail/hangout-reviews-sheet.tsx · api/hangout-extras.ts |
 | 호스트: 참여 신청 관리 페이지 (app/meet/requests.tsx — 내가 연 번개 모두, 번개별 묶음) | GET /app/api/v2/me/hangout-join-requests → 그 번개의 approve · reject (사유 필수) | existing (2026-12-01) | api/meet-lounge.ts fetchMyHangoutJoinRequests (마이 숫자도 같은 값) |
 | 공유 · 주소 복사 | 없음 | — | — |
 
@@ -617,7 +617,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | [일정 만들기] (방장 · 운영 중일 때만) — 제목 · 날짜 · 시작/끝 · 정원(무관 가능) · 장소 · 메모 → 멤버 모두 알림 | POST /clubs/{id}/meetings (v2 · 방장만 · 정원 2~50 · meetEndTime · 한 번에 한 회차, 반복 일자 repeatDates 는 2026-12-02 삭제) | change (인원 무관) | api/use-club-detail.ts · session-new.tsx |
 | 홈 · 같은 카테고리 추천 | GET /clubs?category= | change | CLUBS |
 | 가입 신청하기 (club-join.tsx · 가입 인사 함께 보내기 선택) | POST /app/api/v2/clubs/{id}/members (방장 승인제 · 본문 {greeting} 선택 — 2026-12-03) | existing | api/use-club-detail useJoinClub · 기기 동아리는 setClubState 'ask' |
-| 가입 인사 남기기 · 바꾸기 · 지우기 (신청 대기 중 — 승인되면 게시판 '가입 인사' 글 · 첫 인사 +20✦) | PUT /app/api/v2/clubs/{id}/members/me/greeting (204 · 빈 글 = 지움 · 대기 중 아니면 409) | change (2026-12-03 — 멤버 된 뒤 고치기 · DELETE 는 없음) | api/use-club-detail.ts useWriteClubJoinGreeting |
+| 가입 인사 남기기 · 바꾸기 · 지우기 (신청 대기 중 — 승인되면 게시판 '가입 인사' 글 · 이달의 소통 +30✦ 그 달 처음이면) | PUT /app/api/v2/clubs/{id}/members/me/greeting (204 · 빈 글 = 지움 · 대기 중 아니면 409) | change (2026-12-03 — 멤버 된 뒤 고치기 · DELETE 는 없음) | api/use-club-detail.ts useWriteClubJoinGreeting |
 | 나가기 · 신청 취소 (방장은 409) | DELETE /app/api/v2/clubs/{id}/members/me | existing (2026-12-01) | api/use-club-detail.ts |
 | 찜 하트 | PUT · DELETE /clubs/{id}/save | existing | api/meet-lounge.ts · saved |
 | 관리 › 호스트 넘기기 (멤버 고르기 → 받는 사람 수락 · 거절 · 방장 취소 · 7일 만료) | POST · DELETE /clubs/{id}/host-handover · POST …/host-handover/accept · /decline (상세 hostHandover) | existing (2026-12-02) | api/club-detail.ts · club-handover.tsx · club-home.tsx |
@@ -625,11 +625,11 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 호스트 소개 숫자 (운영 개월 · 정기 모임 수 · 이번 달 참석) | GET /clubs/{id} hostStats | existing (2026-12-02) | club-home.tsx |
 | 게시판 (필독 먼저 · 최신순 — 비멤버 미리보기는 앱이 거름) | GET /clubs/{id}/board-posts?category= (v2 · 배열 · 2026-12-03 한 종류 거르기 · GREETING) | existing (2026-12-01) | api/club-detail.ts · use-club-detail.ts |
 | 필독 올리기 · 풀기 (방장) | PUT /clubs/{id}/board-posts/{postId}/pin | existing (2026-12-01) | api/use-club-detail.ts |
-| 게시판 글쓰기 (공지 · 필독은 방장 · 사진 club-board-photo) | POST /clubs/{id}/board-posts (v2 · 가입 인사 GREETING · 응답 sparks = 첫 글 +20 토스트에 붙임) | existing (2026-12-03) | api/use-club-detail.ts |
+| 게시판 글쓰기 (공지 · 필독은 방장 · 사진 club-board-photo) | POST /clubs/{id}/board-posts (v2 · 가입 인사 GREETING · 응답 sparks = 이달의 소통 +30 토스트에 붙임) | change (2026-12-05 — 스파크 규칙) | api/use-club-detail.ts |
 | 내 글 고치기 (쓴 사람만 · canEdit · 공지로 바꾸기는 방장만) | PUT /clubs/{id}/board-posts/{postId} | existing (2026-12-02) | api/use-club-detail.ts useEditClubPost |
 | 내 글 삭제 [되돌리기] | DELETE /clubs/{id}/board-posts/{postId} | existing | setBoard |
 | 글 ♡ | POST · DELETE /clubs/{id}/board-posts/{postId}/likes | existing | bliked |
-| 글 댓글 · 내 댓글 지우기 | GET · POST /clubs/{id}/board-posts/{postId}/comments · DELETE …/comments/{commentId} | existing | api/use-club-detail.ts |
+| 글 댓글 · 내 댓글 지우기 | GET · POST /clubs/{id}/board-posts/{postId}/comments · DELETE …/comments/{commentId} (POST 응답 sparks = 이달의 소통 — 2026-12-05) | change | api/use-club-detail.ts |
 | 사진첩 (게시판 사진 모음 · 비멤버 6장 흐리게) | GET /clubs/{id}/photos?limit= | existing (2026-12-01) | api/use-club-detail.ts |
 | 채팅 (지난 메시지 · 멤버 · 방장만 · 앱이 주기적으로 다시 받음) | GET /clubs/{id}/chat-messages?before=&size= | existing (2026-12-01 · 웹소켓 없음) | api/use-club-detail.ts |
 | 채팅 보내기 | POST /clubs/{id}/chat-messages | existing (2026-12-01) | api/use-club-detail.ts |
@@ -792,7 +792,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | [찜] | PUT · DELETE /events/{id}/save | existing | toggleIn('saved') |
 | 함께하는 멤버 목록 | GET /events/{id}/members | existing | api/events.ts fetchEventMembers |
 | 함께하는 멤버 내 인사 남기기 (빈 값 = 지우기) | PUT /events/{id}/application/greeting | existing | api/events.ts setEventGreeting |
-| 지난 이벤트 [후기 보기] · 후기 달기 · 고치기 · 지우기 · 하트 | GET · POST /events/{id}/reviews · PUT · DELETE …/{reviewId} · POST …/{reviewId}/like | existing | api/event-extras.ts |
+| 지난 이벤트 [후기 보기] · 후기 달기 · 고치기 · 지우기 · 하트 | GET · POST /events/{id}/reviews · PUT · DELETE …/{reviewId} · POST …/{reviewId}/like (POST 응답 sparks = 이달의 소통 — 2026-12-05) | change | api/event-extras.ts |
 | 주소 · 계좌번호 · 전화번호 복사 | (API 없음 — 클립보드) | — | — |
 
 ### 이벤트 제안 — `app/events/propose.tsx`
@@ -875,7 +875,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 
 배지 그림: 서버 그림(imageUrl)이 배지 전체예요 — 둘레 동그라미 없이 그대로, 못 받았으면 흐리게. 그림이 없으면 앱이 입체 동그라미 + 아이콘으로 그리고, 높은 단계(말하기 1000~)는 은빛 왕관 방패, 번개 5번~ 은 센 번개. 운영용 그림 8개: docs/frontend/badge-art.
 열린 질문: A36 세 칸(conditionType · threshold · progress)을 언제 내려 줄지. 연속 학습 · 따라 말하기 · 주간 랭킹 배지 판정(학습 기록 · 개인 랭킹 도메인 뒤).
-| 스파크 모으는 방법 (프로 · 스텝은 PRO 줄도) | GET /me/sparks (earnRules · audience) | new | data/my.ts SPARK_EARN · SPARK_EARN_PRO |
+| 스파크 모으는 방법 (프로 · 스텝은 PRO 줄도 · '이달의 소통 +30' 줄 2026-12-05) | GET /me/sparks (earnRules · audience) | change | data/my.ts SPARK_EARN · SPARK_EARN_PRO |
 | 프로필 카드 이름 아래 줄 '○○점 · 언어 Lv.n · 회원' + 작은 표시 ● 연동 확인 중 · ✓ 연동됨(처음 한 번 톡 튀어나옴) · 연동 안 됨 | GET /me (memberAccessLevel) · GET /me/branch-summary | existing | components/my/my-hero.tsx · state/link-events.ts myMoment |
 
 ### 멤버 프로필 — `app/me/profile/[id].tsx` · `components/my/profile-sheet.tsx`
@@ -911,7 +911,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 맨 위 세 칸 — 스파크 잔액 · 이번 주 받은 스파크 · 보상 n/전체 받음 | GET /me/sparks · GET /me/rewards?currency=sparks · GET /me/rewards/status | existing · new · new | api/use-sparks.ts · state/ledger.ts · state/reward-status.ts |
 | 보상 카드 가로 줄(진행 중 → 받음 → 기간 끝남) · 카드 누르면 자세히 보기 창(조건 · 기간 · 칸 진행 · 들어오는 아이템) | GET /me/rewards/status | new | data/rewards.ts REWARDS · state/rewards.ts (산타 12월 출석 수는 샘플 4) |
 | 황금 왕관 진행 — 이번 주 지금 n위 · TOP 3까지 몇 P | GET /me/mypage (stats.weekRank · ranking.myRank · myPoints · podium 3위 pt) | existing | api/use-my-page.ts |
-| 스파크 모으기 줄(오늘 목표 · 연속 학습 · 출석 · 모임 · 첫 글 · 랭킹 TOP 3 — 지금 상태 · 다 받음 흐리게) | GET /me/sparks (earnRules) · GET /me/progress (오늘 목표 · 연속 학습) · GET /me/rewards?currency=sparks | existing · existing · new | state/rewards-overview.ts sparkOverview · data/my.ts SPARK_* |
+| 스파크 모으기 줄(오늘 목표 · 연속 학습 · 출석 · 모임 · 이달의 소통 · 랭킹 TOP 3 — 지금 상태 · 다 받음 흐리게) | GET /me/sparks (earnRules) · GET /me/progress (오늘 목표 · 연속 학습) · GET /me/rewards?currency=sparks | change · existing · new | state/rewards-overview.ts sparkOverview · data/my.ts SPARK_* |
 | 스파크 줄 누르면 받은 기록 창 — 그 방법으로 받은 날짜 · +스파크 (최근 것부터) · 받은 횟수 · 합 → 아래 [○○ 스파크 모으러 가기] (2026-12-05) | GET /me/rewards?currency=sparks&type={goal\|streak\|attend\|meet\|post\|rank}&size=30 | new | components/rewards/spark-log-sheet.tsx · state/rewards-overview.ts history · goLabel |
 | 이번 주 포인트 · 순위 · 모으는 방법 칩 (매주 월요일 0부터) | GET /me/mypage (ranking) | existing | state/rewards-overview.ts pointOverview |
 
@@ -1051,7 +1051,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 항목(서버: 질문 + AI 답 → 종류 '질문') · 보낸 노트면 n/m명 읽음. 예문 · 마무리 인사 · 같은 팀이 보낸 마음 · 고마워요 바는 서버에 없어 안 그려요 | GET /me/pros-notes/{noteId} | existing | api/use-pros-note.ts (가짜 서버 = PRO_NOTES · noteReactions) |
 | 열면 읽음 (받은 노트만 · 마이 '새 노트 n' 다시 받기) | POST /me/pros-notes/{noteId}/read | existing | api/use-pros-note.ts useMarkProsNoteRead |
-| [고마워요] 켜기 · 끄기 | PUT · DELETE /me/pros-notes/{noteId}/thanks | existing | api/pros-notes.ts |
+| [고마워요] 켜기 · 끄기 (켜면 이달의 소통 +30 — 2026-12-05) | PUT · DELETE /me/pros-notes/{noteId}/thanks (PUT 응답 sparks) | change | api/pros-notes.ts |
 | 감사 인사 보내기 · 고치기 · 지우기 | POST /me/pros-notes/{noteId}/messages · PUT · DELETE …/messages/{messageId} | existing | api/pros-notes.ts |
 | 오늘의 스터디 일기 보기 · 저장 | GET · PUT /me/pros-notes/{noteId}/diary | existing | api/pros-notes.ts |
 | 항목 [저장] → 내 표현함 | 학습 도메인 표현함 API | — | toggleExpression |
@@ -1161,7 +1161,7 @@ v2 에서는 `/me/inquiries` 가 1:1 문의예요 (MobileUserInquiryController).
 ### 전체 열린 질문 (백엔드 결정)
 1. 랭킹 지점 대항전: 두 지점 회원 포인트를 어느 지점에 넣을지 · 주/달 경계(KST 월요일 0시 · 1일 0시) 확정.
 2. 캐릭터 그림: 새 아이템 그림을 서버에서 내려줄지(지금은 앱 번들) — 안 내려주면 앱 업데이트 없이 새 아이템을 못 팔아요.
-3. 스파크 지급 규칙(출석 +50 외 퀘스트 · 모임 · 연속 · 첫 글 · TOP3)과 시즌 아이템 지급 방식.
+3. 스파크 지급 규칙(출석 +50 외 퀘스트 · 모임 · 연속 · 이달의 소통 · TOP3)과 시즌 아이템 지급 방식.
 4. 멤버십이 여러 개(ACTIVE 2개)일 때 마이 카드 · 이용권 화면이 무엇을 보여 줄지.
 5. 프로 노트 모양(items vs questions) — 위 프로 노트 참고.
 6. GET /me 를 다른 도메인(인증 · 공통)도 정의할 수 있어요 — 합칠 때 MeDetail 하나로.

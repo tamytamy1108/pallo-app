@@ -18,7 +18,15 @@ const HINT_BG = '#FFF4B8';
  * 연 힌트는 답한 뒤에도 그대로 둬요 — 접히면 보기가 움직여서 (답한 뒤에도 버튼은 그 자리).
  * 일본어 상황 맵 · 교재에서 요미가나가 빠진 곳의 읽기 · 뜻 · 핵심 낱말 · 문법 · 첫 마디를 차례로 보여 줘요.
  */
-export function useHintSteps(hints: HintStep[] | undefined, onCardsLayout?: (e: LayoutChangeEvent) => void) {
+/**
+ * 힌트 칸 위 간격 — 어느 화면이든 위 칸(문제 · 말풍선 · 문장)에서 14 (BODY_GAP · 사용자 요청 2026-12-06 '간격 통일').
+ * 화면마다 이미 둔 간격(above: 부모 gap · 위 칸 marginBottom)을 넘겨 주면 모자란 만큼만 더해요.
+ */
+export const HINT_TOP = 14;
+/** 힌트 칸 아래 → 보기 · 카드: 28 (ASK_GAP · 질문 아래 보기 간격과 같아요) + 엄지 여백. below = 화면이 이미 둔 간격 */
+export const HINT_BELOW = 28;
+
+export function useHintSteps(hints: HintStep[] | undefined, onCardsLayout?: (e: LayoutChangeEvent) => void, above = 0, below = HINT_BELOW) {
   const [open, setOpen] = useState(0);
   const list = hints ?? [];
   if (!list.length) return { has: false, bulb: null, cards: null };
@@ -30,7 +38,7 @@ export function useHintSteps(hints: HintStep[] | undefined, onCardsLayout?: (e: 
     </View>
   );
   const cards = open ? (
-    <View style={styles.cards} onLayout={onCardsLayout}>
+    <View style={[styles.cards, { marginTop: Math.max(0, HINT_TOP - above), marginBottom: Math.max(0, HINT_BELOW - below) }]} onLayout={onCardsLayout}>
       {list.slice(0, open).map((h, i) => (
         <View key={`${h.k}-${i}`} style={styles.card}>
           <PText style={styles.kind}>{h.k}</PText>

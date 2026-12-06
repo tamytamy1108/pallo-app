@@ -1,9 +1,9 @@
 /**
  * 남의 프로필 — `GET /app/api/v2/members/{code}/profile` (백엔드 MobileMemberProfileV2Controller). 프로필 시트 한 장의 값을 한 번에 받아요.
  *
- * 서버는 도메인이 아직 없는 값을 기본값으로 줘요 (언어 [] · 학습 현황 0 · null) — 앱은 받은 대로 그려요. 팔로우 · 함께 아는 멤버는 실제 값.
+ * 서버는 도메인이 아직 없는 값을 기본값으로 줘요 (학습 현황 0 · null) — 앱은 받은 대로 그려요. 팔로우 · 함께 아는 멤버 · 배우는 언어는 실제 값.
  * 참여 중 목록 · 이름 옆 HOST 는 api/member-meets (GET /members/{code}/meets), 추천 멤버는 api/follows (GET /me/follow-recommendations).
- * TODO(고도화): 언어 · 학습 현황 · 포인트 달리기는 서버 도메인이 생기면 응답에 채워요.
+ * TODO(고도화): 학습 현황 · 포인트 달리기는 서버 도메인이 생기면 응답에 채워요.
  *
  * 가짜 서버는 code 자리에 멤버 이름을 받아 예시 값(data/my)으로 그려요 — 예시 화면(모임 · 챌린지)이 이름으로 열기 때문이에요.
  */
@@ -27,7 +27,7 @@ export type MemberProfile = {
   joinedAt: string;
   /** 한 줄 소개 — 안 남겼으면 null */
   bio: string | null;
-  /** TODO(고도화) 배우는 언어 — 서버는 지금 늘 빈 목록 */
+  /** 배우는 언어 이름 ('영어' 등) — 일반 멤버로 듣는 수업들의 언어 (중복 없이, 언어 마스터데이터 순 · 듣는 수업이 없으면 빈 목록) */
   languages: string[];
   /** 팔로잉 · 팔로워 수(탈퇴한 사람 뺌) · 보는 내가 팔로우 중인지 */
   follow: { following: number; followers: number; viewerFollowing: boolean };

@@ -79,7 +79,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
   // 전구 힌트는 다른 레벨처럼 아래쪽 오른편에
   // 여러 가지 힌트(hints)가 있으면 같은 자리 전구가 하나씩 열어요
   const { ref: optsRef, onLayout: measureOpts, gap: thumbGap, measuring, onAboveLayout } = useThumbGap();
-  const steps = useHintSteps(t.hints, onAboveLayout);
+  const steps = useHintSteps(t.hints, onAboveLayout, 8, 28); // 위: card gap 8 · 아래: body gap 14 + opts ASK_EXTRA 14
   const bulb = done ? null : steps.has ? (
     steps.bulb
   ) : t.hint ? (

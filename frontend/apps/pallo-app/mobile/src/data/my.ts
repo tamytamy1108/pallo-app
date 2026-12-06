@@ -4,7 +4,7 @@
  * 맞는 API: docs/appendix/api-inventory.md — 7 `/members/:id` · 29 `/me/expressions` · 31 `/ranking` · 32 `/me/summary`
  *           · 33 `/me/badges` · 34 `/me/avatar` · 35 `/avatar/items` · 36 `POST /me/avatar`(사고 저장) · 38 `/branches`
  */
-import type { BranchGuide } from '@/api/branch-guide';
+import type { BranchGuide, BranchPartner, PartnerDiscount } from '@/api/branch-guide';
 import type { SavedExpression } from '@/state/expressions';
 
 import { AV_BG, AV_ITEMS } from './av-items';
@@ -326,7 +326,7 @@ export function rankPeople(per: 'w' | 'm', me: { name: string; branch: string; w
 
 // ---------------------------------------------------------------- 지점 안내 (멤버가 보는 보드 · 편집은 관리자 화면에서)
 
-export type BranchItemIcon = 'park' | 'wifi' | 'loc' | 'lock' | 'tel';
+export type BranchItemIcon = 'park' | 'wifi' | 'loc' | 'tel';
 export type BranchItem = { ic: BranchItemIcon; bg: string; t: string; s?: string; d: string; cp?: readonly (readonly [string, string])[]; act?: readonly ['map' | 'tel', string]; star?: boolean };
 /** 협업 업체 추가 정보 링크: 네이버 플레이스 · 인스타그램 · 카카오톡 채널 · 홈페이지 (label 이 없으면 종류별 기본 이름) */
 export type PartnerLinkKind = 'naver' | 'insta' | 'kakao' | 'web';
@@ -337,17 +337,30 @@ export type Partner = { n: string; b: string; c: string; w: string; addr?: strin
 /** 보드 한 지점 (화면 모양) — 서버 지점 안내(api/branch-guide)를 toBranchBoard 로 바꿔 만들어요 */
 export type BranchBoard = { code: string; name: string; addr: string; hrs: string; intro?: string; photos?: PartnerPoster[]; pin: { t: string; by: string | null; at: string } | null; items: BranchItem[]; partners: Partner[] };
 
-/** 협업 업체 — 아직 서버에 없어서 지점 이름으로 앱 안 예시를 붙여요 (없는 지점은 빈 목록) */
-export const BR_PARTNERS: Record<string, Partner[]> = {
-  하남점: [
-    { n: 'Cafe Tammy', b: '음료 10% 할인', c: '#8A4B3A', w: 'CAFE', addr: '하남시 [주소] 1층 · 지점에서 도보 2분', tel: '031-000-0000', hrs: '매일 8~22시', info: '지점에서 걸어서 2분, 스터디 전후로 들르기 좋은 조용한 카페예요. 2층에 4인 테이블이 있어서 번개 모임이나 복습 자리로도 많이 써요. 영어로 주문하면 쿠키 하나를 더 주세요.', how: '주문할 때 PALLO 앱 멤버 화면을 보여 주세요', links: [{ kind: 'naver', url: 'https://map.naver.com' }, { kind: 'insta', url: 'https://instagram.com/cafe_tammy' }], posters: [require('@/assets/images/partners/cafe-poster.webp'), require('@/assets/images/partners/cafe-room.webp')] },
-    { n: '북스 미사', b: '원서 15% 할인', c: '#493087', w: 'BOOKS', addr: '하남시 미사 [주소] 2층', hrs: '10~21시 · 월요일 휴무', info: '원서 · 그래픽노블 코너가 따로 있는 동네 서점이에요. PALLO 교재 원서도 주문해 줘요.', how: '계산할 때 멤버 화면을 보여 주세요', links: [{ kind: 'insta', url: 'https://instagram.com/books_misa' }, { kind: 'web', url: 'https://example.com' }], posters: [require('@/assets/images/partners/books-poster.webp')] },
-    { n: '스터디카페 온', b: '2시간 이용권 20% 할인', c: '#138A9E', w: 'STUDY', posters: [require('@/assets/images/partners/study-poster.webp')] },
-  ],
-  잠실점: [
-    { n: '잠실 북카페', b: '음료 15% 할인', c: '#6B4E9B', w: 'BOOK CAFE', addr: '서울 송파구 [주소] 2층', info: '원서가 300권 넘게 있는 북카페예요. 스터디 끝나고 복습하기 좋아요.' },
-  ],
-};
+/** 협업 업체 카드 색 — 서버엔 색이 없어 업체 id 로 돌려 써요 */
+const PARTNER_COLORS = ['#8A4B3A', '#493087', '#138A9E', '#6B4E9B'] as const;
+
+/** 할인 한 줄 → '음료 10% 할인' · '노트 1,000원 할인' */
+export const partnerDiscountText = (d: PartnerDiscount) =>
+  `${d.item} ${d.type === 'PERCENT' ? `${d.value}%` : `${d.value.toLocaleString('ko-KR')}원`} 할인`;
+
+/**
+ * 서버 제휴업체(콘솔 제휴업체 메뉴) → 카드 모양. 혜택(b)은 할인 정보를 ' · ' 로 이어요.
+ * 카드 색은 id 로 돌려 쓰고, 사진이 없을 때 칸에 크게 쓰는 글(w)은 업체 이름이에요.
+ * 영업 시간 · 소개 · 이용 방법 · 링크는 서버에 없어 비워 둬요 (시트는 없는 칸을 그리지 않고, 이용 방법은 기본 문구).
+ */
+export function toPartner(p: BranchPartner): Partner {
+  const addr = p.address ? [p.address, p.addressDetail].filter(Boolean).join(' ') : undefined;
+  return {
+    n: p.name,
+    b: p.discounts.map(partnerDiscountText).join(' · '),
+    c: PARTNER_COLORS[Math.abs(p.id) % PARTNER_COLORS.length],
+    w: p.name,
+    addr,
+    tel: p.phone ?? undefined,
+    posters: p.posterPaths.length ? p.posterPaths : undefined,
+  };
+}
 
 /** 'MM.DD' (한국 시각) — 주의사항 쓴 날 */
 function kstMonthDay(iso: string): string {
@@ -360,7 +373,7 @@ const joinDot = (...parts: (string | null | undefined)[]) => parts.filter((p): p
 
 /**
  * 서버 지점 안내 → 보드 모양. 지점이 적지 않은 칸은 만들지 않아요 (주소 · 운영 시간 칸만 늘 있어요).
- * 칸 순서: 주차 · 입금 계좌 → 와이파이 → 오시는 길 · 운영 시간 → 지점 문의. 사물함은 서버에 없어 뺐어요.
+ * 칸 순서: 주차 · 입금 계좌 → 와이파이 → 오시는 길 · 운영 시간 → 지점 문의. 협업 업체는 서버 제휴업체 그대로 (toPartner).
  */
 export function toBranchBoard(g: BranchGuide): BranchBoard {
   const addr = joinDot(g.address, g.addressDetail);
@@ -400,7 +413,7 @@ export function toBranchBoard(g: BranchGuide): BranchBoard {
     hrs: g.openHours ?? '',
     pin: n ? { t: n.content, by: n.authorName ? `매니저 ${n.authorName}` : null, at: kstMonthDay(n.updatedAt) } : null,
     items,
-    partners: BR_PARTNERS[g.branchName] ?? [],
+    partners: (g.partners ?? []).map(toPartner),
   };
 }
 

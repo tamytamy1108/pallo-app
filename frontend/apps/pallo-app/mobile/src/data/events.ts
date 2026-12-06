@@ -11,7 +11,7 @@ import type { MadeCard } from './poster-colors';
 /** etc: 서버 분류 중 파티 · 클래스 · 여행이 아닌 것 (액티비티 · 취미 · 자기계발 · 기타) — '전체'에서만 보여요 */
 export type EventKind = 'party' | 'class' | 'trip' | 'etc';
 
-/** 이벤트 한 줄. 날짜는 2026년 mon · day. fee 가 없으면 무료, fee0 은 할인 전 금액 */
+/** 이벤트 한 줄. 날짜는 2026년 mon · day. fee 가 없으면 무료 */
 export type EventItem = {
   id: string;
   ev: EventKind;
@@ -26,7 +26,6 @@ export type EventItem = {
   cur: number;
   max: number;
   fee?: number;
-  fee0?: number;
   /** 신청 설문 묶음 (SURVEY_SETS 의 키) */
   survey?: string;
   /**
@@ -57,10 +56,9 @@ export type EventItem = {
   surveyOpen?: boolean;
   /** 내가 신청할 때 보낸 답 (질문 순서 → 고른 보기 순서 · 글) — 서버에서 와요 */
   myAnswers?: Record<number, number | number[] | string>;
-  // ---- 서버에 아직 없는 값 — 가짜 서버 모드에서만 채워요 (components/event/event-model withSampleExtras) ----
-  /** 입금 계좌 [은행, 계좌번호, 예금주] */
+  /** 입금 계좌 [은행, 계좌번호, 예금주] — 서버 account(지점 안내 계좌, 유료 이벤트 상세만). 가짜 서버는 withSampleExtras 가 예시로 */
   acct?: [string, string, string];
-  /** 주최 연락처 [이름, 전화번호, 운영 시간] (지점 · 본사가 연 이벤트) */
+  /** 주최 연락처 [이름, 전화번호, 통화 가능 시간('' 이면 안 적음)] — 서버 contact(지점 안내 전화, 지점이 연 이벤트 상세만). 가짜 서버는 예시로 */
   contact?: [string, string, string];
 };
 
@@ -85,10 +83,10 @@ export const eventContact = (it: { br: string }): [string, string, string] => {
 };
 
 export const EVENTS: EventItem[] = [
-  { id: 'm2', ev: 'party', kind: '파티', br: '전 지점', day: '29', mon: 'NOV', wd: '토 19:00', title: 'PALLO 연말 랭귀지 파티', place: '연신내 라운지 · 전 지점', host: '매니저 Jay', cur: 31, max: 40, fee: 15000, fee0: 18000, survey: 'party' },
+  { id: 'm2', ev: 'party', kind: '파티', br: '전 지점', day: '29', mon: 'NOV', wd: '토 19:00', title: 'PALLO 연말 랭귀지 파티', place: '연신내 라운지 · 전 지점', host: '매니저 Jay', cur: 31, max: 40, fee: 15000, survey: 'party' },
   { id: 'e1', ev: 'party', kind: '이벤트', br: '전 지점', day: '06', mon: 'DEC', wd: '토 14:00', title: '지점 대항 스피킹 대회', place: '본사 세미나실 · 전 지점', host: '매니저 Jay', cur: 18, max: 24 },
   { id: 'e2', ev: 'trip', kind: '이벤트', br: '연신내', day: '20', mon: 'DEC', wd: '일 15:00', title: '크리스마스 마켓 영어 투어', place: '연신내 앞 집결 · 강사 Emma', host: 'PALLO', cur: 9, max: 20, fee: 12000 },
-  { id: 'e3', ev: 'class', kind: '클래스', br: '영등포', day: '21', mon: 'NOV', wd: '금 19:30', title: '원어민과 스몰토크 클래스', place: '영등포 세미나룸 · 강사 Emma', host: '영등포', cur: 7, max: 12, fee: 15000, fee0: 20000, survey: 'class' },
+  { id: 'e3', ev: 'class', kind: '클래스', br: '영등포', day: '21', mon: 'NOV', wd: '금 19:30', title: '원어민과 스몰토크 클래스', place: '영등포 세미나룸 · 강사 Emma', host: '영등포', cur: 7, max: 12, fee: 15000, survey: 'class' },
   {
     id: 'e4',
     ev: 'trip',
@@ -103,7 +101,6 @@ export const EVENTS: EventItem[] = [
     cur: 14,
     max: 16,
     fee: 189000,
-    fee0: 219000,
     survey: 'camp',
   },
   { id: 'e5', ev: 'class', kind: '클래스', br: '잠실점', day: '15', mon: 'NOV', wd: '일 14:00', title: '일본어 발음 교정 클래스', place: '잠실점 세미나실 · 강사 유키', host: '잠실점', cur: 9, max: 10, fee: 10000 },

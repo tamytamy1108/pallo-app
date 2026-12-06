@@ -2836,9 +2836,10 @@ paths:
 
         규칙: NOTICE 는 방장만(백엔드 그대로). 사진은 club-board-photo. 가입 인사는 category GREETING (2026-12-03).
 
-        응답 sparks = 이 글로 받은 스파크 — 첫 글 · 첫 인사 +20✦ (라운지 첫 글 · 동아리 글 · 가입 인사 통틀어 한 사람 한 번, 이미 받았으면 0). 앱은 '게시판에 올렸어요 · 스파크 +20' 토스트 한 번에 붙이고 잔액만 다시 받아요(server-rewards.ts refreshAfterServerReward).
-      x-status: existing
+        응답 sparks = 이 글로 받은 스파크 — 이달의 소통 +30✦ — 그 달(KST) 라운지 글 · 동아리 게시판 글 · 가입 인사 · 댓글(라운지 · 동아리 · 모임) · 모임 · 이벤트 후기 · 프로 노트 고마워요 중 처음 하나, 달마다 한 번 (멱등키 talk:{memberId}:{YYYY-MM}, 이미 받았으면 0). 2026-12-05 앱 바뀜 (예전 '첫 글 · 첫 인사' +20 한 사람 한 번). 앱은 '게시판에 올렸어요 · 스파크 +30' 토스트 한 번에 붙이고 잔액만 다시 받아요(server-rewards.ts refreshAfterServerReward).
+      x-status: change
       x-backend: "MobileClubBoardV2Controller POST /app/api/v2/clubs/{id}/board-posts (ClubBoardPostV2Request{category, title, content, pinned, imagePaths} → 201 ClubBoardPostV2Response + sparks) — 공지 · 필독은 방장만(403) (2026-12-01 · 2026-12-03 GREETING · sparks)"
+      x-gap: "스파크 규칙이 바뀌었어요 (2026-12-05 앱): 첫 글 · 첫 인사 +20 한 번(SparkReason.FIRST_POST · SparkEarnRules.FIRST_POST) → 이달의 소통 +30 달마다 한 번(멱등키 talk:{memberId}:{YYYY-MM}). 응답 sparks 는 그대로"
       x-inventory: "#67"
       x-screens:
         - components/meet/club/club-board.tsx
@@ -3009,8 +3010,9 @@ paths:
       operationId: addClubBoardPostComment
       summary: 게시판 글에 댓글 달기
       description: "화면: club-board.tsx 댓글 창 보내기. 가입 멤버만."
-      x-status: existing
+      x-status: change
       x-backend: "MobileClubBoardCommentV2Controller POST /app/api/v2/clubs/{id}/board-posts/{postId}/comments → 201 CommentResponse (가입 멤버 · 방장) (2026-12-01)"
+      x-gap: "응답에 sparks(이번에 받은 스파크)를 더해 주세요 — 이달의 소통 +30, 그 달 처음 하나면 지급 (멱등키 talk:{memberId}:{YYYY-MM} · 2026-12-05 앱). 앱은 받으면 '이달의 소통 · 스파크 +30' 토스트 [보기] (lib/talk-spark.ts)"
       x-inventory: "#53"
       x-screens:
         - components/meet/club/club-board.tsx
@@ -3724,7 +3726,7 @@ paths:
 
         정원 초과 · 이미 가입 409.
 
-        (2026-12-03) 본문 {greeting}(선택, 200자)으로 가입 인사를 함께 보낼 수 있어요 — 대기 동안 신청에 붙어 있다가 방장이 승인하는 순간 게시판 '가입 인사'(GREETING) 글이 되고 첫 인사 +20✦ (승인 알림 · 푸시 본문에 '스파크 +20을 받았어요'). 거절 · 재신청이면 버려요.
+        (2026-12-03) 본문 {greeting}(선택, 200자)으로 가입 인사를 함께 보낼 수 있어요 — 대기 동안 신청에 붙어 있다가 방장이 승인하는 순간 게시판 '가입 인사'(GREETING) 글이 되고 이달의 소통 +30✦ — 그 달 처음일 때만 (승인 알림 · 푸시 본문에 '스파크 +30을 받았어요', 2026-12-05 · 서버는 아직 첫 인사 +20 한 번). 거절 · 재신청이면 버려요.
       x-status: change
       x-backend: "MobileClubMemberV2Controller POST /app/api/v2/clubs/{id}/members (ClubJoinGreetingV2Request{greeting} 선택) → ClubV2DetailResponse (늘 승인 대기 PENDING) (2026-12-01 · 2026-12-03 greeting)"
       x-gap: "승인 시 채팅 입장 시스템 메시지"
@@ -3899,7 +3901,7 @@ paths:
       description: >
         화면: components/meet/club/club-join.tsx '가입 신청을 보냈어요 · 가입 인사 미리 남길래요?'
 
-        규칙 (2026-12-03 서버): 승인 대기 중인 내 신청에만 붙어요 — 빈 글이면 지워요. 방장이 승인하는 순간 게시판 '가입 인사'(GREETING, 제목 '안녕하세요!') 글이 되고 첫 인사 +20✦ (승인 알림 · 푸시 본문에 함께). 거절 · 재신청이면 버려요. 신청 없음 404 · 대기 중이 아님 409 · 200자 넘음 400.
+        규칙 (2026-12-03 서버): 승인 대기 중인 내 신청에만 붙어요 — 빈 글이면 지워요. 방장이 승인하는 순간 게시판 '가입 인사'(GREETING, 제목 '안녕하세요!') 글이 되고 이달의 소통 +30✦ — 그 달 처음일 때만 (승인 알림 · 푸시 본문에 함께, 2026-12-05 · 서버는 아직 첫 인사 +20 한 번). 거절 · 재신청이면 버려요. 신청 없음 404 · 대기 중이 아님 409 · 200자 넘음 400.
 
         승인 뒤(멤버)에는 이 API 로 못 고쳐요 — 게시판 '가입 인사' 글 고치기(PUT /clubs/{id}/board-posts/{postId})를 써요.
       x-status: change
@@ -4237,12 +4239,13 @@ paths:
 
         활성 멤버십 회원만(아니면 409). 제목은 서버가 본문 첫 줄(100자)로 채우고, 카테고리는 BRANCH_LOUNGE · 공개범위 PUBLIC 으로 고정
         (예전 앱 팔로라운지 · 지점라운지에도 보여요). 지점은 branchCode 필수 — GET /community/posts/writable-branches 후보 중 하나(활성 멤버십 없으면 409).
-      x-status: existing
-      x-backend: MobileCommunityPostController POST /app/api/v2/community/posts (CommunityPostWriteRequest) → 201 CommunityPostResponse (2026-12-03 sparks — 첫 글 +20)
+      x-status: change
+      x-backend: MobileCommunityPostController POST /app/api/v2/community/posts (CommunityPostWriteRequest) → 201 CommunityPostResponse (2026-12-03 sparks — 서버는 아직 첫 글 +20)
         (피드 카드와 같은 모양) · MobileCommunityPostUseCase → PostService.writeTopicPost
       x-gap: >
         앱이 맞춘 장마다 확대 · 위치(frames)는 아직 서버 칸이 없어요 — 실서버 글은 틀 가운데로 꽉 채워 그려요.
         사진을 보이는 그대로 잘라 긴 변 1080px 로 줄여 올리기는 아직 안 해요(원본 그대로 올라가요).
+        스파크 규칙이 바뀌었어요 (2026-12-05 앱): 첫 글 · 첫 인사 +20 한 번(SparkReason.FIRST_POST · SparkEarnRules.FIRST_POST) → 이달의 소통 +30 달마다 한 번(멱등키 talk:{memberId}:{YYYY-MM}). 응답 sparks 는 그대로.
       x-inventory: "#50 · #51"
       x-screens:
         - app/compose.tsx
@@ -4481,9 +4484,10 @@ paths:
       description: |
         화면: components/common/comments-sheet.tsx 보내기 (답글 모드면 parentId)
         규칙: 답글은 1단까지(서버 강제). 비회원(체험)은 앱이 먼저 막아요.
-      x-status: existing
+      x-status: change
       x-backend: MobileCommunityCommentController POST /app/api/v2/community/posts/{postId}/comments
         (CommentCreateRequest) → CommentResponse
+      x-gap: "응답에 sparks(이번에 받은 스파크)를 더해 주세요 — 이달의 소통 +30, 그 달 처음 하나면 지급 (멱등키 talk:{memberId}:{YYYY-MM} · 2026-12-05 앱). 앱은 받으면 '이달의 소통 · 스파크 +30' 토스트 [보기] (lib/talk-spark.ts)"
       x-inventory: "#53"
       x-screens:
         - components/common/comments-sheet.tsx
@@ -5757,8 +5761,9 @@ paths:
       description: |
         화면: 후기 시트 입력칸
         규칙 (2026-12-03): 주최 회원 · 참여 신청한 회원이 이벤트 날짜가 지난 뒤에만 (아니면 403 · 409). 1~1000자, parentId 를 주면 답글. 201.
-      x-status: existing
+      x-status: change
       x-backend: "MobileEventReviewController POST /app/api/v2/events/{eventId}/reviews (CommentCreateRequest) → 201 CommentResponse (2026-12-03)"
+      x-gap: "응답에 sparks(이번에 받은 스파크)를 더해 주세요 — 이달의 소통 +30, 그 달 처음 하나면 지급 (멱등키 talk:{memberId}:{YYYY-MM} · 2026-12-05 앱). 앱은 받으면 '이달의 소통 · 스파크 +30' 토스트 [보기] (lib/talk-spark.ts)"
       x-screens:
         - app/events/[id].tsx
       x-app-code: "api/event-extras.ts"
@@ -6573,9 +6578,10 @@ paths:
       operationId: addHangoutComment
       summary: 번개 후기 댓글 달기
       description: "화면: app/meet/[id].tsx 후기 창 보내기"
-      x-status: existing
+      x-status: change
       x-backend: MobileHangoutController POST /hangouts/{id}/comments → 201
         CommentResponse
+      x-gap: "응답에 sparks(이번에 받은 스파크)를 더해 주세요 — 이달의 소통 +30, 그 달 처음 하나면 지급 (멱등키 talk:{memberId}:{YYYY-MM} · 2026-12-05 앱). 앱은 받으면 '이달의 소통 · 스파크 +30' 토스트 [보기] (lib/talk-spark.ts)"
       x-inventory: "#53"
       x-screens:
         - app/meet/[id].tsx
@@ -6983,8 +6989,9 @@ paths:
       operationId: writeHangoutReview
       summary: 번개 후기 · 답글 남기기
       description: "화면: hangout-reviews-sheet.tsx 입력칸. parentId 가 있으면 그 후기에 다는 답글. 호스트 · 확정 참여자만(403), 모임 날짜가 지난 뒤에만(409). 1~1000자."
-      x-status: existing
+      x-status: change
       x-backend: MobileHangoutReviewV2Controller POST /app/api/v2/hangouts/{id}/reviews (HangoutReviewWriteRequest{content, parentId} → HangoutReviewResponse) (2026-12-01)
+      x-gap: "응답에 sparks(이번에 받은 스파크)를 더해 주세요 — 이달의 소통 +30, 그 달 처음 하나면 지급 (멱등키 talk:{memberId}:{YYYY-MM} · 2026-12-05 앱). 앱은 받으면 '이달의 소통 · 스파크 +30' 토스트 [보기] (lib/talk-spark.ts)"
       x-screens:
         - components/meet/detail/hangout-reviews-sheet.tsx
       x-app-code: api/hangout-extras.ts
@@ -12111,7 +12118,7 @@ paths:
 
         잔액(weekPoints · sparks)은 GET /me/mypage summary · GET /me/sparks 로.
 
-        스파크 받은 기록 창 (2026-12-05): 내 리워드 › 스파크 모으기 줄(오늘 목표 · 연속 학습 · 출석 · 모임 · 첫 글 · 랭킹)을 누르면
+        스파크 받은 기록 창 (2026-12-05): 내 리워드 › 스파크 모으기 줄(오늘 목표 · 연속 학습 · 출석 · 모임 · 이달의 소통 · 랭킹)을 누르면
         그 방법으로 받은 기록을 최근 것부터 보여 줘요 (날짜 · +스파크, 받은 횟수 · 합). 앱은 지금 기기 장부에서 type 으로 걸러 최근 30개를 써요 →
         서버는 `currency=sparks&type=goal` 처럼 type 으로 거르고 size 로 잘라 주세요.
       x-status: new
@@ -12186,7 +12193,7 @@ paths:
       operationId: getMyPoints
       summary: 내 포인트 (이번 주 · 이번 달)
       description: |
-        규칙 (2026-12-03): KST 이번 주(월요일부터) · 이번 달 포인트. 포인트는 앱이 쌓지 않아요 — 단계 끝내기 · 출석 · 모임 · 첫 글 같은 원래 동작을 서버(RewardService)가 처리하며 장부에 남겨요.
+        규칙 (2026-12-03): KST 이번 주(월요일부터) · 이번 달 포인트. 포인트는 앱이 쌓지 않아요 — 단계 끝내기 · 출석 · 모임 · 이달의 소통(글 · 댓글 · 후기 · 고마워요) 같은 원래 동작을 서버(RewardService)가 처리하며 장부에 남겨요.
         앱은 아직 이 API 를 안 불러요 (단계 끝내기 응답 weekPoints · GET /me/mypage 를 써요).
       x-status: existing
       x-backend: "MobilePointV2Controller GET /app/api/v2/me/points → MyPointsV2Response {weekStart, weekPoints, monthStart, monthPoints} (2026-12-03)"
@@ -12427,8 +12434,9 @@ paths:
         잔액 = 장부 합계 (서버가 계산 · GET /me/mypage sparks 와 같은 값). 회수 · 관리자 조정으로 음수일 수 있어요.
         earnRules 는 서버 정책(SparkEarnRules) 순서 그대로, audience PRO 줄은 프로 · 스텝에게만 보여 줘요 (A35).
         지급 기준: docs/points-and-sparks.md · docs/frontend/api-additions.md '스파크 지급 기준'.
-      x-status: existing
+      x-status: change
       x-backend: MobileSparkV2Controller GET /app/api/v2/me/sparks → MySparksResponse (2026-12-01)
+      x-gap: "earnRules 의 '게시판 첫 글 · 첫 인사 +20' 줄을 '이달의 소통 (글 · 댓글 · 후기 · 고마워요) +30' 으로 바꿔 주세요 (SparkEarnRules · 2026-12-05 앱 data/my.ts SPARK_EARN)"
       x-inventory: A3
       x-screens:
         - app/me/customize.tsx
@@ -14175,8 +14183,9 @@ paths:
       summary: 고마워요 누르기 (멱등)
       description: |
         규칙 (2026-12-03): 받은 사람만 (쓴 리더 409). 받은 사람마다 처음 한 번만 쓴 리더에게 알려요.
-      x-status: existing
+      x-status: change
       x-backend: "MobileProsNoteV2Controller PUT /app/api/v2/me/pros-notes/{noteId}/thanks → ProsNoteThanksV2Response {thanked, thanksCount} (2026-12-03)"
+      x-gap: "PUT 응답에 sparks 를 더해 주세요 — 고마워요 처음 켤 때 이달의 소통 +30 (그 달 처음이면 · 멱등키 talk:{memberId}:{YYYY-MM} · 끄고 다시 켜도 그 달 한 번 · 2026-12-05 앱 me/notes/[id].tsx). DELETE 는 회수 안 해요"
       x-screens:
         - app/me/notes/[id].tsx
       x-app-code: "api/pros-notes.ts"
@@ -18027,7 +18036,7 @@ components:
         sparks:
           type: integer
           format: int64
-          description: 이 글로 받은 스파크 — 글쓰기 응답에만 (첫 글 · 첫 인사 +20, 이미 받았으면 0). 목록 · 상세 · 고치기 등은 늘 0 (2026-12-03)
+          description: 이 글로 받은 스파크 — 글쓰기 응답에만 (이달의 소통 +30 · 그 달 처음이면, 이미 받았으면 0 — 2026-12-05, 예전 첫 글 +20). 목록 · 상세 · 고치기 등은 늘 0
     ClubChatMessageV2:
       type: object
       required: [id, authorCode, authorName, host, mine, content, createdAt]
@@ -18174,6 +18183,10 @@ components:
             - string
             - "null"
           format: date-time
+        sparks:
+          type: integer
+          description: "이번 요청으로 받은 스파크 — 쓰기 응답에만 (이달의 소통 +30 · 그 달 처음이면, 아니면 0 · 2026-12-05 new). 목록 · 고치기 응답은 0 이거나 빼요"
+          example: 30
     HangoutReviewList:
       type: object
       required: [rows, totalCount, reviewCount]
@@ -22511,7 +22524,7 @@ components:
         sparks:
           type: integer
           format: int64
-          description: 이 글로 받은 스파크 — 글쓰기 응답에만 (첫 글 +20, 동아리 첫 글 · 첫 인사와 통틀어 한 번 — 이미 받았으면 0). 피드 · 상세는 늘 0 (2026-12-03)
+          description: 이 글로 받은 스파크 — 글쓰기 응답에만 (이달의 소통 +30 · 동아리 글 · 가입 인사 · 댓글 · 후기 · 고마워요와 통틀어 그 달 한 번, 이미 받았으면 0 — 2026-12-05, 예전 첫 글 +20). 피드 · 상세는 늘 0
     CommunityFeedPage:
       type: object
       required: [items, nextCursor]
@@ -23105,6 +23118,10 @@ components:
             - string
             - "null"
           format: date-time
+        sparks:
+          type: integer
+          description: "이번 요청으로 받은 스파크 — 쓰기 응답에만 (이달의 소통 +30 · 그 달 처음이면, 아니면 0 · 2026-12-05 new). 목록 · 고치기 응답은 0 이거나 빼요"
+          example: 30
     CommentThread:
       type: object
       required:
@@ -27489,7 +27506,7 @@ components:
       type: string
       description: >
         받은 · 쓴 방법 (state/ledger.ts RewardType, 늘리기만) — step 단계 처음 끝냄 · speed 빠른 답 보너스 · skip 구간 건너뛰기 ·
-        attend 세션 출석 · shop 상점에서 씀 · goal 오늘 목표 달성 · streak 연속 학습 · meet 모임 참여 · post 첫 글 · 첫 인사 · rank 주간 랭킹 TOP
+        attend 세션 출석 · shop 상점에서 씀 · goal 오늘 목표 달성 · streak 연속 학습 · meet 모임 참여 · post 이달의 소통 (2026-12-05 — 예전 첫 글 · 첫 인사, 장부 id talk:YYYY-MM) · rank 주간 랭킹 TOP
       enum:
         - step
         - speed
@@ -29342,6 +29359,10 @@ components:
           type: boolean
         thanksCount:
           type: integer
+        sparks:
+          type: integer
+          description: "이번 요청으로 받은 스파크 — 쓰기 응답에만 (이달의 소통 +30 · 그 달 처음이면, 아니면 0 · 2026-12-05 new). 목록 · 고치기 응답은 0 이거나 빼요"
+          example: 30
     StudyDiaryInput:
       type: object
       description: data/account.ts Diary {st, q, t}
