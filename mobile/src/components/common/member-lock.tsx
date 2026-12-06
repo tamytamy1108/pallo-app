@@ -39,6 +39,13 @@ export const LOUNGE_OPENS: Open[] = [
   { label: '번개 참여', d: LG_IC.bolt },
   { label: '동아리 가입', d: LG_IC.flag },
 ];
+const BELL_PATH = 'M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0';
+/** 이벤트 잠긴 칸: 이벤트에서 회원이 되면 열리는 것 (state/access eventJoin · 2026-12-07 사용자) */
+export const EVENT_OPENS: Open[] = [
+  { label: '이벤트 참여', d: PASS_PATH },
+  { label: '이벤트 제안', d: ICON_PATH.pen },
+  { label: '빈자리 알림', d: BELL_PATH },
+];
 
 /**
  * '지점 회원이 되면 열려요' 칸 (09-onboarding '회원 · 비회원 권한').

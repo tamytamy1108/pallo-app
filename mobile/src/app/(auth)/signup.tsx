@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
+import { useScrollEndPad } from '@/components/ui/scroll-end';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { signUpWithEmail, type Gender } from '@/api/auth';
@@ -34,6 +35,8 @@ const ERROR = '#B23A5A';
  * 가입하면 토큰이 바로 와서, 로그인 상태(api/session.tsx)가 /me 를 받아 가입 과정(약관 …)으로 보내요 (app/_layout.tsx).
  */
 export default function SignupScreen() {
+  // 맨 아래 여백 = 모든 화면 같은 ScrollEnd (홈 줄 위로 — 전에는 홈 줄을 안 더했어요)
+  const endPad = useScrollEndPad();
   const [form, setForm] = useState<SignupForm>(EMPTY_SIGNUP);
   // 한 번 벗어난 칸만 틀린 점을 보여요 (쓰는 중에 빨갛게 하지 않게)
   const [touched, setTouched] = useState<Partial<Record<SignupField, boolean>>>({});
@@ -88,7 +91,7 @@ export default function SignupScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <TopBar title="회원가입" fallback="/" />
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.body, { paddingBottom: endPad }]} keyboardShouldPersistTaps="handled">
         <Field label="이메일" required error={errorOf('email')}>
           <TextField
             placeholder="example@email.com"
@@ -226,7 +229,7 @@ function Field({ label, required, error, count, children }: { label: string; req
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
-  body: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 40, gap: 18 },
+  body: { paddingHorizontal: 18, paddingTop: 16, gap: 18 },
   field: { gap: 6 },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   // TextField 라벨과 같아요 (.lg-fl label)

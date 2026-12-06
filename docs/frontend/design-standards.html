@@ -118,6 +118,7 @@ h2{font-size:18px;font-weight:900;margin:0;text-wrap:balance}
       <div class="rule"><div><h3>위쪽 줄</h3><p>X · 진행 막대 · 숫자 · 스피커. 모든 화면 같아요.</p></div></div>
       <div class="rule"><div><h3>답하는 방식 탭 순서</h3><p>모든 화면 <b>단어 카드 → 말하기 → 쓰기</b> 순서예요. 두 칸이면 <b>말하기 | 쓰기</b> (AI 대화 · 상황 역할극 · 챌린지 · 스토리 · Lv.3·4 · 상황 맵 AI 미션 대화) 또는 <b>단어 카드 | 말하기</b> (따라 말하기 · 미션 익히기), 세 칸이면 단어 카드 | 말하기 | 쓰기.</p><p class="when">2026-12-07 맞춤 (상황 맵 AI 대화만 쓰기 | 말하기였어요)</p></div></div>
       <div class="rule"><div><h3>제목 줄 ↔ 첫 칸 간격 16</h3><p>‹ 뒤로 + 제목 아래 선이 있는 하위 화면(마이 하위 · 랭킹 · 배지 · 내 리워드 …)은 선 아래 <b>16</b> 띄우고 첫 칸이 시작해요. 공용 AccountPage 가 정해요 — 화면마다 따로 위 여백을 주지 않아요 (맨 위가 탭 줄이면 예외).</p><p class="when">2026-12-04 정함</p></div></div>
+      <div class="rule"><div><h3>맨 아래 여백 40 (ScrollEnd)</h3><p>끝까지 내렸을 때 마지막 칸 아래는 모든 화면 <b>40</b>이에요. 탭 화면은 탭 바 위로 40 (<code>TabScrollEnd</code>), 탭 바 없는 화면은 홈 줄 위로 40 (<code>useScrollEndPad</code>), 아래 고정 버튼 · 참여 바가 있으면 그 위로 40 (<code>ScrollEnd</code>). 화면마다 24 · 48 · 60 같은 숫자를 따로 쓰지 않아요.</p><p class="when">2026-11-28 정함 · 2026-12-07 가입 · 체험 예약 양식 · 연동 화면 · 자료 · 번개 신청 관리 · 랭킹 · 회원가입 · 이메일 로그인 · 챌린지 상세까지 맞춤</p></div></div>
       <div class="rule"><div><h3>문제 위 회색 안내 줄 없음</h3><p>“뜻에 맞는 표현을 골라요” 같은 줄 없이 문제부터.</p><p class="when">2026-12-03 맞춤</p></div></div>
       <div class="rule"><div><h3>한국어 뜻</h3><p>상황 맵 · Lv.1·2는 바로 보여요. Lv.3·4는 “뜻 보기”를 눌러야 보여요. 상황 맵 고급은 직원 말에 뜻이 없어요.</p></div></div>
       <div class="rule"><div><h3>시간 · 다시 하기</h3><p>모든 시계는 <b>30초</b>까지, 끝나면 넘어가요. 다시 하기는 [한 번 더] / [다음]으로 고를 수 있게, 억지로 다시 시키지 않아요.</p></div></div>
@@ -169,6 +170,7 @@ h2{font-size:18px;font-weight:900;margin:0;text-wrap:balance}
     <div class="rules">
       <div class="rule"><div><h3>짧게</h3><p>안내 · 힌트는 한 줄 + 1~3 낱말 버튼. “· 지금은…” 같은 설명 붙이지 않아요.</p></div></div>
       <div class="rule"><div><h3>표준 낱말</h3><p>수정됨 · 수정 · 멤버처럼 흔한 말. 레벨은 “Lv.2”. 아이템은 “스파크”로 사요. 회원 캐릭터는 “팔로로”. 스터디 맵은 과 · 단계, 상황 맵은 퀘스트.</p></div></div>
+      <div class="rule"><div><h3>버튼 글자는 잘리지 않게</h3><p>버튼 글자가 '…'로 잘리면 글자를 줄여요 (글자 크기는 그대로). 남은 자리 · 개수 · 이유는 위 정보 줄에 두고 버튼엔 핵심 낱말만: “참여하기” (“참여하기 · 남은 자리 2” 아님), “내가 주최해요”.</p><p class="when">2026-12-07 정함 · 이벤트 상세 아래 버튼</p></div></div>
       <div class="rule"><div><h3>모양 규칙</h3><p>글자 · 스티커 · 제목은 기울이지 않아요 (작은 장식 아이콘만). 캐릭터는 카드 검은 선 안쪽으로 3 이상 띄워요. 축하 제목은 단계 이름 (“개념 활동 완료!”).</p></div></div>
     </div>
   </section>
@@ -195,6 +197,7 @@ h2{font-size:18px;font-weight:900;margin:0;text-wrap:balance}
       <div class="t"><span class="st ask">정하기</span><div>Lv.3·4 독해 힌트는 이름표 대신 “힌트 · 지문의 이 부분” 문장으로 시작해요<small>다른 힌트처럼 작은 이름표(“지문”)로 바꿀지</small></div></div>
       <div class="t"><span class="st ask">정하기</span><div>Lv.4 힌트 칩은 연보라 (키워드 알약과 같은 색으로 12월 2일 정함)<small>힌트 칸 연노랑과 다르게 둘지</small></div></div>
       <div class="t"><span class="st ask">정하기</span><div>짝 맞추기 30초 시계: 상황 맵 Word Bank는 첫 카드를 누를 때 시작, 스터디 맵은 화면이 뜨자마자 시작<small>한쪽으로 맞출지</small></div></div>
+      <div class="t"><span class="st open">다름</span><div>학습 화면(레슨 · 상황 맵 단계 · Lv.3·4)은 아래 공부 버튼 칸 위 여백이 12 · 16 · 20 · 24로 달라요 (맨 아래 여백 40 규칙 밖)<small>src/components/lesson/task-layout.tsx · study-layout.tsx · lesson34/frame.tsx · scene/flow · quiz · bank · talk</small><small>리액션 띠 · 그라데이션과 함께 봐야 해서 맞출지 정하기</small></div></div>
       <div class="t"><span class="st open">다름</span><div>지도 왼쪽 아래 퀘스트 이름 칸은 눌러도 반응이 없어요<small>누르면 그 퀘스트가 열리게 할지</small></div></div>
       <div class="t"><span class="st done">맞춤</span><div>정답 띠 한국어 · 문제 위 회색 줄 · 문제 글자 크기 · 짝 맞추기 판 · 힌트 칸 · 해설 카드 · 커밍순 · 축하 제목 · 일본어 초급 로마자<small>2026-12-03</small></div></div>
       <div class="t"><span class="st done">맞춤</span><div>2차: 시작 팝업 · 그만하기 창 · 대화 마치기(36 알약) · 한 번 더 · Lv.3·4 짝 카드 · 결과 띠 · 듣기 버튼 32/40 · 저장 버튼 · 위 줄 소리 · X 40 · 키워드 알약 · 단계 카드 · 리스닝 카드 · 틀린 보기 · 아래 흐림 26 · 짝 맞추기 안내 없앰 · 카드 엄지 자리<small>2026-12-03</small></div></div>
