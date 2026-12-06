@@ -56,7 +56,8 @@ export function MyHero({
     <>
       <Raised radius={Radius.card}>
         <View style={[styles.card, { width }]}>
-          <AvatarStage av={av} width={stageW} border big />
+          {/* 말풍선은 왼쪽 위 스파크 칸(무대 안 y 16~41) 아래로 — 겹쳐서 글자가 가려졌어요 (2026-12-04) */}
+          <AvatarStage av={av} width={stageW} border big sayTop={SAY_TOP} />
           <Pressable
             onPress={() => {
               sfx('tap');
@@ -77,10 +78,19 @@ export function MyHero({
               </View>
             )}
           </Pressable>
-          <View style={styles.spark} accessibilityLabel={sparks == null ? '스파크 불러오는 중' : `스파크 ${sparks}개`}>
+          {/* 스파크 칸 → 내 리워드 › 스파크 (잔액 · 이번 주 받은 것 · 모으는 방법) */}
+          <Pressable
+            onPress={() => {
+              sfx('tap');
+              router.push('/me/rewards?tab=sparks');
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={sparks == null ? '스파크 불러오는 중 · 내 리워드' : `스파크 ${sparks}개 · 내 리워드`}
+            hitSlop={8}
+            style={({ pressed }) => [styles.spark, pressed && styles.sparkDown]}>
             <SparkIcon />
             <PText style={styles.sparkN}>{sparks == null ? '–' : sparks.toLocaleString()}</PText>
-          </View>
+          </Pressable>
           <View style={styles.id}>
             <View style={styles.nameRow}>
               <PText style={styles.name}>{me.name}</PText>
@@ -240,6 +250,9 @@ function DecoShadow() {
   );
 }
 
+/** 무대 안 말풍선 윗자리: 스파크 칸(top 28 - 카드 여백 10 - 무대 테두리 2 = 16 · 높이 25) 아래 6pt */
+const SAY_TOP = 47;
+
 const styles = StyleSheet.create({
   card: { padding: 10, gap: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: Radius.card, backgroundColor: Colors.white },
   deco: { position: 'absolute', top: 22, right: 22, zIndex: 4 },
@@ -259,6 +272,7 @@ const styles = StyleSheet.create({
   },
   spark: { position: 'absolute', top: 28, left: 22, zIndex: 4, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: 14, paddingVertical: 4, paddingHorizontal: 10 },
   sparkN: { fontFamily: Font.display, fontSize: 13, lineHeight: 17 },
+  sparkDown: { opacity: 0.7 },
   id: { paddingHorizontal: 6, paddingBottom: 6, gap: 2 },
   nameRow: { flexDirection: 'row', alignItems: 'center' },
   name: { fontFamily: Font.display, fontSize: 22, lineHeight: 28 },

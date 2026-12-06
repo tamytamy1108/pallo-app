@@ -29,7 +29,7 @@ export const LastSeat: Story = { args: { it: { ...MEET, cur: 7 } } };
 /** 파티(무료) — '주최' */
 export const FreeParty: Story = { args: { it: { ...MEET, party: true, host: 'PALLO 본사' } } };
 /** 참가비 + 할인 전 금액 + 입금 계좌 */
-export const Paid: Story = { args: { it: { ...MEET, party: true, fee: 15000, fee0: 20000 }, acct: ['국민은행', '123456-01-234567', '(주)팔로'] } };
+export const Paid: Story = { args: { it: { ...MEET, party: true, fee: 15000 }, acct: ['국민은행', '123456-01-234567', '(주)팔로'] } };
 /** 설문 있음 (필수 · 여럿 고르기 · 짧은 글) */
 export const WithSurvey: Story = { args: { it: { ...MEET, party: true, fee: 15000 }, acct: ['국민은행', '123456-01-234567', '(주)팔로'], questions: [SURVEY_LIB.after, SURVEY_LIB.table, SURVEY_LIB.allergy] } };
 /** 닫힘 */

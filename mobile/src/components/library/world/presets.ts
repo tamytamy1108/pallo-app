@@ -23,7 +23,7 @@ export const MAP_PRESETS = {
   'island-campus-ja': { build: 'campus-ja', stops: 8 },
   /** 스터디 맵 (교재 책장 섬) — 상황 맵에는 쓰지 않아요 */
   'island-study': { build: 'study2', stops: 5 },
-  /** 일본어 스터디 맵 (일본 도시 섬 · 오키나와 → 홋카이도, Lv.0(0 · 0.5) · 1 · 2 · 3 · 4) — 상황 맵에는 쓰지 않아요 */
+  /** 일본어 스터디 맵 (일본 도시 섬 · 오키나와 → 삿포로, Lv.0(0 · 0.5) · 1 · 2 · 3 · 4) — 상황 맵에는 쓰지 않아요 */
   'island-study-ja': { build: 'japan', stops: 5 },
 } as const satisfies Record<string, MapPreset>;
 

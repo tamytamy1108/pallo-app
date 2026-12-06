@@ -330,11 +330,11 @@ export function DailyTalk({
       <PText style={st.nopreT} color="#B4233A">
         예습을 안 했어요
       </PText>
-      <Pressable onPress={goPrep} accessibilityRole="button" accessibilityLabel="예습 하러 가기" hitSlop={6}>
+      <Pressable onPress={goPrep} accessibilityRole="button" accessibilityLabel="예습하러 가기" hitSlop={6}>
         {({ pressed }) => (
           <View style={[st.nopreBtn, pressed && st.nopreBtnDown]}>
             <PText style={st.nopreA} color={Colors.ink}>
-              예습 하기
+              예습하기
             </PText>
           </View>
         )}
@@ -389,7 +389,7 @@ export function DailyTalk({
           {/* 질문 미리 보기와 같은 버튼: 별표 0/3 → 3개 고르면 시작 */}
           <FootRow>
             <GoBtn
-              label={sel.length === 3 ? "별표 3개로 시작" : `별표 ${sel.length}/3`}
+              label={sel.length === 3 ? "시작" : `별표 ${sel.length}/3`}
               disabled={sel.length !== 3}
               onPress={() =>
                 begin([

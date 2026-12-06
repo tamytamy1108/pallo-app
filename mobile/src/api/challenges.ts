@@ -40,7 +40,7 @@ import {
   type Challenge,
   type ChEntry,
 } from '@/data/challenge';
-import { CARD_DESIGNS } from '@/data/poster-colors';
+import { knownDesign } from '@/data/poster-colors';
 import { getMe } from '@/state/me';
 
 import { Platform } from 'react-native';
@@ -89,6 +89,9 @@ export type ChallengeSummary = {
   verifiedToday: boolean;
   /** 내가 찜했는지 (카드의 하트 · 참여 여부와 상관없어요) */
   saved: boolean;
+  /** 연 사람 — 카드 네모 칸 왼쪽 아래 프로필 (상세의 hostName · hostAvatarPath 와 같아요 · 서버가 아직 안 보내면 undefined) */
+  hostName?: string;
+  hostAvatarPath?: string | null;
 };
 
 /** 분류 칩 하나 — 마스터데이터 code · 이름. code 를 라운지 조회 category 로 그대로 보내요 */
@@ -149,6 +152,8 @@ function mockSummary(p: Challenge): ChallengeSummary {
     viewerRole: p.mine ? 'HOST' : isJoined(p, s) ? 'MEMBER' : 'NONE',
     verifiedToday: !pre && !!s.checked[p.id],
     saved: !!s.saved[p.id],
+    hostName: p.who,
+    hostAvatarPath: null,
   };
 }
 
@@ -511,8 +516,8 @@ export function toggleChallengeVerificationCommentLike(id: string, postId: numbe
 
 // ---- 오늘 인증 올리기 ----
 
-/** 인증 한 번에 올릴 수 있는 사진 수 (서버 MobileChallengeVerificationCreateRequest 최대 3장) */
-export const CHALLENGE_VERIFY_MAX_PHOTOS = 3;
+/** 인증 한 번에 올릴 수 있는 사진 수 (서버 MobileChallengeVerificationCreateRequest 와 같게 1장) */
+export const CHALLENGE_VERIFY_MAX_PHOTOS = 1;
 /** 인증 글 최대 길이 (서버 500자) */
 export const CHALLENGE_VERIFY_MAX_LEN = 500;
 
@@ -602,7 +607,7 @@ function mockCreate(body: ChallengeCreateBody): ChallengeApplication {
     guide: body.description,
     pw: body.card?.words ?? [],
     pbg: body.card?.color,
-    pdes: CARD_DESIGNS.find((d) => d.key === body.card?.design)?.key,
+    pdes: knownDesign(body.card?.design),
     plan: planOf(body.startDate, D, body.verifyTimesPerWeek != null, body.verifyTimesPerWeek ?? 7),
     cover: body.imagePath ?? undefined,
   });

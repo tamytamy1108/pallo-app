@@ -8,6 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 
 import { createStore } from '@/lib/store';
+import { mockOnlyPersist, savePrefs } from '@/state/app-prefs';
 
 /**
  * 프로토타입 이름과 짝: hop=boing(노랑 팔로 깡충) · big=pop(노란 큰 버튼 '뿅') · toggle=pluck(켜고 끄기 · 좋아요 '띵')
@@ -16,13 +17,15 @@ import { createStore } from '@/lib/store';
  * · refresh(당겨서 새로고침 '뾱') · pull(끌어 내리기 시작 '뽀옹')
  * · 회차 완료 장면: whoosh(날아 들어오기 · 코스터 '휙') · burner(열기구 '화르륵') · launch(우주 발사 '슝') · sparkle(꾸미기 소품 받기 '반짝') · chime(관람차 불 '띵') — scripts/sfx/scene-sfx.py 로 구워요
  */
-export type Sfx = 'correct' | 'wrong' | 'hop' | 'peek' | 'save' | 'fanfare' | 'quit' | 'tap' | 'back' | 'tab' | 'big' | 'toggle' | 'open' | 'send' | 'card' | 'nav' | 'pick' | 'soft' | 'tick' | 'tick-hi' | 'refresh' | 'pull' | 'whoosh' | 'burner' | 'launch' | 'sparkle' | 'chime' | 'celebrate' | 'count-0' | 'count-1' | 'count-2' | 'count-3' | 'count-4' | 'count-end';
+export type Sfx = 'correct' | 'wrong' | 'hop' | 'peek' | 'save' | 'fanfare' | 'quit' | 'tap' | 'back' | 'tab' | 'big' | 'toggle' | 'open' | 'send' | 'card' | 'nav' | 'pick' | 'soft' | 'tick' | 'tick-hi' | 'refresh' | 'pull' | 'whoosh' | 'burner' | 'launch' | 'sparkle' | 'chime' | 'celebrate' | 'count-0' | 'count-1' | 'count-2' | 'count-3' | 'count-4' | 'count-end' | 'aww';
 export type HapticKind = 'tap' | 'select' | 'success' | 'warning' | 'error';
 
 const FILES = {
   tap: require('@/assets/sfx/tap.wav'),
   correct: require('@/assets/sfx/correct.wav'),
   wrong: require('@/assets/sfx/wrong.wav'),
+  // 짝 맞추기 시간이 끝났을 때 귀여운 '뿌-우…' (아래로 미끄러지는 두 음 · 2026-12-03)
+  aww: require('@/assets/sfx/aww.wav'),
   hop: require('@/assets/sfx/hop.wav'),
   peek: require('@/assets/sfx/peek.wav'),
   save: require('@/assets/sfx/save.wav'),
@@ -67,12 +70,24 @@ const FILES = {
 } satisfies Record<string, number>;
 type SfxFile = keyof typeof FILES;
 
-/** 효과음 켜고 끄기 (설정 › 효과음). 프로토타입 `pallo-sound` 처럼 기기에 남아요 (폰 · 웹 모두) */
-const soundStore = createStore({ on: true }, { persist: { key: 'sound' } });
+/**
+ * 효과음 켜고 끄기 (설정 › 효과음). 계정마다 서버에 남아요 (PATCH /me/preferences soundOn · state/app-prefs) — 소리 낼 때마다 바로 읽어서 값은 이 가게(메모리)에.
+ * 실서버는 로그인 뒤 PreferencesSync 가 서버 값을 넣어 줘요. 가짜 서버는 프로토타입 `pallo-sound` 처럼 기기에 남아요.
+ */
+const soundStore = createStore({ on: true }, mockOnlyPersist<{ on: boolean }>({ key: 'sound' }));
 // React Compiler 가 x.use() 를 React use() 로 보지 않게 useXxx 이름으로 꺼내 써요
 const useSoundStore = soundStore.use;
 export const useSfxOn = () => useSoundStore((s) => s.on);
-export const setSfxOn = (on: boolean) => soundStore.set({ on });
+/** 바로 바꿔 보여 주고 서버로 — 실패하면(아직 그 값이면) 되돌려요 */
+export const setSfxOn = (on: boolean) => {
+  const prev = soundStore.get().on;
+  soundStore.set({ on });
+  savePrefs({ soundOn: on }).catch(() => {
+    if (soundStore.get().on === on) soundStore.set({ on: prev });
+  });
+};
+/** 서버 값으로 맞춰요 (PreferencesSync 만 — 서버로 다시 보내지 않아요) */
+export const applySfxOn = (on: boolean) => soundStore.set({ on });
 
 // 소리마다 플레이어 하나 (처음 울릴 때 만들어 두고 계속 다시 써요)
 // keepAudioSessionActive: 효과음이 끝나도 앱 소리 창구(아이폰 AVAudioSession)를 닫지 않아요.
@@ -149,9 +164,25 @@ export function flushTapSound() {
   play(name, key);
 }
 
+/**
+ * 효과음이 끝나는 때 — 리액션 한마디(lesson/react-voice)가 정답 '딩' · 오답 · 축하 종소리와 겹치지 않고 그 뒤에 나오게.
+ * 길이는 assets/sfx WAV 길이(ms) · 짧은 버튼 소리는 겹쳐도 괜찮아서 안 적어요.
+ */
+const LEN_MS: Partial<Record<SfxFile, number>> = { correct: 540, wrong: 470, aww: 900, fanfare: 1100, celebrate: 1600, hop: 380, sparkle: 710, whoosh: 700, burner: 900, launch: 1400, chime: 890 };
+let sfxUntil = 0;
+/** 지금 울리는(또는 곧 울릴) 긴 효과음이 끝날 때까지 남은 ms */
+export const sfxBusyFor = () => Math.max(0, sfxUntil - Date.now());
+/** 곧 울릴 효과음 자리를 미리 잡아요 — 지금부터 ms 뒤까지 (짝 맞추기 '뿌-우'처럼 늦게 울리는 소리) */
+export const holdSfx = (ms: number) => {
+  sfxUntil = Math.max(sfxUntil, Date.now() + ms);
+};
+/** 효과음이 켜져 있는지 (설정 › 효과음 · 화면 밖에서 읽을 때) */
+export const isSfxOn = () => soundStore.get().on;
+
 function play(name: Sfx, noteKey?: string) {
   if (!soundStore.get().on) return;
   const file: SfxFile = name === 'card' ? (`card-${cardTurn++ % 3}` as SfxFile) : name === 'tap' && noteKey ? noteFor(noteKey) : name;
+  holdSfx(LEN_MS[file] ?? 0);
   try {
     const p = player(file);
     void p.seekTo(0);

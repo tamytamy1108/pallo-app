@@ -141,7 +141,7 @@ function UsageLog({ membershipId }: { membershipId: number }) {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingTop: 4 },
+  body: {},
   card: { padding: 16 },
   small: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   defer: { alignSelf: 'flex-start', marginTop: 4, paddingVertical: 2, paddingHorizontal: 8, borderRadius: 9, backgroundColor: Colors.cream },

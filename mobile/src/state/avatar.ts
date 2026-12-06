@@ -120,7 +120,7 @@ export function randomLook(
   return x;
 }
 
-const look = (a: Avatar) => JSON.stringify([a.bg, a.hc, a.eq, a.flip, a.say]);
+const look = (a: Avatar) => JSON.stringify([a.body, a.bg, a.hc, a.eq, a.flip, a.say]);
 export const avatarChanged = (d: Avatar, saved: Avatar) => look(d) !== look(saved);
 
 /**

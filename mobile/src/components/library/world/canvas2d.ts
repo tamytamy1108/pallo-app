@@ -6,8 +6,10 @@ import { Platform } from 'react-native';
 import * as THREE from 'three';
 
 import { SoftCanvas, SoftPath2D } from './soft-canvas';
+import { devPhone } from './world-support';
 
-const WEB = Platform.OS === 'web' && typeof document !== 'undefined';
+// 개발용 ?map=phone 이면 웹도 폰처럼 soft-canvas 로 칠해요 (폰 시간 재기)
+const WEB = Platform.OS === 'web' && typeof document !== 'undefined' && !devPhone();
 
 export function makeCanvas(w = 300, h = 150) {
   if (WEB) {

@@ -271,10 +271,18 @@ export const AvatarChar = memo(function AvatarChar({ av, width: w, flip = av.fli
   );
 });
 
-type StageProps = { av: Avatar; width: number; border?: boolean; big?: boolean; style?: StyleProp<ViewStyle> };
+type StageProps = {
+  av: Avatar;
+  width: number;
+  border?: boolean;
+  big?: boolean;
+  style?: StyleProp<ViewStyle>;
+  /** 말풍선 윗자리(pt) — 무대 왼쪽 위에 다른 칸(마이 스파크 칸)이 얹히면 그 아래로 내려요 */
+  sayTop?: number;
+};
 
 /** 캐릭터 룸: 배경 + 효과 + 캐릭터 + 말풍선 (프로토타입 .av-stage · 300:220 · 둥글기 20) */
-export function AvatarStage({ av, width, border = false, big = false, style }: StageProps) {
+export function AvatarStage({ av, width, border = false, big = false, style, sayTop }: StageProps) {
   const bw = border ? 2 : 0;
   const iw = width - bw * 2;
   const ih = width * STAGE_RATIO - bw * 2;
@@ -295,7 +303,7 @@ export function AvatarStage({ av, width, border = false, big = false, style }: S
       })}
       <AvatarChar av={av} width={cw} style={{ position: 'absolute', left: iw * 0.18, top: ih * 0.9 - cw * CHAR_RATIO }} />
       {/* 말풍선은 무대 왼쪽 위 — 캐릭터 팔 · 손에 든 아이템보다 위에 두고, 머리(모자 · 귀)에 닿지 않게 폭을 줄였어요 (2026-11-29) */}
-      {!!av.say && <SayBubble text={av.say} big={big} maxWidth={iw * 0.4} left={iw * 0.05} top={ih * 0.06} />}
+      {!!av.say && <SayBubble text={av.say} big={big} maxWidth={iw * 0.4} left={iw * 0.05} top={sayTop ?? ih * 0.06} />}
     </View>
   );
 }

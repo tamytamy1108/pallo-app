@@ -34,6 +34,7 @@ describe('푸시 → 배너', () => {
     ['HOST_CERTIFICATION', 'h1', '/lounge?tab=meet'],
     ['PROS_NOTE', undefined, '/me/notes'],
     ['BADGE', 'first-hangout', '/me/badges'],
+    ['SPARK', undefined, '/me/rewards?tab=sparks'],
     ['BUG_REPORT', 'b1', '/me/support?view=bug&tab=list&open=b1'],
     ['BUG_REPORT', undefined, '/me/support?view=bug&tab=list'],
   ])('종류 %s → %s', (type, referenceId, href) => {

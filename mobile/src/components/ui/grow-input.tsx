@@ -18,6 +18,8 @@ type Props = ComponentProps<typeof TextInput> & {
 };
 
 const isWeb = Platform.OS === 'web';
+/** 보내고 비운 뒤 키보드가 같은 글을 다시 넣는 걸 막는 시간 */
+const CLEAR_GUARD_MS = 800;
 /**
  * 아이폰(새 구조): 높이를 직접 정하면 글이 늘어도 칸 크기가 안 바뀌어서 onContentSizeChange 가 다시 안 와요 (칸 크기가 바뀔 때만 알려 줘요)
  * — 그래서 칸이 한 줄에 멈춰 있었어요. 아이폰은 높이를 정하지 않고 minHeight · maxHeight 사이에서 글 높이대로 스스로 늘게 둬요.
@@ -150,6 +152,17 @@ export const GrowInput = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
     if (isWeb) measureWeb();
   }, [rest.value, measureWeb]);
 
+  /**
+   * 보내고 비운 글이 되살아나지 않게: 아이폰은 키보드가 내려가며 쓰던 낱말을 확정하면서 onChangeText 로 보낸 글을 다시 넣어요
+   * ('Yes ues' 가 보낸 뒤에도 칸에 남던 것 · 수정 메모 3 #71). 밖에서 '' 로 비운 직후 잠깐은 비우기 전 글과 똑같은 글이 오면 무시해요.
+   */
+  const lastVal = useRef(rest.value);
+  const cleared = useRef<{ v: string; at: number } | null>(null);
+  useLayoutEffect(() => {
+    if (rest.value === '' && lastVal.current) cleared.current = { v: lastVal.current, at: Date.now() };
+    lastVal.current = rest.value;
+  }, [rest.value]);
+
   return (
     <TextInput
       {...rest}
@@ -159,6 +172,13 @@ export const GrowInput = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
       rows={selfSizing ? undefined : 1}
       scrollEnabled={capped}
       onChangeText={(t) => {
+        const c = cleared.current;
+        if (c && Date.now() - c.at < CLEAR_GUARD_MS && t.trim() === c.v.trim()) {
+          // 칸 안 글자도 다시 비워요 (값은 이미 '' 라 다시 그려도 칸이 안 지워져요)
+          inner.current?.clear();
+          return;
+        }
+        cleared.current = null;
         onChangeText?.(t);
         if (isWeb) {
           measureWeb();

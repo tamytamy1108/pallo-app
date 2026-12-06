@@ -26,7 +26,9 @@ const PATTERN_MAIN: Step[] = [
 /** Lv.1 · 2 말해 보기: 교재 질문으로 AI 와 꼬리 질문 대화 (영어 AI 프리토킹과 같은 화면) */
 const TALK_AI: Step = { id: 'jtalk', t: '話してみよう', d: 'AI와 교재 질문으로 꼬리 질문 대화', min: 6, xp: 15 };
 const QUIZ: Step = { id: 'jquiz', t: '스피킹 퀴즈', d: '예문 보고 · 들으며 뜻 고르기 · 한국어 보고 일본어로', min: 5, xp: 10 };
-const VOCAB: Step = { id: 'jvoc', t: '단어장 복습', d: '이 과 낱말 뜻 짝 맞추기 · 한자 읽기 고르기', min: 4, xp: 10 };
+// 초급(Lv.0 · 1)은 한자가 없어서 한자 읽기 고르기가 없어요 (2026-12-03)
+const VOCAB: Step = { id: 'jvoc', t: '단어장 복습', d: '이 과 낱말 뜻 짝 맞추기 · Lv.2는 한자 읽기도', min: 4, xp: 10 };
+const VOCAB0: Step = { ...VOCAB, d: '이 과 낱말 뜻 짝 맞추기' };
 const EXTRA: Step = { id: 'jextra', t: '말하기 활동', d: '교재 ACTIVITY 02 · 표현 짝 맞추기 → 한국어 보고 일본어로', min: 6, xp: 15 };
 
 const WARM: Step = { id: 'jwarm', t: 'ウォームアップ', d: '워밍업 질문 2개 · 예시 답 보고 내 답', min: 4, xp: 5 };
@@ -48,7 +50,7 @@ export const JA_STEPS: Record<JaKind, Record<StageKey, Step[]>> = {
       { id: 'kshiri', t: 'しりとり 끝말잇기', d: '끝 글자가 이어지게 낱말 순서 맞추기', min: 3, xp: 10 },
     ],
   },
-  jaBasic: { pre: PATTERN_PRE, main: PATTERN_MAIN, post: [QUIZ, VOCAB] },
+  jaBasic: { pre: PATTERN_PRE, main: PATTERN_MAIN, post: [QUIZ, VOCAB0] },
   jaPattern: { pre: PATTERN_PRE, main: [PATTERN_MAIN[0], PATTERN_MAIN[1], TALK_AI], post: [QUIZ, EXTRA, VOCAB] },
   jaFree: {
     pre: [WARM, { id: 'jjread', t: 'ジャーナル 읽기', d: '본문 듣고 카드로 이어 읽기 · 今日の表現', min: 6, xp: 10 }],

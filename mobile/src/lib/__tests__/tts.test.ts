@@ -14,7 +14,7 @@ jest.mock('expo-speech', () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { isSpeaking, readLines, speak, stopSpeaking } from '../tts';
+import { isSpeaking, readLines, speak, stopReaction, stopSpeaking, voiceTextOf } from '../tts';
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -85,4 +85,71 @@ test('읽는 게 없으면 멈춤을 보내지 않아요', () => {
   speak('x');
   expect(stops).toEqual([]);
   expect(calls.map((c) => c.text)).toEqual(['x']);
+});
+
+test('일본어 낱말을 기기 음성이 다른 말로 읽으면 가나로 보내요 (Word Bank 暇 → か 로 읽던 것)', () => {
+  speak('暇');
+  expect(last().text).toBe('ひま');
+  // 문장 속 暇 는 문맥으로 바르게 읽어서 그대로 · 띄어쓰기 · 읽기 표시는 빼요
+  expect(voiceTextOf('木曜日は 暇です。')).toBe('木曜日は暇です。');
+  expect(voiceTextOf('暇《ひま》')).toBe('ひま');
+});
+
+describe('리액션 한마디 (reaction) — 다음 줄은 끊지 않고 리액션 뒤에', () => {
+  test('리액션을 읽는 중에 온 줄은 리액션이 끝난 뒤에 읽어요 (멈춤 없이)', () => {
+    const done = jest.fn();
+    speak('Nice try!', { reaction: true });
+    speak('I would like a latte.', { onEnd: done });
+    expect(calls.map((c) => c.text)).toEqual(['Nice try!']);
+    calls[0].opts.onDone?.();
+    jest.advanceTimersByTime(0);
+    expect(last().text).toBe('I would like a latte.');
+    expect(stops).toEqual([]);
+    last().opts.onDone?.();
+    expect(done).toHaveBeenCalledWith('done');
+  });
+
+  test('리액션이 너무 길면(0.9초) 끊고 다음 줄을 읽어요', () => {
+    speak('Nice try!', { reaction: true });
+    speak('next');
+    jest.advanceTimersByTime(900);
+    expect(stops).toEqual([1]);
+    jest.advanceTimersByTime(80);
+    expect(last().text).toBe('next');
+  });
+
+  test('기다리는 줄이 둘이면 마지막 것만 · 앞 줄은 replaced 로 끝나요', () => {
+    const first = jest.fn();
+    speak('Great!', { reaction: true });
+    speak('a', { onEnd: first });
+    speak('b');
+    expect(first).toHaveBeenCalledWith('replaced');
+    calls[0].opts.onDone?.();
+    jest.advanceTimersByTime(0);
+    expect(calls.map((c) => c.text)).toEqual(['Great!', 'b']);
+  });
+
+  test('stopSpeaking 은 리액션과 기다리는 줄을 같이 멈춰요', () => {
+    const waiting = jest.fn();
+    speak('Great!', { reaction: true });
+    speak('a', { onEnd: waiting });
+    stopSpeaking();
+    expect(waiting).toHaveBeenCalledWith('cancelled');
+    jest.advanceTimersByTime(2000);
+    expect(calls.map((c) => c.text)).toEqual(['Great!']);
+    expect(isSpeaking()).toBe(false);
+  });
+
+  test('stopReaction 은 리액션만 멈추고 기다리던 줄은 바로 읽어요 · 리액션이 아닌 줄은 안 멈춰요', () => {
+    speak('Great!', { reaction: true });
+    speak('a');
+    stopReaction('Great!');
+    jest.advanceTimersByTime(0);
+    expect(last().text).toBe('a');
+    stops.length = 0;
+    stopReaction('Great!');
+    stopReaction();
+    expect(stops).toEqual([]);
+    expect(isSpeaking()).toBe(true);
+  });
 });

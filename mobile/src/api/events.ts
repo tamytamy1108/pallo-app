@@ -62,6 +62,10 @@ export type ServerEvent = {
   applied: boolean;
   /** 참여 전 설문 — 상세 · 신청 · 취소 응답에만 (목록 · 없으면 null). 가짜 서버는 안 채워요 */
   applicationSurvey?: ServerApplicationSurvey | null;
+  /** 입금 계좌 — 상세 · 신청 · 취소 응답에만. 참가비 있는 이벤트이고 지점이 지점 안내에 계좌를 적었을 때만 (아니면 null) */
+  account?: { bankName: string; accountNumber: string; holder: string } | null;
+  /** 문의 전화 — 상세 · 신청 · 취소 응답에만. 지점이 직접 연 이벤트이고 지점 안내에 전화번호를 적었을 때만 (회원 주최면 null). hours = 통화 가능 시간 */
+  contact?: { phone: string; hours: string | null } | null;
 };
 
 /** 설문 문항 (백엔드 SurveyQuestion — JSON 문서 그대로). 참여 전 설문엔 RATING 이 없어요. */
@@ -107,7 +111,7 @@ const SAMPLE_CATEGORY: Record<EventItem['ev'], string> = { party: 'PARTY', class
 
 /**
  * 가짜 서버가 처음 들고 있는 이벤트 — 예시 이벤트(data/events EVENTS)를 서버 모양으로 (id 그대로, 다가오는 것 · 지난 것 섞여 있어요).
- * 서버 모양에 없는 값(인원 · 할인 전 금액 · 설문 · 포스터 글자 …)은 화면 쪽 withSampleExtras 가 같은 id 로 채워요.
+ * 서버 모양에 없는 예시 값(설문 · 계좌 · 연락처 · 소개 …)은 화면 쪽 withSampleExtras 가 같은 id 로 채워요.
  * '전 지점' 이벤트는 지점 코드가 비어 있어요(진짜 서버엔 없는 모양 — 지점을 골라도 늘 보여요).
  */
 function sampleEvents(): ServerEvent[] {

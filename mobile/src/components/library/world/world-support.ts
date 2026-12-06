@@ -4,6 +4,7 @@
  * - 폰: 미리 알 길이 없어서 일단 그려 보고, 못 그리면(world-view 의 시간 초과 · 오류) 2D 지도로 바꿔요.
  * - 가벼운 그림: 메모리가 적거나 오래된 폰은 그림자 · 안티에일리어싱을 꺼서 버벅임 · 발열 · 꺼짐을 줄여요.
  * 개발용(웹): 주소 뒤 ?map=flat 이면 2D 지도로, ?map=lite 면 가벼운 그림으로 봐요.
+ *   ?map=phone 이면 폰처럼(텍스처를 soft-canvas 로 칠하고 · 다른 탭에서 미리 만들지 않아요) — 느린 CPU 로 폰 시간을 재요.
  *   ?map=capture 면 3D 를 '모두 열림'으로 그리고 window.__world[id].snapshot() 으로 2D 지도 사진을 찍어요.
  */
 import * as Device from 'expo-device';
@@ -13,7 +14,12 @@ import { Platform } from 'react-native';
 export const GL_START_TIMEOUT = 5000;
 
 const GB = 1024 ** 3;
-const devMap = () => (Platform.OS === 'web' && __DEV__ && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('map') : null);
+// 처음 읽은 값을 기억해요 (앱 안에서 화면을 옮기면 주소 뒤 ?map= 이 사라져요)
+let devMapAt: string | null | undefined;
+const devMap = () => {
+  if (devMapAt === undefined) devMapAt = Platform.OS === 'web' && __DEV__ && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('map') : null;
+  return devMapAt;
+};
 
 let webGL: boolean | null = null;
 /** 이 기기에서 3D 지도를 그려 볼지 */
@@ -55,4 +61,7 @@ export function canPreloadWorld(): boolean {
  * 다른 탭에 있을 때 지도를 몇 장까지 미리 만들지: 웹은 한 장에 0.1초 안이라 다 만들고,
  * 폰은 한 장에 JS 가 0.3~1.3초 멈춰서 보이는 지도(첫 장)만 — 나머지는 라이브러리에 들어온 뒤 조용할 때 만들어요.
  */
-export const warmAllInBackground = () => Platform.OS === 'web';
+export const warmAllInBackground = () => Platform.OS === 'web' && !devPhone();
+
+/** 개발용(웹): 폰처럼 재기 (?map=phone) */
+export const devPhone = () => devMap() === 'phone';

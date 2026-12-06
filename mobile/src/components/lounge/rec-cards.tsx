@@ -14,6 +14,7 @@ import { expressionSpeech, sayExpression } from '@/lib/say-expression';
 import { useMe } from '@/state/me';
 import { areaLine } from '@/components/meet/area';
 import { useMeetStore } from '@/components/meet/meet-store';
+import { giveTalkSpark } from '@/lib/talk-spark';
 
 import { Face } from './face';
 import { LgIcon } from './icons';
@@ -100,7 +101,7 @@ export function RecMeetCard({ p }: { p: RecMeet }) {
           </View>
         </View>
       </View>
-      <CommentsSheet open={cmtOpen} onClose={() => setCmtOpen(false)} comments={cmts} onSend={(t) => guardMember(() => addPostComment(p, me.name, t), '댓글을 달려면')} />
+      <CommentsSheet open={cmtOpen} onClose={() => setCmtOpen(false)} comments={cmts} onSend={(t) => guardMember(() => { addPostComment(p, me.name, t); giveTalkSpark(); }, '댓글을 달려면')} />
     </View>
   );
 }

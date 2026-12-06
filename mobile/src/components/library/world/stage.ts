@@ -350,6 +350,26 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     raf = requestAnimationFrame(loop);
   };
   /**
+   * 첫 그림 전에 나눠서 할 일 — 텍스처 하나씩(폰: 이때 soft-canvas 가 칠해요) GPU 에 올리고, 마지막에 셰이더 준비.
+   * 한 번에 하면 폰에서 JS 가 1~3초 멈춰요 → world-view 가 프레임 사이사이 하나씩 불러요 (그동안 앞 지도 · 사진판 · 누르기가 살아 있어요)
+   */
+  const prepSteps = (): (() => void)[] => {
+    const texs = new Set<THREE.Texture>();
+    sc.traverse((o) => {
+      const m = o as THREE.Mesh;
+      const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
+      mats.forEach((mt) => {
+        Object.values(mt).forEach((val) => {
+          if (val instanceof THREE.Texture) texs.add(val);
+        });
+      });
+    });
+    if (sc.background instanceof THREE.Texture) texs.add(sc.background);
+    const steps = [...texs].map((t) => () => r.initTexture(t));
+    steps.push(() => r.compile(sc, cam));
+    return steps;
+  };
+  /**
    * 새 GL 판에 다시 붙이기 (폰: 탭을 떠나면 그리기 판이 사라져요). 장면 · 텍스처 그림은 그대로 두고
    * 렌더러만 새로 만들어요 → 지도를 다시 만들지 않아요 (텍스처는 새 GL 에 다시 올라가요)
    */
@@ -367,6 +387,38 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     if (!render()) return;
     report();
     raf = requestAnimationFrame(loop);
+  };
+  /**
+   * 화면에서 내려놓기 (언어를 바꿔 치운 지도 등): 그리기를 멈추고 GL 판만 놓아요. 장면 · 텍스처 그림은 그대로 —
+   * 다시 오면 resume 으로 새 판에 붙이기만 해요 (다시 만들지 않아요 · world-view 의 parked)
+   */
+  const park = () => {
+    alive = false;
+    cancelAnimationFrame(raf);
+    try {
+      r.dispose();
+      // 웹: 놓은 판의 WebGL 자리를 바로 돌려줘요 (브라우저는 한 번에 띄울 수 있는 WebGL 판 수가 정해져 있어요)
+      if (web) r.getContext().getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      // 판이 이미 사라졌어요
+    }
+  };
+  /** 내려놓았던 지도를 새 GL 판에: 처음 자리 · 이름표부터 알리고 붙여요 (돌며 들어오기는 replay 가 따로). 걸린 시간(ms)을 돌려줘요 */
+  const resume = (next: ExpoWebGLRenderingContext) => {
+    const t0 = Date.now();
+    tw = null;
+    intro = null;
+    spin = 0;
+    tgt.copy(home);
+    sph.theta = theta0;
+    applyOrbit();
+    cam.zoom = 1;
+    cam.updateProjectionMatrix();
+    lastKey = '';
+    host.onFocus?.(null);
+    host.onLabels?.(labels.map(({ spec }) => ({ spec })));
+    rebind(next);
+    return Date.now() - t0;
   };
   /**
    * 이 지도로 바꿔 들어올 때 (미리 만들어 둔 지도 · 방금 만든 지도): 처음 자리로 돌려놓고
@@ -460,7 +512,10 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     release,
     reset,
     replay,
+    prepSteps,
     rebind,
+    park,
+    resume,
     dispose,
     /** slow: 다음 퀘스트 점프 (천천히 · 높이) */
     onFocus: null as ((info: FocusInfo, slow?: boolean) => void) | null,

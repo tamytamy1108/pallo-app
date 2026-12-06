@@ -1,0 +1,839 @@
+{
+ "steps": [
+  {
+   "id": "mis",
+   "name": "미션 익히기",
+   "corners": [
+    "위 진행 막대 (미션 1~3) · 소리 끄기 · 닫기",
+    "머리: 미션 이름(패턴) + 상황 한 줄 (예: 직원이 원하는 자리를 물어봐요) + 점선",
+    "한국어 뜻 문장 (문제 · 처음부터 보임)",
+    "문장 줄: 이은 카드가 줄로 이어짐 + 다음 빈 칸",
+    "섞인 단어 카드 (누르면 카드 소리 · 틀린 카드도 소리)",
+    "아래: 모드 탭 [단어 카드 | 말하기] + 말하기 버튼(말하기 모드)",
+    "다 이으면: 완성 문장 카드(듣기 · 저장) + 정답 띠 + [다음]/[완료]",
+    "힌트 전구 없음 (미션 익히기는 힌트를 주지 않음)"
+   ],
+   "perLevel": {
+    "en": {
+     "l1": {
+      "before": [
+       "한국어 뜻 문장 (예: 창가 자리로 주실 수 있나요?)",
+       "섞인 영어 단어 카드 (초급 = 짧은 미션 문장)",
+       "첫 탭 = 말하기 (말하기가 되면 · 지난번 고른 탭 기억)"
+      ],
+      "after": [
+       "카드 줄이 노랗게 다 이어짐",
+       "완성 카드: 영어 문장 + 회색 한국어 뜻 줄 · 듣기 · 저장",
+       "정답 띠 (Nailed it! 등) + 정답이에요",
+       "문장을 한 번 읽어 줌 (소리 켜짐)"
+      ],
+      "wrong": [
+       "틀린 카드: 빨간 점선 + 흔들림 + 카드 소리",
+       "Not quite! / 한 번 더 해 봐요 띠 (2초 뒤 사라짐)",
+       "처음 틀릴 때 · 3번째마다 보라 팔로 빼꼼",
+       "같은 칸 3번 틀리면 정답 카드가 반짝",
+       "정답 보기 버튼 없음 (맞는 카드를 이을 때까지)"
+      ]
+     },
+     "l2": {
+      "before": [
+       "중급 미션 문장 (두 문장 · 이유 붙음: Can I have a window seat, please? I like to look outside.)",
+       "한국어 뜻 문장 처음부터"
+      ],
+      "after": [
+       "초급과 같음: 영어 + 회색 한국어 줄"
+      ],
+      "wrong": [
+       "초급과 같음"
+      ]
+     },
+     "l3": {
+      "before": [
+       "고급 미션 문장 (Would it be possible to get a window seat near the front?)",
+       "한국어 뜻 문장 처음부터"
+      ],
+      "after": [
+       "초급과 같음"
+      ],
+      "wrong": [
+       "초급과 같음"
+      ]
+     }
+    },
+    "ja": {
+     "l1": {
+      "before": [
+       "한국어 뜻 문장 (관광이에요.)",
+       "일본어 카드는 낱말 · 조사 · です 로 잘게 (jaTiles)",
+       "카드 글자: 히라가나 + 위 로마자 (한자 → 히라가나)",
+       "처음부터 단어 카드 (일본어는 말하기 채점 안 함 · 말하기 탭은 보임)"
+      ],
+      "after": [
+       "완성 카드: 낱말별 뜻 조각 (형광펜 + 아래 같은 색 한국어 뜻 · 위 로마자)",
+       "듣기 · 저장",
+       "정답 띠 제목도 일본어 (そのとおり！) + 정답이에요"
+      ],
+      "wrong": [
+       "영어와 같은 다시 하기 띠 (おしい！ · 한 번 더 해 봐요)",
+       "팔로 빼꼼 말도 일본어 (もう いっかい！)"
+      ]
+     },
+     "l2": {
+      "before": [
+       "한국어 뜻 문장",
+       "카드: 한자 + 모든 한자 위 요미가나"
+      ],
+      "after": [
+       "뜻 조각: 한자 + 위 요미가나 (로마자 없음)"
+      ],
+      "wrong": [
+       "초급과 같음"
+      ]
+     },
+     "l3": {
+      "before": [
+       "한국어 뜻 문장",
+       "카드: 한자 + 처음 나온 한자만 요미가나 (문장 전체 기준)"
+      ],
+      "after": [
+       "뜻 조각: 한자 + 요미가나"
+      ],
+      "wrong": [
+       "초급과 같음"
+      ]
+     }
+    }
+   },
+   "shots": {
+    "en-l1-after": "en-l1-mis-after.png",
+    "en-l1-before": "en-l1-mis-before.png",
+    "en-l1-wrong": "en-l1-mis-wrong.png",
+    "en-l2-after": "en-l2-mis-after.png",
+    "en-l2-before": "en-l2-mis-before.png",
+    "en-l2-wrong": "en-l2-mis-wrong.png",
+    "en-l3-after": "en-l3-mis-after.png",
+    "en-l3-before": "en-l3-mis-before.png",
+    "en-l3-wrong": "en-l3-mis-wrong.png",
+    "en-end": "en-mis-end.png",
+    "ja-l1-after": "ja-l1-mis-after.png",
+    "ja-l1-before": "ja-l1-mis-before.png",
+    "ja-l1-wrong": "ja-l1-mis-wrong.png",
+    "ja-l2-after": "ja-l2-mis-after.png",
+    "ja-l2-before": "ja-l2-mis-before.png",
+    "ja-l2-wrong": "ja-l2-mis-wrong.png",
+    "ja-l3-after": "ja-l3-mis-after.png",
+    "ja-l3-before": "ja-l3-mis-before.png",
+    "ja-l3-wrong": "ja-l3-mis-wrong.png",
+    "ja-end": "ja-mis-end.png"
+   }
+  },
+  {
+   "id": "flow",
+   "name": "상황 롤플레이",
+   "corners": [
+    "위 진행 막대 + 순간 줄 5칸 (도착 · 미션 1 · 미션 2 · 돌발 · 미션 3)",
+    "돌발 순간이면 분홍 한 줄 설명",
+    "직원 말풍선: 얼굴 · 이름 · 역할 · 직원 말 · 뜻 · 듣기 버튼 (처음에 자동으로 읽어 줌)",
+    "보기 3개: 내 레벨 정답 문장 + 다른 순간의 문장 2개",
+    "아래: 틀리면 다시 하기 띠 · 일본어는 힌트 전구",
+    "답하면: 모든 보기 아래 뜻 · 정답/오답 띠 + 저장 + [다음]/[결과 보기]",
+    "끝: 마무리 직원 말(뜻 보임) + 상황 롤플레이 완료! 점수 + 순간별 결과 줄(듣기 · 저장)"
+   ],
+   "perLevel": {
+    "en": {
+     "l1": {
+      "before": [
+       "직원 영어 말 + 회색 한국어 뜻 (처음부터)",
+       "보기 = 초급 문장 3개, 뜻 없음",
+       "직원 말 느리게 읽어 줌 (0.88)",
+       "힌트 없음"
+      ],
+      "after": [
+       "정답 보기 노랑 · 모든 보기 아래 회색 한국어 뜻 (오답 보기는 그 순간 대사 뜻)",
+       "정답 문장을 내 목소리로 읽어 줌",
+       "띠: You got it! 등 + 저장"
+      ],
+      "wrong": [
+       "고른 보기 빨간 점선 + 흔들림 + 그 보기를 읽어 줌",
+       "Not quite! 띠 + [정답 보기] (누르면 바로 오답 처리하고 답 공개)",
+       "두 번째로 틀리면 끝: 오답 띠 (짧은 응원) · 정답 노랑"
+      ]
+     },
+     "l2": {
+      "before": [
+       "직원 영어 말만 (한국어 뜻 숨김)",
+       "보기 = 중급 문장",
+       "느리게 읽어 줌 (0.88)",
+       "힌트 없음 · 뜻 열기 버튼 없음"
+      ],
+      "after": [
+       "직원 말 아래 한국어 뜻이 나타남",
+       "모든 보기 아래 회색 뜻"
+      ],
+      "wrong": [
+       "초급과 같음 (뜻은 답한 뒤에만)"
+      ]
+     },
+     "l3": {
+      "before": [
+       "직원 영어 말만 (뜻 숨김)",
+       "보기 = 고급 문장 (길고 자연스러운 말)",
+       "조금 빠르게 읽어 줌 (0.98)",
+       "힌트 없음"
+      ],
+      "after": [
+       "직원 말 한국어 뜻 나타남",
+       "모든 보기 아래 회색 뜻"
+      ],
+      "wrong": [
+       "초급과 같음"
+      ]
+     }
+    },
+    "ja": {
+     "l1": {
+      "before": [
+       "직원 말: 낱말별 뜻 조각 처음부터 (히라가나 + 로마자)",
+       "보기: 히라가나 + 로마자, 뜻 없음",
+       "힌트 전구: 보기에 다 든 낱말 · 문법만 (직원 말 낱말은 뜻 조각이 이미 보여서 빼요) · 남는 힌트가 없으면 전구도 없음"
+      ],
+      "after": [
+       "모든 보기가 뜻 조각으로 바뀜 (한국어 문장 줄 대신)",
+       "띠 제목 일본어 (かんぺき！)"
+      ],
+      "wrong": [
+       "영어와 같은 다시 하기 띠 + [정답 보기] (제목 おしい！)",
+       "전구는 틀린 뒤에도 그대로"
+      ]
+     },
+     "l2": {
+      "before": [
+       "직원 말: 한자 + 요미가나, 뜻 숨김",
+       "보기: 한자 + 요미가나",
+       "힌트: 상대 말 뜻 → 낱말 → 문법 (전구 누를 때마다 하나씩)"
+      ],
+      "after": [
+       "직원 말이 뜻 조각으로 (한자 + 요미가나)",
+       "모든 보기 뜻 조각"
+      ],
+      "wrong": [
+       "초급과 같음"
+      ]
+     },
+     "l3": {
+      "before": [
+       "직원 말: 처음 나온 한자만 요미가나, 뜻 숨김",
+       "빠르게 읽어 줌 (0.98)",
+       "힌트: 상대 말 읽기 → 상대 말 뜻 → 낱말 → 문법 → 보기 읽기 (최대 5개)"
+      ],
+      "after": [
+       "직원 말 뜻 조각",
+       "모든 보기 뜻 조각"
+      ],
+      "wrong": [
+       "초급과 같음"
+      ]
+     }
+    }
+   },
+   "shots": {
+    "en-end": "en-flow-end.png",
+    "en-l1-after": "en-l1-flow-after.png",
+    "en-l1-before": "en-l1-flow-before.png",
+    "en-l1-wrong": "en-l1-flow-wrong.png",
+    "en-l2-after": "en-l2-flow-after.png",
+    "en-l2-before": "en-l2-flow-before.png",
+    "en-l2-wrong": "en-l2-flow-wrong.png",
+    "en-l3-after": "en-l3-flow-after.png",
+    "en-l3-before": "en-l3-flow-before.png",
+    "en-l3-wrong": "en-l3-flow-wrong.png",
+    "ja-end": "ja-flow-end.png",
+    "ja-l1-after": "ja-l1-flow-after.png",
+    "ja-l1-before": "ja-l1-flow-before.png",
+    "ja-l1-hint": "ja-l1-flow-hint.png",
+    "ja-l1-wrong": "ja-l1-flow-wrong.png",
+    "ja-l2-after": "ja-l2-flow-after.png",
+    "ja-l2-before": "ja-l2-flow-before.png",
+    "ja-l2-hint": "ja-l2-flow-hint.png",
+    "ja-l2-wrong": "ja-l2-flow-wrong.png",
+    "ja-l3-after": "ja-l3-flow-after.png",
+    "ja-l3-before": "ja-l3-flow-before.png",
+    "ja-l3-hint": "ja-l3-flow-hint.png",
+    "ja-l3-wrong": "ja-l3-flow-wrong.png"
+   }
+  },
+  {
+   "id": "bank",
+   "name": "Word Bank 퀴즈",
+   "corners": [
+    "30초 시계 막대 + 콤보 xN (시계는 첫 카드를 누를 때 시작)",
+    "왼쪽 = 공부 언어 낱말 10개 · 오른쪽 = 한국어 뜻 10개 (섞임)",
+    "왼쪽을 고르고(노랑) 오른쪽 짝을 누름 · 오른쪽 먼저 누르면 토스트 \"왼쪽 영어/일본어를 먼저 골라요\"",
+    "맞으면 두 칸 연노랑으로 잠김 · 틀리면 두 칸 빨간 점선 + x · 콤보 0",
+    "끝: 달리기 카드(맞힌 짝 N/10) + 걸린 시간 · 연속 정답 · 틀린 짝 + 띠(첫 기록!/시간 끝) + [한 번 더] [다음]"
+   ],
+   "perLevel": {
+    "en": {
+     "l1": {
+      "before": [
+       "초급 기본 낱말 (airport · gate · bag …) ↔ 한국어",
+       "왼쪽 낱말을 누르면 소리",
+       "한국어 뜻은 처음부터 보임 (짝 맞추기라 숨기지 않음)"
+      ],
+      "after": [
+       "맞은 짝 연노랑"
+      ],
+      "wrong": [
+       "틀린 짝 빨간 점선 + 흔들림 · 다시 하기 띠 없음 · 시간만 흐름"
+      ]
+     },
+     "l2": {
+      "before": [
+       "중급 장면 낱말 (layover · baggage allowance …)"
+      ],
+      "after": [
+       "초급과 같음"
+      ],
+      "wrong": [
+       "초급과 같음"
+      ]
+     },
+     "l3": {
+      "before": [
+       "고급 표현 · 구동사 (get bumped · waive the fee …)"
+      ],
+      "after": [
+       "초급과 같음"
+      ],
+      "wrong": [
+       "초급과 같음"
+      ]
+     }
+    },
+    "ja": {
+     "l1": {
+      "before": [
+       "초급 낱말: 히라가나 + 로마자 (かぞく · にほん …)",
+       "왼쪽 낱말을 누르면 소리 (영어도 같음)"
+      ],
+      "after": [
+       "영어와 같음"
+      ],
+      "wrong": [
+       "영어와 같음"
+      ]
+     },
+     "l2": {
+      "before": [
+       "중급 낱말: 한자 + 요미가나 (搭乗券 · 乗り継ぎ …)"
+      ],
+      "after": [
+       "같음"
+      ],
+      "wrong": [
+       "같음"
+      ]
+     },
+     "l3": {
+      "before": [
+       "고급 낱말: 한자 + 요미가나 (처음 나온 한자만 · 낱말마다 달라 거의 다 붙음) (在留期間 · 没収 …)"
+      ],
+      "after": [
+       "같음"
+      ],
+      "wrong": [
+       "같음"
+      ]
+     }
+    }
+   },
+   "shots": {
+    "en-end": "en-bank-end.png",
+    "en-l1-before": "en-l1-bank-before.png",
+    "en-l1-select": "en-l1-bank-select.png",
+    "en-l1-wrong": "en-l1-bank-wrong.png",
+    "en-l2-before": "en-l2-bank-before.png",
+    "en-l2-select": "en-l2-bank-select.png",
+    "en-l2-wrong": "en-l2-bank-wrong.png",
+    "en-l3-before": "en-l3-bank-before.png",
+    "en-l3-select": "en-l3-bank-select.png",
+    "en-l3-wrong": "en-l3-bank-wrong.png",
+    "ja-end": "ja-bank-end.png",
+    "ja-l1-before": "ja-l1-bank-before.png",
+    "ja-l1-select": "ja-l1-bank-select.png",
+    "ja-l1-wrong": "ja-l1-bank-wrong.png",
+    "ja-l2-before": "ja-l2-bank-before.png",
+    "ja-l2-select": "ja-l2-bank-select.png",
+    "ja-l2-wrong": "ja-l2-bank-wrong.png",
+    "ja-l3-before": "ja-l3-bank-before.png",
+    "ja-l3-select": "ja-l3-bank-select.png",
+    "ja-l3-wrong": "ja-l3-bank-wrong.png"
+   }
+  },
+  {
+   "id": "exq",
+   "name": "상황 퀴즈",
+   "corners": [
+    "위 진행 막대 15문제 (그만하면 멈춘 곳 저장 · 다시 열면 그 문제부터)",
+    "문제 칸: 한국어 뜻(굵게) · 상황 설명 · 빈칸 문장(흰 칸) · 직원 말풍선(보라 · 듣기 버튼) 중 레벨 방식대로",
+    "보기 4개 (정답 + 오답 3)",
+    "일본어만: 힌트 전구 (힌트 글은 문제 칸 아래)",
+    "답하면 직원 말 · 모든 보기에 뜻 · 빈칸에 고른 말(맞으면 노랑 · 틀리면 빨강) · 띠 + 저장 + [다음]",
+    "결과: 상황 퀴즈 완료! N/15 + 문제별 줄(듣기 · 저장) + 다시 풀기 초급/중급/고급(누르면 확인 창) + [다음]"
+   ],
+   "perLevel": {
+    "en": {
+     "l1": {
+      "before": [
+       "뜻 고르기: 큰 한국어 뜻 → 영어 표현 4개 (뜻에 맞는 표현을 골라요)",
+       "빈칸 (3문제마다 1개): 한국어 뜻 + 영어 빈칸 문장 → 낱말 4개",
+       "보기에 뜻 없음 · 힌트 없음"
+      ],
+      "after": [
+       "모든 보기 아래 회색 한국어 뜻 (문장 보기 = 문장 뜻 · 빈칸 보기 = 낱말 뜻)",
+       "빈칸에 고른 낱말 노랑으로 채워짐",
+       "누른 보기를 읽어 줌"
+      ],
+      "wrong": [
+       "고른 보기 빨간 점선 + 흔들림 + 소리",
+       "Not quite! + [정답 보기]",
+       "두 번째 오답 = 끝 (오답 띠)"
+      ]
+     },
+     "l2": {
+      "before": [
+       "상황 + 직원 말: 한국어 상황 설명 + 보라 말풍선(영어 직원 말 · 뜻 없음 · 자동으로 안 읽음 · 듣기 버튼)",
+       "상황만: 말이 없는 문제는 한국어 상황 설명만",
+       "빈칸 (3문제마다): 한국어 상황 + 빈칸 문장",
+       "오답 = 그럴듯한 오답 1 + 다른 문제 정답 2"
+      ],
+      "after": [
+       "모든 보기 회색 한국어 뜻",
+       "직원 말 아래 회색 한국어 뜻이 나타남"
+      ],
+      "wrong": [
+       "초급과 같음"
+      ]
+     },
+     "l3": {
+      "before": [
+       "듣고 답하기: 보라 말풍선(영어 직원 말 글자 보임 · 뜻 없음) + 자동으로 읽어 줌",
+       "말 없는 문제: 한국어 상황 → 딱 맞는 말",
+       "빈칸 없음",
+       "오답 = 그럴듯한 오답들 + 다른 문제 정답 1"
+      ],
+      "after": [
+       "모든 보기 회색 한국어 뜻",
+       "직원 말 아래 회색 한국어 뜻이 나타남"
+      ],
+      "wrong": [
+       "초급과 같음"
+      ]
+     }
+    },
+    "ja": {
+     "l1": {
+      "before": [
+       "영어와 같은 방식 (한국어 뜻 → 일본어 표현 · 빈칸)",
+       "보기: 히라가나 + 로마자 · 같은 모양 보기는 하나만",
+       "힌트 전구: 있을 때만 (빈칸 = 문장 속 장면 낱말 · 정답 낱말은 빼요)"
+      ],
+      "after": [
+       "모든 보기가 낱말별 뜻 조각 (회색 문장 줄 아님)",
+       "빈칸 낱말 보기도 뜻 조각 (とった → 벗은)"
+      ],
+      "wrong": [
+       "영어와 같음 (제목 おしい！)"
+      ]
+     },
+     "l2": {
+      "before": [
+       "상황 + 직원 말 (한자 + 요미가나 · 뜻 없음) · 빈칸",
+       "힌트: 낱말 · 문법 (상대 말 뜻 힌트는 퀴즈엔 없음)"
+      ],
+      "after": [
+       "모든 보기 뜻 조각 (한자 + 요미가나)",
+       "직원 말이 뜻 조각으로 바뀜"
+      ],
+      "wrong": [
+       "영어와 같음"
+      ]
+     },
+     "l3": {
+      "before": [
+       "듣고 답하기 (직원 말 글자 보임 · 처음 나온 한자만 요미가나 · 자동 읽기) · 상황 고르기",
+       "힌트: 상대 말 읽기 → 낱말 → 문법 → 보기 읽기 (요미가나 빠진 한자 읽기)"
+      ],
+      "after": [
+       "모든 보기 뜻 조각",
+       "직원 말이 뜻 조각으로 바뀜"
+      ],
+      "wrong": [
+       "영어와 같음"
+      ]
+     }
+    }
+   },
+   "shots": {
+    "en-end": "en-exq-end.png",
+    "en-l1-blank-after": "en-l1-exq-blank-after.png",
+    "en-l1-blank-before": "en-l1-exq-blank-before.png",
+    "en-l1-blank-wrong": "en-l1-exq-blank-wrong.png",
+    "en-l1-choice-after": "en-l1-exq-choice-after.png",
+    "en-l1-choice-before": "en-l1-exq-choice-before.png",
+    "en-l1-choice-wrong": "en-l1-exq-choice-wrong.png",
+    "en-l2-blank-after": "en-l2-exq-blank-after.png",
+    "en-l2-blank-before": "en-l2-exq-blank-before.png",
+    "en-l2-blank-wrong": "en-l2-exq-blank-wrong.png",
+    "en-l2-ctx-after": "en-l2-exq-ctx-after.png",
+    "en-l2-ctx-before": "en-l2-exq-ctx-before.png",
+    "en-l2-ctx-wrong": "en-l2-exq-ctx-wrong.png",
+    "en-l2-ctxbubble-after": "en-l2-exq-ctxbubble-after.png",
+    "en-l2-ctxbubble-before": "en-l2-exq-ctxbubble-before.png",
+    "en-l2-ctxbubble-wrong": "en-l2-exq-ctxbubble-wrong.png",
+    "en-l3-ctx-after": "en-l3-exq-ctx-after.png",
+    "en-l3-ctx-before": "en-l3-exq-ctx-before.png",
+    "en-l3-ctx-wrong": "en-l3-exq-ctx-wrong.png",
+    "en-l3-listen-after": "en-l3-exq-listen-after.png",
+    "en-l3-listen-before": "en-l3-exq-listen-before.png",
+    "en-l3-listen-wrong": "en-l3-exq-listen-wrong.png",
+    "ja-end": "ja-exq-end.png",
+    "ja-l1-blank-after": "ja-l1-exq-blank-after.png",
+    "ja-l1-blank-before": "ja-l1-exq-blank-before.png",
+    "ja-l1-blank-hint": "ja-l1-exq-blank-hint.png",
+    "ja-l1-blank-wrong": "ja-l1-exq-blank-wrong.png",
+    "ja-l1-choice-after": "ja-l1-exq-choice-after.png",
+    "ja-l1-choice-before": "ja-l1-exq-choice-before.png",
+    "ja-l1-choice-wrong": "ja-l1-exq-choice-wrong.png",
+    "ja-l2-blank-after": "ja-l2-exq-blank-after.png",
+    "ja-l2-blank-before": "ja-l2-exq-blank-before.png",
+    "ja-l2-blank-hint": "ja-l2-exq-blank-hint.png",
+    "ja-l2-blank-wrong": "ja-l2-exq-blank-wrong.png",
+    "ja-l2-ctxbubble-after": "ja-l2-exq-ctxbubble-after.png",
+    "ja-l2-ctxbubble-before": "ja-l2-exq-ctxbubble-before.png",
+    "ja-l2-ctxbubble-hint": "ja-l2-exq-ctxbubble-hint.png",
+    "ja-l2-ctxbubble-wrong": "ja-l2-exq-ctxbubble-wrong.png",
+    "ja-l3-ctx-after": "ja-l3-exq-ctx-after.png",
+    "ja-l3-ctx-before": "ja-l3-exq-ctx-before.png",
+    "ja-l3-ctx-hint": "ja-l3-exq-ctx-hint.png",
+    "ja-l3-ctx-wrong": "ja-l3-exq-ctx-wrong.png",
+    "ja-l3-listen-after": "ja-l3-exq-listen-after.png",
+    "ja-l3-listen-before": "ja-l3-exq-listen-before.png",
+    "ja-l3-listen-hint": "ja-l3-exq-listen-hint.png",
+    "ja-l3-listen-wrong": "ja-l3-exq-listen-wrong.png"
+   }
+  },
+  {
+   "id": "talk",
+   "name": "AI 미션 대화",
+   "corners": [
+    "위 진행 막대 = 해낸 미션 수 (0~3)",
+    "머리: 직원 얼굴 · \"이름 · 미션 대화\"(미션 뒤엔 계속 대화해요) · 점 3개 / 자유 대화 N",
+    "미션 칩 3개 (그 미션 표현을 쓰면 노랑 + 체크)",
+    "대화: 직원 말풍선(듣기 · 자동 읽기) · 내 말(검정) · 고친 곳/자연스럽게 말하기 칸 · 반응(초록/회색)",
+    "전구 [예시 보기]: 추천 답 2개를 핵심 낱말 빈칸으로 (누르면 쓰기 칸에 넣음)",
+    "미션 3개 뒤: [대화 마치기] 알약",
+    "아래: 탭 [말하기 | 쓰기] + 입력 칸 + [보내기]/마이크",
+    "끝: 대화를 마쳤어요 · Great talk! · 질문별 내 답(고친 판) + 자연스럽게 말하기 · 미션 칩 · 놓친 미션(모범 문장 · 듣기 · 저장)"
+   ],
+   "perLevel": {
+    "en": {
+     "l1": {
+      "before": [
+       "직원 영어 말 + 회색 한국어 뜻 (처음부터)",
+       "예시 보기 = 초급 문장 근처 (빈칸)",
+       "첫 탭: 말하기 (말하기가 어려워요 설정 · 전에 쓰기 골랐으면 쓰기)"
+      ],
+      "after": [
+       "내 말 검정 말풍선 · 틀린 낱말 분홍 + 바른 문장 초록",
+       "자연스럽게 말하기 (보라 칸)",
+       "반응: Nice, I like that! / 오늘의 패턴을 썼어요",
+       "미션 칩 노랑 · 다음 직원 말"
+      ],
+      "wrong": [
+       "약한 답(짧음 · 한 낱말): 한 문장으로 답해 볼까요? + 직원이 다시 물음 (Can you tell me a bit more?) · 같은 질문에 한 번만",
+       "다음 약한 답은 Okay. 다음엔 한 문장으로 말해 봐요 + 넘어감"
+      ]
+     },
+     "l2": {
+      "before": [
+       "직원 영어 말만 (뜻 숨김 · 내가 그 질문에 답하면 뜻 나타남)",
+       "예시 = 중급 문장 근처"
+      ],
+      "after": [
+       "답한 질문의 직원 말 아래 한국어 뜻이 나타남",
+       "새 직원 말은 뜻 없이"
+      ],
+      "wrong": [
+       "초급과 같음"
+      ]
+     },
+     "l3": {
+      "before": [
+       "직원 영어 말만 (뜻 숨김)",
+       "예시 = 고급 문장 근처"
+      ],
+      "after": [
+       "답한 질문에 뜻 나타남"
+      ],
+      "wrong": [
+       "초급과 같음"
+      ]
+     }
+    },
+    "ja": {
+     "l1": {
+      "before": [
+       "직원 말: 뜻 조각 처음부터 (히라가나 + 로마자)",
+       "안내 · 입력 칸 \"일본어로 답해 보세요\"",
+       "예시 보기: 일본어 문장 첫 덩어리 빈칸"
+      ],
+      "after": [
+       "내 말 (히라가나 + 로마자로 보임)",
+       "자연스럽게 말하기 · 반응도 일본어 (いいですね！)"
+      ],
+      "wrong": [
+       "약한 답: 일본어로 다시 물음 (ははっ！もう少し教えてもらえますか？ + 한국어 뜻 줄)"
+      ]
+     },
+     "l2": {
+      "before": [
+       "직원 말: 한자 + 요미가나, 뜻 숨김"
+      ],
+      "after": [
+       "답한 질문의 직원 말이 뜻 조각으로"
+      ],
+      "wrong": [
+       "초급과 같음"
+      ]
+     },
+     "l3": {
+      "before": [
+       "직원 말: 처음 나온 한자만 요미가나, 뜻 숨김"
+      ],
+      "after": [
+       "답한 질문 뜻 조각"
+      ],
+      "wrong": [
+       "초급과 같음"
+      ]
+     }
+    }
+   },
+   "shots": {
+    "en-l1-after": "en-l1-talk-after.png",
+    "en-l1-before": "en-l1-talk-before.png",
+    "en-l1-hint": "en-l1-talk-hint.png",
+    "en-l1-wrong": "en-l1-talk-wrong.png",
+    "en-l2-after": "en-l2-talk-after.png",
+    "en-l2-before": "en-l2-talk-before.png",
+    "en-l2-hint": "en-l2-talk-hint.png",
+    "en-l2-wrong": "en-l2-talk-wrong.png",
+    "en-l3-after": "en-l3-talk-after.png",
+    "en-l3-before": "en-l3-talk-before.png",
+    "en-l3-hint": "en-l3-talk-hint.png",
+    "en-l3-wrong": "en-l3-talk-wrong.png",
+    "en-end": "en-talk-end.png",
+    "ja-l1-after": "ja-l1-talk-after.png",
+    "ja-l1-before": "ja-l1-talk-before.png",
+    "ja-l1-hint": "ja-l1-talk-hint.png",
+    "ja-l1-wrong": "ja-l1-talk-wrong.png",
+    "ja-l2-after": "ja-l2-talk-after.png",
+    "ja-l2-before": "ja-l2-talk-before.png",
+    "ja-l2-hint": "ja-l2-talk-hint.png",
+    "ja-l2-wrong": "ja-l2-talk-wrong.png",
+    "ja-l3-after": "ja-l3-talk-after.png",
+    "ja-l3-before": "ja-l3-talk-before.png",
+    "ja-l3-hint": "ja-l3-talk-hint.png",
+    "ja-l3-wrong": "ja-l3-talk-wrong.png",
+    "ja-end": "ja-talk-end.png"
+   }
+  }
+ ],
+ "langDiff": [
+  {
+   "topic": "뜻 보여 주는 모양",
+   "en": "영어 문장 아래 회색 한국어 문장 한 줄",
+   "ja": "낱말별 뜻 조각 (B-2): 역할별 형광펜(낱말 하늘 · 조사 분홍 · 서술어 민트) + 바로 아래 같은 색 한국어 뜻 · 한국어 문장 줄은 안 씀"
+  },
+  {
+   "topic": "읽기 (요미가나)",
+   "en": "없음",
+   "ja": "초급 한자 → 히라가나 + 위 로마자 · 중급 모든 한자 요미가나 · 고급 처음 나온 한자만 요미가나 (rubyModeOfTier) · 뜻 조각도 초급 로마자 / 중급 · 고급 요미가나"
+  },
+  {
+   "topic": "힌트 전구 (롤플레이 · 퀴즈)",
+   "en": "없음 (jaHints 를 일본어 문장에만 만들어요)",
+   "ja": "전구를 누를 때마다 힌트 하나씩 (최대 5): 상대 말 읽기 · 상대 말 뜻 · 낱말 · 문법 · 보기 읽기 — 정답을 가리키는 힌트(첫 마디 · 문장 전체 읽기)는 없음 · 화면에 이미 보이는 것(초급 직원 말 뜻 조각의 낱말)은 힌트로 다시 주지 않음 · 화면(한국어 상황 설명 · 한자 읽기)이나 앞 힌트(상대 말 뜻)에 이미 있는 것도 다시 주지 않음"
+  },
+  {
+   "topic": "한국어 뜻을 원할 때 여는 방법",
+   "en": "없음 — 뜻 토글 · Peek(빼꼼은 응원 팔로) · 힌트 없음. 직원 말 뜻은 중급 · 고급에서 답한 뒤에만 저절로 나옴, 퀴즈 직원 말 뜻도 대답한 뒤 나옴. AI 대화의 [예시 보기]는 뜻이 아니라 빈칸 예시 답",
+   "ja": "롤플레이 중급 · 고급: 전구 힌트 \"상대 말 뜻\"으로 답하기 전에 직원 말 뜻을 볼 수 있음. 퀴즈는 상대 말 뜻 힌트 없음 (낱말 · 읽기만)"
+  },
+  {
+   "topic": "직원 말 뜻 (롤플레이 · AI 대화)",
+   "en": "초급 처음부터 회색 줄 · 중급 · 고급 답한 뒤 회색 줄",
+   "ja": "초급 처음부터 뜻 조각 · 중급 · 고급 답한 뒤 뜻 조각 (같은 시점, 모양만 다름)"
+  },
+  {
+   "topic": "보기 뜻 (답한 뒤)",
+   "en": "모든 보기 아래 회색 한국어 문장 (퀴즈 빈칸 보기는 낱말 뜻)",
+   "ja": "모든 보기가 뜻 조각으로 바뀜 (빈칸 낱말 보기도)"
+  },
+  {
+   "topic": "미션 익히기 카드",
+   "en": "띄어쓰기대로 낱말 카드",
+   "ja": "낱말 · 조사 · です 로 잘게 나눈 카드 · 카드 글자에 읽기(로마자/요미가나)"
+  },
+  {
+   "topic": "미션 익히기 말하기",
+   "en": "말하기 탭으로 시작 가능 (음성 인식으로 카드 잇기)",
+   "ja": "처음부터 단어 카드 (일본어 음성 채점 안 함) — 말하기 탭은 보임"
+  },
+  {
+   "topic": "미션 익히기 완성 카드",
+   "en": "영어 문장 + 회색 한국어 줄",
+   "ja": "뜻 조각 (뜻 표에 없는 문장만 회색 줄)"
+  },
+  {
+   "topic": "리액션 띠 · 응원 말",
+   "en": "영어 제목 (Nailed it! · Not quite!) + 한국어 줄",
+   "ja": "일본어 제목 (そのとおり！ · おしい！ · かんぺき！) + 읽기 + 한국어 줄 · 빼꼼 말도 일본어 (もう いっかい！)"
+  },
+  {
+   "topic": "소리",
+   "en": "카드 · 보기 누르면 읽어 줌 · Word Bank 왼쪽 낱말도 소리(sayCard 는 영어 · 일본어 모두)",
+   "ja": "같음 · 조사 카드 は/へ 는 わ/え 소리 · 일본어 단계 동안 공부 언어 = 일본어(목소리)"
+  },
+  {
+   "topic": "AI 대화 글쓰기",
+   "en": "영어로 쓰기/말하기 · 고친 곳 분홍→초록 · 자연스럽게 말하기",
+   "ja": "\"일본어로 답해 보세요\" · 일본어 되묻기(FT_MORE_JA) · 반응 일본어 · 자연스럽게 말하기 AI 는 lang ja"
+  },
+  {
+   "topic": "AI 대화 예시 보기",
+   "en": "미션 표현 또는 가장 긴 낱말을 ____ 빈칸으로",
+   "ja": "일본어 빈칸 규칙 (blankOneJa · 문장 첫 덩어리 등)"
+  },
+  {
+   "topic": "퀴즈 보기 같은 모양",
+   "en": "—",
+   "ja": "초급(히라가나)에서 보이는 모양이 같은 오답은 하나만"
+  },
+  {
+   "topic": "결과 줄 (롤플레이 · 퀴즈)",
+   "en": "영어 + 회색 한국어 줄",
+   "ja": "뜻 조각"
+  }
+ ],
+ "levelDiff": {
+  "en": [
+   {
+    "topic": "난이도 설명",
+    "l1": "한국어 뜻을 보고 알맞은 표현을 골라요",
+    "l2": "상황을 읽고 할 말을 골라요 · 빈칸 채우기",
+    "l3": "뜻 없이 상대의 말에 대답해요"
+   },
+   {
+    "topic": "미션 문장 (미션 익히기 · 롤플레이 보기 · 대화 예시)",
+    "l1": "짧은 기본 문장",
+    "l2": "한 문장 + 이유/덧붙임",
+    "l3": "원어민식 긴 문장"
+   },
+   {
+    "topic": "직원 말 한국어 뜻 (롤플레이 · AI 대화)",
+    "l1": "처음부터",
+    "l2": "답한 뒤",
+    "l3": "답한 뒤"
+   },
+   {
+    "topic": "직원 말 읽는 빠르기 (롤플레이)",
+    "l1": "0.88",
+    "l2": "0.88",
+    "l3": "0.98"
+   },
+   {
+    "topic": "Word Bank 낱말",
+    "l1": "기본 낱말 (easy)",
+    "l2": "장면 낱말 (mid)",
+    "l3": "표현 · 구동사 (hard)"
+   },
+   {
+    "topic": "상황 퀴즈 방식",
+    "l1": "한국어 뜻 → 표현 · 3문제마다 빈칸(한국어 뜻 + 빈칸)",
+    "l2": "한국어 상황 + 직원 말(글자 · 뜻 없음) → 할 말 · 3문제마다 빈칸(상황 + 빈칸)",
+    "l3": "직원 말 듣고 답(글자 보임 · 자동 읽기 · 뜻 없음) · 말 없으면 상황 → 딱 맞는 말 · 빈칸 없음"
+   },
+   {
+    "topic": "상황 퀴즈 오답",
+    "l1": "다른 문제 정답 3",
+    "l2": "그럴듯한 오답 1 + 다른 문제 정답 2",
+    "l3": "그럴듯한 오답들 + 다른 문제 정답 1"
+   },
+   {
+    "topic": "틀렸을 때",
+    "l1": "모든 레벨 같음: 다시 고르기 또는 [정답 보기] · 두 번째 오답이면 끝",
+    "l2": "같음",
+    "l3": "같음"
+   }
+  ],
+  "ja": [
+   {
+    "topic": "요미가나",
+    "l1": "한자 없이 히라가나 + 위 로마자 (가타카나는 그대로)",
+    "l2": "모든 한자 요미가나",
+    "l3": "처음 나온 한자만 요미가나"
+   },
+   {
+    "topic": "뜻 조각 위 글자",
+    "l1": "히라가나 + 로마자",
+    "l2": "한자 + 요미가나",
+    "l3": "한자 + 요미가나"
+   },
+   {
+    "topic": "직원 말 뜻 (롤플레이 · AI 대화)",
+    "l1": "처음부터 뜻 조각",
+    "l2": "답한 뒤 뜻 조각",
+    "l3": "답한 뒤 뜻 조각"
+   },
+   {
+    "topic": "롤플레이 힌트",
+    "l1": "보기에 다 든 낱말 · 문법만 (직원 말 읽기 · 뜻 · 낱말은 화면에 보여서 없음) · 없으면 전구 없음",
+    "l2": "상대 말 뜻 → 낱말 → 문법 (뜻 힌트에 이미 든 낱말은 빼요)",
+    "l3": "상대 말 읽기(한자 읽기가 다 보이면 없음) → 상대 말 뜻 → 낱말 → 문법 → 보기 읽기(다 보이면 없음)"
+   },
+   {
+    "topic": "퀴즈 힌트",
+    "l1": "있을 때만: 낱말 · 문법 (빈칸은 문장 속 낱말)",
+    "l2": "낱말 · 문법 (한국어 상황 설명에 뜻이 든 낱말은 빼요) · 남는 게 없으면 전구 없음",
+    "l3": "상대 말 읽기 · 낱말 · 문법 · 보기 읽기 (화면에 이미 보이는 읽기 · 뜻은 빼요)"
+   },
+   {
+    "topic": "상황 퀴즈 방식",
+    "l1": "영어와 같음 (한국어 뜻 → 표현 · 빈칸)",
+    "l2": "영어와 같음 (상황 + 직원 말 · 빈칸)",
+    "l3": "영어와 같음 (듣고 답 · 상황 · 빈칸 없음)"
+   },
+   {
+    "topic": "Word Bank 낱말",
+    "l1": "기본 낱말 히라가나",
+    "l2": "장면 낱말 한자 + 요미가나",
+    "l3": "고급 낱말 한자 + 요미가나"
+   },
+   {
+    "topic": "직원 말 읽는 빠르기 (롤플레이)",
+    "l1": "0.88",
+    "l2": "0.88",
+    "l3": "0.98"
+   }
+  ]
+ },
+ "notes": [
+  "스크린샷: 공항 체크인 travel-1 (영어) · 입국 심사 ja-travel-1 (일본어), 390x844 @2x 를 780px 높이로 줄임",
+  "-after 화면은 먼저 한 번 틀린 뒤 맞힌 것 (오답 빨강 + 정답 노랑이 함께 보임)",
+  "bank -wrong 화면에 맞은 짝(연노랑)도 같이 보임 · -select = 왼쪽 고른 상태",
+  "talk -wrong = 약한 답(yes/はい)에 되묻기 · -hint = 예시 보기 연 상태",
+  "-end 화면: 미션 익히기 끝 = 축하 카드 · 영어 끝 화면은 초급, 일본어 끝 화면은 초급"
+ ]
+}

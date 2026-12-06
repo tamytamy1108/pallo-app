@@ -322,7 +322,7 @@ export function NameStage({
       {/* HELLO, 닉네임! */}
       <View pointerEvents="none" style={[styles.text, { right: s(L.text.r), maxWidth: maxW }]}>
         <Animated.View style={helloStyle}>
-          <PText style={[styles.hello, { fontSize: helloSize, lineHeight: helloSize * 1.02 }]}>{greet}</PText>
+          <PText style={[styles.hello, { fontSize: helloSize, lineHeight: helloSize * 1.5, marginVertical: -helloSize * 0.24 }]}>{greet}</PText>
         </Animated.View>
         <Animated.View style={[styles.nameBox, nameStyle]}>
           {/* 폭 재기용 (안 보임): 칸 제한 없이 어림 크기로 그려 줄마다 실제 폭을 재요 */}

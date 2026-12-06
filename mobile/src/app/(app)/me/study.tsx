@@ -152,10 +152,13 @@ const STATUS: Record<ChangeHistoryItem['status'], { text: string; dot: string }>
   canceled: { text: '취소됨', dot: Colors.line },
 };
 
-/** 'YYYY-MM-DD' → '9/18 신청' */
-const askedOn = (iso: string) => {
-  const [, m, d] = iso.split('-').map(Number);
-  return `${m}/${d} 신청`;
+/**
+ * 'YYYY-MM-DD' → 올해면 '9/18 신청', 올해가 아니면 '2025.9.18 신청' (글 날짜 dateLabel 과 같은 규칙 · 한국 시간 기준 올해 · 수정 메모 3 #68)
+ */
+const askedOn = (iso: string, now = Date.now()) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  const thisYear = new Date(now + 9 * 3_600_000).getUTCFullYear();
+  return y === thisYear ? `${m}/${d} 신청` : `${y}.${m}.${d} 신청`;
 };
 
 function HistoryRow({ h }: { h: ChangeHistoryItem }) {

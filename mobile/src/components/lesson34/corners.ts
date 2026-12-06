@@ -453,7 +453,7 @@ const debTasks = (D: Lv4Unit, env: CornerEnv, my: 'A' | 'B'): Task34[] => {
       deb: true,
       kick: 'DEBATE · 정리',
       road: 4,
-      head: { k: 'CLOSING', p: '마지막 한마디', m: '가장 센 반박 하나로 마무리해요' },
+      head: { k: 'CLOSING', p: '마지막 한마디', m: '' },
       card: { kind: 'logs', label: '내가 받아친 말', prefix: REBUT },
       use: [['To sum up, …', '']],
       limit: 30,
@@ -482,7 +482,7 @@ const debate = (D: Lv4Unit, env: CornerEnv): Corner => ({
       title: '주장 30초 → 반박 20 · 15 · 10초 → 마지막 한마디 30초',
       body: '상대는 AI Logan이에요. **받아칠 한 줄**을 고르면 시계가 시작돼요.',
       note: env.noSpeak ? '글로 반박해요' : '',
-      go: '토론 시작',
+      go: '시작',
     };
     const sidePick: Task34 = {
       type: 'pick',
@@ -501,8 +501,8 @@ const debate = (D: Lv4Unit, env: CornerEnv): Corner => ({
       },
     };
     // '내 편' 주장만 보여 주던 화면(GO PHONE-FREE …)은 빼요 — 뭘 하라는 건지 모르겠다는 의견 (사용자 결정 2026-12-02). 바로 '내 주장을 말해요'로.
-    // 문제 수는 편을 골랐든 안 골랐든 같게 (앱을 다시 켰을 때 멈춘 번호가 밀리지 않게): 고른 편이 있으면 HOW TO, 없으면 편 고르기가 첫 칸 (HOW TO 안내는 편 고르기 아래 한 줄로)
-    return my ? [intro, ...debTasks(D, env, my)] : [{ ...sidePick, footMsg: '상대는 AI Logan이에요. 받아칠 한 줄을 고르면 시계가 시작돼요.' }];
+    // 문제 수는 편을 골랐든 안 골랐든 같게 (앱을 다시 켰을 때 멈춘 번호가 밀리지 않게): 고른 편이 있으면 HOW TO, 없으면 편 고르기가 첫 칸 (회색 안내 줄은 빼요 · 디자인 통일 2026-12-03)
+    return my ? [intro, ...debTasks(D, env, my)] : [sidePick];
   },
 });
 
@@ -562,7 +562,7 @@ const followUpTasks = (D: Lv4Unit, my: 'A' | 'B'): Task34[] => {
         type: 'pick',
         kick: 'FOLLOW-UP · 어느 말에 질문할까요',
         ask: { who: 'Logan', c: LOGAN, en: 'Ask me anything about my side!', ko: '' },
-        head: { k: 'FOLLOW-UP', p: 'Logan의 어느 말에 질문할까요?', m: '반박하고 싶은 말 하나 고르기' },
+        head: { k: 'FOLLOW-UP', p: 'Logan의 어느 말에 질문할까요?', m: '' },
         opts: lines,
         ans: -1,
         keep: true,

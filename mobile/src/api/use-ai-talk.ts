@@ -35,6 +35,11 @@ export function useAiTalk(body: AiTalkStartBody) {
   const [finished, setFinished] = useState(false);
   const [timeline, setTimeline] = useState<TalkTimelineItem[]>([]);
   const [closing, setClosing] = useState<string | null>(null);
+  // 질문마다 서버가 준 예시 답 — 끝 화면 '자연스럽게 말하기'의 모범 답으로 써요 (알아볼 수 없는 답 · 짧은 답 · 2026-12-04)
+  const [examplesByQ, setExamplesByQ] = useState<Record<string, string[]>>({});
+  const remember = (l: AiTalkLine) => {
+    if (l.examples.length) setExamplesByQ((m) => ({ ...m, [l.text]: l.examples }));
+  };
 
   const start = useMutation({
     mutationFn: () => startAiTalk(body),
@@ -43,6 +48,7 @@ export function useAiTalk(body: AiTalkStartBody) {
       setSession({ id: r.id, turns: r.turns });
       setLog([partnerMsg(r.partner)]);
       setExamples(r.partner.examples);
+      remember(r.partner);
     },
     // 다 했다 · 준비 중(409)이면 서버 값으로 다시 맞춰요
     onError: () => queryClient.invalidateQueries({ queryKey: queryKeys.aiTalkQuota(body.lessonId, body.book) }),
@@ -62,6 +68,7 @@ export function useAiTalk(body: AiTalkStartBody) {
       });
       setAnswered(r.answeredTurns);
       setExamples(r.finished ? [] : r.partner.examples);
+      if (!r.finished) remember(r.partner);
       if (r.finished) {
         setClosing(r.partner.text);
         setTimeline(r.corrections.map((c) => ({ q: c.question, parts: diffWords(c.answer, c.corrected) })));
@@ -96,6 +103,8 @@ export function useAiTalk(body: AiTalkStartBody) {
     log,
     examples,
     timeline,
+    /** 질문 글 → 그 질문의 예시 답 */
+    examplesByQ,
     closing,
     send,
   };

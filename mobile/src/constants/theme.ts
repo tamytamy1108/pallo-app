@@ -36,8 +36,28 @@ export const Colors = {
   pastelCoral: '#F29A8A',
   pastelGold: '#EDB54A',
   pastelPink: '#EF9BB4',
+  /** 커피 갈색 — 카페 맵 교재 표지 아래 (크림 글자 대비 7.8:1 · 2026-12-04) */
+  cocoa: '#6B4429',
   /** 다음에 할 칸 바탕 (퀘스트 화면 단계 카드 · 라이브러리 퀘스트 줄) */
   nextSoft: '#FFFBE0',
+  /** 연분홍 그림 바탕 (내 리워드 진행 중 보상 카드 · 2026-12-04) */
+  blush: '#F6D9DF',
+  /** 가는 진행 막대 빈 자리 (크림보다 한 톤 짙게) */
+  track: '#EFE8D6',
+  /** 배지 민트 · 금 고리 (마이 배지 칸과 같은 색 · 내 리워드 메달 2026-12-04) */
+  mint: '#CDEBD0',
+  gold: '#EDC04F',
+  /** 보라 카드 안 진행 막대 빈 자리 (내 리워드 이번 주 포인트 · 2026-12-04) */
+  purpleDeep: '#2F1F5A',
+} as const;
+
+/**
+ * 보상 그림 바탕 (내 리워드 보상 카드 · 자세히 보기 창 · 2026-12-04) — 보상마다 어울리는 장면.
+ * top → bottom 은 세로 그라데이션, 나머지는 장식(눈 · 햇살 · 색종이) 색이에요.
+ */
+export const Scene = {
+  /** 보상 고정 바탕 — 금빛 햇살 (아이템 하나 · 배경 없는 세트 · components/rewards/backdrop) — 크림 → 노랑 · 가운데서 퍼지는 빛줄기 */
+  sun: { top: '#FFF6D2', bottom: '#FFD84A', ray: '#FFE98A', glow: '#FFFBEA', spark: '#FFFFFF' },
 } as const;
 
 export const Radius = {

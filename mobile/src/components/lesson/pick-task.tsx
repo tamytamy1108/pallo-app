@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { BAND_KO, FeedbackBand, useFinalMiss } from '@/components/lesson/feedback-band';
@@ -19,6 +19,7 @@ import { getStudyLang, hasJapanese } from '@/lib/study-lang';
 import { Prompt } from '@/components/lesson/prompt';
 import { useHintSteps } from '@/components/lesson/hint-steps';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
+import { useRevealAnswer, withMark } from '@/components/ui/reveal-answer';
 
 
 /**
@@ -41,13 +42,8 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
   const miss2 = useFinalMiss();
   const [hintOn, setHintOn] = useState(false);
   const done = sel != null;
-  // 답하면 보기 아래에 생긴 예문 · 해설 카드까지 내려가요 (아래 결과 띠에 가리지 않게 · 2026-12-02)
-  const scroll = useRef<ScrollViewInstance>(null);
-  useEffect(() => {
-    if (!done) return;
-    const tm = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 200);
-    return () => clearTimeout(tm);
-  }, [done]);
+  // 답하면 정답 칸 · 고른 칸 · 보기 아래 예문 · 해설 카드가 아래 결과 띠에 가리지 않게 내려가요 (정답 칸이 위로 밀려나지 않게 · 2026-12-04)
+  const reveal = useRevealAnswer(done);
   const right = done && (t.ans < 0 ? sel >= 0 : sel === t.ans);
 
   // 듣고 고르기: 처음 한 번 들려줘요 (글로는 안 보여 줘요)
@@ -83,7 +79,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
   // 전구 힌트는 다른 레벨처럼 아래쪽 오른편에
   // 여러 가지 힌트(hints)가 있으면 같은 자리 전구가 하나씩 열어요
   const { ref: optsRef, onLayout: measureOpts, gap: thumbGap, measuring, onAboveLayout } = useThumbGap();
-  const steps = useHintSteps(t.hints, onAboveLayout);
+  const steps = useHintSteps(t.hints, onAboveLayout, 8, 28); // 위: card gap 8 · 아래: body gap 14 + opts ASK_EXTRA 14
   const bulb = done ? null : steps.has ? (
     steps.bulb
   ) : t.hint ? (
@@ -109,7 +105,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
   );
 
   return (
-    <TaskLayout foot={foot} scrollRef={scroll}>
+    <TaskLayout foot={foot} scrollRef={reveal.scrollRef}>
       {t.head ? <WordHead title={t.head.pattern} meaning={t.head.meaning} hl={t.head.short === t.head.pattern ? 'all' : Math.max(0, t.head.pattern.indexOf(' + '))} label={`${t.head.kicker}. ${t.head.pattern}, ${t.head.meaning}`} /> : null}
       {t.head && t.hint && hintOn && !done ? (
         <View style={styles.hint}>
@@ -147,7 +143,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
           ) : null}
         </View>
       ) : null}
-      <View ref={optsRef} onLayout={measureOpts} style={StyleSheet.flatten([t.ox ? styles.ox : styles.opts, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
+      <View ref={withMark(optsRef, reveal.mark('opts'))} onLayout={measureOpts} style={StyleSheet.flatten([t.ox ? styles.ox : styles.opts, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, measuring && styles.measuring])}>
         {order.map((i) => {
           const isRight = done && (i === t.ans || (t.ans < 0 && i === sel));
           const isWrong = (done && i === sel && !right) || miss.includes(i);
@@ -155,7 +151,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
             <Pressable key={i} onPress={() => pick(i)} disabled={done || miss.includes(i)} accessibilityRole="button" accessibilityLabel={P[i]} style={t.ox ? styles.flex : undefined}>
               {({ pressed }) => (
                 <Shake on={isWrong}>
-                  <View style={StyleSheet.flatten([styles.opt, t.ox && styles.optOx, isRight && styles.optRight, isWrong && styles.optWrong, pressed && styles.optDown])}>
+                  <View ref={isRight ? reveal.mark('ans') : done && i === sel ? reveal.mark('pick') : undefined} collapsable={false} style={StyleSheet.flatten([styles.opt, t.ox && styles.optOx, isRight && styles.optRight, isWrong && styles.optWrong, pressed && styles.optDown])}>
                     <PText style={t.ox ? styles.oxText : styles.optText} color={isWrong ? L.noInk : Colors.ink}>
                       {P[i]}
                     </PText>
@@ -166,9 +162,17 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
           );
         })}
       </View>
-      {done && t.explainEx ? <ExCard ex={t.explainEx} /> : null}
+      {done && t.explainEx ? (
+        <View ref={reveal.mark('tip')} collapsable={false}>
+          <ExCard ex={t.explainEx} />
+        </View>
+      ) : null}
       {/* 해설은 띠가 아니라 보기 바로 아래 카드로 (Lv.0 예문 카드와 같은 자리 · 모양) */}
-      {done && t.explain && !t.explainEx ? <ExplainCard text={t.explain} /> : null}
+      {done && t.explain && !t.explainEx ? (
+        <View ref={reveal.mark('tip')} collapsable={false}>
+          <ExplainCard text={t.explain} />
+        </View>
+      ) : null}
     </TaskLayout>
   );
 }

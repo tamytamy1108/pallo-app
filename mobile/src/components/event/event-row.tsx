@@ -8,13 +8,13 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import type { EventItem } from '@/data/events';
-import { dday, isPast, monthDay, won } from '@/data/meet';
+import { dday, isPast, monthDay } from '@/data/meet';
 
 import { feeText } from './event-model';
 
 /**
  * 이벤트 한 줄 = 초대장 (프로토타입 lgEvRow · .lg-evr): 왼쪽 포스터 썸네일 96px + 종류 · 지점 · D-day,
- * 제목(2줄), 날짜 · 장소, 금액(할인 전 금액 취소선), 남은 자리. 지난 이벤트는 흐리게.
+ * 제목(2줄), 날짜 · 장소, 금액, 남은 자리. 지난 이벤트는 흐리게.
  */
 /** onOpen: 시트 안 등에서 열 때 (안 주면 바로 상세로) · feeLabel: 금액 대신 보일 글 (번개 '각자 계산') */
 export function EventRow({ e, onOpen, feeLabel }: { e: EventItem; onOpen?: () => void; feeLabel?: string }) {
@@ -50,7 +50,6 @@ export function EventRow({ e, onOpen, feeLabel }: { e: EventItem; onOpen?: () =>
         <View style={styles.sp} />
         <View style={styles.f}>
           <PText style={feeLabel ? styles.feeLabel : styles.fee}>{feeLabel ?? feeText(e)}</PText>
-          {!feeLabel && e.fee0 ? <PText numberOfLines={1} style={styles.fee0}>{won(e.fee0)}</PText> : null}
           <View style={styles.sp} />
           <PText numberOfLines={1} style={styles.left}>{past ? `${cur}명 참여` : e.mine ? '내가 주최' : joined ? '참여 완료' : e.closed ? '신청 마감' : e.noCap ? '인원 무관' : left <= 0 ? '마감' : `${left}자리 남음`}</PText>
         </View>
@@ -74,6 +73,5 @@ const styles = StyleSheet.create({
   f: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   fee: { fontFamily: Font.display, fontSize: 15, lineHeight: 21 },
   feeLabel: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 21, color: Colors.inkSub },
-  fee0: { flexShrink: 1, fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16, color: '#A39C8E', textDecorationLine: 'line-through' },
   left: { flexShrink: 0, fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub },
 });

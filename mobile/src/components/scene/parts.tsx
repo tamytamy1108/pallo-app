@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { baseVoice, castOf } from '@/components/lesson/voice';
-import { LinearGradient } from 'expo-linear-gradient';
+import { BandFade } from '@/components/lesson/band-fade';
 import { type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -13,7 +13,7 @@ import { Appear } from '@/components/ui/appear';
 import { MemberAvatar } from '@/components/character/member-avatar';
 import { staffLookOf } from '@/data/staff-looks';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
-import { L, SaveButton, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
+import { GhostButton, L, SaveButton, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { StudyButton } from '@/components/ui/study-button';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -23,7 +23,9 @@ import { useLearnPrefs } from '@/state/learn-prefs';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { isJaText } from '@/lib/study-lang';
 import { afterVoices, speak } from '@/lib/tts';
+import type { GlossChunk, GlossScript } from '@/data/scenes/ja-gloss';
 
+import { GlossLine } from './gloss-line';
 import { Check, XMark } from './icons';
 
 /* 상황 장면 화면들이 같이 쓰는 작은 부품 (프로토타입 #study 의 .st-* · .ls-fb 모양) */
@@ -169,7 +171,11 @@ export type OptState = 'idle' | 'right' | 'wrong' | 'done';
  * 보기 하나: 아래 테두리가 두꺼운 눌리는 칸. 누르면 내려앉고, 정답은 노랑 · 틀린 보기는 빨강 점선 (+ 좌우로 흔들림).
  * 색 · 크기는 스터디 맵 고르기(lesson/pick-task .opt)와 같아요 — 두 곳을 같이 바꿔요.
  */
-export function Opt({ label, sub, state, onPress }: { label: string; sub?: string; state: OptState; onPress: () => void }) {
+/**
+ * gloss: 일본어 낱말별 뜻 (B-2 · 모든 난이도) — 있으면 문장 대신 조각으로 그리고, 아래 한국어 문장 줄은 안 보여요 (낱말 뜻이 이미 말해 줘요).
+ * script: 초급 kana (히라가나 + 로마자) · 중급 · 고급 kanji (한자 + 요미가나)
+ */
+export function Opt({ label, sub, gloss, script, state, onPress }: { label: string; sub?: string; gloss?: GlossChunk[]; script?: GlossScript; state: OptState; onPress: () => void }) {
   // 틀리면 모든 코너와 같은 좌우 흔들림
   const moved = useShake(state === 'wrong');
   const wrong = state === 'wrong';
@@ -180,10 +186,14 @@ export function Opt({ label, sub, state, onPress }: { label: string; sub?: strin
       <Pressable onPress={onPress} disabled={locked} accessibilityRole="button" accessibilityLabel={sub ? `${label} ${sub}` : label} accessibilityState={{ disabled: locked, selected: right }}>
         {({ pressed }) => (
           <View style={StyleSheet.flatten([styles.opt, pressed && !locked && styles.optDown, right && styles.optRight, wrong && styles.optWrong])}>
-            <PText style={styles.optText} color={wrong ? WRONG_OPT_INK : Colors.ink}>
-              {label}
-            </PText>
-            {sub ? (
+            {gloss ? (
+              <GlossLine sentence={label} chunks={gloss} script={script} color={wrong ? WRONG_OPT_INK : Colors.ink} />
+            ) : (
+              <PText style={styles.optText} color={wrong ? WRONG_OPT_INK : Colors.ink}>
+                {label}
+              </PText>
+            )}
+            {sub && !gloss ? (
               <Appear kind="rise">
                 <PText style={styles.optKo} color="#5A5368">
                   {sub}
@@ -212,7 +222,12 @@ export function FeedbackFoot({ ok, title, sub, say, ko, source, next, onNext }: 
 }
 
 /** 처음 틀렸을 때 아래 띠: 'Not quite!' · 한 번 더 (스터디 맵 고르기와 같은 말) */
-export const RetryFoot = () => <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry} />;
+/** 틀렸을 때 띠: 다른 보기를 다시 골라도 되고, [정답 보기]로 답을 보고 넘어가도 돼요 — 다시 하기는 늘 선택 (사용자 규칙 · 점검 2026-12-05) */
+export const RetryFoot = ({ onReveal }: { onReveal?: () => void }) => (
+  <FeedbackBand kind="retry" en="Not quite!" ko={BAND_KO.retry}>
+    {onReveal ? <GhostButton label="정답 보기" onPress={onReveal} /> : null}
+  </FeedbackBand>
+);
 
 /** 아래 고정 큰 버튼 (#stBody .st-foot .btn — 높이 54 · 둥글기 27 · 테두리 2.5 · 그림자 0 5) */
 export function BigBtn({ label, onPress, color = Colors.yellow, disabled, icon, textColor = Colors.ink }: { label: string; onPress: () => void; color?: string; disabled?: boolean; icon?: ReactNode; textColor?: string }) {
@@ -233,37 +248,44 @@ export function BigBtn({ label, onPress, color = Colors.yellow, disabled, icon, 
   );
 }
 
-/** 화면 아래 고정 칸 (.st-foot): 위로 크림색이 번지며 본문을 덮어요 */
+/** 화면 아래 고정 칸 (.st-foot): 위로 크림색이 번지며 본문을 덮어요 (모든 문제 같은 BandFade) */
 export function Foot({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.foot, { paddingBottom: 16 + insets.bottom }]}>
-      <LinearGradient pointerEvents="none" colors={['rgba(251,246,234,0)', Colors.cream]} style={styles.footFade} />
+      <BandFade />
       {children}
     </View>
   );
 }
 
 /* ---------- 결과 줄 (.st-res) — 머리는 lesson/celebrate ScoreHead ---------- */
-export function ResultRow({ ok, en, ko, head, source }: { ok: boolean; en: string; ko: string; head?: string; source: string }) {
+/** gloss: 일본어 낱말별 뜻 (B-2) — 있으면 문장 + 회색 뜻 줄 대신 조각으로 (보기와 같은 모양 · 우리 통일 2026-12-04) */
+export function ResultRow({ ok, en, ko, head, source, gloss, script }: { ok: boolean; en: string; ko: string; head?: string; source: string; gloss?: GlossChunk[]; script?: GlossScript }) {
+  // 위 한 줄: 맞음/틀림 · 제목 · 듣기 · 저장 → 아래: 문장이 칸 폭 전체를 써요 (사용자 결정 2026-12-04 · 양옆 단추 때문에 문장이 좁아져 줄이 많았어요)
   return (
     <View style={[styles.res, !ok && styles.resNo]}>
-      <View style={[styles.resOk, !ok && { backgroundColor: '#F6D3DC' }]}>{ok ? <Check size={14} /> : <XMark size={12} />}</View>
-      <View style={styles.flex}>
-        {head ? (
-          <PText style={styles.resHead} color={SUB}>
-            {head}
-          </PText>
-        ) : null}
-        <PText style={styles.resEn}>
-          {en}
+      <View style={styles.resTop}>
+        <View style={[styles.resOk, !ok && { backgroundColor: '#F6D3DC' }]}>{ok ? <Check size={15} /> : <XMark size={13} />}</View>
+        <PText style={[styles.resHead, styles.flex]} color={SUB} numberOfLines={1}>
+          {head ?? ''}
         </PText>
-        <PText style={styles.resKo} color={SUB}>
-          {ko}
-        </PText>
+        <SpeakSquare text={en} />
+        <SaveBtn en={en} ko={ko} source={source} />
       </View>
-      <SpeakSquare text={en} />
-      <SaveBtn en={en} ko={ko} source={source} />
+      {gloss ? (
+        // 낱말 뜻(B-2) 줄은 위에 읽기(요미가나 · 로마자)가 붙어서 윗줄과 붙어 보여요 → 한 칸 더 띄워요 (2026-12-04)
+        <View style={styles.resGloss}>
+          <GlossLine sentence={en} chunks={gloss} script={script} size={14} />
+        </View>
+      ) : (
+        <View>
+          <PText style={styles.resEn}>{en}</PText>
+          <PText style={styles.resKo} color={SUB}>
+            {ko}
+          </PText>
+        </View>
+      )}
     </View>
   );
 }
@@ -329,13 +351,13 @@ const styles = StyleSheet.create({
   optText: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21 },
   optKo: { marginTop: 3, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 12.5 * 1.4 },
   foot: { paddingTop: 10, paddingHorizontal: 20, gap: 10, backgroundColor: Colors.cream },
-  // 위 흐림 높이: 모든 레벨 문제 화면과 같은 26 (lesson/task-layout · lesson34/frame)
-  footFade: { position: 'absolute', left: 0, right: 0, top: -26, height: 26 },
   qko: { fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.5, textAlign: 'center' },
-  res: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingLeft: 14, paddingRight: 12, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
+  res: { gap: 10, paddingTop: 10, paddingBottom: 14, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
+  resTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   resNo: { borderStyle: 'dashed' },
-  resOk: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
+  resOk: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   resHead: { fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
+  resGloss: { marginTop: 4 },
   resEn: { fontFamily: Font.body800, fontSize: 14, lineHeight: 14 * 1.4 },
   resKo: { marginTop: 1, fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
   av: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },

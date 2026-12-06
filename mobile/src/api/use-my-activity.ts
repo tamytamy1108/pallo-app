@@ -25,10 +25,12 @@ import type { ChallengeSummary } from './challenges';
 import { toggleCommunityScrap } from './community';
 import { apiConfig } from './config';
 import {
+  fetchMyPosts,
   fetchSavedPosts,
   EXPRESSION_FROM,
   expressionSaveBody,
   removeMyExpression,
+  MY_POSTS_KEY,
   SAVED_POSTS_KEY,
   restoreMyExpression,
   saveMyExpression,
@@ -422,6 +424,17 @@ export function useSavedPosts(open: boolean) {
   const q = useQuery({ queryKey: SAVED_POSTS_KEY, queryFn: ({ signal }) => fetchSavedPosts({ signal }), enabled });
   useEffect(() => {
     if (enabled) void queryClient.invalidateQueries({ queryKey: SAVED_POSTS_KEY });
+  }, [enabled, queryClient]);
+  return q;
+}
+
+/** 내가 쓴 글 (실서버만 — 가짜 서버는 화면이 기기 라운지 글을 그려요). open: 화면이 열려 있는지 (열 때마다 다시 받아요) */
+export function useMyPosts(open: boolean) {
+  const queryClient = useQueryClient();
+  const enabled = open && !apiConfig.useMock;
+  const q = useQuery({ queryKey: MY_POSTS_KEY, queryFn: ({ signal }) => fetchMyPosts({ signal }), enabled });
+  useEffect(() => {
+    if (enabled) void queryClient.invalidateQueries({ queryKey: MY_POSTS_KEY });
   }, [enabled, queryClient]);
   return q;
 }

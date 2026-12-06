@@ -24,6 +24,7 @@ import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
+import { sfx } from '@/lib/feedback';
 
 /*
  * 짝 맞추기(타임어택) 결과 카드 · 'B 결승선 달리기'
@@ -154,6 +155,14 @@ function Scene({ W, N, nDone, all, timeUp }: { W: number; N: number; nDone: numb
   const drip = useSharedValue(still ? 0.3 : 0);
   const pop = useSharedValue(still ? 1 : 0);
   const cloud = useSharedValue(0);
+
+  // 시간이 끝나 멈춘 순간 귀여운 아쉬움 소리 (사용자 요청 2026-12-03 · 움직임 줄이기면 바로)
+  useEffect(() => {
+    if (!timeUp || all) return;
+    const at = still ? 0 : RUN_DELAY + runMs;
+    const t = setTimeout(() => sfx('aww'), at);
+    return () => clearTimeout(t);
+  }, [timeUp, all, still, runMs]);
 
   useEffect(() => {
     if (still) return;
@@ -315,10 +324,11 @@ const styles = StyleSheet.create({
   spd: { position: 'absolute', right: 0, height: 4, borderRadius: 2, backgroundColor: Colors.white },
   body: { width: RW, height: RH, transformOrigin: 'center bottom' },
   img: { width: RW, height: RH },
+  // 땀방울: 캐릭터 왼쪽 눈 바로 옆에서 떨어져요 (눈 왼쪽 끝 ≈ 폭의 44% · 사용자 요청 2026-12-04)
   drop: {
     position: 'absolute',
-    right: 4,
-    top: -8,
+    left: Math.round(RW * 0.44) - 13,
+    top: 0,
     width: 10,
     height: 14,
     backgroundColor: DROP,

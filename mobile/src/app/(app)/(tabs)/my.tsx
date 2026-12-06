@@ -45,7 +45,7 @@ const go = (href: string) => () => {
   sfx('tap');
   router.push(href as Href);
 };
-/** 내 모임 · 찜한 모임 · 찜한 챌린지 = 저장함 화면 (토스트 [보러가기] 와 같은 곳 · lib/see) */
+/** 내 모임 · 찜한 모임 · 찜한 챌린지 · 내가 쓴 글 = 저장함 화면 (토스트 [보러가기] 와 같은 곳 · lib/see) */
 const goBox = (box: SavedBox) => () => {
   sfx('tap');
   router.push(savedBoxHref(box));
@@ -56,8 +56,8 @@ const goBox = (box: SavedBox) => () => {
  * → 랭킹 요약 → 배지 → 내 활동 → 설정 · 상담 신청 내역(체험 전만) · 버그 보고. 맨 아래 개발용 입구.
  * 칸은 마이 BFF(GET /me/mypage)가 준 것만 그려요 — proNote · study · badges 가 null 이면 그 칸을 안 그려요. 앱엔 일반 유저 · 멤버십 유저만 있어요 (프로 마이 없음).
  */
-/** 비회원이 볼 수 있는 잠김 칸 위 높이 (랭킹 윗부분) */
-const MY_PEEK = 300;
+/** 비회원이 볼 수 있는 잠김 칸 위 높이 — 랭킹 전체 · 배지까지 (2026-12-07 사용자: 더 내려가서 막기 · 전에는 랭킹 윗부분 300) */
+const MY_PEEK = 640;
 
 /** 숫자 칸 · 개수 표시: 아직 못 받았거나 순위가 없으면(null) '–' */
 const num = (v: number | null | undefined, unit: string) => (v == null ? '–' : `${v.toLocaleString()}${unit}`);
@@ -91,7 +91,7 @@ export default function MyScreen() {
   // 칸 색은 배지 모두 보기와 같게 (모든 배지 목록 순서)
   const badgeColor = useBadgeColorIndex(!!my?.badges?.length);
   // 참여중 칸 (모두): 운영 중인 동아리가 있으면 아이콘 자리에 HOST · CO-HOST (0개가 되거나 관리자가 떼면 다시 아이콘)
-  const joined = { ic: 'users' as const, v: num(my?.stats.joinedMeetCount, '개'), l: '참여중', onPress: goBox('joined'), tag: me.roleBadgeOff ? null : clubRole };
+  const joined = { ic: 'users' as const, v: num(my?.stats.joinedMeetCount, '개'), l: '참여 중', onPress: goBox('joined'), tag: me.roleBadgeOff ? null : clubRole };
   // 지점 회원인지 = 마이 BFF branchMember (받기 전엔 GET /me 판정으로 — 회원에게 잠김 칸이 잠깐 비치지 않게)
   const member = my ? my.branchMember : isMember(me);
   // 내 스터디 칸 탭: 리딩 팀(프로) · 내 스터디 · 지점마다 멤버십 (api/my-page studyTabsOf) — 고른 탭은 전체 보기로도 넘겨요
@@ -206,7 +206,7 @@ export default function MyScreen() {
           </Appear>
         )}
 
-        {/* 비회원: 랭킹 윗부분까지만 보이고 아래는 '지점 회원이 되면 열려요' 칸 (스크롤 잠김 · components/common/scroll-lock) */}
+        {/* 비회원: 랭킹 · 배지까지 보이고 아래(내 활동)는 '지점 회원이 되면 열려요' 칸 (스크롤 잠김 · components/common/scroll-lock) */}
         <ScrollLock screen="my" peek={MY_PEEK} panel={<MemberLock />} locked={!member}>
           <View style={styles.stack}>
             <SecHead title="랭킹" more="전체 보기 ›" onMore={go('/me/ranking')} />
@@ -240,17 +240,11 @@ export default function MyScreen() {
                   ...(hostReqCount ? [{ label: '번개 참여 신청 관리', icon: <LgIcon name="users" size={18} />, value: `${hostReqCount}명`, onPress: go('/meet/requests') }] : []),
                   { label: '찜한 모임', icon: <LgIcon name="heart" size={18} />, value: num(my?.activity.savedMeetCount, '개'), onPress: goBox('meets') },
                   { label: '찜한 챌린지', icon: <LgIcon name="heart" size={18} />, value: num(my?.activity.savedChallengeCount, '개'), onPress: goBox('challenges') },
-                  {
-                    label: '내가 쓴 글',
-                    icon: <LgIcon name="image" size={18} />,
-                    value: num(my?.activity.postCount, '개'),
-                    onPress: () => {
-                      sfx('tap');
-                      router.push('/lounge');
-                      showToast('내가 쓴 글은 커뮤니티에서 볼 수 있어요');
-                    },
-                  },
+                  // 내가 쓴 글 목록 → 줄을 누르면 그 글 상세 (저장함 화면의 mine 칸)
+                  { label: '내가 쓴 글', icon: <LgIcon name="image" size={18} />, value: num(my?.activity.postCount, '개'), onPress: goBox('mine') },
                   { label: '내 표현함', icon: <LgIcon name="save" size={18} />, value: num(my?.activity.savedExpressionCount, '개'), onPress: go('/me/expressions') },
+                  // 스파크 · 포인트 · 시즌 보상 진행을 한 곳에서 (마이 › 내 리워드 · 내 표현함 아래 · 2026-12-04)
+                  { label: '내 리워드', icon: <LgIcon name="gift" size={18} />, onPress: go('/me/rewards') },
                   { label: '랭킹 · 퀘스트', icon: <LgIcon name="flame" size={18} />, onPress: go('/me/ranking') },
                 ]}
               />

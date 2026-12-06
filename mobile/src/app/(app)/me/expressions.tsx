@@ -185,7 +185,8 @@ export default function ExpressionsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.cream },
-  body: { paddingTop: 8, paddingHorizontal: 16 },
+  // 제목 줄 아래 첫 칸까지 16 (마이 하위 화면 공통 · 2026-12-04)
+  body: { paddingTop: 16, paddingHorizontal: 16 },
   find: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 14, marginVertical: 8, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white },
   findIn: { flex: 1, minWidth: 0, fontFamily: Font.body700, fontSize: 14, color: Colors.ink, paddingVertical: 0 },
   chips: { gap: 6, marginBottom: 10 },

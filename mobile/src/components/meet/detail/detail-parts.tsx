@@ -73,7 +73,6 @@ export function HostRow({ name, branch, sub, me = false, uri }: { name: string; 
 export const infoStyles = StyleSheet.create({
   main: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20.3 },
   sub: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17.4, color: Colors.inkSub },
-  fee0: { fontFamily: Font.body700, fontSize: 14, color: '#A39C8E', textDecorationLine: 'line-through' },
 });
 
 /** 주소 복사 — 앱 공통 복사 버튼 (ui/contact-buttons) */
@@ -279,14 +278,11 @@ export function SaveBtn({ on, onPress }: { on: boolean; onPress: () => void }) {
   return <LgButton variant={on ? 'on' : 'wh'} height={54} width={57} paddingH={0} shadow={3} icon={<HeartPop on={on}><Icon name="heart" size={22} fill={on ? Colors.rosePink : 'none'} /></HeartPop>} accessibilityLabel="찜하기" pressedState={on} onPress={onPress} radius={20} />;
 }
 
-/** 참가비 (아래 고정 바: 작은 '참가비 ~~원래가~~' + 큰 금액) */
-export function FeeBlock({ fee, fee0 }: { fee?: number; fee0?: string }) {
+/** 참가비 (아래 고정 바: 작은 '참가비' + 큰 금액) */
+export function FeeBlock({ fee }: { fee?: number }) {
   return (
     <View style={styles.fee}>
-      <PText style={styles.feeS}>
-        참가비{fee0 ? ' ' : ''}
-        {fee0 ? <PText style={styles.feeS0}>{fee0}</PText> : null}
-      </PText>
+      <PText style={styles.feeS}>참가비</PText>
       <PText style={styles.feeB}>{fee ? `${String(fee).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}원` : '무료'}</PText>
     </View>
   );
@@ -346,6 +342,5 @@ const styles = StyleSheet.create({
   right: { marginLeft: 'auto' },
   fee: { justifyContent: 'center', paddingHorizontal: 2, flexShrink: 0 },
   feeS: { fontFamily: Font.body700, fontSize: 11.5, lineHeight: 13.8, color: Colors.inkSub },
-  feeS0: { fontFamily: Font.body700, fontSize: 11.5, color: '#A39C8E', textDecorationLine: 'line-through' },
   feeB: { fontFamily: Font.display, fontSize: 18, lineHeight: 21.6 },
 });

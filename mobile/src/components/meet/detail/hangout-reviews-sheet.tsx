@@ -4,6 +4,7 @@ import { apiErrorMessage } from '@/api/errors';
 import { useDeleteHangoutReview, useEditHangoutReview, useHangoutReviews, useToggleHangoutReviewLike, useWriteHangoutReview } from '@/api/use-hangout-extras';
 import { CommentsSheet, type Comment } from '@/components/common/comments-sheet';
 import { showToast } from '@/components/ui/toast';
+import { giveTalkSpark } from '@/lib/talk-spark';
 
 /**
  * 서버 번개 후기 창 — 목록은 서버에서, 남기기 · 답글 · 고치기 · 지우기 · 하트를 서버로 (api/use-hangout-extras).
@@ -31,8 +32,8 @@ export function HangoutReviewsSheet({ open, hangoutId, canWrite, onClose }: { op
       onChange={(next) => {
         if (canWrite) setLocal({ base: comments, list: next });
       }}
-      onSend={(t) => (canWrite ? write.mutate({ content: t }, { onError: fail }) : blocked())}
-      onReply={(parentId, t) => (canWrite ? write.mutate({ content: t, parentId }, { onError: fail }) : blocked())}
+      onSend={(t) => (canWrite ? write.mutate({ content: t }, { onError: fail, onSuccess: () => void giveTalkSpark() }) : blocked())}
+      onReply={(parentId, t) => (canWrite ? write.mutate({ content: t, parentId }, { onError: fail, onSuccess: () => void giveTalkSpark() }) : blocked())}
       onEdit={(reviewId, t) => edit.mutate({ reviewId, content: t }, { onError: fail })}
       onDelete={(reviewId) => del.mutate(reviewId, { onError: fail })}
       onLike={(reviewId) => like.mutate(reviewId, { onError: fail })}

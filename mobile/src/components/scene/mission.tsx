@@ -8,7 +8,7 @@ import { stopSpeaking } from '@/lib/tts';
 
 
 import { useQuizLevel } from './scene-store';
-import { sceneDoneLabel, StepShell, useStepFinish } from './step-frame';
+import { StepShell, useStepFinish } from './step-frame';
 
 /** 패턴 밑줄이 없는 따라 말하기 (미션 문장은 통째로 익혀요) */
 const NO_FOCUS = /$^/;
@@ -21,7 +21,7 @@ export function MissionStep({ sceneId, scene }: { sceneId: string; scene: SceneW
   const X = scene.content.flow;
   const L = useQuizLevel();
   const { noListen } = useLearnPrefs();
-  const { finish, celebrate, finished } = useStepFinish(sceneId, 'mis');
+  const { finish, celebrate, finished, doneLabel } = useStepFinish(sceneId, 'mis');
   const [tasks] = useState<Task[]>(() =>
     X.mis.map((m, i) => ({
       type: 'shadow' as const,
@@ -42,7 +42,7 @@ export function MissionStep({ sceneId, scene }: { sceneId: string; scene: SceneW
         soundOff={noListen}
         jaSplit
         cardSound
-        nextLabel={last ? sceneDoneLabel(sceneId, 'mis') : '다음'}
+        nextLabel={last ? doneLabel : '다음'}
         onNext={() => {
           stopSpeaking();
           if (last) finish();

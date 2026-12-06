@@ -12,6 +12,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { sayTapped } from '@/components/lesson/voice';
+import { AnswerSlot } from '@/components/lesson/word-card';
 
 /** 단어 카드 묶음: 정답 낱말 + 헷갈리는 낱말 n개를 섞은 카드 · 고른 순서 (프로토타입 makeWB) */
 export type WordBankState = { toks: { w: string; id: number }[]; picked: number[] };
@@ -79,20 +80,18 @@ export function WordBank({
     <View>
       <View style={styles.line} accessibilityLiveRegion="polite">
         <View style={styles.rule} />
-        {wb.picked.length ? (
-          wb.picked.map((id) => (
-            <Pressable
-              key={id}
-              disabled={strict || locked}
-              onPress={() => onChange({ ...wb, picked: wb.picked.filter((x) => x !== id) })}
-              accessibilityRole="button"
-              accessibilityLabel={`${wb.toks[id].w} 빼기`}>
-              <Chip w={wb.toks[id].w} state="in" />
-            </Pressable>
-          ))
-        ) : (
-          <View style={styles.ph} />
-        )}
+        {wb.picked.map((id) => (
+          <Pressable
+            key={id}
+            disabled={strict || locked}
+            onPress={() => onChange({ ...wb, picked: wb.picked.filter((x) => x !== id) })}
+            accessibilityRole="button"
+            accessibilityLabel={`${wb.toks[id].w} 빼기`}>
+            <Chip w={wb.toks[id].w} state="in" />
+          </Pressable>
+        ))}
+        {/* 다음 카드 자리: 따라 말하기 카드와 같은 점선 빈칸 (잠기면 빼요) */}
+        {!locked ? <AnswerSlot flush /> : !wb.picked.length ? <View style={styles.ph} /> : null}
       </View>
       <View style={styles.pool}>
         {wb.toks.map((tk) => {

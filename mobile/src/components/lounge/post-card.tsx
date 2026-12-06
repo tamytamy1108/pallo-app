@@ -23,6 +23,7 @@ import { seeAt, SEE } from '@/lib/see';
 import { whenLabel } from '@/lib/when';
 import { useMe } from '@/state/me';
 import { HeartPop } from '@/components/ui/heart-pop';
+import { giveTalkSpark } from '@/lib/talk-spark';
 
 import { Face } from './face';
 import { LgIcon } from './icons';
@@ -262,8 +263,8 @@ export function PostCard({ p }: { p: Post }) {
           {p.text}
         </PText>
       ) : null}
-      <CommentsSheet open={sheet === 'cmt'} onClose={() => setSheet(null)} comments={cmts} onSend={(t) => guardMember(() => addPostComment(p, me.name, t), '댓글을 달려면')} />
-      <PostMenu open={sheet === 'more'} id={p.id} who={p.who} onClose={() => setSheet(null)} />
+      <CommentsSheet open={sheet === 'cmt'} onClose={() => setSheet(null)} comments={cmts} onSend={(t) => guardMember(() => { addPostComment(p, me.name, t); giveTalkSpark(); }, '댓글을 달려면')} />
+      <PostMenu open={sheet === 'more'} id={p.id} who={p.who} code={p.whoCode} onClose={() => setSheet(null)} />
       <LikersSheet open={sheet === 'likers'} id={p.id} who={p.who} likes={p.likes} onClose={() => setSheet(null)} />
     </View>
   );
@@ -295,7 +296,7 @@ export function CommunityPostCard({ d }: { d: CommunityPost }) {
         </PText>
       ) : null}
       <CommunityCommentsSheet open={sheet === 'cmt'} postId={d.id} author={p.who} onClose={() => setSheet(null)} />
-      <PostMenu open={sheet === 'more'} id={p.id} who={p.who} onClose={() => setSheet(null)} />
+      <PostMenu open={sheet === 'more'} id={p.id} who={p.who} code={p.whoCode} onClose={() => setSheet(null)} />
     </View>
   );
 }
@@ -317,8 +318,8 @@ function CommunityCommentsSheet({ open, postId, author, onClose }: { open: boole
       comments={list}
       author={author}
       onChange={(next) => setLocal({ base: comments, list: next })}
-      onSend={(t) => add.mutate({ content: t })}
-      onReply={(parentId, t) => add.mutate({ content: t, parentId })}
+      onSend={(t) => add.mutate({ content: t }, { onSuccess: () => void giveTalkSpark() })}
+      onReply={(parentId, t) => add.mutate({ content: t, parentId }, { onSuccess: () => void giveTalkSpark() })}
       onEdit={(commentId, t) => edit.mutate({ commentId, content: t })}
       onDelete={(commentId) => del.mutate(commentId)}
       onLike={(commentId) => likeC.mutate(commentId)}
@@ -350,7 +351,7 @@ export function AbroadCard({ p }: { p: Abroad }) {
         </View>
       </View>
       <Acts id={p.id} likes={p.likes} cmts={cmts.length} onCmt={() => setSheet('cmt')} onLikers={() => setSheet('likers')} />
-      <CommentsSheet open={sheet === 'cmt'} onClose={() => setSheet(null)} comments={cmts} onSend={(t) => guardMember(() => addPostComment(p, me.name, t), '댓글을 달려면')} />
+      <CommentsSheet open={sheet === 'cmt'} onClose={() => setSheet(null)} comments={cmts} onSend={(t) => guardMember(() => { addPostComment(p, me.name, t); giveTalkSpark(); }, '댓글을 달려면')} />
       <PostMenu open={sheet === 'more'} id={p.id} who={p.who} onClose={() => setSheet(null)} />
       <LikersSheet open={sheet === 'likers'} id={p.id} who={p.who} likes={p.likes} onClose={() => setSheet(null)} />
       <AskSheet open={sheet === 'ask'} who={p.who} sub={p.br} onClose={() => setSheet(null)} />
@@ -359,8 +360,8 @@ export function AbroadCard({ p }: { p: Abroad }) {
 }
 
 /** ⋯ 글 메뉴 (프로토타입 lgMore): 링크 복사 · 숨기기 · 신고 · 차단 — 공통 신고 · 차단 시트 */
-function PostMenu({ open, id, who, onClose }: { open: boolean; id: string; who: string; onClose: () => void }) {
-  return <ReportSheet open={open} onClose={onClose} target={{ kind: 'post', id, name: who }} />;
+function PostMenu({ open, id, who, code, onClose }: { open: boolean; id: string; who: string; /** 글쓴이 회원 code — 있어야 '차단하기'가 보여요 */ code?: string; onClose: () => void }) {
+  return <ReportSheet open={open} onClose={onClose} target={{ kind: 'post', id, name: who, userCode: code }} />;
 }
 
 /** 좋아요 누른 사람 (30명까지 · 내가 눌렀으면 맨 위에 나) — 프로토타입 lgLikers */

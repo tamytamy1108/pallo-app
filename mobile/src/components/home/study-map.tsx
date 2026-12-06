@@ -6,6 +6,7 @@ import Animated, { css, cubicBezier } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg';
 
 import { bookShelfQuery } from '@/api/queries';
+import { useClassProgress } from '@/api/use-class-progress';
 import { useStudyMapUnits, type MapUnit } from '@/api/use-study-map';
 import { lockedChapter } from '@/components/common/trial-guide';
 import { pickIsland, setLib } from '@/components/library/library-state';
@@ -13,7 +14,7 @@ import { lessonBase, preloadLesson } from '@/components/library/open-step';
 import { Pressable } from '@/components/ui/pressable';
 import { XmasBackLayer, XmasGarland } from '@/components/home/christmas';
 import { NewYearBackLayer, NewYearBanner } from '@/components/home/new-year';
-import { CurrentFx, NodeHop, Rider } from '@/components/home/map-current';
+import { CurrentFx, hopPath, NodeHop, Rider, useRiderHop, type HopPoint } from '@/components/home/map-current';
 import { buildWhere, Celebrate, type CelebrateResult } from '@/components/lesson/celebrate';
 import { unitCourse } from '@/components/lesson/use-step-finish';
 import { Raised } from '@/components/ui/raised';
@@ -28,7 +29,7 @@ import { chestReward } from '@/data/home';
 import { JA_LEVELS } from '@/data/ja/levels';
 import { nowStepIndex, stepKick, stepsOf, stepTitle, type StudyLevel } from '@/data/library';
 import { STUDY_LEVELS } from '@/data/library-lessons';
-import { MY_BOOK, STAGES } from '@/data/mock';
+import { STAGES } from '@/data/mock';
 import { sfx } from '@/lib/feedback';
 import { useStill } from '@/lib/motion';
 import { chestKey, markChestOpened, useChestOpened } from '@/state/chest';
@@ -60,8 +61,8 @@ const LABEL_EDGE = 8;
 const RIDER_BESIDE_CHEST = 56;
 const LOCK_PATH = 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3';
 const ZIG = [-1, 0, 1, 0]; // 왼쪽 → 가운데 → 오른쪽 → 가운데 … 꼬불꼬불 (프로토타입과 같아요)
-/** 내 교재 레벨 (MY_BOOK.level 'Lv.1' → 1) — 아직 아무 단계도 안 열었을 때 홈 맵 레벨 */
-const MY_LV = Number(MY_BOOK.level.replace('Lv.', ''));
+/** 내 교재 레벨을 모를 때(반 진도 없음 · 받는 중) 홈 맵 레벨 — 내 레벨은 서버 반 진도(api/use-class-progress myLv) */
+const DEFAULT_LV = 1;
 
 /** 홈 맵에서 고를 수 있는 교재: 영어 Lv.0 ~ 4 · 일본어 Lv.0 ~ 4 (레벨 코드 10 ~ 14 · data/ja/levels) */
 const MAP_LEVELS: StudyLevel[] = [...STUDY_LEVELS, ...JA_LEVELS];
@@ -80,7 +81,7 @@ const levelText = (L: StudyLevel) => (L.lang === 'ja' ? `일본어 ${L.lab ?? ''
  * 과 목록(위 칩)은 서버 교재 · 퀴즈 세트예요 (api/use-study-map). no = 앱에 든 과 콘텐츠 번호 — 없으면(레벨 3 · 4 서버 교재) 레벨 기본 단계.
  */
 function makeLevelMap(lvWanted: number, no: number | null) {
-  const L = MAP_LEVELS.find((x) => x.lv === lvWanted) ?? STUDY_LEVELS.find((x) => x.lv === MY_LV) ?? STUDY_LEVELS[0];
+  const L = MAP_LEVELS.find((x) => x.lv === lvWanted) ?? STUDY_LEVELS.find((x) => x.lv === DEFAULT_LV) ?? STUDY_LEVELS[0];
   const lv = L.lv;
   const ls = no == null ? undefined : L.lessons.find((x) => x.no === no);
   // 일본어는 과마다 단계 이름이 교재 활동 이름이에요 (ACTIVITY 01 · 話してみよう …)
@@ -104,16 +105,16 @@ const levelMap = (lv: number, no: number | null = null) => {
   levelMaps.set(key, m);
   return m;
 };
-/** 이번 주 반 진도 (과 번호들 · 임시 목업 — 반 진도 API 가 생기면 서버 값으로) */
-const weekOf = (lv: number) => (lv === MY_LV ? MY_BOOK.weekLessons : MY_BOOK.weekByLevel[lv]) ?? [];
 /** 그 레벨에서 처음 열 과: 마지막으로 연 과 (열 수 있으면) · 없으면 첫 과 · 과가 없으면 undefined */
 const startUnit = (units: MapUnit[], lv: number, last: { lv: number; unit: number } | null, allOpen: boolean) => {
   const first = units[0];
   const hit = last?.lv === lv ? units.find((u) => u.key === String(last.unit)) : undefined;
   return hit && (allOpen || hit === first) ? hit : first;
 };
-/** 홈 맵 레벨 = 마지막으로 연 단계의 레벨 (라이브러리 스터디 맵 · 홈 맵 · 레슨이 같은 기록 · 일본어 교재 포함) · 없으면 내 교재 레벨 */
-const homeLevel = (last: { lv: number } | null) => (last && MAP_LEVELS.some((x) => x.lv === last.lv && (x.lang !== 'ja' || LAUNCH.japanese)) ? last.lv : MY_LV);
+/** 홈 맵에서 열 수 있는 레벨인지 (일본어는 출시 뒤) */
+const mapOpen = (lv: number) => MAP_LEVELS.some((x) => x.lv === lv && (x.lang !== 'ja' || LAUNCH.japanese));
+/** 홈 맵 레벨 = 마지막으로 연 단계의 레벨 (라이브러리 스터디 맵 · 홈 맵 · 레슨이 같은 기록 · 일본어 교재 포함) · 없으면 내 교재 레벨 (서버 반 진도) */
+const homeLevel = (last: { lv: number } | null, myLv: number | null) => (last && mapOpen(last.lv) ? last.lv : myLv != null && mapOpen(myLv) ? myLv : DEFAULT_LV);
 /** 레벨 시트 언어 칩: 일본어는 출시 전이라 흐리게 · 누르면 '곧 열려요' (constants/launch) */
 const langSoon = (i: number) => i === 1 && !LAUNCH.japanese;
 
@@ -160,7 +161,9 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
   const group = LEVEL_GROUPS[lvLang] ?? LEVEL_GROUPS[0];
   /** 긴 이름(Lv.0/0.5)이 있는 언어는 칸을 같이 넓혀 글자 줄을 맞춰요 */
   const wide = group.levels.some((L) => (L.lab ?? '').length > 4);
-  const LV = levelMap(pickLv ?? homeLevel(last)).lv;
+  // 내 반 진도 (서버 GET /me/week-lessons) — 내 레벨 · 레벨마다 이번 주 과
+  const progress = useClassProgress().view;
+  const LV = levelMap(pickLv ?? homeLevel(last, progress.myLv)).lv;
   // 비회원은 레벨마다 첫 챕터만 열려요 (state/access) — 잠긴 과는 칩 · 다음 챕터 버튼에서 막아요
   const allOpen = useMe((m) => canUse(m, 'allChapters'));
   // 과(칩) 목록: 서버 교재 · 퀴즈 세트 (레벨 0 ~ 2 는 교재 한 권의 세트 · 3 · 4 는 최근 교재 10권)
@@ -173,7 +176,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
     // 다른 곳(라이브러리)에서 새 단계를 열었으면 맵도 그 레벨 · 과로 옮겨요
     setSeenAt(last.at);
     setPickLv(null);
-    if (homeLevel(last) !== LV) setPickKey(null);
+    if (homeLevel(last, progress.myLv) !== LV) setPickKey(null);
     else if (allOpen || String(last.unit) === units[0]?.key) setPickKey(String(last.unit));
   }
   /** 지금 과 — 과 목록을 받기 전이거나 교재가 없으면 undefined */
@@ -189,6 +192,13 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
   const [width, setWidth] = useState(0);
   const [popIdx, setPopIdx] = useState<number | null>(null);
   useCloseOnBlur(() => setPopIdx(null));
+  // 단계를 누르면 캐릭터가 그 단계로 깡충깡충 뛰어간 뒤 시작 창이 열려요 (상황 맵과 같아요 · 2026-12-04)
+  // 시작 창이 열려 있는 동안은 그 단계 위에 있다가, 창을 닫으면 원래 자리(진도)로
+  const hop = useRiderHop();
+  const closePop = () => {
+    setPopIdx(null);
+    hop.settle();
+  };
   const [skipStage, setSkipStage] = useState<number | null>(null);
   const [cele, setCele] = useState<CelebrateResult | null>(null);
   // 11월 22일 ~ 12월 31일은 크리스마스 맵 · 나머지는 기기 날짜의 계절
@@ -213,8 +223,9 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
   /** '다음 과' · 회차 교재는 '다음 회' (칩 글자 끝 — data/library unitChip) */
   const nextWord = nextUnit?.chip.endsWith('회') ? '회' : '과';
   const map = width ? layout(width, M.steps) : null;
-  /** 이번 주 진도: 이번 주 과 중 이 레벨 과 목록에 있는 것만 · 칩 글자 '5과 & 6과' */
-  const week = weekOf(LV)
+  /** 이번 주 진도 (서버 반 진도 · 지점이 정한 이번 주 A과 · B과): 이 레벨 과 목록에 있는 것만 · 칩 글자 '5과 & 6과' */
+  const week = progress
+    .weekOf(LV)
     .map(String)
     .filter((k) => units.some((u) => u.key === k));
   const weekText = week.map((k) => unitOf(k)?.chip ?? k).join(' & ');
@@ -253,7 +264,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
     if (lv === LV) return;
     setPickLv(lv);
     setPickKey(null);
-    setPopIdx(null);
+    closePop();
   };
 
   /** 전체 보기 → 라이브러리 스터디 맵, 이 레벨 교재 섬을 골라 둔 채로 */
@@ -288,7 +299,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
     // 앱 과 번호 · 콘텐츠가 없는 과는 정류장에서 이미 막지만, 한 번 더 막아요
     const no = cur?.no ?? null;
     if (no == null || !cur?.hasData) {
-      showToast(`${cur?.chip ?? '이 과'}는 교재가 들어오면 열려요`);
+      showToast(`${cur?.chip ?? '이 과'}는 커밍순이에요`);
       return false;
     }
     if (mode === 'restart') clearPos(stepKey(LV, lesson, step.id));
@@ -303,7 +314,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
   const startSkip = (si: number) => {
     setSkipStage(null);
     if (cur?.no == null || !cur.hasData) {
-      showToast(`${cur?.chip ?? '이 과'} 레벨 테스트는 교재가 들어오면 열려요`);
+      showToast(`${cur?.chip ?? '이 과'} 레벨 테스트는 커밍순이에요`);
       return;
     }
     sfx('tap');
@@ -368,6 +379,27 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
       return;
     }
     setChestOpen(true);
+  };
+
+  const tapStep = (i: number) => {
+    if (hop.flying) return;
+    if (!playable) {
+      showToast(`${cur?.chip ?? '이 과'}는 커밍순이에요`);
+      return;
+    }
+    preloadLesson(LV);
+    const open = () => setPopIdx(i);
+    if (!map) return open();
+    // 다 끝낸 과면 캐릭터는 보상 상자 옆에서 출발 (ChestNode 의 캐릭터 자리)
+    let path: HopPoint[];
+    if (current >= 0) path = hopPath(map.nodes, current, i);
+    else {
+      const W = 80;
+      const H = Math.round(W * (106 / 120));
+      const side = map.chest.x > width / 2 ? -1 : 1;
+      path = [{ x: map.chest.x + side * RIDER_BESIDE_CHEST, y: map.chest.y + H / 2 + 5 }, ...hopPath(map.nodes, map.nodes.length - 1, i)];
+    }
+    hop.go(path, open, { keep: true });
   };
 
   const popStep = popIdx !== null ? M.steps[popIdx] : null;
@@ -497,14 +529,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
                             </View>
                           )}
                           <Pressable
-                            onPress={() => {
-                              if (!playable) {
-                                showToast(`${cur.chip}는 교재가 들어오면 열려요`);
-                                return;
-                              }
-                              preloadLesson(LV);
-                              setPopIdx(n.i);
-                            }}
+                            onPress={() => tapStep(n.i)}
                             accessibilityRole="button"
                             accessibilityLabel={`${stage.label} ${step.title}${isDoneStep ? ', 완료' : ''}`}>
                             {({ pressed }) => (
@@ -532,7 +557,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
                               {step.title}
                             </PText>
                           </View>
-                          {isCur && (
+                          {isCur && !hop.flying && (
                             <View style={{ position: 'absolute', left: size / 2, top: size / 2, zIndex: 4 }}>
                               <Rider />
                             </View>
@@ -541,7 +566,8 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
                       );
                     })}
 
-                    <ChestNode label={cur.chip} x={map.chest.x} y={map.chest.y} ready={all} opened={all && opened} labelDark={labelDark ?? (newYear && !all ? styles.chestLabelNewYear : null)} shake={chestShake} rider={current < 0 ? (map.chest.x > width / 2 ? -1 : 1) : 0} onPress={chestTap} />
+                    <ChestNode label={cur.chip} x={map.chest.x} y={map.chest.y} ready={all} opened={all && opened} labelDark={labelDark ?? (newYear && !all ? styles.chestLabelNewYear : null)} shake={chestShake} rider={current < 0 && !hop.flying ? (map.chest.x > width / 2 ? -1 : 1) : 0} onPress={chestTap} />
+                    {hop.layer}
                   </>
                 )}
               </View>
@@ -580,7 +606,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
         step={popStep}
         kicker={popIdx !== null ? stepKick(M.steps[popIdx].stage, popIdx + 1) : ''}
         stepKeyText={popStep ? stepKey(LV, lesson, popStep.id) : ''}
-        onClose={() => setPopIdx(null)}
+        onClose={closePop}
         onGo={(mode) => (popIdx !== null ? go(popIdx, mode) : false)}
       />
       {/* 스터디 맵 · Lv 칩: 레벨 바꾸기 */}
@@ -592,7 +618,7 @@ export function StudyMap({ onTop }: { onTop?: () => void }) {
         <View style={styles.lvList}>
           {group.levels.map((L) => {
             const on = L.lv === LV;
-            const mine = L.lv === MY_LV && L.lang !== 'ja';
+            const mine = L.lv === progress.myLv;
             return (
               <Pressable key={L.lv} onPress={() => pickLevel(L.lv)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${levelText(L)} ${L.series}${mine ? ' · 내 교재' : ''}`}>
                 {({ pressed }) => (

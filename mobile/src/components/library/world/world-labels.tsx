@@ -22,9 +22,11 @@ export function LabelBody({ spec, zoomed }: { spec: LabelSpec; zoomed: boolean }
         <PText style={[styles.lvTitle, soon && { color: SOON_INK }]} numberOfLines={1}>
           {spec.title}
         </PText>
-        <PText style={[styles.lvSub, soon && { color: SOON_INK }]} numberOfLines={1}>
-          {spec.sub}
-        </PText>
+        {spec.sub ? (
+          <PText style={[styles.lvSub, soon && { color: SOON_INK }]} numberOfLines={1}>
+            {spec.sub}
+          </PText>
+        ) : null}
       </View>
     );
   }

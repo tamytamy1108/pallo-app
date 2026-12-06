@@ -28,7 +28,7 @@ export function KwPills({ items, isUsed }: { items: Kw[]; isUsed?: (w: string) =
           if (!m && !ex)
             return (
               <View key={w} style={StyleSheet.flatten([st.kc, on && st.kcOn])}>
-                {on ? <CheckIcon size={12} /> : null}
+                {on ? <CheckIcon size={12} color={isOpen ? Colors.white : Colors.ink} /> : null}
                 <PText style={st.kcT} color={on ? Colors.ink : Colors.purple}>
                   {w}
                 </PText>
@@ -41,9 +41,9 @@ export function KwPills({ items, isUsed }: { items: Kw[]; isUsed?: (w: string) =
               sound="pick"
               accessibilityRole="button"
               accessibilityState={{ expanded: isOpen }}
-              style={StyleSheet.flatten([st.kc, isOpen && st.kcOpen, on && st.kcOn])}>
-              {on ? <CheckIcon size={12} /> : null}
-              <PText style={st.kcT} color={on ? Colors.ink : isOpen ? Colors.white : Colors.purple}>
+              style={StyleSheet.flatten([st.kc, on && st.kcOn, isOpen && st.kcOpen])}>
+              {on ? <CheckIcon size={12} color={isOpen ? Colors.white : Colors.ink} /> : null}
+              <PText style={st.kcT} color={isOpen ? Colors.white : on ? Colors.ink : Colors.purple}>
                 {w}
               </PText>
             </Pressable>

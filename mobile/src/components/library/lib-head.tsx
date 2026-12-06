@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -11,6 +12,7 @@ import { LANGS, type SituationMap, type SoonMap } from '@/data/library';
 import { showToast } from '@/components/ui/toast';
 import { haptic, sfx } from '@/lib/feedback';
 import { ChipScroll } from '@/components/ui/chip-scroll';
+import { useCenterChip } from '@/lib/center-chip';
 
 const NEW_PINK = '#E0486E';
 
@@ -191,15 +193,36 @@ export function MapTabs({ sitMode, sitNew, onMode }: { sitMode: boolean; sitNew:
   );
 }
 
-/** 상황 맵 고르기 칩 (프로토타입 .st-schips): 새 맵은 NEW, 곧 열릴 맵은 점선 */
-export function SitChips({ maps, soons, current, isNew, onPick, onSoon }: { maps: SituationMap[]; soons: SoonMap[]; current: string; isNew: (m: SituationMap) => boolean; onPick: (id: string) => void; onSoon: () => void }) {
+type SitChipsProps = {
+  maps: SituationMap[];
+  soons: SoonMap[];
+  current: string;
+  isNew: (m: SituationMap) => boolean;
+  onPick: (id: string) => void;
+  onSoon: () => void;
+  /** 줄 자리 (홈 상황 맵 카드는 카드 여백에 맞춰요) — 칩 모양은 그대로 */
+  rowStyle?: StyleProp<ViewStyle>;
+  rowContentStyle?: StyleProp<ViewStyle>;
+};
+
+/** 상황 맵 고르기 칩 (프로토타입 .st-schips): 새 맵은 NEW, 곧 열릴 맵은 점선 — 라이브러리 · 홈 상황 맵 카드가 같이 써요 */
+export function SitChips({ maps, soons, current, isNew, onPick, onSoon, rowStyle, rowContentStyle }: SitChipsProps) {
+  // 고른 맵 칩이 줄 가운데에 보여요 — 처음엔 움직임 없이 바로, 다른 맵으로 바뀌면 스르르 (홈에서 '전체 보기'로 넘어올 때도 · 2026-12-04)
+  const [rowRef, onRow, onChip, centerChip] = useCenterChip();
+  const shown = useRef(false);
+  useEffect(() => {
+    if (!current) return;
+    centerChip(current, shown.current);
+    shown.current = true;
+  }, [current, centerChip]);
   return (
-    <ChipScroll horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow} contentContainerStyle={styles.chips} accessibilityRole="tablist">
+    <ChipScroll ref={rowRef} onLayout={onRow} horizontal showsHorizontalScrollIndicator={false} style={rowStyle ?? styles.chipsRow} contentContainerStyle={rowContentStyle ?? styles.chips} accessibilityRole="tablist">
       {maps.map((m) => {
         const on = m.id === current;
         return (
           <Pressable
             key={m.id}
+            onLayout={(e) => onChip(m.id, e)}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => {

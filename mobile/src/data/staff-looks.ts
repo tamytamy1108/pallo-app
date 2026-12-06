@@ -22,10 +22,10 @@ export const STAFF_LOOKS: Record<string, Avatar> = {
   'travel-4': look('coral', 'sky', { hat: 'h-cap', face: 'f-stache', wear: 'w-tee', acc: 'a-watch' }), // 택시 기사 Eric
   'travel-5': look('pink', 'cream', { hair: 'hr-bun', eye: 'e-lash', wear: 'w-suit', acc: 'a-bow' }), // 호텔 프런트 Jason
   'travel-6': look('coral', 'cafe', { hair: 'hr-pony', wear: 'w-apron', acc: 'a-bow' }), // 식당 직원 Tammy
-  'travel-7': look('purple', 'cherry', { hair: 'hr-bob', face: 'f-cheek', wear: 'w-sweater', acc: 'a-pearl' }), // 옷 가게 직원 Zio
+  'travel-7': look('purple', 'cherry', { hair: 'hr-bob', face: 'f-cheek', wear: 'w-sweater', acc: 'a-pearl' }), // 옷 가게 직원 Nora
   'travel-8': look('coral', 'sea', { hat: 'h-straw', face: 'f-freck', wear: 'w-tee', acc: 'a-bag' }), // 지나가던 현지인 Jun
   // 비즈니스
-  'biz-2': look('pink', 'class', { hair: 'hr-long', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 협력사 팀장 Tiffany
+  'biz-2': look('pink', 'class', { hair: 'hr-long', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 협력사 팀장 Jenny
   'biz-3': look('pink', 'class', { hair: 'hr-long', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }),
   'biz-4': look('yellow', 'sky', { hair: 'hr-quiff', wear: 'w-suit', acc: 'a-tie' }), // 영업 담당 David
   'biz-5': look('pink', 'class', { hair: 'hr-long', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl', hand: 'd-mic' }),
@@ -40,33 +40,42 @@ export const STAFF_LOOKS: Record<string, Avatar> = {
   'campus-6': look('yellow', 'cream', { hair: 'hr-curly', wear: 'w-hoodie', shoe: 's-slipper' }), // 룸메이트 Chris
   // ---- 일본어 상황 맵 (2026-11-30): 이름만으로 정한 꾸밈은 어색해서 직업에 맞춰요 ----
   // 여행
-  // 일본어 인물은 모두 여자예요 (사용자 결정 2026-12-03) — 넥타이 · 콧수염 · 짧은 머리 대신 진주 목걸이 · 단발 · 포니테일 · 곱슬머리
-  'ja-travel-1': look('yellow', 'cream', { hair: 'hr-bob', eye: 'e-calm', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 입국 심사관 Tanaka
-  'ja-travel-2': look('coral', 'sky', { hat: 'h-cap', eye: 'e-happy', wear: 'w-suit', acc: 'a-watch' }), // 역무원 Suzuki
-  'ja-travel-3': look('yellow', 'sky', { hat: 'h-cap', wear: 'w-suit', acc: 'a-pearl', mitt: 'g-white' }), // 택시 기사 Yamada
-  'ja-travel-4': look('pink', 'cream', { hair: 'hr-bun', eye: 'e-lash', wear: 'w-suit', acc: 'a-bow' }), // 호텔 프런트 Nakamura
+  // 일본어 인물은 모두 여자 · 이름도 여자 이름이에요 (사용자 결정 2026-12-03 · 성 Tanaka · Suzuki … → 이름 2026-12-04) — 넥타이 · 콧수염 · 짧은 머리 대신 진주 목걸이 · 단발 · 포니테일 · 곱슬머리
+  'ja-travel-1': look('yellow', 'cream', { hair: 'hr-bob', eye: 'e-calm', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 입국 심사관 Emi
+  'ja-travel-2': look('coral', 'sky', { hat: 'h-cap', eye: 'e-happy', wear: 'w-suit', acc: 'a-watch' }), // 역무원 Nana
+  'ja-travel-3': look('yellow', 'sky', { hat: 'h-cap', wear: 'w-suit', acc: 'a-pearl', mitt: 'g-white' }), // 택시 기사 Miki
+  'ja-travel-4': look('pink', 'cream', { hair: 'hr-bun', eye: 'e-lash', wear: 'w-suit', acc: 'a-bow' }), // 호텔 프런트 Ayaka
   'ja-travel-5': look('coral', 'cafe', { hair: 'hr-pony', eye: 'e-happy', face: 'f-cheek', wear: 'w-apron' }), // 라멘집 점원 Yuzu
   'ja-travel-6': look('green', 'cream', { hair: 'hr-pony', eye: 'e-sparkle', wear: 'w-apron' }), // 편의점 점원 Yui
-  'ja-travel-7': look('pink', 'cherry', { hair: 'hr-bob', eye: 'e-lash', face: 'f-cheek', wear: 'w-sweater', acc: 'a-pearl' }), // 옷 가게 점원 Sato
+  'ja-travel-7': look('pink', 'cherry', { hair: 'hr-bob', eye: 'e-lash', face: 'f-cheek', wear: 'w-sweater', acc: 'a-pearl' }), // 옷 가게 점원 Rin
   'ja-travel-8': look('coral', 'sea', { hat: 'h-straw', eye: 'e-happy', face: 'f-freck', wear: 'w-tee', acc: 'a-bag' }), // 길 가던 행인 Haruka
   // 비즈니스
-  'ja-biz-1': look('yellow', 'class', { hair: 'hr-bob', eye: 'e-calm', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 거래처 부장 Tanaka
-  'ja-biz-2': look('coral', 'class', { hair: 'hr-bob', eye: 'e-calm', wear: 'w-suit', acc: 'a-pearl' }), // 회의 진행 과장 Suzuki
-  'ja-biz-3': look('pink', 'cream', { hair: 'hr-bun', eye: 'e-happy', wear: 'w-suit', acc: 'a-bow' }), // 거래처 안내 직원 Ito
-  'ja-biz-4': look('yellow', 'sky', { hair: 'hr-pony', eye: 'e-happy', wear: 'w-suit', acc: 'a-pearl' }), // 거래처 과장 Nakamura
-  'ja-biz-5': look('green', 'class', { hair: 'hr-curly', eye: 'e-calm', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 거래처 부장 Yamamoto
-  'ja-biz-6': look('yellow', 'class', { hair: 'hr-bob', eye: 'e-calm', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 거래처 부장 Kobayashi (이름 꾸밈에 콧수염이 나와서)
+  'ja-biz-1': look('yellow', 'class', { hair: 'hr-bob', eye: 'e-calm', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 거래처 부장 Keiko
+  'ja-biz-2': look('coral', 'class', { hair: 'hr-bob', eye: 'e-calm', wear: 'w-suit', acc: 'a-pearl' }), // 회의 진행 과장 Naomi
+  'ja-biz-3': look('pink', 'cream', { hair: 'hr-bun', eye: 'e-happy', wear: 'w-suit', acc: 'a-bow' }), // 거래처 안내 직원 Saki
+  'ja-biz-4': look('yellow', 'sky', { hair: 'hr-pony', eye: 'e-happy', wear: 'w-suit', acc: 'a-pearl' }), // 거래처 과장 Mai
+  'ja-biz-5': look('green', 'class', { hair: 'hr-curly', eye: 'e-calm', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 거래처 부장 Kana
+  'ja-biz-6': look('yellow', 'class', { hair: 'hr-bob', eye: 'e-calm', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 거래처 부장 Reiko (이름 꾸밈에 콧수염이 나와서)
+  'ja-biz-7': look('coral', 'cream', { hair: 'hr-bun', eye: 'e-happy', wear: 'w-suit', acc: 'a-bow' }), // 거래처 접수 직원 Chika
+  'ja-biz-8': look('pink', 'class', { hair: 'hr-long', eye: 'e-calm', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 거래처 과장 Erika
   // 카페
   'ja-cafe-1': look('green', 'cafe', { hair: 'hr-pony', eye: 'e-sparkle', wear: 'w-apron', hand: 'd-coffee' }), // 카페 점원 Yui
-  'ja-cafe-2': look('coral', 'cafe', { hair: 'hr-curly', eye: 'e-happy', wear: 'w-apron', acc: 'a-bow' }), // 카페 점원 Sato
+  'ja-cafe-2': look('coral', 'cafe', { hair: 'hr-curly', eye: 'e-happy', wear: 'w-apron', acc: 'a-bow' }), // 카페 점원 Momo
   'ja-cafe-3': look('pink', 'cafe', { hair: 'hr-bob', eye: 'e-lash', face: 'f-cheek', wear: 'w-apron', hand: 'd-coffee' }), // 카페 점원 Aoi
+  'ja-cafe-4': look('pink', 'cafe', { hair: 'hr-pony', eye: 'e-sparkle', face: 'f-cheek', wear: 'w-apron' }), // 카페 점원 Hana
+  'ja-cafe-5': look('yellow', 'cafe', { hair: 'hr-bob', eye: 'e-happy', wear: 'w-apron', acc: 'a-bow' }), // 카페 점원 Rina
+  'ja-cafe-6': look('green', 'cafe', { hair: 'hr-bun', eye: 'e-lash', wear: 'w-apron', hand: 'd-coffee' }), // 카페 점원 Mio
+  'ja-cafe-7': look('coral', 'cafe', { hair: 'hr-long', eye: 'e-happy', wear: 'w-apron' }), // 카페 점원 Yuzu
+  'ja-cafe-8': look('pink', 'cafe', { hair: 'hr-curly', eye: 'e-sparkle', face: 'f-cheek', wear: 'w-apron', acc: 'a-bow' }), // 카페 점원 Kaho
   // 캠퍼스
-  'ja-campus-1': look('yellow', 'class', { hair: 'hr-curly', eye: 'e-calm', face: 'f-glasses', wear: 'w-sweater', hand: 'd-book' }), // 교수님 Tanaka
-  'ja-campus-2': look('coral', 'class', { hair: 'hr-long', eye: 'e-calm', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 교수님 Yamamoto
+  'ja-campus-1': look('yellow', 'class', { hair: 'hr-curly', eye: 'e-calm', face: 'f-glasses', wear: 'w-sweater', hand: 'd-book' }), // 교수님 Akiko
+  'ja-campus-2': look('coral', 'class', { hair: 'hr-long', eye: 'e-calm', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 교수님 Yumi
   'ja-campus-3': look('yellow', 'class', { hair: 'hr-pony', eye: 'e-happy', wear: 'w-hoodie', hat: 'h-phones' }), // 같은 조 학생 Sakura
-  'ja-campus-4': look('green', 'cream', { hair: 'hr-bun', eye: 'e-calm', face: 'f-glasses', wear: 'w-sweater', hand: 'd-book' }), // 도서관 직원 Suzuki
+  'ja-campus-4': look('green', 'cream', { hair: 'hr-bun', eye: 'e-calm', face: 'f-glasses', wear: 'w-sweater', hand: 'd-book' }), // 도서관 직원 Chiharu
   'ja-campus-5': look('pink', 'sky', { hair: 'hr-pig', eye: 'e-sparkle', face: 'f-cheek', wear: 'w-jersey', shoe: 's-hightop' }), // 동아리 선배 Yui
-  'ja-campus-6': look('coral', 'cream', { hair: 'hr-curly', eye: 'e-happy', wear: 'w-overall', acc: 'a-watch', shoe: 's-slipper' }), // 기숙사 관리인 Watanabe
+  'ja-campus-6': look('coral', 'cream', { hair: 'hr-curly', eye: 'e-happy', wear: 'w-overall', acc: 'a-watch', shoe: 's-slipper' }), // 기숙사 관리인 Michiko
+  'ja-campus-7': look('green', 'class', { hair: 'hr-bun', eye: 'e-calm', face: 'f-glasses', wear: 'w-sweater', acc: 'a-pearl', hand: 'd-book' }), // 지도 교수님 Tomoko
+  'ja-campus-8': look('pink', 'class', { hair: 'hr-long', eye: 'e-calm', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 담당 교수님 Noriko
 };
 
 /** 직원(이름 · 직업) → 꾸민 모습. 장면 화면들은 Flow(who · role)만 들고 있어서 이걸로 찾아요 */

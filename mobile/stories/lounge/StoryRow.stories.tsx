@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 
-import { blockMember } from '@/components/common/report-sheet';
+import { seedMockBlock } from '@/api/blocks';
 import { StoryRow } from '@/components/lounge/story-row';
 import { LG_C, STORIES } from '@/data/lounge';
 import { addStory, markSeen, setBranches } from '@/data/lounge-store';
@@ -43,4 +43,4 @@ export const BranchFiltered: Story = { beforeEach: setup(() => setBranches(['대
 /** 아무도 없는 지점 — 사람 줄 · 구분선 없이 내 스토리 + 전 지점 하이라이트만 */
 export const EmptyBranch: Story = { beforeEach: setup(() => setBranches(['울산점'])) };
 /** 차단한 사람은 안 보임 (민준 · Leo 차단) */
-export const Blocked: Story = { beforeEach: setup(() => (blockMember('민준'), blockMember('Leo'))) };
+export const Blocked: Story = { beforeEach: setup(() => (seedMockBlock('민준'), seedMockBlock('Leo'))) };

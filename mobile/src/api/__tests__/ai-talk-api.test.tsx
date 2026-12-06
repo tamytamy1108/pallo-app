@@ -55,6 +55,21 @@ describe('AI 프리토킹 API (가짜 서버)', () => {
     expect(last.corrections.map((c) => c.answer)).toEqual(["I'd like to have a big window.", 'I like an ocean view at night.', 'Yes, I ordered pizza but I got pasta.']);
     await expect(replyAiTalk({ id: s.id, text: 'More?' })).rejects.toMatchObject({ status: 409 });
   });
+
+  it('장난 글자 · 웃음은 길어도 약한 답 · 가짜 서버도 틀린 철자를 고쳐 줘요 (2026-12-04)', async () => {
+    // 1-1 은 다른 테스트가 하루 3번을 다 써요 — 대본이 있는 다른 과로
+    const s = await startAiTalk(body('1-2'));
+    expect(await replyAiTalk({ id: s.id, text: 'ejfhajhdjk sdkfjh qwlekj' })).toMatchObject({ grade: 'WEAK', retry: true });
+    await replyAiTalk({ id: s.id, text: 'I wnat a big room' });
+    await replyAiTalk({ id: s.id, text: 'I like an ocean view at night.' });
+    // 약한 답은 질문마다 한 번 다시 묻고, 두 번째엔 넘어가요
+    expect(await replyAiTalk({ id: s.id, text: 'hahahaha hahaha hahaha' })).toMatchObject({ grade: 'WEAK', retry: true });
+    const last = await replyAiTalk({ id: s.id, text: 'hahahaha hahaha hahaha' });
+    expect(last).toMatchObject({ grade: 'WEAK', finished: true });
+    expect(last.corrections[0]).toMatchObject({ answer: 'I wnat a big room', corrected: 'I want a big room' });
+    // 알아볼 수 없는 답은 고치지 않아요 (끝 화면 자연스럽게 말하기가 예시 답을 보여 줘요)
+    expect(last.corrections[2].corrected).toBe('hahahaha hahaha hahaha');
+  });
 });
 
 describe('useAiTalk', () => {

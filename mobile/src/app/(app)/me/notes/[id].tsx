@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { apiErrorMessage, isNotFound } from '@/api/errors';
-import { PROS_NOTE_MESSAGE_MAX, type ProsNoteMember, type ProsNoteMessage } from '@/api/pros-notes';
-import { useProsNote, useSendProsNoteMessage, useThankProsNote, type NoteView } from '@/api/use-pros-note';
+import { PROS_NOTE_MESSAGE_MAX, type ProsNoteMember, type ProsNoteMessage, type ProsNoteMessageVisibility } from '@/api/pros-notes';
+import { useDeleteProsNoteMessage, useEditProsNoteMessage, useProsNote, useSendProsNoteMessage, useThankProsNote, type NoteView } from '@/api/use-pros-note';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
@@ -13,6 +13,7 @@ import { MemberFace } from '@/components/character/avatar';
 import { AccountPage, Bar, Box, Icon, Lift, TextLink } from '@/components/account/parts';
 import { DiaryCard, noteExpression } from '@/components/account/pro-note-parts';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/dialog';
 import { Sheet } from '@/components/ui/sheet';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
@@ -25,7 +26,8 @@ import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useMe } from '@/state/me';
 import { MemberOnly } from '@/components/common/member-lock';
 import { HeartPop } from '@/components/ui/heart-pop';
-import { seeAt } from '@/lib/see';
+import { seeAt, seeSparks } from '@/lib/see';
+import { sparkMonthTalk, sparkNote } from '@/state/sparks';
 import { agoLabel } from '@/lib/when';
 
 /**
@@ -33,8 +35,9 @@ import { agoLabel } from '@/lib/when';
  * 값은 GET /me/pros-notes/{id} (api/use-pros-note.ts) — 받은 노트면 열 때 열람을 남겨요(마이 '새 노트 n' · 리더의 읽음 수).
  * 서버 노트 항목 = 리더가 정리한 질문 + AI 답변(종류는 '질문'). 서버에 아직 없는 칸(예문 · 반에 남긴 인사)은 안 그려요 — 가짜 서버는 예시 노트로 채워요.
  * 고마워요 · 감사 인사 · 스터디 일기는 서버(PUT /thanks · POST /messages · PUT /diary). 보낸 마음(누른 사람 · 감사 인사)은 같은 노트를 받은 사람과 리더가 봐요.
- * 다른 멤버 얼굴은 서버가 합성한 이미지(avatarPath), 내 것은 내 캐릭터.
- * 아래 고정(받은 노트): [고마워요] · [감사 인사 보내기]. 알림 · 마이 카드에서 바로 열면 위에 '전체 보기'.
+ * 감사 인사는 노트당 하나 — 보낼 때 공개 범위(같은 반도 보기 · 프로님만 보기)를 고르고, 보낸 뒤엔 [고치기] · [지우기](확인 창). 지우면 다시 보낼 수 있어요.
+ * 다른 멤버 얼굴은 서버가 합성한 이미지(avatarPath), 내 것은 내 캐릭터. 이름은 모두 앱 표시명.
+ * 아래 고정(받은 노트): [고마워요] · [감사 인사 보내기](보냈으면 '감사 인사를 보냈어요'로 잠겨요). 알림 · 마이 카드에서 바로 열면 위에 '전체 보기'.
  */
 function ProNoteScreen() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
@@ -63,8 +66,21 @@ function ProNoteScreen() {
 }
 
 function Note({ n, fromList }: { n: NoteView; fromList: boolean }) {
-  const [sheet, setSheet] = useState(false);
+  // 시트: 새로 보내기(null) · 내 글 고치기(그 글) — 닫혀 있으면 false
+  const [sheet, setSheet] = useState<ProsNoteMessage | null | false>(false);
+  const [askDelete, setAskDelete] = useState(false);
   const thank = useThankProsNote(n.id);
+  const remove = useDeleteProsNoteMessage(n.id);
+  // 내 감사 인사 (노트당 하나)
+  const mine = n.messages.find((m) => m.from.me) ?? null;
+  const doDelete = () => {
+    if (!mine) return;
+    setAskDelete(false);
+    remove.mutate(mine.id, {
+      onSuccess: () => showToast('감사 인사를 지웠어요'),
+      onError: (e) => showWarnToast(apiErrorMessage(e)),
+    });
+  };
   // 누르는 동안(다시 받을 때까지)은 바꿀 값으로 먼저 보여요
   const ty = thank.isPending && thank.variables != null ? thank.variables : n.thanked;
 
@@ -93,7 +109,9 @@ function Note({ n, fromList }: { n: NoteView; fromList: boolean }) {
                   if (!r.thanked) return;
                   sfx('save');
                   haptic('success');
-                  showToast('고마워요를 보냈어요');
+                  // 이달의 소통 스파크 (달마다 한 번 · 사용자 결정 2026-12-05)
+                  const got = sparkMonthTalk();
+                  showToast('고마워요를 보냈어요' + sparkNote(got), seeSparks(got));
                 },
                 onError: (e) => showWarnToast(apiErrorMessage(e)),
               })
@@ -115,7 +133,11 @@ function Note({ n, fromList }: { n: NoteView; fromList: boolean }) {
             )}
           </Pressable>
           <View style={styles.flex}>
-            <Button label="감사 인사 보내기" wide onPress={() => setSheet(true)} />
+            {mine ? (
+              <Button label="감사 인사를 보냈어요" variant="secondary" wide disabled onPress={() => undefined} />
+            ) : (
+              <Button label="감사 인사 보내기" wide onPress={() => setSheet(null)} />
+            )}
           </View>
         </Bar>
       }>
@@ -132,11 +154,22 @@ function Note({ n, fromList }: { n: NoteView; fromList: boolean }) {
           <PText style={styles.sentH}>{`${n.pro} 프로님께 보낸 마음`}</PText>
           <Hearts members={n.thankedBy} />
           {n.messages.map((m) => (
-            <Msg key={m.id} m={m} />
+            <Msg key={m.id} m={m} onEdit={m.from.me ? () => setSheet(m) : undefined} onDelete={m.from.me ? () => setAskDelete(true) : undefined} />
           ))}
         </View>
       ) : null}
-      <ThanksSheet n={n} open={sheet} onClose={() => setSheet(false)} />
+      <ThanksSheet n={n} open={sheet !== false} editing={sheet || null} onClose={() => setSheet(false)} />
+      <ConfirmDialog
+        variant="card"
+        destructive
+        open={askDelete}
+        title="감사 인사를 지울까요?"
+        message="지우면 프로님과 같은 반 친구들 화면에서도 사라져요. 지운 뒤 다시 보낼 수 있어요"
+        confirmLabel="지우기"
+        cancelLabel="그냥 둘게요"
+        onConfirm={doDelete}
+        onCancel={() => setAskDelete(false)}
+      />
     </AccountPage>
   );
 }
@@ -249,7 +282,8 @@ function NoteItem({ n, i }: { n: NoteView; i: number }) {
   );
 }
 
-function Msg({ m }: { m: ProsNoteMessage }) {
+/** 감사 인사 한 건 — 프로님만 보기 글엔 표시, 내 글엔 [고치기] · [지우기] */
+function Msg({ m, onEdit, onDelete }: { m: ProsNoteMessage; onEdit?: () => void; onDelete?: () => void }) {
   const me = useMe();
   const who = m.from.me ? me.name : m.from.name;
   return (
@@ -259,44 +293,82 @@ function Msg({ m }: { m: ProsNoteMessage }) {
         <View style={styles.mHd}>
           <PText style={styles.mWho}>{who}</PText>
           {m.from.me ? <PText style={styles.mMeTag}>나</PText> : null}
-          <PText style={styles.mTime}>{agoLabel(Date.parse(m.sentAt))}</PText>
+          <PText style={styles.mTime}>{`${agoLabel(Date.parse(m.sentAt))}${m.editedAt ? ' · 고침' : ''}`}</PText>
         </View>
+        {m.visibility === 'LEADER_ONLY' ? (
+          <View style={styles.mScope}>
+            <Icon name="lock" size={12} color={Colors.inkSub} />
+            <PText style={styles.mScopeText}>프로님만 보기</PText>
+          </View>
+        ) : null}
         <PText style={styles.mText}>{m.text}</PText>
+        {onEdit || onDelete ? (
+          <View style={styles.mAct}>
+            {onEdit ? <TextLink label="고치기" onPress={onEdit} /> : null}
+            {onDelete ? <TextLink label="지우기" color={Colors.inkSub} onPress={onDelete} /> : null}
+          </View>
+        ) : null}
       </View>
     </View>
   );
 }
 
-/** 프로님께 감사 인사 (프로토타입 pnMsgSheet: 고르기 5개 + 직접 쓰기) */
-function ThanksSheet({ n, open, onClose }: { n: ProNote; open: boolean; onClose: () => void }) {
+/** 감사 인사 공개 범위 고르기 — [값, 이름, 설명] */
+const SCOPES: [ProsNoteMessageVisibility, string, string][] = [
+  ['CLASS', '같은 반도 보기', '이 노트를 받은 친구들도 봐요'],
+  ['LEADER_ONLY', '프로님만 보기', '프로님과 나만 봐요'],
+];
+
+/**
+ * 프로님께 감사 인사 (프로토타입 pnMsgSheet: 고르기 5개 + 직접 쓰기) + 공개 범위(같은 반도 보기 기본 · 프로님만 보기).
+ * editing 이 있으면 내 글 고치기 — 그 글 · 공개 범위로 열어요.
+ */
+function ThanksSheet({ n, open, editing, onClose }: { n: ProNote; open: boolean; editing: ProsNoteMessage | null; onClose: () => void }) {
   const [pick, setPick] = useState<number | null>(null);
   const [typed, setTyped] = useState('');
+  const [scope, setScope] = useState<ProsNoteMessageVisibility>('CLASS');
   const message = useSendProsNoteMessage(n.id);
+  const edit = useEditProsNoteMessage(n.id);
+  const busy = message.isPending || edit.isPending;
+  // 열 때마다 새로 — 고치기면 그 글(고르기 문구와 같으면 그 칸을 골라 둬요). 렌더 중에 연 순간만 맞춰요
+  const [opened, setOpened] = useState<{ open: boolean; editing: ProsNoteMessage | null }>({ open: false, editing: null });
+  if (opened.open !== open || opened.editing !== editing) {
+    setOpened({ open, editing });
+    if (open) {
+      const preset = editing ? PN_THANKS.indexOf(editing.text) : -1;
+      setPick(preset >= 0 ? preset : null);
+      setTyped(editing && preset < 0 ? editing.text : '');
+      setScope(editing?.visibility ?? 'CLASS');
+    }
+  }
   const send = () => {
     const t = typed.trim() || (pick != null ? PN_THANKS[pick] : '');
     if (!t) {
       showWarnToast('감사 인사를 고르거나 써 주세요');
       return;
     }
-    message.mutate(t, {
-      onSuccess: () => {
-        sfx('save');
-        setPick(null);
-        setTyped('');
-        onClose();
-        showToast('감사 인사를 보냈어요');
-      },
-      onError: (e) => showWarnToast(apiErrorMessage(e)),
-    });
+    const done = (msg: string) => {
+      sfx('save');
+      onClose();
+      showToast(msg);
+    };
+    // 이미 보냈다는 409 등은 서버 문구 그대로 (노트는 훅이 다시 받아 보낸 상태로 바꿔요)
+    const fail = (e: unknown) => {
+      showWarnToast(apiErrorMessage(e));
+      onClose();
+    };
+    if (editing) edit.mutate({ messageId: editing.id, text: t, visibility: scope }, { onSuccess: () => done('감사 인사를 고쳤어요'), onError: fail });
+    else message.mutate({ text: t, visibility: scope }, { onSuccess: () => done('감사 인사를 보냈어요'), onError: fail });
   };
+  const cta = editing ? (busy ? '고치는 중…' : '고친 대로 저장') : busy ? '보내는 중…' : '감사 인사 보내기';
   return (
     <Sheet
       open={open}
       onClose={onClose}
-      title={`${n.pro} 프로님께 감사 인사`}
+      title={editing ? '감사 인사 고치기' : `${n.pro} 프로님께 감사 인사`}
       footer={
         <View>
-          <Button label={message.isPending ? '보내는 중…' : '감사 인사 보내기'} wide disabled={message.isPending} onPress={send} />
+          <Button label={cta} wide disabled={busy} onPress={send} />
         </View>
       }>
       <View style={styles.thx}>
@@ -318,6 +390,30 @@ function ThanksSheet({ n, open, onClose }: { n: ProNote; open: boolean; onClose:
           );
         })}
         <GrowInput value={typed} onChangeText={setTyped} maxLength={PROS_NOTE_MESSAGE_MAX} multiline placeholder="직접 써도 돼요" placeholderTextColor="#9B94A6" accessibilityLabel="감사 인사 직접 쓰기" style={styles.thxIn} />
+        <PText style={styles.scopeH}>누가 볼까요?</PText>
+        <View style={styles.scopes} accessibilityRole="radiogroup">
+          {SCOPES.map(([v, label, hint]) => {
+            const on = scope === v;
+            return (
+              <Pressable
+                key={v}
+                onPress={() => {
+                  sfx('tap');
+                  setScope(v);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={`${label} · ${hint}`}
+                style={[styles.thxBtn, styles.scopeBtn, on && styles.thxOn]}>
+                <View style={[styles.rd, on && styles.rdOn]} />
+                <View style={styles.flex}>
+                  <PText style={styles.thxText}>{label}</PText>
+                  <PText style={styles.scopeHint}>{hint}</PText>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     </Sheet>
   );
@@ -358,11 +454,18 @@ const styles = StyleSheet.create({
   mMeTag: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, color: Colors.purple },
   mTime: { fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub },
   mText: { fontFamily: Font.body700, fontSize: 14, lineHeight: 21 },
+  mScope: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  mScopeText: { fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub },
+  mAct: { flexDirection: 'row', gap: 14, marginTop: 4 },
   tyWrap: { width: 136 },
   ty: { height: 60, borderRadius: 30, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   tyOn: { backgroundColor: '#FFE7EE' },
   tyText: { fontFamily: Font.body900, fontSize: 17, lineHeight: 22 },
   thx: { gap: 8 },
+  scopeH: { marginTop: 6, fontFamily: Font.body900, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
+  scopes: { gap: 8 },
+  scopeBtn: { alignItems: 'center' },
+  scopeHint: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
   thxBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   thxOn: { backgroundColor: '#F3EEFB', borderColor: Colors.purple },
   rd: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink },

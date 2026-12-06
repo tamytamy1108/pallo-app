@@ -18,7 +18,7 @@ export type TrialApplication = {
   id: string;
   branchCode: string;
   branchName: string;
-  /** 지점 전화번호 — 지점 정보에 칸이 아직 없어 늘 null */
+  /** 지점 전화번호 — 지점 안내 설정의 번호 (지점이 안 적었으면 null) */
   branchPhone: string | null;
   /** 학습 언어 마스터데이터 code */
   languageCode: string;

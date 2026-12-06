@@ -13,6 +13,7 @@ import type { TodayCourse } from '@/api/home';
 import { useTodayCourses } from '@/api/use-today-courses';
 import { ATTEND_POINTS, LANGS } from '@/data/home';
 import { haptic, sfx } from '@/lib/feedback';
+import { deviceRewards } from '@/state/ledger';
 
 import { courseName, courseSelectable, courseSub, firstCourse, nowDate, type SheetMode } from './attendance';
 import { HomeSheet, SheetClose } from './home-sheet';
@@ -258,6 +259,8 @@ function DoneView({ done, onClose }: { done: AttendDone | null; onClose: () => v
       <PText style={styles.doneMsg} color={Colors.inkSub}>
         오늘도 와줘서 반가워요. 즐겁게 말하고 와요!
       </PText>
+      {/* 출석 포인트 · 이번 주 몇 번째: 가짜 서버는 기기 셈, 실서버는 서버가 준 값 — 포인트가 없는 출석(프로)이면 숨겨요 */}
+      {deviceRewards() || (done?.points ?? 0) > 0 ? (
       <View style={styles.reward}>
         <PText style={styles.rewardText}>
           출석 포인트{' '}
@@ -274,6 +277,7 @@ function DoneView({ done, onClose }: { done: AttendDone | null; onClose: () => v
           번째 출석
         </PText>
       </View>
+      ) : null}
       {done?.noteSessionId ? (
         <>
           <PText style={styles.doneMsg} color={Colors.inkSub}>

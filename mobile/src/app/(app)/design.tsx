@@ -32,7 +32,7 @@ export default function DesignScreen() {
         </Section>
 
         <Section title="버튼">
-          <Button label="출석체크 하기" wide />
+          <Button label="출석 체크하기" wide />
           <View style={styles.row}>
             <Button label="자세히 보기" />
             <Button label="닫기" variant="secondary" />

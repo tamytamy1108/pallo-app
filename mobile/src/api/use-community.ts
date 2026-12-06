@@ -39,8 +39,9 @@ import {
 } from './community';
 import { apiConfig } from './config';
 import { isNotFound } from './errors';
-import { SAVED_POSTS_KEY, type SavedPostPage } from './my-activity';
+import { MY_POSTS_KEY, SAVED_POSTS_KEY, type SavedPostPage } from './my-activity';
 import { queryKeys } from './queries';
+import { refreshAfterServerReward } from './server-rewards';
 import { branchCodesOf, sameBranch, useLoungeBranches } from './use-lounge-branches';
 
 /* ───────── 주제 칩 ↔ 서버 주제 ───────── */
@@ -171,13 +172,17 @@ function usePostFeed(
 /** 글 하나 캐시 키 — 피드 키(['community', 'posts', …])와 모양이 달라 따로 둬요 (communityAll 무효화에는 같이 걸려요) */
 const communityPostKey = (id: string) => ['community', 'post', id] as const;
 
-/** 이미 받아 둔 이 글 카드 — 피드 · 저장함에서 찾아요 */
+/** 이미 받아 둔 이 글 카드 — 피드 · 저장함 · 내가 쓴 글에서 찾아요 */
 function findCachedPost(queryClient: QueryClient, id: string): CommunityPost | undefined {
   for (const [, data] of queryClient.getQueriesData<FeedCache>({ queryKey: ['community', 'posts'] })) {
     const hit = data?.pages.flatMap((pg) => pg.items).find((p) => p.id === id);
     if (hit) return hit;
   }
-  return queryClient.getQueryData<SavedPostPage>(SAVED_POSTS_KEY)?.rows.find((p) => p.id === id);
+  for (const key of [SAVED_POSTS_KEY, MY_POSTS_KEY]) {
+    const hit = queryClient.getQueryData<SavedPostPage>(key)?.rows.find((p) => p.id === id);
+    if (hit) return hit;
+  }
+  return undefined;
 }
 
 /**
@@ -203,13 +208,15 @@ export function useCommunityPost(id: string, enabled = true) {
   };
 }
 
-/** 캐시에 있는 이 글을 모두 바꿔요 — 피드 · 글 하나 · 저장함 */
+/** 캐시에 있는 이 글을 모두 바꿔요 — 피드 · 글 하나 · 저장함 · 내가 쓴 글 */
 function patchCachedPost(queryClient: QueryClient, id: string, fn: (p: CommunityPost) => CommunityPost) {
   queryClient.setQueriesData<FeedCache>({ queryKey: ['community', 'posts'] }, (data) =>
     data ? { ...data, pages: data.pages.map((pg) => ({ ...pg, items: pg.items.map((p) => (p.id === id ? fn(p) : p)) })) } : data,
   );
   queryClient.setQueryData<CommunityPost>(communityPostKey(id), (p) => (p ? fn(p) : p));
-  queryClient.setQueryData<SavedPostPage>(SAVED_POSTS_KEY, (data) => (data ? { ...data, rows: data.rows.map((p) => (p.id === id ? fn(p) : p)) } : data));
+  for (const key of [SAVED_POSTS_KEY, MY_POSTS_KEY]) {
+    queryClient.setQueryData<SavedPostPage>(key, (data) => (data ? { ...data, rows: data.rows.map((p) => (p.id === id ? fn(p) : p)) } : data));
+  }
 }
 
 /** 하트 — 누르자마자 켜고 수를 맞춘 뒤, 서버가 준 수로 바꿔요 */
@@ -276,7 +283,8 @@ export type WriteCommunityPostInput = {
 /**
  * 커뮤니티 글쓰기 — 사진을 한 장씩 올려(순서 유지) 받은 path 로 글을 보내요. 다 되면 커뮤니티 · 추천 피드와 마이(내 글 수)를 다시 받아요.
  * 사진 하나라도 실패하면 글은 보내지 않아요 (이미 올라간 사진은 서버에 쓰이지 않은 채 PENDING 으로 남아요).
- * 장마다 맞춘 확대 · 위치(frames)는 아직 서버 칸이 없어 가짜 서버 글에만 남아요 — 실서버 글은 틀 가운데로 꽉 채워 그려요.
+ * 사진은 틀 가운데로 꽉 채워 그려요 — 장마다 확대 · 위치 맞추기(frames)는 TODO(고도화) (app/(app)/compose.tsx 참고).
+ * 첫 글 스파크는 실서버가 줘요 — 응답 sparks 를 화면이 토스트에 붙이고, 여기선 잔액만 다시 받아요 (가짜 서버는 sparks 가 없어요).
  */
 export function useWriteCommunityPost() {
   const queryClient = useQueryClient();
@@ -289,11 +297,13 @@ export function useWriteCommunityPost() {
         { who, frames: photos.length ? photos.map((p) => p.framing) : undefined },
       );
     },
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: (post) => {
+      refreshAfterServerReward({ sparks: post.sparks });
+      return Promise.all([
         queryClient.invalidateQueries({ queryKey: ['community', 'posts'] }),
         queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
-      ]),
+      ]);
+    },
   });
 }
 

@@ -24,7 +24,8 @@ export type LessonData = {
   title: string;
   ice: { en: string; ko: string; hint: string }[];
   patterns: PatternDef[];
-  dialogue: { title: string; cast: string[]; roles: Record<string, string>; lines: DialogueLine[]; blank: { sp: string; ko: string; sample: string; /** 만들 대사(sample)의 뜻 — 카드로 맞출 단서 */ sampleKo?: string } };
+  /** blank: 마지막 대사 만들기 — 교재(콘솔)에 없으면 그 문제 없이 대화문을 끝내요 */
+  dialogue: { title: string; cast: string[]; roles: Record<string, string>; lines: DialogueLine[]; blank?: { sp: string; ko: string; sample: string; /** 만들 대사(sample)의 뜻 — 카드로 맞출 단서 */ sampleKo?: string } };
   bankName: string;
   bank: BankRow[];
   /** 챌린지 상황 카드: [상황, 모범 답] */
@@ -32,7 +33,7 @@ export type LessonData = {
   actTitle: string;
   /** Lv.1 상황 활동: 교재 그림 속 인물 → 단어 카드 응대 대화 */
   scene?: {
-    /** 교재 그림 이름 (assets/images/lesson/<photo>.jpg) */
+    /** 교재 그림: 앱에 든 그림 이름 (assets/images/lesson/<photo>.jpg) 또는 콘솔에서 올린 그림 주소 */
     photo: string;
     people: { name: string; x: number; y: number; clue: string; say: string }[];
     talks: { who: string; me: string; lines: WcLine[] }[];
@@ -55,6 +56,8 @@ export type LessonData = {
    * 없으면 실서버에서는 AI 프리토킹이 '준비 중'이에요 (가짜 서버는 talk 대본으로 대신해요).
    */
   book?: { textbookId: string; setNumber: number };
+  /** 콘솔에 등록한 스피킹 퀴즈 (한국어 뜻 → 영어 문장). 있으면 스피킹 퀴즈가 이 문장들로, 없으면 패턴 예문 · Bank 로 내요 (speakItems) */
+  quiz?: { en: string; ko: string }[];
 };
 
 const LESSONS: LessonData[] = [LV1_01, LV2_01];
@@ -178,7 +181,8 @@ export const taskLimit = (t: Task, noSpeak: boolean, slow = false) => {
         : t.type === 'build'
           ? Math.max(TK_LIMIT.build ?? 20, Math.round(t.en.split(/\s+/).length * 2.5))
           : TK_LIMIT[t.type];
-  return b ? Math.round(b * (noSpeak ? 1.5 : 1) * (slow ? 1.5 : 1)) : 0;
+  // 모든 시계는 30초까지 (사용자 결정 2026-12-02 · 1.5배를 곱해도 넘지 않게 · 2026-12-03)
+  return b ? Math.min(30, Math.round(b * (noSpeak ? 1.5 : 1) * (slow ? 1.5 : 1))) : 0;
 };
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[’']/g, "['’]");
@@ -204,15 +208,20 @@ export function patternTasks(D: LessonData = LV1_01): ShadowTask[] {
 export function dialogueTasks(D: LessonData): Task[] {
   const G = D.dialogue;
   const pool = G.lines.flatMap((l) => l[1].split(/\s+/));
-  return [
+  const tasks: Task[] = [
     { type: 'order', lines: G.lines.map((l) => ({ who: l[0], en: l[1] })), kick: '대화문 · ① 듣고 순서 맞추기', after: '이제 역할을 골라 연기해요', listen: true },
     { type: 'role', cast: G.cast, roles: G.roles, lines: G.lines, kick: '대화문 · ② 역할 고르기', pool },
+  ];
+  const B = G.blank;
+  if (!B) return tasks;
+  return [
+    ...tasks,
     // 마지막 대사: 바로 앞 대사(말풍선) + 만들 대사의 뜻을 보고 카드로 맞춰요 (뜻이 없으면 안내만)
     {
       type: 'build',
-      en: G.blank.sample,
-      ko: G.blank.sampleKo ?? G.blank.ko,
-      label: `마지막 대사 · ${G.blank.sp}`,
+      en: B.sample,
+      ko: B.sampleKo ?? B.ko,
+      label: `마지막 대사 · ${B.sp}`,
       kick: '대화문 · ③ 마지막 대사 만들기',
       pool,
       ctx: (() => {
@@ -284,9 +293,10 @@ export const chalFinishTasks = (model: string, sit: string): Task[] => [{ type: 
 /** 단어 카드에 섞을 낱말 */
 export const lessonPool = lessonWords;
 
-/** 스피킹 퀴즈 문제: 패턴 예문 3개씩 + Bank 표현 (프로토타입 speakItems) */
+/** 스피킹 퀴즈 문제: 콘솔에 등록한 스피킹 퀴즈가 있으면 그 문장들, 없으면 패턴 예문 3개씩 + Bank 표현 (프로토타입 speakItems) */
 /** group: 뽑을 때 고르게 섞을 묶음 (패턴마다 · Bank) */
-export const speakItems = (D: LessonData) => [
+export const speakItems = (D: LessonData): { en: string; ko: string; hint: string; group: string }[] =>
+  D.quiz?.length ? D.quiz.map((q) => ({ ...q, hint: '', group: 'quiz' })) : [
   ...D.patterns.flatMap((p) => p.ex.slice(0, 3).map(([en, ko]) => ({ en, ko, hint: p.p, group: p.id }))),
   ...D.bank.map(([en, k, ko, ans]) => ({ en, ko: ko.replace('___', ans), hint: k, group: 'bank' })),
 ];

@@ -44,3 +44,6 @@ const JA_IMG: Record<string, number> = {
   campus: require('@/assets/images/world/campus-ja.webp'),
 };
 const JA_MAPS: Record<string, FlatMap> = Object.fromEntries(Object.entries(JA_IMG).map(([k, img]) => [`${k}-ja`, { ...FLAT_MAPS[k], img }]));
+
+/** 사진판 그림 전부 (라이브러리를 열 때 미리 읽어 둬요 — 처음 바꾼 지도의 사진판이 빈 하늘색으로 늦게 뜨지 않게) */
+export const plateImages = () => [...Object.values(FLAT_MAPS).map((m) => m.img), ...Object.values(JA_IMG)];

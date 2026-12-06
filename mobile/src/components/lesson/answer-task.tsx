@@ -17,7 +17,7 @@ import { haptic, sfx } from '@/lib/feedback';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { getStepData, setStepData } from '@/state/progress';
 import { getStudyLang, studyLangKo } from '@/lib/study-lang';
-import { hasKnownWord, notEnglish, words } from '@/components/lesson34/text';
+import { answerProblem, tidyAnswer } from '@/components/lesson/answer-check';
 
 /**
  * 질문에 답하기 (프로토타입 TKV.answer): 질문 듣기 · 예시 답 → 말하기(기본) · 단어 카드 · 쓰기로 내 답.
@@ -79,7 +79,8 @@ export function AnswerTask({ task }: { task: Task }) {
     if (!v) return;
     mic.stop();
     // 말하기 · 쓰기: 내 문장이니 정답과 같을 필요는 없지만, 알아볼 수 있는 영어 문장(두 단어 이상)이어야 해요 (asdf · 한 단어 · 한글은 다시)
-    const why = mode === 'card' || getStudyLang() === 'ja' ? null : answerProblem(v);
+    // 일본어 과정도 같은 규칙 (한국어 · 웃음 · 장난 글자는 다시) — 예전엔 일본어면 검사를 건너뛰었어요 (2026-12-04)
+    const why = mode === 'card' ? null : answerProblem(v, getStudyLang() === 'ja');
     if (why && tipN < 1) {
       setTip(why);
       setTipN(1);
@@ -99,8 +100,8 @@ export function AnswerTask({ task }: { task: Task }) {
     haptic(why ? 'error' : 'success');
     if (why) setExOn(true);
   };
-  // 쓴 답을 바르게 다듬은 모양 (첫 글자 대문자 · 홀로 쓴 i → I · 끝에 마침표) — 다르면 답 아래에 보여 줘요
-  const tidy = saved && mode !== 'card' && getStudyLang() !== 'ja' ? tidyAnswer(draft) : null;
+  // 쓴 답을 바르게 고친 모양 (맞춤법 · 문법 · 대문자 · 마침표 · 일본어는 fixJa) — 다르면 답 아래에 보여 줘요
+  const tidy = saved && mode !== 'card' ? tidyAnswer(draft, [q.en, q.hint], getStudyLang() === 'ja') : null;
 
   const foot = saved ? (
     okAns ? (
@@ -147,7 +148,7 @@ export function AnswerTask({ task }: { task: Task }) {
       ) : null}
       {mode === 'voice' && <MicButton listening={mic.listening} label="눌러서 말하기" disabled={!mic.available} onPress={() => mic.toggle(q.hint.split(/\s+/))} />}
       {/* 단어 카드는 문장을 다 맞춰야 답변할 수 있어요 */}
-      <YellowButton label="답변하기" onPress={check} disabled={mode === 'card' ? wb.picked.length < ansWords.length : !text.trim()} />
+      <YellowButton label="확인" onPress={check} disabled={mode === 'card' ? wb.picked.length < ansWords.length : !text.trim()} />
     </>
   );
 
@@ -197,23 +198,6 @@ export function AnswerTask({ task }: { task: Task }) {
       ) : null}
     </TaskLayout>
   );
-}
-
-/** 말하기 · 쓰기 답이 영어 문장이 아니면 안내 한 줄 (괜찮으면 null) */
-function answerProblem(v: string): string | null {
-  const ne = notEnglish(v);
-  if (ne === 'ko') return '영어로 답해 볼까요?';
-  if (ne === 'junk' || !hasKnownWord(v)) return '영어 문장으로 답해요';
-  if (words(v) < 2) return '한 문장으로 답해요';
-  return null;
-}
-
-/** 첫 글자 대문자 · 홀로 쓴 i → I · 끝 문장부호 없으면 마침표 */
-function tidyAnswer(v: string) {
-  const t = v.trim().replace(/\bi\b/g, 'I').replace(/\bi'm\b/g, "I'm");
-  if (!t) return t;
-  const c = t[0].toUpperCase() + t.slice(1);
-  return /[.!?]$/.test(c) ? c : `${c}.`;
 }
 
 const styles = StyleSheet.create({

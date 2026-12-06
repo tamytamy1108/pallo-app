@@ -7,7 +7,8 @@ import { SCENE_YOMI } from './scene-yomi';
 import type { JaLine, JaWord } from './types';
 
 const KANJI = /[㐀-鿿々]/;
-const KANA = /[぀-ヿ。、！？!?・ー]/;
+// 괄호(「」『』（）)도 읽기와 같이 붙어 있으면 떼요 — 「酷いね」 의 읽기가 괄호까지 덮었어요 (마지막 점검 2026-12-07)
+const KANA = /[぀-ヿ。、！？!?・ー「」『』（）]/;
 
 /** 한 어절에 읽기 달기 (한자가 없거나 읽기가 같으면 그대로) */
 export function rubyToken(tok: string, yomi: string) {
@@ -174,11 +175,34 @@ const PHRASE_FIX: [string, string][] = [
   // もう 十分 いただきました: 10분이 아니라 '충분히'
   ['もう 十分《じゅっぷん》', 'もう 十分《じゅうぶん》'],
   // 사전에 없는 말 (초급 히라가나에 한자가 남았어요 · 2026-12-03): 試着 · バス停 의 停 (가타카나 뒤 한자는 사이에 안 보이는 칸을 두고 한자에만 읽기)
-  ['試着し', '試着《しちゃく》し'],
+  ['試着', '試着《しちゃく》'],
+  // 문맥으로 읽기가 바뀌는 한 글자 (낱말별 뜻 요미가나 점검 · 2026-12-04)
+  ['相手《あいて》の 方《ほう》', '相手《あいて》の 方《かた》'],
+  ['試着《しちゃく》室', '試着室《しちゃくしつ》'],
   ['バス停', 'バス\u200b停《てい》'],
   // 가타카나 조수사 앞 何 는 なん (何ページ · 何ポイント)
   ['何《なに》ペ', '何《なん》ペ'],
   ['何《なに》ポ', '何《なん》ポ'],
+  // 상황 맵 읽기 점검 (2026-12-05): り 없이 홀로 쓴 辺 은 へん (この辺で · どの 辺) · 辺り 는 그대로 あた り
+  ['辺《あたり》', '辺《へん》'],
+  ['一本《いっぽん》締《し》め', '一本《いっぽん》締《じ》め'],
+  ['私《わたし》ども', '私《わたくし》ども'],
+  ['新歓', '新歓《しんかん》'],
+  ['イン時《とき》', 'イン時《じ》'],
+  ['___時《とき》', '___時《じ》'],
+  ['ない 分《ふん》', 'ない 分《ぶん》'],
+  // 가타카나까지 덮던 읽기 → 한자에만 (紙カップ · 生クリーム)
+  ['紙カップ《かみかっぷ》', '紙《かみ》カップ'],
+  ['生クリーム《なまくりーむ》', '生《なま》クリーム'],
+];
+
+/**
+ * 앞 어절이 가나로 끝나는 홀로 선 中 · 時 는 なか · とき (試験の 時 · 忙しい 時 · お忙しい 中 · 店の 中).
+ * 숫자 · 한자 뒤 (五時 · 勉強 中) 는 그대로 じ · ちゅう (콘텐츠 검토 2026-12-04).
+ */
+const CONTEXT_FIX: [RegExp, string][] = [
+  [/([ぁ-ゖ]) 中《ちゅう》/g, '$1 中《なか》'],
+  [/([ぁ-ゖ]) 時《じ》/g, '$1 時《とき》'],
 ];
 
 /** 한자 덩어리를 사전 낱말로 빈틈없이 덮어요 (긴 낱말 먼저 · 못 덮으면 null) */
@@ -249,6 +273,48 @@ export function autoRuby(text: string) {
     .map((t) => (/\s/.test(t) ? t : autoToken(t)))
     .join('');
   for (const [a, b] of PHRASE_FIX) out = out.split(a).join(b);
+  for (const [re, to] of CONTEXT_FIX) out = out.replace(re, to);
   autoCache.set(text, out);
   return out;
+}
+
+/** 요미가나 붙은 글의 한 덩어리: 한자 + 읽기 (text.tsx RUBY 와 같은 모양) */
+const RUBY_UNIT = /((?:[ァ-ヿ]+)?[㐀-鿿々〆ヶ0-9０-９][^\s​《》]*?)《([^》]+)》/g;
+
+/**
+ * 문장 요미가나를 조각(카드 · 어절)대로 나눠요 — 조각만 따로 달면 앞뒤 문맥을 못 봐서 읽기가 틀려요
+ * (相手の 方が → 方《かた》が · 試験の 時、 → 時《とき》、). 조각을 이으면 (띄어쓰기 빼고) 문장과 같아야 해요.
+ * 한자 읽기 한 덩어리가 조각 경계에 걸리면 그 조각만 따로 달아요.
+ */
+export function rubyPieces(sentence: string, pieces: string[]): string[] {
+  const own = () => pieces.map(autoRuby);
+  if (pieces.join('').replace(/\s/g, '') !== sentence.replace(/\s/g, '')) return own();
+  // 글자 자리 (띄어쓰기 · 보이지 않는 칸 빼고) [시작, 끝, 내보낼 글]
+  const units: [number, number, string][] = [];
+  let at = 0;
+  const plain = (s: string) => {
+    for (const ch of s) {
+      if (/\s/.test(ch)) continue;
+      if (ch === '​') units.push([at, at, ch]);
+      else units.push([at, ++at, ch]);
+    }
+  };
+  const ruby = autoRuby(sentence);
+  let last = 0;
+  for (const m of ruby.matchAll(RUBY_UNIT)) {
+    plain(ruby.slice(last, m.index));
+    const len = m[1].length;
+    units.push([at, at + len, m[0]]);
+    at += len;
+    last = (m.index ?? 0) + m[0].length;
+  }
+  plain(ruby.slice(last));
+  let ps = 0;
+  return pieces.map((piece) => {
+    const pe = ps + piece.replace(/\s/g, '').length;
+    const inside = units.filter(([s, e]) => s >= ps && e <= pe && !(s === e && s === pe));
+    const cut = units.some(([s, e]) => s < pe && e > ps && (s < ps || e > pe));
+    ps = pe;
+    return cut ? autoRuby(piece) : inside.map((u) => u[2]).join('');
+  });
 }

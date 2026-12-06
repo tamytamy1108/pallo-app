@@ -1,12 +1,12 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { SCREEN } from '@/lib/transitions';
 import { HubBody, HubTop, SceneListSheet, StepPopup } from '@/components/scene/hub';
-import { clearQuizPos, SceneLang } from '@/components/scene/scene-store';
+import { clearQuizPos, SceneLang, useQuizLevel } from '@/components/scene/scene-store';
 import { showToast } from '@/components/ui/toast';
 import { useScene } from '@/components/scene/use-scene';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
@@ -23,12 +23,20 @@ import { useCloseOnBlur } from '@/lib/use-close-on-blur';
 import { preloadSceneStep } from '@/components/library/open-step';
 import { leaveToLibrary } from '@/components/library/library-state';
 import { mapLang } from '@/data/library';
+import { JaRubyProvider } from '@/components/ui/ja-ruby';
+import { rubyModeOfTier } from '@/data/ja/furigana';
 
 /**
  * 상황 맵 장면 화면 (프로토타입 openStudy → showHub, 상황 맵이면 '장면' 화면).
  * 레벨 고르기 화면은 없어요 — 난이도 하 · 중 · 상은 라이브러리 장면 카드나 이 화면 미션 칸에서 골라요. 단계를 누르면 단계 팝업 → /scene/[id]/[단계].
  * id = '맵 id-장면 번호' (예: travel-1). 맵은 16 `/library/maps`, 장면 콘텐츠는 18 `/lessons/:id` 로 받아요.
  */
+/** 일본어 퀘스트 화면: 고른 단계(초급 · 중급 · 고급)대로 읽기를 달아요 */
+function HubRuby({ children }: { children: ReactNode }) {
+  const lv = useQuizLevel(JA_LANG);
+  return <JaRubyProvider mode={rubyModeOfTier(lv)}>{children}</JaRubyProvider>;
+}
+
 function SceneScreen() {
   // step: 지도에서 하던 퀘스트를 골랐을 때 바로 띄울 단계 시작 창
   const { id, step } = useLocalSearchParams<{ id: string; step?: string }>();
@@ -43,7 +51,14 @@ function SceneScreen() {
   // 퀘스트 화면의 난이도는 이 맵 언어의 난이도 (영어 · 일본어 따로)
   return (
     <SceneLang.Provider value={load.map.lang}>
-      <SceneHub key={id} sceneId={sceneIdOf(load.map.id, load.scene.no)} map={load.map} scene={load.scene} openStep={step} />
+      {/* 일본어 퀘스트 화면도 단계 화면처럼 읽기(요미가나 · 로마자)를 달아요 — 미션 목록 · 제목에 읽기가 없었어요 (점검 2026-12-05) */}
+      {load.map.lang === JA_LANG ? (
+        <HubRuby>
+          <SceneHub key={id} sceneId={sceneIdOf(load.map.id, load.scene.no)} map={load.map} scene={load.scene} openStep={step} />
+        </HubRuby>
+      ) : (
+        <SceneHub key={id} sceneId={sceneIdOf(load.map.id, load.scene.no)} map={load.map} scene={load.scene} openStep={step} />
+      )}
     </SceneLang.Provider>
   );
 }
@@ -57,15 +72,17 @@ function SceneHub({ sceneId, map, scene, openStep: first }: { sceneId: string; m
   const allOpen = useMe((m) => canUse(m, 'allChapters'));
   const [pop, setPop] = useState<SceneStep | null>(() => SCENE_STEPS.find((s) => s.id === first) ?? null);
   useCloseOnBlur(() => setPop(null));
-  const popPos = useSavedPos(pop ? sceneStepKey(sceneId, pop.id) : '');
+  // 멈춘 곳 · 끝냄은 지금 고른 난이도의 것 (난이도마다 따로)
+  const lv = useQuizLevel();
+  const popPos = useSavedPos(pop ? sceneStepKey(sceneId, pop.id, lv) : '');
   // 멈춘 곳의 전체 문제 수 (상황 퀴즈가 남겨요) — 없으면 막대 없이 '하던 곳이 있어요'
-  const popTotal = useSavedTotal(pop ? sceneStepKey(sceneId, pop.id) : '');
+  const popTotal = useSavedTotal(pop ? sceneStepKey(sceneId, pop.id, lv) : '');
 
   const openStep = (s: SceneStep, mode: 'start' | 'resume' | 'restart') => {
     setPop(null);
     if (mode === 'restart') {
-      clearPos(sceneStepKey(sceneId, s.id));
-      if (s.id === 'exq') clearQuizPos(sceneId);
+      clearPos(sceneStepKey(sceneId, s.id, lv));
+      if (s.id === 'exq') clearQuizPos(sceneId, lv);
     }
     router.push({ pathname: '/scene/[id]/[step]', params: { id: sceneId, step: s.id } });
   };
@@ -120,7 +137,7 @@ function SceneHub({ sceneId, map, scene, openStep: first }: { sceneId: string; m
       <StepPopup
         step={pop}
         index={pop ? SCENE_STEPS.indexOf(pop) : 0}
-        done={pop ? isDone(sceneStepKey(sceneId, pop.id)) : false}
+        done={pop ? isDone(sceneStepKey(sceneId, pop.id, lv)) : false}
         pos={popPos}
         total={popTotal ?? 0}
         onClose={() => setPop(null)}
@@ -145,3 +162,6 @@ export default function SceneScreenGate() {
     </ChapterGate>
   );
 }
+
+/** 일본어 맵 언어 번호 (data/maps LANGS 순서 · [step].tsx 와 같아요) */
+const JA_LANG = 1;

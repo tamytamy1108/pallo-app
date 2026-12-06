@@ -8,27 +8,29 @@ import { SafeAreaView } from '@/components/ui/safe-area';
 import { apiErrorMessage } from '@/api/errors';
 import { bookShelfQuery, situationMapsQuery } from '@/api/queries';
 import { lockedChapter } from '@/components/common/trial-guide';
-import { getQuizLevel, SceneLang, setQuizLevel } from '@/components/scene/scene-store';
+import { getQuizLevel, SceneLang, setQuizLevel, useQuizLevel } from '@/components/scene/scene-store';
 import { Pressable } from '@/components/ui/pressable';
 import { EmptyIsland } from '@/components/library/empty-island';
 import { LibHead, MapTabs, SitChips } from '@/components/library/lib-head';
 import { CurrPanel, EmptyBlock, PanelCard, SitPanel, levelProgress } from '@/components/library/lib-panel';
 import { LibraryWorld, noteLibTouch, type LibWorld } from '@/components/library/library-world';
-import { islandFor, libStore, markMapSeen, nextLessonNo, nextSceneNo, pickIsland, recentSitMap, sceneDone, sceneResume, setLib, useProgressVersion } from '@/components/library/library-state';
+import { islandFor, libStore, markMapSeen, myIslandBooks, nextLessonNo, nextSceneNo, pickIsland, recentSitMap, sceneDone, sceneResume, setLib, useProgressVersion } from '@/components/library/library-state';
 import { ToTop } from '@/components/library/to-top';
 import { FLAT_MAPS } from '@/components/library/world/flat-maps';
 import { MAP_PRESETS } from '@/components/library/world/presets';
 import type { WorldSC } from '@/components/library/world/scenes';
 import { Raised } from '@/components/ui/raised';
-import { ErrorState } from '@/components/ui/state-view';
+import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { showToast } from '@/components/ui/toast';
 import { LAUNCH } from '@/constants/launch';
 import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
-import { LANGS, bookTag, islandBook, studyIslands, mapLang, sceneId, sceneOpen, type Book, type SituationMap } from '@/data/library';
+import { JaRubyProvider } from '@/components/ui/ja-ruby';
+import { rubyModeOfTier } from '@/data/ja/furigana';
+import { LANGS, bookTag, islandBook, isSessionKind, studyIslands, mapLang, sceneId, sceneOpen, type Book, type SituationMap } from '@/data/library';
 import type { QuizLevel } from '@/data/situation';
 import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
-import { useLastStep, useStudyDays } from '@/state/progress';
+import { useLastStep, useProgressReady, useStudyDays } from '@/state/progress';
 import { useTabScrollMemory } from '@/lib/tab-reselect';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 
@@ -46,10 +48,14 @@ const NO_MAPS: SituationMap[] = [];
  * 책장은 17 `/library/books`, 상황 맵은 16 `/library/maps` 로 받아요 (스플래시 동안 미리 받아 둬요).
  */
 export default function LibraryScreen() {
+  // 일본어 상황 맵 목록 읽기 단계 (퀘스트 화면에서 고른 초급 · 중급 · 고급)
+  const jaTier = useQuizLevel(1);
   const pull = usePullRefresh();
   const st = libStore.useStore();
   const myLang = useMe((m) => m.lang);
   useProgressVersion();
+  // 실서버: 서버 학습 진도를 받기 전엔 지도 · 과 목록 대신 불러오는 중 (기기에 남은 옛 진도를 먼저 보여 주지 않아요)
+  const progressReady = useProgressReady();
   const lastStep = useLastStep();
   const doneAt = useStudyDays();
   const shelfQ = useQuery(bookShelfQuery());
@@ -110,16 +116,19 @@ export default function LibraryScreen() {
   };
   const studyWorld = ((): LibWorld | null => {
     if (!books.length) return null;
+    // 이름표가 노란 섬 = 내 섬 (영어는 내 레벨 · 내 레벨이 없는 언어는 팔로가 처음 서는 섬 · components/library/library-state)
+    const mine = myIslandBooks(books, lastStep);
     // 섬 하나 = 레벨 하나 · 일본어 Lv.0 섬에는 0 · 0.5 두 권, 책장에 아직 없는 레벨(Lv.3 · 4 …)도 커밍순 섬으로 보여요
     const sc: WorldSC = isles.map((isle) => {
       const main = books[islandBook(books, isle, bi) ?? -1];
       // 섬 이름표: 책 이름 (일본어 Lv.0 섬은 'Lv.0/0.5') · 책장에 아직 없는 레벨은 'Lv.3' 처럼
       const title = main ? bookTag(main) : isle.lv;
       if (!main?.study) return [title, '커밍순', 'soon'];
-      return [title, levelProgress(main.study), isle.books.some((i) => books[i]?.mine) ? 'cur' : 'open'];
+      // 회차로 세는 Lv.3 · 4 는 진도('0/1회')를 안 보여요 — 이름표 · 아래 카드 모두 이름만 (사용자 요청 2026-12-05)
+      return [title, isSessionKind(main.study.kind) ? '' : levelProgress(main.study), isle.books.some((i) => mine.includes(i)) ? 'cur' : 'open'];
     });
     sc.sel = Math.max(0, isles.findIndex((isle) => isle.books.includes(bi)));
-    // 영어 = 하늘 계단 · 놀이공원 섬, 일본어 = 일본 도시 섬 (오키나와 → 홋카이도)
+    // 영어 = 하늘 계단 · 놀이공원 섬, 일본어 = 일본 도시 섬 (오키나와 → 삿포로)
     return { slot: 'study', id: MAP_PRESETS[ja ? 'island-study-ja' : 'island-study'].build, sc, order: -1 };
   })();
   const liveWorld = sitMap ? sitWorld(sitMap) : !st.sitMode ? studyWorld : null;
@@ -170,7 +179,7 @@ export default function LibraryScreen() {
         return;
       }
       setQuizLevel(sitMap.lang, lv);
-      openQuest(id);
+      openQuest(id, lv);
       return;
     }
     // 스터디 맵 '교재 보기': 그 섬을 고르고, 아래 과 목록에서 지금 풀어야 할 과까지 내려가요 (CurrPanel 이 그 줄 자리를 알려 주면 스크롤)
@@ -194,8 +203,10 @@ export default function LibraryScreen() {
   // 점프하러 오면 지도가 보이게 맨 위로 · 지도가 끝내 안 그려지면(GL 이 멈춤 등) 기다리지 않고 그 장면을 열어요
   const hopAt = st.hop?.at;
   const hopNow = useRef(st.hop);
+  const hopLang = useRef(st.lang);
   useEffect(() => {
     hopNow.current = st.hop;
+    hopLang.current = st.lang;
   });
   useEffect(() => {
     if (!hopAt) return;
@@ -204,7 +215,7 @@ export default function LibraryScreen() {
       const h = hopNow.current;
       if (h?.at !== hopAt) return;
       setLib({ hop: null });
-      openQuest(sceneId(h.map, h.to));
+      openQuest(sceneId(h.map, h.to), getQuizLevel(hopLang.current));
     }, HOP_GIVE_UP_MS);
     return () => clearTimeout(t);
   }, [hopAt]);
@@ -231,7 +242,11 @@ export default function LibraryScreen() {
           <SitChips maps={sits} soons={soons} current={sitMap?.id ?? ''} isNew={isNew} onPick={(id) => setLib({ map: id })} onSoon={() => showToast('다음 상황 맵을 준비하고 있어요')} />
         )}
 
-        {q.isPending ? (
+        {!progressReady ? (
+          <PanelCard>
+            <LoadingState />
+          </PanelCard>
+        ) : q.isPending ? (
           // 맵 목록을 아직 못 받았어요 (보통은 스플래시 동안 받아 둬요): 도는 표시 대신 같은 자리 · 같은 크기의 지도 판을 먼저
           <Raised radius={26}>
             <View style={styles.flat}>{!st.sitMode && <Image source={FLAT_MAPS[ja ? 'japan' : 'study2'].img} style={StyleSheet.absoluteFill} contentFit="fill" cachePolicy="memory-disk" transition={0} accessible={false} />}</View>
@@ -256,8 +271,15 @@ export default function LibraryScreen() {
           </Raised>
         )}
 
-        {q.isPending || q.isError ? null : sitMap ? (
-          <SitPanel map={sitMap} />
+        {!progressReady || q.isPending || q.isError ? null : sitMap ? (
+          // 일본어 맵: 퀘스트 이름(道を聞く …)에도 읽기 — 퀘스트 화면 · 단계 화면과 같은 규칙 (점검 2026-12-05)
+          sitMap.lang === 1 ? (
+            <JaRubyProvider mode={rubyModeOfTier(jaTier)}>
+              <SitPanel map={sitMap} />
+            </JaRubyProvider>
+          ) : (
+            <SitPanel map={sitMap} />
+          )
         ) : st.sitMode ? (
           <PanelCard>
             <EmptyBlock title={`${langLabel} 상황 맵 · 커밍순`} sub="열리면 바로 퀘스트를 할 수 있어요." />
@@ -281,9 +303,10 @@ export default function LibraryScreen() {
  * 퀘스트를 고른 난이도로 열어요.
  * 처음 하는 퀘스트: 퀘스트 화면을 밑에 깔고 미션 익히기를 바로 — 뒤로 가면 퀘스트 화면(5단계)이 나와요.
  * 하던 퀘스트: 퀘스트 화면에서 이어서 할 단계의 시작 창(이어서 / 처음부터)을 바로 띄워요 · 다 끝낸 퀘스트는 퀘스트 화면만
+ * '처음 · 하던 · 다 끝낸'은 그 난이도(lv)의 진도로 봐요 (난이도마다 따로)
  */
-function openQuest(id: string) {
-  const at = sceneResume(id);
+function openQuest(id: string, lv: QuizLevel) {
+  const at = sceneResume(id, lv);
   if (at?.fresh) {
     router.push(`/scene/${id}` as Href);
     router.push({ pathname: '/scene/[id]/[step]', params: { id, step: 'mis' } });

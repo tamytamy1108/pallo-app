@@ -12,7 +12,14 @@ import { MemberFace } from '@/components/home/member-face';
 import { useUnreadCount } from '@/components/home/noti-state';
 import { apiErrorMessage } from '@/api/errors';
 import type { NotificationCategory } from '@/api/notifications';
-import { NOTIFICATION_TABS, useMarkAllNotificationsRead, useMarkNotificationRead, useNotificationFeed, type NotiRowView } from '@/api/use-notifications';
+import {
+  NOTIFICATION_TABS,
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useNotificationFeed,
+  useToggleNotificationLike,
+  type NotiRowView,
+} from '@/api/use-notifications';
 import { refreshForPush } from '@/api/push-refresh';
 import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
@@ -31,7 +38,6 @@ import { usePullRefresh } from '@/components/ui/pull-refresh';
 import type { NotiIcon } from '@/data/home';
 import { LgIcon } from '@/components/common/icons';
 import { HeartPop } from '@/components/ui/heart-pop';
-import { toggleNotiLike, useNotiLiked } from '@/state/noti-like';
 
 /**
  * 알림함 (프로토타입 notiHTML · .nt-tabs · .nt-row) — GET /me/notifications (api/use-notifications.ts).
@@ -198,15 +204,16 @@ function Row({ n, onPress }: { n: NotiRowView; onPress: () => void }) {
   );
 }
 
-/** '같이 갈래요?' 알림의 [좋아요] — 보낸 사람에게 좋아요 · 다시 누르면 취소 (화면 이동 없음 · state/noti-like) */
+/** '같이 갈래요?' 알림의 [좋아요] — 보낸 사람에게 좋아요 · 다시 누르면 취소 (화면 이동 없음 · useToggleNotificationLike) */
 function LikeButton({ n }: { n: NotiRowView }) {
-  const on = useNotiLiked(n.id);
+  const on = n.liked;
   const markRead = useMarkNotificationRead();
+  const toggle = useToggleNotificationLike();
   const name = n.who?.name;
   const press = () => {
     if (!n.read) markRead.mutate(n);
-    const now = toggleNotiLike(n.id);
-    if (now) showToast(name ? `${name}님에게 좋아요를 보냈어요` : '좋아요를 보냈어요');
+    toggle.mutate({ id: n.id, on: !on });
+    if (!on) showToast(name ? `${name}님에게 좋아요를 보냈어요` : '좋아요를 보냈어요');
   };
   return (
     <Pressable

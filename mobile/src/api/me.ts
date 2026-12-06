@@ -3,7 +3,7 @@
  * 가짜 서버는 state/me.ts 의 값을 그대로 읽고 써요. 서버가 생기면 받은 값을 state/me 에 넣어 주는 쪽(api/session.tsx)만 남아요.
  */
 import { devProfile } from '@/lib/dev-profile';
-import { getMe as readMeStore, updateMe as writeMeStore, type Me } from '@/state/me';
+import { getMe as readMeStore, myBranches, updateMe as writeMeStore, type Me } from '@/state/me';
 import { finishOnboarding, getOnboarding } from '@/state/onboarding';
 
 import type { LoginProvider } from './auth';
@@ -19,7 +19,7 @@ type Opts = { signal?: AbortSignal };
  * - memberAccessLevel: 지점 회원 등급 → state/me 에 넣어 회원 · 비회원(state/access)을 가려요
  * - pro: 프로인지 (서버 판정: 리더 전용 멤버십 이용 중) → state/me 에 넣어 프로(state/access isPro)를 가려요
  * - nickname: 공개 표시명(닉네임 · 없으면 서버가 만든 가명) · bio: 한 줄 소개(없으면 null) → state/me 의 name · bio
- * 지점 · 레벨 등 나머지 Me 값은 아직 서버에서 안 와요 (기기 값 그대로).
+ * - branches: 활성 멤버십(시작 전 · 이용 중 · 연기 중)이 있는 지점, 이름순 → state/me 의 branches · branch(첫 지점). 활성이 아니면 빈 목록
  */
 export type MeResponse = {
   code: string;
@@ -29,7 +29,11 @@ export type MeResponse = {
   pro: boolean;
   nickname: string;
   bio: string | null;
+  branches: MeBranch[];
 };
+
+/** /me 의 지점 한 곳 — 백엔드 MemberBranchResponse (id = 지점 UUID) */
+export type MeBranch = { id: string; name: string };
 
 /** 3 GET /me — 로그인 상태(api/session.tsx)의 판정 근거 */
 export function fetchMe({ signal }: Opts = {}): Promise<MeResponse> {
@@ -37,7 +41,8 @@ export function fetchMe({ signal }: Opts = {}): Promise<MeResponse> {
   if (apiConfig.useMock)
     return mock('me', () => {
       const me = readMeStore();
-      return { code: me.id, host: false, needsOnboarding: !devProfile && !getOnboarding().done, memberAccessLevel: me.memberAccessLevel, pro: me.pro, nickname: me.name, bio: me.bio || null };
+      const branches = me.memberAccessLevel === 'ACTIVE_MEMBER' ? myBranches(me).map((name) => ({ id: `mock-branch-${name}`, name })) : [];
+      return { code: me.id, host: false, needsOnboarding: !devProfile && !getOnboarding().done, memberAccessLevel: me.memberAccessLevel, pro: me.pro, nickname: me.name, bio: me.bio || null, branches };
     });
   return http.get<MeResponse>('/me', { signal });
 }

@@ -1,6 +1,6 @@
 /**
  * 라이브러리 화면 상태: 고른 언어 · 맵 · 섬, 새 맵 본 표시. 탭을 오가면 그대로예요.
- * 앱을 다시 켜면 스터디 맵부터 (2026-11-28) — 기기에는 언어 · 새 맵 본 표시만 남겨요 (프로토타입 `pallo-mapseen`).
+ * 앱을 다시 켜면 상황 맵부터 (2026-12-07 · 전에는 스터디 맵) — 기기에는 언어 · 새 맵 본 표시만 남겨요 (프로토타입 `pallo-mapseen`).
  * 진도(끝낸 단계 · 장면 도장)는 @/state/progress 를 읽기만 해요.
  */
 import { router, type Href } from 'expo-router';
@@ -9,7 +9,7 @@ import { tabsShownYet } from '@/lib/quiet';
 import { showTabFromTop } from '@/lib/tab-reselect';
 import { createStore } from '@/lib/store';
 import { getSavedPos, isDone, sceneKey, stepKey, useDoneCount, type LastStep } from '@/state/progress';
-import { SCENE_STEPS, sceneStepKey, type SceneStepId } from '@/data/situation';
+import { SCENE_STEPS, sceneStepKey, type QuizLevel, type SceneStepId } from '@/data/situation';
 import { STAGES, stepsOf, sceneId, sceneOpen, type Book, type Lesson, type SituationMap, type StudyLevel } from '@/data/library';
 
 /**
@@ -24,10 +24,10 @@ export type LibHop = { map: string; from: number; to: number; at: number };
  */
 type LibState = { lang: number; sitMode: boolean; map: string | null; pick: number | null; pickAt: number; seen: Record<string, true>; hop: LibHop | null };
 
-/** 처음: 영어 · 스터디 맵 · 내 레벨 섬 */
+/** 처음: 영어 · 상황 맵 (라이브러리 첫 화면 = 상황 맵 · 2026-12-07 사용자) */
 export const libStore = createStore<LibState>(
-  { lang: 0, sitMode: false, map: null, pick: null, pickAt: 0, seen: {}, hop: null },
-  // 고른 섬(pick · 예전 이름 bi) · 스터디/상황 맵 · 고른 상황 맵은 저장하지 않아요 — 앱을 다시 켜면 스터디 맵 · 최근 공부한 레벨 섬부터
+  { lang: 0, sitMode: true, map: null, pick: null, pickAt: 0, seen: {}, hop: null },
+  // 고른 섬(pick · 예전 이름 bi) · 스터디/상황 맵 · 고른 상황 맵은 저장하지 않아요 — 앱을 다시 켜면 상황 맵 · 최근 퀘스트를 한 맵부터
   {
     persist: {
       key: 'library',
@@ -73,6 +73,14 @@ export function islandFor(books: Book[], st: Pick<LibState, 'pick' | 'pickAt'>, 
   return Math.max(0, books.findIndex((b) => b.mine));
 }
 /**
+ * 지도 이름표를 노랗게 칠할 '내 섬' 교재 번호들: 내 레벨 교재(mine).
+ * 그 언어에 내 레벨 교재가 없으면(수강하지 않는 일본어 등) 처음 들어왔을 때 팔로가 서는 섬 — 최근 공부한 레벨 · 없으면 첫 섬
+ */
+export function myIslandBooks(books: Book[], last: LastStep | null): number[] {
+  const mine = books.flatMap((b, i) => (b.mine ? [i] : []));
+  return mine.length ? mine : [islandFor(books, { pick: null, pickAt: 0 }, last)];
+}
+/**
  * 상황 맵 탭에서 처음 보여 줄 맵: 이번에 고른 맵이 없으면 가장 최근에 퀘스트 단계를 한 맵 (스터디 맵이 최근 공부한 섬에서 시작하는 것과 같아요).
  * 한 적이 없으면 첫 맵. done = 끝낸 단계 키 → 끝낸 때 (state/progress)
  */
@@ -103,11 +111,11 @@ export const sceneDone = (m: SituationMap, no: number) => isDone(sceneKey(sceneI
 /** 다음 장면 = 열린 장면 중 아직 안 끝낸 첫 장면 */
 export const nextSceneNo = (m: SituationMap) => m.scenes.find((s) => sceneOpen(s) && !sceneDone(m, s.no))?.no;
 /**
- * 퀘스트에서 이어서 할 단계 (지도에서 난이도를 골랐을 때): 하던 곳이 있는 단계 → 아직 안 끝낸 첫 단계.
- * fresh = 아직 아무 단계도 안 한 퀘스트 (바로 1단계로) · 다 끝낸 퀘스트면 null (퀘스트 화면만)
+ * 퀘스트에서 이어서 할 단계 (지도에서 난이도를 골랐을 때): 하던 곳이 있는 단계 → 아직 안 끝낸 첫 단계 — 고른 난이도(lv)의 진도로.
+ * fresh = 그 난이도에서 아직 아무 단계도 안 한 퀘스트 (바로 1단계로) · 다 끝냈으면 null (퀘스트 화면만)
  */
-export function sceneResume(id: string): { step: SceneStepId; fresh: boolean } | null {
-  const keyOf = (s: SceneStepId) => sceneStepKey(id, s);
+export function sceneResume(id: string, lv: QuizLevel): { step: SceneStepId; fresh: boolean } | null {
+  const keyOf = (s: SceneStepId) => sceneStepKey(id, s, lv);
   const paused = SCENE_STEPS.find((s) => getSavedPos(keyOf(s.id)) != null);
   const left = SCENE_STEPS.find((s) => !isDone(keyOf(s.id)));
   const at = paused ?? left;

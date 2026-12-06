@@ -14,7 +14,8 @@ import { useMe } from '@/state/me';
 import { ClubRow } from '../club-list';
 import { DSec, HostRow, InfoRow, InfoRows, MemberSection } from '../detail/detail-parts';
 import { setText, useMeetStore } from '../meet-store';
-import { sparkFirstPost, sparkNote } from '@/state/sparks';
+import { seeSparks } from '@/lib/see';
+import { sparkMonthTalk, sparkNote } from '@/state/sparks';
 import { CrownFace } from '../member-face';
 import { clubCapLine, clubContent, clubDesc, clubHost, clubLangLine, clubSessions, type Member, type Session } from '../model';
 import { LgLink } from '../parts';
@@ -107,8 +108,11 @@ export function ClubHome({ c, inC, block, members, recs, myBranch, onSession, on
         members={members}
         // 서버 동아리는 멤버 목록 인사 칸이 없어요 — 가입 인사는 게시판 '가입 인사' 글로 (2026-12-02)
         onHi={sessions ? undefined : (t) => {
+          // 처음 남길 때만 이달의 소통 (고쳐 저장하면 안 줘요 · 마지막 점검 2026-12-07)
+          const had = !!members.find((m) => m.me)?.hi;
           setText('greet', c.id, t);
-          showToast('인사를 남겼어요' + sparkNote(sparkFirstPost()));
+          const got = had ? 0 : sparkMonthTalk();
+          showToast('인사를 남겼어요' + sparkNote(got), seeSparks(got));
         }}
         onHiDel={sessions ? undefined : () => {
           const keep = members.find((m) => m.me)?.hi ?? '';

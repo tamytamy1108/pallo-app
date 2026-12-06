@@ -16,7 +16,7 @@ function avatarModules(a: Avatar): (number | undefined)[] {
   const worn = Object.values(a.eq).filter((x): x is string => !!x);
   const hair = worn.flatMap((id) => [AV_HAIR_FILL[id], AV_HAIR_FRONT[id]?.base, AV_HAIR_FRONT[id]?.fill]);
   // 서버에만 있는 팔로로는 그릴 때 읽어요 (앱을 켤 때는 아직 카탈로그를 못 받았어요)
-  return [AV_BODY[a.body], ...worn.map((id) => AV_ART[id]), ...hair, AV_BG_ART[a.bg]];
+  return [AV_BODY[a.body] ?? AV_BODY.yellow, ...worn.map((id) => AV_ART[id]), ...hair, AV_BG_ART[a.bg]];
 }
 
 /** 내 캐릭터 그림(+ also: 첫 화면에 바로 보여야 하는 다른 그림)을 읽어요. ms 안에 안 끝나도 기다리지 않아요 (스플래시를 오래 잡지 않게) */

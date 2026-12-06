@@ -45,7 +45,7 @@ export default function MaterialScreen() {
           ))}
         </ScrollView>
       ) : (
-        <EmptyState title="자료가 들어오면 볼 수 있어요" />
+        <EmptyState title="자료는 커밍순이에요" />
       )}
     </SafeAreaView>
   );

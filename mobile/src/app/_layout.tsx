@@ -12,6 +12,9 @@ import { apiErrorMessage } from '@/api/errors';
 import { ApiProvider } from '@/api/provider';
 import { AvatarCatalogSync } from '@/api/use-avatar-catalog';
 import { ExpressionsSync } from '@/api/use-expression-sync';
+import { LearnProgressSync } from '@/api/use-learn-progress-sync';
+import { NotificationSettingsSync } from '@/api/use-notification-settings';
+import { PreferencesSync } from '@/api/use-preferences';
 import { MyAvatarSync } from '@/api/use-my-avatar';
 import { ForegroundPushBanner } from '@/api/use-foreground-push';
 import { PushOpenNavigator } from '@/api/use-push-open';
@@ -140,6 +143,11 @@ function RootNavigator() {
         {signedIn && !onboarding ? <MyAvatarSync /> : null}
         {/* 레슨 · 상황 · 리스닝 룸 저장 버튼(state/expressions)을 서버 내 표현함과 이어요 (실서버만) */}
         {signedIn && !onboarding ? <ExpressionsSync /> : null}
+        {/* 끝낸 단계 · 멈춘 곳 · 오늘 목표 · 상자(state/progress · today-goal · chest)를 서버 학습 진도와 이어요 (실서버만) */}
+        {signedIn && !onboarding ? <LearnProgressSync /> : null}
+        {/* 앱 개인 설정('함께 가자' 쉬기 · 효과음 · 리스닝 룸)과 알림 설정을 서버에서 받아 가게에 넣어요 — 기기에 안 남겨요 (실서버만) */}
+        {signedIn && !onboarding ? <PreferencesSync /> : null}
+        {signedIn && !onboarding ? <NotificationSettingsSync /> : null}
         </TightTopInsets>
       </DevNotch>
     </GestureHandlerRootView>

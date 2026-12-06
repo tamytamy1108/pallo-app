@@ -1,9 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
-import Animated, { css, cubicBezier, type CSSKeyframesRule } from 'react-native-reanimated';
+import Animated, {
+  cancelAnimation,
+  css,
+  cubicBezier,
+  Easing,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
+  type CSSKeyframesRule,
+  type SharedValue,
+} from 'react-native-reanimated';
 import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { AvatarChar } from '@/components/character/avatar';
+import { sfx } from '@/lib/feedback';
 import { useStill } from '@/lib/motion';
 import { useMyAvatar } from '@/state/avatar';
 
@@ -145,6 +161,38 @@ export function NodeHop({ on, style, children }: { on: boolean; style: ViewStyle
   return <Animated.View style={[style, styles.bottomOrigin, loop(nodeHop, '1.4s', 'linear', still || !on, beat)]}>{children}</Animated.View>;
 }
 
+/**
+ * 캐릭터가 착지한 정류장도 같이 반동 (사용자 요청 2026-12-04): 발이 닿는 순간 납작 → 1.35배로 확 부풀어요.
+ * on 이 true 로 바뀌는 순간 한 번 틀어요 (key 를 바꿔 다시 틀 수 있어요).
+ */
+export function LandBounce({ on, touched, lift, style, children }: { on: boolean; touched: boolean; lift?: SharedValue<number>; style?: ViewStyle; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const k = useSharedValue(0);
+  /** 크게 부풀기 (0 → 1) — 첫 착지 땐 제 크기로 납작만, 캐릭터가 반동으로 튀어 오를 때(lift 0 → 꼭대기) 그 높이를 그대로 따라 커져요
+   *  (사용자 요청 2026-12-04 · '점프 반동 일으킬 때 커져야 · 첫 착지 때 말고') */
+  const grow = useSharedValue(0);
+  useAnimatedReaction(
+    () => lift?.value ?? 0,
+    (v) => {
+      if (on && !reduced) grow.set(Math.max(grow.get(), Math.min(1, v / BOUNCE[0].up)));
+    },
+    [on, reduced],
+  );
+  useEffect(() => {
+    if (!touched || reduced) return;
+    // 발이 닿는 순간 같이 납작 (캐릭터 착지 납작 LAND_MS 동안) → 캐릭터가 튀어 오를 때 펴져요
+    k.set(withSequence(withTiming(1, { duration: 70, easing: Easing.out(Easing.quad) }), withDelay(LAND_MS - 140, withTiming(0, { duration: 70 }))));
+    // 화면이 덮인 뒤 천천히 제 크기로 (맵에 돌아왔을 때 커진 채로 있지 않게)
+    const t = setTimeout(() => grow.set(withTiming(0, { duration: 220, easing: Easing.inOut(Easing.quad) })), LAND_MS + BOUNCE[0].ms + LEAVE_MS);
+    return () => clearTimeout(t);
+  }, [touched, reduced, k, grow]);
+  const st = useAnimatedStyle(() => {
+    const g = 1 + GROW * grow.value;
+    return { transform: [{ scaleX: g * (1 + 0.14 * k.value) }, { scaleY: g * (1 - 0.2 * k.value) }] };
+  });
+  return <Animated.View style={[style, styles.bottomOrigin, st]}>{children}</Animated.View>;
+}
+
 /*
  * 맵 위에서 뛰는 '내 캐릭터' (프로토타입 rideHTML · .ride.me.tall).
  * 마이 › 꾸미기에서 저장한 모습(AvatarChar · useMyAvatar)을 그대로 올려요. 기본 모습은 노랑 · 비니 · 나비넥타이 · 깃발 · 보라 신발.
@@ -199,11 +247,224 @@ export function Rider() {
   );
 }
 
+/*
+ * 정류장을 누르면 내 캐릭터가 그 정류장까지 깡충깡충 뛰어간 뒤에 열어요 (홈 상황 맵 · 홈 스터디 맵 · 사용자 요청 2026-12-04).
+ * 서 있던 캐릭터(Rider)는 잠깐 숨기고, 맵 위 한 겹(layer)에 뛰는 캐릭터를 그려요 — 둘이 동시에 보이지 않게.
+ * 움직임은 화면 담당 스레드(Reanimated)에서 · 열기는 착지 뒤 타이머로. 화면을 떠나면 바로 멈추고 열지 않아요.
+ * 착지한 뒤엔 화면을 떠날 때까지 그 자리에 있다가(열리는 화면 뒤로) 원래 자리(앱 진도)로 돌아와요.
+ */
+export type HopPoint = { x: number; y: number };
+/** 정류장 하나 건너 뛰는 시간 · 여러 칸이면 다 합쳐 이만큼 안에서 (칸마다 짧아져요) */
+const HOP_MS = 260;
+const HOPS_MAX_MS = 900;
+/** 이보다 멀면 칸마다 뛰지 않고 크게 한 번에 */
+const FAR_HOPS = 5;
+const FAR_MS = 620;
+/** 지금 선 정류장을 누르면 제자리에서 통 */
+const SAME_MS = 300;
+/** 뛰기 전 웅크림 · 착지 납작 */
+const CROUCH_MS = 90;
+const LAND_MS = 180;
+/** 착지 뒤 반동: 한 번 통 튀어 올라 공중 꼭대기에 있을 때 퀘스트가 열려요 (사용자 요청 2026-12-04 · 착지하자마자 열리면 밋밋 · 두 번은 느렸어요) */
+const BOUNCE = [{ up: 40, ms: 280 }] as const;
+/** 착지 납작이 끝난 뒤 언제 퀘스트를 열기 시작하는지 — 반동으로 튀어 오르는 순간 바로 (크림 막 0.26초가 다시 땅에 닿기(0.28초) 전에 다 덮어요 ·
+ *  사용자 요청 2026-12-04 · 꼭대기에서 열면 다시 착지한 뒤에야 화면이 넘어가서 늦었어요) */
+const BOUNCE_MS = 0;
+/** 착지 뒤 화면이 안 넘어가면(같은 화면 시트 등) 이만큼 뒤 원래 자리로 */
+const HOLD_MS = 1500;
+/** 착지 뒤 화면이 넘어가는 동안 그 자리에 있는 시간 */
+const LEAVE_MS = 700;
+/** 착지한 정류장이 부푸는 크기 (1.35배) */
+const GROW = 0.35;
+/** 뛰는 높이: 제자리 · 한 칸(거리에 따라 · 최대) · 크게 한 번 */
+const LIFT_SAME = 26;
+const LIFT_MIN = 26;
+const LIFT_MAX = 48;
+const LIFT_FAR = 84;
+
+/** 맵 정류장 from → to 를 차례로 지나는 길 (둘 다 넣어요) */
+export function hopPath(nodes: HopPoint[], from: number, to: number): HopPoint[] {
+  const dir = to >= from ? 1 : -1;
+  const out: HopPoint[] = [];
+  for (let i = from; i !== to + dir; i += dir) {
+    const n = nodes[i];
+    if (n) out.push({ x: n.x, y: n.y });
+  }
+  return out;
+}
+
+type Seg = HopPoint & { h: number };
+
+/** 길 → 뛰는 칸들 (각 점의 h = 그 점에 닿기까지 뛰는 높이) · 한 칸 시간 */
+function plan(path: HopPoint[]): { pts: Seg[]; per: number } {
+  const first = path[0];
+  const last = path[path.length - 1];
+  if (path.length < 2) return { pts: [{ ...first, h: 0 }, { ...first, h: LIFT_SAME }], per: SAME_MS };
+  const hops = path.length - 1;
+  if (hops > FAR_HOPS) return { pts: [{ ...first, h: 0 }, { ...last, h: LIFT_FAR }], per: FAR_MS };
+  const pts = path.map((q, i) => {
+    const prev = path[i - 1];
+    const dist = prev ? Math.hypot(q.x - prev.x, q.y - prev.y) : 0;
+    return { ...q, h: i ? Math.min(LIFT_MAX, LIFT_MIN + dist * 0.1) : 0 };
+  });
+  return { pts, per: Math.min(HOP_MS, HOPS_MAX_MS / hops) };
+}
+
+/**
+ * 정류장으로 뛰어가기. go(길, 착지 뒤 할 일) — 뛰는 동안 또 누르면 무시해요.
+ * 움직임 줄이기면 뛰지 않고 바로 열어요. flying 동안 서 있는 Rider 는 숨겨요. layer 는 맵 안(정류장 위)에 그려요.
+ */
+export function useRiderHop() {
+  const reduced = useReducedMotion();
+  const [flying, setFlying] = useState(false);
+  const busy = useRef(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const pts = useSharedValue<Seg[]>([]);
+  const p = useSharedValue(0);
+  const sq = useSharedValue(0);
+  /** 착지 뒤 반동 높이 (pt · 위로) */
+  const bo = useSharedValue(0);
+
+  const clear = useCallback(() => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  }, []);
+  /** 뛰는 캐릭터를 치우고 서 있는 캐릭터로 (원래 자리) */
+  const settle = useCallback(() => {
+    clear();
+    cancelAnimation(p);
+    cancelAnimation(sq);
+    cancelAnimation(bo);
+    bo.set(0);
+    busy.current = false;
+    setFlying(false);
+  }, [clear, p, sq, bo]);
+  // 화면을 떠나면(퀘스트가 열렸거나 다른 탭) 멈추고 원래 자리로 — 뛰는 중이었으면 열지 않아요
+  // 화면을 떠나면(퀘스트가 열렸거나 다른 탭): 뛰는 중이었으면 바로 멈추고 열지 않아요.
+  // 이미 착지해서 퀘스트가 열리는 중이면, 넘어가는 동안(LEAVE_MS) 그 자리에 있다가 원래 자리로 — 넘어가는 화면 뒤로 캐릭터가 뚝 돌아가 보이지 않게
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        if (busy.current) settle();
+        else {
+          clear();
+          timers.current.push(setTimeout(settle, LEAVE_MS));
+        }
+      },
+      [settle, clear],
+    ),
+  );
+  // 사라질 때는 타이머만 지워요 (위 정리보다 뒤에 돌아요)
+  useEffect(() => clear, [clear]);
+
+  const go = useCallback(
+    (path: HopPoint[], onLand: () => void, { keep = false, onTouch }: { keep?: boolean; onTouch?: () => void } = {}) => {
+      if (busy.current) return;
+      if (reduced || path.length === 0) {
+        onLand();
+        return;
+      }
+      const { pts: seg, per } = plan(path);
+      const hops = seg.length - 1;
+      const air = hops * per;
+      busy.current = true;
+      pts.set(seg);
+      p.set(0);
+      sq.set(0);
+      bo.set(0);
+      setFlying(true);
+      sfx('hop');
+      // 웅크렸다 → 칸마다 포물선(시간은 고르게 · 진짜 뛰는 것처럼) → 착지하며 납작
+      p.set(withDelay(CROUCH_MS, withSequence(...seg.slice(1).map((_, i) => withTiming(i + 1, { duration: per, easing: Easing.linear })))));
+      sq.set(
+        withSequence(
+          withTiming(1, { duration: CROUCH_MS, easing: Easing.out(Easing.quad) }),
+          withTiming(0, { duration: 70 }),
+          withDelay(Math.max(0, air - 70), withTiming(0.85, { duration: 70, easing: Easing.out(Easing.quad) })),
+          withTiming(0, { duration: LAND_MS - 70, easing: Easing.out(Easing.back(2)) }),
+        ),
+      );
+      bo.set(
+        withDelay(
+          CROUCH_MS + air + LAND_MS,
+          withSequence(
+            withTiming(BOUNCE[0].up, { duration: BOUNCE[0].ms / 2, easing: Easing.out(Easing.quad) }),
+            withTiming(0, { duration: BOUNCE[0].ms / 2, easing: Easing.in(Easing.quad) }),
+          ),
+        ),
+      );
+      // 발이 정류장에 닿는 순간 (정류장도 같이 눌렸다 튀어요 — LandBounce)
+      if (onTouch) timers.current.push(setTimeout(onTouch, CROUCH_MS + air));
+      timers.current.push(
+        setTimeout(() => {
+          busy.current = false;
+          onLand();
+          // 열린 화면 뒤에서 그 자리에 있다가 화면을 떠나면 settle · 안 떠나면 잠시 뒤 원래 자리로
+          if (!keep) timers.current.push(setTimeout(settle, HOLD_MS));
+        }, CROUCH_MS + air + LAND_MS + BOUNCE_MS),
+      );
+    },
+    [reduced, p, sq, bo, pts, settle],
+  );
+
+  const layer = flying ? <FlyingRider pts={pts} p={p} sq={sq} bo={bo} /> : null;
+  /** 반동 높이 — 착지한 정류장이 같은 속도로 커지게 (LandBounce lift) */
+  /** 착지 뒤 반동 높이 — 착지한 정류장이 같은 속도로 커지게 (LandBounce lift) */
+  return { flying, go, settle, layer, lift: bo };
+}
+
+/** 뛰는 캐릭터 (Rider 와 같은 모습 · 같은 자리 맞춤 · 맵 위 한 겹) */
+function FlyingRider({ pts, p, sq, bo }: { pts: SharedValue<Seg[]>; p: SharedValue<number>; sq: SharedValue<number>; bo: SharedValue<number> }) {
+  const av = useMyAvatar();
+  // 지금 칸 · 칸 안 진행(0~1) · 뛰는 높이
+  const pos = useAnimatedStyle(() => {
+    const a = pts.value;
+    if (a.length < 2) return {};
+    const n = a.length - 1;
+    const t = Math.min(Math.max(p.value, 0), n);
+    const i = Math.min(Math.floor(t), n - 1);
+    const f = t - i;
+    return { transform: [{ translateX: a[i].x + (a[i + 1].x - a[i].x) * f }, { translateY: a[i].y + (a[i + 1].y - a[i].y) * f }] };
+  });
+  const body = useAnimatedStyle(() => {
+    const a = pts.value;
+    if (a.length < 2) return {};
+    const n = a.length - 1;
+    const t = Math.min(Math.max(p.value, 0), n);
+    const i = Math.min(Math.floor(t), n - 1);
+    const f = t - i;
+    const air = 4 * f * (1 - f);
+    const s = sq.value;
+    return { transform: [{ translateY: -a[i + 1].h * air - bo.value }, { scaleX: 1 + 0.24 * s - 0.08 * air }, { scaleY: 1 - 0.22 * s + 0.12 * air }] };
+  });
+  const shadow = useAnimatedStyle(() => {
+    const n = pts.value.length - 1;
+    if (n < 1) return {};
+    const t = Math.min(Math.max(p.value, 0), n);
+    const f = t - Math.min(Math.floor(t), n - 1);
+    const air = 4 * f * (1 - f);
+    const up = Math.min(1, bo.value / 40);
+    return { opacity: 1 - 0.65 * air - 0.4 * up, transform: [{ scale: 1 - 0.5 * air - 0.3 * up + 0.2 * sq.value }] };
+  });
+  return (
+    <Animated.View style={[styles.origin, styles.flyLayer, pos]} pointerEvents="none">
+      <Animated.View style={[styles.rideSh, shadow]} />
+      <View style={styles.ride}>
+        <Animated.View style={[styles.body, styles.bottomOrigin, body]}>
+          <AvatarChar av={av} width={BODY_W} blink={false} />
+        </Animated.View>
+      </View>
+    </Animated.View>
+  );
+}
+
 // 좌우 반전은 .38초 동안 cubic-bezier(.4,0,.2,1) 로
 const flipEase = css.create({ t: { transitionProperty: 'transform', transitionDuration: '380ms', transitionTimingFunction: cubicBezier(0.4, 0, 0.2, 1) } }).t;
 
 const styles = StyleSheet.create({
   origin: { position: 'absolute', left: 0, top: 0, width: 0, height: 0 },
+  // 정류장(zIndex 3) · 서 있는 캐릭터보다 위
+  flyLayer: { zIndex: 6 },
   bottomOrigin: { transformOrigin: 'center bottom' },
   spot: { position: 'absolute', left: -60, top: -60, width: 120, height: 120 },
   rays: { position: 'absolute', left: -66, top: -66, width: 132, height: 132 },

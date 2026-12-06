@@ -108,6 +108,19 @@ export function TkHead({ head }: { head: Head }) {
 }
 
 /** 캐릭터 · 인물이 묻는 말풍선 .ls-ask */
+/** 말풍선 글을 형광펜 앞 · 칠할 부분 · 뒤로 (끝 문장부호 · 대소문자는 무시하고 찾아요 · 못 찾으면 그대로) */
+function markParts(en: string, mark?: string): { t: string; on: boolean }[] {
+  const key = mark?.trim().replace(/[.!?。]+$/, '');
+  if (!key) return [{ t: en, on: false }];
+  const at = en.toLowerCase().indexOf(key.toLowerCase());
+  if (at < 0) return [{ t: en, on: false }];
+  return [
+    { t: en.slice(0, at), on: false },
+    { t: en.slice(at, at + key.length), on: true },
+    { t: en.slice(at + key.length), on: false },
+  ].filter((x) => x.t);
+}
+
 export function AskBubble({ ask, soundOff, kws }: { ask: Ask; soundOff: boolean; /** 말풍선 안 키워드 알약 (팔로로 대화와 같은 모양) */ kws?: ReactNode }) {
   // AI 대화와 같은 모양: 동그란 프사(40) + 위에 이름 + 말풍선 (사용자 결정 2026-11-29 · 모든 레벨 같아요)
   return (
@@ -119,7 +132,7 @@ export function AskBubble({ ask, soundOff, kws }: { ask: Ask; soundOff: boolean;
           {ask.who ?? '팔로로'}
         </PText>
         <View style={StyleSheet.flatten([s.bub, !soundOff && s.bubSpk, ask.hl && s.bubHl])}>
-          <PText style={ask.hl ? s.bubEnHl : s.bubEn}>{ask.en}</PText>
+          <PText style={ask.hl ? s.bubEnHl : s.bubEn}>{markParts(ask.en, ask.mark).map((x, i) => (x.on ? <PText key={i} style={StyleSheet.flatten([ask.hl ? s.bubEnHl : s.bubEn, s.bubMark])}>{x.t}</PText> : x.t))}</PText>
           {/* 한국어 뜻은 눌러야 보여요 (Lv.3 · 4 모든 화면 같은 규칙 · 2026-12-02) */}
           {ask.ko ? <KoReveal text={ask.ko} style={s.bubKo} color={SUB} /> : null}
           {kws}
@@ -521,6 +534,8 @@ export const s = StyleSheet.create({
   // 고른 말 (DEBATE 받아치기): 노란 말풍선 · 굵고 크게
   bubHl: { backgroundColor: '#FFF3B0', borderWidth: 2.5 },
   bubEnHl: { fontFamily: Font.body900, fontSize: 17, lineHeight: 24 },
+  // 고른 줄 형광펜 (지문 형광펜과 같은 노랑)
+  bubMark: { backgroundColor: Colors.yellow },
   road: { flexDirection: 'row', gap: 4, paddingHorizontal: 20, paddingTop: 8 },
   roadCell: { flex: 1, alignItems: 'center', paddingVertical: 4, borderWidth: 2, borderRadius: 999 },
   roadT: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 15 },

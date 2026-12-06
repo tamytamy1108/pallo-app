@@ -201,7 +201,7 @@ export function NewsPaper({ r }: { r: NewsScore }) {
 
 /*
  * Lv.3 복습 Before / After · 주간 성장 신문 (사용자 결정 2026-12-02 · 캔버스 'Lv.3 Before / After 신문')
- * '비교하기' 결과 맨 위에 한 장: 작고 흐린 BEFORE 팔로로 → 큰 AFTER 팔로로 · 도장 GROWTH · STEADY · KEEP GOING
+ * '확인'(비교) 결과 맨 위에 한 장: 작고 흐린 BEFORE 팔로로 → 큰 AFTER 팔로로 · 도장 GROWTH · STEADY · KEEP GOING
  * 이기고 지는 판이 아니라 진 날 말 없이, 다음에 할 것 하나만 짚어요.
  */
 const GREEN = require('@/assets/characters/av/body-green.png');

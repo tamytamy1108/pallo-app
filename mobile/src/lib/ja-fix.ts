@@ -20,6 +20,8 @@ const TYPO: [RegExp, string][] = [
   [/こんばんわ/g, 'こんばんは'],
   [/くだしい|くだたい/g, 'ください'],
   [/でうす|てす(?=[。？！?!]?$)/g, 'です'],
+  // い 를 빠뜨린 형용사 (すごよ → すごいよ · 2026-12-04)
+  [/すご(?=よ|ね|です|[。！!]?$)/g, 'すごい'], // すごす(過ごす)는 그대로
 ];
 
 /** 주제 조사로 쓴 わ (앞말이 이런 낱말일 때만) */
@@ -77,5 +79,28 @@ export function jaNatural(text: string): string | null {
     const out = t.replace(re, to).replace(/^(.+?)はは/, '$1は');
     return out !== t ? out : null;
   }
+  return null;
+}
+
+/** 일본어 글자 (가나 · 한자 · 々) 수 — 띄어쓰기 · 문장부호는 빼요 */
+export const jaLen = (v: string) => (v.match(/[々぀-ヿ㐀-鿿]/g) ?? []).length;
+
+/**
+ * 일본어 대화에서 알아볼 수 없는 답 (영어 notEnglish 와 같은 자리 · 2026-12-04):
+ * - 'ko': 한국어로 답했어요 (한글이 일본어 글자보다 많아요)
+ * - 'junk': 웃음만(はは · ふふ · www · 笑) · 같은 글자 되풀이(あああ) · 일본어 글자가 하나도 없는 말(asdf · romaji)
+ * 괜찮으면 null. 짧은 답(すごよ)은 여기서 거르지 않아요 — 길이는 채점 · 자연스럽게 말하기가 봐요.
+ */
+export function notJapanese(v: string): 'ko' | 'junk' | null {
+  const t = v.replace(/《[^》]*》/g, '').replace(/[\s、。．.,，！？!?〜~ー…・「」『』()（）]+/g, '');
+  if (!t) return 'junk';
+  const ko = (t.match(/[ㄱ-ㅎㅏ-ㅣ가-힣]/g) ?? []).length;
+  const ja = jaLen(t);
+  if (ko && ko >= ja) return 'ko';
+  if (!ja) return 'junk';
+  // 웃음 · 감탄 소리만 (はは · ハハハ · へへ · ふふ · ひひ · ほほ · www · 笑 · 草)
+  if (/^(?:[はハへヘふフひヒほホっッ]|[wｗＷ笑草])+$/.test(t)) return 'junk';
+  // 같은 글자(조각)만 되풀이 (あああ · うんうんうん)
+  if (/^(.{1,2}?)\1{2,}$/.test(t)) return 'junk';
   return null;
 }

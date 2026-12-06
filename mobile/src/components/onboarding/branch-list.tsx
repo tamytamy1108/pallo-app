@@ -1,6 +1,7 @@
 /*
- * 앱 안 지점 목록(data BRANCHES)으로 고르는 지점 시트 · 여러 곳 고르기 — 라운지 · 이벤트 지점 거르기, 이벤트 제안 진행 지점, 연기 · 지점 변경처럼
- * 아직 서버를 안 쓰는(목업) 화면용. 가입 · 체험 · 연동처럼 서버 지점(GET /branches)이 필요한 곳은 branch-sheet.tsx 의 BranchSheet · BranchPicker.
+ * 서버 지점 목록을 받아 고르는 지점 시트 · 여러 곳 고르기 — 라운지 · 이벤트 지점 거르기(GET /branches · api/use-lounge-branches),
+ * 지점 변경(GET /me/change-form 의 branches). 목록은 늘 branches prop 으로 넘겨요 (앱 안 예시 목록은 없어요).
+ * 가입 · 체험 · 연동 · 이벤트 제안 진행 지점처럼 거리 · 연동 상태가 필요한 곳은 branch-sheet.tsx 의 BranchSheet · BranchPicker.
  */
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
@@ -11,21 +12,20 @@ import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { BRANCH_REGIONS, BRANCHES } from '@/data/account';
 import { sfx } from '@/lib/feedback';
+import { NO_REGION } from '@/api/use-onboarding';
+import { withJeom } from '@/api/use-lounge-branches';
 
-/** 지점 이름은 늘 '…점'으로 보여요 (데이터에 '가산' · '대구동성로'처럼 섞여 있어요) */
-export const withJeom = (n: string) => (n.endsWith('점') ? n : `${n}점`);
-/** 지점 한 곳: key 는 데이터 이름 그대로(거르기 · 저장용), name 은 보이는 이름 */
-const LIST = BRANCHES.map(([key, region]) => ({ key, name: withJeom(key), region }));
-/** 고르는 지점 한 곳 — 서버 지점 목록을 쓸 때는 branches prop 으로 넘겨요 (api/use-lounge-branches) */
+/** 지점 이름은 늘 '…점'으로 보여요 (서버 이름에 '가산' · '대구동성로'처럼 섞여 있어요) — api/use-lounge-branches 와 같은 함수 */
+export { withJeom };
+/** 고르는 지점 한 곳: key 는 서버 지점 이름 그대로(거르기 · 저장용), name 은 보이는 이름 (api/use-lounge-branches · use-change-form) */
 export type PickBranch = { key: string; name: string; region: string };
 type Branch = PickBranch;
-/** 권역 탭 순서: 알려진 권역 먼저, 나머지는 목록 순서대로 */
+/** 권역 탭 순서: 지점이 많은 권역 먼저 · '기타'(주소 없음)는 맨 뒤 — 가입 단계 지점 시트(selectBranchOptions)와 같은 규칙 */
 const regionsOf = (list: Branch[]) => {
-  const all = [...new Set(list.map((b) => b.region))];
-  const known: string[] = BRANCH_REGIONS.filter((r) => all.includes(r));
-  return [...known, ...all.filter((r) => !known.includes(r))];
+  const n = new Map<string, number>();
+  list.forEach((b) => n.set(b.region, (n.get(b.region) ?? 0) + 1));
+  return [...n.keys()].sort((a, b) => (a === NO_REGION ? 1 : b === NO_REGION ? -1 : n.get(b)! - n.get(a)! || a.localeCompare(b)));
 };
 
 /** 다른 곳에서 이미 고른 지점 (이름 · 옆에 붙는 글) */
@@ -38,7 +38,7 @@ const same = (a: string, b: string) => withJeom(a) === withJeom(b);
  * 지점 목록 시트 (프로토타입 .bs · 가입 단계의 '다니는 지점'): 제목 · 검색 · 권역 탭 · 권역별 묶음 카드. 하나 고르면 닫혀요.
  * raw: 데이터 이름 그대로('가산') 돌려줘요 — 기본은 보이는 이름('가산점', 가입 · 체험 예약이 저장하는 값).
  */
-export function BranchListSheet({ open, onClose, title, value, onPick, raw = false, mine, hide, current, taken, branches }: { open: boolean; onClose: () => void; title: string; value: string; onPick: (name: string) => void; trial?: boolean; raw?: boolean; mine?: string[]; /** 목록에서 뺄 지점 (예: 지금 다니는 지점) */ hide?: string[]; /** 다른 곳에서 이미 고른 지점 — 흐리게 · 못 골라요 · 옆에 note (예: 두 지점 모두 옮길 때 '하남점 이동으로 골랐어요') */ taken?: Taken[]; /** 지금 다니는 지점 — 맨 위 '지금 내 지점' 칸에 보여 주기만 해요 (고를 수 없어요 · 아래 권역 목록에선 빠져요) */ current?: string[]; /** 고를 지점 목록 (서버 목록 · 없으면 앱 안 예시 목록) */ branches?: PickBranch[] }) {
+export function BranchListSheet({ open, onClose, title, value, onPick, raw = false, mine, hide, current, taken, branches }: { open: boolean; onClose: () => void; title: string; value: string; onPick: (name: string) => void; trial?: boolean; raw?: boolean; mine?: string[]; /** 목록에서 뺄 지점 (예: 지금 다니는 지점) */ hide?: string[]; /** 다른 곳에서 이미 고른 지점 — 흐리게 · 못 골라요 · 옆에 note (예: 두 지점 모두 옮길 때 '하남점 이동으로 골랐어요') */ taken?: Taken[]; /** 지금 다니는 지점 — 맨 위 '지금 내 지점' 칸에 보여 주기만 해요 (고를 수 없어요 · 아래 권역 목록에선 빠져요) */ current?: string[]; /** 고를 지점 목록 (서버 목록) */ branches: PickBranch[] }) {
   return (
     <Sheet open={open} onClose={onClose} title={title} tall>
       <BranchListPicker
@@ -61,12 +61,12 @@ export function BranchListSheet({ open, onClose, title, value, onPick, raw = fal
  * 지점 하나 고르기 본문 (검색 · 권역 탭 · 권역별 묶음 카드).
  * 가입 단계 · 체험 예약 · 이벤트 제안(진행 지점) · 연기 · 팀 · 지점 변경이 같은 모양을 써요.
  */
-export function BranchListPicker({ value, onPick, mine = [], hide = [], current = [], taken = [], branches }: { value: string | null; onPick: (b: Branch) => void; /** 이미 고른 지점 (흐리게 · 못 골라요) */ taken?: Taken[]; /** 내 지점(수업 듣는 지점) — '내 지점'으로 표시 · 맨 위 고정 */ mine?: string[]; hide?: string[]; /** 지금 다니는 지점 — 맨 위 칸에 보여 주기만 (지점 옮기기) */ current?: string[]; /** 고를 지점 목록 (없으면 앱 안 예시 목록) */ branches?: PickBranch[] }) {
-  const list: Branch[] = branches ?? LIST;
+export function BranchListPicker({ value, onPick, mine = [], hide = [], current = [], taken = [], branches }: { value: string | null; onPick: (b: Branch) => void; /** 이미 고른 지점 (흐리게 · 못 골라요) */ taken?: Taken[]; /** 내 지점(수업 듣는 지점) — '내 지점'으로 표시 · 맨 위 고정 */ mine?: string[]; hide?: string[]; /** 지금 다니는 지점 — 맨 위 칸에 보여 주기만 (지점 옮기기) */ current?: string[]; /** 고를 지점 목록 (서버 목록) */ branches: PickBranch[] }) {
+  const list: Branch[] = branches;
   const isMine = (k: string) => mine.some((m) => same(k, m));
   // 넘겨준 순서대로 (등록된 내 지점이 먼저)
   // 서버 목록에는 지금 지점이 빠져 있어요 — 없으면 이름만으로 보여 줘요
-  const now = current.map((c): Branch => list.find((b) => same(b.key, c)) ?? LIST.find((b) => same(b.key, c)) ?? { key: c, name: withJeom(c), region: '' });
+  const now = current.map((c): Branch => list.find((b) => same(b.key, c)) ?? { key: c, name: withJeom(c), region: '' });
   return (
     <PickerFrame
       head={
@@ -86,6 +86,7 @@ export function BranchListPicker({ value, onPick, mine = [], hide = [], current 
           </View>
         ) : null
       }
+      list={list}
       hide={(b) => hide.some((h) => same(b.key, h)) || current.some((c) => same(b.key, c))}
       // 내 지점은 맨 위 고정 · 그다음 고른 지점 (권역도 같은 순서 — 바꾸러 들어왔을 때 지금 값이 바로 보이게)
       sortKey={(b) => {
@@ -126,8 +127,8 @@ type MultiProps = {
   allOption?: boolean;
   /** '내 지점' 표시할 곳 */
   mine?: string[];
-  /** 고를 지점 목록 (없으면 앱 안 예시 목록) */
-  branches?: PickBranch[];
+  /** 고를 지점 목록 (서버 목록) */
+  branches: PickBranch[];
 };
 
 /**
@@ -135,7 +136,7 @@ type MultiProps = {
  * 라운지 · 이벤트 '어느 지점을 볼까요?'(allOption) · 설정 '내 지점'(max 2)이 써요. 돌려주는 이름은 데이터 이름 그대로.
  */
 export function BranchMultiPicker({ selected, onChange, max, allOption = false, mine = [], branches }: MultiProps) {
-  const list = branches ?? LIST;
+  const list = branches;
   const ALL_KEYS = list.map((b) => b.key);
   const keys = new Set(ALL_KEYS.filter((k) => selected.some((s) => same(k, s))));
   const has = (k: string) => keys.has(k);
@@ -199,7 +200,7 @@ export function BranchMultiPicker({ selected, onChange, max, allOption = false, 
 }
 
 /** 검색 · 권역 탭 · 권역별 묶음 카드 틀 (하나 · 여러 개 고르기가 같이 써요) */
-function PickerFrame({ head, row, regionEnd, sortKey, list = LIST, hide }: { head?: ReactNode; row: (b: Branch, first: boolean) => ReactNode; regionEnd?: (rows: Branch[]) => ReactNode; sortKey?: (b: Branch) => number; list?: Branch[]; hide?: (b: Branch) => boolean }) {
+function PickerFrame({ head, row, regionEnd, sortKey, list, hide }: { head?: ReactNode; row: (b: Branch, first: boolean) => ReactNode; regionEnd?: (rows: Branch[]) => ReactNode; sortKey?: (b: Branch) => number; list: Branch[]; hide?: (b: Branch) => boolean }) {
   const REGIONS = regionsOf(list);
   const TABS = ['전체', ...REGIONS];
   const [tab, setTab] = useState('전체');

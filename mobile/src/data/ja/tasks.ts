@@ -29,6 +29,18 @@ const hintsOf = (...hs: [string, string | null | undefined][]) => {
 };
 /** 문장 통째 읽기 힌트 (요미가나 모두) */
 const readOf = (line: JaLine) => (line[1] && hasKanji(line[0]) ? rubyLine(line) : null);
+/**
+ * 카드 읽기: 한자가 든 낱말의 읽기만 짧은 것부터 (문장 순서는 알려 주지 않아요).
+ * 따라 말하기 · 단어 카드 문제에 '문장 읽기'를 주면 정답 문장이 차례대로 다 보였어요 (마지막 점검 2026-12-07 · 상황 맵 미션 익히기와 같은 규칙)
+ */
+const cardReadOf = (line: JaLine) => {
+  const r = readOf(line);
+  if (!r) return null;
+  // 한자 부분 + 읽기만 (元気《げんき》 — 뒤 가나는 빼요): 낱말을 통째로 늘어놓으면 문장이 차례대로 다 보일 때가 있었어요
+  const parts = [...new Set([...r.matchAll(/((?:[ァ-ヿ]+)?[㐀-鿿々〆ヶ0-9０-９][^\s\u200b《》]*?)《([^》]+)》/g)].map((m) => m[0]))];
+  parts.sort((a, b) => a.length - b.length || a.localeCompare(b, 'ja'));
+  return parts.length ? parts.join('   ') : null;
+};
 
 /**
  * 중급(처음 나온 한자만): 단계 문제를 차례로 보며 이미 나온 한자 낱말의 요미가나를 빼요.
@@ -44,7 +56,23 @@ function firstRubyTasks(tasks: Task[]): Task[] {
       if (v && typeof v === 'object' && !(v instanceof RegExp)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'hints' ? x : walk(x, pool || k === 'pool')]));
       return v;
     };
-    return walk(t, false) as Task;
+    const w = walk(t, false) as Task;
+    // 문제 글에 요미가나가 하나도 안 빠졌으면(이 화면에서 처음 나온 한자뿐) '읽기' 힌트는 화면과 같아요 → 빼요 (마지막 점검 2026-12-07)
+    if (w.type === 'pick' && t.type === 'pick' && w.hints?.length && t.q?.en && w.q?.en) {
+      const n0 = (t.q.en.match(/《/g) ?? []).length;
+      if (n0 > 0 && (w.q.en.match(/《/g) ?? []).length === n0) w.hints = w.hints.filter((h) => h.k !== '읽기');
+    }
+    // 카드 읽기: 카드에 이미 요미가나가 달린 한자(처음 나온 것)는 빼요 — 남는 게 없으면 힌트도 빼요 (마지막 점검 2026-12-07 · 美味《おい》 가 카드 위와 힌트에 두 번 나왔어요)
+    if (w.type === 'shadow' && w.hints?.length) {
+      const shown = w.en;
+      w.hints = w.hints.flatMap((h) => {
+        if (h.k !== '카드 읽기') return [h];
+        const left = h.text.split(/\s{3}/).filter((part) => !shown.includes(part));
+        return left.length ? [{ ...h, text: left.join('   ') }] : [];
+      });
+      if (!w.hints.length) w.hints = undefined;
+    }
+    return w;
   });
 }
 
@@ -198,8 +226,8 @@ const poolOf = (D: JaPatternLesson) => {
   const f = furiOn(D.lv);
   return [...D.patterns.flatMap((p) => p.ex.flatMap((e) => words(jaOf(e, f)))), ...D.dialogue.lines.flatMap((l) => words(f ? ruby(l[1], l[2]) : l[1]))];
 };
-/** 첫 카드 힌트 (낮은 레벨): 뜻 아래 줄에 '첫 카드 · 今' */
-const firstHint = (D: JaPatternLesson, ko: string, ja: string) => (hintOn(D.lv) ? `${ko}\n첫 카드 · ${words(ja)[0] ?? ''}` : ko);
+/** 뜻 줄 — 예전 '첫 카드 · 今' 힌트는 정답 첫 카드를 알려 줘서 뺐어요 (사용자 결정 2026-12-03 · 정답을 알려 주는 힌트 없음) */
+const firstHint = (_D: JaPatternLesson, ko: string, _ja: string) => ko;
 
 /** 형광펜: 영어처럼 패턴의 말 부분 — 일본어 패턴은 '동사 + ている' 의 뒤 'ている' (앞이 품사) */
 const patternTail = (p: string) => (/^[가-힣『(（]/.test(p.trim()) && p.includes('+') ? (p.split('+').pop()?.trim() ?? '') : '');
@@ -225,7 +253,8 @@ const patternTasks = (D: JaPatternLesson): ShadowTask[] =>
       kick: `오늘의 패턴 · ${p.p}`,
       head: { kicker: `오늘의 패턴 ${pi + 1} · 예문 ${k + 1}/2`, pattern: p.p, short: patternTail(p.p), meaning: p.m },
       focus: patternFocus(p.p),
-      hints: readHintOn(D.lv) ? hintsOf(['패턴', `${p.p} · ${p.m}`], ['문장 읽기', readOf(e)]) : undefined,
+      // 패턴 · 뜻은 위 머리(head)에 크게 보여서 힌트로 다시 주지 않아요 (마지막 점검 2026-12-07)
+      hints: readHintOn(D.lv) ? hintsOf(['카드 읽기', cardReadOf(e)]) : undefined,
     })),
   );
 
@@ -266,7 +295,7 @@ const exampleTasks = (D: JaPatternLesson): BuildTask[] => {
 function actTasks(D: JaPatternLesson, key: string): Task[] {
   const A = D.act;
   const f = furiOn(D.lv);
-  const ex: ShadowTask[] = A.ex.slice(0, 3).map((e, i) => ({ type: 'shadow', en: jaOf(e, f), ko: koOf(e, f), kick: `${A.title} · 예문 ${i + 1}`, hints: readHintOn(D.lv) ? hintsOf(['알아 두기', A.note], ['문장 읽기', readOf(e)]) : undefined }));
+  const ex: ShadowTask[] = A.ex.slice(0, 3).map((e, i) => ({ type: 'shadow', en: jaOf(e, f), ko: koOf(e, f), kick: `${A.title} · 예문 ${i + 1}`, hints: readHintOn(D.lv) ? hintsOf(['알아 두기', A.note], ['카드 읽기', cardReadOf(e)]) : undefined }));
   // 漢字 읽기 문제(정답이 읽기)는 문제에 요미가나를 달면 답이 보여서 한자만 · 나머지는 문제 · 보기에 요미가나
   const readQuiz = A.rows.every(([, a]) => !hasKanji(a) && /^[\u3040-\u309f・ー\s]+$/.test(a));
   const r = (t: string, y?: string) => (f && !readQuiz && y ? ruby(t, y) : t);

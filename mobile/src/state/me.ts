@@ -18,9 +18,13 @@ export type MemberAccessLevel = 'ACTIVE_MEMBER' | 'INACTIVE_MEMBER' | 'UNREGISTE
 export type Me = {
   id: string;
   name: string;
-  /** 내 지점 (예시: 하남점) */
+  /**
+   * 내 지점 이름 (예시: 하남점). 활성 멤버십이 있으면 서버 `GET /me` 의 branches 첫 지점(이름순)으로 덮여요 (api/session.tsx).
+   * 비회원은 가입 때 고른 가까운 지점(onboarding/near) — 서버에 없는 기기 값이에요.
+   */
   branch: string;
-  level: string;
+  /** 활성 멤버십이 있는 지점 이름들 — 서버 `GET /me` 의 branches 그대로 (이름순 · 없으면 빈 목록) */
+  branches: string[];
   lang: StudyLang;
   /**
    * 지점 회원 등급 — 서버 `GET /me` 의 memberAccessLevel 그대로 (백엔드 MemberAccessLevelResolver 가 판정).
@@ -52,15 +56,13 @@ export type Me = {
   postCount: number;
   /** 내가 팔로우하는 멤버 (이름 → true) */
   following: Record<string, boolean>;
-  /** 지금 듣는 레벨 · 두 레벨 병행이면 두 개 (프로토타입 ME.lvs) */
-  lvs: number[];
 };
 
 const ME0: Me = {
   id: 'me',
   name: ME.name,
   branch: '하남점',
-  level: 'Lv.1',
+  branches: ['하남점'],
   lang: 'en',
   memberAccessLevel: 'ACTIVE_MEMBER',
   // 가짜 서버에선 프로 칸까지 모두 보이게 (진짜 서버면 /me 값으로 덮여요)
@@ -74,7 +76,6 @@ const ME0: Me = {
   savedMeets: 0,
   postCount: 0,
   following: {},
-  lvs: [1, 2],
 };
 
 // 기기에 남아요. 이번 주 포인트는 주가 바뀌면 0부터 (가짜 서버가 하는 일)
@@ -124,9 +125,9 @@ function devMe(who: DevPersona): Pick<Me, 'memberAccessLevel' | 'pro'> {
   return { memberAccessLevel: linked ? 'ACTIVE_MEMBER' : 'UNREGISTERED', pro: who === 'pro' || who === 'pro-member' };
 }
 
-/** 등록된 지점 이름들 (지금은 내 지점 하나) */
-export function myBranches(me: Pick<Me, 'branch'>): string[] {
-  return [me.branch].filter(Boolean);
+/** 등록된 지점 이름들 — 서버가 준 활성 지점들, 아직 못 받았으면 내 지점 하나 */
+export function myBranches(me: Pick<Me, 'branch' | 'branches'>): string[] {
+  return me.branches?.length ? me.branches : [me.branch].filter(Boolean);
 }
 export const useMe = meStore.useStore;
 export const getMe = meStore.get;

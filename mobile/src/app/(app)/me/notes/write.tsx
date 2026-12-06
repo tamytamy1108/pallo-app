@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Keyboard, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance, type ViewInstance } from 'react-native';
 
 import { apiErrorMessage } from '@/api/errors';
 import type { WriteNote, WriteQuestion } from '@/api/pro-note-write';
@@ -38,6 +38,7 @@ import { showToast, showWarnToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
+import { keyboardTopY } from '@/lib/keyboard';
 import { createStore } from '@/lib/store';
 import { isMember } from '@/state/access';
 import { useMe } from '@/state/me';
@@ -76,6 +77,57 @@ function Page({ children }: { children: ReactNode }) {
   return <AccountPage title="PRO'S NOTE">{children}</AccountPage>;
 }
 
+/** 방금 등록한 카드 아래로 남길 틈 (아래 바 바로 위) */
+const NEWEST_ROOM = 12;
+
+/**
+ * 방금 등록한 질문이 아래 바 · 키보드에 가리지 않게 맞춰요 (키보드를 닫지 않아도 바로 보여요).
+ * 새 카드가 그려질 때 · 답이 달려 카드가 커질 때 · 키보드가 오르내린 뒤에 아래로만 내려요.
+ * 카드가 보이는 칸보다 길면 카드 위 끝까지만 내려요.
+ */
+function useShowNewest(scroll: RefObject<ScrollViewInstance | null>) {
+  const card = useRef<ViewInstance>(null);
+  // 카드의 스크롤 안 위치 (onLayout) — 지금 스크롤 위치를 여기서 거꾸로 구해요
+  const cardY = useRef(0);
+  const follow = useRef(false);
+  const show = () => {
+    const c = card.current;
+    const sv = scroll.current;
+    if (!follow.current || !c || !sv) return;
+    c.measureInWindow((_cx, cy, _cw, ch) => {
+      sv.measureInWindow((_sx, sy, _sw, sh) => {
+        const bottom = Math.min(sy + sh, keyboardTopY());
+        const over = Math.min(cy + ch + NEWEST_ROOM - bottom, cy - sy - NEWEST_ROOM);
+        if (over > 1) sv.scrollTo({ y: cardY.current - (cy - sy) + over, animated: true });
+      });
+    });
+  };
+  const showRef = useRef(show);
+  useEffect(() => {
+    showRef.current = show;
+  });
+  // 키보드가 다 올라오거나 내려간 뒤 (KeyboardAvoidingView 가 칸을 맞춘 다음) 한 번
+  useEffect(() => {
+    const later = () => setTimeout(() => showRef.current(), 0);
+    const subs = [Keyboard.addListener('keyboardDidShow', later), Keyboard.addListener('keyboardDidHide', later)];
+    return () => subs.forEach((x) => x.remove());
+  }, []);
+  const onLayout = (e: LayoutChangeEvent) => {
+    cardY.current = e.nativeEvent.layout.y;
+    requestAnimationFrame(() => showRef.current());
+  };
+  return {
+    card,
+    onLayout,
+    start: () => {
+      follow.current = true;
+    },
+    stop: () => {
+      follow.current = false;
+    },
+  };
+}
+
 type Pending = { kind: 'ask'; text: string } | { kind: 'send' } | { kind: 'resend' } | { kind: 'move' } | { kind: 'discard' } | null;
 
 function Writer({ note }: { note: WriteNote }) {
@@ -100,6 +152,8 @@ function Writer({ note }: { note: WriteNote }) {
   const sessionId = useNoteSessionId(note);
   const move = useMoveSeat();
   const [scanning, setScanning] = useState(false);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const newest = useShowNewest(scroll);
   const fail = (e: unknown) => showWarnToast(apiErrorMessage(e));
 
   // 나갈 때: 쓰던 노트면 '저장했어요' (저장은 이미 돼 있어요)
@@ -148,6 +202,7 @@ function Writer({ note }: { note: WriteNote }) {
     setPending(null);
     sfx('send');
     setDraft('');
+    newest.start();
     add.mutate(
       { question: text, requestId: newQuestionRequestId() },
       {
@@ -160,6 +215,7 @@ function Writer({ note }: { note: WriteNote }) {
   };
   const removeQ = (item: WriteQuestion, no: number) => {
     sfx('tap');
+    newest.stop();
     remove.mutate(item.id, {
       onSuccess: () => showToast(`${no}번 질문을 지웠어요`, { label: '되돌리기', onPress: () => restore.mutate(item.id, { onError: fail }) }),
       onError: fail,
@@ -240,6 +296,7 @@ function Writer({ note }: { note: WriteNote }) {
       title={`${m}/${d}(${wd}) PRO'S NOTE`}
       right={s.canDiscard ? <TextLink label="버리기" color={Colors.inkSub} onPress={() => setPending({ kind: 'discard' })} style={styles.right} /> : null}
       bodyStyle={styles.body}
+      scrollRef={scroll}
       bottom={bottom}>
       <UnsentBanner notes={unsent} />
       <View style={styles.dh}>
@@ -262,9 +319,24 @@ function Writer({ note }: { note: WriteNote }) {
         {s.answering ? <PText style={styles.secAi}>{`AI 답 쓰는 중 ${s.answering}개`}</PText> : null}
       </View>
       {note.questions.length ? (
-        note.questions.map((item, i) => (
-          <QuestionCard key={item.id} q={item} no={i + 1} readOnly={!editable || isPendingQuestion(item)} onEdit={() => setEditing(item)} onRemove={() => removeQ(item, i + 1)} onRetry={() => retry.mutate(item.id, { onError: fail })} />
-        ))
+        note.questions.map((item, i) => {
+          const last = i === note.questions.length - 1;
+          return (
+            <View key={item.id} ref={last ? newest.card : undefined} onLayout={last ? newest.onLayout : undefined} collapsable={false}>
+              <QuestionCard
+                q={item}
+                no={i + 1}
+                readOnly={!editable || isPendingQuestion(item)}
+                onEdit={() => {
+                  newest.stop();
+                  setEditing(item);
+                }}
+                onRemove={() => removeQ(item, i + 1)}
+                onRetry={() => retry.mutate(item.id, { onError: fail })}
+              />
+            </View>
+          );
+        })
       ) : (
         <View style={styles.empty}>
           <PText style={styles.emptyB}>{'오늘 나온 질문이나\n멤버들이 기억했으면 하는 표현을 등록해요'}</PText>

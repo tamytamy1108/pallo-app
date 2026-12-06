@@ -27,7 +27,7 @@ const BARE: BranchGuide = {
 
 /**
  * 마이 › 지점 안내 보드 — GET /me/branch-guides (연동된 지점만). 지점 고르기 · 자주 찾는 4칸 + 전체 진도 · 매니저 고정 글.
- * 협업 업체는 아직 서버에 없어 앱 안 예시(data/my BR_PARTNERS)를 지점 이름으로 붙여요.
+ * 협업 업체는 서버 제휴업체(지점 콘솔 제휴업체 메뉴) — 예시는 api/branch-guide MOCK_BRANCH_GUIDES 의 partners.
  */
 const meta = {
   title: 'My/BranchBoard',

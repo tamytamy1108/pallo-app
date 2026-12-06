@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { apiConfig } from '@/api/config';
 import { apiErrorMessage } from '@/api/errors';
 import { toCardPost } from '@/api/use-community';
-import { useSavedPosts as useServerSavedPosts, useUnsaveSavedPost } from '@/api/use-my-activity';
+import { useMyPosts as useServerMyPosts, useSavedPosts as useServerSavedPosts, useUnsaveSavedPost } from '@/api/use-my-activity';
 
 import { Pressable } from '@/components/ui/pressable';
 import { FramedImage } from '@/components/ui/photo-frame';
@@ -73,8 +73,8 @@ function ServerSavedPostsList() {
   );
 }
 
-/** 저장함 한 줄: 작은 사진 · 글 첫 줄 · 이름 · 지점 · 올린 때 · 책갈피(저장 취소) */
-function Row({ p, first, onOpen, onUnsave }: { p: Saved; first: boolean; onOpen: () => void; onUnsave: () => void }) {
+/** 저장함 한 줄: 작은 사진 · 글 첫 줄 · 이름 · 지점 · 올린 때 · 책갈피(저장 취소 — onUnsave 가 없으면 안 그려요: 내가 쓴 글) */
+function Row({ p, first, onOpen, onUnsave }: { p: Saved; first: boolean; onOpen: () => void; onUnsave?: () => void }) {
   return (
     <View style={[styles.row, !first && styles.line]}>
       <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${p.who}의 글 열기`} style={styles.main}>
@@ -88,9 +88,11 @@ function Row({ p, first, onOpen, onUnsave }: { p: Saved; first: boolean; onOpen:
           </PText>
         </View>
       </Pressable>
-      <Pressable onPress={onUnsave} accessibilityRole="button" accessibilityLabel="저장 취소" accessibilityState={{ selected: true }} hitSlop={6} style={styles.save}>
-        <LgIcon name="save" size={21} fill={LG_C.y} />
-      </Pressable>
+      {onUnsave ? (
+        <Pressable onPress={onUnsave} accessibilityRole="button" accessibilityLabel="저장 취소" accessibilityState={{ selected: true }} hitSlop={6} style={styles.save}>
+          <LgIcon name="save" size={21} fill={LG_C.y} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -103,6 +105,58 @@ function DeviceSavedPostsList() {
     <>
       {list.map((p, i) => (
         <Row key={p.id} p={p} first={i === 0} onOpen={() => go(p.id)} onUnsave={() => toggleSave(p.id)} />
+      ))}
+    </>
+  );
+}
+
+/** 기기 라운지에 내가 올린 글 (최신이 위) — 가짜 서버일 때 내가 쓴 글이 이걸 그려요 */
+function useDeviceMyPosts(): Post[] {
+  const feed = useLounge((s) => s.feed);
+  return feed.filter((p): p is Post => p.k === 'post' && !!p.mine);
+}
+
+/** 내가 쓴 글 화면 위 줄 제목 ('내가 쓴 글 3개') — 실서버는 받으면 개수까지 (목록과 같은 쿼리라 한 번만 받아요) */
+export const useMyPostsTitle = apiConfig.useMock ? () => `내가 쓴 글 ${useDeviceMyPosts().length}개` : useServerMyPostsTitle;
+
+function useServerMyPostsTitle() {
+  const q = useServerMyPosts(true);
+  return q.data ? `내가 쓴 글 ${q.data.totalCount}개` : '내가 쓴 글';
+}
+
+/**
+ * 내가 쓴 글 목록 몸통 (마이 › 내 활동 '내가 쓴 글' → /me/saved?box=mine): 저장함과 같은 줄 모양, 책갈피만 없어요.
+ * 누르면 그 글 하나 보기(/post/[id]) — 지금 화면 위에 쌓여요.
+ * 실서버: GET /me/posts (최신순 · 관리자가 숨긴 내 글도 나와요 — 상세에서 숨김 사유를 봐요). 가짜 서버: 기기 라운지에 내가 올린 글.
+ */
+export const MyPostsList = apiConfig.useMock ? DeviceMyPostsList : ServerMyPostsList;
+
+const MY_POSTS_EMPTY = '아직 쓴 글이 없어요.\n라운지에 첫 글을 올려 보세요.';
+
+function ServerMyPostsList() {
+  const q = useServerMyPosts(true);
+  const list = useMemo(() => (q.data?.rows ?? []).map(toCardPost), [q.data]);
+  const go = (id: string) => router.push({ pathname: '/post/[id]', params: { id } });
+  if (q.isPending) return <LoadingState />;
+  if (q.isError) return <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />;
+  if (!list.length) return <PText style={styles.empty}>{MY_POSTS_EMPTY}</PText>;
+  return (
+    <>
+      {list.map((p, i) => (
+        <Row key={p.id} p={p} first={i === 0} onOpen={() => go(p.id)} />
+      ))}
+    </>
+  );
+}
+
+function DeviceMyPostsList() {
+  const list = useDeviceMyPosts();
+  const go = (id: string) => router.push({ pathname: '/post/[id]', params: { id } });
+  if (!list.length) return <PText style={styles.empty}>{MY_POSTS_EMPTY}</PText>;
+  return (
+    <>
+      {list.map((p, i) => (
+        <Row key={p.id} p={p} first={i === 0} onOpen={() => go(p.id)} />
       ))}
     </>
   );

@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { apiErrorMessage } from '@/api/errors';
 import { reportReasonsQuery } from '@/api/queries';
 import type { ReportTargetKind } from '@/api/reports';
+import { getBlockedNamesSnapshot, useBlockedNames, useBlockMutation } from '@/api/use-blocks';
 import { useCreateReport } from '@/api/use-create-report';
 import { SheetButton, SheetDesc, SheetNote, SheetOptions, type SheetOption } from '@/components/common/sheet-parts';
 import { Sheet } from '@/components/ui/sheet';
 import { showToast } from '@/components/ui/toast';
 import { LAUNCH } from '@/constants/launch';
-import { createStore } from '@/lib/store';
 
 export type ReportTarget = {
   kind: 'post' | 'comment' | 'story' | 'member' | 'meet' | 'club' | 'challenge' | 'event';
@@ -19,7 +19,7 @@ export type ReportTarget = {
   title?: string;
   /** 신고한 글 · 댓글 · 스토리 id (서버에 같이 보내요) */
   id?: string;
-  /** 대상 사용자 코드를 알면 (라운지 피드는 아직 목업이라 이름만 알아요) */
+  /** 대상 사용자 코드 — 있어야 차단할 수 있어요 (없으면 메뉴에 '차단하기'가 안 보여요 · 기기 예시 글) */
   userCode?: string;
 };
 
@@ -32,20 +32,13 @@ type Stage = 'menu' | 'report' | 'block';
 const BLOCK_REASONS = ['스팸 · 광고', '불쾌하거나 무례한 말', '개인정보를 물어봐요', '모임에서 불편한 일이 있었어요', '그냥 보고 싶지 않아요', '기타'];
 
 /*
- * 차단한 멤버 (기기에 남아요). 신고는 서버(`POST /reports`)로 보내고, 설정 › 신고 내역은 서버(`GET /me/reports`, api/use-my-reports)가 보여 줘요.
- * 차단은 아직 가짜 저장소 — 맞는 API: 77 `POST / DELETE /blocks`.
- * 라운지는 useIsBlocked(이름)로 글을 숨기고, 설정 › 차단한 멤버는 useBlockedNames 로 읽어요.
+ * 차단은 서버(`PUT · DELETE /members/{code}/block`, api/use-blocks) — 서버가 서로의 글 · 댓글 · 인증 · 게시판 · 채팅 · 추천을 빼고 줘요.
+ * 아래 이름 헬퍼는 기기 예시 글(라운지 · 스토리 · 챌린지 예시)을 거를 때만 써요. 신고는 서버(`POST /reports`).
  */
-const blockStore = createStore<string[]>([], { persist: { key: 'blocks' } });
-
-// React Compiler 가 x.use() 를 React use() 로 보지 않게 useXxx 이름으로 꺼내 써요
-const useBlockStore = blockStore.use;
-export const useBlockedNames = () => useBlockStore();
-export const useIsBlocked = (name: string) => useBlockStore((s) => s.includes(name));
-export const isBlocked = (name: string) => blockStore.get().includes(name);
-export const getBlockedNames = () => blockStore.get();
-export const blockMember = (name: string) => blockStore.set((s) => (s.includes(name) ? s : [...s, name]));
-export const unblockMember = (name: string) => blockStore.set((s) => s.filter((x) => x !== name));
+export { useBlockedNames } from '@/api/use-blocks';
+export const useIsBlocked = (name: string) => useBlockedNames().includes(name);
+export const isBlocked = (name: string) => getBlockedNamesSnapshot().includes(name);
+export const getBlockedNames = getBlockedNamesSnapshot;
 
 /**
  * 신고 · 차단 시트 (프로토타입 lgMore → lgReport · lgBlockSheet). 한 시트 안에서 메뉴 → 사유 고르기로 넘어가요.
@@ -94,6 +87,7 @@ export function ReportSheet({
   // 사유 단계를 열 때만 받아요 (자주 안 바뀌어 10분 기억)
   const reasons = useQuery({ ...reportReasonsQuery(), enabled: open && stage === 'report' });
   const create = useCreateReport();
+  const block = useBlockMutation();
 
   const go = (s: Stage) => {
     setReason(null);
@@ -123,17 +117,23 @@ export function ReportSheet({
   };
 
   const sendBlock = () => {
-    if (!reason) return;
-    blockMember(who);
-    onClose();
-    onBlocked?.();
-    showToast(`${who}님을 차단했어요`, {
-      label: '되돌리기',
-      onPress: () => {
-        unblockMember(who);
-        onUnblocked?.();
+    const code = target.userCode;
+    if (!reason || !code || block.isPending) return;
+    block.mutate(
+      { code, name: who, on: true, reason },
+      {
+        onSuccess: () => {
+          onClose();
+          onBlocked?.();
+          showToast(`${who}님을 차단했어요`, {
+            label: '되돌리기',
+            onPress: () =>
+              block.mutate({ code, name: who, on: false }, { onSuccess: () => onUnblocked?.(), onError: (e) => showToast(apiErrorMessage(e)) }),
+          });
+        },
+        onError: (e) => showToast(apiErrorMessage(e)),
       },
-    });
+    );
   };
 
   if (stage === 'report')
@@ -150,7 +150,7 @@ export function ReportSheet({
         ) : (
           <SheetOptions radio items={(reasons.data ?? []).map((r) => ({ key: r.code, label: r.label }))} selected={reason} onPick={setReason} />
         )}
-        <SheetNote>{LAUNCH.block ? '차단 · 신고 시' : '신고하면'} 지점에도 보고돼요.</SheetNote>
+        <SheetNote>신고하면 지점에도 보고돼요.</SheetNote>
         <SheetButton label={create.isPending ? '보내는 중…' : '신고하기'} size="inline" disabled={!reason || create.isPending || !reasons.data} onPress={sendReport} />
       </Sheet>
     );
@@ -159,18 +159,17 @@ export function ReportSheet({
     return (
       <Sheet open={open} onClose={onClose} title={`${who}님을 왜 차단하나요?`} label={`${who} 차단`} scrollKey={stage}>
         <SheetDesc>
-          차단하면 서로의 글 · 댓글 · 스토리가 보이지 않아요. {who}님에게는 알려지지 않아요.
+          차단하면 서로의 글 · 댓글 · 채팅이 보이지 않아요. {who}님에게는 알려지지 않아요.
         </SheetDesc>
         <SheetOptions radio items={BLOCK_REASONS.map(asOption)} selected={reason} onPick={setReason} />
-        <SheetNote>차단 · 신고 시 지점에도 보고돼요.</SheetNote>
-        <SheetButton label="차단하기" tone="bad" size="inline" disabled={!reason} onPress={sendBlock} />
+        <SheetButton label="차단하기" tone="bad" size="inline" disabled={!reason || block.isPending} onPress={sendBlock} />
       </Sheet>
     );
 
   const rows: (SheetOption & { run: () => void })[] = [
     ...extra.map((x) => ({ key: x.key, label: x.label, sub: x.sub, run: x.onPress })),
     { key: 'report', label: '신고하기', sub: '매니저가 24시간 안에 확인해요', bad: true, run: () => go('report') },
-    ...(LAUNCH.block ? [{ key: 'block', label: `${who} 차단하기`, sub: '서로의 글이 더 이상 보이지 않아요', bad: true, run: () => go('block') }] : []),
+    ...(LAUNCH.block && target.userCode ? [{ key: 'block', label: `${who} 차단하기`, sub: '서로의 글이 더 이상 보이지 않아요', bad: true, run: () => go('block') }] : []),
   ];
   return (
     <Sheet open={open} onClose={onClose} title={target.title ?? (target.kind === 'member' ? who : `${who}의 글`)} label="글 메뉴" scrollKey={stage}>

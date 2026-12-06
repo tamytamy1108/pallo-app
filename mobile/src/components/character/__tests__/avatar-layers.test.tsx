@@ -106,9 +106,9 @@ describe('AvatarChar 겹침', () => {
     expect(order).toEqual(['https://cdn/body-g-rainbow.png']);
   });
 
-  it('서버 팔로로가 없으면 번들 몸 그림 · 번들에도 없는 code 면 몸을 비워요', async () => {
+  it('서버 팔로로가 없으면 번들 몸 그림 · 번들에도 없는 code(없어진 몸 색)면 기본 노랑 몸 (비우면 옷만 보였어요 · 2026-12-03)', async () => {
     expect(await draw({ ...bare({}), body: 'pink' })).toEqual(['bundle']);
-    expect(await draw({ ...bare({}), body: 'g-unknown' })).toEqual([]);
+    expect(await draw({ ...bare({}), body: 'g-unknown' })).toEqual(['bundle']);
   });
 
   it('서버에만 있는 팔로로여도 옛 body 칠하기 자리를 조명 색으로 칠하지 않아요', async () => {

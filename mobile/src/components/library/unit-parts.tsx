@@ -25,7 +25,13 @@ export function MiniCover({ color, n, l, s, width = 76, jp = false }: { color: s
   const lFit = Math.min(1, PILL_CHARS / [...l].length);
   return (
     <View style={[styles.cover, { width, height: (width * 102) / 76, backgroundColor: color, paddingTop: 10 * k, borderRadius: 8 }]}>
-      <PText style={[jp ? styles.coverJp : styles.coverN, { fontSize: (jp ? (jpFit ? 10 : 11) : 18) * k, lineHeight: (jp ? 15 : 18) * k, letterSpacing: jp ? (jpFit ? 0.5 : 1.5) * k : 0, paddingHorizontal: jp ? 9 * k : 0 }]} color={Colors.white}>
+      {/* 일본어 교재도 위에 PALLO (영어 교재와 같게 · 사용자 결정 2026-12-03) */}
+      {jp ? (
+        <PText style={[styles.coverN, { fontSize: 18 * k, lineHeight: 18 * k }]} color={Colors.white} numberOfLines={1}>
+          PALLO
+        </PText>
+      ) : null}
+      <PText style={[jp ? styles.coverJp : styles.coverN, { fontSize: (jp ? (jpFit ? 10 : 11) : 18) * k, lineHeight: (jp ? 15 : 18) * k, letterSpacing: jp ? (jpFit ? 0.5 : 1.5) * k : 0, paddingHorizontal: jp ? 6 * k : 0, marginTop: jp ? 5 * k : 0 }]} color={Colors.white} numberOfLines={1}>
         {n}
       </PText>
       <View style={[styles.coverL, { marginTop: 7 * k, paddingHorizontal: (lFit < 1 ? 5 : 8) * k }]}>
@@ -34,7 +40,8 @@ export function MiniCover({ color, n, l, s, width = 76, jp = false }: { color: s
         </PText>
       </View>
       {s ? (
-        <PText style={[styles.coverS, { fontSize: 6.5 * k, lineHeight: 9 * k, marginTop: 6 * k }]} color={Colors.white}>
+        // 시리즈 이름은 한 줄 — 길면 글자를 줄여요 ('FREE TALK & DEBATE' 가 두 줄로 끊기지 않게 · 사용자 결정 2026-12-03)
+        <PText style={[styles.coverS, { fontSize: Math.min(6.5, 100 / [...s].length) * k, lineHeight: 9 * k, marginTop: 6 * k }]} color={Colors.white} numberOfLines={1}>
           {s}
         </PText>
       ) : null}

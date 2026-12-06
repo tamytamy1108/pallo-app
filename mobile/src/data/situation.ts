@@ -42,11 +42,18 @@ export const isSceneStep = (x: string | undefined): x is SceneStepId => SCENE_ST
 /** 단계 카드 · 팝업 제목 (프로토타입 stepTitle: bank 는 'Word Bank 퀴즈') */
 export const stepTitle = (s: SceneStep) => (s.id === 'bank' ? 'Word Bank 퀴즈' : s.t);
 
-/** 진도 키: 단계 = stepKey(맵 id, 장면 번호, 단계 id) 와 같은 모양 ('travel:1:mis') · 장면 도장 = sceneKey(장면 id) (state/progress) */
-export const sceneStepKey = (sceneId: string, step: SceneStepId) => {
+/**
+ * 진도 키 (끝낸 단계 · 멈춘 곳 · 포인트 'step:키'): 난이도마다 따로예요 (사용자 요청 2026-12-04).
+ * 초급 = 예전 키 그대로 ('travel:1:mis' — stepKey(맵 id, 장면 번호, 단계 id) 와 같은 모양) · 중급 · 고급 = 뒤에 '@레벨' ('travel:1:mis@2').
+ * 예전(난이도 없이) 남은 기록은 초급 것으로 읽혀서 옮기지 않아도 보여요. 장면 도장 = sceneKey(장면 id) 는 난이도와 상관없이 하나 (state/progress)
+ */
+export const sceneStepKey = (sceneId: string, step: SceneStepId, lv: QuizLevel) => {
   const cut = sceneId.lastIndexOf('-');
-  return `${sceneId.slice(0, cut)}:${sceneId.slice(cut + 1)}:${step}`;
+  const t = tierOf(lv).lv;
+  return `${sceneId.slice(0, cut)}:${sceneId.slice(cut + 1)}:${step}${t === DEFAULT_TIER_LV ? '' : `@${t}`}`;
 };
+/** 그 난이도에서 끝낸 단계 (SCENE_STEPS 순서 · isDone 은 state/progress 것을 넘겨요 — data 는 state 를 모르게) */
+export const sceneTierSteps = (sceneId: string, lv: QuizLevel, isDone: (key: string) => boolean) => SCENE_STEPS.map((s) => isDone(sceneStepKey(sceneId, s.id, lv)));
 
 /* ---- 난이도: 하 · 중 · 상 ---- */
 /** 문장 · 퀴즈 레벨 (콘텐츠는 0~4 다섯 칸이 있어요 — 화면에서는 하 · 중 · 상 세 칸만 써요) */

@@ -55,7 +55,7 @@ export function SumCard({ title, rows }: { title?: string; rows: [IconName, Reac
 }
 export const sumText = StyleSheet.create({ t: { flex: 1, fontFamily: Font.body700, fontSize: 13.5, lineHeight: 19.6 } });
 
-export type JoinTarget = { id: string; title: string; mon: string; day: string; wd: string; place: string; cur: number; max: number; host: string; fee?: number; fee0?: number; party: boolean };
+export type JoinTarget = { id: string; title: string; mon: string; day: string; wd: string; place: string; cur: number; max: number; host: string; fee?: number; party: boolean };
 
 /** 참여 확인 시트 (번개 · 이벤트). ask: 번개처럼 호스트가 수락해야 확정되는 '참여 신청' */
 export function JoinSheet({ open, onClose, it, questions = [], acct, onJoin, ask }: { open: boolean; onClose: () => void; it: JoinTarget; questions?: SurveyQuestion[]; acct?: [string, string, string]; onJoin: (a: SurveyAnswers | null) => void; ask?: boolean }) {
@@ -66,8 +66,6 @@ export function JoinSheet({ open, onClose, it, questions = [], acct, onJoin, ask
   const feeRow: ReactNode = it.fee ? (
     <PText style={sumText.t}>
       참가비 <PText style={{ fontFamily: Font.body900 }}>{won(it.fee)}</PText>
-      {it.fee0 ? ' ' : ''}
-      {it.fee0 ? <PText style={styles.fee0}>{won(it.fee0)}</PText> : null}
     </PText>
   ) : it.party ? (
     '참가비 무료'
@@ -162,7 +160,6 @@ const styles = StyleSheet.create({
   jsumB: { fontFamily: Font.body900, fontSize: 16, lineHeight: 24, marginBottom: 2 },
   jr: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   jrT: { flex: 1, fontFamily: Font.body700, fontSize: 13.5, lineHeight: 19.6 },
-  fee0: { fontFamily: Font.body700, fontSize: 13.5, color: '#A39C8E', textDecorationLine: 'line-through' },
   doneW: { alignSelf: 'center', width: 64, height: 64, marginTop: 6 },
   doneS: { position: 'absolute', top: 3, left: 3, width: 64, height: 64, borderRadius: 32, backgroundColor: Colors.ink },
   done: { width: 64, height: 64, borderRadius: 32, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },

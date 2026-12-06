@@ -2,11 +2,12 @@
  * 마이 B 화면들이 같이 쓰는 작은 상태 (가짜 데이터용 · 백엔드가 생기면 서버 값으로 바꿔요).
  * - 변경 신청: 내 스터디 카드 · 신청서가 같이 봐요 (프로토타입 CHG · `pallo-chg`) — API 39 `/me/change-requests`
  * - PRO'S NOTE: 읽음 · 고마워요 · 보낸 인사 · 스터디 일기 (프로토타입 PNR · PNT · PNM · PND) — 가짜 서버(api/pros-notes.ts)만 써요, 실서버는 /me/pros-notes
- * - 설정 · 로그인 연결 (프로토타입 SET · LOGINS) — API 30 · 46 (1:1 문의는 서버: api/support)
+ * - 설정 · 로그인 연결 (프로토타입 SET · LOGINS) — API 30 · 46 (1:1 문의는 서버: api/support). 설정은 실서버면 기기에 안 남아요 (아래 설정 칸)
  * 모두 기기에 남아요 (프로토타입 `pallo-chg` · `pallo-pn` · `pallo-set` 과 같은 일).
  */
 import { LOGINS_DEFAULT, SETTINGS_DEFAULT, type Diary, type Settings } from '@/data/account';
 import { createStore } from '@/lib/store';
+import { mockOnlyPersist } from '@/state/app-prefs';
 
 // ---------- 연기 · 팀 · 지점 변경 신청 ----------
 
@@ -37,8 +38,8 @@ export const cancelChangeRequest = () => changeStore.set(null);
 
 // ---------- PRO'S NOTE ----------
 
-/** 가짜 서버가 남긴 감사 인사 — at 은 보낸 시각(ms) */
-export type NoteMessage = { kind: '감사 인사' | '질문'; text: string; at?: number };
+/** 가짜 서버가 남긴 감사 인사 (노트당 하나) — at 은 보낸 시각 · editedAt 은 고친 시각(ms), visibility 없으면 같은 반도 보기 */
+export type NoteMessage = { kind: '감사 인사' | '질문'; text: string; at?: number; editedAt?: number; visibility?: 'CLASS' | 'LEADER_ONLY' };
 type NoteState = {
   read: Record<string, boolean>;
   thanks: Record<string, boolean>;
@@ -50,15 +51,20 @@ export const useNoteState = () => noteStore.useStore();
 export const getNoteState = noteStore.get;
 export const markNoteRead = (id: string) => noteStore.set((s) => (s.read[id] ? s : { ...s, read: { ...s.read, [id]: true } }));
 export const setNoteThanks = (id: string, on: boolean) => noteStore.set((s) => ({ ...s, thanks: { ...s.thanks, [id]: on } }));
-export const sendNoteMessage = (id: string, m: NoteMessage) => noteStore.set((s) => ({ ...s, msgs: { ...s.msgs, [id]: [...(s.msgs[id] ?? []), m] } }));
+/** 그 노트의 내 감사 인사를 두거나(보내기 · 고치기) 지워요(null) — 노트당 하나 */
+export const setNoteMessage = (id: string, m: NoteMessage | null) => noteStore.set((s) => ({ ...s, msgs: { ...s.msgs, [id]: m ? [m] : [] } }));
 export const saveDiary = (id: string, d: Diary) => noteStore.set((s) => ({ ...s, diary: { ...s.diary, [id]: d } }));
 
 // ---------- 설정 ----------
 
-const settingsStore = createStore<Settings>({ ...SETTINGS_DEFAULT }, { persist: { key: 'settings' } });
+// 실서버: 알림 · 마케팅 · 퀘스트 공유는 서버(/me/notification-settings)가 출처라 기기에 안 남겨요 — 로그인 뒤 NotificationSettingsSync 가 넣어 줘요.
+// 가짜 서버는 예전처럼 기기에 남아요. 나머지 칸(profile · goal · lang · branches · nSession1h)은 화면에서 빠져 아무도 안 읽어요
+const settingsStore = createStore<Settings>({ ...SETTINGS_DEFAULT }, mockOnlyPersist<Settings>({ key: 'settings' }));
 export const useSettings = () => settingsStore.useStore();
 export const getSettings = settingsStore.get;
 export const updateSettings = (patch: Partial<Settings>) => settingsStore.set((s) => ({ ...s, ...patch }));
+/** 처음 값으로 (실서버 알림 설정 동기화가 빠질 때 — 다음 사람에게 앞사람 값이 안 보이게) */
+export const resetSettings = () => settingsStore.set({ ...SETTINGS_DEFAULT });
 /** 마케팅 정보 수신 (광고성 정보 · 약관 '마케팅 정보 수신 동의'): 켜면 동의 날짜를 기록해요 */
 export const setMarketing = (on: boolean) => {
   const t = new Date();

@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { sayCard } from '@/components/lesson/voice';
 import { showToast } from '@/components/ui/toast';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { BODY_GAP, BODY_TOP, GhostButton } from '@/components/lesson/lesson-ui';
-import { matchGuide, matchHead, MatchBoard } from '@/components/lesson/match-task';
+import { matchHead, MatchBoard } from '@/components/lesson/match-task';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
@@ -14,7 +14,7 @@ import { levelWords } from '@/data/situation-content';
 
 import { BigBtn, Foot, shuffle } from './parts';
 import { useQuizLevel } from './scene-store';
-import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
+import { StepShell, useSceneDoneLabel, useStepFinish } from './step-frame';
 import { MarkStats } from '@/components/lesson/mark-stats';
 import { RaceCard } from '@/components/lesson/race-result';
 import { langNameOf } from '@/lib/study-lang';
@@ -45,11 +45,17 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const [won, setWon] = useState<number | null>(null);
   // 시계는 첫 카드를 누를 때부터 가요 (화면이 뜨자마자 가면 보기도 전에 시간이 줄어요)
   const [started, setStarted] = useState(false);
+  const wonTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (wonTimer.current) clearTimeout(wonTimer.current);
+  }, []);
   const nDone = Object.keys(b.done).length;
   // 짝 카드는 질문 아래 여백을 두고 시작해요 (엄지에 가깝게) — 레슨 고르기와 같아요 (components/lesson/use-thumb-gap)
   // 다 맞히면 걸린 시간, 시간이 다 되면 30초
-  const end = won != null ? { used: won } : left <= 0 ? { used: TIME } : null;
-  const running = end == null && started;
+  // 이 단계에 짝 카드가 하나도 없으면 바로 끝 화면 (누를 게 없어 갇혀 있던 걸 막아요 · 점검 2026-12-05)
+  const end = N === 0 ? { used: 0 } : won != null ? { used: won } : left <= 0 ? { used: TIME } : null;
+  // 다 맞힌 뒤(결과로 넘어가기 전 0.65초)에도 시계는 멈춰요 — 그새 '시간 끝'이 먼저 뜨지 않게 (점검 2026-12-05)
+  const running = end == null && started && nDone < N;
 
   // 1초마다 시간이 줄어요
   useEffect(() => {
@@ -87,7 +93,7 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
       if (Object.keys(done).length === N) {
         // 마지막 짝도 잠깐 보여 준 뒤 결과로
         const used = Math.max(1, TIME - left); // 걸린 시간 (초)
-        setTimeout(() => setWon(used), 650);
+        wonTimer.current = setTimeout(() => setWon(used), 650);
       }
     } else {
       sfx('wrong');
@@ -102,12 +108,11 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
         <BankEnd key={round} sceneId={sceneId} n={nDone} N={N} used={end.used} best={b.best} miss={b.miss} onAgain={again} onDone={() => finish({ right: nDone, total: N })} />
       ) : (
         <ScrollView style={styles.flex} contentContainerStyle={styles.board} showsVerticalScrollIndicator={false}>
-          {/* 스터디 맵 짝 맞추기와 같은 판 (시계 → 가운데 안내 한 줄 → 짝 카드) */}
+          {/* 스터디 맵 짝 맞추기와 같은 판 (시계 → 짝 카드) */}
           <MatchBoard
             left={left}
             total={TIME}
             combo={b.combo}
-            guide={matchGuide(N, lang)}
             pairs={P}
             leftOrder={b.L}
             rightOrder={b.R}
@@ -124,6 +129,7 @@ export function BankStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
 }
 
 function BankEnd({ sceneId, n, N, used, best, miss, onAgain, onDone }: { sceneId: string; n: number; N: number; used: number; best: number; miss: number; onAgain: () => void; onDone: () => void }) {
+  const doneLabel = useSceneDoneLabel(sceneId, 'bank');
   const all = n === N;
   const [prev] = useState(() => BEST[sceneId]);
   useEffect(() => {
@@ -149,7 +155,7 @@ function BankEnd({ sceneId, n, N, used, best, miss, onAgain, onDone }: { sceneId
           {/* 스터디 맵 짝 맞추기 결과와 같은 흰 버튼 */}
           <GhostButton label="한 번 더" onPress={onAgain} />
           <View style={styles.flex}>
-            <BigBtn label={sceneDoneLabel(sceneId, 'bank')} onPress={onDone} />
+            <BigBtn label={doneLabel} onPress={onDone} />
           </View>
         </View>
       </Foot>
@@ -157,13 +163,14 @@ function BankEnd({ sceneId, n, N, used, best, miss, onAgain, onDone }: { sceneId
   );
 }
 
+// 위 막대 ↔ 첫 내용 간격: 모든 문제 화면 같은 BODY_TOP (스터디 맵 레슨 · 미션 익히기 · Word Bank 와 같아요 · 점검 2026-12-05)
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   // 짝 맞추기 판: 스터디 맵 문제 화면(TaskLayout)과 같은 여백
   board: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24, gap: BODY_GAP },
-  body: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 24, gap: 14 },
-  res: { alignItems: 'center', gap: 8, paddingTop: 36, paddingHorizontal: 4 }, // 레슨 짝 맞추기 결과와 같은 자리 (위에서부터)
+  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 24, gap: 14 },
+  res: { alignItems: 'center', gap: 8, paddingTop: 36, paddingHorizontal: 20 }, // 레슨 짝 맞추기 결과와 같은 자리 (위에서부터) · 양옆 20 (다른 카드와 같게 · 2026-12-04)
   resImg: { width: 130, height: 120 },
   rn: { fontFamily: Font.display, fontSize: 44, lineHeight: 52, letterSpacing: -1 },
   stars: { flexDirection: 'row', justifyContent: 'center', gap: 6 },

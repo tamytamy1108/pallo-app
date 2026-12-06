@@ -48,7 +48,7 @@ export const AllOn: Story = {
 };
 /** 지점 두 곳 · 공개 범위 바꿈 · 하루 목표 · 다른 언어 · 애플 로그인 */
 export const Customized: Story = {
-  beforeEach: fresh({ name: '긴닉네임을쓰는멤버', level: 'Lv.3' }, () => {
+  beforeEach: fresh({ name: '긴닉네임을쓰는멤버' }, () => {
     updateSettings({ branches: ['하남점', '잠실점'], profile: '같은 지점만', goal: 5, lang: '일본어', bio: '한 줄 소개' });
     toggleLogin('애플');
     toggleLogin('카카오');

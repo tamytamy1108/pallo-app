@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+
+import { KeyboardLiftView } from '@/components/ui/keyboard-lift';
 
 import { MicButton, ModeTabs } from '@/components/lesson/lesson-ui';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
@@ -176,7 +178,7 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
   const [w0] = t.items[cur];
   return (
     // 아이폰: 키보드가 올라오면 아래 쓰기 칸도 같이 올라가요 (말하기 · 1:1 대화와 같아요)
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardLiftView>
       <Body scrollRef={scroll}>
         <TopPart soundOff={rt.soundOff} />
         <View style={styles.grid} onLayout={(e) => (gridY.current = e.nativeEvent.layout.y)}>
@@ -261,7 +263,7 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
           </FootRow>
         ) : null}
       </Foot>
-    </KeyboardAvoidingView>
+    </KeyboardLiftView>
   );
 }
 
