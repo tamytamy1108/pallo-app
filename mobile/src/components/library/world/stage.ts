@@ -167,6 +167,11 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     });
     return found as FocusInfo | null;
   };
+  /** 번호로 열기 — 섬 번호를 누른 것과 같아요 (왼쪽 아래 이름 알약) */
+  const focusNo = (no: number) => {
+    const it = infoOf(no);
+    if (it) focus(it);
+  };
   /**
    * 다음 장면으로 점프 (장면 연습을 다 끝내고 '다음 장면하러 가볼까요?'): 팔로로를 끝낸 장면(from) 옆에 놓고 다음 장면(to)으로 포물선 점프 · 카메라가 따라가요.
    * 아래 카드는 띄우지 않아요 (곧 그 장면이 열려요). 점프가 다 끝나기까지 걸리는 시간(ms)을 돌려줘요 · 그 장면이 지도에 없으면 0
@@ -500,6 +505,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     label,
     ticks,
     focus,
+    focusNo,
     hop,
     dive,
     el: host,

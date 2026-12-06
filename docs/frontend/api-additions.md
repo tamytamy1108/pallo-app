@@ -138,7 +138,7 @@
 |---|---|---|---|
 | 1 | 라운지(커뮤니티) 글 | `POST /community/posts` | 이미 있음 (`FIRST_POST` → `MONTHLY_TALK` 로) |
 | 2 | 동아리 게시판 글 | `POST /clubs/{id}/board-posts` | 이미 있음 (`FIRST_POST` → `MONTHLY_TALK` 로) |
-| 3 | 동아리 가입 인사 | `POST /clubs/{id}/members`(greeting) · 승인 때 게시판 '가입 인사' 글 | 이미 있음 (게시판 글로 받음) · 인사를 고쳐 저장(`PUT /members/me/greeting`)은 주지 않음 |
+| 3 | 동아리 가입 인사 | 이미 멤버면 게시판 '가입 인사' 글(2번과 같은 API) · 승인 대기면 `PUT /clubs/{id}/members/me/greeting` 로 남기고 방장이 승인할 때 서버가 게시판 글로 올림 | 게시판 글이 올라갈 때 한 번 (승인 때 지급) · 대기 중 인사를 다시 고쳐 저장하는 것만으로는 주지 않음 |
 | 4 | 라운지 댓글 · 답글 | `POST /community/posts/{id}/comments` | **새로** (CommunityComment 에 `sparks`) |
 | 5 | 동아리 게시판 댓글 | `POST /clubs/{id}/board-posts/{postId}/comments` | **새로** (CommunityComment 에 `sparks`) |
 | 6 | 번개 · 이벤트 후기 · 답글 | `POST /hangouts/{id}/reviews` · `POST /events/{id}/reviews` | **새로** (후기 응답에 `sparks`) |

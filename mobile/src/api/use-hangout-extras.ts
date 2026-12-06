@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import type { Comment } from '@/components/common/comments-sheet';
+import { giveTalkSpark } from '@/lib/talk-spark';
 import { agoLabel } from '@/lib/when';
 
 import {
@@ -92,7 +93,12 @@ function useReviewMutation<V, R>(id: string, fn: (v: V) => Promise<R>) {
 
 /** 후기 남기기 · 답글(parentId) */
 export const useWriteHangoutReview = (id: string) =>
-  useReviewMutation(id, ({ content, parentId }: { content: string; parentId?: string | null }) => writeHangoutReview(id, content, parentId ?? null));
+  useReviewMutation(id, async ({ content, parentId }: { content: string; parentId?: string | null }) => {
+    const r = await writeHangoutReview(id, content, parentId ?? null);
+    // 이달의 소통 스파크는 훅에서 — 부른 쪽 mutate 의 onSuccess 는 빠르게 두 번 보내면 앞의 것이 안 불려요 (점검 2026-12-07)
+    giveTalkSpark(r);
+    return r;
+  });
 /** 내 후기 고치기 */
 export const useEditHangoutReview = (id: string) =>
   useReviewMutation(id, ({ reviewId, content }: { reviewId: string; content: string }) => editHangoutReview(id, reviewId, content));

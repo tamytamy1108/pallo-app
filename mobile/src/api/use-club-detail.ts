@@ -60,6 +60,7 @@ import {
 import type { ClubDetail } from './meet-lounge';
 import { meQuery, queryKeys } from './queries';
 import { refreshAfterServerReward } from './server-rewards';
+import { giveTalkSpark } from '@/lib/talk-spark';
 
 /** 채팅을 다시 받는 간격 (실시간 연결 대신) */
 export const CHAT_POLL_MS = 5000;
@@ -280,8 +281,11 @@ export function useAddClubPostComment(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (v: { postId: number; content: string }) => addClubPostComment(id, v.postId, v.content),
-    onSuccess: (_d, v) =>
-      Promise.all([queryClient.invalidateQueries({ queryKey: keys.comments(id, v.postId) }), queryClient.invalidateQueries({ queryKey: keys.board(id) })]),
+    // 이달의 소통 스파크는 훅에서 — 부른 쪽 mutate 의 onSuccess 는 빠르게 두 번 보내면 앞의 것이 안 불려요 (점검 2026-12-07)
+    onSuccess: (r, v) => {
+      giveTalkSpark(r);
+      return Promise.all([queryClient.invalidateQueries({ queryKey: keys.comments(id, v.postId) }), queryClient.invalidateQueries({ queryKey: keys.board(id) })]);
+    },
   });
 }
 

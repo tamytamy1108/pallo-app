@@ -43,6 +43,7 @@ import { MY_POSTS_KEY, SAVED_POSTS_KEY, type SavedPostPage } from './my-activity
 import { queryKeys } from './queries';
 import { refreshAfterServerReward } from './server-rewards';
 import { branchCodesOf, sameBranch, useLoungeBranches } from './use-lounge-branches';
+import { giveTalkSpark } from '@/lib/talk-spark';
 
 /* ───────── 주제 칩 ↔ 서버 주제 ───────── */
 
@@ -325,7 +326,11 @@ export function useAddCommunityComment(postId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ content, parentId }: { content: string; parentId?: string | null }) => addCommunityComment(postId, content, parentId ?? null),
-    onSuccess: () => patchCachedPost(queryClient, postId, (p) => ({ ...p, commentCount: p.commentCount + 1 })),
+    // 이달의 소통 스파크는 훅에서 — 부른 쪽 mutate 의 onSuccess 는 빠르게 두 번 보내면 앞의 것이 안 불려요 (점검 2026-12-07)
+    onSuccess: (r) => {
+      patchCachedPost(queryClient, postId, (p) => ({ ...p, commentCount: p.commentCount + 1 }));
+      giveTalkSpark(r);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.communityComments(postId) }),
   });
 }
