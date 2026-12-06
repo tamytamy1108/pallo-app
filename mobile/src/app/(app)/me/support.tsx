@@ -55,7 +55,7 @@ function HelpView({ faqOnly }: { faqOnly: boolean }) {
   };
 
   return (
-    <AccountPage title="자주 묻는 질문" bodyStyle={styles.body}>
+    <AccountPage title="자주 묻는 질문" bodyStyle={styles.flushTop}>
       {faq.isPending ? (
         <LoadingState />
       ) : faq.isError ? (
@@ -152,7 +152,7 @@ function AskView({ type, startOnList, openId, bug = false }: { type?: string; st
   const count = inquiries.data?.length;
 
   return (
-    <AccountPage title={bug ? '버그 보고' : '1:1 문의'} bodyStyle={styles.askBody} footer={tab === 'new' ? <Button label={create.isPending ? '보내는 중…' : '보내기'} wide disabled={create.isPending} onPress={send} /> : undefined}>
+    <AccountPage title={bug ? '버그 보고' : '1:1 문의'} bodyStyle={styles.flushTop} footer={tab === 'new' ? <Button label={create.isPending ? '보내는 중…' : '보내기'} wide disabled={create.isPending} onPress={send} /> : undefined}>
       <View style={styles.tabsBleed}>
         <UnderTabs
           tabs={[
@@ -220,8 +220,6 @@ function AskView({ type, startOnList, openId, bug = false }: { type?: string; st
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  // 첫 질문 글자가 제목 줄 아래 16 — 줄마다 위아래 16 이 있어서 바깥 위 여백은 0 (2026-12-07)
-  body: { paddingTop: 0 },
   q: { paddingVertical: 16, borderBottomWidth: 1.5, borderColor: Colors.line },
   tg: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: Colors.purple },
   qB: { marginTop: 3, fontFamily: Font.body900, fontSize: 15.5, lineHeight: 22 },
@@ -238,7 +236,8 @@ const styles = StyleSheet.create({
   goB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   goS: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   pillRow: { flexDirection: 'row', gap: 8 },
-  askBody: { paddingTop: 0 },
+  // 바깥 위 여백 0: 자주 묻는 질문은 줄마다 위아래 16 이 있어 첫 질문 글이 제목 줄 아래 16, 문의 화면은 맨 위가 탭 줄이라 바로 붙어요 (2026-12-07)
+  flushTop: { paddingTop: 0 },
   tabsBleed: { marginHorizontal: -16, marginBottom: 8 },
   lb: { marginTop: 10, marginBottom: 8, fontFamily: Font.body900, fontSize: 13, lineHeight: 19 },
   lb2: { marginTop: 0 },

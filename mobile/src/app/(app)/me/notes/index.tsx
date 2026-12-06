@@ -46,8 +46,8 @@ function NoteListBody({ q, empty, children }: { q: ReturnType<typeof useProsNote
   if (!q.data.length) return <>{empty}</>;
   return (
     <>
-      {monthGroups(q.data).map((g) => (
-        <View key={g.key} style={styles.group}>
+      {monthGroups(q.data).map((g, i) => (
+        <View key={g.key} style={[styles.group, i > 0 && styles.groupNext]}>
           <PText style={styles.ym}>{g.label}</PText>
           {children(g.rows)}
         </View>
@@ -164,7 +164,7 @@ function NotesList() {
           }}
         />
       </View>
-      <View ref={chips} collapsable={false}>
+      <View ref={chips} collapsable={false} style={styles.chipsBox}>
         <ChipScroll horizontal showsHorizontalScrollIndicator={false} style={styles.tabsWrap} contentContainerStyle={styles.tabs} accessibilityRole="tablist">
           {tabs.map(([k, l]) => {
             const on = tab === k;
@@ -263,8 +263,9 @@ function Tile({ icon, title, n, unit, preview, sv, onPress }: { icon: ReactNode;
 }
 
 const styles = StyleSheet.create({
-  // 제목 줄 아래 16 (AccountPage 기본) · 칩 줄 → 달 이름 14 (칸 사이 12 + ym 2)
+  // 제목 줄 아래 16 (AccountPage 기본) · 칩 줄 → 첫 칸 14 (칸 사이 12 + chipsBox 2) — 받은 노트 · 저장한 표현 탭 모두 (2026-12-07)
   body: { gap: 12 },
+  chipsBox: { marginBottom: 2 },
   intro: { fontFamily: Font.body700, fontSize: 13, lineHeight: 20, color: Colors.inkSub },
   wait: { paddingVertical: 14, paddingHorizontal: 16, gap: 2 },
   waitB: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
@@ -286,7 +287,9 @@ const styles = StyleSheet.create({
   tabOn: { backgroundColor: Colors.ink },
   tabText: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
   group: { gap: 12 },
-  ym: { marginTop: 2, marginHorizontal: 2, marginBottom: -2, fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
+  // 달이 바뀌는 묶음 사이는 칸 사이 12 + 4 = 16 (예전과 같게)
+  groupNext: { marginTop: 4 },
+  ym: { marginHorizontal: 2, marginBottom: -2, fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   list: { paddingVertical: 4, paddingHorizontal: 14 },
   it: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 14, paddingLeft: 14, paddingRight: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 20, backgroundColor: Colors.white },
   itB: { flex: 1, minWidth: 0, gap: 3 },
@@ -295,7 +298,8 @@ const styles = StyleSheet.create({
   itP: { fontFamily: Font.body600, fontSize: 13.5, lineHeight: 21 },
   mk: { width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   mkOn: { backgroundColor: Colors.purple, borderColor: Colors.purple },
-  none: { alignItems: 'center', gap: 4, marginTop: 4, paddingTop: 26, paddingBottom: 28, paddingHorizontal: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: Colors.line, borderRadius: 20 },
+  // 빈 칸도 칩 줄 아래 14 (칸 사이 12 + chipsBox 2) 에 바로 (2026-12-07)
+  none: { alignItems: 'center', gap: 4, paddingTop: 26, paddingBottom: 28, paddingHorizontal: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: Colors.line, borderRadius: 20 },
   noneImg: { width: 64, height: 41, marginBottom: 8 },
   noneT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   noneS: { textAlign: 'center', fontFamily: Font.body700, fontSize: 13, lineHeight: 19.5, color: Colors.inkSub },

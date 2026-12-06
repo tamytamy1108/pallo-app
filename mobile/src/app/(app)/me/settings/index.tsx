@@ -73,7 +73,7 @@ export default function SettingsScreen() {
 
   return (
     <AccountPage title="설정" bodyStyle={styles.body} scrollRef={scrollRef}>
-      <Sec title="계정">
+      <Sec title="계정" first>
         <GoRow title="닉네임 · 한 줄 소개" value={me.name} onPress={() => setSheet('nick')} />
         {/* 연동됨은 마이 카드가 아니라 여기서 봐요 (2026-11-28) — 확인 중인 요청이 있으면 그게 먼저 */}
         <GoRow title="내 지점" value={pendingLinks ? `확인 중 ${pendingLinks}` : member ? '연동됨' : ''} onPress={() => go('/me/settings/branch')} />
@@ -230,11 +230,11 @@ function go(href: Href) {
   router.push(href);
 }
 
-function Sec({ title, children, onLayout }: { title: string; children: ReactNode; onLayout?: (e: LayoutChangeEvent) => void }) {
+function Sec({ title, children, onLayout, first }: { title: string; children: ReactNode; onLayout?: (e: LayoutChangeEvent) => void; first?: boolean }) {
   const rows = Array.isArray(children) ? children.flat().filter(Boolean) : [children];
   return (
     <>
-      <PText style={styles.h} accessibilityRole="header" onLayout={onLayout}>
+      <PText style={[styles.h, first && styles.hFirst]} accessibilityRole="header" onLayout={onLayout}>
         {title}
       </PText>
       <Box style={styles.card}>
@@ -383,8 +383,9 @@ function Field({ label, value, onChange, placeholder, max, grow }: { label: stri
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  // 첫 머리(계정)가 제목 줄 아래 16: 위 2 + 머리 marginTop 14 (2026-12-07)
-  body: { paddingTop: 2, gap: 6 },
+  body: { gap: 6 },
+  // 맨 위 머리(계정)는 제목 줄 아래 16 (AccountPage) 에 바로 — 위 14 는 두 번째 머리부터 (2026-12-07)
+  hFirst: { marginTop: 0 },
   h: { marginTop: 14, marginBottom: 2, marginHorizontal: 4, fontFamily: Font.body900, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
   card: { paddingVertical: 2, paddingHorizontal: 14 },
   line: { borderTopWidth: 1.5, borderColor: Colors.line },
