@@ -10,7 +10,7 @@ import { router } from 'expo-router';
 
 import { getBranchProgress } from '@/api/use-branch-progress';
 import { josa } from '@/lib/josa';
-import { showToast } from '@/components/ui/toast';
+import { showWarnToast } from '@/components/ui/toast';
 import { createStore } from '@/lib/store';
 import { isMember } from '@/state/access';
 import { getMe } from '@/state/me';
@@ -41,7 +41,7 @@ const openUpsell = (upsell: Upsell, why = '') => {
   return true;
 };
 
-const rejectedToast = (msg: string) => showToast(msg, { label: '다시 요청', onPress: () => router.push('/link-rejected') });
+const rejectedToast = (msg: string) => showWarnToast(msg, { label: '다시 요청', onPress: () => router.push('/link-rejected') });
 
 /** 체험 예약한 사람이 회원 전용을 눌렀을 때: 다시 예약하지 않게 '예약한 체험' 시트 (why 를 제목에) */
 export const trialReminder = (why: string) => openUpsell('trial', why);
@@ -55,7 +55,7 @@ export function lockView(toast = '지점 회원이 되면 다 볼 수 있어요'
   if (isMember(getMe())) return false;
   const { pending, rejected } = getBranchProgress();
   if (pending) {
-    showToast('지점 연동이 끝나면 다 볼 수 있어요');
+    showWarnToast('지점 연동이 끝나면 다 볼 수 있어요');
     return false;
   }
   if (rejected) {
@@ -65,7 +65,8 @@ export function lockView(toast = '지점 회원이 되면 다 볼 수 있어요'
   const count = store.get().count + 1;
   store.set((s) => ({ ...s, count }));
   if (count % POPUP_EVERY === 0 && openUpsell('lock')) return true;
-  showToast(toast);
+  // 안 된 일이라 체크 대신 느낌표 (2026-12-07)
+  showWarnToast(toast);
   return false;
 }
 
@@ -73,7 +74,7 @@ export function lockView(toast = '지점 회원이 되면 다 볼 수 있어요'
 export function chapterUpsell(label = '다음 과') {
   if (isMember(getMe())) return;
   const { pending, rejected, trial } = getBranchProgress();
-  if (pending) showToast(`${label}${josa(label, '은', '는')} 지점 연동이 끝나면 열려요`);
+  if (pending) showWarnToast(`${label}${josa(label, '은', '는')} 지점 연동이 끝나면 열려요`);
   else if (rejected) rejectedToast(`${label}${josa(label, '은', '는')} 지점 연동이 필요해요`);
   else openUpsell(trial ? 'trial' : 'chapter', trial ? `${label}${josa(label, '을', '를')} 하려면` : '');
 }

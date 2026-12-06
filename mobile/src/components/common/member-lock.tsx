@@ -46,6 +46,12 @@ export const EVENT_OPENS: Open[] = [
   { label: '이벤트 제안', d: ICON_PATH.pen },
   { label: '빈자리 알림', d: BELL_PATH },
 ];
+/** 잠긴 퀘스트 · 과 화면 (ChapterGate): 회원이 되면 열리는 학습 (2026-12-07) */
+export const CHAPTER_OPENS: Open[] = [
+  { label: '모든 퀘스트', d: LG_IC.pin },
+  { label: '모든 과', d: ICON_PATH.book },
+  { label: '출석', d: QR_PATH },
+];
 /** 상세 잠긴 칸 (DetailFrame lock) — 그 상세에서 회원이 되면 열리는 것 (2026-12-07 사용자) */
 export const DETAIL_OPENS = {
   event: [
@@ -174,7 +180,7 @@ export function ChapterGate({ free, label, children }: { free: boolean; label: s
     <SafeAreaView style={styles.safe} edges={['top']}>
       <TopBar title={label} fallback="/library" />
       <View style={styles.gateBody}>
-        <MemberLock title={`${label}${josa(label, '은', '는')} 지점 회원이 되면 열려요`} sub="비회원은 교재마다 첫 과, 상황 맵마다 첫 퀘스트를 끝까지 해 볼 수 있어요." />
+        <MemberLock title={`${label}${josa(label, '은', '는')} 지점 회원이 되면 열려요`} sub="비회원은 교재마다 첫 과, 상황 맵마다 첫 퀘스트를 끝까지 해 볼 수 있어요." opens={CHAPTER_OPENS} />
       </View>
     </SafeAreaView>
   );

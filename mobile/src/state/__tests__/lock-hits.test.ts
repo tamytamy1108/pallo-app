@@ -10,7 +10,7 @@ import { chapterUpsell, closeUpsell, getLockHits, guideBusy, lockView, resetLock
 import { updateMe } from '../me';
 
 const mockToast = jest.fn();
-jest.mock('@/components/ui/toast', () => ({ showToast: (m: string) => mockToast(m) }));
+jest.mock('@/components/ui/toast', () => ({ showToast: (m: string) => mockToast(m), showWarnToast: (m: string) => mockToast(m) }));
 
 const guest = () => updateMe({ memberAccessLevel: 'UNREGISTERED' });
 
