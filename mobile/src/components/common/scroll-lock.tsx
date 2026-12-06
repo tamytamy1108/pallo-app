@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { MemberLock } from '@/components/common/member-lock';
+import { LOUNGE_OPENS, MemberLock } from '@/components/common/member-lock';
 import { memberGate } from '@/components/common/trial-guide';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors } from '@/constants/theme';
@@ -110,7 +110,8 @@ function LockedTail({ screen, peek, panel, inset, children }: { screen: LockScre
         {fits ? null : <Fade />}
       </View>
       <View ref={panelRef} collapsable={false} style={[styles.panel, { paddingHorizontal: inset }]}>
-        {panel ?? <MemberLock title={LOCK_TOAST} sub="지금은 위쪽만 미리 볼 수 있어요. 지점에서 연동하면 끝까지 열려요." />}
+        {/* 아이콘 줄은 화면에 맞게 — 라운지는 글쓰기 · 댓글 · 번개 · 동아리 */}
+        {panel ?? <MemberLock title={LOCK_TOAST} sub="지금은 위쪽만 미리 볼 수 있어요. 지점에서 연동하면 끝까지 열려요." opens={screen === 'lounge' ? LOUNGE_OPENS : undefined} />}
       </View>
     </View>
   );
