@@ -609,7 +609,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 상세 첫머리 (이름 · 카테고리 · 지점 · 지역 · 멤버 수 · 소개 · 상태 · 내 관계) | GET /app/api/v2/clubs/{id} (+ categoryCode · branchCode · branchName · region) | existing | api/use-meet-lounge.ts useClubDetail (기기 동아리 = findClub) |
-| 아래 고정 '최근 30일 N명 가입' | (응답에 없음) | new | clubX (서버 동아리는 0) |
+| ~~아래 고정 '최근 30일 N명 가입'~~ (2026-12-07 화면에서 뺐어요) | (응답에 없음) | — | — |
 | 홈 · 멤버(방장 표시 · 인사말 · NEW) | GET /clubs/{id}/members (v2 · host 하나 · 인사말 없음 · branchName 은 방장에게만 — 2026-12-02) | existing (2026-12-01) | api/club-detail.ts · use-club-detail.ts |
 | 관리 시트 › 가입 신청 목록 · [승인] · [거절](사유) | GET /clubs/{id}/join-requests · POST …/join-requests/{membershipId}/approve · reject | existing (2026-12-01) | api/use-club-detail.ts |
 | 관리 시트 › 멤버 [내보내기](사유) | POST /clubs/{id}/members/{membershipId}/kick | existing (2026-12-01) | api/use-club-detail.ts |
