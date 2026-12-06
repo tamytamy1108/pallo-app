@@ -45,7 +45,7 @@ type Props = {
   children: ReactNode;
   /** 아래 고정 바 안 (찜 · 금액 · 참여하기) */
   cta: ReactNode;
-  /** 아래 고정 바 위 한 줄 (동아리 '최근 30일 동안 N명이 가입했어요') */
+  /** 아래 고정 바 위 한 줄 (동아리 '가입 신청 n명 · 관리에서 승인해요' 같은 상태 안내) */
   ctaNote?: ReactNode;
   /** 제목 아래 붙는 것 (동아리 .lg-dmeta) */
   sub?: ReactNode;

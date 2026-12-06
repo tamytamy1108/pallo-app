@@ -48,7 +48,7 @@ const TABS: [Tab, string][] = [
 /**
  * 동아리 상세 (docs/pages/04-lounge.md '동아리 상세 탭' · '정기 모임' — 프로토타입 lgClubDetail).
  * 탭: 홈(누구나) · 게시판 · 사진첩 · 채팅(멤버 — 가입 전엔 흐린 미리보기). 탭은 위에 닿으면 위 막대 바로 아래에 붙고, 탭을 누르면 그 자리로 올라가요.
- * 아래 고정: '최근 30일 동안 N명이 가입했어요' + 찜 + 가입 신청하기 (신청했으면 '가입 신청 중' — 누르면 취소, 가입했으면 '모임 멤버'). 채팅 탭에서는 그 자리에 메시지 입력 줄.
+ * 아래 고정: 찜 + 가입 신청하기 ('최근 30일 동안 N명이 가입했어요' 줄은 2026-12-07 사용자 요청으로 뺐어요) (신청했으면 '가입 신청 중' — 누르면 취소, 가입했으면 '모임 멤버'). 채팅 탭에서는 그 자리에 메시지 입력 줄.
  * 가입은 신청제예요 (2026-11-30): 신청 → 호스트가 관리 › 가입 신청에서 승인 · 거절. 거절 · 내보내진 사람은 '다시 신청하기'. 호스트는 위 줄에 '가입 신청 n명'.
  * 서버 동아리(가짜 서버 아님)면 전부 서버(/app/api/v2/clubs/{id} · /members · /board-posts · /meetings · /photos · /chat-messages — api/use-club-detail),
  * 기기 동아리(예시 · 기기에서 만든 것)는 지금처럼 기기 상태(meet-store)로 그려요.
@@ -208,10 +208,6 @@ export default function ClubDetail() {
             <PText style={styles.j30}>승인되면 지도에 보이고, 나는 이 동아리의 호스트가 돼요</PText>
           ) : block ? (
             <PText style={styles.j30}>{block}</PText>
-          ) : x.j30 ? (
-            <PText style={styles.j30}>
-              최근 30일 동안 <PText style={styles.j30B}>{x.j30}명</PText>이 가입했어요
-            </PText>
           ) : null
         }
         cta={
