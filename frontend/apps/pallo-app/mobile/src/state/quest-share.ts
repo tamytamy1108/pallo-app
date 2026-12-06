@@ -5,9 +5,11 @@
  * - 회원만 (비회원은 보내지 않아요) · 설정 '내 퀘스트 성공을 팔로워에게 알리기'(shareProgress)가 켜져 있을 때만
  * - 같은 단계는 한 번만 (기기에 남겨요 — 다시 풀어도 또 보내지 않게)
  * 실패해도 화면에는 아무것도 안 띄워요 (축하 화면을 방해하지 않게).
+ * `LAUNCH.questShare` 가 꺼져 있으면 아무것도 보내지 않아요 (서버 `POST /me/progress/events` 가 아직 없어요).
  */
 import { sendQuestDone } from '@/api/home';
 import { getSettings } from '@/components/account/store';
+import { LAUNCH } from '@/constants/launch';
 import { STAGE_KO, type Stage } from '@/data/lessons';
 import { getMaps, toSituationMaps } from '@/data/maps';
 import { findScene } from '@/data/situation';
@@ -21,6 +23,7 @@ const sent = createStore<Record<string, number>>({}, { persist: { key: 'quest-sh
 
 /** 보낼 수 있으면 보내요. @returns 보냈으면 true */
 export function shareQuest({ key, title, href }: { key: string; title: string; href: string }) {
+  if (!LAUNCH.questShare) return false;
   if (!isMember(getMe())) return false;
   if (getSettings().shareProgress === false) return false;
   if (sent.get()[key]) return false;

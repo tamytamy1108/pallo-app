@@ -1,5 +1,5 @@
 import { jaHints } from '@/components/scene/ja-hints';
-import { autoRuby, firstRuby, kanaRuby, rubyFor, rubyModeOfTier } from '@/data/ja/furigana';
+import { autoRuby, firstRuby, kanaRuby, ruby, rubyFor, rubyModeOfTier } from '@/data/ja/furigana';
 import { getJaLesson } from '@/data/ja/levels';
 import { jaTasks } from '@/data/ja/tasks';
 import { SCENE_CONTENT } from '@/data/situation-content';
@@ -77,11 +77,6 @@ describe('교재 요미가나', () => {
       for (const m of t.en.matchAll(/([㐀-鿿々]+)《([^》]+)》/g)) seen.set(m[0], (seen.get(m[0]) ?? 0) + 1);
     }
     expect([...seen.values()].every((n) => n === 1)).toBe(true);
-    // 힌트: 패턴 → 문장 읽기 (요미가나를 다 달아요)
-    const withHint = tasks.find((t) => t.type === 'shadow' && t.hints?.length);
-    const hs = withHint?.type === 'shadow' ? (withHint.hints ?? []) : [];
-    expect(hs.map((h) => h.k)).toEqual(['패턴', '문장 읽기']);
-    expect(hs[1]?.text).toContain('《');
   });
   it('Lv.1 (초급): 요미가나를 모두 그대로', () => {
     const lv1 = getJaLesson(11, 1);
@@ -112,5 +107,25 @@ describe('kanaRuby — 초급 히라가나 + 로마자', () => {
   test('へは · 말줄임표 앞 は', () => {
     expect(kanaRuby('渋谷《しぶや》へは')).toBe('し《shi》ぶ《bu》や《ya》へ《e》は《wa》');
     expect(kanaRuby('数字《すうじ》は…')).toBe('す《su》う《u》じ《ji》は《wa》…');
+  });
+  it('Lv.2 따라 말하기 힌트: 카드 읽기만 · 카드에 안 보이는 한자 읽기만 · 문장 순서는 안 알려 줘요 (2026-12-07)', () => {
+    let hinted = 0;
+    for (let u = 1; u <= 40; u++) {
+      const D = getJaLesson(12, u);
+      if (!D) continue;
+      for (const t of jaTasks(D, 'jpat', 'k')) {
+        if (t.type !== 'shadow' || !t.hints?.length) continue;
+        hinted++;
+        expect(t.hints.map((h) => h.k)).toEqual(['카드 읽기']);
+        for (const part of t.hints[0].text.split(/\s{3}/)) {
+          expect(part).toContain('《');
+          expect(t.en.includes(part)).toBe(false);
+        }
+      }
+    }
+    expect(hinted).toBeGreaterThan(0);
+  });
+  it('괄호 안 한자의 읽기는 괄호를 덮지 않아요 (「酷いね」)', () => {
+    expect(ruby('「酷いね」と', '「ひどいね」と')).toBe('「酷《ひど》いね」と');
   });
 });

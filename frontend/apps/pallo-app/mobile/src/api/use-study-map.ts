@@ -17,7 +17,7 @@ import { FIXED_BOOK_MAX_LEVEL, type StudyMap, type StudyMapUnit } from './study-
 export type MapUnit = {
   /** 과 구분 · 진도 키('레벨:key:단계') = 앱 과 번호 — 라이브러리 · 레슨과 같은 키 */
   key: string;
-  /** 앱 과 번호 (레슨 주소 ?unit= · 건너뛰기 테스트). 앱 교재 목록에 없는 세트(레벨 0 ~ 2)면 null — 눌러도 '교재가 들어오면 열려요' */
+  /** 앱 과 번호 (레슨 주소 ?unit= · 건너뛰기 테스트). 레벨 0 ~ 2 는 세트 번호, 3 · 4 는 앱 과에 이어진 번호 */
   no: number | null;
   /** 칩 글자 ('1과' · '1회') — data/library unitChip */
   chip: string;
@@ -49,10 +49,11 @@ const unitOf = (L: StudyLevel, ls: Lesson): MapUnit => ({ key: String(ls.no), no
 /** 서버 과 목록 → 맵 과 (레벨 0 ~ 2: 세트 = 과 · 3 · 4: 교재 = 회차). 순서 · 이름 · 진도 키는 라이브러리 교재 목록과 같아요 */
 export function toMapUnits(map: StudyMap): MapUnit[] {
   const L = STUDY_LEVELS.find((x) => x.lv === map.level);
+  // 레벨 0 ~ 2: 세트 = 과, 콘텐츠도 서버에 있어요 (GET /study-map/lessons/:과)
   if (map.level <= FIXED_BOOK_MAX_LEVEL)
     return map.units.map((u) => {
-      const ls = L?.lessons.find((x) => x.no === u.setNumber);
-      return L && ls ? unitOf(L, ls) : { key: String(u.setNumber), no: u.setNumber, chip: `${u.setNumber}과`, name: `${u.setNumber}과 ${u.setName}`, title: u.setName, hasData: false };
+      const chip = L ? unitChip(L, u.setNumber) : `${u.setNumber}과`;
+      return { key: String(u.setNumber), no: u.setNumber, chip, name: `${chip} ${u.setName}`, title: u.setName, hasData: true };
     });
   // 레벨 3 · 4: 앱 과에 이어지는 교재만 · 라이브러리 순서(1회 · 2회 …)로 · 같은 과가 두 번 오면 한 번만
   const nos = new Set(map.units.map((u) => lessonFor(L, u)?.no).filter((n): n is number => n != null));

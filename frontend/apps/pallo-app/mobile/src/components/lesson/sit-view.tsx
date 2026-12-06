@@ -87,7 +87,7 @@ export function SitView({ doneLabel = '완료하기', D, skey, source, onFinish,
       ) : (
         <StudyLayout>
           <View style={styles.scene}>
-            <Image source={LESSON_PHOTOS[Sc.photo]} style={styles.photo} contentFit="cover" cachePolicy="memory-disk" priority="high" transition={0} accessibilityLabel="호텔 로비 사진" />
+            <Image source={LESSON_PHOTOS[Sc.photo] ?? { uri: Sc.photo }} style={styles.photo} contentFit="cover" cachePolicy="memory-disk" priority="high" transition={0} accessibilityLabel="호텔 로비 사진" />
             {P.map((p, i) => (
               <Pressable
                 key={p.name}

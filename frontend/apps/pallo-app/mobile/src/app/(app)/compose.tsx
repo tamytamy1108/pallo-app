@@ -22,7 +22,8 @@ import { LG_PCAT } from '@/data/lounge';
 import { getLounge, setLoungeTab } from '@/data/lounge-store';
 import { clampPostRatio, plainFraming, type PhotoFraming } from '@/lib/photo-framing';
 import { useMe } from '@/state/me';
-import { sparkNote } from '@/state/sparks';
+import { seeSparks } from '@/lib/see';
+import { sparkMonthTalk, sparkNote } from '@/state/sparks';
 
 /*
  * 글쓰기 2단계 (프로토타입 lgPostNew · lgPostStep1 · lgPostStep2).
@@ -126,8 +127,9 @@ export default function ComposeScreen() {
           const tab = getLounge().tab;
           if (tab !== 'all' && tab !== 'com') setLoungeTab('com');
           close();
-          // 첫 글 스파크는 실서버 응답(sparks)으로 — 가짜 서버는 없어요
-          showToast('커뮤니티에 올렸어요' + sparkNote(p.sparks ?? 0));
+          // 이달의 소통: 실서버는 응답(sparks)으로, 가짜 서버는 앱 장부로 (마지막 점검 2026-12-07 — 글을 써도 안 쌓였어요)
+          const got = p.sparks ?? sparkMonthTalk();
+          showToast('커뮤니티에 올렸어요' + sparkNote(got), seeSparks(got));
         },
         onError: (e: unknown) => showToast(apiErrorMessage(e)),
       },

@@ -47,6 +47,9 @@ export function hrefOf(type: unknown, referenceId: unknown): Href | undefined {
     // 보상 아이템 받음 — 내 리워드 › 보상 칸 (받은 창은 앱 어디서든 저절로 떠요 · components/my/reward-sheet)
     case 'REWARD':
       return '/me/rewards?tab=rewards' as Href;
+    // 포인트 · 스파크 받음 — 내 리워드 › 스파크 칸
+    case 'SPARK':
+      return '/me/rewards?tab=sparks' as Href;
     // 신고 처리 · 반려 — 설정 › 신고 내역(내가 한 신고)에서 결과 메모를 봐요
     case 'USER_REPORT':
       return '/me/settings/reports';

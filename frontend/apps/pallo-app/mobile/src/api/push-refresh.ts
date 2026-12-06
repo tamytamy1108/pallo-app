@@ -22,6 +22,9 @@ export function refreshForPush(type: unknown) {
     // 보상 아이템 받음 — 받은 창(RewardHost) · 내 리워드 보상 칸 · 가진 것(꾸미기)
     case 'REWARD':
       return refresh(queryKeys.myRewards, queryKeys.myAvatar);
+    // 포인트 · 스파크 받음(번개 · 정기 모임 참여) — 스파크 잔액 · 모으기 내역 · 마이 숫자 · 이번 주 포인트
+    case 'SPARK':
+      return refresh(queryKeys.mySparks, queryKeys.myPage, queryKeys.myPoints);
     // 이벤트 제안 확정 · 반려 — '내가 제안한 이벤트' 카드 상태와 (확정이면 새로 열린) 이벤트 목록
     case 'EVENT_PROPOSAL':
       return refresh(queryKeys.eventProposals, queryKeys.events);

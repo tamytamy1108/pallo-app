@@ -121,9 +121,10 @@ export default function SettingsScreen() {
           <LoadRow title="효과음" failed={prefs.failed} onRetry={prefs.retry} />
         )}
       </Sec>
+      {LAUNCH.questShare || LAUNCH.block ? (
       <Sec title="안전">
-        {/* 예전 저장에는 이 값이 없어요 → 없으면 켜진 걸로 (state/quest-share) */}
-        {notiOk ? (
+        {/* 예전 저장에는 이 값이 없어요 → 없으면 켜진 걸로 (state/quest-share) · 퀘스트 알리기는 LAUNCH.questShare 일 때만 */}
+        {!LAUNCH.questShare ? null : notiOk ? (
           <ToggleRow
             title="내 퀘스트 성공을 팔로워에게 알리기"
             sub="레슨 단계 · 상황 맵 퀘스트를 끝내면 팔로워 알림함에 떠요"
@@ -135,6 +136,7 @@ export default function SettingsScreen() {
         )}
         {LAUNCH.block ? <GoRow title="차단한 멤버" value={blocks.data ? `${blocks.data.total}명` : ''} onPress={() => setSheet('block')} /> : null}
       </Sec>
+      ) : null}
       <Sec title="도움">
         <GoRow title="자주 묻는 질문" onPress={() => go('/me/support')} />
         <GoRow

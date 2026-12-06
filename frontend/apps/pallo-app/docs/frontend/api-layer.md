@@ -88,11 +88,9 @@ if (data.items.length === 0) return <EmptyState title="아직 공지가 없어�
 
 ### 3. 학습 (16 ~ 30)
 
-- ✅ 16 상황 맵 — `situationMapsQuery()` (서버 줄 `MapRow[]` → `select` 에서 `toSituationMaps` 로 열린 맵 · 곧 열릴 맵). 라이브러리 탭 · 장면 화면 · 리스닝 룸 제목. 장면 줄은 콘텐츠 대신 `contentId` 만 가져요
-- ✅ 17 책장 · 과 목록 — `bookShelfQuery()` → `GET /library/books` (언어별 책장, 권마다 과 목록 `study` 포함). 라이브러리 탭 · 교재 소개 · 과 화면 · 리스닝 룸 제목
-  - **백엔드에 제안**: 인벤토리에는 `/library/books/:id/lessons` 만 있어요. 섬 지도가 모든 권의 진도(3/20과)를 한 번에 그려서, 책장 전체를 한 번에 주는 `GET /library/books` 가 있으면 좋아요
-- ✅ 18 과 콘텐츠 — `GET /lessons/:id` 하나를 세 함수로: `fetchPatternLesson`(Lv.1 · 2, id `1-1`) · `fetchUnit34`(Lv.3 · 4, id `3-101`) · `fetchSceneContent`(상황 장면, id = 맵 데이터의 `contentId`). 레슨 · Lv.3/4 레슨 · 장면 · 장면 단계 화면 (`components/scene/use-scene.ts`). 없는 id = `NOT_FOUND` → '준비 중' · '곧 열려요'
-  - 서버 응답으로 바꿀 때: Lv.3 `liveFix` 가 정규식 · 함수라 JSON 으로 못 와요 → 서버 모양(패턴 문자열 등)을 따로 정해야 해요 (B2)
+- ✅ 16 상황 맵 · 장면 콘텐츠 — **서버에 묻지 않고 늘 앱에 든 값** (2026-12-06 결정: 바뀌지 않는 콘텐츠). `situationMapsQuery()` · `sceneContentQuery()` 는 그대로 쓰고, `fetchSituationMaps` · `fetchSceneContent` 가 `data/maps` · `data/situation-content` 를 돌려줘요. 서버는 장면을 깼을 때 보상(진도 · 스탬프 — `api/learn-progress`)만 받아요
+- ✅ 17 책장 · 과 목록 — `bookShelfQuery()`. 책장 틀(교재 이름 · 표지 · 단계 · 차례)은 앱에 든 `BOOKS`, **영어 Lv.0 ~ 2 과 목록 · 요약은 서버** `GET /study-map?language=&level=` 의 `units[].summary` (레벨 셋을 한 번에, `mergeServerLessons`). 서버에 있는 과만 열리고 차례에만 있는 과는 커밍순. Lv.3 · 4 · 일본어는 아직 앱에 든 값
+- ✅ 18 과 콘텐츠 — 영어 Lv.0 ~ 2 는 **서버** `GET /study-map/lessons/:setNumber?language=&level=` (콘솔 교재 퀴즈 세트 전체, 콘솔 상세와 같은 모양) → `api/study-lesson` 이 `Lesson0` · `LessonData` 로 바꿔요. 콘솔에 칸이 없는 것(워밍업 질문 뜻 · 예시 답, Bank 짝 맞추기 뜻, 프리토킹 연습 대본, Lv.0 우리말 제목)은 비우고, 패턴 · 미션 정규식은 형광펜 · 미션 낱말로 만들어요. 스피킹 퀴즈는 콘솔에 등록한 문항(없으면 패턴 예문 · Bank). Lv.3 · 4 (`fetchUnit34`) · 일본어(`fetchJaLesson`)는 서버 콘텐츠가 아직 없어 앱에 든 값. 없는 과 = `NOT_FOUND` → '준비 중'
 - ✅ 홈 스터디 맵 과 목록 — `useStudyMapUnits(lv)` (`api/use-study-map.ts`) → `GET /study-map?language=ENGLISH&level=` (백엔드 `MobileStudyMapController`, 콘솔 교재 · 퀴즈 세트 · 앱 공개만). 레벨 0 ~ 2 = 그 레벨 교재 한 권의 세트(과 = 세트 번호), 3 · 4 = 최근 등록 교재 10권(교재마다 세트 하나 · 과 = 교재 id · 최신이 1회). 레벨 5 · 일본어는 아직 없어요(일본어 맵은 앱에 든 목록). 정류장(단계) · 진도 · 이번 주 진도 · 보상 상자는 아직 앱 값
 - 미리 받기는 없어요 (화면이 열릴 때 받아요). 교재 · 맵 · 과 콘텐츠는 10분 동안 다시 받지 않아요
 - ☐ 19 · 20 · 21 진도 · 저장 · 완료 — `state/progress.ts` · 포인트 장부(`state/ledger.ts`)와 같이 옮겨요 (다음 차례)

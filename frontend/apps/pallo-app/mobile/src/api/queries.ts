@@ -378,9 +378,9 @@ export const reportReasonsQuery = () =>
 /** 서버 줄 → 화면 모양 (열린 맵 · 곧 열릴 맵). 함수가 늘 같아야 Query 가 결과를 기억해요 */
 const selectSituationMaps = (rows: MapRow[]) => toSituationMaps(rows);
 
-/** 16 /library/maps → { maps, soon } */
+/** 16 상황 맵 (앱에 든 값) → { maps, soon } */
 export const situationMapsQuery = () =>
-  queryOptions({ queryKey: queryKeys.situationMaps, queryFn: ({ signal }) => fetchSituationMaps({ signal }), select: selectSituationMaps, staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.situationMaps, queryFn: () => fetchSituationMaps(), select: selectSituationMaps, staleTime: CONTENT_STALE_MS });
 
 /** 17 /library/books — 언어별 책장 */
 export const bookShelfQuery = () => queryOptions({ queryKey: queryKeys.bookShelf, queryFn: ({ signal }) => fetchBookShelf({ signal }), staleTime: CONTENT_STALE_MS });
@@ -399,15 +399,15 @@ export const patternLessonQuery = (lv: number, unit: number) =>
 
 /** 18 /lessons/:id — 일본어 교재 한 과 (레벨 코드 10 ~) */
 export const jaLessonQuery = (lv: number, unit: number) =>
-  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, unit)), queryFn: ({ signal }) => fetchJaLesson(lv, unit, { signal }), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, unit)), queryFn: () => fetchJaLesson(lv, unit), staleTime: CONTENT_STALE_MS });
 
 /** 18 /lessons/:id — Lv.3 · 4 한 회차 */
 export const unit34Query = (lv: 3 | 4, no: number) =>
-  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, no)), queryFn: ({ signal }) => fetchUnit34(lv, no, { signal }), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, no)), queryFn: () => fetchUnit34(lv, no), staleTime: CONTENT_STALE_MS });
 
-/** 18 /lessons/:id — 상황 장면 콘텐츠 */
+/** 상황 장면 콘텐츠 (앱에 든 값) */
 export const sceneContentQuery = (contentId: string) =>
-  queryOptions({ queryKey: queryKeys.lesson(contentId), queryFn: ({ signal }) => fetchSceneContent(contentId, { signal }), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.lesson(contentId), queryFn: () => fetchSceneContent(contentId), staleTime: CONTENT_STALE_MS });
 
 /** GET /ai-talks/quota — 오늘 이 과의 AI 프리토킹 횟수 · 그 교재 세트로 시작할 수 있는지. 날이 바뀌면 달라지니 늘 새로 받아요 */
 export const aiTalkQuotaQuery = (lessonId: string, book: AiTalkBook | null) =>

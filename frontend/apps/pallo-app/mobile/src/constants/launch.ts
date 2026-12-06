@@ -2,6 +2,12 @@
  * 출시 때 켜 둘 기능 (2026-11-26 백엔드와 정함).
  * false 인 기능은 들어가는 곳(탭 · 버튼 · 메뉴 · 카드)만 숨겨요 — 화면 · 데이터 코드는 그대로 두니 true 로 바꾸면 다시 보여요.
  */
+/**
+ * 개발용 빌드 — 로컬 개발 서버(__DEV__)이거나 dev 스테이지로 배포한 웹(mobile-dev · mobile-mdev: 배포 태스크가
+ * `EXPO_PUBLIC_APP_STAGE=dev` 를 넣어요). prod 웹 · 스토어 빌드는 아니에요. 출시 전 기능을 dev 에서만 켜 볼 때 써요.
+ */
+export const DEV_BUILD = __DEV__ || process.env.EXPO_PUBLIC_APP_STAGE === 'dev';
+
 export const LAUNCH = {
   /** 추천 · 커뮤니티 위 스토리 줄 · + 만들기의 '스토리 올리기' */
   story: false,
@@ -21,10 +27,14 @@ export const LAUNCH = {
   japanese: true,
   /** 라이브러리 언어 메뉴의 일본어 › 상황 맵. true 면 일본어를 골라 일본어 상황 맵을 할 수 있어요 — 일본어 스터디 맵은 `japanese` 가 켜질 때까지 커밍순 (2026-12-03 사용자: 일본어 상황 맵 다시 열어 줘) */
   japaneseSituation: true,
-  /** 스터디 맵 Lv.0~2 과 목록 ('스터디 맵 이어서' · 과 줄). false 면 과마다 점선 '커밍순' (2026-12-03 사용자: 1차 출시는 커밍순) */
-  studyLessons: false,
+  /** 스터디 맵 Lv.0~2 과 목록 ('스터디 맵 이어서' · 과 줄). false 면 과마다 점선 '커밍순' (2026-12-03 사용자: 1차 출시는 커밍순).
+   *  2026-12-07 사용자: dev 빌드에서만 켜 줘 — 과 콘텐츠가 서버(콘솔 교재 퀴즈 세트)에서 오는지 dev 에서 확인 */
+  studyLessons: DEV_BUILD,
   /** 스터디 맵 Lv.3 · 4 과 화면의 리스닝 룸 · 예습 · 본학습 · 복습. false 면 커밍순 — 과 화면(자료 PDF 내려받기)은 열려요 (2026-12-03) */
   studySteps: false,
+  /** 퀘스트 성공을 팔로워에게 알리기 (state/quest-share · 설정 › 안전의 줄). false 면 이벤트를 보내지 않고 설정 줄도 숨겨요.
+   *  서버 `POST /me/progress/events` 가 아직 없어요 (2026-12-07 사용자: 잠시 숨겨 두자) */
+  questShare: false,
   /** 홈 스터디 맵 카드. false 면 그 자리에 상황 맵 카드 (components/home/sit-home-map · 2026-12-03 시안) */
   homeStudyMap: false,
 } as const;

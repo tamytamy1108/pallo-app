@@ -7,7 +7,8 @@ import { SCENE_YOMI } from './scene-yomi';
 import type { JaLine, JaWord } from './types';
 
 const KANJI = /[㐀-鿿々]/;
-const KANA = /[぀-ヿ。、！？!?・ー]/;
+// 괄호(「」『』（）)도 읽기와 같이 붙어 있으면 떼요 — 「酷いね」 의 읽기가 괄호까지 덮었어요 (마지막 점검 2026-12-07)
+const KANA = /[぀-ヿ。、！？!?・ー「」『』（）]/;
 
 /** 한 어절에 읽기 달기 (한자가 없거나 읽기가 같으면 그대로) */
 export function rubyToken(tok: string, yomi: string) {
