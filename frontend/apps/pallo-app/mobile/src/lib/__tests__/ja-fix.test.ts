@@ -73,3 +73,12 @@ describe('일본어 형광펜은 낱말 단위로 (사용자 요청 2026-12-06)'
     expect(fixes('観光です。', '観光で来ました。')).toEqual(['来ました']);
   });
 });
+
+describe('가나만 쓴 글도 낱말만 칠해요 (점검 2026-12-07)', () => {
+  const fixes = (a: string, b: string) => diffWords(a, b).filter((p) => p.fix != null).map((p) => p.fix);
+  it('조사 앞에서 멈춰요', () => {
+    expect(fixes('わたしはがくせいです。', 'わたしはがくせいでした。')).toEqual(['でした']);
+    expect(fixes('ねこがすきです。', 'いぬがすきです。')).toEqual(['いぬ']);
+    expect(fixes('東京にいきます。', '東京にいきました。')).toEqual(['いきました']);
+  });
+});

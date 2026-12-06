@@ -93,7 +93,8 @@ export function jaHints(x: JaHintInput): HintStep[] {
       ? sceneWords(x.c, `${x.ans} ${x.say ?? ''}`)
       : [...new Set([...sceneWords(x.c, sayForWords), ...sceneWords(x.c, x.ans, undefined, inAll)])].slice(0, 3);
   // 뜻이 이미 화면(한국어 상황 설명)이나 앞 힌트(상대 말 뜻)에 있는 낱말은 빼요 (사용자 요청 2026-12-06 — 여권 · パスポート 가 두 번 나왔어요)
-  const koSeen = [...(x.koShown ?? []), ...(x.cards ? [] : [sayKo ?? ''])].filter(Boolean);
+  // 상대 말 뜻 힌트는 낱말보다 앞에 열릴 때만 (듣고 답하기는 낱말 → 뜻 순서라 넣지 않아요 · 점검 2026-12-07)
+  const koSeen = [...(x.koShown ?? []), ...(x.cards || x.sayShown === false ? [] : [sayKo ?? ''])].filter(Boolean);
   const meaningOf = (line: string) => line.slice(line.indexOf(' · ') + 3).trim();
   const words = (x.cards ? words0 : words0.filter((w) => !koSeen.some((k) => k.includes(meaningOf(w)))));
   const grammar = x.blank ? null : grammarTip(x.c, x.ans, undefined, others);

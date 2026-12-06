@@ -96,6 +96,9 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const [floatH, setFloatH] = useState(0);
   // 아래 입력 칸 높이 — 예시 · 전구 묶음을 그 바로 위에 띄워요
   const [barH, setBarH] = useState(0);
+  // 입력 칸 바로 위 — 키보드가 올라오면 그만큼 같이 올라가요 (절대 위치는 부모 아래 여백을 안 봐서 따로 더해요 · 점검 2026-12-07)
+  // 입력 칸 높이를 재기 전 첫 장면엔 숨겨요 (탭 위에 겹쳤다가 튀어 오르지 않게)
+  const floatStyle = useAnimatedStyle(() => ({ bottom: barH + kb.lift.value, opacity: barH ? 1 : 0 }), [barH]);
   const done = over || i >= N;
 
   const mine = log.filter((m): m is Extract<Msg, { who: 'me' }> => m.who === 'me' && !m.retry);
@@ -316,7 +319,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
           {/* 바탕 없이 대화 위에 떠요 — 버튼만 보이고 뒤로 대화가 비쳐요 (2026-12-03).
             아래 입력 칸 다음에 그려서 입력 칸 위 흐림(BandFade)이 전구 · 예시를 덮지 않아요 (2026-12-06 — 전구 아래가 하얗게 흐려졌어요) */}
           {done ? null : (
-            <View style={[styles.float, { bottom: barH }]} onLayout={(e) => setFloatH(e.nativeEvent.layout.height)}>
+            <Animated.View style={[styles.float, floatStyle]} onLayout={(e) => setFloatH(e.nativeEvent.layout.height)}>
               {ex ? (
                 <Appear kind="rise" style={styles.exs}>
                   {exs.map((x, k) => (
@@ -355,7 +358,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
                   }}
                 />
               </View>
-            </View>
+            </Animated.View>
           )}
         </Animated.View>
       </View>
