@@ -183,7 +183,7 @@ function DeviceMeetDetail({ m }: { m: Meet }) {
                     : rejected && rej
                       ? `거절됐어요 · ${rejectPhrase(rej.code)}`
                       : expired
-                        ? '호스트가 답하지 않아 신청이 끝났어요 · 다시 신청할 수 있어요'
+                        ? '호스트가 답하지 않아 신청이 끝났어요'
                         : '참여가 확정되면 장소와 주소가 보여요'}
                 </PText>
               )
