@@ -71,7 +71,7 @@ export default function MyBranchLinksScreen() {
         {/* 지금 연동된 지점 (회원만 · 2026-11-28): 요청 이력이 없어도 보여요. 그 지점의 마지막 '연동됨' 요청이 있으면 날짜 · 누르면 요청 내용 */}
         {linked.length ? (
           <View>
-            <Head>연동된 지점</Head>
+            <Head style={styles.first}>연동된 지점</Head>
             {linked.map((b) => {
               const r = q.data.done.find((x) => x.branchName === b && x.status === 'APPROVED');
               return <LinkedRow key={b} branch={b} r={r} onPress={r ? () => setOpen(r) : undefined} />;
@@ -81,7 +81,7 @@ export default function MyBranchLinksScreen() {
         {/* 이미 연동된 회원은 연동 결과(연동됨 · 반려됨)만 — 확인 중 요청 · 다른 지점 요청 · 다시 요청하기는 안 보여요 (2026-11-28) */}
         {!linked.length && q.data.pending.length ? (
           <View>
-            <Head>확인 중</Head>
+            <Head style={styles.first}>확인 중</Head>
             {q.data.pending.map((r) => (
               <LinkRow key={r.id} r={r} onPress={() => setOpen(r)} />
             ))}
@@ -89,7 +89,7 @@ export default function MyBranchLinksScreen() {
         ) : null}
         {q.data.done.length ? (
           <View>
-            <Head>연동 이력</Head>
+            <Head style={!linked.length && !q.data.pending.length ? styles.first : undefined}>연동 이력</Head>
             {q.data.done.map((r) => (
               <LinkRow key={r.id} r={r} onPress={() => setOpen(r)} />
             ))}
@@ -231,7 +231,9 @@ function LinkSheet({ r, retryable, onClose, onRetry }: { r: LinkRequestRow | nul
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.7 },
-  body: { paddingTop: 4, gap: 18 },
+  body: { gap: 18 },
+  // 맨 위 머리는 제목 줄 아래 16 (AccountPage 기본) 에 바로 — 머리 위 22 는 두 번째 칸부터 (2026-12-07)
+  first: { marginTop: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, borderBottomWidth: 1.5, borderColor: Colors.line },
   b: { fontFamily: Font.body900, fontSize: 15.5, lineHeight: 22 },
   s: { marginTop: 3, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },

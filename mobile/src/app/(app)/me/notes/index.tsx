@@ -116,7 +116,7 @@ function NotesList() {
 
   return (
     <AccountPage title="PRO'S NOTE" bodyStyle={styles.body} scrollRef={scroll}>
-      <PText style={styles.intro}>수업이 끝나면 프로님이 그날 배운 표현 · 바로잡은 문장 · 질문을 정리해서 보내 줘요. 마음에 드는 건 저장해 두고 다시 봐요.</PText>
+      <PText style={styles.intro}>{'수업이 끝나면 그날 배운 표현을 정리해서 보내 줘요.\n마음에 드는 건 저장해 두고 다시 봐요.'}</PText>
       {/* 리더: 아직 안 보낸 내 노트 (프로토타입 '오늘 … 노트 쓰는 중') — 누르면 이어 쓰기 */}
       {drafts.map((d) => (
         <Box
@@ -263,7 +263,8 @@ function Tile({ icon, title, n, unit, preview, sv, onPress }: { icon: ReactNode;
 }
 
 const styles = StyleSheet.create({
-  body: { paddingTop: 8, gap: 12 },
+  // 제목 줄 아래 16 (AccountPage 기본) · 칩 줄 → 달 이름 14 (칸 사이 12 + ym 2)
+  body: { gap: 12 },
   intro: { fontFamily: Font.body700, fontSize: 13, lineHeight: 20, color: Colors.inkSub },
   wait: { paddingVertical: 14, paddingHorizontal: 16, gap: 2 },
   waitB: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
@@ -285,7 +286,7 @@ const styles = StyleSheet.create({
   tabOn: { backgroundColor: Colors.ink },
   tabText: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
   group: { gap: 12 },
-  ym: { marginTop: 4, marginHorizontal: 2, marginBottom: -2, fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
+  ym: { marginTop: 2, marginHorizontal: 2, marginBottom: -2, fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   list: { paddingVertical: 4, paddingHorizontal: 14 },
   it: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 14, paddingLeft: 14, paddingRight: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 20, backgroundColor: Colors.white },
   itB: { flex: 1, minWidth: 0, gap: 3 },

@@ -517,7 +517,8 @@ const styles = StyleSheet.create({
   spark: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingHorizontal: 2 },
   sparkT: { fontFamily: Font.display, fontSize: 13, lineHeight: 18 },
   sticky: { backgroundColor: Colors.cream, borderBottomWidth: 1.5, borderColor: Colors.line, zIndex: 2 },
-  prev: { paddingTop: 8, paddingHorizontal: 16, paddingBottom: 6, alignItems: 'center' },
+  // 제목 줄 아래 16 (다른 마이 하위 화면과 같게 · 2026-12-07)
+  prev: { paddingTop: 16, paddingHorizontal: 16, paddingBottom: 6, alignItems: 'center' },
   tools: { flexDirection: 'row', gap: 6, justifyContent: 'center', marginTop: 8 },
   toolBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 30, paddingHorizontal: 12, borderRadius: 15, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.white },
   toolT: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },

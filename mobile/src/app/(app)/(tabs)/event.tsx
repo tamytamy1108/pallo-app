@@ -159,7 +159,8 @@ const styles = StyleSheet.create({
   chipT: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17, color: Colors.inkSub },
   feedWrap: { paddingHorizontal: 16 },
   feed: { paddingTop: 12, gap: 22 },
-  tabs: { flexDirection: 'row', gap: 18, height: 39, borderBottomWidth: 1, borderColor: Colors.line, marginBottom: -10 },
+  // 탭 글자가 줄 가운데라 위 칸 → 글자가 라운지 챌린지 탭 줄(진행 중 | 참여 중)과 같아 보이게 -8 (2026-12-07)
+  tabs: { flexDirection: 'row', gap: 18, height: 39, borderBottomWidth: 1, borderColor: Colors.line, marginTop: -8, marginBottom: -10 },
   tab: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2, height: 38 },
   tabT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   tabN: { fontFamily: Font.display, fontSize: 11, lineHeight: 14 },

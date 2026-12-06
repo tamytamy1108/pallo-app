@@ -383,7 +383,8 @@ function Field({ label, value, onChange, placeholder, max, grow }: { label: stri
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  body: { paddingTop: 8, gap: 6 },
+  // 첫 머리(계정)가 제목 줄 아래 16: 위 2 + 머리 marginTop 14 (2026-12-07)
+  body: { paddingTop: 2, gap: 6 },
   h: { marginTop: 14, marginBottom: 2, marginHorizontal: 4, fontFamily: Font.body900, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
   card: { paddingVertical: 2, paddingHorizontal: 14 },
   line: { borderTopWidth: 1.5, borderColor: Colors.line },

@@ -59,7 +59,7 @@ export function BioSheet({ open, onClose, bio }: { open: boolean; onClose: () =>
       onClose={onClose}
       title="한 줄 소개"
       footer={<Button label={save.isPending ? '저장하는 중…' : '저장하기'} wide disabled={save.isPending} onPress={submit} />}>
-      <PText style={styles.desc}>프로필에 보여요 · 라운지 멤버들이 나를 알아볼 수 있게 짧게 남겨 보세요.</PText>
+      <PText style={styles.desc}>프로필에 보여요. 나를 짧게 소개해 보세요.</PText>
       <View style={styles.field}>
         <TextField
           value={draft}

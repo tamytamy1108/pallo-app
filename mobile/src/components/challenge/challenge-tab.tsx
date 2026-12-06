@@ -151,7 +151,7 @@ function Body({
   return (
     <>
       {hot.length ? (
-        <LgIn index={0} style={styles.hotWrap}>
+        <LgIn index={0}>
           <LoungeHotBox list={hot} />
         </LgIn>
       ) : null}
@@ -260,10 +260,10 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   // .lg-feed: 위 12 · 옆 16, 칸 사이 22
   feed: { paddingTop: 12, paddingHorizontal: 16, gap: 22 },
-  hotWrap: { marginBottom: 18 },
   hs: { marginTop: -6, marginHorizontal: -16, marginBottom: 4 },
   hsIn: { gap: 12, paddingTop: 6, paddingHorizontal: 16, paddingBottom: 14 },
-  seg: { flexDirection: 'row', alignItems: 'flex-end', gap: 18, marginTop: 4, marginBottom: -8, borderBottomWidth: 1.5, borderColor: Colors.line },
+  // 위 칸 → 진행 중 | 참여 중 탭 줄은 피드 칸 사이 22 그대로 (이벤트 탭 줄과 같게 · 2026-12-07)
+  seg: { flexDirection: 'row', alignItems: 'flex-end', gap: 18, marginBottom: -8, borderBottomWidth: 1.5, borderColor: Colors.line },
   segBtn: { paddingBottom: 9 },
   segT: { fontFamily: Font.body900, fontSize: 16, lineHeight: 24, color: SUB },
   segN: { fontFamily: Font.body800, fontSize: 12 },
