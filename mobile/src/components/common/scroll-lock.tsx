@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { EVENT_OPENS, LOUNGE_OPENS, MemberLock } from '@/components/common/member-lock';
+import { EVENT_OPENS, LOUNGE_OPENS, MemberLock, type Open } from '@/components/common/member-lock';
 import { memberGate } from '@/components/common/trial-guide';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors } from '@/constants/theme';
@@ -44,6 +44,7 @@ export function ScrollLock({
   panel,
   inset = 0,
   locked: given,
+  opens,
   children,
 }: {
   screen: LockScreen;
@@ -51,19 +52,21 @@ export function ScrollLock({
   panel?: ReactNode;
   inset?: number;
   locked?: boolean;
+  /** 잠김 칸 아이콘 줄 — 안 주면 화면에 맞게 (라운지 · 이벤트 탭) · 상세는 종류마다 (DetailFrame) */
+  opens?: Open[];
   children: ReactNode;
 }) {
   const byMe = useMe((m) => !canUse(m, 'fullScroll'));
   const locked = given ?? byMe;
   if (!locked) return children;
   return (
-    <LockedTail screen={screen} peek={peek} panel={panel} inset={inset}>
+    <LockedTail screen={screen} peek={peek} panel={panel} inset={inset} opens={opens}>
       {children}
     </LockedTail>
   );
 }
 
-function LockedTail({ screen, peek, panel, inset, children }: { screen: LockScreen; peek: number; panel?: ReactNode; inset: number; children: ReactNode }) {
+function LockedTail({ screen, peek, panel, inset, opens, children }: { screen: LockScreen; peek: number; panel?: ReactNode; inset: number; opens?: Open[]; children: ReactNode }) {
   const { height } = useWindowDimensions();
   const panelRef = useRef<ComponentRef<typeof View>>(null);
   const counted = useRef(false);
@@ -111,7 +114,7 @@ function LockedTail({ screen, peek, panel, inset, children }: { screen: LockScre
       </View>
       <View ref={panelRef} collapsable={false} style={[styles.panel, { paddingHorizontal: inset }]}>
         {/* 아이콘 줄은 화면에 맞게 — 라운지는 글쓰기 · 댓글 · 번개 · 동아리, 이벤트는 참여 · 제안 · 빈자리 알림 */}
-        {panel ?? <MemberLock title={LOCK_TOAST} sub="지금은 위쪽만 미리 볼 수 있어요. 지점에서 연동하면 끝까지 열려요." opens={screen === 'lounge' ? LOUNGE_OPENS : screen === 'event' ? EVENT_OPENS : undefined} />}
+        {panel ?? <MemberLock title={LOCK_TOAST} sub="지금은 위쪽만 미리 볼 수 있어요. 지점에서 연동하면 끝까지 열려요." opens={opens ?? (screen === 'lounge' ? LOUNGE_OPENS : screen === 'event' ? EVENT_OPENS : undefined)} />}
       </View>
     </View>
   );
