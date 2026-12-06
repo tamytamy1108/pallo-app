@@ -94,6 +94,8 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   useEndOnKeyboard(scroll);
   // 전구 · '대화 마치기' 줄은 대화 위에 떠 있어요 — 그 높이만큼 대화 아래를 비워 마지막 말이 가리지 않게
   const [floatH, setFloatH] = useState(0);
+  // 아래 입력 칸 높이 — 예시 · 전구 묶음을 그 바로 위에 띄워요
+  const [barH, setBarH] = useState(0);
   const done = over || i >= N;
 
   const mine = log.filter((m): m is Extract<Msg, { who: 'me' }> => m.who === 'me' && !m.retry);
@@ -249,49 +251,6 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
                 </>
               )}
             </Animated.ScrollView>
-            {/* 바탕 없이 대화 위에 떠요 — 버튼만 보이고 뒤로 대화가 비쳐요 (2026-12-03) */}
-            {done ? null : (
-              <View style={styles.float} onLayout={(e) => setFloatH(e.nativeEvent.layout.height)}>
-                {ex ? (
-                  <Appear kind="rise" style={styles.exs}>
-                    {exs.map((x, k) => (
-                      <Pressable
-                        key={k}
-                        onPress={() => {
-                          setDraft(x);
-                          setMode('write');
-                        }}
-                        accessibilityRole="button"
-                        accessibilityLabel={x}
-                        style={styles.ex}>
-                        <PText style={styles.exText}>{x}</PText>
-                      </Pressable>
-                    ))}
-                  </Appear>
-                ) : null}
-                <View style={[styles.hrow, i >= NM && styles.hrowEnd]}>
-                  {i >= NM ? (
-                    // '대화 마치기' 작은 알약 (Lv.3·4 AI 대화와 같아요 · 사용자 결정 2026-12-03) · 소리는 예전 그대로 (정답 소리)
-                    <EndTalkPill
-                      onPress={() => {
-                        sfx('correct');
-                        speech.stop();
-                        setOver(true);
-                      }}
-                    />
-                  ) : null}
-                  {/* 힌트 전구: 모든 레벨 같은 BulbButton (사용자 결정 2026-12-01 버튼 통일 1단계) */}
-                  <BulbButton
-                    on={ex}
-                    label="예시 보기"
-                    onPress={() => {
-                      setEx((v) => !v);
-                      haptic('select');
-                    }}
-                  />
-                </View>
-              </View>
-            )}
           </View>
 
           {done ? (
@@ -300,7 +259,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
               <BigBtn label={doneLabel} onPress={() => finish({ right: used.filter(Boolean).length, total: X.mis.length })} />
             </View>
           ) : (
-            <View style={[styles.bar, { paddingBottom: Math.max(18, insets.bottom + 8) }]}>
+            <View style={[styles.bar, { paddingBottom: Math.max(18, insets.bottom + 8) }]} onLayout={(e) => setBarH(e.nativeEvent.layout.height)}>
               <BandFade />
               <ModeTabs
                 // 말하기는 늘 오른쪽 (미션 익히기 '단어 카드 | 말하기'와 같은 순서 · 점검 2026-12-05)
@@ -352,6 +311,50 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
                   <YellowButton label="보내기" onPress={() => send(draft)} />
                 </View>
               )}
+            </View>
+          )}
+          {/* 바탕 없이 대화 위에 떠요 — 버튼만 보이고 뒤로 대화가 비쳐요 (2026-12-03).
+            아래 입력 칸 다음에 그려서 입력 칸 위 흐림(BandFade)이 전구 · 예시를 덮지 않아요 (2026-12-06 — 전구 아래가 하얗게 흐려졌어요) */}
+          {done ? null : (
+            <View style={[styles.float, { bottom: barH }]} onLayout={(e) => setFloatH(e.nativeEvent.layout.height)}>
+              {ex ? (
+                <Appear kind="rise" style={styles.exs}>
+                  {exs.map((x, k) => (
+                    <Pressable
+                      key={k}
+                      onPress={() => {
+                        setDraft(x);
+                        setMode('write');
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={x}
+                      style={styles.ex}>
+                      <PText style={styles.exText}>{x}</PText>
+                    </Pressable>
+                  ))}
+                </Appear>
+              ) : null}
+              <View style={[styles.hrow, i >= NM && styles.hrowEnd]}>
+                {i >= NM ? (
+                  // '대화 마치기' 작은 알약 (Lv.3·4 AI 대화와 같아요 · 사용자 결정 2026-12-03) · 소리는 예전 그대로 (정답 소리)
+                  <EndTalkPill
+                    onPress={() => {
+                      sfx('correct');
+                      speech.stop();
+                      setOver(true);
+                    }}
+                  />
+                ) : null}
+                {/* 힌트 전구: 모든 레벨 같은 BulbButton (사용자 결정 2026-12-01 버튼 통일 1단계) */}
+                <BulbButton
+                  on={ex}
+                  label="예시 보기"
+                  onPress={() => {
+                    setEx((v) => !v);
+                    haptic('select');
+                  }}
+                />
+              </View>
             </View>
           )}
         </Animated.View>
@@ -639,11 +642,12 @@ const styles = StyleSheet.create({
   waitDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.ink },
   waitImg: { width: 58, height: 52, marginBottom: -6 },
   bar: { paddingTop: 10, paddingHorizontal: 20, paddingBottom: 18, gap: 10, backgroundColor: Colors.cream },
-  exs: { gap: 6 },
+  // 예시 칸: 다른 힌트 칸과 같은 간격 — 칸 사이 8 · 전구 위 14 (2026-12-06)
+  exs: { gap: 8 },
   // 힌트(예시 답) 칸: 다른 힌트와 같은 연노랑 · 테두리 없음 (사용자 결정 2026-12-03)
   ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#FFF4B8' },
   exText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
-  float: { position: 'absolute', left: 20, right: 20, bottom: 0, gap: 10, pointerEvents: 'box-none' },
+  float: { position: 'absolute', left: 20, right: 20, bottom: 0, gap: 14, pointerEvents: 'box-none' },
   hrow: { flexDirection: 'row', justifyContent: 'flex-end', pointerEvents: 'box-none' },
   hrowEnd: { justifyContent: 'space-between', alignItems: 'center' },
   problem: { textAlign: 'center', fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },

@@ -689,7 +689,8 @@ const styles = StyleSheet.create({
   typing: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   typingBub: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingHorizontal: 15, borderRadius: 20, borderBottomLeftRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   hrow: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 10 },
-  exs: { gap: 6 },
+  // 예시 칸: 다른 힌트 칸과 같은 간격 — 칸 사이 8 · 전구 위 14 (아래 칸 gap 10 + 4 · 2026-12-06)
+  exs: { gap: 8, marginBottom: 4 },
   // 힌트(예시 답) 칸: 다른 힌트와 같은 연노랑 · 테두리 없음 (사용자 결정 2026-12-03)
   ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#FFF4B8' },
   exText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
