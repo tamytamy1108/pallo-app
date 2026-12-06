@@ -892,7 +892,8 @@ const st = StyleSheet.create({
   stickyWrap: { backgroundColor: Colors.cream },
   pinned: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4, gap: 10 },
   // 뒤집은 목록: flex-end 가 화면 위쪽 — 말이 적을 때도 맨 위에서부터 쌓여요
-  chatBody: { flexGrow: 1, justifyContent: "flex-end", paddingHorizontal: 20, paddingTop: 20, paddingBottom: 10 },
+  // 뒤집은 목록(inverted)이라 paddingTop 이 화면 맨 아래 — 맨 아래 여백 ScrollEnd 40 (아래 칸 위 흐림 34에 말풍선이 덮이지 않게 · 2026-12-07)
+  chatBody: { flexGrow: 1, justifyContent: "flex-end", paddingHorizontal: 20, paddingTop: ScrollEnd, paddingBottom: 10 },
   gap: { height: 10 },
   waitGap: { paddingTop: 10 },
   qc: { paddingVertical: 14, paddingHorizontal: 16, gap: 6, borderRadius: 22 },
