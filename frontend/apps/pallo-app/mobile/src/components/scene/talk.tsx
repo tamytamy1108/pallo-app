@@ -262,10 +262,10 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
             <View style={[styles.bar, { paddingBottom: Math.max(18, insets.bottom + 8) }]} onLayout={(e) => setBarH(e.nativeEvent.layout.height)}>
               <BandFade />
               <ModeTabs
-                // 말하기는 늘 오른쪽 (미션 익히기 '단어 카드 | 말하기'와 같은 순서 · 점검 2026-12-05)
+                // 앱 전체와 같은 순서: 단어 카드 → 말하기 → 쓰기 (12-05 에 쓰기 | 말하기로 바꿨다가 이 화면만 달라서 되돌렸어요 · 사용자 결정 2026-12-07)
                 tabs={[
-                  ['write', '쓰기'],
                   ['say', '말하기'],
+                  ['write', '쓰기'],
                 ]}
                 value={mode}
                 onChange={(k) => {
