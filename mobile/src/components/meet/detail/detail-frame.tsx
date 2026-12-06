@@ -183,7 +183,7 @@ export function DetailFrame({ id, club, kind, posters, card, title, kicker, head
         automaticallyAdjustKeyboardInsets={!dock}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive">
-        <PosterStack id={id} slides={slides} height={posterH} onOpen={(i) => setView(i)} onShow={setShown} />
+        <PosterStack key={id} id={id} slides={slides} height={posterH} onOpen={(i) => setView(i)} onShow={setShown} />
         <View style={styles.dbd}>
           <View style={styles.dk}>{kicker}</View>
           <PText style={styles.h2} onLayout={(e: LayoutChangeEvent) => setH2Rel(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
@@ -273,8 +273,10 @@ function FadeTitle({ show, text }: { show: boolean; text: string }) {
 
 /** 포스터 여러 장: 3초마다 0.6초 페이드로 넘어가요 (프로토타입 lgPosterAuto · lgPfade) */
 function PosterStack({ id, slides, height, onOpen, onShow }: { id: string; slides: Slide[]; height: number; onOpen: (i: number) => void; onShow: (i: number) => void }) {
-  const [i, setI] = useState(0);
+  const [k, setI] = useState(0);
   const n = slides.length;
+  // 포스터 수가 줄면(호스트가 지움 · 다른 모임으로 바뀜) 넘치는 번호가 남지 않게 — 없는 장을 그리다 멈췄어요 (2026-12-07)
+  const i = n ? k % n : 0;
   const still = useReducedMotion();
   useEffect(() => onShow(i), [i, onShow]);
   useEffect(() => {
