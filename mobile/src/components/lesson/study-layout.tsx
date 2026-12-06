@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useKeyboardLift, useKeyboardPinEnd } from '@/components/ui/end-on-keyboard';
 import { CARET_ROOM, keepInView, useShowFocusedOnKeyboard } from '@/components/ui/form-scroll';
-import { Colors } from '@/constants/theme';
+import { Colors, ScrollEnd } from '@/constants/theme';
 
 /**
  * 단계 화면 틀 (프로토타입 #study .st-body + .st-foot): 위는 스크롤, 아래 버튼 · 탭은 화면 맨 아래 고정.
@@ -53,7 +53,7 @@ export function StudyLayout({
         <Animated.ScrollView
           ref={setScroll}
           style={styles.flex}
-          contentContainerStyle={[styles.body, !foot && { paddingBottom: 30 + insets.bottom }, bodyStyle]}
+          contentContainerStyle={[styles.body, !foot && { paddingBottom: ScrollEnd + insets.bottom }, bodyStyle]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           onContentSizeChange={(w, h) => {
@@ -77,6 +77,7 @@ export function StudyLayout({
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 20, gap: BODY_GAP },
+  // 맨 아래 여백 = 모든 화면 같은 ScrollEnd 40 — 아래 칸 위 흐림(34)에 마지막 칸이 덮이지 않게 (2026-12-07)
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: ScrollEnd, gap: BODY_GAP },
   foot: { paddingHorizontal: 20, paddingTop: 10, gap: 10, backgroundColor: Colors.cream },
 });

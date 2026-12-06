@@ -19,7 +19,7 @@ import { Appear } from '@/components/ui/appear';
 import { showToast } from '@/components/ui/toast';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, ScrollEnd } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { useSpeech } from '@/lib/speech';
@@ -216,7 +216,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
               keyboardDismissMode={DRAG_DISMISS}
               ref={scroll}
               style={styles.flex}
-              contentContainerStyle={[styles.body, !done && { paddingBottom: 16 + floatH }]}
+              contentContainerStyle={[styles.body, !done && { paddingBottom: ScrollEnd + floatH }]}
               onContentSizeChange={(w, h) => {
                 if (!done) onKbContent(w, h);
                 if (!done && log.length > 1) scroll.current?.scrollToEnd({ animated: true });
@@ -614,7 +614,8 @@ function SaveMine({ original, text, fixed, source }: { original: string; text: s
 const styles = StyleSheet.create({
   itQRow: { flexDirection: 'row', alignItems: 'flex-end' },
   flex: { flex: 1, minWidth: 0 },
-  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 16 },
+  // 맨 아래 여백 = 모든 화면 같은 ScrollEnd 40 — 아래 칸 위 흐림(34)에 마지막 칸이 덮이지 않게 (2026-12-07)
+  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: ScrollEnd },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
   headB: { flexShrink: 1, fontFamily: Font.body900, fontSize: 16.5, lineHeight: 23 },
   dots: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 5 },

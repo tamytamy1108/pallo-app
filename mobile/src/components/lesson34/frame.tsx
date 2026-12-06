@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { BandFade } from '@/components/lesson/band-fade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors } from '@/constants/theme';
+import { Colors, ScrollEnd } from '@/constants/theme';
 
 import type { LogItem, Task34 } from './types';
 
@@ -88,7 +88,8 @@ export const FootFade = BandFade;
 const styles = StyleSheet.create({
   bodyCenter: { flexGrow: 1, justifyContent: 'center' },
   flex: { flex: 1 },
-  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 12, gap: BODY_GAP },
+  // 맨 아래 여백 = 모든 화면 같은 ScrollEnd 40 — 아래 칸 위 흐림(34)에 마지막 칸이 덮이지 않게 (2026-12-07)
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: ScrollEnd, gap: BODY_GAP },
   // 아래 고정 칸: 모든 레벨 같은 여백 · 칸 사이 10 (Lv.0~2 TaskLayout foot)
   foot: { paddingHorizontal: 20, paddingTop: 10, gap: 10, backgroundColor: Colors.cream },
 });

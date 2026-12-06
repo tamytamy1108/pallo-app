@@ -7,7 +7,7 @@ import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { BODY_GAP, BODY_TOP, GhostButton } from '@/components/lesson/lesson-ui';
 import { matchHead, MatchBoard } from '@/components/lesson/match-task';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, ScrollEnd } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import type { SceneWithContent } from '@/data/situation';
 import { levelWords } from '@/data/situation-content';
@@ -168,8 +168,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   // 짝 맞추기 판: 스터디 맵 문제 화면(TaskLayout)과 같은 여백
-  board: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24, gap: BODY_GAP },
-  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 24, gap: 14 },
+  // 맨 아래 여백 = 모든 화면 같은 ScrollEnd 40 — 아래 칸 위 흐림(34)에 마지막 칸이 덮이지 않게 (2026-12-07)
+  board: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: ScrollEnd, gap: BODY_GAP },
+  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: ScrollEnd, gap: 14 },
   res: { alignItems: 'center', gap: 8, paddingTop: 36, paddingHorizontal: 20 }, // 레슨 짝 맞추기 결과와 같은 자리 (위에서부터) · 양옆 20 (다른 카드와 같게 · 2026-12-04)
   resImg: { width: 130, height: 120 },
   rn: { fontFamily: Font.display, fontSize: 44, lineHeight: 52, letterSpacing: -1 },
