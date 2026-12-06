@@ -15,7 +15,7 @@ import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, ScrollEnd } from '@/constants/theme';
 import { rubyPieces } from '@/data/ja/furigana';
 import { BAD_REACTIONS, BAD_REACTIONS_JA, GOOD_REACTIONS, GOOD_REACTIONS_JA, type ShadowTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
@@ -592,7 +592,8 @@ function Para({ para, done, hideNow = false, soundOff, saved, onSave, onSay }: {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24 },
+  // 맨 아래 여백 = 모든 화면 같은 ScrollEnd 40 — 아래 칸 위 흐림(34)에 마지막 칸이 덮이지 않게 (2026-12-07)
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: ScrollEnd },
   bodyNoHead: { gap: 14 },
   thumbBox: { gap: 14 },
   measuring: { opacity: 0 },

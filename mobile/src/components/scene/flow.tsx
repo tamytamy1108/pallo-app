@@ -11,7 +11,7 @@ import { Peek, useStreakCheer } from '@/components/lesson/peek';
 import { isJaText } from '@/lib/study-lang';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, ScrollEnd } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { ME } from '@/lib/tts';
 import type { SceneWithContent } from '@/data/situation';
@@ -271,7 +271,8 @@ const OPTS_TOP = ASK_GAP - 10;
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   // 옆 여백 20: 스터디 맵 문제 화면 · 아래 버튼(Foot)과 같아요 — 보기와 아래 버튼 끝이 맞아요
-  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24, gap: 10 },
+  // 맨 아래 여백 = 모든 화면 같은 ScrollEnd 40 — 아래 칸 위 흐림(34)에 마지막 칸이 덮이지 않게 (2026-12-07)
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: ScrollEnd, gap: 10 },
   trk: { flexDirection: 'row', gap: 6 },
   trkItem: { flex: 1, gap: 5 },
   trkBar: { height: 8, borderRadius: 4, backgroundColor: '#E2D9C7' },
