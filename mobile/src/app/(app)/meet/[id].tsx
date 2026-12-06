@@ -130,7 +130,7 @@ function DeviceMeetDetail({ m }: { m: Meet }) {
     <MainBtn label="신청 마감 · 시작 3시간 전" variant="off" />
   ) : (
     <MainBtn
-      label={rejected ? `다시 신청하기 · ${MAX_REJECTS - (rej?.n ?? 0)}번 남음` : expired ? '다시 신청하기' : m.max > 0 ? `참여 신청하기 · 남은 자리 ${m.max - cur}` : '참여 신청하기'}
+      label={rejected ? `다시 신청하기 · ${MAX_REJECTS - (rej?.n ?? 0)}번 남음` : expired ? '다시 신청하기' : '참여 신청하기'}
       variant="y"
       onPress={() => guardMember(() => setJoin(true), '번개에 참여하려면')}
     />
