@@ -260,7 +260,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   // .lg-feed: 위 12 · 옆 16, 칸 사이 22
   feed: { paddingTop: 12, paddingHorizontal: 16, gap: 22 },
-  hs: { marginTop: -6, marginHorizontal: -16, marginBottom: 4 },
+  // 카드 그림자 자리(아래 14) 때문에 다음 칸이 멀어지지 않게 -10 — 표현 챌린지 줄 → 진행 중 | 참여 중 탭 줄도 피드 칸 사이와 같아 보여요 (2026-12-07)
+  hs: { marginTop: -6, marginHorizontal: -16, marginBottom: -10 },
   hsIn: { gap: 12, paddingTop: 6, paddingHorizontal: 16, paddingBottom: 14 },
   // 위 칸 → 진행 중 | 참여 중 탭 줄은 피드 칸 사이 22 그대로 (이벤트 탭 줄과 같게 · 2026-12-07)
   seg: { flexDirection: 'row', alignItems: 'flex-end', gap: 18, marginBottom: -8, borderBottomWidth: 1.5, borderColor: Colors.line },

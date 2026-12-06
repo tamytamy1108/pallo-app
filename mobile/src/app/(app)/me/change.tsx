@@ -653,7 +653,7 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
     ];
     return (
       <AccountPage title="신청 확인" onBack={back} scrollRef={scroll} bodyStyle={styles.body} bottom={<Foot note="신청하면 매니저가 확인한 뒤 알림으로 알려 드려요" label={request.isPending ? '신청하는 중…' : `${sum.label} 신청하기`} ok={!request.isPending} onPress={() => send()} />}>
-        <PText style={styles.q}>이렇게 바뀌어요</PText>
+        <PText style={[styles.q, styles.qTop]}>이렇게 바뀌어요</PText>
         {f.kind === 'rest' && sum.en ? (
           <RestCard st={sum.st} rt={sum.en} teams={T} back={targets} />
         ) : (
@@ -1129,7 +1129,7 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
         <>
           {k !== 'add' ? (
             <>
-              <PText style={styles.q}>어떤 수업을 바꿀까요?</PText>
+              <PText style={[styles.q, styles.qTop]}>어떤 수업을 바꿀까요?</PText>
               <View style={styles.chips}>
                 {T.map((x, i) => (
                   <ChoiceChip key={x.no} label={teamLabel(x)} on={(f.cls === 'all' ? 0 : f.cls) === i} onPress={() => set({ cls: i, to: null })} />
@@ -1138,7 +1138,7 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
               <PText style={styles.note}>{withLevel(`지금 · ${branchName(cls[0].branch)}`, cls[0].level)}</PText>
             </>
           ) : null}
-          <PText style={styles.q}>{k === 'add' ? '어느 팀을 더할까요?' : '어느 팀으로 갈까요?'}</PText>
+          <PText style={[styles.q, k === 'add' && styles.qTop]}>{k === 'add' ? '어느 팀을 더할까요?' : '어느 팀으로 갈까요?'}</PText>
           <PText style={styles.q2}>{`${branchName(pickBranch)} · 들어갈 수 있는 팀`}</PText>
           <View style={styles.teams} accessibilityRole="radiogroup">
             {match.length ? (
@@ -1405,6 +1405,8 @@ const styles = StyleSheet.create({
   body: { gap: 10 },
   dim: { opacity: 0.45 },
   q: { marginTop: 14, fontFamily: Font.body900, fontSize: 17, lineHeight: 24 },
+  // 화면 맨 위 질문은 제목 줄 아래 16 (AccountPage) 에 바로 — 위 14 는 두 번째 질문부터 (2026-12-07)
+  qTop: { marginTop: 0 },
   q2: { marginTop: 8, fontFamily: Font.body900, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
   qRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
   qNo: { width: 22, height: 22, borderRadius: 11, backgroundColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },

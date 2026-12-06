@@ -59,6 +59,8 @@ export default function MyBranchLinksScreen() {
   const me = useMe();
   const linked = isMember(me) ? myBranches(me) : [];
   const [open, setOpen] = useState<LinkRequestRow | null>(null);
+  // 맨 위에 오는 칸 (그 칸 머리만 위 여백 없이 제목 줄 아래 16 에)
+  const top = linked.length ? 'linked' : q.data?.pending.length ? 'pending' : 'done';
 
   let body;
   if (q.isPending) body = <LoadingState />;
@@ -71,7 +73,7 @@ export default function MyBranchLinksScreen() {
         {/* 지금 연동된 지점 (회원만 · 2026-11-28): 요청 이력이 없어도 보여요. 그 지점의 마지막 '연동됨' 요청이 있으면 날짜 · 누르면 요청 내용 */}
         {linked.length ? (
           <View>
-            <Head style={styles.first}>연동된 지점</Head>
+            <Head style={top === 'linked' ? styles.first : undefined}>연동된 지점</Head>
             {linked.map((b) => {
               const r = q.data.done.find((x) => x.branchName === b && x.status === 'APPROVED');
               return <LinkedRow key={b} branch={b} r={r} onPress={r ? () => setOpen(r) : undefined} />;
@@ -81,7 +83,7 @@ export default function MyBranchLinksScreen() {
         {/* 이미 연동된 회원은 연동 결과(연동됨 · 반려됨)만 — 확인 중 요청 · 다른 지점 요청 · 다시 요청하기는 안 보여요 (2026-11-28) */}
         {!linked.length && q.data.pending.length ? (
           <View>
-            <Head style={styles.first}>확인 중</Head>
+            <Head style={top === 'pending' ? styles.first : undefined}>확인 중</Head>
             {q.data.pending.map((r) => (
               <LinkRow key={r.id} r={r} onPress={() => setOpen(r)} />
             ))}
@@ -89,7 +91,7 @@ export default function MyBranchLinksScreen() {
         ) : null}
         {q.data.done.length ? (
           <View>
-            <Head style={!linked.length && !q.data.pending.length ? styles.first : undefined}>연동 이력</Head>
+            <Head style={top === 'done' ? styles.first : undefined}>연동 이력</Head>
             {q.data.done.map((r) => (
               <LinkRow key={r.id} r={r} onPress={() => setOpen(r)} />
             ))}
