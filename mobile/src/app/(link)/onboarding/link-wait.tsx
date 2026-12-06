@@ -10,7 +10,7 @@ import { NextButton } from '@/components/onboarding/parts';
 import { MyPalloro } from '@/components/onboarding/start-palloro';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, ScrollEnd } from '@/constants/theme';
 import { useOnboarding } from '@/state/onboarding';
 
 
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
   flex: { flex: 1 },
   // 뒤로 버튼 줄(56) 자리는 비워 두고 같은 높이에서 시작해요 (프로토타입 height:44px)
-  body: { flexGrow: 1, paddingTop: 56, paddingHorizontal: 22, paddingBottom: 24 },
+  body: { flexGrow: 1, paddingTop: 56, paddingHorizontal: 22, paddingBottom: ScrollEnd },
   hero: { width: 180, height: 132, alignSelf: 'center' },
   // 말풍선은 팔로로 오른쪽 위 (머리 옆)
   title: { marginTop: 10, textAlign: 'center', fontFamily: Font.body900, fontSize: 26, lineHeight: 34, letterSpacing: -0.8 },

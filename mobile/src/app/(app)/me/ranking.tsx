@@ -22,7 +22,7 @@ import { Raised } from '@/components/ui/raised';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, ScrollEnd } from '@/constants/theme';
 import { RANK_COLORS } from '@/data/my';
 import { sfx } from '@/lib/feedback';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
@@ -255,7 +255,7 @@ export default function RankingScreen() {
     <View style={styles.screen}>
       <Stack.Screen options={SCREEN.push} />
       <TopBar title="랭킹 · 퀘스트" fallback="/my" backLabel="마이로 돌아가기" safeTop />
-      <ScrollView {...pull.scrollProps} contentContainerStyle={[styles.body, { paddingTop: 16, paddingBottom: insets.bottom + 60 }]}>
+      <ScrollView {...pull.scrollProps} contentContainerStyle={[styles.body, { paddingTop: 16, paddingBottom: insets.bottom + ScrollEnd }]}>
 
         <Appear kind="rise">
           <Raised radius={Radius.card}>

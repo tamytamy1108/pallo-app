@@ -28,7 +28,7 @@ import { guardMember } from '@/components/common/trial-guide';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
-import { Colors, TAB_ROW_H } from '@/constants/theme';
+import { Colors, TAB_ROW_H, ScrollEnd } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { HeartPop } from '@/components/ui/heart-pop';
 import { seeAt, SEE } from '@/lib/see';
@@ -702,7 +702,8 @@ const styles = StyleSheet.create({
   ib: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   dtt: { flex: 1, minWidth: 0 },
   dttT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
-  scroll: { paddingBottom: 24 },
+  // 맨 아래 여백 = 모든 화면 같은 ScrollEnd (아래 참여 바 위로 · 이벤트 · 번개 상세와 같게)
+  scroll: { paddingBottom: ScrollEnd },
   heroWrap: { marginTop: 4, marginHorizontal: 18 },
   heroShadow: { position: 'absolute', top: 4, left: 4, right: -4, bottom: -4, borderRadius: 22, backgroundColor: Colors.ink },
   hero: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, padding: 16, gap: 10 },

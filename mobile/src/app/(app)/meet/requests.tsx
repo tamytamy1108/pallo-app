@@ -11,6 +11,7 @@ import { RejectSheet } from '@/components/meet/detail/reject-sheet';
 import { Icon } from '@/components/meet/icons';
 import { Pressable } from '@/components/ui/pressable';
 import { SafeAreaView } from '@/components/ui/safe-area';
+import { useScrollEndPad } from '@/components/ui/scroll-end';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
@@ -27,6 +28,8 @@ import { SCREEN } from '@/lib/transitions';
  * 목록 = GET /me/hangout-join-requests (내가 연 아직 시작 안 한 번개 · 답할 신청이 있는 것만) · 수락 · 거절 = POST /hangouts/{id}/join-requests/{participantId}/approve|reject
  */
 export default function MeetRequests() {
+  // 맨 아래 여백 = 모든 화면 같은 ScrollEnd (홈 줄 위로 · components/ui/scroll-end)
+  const endPad = useScrollEndPad();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const q = useMyHangoutJoinRequests();
   const { groups, total } = q;
@@ -42,7 +45,7 @@ export default function MeetRequests() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <Stack.Screen options={SCREEN.push} />
       <TopBar title="참여 신청 관리" />
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: endPad }]}>
         <PText style={[styles.lead, keepAll]} color={Colors.inkSub}>
           {total ? `답할 신청이 ${total}명 있어요. 번개 상세에서 답해도 여기에 같이 반영돼요.` : '내가 연 번개에 들어온 참여 신청을 여기서 한꺼번에 관리해요.'}
         </PText>
@@ -117,7 +120,7 @@ export default function MeetRequests() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
-  body: { paddingTop: 12, paddingHorizontal: 16, paddingBottom: 110, gap: 14 },
+  body: { paddingTop: 12, paddingHorizontal: 16, gap: 14 },
   lead: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 19.6 },
   card: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingBottom: 8, borderBottomWidth: 1.5, borderColor: Colors.line },

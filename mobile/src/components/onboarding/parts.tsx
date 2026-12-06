@@ -12,7 +12,7 @@ import { GrowInput, useFocusRing } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, ScrollEnd } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { kf, kfc } from '@/lib/motion';
 
@@ -412,7 +412,8 @@ const styles = StyleSheet.create({
   top: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingRight: 20 },
   back: { marginRight: -2 },
   count: { fontFamily: Font.display, fontSize: 12, lineHeight: 16, color: Colors.inkSub },
-  body: { paddingHorizontal: 22, paddingBottom: 24, flexGrow: 1 },
+  // 맨 아래 여백 = 모든 화면 같은 ScrollEnd (아래 버튼 칸 · 홈 줄 위로)
+  body: { paddingHorizontal: 22, paddingBottom: ScrollEnd, flexGrow: 1 },
   titleBox: { marginTop: 12 },
   titleLine: { overflow: 'hidden' },
   ring: { position: 'absolute', top: 0, left: 0, right: 4, bottom: 4, borderRadius: 30, borderWidth: 4, borderColor: Colors.yellow },
