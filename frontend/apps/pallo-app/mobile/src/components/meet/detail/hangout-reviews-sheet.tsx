@@ -32,8 +32,8 @@ export function HangoutReviewsSheet({ open, hangoutId, canWrite, onClose }: { op
       onChange={(next) => {
         if (canWrite) setLocal({ base: comments, list: next });
       }}
-      onSend={(t) => (canWrite ? write.mutate({ content: t }, { onError: fail, onSuccess: () => void giveTalkSpark() }) : blocked())}
-      onReply={(parentId, t) => (canWrite ? write.mutate({ content: t, parentId }, { onError: fail, onSuccess: () => void giveTalkSpark() }) : blocked())}
+      onSend={(t) => (canWrite ? write.mutate({ content: t }, { onError: fail, onSuccess: (r) => void giveTalkSpark(r) }) : blocked())}
+      onReply={(parentId, t) => (canWrite ? write.mutate({ content: t, parentId }, { onError: fail, onSuccess: (r) => void giveTalkSpark(r) }) : blocked())}
       onEdit={(reviewId, t) => edit.mutate({ reviewId, content: t }, { onError: fail })}
       onDelete={(reviewId) => del.mutate(reviewId, { onError: fail })}
       onLike={(reviewId) => like.mutate(reviewId, { onError: fail })}

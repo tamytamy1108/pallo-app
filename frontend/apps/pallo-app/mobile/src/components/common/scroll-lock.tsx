@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { MemberLock } from '@/components/common/member-lock';
@@ -14,6 +14,11 @@ import { useMe } from '@/state/me';
 export type LockScreen = 'lounge' | 'event' | 'my' | 'detail';
 
 const LOCK_TOAST = '지점 회원이 되면 다 볼 수 있어요';
+/** 잠긴 아래쪽 흐림 · 다 보여 줄 때는 옅게 (글자가 읽혀요) */
+const FADE = ['rgba(251,246,234,0)', 'rgba(251,246,234,0.85)', Colors.cream] as const;
+/** 화면 높이에서 이만큼 덜 채워요 — 탭 제목 · 칩 줄(100 넘게) 아래에서 시작하니 잠김 칸은 그래도 첫 화면 밖 · 탭 바 뒤로도 안 비쳐요 (빈 칸을 줄여요) */
+const BELOW_FOLD_TRIM = 60;
+const SOFT_FADE = ['rgba(251,246,234,0)', 'rgba(251,246,234,0.5)', 'rgba(251,246,234,0.9)'] as const;
 /** 화면마다 '잠긴 칸이 보이는지' 재는 함수 (화면의 onScroll 이 checkScrollLock 으로 불러요) */
 const sensors = new Map<LockScreen, () => void>();
 
@@ -62,6 +67,12 @@ function LockedTail({ screen, peek, panel, inset, children }: { screen: LockScre
   const { height } = useWindowDimensions();
   const panelRef = useRef<ComponentRef<typeof View>>(null);
   const counted = useRef(false);
+  // 내용이 잠김 높이보다 짧으면(이벤트 두 개뿐 등) 끝까지 보여 주고, 마지막 카드 아래쪽만 살짝 흐려요 (2026-12-07 사용자).
+  // 그래도 잠김 칸은 들어오자마자 보이지 않게 — 이 칸을 화면 높이만큼은 채워서, 한 번은 내려야 보여요
+  const [contentH, setContentH] = useState(0);
+  const fits = contentH > 0 && contentH <= peek;
+  // 탭(라운지 · 이벤트 · 마이)만 — 상세는 일부러 날짜 줄 아래에서 바로 잠가요
+  const belowFold = fits && screen !== 'detail';
 
   // 화면에 다시 들어오면 다시 셀 수 있어요
   useFocusEffect(
@@ -92,11 +103,12 @@ function LockedTail({ screen, peek, panel, inset, children }: { screen: LockScre
 
   return (
     <View>
-      <View style={[styles.clip, { maxHeight: peek }]}>
-        {children}
-        <Pressable onPress={() => memberGate('끝까지 보려면')} sound={false} accessibilityRole="button" accessibilityLabel={LOCK_TOAST} style={styles.fade}>
-          <LinearGradient colors={['rgba(251,246,234,0)', 'rgba(251,246,234,0.85)', Colors.cream]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
-        </Pressable>
+      <View style={[styles.clip, fits ? (belowFold ? { minHeight: height - BELOW_FOLD_TRIM } : null) : { maxHeight: peek }]}>
+        <View onLayout={(e) => setContentH(e.nativeEvent.layout.height)}>
+          {children}
+          {fits ? <Fade soft /> : null}
+        </View>
+        {fits ? null : <Fade />}
       </View>
       <View ref={panelRef} collapsable={false} style={[styles.panel, { paddingHorizontal: inset }]}>
         {panel ?? <MemberLock title={LOCK_TOAST} sub="지금은 위쪽만 미리 볼 수 있어요. 지점에서 연동하면 끝까지 열려요." />}
@@ -105,8 +117,19 @@ function LockedTail({ screen, peek, panel, inset, children }: { screen: LockScre
   );
 }
 
+/** 흐린 곳 — 누르면 체험 안내 시트. soft: 다 보여 줄 때 마지막 카드 아래쪽만 옅게 */
+function Fade({ soft = false }: { soft?: boolean }) {
+  return (
+    <Pressable onPress={() => memberGate('끝까지 보려면')} sound={false} accessibilityRole="button" accessibilityLabel={LOCK_TOAST} style={soft ? styles.fadeSoft : styles.fade}>
+      <LinearGradient colors={soft ? SOFT_FADE : FADE} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 170 },
+  // 다 보여 줄 때: 마지막 카드 아래 1/3 쯤만
+  fadeSoft: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 64 },
   panel: { marginTop: -24 },
 });

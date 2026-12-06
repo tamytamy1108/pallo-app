@@ -851,7 +851,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | PRO'S NOTE 카드(새 노트 n · 최근 받은/보낸 노트 · n/m명 읽음) · 내 수업(프로, 이번 주 맡은 세션) · 내 스터디(이용권 · 듣는 팀 · 리더) — 서버가 준 칸만 | GET /me/mypage (proNote · myClasses · study) | existing | components/account/pro-note-card.tsx · my-class-card.tsx · my-study-card.tsx |
 | 스텝 숫자 칸 참여한 세션 → 참여한 세션 시트 (전체 · 이번 달 · 달마다 기록 · 대타/참여 · +스파크) | GET /me/pro-sessions (A34) | new | api/pro-sessions.ts · components/account/pro-sessions-sheet.tsx |
 | 지점 안내 (회원만 보여요) | 아래 컴포넌트 | | |
-| 비회원: 랭킹 윗부분 아래 '지점 회원이 되면 열려요' 칸 · 메뉴 '이용권 · 결제 내역' · 지점 안내는 회원만 | GET /me/mypage (branchMember · 받기 전엔 GET /me memberAccessLevel) · GET /me/branch-summary | existing | state/access.ts isMember · canUse · components/common/member-lock.tsx · scroll-lock.tsx |
+| 비회원: 랭킹 · 배지 아래 '지점 회원이 되면 열려요' 칸 · 메뉴 '이용권 · 결제 내역' · 지점 안내는 회원만 | GET /me/mypage (branchMember · 받기 전엔 GET /me memberAccessLevel) · GET /me/branch-summary | existing | state/access.ts isMember · canUse · components/common/member-lock.tsx · scroll-lock.tsx |
 | 잠김 칸 아래 버튼: 연동 대기 '연동 확인 중이에요' · 못 찾음 '다시 요청하기'(→ /link-rejected) · 체험 예약 '체험 예약 보기' · 그 밖 '체험 신청하기' + '이미 회원이에요 · 연동 요청'(→ /onboarding/link) | GET /me | change | components/common/member-lock.tsx |
 
 기기에만 저장 (API 없음): '기기에 저장한 기록 지우기' · '디자인 부품 보기' (개발용 입구, 출시 전 삭제). 스크롤로 잠김 칸을 본 수(3 · 6 · 9 번째 권유 시트 · state/lock-hits.ts).

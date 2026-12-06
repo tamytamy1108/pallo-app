@@ -27,6 +27,7 @@ const WAY_OF: Partial<Record<SparkEarnReason, RewardType>> = {
   HANGOUT_JOIN: 'meet',
   CLUB_MEETING_ATTEND: 'meet',
   FIRST_POST: 'post',
+  MONTHLY_TALK: 'post',
   WEEKLY_RANK_TOP: 'rank',
 };
 

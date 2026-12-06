@@ -1,6 +1,6 @@
 /**
  * 라이브러리 화면 상태: 고른 언어 · 맵 · 섬, 새 맵 본 표시. 탭을 오가면 그대로예요.
- * 앱을 다시 켜면 스터디 맵부터 (2026-11-28) — 기기에는 언어 · 새 맵 본 표시만 남겨요 (프로토타입 `pallo-mapseen`).
+ * 앱을 다시 켜면 상황 맵부터 (2026-12-07 · 전에는 스터디 맵) — 기기에는 언어 · 새 맵 본 표시만 남겨요 (프로토타입 `pallo-mapseen`).
  * 진도(끝낸 단계 · 장면 도장)는 @/state/progress 를 읽기만 해요.
  */
 import { router, type Href } from 'expo-router';
@@ -24,10 +24,10 @@ export type LibHop = { map: string; from: number; to: number; at: number };
  */
 type LibState = { lang: number; sitMode: boolean; map: string | null; pick: number | null; pickAt: number; seen: Record<string, true>; hop: LibHop | null };
 
-/** 처음: 영어 · 스터디 맵 · 내 레벨 섬 */
+/** 처음: 영어 · 상황 맵 (라이브러리 첫 화면 = 상황 맵 · 2026-12-07 사용자) */
 export const libStore = createStore<LibState>(
-  { lang: 0, sitMode: false, map: null, pick: null, pickAt: 0, seen: {}, hop: null },
-  // 고른 섬(pick · 예전 이름 bi) · 스터디/상황 맵 · 고른 상황 맵은 저장하지 않아요 — 앱을 다시 켜면 스터디 맵 · 최근 공부한 레벨 섬부터
+  { lang: 0, sitMode: true, map: null, pick: null, pickAt: 0, seen: {}, hop: null },
+  // 고른 섬(pick · 예전 이름 bi) · 스터디/상황 맵 · 고른 상황 맵은 저장하지 않아요 — 앱을 다시 켜면 상황 맵 · 최근 퀘스트를 한 맵부터
   {
     persist: {
       key: 'library',

@@ -51,6 +51,8 @@ export type SparkEarnReason =
   | 'CLUB_MEETING_ATTEND'
   | 'STUDY_STREAK'
   | 'FIRST_POST'
+  /** 이달의 소통 (글 · 댓글 · 후기 · 고마워요 · 가입 인사 중 그 달 처음 하나 · 백엔드에 요청한 새 사유 2026-12-07) */
+  | 'MONTHLY_TALK'
   | 'WEEKLY_RANK_TOP'
   | 'PRO_MONTHLY_ATTENDANCE';
 

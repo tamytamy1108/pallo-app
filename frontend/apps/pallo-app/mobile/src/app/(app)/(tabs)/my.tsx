@@ -56,8 +56,8 @@ const goBox = (box: SavedBox) => () => {
  * → 랭킹 요약 → 배지 → 내 활동 → 설정 · 상담 신청 내역(체험 전만) · 버그 보고. 맨 아래 개발용 입구.
  * 칸은 마이 BFF(GET /me/mypage)가 준 것만 그려요 — proNote · study · badges 가 null 이면 그 칸을 안 그려요. 앱엔 일반 유저 · 멤버십 유저만 있어요 (프로 마이 없음).
  */
-/** 비회원이 볼 수 있는 잠김 칸 위 높이 (랭킹 윗부분) */
-const MY_PEEK = 300;
+/** 비회원이 볼 수 있는 잠김 칸 위 높이 — 랭킹 전체 · 배지까지 (2026-12-07 사용자: 더 내려가서 막기 · 전에는 랭킹 윗부분 300) */
+const MY_PEEK = 640;
 
 /** 숫자 칸 · 개수 표시: 아직 못 받았거나 순위가 없으면(null) '–' */
 const num = (v: number | null | undefined, unit: string) => (v == null ? '–' : `${v.toLocaleString()}${unit}`);
@@ -206,7 +206,7 @@ export default function MyScreen() {
           </Appear>
         )}
 
-        {/* 비회원: 랭킹 윗부분까지만 보이고 아래는 '지점 회원이 되면 열려요' 칸 (스크롤 잠김 · components/common/scroll-lock) */}
+        {/* 비회원: 랭킹 · 배지까지 보이고 아래(내 활동)는 '지점 회원이 되면 열려요' 칸 (스크롤 잠김 · components/common/scroll-lock) */}
         <ScrollLock screen="my" peek={MY_PEEK} panel={<MemberLock />} locked={!member}>
           <View style={styles.stack}>
             <SecHead title="랭킹" more="전체 보기 ›" onMore={go('/me/ranking')} />

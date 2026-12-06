@@ -27,7 +27,8 @@ import { useMe } from '@/state/me';
 import { MemberOnly } from '@/components/common/member-lock';
 import { HeartPop } from '@/components/ui/heart-pop';
 import { seeAt, seeSparks } from '@/lib/see';
-import { sparkMonthTalk, sparkNote } from '@/state/sparks';
+import { talkSparkOf } from '@/lib/talk-spark';
+import { sparkNote } from '@/state/sparks';
 import { agoLabel } from '@/lib/when';
 
 /**
@@ -109,8 +110,8 @@ function Note({ n, fromList }: { n: NoteView; fromList: boolean }) {
                   if (!r.thanked) return;
                   sfx('save');
                   haptic('success');
-                  // 이달의 소통 스파크 (달마다 한 번 · 사용자 결정 2026-12-05)
-                  const got = sparkMonthTalk();
+                  // 이달의 소통 스파크 (달마다 한 번 · 실서버는 응답 sparks · 사용자 결정 2026-12-06)
+                  const got = talkSparkOf(r);
                   showToast('고마워요를 보냈어요' + sparkNote(got), seeSparks(got));
                 },
                 onError: (e) => showWarnToast(apiErrorMessage(e)),
