@@ -34,7 +34,7 @@ type Props = {
   id: string;
   club?: boolean;
   /** 비회원 잠김 칸 아이콘 줄 (이벤트 · 번개 · 동아리마다 열리는 것) — club 이면 동아리 */
-  kind?: 'event' | 'meet';
+  kind?: 'event' | 'eventPast' | 'meet' | 'meetPast';
   /** 내가 올린 포스터 사진들 */
   posters?: string[];
   /** 내가 만든 카드 (있으면 대표) */
