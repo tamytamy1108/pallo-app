@@ -428,11 +428,24 @@ const EARN_MEDAL: Record<PointWay['key'], { bg: string; glyph: MedalGlyphName }>
 
 function EarnChip({ w }: { w: PointWay }) {
   return (
-    <Pressable onPress={go(w.href)} accessibilityRole="button" accessibilityLabel={`${w.label} ${w.value} · 하러 가기`} hitSlop={4} style={({ pressed }) => [styles.chip, styles.chipGlass, pressed && styles.chipOn]}>
+    <Pressable
+      onPress={go(w.href)}
+      accessibilityRole="button"
+      accessibilityLabel={`${w.label} ${w.week != null ? `이번 주 ${w.week.toLocaleString()}포인트` : w.value} · 하러 가기`}
+      hitSlop={4}
+      style={({ pressed }) => [styles.chip, styles.chipGlass, pressed && styles.chipOn]}>
       <Medal bg={EARN_MEDAL[w.key].bg} glyph={EARN_MEDAL[w.key].glyph} size={26} soft />
-      <PText style={styles.chipT} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-        {w.label}
-      </PText>
+      {/* 이번 주 이 방법으로 모은 포인트 (GET /me/points) — 아직 모르면 이름만 */}
+      <View style={styles.chipTx}>
+        <PText style={styles.chipT} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          {w.label}
+        </PText>
+        {w.week != null ? (
+          <PText style={styles.chipV} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {`${w.week.toLocaleString()}P`}
+          </PText>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
@@ -527,5 +540,7 @@ const styles = StyleSheet.create({
   // 반투명 유리 — 연보라 칸이 비쳐요 (사용자 요청 2026-12-05 · 글라시)
   chipGlass: Platform.OS === 'web' ? ({ backgroundColor: 'rgba(255,255,255,0.5)', backdropFilter: 'blur(12px) saturate(1.3)', WebkitBackdropFilter: 'blur(12px) saturate(1.3)' } as ViewStyle) : { backgroundColor: 'rgba(255,255,255,0.55)' },
   chipOn: { opacity: 0.7 },
+  chipTx: { flexShrink: 1, minWidth: 0 },
   chipT: { flexShrink: 0, fontFamily: Font.body800, fontSize: 12, lineHeight: 16, color: Colors.ink },
+  chipV: { fontFamily: Font.body900, fontSize: 11, lineHeight: 14, color: Colors.ink, opacity: 0.6 },
 });

@@ -9,7 +9,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { SPARK_EARN } from '@/data/my';
-import { SEASON_REWARDS } from '@/data/rewards';
+import { useRewardBook } from '@/api/use-rewards';
 import { apiErrorMessage } from '@/api/errors';
 import { useFollowList, useFollowMutation, type FollowRowView } from '@/api/use-follows';
 import { meetLines, useMyMeets } from '@/api/use-my-activity';
@@ -27,6 +27,8 @@ function Ds({ children }: { children: string }) {
 
 /** 스파크 모으는 법 (프로토타입 earn 시트) */
 export function SparkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  // 시즌 아이템 = 보상 장부의 보상 (실서버 GET /me/rewards · 가짜 서버 data/rewards)
+  const seasonRewards = useRewardBook().rules;
   return (
     <Sheet open={open} onClose={onClose} title="스파크 모으는 법" label="스파크">
       <Ds>스파크로 팔로로 · 배경 아이템을 살 수 있어요.</Ds>
@@ -40,8 +42,7 @@ export function SparkSheet({ open, onClose }: { open: boolean; onClose: () => vo
       </View>
       <Ds>시즌 아이템은 스파크로 못 사요. 조건을 채우면 자동으로 들어와요.</Ds>
       <View style={styles.stCard}>
-        {/* 프로 보상은 아직 숨김 (constants/launch) — 시즌 보상만 */}
-        {SEASON_REWARDS.map((r, i) => (
+        {seasonRewards.map((r, i) => (
           <View key={r.id} style={[styles.stRow, i > 0 && styles.line]}>
             <PText style={styles.stB}>{r.window ? `${r.rule} (${r.window})` : r.rule}</PText>
             <PText style={styles.stV}>{r.name}</PText>

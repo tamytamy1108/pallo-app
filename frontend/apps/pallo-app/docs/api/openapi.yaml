@@ -313,7 +313,11 @@ paths:
         백엔드 관계: fix 는 백엔드 AI 첨삭(POST /learning/corrections/sync → GET /learning/corrections/{id}, feedback[before · after · explanation])과 같은 일이라
 
         내부적으로 CorrectionService · AIConnection 을 써도 돼요. 다만 그 API 는 첨삭 기록에 남고 두 번 불러야 해서 레슨 중 실시간 교정엔 그대로 못 써요 → 새 API.
-      x-status: new
+
+        지금 서버 (2026-12-05): kind fix · better 만 받아요. 한 사람이 KST 하루 50번까지 — 넘으면 429, AI 실패면 503 (그 번은 세지 않아요). 앱은 둘 다 규칙 교정으로 넘어가요.
+      x-status: change
+      x-backend: "MobileAiFeedbackController POST /app/api/v2/ai/feedback (AiFeedbackRequest {kind fix|better, text ≤1000, question ≤300, keywords ≤10줄 [표현, 뜻, 예문?, 더 좋은 말?], model ≤500, lessonId, stepId, lang} → AiFeedbackResponse {kind, fixed | better, why[0~3]}) — OpenAiLessonCoach · 하루 50번 AiFeedbackDailyUsage (2026-12-05)"
+      x-gap: "kind split · upgrade · debate-score · sharpness · journal · chal 은 아직 없어요 (지금은 400) — 앱은 규칙으로 흉내 내요. fix 는 고친 문장 전체(fixed)만 와요 — 조각별 fix[] · notEnglish 는 아직 없어요. text 최대 길이가 서버 1000 · 문서 2000 으로 달라요 (토론 점수 라운드 이어 붙이기)."
       x-inventory: "#28"
       x-screens:
         - components/lesson34/blocks/say.tsx
@@ -345,8 +349,14 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "429":
+          description: 하루 50번 넘음 (KST 자정에 다시) — 앱은 규칙 교정으로 대신해요
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "503":
-          description: AI 사용 불가 (ai_unavailable · 앱은 규칙 기반 결과로 대신해요)
+          description: AI 사용 불가 (ai_feedback_unavailable · 그 번은 세지 않아요 · 앱은 규칙 기반 결과로 대신해요)
           content:
             application/json:
               schema:
@@ -1047,7 +1057,7 @@ paths:
 
         규칙: ACTIVE 지점만. 시트는 이름으로 찾기 · 권역 칩(전체 n · 서울 · 경기 · 충청 · 경상) · 권역별 묶음이라 region 이 필요해요. 지점마다 붙는 표시는 없어요.
 
-        예약 내용 시트(components/common/trial-booking.tsx)의 지점 번호 · [지점에 전화하기] 는 GET /me/branch-summary upcomingTrials[].branchPhone 을 써요 (2026-11-30 가짜 번호 뺌) — null 이면 번호 줄 · 전화 단추를 안 그려요. 지점에 전화번호 칸이 아직 없어 지금은 늘 null 이에요.
+        예약 내용 시트(components/common/trial-booking.tsx)의 지점 번호 · [지점에 전화하기] 는 GET /me/branch-summary upcomingTrials[].branchPhone 을 써요 (2026-11-30 가짜 번호 뺌) — null 이면 번호 줄 · 전화 단추를 안 그려요. branchPhone 은 지점 안내 설정의 전화번호예요 (지점이 안 적었으면 null, 2026-12-05).
 
         가까운 지점 (2026-12-03 바뀜): 내 위치를 서버로 보내지 않아요 (위치정보법 — 개인위치정보를 모으지 않게). 서버는 지점마다 좌표(latitude · longitude, 없으면 둘 다 null)를 주고,
         가까운 순 · 거리 · 방위는 앱이 기기 안에서 계산해요 (lib/location.ts). 앱은 '남동쪽 8.8km' 처럼 보여요. 예전 ?lat=&lng= · distanceMeters · direction 은 없어졌어요.
@@ -1203,10 +1213,10 @@ paths:
         화면: components/my/branch-board.tsx (마이 '지점 안내' 카드)
         내 앱 계정과 연동된 지점마다 한 줄 (지점 이름 순). 연동된 지점이 없으면 빈 배열.
         편집은 지점 관리자 웹 설정 '지점 안내' (BranchGuideController).
-        협업 업체 · 별표 항목은 아직 없어요 (앱 목 데이터만).
+        협업 업체(partners)는 지점 콘솔 제휴업체 메뉴의 값이에요 (업체 이름 순, 2026-12-05). 사물함 줄은 앱에서 뺐어요. 별표 항목은 아직 없어요 (앱 목 데이터만).
         고객센터(app/me/support.tsx) '내 지점 전화'도 이 응답의 phone 을 써요 — 내 지점(이름이 같은 곳)을 먼저, 없으면 전화번호를 적은 첫 지점. 번호가 없으면 줄을 그리지 않아요.
       x-status: existing
-      x-backend: MobileBranchGuideController GET /app/api/v2/me/branch-guides → List<BranchGuideResponse>
+      x-backend: MobileBranchGuideController GET /app/api/v2/me/branch-guides → List<BranchGuideResponse> (2026-12-05 partners[BranchPartner] 추가)
       x-inventory: A8
       x-screens:
         - components/my/branch-board.tsx
@@ -1301,6 +1311,70 @@ paths:
                               type: string
                               format: date-time
                         - type: 'null'
+                    partners:
+                      type: array
+                      description: 협업(제휴) 업체 — 지점 콘솔 제휴업체 메뉴, 업체 이름 순. 없으면 빈 배열 (2026-12-05)
+                      items:
+                        type: object
+                        required:
+                          - id
+                          - name
+                          - discounts
+                          - posterPaths
+                        properties:
+                          id:
+                            type: integer
+                            format: int64
+                          name:
+                            type: string
+                          phone:
+                            type:
+                              - string
+                              - 'null'
+                          address:
+                            type:
+                              - string
+                              - 'null'
+                            description: 도로명 (없으면 지번) · 안 골랐으면 null
+                          addressDetail:
+                            type:
+                              - string
+                              - 'null'
+                          latitude:
+                            type:
+                              - number
+                              - 'null'
+                          longitude:
+                            type:
+                              - number
+                              - 'null'
+                          discounts:
+                            type: array
+                            description: 할인 정보 (콘솔 순서)
+                            items:
+                              type: object
+                              required:
+                                - item
+                                - type
+                                - value
+                              properties:
+                                item:
+                                  type: string
+                                  example: 음료
+                                type:
+                                  type: string
+                                  enum:
+                                    - PERCENT
+                                    - AMOUNT
+                                value:
+                                  type: integer
+                                  format: int64
+                                  description: PERCENT 면 %(1~100), AMOUNT 면 원
+                          posterPaths:
+                            type: array
+                            description: 포스터 원본 이미지 주소 (0번이 대표)
+                            items:
+                              type: string
         '401':
           $ref: '#/components/responses/Unauthorized'
       x-domain: my
@@ -5484,11 +5558,13 @@ paths:
 
         입금 계좌는 신청한 뒤에만 내려요 (myApplication.account).
 
+        지금 서버 (2026-12-05): 상세 · 신청 · 취소 응답에 account {bankName, accountNumber, holder}(참가비 있는 이벤트 · 지점 안내 설정의 계좌, 없으면 null) · contact {phone, hours}(지점이 연 이벤트 · 지점 안내 전화, 회원 주최거나 안 적었으면 null)가 와요. 목록에선 둘 다 null. 할인 전 금액(originalFee)은 앱에서 뺐어요.
+
         지금 서버(2026-11-26): GET /app/api/v2/events/{id} → EventResponse (없거나 닫혔으면 404). 앱은 host 가 있으면
         주최 줄을 지점 연락처 대신 멤버 얼굴 · 닉네임 · HOST 로, mine 이면 아래 버튼을 '내가 주최하는 이벤트'로 그려요.
       x-status: change
-      x-backend: MobileEventController GET /app/api/v2/events/{eventId} → EventResponse (2026-11-26 · 2026-12-02 applicationSurvey · pendingSurveyCount)
-      x-gap: 신청 인원(participantCount) · 내 신청(applied) 은 있어요 (2026-11-30), 함께하는 멤버는 GET /events/{id}/members. 참여 전 설문(applicationSurvey) · 안 답한 참여 후 설문 수(pendingSurveyCount)도 생겼어요 (2026-12-02). 아직 없음 — 입금 계좌 · 찜 여부.
+      x-backend: MobileEventController GET /app/api/v2/events/{eventId} → EventResponse (2026-11-26 · 2026-12-02 applicationSurvey · pendingSurveyCount · 2026-12-05 account · contact)
+      x-gap: 신청 인원(participantCount) · 내 신청(applied) 은 있어요 (2026-11-30), 함께하는 멤버는 GET /events/{id}/members. 참여 전 설문(applicationSurvey) · 안 답한 참여 후 설문 수(pendingSurveyCount)도 생겼어요 (2026-12-02). 입금 계좌(account) · 문의 전화(contact {phone, hours})도 생겼어요 (2026-12-05) — 문서 EventContact 의 orgName · managerName 은 서버에 없어요 (앱은 지점 이름을 써요). 아직 없음 — 찜 여부.
       x-inventory: "#86"
       x-screens:
         - app/events/[id].tsx
@@ -8270,8 +8346,8 @@ paths:
         스파크 · 이번 주 포인트 · 연속 학습 · 모임/글 수는 여기 말고 my · learn 도메인 요약 API 몫이에요.
         수정(닉네임 · 소개)은 my 도메인의 PATCH /me/profile 을 써요 (앱 api/me.ts patchMe 의 PATCH /me 는 버려요). 지점 변경은 지점 이동 신청(my 도메인).
       x-status: change
-      x-backend: "MobileMeV2Controller GET /app/api/v2/me (MobileMeResponse: code, host, needsOnboarding, memberAccessLevel, pro, nickname, bio — v1 MobileMeController 와 같은 값, MobileMeReadService) (2026-12-01) pro · nickname · bio 추가"
-      x-gap: "role(guest|member|pro|manager|hq), primaryBranch(BranchRef), branches[], studyLang, levels[], linkStatus · linkRequestId · trialBooking 을 추가해 주세요. 앱 프로 판정은 이제 서버 pro(리더 전용 STAFF 멤버십 이용 중, MemberBranchReadService.isPro)만 써요 — role 대신 pro 로 충분한지 정해 주세요. needsOnboarding 은 onboardedAt 없음으로 바꿔 주세요."
+      x-backend: "MobileMeV2Controller GET /app/api/v2/me (MobileMeResponse: code, host, needsOnboarding, memberAccessLevel, pro, nickname, bio, branches — v1 MobileMeController 와 같은 값, MobileMeReadService) (2026-12-01) pro · nickname · bio 추가 · (2026-12-05) branches[{id, name}] 추가 (활성 멤버십 지점, 이름순 — 앱은 첫 지점을 내 지점으로)"
+      x-gap: "role(guest|member|pro|manager|hq), studyLang, linkStatus · linkRequestId · trialBooking 을 추가해 주세요. 앱 프로 판정은 이제 서버 pro(리더 전용 STAFF 멤버십 이용 중, MemberBranchReadService.isPro)만 써요 — role 대신 pro 로 충분한지 정해 주세요. needsOnboarding 은 onboardedAt 없음으로 바꿔 주세요."
       x-inventory: '#3'
       x-screens:
         - app/_layout.tsx
@@ -10531,11 +10607,11 @@ paths:
 
         규칙: badges 는 받은 배지만 (콘솔 순서 · 못 받은 배지는 남에게 안 보여요). joinedMeetCount 는 마이 탭 숫자 칸과 같은 기준(안 끝난 번개 + 정식 멤버인 활동 중 동아리).
 
-        도메인이 아직 없는 값은 기본값 — languages 빈 목록 · follow 0 · 0 · false · stats 0 · null. 앱은 받은 값을 그대로 그려요.
+        도메인이 아직 없는 값은 기본값 — stats 0 · null. 앱은 받은 값을 그대로 그려요. languages 는 실제 값 (2026-12-05): 유효한 멤버십(시작 전 · 이용 중 · 연기 중)으로 일반 멤버로 듣는 수업들의 언어 이름 (중복 없이 · 언어 마스터데이터 순 · 없으면 빈 목록).
       x-status: change
       x-backend: MobileMemberProfileV2Controller GET /app/api/v2/members/{code}/profile → MemberProfileV2Response (예전 MyPageController GET /me/mypage/{code} 대신)
       x-gap: >
-        1) languages(배우는 언어 · 레벨) · follow(팔로우 도메인) · stats(연속 출석 · 이번 주 순위 · 포인트) 를 실제 값으로.
+        1) stats(연속 출석 · 이번 주 순위 · 포인트) 를 실제 값으로. (languages 는 2026-12-05 실제 값 — 레벨은 앱에서 안 보여요)
 
         2) 응답에 없음: 함께 아는 멤버 · 추천 멤버 · 계정 역할 표시(PRO · STAFF · HOST) · 차단(차단 사이면 404) · 프로필 공개 범위(visible).
       x-inventory: "#7"
@@ -11057,6 +11133,65 @@ paths:
       responses:
         "204":
           $ref: "#/components/responses/NoContent"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-domain: core
+  "/me/notifications/{id}/like":
+    post:
+      tags:
+        - 알림 · 공지
+      operationId: likeSessionInviteNotification
+      summary: "'같이 갈래요?' 알림에 좋아요"
+      description: |
+        화면: app/notifications.tsx (받은 '같이 갈래요?' 줄의 [좋아요]) · components/home/noti-state.ts
+        규칙: 처음 좋아요만 부른 사람에게 '○○님이 좋아요를 눌렀어요' 알림이 가요 (취소했다 다시 눌러도 또 안 가요). 다시 불러도 204.
+        상태는 알림함 목록 meta {kind SESSION_INVITE, liked}. 남의 알림 · 다른 종류 알림 · 초대 기록이 없는 옛 알림이면 404.
+      x-status: existing
+      x-backend: MobileNotificationV2Controller POST /app/api/v2/me/notifications/{id}/like (204) → SessionInviteReactionService (2026-12-05)
+      x-inventory: A37
+      x-screens:
+        - app/notifications.tsx
+      x-app-code: api/notifications.ts likeNotification · api/use-notifications.ts · components/home/noti-state.ts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          $ref: "#/components/responses/NoContent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-domain: core
+    delete:
+      tags:
+        - 알림 · 공지
+      operationId: unlikeSessionInviteNotification
+      summary: "'같이 갈래요?' 알림 좋아요 취소"
+      description: |
+        화면: app/notifications.tsx ([좋아요] 다시 누름). 부른 사람에게 따로 알리지 않아요. 다시 불러도 204, 404 는 좋아요와 같아요.
+      x-status: existing
+      x-backend: MobileNotificationV2Controller DELETE /app/api/v2/me/notifications/{id}/like (204) (2026-12-05)
+      x-inventory: A37
+      x-screens:
+        - app/notifications.tsx
+      x-app-code: api/notifications.ts likeNotification(id, false)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          $ref: "#/components/responses/NoContent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
       x-domain: core
@@ -17261,21 +17396,11 @@ components:
             - type: "null"
         branches:
           type: array
-          description: (추가) 활성 멤버십 지점
+          description: 활성 멤버십(시작 전 · 이용 중 · 연기 중) 지점, 이름순 — 활성이 아니면 빈 배열. 앱은 첫 지점을 내 지점으로 써요 (2026-12-05 있음, id = 지점 UUID)
           items:
             $ref: "#/components/schemas/BranchRef"
         studyLang:
           $ref: "#/components/schemas/Lang"
-        levels:
-          type: array
-          description: (추가) 지금 듣는 레벨 · 두 레벨 병행이면 두 개 (앱 Me.lvs · Me.level 은 첫 값)
-          items:
-            type: integer
-            minimum: 1
-            maximum: 4
-          example:
-            - 1
-            - 2
         pro:
           type: boolean
           description: "프로인지 — 리더 전용 멤버십(STAFF)을 이용 중인 멤버. 앱은 이 값으로만 프로를 판정해요 (프로면 memberAccessLevel 도 ACTIVE_MEMBER) (2026-12-01)"
@@ -18581,6 +18706,17 @@ components:
                         type: string
                       referenceId:
                         type: string
+                  - type: object
+                    description: "받은 '같이 갈래요?' 알림 (SESSION_INVITE_RECEIVED) — 앱은 줄 버튼을 [좋아요]로 그려요. 초대 기록이 없는 옛 알림은 meta null (버튼 없음) (2026-12-05)"
+                    required:
+                      - kind
+                      - liked
+                    properties:
+                      kind:
+                        const: SESSION_INVITE
+                      liked:
+                        type: boolean
+                        description: 내가 좋아요를 눌렀는지 (POST · DELETE /me/notifications/{id}/like)
                   - type: "null"
         nextCursor:
           type:
@@ -25593,12 +25729,6 @@ components:
             - "null"
           description: 참가비(원). null/0 이면 무료
           example: "15000"
-        originalFee:
-          type:
-            - integer
-            - "null"
-          description: 할인 전 금액 (취소선)
-          example: "18000"
         capacity:
           type: integer
           example: "40"
@@ -28058,7 +28188,7 @@ components:
             - "null"
         languages:
           type: array
-          description: 배우는 언어 — 지금은 늘 빈 목록
+          description: 배우는 언어 이름 ('영어' 등) — 일반 멤버로 듣는 수업들의 언어 (중복 없이 · 언어 마스터데이터 순 · 없으면 빈 목록, 2026-12-05)
           items:
             type: string
         follow:

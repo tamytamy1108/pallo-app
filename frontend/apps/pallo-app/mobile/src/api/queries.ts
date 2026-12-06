@@ -24,7 +24,9 @@ import { fetchChallengeCategories, fetchChallengeDetail, fetchChallengeLounge, f
 import { fetchMyExpressions, fetchMyMeets, fetchSavedChallenges, type MyMeetBox } from './my-activity';
 import { fetchMemberProfile } from './member-profile';
 import { fetchMyPage } from './my-page';
-import { fetchMySparks } from './sparks';
+import { fetchMyPoints } from './points';
+import { fetchMyRewards } from './rewards';
+import { fetchMySparks, fetchSparkHistory } from './sparks';
 import { fetchBranchRanking, fetchMemberRanking, type RankingPeriod } from './ranking';
 import { fetchProsNote, type ProsNoteBox } from './pros-notes';
 import { fetchBranchGuides } from './branch-guide';
@@ -48,6 +50,12 @@ export const queryKeys = {
   myPage: ['me', 'mypage'] as const,
   /** 내 스파크 잔액 · 모으는 방법 — 스파크가 움직이는 동작(구매 등) 뒤에 다시 받아요 */
   mySparks: ['me', 'sparks'] as const,
+  /** 스파크 받은 기록 — 내 리워드 '스파크 모으기' (api/sparks fetchSparkHistory) */
+  sparkHistory: ['me', 'sparks', 'history'] as const,
+  /** 내 보상 아이템 — 내 리워드 보상 칸 · 받은 창 · 꾸미기 잠긴 칸 (api/rewards) */
+  myRewards: ['me', 'rewards'] as const,
+  /** 내 포인트 — 이번 주 사유별 (api/points) */
+  myPoints: ['me', 'points'] as const,
   /** 내 배지 — 모두 보기 · 안 본 배지(축하 시트). badgesAll 로 둘 다 다시 받아요 */
   badgesAll: ['me', 'badges'] as const,
   myBadges: ['me', 'badges', 'list'] as const,
@@ -189,6 +197,12 @@ export const classProgressQuery = () => queryOptions({ queryKey: queryKeys.class
 export const myPageQuery = () => queryOptions({ queryKey: queryKeys.myPage, queryFn: ({ signal }) => fetchMyPage({ signal }) });
 /** GET /me/sparks — 스파크 잔액 · 모으는 방법 (api/sparks.ts) */
 export const mySparksQuery = () => queryOptions({ queryKey: queryKeys.mySparks, queryFn: ({ signal }) => fetchMySparks({ signal }) });
+/** GET /me/sparks/history — 스파크 받은 기록 (api/sparks.ts) */
+export const sparkHistoryQuery = () => queryOptions({ queryKey: queryKeys.sparkHistory, queryFn: ({ signal }) => fetchSparkHistory({ signal }) });
+/** GET /me/points — 이번 주 · 이번 달 포인트 · 이번 주 사유마다 (api/points.ts) */
+export const myPointsQuery = () => queryOptions({ queryKey: queryKeys.myPoints, queryFn: ({ signal }) => fetchMyPoints({ signal }) });
+/** GET /me/rewards — 내 보상 아이템 (실서버만 · api/rewards.ts) */
+export const myRewardsQuery = () => queryOptions({ queryKey: queryKeys.myRewards, queryFn: ({ signal }) => fetchMyRewards({ signal }) });
 /** GET /me/badges — 배지 모두 보기 (api/badges.ts) */
 export const myBadgesQuery = () => queryOptions({ queryKey: queryKeys.myBadges, queryFn: ({ signal }) => fetchMyBadges({ signal }) });
 /** GET /me/badges/unseen — 축하 시트를 띄울 배지. 앱이 앞으로 돌아오면 다시 받아요(query-client focusManager) */

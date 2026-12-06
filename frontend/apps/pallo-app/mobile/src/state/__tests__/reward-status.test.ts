@@ -1,8 +1,8 @@
 /**
- * 내 보상 화면 값 (state/reward-status): 진행 중 · 받음 · 기간 끝남 · 프로 보상 숨김. 실행: npm test
+ * 내 보상 화면 값 (state/reward-status): 진행 중 · 받음 · 기간 끝남. 실행: npm test
  */
 import { REWARD } from '@/data/rewards';
-import { rewardSections, rewardStatusOf, rewardVisible } from '@/state/reward-status';
+import { rewardSections, rewardStatusOf } from '@/state/reward-status';
 
 const dec4 = new Date(2026, 11, 4, 10, 0);
 const base = { progress: {}, got: {}, now: dec4, weekRank: null };
@@ -50,19 +50,10 @@ describe('rewardStatusOf', () => {
   });
 });
 
-describe('프로 보상 숨김', () => {
-  it('출시 전: 프로여도 안 보이고, 이미 받은 것만 보여요', () => {
-    expect(rewardVisible(REWARD['pro-badge'], false, true, false)).toBe(false);
-    expect(rewardVisible(REWARD['pro-badge'], true, false, false)).toBe(true);
-    expect(rewardVisible(REWARD.santa, false, false, false)).toBe(true);
-  });
-  it('출시 뒤: 프로에게 보여요 · 프로가 아니면 받은 것만', () => {
-    expect(rewardVisible(REWARD['pro-badge'], false, true, true)).toBe(true);
-    expect(rewardVisible(REWARD['pro-badge'], false, false, true)).toBe(false);
-  });
-  it('칸 나누기: 출시 전엔 시즌 보상 셋만', () => {
+describe('칸 나누기', () => {
+  it('보상 셋을 진행 중 · 받음 · 끝남으로', () => {
     const at = Date.now();
-    const s = rewardSections({ ...base, isPro: true, proLaunched: false, got: { crown: at } });
+    const s = rewardSections({ ...base, got: { crown: at } });
     expect(s.total).toBe(3);
     expect(s.got.map((x) => x.rule.id)).toEqual(['crown']);
     expect(s.open.map((x) => x.rule.id)).toEqual(['santa', 'medal']);

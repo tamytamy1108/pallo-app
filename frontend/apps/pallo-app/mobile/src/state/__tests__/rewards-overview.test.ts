@@ -38,6 +38,13 @@ describe('sparkOverview', () => {
     expect(sparkOverview({ ...base, streak: 7, events: [ev('streak:2026-12-04', 'streak', SPARK_STREAK, 4)] }).ways[1]).toMatchObject({ status: '오늘 받았어요', progress: { cur: 7, need: 7 } });
   });
 
+  it('서버 기록(장부 id 없음)도 종류 · 받은 날로 오늘 받았는지 봐요', () => {
+    const s2 = sparkOverview({ ...base, todayDone: 2, streak: 7, events: [ev('DAILY_GOAL:1:0', 'goal', SPARK_GOAL, 4), ev('STUDY_STREAK:1:1', 'streak', SPARK_STREAK, 3)] });
+    expect(s2.ways[0]).toMatchObject({ status: '오늘 받았어요', done: true });
+    // 어제 받은 연속 학습은 오늘 것이 아니에요
+    expect(s2.ways[1].done).toBe(false);
+  });
+
   it('이달의 소통은 달마다 한 번 — 지난달 기록은 안 세요', () => {
     expect(sparkOverview(base).ways[4]).toMatchObject({ label: '이달의 소통', status: '글 · 댓글 · 후기 · 고마워요 중 한 번', done: false });
     const m = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -55,6 +62,11 @@ describe('pointOverview', () => {
   });
   it('TOP 3 안이면 남은 점수 없음', () => {
     expect(pointOverview({ points: 400, rank: 2, thirdPoints: 360 })).toMatchObject({ toTop: null, status: '지금 2위 · TOP 3 안이에요' });
+  });
+  it('칩마다 이번 주 모은 포인트 (GET /me/points weekWays) · 모르면 null', () => {
+    expect(pointOverview({ points: 0, rank: null, thirdPoints: null }).ways.map((w) => w.week)).toEqual([null, null, null]);
+    const p = pointOverview({ points: 150, rank: 4, thirdPoints: 200, ways: { STEP_COMPLETE: 100, SESSION_ATTEND: 30 } });
+    expect(p.ways.map((w) => [w.key, w.week])).toEqual([['step', 100], ['attend', 30], ['speed', 0]]);
   });
   it('매주 월요일 새로 시작', () => {
     expect(pointOverview({ points: 0, rank: null, thirdPoints: null }).resetNote).toBe('매주 월요일 새로 시작해요');
@@ -138,3 +150,27 @@ describe('보상 자세히 보기 (rewardSticker.detail)', () => {
     expect(k.detail.items).toEqual([{ key: 'a-medal', name: '금메달', bg: false }]);
   });
 });
+
+describe('TOP n 은 서버 기준 숫자', () => {
+  const p5 = pointOverview({ points: 300, rank: 4, thirdPoints: 360 });
+  it('TOP 5 왕관: 4위면 안이에요 · 이대로면 월요일에 받아요', () => {
+    const crown5 = { ...REWARD.crown, id: 'crown5', threshold: 5 };
+    const st = rewardSticker(rewardStatusOf(crown5, { progress: {}, got: {}, now, weekRank: 4 }), p5);
+    expect(st.line).toEqual({ text: 'TOP 5 안이에요', tone: 'purple' });
+    expect(st.detail.progress).toMatchObject({ kind: 'rank', line: '이번 주 지금 4위 · 이대로면 월요일에 받아요', ratio: 1 });
+    expect(st.s.note).toBe('이번 주 지금 4위 · 이대로면 월요일에 받아요');
+  });
+  it('TOP 2 왕관: 3위 점수로는 TOP 2 까지 몇 P 인지 몰라서 순위만', () => {
+    const crown2 = { ...REWARD.crown, id: 'crown2', threshold: 2 };
+    const st = rewardSticker(rewardStatusOf(crown2, { progress: {}, got: {}, now, weekRank: 4 }), p5);
+    expect(st.line).toBeNull();
+    expect(st.detail.progress).toMatchObject({ line: '이번 주 지금 4위', ratio: null });
+    expect(st.s.note).toBe('이번 주 지금 4위 · TOP 2 안에 들면 받아요');
+  });
+  it('대항전: 기준 1 = 우승 · 3 = 3위 안', () => {
+    const at = (r: typeof REWARD.medal) => rewardSticker(rewardStatusOf(r, { progress: {}, got: {}, now, weekRank: null }), p5).line?.text;
+    expect(at(REWARD.medal)).toBe('우리 지점이 우승하면 받아요');
+    expect(at({ ...REWARD.medal, threshold: 3 })).toBe('우리 지점이 3위 안에 들면 받아요');
+  });
+});
+

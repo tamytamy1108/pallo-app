@@ -9,13 +9,13 @@
 |---|---:|---:|---:|---:|
 | 인증 · 시작 | 11 | 4 | 1 | 16 |
 | 홈 | 10 | 3 | 2 | 15 |
-| 알림 · 공지 | 7 | 1 | 0 | 8 |
+| 알림 · 공지 | 9 | 1 | 0 | 10 |
 | 공통 · 설정값 | 7 | 1 | 2 | 10 |
 | 가입 · 온보딩 | 5 | 0 | 4 | 9 |
 | 라이브러리 | 1 | 0 | 3 | 4 |
 | 학습 · 레슨 | 0 | 0 | 3 | 3 |
 | 진도 · 보상 | 10 | 0 | 3 | 13 |
-| 음성 · AI | 3 | 0 | 3 | 6 |
+| 음성 · AI | 3 | 1 | 2 | 6 |
 | 표현함 | 2 | 2 | 0 | 4 |
 | 라운지 피드 | 12 | 3 | 7 | 22 |
 | 스토리 | 0 | 0 | 15 | 15 |
@@ -33,7 +33,7 @@
 | 프로 노트 | 31 | 1 | 1 | 33 |
 | 설정 · 지원 | 11 | 1 | 4 | 16 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **256** | **49** | **105** | **410** |
+| **합계** | **258** | **50** | **104** | **412** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -142,9 +142,10 @@ Apple · Google 버튼 · '먼저 둘러볼게요'는 없앴어요 (2026-11-24).
 ### 알림함 — `app/notifications.tsx` (+ `components/home/noti-state.ts`)
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 목록 · 탭(전체 · 공지) — 공지 게시 알림은 [이벤트] · [업데이트] · [중요] 머리말 → 공지 상세 | GET /me/notifications?category=&cursor=&limit= → {items, nextCursor, unreadCount} (v2, meta.kind NOTICE · REFERENCE) | change (학습 · 라운지 · 이벤트 탭 값 · actor 추가) | api/use-notifications.ts · data/home.ts NOTI_TABS |
+| 목록 · 탭(전체 · 공지) — 공지 게시 알림은 [이벤트] · [업데이트] · [중요] 머리말 → 공지 상세 | GET /me/notifications?category=&cursor=&limit= → {items, nextCursor, unreadCount} (v2, meta.kind NOTICE · REFERENCE · SESSION_INVITE {liked}) | change (학습 · 라운지 · 이벤트 탭 값 · actor 추가) | api/use-notifications.ts · data/home.ts NOTI_TABS |
 | 행 누르기 → 읽음 → 이동 | PATCH /me/notifications/{id}/read (v2) | existing | noti-state.ts markNotiRead · Noti.href (→ type+reference 로 앱이 경로 계산) |
 | 모두 읽음 | POST /me/notifications/read-all (v2 · 탭 상관없이) | existing | noti-state.ts markAllNotiRead |
+| 받은 '같이 갈래요?' 줄 [좋아요] · 취소 — 처음 좋아요만 부른 사람에게 알림 | POST · DELETE /me/notifications/{id}/like (204 · 상태는 목록 meta.liked) | existing (2026-12-05) | api/notifications.ts likeNotification · api/use-notifications.ts |
 | 알림 설정 (톱니) — 비회원은 흐리게 · 누르면 체험 안내 시트 | my 도메인 (설정 › 알림) | — | /me/settings?section=noti · state/access.ts canUse('settings') |
 | 지점 연동 결과 알림 (연동됨 ✓ → /my · 못 찾음 ? → /link-rejected) | GET /me/notifications (type BRANCH_LINK_APPROVED · BRANCH_LINK_REJECTED · referenceType BRANCH_LINK_REQUEST) | existing (2026-12-01) | state/link-events.ts addNoti · LinkBadge |
 | 승인 · 반려 결과 알림 (동아리 가입 승인 · 수업 변경 · 지점 연동 · 호스트 인증 · 챌린지 · 동아리 · 번개) — 받거나 누르면 바뀐 데이터 다시 받고 그 화면으로 | 푸시 + GET /me/notifications (referenceType CHALLENGE · CLUB · HANGOUT · COURSE_CHANGE_REQUEST · BRANCH_LINK_REQUEST · HOST_CERTIFICATION) | existing (2026-12-01) | api/push-refresh.ts refreshForPush · use-push-open.tsx · use-foreground-push.tsx |
@@ -379,7 +380,7 @@ PATCH /me (닉네임 · 소개) 는 v2 에 생겼어요 (2026-12-01 · my patchM
 | 단계 끝 → 포인트 · 스파크 · 오늘 목표 (빠른 답 보너스는 서버에 없음) | POST /me/progress/textbooks/{textbookId}/sets/{setNumber}/steps/{stepId}/complete | existing | components/lesson/use-step-finish.ts · state/today-goal.ts |
 | AI 프리토킹 (talk) — 오늘 횟수 · 시작 · 대답 (과마다 하루 3번 · 첫 질문은 교재 세트) | GET /ai-talks/quota · POST /ai-talks · POST /ai-talks/{id}/replies | existing (2026-12-01) | api/ai-talk.ts · use-ai-talk.ts |
 | Lv.2 상황 역할극 (sit · act) | POST /ai/talk | new | 대본 D.talk · D.act + lib/words.ts gradeTalk · fixSentence |
-| 30초 챌린지 채점 | POST /ai/feedback (kind chal) | new | components/lesson/chal-view.tsx (패턴 정규식) |
+| 30초 챌린지 채점 | POST /ai/feedback (kind chal) | change (v2 는 fix · better 만, chal 은 아직) | components/lesson/chal-view.tsx (패턴 정규식) |
 | 따라 말하기 · 스피킹 퀴즈 채점 (퀴즈는 단어 카드 · 말하기로 문장 만들기, 문제는 앱이 섞어 8개 뽑기) | (기기 음성 인식 + 앱 채점) · 선택 POST /speech/recognize | new | lib/speech.ts · lib/words.ts matchSpeech · gradeWords · data/lessons.ts speakQuizTasks |
 | 표현 저장 · 빼기 | POST · DELETE /learning/expression-notes | change · existing | components/lesson/bubbles.tsx · shadow-task.tsx |
 
@@ -396,7 +397,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 짝 맞추기 최고 기록 | (서버에 best 칸 없음 — 기기에만) | new | components/lesson34/store.ts setBest |
 | 단계 끝 → 포인트 · 스파크 · 오늘 목표 | POST /me/progress/textbooks/{textbookId}/sets/{setNumber}/steps/{stepId}/complete | existing | components/lesson34/finish.tsx |
 | AI 대화 DAILY TOPIC · FREE TALK 1:1 · DEBATE 3라운드 · FOLLOW-UP | POST /ai/talk | new | pages/dtalk.tsx · pages/free2.tsx · corners.ts · blocks/misc.tsx (대본) |
-| AI 교정 · 칸 나누기 · SAY IT BETTER · 토론 점수 + MVP · 질문 날카로움 · 일기 정리 · 더 좋은 예시 답(better) | POST /ai/feedback | new | components/lesson34/text.ts aiFix · polishLive · splitAnswer · upgradeOf · polish · api/ai.ts aiBetter |
+| AI 교정 · 칸 나누기 · SAY IT BETTER · 토론 점수 + MVP · 질문 날카로움 · 일기 정리 · 더 좋은 예시 답(better) | POST /ai/feedback | change (v2 2026-12-05 fix · better 만 · 하루 50번 429 — 나머지 kind 는 아직) | components/lesson34/text.ts aiFix · polishLive · splitAnswer · upgradeOf · polish · api/ai.ts aiBetter |
 | 표현 저장 (JOURNAL 자동 저장 포함) | POST · DELETE /learning/expression-notes | change · existing | components/lesson34/ui.tsx · corners.ts |
 
 ⚠ Lv.3 `live` (LiveFix = [RegExp, 함수, 이유])와 `daily[].tw` (RegExp)는 JSON 으로 못 보내요. 제안: 교정은 `/ai/feedback` kind=fix 로 서버에서, 콘텐츠에는 정규식 소스 문자열(`tw`)과 치환 문자열로만 표현되는 `LiveFixRule` 만. 함수가 필요한 규칙 2개(상태동사 -ing · 빈도부사 + -ing)는 JSON 규칙으로 못 옮겨요.
@@ -434,7 +435,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 상황 퀴즈 멈춘 곳 (pos · total — 순서 · 결과 · 레벨은 기기에만) | PUT /me/progress/scenes/{sceneId}/steps/exq/position | existing | components/scene/scene-store.ts saveQuizPos |
 | 단계 끝 → 포인트 · 스파크 · 다섯 단계 다 끝내면 도장 (레벨별 최고 기록은 기기에만) | POST /me/progress/scenes/{sceneId}/steps/{stepId}/complete · PUT /me/progress/scenes/{sceneId}/stamp | existing | components/scene/step-frame.tsx · scene-store.ts saveBest |
 | AI 미션 대화 (미션 3개 확인 · 고친 문장) | POST /ai/talk (scene-talk) | new | components/scene/talk.tsx · talk-grade.ts missionHits · fixParts |
-| AI 미션 대화 '더 자연스럽게' (영어 · 일본어) | POST /ai/feedback (kind better · lang) | new | components/scene/talk.tsx aiBetter · talk-grade.ts sceneNatural · lib/ja-fix.ts fixJa · jaNatural |
+| AI 미션 대화 '더 자연스럽게' (영어 · 일본어) | POST /ai/feedback (kind better · lang) | existing (v2 2026-12-05, lang ja 면 일본어) | components/scene/talk.tsx aiBetter · talk-grade.ts sceneNatural · lib/ja-fix.ts fixJa · jaNatural |
 | 표현 저장 · 고친 문장 저장 | POST · DELETE /learning/expression-notes | change · existing | components/scene/parts.tsx · talk.tsx |
 
 ### 홈 스터디 맵 — `components/home/study-map.tsx` · `components/home/skip-sheet.tsx`
@@ -784,7 +785,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 이벤트 상세 — `app/events/[id].tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 정보 줄 · 소개 · 함께하는 멤버 · 내 신청 카드 · 문자 문의 시트 · 멤버 주최면 HOST 줄 | GET /events/{id} | change (v2 에 기본 정보 · host · mine · participantCount · applied — 2026-11-30) | api/events.ts fetchEvent · findEvent(예시) · eventContact · membersOf |
+| 정보 줄 · 소개 · 함께하는 멤버 · 내 신청 카드 · 문자 문의 시트 · 멤버 주최면 HOST 줄 | GET /events/{id} | change (v2 에 기본 정보 · host · mine · participantCount · applied — 2026-11-30 · 입금 계좌 account · 문의 전화 contact — 2026-12-05) | api/events.ts fetchEvent · findEvent(예시) · eventContact · membersOf |
 | [참여하기] — 참여 전 설문 답을 같이 보냄 (상세 applicationSurvey · 본문 surveyAnswers, 2026-12-02). 입금 계좌 · 확인 체크는 아직 | POST /events/{id}/application | change | api/events.ts applyEvent · components/event/survey.tsx |
 | 참여 후 설문 보기 · 답하기 (상세 pendingSurveyCount 배지) | GET /events/{id}/surveys · GET …/surveys/{surveyId} · PUT …/surveys/{surveyId}/response | existing (2026-12-02 · 앱은 아직 안 부름) | — |
 | '참여 완료' → 참여 취소 | DELETE /events/{id}/application | existing | api/events.ts cancelEventApplication |
@@ -839,7 +840,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 마이 탭 — `app/(tabs)/my.tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 내 이름 · 지점 · 역할 · 레벨 (앱 전체 useMe) | GET /me | change | state/me.ts ME0 |
+| 내 이름 · 지점 · 역할 (앱 전체 useMe) — 지점은 /me branches 첫 지점 (2026-12-05, 레벨은 앱에서 뺐어요) | GET /me | change | state/me.ts ME0 · api/me.ts |
 | 캐릭터 카드 · 숫자 4칸(회원: 연속 학습 · 이번 주 랭킹 · 참여 중인 모임 · 받은 배지 / 프로: 이번 달 세션 · 출석 체크 · 보낸 노트 · 받은 고마워요) · 팔로잉/팔로워 수 · 스파크 · 배지 미리보기 · 내 활동 개수(찜한 챌린지 포함) — 칸이 null 이면 안 그려요 | GET /me/mypage (v2 MyPageV2Response) | existing | api/my-page.ts · api/use-my-page.ts (가짜 서버 mockMyPage) |
 | 랭킹 요약 (시상대 1~3위 + 내 순위) | GET /me/mypage (ranking — 2026-12-02 부터 GET /ranking/members 이번 주 1~3위 · 내 순위와 같은 실값 · 행마다 avatarPath) | existing | api/my-page.ts ranking |
 | 내 모임 시트 — 동아리 · 번개 · 이벤트 탭 (챌린지 탭 · 제안한 이벤트는 아직 기기 상태) | GET /me/meets?box=JOINED (v2 MyMeetsV2Response) | existing | api/my-activity.ts · api/use-my-activity.ts useMyMeets (가짜 서버 = meet-store) |
@@ -974,7 +975,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 지점 탭 (내 팀 지점들) | GET /me/branches | existing | data/my.ts MY_BRANCHES |
-| 주소 · 시간 · 고정 공지 · 주차/계좌 · 와이파이 · 사물함 · 문의 · 협업 업체(포스터 · 링크) | GET /me/branch-guides (협업 업체 · 사물함은 아직 없음) | existing | api/branch-guide.ts |
+| 주소 · 시간 · 고정 공지 · 주차/계좌 · 와이파이 · 문의 · 협업 업체(포스터 · 할인) | GET /me/branch-guides (partners — 지점 콘솔 제휴업체, 2026-12-05 · 사물함은 앱에서 뺌) | existing | api/branch-guide.ts |
 
 기기에만 저장 (API 없음): 복사 · 지도 · 전화 열기 (기기 기능).
 

@@ -41,9 +41,7 @@ import {
 import { sfx } from '@/lib/feedback';
 import { avItem, useAvBgs, useAvItems } from '@/state/av-catalog';
 import { avatarChanged, avatarCost, cloneAvatar, getMyAvatar, isOwned, randomLook, useMyAvatar, useOwned } from '@/state/avatar';
-import { deviceRewards } from '@/state/ledger';
-import { useRewards, useShowsAvItem } from '@/state/rewards';
-import { REWARD, rewardOfItem } from '@/data/rewards';
+import { useRewardBook } from '@/api/use-rewards';
 import { wearReward } from '@/components/my/reward-sheet';
 import { seeAt, SEE } from '@/lib/see';
 import { sayClip, sayRuns } from '@/components/character/say-text';
@@ -76,19 +74,18 @@ export default function CustomizeScreen() {
   // 고를 수 있는 팔로로 = 가입 때와 같은 목록 (GET /asset-catalog pallolos · 노출 · 무료만 · 화면 순서) — 바꿔도 스파크는 안 들어요
   const catalog = useAssetCatalog();
   const pallolos = catalog.data?.pallolos ?? [];
-  // 프로만 받는 보상 아이템은 프로에게만 (이미 받았으면 누구나) — state/rewards useShowsAvItem
-  const shows = useShowsAvItem();
-  const items = useAvItems().filter((i) => shows(i.id));
-  const bgs = useAvBgs().filter((b) => shows('bg:' + b.id));
+  const items = useAvItems();
+  const bgs = useAvBgs();
   const hairs = items.filter((i) => i.hair);
   // ?try=santa: 받은 시즌 보상을 입힌 채로 열어요 (받은 창 · 알림의 '입어 보기'). 저장은 직접
   // ?tab=acc: 그 분류 탭으로 열어요 (PRO'S NOTE 프로 아이템 칸)
   const { try: tryReward, tab } = useLocalSearchParams<{ try?: string; tab?: string }>();
-  const rewards = useRewards();
-  const [d, setD] = useState<Avatar>(() => (tryReward && REWARD[tryReward] ? wearReward(getMyAvatar(), REWARD[tryReward].items) : cloneAvatar(getMyAvatar())));
+  const rewards = useRewardBook();
+  const tried = tryReward ? rewards.byId[tryReward] : undefined;
+  const [d, setD] = useState<Avatar>(() => (tried ? wearReward(getMyAvatar(), tried.items) : cloneAvatar(getMyAvatar())));
   // 처음 탭: ?tab= → 입어 보는 보상의 첫 아이템 분류 → 팔로로
   const [cat, setCat] = useState<AvTab>(() => {
-    const first = tryReward ? REWARD[tryReward]?.items[0] : undefined;
+    const first = tried?.items[0];
     const want = tab ?? (first?.startsWith('bg:') ? 'bg' : first && avItem(first)?.cat);
     return AV_CATS.find(([k]) => k === want)?.[0] ?? 'body';
   });
@@ -136,10 +133,10 @@ export default function CustomizeScreen() {
 
   const pickTile = (key: string, lock?: string) => {
     if (lock && !isOwned(own, key)) {
-      // 시즌 · 프로 보상이면 지금 진행도 같이 (예: 12월 출석 7일 보상 · 지금 2/7일)
-      const r = rewardOfItem(key) ?? rewardOfItem('bg:' + key);
-      // 진행도는 기기 샘플이라 실서버에선 보이지 않아요 (state/ledger deviceRewards) · 시즌 보상 아이템이면 [보기] → 내 리워드 › 보상
-      if (r) showToast(deviceRewards() ? `잠긴 아이템 · ${lock} · 지금 ${rewards.progress[r.id] ?? 0}/${r.need}${r.unit}` : `잠긴 아이템 · ${lock}`, { label: '보기', onPress: () => router.push('/me/rewards?tab=rewards') });
+      // 시즌 보상이면 지금 진행도 같이 (예: 12월 출석 7일 보상 · 지금 2/7일)
+      const r = rewards.ofItem(key) ?? rewards.ofItem('bg:' + key);
+      // 조건 · 진행도 = 보상 장부(실서버 GET /me/rewards · 보상 관리가 단일 출처) · [보기] → 내 리워드 › 보상
+      if (r) showToast(`잠긴 아이템 · ${r.rule} · 지금 ${rewards.progress[r.id] ?? 0}/${r.need}${r.unit}`, { label: '보기', onPress: () => router.push('/me/rewards?tab=rewards') });
       else showToast(`잠긴 아이템 · ${lock}`);
       return;
     }
