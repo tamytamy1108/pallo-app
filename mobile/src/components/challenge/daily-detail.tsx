@@ -65,7 +65,7 @@ const CTA_LABEL: Record<DetailCta, string> = {
   invite: '멤버 초대',
   join: '참여하기',
   blocked: '참여할 수 없는 챌린지예요',
-  waiting: '신청 완료 · 시작하면 알려 드려요',
+  waiting: '신청 완료',
   verify: '오늘 인증하기',
   verified: '오늘 인증 완료',
   ended: '끝난 챌린지예요',

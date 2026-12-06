@@ -62,6 +62,8 @@ export default function LibraryScreen() {
   const mapsQ = useQuery(situationMapsQuery());
   // 비회원은 맵마다 첫 챕터만 (state/access)
   const allOpen = useMe((m) => canUse(m, 'allChapters'));
+  // 처음 펼치는 맵: 고른 적 없으면 비회원은 상황 맵 · 회원은 스터디 맵 (2026-12-07 사용자)
+  const sitMode = st.sitMode ?? !allOpen;
   const scroll = useRef<ScrollViewInstance>(null);
   /** 과 목록 판의 위치 (스크롤 내용 안 y) · '교재 보기'로 내려갈 레벨 */
   const panelY = useRef(0);
@@ -89,13 +91,13 @@ export default function LibraryScreen() {
   const soons = (mapsQ.data?.soon ?? []).filter((m) => mapLang(m) === st.lang);
   const books = studyLaunched(st.lang) ? (shelfQ.data?.[st.lang] ?? NO_BOOKS) : NO_BOOKS;
   // 지금 보는 쪽(스터디 맵 = 책장 · 상황 맵 = 맵 목록)만 기다려요
-  const q = st.sitMode ? mapsQ : shelfQ;
+  const q = sitMode ? mapsQ : shelfQ;
   // NEW 는 가장 오른쪽(가장 늦게 연) 맵에만 — 맵은 연 순서대로 왼쪽 → 오른쪽 (2026-11-29)
   const newest = sits.at(-1)?.id;
   const isNew = (m: SituationMap) => m.id === newest && !!m.isNew && !st.seen[m.id];
   // 고른 맵이 없으면(앱을 다시 켬) 가장 최근에 퀘스트를 한 맵부터
   const sitStart = recentSitMap(sits, doneAt);
-  const sitMap = st.sitMode ? (sits.find((m) => m.id === st.map) ?? sitStart) : undefined;
+  const sitMap = sitMode ? (sits.find((m) => m.id === st.map) ?? sitStart) : undefined;
   // 상황 맵을 한 번 열면 NEW 가 꺼져요
   useEffect(() => {
     if (sitMap?.isNew) markMapSeen(sitMap.id);
@@ -131,7 +133,7 @@ export default function LibraryScreen() {
     // 영어 = 하늘 계단 · 놀이공원 섬, 일본어 = 일본 도시 섬 (오키나와 → 삿포로)
     return { slot: 'study', id: MAP_PRESETS[ja ? 'island-study-ja' : 'island-study'].build, sc, order: -1 };
   })();
-  const liveWorld = sitMap ? sitWorld(sitMap) : !st.sitMode ? studyWorld : null;
+  const liveWorld = sitMap ? sitWorld(sitMap) : !sitMode ? studyWorld : null;
   // 장면 연습을 다 끝내고 '다음 장면하러 가볼까요?': 이 상황 맵에서 팔로로가 다음 장면으로 뛰고, 착지하면 그 장면의 문제 화면까지 바로 열려요
   const hop = st.hop && sitMap?.id === st.hop.map ? st.hop : null;
   const [hopHold, setHopHold] = useState(false);
@@ -237,8 +239,8 @@ export default function LibraryScreen() {
         {/* 언어 메뉴 밖을 누르면 닫혀요 (위 줄만 이 판보다 위에 있어요) */}
         {langOpen && <Pressable style={styles.menuBack} onPress={() => setLangOpen(false)} accessibilityLabel="닫기" />}
         <LibHead open={langOpen} setOpen={setLangOpen} lang={st.lang} onLang={(i) => pickIsland(null, { lang: i })} canPick={hasMap} />
-        <MapTabs sitMode={st.sitMode} sitNew={sits.some(isNew)} onMode={(sit) => setLib({ sitMode: sit })} />
-        {st.sitMode && (sits.length > 0 || soons.length > 0) && (
+        <MapTabs sitMode={sitMode} sitNew={sits.some(isNew)} onMode={(sit) => setLib({ sitMode: sit })} />
+        {sitMode && (sits.length > 0 || soons.length > 0) && (
           <SitChips maps={sits} soons={soons} current={sitMap?.id ?? ''} isNew={isNew} onPick={(id) => setLib({ map: id })} onSoon={() => showToast('다음 상황 맵을 준비하고 있어요')} />
         )}
 
@@ -249,7 +251,7 @@ export default function LibraryScreen() {
         ) : q.isPending ? (
           // 맵 목록을 아직 못 받았어요 (보통은 스플래시 동안 받아 둬요): 도는 표시 대신 같은 자리 · 같은 크기의 지도 판을 먼저
           <Raised radius={26}>
-            <View style={styles.flat}>{!st.sitMode && <Image source={FLAT_MAPS[ja ? 'japan' : 'study2'].img} style={StyleSheet.absoluteFill} contentFit="fill" cachePolicy="memory-disk" transition={0} accessible={false} />}</View>
+            <View style={styles.flat}>{!sitMode && <Image source={FLAT_MAPS[ja ? 'japan' : 'study2'].img} style={StyleSheet.absoluteFill} contentFit="fill" cachePolicy="memory-disk" transition={0} accessible={false} />}</View>
           </Raised>
         ) : q.isError ? (
           // 못 받았을 때도 빈 화면 대신 다른 안내처럼 카드 안에
@@ -266,7 +268,7 @@ export default function LibraryScreen() {
         ) : (
           <Raised radius={26}>
             <View style={styles.flat}>
-              <EmptyIsland tag={st.sitMode ? `${langLabel} 맵 · 커밍순` : `${langLabel} 섬 · 커밍순`} />
+              <EmptyIsland tag={sitMode ? `${langLabel} 맵 · 커밍순` : `${langLabel} 섬 · 커밍순`} />
             </View>
           </Raised>
         )}
@@ -280,7 +282,7 @@ export default function LibraryScreen() {
           ) : (
             <SitPanel map={sitMap} />
           )
-        ) : st.sitMode ? (
+        ) : sitMode ? (
           <PanelCard>
             <EmptyBlock title={`${langLabel} 상황 맵 · 커밍순`} sub="열리면 바로 퀘스트를 할 수 있어요." />
           </PanelCard>
