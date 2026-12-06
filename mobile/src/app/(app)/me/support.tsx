@@ -72,7 +72,7 @@ function HelpView({ faqOnly }: { faqOnly: boolean }) {
                 }}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: on }}>
-                <PText style={styles.qB}>{x.question}</PText>
+                <PText style={[styles.qB, styles.faqQ]}>{x.question}</PText>
               </Pressable>
               {on ? (
                 <>
@@ -220,10 +220,13 @@ function AskView({ type, startOnList, openId, bug = false }: { type?: string; st
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  body: {},
+  // 첫 질문 글자가 제목 줄 아래 16 — 줄마다 위아래 16 이 있어서 바깥 위 여백은 0 (2026-12-07)
+  body: { paddingTop: 0 },
   q: { paddingVertical: 16, borderBottomWidth: 1.5, borderColor: Colors.line },
   tg: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: Colors.purple },
   qB: { marginTop: 3, fontFamily: Font.body900, fontSize: 15.5, lineHeight: 22 },
+  // 자주 묻는 질문은 위에 꼬리표가 없어 바로 시작 — 첫 질문이 다른 화면 첫 줄과 같은 높이 (2026-12-07)
+  faqQ: { marginTop: 0 },
   a: { marginTop: 12, fontFamily: Font.body600, fontSize: 14.5, lineHeight: 23 },
   mine: { marginTop: 12, fontFamily: Font.body600, fontSize: 14.5, lineHeight: 23, color: Colors.inkSub },
   ft: { flexDirection: 'row', gap: 18, marginTop: 6 },

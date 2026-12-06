@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { LAUNCH } from '@/constants/launch';
-import { Colors, ScrollEnd } from '@/constants/theme';
+import { Colors, ScrollEnd, Spacing } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { exprCard, exprFrom, type ExpressionFrom, type SavedExpression } from '@/state/expressions';
 import { apiErrorMessage } from '@/api/errors';
@@ -187,9 +187,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.cream },
   // 제목 줄 아래 첫 칸까지 16 (마이 하위 화면 공통 · 2026-12-04)
   body: { paddingTop: 16, paddingHorizontal: 16 },
-  find: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 14, marginVertical: 8, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white },
+  find: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 14, marginBottom: Spacing.stack, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white },
   findIn: { flex: 1, minWidth: 0, fontFamily: Font.body700, fontSize: 14, color: Colors.ink, paddingVertical: 0 },
-  chips: { gap: 6, marginBottom: 10 },
+  // 찾기 칸 → 칩 줄 → 목록 모두 14 (Spacing.stack · 다른 칩 줄과 같게 · 2026-12-07)
+  chips: { gap: 6, marginBottom: Spacing.stack },
   chip: { height: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.white, justifyContent: 'center' },
   chipOn: { backgroundColor: Colors.ink, borderColor: Colors.ink },
   chipT: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },

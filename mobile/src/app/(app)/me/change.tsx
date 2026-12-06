@@ -1432,7 +1432,8 @@ const styles = StyleSheet.create({
   mineK: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
   mineN: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
   mineList: { gap: 2, paddingTop: 4, paddingBottom: 12, paddingHorizontal: 16 },
-  tk: { marginTop: 14, flexDirection: 'row', alignItems: 'stretch', borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, overflow: 'hidden', backgroundColor: Colors.white },
+  // 제목 줄 아래 16 은 AccountPage 가 줘요 — 티켓에 위 여백을 더하지 않아요 (2026-12-07)
+  tk: { flexDirection: 'row', alignItems: 'stretch', borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, overflow: 'hidden', backgroundColor: Colors.white },
   tkStub: { width: 50, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.yellow },
   tkCut: { width: 2, justifyContent: 'space-evenly', backgroundColor: Colors.yellow },
   tkDash: { width: 2, height: 5, backgroundColor: Colors.ink },

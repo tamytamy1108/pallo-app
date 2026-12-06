@@ -112,7 +112,8 @@ function LgButton({ label, white = false, onPress }: { label: string; white?: bo
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
   body: { paddingHorizontal: 16 },
-  hero: { flexDirection: 'row', gap: 14, marginTop: 12 },
+  // 제목 줄 아래 16 (다른 하위 화면과 같게 · 2026-12-07)
+  hero: { flexDirection: 'row', gap: 14, marginTop: 16 },
   coverWrap: { marginRight: 0, marginBottom: 0 },
   tx: { flex: 1, minWidth: 0 },
   txB: { fontFamily: Font.body900, fontSize: 18, lineHeight: 25 },
