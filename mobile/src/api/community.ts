@@ -83,6 +83,8 @@ export type CommunityComment = {
   isAuthor: boolean;
   createdAt: string;
   editedAt: string | null;
+  /** 이 글로 받은 이달의 소통 스파크 (실서버 · 그 달 처음이면 30, 아니면 0 · 백엔드가 아직 안 보내면 없음 · 2026-12-07) */
+  sparks?: number;
 };
 
 export type CommunityCommentList = {

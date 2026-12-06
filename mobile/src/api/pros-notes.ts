@@ -119,7 +119,12 @@ export type ProsNoteDetail = ProsNoteDetailBase & {
   messages: ProsNoteMessage[];
 };
 
-export type ProsNoteThanksState = { thanked: boolean; thanksCount: number };
+export type ProsNoteThanksState = {
+  thanked: boolean;
+  thanksCount: number;
+  /** 고마워요로 받은 이달의 소통 스파크 (실서버 · 그 달 처음이면 30 · 백엔드가 아직 안 보내면 없음 · 2026-12-07) */
+  sparks?: number;
+};
 
 /** 그 노트에 쓴 내 스터디 일기 (나만 봐요) — 스티커 키 · 질문 번호의 뜻은 data/account DIARY_STICKERS · DIARY_QUESTIONS */
 export type StudyDiary = { noteId: string; stickers: string[]; questionIndex: number; text: string; savedAt: string };

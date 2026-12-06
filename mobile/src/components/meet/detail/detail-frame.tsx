@@ -67,7 +67,7 @@ const DetailScrollContext = createContext<ScrollToTarget | null>(null);
 /** 상세 본문 안의 칸을 위 막대 바로 아래로 올려 보여 줘요 (신청 직후 '내 신청' 카드 등). 상세 틀 밖이면 아무것도 안 해요 */
 export const useDetailScrollTo = (): ScrollToTarget => useContext(DetailScrollContext) ?? (() => {});
 
-/** 비회원이 상세에서 볼 수 있는 본문 높이 (날짜 · 장소 · 참가비 줄쯤까지) */
+/** 비회원이 상세에서 볼 수 있는 본문 높이 (날짜 · 장소 · 참가비 줄쯤까지) — 잠김 칸이 첫 화면에 보이지 않게 ScrollLock 이 화면 높이만큼은 더 보여 줘요 (2026-12-07) */
 const DETAIL_PEEK = 240;
 
 export function DetailFrame({ id, club, posters, card, title, kicker, heading, children, cta, ctaNote, sub, tabs, tabBody, tabKey, dock }: Props) {

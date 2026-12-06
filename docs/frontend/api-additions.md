@@ -99,7 +99,7 @@
 | 멤버 | 오늘 목표 달성 (그날 학습 단계를 목표 수만큼 처음 끝냄 · 기본 2개) | +10 | `goal:{memberId}:{YYYY-MM-DD}` · 하루 한 번 (KST). 단계 하나마다가 아니에요 — 단계마다는 포인트 |
 | 멤버 | 번개 · 정기 모임 참여 | +40 | 번개는 참여 확정(호스트 수락) 때, 동아리 정기 모임은 일정 참석 때. `meet:{meetId}:{memberId}` · 모임마다 한 번. **참여를 취소하면 회수** (다시 참여하면 다시 줘요) |
 | 멤버 | 7일 연속 학습 | +100 | 연속이 7의 배수가 된 날 (7 · 14 · 21 …). `streak:{memberId}:{YYYY-MM-DD}` · 그날 한 번. 연속 = 라이브러리 학습 단계를 하루 1개 이상 끝낸 날 |
-| 멤버 | 이달의 소통 | +30 | 그 달에 커뮤니티 글 · 동아리 게시판 글 · 가입 인사 · 댓글(라운지 · 동아리 · 모임) · 모임 · 이벤트 후기 · 프로 노트 고마워요 중 처음 하나. `talk:{memberId}:{YYYY-MM}` · 달마다 한 번 (2026-12-05 바뀜 · 예전 '첫 글 · 첫 인사' +20 한 사람 한 번). 댓글 · 후기 · 고마워요 응답에도 `sparks` 를 실어 주세요 |
+| 멤버 | 이달의 소통 | +30 | 그 달(KST)에 아래 '이달의 소통 — 백엔드 작업'의 7가지 중 처음 하나. 사유 `MONTHLY_TALK` · 멱등키 `talk:{memberId}:{YYYY-MM}` · 달마다 한 번 (2026-12-05 바뀜 · 예전 `FIRST_POST` '첫 글 · 첫 인사' +20 한 사람 한 번) |
 | 멤버 | 주간 랭킹 TOP 3 | +150 · 왕관 | 개인 · 이번 주 전체 순위 1 ~ 3위. 주마다 (월요일 00:00 KST에 순위 고정). 동점이면 그 점수에 먼저 닿은 사람이 위. `rank:{memberId}:{그 주 월요일}` · 황금 왕관(`h-crown`)은 처음 한 번만, 그다음 주부터는 스파크만 |
 | **프로 · 스텝** | **프로로 세션 참여** (테이블 QR '프로로 참여' · POST /study/sessions/{id}/check-in role=LEADER) | **+50** | `pro-attend:{sessionId}:{memberId}` · 대타(COVER) · 같이 참여(JOIN) 똑같이 |
 | **프로** | **한 달 출석률 100%** | **+300** | 출석률 = 그 달 맡은 세션 중 프로로 출석한 비율. 맡은 세션 **4개 이상**인 달만. **다음 달 1일**에 한 번 (KST) |
@@ -129,6 +129,25 @@
 | — | 멤버 | 7일 연속 학습 달성 | 7일 연속 학습! 스파크 +100 | 앱 안 토스트만 | — |
 | — | 모두 | 세션 출석 · 프로로 참여 | 출석 완료 · 스파크 +50 | 앱 안 토스트만 | — |
 | — | 멤버 | 오늘 목표 달성 · 모임 참여 · 이달의 소통 | 오늘 목표 달성! 스파크 +10 | 앱 안 토스트만 | — |
+
+#### 이달의 소통 — 백엔드 작업 (2026-12-07 · 앱은 준비 끝)
+
+앱은 실서버에서 스파크를 직접 주지 않고, 아래 API 응답의 `sparks`(이번에 받은 이달의 소통 스파크 · 그 달 처음이면 30, 아니면 0)를 토스트로 알리고 잔액(`GET /me/sparks`)을 다시 받아요. `sparks` 가 없으면 0으로 봐요.
+
+| # | 언제 | API | 응답에 `sparks` |
+|---|---|---|---|
+| 1 | 라운지(커뮤니티) 글 | `POST /community/posts` | 이미 있음 (`FIRST_POST` → `MONTHLY_TALK` 로) |
+| 2 | 동아리 게시판 글 | `POST /clubs/{id}/board-posts` | 이미 있음 (`FIRST_POST` → `MONTHLY_TALK` 로) |
+| 3 | 동아리 가입 인사 | `POST /clubs/{id}/members`(greeting) · 승인 때 게시판 '가입 인사' 글 | 이미 있음 (게시판 글로 받음) · 인사를 고쳐 저장(`PUT /members/me/greeting`)은 주지 않음 |
+| 4 | 라운지 댓글 · 답글 | `POST /community/posts/{id}/comments` | **새로** (CommunityComment 에 `sparks`) |
+| 5 | 동아리 게시판 댓글 | `POST /clubs/{id}/board-posts/{postId}/comments` | **새로** (CommunityComment 에 `sparks`) |
+| 6 | 번개 · 이벤트 후기 · 답글 | `POST /hangouts/{id}/reviews` · `POST /events/{id}/reviews` | **새로** (후기 응답에 `sparks`) |
+| 7 | 프로 노트 고마워요 | `PUT /me/pros-notes/{id}/thanks` | **새로** (`{ thanked, thanksCount, sparks }`) · 취소(`DELETE`)해도 회수하지 않음 |
+
+- 고치기 · 지우기 · 좋아요는 주지 않아요. 달 판정은 KST.
+- `SparkEarnRules`: `FIRST_POST = 20` → 이달의 소통 30 · `RULES` 줄 이름 '이달의 소통' (`GET /me/sparks` earnRules).
+- `RewardEvent`: 지금 `ONCE` → 달마다 한 번 (`talk:{memberId}:{YYYY-MM}`).
+- `SparkReason` · DB `reason` enum 에 `MONTHLY_TALK` 추가 (스키마 · 마이그레이션). 예전 `FIRST_POST` 기록은 그대로 두면 돼요 — 앱은 둘 다 '이달의 소통' 줄로 셉니다.
 
 ### 시즌 보상 — 자동 지급 규칙 (A28 · 2026-11-25)
 
