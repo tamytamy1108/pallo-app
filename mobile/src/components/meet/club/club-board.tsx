@@ -317,7 +317,7 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
         comments={comments}
         onSend={(t) => {
           if (!cq) return;
-          if (server) return addComment.mutate({ postId: sp(cq).postId, content: t }, { onError: onErr, onSuccess: () => void giveTalkSpark() });
+          if (server) return addComment.mutate({ postId: sp(cq).postId, content: t }, { onError: onErr, onSuccess: (r) => void giveTalkSpark(r) });
           setBoard(
             c.id,
             all.map((x) => (x.id === cq.id ? { ...x, cm: [...x.cm, [myName, t]] } : x)),

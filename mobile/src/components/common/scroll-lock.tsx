@@ -16,7 +16,7 @@ export type LockScreen = 'lounge' | 'event' | 'my' | 'detail';
 const LOCK_TOAST = '지점 회원이 되면 다 볼 수 있어요';
 /** 잠긴 아래쪽 흐림 · 다 보여 줄 때는 옅게 (글자가 읽혀요) */
 const FADE = ['rgba(251,246,234,0)', 'rgba(251,246,234,0.85)', Colors.cream] as const;
-/** 화면 높이에서 이만큼 덜 채워요 — 탭 제목 · 칩 줄(100 넘게) 아래에서 시작하니 잠김 칸은 그래도 첫 화면 밖 · 탭 바 뒤로도 안 비쳐요 (빈 칸을 줄여요) */
+/** 화면 높이에서 이만큼 덜 채워요 — 잠김 칸 위 칸은 탭 제목 · 칩 줄 · 상세 사진(100 넘게) 아래에서 시작하니 잠김 칸은 그래도 첫 화면 밖 · 탭 바 뒤로도 안 비쳐요 (빈 칸을 줄여요) */
 const BELOW_FOLD_TRIM = 60;
 const SOFT_FADE = ['rgba(251,246,234,0)', 'rgba(251,246,234,0.5)', 'rgba(251,246,234,0.9)'] as const;
 /** 화면마다 '잠긴 칸이 보이는지' 재는 함수 (화면의 onScroll 이 checkScrollLock 으로 불러요) */
@@ -68,11 +68,10 @@ function LockedTail({ screen, peek, panel, inset, children }: { screen: LockScre
   const panelRef = useRef<ComponentRef<typeof View>>(null);
   const counted = useRef(false);
   // 내용이 잠김 높이보다 짧으면(이벤트 두 개뿐 등) 끝까지 보여 주고, 마지막 카드 아래쪽만 살짝 흐려요 (2026-12-07 사용자).
-  // 그래도 잠김 칸은 들어오자마자 보이지 않게 — 이 칸을 화면 높이만큼은 채워서, 한 번은 내려야 보여요
+  // 그래도 잠김 칸은 들어오자마자 보이지 않게 — 이 칸을 화면 높이만큼은 채워서, 한 번은 내려야 보여요 (탭 · 상세 모두)
   const [contentH, setContentH] = useState(0);
-  const fits = contentH > 0 && contentH <= peek;
-  // 탭(라운지 · 이벤트 · 마이)만 — 상세는 일부러 날짜 줄 아래에서 바로 잠가요
-  const belowFold = fits && screen !== 'detail';
+  const shown = Math.max(peek, height - BELOW_FOLD_TRIM);
+  const fits = contentH > 0 && contentH <= shown;
 
   // 화면에 다시 들어오면 다시 셀 수 있어요
   useFocusEffect(
@@ -103,7 +102,7 @@ function LockedTail({ screen, peek, panel, inset, children }: { screen: LockScre
 
   return (
     <View>
-      <View style={[styles.clip, fits ? (belowFold ? { minHeight: height - BELOW_FOLD_TRIM } : null) : { maxHeight: peek }]}>
+      <View style={[styles.clip, fits ? { minHeight: height - BELOW_FOLD_TRIM } : { maxHeight: shown }]}>
         <View onLayout={(e) => setContentH(e.nativeEvent.layout.height)}>
           {children}
           {fits ? <Fade soft /> : null}
