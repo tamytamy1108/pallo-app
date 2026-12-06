@@ -11,6 +11,7 @@ import { haptic, sfx } from '@/lib/feedback';
 import { diveInto } from '@/components/ui/start-burst';
 
 import { FocusCard } from './focus-card';
+import { mapGlass } from './map-glass';
 import { flatMapOf, type FlatMap } from './flat-maps';
 import { SafeGLView } from './safe-gl-view';
 import { BOX, HERE_H, LabelBody } from './world-labels';
@@ -162,6 +163,11 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
   const [labels, setLabels] = useState<LabelSpec[]>([]);
   const [zoomed, setZoomed] = useState(false);
   const [focus, setFocus] = useState<FocusInfo | null>(null);
+  // 왼쪽 아래 이름 알약을 누르면 (보이는 이 지도만) 그 정류장을 열어요
+  const ask = mapGlass.useStore((s) => s.ask);
+  useEffect(() => {
+    if (ask && ask.id === id && active && visible) stage.current?.focusNo(ask.no);
+  }, [ask, id, active, visible]);
   const xy = useSharedValue<number[]>([]);
   const rider = useSharedValue<number[]>([]);
   const zoomedNow = useRef(false);

@@ -318,8 +318,8 @@ function CommunityCommentsSheet({ open, postId, author, onClose }: { open: boole
       comments={list}
       author={author}
       onChange={(next) => setLocal({ base: comments, list: next })}
-      onSend={(t) => add.mutate({ content: t }, { onSuccess: (r) => void giveTalkSpark(r) })}
-      onReply={(parentId, t) => add.mutate({ content: t, parentId }, { onSuccess: (r) => void giveTalkSpark(r) })}
+      onSend={(t) => add.mutate({ content: t })}
+      onReply={(parentId, t) => add.mutate({ content: t, parentId })}
       onEdit={(commentId, t) => edit.mutate({ commentId, content: t })}
       onDelete={(commentId) => del.mutate(commentId)}
       onLike={(commentId) => likeC.mutate(commentId)}

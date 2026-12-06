@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Ellipse, G, Path } from 'react-native-svg';
@@ -10,6 +10,7 @@ import { Colors } from '@/constants/theme';
 
 import type { FlatMap, FlatStop } from './flat-maps';
 import { FocusCard, type CardInfo } from './focus-card';
+import { mapGlass } from './map-glass';
 import { lvKicker } from './presets';
 import { ICO, type WorldSC } from './scenes';
 import type { LabelSpec } from './stage';
@@ -32,15 +33,28 @@ type Box4 = number[];
  * 지금 정류장(크고 노란 기둥) · 곧 열릴 정류장(회색 기둥) · 곧 열릴 섬(흐림 + 구름) · 이름표 · 팔로 · 누르는 자리를 올려요.
  * 3D 와 다른 점: 돌리기 · 확대가 없어요. 누르면 같은 아래 카드(교재 보기 · 장면 열기)가 떠요.
  */
-export function WorldPhoto({ map, sc, onOpen }: { map: FlatMap; sc: WorldSC; onOpen: (no: number, lv?: QuizLevel) => void }) {
+export function WorldPhoto({ id, map, sc, onOpen }: { id?: string; map: FlatMap; sc: WorldSC; onOpen: (no: number, lv?: QuizLevel) => void }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [focus, setFocus] = useState<CardInfo | null>(null);
   const cur = sc.sel != null && sc[sc.sel] ? sc.sel : sc.findIndex((q) => q[2] === 'cur');
 
-  const info = (i: number): CardInfo => {
-    const [n, sub, st] = sc[i];
-    return map.study ? { n, st, no: i + 1, k: lvKicker(n, i, sub), goT: '교재 보기', soonT: '커밍순' } : { n, st, no: i + 1 };
-  };
+  const info = useCallback(
+    (i: number): CardInfo => {
+      const [n, sub, st] = sc[i];
+      return map.study ? { n, st, no: i + 1, k: lvKicker(n, i, sub), goT: '교재 보기', soonT: '커밍순' } : { n, st, no: i + 1 };
+    },
+    [sc, map.study],
+  );
+  // 왼쪽 아래 이름 알약을 누르면 그 섬을 열어요 (3D 지도와 같아요) — 누른 뒤 들어온 요청만
+  useEffect(() => {
+    let last = mapGlass.get().ask?.at ?? 0;
+    return mapGlass.subscribe(() => {
+      const a = mapGlass.get().ask;
+      if (!a || a.at === last || a.id !== id || !sc[a.no - 1]) return;
+      last = a.at;
+      setFocus(info(a.no - 1));
+    });
+  }, [id, sc, info]);
 
   return (
     <View style={styles.fill} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>

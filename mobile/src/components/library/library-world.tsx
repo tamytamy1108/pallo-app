@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Raised } from '@/components/ui/raised';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -14,7 +15,7 @@ import type { WorldSC } from './world/scenes';
 import { INTRO_MS } from './world/stage';
 import { plateImages } from './world/flat-maps';
 import { liteWorld, warmAllInBackground } from './world/world-support';
-import { mapGlass } from './world/map-glass';
+import { askFocus, mapGlass } from './world/map-glass';
 import { WorldView, type WorldCtl } from './world/world-view';
 import type { QuizLevel } from '@/data/situation';
 
@@ -276,14 +277,15 @@ function CurQuest({ world }: { world: LibWorld }) {
   const i = world.sc.findIndex((r) => r[2] === 'cur');
   if (i < 0) return null;
   return (
-    <View style={[styles.cur, styles.curSolid]} pointerEvents="none">
+    // 누르면 섬 번호를 누른 것처럼 아래 카드가 열려요 (전엔 눌러도 반응이 없었어요 · 사용자 결정 2026-12-07)
+    <Pressable onPress={() => askFocus(world.id, i + 1)} accessibilityRole="button" accessibilityLabel={`${i + 1}번 ${world.sc[i][0]} 열기`} hitSlop={6} style={[styles.cur, styles.curSolid]}>
       <View style={styles.curNo}>
         <PText style={styles.curNoText}>{i + 1}</PText>
       </View>
       <PText style={styles.curText} numberOfLines={1}>
         {world.sc[i][0]}
       </PText>
-    </View>
+    </Pressable>
   );
 }
 
