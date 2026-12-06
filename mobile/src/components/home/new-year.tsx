@@ -55,7 +55,7 @@ function BitShape({ bit, size }: { bit: Bit; size: number }) {
 /* ───────── 바탕: 크림 → 분홍 ───────── */
 
 function PartyBackground({ width, height }: { width: number; height: number }) {
-  // 웹에서는 크기를 직접 줘야 바탕이 카드 전체에 깔려요
+  // 웹에서는 크기를 직접 줘야 바탕이 카드 전체에 깔려요. 크기가 바뀌면 새로 그려요 — 폰은 무늬를 처음 크기로 기억해서 아래쪽이 빠졌어요 (크리스마스와 같은 고침 · 2026-12-03)
   return (
     <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
       <Defs>
@@ -391,7 +391,7 @@ export function NewYearBackLayer() {
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e: LayoutChangeEvent) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
-      {width > 0 && <PartyBackground width={width} height={height} />}
+      {width > 0 && <PartyBackground key={`${width}x${height}`} width={width} height={height} />}
       {sparks.map((s, k) => (
         <Twinkle key={k} dur={s.dur} delay={s.delay} low={0.3} still={still} style={{ position: 'absolute', left: `${s.x}%`, top: `${s.y}%` }}>
           <StarShape size={s.size} color={NEWYEAR.gold} />

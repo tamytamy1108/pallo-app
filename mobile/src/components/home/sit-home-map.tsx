@@ -1,16 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { situationMapsQuery } from '@/api/queries';
 import { lockedChapter } from '@/components/common/trial-guide';
-import { XmasBackLayer, XmasGarland } from '@/components/home/christmas';
+import { XmasBackLayer, XmasGarland, type DecoBox } from '@/components/home/christmas';
 import { NewYearBackLayer, NewYearBanner } from '@/components/home/new-year';
-import { CurrentFx, NodeHop, Rider } from '@/components/home/map-current';
-import { nextSceneNo, recentSitMap, sceneDone, setLib, useProgressVersion } from '@/components/library/library-state';
+import { CurrentFx, hopPath, LandBounce, NodeHop, Rider, useRiderHop } from '@/components/home/map-current';
+import { libStore, nextSceneNo, recentSitMap, sceneDone, setLib, useProgressVersion } from '@/components/library/library-state';
 import { openScene } from '@/components/library/open-step';
+import { MapCoverMini } from '@/components/scene/hub';
+import { useCenterChip } from '@/lib/center-chip';
 import { showTabFromTop } from '@/lib/tab-reselect';
 import { Pressable } from '@/components/ui/pressable';
 import { diveInto } from '@/components/ui/start-burst';
@@ -20,6 +22,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { LAUNCH } from '@/constants/launch';
+import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { DARK_THEME, isSpecialSeason } from '@/constants/season';
 import { LANGS, mapLang, sceneId, sceneOpen, type SituationMap } from '@/data/library';
@@ -37,15 +40,24 @@ const NODE = 64;
 const NODE_CUR = 78;
 const LABEL_MAX = 180;
 const LABEL_EDGE = 8;
+/** 퀘스트 이름 한 줄 높이 (nodeLabel lineHeight) · 글자 하나 폭 어림 (12pt 굵은 한글) */
+const LABEL_LINE = 16;
+const LABEL_CHAR = 12.5;
+/** 장식이 퀘스트 동그라미 · 이름에서 떨어지는 여유 */
+const DECO_PAD = 6;
+/** 지금 퀘스트 동그라미 위로 팔로로가 올라온 높이 */
+const RIDER_UP = 44;
 const LOCK_PATH = 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3';
 const ZIG = [-1, 0, 1, 0];
 const LANG_INDEX = { en: 0, ja: 1 } as const;
 
 type Point = { x: number; y: number };
 
+/** 홈 상황 맵에서 고를 수 있는 언어: 영어 · 일본어 (일본어는 LAUNCH.japaneseSituation) */
 /** 상황 맵 칩 바탕 (베이지 · 2026-12-03 사용자) */
 const CHIP_BEIGE = '#F1EBDC';
-/** 홈 상황 맵에서 고를 수 있는 언어: 영어 · 일본어 (일본어는 LAUNCH.japaneseSituation) */
+/** NEW 글자 색 (라이브러리 상황 맵 칩과 같아요) */
+const NEW_PINK = '#E0486E';
 const SIT_LANGS: number[] = [LANG_INDEX.en, ...(LAUNCH.japaneseSituation ? [LANG_INDEX.ja] : [])];
 
 /** 퀘스트 정류장 자리 (스터디 맵 길과 같은 꼬불꼬불 · 구역 알약 · 보상 상자는 없어요) */
@@ -79,10 +91,27 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
   const lang = pickLang ?? (SIT_LANGS.includes(myIdx) ? myIdx : LANG_INDEX.en);
   const [langOpen, setLangOpen] = useState(false);
   const maps = (mapsQ.data?.maps ?? []).filter((m) => mapLang(m) === lang);
+  const soons = (mapsQ.data?.soon ?? []).filter((m) => mapLang(m) === lang);
+  // NEW 는 라이브러리 상황 맵 칩과 같아요: 가장 늦게 연(오른쪽 끝) 맵에만 · 라이브러리에서 그 맵을 열어 봤으면 꺼져요
+  const seen = libStore.useStore().seen;
+  const newest = maps.at(-1)?.id;
+  const isNew = (m: SituationMap) => m.id === newest && !!m.isNew && !seen[m.id];
   const [pickId, setPickId] = useState<string | null>(null);
   const cur = maps.find((m) => m.id === pickId) ?? recentSitMap(maps, doneAt);
+  // 고른 칩이 칩 줄 가운데로 따라와요 (끝에 반쯤 잘린 비즈니스 칩을 눌러도 다 보이게 · 사용자 요청 2026-12-04)
+  // 처음 보일 때는 움직임 없이 바로 · 그다음(칩을 누르거나 언어를 바꿔 고른 맵이 바뀔 때)은 스르르
+  const [chipRowRef, onChipRow, onChip, centerChip] = useCenterChip();
+  const chipShown = useRef(false);
+  const curId = cur?.id;
+  useEffect(() => {
+    if (!curId) return;
+    centerChip(curId, chipShown.current);
+    chipShown.current = true;
+  }, [curId, centerChip]);
   const [width, setWidth] = useState(0);
-  const chipRow = useRef<ScrollViewInstance>(null);
+  /** 카드 안 내용 자리 · 그 안 지도 자리 (크리스마스 장식이 퀘스트를 피하게) */
+  const [contentAt, setContentAt] = useState({ x: 0, y: 0 });
+  const [mapTop, setMapTop] = useState(0);
 
   const season = useSeason();
   const theme = DARK_THEME[season] ?? null;
@@ -109,8 +138,31 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
   const riderAt = current >= 0 ? current : scenes.length - 1;
   const next = cur ? maps[maps.indexOf(cur) + 1] : undefined;
   const map = width && scenes.length ? layout(width, scenes.length) : null;
+  // 크리스마스 장식(반짝이 · 떨어지는 장식)이 피할 자리: 퀘스트 동그라미 + 아래 이름 (카드 안 좌표 · React Compiler 가 기억해 둬요)
+  const ox = contentAt.x;
+  const oy = contentAt.y + mapTop;
+  const decoAvoid: DecoBox[] = !map
+    ? []
+    : map.nodes.flatMap((n) => {
+        const size = n.i === current ? NODE_CUR : NODE;
+        const labelMax = Math.min(LABEL_MAX, 2 * (Math.min(n.x, width - n.x) - LABEL_EDGE));
+        // 이름 글자 폭만큼만 (넘치면 두 줄)
+        const textW = scenes[n.i].title.length * LABEL_CHAR;
+        const labelW = Math.min(labelMax, textW);
+        const labelH = textW > labelMax ? LABEL_LINE * 2 : LABEL_LINE;
+        // 지금 퀘스트 위에는 팔로로가 서 있어요
+        const riderUp = n.i === riderAt ? RIDER_UP : 0;
+        return [
+          { x: ox + n.x - size / 2 - DECO_PAD, y: oy + n.y - size / 2 - DECO_PAD - riderUp, w: size + DECO_PAD * 2, h: size + 5 + DECO_PAD * 2 + riderUp },
+          { x: ox + n.x - labelW / 2 - DECO_PAD, y: oy + n.y + size / 2 + 10 - DECO_PAD, w: labelW + DECO_PAD * 2, h: labelH + DECO_PAD * 2 },
+        ];
+      });
 
+  // 퀘스트를 누르면 팔로로가 그 퀘스트로 깡충깡충 뛰어간 뒤에 열려요 (사용자 요청 2026-12-04)
+  const hop = useRiderHop();
   const tapQuest = (m: SituationMap, no: number) => {
+    // 뛰는 중엔 다른 퀘스트를 눌러도 무시
+    if (hop.flying) return;
     const s = m.scenes.find((x) => x.no === no);
     if (!s || !sceneOpen(s)) {
       showToast(`${s ? s.title : '이'} 퀘스트는 커밍순이에요`);
@@ -120,18 +172,30 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
       lockedChapter(`퀘스트 ${no}`, sceneDone(m, FREE_CHAPTER));
       return;
     }
-    openScene(sceneId(m.id, no));
+    const open = () => openScene(sceneId(m.id, no));
+    const to = m.scenes.indexOf(s);
+    if (!map || riderAt < 0 || to < 0) return open();
+    // 착지 → 정류장도 같이 통통 (LandBounce) → 반동이 끝나면 크림으로 스르르 덮이며 퀘스트로 (diveInto · 사용자 요청 2026-12-04 —
+    // 정류장에서 동그라미가 펼쳐지는 건 별로라 뺐어요)
+    // 가는 정류장: 발이 닿으면 납작 → 캐릭터가 반동으로 튀어 오를 때 같이 커져요 (사용자 요청 2026-12-04)
+    const at = ++hopCount.current;
+    setTarget({ no, at, touched: false });
+    hop.go(hopPath(map.nodes, riderAt, to), () => diveInto(open), { onTouch: () => setTarget({ no, at, touched: true }) });
   };
+  /** 뛸 때마다 하나씩 (같은 정류장을 다시 눌러도 반동을 새로 틀게) */
+  const hopCount = useRef(0);
+  /** 캐릭터가 뛰어가는 정류장 (touched = 발이 닿음 → 납작) */
+  const [target, setTarget] = useState<{ no: number; at: number; touched: boolean } | null>(null);
 
   return (
     <Raised radius={26}>
       <View style={StyleSheet.flatten([styles.card, theme && { backgroundColor: theme.bg }, newYear && styles.cardNewYear])}>
-        {season === 'xmas' ? <XmasBackLayer /> : season === 'newyear' ? <NewYearBackLayer /> : <DotPattern />}
+        {season === 'xmas' ? <XmasBackLayer avoid={decoAvoid} /> : season === 'newyear' ? <NewYearBackLayer /> : <DotPattern />}
         {!isSpecialSeason(season) && <SeasonLayer season={season} />}
         {season === 'xmas' && <XmasGarland />}
         {newYear && <NewYearBanner />}
 
-        <View style={styles.content}>
+        <View style={styles.content} onLayout={(e) => setContentAt({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y })}>
           <View style={styles.head}>
             <View style={styles.headLeft}>
               <Pressable
@@ -168,19 +232,35 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                 {mapName(cur)}
               </PText>
 
-              {/* 칩 = 상황 맵 (스터디 맵의 과 칩 자리) */}
-              <ScrollView ref={chipRow} horizontal showsHorizontalScrollIndicator={false} style={styles.chapScroll} contentContainerStyle={styles.chapRow}>
+              {/* 칩 = 상황 맵 (스터디 맵의 과 칩 자리) · 홈 모양(베이지 · 고르면 떠오름) 그대로, 라이브러리처럼 NEW · 커밍순 칩만 더해요 (사용자 결정 2026-12-03) */}
+              <ScrollView ref={chipRowRef} onLayout={onChipRow} horizontal showsHorizontalScrollIndicator={false} style={styles.chapScroll} contentContainerStyle={styles.chapRow}>
                 {maps.map((m) => (
                   <MapChip
                     key={m.id}
                     title={m.title}
                     on={m.id === cur.id}
+                    isNew={isNew(m)}
+                    onLayout={(e) => onChip(m.id, e)}
                     onPress={() => {
                       sfx('tap');
                       haptic('select');
+                      // 이미 고른 칩을 눌러도 가운데로
+                      centerChip(m.id);
                       setPickId(m.id);
                     }}
                   />
+                ))}
+                {soons.map((x) => (
+                  <Pressable
+                    key={x.id}
+                    onPress={() => showToast('다음 상황 맵을 준비하고 있어요')}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${x.title} · ${x.when}`}
+                    style={({ pressed }) => StyleSheet.flatten([styles.chap, local.chipSoon, pressed && local.chipDown])}>
+                    <PText style={styles.chapTextKo} color="#8C8597">
+                      {x.title} · {x.when}
+                    </PText>
+                  </Pressable>
                 ))}
               </ScrollView>
 
@@ -193,7 +273,12 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                 </PText>
               </View>
 
-              <View style={StyleSheet.flatten([styles.map, { height: map?.height ?? 900 }])} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+              <View
+                style={StyleSheet.flatten([styles.map, { height: map?.height ?? 900 }])}
+                onLayout={(e) => {
+                  setWidth(e.nativeEvent.layout.width);
+                  setMapTop(e.nativeEvent.layout.y);
+                }}>
                 {map && (
                   <>
                     <MapPath map={map} done={done} all={all} width={width} />
@@ -213,6 +298,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                           <Pressable onPress={() => tapQuest(cur, s.no)} accessibilityRole="button" accessibilityLabel={`퀘스트 ${s.no} ${s.title}${isDoneQ ? ', 완료' : locked ? ', 잠김' : ''}`}>
                             {({ pressed }) => (
                               <NodeHop on={isCur && !pressed} style={{ width: size, height: size + 5 }}>
+                                <LandBounce key={target?.no === s.no ? target.at : 'still'} on={target?.no === s.no} touched={target?.no === s.no && target.touched} lift={hop.lift}>
                                 <View
                                   style={StyleSheet.flatten([
                                     styles.node,
@@ -229,6 +315,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                                     </PText>
                                   )}
                                 </View>
+                                </LandBounce>
                               </NodeHop>
                             )}
                           </Pressable>
@@ -237,7 +324,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                               {s.title}
                             </PText>
                           </View>
-                          {n.i === riderAt && (
+                          {n.i === riderAt && !hop.flying && (
                             <View style={{ position: 'absolute', left: size / 2, top: size / 2, zIndex: 4 }}>
                               <Rider />
                             </View>
@@ -245,6 +332,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                         </View>
                       );
                     })}
+                    {hop.layer}
                   </>
                 )}
               </View>
@@ -267,13 +355,24 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
               accessibilityRole="button"
               accessibilityLabel={`다음 맵 ${next.title}`}
               style={styles.nextWrap}>
+              {/* 다음 맵 표지판 (2026-12-04 '더 예쁘게'): 작은 표지 · NEXT MAP + 맵 이름 · 노란 동그라미 화살표 (라운지 머리 버튼과 같은 모양) */}
               {({ pressed }) => (
                 <Raised radius={20} pressed={pressed}>
-                  <View style={styles.nextBtn}>
-                    <PText style={styles.nextText} numberOfLines={1}>
-                      다음 맵 · {next.title}
-                    </PText>
-                    <LineIcon d={ARROW_PATH} size={22} width={2.4} />
+                  <View style={StyleSheet.flatten([styles.nextBtn, local.nextBtn])}>
+                    <MapCoverMini map={next} width={30} />
+                    <View style={local.nextTx}>
+                      <PText style={local.nextKick} color="#8C8597" numberOfLines={1}>
+                        NEXT MAP
+                      </PText>
+                      <PText style={local.nextName} numberOfLines={1}>
+                        {next.title}
+                      </PText>
+                    </View>
+                    <View style={local.goRing}>
+                      <View style={local.go}>
+                        <LineIcon d={ARROW_PATH} size={18} width={2.8} />
+                      </View>
+                    </View>
                   </View>
                 </Raised>
               )}
@@ -334,8 +433,8 @@ const mapName = (m: SituationMap) => {
   return `${m.title} 맵`;
 };
 
-/** 맵 칩: 누르면 아래로 쑥 눌렸다가, 고른 칩은 톡 튀어 올라 떠 있어요 (그림자 위로 · 사용자 요청 2026-12-03) · 다 끝낸 맵도 노랑 · 체크 없이 */
-function MapChip({ title, on, onPress }: { title: string; on: boolean; onPress: () => void }) {
+/** 맵 칩: 누르면 아래로 쑥 눌렸다가, 고른 칩은 톡 튀어 올라 떠 있어요 (그림자 위로 · 사용자 요청 2026-12-03) · 다 끝낸 맵도 노랑 · 체크 없이 · 새 맵은 NEW */
+function MapChip({ title, on, isNew, onPress, onLayout }: { title: string; on: boolean; isNew: boolean; onPress: () => void; onLayout: (e: LayoutChangeEvent) => void }) {
   const reduce = useReducedMotion();
   const lift = useSharedValue(on ? LIFT : 0);
   useEffect(() => {
@@ -343,16 +442,23 @@ function MapChip({ title, on, onPress }: { title: string; on: boolean; onPress: 
   }, [on, reduce, lift]);
   const up = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.value }] }));
   return (
-    <Animated.View style={up}>
+    <Animated.View style={up} onLayout={onLayout}>
       <Pressable
         onPress={onPress}
         accessibilityRole="tab"
         accessibilityState={{ selected: on }}
-        accessibilityLabel={`${title} 맵`}
+        accessibilityLabel={`${title} 맵${isNew ? ' · NEW' : ''}`}
         style={({ pressed }) => StyleSheet.flatten([styles.chap, { backgroundColor: CHIP_BEIGE }, on && styles.chapOn, on && local.chipLifted, pressed && local.chipDown])}>
-        <PText style={styles.chapTextKo} color={on ? Colors.white : Colors.ink}>
-          {title}
-        </PText>
+        <View style={local.chipRow}>
+          <PText style={styles.chapTextKo} color={on ? Colors.white : Colors.ink}>
+            {title}
+          </PText>
+          {isNew ? (
+            <PText style={local.chipNew} color={on ? Colors.yellow : NEW_PINK}>
+              NEW
+            </PText>
+          ) : null}
+        </View>
       </Pressable>
     </Animated.View>
   );
@@ -363,4 +469,16 @@ const LIFT = 4;
 const local = StyleSheet.create({
   chipDown: { transform: [{ translateY: 2 }, { scale: 0.93 }], opacity: 0.92 },
   chipLifted: { boxShadow: `0 ${LIFT}px 0 rgba(0,0,0,0.35)` },
+  chipRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  chipNew: { fontFamily: Font.display, fontSize: 9, lineHeight: 11, letterSpacing: 0.2 },
+  // 커밍순 칩: 라이브러리와 같은 점선 · 비침 바탕 (홈 칩 크기 그대로)
+  chipSoon: { borderStyle: 'dashed', borderColor: '#9A93A6', backgroundColor: 'rgba(241,235,220,0.18)' },
+  // 다음 맵 표지판: 크기 · 자리는 그대로 (높이 56) · 왼쪽 표지 · 오른쪽 동그라미 쪽은 여백을 좁혀요
+  nextBtn: { paddingLeft: 12, paddingRight: 8, gap: 12 },
+  nextTx: { flex: 1, minWidth: 0 },
+  nextKick: { fontFamily: Font.display, fontSize: 10, lineHeight: 13, letterSpacing: 0.8 },
+  nextName: { fontFamily: Font.body900, fontSize: 17, lineHeight: 22, color: Colors.ink },
+  // 라운지 머리의 노란 버튼(흰 테) — 흰 바탕에서도 보이게 바깥에 잉크 테를 한 겹 더
+  goRing: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.ink, padding: 2 },
+  go: { flex: 1, borderRadius: 18, backgroundColor: Colors.yellow, borderWidth: 2, borderColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
 });

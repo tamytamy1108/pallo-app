@@ -6,7 +6,7 @@ import type { Mission } from '@/data/situation-content';
 import { fixJa, jaNatural } from '@/lib/ja-fix';
 import { isJaText } from '@/lib/study-lang';
 import { diffWords } from '@/lib/talk';
-import { COMMON_WORDS, REAL_WORDS } from '@/lib/words';
+import { COMMON_WORDS, REAL_WORDS, unreadable, unreadableWhy } from '@/lib/words';
 
 const FT_FILLER = new Set(['haha', 'hahaha', 'hah', 'lol', 'lmao', 'hehe', 'ok', 'okay', 'yes', 'yeah', 'yep', 'no', 'nope', 'hmm', 'hm', 'um', 'uh', 'idk', 'sure', 'maybe', 'thanks', 'thank', 'wow', 'oh', 'cool', 'nice', 'good', 'fine']);
 
@@ -41,7 +41,12 @@ function gradeJa(v: string, mis: Mission[]): Grade {
 }
 
 export function grade(v: string, mis: Mission[]): Grade {
-  if (isJaMis(mis)) return gradeJa(v, mis);
+  // 알아볼 수 없는 답(한국어 · 자판 두드리기 · 웃음)은 길이와 상관없이 약한 답 — 레슨 대화 gradeTalk 와 같은 규칙 (2026-12-04)
+  // 예전엔 세 낱말 장난 글자(asdf qwer zxcv) · 다섯 글자 웃음(ははははは)이 'I see.' · 'なるほど。'로 넘어갔어요
+  const ja = isJaMis(mis);
+  const bad = unreadable(v, ja);
+  if (bad) return { k: 'weak', why: unreadableWhy(bad, ja) };
+  if (ja) return gradeJa(v, mis);
   const t = v.toLowerCase().replace(/[’]/g, "'");
   const ws = t.match(/[a-z']+/g) ?? [];
   const real = ws.filter((w) => !FT_FILLER.has(w));
@@ -238,3 +243,4 @@ export function sceneNatural(text: string): string | null {
   else if (!/[.!?]$/.test(out)) out += '.';
   return out;
 }
+

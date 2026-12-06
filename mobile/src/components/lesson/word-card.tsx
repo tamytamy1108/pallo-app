@@ -86,6 +86,11 @@ export function WordCard({ word, state = 'pool', focus = false, shake = 0, wave,
   );
 }
 
+/** 다음 카드가 놓일 점선 빈칸 — 단어 카드로 문장 만드는 화면이 모두 같이 써요 (따라 말하기 카드 · 단어 카드 문장 만들기) */
+export function AnswerSlot({ flush = false }: { /** 안 눌린 카드 줄(단어 카드 문장 만들기)에선 카드와 같은 높이로 — 아래 줄에 걸치지 않게 */ flush?: boolean }) {
+  return <View style={StyleSheet.flatten([styles.slot, flush && styles.slotFlush])} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />;
+}
+
 /** 틀린 카드 오른쪽 위 × (단어 카드 · 짝 맞추기 카드가 같이 써요) */
 export function WrongBadge() {
   return (
@@ -116,6 +121,8 @@ const styles = StyleSheet.create({
   ring: { position: 'absolute', top: -6, left: -6, right: -6, bottom: -3, borderRadius: 18, backgroundColor: 'rgba(255, 226, 0, 0.45)' },
   // 틀렸을 때: 분홍 바탕 · 점선 테두리 · 그림자 없이 눌린 모양 · 오른쪽 위 × (프로토타입 #lesson .sh-w.shake)
   wrong: { backgroundColor: Colors.matchBad, borderStyle: 'dashed', borderColor: Colors.matchBadLine, borderBottomWidth: 2, marginTop: 3 },
+  slot: { width: 50, height: 44, marginTop: 3, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: '#B9B2A3' },
+  slotFlush: { marginTop: 0 },
   badge: {
     position: 'absolute',
     top: -9,

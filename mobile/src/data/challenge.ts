@@ -13,7 +13,7 @@ import { exprCard, exprFrom, type SavedExpression } from '@/state/expressions';
 import { getMe } from '@/state/me';
 import { dayKey } from '@/state/today-goal';
 import type { PhotoFraming } from '@/lib/photo-framing';
-import type { CardDesign } from './poster-colors';
+import { DEFAULT_DESIGN, type CardDesign } from './poster-colors';
 
 import { SEED_NEW_AT } from './seed-time';
 
@@ -277,7 +277,7 @@ export function srcText(src: ChSrc | null | undefined, ls = 0, myLv = 'Lv.1') {
   if ((o.t || '').startsWith(CH_SRC[k].label)) return o.t || '';
   return `${CH_SRC[k].label} · ${o.t || ''}`;
 }
-export const challengeSrc = (p: Challenge) => srcText(p.src, p.ls ?? 0, getMe().level);
+export const challengeSrc = (p: Challenge) => srcText(p.src, p.ls ?? 0);
 
 /** chPbg: 카드 왼쪽 색 */
 export const posterBg = (p: Challenge) => p.pbg ?? (p.bg === 'sk' ? CH_C.sky : CH_PBG[p.cat ?? 'study'] || CH_C.y);
@@ -504,7 +504,7 @@ export function draftDaily(o: DailyDraft): Challenge {
     rec: true,
     ...(o.pw.length ? { pw: o.pw.map((x) => x.toUpperCase()).join('\n') } : {}),
     ...(o.cover ? { cover: o.cover } : {}),
-    ...(o.pbg ? { pbg: o.pbg, pdes: o.pdes ?? 'circle' } : {}),
+    ...(o.pbg ? { pbg: o.pbg, pdes: o.pdes ?? DEFAULT_DESIGN } : {}),
     who: me.name,
     av: CH_C.y,
     br: me.branch.split(' · ')[0],

@@ -1,11 +1,14 @@
 import { Image } from 'expo-image';
 import { rememberMode, startMode } from '@/state/answer-mode';
+import { BandFade } from '@/components/lesson/band-fade';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { useEndOnKeyboard } from '@/components/ui/end-on-keyboard';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useEndOnKeyboard, useKeyboardLift, useKeyboardPinEnd } from '@/components/ui/end-on-keyboard';
+import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
 import { editsOfParts, FeedbackChip, FixText, onlyContractions, WrongText } from '@/components/lesson/fix-text';
+import { levelUp } from '@/components/lesson/level-up';
 import { TalkFeedback } from '@/components/lesson/chat';
 import { aiBetter } from '@/api/ai';
 import { nrm } from '@/components/lesson34/text';
@@ -22,16 +25,21 @@ import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { useSpeech } from '@/lib/speech';
 import type { SceneWithContent } from '@/data/situation';
 import type { Flow, Mission, MoreQ } from '@/data/situation-content';
-import { ANSWER_FIELD, BulbButton, EndTalkPill, SpeakerButton, MicButton, ModeTabs, SaveButton, YellowButton } from '@/components/lesson/lesson-ui';
+import { ANSWER_FIELD, BODY_TOP, BulbButton, EndTalkPill, SpeakerButton, MicButton, ModeTabs, SaveButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
 
+import { GlossLine, glossScriptOf, sceneGloss } from './gloss-line';
+import { isJaText } from '@/lib/study-lang';
 import { Check } from './icons';
 import { Avatar, BigBtn, SUB, useSay } from './parts';
 import { useQuizLevel } from './scene-store';
-import { StepShell, useStepFinish, sceneDoneLabel } from './step-frame';
-import { blankOne, sceneNatural, dictOf, fixParts, FT_MORE, FT_MORE_JA, grade, isJaMis, marked, missionHits } from './talk-grade';
+import { StepShell, useStepFinish } from './step-frame';
+import { blankOne, dictOf, fixParts, FT_MORE, FT_MORE_JA, grade, isJaMis, marked, missionHits, sceneNatural } from './talk-grade';
+
+/** 대화를 끌면 키보드 내리기 — 웹은 코드로 스크롤해도 내려가서 (쓰기 칸을 누르자마자 닫혀요) 빼요 */
+const DRAG_DISMISS = Platform.OS === 'ios' ? 'interactive' : Platform.OS === 'android' ? 'on-drag' : 'none';
 
 /** 대화 기록 한 줄: 직원 말(k = 질문 번호 · say = 다시 묻기) · 내 말 · 반응 */
 type Msg = { who: 'staff'; k: number; say?: [string, string] } | { who: 'me'; en: string; k: number; retry?: boolean; fixed?: string; why?: string; better?: string } | { who: 'react'; g: 'good' | 'tip' | 'ok'; en?: string; why?: string };
@@ -50,12 +58,20 @@ function talkCfg(X: Flow, more: MoreQ[], L: number) {
  * 끝나면 Great talk! — 내 말을 고쳐 보여 주고(분홍 취소선 → 초록) 표현함에 저장할 수 있어요.
  */
 export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWithContent }) {
+  // 아래 입력 칸 · 완료 칸이 홈 바(아이폰 아래 막대)에 걸리지 않게 (점검 2026-12-05)
+  const insets = useSafeAreaInsets();
+  // 직원 다음 말 타이머: 화면을 떠나면(그만하기 · 대화 마치기) 지워요 — 떠난 뒤 말이 끼어들지 않게 (점검 2026-12-05)
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const later = (fn: () => void, ms: number) => {
+    timers.current.push(setTimeout(fn, ms));
+  };
   const c = scene.content;
   const X = c.flow;
   const L = useQuizLevel();
   const { noSpeak } = useLearnPrefs();
   const say = useSay();
-  const { finish, celebrate, finished } = useStepFinish(sceneId, 'talk');
+  const { finish, celebrate, finished, doneLabel } = useStepFinish(sceneId, 'talk');
   const [C] = useState(() => talkCfg(X, c.more, L));
   const [dict] = useState(() => dictOf(C.lines.map((l) => l[0]), C.replies, X.mis));
   const N = C.replies.length;
@@ -71,8 +87,18 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const [draft, setDraft] = useState('');
   const [over, setOver] = useState(false);
   const retried = useRef<Record<number, true>>({});
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  // 키보드가 오르내리면 아래 입력 줄이 같은 프레임에 따라가고(useKeyboardLift), 맨 아래를 보고 있었으면 대화도 같이 붙어 올라가요 (2026-12-04)
+  const kbBox = useRef<ComponentRef<typeof View>>(null);
+  const kb = useKeyboardLift(kbBox);
+  const { ref: scroll, onContentSizeChange: onKbContent } = useKeyboardPinEnd(kb.lift);
   useEndOnKeyboard(scroll);
+  // 전구 · '대화 마치기' 줄은 대화 위에 떠 있어요 — 그 높이만큼 대화 아래를 비워 마지막 말이 가리지 않게
+  const [floatH, setFloatH] = useState(0);
+  // 아래 입력 칸 높이 — 예시 · 전구 묶음을 그 바로 위에 띄워요
+  const [barH, setBarH] = useState(0);
+  // 입력 칸 바로 위 — 키보드가 올라오면 그만큼 같이 올라가요 (절대 위치는 부모 아래 여백을 안 봐서 따로 더해요 · 점검 2026-12-07)
+  // 입력 칸 높이를 재기 전 첫 장면엔 숨겨요 (탭 위에 겹쳤다가 튀어 오르지 않게)
+  const floatStyle = useAnimatedStyle(() => ({ bottom: barH + kb.lift.value, opacity: barH ? 1 : 0 }), [barH]);
   const done = over || i >= N;
 
   const mine = log.filter((m): m is Extract<Msg, { who: 'me' }> => m.who === 'me' && !m.retry);
@@ -89,6 +115,18 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     // 새 말이 붙을 때만
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastKey]);
+
+  // 대화를 마치면 결과는 맨 위('대화를 마쳤어요')부터 보여요 — 전에는 대화 끝에 내려간 채로 열렸어요 (수정 메모 3 #70)
+  useEffect(() => {
+    if (!done) return;
+    const top = () => scroll.current?.scrollTo({ y: 0, animated: false });
+    const raf = requestAnimationFrame(top);
+    const t = setTimeout(top, 250);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(t);
+    };
+  }, [done]);
 
   const speech = useSpeech({
     onText: (t) => setDraft(t),
@@ -110,7 +148,9 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     const fix = fx.fixed ? { fixed: fx.text, why: editsOfParts(fx.pieces).join(' · ') } : {};
     // 자연스럽게 말하기 (Lv.3·4 대화와 같아요): 바른 문장에서 출발 — 규칙으로 먼저, AI 가 더 나은 문장을 주면 바꿔요
     const base = fx.fixed ? fx.text : v;
-    const nat = sceneNatural(base);
+    // 레슨 대화와 같은 규칙(lesson/level-up): 알아볼 수 없는 답 · 짧은 답도 모범 답으로 '자연스럽게 말하기' — 장면 표현 규칙(sceneNatural)을 먼저 봐요
+    // (전에는 장면 표현 규칙에 걸릴 때만 나와서 장난 글자엔 아무 교정이 없었어요 · 2026-12-04)
+    const nat = levelUp(v, base, C.replies[i] ?? [], { ja, natural: sceneNatural })?.text;
     const me: Extract<Msg, { who: 'me' }> = { who: 'me', en: v, k: i, ...fix, ...(nat ? { better: nat } : {}) };
     // 일본어도 같은 AI 자연스럽게 말하기를 받아요 (lang ja · 가짜 서버는 영어 규칙이라 그대로 돌려줘서 안 보여요)
     void aiBetter({ kind: 'better', text: base, question: C.lines[i]?.[0] ?? '', keywords: [], stepId: 'scene-talk', ...(ja ? { lang: 'ja' } : {}) }).then((r) => {
@@ -122,13 +162,15 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     sfx('tap');
     setDraft('');
     setEx(false);
+    // 보내면 키보드를 내려 답 · 다음 질문이 보이게 (칸을 누르면 다시 올라와요)
+    Keyboard.dismiss();
     // 약한 답: 같은 질문에서 한 번은 '조금 더 말해 줄래요?' (다음 질문으로 안 넘어가요)
     if (g.k === 'weak' && !retried.current[i]) {
       retried.current[i] = true;
       const pool = ja ? FT_MORE_JA : FT_MORE;
       const more = pool[i % pool.length];
       setLog((l) => [...l, { ...me, retry: true }, { who: 'react', g: 'tip', why: g.why }]);
-      setTimeout(() => setLog((l) => [...l, { who: 'staff', k: i, say: more }]), 800);
+      later(() => setLog((l) => [...l, { who: 'staff', k: i, say: more }]), 800);
       return;
     }
     const before = used;
@@ -139,7 +181,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     setI(ni);
     if (ni < N) {
       setLog((l) => [...l, me, rx]);
-      setTimeout(() => setLog((l) => [...l, { who: 'staff', k: ni }]), 900);
+      later(() => setLog((l) => [...l, { who: 'staff', k: ni }]), 900);
     } else {
       sfx('correct');
       haptic('success');
@@ -154,152 +196,172 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     }
     stopSpeaking();
     sfx('tap');
-    showToast(`듣고 있어요 · ${langName}로 말해 보세요`);
+    showToast(`${langName}로 말해 보세요`);
     void speech.start(C.replies[i] ?? []);
   };
 
   const exs = (C.replies[i] ?? []).slice(0, 2).map((x) => blankOne(x, X.mis[i]));
 
-  // 위 줄은 다른 단계처럼 진행 막대 — 해낸 미션 수만큼 차요
+  // 위 줄은 다른 단계처럼 진행 막대 — 해낸 미션 수만큼 차요 · 끝 화면은 다른 단계처럼 꽉 차요
+  // (놓친 미션이 있으면 막대는 2/3 인데 숫자는 3/3 으로 어긋났어요 · 2026-12-06)
   return (
-    <StepShell sceneId={sceneId} progress={{ index: used.filter(Boolean).length, total: NM }} finished={finished || done} onQuit={() => speech.stop()} dev={{ finish: () => finish({ right: used.filter(Boolean).length, total: X.mis.length }) }}>
+    <StepShell sceneId={sceneId} progress={{ index: finished || done ? NM : used.filter(Boolean).length, total: NM }} finished={finished || done} onQuit={() => speech.stop()} dev={{ finish: () => finish({ right: used.filter(Boolean).length, total: X.mis.length }) }}>
       {/* 키보드가 올라오면 아래 입력 줄(쓰기 칸 · 보내기)과 화면 전체가 같이 올라가요 */}
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" ref={scroll} style={styles.flex} contentContainerStyle={styles.body} onContentSizeChange={() => !done && log.length > 1 && scroll.current?.scrollToEnd({ animated: true })} showsVerticalScrollIndicator={false}>
-          <View style={styles.head}>
-            <Avatar who={X.who} role={X.role} size={36} color={X.c} />
-            <PText style={styles.headB} numberOfLines={1}>
-              {done ? '대화를 마쳤어요' : i < NM ? `${X.who} · 미션 대화` : `${X.who} · 계속 대화해요`}
-            </PText>
-            <View style={styles.dots} accessibilityLabel={`미션 ${Math.min(i, NM)}/${NM}`}>
-              {X.mis.map((_, k) => (
-                <View key={k} style={[styles.dot, k < i && { backgroundColor: Colors.yellow }, k === i && { backgroundColor: Colors.purple }]} />
-              ))}
-              {!done ? (
-                <PText style={styles.dotsEm} color={SUB}>
-                  {i < NM ? (
-                    <>
-                      미션 <PText style={[styles.dotsEm, styles.dotsNum]}>{`${i + 1}/${NM}`}</PText>
-                    </>
-                  ) : (
-                    `자유 대화 ${i - NM + 1}`
-                  )}
+      <View ref={kbBox} onLayout={kb.onLayout} style={styles.flex}>
+        <Animated.View style={[styles.flex, kb.style]}>
+          <View style={styles.flex}>
+            {/* 대화를 아래로 끌면 키보드가 내려가요 (아이폰은 손가락을 따라) */}
+            <Animated.ScrollView
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode={DRAG_DISMISS}
+              ref={scroll}
+              style={styles.flex}
+              contentContainerStyle={[styles.body, !done && { paddingBottom: 16 + floatH }]}
+              onContentSizeChange={(w, h) => {
+                if (!done) onKbContent(w, h);
+                if (!done && log.length > 1) scroll.current?.scrollToEnd({ animated: true });
+              }}
+              showsVerticalScrollIndicator={false}>
+              <View style={styles.head}>
+                <Avatar who={X.who} role={X.role} size={36} color={X.c} />
+                <PText style={styles.headB} numberOfLines={1}>
+                  {done ? '대화를 마쳤어요' : i < NM ? `${X.who} · 미션 대화` : `${X.who} · 계속 대화해요`}
                 </PText>
-              ) : null}
-            </View>
+                <View style={styles.dots} accessibilityLabel={`미션 ${Math.min(i, NM)}/${NM}`}>
+                  {X.mis.map((_, k) => (
+                    <View key={k} style={[styles.dot, k < i && { backgroundColor: Colors.yellow }, k === i && { backgroundColor: Colors.purple }]} />
+                  ))}
+                  {/* 미션 몇 번째인지는 위 막대 숫자(1/3)가 이미 보여 줘요 — 같은 숫자를 두 번 쓰지 않고, 미션 뒤 자유 대화만 적어요 (점검 2026-12-05) */}
+                  {!done && i >= NM ? (
+                    <PText style={styles.dotsEm} color={SUB}>
+                      {`자유 대화 ${i - NM + 1}`}
+                    </PText>
+                  ) : null}
+                </View>
+              </View>
+
+              {done ? (
+                <TalkEnd X={X} C={C} log={log} dict={dict} used={used} scene={scene} L={L} />
+              ) : (
+                <>
+                  <Chips X={X} used={used} />
+                  <View style={styles.chat}>
+                    {log.map((m, k) => (
+                      <Bubble key={k} m={m} X={X} lines={C.lines} lv={L} answered={done || (m.who === 'staff' && m.k < i)} />
+                    ))}
+                    <Wait />
+                  </View>
+                </>
+              )}
+            </Animated.ScrollView>
           </View>
 
           {done ? (
-            <TalkEnd X={X} C={C} log={log} dict={dict} used={used} scene={scene} L={L} />
+            <View style={[styles.endFoot, { paddingBottom: Math.max(18, insets.bottom + 8) }]}>
+              <BandFade />
+              <BigBtn label={doneLabel} onPress={() => finish({ right: used.filter(Boolean).length, total: X.mis.length })} />
+            </View>
           ) : (
-            <>
-              <Chips X={X} used={used} />
-              <View style={styles.chat}>
-                {log.map((m, k) => (
-                  <Bubble key={k} m={m} X={X} lines={C.lines} />
-                ))}
-                <Wait />
-              </View>
-            </>
-          )}
-        </ScrollView>
-
-        {done ? (
-          <View style={styles.endFoot}>
-            <BigBtn label={sceneDoneLabel(sceneId, 'talk')} onPress={() => finish({ right: used.filter(Boolean).length, total: X.mis.length })} />
-          </View>
-        ) : (
-          <View style={styles.bar}>
-            {ex ? (
-              <Appear kind="rise" style={styles.exs}>
-                {exs.map((x, k) => (
-                  <Pressable
-                    key={k}
-                    onPress={() => {
-                      setDraft(x);
-                      setMode('write');
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={x}
-                    style={styles.ex}>
-                    <PText style={styles.exText}>{x}</PText>
-                  </Pressable>
-                ))}
-              </Appear>
-            ) : null}
-            <View style={[styles.hrow, i >= NM && styles.hrowEnd]}>
-              {i >= NM ? (
-                // '대화 마치기' 작은 알약 (Lv.3·4 AI 대화와 같아요 · 사용자 결정 2026-12-03) · 소리는 예전 그대로 (정답 소리)
-                <EndTalkPill
-                  onPress={() => {
-                    sfx('correct');
-                    speech.stop();
-                    setOver(true);
-                  }}
-                />
-              ) : null}
-              {/* 힌트 전구: 모든 레벨 같은 BulbButton (사용자 결정 2026-12-01 버튼 통일 1단계) */}
-              <BulbButton
-                on={ex}
-                label="예시 보기"
-                onPress={() => {
-                  setEx((v) => !v);
-                  haptic('select');
+            <View style={[styles.bar, { paddingBottom: Math.max(18, insets.bottom + 8) }]} onLayout={(e) => setBarH(e.nativeEvent.layout.height)}>
+              <BandFade />
+              <ModeTabs
+                // 앱 전체와 같은 순서: 단어 카드 → 말하기 → 쓰기 (12-05 에 쓰기 | 말하기로 바꿨다가 이 화면만 달라서 되돌렸어요 · 사용자 결정 2026-12-07)
+                tabs={[
+                  ['say', '말하기'],
+                  ['write', '쓰기'],
+                ]}
+                value={mode}
+                onChange={(k) => {
+                  speech.stop();
+                  setMode(k);
+                  rememberMode(k);
                 }}
               />
+              {mode === 'say' ? (
+                <>
+                  {speech.problem ? (
+                    <SpeechProblemLine problem={speech.problem} style={styles.problem} color={SUB} />
+                  ) : null}
+                  {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 */}
+                  <GrowInput answer
+                    value={draft}
+                    editable={false}
+                    maxLines={5}
+                    placeholder={speech.listening ? '듣고 있어요…' : '마이크를 누르고 말하면 여기에 적혀요'}
+                    placeholderTextColor="#A39C8E"
+                    style={styles.field}
+                    accessibilityLabel="들린 말"
+                  />
+                  {/* 말하기: 모든 레벨 같은 MicButton (듣는 중엔 분홍 '듣는 중' · 다시 누르면 보내요) */}
+                  <MicButton listening={speech.listening} disabled={!speech.available} onPress={mic} />
+                </>
+              ) : (
+                <View style={styles.inp}>
+                  <GrowInput answer
+                    value={draft}
+                    onChangeText={setDraft}
+                    submitBehavior="submit"
+                    maxLines={5}
+                    placeholder={`${langName}로 답해 보세요`}
+                    placeholderTextColor="#A39C8E"
+                    style={styles.field}
+                    autoCapitalize="sentences"
+                    autoCorrect={false}
+                    returnKeyType="send"
+                    onSubmitEditing={() => send(draft)}
+                    accessibilityLabel={`${langName}로 답해 보세요`}
+                  />
+                  <YellowButton label="보내기" onPress={() => send(draft)} />
+                </View>
+              )}
             </View>
-            <ModeTabs
-              tabs={[
-                ['say', '말하기'],
-                ['write', '쓰기'],
-              ]}
-              value={mode}
-              onChange={(k) => {
-                speech.stop();
-                setMode(k);
-                rememberMode(k);
-              }}
-            />
-            {mode === 'say' ? (
-              <>
-                {speech.problem ? (
-                  <SpeechProblemLine problem={speech.problem} style={styles.problem} color={SUB} />
+          )}
+          {/* 바탕 없이 대화 위에 떠요 — 버튼만 보이고 뒤로 대화가 비쳐요 (2026-12-03).
+            아래 입력 칸 다음에 그려서 입력 칸 위 흐림(BandFade)이 전구 · 예시를 덮지 않아요 (2026-12-06 — 전구 아래가 하얗게 흐려졌어요) */}
+          {done ? null : (
+            <Animated.View style={[styles.float, floatStyle]} onLayout={(e) => setFloatH(e.nativeEvent.layout.height)}>
+              {ex ? (
+                <Appear kind="rise" style={styles.exs}>
+                  {exs.map((x, k) => (
+                    <Pressable
+                      key={k}
+                      onPress={() => {
+                        setDraft(x);
+                        setMode('write');
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={x}
+                      style={styles.ex}>
+                      <PText style={styles.exText}>{x}</PText>
+                    </Pressable>
+                  ))}
+                </Appear>
+              ) : null}
+              <View style={[styles.hrow, i >= NM && styles.hrowEnd]}>
+                {i >= NM ? (
+                  // '대화 마치기' 작은 알약 (Lv.3·4 AI 대화와 같아요 · 사용자 결정 2026-12-03) · 소리는 예전 그대로 (정답 소리)
+                  <EndTalkPill
+                    onPress={() => {
+                      sfx('correct');
+                      speech.stop();
+                      setOver(true);
+                    }}
+                  />
                 ) : null}
-                {/* 입력칸은 말하기 · 쓰기 모두 처음부터 (모든 말하기 · 쓰기 화면 같은 규칙) — 말하기는 들린 말이 여기 적혀요 */}
-                <GrowInput answer
-                  value={draft}
-                  editable={false}
-                  maxLines={5}
-                  placeholder={speech.listening ? '듣고 있어요…' : '마이크를 누르고 말하면 여기에 적혀요'}
-                  placeholderTextColor="#A39C8E"
-                  style={styles.field}
-                  accessibilityLabel="들린 말"
+                {/* 힌트 전구: 모든 레벨 같은 BulbButton (사용자 결정 2026-12-01 버튼 통일 1단계) */}
+                <BulbButton
+                  on={ex}
+                  label="예시 보기"
+                  onPress={() => {
+                    setEx((v) => !v);
+                    haptic('select');
+                  }}
                 />
-                {/* 말하기: 모든 레벨 같은 MicButton (듣는 중엔 분홍 '듣는 중' · 다시 누르면 보내요) */}
-                <MicButton listening={speech.listening} disabled={!speech.available} onPress={mic} />
-              </>
-            ) : (
-              <View style={styles.inp}>
-                <GrowInput answer
-                  value={draft}
-                  onChangeText={setDraft}
-                  submitBehavior="submit"
-                  maxLines={5}
-                  placeholder={`${langName}로 답해 보세요`}
-                  placeholderTextColor="#A39C8E"
-                  style={styles.field}
-                  autoCapitalize="sentences"
-                  autoCorrect={false}
-                  returnKeyType="send"
-                  onSubmitEditing={() => send(draft)}
-                  accessibilityLabel={`${langName}로 답해 보세요`}
-                />
-                <YellowButton label="보내기" onPress={() => send(draft)} />
               </View>
-            )}
-          </View>
-        )}
-      </KeyboardAvoidingView>
+            </Animated.View>
+          )}
+        </Animated.View>
+      </View>
       {celebrate}
     </StepShell>
   );
@@ -321,7 +383,7 @@ function Chips({ X, used }: { X: Flow; used: boolean[] }) {
   );
 }
 
-function Bubble({ m, X, lines }: { m: Msg; X: Flow; lines: [string, string][] }) {
+function Bubble({ m, X, lines, lv, answered }: { m: Msg; X: Flow; lines: [string, string][]; lv: number; answered: boolean }) {
   if (m.who === 'react') {
     if (!m.en && !m.why) return null;
     const tone = m.g === 'good' ? styles.reactGood : m.g === 'tip' ? styles.reactTip : null;
@@ -343,15 +405,27 @@ function Bubble({ m, X, lines }: { m: Msg; X: Flow; lines: [string, string][] })
       </Appear>
     );
   const L = m.say ?? lines[m.k];
+  // 뜻: 초급은 처음부터 · 중급 · 고급은 내가 그 질문에 대답한 뒤에 (롤플레이와 같은 규칙 · 사용자 요청 2026-12-05)
+  const koShown = lv <= 1 || answered;
+  const gloss = koShown && isJaText(L[0]) ? sceneGloss(L[0]) : undefined;
   return (
     <Appear kind="rise" style={styles.staff}>
       <Avatar who={X.who} role={X.role} size={40} color={X.c} />
       <View style={styles.flex}>
         <View style={styles.staffB}>
-          <PText style={styles.staffEn}>{L[0]}</PText>
-          <PText style={styles.staffKo} color={SUB}>
-            {L[1]}
-          </PText>
+          {/* 일본어 직원 말: 회색 뜻 줄 대신 낱말별 뜻 조각 (B-2 · 점검 2026-12-05) */}
+          {gloss ? (
+            <GlossLine sentence={L[0]} chunks={gloss} script={glossScriptOf(lv)} size={15} />
+          ) : (
+            <>
+              <PText style={styles.staffEn}>{L[0]}</PText>
+              {koShown ? (
+                <PText style={styles.staffKo} color={SUB}>
+                  {L[1]}
+                </PText>
+              ) : null}
+            </>
+          )}
           <StaffSay text={L[0]} who={X.who} />
         </View>
       </View>
@@ -415,11 +489,16 @@ function TalkEnd({ X, C, log, dict, used, scene, L }: { X: Flow; C: { lines: [st
           return (
             <View key={k} style={styles.it}>
               <View style={styles.itDot} />
-              <PText style={styles.itQ} color={SUB}>
-                {X.who} · {C.lines[m.k][0]}
-              </PText>
+              {/* 이름 · 질문을 따로 그려야 질문(일본어)에 레벨 읽기(초급 로마자 · 요미가나)가 붙어요 — 한 줄에 섞으면 읽기가 빠졌어요 (점검 2026-12-05) */}
+              <View style={styles.itQRow}>
+                <PText style={styles.itQ} color={SUB}>{`${X.who} · `}</PText>
+                <PText style={[styles.itQ, styles.flex]} color={SUB}>
+                  {C.lines[m.k][0]}
+                </PText>
+              </View>
+              {/* 저장 버튼은 칸 안 오른쪽 · 세로 가운데 (놓친 미션 줄과 같은 안쪽 여백 · 2026-12-04 칸 밖으로 삐져나오던 것 고침) */}
               <View style={styles.itA}>
-                {r.fixed ? <FixText text={shown} from={m.en} style={styles.itText} /> : <PText style={styles.itText}>{shown}</PText>}
+                <View style={styles.flex}>{r.fixed ? <FixText text={shown} from={m.en} style={styles.itText} /> : <PText style={styles.itText}>{shown}</PText>}</View>
                 <SaveMine original={m.en} text={r.text} fixed={r.fixed} source={`${scene.title} · AI 미션 대화`} />
               </View>
               {nat ? (
@@ -481,16 +560,26 @@ function MissedRow({ mis, L, source }: { mis: Mission; L: number; source: string
   const { noListen } = useLearnPrefs();
   const m = modelOf(mis, L);
   const on = useIsSaved(m.en);
+  // 일본어: 모든 난이도 낱말별 뜻 (B-2) — 한국어 문장 줄 · 노랑 형광펜 대신 (우리 통일 · 2026-12-04).
+  // 형광펜 조각마다 따로 요미가나를 달면 新宿 의 宿 가 やど 로 읽혔어요 — 조각 뜻은 문장 전체로 읽기를 달아요
+  const gloss = sceneGloss(m.en);
   return (
     <View style={styles.missRow}>
       <View style={styles.flex}>
-        <PText style={styles.itQ} color={SUB}>
+        {/* 낱말 뜻 줄은 위에 읽기가 붙어서 제목과 한 칸 더 띄워요 (2026-12-04) */}
+        <PText style={[styles.itQ, gloss && styles.itQGloss]} color={SUB}>
           {mis.t}
         </PText>
-        <MissionLine mis={mis} text={m.en} style={styles.itText} />
-        <PText style={styles.missKo} color={SUB}>
-          {m.ko}
-        </PText>
+        {gloss ? (
+          <GlossLine sentence={m.en} chunks={gloss} script={glossScriptOf(L)} />
+        ) : (
+          <>
+            <MissionLine mis={mis} text={m.en} style={styles.itText} />
+            <PText style={styles.missKo} color={SUB}>
+              {m.ko}
+            </PText>
+          </>
+        )}
       </View>
       {noListen ? null : <SpeakerButton onPress={() => say(m.en, 0.92)} />}
       <SaveButton
@@ -509,23 +598,23 @@ function MissedRow({ mis, L, source }: { mis: Mission; L: number; source: string
 function SaveMine({ original, text, fixed, source }: { original: string; text: string; fixed: boolean; source: string }) {
   const on = useIsSaved(original);
   return (
-    <View style={styles.mk}>
-      <SaveButton
-        saved={on}
-        onPress={() => {
-          const saved = toggleExpression({ en: original, ko: fixed ? '내가 고친 문장' : '내가 한 말', fixed: fixed ? text : undefined, source });
-          sfx(saved ? 'save' : 'tap');
-          haptic('select');
-          if (saved) offerChallenge(original);
-        }}
-      />
-    </View>
+    <SaveButton
+      saved={on}
+      onPress={() => {
+        const saved = toggleExpression({ en: original, ko: fixed ? '내가 고친 문장' : '내가 한 말', fixed: fixed ? text : undefined, source });
+        sfx(saved ? 'save' : 'tap');
+        haptic('select');
+        if (saved) offerChallenge(original);
+      }}
+    />
   );
 }
 
+// 위 막대 ↔ 첫 내용 간격: 모든 문제 화면 같은 BODY_TOP (스터디 맵 레슨 · 미션 익히기 · Word Bank 와 같아요 · 점검 2026-12-05)
 const styles = StyleSheet.create({
+  itQRow: { flexDirection: 'row', alignItems: 'flex-end' },
   flex: { flex: 1, minWidth: 0 },
-  body: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 },
+  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: 16 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
   headB: { flexShrink: 1, fontFamily: Font.body900, fontSize: 16.5, lineHeight: 23 },
   dots: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 5 },
@@ -537,7 +626,8 @@ const styles = StyleSheet.create({
   chipOn: { borderColor: Colors.ink, backgroundColor: Colors.yellow },
   chipText: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
   chat: { gap: 12, marginTop: 14, paddingBottom: 6 },
-  staff: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', maxWidth: '90%' },
+  // 직원 말풍선은 오른쪽 힌트 전구(56) 자리를 비워 둬요 — 키보드가 올라오면 전구가 말풍선을 가렸어요 (점검 2026-12-05)
+  staff: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', maxWidth: '82%' },
   staffB: { paddingVertical: 10, paddingLeft: 13, paddingRight: 48, borderRadius: 18, borderBottomLeftRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   staffEn: { fontFamily: Font.body700, fontSize: 15, lineHeight: 15 * 1.45 },
   staffKo: { marginTop: 3, fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
@@ -555,11 +645,13 @@ const styles = StyleSheet.create({
   waitDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.ink },
   waitImg: { width: 58, height: 52, marginBottom: -6 },
   bar: { paddingTop: 10, paddingHorizontal: 20, paddingBottom: 18, gap: 10, backgroundColor: Colors.cream },
-  exs: { gap: 6 },
+  // 예시 칸: 다른 힌트 칸과 같은 간격 — 칸 사이 8 · 전구 위 14 (2026-12-06)
+  exs: { gap: 8 },
   // 힌트(예시 답) 칸: 다른 힌트와 같은 연노랑 · 테두리 없음 (사용자 결정 2026-12-03)
   ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#FFF4B8' },
   exText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
-  hrow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: -2 },
+  float: { position: 'absolute', left: 20, right: 20, bottom: 0, gap: 14, pointerEvents: 'box-none' },
+  hrow: { flexDirection: 'row', justifyContent: 'flex-end', pointerEvents: 'box-none' },
   hrowEnd: { justifyContent: 'space-between', alignItems: 'center' },
   problem: { textAlign: 'center', fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   inp: { gap: 10 },
@@ -577,11 +669,12 @@ const styles = StyleSheet.create({
   it: {},
   itDot: { position: 'absolute', left: -23, top: 4, width: 14, height: 14, borderRadius: 7, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.yellow },
   itQ: { marginBottom: 4, fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
-  itA: { paddingVertical: 9, paddingLeft: 12, paddingRight: 44, borderRadius: 14, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1', justifyContent: 'center' },
+  itQGloss: { marginBottom: 8 },
+  // 내 답 칸: 글 + 저장 버튼 한 줄 (놓친 미션 missRow 와 같은 안쪽 여백 · 가운데 맞춤)
+  itA: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingLeft: 12, paddingRight: 10, borderRadius: 14, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1' },
   itText: { fontFamily: Font.body700, fontSize: 15, lineHeight: 15 * 1.55 },
   itNat: { marginTop: 8, gap: 4, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: '#FBF8F1' },
   strike: { color: '#C2416B', textDecorationLine: 'line-through' },
   ins: { fontFamily: Font.body900, color: '#2E8B57', backgroundColor: '#E3F5EA' },
   mark: { backgroundColor: Colors.yellow },
-  mk: { position: 'absolute', right: 8, top: '50%', marginTop: -17 },
 });

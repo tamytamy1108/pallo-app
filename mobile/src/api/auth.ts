@@ -86,8 +86,8 @@ export type SignupInput = {
   email: string;
   password: string;
   name: string;
-  /** 010~019 · 하이픈 있어도 돼요 */
-  phone: string;
+  /** 010~019 · 하이픈 있어도 돼요. 선택 — 안 쓰면 null */
+  phone: string | null;
   /** 연령대 code (GET /auth/signup/options) */
   ageGroup: string | null;
   gender: Gender | null;

@@ -35,7 +35,7 @@ export function MyApplication({ e, answers, reveal = false }: { e: EventItem; an
       style={[styles.mine, pay && styles.pay]}>
       <PText style={styles.b}>신청했어요!</PText>
       <PText style={[styles.s, keepAll]}>불가피하게 참여가 어려우면 꼭 미리 취소해 주세요. 노쇼가 두 번 이상이면 다음 이벤트 신청이 일주일 동안 제한될 수 있어요.</PText>
-      {/* 유료: 입금할 계좌만 (안내 문장 없이) · 계좌는 서버에 아직 없어서 가짜 서버 모드에서만 보여요 */}
+      {/* 유료: 입금할 계좌만 (안내 문장 없이) · 지점이 지점 안내에 계좌를 안 적었으면 안 보여요 */}
       {pay && acct ? <AccountCard acct={acct} note="" /> : null}
       {answers.length ? (
         <View style={styles.my}>

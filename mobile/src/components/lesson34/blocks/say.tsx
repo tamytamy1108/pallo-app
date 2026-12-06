@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { rememberMode, startMode } from '@/state/answer-mode';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { GrowInput } from '@/components/ui/grow-input';
+import { KeyboardLiftView } from '@/components/ui/keyboard-lift';
 import { editsOnly, FeedbackChip, FixText, normQ, onlyContractions } from '@/components/lesson/fix-text';
 import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
 import { aiBetter, type AiBetterResult } from '@/api/ai';
@@ -364,10 +365,10 @@ function SayInner({ task }: { task: SayTask }) {
   const starters = needN > 1 && nowN >= 1 && nowN < needN && !/\b(because|for example|so)\s*$/i.test(st.draft.trim());
 
   // ---- 글로 쓰기 (시간 없음) ----
-  // 키보드가 올라오면 아래 조작 묶음(쓰기 칸 · 답변하기)과 화면 전체가 같이 올라가요
+  // 키보드가 올라오면 아래 조작 묶음(쓰기 칸 · 확인)과 화면 전체가 같이 올라가요
   if (!voice)
     return (
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardLiftView>
         <Body>
           {/* 시계는 맨 위 (모든 시간 제한 화면 같은 자리) */}
           {writeLimit ? <Ring left={cd.left ?? writeLimit} total={writeLimit} label={writeOver ? '시간 끝 · 그래도 써 봐요' : '쓰는 시간'} /> : null}
@@ -416,10 +417,10 @@ function SayInner({ task }: { task: SayTask }) {
             accessibilityLabel="영어로 쓰기"
           />
           <FootRow>
-            <GoBtn label="답변하기" disabled={!st.draft.trim()} onPress={() => evaluate(st.draft.trim(), null)} />
+            <GoBtn label="확인" disabled={!st.draft.trim()} onPress={() => evaluate(st.draft.trim(), null)} />
           </FootRow>
         </Foot>
-      </KeyboardAvoidingView>
+      </KeyboardLiftView>
     );
 
   // ---- 말하기 ----
@@ -678,8 +679,9 @@ const styles = StyleSheet.create({
 });
 
 /** 바른 문장이 내 말과 다를 때만 (문장 끝 마침표 · 따옴표 차이는 같다고 봐요) */
+// 두 낱말 이하 답(Yes · Window please)에 AI 가 주는 건 고친 문장이 아니라 본보기 답이에요 — '바른 문장'으로 보이던 것 (2026-12-04)
 const fixedOf = (text: string, r?: AiBetterResult) => {
-  if (!r?.better) return undefined;
+  if (!r?.better || words(text) <= 2) return undefined;
   const k = (x: string) => normQ(x).trim().replace(/[.!?]+$/, '');
   return k(r.better) === k(text) && /^[A-Z]/.test(text.trim()) ? undefined : r.better;
 };

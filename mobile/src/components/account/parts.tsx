@@ -2,12 +2,14 @@
  * 마이 B 화면들이 같이 쓰는 작은 부품: 위 줄(뒤로 · 제목) · 화면 틀 · 아이콘 · 스위치 · 칩 · 밑줄 탭.
  * 프로토타입 .mp-top · .lg-dcta · lgI() · .st-row.tg i · .cg-chips · .nt-tabs 를 옮겼어요.
  */
-import type { ReactNode, RefObject } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
+import { useRef, type ReactNode, type RefObject } from 'react';
+import { ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewInstance, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from '@/components/ui/safe-area';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
+import { useKeyboardLift } from '@/components/ui/end-on-keyboard';
 import { KeepVisibleContext, useFormScroll, useShowFocusedOnKeyboard } from '@/components/ui/form-scroll';
 import { Pressable } from '@/components/ui/pressable';
 import { TopBar } from '@/components/ui/top-bar';
@@ -73,11 +75,15 @@ export function AccountPage({ title, onBack, right, children, footer, bottom, bo
   // 아래 고정 바(footer · bottom)가 있으면 바가 이미 아래 안전 영역을 가져요 — 여백은 바 위로 ScrollEnd 만
   const insets = useSafeAreaInsets();
   const endPad = (footer || bottom ? 0 : insets.bottom) + ScrollEnd;
+  // 키보드가 오르내리면 아래 바 · 입력 줄이 키보드와 같은 프레임에 따라가요 (UI 스레드 · KeyboardAvoidingView 는 늦게 따라왔어요 · 2026-12-04)
+  const kbBox = useRef<ViewInstance>(null);
+  const kb = useKeyboardLift(kbBox);
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <TopBar title={title} onBack={onBack} right={right} fallback="/my" />
       {head}
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View ref={kbBox} onLayout={kb.onLayout} style={styles.flex}>
+      <Animated.View style={[styles.flex, kb.style]}>
         {plain ? (
           <View style={[styles.flex, bodyStyle]}>{children}</View>
         ) : (
@@ -89,7 +95,8 @@ export function AccountPage({ title, onBack, right, children, footer, bottom, bo
         )}
         {bottom}
         {footer ? <BottomBar>{footer}</BottomBar> : null}
-      </KeyboardAvoidingView>
+      </Animated.View>
+      </View>
     </SafeAreaView>
   );
 }
@@ -217,7 +224,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   bar: { flexDirection: 'row', gap: 10, paddingTop: 12, paddingHorizontal: 16, backgroundColor: Colors.cream, borderTopWidth: 2, borderColor: Colors.ink },
   pressed: { transform: [{ scale: 0.96 }] },
-  body: { paddingHorizontal: 16, paddingTop: 8 },
+  // 위 줄(제목 아래 선) ↔ 첫 칸 간격 16 — 마이 하위 화면 모두 같게 (랭킹 · 배지 · 내 리워드 · 2026-12-04)
+  body: { paddingHorizontal: 16, paddingTop: 16 },
   box: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 22 },
   head: { marginTop: 22, marginBottom: 8, fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   link: { paddingVertical: 6, paddingHorizontal: 2, alignSelf: 'flex-start' },

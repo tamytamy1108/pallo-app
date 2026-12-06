@@ -1,11 +1,11 @@
 {
   "expo": {
     "name": "PALLO",
-    "slug": "mobile",
+    "slug": "pallo",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "mobile",
+    "scheme": "pallo",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",

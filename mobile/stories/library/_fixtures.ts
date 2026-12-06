@@ -1,6 +1,6 @@
 import { BOOKS, STAGES, STUDY_STEPS, sceneId, type Book, type StudyLevel } from '@/data/library';
 import { getMaps, toSituationMaps } from '@/data/maps';
-import { SCENE_STEPS, sceneStepKey } from '@/data/situation';
+import { DEFAULT_TIER_LV, SCENE_STEPS, sceneStepKey } from '@/data/situation';
 import { markDone, savePos, sceneKey, stepKey } from '@/state/progress';
 
 /** 라이브러리 스토리 공용 값 — 가짜 서버 값(BOOKS · 맵 JSON) 그대로 꺼내 쓴다. */
@@ -42,11 +42,11 @@ export function pauseNext(L: StudyLevel, no: number, done: number) {
 /** 상황 맵 장면 no 를 끝냈다고 (도장 + 연습 점 전부) */
 export function doneScene(mapId: string, no: number) {
   const id = sceneId(mapId, no);
-  SCENE_STEPS.forEach((st) => markDone(sceneStepKey(id, st.id)));
+  SCENE_STEPS.forEach((st) => markDone(sceneStepKey(id, st.id, DEFAULT_TIER_LV)));
   markDone(sceneKey(id));
 }
 /** 상황 맵 장면 no 의 연습 점 n 개만 */
 export function practiceScene(mapId: string, no: number, n: number) {
   const id = sceneId(mapId, no);
-  SCENE_STEPS.slice(0, n).forEach((st) => markDone(sceneStepKey(id, st.id)));
+  SCENE_STEPS.slice(0, n).forEach((st) => markDone(sceneStepKey(id, st.id, DEFAULT_TIER_LV)));
 }

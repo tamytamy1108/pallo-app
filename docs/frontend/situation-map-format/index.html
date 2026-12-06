@@ -1,0 +1,218 @@
+<title>상황 맵 양식 기준</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=Unbounded:wght@700;800&display=swap">
+<style>
+/* 팔로 앱 색: 크림 바탕 · 잉크 선 · 노랑 강조 · 보라 글자. 영어 | 일본어를 늘 나란히 — 새 언어는 세 번째 칸으로 맞춰 보는 기준표 */
+:root {
+  --bg: #FBF6EA; --card: #FFFFFF; --ink: #1E1A2B; --sub: #5A5366; --line: #E6DDC9;
+  --yellow: #FFE200; --purple: #493087; --lav: #E5DDF6; --pink: #F6D3DC; --sky: #D6ECFA;
+  --display: 'Unbounded', 'Noto Sans KR', system-ui, sans-serif;
+  --body: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #17141F; --card: #221E2C; --ink: #F3EEE2; --sub: #B9B2C7; --line: #3A3447;
+  --yellow: #FFE200; --purple: #C9B6FF; --lav: #2E2840; --pink: #4A2A35; --sky: #1F3442; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #17141F; --card: #221E2C; --ink: #F3EEE2; --sub: #B9B2C7; --line: #3A3447;
+  --yellow: #FFE200; --purple: #C9B6FF; --lav: #2E2840; --pink: #4A2A35; --sky: #1F3442; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg) }
+.wrap { max-width: 1180px; margin: 0 auto }
+header.top { padding-block: 36px 18px; display: grid; gap: 10px }
+.eyebrow { font-family: var(--display); font-size: 12px; letter-spacing: .08em; color: var(--purple) }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(26px, 5vw, 40px); line-height: 1.15; margin: 0; text-wrap: balance }
+.lede { color: var(--sub); max-width: 70ch; margin: 0 }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 10px; border-bottom: 2px solid var(--ink); display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; align-items: center }
+.seg span { font-size: 12px; font-weight: 700; color: var(--sub); margin-right: 2px }
+.seg button { font: 800 14px var(--body); padding: 6px 14px; border-radius: 999px; border: 2px solid var(--ink); background: var(--card); color: var(--ink); cursor: pointer }
+.seg button[aria-pressed="true"] { background: var(--yellow); color: #1E1A2B }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px }
+nav.toc { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; font-weight: 700 }
+nav.toc a { color: var(--purple); text-decoration: none }
+section.sec { padding-block: 34px 10px; border-bottom: 1px solid var(--line) }
+.head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap }
+.pill { font-family: var(--display); font-weight: 800; font-size: 13px; background: var(--yellow); color: #1E1A2B; border: 2px solid var(--ink); border-radius: 999px; padding: 2px 10px }
+h2 { font-family: var(--display); font-weight: 800; font-size: 24px; margin: 0; text-wrap: balance }
+h3 { font-size: 16px; font-weight: 900; margin: 24px 0 8px }
+p.note { font-size: 13px; color: var(--sub); margin: 6px 0 0 }
+ol.steps, ul.list { margin: 8px 0 0; padding-left: 22px; max-width: 86ch }
+ol.steps li, ul.list li { margin-bottom: 4px }
+code { font-size: 12.5px; background: var(--lav); padding: 1px 5px; border-radius: 6px; word-break: break-all }
+/* 입구 화면 */
+.entry { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; margin-top: 14px }
+.fig { display: grid; gap: 8px; align-content: start; min-width: 0; margin: 0 }
+.fig b { font-size: 14px }
+.fig img, .shot img { width: 100%; max-width: 300px; height: auto; border: 2px solid var(--ink); border-radius: 18px; background: #FBF6EA; cursor: zoom-in }
+.fig ul, .shot ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--sub) }
+/* 표 */
+.tbl { overflow-x: auto; border: 2px solid var(--ink); border-radius: 16px; background: var(--card); margin-top: 10px }
+table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 13.5px }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line) }
+th { font-weight: 900; background: var(--lav); font-size: 13px }
+tr:last-child td { border-bottom: 0 }
+td:first-child { font-weight: 800 }
+td ul { margin: 0; padding-left: 16px }
+th.en, th.ja, th.nw { width: 30% }
+th.nw { background: var(--yellow); color: #1E1A2B }
+/* 영어 | 일본어 나란히 */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 10px }
+.side { min-width: 0; border: 2px solid var(--ink); border-radius: 18px; background: var(--card); padding: 14px; display: grid; gap: 12px; align-content: start }
+.side > b { font-family: var(--display); font-size: 13px; letter-spacing: .04em }
+.side.ja > b { color: var(--purple) }
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px }
+.shot { display: grid; gap: 6px; align-content: start; min-width: 0; margin: 0 }
+.tag { justify-self: start; font-size: 12px; font-weight: 900; padding: 1px 9px; border-radius: 8px; border: 2px solid var(--ink); background: var(--card) }
+.tag.before { background: var(--lav) } .tag.after, .tag.end { background: var(--yellow); color: #1E1A2B } .tag.wrong { background: var(--pink) } .tag.hint, .tag.select { background: var(--sky) }
+.kind { font-size: 13px; font-weight: 900; color: var(--purple); margin: 0 }
+.wide img { width: 100%; max-width: 760px; border: 2px solid var(--ink); border-radius: 16px; cursor: zoom-in; display: block; margin-top: 10px }
+@media (max-width: 760px) { .duo { grid-template-columns: 1fr } }
+#zoom { position: fixed; inset: 0; z-index: 20; background: rgba(20,16,28,.84); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)) }
+#zoom img { max-height: 92vh; max-width: 100%; border-radius: 18px; border: 2px solid #fff }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">PALLO · SITUATION MAP FORMAT</div>
+    <h1>상황 맵 양식 기준</h1>
+    <p class="lede">새 언어 상황 맵을 만들 때 맞춰 보는 기준표예요. 입구 화면부터 다섯 단계까지, 영어와 일본어가 <b>문제를 어떻게 내는지</b>, 틀렸을 때와 <b>대답한 뒤 무엇이 나오는지</b>, 끝 화면이 어떤지를 실제 화면으로 나란히 놓았어요. 어디가 모든 언어 공통이고 어디를 언어마다 정해야 하는지, 데이터와 코드는 어디를 채우는지도 함께 적었어요. 화면: 영어 공항 체크인(travel-1) · 일본어 입국 심사(ja-travel-1).</p>
+  </header>
+
+  <div class="bar" role="toolbar" aria-label="보기 고르기">
+    <div class="seg" id="lvSeg"><span>화면 레벨</span>
+      <button id="lv-1" data-lv="l1" aria-pressed="true">초급</button>
+      <button id="lv-2" data-lv="l2" aria-pressed="false">중급</button>
+      <button id="lv-3" data-lv="l3" aria-pressed="false">고급</button>
+    </div>
+    <nav class="toc" id="toc" aria-label="바로 가기"></nav>
+  </div>
+
+  <section class="sec" id="howto">
+    <div class="head"><h2>새 언어 만드는 순서</h2></div>
+    <ol class="steps" id="howList"></ol>
+  </section>
+
+  <section class="sec" id="entry">
+    <div class="head"><h2>입구 화면</h2></div>
+    <p class="note">라이브러리에서 퀘스트를 고르고 단계에 들어가기까지. 영어 · 일본어 모두 같은 자리 · 같은 순서예요.</p>
+    <div class="entry" id="entryGrid"></div>
+  </section>
+
+  <section class="sec" id="common">
+    <div class="head"><h2>모든 언어 공통</h2></div>
+    <p class="note">새 언어도 그대로 따라요. 바꾸려면 영어 · 일본어도 같이 바꿔요.</p>
+    <ul class="list" id="commonList"></ul>
+  </section>
+
+  <section class="sec" id="slots">
+    <div class="head"><h2>언어마다 정하는 칸</h2></div>
+    <p class="note">자리와 시점은 같고 모양만 언어마다 달라요. 새 언어는 노란 칸을 정해서 시작해요.</p>
+    <div class="tbl"><table id="slotTable"></table></div>
+  </section>
+
+  <main id="main"></main>
+
+  <section class="sec" id="levels">
+    <div class="head"><h2>레벨마다 다른 점</h2></div>
+    <div class="duo" id="lvDuo"></div>
+    <div class="wide" id="lvCmp"></div>
+  </section>
+
+  <section class="sec" id="code">
+    <div class="head"><h2>코드 손댈 곳</h2></div>
+    <p class="note">경로는 <code>frontend/apps/pallo-app/mobile/src/</code> 기준이에요.</p>
+    <div class="tbl"><table id="codeTable"></table></div>
+  </section>
+
+  <section class="sec" id="gaps">
+    <div class="head"><h2>아직 남은 것</h2></div>
+    <ul class="list" id="gapList"></ul>
+  </section>
+</div>
+
+<div id="zoom" hidden><img alt=""></div>
+
+<script>
+const LV_NAME = { l1: '초급', l2: '중급', l3: '고급' };
+const STATE = { before: '문제 화면', select: '하나 고른 상태', hint: '힌트 연 화면', wrong: '틀렸을 때', after: '대답한 뒤' };
+const KIND = { choice: '뜻 고르기', blank: '빈칸', ctx: '상황만', ctxbubble: '상황 + 직원 말', listen: '듣고 대답' };
+const LANG = { en: '영어', ja: '일본어' };
+let lv = 'l1';
+try { const s = localStorage.getItem('sitfmt-lv'); if (s) lv = s; } catch (e) {}
+let R = null, F = null;
+
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const li = (arr) => (arr || []).map((x) => `<li>${esc(x)}</li>`).join('');
+const ul = (arr) => (arr && arr.length ? `<ul>${li(arr)}</ul>` : '');
+
+function shotsFor(step, lang) {
+  const out = {};
+  for (const [k, f] of Object.entries(step.shots)) {
+    const m = k.match(/^(en|ja)-(l\d)-(?:(\w+)-)?(before|after|wrong|hint|select)$/);
+    if (!m || m[1] !== lang || m[2] !== lv) continue;
+    (out[m[3] || ''] ||= {})[m[4]] = f;
+  }
+  return out;
+}
+const shot = (file, state, label) => (file ? `<figure class="shot"><span class="tag ${state}">${esc(label || STATE[state])}</span><img src="${esc(file)}" alt="${esc(label || STATE[state])}" loading="lazy"></figure>` : '');
+
+function side(step, lang) {
+  const g = shotsFor(step, lang);
+  const kinds = Object.keys(g).sort();
+  const rows = kinds.map((k) => `${k ? `<p class="kind">${esc(KIND[k] || k)} 문제</p>` : ''}<div class="shots">${['before', 'select', 'hint', 'wrong', 'after'].map((st) => shot(g[k][st], st)).join('')}</div>`).join('');
+  const end = step.shots[`${lang}-end`];
+  return `<div class="side ${lang}"><b>${LANG[lang]} · ${LV_NAME[lv]}</b>${rows || '<p class="note">이 레벨 화면이 없어요.</p>'}${end ? `<div class="shots">${shot(end, 'end', '끝 화면')}</div>` : ''}</div>`;
+}
+
+function phaseTable(step, phase, title) {
+  const row = (l) => `<tr><td>${LV_NAME[l]}</td><td>${ul(step.perLevel.en[l][phase])}</td><td>${ul(step.perLevel.ja[l][phase])}</td></tr>`;
+  return `<h3>${title}</h3><div class="tbl"><table><thead><tr><th>레벨</th><th class="en">영어</th><th class="ja">일본어</th></tr></thead><tbody>${['l1', 'l2', 'l3'].map(row).join('')}</tbody></table></div>`;
+}
+
+function renderSteps() {
+  document.querySelectorAll('#lvSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lv === lv)));
+  try { localStorage.setItem('sitfmt-lv', lv); } catch (e) {}
+  document.getElementById('main').innerHTML = R.steps.map((s, i) => `
+    <section class="sec" id="step-${s.id}">
+      <div class="head"><span class="pill">STEP ${i + 1}</span><h2>${esc(s.name)}</h2></div>
+      <h3>화면 구성 (공통)</h3><ul class="list">${li(s.corners)}</ul>
+      ${phaseTable(s, 'before', '문제가 나오는 모양 (대답 전)')}
+      ${phaseTable(s, 'wrong', '틀렸을 때')}
+      ${phaseTable(s, 'after', '대답한 뒤 나오는 것')}
+      <h3>실제 화면 · ${LV_NAME[lv]} <span class="note" style="font-weight:700">(위 막대에서 레벨을 바꿔요 · 누르면 크게)</span></h3>
+      <div class="duo">${side(s, 'en')}${side(s, 'ja')}</div>
+      ${s.id === 'talk' ? `<h3>자연스럽게 말하기 (일본어)</h3><p class="note">읽기 없이 한 줄로 이어지고 형광펜은 글자에만 칠해요 (왼쪽: 고치기 전 · 오른쪽: 지금).</p><div class="wide"><img src="natural-ba.png" alt="자연스럽게 말하기 일본어 줄 고치기 전 · 후" loading="lazy"></div>` : ''}
+      <h3>채울 데이터</h3><ul class="list">${li(F.stepData[s.id])}</ul>
+    </section>`).join('');
+  document.getElementById('lvCmp').innerHTML = ['en', 'ja'].flatMap((l) => ['flow', 'exq'].map((st) => `<img src="cmp-${l}-${st}.png" alt="${LANG[l]} ${st === 'flow' ? '상황 롤플레이' : '상황 퀴즈'} 초급 · 중급 · 고급 비교" loading="lazy">`)).join('');
+}
+
+function boot() {
+  document.getElementById('howList').innerHTML = li(F.howto);
+  document.getElementById('entryGrid').innerHTML = F.entry.map((e) => `<figure class="fig"><b>${esc(e.t)}</b><img src="${esc(e.img)}" alt="${esc(e.t)}" loading="lazy">${ul(e.lines)}</figure>`).join('');
+  document.getElementById('commonList').innerHTML = li(F.common);
+  document.getElementById('slotTable').innerHTML = `<thead><tr><th>무엇</th><th class="en">영어</th><th class="ja">일본어</th><th class="nw">새 언어에서 정할 것</th></tr></thead><tbody>${F.slots.map((x) => `<tr><td>${esc(x.topic)}</td><td>${esc(x.en)}</td><td>${esc(x.ja)}</td><td>${esc(x.new)}</td></tr>`).join('')}</tbody>`;
+  const lvTbl = (lang) => `<div class="side ${lang}"><b>${LANG[lang]}</b><div class="tbl" style="margin:0"><table style="min-width:520px"><thead><tr><th>무엇</th><th>초급</th><th>중급</th><th>고급</th></tr></thead><tbody>${R.levelDiff[lang].map((x) => `<tr><td>${esc(x.topic)}</td><td>${esc(x.l1)}</td><td>${esc(x.l2)}</td><td>${esc(x.l3)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  document.getElementById('lvDuo').innerHTML = lvTbl('en') + lvTbl('ja');
+  document.getElementById('codeTable').innerHTML = `<thead><tr><th>파일</th><th>무엇을</th><th>메모</th></tr></thead><tbody>${F.code.map((x) => `<tr><td><code>${esc(x.where)}</code></td><td>${esc(x.what)}</td><td>${esc(x.note)}</td></tr>`).join('')}</tbody>`;
+  document.getElementById('gapList').innerHTML = li(F.gaps);
+  document.getElementById('toc').innerHTML = [['howto', '순서'], ['entry', '입구'], ['common', '공통'], ['slots', '언어별 칸'], ...R.steps.map((s) => ['step-' + s.id, s.name]), ['levels', '레벨'], ['code', '코드'], ['gaps', '남은 것']].map(([id, t]) => `<a href="#${id}">${esc(t)}</a>`).join('');
+  renderSteps();
+}
+
+document.getElementById('lvSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { lv = b.dataset.lv; renderSteps(); } });
+const zoom = document.getElementById('zoom');
+document.addEventListener('click', (e) => {
+  const img = e.target.closest('.shot img, .fig img, .wide img');
+  if (img) { zoom.querySelector('img').src = img.src; zoom.hidden = false; return; }
+  if (e.target.closest('#zoom')) zoom.hidden = true;
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') zoom.hidden = true; });
+
+Promise.all([fetch('rules.json').then((r) => r.json()), fetch('format.json').then((r) => r.json())]).then(([r, f]) => { R = r; F = f; boot(); }).catch(() => {
+  document.getElementById('main').innerHTML = '<p class="note">내용 파일을 못 불러왔어요. 새로 고쳐 주세요.</p>';
+});
+</script>

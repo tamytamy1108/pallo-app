@@ -10,7 +10,7 @@ import type { ClubCategoryCount, ClubSort } from '@/api/meet-lounge';
 import { C, type Club } from '@/data/meet';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 import { CardArt } from '@/components/ui/card-art';
-import type { CardDesign } from '@/data/poster-colors';
+import { resolveDesign, type CardDesign } from '@/data/poster-colors';
 
 import { Icon, type IconName } from './icons';
 import { useMeetStore } from './meet-store';
@@ -52,7 +52,7 @@ export function ClubRow({ c, first, onOpen, role }: { c: Club; first?: boolean; 
   const cat = clubCat(c);
   return (
     <Pressable onPress={onOpen ?? (() => router.push(`/club/${c.id}`))} accessibilityRole="button" accessibilityLabel={`${c.name} 자세히 보기`} style={({ pressed }) => [styles.row, !first && styles.rowLine, pressed && { opacity: 0.7 }]}>
-      <ClubThumb words={words} bg={bg} uri={uri} design={made ? (design ?? 'circle') : undefined} />
+      <ClubThumb words={words} bg={bg} uri={uri} design={made ? resolveDesign(design) : undefined} />
       <View style={styles.tx}>
         <View style={styles.tRow}>
           <PText numberOfLines={1} style={styles.t}>

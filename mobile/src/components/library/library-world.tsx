@@ -1,18 +1,20 @@
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { Raised } from '@/components/ui/raised';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
+import { prefetchImages } from '@/lib/prefetch-images';
 import { noteTouch, quietFor, useTabsFront } from '@/lib/quiet';
 
 import type { WorldSC } from './world/scenes';
 import { INTRO_MS } from './world/stage';
+import { plateImages } from './world/flat-maps';
 import { liteWorld, warmAllInBackground } from './world/world-support';
+import { mapGlass } from './world/map-glass';
 import { WorldView, type WorldCtl } from './world/world-view';
 import type { QuizLevel } from '@/data/situation';
 
@@ -33,6 +35,8 @@ const SWAP_WAIT_MS = 120;
 /** 영어 ↔ 일본어로 바꿀 때는 3D 가 그려질 때까지 이만큼 기다려 돌며 들어와요 (사진판이 뚝 뜨지 않게 · 사용자 요청 2026-12-03) */
 const LANG_WAIT_MS = 1500;
 const isJa = (id: string) => id === 'japan' || id.endsWith('-ja');
+/** 아래쪽(이름 칸 · 난이도 띠 자리)이 어두운 지도 — 아이폰 유리 위 글자를 흰색으로 (사용자 요청 2026-12-03) */
+const DARK_MAPS = new Set(['biz', 'cafe-ja']);
 /**
  * 미리 만들기: 지금 지도가 다 뜨고(인트로 · 서서히 뜨기 끝) 하나씩 이어서 — 한 장 만드는 동안 JS 가 0.3~1.3초 멈춰요.
  * 그사이 이만큼(ms) 쉬어요 (누르기 · 화면 갱신이 끼어들 틈)
@@ -77,6 +81,11 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
   const [layers, setLayers] = useState<Layer[]>(() => [{ ...world, key }]);
   const [top, setTop] = useState(key);
   const [under, setUnder] = useState<string | null>(null);
+  /**
+   * 지금 맨 위 · 아래 지도 (바꾼 즉시) — 미리 만들기의 '숨은 지도 치우기' 타이머가 화면이 다시 그려지기 전에 돌면
+   * 예전 top 으로 걸러서 방금 올린 새 지도를 치웠어요 (영어 → 일본어: 일본어 스터디 맵이 영영 안 뜨고 영어 섬이 그대로 · 2026-12-04)
+   */
+  const showing = useRef<{ top: string; under: string | null }>({ top: key, under: null });
   const [dir, setDir] = useState(1);
   /** 맵을 바꾼 횟수 (맨 위 지도가 새로 들어올 때마다 하나씩) */
   const [turn, setTurn] = useState(0);
@@ -96,6 +105,8 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
   const warmSig = want.map(keyOf).join('\n');
   useEffect(() => {
     if (__DEV__) console.log(`[lib] 지도 칸 · 가벼운 폰 ${lite} · 미리 만들 지도 ${warmNow.current.length}장`);
+    // 안 만든 지도로 바꾸면 바로 그 지도의 사진판이 떠요 → 사진을 미리 읽어 둬요 (열 장 · 1MB 쯤)
+    void prefetchImages(plateImages());
   }, [lite]);
 
   const worldNow = useRef(world);
@@ -128,6 +139,7 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
     raf = requestAnimationFrame(() => {
       raf = requestAnimationFrame(add);
     });
+    showing.current = { top: key, under: prev.key };
     setUnder(prev.key);
     setTop(key);
     setTopIn(false);
@@ -182,7 +194,8 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
     }
     const t = setTimeout(() => {
       setLayers((ls) => {
-        const kept = ls.filter((l) => l.key === top || keys.has(l.key));
+        const now = showing.current;
+        const kept = ls.filter((l) => l.key === now.top || l.key === now.under || keys.has(l.key));
         return add ? [...kept, { ...add, key: keyOf(add) }] : kept;
       });
       if (add) {
@@ -212,10 +225,17 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
   // 새 지도가 다 떴어요: 아래 지도는 숨기고, 같은 자리의 옛 지도(진도가 바뀌어 새로 만든 경우)는 치워요
   const onShown = (k: string) => {
     if (k !== top) return;
+    showing.current = { top: k, under: null };
     setUnder(null);
     const slot = layers.find((l) => l.key === k)?.slot;
     setLayers((ls) => ls.filter((l) => l.key === k || l.slot !== slot));
   };
+
+  const shownWorld = layers.find((l) => l.key === (topIn || under == null ? top : under)) ?? world;
+  const shownDark = DARK_MAPS.has(shownWorld.id);
+  useEffect(() => {
+    mapGlass.set((s) => (s.dark === shownDark ? s : { ...s, dark: shownDark }));
+  }, [shownDark]);
 
   return (
     <Raised radius={26}>
@@ -243,24 +263,20 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
           );
         })}
         {/* 이름표는 지금 화면에 보이는 지도 기준 — 새 지도가 들어오기 전엔 앞 지도의 퀘스트 (언어를 바꿔 1.5초 기다리는 동안 이름만 먼저 바뀌지 않게) */}
-        <CurQuest world={layers.find((l) => l.key === (topIn || under == null ? top : under)) ?? world} />
+        <CurQuest world={shownWorld} />
       </View>
     </Raised>
   );
 }
 
-/** 이름표 유리 느낌 (focus-card 와 같아요): 아이폰 리퀴드 글라스 · 웹은 흐림 · 안드로이드는 거의 불투명 (사용자 요청 2026-12-03 '글라시 처럼') */
-const LIQUID = isLiquidGlassAvailable();
-const webBlur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' } as ViewStyle) : null;
-
 /** 상황 맵 왼쪽 아래: 지금 할 퀘스트 이름 (지도 위엔 노란 번호만 · 이름이 정류장 · 건물을 가리지 않게 · 사용자 요청 2026-12-03) */
 function CurQuest({ world }: { world: LibWorld }) {
-  if (!world.slot.startsWith('sit:')) return null;
+  const bandOpen = mapGlass.useStore((s) => s.open);
+  if (bandOpen || !world.slot.startsWith('sit:')) return null;
   const i = world.sc.findIndex((r) => r[2] === 'cur');
   if (i < 0) return null;
   return (
-    <View style={[styles.cur, LIQUID ? null : [Platform.OS === 'android' ? styles.frostSolid : styles.frost, webBlur]]} pointerEvents="none">
-      {LIQUID ? <GlassView pointerEvents="none" glassEffectStyle="regular" style={styles.glass} /> : null}
+    <View style={[styles.cur, styles.curSolid]} pointerEvents="none">
       <View style={styles.curNo}>
         <PText style={styles.curNoText}>{i + 1}</PText>
       </View>
@@ -381,9 +397,8 @@ function MapLayer({ layer, role, turn, waitMs, live, dir, visible, onOpen, hop, 
 
 const styles = StyleSheet.create({
   cur: { position: 'absolute', zIndex: 10, left: 12, bottom: 12, maxWidth: '70%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 11, height: 30, borderRadius: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)', overflow: 'hidden', boxShadow: '0 4px 14px rgba(30,26,43,0.18)' },
-  frost: { backgroundColor: 'rgba(255,255,255,0.55)' },
-  frostSolid: { backgroundColor: 'rgba(255,255,255,0.86)' },
-  glass: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 15 },
+  // 유리 대신 흰색 — 아래 퀘스트 띠와 같아요 (유리는 뒤 지도에 글자가 묻혔어요 · 2026-12-04)
+  curSolid: { backgroundColor: Colors.white, borderColor: Colors.ink },
   curNo: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   curNoText: { fontFamily: Font.display, fontSize: 10, lineHeight: 12 },
   curText: { flexShrink: 1, fontFamily: Font.body900, fontSize: 12, lineHeight: 15 },

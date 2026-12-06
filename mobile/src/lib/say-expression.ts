@@ -1,4 +1,4 @@
-import { speak, stopSpeaking } from './tts';
+import { speak, stopSpeaking, voiceFor } from './tts';
 
 /**
  * 표현 카드의 듣기 버튼이 읽을 글 — 예문이 있으면 예문 전체, 없으면 표현만.
@@ -17,5 +17,6 @@ export function sayExpression(text: string, { language = 'en-US', rate = 0.95 }:
     stopSpeaking();
     return;
   }
-  speak(t, { language, rate });
+  // 일본어는 기기 기본(남자 Otoya 일 수 있어요) 대신 늘 여자 목소리 Kyoko (components/lesson/voice baseVoice 와 같아요)
+  speak(t, { language, rate, ...(language.startsWith('ja') ? { voice: voiceFor('@base', language, 'f', { name: 'Kyoko', lang: 'ja-JP' }) } : null) });
 }

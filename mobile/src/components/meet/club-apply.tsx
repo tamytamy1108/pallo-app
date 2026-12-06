@@ -19,7 +19,7 @@ import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { clubStartLine, NO_LIMIT, WEEK, type Club } from '@/data/meet';
-import { cardWords } from '@/data/poster-colors';
+import { cardWords, resolveDesign } from '@/data/poster-colors';
 import { CLUB_RULE } from '@/data/host-rules';
 
 /** 거절 (필수 표시 * 와 같은 빨강) */
@@ -251,7 +251,7 @@ function Row({ k, v, color }: { k: string; v: string; color?: string }) {
 function Cover({ c, size }: { c: Club; size: number }) {
   const box = [styles.th, { width: size, height: size }];
   if (c.posters?.[0]) return <Image source={{ uri: c.posters[0] }} style={box} contentFit="cover" />;
-  if (c.card) return <ColorCard design={c.card.design ?? 'circle'} color={c.card.color} words={cardWords(c.card.words, ['NEW', 'CLUB'])} size={(12 * size) / 58} width={size} center style={box} />;
+  if (c.card) return <ColorCard design={resolveDesign(c.card.design)} color={c.card.color} words={cardWords(c.card.words, ['NEW', 'CLUB'])} size={(12 * size) / 58} width={size} center style={box} />;
   return <View style={[box, { backgroundColor: Colors.lavender }]} />;
 }
 

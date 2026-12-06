@@ -10,13 +10,28 @@
 import * as Tts from 'expo-speech';
 
 import { forVoice, voiceCodeOf } from '@/lib/study-lang';
+import { JA_SAY } from '@/data/ja/say-fix';
 
 export type SpeakEnd = 'done' | 'cancelled' | 'replaced' | 'stopped' | 'error';
 /** 목소리 높이(pitch)는 안 바꿔요 — 아이폰은 높이를 바꾸면 소리가 지직거리며 깨져요. 인물마다 기기 목소리(voice)만 달리 해요 */
-export type SpeakOpts = { language?: string; rate?: number; voice?: string; onEnd?: (why: SpeakEnd) => void };
+export type SpeakOpts = {
+  language?: string;
+  rate?: number;
+  voice?: string;
+  onEnd?: (why: SpeakEnd) => void;
+  /** 리액션 한마디('Nice try!' · 'おしい！') — 이걸 읽는 중에 온 다음 줄은 끊지 않고 리액션 뒤에 읽어요 (lesson/react-voice) */
+  reaction?: boolean;
+};
 
 /** 지금 읽는 줄을 끝내는 함수 (읽는 게 없으면 null) */
 let current: ((why: SpeakEnd) => void) | null = null;
+/** 지금 읽는 줄이 리액션 한마디인지 · 그 글 */
+let reacting = false;
+let reactionText = '';
+/** 리액션이 끝나길 기다리는 다음 줄 (마지막에 온 하나만) */
+let queued: { go: () => void; drop: (why: SpeakEnd) => void } | null = null;
+/** 리액션 뒤에서 기다리는 최대 시간 — 넘으면 리액션을 끊고 바로 읽어요 (리액션은 1초 안쪽이라 보통 다 들려요) */
+const AFTER_REACTION_MAX_MS = 900;
 
 /** 지금 읽는 중인지 (시계 째깍 소리가 읽는 소리를 덮지 않게) */
 export const isSpeaking = () => current != null;
@@ -29,7 +44,37 @@ const AFTER_STOP_MS = 80;
 
 /** 읽어 주기. 읽던 게 있으면 멈추고 이것부터 */
 /** language 를 안 주면 문장 글자로 골라요 (가나 · 한자가 있으면 ja-JP, 그 밖 → en-US) */
-export function speak(text: string, { language = voiceCodeOf(text), rate = 0.92, voice, onEnd }: SpeakOpts = {}) {
+export function speak(text: string, opts: SpeakOpts = {}) {
+  // 리액션을 읽는 중이면 끊지 않고 그 뒤에 (화면이 바로 읽는 문장이 리액션을 자르거나 리액션이 문장을 자르지 않게)
+  if (reacting && !opts.reaction) {
+    queued?.drop('replaced');
+    let gone = false;
+    const settle = () => {
+      gone = true;
+      clearTimeout(timer);
+      if (queued === entry) queued = null;
+    };
+    const entry = {
+      go: () => {
+        if (gone) return;
+        settle();
+        speakNow(text, opts);
+      },
+      drop: (why: SpeakEnd) => {
+        if (gone) return;
+        settle();
+        opts.onEnd?.(why);
+      },
+    };
+    const timer = setTimeout(entry.go, AFTER_REACTION_MAX_MS);
+    queued = entry;
+    currentText = text; // 같은 듣기 버튼을 다시 누르면 멈춰요
+    return;
+  }
+  speakNow(text, opts);
+}
+
+function speakNow(text: string, { language = voiceCodeOf(text), rate = 0.92, voice, onEnd, reaction = false }: SpeakOpts) {
   const busy = current != null;
   if (busy) {
     current?.('replaced');
@@ -39,22 +84,48 @@ export function speak(text: string, { language = voiceCodeOf(text), rate = 0.92,
   const end = (why: SpeakEnd) => {
     if (ended) return;
     ended = true;
-    if (current === end) current = null;
+    if (current === end) {
+      current = null;
+      reacting = false;
+    }
     onEnd?.(why);
+    // 리액션이 끝나면 기다리던 줄을 읽어요 (한 틱 뒤 — 이 리액션을 밀어낸 새 줄이 자리 잡은 다음)
+    if (reaction && queued) {
+      const next = queued;
+      setTimeout(next.go, 0);
+    }
   };
   current = end;
+  reacting = reaction;
+  if (reaction) reactionText = text;
   currentText = text;
   const send = () => {
     if (ended) return; // 기다리는 사이 멈췄거나 다른 줄이 끼어들었어요
-    Tts.speak(forVoice(text.replace(/《[^》]*》/g, '')).replace(/[’‘]/g, "'"), { language, rate, voice, onDone: () => end('done'), onStopped: () => end('stopped'), onError: () => end('error') });
+    Tts.speak(voiceTextOf(text), { language, rate, voice, onDone: () => end('done'), onStopped: () => end('stopped'), onError: () => end('error') });
   };
   if (busy) setTimeout(send, AFTER_STOP_MS);
   else send();
 }
 
+/**
+ * 기기 음성에 보낼 글: 《읽기》 · 일본어 띄어쓰기를 빼고, 기기 음성이 다른 말로 읽는 일본어 글은 가나로 (data/ja/say-fix · '暇' 를 'か' 로 읽던 것)
+ */
+export function voiceTextOf(text: string) {
+  const t = forVoice(text.replace(/《[^》]*》/g, ''));
+  return (JA_SAY[t] ?? t).replace(/[’‘]/g, "'");
+}
+
 /** 읽던 것 멈추기 (읽는 게 없으면 아무것도 안 보내요) */
 export function stopSpeaking() {
+  queued?.drop('cancelled');
   if (!current) return;
+  current('cancelled');
+  void Tts.stop();
+}
+
+/** 리액션 한마디만 멈춰요 (text 를 주면 그 말일 때만 · 리액션이 아닌 줄을 읽는 중이면 그대로 · 리액션 뒤에 기다리던 줄은 바로 읽어요) */
+export function stopReaction(text?: string) {
+  if (!current || !reacting || (text !== undefined && reactionText !== text)) return;
   current('cancelled');
   void Tts.stop();
 }
@@ -163,6 +234,8 @@ export function afterVoices(run: () => void) {
 const FEMALE = /samantha|karen|moira|tessa|victoria|allison|ava\b|susan|zoe|nicky|serena|fiona|kate|\bflo\b|shelley|sandy|martha|stephanie|catherine|female|google us english|kyoko|o-ren|yuna|sora|-x-(iob|iog|sfg|tpc|tpf|gba|gbc|gbg|aua|auc)-/i;
 const MALE = /\balex\b|daniel|fred|\btom\b|aaron|arthur|evan|nathan|oliver|rishi|gordon|\breed\b|\beddy\b|rocko|\bmale\b|otoya|hattori|minsu|-x-(iol|iom|tpd|gbb|gbd|rjs|aub|aud)-/i;
 /** 애플 Eloquence 목소리 이름 */
+/** 남자 일본어 목소리 이름 (iOS · Android · 웹) */
+const JA_MALE = /^(Otoya|Hattori|Ichiro|Keita)\b/i;
 const ELOQUENCE = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
 const genderOf = (v: Voice) => (FEMALE.test(v.name) ? 'f' : 'm');
 
@@ -199,7 +272,9 @@ export function voiceFor(who: string, language: string, gender?: 'f' | 'm', pref
   const used = new Set([...cast].filter(([k]) => k.startsWith(`${language}:`)).map(([, id]) => id));
   const free = pool.filter((v) => !used.has(v.id));
   const fit = (list: Voice[]) => (gender ? list.filter((v) => genderOf(v) === gender) : list);
-  const pick = fit(free)[0] ?? free[0] ?? fit(pool)[0] ?? pool[0];
+  // 일본어는 여자 목소리만 (사용자 결정) — Kyoko 가 없는 기기에서 남자 목소리(Otoya · Hattori …)로 넘어가지 않게, 성별이 '여자'로 정해졌으면 남자로 알려진 목소리는 빼요 (점검 2026-12-05)
+  const notMale = (list: Voice[]) => (base === 'ja' && gender === 'f' ? list.filter((v) => !JA_MALE.test(v.name) && genderOf(v) !== 'm') : list);
+  const pick = fit(free)[0] ?? notMale(free)[0] ?? fit(pool)[0] ?? notMale(pool)[0] ?? pool[0];
   cast.set(key, pick.id);
   return pick.id;
 }

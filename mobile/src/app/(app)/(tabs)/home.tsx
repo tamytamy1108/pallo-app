@@ -34,10 +34,12 @@ import { LAUNCH } from '@/constants/launch';
 import { Logo } from '@/components/logo';
 import { Appear } from '@/components/ui/appear';
 import { Raised } from '@/components/ui/raised';
+import { LoadingState } from '@/components/ui/state-view';
 import { showToast } from '@/components/ui/toast';
 import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { shouldAskInvite } from '@/state/invite-prompt';
+import { useProgressReady } from '@/state/progress';
 import { useMe } from '@/state/me';
 import { useTabScrollMemory } from '@/lib/tab-reselect';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
@@ -48,7 +50,7 @@ const BELL = 'M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0';
 export default function HomeScreen() {
   const pull = usePullRefresh();
   // 개발용 주소 값 (?now= · ?season= · ?link= · ?admin=) — 웹에서만, 화면엔 아무것도 안 그려요
-  const dev = useLocalSearchParams<{ now?: string; season?: string; link?: string; name?: string; admin?: string; trial?: string; follow?: string; attend?: string; course?: string }>();
+  const dev = useLocalSearchParams<{ now?: string; season?: string; link?: string; name?: string; admin?: string; trial?: string; follow?: string; attend?: string; course?: string; go?: string }>();
   useState(() => applyDevParams(dev));
   useEffect(() => applyDevMe({ link: dev.link, name: dev.name, trial: dev.trial, follow: dev.follow }), [dev.link, dev.name, dev.trial, dev.follow]);
   useEffect(() => applyDevAdmin(dev.admin), [dev.admin]);
@@ -57,6 +59,8 @@ export default function HomeScreen() {
   const name = useMe((m) => m.name);
   // 프로만: 안 보낸 노트 띠 · 노트 이어 쓰기 (서버 /me 의 pro)
   const pro = useMe((m) => m.pro);
+  // 실서버: 서버 학습 진도를 받기 전엔 맵 대신 불러오는 중 (기기에 남은 옛 진도를 먼저 보여 주지 않아요)
+  const progressReady = useProgressReady();
   const unread = useUnreadCount();
   const scroll = useRef<ScrollViewInstance>(null);
   // 탭을 다시 누르면 맨 위로 · 다른 탭에 다녀오면 보던 자리 그대로 (lib/tab-reselect)
@@ -105,6 +109,19 @@ export default function HomeScreen() {
     // 한 번 연 뒤엔 주소에서 지워요 (다시 홈에 와도 또 열리지 않게)
     router.setParams({ attend: undefined, course: undefined });
   }, [dev.attend, dev.course]);
+
+  // 내 리워드 '하러 가기' → /home?go=study (스터디 맵까지 내려가요) · ?go=attend (출석 시트: 지금 출석할 수 있으면 출석, 아니면 사전 출석)
+  useEffect(() => {
+    if (dev.go === 'study') {
+      router.setParams({ go: undefined });
+      const t = setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true }), 350);
+      return () => clearTimeout(t);
+    }
+    if (dev.go !== 'attend' || !today.date) return;
+    router.setParams({ go: undefined });
+    scroll.current?.scrollTo({ y: 0, animated: true });
+    openAttend(today.courses.some(canCheckIn) ? 'checkin' : 'rsvp');
+  }, [dev.go, today.date]);
 
   const confirm = (mode: SheetMode, course: TodayCourse) => {
     setSheet(null);
@@ -216,7 +233,9 @@ export default function HomeScreen() {
           }}>
           {/* 다음 과로 넘어가면 카드 맨 위(제목 · 칩 줄)가 보이게 올려요 */}
           {/* 1차 출시: 스터디 맵이 커밍순이라 그 자리에 상황 맵 (constants/launch) */}
-          {LAUNCH.homeStudyMap ? (
+          {!progressReady ? (
+            <LoadingState />
+          ) : LAUNCH.homeStudyMap ? (
             <StudyMap onTop={() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true })} />
           ) : (
             <SitHomeMap onTop={() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true })} />

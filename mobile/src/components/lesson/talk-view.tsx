@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useBackQuit } from '@/components/lesson/use-back-quit';
 import { useEndOnKeyboard } from '@/components/ui/end-on-keyboard';
-import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { Keyboard, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { GrowInput } from '@/components/ui/grow-input';
@@ -29,7 +29,9 @@ import { useSavedExpressions } from '@/state/expressions';
 import { isJaText } from '@/lib/study-lang';
 import { ME } from '@/lib/tts';
 import { rememberMode, startMode } from '@/state/answer-mode';
-import { naturalOf, notEnglish, words } from '@/components/lesson34/text';
+import { levelUp } from '@/components/lesson/level-up';
+import { fixJa } from '@/lib/ja-fix';
+import { diffWords } from '@/lib/talk';
 
 /** 대화 설정: 상대 · 질문들 · 질문마다 예시 답 (프로토타입 chatCfg → D.talk) */
 export type TalkConfig = {
@@ -102,7 +104,8 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
 
   const send = (v: string) => {
     if (busy) return;
-    const g = gradeTalk(v, res);
+    // ja: 일본어 대화 — 한국어 · 웃음(はは)만 쓴 답도 약한 답으로 (예전엔 한글 답에 '영어로 답해 볼까요?'가 떴어요)
+    const g = gradeTalk(v, res, ja);
     const m = missions?.[i];
     const hit = !m || missionHit(m.re, v);
     // 약한 답 · 미션을 빠뜨린 답: 같은 질문에서 한 번은 다시 물어요 (칭찬 없이, 다음 질문으로 안 넘어가요)
@@ -133,8 +136,9 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
 
   const timeline: TalkTimelineItem[] = done
     ? talkAnswers(log).map((m) => {
-        const parts: FixPart[] = ja ? [{ t: m.en }] : fixSentence(m.en, known);
-        return { q: C.lines[m.k ?? 0][0], parts, up: ja ? null : levelUp(m.en, fixedText(parts), C.replies[m.k ?? 0] ?? []) };
+        // 일본어도 바른 문장(fixJa) · 자연스럽게 말하기를 받아요 — 예전엔 일본어 대화 끝 화면에 교정이 하나도 없었어요 (2026-12-04)
+        const parts: FixPart[] = ja ? diffWords(m.en, fixJa(m.en)) : fixSentence(m.en, known);
+        return { q: C.lines[m.k ?? 0][0], parts, up: levelUp(m.en, fixedText(parts), C.replies[m.k ?? 0] ?? [], { ja }) };
       })
     : [];
 
@@ -204,7 +208,7 @@ export function TalkScreen({
   mission = null,
   hintStep = false,
   score,
-  quitDesc = '여기까지 한 건 저장돼요',
+  saves = false,
 }: {
   /** 상황 설명 카드 (상황 역할극) */
   intro?: { me: string; text: string } | null;
@@ -214,8 +218,9 @@ export function TalkScreen({
   hintStep?: boolean;
   /** 단계 점수를 따로 줄 때 (없으면 오늘 패턴을 몇 개 썼는지) */
   score?: TalkScore;
-  /** 그만하기 창 설명 */
-  quitDesc?: string;
+  /** 그만해도 여기까지 한 게 남는지 — 그만하기 창 설명 (모든 단계 같은 규칙 · StepShell saves) */
+  saves?: boolean;
+
   title: string;
   source: string;
   partner: string;
@@ -298,6 +303,8 @@ export function TalkScreen({
     sfx('send');
     setDraft('');
     setEx(false);
+    // 보내면 키보드를 내려 답 · 다음 말이 보이게 (칸을 누르면 다시 올라와요)
+    Keyboard.dismiss();
     Promise.resolve(onSend(v)).catch(() => {
       setDraft(v);
       setMode('write');
@@ -559,7 +566,7 @@ export function TalkScreen({
         open={quit}
         img="purple"
         title="정말 그만할까요?"
-        desc={quitDesc}
+        desc={saves ? '여기까지 한 건 저장돼요' : '다음에는 처음부터 해요'}
         yes="계속하기"
         no="그만하기"
         onYes={() => setQuit(false)}
@@ -682,7 +689,8 @@ const styles = StyleSheet.create({
   typing: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   typingBub: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingHorizontal: 15, borderRadius: 20, borderBottomLeftRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   hrow: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 10 },
-  exs: { gap: 6 },
+  // 예시 칸: 다른 힌트 칸과 같은 간격 — 칸 사이 8 · 전구 위 14 (아래 칸 gap 10 + 4 · 2026-12-06)
+  exs: { gap: 8, marginBottom: 4 },
   // 힌트(예시 답) 칸: 다른 힌트와 같은 연노랑 · 테두리 없음 (사용자 결정 2026-12-03)
   ex: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#FFF4B8' },
   exText: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20 },
@@ -723,19 +731,3 @@ const styles = StyleSheet.create({
   modelN: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
   modelB: { gap: 4, paddingVertical: 14, paddingHorizontal: 16 },
 });
-
-/**
- * 대화 끝 '자연스럽게 말하기' (모든 레벨 같은 이름 · 지금은 규칙 기반 — 실제 앱은 AI 교정):
- * - 영어가 아니거나(한글 · 장난 글자) 두 단어 이하면 → 교재 모범 답으로 '이렇게 말해 봐요'
- * - 고칠 데가 있으면 → 고친 문장을 더 자연스럽게
- * - 짧은 답(6단어 이하)이면 → 모범 답으로 '더 길게'
- * 충분히 좋은 답이면 null
- */
-function levelUp(said: string, fixed: string, models: string[]) {
-  const model = models.find((x) => x.replace(/[’]/g, "'").toLowerCase() !== fixed.toLowerCase());
-  if (notEnglish(said) || words(fixed) <= 2) return model ? { text: model, ko: '질문에 맞게 한 문장으로 이렇게 말해 봐요' } : null;
-  const nat = naturalOf(fixed);
-  if (nat) return { text: nat.text, ko: nat.ko };
-  if (words(fixed) <= 6 && model) return { text: model, ko: '조금 더 길게 · 이유나 예를 붙여 말해 봐요' };
-  return null;
-}

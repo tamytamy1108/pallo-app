@@ -241,7 +241,7 @@ function WriteItem({ no, item, onEdit, onRemove, onRetry }: { no: number; item: 
         ) : null}
         <View style={styles.acts}>
           {onRetry ? <TextLink label="다시 받기" onPress={onRetry} /> : null}
-          {onEdit ? <TextLink label="고치기" onPress={onEdit} /> : null}
+          {onEdit ? <TextLink label="수정" onPress={onEdit} /> : null}
           {onRemove ? <TextLink label="지우기" color={Colors.inkSub} onPress={onRemove} /> : null}
         </View>
       </View>
@@ -282,13 +282,13 @@ function AskSheet({ open, edit, onClose, onSubmit }: { open: boolean; edit: Note
     <Sheet
       open={open}
       onClose={onClose}
-      title={edit ? '질문 고치기' : '질문 더하기'}
+      title={edit ? '질문 수정' : '질문 더하기'}
       footer={
         <View>
-          <Button label={edit ? '고치고 답 다시 받기' : '등록하기'} wide disabled={!ok} onPress={() => onSubmit(text)} />
+          <Button label={edit ? '수정하고 답 다시 받기' : '등록하기'} wide disabled={!ok} onPress={() => onSubmit(text)} />
         </View>
       }>
-      <PText style={styles.sheetDesc}>{edit ? '고치면 AI가 답을 새로 달아요.' : '수업 중 나온 질문 하나를 써 주세요. 등록하면 AI가 바로 답을 달아요.'}</PText>
+      <PText style={styles.sheetDesc}>{edit ? '수정하면 AI가 답을 새로 달아요.' : '수업 중 나온 질문 하나를 써 주세요. 등록하면 AI가 바로 답을 달아요.'}</PText>
       <GrowInput
         value={text}
         onChangeText={setText}

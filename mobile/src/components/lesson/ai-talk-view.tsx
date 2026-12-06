@@ -14,6 +14,8 @@ import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { isJaText } from '@/lib/study-lang';
+import { fixedText } from '@/lib/words';
+import { levelUp } from '@/components/lesson/level-up';
 
 /**
  * 레슨 AI 프리토킹 (/lesson/talk): 교재 세트(book)에 등록된 첫 질문으로 시작하고, 내가 대답할 때마다 서버 AI 의 반응 ·
@@ -66,7 +68,8 @@ export function AiTalkView({
       busy={talk.busy}
       log={talk.log}
       examples={talk.examples}
-      timeline={talk.timeline}
+      // 끝 화면 '자연스럽게 말하기': 대본 대화와 같은 규칙(lesson/level-up) — 서버가 고친 문장에서 출발, 알아볼 수 없는 답 · 짧은 답엔 예시 답 (2026-12-04)
+      timeline={talk.timeline.map((it) => ({ ...it, up: it.up ?? levelUp(it.parts.map((p) => p.t).join(''), fixedText(it.parts), talk.examplesByQ[it.q] ?? [], { ja }) }))}
       endTitle={ja ? 'いい 会話だったね！' : 'Great talk!'}
       endLine={talk.closing}
       ja={ja}
@@ -79,12 +82,11 @@ export function AiTalkView({
       onFinish={onFinish}
       onLeave={onLeave}
       doneLabel={doneLabel}
-      quitDesc="지금 나가도 오늘 횟수 1번을 써요"
     />
   );
 }
 
-/** 시작 전: 오늘 남은 횟수 + [대화 시작] (다 했으면 [나가기]) */
+/** 시작 전: 오늘 남은 횟수 + [시작] (다 했으면 [나가기]) */
 function AiTalkGate({ who, title, talk, onLeave, onPractice }: { who: string; title: string; talk: ReturnType<typeof useAiTalk>; onLeave: () => void; onPractice?: () => void }) {
   const sound = useSoundToggle();
   const q = talk.quota;
@@ -97,7 +99,7 @@ function AiTalkGate({ who, title, talk, onLeave, onPractice }: { who: string; ti
   // AI 대화를 못 할 때: 교재 대본 대화로 이 단계를 끝내요 (없으면 나가기만)
   const practiceFoot = onPractice ? (
     <>
-      <YellowButton label="대본 대화 하기" onPress={onPractice} />
+      <YellowButton label="대본 대화하기" onPress={onPractice} />
       <GhostButton label="나가기" onPress={onLeave} />
     </>
   ) : (
@@ -113,7 +115,7 @@ function AiTalkGate({ who, title, talk, onLeave, onPractice }: { who: string; ti
           <PText style={styles.headT}>{`AI 프리토킹 · ${who}`}</PText>
         </View>
         <PText style={styles.desc} color={Colors.inkSub}>
-          {onPractice ? '준비 중이에요 · 대본 대화로 끝낼 수 있어요' : '준비 중이에요'}
+          {'AI 대화는 커밍순이에요'}
         </PText>
       </View>
     );
@@ -141,7 +143,7 @@ function AiTalkGate({ who, title, talk, onLeave, onPractice }: { who: string; ti
         ) : null}
       </View>
     );
-    foot = left > 0 ? <YellowButton label={talk.starting ? '시작하는 중…' : '대화 시작'} disabled={talk.starting} onPress={talk.start} /> : practiceFoot;
+    foot = left > 0 ? <YellowButton label={talk.starting ? '시작하는 중…' : '시작'} disabled={talk.starting} onPress={talk.start} /> : practiceFoot;
   }
 
   return (

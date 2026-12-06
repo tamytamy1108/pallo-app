@@ -1,9 +1,12 @@
-import { LinearGradient } from 'expo-linear-gradient';
+import { BAND_FADE_H, BandFade } from '@/components/lesson/band-fade';
 import { BODY_GAP, BODY_TOP } from '@/components/lesson/lesson-ui';
-import type { ReactNode, RefObject } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
+import { useCallback, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import { StyleSheet, View, type ScrollViewInstance, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useKeyboardLift, useKeyboardPinEnd } from '@/components/ui/end-on-keyboard';
+import { CARET_ROOM, keepInView, useShowFocusedOnKeyboard } from '@/components/ui/form-scroll';
 import { Colors } from '@/constants/theme';
 
 /**
@@ -26,33 +29,54 @@ export function StudyLayout({
   bodyStyle?: StyleProp<ViewStyle>;
 }) {
   const insets = useSafeAreaInsets();
-  // 키보드가 올라오면 아래 조작 묶음(쓰기 칸 · 버튼)과 화면 전체가 같이 올라가요
+  // 키보드가 올라오면 아래 조작 묶음(쓰기 칸 · 버튼)이 키보드와 같은 프레임에 따라 올라가요 (UI 스레드 · 2026-12-04 상황 맵 AI 대화와 같은 고침)
+  // 맨 아래를 보고 있었으면 본문도 같이 붙어 올라가요
+  const kbBox = useRef<ComponentRef<typeof View>>(null);
+  const kb = useKeyboardLift(kbBox);
+  const pin = useKeyboardPinEnd(kb.lift);
+  // 화면이 들고 있는 스크롤 ref(맨 아래로 내리기 등)에도 같은 스크롤 칸을 이어 줘요
+  const pinRef = pin.ref;
+  const setScroll = useCallback(
+    (node: Animated.ScrollView | null) => {
+      pinRef(node);
+      if (scrollRef) scrollRef.current = node;
+    },
+    [pinRef, scrollRef],
+  );
+  // 본문 안 글 칸(내 문단 고치기 등)을 누르면 키보드가 올라온 뒤 그 칸이 아래 조작 묶음 위로 보이게 (예전 automaticallyAdjustKeyboardInsets 가 하던 일)
+  const bodyBox = useRef<ViewInstance>(null);
+  useShowFocusedOnKeyboard(bodyBox, (target) => keepInView(target, bodyBox.current, pinRef.current, { current: pin.offset.value }, CARET_ROOM + BAND_FADE_H, true));
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={styles.flex}>
-        <ScrollView automaticallyAdjustKeyboardInsets
-          ref={scrollRef}
+    <View ref={kbBox} onLayout={kb.onLayout} style={styles.flex}>
+    <Animated.View style={[styles.flex, kb.style]}>
+      <View ref={bodyBox} style={styles.flex}>
+        <Animated.ScrollView
+          ref={setScroll}
           style={styles.flex}
           contentContainerStyle={[styles.body, !foot && { paddingBottom: 30 + insets.bottom }, bodyStyle]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          onContentSizeChange={onContentSize ? (_, h) => onContentSize(h) : undefined}>
+          onContentSizeChange={(w, h) => {
+            pin.onContentSizeChange(w, h);
+            onContentSize?.(h);
+          }}>
           {children}
-        </ScrollView>
-        {foot ? <LinearGradient colors={['rgba(251,246,234,0)', Colors.cream]} style={styles.fade} pointerEvents="none" /> : null}
+        </Animated.ScrollView>
       </View>
       {foot ? (
         <View style={StyleSheet.flatten([styles.foot, { paddingBottom: 16 + insets.bottom }])} onLayout={(e) => onFootH?.(e.nativeEvent.layout.height)}>
+          {/* 리액션 띠 위 흐림 (모든 문제 같은 BandFade) */}
+          <BandFade />
           {foot}
         </View>
       ) : null}
-    </KeyboardAvoidingView>
+    </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 20, gap: BODY_GAP },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 18 },
   foot: { paddingHorizontal: 20, paddingTop: 10, gap: 10, backgroundColor: Colors.cream },
 });

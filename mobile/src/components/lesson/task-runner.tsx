@@ -31,7 +31,7 @@ type Time = { sec: number; lim: number; fast: boolean };
 /**
  * 레슨 진행기 (프로토타입 #lesson · openTasks · tkRender): 한 화면에 문제 하나.
  * 위 줄(X · 진행 막대 · n/전체 · 문제 시계 · 소리) → 작은 회색 안내 → 문제 → 아래 버튼.
- * - X: '정말 그만할까요? · n문제만 더 하면 끝나요' → 그만하기면 슬픈 소리 + 멈춘 곳 저장
+ * - X: '정말 그만할까요? · 여기까지 한 건 저장돼요(첫 문제면 다음에는 처음부터 해요)' → 그만하기면 슬픈 소리 + 멈춘 곳 저장
  * - 다시 열면 '이어서 할까요?' [이어서 하기 / 처음부터 시작하기]
  * - 두 번 연속 맞히면 보라 팔로가 빼꼼 응원
  */
@@ -160,7 +160,6 @@ export function TaskRunner({
     oneTry: test,
   };
 
-  const left = tasks.length - i;
   // 짝 맞추기는 문제 안에 큰 시계 알약이 있어서 위 작은 시계 칩은 빼요 (시계는 한 화면에 하나 · 사용자 결정 2026-11-30)
   const timer = lim && task.type !== 'match' ? { start, limit: lim, result: times[i] ? { sec: times[i].sec, fast: times[i].fast } : undefined } : null;
 
@@ -179,7 +178,7 @@ export function TaskRunner({
         open={quit}
         img="purple"
         title="정말 그만할까요?"
-        desc={test ? '지금 그만하면 테스트는 처음부터 다시 봐요' : left <= 1 ? '마지막 문제만 남았어요!' : `${left}문제만 더 하면 끝나요`}
+        desc={!test && i > 0 ? '여기까지 한 건 저장돼요' : '다음에는 처음부터 해요'}
         yes="계속하기"
         no="그만하기"
         onYes={() => setQuit(false)}

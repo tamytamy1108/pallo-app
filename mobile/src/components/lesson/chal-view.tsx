@@ -1,4 +1,5 @@
-import { FeedbackChip } from '@/components/lesson/fix-text';
+import { answerNote } from '@/components/lesson/answer-check';
+import { FeedbackChip, FixText, onlyContractions, WrongText } from '@/components/lesson/fix-text';
 import { useBackQuit } from '@/components/lesson/use-back-quit';
 import { useEffect, useRef, useState } from 'react';
 import { rememberMode, startMode } from '@/state/answer-mode';
@@ -13,7 +14,6 @@ import { StudyLayout } from '@/components/lesson/study-layout';
 import { StudyTop } from '@/components/lesson/study-top';
 import { say, stopSay, useSoundToggle } from '@/components/lesson/voice';
 import { showToast } from '@/components/ui/toast';
-import { TimeBar } from '@/components/lesson/time-bar';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -22,6 +22,8 @@ import { patRe, type LessonData } from '@/data/lessons';
 import { sfx } from '@/lib/feedback';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { useSpeech } from '@/lib/speech';
+import { isJaText } from '@/lib/study-lang';
+import { unreadable } from '@/lib/words';
 import { useLearnPrefs } from '@/state/learn-prefs';
 
 const CH_SEC = 30;
@@ -76,7 +78,8 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
       return;
     }
     speech.stop();
-    const used = D.patterns.map((p) => patRe(p).test(ans.replace(/[’]/g, "'")));
+    // 알아볼 수 없는 답(한국어 · 자판 두드리기 · 웃음)은 패턴을 쓴 걸로 치지 않아요 — 다른 자유 답 화면과 같은 규칙 (2026-12-04)
+    const used = D.patterns.map((p) => !unreadable(ans, isJaText(model)) && patRe(p).test(ans.replace(/[’]/g, "'")));
     sfx(used.some(Boolean) ? 'correct' : 'tap');
     setGraded({ used, words: ans.split(/\s+/).filter(Boolean).length, sec: CH_SEC - Math.max(0, left), timeUp });
   };
@@ -197,17 +200,15 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
           }}
         />
       )}
-      {/* 말하기는 마이크가 끝내기 버튼 (다시 누르면 채점) · 쓰기만 [다 적었어요] · '다른 상황'은 위 상황 카드 안 */}
-      {!started || over ? <YellowButton label={over ? '한 번 더' : '시작'} onPress={start} /> : !voice ? <YellowButton label="다 적었어요" onPress={() => grade(false)} /> : null}
+      {/* 말하기는 마이크가 끝내기 버튼 (다시 누르면 채점) · 쓰기만 [확인] · '다른 상황'은 위 상황 카드 안 */}
+      {!started || over ? <YellowButton label={over ? '한 번 더' : '시작'} onPress={start} /> : !voice ? <YellowButton label="확인" onPress={() => grade(false)} /> : null}
     </>
   );
 
   return (
     <View style={styles.flex}>
-      <StudyTop title={title} done={graded ? 1 : 0} total={1} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => (graded ? onLeave() : setQuit(true))} />
+      <StudyTop title={title} done={graded ? 1 : 0} total={1} soundOff={sound.soundOff} onToggleSound={sound.toggle} onClose={() => (graded ? onLeave() : setQuit(true))} timer={{ start: 0, limit: CH_SEC, left }} />
       <StudyLayout foot={foot} scrollRef={scroll}>
-        {/* 시계는 맨 위 (모든 시간 제한 화면 같은 자리) */}
-        <TimeBar left={left} total={CH_SEC} label={voice ? '말하는 시간' : '쓰는 시간'} />
         <View style={styles.sit}>
           {/* 상황 번호 + 바꾸기를 한 알약으로: 누르면 다음 상황 (보라 동그라미 새로고침) */}
           <View style={styles.sitTop}>
@@ -231,7 +232,8 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
           // 채점 뒤: 내가 쓴(말한) 답을 위 카드로 (입력칸은 아래에서 빠져요)
           <View style={styles.mine}>
             <FeedbackChip kind="mine" />
-            <PText style={styles.mineT}>{text.trim()}</PText>
+            {/* 틀린 낱말은 분홍 형광펜 · 아래 바른 문장 · 자연스럽게 말하기 (말하기 블록 · 대화와 같은 칸 · 2026-12-04) */}
+            <ChalNote text={text.trim()} model={model} known={[model, ...D.patterns.map((p) => p.short)]} />
           </View>
         ) : null}
         {over && !graded && (
@@ -313,7 +315,7 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
         open={quit}
         img="purple"
         title="정말 그만할까요?"
-        desc="여기까지 한 건 저장돼요"
+        desc="다음에는 처음부터 해요"
         yes="계속하기"
         no="그만하기"
         onYes={() => setQuit(false)}
@@ -327,6 +329,46 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
     </View>
   );
 }
+
+/**
+ * 챌린지 내 답 칸: 내 답(틀린 낱말 분홍) + 바른 문장 + 자연스럽게 말하기, 알아볼 수 없는 답이면 한 줄 안내.
+ * 모범 답과 같은 '자연스럽게 말하기'는 빼요 — 바로 아래 모범 답 카드에 있어요.
+ */
+function ChalNote({ text, model, known }: { text: string; model: string; known: string[] }) {
+  const note = answerNote(text, [model], known, isJaText(model));
+  // 줄여 말하기(I would → I'd)만 다르면 빼요 (대화 · 말하기 블록과 같은 약속)
+  const nat = note.nat && note.nat.text !== model && !onlyContractions(note.fixed ?? text, note.nat.text) ? note.nat.text : null;
+  return (
+    <>
+      <WrongText text={text} fixed={note.fixed ?? undefined} style={styles.mineT} />
+      {note.bad ? (
+        <View style={styles.gram}>
+          <PText style={styles.gramK} color={WRONG_INK}>
+            {note.bad === 'ko' ? (isJaText(model) ? '일본어 문장이 아니에요' : '영어 문장이 아니에요') : '알아볼 수 없는 말이에요'}
+          </PText>
+          <PText style={styles.gramW} color={Colors.inkSub}>
+            {isJaText(model) ? '일본어 문장으로 답해 봐요' : '영어 문장으로 답해 봐요'}
+          </PText>
+        </View>
+      ) : null}
+      {note.fixed ? (
+        <View style={styles.gram}>
+          <FeedbackChip kind="fix" />
+          <FixText text={note.fixed} from={text} style={styles.gramT} />
+        </View>
+      ) : null}
+      {nat ? (
+        <View style={styles.gram}>
+          <FeedbackChip kind="nat" />
+          <FixText text={nat} from={note.fixed ?? text} grammar={note.fixed ?? undefined} tone="lilac" style={styles.gramT} />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+/** 알아볼 수 없는 답 안내 글자 (말하기 블록 GrammarNote 와 같은 분홍) */
+const WRONG_INK = '#C2416B';
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
@@ -368,6 +410,11 @@ const styles = StyleSheet.create({
   mine: { gap: 4, paddingVertical: 12, paddingHorizontal: 16, borderWidth: 1.5, borderColor: Colors.line, borderRadius: 18, backgroundColor: '#FBF8F1' },
   mineK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
   mineT: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, color: Colors.ink },
+  // 바른 문장 · 자연스럽게 말하기 칸: 말하기 블록(lesson34 say GrammarNote)과 같은 점선 위 칸
+  gram: { gap: 6, marginTop: 4, paddingTop: 10, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: '#E4DCCB' },
+  gramK: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
+  gramT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22 },
+  gramW: { fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
   problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },
 });
 

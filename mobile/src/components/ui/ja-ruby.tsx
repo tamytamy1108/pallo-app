@@ -3,7 +3,11 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { autoRuby, rubyFor, type RubyMode } from '@/data/ja/furigana';
 
 /** kana: 이미 요미가나가 달린 글도 히라가나 + 로마자로 바꿔요 (일본어 레슨 초급 · 읽기 데이터가 미리 붙어 와요) */
-type Annotate = ((text: string) => string) & { kana?: boolean };
+/**
+ * allRead(text, before): text 를 before 다음에 그리면 한자마다 요미가나가 다 달리는지 (힌트에서 '읽기'가 겹치는지 볼 때 · 실제로 그리지는 않아요).
+ * all · kana 는 늘 true, none 은 false, first 는 이미 나온 낱말을 세어 봐요.
+ */
+type Annotate = ((text: string) => string) & { kana?: boolean; allRead?: (text: string, before?: string[]) => boolean };
 const JaRubyContext = createContext<Annotate | null>(null);
 
 /**
@@ -25,6 +29,14 @@ function makeAnnotate(mode: RubyMode): Annotate {
     return out;
   };
   fn.kana = mode === 'kana';
+  fn.allRead = (text, before = []) => {
+    if (mode !== 'first') return mode !== 'none';
+    const copy = new Set(seen);
+    for (const b of before) if (!done.has(b)) rubyFor(autoRuby(b), mode, copy);
+    const full = autoRuby(text);
+    const out = done.get(text) ?? rubyFor(full, mode, copy);
+    return (out.match(/《/g) ?? []).length >= (full.match(/《/g) ?? []).length;
+  };
   return fn;
 }
 
@@ -35,3 +47,8 @@ export function JaRubyProvider({ mode, children }: { mode: RubyMode; children: R
 
 /** PText 가 써요: 요미가나 달기 (상자 밖이면 null) */
 export const useJaRuby = () => useContext(JaRubyContext);
+
+/** 이 안에서는 요미가나를 달지 않아요 — 낱말마다 형광펜을 칠하는 줄(자연스럽게 말하기)처럼 읽기가 끼면 줄이 깨지는 곳 */
+export function NoJaRuby({ children }: { children: ReactNode }) {
+  return <JaRubyContext.Provider value={null}>{children}</JaRubyContext.Provider>;
+}

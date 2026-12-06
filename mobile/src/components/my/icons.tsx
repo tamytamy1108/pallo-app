@@ -18,6 +18,7 @@ export const IC = {
   book: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5V5.5M8 7h8',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   pen: 'M4 20h4.5L19.5 9a2.1 2.1 0 0 0-3-3L5.5 17zM14.5 8l3 3',
+  gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C10.5 4 7 4 7 5.8S10 7 12 7zm0 0c1.5-3 5-3 5-1.2S14 7 12 7z',
   ticket: 'M3 7.5A1.5 1.5 0 0 1 4.5 6h15A1.5 1.5 0 0 1 21 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5V14a2 2 0 0 0 0-4zM14 6v12',
 } as const;
 export type IcName = keyof typeof IC;

@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
-import { useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,10 +12,11 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
 import { sfx } from '@/lib/feedback';
-import { SCENE_STEPS, sceneIdOf, sceneListenItems, sceneStepKey, stepTitle, type Scene, type SceneStep, type SceneWithContent, type SceneStepId, type SituationMap } from '@/data/situation';
+import { SCENE_STEPS, SCENE_TIERS, sceneIdOf, sceneListenItems, sceneStepKey, sceneTierSteps, stepTitle, type QuizLevel, type Scene, type SceneStep, type SceneWithContent, type SceneStepId, type SituationMap } from '@/data/situation';
 import { isDone, useDoneCount, useIsDone, useSavedPos } from '@/state/progress';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { LayerModal } from '@/components/ui/sheet-stack';
+import { NoJaRuby } from '@/components/ui/ja-ruby';
 import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 
 import { ChevDown, XMark } from './icons';
@@ -27,16 +29,51 @@ import { useQuizLevel, useSetQuizLevel } from './scene-store';
 import { TierPick } from './tier-pick';
 import { autoRuby, kanaRuby, noRuby } from '@/data/ja/furigana';
 import { isJaText } from '@/lib/study-lang';
+import { Logo } from '@/components/logo';
 
 /** 미션 미리보기: 일본어 초급은 단계 화면처럼 한자 없이 히라가나로 (로마자는 빼고 한 줄로) */
 const previewOf = (s: string, lv: number) => (lv <= 1 && isJaText(s) ? noRuby(kanaRuby(autoRuby(s))) : s);
 
 /* 장면 화면 (프로토타입 #study showHub · 상황 맵이면 '장면' 화면) */
 
-const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: "'DM Serif Display', Georgia, serif" });
 const STAGE_PINK = Colors.rosePink; // 본학습 색 (STAGE_COL.main)
 
 /** 위 줄: ‹ (라이브러리로) · 가운데 '여행 맵 ▾' (누르면 장면 목록) */
+/** 상황 맵 표지 언어 알약 (그 언어로) */
+const LANG_TAG = ['ENGLISH', '日本語', '中文', 'ESPAÑOL'];
+
+/**
+ * 상황 맵 교재 표지 아래 색 조합 (사용자 요청 2026-12-04: 아래 흰색 대신 두 색 조합).
+ * 위 띠는 맵 색(map.c) 그대로, 아래 바탕 · 시리즈 글자 · 언어 알약만 시리즈별로 정해요.
+ * 시리즈 이름으로 찾아서 같은 맵의 일본어 교재도 같은 조합이에요 (언어는 알약 글자로만 달라요).
+ * 시리즈 글자 대비는 모두 4.5:1 이상 — 밝은 바탕엔 잉크 글자 · 어두운 바탕엔 크림 글자.
+ */
+type CoverTone = { body: string; ink: string; pill: string; pillInk: string };
+const COVER_TONES: Record<string, CoverTone> = {
+  TRAVEL: { body: Colors.sky, ink: Colors.ink, pill: Colors.ink, pillInk: Colors.white }, // 로즈 핑크 + 하늘 (노을 바다) · 7.0:1
+  BUSINESS: { body: Colors.pastelPink, ink: Colors.ink, pill: Colors.ink, pillInk: Colors.white }, // 보라 + 핑크 · 8.1:1
+  CAFÉ: { body: Colors.cocoa, ink: Colors.cream, pill: Colors.cream, pillInk: Colors.ink }, // 청록 + 커피 갈색 · 7.8:1
+  CAMPUS: { body: Colors.pastelGold, ink: Colors.ink, pill: Colors.ink, pillInk: Colors.white }, // 초록 + 금빛 노랑 · 9.1:1
+};
+/** 표에 없는 새 시리즈는 예전처럼 흰 바탕 */
+const COVER_TONE_DEFAULT: CoverTone = { body: Colors.white, ink: Colors.ink, pill: Colors.ink, pillInk: Colors.white };
+export const coverToneOf = (series: string) => COVER_TONES[series] ?? COVER_TONE_DEFAULT;
+
+/** 작은 상황 맵 표지 (홈 '다음 맵' 표지판 · 위 표지와 같은 두 색 · 글자 없이 위 띠 + 알약 자리만) */
+export function MapCoverMini({ map, width = 30 }: { map: Pick<SituationMap, 'c' | 'series'>; width?: number }) {
+  const tone = coverToneOf(map.series);
+  const h = Math.round(width * (102 / 76));
+  return (
+    <View style={[styles.mini, { width, height: h, backgroundColor: tone.body }]}>
+      <View style={[styles.miniBand, { height: Math.round(h * (36 / 102)), backgroundColor: map.c }]} />
+      <View style={styles.miniMid}>
+        <View style={[styles.miniLine, { backgroundColor: tone.ink, width: width * 0.5 }]} />
+        <View style={[styles.miniPill, { backgroundColor: tone.pill, width: width * 0.36 }]} />
+      </View>
+    </View>
+  );
+}
+
 export function HubTop({ map, onBack, onList }: { map: SituationMap; onBack: () => void; onList: () => void }) {
   return (
     <View style={styles.top}>
@@ -75,28 +112,41 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
   };
   const c = scene.content;
   const id = sceneIdOf(map.id, scene.no);
-  const doneFlags = [useIsDone(sceneStepKey(id, 'mis')), useIsDone(sceneStepKey(id, 'flow')), useIsDone(sceneStepKey(id, 'bank')), useIsDone(sceneStepKey(id, 'exq')), useIsDone(sceneStepKey(id, 'talk'))];
+  // 단계 체크 · 다음 · 이어서는 지금 고른 난이도의 진도 (난이도마다 따로 · 2026-12-04)
+  const doneFlags = [useIsDone(sceneStepKey(id, 'mis', lv)), useIsDone(sceneStepKey(id, 'flow', lv)), useIsDone(sceneStepKey(id, 'bank', lv)), useIsDone(sceneStepKey(id, 'exq', lv)), useIsDone(sceneStepKey(id, 'talk', lv))];
+  // 난이도 탭 아래 점 5개 (그 난이도에서 끝낸 단계) — 이 퀘스트 진도가 바뀌면 다시 그려요
+  useDoneCount(`${map.id}:${scene.no}:`);
+  const tierSteps = Object.fromEntries(SCENE_TIERS.map((t) => [t.lv, sceneTierSteps(id, t.lv, isDone)])) as Partial<Record<QuizLevel, boolean[]>>;
   const nextId = SCENE_STEPS.find((_, i) => !doneFlags[i])?.id;
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const showNext = useShowNextStep(scrollRef, SCENE_STEPS.findIndex((s) => s.id === nextId));
   if (!c) return null;
   const items = sceneListenItems(scene, c, lv).length;
+  const tone = coverToneOf(map.series);
   return (
-    <ScrollView style={styles.flex} contentContainerStyle={[styles.body, { paddingBottom: endPad }]} showsVerticalScrollIndicator={false}>
+    <ScrollView ref={scrollRef} onLayout={showNext.onViewLayout} onScroll={showNext.onScroll} scrollEventThrottle={16} style={styles.flex} contentContainerStyle={[styles.body, { paddingBottom: endPad }]} showsVerticalScrollIndicator={false}>
       <View style={styles.hero}>
+        {/* 표지에는 읽기(요미가나 · 로마자)를 달지 않아요 — 로고 같은 표지 글자 (사용자 요청 2026-12-05) */}
+        <NoJaRuby>
         <Drop dx={3} dy={3} radius={8}>
-          <View style={[styles.cover, { backgroundColor: map.c }]}>
-            <PText style={styles.coverN} color={Colors.white}>
-              PALLO
-            </PText>
-            <View style={styles.coverL}>
-              <PText style={styles.coverLText} color={Colors.white}>
-                {map.title}
-              </PText>
+          {/* 상황 맵 표지 (사용자 결정 2026-12-03): 위 색 띠에 실제 로고 글자 PALLO · 아래 시리즈 이름 + 언어 알약. 아래 색은 COVER_TONES (2026-12-04) */}
+          <View style={[styles.cover, { backgroundColor: tone.body }]}>
+            <View style={[styles.coverBand, { backgroundColor: map.c }]}>
+              <Logo width={46} color={Colors.white} bang={false} />
             </View>
-            <PText style={styles.coverS} color={Colors.white}>
-              {map.series}
-            </PText>
+            <View style={styles.coverMid}>
+              <PText style={styles.coverS} color={tone.ink} numberOfLines={1}>
+                {map.series}
+              </PText>
+              <View style={[styles.coverLang, { backgroundColor: tone.pill }]}>
+                <PText style={styles.coverLangText} color={tone.pillInk} numberOfLines={1}>
+                  {LANG_TAG[map.lang] ?? 'ENGLISH'}
+                </PText>
+              </View>
+            </View>
           </View>
         </Drop>
+        </NoJaRuby>
         <View style={styles.flex}>
           <PText style={styles.heroKick} color={SUB}>
             {map.series} MAP · QUEST {String(scene.no).padStart(2, '0')}
@@ -118,7 +168,7 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
             <PText style={styles.h3} color={SUB}>
               이 퀘스트 미션
             </PText>
-            <TierPick value={lv} onPick={(t) => setLv(t.lv)} />
+            <TierPick value={lv} onPick={(t) => setLv(t.lv)} steps={tierSteps} />
           </View>
           {c.flow.mis.map((m, i) => {
             const open = openMis === i;
@@ -145,9 +195,12 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
                 <View style={styles.flex}>
                   <PText style={styles.plB}>{m.t}</PText>
                   {/* 긴 문장(고급)은 평소 한 줄 … — 단계 목록이 화면 아래로 밀리지 않게. 누르면 그 줄만 펼쳐져요 */}
-                  <PText style={styles.plS} color={SUB} numberOfLines={open ? undefined : 1}>
-                    {previewOf(m.lv[lv], lv)}
-                  </PText>
+                  {/* 일본어는 읽기(요미가나 · 로마자)가 붙으면 줄 수 제한이 안 먹어서, 접혀 있을 땐 읽기 + 한 줄 높이만 보여요 (점검 2026-12-05) */}
+                  <View style={!open && isJaText(m.lv[lv]) ? styles.plOne : undefined}>
+                    <PText style={styles.plS} color={SUB} numberOfLines={open ? undefined : 1}>
+                      {previewOf(m.lv[lv], lv)}
+                    </PText>
+                  </View>
                 </View>
               </Pressable>
             );
@@ -158,18 +211,89 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
       {/* 리스닝 룸 (보라 카드) — 과 화면과 같은 공용 카드 */}
       <ListenCard onPress={onListen} accessibilityLabel={`리스닝 룸 · 이 퀘스트 문장 ${items}개`} />
 
-      <View style={styles.steps}>
+      <View style={styles.steps} onLayout={showNext.onStepsLayout}>
         {SCENE_STEPS.map((s, i) => (
-          <SceneStepCard key={s.id} sceneId={id} step={s} index={i} done={doneFlags[i]} next={s.id === nextId} onPress={() => onStep(s)} />
+          <View key={s.id} onLayout={(e) => showNext.onCardLayout(i, e)}>
+            <SceneStepCard sceneId={id} lv={lv} step={s} index={i} done={doneFlags[i]} next={s.id === nextId} onPress={() => onStep(s)} />
+          </View>
         ))}
       </View>
     </ScrollView>
   );
 }
 
+/**
+ * '다음' 단계 카드가 보이게 부드럽게 내려요 (사용자 요청 2026-12-03).
+ * 단계를 끝내고 퀘스트 화면으로 돌아오면 늘 · 처음 열 때는 그 카드가 화면 밖에 있을 때만.
+ */
+function useShowNextStep(scrollRef: RefObject<ScrollViewInstance | null>, nextAt: number) {
+  const box = useRef({ y: 0, h: 0, stepsY: -1 });
+  const cards = useRef<{ y: number; h: number }[]>([]);
+  const nextRef = useRef(nextAt);
+  const opened = useRef(false);
+  const focused = useRef(false);
+  useEffect(() => {
+    nextRef.current = nextAt;
+  }, [nextAt]);
+
+  /** 카드가 화면 안에 다 보이게 (이미 보이면 그대로) · 잴 것이 아직 없으면 false */
+  const bring = useCallback(() => {
+    const card = cards.current[nextRef.current];
+    const { y, h, stepsY } = box.current;
+    if (!card || !h || stepsY < 0) return false;
+    const top = stepsY + card.y;
+    const bottom = top + card.h;
+    if (top < y + NEXT_GAP) scrollRef.current?.scrollTo({ y: Math.max(0, top - NEXT_GAP), animated: true });
+    else if (bottom > y + h - NEXT_GAP) scrollRef.current?.scrollTo({ y: bottom + NEXT_GAP - h, animated: true });
+    return true;
+  }, [scrollRef]);
+  // 처음 열 때: 다 잰 뒤 한 번
+  const tryOpen = useCallback(() => {
+    if (!opened.current && bring()) opened.current = true;
+  }, [bring]);
+
+  // 돌아올 때: 화면이 다 바뀐 뒤에 (처음 포커스는 위 tryOpen 이 맡아요)
+  useFocusEffect(
+    useCallback(() => {
+      if (!focused.current) {
+        focused.current = true;
+        return;
+      }
+      const t = setTimeout(bring, BACK_SCROLL_MS);
+      return () => clearTimeout(t);
+    }, [bring]),
+  );
+
+  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    box.current.y = e.nativeEvent.contentOffset.y;
+  }, []);
+  const onViewLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      box.current.h = e.nativeEvent.layout.height;
+      tryOpen();
+    },
+    [tryOpen],
+  );
+  const onStepsLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      box.current.stepsY = e.nativeEvent.layout.y;
+      tryOpen();
+    },
+    [tryOpen],
+  );
+  const onCardLayout = useCallback(
+    (i: number, e: LayoutChangeEvent) => {
+      cards.current[i] = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height };
+      tryOpen();
+    },
+    [tryOpen],
+  );
+  return { onScroll, onViewLayout, onStepsLayout, onCardLayout };
+}
+
 /** 단계 카드 — 모양은 과 화면과 같은 공용 StepCard (설명 한 줄 · 누르면 내려앉아요) */
-function SceneStepCard({ sceneId, step, index, done, next, onPress }: { sceneId: string; step: SceneStep; index: number; done: boolean; next: boolean; onPress: () => void }) {
-  const resume = useSavedPos(sceneStepKey(sceneId, step.id)) != null;
+function SceneStepCard({ sceneId, lv, step, index, done, next, onPress }: { sceneId: string; lv: QuizLevel; step: SceneStep; index: number; done: boolean; next: boolean; onPress: () => void }) {
+  const resume = useSavedPos(sceneStepKey(sceneId, step.id, lv)) != null;
   const tag = resume ? '이어서' : next ? '다음' : done ? '다시 하기' : '';
   return (
     <StepCard
@@ -190,8 +314,9 @@ function SceneStepCard({ sceneId, step, index, done, next, onPress }: { sceneId:
 /** 장면 목록 시트 (프로토타입 stLessonSheet · .stc-sh) */
 export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, onClose }: { open: boolean; map: SituationMap; current: number; doneOf: (no: number) => boolean; lockedOf?: (no: number) => boolean; onPick: (s: Scene) => void; onClose: () => void }) {
   const insets = useSafeAreaInsets();
-  // 단계 진도가 바뀌면 다시 그려요 (줄마다 단계 점)
+  // 단계 진도가 바뀌면 다시 그려요 (줄마다 단계 점 · 지금 고른 난이도의 진도)
   useDoneCount(`${map.id}:`);
+  const lv = useQuizLevel();
   const doneN = map.scenes.filter((x) => x.contentId && doneOf(x.no)).length;
   // 다음에 할 퀘스트 (라이브러리 목록의 '다음'과 같아요): 열린 퀘스트 중 아직 안 끝낸 첫 퀘스트
   const nextNo = map.scenes.find((x) => x.contentId && !doneOf(x.no) && !lockedOf?.(x.no))?.no;
@@ -214,7 +339,7 @@ export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, o
               const dn = !off && doneOf(x.no);
               const member = !off && !!lockedOf?.(x.no);
               // 단계 진도 (라이브러리 퀘스트 줄과 같은 점 5개)
-              const steps = SCENE_STEPS.map((st) => isDone(sceneStepKey(sceneIdOf(map.id, x.no), st.id)));
+              const steps = sceneTierSteps(sceneIdOf(map.id, x.no), lv, isDone);
               const stepN = steps.filter(Boolean).length;
               const row = (
                 <View style={[styles.r, cur && styles.rCur, off && styles.rOff]}>
@@ -230,7 +355,7 @@ export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, o
                     </PText>
                     {off ? null : (
                       <View style={styles.prog}>
-                        <PText style={styles.progText}>단계</PText>
+                        <PText style={styles.progText}>진행</PText>
                         {steps.map((on, k) => (
                           <View key={k} style={[styles.dot, on && styles.dotOn]} />
                         ))}
@@ -243,7 +368,7 @@ export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, o
                 </View>
               );
               return (
-                <Pressable key={x.no} onPress={() => onPick(x)} accessibilityRole="button" accessibilityLabel={`${x.no}. ${x.title}${off ? ' 커밍순' : member ? ', 지점 회원 전용' : `, 단계 ${stepN}/${SCENE_STEPS.length}`}`}>
+                <Pressable key={x.no} onPress={() => onPick(x)} accessibilityRole="button" accessibilityLabel={`${x.no}. ${x.title}${off ? ' 커밍순' : member ? ', 지점 회원 전용' : `, 진행 ${stepN}/${SCENE_STEPS.length}`}`}>
                   {cur ? <Drop dy={3} radius={16}>{row}</Drop> : row}
                 </Pressable>
               );
@@ -301,7 +426,7 @@ export function StepPopup({
               <Image source={done && !resume ? require('@/assets/characters/c-tilted-yellow.png') : require('@/assets/characters/c-upright-yellow.png')} style={styles.npImg} contentFit="contain" />
             </Animated.View>
             <PText style={styles.npK} color={SUB}>
-              {index + 1}단계
+              {`STEP ${index + 1}`}
             </PText>
             <PText style={styles.npT}>{stepTitle(step)}</PText>
             {resume ? (
@@ -362,11 +487,17 @@ const styles = StyleSheet.create({
   dn: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 16, paddingTop: 6, gap: 10 },
   hero: { flexDirection: 'row', gap: 14, alignItems: 'flex-end' },
-  cover: { width: 76, height: 102, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', paddingTop: 10 },
-  coverN: { fontFamily: SERIF, fontSize: 18, lineHeight: 18 },
-  coverL: { marginTop: 7, borderWidth: 1, borderColor: Colors.white, borderRadius: 999, paddingHorizontal: 8 },
-  coverLText: { fontFamily: SERIF, fontSize: 10, lineHeight: 14 },
-  coverS: { marginTop: 6, fontFamily: SERIF, fontSize: 6.5, lineHeight: 9, letterSpacing: 0.5, textAlign: 'center', paddingHorizontal: 4 },
+  cover: { width: 76, height: 102, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, overflow: 'hidden' },
+  coverBand: { height: 36, borderBottomWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
+  coverMid: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4 },
+  coverS: { fontFamily: Font.display, fontSize: 9.4, lineHeight: 12, letterSpacing: 0.3 },
+  coverLang: { borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
+  coverLangText: { fontFamily: Font.display, fontSize: 6.3, lineHeight: 9 },
+  mini: { borderRadius: 5, borderWidth: 2, borderColor: Colors.ink, overflow: 'hidden' },
+  miniBand: { borderBottomWidth: 2, borderColor: Colors.ink },
+  miniMid: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  miniLine: { height: 3, borderRadius: 2 },
+  miniPill: { height: 4, borderRadius: 2 },
   heroKick: { fontFamily: Font.display, fontSize: 11, lineHeight: 15, letterSpacing: 0.3 },
   h1: { marginTop: 4, fontFamily: Font.display, fontSize: 24, lineHeight: 24 * 1.15, letterSpacing: -0.8 },
   heroSub: { marginTop: 5, fontFamily: Font.body600, fontSize: 13, lineHeight: 13 * 1.4 },
@@ -379,6 +510,7 @@ const styles = StyleSheet.create({
   plNo: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   plNoText: { fontFamily: Font.body900, fontSize: 11, lineHeight: 14 },
   plB: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 14.5 * 1.35 },
+  plOne: { maxHeight: 12.5 * 1.45 + 10, overflow: 'hidden' },
   plS: { marginTop: 1, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 12.5 * 1.45 },
   steps: { gap: 10 },
   // 그림자는 간격 안으로 (과 화면 카드와 같아요)
@@ -404,23 +536,29 @@ const styles = StyleSheet.create({
   st: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   npDim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: 'rgba(30,26,43,0.5)' },
   npWrap: { width: '100%', maxWidth: 320 },
-  np: { alignItems: 'stretch', gap: 6, paddingHorizontal: 20, paddingBottom: 16, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 28, backgroundColor: Colors.white },
+  // 안쪽 여백: 양옆 20 · 아래 20 (버튼 그림자 4 포함 24) · 위는 팔로 발끝 아래 16 — 위아래 · 좌우가 같은 결로 (사용자 요청 2026-12-05)
+  np: { alignItems: 'stretch', gap: 6, paddingHorizontal: 20, paddingBottom: 20, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 28, backgroundColor: Colors.white },
   npX: { position: 'absolute', top: 12, right: 12, width: 34, height: 34, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
-  npImgWrap: { alignSelf: 'center', marginTop: -54, marginBottom: 2 },
+  // 팔로는 카드 위 선 위에 서요 (발끝이 선에 닿기만 · 선을 넘거나 선에 잘리지 않게 — 캐릭터는 테두리 안/밖 한쪽에만 · 점검 2026-12-05)
+  npImgWrap: { alignSelf: 'center', marginTop: -92, marginBottom: 2 },
   npImg: { width: 112, height: 100 },
   npK: { textAlign: 'center', fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   npT: { textAlign: 'center', fontFamily: Font.body900, fontSize: 21, lineHeight: 29 },
-  npS: { textAlign: 'center', marginBottom: 8, fontFamily: Font.body700, fontSize: 13.5, lineHeight: 19 },
+  npS: { textAlign: 'center', marginBottom: 12, fontFamily: Font.body700, fontSize: 13.5, lineHeight: 19 },
   npBar: { height: 10, marginTop: -2, marginBottom: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 6, backgroundColor: Colors.cream, overflow: 'hidden' },
   npFill: { height: '100%', backgroundColor: Colors.yellow, borderRightWidth: 2, borderColor: Colors.ink },
   npPt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 2, marginBottom: 10 },
   npPtText: { fontFamily: Font.display, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
   // 스터디 맵 단계 창(home/stop-popup .btn · .again)과 같은 값
-  npBtn: { marginRight: 4, marginBottom: 4 },
+  npBtn: { marginRight: 4, marginLeft: 0, marginBottom: 0 },
   npSkip: { height: 60, borderRadius: 30, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
   npSkipDown: { backgroundColor: 'rgba(30,26,43,0.06)' },
   npSkipText: { fontFamily: Font.body800, fontSize: 15, lineHeight: 20 },
 });
+
+/** '다음' 단계 카드 위아래 여백 · 돌아온 뒤 내리기까지 (화면 바뀜이 끝나게 · ms) */
+const NEXT_GAP = 16;
+const BACK_SCROLL_MS = 350;
 
 /** 미션 문장을 다 읽고 접히기까지 (ms) · 소리를 끈 사람은 읽을 시간 */
 const FOLD_AFTER_MS = 600;

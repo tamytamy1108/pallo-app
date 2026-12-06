@@ -6,22 +6,64 @@
  * 맞는 API(예정): 각 개설 요청의 `card: { design, color, words }`.
  */
 
-/** 카드 디자인 (카드 고르기 보드에서 고른 10가지 — 그림은 components/ui/card-art) */
-export type CardDesign = 'circle' | 'stripe' | 'char' | 'wave' | 'diag' | 'bubble' | 'big' | 'stage' | 'check' | 'half';
-export const CARD_DESIGNS: readonly { key: CardDesign; name: string }[] = [
-  { key: 'circle', name: '큰 원' },
+/**
+ * 카드 디자인 (그림은 components/ui/card-art). 2026-12-04 카드 시안 보드에서 고른 20가지, 고르기 줄 순서 그대로.
+ * 서버는 key 만 저장해요 (card.design) — 새 key 를 더하면 docs/api/openapi.yaml 의 key 목록도 같이 고쳐요.
+ */
+export const CARD_DESIGNS = [
   { key: 'stripe', name: '줄무늬 띠' },
-  { key: 'char', name: '무대 캐릭터' },
   { key: 'wave', name: '물결' },
   { key: 'diag', name: '사선 띠' },
   { key: 'bubble', name: '말풍선' },
   { key: 'big', name: '큰 글자' },
-  { key: 'stage', name: '무대 조명' },
-  { key: 'check', name: '체크 띠' },
   { key: 'half', name: '반반' },
-];
+  { key: 'polaroid', name: '폴라로이드' },
+  { key: 'note', name: '형광펜 노트' },
+  { key: 'film', name: '필름' },
+  { key: 'rainbow', name: '무지개' },
+  { key: 'hill', name: '팔로 언덕' },
+  { key: 'flag', name: '팔로 깃발' },
+  { key: 'ticket', name: '탑승권' },
+  { key: 'game', name: '게임 화면' },
+  { key: 'neon', name: '네온 사인' },
+  { key: 'cassette', name: '카세트테이프' },
+  { key: 'comic', name: '만화 컷' },
+  { key: 'counter', name: '팔로 카운터' },
+  { key: 'jersey', name: '등번호' },
+  { key: 'stamp', name: '우표' },
+] as const satisfies readonly { key: string; name: string }[];
+export type CardDesign = (typeof CARD_DESIGNS)[number]['key'];
 
-/** 만든 카드: 디자인 · 바탕색 · 큰 글자 줄들 (최대 2줄). design 이 없으면 '큰 원' (처음 모양) */
+/**
+ * 뺀 디자인 → 비슷한 새 디자인 (사용자 결정 2026-12-04). 서버에 예전 key 로 저장된 카드도 이 표대로 새 디자인으로 그려요.
+ * 예전 key 는 받는 값으로만 남고, 어디에서도 그대로 그리지 않아요.
+ */
+export const LEGACY_DESIGN = {
+  circle: 'rainbow', // 큰 원 → 무지개
+  char: 'hill', // 무대 캐릭터 → 팔로 언덕
+  check: 'diag', // 체크 띠 → 사선 띠
+  stage: 'neon', // 무대 조명 → 네온 사인
+} as const satisfies Record<string, CardDesign>;
+export type LegacyDesign = keyof typeof LEGACY_DESIGN;
+
+/** 새 카드의 처음 디자인 (고르기 줄 첫 칸) */
+export const DEFAULT_DESIGN: CardDesign = CARD_DESIGNS[0].key;
+/** design 이 비어 있던 예전 카드는 처음 모양이 '큰 원' 이었어요 → 무지개 */
+const EMPTY_DESIGN: CardDesign = LEGACY_DESIGN.circle;
+
+const isDesign = (d: string): d is CardDesign => CARD_DESIGNS.some((x) => x.key === d);
+const isLegacy = (d: string): d is LegacyDesign => Object.prototype.hasOwnProperty.call(LEGACY_DESIGN, d);
+
+/** 서버 · 저장된 값의 디자인 key → 그릴 디자인. 예전 key 는 새 디자인으로, 모르는 key 는 undefined */
+export const knownDesign = (d: string | null | undefined): CardDesign | undefined => {
+  if (!d) return undefined;
+  if (isDesign(d)) return d;
+  return isLegacy(d) ? LEGACY_DESIGN[d] : undefined;
+};
+/** 그릴 디자인 — 비었거나 모르는 key 면 무지개 (예전 기본 '큰 원' 자리) */
+export const resolveDesign = (d: string | null | undefined): CardDesign => knownDesign(d) ?? EMPTY_DESIGN;
+
+/** 만든 카드: 디자인 · 바탕색 · 큰 글자 줄들 (최대 2줄). design 이 없으면 무지개로 그려요 (resolveDesign) */
 export type MadeCard = { color: string; words: string[]; design?: CardDesign };
 
 /** dark: 어두운 바탕 (글자 노랑) · acc: 포스터 무늬 색 */
@@ -56,7 +98,7 @@ export const fitWordSize = (words: string[], width: number, max: number) => {
   return Math.max(7, Math.min(max, (width * 0.82) / longest));
 };
 /** 새 카드 (기본 색 · 문구는 빈 칸 — 올리기 전에 첫 줄을 꼭 적어요) */
-export const newCard = (color: string = CARD_COLORS[0].hex, design: CardDesign = 'circle'): MadeCard => ({ color, words: ['', ''], design });
+export const newCard = (color: string = CARD_COLORS[0].hex, design: CardDesign = DEFAULT_DESIGN): MadeCard => ({ color, words: ['', ''], design });
 /**
  * 올릴 때 쓰는 카드: 포스터 사진이 없으면 카드는 꼭 있어야 해요 (색을 안 골랐으면 기본 색).
  * 사진이 있으면 카드는 선택 — 켠 경우에만.

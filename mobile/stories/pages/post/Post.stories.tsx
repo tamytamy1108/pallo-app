@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 
 import PostScreen from '@/app/(app)/post/[id]';
-import { blockMember } from '@/components/common/report-sheet';
+import { seedMockBlock } from '@/api/blocks';
 import { hideMember, toggleLike } from '@/data/lounge-store';
 
 import { setup } from '../../lounge/_fixtures';
@@ -32,7 +32,7 @@ export const NotFound: Story = { parameters: at('nope') };
 /** 동행 · 번개 같은 글이 아닌 것 */
 export const NotAPost: Story = { parameters: at('t1') };
 /** 글쓴이를 차단함 */
-export const BlockedAuthor: Story = { beforeEach: setup(() => blockMember('하나')) };
+export const BlockedAuthor: Story = { beforeEach: setup(() => seedMockBlock('하나')) };
 /** 리더 · 매니저가 숨긴 사람의 글 */
 export const HiddenAuthor: Story = { beforeEach: setup(() => hideMember('하나')) };
 /** 비회원 */

@@ -81,20 +81,20 @@ function NewOrEditApplication({ edit }: { edit?: string }) {
   const closeBtn = <SheetButton label="닫기" tone="white" size="foot" onPress={() => router.back()} />;
   if (edit && apps.isPending)
     return (
-      <SheetPage title="신청 고치기" label="신청 고치기" footer={closeBtn}>
+      <SheetPage title="신청 수정" label="신청 수정" footer={closeBtn}>
         <LoadingState />
       </SheetPage>
     );
   if (edit && apps.isError)
     return (
-      <SheetPage title="신청 고치기" label="신청 고치기" footer={closeBtn}>
+      <SheetPage title="신청 수정" label="신청 수정" footer={closeBtn}>
         <ErrorState onRetry={apps.refetch} />
       </SheetPage>
     );
   // 그새 승인 · 거절돼서 고칠 수 없는 신청
   if (edit && !old)
     return (
-      <SheetPage title="신청 고치기" label="신청 고치기" footer={closeBtn}>
+      <SheetPage title="신청 수정" label="신청 수정" footer={closeBtn}>
         <EmptyState title="승인 전 신청만 고칠 수 있어요" />
       </SheetPage>
     );
@@ -108,13 +108,13 @@ function EditLiveClub({ id }: { id: string }) {
   const c = d.club;
   if (!c)
     return (
-      <SheetPage title="동아리 고치기" label="동아리 고치기" footer={closeBtn}>
+      <SheetPage title="동아리 수정" label="동아리 수정" footer={closeBtn}>
         {d.isPending ? <LoadingState /> : d.notFound ? <EmptyState title="동아리를 찾을 수 없어요" /> : <ErrorState onRetry={d.refetch} />}
       </SheetPage>
     );
   if (!d.isServer || !c.mine || !clubLive(c))
     return (
-      <SheetPage title="동아리 고치기" label="동아리 고치기" footer={closeBtn}>
+      <SheetPage title="동아리 수정" label="동아리 수정" footer={closeBtn}>
         <EmptyState title="운영 중인 내 동아리만 고칠 수 있어요" />
       </SheetPage>
     );
@@ -208,7 +208,7 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
           onSuccess: () => {
             sfx('save');
             router.back();
-            showToast('동아리 정보를 고쳤어요');
+            showToast('동아리 정보를 수정했어요');
           },
           onError: (e: unknown) => showToast(apiErrorMessage(e)),
         },
@@ -223,7 +223,7 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
           onSuccess: () => {
             sfx('save');
             router.back();
-            showToast('신청 내용을 고쳤어요 · 고친 내용으로 검토해요');
+            showToast('신청 내용을 수정했어요');
           },
           onError: (e: unknown) => showToast(apiErrorMessage(e)),
         },
@@ -245,9 +245,9 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
 
   return (
     <SheetPage
-      title={live ? '동아리 고치기' : old ? '신청 고치기' : '동아리 만들기'}
-      label={live ? '동아리 고치기' : old ? '동아리 신청 고치기' : '동아리 만들기'}
-      footer={<SheetButton label={busy ? '보내는 중…' : live ? '고친 내용 저장' : old ? '고친 내용 보내기' : '승인 요청하기'} size="foot" disabled={busy} onPress={ask} />}>
+      title={live ? '동아리 수정' : old ? '신청 수정' : '동아리 만들기'}
+      label={live ? '동아리 수정' : old ? '동아리 신청 수정' : '동아리 만들기'}
+      footer={<SheetButton label={busy ? '보내는 중…' : live ? '수정 내용 저장' : old ? '수정 내용 보내기' : '승인 요청하기'} size="foot" disabled={busy} onPress={ask} />}>
       <SheetDesc>
         {live
           ? '이름 · 카테고리 · 지점은 바꿀 수 없어요. 고친 내용은 바로 보여요.'

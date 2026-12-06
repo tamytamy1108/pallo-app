@@ -3,7 +3,7 @@
  * 마이 화면의 칸을 한 번에 받아요: 캐릭터 · 스파크 · 팔로우 수 · 숫자 4칸 · PRO'S NOTE · 내 수업(프로) · 내 스터디 · 랭킹 요약 · 배지 · 내 활동 개수.
  * 숫자 · 순위 · 누구에게 어떤 칸을 보일지는 서버가 정해요. 이름 · 지점 · 회원 등급은 GET /me, 연동 대기 · 체험은 GET /me/branch-summary, 지점 안내는 각자 API.
  *
- * branchMember 가 false 면 랭킹 윗부분 아래를 '지점 회원이 되면 열려요' 칸으로 가려요 (GET /me memberAccessLevel 과 같은 판정 · UNREGISTERED 만 비회원).
+ * branchMember 가 false 면 랭킹 · 배지 아래를 '지점 회원이 되면 열려요' 칸으로 가려요 (GET /me memberAccessLevel 과 같은 판정 · UNREGISTERED 만 비회원).
  * 칸(proStats · proNote · myClasses · study · badges)이 null 이면 화면이 그 칸을 그리지 않아요 —
  * proStats · myClasses 가 오면 프로 마이(숫자 4칸 · 내 수업), proNote.sent 가 오면 [보낸 노트] 탭. 배지 칸은 앱에 보이는 배지가 하나도 없을 때만 null.
  * 칸 안의 숫자 중 도메인이 아직 없는 것(연속 학습 · 스파크 · 팔로우 · 찜한 모임 · 찜한 챌린지 · 출석 체크 · 고마워요)은 0.
@@ -107,6 +107,7 @@ export type MyPageNotePreview = {
   date: string;
   courseTitle: string;
   branchName: string;
+  /** 리더의 앱 표시명 (앱 미연동 리더면 회원 이름) */
   leaderName: string;
   questionCount: number;
   /** 첫 질문 — 질문이 없으면 null */

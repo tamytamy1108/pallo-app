@@ -41,7 +41,7 @@ export const WithBioAndFollowing: Story = {
 };
 /** 긴 이름 · 긴 소개 · 일본어 */
 export const LongText: Story = {
-  beforeEach: fresh({ name: '아주아주긴닉네임을쓰는멤버입니다', lang: 'ja', level: 'Lv.3', bio: '한 줄 소개가 아주 길게 늘어나면 카드 안에서 몇 줄로 접히는지 확인해 보는 문장이에요. 끝까지 읽어 주세요!' }),
+  beforeEach: fresh({ name: '아주아주긴닉네임을쓰는멤버입니다', lang: 'ja', bio: '한 줄 소개가 아주 길게 늘어나면 카드 안에서 몇 줄로 접히는지 확인해 보는 문장이에요. 끝까지 읽어 주세요!' }),
 };
 /** 스파크 0 */
 export const NoSparks: Story = { args: { sparks: 0 } };

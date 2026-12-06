@@ -1,9 +1,9 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { css, cubicBezier, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import type { TodayCourse } from '@/api/home';
 import { useBranchProgress } from '@/api/use-branch-progress';
@@ -46,11 +46,15 @@ export function ClapperArm() {
   const [w, setW] = useState(0);
   const n = w ? Math.ceil((w + ARM_H) / PERIOD) + 2 : 0;
   return (
-    <View style={styles.arm}>
-      <View style={StyleSheet.absoluteFill} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-        {Array.from({ length: n }, (_, i) => (
-          <View key={i} style={[styles.armBar, { left: (i - 1) * PERIOD }]} />
-        ))}
+    // 아래 카드와 같은 폭 · 같은 검은 그림자 (오른쪽 4) — 슬레이트 끝에 그림자가 없던 것 (사용자 2026-12-04)
+    <View style={styles.armBox}>
+      <View style={styles.armShadow} />
+      <View style={styles.arm}>
+        <View style={StyleSheet.absoluteFill} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+          {Array.from({ length: n }, (_, i) => (
+            <View key={i} style={[styles.armBar, { left: (i - 1) * PERIOD }]} />
+          ))}
+        </View>
       </View>
     </View>
   );
@@ -276,6 +280,7 @@ function StudyCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => v
             <Field label="DATE" value={`${now.getMonth() + 1}.${pad(now.getDate())}`} divider flex={0.62} />
           </View>
           <View style={styles.main} onLayout={heroRoom.onMain}>
+            <StageLight />
             <HeroChar pose={POSES[stage]} room={heroRoom.room} />
             <View style={styles.live}>
               <LiveDot live={hero.live} />
@@ -290,15 +295,57 @@ function StudyCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => v
   );
 }
 
+/**
+ * 분홍 무대 바탕 A '스포트라이트' (사용자 선택 2026-12-04): 오른쪽 위에서 내려오는 크림빛 조명 줄기 + 팔로 발밑 빛 웅덩이 + 가장자리 살짝 어둡게.
+ * 칸 크기를 재서 그 크기로 그려요 — 폭이 좁아져도 줄기 · 웅덩이가 팔로(오른쪽)를 따라 비율대로 줄어요. 글자 · 버튼 뒤에 깔려요.
+ */
+function StageLight() {
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const { w, h } = box;
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+      onLayout={(e) => {
+        const l = e.nativeEvent.layout;
+        if (Math.abs(l.width - w) > 0.5 || Math.abs(l.height - h) > 0.5) setBox({ w: l.width, h: l.height });
+      }}>
+      {w > 0 && h > 0 ? (
+        <Svg width={w} height={h}>
+          <Defs>
+            <RadialGradient id="stage-edge" cx="0.5" cy="0.42" rx="0.72" ry="0.8">
+              <Stop offset="0.55" stopColor="#9E4560" stopOpacity="0" />
+              <Stop offset="1" stopColor="#9E4560" stopOpacity="0.32" />
+            </RadialGradient>
+            <LinearGradient id="stage-beam" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#FFF6E2" stopOpacity="0.5" />
+              <Stop offset="1" stopColor="#FFF6E2" stopOpacity="0.08" />
+            </LinearGradient>
+            <RadialGradient id="stage-pool" cx="0.5" cy="0.5" rx="0.5" ry="0.5">
+              <Stop offset="0" stopColor="#FFF6E2" stopOpacity="0.6" />
+              <Stop offset="1" stopColor="#FFF6E2" stopOpacity="0" />
+            </RadialGradient>
+          </Defs>
+          <Rect x={0} y={0} width={w} height={h} fill="url(#stage-edge)" />
+          {/* 조명 줄기: 위는 좁게 · 아래로 갈수록 넓게 (팔로가 선 오른쪽 아래로) */}
+          <Path d={`M${w * 0.66} 0 L${w * 0.86} 0 L${w * 1.04} ${h} L${w * 0.5} ${h} Z`} fill="url(#stage-beam)" />
+          <Ellipse cx={w * 0.77} cy={h - 8} rx={Math.min(w * 0.24, 110)} ry={16} fill="url(#stage-pool)" />
+        </Svg>
+      ) : null}
+    </View>
+  );
+}
+
 /** 상태마다 버튼 (프로토타입 #heroActions: .hero-btn · .go · [disabled] · .done · .hero-link) */
 function HeroActions({ hero, course, onOpen, onLayout }: { hero: Hero; course: TodayCourse | null; onOpen: (mode: 'rsvp' | 'checkin') => void; onLayout?: (e: LayoutChangeEvent) => void }) {
+  const sz = useBtnScale();
   if (hero.kind === 'onair' || hero.kind === 'entered') {
     const label = hero.kind === 'onair' ? '출석 완료 · 무대 위' : '출석 완료!';
     return (
       <View style={styles.actions} onLayout={onLayout} accessible accessibilityLabel={label}>
-        <View style={StyleSheet.flatten([styles.btn, styles.btnWhite])}>
+        <View style={StyleSheet.flatten([styles.btn, sz?.btn, styles.btnWhite])}>
           <QrBadge d={CHECK_PATH} />
-          <PText style={styles.btnText}>{label}</PText>
+          <PText style={StyleSheet.flatten([styles.btnText, sz?.text])}>{label}</PText>
         </View>
       </View>
     );
@@ -314,9 +361,9 @@ function HeroActions({ hero, course, onOpen, onLayout }: { hero: Hero; course: T
     const from = `${course.time}부터 출석`;
     return (
       <View style={styles.actions} onLayout={onLayout}>
-        <View style={StyleSheet.flatten([styles.btn, styles.btnWhite, styles.btnFlat])} accessible accessibilityLabel={from} accessibilityState={{ disabled: true }}>
+        <View style={StyleSheet.flatten([styles.btn, sz?.btn, styles.btnWhite, styles.btnFlat])} accessible accessibilityLabel={from} accessibilityState={{ disabled: true }}>
           <QrBadge d={QR_PATH} />
-          <PText style={styles.btnText}>{from}</PText>
+          <PText style={StyleSheet.flatten([styles.btnText, sz?.text])}>{from}</PText>
         </View>
         <Pressable onPress={() => onOpen('rsvp')} accessibilityRole="button" accessibilityLabel="사전 출석 변경" hitSlop={4}>
           {({ pressed }) => (
@@ -334,11 +381,11 @@ function HeroActions({ hero, course, onOpen, onLayout }: { hero: Hero; course: T
     <View style={styles.actions} onLayout={onLayout}>
       <Pressable onPress={() => onOpen(go ? 'checkin' : 'rsvp')} accessibilityRole="button" accessibilityLabel={label}>
         {({ pressed }) => (
-          <View style={StyleSheet.flatten([styles.btn, pressed && styles.btnPressed])}>
+          <View style={StyleSheet.flatten([styles.btn, sz?.btn, pressed && styles.btnPressed])}>
             {go && <Shine />}
             <QrBadge d={QR_PATH} />
-            <PText style={StyleSheet.flatten([styles.btnText, styles.btnTextMid])}>{label}</PText>
-            <LineIcon d={ARROW_PATH} size={20} width={2.4} />
+            <PText style={StyleSheet.flatten([styles.btnText, sz?.text, styles.btnTextMid])}>{label}</PText>
+            <LineIcon d={ARROW_PATH} size={sz?.icon ?? 20} width={2.4} />
           </View>
         )}
       </Pressable>
@@ -347,12 +394,32 @@ function HeroActions({ hero, course, onOpen, onLayout }: { hero: Hero; course: T
 }
 
 /** 눌리지 않는 안내 버튼 (QR 출석 시간 전 · 오늘 수업 없음) */
+/**
+ * 좁은 화면(폭 375 미만 · 아이폰 SE · mini)에서는 버튼을 통째로 조금 작게 (최소 82%) — 높이 · 아이콘 · 글자 · 여백을 같은 비율로 줄여요.
+ * 버튼 폭은 글자 길이만큼이라 글자가 잘리거나 '…'로 끊기지 않아요 (사용자 요청 2026-12-04 · 문구 끊김은 싫어요).
+ */
+function useBtnScale() {
+  const { width } = useWindowDimensions();
+  const k = width >= 375 ? 1 : Math.max(0.82, (width - 32) / 343);
+  return useMemo(() => {
+    if (k === 1) return null;
+    const r = (n: number) => Math.round(n * k * 2) / 2;
+    return {
+      btn: { height: r(52), paddingLeft: r(6), paddingRight: r(18), gap: r(10), borderRadius: r(28) },
+      qr: { width: r(40), height: r(40), borderRadius: r(20) },
+      icon: r(20),
+      text: { fontSize: r(16), lineHeight: r(22) },
+    };
+  }, [k]);
+}
+
 function WaitPill({ label }: { label: string }) {
+  const sz = useBtnScale();
   return (
     <View style={styles.actions}>
-      <View style={StyleSheet.flatten([styles.btn, styles.btnWhite, styles.btnFlat])} accessible accessibilityLabel={label} accessibilityState={{ disabled: true }}>
+      <View style={StyleSheet.flatten([styles.btn, sz?.btn, styles.btnWhite, styles.btnFlat])} accessible accessibilityLabel={label} accessibilityState={{ disabled: true }}>
         <QrBadge d={QR_PATH} />
-        <PText style={styles.btnText}>{label}</PText>
+        <PText style={StyleSheet.flatten([styles.btnText, sz?.text])}>{label}</PText>
       </View>
     </View>
   );
@@ -360,9 +427,10 @@ function WaitPill({ label }: { label: string }) {
 
 /** 버튼 왼쪽 보라 동그라미 아이콘 (.qi) */
 function QrBadge({ d }: { d: string }) {
+  const sz = useBtnScale();
   return (
-    <View style={styles.qr}>
-      <LineIcon d={d} size={20} width={2.2} color={Colors.white} />
+    <View style={StyleSheet.flatten([styles.qr, sz?.qr])}>
+      <LineIcon d={d} size={sz?.icon ?? 20} width={2.2} color={Colors.white} />
     </View>
   );
 }
@@ -565,15 +633,16 @@ function StudyField({ name, onMove }: { name: string; onMove?: () => void }) {
           accessibilityLabel={`${name} · 내 팀 더보기`}
           hitSlop={6}>
           {({ pressed }) => (
-            <PText style={StyleSheet.flatten([styles.studyName, pressed && styles.morePressed])} numberOfLines={1}>
+            // 좁은 화면에서도 '…'로 끊지 않고 글자를 줄여요 (2026-12-04)
+            <FitText style={StyleSheet.flatten([styles.studyName, pressed && styles.morePressed])} min={0.6}>
               {name}
-            </PText>
+            </FitText>
           )}
         </Pressable>
       ) : (
-        <PText style={styles.studyName} numberOfLines={1}>
+        <FitText style={styles.studyName} min={0.6}>
           {name}
-        </PText>
+        </FitText>
       )}
     </View>
   );
@@ -608,7 +677,11 @@ export function Field({ label, value, big, divider, narrow, flex, color }: { lab
 
 const styles = StyleSheet.create({
   wrap: { marginTop: 4, paddingTop: 35 },
-  arm: { position: 'absolute', left: 0, right: 0, top: 0, height: 32, borderWidth: 2.5, borderColor: Colors.ink, borderTopLeftRadius: 10, borderTopRightRadius: 10, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, overflow: 'hidden', backgroundColor: Colors.cream },
+  // 팔 자리: 아래 카드(shadowBox · 오른쪽 4 비움)와 같은 폭
+  armBox: { position: 'absolute', left: 0, right: 4, top: 0, height: ARM_H },
+  // 오른쪽 끝에만 보여요 — 아래로는 내리지 않아 팔과 카드 사이 크림 틈은 그대로
+  armShadow: { position: 'absolute', top: 4, left: 4, right: -4, bottom: 0, backgroundColor: Colors.ink, borderTopLeftRadius: 10, borderTopRightRadius: 10, borderBottomLeftRadius: 4, borderBottomRightRadius: 4 },
+  arm: { height: ARM_H, borderWidth: 2.5, borderColor: Colors.ink, borderTopLeftRadius: 10, borderTopRightRadius: 10, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, overflow: 'hidden', backgroundColor: Colors.cream },
   armBar: { position: 'absolute', top: -4, height: ARM_H + 8, width: BAR_W, backgroundColor: Colors.ink, transform: [{ skewX: '-35deg' }] },
   shadowBox: { marginRight: 4, marginBottom: 4 },
   shadow: { position: 'absolute', top: 4, left: 4, right: -4, bottom: -4, backgroundColor: Colors.ink, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
@@ -649,7 +722,8 @@ const styles = StyleSheet.create({
   linkText: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 18 },
   qr: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center' },
   // 출석 버튼 글씨는 포스터 글꼴(Black Han Sans) — 카드의 굵은 숫자 · 검은 선과 결을 맞춰요 (2026-11-30 사용자 선택)
-  btnText: { fontFamily: Font.nameKo, fontSize: 16, lineHeight: 22 },
+  // Black Han Sans 한글은 글자 칸 안에서 1pt 남짓 위에 그려져요 (받침 아래 · 줄 간격 메트릭) → 1 내려 버튼 가운데에 (사용자 2026-12-04 · '글자가 조금 위로')
+  btnText: { fontFamily: Font.nameKo, fontSize: 16, lineHeight: 22, transform: [{ translateY: 1 }] },
   // 화살표가 있는 버튼: 왼쪽(여백 6 + 아이콘 40 + 간격 10)과 오른쪽(간격 10 + 화살표 20 + 여백 18) 폭을 맞춰 문구를 버튼 가운데에 둬요
   btnTextMid: { marginRight: 8 },
   // 연동 확인 중 (PendingCard): 라벤더 · 조금 낮게 · 점선 버튼

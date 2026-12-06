@@ -15,7 +15,9 @@
  */
 import { getLesson } from '@/data/lessons';
 import { dayKey } from '@/state/today-goal';
-import { gradeTalk } from '@/lib/words';
+import { fixJa, notJapanese } from '@/lib/ja-fix';
+import { isJaText } from '@/lib/study-lang';
+import { fixedText, fixSentence, gradeTalk, notEnglish } from '@/lib/words';
 
 import { http } from './client';
 import { apiConfig } from './config';
@@ -129,12 +131,19 @@ const line = (t: MockTalk, k: number): AiTalkLine => ({ text: t.lines[k]?.[0] ??
 const MORE: [string, string] = ['Hmm, can you say it in a full sentence?', '음, 한 문장으로 말해 줄래요?'];
 const END: [string, string] = ['Thanks for sharing! That was a great talk.', '이야기해 줘서 고마워요! 즐거운 대화였어요.'];
 
+/** 가짜 서버 교정: 일본어는 fixJa, 영어는 대본 대화(TalkView)와 같은 fixSentence — 알아볼 수 없는 답은 고치지 않아요 */
+function mockCorrect(t: MockTalk, a: string) {
+  if (/[\u3040-\u30ff\u3400-\u9fff]/.test(a) || t.lines.some(([q]) => isJaText(q))) return notJapanese(a) ? a : fixJa(a);
+  if (notEnglish(a)) return a;
+  return fixedText(fixSentence(a, [...t.lines.map((l) => l[0]), ...t.replies.flat(), ...t.patterns]));
+}
+
 function mockReply(id: string, text: string): AiTalkReply {
   const t = mockTalks.get(id);
   if (!t) throw mockNotFound();
   if (t.answered >= t.turns) throw new ApiError({ kind: 'client', status: 409, code: 'illegal_operation', message: '이미 끝난 대화예요.' });
   // 가짜 서버는 칩 이름으로 패턴을 찾아요 (실제 서버는 AI 가 봐요)
-  const g = gradeTalk(text, t.patterns.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  const g = gradeTalk(text, t.patterns.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), t.lines.some(([q]) => isJaText(q)));
   const grade: AiTalkGrade = g.k === 'weak' ? 'WEAK' : g.k === 'good' ? 'GOOD' : 'OK';
   const q = t.lines[t.answered]?.[0] ?? '';
   if (grade === 'WEAK' && !t.retried) {
@@ -155,6 +164,7 @@ function mockReply(id: string, text: string): AiTalkReply {
     answeredTurns: t.answered,
     finished,
     partner: finished ? { text: END[0], translation: END[1], examples: [] } : line(t, t.answered),
-    corrections: finished ? t.answers.map(({ q: question, a }) => ({ question, answer: a, corrected: a })) : [],
+    // 가짜 서버도 대본 대화와 같은 규칙 교정으로 고친 문장을 줘요 (예전엔 대답 그대로라 끝 화면에 바른 문장이 하나도 없었어요 · 2026-12-04)
+    corrections: finished ? t.answers.map(({ q: question, a }) => ({ question, answer: a, corrected: mockCorrect(t, a) })) : [],
   };
 }

@@ -7,14 +7,16 @@ import { AskBubble, MyTurnBubble } from '@/components/lesson/bubbles';
 import { Peek } from '@/components/lesson/peek';
 import { say, sayCard, sayTapped } from '@/components/lesson/voice';
 import { rememberMode, startModeWithCard } from '@/state/answer-mode';
-import { WordCard } from '@/components/lesson/word-card';
+import { AnswerSlot, WordCard } from '@/components/lesson/word-card';
 import { WordHead } from '@/components/lesson/word-head';
 import { Appear } from '@/components/ui/appear';
+import { BandFade } from '@/components/lesson/band-fade';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
+import { rubyPieces } from '@/data/ja/furigana';
 import { BAD_REACTIONS, BAD_REACTIONS_JA, GOOD_REACTIONS, GOOD_REACTIONS_JA, type ShadowTask as Task } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
@@ -28,6 +30,8 @@ import { ASK_EXTRA, BODY_TOP, MicButton, ModeTabs, SaveButton, SpeakerButton, Ta
 import { Prompt } from '@/components/lesson/prompt';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { useHintSteps } from '@/components/lesson/hint-steps';
+import { GlossLine, sceneGloss } from '@/components/scene/gloss-line';
+import { useJaRuby } from '@/components/ui/ja-ruby';
 
 const GLOW_STEP = 170;
 const WRONG_INK = '#C2416B'; // 틀린 카드와 같은 빨강 (프로토타입 오답 색) // 말한 카드가 하나씩 빛나는 간격 (ms)
@@ -103,11 +107,16 @@ export function ShadowTask({
   const noSpeak = (noSpeakProp ?? prefs.noSpeak) || getStudyLang() === 'ja';
   // 일본어는 띄어쓰기가 적어 카드가 한 장뿐일 때가 있어요 → 낱말 · 조사 · です 로 더 잘게 (lib/words jaTiles · 보여 주는 문장 · 소리 · 저장은 원래 글 그대로)
   const words = jaSplit && isJaText(task.en) ? jaTiles(task.en) : task.en.split(/\s+/);
-  const steps = useHintSteps(task.hints);
+  // 카드에 보이는 글: 일본어 카드는 문장 전체로 단 요미가나를 나눠 써요 (카드만 따로 달면 相手の 方 · 試験の 時 읽기가 틀려요)
+  const [shown] = useState(() => (jaSplit && isJaText(task.en) ? rubyPieces(task.en, words) : words));
   const { ref: thumbRef, onLayout: thumbLayout, gap: thumbGap, measuring: thumbMeasuring } = useThumbGap();
+  // 힌트 칸: 위 14 · 아래 28 (body 에 gap 이 없어요 · 카드 묶음은 엄지 여백이 있을 때만 ASK_EXTRA 14 를 더 띄워요)
+  const steps = useHintSteps(task.hints, undefined, 0, thumbGap ? ASK_EXTRA : 0);
   const N = words.length;
   // 일본어 문장: 들린 말은 띄어쓰기가 없어서, 카드 모양대로 띄어 쓴 뒤 영어와 같은 길로 봐요
   const ja = isJaText(task.en);
+  const ruby = useJaRuby();
+  const sentGloss = ja ? sceneGloss(task.en) : undefined;
   const prep = (t: string) => (ja ? segmentJa(t, words) : heardForCards(t, words));
   const focus = focusFlags(task.en, task.focus, words);
 
@@ -399,14 +408,14 @@ export function ShadowTask({
 
         {/* 문장 줄 · 카드 자리는 고르기 답 버튼과 같은 규칙으로 엄지 가까이 (큰 폰만 · use-thumb-gap) */}
         <View ref={thumbRef} onLayout={thumbLayout} style={StyleSheet.flatten([styles.thumbBox, thumbGap ? { marginTop: ASK_EXTRA + thumbGap } : null, thumbMeasuring && styles.measuring])}>
-          <Chain words={words} used={used} focus={focus} done={done} glossOf={glossOf} />
+          <Chain words={words} shown={shown} used={used} focus={focus} done={done} glossOf={glossOf} />
           {!done && <View style={styles.rule} />}
 
           {!done && (
             <View style={styles.pool}>
               {pool.map((i) => (
                 <Appear key={i} kind="popIn">
-                  <WordCard word={words[i]} gloss={glossOf?.(words[i])} state={said.includes(i) ? 'said' : hintCard === i ? 'hint' : 'pool'} shake={shake?.i === i ? shake.n : 0} onPress={() => tapCard(i)} />
+                  <WordCard word={shown[i]} gloss={glossOf?.(words[i])} state={said.includes(i) ? 'said' : hintCard === i ? 'hint' : 'pool'} shake={shake?.i === i ? shake.n : 0} onPress={() => tapCard(i)} />
                 </Appear>
               ))}
             </View>
@@ -432,8 +441,15 @@ export function ShadowTask({
         {done && !task.para && (
           <Appear kind="tkRise" style={styles.sent}>
             <View style={styles.flex}>
-              <PText style={styles.sentEn}>{task.en}</PText>
-              <PText style={styles.sentKo}>{task.ko}</PText>
+              {/* 일본어는 회색 뜻 줄 대신 낱말별 뜻 조각 (B-2 · 모든 일본어 뜻은 조각 모양 · 점검 2026-12-05) — 뜻 표에 없는 문장만 예전처럼 */}
+              {sentGloss ? (
+                <GlossLine sentence={task.en} chunks={sentGloss} script={ruby?.kana ? 'kana' : 'kanji'} size={15} />
+              ) : (
+                <>
+                  <PText style={styles.sentEn}>{task.en}</PText>
+                  <PText style={styles.sentKo}>{task.ko}</PText>
+                </>
+              )}
             </View>
             {!soundOff && (
               <SpeakerButton onPress={() => say(task.en)} label="문장 듣기" tone="sky" />
@@ -451,6 +467,8 @@ export function ShadowTask({
           setFootH(e.nativeEvent.layout.height);
           onFootHeight?.(e.nativeEvent.layout.height);
         }}>
+        {/* 리액션 띠 위 흐림: 'Not quite!' 띠가 올라와도 단어 카드 줄이 딱 잘리지 않고 스르르 사라져요 (모든 문제 같은 BandFade · 2026-12-04) */}
+        <BandFade />
         {done ? (
           <>
             {/* 리액션: 모든 레벨 같은 띠 (FeedbackBand) + 붙은 버튼 */}
@@ -524,7 +542,7 @@ function PatternHead({ head }: { head: NonNullable<Task['head']> }) {
 }
 
 /** 이어진 카드 줄 + 다음 빈칸. 같은 줄에 붙은 카드 사이엔 잉크 연결선 */
-function Chain({ words, used, focus, done, glossOf }: { words: string[]; used: number[]; focus: boolean[]; done: boolean; glossOf?: (word: string) => string | undefined }) {
+function Chain({ words, shown, used, focus, done, glossOf }: { words: string[]; shown: string[]; used: number[]; focus: boolean[]; done: boolean; glossOf?: (word: string) => string | undefined }) {
   const [rows, setRows] = useState<Record<number, number>>({});
   const onRow = (k: number) => (e: LayoutChangeEvent) => {
     const y = Math.round(e.nativeEvent.layout.y);
@@ -536,10 +554,10 @@ function Chain({ words, used, focus, done, glossOf }: { words: string[]; used: n
         <Appear key={k} kind="linkUp" onLayout={onRow(k)} style={styles.chainItem}>
           {k > 0 && rows[k] != null && rows[k] === rows[k - 1] && <View style={styles.link} />}
           {/* 다 이으면 줄 전체가 파도처럼 (2번째마다 .05초 · 3번째마다 .1초 늦게) */}
-          <WordCard word={words[k]} gloss={glossOf?.(words[k])} state="linked" focus={focus[k]} wave={done ? ((k + 1) % 3 === 0 ? 100 : (k + 1) % 2 === 0 ? 50 : 0) : undefined} />
+          <WordCard word={shown[k]} gloss={glossOf?.(words[k])} state="linked" focus={focus[k]} wave={done ? ((k + 1) % 3 === 0 ? 100 : (k + 1) % 2 === 0 ? 50 : 0) : undefined} />
         </Appear>
       ))}
-      {!done && <View style={styles.slot} />}
+      {!done && <AnswerSlot />}
     </View>
   );
 }
@@ -590,7 +608,6 @@ const styles = StyleSheet.create({
   chain: { marginTop: 24, flexDirection: 'row', flexWrap: 'wrap', gap: 10, minHeight: 47 },
   chainItem: { flexDirection: 'row', alignItems: 'center' },
   link: { position: 'absolute', left: -12, width: 14, height: 3, marginTop: 1.5, backgroundColor: Colors.ink },
-  slot: { width: 50, height: 44, marginTop: 3, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: '#B9B2A3' },
   rule: { marginTop: 12, height: 2.5, backgroundColor: Colors.ink, borderRadius: 2 },
   pool: { marginTop: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
   heardWrong: { fontFamily: Font.body900 },
@@ -609,7 +626,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: Colors.white,
   },
-  sentEn: { fontFamily: Font.display, fontSize: 14.5, lineHeight: 20, letterSpacing: -0.2 },
+  // 결과 카드 문장 글꼴: 다른 문제 · 결과 줄과 같은 본문 굵은 글꼴 (점검 2026-12-05 · 예전엔 숫자용 디스플레이 글꼴)
+  sentEn: { fontFamily: Font.body800, fontSize: 15, lineHeight: 15 * 1.4 },
   sentKo: { marginTop: 3, fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
   foot: { paddingHorizontal: 20, paddingTop: 10, gap: 10, backgroundColor: Colors.cream },
   problem: { textAlign: 'center', fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17 },

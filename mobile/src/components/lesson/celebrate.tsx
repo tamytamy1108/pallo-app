@@ -261,6 +261,8 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
   const nextLabel = onNext ? (nextLabelProp ?? '이어서 하기') : onNextUnit || unitEnd ? (unitWord === '회' ? '다음 회차 보기' : '다음 과 보기') : '계속하기';
   const go = onNext ?? onNextUnit ?? (unitEnd ? onHome : undefined);
   const nextBg = full && look.bg === Colors.yellow ? Colors.white : Colors.yellow;
+  const [nextW, setNextW] = useState(0);
+  const [ptsW, setPtsW] = useState(0);
 
   return (
     <LayerModal visible={visible} animationType="fade" onRequestClose={onHome} statusBarTranslucent>
@@ -321,12 +323,11 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
               accessibilityRole="button"
               accessibilityLabel={nextLabel}>
               {({ pressed }) => (
-                <View style={StyleSheet.flatten([styles.next, { backgroundColor: nextBg }, pressed && styles.down])}>
-                  <PText style={styles.nextText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                    {nextLabel}
-                  </PText>
+                <View style={StyleSheet.flatten([styles.next, { backgroundColor: nextBg }, pressed && styles.down])} onLayout={(e) => setNextW(e.nativeEvent.layout.width)}>
+                  {/* 긴 퀘스트 이름도 '…' 없이 한 줄에: 버튼 안 남은 너비에 맞춰 글자를 줄여요 (웹은 adjustsFontSizeToFit 이 안 돼서 재서 맞춰요) */}
+                  <NextText label={nextLabel} room={nextW - NEXT_PAD - (ptsW ? ptsW + NEXT_GAP : 0)} />
                   {onNext && result.nextPoints ? (
-                    <View style={styles.nextPts}>
+                    <View style={styles.nextPts} onLayout={(e) => setPtsW(e.nativeEvent.layout.width)}>
                       <PText style={styles.nextPtsText} color={Colors.yellow}>
                         +{result.nextPoints}P
                       </PText>
@@ -432,6 +433,31 @@ function scoreTimeline(r: CelebrateResult) {
   const rowAt = (i: number) => rule + 180 + i * 280;
   const n = scoreRowsOf(r).length;
   return { title, count, countStep, countDur, scored, rule, rowAt, end: n ? rowAt(n - 1) + 380 : rule + 200 };
+}
+
+/** 다음 버튼 안쪽 여백(22 × 2) + 테두리(2.5 × 2) · 글자와 +P 사이 (styles.next) */
+const NEXT_PAD = 22 * 2 + STUDY_BTN.border * 2;
+const NEXT_GAP = 8;
+/** 다음 버튼 글자를 이보다 작게는 줄이지 않아요 */
+const NEXT_MIN = 0.7;
+
+/** 다음 버튼 글자: 한 줄 · 남은 너비(room)보다 길면 글자를 줄여요 (본래 너비는 안 보이는 글자로 재요) */
+function NextText({ label, room }: { label: string; room: number }) {
+  const [natural, setNatural] = useState(0);
+  // 글꼴을 비율대로 줄여도 너비가 딱 비례하지 않아서 4% 여유 (ui/fit-text 와 같아요)
+  const scale = room > 0 && natural > room ? Math.max(NEXT_MIN, (room / natural) * 0.96) : 1;
+  return (
+    <View style={styles.nextTextBox}>
+      <PText style={StyleSheet.flatten([styles.nextText, scale < 1 && { fontSize: styles.nextText.fontSize * scale }])} numberOfLines={1}>
+        {label}
+      </PText>
+      <View style={styles.nextMeasure} pointerEvents="none" aria-hidden>
+        <PText style={styles.nextText} numberOfLines={1} onLayout={(e) => setNatural(e.nativeEvent.layout.width)}>
+          {label}
+        </PText>
+      </View>
+    </View>
+  );
 }
 
 /**
@@ -1075,6 +1101,7 @@ function StageTitle({ kicker, title, color, outline = false }: { kicker: string;
   // 멤버 닉네임을 넣어요 ('Tammy, you did it!') — 닉네임이 없으면 응원만
   const name = useMe((m) => m.name).trim();
   const line = fillName(title, name);
+  // 분홍 한마디만 소리로 ('GREAT,' → 'Great!' · 닉네임 들어간 제목은 안 읽어요 · 축하 종소리 뒤에 · 사용자 요청 2026-12-04)
   const neon = useSharedValue(still ? 1 : 0);
   useEffect(() => {
     if (!still) neon.set(withDelay(250, withTiming(1, { duration: 900, easing: Easing.linear })));
@@ -1125,11 +1152,20 @@ function PopWord({ delay, still, children }: { delay: number; still: boolean; ch
 function Rise({ delay, style, children }: { delay: number; style?: object; children: React.ReactNode }) {
   const still = useReducedMotion();
   const p = useSharedValue(still ? 1 : 0);
+  // 보이기 전엔 누를 수 없어요 — 단계 끝 버튼을 두 번 누르면 아직 안 보이는 [이어서 하기]가 눌려 축하 없이 다음 단계로 넘어갔어요 (2026-12-03)
+  const [live, setLive] = useState(still);
   useEffect(() => {
-    if (!still) p.set(withDelay(delay, withTiming(1, { duration: 500, easing: RISE })));
+    if (still) return;
+    p.set(withDelay(delay, withTiming(1, { duration: 500, easing: RISE })));
+    const t = setTimeout(() => setLive(true), delay);
+    return () => clearTimeout(t);
   }, [delay, still, p]);
   const a = useAnimatedStyle(() => ({ opacity: Math.min(1, p.get()), transform: [{ translateY: (1 - p.get()) * 14 }, { scale: 0.97 + 0.03 * p.get() }] }));
-  return <Animated.View style={[style, a]}>{children}</Animated.View>;
+  return (
+    <Animated.View pointerEvents={live || still ? 'auto' : 'none'} style={[style, a]}>
+      {children}
+    </Animated.View>
+  );
 }
 
 const NUDGE_EASE = Easing.bezierFn(0.42, 0, 0.58, 1);
@@ -1160,7 +1196,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: Font.body900, fontSize: 32, lineHeight: 40, letterSpacing: -1.2 },
   titleRow: { flexDirection: 'row', flexWrap: 'wrap' },
   word: { marginRight: 8 },
-  kicker: { fontFamily: Font.poster, fontSize: 30, lineHeight: 34, letterSpacing: 0.2 },
+  // Anton 은 원래 줄 높이가 글자의 1.5배라 34 로 줄이면 아이폰에서 윗부분이 잘렸어요 → 45 로 그리고 늘어난 만큼 위아래를 당겨 자리는 그대로 (2026-12-03)
+  kicker: { fontFamily: Font.poster, fontSize: 30, lineHeight: 45, marginTop: -6, marginBottom: -5, letterSpacing: 0.2 },
   // 스티커처럼 잉크 그림자 — 하늘색이 바뀌어도 읽혀요
   kickerOn: { textShadowColor: Colors.ink, textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 0 },
   sub: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20, opacity: 0.85 },
@@ -1205,6 +1242,8 @@ const styles = StyleSheet.create({
   next: { height: STUDY_BTN.height, borderRadius: STUDY_BTN.radius, borderWidth: STUDY_BTN.border, borderColor: Colors.ink, marginBottom: STUDY_BTN.drop, boxShadow: `0px ${STUDY_BTN.drop}px 0px ${Colors.ink}`, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 22 },
   down: { transform: [{ translateY: STUDY_BTN.press }], boxShadow: `0px ${STUDY_BTN.drop - STUDY_BTN.press}px 0px ${Colors.ink}` },
   nextText: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
+  nextTextBox: { flexShrink: 1, minWidth: 0 },
+  nextMeasure: { position: 'absolute', left: 0, top: 0, width: 4000, flexDirection: 'row', alignItems: 'flex-start', opacity: 0 },
   nextPts: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: Colors.ink },
   nextPtsText: { fontFamily: Font.display, fontSize: 13, lineHeight: 17 },
   piece: { position: 'absolute', left: 0, top: 0, borderWidth: 1, borderColor: Colors.ink },

@@ -2,6 +2,7 @@
  * 영어 문장 채점 도우미 (프로토타입 normS · shKey · shLinked 와 같은 규칙).
  * 일본어 문장(상황 맵 일본어 버전)도 같은 길로 채점해요: 카드 = 띄어 쓴 구절, 들린 말은 카드에 맞춰 조각으로 나눠요 (segmentJa).
  */
+import { notJapanese } from './ja-fix';
 import { isJaText } from './study-lang';
 
 /** 소문자 · 따옴표 통일 · 문장부호 빼기 (일본어 가나 · 한자는 남겨요) */
@@ -477,6 +478,8 @@ export function checkKeyword(value: string, examples: string[], allExamples: str
     const near = allExamples.flatMap((e) => e.split(' ')).find((w) => editDistance(w.toLowerCase(), bad[0]) <= 1 && bad[0].length > 2);
     return { kind: 'bad', msg: `‘${bad[0]}’는 영어 단어가 아닌 것 같아요`, fix: near ? v.replace(bad[0], near) : examples[0] };
   }
+  // 웃음 · 자판 두드리기 (hahaha · ejfhajhdjk · asdf qwer) — 다른 자유 답 화면과 같은 규칙 (2026-12-04)
+  if (notEnglish(v)) return { kind: 'bad', msg: '영어 낱말로 적어요', fix: examples[0] };
   const exWords = allExamples.flatMap((e) => e.split(' '));
   for (const w of v.split(/\s+/)) {
     const c = typoSuggest(w, exWords);
@@ -486,6 +489,48 @@ export function checkKeyword(value: string, examples: string[], allExamples: str
   }
   return { kind: 'ok' };
 }
+
+/* ───────── 알아볼 수 없는 답 (모든 자유 답 화면이 같이 써요 · 2026-12-04 lesson34/text 에서 옮겨 왔어요) ───────── */
+
+/** 아는 영어 낱말이 하나라도 있나 (asdf · qwer 같은 장난 글자 거르기) — I · my 같은 아주 짧은 말도 쳐요 */
+export const hasKnownWord = (v: string) =>
+  String(v || '')
+    .replace(/[’‘]/g, "'")
+    .toLowerCase()
+    .split(/[^a-z']+/)
+    .some((w) => w === 'i' || w === "i'm" || w === 'my' || w === 'a' || COMMON_WORDS.has(w) || COMMON_WORDS.has(w.replace(/(s|ed|ing)$/, '')));
+
+/** 한 낱말짜리 자판 두드리기 (ejfhajhdjkahdjk · sdkfjsldkfj): 모르는 긴 낱말인데 글자 대부분이 가운데 줄(asdfghjkl)이에요 */
+const HOME_ROW = new Set('asdfghjkl');
+const mashWord = (w: string) => {
+  const x = w.toLowerCase().replace(/[^a-z]/g, '');
+  if (x.length < 7 || COMMON_WORDS.has(x) || REAL_WORDS.has(x)) return false;
+  return [...x].filter((c) => HOME_ROW.has(c)).length / x.length >= 0.7;
+};
+
+/** 영어가 아닌 답 (한국어로 답했거나 알아볼 수 없는 말) — 고칠 문장이 아니라 다시 묻거나 모범 답을 보여 줘요 */
+export function notEnglish(v: string) {
+  if (/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(v)) return 'ko' as const;
+  const w = String(v || '').replace(/[’‘]/g, "'").trim().split(/\s+/).filter(Boolean);
+  if (!w.length || w.every((x) => !/[aeiouy]/i.test(x)) || /^(.)\1{3,}$/.test(w.join(''))) return 'junk' as const;
+  // 웃음 · 같은 소리 되풀이 (hahaha · hehehe · lolol · hmmmm) 만 있으면 알아볼 수 없는 답 (2026-12-02)
+  const flat = w.join('').toLowerCase().replace(/[^a-z]/g, '');
+  if (flat && (/^(.{1,3}?)\1{2,}.?.?$/.test(flat) || /^(h+[aeio]+){2,}h*$/.test(flat) || /^(lo?l|kk+|zz+|hm+|ugh|ah+|oh+)+$/.test(flat))) return 'junk' as const;
+  // 두 낱말 이상인데 아는 영어 낱말(I · my · the · is …)이 하나도 없으면 자판 두드리기 (asdf qwer zxcv · 2026-12-02)
+  if (w.length >= 2 && !hasKnownWord(v)) return 'junk' as const;
+  // 한 낱말 자판 두드리기 (ejfhajhdjkahdjk — 상황 맵 AI 대화에서 아무 교정 없이 넘어가던 것 · 2026-12-04)
+  if (w.length === 1 && mashWord(w[0])) return 'junk' as const;
+  return null;
+}
+
+/**
+ * 영어 · 일본어 대화 모두: 알아볼 수 없는 답인지 ('ko' 한국어 · 'junk' 장난 글자 · 웃음). ja = 일본어 대화.
+ * 채점(gradeTalk · 상황 맵 grade) · 자연스럽게 말하기(levelUp) · 답하기 화면이 같은 규칙을 써요.
+ */
+export const unreadable = (v: string, ja = false) => (ja ? notJapanese(v) : notEnglish(v));
+
+/** 알아볼 수 없는 답에 다시 물을 때 한 줄 */
+export const unreadableWhy = (bad: 'ko' | 'junk', ja = false) => (bad === 'ko' ? (ja ? '일본어로 답해 볼까요?' : '영어로 답해 볼까요?') : ja ? '일본어 문장으로 답해 볼까요?' : '영어 문장으로 답해 볼까요?');
 
 /* AI 프리토킹 리액션: 답에 맞춰요 (아무 답에나 칭찬하지 않아요) */
 const FT_FILLER = new Set(['haha', 'hahaha', 'hah', 'lol', 'lmao', 'hehe', 'ok', 'okay', 'yes', 'yeah', 'yep', 'no', 'nope', 'hmm', 'hm', 'um', 'uh', 'idk', 'sure', 'maybe', 'thanks', 'thank', 'wow', 'oh', 'cool', 'nice', 'good', 'fine']);
@@ -498,9 +543,12 @@ export type TalkGrade = { k: 'weak' | 'ok' | 'good'; why: string; reason: boolea
  * 좋음: 이유(because · so …)나 오늘의 패턴을 넣었거나 7단어 이상
  * patterns: 오늘의 패턴 정규식 글자 (프로토타입 p.re)
  */
-export function gradeTalk(v: string, patterns: string[]): TalkGrade {
+export function gradeTalk(v: string, patterns: string[], ja: boolean = /[\u3040-\u30ff\u3400-\u9fff]/.test(v)): TalkGrade {
+  // 알아볼 수 없는 답(한국어 · 장난 글자 · 웃음)은 길이와 상관없이 약한 답 — 세 낱말 장난 글자가 'I see.'로 넘어가던 것 (2026-12-04)
+  const bad = unreadable(v, ja);
+  if (bad) return { k: 'weak', why: unreadableWhy(bad, ja), reason: false, pattern: false, words: 0 };
   // 일본어 답: 낱말 대신 글자 수 · 이유 말(から · ので · けど · し)로 봐요
-  if (/[\u3040-\u30ff\u3400-\u9fff]/.test(v)) {
+  if (ja) {
     const t = v.replace(/《[^》]*》/g, '').replace(/[\s。、！？!?]/g, '');
     const words = t.length;
     const reason = /(から|ので|けど|ため|し、|でも|だから)/.test(v);
@@ -573,6 +621,13 @@ const slipLike = (typed: string, word: string) => {
   return d.every((i) => keyNear(typed[i], word[i]));
 };
 
+/** 이웃한 두 글자만 뒤바뀌었나 (wnat ↔ want · freind ↔ friend) */
+export const swapped = (typed: string, word: string) => {
+  if (typed.length !== word.length) return false;
+  const d = [...typed].map((c, i) => (c !== word[i] ? i : -1)).filter((i) => i >= 0);
+  return d.length === 2 && d[1] === d[0] + 1 && typed[d[0]] === word[d[1]] && typed[d[1]] === word[d[0]];
+};
+
 export function fixSentence(text: string, known: string[]): FixPart[] {
   const dict = new Set([...FT_WORDS, ...REAL_WORDS, ...COMMON_WORDS]);
   known.forEach((x) =>
@@ -613,7 +668,8 @@ export function fixSentence(text: string, known: string[]): FixPart[] {
     let bd = 9;
     for (const d of dict) {
       if (Math.abs(d.length - lc.length) > lim) continue;
-      const v = editDistance(d, lc);
+      // 두 글자 뒤바뀜(wnat → want)은 한 번 틀린 것 — 0.5 로 쳐서 자판 이웃 글자 바꿈(wnat → what)보다 먼저 골라요 (상황 맵 · 레슨 교정이 다르게 고치던 것 · 2026-12-04)
+      const v = swapped(lc, d) ? 0.5 : editDistance(d, lc);
       // 같은 거리면 첫 글자가 같은 것 → 글자가 빠진 것(lke → like)을 먼저 골라요
       if (v <= lim && slipLike(lc, d) && (v < bd || (v === bd && d[0] === lc[0] && (best[0] !== lc[0] || d.length > best.length)))) {
         bd = v;

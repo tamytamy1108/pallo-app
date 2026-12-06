@@ -1,10 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
-import type { ReactElement } from 'react';
+import { useEffect, type ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { SCREEN } from '@/lib/transitions';
+import { holdStudyLang } from '@/lib/study-lang';
 import { BankStep } from '@/components/scene/bank';
 import { FlowStep } from '@/components/scene/flow';
 import { MissionStep } from '@/components/scene/mission';
@@ -26,6 +27,12 @@ const STEP_VIEW: Record<SceneStepId, (p: { sceneId: string; scene: SceneWithCont
  * 상황 장면 단계 화면 (프로토타입 #study openStep): 미션 익히기 · 장면 롤플레이 · Word Bank · 상황 퀴즈 · AI 미션 대화.
  * /scene/travel-1/exq 처럼 열어요. 끝내면 축하 → 다음 단계 또는 장면 화면.
  */
+/** 일본어 장면 단계 동안 공부 언어 = 일본어 (일본어 레슨 화면과 같아요) — 듣기 버튼 · '일본어로 …' 안내 글이 '영어'로 나오던 걸 막아요 (점검 2026-12-05) */
+function HoldJa() {
+  useEffect(() => holdStudyLang('ja'), []);
+  return null;
+}
+
 function SceneStepScreen() {
   const { id, step } = useLocalSearchParams<{ id: string; step: string }>();
   // 장면 화면에서 이미 받은 맵 · 콘텐츠면 기다리지 않아요
@@ -49,6 +56,7 @@ function SceneStepScreen() {
       <SceneLang.Provider value={load.map.lang}>
         {load.map.lang === JA_LANG ? (
           <JaRubyProvider mode={rubyModeOfTier(lv)}>
+            <HoldJa />
             <Step key={`${sceneId}-${step}`} sceneId={sceneId} scene={load.scene} />
           </JaRubyProvider>
         ) : (

@@ -19,11 +19,14 @@ import { fetchMe } from './me';
 import type { NotificationCategory } from './notifications';
 import { fetchMyLinkRequests } from './branch-link';
 import { fetchBranchSummary } from './branch-summary';
+import { fetchClassProgress } from './class-progress';
 import { fetchChallengeCategories, fetchChallengeDetail, fetchChallengeLounge, fetchChallengeRanking } from './challenges';
 import { fetchMyExpressions, fetchMyMeets, fetchSavedChallenges, type MyMeetBox } from './my-activity';
 import { fetchMemberProfile } from './member-profile';
 import { fetchMyPage } from './my-page';
-import { fetchMySparks } from './sparks';
+import { fetchMyPoints } from './points';
+import { fetchMyRewards } from './rewards';
+import { fetchMySparks, fetchSparkHistory } from './sparks';
 import { fetchBranchRanking, fetchMemberRanking, type RankingPeriod } from './ranking';
 import { fetchProsNote, type ProsNoteBox } from './pros-notes';
 import { fetchBranchGuides } from './branch-guide';
@@ -35,21 +38,32 @@ import { fetchClubDetail, fetchHangoutDetail, fetchHangoutJoinRequests, fetchMee
 import { fetchLoungeUnreadCounts, type LoungeUnreadCounts, type LoungeUnreadSince } from './lounge';
 import { fetchMyTrialApplications } from './trial-applications';
 import { fetchNotificationSettings } from './notification-settings';
+import { fetchPreferences } from './preferences';
 import { fetchAssetCatalog, fetchBranchOptions, fetchBranchPublicGuide, fetchOnboardingInfo, fetchTrialSlots } from './onboarding';
 
 export const queryKeys = {
   me: ['me'] as const,
   linkRequests: ['me', 'branch-link-requests'] as const,
   branchSummary: ['me', 'branch-summary'] as const,
+  /** 내 반 진도 (지점 진도 관리 값 · 서버 계산) — 스터디 맵 이번 주 진도 · 전체 진도 달력 */
+  classProgress: ['me', 'week-lessons'] as const,
   myPage: ['me', 'mypage'] as const,
   /** 내 스파크 잔액 · 모으는 방법 — 스파크가 움직이는 동작(구매 등) 뒤에 다시 받아요 */
   mySparks: ['me', 'sparks'] as const,
+  /** 스파크 받은 기록 — 내 리워드 '스파크 모으기' (api/sparks fetchSparkHistory) */
+  sparkHistory: ['me', 'sparks', 'history'] as const,
+  /** 내 보상 아이템 — 내 리워드 보상 칸 · 받은 창 · 꾸미기 잠긴 칸 (api/rewards) */
+  myRewards: ['me', 'rewards'] as const,
+  /** 내 포인트 — 이번 주 사유별 (api/points) */
+  myPoints: ['me', 'points'] as const,
   /** 내 배지 — 모두 보기 · 안 본 배지(축하 시트). badgesAll 로 둘 다 다시 받아요 */
   badgesAll: ['me', 'badges'] as const,
   myBadges: ['me', 'badges', 'list'] as const,
   unseenBadges: ['me', 'badges', 'unseen'] as const,
   /** 남의 프로필 시트 (회원 code) */
   memberProfile: (code: string) => ['members', code, 'profile'] as const,
+  /** 남의 프로필 '참여 중' 동아리 · 번개 · 챌린지 (회원 code) — 팔로우하면 ['members'] 로 같이 다시 받아요 */
+  memberMeets: (code: string) => ['members', code, 'meets'] as const,
   /** PALLO 랭킹 — 포인트가 바뀌면 ranking 으로 둘 다 다시 받아요 */
   ranking: ['ranking'] as const,
   memberRanking: (period: RankingPeriod) => ['ranking', 'members', period] as const,
@@ -58,6 +72,8 @@ export const queryKeys = {
   myAvatar: ['me', 'avatar'] as const,
   /** 내 알림 설정 (설정 › 알림 · 안전) */
   notificationSettings: ['me', 'notification-settings'] as const,
+  /** 내 앱 개인 설정 ('함께 가자' 쉬기 · 효과음 · 리스닝 룸) — api/preferences */
+  preferences: ['me', 'preferences'] as const,
   /** 마이 › 내 활동 목록 (내 모임 · 찜한 모임 · 찜한 챌린지 · 내 표현함) */
   myMeets: (box: MyMeetBox) => ['me', 'meets', box] as const,
   savedChallenges: ['me', 'saved-challenges'] as const,
@@ -174,10 +190,19 @@ export const linkRequestsQuery = () => queryOptions({ queryKey: queryKeys.linkRe
 /** GET /me/branch-summary — 연동 대기 · 확인 안 한 반려 · 다가오는 체험 (홈 · 마이 · 잠김 칸이 나눠 써요) */
 export const branchSummaryQuery = () => queryOptions({ queryKey: queryKeys.branchSummary, queryFn: ({ signal }) => fetchBranchSummary({ signal }) });
 
+/** GET /me/week-lessons — 내 반 진도 (api/class-progress.ts · 화면은 api/use-class-progress) */
+export const classProgressQuery = () => queryOptions({ queryKey: queryKeys.classProgress, queryFn: ({ signal }) => fetchClassProgress({ signal }) });
+
 /** GET /me/mypage — 마이 탭 숫자 · 랭킹 요약 · 배지 · 내 활동 개수 (api/my-page.ts) */
 export const myPageQuery = () => queryOptions({ queryKey: queryKeys.myPage, queryFn: ({ signal }) => fetchMyPage({ signal }) });
 /** GET /me/sparks — 스파크 잔액 · 모으는 방법 (api/sparks.ts) */
 export const mySparksQuery = () => queryOptions({ queryKey: queryKeys.mySparks, queryFn: ({ signal }) => fetchMySparks({ signal }) });
+/** GET /me/sparks/history — 스파크 받은 기록 (api/sparks.ts) */
+export const sparkHistoryQuery = () => queryOptions({ queryKey: queryKeys.sparkHistory, queryFn: ({ signal }) => fetchSparkHistory({ signal }) });
+/** GET /me/points — 이번 주 · 이번 달 포인트 · 이번 주 사유마다 (api/points.ts) */
+export const myPointsQuery = () => queryOptions({ queryKey: queryKeys.myPoints, queryFn: ({ signal }) => fetchMyPoints({ signal }) });
+/** GET /me/rewards — 내 보상 아이템 (실서버만 · api/rewards.ts) */
+export const myRewardsQuery = () => queryOptions({ queryKey: queryKeys.myRewards, queryFn: ({ signal }) => fetchMyRewards({ signal }) });
 /** GET /me/badges — 배지 모두 보기 (api/badges.ts) */
 export const myBadgesQuery = () => queryOptions({ queryKey: queryKeys.myBadges, queryFn: ({ signal }) => fetchMyBadges({ signal }) });
 /** GET /me/badges/unseen — 축하 시트를 띄울 배지. 앱이 앞으로 돌아오면 다시 받아요(query-client focusManager) */
@@ -195,6 +220,9 @@ export const myAvatarQuery = () => queryOptions({ queryKey: queryKeys.myAvatar, 
 /** GET /me/notification-settings — 설정 화면을 열 때마다 새로 받아요 (다른 기기에서 바꿨을 수 있어요) */
 export const notificationSettingsQuery = () =>
   queryOptions({ queryKey: queryKeys.notificationSettings, queryFn: ({ signal }) => fetchNotificationSettings({ signal }), staleTime: 0 });
+/** GET /me/preferences — 로그인 뒤 PreferencesSync 가 받아 가게에 넣어요 (api/use-preferences) */
+export const preferencesQuery = () =>
+  queryOptions({ queryKey: queryKeys.preferences, queryFn: ({ signal }) => fetchPreferences({ signal }) });
 /** 마이 › 내 모임 · 찜한 모임 (api/my-activity) */
 export const myMeetsQuery = (box: MyMeetBox) => queryOptions({ queryKey: queryKeys.myMeets(box), queryFn: ({ signal }) => fetchMyMeets(box, { signal }) });
 /** GET /challenges/lounge — 라운지 챌린지 탭 (api/challenges.ts) */
@@ -350,9 +378,9 @@ export const reportReasonsQuery = () =>
 /** 서버 줄 → 화면 모양 (열린 맵 · 곧 열릴 맵). 함수가 늘 같아야 Query 가 결과를 기억해요 */
 const selectSituationMaps = (rows: MapRow[]) => toSituationMaps(rows);
 
-/** 16 /library/maps → { maps, soon } */
+/** 16 상황 맵 (앱에 든 값) → { maps, soon } */
 export const situationMapsQuery = () =>
-  queryOptions({ queryKey: queryKeys.situationMaps, queryFn: ({ signal }) => fetchSituationMaps({ signal }), select: selectSituationMaps, staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.situationMaps, queryFn: () => fetchSituationMaps(), select: selectSituationMaps, staleTime: CONTENT_STALE_MS });
 
 /** 17 /library/books — 언어별 책장 */
 export const bookShelfQuery = () => queryOptions({ queryKey: queryKeys.bookShelf, queryFn: ({ signal }) => fetchBookShelf({ signal }), staleTime: CONTENT_STALE_MS });
@@ -371,15 +399,15 @@ export const patternLessonQuery = (lv: number, unit: number) =>
 
 /** 18 /lessons/:id — 일본어 교재 한 과 (레벨 코드 10 ~) */
 export const jaLessonQuery = (lv: number, unit: number) =>
-  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, unit)), queryFn: ({ signal }) => fetchJaLesson(lv, unit, { signal }), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, unit)), queryFn: () => fetchJaLesson(lv, unit), staleTime: CONTENT_STALE_MS });
 
 /** 18 /lessons/:id — Lv.3 · 4 한 회차 */
 export const unit34Query = (lv: 3 | 4, no: number) =>
-  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, no)), queryFn: ({ signal }) => fetchUnit34(lv, no, { signal }), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, no)), queryFn: () => fetchUnit34(lv, no), staleTime: CONTENT_STALE_MS });
 
-/** 18 /lessons/:id — 상황 장면 콘텐츠 */
+/** 상황 장면 콘텐츠 (앱에 든 값) */
 export const sceneContentQuery = (contentId: string) =>
-  queryOptions({ queryKey: queryKeys.lesson(contentId), queryFn: ({ signal }) => fetchSceneContent(contentId, { signal }), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.lesson(contentId), queryFn: () => fetchSceneContent(contentId), staleTime: CONTENT_STALE_MS });
 
 /** GET /ai-talks/quota — 오늘 이 과의 AI 프리토킹 횟수 · 그 교재 세트로 시작할 수 있는지. 날이 바뀌면 달라지니 늘 새로 받아요 */
 export const aiTalkQuotaQuery = (lessonId: string, book: AiTalkBook | null) =>

@@ -4,7 +4,7 @@
 import { approveMyAsk, leaveMeet } from '@/components/meet/meet-store';
 import { listRewards, resetLedger } from '@/state/ledger';
 import { getMe, updateMe } from '@/state/me';
-import { sparkFirstPost, sparkMeetJoin, sparkMeetLeave, sparkNote, sparkProCheckIn, sparkStreak } from '@/state/sparks';
+import { sparkMonthTalk, sparkMeetJoin, sparkMeetLeave, sparkNote, sparkProCheckIn, sparkStreak } from '@/state/sparks';
 
 beforeEach(() => {
   resetLedger();
@@ -35,11 +35,12 @@ describe('번개 · 정기 모임 참여 +40', () => {
   });
 });
 
-describe('게시판 첫 글 · 첫 인사 +20', () => {
-  it('한 사람 한 번', () => {
-    expect(sparkFirstPost()).toBe(20);
-    expect(sparkFirstPost()).toBe(0);
-    expect(getMe().sparks).toBe(20);
+describe('이달의 소통 +30', () => {
+  it('달마다 한 번 — 다음 달엔 또 받아요', () => {
+    expect(sparkMonthTalk(new Date(2026, 11, 5))).toBe(30);
+    expect(sparkMonthTalk(new Date(2026, 11, 28))).toBe(0);
+    expect(sparkMonthTalk(new Date(2027, 0, 2))).toBe(30);
+    expect(getMe().sparks).toBe(60);
   });
 });
 

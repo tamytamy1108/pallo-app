@@ -6,21 +6,25 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Peek, useStreakCheer } from '@/components/lesson/peek';
 import { showToast } from '@/components/ui/toast';
 import { PText } from '@/components/ui/text';
+import { useJaRuby } from '@/components/ui/ja-ruby';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { sceneStepKey, tierOf, type QuizLevel, type SceneWithContent } from '@/data/situation';
 import { useLearnPrefs } from '@/state/learn-prefs';
-import { savePos } from '@/state/progress';
+import { clearPos, savePos } from '@/state/progress';
 
 import { useHintSteps } from '@/components/lesson/hint-steps';
-import { ASK_GAP, SpeakerButton } from '@/components/lesson/lesson-ui';
+import { ASK_GAP, BODY_TOP, SpeakerButton } from '@/components/lesson/lesson-ui';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
+import { useRevealAnswer, withMark } from '@/components/ui/reveal-answer';
 import { isJaText } from '@/lib/study-lang';
 
+import { GlossLine, glossScriptOf, sceneGloss } from './gloss-line';
 import { jaHints } from './ja-hints';
 import { optionsOf, quizItems, type QuizItem, type QuizPart } from './quiz-items';
 import { ScoreHead } from '@/components/lesson/celebrate';
+import { LessonModal } from '@/components/lesson/lesson-modal';
 import { BigBtn, CHEER_BOTTOM, FeedbackFoot, Foot, Opt, reactGoodFor, ResultRow, RetryFoot, SUB, pick, shuffle, useSay, type OptState } from './parts';
 import { clearQuizPos, getQuizPos, saveBest, saveQuizPos, useQuizLevel, useSetQuizLevel } from './scene-store';
 import { sceneDoneLabel, StepShell, useStepFinish } from './step-frame';
@@ -43,17 +47,24 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const { finish, celebrate, finished } = useStepFinish(sceneId, 'exq');
   const picked = useQuizLevel();
   const setLv = useSetQuizLevel();
+  // 이어서 할 때: 지금 고른 단계(초급 · 중급 · 고급)로만 만들어요 (예전에 저장된 Lv.0 · Lv.4 형식이 다시 나오지 않게) ·
+  // 맞힌 수는 문제마다 남긴 결과(res)로 다시 세요 — 답한 뒤 다음을 누르기 전에 앱이 꺼지면 같은 문제를 두 번 세던 걸 막아요 (점검 2026-12-05)
+  const [resumed] = useState(() => {
+    const saved = getQuizPos(sceneId, picked);
+    const r = newRun(scene, picked);
+    return saved && saved.order.length === r.items.length ? saved : null;
+  });
   const [run, setRun] = useState<Run>(() => {
-    const lv = picked;
-    const saved = getQuizPos(sceneId);
-    const r = newRun(scene, saved?.lv ?? lv);
-    return saved && saved.order.length === r.items.length ? { ...r, order: saved.order, i: saved.i, right: saved.right, res: saved.res } : r;
+    const r = newRun(scene, picked);
+    if (!resumed) return r;
+    const done = resumed.order.slice(0, resumed.i);
+    return { ...r, order: resumed.order, i: resumed.i, res: resumed.res, right: done.filter((k) => resumed.res[k] === true).length };
   });
   const [phase, setPhase] = useState<'q' | 'result'>('q');
   const cheer = useStreakCheer();
 
   useEffect(() => {
-    if (getQuizPos(sceneId)) {
+    if (resumed) {
       const t = setTimeout(() => showToast(`${run.i + 1}번 문제부터 이어서 해요`), 300);
       return () => clearTimeout(t);
     }
@@ -67,11 +78,12 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   useEffect(() => {
     if (phase !== 'q' || run.i <= 0 || run.i >= N) return;
     saveQuizPos(sceneId, { i: run.i, right: run.right, order: run.order, res: run.res, lv: run.lv });
-    savePos(sceneStepKey(sceneId, 'exq'), run.i, N);
+    savePos(sceneStepKey(sceneId, 'exq', run.lv), run.i, N);
   }, [phase, run, N, sceneId]);
 
   const start = (lv: QuizLevel) => {
-    clearQuizPos(sceneId);
+    clearQuizPos(sceneId, lv);
+    clearPos(sceneStepKey(sceneId, 'exq', lv));
     setRun(newRun(scene, lv));
     setPhase('q');
   };
@@ -83,13 +95,14 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     const i = answered ? run.i + 1 : run.i;
     if (i <= 0 || i >= N) return;
     saveQuizPos(sceneId, { i, right: run.right, order: run.order, res: run.res, lv: run.lv });
-    savePos(sceneStepKey(sceneId, 'exq'), i, N);
-    showToast(`${i}/${N} 저장했어요 · 이어서 할 수 있어요`);
+    savePos(sceneStepKey(sceneId, 'exq', run.lv), i, N);
+    showToast(`${i}/${N} 저장했어요`);
   };
 
-  const index = phase === 'q' ? run.i : Math.max(0, N - 1);
+  // 결과 화면에선 막대를 끝까지 (숫자는 15/15 그대로 · 막대만 80%에서 멈춰 보였어요 · 점검 2026-12-05)
+  const index = phase === 'q' ? run.i : N;
   return (
-    <StepShell sceneId={sceneId} progress={{ index, total: N }} title="상황 퀴즈" finished={finished || phase === 'result'} onQuit={onQuit} dev={{ finish: () => finish({ right: run.right, total: N }) }}>
+    <StepShell saves sceneId={sceneId} progress={{ index, total: N }} title="상황 퀴즈" finished={finished || phase === 'result'} onQuit={onQuit} dev={{ finish: () => finish({ right: run.right, total: N }) }}>
       {phase === 'q' ? (
         <Question
           key={`${run.lv}-${run.i}`}
@@ -111,7 +124,9 @@ export function QuizStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
             setAnswered(false);
             if (run.i + 1 >= N) {
               saveBest(sceneId, run.lv, run.right);
-              clearQuizPos(sceneId);
+              clearQuizPos(sceneId, run.lv);
+              // 퀘스트 화면의 '이어서 14/15' 도 지워요 (결과까지 왔으면 이어서 할 게 없어요)
+              clearPos(sceneStepKey(sceneId, 'exq', run.lv));
               setPhase('result');
             } else setRun((r) => ({ ...r, i: r.i + 1 }));
           }}
@@ -140,16 +155,21 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
   // 두 번 틀리면: 답은 노란 칸으로 보이니 띠에는 짧은 응원만
   const miss2 = useFinalMiss();
   const say = useSay();
-  const [opts] = useState(() => optionsOf(item));
+  // 일본어 초급(히라가나): 보이는 모양이 같은 보기는 하나만
+  const annotate = useJaRuby();
+  const [opts] = useState(() => optionsOf(item, annotate?.kana ? annotate : undefined));
   // 일본어: 전구를 누를 때마다 다른 힌트 (읽기 · 뜻 · 낱말 · 문법 · 첫 마디 · 보기 읽기)
-  const [hints] = useState(() => (isJaText(item.ans) ? jaHints({ c: scene.content, lv, ans: item.ans, opts, ...quizSay(item), blank: item.q?.k === 'blank' }) : []));
+  // 화면에 이미 보이는 것(한자 읽기 · 한국어 상황 설명)은 힌트로 다시 주지 않아요 (사용자 요청 2026-12-06)
+  const [hints] = useState(() => (isJaText(item.ans) ? jaHints({ c: scene.content, lv, ans: item.ans, opts, ...quizSay(item), ...shownOf(item, opts, annotate), blank: item.q?.k === 'blank' }) : []));
   const { ref: optsRef, onLayout: measureOpts, gap: thumbGap, measuring, onAboveLayout } = useThumbGap();
-  const steps = useHintSteps(hints, onAboveLayout);
+  const steps = useHintSteps(hints, onAboveLayout, 14, 24); // 위: 문제 칸 marginBottom 4 + body gap 10 · 아래: body gap 10 + OPTS_TOP 14
   // 답 버튼 자리: 레슨 고르기와 같이 질문 → 보기 28px + 엄지 쪽 여백 (답한 뒤에도 그 자리)
 
   const [miss, setMiss] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [rx] = useState(() => pick(reactGoodFor(item.ans)));
+  // 답하면 정답 칸 · 고른 칸 · 해설이 아래 결과 띠에 가리지 않게 내려 줘요
+  const { scrollRef: answerScrollRef, mark: markAnswer } = useRevealAnswer(!!done);
 
   useEffect(() => {
     if (!item.auto) return;
@@ -189,29 +209,33 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
   const ok = done === item.ans;
   return (
     <View style={styles.flex}>
-      <ScrollView style={styles.flex} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={answerScrollRef} style={styles.flex} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {/* 문제 위 회색 안내 줄은 뺐어요 — 스터디 맵 고르기와 같게 (사용자 결정 2026-12-03) */}
-        {/* 문제는 스터디 맵 고르기처럼 칸 없이 글자로 · 빈칸 문장 · 상황 설명만 옅은 칸에 */}
+        {/* 문제는 스터디 맵 고르기처럼 칸 없이 글자로 · 빈칸 문장 · 상황 설명만 흰 문장 칸에 */}
         <View style={styles.qc}>
           <View style={styles.qcTop}>
-            <Part part={item.top} top />
+            <Part part={item.top} top revealed={!!done} />
           </View>
           {item.q ? (
             <View style={styles.qcQ}>
-              <Part part={item.q} fill={done ? { word: done, ok } : undefined} />
+              <Part part={item.q} fill={done ? { word: done, ok } : undefined} revealed={!!done} />
             </View>
           ) : null}
         </View>
         {/* 힌트 글은 다른 문제처럼 문제 칸 바로 아래, 보기 위 */}
         {steps.cards}
-        <View ref={optsRef} onLayout={measureOpts} style={[styles.opts, { marginTop: OPTS_TOP + thumbGap }, measuring && styles.measuring]} accessibilityLabel="보기">
+        <View ref={withMark(optsRef, markAnswer('opts'))} onLayout={measureOpts} style={[styles.opts, { marginTop: OPTS_TOP + thumbGap }, measuring && styles.measuring]} accessibilityLabel="보기">
           {opts.map((o, k) => (
-            <Opt key={`${k}-${o}`} label={o} state={stateOf(o)} onPress={() => choose(o)} />
+            // 문제를 끝내면 모든 보기에 뜻 (답하기 전엔 안 보여요 — 정답 힌트가 되니까).
+            // 일본어는 문장 · 빈칸 낱말 모두 낱말별 뜻 B-2 (우리 통일 · 2026-12-04) · 영어는 아래 회색 뜻 줄 그대로
+            <View key={`${k}-${o}`} ref={o === item.ans ? markAnswer('ans') : o === done ? markAnswer('pick') : undefined} collapsable={false}>
+              <Opt label={o} sub={done ? item.optKo?.[o] : undefined} gloss={done ? sceneGloss(o, item.mk[0]) : undefined} script={glossScriptOf(lv)} state={stateOf(o)} onPress={() => choose(o)} />
+            </View>
           ))}
         </View>
         {done && item.tip ? (
           // 설명은 스터디 맵 고르기 해설처럼 흰 카드 · 이름표 없이 (사용자 결정 2026-12-03)
-          <View style={styles.tip}>
+          <View ref={markAnswer('tip')} style={styles.tip}>
             <PText style={styles.tipS}>{item.tip}</PText>
           </View>
         ) : null}
@@ -220,7 +244,7 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
       {!done && (miss || steps.has) ? (
         <Foot>
           {steps.bulb}
-          {miss ? <RetryFoot /> : null}
+          {miss ? <RetryFoot onReveal={() => choose(miss)} /> : null}
         </Foot>
       ) : null}
       {done ? (
@@ -244,6 +268,28 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
 }
 
 /** 힌트에 쓸 문제 속 일본어: 상대의 말 (Lv.4 는 글자 없이) 또는 빈칸 문장 */
+/** 문제 화면에 이미 보이는 것: 일본어 글(위 칸 → 보기 순서로 그려요)의 한자 읽기가 다 달리는지 · 한국어 글 */
+function shownOf(item: QuizItem, opts: string[], annotate: ReturnType<typeof useJaRuby>) {
+  const drawn: string[] = [];
+  const koShown: string[] = [];
+  let sayReadShown = true;
+  for (const p of [item.top, item.q]) {
+    if (!p) continue;
+    if (p.k === 'bubble') {
+      if (p.hide) continue;
+      sayReadShown = sayReadShown && (annotate?.allRead?.(p.line, [...drawn]) ?? false);
+      drawn.push(p.line);
+    } else if (p.k === 'blank') {
+      for (const t of [p.before, p.after].filter(Boolean)) {
+        sayReadShown = sayReadShown && (annotate?.allRead?.(t, [...drawn]) ?? false);
+        drawn.push(t);
+      }
+    } else koShown.push(p.text);
+  }
+  const optsReadShown = opts.every((o, k) => annotate?.allRead?.(o, [...drawn, ...opts.slice(0, k)]) ?? false);
+  return { sayReadShown, optsReadShown, koShown };
+}
+
 function quizSay(item: QuizItem) {
   const parts = [item.top, item.q];
   const bub = parts.find((p) => p?.k === 'bubble');
@@ -254,9 +300,12 @@ function quizSay(item: QuizItem) {
 }
 
 /** 문제 칸 하나 (.sq-word · .st-prompt · .sq-ctx · 빈칸 문장 · 말풍선) */
-function Part({ part, top, fill }: { part: QuizPart; top?: boolean; fill?: { word: string; ok: boolean } }) {
+function Part({ part, top, fill, revealed = false }: { part: QuizPart; top?: boolean; fill?: { word: string; ok: boolean }; revealed?: boolean }) {
   const { noListen } = useLearnPrefs();
   const say = useSay();
+  const rubyCtx = useJaRuby();
+  const ja = rubyCtx != null;
+  const script = rubyCtx?.kana ? 'kana' : 'kanji';
   switch (part.k) {
     case 'word':
       return <PText style={styles.word}>{part.text}</PText>;
@@ -264,13 +313,36 @@ function Part({ part, top, fill }: { part: QuizPart; top?: boolean; fill?: { wor
       return <PText style={styles.prompt}>{part.text}</PText>;
     case 'ctx':
       return (
-        <PText style={top ? styles.ctx : styles.ctxSub} color={top ? Colors.ink : SUB}>
+        <PText style={top ? styles.ctx : [styles.ctxSub, styles.center]} color={top ? Colors.ink : SUB}>
           {part.text}
         </PText>
       );
     case 'blank':
+      // 일본어 장면: 앞뒤 글을 어절마다 따로 그려요 — 한 글(PText)에 빈칸과 섞이면 요미가나 · 초급 히라가나가 안 붙어 한자가 그대로 남았어요 (2026-12-03)
+      if (ja)
+        return (
+          <View style={styles.blankRow}>
+            {part.before.split(/\s+/).filter(Boolean).map((w, i) => (
+              <PText key={`b${i}`} style={styles.blankLine}>
+                {w}
+              </PText>
+            ))}
+            {fill ? (
+              <PText style={[styles.blankLine, styles.fill, fill.ok ? styles.fillOk : styles.fillBad]} color={fill.ok ? Colors.ink : Colors.matchBadInk}>
+                {fill.word}
+              </PText>
+            ) : (
+              <View style={styles.blk} />
+            )}
+            {part.after.split(/\s+/).filter(Boolean).map((w, i) => (
+              <PText key={`a${i}`} style={styles.blankLine}>
+                {w}
+              </PText>
+            ))}
+          </View>
+        );
       return (
-        <PText style={styles.blankLine}>
+        <PText style={[styles.blankLine, styles.center]}>
           {part.before}
           {/* 답하면 고른 말이 빈칸에 들어가요 — 맞으면 노란 칸, 틀리면 빨간 칸 */}
           {fill ? (
@@ -284,6 +356,7 @@ function Part({ part, top, fill }: { part: QuizPart; top?: boolean; fill?: { wor
         </PText>
       );
     case 'bubble': {
+      const gloss = revealed && isJaText(part.line) ? sceneGloss(part.line) : undefined;
       // Lv.4: 글자 없이 듣기만 (답한 뒤에도 그대로) — 소리를 끄면 상대의 말을 글로 보여 줘요 (정답이 아니라 질문이라서)
       const hidden = part.hide && !noListen;
       return (
@@ -295,8 +368,19 @@ function Part({ part, top, fill }: { part: QuizPart; top?: boolean; fill?: { wor
             <PText style={styles.bubHid} color={SUB}>
               듣고 답해요 · 스피커를 눌러 다시 들어요
             </PText>
+          ) : revealed && gloss ? (
+            // 대답한 뒤: 일본어는 낱말별 뜻 조각 (롤플레이 · 미션 대화와 같은 규칙 · 사용자 요청 2026-12-05)
+            <GlossLine sentence={part.line} chunks={gloss} script={script} size={15} />
           ) : (
-            <PText style={styles.bubLine}>{part.line}</PText>
+            <>
+              <PText style={styles.bubLine}>{part.line}</PText>
+              {/* 대답한 뒤: 영어는 회색 뜻 한 줄 */}
+              {revealed && part.ko ? (
+                <PText style={styles.bubKo} color={SUB}>
+                  {part.ko}
+                </PText>
+              ) : null}
+            </>
           )}
           {!noListen ? (
             <View style={styles.sqSpk}>
@@ -313,14 +397,22 @@ function Part({ part, top, fill }: { part: QuizPart; top?: boolean; fill?: { wor
 function Result({ sceneId, scene, run, onAgain, onDone }: { sceneId: string; scene: SceneWithContent; run: Run; onAgain: (lv: QuizLevel) => void; onDone: () => void }) {
   const N = run.items.length;
   const source = `${scene.title} · 상황 퀴즈`;
+  const [ask, setAsk] = useState<QuizLevel | null>(null);
+  // 닫히는 동안에도 같은 제목 — 닫자마자 제목이 비면 카드가 줄어들며 팔로 · 버튼이 차례로 내려가 보였어요
+  const [shownLv, setShownLv] = useState<QuizLevel>(run.lv);
+  const openAsk = (lv: QuizLevel) => {
+    setShownLv(lv);
+    setAsk(lv);
+  };
   return (
     <View style={styles.flex}>
       <ScrollView style={styles.flex} contentContainerStyle={[styles.body, styles.resBody]} showsVerticalScrollIndicator={false}>
         <ScoreHead title="상황 퀴즈 완료!" right={run.right} total={N} note={run.right === N ? '하나도 안 틀렸어요!' : '틀린 문제는 아래에서 다시 들어 보세요.'} />
         <View style={styles.resList}>
-          {run.order.map((k) => {
+          {run.order.map((k, i) => {
             const it = run.items[k];
-            return <ResultRow key={k} ok={run.res[k] === true} en={it.mk[0]} ko={it.mk[1]} source={source} />;
+            // 위 한 줄에 문제 번호 (결과 줄은 맞음/틀림 · 제목 · 듣기 · 저장이 한 줄 — 제목이 없으면 가운데가 비어 보여요)
+            return <ResultRow key={k} head={`문제 ${i + 1}`} ok={run.res[k] === true} en={it.mk[0]} ko={it.mk[1]} source={source} gloss={sceneGloss(it.mk[0])} script={glossScriptOf(run.lv)} />;
           })}
         </View>
       </ScrollView>
@@ -328,10 +420,26 @@ function Result({ sceneId, scene, run, onAgain, onDone }: { sceneId: string; sce
         {/* 하 · 중 · 상 중 하나로 같은 상황 다시 풀기 (지금 난이도가 노랑) */}
         <View style={styles.again}>
           <PText style={styles.againText}>다시 풀기</PText>
-          <TierPick value={run.lv} onPick={(t) => onAgain(t.lv)} />
+          <TierPick value={run.lv} onPick={(t) => openAsk(t.lv)} />
         </View>
-        <BigBtn label={sceneDoneLabel(sceneId, 'exq')} onPress={onDone} />
+        <BigBtn label={sceneDoneLabel(sceneId, 'exq', run.lv)} onPress={onDone} />
       </Foot>
+      {/* 난이도를 누르면 바로 시작하지 않고 한 번 물어요 (수정 메모 3 #72 · 그만할까요? 와 같은 아래 카드) */}
+      <LessonModal
+        open={ask != null}
+        img="yellow"
+        title={`${tierOf(shownLv).name} 도전하기`}
+        desc="같은 상황을 처음부터 다시 풀어요"
+        yes="시작하기"
+        no="취소"
+        onYes={() => {
+          const lv = ask;
+          setAsk(null);
+          if (lv != null) onAgain(lv);
+        }}
+        onNo={() => setAsk(null)}
+        onDim={() => setAsk(null)}
+      />
     </View>
   );
 }
@@ -339,19 +447,25 @@ function Result({ sceneId, scene, run, onAgain, onDone }: { sceneId: string; sce
 /** 질문 → 보기 = ASK_GAP (모든 문제 같아요): 본문 줄 사이 14px 에 더해요 */
 const OPTS_TOP = ASK_GAP - 14;
 
+// 위 막대 ↔ 첫 내용 간격: 모든 문제 화면 같은 BODY_TOP (스터디 맵 레슨 · 미션 익히기 · Word Bank 와 같아요 · 점검 2026-12-05)
 const styles = StyleSheet.create({
+  bubKo: { marginTop: 3, fontFamily: Font.body600, fontSize: 12.5, lineHeight: 18 },
   flex: { flex: 1 },
-  body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 24, gap: 10 },
-  resBody: { paddingTop: 14 },
+  // 옆 여백 20: 스터디 맵 문제 화면 · 아래 버튼(Foot)과 같아요 — 보기와 아래 버튼 끝이 맞아요
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: 24, gap: 10 },
+  resBody: { paddingTop: BODY_TOP },
   qc: { gap: 10, marginTop: 14, marginBottom: 4 },
   qcTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  qcQ: { paddingVertical: 14, paddingHorizontal: 16, borderRadius: 16, backgroundColor: '#F1EADB' },
+  // 문장 칸: 스터디 맵 예문 카드(lesson/pick-task exCard)와 같은 흰 칸 · 가운데 글자
+  qcQ: { paddingVertical: 12, paddingHorizontal: 18, borderRadius: 16, backgroundColor: Colors.white },
+  center: { textAlign: 'center' },
   // 글자 크기는 스터디 맵과 같게: 낱말 23 · 문제 22 (사용자 결정 2026-12-03)
   word: { flex: 1, fontFamily: Font.body900, fontSize: 23, lineHeight: 30, letterSpacing: -0.3 },
   prompt: { flex: 1, fontFamily: Font.body900, fontSize: 22, lineHeight: 30, letterSpacing: -0.3 },
   ctx: { flex: 1, fontFamily: Font.body800, fontSize: 17, lineHeight: 17 * 1.5 },
   ctxSub: { fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.5 },
   blankLine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 16 * 1.6 },
+  blankRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'center', columnGap: 5, rowGap: 2 },
   blk: { width: 64, height: 18, borderBottomWidth: 3, borderColor: Colors.ink },
   fill: { fontFamily: Font.body900 },
   fillOk: { backgroundColor: Colors.yellow },
@@ -361,7 +475,8 @@ const styles = StyleSheet.create({
   bubWho: { fontFamily: Font.display, fontSize: 10, lineHeight: 14, letterSpacing: 0.6 },
   bubLine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 16 * 1.4 },
   bubHid: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
-  sqSpk: { position: 'absolute', right: 8, top: '50%', marginTop: -16 },
+  // 듣기 버튼: 칸 안 오른쪽 · 세로 가운데 (top '50%' + 음수 margin 은 폰에서 칸 위로 삐져나와서 위아래를 채워 가운데로 · 2026-12-04)
+  sqSpk: { position: 'absolute', right: 8, top: 0, bottom: 0, justifyContent: 'center' },
   opts: { gap: 10 },
   measuring: { opacity: 0 },
   tip: { marginTop: 16, borderRadius: 16, backgroundColor: Colors.white, paddingVertical: 12, paddingHorizontal: 18, alignItems: 'center' },

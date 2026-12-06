@@ -12,6 +12,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { STAGES, STAGE_COLOR, STAGE_KO, isSessionKind, lessonName, lessonsSoon, noLabel, nowStepIndex, stepKick, stepTitle, stepsOf, stepsSoon, sceneId, sceneOpen, unitChip, unitId, type Book, type Lesson, type Scene, type SituationMap, type StudyLevel } from '@/data/library';
 import { SCENE_STEPS, sceneStepKey } from '@/data/situation';
+import { useQuizLevel } from '@/components/scene/scene-store';
 import { sfx } from '@/lib/feedback';
 import { canUse, FREE_CHAPTER, isFreeChapter, isFreeLesson } from '@/state/access';
 import { useMe } from '@/state/me';
@@ -222,6 +223,8 @@ function LessonRow({ L, ls }: { L: StudyLevel; ls: Lesson }) {
 function SceneRow({ map, s, next }: { map: SituationMap; s: Scene; next: boolean }) {
   const id = sceneId(map.id, s.no);
   useDoneCount(`${map.id}:${s.no}:`);
+  // 단계 점 = 이 맵 언어에서 지금 고른 난이도의 진도 (난이도마다 따로)
+  const lv = useQuizLevel(map.lang);
   const done = sceneDone(map, s.no);
   const tag = done ? '완료' : next ? '다음' : '';
   return (
@@ -238,9 +241,9 @@ function SceneRow({ map, s, next }: { map: SituationMap; s: Scene; next: boolean
             </PText>
             <View style={styles.prog}>
               <View style={styles.progItem}>
-                <PText style={styles.progText}>단계</PText>
+                <PText style={styles.progText}>진행</PText>
                 {SCENE_STEPS.map((st) => (
-                  <View key={st.id} style={[styles.dot, isDone(sceneStepKey(id, st.id)) && { backgroundColor: Colors.rosePink }]} />
+                  <View key={st.id} style={[styles.dot, isDone(sceneStepKey(id, st.id, lv)) && { backgroundColor: Colors.rosePink }]} />
                 ))}
               </View>
             </View>
@@ -267,14 +270,21 @@ export function LockRow({ no, lead, title, sub, toast = '커밍순이에요' }: 
             {sub}
           </PText>
         </View>
-        <View style={styles.soon}>
-          <Svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={LOCK_INK} strokeWidth={2.4} strokeLinecap="round">
-            <Path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" />
-          </Svg>
-          <PText style={styles.soonText}>커밍순</PText>
-        </View>
+        <SoonMark />
       </View>
     </Pressable>
+  );
+}
+
+/** 자물쇠 '커밍순' 표시 (LockRow 오른쪽 · 교재 소개 목차의 잠긴 과도 같아요) */
+export function SoonMark() {
+  return (
+    <View style={styles.soon}>
+      <Svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={LOCK_INK} strokeWidth={2.4} strokeLinecap="round">
+        <Path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" />
+      </Svg>
+      <PText style={styles.soonText}>커밍순</PText>
+    </View>
   );
 }
 

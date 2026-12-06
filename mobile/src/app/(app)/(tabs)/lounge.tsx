@@ -41,8 +41,8 @@ import { usePullRefresh } from '@/components/ui/pull-refresh';
  * 위에서부터: 제목 → 밑줄 탭 → 스토리 줄(추천 · 커뮤니티) → 지점 선택 + 서브 칩 → 탭별 피드. 오른쪽 아래 노랑 + 와 맨 위로.
  * 챌린지 · 번개 · 동아리 탭 본문은 각 담당 컴포넌트를 그대로 넣어요.
  */
-/** 비회원이 볼 수 있는 탭 아래 높이 (스토리 줄 + 카드 1~2개) */
-const LOUNGE_PEEK = 720;
+/** 비회원이 볼 수 있는 탭 아래 높이 — 글 3~4개쯤 충분히 구경한 뒤에 잠겨요 (2026-12-07 사용자: 더 내려가서 막기 · 전에는 720) */
+const LOUNGE_PEEK = 2000;
 /** 라운지가 뜬 뒤 다른 탭을 미리 그리기 시작하는 때 · 탭 사이 간격 (한꺼번에 그리면 스크롤이 잠깐 멈춰요) */
 const PREWARM_MS = 900;
 const PREWARM_STEP_MS = 350;
@@ -158,7 +158,7 @@ export default function LoungeScreen() {
         <View style={styles.tabsAt} onLayout={(e) => (tabsY.current = e.nativeEvent.layout.y)}>
           <Tabs tab={tab} counts={counts} onPick={pickTab} />
         </View>
-        {/* 비회원은 모든 탭에서 위쪽(카드 1~2개)까지만 · 아래는 잠김 칸 (components/common/scroll-lock) */}
+        {/* 비회원은 모든 탭에서 위쪽(글 3~4개)까지만 · 아래는 잠김 칸 (components/common/scroll-lock) */}
         {/* 한 번 연 탭은 그려 둔 채로 숨겨만 둬요 — 탭을 바꿀 때마다 피드 · 챌린지 · 동아리를 처음부터 다시 그려서 느렸어요 (2026-11-26) */}
         <ScrollLock screen="lounge" peek={LOUNGE_PEEK} inset={16}>
           {/* 숨은 탭이 이 칸 맨 위에 겹쳐 있어요 */}
@@ -461,9 +461,8 @@ function RecommendedFeed({ brs }: { brs: string[] }) {
   return <PostFeed feed={useRecommendedFeed(sub, brs)} active={active} empty={sub === 'hot' ? '최근 7일 동안 올라온 글이 없어요.' : NO_POSTS} />;
 }
 
-/** 서버 글 목록 — 끝에 가까워지면 다음 쪽 (차단한 사람 · 숨긴 사람 글은 빼요) */
+/** 서버 글 목록 — 끝에 가까워지면 다음 쪽 (차단은 서버가 이미 뺐어요 · 숨긴 사람 글은 여기서 빼요) */
 function PostFeed({ feed, active, empty }: { feed: ReturnType<typeof useCommunityFeed>; active: boolean; empty: string }) {
-  const blocked = useBlockedNames();
   const hidden = useLounge((s) => s.hidden);
   const { q, posts, loadMore } = feed;
   useEffect(() => {
@@ -473,7 +472,7 @@ function PostFeed({ feed, active, empty }: { feed: ReturnType<typeof useCommunit
       nearEnd.delete(loadMore);
     };
   }, [active, loadMore]);
-  const shown = posts.filter((d) => !blocked.includes(d.author.nickname) && !hidden[d.author.nickname]);
+  const shown = posts.filter((d) => !hidden[d.author.nickname]);
   if (q.isPending) return <View style={styles.feed}><ActivityIndicator style={styles.spin} color={Colors.inkSub} /></View>;
   if (q.isError && !posts.length) return <View style={styles.feed}><Empty text={'글을 불러오지 못했어요.\n아래로 당겨 다시 시도해 주세요.'} /></View>;
   if (!shown.length) return <View style={styles.feed}><Empty text={empty} /></View>;

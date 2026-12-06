@@ -56,7 +56,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     hadTokens.current = hasTokens;
   }, [hasTokens, queryClient]);
 
-  // 받은 /me 를 state/me 에 (useMe() 로 읽는 화면은 그대로 동작해요). 지금 서버가 주는 Me 값은 회원 등급 · 프로예요
+  // 받은 /me 를 state/me 에 (useMe() 로 읽는 화면은 그대로 동작해요). 서버가 주는 Me 값: 회원 등급 · 프로 · 닉네임 · 소개 · 활성 지점
   const accessLevel = me.data?.memberAccessLevel;
   const pro = me.data?.pro;
   useEffect(() => {
@@ -74,6 +74,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (bio !== undefined) updateMe({ bio: bio ?? '' });
   }, [bio]);
+  // 활성 지점 (이름순). 있으면 첫 지점이 내 지점 — 없으면(비회원 · 멤버십 끝남) 내 지점은 기기 값 그대로 둬요
+  const branchNames = me.data?.branches?.map((b) => b.name).join('\n');
+  useEffect(() => {
+    if (branchNames === undefined) return;
+    const names = branchNames ? branchNames.split('\n') : [];
+    updateMe(names.length ? { branches: names, branch: names[0] } : { branches: [] });
+  }, [branchNames]);
 
   const session: Session = !hydrated
     ? { status: 'restoring' }

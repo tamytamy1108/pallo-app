@@ -1,0 +1,125 @@
+/**
+ * AI 미션 대화 채점 · 고치기 · 힌트 빈칸 (talk-grade) — 화면 없이 규칙만.
+ * 장난 글자 · 한국어 답 규칙은 talk-grade-unreadable.test 에 있어요.
+ */
+import type { Mission } from '@/data/situation-content';
+
+import { blankOne, dictOf, fixParts, grade, isJaMis, missionHits, sceneNatural, type Piece } from '../talk-grade';
+
+const mis = (re: string, lv: string, t = 't'): Mission => ({ t, sit: '', ko: '', re, staff: ['', ''], lv: ['', lv, lv, lv, lv], kos: [] });
+const EN = [mis('window', 'Can I have a window seat?'), mis("I'd like to check", "I'd like to check this bag.")];
+const JA = [mis('窓側', '窓側の 席を お願いします。')];
+const fixedText = (parts: Piece[]) => parts.map((p) => p.fix ?? p.t).join('');
+
+describe('missionHits · isJaMis', () => {
+  it('영어: 둥근 따옴표(’)도 미션 표현으로 맞아요 · 대소문자 상관없이', () => {
+    expect(missionHits(EN, 'I’d like to check my bag')).toEqual([false, true]);
+    expect(missionHits(EN, 'A WINDOW seat please')).toEqual([true, false]);
+  });
+  it('일본어: 띄어쓰기 없이 맞춰요 (들린 말에 빈칸이 섞여도)', () => {
+    expect(missionHits(JA, '窓 側の 席')).toEqual([true]);
+  });
+  it('미션 문장 글자로 일본어 장면인지', () => {
+    expect(isJaMis(JA)).toBe(true);
+    expect(isJaMis(EN)).toBe(false);
+  });
+});
+
+describe('grade (영어)', () => {
+  it('미션 표현을 쓰면 good · 오늘의 패턴', () => {
+    expect(grade('I want a window seat for the flight', EN)).toMatchObject({ k: 'good', why: '오늘의 패턴을 썼어요' });
+  });
+  it('이유(because · but …)를 붙이면 good', () => {
+    expect(grade('The room was nice but a bit small', EN)).toMatchObject({ k: 'good', why: '이유까지 말했어요' });
+  });
+  it('일곱 낱말 이상이면 good', () => {
+    expect(grade('The hotel room is very nice today', EN)).toMatchObject({ k: 'good', why: '' });
+  });
+  it('짧은 한 문장은 ok + because 팁', () => {
+    expect(grade('The room is nice', EN)).toMatchObject({ k: 'ok', why: 'because로 이유를 붙여 보면 더 좋아요' });
+  });
+});
+
+describe('grade (일본어)', () => {
+  it('미션 표현 → good', () => {
+    expect(grade('窓側の席をお願いします', JA)).toMatchObject({ k: 'good', why: '오늘의 표현을 썼어요' });
+  });
+  it('から · ので 이유 → good', () => {
+    expect(grade('ホテルが好きだから', JA)).toMatchObject({ k: 'good', why: '이유까지 말했어요' });
+  });
+  it('열두 글자 이상 → good', () => {
+    expect(grade('東京のホテルはとても静かでした', JA)).toMatchObject({ k: 'good', why: '' });
+  });
+  it('짧은 한 문장 → ok + 〜から 팁', () => {
+    expect(grade('ホテルが好きです', JA)).toMatchObject({ k: 'ok' });
+  });
+  it('はい 한마디 → weak', () => {
+    expect(grade('はい', JA).k).toBe('weak');
+  });
+});
+
+describe('fixParts (영어 고치기)', () => {
+  const dict = dictOf(['Do you have a seat preference?'], [['I want a window seat.']], EN);
+  it('혼자 쓴 i → I', () => {
+    expect(fixedText(fixParts('i like it', dict))).toBe('I like it');
+  });
+  it('he have → has · she don’t → doesn’t · they has → have', () => {
+    expect(fixedText(fixParts('he have a bag', dict))).toBe('he has a bag');
+    expect(fixedText(fixParts("she don't like it", dict))).toBe("she doesn't like it");
+    expect(fixedText(fixParts('they has a car', dict))).toBe('they have a car');
+  });
+  it('a + 모음 → an (university · one 은 그대로)', () => {
+    expect(fixedText(fixParts('I want a apple', dict))).toBe('I want an apple');
+    expect(fixedText(fixParts('a university', dict))).toBe('a university');
+  });
+  it('철자: 아는 낱말과 한두 글자 차이 · 두 글자 자리 바꿈도 한 번', () => {
+    expect(fixedText(fixParts('my freind', dict))).toBe('my friend');
+    expect(fixedText(fixParts('windw seat', dict))).toBe('window seat');
+  });
+  it('세 글자 이하 · 문장 가운데 대문자(이름) · 숫자는 그대로', () => {
+    expect(fixParts('sky', dict).some((p) => p.fix)).toBe(false);
+    expect(fixParts('I met Logan', dict).some((p) => p.fix)).toBe(false);
+    expect(fixParts('room 23b', dict).some((p) => p.fix)).toBe(false);
+  });
+  it('띄어쓰기 · 문장부호는 그대로 남아요', () => {
+    expect(fixedText(fixParts('i  like it!', dict))).toBe('I  like it!');
+  });
+});
+
+describe('blankOne (전구 힌트: 한 낱말만 빈칸)', () => {
+  it('미션 핵심 낱말을 빈칸으로', () => {
+    expect(blankOne('Can I have a window seat, please?', EN[0])).toBe('Can I have a ____ seat, please?');
+  });
+  it('미션 낱말이 없으면 가장 긴 낱말 (please · 줄임말은 빼요 · 같은 길이면 앞쪽)', () => {
+    expect(blankOne('Could you call a taxi for me?')).toBe('Could you ____ a taxi for me?');
+    expect(blankOne("I'd like the bill, please.")).toBe("I'd ____ the bill, please.");
+  });
+  it('뺄 낱말뿐이면 그대로', () => {
+    expect(blankOne('Thanks really')).toBe('Thanks really');
+  });
+  it('일본어: 미션 표현이 든 구절의 그 말을 빈칸으로', () => {
+    expect(blankOne('窓側の 席を お願いします。', JA[0])).toBe('____の 席を お願いします。');
+  });
+  it('일본어: 미션 표현이 없으면 가장 긴 구절 (문장부호는 남겨요)', () => {
+    expect(blankOne('窓側の 席を お願いします。')).toBe('窓側の 席を ____。');
+  });
+});
+
+describe('sceneNatural (가게 · 공항에서 더 공손하게)', () => {
+  it('I want / I need → I’d like', () => {
+    expect(sceneNatural('I want a coffee')).toBe("I'd like a coffee.");
+    expect(sceneNatural('I want to check in')).toBe("I'd like to check in.");
+    expect(sceneNatural('I need a taxi.')).toBe("I'd like a taxi.");
+  });
+  it('부탁(can you · can I get)은 Could … ? 로', () => {
+    expect(sceneNatural('can you help me')).toBe('Could you help me?');
+    expect(sceneNatural('Can I get a receipt.')).toBe('Could I get a receipt?');
+  });
+  it('How much 만 → How much is it?', () => {
+    expect(sceneNatural('how much')).toBe('How much is it?');
+  });
+  it('바꿀 게 없으면 null', () => {
+    expect(sceneNatural('Could I have some water?')).toBeNull();
+    expect(sceneNatural('The room is nice.')).toBeNull();
+  });
+});

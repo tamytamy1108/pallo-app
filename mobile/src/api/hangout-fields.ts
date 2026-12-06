@@ -4,7 +4,7 @@
  * 화면 컴포넌트는 불러오지 않아요 (jest 가 깨지지 않게).
  */
 import { NO_LIMIT, WEEK, type Meet } from '@/data/meet';
-import type { CardDesign, MadeCard } from '@/data/poster-colors';
+import { knownDesign, type MadeCard } from '@/data/poster-colors';
 
 /** 서버 정원 무관 (Capacity.UNLIMITED) — 화면은 NO_LIMIT(0) */
 export const SERVER_NO_LIMIT = -1;
@@ -42,7 +42,7 @@ export const endToServer = (t: string) => (t === '24:00' ? '00:00' : t);
 const endOfServer = (t: string) => (t.startsWith('00:00') ? '24:00' : t.slice(0, 5));
 
 export const cardToServer = (c: MadeCard | undefined): HangoutCardValue | null => (c ? { color: c.color, words: c.words, design: c.design ?? null } : null);
-const cardOfServer = (c: HangoutCardValue): MadeCard => ({ color: c.color, words: c.words, design: (c.design ?? undefined) as CardDesign | undefined });
+const cardOfServer = (c: HangoutCardValue): MadeCard => ({ color: c.color, words: c.words, design: knownDesign(c.design) });
 
 /** 'YYYY-MM-DD' + 시작 'HH:mm:ss' + 끝 → wd('금 20:00~22:00') */
 function wdWithEnd(date: string, start: string, end: string) {

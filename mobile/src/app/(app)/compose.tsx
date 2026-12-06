@@ -1,11 +1,12 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { apiErrorMessage } from '@/api/errors';
 import { useCommunityWriteForm, useWriteCommunityPost } from '@/api/use-community';
 import { GrowInput } from '@/components/ui/grow-input';
-import { FramedImage, PhotoFrame } from '@/components/ui/photo-frame';
+import { FramedImage } from '@/components/ui/photo-frame';
 import { PhotoReorderRow } from '@/components/ui/photo-reorder-row';
 import { Pressable } from '@/components/ui/pressable';
 import { LgIcon } from '@/components/lounge/icons';
@@ -21,23 +22,26 @@ import { LG_PCAT } from '@/data/lounge';
 import { getLounge, setLoungeTab } from '@/data/lounge-store';
 import { clampPostRatio, plainFraming, type PhotoFraming } from '@/lib/photo-framing';
 import { useMe } from '@/state/me';
+import { seeSparks } from '@/lib/see';
+import { sparkMonthTalk, sparkNote } from '@/state/sparks';
 
 /*
  * 글쓰기 2단계 (프로토타입 lgPostNew · lgPostStep1 · lgPostStep2).
  * ① 새 게시물: 앨범(한 번에 최대 10장) · 사진 찍기 → 인스타그램처럼 틀 가로는 칸 폭 그대로, 세로는 첫 장 비율 따라 (3:4 ~ 1.91:1 안으로 맞춤).
- *    여러 장이면 모든 장이 첫 장과 같은 틀 — 장마다 두 손가락 확대(최대 4배) · 한 손가락 이동으로 보일 곳을 골라요.
+ *    여러 장이면 모든 장이 첫 장과 같은 틀 — 사진은 틀 가운데로 꽉 채워 보여요 (넘친 쪽은 잘려요).
  *    아래 줄에서 사진 바꾸기 · 꾹 눌러 끌어 순서 바꾸기(첫 장이 바뀌면 틀 비율도 새 첫 장 따라) · + · 사진 빼기.
- *    맞춘 값은 글의 frames(장마다 확대 · 위치) · ratio(틀 비율)로 남아 피드 · 상세 · 저장함이 똑같이 그려요.
+ *    틀 비율은 글의 ratio 로 남아 피드 · 상세 · 저장함이 똑같이 그려요.
+ *    TODO(고도화) 장마다 두 손가락 확대 · 한 손가락 이동으로 보일 곳 고르기 — 서버에 장마다 확대 · 위치(frames) 칸이 생기면
+ *    미리 보기를 components/ui/photo-frame 의 PhotoFrame 으로 바꾸고 frames 를 함께 보내요 (그리는 쪽 FramedImage 는 이미 frames 를 받아요).
  * ② 글쓰기: 글 칸 → '어떤 글인가요?'. ‹ 로 돌아가도 사진 · 카테고리 · 글이 남아요.
  * 올리기: 사진을 한 장씩 `/uploads/images/community-post-image` 로 올린 뒤 `POST /community/posts` (api/use-community useWriteCommunityPost).
  *   가짜 서버는 예전처럼 기기 안 주소 그대로 예시 글에 붙여요. 사진 줄여 올리기(긴 변 1080px)는 아직 안 해요 — 원본 그대로 올라가요.
- *   장마다 맞춘 확대 · 위치(frames)는 아직 서버 칸이 없어 실서버 글은 틀 가운데로 꽉 채워 보여요.
  */
 const MAX_N = 10;
 const MAX_MB = 20;
 const NO_BRANCH_TEXT = '이용 중인 멤버십이 있는 지점에서만 글을 올릴 수 있어요';
 
-/** 고른 사진 · 맞춘 모양 (확대 · 위치 — 원본 비율은 framing.aspect) */
+/** 고른 사진 — framing 은 늘 처음 모양(가운데 · 확대 없음)이고 원본 비율(framing.aspect)로 틀 비율을 정해요 */
 type Draft = { uri: string; framing: PhotoFraming };
 
 export default function ComposeScreen() {
@@ -63,7 +67,7 @@ export default function ComposeScreen() {
     if (okAll.length > room) notes.push(`최대 ${MAX_N}장까지라 ${okAll.length - room}장은 빼고 넣었어요`);
     const got = okAll.slice(0, Math.max(0, room)).map((a): Draft => ({ uri: a.uri, framing: plainFraming(a.width, a.height) }));
     if (!got.length) return showToast(notes[0] ?? `사진은 ${MAX_N}장까지 넣을 수 있어요`);
-    // 새로 넣은 첫 장을 바로 맞추게 골라 둬요
+    // 새로 넣은 첫 장을 바로 크게 보여 줘요
     setDi(drafts.length);
     setDrafts([...drafts, ...got]);
     if (notes.length) showToast(notes.join(' · '));
@@ -91,15 +95,14 @@ export default function ComposeScreen() {
     setDrafts(L);
     setDi(Math.min(di, Math.max(0, L.length - 1)));
   };
-  // 틀 비율 = 첫 장 원본 비율 (한계 밖이면 한계로). 첫 장이 바뀌어도 맞춘 확대 · 위치는 사진 기준이라 그대로 (새 틀 안으로만 다시 맞춰요)
+  // 틀 비율 = 첫 장 원본 비율 (한계 밖이면 한계로)
   const r = clampPostRatio(drafts[0]?.framing.aspect);
-  // 순서를 바꿔도 지금 맞추던 사진은 그대로 골라져 있어요
+  // 순서를 바꿔도 지금 보던 사진은 그대로 골라져 있어요
   const reorder = (next: Draft[]) => {
     const now = drafts[di];
     setDrafts(next);
     if (now) setDi(Math.max(0, next.indexOf(now)));
   };
-  const reframe = (i: number, framing: PhotoFraming) => setDrafts((L) => L.map((d, k) => (k === i ? { ...d, framing } : d)));
 
   const post = () => {
     if (write.isPending) return;
@@ -119,12 +122,14 @@ export default function ComposeScreen() {
     write.mutate(
       { cat: pc[0], text: t, photos: drafts, ratio: r, branchCode: pickedCode, who: me.name },
       {
-        onSuccess: () => {
+        onSuccess: (p) => {
           // 올린 글이 안 보이는 탭이면 커뮤니티로
           const tab = getLounge().tab;
           if (tab !== 'all' && tab !== 'com') setLoungeTab('com');
           close();
-          showToast('커뮤니티에 올렸어요');
+          // 이달의 소통: 실서버는 응답(sparks)으로, 가짜 서버는 앱 장부로 (마지막 점검 2026-12-07 — 글을 써도 안 쌓였어요)
+          const got = p.sparks ?? sparkMonthTalk();
+          showToast('커뮤니티에 올렸어요' + sparkNote(got), seeSparks(got));
         },
         onError: (e: unknown) => showToast(apiErrorMessage(e)),
       },
@@ -151,9 +156,8 @@ export default function ComposeScreen() {
         {step === 1 ? (
           cur ? (
             <View>
-              {/* 사진(주소)이 같으면 같은 틀 — 순서를 바꿔 번호만 바뀌어도 다시 불러오지 않아요 */}
-              <CropFrame key={cur.uri} d={cur} r={r} onChange={(f) => reframe(di, f)} onRemove={removeCur} />
-              {/* 아래 사진 줄: 누르면 그 사진 맞추기 · 꾹 눌러 끌면 순서 바꾸기 (첫 장이 게시물 첫 사진) */}
+              <PreviewFrame key={cur.uri} d={cur} r={r} onRemove={removeCur} />
+              {/* 아래 사진 줄: 누르면 그 사진 크게 보기 · 꾹 눌러 끌면 순서 바꾸기 (첫 장이 게시물 첫 사진) */}
               <PhotoReorderRow
                 items={drafts}
                 keyOf={(d) => d.uri}
@@ -165,7 +169,7 @@ export default function ComposeScreen() {
                   <Pressable
                     onPress={() => setDi(i)}
                     accessibilityRole="button"
-                    accessibilityLabel={`${i + 1}번째 사진 맞추기`}
+                    accessibilityLabel={`${i + 1}번째 사진 보기`}
                     accessibilityState={{ selected: i === di }}
                     {...a11y}
                     style={[styles.sth, { width: 58 * r }, i === di && styles.sthOn]}>
@@ -256,14 +260,32 @@ export default function ComposeScreen() {
 }
 
 /**
- * 사진 맞추기 틀 (게시물 틀 비율 r = 첫 장 비율, 3:4 ~ 1.91:1): 두 손가락 확대(최대 4배) · 한 손가락 이동 · 두 번 눌러 처음대로.
+ * 세로로 긴 사진: 시트는 이미 화면 위 끝(바깥 눌러 닫을 자리 72)까지 커져 있어서, 틀이 폭 그대로면 시트 안을 위아래로 스크롤해야 했어요.
+ * 사진 맞추기 화면이 스크롤 없이 한눈에 들어오게 — 틀 높이를 남는 높이까지로 줄이고 (비율 그대로 · 가운데) 폭을 그만큼 좁혀요 (2026-12-04).
+ * CHROME = 시트 손잡이 · 제목 · 아래 사진 줄 · 안내 줄 · 다음 버튼 칸 높이를 더한 값.
+ */
+const CHROME = 330;
+function usePreviewFit(r: number) {
+  const { height: winH, width: winW } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const maxH = winH - insets.top - 72 - insets.bottom - CHROME;
+  const full = winW - 36;
+  if (maxH <= 0 || full / r <= maxH) return null;
+  return { width: Math.max(160, maxH * r), alignSelf: 'center' as const };
+}
+
+/**
+ * 올릴 사진 미리 보기 틀 (게시물 틀 비율 r = 첫 장 비율, 3:4 ~ 1.91:1) — 틀 가운데로 꽉 채워 보여요.
  * 피드 카드 사진 칸과 같은 모양 — 가로는 칸 폭 그대로(넘치지 않아요), 세로는 폭 / r. 사진이 틀보다 길면 넘친 쪽이 잘려 보여요.
  */
-function CropFrame({ d, r, onChange, onRemove }: { d: Draft; r: number; onChange: (f: PhotoFraming) => void; onRemove: () => void }) {
-  return (
-    <PhotoFrame uri={d.uri} framing={d.framing} onChange={onChange} style={[styles.prev, { aspectRatio: r }]} accessibilityLabel="올릴 사진 미리 보기 · 끌어서 위치 맞추기">
+function PreviewFrame({ d, r, onRemove }: { d: Draft; r: number; onRemove: () => void }) {
+    const fit = usePreviewFit(r);
+
+    return (
+    <View style={[styles.prev, { aspectRatio: r }, fit]}>
+      <FramedImage uri={d.uri} framing={d.framing} accessibilityLabel="올릴 사진 미리 보기" />
       <LgButton label="사진 빼기" tone="white" height={34} fontSize={12.5} onPress={onRemove} style={styles.unimg} />
-    </PhotoFrame>
+    </View>
   );
 }
 

@@ -47,6 +47,7 @@ import {
   setClubMeetingVacancyAlert,
   updateClubPost,
   uploadClubBoardPhoto,
+  writeClubJoinGreeting,
   type ClubBoardCategory,
   type ClubBoardPostRow,
   type ClubChatPage,
@@ -58,6 +59,7 @@ import {
 } from './club-detail';
 import type { ClubDetail } from './meet-lounge';
 import { meQuery, queryKeys } from './queries';
+import { refreshAfterServerReward } from './server-rewards';
 
 /** 채팅을 다시 받는 간격 (실시간 연결 대신) */
 export const CHAT_POLL_MS = 5000;
@@ -137,8 +139,15 @@ function useMembershipMutation<V>(id: string, fn: (v: V) => Promise<ClubDetail>)
   return useMutation({ mutationFn: fn, onSuccess: (d) => afterMembership(queryClient, id, d) });
 }
 
-/** 가입 신청 — 서버는 방장 승인제라 응답의 viewerRole 이 PENDING 이에요 */
-export const useJoinClub = (id: string) => useMembershipMutation<void>(id, () => joinClub(id));
+/** 가입 신청 — 서버는 방장 승인제라 응답의 viewerRole 이 PENDING 이에요. greeting(선택)은 승인되면 게시판 '가입 인사' 글이 돼요 */
+export const useJoinClub = (id: string) => useMembershipMutation<string | void>(id, (greeting) => joinClub(id, greeting || undefined));
+/**
+ * 대기 중인 가입 신청에 인사 남기기 · 바꾸기 (가입 신청 뒤 '가입 인사' 창). 승인되면 서버가 게시판 '가입 인사' 글로 올리고
+ * 첫 인사 보상(+20✦)도 그때 줘요 — 지금은 받는 게 없어요.
+ */
+export function useWriteClubJoinGreeting(id: string) {
+  return useMutation({ mutationFn: (greeting: string) => writeClubJoinGreeting(id, greeting) });
+}
 /** 신청 취소 · 나가기 */
 export const useLeaveClub = (id: string) => useMembershipMutation<void>(id, () => leaveClub(id));
 /** 방장: 가입 승인 */
@@ -157,9 +166,12 @@ export const useKickClubMember = (id: string) => useMembershipMutation<{ members
 
 /* ───────── 게시판 ───────── */
 
-/** 화면 글 종류 ↔ 서버 카테고리. 가입 인사는 서버에 따로 없어 '자유'(FREE)로 올려요 · 옛 '질문'은 모임 후기 칸에 보여요 */
-const KIND_OF: Record<ClubBoardCategory, BoardPost['k']> = { NOTICE: 'note', REVIEW: 'rev', FREE: 'hi', QUESTION: 'rev' };
-export const CATEGORY_OF: Record<BoardPost['k'], ClubBoardCategory> = { note: 'NOTICE', rev: 'REVIEW', hi: 'FREE' };
+/**
+ * 화면 글 종류 ↔ 서버 카테고리. 가입 인사 = GREETING (2026-12-03). 그 전 앱이 가입 인사로 올린 글은 서버에 '자유'(FREE)로 남아 있어
+ * 그대로 '가입 인사' 칸에 보여요 (앱에 '자유' 칸이 없어요 — 고치면 GREETING 으로 바뀌어요) · 옛 '질문'은 모임 후기 칸에 보여요
+ */
+const KIND_OF: Record<ClubBoardCategory, BoardPost['k']> = { NOTICE: 'note', REVIEW: 'rev', GREETING: 'hi', FREE: 'hi', QUESTION: 'rev' };
+export const CATEGORY_OF: Record<BoardPost['k'], ClubBoardCategory> = { note: 'NOTICE', rev: 'REVIEW', hi: 'GREETING' };
 
 /** 서버 글을 그리는 모양 — 기기 글 모양 + 서버가 정한 값 */
 export type ServerBoardPost = BoardPost & { /** 쓴 사람 서버 합성 얼굴 이미지 주소 */ face: string | null; postId: number; liked: boolean; comments: number; canComment: boolean; canEdit: boolean; host: boolean; photos: string[] };
@@ -205,12 +217,17 @@ function useBoardMutation<V, R>(id: string, fn: (v: V) => Promise<R>, extra: (qc
 /** 글 하나에 붙일 수 있는 사진 수 (백엔드 ClubBoardPost.MAX_PHOTOS) */
 export const CLUB_BOARD_MAX_PHOTOS = 10;
 
-/** 글쓰기 (공지 · 필독은 방장만 — 서버가 403). photos = 고른 사진(기기 uri) — 한 장씩 올린 뒤 그 path 로 글을 보내요 (사진첩에도 모여요) */
+/**
+ * 글쓰기 (공지 · 필독은 방장만 — 서버가 403). photos = 고른 사진(기기 uri) — 한 장씩 올린 뒤 그 path 로 글을 보내요 (사진첩에도 모여요).
+ * 첫 글 · 첫 인사 보상은 서버가 줘요 — 응답 sparks 를 화면이 토스트에 붙이고, 여기선 잔액만 다시 받아요
+ */
 export const useCreateClubPost = (id: string) =>
   useBoardMutation<{ k: BoardPost['k']; title: string; content: string; pinned: boolean; photos?: string[] }, ClubBoardPostRow>(id, async (v) => {
     const imagePaths: string[] = [];
     for (const uri of v.photos ?? []) imagePaths.push(await uploadClubBoardPhoto(uri));
-    return createClubPost(id, { category: CATEGORY_OF[v.k], title: v.title, content: v.content, pinned: v.pinned, imagePaths });
+    const row = await createClubPost(id, { category: CATEGORY_OF[v.k], title: v.title, content: v.content, pinned: v.pinned, imagePaths });
+    refreshAfterServerReward({ sparks: row.sparks });
+    return row;
   });
 /** 서버가 준 사진 주소인지 (고칠 때 그대로 두는 사진 — 다시 올리지 않아요). 기기 사진은 file: · blob: · content: · data: */
 const isServerPhoto = (uri: string) => /^https?:\/\//i.test(uri);

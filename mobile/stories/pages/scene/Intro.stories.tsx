@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import { userEvent, within } from 'storybook/test';
 
 import SceneScreen from '@/app/(app)/scene/[id]/index';
-import { SCENE_STEPS, sceneStepKey } from '@/data/situation';
+import { DEFAULT_TIER_LV, SCENE_STEPS, sceneStepKey } from '@/data/situation';
 import { markDone, savePos } from '@/state/progress';
 
 import { LOADING_FOREVER } from '../../_support/api';
@@ -14,7 +14,7 @@ import { pickedAll } from '../../scene/_scene';
  * 단계를 누르면 단계 팝업, 위 가운데를 누르면 퀘스트 목록 시트. 비회원은 상황 맵마다 퀘스트 1만 열려요.
  */
 const at = (id: string) => ({ route: { params: { id }, pathname: `/scene/${id}` } });
-const key = (i: number) => sceneStepKey('travel-1', SCENE_STEPS[i].id);
+const key = (i: number) => sceneStepKey('travel-1', SCENE_STEPS[i].id, DEFAULT_TIER_LV);
 const tap = (name: RegExp | string) => async () => {
   await userEvent.click(await within(document.body).findByRole('button', { name }));
 };

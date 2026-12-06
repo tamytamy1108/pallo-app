@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import type { ExpoSpeechRecognitionModuleType } from 'expo-speech-recognition/build/ExpoSpeechRecognitionModule.types';
 import { isJaText, speechLocale } from '@/lib/study-lang';
+import { stopReaction } from '@/lib/tts';
 
 
 /*
@@ -112,8 +113,19 @@ type Handlers = {
  * - start() 하면 사용자가 stop() 할 때까지 계속 들어요. 폰 · 브라우저가 스스로 듣기를 끝내도 조용히 다시 켜요.
  * - 새로 켜기 전에 이전 듣기를 완전히 끝내요 (끝나지 않은 채 또 켜면 브라우저가 더 이상 안 들어요).
  */
+/** 지금 마이크로 듣는 화면 수 — 리액션 한마디(lesson/react-voice)가 듣는 중에 소리 내 답으로 들어가지 않게 */
+let micOn = 0;
+export const isMicOn = () => micOn > 0;
+
 export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
   const [listening, setListening] = useState(false);
+  useEffect(() => {
+    if (!listening) return;
+    micOn += 1;
+    return () => {
+      micOn -= 1;
+    };
+  }, [listening]);
   const [problem, setProblem] = useState<SpeechProblem | null>(() => offReason(speechLocale()));
   const [available, setAvailable] = useState(problem === null);
   const handlers = useRef<Handlers>({ onText, onPause, onEnd, onProblem });
@@ -302,6 +314,8 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
 
   /** hints: 이 문제의 낱말들 — 폰(애플 · 구글) 음성 인식이 이 낱말 쪽으로 더 잘 알아들어요 (웹은 무시) */
   const start = async (wordHints: string[] = []) => {
+    // 리액션 한마디를 읽는 중이면 멈춰요 (그 소리가 내 답으로 들리지 않게)
+    stopReaction();
     // 일본어 레슨(lessonja)이 정했거나, 들을 말(hints)이 일본어면(상황 맵 일본어 버전) 일본어로 들어요
     const nextLang = wordHints.some(isJaText) ? 'ja-JP' : speechLocale();
     const off = offReason(nextLang);

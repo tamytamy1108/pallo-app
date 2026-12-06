@@ -1,6 +1,7 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
@@ -19,14 +20,16 @@ import { situationMapsQuery } from '@/api/queries';
 import { lockedChapter } from '@/components/common/trial-guide';
 import { hopToScene, setLib } from '@/components/library/library-state';
 import { mapLang, sceneOpen } from '@/data/library';
-import { findScene, SCENE_STEPS, sceneIdOf, sceneStepKey, type SceneStepId } from '@/data/situation';
+import { findScene, SCENE_STEPS, sceneIdOf, sceneStepKey, type QuizLevel, type SceneStepId } from '@/data/situation';
 import { canUse, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
 import { setNoListen, useLearnPrefs } from '@/state/learn-prefs';
-import { awardPoints, rewardMark, sparksSince } from '@/state/ledger';
+import { awardPoints, deviceRewards, rewardMark, sparksSince } from '@/state/ledger';
 import { clearPos, DAILY_GOAL, getTodayDone, isDone, markDone, sceneKey } from '@/state/progress';
 import { sceneQuestTitle, shareQuest } from '@/state/quest-share';
 import { stopSpeaking } from '@/lib/tts';
+
+import { getQuizLevel, SceneLang, useQuizLevel } from './scene-store';
 
 
 /**
@@ -41,8 +44,13 @@ const UPSELL_AFTER_MS = 350;
 /** 장면 연습의 마지막 단계 (5번 AI 미션 대화) — 이 단계를 끝낼 때만 장면이 완료돼요 */
 const LAST_STEP = SCENE_STEPS[SCENE_STEPS.length - 1].id;
 
-/** 버튼 규칙: 5번 단계이고 앞 네 단계를 다 끝냈으면 '완료하기', 아니면 '다음' */
-export const sceneDoneLabel = (sceneId: string, stepId: SceneStepId) => (stepId === LAST_STEP && SCENE_STEPS.every((s) => s.id === stepId || isDone(sceneStepKey(sceneId, s.id))) ? '완료하기' : '다음');
+/** 버튼 규칙: 5번 단계이고 (지금 난이도에서) 앞 네 단계를 다 끝냈으면 '완료하기', 아니면 '다음' */
+export const sceneDoneLabel = (sceneId: string, stepId: SceneStepId, lv: QuizLevel) => (stepId === LAST_STEP && SCENE_STEPS.every((s) => s.id === stepId || isDone(sceneStepKey(sceneId, s.id, lv))) ? '완료하기' : '다음');
+
+/** 지금 난이도로 sceneDoneLabel (단계 화면 안 · SceneLang 안에서) */
+export function useSceneDoneLabel(sceneId: string, stepId: SceneStepId) {
+  return sceneDoneLabel(sceneId, stepId, useQuizLevel());
+}
 
 /**
  * 다음 장면 버튼 글자: '기내 주문하러 가볼까요?' · '택시 타기 하러 가볼까요?' (…기 로 끝나면 띄어서) · 장소(…관 · …점)는 '도서관에 가볼까요?'
@@ -54,6 +62,9 @@ export const nextSceneLabel = (title: string) => (/[관점]$/.test(title) ? `${t
  * 축하 화면에서 '이어서 하기' = 다음 단계, 아니면 장면 화면으로.
  */
 export function useStepFinish(sceneId: string, stepId: SceneStepId) {
+  // 진도는 난이도마다 따로 (끝낼 때의 난이도 · 퀴즈 결과에서 다른 난이도로 다시 풀면 그 난이도)
+  const lang = useContext(SceneLang);
+  const tierNow = useQuizLevel();
   const [cel, setCel] = useState<{ result: CelebrateResult; next: SceneStepId | null; nextScene: { map: string; from: number; to: number; title: string } | null; nextMap: { id: string; title: string } | null; lockedNext: { no: number; title: string } | null } | null>(null);
   const maps = useQuery(situationMapsQuery());
   const allOpen = useMe((m) => canUse(m, 'allChapters'));
@@ -86,44 +97,49 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
   const finish = (score?: { right: number; total: number }) => {
     stopSpeaking();
     const step = SCENE_STEPS.find((s) => s.id === stepId) ?? SCENE_STEPS[0];
-    const key = sceneStepKey(sceneId, stepId);
+    const lv = getQuizLevel(lang);
+    const keyOf = (id: SceneStepId) => sceneStepKey(sceneId, id, lv);
+    const key = keyOf(stepId);
     const mark = rewardMark();
     const first = markDone(key);
     clearPos(key);
+    // 포인트: 난이도마다 그 단계를 처음 끝낼 때 한 번 (멱등키 'step:키' 에 난이도가 들어 있어요 · 초급은 예전 키라 이미 받은 사람은 또 받지 않아요)
     if (first) awardPoints(`step:${key}`, 'step', step.xp);
-    const allDone = SCENE_STEPS.every((s) => isDone(sceneStepKey(sceneId, s.id)));
+    const allDone = SCENE_STEPS.every((s) => isDone(keyOf(s.id)));
     // 장면 완료(지도에 도장 · 종이비행기 · 다음 장면 버튼)는 5번 단계를 끝낼 때만 — 순서를 바꿔 다른 단계가 마지막이어도 5번을 끝내야 완료돼요 (사용자 결정 2026-12-01)
     const questDone = allDone && stepId === LAST_STEP;
     const stamp = questDone ? markDone(sceneKey(sceneId)) : false;
     // 장면을 다 끝낸 순간 팔로워에게 '퀘스트 성공' (state/quest-share)
     if (stamp) shareQuest({ key: sceneKey(sceneId), title: sceneQuestTitle(sceneId), href: `/scene/${sceneId}` });
+    // 큰 축하(종이비행기): 지도 도장을 처음 받을 때 · 다른 난이도를 처음 다 끝낼 때도 (그 난이도의 5번을 처음 끝낸 순간)
+    const big = stamp || (questDone && first);
     // 다음 단계: 아직 안 한 단계 · 다 했는데 장면이 아직 완료 안 됐으면 5번으로 (5번을 끝내야 완료)
     // 다 끝낸 퀘스트를 다시 하는 중이면 순서상 다음 단계로 (미션 익히기 → 상황 롤플레이 …) — 전에는 다음이 없어서 퀘스트 화면으로 돌아갔어요 (2026-12-03)
     const at = SCENE_STEPS.findIndex((s) => s.id === stepId);
-    const nextStep = SCENE_STEPS.find((s) => !isDone(sceneStepKey(sceneId, s.id))) ?? (isDone(sceneKey(sceneId)) ? SCENE_STEPS[at + 1] : SCENE_STEPS[SCENE_STEPS.length - 1]);
+    const nextStep = SCENE_STEPS.find((s) => !isDone(keyOf(s.id))) ?? (isDone(sceneKey(sceneId)) ? SCENE_STEPS[at + 1] : SCENE_STEPS[SCENE_STEPS.length - 1]);
     // 축하음 · 진동은 축하 화면이 내요 (여기서 또 울리면 두 소리가 겹쳐요)
     setCel({
       result: {
         correct: score?.right ?? 0,
         total: score?.total ?? 0, // 점수 없는 단계(따라 말하기)는 정확도 칸 없이
-        points: first ? step.xp : 0,
+        points: first && deviceRewards() ? step.xp : 0,
         goalDone: Math.min(getTodayDone(), DAILY_GOAL),
         goalTotal: DAILY_GOAL,
         sparks: sparksSince(mark),
         // 다섯 단계를 다 끝낸 순간: '장면 연습 완료!' 노랑 큰 축하 (프로토타입 stageDone · stageName = '장면 연습')
-        unitComplete: stamp,
-        tier: stamp ? 'session' : 'step',
-        title: stamp ? '퀘스트 완료!' : `${step.t} 완료!`,
+        unitComplete: big,
+        tier: big ? 'session' : 'step',
+        title: big ? '퀘스트 완료!' : `${step.t} 완료!`,
         // 장면 연습: 단계 완료는 보라 칸 · 다 끝내면 종이비행기 장면
         scene: true,
         // 다시 하는 단계는 포인트가 없어서 버튼에 +P 를 안 붙여요
-        nextPoints: nextStep && !isDone(sceneStepKey(sceneId, nextStep.id)) ? nextStep.xp : undefined,
+        nextPoints: deviceRewards() && nextStep && !isDone(keyOf(nextStep.id)) ? nextStep.xp : undefined,
         // 위 진행 줄: 단계마다 '지금 몇 번째 단계' (3/5) · 퀘스트를 다 끝낸 종이비행기 축하 화면엔 진행 줄 없이 (사용자 요청 2026-12-03)
-        where: stamp
+        where: big
           ? undefined
           : {
-              groups: [{ label: '단계', cells: SCENE_STEPS.map((s) => (s.id === stepId ? 'now' : isDone(sceneStepKey(sceneId, s.id)) ? 'done' : 'todo')) }],
-              label: `단계 ${SCENE_STEPS.findIndex((s) => s.id === stepId) + 1}/${SCENE_STEPS.length}`,
+              groups: [{ label: '진행', cells: SCENE_STEPS.map((s) => (s.id === stepId ? 'now' : isDone(keyOf(s.id)) ? 'done' : 'todo')) }],
+              label: `진행 ${SCENE_STEPS.findIndex((s) => s.id === stepId) + 1}/${SCENE_STEPS.length}`,
               note: step.t,
             },
       },
@@ -168,7 +184,7 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
       homeLabel="퀘스트 화면으로"
     />
   ) : null;
-  return { finish, celebrate, finished: cel != null };
+  return { finish, celebrate, finished: cel != null, doneLabel: sceneDoneLabel(sceneId, stepId, tierNow) };
 }
 
 /**
@@ -176,6 +192,7 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
  * X 는 '정말 그만할까요?' (끝낸 뒤엔 바로 장면 화면으로). onQuit 에서 멈춘 곳을 저장해요.
  */
 export function StepShell({
+  saves = false,
   sceneId,
   progress,
   title,
@@ -184,6 +201,8 @@ export function StepShell({
   dev,
   children,
 }: {
+  /** 그만둔 자리를 남기는 단계(상황 퀴즈)만 '여기까지 한 건 저장돼요' — 다른 단계는 다음에 처음부터 (2026-12-03) */
+  saves?: boolean;
   sceneId: string;
   /** 진행 막대 (index 0부터) — 없으면 제목 줄 */
   progress?: { index: number; total: number };
@@ -229,14 +248,18 @@ export function StepShell({
           <SoundButton off={noListen} onPress={toggleSound} />
         </View>
       )}
-      <View style={styles.flex}>{children}</View>
+      <View style={styles.flex}>
+        {children}
+        {/* 위 막대 아래로 스크롤되는 내용은 크림색으로 스르르 사라져요 — 선에 뚝 잘려 보이지 않게 (아래 반응 띠와 같은 결 · 점검 2026-12-05) */}
+        <LinearGradient pointerEvents="none" colors={TOP_FADE} style={styles.topFade} />
+      </View>
       {finished ? null : <DevSkip onNext={dev?.next} onFinish={dev?.finish} />}
       {/* 그만할까요?: 스터디 맵 레슨과 같은 아래 카드 (LessonModal) · 바탕을 누르면 계속하기 */}
       <LessonModal
         open={ask}
         img="purple"
         title="정말 그만할까요?"
-        desc="여기까지 한 건 저장돼요"
+        desc={saves ? '여기까지 한 건 저장돼요' : '다음에는 처음부터 해요'}
         yes="계속하기"
         no="그만하기"
         onYes={() => setAsk(false)}
@@ -251,7 +274,11 @@ export function StepShell({
   );
 }
 
+/** 위 가장자리 흐림: 크림 → 투명 */
+const TOP_FADE = [Colors.cream, 'rgba(251,246,234,0)'] as const;
+
 const styles = StyleSheet.create({
+  topFade: { position: 'absolute', left: 0, right: 0, top: 0, height: 14 },
   safe: { flex: 1, backgroundColor: Colors.cream },
   flex: { flex: 1 },
   // 제목 줄도 레슨 위 줄(LessonTop)과 같은 높이 · 여백 · X 40 · 소리 버튼

@@ -80,11 +80,11 @@
 
 | 관리할 것 | 칸 | 지금 값 |
 |---|---|---|
-| 디자인 | key · 이름 · 켜기/끄기 · 순서 | circle 큰 원 · stripe 줄무늬 띠 · char 무대 캐릭터 · wave 물결 · diag 사선 띠 · bubble 말풍선 · big 큰 글자 · stage 무대 조명 · check 체크 띠 · half 반반 |
+| 디자인 | key · 이름 · 켜기/끄기 · 순서 | stripe 줄무늬 띠 · wave 물결 · diag 사선 띠 · bubble 말풍선 · big 큰 글자 · half 반반 · polaroid 폴라로이드 · note 형광펜 노트 · film 필름 · rainbow 무지개 · hill 팔로 언덕 · flag 팔로 깃발 · ticket 탑승권 · game 게임 화면 · neon 네온 사인 · cassette 카세트테이프 · comic 만화 컷 · counter 팔로 카운터 · jersey 등번호 · stamp 우표 (2026-12-04 · 뺀 circle → rainbow · char → hill · check → diag · stage → neon 으로 그려요) |
 | 색 | 이름 · hex · 어두운 색(글자 노랑) · 무늬 색 · 켜기/끄기 · 순서 | 팔로 옐로 #FFE200 · 로즈 핑크 #D0798E · 팔로 퍼플 #493087 · 스카이 #8FA6DC · 라벤더 #E5DDF6 · 민트 #7FD6A8 · 코랄 #FF8A6B · 오렌지 #FFB547 · 블루 #2F6FD0 · 레드 #E5484D · 잉크 #1E1A2B · 크림 #FBF6EA |
 | 분류별 기본 포스터 | 챌린지 분류 코드마다 바탕색 + 문구 두 줄 (사진도 카드도 없을 때) | HEALTH 스카이 EAT / WELL · MOVE 스카이 MOVE / DAILY · HABIT 라벤더 STUDY / HABIT · MORNING 퍼플 WAKE / UP · FREE 라벤더 MY / CHAL… |
 
-- **디자인 그림(무늬 모양)은 앱이 그려요.** 서버는 key 만 관리해요 — 새 디자인을 더하려면 앱도 같이 내야 해요. 앱이 모르는 key 는 '큰 원'으로 그려요.
+- **디자인 그림(무늬 모양)은 앱이 그려요.** 서버는 key 만 관리해요 — 새 디자인을 더하려면 앱도 같이 내야 해요. 앱이 모르는 key 는 '무지개'로 그려요.
 - 끈 디자인 · 색은 **새로 만들 때만** 안 보여요. 이미 만든 카드는 그대로 보여요.
 - 챌린지 승인 화면에서 그 챌린지의 대표 카드 미리보기 (필요하면 운영자가 색 · 문구 고치기).
 - 앱이 받는 곳: `GET /card-options` (new · 제안) → `{designs, colors, categoryDefaults}`. 받기 전 · 실패하면 앱에 든 값으로 그려요.

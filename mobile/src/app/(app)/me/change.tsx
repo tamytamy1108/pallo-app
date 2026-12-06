@@ -901,7 +901,7 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
           <ConfirmDialog
             open={overAsk}
             title="이 날은 복귀일로 고를 수 없어요"
-            message={useEnd ? `${ms.name} 사용 가능 기간은 ${ymd(useEnd)}까지예요. 이 기간을 넘어 연기할 수는 없어요. 그 전 날로 골라 주세요.` : undefined}
+            message={useEnd ? `${ms.name} 사용 가능 기간은 ${ymd(useEnd)}까지예요. 이 기간을 넘어 연기할 수는 없어요. 그 전날로 골라 주세요.` : undefined}
             confirmLabel="날짜 다시 고르기"
             onConfirm={() => setOverAsk(false)}
             onCancel={() => setOverAsk(false)}
@@ -1402,7 +1402,7 @@ function Foot({ note, label, ok, onPress }: { note: string; label: string; ok: b
 }
 
 const styles = StyleSheet.create({
-  body: { paddingTop: 8, gap: 10 },
+  body: { gap: 10 },
   dim: { opacity: 0.45 },
   q: { marginTop: 14, fontFamily: Font.body900, fontSize: 17, lineHeight: 24 },
   q2: { marginTop: 8, fontFamily: Font.body900, fontSize: 13, lineHeight: 19, color: Colors.inkSub },

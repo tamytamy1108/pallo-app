@@ -7,9 +7,11 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { rewardAttendance } from '@/components/home/attendance';
 
+import { apiConfig } from './config';
 import { cancelPreCheckIn, sendCheckIn, sendPreCheckIn, type TodayCourse } from './home';
 import { queryKeys, todayCoursesQuery } from './queries';
 import { queryClient } from './query-client';
+import { announceServerReward } from './server-rewards';
 
 const EMPTY: TodayCourse[] = [];
 
@@ -43,12 +45,19 @@ export function useToggleRsvp() {
   });
 }
 
-/** QR 출석 — 서버가 QR 로 테이블을, 배정으로 자리(LEADER/MEMBER)를 정해요. 포인트 · 이번 주 몇 번째는 아직 기기 장부 */
+/**
+ * QR 출석 — 서버가 QR 로 테이블을, 배정으로 자리(LEADER/MEMBER)를 정해요.
+ * 포인트 · 스파크 · 이번 주 몇 번째: 실서버는 응답 값 그대로 (스파크는 토스트 · 잔액 · 랭킹 다시 받기), 가짜 서버는 기기 장부
+ */
 export function useCheckIn() {
   return useMutation({
     mutationFn: async ({ sessionId, qr }: { sessionId: string; qr: string }) => {
       const res = await sendCheckIn({ sessionId, qr });
-      return { ...res, ...rewardAttendance(res.sessionId) };
+      if (apiConfig.useMock) return { ...res, ...rewardAttendance(res.sessionId) };
+      const reward = { firstTime: !!res.firstTime, points: res.points ?? 0, weekCount: Math.max(res.weekCount ?? 0, 1) };
+      // 포인트 · 이번 주 몇 번째는 출석 완료 시트가 보여 줘요 — 토스트엔 스파크만
+      announceServerReward({ points: res.points, sparks: res.sparks }, { points: false });
+      return { ...res, ...reward };
     },
     onSettled: refreshToday,
   });

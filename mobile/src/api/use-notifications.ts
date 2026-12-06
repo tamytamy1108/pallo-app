@@ -6,14 +6,12 @@
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { markAllNotiRead, markNotiRead, useArrivedNotis, useNotiRead } from '@/components/home/noti-state';
 import type { Noti, NotiIcon } from '@/data/home';
 import { agoLabel } from '@/lib/when';
 
-import { apiConfig } from './config';
 import {
   fetchNotifications,
-  localNotificationItem,
+  likeNotification,
   markAllNotificationsRead,
   markNotificationRead,
   type NotificationCategory,
@@ -46,10 +44,10 @@ export type NotiRowView = {
   who?: Noti['who'];
   badge?: Noti['badge'];
   action?: string;
-  /** 줄 버튼이 [좋아요] 하트 (같이 갈래요? 알림) */
+  /** 줄 버튼이 [좋아요] 하트 (받은 '같이 갈래요?' 알림 · meta SESSION_INVITE) */
   like: boolean;
-  /** 앱을 쓰는 동안 기기에서 생긴 알림 — 읽음을 기기에만 남겨요 (서버에 없는 id) */
-  local: boolean;
+  /** [좋아요]를 눌렀는지 */
+  liked: boolean;
 };
 
 /** 알림 → 갈 화면. 모르는 meta 모양이면 null (읽음만) */
@@ -78,14 +76,14 @@ function iconOf(item: NotificationItem): NotiIcon {
   return 'tack';
 }
 
-function toRow(item: NotificationItem, local: boolean, readOnDevice: boolean): NotiRowView {
+function toRow(item: NotificationItem): NotiRowView {
   const x = item.extras;
   return {
     id: item.id,
     title: item.title,
     body: item.body,
     time: x?.time ?? agoLabel(Date.parse(item.createdAt)),
-    read: item.read || readOnDevice,
+    read: item.read,
     href: hrefOfItem(item),
     refType: item.meta?.kind === 'REFERENCE' ? item.meta.referenceType : null,
     toMyLast: !!x?.toMyLast,
@@ -93,33 +91,23 @@ function toRow(item: NotificationItem, local: boolean, readOnDevice: boolean): N
     who: x?.who,
     badge: x?.badge,
     action: x?.action,
-    like: !!x?.like,
-    local,
+    like: item.meta?.kind === 'SESSION_INVITE',
+    liked: item.meta?.kind === 'SESSION_INVITE' && item.meta.liked,
   };
 }
 
 /**
  * 알림함 목록 — 최신 순, 끝까지 내리면 fetchNextPage 로 다음 쪽을 이어 붙여요.
- * 실서버일 때는 앱을 쓰는 동안 기기에서 생긴 알림(지점 연동 결과 등)을 맨 위에 더해요 (가짜 서버는 이미 섞어 줘요).
+ * 가짜 서버는 기기 알림(개발용 흉내 · 예시)을 응답에 섞어 줘요 (api/notifications mockFeed).
  */
 export function useNotificationFeed(category: NotificationCategory | null) {
-  const readOnDevice = useNotiRead();
-  const arrived = useArrivedNotis();
   const q = useInfiniteQuery({
     queryKey: queryKeys.notifications(category),
     queryFn: ({ pageParam, signal }) => fetchNotifications({ category, cursor: pageParam }, { signal }),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
   });
-  const rows = useMemo(() => {
-    const server = (q.data?.pages ?? []).flatMap((p) => p.items).map((i) => toRow(i, false, !!readOnDevice[i.id]));
-    if (apiConfig.useMock) return server;
-    const local = arrived
-      .map((n) => localNotificationItem(n, !!readOnDevice[n.id]))
-      .filter((i) => !category || i.category === category)
-      .map((i) => toRow(i, true, false));
-    return [...local, ...server];
-  }, [q.data, arrived, readOnDevice, category]);
+  const rows = useMemo(() => (q.data?.pages ?? []).flatMap((p) => p.items).map(toRow), [q.data]);
   return { q, rows };
 }
 
@@ -139,24 +127,49 @@ const refreshAll = (queryClient: ReturnType<typeof useQueryClient>) =>
     queryClient.invalidateQueries({ queryKey: queryKeys.unreadNotifications }),
   ]);
 
-/** 한 줄 읽음 — 기기 알림은 기기에만, 나머지는 서버에. 실패하면 다시 받아서 원래대로 보여요 */
+/** 한 줄 읽음. 실패하면 다시 받아서 원래대로 보여요 */
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (row: Pick<NotiRowView, 'id' | 'local'>) => (row.local ? Promise.resolve(markNotiRead(row.id)) : markNotificationRead(row.id)),
+    mutationFn: (row: Pick<NotiRowView, 'id'>) => markNotificationRead(row.id),
     onMutate: (row) => markCachedRead(queryClient, (id) => id === row.id),
     onSettled: () => refreshAll(queryClient),
   });
 }
 
-/** 모두 읽음 — 탭과 상관없이 서버 알림 전부 + 기기 알림 */
+/** 캐시에 있는 알림함 목록(모든 탭)에서 그 '같이 갈래요?' 줄의 좋아요를 바로 바꿔요 */
+function setCachedLiked(queryClient: ReturnType<typeof useQueryClient>, id: string, liked: boolean) {
+  queryClient.setQueriesData<FeedCache>({ queryKey: queryKeys.notificationsAll }, (data) =>
+    data
+      ? {
+          ...data,
+          pages: data.pages.map((p) => ({
+            ...p,
+            items: p.items.map((i) => (i.id === id && i.meta?.kind === 'SESSION_INVITE' ? { ...i, meta: { ...i.meta, liked } } : i)),
+          })),
+        }
+      : data,
+  );
+}
+
+/**
+ * '같이 갈래요?' [좋아요] 켜고 끄기 — 누르자마자 하트를 바꾸고, 실패하면 다시 받아서 원래대로 보여요.
+ * 부른 사람에게 가는 알림은 서버가 처음 한 번만 보내요.
+ */
+export function useToggleNotificationLike() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, on }: { id: string; on: boolean }) => likeNotification(id, on),
+    onMutate: ({ id, on }) => setCachedLiked(queryClient, id, on),
+    onError: () => refreshAll(queryClient),
+  });
+}
+
+/** 모두 읽음 — 탭과 상관없이 전부 */
 export function useMarkAllNotificationsRead() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
-      await markAllNotificationsRead();
-      if (!apiConfig.useMock) markAllNotiRead();
-    },
+    mutationFn: () => markAllNotificationsRead(),
     onMutate: () => markCachedRead(queryClient, () => true),
     onSettled: () => refreshAll(queryClient),
   });

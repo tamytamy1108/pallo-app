@@ -18,6 +18,7 @@ import { GOOD_REACTIONS } from "@/data/lessons";
 import { haptic, sfx } from "@/lib/feedback";
 import { WordHead } from "@/components/lesson/word-head";
 import { useThumbGap } from "@/components/lesson/use-thumb-gap";
+import { useRevealAnswer, withMark } from "@/components/ui/reveal-answer";
 
 import { Body, Foot, useRunner } from "../frame";
 import { AnsCards, TopPart } from "../parts";
@@ -79,6 +80,8 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
   const opinion = t.ans < 0;
   const answer = typeof t.sayAns === "string" ? t.sayAns : t.opts[t.ans];
   const showCards = done && !right && t.ans >= 0 && !t.noCards;
+  // 아래 카드가 없을 때도 정답 칸 · 고른 칸이 결과 띠에 가리지 않게 내려 줘요 (위로는 안 올려요 · 2026-12-04)
+  const reveal = useRevealAnswer(done);
   const missRef = useRef(miss);
   useEffect(() => {
     missRef.current = miss;
@@ -138,17 +141,22 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
       if (add.length) rt.insert(add);
     }
     // 정답 없는 빠른 고르기: 고른 보기를 잠깐 보여 주고 바로 다음
-    if (t.quick && t.ans < 0) setTimeout(rt.next, 380);
+    // 말풍선에 고른 줄이 칠해진 걸 볼 수 있게 조금 더 머물러요 (못 찾으면 전처럼 0.38초)
+    const shown = (t.ask ?? from?.ask)?.en.toLowerCase().includes(t.opts[k].trim().replace(/[.!?]+$/, '').toLowerCase());
+    if (t.quick && t.ans < 0) setTimeout(rt.next, shown ? 900 : 380);
   };
 
   const head = from ?? t;
+  // 정답 없는 고르기(DEBATE 반박): 고른 줄을 위 말풍선에서 노란 형광펜으로 (사용자 요청 2026-12-03)
+  const baseAsk = t.ask ?? from?.ask;
+  const markedAsk = baseAsk && t.ans < 0 && sel != null && sel >= 0 ? { ...baseAsk, mark: t.opts[sel] } : baseAsk;
   // 앞에서 이미 고른 보기 (같은 기록 이름 · 이 문제는 빼고)
   const usedOpts = new Set(t.usedFrom ? rt.logs().filter((x) => x.k.startsWith(t.usedFrom ?? '') && x.k !== t.kick).map((x) => x.v) : []);
   const showLabel = !t.btns && !!t.label && !(t.play && !soundOff);
   return (
     <>
       {/* 답하면 아래에 생긴 카드(정답 문장 · 예문 · 해설)까지 내려가요 — 맞혀도 (2026-12-02) */}
-      <Body toEnd={showCards || (done && (t.q?.blank || t.explain)) || undefined}>
+      <Body toEnd={showCards || (done && (t.q?.blank || t.explain)) || undefined} scrollRef={reveal.scrollRef}>
         {/* 시계는 맨 위 (모든 시간 제한 화면 같은 자리) */}
         {timed && !done ? (
           <Ring
@@ -168,7 +176,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
         ) : null}
         <TopPart
           head={head.head}
-          ask={t.ask ?? from?.ask}
+          ask={markedAsk}
           card={t.card ?? from?.card}
           soundOff={soundOff}
         />
@@ -287,7 +295,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
         ) : null}
         {t.btns ? null : (
           <View
-            ref={optsRef}
+            ref={withMark(optsRef, reveal.mark("opts"))}
             onLayout={measureOpts}
             style={StyleSheet.flatten([
               t.ox ? styles.ox : styles.opts,
@@ -315,6 +323,8 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
                   {({ pressed }) => (
                     <Shake on={isWrong}>
                       <View
+                        ref={isRight ? reveal.mark("ans") : done && i === sel ? reveal.mark("pick") : undefined}
+                        collapsable={false}
                         style={StyleSheet.flatten([
                           styles.opt,
                           t.ox && styles.oxOpt,
@@ -440,10 +450,11 @@ const styles = StyleSheet.create({
   waitT: { fontFamily: Font.display, fontSize: 20, lineHeight: 26, fontVariant: ['tabular-nums'] },
   waitL: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17 },
   card: { gap: 10 },
+  // 질문 22 · 빈칸 문장 23 — Lv.0~2 고르기(pick-task sent) · 상황 맵 퀴즈(word)와 같아요 (디자인 통일 2026-12-03)
   sent: {
     fontFamily: Font.display,
-    fontSize: 19,
-    lineHeight: 27.55,
+    fontSize: 22,
+    lineHeight: 30,
     letterSpacing: -0.3,
   },
   sentRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
@@ -451,8 +462,8 @@ const styles = StyleSheet.create({
   tools: { flexDirection: "row", gap: 6, paddingTop: 2 },
   blank: {
     fontFamily: Font.body900,
-    fontSize: 18,
-    lineHeight: 28,
+    fontSize: 23,
+    lineHeight: 30,
     letterSpacing: -0.3,
   },
   label: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 20, marginTop: ASK_EXTRA },

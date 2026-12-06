@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { LessonSoon } from '@/components/library/lesson-soon';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
 import { useState } from 'react';
@@ -16,7 +17,7 @@ import { openStep, preloadLesson } from '@/components/library/open-step';
 import { HeadphoneIcon, ListenCard, StepCard, UnitHero, UnitSummary } from '@/components/library/unit-parts';
 import { LockRow } from '@/components/library/lib-panel';
 import { StopPopup } from '@/components/home/stop-popup';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
+import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -57,10 +58,8 @@ function UnitScreen() {
   const ls = L?.lessons.find((x) => x.no === no);
   if (!L || !ls || !ls.data)
     return (
-      <SafeAreaView style={styles.safe}>
-        <TopBar title="" onList={() => {}} />
-        <EmptyState title="교재 데이터가 들어오면 열려요" />
-      </SafeAreaView>
+      // 다른 레슨 화면과 같은 커밍순 화면 (섬 그림 + 라이브러리로)
+      <LessonSoon />
     );
   return <UnitBody key={`${lv}-${no}`} L={L} ls={ls} />;
 }

@@ -30,7 +30,7 @@ const ERROR = '#B23A5A';
 
 /**
  * 이메일 회원가입 (첫 화면 [회원가입]). 백엔드 POST /auth/signup · GET /auth/signup/options.
- * 이메일 · 비밀번호 · 이름 · 전화번호는 꼭, 연령대 · 성별은 골라도 안 골라도 돼요.
+ * 이메일 · 비밀번호 · 이름은 꼭, 전화번호 · 연령대 · 성별은 비워도 돼요 (전화번호 선택 — 애플 심사 4.8 · 2026-12-03).
  * 가입하면 토큰이 바로 와서, 로그인 상태(api/session.tsx)가 /me 를 받아 가입 과정(약관 …)으로 보내요 (app/_layout.tsx).
  */
 export default function SignupScreen() {
@@ -48,7 +48,8 @@ export default function SignupScreen() {
         email: form.email.trim(),
         password: form.password,
         name: form.name.trim(),
-        phone: formatPhone(form.phone),
+        // 전화번호는 선택 — 비우면 null (서버가 저장하지 않아요)
+        phone: form.phone.trim() ? formatPhone(form.phone) : null,
         ageGroup,
         gender,
       }),
@@ -82,7 +83,7 @@ export default function SignupScreen() {
     signup.mutate();
   };
 
-  const filled = !!(form.email && form.password && form.passwordConfirm && form.name && form.phone);
+  const filled = !!(form.email && form.password && form.passwordConfirm && form.name);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -142,7 +143,7 @@ export default function SignupScreen() {
             accessibilityLabel="이름"
           />
         </Field>
-        <Field label="전화번호" required error={errorOf('phone')}>
+        <Field label="전화번호 (선택)" error={errorOf('phone')}>
           <TextField
             placeholder="010-0000-0000"
             value={form.phone}
@@ -190,7 +191,7 @@ export default function SignupScreen() {
           <View style={styles.noteText}>
             <PText style={styles.noteTitle}>가입 안내</PText>
             <PText style={styles.noteBody}>
-              이메일 · 비밀번호 · 이름 · 전화번호는 꼭 입력해야 해요. 연령대 · 성별은 고르지 않아도 가입할 수 있어요. 가입한 이메일과 비밀번호로 다음에 로그인할 수 있어요.
+              이메일 · 비밀번호 · 이름은 꼭 입력해야 해요. 전화번호 · 연령대 · 성별은 비워도 가입할 수 있어요. 가입한 이메일과 비밀번호로 다음에 로그인할 수 있어요.
             </PText>
           </View>
         </View>

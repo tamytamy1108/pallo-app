@@ -32,8 +32,8 @@ import { usePullRefresh } from '@/components/ui/pull-refresh';
  * 목록 = 서버 이벤트만 — 다가오는 GET /events · 지난 GET /events/past (멤버 제안이 승인돼 열린 이벤트 포함).
  * 지점 · 종류 칩은 서버에 보내 거르고, 순서도 서버 그대로예요 (다가오는 = 가까운 날짜순 · 지난 = 최근에 끝난 순).
  */
-/** 비회원이 볼 수 있는 높이 (제안 카드 · 배너 · 이벤트 한두 개) */
-const EVENT_PEEK = 640;
+/** 비회원이 볼 수 있는 높이 — 배너 · 이벤트 대여섯 개까지 구경한 뒤에 잠겨요 (2026-12-07 사용자: 더 내려가서 막기 · 전에는 640) */
+const EVENT_PEEK = 1300;
 
 export default function EventScreen() {
   const pull = usePullRefresh();
@@ -88,7 +88,7 @@ export default function EventScreen() {
             );
           })}
         </ChipScroll>
-        {/* 비회원은 배너 · 이벤트 한두 개까지만 · 아래는 잠김 칸 (components/common/scroll-lock) */}
+        {/* 비회원은 배너 · 이벤트 대여섯 개까지만 · 아래는 잠김 칸 (components/common/scroll-lock) */}
         <View style={styles.feedWrap}>
           <ScrollLock screen="event" peek={EVENT_PEEK}>
             <View style={styles.feed}>

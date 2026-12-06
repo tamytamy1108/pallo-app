@@ -69,7 +69,7 @@ const PENDING: EventProposal = {
   expectedAttendees: 20,
   fee: 0,
   photos: [],
-  card: { color: '#FFE200', words: ['PICNIC', ''], design: 'circle' },
+  card: { color: '#FFE200', words: ['PICNIC', ''], design: 'rainbow' },
   status: 'PENDING',
   rejectionReason: null,
   eventId: null,

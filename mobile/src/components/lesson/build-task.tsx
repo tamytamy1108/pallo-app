@@ -82,8 +82,7 @@ export function BuildTask({ task }: { task: Task }) {
       {/* 앞사람 대사 (대화문 마지막 대사 만들기) — 무엇에 대답하는지 보여요 */}
       {task.ctx ? <AskBubble who={task.ctx.who} en={task.ctx.en} ko={task.ctx.ko} soundOff={soundOff} onSay={() => task.ctx && say(task.ctx.en, 0.92, task.ctx.who)} /> : null}
       <View style={styles.card}>
-        {/* 무엇을 바꾸는지 · 누구의 대사인지 (스스로 변형하기 '부정하기' · 대화문 '마지막 대사 · Lily') */}
-        {task.label ? <TaskMsg>{task.label}</TaskMsg> : null}
+        {/* 문제 위 회색 안내 줄(task.label '기본 문장' · '부정하기' …)은 빼요 — 우리말 문제가 같은 말을 해요 (2026-12-03 기준) */}
         <View style={styles.koRow}>
           <View style={styles.flex}>
             <Prompt text={task.tip ? `${task.ko}\n${task.tip}` : task.ko} />

@@ -6,7 +6,7 @@
  * 주간 랭킹 TOP 3 는 주가 바뀐 뒤 처음 켤 때 state/weekly-rank 가 정산해요.
  * 앱이 못 하는 건 서버만: 프로 한 달 출석률 (+300 / +150 · 다음 달 1일 · 맡은 세션 수를 서버만 알아요).
  */
-import { SPARK_ATTEND, SPARK_FIRST_POST, SPARK_MEET, SPARK_RANK_TOP, SPARK_STREAK } from '@/data/my';
+import { SPARK_ATTEND, SPARK_MEET, SPARK_MONTH_TALK, SPARK_RANK_TOP, SPARK_STREAK } from '@/data/my';
 
 import { awardSparks, revokeReward } from './ledger';
 
@@ -24,8 +24,14 @@ export const sparkMeetJoin = (meetId: string) => give(`meet:${meetId}`, 'meet', 
 /** 참여 · 참석을 취소하면 도로 가져가요 (다시 참여하면 또 받아요) */
 export const sparkMeetLeave = (meetId: string) => revokeReward(`meet:${meetId}`, 'sparks');
 
-/** 게시판 첫 글 · 동아리 첫 인사 — 한 사람 한 번 (커뮤니티 글 · 동아리 게시판 글 · 가입 인사 중 처음 하나) */
-export const sparkFirstPost = () => give('first-post', 'post', SPARK_FIRST_POST);
+/** 달 키 'YYYY-MM' (기기 시간) */
+export const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+/**
+ * 이달의 소통 — 글 · 댓글 · 모임 후기 · 프로 노트 고마워요 · 동아리 가입 인사 중 그 달 처음 하나 (멱등키 talk:{YYYY-MM} · 달마다 한 번).
+ * 사용자 결정 2026-12-05: 예전 '첫 글 · 첫 인사'(한 사람 한 번)는 금방 끝나서 달마다 다시 받게 했어요.
+ */
+export const sparkMonthTalk = (now = new Date()) => give(`talk:${monthKey(now)}`, 'post', SPARK_MONTH_TALK);
 
 /** 연속 학습이 7의 배수가 된 날 — 그날 한 번 (day: 'YYYY-MM-DD') */
 export const sparkStreak = (streak: number, day: string) => (streak > 0 && streak % STREAK_SPARK_EVERY === 0 ? give(`streak:${day}`, 'streak', SPARK_STREAK) : 0);

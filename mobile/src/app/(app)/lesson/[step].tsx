@@ -131,7 +131,8 @@ function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?
         onFinish={(s) => finish(s)}
         onLeave={leaveLesson}
         doneLabel={doneLabel}
-        onPractice={() => setPractice(true)}
+        // 연습 대본이 없는 과(콘솔에서 받은 과)는 대본 연습 없이 AI 대화만
+        onPractice={D.talk.lines.length > 0 ? () => setPractice(true) : undefined}
       />
     );
   } else if (step.id === 'story') {

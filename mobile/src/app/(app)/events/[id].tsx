@@ -2,20 +2,21 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { CommentsSheet, type Comment } from '@/components/common/comments-sheet';
 import { guardMember } from '@/components/common/trial-guide';
 import { accountOf, eventAddr, eventDesc, findEvent, joinSurveyOf, surveyOf, toServerAnswers } from '@/components/event/event-model';
+import { EventReviewsSheet } from '@/components/event/event-reviews-sheet';
 import { MyApplication } from '@/components/event/my-application';
 import { surveyAnswerLines } from '@/components/event/survey';
 import { DetailFrame } from '@/components/meet/detail/detail-frame';
 import { CopyBtn, Desc, DSec, FeeBlock, HostRow, InfoRow, InfoRows, infoStyles, MainBtn, MemberSection, SaveBtn } from '@/components/meet/detail/detail-parts';
 import { AskSheet, JoinSheet } from '@/components/meet/detail/sheets';
-import { setAnswers, toggleIn, useMeetStore } from '@/components/meet/meet-store';
+import { setAnswers, useMeetStore } from '@/components/meet/meet-store';
 import { CapBar } from '@/components/meet/parts';
 import { CallButton, CopyButton, SmsButton } from '@/components/ui/contact-buttons';
 import { EmptyState, LoadingState } from '@/components/ui/state-view';
 import { apiConfig } from '@/api/config';
 import { useEventApplication, useEventGreeting, useEventMembers, useServerEvent } from '@/api/use-events';
+import { useEventVacancyAlert, useSetEventVacancyAlert } from '@/api/use-event-extras';
 import { apiErrorMessage } from '@/api/errors';
 import { useMeetSave } from '@/api/use-my-activity';
 import { PText } from '@/components/ui/text';
@@ -31,11 +32,14 @@ import { useMe } from '@/state/me';
  * 이벤트 상세 (docs/pages/06-event.md '이벤트 상세' — 라운지 상세 공통 틀 + 차이).
  * 정보 줄: 날짜 · 장소(복사) · 참가비 · 인원 · 신청 설문 · 주최 · 문의(복사 · 전화 · 문자 버튼) → 소개 → 함께하는 멤버 → 아래 고정 [찜][참가비][참여하기].
  * 신청하면 제목 바로 아래 '내 신청' 카드가 떠요.
- * 진짜 서버 모드는 GET /events/{id} 가 준 값만 그려요 — 서버에 없는 계좌 · 주최 연락처 · 할인 전 금액 칸은 비어요(안 보여요).
+ * 진짜 서버 모드는 GET /events/{id} 가 준 값만 그려요 — 입금 계좌 · 주최 문의 전화는 지점 안내 설정 값(account · contact)이고, 지점이 안 적었으면 그 칸은 안 보여요.
  * 신청 설문 = 서버 참여 전 설문(applicationSurvey): 응답 받는 중이면 참여 확인 시트에서 답해 신청과 함께 보내고, 내 답은 서버에서 와요.
  * 가짜 서버 모드는 예시 이벤트(e1 …)와 예시 값까지 모두 보여요 (event-model withSampleExtras).
  * 참여 신청 · 취소 = POST · DELETE /events/{id}/application (인원 · 내 신청 여부는 서버 값), 함께하는 멤버 = GET /events/{id}/members,
- * 인사 = PUT /events/{id}/application/greeting. 아직 기기에만: 빈자리 알림 · 후기 · 예시 이벤트(가짜 서버)의 설문 답. 찜 = /events/{id}/save
+ * 인사 = PUT /events/{id}/application/greeting. 찜 = /events/{id}/save.
+ * 빈자리 알림(정원 참) = GET · PUT · DELETE /events/{id}/vacancy-alert — 자리가 나면 서버가 한 번 알리고 저절로 꺼요.
+ * 후기(지난 이벤트) = /events/{id}/reviews (components/event/event-reviews-sheet) — 쓰기는 주최 · 신청한 멤버만.
+ * 아직 기기에만: 예시 이벤트(가짜 서버)의 설문 답.
  */
 export default function EventDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -50,14 +54,16 @@ export default function EventDetail() {
   const app = useEventApplication(key);
   const greet = useEventGreeting(key);
   const memberQ = useEventMembers(key, !!e);
+  // 빈자리 알림 — 정원이 찬(내가 신청 안 한 · 주최 아닌 · 안 지난 · 모집 중) 이벤트에서만 서버에 물어요
+  const vacOpen = !!e && !e.mine && !joined && !e.closed && !isPast(e) && !e.noCap && e.cur >= e.max;
+  const vac = useEventVacancyAlert(key, vacOpen).on;
+  const setVac = useSetEventVacancyAlert(key);
   // 찜: 서버 이벤트면 PUT · DELETE /events/{id}/save, 예시 이벤트(e1 …)면 기기에 (api/use-my-activity useMeetSave)
   const heart = useMeetSave('EVENT', key, !sample);
-  const vac = useMeetStore((s) => !!s.vac[key]);
   const ans = useMeetStore((s) => s.ans[key]);
   const [join, setJoin] = useState(false);
   const [cancel, setCancel] = useState(false);
   const [reviews, setReviews] = useState(false);
-  const [cmts, setCmts] = useState<Comment[]>([]);
   // 방금 신청했으면 '내 신청' 카드로 화면을 옮겨요 (이미 신청한 채로 들어온 경우는 그대로)
   const [justJoined, setJustJoined] = useState(false);
 
@@ -92,8 +98,11 @@ export default function EventDetail() {
       variant={vac ? 'on' : 'wh'}
       onPress={() =>
         guardMember(() => {
-          toggleIn('vac', e.id);
-          showToast(vac ? '빈자리 알림을 껐어요' : '자리가 나면 바로 알려 드릴게요');
+          if (setVac.isPending) return;
+          setVac.mutate(!vac, {
+            onSuccess: (v) => showToast(v.on ? '자리가 나면 바로 알려 드릴게요' : '빈자리 알림을 껐어요'),
+            onError: fail,
+          });
         }, '빈자리 알림을 받으려면')
       }
     />
@@ -125,7 +134,7 @@ export default function EventDetail() {
               }}
             />
             {/* 끝난 이벤트는 참가비 대신 후기 보기가 줄을 꽉 채워요 */}
-            {past ? null : <FeeBlock fee={e.fee} fee0={e.fee0 ? won(e.fee0) : undefined} />}
+            {past ? null : <FeeBlock fee={e.fee} />}
             {main}
           </>
         }>
@@ -137,11 +146,7 @@ export default function EventDetail() {
             <InfoRow
               icon="heart"
               main={
-                <PText style={infoStyles.main}>
-                  참가비 {won(e.fee)}
-                  {e.fee0 ? ' ' : ''}
-                  {e.fee0 ? <PText style={infoStyles.fee0}>{won(e.fee0)}</PText> : null}
-                </PText>
+                <PText style={infoStyles.main}>참가비 {won(e.fee)}</PText>
               }
               sub={past ? undefined : joined ? '입금 계좌는 위 ‘내 신청’에 있어요' : '신청하면 입금 계좌를 알려 드려요. 입금이 확인되면 확정돼요.'}
             />
@@ -163,13 +168,13 @@ export default function EventDetail() {
           {e.hostMember ? (
             <HostRow name={e.hostMember.name} branch={e.hostMember.branch} me={e.hostMember.name === me.name} />
           ) : !tel ? (
-            // 주최 연락처는 서버에 아직 없어요 — 주최 이름만
+            // 지점이 지점 안내에 전화번호를 안 적었어요 — 주최 이름만
             <InfoRow icon="crown" main={`주최 ${e.host}`} />
           ) : (
             <InfoRow
               icon="crown"
               main={`주최 ${tel[0]}`}
-              sub={`${tel[1]}\n${tel[2].replace(' ~ ', '~')}${tel[0].includes(e.host) ? '' : ' · 담당 ' + e.host}`}
+              sub={[tel[1], [tel[2].replace(' ~ ', '~'), tel[0].includes(e.host) ? '' : `담당 ${e.host}`].filter(Boolean).join(' · ')].filter(Boolean).join('\n')}
               end={
                 <View style={styles.ctBtns}>
                   <CopyButton text={tel[1]} label={`${tel[0]} 번호 복사`} />
@@ -238,15 +243,8 @@ export default function EventDetail() {
           });
         }}
       />
-      <CommentsSheet
-        open={reviews}
-        onClose={() => setReviews(false)}
-        title="후기"
-        placeholder="함께한 이벤트 후기를 남겨 주세요"
-        empty={['아직 후기가 없어요', '첫 후기를 남겨 보세요.']}
-        comments={cmts}
-        onSend={(t) => guardMember(() => setCmts((L) => [...L, { id: 'me' + Date.now(), author: me.name, text: t, time: '방금', mine: true }]), '후기를 남기려면')}
-      />
+      {/* 후기는 함께한 사람(주최 · 신청한 멤버)만 써요 — 나머지는 읽기 · 하트만 */}
+      <EventReviewsSheet open={reviews} eventId={e.id} canWrite={!!e.mine || joined} onClose={() => setReviews(false)} />
     </>
   );
 }

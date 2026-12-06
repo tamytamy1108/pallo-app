@@ -4,7 +4,7 @@ import { fn } from 'storybook/test';
 
 import { HubBody, HubTop, SceneListSheet, StepPopup } from '@/components/scene/hub';
 import { setQuizLevel } from '@/components/scene/scene-store';
-import { SCENE_STEPS, sceneStepKey } from '@/data/situation';
+import { DEFAULT_TIER_LV, SCENE_STEPS, sceneStepKey } from '@/data/situation';
 import { markDone, savePos } from '@/state/progress';
 
 import { freshDevice } from '../_support/fresh-device';
@@ -16,7 +16,7 @@ import { sceneOf } from './_scene';
  */
 const { map, scene } = sceneOf('travel-1');
 const ID = 'travel-1';
-const key = (i: number) => sceneStepKey(ID, SCENE_STEPS[i].id);
+const key = (i: number) => sceneStepKey(ID, SCENE_STEPS[i].id, DEFAULT_TIER_LV);
 
 const meta = {
   title: 'Scene/Hub',

@@ -3,11 +3,12 @@ import { StyleSheet } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { Sheet } from '@/components/ui/sheet';
+import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { BranchMultiPicker, withJeom } from '@/components/onboarding/branch-list';
-import { useLoungeBranches } from '@/api/use-lounge-branches';
+import { useLoungeBranchesQuery } from '@/api/use-lounge-branches';
 import { useMe } from '@/state/me';
 
 import { LgIcon } from './icons';
@@ -60,8 +61,8 @@ export function BranchSelect({ value, onChange, title = '어느 지점 글을 �
  */
 function BranchSheet({ open, title, initial, onClose, onClosed, onApply }: { open: boolean; title: string; initial: string[]; onClose: () => void; onClosed: () => void; onApply: (brs: string[]) => void }) {
   const me = useMe();
-  // 지점은 서버 목록 (GET /branches · 라운지 · 이벤트 공통)
-  const branches = useLoungeBranches();
+  // 지점은 서버 목록 (GET /branches · 라운지 · 이벤트 공통) — 받는 중 · 실패면 고르기 대신 로딩 · 다시 시도
+  const { branches, isPending, isError, refetch } = useLoungeBranchesQuery();
   const total = branches.length;
   const [pick, setPick] = useState<string[]>(initial);
   const all = !pick.length || pick.length === total;
@@ -77,7 +78,13 @@ function BranchSheet({ open, title, initial, onClose, onClosed, onApply }: { ope
       title={title}
       tall
       footer={<LgButton label={all ? '적용하기 · 전체 지점' : `적용하기 · ${pick.length}곳`} wide height={52} fontSize={15.5} onPress={apply} />}>
-      <BranchMultiPicker selected={pick} onChange={setPick} allOption mine={me.branch.split(' · ')} branches={branches} />
+      {isPending ? (
+        <LoadingState />
+      ) : isError ? (
+        <ErrorState message="지점 목록을 불러오지 못했어요" onRetry={() => refetch()} />
+      ) : (
+        <BranchMultiPicker selected={pick} onChange={setPick} allOption mine={me.branch.split(' · ')} branches={branches} />
+      )}
     </Sheet>
   );
 }

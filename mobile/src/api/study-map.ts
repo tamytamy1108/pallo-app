@@ -20,12 +20,24 @@ export const STUDY_MAP_LANGUAGE = 'ENGLISH';
 /** 교재가 정해진 레벨의 끝 (이 위 3 · 4 는 교재가 계속 바뀌어요) */
 export const FIXED_BOOK_MAX_LEVEL = 2;
 
+/** 백엔드 StudyLessonSummaryResponse — 과 화면 위 요약 (레벨 0 · 1 · 2) */
+export type StudyLessonSummary = {
+  /** 대화문 부제 (레벨 1 · 2) · 없으면 빈 글자 */
+  subtitle: string;
+  /** 오늘의 패턴 (레벨 1 · 2) */
+  patterns: { pattern: string; highlight: string; meaning: string }[];
+  /** 오늘의 퍼즐 기본 문장 (레벨 0) */
+  bases: { text: string; translation: string; verbKind: 'BE' | 'GENERAL' | 'AUXILIARY' }[];
+  /** 상황 역할극 이름 (레벨 2) */
+  rolePlayTitle: string | null;
+};
+
 /**
- * 백엔드 StudyMapUnitResponse — 과(칩) 하나 = 교재의 퀴즈 세트 하나.
+ * 백엔드 StudyMapUnitResponse — 과(칩) 하나 = 교재의 퀴즈 세트 하나. summary = 레벨 0 · 1 · 2 과 요약 (3 · 4 는 null).
  * lessonNo = 앱 과 번호 (레슨 주소 · 진도 키 '3-101'). 레벨 3 · 4 교재와 앱 과를 잇는 값이에요 — 백엔드에 아직 없어서,
  * 없으면 교재 제목으로 앱 과를 찾아요 (api/use-study-map).
  */
-export type StudyMapUnit = { textbookId: string; textbookTitle: string; setNumber: number; setName: string; lessonNo?: number };
+export type StudyMapUnit = { textbookId: string; textbookTitle: string; setNumber: number; setName: string; summary?: StudyLessonSummary | null; lessonNo?: number };
 /** 백엔드 StudyMapResponse */
 export type StudyMap = { level: number; units: StudyMapUnit[] };
 

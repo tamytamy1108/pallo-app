@@ -4,7 +4,7 @@
  */
 import { endMark } from '@/lib/end-mark';
 import type { LiveFix } from '@/data/lessons34';
-import { COMMON_WORDS, REAL_WORDS } from '@/lib/words';
+import { COMMON_WORDS, notEnglish, REAL_WORDS, swapped } from '@/lib/words';
 
 export const nrm = (v: string) => String(v || '').replace(/[’‘]/g, "'");
 export const escRe = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]");
@@ -133,7 +133,8 @@ export function splitAnswer(v: string, keys: SlotKey[], ex?: string[]): Split {
 const UPG: [RegExp, string, string][] = [
   [/\bit(?:'s| is) (?:so |very )?quiet\b/i, 'it helps me unwind', '조용하다 → 마음이 풀린다'],
   [/\bmakes? me (?:feel )?(?:happy|good)\b/i, 'lifts my mood', '기분 좋게 해 준다 → 기분을 끌어올려 준다'],
-  [/\bi (?:really )?like\b/i, 'I’m really into', '좋아해요 → 푹 빠져 있어요'],
+  // I like to look → I’m really into to look 처럼 틀린 문장이 돼서 to 앞에서는 안 바꿔요 (2026-12-04)
+  [/\bi (?:really )?like\b(?!\s+to\b)/i, 'I’m really into', '좋아해요 → 푹 빠져 있어요'],
   [/\bi think\b/i, 'I’d say', '생각해요 → ~라고 할 수 있죠'],
   [/\bvery (?:good|nice|fun)\b/i, 'a blast', '아주 좋다 → 정말 신난다'],
   [/\bi want to\b/i, 'I’d love to', '하고 싶어요 → 정말 해 보고 싶어요'],
@@ -293,26 +294,10 @@ const AI_GRAM: [RegExp, string | ((...m: string[]) => string), string][] = [
   [/\bmarried\s+with\b/gi, 'married to', 'married to'],
   [/\b(enjoy|finish|stop|keep|mind)\s+to\s+(\w+)\b/gi, (_m, a, v) => `${a} ${ingOf(v)}`, `enjoy · finish 뒤엔 -ing`],
 ];
-/** 영어가 아닌 답 (한국어로 답했거나 알아볼 수 없는 말) — AI 가 다시 물어요 */
-export function notEnglish(v: string) {
-  if (/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(v)) return 'ko' as const;
-  const w = nrm(v).trim().split(/\s+/).filter(Boolean);
-  if (!w.length || w.every((x) => !/[aeiouy]/i.test(x)) || /^(.)\1{3,}$/.test(w.join(''))) return 'junk' as const;
-  // 웃음 · 같은 소리 되풀이 (hahaha · hehehe · lolol · hmmmm) 만 있으면 알아볼 수 없는 답 (2026-12-02)
-  const flat = w.join('').toLowerCase().replace(/[^a-z]/g, '');
-  if (flat && (/^(.{1,3}?)\1{2,}.?.?$/.test(flat) || /^(h+[aeio]+){2,}h*$/.test(flat) || /^(lo?l|kk+|zz+|hm+|ugh|ah+|oh+)+$/.test(flat))) return 'junk' as const;
-  // 두 낱말 이상인데 아는 영어 낱말(I · my · the · is …)이 하나도 없으면 자판 두드리기 (asdf qwer zxcv · 2026-12-02)
-  if (w.length >= 2 && !hasKnownWord(v)) return 'junk' as const;
-  return null;
-}
+// 알아볼 수 없는 답 거르기는 모든 자유 답 화면이 같이 써요 — lib/words 로 옮겼어요 (상황 맵 · 레슨 대화 · 채점이 같은 규칙 · 2026-12-04)
+export { hasKnownWord, notEnglish } from '@/lib/words';
 /** 자주 쓰는 낱말 — 한 글자만 틀린 오타를 고칠 때 이 중 하나로만 (이름 · 새 낱말은 건드리지 않아요) */
 const COMMON = COMMON_WORDS;
-/** 아는 영어 낱말이 하나라도 있나 (asdf · qwer 같은 장난 글자 거르기) — I · my 같은 아주 짧은 말도 쳐요 */
-export const hasKnownWord = (v: string) =>
-  nrm(v)
-    .toLowerCase()
-    .split(/[^a-z']+/)
-    .some((w) => w === 'i' || w === "i'm" || w === 'my' || w === 'a' || COMMON.has(w) || COMMON.has(w.replace(/(s|ed|ing)$/, '')));
 /** 한 글자 넣기 · 빼기 · 바꾸기 · 이웃 두 글자 바꾸기로 같아지나 */
 function oneEdit(a: string, b: string) {
   if (Math.abs(a.length - b.length) > 1 || a === b) return false;
@@ -362,7 +347,9 @@ function fixWordTypos(text: string) {
     if (low.length >= 4 && !known(low) && !low.includes("'")) {
       // 같은 길이에서 한 글자만 다르면 자판 이웃 글자일 때만 오타로 봐요 — short → sport 처럼 사전에 없는 진짜 낱말을 바꾸던 것 (실기기 2026-12-02)
       const cand = [...COMMON].filter((c) => c.length >= 3 && oneEdit(low, c) && slipOk(low, c));
-      const pick = cand.length === 1 ? cand[0] : slipOf(low, cand);
+      // 두 글자 뒤바뀜(wnat → want)이 하나면 그걸로 — 자판 이웃 글자 바꿈(wnat → what)보다 흔한 오타예요 (2026-12-04)
+      const swap = cand.filter((c) => swapped(low, c));
+      const pick = cand.length === 1 ? cand[0] : swap.length === 1 ? swap[0] : slipOf(low, cand);
       if (pick) x = /^[A-Z]/.test(x) ? pick[0].toUpperCase() + pick.slice(1) : pick;
     }
     if (x !== w) pairs.push(`${w} → ${x}`);

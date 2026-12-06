@@ -24,6 +24,35 @@ import type { QuizLevel } from '@/data/situation';
 /** 이름표를 가운데 맞추려고 두는 상자 너비 (프로토타입 translate(-50%)) */
 /** 그리기 판이 이만큼(ms) 안 오면 판을 새로 만들어 다시 (두 번까지 · 그래도 안 되면 GL_START_TIMEOUT 에 2D) */
 const GL_RETRY_MS = 800;
+/**
+ * 첫 그림 준비(텍스처 칠하기 · GPU 올리기 · 셰이더)를 한 프레임에 이만큼(ms)까지만 하고 다음 프레임으로 넘겨요.
+ * 한 번에 하면 폰에서 지도 한 장에 JS 가 1~3초 멈췄어요 (앞 지도 · 사진판 · 누르기가 다 멈춤)
+ */
+const PREP_SLICE_MS = 16;
+/**
+ * 내려놓은 지도 (화면에서 치웠지만 장면은 그대로): 언어를 바꿨다 돌아오거나, 미리 만든 지도가 치워졌다 다시 필요하면
+ * 다시 만들지 않고 새 GL 판에 붙이기만 해요 (폰에서 한 장 만들기 1~3초 → 붙이기는 텍스처 · 셰이더 올리기만).
+ * 같은 지도 · 같은 진도 · 같은 크기일 때만 (parkKey). 오래된 것부터 치워요 — 장면 하나가 텍스처 그림을 들고 있어서 여덟 장까지만(한 언어 다섯 장 + 다른 언어에서 본 몇 장) · 가벼운 폰은 한 장.
+ */
+const parked = new Map<string, { stage: Stage; host: Host }>();
+const parkMax = () => (liteWorld() ? 1 : 8);
+const parkKey = (id: string, sc: WorldSC, w: number, h: number, lite: boolean, reduced: boolean) => `${id}|${JSON.stringify(sc)}|${sc.sel ?? ''}|${w}x${h}|${lite}|${reduced}`;
+const park = (key: string, stage: Stage, host: Host) => {
+  stage.park();
+  parked.delete(key);
+  parked.set(key, { stage, host });
+  for (const [k, p] of parked) {
+    if (parked.size <= parkMax()) break;
+    parked.delete(k);
+    p.stage.dispose();
+  }
+};
+const unpark = (key: string) => {
+  const p = parked.get(key);
+  if (p) parked.delete(key);
+  return p ?? null;
+};
+
 /** 바깥(library-world)에서 지도를 다루는 손잡이 */
 export type WorldCtl = {
   /** 지금 바로 보여 줄 수 있어요 (만들어 그렸고 · GL 판이 살아 있어요) */
@@ -140,6 +169,10 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
   const [drawn, setDrawn] = useState(false);
   const drawnNow = useRef(false);
   const building = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** 첫 그림 준비를 나눠 하는 중 (다음 조각 프레임) */
+  const prepping = useRef(0);
+  /** 내려놓을 때 쓸 이름 (만든 지도 · 진도) */
+  const parkAs = useRef({ id, sc });
   const left = useRef(false);
   /** 앱이 내려갔었어요 (안드로이드: 돌아오면 GL 판을 새로) */
   const gone = useRef(false);
@@ -165,6 +198,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
   const thump = useSharedValue(0);
 
   useEffect(() => {
+    parkAs.current = { id, sc };
     hopCb.current = onHop;
     hopNow.current = hop;
     open.current = onOpen;
@@ -243,7 +277,13 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
     () => () => {
       left.current = true;
       if (building.current) clearTimeout(building.current);
-      stage.current?.dispose();
+      cancelAnimationFrame(prepping.current);
+      // 다 그린 지도는 내려놓아요 (다시 오면 붙이기만) · 만들다 만 지도 · 점프한 지도(팔로로가 다른 정류장에 서 있어요)는 정리
+      const s = stage.current;
+      const h = host.current;
+      const { id: pid, sc: psc } = parkAs.current;
+      if (s && h && drawnNow.current && !gone.current && !hopDone.current && !devCapture()) park(parkKey(pid, psc, h.width, h.height, !!h.lite, h.reduced), s, h);
+      else s?.dispose();
     },
     [],
   );
@@ -252,7 +292,9 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
     if (!size) return;
     glStarted.current = true;
     if (stage.current && host.current) {
-      // 다시 만든 판: 이미 만든 지도를 새 GL 에 붙이기만
+      // 다시 만든 판: 이미 만든 지도를 새 GL 에 붙이기만 (나눠 하던 첫 그림 준비는 그만 — rebind 가 한 번에 그려요)
+      cancelAnimationFrame(prepping.current);
+      prepping.current = 0;
       host.current.paused = !(focused && visible && active && AppState.currentState === 'active');
       try {
         stage.current.rebind(gl);
@@ -288,23 +330,72 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
         fail.current();
       },
     };
+    // 내려놓았던 같은 지도가 있으면 다시 만들지 않고 붙이기만
+    const kept = devCapture() ? null : unpark(parkKey(id, sc, size.w, size.h, lite, reduced));
+    if (kept) {
+      Object.assign(kept.host, h);
+      host.current = kept.host;
+      stage.current = kept.stage;
+      try {
+        const ms = kept.stage.resume(gl);
+        if (__DEV__) console.log(`[gl] ${id} 내려놓았던 지도 다시 붙이기 ${ms}ms`);
+        return;
+      } catch (e) {
+        console.warn('내려놓았던 3D 지도를 붙이지 못해서 새로 만들어요', e);
+        kept.stage.dispose();
+        stage.current = null;
+      }
+    }
     host.current = h;
     if (building.current) clearTimeout(building.current);
-    // 지도를 만드는 동안(폰에서 0.4~0.8초) JS 가 멈춰요 → 지금 화면(버튼 · 사진판)이 먼저 그려지게 다음 차례에 시작해요
+    // 지도를 만드는 동안 JS 가 멈춰요 → 지금 화면(버튼 · 사진판)이 먼저 그려지게 다음 차례에 시작해요.
+    // 만들기(장면 짜기)만 한 번에 하고, 첫 그림 준비(텍스처 · 셰이더)는 프레임마다 조금씩 (prepSlices) — 그동안 사진판이 덮고 있어요
     building.current = setTimeout(() => {
       building.current = null;
       if (left.current) return;
       try {
-        stage.current = mountWorld(h, id, devCapture() ? openAll(sc) : sc, (no) => open.current(no));
+        stage.current = mountWorld(h, id, devCapture() ? openAll(sc) : sc, (no) => open.current(no), false);
         if (devCapture()) (globalThis as { __world?: Record<string, unknown> }).__world = { ...(globalThis as { __world?: Record<string, unknown> }).__world, [id]: stage.current };
       } catch (e) {
-        // 셰이더 · 확장 기능이 안 되는 기기: 2D 지도로
-        console.warn('3D 지도를 만들지 못해서 2D 지도로 바꿔요', e);
-        stage.current?.dispose();
-        stage.current = null;
-        fail.current();
+        failBuild(e);
+        return;
       }
+      prepSlices(stage.current);
     }, 0);
+  };
+  // 셰이더 · 확장 기능이 안 되는 기기: 2D 지도로
+  const failBuild = (e: unknown) => {
+    console.warn('3D 지도를 만들지 못해서 2D 지도로 바꿔요', e);
+    stage.current?.dispose();
+    stage.current = null;
+    fail.current();
+  };
+  const prepSlices = (s: Stage) => {
+    const steps = s.prepSteps();
+    const t0 = Date.now();
+    let longest = 0;
+    const slice = () => {
+      prepping.current = 0;
+      if (left.current || stage.current !== s) return;
+      const from = Date.now();
+      try {
+        while (steps.length && Date.now() - from < PREP_SLICE_MS) {
+          const a = Date.now();
+          steps.shift()?.();
+          longest = Math.max(longest, Date.now() - a);
+        }
+        if (steps.length) {
+          prepping.current = requestAnimationFrame(slice);
+          return;
+        }
+        const d0 = Date.now();
+        s.draw();
+        if (__DEV__) console.log(`[gl] ${id} 첫 그림 준비 ${d0 - t0}ms (가장 긴 조각 ${longest}ms) · 첫 그림 ${Date.now() - d0}ms`);
+      } catch (e) {
+        failBuild(e);
+      }
+    };
+    prepping.current = requestAnimationFrame(slice);
   };
 
   // 짧게 누르면 확대 · 옆으로 끌면 빙 돌기 (세로로 끌면 페이지 스크롤에 양보)

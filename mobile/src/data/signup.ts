@@ -1,6 +1,6 @@
 /**
  * 이메일 회원가입 입력 규칙 (백엔드 POST /auth/signup 과 같게 · docs/api/openapi.yaml AuthSignupRequest).
- * 이메일 100자까지 · 비밀번호 8~64자 영문+숫자 · 이름 20자까지 · 전화번호 010~019.
+ * 이메일 100자까지 · 비밀번호 8~64자 영문+숫자 · 이름 20자까지 · 전화번호 010~019(선택 — 비워도 돼요, 쓰면 형식을 봐요 · 2026-12-03).
  */
 import { isPhone } from './trial';
 
@@ -39,7 +39,7 @@ export function signupFieldError(field: SignupField, form: SignupForm): string |
       if (!v) return '이름을 입력해 주세요';
       return v.length <= NAME_MAX ? null : `이름은 ${NAME_MAX}자까지 쓸 수 있어요`;
     case 'phone':
-      if (!v) return '전화번호를 입력해 주세요';
+      if (!v) return null;
       return isPhone(v) ? null : '전화번호를 확인해 주세요';
   }
 }

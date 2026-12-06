@@ -6,6 +6,12 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { diffWords } from '@/lib/talk';
+import { isJaText } from '@/lib/study-lang';
+import { NoJaRuby, useJaRuby } from '@/components/ui/ja-ruby';
+import { autoRuby, kanaRuby, noRuby } from '@/data/ja/furigana';
+
+/** 초급: 한자를 히라가나로 (읽기 표시 없이) */
+const toKana = (s: string) => noRuby(kanaRuby(autoRuby(s)));
 
 /**
  * 고친 이유 줄에서 '어떻게 고쳤나'(cuz → because · dont → don't)만 남겨요 — '줄임말 · 맞춤법 · 대문자 · 문장부호' 같은 갈래 이름은 빼요 (2026-12-02).
@@ -118,7 +124,15 @@ export const onlyContractions = (a: string, b: string) => expand(a) === expand(b
  * from 이 없으면 글자만 그려요.
  */
 export function FixText({ text, from, grammar, style, tone = 'green' }: { text: string; from?: string; grammar?: string; style?: StyleProp<TextStyle>; /** green = 틀린 곳 고침 · lilac = 자연스럽게 바꾼 곳 */ tone?: 'green' | 'lilac' }) {
+  const ruby = useJaRuby();
   if (!from || normQ(from).trim() === normQ(text).trim()) return <PText style={style}>{text}</PText>;
+  // 일본어: 낱말마다 읽기를 따로 달면 칠한 낱말이 아래 줄로 떨어지고 형광펜이 읽기까지 덮었어요 →
+  // 이 줄은 읽기 없이 그리고, 초급(로마자 단계)이면 한자를 히라가나로 바꿔서 보여요 (점검 2026-12-05)
+  if (ruby && isJaText(text)) return <NoJaRuby>{fixBody(ruby.kana ? toKana(text) : text, ruby.kana ? toKana(from) : from, grammar, style, tone)}</NoJaRuby>;
+  return fixBody(text, from, grammar, style, tone);
+}
+
+function fixBody(text: string, from: string, grammar: string | undefined, style: StyleProp<TextStyle>, tone: 'green' | 'lilac') {
   from = normQ(from);
   text = normQ(text);
   // 바른 문장에서 고친 낱말 (자연스럽게 말하기에서 이것만 초록)

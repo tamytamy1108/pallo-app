@@ -77,7 +77,7 @@ export type SoonMap = { id: string; title: string; when: string; lang: number };
 const LANG_INDEX: Record<MapLang, number> = { en: 0, ja: 1, zh: 2, es: 3 };
 
 /**
- * 앱에 든 맵 JSON (가짜 서버 값). 화면은 이걸 직접 읽지 않고 api/learn 의 fetchSituationMaps (16 `GET /library/maps`) 로 받아요.
+ * 앱에 든 맵 JSON — 서버에 묻지 않고 늘 이 값을 써요(바뀌지 않는 콘텐츠). 화면은 이걸 직접 읽지 않고 api/learn 의 fetchSituationMaps 로 받아요.
  */
 export function getMaps(): MapRow[] {
   return LOCAL_ROWS as MapRow[];
