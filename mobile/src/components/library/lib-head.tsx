@@ -267,8 +267,9 @@ const styles = StyleSheet.create({
   mtabText: { fontFamily: Font.body900, fontSize: 17, lineHeight: 22, color: '#A39C8E' },
   mtabNew: { fontFamily: Font.display, fontSize: 10, lineHeight: 12, letterSpacing: 0.2, color: NEW_PINK, alignSelf: 'flex-start', marginTop: 8 },
   mtabBar: { position: 'absolute', left: '18%', right: '18%', bottom: -2, height: 4, borderRadius: 2, backgroundColor: Colors.ink },
-  chipsRow: { marginTop: 12, marginHorizontal: -16 },
-  chips: { gap: 7, paddingHorizontal: 16, paddingBottom: 2 },
+  // 탭 줄 → 칩 → 지도 간격은 화면 칸 사이(Spacing.stack 14) 그대로 — 다른 탭 · 칩 화면과 같게 (2026-12-07)
+  chipsRow: { marginHorizontal: -16 },
+  chips: { gap: 7, paddingHorizontal: 16 },
   chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, flexDirection: 'row', alignItems: 'center', gap: 5 },
   chipOn: { backgroundColor: Colors.ink },
   langChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
