@@ -81,3 +81,16 @@ describe('빈칸 문제', () => {
     }
   });
 });
+
+describe('상대 말 뜻이 보이는 초급 롤플레이 (2026-12-06)', () => {
+  it('상대 말에만 든 낱말은 낱말 힌트에 다시 넣지 않아요 (뜻 조각이 이미 보여요)', () => {
+    const c = SCENE_CONTENT['ja-travel-1'];
+    const m = c.flow.arrive;
+    const opts = [m.lv[1], c.flow.mis[0].lv[1], c.flow.mis[1].lv[1]];
+    const shown = jaHints({ c, lv: 1, ans: m.lv[1], say: m.staff[0], sayKo: m.staff[1], sayShown: true, sayKoShown: true, opts });
+    expect(shown.some((h) => h.k === '낱말' && noRuby(h.text).includes('パスポート'))).toBe(false);
+    // 뜻이 가려진 중급은 그대로 낱말 힌트를 줘요
+    const hidden = jaHints({ c, lv: 2, ans: m.lv[2], say: m.staff[0], sayKo: m.staff[1], sayShown: true, sayKoShown: false, opts });
+    expect(hidden.some((h) => h.k === '낱말' && noRuby(h.text).includes('パスポート'))).toBe(true);
+  });
+});

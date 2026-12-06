@@ -80,11 +80,13 @@ export function jaHints(x: JaHintInput): HintStep[] {
   // - 카드 잇기: 카드가 다 보이니까 정답 문장의 낱말 · 문법 그대로
   const others = !x.cards && !x.blank ? (x.opts ?? []).filter((o) => o !== x.ans) : [];
   const inAll = (w: string) => others.every((o) => o.includes(w));
+  // 상대 말 뜻이 이미 화면에 보이면(초급 롤플레이 뜻 조각) 상대 말 낱말은 힌트에 또 넣지 않아요 (사용자 요청 2026-12-06 — 같은 뜻이 두 번 나왔어요)
+  const sayForWords = x.sayKoShown ? '' : (x.say ?? '');
   const words = x.blank
-    ? sceneWords(x.c, x.say ?? '', x.ans, (w) => !x.ans.includes(w) && !w.includes(x.ans))
+    ? sceneWords(x.c, sayForWords, x.ans, (w) => !x.ans.includes(w) && !w.includes(x.ans))
     : x.cards
       ? sceneWords(x.c, `${x.ans} ${x.say ?? ''}`)
-      : [...new Set([...sceneWords(x.c, x.say ?? ''), ...sceneWords(x.c, x.ans, undefined, inAll)])].slice(0, 3);
+      : [...new Set([...sceneWords(x.c, sayForWords), ...sceneWords(x.c, x.ans, undefined, inAll)])].slice(0, 3);
   const grammar = x.blank ? null : grammarTip(x.c, x.ans, undefined, others);
 
   if (x.cards) {
