@@ -140,6 +140,7 @@ function DeviceMeetDetail({ m }: { m: Meet }) {
     <>
       <DetailFrame
         id={m.id}
+        kind="meet"
         posters={m.posters}
         card={m.card}
         title={m.title}

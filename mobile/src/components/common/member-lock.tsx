@@ -24,7 +24,7 @@ const LOCK_PATH = 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 14.5v2.5';
 const TEAM_PATH = 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 3.5 6';
 const PASS_PATH = 'M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM10 7v12';
 
-type Open = { label: string; d: string };
+export type Open = { label: string; d: string };
 /** 회원이 되면 열리는 것 (마이 잠긴 칸 · 회원 전용 화면 공통) */
 const OPENS: Open[] = [
   { label: '출석', d: QR_PATH },
@@ -46,6 +46,24 @@ export const EVENT_OPENS: Open[] = [
   { label: '이벤트 제안', d: ICON_PATH.pen },
   { label: '빈자리 알림', d: BELL_PATH },
 ];
+/** 상세 잠긴 칸 (DetailFrame lock) — 그 상세에서 회원이 되면 열리는 것 (2026-12-07 사용자) */
+export const DETAIL_OPENS = {
+  event: [
+    { label: '이벤트 참여', d: PASS_PATH },
+    { label: '빈자리 알림', d: BELL_PATH },
+    { label: '함께하는 멤버', d: TEAM_PATH },
+  ],
+  meet: [
+    { label: '번개 참여', d: LG_IC.bolt },
+    { label: '빈자리 알림', d: BELL_PATH },
+    { label: '댓글', d: LG_IC.cmt },
+  ],
+  club: [
+    { label: '동아리 가입', d: LG_IC.flag },
+    { label: '모임 참석', d: LG_IC.cal },
+    { label: '채팅', d: LG_IC.cmt },
+  ],
+} satisfies Record<string, Open[]>;
 
 /**
  * '지점 회원이 되면 열려요' 칸 (09-onboarding '회원 · 비회원 권한').

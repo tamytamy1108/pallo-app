@@ -115,6 +115,7 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
     <>
       <DetailFrame
         id={d.id}
+        kind="meet"
         posters={m.posters}
         card={m.card}
         title={d.title}
