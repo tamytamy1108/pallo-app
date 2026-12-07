@@ -3,26 +3,45 @@
  * 서버 몸 그림이 없거나 못 불러오면 앱에 든 같은 색 몸 그림('bundle')으로 — 캐릭터는 무조건 보여요 (사용자 2026-12-07)
  */
 import { act, render } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 
 import type { AssetCatalog, CatalogWearable } from '@/api/onboarding';
 import { AvatarChar } from '@/components/character/avatar';
-import { localBodyOf } from '@/components/character/body-art';
+import { localBodyOf, localShadeOf } from '@/components/character/body-art';
 import { avFresh, BUNDLED_BODY_CODES, memberAvatar, type Avatar } from '@/data/my';
 import { applyAvatarCatalog, resetAvatarCatalog } from '@/state/av-catalog';
 
 // 그림은 그리는 대신 받은 값을 순서대로 적어 둬요 (그리는 순서 = 겹침 순서)
 type ImgProps = { source: { uri?: string } | number; tintColor?: string; onError?: () => void };
 const mockDrawn: ImgProps[] = [];
-jest.mock('expo-image', () => ({
-  Image: (p: ImgProps) => {
+// 못 불러온 몸 그림을 뒤에서 다시 받아 보기 (Image.prefetch) — 받아지는지는 테스트마다 정해요
+const mockPrefetch = jest.fn(async (_url: string) => true);
+jest.mock('expo-image', () => {
+  const Image = (p: ImgProps) => {
     mockDrawn.push(p);
     return null;
-  },
-}));
-// 깜빡임(움직임)은 테스트에서 끄고 그려요 — 모듈만 대신해요
+  };
+  Image.prefetch = (url: string) => mockPrefetch(url);
+  return { Image };
+});
+// 깜빡임(움직임)은 테스트에서 끄고 그려요 — 모듈만 대신해요 (눈꺼풀 빛깔 테스트만 mockStill = false 로 켜요)
+let mockStill = true;
 jest.mock('react-native-reanimated', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { __esModule: true, default: { View }, css: { keyframes: () => ({}) }, useReducedMotion: () => true };
+  return { __esModule: true, default: { View }, css: { keyframes: () => ({}) }, useReducedMotion: () => mockStill };
+});
+// 눈꺼풀 그라데이션 가운데 칸(offset 0.7) = 눈꺼풀 빛깔 그대로 — 칠한 색을 순서대로 적어 둬요
+const mockLids: string[] = [];
+jest.mock('react-native-svg', () => {
+  const actual = jest.requireActual<typeof import('react-native-svg')>('react-native-svg');
+  return {
+    ...actual,
+    __esModule: true,
+    Stop: (p: { offset: string; stopColor: string }) => {
+      if (p.offset === '0.7') mockLids.push(p.stopColor);
+      return null;
+    },
+  };
 });
 // 글꼴 파일은 테스트에서 읽지 않아요 (말풍선 글자는 겹침과 무관)
 jest.mock('@/constants/fonts', () => ({ Font: new Proxy({}, { get: () => 'System' }) }));
@@ -68,12 +87,52 @@ describe('AvatarChar 겹침', () => {
   });
 
   it('서버 몸 그림을 못 불러오면 앱 몸 그림으로 바꿔 그려요 (캐릭터가 사라지지 않게)', async () => {
-    await act(async () => applyAvatarCatalog({ ...base, pallolos: [yellow] }));
-    expect(await draw({ ...bare({}), body: 'yellow' })).toEqual([BODY]);
-    const server = mockDrawn.find((p) => typeof p.source === 'object' && p.source.uri === BODY);
+    const broken = 'https://cdn/body-yellow-broken.png';
+    await act(async () => applyAvatarCatalog({ ...base, pallolos: [{ ...yellow, imageUrl: broken }] }));
+    expect(await draw({ ...bare({}), body: 'yellow' })).toEqual([broken]);
+    const server = mockDrawn.find((p) => typeof p.source === 'object' && p.source.uri === broken);
     mockDrawn.length = 0;
     await act(async () => server?.onError?.());
     expect(mockDrawn.map((p) => (typeof p.source === 'object' && p.source.uri ? p.source.uri : 'bundle'))).toEqual(['bundle']);
+  });
+
+  it('못 불러온 몸 그림은 새 카탈로그 · 앱으로 돌아올 때 뒤에서 다시 받아 보고, 받아지면 그때 서버 그림으로 (다시 받는 동안에도 몸은 보여요)', async () => {
+    const broken = 'https://cdn/body-yellow-retry.png';
+    const drawn = () => mockDrawn.map((p) => (typeof p.source === 'object' && p.source.uri ? p.source.uri : 'bundle'));
+    const catalog = { ...base, pallolos: [{ ...yellow, imageUrl: broken }] };
+    await act(async () => applyAvatarCatalog(catalog));
+    await draw({ ...bare({}), body: 'yellow' });
+    const server = mockDrawn.find((p) => typeof p.source === 'object' && p.source.uri === broken);
+    await act(async () => server?.onError?.());
+    // 새 카탈로그를 받았는데 아직 못 받으면: 앱 몸 그림 그대로 (빈 몸 아님)
+    mockPrefetch.mockClear().mockImplementation(async (url) => url !== broken);
+    mockDrawn.length = 0;
+    await act(async () => applyAvatarCatalog({ ...catalog }));
+    expect(mockPrefetch).toHaveBeenCalledWith(broken);
+    expect(drawn()).toEqual(['bundle']);
+    // 앱으로 돌아와서 받아지면: 서버 그림으로
+    mockPrefetch.mockClear().mockImplementation(async () => true);
+    mockDrawn.length = 0;
+    const onAppState = jest.mocked(AppState.addEventListener).mock.calls.filter(([type]) => type === 'change').map(([, fn]) => fn);
+    await act(async () => onAppState.forEach((fn) => fn('active')));
+    expect(mockPrefetch).toHaveBeenCalledWith(broken);
+    expect(drawn()).toEqual([broken]);
+  });
+
+  it('같은 주소는 다시 받는 중이면 한 번만 받아요 (카탈로그 · 앱 복귀가 겹쳐도)', async () => {
+    const broken = 'https://cdn/body-yellow-once.png';
+    const catalog = { ...base, pallolos: [{ ...yellow, imageUrl: broken }] };
+    await act(async () => applyAvatarCatalog(catalog));
+    await draw({ ...bare({}), body: 'yellow' });
+    await act(async () => mockDrawn.find((p) => typeof p.source === 'object' && p.source.uri === broken)?.onError?.());
+    let finish: (ok: boolean) => void = () => {};
+    mockPrefetch.mockClear().mockImplementation((url) => (url === broken ? new Promise<boolean>((done) => (finish = done)) : Promise.resolve(true)));
+    await act(async () => applyAvatarCatalog({ ...catalog }));
+    const onAppState = jest.mocked(AppState.addEventListener).mock.calls.filter(([type]) => type === 'change').map(([, fn]) => fn);
+    await act(async () => onAppState.forEach((fn) => fn('active')));
+    expect(mockPrefetch.mock.calls.filter(([url]) => url === broken)).toHaveLength(1);
+    await act(async () => finish(true));
+    mockPrefetch.mockImplementation(async () => true);
   });
 
   it('서버 레이어는 z 순서로 몸(200) 앞뒤에 서요 — 뒤(100) · 몸 · 옷(300) · 모자(700)', async () => {
@@ -152,5 +211,41 @@ describe('앱 몸 그림 (서버 그림이 없을 때)', () => {
     const bodies = new Set(['하나', 'Leo', '민준', '소라', '지우', '태오', 'Mina', 'Jun'].map((n) => memberAvatar(n).body));
     expect(bodies.size).toBeGreaterThan(2);
     for (const b of bodies) expect(BUNDLED_BODY_CODES).toContain(b);
+  });
+});
+
+describe('눈꺼풀 빛깔 (깜빡임) — 그리는 몸 그림을 따라가요', () => {
+  beforeEach(() => {
+    mockStill = false;
+  });
+  afterEach(() => {
+    mockStill = true;
+  });
+  /** 깜빡이는 캐릭터를 그리고 마지막으로 칠한 눈꺼풀 빛깔 */
+  const lidOf = async (body: string) => {
+    mockLids.length = 0;
+    await render(<AvatarChar av={{ ...bare({}), body }} width={260} />);
+    return mockLids.at(-1);
+  };
+
+  it('서버 그림이 없으면 앱 몸 그림의 살빛 — 노랑 아닌 팔로로가 노란 눈꺼풀로 깜빡이지 않게 (2026-12-07)', async () => {
+    expect(await lidOf('coral')).toBe('#FF7251');
+    expect(await lidOf('purple')).toBe('#472D89');
+    expect(await lidOf('g-unknown')).toBe('#FFE200');
+    expect(new Set(BUNDLED_BODY_CODES.map(localShadeOf)).size).toBe(BUNDLED_BODY_CODES.length);
+  });
+
+  it('서버 그림이 있으면 서버 조명 색(tint)', async () => {
+    await act(async () => applyAvatarCatalog({ ...base, pallolos: [yellow] }));
+    expect(await lidOf('yellow')).toBe('#E0D121');
+  });
+
+  it('서버 몸 그림을 못 불러오면 몸과 눈꺼풀이 함께 앱 그림 쪽으로 — 몸은 코랄 앱 그림인데 눈꺼풀만 서버 색이지 않게', async () => {
+    const broken = 'https://cdn/body-coral-broken.png';
+    await act(async () => applyAvatarCatalog({ ...base, pallolos: [{ ...yellow, code: 'coral', tint: '#E0603F', isDefault: false, imageUrl: broken }] }));
+    expect(await lidOf('coral')).toBe('#E0603F');
+    const server = mockDrawn.find((p) => typeof p.source === 'object' && p.source.uri === broken);
+    await act(async () => server?.onError?.());
+    expect(mockLids.at(-1)).toBe('#FF7251');
   });
 });
