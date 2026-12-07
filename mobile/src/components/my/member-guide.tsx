@@ -565,10 +565,10 @@ function NoteMock({ w }: { w: number }) {
     <View style={styles.mFill}>
       <Scaled w={w} full>
         <View style={styles.pg}>
-          <TopBar title="12/9(화) PRO'S NOTE" />
+          <TopBar title="11/8(토) PRO'S NOTE" />
           <View style={styles.nBody}>
             <View style={styles.dh}>
-              <PText style={styles.dhB}>12월 9일 화요일</PText>
+              <PText style={styles.dhB}>11월 8일 토요일</PText>
               <PText style={styles.dhS}>강남점 · Jay 프로 · 정리 4개</PText>
             </View>
             {items.map((it, i) => (
@@ -764,7 +764,8 @@ const styles = StyleSheet.create({
   bit: { position: 'absolute', borderWidth: 1.5, borderColor: Colors.ink },
   mockWrap: { marginRight: 4, marginBottom: 4 },
   mockShadow: { position: 'absolute', left: 4, top: 4, right: -4, bottom: -4, borderRadius: 24, backgroundColor: Colors.ink },
-  mock: { minHeight: MOCK_H, padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 24, backgroundColor: Colors.white, overflow: 'hidden' },
+  // 예시 화면 바탕 = 앱 화면 바탕(크림)
+  mock: { minHeight: MOCK_H, padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 24, backgroundColor: Colors.cream, overflow: 'hidden' },
   sample: { height: 24, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center' },
   sampleT: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, color: Colors.ink },
   title: { marginTop: 28, fontFamily: Font.body900, fontSize: 24, lineHeight: 33, letterSpacing: -0.4, color: Colors.ink },
