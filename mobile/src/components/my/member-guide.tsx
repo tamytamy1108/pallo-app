@@ -111,8 +111,8 @@ const SLIDES: readonly Slide[] = [
 
 /** 홈이 올라오는 움직임이 끝난 뒤 떠요 */
 const OPEN_DELAY_MS = 500;
-/** 예시 화면 칸 최소 높이 — 장마다 같아서 제목 자리가 흔들리지 않아요 (글이 커지면 늘어나요 · 잘리지 않게) */
-const MOCK_H = 300;
+/** 예시 화면 칸 높이 — 장마다 똑같아서 아래 제목 · 설명 자리가 같아요. 실제 화면 조각은 이 안에 맞게 줄여 넣어요 (Scaled) */
+const MOCK_H = 336;
 
 /** 탭 묶음(app/(app)/(tabs)/_layout)에 한 번만 있어요 */
 export function MemberGuideHost() {
@@ -376,18 +376,12 @@ function Label({ children }: { children: string }) {
  * 홈 카드는 화면 폭(양옆 16)으로 그려지는 크기라, 그 폭으로 그린 뒤 비율대로 작게 보여요.
  */
 function AttendMock({ w }: { w: number }) {
-  const { width } = useWindowDimensions();
-  const realW = Math.min(width, 480) - 32;
-  const k = w / realW;
-  const [h, setH] = useState(0);
   return (
     <View style={styles.mFill}>
       <Label>홈 · 오늘 스터디</Label>
-      <View style={{ width: w, height: h ? h * k : 220 }}>
-        <View style={{ width: realW, transform: [{ scale: k }], transformOrigin: 'left top' }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
-          <SampleStudyCard name="영어 월수 8시" left="02:07" date="12.08" />
-        </View>
-      </View>
+      <Scaled w={w}>
+        <SampleStudyCard name="영어 월수 8시" left="02:07" date="12.08" />
+      </Scaled>
       {/* 출석하면 뜨는 '출석 완료!' 의 보상 줄 (components/home/attend-sheet DoneView 와 같은 모양) */}
       <View style={styles.doneBox}>
         <PText style={styles.doneTitle}>출석 완료!</PText>
@@ -408,19 +402,20 @@ function AttendMock({ w }: { w: number }) {
 /**
  * 실제 화면 크기(화면 폭 − 32)로 그린 뒤 칸 폭에 맞게 줄여 보여 줘요 — 예시가 실제 화면과 같은 비율 · 같은 글자로 보이게.
  */
-function Scaled({ w, full = false, maxH, children }: { w: number; full?: boolean; maxH?: number; children: ReactNode }) {
+function Scaled({ w, full = false, children }: { w: number; full?: boolean; children: ReactNode }) {
   const { width } = useWindowDimensions();
-  // full: 화면 끝까지 차는 시트(아래에서 올라오는 창) · 아니면 양옆 16 여백 안 카드
+  // full: 화면 끝까지 차는 시트 · 페이지 · 아니면 양옆 16 여백 안 카드
   const realW = Math.min(width, 480) - (full ? 0 : 32);
-  const k = w / realW;
   const [h, setH] = useState(0);
-  // maxH 보다 길면 아래쪽을 보여 줘요 (화면을 조금 내려 본 것처럼 — 위가 잘려요)
-  const shown = h ? (maxH ? Math.min(h * k, maxH) : h * k) : 220;
-  const skip = h && maxH && h * k > maxH ? h * k - maxH : 0;
+  const [room, setRoom] = useState(0);
+  // 칸 폭에 맞추되, 남은 높이(room)보다 길면 높이에 맞춰 조금 더 줄여요 — 예시 화면 칸 높이가 장마다 같게
+  const k = Math.min(w / realW, h && room ? room / h : w / realW);
   return (
-    <View style={{ width: w, height: shown, overflow: 'hidden' }}>
-      <View style={{ width: realW, transform: [{ translateY: -skip }, { scale: k }], transformOrigin: 'left top' }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
-        {children}
+    <View style={styles.scaledRoom} onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
+      <View style={{ width: realW * k, height: h ? h * k : 0, alignSelf: 'center', overflow: 'hidden' }}>
+        <View style={{ width: realW, transform: [{ scale: k }], transformOrigin: 'left top' }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+          {children}
+        </View>
       </View>
     </View>
   );
@@ -569,7 +564,7 @@ function NoteMock({ w }: { w: number }) {
           <View style={styles.nBody}>
             <View style={styles.dh}>
               <PText style={styles.dhB}>11월 8일 토요일</PText>
-              <PText style={styles.dhS}>강남점 · Jay 프로 · 정리 4개</PText>
+              <PText style={styles.dhS}>강남점 · Karl 프로 · 정리 4개</PText>
             </View>
             {items.map((it, i) => (
               <Box key={it.title} style={styles.nit}>
@@ -765,7 +760,7 @@ const styles = StyleSheet.create({
   mockWrap: { marginRight: 4, marginBottom: 4 },
   mockShadow: { position: 'absolute', left: 4, top: 4, right: -4, bottom: -4, borderRadius: 24, backgroundColor: Colors.ink },
   // 예시 화면 바탕 = 앱 화면 바탕(크림)
-  mock: { minHeight: MOCK_H, padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 24, backgroundColor: Colors.cream, overflow: 'hidden' },
+  mock: { height: MOCK_H, padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 24, backgroundColor: Colors.cream, overflow: 'hidden' },
   sample: { height: 24, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center' },
   sampleT: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, color: Colors.ink },
   title: { marginTop: 28, fontFamily: Font.body900, fontSize: 24, lineHeight: 33, letterSpacing: -0.4, color: Colors.ink },
@@ -786,7 +781,9 @@ const styles = StyleSheet.create({
   textBtnT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21, color: Colors.inkSub },
 
   // 예시 화면 공통
-  mFill: { flexGrow: 1, gap: 10 },
+  mFill: { flex: 1, gap: 10 },
+  // 남은 높이를 다 쓰고, 예시 조각은 그 위쪽에
+  scaledRoom: { flex: 1, minHeight: 0 },
   mLabel: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16, color: Colors.inkSub },
   mName: { fontFamily: Font.body900, fontSize: 14, lineHeight: 19, color: Colors.ink },
   box: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
