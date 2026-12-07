@@ -96,6 +96,21 @@ export function LgBtn({
   );
 }
 
+/**
+ * 카드 아래 '128명 · 오늘 61명 인증' — 좁은 폰(360)에서 버튼 옆에 안 들어가면 '·' 뒤에서 다음 줄로 (… 로 자르지 않아요 · 2026-12-07)
+ */
+export function CountLine({ parts }: { parts: string[] }) {
+  return (
+    <View testID="ch-count" style={styles.countRow}>
+      {parts.map((t, i) => (
+        <PText key={i} style={styles.count}>
+          {t}
+        </PText>
+      ))}
+    </View>
+  );
+}
+
 /** .lg-capb: 진행 막대 (84 × 8, 다 차면 분홍) */
 export function CapBar({ cur, max, width = 84 }: { cur: number; max: number; width?: number }) {
   const pct = max ? Math.min(100, Math.round((cur / max) * 100)) : 0;
@@ -257,6 +272,8 @@ export function IconLine({ icon, text, size = 13, color = SUB, style, textStyle 
 }
 
 const styles = StyleSheet.create({
+  countRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 4 },
+  count: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 18 },
   req: { color: '#E5484D' },
   inline: { alignSelf: 'flex-start' },
   wide: { alignSelf: 'stretch' },

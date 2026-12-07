@@ -78,6 +78,7 @@
     "build": "expo export --platform web --output-dir dist --clear",
     "lint": "expo lint",
     "test": "jest",
+    "qa": "node scripts/qa/run.mjs",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build -o storybook-static"
   },

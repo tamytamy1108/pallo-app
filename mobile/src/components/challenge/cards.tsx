@@ -43,7 +43,7 @@ import { seeAt, SEE } from '@/lib/see';
 
 import { Face } from './face';
 import { ChIcon } from './icons';
-import { CapBar, IconLine, LgBtn, SUB } from './parts';
+import { CapBar, CountLine, IconLine, LgBtn, SUB } from './parts';
 import { ChCover } from './cover';
 
 /*
@@ -175,9 +175,7 @@ export function DailyCard({ p, s, onCheck }: { p: Challenge; s: ChView; onCheck:
           </View>
           <View style={styles.foot}>
             <View style={styles.footL}>
-              <PText numberOfLines={1} style={styles.n}>
-                {pre ? `${mem}명 신청` : `${mem}명 · 오늘 ${todayCount(p, s)}명 인증`}
-              </PText>
+              <CountLine parts={pre ? [`${mem}명 신청`] : [`${mem}명 ·`, `오늘 ${todayCount(p, s)}명 인증`]} />
               <CapBar cur={pre ? 0 : d} max={p.of} />
             </View>
             {btn}
@@ -382,7 +380,6 @@ const styles = StyleSheet.create({
   m: { marginTop: 3, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 3 },
   foot: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
   footL: { flex: 1, minWidth: 0 },
-  n: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 18 },
   // 표현 챌린지 (.lg-pc.chx)
   exh: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 10, paddingRight: 10, paddingBottom: 10, paddingLeft: 12, backgroundColor: '#FFF8CC', borderBottomWidth: 2, borderColor: Colors.ink },
   exTx: { flex: 1, minWidth: 0 },

@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { type ChallengeSummary, type ChallengeVerifyCycle } from '@/api/challenges';
 import { CardArt } from '@/components/ui/card-art';
-import { CH_PW, chPbgOf, type ChCatKey } from '@/data/challenge';
+import { CH_PW, chCatOfCode, chPbgOf } from '@/data/challenge';
 import { knownDesign } from '@/data/poster-colors';
 import { apiErrorMessage } from '@/api/errors';
 import { useJoinChallenge, useSetChallengeSaved } from '@/api/use-challenge-lounge';
@@ -22,7 +22,7 @@ import { seeAt, SEE } from '@/lib/see';
 
 import { PlainPoster } from './cover';
 import { ChIcon } from './icons';
-import { CapBar, IconLine, LgBtn, SUB } from './parts';
+import { CapBar, CountLine, IconLine, LgBtn, SUB } from './parts';
 
 /*
  * 라운지 챌린지 탭 — 서버 카드 (api/challenges ChallengeSummary). 모양은 목업 카드(cards.tsx DailyCard · HotBox)와 같고,
@@ -87,11 +87,9 @@ const statusText = (c: ChallengeSummary) =>
 
 type ThumbOf = Pick<ChallengeSummary, 'title' | 'category' | 'imagePath' | 'thumbnailPath' | 'card'>;
 
-const CAT_KEYS: readonly ChCatKey[] = ['study', 'habit', 'health', 'move', 'morning', 'free'];
-
-/** 분류 코드(HEALTH …) → 기본 바탕색 · 카드 문구 (예시 분류가 아니면 '자유') */
+/** 분류 코드(HEALTH · EXERCISE …) → 기본 바탕색 · 카드 문구 (예시 분류가 아니면 '자유') */
 function categoryPoster(category: string) {
-  const key = CAT_KEYS.find((k) => k === category.toLowerCase()) ?? 'free';
+  const key = chCatOfCode(category);
   return { bg: chPbgOf(key), words: key === 'study' ? CH_PW.free : CH_PW[key] };
 }
 
@@ -150,12 +148,12 @@ export function LoungeChallengeCard({ c }: { c: ChallengeSummary }) {
       <View pointerEvents="none" style={[styles.shadow, { borderRadius: 18 }]} />
       <View style={[styles.shell, { borderRadius: 18 }]}>
         <View style={styles.row}>
-          <Pressable onPress={() => openDetail(c.id)} accessibilityRole="button" accessibilityLabel={`${c.title} 자세히 보기`} style={styles.pst}>
+          <Pressable onPress={() => openDetail(c.id)} accessibilityRole="button" accessibilityLabel={`${c.title} 자세히 보기`} testID={`ch-poster-${c.id}`} style={styles.pst}>
             <Thumb c={c} size={96} style={StyleSheet.absoluteFill} />
           </Pressable>
           {/* 연 사람 프로필: 네모 칸 왼쪽 아래 (개설 미리보기 · 일상 카드와 같아요 · 카드 문구는 왼쪽 위라 안 가려요) */}
           {c.hostName ? (
-            <Pressable onPress={() => router.push({ pathname: '/me/profile/[id]', params: { id: c.hostName ?? '' } })} accessibilityRole="button" accessibilityLabel={`${c.hostName} 프로필`} style={styles.hostAv}>
+            <Pressable onPress={() => router.push({ pathname: '/me/profile/[id]', params: { id: c.hostName ?? '' } })} accessibilityRole="button" accessibilityLabel={`${c.hostName} 프로필`} testID={`ch-host-${c.id}`} style={styles.hostAv}>
               <Face name={c.hostName} uri={c.hostAvatarPath ?? undefined} size={42} shadow />
             </Pressable>
           ) : null}
@@ -177,9 +175,7 @@ export function LoungeChallengeCard({ c }: { c: ChallengeSummary }) {
             </View>
             <View style={styles.foot}>
               <View style={styles.footL}>
-                <PText numberOfLines={1} style={styles.n}>
-                  {pre ? `${c.participantCount}명 신청` : `${c.participantCount}명 · 오늘 ${c.todayVerifiedCount}명 인증`}
-                </PText>
+                <CountLine parts={pre ? [`${c.participantCount}명 신청`] : [`${c.participantCount}명 ·`, `오늘 ${c.todayVerifiedCount}명 인증`]} />
                 <CapBar cur={c.elapsedPercent} max={100} />
               </View>
               {btn}
@@ -256,7 +252,6 @@ const styles = StyleSheet.create({
   m: { marginTop: 3, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 3 },
   foot: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
   footL: { flex: 1, minWidth: 0 },
-  n: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 18 },
   hot: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 20, backgroundColor: Colors.white, paddingTop: 12, paddingHorizontal: 14, paddingBottom: 6 },
   hh: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
   hhB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },

@@ -10,6 +10,7 @@ import type { ClubCategoryCount, ClubSort } from '@/api/meet-lounge';
 import { C, type Club } from '@/data/meet';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 import { CardArt } from '@/components/ui/card-art';
+import { FitText } from '@/components/ui/fit-text';
 import { resolveDesign, type CardDesign } from '@/data/poster-colors';
 
 import { Icon, type IconName } from './icons';
@@ -34,10 +35,14 @@ export function ClubThumb({ words, bg, uri, design }: { words: string[]; bg: str
   return (
     <View style={[styles.th, { backgroundColor: bg }]}>
       {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-      {/* 긴 단어도 칸 안에서 줄여 다 보이게 (오른쪽 테두리에 잘리지 않게) */}
-      <PText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ width: THUMB_TEXT_W, fontFamily: Font.display, ...tightLines(fs, 1), color: isDarkBg(bg) ? C.y : C.ink }}>
-        {uri ? '' : w0}
-      </PText>
+      {/* 긴 단어도 칸 안에서 줄여 다 보이게 (오른쪽 테두리에 잘리지 않게) — 웹은 adjustsFontSizeToFit 이 안 돼서 'HAEUNDA…' 로 잘렸어요 → FitText 로 재서 줄여요 (2026-12-07) */}
+      {uri ? null : (
+        <View style={styles.thText}>
+          <FitText min={0.4} style={{ fontFamily: Font.display, ...tightLines(fs, 1) }} color={isDarkBg(bg) ? C.y : C.ink}>
+            {w0}
+          </FitText>
+        </View>
+      )}
     </View>
   );
 }
@@ -172,6 +177,7 @@ export function ClubList({ clubs, categories, total, cat, sort, more, hasNext, l
 }
 
 const styles = StyleSheet.create({
+  thText: { width: THUMB_TEXT_W },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   rowLine: { borderTopWidth: 1.5, borderColor: Colors.line },
   th: { width: 64, height: 64, borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, justifyContent: 'flex-end', paddingLeft: 7, paddingBottom: 7, overflow: 'hidden' },
