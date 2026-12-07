@@ -12,6 +12,7 @@ import { runAfterSheetClose, Sheet } from '@/components/ui/sheet';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { CalArrow } from '@/components/ui/cal-arrow';
+import { calendar } from '@/components/ui/calendar';
 import { todayMark } from '@/components/ui/today-mark';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -182,13 +183,13 @@ function CourseBody({ onClose, L, lessons, P }: { onClose: () => void; L: StudyL
 
       <View style={styles.cal}>
         <View style={styles.calHd}>
-          <Pressable onPress={() => move(-1)} disabled={!canPrev} accessibilityRole="button" accessibilityLabel="이전 달" hitSlop={8} style={[styles.calNav, !canPrev && styles.calNavOff]}>
+          <Pressable onPress={() => move(-1)} disabled={!canPrev} accessibilityRole="button" accessibilityLabel="이전 달" hitSlop={8} style={[styles.calNav, !canPrev && calendar.navOff]}>
             <CalArrow dir="prev" />
           </Pressable>
           <PText style={styles.calTitle}>
             {month.y}년 {month.m + 1}월
           </PText>
-          <Pressable onPress={() => move(1)} disabled={!canNext} accessibilityRole="button" accessibilityLabel="다음 달" hitSlop={8} style={[styles.calNav, !canNext && styles.calNavOff]}>
+          <Pressable onPress={() => move(1)} disabled={!canNext} accessibilityRole="button" accessibilityLabel="다음 달" hitSlop={8} style={[styles.calNav, !canNext && calendar.navOff]}>
             <CalArrow dir="next" />
           </Pressable>
         </View>
@@ -287,7 +288,6 @@ const styles = StyleSheet.create({
   calHd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   calTitle: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21, fontVariant: ['tabular-nums'] },
   calNav: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.white },
-  calNavOff: { opacity: 0.3 },
   week: { flexDirection: 'row' },
   dow: { flex: 1, minWidth: 0, textAlign: 'center', fontFamily: Font.body900, fontSize: 11.5, lineHeight: 18, color: Colors.inkSub },
   dowEnd: { color: Colors.rosePink },
