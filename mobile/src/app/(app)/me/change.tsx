@@ -1520,7 +1520,7 @@ const styles = StyleSheet.create({
   rowV: { flexShrink: 1, textAlign: 'right', fontFamily: Font.body900, fontSize: 13.5, lineHeight: 20 },
   msg: { minHeight: 88, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: Colors.white, fontFamily: Font.body600, fontSize: 14, color: Colors.ink, textAlignVertical: 'top' },
   foot: { gap: 8, paddingTop: 12, paddingHorizontal: 16, backgroundColor: Colors.cream, borderTopWidth: 2, borderColor: Colors.ink },
-  footNote: { paddingHorizontal: 18, paddingVertical: 8, backgroundColor: Colors.cream, fontFamily: Font.body700, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
+  footNote: { paddingHorizontal: 16, paddingVertical: 8, backgroundColor: Colors.cream, fontFamily: Font.body700, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
   ds: { fontFamily: Font.body700, fontSize: 15, lineHeight: 23, color: Colors.inkSub },
   ds2: { marginTop: 10 },
 });

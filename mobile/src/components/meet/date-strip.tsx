@@ -80,36 +80,39 @@ function MeetCalendar({ open, onClose, meets, region, day, onDay }: { open: bool
       <PText style={styles.ds}>
         {region ? `${region} · ` : ''}다가오는 번개 {meets.length}개 · 날짜를 누르면 그날 번개만 보여요.
       </PText>
-      <View style={styles.wk}>
-        {[...WEEK].map((w) => (
-          <PText key={w} style={styles.wkT}>
-            {w}
-          </PText>
-        ))}
-      </View>
-      <View style={styles.gd}>
-        {cells.map(({ d, k, n, i }) => {
-          const on = day === k;
-          return (
-            <Pressable
-              key={i}
-              disabled={k < 0}
-              onPress={() => onDay(k)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on, disabled: k < 0 }}
-              accessibilityLabel={`${d.getMonth() + 1}월 ${d.getDate()}일${k === 0 ? ' · 오늘' : ''}${n ? ` 번개 ${n}개` : ''}`}
-              style={[styles.cell, n > 0 && styles.cellHas, k === 0 && !on && todayMark.cell, on && styles.cellOn, k < 0 && { opacity: 0.35 }]}>
-              {d.getDate() === 1 || i === 0 ? <PText style={styles.cm}>{d.getMonth() + 1}월</PText> : null}
-              <PText style={[styles.cb, k === 0 && !on && todayMark.text, on && { color: '#fff' }]}>{d.getDate()}</PText>
-              {n ? (
-                <View style={styles.cn}>
-                  <PText style={styles.cnT}>{n}</PText>
-                </View>
-              ) : null}
-              {k === 0 ? <PText style={[styles.today, on && { color: Colors.yellow }]}>오늘</PText> : null}
-            </Pressable>
-          );
-        })}
+      {/* 요일 줄 · 날짜 칸은 한 묶음 — 요일 → 날짜 6 (다른 달력과 같게 · 전엔 시트 칸 사이 12 가 더해져 18 · 간격 점검 2026-12-07) */}
+      <View>
+        <View style={styles.wk}>
+          {[...WEEK].map((w) => (
+            <PText key={w} style={styles.wkT}>
+              {w}
+            </PText>
+          ))}
+        </View>
+        <View style={styles.gd}>
+          {cells.map(({ d, k, n, i }) => {
+            const on = day === k;
+            return (
+              <Pressable
+                key={i}
+                disabled={k < 0}
+                onPress={() => onDay(k)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on, disabled: k < 0 }}
+                accessibilityLabel={`${d.getMonth() + 1}월 ${d.getDate()}일${k === 0 ? ' · 오늘' : ''}${n ? ` 번개 ${n}개` : ''}`}
+                style={[styles.cell, n > 0 && styles.cellHas, k === 0 && !on && todayMark.cell, on && styles.cellOn, k < 0 && { opacity: 0.35 }]}>
+                {d.getDate() === 1 || i === 0 ? <PText style={styles.cm}>{d.getMonth() + 1}월</PText> : null}
+                <PText style={[styles.cb, k === 0 && !on && todayMark.text, on && { color: '#fff' }]}>{d.getDate()}</PText>
+                {n ? (
+                  <View style={styles.cn}>
+                    <PText style={styles.cnT}>{n}</PText>
+                  </View>
+                ) : null}
+                {k === 0 ? <PText style={[styles.today, on && { color: Colors.yellow }]}>오늘</PText> : null}
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
       <View style={{ alignItems: 'center', paddingVertical: 10 }}>
         <LgLink label="전체 일정 보기" onPress={() => onDay(null)} />
@@ -128,7 +131,8 @@ const styles = StyleSheet.create({
   b: { fontFamily: Font.display, fontSize: 17, lineHeight: 18.7 },
   bFirst: { fontFamily: Font.body900, fontSize: 14, lineHeight: 15.4 },
   small: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16, color: Colors.inkSub },
-  ds: { fontFamily: Font.body600, fontSize: 13, lineHeight: 19, color: Colors.inkSub, marginBottom: 12 },
+  // 설명 → 요일 줄은 시트 칸 사이 12 만 (전엔 아래 12 를 더해 24 — 간격 점검 2026-12-07)
+  ds: { fontFamily: Font.body600, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
   wk: { flexDirection: 'row' },
   wkT: { flex: 1, textAlign: 'center', fontFamily: Font.body800, fontSize: 11.5, color: Colors.inkSub, paddingBottom: 6 },
   gd: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },

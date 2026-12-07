@@ -537,20 +537,22 @@ const styles = StyleSheet.create({
   npDim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: 'rgba(30,26,43,0.5)' },
   npWrap: { width: '100%', maxWidth: 320 },
   // 안쪽 여백: 양옆 20 · 아래 20 (버튼 그림자 4 포함 24) · 위는 팔로 발끝 아래 16 — 위아래 · 좌우가 같은 결로 (사용자 요청 2026-12-05)
-  np: { alignItems: 'stretch', gap: 6, paddingHorizontal: 20, paddingBottom: 20, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 28, backgroundColor: Colors.white },
+  // 버튼 그림자(4)는 npBtn 아래 여백으로 챙겨요 → 이어서 하기 ↔ 처음부터 하기 6 · 마지막 버튼 → 카드 끝 16 (스터디 맵 단계 창과 같게 · 전엔 2 · 20 — 간격 점검 2026-12-07)
+  np: { alignItems: 'stretch', gap: 6, paddingHorizontal: 20, paddingBottom: 16, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 28, backgroundColor: Colors.white },
   npX: { position: 'absolute', top: 12, right: 12, width: 34, height: 34, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   // 팔로는 카드 위 선 위에 서요 (발끝이 선에 닿기만 · 선을 넘거나 선에 잘리지 않게 — 캐릭터는 테두리 안/밖 한쪽에만 · 점검 2026-12-05)
   npImgWrap: { alignSelf: 'center', marginTop: -92, marginBottom: 2 },
   npImg: { width: 112, height: 100 },
   npK: { textAlign: 'center', fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   npT: { textAlign: 'center', fontFamily: Font.body900, fontSize: 21, lineHeight: 29 },
-  npS: { textAlign: 'center', marginBottom: 12, fontFamily: Font.body700, fontSize: 13.5, lineHeight: 19 },
-  npBar: { height: 10, marginTop: -2, marginBottom: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 6, backgroundColor: Colors.cream, overflow: 'hidden' },
+  // 글 → 버튼 16 (포인트 줄 · 확인 창과 같게 · 전엔 18)
+  npS: { textAlign: 'center', marginBottom: 10, fontFamily: Font.body700, fontSize: 13.5, lineHeight: 19 },
+  npBar: { height: 10, marginBottom: 10, borderWidth: 2, borderColor: Colors.ink, borderRadius: 6, backgroundColor: Colors.cream, overflow: 'hidden' },
   npFill: { height: '100%', backgroundColor: Colors.yellow, borderRightWidth: 2, borderColor: Colors.ink },
   npPt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 2, marginBottom: 10 },
   npPtText: { fontFamily: Font.display, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
   // 스터디 맵 단계 창(home/stop-popup .btn · .again)과 같은 값
-  npBtn: { marginRight: 4, marginLeft: 0, marginBottom: 0 },
+  npBtn: { marginRight: 4, marginLeft: 0, marginBottom: 4 },
   npSkip: { height: 60, borderRadius: 30, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
   npSkipDown: { backgroundColor: 'rgba(30,26,43,0.06)' },
   npSkipText: { fontFamily: Font.body800, fontSize: 15, lineHeight: 20 },

@@ -144,5 +144,6 @@ const styles = StyleSheet.create({
   note: { marginTop: 16, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   noteLabel: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15 },
   noteText: { marginTop: 4, fontFamily: Font.body800, fontSize: 13.5, lineHeight: 20 },
-  foot: { marginTop: 18 },
+  // 남긴 말 → 확인 16 (제목 → 남긴 말 · 다른 팝업 글 → 버튼과 같게 · 전엔 18 — 간격 점검 2026-12-07)
+  foot: { marginTop: 16 },
 });
