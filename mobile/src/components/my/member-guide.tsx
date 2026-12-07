@@ -240,7 +240,6 @@ function GuideScreen({ step, setStep, onLater, onDone }: { step: number; setStep
 
 /* ───────── 축하 (첫 장: 빛줄기 · 팔로 통통 · 반짝이 팡 · 효과음 / 마지막 장: 빛줄기만) ───────── */
 
-const RAY_SIZE = 260;
 /** 둥실 높이 (pt) */
 const BOB_PT = 12;
 const JUMP_W = 168;
@@ -248,16 +247,28 @@ const SHADOW_W = 112;
 const SHADOW_H = 22;
 /** c-purple-jump 480×484 */
 const JUMP_H = JUMP_W * (484 / 480);
-const CONFETTI_COLORS = [Colors.yellow, Colors.purple, Colors.rosePink, Colors.sky, '#7FCB8B'];
-/** 반짝이 조각: 각도 · 날아가는 거리 · 크기 · 모양 · 늦게 출발 (매번 같은 모양으로 · 무작위 없이) */
-const CONFETTI = Array.from({ length: 26 }, (_, i) => {
-  const a = (i / 26) * Math.PI * 2 + (i % 3) * 0.17;
-  return { a, d: 110 + ((i * 37) % 70), size: 7 + (i % 4) * 2, round: i % 3 === 0, color: CONFETTI_COLORS[i % CONFETTI_COLORS.length], delay: (i % 5) * 40 };
+/*
+ * 축하는 앱의 다른 축하(홈 연동 순간 반짝이 · components/home/link-unlock)와 같은 모양으로 맞춰요:
+ * 잉크 테두리가 있는 색 조각이 한 번 팡 터지고, 팔로 둘레에 잉크 테두리 별이 반짝반짝. 뒤에는 옅은 노란 동그라미 하나.
+ */
+const SPARK_COLORS = [Colors.yellow, Colors.rosePink, Colors.sky, Colors.purple, Colors.yellow, Colors.lavender];
+/** 반짝이 조각: 각도 · 날아가는 거리 · 크기 · 모양 (매번 같은 모양으로 · 무작위 없이) */
+const CONFETTI = Array.from({ length: 16 }, (_, i) => {
+  const a = (i / 16) * Math.PI * 2 + (i % 2 ? 0.18 : -0.1);
+  const r = 80 + (i % 3) * 26;
+  return { dx: Math.cos(a) * r * 1.25, dy: Math.sin(a) * r * 0.85, size: 8 + (i % 3) * 3, round: i % 3 !== 0, color: SPARK_COLORS[i % SPARK_COLORS.length], turn: i % 2 ? 160 : -140 };
 });
+/** 팔로 둘레 별 (가운데 기준 자리 · 크기 · 늦게 반짝) */
+const STARS = [
+  { x: -96, y: -58, size: 22, delay: 0 },
+  { x: 92, y: -70, size: 16, delay: 400 },
+  { x: 104, y: 24, size: 20, delay: 800 },
+  { x: -104, y: 30, size: 14, delay: 1200 },
+] as const;
+const STAR_PATH = 'M12 1 L14.6 9.4 L23 12 L14.6 14.6 L12 23 L9.4 14.6 L1 12 L9.4 9.4 Z';
 
 function Celebrate({ big }: { big: boolean }) {
   const still = useReducedMotion();
-  const spin = useSharedValue(0);
   const pop = useSharedValue(still ? 1 : 0.6);
   const burst = useSharedValue(still ? 1 : 0);
   // 둥실둥실: 위로 떴다가 내려와요 (그림자는 바닥에 남아 작아졌다 커져요)
@@ -268,28 +279,19 @@ function Celebrate({ big }: { big: boolean }) {
       haptic('success');
     }
     if (still) return;
-    spin.set(withRepeat(withTiming(360, { duration: 24000, easing: Easing.linear }), -1));
     pop.set(withSpring(1, { damping: 9, stiffness: 180 }));
     if (big) burst.set(withDelay(120, withTiming(1, { duration: 1300, easing: Easing.out(Easing.cubic) })));
     const float = { duration: 900, easing: Easing.inOut(Easing.sin) };
     bob.set(withDelay(500, withRepeat(withSequence(withTiming(1, float), withTiming(0, float)), -1)));
-  }, [big, still, spin, pop, burst, bob]);
-  const rays = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.get()}deg` }] }));
+  }, [big, still, pop, burst, bob]);
   const char = useAnimatedStyle(() => ({ transform: [{ translateY: -BOB_PT * bob.get() }, { scale: pop.get() }] }));
   const shadow = useAnimatedStyle(() => ({ opacity: 1 - 0.45 * bob.get(), transform: [{ scaleX: 1 - 0.3 * bob.get() }] }));
   return (
     <View style={styles.celebrate} pointerEvents="none">
-      <Animated.View style={[styles.rays, rays]}>
-        <Svg width={RAY_SIZE} height={RAY_SIZE}>
-          {Array.from({ length: 12 }, (_, i) => {
-            const a0 = (i / 12) * Math.PI * 2;
-            const a1 = a0 + Math.PI / 18;
-            const c = RAY_SIZE / 2;
-            return <Path key={i} d={`M${c} ${c} L${c + Math.cos(a0) * c} ${c + Math.sin(a0) * c} L${c + Math.cos(a1) * c} ${c + Math.sin(a1) * c} Z`} fill={Colors.yellow} opacity={0.45} />;
-          })}
-        </Svg>
-      </Animated.View>
-      <View style={styles.glow} />
+      <View style={styles.halo} />
+      {STARS.map((st, i) => (
+        <Star key={i} st={st} still={still} />
+      ))}
       {big && !still ? CONFETTI.map((p, i) => <Bit key={i} p={p} t={burst} />) : null}
       <View style={styles.jumpBox}>
         {/* 바닥 그림자: 가운데가 진하고 가장자리로 스르르 옅어지는 타원 (캐릭터 그림 속 그림자와 같은 느낌) */}
@@ -317,12 +319,31 @@ function Celebrate({ big }: { big: boolean }) {
 function Bit({ p, t }: { p: (typeof CONFETTI)[number]; t: SharedValue<number> }) {
   const style = useAnimatedStyle(() => {
     const v = t.get();
-    // 밖으로 팡 → 조금 떨어지며 사라져요
-    const x = Math.cos(p.a) * p.d * v;
-    const y = Math.sin(p.a) * p.d * v + 60 * v * v;
-    return { opacity: v < 0.75 ? 1 : (1 - v) * 4, transform: [{ translateX: x }, { translateY: y }, { rotate: `${v * 220}deg` }] };
+    // 밖으로 팡 → 살짝 떨어지며 사라져요 (link-unlock 반짝이와 같은 움직임)
+    return {
+      opacity: v < 0.1 ? v * 10 : v < 0.7 ? 1 : (1 - v) / 0.3,
+      transform: [{ translateX: p.dx * v }, { translateY: p.dy * v + 26 * v * v }, { scale: 0.3 + 0.7 * v }, { rotate: `${p.turn * v}deg` }],
+    };
   });
-  return <Animated.View style={[styles.bit, { width: p.size, height: p.round ? p.size : p.size * 0.6, borderRadius: p.round ? p.size / 2 : 2, backgroundColor: p.color }, style]} />;
+  return <Animated.View style={[styles.bit, { width: p.size, height: p.size, borderRadius: p.round ? p.size / 2 : 2, backgroundColor: p.color }, style]} />;
+}
+
+/** 팔로 둘레 별 — 작아졌다 커지며 반짝반짝 (동작 줄이기면 그대로) */
+function Star({ st, still }: { st: (typeof STARS)[number]; still: boolean }) {
+  const tw = useSharedValue(1);
+  useEffect(() => {
+    if (still) return;
+    const t = { duration: 700, easing: Easing.inOut(Easing.sin) };
+    tw.set(withDelay(st.delay, withRepeat(withSequence(withTiming(0.55, t), withTiming(1, t)), -1)));
+  }, [still, st.delay, tw]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: tw.get() }] }));
+  return (
+    <Animated.View style={[styles.star, { width: st.size, height: st.size, marginLeft: st.x - st.size / 2, marginTop: st.y - st.size / 2 }, style]}>
+      <Svg width={st.size} height={st.size} viewBox="0 0 24 24">
+        <Path d={STAR_PATH} fill={Colors.yellow} stroke={Colors.ink} strokeWidth={1.8} strokeLinejoin="round" />
+      </Svg>
+    </Animated.View>
+  );
 }
 
 function TextBtn({ label, onPress }: { label: string; onPress: () => void }) {
@@ -675,9 +696,10 @@ const styles = StyleSheet.create({
   stageTag: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20, color: Colors.ink },
   hi: { alignSelf: 'flex-start', padding: 2, borderRadius: 22, borderWidth: 2.5, borderColor: Colors.yellow },
   celebrate: { width: 300, height: 210, alignItems: 'center', justifyContent: 'center' },
-  rays: { position: 'absolute', width: RAY_SIZE, height: RAY_SIZE, top: -25 },
-  glow: { position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: Colors.cream, opacity: 0.85 },
-  bit: { position: 'absolute' },
+  // 팔로 뒤 옅은 노란 동그라미 (빛 대신)
+  halo: { position: 'absolute', width: 196, height: 196, borderRadius: 98, backgroundColor: '#FFF4B8', marginTop: -24 },
+  star: { position: 'absolute', left: '50%', top: '50%' },
+  bit: { position: 'absolute', borderWidth: 1.5, borderColor: Colors.ink },
   mockWrap: { marginRight: 4, marginBottom: 4 },
   mockShadow: { position: 'absolute', left: 4, top: 4, right: -4, bottom: -4, borderRadius: 24, backgroundColor: Colors.ink },
   mock: { minHeight: MOCK_H, padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 24, backgroundColor: Colors.white, overflow: 'hidden' },
