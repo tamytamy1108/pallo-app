@@ -13,6 +13,7 @@ import { Icon } from '@/components/meet/icons';
 import { LgLink } from '@/components/meet/parts';
 import { PText } from '@/components/ui/text';
 import { CalArrow } from '@/components/ui/cal-arrow';
+import { calendar } from '@/components/ui/calendar';
 import { todayMark } from '@/components/ui/today-mark';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -198,7 +199,7 @@ export function MonthCalendar({ value, onChange, minDays, maxDays, hint, pick }:
   const nextOk = new Date(y, m + 1, 1) <= max;
   const cells: (Date | null)[] = [...Array(m0.getDay()).fill(null), ...Array.from({ length: days }, (_, i) => new Date(y, m, i + 1))];
   return (
-    <View style={styles.cal}>
+    <View style={calendar.card}>
       <View style={styles.calH}>
         <Pressable disabled={cm <= 0} onPress={() => setCm(cm - 1)} accessibilityRole="button" accessibilityLabel="이전 달" style={[styles.calNav, cm <= 0 && { opacity: 0.35 }]}>
           <CalArrow dir="prev" />
@@ -210,24 +211,24 @@ export function MonthCalendar({ value, onChange, minDays, maxDays, hint, pick }:
           <CalArrow dir="next" />
         </Pressable>
       </View>
-      <View style={styles.wk}>
+      <View style={calendar.week}>
         {[...WEEK].map((w, i) => (
-          <PText key={w} style={[styles.wkT, i === 0 && styles.sun, i === 6 && styles.sat]}>
+          <PText key={w} style={[calendar.weekDay, i === 0 && calendar.sun, i === 6 && calendar.sat]}>
             {w}
           </PText>
         ))}
       </View>
-      <View style={styles.gd}>
+      <View style={calendar.grid}>
         {cells.map((d, i) => {
-          if (!d) return <View key={i} style={styles.cell} />;
+          if (!d) return <View key={i} style={calendar.cell} />;
           const ok = d >= min && d <= max;
           const on = iso(d) === value;
           const wd = d.getDay();
           const today = d.getTime() === t0.getTime();
           return (
-            <View key={i} style={styles.cell}>
-              <Pressable disabled={!ok} onPress={() => onChange(iso(d))} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !ok }} accessibilityLabel={`${m + 1}월 ${d.getDate()}일${today ? ' · 오늘' : ''}`} style={[styles.cd, !ok && styles.cdOff, today && todayMark.cell, on && styles.cdOn]}>
-                <PText style={[styles.cdB, ok && wd === 0 && styles.sun, ok && wd === 6 && styles.sat, !ok && styles.cdBOff, today && todayMark.text, on && { color: '#fff' }]}>{d.getDate()}</PText>
+            <View key={i} style={calendar.cell}>
+              <Pressable disabled={!ok} onPress={() => onChange(iso(d))} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !ok }} accessibilityLabel={`${m + 1}월 ${d.getDate()}일${today ? ' · 오늘' : ''}`} style={[calendar.day, !ok && calendar.dayOff, today && todayMark.cell, on && calendar.dayOn]}>
+                <PText style={[calendar.num, ok && wd === 0 && calendar.sun, ok && wd === 6 && calendar.sat, !ok && calendar.numOff, today && todayMark.text, on && calendar.numOn]}>{d.getDate()}</PText>
               </Pressable>
             </View>
           );
@@ -267,21 +268,10 @@ const styles = StyleSheet.create({
   srchBtnT: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19, color: Colors.ink },
   srchMsg: { paddingVertical: 20, paddingHorizontal: 14, textAlign: 'center', borderTopWidth: 1, borderColor: Colors.line },
   more: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderColor: Colors.line },
-  cal: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: '#fff', paddingTop: 12, paddingHorizontal: 10, paddingBottom: 10 },
+  // 달력 카드 · 요일 · 칸은 공용 components/ui/calendar — 여기는 달 넘기는 머리줄 · 아래 보라 한 줄만
   calH: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingBottom: 8 },
   calNav: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: Colors.line, alignItems: 'center', justifyContent: 'center' },
   calT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
-  wk: { flexDirection: 'row' },
-  wkT: { flex: 1, textAlign: 'center', fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub, paddingBottom: 4 },
-  sun: { color: '#D2477A' },
-  sat: { color: '#2F6FD0' },
-  gd: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
-  cell: { width: `${100 / 7}%`, paddingHorizontal: 2 },
-  cd: { height: 46, borderRadius: 14, backgroundColor: '#F6F1E6', alignItems: 'center', justifyContent: 'center' },
-  cdOff: { backgroundColor: 'transparent' },
-  cdOn: { backgroundColor: C.pu, transform: [{ translateY: -1 }], boxShadow: '2px 2px 0px #1E1A2B' },
-  cdB: { fontFamily: Font.display, fontSize: 15, lineHeight: 17 },
-  cdBOff: { color: '#CFC8BA' },
   pick: { marginTop: 8, paddingHorizontal: 4, fontFamily: Font.body900, fontSize: 13, lineHeight: 19, color: C.pu },
 });
 

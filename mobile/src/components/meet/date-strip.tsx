@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
+import { calendar } from '@/components/ui/calendar';
 import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
 import { todayMark } from '@/components/ui/today-mark';
@@ -82,15 +83,15 @@ function MeetCalendar({ open, onClose, meets, region, day, onDay }: { open: bool
       </PText>
       {/* 앱 달력과 같은 모양 (이벤트 제안 · 동아리 일정 · 챌린지 열기 event/form-parts MonthCalendar · 변경 신청 ChangeCalendar): 흰 카드 · 요일 색 · 둥근 날짜 칸 · 오늘은 숫자 밑줄만.
           글자가 숫자 위에 겹치지 않게 달 바뀜은 1일만 '1/1'처럼 숫자에, 번개 있는 날은 연노랑 칸 + 숫자 아래 노랑 번개 · 개수 — 이 달력만의 표시 (시안 D · 사용자 결정 2026-12-07) */}
-      <View style={styles.cal}>
-        <View style={styles.wk}>
+      <View style={calendar.card}>
+        <View style={calendar.week}>
           {[...WEEK].map((w, i) => (
-            <PText key={w} style={[styles.wkT, i === 0 && styles.sun, i === 6 && styles.sat]}>
+            <PText key={w} style={[calendar.weekDay, i === 0 && calendar.sun, i === 6 && calendar.sat]}>
               {w}
             </PText>
           ))}
         </View>
-        <View style={styles.gd}>
+        <View style={calendar.grid}>
           {cells.map(({ d, k, n, i }) => {
             const on = day === k;
             const past = k < 0;
@@ -98,15 +99,15 @@ function MeetCalendar({ open, onClose, meets, region, day, onDay }: { open: bool
             const month = d.getDate() === 1;
             const wd = d.getDay();
             return (
-              <View key={i} style={styles.cell}>
+              <View key={i} style={calendar.cell}>
                 <Pressable
                   disabled={past}
                   onPress={() => onDay(k)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on, disabled: past }}
                   accessibilityLabel={`${d.getMonth() + 1}월 ${d.getDate()}일${k === 0 ? ' · 오늘' : ''}${n ? ` 번개 ${n}개` : ''}`}
-                  style={[styles.cd, past && styles.cdOff, n > 0 && styles.cdHas, k === 0 && todayMark.cell, on && styles.cdOn]}>
-                  <PText numberOfLines={1} style={[styles.cdB, month && styles.cdBMonth, !past && wd === 0 && styles.sun, !past && wd === 6 && styles.sat, past && styles.cdBPast, k === 0 && todayMark.text, on && { color: '#fff' }]}>
+                  style={[calendar.day, styles.dayGap, past && calendar.dayOff, n > 0 && styles.dayHas, k === 0 && todayMark.cell, on && calendar.dayOn]}>
+                  <PText numberOfLines={1} style={[calendar.num, month && styles.numMonth, !past && wd === 0 && calendar.sun, !past && wd === 6 && calendar.sat, past && calendar.numOff, k === 0 && todayMark.text, on && calendar.numOn]}>
                     {month ? `${d.getMonth() + 1}/${d.getDate()}` : d.getDate()}
                   </PText>
                   {/* 번개 · 개수 자리는 늘 비워 둬요 — 번개 있는 날 · 없는 날 숫자 높이가 같게 */}
@@ -143,23 +144,11 @@ const styles = StyleSheet.create({
   small: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16, color: Colors.inkSub },
   // 설명 → 달력 카드는 시트 칸 사이 12 만 (전엔 아래 12 를 더해 24 — 간격 점검 2026-12-07)
   ds: { fontFamily: Font.body600, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
-  // 달력 카드 · 요일 · 칸은 앱 달력(event/form-parts MonthCalendar)과 같은 값
-  cal: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, paddingTop: 12, paddingHorizontal: 10, paddingBottom: 10 },
-  wk: { flexDirection: 'row' },
-  wkT: { flex: 1, textAlign: 'center', fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub, paddingBottom: 4 },
-  sun: { color: '#D2477A' },
-  sat: { color: '#2F6FD0' },
-  gd: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
-  cell: { width: `${100 / 7}%`, paddingHorizontal: 2 },
-  // 고를 수 있는 날은 연한 칸 · 지난 날은 칸 없이 흐린 숫자 · 고른 날은 꽉 찬 보라 + 그림자 (모든 달력 같은 규칙)
-  cd: { height: 46, borderRadius: 14, backgroundColor: '#F6F1E6', alignItems: 'center', justifyContent: 'center', gap: 2 },
-  cdOff: { backgroundColor: 'transparent' },
+  // 달력 카드 · 요일 · 칸 · 숫자는 공용 components/ui/calendar (모든 달력 같은 규칙) — 여기는 숫자 ↔ 번개 사이 · 번개 있는 날 칸 · '1/1' 작은 숫자 · 번개 · 개수만
+  dayGap: { gap: 2 },
   // 번개 있는 날: 연노랑 칸 (번개 = 노랑 · 지도 범례와 같은 결)
-  cdHas: { backgroundColor: '#FFF1A8' },
-  cdOn: { backgroundColor: Colors.purple, transform: [{ translateY: -1 }], boxShadow: '2px 2px 0px #1E1A2B' },
-  cdB: { fontFamily: Font.display, fontSize: 15, lineHeight: 17 },
-  cdBMonth: { fontSize: 12.5 },
-  cdBPast: { color: '#CFC8BA' },
+  dayHas: { backgroundColor: '#FFF1A8' },
+  numMonth: { fontSize: 12.5 },
   cnSlot: { height: 14, justifyContent: 'center' },
   cn: { flexDirection: 'row', alignItems: 'center', gap: 1 },
   cnT: { fontFamily: Font.display, fontSize: 10, lineHeight: 12, color: Colors.ink },
