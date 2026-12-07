@@ -10,7 +10,7 @@ import { Colors } from '@/constants/theme';
 import { WEEK, type Meet } from '@/data/meet';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 
-import { Icon } from './icons';
+import { Bolt, Icon } from './icons';
 import { LgLink } from './parts';
 import { meetN } from './model';
 
@@ -81,7 +81,7 @@ function MeetCalendar({ open, onClose, meets, region, day, onDay }: { open: bool
         {region ? `${region} · ` : ''}다가오는 번개 {meets.length}개 · 날짜를 누르면 그날 번개만 보여요.
       </PText>
       {/* 앱 달력과 같은 모양 (이벤트 제안 · 동아리 일정 · 챌린지 열기 event/form-parts MonthCalendar · 변경 신청 ChangeCalendar): 흰 카드 · 요일 색 · 둥근 날짜 칸 · 오늘은 숫자 밑줄만.
-          글자가 숫자 위에 겹치지 않게 달 바뀜은 1일만 '1/1'처럼 숫자에, 번개 개수는 숫자 아래 알약 자리에 — 이 달력만의 표시 (전엔 '12월' · '오늘' · 개수가 숫자 위에 겹쳤어요 · 2026-12-07) */}
+          글자가 숫자 위에 겹치지 않게 달 바뀜은 1일만 '1/1'처럼 숫자에, 번개 있는 날은 연노랑 칸 + 숫자 아래 노랑 번개 · 개수 — 이 달력만의 표시 (시안 D · 사용자 결정 2026-12-07) */}
       <View style={styles.cal}>
         <View style={styles.wk}>
           {[...WEEK].map((w, i) => (
@@ -105,15 +105,16 @@ function MeetCalendar({ open, onClose, meets, region, day, onDay }: { open: bool
                   accessibilityRole="button"
                   accessibilityState={{ selected: on, disabled: past }}
                   accessibilityLabel={`${d.getMonth() + 1}월 ${d.getDate()}일${k === 0 ? ' · 오늘' : ''}${n ? ` 번개 ${n}개` : ''}`}
-                  style={[styles.cd, past && styles.cdOff, k === 0 && todayMark.cell, on && styles.cdOn]}>
+                  style={[styles.cd, past && styles.cdOff, n > 0 && styles.cdHas, k === 0 && todayMark.cell, on && styles.cdOn]}>
                   <PText numberOfLines={1} style={[styles.cdB, month && styles.cdBMonth, !past && wd === 0 && styles.sun, !past && wd === 6 && styles.sat, past && styles.cdBPast, k === 0 && todayMark.text, on && { color: '#fff' }]}>
                     {month ? `${d.getMonth() + 1}/${d.getDate()}` : d.getDate()}
                   </PText>
-                  {/* 알약 자리는 늘 비워 둬요 — 번개 있는 날 · 없는 날 숫자 높이가 같게 */}
+                  {/* 번개 · 개수 자리는 늘 비워 둬요 — 번개 있는 날 · 없는 날 숫자 높이가 같게 */}
                   <View style={styles.cnSlot}>
                     {n ? (
-                      <View style={[styles.cn, on && styles.cnOn]}>
-                        <PText style={[styles.cnT, on && { color: Colors.ink }]}>{n}</PText>
+                      <View style={styles.cn}>
+                        <Bolt size={11} />
+                        <PText style={[styles.cnT, on && { color: '#fff' }]}>{n}</PText>
                       </View>
                     ) : null}
                   </View>
@@ -153,12 +154,13 @@ const styles = StyleSheet.create({
   // 고를 수 있는 날은 연한 칸 · 지난 날은 칸 없이 흐린 숫자 · 고른 날은 꽉 찬 보라 + 그림자 (모든 달력 같은 규칙)
   cd: { height: 46, borderRadius: 14, backgroundColor: '#F6F1E6', alignItems: 'center', justifyContent: 'center', gap: 2 },
   cdOff: { backgroundColor: 'transparent' },
+  // 번개 있는 날: 연노랑 칸 (번개 = 노랑 · 지도 범례와 같은 결)
+  cdHas: { backgroundColor: '#FFF1A8' },
   cdOn: { backgroundColor: Colors.purple, transform: [{ translateY: -1 }], boxShadow: '2px 2px 0px #1E1A2B' },
   cdB: { fontFamily: Font.display, fontSize: 15, lineHeight: 17 },
   cdBMonth: { fontSize: 12.5 },
   cdBPast: { color: '#CFC8BA' },
   cnSlot: { height: 14, justifyContent: 'center' },
-  cn: { minWidth: 16, height: 14, borderRadius: 7, paddingHorizontal: 4, backgroundColor: Colors.rosePink, alignItems: 'center', justifyContent: 'center' },
-  cnOn: { backgroundColor: Colors.yellow },
-  cnT: { fontFamily: Font.display, fontSize: 9, lineHeight: 11, color: '#fff' },
+  cn: { flexDirection: 'row', alignItems: 'center', gap: 1 },
+  cnT: { fontFamily: Font.display, fontSize: 10, lineHeight: 12, color: Colors.ink },
 });
