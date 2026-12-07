@@ -230,7 +230,7 @@ export const AvatarChar = memo(function AvatarChar({ av, width: w, flip = av.fli
   // 정렬은 안정적이라 같은 z · 같은 칸이면 적힌 순서 그대로예요
   pieces.sort((a, b) => a.z - b.z || a.rank - b.rank);
   return (
-    <View pointerEvents="none" style={[{ width: w, height: h }, flip && styles.flip, style]}>
+    <View testID="av-char" pointerEvents="none" style={[{ width: w, height: h }, flip && styles.flip, style]}>
       {pieces.map((p) => (
         <Fragment key={p.key}>{p.node}</Fragment>
       ))}
@@ -297,7 +297,7 @@ type MemberFaceProps = { name: string; size: number; border?: number; bg?: strin
 export function ServerFace({ uri, size, border = 2, bg, style }: { uri: string; size: number; border?: number; bg?: string; style?: StyleProp<ViewStyle> }) {
   const inner = size - border * 2;
   return (
-    <View style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: border, borderColor: Colors.ink, backgroundColor: bg ?? Colors.white, overflow: 'hidden' }, style]}>
+    <View testID="av-face-server" style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: border, borderColor: Colors.ink, backgroundColor: bg ?? Colors.white, overflow: 'hidden' }, style]}>
       <Image source={{ uri }} style={{ width: inner, height: inner, borderRadius: inner / 2 }} contentFit="cover" transition={120} accessibilityIgnoresInvertColors />
     </View>
   );
@@ -311,7 +311,7 @@ function DrawnFace({ name, size, border = 2, bg, style, av: given }: MemberFaceP
   const face = bgs.find((b) => b.id === av.bg)?.face ?? FACE0;
   const inner = size - border * 2;
   return (
-    <View style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: border, borderColor: Colors.ink, backgroundColor: bg ?? face, overflow: 'hidden' }, style]}>
+    <View testID="av-face" style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: border, borderColor: Colors.ink, backgroundColor: bg ?? face, overflow: 'hidden' }, style]}>
       <View style={[styles.abs, { width: inner, height: inner, borderRadius: inner / 2, overflow: 'hidden', backgroundColor: face }]}>
         <AvatarChar av={av} width={inner * 1.16} style={{ position: 'absolute', left: -inner * 0.08, top: inner * 0.22 }} />
       </View>

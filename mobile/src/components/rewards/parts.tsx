@@ -19,7 +19,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { DEFAULT_HAIR_COLOR, type Avatar } from '@/data/my';
 import { sfx } from '@/lib/feedback';
-import { useAvArt } from '@/state/av-catalog';
+import { useAvArt, useStageArt } from '@/state/av-catalog';
 import { useMyAvatar } from '@/state/avatar';
 import { RewardBackdrop } from './backdrop';
 import { SparkLogSheet } from './spark-log-sheet';
@@ -223,6 +223,7 @@ const CH = 332;
 export function RewardArt({ items, lit, width, height }: { items: string[]; lit: boolean; width: number; height: number }) {
   const my = useMyAvatar();
   const art = useAvArt();
+  const stageArt = useStageArt();
   // 서버 그림 레이어가 있는 아이템만 그려요 (배경 · 효과 · 카탈로그에 없는 코드는 빼요)
   const boxRect = (id: string): AvRect | null => layersBounds(art[id]);
   const boxItems = items.filter((id) => !id.startsWith('bg:') && boxRect(id));
@@ -234,8 +235,22 @@ export function RewardArt({ items, lit, width, height }: { items: string[]; lit:
   }, [my.body, my.hc, items]);
 
   if (boxItems.length === 0) {
+    // 아이템 그림이 아직 없어도(가짜 서버 · 꾸미기 목록 받기 전 · 받기 실패) 입는 보상이면 내 팔로로가 칸 가운데에 보여요 — 빈 칸 대신 (캐릭터는 무조건 보여요 · 2026-12-07)
+    if (items.some((id) => !id.startsWith('bg:'))) {
+      const k = Math.min((width * 0.86) / CW, (height * 0.84) / CH);
+      return (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          {bg && stageArt['bg:' + bg] ? (
+            <View style={[StyleSheet.absoluteFill, !lit && styles.sil]}>
+              <StageArt bgId={bg} width={width} height={height} />
+            </View>
+          ) : null}
+          <AvatarChar av={look} width={CW * k} blink={false} style={[{ position: 'absolute', left: (width - CW * k) / 2, top: (height - CH * k) / 2 }, !lit && styles.sil]} />
+        </View>
+      );
+    }
     // 배경 보상(프로 무대) · 그림 없는 아이템: 배경 그림을 칸에 · 없으면 선물 아이콘
-    if (bg)
+    if (bg && stageArt['bg:' + bg])
       return (
         <View style={[StyleSheet.absoluteFill, !lit && styles.sil]} pointerEvents="none">
           <StageArt bgId={bg} width={width} height={height} />
