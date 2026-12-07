@@ -195,7 +195,7 @@ function DiaryCardBody({ n, saved }: { n: NoteLike; saved: Diary | null }) {
                 {({ pressed }) => (
                   <Lift radius={20} dx={0} dy={3} pressed={pressed}>
                     <View style={styles.sv}>
-                      <PText style={styles.svText}>{save.isPending ? '저장하는 중…' : saved?.at ? '고쳐서 저장' : '일기 저장'}</PText>
+                      <PText style={styles.svText}>{save.isPending ? '저장하는 중…' : saved?.at ? '수정 내용 저장' : '일기 저장'}</PText>
                     </View>
                   </Lift>
                 )}

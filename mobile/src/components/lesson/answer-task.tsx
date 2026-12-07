@@ -18,6 +18,9 @@ import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { getStepData, setStepData } from '@/state/progress';
 import { getStudyLang, studyLangKo } from '@/lib/study-lang';
 import { answerProblem, tidyAnswer } from '@/components/lesson/answer-check';
+import { onlyContractions } from '@/components/lesson/fix-text';
+import { levelUp } from '@/components/lesson/level-up';
+import { coach, pickNatural, plainOf, samePlain, useShown } from '@/lib/ai-coach';
 
 /**
  * 질문에 답하기 (프로토타입 TKV.answer): 질문 듣기 · 예시 답 → 말하기(기본) · 단어 카드 · 쓰기로 내 답.
@@ -37,6 +40,9 @@ export function AnswerTask({ task }: { task: Task }) {
   const [okAns, setOkAns] = useState(true);
   // 프리토킹: 예시 답은 전구를 눌러야 보여요
   const [exOn, setExOn] = useState(false);
+  // 받은 답 아래 바른 문장 · 자연스럽게 말하기 (AI 코너 공통 규칙 2026-12-07 · lib/ai-coach) — 규칙 결과를 먼저, AI 결과가 오면 바꿔요
+  const [note, setNote] = useState<{ fixed: string | null; nat: string | null } | null>(null);
+  const shown = useShown();
   const mic = useDictation((t) => setDraft(t));
   // 마이크를 쓸 수 없으면(권한 거절 · 기기에 없음) 처음부터 단어 카드로 — 말하기 탭에 멈춰 있지 않게
   const mode = modePick === 'voice' && (mic.problem === 'denied' || mic.problem === 'unavailable') ? 'card' : modePick;
@@ -94,14 +100,36 @@ export function AnswerTask({ task }: { task: Task }) {
     a[task.qi] = v;
     setStepData(task.key, a);
     setDraft(v);
+    if (mode !== 'card') coachAnswer(v, !why);
     setSaved(pickOne(GOOD_REACTIONS));
     mark(!why);
     sfx(why ? 'wrong' : 'correct');
     haptic(why ? 'error' : 'success');
     if (why) setExOn(true);
   };
-  // 쓴 답을 바르게 고친 모양 (맞춤법 · 문법 · 대문자 · 마침표 · 일본어는 fixJa) — 다르면 답 아래에 보여 줘요
-  const tidy = saved && mode !== 'card' ? tidyAnswer(draft, [q.en, q.hint], getStudyLang() === 'ja') : null;
+  /**
+   * 쓴 답을 바르게 고친 모양 (맞춤법 · 문법 · 일본어는 fixJa) — 대소문자 · 끝 문장부호만 다르면 안 보여 줘요 (마침표만 붙인 바른 문장 없이).
+   * 자연스럽게 말하기는 늘: AI → 규칙(levelUp) → 예시 답 순서로, 바른 문장 · 내 답 · 이미 보여 준 문장은 빼요.
+   */
+  const coachAnswer = (v: string, ok: boolean) => {
+    const ja = getStudyLang() === 'ja';
+    const tidy = tidyAnswer(v, [q.en, q.hint], ja);
+    const fixed = samePlain(tidy, v) ? null : tidy;
+    // 줄여 말하기(I would → I'd)만 다르면 빼요 (영어만 — 일본어는 samePlain 으로 비교)
+    const fresh = (c: string | null | undefined, fx: string | null) => !!c && (ja || !onlyContractions(fx ?? v, c));
+    const natOf = (fx: string | null) => pickNatural([levelUp(v, fx ?? v, [q.hint], { ja })?.text, q.hint].filter((c) => fresh(c, fx)), shown, [fx, v]);
+    const nat = natOf(fixed);
+    setNote({ fixed, nat });
+    // 알아볼 수 없는 답은 AI 에 보내지 않아요 (예시 답을 보여 줘요)
+    if (!ok) return;
+    // shown 은 넘기지 않아요 — AI 문장을 화면이 쓸지 정한 다음에 적어요 (안 쓴 문장이 '보여 준 것'으로 막히지 않게 · 검토 반영 2026-12-07)
+    void coach({ text: v, ja, question: q.en, stepId: 'answer' }).then((r) => {
+      const fx = r.fixed ?? fixed;
+      const better = r.better && !samePlain(r.better, fx) && fresh(r.better, fx) && !shown.has(plainOf(r.better)) ? r.better : null;
+      if (better) shown.add(plainOf(better));
+      setNote({ fixed: fx, nat: better ?? (nat && !samePlain(nat, fx) ? nat : natOf(fx)) });
+    });
+  };
 
   const foot = saved ? (
     okAns ? (
@@ -181,9 +209,14 @@ export function AnswerTask({ task }: { task: Task }) {
           // 쓰기로 답한 뒤: 내 답을 위에 남겨요 (입력칸은 아래에서 빠져요)
           <View style={styles.said}>
             <PText style={styles.saidText}>{draft}</PText>
-            {tidy && tidy !== draft.trim() ? (
+            {note?.fixed ? (
               <PText style={styles.tidy} color={Colors.inkSub}>
-                {`바른 문장 · ${tidy}`}
+                {`바른 문장 · ${note.fixed}`}
+              </PText>
+            ) : null}
+            {note?.nat ? (
+              <PText style={styles.tidy} color={Colors.inkSub}>
+                {`자연스럽게 말하기 · ${note.nat}`}
               </PText>
             ) : null}
           </View>

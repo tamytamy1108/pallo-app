@@ -182,14 +182,20 @@ export function SplitView({ split }: { split: Split }) {
   );
 }
 
-/** 바른 문장 (보라 칸 · 모든 레벨 같은 이름 '바른 문장' · 2026-12-02) */
-export function BetterBox({ r, soundOff, from }: { r?: AiBetterResult; soundOff: boolean; /** 내가 한 말 — 주면 고친 낱말이 초록 */ from?: string }) {
+/** 일본어 문장인지 (가나가 있으면) — Lv.3·4 콘텐츠는 지금 영어뿐이지만 일본어가 와도 영어 규칙으로 거르지 않게 (2026-12-07) */
+export const jaOf = (...xs: (string | null | undefined)[]) => xs.some((x) => !!x && /[ぁ-んァ-ヶ]/.test(x));
+
+/**
+ * 바른 문장 (보라 칸 · 모든 레벨 같은 이름 '바른 문장' · 2026-12-02).
+ * kind 를 주면 이름을 그대로 ('fix' 바른 문장 · 'nat' 자연스럽게 말하기 — 두 칸을 따로 보여 줄 때 · 2026-12-07), 안 주면 예전처럼 덧붙인 답인지 보고 골라요
+ */
+export function BetterBox({ r, soundOff, from, kind }: { r?: AiBetterResult; soundOff: boolean; /** 내가 한 말 — 주면 고친 낱말이 초록 */ from?: string; kind?: 'fix' | 'nat' }) {
   // 내 말 뒤에 문장을 덧붙인 답(키워드 예문 'For example, …')은 '바른 문장'이 아니라 '자연스럽게 말하기' — 맞게 쓴 답을 틀린 것처럼 보이지 않게 (2026-12-02)
   const nWords = (x: string) => x.trim().split(/\s+/).filter(Boolean).length;
-  const added = !!(r && from && nWords(r.better) - nWords(from) >= 4 && r.better.toLowerCase().startsWith(from.trim().replace(/[.!?]$/, '').toLowerCase().slice(0, 12)));
+  const added = kind ? kind === 'nat' : !!(r && from && nWords(r.better) - nWords(from) >= 4 && r.better.toLowerCase().startsWith(from.trim().replace(/[.!?]$/, '').toLowerCase().slice(0, 12)));
   const note = r ? (added ? r.why.filter((w) => !editsOnly([w]).length) : editsOnly(r.why)) : [];
   return (
-    <View style={styles.better} accessibilityLabel="바른 문장">
+    <View style={styles.better} accessibilityLabel={kind === 'nat' ? '자연스럽게 말하기' : '바른 문장'}>
       <View style={styles.betterH}>
         {/* 이름: 바른 문장 스티커 알약 (고치는 동안엔 글씨만) */}
         <View style={styles.flex1}>

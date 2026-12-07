@@ -95,7 +95,7 @@ function NewOrEditApplication({ edit }: { edit?: string }) {
   if (edit && !old)
     return (
       <SheetPage title="신청 수정" label="신청 수정" footer={closeBtn}>
-        <EmptyState title="승인 전 신청만 고칠 수 있어요" />
+        <EmptyState title="승인 전 신청만 수정할 수 있어요" />
       </SheetPage>
     );
   return <ClubForm old={old} />;
@@ -115,7 +115,7 @@ function EditLiveClub({ id }: { id: string }) {
   if (!d.isServer || !c.mine || !clubLive(c))
     return (
       <SheetPage title="동아리 수정" label="동아리 수정" footer={closeBtn}>
-        <EmptyState title="운영 중인 내 동아리만 고칠 수 있어요" />
+        <EmptyState title="운영 중인 내 동아리만 수정할 수 있어요" />
       </SheetPage>
     );
   return <ClubForm old={c} live />;
@@ -247,12 +247,12 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
     <SheetPage
       title={live ? '동아리 수정' : old ? '신청 수정' : '동아리 만들기'}
       label={live ? '동아리 수정' : old ? '동아리 신청 수정' : '동아리 만들기'}
-      footer={<SheetButton label={busy ? '보내는 중…' : live ? '수정 내용 저장' : old ? '수정 내용 보내기' : '승인 요청하기'} size="foot" disabled={busy} onPress={ask} />}>
+      footer={<SheetButton label={busy ? (live ? '저장하는 중…' : '보내는 중…') : live ? '수정 내용 저장' : old ? '수정 내용 보내기' : '승인 요청하기'} size="foot" disabled={busy} onPress={ask} />}>
       <SheetDesc>
         {live
-          ? '이름 · 카테고리 · 지점은 바꿀 수 없어요. 고친 내용은 바로 보여요.'
+          ? '이름 · 카테고리 · 지점은 바꿀 수 없어요. 수정한 내용은 바로 보여요.'
           : old
-          ? '승인 전까지 고칠 수 있어요. 지점은 바꿀 수 없고, 고친 내용으로 검토해요.'
+          ? '승인 전까지 수정할 수 있어요. 지점은 바꿀 수 없고, 수정한 내용으로 검토해요.'
           : '매니저가 승인하면 지도에 보이고 가입을 받을 수 있어요. 승인되면 나는 이 동아리의 호스트가 돼요.'}
       </SheetDesc>
       <JumpField name="name" jump={jump}>

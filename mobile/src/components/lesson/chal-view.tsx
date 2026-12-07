@@ -23,6 +23,7 @@ import { sfx } from '@/lib/feedback';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { useSpeech } from '@/lib/speech';
 import { isJaText } from '@/lib/study-lang';
+import { coach, pickNatural, plainOf, samePlain, useShown, type Shown } from '@/lib/ai-coach';
 import { unreadable } from '@/lib/words';
 import { useLearnPrefs } from '@/state/learn-prefs';
 
@@ -53,6 +54,8 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
   const [left, setLeft] = useState(CH_SEC);
   const [hint, setHint] = useState(false);
   const [quit, setQuit] = useState(false);
+  // 이 챌린지에서 이미 보여 준 자연스럽게 말하기 (한 번 더 · 다른 상황에서 같은 문장을 또 보여 주지 않게)
+  const shown = useShown();
   useBackQuit(() => setQuit((q) => !q), !graded);
   const textRef = useRef('');
   useEffect(() => {
@@ -233,7 +236,7 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
           <View style={styles.mine}>
             <FeedbackChip kind="mine" />
             {/* 틀린 낱말은 분홍 형광펜 · 아래 바른 문장 · 자연스럽게 말하기 (말하기 블록 · 대화와 같은 칸 · 2026-12-04) */}
-            <ChalNote text={text.trim()} model={model} known={[model, ...D.patterns.map((p) => p.short)]} />
+            <ChalNote key={text.trim()} text={text.trim()} model={model} sit={sit} known={[model, ...D.patterns.map((p) => p.short)]} shown={shown} />
           </View>
         ) : null}
         {over && !graded && (
@@ -332,15 +335,49 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
 
 /**
  * 챌린지 내 답 칸: 내 답(틀린 낱말 분홍) + 바른 문장 + 자연스럽게 말하기, 알아볼 수 없는 답이면 한 줄 안내.
- * 모범 답과 같은 '자연스럽게 말하기'는 빼요 — 바로 아래 모범 답 카드에 있어요.
+ * AI 코너 공통 규칙 (2026-12-07 · lib/ai-coach): 규칙 교정을 먼저 보여 주고, AI 바른 문장 · 자연스럽게 말하기가 오면 바꿔요.
+ * 자연스럽게 말하기는 늘 — AI → 규칙(levelUp) → 모범 답 순서로, 바른 문장 · 내 답 · 이 챌린지에서 이미 보여 준 문장은 빼요.
  */
-function ChalNote({ text, model, known }: { text: string; model: string; known: string[] }) {
-  const note = answerNote(text, [model], known, isJaText(model));
-  // 줄여 말하기(I would → I'd)만 다르면 빼요 (대화 · 말하기 블록과 같은 약속)
-  const nat = note.nat && note.nat.text !== model && !onlyContractions(note.fixed ?? text, note.nat.text) ? note.nat.text : null;
+function ChalNote({ text, model, sit, known, shown }: { text: string; model: string; sit: string; known: string[]; shown: Shown }) {
+  const ja = isJaText(model);
+  const note = answerNote(text, [model], known, ja);
+  // AI 바른 문장 (규칙 교정과 다를 때만 바꿔요)
+  const [aiFixed, setAiFixed] = useState<string | null>(null);
+  const fixed = aiFixed ?? note.fixed;
+  // 줄여 말하기(I would → I'd)만 다르면 빼요 (대화 · 말하기 블록과 같은 약속 · 영어만 — 일본어는 samePlain 으로 비교)
+  const natOf = (cands: (string | null | undefined)[], fx: string | null, done: Shown) =>
+    pickNatural(
+      cands.filter((c) => !c || ja || !onlyContractions(fx ?? text, c)),
+      done,
+      [fx, text],
+    );
+  // 처음 그릴 땐 고르기만 (보여 준 것으로 적는 건 아래 효과에서 — 그리는 중엔 shown 을 바꾸지 않아요)
+  const [nat, setNat] = useState(() => natOf([note.nat?.text, model], note.fixed, new Set(shown)));
+  const natNow = useRef(nat);
+  useEffect(() => {
+    natNow.current = nat;
+    if (nat) shown.add(plainOf(nat));
+  }, [nat, shown]);
+  useEffect(() => {
+    if (note.bad) return;
+    let live = true;
+    void coach({ text, ja, question: sit, stepId: 'chal' }, shown).then((r) => {
+      if (!live) return;
+      const fx = r.fixed ?? note.fixed;
+      if (r.fixed) setAiFixed(r.fixed);
+      if (r.better && !samePlain(r.better, fx) && (ja || !onlyContractions(fx ?? text, r.better))) setNat(r.better);
+      // AI 바른 문장이 지금 자연스럽게 말하기와 같아지면(또는 아직 없으면) 다음 후보로
+      else if (!natNow.current || samePlain(natNow.current, fx)) setNat(natOf([note.nat?.text, model], fx, shown));
+    });
+    return () => {
+      live = false;
+    };
+    // 답 하나에 한 번만 (채점 뒤 내 답은 바뀌지 않아요)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text]);
   return (
     <>
-      <WrongText text={text} fixed={note.fixed ?? undefined} style={styles.mineT} />
+      <WrongText text={text} fixed={fixed ?? undefined} style={styles.mineT} />
       {note.bad ? (
         <View style={styles.gram}>
           <PText style={styles.gramK} color={WRONG_INK}>
@@ -351,16 +388,16 @@ function ChalNote({ text, model, known }: { text: string; model: string; known: 
           </PText>
         </View>
       ) : null}
-      {note.fixed ? (
+      {fixed ? (
         <View style={styles.gram}>
           <FeedbackChip kind="fix" />
-          <FixText text={note.fixed} from={text} style={styles.gramT} />
+          <FixText text={fixed} from={text} style={styles.gramT} />
         </View>
       ) : null}
       {nat ? (
         <View style={styles.gram}>
           <FeedbackChip kind="nat" />
-          <FixText text={nat} from={note.fixed ?? text} grammar={note.fixed ?? undefined} tone="lilac" style={styles.gramT} />
+          <FixText text={nat} from={fixed ?? text} grammar={fixed ?? undefined} tone="lilac" style={styles.gramT} />
         </View>
       ) : null}
     </>

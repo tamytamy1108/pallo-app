@@ -723,7 +723,7 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
           }>
           {/* 연기는 기간 · 스터디를 카드로 크게 (글 두 줄 대신) */}
           {f.kind === 'rest' && sum.en ? <RestCard st={sum.st} rt={sum.en} teams={T} back={targets} /> : <RequestSummary txt={sent?.txt ?? ''} />}
-          <PText style={[styles.ds, styles.ds2]}>아직 확정은 아니에요 · 지금은 매니저 확인 대기 중이에요. 매니저가 확인한 뒤 알림으로 알려 드려요. 확정 전에는 마이 페이지에서 취소할 수 있어요.</PText>
+          <PText style={[styles.ds, styles.ds2]}>매니저가 확인하면 알림으로 알려 드려요.</PText>
         </Sheet>
       </AccountPage>
     );

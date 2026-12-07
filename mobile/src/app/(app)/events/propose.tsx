@@ -64,7 +64,7 @@ export default function ProposeEvent() {
   const footer = <SheetButton label="닫기" tone="white" size="foot" onPress={() => router.back()} />;
   return (
     <SheetPage title="이벤트 제안 수정" label="이벤트 제안 수정" footer={footer}>
-      {mine.isPending ? <LoadingState /> : <EmptyState title="이미 처리된 제안이라 고칠 수 없어요." />}
+      {mine.isPending ? <LoadingState /> : <EmptyState title="이미 처리된 제안이라 수정할 수 없어요." />}
     </SheetPage>
   );
 }
@@ -165,9 +165,9 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
         </View>
         <PText style={styles.noteT}>
           {editing
-            ? '매니저가 확정하기 전까지 고칠 수 있어요. 고친 내용으로 다시 검토해요.'
+            ? '매니저가 확정하기 전까지 수정할 수 있어요. 수정한 내용으로 다시 검토해요.'
             : again
-              ? `지난 제안 내용을 채워 뒀어요. 매니저 메모를 보고 고친 뒤 날짜를 다시 골라 주세요.${again.rejectionReason ? `\n매니저 메모 · ${again.rejectionReason}` : ''}`
+              ? `지난 제안 내용을 채워 뒀어요. 매니저 메모를 보고 수정한 뒤 날짜를 다시 골라 주세요.${again.rejectionReason ? `\n매니저 메모 · ${again.rejectionReason}` : ''}`
               : '열고 싶은 이벤트가 있다면 알려 주세요. 지점 매니저가 확인하고, 확정되면 이벤트 탭에 올라가요.'}
         </PText>
       </View>

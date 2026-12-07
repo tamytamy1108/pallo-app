@@ -7,6 +7,7 @@
 import { aiFix, hasKnownWord, words } from '@/components/lesson34/text';
 import { fixJa, jaLen, notJapanese } from '@/lib/ja-fix';
 import { levelUp } from '@/components/lesson/level-up';
+import { samePlain } from '@/lib/ai-coach';
 import { fixedText, fixSentence, notEnglish, unreadable } from '@/lib/words';
 
 /** 말하기 · 쓰기 답이 문장이 아니면 안내 한 줄 (괜찮으면 null) */
@@ -37,12 +38,13 @@ export function tidyAnswer(v: string, known: string[], ja = false): string {
  * 자유 답 하나의 피드백 (30초 말하기 챌린지 · 2026-12-04): 레슨 대화 끝 화면과 같은 세 칸.
  * - bad: 알아볼 수 없는 답 ('ko' · 'junk') — 고칠 문장이 아니라 '알아볼 수 없는 말이에요'
  * - fixed: 바른 문장 (맞춤법 · 자주 틀리는 문법 — 대본 대화 fixSentence · 일본어 fixJa) · 고칠 게 없으면 null
+ *   (대소문자 · 끝 문장부호 · 일본어 띄어쓰기만 다르면 고칠 게 없어요 — 마침표만 붙인 바른 문장은 안 보여 줘요 · 2026-12-07)
  * - nat: 자연스럽게 말하기 (lesson/level-up)
  */
 export function answerNote(said: string, models: string[], known: string[], ja = false) {
   const t = said.trim();
   const bad = unreadable(t, ja);
   const fx = bad ? t : ja ? fixJa(t) : fixedText(fixSentence(t, known));
-  const fixed = fx !== t ? fx : null;
+  const fixed = samePlain(fx, t) ? null : fx;
   return { bad, fixed, nat: levelUp(t, fixed ?? t, models, { ja }) };
 }

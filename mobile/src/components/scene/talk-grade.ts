@@ -135,13 +135,17 @@ export function fixParts(text: string, dict: Set<string>): Piece[] {
     // 세 글자 낱말은 고치지 않아요 — sky → say 처럼 맞는 낱말을 틀리게 바꾸던 일 (2026-12-03)
     if (lc.length < 4 || dict.has(lc) || REAL_WORDS.has(lc) || stemKnown || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
     const lim = lc.length > 6 ? 2 : 1;
+    // 거리가 같으면: 길이가 같은 낱말(한 글자 바뀜 — 흔한 오타) → 첫 글자가 같은 낱말 순 (seet → seat, set 아님 · 2026-12-07)
     let best: string | null = null;
-    let bd = 9;
+    let bs = [9, 9, 9];
     for (const d of dict) {
       if (Math.abs(d.length - lc.length) > lim) continue;
       const v = lev(d, lc);
-      if (v <= lim && (v < bd || (v === bd && d[0] === lc[0]))) {
-        bd = v;
+      if (v > lim) continue;
+      const sc = [v, Math.abs(d.length - lc.length), d[0] === lc[0] ? 0 : 1];
+      // 완전히 같으면 예전처럼 첫 글자가 같은 뒤쪽 낱말로 (wnat → want)
+      if (sc[0] < bs[0] || (sc[0] === bs[0] && (sc[1] < bs[1] || (sc[1] === bs[1] && sc[2] <= bs[2] && sc[2] === 0) || (sc[1] === bs[1] && sc[2] < bs[2])))) {
+        bs = sc;
         best = d;
       }
     }

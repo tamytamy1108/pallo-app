@@ -146,7 +146,7 @@ function NoteWriteScreen() {
       {d.closed ? (
         <Box color={Colors.yellow} style={styles.notice}>
           <PText style={styles.noticeB}>수업이 끝났는데 아직 안 보낸 노트예요</PText>
-          <PText style={styles.noticeS}>질문 더하기 · 고치기는 수업 날만 돼요. 답을 못 받은 질문은 지우고 보내 주세요.</PText>
+          <PText style={styles.noticeS}>질문 더하기 · 수정은 수업 날만 돼요. 답을 못 받은 질문은 지우고 보내 주세요.</PText>
         </Box>
       ) : null}
 
@@ -211,7 +211,7 @@ function askCopy(ask: Ask | null, count: number, d: ProsNoteDraft) {
     case 'discard':
       return { title: '노트를 버릴까요?', message: '보내지 않고 지워요. 되돌릴 수 없어요.', confirmLabel: '버리기', cancelLabel: '그대로 두기', destructive: true };
     default:
-      return { title: '반에 보낼까요?', message: `질문 ${count}개와 AI 답을 ${d.tableName ?? '내 테이블'} 출석자 ${d.attendees.length}명에게 보내요. 보낸 뒤엔 고칠 수 없어요.`, confirmLabel: '보내기', cancelLabel: '더 쓸게요' };
+      return { title: '반에 보낼까요?', message: `질문 ${count}개와 AI 답을 ${d.tableName ?? '내 테이블'} 출석자 ${d.attendees.length}명에게 보내요. 보낸 뒤엔 수정할 수 없어요.`, confirmLabel: '보내기', cancelLabel: '더 쓸게요' };
   }
 }
 

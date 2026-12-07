@@ -467,7 +467,6 @@ const styles = StyleSheet.create({
     borderColor: Colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
-    transform: [{ rotate: '-12deg' }],
   },
   stampText: { fontFamily: Font.display, fontSize: 11, lineHeight: 14 },
   abBd: { fontFamily: Font.body600, fontSize: 13, lineHeight: 20.8, paddingVertical: 12, paddingHorizontal: 16 },

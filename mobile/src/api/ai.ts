@@ -39,6 +39,8 @@ const kwUsed = (text: string, w: string) => text.toLowerCase().replace(/[’]/g,
 /** 규칙으로 만든 '더 좋은 답': 문법 다듬기 → 키워드가 없으면 키워드 예문을 이어 붙여요 → 답이 너무 짧거나 영어가 아니면 키워드 예문으로 본보기 */
 export function localBetter(req: Omit<AiBetterRequest, 'kind'>): AiBetterResult {
   const raw = req.text.trim();
+  // 일본어: 아래 규칙은 영어용이라 그대로 돌려줘요 (본보기가 있으면 본보기) — 화면이 일본어 규칙 · 모범 답으로 자연스럽게 말하기를 채워요 (2026-12-07)
+  if (req.lang === 'ja') return { kind: 'better', better: req.model ?? raw, why: [] };
   const kw = req.keywords[0];
   const englishWords = raw.split(/\s+/).filter((w) => /[a-z]/i.test(w) && !KO.test(w)).length;
   // 장난 글자 · 웃음(asdf qwer zxcv · hahaha)도 본보기로 — 예전엔 세 낱말이면 그대로 '고친 문장'이 됐어요 (2026-12-04)

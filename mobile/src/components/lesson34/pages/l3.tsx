@@ -2,8 +2,8 @@ import { FeedbackChip } from '@/components/lesson/fix-text';
 import { GrowthPaper } from '../blocks/news';
 import { useEffect, useRef, useState } from 'react';
 import { StarIcon } from '@/components/lesson/icons';
-import { aiBetter, type AiBetterResult } from '@/api/ai';
-import { BetterBox } from '../parts';
+import { coach, pickNatural, useShown, type CoachResult } from '@/lib/ai-coach';
+import { BetterBox, jaOf } from '../parts';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
@@ -20,7 +20,7 @@ import { stopSpeaking } from '@/lib/tts';
 
 import { lesson34Href, type StepCtx } from '../finish';
 import { answers, setAfter, setAns, useAnswers } from '../store';
-import { keywordRe, nrm, sentences, words } from '../text';
+import { keywordRe, naturalOf, nrm, sentences, words } from '../text';
 import { CmpBox, FootRow, GoBtn, Spk, SUB } from '../ui';
 import { Passage } from '../passage';
 import { KoReveal } from '../ko-reveal';
@@ -122,8 +122,10 @@ export function BeforeAfter({ ctx, D, api }: P) {
     return Array.isArray(a) ? a : [];
   });
   const [out, setOut] = useState<null | { a: string[] }>(null);
-  // AI가 내 답을 보고 다듬은 더 좋은 답 (질문 번호 → 결과 · 받는 중이면 없음)
-  const [better, setBetter] = useState<Record<number, AiBetterResult>>({});
+  // AI 가 내 답을 고친 바른 문장 + 자연스럽게 말하기 (질문 번호 → 결과 · 받는 중이면 없음 · 두 칸 따로 · 사용자 요청 2026-12-07)
+  const [better, setBetter] = useState<Record<number, CoachResult>>({});
+  // 이 화면에서 이미 보여 준 자연스럽게 말하기 — 질문마다 같은 예문이 또 나오지 않게
+  const shown = useShown();
   // 위 막대: 다시 답한 질문 수 / 질문 수 (비교하면 다 찬 막대)
   const { progress } = api;
   const nAfter = idx.filter((i) => (after[i] ?? '').trim()).length;
@@ -146,7 +148,13 @@ export function BeforeAfter({ ctx, D, api }: P) {
       .filter((i) => a[i])
       .forEach((i) => {
         const kws = qs[i].kw.map((k) => D.keywords[k]).filter(Boolean);
-        void aiBetter({ kind: 'better', text: a[i], question: qs[i].en, keywords: kws.length ? kws : D.keywords, stepId: 'ba' }).then((r) => setBetter((b) => ({ ...b, [i]: r })));
+        const keywords = kws.length ? kws : D.keywords;
+        const ja = jaOf(qs[i].en);
+        // 바른 문장(AI 교정) → 그 문장에서 자연스럽게 말하기(AI) · 없으면 규칙으로 다듬은 문장 → 키워드 예문 (이미 보여 준 건 빼요)
+        void coach({ text: a[i], ja, question: qs[i].en, keywords, stepId: 'ba' }, shown).then((c) => {
+          const nat = c.better ?? pickNatural([ja ? null : naturalOf(c.fixed ?? a[i])?.text, ...keywords.map((k) => k[2])], shown, [a[i], c.fixed]);
+          setBetter((b) => ({ ...b, [i]: { ...c, better: nat } }));
+        });
       });
   };
   const view = (() => {
@@ -250,7 +258,9 @@ export function BeforeAfter({ ctx, D, api }: P) {
               <View key={i} style={st.cmpOne}>
                 {before[i] ? <CmpBox label="BEFORE" text={before[i] ?? ''} /> : null}
                 <CmpBox label="AFTER" text={out.a[i]} after />
-                <BetterBox r={better[i]} soundOff={api.soundOff} from={out.a[i]} />
+                {!better[i] ? <BetterBox soundOff={api.soundOff} /> : null}
+                {better[i]?.fixed ? <BetterBox kind="fix" r={{ kind: 'better', better: better[i].fixed ?? '', why: better[i].why }} soundOff={api.soundOff} from={out.a[i]} /> : null}
+                {better[i]?.better ? <BetterBox kind="nat" r={{ kind: 'better', better: better[i].better ?? '', why: [] }} soundOff={api.soundOff} from={better[i].fixed ?? out.a[i]} /> : null}
               </View>
             ))}
             <BaNext longer={!noBefore && words(view.all) > words(view.old)} used={view.used} sAvg={view.sAvg} />

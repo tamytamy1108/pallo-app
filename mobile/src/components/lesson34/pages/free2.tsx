@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { rememberMode, startMode } from "@/state/answer-mode";
 import { aiBetter } from "@/api/ai";
+import { coach, pickNatural, plainOf, samePlain, type Shown } from "@/lib/ai-coach";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 
@@ -25,6 +26,7 @@ import { stepKey } from "@/state/progress";
 import type { StepCtx } from "../finish";
 import { answers, dropFree2, setFree2, setTalk } from "../store";
 import { withBack } from "./dtalk";
+import { jaOf } from "../parts";
 import { aiFix, naturalOf, notEnglish, nrm, words } from "../text";
 import { FootRow, GoBtn, MicKey, MissionCard, ModeTabs, SUB, sayEn } from "../ui";
 import { Intro, PFoot, Stats } from "./common";
@@ -139,6 +141,8 @@ export function FreeTalk1({
   // 질문마다 영어가 아닌 답은 한 번만 다시 묻고, 또 그러면 다음으로 넘어가요 (끝없이 같은 질문 반복 방지 · 2026-12-02)
   const [badDone, setBadDone] = useState<Record<number, 1>>(snap?.badDone ?? {});
   const [done, setDone] = useState(false);
+  // 이 대화에서 이미 보여 준 '자연스럽게 말하기' · 더 좋은 답변 예시 — 같은 문장을 두 번 보여 주지 않아요 (사용자 요청 2026-12-07)
+  const [shown] = useState<Shown>(() => new Set((snap?.log ?? []).flatMap((m: Msg) => [m.better, m.example].flatMap((x) => (x ? [plainOf(x)] : [])))));
   useEffect(() => {
     if (done || !log.some((m) => m.me)) return;
     setFree2(snapKey, { log: log.filter((m) => !m.en.startsWith("Welcome back!")), i, fuDone, mtry, badDone });
@@ -205,7 +209,9 @@ export function FreeTalk1({
     setDraft("");
     toNewest();
     // 영어가 아니거나 알아볼 수 없는 답: 가짜 교정 대신 짧은 안내 + 같은 질문을 다시 (다음으로 안 넘어가요)
-    const bad = notEnglish(v);
+    // 일본어 대화면 영어 규칙으로 거르지 않고 한국어만 (2026-12-07)
+    const ja = jaOf(C.lines[i]?.[0]);
+    const bad = ja ? (/[가-힣]/.test(v) ? "ko" : null) : notEnglish(v);
     if (bad && badDone[i]) {
       // 두 번째로 영어가 아니면: 교정 없이 다음 질문으로
       const nudged: Msg = { me: true, en: v, nudge: "다음 질문은 영어 문장으로 답해 봐요" };
@@ -234,26 +240,43 @@ export function FreeTalk1({
       const tag = F.tags.join(" · ") || "문장 다듬기";
       msg.why = F.edits.length ? `${tag} · ${F.edits.join(" · ")}` : tag;
     }
-    const N = naturalOf(F.text);
-    if (N) msg.better = N.text;
     const hit = C.checks.filter(([, re]) => re.test(nrm(v))).map(([label]) => label);
     if (hit.length) msg.ups = hit;
-    else {
-      // 표현을 안 썼으면: 아직 안 쓴 SAY IT BETTER 표현으로 더 좋은 답변 예시 (사용자 요청 2026-12-01)
-      // 내 답을 다듬고 그 표현을 넣은 예시를 AI 가 만들어요 (서버가 없으면 규칙: 다듬은 답 + 표현)
-      const said = nrm([...log.filter((m) => m.me).map((m) => m.en), v].join(" "));
-      const next = C.checks.find(([, re]) => !re.test(said));
-      const q = [...log].reverse().find((m) => !m.me)?.en ?? C.lines[i][0];
-      // 너무 짧은 답(4단어 미만)에는 예시를 붙이지 않아요 — 내 답과 상관없는 문장처럼 보여서 (2026-12-02)
-      if (next && words(v) >= 4) {
-        const up = `${next[0]}.`;
-        void aiBetter({ kind: "better", text: msg.better ?? F.text, question: q, keywords: [[next[0], "", up]], stepId: "free2" }).then((r) => {
+    const said = nrm([...log.filter((m) => m.me).map((m) => m.en), v].join(" "));
+    // 표현을 안 썼으면: 아직 안 쓴 SAY IT BETTER 표현으로 더 좋은 답변 예시 (사용자 요청 2026-12-01)
+    // 너무 짧은 답(4단어 미만)에는 예시를 붙이지 않아요 — 내 답과 상관없는 문장처럼 보여서 (2026-12-02)
+    const next = hit.length || words(v) < 4 ? undefined : C.checks.find(([, re]) => !re.test(said));
+    // 자연스럽게 말하기는 늘: 규칙으로 다듬은 문장 → 아직 안 보여 준 SAY IT BETTER 문장 (예시에 넣을 표현 · 내 말 · 바른 문장과 다른 것 · 사용자 요청 2026-12-07)
+    const nat = pickNatural([ja ? null : naturalOf(F.text)?.text, ...C.chips.filter((u) => !next || !samePlain(u, next[0]))], shown, [v, msg.fixed]);
+    if (nat) msg.better = nat;
+    const q = [...log].reverse().find((m) => !m.me)?.en ?? C.lines[i][0];
+    const lang = ja ? { lang: "ja" } : {};
+    // AI 교정 (/ai/feedback): 규칙 교정 위에서 AI 가 더 고치면(kind fix) 바른 문장을 바꾸고 → 그 바른 문장에서 자연스럽게 말하기(kind better)
+    // → 다듬은 답에 그 표현을 넣은 예시 (서버가 없으면 규칙: 다듬은 답 + 표현 · 2026-12-07)
+    void coach({ text: msg.fixed ?? v, ja, question: q, stepId: "free2" }, shown)
+      .then(async (c) => {
+        const fixed = c.fixed && !samePlain(c.fixed, v) ? c.fixed : msg.fixed;
+        const better = (c.better && !samePlain(c.better, v) ? c.better : null) ?? (msg.better && !samePlain(msg.better, fixed) ? msg.better : undefined);
+        // 이미 보여 준 문장은 AI 문장으로 바뀌어도 다시 쓰지 않아요 (한 번 본 예시는 또 안 나오게 · 검토 반영 2026-12-07)
+        let example: string | undefined;
+        if (next) {
+          const up = `${next[0]}.`;
+          const r = await aiBetter({ kind: "better", text: better ?? fixed ?? v, question: q, keywords: [[next[0], "", up]], stepId: "free2", ...lang });
           // 규칙 교정의 'For example,' 이음말은 표현 문장과 어색해서 'Honestly,' 로
-          const ex = r.better.replace(" For example, ", " Honestly, ");
-          setLog((l) => l.map((m) => (m === msg ? { ...m, example: ex } : m)));
-        });
-      }
-    }
+          const ex = r.better.trim().replace(" For example, ", " Honestly, ");
+          // 자연스럽게 말하기 · 바른 문장 · 내 말 · 이미 보여 준 문장과 같으면 빼요
+          example = pickNatural([ex], shown, [v, fixed, better]) ?? undefined;
+        }
+        if (fixed === msg.fixed && better === msg.better && !example) return;
+        setLog((l) =>
+          l.map((m) =>
+            m === msg
+              ? { ...m, ...(fixed !== msg.fixed ? { fixed, why: c.why.join(" · ") || m.why || "문장 다듬기" } : {}), better, ...(example ? { example } : {}) }
+              : m,
+          ),
+        );
+      })
+      .catch(() => {});
     advance([...log, msg], v, false);
   };
   /** 다음 줄로: 단답이면 꼬리 질문 한 번 → 다음 질문 → 마지막이면 표현 미션 확인 후 끝 */
@@ -385,7 +408,7 @@ export function FreeTalk1({
                   praise={m.ups ? ["Great answer!", `SAY IT BETTER 표현을 썼어요 · ${m.ups.join(", ")}`] : undefined}
                   fixed={m.fixed}
                   why={m.why}
-                  better={m.example ? undefined : m.better}
+                  better={m.better}
                   example={m.example ? { label: "더 좋은 답변 예시 · SAY IT BETTER", en: m.example, marks: C.checks.map(([, re]) => re) } : undefined}
                 />
               )}

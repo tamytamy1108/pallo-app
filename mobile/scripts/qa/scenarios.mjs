@@ -4,12 +4,14 @@
  * who: 개발용 사람 (lib/dev-profile) — guest 비회원 · trial 체험 예약 · pending 연동 확인 중 · rejected 연동 안 됨 ·
  *      linked 회원 · two-ms 멤버십 둘 · pro-member 프로+회원 · pro 프로 · supporter 서포터 스텝
  * story: Storybook 스토리 id (서버 응답을 그대로 채운 화면 — 실제 서버처럼 빠진 값이 있는 경우를 재현할 때)
- * steps: ['tap', 글자] · ['tapId', testID] · ['scroll', dy] · ['wait', ms] · ['untilText', 글자] · ['dismiss'] · ['reload'] · ['go', 주소] · ['assertUrl', 정규식] · ['shot', 이름]
+ * steps: ['tap', 글자] · ['tapId', testID] · ['scroll', dy] · ['wait', ms] · ['untilText', 글자] · ['dismiss'] · ['reload'] · ['go', 주소] · ['assertUrl', 정규식] · ['shot', 이름] · ['js', 식]
  * autoDismiss: false 면 열자마자 뜨는 공지 팝업을 닫지 않아요 (팝업 자체를 볼 때)
  * expect: ['noNestedButtons'] · ['sameSize', testID 앞부분, { dim:'wh', tol }] · ['topAligned', idA, idB] · ['visibleId', id, 개수] · ['text', 글자] · ['textExact', 글자] · ['noText', 글자]
  *         · ['noClipped', { allow: [정규식], within: testID 앞부분 }] · ['noTextMatch', 정규식, 이유] · ['url', 경로 정규식] · ['noClippedButtons'] · ['noOverflowX'] · ['noBrokenImages'] · ['noErrors'] · ['js', 식]
  * widths: 폰 폭 (360 작은 안드로이드 · 390 아이폰 기본 · 430 아이폰 Pro Max/Plus)
  */
+import fs from 'node:fs';
+
 const PHONES = [360, 390, 430];
 
 /** 화면마다 늘 보는 것: 버튼 글자 안 잘림 · 화면 밖으로 안 삐짐 · 그림 다 뜸 · 버튼 안 버튼 없음 · 빨간 에러 없음 */
@@ -515,6 +517,106 @@ SCENARIOS.push(
     expect: [NO_SPINNER, ['text', '영화 대사 따라 하기']],
   },
 );
+
+// ---- 라이브러리 상황 맵 최종 점검 (2026-12-07): 영어 · 일본어 맵 8개 × 퀘스트 8개 × 단계 5개 × 초급 · 중급 · 고급 ----
+// 글 · 칸 데이터는 src/components/library/__tests__/sitmap-scenarios.test.ts 가 전부 봐요. 여기는 화면에서 누르고 보이는지.
+const SIT_MAPS = JSON.parse(fs.readFileSync(new URL('../../src/data/maps/situation-maps.json', import.meta.url), 'utf8')).filter((m) => !m.hidden && !m.locked && m.scenes.length);
+const SIT_TIERS = ['초급', '중급', '고급'];
+const SIT_STEPS = { mis: '미션 익히기', flow: '상황 롤플레이', bank: 'Word Bank', exq: '상황 퀴즈', talk: 'AI 미션 대화' };
+/** 처음 연 사람처럼 (기기 저장 비우기 → 다시 열기 → 뜨는 팝업 닫기) */
+const SIT_FRESH = [['js', 'localStorage.clear()'], ['reload'], ['dismiss']];
+/** 라이브러리 → 상황 맵 → (일본어면 언어 바꾸기) → 맵 칩 */
+const sitOpen = (m) => [
+  ...SIT_FRESH,
+  ['tap', '상황 맵', { wait: 1500 }],
+  ...(m.lang === 'ja' ? [['tap', '공부하는 언어 영어', { wait: 700 }], ['tap', '일본어', { wait: 2500 }]] : []),
+  ['tap', m.title, { wait: 3000 }],
+];
+const SIT_RAW = ['noTextMatch', '\\bundefined\\b|\\bNaN\\b|\\[object Object\\]', '덜 된 글'];
+/** 아래 카드(퀘스트 · 초급 중급 고급)가 떠 있는 탭 바(아래 12 · 높이 62)에 가리지 않아요 */
+const SIT_BAND_VISIBLE = ['js', "(() => { const c = document.querySelector('[data-testid=focus-card]'); if (!c) return '아래 카드가 없어요'; const r = c.getBoundingClientRect(); const bar = innerHeight - 12 - 62; return r.bottom + 4 <= bar || '아래 카드 끝 ' + Math.round(r.bottom) + ' 이 탭 바 위 끝 ' + bar + ' 에 가려요'; })()"];
+const langKo = (m) => (m.lang === 'ja' ? '일본어' : '영어');
+
+for (const m of SIT_MAPS) {
+  SCENARIOS.push(
+    {
+      id: `sitmap-lib-${m.id}`,
+      title: `라이브러리 상황 맵 · ${langKo(m)} ${m.title}: 지도 · 퀘스트 8개 이름 · 진도 머리줄`,
+      who: 'linked',
+      path: '/library',
+      widths: PHONES,
+      steps: [...sitOpen(m), ['shot', 'map'], ['scroll', 700], ['shot', 'list']],
+      expect: [['text', `${m.title} 맵 · 퀘스트`], ...m.scenes.map((q) => ['text', q.title]), ['text', '새 퀘스트와 새 상황 맵은 계속 열려요'], SIT_RAW, ['listClipped'], ...BASIC],
+    },
+    {
+      id: `sitmap-band-${m.id}`,
+      title: `${langKo(m)} ${m.title}: 이름 알약 → 아래 카드(초급 · 중급 · 고급)가 탭 바에 가리지 않아요`,
+      who: 'linked',
+      path: '/library',
+      widths: PHONES,
+      steps: [...sitOpen(m), ['tapId', 'sit-pill', { wait: 2000 }], ['shot', 'band']],
+      expect: [SIT_BAND_VISIBLE, ['text', '초급'], ['text', '중급'], ['text', '고급'], ['noClipped', { within: 'focus-card' }], SIT_RAW, ...BASIC],
+    },
+    {
+      id: `sitmap-start-${m.id}`,
+      title: `${langKo(m)} ${m.title}: 아래 카드 중급 → 시작 창 → 시작하기! → 그 퀘스트 화면으로`,
+      who: 'linked',
+      path: '/library',
+      widths: [390],
+      steps: [...sitOpen(m), ['tapId', 'sit-pill', { wait: 2000 }], ['tap', '중급', { wait: 1200 }], ['untilText', '시작하기!'], ['shot', 'popup'], ['tap', '시작하기!', { wait: 3500 }], ['assertUrl', `^/scene/${m.id}-\\d`], ['shot', 'quest']],
+      expect: [['url', `^/scene/${m.id}-\\d`], SIT_RAW, ...BASIC],
+    },
+  );
+  // 퀘스트 화면 (64개): 이름 · 단계 다섯 · 난이도 세 칸
+  for (const q of m.scenes)
+    SCENARIOS.push({
+      id: `sitmap-hub-${q.contentId}`,
+      title: `${langKo(m)} ${m.title} ${q.no}번 '${q.title}' 퀘스트 화면: 단계 다섯 · 초급 중급 고급`,
+      who: 'linked',
+      path: `/scene/${q.contentId}`,
+      widths: [390],
+      steps: [...SIT_FRESH, ['wait', 1500], ['shot', 'top'], ['scroll', 700], ['shot', 'steps']],
+      expect: [['text', q.title], ...Object.values(SIT_STEPS).map((t) => ['text', t]), ...SIT_TIERS.map((t) => ['text', t]), SIT_RAW, ['listClipped'], ...BASIC],
+    });
+  // 단계 첫 화면 × 난이도 (맵마다 2번 퀘스트 — 1번은 회원 예시가 이미 끝낸 퀘스트)
+  const q2 = m.scenes[1].contentId;
+  for (const [step, name] of Object.entries(SIT_STEPS))
+    SIT_TIERS.forEach((tier, ti) =>
+      SCENARIOS.push({
+        id: `sitmap-step-${m.id}-${step}-${ti + 1}`,
+        title: `${langKo(m)} ${m.title} 2번 · ${name} · ${tier}: 첫 화면이 뜨고 덜 된 글 · 잘린 버튼 · 에러 없음`,
+        who: 'linked',
+        path: `/scene/${q2}`,
+        widths: [390],
+        steps: [...SIT_FRESH, ['wait', 1200], ['tap', tier, { wait: 900 }], ['go', `/scene/${q2}/${step}`], ['wait', 3500], ['shot', 'step']],
+        expect: [['url', `^/scene/${q2}/${step}$`], SIT_RAW, ...BASIC],
+      }),
+    );
+}
+// 커밍순 칩 · 비회원 잠긴 퀘스트 (영어 · 일본어)
+for (const lang of ['en', 'ja']) {
+  const m = SIT_MAPS.find((x) => x.lang === lang);
+  SCENARIOS.push(
+    {
+      id: `sitmap-soon-${lang}`,
+      title: `${langKo(m)} 상황 맵: '새 맵 · 커밍순' 칩 → 안내`,
+      who: 'linked',
+      path: '/library',
+      widths: [390],
+      steps: [...sitOpen(m), ['tap', '새 맵 · 커밍순', { wait: 600 }], ['shot', 'toast']],
+      expect: [['text', '다음 상황 맵을 준비하고 있어요'], ...BASIC],
+    },
+    {
+      id: `sitmap-guest-${lang}`,
+      title: `비회원 · ${langKo(m)} 여행: 1번만 열리고 2번을 누르면 회원 안내`,
+      who: 'guest',
+      path: '/library',
+      widths: [390],
+      steps: [...sitOpen(m), ['scroll', 700], ['tap', `${m.scenes[1].title}, 지점 회원 전용`, { wait: 1200 }], ['shot', 'gate']],
+      expect: [['text', '퀘스트 2를 하려면'], ...BASIC],
+    },
+  );
+}
 
 // ---- 홈 출석 카드: 연기로 쉬는 중 (2026-12-07 · 서버가 연기 중엔 출석 · 사전 출석을 막아요 → 버튼 대신 쉬는 중 카드) ----
 SCENARIOS.push(

@@ -283,8 +283,8 @@ function PartyHill({ still }: { still: boolean }) {
 const WORDS = ['HAPPY', 'NEW', 'YEAR'] as const;
 type WordFall = { word: (typeof WORDS)[number]; left: number; dur: number; phase: number; swing: number };
 
-// 오너먼트처럼 고리에 매달린 채 좌우로 살랑이며 내려와요
-const wordSwingKf = css.keyframes({ from: { transform: [{ rotate: '-9deg' }] }, to: { transform: [{ rotate: '9deg' }] } });
+// 오너먼트처럼 매달린 채 좌우로 살랑이며 내려와요 — 글자는 기울이지 않고 옆으로만 흔들려요 (글자는 늘 일자 · 사용자 규칙 2026-12-02)
+const wordSwingKf = css.keyframes({ from: { transform: [{ translateX: -5 }] }, to: { transform: [{ translateX: 5 }] } });
 
 // 글자 방울 색 — 핑크 바탕 위에서 또렷한 사탕 색 (글자는 진한 색)
 const CANDY = ['#FFD84D', '#7FE0B5', '#8CCBFF', '#C3A6FF', '#FFFDF7', '#FFB27A'];
@@ -301,15 +301,15 @@ const sagY = (x: number, w: number) => {
 
 /**
  * 단어 오너먼트 — 리본에 매단 줄에 글자마다 동글동글 사탕 방울이 하나씩 달려요.
- * 방울은 번갈아 살짝 기울고 높낮이가 달라 아기자기하게 (k: 단어 순서 — 색을 엇갈리게)
+ * 방울은 번갈아 높낮이가 달라 아기자기하게 · 글자는 일자 (k: 단어 순서 — 색을 엇갈리게)
  */
-function WordOrnament({ word, k, tilt = 0 }: { word: string; k: number; tilt?: number }) {
+function WordOrnament({ word, k }: { word: string; k: number }) {
   const letters = word.split('');
   const w = letters.length * BALL + (letters.length - 1) * BALL_GAP;
   const cx = (i: number) => i * (BALL + BALL_GAP) + BALL / 2;
   const drop = (i: number) => (i % 2 ? 4 : 0);
   return (
-    <View style={{ width: w, height: STRING_TOP + BALL + 6, transform: [{ rotate: `${tilt}deg` }] }}>
+    <View style={{ width: w, height: STRING_TOP + BALL + 6 }}>
       <Svg width={w} height={STRING_TOP + 6} style={StyleSheet.absoluteFill}>
         {/* 처진 줄 + 방울마다 짧은 실 */}
         <Path d={`M${cx(0)} ${sagY(cx(0), w)} Q${w / 2} ${11 + 16} ${cx(letters.length - 1)} ${sagY(cx(letters.length - 1), w)}`} fill="none" stroke={NEWYEAR.ink} strokeWidth={1.2} />
@@ -329,7 +329,7 @@ function WordOrnament({ word, k, tilt = 0 }: { word: string; k: number; tilt?: n
           key={i}
           style={[
             styles.ball,
-            { left: cx(i) - BALL / 2, top: STRING_TOP + drop(i), backgroundColor: CANDY[(i + k * 2) % CANDY.length], transform: [{ rotate: `${i % 2 ? 7 : -6}deg` }] },
+            { left: cx(i) - BALL / 2, top: STRING_TOP + drop(i), backgroundColor: CANDY[(i + k * 2) % CANDY.length] },
           ]}>
           <View style={styles.ballShine} />
           <PText style={styles.ballText}>{ch}</PText>
@@ -343,7 +343,7 @@ function FallingWord({ w, height }: { w: WordFall; height: number }) {
   const fall = useMemo(() => css.keyframes({ from: { transform: [{ translateY: -70 }] }, to: { transform: [{ translateY: height + 20 }] } }), [height]);
   return (
     <Animated.View style={[styles.piece, { left: `${w.left}%` }, loop(fall, w.dur, -w.dur * w.phase)]}>
-      <Animated.View style={[{ transformOrigin: '50% 0%' }, loop(wordSwingKf, w.swing, 0, true, 'ease-in-out')]}>
+      <Animated.View style={loop(wordSwingKf, w.swing, 0, true, 'ease-in-out')}>
         <WordOrnament word={w.word} k={WORDS.indexOf(w.word)} />
       </Animated.View>
     </Animated.View>
@@ -351,10 +351,10 @@ function FallingWord({ w, height }: { w: WordFall; height: number }) {
 }
 
 /** 움직임 줄이기: 떨어지지 않고 제자리에 걸려 있어요 */
-const STILL_WORDS: { word: (typeof WORDS)[number]; left: number; top: number; tilt: number }[] = [
-  { word: 'HAPPY', left: 6, top: 30, tilt: -8 },
-  { word: 'NEW', left: 70, top: 46, tilt: 7 },
-  { word: 'YEAR', left: 10, top: 64, tilt: 6 },
+const STILL_WORDS: { word: (typeof WORDS)[number]; left: number; top: number }[] = [
+  { word: 'HAPPY', left: 6, top: 30 },
+  { word: 'NEW', left: 70, top: 46 },
+  { word: 'YEAR', left: 10, top: 64 },
 ];
 
 /* ───────── 카드에 까는 겹 ───────── */
@@ -406,7 +406,7 @@ export function NewYearBackLayer() {
       {still &&
         STILL_WORDS.map((w, k) => (
           <View key={k} style={[styles.piece, { left: `${w.left}%`, top: `${w.top}%` }]}>
-            <WordOrnament word={w.word} k={k} tilt={w.tilt} />
+            <WordOrnament word={w.word} k={k} />
           </View>
         ))}
     </View>
@@ -426,8 +426,8 @@ const FLAG_H = 24;
 /** 줄이 처지는 칸 가운데 높이 (줄 Q 곡선의 가운데) */
 const FLAG_TOP = 3;
 
-// 깃발이 바람에 살랑 (줄에 매달린 위쪽 가운데를 축으로)
-const swingKf = css.keyframes({ from: { transform: [{ rotate: '-6deg' }] }, to: { transform: [{ rotate: '6deg' }] } });
+// 깃발이 바람에 살랑 — 글자 깃발이라 기울이지 않고 위아래로만 살짝 (글자는 늘 일자 · 사용자 규칙 2026-12-02)
+const swingKf = css.keyframes({ from: { transform: [{ translateY: 0 }] }, to: { transform: [{ translateY: 2 }] } });
 
 /** 카드 맨 위 'HAPPY NEW YEAR' 글자 깃발 (살랑여요 · 버튼에 가리지 않게 자기 자리에) */
 export function NewYearBanner() {
@@ -459,7 +459,7 @@ export function NewYearBanner() {
             const c = PARTY[letter++ % PARTY.length];
             const swing = still ? null : loop(swingKf, 1800, (k * 230) % 1800, true, 'ease-in-out');
             return (
-              <Animated.View key={k} style={[{ position: 'absolute', left: (starts[k] + 0.5) * slot - flagW / 2, top: FLAG_TOP, width: flagW, height: FLAG_H, transformOrigin: '50% 0%' }, swing]}>
+              <Animated.View key={k} style={[{ position: 'absolute', left: (starts[k] + 0.5) * slot - flagW / 2, top: FLAG_TOP, width: flagW, height: FLAG_H }, swing]}>
                 <Svg width={flagW} height={FLAG_H} viewBox={`0 0 ${flagW} ${FLAG_H}`} style={StyleSheet.absoluteFill}>
                   <Path d={`M1 1 H${flagW - 1} V${FLAG_H - 6} L${flagW / 2} ${FLAG_H - 1} L1 ${FLAG_H - 6} Z`} fill={c} stroke={NEWYEAR.ink} strokeWidth={1.4} strokeLinejoin="round" />
                   {/* 반짝이는 줄 (종이 광택) */}

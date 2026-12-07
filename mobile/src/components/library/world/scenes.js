@@ -400,6 +400,25 @@ BUILD.biz = (EL, SC) => {
   return S;
 };
 
+/**
+ * 구름 바다 안개 판 그림 (가운데 진하고 가장자리로 사라지는 흰 원) — 캔버스 대신 픽셀로 바로 만들어요 (영어 · 일본어 스터디 맵).
+ * 아이폰 사파리(웹 GL)가 이 투명 그라데이션 캔버스를 텍스처로 올리면 픽셀이 깨져서 무지개 노이즈가 났어요 —
+ * 11-28 에 축소 단계(mipmap)를 꺼서 고쳤다고 봤지만 원인이 아니었어요 (2026-12-07 시뮬레이터 사파리로 확인: 캔버스 → 노이즈, 같은 그림 픽셀 → 깨끗).
+ * 값은 예전 캔버스 그라데이션과 같아요: 반지름 20/256 안쪽 .95 → 70% 지점 .75 → 끝 0
+ */
+function fogDiscTex() {
+  const N = 256, px = new Uint8Array(N * N * 4), r0 = 20 / 256;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const d = Math.hypot(x + .5 - N / 2, y + .5 - N / 2) / (N / 2), k = (d - r0) / (1 - r0);
+    const a = k <= 0 ? .95 : k < .7 ? .95 - .2 * k / .7 : k < 1 ? .75 * (1 - (k - .7) / .3) : 0, i = (y * N + x) * 4;
+    px[i] = px[i + 1] = px[i + 2] = 255; px[i + 3] = Math.round(a * 255);
+  }
+  // 바닥에 비스듬히 누운 큰 판 — 축소 단계 없이 부드럽게, 가장자리는 늘이지 않고 고정
+  const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat);
+  t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+  return t;
+}
+
 // ---------- 배경 공간 (카페 · 캠퍼스): 그림 한 장 대신 3D 오브젝트로 ----------
 function canvasTex(w, h, draw, rx = 1, ry = 1) {
   const c = makeCanvas(); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -1676,9 +1695,7 @@ BUILD.study2 = (EL, SC) => {
     const bank = (y, r, col, sh) => { for (let x = -r; x < W + r; x += r * .9) { const yy = y + Math.sin(x * .05) * r * .25; g.fillStyle = sh; g.beginPath(); g.arc(x, yy + r * .18, r, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x, yy, r, 0, 7); g.fill(); } g.fillStyle = col; g.fillRect(0, y, W, H - y); };
     bank(H * .52, 34, 'rgba(255,232,228,.9)', 'rgba(236,200,210,.6)'); bank(H * .6, 42, 'rgba(255,244,240,.95)', 'rgba(220,214,236,.6)'); bank(H * .7, 50, '#FFFFFF', 'rgba(206,218,238,.8)'); }), az: [.2, 1.2] }), sc = S.sc;
   // 구름 바다: 아래 넓게 깔린 부드러운 구름 (안개 띠 + 몽실 구름 · 천천히 옆으로 흘러요)
-  { const fogT = canvasTex(512, 512, (g, W, H) => { const gr = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, W / 2); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.7, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); });
-    // 바닥에 비스듬히 누운 판이라 작은 축소 단계(mipmap)를 써요 — 폰 GL 에서 이 단계가 비어 올라가 무지개 노이즈가 났어요. 부드러운 그라데이션이라 축소 단계 없이 그려요
-    fogT.generateMipmaps = false; fogT.minFilter = THREE.LinearFilter; fogT.anisotropy = 1; fogT.wrapS = fogT.wrapT = THREE.ClampToEdgeWrapping;
+  { const fogT = fogDiscTex();
     const fp = new THREE.Mesh(new THREE.PlaneGeometry(46, 46), new THREE.MeshBasicMaterial({ map: fogT, transparent: true, depthWrite: false })); fp.rotation.x = -Math.PI / 2; fp.position.y = -2.4; fp.userData.bg = 1; sc.add(fp); }
   const drift = [];
   for (let i = 0; i < 30; i++) { const row = Math.floor(i / 6), [x, z] = SX(-9.5 + (i % 6) * 3.6 + (row % 2) * 1.8, -14 + row * 5.2); const c = puffCloud(x, -2.6 + (i % 3) * .25, z, 1.0 + (i % 4) * .12, i + 1); c.userData.bg = 1; sc.add(c); drift.push([c, x, i]); }
@@ -2066,8 +2083,7 @@ BUILD.japan = (EL, SC) => {
   const SP = [[-3.1, -9.6], [3.3, -4.9], [-3.3, -.3], [3.1, 4.3], [-2.2, 8.6]], HT = [0, 1.4, 2.8, 4.2, 5.6], SH = [SHAPES.peanut, SHAPES.squircle, SHAPES.scallop, SHAPES.squircle, SHAPES.bean], RAD = [1.5, 1.5, 1.45, 1.5, 1.55];
   const S = stage(EL, { half: 8.6, pos: CAM, target: new THREE.Vector3(0, 3.4, 0), bg: jpSkyTex(), az: [.2, 1.2] }), sc = S.sc;
   // 구름 바다 (영어 맵 study2 와 같은 방식): 아래 넓게 깔린 안개 판 + 줄지어 흘러가는 몽실 구름 — 밤이라 라벤더빛
-  { const fogT = canvasTex(512, 512, (g, W, H) => { const gr = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, W / 2); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.7, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); });
-    fogT.generateMipmaps = false; fogT.minFilter = THREE.LinearFilter; fogT.anisotropy = 1; fogT.wrapS = fogT.wrapT = THREE.ClampToEdgeWrapping;
+  { const fogT = fogDiscTex();
     const fp = new THREE.Mesh(new THREE.PlaneGeometry(46, 46), new THREE.MeshBasicMaterial({ map: fogT, color: jpMood().fog, transparent: true, opacity: .85, depthWrite: false })); fp.rotation.x = -Math.PI / 2; fp.position.y = -2.9; fp.userData.bg = 1; sc.add(fp); }
   const drift = [];
   // 밤 구름 재질 (영어 맵 구름 재질은 그대로 두고 따로): 라벤더 · 달빛에 살짝 빛나요
@@ -2260,4 +2276,4 @@ export function mountWorld(host, id, SC, onOpen, firstDraw = true) {
   if (__DEV__) console.log(`[gl] ${id} 지도 만들기 ${t1 - t0}ms · 첫 그림 ${Date.now() - t1}ms`);
   return S;
 }
-export { BUILD, ICO };
+export { BUILD, ICO, fogDiscTex };

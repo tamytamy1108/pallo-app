@@ -87,6 +87,10 @@ async function step(page, s, [kind, a, b], shots, w) {
     case 'wait':
       await sleep(a);
       return;
+    case 'js':
+      // 페이지에서 식 하나 (예: 기기 저장 비우기 → 처음 연 사람처럼)
+      await page.eval(a);
+      return;
     case 'assertUrl': {
       // 단계 사이에서 화면 주소 확인 (탭을 눌렀는데 안 넘어가면 바로 멈춤)
       const path = await page.eval('location.pathname');

@@ -45,11 +45,11 @@ import {
   SUB,
   sayEn,
 } from "../ui";
-import { BetterBox } from "../parts";
+import { BetterBox, jaOf } from "../parts";
 import { Intro, PCard, PFoot } from "./common";
 import type { PageApi } from "./study-shell";
 import { stopSpeaking } from '@/lib/tts';
-import { aiBetter } from "@/api/ai";
+import { coach, pickNatural, plainOf, samePlain, type Shown } from "@/lib/ai-coach";
 import { router } from "expo-router";
 import { KoReveal } from "../ko-reveal";
 import { KwPills, type Kw } from "../kw-pills";
@@ -191,17 +191,25 @@ function FbPart({ label, color, bg, items, line }: { label: string; color: strin
 /**
  * 질문별 '자연스럽게 말하기' (Lv.0~2 AI 대화 마무리와 같은 이름 · 실제 앱은 AI 가 질문마다 써요 · 여기는 규칙):
  * 더 자연스럽게 다듬은 문장(고친 문장과 다를 때만) + 이 질문 키워드 중 안 쓴 것 하나의 예문.
- * 다듬을 곳도 안 쓴 키워드도 없으면 null (이미 좋은 답이에요)
+ * 대화 중에 이미 보여 준 문장(shown)은 다시 쓰지 않아요 — 다듬을 게 없으면 아직 안 보여 준 키워드 예문으로 (사용자 요청 2026-12-07).
+ * 그것도 없으면 null (이미 좋은 답이에요)
  */
-function modelOf(q: Lv3Unit["daily"][number], mine: string, D: Lv3Unit) {
+function modelOf(q: Lv3Unit["daily"][number], mine: string, D: Lv3Unit, shown: Shown, raw: string) {
   const fixed = aiFix(mine, D.live).text;
+  const ja = jaOf(q.en);
   // 고친 문장은 위 '바른 문장' 칸에 이미 있어요 — 여기는 더 자연스럽게 바뀐 게 있을 때만 (같은 문장 두 번 X · 2026-12-02)
-  const text = naturalOf(fixed)?.text ?? "";
+  let text = pickNatural([ja ? null : naturalOf(fixed)?.text], shown, [mine, fixed, raw]) ?? "";
   const said = nrm(mine);
-  const miss = q.kw.map((k) => D.keywords[k]).find(([w]) => !keywordRe(w).test(said));
+  const ks = q.kw.map((k) => D.keywords[k]).filter(Boolean);
+  const miss = ks.find(([w, , ex]) => !keywordRe(w).test(said) && !shown.has(plainOf(ex)));
+  if (miss) shown.add(plainOf(miss[2]));
+  else if (!text) text = pickNatural(ks.map((k) => k[2]), shown, [mine, fixed, raw]) ?? "";
   const kw: [string, string] | null = miss ? [miss[0], miss[2]] : null;
   return text || kw ? { text, kw } : null;
 }
+
+/** 한 질문에 여러 번 답했으면 문장 끝을 맞춰 이어요 (마침표 없이 붙어 'better Because' 처럼 보이던 것 · 실기기 2026-12-02) */
+const joinAns = (xs: string[]) => xs.map((x) => x.trim()).filter(Boolean).map((x) => (/[.!?…]["”’]?$/.test(x) ? x : `${x}.`)).join(" ");
 
 const L3_REACT = [
   "Oh, interesting!",
@@ -277,6 +285,10 @@ export function DailyTalk({
   const [all, setAll] = useState(snap?.all ?? false);
   const [extra, setExtra] = useState(snap?.extra ?? false);
   const [done, setDone] = useState(false);
+  // 이 대화에서 이미 보여 준 '자연스럽게 말하기' (대화 끝 정리까지 한 묶음) — 같은 문장을 두 번 보여 주지 않아요 (사용자 요청 2026-12-07)
+  const [shown] = useState<Shown>(() => new Set((snap?.log ?? []).flatMap((m) => (m.better ? [plainOf(m.better)] : []))));
+  // 대화 끝 정리의 질문별 자연스럽게 말하기 — 끝낼 때 한 번만 골라요 (그릴 때마다 고르면 보여 준 것으로 적혀 다음엔 빠져요)
+  const [endNat, setEndNat] = useState<Record<number, ReturnType<typeof modelOf>>>({});
   const [cm, setCm] = useState<Mode>(() => startMode(noSpeak));
   const [draft, setDraft] = useState("");
   // 위 막대: DAILY TOPIC 질문 6개 중 몇 번째 (질문 고르는 동안은 0)
@@ -413,13 +425,11 @@ export function DailyTalk({
 
   // ---- 대화 끝 · 정리 ----
   if (done) {
-    // 한 질문에 여러 번 답했으면 문장 끝을 맞춰 이어요 (마침표 없이 붙어 'better Because' 처럼 보이던 것 · 실기기 2026-12-02)
-    const joinAns = (xs: string[]) => xs.map((x) => x.trim()).filter(Boolean).map((x) => (/[.!?…]["”’]?$/.test(x) ? x : `${x}.`)).join(" ");
     const qa = Q.map((qq, i) => ({ qq, i, raw: joinAns(ans[i] ?? []), fixed: joinAns(fxAns[i] ?? []) }))
       .filter((x) => x.raw)
       .map((x) => ({
         ...x,
-        model: modelOf(x.qq, x.fixed || x.raw, D),
+        model: endNat[x.i] ?? null,
         // 이 질문 답에서 고친 갈래 (줄임말 · 문법 …)
         // 바른 문장 칸 아래: 어떻게 고쳤나 (cuz → because …)
         why: [...new Set(fixes.filter(([v]) => (ans[x.i] ?? []).includes(v)).flatMap(([, , , e]) => e.split(" · ")).filter(Boolean))],
@@ -503,9 +513,9 @@ export function DailyTalk({
               <View style={st.mine}>
                 <FeedbackChip kind="mine" />
                 {/* 틀린 낱말 분홍 밑줄 — 바로 아래 바른 문장의 초록과 짝 */}
-                <WrongText text={x.raw} fixed={x.fixed && x.fixed !== x.raw ? x.fixed : undefined} light style={st.mineT} />
+                <WrongText text={x.raw} fixed={x.fixed && !samePlain(x.fixed, x.raw) ? x.fixed : undefined} light style={st.mineT} />
               </View>
-              {x.fixed && x.fixed !== x.raw ? <BetterBox r={{ kind: "better", better: x.fixed, why: x.why }} soundOff={api.soundOff} from={x.raw} /> : null}
+              {x.fixed && !samePlain(x.fixed, x.raw) ? <BetterBox kind="fix" r={{ kind: "better", better: x.fixed, why: x.why }} soundOff={api.soundOff} from={x.raw} /> : null}
               {x.model ? (
                 // 자연스럽게 말하기: 라일락 알약 · 바른 문장보다 나아진 곳만 라일락 (2026-12-02)
                 <TryAnswer
@@ -541,8 +551,9 @@ export function DailyTalk({
       );
       return;
     }
-    // 한국어로 답했거나 알아볼 수 없는 말이면 답으로 치지 않고 다시 물어요
-    const bad = notEnglish(v);
+    // 한국어로 답했거나 알아볼 수 없는 말이면 답으로 치지 않고 다시 물어요 (일본어 대화면 영어 규칙으로 거르지 않고 한국어만 · 2026-12-07)
+    const ja = jaOf(q.en);
+    const bad = ja ? (/[가-힣]/.test(v) ? "ko" : null) : notEnglish(v);
     if (bad) {
       setLog((l) => [...l, { me: true, en: v }]);
       setDraft("");
@@ -568,18 +579,39 @@ export function DailyTalk({
       msg.edits = F.edits.join(" · ");
       setFixes((f) => [...f, [v, F.text, F.tags.join(" / "), F.edits.join(" · ")]]);
     }
-    const N = naturalOf(F.text);
-    if (N) msg.better = N.text;
+    // 자연스럽게 말하기는 늘: 규칙으로 다듬은 문장 → 이 질문 키워드 예문 (이 대화에서 안 보여 준 것 · 내 말 · 바른 문장과 다른 것 · 사용자 요청 2026-12-07)
+    const nat = pickNatural([ja ? null : naturalOf(F.text)?.text, ...q.kw.map((k) => D.keywords[k]?.[2])], shown, [v, msg.fixed]);
+    if (nat) msg.better = nat;
     setUsed(nextUsed);
     setLog((l) => [...l, msg]);
-    // AI 교정 (경험 말하기 · Before/After 와 같은 /ai/feedback · 2026-12-02): 규칙 교정을 먼저 보여 주고,
-    // AI 가 더 자연스러운 문장을 주면 그 말 아래 '더 좋은 말'을 바꿔요 (서버가 없으면 규칙 교정 그대로)
+    // AI 교정 (/ai/feedback): 규칙 교정을 먼저 보여 주고, AI 가 규칙 교정 위에서 더 고치면(kind fix) 바른 문장을 바꾸고,
+    // 그 바른 문장에서 AI 가 자연스럽게 말하기(kind better)를 주면 바꿔요 (서버가 없으면 규칙 교정 그대로 · 2026-12-07)
     // 키워드는 안 보내요 — 대화 중엔 고친 문장만 (키워드 예문 붙이기는 대화 끝 '이렇게 해 봐요'에서)
     // 고친 문장에서 출발해요 — 내 말 그대로 보내면 오타(enought)가 자연스럽게 말하기에 다시 나왔어요 (2026-12-03)
-    void aiBetter({ kind: "better", text: msg.fixed ?? v, question: q.en, keywords: [], stepId: "dtalk" }).then((r) => {
-      const b = r.better.trim();
-      if (!b || nrm(b).toLowerCase() === nrm(msg.fixed ?? v).toLowerCase() || nrm(b).toLowerCase() === nrm(v).toLowerCase()) return;
-      setLog((l) => l.map((x) => (x === msg ? { ...x, better: b } : x)));
+    const at = (ans[qi] ?? []).length;
+    void coach({ text: msg.fixed ?? v, ja, question: q.en, stepId: "dtalk" }, shown).then((c) => {
+      const fixed = c.fixed && !samePlain(c.fixed, v) ? c.fixed : null;
+      const better = c.better && !samePlain(c.better, v) ? c.better : null;
+      if (!fixed && !better) return;
+      // 이미 보여 준 문장은 AI 문장으로 바뀌어도 다시 쓰지 않아요 (한 번 본 예시는 또 안 나오게 · 검토 반영 2026-12-07)
+      if (fixed) {
+        const why = c.why.join(" · ");
+        setFixes((f) =>
+          f.some(([u]) => u === v)
+            ? f.map((e): [string, string, string, string] => (e[0] === v ? [e[0], fixed, e[2], why || e[3]] : e))
+            : [...f, [v, fixed, "문장 다듬기", why]],
+        );
+        setFxAns((a) => ({ ...a, [qi]: (a[qi] ?? []).map((s, j) => (j === at ? fixed : s)) }));
+      }
+      setLog((l) =>
+        l.map((x) => {
+          if (x !== msg) return x;
+          const f = fixed ?? x.fixed;
+          // 새 바른 문장과 같아진 규칙 자연스럽게 말하기는 빼요
+          const b = better ?? (x.better && !samePlain(x.better, f) ? x.better : undefined);
+          return { ...x, ...(fixed ? { fixed, why: c.why.join(" · ") || x.why || "문장 다듬기" } : {}), better: b };
+        }),
+      );
     });
     setAnsLocal((a) => ({ ...a, [qi]: [...(a[qi] ?? []), v] }));
     setFxAns((a) => ({ ...a, [qi]: [...(a[qi] ?? []), msg.fixed ?? v] }));
@@ -646,6 +678,13 @@ export function DailyTalk({
       Q.map((_, i) => (ans[i] ?? [])[0] ?? ""),
     );
     dropChat(chatKey);
+    // 대화 끝 정리의 자연스럽게 말하기: 대화 중에 보여 준 문장은 빼고 질문마다 한 번만 골라요 (2026-12-07)
+    const nat: Record<number, ReturnType<typeof modelOf>> = {};
+    Q.forEach((qq, i) => {
+      const raw = joinAns(ans[i] ?? []);
+      if (raw) nat[i] = modelOf(qq, joinAns(fxAns[i] ?? []) || raw, D, shown, raw);
+    });
+    setEndNat(nat);
     setDone(true);
     sfx("correct");
   };

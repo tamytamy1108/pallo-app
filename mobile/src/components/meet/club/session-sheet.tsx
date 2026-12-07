@@ -128,7 +128,8 @@ export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel
       }}
     />
   ) : (
-    <SheetButton label={`참석하기 · 남은 자리 ${q.cap - q.cur}`} size="foot" onPress={attend} />
+    // 남은 자리는 위 정보 줄에 있어요 — 버튼은 할 일만 (버튼 글자 잘림 규칙 2026-12-07)
+    <SheetButton label="참석하기" size="foot" onPress={attend} />
   );
 
   return (

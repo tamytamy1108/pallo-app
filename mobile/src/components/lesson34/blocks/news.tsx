@@ -382,7 +382,7 @@ const s = StyleSheet.create({
   dropShine: { position: 'absolute', left: 2, top: 5, width: 4, height: 4, borderRadius: 2, backgroundColor: Colors.white },
   mic: { position: 'absolute', left: 210, bottom: 10, width: 30, height: 84 },
   stampAt: { position: 'absolute', right: 10, top: -18 },
-  stamp: { width: 86, height: 86, borderRadius: 43, borderWidth: 3, backgroundColor: 'rgba(255,253,246,0.92)', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '12deg' }] },
+  stamp: { width: 86, height: 86, borderRadius: 43, borderWidth: 3, backgroundColor: 'rgba(255,253,246,0.92)', alignItems: 'center', justifyContent: 'center' },
   stampIn: { width: 74, height: 74, borderRadius: 37, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   stampStar: { fontFamily: Font.body900, fontSize: 8, lineHeight: 11, letterSpacing: 1 },
   stampT: { fontFamily: Font.display, fontSize: 13, lineHeight: 17 },

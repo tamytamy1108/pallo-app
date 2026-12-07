@@ -140,7 +140,7 @@ export function DraggableSticker({ text, spot, onMove, onPress }: DragProps) {
             accessible
             accessibilityRole="button"
             accessibilityLabel={`글 스티커: ${text}`}
-            accessibilityHint="끌어서 옮기고, 누르면 글과 색을 고쳐요"
+            accessibilityHint="끌어서 옮기고, 누르면 글과 색을 수정해요"
             accessibilityActions={[{ name: 'activate' }]}
             onAccessibilityAction={onPress}>
             <StickerLabel text={text} c={c} />
@@ -170,7 +170,7 @@ export function StickerColors({ c, onPick }: { c: number; onPick: (c: number) =>
 }
 
 const styles = StyleSheet.create({
-  label: { backgroundColor: Colors.yellow, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8, transform: [{ rotate: '-2deg' }] },
+  label: { backgroundColor: Colors.yellow, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 },
   labelSm: { borderRadius: 11, paddingHorizontal: 10, paddingVertical: 5 },
   labelT: { fontFamily: Font.body900, fontSize: 19, lineHeight: 26, color: Colors.ink, textAlign: 'center' },
   labelTSm: { fontSize: 14, lineHeight: 19 },

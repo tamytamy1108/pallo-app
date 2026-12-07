@@ -7,7 +7,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay
 
 import { GrowInput, useFocusRing } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { editsOfParts, editsOnly, FeedbackChip, FIX_GREEN, FIX_GREEN_BG, normQ } from '@/components/lesson/fix-text';
+import { editsOfParts, editsOnly, FeedbackChip, FIX_GREEN, FIX_GREEN_BG, FixText, normQ, onlyContractions } from '@/components/lesson/fix-text';
 import { diffWords } from '@/lib/talk';
 import { SparkIcon } from '@/components/lesson/icons';
 import { LessonModal } from '@/components/lesson/lesson-modal';
@@ -24,7 +24,11 @@ import type { LessonData } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
 import { SpeechProblemLine } from '@/components/lesson/speech-problem';
 import { checkKeyword, type KeywordCheck } from '@/lib/words';
-import { aiFix } from '@/api/ai';
+import { aiBetter, aiFix } from '@/api/ai';
+import { naturalOf } from '@/components/lesson34/text';
+import { jaNatural } from '@/lib/ja-fix';
+import { pickNatural, samePlain, useShown } from '@/lib/ai-coach';
+import { isJaText } from '@/lib/study-lang';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { getStepData, setStepData } from '@/state/progress';
 import { ChipScroll } from '@/components/ui/chip-scroll';
@@ -71,6 +75,10 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
   const [aiWhy, setAiWhy] = useState<string[]>([]);
   // AI가 고치기 전 문단 · 고친 문단 — 문단을 손대지 않았으면 고친 낱말을 초록으로 (2026-12-02)
   const [aiChange, setAiChange] = useState<{ from: string; to: string } | null>(null);
+  // 자연스럽게 말하기 (AI 코너 공통 규칙 2026-12-07): 바른 문단(from)을 더 자연스럽게 — 문단을 고쳐 쓰면 감춰요
+  const [nat, setNat] = useState<{ from: string; text: string } | null>(null);
+  const shown = useShown();
+  const ja = isJaText(St.template);
   const scroll = useRef<ScrollViewInstance>(null);
   const ys = useRef<Record<string, number>>({});
   const listY = useRef(0);
@@ -154,11 +162,21 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
     const raw = St.template.replace(/___/g, () => ks[k++] ?? '___');
     // 키워드를 빈칸에 그대로 넣으면 문법이 어긋날 수 있어요 (afraid of dark room · because ghost) → AI 교정을 한 번 거쳐요
     setFixing(true);
-    void aiFix({ kind: 'fix', text: raw, stepId: 'story' })
+    const lang = ja ? { lang: 'ja' } : {};
+    void aiFix({ kind: 'fix', text: raw, stepId: 'story', ...lang })
       .then((r) => {
         setSv((s) => ({ ...s, para: r.fixed }));
         setAiWhy(r.why);
         setAiChange(r.fixed !== raw ? { from: raw, to: r.fixed } : null);
+        // 바른 문단에서 자연스럽게 말하기: AI(kind better) → 규칙(naturalOf · jaNatural) — 바른 문단 · 키워드 넣은 문단과 같으면 빼요
+        void aiBetter({ kind: 'better', text: r.fixed, question: St.ask, keywords: [], stepId: 'story', ...lang })
+          .catch(() => null)
+          .then((b) => {
+            const local = ja ? jaNatural(r.fixed) : (naturalOf(r.fixed)?.text ?? null);
+            const cands = [b?.better, local].filter((c) => !!c && (ja || !onlyContractions(r.fixed, c)));
+            const t = pickNatural(cands, shown, [r.fixed, raw]);
+            setNat(t ? { from: r.fixed, text: t } : null);
+          });
       })
       .finally(() => {
         setFixing(false);
@@ -378,7 +396,7 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
               />
             ) : (
               // 내가 쓴 키워드(나의 표현)는 노란 형광펜 · 누르면 고쳐 쓸 수 있어요
-              <Pressable onPress={() => setEditPara(true)} accessibilityRole="button" accessibilityLabel="내 문단 고치기" accessibilityHint={sv.para}>
+              <Pressable onPress={() => setEditPara(true)} accessibilityRole="button" accessibilityLabel="내 문단 수정" accessibilityHint={sv.para}>
                 <PText style={StyleSheet.flatten([styles.spTa, styles.spRead])}>
                   {markMine(sv.para, sv.a).map((part, k) =>
                     part.mine ? (
@@ -410,6 +428,13 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
                 <PText style={styles.ask} color="#8478B5">
                   {storyEdits.join(' · ')}
                 </PText>
+              </View>
+            ) : null}
+            {/* 자연스럽게 말하기: 바른 문장 칸과 같은 베이지 칸 · 자연스럽게 바꾼 곳은 라일락 (챌린지 · 대화와 같은 칩 · 글자) */}
+            {nat && !editPara && samePlain(nat.from, sv.para) ? (
+              <View style={[styles.typo, styles.fixBox]}>
+                <FeedbackChip kind="nat" />
+                <FixText text={nat.text} from={nat.from} tone="lilac" style={styles.natT} />
               </View>
             ) : null}
           </View>
@@ -580,6 +605,8 @@ const styles = StyleSheet.create({
   typo: { gap: 8, paddingTop: 10, paddingHorizontal: 12, paddingBottom: 12, borderRadius: 14, backgroundColor: '#F3EFFB' },
   // 바른 문장 칸: 대화 피드백과 같은 베이지 바탕 + 베이지 테두리 (2026-12-02)
   fixBox: { backgroundColor: '#FBF8F1', borderWidth: 1.5, borderColor: Colors.line },
+  // 자연스럽게 말하기 글자: 챌린지 · 대화 피드백 칸 글자와 같아요
+  natT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 22 },
   tq: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tqText: { flex: 1, fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18 },
   tqWord: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: '#5B4BA8', textDecorationLine: 'underline', textDecorationStyle: 'dotted', textDecorationColor: '#E07A97' },
