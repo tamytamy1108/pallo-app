@@ -32,5 +32,5 @@ export const TrialBefore: Story = { globals: { userKind: 'trial' }, parameters: 
 export const TrialToday: Story = { globals: { userKind: 'trial' }, parameters: { queries: [trialSummaryIn(0)] }, beforeEach: homeDevice({}, () => applyDevMe({ trial: 'today' })) };
 /** 체험이 지난 뒤 — THAT'S A WRAP · [회원 등록 안내] */
 export const TrialAfter: Story = { globals: { userKind: 'trial' }, parameters: { queries: [trialSummaryIn(-2)] }, beforeEach: homeDevice({}, () => applyDevMe({ trial: 'past' })) };
-/** 둘러보는 비회원 — BACKSTAGE · [1과 무료로 시작하기] · 체험 / 연동 칸 */
+/** 둘러보는 비회원 — BACKSTAGE · [첫 퀘스트 무료로 하기] · 체험 / 연동 칸 */
 export const Guest: Story = { globals: { userKind: 'guest' }, beforeEach: homeDevice() };

@@ -32,7 +32,7 @@ export function checkScrollLock(screen: LockScreen) {
  * 회원은 그대로. 비회원은 children 을 peek 높이까지만 보여 주고, 아래쪽을 크림색으로 흐리게 덮은 뒤
  * '지점 회원이 되면 다 볼 수 있어요' 칸(누구냐에 따라 버튼이 달라요 · MemberLock)을 붙여요.
  * 흐린 곳을 누르면 늘 체험 안내 시트 (memberGate '끝까지 보려면'). 잠긴 칸까지 스크롤하면 잠김 1번 — 화면에 들어올 때마다 한 번만,
- * 3번째마다 권유 시트 (state/lock-hits lockView).
+ * 2번째마다 권유 시트 (state/lock-hits lockView).
  */
 /**
  * inset: 잠김 칸 양옆 여백 — 바깥에 여백이 없는 화면(라운지)은 16.
@@ -83,7 +83,7 @@ function LockedTail({ screen, peek, panel, inset, opens, children }: { screen: L
     }, []),
   );
 
-  // 스크롤로 잠긴 칸이 보였을 때만 세요 (화면에 들어올 때마다 한 번) — 3번째마다 권유 시트 (state/lock-hits)
+  // 스크롤로 잠긴 칸이 보였을 때만 세요 (화면에 들어올 때마다 한 번) — 2번째마다 권유 시트 (state/lock-hits)
   const seen = useCallback(() => {
     if (counted.current) return;
     counted.current = true;

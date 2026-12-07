@@ -243,7 +243,8 @@ export default function MyScreen() {
               </>
             )}
 
-            <SecHead title="내 활동" more="전체 보기 ›" onMore={go('/me/expressions')} />
+            {/* 아래 줄이 내 활동 전부라 '전체 보기'는 없어요 — 내 표현함으로 가던 잘못된 길 (2026-12-07 사용자) */}
+            <SecHead title="내 활동" />
             <Appear everyFocus kind="rise">
               <MyList
                 rows={[

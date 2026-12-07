@@ -85,7 +85,7 @@ export const DETAIL_OPENS = {
  * 연동 대기 → 안내만 · 확인 안 한 반려 → [다시 요청하기] · 다가오는 체험 → [체험 예약 보기]
  * · 그 밖(둘러보기) → [체험 신청하기] + '이미 회원이에요 · 연동 요청'.
  */
-export function MemberLock({ title = '지점 회원이 되면 열려요', sub = '지점에서 연동하면 출석부터 프로 노트까지 여기서 봐요.', opens = OPENS }: { title?: string; sub?: string; /** 아이콘 줄 — 화면에 맞게 (라운지 LOUNGE_OPENS) */ opens?: Open[] }) {
+export function MemberLock({ title = '지점 회원이 되면 열려요', sub = '출석부터 프로 노트까지 여기서 봐요.', opens = OPENS }: { title?: string; sub?: string; /** 아이콘 줄 — 화면에 맞게 (라운지 LOUNGE_OPENS) */ opens?: Open[] }) {
   const { pending, rejected, trial } = useBranchProgress();
   const [sheet, setSheet] = useState(false);
   const linkRequest = () => {

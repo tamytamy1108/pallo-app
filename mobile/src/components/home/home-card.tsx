@@ -1,8 +1,12 @@
-import { router, type Href } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { TodayCourse } from '@/api/home';
+import { situationMapsQuery } from '@/api/queries';
+import { openScene } from '@/components/library/open-step';
+import { mapLang, sceneId } from '@/data/library';
 import { useBranchProgress } from '@/api/use-branch-progress';
 import { openTrial } from '@/components/common/trial-guide';
 import { TrialBookingSheet, trialDaysLeft, trialShortDate, trialStage, type TrialBooking } from '@/components/common/trial-booking';
@@ -23,7 +27,6 @@ import { ClapperArm, clapperStyles as cs, HeroChar, SessionCard, useHeroRoom } f
 
 const PLAY_PATH = 'M8 5.5v13l10.5-6.5z';
 /** 첫 레슨: Lv.1 1과 (라이브러리 › 교재와 같은 화면) */
-const FIRST_LESSON = '/unit/1?lv=1' as Href;
 
 /**
  * 홈 오늘 스터디 자리 — 회원인지(state/access) · 비회원이 무엇을 기다리는지(api/use-branch-progress)에 따라 카드가 달라요 (09-onboarding '회원 · 비회원 권한').
@@ -102,10 +105,14 @@ function TrialCard({ trial }: { trial: TrialBooking }) {
 
 /**
  * 가입 뒤 둘러보는 비회원 ('앱 구경할래요' · '일단 구경만'): 출석 대신 바로 해 볼 수 있는 것.
- * [1과 무료로 시작하기](Lv.1 1과) · [체험 신청하기] · '지점 회원이라면 연동 요청'.
+ * [첫 퀘스트 무료로 하기](내 언어 첫 상황 맵 퀘스트 1 · 2026-12-07 사용자: 스터디 맵 말고 상황 맵으로) · [체험 신청하기] · '지점 회원이라면 연동 요청'.
  */
 function GuestCard() {
   const heroRoom = useHeroRoom();
+  // 무료로 해 보는 곳 = 상황 맵 첫 퀘스트 (1차 출시는 상황 맵부터) — 내 언어 맵 중 첫 맵, 못 받았으면 여행 맵
+  const lang = useMe((m) => m.lang);
+  const maps = useQuery(situationMapsQuery()).data?.maps ?? [];
+  const firstMap = maps.find((m) => mapLang(m) === (lang === 'ja' ? 1 : 0)) ?? maps[0];
   const linkRequest = () => {
     sfx('soft');
     updateOnboarding({ path: 'member' });
@@ -129,12 +136,12 @@ function GuestCard() {
             <PText style={styles.line}>먼저 둘러보는 중이에요.</PText>
             <View style={StyleSheet.flatten([cs.actions, styles.actions])} onLayout={heroRoom.onActions}>
               <CardButton
-                label="1과 무료로 시작하기"
+                label="첫 퀘스트 무료로 하기"
                 icon={PLAY_PATH}
                 tint={Colors.purple}
                 onPress={() => {
                   sfx('tap');
-                  router.push(FIRST_LESSON);
+                  openScene(sceneId(firstMap?.id ?? 'travel', 1));
                 }}
               />
             </View>
