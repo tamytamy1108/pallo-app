@@ -27,3 +27,21 @@ export const posterLineWidth = (line: string, font: 'anton' | 'unbounded') => {
   const wide = font === 'anton' ? 0.76 : 1.38;
   return [...line].reduce((n, ch) => n + (HANGUL.test(ch) || JAPANESE.test(ch) ? 1 : (W[ch] ?? wide)), 0);
 };
+
+/*
+ * 카드 문구 한 줄 한도 — 글자 수가 아니라 폭으로 (사용자 결정 2026-12-07).
+ * 한글 · 일본어 · 중국어는 영문보다 넓어서 1.5칸, 나머지는 1칸 → 12칸이면 한글 8자 · 영문 12자 · 섞으면 그 사이.
+ * 한글 12자를 꽉 채우면 작은 칸(42 · 60)에서 글씨가 2~3px 까지 줄어 안 읽혔어요.
+ */
+export const cardCharUnits = (ch: string) => (HANGUL.test(ch) || JAPANESE.test(ch) ? 1.5 : 1);
+/** 한도를 넘는 글자는 뒤에서부터 받지 않아요 */
+export const fitCardLine = (t: string, max: number) => {
+  let used = 0;
+  let out = '';
+  for (const ch of t) {
+    used += cardCharUnits(ch);
+    if (used > max) break;
+    out += ch;
+  }
+  return out;
+};

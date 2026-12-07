@@ -43,7 +43,7 @@ export function PlainPoster({ bg, words, size, style }: { bg: string; words: str
   return (
     <View style={[styles.box, style, styles.plain, { backgroundColor: bg, padding: inset }]}>
       {words ? (
-        <PText style={[styles.w, { ...tightLines(fs, 1.05), color: isDarkBg(bg) ? CH_C.y : Colors.ink }]} numberOfLines={lines}>
+        <PText testID="card-words" style={[styles.w, { ...tightLines(fs, 1.05), color: isDarkBg(bg) ? CH_C.y : Colors.ink }]} numberOfLines={lines}>
           {words}
         </PText>
       ) : null}

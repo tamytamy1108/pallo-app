@@ -59,7 +59,8 @@ export const PAGE_CHECKS = String.raw`
       const multi = s.webkitLineClamp && s.webkitLineClamp !== 'none';
       if (!one && !multi) continue;
       if (!visible(el)) continue;
-      const over = one ? el.scrollWidth > el.clientWidth + 1 : el.scrollHeight > el.clientHeight + 2;
+      // 여러 줄 제한(numberOfLines ≥ 2)은 웹에서 text-overflow: ellipsis 도 같이 붙어서, 폭만 재면 셋째 줄이 잘린 걸 못 봤어요 → 둘 다 재요 (2026-12-07)
+      const over = el.scrollWidth > el.clientWidth + 1 || (multi && el.scrollHeight > el.clientHeight + 2);
       if (!over) continue;
       // 버튼 = 작은 누름 칸 (카드 전체를 누르는 큰 칸은 버튼으로 안 봐요)
       const near = el.closest('[role=button]');

@@ -17,6 +17,7 @@ import {
   CH_PW,
   chPbgOf,
   CH_SRC,
+  cleanChallengeCardWord,
   draftDaily,
   createExpression,
   DUR_OPTS,
@@ -90,8 +91,8 @@ const dayAfter = (off: number) => {
   d.setDate(d.getDate() + off);
   return d;
 };
-/** 카드 문구 칸: 영어 대문자 · 숫자 · 몇 가지 기호만 */
-const cleanPw = (t: string) => t.toUpperCase().replace(/[^A-Z0-9 &:!'’.-]/g, '');
+/** 카드 문구 칸: 영어 · 스페인어 대문자 · 숫자 · 몇 가지 기호만 (data/challenge cleanChallengeCardWord) */
+const cleanPw = cleanChallengeCardWord;
 
 /**
  * 챌린지 열기 시트 (프로토타입 lgMkChal · chCatUp · chSumUp · lgChalList · chDupHTML · do-chal).

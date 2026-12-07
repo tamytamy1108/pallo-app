@@ -727,3 +727,42 @@ for (const who of ['guest', 'trial', 'pending', 'pro', 'supporter', 'two-ms'])
     { id: `char-my-${who}`, title: `캐릭터가 다 보여요 · 마이 · ${who}`, who, path: '/my', widths: [390], steps: [['wait', 1500], CHAR_WAIT, ['shot', 'chars']], expect: [charsShown(), ['noBrokenImages']] },
     { id: `char-profile-${who}`, title: `캐릭터가 다 보여요 · 다른 멤버 프로필 · ${who}`, who, path: `/me/profile/${encodeURIComponent('하나')}`, widths: [390], steps: [['wait', 1500], CHAR_WAIT, ['shot', 'chars']], expect: [charsShown(), ['noBrokenImages']] },
   );
+
+// ---- 대표 카드 극한 점검 (2026-12-07): 디자인 전부 × 실제 크기 × 카드 만들기 한도 안 가장 넓은 문구 — 글자가 카드 밖으로 나가면 안 돼요 ----
+for (const st of ['challenge-small', 'challenge-card', 'general-small', 'general-card', 'general-poster', 'plain', 'ko-limit'])
+  SCENARIOS.push({
+    id: `card-stress-${st}`,
+    title: `(스토리) 대표 카드 극한 점검 · ${st}: 글자가 카드 안에 다 들어가요`,
+    story: `ui-cardartstress--${st}`,
+    widths: [430],
+    height: 2400,
+    expect: [['textInside', 'stress-'], ['noClipped']],
+  });
+
+// ---- 카드 만들기 (2026-12-07): 한도 안 가장 넓은 문구(W · M)를 넣어도 미리보기 · 디자인 20개 고르기 칸 글자가 칸 안 · 디자인 이름 안 잘림 ----
+const fillCard = (n) => ['js', `(() => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; for (const [label, v] of [['카드 문구 첫 줄', 'W'.repeat(${n})], ['카드 문구 둘째 줄', 'M'.repeat(${n})]]) { const el = document.querySelector('input[aria-label="' + label + '"]'); if (!el) throw new Error('카드 문구 칸이 없어요: ' + label); set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); } })()`];
+for (const [key, path, n] of [['challenge', '/challenge/new', 9], ['club', '/club/new', 12], ['meet', '/meet/new', 12], ['event', '/events/propose', 12]])
+  SCENARIOS.push({
+    id: `card-maker-wide-${key}`,
+    title: `카드 만들기 · ${path}: 가장 넓은 문구도 미리보기 · 디자인 고르기 칸 안 · 디자인 이름 안 잘림`,
+    who: 'linked',
+    path,
+    widths: [360, 430],
+    steps: [['wait', 1500], fillCard(n), ['wait', 900], ['js', `document.querySelector('[data-testid="card-maker-pv"]')?.scrollIntoView({ block: 'center' })`], ['wait', 500], ['shot', 'maker']],
+    // 목록 미리보기 줄의 한 줄 설명(지점 · 분류 · 멤버 …)은 실제 목록처럼 … 로 줄어드는 게 정한 모양이라 카드 만들기 칸만 봐요
+    expect: [['visibleId', 'card-maker-des-', 20], ['textInside', 'card-maker-pv', { border: 2 }], ['textInside', 'card-maker-des-', { border: 1.5 }], ['noClipped', { within: 'card-maker-' }], ...BASIC],
+  });
+
+// ---- 카드 문구 한 줄 한도 = 폭 (사용자 결정 2026-12-07): 한글 · 일본어 · 중국어 8자 · 영문 · 스페인어 12자 ----
+const typeCard = (first, second) => ['js', `(() => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; for (const [label, v] of [['카드 문구 첫 줄', ${JSON.stringify(first)}], ['카드 문구 둘째 줄', ${JSON.stringify(second)}]]) { const el = document.querySelector('input[aria-label="' + label + '"]'); set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); } })()`];
+const cardValues = (first, second) => ['js', `(() => { const v = ['카드 문구 첫 줄', '카드 문구 둘째 줄'].map((l) => document.querySelector('input[aria-label="' + l + '"]').value); return v[0] === ${JSON.stringify(first)} && v[1] === ${JSON.stringify(second)} ? true : '카드 문구 칸: ' + v.join(' / '); })()`];
+for (const [key, path] of [['club', '/club/new'], ['meet', '/meet/new'], ['event', '/events/propose']])
+  SCENARIOS.push({
+    id: `card-maker-limit-${key}`,
+    title: `카드 만들기 · ${path}: 한 줄 한도는 폭 — 한글 12자를 넣으면 8자까지 · 스페인어는 12자 그대로`,
+    who: 'linked',
+    path,
+    widths: [390],
+    steps: [['wait', 1500], typeCard('가나다라마바사아자차카타', 'MAÑANA ÉXITO'), ['wait', 600], ['shot', 'limit']],
+    expect: [cardValues('가나다라마바사아', 'MAÑANA ÉXITO'), ['textInside', 'card-maker-pv', { border: 2 }], ['noClipped', { within: 'card-maker-' }]],
+  });

@@ -9,6 +9,7 @@
 import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
 import { createStore } from '@/lib/store';
+import { posterLineWidth } from '@/lib/script-fonts';
 import { exprCard, exprFrom, type SavedExpression } from '@/state/expressions';
 import { getMe } from '@/state/me';
 import { dayKey } from '@/state/today-goal';
@@ -281,6 +282,11 @@ export const challengeSrc = (p: Challenge) => srcText(p.src, p.ls ?? 0);
 
 /** chPbg: 카드 왼쪽 색 */
 export const posterBg = (p: Challenge) => p.pbg ?? (p.bg === 'sk' ? CH_C.sky : CH_PBG[p.cat ?? 'study'] || CH_C.y);
+/**
+ * 챌린지 카드 문구 칸: 영어 · 스페인어 대문자(Á É Í Ó Ú Ü Ñ) · 숫자 · 몇 가지 기호(¡ ¿ ! ? & : ' . -)만.
+ * 스페인어는 'AÑO' 가 'AO' 로 바뀌었어요 → 스페인어 글자도 받아요 (사용자 결정 2026-12-07). 카드 글꼴(Anton · Unbounded)에 다 있어요.
+ */
+export const cleanChallengeCardWord = (t: string) => t.toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÜÑ ¡¿&:!?'’.-]/g, '');
 /** chPw: 카드 문구 */
 export function posterWords(p: Challenge) {
   if (p.pw) return p.pw;
@@ -305,8 +311,10 @@ export function posterFontSize(w: string) {
 export function plainPosterFit(words: string, size: number) {
   const inset = Math.max(3, (size * 11) / 136);
   const lines = words.split('\n');
-  const longest = Math.max(1, ...lines.map((x) => x.length));
-  const fontSize = Math.max(6, Math.min((posterFontSize(words) * size) / 96 + 1, (size - inset * 2 - 4) / (longest * 1.02), (size - inset * 2) / (lines.length * 1.05)));
+  // 줄 폭은 글자마다 잰 Unbounded 폭으로 (대표 카드 card-art 와 같은 계산 · 4% 여유) — 글자 수로 세면 W · M 이 넓어서
+  // 42 · 58 칸에서 'MY CHALL…' · 'TAKE THE…' 로 잘렸어요. 최소 크기도 두지 않아요: 작아져도 칸 밖으로 안 나가게. -4 는 칸 테두리 몫 (2026-12-07)
+  const longest = Math.max(1, ...lines.map((x) => posterLineWidth(x, 'unbounded')));
+  const fontSize = Math.min((posterFontSize(words) * size) / 96 + 1, ((size - inset * 2 - 4) * 0.96) / longest, (size - inset * 2) / (lines.length * 1.05));
   return { inset, lines: lines.length, fontSize };
 }
 

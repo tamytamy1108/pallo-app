@@ -86,3 +86,17 @@ describe('카드 만들기 디자인 고르기 줄', () => {
   });
 });
 
+
+describe('카드 문구 한 줄 한도 (폭 기준 · 2026-12-07)', () => {
+  const { fitCardLine } = jest.requireActual<typeof import('@/lib/script-fonts')>('@/lib/script-fonts');
+  it.each([
+    ['한글은 8자', '가나다라마바사아자차카타', '가나다라마바사아'],
+    ['영문은 12자', 'ABCDEFGHIJKLMNOP', 'ABCDEFGHIJKL'],
+    ['일본어도 8자', 'ありがとうございますね', 'ありがとうござい'],
+    ['중국어도 8자', '我们一起学习说中文吧', '我们一起学习说中'],
+    ['스페인어는 영문처럼 12자', 'MAÑANA ÉXITO!!', 'MAÑANA ÉXITO'],
+    ['섞으면 그 사이 (영문 7 · 빈칸 2 · 한글 2)', 'ENGLISH 영어 클럽', 'ENGLISH 영어 '],
+  ])('%s', (_, input, want) => {
+    expect(fitCardLine(input, 12)).toBe(want);
+  });
+});

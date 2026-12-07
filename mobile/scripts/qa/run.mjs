@@ -184,6 +184,28 @@ async function check(page, [kind, a, b]) {
       const list = await page.eval('__qa.brokenImages()');
       return list.length ? `안 뜬 그림 ${list.length}개: ${list.slice(0, 3).join(' · ')}` : null;
     }
+    case 'textInside': {
+      // a: testID 앞부분 — 칸마다 글자(글 칸 · SVG 글자)가 칸 안쪽(테두리 b 만큼 뺀)에 다 들어가야 해요 (대표 카드 극한 점검)
+      const border = b?.border ?? 2;
+      const out = await page.eval(`(() => {
+        const bad = [];
+        for (const box of document.querySelectorAll('[data-testid^="${a}"]')) {
+          const r = box.getBoundingClientRect();
+          const inner = { l: r.left + ${border} - 1, t: r.top + ${border} - 1, r: r.right - ${border} + 1, b: r.bottom - ${border} + 1 };
+          // 카드 문구만 (testID card-words) — 디자인 장식 글자(유니폼 7 등)는 일부러 가장자리에 걸쳐요
+          const words = [...box.querySelectorAll('[data-testid="card-words"]')];
+          const texts = words.flatMap((w) => (w.tagName.toLowerCase() === 'svg' ? [...w.querySelectorAll('text')] : [w]));
+          for (const t of texts) {
+            const q = t.getBoundingClientRect();
+            if (q.width < 1) continue;
+            const over = Math.max(inner.l - q.left, q.right - inner.r, inner.t - q.top, q.bottom - inner.b);
+            if (over > 0.5) { bad.push(box.dataset.testid + ' “' + (t.textContent || '').trim().slice(0, 14) + '” ' + over.toFixed(1) + 'px'); break; }
+          }
+        }
+        return bad;
+      })()`);
+      return out.length ? `카드 밖으로 나간 글자 ${out.length}장: ${out.slice(0, 8).join(' · ')}` : null;
+    }
     case 'noNestedButtons': {
       // 웹: 버튼 안에 버튼(누르는 줄 안 좋아요 버튼 등)은 HTML 에러 · 누르는 곳이 헷갈려요
       // 버튼 · 링크 · 키보드로 누르는 칸(tabindex 0) 안에 또 누르는 것 — RN 웹은 역할 없는 Pressable 도 tabindex 0 이에요
