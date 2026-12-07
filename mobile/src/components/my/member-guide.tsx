@@ -223,7 +223,7 @@ function GuideScreen({ step, setStep, onLater, onDone }: { step: number; setStep
                 <PText style={styles.heroT} accessibilityRole="header">
                   {intro ? `${branch} 회원이\n됐어요!` : '준비 끝!\n이제 함께해요'}
                 </PText>
-                <PText style={styles.heroD}>{intro ? '지점 연동이 끝났어요\n멤버만 쓸 수 있는 기능을 보여 드릴게요' : '오늘 스터디에서 만나요'}</PText>
+                <PText style={styles.heroD}>{intro ? '지점 연동이 끝났어요\n멤버만 쓸 수 있는 기능을 보여 드릴게요' : '스터디에서 만나요!'}</PText>
               </Animated.View>
             )}
           </ScrollView>
