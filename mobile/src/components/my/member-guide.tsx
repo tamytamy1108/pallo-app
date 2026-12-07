@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router, useIsFocused, usePathname } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 
@@ -210,12 +210,7 @@ function GuideScreen({ step, setStep, onLater, onDone }: { step: number; setStep
               <Animated.View key={intro ? 'intro' : 'end'} entering={enter} style={styles.hero}>
                 <Celebrate big={intro} />
                 {intro ? (
-                  <View style={styles.done}>
-                    <View style={styles.doneDot}>
-                      <PText style={styles.doneMark}>✓</PText>
-                    </View>
-                    <PText style={styles.doneT}>지점 연동 완료</PText>
-                  </View>
+                  <PText style={styles.doneT}>✓ 지점 연동 완료</PText>
                 ) : null}
                 <PText style={styles.heroT} accessibilityRole="header">
                   {intro ? `${branch} 회원이\n됐어요!` : '준비 끝!\n이제 함께해요'}
@@ -249,6 +244,11 @@ function GuideScreen({ step, setStep, onLater, onDone }: { step: number; setStep
 /* ───────── 축하 (첫 장: 빛줄기 · 팔로 통통 · 반짝이 팡 · 효과음 / 마지막 장: 빛줄기만) ───────── */
 
 const RAY_SIZE = 260;
+/** 둥실 높이 (pt) */
+const BOB_PT = 12;
+const JUMP_W = 168;
+/** c-purple-jump 480×484 */
+const JUMP_H = JUMP_W * (484 / 480);
 const CONFETTI_COLORS = [Colors.yellow, Colors.purple, Colors.rosePink, Colors.sky, '#7FCB8B'];
 /** 반짝이 조각: 각도 · 날아가는 거리 · 크기 · 모양 · 늦게 출발 (매번 같은 모양으로 · 무작위 없이) */
 const CONFETTI = Array.from({ length: 26 }, (_, i) => {
@@ -261,6 +261,8 @@ function Celebrate({ big }: { big: boolean }) {
   const spin = useSharedValue(0);
   const pop = useSharedValue(still ? 1 : 0.6);
   const burst = useSharedValue(still ? 1 : 0);
+  // 둥실둥실: 위로 떴다가 내려와요 (그림자는 바닥에 남아 작아졌다 커져요)
+  const bob = useSharedValue(0);
   useEffect(() => {
     if (big) {
       sfx('celebrate');
@@ -270,9 +272,12 @@ function Celebrate({ big }: { big: boolean }) {
     spin.set(withRepeat(withTiming(360, { duration: 24000, easing: Easing.linear }), -1));
     pop.set(withSpring(1, { damping: 9, stiffness: 180 }));
     if (big) burst.set(withDelay(120, withTiming(1, { duration: 1300, easing: Easing.out(Easing.cubic) })));
-  }, [big, still, spin, pop, burst]);
+    const float = { duration: 900, easing: Easing.inOut(Easing.sin) };
+    bob.set(withDelay(500, withRepeat(withSequence(withTiming(1, float), withTiming(0, float)), -1)));
+  }, [big, still, spin, pop, burst, bob]);
   const rays = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.get()}deg` }] }));
-  const char = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
+  const char = useAnimatedStyle(() => ({ transform: [{ translateY: -BOB_PT * bob.get() }, { scale: pop.get() }] }));
+  const shadow = useAnimatedStyle(() => ({ opacity: 1 - 0.45 * bob.get(), transform: [{ scaleX: 1 - 0.3 * bob.get() }] }));
   return (
     <View style={styles.celebrate} pointerEvents="none">
       <Animated.View style={[styles.rays, rays]}>
@@ -287,9 +292,13 @@ function Celebrate({ big }: { big: boolean }) {
       </Animated.View>
       <View style={styles.glow} />
       {big && !still ? CONFETTI.map((p, i) => <Bit key={i} p={p} t={burst} />) : null}
-      <Animated.View style={char}>
-        <Image source={JUMP} style={styles.jump} contentFit="contain" accessible={false} />
-      </Animated.View>
+      <View style={styles.jumpBox}>
+        <Animated.View style={[styles.jumpShadow, shadow]} />
+        {/* 그림 아래쪽 그림자(높이 72% 아래)는 잘라 내고 위 그림자를 따로 그려요 — 몸만 떠야 해서 */}
+        <Animated.View style={[styles.jumpClip, char]}>
+          <Image source={JUMP} style={styles.jump} contentFit="contain" accessible={false} />
+        </Animated.View>
+      </View>
     </View>
   );
 }
@@ -658,10 +667,8 @@ const styles = StyleSheet.create({
   rays: { position: 'absolute', width: RAY_SIZE, height: RAY_SIZE, top: -25 },
   glow: { position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: Colors.cream, opacity: 0.85 },
   bit: { position: 'absolute' },
-  done: { marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingLeft: 4, paddingRight: 12, borderRadius: 16, borderWidth: 2, borderColor: Colors.matchOkLine, backgroundColor: Colors.matchOk },
-  doneDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: Colors.matchOkLine, alignItems: 'center', justifyContent: 'center' },
-  doneMark: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16, color: Colors.white },
-  doneT: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19, color: Colors.matchOkInk },
+  // 알약 없이 글자만 (제목 위 한 줄)
+  doneT: { marginTop: 14, fontFamily: Font.body900, fontSize: 15, lineHeight: 21, color: Colors.purple },
   mockWrap: { marginRight: 4, marginBottom: 4 },
   mockShadow: { position: 'absolute', left: 4, top: 4, right: -4, bottom: -4, borderRadius: 24, backgroundColor: Colors.ink },
   mock: { minHeight: MOCK_H, padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 24, backgroundColor: Colors.white, overflow: 'hidden' },
@@ -672,7 +679,10 @@ const styles = StyleSheet.create({
 
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 0, paddingBottom: 24 },
   // c-purple-jump 480×484
-  jump: { width: 168, height: 168 * (484 / 480) },
+  jump: { width: JUMP_W, height: JUMP_H },
+  jumpBox: { width: JUMP_W, height: JUMP_H },
+  jumpClip: { height: JUMP_H * 0.72, overflow: 'hidden' },
+  jumpShadow: { position: 'absolute', left: JUMP_W * 0.27, top: JUMP_H * 0.8, width: JUMP_W * 0.46, height: 12, borderRadius: 6, backgroundColor: 'rgba(30,26,43,0.12)' },
   heroT: { marginTop: 16, fontFamily: Font.body900, fontSize: 28, lineHeight: 38, letterSpacing: -0.5, color: Colors.ink, textAlign: 'center' },
   heroD: { marginTop: 12, fontFamily: Font.body700, fontSize: 15, lineHeight: 22, color: Colors.inkSub, textAlign: 'center' },
 
