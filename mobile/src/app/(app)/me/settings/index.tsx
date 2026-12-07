@@ -1,7 +1,8 @@
 import Constants from 'expo-constants';
+import { ImeTextInput } from '@/components/ui/ime-text-input';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, TextInput, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 
 import { apiErrorMessage } from '@/api/errors';
 import { usePatchMe } from '@/api/session';
@@ -365,7 +366,7 @@ function NickSheet({ open, onClose, name, bio }: { open: boolean; onClose: () =>
 
 /** grow: 길게 쓰면 줄이 바뀌고 칸이 늘어나요 (소개). 닉네임은 한 줄 */
 function Field({ label, value, onChange, placeholder, max, grow }: { label: string; value: string; onChange: (v: string) => void; placeholder: string; max: number; grow?: boolean }) {
-  const Input = grow ? GrowInput : TextInput;
+  const Input = grow ? GrowInput : ImeTextInput;
   return (
     <View style={styles.field}>
       <PText style={styles.fieldLabel}>{label}</PText>

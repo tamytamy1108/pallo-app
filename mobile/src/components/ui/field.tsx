@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { ImeTextInput } from '@/components/ui/ime-text-input';
+import { StyleSheet, View, type TextInputProps } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -63,7 +64,7 @@ export function TextField({ label, multiline, variant = 'box', oneLine, ...rest 
   return (
     <View style={styles.field}>
       {label ? <FieldLabel label={label} /> : null}
-      <TextInput
+      <ImeTextInput
         placeholderTextColor="#8C8597"
         selectionColor={Colors.purple}
         cursorColor={Colors.purple}

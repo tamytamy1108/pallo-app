@@ -1,5 +1,6 @@
 import { Children, createContext, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { ImeTextInput } from '@/components/ui/ime-text-input';
+import { ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from '@/components/ui/safe-area';
 import Svg, { Path } from 'react-native-svg';
@@ -321,7 +322,7 @@ export function OnbInput({ ring = true, ...props }: Omit<TextInputProps, 'style'
   // 포커스 때 보라 링 (브라우저 기본 테두리 대신). 닉네임처럼 바깥에 링을 따로 그리면 ring={false}
   const focus = useFocusRing(props, ring);
   if (props.multiline) return <GrowInput placeholderTextColor="#A79F8F" {...props} ring={ring} style={[styles.input, styles.inputMulti, invalid && styles.invalid]} />;
-  return <TextInput placeholderTextColor="#A79F8F" {...props} {...focus} style={[styles.input, styles.inputOne, invalid && styles.invalid, focus.ringStyle]} />;
+  return <ImeTextInput placeholderTextColor="#A79F8F" {...props} {...focus} style={[styles.input, styles.inputOne, invalid && styles.invalid, focus.ringStyle]} />;
 }
 
 /** 눌러서 고르는 칸 (지점 선택하기 ▾). 고르면 라벤더 · 보라 테두리 (.pickf.got) */
