@@ -297,6 +297,25 @@ export function posterFontSize(w: string) {
   return n <= 6 ? 14 : n <= 7 ? 13.5 : n <= 8 ? 12 : 11;
 }
 
+/**
+ * 무늬 없는 포스터(사진 · 만든 카드 없음)의 여백 · 글자 크기 — 칸 한 변 size 에 맞춰요.
+ * 문구 줄 수만큼 다 보여요: 가장 긴 줄이 칸 폭에, 모든 줄이 칸 높이에 들어가게 (Unbounded 대문자 한 글자 ≈ 1em · 줄 간격 1.05).
+ * 'MY / CHAL / LENGE' 를 두 줄로 잘라 'CHAL…' 아래 셋째 줄이 비쳤어요 (2026-12-07)
+ */
+export function plainPosterFit(words: string, size: number) {
+  const inset = Math.max(3, (size * 11) / 136);
+  const lines = words.split('\n');
+  const longest = Math.max(1, ...lines.map((x) => x.length));
+  const fontSize = Math.max(6, Math.min((posterFontSize(words) * size) / 96 + 1, (size - inset * 2 - 4) / (longest * 1.02), (size - inset * 2) / (lines.length * 1.05)));
+  return { inset, lines: lines.length, fontSize };
+}
+
+/** 서버 분류 코드(마스터데이터 CHALLENGE_CATEGORY: 어학 · 운동 · 독서 · 습관) → 예시 분류. 운동이 '자유' 포스터로 나왔어요 (2026-12-07) */
+const SERVER_CAT: Record<string, ChCatKey> = { LANGUAGE: 'study', EXERCISE: 'move', HABIT: 'habit' };
+const CAT_KEYS: readonly ChCatKey[] = ['study', 'habit', 'health', 'move', 'morning', 'free'];
+/** 분류 코드(HEALTH · EXERCISE …) → 예시 분류 (모르는 분류는 '자유') */
+export const chCatOfCode = (code: string): ChCatKey => SERVER_CAT[code.toUpperCase()] ?? CAT_KEYS.find((k) => k === code.toLowerCase()) ?? 'free';
+
 // ---- 표현 챌린지 문장 (chxCmts + chxTips) ----
 const CHX_TIMES = ['3분', '10분', '18분', '32분', '1시간', '1시간', '2시간', '3시간', '4시간', '5시간', '6시간', '8시간'];
 function seedEntries(p: Challenge): ChEntry[] {

@@ -1,0 +1,239 @@
+#!/usr/bin/env node
+/**
+ * 화면 시나리오 테스트 — 폰 크기 웹 앱(또는 Storybook 스토리)을 헤드리스 Chrome 으로 열어
+ * 사람처럼 누르고 넘기며, 칸 크기 · 잘린 글자 · 화면 밖으로 삐짐 · 안 뜬 그림 · 있어야 할 것(프로필 등)을 검사해요.
+ * 시나리오 목록은 scripts/qa/scenarios.mjs. 새 의존성 없음.
+ *
+ *   node scripts/qa/run.mjs                    # 전부
+ *   node scripts/qa/run.mjs lounge home-guest  # id 가 이 글자로 시작하는 시나리오만
+ *   node scripts/qa/run.mjs --list             # 시나리오 목록만
+ *
+ * 먼저 띄워 둘 것 (시나리오가 쓰는 쪽만):
+ *   앱:        EXPO_PUBLIC_DEV_PROFILE=linked npx expo start --web --port 8147   (가짜 서버 · ?who= 로 사람 바꾸기)
+ *   Storybook: npm run storybook -- -p 6087
+ * 환경 변수: QA_APP_URL(기본 http://localhost:8147) · QA_STORYBOOK_URL(기본 http://localhost:6087)
+ *           QA_CONCURRENCY(한꺼번에 여는 탭, 기본 3) · QA_OUT(스크린샷 폴더, 기본 qa-shots) · QA_WIDTHS(예: 360,430 — 시나리오 폭 대신) · QA_HEADFUL=1(창 보이기) · CHROME
+ * 결과: 시나리오 × 폭마다 통과/실패와 이유, 스크린샷. 실패가 하나라도 있으면 종료 코드 1.
+ */
+import path from 'node:path';
+
+import { launchChrome, sleep } from './cdp.mjs';
+import { PAGE_CHECKS } from './page-checks.mjs';
+import { SCENARIOS } from './scenarios.mjs';
+
+const APP = process.env.QA_APP_URL ?? 'http://localhost:8147';
+const SB = process.env.QA_STORYBOOK_URL ?? 'http://localhost:6087';
+const OUT = path.resolve(process.env.QA_OUT ?? 'qa-shots');
+const FORCE_WIDTHS = process.env.QA_WIDTHS ? process.env.QA_WIDTHS.split(',').map(Number) : null;
+
+const argv = process.argv.slice(2);
+if (argv.includes('--list')) {
+  for (const s of SCENARIOS) console.log(`${s.id.padEnd(34)} ${s.title}`);
+  process.exit(0);
+}
+const picked = SCENARIOS.filter((s) => argv.length === 0 || argv.some((p) => s.id.startsWith(p)));
+if (!picked.length) {
+  console.error('맞는 시나리오가 없어요. --list 로 id 를 보세요.');
+  process.exit(2);
+}
+
+const urlOf = (s) => {
+  if (s.story) return `${SB}/iframe.html?id=${s.story}&viewMode=story`;
+  const u = new URL(s.path ?? '/home', APP);
+  if (s.who) u.searchParams.set('who', s.who);
+  return u.toString();
+};
+
+const inject = (page) => page.eval(PAGE_CHECKS);
+
+/** 홈을 열면 (조금 늦게) 뜨는 공지 · 안내 팝업을 닫아요 — 2.5초 동안 아무 팝업도 없으면 끝 (없으면 그냥 지나가요) */
+async function dismissPopups(page, quietMs = 2500, maxMs = 12000) {
+  const end = Date.now() + maxMs;
+  let quietSince = Date.now();
+  while (Date.now() < end && Date.now() - quietSince < quietMs) {
+    await inject(page);
+    const at = await page.eval(`(() => { for (const t of ['닫기', '오늘은 그만 보기', '나중에 할게요', '나중에']) { const b = __qa.byText(t); if (b) return b; } return null; })()`);
+    if (at) {
+      await page.tapAt(at.cx, at.cy);
+      await sleep(900);
+      quietSince = Date.now();
+    } else await sleep(300);
+  }
+}
+
+/** 찾아서(화면 안으로 넘긴 뒤 자리가 멈추면 다시 찾아서) 눌러요 */
+async function tapBy(page, find, what, wait = 900) {
+  if (!(await page.eval(find))) throw new Error(`${what} 를 못 찾았어요`);
+  await sleep(250);
+  const at = await page.eval(find);
+  if (!at) throw new Error(`${what} 가 사라졌어요`);
+  await page.tapAt(at.cx, at.cy);
+  await sleep(wait);
+}
+
+async function step(page, s, [kind, a, b], shots, w) {
+  await inject(page);
+  switch (kind) {
+    case 'go':
+      await page.goto(new URL(a, urlOf(s)).toString().replace(/\?.*$/, '') + (s.who ? `?who=${s.who}` : ''));
+      return;
+    case 'tap':
+      return tapBy(page, `__qa.byText(${JSON.stringify(a)}, ${b?.exact ?? true})`, `'${a}'`, b?.wait);
+    case 'tapId':
+      return tapBy(page, `__qa.byId(${JSON.stringify(a)})`, `testID '${a}'`, b?.wait);
+    case 'untilText':
+      if (!(await page.until(`(${PAGE_CHECKS}) && __qa.hasText(${JSON.stringify(a)})`, b ?? 15000))) throw new Error(`'${a}' 가 안 나타났어요`);
+      return;
+    case 'wait':
+      await sleep(a);
+      return;
+    case 'scroll':
+      await page.scrollBy(a);
+      return;
+    case 'dismiss':
+      await dismissPopups(page);
+      return;
+    case 'shot':
+      shots.push(await page.screenshot(path.join(OUT, `${s.id}--${a}--${w}.png`)));
+      return;
+    default:
+      throw new Error(`모르는 단계 ${kind}`);
+  }
+}
+
+/** 검사 하나 → 실패 이유(문자열) 또는 null */
+async function check(page, [kind, a, b]) {
+  await inject(page);
+  switch (kind) {
+    case 'sameSize': {
+      // a: testID 앞부분 — 칸들의 높이(와 dim:'wh' 면 폭)가 모두 같아야 해요
+      const bx = await page.eval(`__qa.boxes(${JSON.stringify(a)})`);
+      if (bx.length < 2) return `'${a}' 칸이 ${bx.length}개뿐이에요`;
+      const tol = b?.tol ?? 1;
+      const hs = bx.map((x) => x.h);
+      if (Math.max(...hs) - Math.min(...hs) > tol) return `높이가 달라요: ${bx.map((x) => `${x.id.replace(a, '')} ${Math.round(x.h)}`).join(' · ')}`;
+      if (b?.dim === 'wh') {
+        const ws = bx.map((x) => x.w);
+        if (Math.max(...ws) - Math.min(...ws) > tol) return `폭이 달라요: ${bx.map((x) => `${x.id.replace(a, '')} ${Math.round(x.w)}`).join(' · ')}`;
+      }
+      return null;
+    }
+    case 'topAligned': {
+      const [p, q] = await Promise.all([page.eval(`__qa.boxes(${JSON.stringify(a)})[0]`), page.eval(`__qa.boxes(${JSON.stringify(b)})[0]`)]);
+      if (!p || !q) return `'${a}' · '${b}' 를 못 찾았어요`;
+      return Math.abs(p.y - q.y) > 2 ? `위 끝이 안 맞아요: ${a} ${Math.round(p.y)} · ${b} ${Math.round(q.y)}` : null;
+    }
+    case 'visibleId': {
+      const n = (await page.eval(`__qa.boxes(${JSON.stringify(a)})`)).length;
+      return n >= (b ?? 1) ? null : `'${a}' 가 ${n}개 보여요 (${b ?? 1}개 이상이어야 해요)`;
+    }
+    case 'text':
+      return (await page.eval(`__qa.hasText(${JSON.stringify(a)})`)) ? null : `'${a}' 가 안 보여요`;
+    case 'noText':
+      return (await page.eval(`__qa.hasText(${JSON.stringify(a)})`)) ? `'${a}' 가 보이면 안 돼요` : null;
+    case 'noClipped': {
+      // 잘린 글자 (… 로 줄어듦). a.allow: 줄임이 정한 모양인 글 (예: 긴 제목 한 줄) — 정규식 문자열들
+      const allow = (a?.allow ?? []).map((r) => new RegExp(r));
+      // a.within: 이 testID 앞부분 칸 안만 봐요 (시트 뒤 피드는 빼고)
+      const list = (await page.eval(`__qa.clipped(${JSON.stringify(a?.within ?? '')})`)).filter((c) => !allow.some((r) => r.test(c.text)));
+      return list.length ? `잘린 글자: ${list.map((c) => `“${c.text}”${c.button ? ` (버튼 ${c.button})` : ''}`).join(' · ')}` : null;
+    }
+    case 'listClipped': {
+      // 실패는 아니고 알려만 줘요 — 둘러보기에서 '…' 로 줄어든 글을 모아 사람이 봐요
+      const list = await page.eval('__qa.clipped()');
+      return list.length ? { info: `줄어든 글: ${list.map((c) => `“${c.text}”`).join(' · ')}` } : null;
+    }
+    case 'noClippedButtons': {
+      const list = (await page.eval('__qa.clipped()')).filter((c) => c.button);
+      return list.length ? `버튼 글자가 잘렸어요: ${list.map((c) => `“${c.text}”`).join(' · ')}` : null;
+    }
+    case 'noOverflowX': {
+      const list = await page.eval('__qa.overflowX()');
+      return list.length ? `화면 밖으로 삐짐: ${list.map((o) => `${o.text || o.tag} (${o.right}/${o.W})`).join(' · ')}` : null;
+    }
+    case 'noBrokenImages': {
+      const list = await page.eval('__qa.brokenImages()');
+      return list.length ? `안 뜬 그림 ${list.length}개: ${list.slice(0, 3).join(' · ')}` : null;
+    }
+    case 'noErrors':
+      return null; // 아래에서 page.logs 로 따로 봐요
+    case 'js': {
+      const r = await page.eval(a);
+      return r === true ? null : String(r);
+    }
+    default:
+      return `모르는 검사 ${kind}`;
+  }
+}
+
+/** 시나리오 하나 × 폭 하나 */
+async function runOne(chrome, s, w, hold = {}) {
+  const page = await chrome.newPage();
+  hold.page = page;
+  const shots = [];
+  const fails = [];
+  const infos = [];
+  try {
+    await page.viewport(w, s.height ?? 844);
+    await page.goto(urlOf(s), s.story ? 2500 : 4000);
+    await inject(page);
+    if (!s.story) await dismissPopups(page);
+    for (const st of s.steps ?? []) await step(page, s, st, shots, w);
+    await sleep(400);
+    for (const c of s.expect ?? []) {
+      const why = await check(page, c);
+      if (why && typeof why === 'object') infos.push(why.info);
+      else if (why) fails.push(`${c[0]}: ${why}`);
+    }
+    if ((s.expect ?? []).some((c) => c[0] === 'noErrors')) {
+      const errs = page.logs.filter((l) => !/(Require cycle|DevTools|useNativeDriver|deprecated)/.test(l));
+      if (errs.length) fails.push(`noErrors: ${errs.slice(0, 3).join(' | ')}`);
+    }
+    shots.push(await page.screenshot(path.join(OUT, `${s.id}--end--${w}.png`)));
+  } catch (e) {
+    fails.push(`멈춤: ${e.message}`);
+    shots.push(await page.screenshot(path.join(OUT, `${s.id}--error--${w}.png`)).catch(() => null));
+  } finally {
+    await page.close();
+  }
+  console.log(`${fails.length ? '✗' : '✓'} ${s.id} @${w}  ${s.title}`);
+  for (const f of fails) console.log(`    - ${f}`);
+  for (const f of infos) console.log(`    · ${f}`);
+  return { id: s.id, title: s.title, w, fails, infos, shots: shots.filter(Boolean) };
+}
+
+// 여러 개를 한꺼번에 (QA_CONCURRENCY, 기본 3) — 일꾼마다 Chrome 하나 (한 Chrome 의 뒤쪽 탭은 그리기를 멈춰서 누르기가 안 끝나요)
+const jobs = picked.flatMap((s) => (FORCE_WIDTHS ?? s.widths ?? [390]).map((w) => [s, w]));
+const results = [];
+let next = 0;
+const worker = async () => {
+  const chrome = await launchChrome();
+  try {
+    while (next < jobs.length) {
+      const [s, w] = jobs[next++];
+      // 한 시나리오가 3분을 넘기면 멈춘 걸로 — 그 탭을 닫고 다음 시나리오로
+      const hold = {};
+      let timer;
+      const limit = new Promise((r) => {
+        timer = setTimeout(() => r({ id: s.id, title: s.title, w, fails: ['멈춤: 3분 넘게 안 끝났어요'], infos: [], shots: [], late: true }), 180000);
+      });
+      const r = await Promise.race([runOne(chrome, s, w, hold), limit]);
+      clearTimeout(timer);
+      if (r.late) {
+        console.log(`✗ ${s.id} @${w}  ${s.title}\n    - ${r.fails[0]}`);
+        await hold.page?.close();
+      }
+      results.push(r);
+    }
+  } finally {
+    await chrome.close();
+  }
+};
+const workers = Math.min(Math.max(1, Number(process.env.QA_CONCURRENCY) || 3), jobs.length);
+// 한 일꾼(Chrome)이 못 떠도 다른 일꾼은 끝까지 돌고 각자 Chrome 을 닫아요
+const started = await Promise.allSettled(Array.from({ length: workers }, worker));
+for (const w of started) if (w.status === 'rejected') results.push({ id: 'chrome', title: 'Chrome 시작', w: 0, fails: [`멈춤: ${w.reason?.message ?? w.reason}`], infos: [], shots: [] });
+
+const bad = results.filter((r) => r.fails.length);
+console.log(`\n${results.length - bad.length}/${results.length} 통과 · 스크린샷 ${OUT}`);
+process.exit(bad.length ? 1 : 0);

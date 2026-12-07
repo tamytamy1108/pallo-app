@@ -1,0 +1,146 @@
+<title>팔로 테스트 시나리오</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=Unbounded:wght@700;800&display=swap">
+<style>
+/* 레이아웃: 앱과 같은 크림 바탕 · 잉크 선 카드 한 줄 목록 — 시나리오마다 [맞아요][아니에요][나중에] + 메모 */
+:root {
+  --bg: #FBF6EA; --card: #FFFFFF; --ink: #1E1A2B; --sub: #5A5366; --line: #E3DCCB;
+  --yellow: #FFE200; --purple: #493087; --pink: #D0798E; --lav: #EDE6F8; --hint: #FFF4B8; --ok: #2F6B2A; --okbg: #E2F1DC; --nobg: #FDE0E9;
+  --f-body: 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --f-disp: 'Unbounded', 'Noto Sans KR', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #17141F; --card: #221E2D; --ink: #F3EFE6; --sub: #B4ABC2; --line: #3A3448; --lav: #2E2740; --hint: #3B3520; --okbg: #1F3320; --nobg: #3A2028; --ok: #9BD38F; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #17141F; --card: #221E2D; --ink: #F3EFE6; --sub: #B4ABC2; --line: #3A3448; --lav: #2E2740; --hint: #3B3520; --okbg: #1F3320; --nobg: #3A2028; --ok: #9BD38F; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--f-disp); font-weight: 800; font-size: 26px; line-height: 1.2; margin: 0 0 6px; text-wrap: balance; }
+.lead { color: var(--sub); margin: 0 0 18px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; font-size: 13px; color: var(--sub); }
+.count { font-family: var(--f-disp); font-size: 13px; font-variant-numeric: tabular-nums; }
+h2 { font-size: 17px; font-weight: 900; margin: 30px 0 4px; }
+.gdesc { color: var(--sub); font-size: 13.5px; margin: 0 0 12px; }
+.list { display: grid; gap: 12px; }
+.sc { background: var(--card); border: 2px solid var(--ink); border-radius: 16px; padding: 14px; display: grid; gap: 8px; min-width: 0; }
+.sc.ok { border-color: var(--ok); }
+.top { display: flex; gap: 10px; align-items: flex-start; }
+.tag { flex: none; font-size: 11px; font-weight: 900; letter-spacing: .3px; padding: 2px 8px; border-radius: 99px; border: 1.5px solid var(--ink); white-space: nowrap; }
+.tag.fixed { background: var(--yellow); color: #1E1A2B; }
+.tag.ask { background: var(--pink); color: #fff; border-color: var(--pink); }
+.tag.new { background: var(--lav); }
+.tag.sweep { background: transparent; color: var(--sub); border-color: var(--line); }
+.t { font-weight: 900; font-size: 15.5px; line-height: 1.4; min-width: 0; }
+.steps { margin: 0; padding-left: 18px; color: var(--sub); font-size: 13.5px; }
+.who { font-size: 12.5px; color: var(--sub); }
+.who b { color: var(--ink); }
+.test { font-size: 12px; color: var(--sub); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.found { background: var(--hint); border-radius: 12px; padding: 8px 10px; font-size: 13px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pick { font: inherit; font-size: 13.5px; font-weight: 900; padding: 7px 14px; border-radius: 99px; border: 2px solid var(--ink); background: var(--card); color: var(--ink); cursor: pointer; box-shadow: 2px 2px 0 var(--ink); }
+.pick:active { transform: translate(2px, 2px); box-shadow: none; }
+.pick:focus-visible, .note:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+.pick[aria-pressed="true"][data-v="ok"] { background: var(--okbg); border-color: var(--ok); box-shadow: 2px 2px 0 var(--ok); }
+.pick[aria-pressed="true"][data-v="no"] { background: var(--nobg); }
+.pick[aria-pressed="true"][data-v="later"] { background: var(--lav); }
+.note { flex: 1 1 220px; min-width: 0; font: inherit; font-size: 13.5px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+.saved { font-size: 12px; color: var(--sub); min-height: 1em; }
+.status { font-size: 12.5px; color: var(--sub); margin-bottom: 6px; }
+@media (prefers-reduced-motion: reduce) { .pick:active { transform: none; } }
+</style>
+
+<div class="wrap">
+  <h1>팔로 테스트 시나리오</h1>
+  <p class="lead">홈 · 라운지 · 마이를 사람(비회원 · 체험 · 연동 대기 · 회원 · 프로 · 스텝)과 폰 폭(360 · 390 · 430)별로 돌리는 시나리오예요. 맞는 건 <b>맞아요</b>, 다르면 <b>아니에요</b> + 메모를 남겨 주세요. 고른 대로 테스트 코드(scripts/qa)를 남겨요.</p>
+  <div class="legend">
+    <span class="tag fixed">고침</span> 폰에서 찾은 것 · 고치고 테스트로 남김
+    <span class="tag ask">물어봄</span> 백엔드가 필요하거나 뜻을 확인해야 해요
+    <span class="tag new">새 시나리오</span> 확인해 주면 테스트로 만들어요
+    <span class="tag sweep">둘러보기</span> 사람 × 탭 전부 자동
+  </div>
+  <div class="status" id="status">불러오는 중…</div>
+  <div id="groups"></div>
+</div>
+
+<script id="data" type="application/json">
+{"groups": [{"title": "1. 폰에서 찾은 것", "desc": "보내 준 스크린샷 그대로 재현하고 고쳤어요. 테스트로 남겨서 다시 깨지면 바로 알 수 있어요.", "items": [{"id": "lounge-create-sheet", "kind": "fixed", "title": "라운지 + → 무엇을 만들까요? 네 칸이 모두 같은 크기", "who": "회원 · 라운지 추천 · 폭 360 / 390 / 430", "steps": ["라운지에서 오른쪽 아래 + 를 눌러요", "커뮤니티 글쓰기 · 챌린지 열기 · 번개 열기 · 동아리 만들기 네 칸의 높이 · 폭을 재요"], "found": "설명이 한 줄인 칸(커뮤니티 글쓰기)이 두 줄인 칸(챌린지 열기)보다 낮았어요 → 같은 줄 칸은 같은 높이 · 최소 124로 두 줄 칸과 맞춤", "test": "scripts/qa lounge-create-sheet · lounge-create-sheet-tabs"}, {"id": "lounge-meet-map", "kind": "fixed", "title": "번개 · 동아리 지도: 지역 목록이 지도 위 끝에 붙어요", "who": "회원 · 라운지 번개 · 동아리 · 폭 360 / 390 / 430", "steps": ["번개 · 동아리 탭을 열어요", "지도 칸과 지역 목록(전체 · 서울 · 경기 …)의 위 끝을 비교해요"], "found": "지역이 두세 곳뿐이면 목록이 지도 가운데 떠 있어 위아래가 비어 보였어요 → 위 끝에 맞춤", "test": "scripts/qa lounge-meet-map · story-korea-map-few"}, {"id": "challenge-poster", "kind": "fixed", "title": "챌린지 카드 · 핫한 챌린지 포스터 글자가 다 보여요", "who": "서버 응답 그대로 (대표 카드 없음) · 폭 360 / 390 / 430", "steps": ["라운지 챌린지 탭을 열어요", "카드 왼쪽 네모 · 핫한 챌린지 작은 네모의 글자를 봐요"], "found": "'MY / CHA…' 아래로 셋째 줄이 비쳤어요. 서버 목록에는 만든 카드가 없어 기본 포스터가 그려지는데, 문구가 세 줄(MY / CHAL / LENGE)인데 두 줄까지만 그렸어요 → 줄 수만큼 다 그림. 운동(EXERCISE) 챌린지는 MOVE DAILY 포스터로", "test": "scripts/qa story-challenge-server-poster · jest challenge/__tests__/poster.test.ts"}, {"id": "challenge-count", "kind": "fixed", "title": "좁은 폰(360)에서 '128명 · 오늘 61명 인증' 이 … 없이 다 보여요", "who": "폭 360 · 챌린지 카드", "steps": ["챌린지 탭 카드 아래 숫자 줄을 봐요"], "found": "참여하기 버튼 옆이 좁아 '128명 · 오늘 61명 …'으로 잘렸어요 → 좁으면 '·' 뒤에서 다음 줄로", "test": "scripts/qa story-challenge-count-narrow"}, {"id": "club-thumb", "kind": "fixed", "title": "동아리 목록 썸네일 영문 단어가 칸에 맞게 줄어요", "who": "번개 · 동아리 탭 동아리 목록 · 폭 360", "steps": ["동아리 목록에서 HAEUNDAE RUN 동아리 썸네일을 봐요"], "found": "웹(mobile-dev)에서 'HAEUNDA…'로 잘렸어요 — 글자 줄이기(adjustsFontSizeToFit)가 웹에선 안 돼요 → 재서 줄이는 FitText 로", "test": "scripts/qa story-club-thumb-word"}, {"id": "challenge-host", "kind": "ask", "title": "챌린지 카드 왼쪽 아래 연 사람 프로필이 안 떠요 (백엔드 필요)", "who": "실제 서버 · 라운지 챌린지 탭", "steps": ["챌린지 카드 왼쪽 아래 프로필 동그라미를 봐요"], "found": "앱은 hostName · hostAvatarPath 가 오면 그리는데, 서버 목록 응답(MobileChallengeSummaryResponse)에 이 두 값이 없어요. 상세 응답에는 있어요. 서버에 두 값을 더해도 될까요? (대표 카드 card 도 목록엔 없어서 만든 카드 디자인이 목록에선 안 보여요)", "test": "서버가 보내면: scripts/qa lounge-challenge-tab (ch-host- 보임)"}, {"id": "meet-poster-band", "kind": "ask", "title": "번개 카드 포스터: 두 줄 문구가 분홍 사선 띠 아래 선을 넘어요 (CAFE / NIHONGO)", "who": "라운지 번개 · 동아리 · 번개 카드 줄 · 모든 폭", "steps": ["번개 카드 위 포스터를 봐요"], "found": "띠 높이는 54로 정해져 있고 문구는 두 줄이라 둘째 줄(NIHONGO)에 띠 아랫선이 지나가요. 디자인이라 손대지 않았어요. ① 두 줄이면 띠를 글자만큼 높이기 ② 글자를 띠 안에 맞게 줄이기 ③ 지금 그대로 — 메모로 골라 주세요", "test": ""}, {"id": "meet-place-line", "kind": "ask", "title": "번개 카드 장소 줄이 좁은 폰(390 이하)에서 '연신내역 앞 카페 …' 로 줄어요", "who": "번개 카드 · 폭 360 / 390", "steps": ["번개 카드 날짜 · 장소 줄을 봐요"], "found": "한 줄 정보 줄이라 … 로 줄이는 모양이에요. 두 줄로 보이게 할지, 그대로 둘지 알려 주세요", "test": ""}, {"id": "missing-upload", "kind": "ask", "title": "'내가 올린 게 누락' 은 어떤 경우예요?", "who": "", "steps": ["예: 커뮤니티에 올린 글이 라운지 · 마이 › 내가 쓴 글에 안 보임", "예: 챌린지 인증 사진이 상세에 안 보임", "예: 깃에 올린 수정이 mobile-dev 화면에 아직 없음 (폰 화면 챌린지 탭 위 간격이 예전 값 45 — 지금 깃은 24)"], "found": "어느 쪽인지 메모로 알려 주면 그 시나리오를 테스트로 만들어요", "test": ""}]}, {"title": "2. 사람 × 탭 둘러보기 (자동)", "desc": "9명 × 홈 · 마이 · 라운지 4탭 = 54개. 위에서 아래까지 넘기며 버튼 글자 잘림 · 화면 밖 삐짐 · 안 뜬 그림 · 빨간 에러를 봐요.", "items": [{"id": "sweep-people", "kind": "sweep", "title": "비회원 · 체험 예약 · 연동 확인 중 · 연동 안 됨 · 회원 · 멤버십 둘 · 프로+회원 · 프로 · 서포터 스텝", "who": "홈 · 마이 · 라운지(추천 · 커뮤니티 · 챌린지 · 번개 · 동아리) · 폭 390", "steps": ["홈 공지 팝업 닫기 → 끝까지 넘기며 스크린샷 5장", "공통 검사: 버튼 글자 안 잘림 · 화면 밖으로 안 삐짐 · 그림 다 뜸 · 에러 없음"], "found": "54개 중 51개 통과. 걸린 것: 마이 › 지점 안내 협업 업체 칸 '원서 15% 할인 · 노트 1,000원 할인' 이 … 로 잘림 (회원 · 멤버십 둘 · 프로+회원) → 두 줄까지로 고침 (테스트 my-branch-partners). 일부러 한 줄인 동아리 한 줄 소개 · 번개 장소 줄(연신내역 앞 카페 · 연신내)은 … 그대로예요.", "test": "node scripts/qa/run.mjs sweep"}]}, {"title": "3. 행동 시나리오 (확인해 주면 테스트로)", "desc": "사람처럼 누르고 올려 보는 흐름이에요. 맞는 것만 골라 주세요.", "items": [{"id": "home-popup-once", "kind": "new", "title": "홈 공지 팝업: '오늘은 그만 보기' 누르면 오늘 다시 안 떠요", "who": "회원 · 홈", "steps": ["홈을 열면 공지 팝업", "오늘은 그만 보기", "홈 → 다른 탭 → 홈 / 새로 열기 → 팝업 없음"]}, {"id": "home-guest-lock", "kind": "new", "title": "비회원 · 체험 예약 · 연동 대기: 홈 맵 · 라운지 글쓰기 · 마이 잠김이 회원과 다르게 보여요", "who": "guest · trial · pending · rejected", "steps": ["홈 상황 맵 퀘스트 누르기 → 체험 안내", "라운지 + → 체험 안내 시트", "마이 랭킹 아래 잠김 칸"]}, {"id": "lounge-post-mine", "kind": "new", "title": "커뮤니티 글을 올리면 라운지 맨 위 · 마이 › 내가 쓴 글에 바로 보여요", "who": "회원", "steps": ["라운지 + → 커뮤니티 글쓰기 → 사진 · 글 → 올리기", "라운지 추천 · 커뮤니티 맨 위에 내 글", "마이 › 내가 쓴 글 개수 +1 · 목록에 있음"]}, {"id": "lounge-open-challenge", "kind": "new", "title": "챌린지를 열면 챌린지 탭 '참여 중' · 마이 참여 중에 보여요", "who": "회원", "steps": ["+ → 챌린지 열기 → 대표 카드 만들기 → 열기", "챌린지 탭 참여 중 · 내가 연 카드(HOST)", "마이 참여 중 숫자 +1"]}, {"id": "lounge-join-challenge", "kind": "new", "title": "챌린지 참여하기 → 오늘 인증 → 인증 완료", "who": "회원", "steps": ["진행 중 카드 참여하기 → 토스트", "참여 중 탭으로 옮겨감 · 버튼 '오늘 인증'", "인증 올리면 '인증 완료'"]}, {"id": "lounge-bolt", "kind": "new", "title": "번개를 열면 지도 핀 · 번개 카드 줄 · 마이 내 모임에 보여요", "who": "회원", "steps": ["+ → 번개 열기 → 날짜 · 장소 · 인원", "번개 · 동아리 탭 지도에 핀 +1 · 지역 목록 숫자", "마이 › 내 모임"]}, {"id": "lounge-club", "kind": "new", "title": "동아리 만들기 → '승인 대기' 표시 · 마이에서 보임", "who": "회원", "steps": ["+ → 동아리 만들기 → 만들기", "동아리 목록 · 마이에 승인 대기", "매니저 승인 전엔 참여 버튼 없음"]}, {"id": "lounge-like-save", "kind": "new", "title": "좋아요 · 저장 · 댓글이 숫자와 마이 저장함에 맞게 반영돼요", "who": "회원", "steps": ["피드 하트 → 숫자 +1", "책갈피 → 마이 저장함에 있음", "댓글 → 댓글 수 +1"]}, {"id": "lounge-branch-filter", "kind": "new", "title": "지점 고르기(전체 지점 ▾)로 거르면 모든 탭이 그 지점만 보여요", "who": "회원 · 멤버십 둘", "steps": ["전체 지점 → 영등포", "추천 · 커뮤니티 · 챌린지 · 번개 · 동아리 모두 영등포만", "빈 탭은 빈 안내"]}, {"id": "my-profile-edit", "kind": "new", "title": "마이에서 프로필 사진 · 한 줄 소개를 바꾸면 라운지 글 · 챌린지 카드 프로필도 바뀌어요", "who": "회원", "steps": ["마이 › 프로필 → 사진 · 소개 수정", "라운지 내 글 · 챌린지 카드 프로필 동그라미", "다른 사람이 보는 프로필(/me/profile/내 이름)"]}, {"id": "my-counts", "kind": "new", "title": "마이 숫자 4칸 · 내 활동 개수가 실제 목록 개수와 같아요", "who": "회원 · 프로 · 서포터", "steps": ["숫자 칸 하나씩 눌러 목록 열기", "목록 개수 = 칸 숫자"]}, {"id": "my-pro-staff", "kind": "new", "title": "프로 · 서포터 스텝 마이: 내 수업 · 리딩 팀 칸이 회원 모양과 같고 정보만 달라요", "who": "pro · pro-member · supporter", "steps": ["마이 내 스터디 탭(리딩 팀 · 지점마다)", "칸 모양 · 간격이 회원과 같음"]}, {"id": "long-text", "kind": "new", "title": "긴 닉네임 · 긴 동아리 이름 · 긴 챌린지 제목에서도 칸이 안 깨져요", "who": "폭 360", "steps": ["이름 20자 · 제목 40자", "카드 높이 · 버튼 자리 · 줄임(…)은 제목 한 줄만"]}]}]}
+</script>
+<script>
+(() => {
+  const DATA = JSON.parse(document.getElementById('data').textContent);
+  const TAG = { fixed: '고침', ask: '물어봄', new: '새 시나리오', sweep: '둘러보기' };
+  const PICKS = [['ok', '맞아요'], ['no', '아니에요'], ['later', '나중에']];
+  const state = {};
+  let db = null;
+  const root = document.getElementById('groups');
+  const status = document.getElementById('status');
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  function card(s) {
+    const c = el('article', 'sc'); c.id = s.id;
+    const top = el('div', 'top');
+    top.append(el('span', 'tag ' + s.kind, TAG[s.kind]), el('div', 't', s.title));
+    c.append(top);
+    if (s.who) { const w = el('div', 'who'); w.append('누가 · 어디서: '); const b = el('b', null, s.who); w.append(b); c.append(w); }
+    if (s.steps && s.steps.length) { const ol = el('ol', 'steps'); s.steps.forEach((t) => ol.append(el('li', null, t))); c.append(ol); }
+    if (s.found) c.append(el('div', 'found', s.found));
+    if (s.test) c.append(el('div', 'test', s.test));
+    const row = el('div', 'row');
+    const btns = PICKS.map(([v, label]) => {
+      const b = el('button', 'pick', label); b.type = 'button'; b.dataset.v = v; b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => save(s.id, { pick: state[s.id]?.pick === v ? null : v }));
+      row.append(b); return b;
+    });
+    const note = el('input', 'note'); note.id = 'note-' + s.id; note.placeholder = '메모 (다르면 어떻게?)'; note.setAttribute('aria-label', s.title + ' 메모');
+    let t; note.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => save(s.id, { note: note.value }), 700); });
+    row.append(note); c.append(row);
+    const saved = el('div', 'saved'); c.append(saved);
+    c._paint = () => {
+      const st = state[s.id] || {};
+      btns.forEach((b) => b.setAttribute('aria-pressed', String(st.pick === b.dataset.v)));
+      c.classList.toggle('ok', st.pick === 'ok');
+      if (document.activeElement !== note) note.value = st.note || '';
+    };
+    c._saved = saved;
+    return c;
+  }
+
+  const cards = {};
+  DATA.groups.forEach((g) => {
+    const h = el('h2', null, g.title); const d = el('p', 'gdesc', g.desc || '');
+    const list = el('div', 'list');
+    g.items.forEach((s) => { const c = card(s); cards[s.id] = c; list.append(c); });
+    root.append(h, d, list);
+  });
+  const total = Object.keys(cards).length;
+  const paintAll = () => {
+    Object.values(cards).forEach((c) => c._paint());
+    const done = Object.values(state).filter((x) => x && x.pick).length;
+    status.textContent = db ? `${done} / ${total} 확인했어요` : '여기서는 고른 게 저장되지 않아요 (claude.ai 에서 열어 주세요)';
+  };
+
+  async function save(id, patch) {
+    state[id] = { ...(state[id] || {}), ...patch };
+    paintAll();
+    if (!db) return;
+    const c = cards[id];
+    try { await db.doc('picks/' + id).set({ ...state[id], at: new Date().toISOString() }); c._saved.textContent = '저장했어요'; }
+    catch (e) { c._saved.textContent = '저장하지 못했어요 · 다시 눌러 주세요'; }
+  }
+
+  paintAll();
+  (async () => {
+    const timer = setTimeout(() => { if (!db) paintAll(); }, 10000);
+    try {
+      db = await window.claude?.use?.('db');
+      if (!db) { clearTimeout(timer); paintAll(); return; }
+      db.collection('picks').onSnapshot((snap) => {
+        clearTimeout(timer);
+        (snap.docs || []).forEach((d) => { const v = d.data ? d.data() : d.data; state[d.id] = { pick: v?.pick ?? null, note: v?.note ?? '' }; });
+        paintAll();
+      }, () => { clearTimeout(timer); paintAll(); });
+    } catch { clearTimeout(timer); db = null; paintAll(); }
+  })();
+})();
+</script>

@@ -6,7 +6,7 @@ import { CardArt } from '@/components/ui/card-art';
 import { PText, tightLines } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { CH_C, posterBg, posterFontSize, posterWords, type Challenge } from '@/data/challenge';
+import { CH_C, plainPosterFit, posterBg, posterWords, type Challenge } from '@/data/challenge';
 
 /**
  * 챌린지 네모 칸 (핫한 챌린지 순위 · 카드 왼쪽 · 상세 위): 연 사람이 올린 대표 사진.
@@ -39,13 +39,11 @@ export function ChCover({ p, size, style, words = true }: { p: Challenge; size: 
  * 글씨 크기는 칸 크기에 맞추고, 가장 긴 줄이 여백 뺀 칸 폭에 들어가게 (Unbounded 대문자 한 글자 ≈ 1em)
  */
 export function PlainPoster({ bg, words, size, style }: { bg: string; words: string; size: number; style?: StyleProp<ViewStyle> }) {
-  const inset = Math.max(3, (size * 11) / 136);
-  const longest = Math.max(1, ...words.split('\n').map((x) => x.length));
-  const fs = Math.max(6, Math.min((posterFontSize(words) * size) / 96 + 1, (size - inset * 2 - 4) / (longest * 1.02)));
+  const { inset, lines, fontSize: fs } = plainPosterFit(words, size);
   return (
     <View style={[styles.box, style, styles.plain, { backgroundColor: bg, padding: inset }]}>
       {words ? (
-        <PText style={[styles.w, { ...tightLines(fs, 1.05), color: isDarkBg(bg) ? CH_C.y : Colors.ink }]} numberOfLines={2}>
+        <PText style={[styles.w, { ...tightLines(fs, 1.05), color: isDarkBg(bg) ? CH_C.y : Colors.ink }]} numberOfLines={lines}>
           {words}
         </PText>
       ) : null}

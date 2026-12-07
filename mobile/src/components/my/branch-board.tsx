@@ -318,7 +318,8 @@ function Partners({ list, small, onPick }: { list: Partner[]; small?: boolean; o
                   <PText style={styles.pmN} numberOfLines={1}>
                     {p.n}
                   </PText>
-                  <PText style={styles.pmB} numberOfLines={1}>
+                  {/* 혜택이 둘이면 두 줄까지 ('원서 15% 할인 · 노트 1,000원 할인' 이 … 로 잘렸어요 · 칸 높이 60 안에 들어가요 · 2026-12-07) */}
+                  <PText style={styles.pmB} numberOfLines={2}>
                     {p.b}
                   </PText>
                 </View>

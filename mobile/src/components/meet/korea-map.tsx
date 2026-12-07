@@ -89,7 +89,7 @@ export function KoreaMap({ counts, mode, region, onRegion }: Props) {
           <PText style={styles.kick}>{title}</PText>
         </View>
         <View style={styles.kr}>
-          <View style={styles.mapCol} onLayout={(e) => setW(e.nativeEvent.layout.width - 4)}>
+          <View testID="kmap-map" style={styles.mapCol} onLayout={(e) => setW(e.nativeEvent.layout.width - 4)}>
             <View style={[styles.mapBox, { height: w ? (w * VB.h) / VB.w + 4 : undefined, aspectRatio: w ? undefined : VB.w / VB.h }]}>
               <Pressable onPress={onMapPress} style={StyleSheet.absoluteFill} accessibilityLabel="지도에서 지역 고르기">
                 {w ? (
@@ -132,7 +132,7 @@ export function KoreaMap({ counts, mode, region, onRegion }: Props) {
               {w && sel ? <RegionTag text={cnt(sel[0]) ? `${sel[0]} ${cnt(sel[0])}` : `${sel[0]} 준비 중`} pos={toScreen(sel[1], sel[2])} k={ps * s} /> : null}
             </View>
           </View>
-          <View style={styles.rl}>
+          <View testID="kmap-list" style={styles.rl}>
             {list.map(([v, l, n]) => {
               const on = region === v;
               return (
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   card: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 20, backgroundColor: Colors.white, overflow: 'hidden' },
   mhd: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingTop: 12, paddingHorizontal: 14, height: 28 },
   kick: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16, letterSpacing: 0.3, color: C.pu },
-  kr: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8, paddingHorizontal: 12, paddingBottom: 12 },
+  kr: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingTop: 8, paddingHorizontal: 12, paddingBottom: 12 },
   mapCol: { width: '63%' },
   mapBox: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, overflow: 'hidden', backgroundColor: SEA },
   rl: { flex: 1, gap: 4 },

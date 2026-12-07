@@ -51,7 +51,7 @@ export function CreateSheet({ open, tab, onClose, onPick, onClosed }: { open: bo
               {({ pressed }) => (
                 <View style={[styles.tileWrap, pressed && styles.pressed]}>
                   {pressed ? null : <View style={styles.plate} />}
-                  <View style={[styles.tile, { backgroundColor: bg }]}>
+                  <View testID={`create-tile-${k}`} style={[styles.tile, { backgroundColor: bg }]}>
                     <LgIcon name={ic} size={24} color={fg} />
                     <PText style={[styles.b, { color: fg }]}>{l}</PText>
                     <PText style={[styles.small, { color: fg }]}>{sub}</PText>
@@ -69,10 +69,10 @@ export function CreateSheet({ open, tab, onClose, onPick, onClosed }: { open: bo
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 3 },
   cell: { width: '48.3%' },
-  tileWrap: { marginRight: 3, marginBottom: 3 },
+  tileWrap: { flex: 1, marginRight: 3, marginBottom: 3 },
   pressed: { transform: [{ translateX: 3 }, { translateY: 3 }] },
   plate: { position: 'absolute', left: 3, top: 3, right: -3, bottom: -3, borderRadius: 18, backgroundColor: Colors.ink },
-  tile: { minHeight: 119, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, padding: 14, gap: 6 },
+  tile: { flex: 1, minHeight: 124, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, padding: 14, gap: 6 },
   b: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   small: { fontFamily: Font.body600, fontSize: 12, lineHeight: 16.8 },
 });
