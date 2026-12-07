@@ -4,9 +4,10 @@
  * who: 개발용 사람 (lib/dev-profile) — guest 비회원 · trial 체험 예약 · pending 연동 확인 중 · rejected 연동 안 됨 ·
  *      linked 회원 · two-ms 멤버십 둘 · pro-member 프로+회원 · pro 프로 · supporter 서포터 스텝
  * story: Storybook 스토리 id (서버 응답을 그대로 채운 화면 — 실제 서버처럼 빠진 값이 있는 경우를 재현할 때)
- * steps: ['tap', 글자] · ['tapId', testID] · ['scroll', dy] · ['wait', ms] · ['untilText', 글자] · ['dismiss'] · ['shot', 이름]
+ * steps: ['tap', 글자] · ['tapId', testID] · ['scroll', dy] · ['wait', ms] · ['untilText', 글자] · ['dismiss'] · ['reload'] · ['go', 주소] · ['shot', 이름]
+ * autoDismiss: false 면 열자마자 뜨는 공지 팝업을 닫지 않아요 (팝업 자체를 볼 때)
  * expect: ['sameSize', testID 앞부분, { dim:'wh', tol }] · ['topAligned', idA, idB] · ['visibleId', id, 개수] · ['text', 글자] · ['noText', 글자]
- *         · ['noClipped', { allow: [정규식], within: testID 앞부분 }] · ['noClippedButtons'] · ['noOverflowX'] · ['noBrokenImages'] · ['noErrors'] · ['js', 식]
+ *         · ['noClipped', { allow: [정규식], within: testID 앞부분 }] · ['noTextMatch', 정규식, 이유] · ['noClippedButtons'] · ['noOverflowX'] · ['noBrokenImages'] · ['noErrors'] · ['js', 식]
  * widths: 폰 폭 (360 작은 안드로이드 · 390 아이폰 기본 · 430 아이폰 Pro Max/Plus)
  */
 const PHONES = [360, 390, 430];
@@ -52,10 +53,10 @@ export const SCENARIOS = [
   },
   {
     id: 'story-challenge-server-poster',
-    title: '(스토리 · 서버 응답 그대로) 대표 카드 없는 챌린지 포스터 글자가 다 보임 (MY / CHAL / LENGE)',
+    title: '(스토리 · 서버 응답 그대로) 포스터 글자가 다 보이고 (MY / CHAL / LENGE) 카드마다 연 사람 프로필이 왼쪽 아래에',
     story: 'challenge-challengetab--default',
     widths: PHONES,
-    expect: [['noClipped', { allow: ['^30일 영어 일기 3줄$'] }], ['text', 'MOVE'], ...BASIC],
+    expect: [['noClipped', { allow: ['^30일 영어 일기 3줄$'] }], ['text', 'MOVE'], ['visibleId', 'ch-host-', 3], ...BASIC],
   },
   {
     id: 'lounge-challenge-tab',
@@ -106,3 +107,136 @@ SCENARIOS.push({
   steps: [['untilText', '협업 업체 · 멤버 혜택'], ['tap', '협업 업체 · 멤버 혜택', { wait: 600 }], ['shot', 'partners']],
   expect: [['noClippedButtons'], ['noOverflowX']],
 });
+SCENARIOS.push({
+  id: 'story-meet-card-place',
+  title: '(스토리) 번개 카드: 날짜 · 장소가 두 줄이라 좁은 폰에서도 장소가 … 없이 보이고 카드 높이가 모두 같아요',
+  story: 'meet-meettab--default',
+  widths: [360, 390, 430],
+  expect: [['noClipped', { allow: ['[가-힣].{24,}'] }], ['sameSize', 'meet-card-'], ['noOverflowX']],
+});
+
+// ---- 행동 시나리오 (사람처럼 누르고 확인 · 2026-12-07 사용자 확인) ----
+SCENARIOS.push(
+  {
+    id: 'flow-home-popup-once',
+    title: "홈 공지 팝업: '오늘은 그만 보기' 누르면 다른 탭에 다녀와도 · 다시 열어도 오늘은 안 떠요",
+    who: 'linked',
+    path: '/home',
+    autoDismiss: false,
+    widths: [390],
+    steps: [['untilText', '오늘은 그만 보기', 15000], ['tap', '오늘은 그만 보기'], ['go', '/lounge'], ['go', '/home'], ['wait', 5000], ['reload'], ['wait', 5000], ['shot', 'after']],
+    expect: [['noText', '오늘은 그만 보기'], ...BASIC],
+  },
+  {
+    id: 'flow-guest-create-guard',
+    title: '비회원이 라운지 + 를 누르면 만들기 시트 대신 회원 안내가 떠요',
+    who: 'guest',
+    path: '/lounge',
+    widths: [390],
+    steps: [['tap', '만들기'], ['wait', 1200], ['shot', 'guard']],
+    expect: [['noText', '무엇을 만들까요?'], ['text', '글을 올리려면'], ...BASIC],
+  },
+  {
+    id: 'flow-pending-create-guard',
+    title: "연동 확인 중인 사람이 + 를 누르면 '지점 연동이 끝나야 해요' 알림",
+    who: 'pending',
+    path: '/lounge',
+    widths: [390],
+    steps: [['tap', '만들기'], ['wait', 600], ['shot', 'toast']],
+    expect: [['noText', '무엇을 만들까요?'], ['text', '지점 연동이 끝나야 해요']],
+  },
+  {
+    id: 'flow-my-lock-guest',
+    title: "비회원 마이: 랭킹 · 배지 아래는 '지점 회원이 되면 열려요' 로 잠겨요",
+    who: 'guest',
+    path: '/my',
+    widths: [390],
+    steps: [['untilText', '지점 회원이 되면 열려요'], ['shot', 'lock']],
+    expect: [['text', '지점 회원이 되면 열려요'], ...BASIC],
+  },
+  {
+    id: 'flow-my-open-linked',
+    title: '회원 마이: 잠김 칸 없이 PRO\'S NOTE · 내 스터디가 보여요',
+    who: 'linked',
+    path: '/my',
+    widths: [390],
+    steps: [['untilText', '내 스터디'], ['shot', 'open']],
+    expect: [['noText', '지점 회원이 되면 열려요'], ['text', '내 스터디'], ...BASIC],
+  },
+  {
+    id: 'flow-my-pro-team',
+    title: '프로 마이: 리딩 팀 탭이 있고 회원 마이와 같은 칸 모양이에요',
+    who: 'pro',
+    path: '/my',
+    widths: [390],
+    steps: [['untilText', '리딩 팀'], ['tap', '리딩 팀'], ['shot', 'team']],
+    expect: [['text', '리딩 팀'], ...BASIC],
+  },
+  {
+    id: 'flow-join-challenge',
+    title: "챌린지 참여하기 → '참여했어요' 알림 → 참여 중으로 옮겨가요",
+    who: 'linked',
+    path: '/lounge',
+    widths: [390],
+    steps: [['tap', '챌린지'], ['wait', 1200], ['tap', '참여하기'], ['untilText', '참여했어요', 6000], ['shot', 'joined']],
+    expect: [['text', '참여했어요'], ...BASIC],
+  },
+);
+
+// ---- 정했는데 빠지거나 안 되는 것 (정한 기록: 메모리 · 디자인 기준 · 커밋) ----
+const TABS = [['home', '/home'], ['my', '/my'], ['lounge', '/lounge']];
+SCENARIOS.push(
+  {
+    id: 'agreed-hidden-launch',
+    title: '출시 때 숨기기로 한 기능(스토리 · 해외 동행 · 나도 해외에 있어요)이 + 만들기에 다시 안 나와요',
+    who: 'linked',
+    path: '/lounge',
+    widths: [390],
+    steps: [['tap', '만들기'], ['wait', 900]],
+    expect: [['noText', '스토리 올리기'], ['noText', '동행 구하기'], ['noText', '나도 해외에 있어요'], ['visibleId', 'create-tile-', 4]],
+  },
+  {
+    id: 'agreed-lounge-tabs',
+    title: '라운지 탭은 추천 · 커뮤니티 · 챌린지 · 번개 · 동아리 넷 (해외 동행 탭 숨김)',
+    who: 'linked',
+    path: '/lounge',
+    widths: [390],
+    expect: [['text', '번개 · 동아리'], ['noTextMatch', '해외 동행', '출시 때 숨김']],
+  },
+  ...TABS.flatMap(([k, path]) => [
+    {
+      id: `agreed-word-soon-${k}`,
+      title: `'커밍순' 하나로 — '곧 열려요' · '준비 중' 이 안 보여요 (${k})`,
+      who: 'linked',
+      path,
+      widths: [390],
+      steps: k === 'lounge' ? [['tap', '번개 · 동아리'], ['wait', 1200]] : [['scroll', 1400]],
+      expect: [['noTextMatch', '곧 열려요|준비 중', '디자인 기준: 커밍순 하나']],
+    },
+    {
+      id: `agreed-level-${k}`,
+      title: `레벨은 Lv.N — 'Intermediate 2' 같은 말이 안 보여요 (${k})`,
+      who: 'two-ms',
+      path,
+      widths: [390],
+      steps: [['scroll', 1400]],
+      expect: [['noTextMatch', '(Beginner|Intermediate|Advanced) ?\\d', '레벨은 Lv.2 처럼']],
+    },
+  ]),
+  {
+    id: 'agreed-challenge-host',
+    title: '챌린지 카드 왼쪽 아래에 연 사람 프로필 (2026-12-04 정함 · 서버 목록 응답 2026-12-07)',
+    story: 'challenge-challengetab--default',
+    widths: [390],
+    expect: [['visibleId', 'ch-host-', 3]],
+  },
+  {
+    id: 'agreed-no-ai-in-notes',
+    title: "회원이 보는 PRO'S NOTE 에 AI 표시가 없어요 (프로가 쓴 것으로 보여요)",
+    who: 'linked',
+    path: '/my',
+    widths: [390],
+    steps: [['untilText', "PRO'S NOTE"]],
+    expect: [['noTextMatch', 'AI ?(초안|작성|생성|요약)', '회원에겐 AI 표시 없음']],
+  },
+);

@@ -709,7 +709,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 라운지 '챌린지' 탭 — `components/challenge/challenge-tab.tsx` (라운지 `app/(tabs)/lounge.tsx` 안)
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 핫 · 진행 중 · 참여 중 · 곧 시작 · 오늘 인증 N개 남았어요 (2026-11-28 서버 BFF) · 카드 네모 칸 = 만든 대표 카드 → 대표 사진 → 분류 기본 포스터 (2026-12-01) | GET /challenges/lounge?category= (v2) — 카드마다 card(만든 대표 카드) · 카드 왼쪽 아래 연 사람 프로필 hostName · hostAvatarPath(2026-12-04) 추가 필요 | change | api/challenges.ts fetchChallengeLounge · api/use-challenge-lounge.ts |
+| 핫 · 진행 중 · 참여 중 · 곧 시작 · 오늘 인증 N개 남았어요 (2026-11-28 서버 BFF) · 카드 네모 칸 = 만든 대표 카드 → 대표 사진 → 분류 기본 포스터 (2026-12-01) | GET /challenges/lounge?category= (v2) — 카드 왼쪽 아래 연 사람 프로필 hostCode · hostName · hostAvatarPath (2026-12-07 서버 추가 · MobileChallengeSummaryResponse) · 카드마다 card(만든 대표 카드) 는 아직 추가 필요 | change | api/challenges.ts fetchChallengeLounge · api/use-challenge-lounge.ts |
 | 분류 칩 (마스터데이터 CHALLENGE_CATEGORY) | GET /challenges/categories (v2) | existing | api/challenges.ts fetchChallengeCategories |
 | 카드 [참여하기] (승인 없이 바로 참여 · 내보내진 사람은 못 해요 — 2026-12-02) · 하트 찜 | POST /challenges/{id}/members · PUT · DELETE /challenges/{id}/save (v2) | existing | api/challenges.ts joinChallenge · setChallengeSaved |
 | 표현 챌린지 줄 · 지점 거르기 · 검색 | GET /challenges?kind=&category=&branch=&q= | change | data/challenge.ts CHALLENGES · hotScore · isPre |

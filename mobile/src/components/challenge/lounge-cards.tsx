@@ -72,6 +72,13 @@ function ServerSaveHeart({ c }: { c: ChallengeSummary }) {
   );
 }
 
+/** 연 사람 프로필 — 상세 호스트 줄과 같아요: 내가 연 챌린지면 마이, 아니면 회원 코드로 프로필 */
+const openHost = (c: ChallengeSummary) => {
+  sfx('tap');
+  if (c.viewerRole === 'HOST') return router.push('/my');
+  if (c.hostCode) router.push({ pathname: '/me/profile/[id]', params: { id: c.hostCode } });
+};
+
 export const CYCLE: Record<ChallengeVerifyCycle, string> = { DAILY: '매일', THREE_PER_WEEK: '주 3회', WEEKLY: '주 1회', PER_WEEK: '주 몇 회' };
 /** 인증 주기 글자 — 주 N회 챌린지는 '주 3회' (N 은 상세 응답의 verifyTimesPerWeek) */
 export const cycleText = (cycle: ChallengeVerifyCycle, timesPerWeek: number | null = null) =>
@@ -153,7 +160,7 @@ export function LoungeChallengeCard({ c }: { c: ChallengeSummary }) {
           </Pressable>
           {/* 연 사람 프로필: 네모 칸 왼쪽 아래 (개설 미리보기 · 일상 카드와 같아요 · 카드 문구는 왼쪽 위라 안 가려요) */}
           {c.hostName ? (
-            <Pressable onPress={() => router.push({ pathname: '/me/profile/[id]', params: { id: c.hostName ?? '' } })} accessibilityRole="button" accessibilityLabel={`${c.hostName} 프로필`} testID={`ch-host-${c.id}`} style={styles.hostAv}>
+            <Pressable onPress={() => openHost(c)} disabled={!c.hostCode && c.viewerRole !== 'HOST'} accessibilityRole="button" accessibilityLabel={`${c.hostName} 프로필`} testID={`ch-host-${c.id}`} style={styles.hostAv}>
               <Face name={c.hostName} uri={c.hostAvatarPath ?? undefined} size={42} shadow />
             </Pressable>
           ) : null}

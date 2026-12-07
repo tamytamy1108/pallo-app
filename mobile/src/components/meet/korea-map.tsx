@@ -129,7 +129,7 @@ export function KoreaMap({ counts, mode, region, onRegion }: Props) {
                     );
                   })
                 : null}
-              {w && sel ? <RegionTag text={cnt(sel[0]) ? `${sel[0]} ${cnt(sel[0])}` : `${sel[0]} 준비 중`} pos={toScreen(sel[1], sel[2])} k={ps * s} /> : null}
+              {w && sel ? <RegionTag text={cnt(sel[0]) ? `${sel[0]} ${cnt(sel[0])}` : `${sel[0]} 커밍순`} pos={toScreen(sel[1], sel[2])} k={ps * s} /> : null}
             </View>
           </View>
           <View testID="kmap-list" style={styles.rl}>
@@ -150,7 +150,7 @@ export function KoreaMap({ counts, mode, region, onRegion }: Props) {
         <View style={styles.lgd}>
           {showM ? <Legend col={C.pk} label={`번개 ${totM}`} /> : null}
           {showC ? <Legend col={C.pu} label={`동아리 ${totC}`} /> : null}
-          <Legend col="#fff" label="준비 중" />
+          <Legend col="#fff" label="커밍순" />
         </View>
       </View>
     </Shadowed>

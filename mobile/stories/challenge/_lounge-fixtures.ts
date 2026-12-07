@@ -39,6 +39,10 @@ export function ongoing(c: Card): ChallengeSummary {
     viewerRole: 'NONE',
     verifiedToday: false,
     saved: false,
+    // 연 사람 (서버 목록 응답 2026-12-07 부터)
+    hostCode: 'M-MINA',
+    hostName: 'Mina',
+    hostAvatarPath: null,
     ...c,
     category,
   };
