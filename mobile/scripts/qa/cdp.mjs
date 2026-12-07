@@ -95,6 +95,11 @@ export class Page {
           this.wait.delete(msg.id);
           if (msg.error) rej(new Error(msg.error.message));
           else res(msg.result);
+        } else if (msg.method === 'Page.fileChooserOpened') {
+          // 사진 고르기(웹 파일 창): pickFiles 로 정해 둔 파일을 넣어요 (러너 pickFile 단계)
+          const files = this.pickFiles ?? [];
+          this.pickFiles = null;
+          this.send('DOM.setFileInputFiles', { files, backendNodeId: msg.params.backendNodeId }).then(() => (this.picked = true)).catch((e) => this.logs.push(`[파일] ${e.message}`));
         } else if (msg.method === 'Page.javascriptDialogOpening') {
           // alert · confirm 창이 뜨면 페이지가 멈춰요 — 기록하고 바로 닫아요
           this.logs.push(`[창] ${msg.params.type}: ${msg.params.message}`.slice(0, 200));
