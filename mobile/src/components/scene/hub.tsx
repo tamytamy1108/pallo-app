@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
   st: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   npDim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: 'rgba(30,26,43,0.5)' },
   npWrap: { width: '100%', maxWidth: 320 },
-  // 안쪽 여백: 양옆 20 · 아래 20 (버튼 그림자 4 포함 24) · 위는 팔로 발끝 아래 16 — 위아래 · 좌우가 같은 결로 (사용자 요청 2026-12-05)
+  // 안쪽 여백: 양옆 20 · 버튼 몸통 → 카드 끝 20 (노랑 버튼 그림자 4는 이 안에 그려져 그림자 → 끝 16) · 위는 팔로 발끝 아래 16 — 위아래 · 좌우가 같은 결로 (사용자 요청 2026-12-05)
   np: { alignItems: 'stretch', gap: 6, paddingHorizontal: 20, paddingBottom: 20, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 28, backgroundColor: Colors.white },
   npX: { position: 'absolute', top: 12, right: 12, width: 34, height: 34, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   // 팔로는 카드 위 선 위에 서요 (발끝이 선에 닿기만 · 선을 넘거나 선에 잘리지 않게 — 캐릭터는 테두리 안/밖 한쪽에만 · 점검 2026-12-05)
@@ -550,8 +550,8 @@ const styles = StyleSheet.create({
   npFill: { height: '100%', backgroundColor: Colors.yellow, borderRightWidth: 2, borderColor: Colors.ink },
   npPt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 2, marginBottom: 10 },
   npPtText: { fontFamily: Font.display, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
-  // 스터디 맵 단계 창(home/stop-popup .btn · .again)과 같은 값
-  npBtn: { marginRight: 4, marginLeft: 0, marginBottom: 0 },
+  // 버튼 모양은 스터디 맵 단계 창(home/stop-popup .btn · .again)과 같아요 — 아래 여백만 다름 (여기 20 · 스터디 맵 16, 스터디 맵은 나중에 맞춰요)
+  npBtn: { marginRight: 4 },
   // 노랑 버튼 그림자(4) 아래로 처음부터 하기를 띄워요 → 보이는 사이 6 (전엔 그림자에 붙어 2 — 간격 점검 2026-12-07)
   npSkipWrap: { marginTop: 4 },
   npSkip: { height: 60, borderRadius: 30, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },

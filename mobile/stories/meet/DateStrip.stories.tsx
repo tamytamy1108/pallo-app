@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
-import { fn } from 'storybook/test';
+import { fn, userEvent, within } from 'storybook/test';
 
 import { DateStrip } from '@/components/meet/date-strip';
 
@@ -29,3 +29,12 @@ export const EmptyDaySelected: Story = { args: { day: 2 } };
 export const WithRegion: Story = { args: { region: '서울' } };
 /** 번개가 하나도 없음 — 오늘~6일이 모두 흐림 */
 export const NoMeets: Story = { args: { meets: [] } };
+
+/** 더보기 → 번개 일정 달력 시트 (앱 달력 모양 · 번개 개수 알약 · 오늘 고름 = 보라 + 밑줄 · 지난 날 흐림 · 1일은 '1/1') */
+export const CalendarOpen: Story = {
+  args: { day: 0 },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole('button', { name: '더 많은 날짜 보기' }));
+  },
+};

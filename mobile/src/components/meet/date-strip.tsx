@@ -80,8 +80,8 @@ function MeetCalendar({ open, onClose, meets, region, day, onDay }: { open: bool
       <PText style={styles.ds}>
         {region ? `${region} · ` : ''}다가오는 번개 {meets.length}개 · 날짜를 누르면 그날 번개만 보여요.
       </PText>
-      {/* 앱 달력과 같은 모양 (이벤트 제안 · 번개 열기 날짜 칸 · event/form-parts): 흰 카드 · 요일 색 · 둥근 날짜 칸 · 오늘은 숫자 밑줄만.
-          글자가 숫자 위에 겹치지 않게 달 바뀜은 '1/1'처럼 숫자에, 번개 개수는 숫자 아래 알약에 — 이 달력만의 표시 (전엔 '12월' · '오늘' · 개수가 숫자 위에 겹쳤어요 · 2026-12-07) */}
+      {/* 앱 달력과 같은 모양 (이벤트 제안 · 동아리 일정 · 챌린지 열기 event/form-parts MonthCalendar · 변경 신청 ChangeCalendar): 흰 카드 · 요일 색 · 둥근 날짜 칸 · 오늘은 숫자 밑줄만.
+          글자가 숫자 위에 겹치지 않게 달 바뀜은 1일만 '1/1'처럼 숫자에, 번개 개수는 숫자 아래 알약 자리에 — 이 달력만의 표시 (전엔 '12월' · '오늘' · 개수가 숫자 위에 겹쳤어요 · 2026-12-07) */}
       <View style={styles.cal}>
         <View style={styles.wk}>
           {[...WEEK].map((w, i) => (
@@ -94,7 +94,8 @@ function MeetCalendar({ open, onClose, meets, region, day, onDay }: { open: bool
           {cells.map(({ d, k, n, i }) => {
             const on = day === k;
             const past = k < 0;
-            const month = d.getDate() === 1 || i === 0;
+            // 첫 칸('12/28'처럼 다섯 글자)은 칸보다 넓어서 1일만 'M/D'
+            const month = d.getDate() === 1;
             const wd = d.getDay();
             return (
               <View key={i} style={styles.cell}>
@@ -104,15 +105,18 @@ function MeetCalendar({ open, onClose, meets, region, day, onDay }: { open: bool
                   accessibilityRole="button"
                   accessibilityState={{ selected: on, disabled: past }}
                   accessibilityLabel={`${d.getMonth() + 1}월 ${d.getDate()}일${k === 0 ? ' · 오늘' : ''}${n ? ` 번개 ${n}개` : ''}`}
-                  style={[styles.cd, past && styles.cdOff, on && styles.cdOn]}>
-                  <PText style={[styles.cdB, month && styles.cdBMonth, !past && wd === 0 && styles.sun, !past && wd === 6 && styles.sat, past && styles.cdBPast, k === 0 && !on && todayMark.text, on && { color: '#fff' }]}>
+                  style={[styles.cd, past && styles.cdOff, k === 0 && todayMark.cell, on && styles.cdOn]}>
+                  <PText numberOfLines={1} style={[styles.cdB, month && styles.cdBMonth, !past && wd === 0 && styles.sun, !past && wd === 6 && styles.sat, past && styles.cdBPast, k === 0 && todayMark.text, on && { color: '#fff' }]}>
                     {month ? `${d.getMonth() + 1}/${d.getDate()}` : d.getDate()}
                   </PText>
-                  {n ? (
-                    <View style={[styles.cn, on && styles.cnOn]}>
-                      <PText style={[styles.cnT, on && { color: Colors.ink }]}>{n}</PText>
-                    </View>
-                  ) : null}
+                  {/* 알약 자리는 늘 비워 둬요 — 번개 있는 날 · 없는 날 숫자 높이가 같게 */}
+                  <View style={styles.cnSlot}>
+                    {n ? (
+                      <View style={[styles.cn, on && styles.cnOn]}>
+                        <PText style={[styles.cnT, on && { color: Colors.ink }]}>{n}</PText>
+                      </View>
+                    ) : null}
+                  </View>
                 </Pressable>
               </View>
             );
@@ -136,9 +140,9 @@ const styles = StyleSheet.create({
   b: { fontFamily: Font.display, fontSize: 17, lineHeight: 18.7 },
   bFirst: { fontFamily: Font.body900, fontSize: 14, lineHeight: 15.4 },
   small: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16, color: Colors.inkSub },
-  // 설명 → 요일 줄은 시트 칸 사이 12 만 (전엔 아래 12 를 더해 24 — 간격 점검 2026-12-07)
+  // 설명 → 달력 카드는 시트 칸 사이 12 만 (전엔 아래 12 를 더해 24 — 간격 점검 2026-12-07)
   ds: { fontFamily: Font.body600, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
-  // 달력 카드 · 요일 · 칸은 앱 달력(event/form-parts DateField)과 같은 값
+  // 달력 카드 · 요일 · 칸은 앱 달력(event/form-parts MonthCalendar)과 같은 값
   cal: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, paddingTop: 12, paddingHorizontal: 10, paddingBottom: 10 },
   wk: { flexDirection: 'row' },
   wkT: { flex: 1, textAlign: 'center', fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub, paddingBottom: 4 },
@@ -153,6 +157,7 @@ const styles = StyleSheet.create({
   cdB: { fontFamily: Font.display, fontSize: 15, lineHeight: 17 },
   cdBMonth: { fontSize: 12.5 },
   cdBPast: { color: '#CFC8BA' },
+  cnSlot: { height: 14, justifyContent: 'center' },
   cn: { minWidth: 16, height: 14, borderRadius: 7, paddingHorizontal: 4, backgroundColor: Colors.rosePink, alignItems: 'center', justifyContent: 'center' },
   cnOn: { backgroundColor: Colors.yellow },
   cnT: { fontFamily: Font.display, fontSize: 9, lineHeight: 11, color: '#fff' },
