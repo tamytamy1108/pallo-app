@@ -15,6 +15,7 @@ import { MeetCard } from '@/components/meet/meet-card';
 import { TextField } from '@/components/ui/field';
 import { CountPicker } from '@/components/ui/count-picker';
 import { PText } from '@/components/ui/text';
+import { todayMark } from '@/components/ui/today-mark';
 import { showToast } from '@/components/ui/toast';
 import { JumpField, useFieldJump } from '@/components/ui/field-jump';
 import { Font } from '@/constants/fonts';
@@ -157,12 +158,14 @@ export default function NewMeet() {
               const ok = k >= 0 && k <= MEET_MAX;
               const on = k === day;
               const wd = x.getDay();
-              const sub = k === 0 ? '오늘' : k === 1 ? '내일' : x.getDate() === 1 ? `${x.getMonth() + 1}월` : '';
+              // 오늘은 숫자 밑줄만 · 달 바뀜은 1일만 '1/1' (모든 달력 같은 규칙 · 전엔 숫자 아래 '오늘 · 내일 · N월' 글자 — 사용자 결정 2026-12-07)
+              const month = x.getDate() === 1;
               return (
                 <View key={x.getTime()} style={styles.cell}>
-                  <Pressable disabled={!ok} onPress={() => setDay(k)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !ok }} accessibilityLabel={`${x.getMonth() + 1}월 ${x.getDate()}일`} style={[styles.cd, !ok && styles.cdOff, on && styles.cdOn]}>
-                    <PText style={[styles.cdB, ok && wd === 0 && styles.sun, ok && wd === 6 && styles.sat, !ok && { color: '#CFC8BA' }, on && { color: '#fff' }]}>{x.getDate()}</PText>
-                    {ok && sub ? <PText style={[styles.cdS, on && { color: '#fff' }]}>{sub}</PText> : null}
+                  <Pressable disabled={!ok} onPress={() => setDay(k)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !ok }} accessibilityLabel={`${x.getMonth() + 1}월 ${x.getDate()}일`} style={[styles.cd, !ok && styles.cdOff, k === 0 && todayMark.cell, on && styles.cdOn]}>
+                    <PText numberOfLines={1} style={[styles.cdB, month && styles.cdBMonth, ok && wd === 0 && styles.sun, ok && wd === 6 && styles.sat, !ok && { color: '#CFC8BA' }, k === 0 && todayMark.text, on && { color: '#fff' }]}>
+                      {month ? `${x.getMonth() + 1}/${x.getDate()}` : x.getDate()}
+                    </PText>
                   </Pressable>
                 </View>
               );
@@ -236,6 +239,6 @@ const styles = StyleSheet.create({
   cdOff: { backgroundColor: 'transparent' },
   cdOn: { backgroundColor: C.pu, transform: [{ translateY: -1 }], boxShadow: '2px 2px 0px #1E1A2B' },
   cdB: { fontFamily: Font.display, fontSize: 15, lineHeight: 17 },
-  cdS: { fontFamily: Font.body900, fontSize: 10, lineHeight: 11, color: C.pu },
+  cdBMonth: { fontSize: 12.5 },
   when: { marginTop: -2, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#F3EEFB', fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19, color: C.pu },
 });
