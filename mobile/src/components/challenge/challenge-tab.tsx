@@ -80,7 +80,8 @@ export function ChallengeTab({ header }: { branch: string; header?: ReactNode })
         ))}
       </ScrollView>
 
-      <View style={styles.feed} onLayout={(e) => setFeedW(e.nativeEvent.layout.width - 32)} key={sub}>
+      {/* 새 분류 목록을 받는 동안은 앞 목록을 흐리게 · 누르지 못하게 (빈 칸 · 빙글빙글 대신) */}
+      <View style={[styles.feed, lounge.isPlaceholderData && sub !== 'study' && styles.stale]} pointerEvents={lounge.isPlaceholderData && sub !== 'study' ? 'none' : 'auto'} onLayout={(e) => setFeedW(e.nativeEvent.layout.width - 32)} key={sub}>
         {sub === 'study' ? (
           <ExprSearch list={exprs} s={s} q={q} setQ={setQ} onOpen={openExpr} />
         ) : lounge.isPending ? (
@@ -250,6 +251,7 @@ function ExprSearch({ list, s, q, setQ, onOpen }: { list: Challenge[]; s: ChView
 }
 
 const styles = StyleSheet.create({
+  stale: { opacity: 0.5 },
   // .lg-subs: 위 12 · 옆 16 · 아래 4, 칩 사이 6
   subs: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 4 },
   sep: { width: 1.5, height: 22, marginHorizontal: 2, backgroundColor: '#DCD4C4' },

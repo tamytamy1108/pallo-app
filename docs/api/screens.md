@@ -812,7 +812,6 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 이벤트 열기 (설문 최대 5개 · 자주 쓰는 질문) | POST /events · GET /events/form-options (surveyTemplates) | new | SURVEY_LIB · SURVEY_SETS |
 | 포스터 올리기 | POST /uploads/images/{purpose} — 새 purpose EVENT_POSTER | change (다른 조각) | — |
-| 입금 확인 → 확정 | PATCH /events/{id}/applications/{applicationId} | new | my-application.tsx 문구 |
 | 설문 결과 · 엑셀로 받기 | GET /events/{id}/survey-results · /survey-results.xlsx | new | — |
 
 기기에만 저장 (API 없음): 챌린지 탭 선택 칩 · 지점 선택, 이벤트 탭 다가오는/지난 탭 · 종류 칩, 방금 연 챌린지 반짝임(flash), 배너 자동 넘김, 듣기(TTS).
@@ -826,7 +825,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 - 챌린지 지점: 백엔드 챌린지는 지점과 무관(전역). 앱은 연 사람 지점으로 거르고 '전 지점(공식)' 은 늘 보여요 → 호스트 지점 기준으로 거를지.
 - 챌린지 자체 좋아요(likeCount, 핫 점수) — 지금 앱에 좋아요 버튼은 없고 숫자만. 찜 수로 대신할지?
 - 지우기 [되돌리기]: 서버 소프트 삭제 + restore 를 둘지, 앱이 몇 초 늦게 지울지.
-- 이벤트 유료 입금 확인 방법(수동 · 자동) · 24시간 지나면 자동 반환할지 (Q-P2). 환불 규정.
+- 이벤트 입금 확인 없음 — 참가비는 정보, 계좌는 이벤트마다 지점 등록 (2026-12-07 결정, Q-P2). 남은 건 환불 규정.
 - 빈자리 알림: 먼저 신청한 사람부터 차례로 / 모두에게 동시에.
 - 이벤트 후기: 참여자만 쓸지, 누구나.
 - 지점 · 장소 · 설문 템플릿 · 입금 계좌를 `/events/form-options` 로 둘지 A18 `GET /config` 로 합칠지.
@@ -859,7 +858,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 캐릭터 카드 · 팔로우 시트 · 배지 모두 보기 · 스파크 시트 — `components/my/my-hero.tsx` · `my-sheets.tsx` · `my-blocks.tsx` · `app/me/badges.tsx` · `badge-detail-sheet.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 내 캐릭터 그리기 (로그인 뒤 서버 모습 · 가진 것을 기기에) | GET /me/avatar | existing | api/use-my-avatar.ts · state/avatar.ts saved |
+| 내 캐릭터 그리기 (로그인 뒤 서버 모습을 기기에) | GET /me/avatar | existing | api/use-my-avatar.ts · state/avatar.ts saved |
 | 팔로잉 · 팔로워 목록 (내 것) | GET /me/following · /me/followers | existing | api/follows.ts · api/use-follows.ts |
 | 목록에서 팔로우 · 끊기 | PUT · DELETE /members/{code}/follow | existing | api/follows.ts |
 | 마이 배지 칸 (앞 4칸) — 칸을 누르면 배지 상세 시트 · '모두 보기 ›' · '받은 배지' 숫자 칸은 배지 모두 보기 화면으로 | GET /me/mypage (badges) · GET /me/badges | existing | app/(app)/(tabs)/my.tsx · components/my/my-blocks.tsx |
@@ -895,13 +894,13 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 꾸미기 (스파크 상점) — `app/me/customize.tsx` · `components/character/**` · `state/avatar.ts` · `state/ledger.ts`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 분류 탭 · 타일 (이름 · 가격 · 보상 잠김 · 그림) | GET /asset-catalog (backgrounds · effects · items) — 등급 · 시즌은 GET /avatar/items(new) 가 필요할 때만 | existing | data/av-items.ts AV_ITEMS · AV_BG · data/my.ts AVC_LIST |
-| 저장된 모습 · 가진 것 (화면 열 때 다시 받아 맞춤 — 받기 전 저장 잠금, 2026-12-01) | GET /me/avatar | existing | api/use-my-avatar.ts · state/avatar.ts {saved, own} |
+| 분류 탭 · 타일 (이름 · 가격 · 보상 잠김 · 그림) | GET /asset-catalog (backgrounds · effects · items) — 등급 · 시즌은 GET /avatar/items(new) 가 필요할 때만 | existing | state/av-catalog.ts (서버 카탈로그만 · 앱 번들 목록 없음) |
+| 저장된 모습 · 가진 것 (화면 열 때 둘 다 다시 받아 맞춤 — 카탈로그 받기 전 저장 잠금 · 가진 것=카탈로그 항목별 owned, 2026-12-07) | GET /me/avatar · GET /asset-catalog | existing | api/use-my-avatar.ts · api/use-avatar-catalog.ts · state/avatar.ts saved · state/av-catalog.ts useOwned |
 | [저장하기] · [사고 저장하기] — 안 가진 유료 것은 스파크로 사고 저장까지 한 번에, 프로필 아바타 이미지(avatarPath)도 만들어요 (2026-12-01 · PUT · /me/avatar/purchase 없어짐) | POST /me/avatar {look, expectedCost} (409 price_changed · insufficient_sparks · item_not_owned) | existing | api/use-my-avatar.ts useSaveAvatar |
 | 위 스파크 잔액 → 모으는 방법 · [랜덤]은 잔액 안에서 살 수 있는 조합만 | GET /me/sparks | existing | api/use-my-avatar.ts · state/avatar.ts randomLook · SPARK_EARN |
 | 다른 회원 캐릭터 (홈 맵 · 랭킹 · 라운지 얼굴) | 각 목록 응답의 avatar(AvatarLook) | new | data/my.ts memberAvatar(이름 해시) |
 
-기기에만 저장 (API 없음): 저장 전 고르는 중인 모습(draft) · [좌우] [랜덤] [원래대로] [초기화] (저장 전까지 화면 상태) · 캐릭터 그림 PNG · 좌표(av-assets.ts, 앱 번들).
+기기에만 저장 (API 없음): 저장 전 고르는 중인 모습(draft) · [좌우] [랜덤] [원래대로] [초기화] (저장 전까지 화면 상태) (캐릭터 그림 · 좌표는 서버 카탈로그 — 앱 번들 없음).
 포인트 · 스파크 지급: 앱이 POST 하지 않아요. 단계 완료 · 출석 등 원래 API 를 서버가 처리하면서 장부에 쌓아요 (state/ledger.ts 는 없어짐).
 
 ### 내 리워드 — `app/me/rewards.tsx` · `components/rewards/**` · `state/rewards-overview.ts` · `state/reward-status.ts` (2026-12-04 · 서버 2026-12-06)
@@ -1066,7 +1065,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 닉네임 · 한 줄 소개 저장 | PATCH /me (v2 · 보낸 칸만) | existing (2026-12-01) | api/me.ts |
-| 알림 토글 (세션 · 번개 · 라운지 · 팔로우 · 댓글 · 랭킹 · 마케팅 · 퀘스트 성공 알리기) | GET · PUT /me/notification-settings | existing (2026-12-01) | api/notification-settings.ts · use-notification-settings.ts |
+| 알림 토글 (푸시 받기 · 마케팅 · 퀘스트 성공 알리기 — 종류별 알림은 2026-12-07 없앰) | GET · PUT /me/notification-settings | existing (2026-12-01) | api/notification-settings.ts · use-notification-settings.ts |
 | 내 지점 (매니저 확인) 선택지 | GET /me/branch-link-requests/branches | change (region) | BRANCHES |
 | 내 지점 저장 → 요청 | POST /me/branch-link-requests | change | updateSettings({branches}) |
 | 내 지점 요청 상태 · 계정 칸 '내 지점'(확인 중 N) → /me/settings/branch | GET /me/branch-link-requests · GET /me/branch-summary | existing | settings.branches |
@@ -1185,7 +1184,7 @@ v2 에서는 `/me/inquiries` 가 1:1 문의예요 (MobileUserInquiryController).
 | 지점 연동 요청 (2026-11-26) | 연동 전(guest)만 버튼이 보여요 · 이미 연동된 계정에는 안 보여요 | — | POST /me/branch-link-requests |
 | 공지 고정 · 글 숨기기 · 이벤트 바로 열기 | manager · hq (pro 는 ×, 2026-11-26) | 나머지 403 (`x-roles`) | POST · DELETE /community/posts/{postId}/pin · /hide, POST /events |
 | 스토리 고정 · 다른 사람 스토리 내리기 | manager | 나머지 403 | PUT · DELETE /stories/{storyId}/pin, POST /stories/{storyId}/takedown |
-| 이벤트 입금 확인 · 설문 결과 | manager · 그 이벤트 주최 | 나머지 403 | PATCH /events/{id}/applications/{applicationId}, GET /events/{id}/survey-results(.xlsx) |
+| 이벤트 설문 결과 | manager · 그 이벤트 주최 | 나머지 403 | GET /events/{id}/survey-results(.xlsx) |
 | 호스트 넘기기 (코호스트는 없음 · 2026-12-02) | 그 동아리 HOST(요청 · 취소) · 받는 멤버(수락 · 거절) | 나머지 403 | POST · DELETE /clubs/{id}/host-handover · …/accept · …/decline |
 | 출석 (어느 세션이든 · 등록 팀 · 이용권 확인 없음) | pro · manager · hq | **허용** (진짜 기록 · 포인트 · 랭킹) | POST /study/sessions/{sessionId}/check-in |
 

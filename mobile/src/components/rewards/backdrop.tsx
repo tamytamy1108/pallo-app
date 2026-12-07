@@ -11,12 +11,12 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { StageArt } from '@/components/character/avatar';
-import { AV_ART } from '@/components/character/av-assets';
 import { Scene } from '@/constants/theme';
+import { useAvArt, type AvArtLayer } from '@/state/av-catalog';
 
-/** 세트가 고른 배경 id (세트가 아니거나 배경이 없으면 null) */
-export function setBgOf(items: string[]): string | null {
-  const wear = items.filter((k) => !k.startsWith('bg:') && AV_ART[k]);
+/** 세트가 고른 배경 id (세트가 아니거나 배경이 없으면 null) — 세트 = 서버 그림이 있는 아이템이 둘 이상 */
+export function setBgOf(items: string[], art: Record<string, AvArtLayer[]>): string | null {
+  const wear = items.filter((k) => !k.startsWith('bg:') && art[k]?.length);
   if (wear.length < 2) return null;
   return items.find((k) => k.startsWith('bg:'))?.slice(3) ?? null;
 }
@@ -29,7 +29,7 @@ const sparkle = (x: number, y: number, s: number) => `M${x} ${y - s}Q${x} ${y} $
 
 /** 보상 바탕: 세트가 고른 배경 그림 · 아니면 고정 금빛 햇살 */
 export function RewardBackdrop({ items, width, height, dim = false }: { items: string[]; width: number; height: number; dim?: boolean }) {
-  const bg = setBgOf(items);
+  const bg = setBgOf(items, useAvArt());
   if (bg) {
     return (
       <View style={[StyleSheet.absoluteFill, dim && styles.dim]} pointerEvents="none">

@@ -3,7 +3,7 @@
  * 서버 수업 → 화면 Team 모양, 신청서 → 화면 값, 가짜 서버 모양.
  */
 import { fetchChangeBranchCourses, fetchChangeForm, type ChangeCourseOption, type ChangeForm } from '../change-form';
-import { changesLeft, toChangeFormView, toTeam } from '../use-change-form';
+import { addedPerWeek, changesLeft, toChangeFormView, toTeam } from '../use-change-form';
 
 jest.mock('../config', () => ({
   apiConfig: { env: 'dev', baseUrl: '', useMock: true, mockDelayMs: 0, timeoutMs: 15000 },
@@ -98,6 +98,19 @@ describe('서버 신청서 → 화면', () => {
     expect(v.ms.left).toBe(Infinity);
     expect(v.ms.wk).toBe(1);
     expect(v.ms.useEnd).toBeNull();
+    expect(v.ms.plan.perWeek).toBeNull();
+  });
+
+  it('이용권 규칙은 서버 값만 — 팀당 주 횟수 = 주당 최대 횟수 · 팀 수 상한 없음 · 두 지점 없음 · 프리미엄', () => {
+    const v = toChangeFormView({ ...SERVER, membership: { ...SERVER.membership!, weeklyMaxSessions: 3, premium: true } })!;
+    expect(v.ms.plan).toEqual({ teams: Infinity, perWeek: 3, twoBranch: undefined, fixed: true, noRest: false });
+  });
+
+  it('팀을 더하면 늘어나는 주 횟수 — 주당 최대 횟수, 없으면 그 수업 요일 수', () => {
+    const team = toTeam(OTHER);
+    expect(addedPerWeek(toChangeFormView(SERVER)!.ms.plan, team)).toBe(2);
+    const noWeekly = toChangeFormView({ ...SERVER, membership: { ...SERVER.membership!, weeklyMaxSessions: null } })!;
+    expect(addedPerWeek(noWeekly.ms.plan, { when: '월수금 19:00' })).toBe(3);
   });
 
   it('이용 중인 멤버십이 없으면 null', () => {

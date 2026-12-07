@@ -3,7 +3,7 @@
  * 진짜 서버 모드는 서버가 준 값(fromServer)만 그려요 — 입금 계좌 · 주최 문의 전화도 서버(지점 안내 설정) 값이에요.
  * 가짜 서버 모드는 예시 이벤트의 값(설문 · 계좌 · 연락처 · 소개 …)을 얹어요(withSampleExtras) — 화면이 어떤 값을 쓰는지 다 보이게.
  */
-import { BRANCH_ACCOUNT, EVENT_ADDR, EVENT_DESC, EVENTS, eventContact, SURVEY_LIB, SURVEY_SETS, type EventItem, type SurveyQuestion } from '@/data/events';
+import { EVENT_ADDR, EVENT_DESC, EVENTS, eventContact, SURVEY_LIB, SURVEY_SETS, type EventItem, type SurveyQuestion } from '@/data/events';
 import { daysUntil, isPast, MONTHS, WEEK, won } from '@/data/meet';
 import type { ServerApplicationSurvey, ServerEvent, ServerSurveyAnswers } from '@/api/events';
 import type { SurveyAnswers } from '@/components/meet/meet-store';
@@ -117,12 +117,12 @@ export const surveyOf = (e: EventItem): SurveyQuestion[] =>
   e.surveyQs ?? (e.survey ? (SURVEY_SETS[e.survey] || []).map((k) => SURVEY_LIB[k]) : []);
 /** 참여 확인 시트에서 답할 질문 — 서버 설문이 마감됐으면 없어요(답 없이 신청) */
 export const joinSurveyOf = (e: EventItem): SurveyQuestion[] => (e.surveyQs && !e.surveyOpen ? [] : surveyOf(e));
-/** 입금 계좌 [은행, 계좌번호, 예금주] — 유료 이벤트이고 지점이 지점 안내에 계좌를 적었을 때만 */
+/** 입금 계좌 [은행, 계좌번호, 예금주] — 유료 이벤트에 지점이 등록한 계좌(계좌 도입 전 이벤트는 없을 수 있어요) */
 export const accountOf = (e: EventItem) => e.acct;
 
 /**
  * 가짜 서버 모드 전용: 가짜 서버가 안 채우는 값을 예시 데이터로 채워요 — 같은 id 의 예시 이벤트(m2 · e1 …)가 있으면 그 값 전부,
- * 없으면(가짜 서버가 승인으로 연 이벤트) 소개 · 계좌 · 연락처만. 진짜 서버 모드에서는 부르지 않아요.
+ * 없으면(가짜 서버가 승인으로 연 이벤트) 소개 · 연락처만. 계좌는 가짜 서버가 이벤트에 실어요(진짜 서버처럼 이벤트 값). 진짜 서버 모드에서는 부르지 않아요.
  */
 export function withSampleExtras(e: EventItem): EventItem {
   const s = findEvent(e.id);
@@ -134,7 +134,6 @@ export function withSampleExtras(e: EventItem): EventItem {
     ...base,
     addr: EVENT_ADDR[base.id] || base.addr,
     desc: base.desc || EVENT_DESC[base.id] || `${base.place}에서 만나요. 영어로 먼저 인사하고, 그다음은 편하게 이야기해요. 처음 오는 분도 환영이에요.`,
-    acct: base.fee ? BRANCH_ACCOUNT[base.br] || BRANCH_ACCOUNT['연신내'] : undefined,
     contact: base.hostMember ? undefined : eventContact(base),
   };
 }

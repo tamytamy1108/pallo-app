@@ -22,7 +22,8 @@ export type AvatarLook = {
   say: string;
   equipped: Record<AvCat, string | null>;
 };
-export type MyAvatarState = { look: AvatarLook; owned: string[]; sparks: number };
+/** GET /me/avatar — 저장한 모습 · 스파크. 가진 것은 GET /asset-catalog 항목별 owned 예요 */
+export type MyAvatarState = { look: AvatarLook; sparks: number };
 /** spent = 이번에 뺀 스파크 · bought = 이번에 산 것 이름 · sparks = 저장한 뒤 남은 스파크 (서버 잔액) */
 export type PurchaseResult = { spent: number; bought: string[]; sparks: number };
 
@@ -30,9 +31,9 @@ export const toLook = (a: Avatar): AvatarLook => ({ palloloCode: a.body, flip: a
 // 좌우 바꾸기는 뺐어요 — 서버에 뒤집힌 값이 남아 있어도 기본 방향으로 그려요
 export const fromLook = (l: AvatarLook): Avatar => ({ body: l.palloloCode, flip: false, bg: l.bg, hc: l.hairColor, say: l.say, eq: { ...l.equipped } });
 
-/** 서버 상태를 기기에 넣어요 (모습 · 가진 것). 스파크 잔액은 여기 넣지 않고 GET /me/sparks 쿼리(api/use-sparks)가 단일 출처예요 */
+/** 서버 상태를 기기에 넣어요 (모습). 스파크 잔액은 여기 넣지 않고 GET /me/sparks 쿼리(api/use-sparks)가 단일 출처예요 */
 export function applyServer(s: MyAvatarState) {
-  applyAvatarState({ saved: fromLook(s.look), own: s.owned });
+  applyAvatarState({ saved: fromLook(s.look) });
 }
 
 /** 서버 오류 코드 (openapi `POST /me/avatar` error) */
@@ -59,8 +60,8 @@ export function saveAvatar(d: Avatar, expectedCost: number): Promise<PurchaseRes
   });
 }
 
-/** 34 GET /me/avatar — 저장한 모습 · 가진 것 (가짜 서버는 이 기기에 남긴 값 그대로) */
+/** 34 GET /me/avatar — 저장한 모습 · 스파크 (가짜 서버는 이 기기에 남긴 값) */
 export function fetchMyAvatar({ signal }: { signal?: AbortSignal } = {}): Promise<MyAvatarState> {
-  if (apiConfig.useMock) return mock('myAvatar', () => ({ look: toLook(getMyAvatar()), owned: [...getOwned()], sparks: getMe().sparks }));
+  if (apiConfig.useMock) return mock('myAvatar', () => ({ look: toLook(getMyAvatar()), sparks: getMe().sparks }));
   return http.get<MyAvatarState>('/me/avatar', { signal });
 }

@@ -1,5 +1,5 @@
 /**
- * 이벤트 상세 입금 계좌 · 주최 문의 전화 (components/event/event-model fromServer · accountOf) — 서버 account · contact(지점 안내 설정)를
+ * 이벤트 상세 입금 계좌 · 주최 문의 전화 (components/event/event-model fromServer · accountOf) — 서버 account(지점이 이벤트마다 등록) · contact(지점 안내 설정)를
  * 앱 모양 [은행, 계좌번호, 예금주] · [이름, 전화번호, 통화 가능 시간] 으로 옮겨요. 서버가 null 이면(목록 · 무료 · 회원 주최 · 지점이 안 적음) 칸이 없어요.
  */
 import { accountOf, fromServer } from '@/components/event/event-model';

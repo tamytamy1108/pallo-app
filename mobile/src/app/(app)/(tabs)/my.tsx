@@ -54,7 +54,7 @@ const goBox = (box: SavedBox) => () => {
 /**
  * 마이 (프로토타입 renderMy): 제목 · 톱니 → 캐릭터 룸 카드 → 숫자 4칸 → PRO'S NOTE → 내 스터디(프로는 내 수업) → 지점 안내
  * → 랭킹 요약 → 배지 → 내 활동 → 설정 · 상담 신청 내역(체험 전만) · 버그 보고. 맨 아래 개발용 입구.
- * 칸은 마이 BFF(GET /me/mypage)가 준 것만 그려요 — proNote · study · badges 가 null 이면 그 칸을 안 그려요. 앱엔 일반 유저 · 멤버십 유저만 있어요 (프로 마이 없음).
+ * 칸은 마이 BFF(GET /me/mypage)가 준 것만 그려요 — proNote · study · badges 가 null 이면 그 칸을 안 그려요. proStats 가 오면 숫자 4칸 중 랭킹 · 배지 자리에 출석 체크 · 받은 고마워요.
  */
 /** 비회원이 볼 수 있는 잠김 칸 위 높이 — 랭킹 전체 · 배지까지 (2026-12-07 사용자: 더 내려가서 막기 · 전에는 랭킹 윗부분 300) */
 const MY_PEEK = 640;
@@ -94,6 +94,8 @@ export default function MyScreen() {
   const joined = { ic: 'users' as const, v: num(my?.stats.joinedMeetCount, '개'), l: '참여 중', onPress: goBox('joined'), tag: me.roleBadgeOff ? null : clubRole };
   // 지점 회원인지 = 마이 BFF branchMember (받기 전엔 GET /me 판정으로 — 회원에게 잠김 칸이 잠깐 비치지 않게)
   const member = my ? my.branchMember : isMember(me);
+  // 프로 숫자 칸은 서버가 줄 때만 (리더로 출석한 적 있는 사람 등 — 앱은 판정하지 않아요)
+  const proStats = my?.proStats ?? null;
   // 내 스터디 칸 탭: 리딩 팀(프로) · 내 스터디 · 지점마다 멤버십 (api/my-page studyTabsOf) — 고른 탭은 전체 보기로도 넘겨요
   const studyTabs = my ? studyTabsOf(my) : [];
   const [pickedTab, setStudyTab] = useState('');
@@ -165,12 +167,22 @@ export default function MyScreen() {
 
         <Appear everyFocus kind="rise" delay={60}>
           <MyStats
-            items={[
-              { ic: 'flame', v: num(my?.stats.streakDays, '일'), l: '연속 학습', onPress: () => setStreak(true) },
-              { ic: 'crown', v: num(my?.stats.weekRank, '위'), l: '이번 주 랭킹', onPress: go('/me/ranking') },
-              joined,
-              { ic: 'heart', v: num(my?.stats.badgeCount, '개'), l: '받은 배지', onPress: go('/me/badges') },
-            ]}
+            items={
+              proStats
+                ? // 서버가 프로 숫자(proStats)를 주면: 연속 학습 · 출석 체크(리더로 출석한 회차) · 참여중 · 받은 고마워요 — 보낸 노트 목록이 없어 PRO'S NOTE 로 가요
+                  [
+                    { ic: 'flame', v: num(my?.stats.streakDays, '일'), l: '연속 학습', onPress: () => setStreak(true) },
+                    { ic: 'bolt', v: num(proStats.attendanceChecks, '회'), l: '출석 체크', onPress: go('/me/notes') },
+                    joined,
+                    { ic: 'heart', v: num(proStats.thanksReceived, '개'), l: '받은 고마워요', onPress: go('/me/notes') },
+                  ]
+                : [
+                    { ic: 'flame', v: num(my?.stats.streakDays, '일'), l: '연속 학습', onPress: () => setStreak(true) },
+                    { ic: 'crown', v: num(my?.stats.weekRank, '위'), l: '이번 주 랭킹', onPress: go('/me/ranking') },
+                    joined,
+                    { ic: 'heart', v: num(my?.stats.badgeCount, '개'), l: '받은 배지', onPress: go('/me/badges') },
+                  ]
+            }
           />
         </Appear>
 

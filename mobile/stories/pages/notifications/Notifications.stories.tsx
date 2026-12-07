@@ -5,6 +5,8 @@ import NotificationsScreen from '@/app/(app)/notifications';
 import { ToastHost } from '@/components/ui/toast';
 import { markAllNotiRead } from '@/components/home/noti-state';
 import { setMockOptions } from '@/api/mock';
+import type { NotificationItem } from '@/api/notifications';
+import { queryKeys } from '@/api/queries';
 
 import { freshDevice } from '../../_support/fresh-device';
 
@@ -46,6 +48,36 @@ export const LoadError: Story = {
     setMockOptions({ fail: ['notifications'] });
     return () => setMockOptions({ fail: [] });
   }),
+};
+/** 서버 한 줄 (가짜 서버 대신 채워 두는 값) */
+const row = (over: Partial<NotificationItem>): NotificationItem => ({
+  id: 'r1',
+  type: 'EVENT_PLAN_CHANGED',
+  category: null,
+  title: '‘연말 영어 파티’ 이벤트 안내가 바뀌었어요',
+  body: '날짜: 12월 20일(토) → 12월 27일(토)\n장소: 하남 스터디룸 → 잠실 라운지',
+  read: false,
+  createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+  meta: { kind: 'REFERENCE', referenceType: 'EVENT', referenceId: 'e4' },
+  ...over,
+});
+const feed = (items: NotificationItem[]) => ({
+  queries: [[queryKeys.notifications(null), { pages: [{ items, nextCursor: null, unreadCount: items.filter((i) => !i.read).length }], pageParams: [null] }]],
+});
+
+/** 상세형 줄 (서버 display DETAIL) — 본문은 두 줄까지, 누르면 알림 상세(/notifications/[id])에서 전체를 봐요 */
+export const DetailRow: Story = {
+  parameters: feed([
+    row({ display: 'DETAIL' }),
+    row({ id: 'r2', type: 'DEFERRAL_REJECTED', title: '연기 신청이 반려됐어요', body: '2026-12-15 ~ 2026-12-28 기간 연기 신청이 반려됐어요. 사유: 이번 달 연기 가능 횟수를 모두 썼어요.', meta: { kind: 'REFERENCE', referenceType: 'DEFERRAL_REQUEST', referenceId: null }, display: 'DETAIL', read: true }),
+  ]),
+};
+/** 이동형 줄 (서버 display LINK · 칸이 없는 옛 서버도 같아요) — 누르면 그 화면(번개 상세 · 이벤트 상세)으로 바로 */
+export const LinkRow: Story = {
+  parameters: feed([
+    row({ id: 'l1', type: 'HANGOUT_JOIN_APPROVED', title: '번개 참여가 확정됐어요', body: '‘퇴근 후 영어 맥주 번개’ 참여가 확정됐어요.', meta: { kind: 'REFERENCE', referenceType: 'HANGOUT', referenceId: 'm1' }, display: 'LINK' }),
+    row({ id: 'l2', type: 'EVENT_VACANCY_OPENED', title: '‘제주 영어 캠프’에 빈자리가 났어요', body: null, meta: { kind: 'REFERENCE', referenceType: 'EVENT', referenceId: 'e4' }, read: true }),
+  ]),
 };
 /** [모두 읽음] 누름 → 토스트 */
 export const MarkAllRead: Story = {

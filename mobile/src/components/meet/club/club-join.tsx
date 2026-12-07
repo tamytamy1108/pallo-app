@@ -28,7 +28,7 @@ import { sparkMonthTalk, sparkNote } from '@/state/sparks';
  * 가입 인사는 선택이라 신청을 막지 않아요. 신청 뒤에 미리 남길지 물어요.
  * - 기기 동아리: 기기에 남아요 (가입되면 게시판 · 멤버 목록에 보여요).
  * - 서버 동아리 (2026-12-03): 대기 중이면 PUT /members/me/greeting 으로 신청에 붙여 두고, 방장이 승인하는 순간 서버가 게시판
- *   '가입 인사'(GREETING) 글로 올리고 첫 인사 스파크(+20)를 줘요. 바로 멤버가 됐으면 게시판 글쓰기로 바로 올려요 (응답 sparks 로 알려요).
+ *   '가입 인사'(GREETING) 글로 올려요. 바로 멤버가 됐으면 게시판 글쓰기로 바로 올려요. 이달의 소통 스파크는 서버가 커밋 뒤 주고 알림으로 알려요.
  */
 export function ClubJoin({ c, open, onClose, server = false }: { c: Club; open: boolean; onClose: () => void; server?: boolean }) {
   const join = useJoinClub(c.id);
@@ -63,9 +63,9 @@ export function ClubJoin({ c, open, onClose, server = false }: { c: Club; open: 
       return greeted(sparkNote(got) || (member ? ' · 게시판에 올라갔어요' : ' · 가입되면 게시판에 올라가요'), got);
     }
     if (greetBusy) return;
-    // 바로 멤버: 게시판 '가입 인사' 글로 바로 — 첫 인사 스파크는 서버 응답으로
-    if (member) return post.mutate({ k: 'hi', title: GREETING_TITLE, content: t, pinned: false }, { onSuccess: (row) => greeted(sparkNote(row.sparks ?? 0) || ' · 게시판에 올라갔어요', row.sparks ?? 0), onError: onErr });
-    // 승인 대기: 신청에 붙여 두면 승인될 때 서버가 올려요 (스파크도 그때)
+    // 바로 멤버: 게시판 '가입 인사' 글로 바로 — 이달의 소통 스파크는 서버가 커밋 뒤 알림으로
+    if (member) return post.mutate({ k: 'hi', title: GREETING_TITLE, content: t, pinned: false }, { onSuccess: () => greeted(' · 게시판에 올라갔어요'), onError: onErr });
+    // 승인 대기: 신청에 붙여 두면 승인될 때 서버가 올려요 (스파크 알림도 그때)
     greet.mutate(t, { onSuccess: () => greeted(' · 가입되면 게시판에 올라가요'), onError: onErr });
   };
   return (

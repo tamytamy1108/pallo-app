@@ -32,9 +32,6 @@ export const LAUNCH = {
   studyLessons: DEV_BUILD,
   /** 스터디 맵 Lv.3 · 4 과 화면의 리스닝 룸 · 예습 · 본학습 · 복습. false 면 커밍순 — 과 화면(자료 PDF 내려받기)은 열려요 (2026-12-03) */
   studySteps: false,
-  /** 퀘스트 성공을 팔로워에게 알리기 (state/quest-share · 설정 › 안전의 줄). false 면 이벤트를 보내지 않고 설정 줄도 숨겨요.
-   *  서버 `POST /me/progress/events` 가 아직 없어요 (2026-12-07 사용자: 잠시 숨겨 두자) */
-  questShare: false,
   /** 홈 스터디 맵 카드. false 면 그 자리에 상황 맵 카드 (components/home/sit-home-map · 2026-12-03 시안) */
   homeStudyMap: false,
 } as const;

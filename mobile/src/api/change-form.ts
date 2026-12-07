@@ -7,7 +7,8 @@
  * '팀'은 회원의 수업 참여 배정이에요 (마이 내 스터디 study.teams 와 같은 출처). 수업엔 레벨 · 정원이 없어 서버가 그것으로 거르지 않아요.
  * 팀 바꾸기 후보 · 돌아올 후보 · 옮길 지점 · 그 지점 수업은 서버가 골라 줘요 — 화면이 다시 거르지 않아요.
  *
- * 가짜 서버는 data/account 의 예시(getMembership · MY_TEAMS · teamsOf · BRANCHES)로 같은 모양을 만들어요.
+ * 가짜 서버는 data/account 의 예시(getMembership · MY_TEAMS · teamsOf · BRANCHES)로 같은 모양을 만들어요 — 예시는 가짜 서버에서만 쓰고,
+ * 훅(use-change-form)은 이 응답 칸만 봐요. 서버에 최대 팀 수 · 두 지점 같이 다니기 칸은 없어요(주당 최대 횟수 = 팀당 주 횟수).
  */
 import { BRANCHES, DOW, getMembership, MY_BRANCH, MY_BRANCHES, MY_TEAMS, REST_LONG_REASONS, REST_REASONS, sameLevelTeams, teamLabel, teamsOf, teamWeekdays, usableEnd, type Team } from '@/data/account';
 

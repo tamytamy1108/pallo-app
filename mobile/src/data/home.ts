@@ -155,6 +155,11 @@ export type Noti = {
   guest?: boolean | 'only';
   /** 프로만 받는 알림 (내가 보낸 노트에 온 고마워요 · 감사 인사) — 멤버 · 비회원 알림함에는 안 보여요 */
   pro?: boolean;
+  /**
+   * 상세형 알림 예시 (서버 display DETAIL) — 누르면 알림 상세(/notifications/[id])에서 본문 전체를 봐요. type = 백엔드 MemberNotificationType,
+   * body = 알림 본문(줄바꿈 그대로), refType · refId = 상세 아래 '보러 가기'가 갈 곳 (백엔드 PushNotificationType · 없으면 버튼 없음).
+   */
+  detail?: { type: string; body: string; refType?: string; refId?: string };
 };
 
 export const NOTI_TABS: { key: 'all' | NotiKind; label: string }[] = [
@@ -169,7 +174,7 @@ export const NOTI_TABS: { key: 'all' | NotiKind; label: string }[] = [
 const BODIES: MemberBody[] = ['pink', 'sky', 'purple'];
 
 /**
- * 프로만: 내가 보낸 노트에 멤버가 보낸 마음 (서버엔 아직 없음 · 받을 종류 제안 PROS_NOTE_THANKS · PROS_NOTE_MESSAGE).
+ * 프로만: 내가 보낸 노트에 멤버가 보낸 마음 — 실서버는 PROS_NOTE_THANKED · PROS_NOTE_MESSAGE_RECEIVED 알림(보낸 사람 = actor)으로 와요.
  * 고마워요는 노트마다 한 줄로 모아요(누를 때마다 한 줄씩 쌓이지 않게) · 감사 인사는 한 사람에 한 줄 + 인사 글.
  * 누르면 그 보낸 노트로. 이름 · 인사는 보낸 노트 화면(sentNoteReactions)과 같아요.
  */
@@ -225,6 +230,42 @@ const ALL_NOTIS: Noti[] = [
   // 참여한 번개 · 동아리 모임의 날짜 · 시간이나 장소가 바뀌면 (서버 HANGOUT_PLAN_CHANGED · CLUB_MEETING_PLAN_CHANGED). 잠금 화면에 뜨니까 새 장소 이름만, 자세한 주소는 상세에서
   { id: 'pc1', kind: 'lounge', icon: 'bolt', text: '번개 장소가 바뀌었어요 · ‘퇴근 후 영어 맥주 번개’ 번개가 ‘영등포 브루하우스’(으)로 바뀌었어요. 자세한 주소는 앱에서 확인해 주세요', time: '1시간 전', href: '/meet/m1', read: false },
   { id: 'pc2', kind: 'lounge', icon: 'flag', text: '모임 시간이 바뀌었어요 · 원서 북클럽 ‘어린 왕자 8장’ 모임이 12월 2일(수) 20:30(으)로 바뀌었어요', time: '어제 18:20', href: '/club/cl1', read: true },
+  // 상세형 예시 (서버 display DETAIL): 이벤트 안내 변경(바뀐 항목 전 → 후 · '이벤트 보러 가기') · 연기 반려(사유 · '내 스터디 보러 가기') · 운영 안내(갈 곳 없음)
+  {
+    id: 'd-ev1',
+    kind: 'event',
+    icon: 'flag',
+    text: '‘제주 영어 캠프 1박 2일’ 이벤트 안내가 바뀌었어요',
+    time: '2시간 전',
+    href: '',
+    read: false,
+    detail: {
+      type: 'EVENT_PLAN_CHANGED',
+      body: '날짜: 12월 20일(토) → 12월 27일(토)\n시간: 19:00~21:00 → 19:30~21:30\n장소: 하남 스터디룸 → 잠실 라운지\n참가비: 10,000원 → 15,000원\n입금 계좌: 국민 123-45-678 (홍길동) → 신한 110-123-456789 (홍길동)',
+      refType: 'EVENT',
+      refId: 'e4',
+    },
+  },
+  {
+    id: 'd-df1',
+    kind: 'learn',
+    icon: 'cal',
+    text: '연기 신청이 반려됐어요',
+    time: '어제',
+    href: '',
+    read: false,
+    detail: { type: 'DEFERRAL_REJECTED', body: '2026-12-15 ~ 2026-12-28 기간 연기 신청이 반려됐어요. 사유: 이번 달 연기 가능 횟수를 모두 썼어요.', refType: 'DEFERRAL_REQUEST' },
+  },
+  {
+    id: 'd-sys1',
+    kind: 'notice',
+    icon: 'tack',
+    text: '지점 운영 안내',
+    time: '2일 전',
+    href: '',
+    read: true,
+    detail: { type: 'SYSTEM', body: '안녕하세요, 하남점이에요.\n12월 24일(목)은 지점 사정으로 저녁 세션이 쉬어요.\n대신 12월 26일(토) 오후 세션을 열어 둘게요.' },
+  },
   { id: 'n6', kind: 'lounge', icon: 'bolt', text: '번개 참여가 확정됐어요 · 홍대 이자카야 번개', time: '3일 전', href: '/meet/m9', read: true },
   { id: 'n7', kind: 'lounge', icon: 'flag', text: '동아리 가입이 승인됐어요', time: '4일 전', href: '/club/cl1', read: true },
   { id: 'n8', kind: 'event', icon: 'cal', text: '‘제주 영어 캠프 1박 2일’ 신청 마감 D-2', time: '5일 전', href: '/events/e4', read: true },

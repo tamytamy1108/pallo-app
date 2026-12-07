@@ -60,7 +60,7 @@ type LeaveAction = Parameters<NonNullable<Parameters<typeof usePreventRemove>[1]
  * 꾸미기 · 스파크 상점 (프로토타입 renderMyPush 'shop'): 위 줄 · 붙어 있는 미리보기(랜덤 · 원래대로 · 초기화 · 좌우 바꾸기는 뺐어요)
  * · 분류 탭(팔로로 · 헤어 …) → 타일 칸 → 아래 고정 [사고 저장하기]. 저장하기 전에는 아무 데도 반영되지 않아요.
  * 아이템 · 배경 · 배경 효과 목록과 그림은 서버 에셋 카탈로그(app-hub '에셋 관리' · 판매 중만 · 화면 순서)를 따르고,
- * 가짜 서버면 앱 번들을 써요 (state/av-catalog). 화면을 열 때 카탈로그가 오래됐으면 다시 받아요.
+ * 앱에 따로 둔 목록 · 그림은 없어요 — 서버가 비어 있으면(가짜 서버 포함) 칸마다 '등록된 … 이 없어요' (state/av-catalog). 화면을 열 때 카탈로그가 오래됐으면 다시 받아요.
  */
 export default function CustomizeScreen() {
   const { width } = useWindowDimensions();
@@ -68,10 +68,10 @@ export default function CustomizeScreen() {
   const sparks = useMySparks().data?.balance;
   const saved = useMyAvatar();
   const own = useOwned();
-  // 화면을 처음 그릴 때 가진 것(산 것 포함)을 서버에서 다시 받아 둬요 — 받기 전에는 저장하지 않아요
-  const ownReady = useFreshMyAvatar();
-  useSyncAvatarCatalog();
-  // 고를 수 있는 팔로로 = 가입 때와 같은 목록 (GET /asset-catalog pallolos · 노출 · 무료만 · 화면 순서) — 바꿔도 스파크는 안 들어요
+  // 화면을 처음 그릴 때 저장한 모습과 카탈로그(가진 것 owned 포함)를 서버에서 다시 받아 둬요 — 카탈로그를 받기 전에는 저장하지 않아요
+  useFreshMyAvatar();
+  const ownReady = useSyncAvatarCatalog('always');
+  // 고를 수 있는 팔로로 = 가입 때와 같은 목록 (GET /asset-catalog pallolos · 노출 · 무료 · 화면 순서) + 내가 가진 그 밖의 몸(숨김 · 유료가 된 지금 몸, 맨 뒤 — 서버가 붙여 줘요) — 바꿔도 스파크는 안 들어요
   const catalog = useAssetCatalog();
   const pallolos = catalog.data?.pallolos ?? [];
   const items = useAvItems();
@@ -225,7 +225,7 @@ export default function CustomizeScreen() {
     );
   };
   const itemArt = (i: AvItem) => {
-    if (i.layer === 'fx')
+    if (i.cat === 'fx')
       return (
         <View style={styles.fxsw}>
           <StageArt it={i} width={64 * (300 / 220)} height={64} />

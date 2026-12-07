@@ -3,7 +3,7 @@
  * 칩 '전체' · '참여 중' 은 같은 응답을 나눠 보여 주는 것이라 다시 받지 않아요 — 분류 칩만 category 를 바꿔 새로 받아요.
  * 참여 · 찜 뒤에는 챌린지 목록(모든 분류) · 상세 · 마이 › 찜한 챌린지 · 마이 탭 개수를 다시 받아요(찜 하트는 라운지 · 상세 캐시를 바로 고쳐요).
  */
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import {
@@ -20,7 +20,8 @@ import { challengeCategoriesQuery, challengeLoungeQuery, queryKeys } from './que
 
 /** category: 분류 코드 (CHALLENGE_CATEGORY 마스터데이터) · null 이면 전 분류 */
 export function useChallengeLounge(category: string | null) {
-  return useQuery(challengeLoungeQuery(category));
+  // 분류 칩을 바꾸면 새 목록이 올 때까지 지금 목록을 그대로 둬요 (빙글빙글 빈 칸 대신 · isPlaceholderData 면 화면이 흐리게) · 2026-12-07
+  return useQuery({ ...challengeLoungeQuery(category), placeholderData: keepPreviousData });
 }
 
 /**

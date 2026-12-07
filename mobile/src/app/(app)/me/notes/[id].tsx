@@ -110,8 +110,8 @@ function Note({ n, fromList }: { n: NoteView; fromList: boolean }) {
                   if (!r.thanked) return;
                   sfx('save');
                   haptic('success');
-                  // 이달의 소통 스파크 (달마다 한 번 · 실서버는 응답 sparks · 사용자 결정 2026-12-06)
-                  const got = talkSparkOf(r);
+                  // 이달의 소통 스파크 (달마다 한 번 · 가짜 서버만 앱이 줘요 — 실서버는 서버가 커밋 뒤 주고 알림으로)
+                  const got = talkSparkOf();
                   showToast('고마워요를 보냈어요' + sparkNote(got), seeSparks(got));
                 },
                 onError: (e) => showWarnToast(apiErrorMessage(e)),

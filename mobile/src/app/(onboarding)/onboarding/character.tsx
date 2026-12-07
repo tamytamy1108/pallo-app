@@ -31,9 +31,10 @@ export default function CharacterScreen() {
   const catalog = useAssetCatalog();
   const [code, setCode] = useState(() => getOnboarding().palloloCode);
   const [gridW, setGridW] = useState(0);
+  // 가입 전이라 가진 몸이 없어서 서버 목록 = 가입 화면 목록이에요
   const bodies = catalog.data?.pallolos ?? [];
   // 고른 게 없거나 카탈로그에서 빠졌으면 기본 팔로로 (없으면 첫 칸)
-  const fallback = catalog.data?.pallolos.find((p) => p.isDefault)?.code ?? bodies[0]?.code;
+  const fallback = bodies.find((p) => p.isDefault)?.code ?? bodies[0]?.code;
   const picked = bodies.find((b) => b.code === code) ?? bodies.find((b) => b.code === fallback);
   const tileW = gridW ? Math.floor((gridW - GAP * (COLS - 1)) / COLS) : 0;
 

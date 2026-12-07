@@ -31,9 +31,10 @@ import { openFirstGuide } from '@/state/first-guide';
 import { useMe } from '@/state/me';
 
 /**
- * 설정 — 꼭 필요한 것만 (2026-11-25 줄임): 계정(닉네임 · 내 지점 · 로그인) · 알림 7개 · 효과음 · 안전(퀘스트 공유 · 차단) · 도움(자주 묻는 질문 · 약관 · 개인정보 처리방침) · 맨 아래 버전 한 줄(오픈소스 라이선스).
+ * 설정 — 꼭 필요한 것만 (2026-11-25 줄임): 계정(닉네임 · 내 지점 · 로그인) · 알림 2개(푸시 받기 · 마케팅) · 효과음 · 안전(퀘스트 공유 · 차단) · 도움(자주 묻는 질문 · 약관 · 개인정보 처리방침) · 맨 아래 버전 한 줄(오픈소스 라이선스).
  * 자주 묻는 질문은 마이 아래 메뉴에서 빠져서(2026-11-26) 여기서 들어가요.
- * 누구나 열어요 (비회원도 알림 · 차단). 회원 전용 줄은 비회원에게 안 보여요: 스터디 세션 알림.
+ * 누구나 열어요 (비회원도 알림 · 차단).
+ * 알림은 '푸시 받기' 하나예요 (2026-12-07) — 종류별 알림 6개(스터디 세션 · 번개 · 라운지 · 팔로우 · 댓글 · 랭킹)를 없앴어요. 끄면 모든 알림이 알림함에만 남아요.
  * 내 지점(지점 연동 요청 내역 · 상태)은 2026-11-27 다시 넣었어요 — 누구나, 확인 중인 요청이 있으면 '확인 중 N'.
  * 약관 · 개인정보 처리방침은 2026-11-30 다시 넣었어요 — 가입 뒤에도 늘 볼 수 있어야 해요.
  * 회원 탈퇴는 2026-12-03 맨 아래 버전 줄 밑 링크로 다시 넣었어요 — 스토어 심사 요건(앱 안에서 계정 삭제) · 화면은 /me/delete.
@@ -91,17 +92,9 @@ export default function SettingsScreen() {
             }}
           />
         )}
-        {/* 알림은 이름만 (설명 없이 · 2026-11-25) */}
-        {/* 스터디 세션(출석)은 회원만 — 비회원에게는 줄을 안 보여요 */}
         {!notiOk && <LoadRow title="알림 설정" failed={noti.isError} onRetry={() => void noti.refetch()} />}
-        {member && notiOk && <ToggleRow title="스터디 세션 알림" value={set.nSession} onPress={() => toggle({ nSession: !set.nSession })} />}
-        {/* 비회원(연동 전 포함)은 모임 · 이벤트 참여 · 글쓰기 · 랭킹이 잠겨 있어서 그 알림 줄도 안 보여요 — 팔로우 · 마케팅만 */}
-        {member && notiOk && <ToggleRow title="번개 · 이벤트 소식" value={set.nMeet} onPress={() => toggle({ nMeet: !set.nMeet })} />}
-        {/* 라운지 알림: 예전 '동아리 채팅' 값(nClubChat)을 그대로 써요 — 동아리 채팅 · 라운지 새 소식 */}
-        {member && notiOk && <ToggleRow title="라운지 알림" value={set.nClubChat} onPress={() => toggle({ nClubChat: !set.nClubChat })} />}
-        {notiOk && <ToggleRow title="팔로우 알림" value={set.nFriend} onPress={() => toggle({ nFriend: !set.nFriend })} />}
-        {member && notiOk && <ToggleRow title="댓글 · 좋아요 · 인사" value={set.nCmt} onPress={() => toggle({ nCmt: !set.nCmt })} />}
-        {member && notiOk && <ToggleRow title="랭킹 변동" value={set.nRank} onPress={() => toggle({ nRank: !set.nRank })} />}
+        {/* 푸시 받기 하나 (2026-12-07) — 끄면 폰에 안 뜨고 알림함에만 남아요. 누구나 */}
+        {notiOk && <ToggleRow title="푸시 받기" sub="끄면 알림함에만 남아요" value={set.nPush} onPress={() => toggle({ nPush: !set.nPush })} />}
         {notiOk && (
           <ToggleRow
             title="마케팅 정보 수신"
@@ -121,20 +114,10 @@ export default function SettingsScreen() {
           <LoadRow title="효과음" failed={prefs.failed} onRetry={prefs.retry} />
         )}
       </Sec>
-      {LAUNCH.questShare || LAUNCH.block ? (
+      {/* 퀘스트 성공을 팔로워에게 알리기 줄은 추후 업데이트로 보류 (코드 삭제 2026-12-07) */}
+      {LAUNCH.block ? (
       <Sec title="안전">
-        {/* 예전 저장에는 이 값이 없어요 → 없으면 켜진 걸로 (state/quest-share) · 퀘스트 알리기는 LAUNCH.questShare 일 때만 */}
-        {!LAUNCH.questShare ? null : notiOk ? (
-          <ToggleRow
-            title="내 퀘스트 성공을 팔로워에게 알리기"
-            sub="레슨 단계 · 상황 맵 퀘스트를 끝내면 팔로워 알림함에 떠요"
-            value={set.shareProgress !== false}
-            onPress={() => toggle({ shareProgress: set.shareProgress === false })}
-          />
-        ) : (
-          <LoadRow title="퀘스트 공유" failed={noti.isError} onRetry={() => void noti.refetch()} />
-        )}
-        {LAUNCH.block ? <GoRow title="차단한 멤버" value={blocks.data ? `${blocks.data.total}명` : ''} onPress={() => setSheet('block')} /> : null}
+        <GoRow title="차단한 멤버" value={blocks.data ? `${blocks.data.total}명` : ''} onPress={() => setSheet('block')} />
       </Sec>
       ) : null}
       <Sec title="도움">

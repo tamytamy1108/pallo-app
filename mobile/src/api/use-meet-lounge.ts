@@ -6,7 +6,7 @@
  * - 참여 · 취소 · 수락 · 거절 · 모집 닫기 뒤에는 상세를 돌려받은 값으로 바꾸고, 탭 · 신청 목록 · 마이 › 내 모임을 다시 받아요.
  * 가짜 서버일 때는 기기 상태(meet-store)가 바뀌면 탭을 다시 받아요 (가짜 응답이 그 상태로 만들어져서).
  */
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 
 import { findClub, findMeet } from '@/components/meet/club-roles';
@@ -93,7 +93,8 @@ function useMockRefresh() {
 /** 라운지 번개 · 동아리 탭 첫 화면 */
 export function useMeetLounge(p: MeetLoungeParams) {
   useMockRefresh();
-  return useQuery({ ...meetLoungeQuery(p), select: toView });
+  // 지점 · 지역을 바꾸면 새 답이 올 때까지 지금 지도 · 목록을 그대로 둬요 (빈 칸 · 빙글빙글 대신) · 2026-12-07
+  return useQuery({ ...meetLoungeQuery(p), select: toView, placeholderData: keepPreviousData });
 }
 
 /** 고른 날(오늘부터 n일 뒤)의 번개만 — null 이면 전부 */
@@ -113,14 +114,20 @@ export function useClubLoungeList(p: MeetLoungeParams, base: MeetLoungeView['clu
     initialPageParam: 1,
     getNextPageParam: (last: ClubPage, all: ClubPage[]) => (all.reduce((n, x) => n + x.rows.length, 0) < last.totalCount ? all.length + 1 : undefined),
     enabled: !isDefault,
+    // 분류 · 정렬을 바꾸면 새 쪽이 올 때까지 앞 분류 목록을 그대로 (흐리게) · 2026-12-07
+    placeholderData: keepPreviousData,
   });
   const clubs = useMemo(() => q.data?.pages.flatMap((x) => x.rows.map(clubOfRow)) ?? [], [q.data]);
-  if (isDefault) return { clubs: base?.items ?? [], total: base?.total ?? 0, hasNext: false, isPending: !base, isError: false, loadMore: () => {}, refetch: () => {} };
+  if (isDefault) return { clubs: base?.items ?? [], total: base?.total ?? 0, hasNext: false, isPending: !base, stale: false, isError: false, loadMore: () => {}, refetch: () => {} };
+  // 처음 분류를 누를 때는 앞 목록(BFF 첫 쪽)이 쿼리에 없어서 keepPreviousData 로 못 남겨요 → 받는 동안 그 목록을 그대로
+  const fromBase = q.isPending && !!base;
   return {
-    clubs: more ? clubs : clubs.slice(0, 5),
-    total: q.data?.pages[0]?.totalCount ?? 0,
-    hasNext: more && !!q.hasNextPage,
-    isPending: q.isPending,
+    clubs: fromBase ? base.items : more ? clubs : clubs.slice(0, 5),
+    total: fromBase ? base.total : (q.data?.pages[0]?.totalCount ?? 0),
+    hasNext: more && !!q.hasNextPage && !q.isPlaceholderData,
+    isPending: q.isPending && !fromBase,
+    /** 새 분류 목록을 받는 중이라 앞 목록을 보여 주는 중 — 화면이 흐리게 · 누르지 못하게 */
+    stale: fromBase || q.isPlaceholderData,
     isError: q.isError,
     loadMore: () => void q.fetchNextPage(),
     refetch: () => void q.refetch(),

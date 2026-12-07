@@ -23,7 +23,8 @@ import { getLounge, setLoungeTab } from '@/data/lounge-store';
 import { clampPostRatio, plainFraming, type PhotoFraming } from '@/lib/photo-framing';
 import { useMe } from '@/state/me';
 import { seeSparks } from '@/lib/see';
-import { sparkMonthTalk, sparkNote } from '@/state/sparks';
+import { sparkNote } from '@/state/sparks';
+import { talkSparkOf } from '@/lib/talk-spark';
 
 /*
  * 글쓰기 2단계 (프로토타입 lgPostNew · lgPostStep1 · lgPostStep2).
@@ -122,13 +123,13 @@ export default function ComposeScreen() {
     write.mutate(
       { cat: pc[0], text: t, photos: drafts, ratio: r, branchCode: pickedCode, who: me.name },
       {
-        onSuccess: (p) => {
+        onSuccess: () => {
           // 올린 글이 안 보이는 탭이면 커뮤니티로
           const tab = getLounge().tab;
           if (tab !== 'all' && tab !== 'com') setLoungeTab('com');
           close();
-          // 이달의 소통: 실서버는 응답(sparks)으로, 가짜 서버는 앱 장부로 (마지막 점검 2026-12-07 — 글을 써도 안 쌓였어요)
-          const got = p.sparks ?? sparkMonthTalk();
+          // 이달의 소통: 가짜 서버만 앱 장부로 — 실서버는 서버가 커밋 뒤 주고 알림(푸시 SPARK)으로 알려요 (2026-12-07)
+          const got = talkSparkOf();
           showToast('커뮤니티에 올렸어요' + sparkNote(got), seeSparks(got));
         },
         onError: (e: unknown) => showToast(apiErrorMessage(e)),

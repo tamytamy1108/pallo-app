@@ -21,7 +21,7 @@ export function useSyncNotificationSettings(enabled = true) {
   return q;
 }
 
-const TOGGLE_KEYS = ['nSession', 'nMeet', 'nClubChat', 'nFriend', 'nCmt', 'nRank', 'nMkt', 'shareProgress'] as const;
+const TOGGLE_KEYS = ['nPush', 'nMkt', 'shareProgress'] as const;
 const pickToggles = (): NotificationToggles & { mktAt: string } => {
   const s = getSettings();
   return { ...(Object.fromEntries(TOGGLE_KEYS.map((k) => [k, s[k]])) as NotificationToggles), mktAt: s.mktAt };
@@ -53,7 +53,7 @@ export function useSaveNotificationSettings() {
 
 /**
  * 루트 레이아웃에 두는 빈 칸 (실서버만) — 로그인 뒤 알림 설정을 받아 둬요. 설정 화면을 열지 않아도
- * 퀘스트 알리기(state/quest-share)가 서버의 shareProgress 를 읽게. 빠지면(탈퇴 등) 처음 값으로 돌려요. 가짜 서버는 기기 값 그대로.
+ * 기기 설정이 서버 값을 따르게. 빠지면(탈퇴 등) 처음 값으로 돌려요. 가짜 서버는 기기 값 그대로.
  */
 export function NotificationSettingsSync() {
   const enabled = !apiConfig.useMock;

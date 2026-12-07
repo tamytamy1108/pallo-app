@@ -4,7 +4,7 @@
  *   · 대기 중 가입 인사 남기기 · 바꾸기 `PUT /members/me/greeting`(204 — 방장이 승인하면 게시판 '가입 인사' 글이 돼요)
  *   · 방장 `POST /join-requests/{membershipId}/approve` · `/reject` · `POST /members/{membershipId}/kick` (사유) · 동아리 닫기 `POST /close`
  *   · 호스트 넘기기: 방장 `POST /host-handover`(받을 멤버십 id) · `DELETE /host-handover` 취소, 받는 사람 `POST /host-handover/accept` · `/decline`
- * - 게시판: `GET · POST /board-posts`(글쓰기 응답 `sparks` = 첫 글 · 첫 인사 보상) · `PUT /board-posts/{postId}` 고치기(쓴 사람) · `PUT /board-posts/{postId}/pin` · `POST · DELETE /board-posts/{postId}/likes` · `DELETE /board-posts/{postId}`
+ * - 게시판: `GET · POST /board-posts` · `PUT /board-posts/{postId}` 고치기(쓴 사람) · `PUT /board-posts/{postId}/pin` · `POST · DELETE /board-posts/{postId}/likes` · `DELETE /board-posts/{postId}`
  *   · 댓글 `GET · POST /board-posts/{postId}/comments` · `DELETE /board-posts/{postId}/comments/{commentId}` · 글 사진 `POST /uploads/images/club-board-photo`
  * - 정기 모임: `GET · POST /meetings` · `DELETE /meetings/{meetingId}` · `POST /meetings/{meetingId}/participants` · `DELETE …/participants/me`
  *   · 회차 인사말 `PUT …/participants/me/greeting` · 빈자리 알림 `PUT · DELETE /meetings/{meetingId}/vacancy-alert`
@@ -61,8 +61,6 @@ export type ClubBoardPostRow = {
   canComment: boolean;
   createdAt: string;
   imagePaths: string[];
-  /** 이 글로 받은 스파크 — 글쓰기 응답에만 (첫 글 · 첫 인사 +20, 이미 받았으면 0). 목록 · 상세는 0 */
-  sparks?: number;
 };
 
 export type ClubBoardPostBody = { category: ClubBoardCategory; title: string; content: string; pinned: boolean; imagePaths: string[] };

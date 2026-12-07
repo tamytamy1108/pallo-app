@@ -24,17 +24,17 @@ type Story = StoryObj<typeof meta>;
 
 /** 처음 값 */
 export const Default: Story = {};
-/** 알림 모두 끔 · 효과음 끔 · 랭킹 이름 숨김 */
+/** 푸시 받기 끔 · 효과음 끔 */
 export const AllOff: Story = {
   beforeEach: fresh({}, () => {
-    updateSettings({ nSession: false, nSession1h: false, nMeet: false, nClubChat: false, nFriend: false, nCmt: false, nRank: false });
+    updateSettings({ nPush: false });
     setSfxOn(false);
   }),
 };
-/** 알림 모두 켬 · 광고 수신 동의(날짜) · 말하기 어려워요 · 소리 끄기 켬 */
+/** 푸시 받기 켬 · 광고 수신 동의(날짜) · 말하기 어려워요 · 소리 끄기 켬 */
 export const AllOn: Story = {
   beforeEach: fresh({}, () => {
-    updateSettings({ nSession: true, nSession1h: true, nMeet: true, nClubChat: true, nFriend: true, nCmt: true, nRank: true });
+    updateSettings({ nPush: true });
     setMarketing(true);
     setNoSpeak(true);
     setNoListen(true);

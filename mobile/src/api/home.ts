@@ -277,7 +277,7 @@ export function fetchLaunchPopups({ signal }: Opts = {}): Promise<LaunchPopup[]>
   return http.get('/popups', { signal });
 }
 
-/* ───────── 함께 가자 · 퀘스트 성공 알리기 (추가 제안 · docs/frontend/api-additions.md) ───────── */
+/* ───────── 함께 가자 (추가 제안 · docs/frontend/api-additions.md) ───────── */
 
 /**
  * POST /me/courses/:id/invites — 사전 출석한 수업에 팔로우한 멤버를 불러요 → 받는 사람마다 푸시 + 알림함 '같이 갈래요? · ○○님이 오늘 19:30 영어 세션에 가요'.
@@ -290,13 +290,4 @@ export function sendSessionInvite({ courseId, date, codes }: { courseId: string;
       return { sent: codes.length };
     });
   return http.post(`/me/courses/${encodeURIComponent(courseId)}/invites`, { date, memberCodes: codes });
-}
-
-/** 퀘스트(레슨 단계 · 상황 장면) 성공 → 서버가 내 팔로워에게 알려요 (설정 shareProgress · 서버가 묶어 보내기). 보내고 잊어요 */
-export function sendQuestDone({ key, title, href }: { key: string; title: string; href: string }): Promise<void> {
-  if (apiConfig.useMock)
-    return mock('questDone', () => {
-      if (__DEV__) console.info('[mock] POST /me/progress/events', { key, title, href });
-    });
-  return http.post('/me/progress/events', { type: 'quest_completed', key, title, deepLink: href });
 }

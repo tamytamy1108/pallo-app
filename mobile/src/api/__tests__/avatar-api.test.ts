@@ -1,4 +1,6 @@
+import type { CatalogWearable } from '@/api/onboarding';
 import { avFresh } from '@/data/my';
+import { applyAvatarCatalog, resetAvatarCatalog } from '@/state/av-catalog';
 import { getMyAvatar } from '@/state/avatar';
 import { getMe, updateMe } from '@/state/me';
 
@@ -8,6 +10,32 @@ jest.mock('../config', () => ({
   apiConfig: { env: 'dev', baseUrl: '', useMock: true, mockDelayMs: 0, timeoutMs: 15000 },
 }));
 
+
+/** 서버 카탈로그의 모자 (이름 · 가격의 단일 출처는 서버 — 앱엔 목록이 없어요) */
+const hat = (code: string, name: string, price: number): CatalogWearable => ({
+  code,
+  slot: 'hat',
+  name,
+  rarity: 'RARE',
+  acquisition: 'SHOP',
+  price,
+  rewardLabel: null,
+  version: 1,
+  layers: [{ url: `https://cdn/${code}.png`, rect: [0, 0, 1, 1], z: 700, tint: null, part: null }],
+  hat: { cover: false, clipY: null },
+  flipUrl: null,
+});
+
+beforeEach(() =>
+  applyAvatarCatalog({
+    formatVersion: 1,
+    canvas: { width: 680, height: 580 },
+    bodyBox: { x: 35, y: 214, width: 520, height: 332 },
+    pallolos: [],
+    items: [hat('h-witch', '마녀 모자', 500), hat('h-grad', '학사모', 400)],
+  }),
+);
+afterEach(resetAvatarCatalog);
 
 describe('꾸미기 API (가짜 서버)', () => {
   it('서버 모양으로 바꿨다가 되돌려도 같아요', () => {

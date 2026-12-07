@@ -12,10 +12,11 @@
  * 함께하는 인원(participantCount) = 주최 1명 + 신청, 정원에 닿으면 서버가 신청을 막아요(409).
  *
  * 참여 전 설문(지점이 만든 '신청 설문')은 상세 · 신청 · 취소 응답의 applicationSurvey 로 와요 — 답은 참여 신청 본문(surveyAnswers)으로 함께 보내고
- * (필수 질문을 빼면 400, 신청도 안 돼요), 취소하면 서버가 지워요. 아직 입금 확인 · 빈자리 알림 API 는 없어요.
+ * (필수 질문을 빼면 400, 신청도 안 돼요), 취소하면 서버가 지워요.
+ * 입금 확인은 없어요 — 참가비는 안내 정보이고, 입금 계좌(account)는 지점이 이벤트마다 등록해요. 빈자리 알림 · 후기는 api/event-extras.ts.
  * 가짜 서버(EXPO_PUBLIC_API_MOCK=1)는 이 파일의 목록을 읽어요. 제안이 승인되면(가짜 서버 mockDecideEventProposal) 여기에 한 줄 생겨요.
  */
-import { EVENTS, type EventItem } from '@/data/events';
+import { EVENT_ACCOUNT, EVENTS, SAMPLE_EVENT_ACCOUNT, type EventItem } from '@/data/events';
 import { MONTHS } from '@/data/meet';
 import { MEMBERS } from '@/data/my';
 import { getMe } from '@/state/me';
@@ -62,7 +63,7 @@ export type ServerEvent = {
   applied: boolean;
   /** 참여 전 설문 — 상세 · 신청 · 취소 응답에만 (목록 · 없으면 null). 가짜 서버는 안 채워요 */
   applicationSurvey?: ServerApplicationSurvey | null;
-  /** 입금 계좌 — 상세 · 신청 · 취소 응답에만. 참가비 있는 이벤트이고 지점이 지점 안내에 계좌를 적었을 때만 (아니면 null) */
+  /** 입금 계좌 — 상세 · 신청 · 취소 응답에만. 참가비 있는 이벤트에 지점이 등록한 계좌 (무료면 null). 입금 확인 절차는 없어요 */
   account?: { bankName: string; accountNumber: string; holder: string } | null;
   /** 문의 전화 — 상세 · 신청 · 취소 응답에만. 지점이 직접 연 이벤트이고 지점 안내에 전화번호를 적었을 때만 (회원 주최면 null). hours = 통화 가능 시간 */
   contact?: { phone: string; hours: string | null } | null;
@@ -111,7 +112,7 @@ const SAMPLE_CATEGORY: Record<EventItem['ev'], string> = { party: 'PARTY', class
 
 /**
  * 가짜 서버가 처음 들고 있는 이벤트 — 예시 이벤트(data/events EVENTS)를 서버 모양으로 (id 그대로, 다가오는 것 · 지난 것 섞여 있어요).
- * 서버 모양에 없는 예시 값(설문 · 계좌 · 연락처 · 소개 …)은 화면 쪽 withSampleExtras 가 같은 id 로 채워요.
+ * 서버 모양에 없는 예시 값(설문 · 연락처 · 소개 …)은 화면 쪽 withSampleExtras 가 같은 id 로 채워요. 계좌는 이벤트 값이라 여기서 실어요(mockAccount).
  * '전 지점' 이벤트는 지점 코드가 비어 있어요(진짜 서버엔 없는 모양 — 지점을 골라도 늘 보여요).
  */
 function sampleEvents(): ServerEvent[] {
@@ -142,8 +143,16 @@ function sampleEvents(): ServerEvent[] {
       status: 'OPEN',
       participantCount: e.cur,
       applied: false,
+      account: mockAccount(e.id, e.fee ?? 0),
     };
   });
+}
+
+/** 가짜 서버 입금 계좌 — 진짜 서버처럼 이벤트 값(유료만). 예시 이벤트는 EVENT_ACCOUNT, 나머지는 SAMPLE_EVENT_ACCOUNT. */
+function mockAccount(id: string, fee: number): ServerEvent['account'] {
+  if (fee <= 0) return null;
+  const [bankName, accountNumber, holder] = EVENT_ACCOUNT[id] ?? SAMPLE_EVENT_ACCOUNT;
+  return { bankName, accountNumber, holder };
 }
 
 let mockEvents: ServerEvent[] = apiConfig.useMock ? sampleEvents() : [];
@@ -178,6 +187,8 @@ export function openMockEventFrom(p: EventProposal, hostName: string, id = `mock
     status: 'OPEN',
     participantCount: 1,
     applied: false,
+    // 진짜 서버에선 매니저가 승인할 때 계좌를 넣어요 — 가짜 서버는 예시 계좌로
+    account: mockAccount(id, p.fee),
   };
   mockEvents = [...mockEvents.filter((e) => e.id !== id), ev];
   return ev;

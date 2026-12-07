@@ -6,7 +6,6 @@
 import { addNoti } from '@/components/home/noti-state';
 import { REWARD, REWARDS } from '@/data/rewards';
 import { createStore } from '@/lib/store';
-import { grantAvatarItems } from '@/state/avatar';
 import { deviceRewards } from '@/state/ledger';
 
 type RewardState = {
@@ -34,13 +33,13 @@ const eul = (w: string) => {
   return c >= 0 && c < 11172 && c % 28 ? '을' : '를';
 };
 
-/** 보상 지급: 아이템을 가진 것에 넣고 · 받은 창 · 알림 (서버가 자동 지급한 결과를 받았을 때와 같아요). 처음 받았으면 true
+/** 보상 지급: 받은 창 · 알림 (서버가 자동 지급한 결과를 받았을 때와 같아요). 처음 받았으면 true
+ * 아이템을 가진 것은 서버 카탈로그 owned 가 정해요 — 기기에서 더하지 않아요
  * noti: false 면 알림은 부르는 쪽이 따로 (주간 랭킹처럼 스파크와 한 줄로 알릴 때) */
 export function grantReward(id: string, { noti = true }: { noti?: boolean } = {}): boolean {
   const r = REWARD[id];
   if (!deviceRewards()) return false; // 실서버: 서버 보상(GET /me/rewards)이 생길 때까지 기기에서 주지 않아요 (2026-12-03)
   if (!r || store.get().got[id]) return false;
-  grantAvatarItems(r.items);
   store.set((s) => ({ ...s, progress: { ...s.progress, [id]: r.need }, got: { ...s.got, [id]: Date.now() } }));
   if (noti) addNoti({ id: `reward-${id}`, kind: 'event', icon: 'flag', text: `시즌 보상 · ${r.name}${eul(r.name)} 받았어요! ${r.rule}${eul(r.rule)} 채웠어요. 내 리워드에서 볼 수 있어요`, time: '방금', href: '/me/rewards', read: false });
   return true;

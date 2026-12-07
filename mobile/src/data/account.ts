@@ -379,16 +379,12 @@ export function sentNoteReactions(id: string) {
 
 /** 설정 기본값 (프로토타입 SET0 · 효과음은 @/lib/feedback 이 따로 가져요) */
 export const SETTINGS_DEFAULT = {
-  nSession: true,
+  /** 푸시 받기 (서버 push) — 끄면 어떤 알림도 폰에 안 떠요, 알림함에는 그대로 남아요. 종류별 알림 설정은 없어요 (2026-12-07) */
+  nPush: true,
   nSession1h: true,
-  nMeet: true,
-  nClubChat: true,
-  nFriend: true,
-  nCmt: true,
-  nRank: false,
   nMkt: false,
   profile: '전체 공개',
-  /** 내 퀘스트 성공(레슨 단계 · 상황 장면)을 팔로워에게 알리기 (A 추가 · shareProgress). 예전 저장에 없으면 켜진 걸로 봐요 */
+  /** 내 퀘스트 성공(레슨 단계 · 상황 장면)을 팔로워에게 알리기 (A 추가 · shareProgress). 예전 저장에 없으면 켜진 걸로 봐요 · 앱 기능은 추후 업데이트로 보류(코드 삭제 2026-12-07) — 서버 칸이라 값만 남겨요 */
   shareProgress: true,
   goal: 2,
   lang: '영어',

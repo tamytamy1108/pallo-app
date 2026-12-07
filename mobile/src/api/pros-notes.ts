@@ -10,11 +10,12 @@
  * 이름은 모두 앱 표시명(닉네임)이에요.
  * 다른 멤버 얼굴은 서버가 합성한 이미지 주소(avatarPath)를 받은 그대로 써요 — 없으면 이름으로 그린 얼굴.
  *
- * `extras` 는 서버에 아직 없는 칸 — 가짜 서버만 채워요(항목 종류 · 예문 · 반에 남긴 인사).
- * 서버 응답엔 없으니 화면은 그 칸을 그리지 않아요(항목 종류는 '질문', 예문 없음).
+ * 항목 종류는 서버 질문의 `type`(분류 배치가 매긴 주 유형 · 분류 전이면 null)으로 정해요 — 뜻 · 표현 · 바로잡기 · 질문 (api/use-pros-note tagOf).
+ * `extras` 는 서버에 아직 없는 칸 — 가짜 서버만 채워요(항목 종류 · 예문 · 반에 남긴 인사). 실서버엔 예문 · 반에 남긴 인사를 담을 곳이 없어
+ * 화면이 그 칸을 그리지 않아요(예문 없음 · 인사 없음). 오늘 준비 중인 노트는 GET /me/pros-notes/preparing.
  */
 import { getNoteState, markNoteRead, saveDiary, setNoteMessage, setNoteThanks, type NoteMessage } from '@/components/account/store';
-import { DIARY_EXAMPLES, MY_TEAMS, noteReactions, PRO_NOTES, PRO_SENT_NOTES, sentNoteReactions, teamNameByNo, TODAY, type ProNoteTag } from '@/data/account';
+import { DIARY_EXAMPLES, MY_TEAMS, noteReactions, PN_WAIT, PRO_NOTES, PRO_SENT_NOTES, sentNoteReactions, teamNameByNo, TODAY, type ProNoteTag } from '@/data/account';
 import { getMe } from '@/state/me';
 
 import { http, type Page } from './client';
@@ -25,6 +26,9 @@ import { mock, mockNotFound } from './mock';
 type Opts = { signal?: AbortSignal };
 
 export type ProsNoteAnswerStatus = 'ANSWERING' | 'ANSWERED' | 'FAILED';
+
+/** 질문 주 유형 — 백엔드 ProsNoteQuestionType (분류 배치 · LLM). 모르는 값이 와도 '질문'으로 그려요 */
+export type ProsNoteQuestionType = 'MEANING' | 'COMPARE' | 'TRANSLATE' | 'GRAMMAR' | 'EXAMPLE' | 'USAGE' | 'PRONUNCIATION' | 'NOT_A_QUESTION' | 'OTHER';
 
 /** 노트 머리 — 목록 한 줄이자 상세 위쪽 (백엔드 ProsNoteSummaryResponse) */
 export type ProsNoteSummary = {
@@ -97,8 +101,10 @@ export type ProsNoteDetailBase = {
     answer: string | null;
     status: ProsNoteAnswerStatus;
     askedAt: string;
+    /** 주 유형 — 아직 분류 전이거나 고친 뒤 다시 분류되기 전이면 null (가짜 서버는 없고 extras.tags 를 써요) */
+    type?: ProsNoteQuestionType | null;
   }[];
-  /** 서버에 아직 없는 칸 (가짜 서버만) — 없으면 그 칸을 안 그려요 */
+  /** 서버에 아직 없는 칸 (가짜 서버만) — 없으면 항목 종류는 type 으로, 예문 · 인사는 안 그려요 */
   extras?: {
     /** 질문마다 항목 종류 · 예문 (questions 와 같은 순서) */
     tags: ProNoteTag[];
@@ -122,8 +128,6 @@ export type ProsNoteDetail = ProsNoteDetailBase & {
 export type ProsNoteThanksState = {
   thanked: boolean;
   thanksCount: number;
-  /** 고마워요로 받은 이달의 소통 스파크 (실서버 · 그 달 처음이면 30 · 백엔드가 아직 안 보내면 없음 · 2026-12-07) */
-  sparks?: number;
 };
 
 /** 그 노트에 쓴 내 스터디 일기 (나만 봐요) — 스티커 키 · 질문 번호의 뜻은 data/account DIARY_STICKERS · DIARY_QUESTIONS */
@@ -135,6 +139,9 @@ export type StudyDiaryRow = { course: ProsNoteSummary['course']; leaderName: str
 export type StudyDiaryPage = Page<StudyDiaryRow> & { totalCount: number };
 
 export type ProsNoteBox = 'RECEIVED' | 'SENT';
+
+/** 오늘 내가 받게 될, 리더가 아직 쓰는 중인 노트 (백엔드 ProsNotePreparingV2Response) — 끝 시각(course.endTime)에 보내 줘요 */
+export type ProsNotePreparing = { noteId: string; course: ProsNoteSummary['course']; leaderName: string };
 
 /** 목록 한 줄 — 받은 노트를 아직 안 열었으면 unread (보낸 노트는 늘 false) */
 export type ProsNoteListItem = { note: ProsNoteSummary; unread: boolean };
@@ -265,6 +272,25 @@ export function fetchProsNotes(params: ProsNoteListParams, { signal }: Opts = {}
   if (apiConfig.useMock) return mock('prosNotes', () => mockProsNotes(params));
   const { box, courseId, cursor, limit } = params;
   return http.get('/me/pros-notes', { query: { box, courseId: courseId ?? undefined, cursor: cursor ?? undefined, limit }, signal });
+}
+
+/** 가짜 서버: 예시 하나 (프로토타입 PN_WAIT) */
+function mockPreparing(): ProsNotePreparing[] {
+  const date = `${TODAY.getFullYear()}-${pad(TODAY.getMonth() + 1)}-${pad(TODAY.getDate())}`;
+  const [, time = '21:00'] = PN_WAIT.when.split(' ');
+  return [
+    {
+      noteId: 'pn-wait',
+      course: { courseId: mockCourseId(PN_WAIT.team), title: teamNameByNo(PN_WAIT.team), languageLabel: '영어', branchName: getMe().branch, date, time, endTime: PN_WAIT.end },
+      leaderName: PN_WAIT.pro,
+    },
+  ];
+}
+
+/** GET /me/pros-notes/preparing — 오늘 내가 받게 될, 리더가 쓰는 중인 노트 (회차 시각순 · 없으면 빈 목록) */
+export function fetchProsNotesPreparing({ signal }: Opts = {}): Promise<ProsNotePreparing[]> {
+  if (apiConfig.useMock) return mock('prosNotesPreparing', () => mockPreparing());
+  return http.get('/me/pros-notes/preparing', { signal });
 }
 
 /** GET /me/pros-notes/{id} */

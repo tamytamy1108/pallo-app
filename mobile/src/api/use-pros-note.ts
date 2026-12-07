@@ -1,21 +1,34 @@
 /**
  * PRO'S NOTE 목록(GET /me/pros-notes) · 한 장(GET /me/pros-notes/{id}) 을 노트 화면 부품 모양(ProNote 항목 튜플)으로 바꾸고, 받은 노트면 열람을 남겨요.
- * 서버에 아직 없는 칸(항목 종류 · 예문 · 반에 남긴 인사)은 extras 가 없으면 비워 두고 화면이 그리지 않아요.
+ * 항목 종류는 서버 질문 type(분류 배치의 주 유형)으로 정해요(tagOf · 가짜 서버는 extras.tags). 예문 · 반에 남긴 인사는 서버에 담을 곳이 없어
+ * extras(가짜 서버)가 없으면 비워 두고 화면이 그리지 않아요.
  * 받은 사람의 반응(고마워요 · 감사 인사 · 스터디 일기)도 여기 — 바꾸는 훅이 성공하면 그 노트 · 일기 목록을 다시 받아요.
  */
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import { PN_WAIT, type Diary, type ProNote } from '@/data/account';
+import type { Diary, ProNote, ProNoteTag } from '@/data/account';
 
-import { apiConfig } from './config';
 import { ApiError } from './errors';
-import type { ProsNoteBox, ProsNoteDetail, ProsNoteListItem, ProsNoteMember, ProsNoteMessage, ProsNoteMessageInput, ProsNoteSummary, StudyDiary, StudyDiaryRow } from './pros-notes';
+import type {
+  ProsNoteBox,
+  ProsNoteDetail,
+  ProsNoteListItem,
+  ProsNoteMember,
+  ProsNoteMessage,
+  ProsNoteMessageInput,
+  ProsNotePreparing,
+  ProsNoteQuestionType,
+  ProsNoteSummary,
+  StudyDiary,
+  StudyDiaryRow,
+} from './pros-notes';
 import {
   deleteProsNoteMessage,
   editProsNoteMessage,
   fetchProsNoteDiary,
   fetchProsNotes,
+  fetchProsNotesPreparing,
   fetchStudyDiaries,
   markProsNoteRead,
   saveProsNoteDiary,
@@ -73,11 +86,32 @@ function headView(s: ProsNoteSummary): Omit<NoteView, 'items' | 'bye' | 'thanked
   };
 }
 
+/**
+ * 질문 주 유형(서버 분류) → 노트 항목 종류. 뜻 묻기는 '뜻', 문법 · 왜 그렇게 쓰는지는 '바로잡기', 표현을 배우는 질문(번역 · 쓰임 · 예문 · 비교 · 발음)은 '표현',
+ * 나머지(질문이 아님 · 기타 · 아직 분류 전 · 모르는 값)는 '질문'.
+ */
+export function tagOf(type: ProsNoteQuestionType | null | undefined): ProNoteTag {
+  switch (type) {
+    case 'MEANING':
+      return '뜻';
+    case 'GRAMMAR':
+      return '바로잡기';
+    case 'TRANSLATE':
+    case 'USAGE':
+    case 'EXAMPLE':
+    case 'COMPARE':
+    case 'PRONUNCIATION':
+      return '표현';
+    default:
+      return '질문';
+  }
+}
+
 export function toNoteView(d: ProsNoteDetail): NoteView {
   const x = d.extras;
   return {
     ...headView(d.note),
-    items: d.questions.map((q, i) => [x?.tags[i] ?? '질문', q.question, q.answer ?? noAnswer(q.status), x?.examples[i] ?? []]),
+    items: d.questions.map((q, i) => [x?.tags[i] ?? tagOf(q.type), q.question, q.answer ?? noAnswer(q.status), x?.examples[i] ?? []]),
     bye: x?.bye ?? '',
     thanked: d.thanked,
     thanksN: d.thanksCount,
@@ -117,9 +151,22 @@ export function useProsNotes(box: ProsNoteBox, courseId: string | null = null) {
   });
 }
 
-/** '오늘 n팀 노트 준비 중' — 서버에 아직 없어 가짜 서버일 때만 예시를 돌려요 (실서버는 null = 안 그림) */
-export function useNoteWait() {
-  return apiConfig.useMock ? PN_WAIT : null;
+/** '오늘 ○○ 노트 준비 중' 한 줄 — 수업 이름 · 보내 줄 시각(수업 끝) · 리더 이름 */
+export type NoteWaitView = { key: string; title: string; end: string; pro: string };
+
+const toNoteWait = (p: ProsNotePreparing): NoteWaitView => ({ key: p.noteId, title: p.course.title, end: p.course.endTime, pro: p.leaderName });
+
+/**
+ * '오늘 ○○ 노트 준비 중' — 오늘 수업에서 같은 테이블 리더가 아직 쓰는 중인 노트 (GET /me/pros-notes/preparing). 없으면 빈 목록이라 안 그려요.
+ * 리더가 보내면 받은 노트 목록으로 옮겨 가요.
+ */
+export function useNoteWait(): NoteWaitView[] {
+  const q = useQuery({
+    queryKey: queryKeys.prosNotesPreparing,
+    queryFn: ({ signal }) => fetchProsNotesPreparing({ signal }),
+    select: (rows) => rows.map(toNoteWait),
+  });
+  return q.data ?? [];
 }
 
 /** 노트 한 장 — 받은 노트를 처음 받아 오면 열람을 남기고 마이 '새 노트 n' 을 다시 받아요 */

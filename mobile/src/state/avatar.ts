@@ -1,20 +1,24 @@
 /**
- * 내 캐릭터 꾸미기 — 저장한 모습 · 가진 아이템. 맞는 API: `GET · POST /me/avatar`.
+ * 내 캐릭터 꾸미기 — 저장한 모습. 맞는 API: `GET · POST /me/avatar`.
+ * 가진 것은 여기 없어요 — 서버 카탈로그의 항목별 owned(state/av-catalog useOwned · getOwned)가 단일 출처예요.
  * 담당: 마이 A. 스파크 잔액은 state/me 의 sparks 를 같이 써요.
  * 저장하기 전 고르는 중인 모습(draft)은 꾸미기 화면이 들고 있어요 — [원래대로] = 여기 저장된 모습.
  */
-import { AV_BG, AV_ITEM, AV_OWN0, avFresh, type AvBg, type AvCat, type Avatar, type AvItem } from '@/data/my';
+import { avFresh, type AvBg, type AvCat, type Avatar, type AvItem } from '@/data/my';
 import { createStore } from '@/lib/store';
-import { avBgs, avItem } from '@/state/av-catalog';
+import { avBgs, avItem, getOwned, useOwned } from '@/state/av-catalog';
 import { award } from '@/state/ledger';
 import { getMe } from '@/state/me';
 
-type AvatarState = { saved: Avatar; own: string[] };
+type AvatarState = { saved: Avatar };
 
 // 기기에 남아요 (프로토타입 `pallo-av`)
-const store = createStore<AvatarState>({ saved: avFresh(), own: AV_OWN0 }, { persist: { key: 'avatar', load: loadAvatar } });
+const store = createStore<AvatarState>({ saved: avFresh() }, { persist: { key: 'avatar', load: loadAvatar } });
 
-/** 저장된 모습 · 가진 것 확인: 아이템 목록이 바뀌어 없어진 것은 빼고, 새로 생긴 기본 아이템은 더해요 */
+/**
+ * 저장된 모습 확인: 모양이 맞는 값만 남겨요 (예전에 남긴 가진 것 own 은 버려요). 코드가 지금 카탈로그에 있는지는 보지 않아요 —
+ * 카탈로그는 서버가 정하고(앱을 켤 때는 아직 못 받았어요), 모르는 코드는 그리지 않을 뿐이에요.
+ */
 function loadAvatar(saved: unknown, initial: AvatarState): AvatarState {
   if (!saved || typeof saved !== 'object') return initial;
   const s = saved as Partial<AvatarState>;
@@ -24,27 +28,25 @@ function loadAvatar(saved: unknown, initial: AvatarState): AvatarState {
   const eq = { ...fresh.eq };
   (Object.keys(eq) as AvCat[]).forEach((cat) => {
     const id = a.eq[cat];
-    if (id === null || (typeof id === 'string' && AV_ITEM[id])) eq[cat] = id;
+    if (id === null || (typeof id === 'string' && id)) eq[cat] = id;
   });
   // 예전 저장값(몸 = color · 직접 고른 '#…' 배경 색)은 버리고 팔로로 code · 배경 code 만 남겨요. 머리 색 hc 는 '#RRGGBB' 면 그대로
   const old = a as Partial<Avatar> & { color?: unknown };
   const want = typeof old.body === 'string' ? old.body : old.color;
   // 팔로로는 서버가 정해요(app-hub 에서 새로 올릴 수 있어요) — code 면 그대로 두고, 그림은 서버 카탈로그에서 찾아요
   const body = typeof want === 'string' && want && !want.startsWith('#') ? want : fresh.body;
-  const bg = typeof a.bg === 'string' && AV_BG.some((b) => b.id === a.bg) ? a.bg : fresh.bg;
+  const bg = typeof a.bg === 'string' && a.bg ? a.bg : fresh.bg;
   const hc = typeof a.hc === 'string' && /^#[0-9A-Fa-f]{6}$/.test(a.hc) ? a.hc : fresh.hc;
-  const own = Array.isArray(s.own) ? [...new Set([...AV_OWN0, ...s.own.filter((k): k is string => typeof k === 'string')])] : initial.own;
   return {
     saved: { body, bg, hc, eq, say: typeof a.say === 'string' ? a.say : '', flip: false }, // 좌우 바꾸기는 뺐어요 — 예전에 뒤집어 둔 캐릭터도 기본 방향으로
-    own,
   };
 }
 
 /** 저장된 내 모습 (홈 맵 · 마이 · 프로필 · 랭킹이 같이 써요) */
 export const useMyAvatar = () => store.useStore((s) => s.saved);
 export const getMyAvatar = () => store.get().saved;
-export const useOwned = () => store.useStore((s) => s.own);
-export const getOwned = () => store.get().own;
+/** 가진 것 = 서버 카탈로그 owned (state/av-catalog) — 꾸미기가 여기서 같이 읽어요 */
+export { getOwned, useOwned };
 
 /** 가진 것만 고를 수 있어요 (프로토타입 avOwn) */
 export const isOwned = (own: readonly string[], key: string) => own.includes(key);
@@ -131,24 +133,17 @@ export function setAvatarBody(body: string) {
   store.set((s) => ({ ...s, saved: { ...cloneAvatar(s.saved), body } }));
 }
 
-/** 사고 저장하기: 스파크가 모자라면 저장하지 않고 모자란 수를 돌려줘요 */
+/** 사고 저장하기 (가짜 서버): 스파크가 모자라면 저장하지 않고 모자란 수를 돌려줘요. 가진 것은 서버 카탈로그가 정해서 여기서 더하지 않아요 */
 export function buyAndSave(d: Avatar): { ok: true; cost: number; need: string[] } | { ok: false; short: number } {
-  const { own } = store.get();
-  const { cost, need } = avatarCost(d, own);
+  const { cost, need } = avatarCost(d, getOwned());
   const sparks = getMe().sparks;
   if (cost > sparks) return { ok: false, short: cost - sparks };
-  const add = ['bg:' + d.bg, ...Object.values(d.eq).filter((x): x is string => !!x)].filter((k) => !isOwned(own, k));
   award({ id: `shop:${Date.now()}`, type: 'shop', currency: 'sparks', amount: -cost });
-  store.set({ saved: cloneAvatar(d), own: [...own, ...add] });
+  store.set({ saved: cloneAvatar(d) });
   return { ok: true, cost, need };
 }
 
-/** 보상으로 받은 아이템을 가진 것에 넣어요 (스파크는 그대로 · state/rewards grantReward) */
-export function grantAvatarItems(keys: readonly string[]) {
-  store.set((s) => ({ ...s, own: [...new Set([...s.own, ...keys])] }));
-}
-
-/** 서버가 돌려준 모습 · 가진 것으로 바꿔요 (api/avatar.ts — POST /me/avatar 응답) */
-export function applyAvatarState(s: { saved: Avatar; own: readonly string[] }) {
-  store.set({ saved: cloneAvatar(s.saved), own: [...new Set([...AV_OWN0, ...s.own])] });
+/** 서버가 돌려준 모습으로 바꿔요 (api/avatar.ts — GET · POST /me/avatar 응답) */
+export function applyAvatarState(s: { saved: Avatar }) {
+  store.set({ saved: cloneAvatar(s.saved) });
 }
