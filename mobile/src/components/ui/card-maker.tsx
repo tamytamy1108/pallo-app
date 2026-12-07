@@ -6,6 +6,7 @@ import { PText, tightLines } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
+import { fitCardLine } from '@/lib/script-fonts';
 import { CARD_COLORS, CARD_DESIGNS, cardDark, fitWordSize, newCard, resolveDesign, type CardDesign, type MadeCard } from '@/data/poster-colors';
 
 import { CardArt } from './card-art';
@@ -47,6 +48,7 @@ type Props = {
   renderPreview?: (card: MadeCard, words: string[], w: number, h: number) => ReactNode;
   /** 글자 다듬기 (예: 챌린지는 영어 대문자만) */
   clean?: (t: string) => string;
+  /** 한 줄 한도 (칸 수: 한글 · 일본어 · 중국어 1.5칸 · 그 밖 1칸) — 입력 칸 글자 수 한도도 같은 값 */
   maxLength?: number;
   /** 목록에서 보이는 모양 미리보기 (번개 목록 카드 · 동아리 썸네일) — width: 칸 안쪽 폭 */
   listPreview?: { label: string; render: (card: MadeCard, words: string[], width: number) => ReactNode };
@@ -65,7 +67,8 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
     haptic('select');
     onChange(value ? null : newCard(defaultColor));
   };
-  const setWord = (i: number, t: string) => card && onChange({ ...card, words: card.words.map((w, k) => (k === i ? clean(t) : w)) });
+  // 한 줄 한도는 폭으로 (한글 · 일본어 · 중국어 1.5칸 · 그 밖 1칸 — maxLength 12 면 한글 8자 · 영문 12자, lib/script-fonts fitCardLine)
+  const setWord = (i: number, t: string) => card && onChange({ ...card, words: card.words.map((w, k) => (k === i ? fitCardLine(clean(t), maxLength) : w)) });
   const pickDesign = (design: CardDesign) => {
     if (!card || resolveDesign(card.design) === design) return;
     sfx('pick');
@@ -105,7 +108,7 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
       {card ? (
         <>
           <View style={styles.row}>
-            <View style={[styles.pv, { width: pw, height: ph, borderRadius: square ? 16 : 14 }]}>
+            <View testID="card-maker-pv" style={[styles.pv, { width: pw, height: ph, borderRadius: square ? 16 : 14 }]}>
               {renderPreview ? renderPreview(card, words, pw, ph) : <CardArt design={resolveDesign(card.design)} color={card.color} words={words} />}
             </View>
             <View style={[styles.ins, { height: ph }]}>
@@ -125,12 +128,12 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
             </View>
           </View>
           <PText style={styles.sub}>디자인</PText>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.designs}>
+          <ScrollView testID="card-maker-designs" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.designs}>
             {CARD_DESIGNS.map((d) => {
               const sel = d.key === resolveDesign(card.design);
               return (
                 <Pressable key={d.key} onPress={() => pickDesign(d.key)} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={`카드 디자인 ${d.name}`} style={styles.des}>
-                  <View style={[styles.desCard, sel && styles.desOn]}>
+                  <View testID={`card-maker-des-${d.key}`} style={[styles.desCard, sel && styles.desOn]}>
                     <CardArt design={d.key} color={card.color} words={words} />
                   </View>
                   <PText numberOfLines={1} style={[styles.desT, sel && styles.desTOn]}>{d.name}</PText>

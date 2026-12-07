@@ -1,4 +1,8 @@
-import { CH_PW, chCatOfCode, plainPosterFit } from '@/data/challenge';
+import { CH_PW, chCatOfCode, cleanChallengeCardWord, plainPosterFit } from '@/data/challenge';
+import { posterLineWidth } from '@/lib/script-fonts';
+
+// 글꼴 파일은 대역 (폭 계산만 봐요 · jest.mock 은 import 보다 먼저 돌아요)
+jest.mock('@/constants/fonts', () => ({ Font: new Proxy({}, { get: () => 'System' }) }));
 
 /*
  * 폰에서 찾은 것 (2026-12-07): 라운지 챌린지 카드 · 핫한 챌린지 네모 칸에 'MY / CHA…' 만 보이고 셋째 줄이 비쳤어요.
@@ -17,9 +21,18 @@ describe('챌린지 기본 포스터 (무늬 없는 포스터)', () => {
     for (const words of Object.values(CH_PW)) {
       const { inset, lines, fontSize } = plainPosterFit(words, size);
       const room = size - inset * 2;
-      const longest = Math.max(...words.split('\n').map((l) => l.length));
+      const longest = Math.max(...words.split('\n').map((l) => posterLineWidth(l, 'unbounded')));
       expect(fontSize * 1.05 * lines).toBeLessThanOrEqual(room + 0.01);
       expect(fontSize * longest).toBeLessThanOrEqual(room);
+    }
+  });
+
+  // 폰에서 찾은 것 (2026-12-07): 디자인 모르는 카드 · 이름 포스터가 42 · 58 칸에서 'MY CHALL…' · 'TAKE THE…' 로 잘렸어요 (글자 수로만 폭을 셌어요)
+  it.each([42, 58, 96])('칸 %ipx: 넓은 글자(W · M) · 긴 이름도 잰 폭으로 칸 안에', (size) => {
+    for (const words of ['WWWWWWWWW\nMMMMMMMMM', 'MY\nCHALLENGE', 'TAKE THE\nSTAGE EVERY DAY', 'SPEAK ENGLISH\nWITH CONFIDENCE', '가나다라마바사아자차카타\n하하하하하하하하하하하하', 'ありがとう\nございます']) {
+      const { inset, fontSize } = plainPosterFit(words, size);
+      const longest = Math.max(...words.split('\n').map((l) => posterLineWidth(l, 'unbounded')));
+      expect(fontSize * longest).toBeLessThanOrEqual(size - inset * 2 - 4);
     }
   });
 
@@ -30,5 +43,16 @@ describe('챌린지 기본 포스터 (무늬 없는 포스터)', () => {
     expect(chCatOfCode('READING')).toBe('free');
     expect(chCatOfCode('health')).toBe('health');
     expect(chCatOfCode('모르는분류')).toBe('free');
+  });
+});
+
+describe('챌린지 카드 문구 칸 (cleanChallengeCardWord)', () => {
+  it.each([
+    ['스페인어 글자도 받아요 (소문자는 대문자로)', '¡vamos! año éxito', '¡VAMOS! AÑO ÉXITO'],
+    ['물음표 짝', '¿listos?', '¿LISTOS?'],
+    ['영어 · 숫자는 그대로', 'walk 30 min', 'WALK 30 MIN'],
+    ['한글 · 일본어 · 이모지는 빼요', '영어ABC日本🔥', 'ABC'],
+  ])('%s', (_, input, want) => {
+    expect(cleanChallengeCardWord(input)).toBe(want);
   });
 });

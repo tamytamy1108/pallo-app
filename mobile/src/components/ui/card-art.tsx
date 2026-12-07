@@ -112,7 +112,8 @@ function Words({ design, look, words, W, H, k, down }: { design: CardDesign; loo
     const fs = fitSize(words, size, room, anton ? 'anton' : 'unbounded');
     if (down && typeof pos.top === 'number') pos = { ...pos, top: pos.top + down };
     // 줄 간격은 시안처럼 촘촘히 (윗부분이 안 잘리게 tightLines)
-    return <PText style={[styles.w, scaled({ ...pos, ...tightLines(fs, anton ? ANTON_LH : 0.98), letterSpacing: anton ? 0 : -0.5 }, k), { fontFamily: font, color }]}>{runs}</PText>;
+    // testID: 카드 문구 (장식 숫자 · 글자와 구분해서 scripts/qa 가 문구가 카드 안에 있는지 재요)
+    return <PText testID="card-words" style={[styles.w, scaled({ ...pos, ...tightLines(fs, anton ? ANTON_LH : 0.98), letterSpacing: anton ? 0 : -0.5 }, k), { fontFamily: font, color }]}>{runs}</PText>;
   };
   // 글자는 특수 모양(말풍선 · 폴라로이드 사진 칸 · 카세트 라벨 · 우표 그림 칸)만 빼고 모두 왼쪽 위 (위 18) —
   // 왼쪽 아래는 챌린지 카드에서 프로필 사진이 덮어요 (사용자 결정 2026-12-04)
@@ -223,7 +224,7 @@ function SvgWords({ mode, look, words, W, H, k, top, room }: { mode: 'note' | 'n
     ));
   }
   return (
-    <Svg style={[StyleSheet.absoluteFill, styles.svgWords]} width={W * k} height={H * k} viewBox={`0 0 ${W} ${H}`}>
+    <Svg testID="card-words" style={[StyleSheet.absoluteFill, styles.svgWords]} width={W * k} height={H * k} viewBox={`0 0 ${W} ${H}`}>
       {body}
     </Svg>
   );
