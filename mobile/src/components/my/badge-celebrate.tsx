@@ -11,8 +11,8 @@ import { Colors } from '@/constants/theme';
 import type { Badge } from '@/data/my';
 import { haptic, sfx } from '@/lib/feedback';
 import { useFirstGuideDue } from '@/state/first-guide';
+import { useMemberGuideOnScreen } from '@/state/member-guide';
 import { useRejectionPopupOpen } from '@/components/home/link-rejected-popup';
-import { useWelcomePopupOpen } from '@/components/home/link-welcome-popup';
 
 import { BadgeShine } from './badge-shine';
 import { badgeBg } from './my-blocks';
@@ -36,9 +36,10 @@ export function BadgeCelebrateHost() {
   // 처음 사용 가이드가 떠 있는 동안은 줄만 세워 두고, 끝나면 띄워요
   const guideDue = useFirstGuideDue();
   // 연동 승인 · 반려 팝업이 떠 있으면 닫힐 때까지 기다려요 (가이드가 끝나며 함께 풀려도 겹치지 않게)
-  const welcomeOpen = useWelcomePopupOpen();
+  // 멤버 가이드가 화면에 떠 있으면 (탭 어디서든) 닫힐 때까지
+  const memberGuide = useMemberGuideOnScreen();
   const rejectionOpen = useRejectionPopupOpen();
-  const linkPopup = welcomeOpen || rejectionOpen;
+  const linkPopup = memberGuide || rejectionOpen;
   // 이번에 띄웠거나 줄 세운 코드 — 본 것으로 보내기 전에 다시 받아도 같은 배지를 또 띄우지 않게
   const handled = useRef(new Set<string>());
   // [배지 보기] — 시트가 다 닫힌 뒤 옮겨요
