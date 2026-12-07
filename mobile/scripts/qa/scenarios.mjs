@@ -811,3 +811,40 @@ SCENARIOS.push({
   steps: [['wait', 1500], ['ime', '챌린지 이름', '아침 운동'], ['wait', 300]],
   expect: [['js', `(() => { const v = document.querySelector('[aria-label="챌린지 이름"]').value; return v === '아침 운동' ? true : '이름 칸: ' + JSON.stringify(v); })()`]],
 });
+
+// ---- 한글 조합 입력 둘러보기 (2026-12-07): 화면마다 보이는 글 칸 전부에 '아침' 을 자판처럼 쳐서 '앞 글 + 아침' 인지 ----
+// 한글을 안 받는 칸(영문만)은 allowFilter 에 칸 이름을 적어요
+// [이름, 사람, 주소, 칸이 보일 때까지 누를 것, 한글 안 받는 칸] — 글쓰기(/compose)는 사진을 고른 뒤에야 글 칸이 나와 빼요 · 자주 묻는 질문은 글 칸이 없어요
+const IME_SCREENS = [
+  ['challenge-new', 'linked', '/challenge/new', [], ['카드 문구 첫 줄', '카드 문구 둘째 줄']],
+  ['club-new', 'linked', '/club/new'],
+  ['meet-new', 'linked', '/meet/new'],
+  ['event-propose', 'linked', '/events/propose'],
+  ['settings-bio', 'linked', '/me/settings', [['tap', '닉네임 · 한 줄 소개'], ['wait', 900]]],
+  ['expressions', 'linked', '/me/expressions'],
+  ['change', 'linked', '/me/change', [['tap', '잠깐 쉬어가기'], ['wait', 1200], ['scroll', 1400], ['wait', 500]]],
+  ['notes-write', 'pro', '/me/notes/write'],
+  ['onboarding-link', 'guest', '/onboarding/link'],
+  ['lounge-comment', 'linked', '/lounge', [['tap', '댓글'], ['wait', 1200]]],
+  ['club-chat', 'linked', '/club/cl1', [['tap', '채팅'], ['wait', 1200]]],
+  ['club-board-write', 'linked', '/club/cl1', [['tap', '게시판'], ['wait', 900], ['tap', '게시판 글쓰기'], ['wait', 1200]]],
+];
+for (const [key, who, path, open = [], allowFilter = []] of IME_SCREENS)
+  SCENARIOS.push({
+    id: `ime-${key}`,
+    title: `한글 조합 입력 · ${path} (${who}): 보이는 글 칸마다 '아침' 이 그대로 들어가요 (자모가 따로 안 남아요)`,
+    who,
+    path,
+    widths: [390],
+    steps: [['wait', 1800], ...open, ['imeAll', { allowFilter }], ['shot', 'ime']],
+    expect: [['noErrors']],
+  });
+// 닉네임 정하기는 로그인 전 화면이라 스토리로 (가짜 서버 사람은 늘 로그인돼 있어요) · 회원가입은 스토리가 없고 칸이 글을 안 바꿔요(코드 확인)
+SCENARIOS.push({
+  id: 'ime-onboarding-nickname',
+  title: "(스토리) 한글 조합 입력 · 온보딩 닉네임: '아침' 이 그대로 들어가요",
+  story: 'pages-onboarding-nickname--default',
+  widths: [390],
+  steps: [['wait', 1200], ['imeAll', {}], ['shot', 'ime']],
+  expect: [['noErrors']],
+});

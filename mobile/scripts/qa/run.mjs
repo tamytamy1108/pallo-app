@@ -103,6 +103,57 @@ async function step(page, s, [kind, a, b], shots, w) {
       // 페이지에서 식 하나 (예: 기기 저장 비우기 → 처음 연 사람처럼)
       await page.eval(a);
       return;
+    case 'imeAll': {
+      // 화면에 보이는 글 칸 전부에 한글(b, 기본 '아침')을 자판처럼 조합해서 쳐 보고, '앞 글 + 아침' 이 아니면 실패 (2026-12-07 점검).
+      // 숫자 · 전화 · 이메일 · 비밀번호 칸은 빼요. 한글을 아예 안 받는 칸(영문만 · 챌린지 카드 문구)은 a.allowFilter 에 이름을 적어요
+      const text = b ?? '아침';
+      const allow = new Set(a?.allowFilter ?? []);
+      const fields = await page.eval(`(() => {
+        const out = [];
+        let i = 0;
+        for (const el of document.querySelectorAll('input, textarea')) {
+          const r = el.getBoundingClientRect();
+          if (r.width < 4 || r.height < 4 || el.disabled || el.readOnly) continue;
+          if (['password', 'email', 'tel', 'number', 'checkbox', 'radio', 'file', 'hidden'].includes(el.type)) continue;
+          if (['numeric', 'decimal', 'tel', 'email'].includes(el.inputMode)) continue;
+          const st = getComputedStyle(el);
+          if (st.visibility === 'hidden' || Number(st.opacity) === 0) continue;
+          el.dataset.imeIdx = String(i);
+          out.push({ i, label: el.getAttribute('aria-label') || el.placeholder || el.name || ('칸 ' + i) });
+          i++;
+        }
+        return out;
+      })()`);
+      if (!fields.length) throw new Error('글 칸이 없어요');
+      const bad = [];
+      for (const f of fields) {
+        const sel = `[data-ime-idx="${f.i}"]`;
+        const before = await page.eval(`(() => { const el = document.querySelector('${sel}'); if (!el) return null; el.scrollIntoView({ block: 'center' }); el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch {} return el.value; })()`);
+        if (before === null) continue;
+        await sleep(200);
+        // 칸을 누르면 글을 미리 넣는 칸(챌린지 소개 '• ')도 있어요 — 누른 뒤 글을 앞 글로
+        const start = await page.eval(`document.querySelector('${sel}')?.value ?? ''`);
+        for (const ch of text) {
+          for (const part of jamoSteps(ch)) {
+            await page.send('Input.imeSetComposition', { text: part, selectionStart: part.length, selectionEnd: part.length });
+            await sleep(50);
+          }
+          await page.send('Input.insertText', { text: ch });
+          await sleep(70);
+        }
+        await sleep(150);
+        const after = await page.eval(`document.querySelector('${sel}')?.value ?? ''`);
+        if (after === start + text) continue;
+        const stray = /[ㄱ-ㅣ]/.test(after.replace(start, ''));
+        const noKo = !/[가-힣]/.test(after.replace(start, ''));
+        if (noKo && allow.has(f.label)) continue;
+        bad.push(`${f.label}: ${JSON.stringify(start)} → ${JSON.stringify(after)}${stray ? ' (자모가 따로 남음)' : noKo ? ' (한글을 안 받아요)' : ''}`);
+      }
+      // 어느 칸을 쳐 봤는지 남겨요 (QA_IME_LOG=1)
+      if (process.env.QA_IME_LOG) console.log(`  · ime ${w}: ${fields.map((f) => f.label).join(' · ')}`);
+      if (bad.length) throw new Error(`한글 조합 입력이 달라요 ${bad.length}칸 — ${bad.join(' · ')}`);
+      return;
+    }
     case 'ime': {
       // 한글 자판처럼 조합 입력: a = 칸 이름(aria-label) · b = 한 줄 글 (예: '아침') — 음절마다 자모를 조합하다 확정해요.
       // Chrome IME 명령(Input.imeSetComposition = 조합 중 · Input.insertText = 확정). '\n' 은 줄 바꿈으로 확정
