@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { situationMapsQuery } from '@/api/queries';
@@ -356,25 +357,25 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
               accessibilityLabel={`다음 맵 ${next.title}`}
               style={styles.nextWrap}>
               {/* 다음 맵 표지판 (2026-12-04 '더 예쁘게'): 작은 표지 · NEXT MAP + 맵 이름 · 노란 동그라미 화살표 (라운지 머리 버튼과 같은 모양) */}
+              {/* 반투명 유리 (2026-12-08 사용자 요청): 탭 바처럼 아이폰(iOS 26~)은 시스템 유리, 아니면 비치는 흰색 + (웹) 뒤 흐리기 · 뒤가 비쳐서 진한 바닥 그림자 대신 옅은 그림자 */}
               {({ pressed }) => (
-                <Raised radius={20} pressed={pressed}>
-                  <View style={StyleSheet.flatten([styles.nextBtn, local.nextBtn])}>
-                    <MapCoverMini map={next} width={30} />
-                    <View style={local.nextTx}>
-                      <PText style={local.nextKick} color="#8C8597" numberOfLines={1}>
-                        NEXT MAP
-                      </PText>
-                      <PText style={local.nextName} numberOfLines={1}>
-                        {next.title}
-                      </PText>
-                    </View>
-                    <View style={local.goRing}>
-                      <View style={local.go}>
-                        <LineIcon d={ARROW_PATH} size={18} width={2.8} />
-                      </View>
+                <View style={StyleSheet.flatten([styles.nextBtn, local.nextBtn, local.glassBtn, LIQUID ? local.glassLiquid : [local.glassFrost, webBlur], pressed && local.glassDown])}>
+                  {LIQUID ? <GlassView pointerEvents="none" glassEffectStyle="regular" style={local.glassFill} /> : null}
+                  <MapCoverMini map={next} width={30} />
+                  <View style={local.nextTx}>
+                    <PText style={local.nextKick} color="#8C8597" numberOfLines={1}>
+                      NEXT MAP
+                    </PText>
+                    <PText style={local.nextName} numberOfLines={1}>
+                      {next.title}
+                    </PText>
+                  </View>
+                  <View style={local.goRing}>
+                    <View style={local.go}>
+                      <LineIcon d={ARROW_PATH} size={18} width={2.8} />
                     </View>
                   </View>
-                </Raised>
+                </View>
               )}
             </Pressable>
           ) : null}
@@ -466,6 +467,10 @@ function MapChip({ title, on, isNew, onPress, onLayout }: { title: string; on: b
 /** 고른 칩이 떠오르는 높이 (pt) */
 const LIFT = 4;
 
+/** 다음 맵 표지판 유리: 탭 바(tab-bar)와 같은 판단 — 시스템 유리를 쓸 수 있으면 쓰고, 아니면 반투명 + (웹) 뒤 흐리기 */
+const LIQUID = isLiquidGlassAvailable();
+const webBlur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' } as ViewStyle) : null;
+
 const local = StyleSheet.create({
   chipDown: { transform: [{ translateY: 2 }, { scale: 0.93 }], opacity: 0.92 },
   chipLifted: { boxShadow: `0 ${LIFT}px 0 rgba(0,0,0,0.35)` },
@@ -475,6 +480,22 @@ const local = StyleSheet.create({
   chipSoon: { borderStyle: 'dashed', borderColor: '#9A93A6', backgroundColor: 'rgba(241,235,220,0.18)' },
   // 다음 맵 표지판: 크기 · 자리는 그대로 (높이 56) · 왼쪽 표지 · 오른쪽 동그라미 쪽은 여백을 좁혀요
   nextBtn: { paddingLeft: 12, paddingRight: 8, gap: 12 },
+  // 반투명 유리 표지판 — 탭 바 유리와 같은 방식 (테두리는 흰 빛 한 줄 · 옅은 그림자)
+  glassBtn: {
+    marginRight: 4,
+    marginBottom: 4,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.75)',
+    shadowColor: Colors.ink,
+    shadowOpacity: 0.12,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
+  },
+  glassFrost: { backgroundColor: 'rgba(255,255,255,0.38)' },
+  glassLiquid: { backgroundColor: 'transparent' },
+  glassFill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 20 },
+  glassDown: { transform: [{ scale: 0.98 }] },
   nextTx: { flex: 1, minWidth: 0 },
   nextKick: { fontFamily: Font.display, fontSize: 10, lineHeight: 13, letterSpacing: 0.8 },
   nextName: { fontFamily: Font.body900, fontSize: 17, lineHeight: 22, color: Colors.ink },
