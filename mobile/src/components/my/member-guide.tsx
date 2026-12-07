@@ -1,0 +1,622 @@
+import { Image } from 'expo-image';
+import { router, useIsFocused, usePathname } from 'expo-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path, Rect } from 'react-native-svg';
+
+import { Pressable } from '@/components/ui/pressable';
+import { LayerModal } from '@/components/ui/sheet-stack';
+import { StudyButton } from '@/components/ui/study-button';
+import { PText } from '@/components/ui/text';
+import { Font } from '@/constants/fonts';
+import { Colors } from '@/constants/theme';
+import { SPARK_ATTEND } from '@/data/my';
+import { useFirstGuideDue } from '@/state/first-guide';
+import { useMe } from '@/state/me';
+import { closeMemberGuide, putOffMemberGuide, setMemberGuideOnScreen, useMemberGuideShowing } from '@/state/member-guide';
+
+/*
+ * 멤버 가이드 — 지점 연동이 승인된 뒤 처음 홈에 오면 떠요 (승인 팝업 대신 · 시안 '팔로 멤버 가이드' 페이지).
+ * 첫 장: '○○점 회원이 됐어요!' [보러 가기] · [나중에] → 예시 화면 6장 → '준비 끝! 이제 함께해요' [나의 팔로로 꾸미러 가기] · [홈으로].
+ * 막 멤버가 된 사람은 팔로우 · 기록이 비어 있어서, 예시 화면은 Tammy 의 가짜 데이터로 그려요 (화면마다 '예시' 표시).
+ * 보여 줄 차례인지는 state/member-guide. 다시 보기: 마이 › 설정 › 도움 '멤버 가이드'.
+ */
+
+/** 예시 화면의 내 닉네임 (멤버 가이드 안에서만) */
+const SAMPLE_NAME = 'Tammy';
+
+/*
+ * 예시 화면의 팔로로는 앱에 들어 있는 그림으로 그려요 — 꾸미기 그림(서버 카탈로그)은 아직 못 받았을 수 있어서
+ * (막 멤버가 된 사람 · 가짜 서버) 비어 보이지 않게. 사람마다 색이 달라요.
+ */
+const BODY = {
+  Tammy: require('@/assets/characters/av/body-yellow.png'),
+  민준: require('@/assets/characters/av/body-purple.png'),
+  소라: require('@/assets/characters/av/body-pink.png'),
+  하나: require('@/assets/characters/av/body-sky.png'),
+} as const;
+type Who = keyof typeof BODY;
+const ITEM = {
+  beanie: require('@/assets/characters/av/h-beanie.png'),
+  bow: require('@/assets/characters/av/a-bow.png'),
+  tee: require('@/assets/characters/av/w-tee.png'),
+} as const;
+const SNOW = require('@/assets/characters/av/bg-snow.png');
+/** av/body-*.png 520×332 */
+const BODY_RATIO = 332 / 520;
+
+const JUMP = require('@/assets/characters/c-purple-jump-3d.png');
+
+type Slide = { key: string; title: string; desc: string; Mock: (p: { w: number }) => ReactNode };
+
+const SLIDES: readonly Slide[] = [
+  { key: 'attend', title: '수업 전에\n앱에서 사전 출석체크', desc: '미리 출석하면 스파크가 쌓여요', Mock: AttendMock },
+  { key: 'invite', title: '팔로우한 멤버에게\n같이 가자고 해요', desc: '사전 출석할 때 한 번에 보내요', Mock: InviteMock },
+  { key: 'race', title: '팔로우한 멤버와\n포인트 달리기', desc: '프로필에서 누가 앞서 있는지 봐요', Mock: RaceMock },
+  { key: 'dress', title: '모은 스파크로\n나의 팔로로 꾸미기', desc: '모자 · 소품 · 배경을 골라 입혀요', Mock: DressMock },
+  { key: 'note', title: "수업이 끝나면\n프로가 노트를 보내요", desc: '오늘 배운 표현을 저장해 두고 복습해요', Mock: NoteMock },
+  { key: 'team', title: '팀을 바꾸고 싶다면\n마이 › 내 스터디에서', desc: '연기 · 팀 · 지점 변경을 신청해요', Mock: TeamMock },
+];
+
+/** 홈이 올라오는 움직임이 끝난 뒤 떠요 */
+const OPEN_DELAY_MS = 500;
+/** 예시 화면 칸 최소 높이 — 장마다 같아서 제목 자리가 흔들리지 않아요 (글이 커지면 늘어나요 · 잘리지 않게) */
+const MOCK_H = 316;
+
+/** 탭 묶음(app/(app)/(tabs)/_layout)에 한 번만 있어요 */
+export function MemberGuideHost() {
+  const showing = useMemberGuideShowing();
+  // 처음 사용 가이드가 남아 있으면 그게 끝난 뒤에
+  const firstGuide = useFirstGuideDue();
+  const front = useIsFocused();
+  const onHome = usePathname() === '/home';
+  const [step, setStep] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!showing || firstGuide || !front || !onHome || step !== null) return;
+    const t = setTimeout(() => setStep(-1), OPEN_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [showing, firstGuide, front, onHome, step]);
+
+  // 닫히면 단계를 지워요 — 다시 열 때 처음부터
+  const [wasShowing, setWasShowing] = useState(showing);
+  if (showing !== wasShowing) {
+    setWasShowing(showing);
+    if (!showing) setStep(null);
+  }
+
+  // 위에 레슨 같은 화면이 열리면 내려 두고, 돌아오면 보던 장부터
+  const onScreen = showing && step !== null && front;
+  useEffect(() => {
+    setMemberGuideOnScreen(onScreen);
+    return () => setMemberGuideOnScreen(false);
+  }, [onScreen]);
+  if (!onScreen || step === null) return null;
+  return (
+    <GuideScreen
+      step={step}
+      setStep={setStep}
+      onLater={putOffMemberGuide}
+      onDone={(to) => {
+        closeMemberGuide();
+        if (to === 'my') router.navigate('/my');
+      }}
+    />
+  );
+}
+
+/* ───────── 화면 ───────── */
+
+function GuideScreen({ step, setStep, onLater, onDone }: { step: number; setStep: (n: number) => void; onLater: () => void; onDone: (to: 'my' | 'home') => void }) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const still = useReducedMotion();
+  const branch = useMe((m) => m.branch);
+  const pageW = Math.min(width, 480);
+  const mockW = pageW - 48 - 4;
+  const intro = step < 0;
+  const end = step >= SLIDES.length;
+  const slide = intro || end ? null : SLIDES[step];
+  const enter = still ? undefined : FadeIn.duration(220);
+
+  return (
+    <LayerModal visible animationType="fade" onRequestClose={intro ? onLater : end ? () => onDone('home') : () => setStep(SLIDES.length)} statusBarTranslucent navigationBarTranslucent>
+      <View style={[styles.page, { paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
+        <View style={[styles.col, { width: pageW }]}>
+          {/* 위: 진행 막대 · 건너뛰기 (첫 장 · 마지막 장에는 없어요) */}
+          <View style={styles.top}>
+            {slide ? (
+              <>
+                <View style={styles.bars} accessibilityLabel={`${SLIDES.length}장 중 ${step + 1}장`}>
+                  {SLIDES.map((s, i) => (
+                    <View key={s.key} style={[styles.bar, i <= step && styles.barOn]} />
+                  ))}
+                </View>
+                <Pressable onPress={() => setStep(SLIDES.length)} sound="back" accessibilityRole="button" accessibilityLabel="건너뛰기" hitSlop={10} style={({ pressed }) => [styles.skip, pressed && styles.pressed]}>
+                  <PText style={styles.skipT}>건너뛰기</PText>
+                </Pressable>
+              </>
+            ) : null}
+          </View>
+
+          <ScrollView style={styles.flex} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} bounces={false}>
+            {slide ? (
+              <Animated.View key={slide.key} entering={enter} style={styles.slide}>
+                <View style={styles.mockWrap}>
+                  <View pointerEvents="none" style={styles.mockShadow} />
+                  <View style={styles.mock} accessibilityLabel="예시 화면" pointerEvents="none">
+                    <slide.Mock w={mockW - 36} />
+                    <View style={styles.sample}>
+                      <PText style={styles.sampleT}>예시</PText>
+                    </View>
+                  </View>
+                </View>
+                <PText style={styles.title} accessibilityRole="header">
+                  {slide.title}
+                </PText>
+                <PText style={styles.desc}>{slide.desc}</PText>
+              </Animated.View>
+            ) : (
+              <Animated.View key={intro ? 'intro' : 'end'} entering={enter} style={styles.hero}>
+                <Image source={JUMP} style={styles.jump} contentFit="contain" accessible={false} />
+                <PText style={styles.heroT} accessibilityRole="header">
+                  {intro ? `${branch} 회원이\n됐어요!` : '준비 끝!\n이제 함께해요'}
+                </PText>
+                <PText style={styles.heroD}>{intro ? '멤버만 쓸 수 있는 기능을 보여 드릴게요' : '오늘 수업에서 만나요'}</PText>
+              </Animated.View>
+            )}
+          </ScrollView>
+
+          {/* 아래 버튼 */}
+          <View style={styles.foot}>
+            {intro ? (
+              <>
+                <StudyButton label="보러 가기" onPress={() => setStep(0)} />
+                <TextBtn label="나중에" onPress={onLater} />
+              </>
+            ) : end ? (
+              <>
+                <StudyButton label="나의 팔로로 꾸미러 가기" onPress={() => onDone('my')} />
+                <TextBtn label="홈으로" onPress={() => onDone('home')} />
+              </>
+            ) : (
+              <StudyButton label={step === SLIDES.length - 1 ? '완료' : '다음'} onPress={() => setStep(step + 1)} />
+            )}
+          </View>
+        </View>
+      </View>
+    </LayerModal>
+  );
+}
+
+function TextBtn({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} sound="back" accessibilityRole="button" accessibilityLabel={label} hitSlop={6} style={({ pressed }) => [styles.textBtn, pressed && styles.pressed]}>
+      <PText style={styles.textBtnT}>{label}</PText>
+    </Pressable>
+  );
+}
+
+/* ───────── 예시 화면 (가짜 데이터 · 누를 수 없어요) ───────── */
+
+function Label({ children }: { children: string }) {
+  return <PText style={styles.mLabel}>{children}</PText>;
+}
+
+/** 1 · 홈 수업 카드 (슬레이트) + 출석 알림 */
+function AttendMock({ w }: { w: number }) {
+  return (
+    <View style={styles.mFill}>
+      <Label>홈 · 오늘 수업</Label>
+      <View style={styles.slate}>
+        <Svg width={w} height={14} style={styles.stripe}>
+          <Rect x={0} y={0} width={w} height={14} fill={Colors.white} />
+          {Array.from({ length: Math.ceil(w / 18) + 2 }, (_, i) => (
+            <Path key={i} d={`M${i * 18 - 14} 14 L${i * 18 - 4} 0 L${i * 18 + 5} 0 L${i * 18 - 5} 14 Z`} fill={Colors.ink} />
+          ))}
+        </Svg>
+        <View style={styles.cells}>
+          <View style={[styles.cell, styles.cellWide]}>
+            <PText style={styles.cellK}>스터디</PText>
+            <PText style={styles.cellV} numberOfLines={1}>
+              3팀 영어 7시 30분
+            </PText>
+          </View>
+          <View style={styles.cell}>
+            <PText style={styles.cellK}>시작까지</PText>
+            <PText style={styles.cellNum}>02:07</PText>
+          </View>
+          <View style={[styles.cell, styles.cellLast]}>
+            <PText style={styles.cellK}>DATE</PText>
+            <PText style={styles.cellV}>12.09</PText>
+          </View>
+        </View>
+        <View style={styles.ready}>
+          <PText style={styles.readyK}>● READY</PText>
+          <PText style={styles.readyH}>Your stage is ready.</PText>
+          <View style={styles.checked}>
+            <View style={styles.checkDot}>
+              <PText style={styles.checkMark}>✓</PText>
+            </View>
+            <PText style={styles.checkedT}>사전 출석 완료</PText>
+          </View>
+        </View>
+      </View>
+      <View style={styles.toast}>
+        <PText style={styles.toastT}>{`${SAMPLE_NAME}님 출석했어요`}</PText>
+        <PText style={styles.toastB}>{`+${SPARK_ATTEND} 스파크`}</PText>
+      </View>
+    </View>
+  );
+}
+
+/** 2 · 같이 갈 멤버 고르기 + 보내는 말 */
+function InviteMock() {
+  const rows: { name: Who; on: boolean }[] = [
+    { name: '민준', on: true },
+    { name: '소라', on: true },
+    { name: '하나', on: false },
+  ];
+  return (
+    <View style={styles.mFill}>
+      <Label>같이 갈 멤버</Label>
+      <View style={styles.pickList}>
+        {rows.map((r) => (
+          <View key={r.name} style={[styles.pick, r.on && styles.pickOn]}>
+            <Face who={r.name} size={34} />
+            <View style={styles.flex}>
+              <PText style={styles.mName}>{r.name}</PText>
+              <PText style={styles.mSub}>3팀 · 영어</PText>
+            </View>
+            <View style={[styles.box, r.on && styles.boxOn]}>{r.on ? <PText style={styles.boxT}>✓</PText> : null}</View>
+          </View>
+        ))}
+      </View>
+      <Label>이렇게 보내요</Label>
+      <View style={styles.sayRow}>
+        <Face who={SAMPLE_NAME} size={34} />
+        <View style={styles.say}>
+          <PText style={styles.sayT}>{`${SAMPLE_NAME}님이 오늘 19:30 영어 세션에 가요. 같이 갈래요?`}</PText>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** 3 · 팔로우한 멤버 프로필의 누적 포인트 달리기 (profile-sheet Race 그대로) */
+function RaceMock({ w }: { w: number }) {
+  const theirs = 2440;
+  const mine = 2970;
+  return (
+    <View style={styles.mFill}>
+      <View style={styles.profRow}>
+        <Face who="소라" size={38} />
+        <View style={styles.flex}>
+          <PText style={styles.mName}>소라</PText>
+          <PText style={styles.mSub}>강남점 · 영어</PText>
+        </View>
+        <View style={styles.pill}>
+          <PText style={styles.pillT}>팔로잉</PText>
+        </View>
+      </View>
+      <View style={styles.raceHead}>
+        <PText style={styles.raceK}>누적 포인트 달리기</PText>
+        <PText style={styles.raceV}>{`${mine - theirs}P 차이`}</PText>
+      </View>
+      <SampleRace theirs={theirs} mine={mine} width={w} />
+      <PText style={styles.raceTip}>{`내가 ${mine - theirs}P 앞서 있어요 · 오늘도 이어 가요`}</PText>
+    </View>
+  );
+}
+
+/** 4 · 꾸미기 무대 + 아이템 값 */
+function DressMock({ w }: { w: number }) {
+  const items = [
+    ['털 비니', 300, ITEM.beanie],
+    ['나비넥타이', 150, ITEM.bow],
+    ['줄무늬 티', 450, ITEM.tee],
+  ] as const;
+  return (
+    <View style={styles.mFill}>
+      <Label>마이 › 꾸미기</Label>
+      <View style={[styles.stage, { height: Math.min(w * 0.54, 150) }]}>
+        <Image source={SNOW} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
+        <Image source={BODY.Tammy} style={[styles.stageBody, { width: w * 0.46, height: w * 0.46 * BODY_RATIO }]} contentFit="contain" accessible={false} />
+        <View style={styles.stageName}>
+          <PText style={styles.stageNameT}>{SAMPLE_NAME}</PText>
+        </View>
+        <View style={styles.stageBal}>
+          <PText style={styles.stageBalT}>1,240 스파크</PText>
+        </View>
+      </View>
+      <View style={styles.shop}>
+        {items.map(([name, price, art], i) => (
+          <View key={name} style={[styles.item, i === 0 && styles.itemOn]}>
+            <Image source={art} style={styles.itemArt} contentFit="contain" accessible={false} />
+            <PText style={styles.itemN} numberOfLines={1}>
+              {name}
+            </PText>
+            <PText style={styles.itemP}>{`${price} 스파크`}</PText>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** 5 · PRO'S NOTE */
+function NoteMock() {
+  const ex = [
+    ['What did you get up to?', '주말에 뭐 했어?', true],
+    ['I ended up staying in.', '결국 집에 있었어', false],
+  ] as const;
+  return (
+    <View style={styles.mFill}>
+      <Label>{"마이 › PRO'S NOTE"}</Label>
+      <View style={styles.note}>
+        <View style={styles.noteHead}>
+          <PText style={styles.noteT}>{"12/9(화) PRO'S NOTE"}</PText>
+          <View style={[styles.pill, styles.pillY]}>
+            <PText style={styles.pillT}>새 노트</PText>
+          </View>
+        </View>
+        <PText style={styles.noteQ}>{`${SAMPLE_NAME}, 질문을 먼저 던진 게 정말 좋았어요. 다음엔 과거형도 써 봐요!`}</PText>
+      </View>
+      <Label>오늘의 표현</Label>
+      <View style={styles.exList}>
+        {ex.map(([en, ko, saved]) => (
+          <View key={en} style={styles.ex}>
+            <View style={styles.flex}>
+              <PText style={styles.exEn} numberOfLines={1}>
+                {en}
+              </PText>
+              <PText style={styles.exKo}>{ko}</PText>
+            </View>
+            <View style={[styles.box, saved && styles.boxOn]}>
+              <PText style={styles.boxT}>{saved ? '★' : '☆'}</PText>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** 6 · 마이 › 내 스터디 카드의 [연기 · 팀 · 지점 변경] */
+function TeamMock() {
+  return (
+    <View style={styles.mFill}>
+      <Label>마이 › 내 스터디</Label>
+      <View style={styles.study}>
+        <View style={styles.studyTop}>
+          <View style={styles.studyProf}>
+            <View style={styles.studyChar}>
+              <Image source={BODY.Tammy} style={styles.studyBody} contentFit="contain" accessible={false} />
+            </View>
+            <PText style={styles.mName}>{SAMPLE_NAME}</PText>
+          </View>
+          <View style={styles.flex}>
+            <PText style={styles.plan}>PREMIUM</PText>
+            <Kv k="연기 · 변경" v="3회" />
+            <Kv k="팀" v="2팀 · 주 2회" />
+          </View>
+        </View>
+        <View style={styles.tl}>
+          {[
+            ['화', '19:30', '3팀 영어 · Lv.2'],
+            ['목', '20:00', '5팀 영어 · Lv.2'],
+          ].map(([d, t, team]) => (
+            <View key={d} style={styles.tlRow}>
+              <PText style={styles.tlDay}>{d}</PText>
+              <PText style={styles.tlTime}>{t}</PText>
+              <PText style={styles.tlTeam} numberOfLines={1}>
+                {team}
+              </PText>
+            </View>
+          ))}
+        </View>
+        <View style={styles.changeRing}>
+          <View style={styles.change}>
+            <PText style={styles.changeT}>연기 · 팀 · 지점 변경</PText>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** 동그란 얼굴 — 몸 그림을 크게 넣어 눈 쪽만 보여요 (얼굴 동그라미는 잘라 보이는 게 맞아요) */
+function Face({ who, size }: { who: Who; size: number }) {
+  const inner = size - 4;
+  return (
+    <View style={[styles.face, { width: size, height: size, borderRadius: size / 2 }]}>
+      <Image source={BODY[who]} style={{ width: inner * 1.7, height: inner * 1.7 * BODY_RATIO, marginTop: inner * 0.42 }} contentFit="contain" accessible={false} />
+    </View>
+  );
+}
+
+/**
+ * 누적 포인트 달리기 예시 — 마이 프로필 시트(components/my/profile-sheet Race)와 같은 트랙 · 같은 자리 계산.
+ * 달리는 팔로로만 앱에 들어 있는 그림으로 (Race 는 서버 꾸미기 그림을 써요).
+ */
+function SampleRace({ theirs, mine, width }: { theirs: number; mine: number; width: number }) {
+  const mx = Math.max(theirs, mine, 1) * 1.15;
+  const rr = (v: number) => Math.max(0, Math.min(1, v / mx));
+  const inner = width - 4;
+  const at = (r: number) => 32 + (inner - 32 - 24 - 64) * r;
+  const lane = (who: Who, v: number, top: number, label: string) => {
+    const r = rr(v);
+    return (
+      <>
+        <Image source={BODY[who]} style={[styles.runner, { left: at(r), top: top + 4 }]} contentFit="contain" accessible={false} />
+        <View style={[styles.rTag, { top: top + 12 }, r > 0.55 ? { right: inner - at(r) + 4 } : { left: at(r) + 68 }]}>
+          <PText style={styles.rTagT}>{label}</PText>
+        </View>
+      </>
+    );
+  };
+  return (
+    <View style={[styles.race, { width }]}>
+      <View style={styles.lane} />
+      <PText style={[styles.laneNo, { top: 32 }]}>1</PText>
+      <PText style={[styles.laneNo, { top: 112 }]}>2</PText>
+      <View style={styles.start} />
+      <View style={styles.fin}>
+        <Svg width={18} height={158}>
+          {Array.from({ length: 27 * 3 }, (_, i) => {
+            const row = Math.floor(i / 3);
+            const col = i % 3;
+            return (row + col) % 2 ? null : <Rect key={i} x={col * 6} y={row * 6} width={6} height={6} fill={Colors.ink} />;
+          })}
+        </Svg>
+      </View>
+      {lane('소라', theirs, 24, `소라 ${theirs}P`)}
+      {lane(SAMPLE_NAME, mine, 104, `나 ${mine}P`)}
+    </View>
+  );
+}
+
+function Kv({ k, v }: { k: string; v: string }) {
+  return (
+    <View style={styles.kv}>
+      <PText style={styles.kvK}>{k}</PText>
+      <PText style={styles.kvV}>{v}</PText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  pressed: { transform: [{ scale: 0.96 }] },
+  page: { flex: 1, alignItems: 'center', backgroundColor: Colors.cream },
+  col: { flex: 1, paddingHorizontal: 24 },
+
+  top: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  bars: { flex: 1, flexDirection: 'row', gap: 5 },
+  bar: { flex: 1, height: 5, borderRadius: 3, backgroundColor: Colors.line },
+  barOn: { backgroundColor: Colors.purple },
+  skip: { paddingVertical: 6, paddingHorizontal: 2 },
+  skipT: { fontFamily: Font.body800, fontSize: 14, lineHeight: 20, color: Colors.inkSub },
+
+  body: { flexGrow: 1, paddingTop: 20, paddingBottom: 12 },
+  slide: { gap: 0 },
+  mockWrap: { marginRight: 4, marginBottom: 4 },
+  mockShadow: { position: 'absolute', left: 4, top: 4, right: -4, bottom: -4, borderRadius: 24, backgroundColor: Colors.ink },
+  mock: { minHeight: MOCK_H, padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 24, backgroundColor: Colors.white, overflow: 'hidden' },
+  sample: { position: 'absolute', top: 12, right: 12, height: 22, paddingHorizontal: 9, borderRadius: 11, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: '#FFF4B8', justifyContent: 'center' },
+  sampleT: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, color: Colors.ink },
+  title: { marginTop: 32, fontFamily: Font.body900, fontSize: 24, lineHeight: 33, letterSpacing: -0.4, color: Colors.ink },
+  desc: { marginTop: 10, fontFamily: Font.body700, fontSize: 15, lineHeight: 22, color: Colors.inkSub },
+
+  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 0, paddingBottom: 24 },
+  // c-purple-jump 480×484
+  jump: { width: 168, height: 168 * (484 / 480) },
+  heroT: { marginTop: 18, fontFamily: Font.body900, fontSize: 28, lineHeight: 38, letterSpacing: -0.5, color: Colors.ink, textAlign: 'center' },
+  heroD: { marginTop: 12, fontFamily: Font.body700, fontSize: 15, lineHeight: 22, color: Colors.inkSub, textAlign: 'center' },
+
+  foot: { paddingTop: 12, gap: 4 },
+  textBtn: { alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 20 },
+  textBtnT: { fontFamily: Font.body800, fontSize: 15, lineHeight: 21, color: Colors.inkSub },
+
+  // 예시 화면 공통
+  mFill: { flexGrow: 1, gap: 10 },
+  mLabel: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16, color: Colors.inkSub },
+  mName: { fontFamily: Font.body900, fontSize: 14, lineHeight: 19, color: Colors.ink },
+  mSub: { fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub },
+  pill: { height: 26, paddingHorizontal: 11, borderRadius: 13, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center' },
+  pillY: { backgroundColor: Colors.yellow },
+  pillT: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 15, color: Colors.ink },
+  box: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
+  boxOn: { backgroundColor: Colors.yellow },
+  boxT: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16, color: Colors.ink },
+
+  // 1 출석
+  slate: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, overflow: 'hidden' },
+  stripe: { borderBottomWidth: 2, borderColor: Colors.ink },
+  cells: { flexDirection: 'row', borderTopWidth: 2, borderBottomWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
+  cell: { flex: 1, paddingVertical: 7, paddingHorizontal: 9, borderRightWidth: 2, borderColor: Colors.ink, gap: 2 },
+  cellWide: { flex: 1.5 },
+  cellLast: { borderRightWidth: 0, flex: 0.8 },
+  cellK: { fontFamily: Font.body900, fontSize: 9.5, lineHeight: 13, color: Colors.inkSub },
+  cellV: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: Colors.ink },
+  cellNum: { fontFamily: Font.display, fontSize: 16, lineHeight: 19, color: Colors.ink, fontVariant: ['tabular-nums'] },
+  ready: { padding: 12, gap: 8, backgroundColor: Colors.rosePink },
+  readyK: { fontFamily: Font.display, fontSize: 10, lineHeight: 13, color: Colors.ink },
+  readyH: { fontFamily: Font.display, fontSize: 15, lineHeight: 19, letterSpacing: -0.4, color: Colors.ink },
+  checked: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4, paddingRight: 14, paddingVertical: 4, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.cream },
+  checkDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center' },
+  checkMark: { fontFamily: Font.body900, fontSize: 13, lineHeight: 17, color: Colors.white },
+  checkedT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.ink },
+  toast: { marginTop: 'auto', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44, paddingHorizontal: 14, borderRadius: 16, backgroundColor: Colors.ink },
+  toastT: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18, color: Colors.white },
+  toastB: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.yellow },
+
+  // 2 같이 갈래요
+  pickList: { gap: 6, marginBottom: 4 },
+  pick: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, paddingHorizontal: 8, borderRadius: 14, borderWidth: 2, borderColor: Colors.line },
+  pickOn: { borderColor: Colors.ink, backgroundColor: '#FFF4B8' },
+  sayRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  say: { flex: 1, paddingVertical: 9, paddingHorizontal: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, borderBottomLeftRadius: 4, backgroundColor: Colors.cream },
+  sayT: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.ink },
+
+  // 3 달리기
+  profRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 52 },
+  raceHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4 },
+  raceK: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.inkSub },
+  raceV: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.ink },
+  race: { height: 162, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: '#D9614C', overflow: 'hidden' },
+  lane: { position: 'absolute', left: 0, right: 0, top: 79, height: 2, backgroundColor: 'rgba(255,255,255,0.85)' },
+  laneNo: { position: 'absolute', left: 9, fontFamily: Font.display, fontSize: 13, lineHeight: 17, color: Colors.white },
+  start: { position: 'absolute', left: 28, top: 0, bottom: 0, width: 3, backgroundColor: Colors.white },
+  fin: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 20, borderLeftWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, overflow: 'hidden' },
+  runner: { position: 'absolute', width: 64, height: 64 * (332 / 520) },
+  rTag: { position: 'absolute', backgroundColor: Colors.white, borderWidth: 2, borderColor: Colors.ink, borderRadius: 9, paddingVertical: 2, paddingHorizontal: 7 },
+  rTagT: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 15, color: Colors.ink },
+  raceTip: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
+
+  // 4 꾸미기
+  stage: { borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
+  stageBody: { marginBottom: 14 },
+  itemArt: { width: 40, height: 30, marginBottom: 2 },
+  face: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.skyMist, overflow: 'hidden', alignItems: 'center' },
+  studyBody: { width: 70, height: 70 * (332 / 520) },
+  stageName: { position: 'absolute', top: 8, left: 8, height: 22, paddingHorizontal: 8, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center' },
+  stageNameT: { fontFamily: Font.display, fontSize: 10.5, lineHeight: 14, color: Colors.ink },
+  stageBal: { position: 'absolute', bottom: 8, right: 8, height: 22, paddingHorizontal: 9, borderRadius: 11, backgroundColor: Colors.ink, justifyContent: 'center' },
+  stageBalT: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, color: Colors.yellow },
+  shop: { flexDirection: 'row', gap: 6 },
+  item: { flex: 1, minWidth: 0, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 12, borderWidth: 2, borderColor: Colors.line, backgroundColor: Colors.cream, alignItems: 'center', gap: 2 },
+  itemOn: { borderColor: Colors.ink, backgroundColor: '#FFF4B8' },
+  itemN: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16, color: Colors.ink },
+  itemP: { fontFamily: Font.body800, fontSize: 10.5, lineHeight: 14, color: Colors.inkSub },
+
+  // 5 노트
+  note: { gap: 8, padding: 12, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.cream },
+  noteHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  noteT: { fontFamily: Font.display, fontSize: 11.5, lineHeight: 15, color: Colors.ink },
+  noteQ: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 19, color: Colors.ink },
+  exList: { gap: 6 },
+  ex: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink },
+  exEn: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17, color: Colors.ink },
+  exKo: { fontFamily: Font.body700, fontSize: 11, lineHeight: 15, color: Colors.inkSub },
+
+  // 6 팀 변경
+  study: { flexGrow: 1, padding: 12, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, gap: 10 },
+  studyTop: { flexDirection: 'row', gap: 14 },
+  studyProf: { width: 84, alignItems: 'center', gap: 4 },
+  studyChar: { width: 84, height: 60, borderRadius: 14, backgroundColor: Colors.skyMist, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  plan: { fontFamily: Font.body900, fontSize: 17, lineHeight: 24, color: Colors.ink, marginBottom: 4 },
+  kv: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, borderTopWidth: 1.5, borderColor: Colors.line },
+  kvK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
+  kvV: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.ink },
+  tl: { gap: 4, paddingTop: 8, borderTopWidth: 1.5, borderColor: Colors.line },
+  tlRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tlDay: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, textAlign: 'center', fontFamily: Font.body900, fontSize: 12, lineHeight: 22, color: Colors.ink, overflow: 'hidden' },
+  tlTime: { fontFamily: Font.display, fontSize: 13, lineHeight: 17, color: Colors.ink, fontVariant: ['tabular-nums'] },
+  tlTeam: { flex: 1, fontFamily: Font.body800, fontSize: 13, lineHeight: 18, color: Colors.inkSub },
+  changeRing: { marginTop: 2, padding: 3, borderRadius: 27, borderWidth: 2.5, borderColor: Colors.yellow },
+  change: { height: 42, borderRadius: 22, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
+  changeT: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20, color: Colors.ink },
+});
