@@ -7,6 +7,7 @@ import { apiErrorMessage } from '@/api/errors';
 import type { TodayCourse } from '@/api/home';
 import { queryClient } from '@/api/query-client';
 import { followListQuery } from '@/api/use-follows';
+import { useDeferral } from '@/api/use-pass';
 import { useCheckIn, useToggleRsvp, useTodayCourses } from '@/api/use-today-courses';
 import { guardMember } from '@/components/common/trial-guide';
 import { Pressable } from '@/components/ui/pressable';
@@ -40,6 +41,7 @@ import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { shouldAskInvite } from '@/state/invite-prompt';
 import { useProgressReady } from '@/state/progress';
+import { isMember } from '@/state/access';
 import { useMe } from '@/state/me';
 import { useTabScrollMemory } from '@/lib/tab-reselect';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
@@ -87,8 +89,18 @@ export default function HomeScreen() {
 
   // 출석 · 사전 출석은 회원만 (state/access — 카드가 이미 나눠 보여 주지만 한 번 더 막아요)
   // 출석체크: 지금 출석할 수 있는 내 수업이 하나면 바로 그 수업 QR, 둘 이상이면 QR 전에 수업을 고르는 시트
+  // 연기로 쉬는 중이면 출석 · 사전 출석을 서버가 막아요 — 시트 · QR 을 열지 않고 한 줄로 알려요 (카드도 쉬는 중 카드예요)
+  const member = useMe(isMember);
+  const deferral = useDeferral(member);
+  const deferred = !!deferral.data;
+  // 알림 · 리워드 링크(?attend · ?go)로 바로 열 때는 연기 여부를 받은 뒤에 판정해요 (받기 전엔 시트를 열지 않아요)
+  const deferralReady = !member || !deferral.isPending;
   const openAttend = (mode: AttendSheetMode) =>
     guardMember(() => {
+      if (deferred) {
+        showToast('연기 중엔 출석할 수 없어요');
+        return;
+      }
       if (mode === 'checkin') {
         const ready = today.courses.filter(canCheckIn);
         if (ready.length === 1) {
@@ -100,15 +112,19 @@ export default function HomeScreen() {
     }, '출석하려면');
 
   useEffect(() => {
-    if (dev.attend !== 'rsvp') return;
+    if (dev.attend !== 'rsvp' || !deferralReady) return;
     // 비회원이면 체험 안내 · 연동 대기면 토스트 (guardMember)
     guardMember(() => {
+      if (deferred) {
+        showToast('연기 중엔 출석할 수 없어요');
+        return;
+      }
       setPreset(dev.course ?? null);
       setSheet('rsvp');
     }, '출석하려면');
     // 한 번 연 뒤엔 주소에서 지워요 (다시 홈에 와도 또 열리지 않게)
     router.setParams({ attend: undefined, course: undefined });
-  }, [dev.attend, dev.course]);
+  }, [dev.attend, dev.course, deferred, deferralReady]);
 
   // 내 리워드 '하러 가기' → /home?go=study (스터디 맵까지 내려가요) · ?go=attend (출석 시트: 지금 출석할 수 있으면 출석, 아니면 사전 출석)
   useEffect(() => {
@@ -117,11 +133,11 @@ export default function HomeScreen() {
       const t = setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true }), 350);
       return () => clearTimeout(t);
     }
-    if (dev.go !== 'attend' || !today.date) return;
+    if (dev.go !== 'attend' || !today.date || !deferralReady) return;
     router.setParams({ go: undefined });
     scroll.current?.scrollTo({ y: 0, animated: true });
     openAttend(today.courses.some(canCheckIn) ? 'checkin' : 'rsvp');
-  }, [dev.go, today.date]);
+  }, [dev.go, today.date, deferralReady]);
 
   const confirm = (mode: SheetMode, course: TodayCourse) => {
     setSheet(null);

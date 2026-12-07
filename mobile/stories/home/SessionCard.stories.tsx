@@ -49,3 +49,14 @@ export const PendingLongBranch: Story = { globals: { userKind: 'pending' }, befo
 export const Rejected: Story = { globals: { userKind: 'rejected' }, beforeEach: homeDevice() };
 /** 방금 연동됨 — 잠긴 카드에 자물쇠 → 뒤집혀 원래 카드 + 말풍선 (UnlockStage, 한 번만) */
 export const Unlocking: Story = { globals: { userKind: 'pending' }, beforeEach: homeDevice({}, () => receiveLinkResult('linked')) };
+
+/** 이용권 응답(GET /me/pass) — 연기 중 멤버십 (출석 카드는 status · deferral 만 봐요) */
+const deferredPass = (deferral: { startDate: string; endDate: string; returnDate: string } | null) =>
+  [['me', 'pass'], { membership: { id: 1, name: 'PREMIUM', branchName: '하남점', status: 'DEFERRED', deferral } }] as const;
+/** 연기로 쉬는 중 — 라벤더 잠긴 카드 · 스터디 쉬어요 · 복귀 12.22 · ON BREAK · Intermission. · 점선 버튼 (누르면 '연기 중엔 출석할 수 없어요') */
+export const Deferred: Story = {
+  parameters: { queries: [todayQuery({ status: 'OPEN' }), deferredPass({ startDate: '2026-12-08', endDate: '2026-12-21', returnDate: '2026-12-22' })] },
+  beforeEach: homeDevice({ time: '20:05' }),
+};
+/** 연기 중 · 기간을 모름 (서버 deferral 없음) — 복귀 칸 '-' */
+export const DeferredNoDate: Story = { parameters: { queries: [TODAY_NONE, deferredPass(null)] }, beforeEach: homeDevice({ time: '12:00' }) };

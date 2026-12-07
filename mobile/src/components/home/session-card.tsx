@@ -7,11 +7,13 @@ import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, 
 
 import type { TodayCourse } from '@/api/home';
 import { useBranchProgress } from '@/api/use-branch-progress';
+import { useDeferral } from '@/api/use-pass';
 import { useTodayCourses } from '@/api/use-today-courses';
 import { memberGate } from '@/components/common/trial-guide';
 import { FitText } from '@/components/ui/fit-text';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
+import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
@@ -80,9 +82,11 @@ export function SessionCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'check
   const { pending, rejected } = useBranchProgress();
   // 방금 연동됐으면: 잠긴 카드가 풀리며 원래 카드로 뒤집혀요 (한 번만 · link-unlock)
   const moment = useLinkEvents((s) => s.homeMoment);
+  // 연기로 쉬는 중이면 출석 · 사전 출석이 서버에서 막혀요 — 버튼 대신 쉬는 중 카드 (GET /me/pass DEFERRED)
+  const deferral = useDeferral(member).data ?? null;
   return (
     <UnlockStage play={member && moment} branch={branch} front={<PendingCard />} onDone={finishHomeMoment}>
-      {member ? <StudyCard onOpen={onOpen} onMove={onMove} /> : pending ? <PendingCard branch={pending.branchName} /> : rejected ? <PendingCard rejected branch={rejected.branchName} branchCode={rejected.branchCode} /> : <StudyCard onOpen={onOpen} onMove={onMove} />}
+      {member ? deferral ? <DeferredCard returnShort={deferral.returnShort} /> : <StudyCard onOpen={onOpen} onMove={onMove} /> : pending ? <PendingCard branch={pending.branchName} /> : rejected ? <PendingCard rejected branch={rejected.branchName} branchCode={rejected.branchCode} /> : <StudyCard onOpen={onOpen} onMove={onMove} />}
     </UnlockStage>
   );
 }
@@ -217,6 +221,56 @@ function RejectedCard({ branch, branchCode, now }: { branch: string; branchCode:
                     <LineIcon d={ARROW_PATH} size={17} width={2.4} />
                   </View>
                 )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * 연기로 쉬는 중 (멤버십 DEFERRED): 연동 대기와 같은 라벤더 잠긴 카드.
+ * 칸: 스터디 쉬어요(달) · 복귀 날짜 · DATE / ON BREAK · Intermission. · 한 줄 안내 · 점선으로 꺼 둔 버튼 (누르면 토스트).
+ * 복귀일에 서버가 다시 이용 중으로 바꾸면 원래 출석 카드로 돌아와요.
+ */
+function DeferredCard({ returnShort }: { returnShort: string | null }) {
+  const now = useClock();
+  const heroRoom = useHeroRoom();
+  const off = '복귀하면 출석이 열려요';
+  return (
+    <View style={styles.wrap}>
+      <ClapperArm />
+      <View style={styles.shadowBox}>
+        <View style={styles.shadow} />
+        <View style={StyleSheet.flatten([styles.body, styles.bodyWait])}>
+          <View style={styles.fields}>
+            {/* 값을 비우면 Field 가 노란 달 + '쉬어요' 를 그려요 */}
+            <Field label="스터디" value="" big />
+            <Field label="복귀" value={returnShort ?? '-'} big divider />
+            <Field label="DATE" value={`${now.getMonth() + 1}.${pad(now.getDate())}`} divider narrow />
+          </View>
+          <View style={StyleSheet.flatten([styles.main, styles.mainWait])} onLayout={heroRoom.onMain}>
+            <HeroChar pose="standard" room={heroRoom.room} />
+            <View style={styles.live}>
+              <View style={StyleSheet.flatten([styles.liveDot, styles.restLive])} />
+              <PText style={styles.liveText}>ON BREAK</PText>
+            </View>
+            <PText variant="title" style={styles.heroTitle}>
+              Intermission.
+            </PText>
+            <PText style={styles.waitSub}>연기로 쉬는 중이에요.</PText>
+            <View style={StyleSheet.flatten([styles.actions, styles.actionsWait])} onLayout={heroRoom.onActions}>
+              <Pressable onPress={() => showToast('연기 중엔 출석할 수 없어요')} sound={false} accessibilityRole="button" accessibilityLabel={off} accessibilityState={{ disabled: true }}>
+                <View style={StyleSheet.flatten([styles.btn, styles.btnOff])}>
+                  <View style={StyleSheet.flatten([styles.qr, styles.qrOff])}>
+                    <LineIcon d={QR_PATH} size={16} width={2.2} color={Colors.white} />
+                  </View>
+                  <PText style={styles.btnTextOff} color={Colors.inkSub}>
+                    {off}
+                  </PText>
+                </View>
               </Pressable>
             </View>
           </View>
@@ -739,6 +793,8 @@ const styles = StyleSheet.create({
   // 반려됨 (RejectedCard): 분홍 점 · 누를 수 있는 '다시 신청하기' (그림자 있음) · 안내 끝 '사유 확인하기 ›'
   failDot: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: Colors.rosePink, borderWidth: 1.5, borderColor: Colors.ink },
   failLive: { backgroundColor: Colors.rosePink },
+  // 연기 중: 꺼진 무대 불 (흰 점)
+  restLive: { backgroundColor: Colors.white },
   btnAgain: { height: 42, paddingLeft: 5, paddingRight: 14, gap: 8, borderBottomWidth: 5, backgroundColor: Colors.white },
   btnAgainPressed: { transform: [{ translateY: 3 }], borderBottomWidth: 2.5 },
   moreInline: { fontFamily: Font.body900 },
