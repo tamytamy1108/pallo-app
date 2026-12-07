@@ -146,6 +146,6 @@ const styles = StyleSheet.create({
   li: { flexDirection: 'row' },
   liDot: { width: 17, fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.7 },
   liText: { flex: 1, fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.7 },
-  // .lg-trial img { right: -4px; bottom: -18px; width: 120px }
-  trialImg: { position: 'absolute', right: -4, bottom: -18, width: 120, height: 120 * (306 / 480) },
+  // 팔로는 카드 테두리 안쪽에 (프로토타입은 right -4 · bottom -18 로 테두리에 잘렸어요 → 잘리거나 선을 넘지 않게 · 글 칸 오른쪽 120 안에 · 2026-12-07)
+  trialImg: { position: 'absolute', right: 10, bottom: 10, width: 104, height: 104 * (306 / 480) },
 });

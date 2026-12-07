@@ -127,7 +127,8 @@ export function BadgeDetailSheet({ open, onClose }: { open: BadgeOpen | null; on
 }
 
 const styles = StyleSheet.create({
-  top: { alignItems: 'center', gap: 8, paddingTop: 4 },
+  // 시트 칸 사이(12) 그대로 — 손잡이 → 배지 16 · 설명 → 받는 방법 카드 12 (리워드 상세 시트와 같게 · 전엔 위 +4 · 카드 위 +6 — 간격 점검 2026-12-07)
+  top: { alignItems: 'center', gap: 8 },
   name: { marginTop: 4, fontFamily: Font.display, fontSize: 20, lineHeight: 26, textAlign: 'center' },
   state: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, borderWidth: 1.5 },
   stateOn: { backgroundColor: Colors.yellow, borderColor: Colors.ink },
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
   stateT: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
   stateTOff: { color: Colors.inkSub },
   desc: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 20, color: Colors.inkSub, textAlign: 'center' },
-  card: { marginTop: 6, gap: 8, padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: Radius.cardSm, backgroundColor: Colors.white },
+  card: { gap: 8, padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: Radius.cardSm, backgroundColor: Colors.white },
   kindRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   kindIc: { width: 24, height: 24, borderRadius: 8, backgroundColor: Colors.lavender, alignItems: 'center', justifyContent: 'center' },
   kind: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.purple },

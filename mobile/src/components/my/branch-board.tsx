@@ -52,10 +52,10 @@ function BrIc({ k, size = 20, color = Colors.ink }: { k: keyof typeof BR_IC; siz
 const copyText = (v: string) => Clipboard.setStringAsync(v).catch(() => {});
 
 /** 지점 둘 이상이면 위 칸 고르기 (프로토타입 .br-seg) */
-function BranchSeg({ boards, value, onChange }: { boards: Board[]; value: string; onChange: (code: string) => void }) {
+function BranchSeg({ boards, value, onChange, inSheet = false }: { boards: Board[]; value: string; onChange: (code: string) => void; inSheet?: boolean }) {
   if (boards.length < 2) return null;
   return (
-    <View style={styles.seg} accessibilityRole="tablist">
+    <View style={[styles.seg, inSheet && styles.flush]} accessibilityRole="tablist">
       {boards.map((b) => {
         const on = b.code === value;
         return (
@@ -202,7 +202,7 @@ function BranchInfoSheet({ open, onClose, boards, B, onSel }: { open: boolean; o
   };
   return (
     <Sheet open={open} onClose={onClose} title="지점 안내" tall label="지점 안내">
-      <BranchSeg boards={boards} value={B.code} onChange={onSel} />
+      <BranchSeg boards={boards} value={B.code} onChange={onSel} inSheet />
       <Raised radius={Radius.card}>
         <View style={styles.hero}>
           <PText style={styles.heroK}>MY BRANCH</PText>
@@ -219,7 +219,7 @@ function BranchInfoSheet({ open, onClose, boards, B, onSel }: { open: boolean; o
         </View>
       </Raised>
       {B.pin && (
-        <View style={styles.pin}>
+        <View style={[styles.pin, styles.flush]}>
           <View style={styles.pinIc}>
             <BrIc k="pin" size={15} />
           </View>
@@ -574,6 +574,8 @@ const styles = StyleSheet.create({
   hd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   hdT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   hdLink: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: Colors.purple, paddingVertical: 6 },
+  // 시트 안에서는 시트 칸 사이(12)만 — 마이 카드 안에서 쓰는 위 여백(seg 10 · pin 12)을 빼요 (전엔 제목 → 고르기 22 · 지점 카드 → 공지 24 — 간격 점검 2026-12-07)
+  flush: { marginTop: 0 },
   seg: { flexDirection: 'row', gap: 4, marginTop: 10, padding: 4, borderRadius: 14, backgroundColor: '#EFE8D8' },
   segBtn: { flex: 1, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: Colors.white, borderWidth: 2, borderColor: Colors.ink },
@@ -593,7 +595,8 @@ const styles = StyleSheet.create({
   heroS: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: '#E3DBF7', maxWidth: '76%' },
   heroMap: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 10, height: 30, paddingHorizontal: 12, borderRadius: 15, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow },
   heroMapT: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16 },
-  heroImg: { position: 'absolute', right: -6, bottom: -14, width: 84, height: 54 },
+  // 팔로는 카드 테두리 안쪽에 (잘리거나 선을 넘지 않게 · 그림 투명 여백 포함 오른쪽 12 · 아래 10 안 — 전엔 right -6 · bottom -14 로 테두리에 잘렸어요 · 2026-12-07)
+  heroImg: { position: 'absolute', right: 8, bottom: 8, width: 72, height: 46 },
   list: { overflow: 'hidden', borderWidth: 2, borderColor: Colors.ink, borderRadius: Radius.card, backgroundColor: Colors.white },
   li: { flexDirection: 'row', gap: 12, paddingVertical: 13, paddingHorizontal: 14 },
   liLine: { borderTopWidth: 1.5, borderColor: Colors.line },

@@ -91,6 +91,7 @@ const styles = StyleSheet.create({
   kav: { flex: 1, justifyContent: 'flex-end' },
   sheet: { flex: 1, backgroundColor: Colors.cream, borderWidth: 2, borderBottomWidth: 0, borderColor: Colors.ink, borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet, overflow: 'hidden' },
   grab: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#CFC6B4', marginTop: 12, marginBottom: 4 },
-  body: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 20, gap: 12 },
-  foot: { flexDirection: 'row', paddingTop: 12, paddingHorizontal: 18, borderTopWidth: 1, borderColor: Colors.line, backgroundColor: Colors.cream },
+  // 공통 Sheet 와 같게: 손잡이 아래 4 + 12 = 16 뒤 제목 · 마지막 칸 → 아래 버튼 줄 12 · 버튼 줄 위 선 1.5 (전엔 8 · 20 · 1 — 간격 점검 2026-12-07)
+  body: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12, gap: 12 },
+  foot: { flexDirection: 'row', paddingTop: 12, paddingHorizontal: 18, borderTopWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.cream },
 });

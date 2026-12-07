@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { AccountPage, Box, Head } from '@/components/account/parts';
 import { toggleLogin, useLogins } from '@/components/account/store';
 import { Button } from '@/components/ui/button';
+import { TextField } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
@@ -81,8 +82,8 @@ export default function LoginAccountScreen() {
             />
           </View>
         }>
-        <PText style={styles.lb}>이메일</PText>
-        <TextInput value={email} onChangeText={setEmail} placeholder="name@example.com" placeholderTextColor="#9B94A6" keyboardType="email-address" autoCapitalize="none" autoComplete="email" accessibilityLabel="이메일" style={styles.input} />
+        {/* 칸 이름 → 칸 6 (닉네임 시트와 같은 TextField · 전엔 시트 간격 12 + 6 = 18 · 간격 점검 2026-12-07) */}
+        <TextField label="이메일" value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
       </Sheet>
     </AccountPage>
   );
@@ -100,7 +101,4 @@ const styles = StyleSheet.create({
   s: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   act: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
   more: { fontFamily: Font.body900, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
-  lb: { marginBottom: 6, fontFamily: Font.body900, fontSize: 13, lineHeight: 19 },
-  // 한 줄 입력칸은 앱 전체 같아요 (ui/field TextField: 46 · 잉크 2 · 둥글기 14 · 14px)
-  input: { height: 46, paddingHorizontal: 14, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, fontFamily: Font.body700, fontSize: 14, color: Colors.ink },
 });
