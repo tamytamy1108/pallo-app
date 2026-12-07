@@ -132,6 +132,8 @@ export function StoryEditor({ img, onFraming, cat, branch, text, onText, spot, o
             <StickerLabel c={col}>
               <TextInput
                 defaultValue={text}
+                // 완료할 때 60자로 몰래 잘렸어요 → 칸에서 60자까지만 (2026-12-07 점검)
+                maxLength={MAX_TEXT}
                 onChangeText={(t) => {
                   draft.current = t;
                 }}

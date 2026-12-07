@@ -39,7 +39,7 @@ export function toMemberProfileView(d: MemberProfile): MemberProfileView {
     name: d.displayName,
     av: d.avatar ? fromLook(d.avatar) : avFresh(),
     branch: d.branchName ?? '',
-    joinedYear: d.joinedAt.slice(0, 4),
+    joinedYear: d.joinedAt?.slice(0, 4) ?? '',
     bio: d.bio,
     langs: d.languages,
     following: d.follow.following,

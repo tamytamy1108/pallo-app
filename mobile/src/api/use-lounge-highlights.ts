@@ -69,12 +69,13 @@ export function toLoungeHighlight(it: LoungeHighlightItem, now = Date.now()): Lo
   };
 }
 
-const toViews = (items: LoungeHighlightItem[]) => {
+export const toLoungeHighlights = (items: LoungeHighlightItem[]) => {
   const now = Date.now();
-  return items.map((it) => toLoungeHighlight(it, now));
+  // 모르는 채널(서버가 새로 더한 값) 한 줄 때문에 홈 라운지 줄 전체가 비지 않게 그 줄만 빼요 (2026-12-07 점검)
+  return items.filter((it) => it.channel in CHANNEL).map((it) => toLoungeHighlight(it, now));
 };
 
 /** 미리보기 카드들 — 받기 전 · 실패면 data 없음 */
 export function useLoungeHighlights() {
-  return useQuery({ ...loungeHighlightsQuery(), select: toViews });
+  return useQuery({ ...loungeHighlightsQuery(), select: toLoungeHighlights });
 }

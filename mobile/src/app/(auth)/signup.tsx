@@ -19,7 +19,7 @@ import { TopBar } from '@/components/ui/top-bar';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { EMAIL_MAX, EMPTY_SIGNUP, firstSignupError, NAME_MAX, PASSWORD_MAX, signupFieldError, type SignupField, type SignupForm } from '@/data/signup';
-import { formatPhone } from '@/data/trial';
+import { formatPhone, phoneTyped } from '@/data/trial';
 import { sfx } from '@/lib/feedback';
 
 const GENDERS: { code: Gender; label: string }[] = [
@@ -150,12 +150,13 @@ export default function SignupScreen() {
           <TextField
             placeholder="010-0000-0000"
             value={form.phone}
-            onChangeText={set('phone')}
+            // 자동 채우기 '+82 10-…' → '010-…' (2026-12-07 점검)
+            onChangeText={(v) => set('phone')(phoneTyped(v))}
             onBlur={blur('phone')}
             keyboardType="phone-pad"
             autoComplete="tel"
             textContentType="telephoneNumber"
-            maxLength={13}
+            maxLength={16}
             accessibilityLabel="전화번호"
           />
         </Field>

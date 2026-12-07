@@ -9,7 +9,7 @@ import { BranchSheet } from '@/components/onboarding/branch-sheet';
 import { LinkConsent } from '@/components/onboarding/link-consent';
 import { Field, FieldLabel, NextButton, OnbInput, OnbScreen, PickField, useRequired } from '@/components/onboarding/parts';
 import { Colors } from '@/constants/theme';
-import { formatPhone, isPhone } from '@/data/trial';
+import { formatPhone, isPhone, phoneTyped } from '@/data/trial';
 import { stepsFor, updateOnboarding, useOnboarding } from '@/state/onboarding';
 
 /** 지점에 등록한 이름: 2~20자 (docs/pages/09-onboarding.md '3. 지점 연동 요청') */
@@ -101,13 +101,14 @@ export default function LinkScreen() {
           <FieldLabel required>휴대폰 번호</FieldLabel>
           <OnbInput
             value={phone}
-            onChangeText={(v) => updateOnboarding({ phone: v.replace(/[^0-9-]/g, '') })}
+            onChangeText={(v) => updateOnboarding({ phone: phoneTyped(v) })}
             onBlur={() => {
               setTouched((t) => ({ ...t, phone: true }));
               if (isPhone(phone)) updateOnboarding({ phone: formatPhone(phone) });
             }}
             placeholder="010-0000-0000"
-            maxLength={13}
+            // 자동 채우기 '+82 10-1234-5678'(16자)이 잘리지 않게 — 받은 뒤 010-… 13자로 바뀌어요
+            maxLength={16}
             keyboardType="phone-pad"
             autoComplete="tel"
             textContentType="telephoneNumber"

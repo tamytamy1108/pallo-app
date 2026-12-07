@@ -9,7 +9,7 @@
 import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
 import { createStore } from '@/lib/store';
-import { posterLineWidth } from '@/lib/script-fonts';
+import { posterLineWidth } from '@/lib/glyph-widths';
 import { exprCard, exprFrom, type SavedExpression } from '@/state/expressions';
 import { getMe } from '@/state/me';
 import { dayKey } from '@/state/today-goal';

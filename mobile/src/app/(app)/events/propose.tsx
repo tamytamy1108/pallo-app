@@ -28,6 +28,7 @@ import { useBranchOptions } from '@/api/use-onboarding';
 import type { EventProposal } from '@/api/event-proposals';
 import { useEditEventProposal, useEventCategories, useMyEventProposals, useSubmitEventProposal } from '@/api/use-event-proposals';
 import { sfx } from '@/lib/feedback';
+import { moneyDigits } from '@/lib/money-input';
 import { useMe } from '@/state/me';
 
 /** 카드 예시 글자 — 안 적으면 이대로 올라가요 */
@@ -248,7 +249,7 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
               <View style={styles.priceIn}>
                 <TextField
                   value={priceN ? priceN.toLocaleString('ko-KR') : ''}
-                  onChangeText={(t) => setPrice(String(Math.min(FEE_MAX, Number(t.replace(/\D/g, '')) || 0) || ''))}
+                  onChangeText={(t) => setPrice(String(Math.min(FEE_MAX, Number(moneyDigits(priceN ? priceN.toLocaleString('ko-KR') : '', t)) || 0) || ''))}
                   keyboardType="number-pad"
                   placeholder="예) 15,000"
                   accessibilityLabel="1인 참가비 (원)"
