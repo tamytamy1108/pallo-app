@@ -82,7 +82,7 @@ export function KoreaMap({ counts, mode, region, onRegion }: Props) {
   const sel = REGIONS.find(([n]) => n === region);
 
   return (
-    <Shadowed radius={20}>
+    <Shadowed radius={20} style={styles.raise}>
       <View style={styles.card} accessibilityLabel="번개 · 동아리 지도">
         <View style={styles.mhd}>
           {mode === 'club' ? <Icon name="flag" size={13} color={C.pu} strokeWidth={2.6} /> : <Bolt />}
@@ -273,6 +273,8 @@ function RegionTag({ text, pos, k }: { text: string; pos: readonly [number, numb
 }
 
 const styles = StyleSheet.create({
+  // 그림자 자리(오른쪽 · 아래 4)를 칸 안에 — 오른쪽 그림자가 화면 여백 16 안에, 아래 칸까지 보이는 간격이 피드 22 (간격 점검 2026-12-07)
+  raise: { marginRight: 4, marginBottom: 4 },
   card: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 20, backgroundColor: Colors.white, overflow: 'hidden' },
   mhd: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingTop: 12, paddingHorizontal: 14, height: 28 },
   kick: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16, letterSpacing: 0.3, color: C.pu },

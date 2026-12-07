@@ -146,7 +146,7 @@ export function LoungeChallengeCard({ c }: { c: ChallengeSummary }) {
   else btn = <LgBtn label={c.verifiedToday ? '인증 완료' : '오늘 인증'} tone={c.verifiedToday ? 'done' : 'yellow'} onPress={() => (c.verifiedToday ? openDetail(c.id) : verifyToday(c.id))} />;
 
   return (
-    <View>
+    <View style={styles.raise}>
       <View pointerEvents="none" style={[styles.shadow, { borderRadius: 18 }]} />
       <View style={[styles.shell, { borderRadius: 18 }]}>
         <View style={styles.row}>
@@ -201,7 +201,7 @@ const NO_STYLE = [
 export function LoungeHotBox({ list }: { list: ChallengeSummary[] }) {
   if (!list.length) return null;
   return (
-    <View>
+    <View style={styles.raise}>
       <View pointerEvents="none" style={[styles.shadow, { borderRadius: 20 }]} />
       <View style={styles.hot}>
         <View style={styles.hh}>
@@ -236,6 +236,8 @@ export function LoungeHotBox({ list }: { list: ChallengeSummary[] }) {
 }
 
 const styles = StyleSheet.create({
+  // 그림자 자리(오른쪽 · 아래 4)를 칸 안에 둬요 — 다른 카드(Raised)처럼 오른쪽 그림자가 화면 여백 16 안에, 카드 사이가 보이는 대로 피드 간격 22 (전엔 그림자가 칸 밖이라 여백 12 · 사이 18 · 간격 점검 2026-12-07)
+  raise: { marginRight: 4, marginBottom: 4 },
   shadow: { position: 'absolute', top: 4, left: 4, right: -4, bottom: -4, backgroundColor: Colors.ink },
   shell: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, overflow: 'hidden' },
   row: { flexDirection: 'row' },
