@@ -24,7 +24,7 @@ import { closeFirstGuide, useFirstGuideDue } from '@/state/first-guide';
  */
 
 const STEPS = [
-  { title: '홈', desc: '출석체크와 오늘 수업을 한번에', href: '/home' },
+  { title: '홈', desc: '출석체크와 오늘 스터디를 한번에', href: '/home' },
   { title: '라이브러리', desc: '교재와 상황 맵으로 연습해요', href: '/library' },
   { title: '라운지', desc: '멤버들과 글을 나누고 모임을 만들어요', href: '/lounge' },
   { title: '이벤트', desc: '지점 이벤트를 보고 신청해요', href: '/event' },

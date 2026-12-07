@@ -21,6 +21,7 @@ import { ATTEND_POINTS } from '@/data/home';
 import { PN_TAG_COLOR } from '@/data/account';
 import { AV_RARE_C } from '@/data/my';
 import { haptic, sfx } from '@/lib/feedback';
+import { prefetchImages } from '@/lib/prefetch-images';
 import { useFirstGuideDue } from '@/state/first-guide';
 import { useMe } from '@/state/me';
 import { closeMemberGuide, putOffMemberGuide, setMemberGuideOnScreen, useMemberGuideShowing } from '@/state/member-guide';
@@ -94,12 +95,14 @@ const STAGE_BG = require('@/assets/characters/av/bg-cherry.png');
 const BODY_RATIO = 332 / 520;
 
 const JUMP = require('@/assets/characters/c-purple-jump-3d.png');
+/** 홈 출석 카드의 보라 팔로 (session-card HeroChar 'standard' 와 같은 그림) */
+const HOME_POSE = require('@/assets/characters/c-purple-standard-3d.png');
 
 /** tag: 무대 위 기능 이름 · tint: 무대 바탕 (장마다 달라서 넘길 때 바뀐 게 보여요) */
 type Slide = { key: string; tag: string; tint: string; title: string; desc: string; Mock: (p: { w: number }) => ReactNode };
 
 const SLIDES: readonly Slide[] = [
-  { key: 'attend', tag: '출석체크', tint: '#F6D5DD', title: '수업 날엔\n앱에서 출석체크', desc: '출석하면 포인트가 쌓여요', Mock: AttendMock },
+  { key: 'attend', tag: '출석체크', tint: '#F6D5DD', title: '스터디 날엔\n앱에서 출석체크', desc: '출석하면 포인트가 쌓여요', Mock: AttendMock },
   { key: 'invite', tag: '같이 갈래요?', tint: Colors.lavender, title: '팔로우한 멤버에게\n같이 가자고 해요', desc: '사전 출석체크하면 바로 보낼 수 있어요', Mock: InviteMock },
   { key: 'race', tag: '포인트 달리기', tint: Colors.skyMist, title: '팔로우한 멤버와\n포인트 달리기', desc: '프로필에서 누가 앞서 있는지 봐요', Mock: RaceMock },
   { key: 'dress', tag: '꾸미기', tint: '#FFF4B8', title: '모은 스파크로\n나의 팔로로 꾸미기', desc: '모자 · 소품 · 배경을 골라 입혀요', Mock: DressMock },
@@ -168,6 +171,10 @@ function GuideScreen({ step, setStep, onLater, onDone }: { step: number; setStep
   const end = step >= SLIDES.length;
   const slide = intro || end ? null : SLIDES[step];
   const enter = still ? undefined : FadeIn.duration(220);
+  // 예시 화면 그림은 첫 장이 떠 있는 동안 미리 읽어 둬요 — 넘겼을 때 캐릭터가 늦게 떠서 빈 칸으로 보이지 않게
+  useEffect(() => {
+    void prefetchImages([HOME_POSE, JUMP, STAGE_BG, ...Object.values(BODY), ...Object.values(OUTFIT).flatMap((o) => o.map((l) => l.src)), HAND.src]);
+  }, []);
 
   return (
     <LayerModal visible animationType="fade" onRequestClose={intro ? onLater : end ? () => onDone('home') : () => setStep(SLIDES.length)} statusBarTranslucent navigationBarTranslucent>
@@ -217,7 +224,7 @@ function GuideScreen({ step, setStep, onLater, onDone }: { step: number; setStep
                 <PText style={styles.heroT} accessibilityRole="header">
                   {intro ? `${branch} 회원이\n됐어요!` : '준비 끝!\n이제 함께해요'}
                 </PText>
-                <PText style={styles.heroD}>{intro ? '지점 연동이 끝났어요\n멤버만 쓸 수 있는 기능을 보여 드릴게요' : '오늘 수업에서 만나요'}</PText>
+                <PText style={styles.heroD}>{intro ? '지점 연동이 끝났어요\n멤버만 쓸 수 있는 기능을 보여 드릴게요' : '오늘 스터디에서 만나요'}</PText>
               </Animated.View>
             )}
           </ScrollView>
@@ -376,7 +383,7 @@ function AttendMock({ w }: { w: number }) {
   const [h, setH] = useState(0);
   return (
     <View style={styles.mFill}>
-      <Label>홈 · 오늘 수업</Label>
+      <Label>홈 · 오늘 스터디</Label>
       <View style={{ width: w, height: h ? h * k : 220 }}>
         <View style={{ width: realW, transform: [{ scale: k }], transformOrigin: 'left top' }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
           <SampleStudyCard name="영어 월수 8시" left="02:07" date="12.08" />
