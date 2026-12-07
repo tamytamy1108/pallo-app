@@ -2,7 +2,6 @@
  * 주간 랭킹 TOP 3 정산 (state/weekly-rank · 가짜 서버). 실행: npm test
  * 예시 멤버 이번 주 점수: Mina 420 · Jun 395 · Sora 360 · Hyun 310 …
  */
-import { getOwned } from '@/state/avatar';
 import { listRewards, resetLedger } from '@/state/ledger';
 import { getMe, updateMe } from '@/state/me';
 import { resetRewards } from '@/state/rewards';
@@ -24,11 +23,10 @@ describe('weekPlaceOf', () => {
 });
 
 describe('settleLastWeek', () => {
-  it('TOP 3 면 +150 · 처음이면 황금 왕관', () => {
+  it('TOP 3 면 +150 · 처음이면 황금 왕관 보상 (아이템을 가진 것은 서버 카탈로그 owned 가 정해요)', () => {
     updateMe({ lastWeek: { wk: '2026-11-23', points: 400 } });
     expect(settleLastWeek()).toBe(2);
     expect(getMe().sparks).toBe(150);
-    expect(getOwned()).toContain('h-crown');
     expect(listRewards('sparks').map((e) => e.id)).toEqual(['rank:2026-11-23']);
   });
 

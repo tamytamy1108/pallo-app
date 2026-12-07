@@ -4,6 +4,7 @@
 import { SPARK_GOAL } from '@/data/home';
 import { SPARK_ATTEND, SPARK_MEET, SPARK_MONTH_TALK, SPARK_RANK_TOP, SPARK_STREAK } from '@/data/my';
 import { REWARD } from '@/data/rewards';
+import { applyAvatarCatalog, resetAvatarCatalog } from '@/state/av-catalog';
 import type { RewardEvent } from '@/state/ledger';
 import { rewardStatusOf } from '@/state/reward-status';
 import { isRewardTab, pointOverview, rewardSticker, sparkOverview } from '@/state/rewards-overview';
@@ -142,12 +143,20 @@ describe('보상 자세히 보기 (rewardSticker.detail)', () => {
     expect(noRank.detail.progress).toEqual({ kind: 'rank', line: '이번 주 TOP 3까지 361P', ratio: 0 });
   });
 
-  it('금메달: 대항전 값이 없어서 조건만 (진행 없음 · 학습하러 가기)', () => {
+  it('금메달: 대항전 값이 없어서 조건만 (진행 없음 · 학습하러 가기) · 아이템 이름은 서버 카탈로그', () => {
+    applyAvatarCatalog({
+      formatVersion: 1,
+      canvas: { width: 680, height: 580 },
+      bodyBox: { x: 35, y: 214, width: 520, height: 332 },
+      pallolos: [],
+      items: [{ code: 'a-medal', slot: 'acc', name: '금메달', rarity: 'SEASON', acquisition: 'REWARD', price: 0, rewardLabel: '지점 대항전 우승 보상', version: 1, layers: [], hat: null, flipUrl: null }],
+    });
     const k = rewardSticker(rewardStatusOf(REWARD.medal, st), p8);
     expect(k.detail.condition).toBe('지점 대항전 우승');
     expect(k.detail.progress).toBeNull();
     expect(k.detail.action).toEqual({ label: '학습하러 가기', href: '/home?go=study' });
     expect(k.detail.items).toEqual([{ key: 'a-medal', name: '금메달', bg: false }]);
+    resetAvatarCatalog();
   });
 });
 

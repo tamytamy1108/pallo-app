@@ -11,7 +11,6 @@ import { STUDY_LEVELS } from '@/data/library-lessons';
 import { awardPoints, deviceRewards, rewardMark, sparksSince } from '@/state/ledger';
 import { DAILY_GOAL, getBest, getTodayDone, isDone, markDone, setBest, stepKey } from '@/state/progress';
 import { focusHomeUnit } from '@/state/home-map-focus';
-import { lessonQuestTitle, shareQuest } from '@/state/quest-share';
 
 export type StepScore = { right: number; total: number; timed?: number; fast?: number };
 
@@ -93,8 +92,6 @@ export function useStepFinish<S extends AnyStepDef>(lv: number, unit: number, st
     const gain = Math.max(0, speed - (getBest(bestK) ?? 0));
     if (gain) setBest(bestK, speed);
     if (first) awardPoints(`step:${key}`, 'step', step.xp);
-    // 처음 끝낸 단계면 팔로워에게 '퀘스트 성공' (회원 · 설정 켜짐 · 한 번만 — state/quest-share)
-    if (first) shareQuest({ key, title: lessonQuestTitle(lv, unit, step.stage), href: `${base}/${step.id}?lv=${lv}&unit=${unit}` });
     if (gain) awardPoints(`speed:${key}:${speed}`, 'speed', gain);
     const points = deviceRewards() ? (first ? step.xp : 0) + gain : 0;
 

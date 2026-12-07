@@ -109,6 +109,7 @@ export function MeetTab({ branch, header, region }: { branch: string; header?: R
       {!v ? (
         <View style={styles.feed}>{q.isError ? <ErrorState message="번개 · 동아리를 불러오지 못했어요" onRetry={() => void q.refetch()} /> : <LoadingState />}</View>
       ) : (
+        // 지점 · 지역을 바꾸면 새 답이 올 때까지 지금 지도 · 목록을 그대로 둬요 (빈 칸 · 빙글빙글 대신 · use-meet-lounge keepPreviousData)
         <View style={styles.feed}>
           <KoreaMap counts={v.map} mode={mode} region={reg} onRegion={pickReg} />
 
@@ -169,6 +170,7 @@ export function MeetTab({ branch, header, region }: { branch: string; header?: R
                   more={more}
                   hasNext={clubList.hasNext}
                   loading={clubList.isPending}
+                  stale={clubList.stale}
                   error={clubList.isError}
                   onCat={(k) => {
                     setCat(k);

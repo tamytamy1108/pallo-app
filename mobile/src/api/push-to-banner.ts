@@ -3,7 +3,9 @@
  * 서버(backend infra/push/PushExecutor)가 보내는 모양:
  * - notification.title · notification.body  배너 제목 · 한 줄
  * - data.type · data.referenceId            무엇에 대한 알림인지 (백엔드 PushNotificationType) — 갈 화면은 여기서 정해요
+ * - data.notificationId                      상세형 알림(display DETAIL)일 때만 — 있으면 type 대신 그 알림 상세(/notifications/[id])로
  * - data.actorName · data.actorAvatarPath   누가 한 일인지 (좋아요 · 댓글 · 초대) — 있으면 앱 아이콘 대신 그 사람 얼굴
+ *   (서버 푸시엔 아직 안 실려요 — 알림함 줄은 목록 응답 actor 로 얼굴을 그려요 · api/notifications)
  */
 import type { Href } from 'expo-router';
 
@@ -20,7 +22,8 @@ export function bugReportHref(reportId?: unknown): Href {
 export function hrefOf(type: unknown, referenceId: unknown): Href | undefined {
   switch (type) {
     case 'PROS_NOTE':
-    // 프로: 내 노트에 고마워요 · 감사 인사가 왔어요 (서버에 아직 없는 종류 제안) — 그 보낸 노트로
+    // 프로: 내 노트에 고마워요 · 감사 인사가 왔어요 — 서버는 PROS_NOTE 로 보내요(알림 종류 PROS_NOTE_THANKED · PROS_NOTE_MESSAGE_RECEIVED).
+    // 아래 두 이름은 예전 제안이라 서버가 보내지 않아요 (가짜 서버 예시 호환으로만 남김) — 그 보낸 노트로
     case 'PROS_NOTE_THANKS':
     case 'PROS_NOTE_MESSAGE':
       return typeof referenceId === 'string' && referenceId ? (`/me/notes/${encodeURIComponent(referenceId)}` as Href) : '/me/notes';
@@ -78,12 +81,27 @@ export function hrefOf(type: unknown, referenceId: unknown): Href | undefined {
   }
 }
 
+/** 알림 상세 화면 (상세형 알림 · 알림함 줄과 푸시가 같은 곳) */
+export function notificationDetailHref(id: string): Href {
+  return `/notifications/${encodeURIComponent(id)}` as Href;
+}
+
+/**
+ * 푸시가 갈 화면 — 상세형 알림(서버가 data.notificationId 를 실어요)이면 그 알림 상세, 아니면 종류(type) 규칙(hrefOf).
+ * 옛 서버 푸시엔 notificationId 가 없어서 지금처럼 type 으로 가요.
+ */
+function hrefOfPush(data: PushMessage['data']): Href | undefined {
+  const id = data?.notificationId;
+  if (typeof id === 'string' && id) return notificationDetailHref(id);
+  return hrefOf(data?.type, data?.referenceId);
+}
+
 /**
  * OS 알림을 눌러 앱을 열었을 때 갈 화면 (api/use-push-open.tsx). 배너와 같은 규칙인데,
  * 갈 화면이 없는 종류(공지 · 모르는 종류)는 알림함으로 — 눌렀는데 아무 데도 안 가면 헷갈려요.
  */
 export function hrefOfOpenedPush(message: Pick<PushMessage, 'data'>): Href {
-  return hrefOf(message.data?.type, message.data?.referenceId) ?? '/notifications';
+  return hrefOfPush(message.data) ?? '/notifications';
 }
 
 /** data.actorName · data.actorAvatarPath → 배너 얼굴 (사람이 한 일 · 이름이 없으면 앱 아이콘) */
@@ -99,5 +117,5 @@ export function pushToBanner(message: Pick<PushMessage, 'notification' | 'data'>
   const title = message.notification?.title?.trim();
   if (!title) return null;
   const body = message.notification?.body?.trim() || undefined;
-  return { title, body, href: hrefOf(message.data?.type, message.data?.referenceId), actor: actorOf(message.data) };
+  return { title, body, href: hrefOfPush(message.data), actor: actorOf(message.data) };
 }

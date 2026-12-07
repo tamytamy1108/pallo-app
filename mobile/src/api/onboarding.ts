@@ -133,9 +133,22 @@ export type BranchPublicGuide = {
   languages: { code: string; label: string; courseCount: number }[];
 };
 
-export type Pallolo = { code: string; name: string; tint: string; isDefault: boolean; version: number; imageUrl: string };
+/**
+ * 서버 목록은 종류마다 하나예요: 판매 목록 → 내가 가진 것 중 판매를 내린 것(숨김 · 판매 끝). 같은 code 는 한 번만 오고, 앱은 받은 순서 · 값 그대로 그려요.
+ * owned: 내가 가졌는지 (무료 판매분 · 지금 모습 · 산 것 · 보상 — 꾸미기 판정의 단일 출처, state/av-catalog useOwned). 옛 서버 · 가짜 서버는 안 보내요
+ */
+export type Pallolo = { code: string; name: string; tint: string; isDefault: boolean; version: number; imageUrl: string; owned?: boolean };
 export type CatalogRarity = 'BASIC' | 'COMMON' | 'RARE' | 'EPIC' | 'SEASON' | 'PRO';
-type CatalogSale = { code: string; name: string; rarity: CatalogRarity; acquisition: 'SHOP' | 'REWARD'; price: number; rewardLabel: string | null; version: number };
+type CatalogSale = {
+  code: string;
+  name: string;
+  rarity: CatalogRarity;
+  acquisition: 'SHOP' | 'REWARD';
+  price: number;
+  rewardLabel: string | null;
+  version: number;
+  owned?: boolean;
+};
 /** 꾸미기 배경 · 배경 효과 — 무대 크기 그림 한 장 (z: 배경 0 · 효과 50) */
 export type CatalogStageItem = CatalogSale & { z: number; faceColor: string | null; imageUrl: string };
 /** 꾸미기 캐릭터 아이템 — 묶음의 레이어들 (rect = 몸 상자 기준 비율 · z 오름차순으로 겹쳐요) */
@@ -146,7 +159,7 @@ export type CatalogWearable = CatalogSale & {
   hat: { cover: boolean; clipY: number | null } | null;
   flipUrl: string | null;
 };
-/** 꾸미기 목록(stage 부터)은 서버만 보내요 — 가짜 서버는 안 보내서 앱 번들을 써요 (state/av-catalog.ts) */
+/** 꾸미기 목록(stage 부터)은 서버만 보내요 — 가짜 서버는 안 보내서 빈 목록이에요 (앱 번들 목록 없음 · state/av-catalog.ts) */
 export type AssetCatalog = {
   formatVersion: number;
   canvas: { width: number; height: number };

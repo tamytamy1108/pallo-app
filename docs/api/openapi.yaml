@@ -212,7 +212,8 @@ tags:
       하단 '이벤트' 탭 app/(tabs)/event.tsx · 상세 app/events/[id].tsx · 제안
       app/events/propose.tsx.
 
-      지점 · 본사가 여는 파티 · 클래스 · 여행. 신청(설문 답) → 무료는 바로 확정 / 유료는 입금 대기(24시간) → 입금 확인되면 확정.
+      지점 · 본사가 여는 파티 · 클래스 · 여행. 신청(설문 답)하면 바로 참여예요. 입금 확인 절차는 없어요 — 참가비는 안내 정보이고,
+      입금 계좌(account)는 지점이 이벤트를 열 때(직접 열기 · 제안 승인) 이벤트마다 등록해요(유료면 필수).
 
       백엔드에 이벤트 도메인이 없어요 (api/app 전체에 event 없음) — 모두 새로 필요해요.
   - name: 마이
@@ -617,12 +618,12 @@ paths:
         - 가입 · 온보딩
       operationId: getAssetCatalog
       summary: 에셋 카탈로그 — 팔로로(가입 캐릭터 몸) · 꾸미기 배경 · 배경 효과 · 캐릭터 아이템 · 그리는 기준
-      description: '화면: 가입 단계 캐릭터 고르기 · 마이 캐릭터 · 마이 › 꾸미기(분류 탭 · 타일). app-hub 에셋 관리 › 팔로로 · 배경 · 배경 효과 · 캐릭터 아이템 관리에서 올린 manifest.json + PNG 를 내려요. 겹침 순서는 숫자 z (무대 배경 0~99 → 배경 효과 → 캐릭터 100~999). 배경 · 효과 · 아이템은 판매 중만, acquisition SHOP(price 스파크, 0 이면 무료) · REWARD(보상으로만, rewardLabel). 그림 주소는 서버가 준 그대로 쓰고 version 이 바뀌면 새로 받아요. 꾸미기 상점 목록(GET /avatar/items)은 이 응답의 backgrounds · effects · items 가 대신해요.'
+      description: '화면: 가입 단계 캐릭터 고르기 · 마이 캐릭터 · 마이 › 꾸미기(분류 탭 · 타일). app-hub 에셋 관리 › 팔로로 · 배경 · 배경 효과 · 캐릭터 아이템 관리에서 올린 manifest.json + PNG 를 내려요. 겹침 순서는 숫자 z (무대 배경 0~99 → 배경 효과 → 캐릭터 100~999). 목록(pallolos · backgrounds · effects · items)은 종류마다 하나: 판매 중(팔로로는 노출 · 무료) → 부르는 회원이 가진 것(지금 모습 · 산 것 · 보상으로 받은 것) 중 판매를 내린 것(숨김 · 판매 끝 · 준비 중). 같은 code 는 한 번만, 항목마다 owned(내가 가졌는지 — 무료 판매분 · 지금 모습 · 산 것 · 보상, 꾸미기 판정의 단일 출처). 앱은 받은 그대로 그려요(2026-12-07). acquisition SHOP(price 스파크, 0 이면 무료) · REWARD(보상으로만, rewardLabel). 그림 주소는 서버가 준 그대로 쓰고 version 이 바뀌면 새로 받아요. 꾸미기 상점 목록(GET /avatar/items)은 이 응답의 backgrounds · effects · items 가 대신해요.'
       x-status: existing
       x-backend: MobileAssetCatalogController GET /app/api/v2/asset-catalog → MobileAssetCatalogResponse {formatVersion,
-        canvas, bodyBox, pallolos[{code, name, tint, isDefault, version, imageUrl, …}], stage, backgrounds[StageItem],
+        canvas, bodyBox, pallolos[{code, name, tint, isDefault, version, imageUrl, owned}], stage, backgrounds[StageItem],
         effects[StageItem], items[WearableItem {slot, acquisition, price, rewardLabel, version, layers[{url, rect, z,
-        tint, part}], hat{cover, clipY}, flipUrl}]}
+        tint, part}], hat{cover, clipY}, flipUrl, owned}]} — StageItem 도 owned
       x-screens:
         - app/onboarding
         - app/me/customize.tsx
@@ -966,9 +967,7 @@ paths:
       description: >
         화면: app/me/customize.tsx (분류 탭 · 타일)
 
-        그림(PNG · 좌표)은 지금 앱에 들어 있어요(components/character/av-assets.ts). 서버는 id · 가격 · 등급 · 잠김 · 판매 기간만 관리하고,
-
-        앱에 없는 id 는 숨겨요. 새 아이템 그림을 서버에서 내려줄지는 열린 질문.
+        (2026-12-07) 앱 번들 그림 · 목록은 없어졌어요 — 목록 · 그림의 단일 출처는 GET /asset-catalog(app-hub '에셋 관리').
 
         (2026-11-28) v2 에서는 GET /asset-catalog 의 backgrounds · effects · items 가 그림 · 가격 · 보상 조건까지 내려줘서 꾸미기 화면이 그걸 써요. 이 API 는 등급 · 시즌 잠김 · 판매 기간이 더 필요할 때만 — 안 만들어도 될 수 있어요.
 
@@ -978,7 +977,7 @@ paths:
       x-screens:
         - app/me/customize.tsx
         - components/character/avatar.tsx
-      x-app-code: data/av-items.ts AV_ITEMS · AV_BG · data/my.ts AVC_LIST · AV_CATS
+      x-app-code: state/av-catalog.ts · data/my.ts AV_CATS
       responses:
         "200":
           description: OK
@@ -5600,10 +5599,10 @@ paths:
         (2026-12-02) 본문은 없어도 돼요. 응답 받는 중인 참여 전 설문(상세 applicationSurvey.open)이 있으면 surveyAnswers 로 답을 같이 보내요 — 필수 누락 등 설문과 안 맞으면 400 이고 신청도 안 돼요. 설문이 없거나 마감이면 답은 버려요.
         정원이 차면 409, 지난 이벤트 · 내가 주최한 이벤트는 409. 마이 '참여한 이벤트'(GET /me/meets JOINED)에 나와요.
 
-        아래 제안 중 설문 답 · 확인 체크 · 유료 입금 대기(payment_pending · 24시간) · 빈자리 알림은 아직 없어요 (x-gap).
+        아래 제안 중 확인 체크 · 빈자리 알림은 아직 없어요 (x-gap). 입금 확인 · 입금 대기는 없어요 — 참가비는 정보, 계좌는 이벤트마다 지점 등록 (2026-12-07 결정).
       x-status: change
       x-backend: MobileEventApplicationController POST /app/api/v2/events/{eventId}/application (EventApplyRequest{surveyAnswers} — 선택) → EventResponse (2026-11-30 · 2026-12-02 surveyAnswers)
-      x-gap: agreed 체크 · 유료 이벤트 입금 대기 · paymentDeadline · 입금 계좌 응답 · 빈자리 알림이 없어요.
+      x-gap: agreed 체크 · 빈자리 알림이 없어요.
       x-inventory: "#88"
       x-screens:
         - app/events/[id].tsx
@@ -5737,60 +5736,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
-      x-domain: community2
-  "/events/{id}/applications/{applicationId}":
-    patch:
-      tags:
-        - 이벤트
-      operationId: confirmEventPayment
-      summary: 입금 확인 → 참여 확정 (주최 · 지점 관리자)
-      description: >
-        화면: 앱에는 없음 (운영 · 백오피스). 유료 신청을 payment_pending → confirmed 로. 회원에게 '참여
-        확정' 알림.
-
-        주최 · 매니저만 (403). 이미 expired · cancelled 면 409.
-      x-status: new
-      x-roles:
-        - manager
-      x-roles-note: 그 이벤트를 연 사람(주최)도 돼요
-      x-inventory: "#90"
-      x-screens: []
-      x-app-code: components/event/my-application.tsx ('입금 기다리는 중' ↔ '참여 확정')
-      parameters:
-        - $ref: "#/components/parameters/PathId"
-        - name: applicationId
-          in: path
-          required: true
-          schema:
-            type: string
-            example: ap-01J9Z
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - status
-              properties:
-                status:
-                  type: string
-                  enum:
-                    - confirmed
-                  description: 지금은 입금 확인(confirmed)만
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/EventApplication"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
       x-domain: community2
   "/events/{id}/reviews":
     get:
@@ -8737,9 +8682,9 @@ paths:
 
         처음 가입하면 서버가 기본 모습(털 비니 · 줄무늬 티 · 나비넥타이 · 깃발 · 보라 운동화 · 노랑 · 크림 룸)과 기본 등급 아이템을 줘요.
 
-        지금 서버(2026-11-28): 저장한 적 없으면 기본 모습. owned = 값 없이 고를 수 있는 것(판매 중 · 상점 · 0 스파크) + 지금 입은 것 + 스파크로 산 것(아이템 · 배경 효과 code, 몸 code, 'bg:'+배경 code). 꾸미기 화면은 열 때마다 다시 받아 가진 것을 맞춰요. sparks 는 GET /me/sparks 와 같은 잔액 (장부 합계, 2026-12-01). 앱은 로그인 뒤 이걸 받아 기기 저장(state/avatar)에 넣어요.
+        지금 서버(2026-11-28): 저장한 적 없으면 기본 모습. 가진 것(owned)은 2026-12-07 에 빠졌어요 — GET /asset-catalog 항목별 owned 가 단일 출처예요. 꾸미기 화면은 열 때마다 이것과 카탈로그를 다시 받아요. sparks 는 GET /me/sparks 와 같은 잔액 (장부 합계, 2026-12-01). 앱은 로그인 뒤 이걸 받아 기기 저장(state/avatar)에 넣어요.
       x-status: existing
-      x-backend: MobileAvatarV2Controller GET /app/api/v2/me/avatar → MyAvatarResponse {look, owned, sparks}
+      x-backend: MobileAvatarV2Controller GET /app/api/v2/me/avatar → MyAvatarResponse {look, sparks}
       x-inventory: "#34"
       x-screens:
         - app/me/customize.tsx
@@ -8775,7 +8720,7 @@ paths:
 
         아바타 이미지 (2026-12-01): 저장하면 서버가 꾸민 모습으로 프로필 아바타 이미지(얼굴 구도 448 → 메인 256 + 작성자 96 · 참여자 192 · 댓글 72 · 카드 480)를 합성해 회원 avatarPath 로 걸어요 (배경 그림은 깔고 배경 효과는 빼요, 합성 규칙은 앱 AvatarChar 와 같음). 저장과 한 트랜잭션이라 이미지를 못 만들면 저장도 실패 — 그림 파일이 없으면 503. 꾸미기 전 회원은 가입 때 그 팔로로의 기본 모습 이미지를 함께 써요 (pallolos.default_avatar_*_key).
       x-status: existing
-      x-backend: MobileAvatarV2Controller POST /app/api/v2/me/avatar (MyAvatarSaveRequest {look, expectedCost}) → MyAvatarSaveResponse {look, owned, sparks, spent, bought} · MobileAvatarUseCase.save
+      x-backend: MobileAvatarV2Controller POST /app/api/v2/me/avatar (MyAvatarSaveRequest {look, expectedCost}) → MyAvatarSaveResponse {look, sparks, spent, bought} (산 뒤 가진 것은 카탈로그를 다시 받아요) · MobileAvatarUseCase.save
       x-screens:
         - app/me/customize.tsx
       x-app-code: api/avatar.ts saveAvatar · api/use-my-avatar.ts useSaveAvatar · state/avatar.ts avatarCost
@@ -11097,10 +11042,16 @@ paths:
         v2 (2026-11-28): GET /app/api/v2/me/notifications?category=&cursor=&limit= → {items, nextCursor, unreadCount}. 공지 게시 알림(type NOTICE_PUBLISHED, meta.kind NOTICE {noticeId, noticeType} → /notice/{noticeId})이 섞여 오고, 다른 알림은 meta.kind REFERENCE {referenceType, referenceId}(참조 없으면 meta null). 모르는 kind · type 이면 제목 · 본문 · 읽음만 그려요. limit 기본 20 · 최대 50.
 
         승인 · 반려 결과 알림 (2026-12-01, DDL migration-approval-result-notifications.sql): 새 type CLUB_JOIN_APPROVED · COURSE_CHANGE_APPROVED/REJECTED · BRANCH_LINK_APPROVED/REJECTED · HOST_CERTIFICATION_APPROVED/REJECTED (반려는 사유 포함) — 푸시 + 알림함 행이 같이 와요. 참조 referenceType CHALLENGE · CLUB · HANGOUT(대상 id) · COURSE_CHANGE_REQUEST · BRANCH_LINK_REQUEST · HOST_CERTIFICATION(요청 id). 앱은 받거나 누르면 api/push-refresh.ts refreshForPush(type) 로 바뀐 데이터를 다시 받고 이동해요: CHALLENGE → 라운지 챌린지 탭, CLUB → 동아리 상세, BRANCH_LINK_REQUEST → 설정 › 내 지점, HOST_CERTIFICATION → 라운지 번개 탭, 연기 · 수업 변경 · 지점 이동 결과 → 마이 › 내 학습. 아래 parameters · 응답 모양은 v1 기준이에요 — v2 모양은 NotificationFeedV2 스키마.
+
+        이동형 · 상세형 (2026-12-07, 추가만): 줄마다 display 'LINK' | 'DETAIL' 이 와요 (백엔드 NotificationDisplay — MemberNotificationType 마다 생성자 인자로 정해요). LINK = 누르면 meta 가 가리키는 화면으로(지금 동작). DETAIL = 본문(body)에 사유 · 적용일 · 바뀐 내용 · 제재 내용 · 관리자 메시지가 있어 누르면 알림 상세 화면(/notifications/{id} · GET /me/notifications/{id})에서 본문 전체 + 갈 곳이 있으면 '○○ 보러 가기'. 공지 게시(meta NOTICE) · 버그 보고 답변(meta BUG_REPORT) · 받은 '같이 갈래요?'(meta SESSION_INVITE)는 늘 LINK. 칸이 없는 옛 서버 응답이면 앱은 LINK 로 봐요. 상세 내용은 단순 텍스트로 body(= member_notifications.content) 에 써요 — 따로 구조화된 칸은 없어요.
+
+        이벤트 변경 알림 EVENT_PLAN_CHANGED (DETAIL, 2026-12-07): 지점이 이벤트의 날짜 · 시간(시작 · 끝) · 장소(이름 · 주소 · 상세 주소) · 참가비 · 입금 계좌(은행 · 계좌번호 · 예금주) 중 하나라도 바꾸면 신청자 + 주최 회원이 받아요 (제목 · 소개 · 정원 · 사진만 바뀌면 안 보내요 · 끝난 이벤트는 안 보내요). title "'{제목}' 이벤트 안내가 바뀌었어요", body 는 바뀐 항목만 줄마다 "항목: 전 → 후" (순서 날짜 · 시간 · 장소 · 참가비 · 입금 계좌, 무료는 '무료', 계좌 없음은 '없음', 주소가 바뀌면 장소 이름 뒤 괄호에 주소). 예: "날짜: 12월 20일(토) → 12월 27일(토)
+참가비: 무료 → 10,000원
+입금 계좌: 없음 → 국민 123-45-678 (홍길동)". 푸시 배너 본문은 바뀐 항목 이름만 한 줄("날짜 · 장소가 바뀌었어요"). meta REFERENCE {EVENT, 이벤트 id} → 상세의 [이벤트 보러 가기].
       x-status: change
       x-backend: MobileNotificationV2Controller GET /app/api/v2/me/notifications?category=&cursor=&limit= →
         NotificationFeedResponse {items[NotificationItemResponse {id, type, category, title, body, read, createdAt,
-        meta}], nextCursor, unreadCount} (v1 MobileNotificationController GET ?page=&pageSize=&read=&keyword= →
+        meta, actor, display}], nextCursor, unreadCount} (v1 MobileNotificationController GET ?page=&pageSize=&read=&keyword= →
         {rows, totalCount, unreadCount} 도 남아 있음)
       x-gap: v2 category 는 지금 NOTICE 하나뿐 — 학습 · 라운지 · 이벤트 탭 값을 늘려 주세요(category 없는 알림은 '전체'에만).
         행에 actor(MemberSummary, 사람이 보낸 알림이면 얼굴) 를 추가해 주세요. type 에 학습
@@ -11157,6 +11108,38 @@ paths:
                   - $ref: "#/components/schemas/NotificationFeedV2"
         "401":
           $ref: "#/components/responses/Unauthorized"
+      x-domain: core
+  "/me/notifications/{id}":
+    get:
+      tags:
+        - 알림 · 공지
+      operationId: getNotification
+      summary: 내 알림 한 건 (알림 상세)
+      description: |
+        화면: app/notifications/[id].tsx (상세형 알림 줄을 누르거나 상세형 푸시를 열 때)
+        v2 (2026-12-07): 목록 한 줄(NotificationFeedV2 items)과 같은 모양 — display · meta 포함. 내 회원 알림만 — 남의 알림 · 없는 알림 · 공지 게시 알림 id 면 404 (공지는 /notices/{id}).
+        읽음은 바꾸지 않아요 — 상세를 연 앱이 PATCH /me/notifications/{id}/read 를 불러요 (목록과 같은 관례).
+      x-status: new
+      x-backend: MobileNotificationV2Controller GET /app/api/v2/me/notifications/{id} → NotificationFeedReadService.one → NotificationItemResponse
+      x-screens:
+        - app/notifications/[id].tsx
+      x-app-code: api/notifications.ts fetchNotification · api/queries.ts notificationQuery · api/use-notifications.ts useNotificationDetail · toNotificationDetail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK — NotificationFeedV2 items 한 줄과 같은 모양
+          content:
+            application/json:
+              schema:
+                type: object
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: core
   "/me/notifications/{id}/read":
     patch:
@@ -12068,15 +12051,15 @@ paths:
       operationId: postProgressEvent
       summary: 퀘스트 성공 알리기 (내 팔로워에게)
       description: >
-        화면: 레슨 단계 · 상황 장면 성공 (api/home.ts sendQuestDone — 보내고 잊어요)
+        화면: 레슨 단계 · 상황 장면 성공 (보내고 잊어요 — 앱 코드 없음)
 
         규칙: 설정 shareProgress(GET /me/notification-settings) 가 켜져 있으면 서버가 내 팔로워에게 알려요. 여러 개는 서버가 묶어 보내요.
 
-        (2026-12-06) 실서버에 이 경로가 없어 앱은 퀘스트 성공 알리기를 잠시 숨겼어요 (state/quest-share.ts) — 만들면 다시 켜요.
+        추후 업데이트로 보류(코드 삭제 2026-12-07) — 앱에서 퀘스트 성공 알리기 코드(state/quest-share.ts · sendQuestDone · 설정 줄)를 지웠어요. 다시 만들 때 이 규격에서 시작해요.
       x-status: new
       x-screens:
         - app/lesson/[step].tsx
-      x-app-code: api/home.ts sendQuestDone
+      x-app-code: (없음 — 추후 업데이트로 보류, 코드 삭제 2026-12-07)
       requestBody:
         required: true
         content:
@@ -12201,7 +12184,7 @@ paths:
       description: |
         화면: app/_layout.tsx (로그인 뒤 · 알림 권한 허용 뒤)
         규칙: 같은 토큰이면 갱신(중복 없이 · 서버가 dedupe). 다른 계정에 붙어 있던 토큰이면 옮겨요. 어떤 알림을 받을지 설정은 my 도메인(설정 › 알림).
-        푸시를 눌러 앱을 열면 (2026-11-29 · api/use-push-open.tsx): 앱이 꺼져 있었든 뒤에 있었든 푸시 data.type · data.referenceId 로 그 화면에 가요 (배너와 같은 규칙 api/push-to-banner.ts hrefOf · 예: PRO'S NOTE → 그 노트). 갈 화면이 없는 종류(공지 · 모르는 type)는 알림함(/notifications). 그래서 알림(notification) 푸시에도 data.type · referenceId 를 꼭 같이 실어 주세요.
+        푸시를 눌러 앱을 열면 (2026-11-29 · api/use-push-open.tsx): 앱이 꺼져 있었든 뒤에 있었든 푸시 data.type · data.referenceId 로 그 화면에 가요 (배너와 같은 규칙 api/push-to-banner.ts hrefOf · 예: PRO'S NOTE → 그 노트). 갈 화면이 없는 종류(공지 · 모르는 type)는 알림함(/notifications). 그래서 알림(notification) 푸시에도 data.type · referenceId 를 꼭 같이 실어 주세요. 상세형 알림(display DETAIL)이면 서버가 data.notificationId(회원 알림 id)도 실어요 (2026-12-07, 추가 · push_outbox.notification_id) — 새 앱은 type 대신 그 알림 상세(/notifications/{id})로 가고, 옛 앱은 모르는 칸이라 지금처럼 type 으로 가요.
       x-status: existing
       x-backend: 'MobilePushTokenController PUT /app/api/v2/me/push-tokens (PushTokenRegisterRequest {token, platform:
         IOS|ANDROID}) — 같은 토큰이면 덮어써요'
@@ -12301,7 +12284,7 @@ paths:
       description: |
         화면: 마이 › 내 리워드(app/me/rewards.tsx) 보상 카드 가로 줄 · 자세히 보기 창(components/rewards/detail-sheet.tsx) · 꾸미기 잠긴 시즌 아이템 · '보상을 받았어요' 창.
         규칙(2026-12-06 백엔드): 보상 규칙은 app-hub 보상 관리에서 정해요(이름 · 조건 · 기준 · 기간 · 아이템). 노출 중 보상(프로 보상은 프로에게만) + 내가 받은 보상, 콘솔 순서 → 코드 순.
-        지급은 서버가 해요 — 밤 00:30 정산(조건을 채운 회원) · 운영자 수동 지급. 받으면 인앱 알림 + 푸시(REWARD) → /me/rewards?tab=rewards. 받은 아이템은 GET /me/avatar owned 에 더해져요.
+        지급은 서버가 해요 — 밤 00:30 정산(조건을 채운 회원) · 운영자 수동 지급. 받으면 인앱 알림 + 푸시(REWARD) → /me/rewards?tab=rewards. 받은 아이템은 GET /asset-catalog 의 그 항목이 owned=true 가 돼요.
         phase 는 서버가 오늘(KST)로 정해요 — 받음이 먼저(기간이 끝났어도 받았으면 GOT). 앱은 grantedAt 이 있고 seen=false 인 보상으로 받은 창을 띄우고 POST /me/rewards/seen 으로 표시해요.
         (예전 제안 GET /me/rewards 장부 · GET /me/rewards/status 는 이것과 GET /me/sparks/history · GET /me/points weekWays 로 바뀌어 뺐어요 · 2026-12-07)
       x-status: existing
@@ -12392,8 +12375,9 @@ paths:
       description: >
         화면: app/me/settings/index.tsx 알림 토글 (api/notification-settings.ts · use-notification-settings.ts)
 
-        규칙: 저장한 적이 없으면 기본값 — 랭킹 변동 · 마케팅만 꺼짐. 끈 묶음의 알림은 알림함에는 남고 푸시만 안 나가요
-        (어느 알림이 어느 묶음인지는 서버 MemberNotificationType.setting()). follow · comment · ranking 은 아직 보내는 알림이 없어요.
+        규칙 (2026-12-07): 알림은 '푸시 받기'(push) 하나 — 종류별 설정(studySession · meet · lounge · follow · comment · ranking)은 없어졌어요.
+        push 를 끄면 모든 알림이 알림함에는 남고 푸시만 안 나가요(서버 PushAgent → PushSettingService 가 걸러요). 저장한 적이 없으면 기본값 —
+        push · shareProgress 켬, 마케팅 끔.
       x-status: existing
       x-backend: MobileNotificationSettingV2Controller GET /app/api/v2/me/notification-settings → MyNotificationSettingsResponse (2026-12-01)
       x-screens:
@@ -12414,7 +12398,7 @@ paths:
         - 설정 · 지원
       operationId: updateMyNotificationSettings
       summary: 알림 설정 바꾸기 (토글 전부 한 번에)
-      description: "화면: app/me/settings/index.tsx 토글을 바꿀 때. 토글 전부를 한 번에 보내요 (빠진 칸이 있으면 400). 마케팅을 켜면 marketingAgreedAt 이 찍혀요."
+      description: "화면: app/me/settings/index.tsx 토글을 바꿀 때. {push, marketing, shareProgress} 를 한 번에 보내요 (빠진 칸이 있으면 400 — 예전 6칸 모양도 push 가 없어 400, 2026-12-07). 마케팅을 켜면 marketingAgreedAt 이 찍혀요."
       x-status: existing
       x-backend: MobileNotificationSettingV2Controller PUT /app/api/v2/me/notification-settings (MyNotificationSettingsRequest → MyNotificationSettingsResponse) (2026-12-01)
       x-screens:
@@ -12452,7 +12436,7 @@ paths:
 
         말하기가 어려워요 · 소리 끄기 · 효과음은 기기에만 저장 (API 없음).
 
-        (2026-12-01) 알림 토글(세션 · 번개 · 라운지 · 팔로우 · 댓글 · 랭킹 · 마케팅 · 퀘스트 알리기)은 GET · PUT /me/notification-settings 로 옮겨졌어요. 이 API 는 공개 범위 · 하루 목표 같은 나머지 설정만 남아요.
+        (2026-12-01) 알림 토글은 GET · PUT /me/notification-settings 로 옮겨졌어요(2026-12-07 부터 푸시 받기 · 마케팅 · 퀘스트 알리기 셋). 이 API 는 공개 범위 · 하루 목표 같은 나머지 설정만 남아요.
       x-status: new
       x-inventory: "#30"
       x-screens:
@@ -17968,26 +17952,11 @@ components:
           description: 빈 문자열이면 지워요
     NotificationSettingsRequest:
       type: object
-      required: [studySession, meet, lounge, follow, comment, ranking, marketing, shareProgress]
+      required: [push, marketing, shareProgress]
       properties:
-        studySession:
+        push:
           type: boolean
-          description: 스터디 세션 알림 — Pro's Note
-        meet:
-          type: boolean
-          description: 번개 · 이벤트 소식 — 번개 참여 신청 도착(호스트) · 참여한 번개 변경
-        lounge:
-          type: boolean
-          description: 라운지 알림 — 동아리 가입 신청 · 취소 · 탈퇴(방장) · 동아리 모임 변경 · 취소 · 챌린지 참여 신청(호스트)
-        follow:
-          type: boolean
-          description: 팔로우 (아직 보내는 알림 없음)
-        comment:
-          type: boolean
-          description: 댓글 · 좋아요 · 인사 (아직 보내는 알림 없음)
-        ranking:
-          type: boolean
-          description: 랭킹 변동 (아직 보내는 알림 없음)
+          description: 푸시 받기 — 끄면 모든 알림이 알림함에만 남아요 (종류별 설정 없음, 2026-12-07)
         marketing:
           type: boolean
           description: 마케팅 정보 수신 동의
@@ -18790,6 +18759,12 @@ components:
                         type: boolean
                         description: 내가 좋아요를 눌렀는지 (POST · DELETE /me/notifications/{id}/like)
                   - type: "null"
+              display:
+                type: string
+                enum:
+                  - LINK
+                  - DETAIL
+                description: "눌렀을 때의 모양 (2026-12-07, 추가) — LINK 이동형(meta 화면으로) · DETAIL 상세형(알림 상세 /notifications/{id} 에서 body 전체 + 갈 곳이 있으면 '보러 가기'). meta NOTICE · BUG_REPORT · SESSION_INVITE 줄은 늘 LINK. 칸이 없으면(옛 서버) LINK"
         nextCursor:
           type:
             - string
@@ -25806,7 +25781,7 @@ components:
           example: "40"
         participantCount:
           type: integer
-          description: 신청 수 (확정 + 입금 대기)
+          description: 신청 수 (신청 = 바로 참여)
           example: "31"
         dDay:
           type:
@@ -25816,10 +25791,9 @@ components:
           example: "5"
         isPast:
           type: boolean
-        viewerApplicationStatus:
-          oneOf:
-            - $ref: "#/components/schemas/EventApplicationStatus"
-            - type: "null"
+        viewerApplied:
+          type: boolean
+          description: 내가 신청했나 (신청 = 바로 참여 · 입금 확인 상태 없음, 2026-12-07 결정)
     EventPage:
       allOf:
         - $ref: "#/components/schemas/CursorPage"
@@ -25904,7 +25878,7 @@ components:
           example: allergy
     EventBankAccount:
       type: object
-      description: 지점 입금 계좌 (지점마다 하나, 운영이 관리)
+      description: 이벤트 입금 계좌 — 지점이 이벤트마다 등록(유료 이벤트만). 입금 확인 절차는 없어요
       required:
         - bankName
         - accountNumber
@@ -25921,17 +25895,7 @@ components:
           example: PALLO 연신내
         note:
           type: string
-          example: 한국어 이름으로 신청해주세요. 입금이 확인되면 확정됩니다.
-    EventApplicationStatus:
-      type: string
-      description: payment_pending = 입금 기다리는 중 · confirmed = 참여 확정 · cancelled = 취소 ·
-        expired = 24시간 지나 자리 반환
-      enum:
-        - payment_pending
-        - confirmed
-        - cancelled
-        - expired
-      example: payment_pending
+          example: 입금자명은 한국어 이름으로 해 주세요.
     EventApplyRequest:
       type: object
       description: backend EventApplyRequest — 참여 신청 본문(없어도 돼요). 참여 전 설문 답 (2026-12-02)
@@ -26011,29 +25975,20 @@ components:
         closedAt: { type: [string, "null"], format: date-time }
     EventApplication:
       type: object
-      description: 내 신청 ('내 신청' 카드)
+      description: 내 신청 ('내 신청' 카드) — 신청 = 바로 참여. 입금 확인 · 대기 상태는 없어요 (2026-12-07 결정)
       required:
         - id
-        - status
         - createdAt
       properties:
         id:
           type: string
           example: ap-01J9Z
-        status:
-          $ref: "#/components/schemas/EventApplicationStatus"
         fee:
           type:
             - integer
             - "null"
-          description: 보낼 금액
+          description: 참가비 (안내 정보)
           example: "15000"
-        paymentDeadline:
-          type:
-            - string
-            - "null"
-          format: date-time
-          description: 입금 기한 = 신청 + 24시간 (유료만)
         account:
           oneOf:
             - $ref: "#/components/schemas/EventBankAccount"
@@ -26132,13 +26087,13 @@ components:
               oneOf:
                 - $ref: "#/components/schemas/EventApplication"
                 - type: "null"
-              description: 취소 · 기한 지남이면 null
+              description: 신청 안 했거나 취소했으면 null
             reviewCount:
               type: integer
               description: 지난 이벤트 후기 수
             canManage:
               type: boolean
-              description: 주최 · 매니저 → 설문 결과 · 입금 확인 볼 수 있음
+              description: 주최 · 매니저 → 설문 결과 볼 수 있음
     EventCreateRequest:
       type: object
       required:
@@ -27590,22 +27545,10 @@ components:
       type: object
       required:
         - look
-        - owned
         - sparks
       properties:
         look:
           $ref: "#/components/schemas/AvatarLook"
-        owned:
-          type: array
-          description: "가진 것 키: 아이템 id · 몸 색 id · 'bg:'+배경 id (state/avatar.ts own)"
-          items:
-            type: string
-          example:
-            - yellow
-            - purple
-            - cream
-            - bg:cream
-            - hr-sprout
         sparks:
           type: integer
           description: 스파크 잔액

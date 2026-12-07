@@ -4,11 +4,14 @@
  * 서버 수업엔 레벨이 없어 level 은 빈 글자예요 (화면은 빈 레벨을 그리지 않아요).
  *
  * 남은 변경 횟수(changesLeft): 연기 · 변경이 같이 쓰는 합산 풀이면 그 값, 아니면 연기 · 수업 변경 중 더 적게 남은 값 (둘 다 제한 없으면 Infinity).
- * 서버에 아직 없는 멤버십 칸(최대 팀 수 · 팀당 주 횟수 · 두 지점 같이 다니기)은 예시 이용권(data/account getMembership)에서 가져와요.
+ * 이용권 규칙(plan)은 서버 값만 써요 (예시 이용권 data/account getMembership 은 안 써요):
+ *  - 팀당 주 횟수(perWeek) = 멤버십의 주당 최대 횟수(가입 당시 상품 값 · '1팀 · 주 2회'의 2) — 없으면 null (팀을 더할 때 그 수업 요일 수로 셈)
+ *  - 최대 팀 수(teams) = 서버에 팀 수 상한이 없어 Infinity (서버도 팀 수로 거르지 않아요)
+ *  - 두 지점 같이 다니기(twoBranch) = 서버에 없어 늘 undefined (출시 스위치 LAUNCH.twoBranch 도 꺼져 있어요)
  */
 import { useQuery } from '@tanstack/react-query';
 
-import { getMembership, type Plan, type Team, type TeamLang } from '@/data/account';
+import { teamWeekdays, type Team, type TeamLang } from '@/data/account';
 
 import { dayChar, fetchChangeBranchCourses, fetchChangeForm, type ChangeCourseOption, type ChangeForm, type ChangeRemaining } from './change-form';
 
@@ -49,7 +52,18 @@ export type ChangeMembershipView = {
   wk: number;
   /** 연기 · 변경 남은 횟수 (Infinity = 무제한) */
   pp: number;
-  plan: Pick<Plan, 'teams' | 'perWeek' | 'twoBranch'> & { fixed: boolean; noRest: boolean };
+  plan: {
+    /** 최대 팀 수 — 서버에 상한이 없어 늘 Infinity */
+    teams: number;
+    /** 팀 하나를 더하면 늘어나는 주 횟수 (멤버십 주당 최대 횟수) — 없으면 null */
+    perWeek: number | null;
+    /** 두 지점 같이 다니기 — 서버에 없어 늘 undefined */
+    twoBranch?: 'teams' | 'oneEach';
+    /** 프리미엄 (요일 자유 · 팀 추가 없음) */
+    fixed: boolean;
+    /** 연기할 수 없음 (연기 신청 판정이 허용이 아님) */
+    noRest: boolean;
+  };
 };
 
 export type ChangeFormView = {
@@ -72,12 +86,14 @@ export type ChangeFormView = {
   reasonCode: Record<string, string>;
 };
 
-const withJeom = (n: string) => (n.endsWith('점') ? n : `${n}점`);
+/** 팀 하나(to)를 더하면 늘어나는 주 횟수 — 멤버십 주당 최대 횟수, 없으면 그 수업 요일 수 */
+export const addedPerWeek = (plan: ChangeMembershipView['plan'], to: Pick<Team, 'when'>) => plan.perWeek ?? teamWeekdays(to).length;
+
+const withJeom =(n: string) => (n.endsWith('점') ? n : `${n}점`);
 
 export function toChangeFormView(d: ChangeForm): ChangeFormView | null {
   const m = d.membership;
   if (!m) return null;
-  const local = getMembership().plan;
   const teams = d.teams.map((t) => toTeam(t.course, t.days, t.leaderName));
   const returnOptions: Record<string, Team[]> = {};
   d.teams.forEach((t, i) => {
@@ -94,7 +110,7 @@ export function toChangeFormView(d: ChangeForm): ChangeFormView | null {
       left: m.remainingSessions ?? Infinity,
       wk: m.weeklyMaxSessions ?? d.teams.reduce((n, t) => n + t.days.length, 0),
       pp: changesLeft(d.remaining),
-      plan: { teams: local.teams, perWeek: local.perWeek, twoBranch: local.twoBranch, fixed: m.premium, noRest: !m.deferralAllowed },
+      plan: { teams: Infinity, perWeek: m.weeklyMaxSessions, twoBranch: undefined, fixed: m.premium, noRest: !m.deferralAllowed },
     },
     teams,
     returnOptions,

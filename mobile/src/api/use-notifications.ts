@@ -1,13 +1,17 @@
 /**
  * 알림함 목록 · 읽음 · 모두 읽음 (api/notifications.ts) 을 알림함 화면 줄 모양으로 바꿔요.
  * 줄을 누르면 갈 곳은 서버 meta 로 정해요 — 공지 게시 알림은 공지 상세, 참조가 있는 알림은 푸시 배너와 같은 규칙(push-to-banner hrefOf).
- * 탭마다 보이는 행동(버튼 · 얼굴 등)은 탭 기능을 붙일 때 meta 모양을 늘려 여기서 정해요. 지금 탭은 전체 · 공지 둘이에요.
+ * 줄 앞은 일으킨 회원(서버 actor)이 있으면 그 얼굴, 지점 연동 결과면 연동됨 · 못 찾음 동그라미, 아니면 종류(type) 아이콘이에요.
+ * 탭마다 보이는 행동(버튼 등)은 탭 기능을 붙일 때 meta 모양을 늘려 여기서 정해요. 지금 탭은 전체 · 공지 둘이에요.
  */
-import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { useEffect, useMemo } from 'react';
 
 import type { Noti, NotiIcon } from '@/data/home';
-import { agoLabel } from '@/lib/when';
+import type { Feature } from '@/state/access';
+import { agoLabel, dateLabel } from '@/lib/when';
+
+import { isNotFound } from './errors';
 
 import {
   fetchNotifications,
@@ -18,8 +22,8 @@ import {
   type NotificationFeed,
   type NotificationItem,
 } from './notifications';
-import { bugReportHref, hrefOf } from './push-to-banner';
-import { queryKeys } from './queries';
+import { bugReportHref, hrefOf, notificationDetailHref } from './push-to-banner';
+import { notificationQuery, queryKeys } from './queries';
 
 /** 알림함 탭 (서버 category) — null = 전체 */
 export const NOTIFICATION_TABS: { key: NotificationCategory | null; label: string }[] = [
@@ -41,6 +45,9 @@ export type NotiRowView = {
   /** 누르면 알림 속 단계가 아니라 내가 마지막으로 공부한 곳으로 (친구 퀘스트 성공 · 기기 알림만) */
   toMyLast: boolean;
   icon: NotiIcon;
+  /** 일으킨 회원 (서버 actor) — 서버 얼굴 이미지 · 없으면 이름으로 그린 얼굴 */
+  actor?: { name: string; avatarPath: string | null };
+  /** 가짜 서버 예시의 얼굴 모양 (extras) */
   who?: Noti['who'];
   badge?: Noti['badge'];
   action?: string;
@@ -50,9 +57,15 @@ export type NotiRowView = {
   liked: boolean;
 };
 
-/** 알림 → 갈 화면. 모르는 meta 모양이면 null (읽음만) */
+/** 알림 → 갈 화면. 상세형(display DETAIL)이면 알림 상세, 모르는 meta 모양이면 null (읽음만). display 가 없으면(옛 서버) 이동형 */
 function hrefOfItem(item: NotificationItem): string | null {
+  if (item.display === 'DETAIL') return String(notificationDetailHref(item.id));
   if (item.extras) return item.extras.href;
+  return linkHrefOf(item);
+}
+
+/** 이동형 갈 곳 — meta 가 가리키는 화면 (알림 상세의 '보러 가기'도 이 규칙) */
+function linkHrefOf(item: NotificationItem): string | null {
   const meta = item.meta;
   if (!meta) return null;
   switch (meta.kind) {
@@ -70,13 +83,35 @@ function hrefOfItem(item: NotificationItem): string | null {
   }
 }
 
-function iconOf(item: NotificationItem): NotiIcon {
-  if (item.extras?.icon) return item.extras.icon;
-  if (item.meta?.kind === 'REFERENCE' && item.meta.referenceType.startsWith('PROS_NOTE')) return 'pen';
+/**
+ * 알림 종류(type — 백엔드 MemberNotificationType) → 줄 아이콘. 모르는 종류는 공지 압정.
+ * 프로 노트 · 글은 펜, 세션 초대는 책, 번개 · 동아리 · 호스트는 번개, 정기 모임 · 연기 · 수업 변경 · 지점 이동은 달력, 챌린지는 불꽃, 이벤트 · 배지 · 보상은 깃발.
+ */
+function iconOfType(type: string): NotiIcon {
+  if (type.startsWith('PROS_NOTE') || type.startsWith('POST_') || type.startsWith('COMMENT_') || type.startsWith('CLUB_BOARD')) return 'pen';
+  if (type.startsWith('SESSION_INVITE')) return 'book';
+  if (type.startsWith('CLUB_MEETING') || type.startsWith('DEFERRAL') || type.startsWith('COURSE_CHANGE') || type.startsWith('BRANCH_TRANSFER')) return 'cal';
+  if (type.startsWith('HANGOUT') || type.startsWith('CLUB_') || type.startsWith('HOST_CERTIFICATION')) return 'bolt';
+  if (type.startsWith('CHALLENGE')) return 'flame';
+  if (type.startsWith('EVENT') || type === 'BADGE_EARNED' || type === 'REWARD_EARNED' || type === 'SPARK_EARNED') return 'flag';
   return 'tack';
 }
 
-function toRow(item: NotificationItem): NotiRowView {
+function iconOf(item: NotificationItem): NotiIcon {
+  if (item.extras) return item.extras.icon ?? 'tack';
+  return iconOfType(item.type);
+}
+
+/** 지점 연동 결과 동그라미 — 승인 = 연동됨(ok) · 반려 = 못 찾음(fail) */
+function badgeOf(item: NotificationItem): Noti['badge'] {
+  if (item.extras) return item.extras.badge;
+  if (item.type === 'BRANCH_LINK_APPROVED') return 'ok';
+  if (item.type === 'BRANCH_LINK_REJECTED') return 'fail';
+  return undefined;
+}
+
+/** 서버 알림 한 줄 → 알림함 줄 모양 (테스트도 씀) */
+export function toNotiRow(item: NotificationItem): NotiRowView {
   const x = item.extras;
   return {
     id: item.id,
@@ -88,8 +123,9 @@ function toRow(item: NotificationItem): NotiRowView {
     refType: item.meta?.kind === 'REFERENCE' ? item.meta.referenceType : null,
     toMyLast: !!x?.toMyLast,
     icon: iconOf(item),
+    actor: item.actor ? { name: item.actor.name, avatarPath: item.actor.avatarPath } : undefined,
     who: x?.who,
-    badge: x?.badge,
+    badge: badgeOf(item),
     action: x?.action,
     like: item.meta?.kind === 'SESSION_INVITE',
     liked: item.meta?.kind === 'SESSION_INVITE' && item.meta.liked,
@@ -107,7 +143,7 @@ export function useNotificationFeed(category: NotificationCategory | null) {
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
   });
-  const rows = useMemo(() => (q.data?.pages ?? []).flatMap((p) => p.items).map(toRow), [q.data]);
+  const rows = useMemo(() => (q.data?.pages ?? []).flatMap((p) => p.items).map(toNotiRow), [q.data]);
   return { q, rows };
 }
 
@@ -120,12 +156,16 @@ function markCachedRead(queryClient: ReturnType<typeof useQueryClient>, match: (
   );
 }
 
-/** 목록 · 홈 종 배지를 서버 값으로 다시 받아요 */
+/** 목록 · 알림 상세 · 홈 종 배지를 서버 값으로 다시 받아요 */
 const refreshAll = (queryClient: ReturnType<typeof useQueryClient>) =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.notificationsAll }),
+    queryClient.invalidateQueries({ queryKey: NOTIFICATION_DETAILS }),
     queryClient.invalidateQueries({ queryKey: queryKeys.unreadNotifications }),
   ]);
+
+/** 알림 상세 캐시 전부 (queryKeys.notification(id) 의 앞부분) */
+const NOTIFICATION_DETAILS = ['me', 'notifications', 'detail'] as const;
 
 /** 한 줄 읽음. 실패하면 다시 받아서 원래대로 보여요 */
 export function useMarkNotificationRead() {
@@ -173,4 +213,90 @@ export function useMarkAllNotificationsRead() {
     onMutate: () => markCachedRead(queryClient, () => true),
     onSettled: () => refreshAll(queryClient),
   });
+}
+
+/** 회원 전용 화면 주소 → 기능 · 막혔을 때 안내 한 줄 (알림함 줄 · 알림 상세 '보러 가기'가 같이 써요) */
+const MEMBER_HREFS: [string, Feature, string][] = [
+  ['/me/notes', 'proNote', '프로 노트를 보려면'],
+  ['/me/pass', 'pass', '이용권을 보려면'],
+  ['/me/study', 'myStudy', '내 스터디를 보려면'],
+  ['/me/change', 'myStudy', '연기 · 변경을 신청하려면'],
+];
+
+/** 이 주소가 회원 전용이면 [기능, 안내 한 줄] — 비회원이면 열지 않고 체험 안내를 띄워요 */
+export function memberOnlyOf(href: string | null): { feature: Feature; guide: string } | null {
+  const hit = href ? MEMBER_HREFS.find(([prefix]) => href.startsWith(prefix)) : undefined;
+  return hit ? { feature: hit[1], guide: hit[2] } : null;
+}
+
+/** 알림 상세 '보러 가기' 버튼 글 — 참조 종류(백엔드 PushNotificationType)마다. 모르는 종류는 '보러 가기' */
+const LINK_LABEL: Record<string, string> = {
+  EVENT: '이벤트 보러 가기',
+  EVENT_PROPOSAL: '이벤트 보러 가기',
+  CLUB: '동아리 보러 가기',
+  HANGOUT: '번개 보러 가기',
+  HANGOUT_JOIN_REQUEST: '참여 신청 보러 가기',
+  CHALLENGE: '챌린지 보러 가기',
+  DEFERRAL_REQUEST: '내 스터디 보러 가기',
+  COURSE_CHANGE_REQUEST: '내 스터디 보러 가기',
+  BRANCH_TRANSFER_REQUEST: '내 스터디 보러 가기',
+  BRANCH_LINK_REQUEST: '내 지점 보러 가기',
+  HOST_CERTIFICATION: '라운지 보러 가기',
+  USER_REPORT: '신고 내역 보러 가기',
+  SANCTION: '받은 경고 보러 가기',
+  PROS_NOTE: '노트 보러 가기',
+  USER_INQUIRY: '문의 보러 가기',
+  BADGE: '배지 보러 가기',
+  REWARD: '보상 보러 가기',
+  SPARK: '스파크 보러 가기',
+};
+
+/** 알림 상세 한 화면 */
+export type NotificationDetailView = {
+  id: string;
+  title: string;
+  /** 본문 전체 (줄바꿈 그대로) — 없으면 null */
+  body: string | null;
+  /** '12.07 14:30 · 3시간 전' */
+  time: string;
+  /** 아래 '보러 가기' 버튼 — 갈 곳이 없으면 null */
+  link: { label: string; href: string; refType: string | null; memberOnly: { feature: Feature; guide: string } | null } | null;
+};
+
+const KST_MS = 9 * 60 * 60 * 1000;
+
+/** 'MM.DD HH:mm' (올해가 아니면 'YYYY.MM.DD HH:mm') · 지난 시간 */
+function fullTime(at: number): string {
+  const d = new Date(at + KST_MS);
+  const hm = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+  return `${dateLabel(at)} ${hm} · ${agoLabel(at)}`;
+}
+
+/** 서버 알림 한 건 → 알림 상세 모양 (테스트 · 스토리도 씀) */
+export function toNotificationDetail(item: NotificationItem): NotificationDetailView {
+  const href = linkHrefOf(item);
+  const refType = item.meta?.kind === 'REFERENCE' ? item.meta.referenceType : null;
+  return {
+    id: item.id,
+    title: item.title,
+    body: item.body,
+    time: fullTime(Date.parse(item.createdAt)),
+    link: href ? { label: (refType && LINK_LABEL[refType]) || '보러 가기', href, refType, memberOnly: memberOnlyOf(href) } : null,
+  };
+}
+
+/**
+ * 알림 상세 (/notifications/[id]) — GET /me/notifications/{id}. 받으면 안 읽은 알림을 읽음으로 바꿔요 (목록 줄을 누른 것과 같은 PATCH).
+ * missing = 없는 알림 · 남의 알림(404).
+ */
+export function useNotificationDetail(id: string) {
+  const q = useQuery(notificationQuery(id));
+  const markRead = useMarkNotificationRead();
+  const item = q.data;
+  const { mutate } = markRead;
+  useEffect(() => {
+    if (item && !item.read) mutate({ id: item.id });
+  }, [item, mutate]);
+  const view = useMemo(() => (item ? toNotificationDetail(item) : null), [item]);
+  return { q, view, missing: isNotFound(q.error) };
 }

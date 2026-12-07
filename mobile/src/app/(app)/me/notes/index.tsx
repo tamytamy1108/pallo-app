@@ -17,7 +17,7 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { PN_TAG_COLOR, teamNameByNo } from '@/data/account';
+import { PN_TAG_COLOR } from '@/data/account';
 import { sfx } from '@/lib/feedback';
 import { toggleExpression, useSavedExpressions } from '@/state/expressions';
 import { MemberOnly } from '@/components/common/member-lock';
@@ -73,7 +73,7 @@ function NotesList() {
   const saved = savedNoteItems(useSavedExpressions());
   // 팀 칩 = 내 스터디에서 듣는 수업 (마이 집계 study.teams · courseId 로 서버가 걸러요)
   const teams = useMyPage().data?.study?.teams ?? [];
-  const wait = useNoteWait();
+  const waits = useNoteWait();
   const drafts = useProsNoteDrafts().data ?? [];
   // 토스트 [보러가기] → /me/notes?tab=saved 로 오면 저장한 표현 탭부터
   const { tab: firstTab } = useLocalSearchParams<{ tab?: string }>();
@@ -133,12 +133,13 @@ function NotesList() {
           <PText style={styles.waitS}>{`질문 ${d.questionCount}개 · 눌러서 ${d.closed ? '마저 보내기' : '이어 쓰기 · 끝나면 반에 보내기'}`}</PText>
         </Box>
       ))}
-      {wait ? (
-        <Box color={Colors.yellow} style={styles.wait}>
-          <PText style={styles.waitB}>{`오늘 ${teamNameByNo(wait.team)} 노트 준비 중`}</PText>
-          <PText style={styles.waitS}>{`${wait.end}에 ${wait.pro} 프로님이 보내 줘요`}</PText>
+      {/* 오늘 수업에서 같은 테이블 리더가 아직 쓰는 중인 노트 (GET /me/pros-notes/preparing) */}
+      {waits.map((w) => (
+        <Box key={w.key} color={Colors.yellow} style={styles.wait}>
+          <PText style={styles.waitB}>{`오늘 ${w.title} 노트 준비 중`}</PText>
+          <PText style={styles.waitS}>{`${w.end}에 ${w.pro} 프로님이 보내 줘요`}</PText>
         </Box>
-      ) : null}
+      ))}
       <View style={styles.two}>
         <Tile
           icon={<Image source={require('@/assets/characters/c-upright-yellow.png')} style={styles.tileImg} contentFit="contain" />}

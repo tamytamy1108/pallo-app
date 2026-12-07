@@ -41,7 +41,6 @@ import { apiConfig } from './config';
 import { isNotFound } from './errors';
 import { MY_POSTS_KEY, SAVED_POSTS_KEY, type SavedPostPage } from './my-activity';
 import { queryKeys } from './queries';
-import { refreshAfterServerReward } from './server-rewards';
 import { branchCodesOf, sameBranch, useLoungeBranches } from './use-lounge-branches';
 import { giveTalkSpark } from '@/lib/talk-spark';
 
@@ -285,7 +284,7 @@ export type WriteCommunityPostInput = {
  * 커뮤니티 글쓰기 — 사진을 한 장씩 올려(순서 유지) 받은 path 로 글을 보내요. 다 되면 커뮤니티 · 추천 피드와 마이(내 글 수)를 다시 받아요.
  * 사진 하나라도 실패하면 글은 보내지 않아요 (이미 올라간 사진은 서버에 쓰이지 않은 채 PENDING 으로 남아요).
  * 사진은 틀 가운데로 꽉 채워 그려요 — 장마다 확대 · 위치 맞추기(frames)는 TODO(고도화) (app/(app)/compose.tsx 참고).
- * 첫 글 스파크는 실서버가 줘요 — 응답 sparks 를 화면이 토스트에 붙이고, 여기선 잔액만 다시 받아요 (가짜 서버는 sparks 가 없어요).
+ * 이달의 소통 스파크는 실서버가 커밋 뒤 주고 알림(푸시 SPARK)으로 알려요 — 응답에 sparks 는 없어요.
  */
 export function useWriteCommunityPost() {
   const queryClient = useQueryClient();
@@ -298,8 +297,7 @@ export function useWriteCommunityPost() {
         { who, frames: photos.length ? photos.map((p) => p.framing) : undefined },
       );
     },
-    onSuccess: (post) => {
-      refreshAfterServerReward({ sparks: post.sparks });
+    onSuccess: () => {
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: ['community', 'posts'] }),
         queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
@@ -327,9 +325,9 @@ export function useAddCommunityComment(postId: string) {
   return useMutation({
     mutationFn: ({ content, parentId }: { content: string; parentId?: string | null }) => addCommunityComment(postId, content, parentId ?? null),
     // 이달의 소통 스파크는 훅에서 — 부른 쪽 mutate 의 onSuccess 는 빠르게 두 번 보내면 앞의 것이 안 불려요 (점검 2026-12-07)
-    onSuccess: (r) => {
+    onSuccess: () => {
       patchCachedPost(queryClient, postId, (p) => ({ ...p, commentCount: p.commentCount + 1 }));
-      giveTalkSpark(r);
+      giveTalkSpark();
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.communityComments(postId) }),
   });

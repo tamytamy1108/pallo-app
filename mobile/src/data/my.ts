@@ -7,16 +7,16 @@
 import type { BranchGuide, BranchPartner, PartnerDiscount } from '@/api/branch-guide';
 import type { SavedExpression } from '@/state/expressions';
 
-import { AV_BG, AV_ITEMS } from './av-items';
+import { avBgs, avItems, avPalloloCodes } from '@/state/av-catalog';
+
 import { SPARK_GOAL } from './home';
 
 // ---------------------------------------------------------------- 꾸미기 (스파크 상점)
+// 아이템 · 배경 · 팔로로 목록과 그림은 서버 에셋 카탈로그(state/av-catalog)가 단일 출처예요 — 여기엔 모양(타입)과 고르는 칸만 있어요.
 
 /** fx = 배경 효과 (배경 탭에서 골라요 · 배경 위, 캐릭터 뒤에 겹쳐요) */
 export type AvCat = 'hair' | 'eye' | 'mitt' | 'shoe' | 'hat' | 'face' | 'wear' | 'hand' | 'acc' | 'fx';
 export type AvRare = '기본' | '일반' | '레어' | '에픽' | '시즌' | '프로';
-/** back: 캐릭터 뒤 · front: 앞 · paint: 몸에 칠한 옷 · eye: 눈 위 덧그림 · fx: 배경 위 · 캐릭터 뒤 효과 */
-export type AvLayer = 'back' | 'front' | 'paint' | 'eye' | 'fx';
 export type AvItem = {
   id: string;
   cat: AvCat;
@@ -25,14 +25,11 @@ export type AvItem = {
   rare: AvRare;
   /** 시즌 아이템: 보상으로만 받아요 (잠김 이유) */
   lock?: string;
-  layer: AvLayer;
   hat?: boolean;
   /** 머리를 덮는 모자: 같이 쓰면 헤어는 모자 속을 빼고 옆머리만 clipY(모자 아랫선, 캐릭터 좌표) 아래로 보여요 */
   cover?: boolean;
   clipY?: number;
   hair?: boolean;
-  /** 몸과 같은 빛깔의 눈꺼풀: t = 위에서 덮는 정도 · b = 아래에서 (웃는 눈) · only = 한쪽 눈만 (0 왼 · 1 오른) */
-  lid?: { t?: number; b?: number; only?: number };
 };
 export type AvBg = { id: string; name: string; price: number; rare: AvRare; lock?: string; /** 동그란 프로필 바탕색 (프로토타입 lgFace) */ face: string };
 
@@ -48,22 +45,6 @@ export type Avatar = {
   eq: Record<AvCat, string | null>;
 };
 
-export { AV_BG, AV_ITEMS };
-export const AV_ITEM: Record<string, AvItem> = Object.fromEntries(AV_ITEMS.map((i) => [i.id, i]));
-export const HAIR = AV_ITEMS.filter((i) => i.hair);
-
-/** 앱 번들에 그림이 있는 팔로로(몸) code — 가짜 서버 · 서버 카탈로그 받기 전에 쓰는 것. 실제 목록은 GET /asset-catalog 의 pallolos */
-export const AV_BODY_CODES = ['yellow', 'purple', 'pink', 'sky', 'green', 'coral', 'purple-lash'] as const;
-/** 번들 팔로로마다 눈꺼풀 · 깜빡임을 칠할 빛깔 (몸 그림과 같은 빛깔 · 고르는 값이 아니에요) */
-export const AV_BODY_LID: Record<string, string> = {
-  yellow: '#FFE200',
-  purple: '#493087',
-  pink: '#F28CB1',
-  sky: '#7FA7E8',
-  green: '#5CBF8A',
-  coral: '#FF7A59',
-  'purple-lash': '#493087',
-};
 
 /** 꾸미기 분류 탭 — 맨 앞 '팔로로'는 몸 고르기 (가입 때와 같은 서버 목록 · 무료) */
 export type AvTab = 'body' | AvCat | 'bg' | 'say';
@@ -123,7 +104,10 @@ export const SPARK_EARN: readonly (readonly [string, string])[] = [
   ['주간 랭킹 TOP 3', `+${SPARK_RANK_TOP} · 왕관`],
 ];
 
-/** 처음 모습: 털 비니 · 줄무늬 티 · 나비넥타이 · 깃발 · 보라 운동화 */
+/**
+ * 서버 모습을 받기 전 자리 값 (서버 MobileUserAvatar.defaultLook 과 같은 코드). 그림은 카탈로그에 있는 것만 그려져요.
+ * 털 비니 · 줄무늬 티 · 나비넥타이 · 깃발 · 보라 운동화
+ */
 export const avFresh = (): Avatar => ({
   body: 'yellow',
   flip: false,
@@ -132,8 +116,6 @@ export const avFresh = (): Avatar => ({
   say: '',
   eq: { hair: null, eye: null, mitt: null, shoe: 's-purple', hat: 'h-beanie', face: null, wear: 'w-tee', hand: 'd-flag', acc: 'a-bow', fx: null },
 });
-/** 처음부터 가진 것: 기본 등급 아이템 · 배경 */
-export const AV_OWN0 = [...AV_ITEMS.filter((i) => i.rare === '기본').map((i) => i.id), ...AV_BG.filter((b) => b.rare === '기본').map((b) => 'bg:' + b.id)];
 
 // ---------------------------------------------------------------- 멤버 (다른 사람 캐릭터는 이름으로 늘 같은 조합)
 
@@ -162,21 +144,25 @@ export const MEMBER_POOL: Member[] = [
 ];
 export const findMember = (name: string) => [...MEMBERS, ...MEMBER_POOL].find((m) => m.name === name);
 
-/** 이름 → 늘 같은 캐릭터 (프로토타입 memberAv: 이름이 달라도 겹치지 않게 잘 섞어요) */
+/**
+ * 이름 → 늘 같은 캐릭터 (프로토타입 memberAv: 이름이 달라도 겹치지 않게 잘 섞어요).
+ * 서버 얼굴 이미지가 없는 사람(가짜 서버 · 예시 화면)만 — 고르는 후보는 서버 카탈로그(목록이 비었으면 그 칸은 비워요).
+ */
 export function memberAvatar(name: string): Avatar {
   const h = [...name].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
-  const pick = <T,>(L: readonly T[], k: number): T => L[((h >>> k % 5) + k * 7) % L.length];
-  const of = (cat: AvCat, open = false) => AV_ITEMS.filter((i) => i.cat === cat && (open || !i.lock));
-  const idOf = (x: AvItem | null) => (x ? x.id : null);
+  const pick = <T,>(L: readonly T[], k: number): T | undefined => (L.length ? L[((h >>> k % 5) + k * 7) % L.length] : undefined);
+  const items = avItems();
+  const of = (cat: AvCat, open = false) => items.filter((i) => i.cat === cat && !i.hair && (open || !i.lock));
+  const idOf = (x: AvItem | null | undefined) => (x ? x.id : null);
   return {
-    body: pick(AV_BODY_CODES, 0),
-    hc: pick(HAIR_SW, 6),
-    say: h % 4 === 1 ? pick(SAY_IDEAS, 2) : '',
+    body: pick(avPalloloCodes(), 0) ?? '',
+    hc: pick(HAIR_SW, 6) ?? DEFAULT_HAIR_COLOR,
+    say: h % 4 === 1 ? (pick(SAY_IDEAS, 2) ?? '') : '',
     flip: h % 2 === 0,
-    bg: pick(AV_BG.filter((b) => !b.lock), 3).id,
+    bg: pick(avBgs().filter((b) => !b.lock), 3)?.id ?? '',
     eq: {
-      hair: idOf(pick([null, null, ...HAIR], 7)),
-      hat: h % 3 === 0 ? null : pick(of('hat'), 1).id,
+      hair: idOf(pick([null, null, ...items.filter((i) => i.hair)], 7)),
+      hat: h % 3 === 0 ? null : idOf(pick(of('hat'), 1)),
       face: idOf(pick([null, ...of('face', true)], 2)),
       wear: idOf(pick([null, ...of('wear')], 4)),
       hand: idOf(pick([null, ...of('hand', true)], 5)),

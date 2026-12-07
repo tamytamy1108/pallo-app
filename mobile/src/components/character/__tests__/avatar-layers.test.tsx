@@ -1,5 +1,5 @@
 /**
- * 캐릭터 그리기 겹침 (components/character/avatar — 번들 그림 · 서버 카탈로그 레이어를 z 한 줄로) 테스트. 실행: npm test
+ * 캐릭터 그리기 겹침 (components/character/avatar — 서버 카탈로그 레이어를 z 한 줄로 · 앱 번들 그림 없음) 테스트. 실행: npm test
  */
 import { act, render } from '@testing-library/react-native';
 
@@ -42,13 +42,15 @@ const item = (code: string, slot: string, layers: CatalogWearable['layers'], hat
   flipUrl: null,
 });
 const layer = (url: string, z: number, tint: 'hair' | 'body' | null = null, part: 'back' | 'front' | null = null) => ({ url, rect: FULL, z, tint, part });
+const BODY = 'https://cdn/body-yellow.png';
+const yellow = { code: 'yellow', name: '노랑', tint: '#E0D121', isDefault: true, version: 1, imageUrl: BODY };
 
 const bare = (eq: Partial<Avatar['eq']>): Avatar => {
   const a = avFresh();
   (Object.keys(a.eq) as (keyof Avatar['eq'])[]).forEach((k) => (a.eq[k] = null));
   return { ...a, eq: { ...a.eq, ...eq } };
 };
-/** 그려진 그림 순서 — 서버 그림은 주소, 번들 그림은 'bundle' */
+/** 그려진 그림 순서 — 서버 그림 주소 (주소 없는 그림이 그려지면 'bundle' — 있으면 안 돼요) */
 const draw = async (av: Avatar) => {
   mockDrawn.length = 0;
   await render(<AvatarChar av={av} width={260} blink={false} />);
@@ -59,16 +61,15 @@ const tintOf = (uri: string) => mockDrawn.find((p) => typeof p.source === 'objec
 afterEach(async () => act(async () => resetAvatarCatalog()));
 
 describe('AvatarChar 겹침', () => {
-  it('서버 그림이 없으면 번들 그림으로 그려요 (몸 + 털 비니)', async () => {
-    const order = await draw(bare({ hat: 'h-beanie' }));
-    expect(order.every((x) => x === 'bundle')).toBe(true);
-    expect(order.length).toBeGreaterThanOrEqual(2);
+  it('카탈로그를 받기 전(또는 비었으면)에는 아무것도 그리지 않아요 — 앱 번들 그림 없음', async () => {
+    expect(await draw(bare({ hat: 'h-beanie' }))).toEqual([]);
   });
 
   it('서버 레이어는 z 순서로 몸(200) 앞뒤에 서요 — 뒤(100) · 몸 · 옷(300) · 모자(700)', async () => {
     await act(async () =>
       applyAvatarCatalog({
         ...base,
+        pallolos: [yellow],
         items: [
           item('h-cap', 'hat', [layer('cap', 700)], { cover: true, clipY: 244 }),
           item('w-tee', 'wear', [layer('tee', 300)]),
@@ -76,8 +77,8 @@ describe('AvatarChar 겹침', () => {
         ],
       }),
     );
-    const order = await draw(bare({ hat: 'h-cap', wear: 'w-tee', hand: 'd-flag' }));
-    const body = order.indexOf('bundle');
+    const order = await draw({ ...bare({ hat: 'h-cap', wear: 'w-tee', hand: 'd-flag' }), body: 'yellow' });
+    const body = order.indexOf(BODY);
     expect(order.indexOf('flag')).toBeLessThan(body);
     expect(order.indexOf('tee')).toBeGreaterThan(body);
     expect(order.indexOf('cap')).toBeGreaterThan(order.indexOf('tee'));
@@ -106,9 +107,10 @@ describe('AvatarChar 겹침', () => {
     expect(order).toEqual(['https://cdn/body-g-rainbow.png']);
   });
 
-  it('서버 팔로로가 없으면 번들 몸 그림 · 번들에도 없는 code(없어진 몸 색)면 기본 노랑 몸 (비우면 옷만 보였어요 · 2026-12-03)', async () => {
-    expect(await draw({ ...bare({}), body: 'pink' })).toEqual(['bundle']);
-    expect(await draw({ ...bare({}), body: 'g-unknown' })).toEqual(['bundle']);
+  it('모르는 몸 code(없어진 몸 색)는 서버 기본 팔로로 그림으로 (비우면 옷만 보였어요 · 2026-12-03) · 팔로로가 하나도 없으면 몸을 안 그려요', async () => {
+    expect(await draw({ ...bare({}), body: 'g-unknown' })).toEqual([]);
+    await act(async () => applyAvatarCatalog({ ...base, pallolos: [yellow] }));
+    expect(await draw({ ...bare({}), body: 'g-unknown' })).toEqual([BODY]);
   });
 
   it('서버에만 있는 팔로로여도 옛 body 칠하기 자리를 조명 색으로 칠하지 않아요', async () => {
@@ -123,10 +125,9 @@ describe('AvatarChar 겹침', () => {
     expect(tintOf('lid')).toBeUndefined();
   });
 
-  it('서버 그림과 번들 그림이 섞여도 같이 그려요 (서버에 없는 코드는 번들)', async () => {
-    await act(async () => applyAvatarCatalog({ ...base, items: [item('w-tee', 'wear', [layer('tee', 300)])] }));
-    const order = await draw(bare({ wear: 'w-tee', hat: 'h-beanie' }));
-    expect(order).toContain('tee');
-    expect(order.filter((x) => x === 'bundle').length).toBeGreaterThanOrEqual(2); // 몸 + 비니
+  it('카탈로그에 없는 코드(숨김 · 모르는 것)는 그리지 않아요 — 있는 것만', async () => {
+    await act(async () => applyAvatarCatalog({ ...base, pallolos: [yellow], items: [item('w-tee', 'wear', [layer('tee', 300)])] }));
+    const order = await draw({ ...bare({ wear: 'w-tee', hat: 'h-beanie' }), body: 'yellow' });
+    expect(order).toEqual([BODY, 'tee']);
   });
 });

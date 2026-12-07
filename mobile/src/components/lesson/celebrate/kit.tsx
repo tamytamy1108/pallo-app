@@ -5,7 +5,6 @@ import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 
-import { AV_ART, AV_GEO } from '@/components/character/av-assets';
 import { Colors } from '@/constants/theme';
 import { sfx, type Sfx } from '@/lib/feedback';
 import { kf } from '@/lib/motion';
@@ -142,10 +141,20 @@ let heroP: Promise<unknown> | null = null;
  * 축하 장면의 팔로로 · 소품 그림을 미리 읽어요 (앱을 켤 때 한 번 · 장면이 열릴 때 기다려요).
  * 배경은 그림이 아니라 바로 그려지는데 팔로로는 PNG 라 늦게 떠서 — 다 읽은 뒤에 장면을 그리면 처음부터 같이 보여요 (사용자 요청 2026-12-01)
  */
-export const preloadSceneHeroes = () => (heroP ??= prefetchImages([...Object.values(HERO).map((h) => h.src), ...OUTFIT.map((id) => AV_ART[id])]));
+export const preloadSceneHeroes = () => (heroP ??= prefetchImages([...Object.values(HERO).map((h) => h.src), ...OUTFIT.map((id) => OUTFIT_ART[id].src)]));
 
 /** 받는 순서: 5과 스카프 → 10과 망토 → 15과 날개 → 마지막 과 왕관 */
 export const OUTFIT = ['a-scarf', 'a-cape', 'a-wings', 'h-crown'] as const;
+/**
+ * 소품 그림 · 자리(몸 상자 520 × 332 비율 [x, y, 폭, 높이]) — 장면 그림이라 이 화면이 가져요(꾸미기 상점 아이템 · 서버 카탈로그와 따로).
+ * 그림은 꾸미기 원본(scripts/av-art)에서 뜬 같은 모양이에요.
+ */
+const OUTFIT_ART: Record<(typeof OUTFIT)[number], { src: number; r: readonly [number, number, number, number] }> = {
+  'a-scarf': { src: require('@/assets/images/lesson/outfit/a-scarf.png'), r: [0.3433, 0.3396, 0.3872, 0.4639] },
+  'a-cape': { src: require('@/assets/images/lesson/outfit/a-cape.png'), r: [0.1295, -0.008, 0.8949, 0.9799] },
+  'a-wings': { src: require('@/assets/images/lesson/outfit/a-wings.png'), r: [-0.0628, -0.2149, 1.2795, 0.4337] },
+  'h-crown': { src: require('@/assets/images/lesson/outfit/h-crown.png'), r: [0.3872, -0.243, 0.3795, 0.3474] },
+};
 /** 몸 뒤에 그리는 소품 */
 const OUTFIT_BACK = new Set<string>(['a-cape', 'a-wings']);
 
@@ -157,19 +166,18 @@ export const outfitNewOf = (prog: SceneProgress) => !prog.short && outfitCountOf
 const POP_IN = Easing.bezierFn(0.3, 1.7, 0.5, 1);
 
 /** 소품 한 장: 꾸미기 자리(몸 상자 비율)대로 놓아요. fresh 면 delay 뒤에 톡 커지며 나타나요 */
-function OutfitPiece({ id, w, h, fresh, delay }: { id: string; w: number; h: number; fresh: boolean; delay: number }) {
+function OutfitPiece({ id, w, h, fresh, delay }: { id: (typeof OUTFIT)[number]; w: number; h: number; fresh: boolean; delay: number }) {
   const still = useReducedMotion();
   const p = useSharedValue(fresh && !still ? 0 : 1);
   useEffect(() => {
     if (fresh && !still) p.set(withDelay(delay, withTiming(1, { duration: 520, easing: Easing.linear })));
   }, [fresh, still, delay, p]);
   const a = useAnimatedStyle(() => ({ opacity: Math.min(1, p.get() * 4), transform: [{ scale: POP_IN(p.get()) }] }));
-  const g = AV_GEO[id];
-  if (!g || g.k !== 'box') return null;
-  const [x, y, rw, rh] = g.r;
+  const { src, r } = OUTFIT_ART[id];
+  const [x, y, rw, rh] = r;
   return (
     <Layer style={[at(x * w, y * h, rw * w, rh * h), a]}>
-      <Image source={AV_ART[id]} style={StyleSheet.absoluteFill} contentFit="contain" transition={0} cachePolicy="memory-disk" accessible={false} />
+      <Image source={src} style={StyleSheet.absoluteFill} contentFit="contain" transition={0} cachePolicy="memory-disk" accessible={false} />
     </Layer>
   );
 }
@@ -185,7 +193,7 @@ export function DressedHero({ hero, w, prog, popDelay = 1400, style, onLoad }: {
   const fresh = outfitNewOf(prog);
   const items = OUTFIT.slice(0, count);
   useSceneSound(fresh ? [['sparkle', popDelay + 60]] : []);
-  const piece = (id: string, k: number) => <OutfitPiece key={id} id={id} w={w} h={h} fresh={fresh && k === count - 1} delay={popDelay} />;
+  const piece = (id: (typeof OUTFIT)[number], k: number) => <OutfitPiece key={id} id={id} w={w} h={h} fresh={fresh && k === count - 1} delay={popDelay} />;
   return (
     <View pointerEvents="none" style={[{ width: w, height: h }, style]}>
       {items.map((id, k) => (OUTFIT_BACK.has(id) ? piece(id, k) : null))}

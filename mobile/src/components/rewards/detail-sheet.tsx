@@ -8,7 +8,6 @@ import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AV_ART, AV_GEO } from '@/components/character/av-assets';
 import { AvatarStage, ItemArt, STAGE_RATIO, StageArt } from '@/components/character/avatar';
 import { Button } from '@/components/ui/button';
 import { runAfterSheetClose, Sheet } from '@/components/ui/sheet';
@@ -16,7 +15,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
-import { avItem } from '@/state/av-catalog';
+import { avItem, useAvArt } from '@/state/av-catalog';
 import { useMyAvatar } from '@/state/avatar';
 import { type RewardDetail, type RewardSticker } from '@/state/rewards-overview';
 
@@ -133,12 +132,12 @@ function Progress({ p }: { p: NonNullable<RewardDetail['progress']> }) {
   );
 }
 
-/** 따로 그릴 수 있는 아이템 그림이 있는지 (왕관 · 메달 · 모자처럼 상자 자리 그림) */
-const soloArt = (key: string) => !!AV_ART[key] && AV_GEO[key]?.k === 'box';
-
 /** 들어오는 아이템: 작은 그림(아이템만 · 옷처럼 몸에 칠하는 건 캐릭터에 입힌 모습) + 이름 */
 function ItemChips({ items }: { items: RewardDetail['items'] }) {
   const av = useMyAvatar();
+  const art = useAvArt();
+  // 따로 그릴 수 있는 아이템 그림(서버 레이어)이 있는지 — 왕관 · 메달 · 모자처럼
+  const soloArt = (key: string) => !!art[key]?.length;
   return (
     <View style={styles.itemsWrap}>
       <PText style={styles.itemsT}>{`들어오는 아이템 ${items.length}개`}</PText>

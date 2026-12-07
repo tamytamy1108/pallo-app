@@ -4,14 +4,15 @@ import { StyleSheet, View } from 'react-native';
 import { AvatarChar } from '@/components/character/avatar';
 import { PText } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
-import { AV_BODY_CODES, avFresh, memberAvatar, type Avatar } from '@/data/my';
+import { avFresh, memberAvatar, type Avatar } from '@/data/my';
+import { avPalloloCodes } from '@/state/av-catalog';
 
 import { padded } from '../_support/padded';
 
 const bare = (body: string): Avatar => ({ ...avFresh(), body, eq: { hair: null, eye: null, mitt: null, shoe: null, hat: null, face: null, wear: null, hand: null, acc: null, fx: null } });
 
 /**
- * 꾸민 캐릭터(몸 + 입은 아이템)만 · 배경 없이. 몸은 팔로로마다 원본 PNG.
+ * 꾸민 캐릭터(몸 + 입은 아이템)만 · 배경 없이. 그림은 모두 서버 카탈로그(스토리는 예시 카탈로그 · .storybook/avatar-catalog-fixture.ts).
  * 깜빡임(blink)은 3초마다 · 움직임 줄이기면 안 깜빡여요.
  */
 const meta = {
@@ -31,12 +32,14 @@ export const Bare: Story = { args: { av: bare('yellow') } };
 export const Flipped: Story = { args: { flip: true } };
 export const NoBlink: Story = { args: { blink: false } };
 export const Small: Story = { args: { width: 80 } };
+/** 서버에 팔로로 · 아이템이 하나도 등록 안 됨 — 그릴 그림이 없어서 빈 칸 (가짜 서버도 이래요) */
+export const EmptyCatalog: Story = { parameters: { avatarCatalog: 'empty' } };
 
 /** 팔로로 전부 */
 export const AllBodies: Story = {
   render: () => (
     <View style={styles.grid}>
-      {AV_BODY_CODES.map((c) => (
+      {avPalloloCodes().map((c) => (
         <View key={c} style={styles.cell}>
           <AvatarChar av={bare(c)} width={100} />
           <PText variant="small">{c}</PText>

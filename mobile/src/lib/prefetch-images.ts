@@ -14,11 +14,13 @@ const uriOf = (m: number) => {
   }
 };
 
-/** require 한 그림들의 주소 (겹치는 건 한 번만) */
-export const imageUris = (mods: (number | undefined)[]) => [...new Set(mods.filter((m): m is number => typeof m === 'number').map(uriOf).filter((u): u is string => !!u))];
+/** require 한 그림 · 서버 그림 주소들의 주소 (겹치는 건 한 번만) */
+export const imageUris = (mods: (number | string | undefined)[]) => [
+  ...new Set(mods.map((m) => (typeof m === 'number' ? uriOf(m) : m)).filter((u): u is string => !!u)),
+];
 
-/** 그림들을 읽어요. 실패해도 그냥 넘어가요 (그릴 때 다시 읽어요) */
-export const prefetchImages = (mods: (number | undefined)[]) => {
+/** 그림들을 읽어요 (require 한 그림 · 서버 그림 주소). 실패해도 그냥 넘어가요 (그릴 때 다시 읽어요) */
+export const prefetchImages = (mods: (number | string | undefined)[]) => {
   const list = imageUris(mods);
   return list.length ? Image.prefetch(list, { cachePolicy: 'memory-disk' }).catch(() => false) : Promise.resolve(true);
 };

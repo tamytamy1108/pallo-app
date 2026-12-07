@@ -6,11 +6,12 @@
  * branchMember 가 false 면 랭킹 · 배지 아래를 '지점 회원이 되면 열려요' 칸으로 가려요 (GET /me memberAccessLevel 과 같은 판정 · UNREGISTERED 만 비회원).
  * 칸(proStats · proNote · myClasses · study · badges)이 null 이면 화면이 그 칸을 그리지 않아요 —
  * proStats · myClasses 가 오면 프로 마이(숫자 4칸 · 내 수업), proNote.sent 가 오면 [보낸 노트] 탭. 배지 칸은 앱에 보이는 배지가 하나도 없을 때만 null.
- * 칸 안의 숫자 중 도메인이 아직 없는 것(연속 학습 · 스파크 · 팔로우 · 찜한 모임 · 찜한 챌린지 · 출석 체크 · 고마워요)은 0.
+ * 칸 안의 숫자는 모두 서버 실제 값이에요 (0 이면 정말 0) — 스파크 = 장부 잔액(GET /me/sparks 와 같음) · 팔로우 = 팔로우 목록과 같은 수 ·
+ * 연속 학습 = 학습 진도 오늘 목표(GET /me/progress today.streak)와 같은 값 · 찜한 모임 · 찜한 챌린지 = 내 활동 목록과 같은 수.
  * 칸 안의 null 은 '없음'일 때만 — 캐릭터 안 고름(avatar) · 이번 주 순위 없음 · 노트 없음(latest) · 테이블 모름(tableName) · 제한 없음(remaining*).
- * 랭킹은 지금 서버도 예시 값이에요 (1~3위 고정 · 나는 순위 없음). 랭킹을 구현하면서 바꿔요.
+ * 랭킹 요약은 랭킹 화면(GET /ranking/members?period=WEEK · api/ranking.ts)과 같은 집계의 1~3위 · 내 순위예요.
  *
- * 가짜 서버는 기기에 남은 값(state/me · state/expressions · data/my · data/account)으로 같은 모양을 만들어요. 프로 칸 중 proStats 는 늘 null, proNote.sent 는 프로(state/me pro)일 때 예시 보낸 노트로 채워요.
+ * 가짜 서버는 기기에 남은 값(state/me · state/expressions · data/my · data/account)으로 같은 모양을 만들어요. 프로 숫자(proStats)는 프로(state/me pro)일 때 예시 값(mockProStats), proNote.sent 는 프로(state/me pro)일 때 예시 보낸 노트로 채워요.
  */
 import { getNoteState } from '@/components/account/store';
 import { addDays, getMembership, HELD_MEMBERSHIP, LANG_COLOR, LEAD_SINCE, MEMBERSHIP, MY_BRANCH, MY_LEAD_TEAMS, MY_OWN_LEVEL, MY_MEMBERSHIPS, MY_TEAMS, planRuleText, PLANS, PRO_NOTES, PRO_SENT_NOTES, STUDY_KIND, teamLabel, teamNameByNo, teamWeekdays, TODAY, usableText, type MembershipSeed, type Team } from '@/data/account';
@@ -89,7 +90,7 @@ export type MyPage = {
 export type MyPageProStats = {
   /** 이번 달(KST) 리더로 출석한 세션 */
   sessionsThisMonth: number;
-  /** 출석 체크 — 서버 기록이 아직 없어 0 */
+  /** 출석 체크 — 리더로 앱 QR 체크인해 실제 출석한 회차 수, 전체 기간 (관리자 대리 출석은 빠짐 · 연동된 지점 합산) */
   attendanceChecks: number;
   /** 출석률(%) — 이번 달 맡은 세션 중 '프로로 참여'로 출석한 비율 (0~100). 서버에 아직 없으면 null → '–' (2026-11-26) */
   attendanceRate?: number | null;
@@ -97,7 +98,7 @@ export type MyPageProStats = {
   sessionsTotal?: number | null;
   /** 보낸 노트 (전체 기간) */
   notesSent: number;
-  /** 받은 고마워요 — 도메인 전까지 0 */
+  /** 받은 고마워요 — 내가 보낸 노트들에 받은 고마워요 수, 전체 기간 (거두면 빠져요) */
   thanksReceived: number;
 };
 
@@ -116,7 +117,7 @@ export type MyPageNotePreview = {
   recipientCount: number;
   /** 그중 연 사람 수 — 보낸 노트에서만 (받은 노트는 0) */
   readCount: number;
-  /** 고마워요 — 도메인 전까지 0 */
+  /** 고마워요 수 — 보낸 노트에서만 (받은 노트는 0) */
   thanksCount: number;
 };
 
@@ -210,6 +211,16 @@ const DOW_NAME: DayOfWeekName[] = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', '
 const monFirst = (d: DayOfWeekName) => (DOW_NAME.indexOf(d) + 6) % 7;
 
 /** 가짜 서버: PRO'S NOTE 카드 (예시 노트 · 기기에 남은 읽음 표시) */
+/** 가짜 서버: 프로 숫자 — 출석 체크는 예시 값, 보낸 노트 · 받은 고마워요는 예시 보낸 노트에서 */
+export function mockProStats(): MyPageProStats {
+  return {
+    sessionsThisMonth: 6,
+    attendanceChecks: 23,
+    notesSent: PRO_SENT_NOTES.length,
+    thanksReceived: PRO_SENT_NOTES.reduce((a, n) => a + n.thanksN, 0),
+  };
+}
+
 export function mockProNote(): MyPageProNote {
   const read = getNoteState().read;
   const got = PRO_NOTES[0];
@@ -364,7 +375,8 @@ export function mockMyPage(): MyPage {
     sparks: me.sparks,
     follow: { following: lists.fing.length, followers: lists.fer.length },
     stats: { streakDays: getStudyStreak(), weekRank: myRank, joinedMeetCount: me.joinedMeets, badgeCount: MY_BADGES.filter((b) => b.on).length },
-    proStats: null,
+    // 서버처럼 유저 정보로 정해요 — 프로(GET /me pro)면 프로 숫자, 아니면 null (앱은 판정하지 않고 받은 대로 그려요)
+    proStats: me.pro ? mockProStats() : null,
     proNote: member ? mockProNote() : null,
     myClasses: member && MY_LEAD_TEAMS.length ? mockMyClasses(monday) : null,
     study: member ? mockStudy() : null,

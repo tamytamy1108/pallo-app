@@ -211,14 +211,14 @@ Lv.1 교재 인물 Lily · Sonya · Logan · Aiden (`PPL`, 교재 9쪽 그림). 
 ```
 - 가득 찬 모임은 '빈자리 알림 받기'. 참여 · 가입 취소는 확인 창을 거쳐요. 동아리에서 나가면 참석하기로 한 정기 모임도 함께 취소돼요.
 
-### F6. 이벤트 신청 · 입금
+### F6. 이벤트 신청
 
 ```
 이벤트 탭 → 상세 → [참여하기] → 확인 시트(신청 설문 답 · 확인 체크)
  → 무료: '내 신청 · 참여 확정'
- → 유료: '15,000원 입금하고 참여하기' → '내 신청 · 입금 기다리는 중'(24시간 안에 입금 · 계좌 복사)
-   → 입금 확인되면 확정 (확인 방법은 열린 질문)
+ → 유료: 신청하면 바로 참여 + '내 신청'에 이벤트 입금 계좌(복사)
 ```
+- 입금 확인 없음 — 참가비는 정보, 계좌는 이벤트마다 지점 등록 (2026-12-07 결정). 입금 대기 · 기한 · 자동 자리 반환도 없어요.
 
 ### F7. 비회원 → 체험 신청
 
@@ -362,7 +362,7 @@ Member ─┬─ Membership(이용권) ─ PassUsage · Hold · ChangeRequest(�
         ├─ Post · Story · Comment · Like · Report · Block
         ├─ Meetup(번개) · Club ─ ClubSession(정기 모임) · ClubBoardPost · ClubChatMessage
         ├─ Challenge ─ ChallengeCheckin · ExpressionChallengeEntry
-        ├─ Event ─ EventSurvey · EventApplication(설문 답 · 입금 상태) · EventProposal
+        ├─ Event ─ EventSurvey · EventApplication(설문 답) · EventProposal
         ├─ TripPost(여행 동행) · AbroadProfile(해외살이)
         ├─ Notification · Notice
         ├─ Inquiry · Payment · TrialBooking
@@ -415,7 +415,7 @@ Member ─┬─ Membership(이용권) ─ PassUsage · Hold · ChangeRequest(�
 | # | 질문 |
 |---|---|
 | Q-P1 | 이벤트 참가비는 지점 계좌 입금만 받나요, 앱 결제(PG)도 붙이나요? |
-| Q-P2 | 입금 확인은 누가 어떻게 하나요(매니저 수동 · 가상계좌 자동)? 24시간 안에 입금 안 되면 자리를 다음 대기자에게 넘기는 걸 자동으로 하나요? |
+| Q-P2 | ~~입금 확인 방법 · 미입금 자리 반환~~ → 결정: 입금 확인 없음 — 참가비는 정보, 계좌는 이벤트마다 지점 등록 (2026-12-07 결정) |
 | Q-P3 | 환불 규정(예시 문안: 일정 날짜까지 전액, 전날까지 50%, 당일 불가)은 이벤트마다 정하나요, 한 규정인가요? 환불은 누가 처리하나요? |
 | Q-P4 | 이용권 결제 · 영수증 · 환불 문의는 앱 안에서 처리하나요? 결제 내역은 어느 시스템에서 받나요? |
 

@@ -254,9 +254,8 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
                 onSuccess: (row) => {
                   setWrite(false);
                   setF('all');
-                  // 첫 글 · 첫 인사 보상은 서버가 줘요 (응답 sparks)
-                  const got = row.sparks ?? 0;
-                  showToast(pin ? '필독으로 올렸어요' + (sparkNote(got) || ' · 게시판 맨 위에 보여요') : '게시판에 올렸어요' + sparkNote(got), seeSparks(got));
+                  // 이달의 소통 스파크는 서버가 커밋 뒤 주고 알림(푸시 SPARK)으로 알려요 — 여기선 글만 알려요
+                  showToast(pin ? '필독으로 올렸어요 · 게시판 맨 위에 보여요' : '게시판에 올렸어요');
                 },
                 onError: onErr,
               },

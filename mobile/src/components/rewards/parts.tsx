@@ -3,14 +3,12 @@
  * 맨 위 세 칸(스파크 · 이번 주 · 보상) → 보상 카드 가로 줄(아이템 그림이 크게) → 스파크 모으기 목록 → 이번 주 포인트 카드.
  * 값은 state/rewards-overview 훅이 만들고, 여기는 그리기만 해요. 모르는 숫자는 지어내지 않고 비워 둬요.
  */
-import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { AV_ART, AV_BG_ART, AV_GEO, type AvRect } from '@/components/character/av-assets';
-import { AvatarChar } from '@/components/character/avatar';
+import { AvatarChar, ItemLayers, layersBounds, StageArt, type AvRect } from '@/components/character/avatar';
 import { LgIcon, SparkIcon } from '@/components/my/icons';
 import { wearReward } from '@/components/my/reward-sheet';
 import { Pressable } from '@/components/ui/pressable';
@@ -21,6 +19,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { DEFAULT_HAIR_COLOR, type Avatar } from '@/data/my';
 import { sfx } from '@/lib/feedback';
+import { useAvArt } from '@/state/av-catalog';
 import { useMyAvatar } from '@/state/avatar';
 import { RewardBackdrop } from './backdrop';
 import { SparkLogSheet } from './spark-log-sheet';
@@ -216,11 +215,6 @@ function StickerCard({ k, onOpen }: { k: RewardSticker; onOpen: (id: string) => 
 const CW = 520;
 const CH = 332;
 
-const boxRect = (id: string): AvRect | null => {
-  const g = AV_GEO[id];
-  return g && g.k === 'box' ? g.r : null;
-};
-
 /**
  * 보상 아이템을 크게: 아이템이 여럿(세트)이면 내 팔로로가 그 아이템만 입은 모습, 하나면 아이템만(왕관 · 메달).
  * 언제나 실제 색 그림 — lit=false(시작 전 · 기간 끝남)면 같은 그림을 조금 흐리게 (회색 실루엣은 안 써요 · 2026-12-04).
@@ -228,7 +222,10 @@ const boxRect = (id: string): AvRect | null => {
  */
 export function RewardArt({ items, lit, width, height }: { items: string[]; lit: boolean; width: number; height: number }) {
   const my = useMyAvatar();
-  const boxItems = items.filter((id) => AV_ART[id] && boxRect(id));
+  const art = useAvArt();
+  // 서버 그림 레이어가 있는 아이템만 그려요 (배경 · 효과 · 카탈로그에 없는 코드는 빼요)
+  const boxRect = (id: string): AvRect | null => layersBounds(art[id]);
+  const boxItems = items.filter((id) => !id.startsWith('bg:') && boxRect(id));
   const bg = items.find((id) => id.startsWith('bg:'))?.slice(3);
   const set = boxItems.length > 1;
   const look = useMemo<Avatar>(() => {
@@ -238,7 +235,12 @@ export function RewardArt({ items, lit, width, height }: { items: string[]; lit:
 
   if (boxItems.length === 0) {
     // 배경 보상(프로 무대) · 그림 없는 아이템: 배경 그림을 칸에 · 없으면 선물 아이콘
-    if (bg && AV_BG_ART[bg]) return <Image source={AV_BG_ART[bg]} style={[StyleSheet.absoluteFill, !lit && styles.sil]} contentFit="cover" />;
+    if (bg)
+      return (
+        <View style={[StyleSheet.absoluteFill, !lit && styles.sil]} pointerEvents="none">
+          <StageArt bgId={bg} width={width} height={height} />
+        </View>
+      );
     return (
       <View style={styles.center}>
         <LgIcon name="gift" size={44} stroke={lit ? Colors.ink : Colors.inkSub} />
@@ -264,10 +266,9 @@ export function RewardArt({ items, lit, width, height }: { items: string[]; lit:
   if (set) return <AvatarChar av={look} width={w} blink={false} style={[{ position: 'absolute', left, top }, !lit && styles.sil]} />;
   return (
     <View style={[{ position: 'absolute', left, top, width: w, height: h }, !lit && styles.sil]} pointerEvents="none">
-      {boxItems.map((id) => {
-        const r = boxRect(id) as AvRect;
-        return <Image key={id} source={AV_ART[id]} style={{ position: 'absolute', left: r[0] * w, top: r[1] * h, width: r[2] * w, height: r[3] * h }} contentFit="fill" />;
-      })}
+      {boxItems.map((id) => (
+        <ItemLayers key={id} layers={art[id]} w={w} h={h} hc={my.hc || DEFAULT_HAIR_COLOR} />
+      ))}
     </View>
   );
 }

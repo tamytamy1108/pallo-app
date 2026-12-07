@@ -39,7 +39,7 @@
 | A22 | GET | `/members/nickname-check?q=` | 닉네임 쓸 수 있는지 (2~10자 · 중복 · 금칙어) | (새로) 가입 · 설정 |
 | A23 | POST · GET · DELETE | `/me/branch-links` · `/me/branch-links/:id` | 지점 연동 요청 보내기 · 내 요청 상태(이유 포함) · 기다리는 중 취소. 처리되면 푸시 | (새로) 가입 · 설정 › 내 지점 |
 | A24 | POST | `/sessions/:id/invites` | **함께 가자**: 사전 출석한 세션에 팔로우한 멤버를 불러요 `{ lang, memberIds[] }` → 받는 사람마다 푸시 + 알림(`session_invite`). 보낸 수 돌려줌 | `api/home.ts` `sendSessionInvite` · `components/home/invite-sheet.tsx` |
-| A25 | POST | `/me/progress/events` | **퀘스트 성공** 이벤트 `{ type: quest_completed, key, title, deepLink }` → 서버가 내 팔로워에게 알림(`quest_completed`). 아래 '보내는 규칙' | `api/home.ts` `sendQuestDone` · `state/quest-share.ts` |
+| A25 | POST | `/me/progress/events` | **퀘스트 성공** 이벤트 `{ type: quest_completed, key, title, deepLink }` → 서버가 내 팔로워에게 알림(`quest_completed`). 아래 '보내는 규칙'. **추후 업데이트로 보류(코드 삭제 2026-12-07)** | (없음 — 예전 `api/home.ts` `sendQuestDone` · `state/quest-share.ts`, 삭제됨) |
 | A26 | (기존 30에 추가) | `GET · PUT /me/settings` 에 `shareProgress` · `inviteSnoozeUntil` | 퀘스트 성공을 팔로워에게 알리기(기본 켜짐) · '함께 가자고 할까요?' 2주간 보지 않기 기한 | `data/account.ts` `SETTINGS_DEFAULT` · `state/invite-prompt.ts` |
 | A27 | (기존 13에 추가) | `GET /me/notifications` 항목에 `type` · `actor` · `deepLink` · `action` | 새 알림 종류 `session_invite` · `quest_completed` (아래 모양) | `data/home.ts` `Noti` · `app/notifications.tsx` |
 | A28 | GET · POST | `/me/rewards` · `/me/rewards/:id/seen` | **시즌 보상 자동 지급**: 규칙마다 진행(n/need) · 받았는지 · 안 본 보상. 받은 창을 닫으면 seen. 아래 '시즌 보상 — 자동 지급 규칙' · '프로 출석률 보상 아이템' | `data/rewards.ts` · `state/rewards.ts` · `components/my/reward-sheet.tsx` |
@@ -58,7 +58,7 @@
 
 - **A24 함께 가자**: 회원만 · 내가 팔로우하는 사람에게만 · 사전 출석이 된 세션만. 같은 세션 · 같은 사람에게는 한 번만 (두 번째는 무시하고 `sent`에 안 셈). 받는 사람이 그 세션에 이미 사전 출석했으면 알림 대신 건너뛰어요.
   - 받는 사람 설정 '팔로우 알림'(`nFriend`)이 꺼져 있으면 그 사람에겐 안 보내요 ('댓글 · 좋아요 · 인사'가 아니에요). 받은 쪽 [좋아요]로 보낸 사람에게 가는 `invite_liked` 는 '댓글 · 좋아요 · 인사'(`nCmt`)를 따라요.
-- **A25 퀘스트 성공**: 앱은 처음 끝낸 단계 · 장면마다 이벤트를 하나씩 보내기만 해요 (같은 key 는 앱도 한 번만). 팔로워에게 보낼지는 서버가 정해요:
+- **A25 퀘스트 성공** — **추후 업데이트로 보류(코드 삭제 2026-12-07)**. 아래는 다시 만들 때의 규칙: 앱은 처음 끝낸 단계 · 장면마다 이벤트를 하나씩 보내기만 해요 (같은 key 는 앱도 한 번만). 팔로워에게 보낼지는 서버가 정해요:
   - 보내는 사람 설정 `shareProgress` 가 꺼져 있으면 버려요. 받는 사람 설정 '팔로우 알림'(`nFriend`)이 꺼져 있으면 그 사람에겐 안 보내요.
   - **한 사람(보낸 쪽)당 한 시간에 한 번**까지만 푸시. 그 사이 이벤트는 모아서 다음 알림 하나로: 같은 사람이 여러 개면 `태미님이 퀘스트 3개를 성공했어요!` (가장 최근 단계로 이동).
   - **받는 쪽 하루 최대 3개** · 밤 10시 ~ 아침 8시는 알림함에만 쌓고 푸시는 안 보내요. 여러 친구가 같은 시간대에 성공하면 `태미님 외 2명이 퀘스트를 성공했어요` 로 하나.
@@ -115,7 +115,7 @@
 
 #### 스파크 · 보상 알림 (2026-11-28 결정)
 
-푸시 + 알림함(`GET /me/notifications`)은 서버가 나중에 정하는 보상과 놓치기 직전 안내만이에요. 그 자리에서 받은 보상은 앱이 토스트로 보여 주고 푸시는 없어요. 푸시는 받는 사람의 알림 설정을 따르고, 리마인드(놓치기 직전 · 연속 끊기기 전)는 한 사람에게 하루 한 번까지.
+푸시 + 알림함(`GET /me/notifications`)은 서버가 나중에 정하는 보상과 놓치기 직전 안내만이에요. 그 자리에서 받은 보상은 앱이 토스트로 보여 주고 푸시는 없어요. 푸시는 받는 사람의 '푸시 받기' 설정 하나를 따르고(끄면 알림함에만, 2026-12-07), 리마인드(놓치기 직전 · 연속 끊기기 전)는 한 사람에게 하루 한 번까지.
 
 | 알림 종류 (type) | 대상 | 언제 | 예시 문구 | 보내는 곳 | 누르면 |
 |---|---|---|---|---|---|
@@ -270,7 +270,7 @@
 // A24 POST /sessions/s2000/invites  { "lang": "en", "memberIds": ["m-minjun", "m-sora"] }
 { "sent": 2 }
 
-// A25 POST /me/progress/events  (응답 본문 없음 · 202)
+// A25 POST /me/progress/events  (응답 본문 없음 · 202) — 추후 업데이트로 보류(코드 삭제 2026-12-07)
 { "type": "quest_completed", "key": "1:1:sit", "title": "1과 Cafe Complaint · 본학습",
   "deepLink": "/lesson/sit?lv=1&unit=1", "at": "2026-11-24T11:20:00Z" }
 
@@ -328,7 +328,7 @@
 | **2. 홈 운영** | 공지(띠 노출 · 고정 · 대상 지점 · 예약), 앱 시작 팝업(기간 · 그림 · 순서), 시즌 테마, 알림 · 푸시 보내기 · 예약, **첫 화면**(그림 · 문구 · 아래 칸 색 · 기간 · 순서), **사용 가이드**(대상 · 5장 · 판 · 한 번 더 보여 주기 · 되돌리기) | `/admin/notices` · `/admin/popups` · `/admin/themes` · `/admin/pushes` · `/admin/start-screens` · `/admin/guides` · `/admin/guides/:id/publish` · `/admin/uploads` | 12 · A1 · A2 · 13 · A19 · A20 |
 | **3. 지점 · 수강** | **지점 연동 요청**(자동 후보 찾기 · 연동하기 · 못 찾음 이유 · 연동 풀기), 지점 · 팀 · 프로 · 시간표 · 자리, 팀별 이번 주 진도, 이용권 상품, 입금 계좌, 체험 시간, 연기 · 변경 · 홀딩 승인 | `/admin/branches` · `/admin/teams` · `/admin/week-lessons` · `/admin/passes` · `/admin/trial-slots` · `/admin/change-requests/:id` · `/admin/link-requests` · `/admin/link-requests/:id/link` · `/admin/link-requests/:id/reject` | 8 · 11 · 37 · 38 · 39 · 48 |
 | **4. 보상 · 상점** | 꾸미기 아이템(가격 · 등급 · 판매 기간 · 그림), 배지 조건, 보상 상자 내용, 시즌 보상, 포인트 · 스파크 지급 규칙, 원장 조정(회수) | `/admin/avatar-items` · `/admin/badges` · `/admin/rewards` · `/admin/reward-rules` · `/admin/members/:id/ledger` | 33 · 35 · A3 · A4 |
-| **5. 커뮤니티 운영** | 신고함(있음), 동아리 승인, 이벤트 열기 · 제안 검토 · 설문 템플릿 · 결과 받기, 입금 확인, 분류 · 장소 목록 | `/admin/reports`(76) · `/admin/clubs/:id/approve` · `/admin/events` · `/admin/event-proposals` · `/admin/event-applications/:id` · `/admin/config/places` | 63 · 64 · 86 ~ 92 · A18 |
+| **5. 커뮤니티 운영** | 신고함(있음), 동아리 승인, 이벤트 열기 · 제안 검토 · 설문 템플릿 · 결과 받기, 분류 · 장소 목록 (이벤트 입금 확인은 없음 — 2026-12-07 결정) | `/admin/reports`(76) · `/admin/clubs/:id/approve` · `/admin/events` · `/admin/event-proposals` · `/admin/config/places` | 63 · 64 · 86 ~ 92 · A18 |
 | **6. 권한** | 프로 · 지점 관리자 지정, 코호스트 바꾸기, 이용 제한 걸기 · 풀기 | `/admin/members/:id/role` · `/admin/clubs/:id/staff` · `/admin/members/:id/restrictions` | 3 · 66 |
 | **7. 지원** | FAQ, 1:1 문의 답변, 약관 버전, 앱 최소 버전, 프로 노트 쓰기 | `/admin/faq` · `/admin/inquiries/:id/reply` · `/admin/terms` · `/admin/app-version` · `/admin/pro-notes` | 93 ~ 96 · 44 |
 

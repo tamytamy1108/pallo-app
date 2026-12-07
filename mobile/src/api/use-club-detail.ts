@@ -59,7 +59,6 @@ import {
 } from './club-detail';
 import type { ClubDetail } from './meet-lounge';
 import { meQuery, queryKeys } from './queries';
-import { refreshAfterServerReward } from './server-rewards';
 import { giveTalkSpark } from '@/lib/talk-spark';
 
 /** 채팅을 다시 받는 간격 (실시간 연결 대신) */
@@ -220,14 +219,13 @@ export const CLUB_BOARD_MAX_PHOTOS = 10;
 
 /**
  * 글쓰기 (공지 · 필독은 방장만 — 서버가 403). photos = 고른 사진(기기 uri) — 한 장씩 올린 뒤 그 path 로 글을 보내요 (사진첩에도 모여요).
- * 첫 글 · 첫 인사 보상은 서버가 줘요 — 응답 sparks 를 화면이 토스트에 붙이고, 여기선 잔액만 다시 받아요
+ * 이달의 소통 스파크는 서버가 커밋 뒤 주고 알림(푸시 SPARK)으로 알려요 — 응답에 sparks 는 없어요
  */
 export const useCreateClubPost = (id: string) =>
   useBoardMutation<{ k: BoardPost['k']; title: string; content: string; pinned: boolean; photos?: string[] }, ClubBoardPostRow>(id, async (v) => {
     const imagePaths: string[] = [];
     for (const uri of v.photos ?? []) imagePaths.push(await uploadClubBoardPhoto(uri));
     const row = await createClubPost(id, { category: CATEGORY_OF[v.k], title: v.title, content: v.content, pinned: v.pinned, imagePaths });
-    refreshAfterServerReward({ sparks: row.sparks });
     return row;
   });
 /** 서버가 준 사진 주소인지 (고칠 때 그대로 두는 사진 — 다시 올리지 않아요). 기기 사진은 file: · blob: · content: · data: */
@@ -282,8 +280,8 @@ export function useAddClubPostComment(id: string) {
   return useMutation({
     mutationFn: (v: { postId: number; content: string }) => addClubPostComment(id, v.postId, v.content),
     // 이달의 소통 스파크는 훅에서 — 부른 쪽 mutate 의 onSuccess 는 빠르게 두 번 보내면 앞의 것이 안 불려요 (점검 2026-12-07)
-    onSuccess: (r, v) => {
-      giveTalkSpark(r);
+    onSuccess: (_r, v) => {
+      giveTalkSpark();
       return Promise.all([queryClient.invalidateQueries({ queryKey: keys.comments(id, v.postId) }), queryClient.invalidateQueries({ queryKey: keys.board(id) })]);
     },
   });

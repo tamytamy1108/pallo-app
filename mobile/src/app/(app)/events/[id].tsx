@@ -150,7 +150,7 @@ export default function EventDetail() {
               main={
                 <PText style={infoStyles.main}>참가비 {won(e.fee)}</PText>
               }
-              sub={past ? undefined : joined ? '입금 계좌는 위 ‘내 신청’에 있어요' : '신청하면 입금 계좌를 알려 드려요. 입금이 확인되면 확정돼요.'}
+              sub={past ? undefined : joined ? '입금 계좌는 위 ‘내 신청’에 있어요' : '신청하면 입금 계좌를 알려 드려요'}
             />
           ) : (
             <InfoRow icon="heart" main="참가비 무료" sub={past ? undefined : '신청만 하면 바로 확정돼요'} />

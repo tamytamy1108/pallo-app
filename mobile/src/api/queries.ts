@@ -16,7 +16,7 @@ import { fetchLaunchPopups,fetchLoungeHighlights, fetchNotice, fetchNotices, fet
 import { fetchMyAvatar } from './avatar';
 import { fetchMyBadges, fetchUnseenBadges } from './badges';
 import { fetchMe } from './me';
-import type { NotificationCategory } from './notifications';
+import { fetchNotification, type NotificationCategory } from './notifications';
 import { fetchMyLinkRequests } from './branch-link';
 import { fetchBranchSummary } from './branch-summary';
 import { fetchClassProgress } from './class-progress';
@@ -83,6 +83,8 @@ export const queryKeys = {
   prosNoteDiary: (id: string) => ['me', 'pros-notes', id, 'diary'] as const,
   /** 내 스터디 일기 모아 보기 */
   studyDiaries: ['me', 'pros-notes', 'diaries'] as const,
+  /** 오늘 내가 받게 될, 리더가 쓰는 중인 노트 ('오늘 ○○ 노트 준비 중') */
+  prosNotesPreparing: ['me', 'pros-notes', 'preparing'] as const,
   /** 노트 목록 — 열람 뒤 'list' 아래를 통째로 다시 받아요 (NEW 표시) */
   prosNotesAll: ['me', 'pros-notes', 'list'] as const,
   prosNotes: (box: ProsNoteBox, courseId: string | null) => ['me', 'pros-notes', 'list', box, courseId ?? 'all'] as const,
@@ -104,6 +106,8 @@ export const queryKeys = {
   /** 알림함 목록 — 읽음 뒤 'list' 아래(모든 탭)를 통째로 다시 받아요 */
   notificationsAll: ['me', 'notifications', 'list'] as const,
   notifications: (category: NotificationCategory | null) => ['me', 'notifications', 'list', category ?? 'all'] as const,
+  /** 알림 한 건 (알림 상세) */
+  notification: (id: string) => ['me', 'notifications', 'detail', id] as const,
   notices: (params: PageParams = {}) => ['notices', 'list', params] as const,
   notice: (id: string) => ['notices', 'detail', id] as const,
   loungeHighlights: ['lounge', 'highlights'] as const,
@@ -304,6 +308,10 @@ export const unreadNotificationsQuery = () =>
     refetchInterval: UNREAD_POLL_MS,
     staleTime: UNREAD_POLL_MS,
   });
+
+/** GET /me/notifications/{id} — 알림 상세 (상세형 알림 · 상세형 푸시를 열 때) */
+export const notificationQuery = (id: string) =>
+  queryOptions({ queryKey: queryKeys.notification(id), queryFn: ({ signal }) => fetchNotification(id, { signal }) });
 
 /** 12 /notices (첫 페이지) */
 export const noticesQuery = (params: PageParams = {}) => queryOptions({ queryKey: queryKeys.notices(params), queryFn: ({ signal }) => fetchNotices(params, { signal }) });

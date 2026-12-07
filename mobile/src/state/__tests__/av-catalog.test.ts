@@ -1,10 +1,10 @@
 /**
- * 꾸미기 카탈로그 (state/av-catalog — 서버 GET /asset-catalog 의 아이템 · 배경 · 효과 ↔ 앱 번들) 테스트. 실행: npm test
+ * 꾸미기 카탈로그 (state/av-catalog — 서버 GET /asset-catalog 의 팔로로 · 아이템 · 배경 · 효과, 단일 출처) 테스트. 실행: npm test
  */
-import type { AssetCatalog, CatalogStageItem, CatalogWearable } from '@/api/onboarding';
-import { AV_BG, AV_ITEMS } from '@/data/my';
+import type { AssetCatalog, CatalogStageItem, CatalogWearable, Pallolo } from '@/api/onboarding';
+import { avFresh, memberAvatar } from '@/data/my';
 
-import { applyAvatarCatalog, avBgs, avItem, avItems, resetAvatarCatalog } from '../av-catalog';
+import { applyAvatarCatalog, avatarImageUrls, avBgs, avItem, avItems, avPalloloCodes, getAvArt, getOwned, resetAvatarCatalog } from '../av-catalog';
 
 const base: AssetCatalog = {
   formatVersion: 1,
@@ -42,17 +42,26 @@ const stage = (over: Partial<CatalogStageItem>): CatalogStageItem => ({
   ...over,
 });
 
+const pallolo = (over: Partial<Pallolo>): Pallolo => ({ code: 'yellow', name: '노랑', tint: '#E0D121', isDefault: false, version: 1, imageUrl: 'https://cdn/yellow.png', ...over });
+
 afterEach(resetAvatarCatalog);
 
-describe('서버 목록이 없으면 앱 번들', () => {
-  it('처음(아직 못 받음)에는 번들 아이템 · 배경', () => {
-    expect(avItems()).toBe(AV_ITEMS);
-    expect(avBgs()).toBe(AV_BG);
+describe('서버 목록이 없으면 빈 목록 (앱 번들 목록 없음)', () => {
+  it('처음(아직 못 받음)에는 아이템 · 배경 · 팔로로가 없어요', () => {
+    expect(avItems()).toEqual([]);
+    expect(avBgs()).toEqual([]);
+    expect(avPalloloCodes()).toEqual([]);
+    expect(avItem('h-beanie')).toBeUndefined();
   });
-  it('가짜 서버처럼 꾸미기 목록이 없는 응답은 번들을 그대로 써요', () => {
-    applyAvatarCatalog(base);
-    expect(avItems()).toBe(AV_ITEMS);
-    expect(avBgs()).toBe(AV_BG);
+  it('가짜 서버처럼 꾸미기 목록이 없는 응답도 빈 목록이에요', () => {
+    applyAvatarCatalog({ ...base, pallolos: [pallolo({ imageUrl: '' })] });
+    expect(avItems()).toEqual([]);
+    expect(avBgs()).toEqual([]);
+    // 그림 주소가 없는 팔로로는 그릴 수 없어서 빼요
+    expect(avPalloloCodes()).toEqual([]);
+  });
+  it('이름으로 짓는 남의 모습도 비어 있어요 — 그릴 후보가 없어서', () => {
+    expect(memberAvatar('지우')).toMatchObject({ body: '', bg: '', eq: { hat: null, hair: null, wear: null } });
   });
 });
 
@@ -91,13 +100,70 @@ describe('서버 목록을 받으면', () => {
       effects: [stage({ code: 'fx-snow', name: '눈송이', z: 50, faceColor: null, imageUrl: 'https://cdn/fx-snow.png' })],
       backgrounds: [stage({ code: 'night', name: '서울 야경', rarity: 'EPIC', price: 400, faceColor: '#2A2148' })],
     });
-    expect(avItem('fx-snow')).toMatchObject({ cat: 'fx', layer: 'fx', name: '눈송이' });
+    expect(avItem('fx-snow')).toMatchObject({ cat: 'fx', name: '눈송이' });
     expect(avBgs()).toEqual([{ id: 'night', name: '서울 야경', price: 400, rare: '에픽', lock: undefined, face: '#2A2148' }]);
   });
 
-  it('서버 목록에서 빠진(숨긴) 코드도 번들에 있으면 찾아요 — 이미 입은 모습이 그대로 그려지게', () => {
+  it('서버가 판매 목록 뒤에 붙인 내 것(판매를 내린 것)도 받은 순서 그대로 목록 · 그림에 들어가요 — 합치거나 거르지 않아요', () => {
+    applyAvatarCatalog({
+      ...base,
+      pallolos: [pallolo({ code: 'yellow', owned: true }), pallolo({ code: 'mint', imageUrl: 'https://cdn/mint.png', owned: true })],
+      items: [
+        wearable({ code: 'w-new', owned: false }),
+        wearable({ code: 'h-old', slot: 'hat', owned: true, layers: [{ url: 'https://cdn/h-old.png', rect: FULL, z: 700, tint: null, part: null }] }),
+      ],
+      backgrounds: [stage({ code: 'night', owned: true, imageUrl: 'https://cdn/bg-night.png', faceColor: '#223344' })],
+      effects: [stage({ code: 'fx-old', z: 50, faceColor: null, owned: true, imageUrl: 'https://cdn/fx-old.png' })],
+    });
+    expect(avItems().map((i) => i.id)).toEqual(['w-new', 'h-old', 'fx-old']);
+    expect(avBgs().map((b) => b.id)).toEqual(['night']);
+    expect(avPalloloCodes()).toEqual(['yellow', 'mint']);
+    // 가진 것 = 항목별 owned (배경은 'bg:' + code) — 꾸미기 판정의 단일 출처
+    expect(getOwned()).toEqual(['yellow', 'mint', 'h-old', 'fx-old', 'bg:night']);
+    expect(avatarImageUrls({ ...avFresh(), body: 'mint', bg: 'night', eq: { ...avFresh().eq, hat: 'h-old', fx: 'fx-old' } })).toEqual(
+      expect.arrayContaining(['https://cdn/mint.png', 'https://cdn/h-old.png', 'https://cdn/fx-old.png', 'https://cdn/bg-night.png']),
+    );
+  });
+
+  it('서버 목록에 없는 코드는 찾지 않아요 — 앱이 따로 아는 아이템은 없어요', () => {
     applyAvatarCatalog({ ...base, items: [wearable({ code: 'w-new' })] });
-    expect(avItems().some((i) => i.id === 'h-beanie')).toBe(false);
-    expect(avItem('h-beanie')?.name).toBe('털 비니');
+    expect(avItem('h-beanie')).toBeUndefined();
+    expect(getAvArt()['h-beanie']).toBeUndefined();
+  });
+
+  it('남의 모습은 서버 목록에서만 골라요', () => {
+    applyAvatarCatalog({
+      ...base,
+      pallolos: [pallolo({ code: 'pink', imageUrl: 'https://cdn/pink.png' })],
+      items: [wearable({ code: 'h-cap', slot: 'hat' }), wearable({ code: 'w-new' })],
+      backgrounds: [stage({ code: 'night', price: 400 })],
+    });
+    const names = ['하나', 'Jay', '민서', '라파', '서준', '예린', 'Kenji', '다온'];
+    for (const n of names) {
+      const a = memberAvatar(n);
+      expect(a.body).toBe('pink');
+      expect(a.bg).toBe('night');
+      expect([null, 'h-cap']).toContain(a.eq.hat);
+      expect([null, 'w-new']).toContain(a.eq.wear);
+    }
+  });
+});
+
+describe('팔로로 · 미리 읽을 그림', () => {
+  it('그림 있는 팔로로만 · 서버 순서, 기본은 isDefault (없으면 첫 번째)', () => {
+    applyAvatarCatalog({ ...base, pallolos: [pallolo({ code: 'a' }), pallolo({ code: 'b', isDefault: true }), pallolo({ code: 'c', imageUrl: '' })] });
+    expect(avPalloloCodes()).toEqual(['a', 'b']);
+  });
+
+  it('모습 하나를 그리는 서버 주소 — 몸(모르는 code 면 기본 팔로로) · 입은 레이어 · 효과 · 배경', () => {
+    applyAvatarCatalog({
+      ...base,
+      pallolos: [pallolo({ code: 'yellow', isDefault: true, imageUrl: 'https://cdn/yellow.png' })],
+      items: [wearable({ code: 'h-beanie', slot: 'hat', layers: [{ url: 'https://cdn/beanie.png', rect: FULL, z: 100, tint: null, part: null }] })],
+      effects: [stage({ code: 'fx-snow', z: 50, imageUrl: 'https://cdn/fx-snow.png' })],
+      backgrounds: [stage({ code: 'cream', imageUrl: 'https://cdn/bg-cream.png' })],
+    });
+    const a = { ...avFresh(), body: 'g-sunset', eq: { ...avFresh().eq, fx: 'fx-snow' } };
+    expect(avatarImageUrls(a).sort()).toEqual(['https://cdn/beanie.png', 'https://cdn/bg-cream.png', 'https://cdn/fx-snow.png', 'https://cdn/yellow.png']);
   });
 });

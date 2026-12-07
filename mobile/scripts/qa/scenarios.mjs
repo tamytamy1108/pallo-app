@@ -492,3 +492,26 @@ SCENARIOS.push({
   steps: [['wait', 1500], ['tapId', 'noti-like', { wait: 900 }], ['shot', 'liked']],
   expect: [['url', '^/notifications$'], ...BASIC],
 });
+
+// ---- 분류 칩: 새 목록을 받는 동안 빈 칸 · 빙글빙글 없이 앞 목록을 흐리게 (2026-12-07 · 서버 답을 3초 늦춰서 받는 중일 때 봐요) ----
+const NO_SPINNER = ['js', "![...document.querySelectorAll('[role=progressbar]')].some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top < innerHeight && r.bottom > 0; }) || '빙글빙글(빈 칸)이 보여요'"];
+SCENARIOS.push(
+  {
+    id: 'flow-chip-challenge-keeps-list',
+    title: "챌린지 '운동' 칩: 새 목록이 오기 전에도 앞 목록이 흐리게 남아 있어요 (빈 칸 · 빙글빙글 없음)",
+    who: 'linked',
+    path: '/lounge?mockDelay=3000',
+    widths: [390],
+    steps: [['tap', '챌린지', { exact: false, wait: 4500 }], ['tap', '운동', { wait: 150 }], ['shot', 'waiting']],
+    expect: [NO_SPINNER, ['text', '지금 핫한 챌린지']],
+  },
+  {
+    id: 'flow-chip-club-keeps-list',
+    title: "동아리 '러닝 · 운동' 칩: 받는 동안 앞 목록이 흐리게 남아 있어요 (빈 칸 · 빙글빙글 없음)",
+    who: 'linked',
+    path: '/lounge?mockDelay=3000',
+    widths: [390],
+    steps: [['tap', '번개 · 동아리', { exact: false, wait: 4500 }], ['tap', '러닝 · 운동', { wait: 150 }], ['shot', 'waiting']],
+    expect: [NO_SPINNER, ['text', '영화 대사 따라 하기']],
+  },
+);

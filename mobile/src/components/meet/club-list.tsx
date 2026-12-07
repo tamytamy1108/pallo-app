@@ -99,6 +99,8 @@ type ListProps = {
   /** 더보기 뒤 다음 쪽이 더 있어요 */
   hasNext?: boolean;
   loading?: boolean;
+  /** 새 분류 · 정렬 목록을 받는 중 — 앞 목록을 흐리게 · 누르지 못하게 보여 줘요 */
+  stale?: boolean;
   error?: boolean;
   onCat: (code: string | null) => void;
   onSort: (s: ClubSort) => void;
@@ -111,7 +113,7 @@ type ListProps = {
  * 동아리 목록 (프로토타입 lgClubList): 카테고리 아이콘 줄 + 정렬 + 한 줄 목록, 5개 넘으면 더보기.
  * 거르기 · 정렬 · 쪽 나누기는 서버가 해요 (GET /clubs/lounge · api/use-meet-lounge useClubLoungeList) — 여기선 받은 대로 그려요.
  */
-export function ClubList({ clubs, categories, total, cat, sort, more, hasNext, loading, error, onCat, onSort, onMore, onLoadMore, onRetry }: ListProps) {
+export function ClubList({ clubs, categories, total, cat, sort, more, hasNext, loading, stale, error, onCat, onSort, onMore, onLoadMore, onRetry }: ListProps) {
   const all = categories.reduce((n, k) => n + k.count, 0);
   const cats: [string | null, string, IconName, number][] = [[null, '전체', 'grid', all], ...categories.map((k): [string, string, IconName, number] => [k.code, k.label, catIcon(k.code), k.count])];
   return (
@@ -150,7 +152,7 @@ export function ClubList({ clubs, categories, total, cat, sort, more, hasNext, l
         </Pressable>
       ) : clubs.length ? (
         <>
-          <View>
+          <View style={stale && styles.stale} pointerEvents={stale ? 'none' : 'auto'}>
             {clubs.map((c, i) => (
               <ClubRow key={c.id} c={c} first={i === 0} />
             ))}
@@ -177,6 +179,7 @@ export function ClubList({ clubs, categories, total, cat, sort, more, hasNext, l
 }
 
 const styles = StyleSheet.create({
+  stale: { opacity: 0.5 },
   thText: { width: THUMB_TEXT_W },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   rowLine: { borderTopWidth: 1.5, borderColor: Colors.line },

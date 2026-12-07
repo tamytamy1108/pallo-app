@@ -7,7 +7,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 
 /** 입금 계좌 (프로토타입 lgAcct · .lg-acct): 은행 · 예금주 / 계좌번호 / 안내 + 복사 */
-export function AccountCard({ acct, note = '한국어 이름으로 신청해 주세요. 입금이 확인되면 확정돼요.' }: { acct: [string, string, string]; note?: string }) {
+export function AccountCard({ acct, note = '입금자명은 한국어 이름으로 해 주세요.' }: { acct: [string, string, string]; note?: string }) {
   const [bank, no, holder] = acct;
   return (
     <View style={styles.acct}>

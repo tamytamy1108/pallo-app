@@ -9,11 +9,13 @@ import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
 import { CHECK_PATH, ICON_PATH, LineIcon } from '@/components/home/icons';
 import { MemberFace } from '@/components/home/member-face';
+import { MemberFace as ServerMemberFace } from '@/components/character/avatar';
 import { useUnreadCount } from '@/components/home/noti-state';
 import { apiErrorMessage } from '@/api/errors';
 import type { NotificationCategory } from '@/api/notifications';
 import {
   NOTIFICATION_TABS,
+  memberOnlyOf,
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useNotificationFeed,
@@ -29,7 +31,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
 import { sfx } from '@/lib/feedback';
-import { canUse, type Feature } from '@/state/access';
+import { canUse } from '@/state/access';
 import { memberGate } from '@/components/common/trial-guide';
 import { getMe } from '@/state/me';
 import { getLastStep } from '@/state/progress';
@@ -44,14 +46,6 @@ import { HeartPop } from '@/components/ui/heart-pop';
  * 최신 순 한 목록 · 안 읽은 알림은 노랑 바탕 + 분홍 점. 누르면 읽음이 되고, 갈 곳이 있으면 그 화면으로 가요.
  * 탭은 서버 category 로 걸러요 — 지금은 전체 · 공지 둘 (학습 · 라운지 · 이벤트는 그 기능을 붙일 때).
  */
-/** 회원 전용 화면 주소 → 기능 · 막혔을 때 안내 한 줄 */
-const MEMBER_HREFS: [string, Feature, string][] = [
-  ['/me/notes', 'proNote', '프로 노트를 보려면'],
-  ['/me/pass', 'pass', '이용권을 보려면'],
-  ['/me/study', 'myStudy', '내 스터디를 보려면'],
-  ['/me/change', 'myStudy', '연기 · 변경을 신청하려면'],
-];
-
 /** 알림 종류(아이콘)마다 동그라미 색 — 한눈에 무슨 알림인지 보이게 (마이 지점 바로가기 동그라미와 같은 진하기 · 2026-11-28 정함) */
 const ICON_BG: Record<NotiIcon, string> = {
   tack: Colors.yellow, // 공지
@@ -87,10 +81,10 @@ export default function NotificationsScreen() {
     if (!n.href) return;
     // 승인 · 반려 등 서버에서 바뀐 것 — 갈 화면이 받아 둔 옛 값을 보이지 않게 (api/push-refresh)
     refreshForPush(n.refType);
-    // 회원 전용 화면으로 가는 알림(프로 노트 · 이용권 · 내 스터디)은 비회원이면 열지 않고 체험 안내
-    const gate = MEMBER_HREFS.find(([prefix]) => n.href?.startsWith(prefix));
-    if (gate && !canUse(getMe(), gate[1])) {
-      memberGate(gate[2]);
+    // 회원 전용 화면으로 가는 알림(프로 노트 · 이용권 · 내 스터디)은 비회원이면 열지 않고 체험 안내. 상세형은 알림 상세로 (display DETAIL)
+    const gate = memberOnlyOf(n.href);
+    if (gate && !canUse(getMe(), gate.feature)) {
+      memberGate(gate.guide);
       return;
     }
     router.push((n.toMyLast ? myLastHref() : n.href) as Href);
@@ -170,7 +164,9 @@ function Row({ n, onPress }: { n: NotiRowView; onPress: () => void }) {
   const label = `${n.title}${n.body ? `, ${n.body}` : ''}, ${n.time}${unread ? ', 안 읽음' : ''}`;
   // 그림 · 글은 읽기 장치에 따로 안 읽혀요 — 줄 버튼의 이름(label)으로 한 번만 읽어요
   const hidden = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const, 'aria-hidden': true };
-  const face = n.who ? (
+  const face = n.actor ? (
+    <ServerMemberFace name={n.actor.name} uri={n.actor.avatarPath} size={38} />
+  ) : n.who ? (
     <MemberFace size={38} bg={n.who.bg} body={n.who.body} />
   ) : n.badge ? (
     <LinkBadge kind={n.badge} />
@@ -231,7 +227,7 @@ function LikeButton({ n }: { n: NotiRowView }) {
   const on = n.liked;
   const markRead = useMarkNotificationRead();
   const toggle = useToggleNotificationLike();
-  const name = n.who?.name;
+  const name = n.actor?.name ?? n.who?.name;
   const press = () => {
     if (!n.read) markRead.mutate(n);
     toggle.mutate({ id: n.id, on: !on });

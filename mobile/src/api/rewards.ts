@@ -1,7 +1,7 @@
 /**
  * 보상 아이템 (시즌 · 기간) — `GET /app/api/v2/me/rewards` · `POST /me/rewards/seen` (백엔드 MobileRewardV2Controller).
  * 규칙은 app-hub '보상 관리' 가 정하고, 서버가 밤마다(00:30 KST) 조건을 세어 채운 사람에게 넣어 줘요 — 받으면 인앱 알림 + 푸시(type REWARD).
- * 받은 아이템은 서버가 가진 것(GET /me/avatar owned)에 더해 줘요. 앱은 진행 · 받음을 그리고, 받은 창을 띄운 보상만 본 것으로 보내요.
+ * 받은 아이템은 서버 카탈로그(GET /asset-catalog)에서 owned=true 가 돼요. 앱은 진행 · 받음을 그리고, 받은 창을 띄운 보상만 본 것으로 보내요.
  *
  * 가짜 서버는 부르지 않아요 — 기기 값(state/rewards · data/rewards)을 그대로 써요 (api/use-rewards).
  */

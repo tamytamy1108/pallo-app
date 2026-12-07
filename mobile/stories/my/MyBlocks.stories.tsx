@@ -54,6 +54,34 @@ export const StatsBig: Story = {
   ),
 };
 
+/** 숫자 4칸 — 서버가 프로 숫자(proStats)를 줄 때: 랭킹 · 배지 자리에 출석 체크 · 받은 고마워요 */
+export const StatsPro: Story = {
+  render: () => (
+    <MyStats
+      items={[
+        { ic: 'flame', v: '12일', l: '연속 학습', onPress: fn() },
+        { ic: 'bolt', v: '23회', l: '출석 체크', onPress: fn() },
+        { ic: 'users', v: '3개', l: '참여중', onPress: fn() },
+        { ic: 'heart', v: '41개', l: '받은 고마워요', onPress: fn() },
+      ]}
+    />
+  ),
+};
+
+/** 숫자 4칸 — 프로 숫자가 모두 0 (리더로 막 정해짐) · 칸은 그대로 보이고 0회 · 0개 */
+export const StatsProZero: Story = {
+  render: () => (
+    <MyStats
+      items={[
+        { ic: 'flame', v: '0일', l: '연속 학습', onPress: fn() },
+        { ic: 'bolt', v: '0회', l: '출석 체크', onPress: fn() },
+        { ic: 'users', v: '0개', l: '참여중', onPress: fn() },
+        { ic: 'heart', v: '0개', l: '받은 고마워요', onPress: fn() },
+      ]}
+    />
+  ),
+};
+
 /** 랭킹 요약 — 내가 꼴찌 (이번 주 0P) */
 export const RankLast: Story = { render: () => rank(0) };
 /** 랭킹 요약 — 가운데 (300P) */

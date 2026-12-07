@@ -16,7 +16,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { showWarnToast } from '@/components/ui/toast';
 import { apiErrorMessage } from '@/api/errors';
 import { isoDay, useRequestChange, type ChangeRequestBody } from '@/api/change-requests';
-import { useChangeBranchCourses, useChangeForm, type ChangeFormView } from '@/api/use-change-form';
+import { addedPerWeek, useChangeBranchCourses, useChangeForm, type ChangeFormView } from '@/api/use-change-form';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -62,6 +62,7 @@ import { useKeyboardShown } from '@/lib/keyboard';
  * 팀 변경 · 지점 이동은 2주 전에 신청해요: 옮기기 전까지 지금 팀에서 듣다가 옮길지, 쉬다가(홀딩) 옮길지 꼭 골라요.
  * 지점 이동: 보통은 아예 옮겨요(지금 수업은 모두 끝나고 새 지점 팀을 골라요). 두 지점 같이 다니기(plan.twoBranch)는
  *   프리미엄(지점마다 3팀까지 · 출석은 합쳐 주 4회) · CVVIP+(지점마다 1팀씩)만 '아예 옮기기 · 두 지점 같이' 중에서 골라요.
+ *   (서버에 이 칸이 없어 지금은 늘 꺼져 있어요 · 출시 스위치 LAUNCH.twoBranch 도 꺼짐 — 팀 수 상한도 서버에 없어 '최대 N팀' 글은 안 보여요)
  *   등록된 지점은 '내 지점'으로 보여요.
  * 새 일정(팀 · 지점 변경 · 팀 추가)은 오늘 + 2주 ~ 이용권 끝나는 날 · 자리 수 · 프로 이름은 보여 주지 않아요.
  * 신청은 바로 바뀌지 않아요: 운영진 전산으로 넘어가 대기로 남고, 운영진이 확인하면 알려 줘요.
@@ -395,7 +396,7 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
     if (!st) return { ok: false, txt: '언제부터 들을지 골라 주세요' };
     const label = CHANGE_KIND[f.kind][1];
     if (f.kind !== 'add' && !f.gap) return { ok: false, txt: '옮기기 전까지 들을지 쉴지 골라 주세요' };
-    if (f.kind === 'add') return { ok: true, label, st, txt: `${fmtDay(st)}부터 ${teamLabel(f.to)} 수업을 더해요 · 주 ${ms.wk}회 → ${ms.wk + ms.plan.perWeek}회` };
+    if (f.kind === 'add') return { ok: true, label, st, txt: `${fmtDay(st)}부터 ${teamLabel(f.to)} 수업을 더해요 · 주 ${ms.wk}회 → ${ms.wk + addedPerWeek(ms.plan, f.to)}회` };
     const t = cls[0];
     return { ok: true, label, st, txt: `${moveHead([t], [f.to])}\n${moveTail(f.gap, st)} · ${fmtDay(st)}부터 뉴 팀${f.to.branch === t.branch ? '' : ` · ${withJeom(f.to.branch)}`}` };
   }
@@ -556,7 +557,9 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
   // ---------- 1. 무엇을 바꿀까요? ----------
   if (f.step === 'pick') {
     const cards = [...KIND_CARD];
-    if (!ms.plan.fixed && T.length < ms.plan.teams) cards.push(['add', 'plus', '#CDEBD0', `주 ${ms.plan.perWeek}회 더 · 횟수를 더 빨리 써요 · ${ms.plan.teams}팀까지`]);
+    // 팀 수 상한 · 팀당 주 횟수는 서버 값이 없으면 글에서 빼요 (상한 없음 = Infinity · 주 횟수 없음 = null)
+    const addHint = [ms.plan.perWeek !== null ? `주 ${ms.plan.perWeek}회 더` : '수업 요일만큼 더', '횟수를 더 빨리 써요', ...(Number.isFinite(ms.plan.teams) ? [`${ms.plan.teams}팀까지`] : [])].join(' · ');
+    if (!ms.plan.fixed && T.length < ms.plan.teams) cards.push(['add', 'plus', '#CDEBD0', addHint]);
     return (
       <AccountPage title="연기 · 팀 · 지점 변경" scrollRef={scroll} bodyStyle={styles.body}>
         {/* 남은 변경 횟수 티켓 (연기 · 팀 변경 · 지점 이동이 같이 써요) */}
@@ -642,7 +645,7 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
     const rows: [string, string][] = [
       // 팀 · 지점 변경은 그대로인 스터디를 카드 안에서 보여요
       ...(f.kind === 'add' ? others.map((x): [string, string] => [teamLabel(x), '그대로']) : []),
-      ...(f.kind === 'add' ? [['주 참여', `주 ${ms.wk}회 → ${ms.wk + ms.plan.perWeek}회`] as [string, string]] : []),
+      ...(f.kind === 'add' && f.to ? [['주 참여', `주 ${ms.wk}회 → ${ms.wk + addedPerWeek(ms.plan, f.to)}회`] as [string, string]] : []),
       ...(uses > 0
         ? [
             ['쓰는 횟수', moves.length ? `총 ${uses}번 (연기 1번 + 팀 변경 ${moves.length}번)` : `1번 (${sum.label})`] as [string, string],
@@ -958,7 +961,7 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
                     {d.br ? (
                       <>
                         <PText style={styles.q}>어느 팀으로 갈까요?</PText>
-                        <PText style={styles.q2}>{`${branchName(d.br)} · 1팀 이상 골라 주세요 · 최대 ${max}팀`}</PText>
+                        <PText style={styles.q2}>{`${branchName(d.br)} · 1팀 이상 골라 주세요${Number.isFinite(max) ? ` · 최대 ${max}팀` : ''}`}</PText>
                         {courses?.isPending ? (
                           <LoadingState />
                         ) : courses?.isError ? (

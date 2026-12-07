@@ -26,7 +26,6 @@ import { useMe } from '@/state/me';
 import { setNoListen, useLearnPrefs } from '@/state/learn-prefs';
 import { awardPoints, deviceRewards, rewardMark, sparksSince } from '@/state/ledger';
 import { clearPos, DAILY_GOAL, getTodayDone, isDone, markDone, sceneKey } from '@/state/progress';
-import { sceneQuestTitle, shareQuest } from '@/state/quest-share';
 import { stopSpeaking } from '@/lib/tts';
 
 import { getQuizLevel, SceneLang, useQuizLevel } from './scene-store';
@@ -109,8 +108,6 @@ export function useStepFinish(sceneId: string, stepId: SceneStepId) {
     // 장면 완료(지도에 도장 · 종이비행기 · 다음 장면 버튼)는 5번 단계를 끝낼 때만 — 순서를 바꿔 다른 단계가 마지막이어도 5번을 끝내야 완료돼요 (사용자 결정 2026-12-01)
     const questDone = allDone && stepId === LAST_STEP;
     const stamp = questDone ? markDone(sceneKey(sceneId)) : false;
-    // 장면을 다 끝낸 순간 팔로워에게 '퀘스트 성공' (state/quest-share)
-    if (stamp) shareQuest({ key: sceneKey(sceneId), title: sceneQuestTitle(sceneId), href: `/scene/${sceneId}` });
     // 큰 축하(종이비행기): 지도 도장을 처음 받을 때 · 다른 난이도를 처음 다 끝낼 때도 (그 난이도의 5번을 처음 끝낸 순간)
     const big = stamp || (questDone && first);
     // 다음 단계: 아직 안 한 단계 · 다 했는데 장면이 아직 완료 안 됐으면 5번으로 (5번을 끝내야 완료)

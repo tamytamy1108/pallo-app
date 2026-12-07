@@ -1,7 +1,7 @@
 /**
  * 마이 탭 집계 (GET /me/mypage) 를 화면 부품 모양으로 바꿔 줘요 — 랭킹 시상대는 RankRow(얼굴 바탕색 포함), 배지는 Badge(서버 그림 · api/use-badges toBadge).
  * 마이 탭은 탭이라 계속 켜져 있어서, 탭으로 돌아올 때 받아 둔 값이 오래됐으면(30초) 다시 받아요.
- * 칸(proNote · study · badges)은 null 이면 화면이 그리지 않아요 (api/my-page.ts). 프로 칸(proStats · myClasses)은 그리지 않아요 (앱엔 프로가 없어요).
+ * 칸(proNote · study · badges)은 null 이면 화면이 그리지 않아요 (api/my-page.ts). proStats 가 오면 숫자 4칸에 출석 체크 · 받은 고마워요를 그려요. myClasses 는 그리지 않아요.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
