@@ -92,6 +92,17 @@ const LATIN = /^[a-z]+$/;
 // 글자 그림자도 글자 쪽으로 — 리스닝 룸 '가리기'(글자 투명 + 그림자 흐림)가 요미가나 글에서도 똑같이 흐려지게
 const TEXT_KEYS = new Set(['color', 'fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'letterSpacing', 'lineHeight', 'textDecorationLine', 'textDecorationColor', 'textDecorationStyle', 'textTransform', 'textShadowColor', 'textShadowOffset', 'textShadowRadius']);
 
+// 일본어 줄바꿈 금칙: 줄 맨 앞에 못 오는 글자(。、ー〜… · 작은 가나 · 닫는 괄호 · 반복 부호)는 앞 글자에, 줄 끝에 못 오는 여는 괄호는 뒤 글자에 붙여요
+const JA_NO_START = /^[、。，．,.！？!?）)」』】〕〉》”’〟ー～〜…‥・：；:;ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶ々ゝゞヽヾ]/;
+const JA_NO_END = /[（(「『【〔〈“‘［｛〝]$/;
+// 한 조각 = 글자 하나 + 뒤에 붙는 표시(탁점 · 이모지 모양 · 피부색) · 이모지 잇기(ZWJ)로 이어진 묶음.
+// u 플래그라 이모지 · 드문 한자(𠮟)를 반으로 자르지 않아요 (반으로 자르면 깨진 네모로 나와요 · 검토 2026-12-08)
+// 국기(🇯🇵 두 글자) · 키캡(1️⃣) · 태그 국기(🏴󠁧󠁢󠁥󠁮󠁧󠁿)도 한 조각 — 영문 · 숫자 덩어리 뒤에 키캡 표시가 오면 덩어리로 안 묶어요
+const JA_MARK = '[\\u0300-\\u036f\\u20e3\\u3099\\u309a\\ufe0e\\ufe0f\\u{1F3FB}-\\u{1F3FF}\\u{E0020}-\\u{E007F}]*';
+const JA_PIECE = new RegExp(`[\\u{1F1E6}-\\u{1F1FF}]{2}|[A-Za-z0-9０-９'’-]+(?![\\ufe0f\\u20e3])|[\\s\\S]${JA_MARK}(?:\\u200d[\\s\\S]${JA_MARK})*`, 'gu');
+/** 띄어쓰기 없는 일본어 낱말 조각을 꺾을 수 있는 자리로 나눠요 — 영문 · 숫자 덩어리는 그대로 */
+const jaPieces = (t: string) => t.match(JA_PIECE) ?? [];
+
 function RubyText({ text, flat }: { text: string; flat: TextStyle }) {
   const textStyle: TextStyle = {};
   const boxStyle: ViewStyle = {};
@@ -112,22 +123,47 @@ function RubyText({ text, flat }: { text: string; flat: TextStyle }) {
       {lines.map((line, li) => (
         <View key={li} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: align, columnGap: size * 0.3 }}>
           {line.split(/\s+/).filter(Boolean).map((tok, ti) => {
-            const parts: ReactNode[] = [];
+            // 띄어쓰기 없는 일본어(내가 쓴 답 등)는 한 낱말이 줄보다 길 수 있어요 — 글자 사이에서 꺾이게 조각(units)으로 나눠
+            // 낱말 상자가 줄 폭까지 줄어들며 안에서 줄바꿈해요 (전엔 한 줄로 말풍선 · 화면 밖으로 나갔어요 · 2026-12-08)
+            const ja = HAS_KANA_KANJI.test(tok);
+            const units: { nodes: ReactNode[]; tail: string }[] = [];
+            const add = (node: ReactNode, head: string, tail: string) => {
+              const prev = units[units.length - 1];
+              if (prev && ja && (JA_NO_START.test(head) || JA_NO_END.test(prev.tail))) {
+                prev.nodes.push(node);
+                prev.tail = tail;
+              } else units.push({ nodes: [node], tail });
+            };
+            const addPlain = (t: string, key: string) => {
+              if (!t) return;
+              if (!ja) return add(plain(t, key), t, t);
+              jaPieces(t).forEach((c, ci) => add(plain(c, `${key}-${ci}`), c, c));
+            };
             let last = 0;
             for (const m of tok.matchAll(RUBY)) {
-              parts.push(plain(tok.slice(last, m.index), `p${last}`));
-              parts.push(
+              addPlain(tok.slice(last, m.index), `p${last}`);
+              add(
                 <View key={`r${m.index}`} style={{ alignItems: 'center' }}>
                   <Text style={LATIN.test(m[2]) ? { ...base, fontFamily: Font.body700, fontSize: rubySize, lineHeight: rubySize * 1.3, letterSpacing: 0, opacity: 0.55 } : { ...base, fontFamily: Font.ja700, fontSize: rubySize, lineHeight: rubySize * 1.25, letterSpacing: 0 }}>{m[2]}</Text>
                   {plain(m[1], `b${m.index}`)}
                 </View>,
+                m[1],
+                m[1],
               );
               last = (m.index ?? 0) + m[0].length;
             }
-            parts.push(plain(tok.slice(last), `p${last}`));
+            addPlain(tok.slice(last), `p${last}`);
             return (
-              <View key={ti} style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-                {parts}
+              <View key={ti} style={ja ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: align, flexShrink: 1, minWidth: 0 } : { flexDirection: 'row', alignItems: 'flex-end' }}>
+                {units.map((u, ui) =>
+                  u.nodes.length === 1 ? (
+                    u.nodes[0]
+                  ) : (
+                    <View key={`g${ui}`} style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+                      {u.nodes}
+                    </View>
+                  ),
+                )}
               </View>
             );
           })}

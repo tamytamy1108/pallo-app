@@ -15,7 +15,7 @@ import fs from 'node:fs';
 const PHONES = [360, 390, 430];
 
 /** 화면마다 늘 보는 것: 버튼 글자 안 잘림 · 화면 밖으로 안 삐짐 · 그림 다 뜸 · 버튼 안 버튼 없음 · 빨간 에러 없음 */
-const BASIC = [['noClippedButtons'], ['noOverflowX'], ['noBrokenImages'], ['noNestedButtons'], ['noErrors']];
+const BASIC = [['noClippedButtons'], ['noOverflowX'], ['noOutlineCross'], ['noPctSqueeze'], ['noLooseBubble'], ['noBrokenImages'], ['noNestedButtons'], ['noErrors']];
 
 export const SCENARIOS = [
   // ---- 라운지: 폰에서 찾은 것 (2026-12-07) ----
@@ -632,6 +632,58 @@ for (const m of SIT_MAPS) {
         expect: [['url', `^/scene/${q2}/${step}$`], SIT_RAW, ...BASIC],
       }),
     );
+}
+// AI 미션 대화에서 짧게 답하면 내 말 아래 피드백 칸('자연스럽게 말하기' 알약)이 칸 테두리 안에 있어요
+// (칸이 알약보다 좁아져 알약이 삐져나왔어요 · 아이폰 사파리 2026-12-07) — 영어 · 일본어 맵마다 2번 퀘스트 × 초급 · 중급 · 고급
+for (const lang of ['en', 'ja']) {
+  const m = SIT_MAPS.find((x) => x.lang === lang);
+  const q2 = m.scenes[1].contentId;
+  SIT_TIERS.forEach((tier, ti) =>
+    SCENARIOS.push({
+      id: `sitmap-talkfb-${lang}-${ti + 1}`,
+      title: `${langKo(m)} ${m.title} 2번 · AI 미션 대화 · ${tier}: 짧게 답하면 피드백 칸 알약이 칸 안에`,
+      who: 'linked',
+      path: `/scene/${q2}`,
+      widths: PHONES,
+      steps: [
+        ...SIT_FRESH,
+        ['wait', 1200],
+        ['tap', tier, { wait: 900 }],
+        ['go', `/scene/${q2}/talk`],
+        ['wait', 3500],
+        ['tap', '쓰기', { wait: 600 }],
+        ['type', lang === 'ja' ? 'はい' : 'Two bag'],
+        ['tap', '보내기', { wait: 1500 }],
+        ['untilText', '자연스럽게 말하기', 20000],
+        ['wait', 1200],
+        ['shot', 'feedback'],
+      ],
+      expect: [['text', '자연스럽게 말하기'], SIT_RAW, ...BASIC],
+    }),
+  );
+  // 긴 답: 말풍선 · 피드백 칸이 각자 대화 폭 90% 까지 (고치기 전엔 칸이 81% 에서 괜히 줄바꿈)
+  SCENARIOS.push({
+    id: `sitmap-talkfb-${lang}-long`,
+    title: `${langKo(m)} ${m.title} 2번 · AI 미션 대화 · 중급: 길게 답해도 말풍선 안에서 줄바꿈 (일본어 요미가나 포함) · 양옆 간격 같게`,
+    who: 'linked',
+    path: `/scene/${q2}`,
+    widths: [360, 390],
+    steps: [
+      ...SIT_FRESH,
+      ['wait', 1200],
+      ['tap', '중급', { wait: 900 }],
+      ['go', `/scene/${q2}/talk`],
+      ['wait', 3500],
+      ['tap', '쓰기', { wait: 600 }],
+      // 일본어는 띄어쓰기 없이 (사람들이 쓰는 대로) — 요미가나가 붙은 긴 답도 말풍선 안에서 꺾여요
+      ['type', lang === 'ja' ? 'はい、スイカにチャージしたいです。千円お願いします。' : 'I would like to have the chicken and some water, please, and maybe a small salad too'],
+      ['tap', '보내기', { wait: 1500 }],
+      // 맞게 쓴 긴 답은 피드백 칸 없이 칭찬만 와요 — 다음 직원 말까지 기다려요
+      ['wait', 7000],
+      ['shot', 'reply'],
+    ],
+    expect: [SIT_RAW, ...BASIC],
+  });
 }
 // 커밍순 칩 · 비회원 잠긴 퀘스트 (영어 · 일본어)
 for (const lang of ['en', 'ja']) {

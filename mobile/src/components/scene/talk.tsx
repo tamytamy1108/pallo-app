@@ -16,6 +16,7 @@ import { GrowInput } from '@/components/ui/grow-input';
 import { offerChallenge } from '@/lib/chal-offer';
 import { Pressable } from '@/components/ui/pressable';
 import { Appear } from '@/components/ui/appear';
+import { HugView } from '@/components/ui/hug-text';
 import { showToast } from '@/components/ui/toast';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -406,6 +407,8 @@ function Chips({ X, used }: { X: Flow; used: boolean[] }) {
 }
 
 function Bubble({ m, X, lines, lv, answered }: { m: Msg; X: Flow; lines: [string, string][]; lv: number; answered: boolean }) {
+  // 듣기를 끄면 말풍선 안 듣기 버튼이 없어요 — 그 자리(오른쪽 48)도 빼서 양옆 간격을 같게 (Lv.0~4 대화 bSpk 와 같아요)
+  const { noListen } = useLearnPrefs();
   if (m.who === 'react') {
     if (!m.en && !m.why) return null;
     const tone = m.g === 'good' ? styles.reactGood : m.g === 'tip' ? styles.reactTip : null;
@@ -419,10 +422,10 @@ function Bubble({ m, X, lines, lv, answered }: { m: Msg; X: Flow; lines: [string
   if (m.who === 'me')
     return (
       <Appear kind="rise" style={styles.me}>
-        <View style={styles.meB}>
+        <HugView style={styles.meB}>
           {/* 틀린 낱말: 분홍 형광펜 (아래 바른 문장은 초록 · Lv.3·4 대화와 같아요) */}
           <WrongText text={m.en} fixed={m.fixed} style={[styles.meText, { color: Colors.white }]} />
-        </View>
+        </HugView>
         {m.fixed || m.better ? <TalkFeedback said={m.en} fixed={m.fixed} why={m.why} better={m.better} /> : null}
       </Appear>
     );
@@ -433,8 +436,9 @@ function Bubble({ m, X, lines, lv, answered }: { m: Msg; X: Flow; lines: [string
   return (
     <Appear kind="rise" style={styles.staff}>
       <Avatar who={X.who} role={X.role} size={40} color={X.c} />
-      <View style={styles.flex}>
-        <View style={styles.staffB}>
+      {/* 직원 말풍선도 글에 맞춰요 (전엔 늘 줄 폭 82% 로 늘어나 오른쪽이 비었어요 · Lv.0~4 대화와 같게 · 2026-12-08) */}
+      <View style={styles.staffCol}>
+        <HugView style={[styles.staffB, !noListen && styles.staffBSpk]}>
           {/* 일본어 직원 말: 회색 뜻 줄 대신 낱말별 뜻 조각 (B-2 · 점검 2026-12-05) */}
           {gloss ? (
             <GlossLine sentence={L[0]} chunks={gloss} script={glossScriptOf(lv)} size={15} />
@@ -449,7 +453,7 @@ function Bubble({ m, X, lines, lv, answered }: { m: Msg; X: Flow; lines: [string
             </>
           )}
           <StaffSay text={L[0]} who={X.who} />
-        </View>
+        </HugView>
       </View>
     </Appear>
   );
@@ -653,12 +657,17 @@ const styles = StyleSheet.create({
   chat: { gap: 12, marginTop: 14, paddingBottom: 6 },
   // 직원 말풍선은 오른쪽 힌트 전구(56) 자리를 비워 둬요 — 키보드가 올라오면 전구가 말풍선을 가렸어요 (점검 2026-12-05)
   staff: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', maxWidth: '82%' },
-  staffB: { paddingVertical: 10, paddingLeft: 13, paddingRight: 48, borderRadius: 18, borderBottomLeftRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
+  staffCol: { flexShrink: 1, minWidth: 0 },
+  staffBSpk: { paddingRight: 48 },
+  staffB: { paddingVertical: 10, paddingHorizontal: 13, borderRadius: 18, borderBottomLeftRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   staffEn: { fontFamily: Font.body700, fontSize: 15, lineHeight: 15 * 1.45 },
   staffKo: { marginTop: 3, fontFamily: Font.body600, fontSize: 12, lineHeight: 17 },
   staffSpk: { position: 'absolute', top: 8, right: 8 },
-  me: { alignSelf: 'flex-end', alignItems: 'flex-end', gap: 6, maxWidth: '90%' },
-  meB: { paddingVertical: 10, paddingHorizontal: 13, borderRadius: 18, borderBottomRightRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.ink },
+  // 내 말 줄은 대화 폭 그대로 — 90% 는 말풍선에만 (이 줄까지 90% 로 줄이면 안의 피드백 칸 90% 가 겹쳐 칸이 제 알약보다 좁아져
+  // '자연스럽게 말하기' 알약이 칸 테두리 밖으로 삐져나왔어요 · 아이폰 사파리 2026-12-07).
+  // 나타날 때 커지는 움직임은 오른쪽 끝을 기준으로 — 줄이 대화 폭이라 가운데 기준이면 말풍선이 옆으로 흔들려요
+  me: { alignItems: 'flex-end', gap: 6, transformOrigin: 'right' },
+  meB: { maxWidth: '90%', paddingVertical: 10, paddingHorizontal: 13, borderRadius: 18, borderBottomRightRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.ink },
   meText: { fontFamily: Font.body700, fontSize: 15, lineHeight: 15 * 1.45 },
   react: { alignSelf: 'flex-start', marginLeft: 44, gap: 1, paddingVertical: 6, paddingHorizontal: 11, borderRadius: 12, backgroundColor: '#F3EFFB' },
   reactGood: { backgroundColor: '#EAF6E7' },
