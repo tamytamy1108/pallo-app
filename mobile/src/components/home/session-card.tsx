@@ -350,6 +350,40 @@ function StudyCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => v
 }
 
 /**
+ * 예시 화면용 출석 카드 (멤버 가이드 components/my/member-guide) — 위 StudyCard 와 같은 그림 · 같은 부품으로 그리고 값만 정해 줘요.
+ * '출석체크 하기'(ACTION!) 순간을 보여 줘요. 누를 수 없어요 (부르는 쪽에서 pointerEvents 를 꺼요).
+ */
+export function SampleStudyCard({ name, left, date }: { name: string; left: string; date: string }) {
+  const heroRoom = useHeroRoom();
+  const hero: Hero = { kind: 'action', badge: 'ACTION!', live: 'on', started: false };
+  return (
+    <View style={styles.wrap}>
+      <ClapperArm />
+      <View style={styles.shadowBox}>
+        <View style={styles.shadow} />
+        <View style={styles.body}>
+          <View style={styles.fields}>
+            <StudyField name={name} />
+            <Field label="시작까지" value={left} big divider />
+            <Field label="DATE" value={date} divider flex={0.62} />
+          </View>
+          <View style={styles.main} onLayout={heroRoom.onMain}>
+            <StageLight />
+            <HeroChar pose="standard" room={heroRoom.room} />
+            <View style={styles.live}>
+              <LiveDot live={hero.live} />
+              <PText style={styles.liveText}>{hero.badge}</PText>
+            </View>
+            <SwapTitle text="Your stage is ready." />
+            <HeroActions hero={hero} course={null} onOpen={() => undefined} onLayout={heroRoom.onActions} />
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/**
  * 분홍 무대 바탕 A '스포트라이트' (사용자 선택 2026-12-04): 오른쪽 위에서 내려오는 크림빛 조명 줄기 + 팔로 발밑 빛 웅덩이 + 가장자리 살짝 어둡게.
  * 칸 크기를 재서 그 크기로 그려요 — 폭이 좁아져도 줄기 · 웅덩이가 팔로(오른쪽)를 따라 비율대로 줄어요. 글자 · 버튼 뒤에 깔려요.
  */

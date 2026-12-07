@@ -6,6 +6,7 @@ import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useShared
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Ellipse, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { SampleStudyCard } from '@/components/home/session-card';
 import { Pressable } from '@/components/ui/pressable';
 import { LayerModal } from '@/components/ui/sheet-stack';
 import { StudyButton } from '@/components/ui/study-button';
@@ -35,14 +36,14 @@ const SAMPLE_NAME = 'Tammy';
 const BODY = {
   Tammy: require('@/assets/characters/av/body-yellow.png'),
   민준: require('@/assets/characters/av/body-purple.png'),
-  소라: require('@/assets/characters/av/body-pink.png'),
+  서현: require('@/assets/characters/av/body-pink.png'),
   하나: require('@/assets/characters/av/body-sky.png'),
 } as const;
 type Who = keyof typeof BODY;
 const ITEM = {
-  beanie: require('@/assets/characters/av/h-beanie.png'),
-  bow: require('@/assets/characters/av/a-bow.png'),
-  tee: require('@/assets/characters/av/w-tee.png'),
+  bunny: require('@/assets/characters/av/h-bunny.png'),
+  shades: require('@/assets/characters/av/f-shades.png'),
+  balloon: require('@/assets/characters/av/d-balloon.png'),
 } as const;
 
 /*
@@ -54,10 +55,9 @@ type Wear = { src: number; r: readonly [number, number, number, number] };
 const W = (src: number, r: readonly [number, number, number, number]): Wear => ({ src, r });
 const OUTFIT: Record<Who, readonly Wear[]> = {
   Tammy: [
-    W(require('@/assets/characters/av/s-purple.png'), [0.1974, 0.7249, 0.5923, 0.245]),
-    W(ITEM.tee, [0.1974, 0.0261, 0.5897, 0.7309]),
-    W(ITEM.bow, [0.4821, 0.4478, 0.1897, 0.1406]),
-    W(ITEM.beanie, [0.3756, -0.4177, 0.4026, 0.5402]),
+    W(require('@/assets/characters/av/s-maryjane.png'), [0.1974, 0.7068, 0.5923, 0.2631]),
+    W(require('@/assets/characters/av/w-overall.png'), [0.1974, 0.1506, 0.5923, 0.7912]),
+    W(ITEM.bunny, [0.3949, -0.4739, 0.3641, 0.5843]),
   ],
   민준: [
     W(require('@/assets/characters/av/s-hightop.png'), [0.1974, 0.6988, 0.5923, 0.2711]),
@@ -65,7 +65,7 @@ const OUTFIT: Record<Who, readonly Wear[]> = {
     W(require('@/assets/characters/av/f-glasses.png'), [0.3474, -0.004, 0.4551, 0.4096]),
     W(require('@/assets/characters/av/h-cap.png'), [0.3526, -0.3333, 0.4487, 0.4618]),
   ],
-  소라: [
+  서현: [
     W(require('@/assets/characters/av/s-stripe.png'), [0.1974, 0.6566, 0.5923, 0.3133]),
     W(require('@/assets/characters/av/w-sweater.png'), [0.0923, 0.0261, 0.7808, 0.6747]),
     W(require('@/assets/characters/av/f-cheek.png'), [0.3821, 0.3614, 0.3936, 0.1145]),
@@ -79,26 +79,26 @@ const OUTFIT: Record<Who, readonly Wear[]> = {
     W(require('@/assets/characters/av/h-straw.png'), [0.2718, -0.2129, 0.6103, 0.3896]),
   ],
 };
-const FLAG = W(require('@/assets/characters/av/d-flag.png'), [0.8756, -0.512, 0.2833, 0.9418]);
+/** 꾸미기 무대에서 손에 드는 하트 풍선 */
+const HAND = W(ITEM.balloon, [0.8462, -0.5321, 0.2615, 0.8715]);
 /** 모자가 몸 그림 위로 나가는 만큼 (가장 높은 모자 · 비율) */
-const HAT_RISE = 0.42;
-const SNOW = require('@/assets/characters/av/bg-snow.png');
+const HAT_RISE = 0.47;
+/** 꾸미기 무대 배경 (벚꽃) */
+const STAGE_BG = require('@/assets/characters/av/bg-cherry.png');
 /** av/body-*.png 520×332 */
 const BODY_RATIO = 332 / 520;
 
 const JUMP = require('@/assets/characters/c-purple-jump-3d.png');
-/** 홈 수업 카드의 팔로 (READY 칸 오른쪽) */
-const HOME_PALLO = require('@/assets/characters/av/body-purple-lash.png');
 
 /** tag: 무대 위 기능 이름 · tint: 무대 바탕 (장마다 달라서 넘길 때 바뀐 게 보여요) */
 type Slide = { key: string; tag: string; tint: string; title: string; desc: string; Mock: (p: { w: number }) => ReactNode };
 
 const SLIDES: readonly Slide[] = [
   { key: 'attend', tag: '출석체크', tint: '#F6D5DD', title: '수업 날엔\n앱에서 출석체크', desc: '출석할 때마다 스파크가 쌓여요', Mock: AttendMock },
-  { key: 'invite', tag: '같이 갈래요?', tint: Colors.lavender, title: '팔로우한 멤버에게\n같이 가자고 해요', desc: '출석체크할 때 함께 보낼 수 있어요', Mock: InviteMock },
+  { key: 'invite', tag: '같이 갈래요?', tint: Colors.lavender, title: '팔로우한 멤버에게\n같이 가자고 해요', desc: '사전 출석체크하면 바로 보낼 수 있어요', Mock: InviteMock },
   { key: 'race', tag: '포인트 달리기', tint: Colors.skyMist, title: '팔로우한 멤버와\n포인트 달리기', desc: '프로필에서 누가 앞서 있는지 봐요', Mock: RaceMock },
   { key: 'dress', tag: '꾸미기', tint: '#FFF4B8', title: '모은 스파크로\n나의 팔로로 꾸미기', desc: '모자 · 소품 · 배경을 골라 입혀요', Mock: DressMock },
-  { key: 'note', tag: "PRO'S NOTE", tint: '#DDF0DF', title: "수업이 끝나면\n프로가 노트를 보내요", desc: '오늘 배운 표현을 저장해 두고 복습해요', Mock: NoteMock },
+  { key: 'note', tag: "PRO'S NOTE", tint: '#DDF0DF', title: '스터디가 끝나면\n프로가 스터디 노트를 보내요', desc: '오늘 배운 표현을 저장해 두고 복습해요', Mock: NoteMock },
   { key: 'team', tag: '팀 변경', tint: '#FBE4D3', title: '팀을 바꾸고 싶다면\n마이 › 내 스터디에서', desc: '연기 · 팀 · 지점 변경을 신청해요', Mock: TeamMock },
 ];
 
@@ -260,10 +260,10 @@ const CONFETTI = Array.from({ length: 16 }, (_, i) => {
 });
 /** 팔로 둘레 별 (가운데 기준 자리 · 크기 · 늦게 반짝) */
 const STARS = [
-  { x: -96, y: -58, size: 22, delay: 0 },
-  { x: 92, y: -70, size: 16, delay: 400 },
-  { x: 104, y: 24, size: 20, delay: 800 },
-  { x: -104, y: 30, size: 14, delay: 1200 },
+  { x: -96, y: -84, size: 22, delay: 0 },
+  { x: 92, y: -96, size: 16, delay: 400 },
+  { x: 104, y: -4, size: 20, delay: 800 },
+  { x: -104, y: 2, size: 14, delay: 1200 },
 ] as const;
 const STAR_PATH = 'M12 1 L14.6 9.4 L23 12 L14.6 14.6 L12 23 L9.4 14.6 L1 12 L9.4 9.4 Z';
 
@@ -365,46 +365,21 @@ function Label({ children }: { children: string }) {
   return <PText style={styles.mLabel}>{children}</PText>;
 }
 
-/** 1 · 홈 수업 카드 (슬레이트) + 출석 알림 */
+/**
+ * 1 · 홈 출석 카드 — 실제 홈 카드(components/home/session-card SampleStudyCard)를 그대로 그려서 칸 폭에 맞게 줄여요 + 출석 알림.
+ * 홈 카드는 화면 폭(양옆 16)으로 그려지는 크기라, 그 폭으로 그린 뒤 비율대로 작게 보여요.
+ */
 function AttendMock({ w }: { w: number }) {
+  const { width } = useWindowDimensions();
+  const realW = Math.min(width, 480) - 32;
+  const k = w / realW;
+  const [h, setH] = useState(0);
   return (
     <View style={styles.mFill}>
       <Label>홈 · 오늘 수업</Label>
-      <View style={styles.slate}>
-        <Svg width={w} height={14} style={styles.stripe}>
-          <Rect x={0} y={0} width={w} height={14} fill={Colors.white} />
-          {Array.from({ length: Math.ceil(w / 18) + 2 }, (_, i) => (
-            <Path key={i} d={`M${i * 18 - 14} 14 L${i * 18 - 4} 0 L${i * 18 + 5} 0 L${i * 18 - 5} 14 Z`} fill={Colors.ink} />
-          ))}
-        </Svg>
-        <View style={styles.cells}>
-          <View style={[styles.cell, styles.cellWide]}>
-            <PText style={styles.cellK}>스터디</PText>
-            <PText style={styles.cellV} numberOfLines={1}>
-              3팀 영어 7시 30분
-            </PText>
-          </View>
-          <View style={styles.cell}>
-            <PText style={styles.cellK}>시작까지</PText>
-            <PText style={styles.cellNum}>02:07</PText>
-          </View>
-          <View style={[styles.cell, styles.cellLast]}>
-            <PText style={styles.cellK}>DATE</PText>
-            <PText style={styles.cellV}>12.09</PText>
-          </View>
-        </View>
-        <View style={styles.ready}>
-          <Image source={HOME_PALLO} style={styles.readyPallo} contentFit="contain" accessible={false} />
-          <PText style={styles.readyK}>● READY</PText>
-          <PText style={styles.readyH}>Your stage is ready.</PText>
-          <Hi>
-            <View style={styles.checked}>
-              <View style={styles.checkDot}>
-                <PText style={styles.checkMark}>✓</PText>
-              </View>
-              <PText style={styles.checkedT}>출석 완료</PText>
-            </View>
-          </Hi>
+      <View style={{ width: w, height: h ? h * k : 220 }}>
+        <View style={{ width: realW, transform: [{ scale: k }], transformOrigin: 'left top' }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+          <SampleStudyCard name="3팀 영어 7시 30분" left="02:07" date="12.09" />
         </View>
       </View>
       <View style={styles.toast}>
@@ -419,7 +394,7 @@ function AttendMock({ w }: { w: number }) {
 function InviteMock() {
   const rows: { name: Who; on: boolean }[] = [
     { name: '민준', on: true },
-    { name: '소라', on: true },
+    { name: '서현', on: true },
     { name: '하나', on: false },
   ];
   return (
@@ -455,9 +430,9 @@ function RaceMock({ w }: { w: number }) {
   return (
     <View style={styles.mFill}>
       <View style={styles.profRow}>
-        <Face who="소라" size={38} />
+        <Face who="서현" size={38} />
         <View style={styles.flex}>
-          <PText style={styles.mName}>소라</PText>
+          <PText style={styles.mName}>서현</PText>
           <PText style={styles.mSub}>강남점 · 영어</PText>
         </View>
         <View style={styles.pill}>
@@ -479,15 +454,15 @@ function RaceMock({ w }: { w: number }) {
 /** 4 · 꾸미기 무대 + 아이템 값 */
 function DressMock({ w }: { w: number }) {
   const items = [
-    ['털 비니', 300, ITEM.beanie],
-    ['나비넥타이', 150, ITEM.bow],
-    ['줄무늬 티', 450, ITEM.tee],
+    ['토끼 머리띠', 300, ITEM.bunny],
+    ['하트 안경', 300, ITEM.shades],
+    ['하트 풍선', 180, ITEM.balloon],
   ] as const;
   return (
     <View style={styles.mFill}>
       <Label>마이 › 꾸미기</Label>
       <View style={[styles.stage, { height: Math.min(w * 0.54, 150) }]}>
-        <Image source={SNOW} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
+        <Image source={STAGE_BG} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
         <Dressed who="Tammy" width={w * 0.44} flag style={styles.stageBody} />
         <View style={styles.stageName}>
           <PText style={styles.stageNameT}>{SAMPLE_NAME}</PText>
@@ -609,7 +584,7 @@ function Face({ who, size }: { who: Who; size: number }) {
  */
 function Dressed({ who, width, flag = false, style }: { who: Who; width: number; flag?: boolean; style?: object }) {
   const h = width * BODY_RATIO;
-  const layers = flag ? [...OUTFIT[who], FLAG] : OUTFIT[who];
+  const layers = flag ? [...OUTFIT[who], HAND] : OUTFIT[who];
   return (
     <View style={[{ width, height: h }, style]} pointerEvents="none">
       <Image source={BODY[who]} style={{ position: 'absolute', left: 0, top: 0, width, height: h }} contentFit="contain" accessible={false} />
@@ -661,7 +636,7 @@ function SampleRace({ theirs, mine, width }: { theirs: number; mine: number; wid
           })}
         </Svg>
       </View>
-      {lane('소라', theirs, 24, `소라 ${theirs}P`)}
+      {lane('서현', theirs, 24, `서현 ${theirs}P`)}
       {lane(SAMPLE_NAME, mine, 104, `나 ${mine}P`)}
     </View>
   );
