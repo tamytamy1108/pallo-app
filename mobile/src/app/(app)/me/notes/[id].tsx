@@ -34,7 +34,8 @@ import { agoLabel } from '@/lib/when';
 /**
  * PRO'S NOTE 한 장 (프로토타입 pnDetHTML): 항목(항목별 저장 → 내 표현함) · 스터디 일기 · 프로님께 보낸 마음.
  * 값은 GET /me/pros-notes/{id} (api/use-pros-note.ts) — 받은 노트면 열 때 열람을 남겨요(마이 '새 노트 n' · 리더의 읽음 수).
- * 서버 노트 항목 = 리더가 정리한 질문 + AI 답변(종류는 '질문'). 서버에 아직 없는 칸(예문 · 반에 남긴 인사)은 안 그려요 — 가짜 서버는 예시 노트로 채워요.
+ * 서버 노트 항목 = 리더가 정리한 질문 + AI 답변 · 예문(AI 가 답과 함께 줘요). 맨 아래엔 리더가 처음 보낼 때 남긴 '반에 남긴 인사'(없으면 안 그려요).
+ * 가짜 서버는 예시 노트로 채워요.
  * 고마워요 · 감사 인사 · 스터디 일기는 서버(PUT /thanks · POST /messages · PUT /diary). 보낸 마음(누른 사람 · 감사 인사)은 같은 노트를 받은 사람과 리더가 봐요.
  * 감사 인사는 노트당 하나 — 보낼 때 공개 범위(같은 반도 보기 · 프로님만 보기)를 고르고, 보낸 뒤엔 [수정] · [지우기](확인 창). 지우면 다시 보낼 수 있어요.
  * 다른 멤버 얼굴은 서버가 합성한 이미지(avatarPath), 내 것은 내 캐릭터. 이름은 모두 앱 표시명.
@@ -149,6 +150,13 @@ function Note({ n, fromList }: { n: NoteView; fromList: boolean }) {
       {n.items.map((_, i) => (
         <NoteItem key={i} n={n} i={i} />
       ))}
+      {/* 반에 남긴 인사 — 프로님이 처음 보낼 때 남긴 한마디 (없으면 안 그려요) */}
+      {n.bye ? (
+        <View style={styles.sent}>
+          <PText style={styles.sentH}>{`${n.pro} 프로님이 반에 남긴 인사`}</PText>
+          <PText style={styles.byeT}>{n.bye}</PText>
+        </View>
+      ) : null}
       <DiaryCard n={n} />
       {n.thankedBy.length || n.messages.length ? (
         <View style={styles.sent}>
@@ -176,8 +184,7 @@ function Note({ n, fromList }: { n: NoteView; fromList: boolean }) {
 }
 
 /**
- * 내가 보낸 노트 (프로): 같은 노트 모양 · 아래는 고마워요 버튼 대신 반에서 몇 명 읽었는지 · 받은 고마워요 · 감사 인사(서버 값).
- * 반에 남긴 인사는 서버에 아직 없어 가짜 서버일 때만.
+ * 내가 보낸 노트 (프로): 같은 노트 모양 · 아래는 고마워요 버튼 대신 반에 남긴 인사 · 반에서 몇 명 읽었는지 · 받은 고마워요 · 감사 인사(서버 값).
  */
 function SentNoteView({ n }: { n: NoteView }) {
   return (

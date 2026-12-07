@@ -111,8 +111,8 @@ export function toNoteView(d: ProsNoteDetail): NoteView {
   const x = d.extras;
   return {
     ...headView(d.note),
-    items: d.questions.map((q, i) => [x?.tags[i] ?? tagOf(q.type), q.question, q.answer ?? noAnswer(q.status), x?.examples[i] ?? []]),
-    bye: x?.bye ?? '',
+    items: d.questions.map((q, i) => [x?.tags[i] ?? tagOf(q.type), q.question, q.answer ?? noAnswer(q.status), x?.examples[i] ?? q.examples ?? []]),
+    bye: x?.bye ?? d.farewell ?? '',
     thanked: d.thanked,
     thanksN: d.thanksCount,
     thankedBy: d.thankedBy,

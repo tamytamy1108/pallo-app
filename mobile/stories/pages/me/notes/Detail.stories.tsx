@@ -66,7 +66,7 @@ export const NotFound: Story = { parameters: at('nope') };
 export const Guest: Story = { globals: { userKind: 'guest' } };
 export const Pending: Story = { globals: { userKind: 'pending' } };
 
-/** 실서버 모양 받은 노트 — 질문 + AI 답변 (예문 · 반에 남긴 인사 칸 없음) · 답변 실패 항목 하나 · 아직 아무 반응 없음 */
+/** 실서버 모양 받은 노트 — 질문 + AI 답변 (예문 · 반에 남긴 인사 없음 — 예문 칸이 생기기 전 노트 · 인사 없이 보낸 노트) · 답변 실패 항목 하나 · 아직 아무 반응 없음 */
 const SERVER_NOTE: ProsNoteDetail = {
   note: {
     id: 'srv-1',
@@ -142,5 +142,52 @@ export const ServerSentNote: Story = {
         } satisfies ProsNoteDetail,
       ],
     ],
+  },
+};
+
+/** 실서버 모양 — 예문(AI 가 답과 함께 준 문장) · 반에 남긴 인사가 있는 노트. 예문 없는 항목도 하나 */
+const WITH_EXTRAS: ProsNoteDetail = {
+  ...SERVER_NOTE,
+  note: { ...SERVER_NOTE.note, id: 'srv-3', questionCount: 3 },
+  questions: [
+    {
+      id: 'q1',
+      question: "I'm running late 는 언제 써요?",
+      answer: "약속에 늦을 것 같을 때 미리 알리는 말이에요. 이미 늦었으면 I'm late 라고 해요.",
+      status: 'ANSWERED',
+      askedAt: '2026-11-24T11:00:00Z',
+      type: 'USAGE',
+      examples: ["Sorry, I'm running late. I'll be there in 10 minutes.", "I'm running a little late today."],
+    },
+    {
+      id: 'q2',
+      question: 'commute 뜻이 뭐예요?',
+      answer: '출퇴근(하다)이라는 뜻이고 명사와 동사 둘 다 돼요.',
+      status: 'ANSWERED',
+      askedAt: '2026-11-24T11:05:00Z',
+      type: 'MEANING',
+      examples: ['My commute takes about an hour.', 'I commute by subway.', 'How long is your commute?'],
+    },
+    {
+      id: 'q3',
+      question: '오늘 수업 녹음해도 돼요?',
+      answer: '수업 녹음은 지점 안내를 따라 주세요. 언어 학습 질문이 아니라 예문은 없어요.',
+      status: 'ANSWERED',
+      askedAt: '2026-11-24T11:10:00Z',
+      type: 'OTHER',
+      examples: [],
+    },
+  ],
+  farewell: '오늘 출퇴근 이야기 정말 재밌었어요! 수요일엔 주말 계획 하나씩 준비해 와요.',
+};
+/** 실서버 모양 받은 노트 — 항목마다 예문 · 맨 아래 '프로님이 반에 남긴 인사' */
+export const ServerNoteWithExtras: Story = {
+  parameters: { ...at('srv-3'), queries: [[queryKeys.prosNote('srv-3'), WITH_EXTRAS]] },
+};
+/** 실서버 모양 보낸 노트 (프로) — 예문 · '반에 남긴 인사' · 읽음 수 */
+export const ServerSentNoteWithExtras: Story = {
+  parameters: {
+    ...at('srv-4'),
+    queries: [[queryKeys.prosNote('srv-4'), { ...WITH_EXTRAS, note: { ...WITH_EXTRAS.note, id: 'srv-4', viewerRole: 'LEADER', readCount: 4 } } satisfies ProsNoteDetail]],
   },
 };

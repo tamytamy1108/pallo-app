@@ -14,8 +14,9 @@ export function FitText({ children, style, color, min = 0.55 }: Props) {
   const [natural, setNatural] = useState(0);
   const flat = StyleSheet.flatten(style) ?? {};
   const size = flat.fontSize ?? 14;
-  // 글꼴 크기를 비율대로 줄여도 너비가 딱 비례하지는 않아서 (반올림 · 글자 간격) 4% 여유를 둬요
-  const scale = box && natural > box ? Math.max(min, (box / natural) * 0.96) : 1;
+  // 글꼴 크기를 비율대로 줄여도 너비가 딱 비례하지는 않아서 (반올림 · 글자 간격) 4% 여유를 둬요.
+  // 칸에 '거의 딱' 맞는 글도 줄여요 — onLayout 너비는 반올림돼서 48.27 인 글이 48 칸에 맞는 걸로 잡혀 'BO…' 로 잘렸어요 (2026-12-07)
+  const scale = box && natural > box * 0.96 ? Math.max(min, Math.min(1, (box / natural) * 0.96)) : 1;
   const fit: TextStyle = scale < 1 ? { fontSize: size * scale, letterSpacing: (flat.letterSpacing ?? 0) * scale } : {};
   return (
     <View style={styles.box} onLayout={(e) => setBox(e.nativeEvent.layout.width)}>

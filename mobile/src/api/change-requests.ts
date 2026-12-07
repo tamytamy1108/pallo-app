@@ -22,6 +22,8 @@ import { changeFormKeys } from './use-change-form';
 export type ChangeRequestKind = 'DEFERRAL' | 'COURSE_CHANGE' | 'BRANCH_TRANSFER';
 export type ChangeRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
 export type CourseChangeType = 'SWAP' | 'ADD' | 'REMOVE';
+/** 옮기기 전까지 — 지금 팀에서 듣다가(KEEP) · 쉬다가(HOLD, 홀딩). 운영진이 보고 처리하는 참고 정보예요 (승인해도 자동으로 홀딩되지 않아요) */
+export type PreMovePlan = 'KEEP' | 'HOLD';
 
 /** 신청 본문 — kind 에 맞는 칸 하나만 (백엔드 ChangeRequestV2CreateRequest) */
 export type ChangeRequestBody =
@@ -41,15 +43,31 @@ export type ChangeRequestBody =
   | {
       kind: 'COURSE_CHANGE';
       /** 수업 변경 신청 본문 — 팀 변경 = SWAP(뺄 1 · 더할 1) · 팀 추가 = ADD(더할 것만) */
-      courseChange: { type: CourseChangeType; effectiveDate: string; removeCourseIds: string[]; addCourseIds: string[]; reason?: string | null };
+      courseChange: {
+        type: CourseChangeType;
+        effectiveDate: string;
+        removeCourseIds: string[];
+        addCourseIds: string[];
+        reason?: string | null;
+        /** 팀 변경(SWAP)만 — 적용일 전까지 지금 팀에서 들을지 쉴지 */
+        preMovePlan?: PreMovePlan;
+      };
     }
   | {
       kind: 'BRANCH_TRANSFER';
       /**
        * 옮겨 갈 지점(신청서 branches 의 code) · 이동일 — 보내는 지점은 서버가 정해요.
-       * moves: 두 지점을 다니는 회원이 옮길 지점마다 (지금 지점 이름 → 새 지점 code · 하나 또는 둘). 서버가 받기 전까지는 운영진이 신청 글로 확인해요
+       * moves: 두 지점을 다니는 회원이 옮길 지점마다 (지금 지점 이름 → 새 지점 code · 하나 또는 둘). 서버는 아직 받지 않아요 (출시 땐 두 지점 신청이 꺼져 있어요)
+       * preMovePlan: 이동일 전까지 지금 팀에서 들을지 쉴지 (지금 듣는 팀이 없으면 안 보내요)
+       * targetCourseIds: 옮겨 갈 지점(targetBranchCode)에서 듣고 싶은 팀 — 지점 이동이 실행되면 그 팀에 배정돼요 (그 지점 수업이 아니면 404)
        */
-      branchTransfer: { targetBranchCode: string; effectiveDate: string; moves?: { fromBranchName: string; targetBranchCode: string }[] };
+      branchTransfer: {
+        targetBranchCode: string;
+        effectiveDate: string;
+        moves?: { fromBranchName: string; targetBranchCode: string }[];
+        preMovePlan?: PreMovePlan;
+        targetCourseIds?: string[];
+      };
     };
 
 /** 서버 신청 한 건 (백엔드 ChangeRequestV2Response) — 그 종류에 없는 칸은 null · 빈 목록 */
@@ -69,10 +87,13 @@ export type ChangeRequestItem = {
   courseChangeType: CourseChangeType | null;
   /** 수업 변경 = 빼는 수업 · 연기 = 돌아올 때 옮기는 지금 수업 (to 와 같은 순서) */
   from: ChangeCourseOption[];
+  /** 수업 변경 = 더하는 수업 · 연기 = 돌아올 때 옮겨 갈 수업 · 지점 이동 = 새 지점에서 듣고 싶은 팀 */
   to: ChangeCourseOption[];
   sourceBranchName: string | null;
   targetBranchName: string | null;
   rejectionReason: string | null;
+  /** 팀 변경 · 지점 이동 — 옮기기 전까지 계획. 안 골랐으면 null */
+  preMovePlan: PreMovePlan | null;
 };
 
 /** 표시용 글 — 가짜 서버가 내 스터디 카드에 그대로 남겨요 (진짜 서버는 안 보내요) */
@@ -151,6 +172,9 @@ const toDate = (s: string) => {
 const dayOf = (iso: string) => isoDay(new Date(iso));
 const titles = (cs: ChangeCourseOption[]) => cs.map((c) => c.title).join(' · ');
 const COURSE_LABEL: Record<CourseChangeType, string> = { SWAP: '팀 변경', ADD: '팀 추가', REMOVE: '팀 빼기' };
+/** 옮기기 전까지 한 줄 (신청 화면의 '옮기기 전까지는요?'에서 고른 값) */
+const PLAN_LINE: Record<PreMovePlan, string> = { KEEP: '그 전까지 지금 팀에서 들어요', HOLD: '그 전까지 쉬어요 (홀딩)' };
+const planLine = (p: PreMovePlan | null) => (p ? `\n${PLAN_LINE[p]}` : '');
 
 /** 서버 신청 → 화면 신청 글 (신청 화면이 만드는 글과 같은 모양 · RequestSummary 가 줄을 나눠 보여요) */
 export function toHistoryItem(r: ChangeRequestItem): ChangeHistoryItem {
@@ -168,13 +192,13 @@ export function toHistoryItem(r: ChangeRequestItem): ChangeHistoryItem {
     label = COURSE_LABEL[type];
     txt =
       type === 'SWAP'
-        ? `${titles(r.from)} → ${titles(r.to)}\n${fmtDay(st)}부터 뉴 팀`
+        ? `${titles(r.from)} → ${titles(r.to)}\n${fmtDay(st)}부터 뉴 팀${planLine(r.preMovePlan)}`
         : type === 'ADD'
           ? `${fmtDay(st)}부터 ${titles(r.to)} 수업을 더해요`
           : `${fmtDay(st)}부터 ${titles(r.from)} 수업을 빼요`;
   } else {
     label = '지점 이동';
-    txt = `${fmtDay(st)}부터 ${r.targetBranchName ?? ''}${r.sourceBranchName ? ` · ${r.sourceBranchName}에서 옮겨요` : ''}`;
+    txt = `${fmtDay(st)}부터 ${r.targetBranchName ?? ''}${r.sourceBranchName ? ` · ${r.sourceBranchName}에서 옮겨요` : ''}${r.to.length ? `\n듣고 싶은 팀 ${titles(r.to)}` : ''}${planLine(r.preMovePlan)}`;
   }
   return {
     id: r.id,
@@ -240,6 +264,7 @@ const SAMPLE_HISTORY: ChangeRequestItem[] = [
     sourceBranchName: '하남점',
     targetBranchName: null,
     rejectionReason: null,
+    preMovePlan: null,
   },
   {
     id: 'h2',
@@ -258,6 +283,7 @@ const SAMPLE_HISTORY: ChangeRequestItem[] = [
     sourceBranchName: '하남점',
     targetBranchName: '강남점',
     rejectionReason: '강남점 일본어 토요일 팀 자리가 다 찼어요. 다른 시간으로 다시 신청해 주세요.',
+    preMovePlan: null,
   },
   {
     id: 'h1',
@@ -276,9 +302,10 @@ const SAMPLE_HISTORY: ChangeRequestItem[] = [
     sourceBranchName: '하남점',
     targetBranchName: null,
     rejectionReason: null,
+    preMovePlan: null,
   },
   // 지난 신청 [더 보기]를 볼 수 있게 예전 신청 몇 건 더 (5건이 넘어요)
-  { id: 'h0', kind: 'DEFERRAL', status: 'APPROVED', requestedAt: '2026-05-20T01:00:00Z', decidedAt: null, membershipName: '6개월권', startDate: '2026-06-01', returnDate: '2026-06-15', reasonLabel: '여행', reason: '가족 여행', courseChangeType: null, from: [], to: [], sourceBranchName: '하남점', targetBranchName: null, rejectionReason: null },
-  { id: 'h-1', kind: 'COURSE_CHANGE', status: 'CANCELED', requestedAt: '2026-04-08T01:00:00Z', decidedAt: null, membershipName: '6개월권', startDate: '2026-04-27', returnDate: null, reasonLabel: null, reason: null, courseChangeType: 'SWAP', from: [course('영어 화목 7시 30분')], to: [course('영어 화목 9시')], sourceBranchName: '하남점', targetBranchName: null, rejectionReason: null },
-  { id: 'h-2', kind: 'DEFERRAL', status: 'REJECTED', requestedAt: '2026-03-02T01:00:00Z', decidedAt: null, membershipName: '6개월권', startDate: '2026-03-09', returnDate: '2026-03-23', reasonLabel: '개인 사정', reason: '이사 준비', courseChangeType: null, from: [], to: [], sourceBranchName: '하남점', targetBranchName: null, rejectionReason: '연기는 시작일 2주 전에 신청해 주세요.' },
+  { id: 'h0', kind: 'DEFERRAL', status: 'APPROVED', requestedAt: '2026-05-20T01:00:00Z', decidedAt: null, membershipName: '6개월권', startDate: '2026-06-01', returnDate: '2026-06-15', reasonLabel: '여행', reason: '가족 여행', courseChangeType: null, from: [], to: [], sourceBranchName: '하남점', targetBranchName: null, rejectionReason: null, preMovePlan: null },
+  { id: 'h-1', kind: 'COURSE_CHANGE', status: 'CANCELED', requestedAt: '2026-04-08T01:00:00Z', decidedAt: null, membershipName: '6개월권', startDate: '2026-04-27', returnDate: null, reasonLabel: null, reason: null, courseChangeType: 'SWAP', from: [course('영어 화목 7시 30분')], to: [course('영어 화목 9시')], sourceBranchName: '하남점', targetBranchName: null, rejectionReason: null, preMovePlan: null },
+  { id: 'h-2', kind: 'DEFERRAL', status: 'REJECTED', requestedAt: '2026-03-02T01:00:00Z', decidedAt: null, membershipName: '6개월권', startDate: '2026-03-09', returnDate: '2026-03-23', reasonLabel: '개인 사정', reason: '이사 준비', courseChangeType: null, from: [], to: [], sourceBranchName: '하남점', targetBranchName: null, rejectionReason: '연기는 시작일 2주 전에 신청해 주세요.', preMovePlan: null },
 ];

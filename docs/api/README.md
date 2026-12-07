@@ -123,7 +123,7 @@ enum `MODIFY` 는 `schema.sql` 기준 전체 값 목록이에요. 그사이 다�
 
 24. **스터디 맵 · 교재 퀴즈 세트 · 노트 쓰기 (2026-12-01)**: 홈 맵 과 목록이 `GET /study-map`(교재 · 퀴즈 세트)으로 정해져 3번(학습 콘텐츠)은 '퀴즈 세트 = 과' 쪽으로 기울었어요 — 세트에 레벨별 콘텐츠(`level_content`)가 들어가기 시작했으니 앱 과 콘텐츠(`GET /lessons/{id}` 제안)를 세트에서 내려줄지, 레벨 3 · 4 처럼 교재 id 가 곧 과인 경우 콘텐츠 열쇠를 무엇으로 할지. `GET /library/books`(책장 제안)는 일본어 · 라이브러리 섬에만 남아요. 노트 쓰기는 회원(리더)용 v2 `/me/…` 로 정해져 '프로 · 직원' 태그의 `/staff/pros-notes` 제안(태그 항목 · 마무리 인사)을 뺄지 (9번 · 22번과 같이)
 
-25. **노트 쓰기 두 벌 (2026-12-01)**: 새 쓰기 화면(`app/me/notes/write.tsx`)은 `/pros-notes/*`(초안 · 보낸 노트 한 모양 · 답 직접 고치기 · 예약 보내기)를, 예전 화면(`write/[sessionId].tsx`)은 `/me/sessions/{id}/pros-note` · `/me/pros-notes/*` 를 불러요 — 하나로 합칠지 (둘 다 개수에 셈). 자리 이동은 v1 `PUT /study/sessions/{id}/check-in/seat` 뿐이라 v2 출석(서버 배정)과 어떻게 맞출지, 보내기 예약 취소(`DELETE /pros-notes/{id}/send`)를 앱에 둘지
+25. **노트 쓰기 두 벌 (2026-12-01)**: ~~하나로 합칠지~~ → 2026-12-07 예전 화면(`write/[sessionId].tsx`) 삭제, 쓰기는 `app/me/notes/write.tsx`(`/pros-notes/*`) 하나. 예전 v2 API(`/me/sessions/{id}/pros-note` · `/me/pros-notes/*` 쓰기)는 서버에 그대로 두고 앱은 `GET /me/pros-notes/drafts` 만 씀. 자리 이동은 v1 `PUT /study/sessions/{id}/check-in/seat` 뿐이라 v2 출석(서버 배정)과 어떻게 맞출지, 보내기 예약 취소(`DELETE /pros-notes/{id}/send`)를 앱에 둘지
 
 26. **장소 검색 (2026-12-01)**: 번개 · 이벤트 제안 장소가 카카오 검색(`GET /places?query=&page=`)으로 정해져, 이벤트 제안 폼 선택지 제안(`GET /events/form-options`)에서 장소 목록은 빠져요. 이벤트 제안(`POST /event-proposals`)에도 좌표(latitude · longitude) 칸을 둘지 (지금은 이름 · 주소만), 검색 결과가 `page → {places, last}` 라 새 목록 약속(cursor · size → rows)과 다른데 그대로 둘지 (11번과 같이)
 

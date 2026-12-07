@@ -1,6 +1,6 @@
 /**
  * 남의 프로필 (api/member-profile.ts) 을 프로필 시트 모양으로 바꿔요 — 캐릭터는 Avatar, 배지는 배지 칸(Badge).
- * 도메인이 아직 없는 값(학습 현황)은 서버 기본값을 그대로 옮겨요 — TODO(고도화) 는 api/member-profile.ts 에.
+ * 학습 현황(stats)은 서버 값 그대로 옮겨요.
  */
 import { useQuery } from '@tanstack/react-query';
 

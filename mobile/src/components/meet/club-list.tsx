@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { PText, tightLines } from '@/components/ui/text';
@@ -10,6 +10,7 @@ import type { ClubCategoryCount, ClubSort } from '@/api/meet-lounge';
 import { C, type Club } from '@/data/meet';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 import { CardArt } from '@/components/ui/card-art';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
 import { FitText } from '@/components/ui/fit-text';
 import { resolveDesign, type CardDesign } from '@/data/poster-colors';
 
@@ -99,8 +100,6 @@ type ListProps = {
   /** 더보기 뒤 다음 쪽이 더 있어요 */
   hasNext?: boolean;
   loading?: boolean;
-  /** 새 분류 · 정렬 목록을 받는 중 — 앞 목록을 흐리게 · 누르지 못하게 보여 줘요 */
-  stale?: boolean;
   error?: boolean;
   onCat: (code: string | null) => void;
   onSort: (s: ClubSort) => void;
@@ -109,11 +108,29 @@ type ListProps = {
   onRetry?: () => void;
 };
 
+/** 동아리 줄 회색 자리 (썸네일 64 + 글 세 줄 · 실제 줄과 같은 높이) — 번개 · 동아리 지역을 바꿀 때도 써요 */
+export function ClubSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <SkeletonGroup testID="skeleton-clubs">
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i} style={styles.skelRow}>
+          <Bone style={styles.skelThumb} />
+          <View style={styles.skelText}>
+            <Bone style={styles.skelLineL} />
+            <Bone style={styles.skelLineM} />
+            <Bone style={styles.skelLineS} />
+          </View>
+        </View>
+      ))}
+    </SkeletonGroup>
+  );
+}
+
 /**
  * 동아리 목록 (프로토타입 lgClubList): 카테고리 아이콘 줄 + 정렬 + 한 줄 목록, 5개 넘으면 더보기.
  * 거르기 · 정렬 · 쪽 나누기는 서버가 해요 (GET /clubs/lounge · api/use-meet-lounge useClubLoungeList) — 여기선 받은 대로 그려요.
  */
-export function ClubList({ clubs, categories, total, cat, sort, more, hasNext, loading, stale, error, onCat, onSort, onMore, onLoadMore, onRetry }: ListProps) {
+export function ClubList({ clubs, categories, total, cat, sort, more, hasNext, loading, error, onCat, onSort, onMore, onLoadMore, onRetry }: ListProps) {
   const all = categories.reduce((n, k) => n + k.count, 0);
   const cats: [string | null, string, IconName, number][] = [[null, '전체', 'grid', all], ...categories.map((k): [string, string, IconName, number] => [k.code, k.label, catIcon(k.code), k.count])];
   return (
@@ -145,14 +162,15 @@ export function ClubList({ clubs, categories, total, cat, sort, more, hasNext, l
         })}
       </ChipScroll>
       {loading ? (
-        <ActivityIndicator style={styles.spin} color={Colors.inkSub} />
+        // 처음 받는 분류 · 정렬은 회색 줄 (미리 받아 둔 분류는 바로 떠요 · usePrefetchMeetLounge)
+        <ClubSkeleton />
       ) : error ? (
         <Pressable onPress={onRetry} accessibilityRole="button" style={styles.cmore}>
           <PText style={styles.cmoreT}>동아리를 불러오지 못했어요 · 다시 시도</PText>
         </Pressable>
       ) : clubs.length ? (
         <>
-          <View style={stale && styles.stale} pointerEvents={stale ? 'none' : 'auto'}>
+          <View>
             {clubs.map((c, i) => (
               <ClubRow key={c.id} c={c} first={i === 0} />
             ))}
@@ -179,7 +197,12 @@ export function ClubList({ clubs, categories, total, cat, sort, more, hasNext, l
 }
 
 const styles = StyleSheet.create({
-  stale: { opacity: 0.5 },
+  skelRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  skelThumb: { width: 64, height: 64, borderRadius: 16 },
+  skelText: { flex: 1, gap: 8 },
+  skelLineL: { width: '60%', height: 15 },
+  skelLineM: { width: '85%', height: 12 },
+  skelLineS: { width: '45%', height: 11 },
   thText: { width: THUMB_TEXT_W },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   rowLine: { borderTopWidth: 1.5, borderColor: Colors.line },
@@ -206,6 +229,5 @@ const styles = StyleSheet.create({
   sbTOn: { fontFamily: Font.body900, color: Colors.ink },
   cmore: { height: 44, marginTop: 2, borderTopWidth: 1, borderColor: Colors.line, alignItems: 'center', justifyContent: 'center' },
   cmoreT: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19, color: Colors.inkSub },
-  spin: { paddingVertical: 30 },
   empty: { textAlign: 'center', paddingVertical: 30, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
 });

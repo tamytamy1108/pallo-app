@@ -63,6 +63,24 @@ export type RecommendedParams = {
 /** 하트 · 스크랩 토글 결과: 누른 뒤 내 상태 · 글 전체 수 */
 export type CommunityReaction = { on: boolean; count: number };
 
+/** 좋아요 누른 사람 한 줄 (백엔드 CommunityLikersResponse.Liker) — 누르면 그 사람 프로필 */
+export type CommunityLiker = {
+  code: string;
+  displayName: string;
+  /** 서버 합성 얼굴 이미지 주소 — 없으면 null (이름으로 지은 얼굴) */
+  avatarPath: string | null;
+  /** 연동된 지점 — 없으면 null */
+  branchName: string | null;
+  /** 이 줄이 나인지 */
+  me: boolean;
+};
+
+/**
+ * 좋아요 누른 사람 (백엔드 CommunityLikersResponse) — 내가 눌렀으면 맨 앞에 나, 그 뒤로 최근 누른 순 앞 30명.
+ * total 은 카드 하트 수와 같아요 (탈퇴 · 차단으로 목록에서 빠진 사람도 세요)
+ */
+export type CommunityLikers = { total: number; items: CommunityLiker[] };
+
 /** 공용 댓글 (서버 CommentResponse) */
 export type CommunityComment = {
   id: string;
@@ -127,6 +145,7 @@ export type CommunityMockServer = {
   post: (postId: string) => CommunityPost;
   like: (postId: string) => CommunityReaction;
   scrap: (postId: string) => CommunityReaction;
+  likers: (postId: string) => CommunityLikers;
   comments: (postId: string) => CommunityCommentList;
   write: (body: CommunityPostWriteBody, local: CommunityPostWriteLocal) => CommunityPost;
   writableBranches: () => WritableBranch[];
@@ -143,6 +162,7 @@ const empty: CommunityMockServer = {
   },
   like: () => ({ on: false, count: 0 }),
   scrap: () => ({ on: false, count: 0 }),
+  likers: () => ({ total: 0, items: [] }),
   comments: () => ({ rows: [], totalCount: 0, commentCount: 0 }),
   write: () => {
     throw new Error('가짜 서버가 아직 없어요');
@@ -247,6 +267,12 @@ export function toggleCommunityLike(postId: string): Promise<CommunityReaction> 
 export function toggleCommunityScrap(postId: string): Promise<CommunityReaction> {
   if (apiConfig.useMock) return mock('communityScrap', () => mockServer.scrap(postId));
   return http.post(`${postPath(postId)}/scrap`);
+}
+
+/** GET /community/posts/{id}/likers — 좋아요 누른 사람 (보는 기준은 글 상세와 같아요: 못 보는 글은 404) */
+export function fetchCommunityLikers(postId: string, { signal }: Opts = {}): Promise<CommunityLikers> {
+  if (apiConfig.useMock) return mock('communityLikers', () => mockServer.likers(postId));
+  return http.get(`${postPath(postId)}/likers`, { signal });
 }
 
 /** GET /community/posts/{id}/comments — 최상위 최신순 + 답글 */

@@ -83,9 +83,10 @@ export function courseName(c: Pick<TodayCourse, 'title' | 'languageLabel' | 'day
   return `${c.languageLabel} ${c.days.map((d) => DOW_KO[d]).join('')} ${hourLabel(c.time)}`;
 }
 
-/* ───────── 출석 보상 (기기 장부) ───────── */
+/* ───────── 출석 보상 (가짜 서버 기기 장부) ───────── */
 
-// 출석 포인트 · 스파크 · 이번 주 몇 번째는 아직 서버가 주지 않아요 — 출석이 성공하면 기기 장부에 회차 id 로 한 번만 적어요
+// 가짜 서버 전용: 출석 포인트 · 스파크 · 이번 주 몇 번째를 기기 장부에 회차 id 로 한 번만 적어요.
+// 실서버는 출석 응답(SessionCheckIn points · sparks · weekCount)을 그대로 써요 (api/use-today-courses useCheckIn)
 type WeekCount = { wk: string; count: number };
 const weekStore = createStore<WeekCount>({ wk: '', count: 0 }, { persist: { key: 'attend-week' } });
 

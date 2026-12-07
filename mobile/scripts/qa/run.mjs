@@ -138,7 +138,9 @@ async function check(page, [kind, a, b]) {
       return Math.abs(p.y - q.y) > 2 ? `위 끝이 안 맞아요: ${a} ${Math.round(p.y)} · ${b} ${Math.round(q.y)}` : null;
     }
     case 'visibleId': {
+      // b 가 0 이면 '하나도 안 보여야' 해요
       const n = (await page.eval(`__qa.boxes(${JSON.stringify(a)})`)).length;
+      if (b === 0) return n === 0 ? null : `'${a}' 가 ${n}개 보여요 (안 보여야 해요)`;
       return n >= (b ?? 1) ? null : `'${a}' 가 ${n}개 보여요 (${b ?? 1}개 이상이어야 해요)`;
     }
     case 'text':

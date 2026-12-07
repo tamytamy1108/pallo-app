@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { Keyboard, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance, type ViewInstance } from 'react-native';
 
 import { apiErrorMessage } from '@/api/errors';
-import type { WriteNote, WriteQuestion } from '@/api/pro-note-write';
+import { FAREWELL_MAX, type WriteNote, type WriteQuestion } from '@/api/pro-note-write';
 import {
   isPendingQuestion,
   newQuestionRequestId,
@@ -142,6 +142,8 @@ function Writer({ note }: { note: WriteNote }) {
   // 보낸 노트는 '재전송하기 → 수정하기' 를 골라야 고칠 수 있어요 (수정한 게 남아 있으면 계속 수정 중)
   const [revising, setRevising] = useState(false);
   const editable = !s.sent || s.changed || revising;
+  // 반에 남길 인사 — 처음 보낼 때만 (보낸 뒤엔 못 고쳐요)
+  const [farewell, setFarewell] = useState('');
 
   const add = useAddQuestion(note.id);
   const retry = useRetryQuestion(note.id);
@@ -225,12 +227,13 @@ function Writer({ note }: { note: WriteNote }) {
     setPending(null);
     const done = !s.sent ? `${note.attendees.length}명에게 노트를 보냈어요` : s.changed ? (s.newcomers ? `수정한 노트를 보냈어요 · 새로 온 ${s.newcomers}명도 받았어요` : `수정한 노트를 보냈어요`) : `새로 온 ${s.newcomers}명에게 보냈어요`;
     send.mutate(
-      { excludeFailed },
+      { excludeFailed, farewell: s.sent ? undefined : farewell },
       {
         onSuccess: (r) => {
           sfx('save');
           haptic('success');
           setRevising(false);
+          setFarewell('');
           if (r.queued) showToast('답이 다 달리면 바로 보내져요');
           else showToast(done);
         },
@@ -355,9 +358,34 @@ function Writer({ note }: { note: WriteNote }) {
         onConfirm={() => pending?.kind === 'ask' && confirmAsk(pending.text)}
         onCancel={() => setPending(null)}
       />
+      {/* 처음 보내기: 반에 남길 인사(선택)를 같이 적어요 */}
+      <Sheet
+        open={!!sendDialog && !s.sent}
+        onClose={() => setPending(null)}
+        title={sendDialog?.title ?? ''}
+        footer={
+          <>
+            <SheetButton label={sendDialog?.cancel ?? '아직이요'} tone="white" onPress={() => setPending(null)} />
+            <SheetButton label={sendDialog?.confirm ?? '보내기'} disabled={send.isPending} onPress={() => doSend(!!sendDialog?.exclude)} />
+          </>
+        }>
+        {sendDialog?.message ? <SheetDesc>{sendDialog.message}</SheetDesc> : null}
+        <PText style={styles.byeL}>반에 남길 인사 (선택)</PText>
+        <GrowInput
+          value={farewell}
+          onChangeText={setFarewell}
+          maxLines={4}
+          maxLength={FAREWELL_MAX}
+          placeholder="예: 오늘 이야기 재밌었어요! 다음 시간에 봐요"
+          placeholderTextColor="#9B94A6"
+          style={styles.in}
+          accessibilityLabel="반에 남길 인사"
+        />
+        <PText style={styles.byeS}>노트 맨 아래에 보여요 · 보낸 뒤에는 고칠 수 없어요</PText>
+      </Sheet>
       <ConfirmDialog
         variant="card"
-        open={!!sendDialog}
+        open={!!sendDialog && s.sent}
         title={sendDialog?.title ?? ''}
         message={sendDialog?.message}
         confirmLabel={sendDialog?.confirm ?? ''}
@@ -505,6 +533,8 @@ const styles = StyleSheet.create({
   emptyS: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19, color: Colors.inkSub, textAlign: 'center' },
   lb: { marginBottom: -6, fontFamily: Font.body900, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
   // 한 줄에서 시작해 늘어나는 칸 · 긴 칸 — 앱 전체 입력칸과 같은 높이 · 둥글기 (46 · 14 / 110 · 18)
+  byeL: { marginTop: 14, marginBottom: 6, fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: Colors.ink },
+  byeS: { marginTop: 6, fontFamily: Font.body600, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
   in: { minHeight: 46, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, fontFamily: Font.body600, fontSize: 14, lineHeight: 21, color: Colors.ink, textAlignVertical: 'top' },
   inTall: { minHeight: 110, borderRadius: 18 },
   inOff: { borderColor: Colors.line, backgroundColor: Colors.cream },

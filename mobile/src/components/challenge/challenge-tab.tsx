@@ -1,8 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import type { ChallengeLounge } from '@/api/challenges';
-import { useChallengeCategories, useChallengeLounge } from '@/api/use-challenge-lounge';
+import { useChallengeCategories, useChallengeLounge, usePrefetchChallengeCategories } from '@/api/use-challenge-lounge';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -43,6 +44,7 @@ export function ChallengeTab({ header }: { branch: string; header?: ReactNode })
   const [feedW, setFeedW] = useState(winW - 32);
 
   const cats = useChallengeCategories();
+  usePrefetchChallengeCategories(cats.data?.map((c) => c.code));
   const subs: [Sub, string][] = [['all', '전체'], ['on', '참여 중'], ...(cats.data ?? []).map((c): [Sub, string] => [c.code, c.label])];
   // '전체' · '참여 중' 은 같은 응답 · 분류 칩만 그 분류로 새로 받아요
   const lounge = useChallengeLounge(sub === 'all' || sub === 'on' || sub === 'study' ? null : sub);
@@ -80,12 +82,12 @@ export function ChallengeTab({ header }: { branch: string; header?: ReactNode })
         ))}
       </ScrollView>
 
-      {/* 새 분류 목록을 받는 동안은 앞 목록을 흐리게 · 누르지 못하게 (빈 칸 · 빙글빙글 대신) */}
-      <View style={[styles.feed, lounge.isPlaceholderData && sub !== 'study' && styles.stale]} pointerEvents={lounge.isPlaceholderData && sub !== 'study' ? 'none' : 'auto'} onLayout={(e) => setFeedW(e.nativeEvent.layout.width - 32)} key={sub}>
+      <View style={styles.feed} onLayout={(e) => setFeedW(e.nativeEvent.layout.width - 32)} key={sub}>
         {sub === 'study' ? (
           <ExprSearch list={exprs} s={s} q={q} setQ={setQ} onOpen={openExpr} />
         ) : lounge.isPending ? (
-          <ActivityIndicator style={styles.spin} color={SUB} />
+          // 처음 받는 분류는 회색 카드 (미리 받아 둔 분류는 바로 떠요 · usePrefetchChallengeCategories)
+          <ChallengeSkeleton />
         ) : lounge.isError ? (
           <Empty>{'챌린지를 불러오지 못했어요.\n아래로 당겨 다시 시도해 주세요.'}</Empty>
         ) : (
@@ -95,6 +97,25 @@ export function ChallengeTab({ header }: { branch: string; header?: ReactNode })
 
       {chx ? <ChxSheet p={chx.p} open={chx.open} write={chx.write} onClose={() => setChx({ ...chx, open: false })} onClosed={() => setChx(null)} /> : null}
     </View>
+  );
+}
+
+/** 챌린지 목록 회색 카드 — 핫한 챌린지 상자 + 카드 두 장 (실제 카드와 같은 크기 · 테두리 없이) */
+function ChallengeSkeleton() {
+  return (
+    <SkeletonGroup testID="skeleton-challenge" style={styles.skel}>
+      <Bone style={styles.skelHot} />
+      {[0, 1].map((i) => (
+        <View key={i} style={styles.skelCard}>
+          <Bone style={styles.skelPoster} />
+          <View style={styles.skelText}>
+            <Bone style={styles.skelLineS} />
+            <Bone style={styles.skelLineL} />
+            <Bone style={styles.skelLineM} />
+          </View>
+        </View>
+      ))}
+    </SkeletonGroup>
   );
 }
 
@@ -251,7 +272,14 @@ function ExprSearch({ list, s, q, setQ, onOpen }: { list: Challenge[]; s: ChView
 }
 
 const styles = StyleSheet.create({
-  stale: { opacity: 0.5 },
+  skel: { gap: 22 },
+  skelHot: { height: 150, borderRadius: 20 },
+  skelCard: { flexDirection: 'row', gap: 12, height: 116 },
+  skelPoster: { width: 96, height: 116, borderRadius: 18 },
+  skelText: { flex: 1, gap: 10, paddingTop: 12 },
+  skelLineS: { width: '35%', height: 12 },
+  skelLineL: { width: '80%', height: 16 },
+  skelLineM: { width: '55%', height: 12 },
   // .lg-subs: 위 12 · 옆 16 · 아래 4, 칩 사이 6
   subs: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 4 },
   sep: { width: 1.5, height: 22, marginHorizontal: 2, backgroundColor: '#DCD4C4' },
@@ -278,5 +306,4 @@ const styles = StyleSheet.create({
   // Sec 의 아래 여백 -8 (피드 gap 22 용)을 되돌려 찾기 칸과 14 띄워요
   xHead: { marginBottom: 8 },
   xList: { gap: 14 },
-  spin: { paddingVertical: 30 },
 });

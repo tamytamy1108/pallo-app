@@ -9,16 +9,18 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteD
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import type { Comment } from '@/components/common/comments-sheet';
-import { LG_C, nameHash, type AllSub, type ComSub, type Post, type PostCat } from '@/data/lounge';
+import { LG_C, LG_LIKERS, nameHash, type AllSub, type ComSub, type Post, type PostCat } from '@/data/lounge';
 import { addPost, addPostComment, findItem, getLounge, postComments, setPostComments, toggleLike, toggleSave, useLounge } from '@/data/lounge-store';
 import type { PhotoFraming } from '@/lib/photo-framing';
 import { agoLabel, parseAgo, whenLabel } from '@/lib/when';
+import { getMe } from '@/state/me';
 
 import {
   addCommunityComment,
   deleteCommunityComment,
   editCommunityComment,
   fetchCommunityComments,
+  fetchCommunityLikers,
   fetchCommunityPost,
   fetchCommunityPosts,
   fetchRecommendedPosts,
@@ -31,6 +33,7 @@ import {
   writeCommunityPost,
   type CommunityComment,
   type CommunityCommentList,
+  type CommunityLikers,
   type CommunityPost,
   type CommunityPostPage,
   type CommunityTopic,
@@ -225,8 +228,20 @@ export function useToggleCommunityLike() {
   return useMutation({
     mutationFn: (postId: string) => toggleCommunityLike(postId),
     onMutate: (postId) => patchCachedPost(queryClient, postId, (p) => ({ ...p, likedByMe: !p.likedByMe, likeCount: p.likeCount + (p.likedByMe ? -1 : 1) })),
-    onSuccess: (r, postId) => patchCachedPost(queryClient, postId, (p) => ({ ...p, likedByMe: r.on, likeCount: r.count })),
+    onSuccess: (r, postId) => {
+      patchCachedPost(queryClient, postId, (p) => ({ ...p, likedByMe: r.on, likeCount: r.count }));
+      void queryClient.invalidateQueries({ queryKey: queryKeys.communityLikers(postId) });
+    },
     onError: () => queryClient.invalidateQueries({ queryKey: queryKeys.communityAll }),
+  });
+}
+
+/** 좋아요 누른 사람 시트 — 시트를 열었을 때만 받아요 (GET /community/posts/{id}/likers) */
+export function useCommunityLikers(postId: string, open: boolean) {
+  return useQuery({
+    queryKey: queryKeys.communityLikers(postId),
+    queryFn: ({ signal }) => fetchCommunityLikers(postId, { signal }),
+    enabled: open,
   });
 }
 
@@ -453,6 +468,20 @@ function mockPage(all: Post[], cursor: string | null | undefined) {
   return { items, nextCursor: from + MOCK_PAGE < all.length ? String(from + MOCK_PAGE) : null };
 }
 
+/** 가짜 서버 좋아요 누른 사람 — 예시 멤버(LG_LIKERS)에서 글마다 다르게 · 내가 눌렀으면 맨 앞에 나 · 앞 30명 (서버 LIKERS_LIMIT 와 같게) */
+function mockLikers(d: CommunityPost): CommunityLikers {
+  const pool = LG_LIKERS.filter(([x]) => x !== d.author.nickname);
+  const h = nameHash(d.id);
+  const others = Math.min(d.likeCount - (d.likedByMe ? 1 : 0), 30 - (d.likedByMe ? 1 : 0));
+  const items = Array.from({ length: Math.max(0, others) }, (_, i) => {
+    const [name, , branch] = pool[(h + i) % pool.length];
+    const n = i >= pool.length ? `${name}${Math.floor(i / pool.length) + 1}` : name;
+    return { code: n, displayName: n, avatarPath: null, branchName: branch.split(' · ')[0], me: false };
+  });
+  const me = { code: MOCK_ME, displayName: getMe().name, avatarPath: null, branchName: getMe().branch || null, me: true };
+  return { total: d.likeCount, items: d.likedByMe ? [me, ...items] : items };
+}
+
 /** 가짜 서버 '인기' 기간 (서버 HOT_WINDOW 와 같게) */
 const MOCK_HOT_MS = 7 * 24 * 3600_000;
 
@@ -482,6 +511,7 @@ setCommunityMock({
     const d = mockPostDto(p);
     return { on: d.likedByMe, count: d.likeCount };
   },
+  likers: (id) => mockLikers(mockPostDto(mockPost(id))),
   scrap: (id) => {
     mockPost(id);
     const on = toggleSave(id);

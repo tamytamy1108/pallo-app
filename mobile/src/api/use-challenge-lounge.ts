@@ -3,8 +3,8 @@
  * 칩 '전체' · '참여 중' 은 같은 응답을 나눠 보여 주는 것이라 다시 받지 않아요 — 분류 칩만 category 를 바꿔 새로 받아요.
  * 참여 · 찜 뒤에는 챌린지 목록(모든 분류) · 상세 · 마이 › 찜한 챌린지 · 마이 탭 개수를 다시 받아요(찜 하트는 라운지 · 상세 캐시를 바로 고쳐요).
  */
-import { useMutation, useQuery, useQueryClient, type QueryClient, keepPreviousData } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect } from 'react';
 
 import {
   createChallenge,
@@ -20,9 +20,25 @@ import { challengeCategoriesQuery, challengeLoungeQuery, queryKeys } from './que
 
 /** category: 분류 코드 (CHALLENGE_CATEGORY 마스터데이터) · null 이면 전 분류 */
 export function useChallengeLounge(category: string | null) {
-  // 분류 칩을 바꾸면 새 목록이 올 때까지 지금 목록을 그대로 둬요 (빙글빙글 빈 칸 대신 · isPlaceholderData 면 화면이 흐리게) · 2026-12-07
-  return useQuery({ ...challengeLoungeQuery(category), placeholderData: keepPreviousData });
+  return useQuery(challengeLoungeQuery(category));
 }
+
+/**
+ * 분류 칩 목록을 미리 받아 둬요 — 챌린지 탭이 다 그려지고 쉬는 틈(1초 뒤)에 한 번. 칩을 누르면 기다림 없이 바로 바뀌어요.
+ * 이미 받아 둔(30초 안) 분류는 다시 받지 않아요 (prefetchQuery 가 staleTime 을 지켜요) · 2026-12-07 사용자 결정 (당근 · 토스처럼)
+ */
+export function usePrefetchChallengeCategories(codes: string[] | undefined) {
+  const queryClient = useQueryClient();
+  const key = (codes ?? []).join(',');
+  useEffect(() => {
+    if (!key) return;
+    const t = setTimeout(() => key.split(',').forEach((c) => void queryClient.prefetchQuery(challengeLoungeQuery(c))), PREFETCH_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [key, queryClient]);
+}
+
+/** 화면이 다 그려진 뒤 미리 받기를 시작하는 때 — 처음 그리는 일과 겹치지 않게 */
+export const PREFETCH_AFTER_MS = 1000;
 
 /**
  * 챌린지 목록을 서버에서 다시 받게 하는 함수 — 관리자 승인 · 반려처럼 서버에서 바뀐 걸 알림으로 보고 들어올 때 (라운지 ?tab=chal).

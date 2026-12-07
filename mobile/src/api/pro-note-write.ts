@@ -50,6 +50,8 @@ export type WriteQuestion = {
   question: string;
   /** 답 — 쓰는 중 · 못 받았으면 null */
   answer: string | null;
+  /** AI 가 답과 함께 준 예문(수업 언어, 0~3개) — 리더 작업 칸. 보낼 때 받는 사람 노트로 옮겨져요. 옛 답은 없음 */
+  examples?: string[];
   status: WriteAnswerStatus;
   askedAt: string;
   /** 프로(또는 관리자)가 답을 직접 고쳤으면 true */
@@ -84,7 +86,12 @@ export type WriteNote = {
   changedSinceSent?: boolean;
   recipientCount?: number;
   readCount?: number;
+  /** 반에 남긴 인사 — 처음 보낼 때 남긴 한마디 (없으면 null · 보낸 뒤엔 못 고쳐요) */
+  farewell?: string | null;
 };
+
+/** 반에 남길 인사 길이 상한 — 백엔드 ProsNote.FAREWELL_MAX 와 같아요 */
+export const FAREWELL_MAX = 200;
 
 /** 안 보낸 노트 (백엔드 ProsNoteUnsentResponse + attendeeCount) */
 export type UnsentNote = {
@@ -171,10 +178,14 @@ export function restoreQuestion(noteId: string, questionId: string): Promise<Wri
 /**
  * 보내기 — 답을 쓰는 중이면 예약(queued)하고 답이 다 달리면 서버가 보내요. excludeFailed: 답을 못 받은 질문은 빼고 보내요.
  * 보낸 노트를 다시 보내면: 이미 받은 학생은 노트가 고친 내용으로 바뀌고(새 알림 없음), 늦게 출석한 학생에게는 노트가 새로 가요(알림).
+ * farewell: 반에 남길 인사 — 처음 보낼 때만 보내요(보낸 노트에 주면 서버가 409). 비었으면 안 보내요.
  */
-export function sendNote(noteId: string, opts: { excludeFailed?: boolean } = {}): Promise<SendResult> {
-  if (apiConfig.useMock) return mock('proNoteSend', () => mockSend(noteId, !!opts.excludeFailed));
-  return http.post<WriteNote>(`/pros-notes/${q(noteId)}/send`, { excludeFailed: !!opts.excludeFailed }).then((note) => ({ note, queued: !!note.sendRequestedAt }));
+export function sendNote(noteId: string, opts: { excludeFailed?: boolean; farewell?: string } = {}): Promise<SendResult> {
+  const farewell = opts.farewell?.trim() || undefined;
+  if (apiConfig.useMock) return mock('proNoteSend', () => mockSend(noteId, !!opts.excludeFailed, farewell));
+  return http
+    .post<WriteNote>(`/pros-notes/${q(noteId)}/send`, { excludeFailed: !!opts.excludeFailed, ...(farewell ? { farewell } : {}) })
+    .then((note) => ({ note, queued: !!note.sendRequestedAt }));
 }
 
 /**
@@ -401,10 +412,12 @@ function mockRestore(noteId: string, questionId: string): WriteQuestion {
   return clone(h.q);
 }
 
-function mockSend(noteId: string, excludeFailed: boolean): SendResult {
+function mockSend(noteId: string, excludeFailed: boolean, farewell?: string): SendResult {
   const n = findNote(noteId);
   if (!n.questions.length) throw conflict('질문을 하나 이상 등록해야 보낼 수 있어요.');
   if (!n.attendees.length) throw conflict('아직 이 테이블에 출석한 멤버가 없어요.');
+  if (farewell && isSent(n)) throw conflict('보낸 노트의 인사는 고칠 수 없어요.');
+  if (farewell) update(noteId, (m) => ({ ...m, farewell }));
   if (isSent(n) && !n.changedSinceSent && n.attendees.every((a) => a.receivedAt)) throw conflict('수정한 내용도, 새로 온 멤버도 없어요.');
   if (n.questions.some((x) => x.status === 'ANSWERING')) {
     update(noteId, (m) => ({ ...m, sendRequestedAt: nowIso() }));

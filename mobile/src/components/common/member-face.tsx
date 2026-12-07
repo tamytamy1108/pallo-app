@@ -8,7 +8,7 @@ import { Colors } from '@/constants/theme';
 /*
  * 멤버 프로필 동그라미 (프로토타입 .lg-av.fc + lgFace(name) · memberAv(name)).
  * 이름으로 늘 같은 팔로로 · 배경 · 좌우 방향이 나와요. 몸 그림은 원본 3D PNG (assets/images/common/up-*.png).
- * 모자 · 안경 같은 아이템은 아직 안 그려요 — 멤버 꾸미기 데이터가 생기면 마이 A 의 캐릭터 부품으로 바꿔요.
+ * 서버 멤버는 서버가 합성한 얼굴 이미지(uri — 꾸미기 아이템 포함)를 그대로 그려요. 이름으로 지은 모습은 이미지가 없을 때만이라 아이템이 없어요.
  */
 
 const BODY = {
