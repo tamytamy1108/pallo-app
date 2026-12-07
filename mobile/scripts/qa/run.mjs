@@ -103,6 +103,18 @@ async function step(page, s, [kind, a, b], shots, w) {
       // 페이지에서 식 하나 (예: 기기 저장 비우기 → 처음 연 사람처럼)
       await page.eval(a);
       return;
+    case 'pickFile': {
+      // 사진 고르기: a = 누를 글(예: '앨범에서 고르기') · b = 넣을 파일 (기본: 앱 캐릭터 그림). 웹 파일 창을 가로채 파일을 넣어요
+      const file = path.resolve(b ?? 'assets/characters/c-upright-yellow.png');
+      await page.send('Page.setInterceptFileChooserDialog', { enabled: true });
+      page.picked = false;
+      page.pickFiles = [file];
+      await tapBy(page, `__qa.byText(${JSON.stringify(a)}, true)`, `'${a}'`, 300);
+      for (let i = 0; i < 50 && !page.picked; i++) await sleep(100);
+      if (!page.picked) throw new Error(`'${a}' 를 눌러도 사진 고르기 창이 안 열렸어요`);
+      await sleep(800);
+      return;
+    }
     case 'imeAll': {
       // 화면에 보이는 글 칸 전부에 한글(b, 기본 '아침')을 자판처럼 조합해서 쳐 보고, '앞 글 + 아침' 이 아니면 실패 (2026-12-07 점검).
       // 숫자 · 전화 · 이메일 · 비밀번호 칸은 빼요. 한글을 아예 안 받는 칸(영문만 · 챌린지 카드 문구)은 a.allowFilter 에 이름을 적어요

@@ -848,3 +848,45 @@ SCENARIOS.push({
   steps: [['wait', 1200], ['imeAll', {}], ['shot', 'ime']],
   expect: [['noErrors']],
 });
+// 커뮤니티 글쓰기: 사진을 골라야 글 칸이 나와요 → 라운지 + 만들기 › 커뮤니티 글쓰기 › 앨범에서 고르기(파일 넣기) › 다음 › 글 칸에 한글
+SCENARIOS.push({
+  id: 'ime-compose',
+  title: "한글 조합 입력 · 커뮤니티 글쓰기 (사진 고른 뒤 글 칸): '아침' 이 그대로 들어가요",
+  who: 'linked',
+  path: '/lounge',
+  widths: [390],
+  steps: [
+    ['wait', 1500],
+    ['tap', '만들기'],
+    ['wait', 900],
+    ['tapId', 'create-tile-photo'],
+    ['wait', 1500],
+    ['pickFile', '앨범에서 고르기'],
+    ['tap', '다음'],
+    ['wait', 1200],
+    ['imeAll', {}],
+    ['shot', 'ime'],
+  ],
+  expect: [['noErrors']],
+});
+SCENARIOS.push({
+  id: 'ime-compose-long',
+  title: '한글 조합 입력 · 커뮤니티 글쓰기: 띄어쓰기 · 두 줄 한글 문장도 그대로',
+  who: 'linked',
+  path: '/lounge',
+  widths: [390],
+  steps: [
+    ['wait', 1500],
+    ['tap', '만들기'],
+    ['wait', 900],
+    ['tapId', 'create-tile-photo'],
+    ['wait', 1500],
+    ['pickFile', '앨범에서 고르기'],
+    ['tap', '다음'],
+    ['wait', 1200],
+    ['ime', '글 내용', '오늘 아침 영어 공부했어요\n같이 할 사람 구해요'],
+    ['wait', 400],
+    ['shot', 'long'],
+  ],
+  expect: [['js', `(() => { const v = document.querySelector('[aria-label="글 내용"]').value; return v === '오늘 아침 영어 공부했어요\\n같이 할 사람 구해요' ? true : '글 내용: ' + JSON.stringify(v); })()`], ['noErrors']],
+});
