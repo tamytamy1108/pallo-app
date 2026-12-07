@@ -81,7 +81,8 @@ export default function MemberScreen() {
 
 const styles = StyleSheet.create({
   first: { marginTop: 20 },
-  next: { marginTop: 14 },
+  // 고르는 카드 사이 12 — 언어 고르기 카드와 같게 (전엔 14 · 간격 점검 2026-12-07)
+  next: { marginTop: 12 },
   // 팔로로가 카드 오른쪽 끝에서 잘려 보이게 (빼꼼)
   card: { height: CARD_H, justifyContent: 'center', paddingLeft: 18, paddingRight: 104, borderRadius: RADIUS, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, overflow: 'hidden' },
   hero: { position: 'absolute', right: -30, bottom: -22, width: HERO_W, height: HERO_W * BODY_RATIO },

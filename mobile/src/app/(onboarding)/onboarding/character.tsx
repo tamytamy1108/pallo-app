@@ -106,7 +106,8 @@ function SpringRing() {
 }
 
 const styles = StyleSheet.create({
-  stage: { marginTop: 14 },
+  // 제목 → 무대 20 (온보딩 모든 화면 같아요 · 간격 점검 2026-12-07)
+  stage: { marginTop: 20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, marginTop: 20 },
   tileWrap: { position: 'relative' },
   tile: { borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, overflow: 'hidden' },

@@ -118,7 +118,8 @@ export default function EmailLoginScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
-  body: { paddingHorizontal: 18, paddingTop: 16, gap: 18 },
+  // 옆 여백 16: 아래 버튼(BottomBar)과 칸 끝이 맞게 · 다른 하위 화면과 같게 (전엔 18 · 간격 점검 2026-12-07)
+  body: { paddingHorizontal: 16, paddingTop: 16, gap: 18 },
   field: { gap: 6 },
   // 가입 화면 라벨과 같아요
   label: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 12.5 * 1.4 },

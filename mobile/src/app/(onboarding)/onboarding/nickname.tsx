@@ -88,8 +88,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: Colors.cream },
   stage: { marginTop: 8 },
   title: { marginTop: 18, fontFamily: Font.body900, fontSize: 24, lineHeight: 32, letterSpacing: -0.7 },
-  label: { marginTop: 14, fontFamily: Font.body900, fontSize: 13.5, lineHeight: 18, color: Colors.inkSub },
+  // 제목 → 칸 이름 20 (온보딩 모든 화면 같아요 · 간격 점검 2026-12-07)
+  label: { marginTop: 20, fontFamily: Font.body900, fontSize: 13.5, lineHeight: 18, color: Colors.inkSub },
   // 입력 중이면 보라 테두리 링 (시안 .inp outline 3px · offset 2px). 자리는 늘 잡아 두어 흔들리지 않아요
+  // 칸 이름 → 칸 8: 누르면 칸 둘레에 생기는 보라 테두리(바깥 5) 자리 — 다른 양식(6)보다 2 더 둬서 테두리가 칸 이름에 붙지 않게
   ring: { marginTop: 3, marginHorizontal: -5, padding: 2, borderWidth: 3, borderColor: 'transparent', borderRadius: 21 },
   ringOn: { borderColor: Colors.purple },
 });

@@ -250,7 +250,6 @@ export function NewChallengeSheet({
       open={open}
       onClose={onClose}
       onClosed={onClosed}
-      gap={22}
       title="챌린지 열기"
       footer={<LgBtn label={study ? '표현 챌린지 열기' : create.isPending ? '신청하는 중…' : '챌린지 열기'} onPress={submit} off={(study && !!dup) || create.isPending} height={52} fontSize={15.5} wide />}>
       <View style={styles.fl}>
@@ -268,10 +267,14 @@ export function NewChallengeSheet({
             {'표현 하나로 '}
             <PText style={styles.xdB}>나만의 문장 완성하기</PText>를 열어요.
           </PText>
+          {/* 칸 이름 → 찾기 칸도 다른 칸처럼 6 (간격 점검 2026-12-07) */}
           <View style={styles.fl}>
             <FieldLabel req>아래 표현에서 불러오세요</FieldLabel>
+            {/* 찾기 칸 · 칩 · 목록 사이는 시트 칸 사이 12 그대로 */}
+            <View style={styles.pick}>
+              <ExprPicker cards={cards} sel={sel} onPick={pick} q={q} setQ={setQ} chip={chip} setChip={setChip} more={more} setMore={setMore} />
+            </View>
           </View>
-          <ExprPicker cards={cards} sel={sel} onPick={pick} q={q} setQ={setQ} chip={chip} setChip={setChip} more={more} setMore={setMore} />
           {dup ? <DupBox p={dup} count={entriesOf(dup, s, hide).length} onGo={() => onGoChallenge(dup)} /> : null}
           <View style={styles.fl}>
             <FieldLabel req>기간</FieldLabel>
@@ -489,7 +492,9 @@ function DupBox({ p, count, onGo }: { p: Challenge; count: number; onGo: () => v
 }
 
 const styles = StyleSheet.create({
-  fl: { gap: 8 },
+  // 칸 이름 → 칸 6 · 칸 사이는 시트 기본 12 — 동아리 만들기 · 번개 열기 · 이벤트 제안과 같게 (전엔 8 · 22 · 간격 점검 2026-12-07)
+  fl: { gap: 6 },
+  pick: { gap: 12 },
   xd: { fontFamily: Font.body700, fontSize: 13, lineHeight: 20.15, color: Colors.purple },
   xdB: { fontFamily: Font.body900, fontSize: 13, color: Colors.purple },
   fx: { gap: 8, marginTop: 4 },
