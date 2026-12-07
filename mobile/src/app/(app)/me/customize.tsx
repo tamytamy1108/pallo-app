@@ -44,7 +44,8 @@ import { avatarChanged, avatarCost, cloneAvatar, getMyAvatar, isOwned, randomLoo
 import { useRewardBook } from '@/api/use-rewards';
 import { wearReward } from '@/components/my/reward-sheet';
 import { seeAt, SEE } from '@/lib/see';
-import { sayClip, sayRuns } from '@/components/character/say-text';
+import { sayRuns } from '@/components/character/say-text';
+import { limitChars } from '@/lib/money-input';
 
 /** 말풍선 글자 수 (이모지도 한 글자 · components/character/say-text) */
 const SAY_MAX = 10;
@@ -352,7 +353,8 @@ export default function CustomizeScreen() {
         <PText style={styles.sayL}>팔로로 옆 말풍선 · 10자까지</PText>
         <TextInput
           value={d.say}
-          onChangeText={(t) => edit((x) => void (x.say = sayClip(t, SAY_MAX)))}
+          // 10자 꽉 찬 말풍선 가운데에 넣으면 마지막 글자가 사라졌어요 → 넘치면 앞 글 그대로 · 끝에 붙인 글만 10자까지 (lib/money-input limitChars · 2026-12-07)
+          onChangeText={(t) => edit((x) => void (x.say = limitChars(x.say ?? '', t, SAY_MAX)))}
           placeholder="예) 같이 말해요"
           placeholderTextColor="#9A93A6"
           autoComplete="off"

@@ -38,6 +38,7 @@ import {
   type StartOpt,
 } from '@/data/challenge';
 import { haptic, sfx } from '@/lib/feedback';
+import { limitChars } from '@/lib/money-input';
 import { CHALLENGE_DESCRIPTION_MAX, CHALLENGE_TITLE_MAX, type ChallengeCreateBody } from '@/api/challenges';
 import { apiErrorMessage } from '@/api/errors';
 import { useChallengeCategories, useCreateChallenge } from '@/api/use-challenge-lounge';
@@ -332,7 +333,8 @@ export function NewChallengeSheet({
           </View>
           <View style={styles.fl}>
             <FieldLabel req>챌린지 소개 · 한 줄에 하나씩</FieldLabel>
-            <Field multiline value={guide} onChangeText={(t) => setGuide(bulletize(t).slice(0, CHALLENGE_DESCRIPTION_MAX))} placeholder={CH_GD[look]} accessibilityLabel="챌린지 소개" />
+            {/* 한도에서 가운데에 넣으면 마지막 줄 끝이 잘렸어요 → 넘치면 앞 글 그대로 · 끝에 붙인 글만 한도까지 (lib/money-input limitChars · 2026-12-07) */}
+            <Field multiline value={guide} onChangeText={(t) => setGuide((g) => limitChars(g, bulletize(t), CHALLENGE_DESCRIPTION_MAX))} placeholder={CH_GD[look]} accessibilityLabel="챌린지 소개" />
           </View>
           <View style={styles.fl}>
             <FieldLabel req>대표 이미지 · 사진 또는 카드</FieldLabel>

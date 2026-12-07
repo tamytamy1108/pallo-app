@@ -41,7 +41,7 @@ function serverLesson(L: StudyLevel, u: StudyMapUnit): Lesson {
   const base: Lesson = { no: u.setNumber, title: u.setName, sub: sm?.subtitle ?? '' };
   if (!sm) return base;
   if (L.kind === 'basic') {
-    const data: LessonSummary = { kind: 'basic', bases: sm.bases.map((b) => ({ p: b.text, m: `${VERB_KO[VERB_KIND_KEY[b.verbKind]]} · ${b.translation}` })) };
+    const data: LessonSummary = { kind: 'basic', bases: sm.bases.map((b) => ({ p: b.text, m: `${VERB_KO[VERB_KIND_KEY[b.verbKind] ?? 'gen']} · ${b.translation}` })) };
     return { ...base, pats: sm.bases.map((b) => b.text), data };
   }
   const data: LessonSummary = {

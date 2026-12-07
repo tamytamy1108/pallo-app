@@ -101,7 +101,7 @@ export function toLesson0({ set }: ServerStudyLesson): Lesson0 {
     titleKo: '',
     words: { noun: words('NOUN'), verb: words('VERB'), adj: words('ADJECTIVE') },
     puzzles: (B?.puzzles ?? []).map(
-      (p): Puzzle => ({ kind: VERB_KIND[p.verbKind], base: line0(p.base), rows: p.rows.map((r) => ({ label: r.label, q: r.question, ans: r.answer, tip: r.tip })) }),
+      (p): Puzzle => ({ kind: VERB_KIND[p.verbKind] ?? 'gen', base: line0(p.base), rows: p.rows.map((r) => ({ label: r.label, q: r.question, ans: r.answer, tip: r.tip })) }),
     ),
     story: (B?.ourStory ?? []).map((q) => ({ en: q.text, pron: q.pronunciation, ko: q.translation, tag: q.tag, ex: q.example })),
     self: (B?.selfGrids ?? []).map((g) => ({ title: g.title, rows: g.rows.map((r): [string, string, string] => [r.label, r.korean, r.english]) })),

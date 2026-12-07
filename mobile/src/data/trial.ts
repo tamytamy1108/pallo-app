@@ -5,6 +5,12 @@
  */
 
 /** 01012345678 → 010-1234-5678 */
-export const phoneDigits = (v: string) => v.replace(/[^0-9]/g, '');
+/** 숫자만 — 국가 번호(+82 10-…)로 들어오면 010… 으로 (아이폰 자동 채우기 · 2026-12-07 점검) */
+export const phoneDigits = (v: string) => {
+  const d = v.replace(/[^0-9]/g, '');
+  return /^82(10\d{7,8})$/.test(d) ? `0${d.slice(2)}` : d;
+};
+/** 입력 칸 글: +82 로 시작하면 0 으로 바꾸고 숫자 · '-' 만 */
+export const phoneTyped = (v: string) => v.trim().replace(/^\+82[\s-]*/, '0').replace(/[^0-9-]/g, '');
 export const isPhone = (v: string) => /^01\d{8,9}$/.test(phoneDigits(v));
 export const formatPhone = (v: string) => phoneDigits(v).replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');

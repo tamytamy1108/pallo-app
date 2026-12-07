@@ -7,7 +7,7 @@ import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { formatPhone, isPhone } from '@/data/trial';
+import { formatPhone, isPhone, phoneTyped } from '@/data/trial';
 import { sfx } from '@/lib/feedback';
 import { stepsFor } from '@/state/onboarding';
 import type { TrialDraft } from '@/state/trial-booking';
@@ -146,7 +146,7 @@ export function TrialForm({
           <FieldLabel required>휴대폰 번호</FieldLabel>
           <OnbInput
             value={v.phone}
-            onChangeText={(t) => onChange({ phone: t })}
+            onChangeText={(t) => onChange({ phone: phoneTyped(t) })}
             onEndEditing={() => {
               setPhoneTouched(true);
               if (isPhone(v.phone)) onChange({ phone: formatPhone(v.phone) });
@@ -157,7 +157,8 @@ export function TrialForm({
             textContentType="telephoneNumber"
             autoComplete="tel"
             returnKeyType="done"
-            maxLength={13}
+            // 자동 채우기 '+82 10-1234-5678'(16자)이 잘리지 않게 — 받은 뒤 010-… 로 바뀌어요 (2026-12-07 점검)
+            maxLength={16}
           />
         </Field>
 

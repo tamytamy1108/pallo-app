@@ -57,7 +57,7 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
   const cur = d.participantCount;
   const full = d.full && !joined && !asked;
   const seeAddr = mine || joined;
-  const placeShown = d.placeName ?? d.area;
+  const placeShown = d.placeName ?? d.area ?? d.branchName;
   const askShut = askClosed(meetStart(m), now);
   const deadline = d.viewerRequestExpiresAt ? new Date(d.viewerRequestExpiresAt).getTime() : null;
   const dd = dday(m);

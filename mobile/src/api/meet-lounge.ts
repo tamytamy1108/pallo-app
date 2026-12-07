@@ -36,8 +36,8 @@ export type HangoutCard = HangoutCardExtras & {
   title: string;
   /** 가게 이름 — 호스트 · 확정 참여자만, 그 밖엔 null (안전) */
   placeName: string | null;
-  /** 대략적인 위치 (시 · 구 · 가까운 역) — 누구에게나 */
-  area: string;
+  /** 대략적인 위치 (시 · 구 · 가까운 역) — 누구에게나. 주소에서 못 뽑으면 null (서버 PlaceArea.of · 2026-12-07 점검) */
+  area: string | null;
   /** 지역 코드 — 주소에서 못 뽑으면 null */
   region: string | null;
   /** 'YYYY-MM-DD' */
@@ -112,7 +112,7 @@ export type HangoutDetail = HangoutDetailExtras & {
   meetDate: string;
   meetTime: string;
   placeName: string | null;
-  area: string;
+  area: string | null;
   placeAddress: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -223,8 +223,8 @@ export function meetOfCard(c: HangoutCard): Meet {
     reg: regionOfCode(c.region) ?? ALL_REGIONS,
     ...dateParts(c.meetDate, c.meetTime),
     title: c.title,
-    place: c.placeName ?? c.area,
-    area: c.area,
+    place: c.placeName ?? c.area ?? c.branchName,
+    area: c.area ?? undefined,
     host: c.hostNickname,
     cur: c.participantCount,
     max: capOfServer(c.maxCapacity),
@@ -245,8 +245,8 @@ export function meetOfDetail(d: HangoutDetail): Meet {
     reg: regionOfCode(d.region) ?? ALL_REGIONS,
     ...dateParts(d.meetDate, d.meetTime),
     title: d.title,
-    place: d.placeName ?? d.area,
-    area: d.area,
+    place: d.placeName ?? d.area ?? d.branchName,
+    area: d.area ?? undefined,
     addr: d.placeAddress ?? undefined,
     host: d.hostNickname,
     cur: d.participantCount,

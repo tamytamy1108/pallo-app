@@ -158,8 +158,12 @@ export const GrowInput = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
    */
   const lastVal = useRef(rest.value);
   const cleared = useRef<{ v: string; at: number } | null>(null);
+  // 사용자가 직접 지운 건 막지 않아요 — 'I' 지우고 다시 'I' · 전체 잘라 내고 다시 붙이기가 사라졌어요 (2026-12-07 점검).
+  // 사용자가 지우면 onChangeText('') 가 먼저 와요(typedEmpty) → 그때는 지킴 없이
+  const typedEmpty = useRef(false);
   useLayoutEffect(() => {
-    if (rest.value === '' && lastVal.current) cleared.current = { v: lastVal.current, at: Date.now() };
+    if (rest.value === '' && lastVal.current && !typedEmpty.current) cleared.current = { v: lastVal.current, at: Date.now() };
+    typedEmpty.current = false;
     lastVal.current = rest.value;
   }, [rest.value]);
 
@@ -179,6 +183,7 @@ export const GrowInput = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
           return;
         }
         cleared.current = null;
+        if (t === '') typedEmpty.current = true;
         onChangeText?.(t);
         if (isWeb) {
           measureWeb();
