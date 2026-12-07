@@ -4,7 +4,7 @@
  */
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
-import { fetchMyPass, fetchPassUsage, type PassMembership, type PassUsageItem } from './pass';
+import { fetchMyPass, fetchPassUsage, type MyPass, type PassMembership, type PassUsageItem } from './pass';
 
 /** 사용 내역 한 번에 받는 줄 수 — 처음 6줄, [더 보기]마다 6줄씩 */
 const USAGE_PAGE = 6;
@@ -99,6 +99,27 @@ export function useMyPass() {
     queryFn: ({ signal }) => fetchMyPass({ signal }),
     select: (d) => (d.membership ? toPassView(d.membership) : null),
   });
+}
+
+/** 연기로 쉬는 중 — 복귀일 'M.DD' (기간을 모르면 null) */
+export type DeferralView = { returnShort: string | null };
+
+/** 서버 이용권 → 연기 중이면 복귀일, 아니면 null (테스트도 써요) */
+export function toDeferral(d: MyPass): DeferralView | null {
+  const m = d.membership;
+  if (!m || m.status !== 'DEFERRED') return null;
+  if (!m.deferral) return { returnShort: null };
+  const [, mo, day] = m.deferral.returnDate.split('-').map(Number);
+  return { returnShort: `${mo}.${String(day).padStart(2, '0')}` };
+}
+
+/**
+ * 연기로 쉬는 중인지 (홈 출석 카드) — 이용권 화면과 같은 GET /me/pass.
+ * 서버는 이용 중인 멤버십이 없을 때만 연기 중 멤버십을 줘요 — 그때는 출석 · 사전 출석이 모두 막혀요 (AttendancePolicy).
+ * member 가 아니면 부르지 않아요.
+ */
+export function useDeferral(member: boolean) {
+  return useQuery({ queryKey: passKeys.pass, queryFn: ({ signal }) => fetchMyPass({ signal }), select: toDeferral, enabled: member });
 }
 
 /** 사용 내역 한 줄 — '11.13 금' · 수업 · 지점 · 출석/결석 */

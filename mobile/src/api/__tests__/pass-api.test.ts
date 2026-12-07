@@ -2,7 +2,7 @@
  * 이용권 · 남은 세션 (api/pass.ts · api/use-pass.ts toPassView · toPassUsageRow) — 서버 숫자를 그대로 글자로, 없는 칸은 안 그리기 · 가짜 서버 쪽 나누기.
  */
 import { fetchMyPass, fetchPassUsage, type PassMembership } from '../pass';
-import { toPassUsageRow, toPassView } from '../use-pass';
+import { toDeferral, toPassUsageRow, toPassView } from '../use-pass';
 
 jest.mock('../config', () => ({
   apiConfig: { env: 'dev', baseUrl: '', useMock: true, mockDelayMs: 0, timeoutMs: 15000 },
@@ -69,6 +69,13 @@ describe('서버 이용권 → 화면', () => {
     expect(toPassView({ ...SERVER, status: 'DEFERRED', deferral: { startDate: '2026-07-08', endDate: '2026-07-21', returnDate: '2026-07-22' } }).deferredText)
       .toBe('연기 중 · 7월 22일에 돌아와요');
     expect(toPassView({ ...SERVER, status: 'DEFERRED', deferral: null }).deferredText).toBe('연기 중');
+  });
+
+  it('홈 출석 카드의 연기 판정 — 연기 중이면 복귀일(M.DD), 기간을 모르면 null, 이용 중 · 이용권 없음이면 판정 없음', () => {
+    expect(toDeferral({ membership: SERVER })).toBeNull();
+    expect(toDeferral({ membership: null })).toBeNull();
+    expect(toDeferral({ membership: { ...SERVER, status: 'DEFERRED', deferral: { startDate: '2026-07-08', endDate: '2026-07-21', returnDate: '2026-07-22' } } })).toEqual({ returnShort: '7.22' });
+    expect(toDeferral({ membership: { ...SERVER, status: 'DEFERRED', deferral: null } })).toEqual({ returnShort: null });
   });
 
   it('사용 내역 한 줄 — 날짜 · 요일 · 출석/결석', () => {

@@ -515,3 +515,21 @@ SCENARIOS.push(
     expect: [NO_SPINNER, ['text', '영화 대사 따라 하기']],
   },
 );
+
+// ---- 홈 출석 카드: 연기로 쉬는 중 (2026-12-07 · 서버가 연기 중엔 출석 · 사전 출석을 막아요 → 버튼 대신 쉬는 중 카드) ----
+SCENARIOS.push(
+  {
+    id: 'story-home-deferred',
+    title: "(스토리) 연기 중: 출석 버튼 대신 'Intermission.' · 복귀 12.22 · '복귀하면 출석이 열려요' (출석체크 하기 없음)",
+    story: 'home-sessioncard--deferred',
+    widths: PHONES,
+    expect: [['text', 'Intermission.'], ['text', '12.22'], ['text', '복귀하면 출석이 열려요'], ['noText', '출석체크 하기'], ['noClipped'], ...BASIC],
+  },
+  {
+    id: 'story-home-deferred-no-date',
+    title: "(스토리) 연기 중 · 기간 모름: 복귀 칸 '-' · 글자 안 잘림",
+    story: 'home-sessioncard--deferred-no-date',
+    widths: [360, 390],
+    expect: [['text', 'Intermission.'], ['noClipped'], ...BASIC],
+  },
+);
