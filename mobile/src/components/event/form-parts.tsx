@@ -201,13 +201,13 @@ export function MonthCalendar({ value, onChange, minDays, maxDays, hint, pick }:
   return (
     <View style={calendar.card}>
       <View style={styles.calH}>
-        <Pressable disabled={cm <= 0} onPress={() => setCm(cm - 1)} accessibilityRole="button" accessibilityLabel="이전 달" style={[styles.calNav, cm <= 0 && { opacity: 0.35 }]}>
+        <Pressable disabled={cm <= 0} onPress={() => setCm(cm - 1)} accessibilityRole="button" accessibilityLabel="이전 달" style={[styles.calNav, cm <= 0 && calendar.navOff]}>
           <CalArrow dir="prev" />
         </Pressable>
         <PText style={styles.calT}>
           {y}년 {m + 1}월
         </PText>
-        <Pressable disabled={!nextOk} onPress={() => setCm(cm + 1)} accessibilityRole="button" accessibilityLabel="다음 달" style={[styles.calNav, !nextOk && { opacity: 0.35 }]}>
+        <Pressable disabled={!nextOk} onPress={() => setCm(cm + 1)} accessibilityRole="button" accessibilityLabel="다음 달" style={[styles.calNav, !nextOk && calendar.navOff]}>
           <CalArrow dir="next" />
         </Pressable>
       </View>

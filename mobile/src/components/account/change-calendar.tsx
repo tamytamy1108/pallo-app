@@ -118,7 +118,7 @@ function MonBtn({ dir, a11y, disabled, onPress }: { dir: 'prev' | 'next'; a11y: 
       accessibilityLabel={a11y}
       accessibilityState={{ disabled }}
       hitSlop={4}
-      style={[styles.mb, disabled && styles.mbOff]}>
+      style={[styles.mb, disabled && calendar.navOff]}>
       <CalArrow dir={dir} />
     </Pressable>
   );
@@ -129,7 +129,6 @@ const styles = StyleSheet.create({
   mh: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingBottom: 8 },
   mt: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   mb: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
-  mbOff: { opacity: 0.3 },
   mbGap: { width: 36, height: 36 },
   next: { marginTop: 10, paddingTop: 10, borderTopWidth: 1.5, borderColor: Colors.line },
   // 쉬는 기간 (시작 ~ 복귀 사이)

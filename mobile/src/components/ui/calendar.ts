@@ -24,4 +24,6 @@ export const calendar = StyleSheet.create({
   num: { fontFamily: Font.display, fontSize: 15, lineHeight: 17, color: Colors.ink },
   numOff: { color: '#CFC8BA' },
   numOn: { color: Colors.white },
+  // 더 갈 수 없는 ‹ › 달 넘김 버튼 (이벤트 · 변경 신청 · 전체 진도 달력 같은 흐림)
+  navOff: { opacity: 0.35 },
 });
