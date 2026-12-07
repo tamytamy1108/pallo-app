@@ -546,9 +546,8 @@ function TeamMock() {
       <View style={styles.study}>
         <View style={styles.studyTop}>
           <View style={styles.studyProf}>
-            <View style={styles.studyChar}>
-              <Dressed who="Tammy" width={58} style={styles.studyBody} />
-            </View>
+            {/* 내 스터디 카드처럼 동그란 얼굴 (components/account/my-study-card Profile · MemberFace) */}
+            <Face who="Tammy" size={72} />
             <PText style={styles.mName}>{SAMPLE_NAME}</PText>
           </View>
           <View style={styles.flex}>
@@ -752,7 +751,6 @@ const styles = StyleSheet.create({
   stageBody: { marginBottom: 12, marginRight: 14 },
   itemArt: { width: 40, height: 30, marginBottom: 2 },
   face: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.skyMist, overflow: 'hidden', alignItems: 'center' },
-  studyBody: { marginTop: 14 },
   dressHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sparkRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   sparkT: { fontFamily: Font.display, fontSize: 12, lineHeight: 16, color: Colors.ink },
@@ -784,7 +782,6 @@ const styles = StyleSheet.create({
   study: { flexGrow: 1, padding: 12, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, gap: 10 },
   studyTop: { flexDirection: 'row', gap: 14 },
   studyProf: { width: 84, alignItems: 'center', gap: 4 },
-  studyChar: { width: 84, height: 64, borderRadius: 14, backgroundColor: Colors.skyMist, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   plan: { fontFamily: Font.body900, fontSize: 17, lineHeight: 24, color: Colors.ink, marginBottom: 4 },
   kv: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, borderTopWidth: 1.5, borderColor: Colors.line },
   kvK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
