@@ -5,6 +5,7 @@ import { coach, pickNatural, plainOf, samePlain, type Shown } from "@/lib/ai-coa
 import { useEffect, useRef, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 
+import { HugView } from "@/components/ui/hug-text";
 import { GrowInput } from "@/components/ui/grow-input";
 import { WrongText } from "@/components/lesson/fix-text";
 import { ANSWER_FIELD, BODY_TOP, BulbButton } from "@/components/lesson/lesson-ui";
@@ -391,10 +392,10 @@ export function FreeTalk1({
         renderItem={({ item: m }) =>
           m.me ? (
             <View style={st.meRow}>
-              <View style={st.meB}>
+              <HugView style={st.meB}>
                 {/* 틀린 낱말은 분홍 밑줄 (아래 바른 문장에선 초록) */}
                 <WrongText text={m.en} fixed={m.fixed} style={[st.msgT, { color: Colors.white }]} />
-              </View>
+              </HugView>
               {/* 내 말 아래 피드백: DAILY TALK 와 같은 연보라 상자 (칭찬 · 고친 문장 · 더 좋은 말) */}
               {m.nudge ? (
                 <View style={st.nudge}>
@@ -420,7 +421,8 @@ export function FreeTalk1({
                 <PText style={st.who} color={SUB}>
                   {C.who}
                 </PText>
-                <View style={StyleSheet.flatten([st.aiB, !api.soundOff && st.aiBSpk])}>
+                {/* 말풍선은 가장 긴 줄에 맞춰요 — 양옆 간격이 같게 (웹 · 2026-12-08) */}
+                <HugView style={StyleSheet.flatten([st.aiB, !api.soundOff && st.aiBSpk])}>
                   <PText style={st.msgT}>{m.en}</PText>
                   {m.ko ? (
                     <PText style={st.msgK} color={SUB}>
@@ -428,7 +430,7 @@ export function FreeTalk1({
                     </PText>
                   ) : null}
                   {!api.soundOff ? <BubbleSpeaker onPress={() => sayEn(m.en, false, 0.95, undefined, C.who)} /> : null}
-                </View>
+                </HugView>
               </View>
             </View>
           )

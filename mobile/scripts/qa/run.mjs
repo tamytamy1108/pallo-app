@@ -138,6 +138,15 @@ async function step(page, s, [kind, a, b, c], shots, w) {
     case 'wait':
       await sleep(a);
       return;
+    case 'type': {
+      // 보이는 맨 아래 쓰기 칸에 글 넣기 (대화 답 · 키보드로 친 것처럼) — 들어갔는지 확인해요
+      if (!(await page.eval(`(() => { const t = __qa.textField(); if (!t) return false; t.focus(); return true; })()`))) throw new Error('쓰기 칸을 못 찾았어요');
+      await page.send('Input.insertText', { text: a });
+      await sleep(b?.wait ?? 500);
+      const got = await page.eval('(document.activeElement && document.activeElement.value) || ""');
+      if (!got.includes(a)) throw new Error(`쓰기 칸에 '${a}' 가 안 들어갔어요 (${JSON.stringify(got)})`);
+      return;
+    }
     case 'js':
       // 페이지에서 식 하나 (예: 기기 저장 비우기 → 처음 연 사람처럼)
       await page.eval(a);
@@ -299,6 +308,18 @@ async function check(page, [kind, a, b]) {
     case 'noOverflowX': {
       const list = await page.eval('__qa.overflowX()');
       return list.length ? `화면 밖으로 삐짐: ${list.map((o) => `${o.text || o.tag} (${o.right}/${o.W})`).join(' · ')}` : null;
+    }
+    case 'noOutlineCross': {
+      const list = await page.eval('__qa.outlineCross()');
+      return list.length ? `칸 테두리 밖으로 삐짐: ${list.map((o) => `“${o.inner}” ⊄ “${o.card}” (${o.over}px)`).join(' · ')}` : null;
+    }
+    case 'noPctSqueeze': {
+      const list = await page.eval('__qa.pctSqueeze()');
+      return list.length ? `% 너비가 겹쳐 좁아진 칸: ${list.map((o) => `“${o.text}” ${o.w}/${o.need}px (${o.maxWidth})`).join(' · ')}` : null;
+    }
+    case 'noLooseBubble': {
+      const list = await page.eval('__qa.looseBubble()');
+      return list.length ? `대화 칸 오른쪽이 더 넓어요: ${list.map((o) => `“${o.text}” +${o.gap}px`).join(' · ')}` : null;
     }
     case 'noBrokenImages': {
       const list = await page.eval('__qa.brokenImages()');

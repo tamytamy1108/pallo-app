@@ -5,6 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { editsOnly, FeedbackChip, FixText, onlyContractions } from '@/components/lesson/fix-text';
 import { CheckIcon } from '@/components/lesson/icons';
 import { Avatar, SaveButton, SpeakerButton } from '@/components/lesson/lesson-ui';
+import { HugView } from '@/components/ui/hug-text';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -23,7 +24,7 @@ export function GuestMsg({ who, en, ko, showWho = false, soundOff, onSay, fresh 
             {who}
           </PText>
         ) : null}
-        <View style={StyleSheet.flatten([styles.b, !soundOff && styles.bSpk])}>
+        <HugView style={StyleSheet.flatten([styles.b, !soundOff && styles.bSpk])}>
           <PText style={styles.bEn}>{en}</PText>
           {ko ? (
             <PText style={styles.bKo} color={Colors.inkSub}>
@@ -31,7 +32,7 @@ export function GuestMsg({ who, en, ko, showWho = false, soundOff, onSay, fresh 
             </PText>
           ) : null}
           {!soundOff && <BubbleSpeaker onPress={onSay} />}
-        </View>
+        </HugView>
       </View>
     </In>
   );
@@ -58,7 +59,9 @@ export function TalkFeedback({ said, praise, fixed, why, better, tip, example }:
   const showBetter = !!better && !onlyContractions(fixed ?? said ?? '', better);
   if (!praise && !fixed && !showBetter && !tip && !example) return null;
   return (
-    <In fresh style={styles.fb}>
+    // 바깥은 자리 · 90% · 나타나는 움직임, 안은 칸 모양 — 칸이 가장 긴 줄에 맞게 (양옆 간격 같게 · 웹 2026-12-08)
+    <In fresh style={styles.fbOut}>
+      <HugView style={styles.fb}>
       {praise ? (
         <View style={styles.fbRow}>
           <CheckIcon size={12} color="#2F6B2A" />
@@ -115,6 +118,7 @@ export function TalkFeedback({ said, praise, fixed, why, better, tip, example }:
           </PText>
         </View>
       ) : null}
+      </HugView>
     </In>
   );
 }
@@ -147,7 +151,7 @@ export function MyMsg({ children, saved, onSave, fresh = false }: { children: Re
   return (
     <In fresh={fresh} style={styles.me}>
       {onSave ? <MarkButton saved={!!saved} onPress={onSave} /> : null}
-      <View style={styles.meB}>{children}</View>
+      <HugView style={styles.meB}>{children}</HugView>
     </In>
   );
 }
@@ -172,7 +176,8 @@ function In({ fresh, style, children }: { fresh: boolean; style: object; childre
 const styles = StyleSheet.create({
   // 눈에 잘 들어오게 (2026-12-02): 연보라 테두리 · 문장은 진한 잉크
   // 칸은 '내 답' 칸과 같은 베이지 바탕 + 베이지 테두리 (2026-12-02)
-  fb: { alignSelf: 'flex-end', maxWidth: '90%', gap: 8, paddingVertical: 10, paddingHorizontal: 13, borderRadius: 14, backgroundColor: '#FBF8F1', borderWidth: 1.5, borderColor: Colors.line },
+  fbOut: { alignSelf: 'flex-end', maxWidth: '90%' },
+  fb: { gap: 8, paddingVertical: 10, paddingHorizontal: 13, borderRadius: 14, backgroundColor: '#FBF8F1', borderWidth: 1.5, borderColor: Colors.line },
   fbRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   fbGood: { flexShrink: 1, fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
   fbFix: { gap: 1 },

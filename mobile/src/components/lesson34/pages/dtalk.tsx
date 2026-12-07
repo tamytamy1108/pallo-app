@@ -13,6 +13,7 @@ import {
 import { FeedbackChip, TryAnswer, WrongText } from "@/components/lesson/fix-text";
 import { BubbleSpeaker, TalkFeedback } from "@/components/lesson/chat";
 import { Waiting } from "@/components/lesson/talk-view";
+import { HugView } from "@/components/ui/hug-text";
 import { GrowInput } from "@/components/ui/grow-input";
 import { StarIcon } from "@/components/lesson/icons";
 import { PalloFace } from "@/components/lesson/chat-face";
@@ -758,10 +759,10 @@ export function DailyTalk({
         renderItem={({ item: m }) =>
           m.me ? (
             <View style={st.meCol}>
-              <View style={st.meB}>
+              <HugView style={st.meB}>
                 {/* 틀린 낱말은 분홍 밑줄 (아래 바른 문장에선 초록) */}
                 <WrongText text={m.en} fixed={m.fixed} style={[st.msgT, { color: Colors.white }]} />
-              </View>
+              </HugView>
               {/* 내 말 아래 피드백: 모든 레벨 같은 연보라 상자 (칭찬 · 고친 문장 · 더 좋은 말) */}
               <TalkFeedback
                 said={m.en}
@@ -778,7 +779,8 @@ export function DailyTalk({
                 <PText style={st.who} color={SUB}>
                   팔로로
                 </PText>
-                <View style={StyleSheet.flatten([st.aiB, !api.soundOff && st.aiBSpk])}>
+                {/* 말풍선은 가장 긴 줄에 맞춰요 — 양옆 간격이 같게 (웹 · 2026-12-08) */}
+                <HugView style={StyleSheet.flatten([st.aiB, !api.soundOff && st.aiBSpk])}>
                   <PText style={st.msgT}>{m.en}</PText>
                   {/* 한국어 뜻은 눌러야 보여요 (Lv.3 같은 규칙 · 2026-12-02) */}
                   <KoReveal key={`ko${m.en}`} text={m.ko} style={st.msgK} />
@@ -790,7 +792,7 @@ export function DailyTalk({
                     </>
                   ) : null}
                   {!api.soundOff ? <BubbleSpeaker onPress={() => sayEn(m.en, false, 0.95)} /> : null}
-                </View>
+                </HugView>
               </View>
             </View>
           )
