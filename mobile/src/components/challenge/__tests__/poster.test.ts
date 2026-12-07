@@ -56,3 +56,19 @@ describe('챌린지 카드 문구 칸 (cleanChallengeCardWord)', () => {
     expect(cleanChallengeCardWord(input)).toBe(want);
   });
 });
+
+describe('작은 칸은 만든 카드 첫 줄만 (smallCardWords · 2026-12-07)', () => {
+  // cover.tsx 는 그림 부품을 불러와서, 줄 고르기만 따로 봐요
+  const { smallCardWords, SMALL_CARD_MAX } = jest.requireActual<typeof import('@/components/challenge/cover')>('@/components/challenge/cover');
+  it.each([
+    ['순위 · 찜 · 마이 42: 첫 줄만', ['WALK', '30 MIN'], 42, ['WALK']],
+    ['상세 58: 첫 줄만', ['¡VAMOS!', 'AÑO'], 58, ['¡VAMOS!']],
+    ['챌린지 카드 96: 두 줄 그대로', ['WALK', '30 MIN'], 96, ['WALK', '30 MIN']],
+    ['한 줄 카드는 그대로', ['READ'], 42, ['READ']],
+    // 문구를 안 적고 연 자유 챌린지는 예시(MY / CHAL / LENGE)가 카드로 올라가요 — 'MY' 만 남지 않게 다 그려요
+    ['세 줄 예시 문구는 다', CH_PW.free.split('\n'), 42, ['MY', 'CHAL', 'LENGE']],
+  ])('%s', (_, words, size, want) => {
+    expect(smallCardWords(words, size)).toEqual(want);
+  });
+  it('기준은 60 (동아리 썸네일 크기)', () => expect(SMALL_CARD_MAX).toBe(60));
+});

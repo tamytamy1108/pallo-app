@@ -39,3 +39,14 @@ export const posterLineWidth = (line: string, font: 'anton' | 'unbounded') => {
  * 한글 12자를 꽉 채우면 작은 칸(42 · 60)에서 글씨가 2~3px 까지 줄어 안 읽혔어요.
  */
 export const cardLineUnits = (line: string) => [...line].reduce((n, ch) => n + (isSquareGlyph(ch) ? 1.5 : 1), 0);
+/** 한도(칸)까지만 앞에서부터 — 끝에 붙여 넣은 긴 글을 잘라 받을 때 */
+export const trimCardLine = (line: string, max: number) => {
+  let used = 0;
+  let out = '';
+  for (const ch of line) {
+    used += isSquareGlyph(ch) ? 1.5 : 1;
+    if (used > max) break;
+    out += ch;
+  }
+  return out;
+};
