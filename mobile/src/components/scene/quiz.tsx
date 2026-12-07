@@ -455,7 +455,8 @@ const styles = StyleSheet.create({
   // 맨 아래 여백 = 모든 화면 같은 ScrollEnd 40 — 아래 칸 위 흐림(34)에 마지막 칸이 덮이지 않게 (2026-12-07)
   body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: ScrollEnd, gap: 10 },
   resBody: { paddingTop: BODY_TOP },
-  qc: { gap: 10, marginTop: 14, marginBottom: 4 },
+  // 문제는 위 막대 아래 BODY_TOP 에서 바로 — 다른 단계 · 스터디 맵 고르기와 같게 (전엔 14 더 내려와 있었어요 · 간격 점검 2026-12-07)
+  qc: { gap: 10, marginBottom: 4 },
   qcTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   // 문장 칸: 스터디 맵 예문 카드(lesson/pick-task exCard)와 같은 흰 칸 · 가운데 글자
   qcQ: { paddingVertical: 12, paddingHorizontal: 18, borderRadius: 16, backgroundColor: Colors.white },

@@ -95,7 +95,8 @@ const RADIUS = ROW_H / 2;
 const ROW_STEP = 55;
 
 const styles = StyleSheet.create({
-  list: { marginTop: 22, gap: 12 },
+  // 제목 · 설명 → 첫 칸 20 (온보딩 모든 화면 같아요 · 간격 점검 2026-12-07)
+  list: { marginTop: 20, gap: 12 },
   pill: { height: ROW_H, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16, paddingRight: 20, borderRadius: RADIUS, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   pillOn: { backgroundColor: STAGE.pink },
   pillInvalid: { borderColor: ERROR_RED },

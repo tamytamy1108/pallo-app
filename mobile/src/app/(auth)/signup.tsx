@@ -163,8 +163,8 @@ export default function SignupScreen() {
         {/* 연령대: 서버 선택지 (못 받으면 이 칸은 숨겨요 · 골라도 안 골라도 돼요) */}
         {options.data?.ageGroups.length ? (
           <View style={styles.group}>
-            <PText style={styles.groupTitle} accessibilityRole="header">
-              연령대 <PText style={styles.optional}>(선택)</PText>
+            <PText style={styles.label} accessibilityRole="header">
+              연령대 (선택)
             </PText>
             <View style={styles.chips}>
               {options.data.ageGroups.map((o) => (
@@ -175,8 +175,8 @@ export default function SignupScreen() {
         ) : null}
 
         <View style={styles.group}>
-          <PText style={styles.groupTitle} accessibilityRole="header">
-            성별 <PText style={styles.optional}>(선택)</PText>
+          <PText style={styles.label} accessibilityRole="header">
+            성별 (선택)
           </PText>
           <View style={styles.chips}>
             {GENDERS.map((o) => (
@@ -229,7 +229,8 @@ function Field({ label, required, error, count, children }: { label: string; req
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
-  body: { paddingHorizontal: 18, paddingTop: 16, gap: 18 },
+  // 옆 여백 16: 아래 버튼(BottomBar)과 칸 끝이 맞게 · 다른 하위 화면과 같게 (전엔 18 · 간격 점검 2026-12-07)
+  body: { paddingHorizontal: 16, paddingTop: 16, gap: 18 },
   field: { gap: 6 },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   // TextField 라벨과 같아요 (.lg-fl label)
@@ -237,11 +238,10 @@ const styles = StyleSheet.create({
   req: { color: '#E5484D' },
   count: { fontFamily: Font.body700, fontSize: 12, lineHeight: 12 * 1.4, color: Colors.inkSub },
   error: { fontFamily: Font.body700, fontSize: 12, lineHeight: 12 * 1.45 },
-  group: { gap: 10, marginTop: 4 },
-  groupTitle: { fontFamily: Font.body900, fontSize: 15, lineHeight: 20 },
-  optional: { fontFamily: Font.body700, fontSize: 13, lineHeight: 20, color: Colors.inkSub },
+  // 연령대 · 성별도 다른 칸처럼: 칸 이름(12.5) → 칩 6 · 칸 사이 18 (전엔 15 글자 · 10 · 22 · 간격 점검 2026-12-07)
+  group: { gap: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  note: { flexDirection: 'row', gap: 10, padding: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.lavender, marginTop: 4 },
+  note: { flexDirection: 'row', gap: 10, padding: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.lavender },
   noteText: { flex: 1, gap: 4 },
   noteTitle: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 18 },
   noteBody: { fontFamily: Font.body600, fontSize: 12.5, lineHeight: 12.5 * 1.55, color: Colors.inkSub },

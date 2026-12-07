@@ -98,7 +98,8 @@ const CARD_STEP = 45;
 const styles = StyleSheet.create({
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#CFC6B2', backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   dotOn: { backgroundColor: Colors.purple, borderColor: Colors.purple },
-  grid: { marginTop: 18, flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },
+  // 제목 · 설명 → 첫 칸 20 = 16 + 칸 안쪽 4 (온보딩 모든 화면 같아요 · 간격 점검 2026-12-07)
+  grid: { marginTop: 16, flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },
   cell: { width: '50%' },
   reasonCell: { padding: 4 },
   reason: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 10, paddingLeft: 11, paddingRight: 10, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },

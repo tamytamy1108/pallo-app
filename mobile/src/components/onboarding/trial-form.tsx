@@ -253,7 +253,8 @@ export function TrialForm({
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: Colors.cream },
-  first: { marginTop: 16 },
+  // 설명 → 첫 칸 이름 20 (온보딩 모든 화면 같아요 · 간격 점검 2026-12-07)
+  first: { marginTop: 20 },
   count: { marginTop: 6, marginRight: 4, textAlign: 'right', fontFamily: Font.body700, fontSize: 12, lineHeight: 16, color: Colors.inkSub, fontVariant: ['tabular-nums'] },
   fade: { position: 'absolute', left: 0, right: 0, bottom: '100%', height: 20 },
 });

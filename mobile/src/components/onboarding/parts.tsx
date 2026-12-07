@@ -421,7 +421,7 @@ const styles = StyleSheet.create({
   desc: { marginTop: 6, fontFamily: Font.body600, fontSize: 14, lineHeight: 21, color: Colors.inkSub },
   footer: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 12, gap: 10 },
   field: { marginTop: 18 },
-  labelRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4, marginBottom: 7 },
+  labelRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4, marginBottom: 6 },
   label: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 18 },
   req: { fontFamily: Font.body900, color: '#E5484D' },
   hint: { marginLeft: 2, fontFamily: Font.body700, fontSize: 12, lineHeight: 18, color: Colors.inkSub },

@@ -615,8 +615,9 @@ const styles = StyleSheet.create({
   itQRow: { flexDirection: 'row', alignItems: 'flex-end' },
   flex: { flex: 1, minWidth: 0 },
   // 맨 아래 여백 = 모든 화면 같은 ScrollEnd 40 — 아래 칸 위 흐림(34)에 마지막 칸이 덮이지 않게 (2026-12-07)
-  body: { paddingHorizontal: 16, paddingTop: BODY_TOP, paddingBottom: ScrollEnd },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
+  // 옆 여백 20 · 맨 위 줄은 BODY_TOP 그대로 — 다른 상황 맵 단계(미션 익히기 · 롤플레이 · 퀴즈 · Word Bank)와 아래 입력 칸과 같게 (전엔 16 · +2 · 간격 점검 2026-12-07)
+  body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: ScrollEnd },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   headB: { flexShrink: 1, fontFamily: Font.body900, fontSize: 16.5, lineHeight: 23 },
   dots: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 5 },
   dot: { width: 20, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: '#E6DFD0' },

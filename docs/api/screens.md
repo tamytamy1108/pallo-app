@@ -13,8 +13,8 @@
 | 공통 · 설정값 | 7 | 1 | 2 | 10 |
 | 가입 · 온보딩 | 5 | 0 | 4 | 9 |
 | 라이브러리 | 1 | 0 | 3 | 4 |
-| 학습 · 레슨 | 0 | 0 | 3 | 3 |
-| 진도 · 보상 | 10 | 0 | 3 | 13 |
+| 학습 · 레슨 | 1 | 0 | 3 | 4 |
+| 진도 · 보상 | 12 | 0 | 2 | 14 |
 | 음성 · AI | 3 | 1 | 2 | 6 |
 | 표현함 | 2 | 2 | 0 | 4 |
 | 라운지 피드 | 12 | 3 | 7 | 22 |
@@ -28,12 +28,12 @@
 | 마이 | 11 | 1 | 7 | 19 |
 | 프로필 · 팔로우 | 8 | 1 | 0 | 9 |
 | 랭킹 · 배지 | 4 | 1 | 0 | 5 |
-| 캐릭터 · 상점 | 2 | 1 | 2 | 5 |
+| 캐릭터 · 상점 | 3 | 1 | 1 | 5 |
 | 수강 · 결제 | 15 | 7 | 5 | 27 |
 | 프로 노트 | 31 | 1 | 1 | 33 |
 | 설정 · 지원 | 11 | 1 | 4 | 16 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **258** | **50** | **104** | **412** |
+| **합계** | **262** | **50** | **102** | **414** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -364,7 +364,7 @@ PATCH /me (닉네임 · 소개) 는 v2 에 생겼어요 (2026-12-01 · my patchM
 (단계: 예습 kw 키워드 · puz 퍼즐 / 본학습 ours Our Story · self 스스로 변형하기 / 복습 drill 문장 연습 · free 프리토킹 — 문제 카드는 Lv.1 · 2 와 같은 components/lesson/task-runner 를 써요)
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 과 콘텐츠 받기 (Lesson0, kind basic) | GET /lessons/{id} (id `0-1`) | new | data/lesson-lv0.ts LV0_01 · LV0_02 |
+| 과 콘텐츠 받기 (Lesson0, kind basic) — 실서버는 콘솔 퀴즈 세트를 받아 앱이 바꿔요 (2026-12-06) | GET /study-map/lessons/{setNumber}?language=ENGLISH&level=0 | existing | api/study-lesson.ts · api/learn.ts (가짜 서버 data/lesson-lv0.ts) |
 | 과 목록 · 기본 문장 3개 요약 | GET /library/books (study.lessons[].data kind basic) | new | data/library-lessons.ts STUDY_LEVELS lv 0 |
 | 단계 열 때 마지막 단계 남기기 | PUT /me/progress/last | existing | api/learn-progress.ts · state/progress.ts setLastStep |
 | 단계 끝 → 포인트 · 스파크 · 오늘 목표 | POST /me/progress/textbooks/{textbookId}/sets/{setNumber}/steps/{stepId}/complete | existing | components/lesson/use-step-finish.ts |
@@ -373,7 +373,7 @@ PATCH /me (닉네임 · 소개) 는 v2 에 생겼어요 (2026-12-01 · my patchM
 (components/lesson/** : task-runner · shadow · order · role · build · match · answer · pick · sit-view · story-view · talk-view · chal-view · celebrate)
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 과 콘텐츠 받기 (LessonData) | GET /lessons/{id} | new | data/lesson-lv1.ts LV1_01 · data/lesson-lv2.ts LV2_01 |
+| 과 콘텐츠 받기 (LessonData) — 실서버는 콘솔 퀴즈 세트를 받아 앱이 바꿔요 (2026-12-06) | GET /study-map/lessons/{setNumber}?language=ENGLISH&level=1\|2 | existing | api/study-lesson.ts · api/learn.ts (가짜 서버 data/lesson-lv1.ts · lv2.ts) |
 | 단계 열 때 마지막 단계 남기기 | PUT /me/progress/last | existing | api/learn-progress.ts · state/progress.ts setLastStep |
 | 문제 넘길 때 · 그만둘 때 멈춘 곳 (화면 상태 · 쓴 내용은 기기에만) | PUT /me/progress/textbooks/{textbookId}/sets/{setNumber}/steps/{stepId}/position | existing | state/progress.ts savePos · saveSnapshot · setStepData |
 | 처음 답변 저장 (복습 비교) | PATCH /me/answers/{lessonId} | new | components/lesson/answer-task.tsx setStepData |
@@ -899,24 +899,24 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 저장된 모습 · 가진 것 (화면 열 때 다시 받아 맞춤 — 받기 전 저장 잠금, 2026-12-01) | GET /me/avatar | existing | api/use-my-avatar.ts · state/avatar.ts {saved, own} |
 | [저장하기] · [사고 저장하기] — 안 가진 유료 것은 스파크로 사고 저장까지 한 번에, 프로필 아바타 이미지(avatarPath)도 만들어요 (2026-12-01 · PUT · /me/avatar/purchase 없어짐) | POST /me/avatar {look, expectedCost} (409 price_changed · insufficient_sparks · item_not_owned) | existing | api/use-my-avatar.ts useSaveAvatar |
 | 위 스파크 잔액 → 모으는 방법 · [랜덤]은 잔액 안에서 살 수 있는 조합만 | GET /me/sparks | existing | api/use-my-avatar.ts · state/avatar.ts randomLook · SPARK_EARN |
-| (장부 내역 — 지금 화면 없음, 원장 확인용) | GET /me/rewards?currency= | new | state/ledger.ts events |
 | 다른 회원 캐릭터 (홈 맵 · 랭킹 · 라운지 얼굴) | 각 목록 응답의 avatar(AvatarLook) | new | data/my.ts memberAvatar(이름 해시) |
 
 기기에만 저장 (API 없음): 저장 전 고르는 중인 모습(draft) · [좌우] [랜덤] [원래대로] [초기화] (저장 전까지 화면 상태) · 캐릭터 그림 PNG · 좌표(av-assets.ts, 앱 번들).
 포인트 · 스파크 지급: 앱이 POST 하지 않아요. 단계 완료 · 출석 등 원래 API 를 서버가 처리하면서 장부에 쌓아요 (state/ledger.ts 는 없어짐).
 
-### 내 리워드 — `app/me/rewards.tsx` · `components/rewards/**` · `state/rewards-overview.ts` · `state/reward-status.ts` (2026-12-04)
+### 내 리워드 — `app/me/rewards.tsx` · `components/rewards/**` · `state/rewards-overview.ts` · `state/reward-status.ts` (2026-12-04 · 서버 2026-12-06)
 들어오는 곳: 마이 내 활동 '내 리워드' · 마이 스파크 칸 · 꾸미기 스파크 칸 · 잠긴 시즌 아이템 · 랭킹 내 순위 · 보상 알림(`/me/rewards?tab=sparks|points|rewards`).
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 맨 위 세 칸 — 스파크 잔액 · 이번 주 받은 스파크 · 보상 n/전체 받음 | GET /me/sparks · GET /me/rewards?currency=sparks · GET /me/rewards/status | existing · new · new | api/use-sparks.ts · state/ledger.ts · state/reward-status.ts |
-| 보상 카드 가로 줄(진행 중 → 받음 → 기간 끝남) · 카드 누르면 자세히 보기 창(조건 · 기간 · 칸 진행 · 들어오는 아이템) | GET /me/rewards/status | new | data/rewards.ts REWARDS · state/rewards.ts (산타 12월 출석 수는 샘플 4) |
+| 맨 위 세 칸 — 스파크 잔액 · 이번 주 받은 스파크 · 보상 n/전체 받음 | GET /me/sparks · GET /me/sparks/history · GET /me/rewards | existing | api/use-sparks.ts · api/use-reward-ledgers.ts · api/use-rewards.ts |
+| 보상 카드 가로 줄(진행 중 → 받음 → 기간 끝남 — phase 는 서버) · 카드 누르면 자세히 보기 창(조건 · 기간 · 칸 진행 · 들어오는 아이템) | GET /me/rewards (규칙은 app-hub 보상 관리 · 밤 정산이 지급) | existing | api/rewards.ts · state/reward-status.ts (가짜 서버 data/rewards.ts REWARDS) |
+| '보상을 받았어요' 창 닫기 → 본 보상 표시 | POST /me/rewards/seen {codes} | existing | api/rewards.ts · api/use-rewards.ts |
 | 황금 왕관 진행 — 이번 주 지금 n위 · TOP 3까지 몇 P | GET /me/mypage (stats.weekRank · ranking.myRank · myPoints · podium 3위 pt) | existing | api/use-my-page.ts |
-| 스파크 모으기 줄(오늘 목표 · 연속 학습 · 출석 · 모임 · 이달의 소통 · 랭킹 TOP 3 — 지금 상태 · 다 받음 흐리게) | GET /me/sparks (earnRules) · GET /me/progress (오늘 목표 · 연속 학습) · GET /me/rewards?currency=sparks | change · existing · new | state/rewards-overview.ts sparkOverview · data/my.ts SPARK_* |
-| 스파크 줄 누르면 받은 기록 창 — 그 방법으로 받은 날짜 · +스파크 (최근 것부터) · 받은 횟수 · 합 → 아래 [○○ 스파크 모으러 가기] (2026-12-05) | GET /me/rewards?currency=sparks&type={goal\|streak\|attend\|meet\|post\|rank}&size=30 | new | components/rewards/spark-log-sheet.tsx · state/rewards-overview.ts history · goLabel |
-| 이번 주 포인트 · 순위 · 모으는 방법 칩 (매주 월요일 0부터) | GET /me/mypage (ranking) | existing | state/rewards-overview.ts pointOverview |
+| 스파크 모으기 줄(오늘 목표 · 연속 학습 · 출석 · 모임 · 이달의 소통 · 랭킹 TOP 3 — 지금 상태 · 다 받음 흐리게) | GET /me/sparks (earnRules) · GET /me/progress (오늘 목표 · 연속 학습) · GET /me/sparks/history | change · existing · existing | state/rewards-overview.ts sparkOverview · data/my.ts SPARK_* |
+| 스파크 줄 누르면 받은 기록 창 — 그 방법으로 받은 날짜 · +스파크 (최근 것부터) · 받은 횟수 · 합 → 아래 [○○ 스파크 모으러 가기] (2026-12-05) | GET /me/sparks/history (최근 180일 · 앱이 reason 으로 거름) | existing | components/rewards/spark-log-sheet.tsx · state/rewards-overview.ts history · goLabel |
+| 이번 주 포인트 · 순위 · 모으는 방법 칩 (매주 월요일 0부터) — 사유마다 이번 주 포인트 | GET /me/mypage (ranking) · GET /me/points (weekWays) | existing | api/points.ts · state/rewards-overview.ts pointOverview |
 
-기기에만 저장 (API 없음): ?tab= 칸까지 내려가기 · 열린 자세히 보기 창. 보상 지급은 서버가 조건을 채우면 해요 (앱 grantReward 는 가짜 서버).
+기기에만 저장 (API 없음): ?tab= 칸까지 내려가기 · 열린 자세히 보기 창. 보상 지급은 서버가 해요 — 밤 00:30 정산 · 운영자 수동 지급 → 알림 REWARD (앱 grantReward 는 가짜 서버).
 
 ### 랭킹 · 퀘스트 — `app/me/ranking.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |

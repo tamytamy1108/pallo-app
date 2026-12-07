@@ -7678,6 +7678,8 @@ paths:
 
         언제: 단계 화면 열 때 · 같은 과의 다른 단계는 받아 둔 값 그대로 (10분 캐시)
 
+        (2026-12-06) 영어 Lv.0 ~ 2 과는 서버 GET /study-map/lessons/{setNumber} 로 받아요 — 이 제안은 Lv.3 · 4 · 일본어 · 상황 장면에 남아요.
+
         id: 교재 '레벨-과' (0-1 · 1-1 · 2-1 · 3-101 · 4-101) · 상황 장면은 맵 데이터 장면 줄의 contentId (travel-1). 없으면 404 → 앱 '준비 중'.
 
         응답 = kind 로 나뉘는 다섯 모양 (앱 TS 타입 그대로):
@@ -7767,9 +7769,10 @@ paths:
         레벨 3 · 4 는 교재가 계속 바뀌어요 — 세트가 있는 최근 등록 교재 최대 10권(최신 먼저)이 과, 교재마다 번호가 가장 작은 세트 하나. 앱은 교재를 앱 과에 이어(lessonNo, 없으면 제목) 라이브러리와 같은 '1회 · 2회' 이름 · 순서로 보여요.
         맵에 나온 과는 모두 열린 과예요. 교재 · 세트가 없으면 units 빈 배열 (앱은 '열린 교재 없음' 안내).
         레벨 5 · 범위 밖은 400. 일본어는 아직 맵에 없어 앱에 든 목록(GET /library/books 제안) 그대로.
+        summary (2026-12-06): 레벨 0 · 1 · 2 과마다 과 화면 위 요약(부제 · 오늘의 패턴 · 기본 문장 · 역할극 이름) — 앱 라이브러리 책장이 레벨 0 · 1 · 2 를 한 번씩 불러 과 목록 · 요약을 끼워요. 과 콘텐츠는 GET /study-map/lessons/{setNumber}.
       x-status: change
       x-backend: MobileStudyMapController GET /app/api/v2/study-map?language&level → StudyMapResponse {level, units[]
-        (StudyMapUnitResponse textbookId · textbookTitle · setNumber · setName)} (StudyMapReadService, 2026-12-01)
+        (StudyMapUnitResponse textbookId · textbookTitle · setNumber · setName · summary)} (StudyMapReadService, 2026-12-01 · summary 2026-12-06)
       x-gap: (2026-12-02) StudyMapUnitResponse 에 lessonNo(선택 · 앱 과 번호, 예 101) 추가 — 레벨 3 · 4 교재를 앱 과(레슨 콘텐츠 · 진도 키 '3-101' · 비회원 첫 회)에 잇는 값.
         없으면 앱이 교재 제목으로 앱 과를 찾고(대소문자 · 기호 무시), 이어지지 않는 교재는 맵에서 빼요 — 제목이 바뀌면 맵에서 사라질 수 있어요.
         과 진도 · 잠김 · 보상 상자는 이 응답에 없어요 — 진도 키는 앱 과 번호예요 (라이브러리 · 레슨과 같은 키). 칩 이름 · 순서('1과' · '1회')는 앱이 라이브러리 교재 목록 순서로 붙여요
@@ -7804,6 +7807,53 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+      x-domain: learn
+  "/study-map/lessons/{setNumber}":
+    get:
+      tags:
+        - 학습 · 레슨
+      operationId: getStudyMapLesson
+      summary: 스터디 맵 과 하나의 학습 콘텐츠 (레벨 0 · 1 · 2)
+      description: |
+        화면: app/lesson0/[step].tsx (Lv.0) · app/lesson/[step].tsx (Lv.1 · 2) · 과 화면 · 라이브러리 책장 (영어 Lv.0 ~ 2, 실서버 모드)
+        규칙(2026-12-06): GET /study-map 과 같은 교재(그 레벨 최근 등록 교재)의 퀴즈 세트 setNumber 전체 — 콘솔 교재 관리 세트 상세(QuizSetResponse)와 같은 모양이고, 앱이 레벨별 레슨 모양(Lesson0 · LessonData)으로 바꿔요.
+        세트가 없으면 404 → 앱 '준비 중'. 레벨 3 · 4 · 일본어 · 상황 장면은 아직 앱에 든 데이터 그대로 (GET /lessons/{id} 제안).
+        textbookId + setNumber 는 AI 프리토킹 등 세트를 가리킬 때 같이 써요.
+      x-status: existing
+      x-backend: "MobileStudyMapController GET /app/api/v2/study-map/lessons/{setNumber}?language&level → StudyLessonResponse {textbookId, textbookTitle, level, set(QuizSetResponse)} (StudyMapReadService.lesson · 2026-12-06)"
+      x-screens:
+        - app/lesson0/[step].tsx
+        - app/lesson/[step].tsx
+        - app/book/[id].tsx
+      x-app-code: api/study-lesson.ts · api/learn.ts · api/study-map.ts
+      parameters:
+        - name: setNumber
+          in: path
+          required: true
+          description: 교재 안 세트 번호 = 과 번호
+          schema: { type: integer, minimum: 1 }
+        - name: language
+          in: query
+          required: true
+          schema: { type: string, example: ENGLISH }
+        - name: level
+          in: query
+          required: true
+          description: 레벨 0 ~ 2
+          schema: { type: integer, minimum: 0, maximum: 2 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyLesson"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: learn
   /library/books:
     get:
@@ -12021,6 +12071,8 @@ paths:
         화면: 레슨 단계 · 상황 장면 성공 (api/home.ts sendQuestDone — 보내고 잊어요)
 
         규칙: 설정 shareProgress(GET /me/notification-settings) 가 켜져 있으면 서버가 내 팔로워에게 알려요. 여러 개는 서버가 묶어 보내요.
+
+        (2026-12-06) 실서버에 이 경로가 없어 앱은 퀘스트 성공 알리기를 잠시 숨겼어요 (state/quest-share.ts) — 만들면 다시 켜요.
       x-status: new
       x-screens:
         - app/lesson/[step].tsx
@@ -12243,81 +12295,67 @@ paths:
   /me/rewards:
     get:
       tags:
-        - 캐릭터 · 상점
-      operationId: listMyRewardLedger
-      summary: 포인트 · 스파크 장부 (받은 · 쓴 내역)
-      description: >
-        state/ledger.ts 의 가짜 서버를 대신해요. 앱이 직접 '주기(POST)'를 부르지 않아요 —
-
-        단계 완료 · 출석 · 구간 건너뛰기 같은 원래 API 를 서버가 처리하면서 장부에 쌓아요(이벤트 id 로 중복 막기: 'step:1:1:pat' · 'attend:2026-11-23:1', 화폐마다 한 번).
-
-        잔액(weekPoints · sparks)은 GET /me/mypage summary · GET /me/sparks 로.
-
-        스파크 받은 기록 창 (2026-12-05): 내 리워드 › 스파크 모으기 줄(오늘 목표 · 연속 학습 · 출석 · 모임 · 이달의 소통 · 랭킹)을 누르면
-        그 방법으로 받은 기록을 최근 것부터 보여 줘요 (날짜 · +스파크, 받은 횟수 · 합). 앱은 지금 기기 장부에서 type 으로 걸러 최근 30개를 써요 →
-        서버는 `currency=sparks&type=goal` 처럼 type 으로 거르고 size 로 잘라 주세요.
-      x-status: new
-      x-inventory: A3
-      x-screens:
-        - state/ledger.ts
-        - app/me/customize.tsx
-        - app/me/rewards.tsx
-        - components/rewards/spark-log-sheet.tsx
-      x-app-code: state/ledger.ts RewardEvent · award · listRewards · state/rewards-overview.ts sparkOverview history
-      parameters:
-        - name: currency
-          in: query
-          required: false
-          schema:
-            type: string
-            enum:
-              - points
-              - sparks
-        - name: type
-          in: query
-          required: false
-          description: 받은 방법 하나로 거르기 (스파크 받은 기록 창 · 2026-12-05). 없으면 모두.
-          schema:
-            $ref: "#/components/schemas/RewardEventType"
-        - $ref: "#/components/parameters/Cursor"
-        - $ref: "#/components/parameters/Size"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RewardLedgerPage"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-      x-domain: my
-  /me/rewards/status:
-    get:
-      tags:
         - 진도 · 보상
-      operationId: getMyRewardStatus
-      summary: 내 리워드 — 시즌 · 랭킹 보상 진행 (받음 · 진행 중 · 기간 끝남)
+      operationId: listMyRewards
+      summary: 내 리워드 — 보상 아이템 (진행 · 받음 · 기간 끝남)
       description: |
-        화면: 마이 › 내 리워드(app/me/rewards.tsx) 보상 카드 가로 줄 · 자세히 보기 창(components/rewards/detail-sheet.tsx) · 꾸미기 잠긴 시즌 아이템.
-        보상 규칙(산타 세트 '12월 출석 7일' · 황금 왕관 '주간 랭킹 TOP 3' · 금메달 '지점 대항전 우승' · 프로 출석률 보상)마다 지금까지 센 수 · 받은 때를 줘요.
-        지금은 기기 값(state/rewards.ts progress · got)과 앱 고정 규칙(data/rewards.ts REWARDS)이라, 12월 출석 수는 샘플(4)이에요 — 서버가 이번 달 출석을 세어 주세요.
-        지급은 서버가 해요 (조건을 채우면 아이템을 넣고 알림 → href /me/rewards). 앱은 POST 하지 않아요.
-        프로 보상(pro=true)은 프로 · 스텝에게만 내려 주세요 (이미 받은 건 계속).
-        같은 화면의 나머지 값: 스파크 잔액 GET /me/sparks · 이번 주 포인트 · 순위 · 3위 점수 GET /me/mypage ranking · 받은 스파크 내역 GET /me/rewards?currency=sparks.
-        (앱 주석의 'GET /me/rewards' 는 장부 경로와 겹쳐서 /me/rewards/status 로 제안 · 2026-12-04)
-      x-status: new
+        화면: 마이 › 내 리워드(app/me/rewards.tsx) 보상 카드 가로 줄 · 자세히 보기 창(components/rewards/detail-sheet.tsx) · 꾸미기 잠긴 시즌 아이템 · '보상을 받았어요' 창.
+        규칙(2026-12-06 백엔드): 보상 규칙은 app-hub 보상 관리에서 정해요(이름 · 조건 · 기준 · 기간 · 아이템). 노출 중 보상(프로 보상은 프로에게만) + 내가 받은 보상, 콘솔 순서 → 코드 순.
+        지급은 서버가 해요 — 밤 00:30 정산(조건을 채운 회원) · 운영자 수동 지급. 받으면 인앱 알림 + 푸시(REWARD) → /me/rewards?tab=rewards. 받은 아이템은 GET /me/avatar owned 에 더해져요.
+        phase 는 서버가 오늘(KST)로 정해요 — 받음이 먼저(기간이 끝났어도 받았으면 GOT). 앱은 grantedAt 이 있고 seen=false 인 보상으로 받은 창을 띄우고 POST /me/rewards/seen 으로 표시해요.
+        (예전 제안 GET /me/rewards 장부 · GET /me/rewards/status 는 이것과 GET /me/sparks/history · GET /me/points weekWays 로 바뀌어 뺐어요 · 2026-12-07)
+      x-status: existing
+      x-backend: "MobileRewardV2Controller GET /app/api/v2/me/rewards → List<MyRewardV2Response> (MyRewardReadService · 2026-12-06)"
       x-screens:
         - app/me/rewards.tsx
         - components/rewards/detail-sheet.tsx
         - app/me/customize.tsx
-      x-app-code: data/rewards.ts REWARDS · state/rewards.ts · state/reward-status.ts · state/rewards-overview.ts
+      x-app-code: api/rewards.ts · api/use-rewards.ts · state/reward-status.ts · state/rewards-overview.ts (가짜 서버 = data/rewards.ts REWARDS · state/rewards.ts)
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/MyRewardStatus"
+                type: array
+                items:
+                  $ref: "#/components/schemas/MyReward"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: my
+  /me/rewards/seen:
+    post:
+      tags:
+        - 진도 · 보상
+      operationId: markMyRewardsSeen
+      summary: "'보상을 받았어요' 창을 본 보상 표시"
+      description: |
+        화면: 내 리워드 · 앱 어디서든 뜨는 '보상을 받았어요' 창을 닫을 때 띄운 보상 코드만 보내요.
+        멱등 — 받지 않은 코드 · 이미 본 보상은 건너뛰어요. codes 1 ~ 100개.
+      x-status: existing
+      x-backend: "MobileRewardV2Controller POST /app/api/v2/me/rewards/seen (MyRewardSeenRequest {codes}) → 204 (MyRewardService.markSeen · 2026-12-06)"
+      x-screens:
+        - app/me/rewards.tsx
+      x-app-code: api/rewards.ts markRewardsSeen · api/use-rewards.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [codes]
+              properties:
+                codes:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: { type: string }
+                  example: [SANTA_2026]
+      responses:
+        "204":
+          $ref: "#/components/responses/NoContent"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
@@ -12329,12 +12367,12 @@ paths:
       summary: 내 포인트 (이번 주 · 이번 달)
       description: |
         규칙 (2026-12-03): KST 이번 주(월요일부터) · 이번 달 포인트. 포인트는 앱이 쌓지 않아요 — 단계 끝내기 · 출석 · 모임 · 이달의 소통(글 · 댓글 · 후기 · 고마워요) 같은 원래 동작을 서버(RewardService)가 처리하며 장부에 남겨요.
-        앱은 아직 이 API 를 안 불러요 (단계 끝내기 응답 weekPoints · GET /me/mypage 를 써요).
+        weekWays (2026-12-06): 이번 주 포인트를 어디서 모았는지 사유마다 한 줄 (STEP_COMPLETE 학습 · SESSION_ATTEND 출석 · QUICK_ANSWER_BONUS 빠른 답, 순서 고정 · 없으면 0) — 내 리워드 '이번 주 포인트' 칸.
       x-status: existing
-      x-backend: "MobilePointV2Controller GET /app/api/v2/me/points → MyPointsV2Response {weekStart, weekPoints, monthStart, monthPoints} (2026-12-03)"
+      x-backend: "MobilePointV2Controller GET /app/api/v2/me/points → MyPointsV2Response {weekStart, weekPoints, monthStart, monthPoints, weekWays[]} (2026-12-03 · weekWays 2026-12-06)"
       x-screens:
-        - app/(app)/(tabs)/my.tsx
-      x-app-code: "(아직 안 부름)"
+        - app/me/rewards.tsx
+      x-app-code: api/points.ts · api/use-reward-ledgers.ts · state/rewards-overview.ts pointOverview
       responses:
         "200":
           description: OK
@@ -12585,6 +12623,31 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MySparks"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: my
+  /me/sparks/history:
+    get:
+      tags:
+        - 캐릭터 · 상점
+      operationId: getMySparkHistory
+      summary: 스파크 받은 기록 (최근 180일)
+      description: |
+        화면: 마이 › 내 리워드 '스파크 모으기' 줄마다 상태(오늘 받았는지 · 이번 주 몇 번) · 줄을 누르면 받은 기록 창(components/rewards/spark-log-sheet.tsx — 날짜 · +스파크 · 받은 횟수 · 합) · 맨 위 '이번 주 받은 스파크'.
+        규칙: 받은 줄만(쓴 줄 · 관리자 조정 없음), 회수된 줄은 빼요. 최근 것부터, since(오늘 - 180일 KST 00:00) 이후 · 최대 500줄. 방법별 거르기는 앱이 reason 으로 해요.
+      x-status: existing
+      x-backend: "MobileSparkV2Controller GET /app/api/v2/me/sparks/history → MySparkHistoryV2Response {since, rows[{reason, amount, occurredAt}]} (SparkReadService.history · 2026-12-06)"
+      x-screens:
+        - app/me/rewards.tsx
+        - components/rewards/spark-log-sheet.tsx
+      x-app-code: api/sparks.ts · api/use-reward-ledgers.ts · state/rewards-overview.ts sparkOverview history
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MySparkHistory"
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
@@ -17004,12 +17067,21 @@ components:
         listenShuffle: { type: boolean }
     MyPointsV2:
       type: object
-      required: [weekStart, weekPoints, monthStart, monthPoints]
+      required: [weekStart, weekPoints, monthStart, monthPoints, weekWays]
       properties:
         weekStart: { type: string, format: date }
         weekPoints: { type: integer }
         monthStart: { type: string, format: date }
         monthPoints: { type: integer }
+        weekWays:
+          type: array
+          description: 이번 주 포인트를 어디서 모았는지 — 사유마다 한 줄 (순서 고정 · 없으면 0 · 2026-12-06)
+          items:
+            type: object
+            required: [reason, points]
+            properties:
+              reason: { type: string, enum: [STEP_COMPLETE, SESSION_ATTEND, QUICK_ANSWER_BONUS], description: 학습 · 출석 · 빠른 답 }
+              points: { type: integer, description: 받은 것 - 회수된 것 }
     MemberMeetsV2:
       type: object
       description: MemberMeetsV2Response
@@ -27632,153 +27704,54 @@ components:
                   - MEMBER
                   - PRO
                 description: PRO = 프로 · 스텝에게만 보여요 (프로로 참여 · 출석률 우수). 없으면 MEMBER (A35 · 2026-11-27)
-    RewardEventType:
-      type: string
-      description: >
-        받은 · 쓴 방법 (state/ledger.ts RewardType, 늘리기만) — step 단계 처음 끝냄 · speed 빠른 답 보너스 · skip 구간 건너뛰기 ·
-        attend 세션 출석 · shop 상점에서 씀 · goal 오늘 목표 달성 · streak 연속 학습 · meet 모임 참여 · post 이달의 소통 (2026-12-05 — 예전 첫 글 · 첫 인사, 장부 id talk:YYYY-MM) · rank 주간 랭킹 TOP
-      enum:
-        - step
-        - speed
-        - skip
-        - attend
-        - shop
-        - goal
-        - streak
-        - meet
-        - post
-        - rank
-    RewardEvent:
+    MyReward:
       type: object
-      description: state/ledger.ts RewardEvent
-      required:
-        - id
-        - type
-        - currency
-        - amount
-        - at
+      description: 백엔드 MyRewardV2Response — 내 리워드 보상 카드 한 장 (2026-12-06)
+      required: [code, name, description, conditionType, threshold, times, items, progress, need, seen, phase]
       properties:
-        id:
+        code: { type: string, example: SANTA_2026 }
+        name: { type: string, example: 산타 세트 }
+        description: { type: string, description: 조건 한 줄 — 카드 · 자세히 보기 · 잠긴 아이템 토스트에 그대로, example: 12월 출석 7일 }
+        conditionType:
           type: string
-          description: 이벤트 id (같은 일로 두 번 안 받게)
-          example: attend:2026-11-23:1
-        type:
-          $ref: "#/components/schemas/RewardEventType"
-        currency:
+          enum: [ATTENDANCE_DAYS, WEEKLY_RANK_TOP, BRANCH_LEAGUE_WIN]
+          description: 출석 일수(매일 셈) · 주간 랭킹 TOP n(주마다) · 지점 대항전 n위 안(달마다)
+        threshold: { type: integer, description: 기준 숫자(출석 일수 · 순위 · 지점 순위), example: 7 }
+        times: { type: integer, description: 달성해야 하는 주 · 달 수 (출석 일수는 1), example: 1 }
+        startsOn: { type: [string, "null"], format: date, description: 기간 첫날 (없으면 늘) }
+        endsOn: { type: [string, "null"], format: date, description: 기간 마지막 날 (포함) }
+        items:
+          type: array
+          description: 들어오는 꾸미기 아이템 키 (가진 것 키와 같은 모양 — 배경은 'bg:'+code)
+          items: { type: string }
+          example: [h-santa, f-beard, "bg:snow"]
+        progress: { type: integer, description: "지금까지 채운 수 — 출석 일수는 기간 안 출석한 날, 랭킹 · 대항전은 달성한 주 · 달 수", example: 4 }
+        need: { type: integer, description: "채워야 하는 수 — 출석 일수는 threshold, 나머지는 times", example: 7 }
+        grantedAt: { type: [string, "null"], format: date-time, description: 받은 때 (회수됐거나 못 받았으면 null) }
+        seen: { type: boolean, description: 받은 창을 봤는지 (못 받았으면 false) }
+        phase:
           type: string
-          enum:
-            - points
-            - sparks
-        amount:
-          type: integer
-          description: 받으면 + 쓰면 -
-          example: 30
-        label:
-          type:
-            - string
-            - "null"
-          description: 표시용 한 줄
-          example: 하남점 세션 출석
-        at:
-          type: string
-          format: date-time
-    MyRewardStatus:
+          enum: [UPCOMING, OPEN, GOT, ENDED]
+          description: 기간 전 · 세는 중(기간 없는 보상은 늘) · 받음 · 기간 끝나고 못 받음 — 서버가 오늘(KST)로 정해요
+        daysLeft: { type: [integer, "null"], description: 남은 날(오늘 포함) — 기간이 있고 세는 중일 때만 }
+    MySparkHistory:
       type: object
-      description: 내 리워드 보상 진행 (규칙 순서대로 · 화면이 받음 · 진행 중 · 기간 끝남으로 나눠요)
-      required:
-        - rows
+      description: 백엔드 MySparkHistoryV2Response — 스파크 받은 기록 (받은 줄만 · 회수된 줄 뺌 · 최근 것부터)
+      required: [since, rows]
       properties:
+        since: { type: string, format: date-time, description: 이 때(KST 00:00) 이후 기록만 }
         rows:
           type: array
           items:
-            $ref: "#/components/schemas/RewardGoal"
-    RewardGoal:
-      type: object
-      description: 보상 하나 (data/rewards.ts RewardRule + 내 진행)
-      required:
-        - id
-        - name
-        - items
-        - rule
-        - need
-        - unit
-        - progress
-      properties:
-        id:
-          type: string
-          example: santa
-        name:
-          type: string
-          example: 산타 세트
-        items:
-          type: array
-          description: 들어오는 꾸미기 아이템 id (배경은 'bg:' 붙임)
-          items:
-            type: string
-          example: [h-santa, f-beard, w-santa, s-snow, "bg:snow"]
-        rule:
-          type: string
-          example: 12월 출석 7일
-        short:
-          type:
-            - string
-            - "null"
-          description: 좁은 칸에 쓰는 짧은 조건
-        need:
-          type: integer
-          example: 7
-        unit:
-          type: string
-          example: 일
-        act:
-          type:
-            - string
-            - "null"
-          description: 남은 만큼 한 줄의 하는 일 ('2일 더 출석하면 받아요') — 없으면 '채우면'
-          example: 출석하면
-        window:
-          type:
-            - string
-            - "null"
-          description: 기간 글자 (없으면 늘)
-          example: 12.1 ~ 12.31
-        from:
-          type:
-            - string
-            - "null"
-          format: date
-          description: 기간 첫날 (진행 중 · 시작 전 · 기간 끝남 · 남은 날 계산)
-          example: 2026-12-01
-        to:
-          type:
-            - string
-            - "null"
-          format: date
-          description: 기간 마지막 날
-          example: 2026-12-31
-        pro:
-          type: boolean
-          description: 프로만 받는 보상
-        progress:
-          type: integer
-          minimum: 0
-          description: 지금까지 센 수 (need 를 넘지 않아요). 랭킹 · 대항전처럼 한 번이면 되는 보상은 0 또는 1
-          example: 4
-        gotAt:
-          type:
-            - string
-            - "null"
-          format: date-time
-          description: 받은 때 (아직이면 null)
-    RewardLedgerPage:
-      allOf:
-        - $ref: "#/components/schemas/CursorPage"
-        - type: object
-          properties:
-            rows:
-              type: array
-              items:
-                $ref: "#/components/schemas/RewardEvent"
+            type: object
+            required: [reason, amount, occurredAt]
+            properties:
+              reason:
+                type: string
+                enum: [DAILY_GOAL, STUDY_STREAK, SESSION_ATTEND, PRO_ATTEND, HANGOUT_JOIN, CLUB_MEETING_ATTEND, FIRST_POST, WEEKLY_RANK_TOP, PRO_MONTHLY_ATTENDANCE]
+                description: 받은 사유 (FIRST_POST = 앱의 '이달의 소통' 줄)
+              amount: { type: integer, example: 30 }
+              occurredAt: { type: string, format: date-time }
     MemberMembershipStatus:
       type: string
       enum:
@@ -29215,6 +29188,53 @@ components:
           type: integer
           description: (추가 · 2026-12-02) 이 교재의 앱 과 번호 (/lessons/{lv}-{no} 의 no · 진도 키). 레벨 3 · 4 교재를 앱 과에 잇는 값 — 없으면 앱이 교재 제목으로 찾아요
           example: 101
+        summary:
+          oneOf:
+            - $ref: "#/components/schemas/StudyLessonSummary"
+            - type: "null"
+          description: 과 화면 위 요약 (레벨 0 · 1 · 2 · 2026-12-06) — 레벨 3 · 4 는 null
+    StudyLessonSummary:
+      type: object
+      description: 백엔드 StudyLessonSummaryResponse — 라이브러리 과 목록 · 과 화면 위 요약 카드
+      required: [subtitle, patterns, bases]
+      properties:
+        subtitle: { type: string, description: 레벨 1 · 2 대화문 부제 (없으면 빈 문자열) }
+        patterns:
+          type: array
+          description: 오늘의 패턴 (레벨 1 · 2, 등록 순서 — 레벨 0 은 빈 목록)
+          items:
+            type: object
+            required: [pattern, highlight, meaning]
+            properties:
+              pattern: { type: string, example: "I'd like to + 동사" }
+              highlight: { type: string, example: "I'd like to" }
+              meaning: { type: string, example: ~하고 싶어요 }
+        bases:
+          type: array
+          description: 오늘의 퍼즐 기본 문장 (레벨 0, 등록 순서 — 레벨 1 · 2 는 빈 목록)
+          items:
+            type: object
+            required: [text, translation, verbKind]
+            properties:
+              text: { type: string, example: I am happy. }
+              translation: { type: string, example: 나는 행복해요 }
+              verbKind: { type: string, description: 동사 종류 (be동사 · 일반동사 · 조동사 라벨은 앱이 붙여요) }
+        rolePlayTitle: { type: [string, "null"], description: 상황 역할극 이름 (레벨 2) }
+    StudyLesson:
+      type: object
+      description: 백엔드 StudyLessonResponse — 스터디 맵 과 하나의 학습 콘텐츠 (2026-12-06)
+      required: [textbookId, textbookTitle, level, set]
+      properties:
+        textbookId: { type: string, format: uuid }
+        textbookTitle: { type: string }
+        level: { type: integer, minimum: 0, maximum: 2 }
+        set:
+          type: object
+          description: >
+            콘솔 교재 관리 퀴즈 세트 상세(QuizSetResponse)와 같은 모양 — setNumber · setName · defaultVoiceId · speakers · dialogue · patterns · wordBank ·
+            lookFind · myStory · speakingQuiz · speakingChallenges · freeTalk · myStoryGuide · rolePlay · basic(Lv.0) · topic · debate · createdAt · updatedAt.
+            자세한 모양은 관리자 API(교재 관리) 문서를 따라요.
+          additionalProperties: true
     ProsNoteQuestion:
       type: object
       description: 백엔드 ProsNoteQuestionResponse — 질문 · AI 답. status 는 시각을 반영해요 (오래 멈춘 ANSWERING 은 FAILED)
