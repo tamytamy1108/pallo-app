@@ -10,7 +10,8 @@ import { CH_C, plainPosterFit, posterBg, posterWords, type Challenge } from '@/d
 
 /** 이 크기 이하 칸(순위 · 찜 · 마이 42 · 상세 58 · 동아리 썸네일 60)은 만든 카드 문구 첫 줄만 — 두 줄이면 글씨가 너무 작아요 (사용자 결정 2026-12-07 · 동아리 썸네일과 같게) */
 export const SMALL_CARD_MAX = 60;
-export const smallCardWords = (words: string[], size: number) => (size <= SMALL_CARD_MAX ? words.slice(0, 1) : words);
+// 세 줄 이상은 멤버가 적은 문구가 아니라 예시 문구(자유 MY / CHAL / LENGE — 안 적으면 이대로 올라가요)라 다 그려요 ('MY' 만 남지 않게)
+export const smallCardWords = (words: string[], size: number) => (size <= SMALL_CARD_MAX && words.length <= 2 ? words.slice(0, 1) : words);
 
 /**
  * 챌린지 네모 칸 (핫한 챌린지 순위 · 카드 왼쪽 · 상세 위): 연 사람이 올린 대표 사진.
