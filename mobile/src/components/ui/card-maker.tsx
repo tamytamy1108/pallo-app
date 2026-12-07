@@ -93,10 +93,13 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
     let next = clean(t);
     if (cardLineUnits(next) > maxLength) {
       const { head, tail, append } = editSpan(prev, next);
-      // 전체 바꾸기(앞 글이 하나도 안 남음)는 새 글이라 늘 한도까지
-      if (head === 0 && tail === 0) next = trimCardLine(next, maxLength);
+      // 가운데 고침 = 고친 자리 앞뒤로 앞 글이 남아 있어요 (맨 앞에 넣기는 앞 글이 통째로 뒤에 남아요).
+      // 앞이 안 남고 끝 한두 글자만 같으면(좋아요 → …모여요) 우연이라 전체 바꾸기로 봐요 (세 번째 리뷰 2026-12-07)
+      const middle = !append && tail > 0 && (head > 0 || tail === [...prev].length);
+      // 전체 바꾸기는 새 글이라 늘 한도까지
+      if (head === 0 && !middle) next = trimCardLine(next, maxLength);
       else if (cardLineUnits(next) > cardLineUnits(prev)) {
-        if (cardLineUnits(prev) > maxLength || !(append || tail === 0)) return;
+        if (cardLineUnits(prev) > maxLength || middle) return;
         next = trimCardLine(next, maxLength);
       }
     }
