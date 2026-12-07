@@ -13,7 +13,9 @@ import { StudyButton } from '@/components/ui/study-button';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { SPARK_ATTEND } from '@/data/my';
+import { SparkIcon } from '@/components/my/icons';
+import { ATTEND_POINTS } from '@/data/home';
+import { AV_RARE_C } from '@/data/my';
 import { haptic, sfx } from '@/lib/feedback';
 import { useFirstGuideDue } from '@/state/first-guide';
 import { useMe } from '@/state/me';
@@ -42,7 +44,6 @@ const BODY = {
 type Who = keyof typeof BODY;
 const ITEM = {
   bunny: require('@/assets/characters/av/h-bunny.png'),
-  shades: require('@/assets/characters/av/f-shades.png'),
   balloon: require('@/assets/characters/av/d-balloon.png'),
 } as const;
 
@@ -94,7 +95,7 @@ const JUMP = require('@/assets/characters/c-purple-jump-3d.png');
 type Slide = { key: string; tag: string; tint: string; title: string; desc: string; Mock: (p: { w: number }) => ReactNode };
 
 const SLIDES: readonly Slide[] = [
-  { key: 'attend', tag: '출석체크', tint: '#F6D5DD', title: '수업 날엔\n앱에서 출석체크', desc: '출석할 때마다 스파크가 쌓여요', Mock: AttendMock },
+  { key: 'attend', tag: '출석체크', tint: '#F6D5DD', title: '수업 날엔\n앱에서 출석체크', desc: '출석하면 포인트가 쌓여요', Mock: AttendMock },
   { key: 'invite', tag: '같이 갈래요?', tint: Colors.lavender, title: '팔로우한 멤버에게\n같이 가자고 해요', desc: '사전 출석체크하면 바로 보낼 수 있어요', Mock: InviteMock },
   { key: 'race', tag: '포인트 달리기', tint: Colors.skyMist, title: '팔로우한 멤버와\n포인트 달리기', desc: '프로필에서 누가 앞서 있는지 봐요', Mock: RaceMock },
   { key: 'dress', tag: '꾸미기', tint: '#FFF4B8', title: '모은 스파크로\n나의 팔로로 꾸미기', desc: '모자 · 소품 · 배경을 골라 입혀요', Mock: DressMock },
@@ -379,12 +380,21 @@ function AttendMock({ w }: { w: number }) {
       <Label>홈 · 오늘 수업</Label>
       <View style={{ width: w, height: h ? h * k : 220 }}>
         <View style={{ width: realW, transform: [{ scale: k }], transformOrigin: 'left top' }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
-          <SampleStudyCard name="3팀 영어 7시 30분" left="02:07" date="12.09" />
+          <SampleStudyCard name="영어 월수 8시" left="02:07" date="12.08" />
         </View>
       </View>
-      <View style={styles.toast}>
-        <PText style={styles.toastT}>{`${SAMPLE_NAME}님 출석했어요`}</PText>
-        <PText style={styles.toastB}>{`+${SPARK_ATTEND} 스파크`}</PText>
+      {/* 출석하면 뜨는 '출석 완료!' 의 보상 줄 (components/home/attend-sheet DoneView 와 같은 모양) */}
+      <View style={styles.doneBox}>
+        <PText style={styles.doneTitle}>출석 완료!</PText>
+        <View style={styles.reward}>
+          <PText style={styles.rewardText}>
+            출석 포인트 <PText style={styles.rewardNum}>{`+${ATTEND_POINTS}P`}</PText>
+          </PText>
+          <View style={styles.rewardLine} />
+          <PText style={styles.rewardText}>
+            이번 주 <PText style={styles.rewardNum}>1</PText>번째 출석
+          </PText>
+        </View>
       </View>
     </View>
   );
@@ -406,7 +416,7 @@ function InviteMock() {
             <Face who={r.name} size={34} />
             <View style={styles.flex}>
               <PText style={styles.mName}>{r.name}</PText>
-              <PText style={styles.mSub}>3팀 · 영어</PText>
+              <PText style={styles.mSub}>영어 월수 8시</PText>
             </View>
             <View style={[styles.box, r.on && styles.boxOn]}>{r.on ? <PText style={styles.boxT}>✓</PText> : null}</View>
           </View>
@@ -416,7 +426,7 @@ function InviteMock() {
       <View style={styles.sayRow}>
         <Face who={SAMPLE_NAME} size={34} />
         <View style={styles.say}>
-          <PText style={styles.sayT}>{`${SAMPLE_NAME}님이 오늘 19:30 영어 세션에 가요. 같이 갈래요?`}</PText>
+          <PText style={styles.sayT}>{`${SAMPLE_NAME}님이 오늘 20:00 영어 세션에 가요. 같이 갈래요?`}</PText>
         </View>
       </View>
     </View>
@@ -454,31 +464,35 @@ function RaceMock({ w }: { w: number }) {
 /** 4 · 꾸미기 무대 + 아이템 값 */
 function DressMock({ w }: { w: number }) {
   const items = [
-    ['토끼 머리띠', 300, ITEM.bunny],
-    ['하트 안경', 300, ITEM.shades],
-    ['하트 풍선', 180, ITEM.balloon],
+    ['토끼 머리띠', 300, '레어', ITEM.bunny],
+    ['하트 풍선', 180, '일반', ITEM.balloon],
   ] as const;
   return (
     <View style={styles.mFill}>
-      <Label>마이 › 꾸미기</Label>
+      <View style={styles.dressHead}>
+        <Label>마이 › 꾸미기</Label>
+        {/* 꾸미기 화면 위 줄 오른쪽 스파크 칸과 같은 모양 */}
+        <View style={styles.sparkRow}>
+          <SparkIcon />
+          <PText style={styles.sparkT}>1,240 스파크</PText>
+        </View>
+      </View>
       <View style={[styles.stage, { height: Math.min(w * 0.54, 150) }]}>
         <Image source={STAGE_BG} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
         <Dressed who="Tammy" width={w * 0.44} flag style={styles.stageBody} />
         <View style={styles.stageName}>
           <PText style={styles.stageNameT}>{SAMPLE_NAME}</PText>
         </View>
-        <View style={styles.stageBal}>
-          <PText style={styles.stageBalT}>1,240 스파크</PText>
-        </View>
       </View>
       <View style={styles.shop}>
-        {items.map(([name, price, art], i) => (
+        {items.map(([name, price, rare, art], i) => (
           <View key={name} style={[styles.item, i === 0 && styles.itemOn]}>
             <Image source={art} style={styles.itemArt} contentFit="contain" accessible={false} />
             <PText style={styles.itemN} numberOfLines={1}>
               {name}
             </PText>
-            <PText style={styles.itemP}>{`${price} 스파크`}</PText>
+            {/* 꾸미기 타일과 같이: 등급 · 값 (등급 색) */}
+            <PText style={[styles.itemP, { color: AV_RARE_C[rare] }]} numberOfLines={1}>{`${rare} · ${price} 스파크`}</PText>
           </View>
         ))}
       </View>
@@ -540,13 +554,13 @@ function TeamMock() {
           <View style={styles.flex}>
             <PText style={styles.plan}>PREMIUM</PText>
             <Kv k="연기 · 변경" v="3회" />
-            <Kv k="팀" v="2팀 · 주 2회" />
+            <Kv k="팀" v="1팀 · 주 2회" />
           </View>
         </View>
         <View style={styles.tl}>
           {[
-            ['화', '19:30', '3팀 영어 · Lv.2'],
-            ['목', '20:00', '5팀 영어 · Lv.2'],
+            ['월', '20:00', '영어 월수 8시 · Lv.2'],
+            ['수', '20:00', '영어 월수 8시 · Lv.2'],
           ].map(([d, t, team]) => (
             <View key={d} style={styles.tlRow}>
               <PText style={styles.tlDay}>{d}</PText>
@@ -709,28 +723,6 @@ const styles = StyleSheet.create({
   boxOn: { backgroundColor: Colors.yellow },
   boxT: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16, color: Colors.ink },
 
-  // 1 출석
-  slate: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, overflow: 'hidden' },
-  stripe: { borderBottomWidth: 2, borderColor: Colors.ink },
-  cells: { flexDirection: 'row', borderTopWidth: 2, borderBottomWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
-  cell: { flex: 1, paddingVertical: 7, paddingHorizontal: 9, borderRightWidth: 2, borderColor: Colors.ink, gap: 2 },
-  cellWide: { flex: 1.5 },
-  cellLast: { borderRightWidth: 0, flex: 0.8 },
-  cellK: { fontFamily: Font.body900, fontSize: 9.5, lineHeight: 13, color: Colors.inkSub },
-  cellV: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: Colors.ink },
-  cellNum: { fontFamily: Font.display, fontSize: 16, lineHeight: 19, color: Colors.ink, fontVariant: ['tabular-nums'] },
-  ready: { padding: 12, gap: 8, backgroundColor: Colors.rosePink, overflow: 'hidden' },
-  // body-purple-lash 520×332 — READY 칸 오른쪽 아래, 칸 선 안쪽에 (선에 닿지 않게)
-  readyPallo: { position: 'absolute', right: 8, bottom: 8, width: 86, height: 86 * (332 / 520) },
-  readyK: { fontFamily: Font.display, fontSize: 10, lineHeight: 13, color: Colors.ink },
-  readyH: { fontFamily: Font.display, fontSize: 15, lineHeight: 19, letterSpacing: -0.4, color: Colors.ink },
-  checked: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4, paddingRight: 14, paddingVertical: 4, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.cream },
-  checkDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center' },
-  checkMark: { fontFamily: Font.body900, fontSize: 13, lineHeight: 17, color: Colors.white },
-  checkedT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.ink },
-  toast: { marginTop: 'auto', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44, paddingHorizontal: 14, borderRadius: 16, backgroundColor: Colors.ink },
-  toastT: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18, color: Colors.white },
-  toastB: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.yellow },
 
   // 2 같이 갈래요
   pickList: { gap: 6, marginBottom: 4 },
@@ -761,13 +753,20 @@ const styles = StyleSheet.create({
   itemArt: { width: 40, height: 30, marginBottom: 2 },
   face: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.skyMist, overflow: 'hidden', alignItems: 'center' },
   studyBody: { marginTop: 14 },
+  dressHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sparkRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  sparkT: { fontFamily: Font.display, fontSize: 12, lineHeight: 16, color: Colors.ink },
+  doneBox: { alignItems: 'center', gap: 6, paddingVertical: 10, borderRadius: 16, borderWidth: 2, borderColor: Colors.line, backgroundColor: Colors.cream },
+  doneTitle: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21, color: Colors.ink },
+  reward: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  rewardText: { paddingHorizontal: 10, fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: Colors.ink },
+  rewardNum: { fontFamily: Font.display, fontSize: 12.5, lineHeight: 18, color: Colors.purple },
+  rewardLine: { width: 2, alignSelf: 'stretch', backgroundColor: Colors.line },
   stageName: { position: 'absolute', top: 8, left: 8, height: 22, paddingHorizontal: 8, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center' },
   stageNameT: { fontFamily: Font.display, fontSize: 10.5, lineHeight: 14, color: Colors.ink },
-  stageBal: { position: 'absolute', bottom: 8, right: 8, height: 22, paddingHorizontal: 9, borderRadius: 11, backgroundColor: Colors.ink, justifyContent: 'center' },
-  stageBalT: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, color: Colors.yellow },
   shop: { flexDirection: 'row', gap: 6 },
-  item: { flex: 1, minWidth: 0, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 12, borderWidth: 2, borderColor: Colors.line, backgroundColor: Colors.cream, alignItems: 'center', gap: 2 },
-  itemOn: { borderColor: Colors.ink, backgroundColor: '#FFF4B8' },
+  item: { flex: 1, minWidth: 0, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 14, borderWidth: 2, borderColor: Colors.line, backgroundColor: Colors.white, alignItems: 'center', gap: 2 },
+  itemOn: { borderWidth: 2.5, borderColor: Colors.purple, backgroundColor: Colors.lavender },
   itemN: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16, color: Colors.ink },
   itemP: { fontFamily: Font.body800, fontSize: 10.5, lineHeight: 14, color: Colors.inkSub },
 
