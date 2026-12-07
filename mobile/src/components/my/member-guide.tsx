@@ -10,6 +10,7 @@ import { Box, Icon, Lift } from '@/components/account/parts';
 import { CHECK_PATH, LineIcon } from '@/components/home/icons';
 import { SampleStudyCard } from '@/components/home/session-card';
 import { Button } from '@/components/ui/button';
+import { TopBar } from '@/components/ui/top-bar';
 import { Pressable } from '@/components/ui/pressable';
 import { LayerModal } from '@/components/ui/sheet-stack';
 import { StudyButton } from '@/components/ui/study-button';
@@ -89,6 +90,8 @@ const OUTFIT: Record<Who, readonly Wear[]> = {
 const HAND = W(ITEM.balloon, [0.8462, -0.5321, 0.2615, 0.8715]);
 /** 꾸미기 무대 배경 (벚꽃) */
 const STAGE_BG = require('@/assets/characters/av/bg-cherry.png');
+/** 서현 프로필 무대 배경 (카페) */
+const CAFE_BG = require('@/assets/characters/av/bg-cafe.png');
 /** av/body-*.png 520×332 */
 const BODY_RATIO = 332 / 520;
 
@@ -407,15 +410,18 @@ function AttendMock({ w }: { w: number }) {
 /**
  * 실제 화면 크기(화면 폭 − 32)로 그린 뒤 칸 폭에 맞게 줄여 보여 줘요 — 예시가 실제 화면과 같은 비율 · 같은 글자로 보이게.
  */
-function Scaled({ w, full = false, children }: { w: number; full?: boolean; children: ReactNode }) {
+function Scaled({ w, full = false, maxH, children }: { w: number; full?: boolean; maxH?: number; children: ReactNode }) {
   const { width } = useWindowDimensions();
   // full: 화면 끝까지 차는 시트(아래에서 올라오는 창) · 아니면 양옆 16 여백 안 카드
   const realW = Math.min(width, 480) - (full ? 0 : 32);
   const k = w / realW;
   const [h, setH] = useState(0);
+  // maxH 보다 길면 아래쪽을 보여 줘요 (화면을 조금 내려 본 것처럼 — 위가 잘려요)
+  const shown = h ? (maxH ? Math.min(h * k, maxH) : h * k) : 220;
+  const skip = h && maxH && h * k > maxH ? h * k - maxH : 0;
   return (
-    <View style={{ width: w, height: h ? h * k : 220, overflow: 'hidden' }}>
-      <View style={{ width: realW, transform: [{ scale: k }], transformOrigin: 'left top' }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+    <View style={{ width: w, height: shown, overflow: 'hidden' }}>
+      <View style={{ width: realW, transform: [{ translateY: -skip }, { scale: k }], transformOrigin: 'left top' }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
         {children}
       </View>
     </View>
@@ -484,31 +490,64 @@ function InviteMock({ w }: { w: number }) {
 /** 3 · 팔로우한 멤버 프로필의 누적 포인트 달리기 (profile-sheet Race 그대로) */
 function RaceMock({ w }: { w: number }) {
   const { width } = useWindowDimensions();
-  const realW = Math.min(width, 480) - 32;
+  const pageW = Math.min(width, 480);
+  // 프로필 화면 몫 (profile-sheet W = 화면 폭 − 36)
+  const W = pageW - 36;
   const theirs = 2440;
   const mine = 2970;
   return (
     <View style={styles.mFill}>
-      <Label>서현님 프로필</Label>
-      {/* 실제 프로필 화면(components/my/profile-sheet) 이름 아래부터: 이름 · 언어 · 지점 · 가입 연도 · [팔로잉] · 누적 포인트 달리기 */}
-      <Scaled w={w}>
-        <View style={styles.pf}>
-          <PText style={styles.pfName}>서현</PText>
-          <PText style={styles.pfS}>영어 · 강남점 · 2025년 가입</PText>
-          <Lift radius={25} dx={3} dy={3}>
-            <View style={styles.pfBtn}>
-              <LineIcon d={CHECK_PATH} size={16} width={3} color={Colors.purple} />
-              <PText style={styles.pfBtnT}>팔로잉</PText>
+      {/* 실제 프로필 화면(components/my/profile-sheet) 그대로 — 조금 내려 본 모습: 무대 아래쪽 · 이름 · 숫자 · [팔로잉] · 누적 포인트 달리기 */}
+      <Scaled w={w} full maxH={MOCK_H + 40}>
+        <View style={styles.pg}>
+          <TopBar title="프로필" />
+          <View style={styles.pfBody}>
+            <Stage who="서현" bg={CAFE_BG} width={W} />
+            <View style={styles.pfId}>
+              <PText style={styles.pfName}>서현</PText>
+              <PText style={styles.pfS}>영어 · 강남점 · 2025년 가입</PText>
             </View>
-          </Lift>
-          <View style={styles.pfH2}>
-            <PText style={styles.pfH2T}>누적 포인트 달리기</PText>
-            <PText style={styles.pfH2B}>{`${mine - theirs}P 차이`}</PText>
+            <View style={styles.pfCnt}>
+              {[
+                ['24', '팔로잉'],
+                ['31', '팔로워'],
+                ['2', '참여 중'],
+              ].map(([n, k]) => (
+                <View key={k} style={styles.pfCntC}>
+                  <PText style={styles.pfCntN}>{n}</PText>
+                  <PText style={styles.pfCntS}>{k}</PText>
+                </View>
+              ))}
+            </View>
+            <Lift radius={25} dx={3} dy={3}>
+              <View style={styles.pfBtn}>
+                <LineIcon d={CHECK_PATH} size={16} width={3} color={Colors.purple} />
+                <PText style={styles.pfBtnT}>팔로잉</PText>
+              </View>
+            </Lift>
+            <View style={styles.pfH2}>
+              <PText style={styles.pfH2T}>누적 포인트 달리기</PText>
+              <PText style={styles.pfH2B}>{`${mine - theirs}P 차이`}</PText>
+            </View>
+            <SampleRace theirs={theirs} mine={mine} width={W} />
+            <PText style={styles.pfTip}>{`내가 ${mine - theirs}P 앞서 있어요 · 오늘도 이어 가요`}</PText>
           </View>
-          <SampleRace theirs={theirs} mine={mine} width={realW} />
-          <PText style={styles.pfTip}>{`내가 ${mine - theirs}P 앞서 있어요 · 오늘도 이어 가요`}</PText>
         </View>
       </Scaled>
+    </View>
+  );
+}
+
+/** 무대 — 실제 무대(components/character/avatar AvatarStage)와 같은 비율 · 자리: 300×220 · 둥글기 20 · 캐릭터 폭 64% · 왼쪽 18% · 발이 높이 90% */
+function Stage({ who, bg, width, hand = false, children }: { who: Who; bg: number; width: number; hand?: boolean; children?: ReactNode }) {
+  const iw = width - 4;
+  const ih = width * (220 / 300) - 4;
+  const cw = iw * 0.64;
+  return (
+    <View style={[styles.stageReal, { width, height: width * (220 / 300) }]}>
+      <Image cachePolicy="memory-disk" source={bg} style={{ position: 'absolute', left: 0, top: 0, width: iw, height: ih }} contentFit="fill" accessible={false} />
+      <Dressed who={who} width={cw} flag={hand} style={{ position: 'absolute', left: iw * 0.18, top: ih * 0.9 - cw * BODY_RATIO }} />
+      {children}
     </View>
   );
 }
@@ -552,31 +591,30 @@ function DressMock({ w }: { w: number }) {
   );
 }
 
-/** 5 · 받은 PRO'S NOTE 한 장 — 실제 노트 화면(app/(app)/me/notes/[id])과 같은 모양: 날짜 · 항목 카드 · 아래 [고마워요] [감사 인사 보내기] */
+/** 5 · 받은 PRO'S NOTE 한 장 — 실제 노트 화면(app/(app)/me/notes/[id])을 그대로: 제목 줄 · 날짜 · 항목 카드 · 아래 줄 [고마워요] [감사 인사 보내기] · 내용은 앱 예시 노트(data/account) */
 function NoteMock({ w }: { w: number }) {
   const items = [
-    { tag: '표현' as const, title: 'What did you get up to?', body: '주말에 뭐 했는지 가볍게 물을 때 써요.', ex: ['What did you get up to last weekend?'], saved: true },
-    { tag: '바로잡기' as const, title: 'I ended up staying in.', body: "'I just stayed home' 보다 자연스러워요.", ex: [], saved: false },
+    { tag: '표현' as const, title: "I'm running late", body: '약속에 늦을 것 같을 때 미리 알리는 말이에요. 이미 늦었으면 I\'m late.', ex: ["Sorry, I'm running late. I'll be there in 10 minutes."], saved: true },
   ];
   return (
     <View style={styles.mFill}>
-      <Label>{"마이 › PRO'S NOTE"}</Label>
-      <Scaled w={w}>
-        <View style={styles.nwrap}>
-          <View style={styles.dh}>
-            <PText style={styles.dhB}>12월 9일 화요일</PText>
-            <PText style={styles.dhS}>강남점 · Jay 프로 · 정리 2개</PText>
-          </View>
-          {items.map((it, i) => (
-            <Box key={it.title} style={styles.nit}>
-              <View style={styles.nno}>
-                <PText style={styles.nnoT}>{i + 1}</PText>
-              </View>
-              <View style={styles.nitB}>
-                <PText style={[styles.nTag, { color: PN_TAG_COLOR[it.tag] }]}>{it.tag}</PText>
-                <PText style={styles.nTitle}>{it.title}</PText>
-                <PText style={styles.nP}>{it.body}</PText>
-                {it.ex.length ? (
+      <Scaled w={w} full>
+        <View style={styles.pg}>
+          <TopBar title="12/9(화) PRO'S NOTE" />
+          <View style={styles.nBody}>
+            <View style={styles.dh}>
+              <PText style={styles.dhB}>12월 9일 화요일</PText>
+              <PText style={styles.dhS}>강남점 · Jay 프로 · 정리 4개</PText>
+            </View>
+            {items.map((it, i) => (
+              <Box key={it.title} style={styles.nit}>
+                <View style={styles.nno}>
+                  <PText style={styles.nnoT}>{i + 1}</PText>
+                </View>
+                <View style={styles.nitB}>
+                  <PText style={[styles.nTag, { color: PN_TAG_COLOR[it.tag] }]}>{it.tag}</PText>
+                  <PText style={styles.nTitle}>{it.title}</PText>
+                  <PText style={styles.nP}>{it.body}</PText>
                   <View style={styles.nul}>
                     {it.ex.map((e) => (
                       <PText key={e} style={styles.nli}>
@@ -584,13 +622,14 @@ function NoteMock({ w }: { w: number }) {
                       </PText>
                     ))}
                   </View>
-                ) : null}
-              </View>
-              <View style={[styles.nmk, it.saved && styles.nmkOn]}>
-                <Icon name="save" size={18} color={it.saved ? Colors.white : Colors.inkSub} />
-              </View>
-            </Box>
-          ))}
+                </View>
+                <View style={[styles.nmk, it.saved && styles.nmkOn]}>
+                  <Icon name="save" size={18} color={it.saved ? Colors.white : Colors.inkSub} />
+                </View>
+              </Box>
+            ))}
+          </View>
+          {/* 아래 고정 줄 (account/parts Bar 와 같은 모양) */}
           <View style={styles.nbar}>
             <View style={styles.ntyWrap}>
               <Lift radius={30}>
@@ -839,18 +878,25 @@ const styles = StyleSheet.create({
   ifoot: { flexDirection: 'row', gap: 10, paddingTop: 12, paddingBottom: 14, paddingHorizontal: 18, borderTopWidth: 1.5, borderColor: Colors.line },
 
   // 3 프로필 (profile-sheet 와 같은 값)
-  pf: { gap: 8 },
+  pg: { backgroundColor: Colors.cream, borderWidth: 2, borderBottomWidth: 0, borderColor: Colors.ink, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' },
+  pfBody: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18, gap: 10 },
+  stageReal: { position: 'relative', overflow: 'hidden', borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.cream },
+  pfId: { gap: 8, marginTop: 6, marginBottom: 8 },
   pfName: { fontFamily: Font.display, fontSize: 22, lineHeight: 26, color: Colors.ink },
-  pfS: { fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: Colors.inkSub, marginBottom: 6 },
+  pfS: { fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
+  pfCnt: { flexDirection: 'row', paddingVertical: 6 },
+  pfCntC: { flex: 1, alignItems: 'center' },
+  pfCntN: { fontFamily: Font.display, fontSize: 19, lineHeight: 23, color: Colors.ink },
+  pfCntS: { marginTop: 3, fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
   pfBtn: { height: 50, borderRadius: 25, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   pfBtnT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.purple },
-  pfH2: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
+  pfH2: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   pfH2T: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19, color: Colors.inkSub },
   pfH2B: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.ink },
-  pfTip: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
+  pfTip: { marginTop: -4, fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
 
   // 5 노트 (notes/[id] 와 같은 값)
-  nwrap: { gap: 12 },
+  nBody: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16, gap: 12 },
   dh: { gap: 2, paddingVertical: 4, paddingHorizontal: 2 },
   dhB: { fontFamily: Font.display, fontSize: 22, lineHeight: 28, color: Colors.ink },
   dhS: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
@@ -865,7 +911,7 @@ const styles = StyleSheet.create({
   nli: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 19.6, color: Colors.ink },
   nmk: { width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   nmkOn: { backgroundColor: Colors.purple, borderColor: Colors.purple },
-  nbar: { flexDirection: 'row', gap: 10, paddingTop: 4 },
+  nbar: { flexDirection: 'row', gap: 10, paddingTop: 12, paddingBottom: 18, paddingHorizontal: 16, backgroundColor: Colors.cream, borderTopWidth: 2, borderColor: Colors.ink },
   ntyWrap: { width: 136 },
   nty: { height: 60, borderRadius: 30, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   ntyT: { fontFamily: Font.body900, fontSize: 17, lineHeight: 22, color: Colors.ink },
