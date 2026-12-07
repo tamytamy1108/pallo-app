@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { CardArt } from '../card-art';
 import { CardMaker } from '../card-maker';
+import { cleanChallengeCardWord } from '@/data/challenge';
 import { CARD_COLORS, CARD_DESIGNS, LEGACY_DESIGN, type MadeCard } from '@/data/poster-colors';
 
 // 글꼴 파일 · 효과음은 대역 (그림 구조만 봐요 · jest.mock 은 import 보다 먼저 돌아요)
@@ -114,7 +115,39 @@ describe('카드 문구 한 줄 한도 (폭 기준 · 2026-12-07)', () => {
     ['빈 줄에 한글 10자 붙여넣기 → 8자', '', '가나다라마바사아자차', '가나다라마바사아'],
     ['끝에 붙여 넣어 넘치면 한도까지 (영문 10 + 한글 1 = 11.5칸)', 'ABCDEFGHIJ', 'ABCDEFGHIJ가나다', 'ABCDEFGHIJ가'],
     ['영문 끝에 붙여넣기 → 12자', 'WALK', 'WALK EVERY DAY 30', 'WALK EVERY D'],
+    // 전체 골라서 긴 글로 바꿔 붙이기 — 통째로 버리지 않고 한도까지 (리뷰 2026-12-07)
+    ['전체 골라 바꿔 붙이기 → 한도까지', 'WALK', '가나다라마바사아자차', '가나다라마바사아'],
+    ['가운데 넣은 영문도 안 받아요', 'ABCDEFGHIJKL', 'ABCDEFXGHIJKL', 'ABCDEFGHIJKL'],
   ])('%s', async (_, now, next, want) => {
     expect(await typeFirst(now, next)).toBe(want);
+  });
+
+  it('줄을 다 지우면 빈 줄로 받아요', async () => {
+    expect(await typeFirst('WALK', '')).toBe('');
+  });
+
+  // 서버가 한 줄 카드를 돌려주면(동아리 수정 · 이벤트 제안) 둘째 줄에 칠 수 없었어요 — 2026-12-07 리뷰에서 찾음
+  it('한 줄 카드도 둘째 줄에 칠 수 있어요', async () => {
+    const onChange = jest.fn();
+    const card: MadeCard = { color: CARD_COLORS[0].hex, words: ['WALK'], design: 'stripe' };
+    await render(<CardMaker value={card} onChange={onChange} hasPhoto={false} example={['NEW', 'EVENT']} />);
+    await fireEvent.changeText(screen.getByLabelText('카드 문구 둘째 줄'), '30 MIN');
+    expect((onChange.mock.calls[0][0] as MadeCard).words).toEqual(['WALK', '30 MIN']);
+  });
+
+  it('서버가 문구를 null 로 보내도 멈추지 않고 칠 수 있어요', async () => {
+    const onChange = jest.fn();
+    const card = { color: CARD_COLORS[0].hex, words: null, design: 'stripe' } as unknown as MadeCard;
+    await render(<CardMaker value={card} onChange={onChange} hasPhoto={false} example={['NEW', 'EVENT']} />);
+    await fireEvent.changeText(screen.getByLabelText('카드 문구 첫 줄'), 'HELLO');
+    expect((onChange.mock.calls[0][0] as MadeCard).words).toEqual(['HELLO', '']);
+  });
+
+  it('챌린지 칸: 소문자는 대문자로 · 9자까지 (clean · maxLength 9)', async () => {
+    const onChange = jest.fn();
+    const card: MadeCard = { color: CARD_COLORS[0].hex, words: ['WALKING', ''], design: 'stripe' };
+    await render(<CardMaker value={card} onChange={onChange} hasPhoto={false} example={['MY', 'CHALLENGE']} square clean={cleanChallengeCardWord} maxLength={9} />);
+    await fireEvent.changeText(screen.getByLabelText('카드 문구 첫 줄'), 'WALKING da');
+    expect((onChange.mock.calls[0][0] as MadeCard).words[0]).toBe('WALKING D');
   });
 });
