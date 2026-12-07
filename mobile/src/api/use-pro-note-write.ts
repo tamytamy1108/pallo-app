@@ -129,7 +129,7 @@ export const useEditAnswer = (noteId: string) => useNoteMutation(noteId, (id, v:
 export const useRetryQuestion = (noteId: string) => useNoteMutation(noteId, (id, questionId: string) => retryQuestion(id, questionId));
 export const useRemoveQuestion = (noteId: string) => useNoteMutation(noteId, (id, questionId: string) => removeQuestion(id, questionId));
 export const useRestoreQuestion = (noteId: string) => useNoteMutation(noteId, (id, questionId: string) => restoreQuestion(id, questionId));
-export const useSendNote = (noteId: string) => useNoteMutation(noteId, (id, opts: { excludeFailed?: boolean }) => sendNote(id, opts));
+export const useSendNote = (noteId: string) => useNoteMutation(noteId, (id, opts: { excludeFailed?: boolean; farewell?: string }) => sendNote(id, opts));
 export const useDiscardNote = (noteId: string) => useNoteMutation(noteId, (id, _: void) => discardNote(id));
 
 /**
@@ -201,9 +201,13 @@ export function summarize(n: WriteNote, today: string): NoteSummary {
   };
 }
 
-/** 답 글: 마지막 줄이 '예) …' 면 예문으로 따로 그려요 */
-export function splitAnswer(q: WriteQuestion): { body: string; example: string | null } {
+/**
+ * 답 글과 예문 — 서버 예문(examples)이 있으면 그것을 따로 그려요.
+ * 없으면 옛 답(예문이 답 글 끝 '예) …' 줄에 섞여 있던 때 · 가짜 서버)의 그 줄을 예문 하나로 떼어 그려요.
+ */
+export function splitAnswer(q: WriteQuestion): { body: string; examples: string[] } {
   const a = q.answer ?? '';
+  if (q.examples?.length) return { body: a, examples: q.examples };
   const m = a.match(/^([\s\S]*?)\n예\)\s*(.+)$/);
-  return m ? { body: m[1].trim(), example: m[2].trim() } : { body: a, example: null };
+  return m ? { body: m[1].trim(), examples: [m[2].trim()] } : { body: a, examples: [] };
 }

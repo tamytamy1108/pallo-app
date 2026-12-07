@@ -138,6 +138,8 @@ export const queryKeys = {
   /** 추천 탭 — 커뮤니티 글 캐시 아래에 둬요 (하트 · 스크랩을 누르면 두 탭 캐시를 함께 바꾸게) */
   communityRecommended: (pick: string, branchCodes: string[]) => ['community', 'posts', 'recommended', pick, branchCodes.join(',')] as const,
   communityComments: (postId: string) => ['community', 'comments', postId] as const,
+  /** 좋아요 누른 사람 시트 — 하트를 누르면 다시 받아요 */
+  communityLikers: (postId: string) => ['community', 'likers', postId] as const,
   /** 라운지 챌린지 탭 — 참여 · 인증 뒤 challengesAll 로 모든 분류를 다시 받아요 */
   challengesAll: ['challenges'] as const,
   /** 라운지 목록 전체(모든 분류) — 찜 하트를 캐시에서 바로 고칠 때 */

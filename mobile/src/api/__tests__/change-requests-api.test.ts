@@ -35,6 +35,7 @@ const BASE: ChangeRequestItem = {
   sourceBranchName: '변경 지점',
   targetBranchName: null,
   rejectionReason: null,
+  preMovePlan: null,
 };
 
 describe('서버 신청 → 화면 신청 글', () => {
@@ -81,6 +82,24 @@ describe('서버 신청 → 화면 신청 글', () => {
       txt: '7/27(월)부터 옮길 지점 · 변경 지점에서 옮겨요',
       status: 'canceled',
     });
+  });
+
+  it('옮기기 전 계획 · 새 지점 희망 팀은 줄을 더해 보여요', () => {
+    expect(
+      toHistoryItem({
+        ...BASE,
+        kind: 'COURSE_CHANGE',
+        courseChangeType: 'SWAP',
+        startDate: '2026-07-27',
+        returnDate: null,
+        from: [course('c-1', '회화 영어')],
+        to: [course('c-2', '저녁 영어')],
+        preMovePlan: 'HOLD',
+      }).txt,
+    ).toBe('회화 영어 → 저녁 영어\n7/27(월)부터 뉴 팀\n그 전까지 쉬어요 (홀딩)');
+    expect(
+      toHistoryItem({ ...BASE, kind: 'BRANCH_TRANSFER', startDate: '2026-07-27', targetBranchName: '옮길 지점', to: [course('c-3', '아침 영어')], preMovePlan: 'KEEP' }).txt,
+    ).toBe('7/27(월)부터 옮길 지점 · 변경 지점에서 옮겨요\n듣고 싶은 팀 아침 영어\n그 전까지 지금 팀에서 들어요');
   });
 
   it('본문 날짜는 기기 날짜 그대로 YYYY-MM-DD', () => {

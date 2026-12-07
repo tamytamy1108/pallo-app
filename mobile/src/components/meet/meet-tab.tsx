@@ -3,7 +3,8 @@ import { useRef, useState, type ReactNode } from 'react';
 import { ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 
 import type { ClubSort } from '@/api/meet-lounge';
-import { meetsOnDay, useClubLoungeList, useMeetLounge, useMeetLoungeParams } from '@/api/use-meet-lounge';
+import { meetsOnDay, useClubLoungeList, useMeetLounge, useMeetLoungeParams, usePrefetchMeetLounge } from '@/api/use-meet-lounge';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
 import { Pressable } from '@/components/ui/pressable';
 import { guardMember } from '@/components/common/trial-guide';
 import { branchList } from '@/components/lounge/branch-select';
@@ -15,7 +16,7 @@ import { C, REGIONS, type Meet, type Region } from '@/data/meet';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 
 import { ClubApplyCards } from './club-apply';
-import { ClubList } from './club-list';
+import { ClubList, ClubSkeleton } from './club-list';
 import { DateStrip } from './date-strip';
 import { Bolt, Icon } from './icons';
 import { KoreaMap } from './korea-map';
@@ -57,6 +58,8 @@ export function MeetTab({ branch, header, region }: { branch: string; header?: R
   const q = useMeetLounge(params);
   const v = q.data;
   const clubList = useClubLoungeList(params, v?.clubs, cat, sort, more);
+  // 동아리 분류 · 지역을 쉬는 틈에 미리 받아 둬요 (앞 지역 답을 보여 주는 중엔 하지 않아요)
+  usePrefetchMeetLounge(params, q.isPlaceholderData ? undefined : v);
 
   const ms = mode === 'club' || !v ? NO_MEETS : v.upcoming;
   const past = mode === 'club' || !v ? NO_MEETS : v.past;
@@ -113,6 +116,11 @@ export function MeetTab({ branch, header, region }: { branch: string; header?: R
         <View style={styles.feed}>
           <KoreaMap counts={v.map} mode={mode} region={reg} onRegion={pickReg} />
 
+          {/* 지점 · 지역을 바꾸면 새 답이 올 때까지 지도는 그대로, 지도 아래(번개 · 동아리)는 회색 칸 — 앞 지역 카드를 보여 주지 않아요 (2026-12-07) */}
+          {q.isPlaceholderData ? (
+            <MeetSkeleton club={mode !== 'meet'} meet={mode !== 'club'} />
+          ) : (
+          <View>
           {mode === 'club' ? null : (
             <View>
               <SecHead
@@ -170,7 +178,6 @@ export function MeetTab({ branch, header, region }: { branch: string; header?: R
                   more={more}
                   hasNext={clubList.hasNext}
                   loading={clubList.isPending}
-                  stale={clubList.stale}
                   error={clubList.isError}
                   onCat={(k) => {
                     setCat(k);
@@ -189,9 +196,31 @@ export function MeetTab({ branch, header, region }: { branch: string; header?: R
               )}
             </View>
           )}
+          </View>
+          )}
         </View>
       )}
     </View>
+  );
+}
+
+/** 지역을 바꾸는 동안 지도 아래 회색 칸 — 번개 카드 한 장 · 동아리 줄 세 개 (실제 크기) */
+function MeetSkeleton({ meet, club }: { meet: boolean; club: boolean }) {
+  return (
+    <SkeletonGroup testID="skeleton-meet" style={styles.skel}>
+      {meet ? (
+        <>
+          <Bone style={styles.skelHead} />
+          <Bone style={styles.skelMeet} />
+        </>
+      ) : null}
+      {club ? (
+        <>
+          <Bone style={styles.skelHead} />
+          <ClubSkeleton />
+        </>
+      ) : null}
+    </SkeletonGroup>
   );
 }
 
@@ -282,6 +311,9 @@ function EndCard({ title, sub, expanded, onPress }: { title: string; sub: string
 }
 
 const styles = StyleSheet.create({
+  skel: { gap: 22, paddingTop: 22 },
+  skelHead: { width: '40%', height: 18 },
+  skelMeet: { height: 296, borderRadius: 16 },
   subs: { flexGrow: 0 },
   subsIn: { gap: 6, paddingTop: 12, paddingBottom: 4, paddingHorizontal: 16, alignItems: 'center' },
   sep: { width: 1.5, height: 22, marginVertical: 4, marginHorizontal: 2, backgroundColor: '#DCD4C4' },

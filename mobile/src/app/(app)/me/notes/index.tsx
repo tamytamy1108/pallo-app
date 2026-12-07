@@ -28,7 +28,7 @@ import { ChipScroll } from '@/components/ui/chip-scroll';
  * ?view=diary 면 나의 스터디 일기 모아 보기 (프로토타입 내 활동 › 일기 diaryHTML).
  * 값: 목록 = GET /me/pros-notes (api/use-pros-note.ts useProsNotes · 받은 노트 RECEIVED · 팀 칩 = courseId),
  * 팀 칩 = GET /me/mypage (study.teams). 일기 = GET /me/pros-notes/diaries (useStudyDiaries). 저장한 표현은 기기에만. 앱엔 프로가 없어서 보낸 노트(SENT) 칸은 그리지 않아요.
- * '오늘 n팀 노트 준비 중' 은 서버에 아직 없어 가짜 서버일 때만.
+ * '오늘 n팀 노트 준비 중' = GET /me/pros-notes/preparing (같은 테이블 리더가 아직 쓰는 중인 노트).
  */
 function ProNotesScreen() {
   const { view } = useLocalSearchParams<{ view?: string }>();

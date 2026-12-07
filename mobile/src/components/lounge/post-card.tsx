@@ -6,7 +6,8 @@ import { GrowInput } from '@/components/ui/grow-input';
 import { FramedImage } from '@/components/ui/photo-frame';
 import { Pressable } from '@/components/ui/pressable';
 import type { CommunityPost } from '@/api/community';
-import { toCardPost, useAddCommunityComment, useCommunityComments, useDeleteCommunityComment, useEditCommunityComment, useToggleCommunityCommentLike, useToggleCommunityLike, useToggleCommunityScrap } from '@/api/use-community';
+import { apiErrorMessage } from '@/api/errors';
+import { toCardPost, useAddCommunityComment, useCommunityComments, useCommunityLikers, useDeleteCommunityComment, useEditCommunityComment, useToggleCommunityCommentLike, useToggleCommunityLike, useToggleCommunityScrap } from '@/api/use-community';
 import { type Comment, CommentsSheet } from '@/components/common/comments-sheet';
 import { ReportSheet } from '@/components/common/report-sheet';
 import { guardMember } from '@/components/common/trial-guide';
@@ -272,13 +273,13 @@ export function PostCard({ p }: { p: Post }) {
 
 /**
  * 커뮤니티 탭 카드 — 서버 글(GET /community/posts) 그대로. PostCard 와 같은 모양에 하트 · 스크랩 · 댓글이 서버로 가요 (api/use-community).
- * 좋아요 누른 사람 목록은 아직 API 가 없어서 수만 보여요.
+ * 하트 수를 누르면 좋아요 누른 사람 (GET /community/posts/{id}/likers).
  */
 export function CommunityPostCard({ d }: { d: CommunityPost }) {
   const p = useMemo(() => toCardPost(d), [d]);
   const like = useToggleCommunityLike();
   const scrap = useToggleCommunityScrap();
-  const [sheet, setSheet] = useState<null | 'cmt' | 'more'>(null);
+  const [sheet, setSheet] = useState<null | 'cmt' | 'more' | 'likers'>(null);
   const onSave = () => {
     if (d.scrappedByMe) showToast('저장을 취소했어요');
     else showToast('라운지 저장함에 담았어요', seeAt(SEE.savedPosts));
@@ -288,7 +289,7 @@ export function CommunityPostCard({ d }: { d: CommunityPost }) {
     <View>
       <Who who={p.who} whoCode={p.whoCode} av={p.av} face={p.face} sub={`${p.br ? `${p.br}${p.club ? ` · ${p.club}` : ''} · ` : ''}${whenLabel(p.time, p.at)}`} onMore={() => setSheet('more')} />
       <Pic p={p} onDoubleTap={() => (d.likedByMe ? undefined : like.mutate(d.id))} />
-      <ActsView liked={d.likedByMe} saved={d.scrappedByMe} likes={d.likeCount} cmts={d.commentCount} onLike={() => like.mutate(d.id)} onSave={onSave} onCmt={() => setSheet('cmt')} />
+      <ActsView liked={d.likedByMe} saved={d.scrappedByMe} likes={d.likeCount} cmts={d.commentCount} onLike={() => like.mutate(d.id)} onSave={onSave} onCmt={() => setSheet('cmt')} onLikers={() => setSheet('likers')} />
       {p.text && !p.lbl ? (
         <PText style={styles.capt}>
           <PText style={styles.captWho}>{p.who} </PText>
@@ -296,6 +297,7 @@ export function CommunityPostCard({ d }: { d: CommunityPost }) {
         </PText>
       ) : null}
       <CommunityCommentsSheet open={sheet === 'cmt'} postId={d.id} author={p.who} onClose={() => setSheet(null)} />
+      <CommunityLikersSheet open={sheet === 'likers'} postId={d.id} who={p.who} likes={d.likeCount} onClose={() => setSheet(null)} />
       <PostMenu open={sheet === 'more'} id={p.id} who={p.who} code={p.whoCode} onClose={() => setSheet(null)} />
     </View>
   );
@@ -401,6 +403,54 @@ export function LikersSheet({ open, id, who, likes, onClose }: { open: boolean; 
   );
 }
 
+/**
+ * 커뮤니티 글 좋아요 누른 사람 — 서버 목록 (내가 눌렀으면 맨 앞에 나 · 최근 누른 순 앞 30명). LikersSheet 와 같은 모양이고 줄을 누르면 그 사람 프로필.
+ * 제목 수는 카드 하트 수 그대로, 목록에서 빠진 사람(탈퇴 · 차단)까지 '외 N명'으로 세요.
+ */
+function CommunityLikersSheet({ open, postId, who, likes, onClose }: { open: boolean; postId: string; who: string; likes: number; onClose: () => void }) {
+  const q = useCommunityLikers(postId, open);
+  const rows = q.data?.items ?? [];
+  const total = q.data?.total ?? likes;
+  const openProfile = (code: string) => {
+    onClose();
+    go(`/me/profile/${encodeURIComponent(code)}`);
+  };
+  return (
+    <Sheet open={open} onClose={onClose} title={`좋아요 ${total}개`}>
+      <PText style={styles.ds}>{who}님의 글</PText>
+      {q.data ? (
+        <View>
+          {rows.map((r, i) => (
+            <Pressable
+              key={r.code}
+              onPress={() => openProfile(r.code)}
+              accessibilityRole="button"
+              accessibilityLabel={`${r.displayName} 프로필`}
+              style={[styles.mrow, i > 0 && styles.mrowLine]}>
+              <Face name={r.displayName} uri={r.avatarPath} />
+              <PText style={styles.mName}>{r.displayName}</PText>
+              {r.me ? <PText style={styles.mMe}>나</PText> : null}
+              <PText style={styles.mBr} numberOfLines={1}>
+                {r.branchName ?? ''}
+              </PText>
+              <View style={styles.sp} />
+              <LgIcon name="heart" size={16} fill={LG_C.pk} color={LG_C.pk} />
+            </Pressable>
+          ))}
+          {total > rows.length ? <PText style={[styles.ds, styles.dsC]}>{rows.length ? `외 ${total - rows.length}명이 좋아해요` : `${total}명이 좋아해요`}</PText> : null}
+          {!total ? <PText style={[styles.ds, styles.dsC]}>아직 좋아요가 없어요</PText> : null}
+        </View>
+      ) : q.isError ? (
+        <Pressable onPress={() => q.refetch()} accessibilityRole="button">
+          <PText style={[styles.ds, styles.dsC]}>{`${apiErrorMessage(q.error)} · 눌러서 다시 불러와요`}</PText>
+        </Pressable>
+      ) : (
+        <PText style={[styles.ds, styles.dsC]}>불러오는 중…</PText>
+      )}
+    </Sheet>
+  );
+}
+
 /** ○○에게 질문하기 (프로토타입 lgAsk) */
 export function AskSheet({ open, who, sub, onClose }: { open: boolean; who: string; sub: string; onClose: () => void }) {
   const [v, setV] = useState('');
@@ -472,6 +522,7 @@ const styles = StyleSheet.create({
   abBd: { fontFamily: Font.body600, fontSize: 13, lineHeight: 20.8, paddingVertical: 12, paddingHorizontal: 16 },
   abRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 16, paddingBottom: 14 },
   ds: { fontFamily: Font.body600, fontSize: 14, lineHeight: 22.4, color: Colors.inkSub },
+  dsC: { textAlign: 'center' },
   opts: { backgroundColor: '#fff', borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, overflow: 'hidden' },
   opt: { minHeight: 54, paddingHorizontal: 16, paddingVertical: 10, justifyContent: 'center' },
   optLine: { borderTopWidth: 1, borderColor: Colors.line },

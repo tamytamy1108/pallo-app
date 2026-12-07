@@ -1,5 +1,6 @@
 /**
- * 번개 · 동아리 · 이벤트에서 내가 한 일 (가짜 상태 · 기기에 남아요). 백엔드가 생기면 서버 데이터로 바꿔요.
+ * 번개 · 동아리 · 이벤트에서 내가 한 일 — 가짜 서버 모드와 기기 예시 모임의 상태예요(기기에 남아요).
+ * 실서버 번개 · 동아리 · 이벤트는 서버 API(api/meet-lounge · club-detail · club-create · events)로 그려요.
  * 프로토타입 LG.joined · LG.club · LG.saved · LG.vac · LG.mhi · LG.greet · LG.att · LG.shi · LG.ans · LG.chat 과 같아요.
  * 맞는 API: 60 `/meetups/:id/join` · `/waitlist` · 65 `/clubs/:id/members` · 69 `/club-sessions/:sid/attend` · 70 한마디 · 인사
  *   · 88 `/events/:id/applications` · 찜 `/events/:id/save`
@@ -179,7 +180,7 @@ export const addMyMeet = (m: Meet) => {
 export const askJoin = (id: string) => store.set((s) => ({ ...s, asked: { ...s.asked, [id]: true }, askAt: { ...s.askAt, [id]: Date.now() } }));
 /**
  * 호스트가 내 신청을 거절함 (가짜 서버 · 개발용 흉내) — 거절 횟수가 늘고 신청은 지워져요.
- * 알림함에도 한 줄 (신청자가 보는 정해진 문구만 · 누르면 그 번개). 백엔드가 생기면 서버가 같은 알림을 보내요.
+ * 알림함에도 한 줄 (신청자가 보는 정해진 문구만 · 누르면 그 번개). 실서버는 서버가 같은 알림을 보내요 (PushHangoutMembershipNotifier).
  */
 export const rejectMyAsk = (id: string, code: RejectCode, title: string) => {
   store.set((s) => {
@@ -225,8 +226,8 @@ const patchMyClub = (s: State, id: string, patch: Partial<Club>) => s.myClubs.ma
 const endLog = (L: HostLog[], id: string, why: string, at: number) => L.map((h) => (h.clubId === id && !h.to ? { ...h, to: at, why } : h));
 
 /**
- * 관리자 결정 (동아리 만들기 신청). 승인하면 만든 사람이 호스트가 되고, 거절하면 이유와 함께 내 신청 카드에 남고 알림함에도 한 줄 와요.
- * 백엔드가 생기면 관리자 웹(64 `/admin/clubs/:id/approve` · reject)이 정하고, 앱은 알림 · `/me/club-applications` 로 받아요.
+ * 관리자 결정 흉내 (동아리 만들기 신청 · 가짜 서버 시험용). 승인하면 만든 사람이 호스트가 되고, 거절하면 이유와 함께 내 신청 카드에 남고 알림함에도 한 줄 와요.
+ * 실서버는 app-hub 에서 승인 · 거절하고, 앱은 알림 · GET /me/club-applications 로 받아요 (api/club-create).
  */
 export const decideMyClub = (id: string, ok: boolean, reason = '') => {
   const c = store.get().myClubs.find((x) => x.id === id);
@@ -246,8 +247,8 @@ export const decideMyClub = (id: string, ok: boolean, reason = '') => {
 };
 
 /**
- * 검토 중인 신청 고치기 (승인 전까지만). 고치면 지점 관리자에게 '신청 내용이 바뀌었어요' 알림이 가요.
- * 지금은 가짜 상태라 고친 때(editedAt)만 남겨요. 백엔드가 생기면 `PATCH /me/club-applications/:id` → 서버가 매니저 알림을 보내요.
+ * 검토 중인 신청 고치기 (승인 전까지만 · 가짜 서버). 고친 때(editedAt)만 남겨요.
+ * 실서버는 PUT /me/club-applications/{id} (api/club-create updateClubApplication).
  */
 export const editMyClub = (id: string, patch: Partial<Club>) =>
   store.set((s) => {

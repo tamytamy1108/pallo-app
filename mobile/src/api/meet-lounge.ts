@@ -4,7 +4,8 @@
  *   거르기(지점 · 지역) · 나누기 · 정렬 · 개수는 서버가 해요. 날짜 고르기 · 전체/번개/동아리 칩은 받은 걸 나눠 보여 주기만 해요.
  * - `GET /clubs/lounge?branch=&region=&category=&sort=&page=&size=` — 동아리 목록 (카테고리 · 정렬 · 더보기)
  * - `GET /hangouts/{id}` 상세, `POST /hangouts/{id}/participants` 참여 신청 · `DELETE …/participants/me` 취소,
- *   `GET /hangouts/{id}/join-requests` · `POST …/{participantId}/approve|reject` (호스트), `POST /hangouts/{id}/recruit/close` 모집 닫기
+ *   `GET /hangouts/{id}/join-requests` · `POST …/{participantId}/approve|reject` (호스트), `POST /hangouts/{id}/recruit/close` 모집 닫기,
+ *   `PUT /hangouts/{id}/participants/me/greeting` 인사말 (호스트 · 확정 참여자 · 빈 글이면 지움)
  * - `GET /clubs/{id}` 동아리 상세 첫머리 (게시판 · 사진첩 · 채팅 · 정기 모임은 아직 기기 예시)
  * 지역은 서버 코드(SEOUL …)로 주고받고, 화면은 한국어 이름(data/meet Region)을 써요.
  *
@@ -94,7 +95,8 @@ export type MeetLoungeResponse = {
 export type ClubSort = 'REC' | 'BIG' | 'NEW';
 export type ClubPage = { rows: ClubRow[]; totalCount: number };
 
-export type HangoutParticipant = { code: string; nickname: string; avatarPath: string | null; role: 'HOST' | 'MEMBER'; joinedAt: string };
+/** 번개 참여자 (호스트 · 확정 참여자). greeting: 인사말 — 내가 함께하는 사람(호스트 · 확정 참여자)일 때만 서버가 주고, 그 밖엔 null */
+export type HangoutParticipant = { code: string; nickname: string; avatarPath: string | null; role: 'HOST' | 'MEMBER'; joinedAt: string; greeting?: string | null };
 
 /** 번개 상세 — 백엔드 MobileHangoutDetailResponse */
 export type HangoutDetail = HangoutDetailExtras & {
@@ -458,6 +460,9 @@ function mockLounge(p: MeetLoungeParams): MeetLoungeResponse {
 
 const notFound = () => new ApiError({ kind: 'server', status: 404, code: 'not_found', message: '모임을 찾을 수 없어요' });
 
+/** 가짜 서버: 번개마다 내 인사말 (기기 번개는 내가 호스트라 호스트 줄에 붙여요) */
+const mockGreetings: Record<string, string> = {};
+
 function mockDetail(id: string): HangoutDetail {
   const m = findMeet(id, getMeetStore().myMeets);
   if (!m) throw notFound();
@@ -480,7 +485,7 @@ function mockDetail(id: string): HangoutDetail {
     viewerCanReapply: c.viewerRole === 'NONE',
     createdAt: new Date(m.at ?? 0).toISOString(),
     updatedAt: new Date(m.at ?? 0).toISOString(),
-    participants: [{ code: m.host, nickname: m.host, avatarPath: null, role: 'HOST', joinedAt: new Date(0).toISOString() }],
+    participants: [{ code: m.host, nickname: m.host, avatarPath: null, role: 'HOST', joinedAt: new Date(0).toISOString(), greeting: mockGreetings[id] ?? null }],
     placeDetail: c.placeName ? (m.addr2 ?? null) : null,
     photoPaths: m.posters ?? [],
   };
@@ -632,6 +637,21 @@ export function closeHangoutRecruit(id: string): Promise<HangoutDetail> {
     });
   return http.post(`${hangoutPath(id)}/recruit/close`);
 }
+
+/** PUT /hangouts/{id}/participants/me/greeting — 인사말 남기기 · 고치기 (빈 글이면 지워요 · 100자). 승인 대기 · 거절이면 409, 관계 없으면 404 */
+export function greetHangout(id: string, greeting: string): Promise<HangoutDetail> {
+  if (apiConfig.useMock)
+    return mock('hangoutGreet', () => {
+      const t = greeting.trim();
+      if (t) mockGreetings[id] = t;
+      else delete mockGreetings[id];
+      return mockDetail(id);
+    });
+  return http.put(`${hangoutPath(id)}/participants/me/greeting`, { greeting });
+}
+
+/** 인사말 길이 상한 — 백엔드 HangoutParticipant.GREETING_MAX 와 같아요 */
+export const HANGOUT_GREETING_MAX = 100;
 
 /** GET /clubs/{id} — 동아리 상세 첫머리 (검토 중 · 거절은 만든 사람만, 아니면 404) */
 export function fetchClubDetail(id: string, { signal }: Opts = {}): Promise<ClubDetail> {

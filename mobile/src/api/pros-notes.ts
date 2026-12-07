@@ -11,8 +11,8 @@
  * 다른 멤버 얼굴은 서버가 합성한 이미지 주소(avatarPath)를 받은 그대로 써요 — 없으면 이름으로 그린 얼굴.
  *
  * 항목 종류는 서버 질문의 `type`(분류 배치가 매긴 주 유형 · 분류 전이면 null)으로 정해요 — 뜻 · 표현 · 바로잡기 · 질문 (api/use-pros-note tagOf).
- * `extras` 는 서버에 아직 없는 칸 — 가짜 서버만 채워요(항목 종류 · 예문 · 반에 남긴 인사). 실서버엔 예문 · 반에 남긴 인사를 담을 곳이 없어
- * 화면이 그 칸을 그리지 않아요(예문 없음 · 인사 없음). 오늘 준비 중인 노트는 GET /me/pros-notes/preparing.
+ * 예문은 질문의 `examples`(AI 가 답과 함께 준 수업 언어 문장 · 없으면 빈 목록), 반에 남긴 인사는 `farewell`(리더가 처음 보낼 때 남긴 한마디).
+ * `extras` 는 가짜 서버의 예시 노트 값(항목 종류 · 예문 · 인사)이에요. 오늘 준비 중인 노트는 GET /me/pros-notes/preparing.
  */
 import { getNoteState, markNoteRead, saveDiary, setNoteMessage, setNoteThanks, type NoteMessage } from '@/components/account/store';
 import { DIARY_EXAMPLES, MY_TEAMS, noteReactions, PN_WAIT, PRO_NOTES, PRO_SENT_NOTES, sentNoteReactions, teamNameByNo, TODAY, type ProNoteTag } from '@/data/account';
@@ -103,8 +103,10 @@ export type ProsNoteDetailBase = {
     askedAt: string;
     /** 주 유형 — 아직 분류 전이거나 고친 뒤 다시 분류되기 전이면 null (가짜 서버는 없고 extras.tags 를 써요) */
     type?: ProsNoteQuestionType | null;
+    /** 예문 — AI 가 답과 함께 준 수업 언어 문장(한 문장씩). 없으면 빈 목록 (예문 칸이 생기기 전 노트 포함) */
+    examples?: string[];
   }[];
-  /** 서버에 아직 없는 칸 (가짜 서버만) — 없으면 항목 종류는 type 으로, 예문 · 인사는 안 그려요 */
+  /** 가짜 서버의 예시 노트 값 — 있으면 항목 종류 · 예문 · 인사를 이걸로 그려요 */
   extras?: {
     /** 질문마다 항목 종류 · 예문 (questions 와 같은 순서) */
     tags: ProNoteTag[];
@@ -116,6 +118,8 @@ export type ProsNoteDetailBase = {
 
 /** GET /me/pros-notes/{id} — 질의응답 + 받은 사람들의 반응 */
 export type ProsNoteDetail = ProsNoteDetailBase & {
+  /** 반에 남긴 인사 — 리더가 처음 보낼 때 남긴 한마디 (없으면 null) */
+  farewell?: string | null;
   /** 내가 고마워요를 눌렀는지 (리더는 늘 false) */
   thanked: boolean;
   thanksCount: number;
@@ -162,12 +166,6 @@ const mockCourseId = (no: string) => {
   return t ? t.branch + t.no : no;
 };
 
-/** 가짜 서버: 앱에서 쓰고 보낸 노트 (api/pros-note-write.ts) — 상세 · 보낸 노트 목록이 같이 봐요 */
-const mockWritten = new Map<string, ProsNoteDetailBase>();
-export function mockSentProsNote(d: ProsNoteDetailBase) {
-  mockWritten.set(d.note.id, d);
-}
-
 /** 가짜 서버의 감사 인사 번호 (예시) — 기기에 남긴 내 글은 노트당 하나라 번호가 늘 MOCK_MINE */
 let mockMessageSeq = 0;
 const MOCK_MINE = 900_000;
@@ -204,8 +202,6 @@ function mockReactions(id: string, sent: boolean): Omit<ProsNoteDetail, keyof Pr
 
 /** 가짜 서버: 예시 노트(받은 PRO_NOTES · 보낸 PRO_SENT_NOTES)를 서버 모양으로 */
 function mockProsNoteBase(id: string): ProsNoteDetailBase {
-  const written = mockWritten.get(id);
-  if (written) return written;
   const sent = PRO_SENT_NOTES.find((x) => x.id === id);
   const n = sent ?? PRO_NOTES.find((x) => x.id === id);
   if (!n) throw mockNotFound();
@@ -230,8 +226,6 @@ function mockProsNoteBase(id: string): ProsNoteDetailBase {
 
 function mockProsNote(id: string): ProsNoteDetail {
   const base = mockProsNoteBase(id);
-  // 앱에서 써서 보낸 노트는 아직 아무도 반응하지 않았어요
-  if (mockWritten.has(id)) return { ...base, thanked: false, thanksCount: 0, thankedBy: [], messages: [] };
   return { ...base, ...mockReactions(id, base.note.viewerRole === 'LEADER') };
 }
 
@@ -261,7 +255,6 @@ function mockProsNotes({ box, courseId, cursor, limit = 20 }: ProsNoteListParams
     .map((n) => ({ n, note: mockProsNoteBase(n.id).note }))
     .filter((x) => box === 'SENT' || !courseId || x.note.course.courseId === courseId)
     .map(({ n, note }) => ({ note, unread: box === 'RECEIVED' && !!n.isNew && !read[n.id] }));
-  if (box === 'SENT') all.unshift(...[...mockWritten.values()].reverse().map((d) => ({ note: d.note, unread: false })));
   const page = cursor ? Number(cursor) || 0 : 0;
   const items = all.slice(page * limit, (page + 1) * limit);
   return { items, nextCursor: (page + 1) * limit < all.length ? String(page + 1) : null };

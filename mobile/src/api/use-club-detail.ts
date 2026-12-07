@@ -58,7 +58,8 @@ import {
   type ClubMemberRow,
 } from './club-detail';
 import type { ClubDetail } from './meet-lounge';
-import { meQuery, queryKeys } from './queries';
+import { queryKeys } from './queries';
+import { useMyCode } from './use-my-code';
 import { giveTalkSpark } from '@/lib/talk-spark';
 
 /** 채팅을 다시 받는 간격 (실시간 연결 대신) */
@@ -75,11 +76,6 @@ const keys = {
 };
 
 /* ───────── 멤버 · 가입 ───────── */
-
-/** 내 계정 코드 (GET /me — 로그인 상태가 이미 받아 둔 캐시) — 서버 목록에서 '나'를 찾을 때 써요 */
-function useMyCode(): string | null {
-  return useQuery(meQuery()).data?.code ?? null;
-}
 
 /** 서버 멤버 → 화면 멤버 줄 (지점은 방장이 볼 때만 서버가 줘요 — 아니면 비워요) */
 export function memberOfRow(r: ClubMemberRow, myCode: string | null): Member {

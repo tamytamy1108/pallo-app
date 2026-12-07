@@ -6,7 +6,7 @@ import { useMeetSave } from '@/api/use-my-activity';
 import type { HangoutDetail } from '@/api/meet-lounge';
 import { meetOfDetail } from '@/api/meet-lounge';
 import { useSetVacancyAlert, useVacancyAlert } from '@/api/use-hangout-extras';
-import { useApproveHangoutJoin, useCloseHangoutRecruit, useHangoutJoinRequests, useJoinHangout, useLeaveHangout, useRejectHangoutJoin } from '@/api/use-meet-lounge';
+import { useApproveHangoutJoin, useCloseHangoutRecruit, useGreetHangout, useHangoutJoinRequests, useHangoutMembers, useJoinHangout, useLeaveHangout, useRejectHangoutJoin } from '@/api/use-meet-lounge';
 import { guardMember } from '@/components/common/trial-guide';
 import { DetailFrame } from '@/components/meet/detail/detail-frame';
 import { HangoutReviewsSheet } from '@/components/meet/detail/hangout-reviews-sheet';
@@ -70,13 +70,15 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
   const reqQ = useHangoutJoinRequests(d.id, mine && !past);
   const reqRows = reqQ.data ?? [];
   const reqs: Member[] = reqRows.map((r, i) => ({ n: r.memberName, c: MEMBER_COLORS[i % MEMBER_COLORS.length], b: d.branchName, t: '참여 신청', hi: '', uri: r.avatarPath }));
-  const members: Member[] = d.participants.map((p, i) => ({ n: p.nickname, c: MEMBER_COLORS[i % MEMBER_COLORS.length], b: d.branchName, t: p.role === 'HOST' ? '호스트' : '멤버', hi: '', me: (mine && p.role === 'HOST') || undefined, uri: p.avatarPath }));
+  const members = useHangoutMembers(d);
+  const myHi = members.find((x) => x.me)?.hi ?? '';
 
   const joinM = useJoinHangout(d.id);
   const leaveM = useLeaveHangout(d.id);
   const approveM = useApproveHangoutJoin(d.id);
   const rejectM = useRejectHangoutJoin(d.id);
   const closeM = useCloseHangoutRecruit(d.id);
+  const greetM = useGreetHangout(d.id);
   const fail = (e: unknown) => showToast(apiErrorMessage(e));
   const reqId = (name: string) => reqRows.find((r) => r.memberName === name)?.id;
 
@@ -178,8 +180,20 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
             }}
           />
         ) : null}
-        {/* 인사 남기기는 서버에 아직 없어요 — 멤버 목록만 */}
-        <MemberSection title={past ? '함께한 멤버' : '함께하는 멤버'} members={members} onHi={() => showToast('인사 남기기는 커밍순이에요')} onHiDel={() => {}} />
+        {/* 인사말: 호스트 · 확정 참여자만 남기고 함께하는 사람에게만 보여요 (PUT /hangouts/{id}/participants/me/greeting) */}
+        <MemberSection
+          title={past ? '함께한 멤버' : '함께하는 멤버'}
+          ended={past}
+          members={members}
+          onHi={(t) => greetM.mutate(t, { onSuccess: () => showToast('인사를 남겼어요'), onError: fail })}
+          onHiDel={() => {
+            const keep = myHi;
+            greetM.mutate('', {
+              onSuccess: () => showToast('인사를 지웠어요', { label: '되돌리기', onPress: () => greetM.mutate(keep, { onError: fail }) }),
+              onError: fail,
+            });
+          }}
+        />
         <SafetyNote />
       </DetailFrame>
 

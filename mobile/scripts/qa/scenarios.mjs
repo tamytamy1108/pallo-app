@@ -495,28 +495,68 @@ SCENARIOS.push({
   expect: [['url', '^/notifications$'], ...BASIC],
 });
 
-// ---- 분류 칩: 새 목록을 받는 동안 빈 칸 · 빙글빙글 없이 앞 목록을 흐리게 (2026-12-07 · 서버 답을 3초 늦춰서 받는 중일 때 봐요) ----
+// ---- 분류 칩 · 지역 (2026-12-07 사용자 결정: 미리 받기 + 처음 받는 건 회색 카드 · 다른 분류 목록을 보여 주지 않음) ----
+// 서버 답을 3초 늦춰요: 탭을 열고 바로 누르면 아직 미리 받기 전 → 회색 칸, 기다렸다 누르면 미리 받아 둔 것 → 바로 그 분류 목록
 const NO_SPINNER = ['js', "![...document.querySelectorAll('[role=progressbar]')].some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top < innerHeight && r.bottom > 0; }) || '빙글빙글(빈 칸)이 보여요'"];
+const SLOW = '/lounge?mockDelay=3000';
 SCENARIOS.push(
   {
-    id: 'flow-chip-challenge-keeps-list',
-    title: "챌린지 '운동' 칩: 새 목록이 오기 전에도 앞 목록이 흐리게 남아 있어요 (빈 칸 · 빙글빙글 없음)",
+    id: 'flow-chip-challenge-skeleton',
+    // 서버를 아주 느리게(10초) — 첫 목록은 왔지만 미리 받기는 아직 안 끝난 때 누르기
+    title: "미리 받기가 끝나기 전에 '운동' 칩: 받는 동안 회색 카드 (빙글빙글 · 다른 분류 목록 없이)",
     who: 'linked',
-    path: '/lounge?mockDelay=3000',
+    path: '/lounge?mockDelay=10000',
     widths: [390],
-    steps: [['tap', '챌린지', { exact: false, wait: 4500 }], ['tap', '운동', { wait: 150 }], ['shot', 'waiting']],
-    expect: [NO_SPINNER, ['text', '지금 핫한 챌린지']],
+    steps: [['untilText', '번개 · 동아리', 60000], ['tap', '챌린지', { exact: false, wait: 500 }], ['untilText', '지금 핫한 챌린지', 40000], ['tap', '운동', { wait: 300 }], ['shot', 'skeleton']],
+    expect: [NO_SPINNER, ['visibleId', 'skeleton-challenge'], ['noText', '하루 단어 10개']],
   },
   {
-    id: 'flow-chip-club-keeps-list',
-    title: "동아리 '러닝 · 운동' 칩: 받는 동안 앞 목록이 흐리게 남아 있어요 (빈 칸 · 빙글빙글 없음)",
+    id: 'flow-chip-challenge-prefetched',
+    title: "챌린지 탭을 열고 조금 뒤 '운동' 칩: 미리 받아 둬서 바로 운동 목록 (회색 칸도 없이)",
     who: 'linked',
-    path: '/lounge?mockDelay=3000',
+    path: SLOW,
     widths: [390],
-    steps: [['tap', '번개 · 동아리', { exact: false, wait: 4500 }], ['tap', '러닝 · 운동', { wait: 150 }], ['shot', 'waiting']],
-    expect: [NO_SPINNER, ['text', '영화 대사 따라 하기']],
+    steps: [['tap', '챌린지', { exact: false, wait: 8000 }], ['tap', '운동', { wait: 300 }], ['shot', 'instant']],
+    expect: [NO_SPINNER, ['visibleId', 'skeleton-challenge', 0], ['text', '주 3회 홈트'], ['noText', '하루 단어 10개']],
+  },
+  {
+    id: 'flow-chip-club-skeleton',
+    title: "미리 받지 않는 정렬('멤버 많은 순')을 누르면 받는 동안 회색 줄 (앞 목록 · 빙글빙글 없이)",
+    who: 'linked',
+    path: SLOW,
+    widths: [390],
+    steps: [['tap', '번개 · 동아리', { exact: false, wait: 4000 }], ['tap', '멤버 많은 순', { wait: 200 }], ['shot', 'skeleton']],
+    expect: [NO_SPINNER, ['visibleId', 'skeleton-clubs']],
+  },
+  {
+    id: 'flow-chip-club-prefetched',
+    title: "번개 · 동아리를 열고 조금 뒤 '러닝 · 운동': 미리 받아 둬서 바로 러닝 동아리",
+    who: 'linked',
+    path: SLOW,
+    widths: [390],
+    steps: [['tap', '번개 · 동아리', { exact: false, wait: 8000 }], ['tap', '러닝 · 운동', { wait: 300 }], ['shot', 'instant']],
+    expect: [NO_SPINNER, ['visibleId', 'skeleton-clubs', 0], ['text', '해운대 러닝 & 영어'], ['noText', '영화 대사 따라 하기']],
+  },
+  {
+    id: 'flow-region-prefetched',
+    title: '지역(서울)을 고르면 미리 받아 둔 서울 번개 · 동아리가 바로 (지도는 그대로)',
+    who: 'linked',
+    path: SLOW,
+    widths: [390],
+    steps: [['tap', '번개 · 동아리', { exact: false, wait: 8000 }], ['tap', '서울', { wait: 300 }], ['shot', 'instant']],
+    expect: [NO_SPINNER, ['visibleId', 'skeleton-meet', 0], ['visibleId', 'kmap-map'], ['text', '서울 번개']],
   },
 );
+SCENARIOS.push({
+  id: 'flow-club-thumb-word-fit',
+  title: "동아리 '북클럽' 썸네일 BOOK 이 'BO…' 로 잘리지 않고 칸에 맞게 줄어요 (칸에 거의 딱 맞는 글 · FitText 반올림)",
+  who: 'linked',
+  path: '/lounge',
+  widths: [360, 390, 430],
+  steps: [['tap', '번개 · 동아리', { exact: false, wait: 2500 }], ['tap', '북클럽', { wait: 2500 }], ['shot', 'book']],
+  // 한글 줄(소개 한 줄 등)은 원래 … 로 줄이는 모양이라 빼고, 썸네일 영문 단어만 봐요
+  expect: [['noClipped', { allow: ['[가-힣]'] }], ['text', 'BOOK']],
+});
 
 // ---- 라이브러리 상황 맵 최종 점검 (2026-12-07): 영어 · 일본어 맵 8개 × 퀘스트 8개 × 단계 5개 × 초급 · 중급 · 고급 ----
 // 글 · 칸 데이터는 src/components/library/__tests__/sitmap-scenarios.test.ts 가 전부 봐요. 여기는 화면에서 누르고 보이는지.

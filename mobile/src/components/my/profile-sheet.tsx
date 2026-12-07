@@ -307,14 +307,14 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
                 <PfIcon.fire />
                 <View>
                   <PText style={styles.stB}>{p.stats.streakDays}일</PText>
-                  <PText style={styles.stS}>연속 출석</PText>
+                  <PText style={styles.stS}>연속 학습</PText>
                 </View>
               </View>
               <View style={styles.stC}>
                 <PfIcon.cup />
                 <View>
                   <PText style={styles.stB}>{p.stats.weekRank ? `주간 ${p.stats.weekRank}위` : '순위 없음'}</PText>
-                  <PText style={styles.stS}>{String(br).split(' · ')[0]} 랭킹</PText>
+                  <PText style={styles.stS}>이번 주 랭킹</PText>
                 </View>
               </View>
               <View style={styles.stC}>

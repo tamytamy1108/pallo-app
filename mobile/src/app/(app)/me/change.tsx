@@ -15,7 +15,7 @@ import { ConfirmDialog } from '@/components/ui/dialog';
 import { Sheet } from '@/components/ui/sheet';
 import { showWarnToast } from '@/components/ui/toast';
 import { apiErrorMessage } from '@/api/errors';
-import { isoDay, useRequestChange, type ChangeRequestBody } from '@/api/change-requests';
+import { isoDay, useRequestChange, type ChangeRequestBody, type PreMovePlan } from '@/api/change-requests';
 import { addedPerWeek, useChangeBranchCourses, useChangeForm, type ChangeFormView } from '@/api/use-change-form';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
@@ -175,6 +175,8 @@ const keepLast = (st: Date) => addDays(st, -((st.getDay() + 6) % 7) - 1);
  * 첫 줄 = '지금 팀 → 뉴 팀' (여러 팀은 · 로) · 둘째 줄 = '12/13(일)까지 지금 팀 · 12/16(수)부터 뉴 팀'
  */
 const moveHead = (from: Team[], to: Team[]) => `${from.map(teamLabel).join(' · ')} → ${to.map(teamLabel).join(' · ')}`;
+/** 옮기기 전까지 고른 값 → 서버 값 (안 골랐으면 안 보내요) */
+const planOf = (gap: Gap | null): PreMovePlan | undefined => (gap === 'hold' ? 'HOLD' : gap === 'keep' ? 'KEEP' : undefined);
 const moveTail = (gap: Gap | null, st: Date) => (gap === 'hold' ? `${fmtDay(REST_MIN)}~${fmtDay(addDays(st, -1))} 쉬어요` : `${fmtDay(keepLast(st))}까지 지금 팀`);
 /** 쉬는 날 수 (시작일 ~ 복귀 전날) */
 const restDays = (st: Date, rt: Date) => Math.round((rt.getTime() - st.getTime()) / 864e5);
@@ -455,8 +457,9 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
    * 신청 본문 — 종류마다 서버의 기존 신청 흐름 모양 (api/change-requests ChangeRequestBody). 보낼 수 없으면 안내 글.
    *  - 연기 → 연기 신청 (시작 · 복귀일 · 사유 code · 돌아올 때 옮기는 팀)
    *  - 팀 바꾸기 → 수업 변경 SWAP · 팀 더하기 → 수업 변경 ADD (적용일 = 새 팀 시작일)
-   *  - 지점 옮기기 → 지점 이동 (옮길 지점 code · 이동일)
-   * 서버가 아직 받지 못하는 고른 값: 옮기기 전 '듣다가 · 쉬다가'(gap) · 새 지점에서 고른 팀(picks) — 보내지 않아요 (운영진이 승인 때 정해요).
+   *  - 지점 옮기기 → 지점 이동 (옮길 지점 code · 이동일 · 새 지점에서 고른 팀)
+   * 옮기기 전 '듣다가 · 쉬다가'(gap)는 preMovePlan, 새 지점에서 고른 팀(picks)은 targetCourseIds 로 보내요 — 고른 팀은 지점 이동이
+   * 실행될 때 배정되고, 홀딩은 운영진이 요청관리에서 보고 직접 처리해요.
    */
   function requestBody(): ChangeRequestBody | string {
     if (!sum.ok) return sum.txt;
@@ -479,14 +482,32 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
       // 두 지점을 다니는 회원: 옮길 지점마다 새 지점 (첫 지점이 targetBranchCode · 모두는 moves)
       const moves = dests.map((d) => ({ fromBranchName: d.from, targetBranchCode: view.branchCode[d.br] ?? '' }));
       if (!moves.length || moves.some((m) => !m.targetBranchCode)) return '옮길 지점을 다시 골라 주세요';
-      return { kind: 'BRANCH_TRANSFER', branchTransfer: { targetBranchCode: moves[0].targetBranchCode, effectiveDate: isoDay(sum.st), moves } };
+      // 서버 신청 한 건은 첫 지점 몫 — 그 지점에서 고른 팀만 실어요
+      return {
+        kind: 'BRANCH_TRANSFER',
+        branchTransfer: {
+          targetBranchCode: moves[0].targetBranchCode,
+          effectiveDate: isoDay(sum.st),
+          moves,
+          preMovePlan: endTeams.length ? planOf(f.gap) : undefined,
+          targetCourseIds: dests[0].picks.map((t) => t.no),
+        },
+      };
     }
     if (f.kind === 'branch') {
       // 두 지점 같이 다니기는 서버 지점 이동이 표현하지 못해요 (LAUNCH.twoBranch 뒤 · 출시 땐 꺼져 있어요)
       if (mode !== 'move') return '두 지점 같이 다니기는 아직 신청할 수 없어요 · 운영진에게 문의해 주세요';
       const targetBranchCode = view.branchCode[f.br];
       if (!targetBranchCode) return '옮길 지점을 다시 골라 주세요';
-      return { kind: 'BRANCH_TRANSFER', branchTransfer: { targetBranchCode, effectiveDate: isoDay(sum.st) } };
+      return {
+        kind: 'BRANCH_TRANSFER',
+        branchTransfer: {
+          targetBranchCode,
+          effectiveDate: isoDay(sum.st),
+          preMovePlan: endTeams.length ? planOf(f.gap) : undefined,
+          targetCourseIds: picksIn(f.br).map((t) => t.no),
+        },
+      };
     }
     if (!f.to) return '옮길 팀을 골라 주세요';
     if (f.kind === 'add') {
@@ -494,7 +515,7 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
     }
     return {
       kind: 'COURSE_CHANGE',
-      courseChange: { type: 'SWAP', effectiveDate: isoDay(sum.st), removeCourseIds: [cls[0].no], addCourseIds: [f.to.no] },
+      courseChange: { type: 'SWAP', effectiveDate: isoDay(sum.st), removeCourseIds: [cls[0].no], addCourseIds: [f.to.no], preMovePlan: planOf(f.gap) },
     };
   }
 

@@ -36,7 +36,7 @@ export function hhmm(iso: string | null | undefined) {
 
 /** 질문 카드 한 장: 번호 · 질문 · ✎ · × / AI 답(쓰는 중 · 못 씀 · 프로가 고침) */
 export function QuestionCard({ q, no, readOnly, onEdit, onRemove, onRetry }: { q: WriteQuestion; no: number; readOnly?: boolean; onEdit: () => void; onRemove: () => void; onRetry: () => void }) {
-  const { body, example } = splitAnswer(q);
+  const { body, examples } = splitAnswer(q);
   // 답을 쓰는 중이면 고칠 수 없어요 (새 답이 곧 와요)
   const canEdit = !readOnly && q.status !== 'ANSWERING';
   return (
@@ -83,7 +83,15 @@ export function QuestionCard({ q, no, readOnly, onEdit, onRemove, onRetry }: { q
             </View>
             <View style={styles.ans}>
               <PText style={styles.ansT}>{body}</PText>
-              {example ? <PText style={styles.ex}>{example}</PText> : null}
+              {examples.length ? (
+                <View style={styles.exs}>
+                  {examples.map((e, i) => (
+                    <PText key={`${i}-${e}`} style={styles.ex}>
+                      {e}
+                    </PText>
+                  ))}
+                </View>
+              ) : null}
             </View>
           </>
         )}
@@ -192,7 +200,8 @@ const styles = StyleSheet.create({
   labelSub: { fontFamily: Font.body800, fontSize: 10.5, lineHeight: 14, color: Colors.inkSub },
   ans: { marginLeft: 30, marginRight: 5, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: Colors.cream },
   ansT: { fontFamily: Font.body600, fontSize: 12.5, lineHeight: 18 },
-  ex: { marginTop: 2, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
+  exs: { marginTop: 6, paddingTop: 6, gap: 2, borderTopWidth: 1, borderTopColor: Colors.line },
+  ex: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   wait: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   fail: { justifyContent: 'space-between', backgroundColor: Colors.matchBad },
   failT: { flexShrink: 1, fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: Colors.matchBadInk },

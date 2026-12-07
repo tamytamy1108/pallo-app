@@ -13334,15 +13334,15 @@ paths:
       operationId: discardProsNote
       summary: 안 보낸 내 노트 버리기
       description: >
-        화면: app/me/notes/write/[sessionId].tsx ([버리기] — 지난 수업 노트는 보내기 · 버리기만)
+        화면: 없음 — 옛 쓰기 화면 app/me/notes/write/[sessionId].tsx 는 2026-12-07 삭제(지금 쓰기 화면 app/me/notes/write.tsx 는 /pros-notes/* 를 써요). 서버 API 는 그대로 ([버리기] — 지난 수업 노트는 보내기 · 버리기만)
 
         규칙: 내가 연 안 보낸 노트만. 보낸 노트면 409, 남의 노트면 404.
       x-status: existing
       x-backend: MobileProsNoteWriteV2Controller DELETE /app/api/v2/me/pros-notes/{noteId} → 204
       x-inventory: "#44"
       x-screens:
-        - app/me/notes/write/[sessionId].tsx
-      x-app-code: api/pros-note-write.ts discardProsNote
+        - (없음 · 옛 쓰기 화면 2026-12-07 삭제)
+      x-app-code: (없음 · 2026-12-07 삭제)
       parameters:
         - name: noteId
           in: path
@@ -13367,7 +13367,7 @@ paths:
       operationId: openProsNoteDraft
       summary: 수업 회차로 내 PRO'S NOTE 열기 (없으면 새 초안)
       description: >
-        화면: app/me/notes/write/[sessionId].tsx (노트 쓰기) — 리더 출석 완료 시트의 [PRO'S NOTE 쓰기] · 노트 목록 위 '쓰는 중' 칸에서 열어요.
+        화면: 없음 — 옛 쓰기 화면 app/me/notes/write/[sessionId].tsx 는 2026-12-07 삭제(지금 쓰기 화면 app/me/notes/write.tsx 는 /pros-notes/* 를 써요). 서버 API 는 그대로 (노트 쓰기) — 리더 출석 완료 시트의 [PRO'S NOTE 쓰기] · 노트 목록 위 '쓰는 중' 칸에서 열어요.
 
         규칙: 리더로 출석해 테이블에 앉았으면 쓰던 초안 또는 새 초안 (멱등 — 몇 번 불러도 같은 노트). 응답에 회차 id · 앉은 테이블 이름 · 받을 사람(같은 테이블 출석자) · 질문 · closed(지난 수업).
         closed 면 질문 등록 · 고치기 · 다시 받기는 409, 보내기 · 질문 지우기 · 버리기만 돼요. 지난 수업에 새로 만들기도 409.
@@ -13377,9 +13377,9 @@ paths:
         (ProsNoteWriteUseCase · 판정은 v1 ProsNoteService 그대로, 2026-12-01)
       x-inventory: "#44"
       x-screens:
-        - app/me/notes/write/[sessionId].tsx
+        - (없음 · 옛 쓰기 화면 2026-12-07 삭제)
         - components/home/attend-sheet.tsx
-      x-app-code: api/pros-note-write.ts openProsNoteDraft · api/use-pros-note-write.ts
+      x-app-code: (없음 · 2026-12-07 삭제)
       parameters:
         - name: sessionId
           in: path
@@ -13437,7 +13437,7 @@ paths:
       operationId: addProsNoteQuestion
       summary: 노트에 질문 등록 → AI 답이 달린 질문
       description: >
-        화면: app/me/notes/write/[sessionId].tsx (질문 여러 개를 함께 보내요 — 앱은 낙관적으로 먼저 그리고, 답을 기다리는 동안 3초마다 노트를 다시 받아요)
+        화면: 없음 — 옛 쓰기 화면 app/me/notes/write/[sessionId].tsx 는 2026-12-07 삭제(지금 쓰기 화면 app/me/notes/write.tsx 는 /pros-notes/* 를 써요). 서버 API 는 그대로 (질문 여러 개를 함께 보내요 — 앱은 낙관적으로 먼저 그리고, 답을 기다리는 동안 3초마다 노트를 다시 받아요)
 
         규칙: 등록 요청 안에서 AI 답을 받아 돌려줘요. AI 가 실패해도 200 + status FAILED (다시 받기로). 질문은 300자까지.
         clientRequestId 는 선택 멱등 키 — 끊긴 등록을 같은 값으로 다시 보내면 두 번 만들지 않아요. 지난 수업(closed) · 보낸 노트면 409. 남의 노트면 404.
@@ -13445,8 +13445,8 @@ paths:
       x-backend: MobileProsNoteWriteV2Controller POST /app/api/v2/me/pros-notes/{noteId}/questions (ProsNoteQuestionRequest) → ProsNoteQuestionResponse
       x-inventory: "#44"
       x-screens:
-        - app/me/notes/write/[sessionId].tsx
-      x-app-code: api/pros-note-write.ts addProsNoteQuestion · api/use-pros-note-write.ts
+        - (없음 · 옛 쓰기 화면 2026-12-07 삭제)
+      x-app-code: (없음 · 2026-12-07 삭제)
       parameters:
         - name: noteId
           in: path
@@ -13496,15 +13496,15 @@ paths:
       operationId: editProsNoteQuestion
       summary: 질문 고치기 → 답을 새로 받아요
       description: >
-        화면: app/me/notes/write/[sessionId].tsx (질문 줄 [수정])
+        화면: 없음 — 옛 쓰기 화면 app/me/notes/write/[sessionId].tsx 는 2026-12-07 삭제(지금 쓰기 화면 app/me/notes/write.tsx 는 /pros-notes/* 를 써요). 서버 API 는 그대로 (질문 줄 [수정])
 
         규칙: 고친 질문으로 AI 답을 다시 받아 돌려줘요 (clientRequestId 는 무시). 지난 수업(closed) · 보낸 노트면 409.
       x-status: existing
       x-backend: MobileProsNoteWriteV2Controller PUT /app/api/v2/me/pros-notes/{noteId}/questions/{questionId} → ProsNoteQuestionResponse
       x-inventory: "#44"
       x-screens:
-        - app/me/notes/write/[sessionId].tsx
-      x-app-code: api/pros-note-write.ts editProsNoteQuestion
+        - (없음 · 옛 쓰기 화면 2026-12-07 삭제)
+      x-app-code: (없음 · 2026-12-07 삭제)
       requestBody:
         required: true
         content:
@@ -13533,15 +13533,15 @@ paths:
       operationId: removeProsNoteQuestion
       summary: 질문 지우기
       description: >
-        화면: app/me/notes/write/[sessionId].tsx (질문 줄 지우기)
+        화면: 없음 — 옛 쓰기 화면 app/me/notes/write/[sessionId].tsx 는 2026-12-07 삭제(지금 쓰기 화면 app/me/notes/write.tsx 는 /pros-notes/* 를 써요). 서버 API 는 그대로 (질문 줄 지우기)
 
         규칙: 안 보낸 노트면 지난 수업(closed)이어도 돼요. 보낸 노트면 409.
       x-status: existing
       x-backend: MobileProsNoteWriteV2Controller DELETE /app/api/v2/me/pros-notes/{noteId}/questions/{questionId} → 204
       x-inventory: "#44"
       x-screens:
-        - app/me/notes/write/[sessionId].tsx
-      x-app-code: api/pros-note-write.ts removeProsNoteQuestion
+        - (없음 · 옛 쓰기 화면 2026-12-07 삭제)
+      x-app-code: (없음 · 2026-12-07 삭제)
       responses:
         "204":
           description: 지웠어요
@@ -13559,15 +13559,15 @@ paths:
       operationId: retryProsNoteQuestion
       summary: 실패한 AI 답 다시 받기
       description: >
-        화면: app/me/notes/write/[sessionId].tsx (답 실패 줄 [다시 받기] — 아이콘)
+        화면: 없음 — 옛 쓰기 화면 app/me/notes/write/[sessionId].tsx 는 2026-12-07 삭제(지금 쓰기 화면 app/me/notes/write.tsx 는 /pros-notes/* 를 써요). 서버 API 는 그대로 (답 실패 줄 [다시 받기] — 아이콘)
 
         규칙: 같은 질문으로 AI 답을 다시 받아요. 실패해도 200 + FAILED. 지난 수업(closed) · 보낸 노트면 409.
       x-status: existing
       x-backend: MobileProsNoteWriteV2Controller POST /app/api/v2/me/pros-notes/{noteId}/questions/{questionId}/retry → ProsNoteQuestionResponse
       x-inventory: "#44"
       x-screens:
-        - app/me/notes/write/[sessionId].tsx
-      x-app-code: api/pros-note-write.ts retryProsNoteQuestion
+        - (없음 · 옛 쓰기 화면 2026-12-07 삭제)
+      x-app-code: (없음 · 2026-12-07 삭제)
       parameters:
         - name: noteId
           in: path
@@ -13602,7 +13602,7 @@ paths:
       operationId: sendProsNote
       summary: 반에 보내기 → 같은 테이블 출석자에게 알림
       description: >
-        화면: app/me/notes/write/[sessionId].tsx (받을 사람 확인 → [반에 보내기] → 보낸 노트 상세 app/me/notes/[id].tsx 로)
+        화면: 없음 — 옛 쓰기 화면 app/me/notes/write/[sessionId].tsx 는 2026-12-07 삭제(지금 쓰기 화면 app/me/notes/write.tsx 는 /pros-notes/* 를 써요). 서버 API 는 그대로 (받을 사람 확인 → [반에 보내기] → 보낸 노트 상세 app/me/notes/[id].tsx 로)
 
         규칙: 받는 사람 = 내가 앉은 테이블에 출석한 사람 (나는 빼고). 보낸 뒤엔 고칠 수 없어요.
         답 못 받은 질문(ANSWERING · FAILED)이 있거나 이미 보냈으면 409. 지난 수업(closed) 노트도 보낼 수 있어요.
@@ -13611,8 +13611,8 @@ paths:
       x-backend: MobileProsNoteWriteV2Controller POST /app/api/v2/me/pros-notes/{noteId}/send → ProsNoteDetailResponse
       x-inventory: "#44"
       x-screens:
-        - app/me/notes/write/[sessionId].tsx
-      x-app-code: api/pros-note-write.ts sendProsNote · api/use-pros-note-write.ts
+        - (없음 · 옛 쓰기 화면 2026-12-07 삭제)
+      x-app-code: (없음 · 2026-12-07 삭제)
       parameters:
         - name: noteId
           in: path

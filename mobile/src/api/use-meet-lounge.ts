@@ -9,6 +9,8 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 
+import { PREFETCH_AFTER_MS } from './use-challenge-lounge';
+
 import { findClub, findMeet } from '@/components/meet/club-roles';
 import { useMeetStore } from '@/components/meet/meet-store';
 import type { Member } from '@/components/meet/model';
@@ -22,6 +24,7 @@ import {
   clubOfRow,
   closeHangoutRecruit,
   dateParts,
+  greetHangout,
   fetchClubLounge,
   joinHangout,
   leaveHangout,
@@ -39,6 +42,7 @@ import {
 } from './meet-lounge';
 import { clubDetailQuery, hangoutDetailQuery, hangoutJoinRequestsQuery, meetLoungeQuery, myHangoutJoinRequestsQuery, queryKeys } from './queries';
 import { branchCodesOf, useLoungeBranches } from './use-lounge-branches';
+import { useMyCode } from './use-my-code';
 
 /** 화면이 그리는 모양 — 서버 카드를 화면 번개 · 동아리로 바꾼 것 */
 export type MeetLoungeView = {
@@ -93,7 +97,7 @@ function useMockRefresh() {
 /** 라운지 번개 · 동아리 탭 첫 화면 */
 export function useMeetLounge(p: MeetLoungeParams) {
   useMockRefresh();
-  // 지점 · 지역을 바꾸면 새 답이 올 때까지 지금 지도 · 목록을 그대로 둬요 (빈 칸 · 빙글빙글 대신) · 2026-12-07
+  // 지점 · 지역을 바꾸면 새 답이 올 때까지 지도는 그대로 둬요 (isPlaceholderData 면 지도 아래는 회색 칸) · 2026-12-07
   return useQuery({ ...meetLoungeQuery(p), select: toView, placeholderData: keepPreviousData });
 }
 
@@ -106,32 +110,48 @@ const CLUB_PAGE = 20;
  * 동아리 목록 — base: BFF 첫 쪽(추천 순 · 전체 카테고리 · 5개). 카테고리 · 정렬을 바꾸거나 더보기를 누르면 서버에서 쪽 단위로 받아요.
  * 더보기 전에는 앞 5개만 보여 줘요 (show). hasNext 면 '더보기'로 다음 쪽을 받아요.
  */
+/** 동아리 목록 한 분류 · 정렬의 쿼리 (목록 · 미리 받기가 같이 써요) */
+const clubLoungeInfinite = (p: MeetLoungeParams, category: string | null, sort: ClubSort) => ({
+  queryKey: queryKeys.clubLounge(p, category, sort),
+  queryFn: ({ pageParam, signal }: { pageParam: number; signal: AbortSignal }) => fetchClubLounge({ ...p, category, sort, page: pageParam, size: CLUB_PAGE }, { signal }),
+  initialPageParam: 1,
+  getNextPageParam: (last: ClubPage, all: ClubPage[]) => (all.reduce((n, x) => n + x.rows.length, 0) < last.totalCount ? all.length + 1 : undefined),
+});
+
 export function useClubLoungeList(p: MeetLoungeParams, base: MeetLoungeView['clubs'] | undefined, category: string | null, sort: ClubSort, more: boolean) {
   const isDefault = !category && sort === 'REC' && !more;
-  const q = useInfiniteQuery({
-    queryKey: queryKeys.clubLounge(p, category, sort),
-    queryFn: ({ pageParam, signal }) => fetchClubLounge({ ...p, category, sort, page: pageParam, size: CLUB_PAGE }, { signal }),
-    initialPageParam: 1,
-    getNextPageParam: (last: ClubPage, all: ClubPage[]) => (all.reduce((n, x) => n + x.rows.length, 0) < last.totalCount ? all.length + 1 : undefined),
-    enabled: !isDefault,
-    // 분류 · 정렬을 바꾸면 새 쪽이 올 때까지 앞 분류 목록을 그대로 (흐리게) · 2026-12-07
-    placeholderData: keepPreviousData,
-  });
+  const q = useInfiniteQuery({ ...clubLoungeInfinite(p, category, sort), enabled: !isDefault });
   const clubs = useMemo(() => q.data?.pages.flatMap((x) => x.rows.map(clubOfRow)) ?? [], [q.data]);
-  if (isDefault) return { clubs: base?.items ?? [], total: base?.total ?? 0, hasNext: false, isPending: !base, stale: false, isError: false, loadMore: () => {}, refetch: () => {} };
-  // 처음 분류를 누를 때는 앞 목록(BFF 첫 쪽)이 쿼리에 없어서 keepPreviousData 로 못 남겨요 → 받는 동안 그 목록을 그대로
-  const fromBase = q.isPending && !!base;
+  if (isDefault) return { clubs: base?.items ?? [], total: base?.total ?? 0, hasNext: false, isPending: !base, isError: false, loadMore: () => {}, refetch: () => {} };
   return {
-    clubs: fromBase ? base.items : more ? clubs : clubs.slice(0, 5),
-    total: fromBase ? base.total : (q.data?.pages[0]?.totalCount ?? 0),
-    hasNext: more && !!q.hasNextPage && !q.isPlaceholderData,
-    isPending: q.isPending && !fromBase,
-    /** 새 분류 목록을 받는 중이라 앞 목록을 보여 주는 중 — 화면이 흐리게 · 누르지 못하게 */
-    stale: fromBase || q.isPlaceholderData,
+    clubs: more ? clubs : clubs.slice(0, 5),
+    total: q.data?.pages[0]?.totalCount ?? 0,
+    hasNext: more && !!q.hasNextPage,
+    isPending: q.isPending,
     isError: q.isError,
     loadMore: () => void q.fetchNextPage(),
     refetch: () => void q.refetch(),
   };
+}
+
+/**
+ * 번개 · 동아리 탭이 다 그려지고 쉬는 틈(1초 뒤)에 한 번 미리 받아 둬요 — 칩 · 지역을 누르면 기다림 없이 바로 바뀌어요.
+ * 동아리가 있는 분류의 첫 쪽(추천 순) · 지도에 숫자가 있는 지역. 이미 받아 둔(30초 안) 것은 다시 받지 않아요 · 2026-12-07 사용자 결정
+ */
+export function usePrefetchMeetLounge(p: MeetLoungeParams, v: MeetLoungeView | undefined) {
+  const queryClient = useQueryClient();
+  const cats = (v?.clubs.categories ?? []).filter((c) => c.count > 0).map((c) => c.code).join(',');
+  const regions = v ? REGIONS.filter(([r]) => v.map[r] && v.map[r][0] + v.map[r][1] > 0).map(([r]) => r).join(',') : '';
+  // 지역을 고른 화면에서는 지역 미리 받기를 하지 않아요 (고른 지역 안에서 다시 지역을 고르지 않으니까)
+  const atRegion = p.region != null;
+  useEffect(() => {
+    if (!cats && !regions) return;
+    const t = setTimeout(() => {
+      cats.split(',').filter(Boolean).forEach((c) => void queryClient.prefetchInfiniteQuery(clubLoungeInfinite(p, c, 'REC')));
+      if (!atRegion) regions.split(',').filter(Boolean).forEach((r) => void queryClient.prefetchQuery(meetLoungeQuery({ ...p, region: r as Region })));
+    }, PREFETCH_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [cats, regions, atRegion, p, queryClient]);
 }
 
 /** 지점 · 지역을 거르지 않은 목록 (추천 동아리) */
@@ -249,6 +269,31 @@ export function useDecideHangoutJoin() {
 
 /** 호스트: 모집 닫기 (되돌릴 수 없어요) */
 export const useCloseHangoutRecruit = (id: string) => useHangoutMutation<void>(id, () => closeHangoutRecruit(id));
+/** 인사말 남기기 · 고치기 · 지우기(빈 글) — 호스트 · 확정 참여자만 */
+export const useGreetHangout = (id: string) => useHangoutMutation<string>(id, (t) => greetHangout(id, t));
+
+const MEMBER_COLORS = [C.sky, C.pk, '#CDEBD0', C.lsky];
+
+/**
+ * 번개 상세 '함께하는 멤버' 줄 — 서버 참여자(호스트 · 확정 참여자) 그대로. 나는 GET /me 코드로 찾아요(me — 인사 칸이 내 줄에 붙어요).
+ * 인사말(hi)은 내가 함께하는 사람일 때만 서버가 줘요 — 아니면 빈 글.
+ */
+export function useHangoutMembers(d: HangoutDetail): Member[] {
+  const myCode = useMyCode();
+  return useMemo(
+    () =>
+      d.participants.map((p, i) => ({
+        n: p.nickname,
+        c: MEMBER_COLORS[i % MEMBER_COLORS.length],
+        b: d.branchName,
+        t: p.role === 'HOST' ? '호스트' : '멤버',
+        hi: p.greeting ?? '',
+        me: (!!myCode && p.code === myCode) || (d.viewerRole === 'HOST' && p.role === 'HOST') || undefined,
+        uri: p.avatarPath,
+      })),
+    [d.participants, d.branchName, d.viewerRole, myCode],
+  );
+}
 
 /* ───────── 동아리 상세 ───────── */
 
