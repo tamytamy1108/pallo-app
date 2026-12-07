@@ -6,7 +6,10 @@ import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useShared
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Ellipse, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { Box, Icon, Lift } from '@/components/account/parts';
+import { CHECK_PATH, LineIcon } from '@/components/home/icons';
 import { SampleStudyCard } from '@/components/home/session-card';
+import { Button } from '@/components/ui/button';
 import { Pressable } from '@/components/ui/pressable';
 import { LayerModal } from '@/components/ui/sheet-stack';
 import { StudyButton } from '@/components/ui/study-button';
@@ -15,6 +18,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { SparkIcon } from '@/components/my/icons';
 import { ATTEND_POINTS } from '@/data/home';
+import { PN_TAG_COLOR } from '@/data/account';
 import { AV_RARE_C } from '@/data/my';
 import { haptic, sfx } from '@/lib/feedback';
 import { useFirstGuideDue } from '@/state/first-guide';
@@ -357,11 +361,6 @@ function TextBtn({ label, onPress }: { label: string; onPress: () => void }) {
 
 /* ───────── 예시 화면 (가짜 데이터 · 누를 수 없어요) ───────── */
 
-/** 눈여겨볼 곳 — 노란 테두리를 한 겹 둘러요 */
-function Hi({ children }: { children: ReactNode }) {
-  return <View style={styles.hi}>{children}</View>;
-}
-
 function Label({ children }: { children: string }) {
   return <PText style={styles.mLabel}>{children}</PText>;
 }
@@ -400,8 +399,31 @@ function AttendMock({ w }: { w: number }) {
   );
 }
 
-/** 2 · 같이 갈 멤버 고르기 + 보내는 말 */
-function InviteMock() {
+/**
+ * 실제 화면 크기(화면 폭 − 32)로 그린 뒤 칸 폭에 맞게 줄여 보여 줘요 — 예시가 실제 화면과 같은 비율 · 같은 글자로 보이게.
+ */
+function Scaled({ w, full = false, children }: { w: number; full?: boolean; children: ReactNode }) {
+  const { width } = useWindowDimensions();
+  // full: 화면 끝까지 차는 시트(아래에서 올라오는 창) · 아니면 양옆 16 여백 안 카드
+  const realW = Math.min(width, 480) - (full ? 0 : 32);
+  const k = w / realW;
+  const [h, setH] = useState(0);
+  return (
+    <View style={{ width: w, height: h ? h * k : 220, overflow: 'hidden' }}>
+      <View style={{ width: realW, transform: [{ scale: k }], transformOrigin: 'left top' }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/** 고르기 네모 (invite-sheet Check 와 같아요: 잉크 테두리 · 고르면 노랑 + 체크) */
+function Check({ on }: { on: boolean }) {
+  return <View style={[styles.box, on && styles.boxOn]}>{on ? <LineIcon d={CHECK_PATH} size={14} width={3.2} /> : null}</View>;
+}
+
+/** 2 · '함께 가자고 할까요?' 시트 — 사전 출석하면 뜨는 실제 시트(components/home/invite-sheet)와 같은 모양 */
+function InviteMock({ w }: { w: number }) {
   const rows: { name: Who; on: boolean }[] = [
     { name: '민준', on: true },
     { name: '서현', on: true },
@@ -409,54 +431,79 @@ function InviteMock() {
   ];
   return (
     <View style={styles.mFill}>
-      <Label>같이 갈 멤버</Label>
-      <View style={styles.pickList}>
-        {rows.map((r) => (
-          <View key={r.name} style={[styles.pick, r.on && styles.pickOn]}>
-            <Face who={r.name} size={34} />
-            <View style={styles.flex}>
-              <PText style={styles.mName}>{r.name}</PText>
-              <PText style={styles.mSub}>영어 월수 8시</PText>
+      <Label>사전 출석체크 뒤</Label>
+      <Scaled w={w} full>
+        <View style={styles.isheet}>
+          <View style={styles.igrab} />
+          <View style={styles.ibody}>
+            <PText variant="title">함께 가자고 할까요?</PText>
+            <PText style={styles.isub} color={Colors.inkSub}>
+              영어 월수 8시 세션에 간다고 팔로우한 멤버에게 알려요.
+            </PText>
+            <View style={styles.icard}>
+              <View style={styles.iall}>
+                <Check on={false} />
+                <PText style={styles.iallT}>모두 선택</PText>
+                <PText style={styles.icount} color={Colors.inkSub}>
+                  2/3
+                </PText>
+              </View>
+              {rows.map((r) => (
+                <View key={r.name} style={styles.irow}>
+                  <Face who={r.name} size={38} />
+                  <View style={styles.flex}>
+                    <PText style={styles.iname}>{r.name}</PText>
+                    <PText style={styles.ibranch} color={Colors.inkSub}>
+                      강남점
+                    </PText>
+                  </View>
+                  <Check on={r.on} />
+                </View>
+              ))}
             </View>
-            <View style={[styles.box, r.on && styles.boxOn]}>{r.on ? <PText style={styles.boxT}>✓</PText> : null}</View>
           </View>
-        ))}
-      </View>
-      <Label>이렇게 보내요</Label>
-      <View style={styles.sayRow}>
-        <Face who={SAMPLE_NAME} size={34} />
-        <View style={styles.say}>
-          <PText style={styles.sayT}>{`${SAMPLE_NAME}님이 오늘 20:00 영어 세션에 가요. 같이 갈래요?`}</PText>
+          <View style={styles.ifoot}>
+            <View style={styles.flex}>
+              <Button label="다음에" variant="secondary" wide onPress={() => undefined} />
+            </View>
+            <View style={styles.flex}>
+              <Button label="2명에게 보내기" wide onPress={() => undefined} />
+            </View>
+          </View>
         </View>
-      </View>
+      </Scaled>
     </View>
   );
 }
 
 /** 3 · 팔로우한 멤버 프로필의 누적 포인트 달리기 (profile-sheet Race 그대로) */
 function RaceMock({ w }: { w: number }) {
+  const { width } = useWindowDimensions();
+  const realW = Math.min(width, 480) - 32;
   const theirs = 2440;
   const mine = 2970;
   return (
     <View style={styles.mFill}>
-      <View style={styles.profRow}>
-        <Face who="서현" size={38} />
-        <View style={styles.flex}>
-          <PText style={styles.mName}>서현</PText>
-          <PText style={styles.mSub}>강남점 · 영어</PText>
+      <Label>서현님 프로필</Label>
+      {/* 실제 프로필 화면(components/my/profile-sheet) 이름 아래부터: 이름 · 언어 · 지점 · 가입 연도 · [팔로잉] · 누적 포인트 달리기 */}
+      <Scaled w={w}>
+        <View style={styles.pf}>
+          <PText style={styles.pfName}>서현</PText>
+          <PText style={styles.pfS}>영어 · 강남점 · 2025년 가입</PText>
+          <Lift radius={25} dx={3} dy={3}>
+            <View style={styles.pfBtn}>
+              <LineIcon d={CHECK_PATH} size={16} width={3} color={Colors.purple} />
+              <PText style={styles.pfBtnT}>팔로잉</PText>
+            </View>
+          </Lift>
+          <View style={styles.pfH2}>
+            <PText style={styles.pfH2T}>누적 포인트 달리기</PText>
+            <PText style={styles.pfH2B}>{`${mine - theirs}P 차이`}</PText>
+          </View>
+          <SampleRace theirs={theirs} mine={mine} width={realW} />
+          <PText style={styles.pfTip}>{`내가 ${mine - theirs}P 앞서 있어요 · 오늘도 이어 가요`}</PText>
         </View>
-        <View style={styles.pill}>
-          <PText style={styles.pillT}>팔로잉</PText>
-        </View>
-      </View>
-      <View style={styles.raceHead}>
-        <PText style={styles.raceK}>누적 포인트 달리기</PText>
-        <Hi>
-          <PText style={styles.raceV}>{`${mine - theirs}P 차이`}</PText>
-        </Hi>
-      </View>
-      <SampleRace theirs={theirs} mine={mine} width={w} />
-      <PText style={styles.raceTip}>{`내가 ${mine - theirs}P 앞서 있어요 · 오늘도 이어 가요`}</PText>
+      </Scaled>
     </View>
   );
 }
@@ -500,40 +547,60 @@ function DressMock({ w }: { w: number }) {
   );
 }
 
-/** 5 · PRO'S NOTE */
-function NoteMock() {
-  const ex = [
-    ['What did you get up to?', '주말에 뭐 했어?', true],
-    ['I ended up staying in.', '결국 집에 있었어', false],
-  ] as const;
+/** 5 · 받은 PRO'S NOTE 한 장 — 실제 노트 화면(app/(app)/me/notes/[id])과 같은 모양: 날짜 · 항목 카드 · 아래 [고마워요] [감사 인사 보내기] */
+function NoteMock({ w }: { w: number }) {
+  const items = [
+    { tag: '표현' as const, title: 'What did you get up to?', body: '주말에 뭐 했는지 가볍게 물을 때 써요.', ex: ['What did you get up to last weekend?'], saved: true },
+    { tag: '바로잡기' as const, title: 'I ended up staying in.', body: "'I just stayed home' 보다 자연스러워요.", ex: [], saved: false },
+  ];
   return (
     <View style={styles.mFill}>
       <Label>{"마이 › PRO'S NOTE"}</Label>
-      <View style={styles.note}>
-        <View style={styles.noteHead}>
-          <PText style={styles.noteT}>{"12/9(화) PRO'S NOTE"}</PText>
-          <View style={[styles.pill, styles.pillY]}>
-            <PText style={styles.pillT}>새 노트</PText>
+      <Scaled w={w}>
+        <View style={styles.nwrap}>
+          <View style={styles.dh}>
+            <PText style={styles.dhB}>12월 9일 화요일</PText>
+            <PText style={styles.dhS}>강남점 · Jay 프로 · 정리 2개</PText>
+          </View>
+          {items.map((it, i) => (
+            <Box key={it.title} style={styles.nit}>
+              <View style={styles.nno}>
+                <PText style={styles.nnoT}>{i + 1}</PText>
+              </View>
+              <View style={styles.nitB}>
+                <PText style={[styles.nTag, { color: PN_TAG_COLOR[it.tag] }]}>{it.tag}</PText>
+                <PText style={styles.nTitle}>{it.title}</PText>
+                <PText style={styles.nP}>{it.body}</PText>
+                {it.ex.length ? (
+                  <View style={styles.nul}>
+                    {it.ex.map((e) => (
+                      <PText key={e} style={styles.nli}>
+                        {e}
+                      </PText>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+              <View style={[styles.nmk, it.saved && styles.nmkOn]}>
+                <Icon name="save" size={18} color={it.saved ? Colors.white : Colors.inkSub} />
+              </View>
+            </Box>
+          ))}
+          <View style={styles.nbar}>
+            <View style={styles.ntyWrap}>
+              <Lift radius={30}>
+                <View style={styles.nty}>
+                  <Icon name="heart" size={18} color={Colors.ink} fill="none" />
+                  <PText style={styles.ntyT}>고마워요</PText>
+                </View>
+              </Lift>
+            </View>
+            <View style={styles.flex}>
+              <Button label="감사 인사 보내기" wide onPress={() => undefined} />
+            </View>
           </View>
         </View>
-        <PText style={styles.noteQ}>{`${SAMPLE_NAME}, 질문을 먼저 던진 게 정말 좋았어요. 다음엔 과거형도 써 봐요!`}</PText>
-      </View>
-      <Label>오늘의 표현</Label>
-      <View style={styles.exList}>
-        {ex.map(([en, ko, saved]) => (
-          <View key={en} style={styles.ex}>
-            <View style={styles.flex}>
-              <PText style={styles.exEn} numberOfLines={1}>
-                {en}
-              </PText>
-              <PText style={styles.exKo}>{ko}</PText>
-            </View>
-            <View style={[styles.box, saved && styles.boxOn]}>
-              <PText style={styles.boxT}>{saved ? '★' : '☆'}</PText>
-            </View>
-          </View>
-        ))}
-      </View>
+      </Scaled>
     </View>
   );
 }
@@ -682,7 +749,6 @@ const styles = StyleSheet.create({
   stageBox: { borderRadius: 28, padding: 14, paddingTop: 12 },
   stageHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, paddingHorizontal: 2 },
   stageTag: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20, color: Colors.ink },
-  hi: { alignSelf: 'flex-start', padding: 2, borderRadius: 22, borderWidth: 2.5, borderColor: Colors.yellow },
   celebrate: { width: 300, height: 210, alignItems: 'center', justifyContent: 'center' },
   // 팔로 뒤 옅은 노란 동그라미 (빛 대신)
   halo: { position: 'absolute', width: 196, height: 196, borderRadius: 98, backgroundColor: '#FFF4B8', marginTop: -24 },
@@ -714,28 +780,13 @@ const styles = StyleSheet.create({
   mFill: { flexGrow: 1, gap: 10 },
   mLabel: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16, color: Colors.inkSub },
   mName: { fontFamily: Font.body900, fontSize: 14, lineHeight: 19, color: Colors.ink },
-  mSub: { fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub },
-  pill: { height: 26, paddingHorizontal: 11, borderRadius: 13, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center' },
-  pillY: { backgroundColor: Colors.yellow },
-  pillT: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 15, color: Colors.ink },
   box: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: Colors.yellow },
-  boxT: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16, color: Colors.ink },
 
 
   // 2 같이 갈래요
-  pickList: { gap: 6, marginBottom: 4 },
-  pick: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, paddingHorizontal: 8, borderRadius: 14, borderWidth: 2, borderColor: Colors.line },
-  pickOn: { borderColor: Colors.ink, backgroundColor: '#FFF4B8' },
-  sayRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  say: { flex: 1, paddingVertical: 9, paddingHorizontal: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, borderBottomLeftRadius: 4, backgroundColor: Colors.cream },
-  sayT: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.ink },
 
   // 3 달리기
-  profRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  raceHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4 },
-  raceK: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.inkSub },
-  raceV: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.ink },
   race: { height: 162, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: '#D9614C', overflow: 'hidden' },
   lane: { position: 'absolute', left: 0, right: 0, top: 79, height: 2, backgroundColor: 'rgba(255,255,255,0.85)' },
   laneNo: { position: 'absolute', left: 9, fontFamily: Font.display, fontSize: 13, lineHeight: 17, color: Colors.white },
@@ -744,7 +795,6 @@ const styles = StyleSheet.create({
   runner: { position: 'absolute' },
   rTag: { position: 'absolute', backgroundColor: Colors.white, borderWidth: 2, borderColor: Colors.ink, borderRadius: 9, paddingVertical: 2, paddingHorizontal: 7 },
   rTagT: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 15, color: Colors.ink },
-  raceTip: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
 
   // 4 꾸미기
   stage: { borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
@@ -769,14 +819,52 @@ const styles = StyleSheet.create({
   itemP: { fontFamily: Font.body800, fontSize: 10.5, lineHeight: 14, color: Colors.inkSub },
 
   // 5 노트
-  note: { gap: 8, padding: 12, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.cream },
-  noteHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  noteT: { fontFamily: Font.display, fontSize: 11.5, lineHeight: 15, color: Colors.ink },
-  noteQ: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 19, color: Colors.ink },
-  exList: { gap: 6 },
-  ex: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, borderWidth: 2, borderColor: Colors.ink },
-  exEn: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17, color: Colors.ink },
-  exKo: { fontFamily: Font.body700, fontSize: 11, lineHeight: 15, color: Colors.inkSub },
+
+  // 2 같이 갈래요 시트 (invite-sheet 와 같은 값)
+  isheet: { backgroundColor: Colors.cream, borderWidth: 2, borderBottomWidth: 0, borderColor: Colors.ink, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' },
+  igrab: { alignSelf: 'center', marginTop: 12, width: 44, height: 5, borderRadius: 3, backgroundColor: '#CFC6B4' },
+  ibody: { gap: 14, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 14 },
+  isub: { marginTop: -4, fontFamily: Font.body700, fontSize: 13.5, lineHeight: 20 },
+  icard: { borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, paddingHorizontal: 12 },
+  iall: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderBottomWidth: 1.5, borderColor: Colors.line },
+  iallT: { flex: 1, fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
+  icount: { fontFamily: Font.display, fontSize: 11, lineHeight: 14 },
+  irow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 58, paddingVertical: 8 },
+  iname: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 20 },
+  ibranch: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
+  ifoot: { flexDirection: 'row', gap: 10, paddingTop: 12, paddingBottom: 14, paddingHorizontal: 18, borderTopWidth: 1.5, borderColor: Colors.line },
+
+  // 3 프로필 (profile-sheet 와 같은 값)
+  pf: { gap: 8 },
+  pfName: { fontFamily: Font.display, fontSize: 22, lineHeight: 26, color: Colors.ink },
+  pfS: { fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: Colors.inkSub, marginBottom: 6 },
+  pfBtn: { height: 50, borderRadius: 25, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  pfBtnT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.purple },
+  pfH2: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
+  pfH2T: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19, color: Colors.inkSub },
+  pfH2B: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.ink },
+  pfTip: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
+
+  // 5 노트 (notes/[id] 와 같은 값)
+  nwrap: { gap: 12 },
+  dh: { gap: 2, paddingVertical: 4, paddingHorizontal: 2 },
+  dhB: { fontFamily: Font.display, fontSize: 22, lineHeight: 28, color: Colors.ink },
+  dhS: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
+  nit: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 14, paddingLeft: 14, paddingRight: 12 },
+  nno: { width: 26, height: 26, borderRadius: 13, backgroundColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
+  nnoT: { fontFamily: Font.display, fontSize: 13, lineHeight: 16, color: Colors.white },
+  nitB: { flex: 1, minWidth: 0, gap: 3 },
+  nTag: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
+  nTitle: { fontFamily: Font.body900, fontSize: 16, lineHeight: 21.6, color: Colors.ink },
+  nP: { fontFamily: Font.body600, fontSize: 13.5, lineHeight: 21, color: Colors.ink },
+  nul: { marginTop: 4, paddingVertical: 8, paddingHorizontal: 12, gap: 4, borderRadius: 12, backgroundColor: Colors.cream },
+  nli: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 19.6, color: Colors.ink },
+  nmk: { width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
+  nmkOn: { backgroundColor: Colors.purple, borderColor: Colors.purple },
+  nbar: { flexDirection: 'row', gap: 10, paddingTop: 4 },
+  ntyWrap: { width: 136 },
+  nty: { height: 60, borderRadius: 30, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  ntyT: { fontFamily: Font.body900, fontSize: 17, lineHeight: 22, color: Colors.ink },
 
   // 6 팀 변경
   study: { flexGrow: 1, padding: 12, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, gap: 10 },
