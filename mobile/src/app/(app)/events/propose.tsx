@@ -7,7 +7,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { SheetButton, SheetPills } from '@/components/common/sheet-parts';
 import { defaultEnd, MonthCalendar, PlacePicker, PosterPicker, TimeRange, type Place } from '@/components/event/form-parts';
 import { CardMaker } from '@/components/ui/card-maker';
-import { fillWords, knownDesign, usedCard, type MadeCard } from '@/data/poster-colors';
+import { cardWordsOf, fillWords, knownDesign, usedCard, type MadeCard } from '@/data/poster-colors';
 import { SheetPage } from '@/components/event/sheet-page';
 import { withJeom } from '@/components/onboarding/branch-list';
 import { BranchSheet } from '@/components/onboarding/branch-sheet';
@@ -75,7 +75,7 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
   const src = editing ?? again;
   const [pics, setPics] = useState<string[]>(() => src?.photos ?? []);
   // 카드: 사진이 없으면 꼭 (안 만지면 기본 색 · 기본 글자) · 사진이 있으면 선택
-  const [card, setCard] = useState<MadeCard | null>(() => (src?.card ? { color: src.card.color, words: src.card.words, design: knownDesign(src.card.design) } : null));
+  const [card, setCard] = useState<MadeCard | null>(() => (src?.card ? { color: src.card.color, words: cardWordsOf(src.card.words), design: knownDesign(src.card.design) } : null));
   // 진행 지점: 고르기 전에는 내 지점(서버 지점 목록에서 이름이 같은 곳)
   const branches = useBranchOptions();
   const [picked, setPicked] = useState<BranchOption | null>(null);

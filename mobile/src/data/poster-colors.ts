@@ -87,9 +87,14 @@ export const CARD_COLORS: readonly CardColor[] = [
 export const cardColor = (hex: string) => CARD_COLORS.find((c) => c.hex === hex);
 /** 고른 카드 색이 어두운지 (글자를 노랑으로) */
 export const cardDark = (hex: string) => !!cardColor(hex)?.dark;
+/**
+ * 서버에서 온 카드 문구를 늘 문자열 배열로 — null · 배열 아님 · 줄에 null 이 섞여 와도 멈추지 않게 (2026-12-07 점검).
+ * 서버 응답을 MadeCard 로 바꾸는 곳(이벤트 · 제안 · 동아리 · 챌린지 카드)에서 써요.
+ */
+export const cardWordsOf = (words: unknown): string[] => (Array.isArray(words) ? words.map((x) => (typeof x === 'string' ? x : '')) : []);
 /** 적은 줄만 (빈 줄 빼고) — 다 비면 기본 글자 */
 export const cardWords = (words: string[], fallback: string[]) => {
-  const w = words.map((x) => x.trim()).filter(Boolean);
+  const w = cardWordsOf(words).map((x) => x.trim()).filter(Boolean);
   return w.length ? w : fallback;
 };
 /** 가장 긴 줄이 칸 폭(width)의 82% 안에 들어가는 글자 크기 (디스플레이 글꼴 대문자 · 한글 한 글자 ≈ 1em) — 웹은 글자 자동 줄이기가 없어서 직접 맞춰요 */
@@ -105,4 +110,4 @@ export const newCard = (color: string = CARD_COLORS[0].hex, design: CardDesign =
  */
 export const usedCard = (card: MadeCard | null, hasPhoto: boolean, color?: string) => card ?? (hasPhoto ? undefined : newCard(color));
 /** 카드 문구를 안 적었으면 미리보기에 보이던 예시 글자 그대로 올려요 (카드만 골라도 바로 만들 수 있게) */
-export const fillWords = (c: MadeCard | undefined, example: string[]) => (c && !c.words.some((w) => w.trim()) ? { ...c, words: [...example] } : c);
+export const fillWords = (c: MadeCard | undefined, example: string[]) => (c && !cardWordsOf(c.words).some((w) => w.trim()) ? { ...c, words: [...example] } : c);

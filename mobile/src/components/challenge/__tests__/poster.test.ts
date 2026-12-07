@@ -72,3 +72,19 @@ describe('작은 칸은 만든 카드 첫 줄만 (smallCardWords · 2026-12-07)'
   });
   it('기준은 60 (동아리 썸네일 크기)', () => expect(SMALL_CARD_MAX).toBe(60));
 });
+
+describe('서버 카드 문구가 이상해도 멈추지 않아요 (2026-12-07 점검)', () => {
+  const { cardWordsOf, fillWords } = jest.requireActual<typeof import('@/data/poster-colors')>('@/data/poster-colors');
+  it.each([
+    ['null', null, []],
+    ['배열 아님', 'WALK', []],
+    ['줄에 null', ['WALK', null], ['WALK', '']],
+    ['그대로', ['WALK', '30 MIN'], ['WALK', '30 MIN']],
+  ])('%s', (_, words, want) => {
+    expect(cardWordsOf(words)).toEqual(want);
+  });
+  it('문구 null 카드를 그대로 올려도 예시 글자로 채워요 (제목만 고치고 올리기)', () => {
+    const card = { color: '#FFE200', words: null as unknown as string[], design: 'stripe' as const };
+    expect(fillWords(card, ['NEW', 'EVENT'])?.words).toEqual(['NEW', 'EVENT']);
+  });
+});

@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { type ChallengeSummary, type ChallengeVerifyCycle } from '@/api/challenges';
 import { CardArt } from '@/components/ui/card-art';
 import { CH_PW, chCatOfCode, chPbgOf } from '@/data/challenge';
-import { knownDesign } from '@/data/poster-colors';
+import { cardWordsOf, knownDesign } from '@/data/poster-colors';
 import { apiErrorMessage } from '@/api/errors';
 import { useJoinChallenge, useSetChallengeSaved } from '@/api/use-challenge-lounge';
 import { guardMember } from '@/components/common/trial-guide';
@@ -107,17 +107,19 @@ function categoryPoster(category: string) {
 export function Thumb({ c, size, style }: { c: ThumbOf; size: number; style?: object }) {
   const src = c.thumbnailPath ?? c.imagePath;
   const card = c.card;
-  if (card && card.words.length) {
+  // 서버 문구가 null 이어도 멈추지 않게 (poster-colors cardWordsOf)
+  const cw = cardWordsOf(card?.words);
+  if (card && cw.length) {
     const design = knownDesign(card.design);
     if (design) {
       return (
         <View style={[styles.thumb, { width: size }, style]}>
-          <CardArt design={design} color={card.color} words={smallCardWords(card.words, size)} />
+          <CardArt design={design} color={card.color} words={smallCardWords(cw, size)} />
         </View>
       );
     }
     // 디자인 없는 카드(분류 기본 포스터 MY / CHAL / LENGE 등)는 줄을 다 그려요 — 첫 줄만이면 'MY' 만 남아요
-    return <PlainPoster bg={card.color} words={card.words.join('\n')} size={size} style={[styles.thumb, { width: size }, style]} />;
+    return <PlainPoster bg={card.color} words={cw.join('\n')} size={size} style={[styles.thumb, { width: size }, style]} />;
   }
   if (src) {
     return (
