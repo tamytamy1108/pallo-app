@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Defs, Ellipse, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { Pressable } from '@/components/ui/pressable';
 import { LayerModal } from '@/components/ui/sheet-stack';
@@ -209,13 +209,10 @@ function GuideScreen({ step, setStep, onLater, onDone }: { step: number; setStep
             ) : (
               <Animated.View key={intro ? 'intro' : 'end'} entering={enter} style={styles.hero}>
                 <Celebrate big={intro} />
-                {intro ? (
-                  <PText style={styles.doneT}>✓ 지점 연동 완료</PText>
-                ) : null}
                 <PText style={styles.heroT} accessibilityRole="header">
                   {intro ? `${branch} 회원이\n됐어요!` : '준비 끝!\n이제 함께해요'}
                 </PText>
-                <PText style={styles.heroD}>{intro ? '축하해요! 이제 멤버만 쓸 수 있는\n기능을 하나씩 보여 드릴게요' : '오늘 수업에서 만나요'}</PText>
+                <PText style={styles.heroD}>{intro ? '지점 연동이 끝났어요\n멤버만 쓸 수 있는 기능을 보여 드릴게요' : '오늘 수업에서 만나요'}</PText>
               </Animated.View>
             )}
           </ScrollView>
@@ -247,6 +244,8 @@ const RAY_SIZE = 260;
 /** 둥실 높이 (pt) */
 const BOB_PT = 12;
 const JUMP_W = 168;
+const SHADOW_W = 112;
+const SHADOW_H = 22;
 /** c-purple-jump 480×484 */
 const JUMP_H = JUMP_W * (484 / 480);
 const CONFETTI_COLORS = [Colors.yellow, Colors.purple, Colors.rosePink, Colors.sky, '#7FCB8B'];
@@ -293,7 +292,19 @@ function Celebrate({ big }: { big: boolean }) {
       <View style={styles.glow} />
       {big && !still ? CONFETTI.map((p, i) => <Bit key={i} p={p} t={burst} />) : null}
       <View style={styles.jumpBox}>
-        <Animated.View style={[styles.jumpShadow, shadow]} />
+        {/* 바닥 그림자: 가운데가 진하고 가장자리로 스르르 옅어지는 타원 (캐릭터 그림 속 그림자와 같은 느낌) */}
+        <Animated.View style={[styles.jumpShadow, shadow]}>
+          <Svg width={SHADOW_W} height={SHADOW_H}>
+            <Defs>
+              <RadialGradient id="mgShadow" cx="50%" cy="50%" rx="50%" ry="50%">
+                <Stop offset="0" stopColor={Colors.ink} stopOpacity={0.26} />
+                <Stop offset="0.55" stopColor={Colors.ink} stopOpacity={0.14} />
+                <Stop offset="1" stopColor={Colors.ink} stopOpacity={0} />
+              </RadialGradient>
+            </Defs>
+            <Ellipse cx={SHADOW_W / 2} cy={SHADOW_H / 2} rx={SHADOW_W / 2} ry={SHADOW_H / 2} fill="url(#mgShadow)" />
+          </Svg>
+        </Animated.View>
         {/* 그림 아래쪽 그림자(높이 72% 아래)는 잘라 내고 위 그림자를 따로 그려요 — 몸만 떠야 해서 */}
         <Animated.View style={[styles.jumpClip, char]}>
           <Image source={JUMP} style={styles.jump} contentFit="contain" accessible={false} />
@@ -667,8 +678,6 @@ const styles = StyleSheet.create({
   rays: { position: 'absolute', width: RAY_SIZE, height: RAY_SIZE, top: -25 },
   glow: { position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: Colors.cream, opacity: 0.85 },
   bit: { position: 'absolute' },
-  // 알약 없이 글자만 (제목 위 한 줄)
-  doneT: { marginTop: 14, fontFamily: Font.body900, fontSize: 15, lineHeight: 21, color: Colors.purple },
   mockWrap: { marginRight: 4, marginBottom: 4 },
   mockShadow: { position: 'absolute', left: 4, top: 4, right: -4, bottom: -4, borderRadius: 24, backgroundColor: Colors.ink },
   mock: { minHeight: MOCK_H, padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 24, backgroundColor: Colors.white, overflow: 'hidden' },
@@ -682,7 +691,8 @@ const styles = StyleSheet.create({
   jump: { width: JUMP_W, height: JUMP_H },
   jumpBox: { width: JUMP_W, height: JUMP_H },
   jumpClip: { height: JUMP_H * 0.72, overflow: 'hidden' },
-  jumpShadow: { position: 'absolute', left: JUMP_W * 0.27, top: JUMP_H * 0.8, width: JUMP_W * 0.46, height: 12, borderRadius: 6, backgroundColor: 'rgba(30,26,43,0.12)' },
+  // 발 끝(그림 높이 69%) 바로 아래 · 몸통 가운데(그림 너비 52%)에 맞춰요
+  jumpShadow: { position: 'absolute', left: JUMP_W * 0.5 - SHADOW_W / 2, top: JUMP_H * 0.72, width: SHADOW_W, height: SHADOW_H },
   heroT: { marginTop: 16, fontFamily: Font.body900, fontSize: 28, lineHeight: 38, letterSpacing: -0.5, color: Colors.ink, textAlign: 'center' },
   heroD: { marginTop: 12, fontFamily: Font.body700, fontSize: 15, lineHeight: 22, color: Colors.inkSub, textAlign: 'center' },
 
