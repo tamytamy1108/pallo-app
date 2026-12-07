@@ -16,7 +16,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { ColorCard } from '@/components/ui/card-maker';
 import { withJeom } from '@/components/onboarding/branch-list';
-import { cardWords, knownDesign, resolveDesign } from '@/data/poster-colors';
+import { cardWords, cardWordsOf, knownDesign, resolveDesign } from '@/data/poster-colors';
 import { WEEK, won } from '@/data/meet';
 import { FieldLabel, keepAll, SheetButton, SheetButtons } from '@/components/common/sheet-parts';
 import { SumCard } from '@/components/meet/detail/sheets';
@@ -32,7 +32,7 @@ export function toProposal(r: EventProposal): Proposal {
     date: r.date,
     cat: r.categoryLabel,
     cover: r.photos[0],
-    card: r.card ? { color: r.card.color, words: r.card.words, design: knownDesign(r.card.design) } : undefined,
+    card: r.card ? { color: r.card.color, words: cardWordsOf(r.card.words), design: knownDesign(r.card.design) } : undefined,
     cap: r.expectedAttendees ?? 0,
     time: [r.startTime, r.endTime],
     body: r.description,

@@ -4,7 +4,7 @@
  * 화면 컴포넌트는 불러오지 않아요 (jest 가 깨지지 않게).
  */
 import { branchOnly, CLUB_MEMBERS, type Club } from '@/data/meet';
-import { knownDesign, type MadeCard } from '@/data/poster-colors';
+import { cardWordsOf, knownDesign, type MadeCard } from '@/data/poster-colors';
 
 /** 서버 ClubLanguage */
 export type ClubLanguageCode = 'ENGLISH' | 'JAPANESE' | 'CHINESE' | 'SPANISH' | 'KOREAN';
@@ -108,7 +108,7 @@ export function planFieldsOf(p: ClubPlanFields, br: string): Partial<Club> {
   if (p.joinScope) out.cond = condOf(p.joinScope, br);
   if (p.startsOn) out.start = p.startsOn;
   if (p.chatNotice) out.memo = p.chatNotice;
-  if (p.card) out.card = { color: p.card.color, words: p.card.words, design: knownDesign(p.card.design) } satisfies MadeCard;
+  if (p.card) out.card = { color: p.card.color, words: cardWordsOf(p.card.words), design: knownDesign(p.card.design) } satisfies MadeCard;
   if (p.photoPaths) out.posters = p.photoPaths.length ? p.photoPaths : undefined;
   return out;
 }

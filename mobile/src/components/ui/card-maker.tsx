@@ -11,16 +11,18 @@ import { CARD_COLORS, CARD_DESIGNS, cardDark, fitWordSize, newCard, resolveDesig
 
 import { CardArt } from './card-art';
 
-/** 앞 글(prev)이 앞쪽 · 뒤쪽에 그대로 남고 사이에 글이 들어갔나요 (끝에 붙이기는 빼요) */
-const isMiddleInsert = (prev: string, next: string) => {
-  if (!prev || next.startsWith(prev)) return false;
+/**
+ * 고친 자리: 앞 글(prev)이 새 글(next)의 앞쪽에 그대로 남은 글자 수(head) · 뒤쪽에 그대로 남은 글자 수(tail).
+ * tail > 0 이면 고친 자리 뒤에 앞 글이 남아 있어요 = 가운데를 고쳤어요 (넣기 · 골라 바꾸기 모두).
+ */
+const editSpan = (prev: string, next: string) => {
   const a = [...prev];
   const b = [...next];
   let head = 0;
-  while (head < a.length && a[head] === b[head]) head++;
+  while (head < a.length && head < b.length && a[head] === b[head]) head++;
   let tail = 0;
-  while (tail < a.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
-  return head + tail === a.length;
+  while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  return { head, tail, append: next.startsWith(prev) };
 };
 
 /*
@@ -82,16 +84,22 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
     onChange(value ? null : newCard(defaultColor));
   };
   // 한 줄 한도는 폭으로 (한글 · 일본어 · 중국어 1.5칸 · 그 밖 1칸 — maxLength 12 면 한글 8자 · 영문 12자, lib/script-fonts cardLineUnits).
-  // 한도를 넘으면: 끝에 붙인 글(타자 · 붙여넣기 · 받아쓰기)은 한도까지 잘라 받고, 가운데 넣은 글은 안 받아요 (끝을 자르면 가운데 넣은 글자 대신 마지막 글자가 사라졌어요).
-  // 폭이 같거나 줄어드는 건 늘 받아요 — 한도 전에 만든 긴 카드도 지우고 글자를 바꿀 수 있게
+  // 한도를 넘으면: 줄 끝까지 닿은 고침(끝에 붙이기 · 붙여넣기 · 받아쓰기 · 전체 골라 바꾸기)은 한도까지 잘라 받고,
+  // 가운데 고침(넣기 · 골라 바꾸기 — 뒤에 앞 글이 남아요)은 안 받아요 (끝을 자르면 고친 글 대신 마지막 글자가 사라졌어요).
+  // 폭이 같거나 줄어드는 건 늘 받아요 — 한도 전에 만든 긴 카드도 지우고 글자를 바꿀 수 있게 (긴 카드는 전체 바꾸기만 잘라 받아요)
   const setWord = (i: number, t: string) => {
     if (!card) return;
     const prev = card.words[i] ?? '';
     let next = clean(t);
-    const over = cardLineUnits(next) > maxLength && cardLineUnits(next) > cardLineUnits(prev);
-    // 가운데 넣기 = 앞 글이 앞뒤로 그대로 남아 있어요 → 안 받아요. 끝에 붙이기 · 골라서 바꿔 붙이기(전체 선택 후 붙여넣기)는 한도까지 잘라 받아요
-    if (over && (isMiddleInsert(prev, next) || cardLineUnits(prev) > maxLength)) return;
-    if (over) next = trimCardLine(next, maxLength);
+    if (cardLineUnits(next) > maxLength) {
+      const { head, tail, append } = editSpan(prev, next);
+      // 전체 바꾸기(앞 글이 하나도 안 남음)는 새 글이라 늘 한도까지
+      if (head === 0 && tail === 0) next = trimCardLine(next, maxLength);
+      else if (cardLineUnits(next) > cardLineUnits(prev)) {
+        if (cardLineUnits(prev) > maxLength || !(append || tail === 0)) return;
+        next = trimCardLine(next, maxLength);
+      }
+    }
     if (next === prev) return;
     // 늘 두 칸 이상으로 — 서버가 한 줄 카드(['WALK'])를 돌려주면 둘째 줄에 칠 수 없었어요 (동아리 수정 · 이벤트 제안)
     const words = Array.from({ length: Math.max(2, card.words.length) }, (_, k) => card.words[k] ?? '');
@@ -114,7 +122,7 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
   const pw = square ? 96 : 108;
   const ph = square ? 96 : 135;
   // 아직 안 적었으면 예시 글자 — 그대로 올라가요 (data/poster-colors fillWords)
-  const typed = card ? card.words.map((w) => w.trim()).filter(Boolean) : [];
+  const typed = card ? card.words.map((w) => (w ?? '').trim()).filter(Boolean) : [];
   const words = typed.length ? typed : example;
   return (
     <View style={styles.maker} onLayout={(e) => setInW(e.nativeEvent.layout.width - 28)}>

@@ -7,7 +7,7 @@ import { EVENT_ADDR, EVENT_DESC, EVENTS, eventContact, SURVEY_LIB, SURVEY_SETS, 
 import { daysUntil, isPast, MONTHS, WEEK, won } from '@/data/meet';
 import type { ServerApplicationSurvey, ServerEvent, ServerSurveyAnswers } from '@/api/events';
 import type { SurveyAnswers } from '@/components/meet/meet-store';
-import { knownDesign } from '@/data/poster-colors';
+import { cardWordsOf, knownDesign } from '@/data/poster-colors';
 
 export const findEvent = (id: string) => EVENTS.find((e) => e.id === id);
 
@@ -50,7 +50,7 @@ export function fromServer(r: ServerEvent): EventItem {
     noCap: r.capacity == null,
     fee: r.fee || undefined,
     posters: r.photos,
-    card: r.card ? { color: r.card.color, words: r.card.words, design: knownDesign(r.card.design) } : undefined,
+    card: r.card ? { color: r.card.color, words: cardWordsOf(r.card.words), design: knownDesign(r.card.design) } : undefined,
     ...surveyFields(r.applicationSurvey),
     acct: r.account ? [r.account.bankName, r.account.accountNumber, r.account.holder] : undefined,
     contact: r.contact ? [`PALLO ${r.branchName}`, r.contact.phone, r.contact.hours ?? ''] : undefined,
