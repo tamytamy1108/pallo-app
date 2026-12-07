@@ -2,7 +2,7 @@
  * 꾸미기 카탈로그 (state/av-catalog — 서버 GET /asset-catalog 의 팔로로 · 아이템 · 배경 · 효과, 단일 출처) 테스트. 실행: npm test
  */
 import type { AssetCatalog, CatalogStageItem, CatalogWearable, Pallolo } from '@/api/onboarding';
-import { avFresh, memberAvatar } from '@/data/my';
+import { avFresh, memberAvatar, BUNDLED_BODY_CODES } from '@/data/my';
 
 import { applyAvatarCatalog, avatarImageUrls, avBgs, avItem, avItems, avPalloloCodes, getAvArt, getOwned, resetAvatarCatalog } from '../av-catalog';
 
@@ -60,8 +60,10 @@ describe('서버 목록이 없으면 빈 목록 (앱 번들 목록 없음)', () 
     // 그림 주소가 없는 팔로로는 그릴 수 없어서 빼요
     expect(avPalloloCodes()).toEqual([]);
   });
-  it('이름으로 짓는 남의 모습도 비어 있어요 — 그릴 후보가 없어서', () => {
-    expect(memberAvatar('지우')).toMatchObject({ body: '', bg: '', eq: { hat: null, hair: null, wear: null } });
+  it('이름으로 짓는 남의 모습: 아이템 · 배경은 비고, 몸은 앱 몸 그림 색 중 하나 (캐릭터는 무조건 보여요 · 2026-12-07)', () => {
+    const av = memberAvatar('지우');
+    expect(av).toMatchObject({ bg: '', eq: { hat: null, hair: null, wear: null } });
+    expect(BUNDLED_BODY_CODES).toContain(av.body);
   });
 });
 

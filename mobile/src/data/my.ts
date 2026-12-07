@@ -148,6 +148,9 @@ export const findMember = (name: string) => [...MEMBERS, ...MEMBER_POOL].find((m
  * 이름 → 늘 같은 캐릭터 (프로토타입 memberAv: 이름이 달라도 겹치지 않게 잘 섞어요).
  * 서버 얼굴 이미지가 없는 사람(가짜 서버 · 예시 화면)만 — 고르는 후보는 서버 카탈로그(목록이 비었으면 그 칸은 비워요).
  */
+/** 앱에 몸 그림이 든 팔로로 색 (components/character/body-art LOCAL_BODY 와 같은 목록) — 서버 팔로로 그림이 없을 때 멤버마다 색을 나눠요 */
+export const BUNDLED_BODY_CODES = ['yellow', 'purple', 'purple-lash', 'pink', 'sky', 'green', 'coral'] as const;
+
 export function memberAvatar(name: string): Avatar {
   const h = [...name].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
   const pick = <T,>(L: readonly T[], k: number): T | undefined => (L.length ? L[((h >>> k % 5) + k * 7) % L.length] : undefined);
@@ -155,7 +158,8 @@ export function memberAvatar(name: string): Avatar {
   const of = (cat: AvCat, open = false) => items.filter((i) => i.cat === cat && !i.hair && (open || !i.lock));
   const idOf = (x: AvItem | null | undefined) => (x ? x.id : null);
   return {
-    body: pick(avPalloloCodes(), 0) ?? '',
+    // 서버 팔로로 그림이 없으면(가짜 서버 · 받기 전 · 실패) 앱 몸 그림 색 중에서 — 모두 노랑이던 것 (2026-12-07)
+    body: pick(avPalloloCodes().length ? avPalloloCodes() : BUNDLED_BODY_CODES, 0) ?? '',
     hc: pick(HAIR_SW, 6) ?? DEFAULT_HAIR_COLOR,
     say: h % 4 === 1 ? (pick(SAY_IDEAS, 2) ?? '') : '',
     flip: h % 2 === 0,

@@ -6,7 +6,8 @@ import { act, render } from '@testing-library/react-native';
 
 import type { AssetCatalog, CatalogWearable } from '@/api/onboarding';
 import { AvatarChar } from '@/components/character/avatar';
-import { avFresh, type Avatar } from '@/data/my';
+import { localBodyOf } from '@/components/character/body-art';
+import { avFresh, BUNDLED_BODY_CODES, memberAvatar, type Avatar } from '@/data/my';
 import { applyAvatarCatalog, resetAvatarCatalog } from '@/state/av-catalog';
 
 // 그림은 그리는 대신 받은 값을 순서대로 적어 둬요 (그리는 순서 = 겹침 순서)
@@ -139,5 +140,17 @@ describe('AvatarChar 겹침', () => {
     await act(async () => applyAvatarCatalog({ ...base, pallolos: [yellow], items: [item('w-tee', 'wear', [layer('tee', 300)])] }));
     const order = await draw({ ...bare({ wear: 'w-tee', hat: 'h-beanie' }), body: 'yellow' });
     expect(order).toEqual([BODY, 'tee']);
+  });
+});
+
+describe('앱 몸 그림 (서버 그림이 없을 때)', () => {
+  it('멤버 색 목록(BUNDLED_BODY_CODES)마다 앱 몸 그림이 있어요 — 노랑이 아닌 색이 노랑으로 대신 그려지지 않게', () => {
+    const yellow = localBodyOf('yellow');
+    for (const code of BUNDLED_BODY_CODES) expect([code, code === 'yellow' || localBodyOf(code) !== yellow]).toEqual([code, true]);
+  });
+  it('서버 팔로로가 없으면 멤버마다 앱 몸 색이 나뉘어요 (모두 노랑 아님)', () => {
+    const bodies = new Set(['하나', 'Leo', '민준', '소라', '지우', '태오', 'Mina', 'Jun'].map((n) => memberAvatar(n).body));
+    expect(bodies.size).toBeGreaterThan(2);
+    for (const b of bodies) expect(BUNDLED_BODY_CODES).toContain(b);
   });
 });

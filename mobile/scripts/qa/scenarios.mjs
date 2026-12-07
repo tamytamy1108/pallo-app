@@ -635,3 +635,55 @@ SCENARIOS.push(
     expect: [['text', 'Intermission.'], ['noClipped'], ...BASIC],
   },
 );
+
+// ---- 캐릭터가 다 보이는지 (2026-12-07 · '캐릭터는 무조건 보여야 해요'): 화면에 보이는 캐릭터(av-char) · 서버 얼굴(av-face-server)마다 그림이 다 떴는지 ----
+// 서버 몸 그림이 없거나 못 불러오면 앱 몸 그림으로 그려요 (components/character/body-art) — 빈 동그라미 · 빈 무대가 있으면 실패
+const charsShown = (min = 1) => [
+  'js',
+  `(() => { const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+    const ok = (e) => [...e.querySelectorAll('img')].some((i) => i.complete && i.naturalWidth > 0);
+    const all = [...document.querySelectorAll('[data-testid=av-char],[data-testid=av-face-server]')].filter(vis);
+    const bad = all.filter((e) => !ok(e)).map((e) => e.dataset.testid + ' @' + Math.round(e.getBoundingClientRect().top));
+    if (bad.length) return '그림 없는 캐릭터 ' + bad.length + '개: ' + bad.slice(0, 5).join(' · ');
+    return all.length >= ${min} || '보이는 캐릭터가 ' + all.length + '개예요 (' + ${min} + '개 이상이어야 해요)'; })()`,
+];
+const CHAR_WAIT = ['wait', 2500];
+const CHAR_SCREENS = [
+  { id: 'my', title: '마이 무대 · 내 팔로로', path: '/my', steps: [] },
+  { id: 'customize', title: '꾸미기 무대 · 팔로로 고르기', path: '/me/customize', steps: [] },
+  { id: 'profile-hana', title: "다른 멤버 프로필 '하나'", path: `/me/profile/${encodeURIComponent('하나')}`, steps: [] },
+  { id: 'profile-leo', title: "다른 멤버 프로필 'Leo'", path: '/me/profile/Leo', steps: [] },
+  { id: 'profile-minjun', title: "다른 멤버 프로필 '민준'", path: `/me/profile/${encodeURIComponent('민준')}`, steps: [] },
+  { id: 'lounge-top', title: '라운지 추천 · 글쓴이 얼굴', path: '/lounge', steps: [] },
+  { id: 'lounge-scroll', title: '라운지 추천 · 아래로 넘긴 뒤 얼굴', path: '/lounge', steps: [['scroll', 1400], ['wait', 800]] },
+  { id: 'lounge-community', title: '라운지 커뮤니티 · 글쓴이 얼굴', path: '/lounge', steps: [['tap', '커뮤니티'], ['wait', 1200]] },
+  { id: 'lounge-challenge', title: '라운지 챌린지 · 연 사람 얼굴', path: '/lounge', steps: [['tap', '챌린지', { exact: false }], ['wait', 1200], ['scroll', 500]] },
+  // 동아리 · 알림 얼굴은 서버 얼굴 그림(모임 멤버 · 보낸 사람)이라 캐릭터 칸이 없을 수 있어요 — 빈 그림만 봐요
+  { id: 'club', title: '동아리 상세 · 멤버 얼굴', path: '/club/cl1', steps: [['scroll', 700]], min: 0 },
+  { id: 'notifications', title: '알림 · 보낸 사람 얼굴', path: '/notifications', steps: [], min: 0 },
+  { id: 'ranking', title: '이번 주 랭킹 · 얼굴', path: '/me/ranking', steps: [] },
+  { id: 'note-received', title: '받은 PRO\'S NOTE · 고마워요 얼굴', path: '/me/notes/pn1', steps: [['scroll', 900]] },
+  { id: 'library-map', title: '라이브러리 상황 맵 · 지도 위 내 팔로로', path: '/library', steps: [['tap', '상황 맵', { wait: 3000 }]] },
+  // 영어 직원(Aiden · Logan · Lily)은 교재 인물 그림이라 캐릭터 칸이 아니에요
+  { id: 'scene-staff-en', title: '영어 상황 롤플레이 · 직원 얼굴', path: '/scene/travel-2/flow', steps: [['wait', 1500]], min: 0 },
+  { id: 'scene-staff-ja', title: '일본어 상황 롤플레이 · 직원 얼굴 (Nana)', path: '/scene/ja-travel-2/flow', steps: [['wait', 1500]] },
+  { id: 'scene-talk-ja', title: '일본어 AI 미션 대화 · 직원 얼굴', path: '/scene/ja-travel-2/talk', steps: [['wait', 1500]] },
+  // 산타 세트처럼 입는 보상은 아이템 그림이 없어도 내 팔로로가 보여요 (빈 칸이었어요 · 2026-12-07)
+  { id: 'rewards', title: '내 리워드 · 산타 세트 칸에 내 팔로로', path: '/me/rewards', steps: [] },
+];
+for (const c of CHAR_SCREENS)
+  SCENARIOS.push({
+    id: `char-${c.id}`,
+    title: `캐릭터가 다 보여요 · ${c.title}`,
+    who: 'linked',
+    path: c.path,
+    widths: [390],
+    steps: [['wait', 1500], ...c.steps, CHAR_WAIT, ['shot', 'chars']],
+    expect: [charsShown(c.min ?? 1), ['noBrokenImages'], ['noErrors']],
+  });
+// 사람마다 마이 · 홈 · 다른 멤버 프로필
+for (const who of ['guest', 'trial', 'pending', 'pro', 'supporter', 'two-ms'])
+  SCENARIOS.push(
+    { id: `char-my-${who}`, title: `캐릭터가 다 보여요 · 마이 · ${who}`, who, path: '/my', widths: [390], steps: [['wait', 1500], CHAR_WAIT, ['shot', 'chars']], expect: [charsShown(), ['noBrokenImages']] },
+    { id: `char-profile-${who}`, title: `캐릭터가 다 보여요 · 다른 멤버 프로필 · ${who}`, who, path: `/me/profile/${encodeURIComponent('하나')}`, widths: [390], steps: [['wait', 1500], CHAR_WAIT, ['shot', 'chars']], expect: [charsShown(), ['noBrokenImages']] },
+  );
