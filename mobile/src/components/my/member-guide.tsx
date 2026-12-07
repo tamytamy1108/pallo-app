@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router, useIsFocused, usePathname } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 
@@ -13,6 +13,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { SPARK_ATTEND } from '@/data/my';
+import { haptic, sfx } from '@/lib/feedback';
 import { useFirstGuideDue } from '@/state/first-guide';
 import { useMe } from '@/state/me';
 import { closeMemberGuide, putOffMemberGuide, setMemberGuideOnScreen, useMemberGuideShowing } from '@/state/member-guide';
@@ -49,21 +50,22 @@ const BODY_RATIO = 332 / 520;
 
 const JUMP = require('@/assets/characters/c-purple-jump-3d.png');
 
-type Slide = { key: string; title: string; desc: string; Mock: (p: { w: number }) => ReactNode };
+/** tag: 무대 위 기능 이름 · tint: 무대 바탕 (장마다 달라서 넘길 때 바뀐 게 보여요) */
+type Slide = { key: string; tag: string; tint: string; title: string; desc: string; Mock: (p: { w: number }) => ReactNode };
 
 const SLIDES: readonly Slide[] = [
-  { key: 'attend', title: '수업 전에\n앱에서 사전 출석체크', desc: '미리 출석하면 스파크가 쌓여요', Mock: AttendMock },
-  { key: 'invite', title: '팔로우한 멤버에게\n같이 가자고 해요', desc: '사전 출석할 때 한 번에 보내요', Mock: InviteMock },
-  { key: 'race', title: '팔로우한 멤버와\n포인트 달리기', desc: '프로필에서 누가 앞서 있는지 봐요', Mock: RaceMock },
-  { key: 'dress', title: '모은 스파크로\n나의 팔로로 꾸미기', desc: '모자 · 소품 · 배경을 골라 입혀요', Mock: DressMock },
-  { key: 'note', title: "수업이 끝나면\n프로가 노트를 보내요", desc: '오늘 배운 표현을 저장해 두고 복습해요', Mock: NoteMock },
-  { key: 'team', title: '팀을 바꾸고 싶다면\n마이 › 내 스터디에서', desc: '연기 · 팀 · 지점 변경을 신청해요', Mock: TeamMock },
+  { key: 'attend', tag: '출석체크', tint: '#F6D5DD', title: '수업 전에\n앱에서 사전 출석체크', desc: '미리 출석하면 스파크가 쌓여요', Mock: AttendMock },
+  { key: 'invite', tag: '같이 갈래요?', tint: Colors.lavender, title: '팔로우한 멤버에게\n같이 가자고 해요', desc: '사전 출석할 때 한 번에 보내요', Mock: InviteMock },
+  { key: 'race', tag: '포인트 달리기', tint: Colors.skyMist, title: '팔로우한 멤버와\n포인트 달리기', desc: '프로필에서 누가 앞서 있는지 봐요', Mock: RaceMock },
+  { key: 'dress', tag: '꾸미기', tint: '#FFF4B8', title: '모은 스파크로\n나의 팔로로 꾸미기', desc: '모자 · 소품 · 배경을 골라 입혀요', Mock: DressMock },
+  { key: 'note', tag: "PRO'S NOTE", tint: '#DDF0DF', title: "수업이 끝나면\n프로가 노트를 보내요", desc: '오늘 배운 표현을 저장해 두고 복습해요', Mock: NoteMock },
+  { key: 'team', tag: '팀 변경', tint: '#FBE4D3', title: '팀을 바꾸고 싶다면\n마이 › 내 스터디에서', desc: '연기 · 팀 · 지점 변경을 신청해요', Mock: TeamMock },
 ];
 
 /** 홈이 올라오는 움직임이 끝난 뒤 떠요 */
 const OPEN_DELAY_MS = 500;
 /** 예시 화면 칸 최소 높이 — 장마다 같아서 제목 자리가 흔들리지 않아요 (글이 커지면 늘어나요 · 잘리지 않게) */
-const MOCK_H = 316;
+const MOCK_H = 300;
 
 /** 탭 묶음(app/(app)/(tabs)/_layout)에 한 번만 있어요 */
 export function MemberGuideHost() {
@@ -115,7 +117,8 @@ function GuideScreen({ step, setStep, onLater, onDone }: { step: number; setStep
   const still = useReducedMotion();
   const branch = useMe((m) => m.branch);
   const pageW = Math.min(width, 480);
-  const mockW = pageW - 48 - 4;
+  // 무대(안쪽 여백 14) 안 예시 카드(테두리 2 · 그림자 4)
+  const mockW = pageW - 48 - 28 - 4;
   const intro = step < 0;
   const end = step >= SLIDES.length;
   const slide = intro || end ? null : SLIDES[step];
@@ -144,12 +147,17 @@ function GuideScreen({ step, setStep, onLater, onDone }: { step: number; setStep
           <ScrollView style={styles.flex} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} bounces={false}>
             {slide ? (
               <Animated.View key={slide.key} entering={enter} style={styles.slide}>
-                <View style={styles.mockWrap}>
-                  <View pointerEvents="none" style={styles.mockShadow} />
-                  <View style={styles.mock} accessibilityLabel="예시 화면" pointerEvents="none">
-                    <slide.Mock w={mockW - 36} />
+                <View style={[styles.stageBox, { backgroundColor: slide.tint }]}>
+                  <View style={styles.stageHead}>
+                    <PText style={styles.stageTag}>{slide.tag}</PText>
                     <View style={styles.sample}>
-                      <PText style={styles.sampleT}>예시</PText>
+                      <PText style={styles.sampleT}>예시 화면</PText>
+                    </View>
+                  </View>
+                  <View style={styles.mockWrap}>
+                    <View pointerEvents="none" style={styles.mockShadow} />
+                    <View style={styles.mock} accessibilityLabel="예시 화면" pointerEvents="none">
+                      <slide.Mock w={mockW - 36} />
                     </View>
                   </View>
                 </View>
@@ -160,11 +168,19 @@ function GuideScreen({ step, setStep, onLater, onDone }: { step: number; setStep
               </Animated.View>
             ) : (
               <Animated.View key={intro ? 'intro' : 'end'} entering={enter} style={styles.hero}>
-                <Image source={JUMP} style={styles.jump} contentFit="contain" accessible={false} />
+                <Celebrate big={intro} />
+                {intro ? (
+                  <View style={styles.done}>
+                    <View style={styles.doneDot}>
+                      <PText style={styles.doneMark}>✓</PText>
+                    </View>
+                    <PText style={styles.doneT}>지점 연동 완료</PText>
+                  </View>
+                ) : null}
                 <PText style={styles.heroT} accessibilityRole="header">
                   {intro ? `${branch} 회원이\n됐어요!` : '준비 끝!\n이제 함께해요'}
                 </PText>
-                <PText style={styles.heroD}>{intro ? '멤버만 쓸 수 있는 기능을 보여 드릴게요' : '오늘 수업에서 만나요'}</PText>
+                <PText style={styles.heroD}>{intro ? '축하해요! 이제 멤버만 쓸 수 있는\n기능을 하나씩 보여 드릴게요' : '오늘 수업에서 만나요'}</PText>
               </Animated.View>
             )}
           </ScrollView>
@@ -191,6 +207,65 @@ function GuideScreen({ step, setStep, onLater, onDone }: { step: number; setStep
   );
 }
 
+/* ───────── 축하 (첫 장: 빛줄기 · 팔로 통통 · 반짝이 팡 · 효과음 / 마지막 장: 빛줄기만) ───────── */
+
+const RAY_SIZE = 260;
+const CONFETTI_COLORS = [Colors.yellow, Colors.purple, Colors.rosePink, Colors.sky, '#7FCB8B'];
+/** 반짝이 조각: 각도 · 날아가는 거리 · 크기 · 모양 · 늦게 출발 (매번 같은 모양으로 · 무작위 없이) */
+const CONFETTI = Array.from({ length: 26 }, (_, i) => {
+  const a = (i / 26) * Math.PI * 2 + (i % 3) * 0.17;
+  return { a, d: 110 + ((i * 37) % 70), size: 7 + (i % 4) * 2, round: i % 3 === 0, color: CONFETTI_COLORS[i % CONFETTI_COLORS.length], delay: (i % 5) * 40 };
+});
+
+function Celebrate({ big }: { big: boolean }) {
+  const still = useReducedMotion();
+  const spin = useSharedValue(0);
+  const pop = useSharedValue(still ? 1 : 0.6);
+  const burst = useSharedValue(still ? 1 : 0);
+  useEffect(() => {
+    if (big) {
+      sfx('celebrate');
+      haptic('success');
+    }
+    if (still) return;
+    spin.set(withRepeat(withTiming(360, { duration: 24000, easing: Easing.linear }), -1));
+    pop.set(withSpring(1, { damping: 9, stiffness: 180 }));
+    if (big) burst.set(withDelay(120, withTiming(1, { duration: 1300, easing: Easing.out(Easing.cubic) })));
+  }, [big, still, spin, pop, burst]);
+  const rays = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.get()}deg` }] }));
+  const char = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
+  return (
+    <View style={styles.celebrate} pointerEvents="none">
+      <Animated.View style={[styles.rays, rays]}>
+        <Svg width={RAY_SIZE} height={RAY_SIZE}>
+          {Array.from({ length: 12 }, (_, i) => {
+            const a0 = (i / 12) * Math.PI * 2;
+            const a1 = a0 + Math.PI / 18;
+            const c = RAY_SIZE / 2;
+            return <Path key={i} d={`M${c} ${c} L${c + Math.cos(a0) * c} ${c + Math.sin(a0) * c} L${c + Math.cos(a1) * c} ${c + Math.sin(a1) * c} Z`} fill={Colors.yellow} opacity={0.45} />;
+          })}
+        </Svg>
+      </Animated.View>
+      <View style={styles.glow} />
+      {big && !still ? CONFETTI.map((p, i) => <Bit key={i} p={p} t={burst} />) : null}
+      <Animated.View style={char}>
+        <Image source={JUMP} style={styles.jump} contentFit="contain" accessible={false} />
+      </Animated.View>
+    </View>
+  );
+}
+
+function Bit({ p, t }: { p: (typeof CONFETTI)[number]; t: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => {
+    const v = t.get();
+    // 밖으로 팡 → 조금 떨어지며 사라져요
+    const x = Math.cos(p.a) * p.d * v;
+    const y = Math.sin(p.a) * p.d * v + 60 * v * v;
+    return { opacity: v < 0.75 ? 1 : (1 - v) * 4, transform: [{ translateX: x }, { translateY: y }, { rotate: `${v * 220}deg` }] };
+  });
+  return <Animated.View style={[styles.bit, { width: p.size, height: p.round ? p.size : p.size * 0.6, borderRadius: p.round ? p.size / 2 : 2, backgroundColor: p.color }, style]} />;
+}
+
 function TextBtn({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} sound="back" accessibilityRole="button" accessibilityLabel={label} hitSlop={6} style={({ pressed }) => [styles.textBtn, pressed && styles.pressed]}>
@@ -200,6 +275,11 @@ function TextBtn({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 /* ───────── 예시 화면 (가짜 데이터 · 누를 수 없어요) ───────── */
+
+/** 눈여겨볼 곳 — 노란 테두리를 한 겹 둘러요 */
+function Hi({ children }: { children: ReactNode }) {
+  return <View style={styles.hi}>{children}</View>;
+}
 
 function Label({ children }: { children: string }) {
   return <PText style={styles.mLabel}>{children}</PText>;
@@ -236,12 +316,14 @@ function AttendMock({ w }: { w: number }) {
         <View style={styles.ready}>
           <PText style={styles.readyK}>● READY</PText>
           <PText style={styles.readyH}>Your stage is ready.</PText>
-          <View style={styles.checked}>
-            <View style={styles.checkDot}>
-              <PText style={styles.checkMark}>✓</PText>
+          <Hi>
+            <View style={styles.checked}>
+              <View style={styles.checkDot}>
+                <PText style={styles.checkMark}>✓</PText>
+              </View>
+              <PText style={styles.checkedT}>사전 출석 완료</PText>
             </View>
-            <PText style={styles.checkedT}>사전 출석 완료</PText>
-          </View>
+          </Hi>
         </View>
       </View>
       <View style={styles.toast}>
@@ -303,7 +385,9 @@ function RaceMock({ w }: { w: number }) {
       </View>
       <View style={styles.raceHead}>
         <PText style={styles.raceK}>누적 포인트 달리기</PText>
-        <PText style={styles.raceV}>{`${mine - theirs}P 차이`}</PText>
+        <Hi>
+          <PText style={styles.raceV}>{`${mine - theirs}P 차이`}</PText>
+        </Hi>
       </View>
       <SampleRace theirs={theirs} mine={mine} width={w} />
       <PText style={styles.raceTip}>{`내가 ${mine - theirs}P 앞서 있어요 · 오늘도 이어 가요`}</PText>
@@ -502,18 +586,30 @@ const styles = StyleSheet.create({
 
   body: { flexGrow: 1, paddingTop: 20, paddingBottom: 12 },
   slide: { gap: 0 },
+  stageBox: { borderRadius: 28, padding: 14, paddingTop: 12 },
+  stageHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, paddingHorizontal: 2 },
+  stageTag: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20, color: Colors.ink },
+  hi: { alignSelf: 'flex-start', padding: 2, borderRadius: 22, borderWidth: 2.5, borderColor: Colors.yellow },
+  celebrate: { width: 300, height: 210, alignItems: 'center', justifyContent: 'center' },
+  rays: { position: 'absolute', width: RAY_SIZE, height: RAY_SIZE, top: -25 },
+  glow: { position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: Colors.cream, opacity: 0.85 },
+  bit: { position: 'absolute' },
+  done: { marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingLeft: 4, paddingRight: 12, borderRadius: 16, borderWidth: 2, borderColor: Colors.matchOkLine, backgroundColor: Colors.matchOk },
+  doneDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: Colors.matchOkLine, alignItems: 'center', justifyContent: 'center' },
+  doneMark: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16, color: Colors.white },
+  doneT: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19, color: Colors.matchOkInk },
   mockWrap: { marginRight: 4, marginBottom: 4 },
   mockShadow: { position: 'absolute', left: 4, top: 4, right: -4, bottom: -4, borderRadius: 24, backgroundColor: Colors.ink },
   mock: { minHeight: MOCK_H, padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: 24, backgroundColor: Colors.white, overflow: 'hidden' },
-  sample: { position: 'absolute', top: 12, right: 12, height: 22, paddingHorizontal: 9, borderRadius: 11, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: '#FFF4B8', justifyContent: 'center' },
+  sample: { height: 24, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center' },
   sampleT: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, color: Colors.ink },
-  title: { marginTop: 32, fontFamily: Font.body900, fontSize: 24, lineHeight: 33, letterSpacing: -0.4, color: Colors.ink },
+  title: { marginTop: 28, fontFamily: Font.body900, fontSize: 24, lineHeight: 33, letterSpacing: -0.4, color: Colors.ink },
   desc: { marginTop: 10, fontFamily: Font.body700, fontSize: 15, lineHeight: 22, color: Colors.inkSub },
 
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 0, paddingBottom: 24 },
   // c-purple-jump 480×484
   jump: { width: 168, height: 168 * (484 / 480) },
-  heroT: { marginTop: 18, fontFamily: Font.body900, fontSize: 28, lineHeight: 38, letterSpacing: -0.5, color: Colors.ink, textAlign: 'center' },
+  heroT: { marginTop: 16, fontFamily: Font.body900, fontSize: 28, lineHeight: 38, letterSpacing: -0.5, color: Colors.ink, textAlign: 'center' },
   heroD: { marginTop: 12, fontFamily: Font.body700, fontSize: 15, lineHeight: 22, color: Colors.inkSub, textAlign: 'center' },
 
   foot: { paddingTop: 12, gap: 4 },
@@ -562,7 +658,7 @@ const styles = StyleSheet.create({
   sayT: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.ink },
 
   // 3 달리기
-  profRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 52 },
+  profRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   raceHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4 },
   raceK: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.inkSub },
   raceV: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.ink },
