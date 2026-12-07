@@ -9,7 +9,7 @@
 |---|---:|---:|---:|---:|
 | 인증 · 시작 | 11 | 4 | 1 | 16 |
 | 홈 | 10 | 3 | 2 | 15 |
-| 알림 · 공지 | 9 | 1 | 0 | 10 |
+| 알림 · 공지 | 10 | 1 | 0 | 11 |
 | 공통 · 설정값 | 7 | 1 | 2 | 10 |
 | 가입 · 온보딩 | 5 | 0 | 4 | 9 |
 | 라이브러리 | 1 | 0 | 3 | 4 |
@@ -17,23 +17,23 @@
 | 진도 · 보상 | 12 | 0 | 2 | 14 |
 | 음성 · AI | 3 | 1 | 2 | 6 |
 | 표현함 | 2 | 2 | 0 | 4 |
-| 라운지 피드 | 12 | 3 | 7 | 22 |
+| 라운지 피드 | 13 | 3 | 6 | 22 |
 | 스토리 | 0 | 0 | 15 | 15 |
-| 번개 | 24 | 4 | 2 | 30 |
+| 번개 | 25 | 4 | 1 | 30 |
 | 동아리 | 38 | 11 | 1 | 50 |
 | 여행 · 해외살이 | 0 | 0 | 14 | 14 |
 | 신고 · 차단 | 4 | 0 | 0 | 4 |
 | 챌린지 | 18 | 3 | 6 | 27 |
-| 이벤트 | 22 | 4 | 6 | 32 |
+| 이벤트 | 22 | 4 | 5 | 31 |
 | 마이 | 11 | 1 | 7 | 19 |
 | 프로필 · 팔로우 | 8 | 1 | 0 | 9 |
 | 랭킹 · 배지 | 4 | 1 | 0 | 5 |
 | 캐릭터 · 상점 | 3 | 1 | 1 | 5 |
 | 수강 · 결제 | 15 | 7 | 5 | 27 |
-| 프로 노트 | 31 | 1 | 1 | 33 |
+| 프로 노트 | 32 | 1 | 0 | 33 |
 | 설정 · 지원 | 11 | 1 | 4 | 16 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **262** | **50** | **102** | **414** |
+| **합계** | **266** | **50** | **98** | **414** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -127,7 +127,7 @@ Apple · Google 버튼 · '먼저 둘러볼게요'는 없앴어요 (2026-11-24).
 | 사전 출석 변경 · 취소 | DELETE /me/courses/{courseId}/pre-check-in?date= → POST 새 courseId | existing | attendance.ts sendRsvp (덮어쓰기) |
 | QR 인식 → 어느 지점 · 테이블 | GET /tables/{qrCode} | existing | qr-scanner.tsx onScanned |
 | (QR 안 읽힐 때 직접 고르기 · 앱에 없음) | GET /tables?branchId= | existing | 없음 |
-| 리더로 출석 완료 → [PRO'S NOTE 쓰기] (회차로 노트 쓰기 화면) | PUT /me/sessions/{sessionId}/pros-note (v2 · 2026-12-01) | existing | attend-sheet.tsx → app/me/notes/write/[sessionId].tsx |
+| 리더로 출석 완료 → [PRO'S NOTE 쓰기] (노트 쓰기 화면) | POST /pros-notes/draft (v2 · 2026-12-01) | existing | attend-sheet.tsx → app/me/notes/write.tsx (옛 회차 화면 write/[sessionId].tsx 는 2026-12-07 삭제) |
 | 홈 출석 카드 '노트 이어 쓰기' (수업 중) · '지난 노트 보내기' (끝났는데 안 보냄) | GET /pros-notes/draft (204 = 없음) · GET /pros-notes/unsent | existing (2026-12-01) | components/home/pro-note-home.tsx · api/use-pro-note-write.ts |
 | 자리 이동 (새 테이블 QR → tableId · 리더면 옛 테이블 노트는 보내고 새 초안) | GET /tables/{qrCode} → PUT /study/sessions/{sessionId}/check-in/seat (v1) | existing (2026-12-01) | components/home/seat-move.tsx · useMoveSeat |
 | 출석 → +30P · 이번 주 n번째 (프로 · 직원은 '프로로 참여 / 멤버로 참여'를 골라 role LEADER · MEMBER, 등록 팀 · 이용권 확인 없음 — 아래 [프로 · 직원](#staff)) | POST /me/sessions/{sessionId}/check-in {qr} (v2 · 자리는 서버 배정) | change (firstTime · points · sparks · weekCount) | api/home.ts sendAttendance · state/ledger awardPoints/awardSparks |
@@ -514,7 +514,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | ♡ 좋아요 · 사진 두 번 탭(켜기만) | POST /community/posts/{postId}/like (본문 {liked}) | change | lounge-store liked · toggleLike · likeOn |
-| 좋아요 누른 사람 시트 (30명 + 외 N명) | GET /community/posts/{postId}/likes | new | LG_LIKERS |
+| 좋아요 누른 사람 시트 (나 먼저 · 최근 누른 순 · 누르면 프로필) | GET /app/api/v2/community/posts/{postId}/likers → {total, items} (2026-12-07) | existing | api/community.ts fetchCommunityLikers · use-community.ts |
 | 저장 (라운지 저장함) | POST /community/posts/{postId}/scrap (토글) · 저장함 목록 GET /me/saved-posts | existing | lounge-store saved · api/my-activity.ts |
 | 💬 댓글 창 · 답글 · 수정 · 삭제 · 댓글 ♡ | GET · POST /community/posts/{postId}/comments · PUT · DELETE …/comments/{commentId} · POST …/like (POST 응답 sparks = 이달의 소통 — 2026-12-05) | change | LG_CMTS · cmts |
 | ⋯ 공지로 고정 (프로 · 지점 관리자) | POST · DELETE /community/posts/{postId}/pin | new | 토스트만 |
@@ -587,7 +587,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 호스트: '참여 신청 N명' 목록 | GET /app/api/v2/hangouts/{id}/join-requests | existing | useHangoutJoinRequests (기기 번개 = meet-store reqs) |
 | 호스트: [수락] · [거절] (사유 고르기 필수 — 정원·일정 / 조건 안 맞음 / 기타 직접 쓰기) | POST /app/api/v2/hangouts/{id}/join-requests/{participantId}/approve · reject (reasonCode · reasonText) | existing | useApproveHangoutJoin · useRejectHangoutJoin · components/meet/detail/reject-sheet.tsx |
 | 신청자: 응답 기한 · 거절 사유 문구 · 다시 신청 가능 여부 (재신청 1번 · 24시간 · 시작 3시간 전 마감) | GET /app/api/v2/hangouts/{id} (viewerRequestExpiresAt · viewerRejectReason · viewerCanReapply) | existing | 서버 값 그대로 (기기 번개 = components/meet/join-rules.ts) |
-| 내 인사 남기기 · 고치기 · 지우기 | PUT · DELETE /hangouts/{id}/participants/me/greeting | new | mhi |
+| 내 인사 남기기 · 고치기 · 지우기 (빈 글 = 지움 · 100자 · 함께하는 사람에게만 participants[].greeting 으로 보여요) | PUT /app/api/v2/hangouts/{id}/participants/me/greeting → 번개 상세 (2026-12-07 · DELETE 는 따로 없음) | existing | api/meet-lounge.ts greetHangout |
 | 호스트 [모집 닫기] (되돌릴 수 없음 · recruitClosed) | POST /app/api/v2/hangouts/{id}/recruit/close | existing | useCloseHangoutRecruit (기기 번개 = updateMyMeet(closed)) |
 | 꽉 참 → [빈자리 알림 받기] · [알림 받는 중] (자리가 나면 한 번 알리고 저절로 꺼짐) | GET · PUT · DELETE /hangouts/{id}/vacancy-alert | existing (2026-12-01) | api/hangout-extras.ts · use-hangout-extras.ts |
 | 찜 하트 | PUT · DELETE /hangouts/{id}/save | existing | api/meet-lounge.ts · saved |
@@ -883,7 +883,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 멤버 프로필 — `app/me/profile/[id].tsx` · `components/my/profile-sheet.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 캐릭터 룸 · 이름 · @아이디 · 지점 · 학습 언어 · 팔로잉/팔로워 · 함께 아는 멤버 · 이번 주 포인트 비교 · 학습 현황 · 배지 · 동아리 | GET /members/{code}/profile (v2) | change | api/member-profile.ts · api/use-member-profile.ts (함께 아는 멤버 · 역할 표시 · 학습 언어는 아직 예시 · 기본값) |
+| 캐릭터 룸 · 이름 · @아이디 · 지점 · 학습 언어 · 팔로잉/팔로워 · 함께 아는 멤버 · 이번 주 포인트 비교 · 학습 현황 · 배지 · 동아리 | GET /members/{code}/profile (v2 · 학습 현황 stats 실제 값 2026-12-07) | change | api/member-profile.ts · api/use-member-profile.ts (함께 아는 멤버 · 역할 표시는 아직 예시 · 기본값) |
 | 한 줄 소개 (그 사람이 마이에서 남긴 글 · 안 남겼으면 줄 숨김) | GET /members/{code}/profile (bio) | change | data/my.ts memberBio |
 | [팔로우] · 끊기 | PUT · DELETE /members/{code}/follow | existing | api/follows.ts · api/use-follows.ts |
 | 팔로우 직후 추천 멤버 · 추천 멤버 n명 시트 ('○○님이 팔로우 중') | GET /me/follow-recommendations?limit= → {items: [{member, viaDisplayName}]} | existing (2026-12-02) | api/use-follows.ts useFollowRecommendations |
@@ -932,6 +932,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 신청서 정보 한 번에 (멤버십 · 남은 횟수 · 지금 팀 + 돌아올 후보 · 팀 후보 · 옮길 지점 · 연기 사유) (2026-11-30) | GET /me/change-requests/form | existing | api/change-form.ts · api/use-change-form.ts |
 | 연기 · 팀 변경 · 지점 이동 신청 (kind 하나로) · 취소 | POST /me/change-requests · PUT /me/change-requests/{id}/cancel?kind= | existing | api/change-requests.ts |
+| '옮기기 전까지는요?' (지금 팀에서 듣다가 KEEP · 쉬다가 HOLD) · 지점 이동 때 새 지점에서 듣고 싶은 팀 | 신청 본문 courseChange.preMovePlan(SWAP만) · branchTransfer.preMovePlan · targetCourseIds (2026-12-07 — 계획은 참고용, 희망 팀은 이동 때 배정) | existing | api/change-requests.ts PreMovePlan |
 | (예전) 신청서 정보 (남은 횟수 · 지금 팀 · 같은 지점 옮길 수 있는 팀 · 날짜 범위 · 대기 요청) | GET /me/course-change | change | data/account.ts getMembership · MY_TEAMS · teamsOf · CHANGE_MIN |
 | 잠깐 쉬어가기 신청서 — 내 스터디 · 남은 횟수 · 돌아올 후보(같은 언어) · 날짜 규칙 · 사유 칩(마스터데이터 DEFERRAL_REASON) · 대기 건 | GET /me/deferral-requests/form | new | data/account.ts getMembership · MY_TEAMS · sameLevelTeams · REST_* · CLOSED_WEEKDAY |
 | 잠깐 쉬어가기 — 시작일 → 돌아올 스터디(그대로 · 같은 언어 다른 수업) → 복귀일 → 사유(코드 + 5자) (2026-11-28) | POST /me/deferral-requests (returnDate · reasonCode · reason · returnChanges) | change | store.ts submitChangeRequest |
@@ -964,7 +965,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 지난 신청 — 연기 · 팀 변경 · 지점 이동 (종류 · 상태 · 신청한 날 · 수업 from/to · 반려 사유) | GET /me/change-requests/history | existing | api/change-requests.ts fetchChangeHistory |
+| 지난 신청 — 연기 · 팀 변경 · 지점 이동 (종류 · 상태 · 신청한 날 · 수업 from/to · 반려 사유 · 옮기기 전 계획 preMovePlan · 지점 이동 희망 팀 to — 2026-12-07) | GET /me/change-requests/history | existing | api/change-requests.ts fetchChangeHistory |
 
 열린 질문: 세 신청(deferral · course-change · branch-transfer)을 한 목록으로 내려 줄 수 있는지 · 신청 글(txt)을 서버가 그대로 저장해 돌려줄지, 아니면 필드(지금 팀 · 새 팀 · 날짜)로 줄지.
 
@@ -1023,16 +1024,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | '저장한 표현' 탭 · 저장 취소 | 학습 도메인 표현함 API | — | state/expressions |
 | 스터디 일기 모아 보기 | GET /me/pros-notes/diaries | existing | api/pros-notes.ts · components/account/diary-list.tsx |
 
-### PRO'S NOTE 쓰기 (리더) — `app/me/notes/write/[sessionId].tsx`
-| 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
-|---|---|---|---|
-| 회차로 내 노트 열기 (없으면 새 초안 · 테이블 이름 · 받을 사람 · 지난 수업 closed) | PUT /me/sessions/{sessionId}/pros-note | existing | api/pros-note-write.ts openProsNoteDraft · use-pros-note-write.ts |
-| 질문 여러 개 함께 등록 → AI 답 (낙관적 표시 · 답 기다리는 동안 3초마다 다시 받기 · clientRequestId) | POST /me/pros-notes/{noteId}/questions | existing | addProsNoteQuestion |
-| 질문 고치기 (답 새로 받기) · 실패한 답 다시 받기 · 지우기 | PUT · DELETE /me/pros-notes/{noteId}/questions/{questionId} · POST …/retry | existing | editProsNoteQuestion · retryProsNoteQuestion · removeProsNoteQuestion |
-| 받을 사람 확인 → [반에 보내기] → 보낸 노트 상세로 | POST /me/pros-notes/{noteId}/send | existing | sendProsNote |
-| 지난 수업 노트 버리기 (지난 수업은 보내기 · 버리기만) | DELETE /me/pros-notes/{noteId} | existing | discardProsNote |
-
-못 여는 · 못 하는 이유(멤버로 출석 · 출석 전 · 이미 보냄 · 답 못 받은 질문 · 지난 수업)는 409 illegal_operation 의 message 를 그대로 보여 줘요. 서버 노트는 질문 · AI 답뿐 (태그 항목 · 마무리 인사 없음 — README 정할 것 9).
+옛 PRO'S NOTE 쓰기 화면(`app/me/notes/write/[sessionId].tsx`)은 2026-12-07 삭제했어요 — 서버 API(`PUT /me/sessions/{sessionId}/pros-note` · `/me/pros-notes/{noteId}/*`)는 그대로 있지만 앱은 아래 새 화면(`/pros-notes/*`)만 써요.
 
 ### PRO'S NOTE 쓰기 (새 화면) — `app/me/notes/write.tsx` · `unsent.tsx` · `components/account/pro-note-write-parts.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
@@ -1041,17 +1033,18 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 질문 등록 → AI 답 · 질문 고치기 · 실패한 답 다시 받기 | POST /pros-notes/{noteId}/questions · PUT …/questions/{questionId} · POST …/retry | existing | addQuestion · editQuestion · retryQuestion |
 | 답 직접 고치기 (AI 없이 · 받는 사람에게는 고친 표시 없음) | PUT /pros-notes/{noteId}/questions/{questionId}/answer | existing | editAnswer |
 | 질문 지우기 → 토스트 [되돌리기] | DELETE …/questions/{questionId} · POST …/restore | existing | removeQuestion · restoreQuestion |
-| [보내기] · 보낸 뒤 고쳐서 [다시 보내기] (답 기다리는 중이면 202 예약 · 실패 질문 빼고 보내기 excludeFailed) | POST /pros-notes/{noteId}/send | existing | sendNote (queued = !!sendRequestedAt) |
+| [보내기] · 보낸 뒤 고쳐서 [다시 보내기] (답 기다리는 중이면 202 예약 · 실패 질문 빼고 보내기 excludeFailed · 처음 보낼 때 반에 남길 인사 farewell 200자 — 2026-12-07) | POST /pros-notes/{noteId}/send | existing | sendNote (queued = !!sendRequestedAt) |
+| 질문 카드 AI 예문 (수업 언어 0~3개 · 보내면 받는 사람 노트로) | questions[].examples (노트 응답에 같이 · 2026-12-07) | existing | api/pro-note-write.ts WriteQuestion.examples |
 | 보내기 예약 취소 (앱에 버튼 없음) | DELETE /pros-notes/{noteId}/send | existing | 없음 |
 | 지난 노트 보내기 목록 (`unsent.tsx`) · 출석자 0명 노트 버리기 | GET /pros-notes/unsent · DELETE /pros-notes/{noteId} | existing | fetchUnsentNotes · discardNote |
 | 자리 이동 | PUT /study/sessions/{sessionId}/check-in/seat (v1) | existing | useMoveSeat |
 
-예전 쓰기 화면(`write/[sessionId].tsx`, `/me/sessions/{id}/pros-note` · `/me/pros-notes/*`)도 아직 남아 있어요 — 둘 중 하나로 정리할지 README 정할 것 25. 노트 이어 쓰기는 수업 중(시작 + 110분)에만, 끝나면 지난 노트 보내기로 가요. AI 는 수업 날부터 7일 뒤까지.
+노트 이어 쓰기는 수업 중(시작 + 110분)에만, 끝나면 지난 노트 보내기로 가요. AI 는 수업 날부터 7일 뒤까지.
 
 ### 프로 노트 한 장 — `app/me/notes/[id].tsx` · `components/account/pro-note-parts.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 항목(서버: 질문 + AI 답 → 종류 '질문') · 보낸 노트면 n/m명 읽음. 예문 · 마무리 인사 · 같은 팀이 보낸 마음 · 고마워요 바는 서버에 없어 안 그려요 | GET /me/pros-notes/{noteId} | existing | api/use-pros-note.ts (가짜 서버 = PRO_NOTES · noteReactions) |
+| 항목(서버: 질문 + AI 답 → 종류는 questions[].type) · 예문(questions[].examples) · 반에 남긴 인사(farewell) · 고마워요 누른 사람 · 감사 인사 · 보낸 노트면 n/m명 읽음 (2026-12-07 예문 · 인사) | GET /me/pros-notes/{noteId} | existing | api/use-pros-note.ts (가짜 서버 = PRO_NOTES · noteReactions) |
 | 열면 읽음 (받은 노트만 · 마이 '새 노트 n' 다시 받기) | POST /me/pros-notes/{noteId}/read | existing | api/use-pros-note.ts useMarkProsNoteRead |
 | [고마워요] 켜기 · 끄기 (켜면 이달의 소통 +30 — 2026-12-05) | PUT · DELETE /me/pros-notes/{noteId}/thanks (PUT 응답 sparks) | change | api/pros-notes.ts |
 | 감사 인사 보내기 · 고치기 · 지우기 | POST /me/pros-notes/{noteId}/messages · PUT · DELETE …/messages/{messageId} | existing | api/pros-notes.ts |
@@ -1059,7 +1052,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 항목 [저장] → 내 표현함 | 학습 도메인 표현함 API | — | toggleExpression |
 
 열린 질문:
-- 백엔드 노트는 '리더가 질문 → AI 답'(questions) 모양이고, 앱은 프로가 쓴 태그 항목(items) + 마무리 인사예요. 지금은 questions 를 종류 '질문' 항목으로 바꿔 보여 줘요(2026-11-26). items · 마무리 인사를 새로 저장할지는 미정.
+- 백엔드 노트는 '리더가 질문 → AI 답'(questions) 모양이고, 앱은 프로가 쓴 태그 항목(items) + 마무리 인사예요. 지금은 questions 를 type 으로 항목 종류를 정해 보여 줘요. 예문(questions[].examples)과 반에 남긴 인사(farewell)는 2026-12-07 서버에 생겼어요 — 항목별 tag 를 따로 저장할지만 남았어요.
 - 프로 = 리더로 정했어요 (2026-11-25). 앱 문구는 '프로님'.
 - 같은 팀 멤버가 보낸 감사 인사를 서로 보여 줄지 (지금 예시는 보여 줘요).
 

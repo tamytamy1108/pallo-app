@@ -4776,7 +4776,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
       x-domain: lounge
-  "/community/posts/{postId}/likes":
+  "/community/posts/{postId}/likers":
     get:
       tags:
         - 라운지 피드
@@ -4784,21 +4784,17 @@ paths:
       summary: 좋아요 누른 사람 목록
       description: |
         화면: components/lounge/post-card.tsx LikersSheet ('좋아요 N개' 시트)
-        언제: 하트 숫자를 누를 때
-        규칙: 30명까지 + '외 N명'(totalCount). 내가 눌렀으면 맨 위(서버 정렬). 차단 관계 사람은 빼요.
-      x-status: new
+        언제: 하트 숫자를 누를 때. 줄을 누르면 그 사람 프로필.
+        규칙: 볼 수 있는 기준은 글 상세와 같아요 (못 보는 글은 404). 내가 눌렀으면 맨 앞, 그 뒤로 최근 누른 순. 탈퇴한 사람 · 차단(어느 쪽이든)한 사람은 빼요 — total 은 빠진 사람도 세요(카드 하트 수 likeCount 와 같음).
+        (2026-12-07) 서버가 생겼어요 — 페이지(size)는 없고 한 번에 줘요.
+      x-status: existing
+      x-backend: "MobileCommunityLikerController GET /app/api/v2/community/posts/{postId}/likers → CommunityLikersResponse{total, items[{code, displayName, avatarPath, branchName, me}]} (2026-12-07)"
       x-inventory: "#52"
       x-screens:
         - components/lounge/post-card.tsx
-      x-app-code: data/lounge.ts LG_LIKERS · post-card.tsx LikersSheet
+      x-app-code: api/community.ts fetchCommunityLikers · api/use-community.ts · post-card.tsx LikersSheet
       parameters:
         - $ref: "#/components/parameters/CommunityPostId"
-        - name: size
-          in: query
-          schema:
-            type: integer
-            default: 30
-            maximum: 50
       responses:
         "200":
           description: OK
@@ -6465,7 +6461,7 @@ paths:
       x-gap: >
         추가(아직 없음): viewerBookmarked(찜 여부) · viewerWaitlisted
 
-        참여자(MobileParticipantResponse)에 branchName · greeting(인사말) 추가
+        참여자(MobileParticipantResponse)에 branchName 추가 (greeting 은 2026-12-07 들어옴 — 함께하는 사람에게만)
       x-inventory: "#59"
       x-screens:
         - app/meet/[id].tsx
@@ -6932,15 +6928,19 @@ paths:
       tags:
         - 번개
       operationId: setHangoutGreeting
-      summary: 함께하는 멤버 내 인사말 남기기 · 고치기
-      description: "화면: components/meet/detail/detail-parts.tsx MemberSection 내 줄 인사
-        입력. 참여자만(아니면 403)."
-      x-status: new
+      summary: 함께하는 멤버 내 인사말 남기기 · 고치기 · 지우기
+      description: >
+        화면: components/meet/detail/detail-parts.tsx MemberSection 내 줄 인사 입력.
+
+        규칙 (2026-12-07 서버): 호스트 · 확정 참여자만. 빈 글(또는 null)이면 지워요. 관계가 없으면 404, 승인 대기 · 거절이면 409, 100자를 넘으면 400.
+        인사말은 함께하는 사람(호스트 · 확정 참여자)에게만 상세 participants[].greeting 으로 보여요. 응답은 번개 상세 그대로.
+      x-status: existing
+      x-backend: "MobileHangoutV2Controller PUT /app/api/v2/hangouts/{id}/participants/me/greeting (HangoutGreetingV2Request{greeting ≤100}) → HangoutV2DetailResponse (2026-12-07)"
       x-inventory: "#70"
       x-screens:
         - app/meet/[id].tsx
         - components/meet/detail/detail-parts.tsx
-      x-app-code: meet-store.ts setText('mhi')
+      x-app-code: api/meet-lounge.ts greetHangout · api/use-meet-lounge.ts
       parameters:
         - $ref: "#/components/parameters/HangoutId"
       requestBody:
@@ -6948,19 +6948,33 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/GreetingRequest"
+              type: object
+              properties:
+                greeting:
+                  type: [string, "null"]
+                  maxLength: 100
+                  description: 인사말 — 빈 글 · null 이면 지워요
+                  example: 퇴근하고 바로 갈게요!
       responses:
-        "204":
-          $ref: "#/components/responses/NoContent"
-        "403":
-          $ref: "#/components/responses/Forbidden"
+        "200":
+          description: 번개 상세 (participants[].greeting 반영)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HangoutDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
       x-domain: lounge
     delete:
       tags:
         - 번개
       operationId: deleteHangoutGreeting
       summary: 내 인사말 지우기
-      description: "화면: detail-parts.tsx 내 인사 아래 삭제 [되돌리기] — 토스트가 사라진 뒤 보내요"
+      description: "화면: detail-parts.tsx 내 인사 아래 삭제 [되돌리기] — 토스트가 사라진 뒤 보내요. 지금 서버는 따로 없고 PUT …/participants/me/greeting 에 빈 글을 보내면 지워져요 — 따로 둘지 정할 것 (동아리 · 이벤트 인사와 같음)."
       x-status: new
       x-inventory: "#70"
       x-screens:
@@ -9289,7 +9303,7 @@ paths:
       x-roles-note: manager · hq 는 403 demo_account (보여 주기 모드) · hq 는 화면 자체를 열지 않아요 · pro 는 회원처럼 돼요 (2026-11-26)
       x-backend: MobileBranchTransferController POST /me/branch-transfer-requests
         (MobileBranchTransferCreateRequest)
-      x-gap: targetCourseId(옮겨 가서 들을 팀) · reason(운영진에게 남길 말) 추가
+      x-gap: reason(운영진에게 남길 말) 추가 — 옮겨 가서 들을 팀(targetCourseIds) · preMovePlan 은 2026-12-07 들어옴
       x-inventory: "#39"
       x-screens:
         - app/me/change.tsx
@@ -9566,8 +9580,10 @@ paths:
         화면: change.tsx [신청하기]. kind 에 맞는 칸 하나만 채워요 (다른 칸이 있거나 맞는 칸이 비면 400).
         - DEFERRAL → deferral (POST /me/deferral-requests 본문과 같음, 돌아올 때 옮길 수업 포함)
         - COURSE_CHANGE → courseChange (수업 변경 본문 — SWAP 팀 변경 · ADD 팀 추가)
-        - BRANCH_TRANSFER → branchTransfer {targetBranchCode, effectiveDate} — 보내는 지점은 서버가 대상 멤버십으로 정해요
+        - BRANCH_TRANSFER → branchTransfer {targetBranchCode, effectiveDate, preMovePlan, targetCourseIds} — 보내는 지점은 서버가 대상 멤버십으로 정해요
         판정(남은 횟수 · 날짜 하한 · 두 지점 승인)은 종류마다 기존 신청 흐름 그대로예요.
+        (2026-12-07) '옮기기 전까지는요?' preMovePlan — KEEP(지금 팀에서 듣다가) · HOLD(쉬다가 · 홀딩). 팀 변경(SWAP) · 지점 이동만, 참고용으로 저장만 해요 (승인해도 자동 홀딩 안 됨 — 직원이 처리).
+        지점 이동 targetCourseIds 는 새 지점에서 듣고 싶은 팀(그 지점 수업 id, 10개까지) — 이동 실행 때 새 지점 회원에 배정돼요. 그 지점 수업이 아니면 404.
       x-status: existing
       x-backend: MobileChangeRequestV2Controller POST /app/api/v2/me/change-requests (ChangeRequestV2CreateRequest) → ChangeRequestV2Response (2026-11-30)
       x-screens:
@@ -9593,6 +9609,12 @@ paths:
                   properties:
                     targetBranchCode: { type: string, description: 신청서 branches 의 code }
                     effectiveDate: { type: string, format: date }
+                    preMovePlan: { $ref: "#/components/schemas/PreMovePlan" }
+                    targetCourseIds:
+                      type: [array, "null"]
+                      maxItems: 10
+                      items: { type: string, format: uuid }
+                      description: 새 지점에서 듣고 싶은 팀 (2026-12-07) — 이동 실행 때 배정. 없으면 null · 빈 목록
       responses:
         "200":
           description: 신청됨
@@ -10602,13 +10624,11 @@ paths:
 
         규칙: badges 는 받은 배지만 (콘솔 순서 · 못 받은 배지는 남에게 안 보여요). joinedMeetCount 는 마이 탭 숫자 칸과 같은 기준(안 끝난 번개 + 정식 멤버인 활동 중 동아리).
 
-        도메인이 아직 없는 값은 기본값 — stats 0 · null. 앱은 받은 값을 그대로 그려요. languages 는 실제 값 (2026-12-05): 유효한 멤버십(시작 전 · 이용 중 · 연기 중)으로 일반 멤버로 듣는 수업들의 언어 이름 (중복 없이 · 언어 마스터데이터 순 · 없으면 빈 목록).
+        stats 는 실제 값 (2026-12-07): streakDays 연속 학습(마이 탭과 같은 규칙) · weekRank 이번 주 개인 순위(지점 무관, 개인 랭킹 WEEK 와 같은 집계, 점수 0 이하면 null) · weekPoints 이번 주(KST 월요일부터) · totalPoints 포인트 장부 합계. 앱은 받은 값을 그대로 그려요. languages 는 실제 값 (2026-12-05): 유효한 멤버십(시작 전 · 이용 중 · 연기 중)으로 일반 멤버로 듣는 수업들의 언어 이름 (중복 없이 · 언어 마스터데이터 순 · 없으면 빈 목록).
       x-status: change
       x-backend: MobileMemberProfileV2Controller GET /app/api/v2/members/{code}/profile → MemberProfileV2Response (예전 MyPageController GET /me/mypage/{code} 대신)
       x-gap: >
-        1) stats(연속 출석 · 이번 주 순위 · 포인트) 를 실제 값으로. (languages 는 2026-12-05 실제 값 — 레벨은 앱에서 안 보여요)
-
-        2) 응답에 없음: 함께 아는 멤버 · 추천 멤버 · 계정 역할 표시(PRO · STAFF · HOST) · 차단(차단 사이면 404) · 프로필 공개 범위(visible).
+        응답에 없음: 함께 아는 멤버 · 추천 멤버 · 계정 역할 표시(PRO · STAFF · HOST) · 차단(차단 사이면 404) · 프로필 공개 범위(visible).
       x-inventory: "#7"
       x-screens:
         - app/me/profile/[id].tsx
@@ -13299,12 +13319,11 @@ paths:
         알림 '프로님이 프로 노트를 보냈어요' · 마이 PRO'S NOTE 카드(GET /me/mypage proNote)로도 열려요. 항목 저장은 학습 도메인의 표현함 API.
 
         규칙: 쓴 리더나 받은 사람만(아니면 404). note.viewerRole 이 LEADER 면 보낸 노트(readCount = 연 사람 수), PARTICIPANT 면 받은 노트.
-        앱은 questions 를 항목 종류 '질문'(제목 = 질문, 설명 = AI 답)으로 그려요. 서버에 없는 칸(예문 · 마무리 인사 · 고마워요 · 반응)은 안 그려요.
+        앱은 questions 를 항목 종류(questions[].type)로 그리고, 예문은 questions[].examples, 반에 남긴 인사는 farewell (2026-12-07 서버).
       x-status: existing
       x-backend: MobileProsNoteV2Controller GET /app/api/v2/me/pros-notes/{noteId} →
-        ProsNoteDetailResponse {note, questions} (옛 앱 v1 /pros-notes/{noteId} 와 같은 서비스)
-      x-gap: items[](tag · examples) · closingMessage · thanked(내가 고마워요 눌렀는지) ·
-        reactions(고마워요 누른 멤버 · 감사 인사) · myMessages — 지금은 questions(질문 · AI 답 · status)뿐
+        ProsNoteDetailV2Response {note, questions[](type · examples), thanked, thanksCount, thankedBy, messages, farewell} (2026-12-07 examples · farewell)
+      x-gap: items[] 는 서버에 없어요 — 앱이 questions(type · examples)로 그려요. 항목별 tag 를 서버가 따로 줄지는 정할 것
       x-inventory: "#44"
       x-screens:
         - app/me/notes/[id].tsx
@@ -14057,8 +14076,9 @@ paths:
 
         규칙: 보냈으면 200, 답을 쓰는 중이라 예약했으면 202(sendRequestedAt 이 채워짐 — 답이 다 오면 서버가 보내요). 출석자 0명 · 다시 보내는데 고친 것도 새로 온 사람도 없음 · 실패한 질문이 있는데 excludeFailed 가 아님 → 409.
         다시 보내면 받은 사람 노트가 바뀌어요(알림 없음). 그사이 늦게 출석한 사람은 새로 받고 알림을 받아요. 본문은 생략해도 돼요.
+        (2026-12-07) 본문 farewell 은 반에 남기는 인사(200자) — 처음 보낼 때만 적을 수 있어요 (이미 보낸 노트에 주면 409). 받은 사람 노트 상세 · 쓰기 응답에 farewell 로 보여요.
       x-status: existing
-      x-backend: MobileProsNoteEditV2Controller POST /app/api/v2/pros-notes/{noteId}/send (ProsNoteSendRequest{excludeFailed}) → ProsNoteWriteV2Response 200 · 202 (2026-12-01)
+      x-backend: MobileProsNoteEditV2Controller POST /app/api/v2/pros-notes/{noteId}/send (ProsNoteSendRequest{excludeFailed, farewell ≤200}) → ProsNoteWriteV2Response 200 · 202 (2026-12-01 · 2026-12-07 farewell)
       x-screens:
         - app/me/notes/write.tsx
         - app/me/notes/unsent.tsx
@@ -22583,16 +22603,6 @@ components:
             - "null"
           maxLength: 200
           example: 안녕하세요! 주말 모임 꼭 가고 싶어요
-    GreetingRequest:
-      type: object
-      required:
-        - text
-      properties:
-        text:
-          type: string
-          maxLength: 80
-          description: 인사말 · 한마디
-          example: 퇴근하고 바로 갈게요!
     TextMessageRequest:
       type: object
       required:
@@ -23109,18 +23119,28 @@ components:
           description: 올릴 지점 code — GET /community/posts/writable-branches 후보 중 하나
     LikerList:
       type: object
+      description: 백엔드 CommunityLikersResponse (2026-12-07)
       required:
-        - rows
-        - totalCount
+        - total
+        - items
       properties:
-        rows:
-          type: array
-          items:
-            $ref: "#/components/schemas/MemberSummary"
-        totalCount:
+        total:
           type: integer
-          description: 전체 좋아요 수 ('외 N명' = totalCount - rows.length)
+          format: int64
+          description: 좋아요 수 — 카드 하트 수(likeCount)와 같아요. 목록에서 빠진 사람(탈퇴 · 차단)도 세요
           example: 129
+        items:
+          type: array
+          description: 내가 눌렀으면 맨 앞, 그 뒤로 최근 누른 순
+          items:
+            type: object
+            required: [code, displayName, me]
+            properties:
+              code: { type: string }
+              displayName: { type: string }
+              avatarPath: { type: [string, "null"], description: 서버 합성 얼굴 이미지 — 없으면 null (앱이 이름으로 지은 얼굴) }
+              branchName: { type: [string, "null"], description: 연동된 지점 (여러 곳이면 첫 지점) — 없으면 null }
+              me: { type: boolean, description: 이 줄이 보는 나인지 }
     LoungeEventCard:
       type: object
       description: 추천 피드에 섞이는 이벤트 · 파티 카드(자세한 건 이벤트 도메인 /events/{id})
@@ -23684,7 +23704,7 @@ components:
           type:
             - string
             - "null"
-          description: 추가 — 인사말
+          description: 인사말 (2026-12-07 서버) — 보는 사람이 호스트 · 확정 참여자일 때만 채우고, 그 밖(동아리 모임 포함)엔 null
     HangoutDetail:
       type: object
       description: 백엔드 MobileHangoutDetailResponse 그대로 + "추가"
@@ -28077,6 +28097,11 @@ components:
             - "null"
           maxLength: 500
           description: 운영진에게 남길 말
+        preMovePlan:
+          description: 팀 바꾸기(SWAP)만 — 적용일 전까지 계획 (2026-12-07 · 새 앱만, 참고용 저장)
+          oneOf:
+            - $ref: "#/components/schemas/PreMovePlan"
+            - type: "null"
     MemberProfile:
       type: object
       description: 남의 프로필 시트 (GET /members/{code}/profile · 백엔드 MemberProfileV2Response)
@@ -28127,14 +28152,18 @@ components:
           properties:
             streakDays:
               type: integer
+              description: 연속 학습 일수 — 마이 탭 stats.streakDays 와 같은 규칙
             weekRank:
               type:
                 - integer
                 - "null"
+              description: 이번 주 개인 순위 (지점 무관 전체 · GET /ranking/members?period=WEEK 와 같은 집계) — 이번 주 점수 0 이하면 null
             weekPoints:
               type: integer
+              description: 이번 주 포인트 (KST 월요일부터) — 순위에 없으면 0
             totalPoints:
               type: integer
+              description: 누적 포인트 — 포인트 장부 합계 (IN - OUT)
         badges:
           type: array
           description: 받은 배지만 (콘솔 순서)
@@ -28563,7 +28592,7 @@ components:
                   - "null"
     BranchTransferCreate:
       type: object
-      description: 백엔드 MobileBranchTransferCreateRequest + (추가) targetCourseId · reason
+      description: 백엔드 MobileBranchTransferCreateRequest (2026-12-07 preMovePlan · targetCourseIds) + (추가) reason
       required:
         - sourceBranchId
         - targetBranchCode
@@ -28579,12 +28608,16 @@ components:
           type: string
           format: date
           description: 이동일 (KST)
-        targetCourseId:
-          type:
-            - string
-            - "null"
-          format: uuid
-          description: (추가) 옮겨 가서 들을 팀
+        preMovePlan:
+          description: 이동일 전까지 지금 팀에서 들을지 쉴지 (2026-12-07 · 새 앱만)
+          oneOf:
+            - $ref: "#/components/schemas/PreMovePlan"
+            - type: "null"
+        targetCourseIds:
+          type: [array, "null"]
+          maxItems: 10
+          items: { type: string, format: uuid }
+          description: 옮겨 가서 들을 팀 (2026-12-07) — 그 지점 수업이 아니면 404, 이동 실행 때 배정
         reason:
           type:
             - string
@@ -29082,14 +29115,26 @@ components:
           items:
             $ref: "#/components/schemas/ProsNoteItem"
           description: (추가) 앱이 그리는 항목
-        closingMessage:
+        farewell:
           type:
             - string
             - "null"
-          description: (추가) 프로 마무리 인사
+          description: 리더가 처음 보낼 때 반에 남긴 인사 (2026-12-07 서버 · 옛 이름 closingMessage) — 없으면 null
         thanked:
           type: boolean
-          description: (추가) 내가 고마워요 눌렀는지
+          description: 내가 고마워요 눌렀는지 (리더는 늘 false)
+        thanksCount:
+          type: integer
+        thankedBy:
+          type: array
+          description: 고마워요 누른 사람, 최근 누른 순
+          items:
+            $ref: "#/components/schemas/MemberSummary"
+        messages:
+          type: array
+          description: 받은 사람들이 남긴 감사 인사, 보낸 순 (내가 쓴 것은 from.me)
+          items:
+            $ref: "#/components/schemas/ProsNoteMessage"
         reactions:
           type: object
           description: (추가) 같은 팀 멤버가 보낸 마음
@@ -29239,6 +29284,13 @@ components:
         sharedWithRecipients:
           type: boolean
           description: 받는 사람에게 지금 보이는 질문인지 (보낸 노트에서만 true — 보낼 때 뺀 실패 질문을 가릴 때)
+        type:
+          type: [string, "null"]
+          description: 질문의 주 유형 (서버 분류 ProsNoteQuestionType) — 분류 전이면 null. 앱이 항목 종류(뜻 · 표현 · 바로잡기 · 질문)로 바꿔 그려요
+        examples:
+          type: array
+          items: { type: string }
+          description: AI 가 답과 함께 준 예문 (수업 언어, 한 문장씩 · 2026-12-07) — 없으면 빈 목록. 리더가 답을 고쳐도 그대로. 보낼 때 받는 사람 노트로 옮겨져요
     ProsNoteQuestionInput:
       type: object
       description: 백엔드 ProsNoteQuestionRequest — 질문 등록 · 고치기 본문
@@ -29408,6 +29460,9 @@ components:
         readCount:
           type: integer
           format: int64
+        farewell:
+          type: [string, "null"]
+          description: 반에 남긴 인사 (2026-12-07) — 없으면 null. 처음 보낼 때만 적을 수 있어요
     ProsNoteUnsent:
       type: object
       description: 백엔드 ProsNoteUnsentResponse — 보내지 않은 채 수업이 끝난 내 노트 한 줄
@@ -29458,6 +29513,10 @@ components:
           type: boolean
           default: false
           description: true 면 답을 못 받은(FAILED) 질문을 빼고 보내요. false · 생략이면 실패한 질문이 있을 때 409
+        farewell:
+          type: [string, "null"]
+          maxLength: 200
+          description: 반에 남기는 인사 (2026-12-07) — 처음 보낼 때만 (이미 보낸 노트에 주면 409). 생략 · null 이면 그대로
     ProsNoteThanksState:
       type: object
       required:
@@ -30317,10 +30376,19 @@ components:
         reason: { type: [string, "null"], description: 연기 자세한 사유 · 수업 변경 남긴 말 }
         courseChangeType: { type: [string, "null"], enum: [SWAP, ADD, REMOVE, null] }
         from: { type: array, items: { $ref: "#/components/schemas/ChangeCourseOption" }, description: 빼는 수업 · 연기 뒤 옮기기 전 수업 }
-        to: { type: array, items: { $ref: "#/components/schemas/ChangeCourseOption" }, description: 더하는 수업 · 연기 뒤 옮겨 갈 수업 }
+        to: { type: array, items: { $ref: "#/components/schemas/ChangeCourseOption" }, description: 더하는 수업 · 연기 뒤 옮겨 갈 수업 · 지점 이동 — 새 지점에서 듣고 싶은 팀 (2026-12-07) }
         sourceBranchName: { type: [string, "null"] }
         targetBranchName: { type: [string, "null"] }
         rejectionReason: { type: [string, "null"] }
+        preMovePlan:
+          description: 팀 변경 · 지점 이동 — 적용일 전까지 계획 (2026-12-07). 안 골랐으면 null
+          oneOf:
+            - $ref: "#/components/schemas/PreMovePlan"
+            - type: "null"
+    PreMovePlan:
+      type: string
+      enum: [KEEP, HOLD]
+      description: 백엔드 PreMovePlan (2026-12-07) — 옮기기 전까지 지금 팀에서 듣다가(KEEP) · 쉬다가(HOLD, 홀딩). 참고용 — 승인해도 자동 홀딩되지 않아요 (직원이 처리)
     MyPassV2:
       type: object
       description: backend MyPassV2Response — 이용 중 멤버십이 없으면 membership null
