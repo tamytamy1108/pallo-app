@@ -87,8 +87,6 @@ const OUTFIT: Record<Who, readonly Wear[]> = {
 };
 /** 꾸미기 무대에서 손에 드는 하트 풍선 */
 const HAND = W(ITEM.balloon, [0.8462, -0.5321, 0.2615, 0.8715]);
-/** 모자가 몸 그림 위로 나가는 만큼 (가장 높은 모자 · 비율) */
-const HAT_RISE = 0.47;
 /** 꾸미기 무대 배경 (벚꽃) */
 const STAGE_BG = require('@/assets/characters/av/bg-cherry.png');
 /** av/body-*.png 520×332 */
@@ -321,7 +319,7 @@ function Celebrate({ big }: { big: boolean }) {
         </Animated.View>
         {/* 그림 아래쪽 그림자(높이 72% 아래)는 잘라 내고 위 그림자를 따로 그려요 — 몸만 떠야 해서 */}
         <Animated.View style={[styles.jumpClip, char]}>
-          <Image source={JUMP} style={styles.jump} contentFit="contain" accessible={false} />
+          <Image cachePolicy="memory-disk" source={JUMP} style={styles.jump} contentFit="contain" accessible={false} />
         </Animated.View>
       </View>
     </View>
@@ -532,7 +530,7 @@ function DressMock({ w }: { w: number }) {
         </View>
       </View>
       <View style={[styles.stage, { height: Math.min(w * 0.54, 150) }]}>
-        <Image source={STAGE_BG} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
+        <Image cachePolicy="memory-disk" source={STAGE_BG} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
         <Dressed who="Tammy" width={w * 0.44} flag style={styles.stageBody} />
         <View style={styles.stageName}>
           <PText style={styles.stageNameT}>{SAMPLE_NAME}</PText>
@@ -541,7 +539,7 @@ function DressMock({ w }: { w: number }) {
       <View style={styles.shop}>
         {items.map(([name, price, rare, art], i) => (
           <View key={name} style={[styles.item, i === 0 && styles.itemOn]}>
-            <Image source={art} style={styles.itemArt} contentFit="contain" accessible={false} />
+            <Image cachePolicy="memory-disk" source={art} style={styles.itemArt} contentFit="contain" accessible={false} />
             <PText style={styles.itemN} numberOfLines={1}>
               {name}
             </PText>
@@ -656,12 +654,11 @@ function TeamMock() {
 
 /** 동그란 얼굴 — 몸 그림을 크게 넣어 눈 쪽만 보여요 (얼굴 동그라미는 잘라 보이는 게 맞아요) */
 function Face({ who, size }: { who: Who; size: number }) {
+  // 실제 프사(components/character/avatar DrawnFace)와 같은 자리: 크림 바탕 · 캐릭터 폭 1.16배 · 왼쪽 −8% · 아래로 22%
   const inner = size - 4;
-  const cw = inner * 1.45;
-  const ch = cw * BODY_RATIO;
   return (
     <View style={[styles.face, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Dressed who={who} width={cw} style={{ position: 'absolute', left: inner / 2 - cw * 0.577, top: ch * HAT_RISE + inner * 0.03 }} />
+      <Dressed who={who} width={inner * 1.16} style={{ position: 'absolute', left: -inner * 0.08, top: inner * 0.22 }} />
     </View>
   );
 }
@@ -674,7 +671,7 @@ function Dressed({ who, width, flag = false, style }: { who: Who; width: number;
   const layers = flag ? [...OUTFIT[who], HAND] : OUTFIT[who];
   return (
     <View style={[{ width, height: h }, style]} pointerEvents="none">
-      <Image source={BODY[who]} style={{ position: 'absolute', left: 0, top: 0, width, height: h }} contentFit="contain" accessible={false} />
+      <Image cachePolicy="memory-disk" source={BODY[who]} style={{ position: 'absolute', left: 0, top: 0, width, height: h }} contentFit="contain" accessible={false} />
       {layers.map((l, i) => (
         <Image
           key={i}
@@ -807,7 +804,7 @@ const styles = StyleSheet.create({
   stage: { borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
   stageBody: { marginBottom: 12, marginRight: 14 },
   itemArt: { width: 40, height: 30, marginBottom: 2 },
-  face: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.skyMist, overflow: 'hidden', alignItems: 'center' },
+  face: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.cream, overflow: 'hidden' },
   dressHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sparkRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   sparkT: { fontFamily: Font.display, fontSize: 12, lineHeight: 16, color: Colors.ink },
