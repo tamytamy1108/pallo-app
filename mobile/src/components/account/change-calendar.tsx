@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { CalArrow } from '@/components/ui/cal-arrow';
+import { calendar } from '@/components/ui/calendar';
 import { isSameDay, todayMark } from '@/components/ui/today-mark';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -42,7 +43,7 @@ export function ChangeCalendar({ mon, minMon, maxMon, min, max, start, end, onMo
   const last = shown[shown.length - 1];
 
   return (
-    <View style={styles.cal}>
+    <View style={calendar.card}>
       {shown.map((mi, k) => {
         const first = new Date(2026, mi, 1);
         const y = first.getFullYear();
@@ -58,17 +59,17 @@ export function ChangeCalendar({ mon, minMon, maxMon, min, max, start, end, onMo
               {mi === last ? <MonBtn dir="next" a11y="다음 달" disabled={last >= maxMon} onPress={() => onMonth(1)} /> : <View style={styles.mbGap} />}
             </View>
             {k === 0 ? (
-              <View style={styles.wk}>
+              <View style={calendar.week}>
                 {DOW.map((w, i) => (
-                  <PText key={w} style={[styles.w, i === 0 && styles.sun, i === 6 && styles.sat]}>
+                  <PText key={w} style={[calendar.weekDay, i === 0 && calendar.sun, i === 6 && calendar.sat]}>
                     {w}
                   </PText>
                 ))}
               </View>
             ) : null}
-            <View style={styles.gd}>
+            <View style={calendar.grid}>
               {cells.map((d, i) => {
-                if (!d) return <View key={`e${i}`} style={styles.cell} />;
+                if (!d) return <View key={`e${i}`} style={calendar.cell} />;
                 const off = d < min || d > max || (!!allow && !allow(d));
                 const on = !!st && d.getTime() === st.getTime();
                 const isEnd = !!end && d.getTime() === end.getTime();
@@ -77,7 +78,7 @@ export function ChangeCalendar({ mon, minMon, maxMon, min, max, start, end, onMo
                 const wd = d.getDay();
                 const picked = on || isEnd;
                 return (
-                  <View key={d.getTime()} style={styles.cell}>
+                  <View key={d.getTime()} style={calendar.cell}>
                     <Pressable
                       disabled={off}
                       onPress={() => {
@@ -87,9 +88,9 @@ export function ChangeCalendar({ mon, minMon, maxMon, min, max, start, end, onMo
                       accessibilityRole="button"
                       accessibilityLabel={`${m + 1}월 ${d.getDate()}일${today ? ' · 오늘' : ''}${on ? ' · 시작' : isEnd ? ` · ${endLabel}` : ''}`}
                       accessibilityState={{ disabled: off, selected: on || isEnd }}
-                      style={[styles.dd, off && styles.ddOff, today && todayMark.cell, inR && styles.in, picked && styles.on]}>
+                      style={[calendar.day, off && calendar.dayOff, today && todayMark.cell, inR && styles.in, picked && calendar.dayOn]}>
                       <PText
-                        style={[styles.ddText, !off && wd === 0 && styles.sun, !off && wd === 6 && styles.sat, off && styles.ddTextOff, today && todayMark.text, picked && styles.onText]}>
+                        style={[calendar.num, !off && wd === 0 && calendar.sun, !off && wd === 6 && calendar.sat, off && calendar.numOff, today && todayMark.text, picked && calendar.numOn]}>
                         {d.getDate()}
                       </PText>
                     </Pressable>
@@ -123,28 +124,15 @@ function MonBtn({ dir, a11y, disabled, onPress }: { dir: 'prev' | 'next'; a11y: 
   );
 }
 
+// 달력 카드 · 요일 · 칸은 공용 components/ui/calendar — 여기는 달 머리줄 · 이어 보이는 달 · 쉬는 기간 · 아래 보라 한 줄만
 const styles = StyleSheet.create({
-  cal: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, paddingTop: 12, paddingHorizontal: 10, paddingBottom: 10 },
   mh: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingBottom: 8 },
   mt: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   mb: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   mbOff: { opacity: 0.3 },
   mbGap: { width: 36, height: 36 },
   next: { marginTop: 10, paddingTop: 10, borderTopWidth: 1.5, borderColor: Colors.line },
-  wk: { flexDirection: 'row' },
-  w: { flex: 1, textAlign: 'center', fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub, paddingBottom: 4 },
-  sun: { color: '#D2477A' },
-  sat: { color: '#2F6FD0' },
-  gd: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
-  // 7칸이 꼭 한 줄에 들어가게 조금 덜 (시트 안처럼 폭이 소수점이면 반올림으로 7번째 칸이 다음 줄로 밀려요)
-  cell: { width: '14.28%', paddingHorizontal: 2 },
-  dd: { height: 46, borderRadius: 14, backgroundColor: '#F6F1E6', alignItems: 'center', justifyContent: 'center' },
-  ddOff: { backgroundColor: 'transparent' },
   // 쉬는 기간 (시작 ~ 복귀 사이)
   in: { backgroundColor: '#E7E0F6' },
-  on: { backgroundColor: Colors.purple, transform: [{ translateY: -1 }], boxShadow: '2px 2px 0px #1E1A2B' },
-  ddText: { fontFamily: Font.display, fontSize: 15, lineHeight: 17, color: Colors.ink },
-  ddTextOff: { color: '#CFC8BA' },
-  onText: { color: Colors.white },
   hint: { marginTop: 8, paddingHorizontal: 4, fontFamily: Font.body900, fontSize: 13, lineHeight: 19, color: Colors.purple },
 });

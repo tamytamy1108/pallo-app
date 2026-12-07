@@ -6,6 +6,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { SheetButton, SheetDesc, SheetPills } from '@/components/common/sheet-parts';
 import { defaultEnd, PlacePicker, PosterPicker, timeLabel, TimeRange, type Place } from '@/components/event/form-parts';
 import { PosterPreview } from '@/components/meet/poster';
+import { calendar } from '@/components/ui/calendar';
 import { CardMaker } from '@/components/ui/card-maker';
 import { fillWords, usedCard, type MadeCard } from '@/data/poster-colors';
 import { SheetPage } from '@/components/event/sheet-page';
@@ -138,21 +139,21 @@ export default function NewMeet() {
         <TextField label="제목 *" value={title} onChangeText={setTitle} maxLength={30} placeholder="예) 퇴근 후 영어 맥주 번개" />
       </JumpField>
       <Field label="날짜 · 오늘부터 1주 안에서 골라요" req>
-        <View style={styles.cal}>
+        <View style={calendar.card}>
           <View style={styles.calH}>
             <PText style={styles.calB}>
               {t0().getMonth() + 1}월 {t0().getDate()}일 ~ {last.getMonth() + 1}월 {last.getDate()}일
             </PText>
             <PText style={styles.calS}>번개는 1주 뒤까지 열 수 있어요</PText>
           </View>
-          <View style={styles.wk}>
+          <View style={calendar.week}>
             {[...WEEK].map((w, i) => (
-              <PText key={w} style={[styles.wkT, i === 0 && styles.sun, i === 6 && styles.sat]}>
+              <PText key={w} style={[calendar.weekDay, i === 0 && calendar.sun, i === 6 && calendar.sat]}>
                 {w}
               </PText>
             ))}
           </View>
-          <View style={styles.gd}>
+          <View style={calendar.grid}>
             {cells.map((x) => {
               const k = Math.round((x.getTime() - t0().getTime()) / 864e5);
               const ok = k >= 0 && k <= MEET_MAX;
@@ -161,9 +162,9 @@ export default function NewMeet() {
               // 오늘은 숫자 밑줄만 · 달 바뀜은 1일만 '1/1' (모든 달력 같은 규칙 · 전엔 숫자 아래 '오늘 · 내일 · N월' 글자 — 사용자 결정 2026-12-07)
               const month = x.getDate() === 1;
               return (
-                <View key={x.getTime()} style={styles.cell}>
-                  <Pressable disabled={!ok} onPress={() => setDay(k)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !ok }} accessibilityLabel={`${x.getMonth() + 1}월 ${x.getDate()}일`} style={[styles.cd, !ok && styles.cdOff, k === 0 && todayMark.cell, on && styles.cdOn]}>
-                    <PText numberOfLines={1} style={[styles.cdB, month && styles.cdBMonth, ok && wd === 0 && styles.sun, ok && wd === 6 && styles.sat, !ok && { color: '#CFC8BA' }, k === 0 && todayMark.text, on && { color: '#fff' }]}>
+                <View key={x.getTime()} style={calendar.cell}>
+                  <Pressable disabled={!ok} onPress={() => setDay(k)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !ok }} accessibilityLabel={`${x.getMonth() + 1}월 ${x.getDate()}일`} style={[calendar.day, !ok && calendar.dayOff, k === 0 && todayMark.cell, on && calendar.dayOn]}>
+                    <PText numberOfLines={1} style={[calendar.num, month && styles.numMonth, ok && wd === 0 && calendar.sun, ok && wd === 6 && calendar.sat, !ok && calendar.numOff, k === 0 && todayMark.text, on && calendar.numOn]}>
                       {month ? `${x.getMonth() + 1}/${x.getDate()}` : x.getDate()}
                     </PText>
                   </Pressable>
@@ -225,20 +226,10 @@ function Field({ label, req, children }: { label: string; req?: boolean; childre
 const styles = StyleSheet.create({
   lb: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 19 },
   req: { fontFamily: Font.body900, fontSize: 12.5, color: '#E5484D' },
-  cal: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: '#fff', paddingTop: 12, paddingHorizontal: 10, paddingBottom: 10 },
+  // 달력 카드 · 요일 · 칸 · 숫자는 공용 components/ui/calendar — 여기는 기간 머리줄 · '1/1' 작은 숫자만
   calH: { gap: 1, paddingHorizontal: 4, paddingBottom: 8 },
   calB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   calS: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
-  wk: { flexDirection: 'row' },
-  wkT: { flex: 1, textAlign: 'center', fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub, paddingBottom: 4 },
-  sun: { color: '#D2477A' },
-  sat: { color: '#2F6FD0' },
-  gd: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
-  cell: { width: `${100 / 7}%`, paddingHorizontal: 2 },
-  cd: { height: 46, borderRadius: 14, backgroundColor: '#F6F1E6', alignItems: 'center', justifyContent: 'center' },
-  cdOff: { backgroundColor: 'transparent' },
-  cdOn: { backgroundColor: C.pu, transform: [{ translateY: -1 }], boxShadow: '2px 2px 0px #1E1A2B' },
-  cdB: { fontFamily: Font.display, fontSize: 15, lineHeight: 17 },
-  cdBMonth: { fontSize: 12.5 },
+  numMonth: { fontSize: 12.5 },
   when: { marginTop: -2, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#F3EEFB', fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19, color: C.pu },
 });
