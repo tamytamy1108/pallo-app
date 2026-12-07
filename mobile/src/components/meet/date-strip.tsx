@@ -80,11 +80,12 @@ function MeetCalendar({ open, onClose, meets, region, day, onDay }: { open: bool
       <PText style={styles.ds}>
         {region ? `${region} · ` : ''}다가오는 번개 {meets.length}개 · 날짜를 누르면 그날 번개만 보여요.
       </PText>
-      {/* 요일 줄 · 날짜 칸은 한 묶음 — 요일 → 날짜 6 (다른 달력과 같게 · 전엔 시트 칸 사이 12 가 더해져 18 · 간격 점검 2026-12-07) */}
-      <View>
+      {/* 앱 달력과 같은 모양 (이벤트 제안 · 번개 열기 날짜 칸 · event/form-parts): 흰 카드 · 요일 색 · 둥근 날짜 칸 · 오늘은 숫자 밑줄만.
+          글자가 숫자 위에 겹치지 않게 달 바뀜은 '1/1'처럼 숫자에, 번개 개수는 숫자 아래 알약에 — 이 달력만의 표시 (전엔 '12월' · '오늘' · 개수가 숫자 위에 겹쳤어요 · 2026-12-07) */}
+      <View style={styles.cal}>
         <View style={styles.wk}>
-          {[...WEEK].map((w) => (
-            <PText key={w} style={styles.wkT}>
+          {[...WEEK].map((w, i) => (
+            <PText key={w} style={[styles.wkT, i === 0 && styles.sun, i === 6 && styles.sat]}>
               {w}
             </PText>
           ))}
@@ -92,24 +93,28 @@ function MeetCalendar({ open, onClose, meets, region, day, onDay }: { open: bool
         <View style={styles.gd}>
           {cells.map(({ d, k, n, i }) => {
             const on = day === k;
+            const past = k < 0;
+            const month = d.getDate() === 1 || i === 0;
+            const wd = d.getDay();
             return (
-              <Pressable
-                key={i}
-                disabled={k < 0}
-                onPress={() => onDay(k)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on, disabled: k < 0 }}
-                accessibilityLabel={`${d.getMonth() + 1}월 ${d.getDate()}일${k === 0 ? ' · 오늘' : ''}${n ? ` 번개 ${n}개` : ''}`}
-                style={[styles.cell, n > 0 && styles.cellHas, k === 0 && !on && todayMark.cell, on && styles.cellOn, k < 0 && { opacity: 0.35 }]}>
-                {d.getDate() === 1 || i === 0 ? <PText style={styles.cm}>{d.getMonth() + 1}월</PText> : null}
-                <PText style={[styles.cb, k === 0 && !on && todayMark.text, on && { color: '#fff' }]}>{d.getDate()}</PText>
-                {n ? (
-                  <View style={styles.cn}>
-                    <PText style={styles.cnT}>{n}</PText>
-                  </View>
-                ) : null}
-                {k === 0 ? <PText style={[styles.today, on && { color: Colors.yellow }]}>오늘</PText> : null}
-              </Pressable>
+              <View key={i} style={styles.cell}>
+                <Pressable
+                  disabled={past}
+                  onPress={() => onDay(k)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on, disabled: past }}
+                  accessibilityLabel={`${d.getMonth() + 1}월 ${d.getDate()}일${k === 0 ? ' · 오늘' : ''}${n ? ` 번개 ${n}개` : ''}`}
+                  style={[styles.cd, past && styles.cdOff, on && styles.cdOn]}>
+                  <PText style={[styles.cdB, month && styles.cdBMonth, !past && wd === 0 && styles.sun, !past && wd === 6 && styles.sat, past && styles.cdBPast, k === 0 && !on && todayMark.text, on && { color: '#fff' }]}>
+                    {month ? `${d.getMonth() + 1}/${d.getDate()}` : d.getDate()}
+                  </PText>
+                  {n ? (
+                    <View style={[styles.cn, on && styles.cnOn]}>
+                      <PText style={[styles.cnT, on && { color: Colors.ink }]}>{n}</PText>
+                    </View>
+                  ) : null}
+                </Pressable>
+              </View>
             );
           })}
         </View>
@@ -133,15 +138,22 @@ const styles = StyleSheet.create({
   small: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16, color: Colors.inkSub },
   // 설명 → 요일 줄은 시트 칸 사이 12 만 (전엔 아래 12 를 더해 24 — 간격 점검 2026-12-07)
   ds: { fontFamily: Font.body600, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
+  // 달력 카드 · 요일 · 칸은 앱 달력(event/form-parts DateField)과 같은 값
+  cal: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, paddingTop: 12, paddingHorizontal: 10, paddingBottom: 10 },
   wk: { flexDirection: 'row' },
-  wkT: { flex: 1, textAlign: 'center', fontFamily: Font.body800, fontSize: 11.5, color: Colors.inkSub, paddingBottom: 6 },
+  wkT: { flex: 1, textAlign: 'center', fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub, paddingBottom: 4 },
+  sun: { color: '#D2477A' },
+  sat: { color: '#2F6FD0' },
   gd: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
-  cell: { width: `${100 / 7}%`, height: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 2, borderColor: 'transparent' },
-  cellHas: { backgroundColor: Colors.white, borderColor: Colors.ink },
-  cellOn: { backgroundColor: Colors.ink, borderColor: Colors.ink },
-  cm: { position: 'absolute', top: 2, fontFamily: Font.body800, fontSize: 9, color: Colors.inkSub },
-  cb: { fontFamily: Font.display, fontSize: 14, lineHeight: 18 },
-  cn: { position: 'absolute', top: 2, right: 3, minWidth: 15, height: 15, borderRadius: 8, backgroundColor: Colors.rosePink, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  cell: { width: `${100 / 7}%`, paddingHorizontal: 2 },
+  // 고를 수 있는 날은 연한 칸 · 지난 날은 칸 없이 흐린 숫자 · 고른 날은 꽉 찬 보라 + 그림자 (모든 달력 같은 규칙)
+  cd: { height: 46, borderRadius: 14, backgroundColor: '#F6F1E6', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  cdOff: { backgroundColor: 'transparent' },
+  cdOn: { backgroundColor: Colors.purple, transform: [{ translateY: -1 }], boxShadow: '2px 2px 0px #1E1A2B' },
+  cdB: { fontFamily: Font.display, fontSize: 15, lineHeight: 17 },
+  cdBMonth: { fontSize: 12.5 },
+  cdBPast: { color: '#CFC8BA' },
+  cn: { minWidth: 16, height: 14, borderRadius: 7, paddingHorizontal: 4, backgroundColor: Colors.rosePink, alignItems: 'center', justifyContent: 'center' },
+  cnOn: { backgroundColor: Colors.yellow },
   cnT: { fontFamily: Font.display, fontSize: 9, lineHeight: 11, color: '#fff' },
-  today: { position: 'absolute', bottom: 2, fontFamily: Font.body900, fontSize: 9, color: Colors.purple },
 });
