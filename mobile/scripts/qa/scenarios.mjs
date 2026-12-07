@@ -729,7 +729,7 @@ for (const who of ['guest', 'trial', 'pending', 'pro', 'supporter', 'two-ms'])
   );
 
 // ---- 대표 카드 극한 점검 (2026-12-07): 디자인 전부 × 실제 크기 × 카드 만들기 한도 안 가장 넓은 문구 — 글자가 카드 밖으로 나가면 안 돼요 ----
-for (const st of ['challenge-small', 'challenge-card', 'general-small', 'general-card', 'general-poster', 'plain', 'ko-limit'])
+for (const st of ['challenge-small', 'challenge-card', 'general-small', 'general-card', 'general-poster', 'plain', 'ko-limit', 'small-first-line'])
   SCENARIOS.push({
     id: `card-stress-${st}`,
     title: `(스토리) 대표 카드 극한 점검 · ${st}: 글자가 카드 안에 다 들어가요`,
@@ -759,10 +759,34 @@ const cardValues = (first, second) => ['js', `(() => { const v = ['카드 문구
 for (const [key, path] of [['club', '/club/new'], ['meet', '/meet/new'], ['event', '/events/propose']])
   SCENARIOS.push({
     id: `card-maker-limit-${key}`,
-    title: `카드 만들기 · ${path}: 한 줄 한도는 폭 — 한글 12자를 넣으면 8자까지 · 스페인어는 12자 그대로`,
+    title: `카드 만들기 · ${path}: 한 줄 한도는 폭 — 한글은 8자까지 (9자째는 안 받아요) · 스페인어는 12자`,
     who: 'linked',
     path,
     widths: [390],
-    steps: [['wait', 1500], typeCard('가나다라마바사아자차카타', 'MAÑANA ÉXITO'), ['wait', 600], ['shot', 'limit']],
+    steps: [['wait', 1500], typeCard('가나다라마바사아', 'MAÑANA ÉXITO'), ['wait', 400], typeCard('가나다라마바사아자', 'MAÑANA ÉXITO!'), ['wait', 600], ['shot', 'limit']],
     expect: [cardValues('가나다라마바사아', 'MAÑANA ÉXITO'), ['textInside', 'card-maker-pv', { border: 2 }], ['noClipped', { within: 'card-maker-' }]],
   });
+
+// ---- 챌린지 작은 칸(60 이하)은 만든 카드 첫 줄만 (사용자 결정 2026-12-07 · 동아리 목록 썸네일과 같게) + 카드 만들기에 안내 ----
+SCENARIOS.push({
+  id: 'card-small-first-line-challenge',
+  title: '챌린지 열기 · 카드 WALK / 30 MIN: 핫한 챌린지 작은 칸은 첫 줄만 · 챌린지 카드는 두 줄 · "작은 칸은 카드 첫 줄만" 안내',
+  who: 'linked',
+  path: '/challenge/new',
+  widths: [360, 430],
+  steps: [
+    ['wait', 1500],
+    typeCard('WALK', '30 MIN'),
+    ['wait', 900],
+    ['js', `[...document.querySelectorAll('div')].find((d) => d.childElementCount === 0 && d.textContent === '지금 핫한 챌린지')?.scrollIntoView({ block: 'start' })`],
+    ['wait', 500],
+    ['shot', 'preview'],
+  ],
+  expect: [
+    ['text', '작은 칸은 카드 첫 줄만'],
+    // 첫 줄만 그린 카드 = WALK 만 있고 30 MIN 은 없는 카드 글자 칸 (핫한 챌린지 42 칸 하나) · 나머지(미리보기 · 디자인 20개 · 챌린지 카드 96)는 두 줄
+    ['js', `(() => { const w = [...document.querySelectorAll('[data-testid="card-words"]')].map((e) => e.textContent || ''); const one = w.filter((t) => t.includes('WALK') && !t.includes('30 MIN')).length; const two = w.filter((t) => t.includes('WALK') && t.includes('30 MIN')).length; return one === 1 && two >= 2 ? true : '첫 줄만 ' + one + '칸 · 두 줄 ' + two + '칸'; })()`],
+    ['noClipped', { within: 'card-maker-' }],
+    ...BASIC,
+  ],
+});

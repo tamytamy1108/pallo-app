@@ -6,7 +6,7 @@ import { PText, tightLines } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
-import { fitCardLine } from '@/lib/script-fonts';
+import { cardLineUnits } from '@/lib/script-fonts';
 import { CARD_COLORS, CARD_DESIGNS, cardDark, fitWordSize, newCard, resolveDesign, type CardDesign, type MadeCard } from '@/data/poster-colors';
 
 import { CardArt } from './card-art';
@@ -67,8 +67,15 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
     haptic('select');
     onChange(value ? null : newCard(defaultColor));
   };
-  // 한 줄 한도는 폭으로 (한글 · 일본어 · 중국어 1.5칸 · 그 밖 1칸 — maxLength 12 면 한글 8자 · 영문 12자, lib/script-fonts fitCardLine)
-  const setWord = (i: number, t: string) => card && onChange({ ...card, words: card.words.map((w, k) => (k === i ? fitCardLine(clean(t), maxLength) : w)) });
+  // 한 줄 한도는 폭으로 (한글 · 일본어 · 중국어 1.5칸 · 그 밖 1칸 — maxLength 12 면 한글 8자 · 영문 12자, lib/script-fonts cardLineUnits).
+  // 넘치는 입력은 받지 않고 앞 글 그대로 (끝을 자르면 가운데 넣은 글자 대신 마지막 글자가 사라졌어요) · 줄이는 건 늘 받아요 (한도 전에 만든 긴 카드도 고칠 수 있게)
+  const setWord = (i: number, t: string) => {
+    if (!card) return;
+    const next = clean(t);
+    const prev = card.words[i] ?? '';
+    if (cardLineUnits(next) > maxLength && cardLineUnits(next) >= cardLineUnits(prev)) return;
+    onChange({ ...card, words: card.words.map((w, k) => (k === i ? next : w)) });
+  };
   const pickDesign = (design: CardDesign) => {
     if (!card || resolveDesign(card.design) === design) return;
     sfx('pick');

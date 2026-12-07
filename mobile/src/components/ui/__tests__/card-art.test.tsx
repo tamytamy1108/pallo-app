@@ -86,17 +86,30 @@ describe('카드 만들기 디자인 고르기 줄', () => {
   });
 });
 
-
 describe('카드 문구 한 줄 한도 (폭 기준 · 2026-12-07)', () => {
-  const { fitCardLine } = jest.requireActual<typeof import('@/lib/script-fonts')>('@/lib/script-fonts');
+  /** 첫 줄에 now 가 있는 카드 만들기에서 next 를 치면 첫 줄이 무엇이 되나요 */
+  const typeFirst = async (now: string, next: string) => {
+    const onChange = jest.fn();
+    const card: MadeCard = { color: CARD_COLORS[0].hex, words: [now, ''], design: 'stripe' };
+    await render(<CardMaker value={card} onChange={onChange} hasPhoto={false} example={['NEW', 'EVENT']} />);
+    await fireEvent.changeText(screen.getByLabelText('카드 문구 첫 줄'), next);
+    return onChange.mock.calls.length ? (onChange.mock.calls[0][0] as MadeCard).words[0] : now;
+  };
+
   it.each([
-    ['한글은 8자', '가나다라마바사아자차카타', '가나다라마바사아'],
-    ['영문은 12자', 'ABCDEFGHIJKLMNOP', 'ABCDEFGHIJKL'],
-    ['일본어도 8자', 'ありがとうございますね', 'ありがとうござい'],
-    ['중국어도 8자', '我们一起学习说中文吧', '我们一起学习说中'],
-    ['스페인어는 영문처럼 12자', 'MAÑANA ÉXITO!!', 'MAÑANA ÉXITO'],
-    ['섞으면 그 사이 (영문 7 · 빈칸 2 · 한글 2)', 'ENGLISH 영어 클럽', 'ENGLISH 영어 '],
-  ])('%s', (_, input, want) => {
-    expect(fitCardLine(input, 12)).toBe(want);
+    ['한글은 8자까지', '가나다라마바사', '가나다라마바사아', '가나다라마바사아'],
+    ['한글 9자째는 안 받아요', '가나다라마바사아', '가나다라마바사아자', '가나다라마바사아'],
+    ['영문은 12자까지', 'ABCDEFGHIJK', 'ABCDEFGHIJKL', 'ABCDEFGHIJKL'],
+    ['일본어 · 중국어도 8자', 'ありがとうござい', 'ありがとうございま', 'ありがとうござい'],
+    ['전각 ！ · 빈칸도 넓게 세요', 'あいうえおかき', 'あいうえおかき！', 'あいうえおかき！'],
+    ['전각 9자째는 안 받아요', 'あいうえおかき！', 'あいうえおかき！　', 'あいうえおかき！'],
+    ['스페인어는 영문처럼 12자', 'MAÑANA ÉXIT', 'MAÑANA ÉXITO', 'MAÑANA ÉXITO'],
+    // 가운데 넣어 넘치면 마지막 글자를 버리지 않고 앞 글 그대로 (예전엔 '가하나다라마바사' 로 '아'가 사라졌어요)
+    ['꽉 찬 줄 가운데 넣기는 안 받아요', '가나다라마바사아', '가하나다라마바사아', '가나다라마바사아'],
+    // 한도 전에 만든 긴 카드도 고칠 수 있어요 (줄이기는 늘 받아요 · 지우기 한 번에 셋이 사라지지 않게)
+    ['예전 긴 카드: 한 글자 지우기', '가나다라마바사아자차카타', '가나다라마바사아자차카', '가나다라마바사아자차카'],
+    ['예전 긴 카드: 늘리기는 안 받아요', '가나다라마바사아자차카', '가나다라마바사아자차카타', '가나다라마바사아자차카'],
+  ])('%s', async (_, now, next, want) => {
+    expect(await typeFirst(now, next)).toBe(want);
   });
 });

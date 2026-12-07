@@ -8,6 +8,10 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { CH_C, plainPosterFit, posterBg, posterWords, type Challenge } from '@/data/challenge';
 
+/** 이 크기 이하 칸(순위 · 찜 · 마이 42 · 상세 58 · 동아리 썸네일 60)은 만든 카드 문구 첫 줄만 — 두 줄이면 글씨가 너무 작아요 (사용자 결정 2026-12-07 · 동아리 썸네일과 같게) */
+export const SMALL_CARD_MAX = 60;
+export const smallCardWords = (words: string[], size: number) => (size <= SMALL_CARD_MAX ? words.slice(0, 1) : words);
+
 /**
  * 챌린지 네모 칸 (핫한 챌린지 순위 · 카드 왼쪽 · 상세 위): 연 사람이 올린 대표 사진.
  * 만든 카드(pbg)가 있으면 카드(고른 색 + 카드 문구)가 대표, 없으면 사진, 둘 다 없으면 기본 배경색 + 카드 문구 (예: WALK / 30 MIN).
@@ -20,7 +24,7 @@ export function ChCover({ p, size, style, words = true }: { p: Challenge; size: 
   if (p.pbg)
     return (
       <View style={[styles.box, style]}>
-        <CardArt design={p.pdes} color={p.pbg} words={w.split('\n')} />
+        <CardArt design={p.pdes} color={p.pbg} words={smallCardWords(w.split('\n'), size)} />
       </View>
     );
   if (p.cover != null) {
