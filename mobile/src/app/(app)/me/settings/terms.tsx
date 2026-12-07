@@ -51,7 +51,8 @@ export default function TermsScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingTop: 4 },
+  // 첫 줄 글이 제목 줄 아래 16 = 줄 안쪽 16 (전엔 20 · 간격 점검 2026-12-07)
+  body: { paddingTop: 0 },
   pressed: { opacity: 0.7 },
   row: { gap: 3, paddingVertical: 16, borderBottomWidth: 1.5, borderColor: Colors.line },
   b: { fontFamily: Font.body900, fontSize: 15.5, lineHeight: 22 },

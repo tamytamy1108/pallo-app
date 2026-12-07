@@ -95,7 +95,8 @@ export function ExprRows({ list, onUnsave }: { list: SavedExpression[]; onUnsave
 }
 
 const styles = StyleSheet.create({
-  list: { paddingVertical: 4, paddingHorizontal: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: Radius.card, backgroundColor: Colors.white },
+  // 줄 목록 카드 안쪽 양옆 14 — 마이 · 배지 · 번개 상세 줄 목록과 같게 (전엔 16 · 간격 점검 2026-12-07)
+  list: { paddingVertical: 4, paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: Radius.card, backgroundColor: Colors.white },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   line: { borderTopWidth: 1.5, borderColor: Colors.line },
   tx: { flex: 1, minWidth: 0, gap: 2 },

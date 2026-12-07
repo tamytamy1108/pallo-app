@@ -71,7 +71,8 @@ function Row({ id, tag, pinned, title, meta }: { id: string; tag: string; pinned
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
-  body: { paddingTop: 4, paddingHorizontal: 16 },
+  // 첫 줄 글이 제목 줄 아래 16 = 2 + 줄 안쪽 14 (전엔 18 · 간격 점검 2026-12-07)
+  body: { paddingTop: 2, paddingHorizontal: 16 },
   row: { paddingVertical: 14, borderBottomWidth: 1.5, borderColor: Colors.line },
   rowPressed: { opacity: 0.7 },
   tg: { flexDirection: 'row', alignItems: 'center', gap: 3 },
