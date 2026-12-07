@@ -44,18 +44,58 @@ const ITEM = {
   bow: require('@/assets/characters/av/a-bow.png'),
   tee: require('@/assets/characters/av/w-tee.png'),
 } as const;
+
+/*
+ * 예시 화면 팔로로 옷 — 앱에 든 아이템 그림을 몸 그림(520×332) 위 자리에 얹어요.
+ * r = [왼쪽, 위, 너비, 높이] (몸 그림 크기에 대한 비율 · scripts/av-art/geo.json 그대로 · 모자는 위로 나가요)
+ * 순서대로 그려요: 신발 → 옷 → 얼굴 → 액세서리 → 모자 → 손
+ */
+type Wear = { src: number; r: readonly [number, number, number, number] };
+const W = (src: number, r: readonly [number, number, number, number]): Wear => ({ src, r });
+const OUTFIT: Record<Who, readonly Wear[]> = {
+  Tammy: [
+    W(require('@/assets/characters/av/s-purple.png'), [0.1974, 0.7249, 0.5923, 0.245]),
+    W(ITEM.tee, [0.1974, 0.0261, 0.5897, 0.7309]),
+    W(ITEM.bow, [0.4821, 0.4478, 0.1897, 0.1406]),
+    W(ITEM.beanie, [0.3756, -0.4177, 0.4026, 0.5402]),
+  ],
+  민준: [
+    W(require('@/assets/characters/av/s-hightop.png'), [0.1974, 0.6988, 0.5923, 0.2711]),
+    W(require('@/assets/characters/av/w-hoodie.png'), [0.0872, 0.0261, 0.791, 0.6867]),
+    W(require('@/assets/characters/av/f-glasses.png'), [0.3474, -0.004, 0.4551, 0.4096]),
+    W(require('@/assets/characters/av/h-cap.png'), [0.3526, -0.3333, 0.4487, 0.4618]),
+  ],
+  소라: [
+    W(require('@/assets/characters/av/s-stripe.png'), [0.1974, 0.6566, 0.5923, 0.3133]),
+    W(require('@/assets/characters/av/w-sweater.png'), [0.0923, 0.0261, 0.7808, 0.6747]),
+    W(require('@/assets/characters/av/f-cheek.png'), [0.3821, 0.3614, 0.3936, 0.1145]),
+    W(require('@/assets/characters/av/a-scarf.png'), [0.3433, 0.3396, 0.3872, 0.4639]),
+    W(require('@/assets/characters/av/h-beret.png'), [0.3859, -0.2329, 0.4282, 0.3835]),
+  ],
+  하나: [
+    W(require('@/assets/characters/av/w-college.png'), [0.0872, 0.0261, 0.791, 0.6928]),
+    W(require('@/assets/characters/av/f-freck.png'), [0.4013, 0.3574, 0.3513, 0.0843]),
+    W(require('@/assets/characters/av/a-lei.png'), [0.3731, 0.3273, 0.4154, 0.2972]),
+    W(require('@/assets/characters/av/h-straw.png'), [0.2718, -0.2129, 0.6103, 0.3896]),
+  ],
+};
+const FLAG = W(require('@/assets/characters/av/d-flag.png'), [0.8756, -0.512, 0.2833, 0.9418]);
+/** 모자가 몸 그림 위로 나가는 만큼 (가장 높은 모자 · 비율) */
+const HAT_RISE = 0.42;
 const SNOW = require('@/assets/characters/av/bg-snow.png');
 /** av/body-*.png 520×332 */
 const BODY_RATIO = 332 / 520;
 
 const JUMP = require('@/assets/characters/c-purple-jump-3d.png');
+/** 홈 수업 카드의 팔로 (READY 칸 오른쪽) */
+const HOME_PALLO = require('@/assets/characters/av/body-purple-lash.png');
 
 /** tag: 무대 위 기능 이름 · tint: 무대 바탕 (장마다 달라서 넘길 때 바뀐 게 보여요) */
 type Slide = { key: string; tag: string; tint: string; title: string; desc: string; Mock: (p: { w: number }) => ReactNode };
 
 const SLIDES: readonly Slide[] = [
-  { key: 'attend', tag: '출석체크', tint: '#F6D5DD', title: '수업 전에\n앱에서 사전 출석체크', desc: '미리 출석하면 스파크가 쌓여요', Mock: AttendMock },
-  { key: 'invite', tag: '같이 갈래요?', tint: Colors.lavender, title: '팔로우한 멤버에게\n같이 가자고 해요', desc: '사전 출석할 때 한 번에 보내요', Mock: InviteMock },
+  { key: 'attend', tag: '출석체크', tint: '#F6D5DD', title: '수업 날엔\n앱에서 출석체크', desc: '출석할 때마다 스파크가 쌓여요', Mock: AttendMock },
+  { key: 'invite', tag: '같이 갈래요?', tint: Colors.lavender, title: '팔로우한 멤버에게\n같이 가자고 해요', desc: '출석체크할 때 함께 보낼 수 있어요', Mock: InviteMock },
   { key: 'race', tag: '포인트 달리기', tint: Colors.skyMist, title: '팔로우한 멤버와\n포인트 달리기', desc: '프로필에서 누가 앞서 있는지 봐요', Mock: RaceMock },
   { key: 'dress', tag: '꾸미기', tint: '#FFF4B8', title: '모은 스파크로\n나의 팔로로 꾸미기', desc: '모자 · 소품 · 배경을 골라 입혀요', Mock: DressMock },
   { key: 'note', tag: "PRO'S NOTE", tint: '#DDF0DF', title: "수업이 끝나면\n프로가 노트를 보내요", desc: '오늘 배운 표현을 저장해 두고 복습해요', Mock: NoteMock },
@@ -190,7 +230,6 @@ function GuideScreen({ step, setStep, onLater, onDone }: { step: number; setStep
             {intro ? (
               <>
                 <StudyButton label="보러 가기" onPress={() => setStep(0)} />
-                <TextBtn label="나중에" onPress={onLater} />
               </>
             ) : end ? (
               <>
@@ -314,6 +353,7 @@ function AttendMock({ w }: { w: number }) {
           </View>
         </View>
         <View style={styles.ready}>
+          <Image source={HOME_PALLO} style={styles.readyPallo} contentFit="contain" accessible={false} />
           <PText style={styles.readyK}>● READY</PText>
           <PText style={styles.readyH}>Your stage is ready.</PText>
           <Hi>
@@ -321,7 +361,7 @@ function AttendMock({ w }: { w: number }) {
               <View style={styles.checkDot}>
                 <PText style={styles.checkMark}>✓</PText>
               </View>
-              <PText style={styles.checkedT}>사전 출석 완료</PText>
+              <PText style={styles.checkedT}>출석 완료</PText>
             </View>
           </Hi>
         </View>
@@ -407,7 +447,7 @@ function DressMock({ w }: { w: number }) {
       <Label>마이 › 꾸미기</Label>
       <View style={[styles.stage, { height: Math.min(w * 0.54, 150) }]}>
         <Image source={SNOW} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
-        <Image source={BODY.Tammy} style={[styles.stageBody, { width: w * 0.46, height: w * 0.46 * BODY_RATIO }]} contentFit="contain" accessible={false} />
+        <Dressed who="Tammy" width={w * 0.44} flag style={styles.stageBody} />
         <View style={styles.stageName}>
           <PText style={styles.stageNameT}>{SAMPLE_NAME}</PText>
         </View>
@@ -477,7 +517,7 @@ function TeamMock() {
         <View style={styles.studyTop}>
           <View style={styles.studyProf}>
             <View style={styles.studyChar}>
-              <Image source={BODY.Tammy} style={styles.studyBody} contentFit="contain" accessible={false} />
+              <Dressed who="Tammy" width={58} style={styles.studyBody} />
             </View>
             <PText style={styles.mName}>{SAMPLE_NAME}</PText>
           </View>
@@ -514,9 +554,33 @@ function TeamMock() {
 /** 동그란 얼굴 — 몸 그림을 크게 넣어 눈 쪽만 보여요 (얼굴 동그라미는 잘라 보이는 게 맞아요) */
 function Face({ who, size }: { who: Who; size: number }) {
   const inner = size - 4;
+  const cw = inner * 1.45;
+  const ch = cw * BODY_RATIO;
   return (
     <View style={[styles.face, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Image source={BODY[who]} style={{ width: inner * 1.7, height: inner * 1.7 * BODY_RATIO, marginTop: inner * 0.42 }} contentFit="contain" accessible={false} />
+      <Dressed who={who} width={cw} style={{ position: 'absolute', left: inner / 2 - cw * 0.577, top: ch * HAT_RISE + inner * 0.03 }} />
+    </View>
+  );
+}
+
+/**
+ * 옷 입은 팔로로 — 상자 크기는 몸 그림(너비 × 비율)이고, 모자 · 깃발은 상자 위 · 옆으로 나가요 (자리를 둘 때 HAT_RISE 만큼 위를 비워요).
+ */
+function Dressed({ who, width, flag = false, style }: { who: Who; width: number; flag?: boolean; style?: object }) {
+  const h = width * BODY_RATIO;
+  const layers = flag ? [...OUTFIT[who], FLAG] : OUTFIT[who];
+  return (
+    <View style={[{ width, height: h }, style]} pointerEvents="none">
+      <Image source={BODY[who]} style={{ position: 'absolute', left: 0, top: 0, width, height: h }} contentFit="contain" accessible={false} />
+      {layers.map((l, i) => (
+        <Image
+          key={i}
+          source={l.src}
+          style={{ position: 'absolute', left: l.r[0] * width, top: l.r[1] * h, width: l.r[2] * width, height: l.r[3] * h }}
+          contentFit="fill"
+          accessible={false}
+        />
+      ))}
     </View>
   );
 }
@@ -534,7 +598,7 @@ function SampleRace({ theirs, mine, width }: { theirs: number; mine: number; wid
     const r = rr(v);
     return (
       <>
-        <Image source={BODY[who]} style={[styles.runner, { left: at(r), top: top + 4 }]} contentFit="contain" accessible={false} />
+        <Dressed who={who} width={64} style={[styles.runner, { left: at(r), top: top + 6 }]} />
         <View style={[styles.rTag, { top: top + 12 }, r > 0.55 ? { right: inner - at(r) + 4 } : { left: at(r) + 68 }]}>
           <PText style={styles.rTagT}>{label}</PText>
         </View>
@@ -638,7 +702,9 @@ const styles = StyleSheet.create({
   cellK: { fontFamily: Font.body900, fontSize: 9.5, lineHeight: 13, color: Colors.inkSub },
   cellV: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: Colors.ink },
   cellNum: { fontFamily: Font.display, fontSize: 16, lineHeight: 19, color: Colors.ink, fontVariant: ['tabular-nums'] },
-  ready: { padding: 12, gap: 8, backgroundColor: Colors.rosePink },
+  ready: { padding: 12, gap: 8, backgroundColor: Colors.rosePink, overflow: 'hidden' },
+  // body-purple-lash 520×332 — READY 칸 오른쪽 아래, 칸 선 안쪽에 (선에 닿지 않게)
+  readyPallo: { position: 'absolute', right: 8, bottom: 8, width: 86, height: 86 * (332 / 520) },
   readyK: { fontFamily: Font.display, fontSize: 10, lineHeight: 13, color: Colors.ink },
   readyH: { fontFamily: Font.display, fontSize: 15, lineHeight: 19, letterSpacing: -0.4, color: Colors.ink },
   checked: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4, paddingRight: 14, paddingVertical: 4, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.cream },
@@ -667,17 +733,17 @@ const styles = StyleSheet.create({
   laneNo: { position: 'absolute', left: 9, fontFamily: Font.display, fontSize: 13, lineHeight: 17, color: Colors.white },
   start: { position: 'absolute', left: 28, top: 0, bottom: 0, width: 3, backgroundColor: Colors.white },
   fin: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 20, borderLeftWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, overflow: 'hidden' },
-  runner: { position: 'absolute', width: 64, height: 64 * (332 / 520) },
+  runner: { position: 'absolute' },
   rTag: { position: 'absolute', backgroundColor: Colors.white, borderWidth: 2, borderColor: Colors.ink, borderRadius: 9, paddingVertical: 2, paddingHorizontal: 7 },
   rTagT: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 15, color: Colors.ink },
   raceTip: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
 
   // 4 꾸미기
   stage: { borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
-  stageBody: { marginBottom: 14 },
+  stageBody: { marginBottom: 12, marginRight: 14 },
   itemArt: { width: 40, height: 30, marginBottom: 2 },
   face: { borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.skyMist, overflow: 'hidden', alignItems: 'center' },
-  studyBody: { width: 70, height: 70 * (332 / 520) },
+  studyBody: { marginTop: 14 },
   stageName: { position: 'absolute', top: 8, left: 8, height: 22, paddingHorizontal: 8, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center' },
   stageNameT: { fontFamily: Font.display, fontSize: 10.5, lineHeight: 14, color: Colors.ink },
   stageBal: { position: 'absolute', bottom: 8, right: 8, height: 22, paddingHorizontal: 9, borderRadius: 11, backgroundColor: Colors.ink, justifyContent: 'center' },
@@ -702,7 +768,7 @@ const styles = StyleSheet.create({
   study: { flexGrow: 1, padding: 12, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, gap: 10 },
   studyTop: { flexDirection: 'row', gap: 14 },
   studyProf: { width: 84, alignItems: 'center', gap: 4 },
-  studyChar: { width: 84, height: 60, borderRadius: 14, backgroundColor: Colors.skyMist, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  studyChar: { width: 84, height: 64, borderRadius: 14, backgroundColor: Colors.skyMist, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   plan: { fontFamily: Font.body900, fontSize: 17, lineHeight: 24, color: Colors.ink, marginBottom: 4 },
   kv: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, borderTopWidth: 1.5, borderColor: Colors.line },
   kvK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
