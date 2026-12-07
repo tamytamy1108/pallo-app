@@ -120,7 +120,8 @@ export default function MeetRequests() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
-  body: { paddingTop: 12, paddingHorizontal: 16, gap: 14 },
+  // 제목 줄 아래 16 (전엔 12 · 간격 점검 2026-12-07)
+  body: { paddingTop: 16, paddingHorizontal: 16, gap: 14 },
   lead: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 19.6 },
   card: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingBottom: 8, borderBottomWidth: 1.5, borderColor: Colors.line },

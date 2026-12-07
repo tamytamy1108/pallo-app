@@ -332,7 +332,8 @@ const styles = StyleSheet.create({
   poster: { width: '100%', borderBottomWidth: 2, borderColor: Colors.ink, overflow: 'hidden' },
   pw: { left: 20, bottom: 22 },
   ex: { position: 'absolute', right: 12, bottom: 12, zIndex: 3, fontFamily: Font.display, fontSize: 10.5, lineHeight: 14, color: '#fff', backgroundColor: 'rgba(30,26,43,0.55)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
-  dbd: { paddingTop: 18, paddingHorizontal: 18, paddingBottom: DBD_BOTTOM },
+  // 본문 양옆 16 — 아래 버튼 줄(dock)과 칸 끝이 맞게 · 다른 화면 gutter 와 같게 (전엔 18 · 간격 점검 2026-12-07)
+  dbd: { paddingTop: 18, paddingHorizontal: 16, paddingBottom: DBD_BOTTOM },
   dk: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 19 },
   h2: { fontFamily: Font.body900, fontSize: 24, lineHeight: 31.2, letterSpacing: -0.5, marginTop: 6 },
   dtop: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, zIndex: 3 },
@@ -340,8 +341,8 @@ const styles = StyleSheet.create({
   ib: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   dttW: { flex: 1 },
   dtt: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
-  // 탭 줄: 위 16 띄우고 좌우 끝까지 (아래 선이 화면 끝까지 — 챌린지 상세 .lg-dtabs 와 같아요). 탭 쪽에서 좌우 18 을 줘요
-  tabsIn: { marginTop: 16, marginHorizontal: -18 },
+  // 탭 줄: 위 16 띄우고 좌우 끝까지 (아래 선이 화면 끝까지 — 챌린지 상세 .lg-dtabs 와 같아요). 탭 쪽에서 좌우 16 을 줘요 (본문과 같게)
+  tabsIn: { marginTop: 16, marginHorizontal: -16 },
   pinTabs: { position: 'absolute', left: 0, right: 0, backgroundColor: Colors.cream, zIndex: 2 },
   cta: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
   dock: { paddingTop: 8, paddingHorizontal: 16, backgroundColor: Colors.cream, borderTopWidth: 1.5, borderColor: Colors.line },

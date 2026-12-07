@@ -35,7 +35,8 @@ export default function TermScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingTop: 14, paddingHorizontal: 18 },
+  // 제목 줄 아래 16 · 양옆 16 — 다른 하위 화면과 같게 (전엔 14 · 18 · 간격 점검 2026-12-07)
+  body: { paddingTop: 16, paddingHorizontal: 16 },
   s: { marginBottom: 6, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   p: { marginTop: 10, fontFamily: Font.body700, fontSize: 15, lineHeight: 25 },
 });

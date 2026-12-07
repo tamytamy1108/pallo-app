@@ -22,7 +22,7 @@ export default function LoginAccountScreen() {
   const [email, setEmail] = useState('');
 
   return (
-    <AccountPage title="로그인 계정" bodyStyle={styles.body}>
+    <AccountPage title="로그인 계정">
       {/* 로그인 방법은 카카오 · 이메일 두 가지만 (2026-11-25) */}
       <Head style={styles.h1}>로그인 방법</Head>
       <Box style={styles.go}>
@@ -91,8 +91,8 @@ export default function LoginAccountScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.7 },
-  body: { paddingTop: 4 },
-  h1: { marginTop: 22 },
+  // 맨 위 머리라 위 여백 0 — 제목 줄 아래 16 은 AccountPage 가 줘요 (전엔 4 + 22 · 간격 점검 2026-12-07)
+  h1: { marginTop: 0 },
   go: { paddingVertical: 2, paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, paddingVertical: 10 },
   line: { borderTopWidth: 1.5, borderColor: Colors.line },

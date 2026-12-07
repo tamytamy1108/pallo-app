@@ -172,7 +172,8 @@ function NearRow({ b, bg, onPress }: { b: Badge; bg: string; onPress: () => void
 }
 
 const styles = StyleSheet.create({
-  body: { gap: 12 },
+  // 칸 사이 14 — 같은 머리(SecHead)를 쓰는 마이 탭과 같게 (전엔 12 · 간격 점검 2026-12-07)
+  body: { gap: 14 },
   pressed: { opacity: 0.6 },
   sum: { gap: 10, padding: 16, borderWidth: 2, borderColor: Colors.ink, borderRadius: Radius.card, backgroundColor: Colors.white },
   sumTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },

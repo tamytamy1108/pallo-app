@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
   meta: { marginTop: 6, fontFamily: Font.body700, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
   metaEm: { fontFamily: Font.body900, fontSize: 13, color: C.pk },
   // 챌린지 상세 탭 줄과 같아요 (좌우 끝까지 · 아래 선 1.5). 위 여백은 상세 틀이 줘요 — 탭에 margin 을 주면 위에 붙을 때 띠가 생겨요
-  tabs: { flexDirection: 'row', paddingHorizontal: 18, borderBottomWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.cream },
+  tabs: { flexDirection: 'row', paddingHorizontal: 16, borderBottomWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.cream },
   tab: { flex: 1, height: TAB_ROW_H, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderColor: 'transparent', marginBottom: -1.5 },
   tabOn: { borderColor: Colors.ink },
   tabT: { fontFamily: Font.body800, fontSize: 14.5, lineHeight: 20, color: Colors.inkSub },

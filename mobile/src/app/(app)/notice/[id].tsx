@@ -117,7 +117,8 @@ function Detail({ notice }: { notice: NoticeDetail }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
-  body: { paddingHorizontal: 18, paddingTop: 16, gap: 4 },
+  // 양옆 16 — 다른 하위 화면과 같게 (전엔 18 · 간격 점검 2026-12-07)
+  body: { paddingHorizontal: 16, paddingTop: 16, gap: 4 },
   // 팝업 카드처럼 검은 테두리 + 오른쪽 아래 그림자
   posterBox: { marginBottom: 18, marginRight: 4 },
   posterShadow: { position: 'absolute', left: 4, top: 4, right: -4, bottom: -4, borderRadius: 20, backgroundColor: Colors.ink },

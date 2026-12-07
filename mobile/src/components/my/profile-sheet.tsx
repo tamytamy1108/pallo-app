@@ -437,7 +437,8 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
 }
 
 const styles = StyleSheet.create({
-  page: { paddingTop: 12, gap: 10 },
+  // 제목 줄 아래 16 (AccountPage 기본 · 전엔 12 · 간격 점검 2026-12-07)
+  page: { paddingTop: 16, gap: 10 },
   id: { gap: 8, marginTop: 6, marginBottom: 8 },
   // 팔로워 목록 시트(my-sheets FollowSheet)와 같은 밑줄 탭
   mTabs: { flexDirection: 'row', gap: 18, borderBottomWidth: 1.5, borderColor: Colors.line },
