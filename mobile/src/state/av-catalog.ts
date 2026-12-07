@@ -177,3 +177,14 @@ export function catalogImageUrls(): { character: string[]; stage: string[] } {
 
 /** 테스트 · 로그아웃: 빈 카탈로그로 되돌려요 */
 export const resetAvatarCatalog = () => store.set(EMPTY);
+
+/** 서버 팔로로 그림 목록이 바뀔 때마다 (새 카탈로그를 받았거나 초기화) — 끊을 때 쓰는 함수를 돌려줘요 */
+export function onPalloloArtChange(fn: () => void) {
+  let last = store.get().pallolos;
+  return store.subscribe(() => {
+    const next = store.get().pallolos;
+    if (next === last) return;
+    last = next;
+    fn();
+  });
+}

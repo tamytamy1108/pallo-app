@@ -8,12 +8,12 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { DEFAULT_HAIR_COLOR, memberAvatar, type Avatar, type AvCat, type AvItem } from '@/data/my';
-import { avItem, FACE0, useAvArt, useAvBgs, usePalloloArt, useStageArt, type AvArtLayer } from '@/state/av-catalog';
+import { avItem, FACE0, useAvArt, useAvBgs, useStageArt, type AvArtLayer } from '@/state/av-catalog';
 import { useTabVisible } from '@/lib/tab-focus';
 import { getMe } from '@/state/me';
 import { useMyAvatar } from '@/state/avatar';
 
-import { BodyArt } from './body-art';
+import { BodyArt, useBodyShade } from './body-art';
 import { sayRuns } from './say-text';
 
 /** 자리 [x, y, 폭, 높이] — 몸 상자(520 × 332) 비율 */
@@ -46,17 +46,6 @@ const mixHex = (h: string, t: string, k: number) => {
   const b = hexRgb(t);
   return rgbHex(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
 };
-/** 팔로로 그림이 없을 때 눈꺼풀 빛깔 */
-const SHADE0 = '#FFE200';
-
-/**
- * 팔로로 몸과 같은 빛깔 (깜빡임 눈꺼풀) — 서버 조명 색(tint)으로 어림해요.
- * 서버 카탈로그에 몸 빛깔 칸이 따로 없어요.
- */
-function useBodyShade(body: string) {
-  return usePalloloArt(body)?.tint ?? SHADE0;
-}
-
 /** 입은 아이템 (모자 > 헤어 > 나머지 순으로 뒤에서 앞으로) */
 const wornItems = (a: Avatar) =>
   Object.values(a.eq)
