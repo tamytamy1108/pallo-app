@@ -11,6 +11,18 @@ import { CARD_COLORS, CARD_DESIGNS, cardDark, fitWordSize, newCard, resolveDesig
 
 import { CardArt } from './card-art';
 
+/** 앞 글(prev)이 앞쪽 · 뒤쪽에 그대로 남고 사이에 글이 들어갔나요 (끝에 붙이기는 빼요) */
+const isMiddleInsert = (prev: string, next: string) => {
+  if (!prev || next.startsWith(prev)) return false;
+  const a = [...prev];
+  const b = [...next];
+  let head = 0;
+  while (head < a.length && a[head] === b[head]) head++;
+  let tail = 0;
+  while (tail < a.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  return head + tail === a.length;
+};
+
 /*
  * '카드 만들기' 칸: 카드 색 고르기 · 큰 글자 두 줄 · 미리보기.
  * 포스터 사진이 없으면 카드는 꼭 만들어요 (스위치 없이 늘 펼쳐져 있어요 · 안 만지면 기본 색 + 기본 글자).
@@ -61,7 +73,9 @@ type Props = {
 export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor, example, square = false, renderPreview, clean = (t) => t, maxLength = 12, onNote = '카드가 대표가 되고, 올린 사진은 그 뒤에 보여요.' }: Props) {
   const required = !hasPhoto;
   // 사진이 없으면 손대지 않아도 카드가 있어요 (기본 색 · 기본 글자)
-  const card = value ?? (required ? newCard(defaultColor) : null);
+  const given = value ?? (required ? newCard(defaultColor) : null);
+  // 서버가 문구를 비워(null) 보내도 화면이 멈추지 않게 빈 배열로 (2026-12-07 점검)
+  const card = given && !Array.isArray(given.words) ? { ...given, words: [] } : given;
   const toggle = () => {
     sfx('tap');
     haptic('select');
@@ -75,10 +89,14 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
     const prev = card.words[i] ?? '';
     let next = clean(t);
     const over = cardLineUnits(next) > maxLength && cardLineUnits(next) > cardLineUnits(prev);
-    if (over && next.startsWith(prev) && cardLineUnits(prev) <= maxLength) next = trimCardLine(next, maxLength);
-    else if (over) return;
+    // 가운데 넣기 = 앞 글이 앞뒤로 그대로 남아 있어요 → 안 받아요. 끝에 붙이기 · 골라서 바꿔 붙이기(전체 선택 후 붙여넣기)는 한도까지 잘라 받아요
+    if (over && (isMiddleInsert(prev, next) || cardLineUnits(prev) > maxLength)) return;
+    if (over) next = trimCardLine(next, maxLength);
     if (next === prev) return;
-    onChange({ ...card, words: card.words.map((w, k) => (k === i ? next : w)) });
+    // 늘 두 칸 이상으로 — 서버가 한 줄 카드(['WALK'])를 돌려주면 둘째 줄에 칠 수 없었어요 (동아리 수정 · 이벤트 제안)
+    const words = Array.from({ length: Math.max(2, card.words.length) }, (_, k) => card.words[k] ?? '');
+    words[i] = next;
+    onChange({ ...card, words });
   };
   const pickDesign = (design: CardDesign) => {
     if (!card || resolveDesign(card.design) === design) return;
