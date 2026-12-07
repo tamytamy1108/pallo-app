@@ -557,19 +557,19 @@ function TeamMock() {
             <Kv k="팀" v="1팀 · 주 2회" />
           </View>
         </View>
+        {/* 팀 시간표 — 내 스터디 카드(components/account/my-study-card Timeline)와 같은 줄: 언어 점 · 시각 · 요일 · 팀 · 지점 */}
         <View style={styles.tl}>
-          {[
-            ['월', '20:00', '영어 월수 8시 · Lv.2'],
-            ['수', '20:00', '영어 월수 8시 · Lv.2'],
-          ].map(([d, t, team]) => (
-            <View key={d} style={styles.tlRow}>
-              <PText style={styles.tlDay}>{d}</PText>
-              <PText style={styles.tlTime}>{t}</PText>
-              <PText style={styles.tlTeam} numberOfLines={1}>
-                {team}
-              </PText>
+          <View style={styles.tlRow}>
+            <View style={styles.tlDot} />
+            <View style={styles.tlTm}>
+              <PText style={styles.tlTime}>8:00</PText>
+              <PText style={styles.tlSub}>월 · 수 저녁</PText>
             </View>
-          ))}
+            <View style={styles.flex}>
+              <PText style={styles.tlTeam}>영어 월수 8시</PText>
+              <PText style={styles.tlSub}>강남점</PText>
+            </View>
+          </View>
         </View>
         <View style={styles.changeRing}>
           <View style={styles.change}>
@@ -789,11 +789,13 @@ const styles = StyleSheet.create({
   kv: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, borderTopWidth: 1.5, borderColor: Colors.line },
   kvK: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
   kvV: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.ink },
-  tl: { gap: 4, paddingTop: 8, borderTopWidth: 1.5, borderColor: Colors.line },
-  tlRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  tlDay: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, textAlign: 'center', fontFamily: Font.body900, fontSize: 12, lineHeight: 22, color: Colors.ink, overflow: 'hidden' },
-  tlTime: { fontFamily: Font.display, fontSize: 13, lineHeight: 17, color: Colors.ink, fontVariant: ['tabular-nums'] },
-  tlTeam: { flex: 1, fontFamily: Font.body800, fontSize: 13, lineHeight: 18, color: Colors.inkSub },
+  tl: { paddingTop: 4, paddingLeft: 22, borderTopWidth: 1.5, borderColor: Colors.line },
+  tlRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
+  tlDot: { position: 'absolute', left: -22, top: '50%', marginTop: -7, width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.langEn },
+  tlTm: { width: 62, gap: 2 },
+  tlTime: { fontFamily: Font.display, fontSize: 14, lineHeight: 16, color: Colors.ink },
+  tlSub: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
+  tlTeam: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21, color: Colors.ink },
   changeRing: { marginTop: 2, padding: 3, borderRadius: 27, borderWidth: 2.5, borderColor: Colors.yellow },
   change: { height: 42, borderRadius: 22, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   changeT: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20, color: Colors.ink },
