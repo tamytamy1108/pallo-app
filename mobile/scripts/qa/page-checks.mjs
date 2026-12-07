@@ -95,8 +95,9 @@ export const PAGE_CHECKS = String.raw`
     [...document.querySelectorAll('img')].filter((i) => visible(i) && i.complete && i.naturalWidth === 0 && i.src && !i.src.startsWith('data:')).map((i) => i.src.slice(0, 120));
 
   const hasText = (text) => [...document.querySelectorAll('body *')].some((el) => visible(el) && label(el).includes(text));
+  const byTextExists = (text) => [...document.querySelectorAll('body *')].some((el) => visible(el) && label(el) === text);
 
-  window.__qa = { byText, byId, boxes, clipped, overflowX, brokenImages, hasText, label };
+  window.__qa = { byText, byId, boxes, clipped, overflowX, brokenImages, hasText, byTextExists, label };
   return true;
 })()
 `;

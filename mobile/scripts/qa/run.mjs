@@ -87,6 +87,12 @@ async function step(page, s, [kind, a, b], shots, w) {
     case 'wait':
       await sleep(a);
       return;
+    case 'assertUrl': {
+      // 단계 사이에서 화면 주소 확인 (탭을 눌렀는데 안 넘어가면 바로 멈춤)
+      const path = await page.eval('location.pathname');
+      if (!new RegExp(a).test(path)) throw new Error(`화면 주소가 ${path} 예요 (${a} 이어야 해요)`);
+      return;
+    }
     case 'reload':
       // 앱을 껐다 켠 것처럼 (같은 사람 · 같은 주소)
       await page.goto(urlOf(s), 4000);
@@ -133,6 +139,14 @@ async function check(page, [kind, a, b]) {
     }
     case 'text':
       return (await page.eval(`__qa.hasText(${JSON.stringify(a)})`)) ? null : `'${a}' 가 안 보여요`;
+    case 'url': {
+      // 지금 화면 주소(경로)가 이 정규식에 맞아야 해요 — 버튼이 맞는 화면으로 데려갔는지
+      const path = await page.eval('location.pathname');
+      return new RegExp(a).test(path) ? null : `화면 주소가 ${path} 예요 (${a} 이어야 해요)`;
+    }
+    case 'textExact':
+      // 글이 딱 이것인 칸이 보여야 해요 ('D-1' 이 'D-10' 에 맞지 않게)
+      return (await page.eval(`__qa.byTextExists(${JSON.stringify(a)})`)) ? null : `'${a}' (딱 이 글) 이 안 보여요`;
     case 'noTextMatch': {
       // 화면 어디에도 이 정규식에 맞는 글이 없어야 해요 (정한 말 · 숨긴 기능이 다시 나타났는지)
       const hit = await page.eval(`(() => { const m = document.body.innerText.match(new RegExp(${JSON.stringify(a)})); return m ? m[0] : null; })()`);
@@ -164,6 +178,12 @@ async function check(page, [kind, a, b]) {
       const list = await page.eval('__qa.brokenImages()');
       return list.length ? `안 뜬 그림 ${list.length}개: ${list.slice(0, 3).join(' · ')}` : null;
     }
+    case 'noNestedButtons': {
+      // 웹: 버튼 안에 버튼(누르는 줄 안 좋아요 버튼 등)은 HTML 에러 · 누르는 곳이 헷갈려요
+      // 버튼 · 링크 · 키보드로 누르는 칸(tabindex 0) 안에 또 누르는 것 — RN 웹은 역할 없는 Pressable 도 tabindex 0 이에요
+      const n = await page.eval(`(() => { const out = ':is(button,a,[role=button],[role=link],[tabindex="0"])'; return [...document.querySelectorAll(out + ' :is(button,a,[role=button],[role=link])')].map((e) => (e.getAttribute('aria-label') || e.innerText || '').slice(0, 30)); })()`);
+      return n.length ? `버튼 안에 버튼 ${n.length}개: ${n.slice(0, 3).join(' · ')}` : null;
+    }
     case 'noErrors':
       return null; // 아래에서 page.logs 로 따로 봐요
     case 'js': {
@@ -184,7 +204,11 @@ async function runOne(chrome, s, w, hold = {}) {
   const infos = [];
   try {
     await page.viewport(w, s.height ?? 844);
-    await page.goto(urlOf(s), s.story ? 2500 : 4000);
+    // 스토리는 카드가 스르륵 나타나요 (처음 0.5초쯤 투명) — 다 나타난 뒤 재요
+    await page.goto(urlOf(s), s.story ? 3500 : 4000);
+    // Storybook 이 코드를 다시 묶는 중이면 빙글빙글만 보여요 — 스토리가 그려질 때까지 (최대 60초)
+    if (s.story && !(await page.until(`document.body.classList.contains('sb-show-main') && !!document.querySelector('#storybook-root')?.firstElementChild`, 60000))) throw new Error('스토리가 60초 안에 안 그려졌어요');
+    if (s.story) await sleep(1200);
     await inject(page);
     if (!s.story && s.autoDismiss !== false) await dismissPopups(page);
     for (const st of s.steps ?? []) await step(page, s, st, shots, w);

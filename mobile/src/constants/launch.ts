@@ -38,3 +38,14 @@ export const LAUNCH = {
   /** 홈 스터디 맵 카드. false 면 그 자리에 상황 맵 카드 (components/home/sit-home-map · 2026-12-03 시안) */
   homeStudyMap: false,
 } as const;
+
+/*
+ * 숨김 기록 · 지운 기능 — 나중에 다시 (2026-12-07 사용자: "일부러 지운 거는 숨김 기록에 메모해 주고 추후에 다시 작업하고 싶어")
+ * 위 플래그와 달리 코드가 지워져서 켜는 스위치가 없어요. 다시 만들 때는 아래 커밋 바로 앞(<커밋>^)의 파일에서 되살리고, 서버도 같이 바꿔야 해요 (사용자에게 먼저 묻기).
+ * - 동아리 코호스트 정하기 · 빼기: 5ebc8b348 (호스트 넘기기 · 코호스트 삭제) · 00ffa9d78 (코호스트 완전 삭제 — 서버 ClubMembershipRole · 알림 · migration-club-remove-cohost.sql). 지금은 호스트 넘기기(받는 사람 수락)만.
+ * - 동아리 정기 모임 반복 (반복 요일 · 몇 번 반복): 00ffa9d78 (모임 반복 일자 삭제 — 앱 components/meet/club/session-new.tsx · 서버 ClubMeetingV2Request · MobileClubMeetingV2UseCase). 지금은 일정을 하나씩.
+ * - 동아리 'Lv.N 이상부터 가입' 조건: 0b592bdb1 (레벨 삭제 — 앱 components/meet/model.ts). 지금은 가입 조건에 레벨 없음.
+ * - 챌린지 열기 '주 몇 회' 인증 요일 고르기: 43557887a (요일 고르기 삭제 — 앱 components/challenge/new-challenge.tsx · 서버 Challenge · ChallengeVerifyCycle · ChallengeV2CreateRequest). 지금은 주당 인증 횟수만.
+ * - 설정 › 학습 언어 · 레벨 화면 (레벨 변경 요청): 02b048a6b (앱 app/(app)/me/settings/langlv.tsx · stories/pages/me/settings/LangLevel.stories.tsx).
+ * 시나리오 페이지 '정했는데 빠진 것' (docs/frontend/qa-scenarios.html) 에도 같은 목록이 있어요.
+ */

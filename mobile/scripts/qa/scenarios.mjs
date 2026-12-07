@@ -4,16 +4,16 @@
  * who: 개발용 사람 (lib/dev-profile) — guest 비회원 · trial 체험 예약 · pending 연동 확인 중 · rejected 연동 안 됨 ·
  *      linked 회원 · two-ms 멤버십 둘 · pro-member 프로+회원 · pro 프로 · supporter 서포터 스텝
  * story: Storybook 스토리 id (서버 응답을 그대로 채운 화면 — 실제 서버처럼 빠진 값이 있는 경우를 재현할 때)
- * steps: ['tap', 글자] · ['tapId', testID] · ['scroll', dy] · ['wait', ms] · ['untilText', 글자] · ['dismiss'] · ['reload'] · ['go', 주소] · ['shot', 이름]
+ * steps: ['tap', 글자] · ['tapId', testID] · ['scroll', dy] · ['wait', ms] · ['untilText', 글자] · ['dismiss'] · ['reload'] · ['go', 주소] · ['assertUrl', 정규식] · ['shot', 이름]
  * autoDismiss: false 면 열자마자 뜨는 공지 팝업을 닫지 않아요 (팝업 자체를 볼 때)
- * expect: ['sameSize', testID 앞부분, { dim:'wh', tol }] · ['topAligned', idA, idB] · ['visibleId', id, 개수] · ['text', 글자] · ['noText', 글자]
- *         · ['noClipped', { allow: [정규식], within: testID 앞부분 }] · ['noTextMatch', 정규식, 이유] · ['noClippedButtons'] · ['noOverflowX'] · ['noBrokenImages'] · ['noErrors'] · ['js', 식]
+ * expect: ['noNestedButtons'] · ['sameSize', testID 앞부분, { dim:'wh', tol }] · ['topAligned', idA, idB] · ['visibleId', id, 개수] · ['text', 글자] · ['textExact', 글자] · ['noText', 글자]
+ *         · ['noClipped', { allow: [정규식], within: testID 앞부분 }] · ['noTextMatch', 정규식, 이유] · ['url', 경로 정규식] · ['noClippedButtons'] · ['noOverflowX'] · ['noBrokenImages'] · ['noErrors'] · ['js', 식]
  * widths: 폰 폭 (360 작은 안드로이드 · 390 아이폰 기본 · 430 아이폰 Pro Max/Plus)
  */
 const PHONES = [360, 390, 430];
 
-/** 화면마다 늘 보는 것: 버튼 글자 안 잘림 · 화면 밖으로 안 삐짐 · 그림 다 뜸 · 빨간 에러 없음 */
-const BASIC = [['noClippedButtons'], ['noOverflowX'], ['noBrokenImages'], ['noErrors']];
+/** 화면마다 늘 보는 것: 버튼 글자 안 잘림 · 화면 밖으로 안 삐짐 · 그림 다 뜸 · 버튼 안 버튼 없음 · 빨간 에러 없음 */
+const BASIC = [['noClippedButtons'], ['noOverflowX'], ['noBrokenImages'], ['noNestedButtons'], ['noErrors']];
 
 export const SCENARIOS = [
   // ---- 라운지: 폰에서 찾은 것 (2026-12-07) ----
@@ -240,3 +240,255 @@ SCENARIOS.push(
     expect: [['noTextMatch', 'AI ?(초안|작성|생성|요약)', '회원에겐 AI 표시 없음']],
   },
 );
+
+// ---- 사람별 화면 (사람 × 탭): 그 사람에게 보여야 할 것 · 보이면 안 되는 것 (2026-12-07 화면에서 뽑음) ----
+// has: 보여야 할 글 · not: 보이면 안 되는 글. 개발용 알약(DEV · 지점 처리 흉내)은 보지 않아요.
+const NON_MEMBER_LOCK = '지점 회원이 되면 열려요';
+/** 회원 홈엔 비회원 · 체험 · 연동 대기 · 반려 카드가 없어요 */
+const MEMBER_HOME_NOT = ['회원 전용', 'BACKSTAGE', 'TRIAL', 'STANDBY', 'RETAKE'];
+const PERSONA_SCREENS = {
+  guest: {
+    label: '비회원',
+    home: { has: ['Welcome backstage.', '1과 무료로 시작하기', '체험 상담 신청', '연동 요청하기', '회원 전용'], not: ['Take the stage.', '출석'] },
+    my: { has: ['비회원', NON_MEMBER_LOCK, '체험 신청하기', '이미 회원이에요 · 연동 요청'], not: ["PRO'S NOTE", '연기 · 팀 · 지점 변경'] },
+    lounge: { has: ['체험 신청하기', '이미 회원이에요 · 연동 요청'], not: [] },
+  },
+  trial: {
+    label: '체험 예약',
+    home: { has: ['Your first take.', '예약 내용 보기', 'D-1', '회원 전용'], not: ['Take the stage.', 'Welcome backstage.'] },
+    my: { has: ['체험 예약', '체험 예약 보기', NON_MEMBER_LOCK], not: ["PRO'S NOTE", '체험 신청하기'] },
+    lounge: { has: ['체험 예약 보기'], not: ['체험 신청하기'] },
+  },
+  pending: {
+    label: '연동 확인 중',
+    home: { has: ['Almost on stage.', '승인 대기', '연동되면 출석이 열려요', '회원 전용'], not: ['Take the stage.', 'Welcome backstage.'] },
+    my: { has: ['연동 확인 중', '연동 승인 대기중이에요 · 승인되면 알림으로 알려 드려요'], not: ["PRO'S NOTE", '체험 신청하기'] },
+    lounge: { has: ['연동 승인 대기중이에요 · 승인되면 알림으로 알려 드려요'], not: ['체험 신청하기'] },
+  },
+  rejected: {
+    label: '연동 안 됨',
+    home: { has: ['연동 승인이 반려됐어요.', '지점에서 남긴 말', 'One more take.'], not: ['Take the stage.'] },
+    my: { has: ['연동 안 됨', '다시 요청하기'], not: ["PRO'S NOTE"] },
+    lounge: { has: ['다시 요청하기'], not: ['체험 신청하기'] },
+  },
+  linked: {
+    label: '회원',
+    // 수업 카드 머리글은 시간에 따라 바뀌어요 (Take the stage. · Your stage is ready. …) — 시간과 상관없는 표시로 봐요
+    home: { has: ['DATE'], not: MEMBER_HOME_NOT },
+    my: { has: ["PRO'S NOTE", '내 스터디', '연기 · 팀 · 지점 변경', 'PREMIUM'], not: [NON_MEMBER_LOCK, '리딩 팀', '서포터 스텝'] },
+    lounge: { has: [], not: ['체험 신청하기', '다시 요청하기', '체험 예약 보기'] },
+  },
+  'two-ms': {
+    label: '멤버십 둘',
+    home: { has: ['DATE'], not: MEMBER_HOME_NOT },
+    my: { has: ['지점마다 멤버십', '하남점', '잠실점', '연기 · 팀 · 지점 변경'], not: [NON_MEMBER_LOCK] },
+    lounge: { has: [], not: ['체험 신청하기'] },
+  },
+  'pro-member': {
+    label: '프로 + 회원',
+    home: { has: ['지난 수업 노트를 아직 안 보냈어요'], not: ['회원 전용'] },
+    my: { has: ['리딩 팀', "PRO'S NOTE"], not: [NON_MEMBER_LOCK, '연기 · 팀 · 지점 변경'] },
+    lounge: { has: [], not: ['체험 신청하기'] },
+  },
+  pro: {
+    label: '프로',
+    home: { has: ['지난 수업 노트를 아직 안 보냈어요'], not: ['회원 전용'] },
+    my: { has: ['리딩 팀'], not: [NON_MEMBER_LOCK, '연기 · 팀 · 지점 변경'] },
+    lounge: { has: [], not: ['체험 신청하기'] },
+  },
+  supporter: {
+    label: '서포터 스텝',
+    home: { has: [], not: ['회원 전용', 'Welcome backstage.'] },
+    my: { has: ['서포터 스텝', 'Lv.2', '연기 · 팀 · 지점 이동은 매니저에게 직접 말해 주세요'], not: [NON_MEMBER_LOCK, '연기 · 팀 · 지점 변경', '리딩 팀'] },
+    lounge: { has: [], not: ['체험 신청하기'] },
+  },
+};
+/** 탭이 다 그려졌다는 표시 (모든 사람에게 있는 글) */
+const ANCHOR = { home: 'Notice', my: 'My page', lounge: '전체 지점' };
+/** 짧아서 다른 글에 섞여 맞을 수 있는 것 ('D-1' ⊂ 'D-10') 은 딱 그 글로 */
+const EXACT = new Set(['D-1', 'Lv.2', '비회원', '회원', '체험 예약', '하남점', '잠실점', 'DATE', 'READY']);
+for (const [who, p] of Object.entries(PERSONA_SCREENS)) {
+  for (const [tab, path] of [['home', '/home'], ['my', '/my'], ['lounge', '/lounge']]) {
+    const { has, not } = p[tab];
+    SCENARIOS.push({
+      id: `persona-${who}-${tab}`,
+      title: `${p.label} · ${tab === 'home' ? '홈' : tab === 'my' ? '마이' : '라운지'}: 이 사람에게 맞는 칸만 보여요`,
+      who,
+      path,
+      // 연동 반려 팝업은 그 자체가 볼 거라 닫지 않아요
+      autoDismiss: who === 'rejected' && tab === 'home' ? false : undefined,
+      widths: [390],
+      // 그 탭이 다 그려진 걸 먼저 확인해요 — 안 그려진 화면이면 '보이면 안 되는 칸 없음' 이 그냥 통과하니까
+      steps: [['untilText', ANCHOR[tab]], ['wait', 1200], ['shot', 'top']],
+      expect: [...has.map((t) => (EXACT.has(t) ? ['textExact', t] : ['text', t])), ...not.map((t) => ['noText', t]), ...BASIC],
+    });
+  }
+}
+
+const TRIAL_SHEET = [['text', '예약 바꾸기'], ['textExact', '회화 상담'], ['textExact', '19:30']];
+// ---- 사람별 흐름 (누르면 맞는 곳으로) ----
+SCENARIOS.push(
+  {
+    id: 'flow-guest-link-request',
+    title: "비회원 마이 '이미 회원이에요 · 연동 요청' → 지점 연동 화면",
+    who: 'guest',
+    path: '/my',
+    widths: [390],
+    steps: [['tap', '이미 회원이에요 · 연동 요청', { wait: 2000 }], ['shot', 'link']],
+    expect: [['url', '^/onboarding/link$'], ['noErrors']],
+  },
+  {
+    id: 'flow-rejected-retry',
+    title: "연동 안 됨 마이 '다시 요청하기' → 반려 사유 · 다시 요청 화면",
+    who: 'rejected',
+    path: '/my',
+    widths: [390],
+    steps: [['tap', '다시 요청하기', { wait: 2000 }], ['shot', 'retry']],
+    expect: [['url', '^/link-rejected$'], ['noErrors']],
+  },
+  {
+    id: 'flow-rejected-popup-close',
+    // 서버는 '확인 안 한 반려'만 내려요 (api/use-branch-progress) — 확인하면 둘러보는 사람으로 돌아가 다시 연동 요청할 수 있어요
+    title: "연동 안 됨 홈: 반려 팝업 '확인' → 반려 카드가 사라지고 둘러보기 카드 + '연동 요청하기' 로 돌아가요",
+    who: 'rejected',
+    path: '/home',
+    autoDismiss: false,
+    widths: [390],
+    steps: [['untilText', '지점에서 남긴 말'], ['tap', '확인'], ['wait', 1200], ['dismiss'], ['shot', 'after']],
+    expect: [['noText', '지점에서 남긴 말'], ['noText', 'One more take.'], ['text', 'Welcome backstage.'], ['text', '연동 요청하기'], ...BASIC],
+  },
+  {
+    id: 'flow-trial-booking-sheet',
+    title: "체험 예약 마이 '체험 예약 보기' → 예약 내용 시트 (지점 · 시간)",
+    who: 'trial',
+    path: '/my',
+    widths: [390],
+    steps: [['tap', '체험 예약 보기', { wait: 1500 }], ['shot', 'sheet']],
+    expect: [...TRIAL_SHEET, ...BASIC],
+  },
+  {
+    id: 'flow-guest-join-challenge-guard',
+    title: '비회원이 챌린지 참여하기를 누르면 참여되지 않고 회원 안내가 떠요',
+    who: 'guest',
+    path: '/lounge',
+    widths: [390],
+    steps: [['tap', '챌린지'], ['wait', 1200], ['tap', '참여하기'], ['wait', 1200], ['shot', 'guard']],
+    expect: [['noText', '참여했어요'], ['text', '챌린지에 참여하려면'], ...BASIC],
+  },
+  {
+    id: 'flow-pending-join-challenge-guard',
+    title: "연동 확인 중인 사람이 챌린지 참여하기 → '지점 연동이 끝나야 해요'",
+    who: 'pending',
+    path: '/lounge',
+    widths: [390],
+    steps: [['tap', '챌린지'], ['wait', 1200], ['tap', '참여하기'], ['wait', 600]],
+    expect: [['noText', '참여했어요'], ['text', '지점 연동이 끝나야 해요']],
+  },
+  {
+    id: 'flow-member-save-challenge',
+    title: "회원이 챌린지 하트(찜) → '찜했어요' 알림",
+    who: 'linked',
+    path: '/lounge',
+    widths: [390],
+    steps: [['tap', '챌린지'], ['wait', 1200], ['tap', '찜하기'], ['wait', 600], ['shot', 'saved']],
+    expect: [['text', '찜했어요'], ...BASIC],
+  },
+  {
+    id: 'flow-member-branch-filter',
+    title: "회원이 '전체 지점 ▾' → 지점 고르기 시트가 열려요",
+    who: 'linked',
+    path: '/lounge',
+    widths: [390],
+    steps: [['tap', '지점 선택 · 전체 지점', { wait: 1200 }], ['shot', 'sheet']],
+    expect: [['text', '어느 지점 글을 볼까요?'], ...BASIC],
+  },
+  {
+    id: 'flow-two-ms-branch-tabs',
+    title: '멤버십 둘 마이: 내 스터디 잠실점 탭을 누르면 잠실점 멤버십으로 바뀌어요',
+    who: 'two-ms',
+    path: '/my',
+    widths: [390],
+    steps: [['untilText', '지점마다 멤버십'], ['tap', '잠실점', { wait: 900 }], ['shot', 'jamsil']],
+    // 하남점 PRO (2026.03.01 ~) → 잠실점 PLUS (2026.09.01 ~)
+    expect: [['textExact', 'PLUS'], ['noText', '2026.03.01 ~ 2027.05.31'], ...BASIC],
+  },
+  ...['guest', 'linked', 'pro'].map((who) => ({
+    id: `flow-tabbar-${who}`,
+    title: `${PERSONA_SCREENS[who].label}: 아래 탭 다섯 개를 차례로 눌러도 화면이 다 떠요 (에러 없음)`,
+    who,
+    path: '/home',
+    widths: [390],
+    steps: [['tap', '라이브러리'], ['wait', 1500], ['assertUrl', '^/library$'], ['tap', '라운지'], ['wait', 1500], ['assertUrl', '^/lounge$'], ['tap', '이벤트'], ['wait', 1500], ['assertUrl', '^/event$'], ['tap', '마이'], ['wait', 1500], ['assertUrl', '^/my$'], ['tap', '홈'], ['wait', 1500]],
+    expect: [['url', '^/home$'], ...BASIC],
+  })),
+);
+
+// ---- 사람별 흐름 2 (누르면 맞는 화면으로 · 에러 없이) ----
+SCENARIOS.push(
+  ...['guest', 'pending', 'linked', 'supporter'].map((who) => ({
+    id: `flow-settings-${who}`,
+    title: `${PERSONA_SCREENS[who].label}: 마이 톱니 → 설정 화면 (설정은 누구나 열려요)`,
+    who,
+    path: '/my',
+    widths: [390],
+    steps: [['tap', '설정', { wait: 1800 }], ['shot', 'settings']],
+    expect: [['url', '^/me/settings$'], ...BASIC],
+  })),
+  ...['guest', 'linked'].map((who) => ({
+    id: `flow-bell-${who}`,
+    title: `${PERSONA_SCREENS[who].label}: 홈 종 → 알림 화면`,
+    who,
+    path: '/home',
+    widths: [390],
+    steps: [['tap', '안 읽은 알림', { exact: false, wait: 1800 }], ['shot', 'noti']],
+    expect: [['url', '^/notifications$'], ...BASIC],
+  })),
+  {
+    id: 'flow-guest-first-lesson',
+    title: "비회원 홈 '1과 무료로 시작하기' → 1과가 열려요 (홈에 머물지 않음)",
+    who: 'guest',
+    path: '/home',
+    widths: [390],
+    steps: [['tap', '1과 무료로 시작하기', { wait: 2500 }], ['shot', 'lesson']],
+    expect: [['js', "location.pathname !== '/home' || '홈에서 안 넘어갔어요'"], ['noErrors']],
+  },
+  {
+    id: 'flow-guest-home-link',
+    title: "비회원 홈 '지점 회원이라면 연동 요청하기' → 지점 연동 화면",
+    who: 'guest',
+    path: '/home',
+    widths: [390],
+    steps: [['tap', '지점 회원이라면 연동 요청하기', { wait: 2000 }]],
+    expect: [['url', '^/onboarding/link$'], ['noErrors']],
+  },
+  {
+    id: 'flow-trial-home-booking',
+    title: "체험 예약 홈 '예약 내용 보기' → 예약 시트 (지점 · 시간)",
+    who: 'trial',
+    path: '/home',
+    widths: [390],
+    steps: [['tap', '예약 내용 보기', { wait: 1500 }], ['shot', 'sheet']],
+    expect: [...TRIAL_SHEET, ...BASIC],
+  },
+);
+SCENARIOS.push(
+  {
+    id: 'flow-noti-row-tap',
+    title: '알림: 안에 버튼이 있는 줄도 줄을 누르면 그 화면으로 가요 (버튼 안 버튼 에러 없음)',
+    who: 'linked',
+    path: '/notifications',
+    widths: [390],
+    steps: [['wait', 1500], ['tap', '소라님이 「1과 Cafe Complaint · 본학습」 퀘스트를 성공했어요!', { wait: 2000 }], ['shot', 'opened']],
+    expect: [['js', "location.pathname !== '/notifications' || '알림 화면에 머물렀어요'"], ['noErrors']],
+  },
+);
+SCENARIOS.push({
+  id: 'flow-noti-like',
+  title: "알림 '같이 갈래요?' 줄: 좋아요 버튼만 따로 눌려요 (줄이 같이 눌리지 않고 · 버튼 안 버튼 없이)",
+  who: 'linked',
+  path: '/notifications',
+  widths: [390],
+  // 좋아요 · 좋아요 취소는 누를 때마다 바뀌어서 testID 로 눌러요
+  steps: [['wait', 1500], ['tapId', 'noti-like', { wait: 900 }], ['shot', 'liked']],
+  expect: [['url', '^/notifications$'], ...BASIC],
+});

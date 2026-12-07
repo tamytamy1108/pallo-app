@@ -166,37 +166,59 @@ export default function NotificationsScreen() {
 
 function Row({ n, onPress }: { n: NotiRowView; onPress: () => void }) {
   const unread = !n.read;
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${n.title}${n.body ? `, ${n.body}` : ''}, ${n.time}${unread ? ', 안 읽음' : ''}`}
-      style={({ pressed }) => StyleSheet.flatten([styles.row, unread && styles.rowNew, pressed && styles.rowPressed])}>
-      {n.who ? (
-        <MemberFace size={38} bg={n.who.bg} body={n.who.body} />
-      ) : n.badge ? (
-        <LinkBadge kind={n.badge} />
-      ) : (
-        <View style={StyleSheet.flatten([styles.ic, { backgroundColor: ICON_BG[n.icon] }])}>
-          <LineIcon d={ICON_PATH[n.icon]} size={18} />
-        </View>
-      )}
-      <View style={styles.tx}>
-        <PText style={styles.txB}>{n.title}</PText>
-        {n.body ? (
-          <PText style={styles.txBody} color={Colors.inkSub} numberOfLines={2}>
-            {n.body}
-          </PText>
-        ) : null}
-        <PText style={styles.txS} color={Colors.inkSub}>
-          {n.time}
+  const [down, setDown] = useState(false);
+  const label = `${n.title}${n.body ? `, ${n.body}` : ''}, ${n.time}${unread ? ', 안 읽음' : ''}`;
+  // 그림 · 글은 읽기 장치에 따로 안 읽혀요 — 줄 버튼의 이름(label)으로 한 번만 읽어요
+  const hidden = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const, 'aria-hidden': true };
+  const face = n.who ? (
+    <MemberFace size={38} bg={n.who.bg} body={n.who.body} />
+  ) : n.badge ? (
+    <LinkBadge kind={n.badge} />
+  ) : (
+    <View style={StyleSheet.flatten([styles.ic, { backgroundColor: ICON_BG[n.icon] }])}>
+      <LineIcon d={ICON_PATH[n.icon]} size={18} />
+    </View>
+  );
+  const texts = (
+    <>
+      <PText style={styles.txB}>{n.title}</PText>
+      {n.body ? (
+        <PText style={styles.txBody} color={Colors.inkSub} numberOfLines={2}>
+          {n.body}
         </PText>
-        {n.like ? (
+      ) : null}
+      <PText style={styles.txS} color={Colors.inkSub}>
+        {n.time}
+      </PText>
+    </>
+  );
+  // [좋아요] 줄: 줄 전체 버튼을 뒤에 깔고 좋아요 버튼은 그 위에 따로 — 버튼 안에 버튼이 되지 않게 (웹 HTML 에러 · 읽기 장치 · 2026-12-07)
+  if (n.like)
+    return (
+      <View style={StyleSheet.flatten([styles.row, unread && styles.rowNew, down && styles.rowPressed])}>
+        <Pressable onPress={onPress} onPressIn={() => setDown(true)} onPressOut={() => setDown(false)} accessibilityRole="button" accessibilityLabel={label} style={StyleSheet.absoluteFill} />
+        <View pointerEvents="none" {...hidden}>
+          {face}
+        </View>
+        <View style={styles.tx} pointerEvents="box-none">
+          <View pointerEvents="none" {...hidden}>
+            {texts}
+          </View>
           <LikeButton n={n} />
-        ) : n.action ? (
-          <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={n.action} hitSlop={4} style={({ pressed }) => StyleSheet.flatten([styles.act, pressed && styles.actPressed])}>
+        </View>
+        {unread && <View pointerEvents="none" style={styles.dot} />}
+      </View>
+    );
+  // 그 밖: 줄 전체가 버튼 하나. [이어서 하기] 같은 글은 줄과 같은 곳으로 가서 버튼이 아닌 표시만 (버튼 안 버튼 없이)
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={n.action ? `${label}, ${n.action}` : label} style={({ pressed }) => StyleSheet.flatten([styles.row, unread && styles.rowNew, pressed && styles.rowPressed])}>
+      {face}
+      <View style={styles.tx}>
+        {texts}
+        {n.action ? (
+          <View style={styles.act}>
             <PText style={styles.actText}>{n.action} ›</PText>
-          </Pressable>
+          </View>
         ) : null}
       </View>
       {unread && <View style={styles.dot} />}
@@ -219,6 +241,7 @@ function LikeButton({ n }: { n: NotiRowView }) {
     <Pressable
       onPress={press}
       accessibilityRole="button"
+      testID="noti-like"
       accessibilityLabel={on ? '좋아요 취소' : '좋아요'}
       accessibilityState={{ selected: on }}
       hitSlop={4}
