@@ -52,7 +52,7 @@ function BitShape({ bit, size }: { bit: Bit; size: number }) {
   );
 }
 
-/* ───────── 바탕: 크림 → 분홍 ───────── */
+/* ───────── 바탕: 노을 하늘 (라벤더 → 장밋빛 → 금빛) ───────── */
 
 function PartyBackground({ width, height }: { width: number; height: number }) {
   // 웹에서는 크기를 직접 줘야 바탕이 카드 전체에 깔려요. 크기가 바뀌면 새로 그려요 — 폰은 무늬를 처음 크기로 기억해서 아래쪽이 빠졌어요 (크리스마스와 같은 고침 · 2026-12-03)
@@ -64,7 +64,7 @@ function PartyBackground({ width, height }: { width: number; height: number }) {
           <Stop offset="0.5" stopColor={NEWYEAR.mid} />
           <Stop offset="1" stopColor={NEWYEAR.bottom} />
         </LinearGradient>
-        {/* 핑크 바탕 위 흰 물방울 점 */}
+        {/* 바탕 위 흰 물방울 점 */}
         <Pattern id="nyDots" width={24} height={24} patternUnits="userSpaceOnUse">
           <Circle cx={6} cy={6} r={2} fill="#FFFFFF" fillOpacity={0.55} />
           <Circle cx={18} cy={18} r={2} fill="#FFFFFF" fillOpacity={0.55} />
@@ -185,7 +185,7 @@ const hopKf = css.keyframes({
 
 const SHEEP_FACE = '#4A4060';
 
-/** 빨간 고깔모자 · 빨간 목도리를 한 복슬복슬 양 (붉은 양의 해) — 종이 컷아웃 · 진한 테두리 */
+/** 빨간 고깔모자 · 빨간 목도리를 한 복슬복슬 붉은 양 (붉은 양의 해) — 종이 컷아웃 · 진한 테두리 */
 function Sheep({ size }: { size: number }) {
   return (
     <Svg width={size} height={size * (60 / 72)} viewBox="0 0 72 60">
@@ -199,17 +199,17 @@ function Sheep({ size }: { size: number }) {
       {/* 복슬복슬 몸 */}
       <Path
         d="M24 38 a7 7 0 0 1 3 -12 a8 8 0 0 1 12 -6 a8 8 0 0 1 13 0 a8 8 0 0 1 11 6 a7 7 0 0 1 2 12 a7 7 0 0 1 -9 7 a8 8 0 0 1 -12 1 a8 8 0 0 1 -12 -1 a7 7 0 0 1 -8 -7 Z"
-        fill={NEWYEAR.paper}
+        fill={NEWYEAR.wool}
         {...INK}
         strokeWidth={1.6}
       />
-      <Path d="M36 30 a3 3 0 0 1 5 -1 M48 33 a3 3 0 0 1 5 -1 M42 39 a3 3 0 0 1 5 -1" fill="none" stroke="#E6DCC8" strokeWidth={1.4} strokeLinecap="round" />
+      <Path d="M36 30 a3 3 0 0 1 5 -1 M48 33 a3 3 0 0 1 5 -1 M42 39 a3 3 0 0 1 5 -1" fill="none" stroke={NEWYEAR.woolCurl} strokeWidth={1.4} strokeLinecap="round" />
       {/* 귀 · 얼굴 */}
       <Ellipse cx={8} cy={30} rx={5} ry={2.6} fill={SHEEP_FACE} {...INK} transform="rotate(-25 8 30)" />
       <Ellipse cx={28} cy={28} rx={5} ry={2.6} fill={SHEEP_FACE} {...INK} transform="rotate(25 28 28)" />
       <Ellipse cx={18} cy={33} rx={9} ry={10} fill={SHEEP_FACE} {...INK} strokeWidth={1.6} />
       {/* 머리 위 털 뭉치 */}
-      <Path d="M11 25 a4 4 0 0 1 5 -4 a4 4 0 0 1 7 1 a4 4 0 0 1 2 5 Z" fill={NEWYEAR.paper} {...INK} />
+      <Path d="M11 25 a4 4 0 0 1 5 -4 a4 4 0 0 1 7 1 a4 4 0 0 1 2 5 Z" fill={NEWYEAR.wool} {...INK} />
       {/* 눈 · 볼 · 입 */}
       <Circle cx={14.5} cy={32} r={2} fill="#fff" />
       <Circle cx={21.5} cy={32} r={2} fill="#fff" />
@@ -229,7 +229,7 @@ function Sheep({ size }: { size: number }) {
   );
 }
 
-/* ───────── 아래: 분홍 언덕 · 연도 숫자 풍선 · 고깔모자 · 선물상자 ───────── */
+/* ───────── 아래: 눈 덮인 언덕 · 연도 숫자 풍선 · 고깔모자 · 선물상자 ───────── */
 
 /** 숫자 풍선 하나 (연도 네 자리) — 글자에 진한 테두리 */
 function DigitBalloon({ d, c, lift }: { d: string; c: string; lift: number }) {
@@ -250,6 +250,7 @@ function PartyHill({ still }: { still: boolean }) {
       {/* 언덕은 카드 폭에 맞춰 늘리고, 모자 · 선물은 따로 그려 카드 테두리 안쪽에 둬요 (좁은 폰에서 잘리지 않게) */}
       <Svg width="100%" height="100%" viewBox="0 0 370 120" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
         <Path d="M0 86 Q60 72 130 84 T260 80 T370 84 V120 H0 Z" fill={NEWYEAR.hill} stroke={NEWYEAR.ink} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+        <Path d="M0 104 Q90 96 185 103 T370 101 V120 H0 Z" fill={NEWYEAR.snowShade} />
       </Svg>
       {/* 고깔모자 (왼쪽 끝) · 선물상자 (오른쪽 끝) — 작게 · 바닥 가까이 (보상 상자 이름을 가리지 않게) */}
       <Svg width={24} height={36} viewBox="4 50 24 36" style={styles.hat}>

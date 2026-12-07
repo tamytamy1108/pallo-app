@@ -32,20 +32,25 @@ export const XMAS = {
   gold: '#FFD23F',
 };
 
-/** 새해 맵 색 — 쨍한 핫핑크 파티: 흰 물방울 점 · 진한 테두리 선 (글자는 다른 계절처럼 진한 색) */
+/** 새해 맵 색 — 붉은 양의 해 노을 하늘 (라벤더 → 장밋빛 → 금빛) · 흰 물방울 점 · 눈 덮인 언덕 · 진한 테두리 선 (글자는 다른 계절처럼 진한 색) */
 export const NEWYEAR = {
-  bg: '#FF8FC0',
-  top: '#FF8FC0',
-  mid: '#FF80B8',
-  bottom: '#FF6FAD',
-  hill: '#FF4D94',
+  bg: '#F3B3B8',
+  top: '#B3A6E6',
+  mid: '#F3B3B8',
+  bottom: '#FFD59E',
+  hill: '#F4F8FF',
+  // 눈 언덕 아래쪽 옅은 푸른 그늘
+  snowShade: '#E1EAF7',
+  // 붉은 양 털 (고깔모자 · 목도리 빨강과 구별되게 조금 더 주홍빛)
+  wool: '#F0645A',
+  woolCurl: '#F89A8E',
   ink: '#1E1A2B',
   paper: '#FFFDF7',
   red: '#E5414B',
   orange: '#FFB020',
   green: '#3FA65A',
   blue: '#5B8FE0',
-  // 핑크 바탕에 묻히지 않게 장식은 분홍 대신 보라
+  // 장식 색 (보라)
   purple: '#8B6CFF',
   gold: '#FFC93C',
 };
