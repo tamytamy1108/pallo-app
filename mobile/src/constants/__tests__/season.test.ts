@@ -20,7 +20,7 @@ describe('홈 스터디 맵 계절 (휴대폰 날짜)', () => {
     expect(seasonOf(new Date(2027, 0, 1, 0, 0, 1))).toBe('newyear');
   });
 
-  it('크리스마스 · 새해만 어두운 바탕', () => {
+  it('크리스마스 · 새해만 특별 계절 (계절 장식 대신 따로 그려요)', () => {
     expect(isSpecialSeason('xmas')).toBe(true);
     expect(isSpecialSeason('newyear')).toBe(true);
     expect(isSpecialSeason('winter')).toBe(false);
