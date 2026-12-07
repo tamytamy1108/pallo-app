@@ -933,7 +933,7 @@ SCENARIOS.push(
   },
 );
 // 학습 화면 답 칸 (스토리 · 영어 문제지만 같은 칸이 일본어 레슨에서도 쓰여요)
-for (const story of ['lesson-answertask--write', 'lesson-talkview--write', 'lesson-chalview--typing', 'lesson-storyview--partial', 'lesson34-sayblock--no-speak-write'])
+for (const story of ['lesson-answertask--write', 'lesson-talkview--write', 'lesson-storyview--partial', 'lesson34-sayblock--no-speak-write'])
   SCENARIOS.push({
     id: `imeja-${story}`,
     title: `(스토리) 일본어 조합 입력 · 학습 답 칸 ${story}: '朝ご飯' 이 그대로`,
@@ -975,3 +975,15 @@ SCENARIOS.push(
     expect: [fieldIs('한 줄 소개 (프로필에 보여요)', 'あ'.repeat(37) + '朝ご飯')],
   },
 );
+
+// 챌린지 쓰기는 [시작]을 눌러야 칸이 열려요 · 신문(lesson34-newspaper)은 결과 화면이라 글 칸이 없어요
+for (const [lang, id] of [['ja', 'imeja-lesson-chalview'], ['ko', 'ime-lesson-chalview']])
+  SCENARIOS.push({
+    id,
+    title: `(스토리) ${lang === 'ja' ? '일본어' : '한글'} 조합 입력 · Lv.1·2 챌린지 쓰기 ([시작] 뒤 답 칸): 그대로 들어가요`,
+    story: 'lesson-chalview--typing',
+    widths: [390],
+    steps: [['wait', 1500], ['tap', '시작'], ['wait', 700], ['imeAll', lang === 'ja' ? { lang: 'ja' } : {}]],
+    // 스토리 자체 play 가 [시작]을 다시 누르려다 콘솔 에러를 남겨서 noErrors 는 빼요 (입력 결과는 imeAll 이 봐요)
+    expect: [],
+  });
