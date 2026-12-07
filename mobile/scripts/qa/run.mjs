@@ -46,6 +46,18 @@ const urlOf = (s) => {
 
 const inject = (page) => page.eval(PAGE_CHECKS);
 
+/** 한글 한 음절을 자판으로 칠 때 보이는 조합 단계 (침 → ㅊ · 치 · 침) — 한글이 아니면 그 글자 하나 */
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const jamoSteps = (ch) => {
+  const c = ch.charCodeAt(0) - 0xac00;
+  if (c < 0 || c > 11171) return [ch];
+  const l = Math.floor(c / 588);
+  const v = Math.floor((c % 588) / 28);
+  const t = c % 28;
+  const open = String.fromCharCode(0xac00 + l * 588 + v * 28);
+  return t ? [CHO[l], open, ch] : [CHO[l], open];
+};
+
 /** 홈을 열면 (조금 늦게) 뜨는 공지 · 안내 팝업을 닫아요 — 2.5초 동안 아무 팝업도 없으면 끝 (없으면 그냥 지나가요) */
 async function dismissPopups(page, quietMs = 2500, maxMs = 12000) {
   const end = Date.now() + maxMs;
@@ -91,6 +103,25 @@ async function step(page, s, [kind, a, b], shots, w) {
       // 페이지에서 식 하나 (예: 기기 저장 비우기 → 처음 연 사람처럼)
       await page.eval(a);
       return;
+    case 'ime': {
+      // 한글 자판처럼 조합 입력: a = 칸 이름(aria-label) · b = 한 줄 글 (예: '아침') — 음절마다 자모를 조합하다 확정해요.
+      // Chrome IME 명령(Input.imeSetComposition = 조합 중 · Input.insertText = 확정). '\n' 은 줄 바꿈으로 확정
+      const ok = await page.eval(`(() => { const el = document.querySelector('[aria-label="${a}"]'); if (!el) return false; el.scrollIntoView({ block: 'center' }); el.focus(); return true; })()`);
+      if (!ok) throw new Error(`'${a}' 칸이 없어요`);
+      await sleep(250);
+      for (const ch of b) {
+        if (ch === '\n') await page.send('Input.insertText', { text: '\n' });
+        else {
+          for (const part of jamoSteps(ch)) {
+            await page.send('Input.imeSetComposition', { text: part, selectionStart: part.length, selectionEnd: part.length });
+            await sleep(60);
+          }
+          await page.send('Input.insertText', { text: ch });
+        }
+        await sleep(80);
+      }
+      return;
+    }
     case 'assertUrl': {
       // 단계 사이에서 화면 주소 확인 (탭을 눌렀는데 안 넘어가면 바로 멈춤)
       const path = await page.eval('location.pathname');
