@@ -790,3 +790,24 @@ SCENARIOS.push({
     ...BASIC,
   ],
 });
+
+// ---- 한글 조합 입력 (2026-12-07 점검): 치는 중에 글을 바꾸는 칸(챌린지 소개 줄 앞 •)이 조합을 깨면 '• ㅇ아침' 이 돼요 ----
+SCENARIOS.push({
+  id: 'flow-ime-challenge-intro',
+  title: '챌린지 열기 · 소개에 한글 두 줄(아침 ⏎ 운동)을 자판처럼 조합해서 치면 "• 아침 / • 운동" 그대로 (자모가 따로 안 남아요)',
+  who: 'linked',
+  path: '/challenge/new',
+  widths: [390],
+  steps: [['wait', 1500], ['ime', '챌린지 소개', '아침\n운동'], ['wait', 400], ['shot', 'intro']],
+  expect: [['js', `(() => { const v = document.querySelector('[aria-label="챌린지 소개"]').value; return v === '• 아침\\n• 운동' ? true : '소개 칸: ' + JSON.stringify(v); })()`], ...BASIC],
+});
+// 보통 칸도 같은 자판 입력으로 (재현 방법이 맞는지 — 이름 칸은 글을 안 바꿔요)
+SCENARIOS.push({
+  id: 'flow-ime-challenge-name',
+  title: '챌린지 열기 · 이름에 한글(아침 운동)을 자판처럼 조합해서 치면 그대로',
+  who: 'linked',
+  path: '/challenge/new',
+  widths: [390],
+  steps: [['wait', 1500], ['ime', '챌린지 이름', '아침 운동'], ['wait', 300]],
+  expect: [['js', `(() => { const v = document.querySelector('[aria-label="챌린지 이름"]').value; return v === '아침 운동' ? true : '이름 칸: ' + JSON.stringify(v); })()`]],
+});

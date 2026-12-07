@@ -38,6 +38,7 @@ import {
   type StartOpt,
 } from '@/data/challenge';
 import { haptic, sfx } from '@/lib/feedback';
+import { bulletClean, bulletFocus, bulletTyped } from '@/lib/bullet-lines';
 import { limitChars } from '@/lib/money-input';
 import { CHALLENGE_DESCRIPTION_MAX, CHALLENGE_TITLE_MAX, type ChallengeCreateBody } from '@/api/challenges';
 import { apiErrorMessage } from '@/api/errors';
@@ -70,12 +71,6 @@ const DUR_MAX = 100;
 /** 표현 목록: 이보다 많으면 찾기 · 나온 곳 칩 · 'N개 더 보기' (CH_PAGE) */
 const PAGE = 6;
 const SRC_KEYS = Object.keys(CH_SRC) as ChSrcKind[];
-/** 챌린지 소개: 줄마다 앞에 점(•)을 붙여요 (빈 줄은 그대로 — 적기 시작하면 붙어요) */
-const bulletize = (t: string) =>
-  t
-    .split('\n')
-    .map((l) => (!l.trim() || l.startsWith('• ') ? l : `• ${l.replace(/^\s*[•·\-*]\s*/, '')}`))
-    .join('\n');
 /** 만든 카드 → 미리보기(draftDaily) 값 (문구 · 카드 색) */
 const cardOf = (c?: MadeCard) => ({ pw: c ? c.words.map((w) => w.trim()).filter(Boolean) : [], pbg: c?.color, pdes: c?.design });
 /** 표현 챌린지 고르기 값 (서버 분류가 아니라 앱 안에서만 — 출시 뒤에 열어요) */
@@ -210,7 +205,7 @@ export function NewChallengeSheet({
         const body: Omit<ChallengeCreateBody, 'imagePath'> = {
           title: name.trim(),
           category: cat,
-          description: guide.trim(),
+          description: bulletClean(guide).trim(),
           startDate: isoOf(dayAfter(plan.off)),
           endDate: isoOf(dayAfter(plan.off + plan.D - 1)),
           verifyTimesPerWeek: weekly ? n : null,
@@ -334,7 +329,16 @@ export function NewChallengeSheet({
           <View style={styles.fl}>
             <FieldLabel req>챌린지 소개 · 한 줄에 하나씩</FieldLabel>
             {/* 한도에서 가운데에 넣으면 마지막 줄 끝이 잘렸어요 → 넘치면 앞 글 그대로 · 끝에 붙인 글만 한도까지 (lib/money-input limitChars · 2026-12-07) */}
-            <Field multiline value={guide} onChangeText={(t) => setGuide((g) => limitChars(g, bulletize(t), CHALLENGE_DESCRIPTION_MAX))} placeholder={CH_GD[look]} accessibilityLabel="챌린지 소개" />
+            {/* 줄 앞 점(•)은 치기 전에 미리 (누를 때 · Enter) — 치는 중에 붙이면 한글 조합이 깨져 '• ㅇ아침' 이 됐어요 (lib/bullet-lines · 2026-12-07) */}
+            <Field
+              multiline
+              value={guide}
+              onFocus={() => setGuide((g) => bulletFocus(g))}
+              onChangeText={(t) => setGuide((g) => limitChars(g, bulletTyped(g, t), CHALLENGE_DESCRIPTION_MAX))}
+              onBlur={() => setGuide((g) => bulletClean(g))}
+              placeholder={CH_GD[look]}
+              accessibilityLabel="챌린지 소개"
+            />
           </View>
           <View style={styles.fl}>
             <FieldLabel req>대표 이미지 · 사진 또는 카드</FieldLabel>
