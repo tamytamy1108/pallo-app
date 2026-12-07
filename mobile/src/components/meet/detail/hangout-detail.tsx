@@ -179,7 +179,7 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
           />
         ) : null}
         {/* 인사 남기기는 서버에 아직 없어요 — 멤버 목록만 */}
-        <MemberSection title={past ? '함께한 멤버' : '함께하는 멤버'} members={members} onHi={() => showToast('인사 남기기는 곧 열려요')} onHiDel={() => {}} />
+        <MemberSection title={past ? '함께한 멤버' : '함께하는 멤버'} members={members} onHi={() => showToast('인사 남기기는 커밍순이에요')} onHiDel={() => {}} />
         <SafetyNote />
       </DetailFrame>
 

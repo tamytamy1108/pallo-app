@@ -87,6 +87,10 @@ async function step(page, s, [kind, a, b], shots, w) {
     case 'wait':
       await sleep(a);
       return;
+    case 'reload':
+      // 앱을 껐다 켠 것처럼 (같은 사람 · 같은 주소)
+      await page.goto(urlOf(s), 4000);
+      return;
     case 'scroll':
       await page.scrollBy(a);
       return;
@@ -129,6 +133,11 @@ async function check(page, [kind, a, b]) {
     }
     case 'text':
       return (await page.eval(`__qa.hasText(${JSON.stringify(a)})`)) ? null : `'${a}' 가 안 보여요`;
+    case 'noTextMatch': {
+      // 화면 어디에도 이 정규식에 맞는 글이 없어야 해요 (정한 말 · 숨긴 기능이 다시 나타났는지)
+      const hit = await page.eval(`(() => { const m = document.body.innerText.match(new RegExp(${JSON.stringify(a)})); return m ? m[0] : null; })()`);
+      return hit ? `'${hit}' 가 보여요 (${b ?? a})` : null;
+    }
     case 'noText':
       return (await page.eval(`__qa.hasText(${JSON.stringify(a)})`)) ? `'${a}' 가 보이면 안 돼요` : null;
     case 'noClipped': {
@@ -177,7 +186,7 @@ async function runOne(chrome, s, w, hold = {}) {
     await page.viewport(w, s.height ?? 844);
     await page.goto(urlOf(s), s.story ? 2500 : 4000);
     await inject(page);
-    if (!s.story) await dismissPopups(page);
+    if (!s.story && s.autoDismiss !== false) await dismissPopups(page);
     for (const st of s.steps ?? []) await step(page, s, st, shots, w);
     await sleep(400);
     for (const c of s.expect ?? []) {

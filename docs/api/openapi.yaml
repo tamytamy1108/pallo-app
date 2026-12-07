@@ -1725,7 +1725,7 @@ paths:
 
         3) 카드 항목 추가: kind, hostCode · hostName · hostBranchName · isOfficial, posterWords, verifyMethod, schedule(주 n회 · 요일), requiredCount,
            myVerifiedCount, memberPreview(3명), likeCount, entryCount(표현), expression(표현 · 뜻 · 예문 · 출처), viewerSaved.
-        4) category 코드를 앱 값(study · habit · health · move · morning · free)과 맞춰 주세요 (CHALLENGE_CATEGORY 마스터데이터).
+        4) category 코드 → 앱 포스터 분류는 앱이 맞춰요 (2026-12-07 · data/challenge.ts chCatOfCode: LANGUAGE → study · EXERCISE → move · HABIT → habit, 모르는 코드는 free). 독서(READING) 같은 앱에 없는 분류는 기본 포스터가 '자유'로 나와요 — 관리자 categoryDefaults(GET /card-options)로 채우면 돼요.
       x-inventory: "#79"
       x-screens:
         - app/(tabs)/lounge.tsx
@@ -25047,17 +25047,17 @@ components:
           description: 내가 오늘 인증했는지
         hostCode:
           type: string
-          description: (추가) 연 사람 회원 코드
+          description: 연 사람 회원 코드 (2026-12-07 서버 목록 응답에 추가 — 카드 프로필을 누르면 이 코드로 프로필)
           example: M8F2K1
         hostName:
           type: string
-          description: (추가) 연 사람 이름
+          description: 연 사람 이름 (2026-12-07 서버 추가 · 상세 hostName 과 같은 값)
           example: 소라
         hostAvatarPath:
           type:
             - string
             - "null"
-          description: (추가 2026-12-04) 연 사람 얼굴 — 서버가 합성한 아바타 이미지 주소. 카드 네모 칸 왼쪽 아래 프로필 (상세 ChallengeDetail.hostAvatarPath 와 같은 값)
+          description: (2026-12-07 서버 추가 · participant 렌디션) 연 사람 얼굴 — 서버가 합성한 아바타 이미지 주소, 없으면 null. 카드 네모 칸 왼쪽 아래 프로필 (상세 ChallengeDetail.hostAvatarPath 와 같은 값)
         hostBranchName:
           type:
             - string

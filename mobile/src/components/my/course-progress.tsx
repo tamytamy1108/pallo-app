@@ -88,7 +88,7 @@ export function CourseProgressSheet({ open, onClose }: { open: boolean; onClose:
         <View style={[styles.hero, { backgroundColor: book.c }]}>
           <PText style={styles.heroK}>
             {book.lab ?? book.l}
-            {L ? '' : ' · 준비 중'}
+            {L ? '' : ' · 커밍순'}
           </PText>
           <PText style={styles.heroT}>{book.s ?? book.n}</PText>
           <PText style={styles.heroS}>{L ? emptyText : '교재가 들어오면 진도가 여기에 보여요'}</PText>

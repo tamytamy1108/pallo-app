@@ -55,7 +55,7 @@ export function MeetCard({ m, width }: { m: Meet; width: number }) {
 
   return (
     <Shadowed radius={16} style={{ width, opacity: m.closed ? 0.75 : past ? 0.8 : 1 }}>
-      <View style={styles.card}>
+      <View testID={`meet-card-${m.id}`} style={styles.card}>
         <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${m.title} 자세히 보기`}>
           <Poster id={m.id} slide={slide} height={150} wordSize={28} safeTop={34} />
           <View style={styles.tbar} pointerEvents="none">
@@ -116,10 +116,12 @@ const styles = StyleSheet.create({
   body: { paddingTop: 12, paddingHorizontal: 14, paddingBottom: 14, position: 'relative' },
   notch: { position: 'absolute', top: -15, width: 28, height: 28, borderRadius: 14, backgroundColor: Colors.cream, borderWidth: 2, borderColor: Colors.ink, zIndex: 2 },
   t: { fontFamily: Font.body900, fontSize: 16, lineHeight: 20.8 },
-  m: { flexDirection: 'row', gap: 12, marginTop: 5, overflow: 'hidden' },
+  // 날짜 · 장소 두 줄 (한 줄에 두면 좁은 폰에서 장소가 '연신내역 앞 카페 …' 로 잘렸어요 · 모든 카드 같은 높이 · 2026-12-07)
+  m: { gap: 2, marginTop: 5, overflow: 'hidden' },
   mi: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   shrink: { flexShrink: 1 },
   mt: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 19, color: Colors.inkSub },
-  foot: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 11 },
+  // 버튼 36 + 그림자 3 — 꺼진 버튼(모집 닫음)은 그림자가 없어 카드가 3 낮았어요 · 옆 카드와 같은 높이 (2026-12-07)
+  foot: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 11, minHeight: 39 },
   n: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
 });

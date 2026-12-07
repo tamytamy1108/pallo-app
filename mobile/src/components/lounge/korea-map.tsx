@@ -110,7 +110,7 @@ export function MiniMapCard() {
           </View>
           <View style={styles.ic}>
             <SparkIcon color="#fff" />
-            <PText style={styles.lgdText}>준비 중</PText>
+            <PText style={styles.lgdText}>커밍순</PText>
           </View>
         </View>
       </View>
