@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/meet/icons';
 import { PText, tightLines } from '@/components/ui/text';
@@ -178,7 +178,8 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
                   value={card.words[i] ?? ''}
                   onChangeText={(t) => setWord(i, t)}
                   onBlur={() => fitWord(i)}
-                  maxLength={maxLength}
+                  // 한도는 setWord(폭 기준 · 일본어 읽기 받기)가 재요 — 폰 기기 maxLength 는 일본어 읽기를 잘라서 웹에만 (ui/ime-text-input 과 같은 이유)
+                  maxLength={Platform.OS === 'web' ? maxLength : undefined}
                   autoCorrect={false}
                   placeholder={i ? `${example[i] ?? ''} (선택)` : `${example[i] ?? ''} *`}
                   placeholderTextColor="#9B94A6"

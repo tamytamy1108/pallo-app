@@ -2,6 +2,7 @@ import { forwardRef, useCallback, useLayoutEffect, useRef, useState, type Compon
 import { Keyboard, Platform, StyleSheet, TextInput, useWindowDimensions } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import { ImeTextInput } from '@/components/ui/ime-text-input';
 
 import { CARET_ROOM, useKeepVisible } from './form-scroll';
 
@@ -168,7 +169,7 @@ export const GrowInput = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
   }, [rest.value]);
 
   return (
-    <TextInput
+    <ImeTextInput
       {...rest}
       ref={setRef}
       multiline

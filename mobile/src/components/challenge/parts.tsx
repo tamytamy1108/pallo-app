@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { ImeTextInput } from '@/components/ui/ime-text-input';
 import { Keyboard, Platform, StyleSheet, TextInput, View, type StyleProp, type ViewInstance, type TextInputProps, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
@@ -223,7 +224,7 @@ export function Field({ multiline, style, ...rest }: TextInputProps & { style?: 
   return (
     <View style={[styles.field, multiline ? styles.fieldMulti : null, style]}>
       {/* 여러 줄 칸은 길게 쓰는 만큼 저절로 늘어나요 (GrowInput). 테두리는 바깥 칸이 그려요 */}
-      {multiline ? <GrowInput ring={false} placeholderTextColor="#9B94A6" style={[styles.fieldIn, styles.fieldInMulti]} {...rest} /> : <TextInput placeholderTextColor="#9B94A6" style={styles.fieldIn} {...rest} />}
+      {multiline ? <GrowInput ring={false} placeholderTextColor="#9B94A6" style={[styles.fieldIn, styles.fieldInMulti]} {...rest} /> : <ImeTextInput placeholderTextColor="#9B94A6" style={styles.fieldIn} {...rest} />}
     </View>
   );
 }
