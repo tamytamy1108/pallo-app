@@ -98,7 +98,7 @@ export function FeedbackBand({
   const good = kind === 'good';
   const ja = useJaBand();
   const title = ja ? reactTitleJa(en, kind) : en;
-  // 큰 글씨 리액션을 소리로 (영어는 영어 목소리 · 일본어 띠는 일본어 목소리 · 효과음 · 읽던 문장 뒤에 한 번 · 사용자 요청 2026-12-04)
+  // 큰 글씨 리액션은 읽어 주지 않아요 — 효과음만 (사용자 결정 2026-12-04)
   const line = fullKo ? ko : ko && ko.length <= BAND_KO_MAX ? ko : BAND_KO[kind];
   return (
     // 버튼을 안에 안 넣고 바로 아래 둘 때도 같은 간격 (리액션 ↔ 버튼 18)

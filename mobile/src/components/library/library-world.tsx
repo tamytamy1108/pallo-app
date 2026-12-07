@@ -278,7 +278,7 @@ function CurQuest({ world }: { world: LibWorld }) {
   if (i < 0) return null;
   return (
     // 누르면 섬 번호를 누른 것처럼 아래 카드가 열려요 (전엔 눌러도 반응이 없었어요 · 사용자 결정 2026-12-07)
-    <Pressable onPress={() => askFocus(world.id, i + 1)} accessibilityRole="button" accessibilityLabel={`${i + 1}번 ${world.sc[i][0]} 열기`} hitSlop={6} style={[styles.cur, styles.curSolid]}>
+    <Pressable testID="sit-pill" onPress={() => askFocus(world.id, i + 1)} accessibilityRole="button" accessibilityLabel={`${i + 1}번 ${world.sc[i][0]} 열기`} hitSlop={6} style={[styles.cur, styles.curSolid]}>
       <View style={styles.curNo}>
         <PText style={styles.curNoText}>{i + 1}</PText>
       </View>

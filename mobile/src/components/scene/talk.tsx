@@ -10,8 +10,8 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { editsOfParts, FeedbackChip, FixText, onlyContractions, WrongText } from '@/components/lesson/fix-text';
 import { levelUp } from '@/components/lesson/level-up';
 import { TalkFeedback } from '@/components/lesson/chat';
-import { aiBetter } from '@/api/ai';
-import { nrm } from '@/components/lesson34/text';
+import { aiBetter, aiFix } from '@/api/ai';
+import { plainOf } from '@/lib/ai-coach';
 import { GrowInput } from '@/components/ui/grow-input';
 import { offerChallenge } from '@/lib/chal-offer';
 import { Pressable } from '@/components/ui/pressable';
@@ -57,6 +57,7 @@ function talkCfg(X: Flow, more: MoreQ[], L: number) {
  * 말하기 · 쓰기 탭 (말하기가 어려워요면 처음부터 쓰기) · 전구 = 핵심 단어를 빈칸으로 둔 예시.
  * 끝나면 Great talk! — 내 말을 고쳐 보여 주고(분홍 취소선 → 초록) 표현함에 저장할 수 있어요.
  */
+
 export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWithContent }) {
   // 아래 입력 칸 · 완료 칸이 홈 바(아이폰 아래 막대)에 걸리지 않게 (점검 2026-12-05)
   const insets = useSafeAreaInsets();
@@ -87,6 +88,8 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const [draft, setDraft] = useState('');
   const [over, setOver] = useState(false);
   const retried = useRef<Record<number, true>>({});
+  // 이 대화에서 이미 보여 준 '자연스럽게 말하기' 문장 — 같은 예시를 두 번 보여 주지 않아요 (사용자 요청 2026-12-07)
+  const shownNat = useRef(new Set<string>());
   // 키보드가 오르내리면 아래 입력 줄이 같은 프레임에 따라가고(useKeyboardLift), 맨 아래를 보고 있었으면 대화도 같이 붙어 올라가요 (2026-12-04)
   const kbBox = useRef<ComponentRef<typeof View>>(null);
   const kb = useKeyboardLift(kbBox);
@@ -150,15 +153,34 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     const base = fx.fixed ? fx.text : v;
     // 레슨 대화와 같은 규칙(lesson/level-up): 알아볼 수 없는 답 · 짧은 답도 모범 답으로 '자연스럽게 말하기' — 장면 표현 규칙(sceneNatural)을 먼저 봐요
     // (전에는 장면 표현 규칙에 걸릴 때만 나와서 장난 글자엔 아무 교정이 없었어요 · 2026-12-04)
-    const nat = levelUp(v, base, C.replies[i] ?? [], { ja, natural: sceneNatural })?.text;
+    // 이미 보여 준 예시는 빼고 골라요 — 같은 질문에 다시 답해도 같은 문장이 또 나오지 않게 (2026-12-07)
+    const fresh = (C.replies[i] ?? []).filter((r) => !shownNat.current.has(plainOf(r)));
+    let nat = levelUp(v, base, fresh, { ja, natural: sceneNatural })?.text;
+    if (nat && shownNat.current.has(plainOf(nat))) nat = undefined;
+    // 규칙으로 다듬을 게 없어도 자연스럽게 말하기는 늘 보여 줘요 — 이 질문의 아직 안 보여 준 모범 답 (AI 가 더 나은 문장을 주면 바꿔요 · 사용자 요청 2026-12-07)
+    if (!nat) nat = fresh.find((r) => plainOf(r) !== plainOf(base) && plainOf(r) !== plainOf(v));
+    if (nat) shownNat.current.add(plainOf(nat));
     const me: Extract<Msg, { who: 'me' }> = { who: 'me', en: v, k: i, ...fix, ...(nat ? { better: nat } : {}) };
-    // 일본어도 같은 AI 자연스럽게 말하기를 받아요 (lang ja · 가짜 서버는 영어 규칙이라 그대로 돌려줘서 안 보여요)
-    void aiBetter({ kind: 'better', text: base, question: C.lines[i]?.[0] ?? '', keywords: [], stepId: 'scene-talk', ...(ja ? { lang: 'ja' } : {}) }).then((r) => {
+    const mine = (x: Msg) => x.who === 'me' && x.en === v && x.k === me.k;
+    const lang = ja ? { lang: 'ja' } : {};
+    // 바른 문장: AI 교정(kind fix — 맞춤법 · 문법 · 어순 · 낱말만 고치고 내 말은 그대로)이 다르게 고치면 그걸로 (전엔 앱 안 규칙 사전에 있는 실수만 고쳐서 대부분 안 떴어요 · 2026-12-07)
+    // 그 바른 문장에서 출발해 AI 가 자연스럽게 말하기를 다듬어요. 일본어도 같은 AI 를 받아요 (가짜 서버는 규칙 교정)
+    void aiFix({ kind: 'fix', text: v, stepId: 'scene-talk', ...lang })
+      .then((f) => {
+        const fixed = f.fixed.trim();
+        const changed = !!fixed && plainOf(fixed) !== plainOf(v);
+        if (changed)
+          setLog((l) => l.map((x) => (mine(x) && x.who === 'me' ? { ...x, fixed, why: f.why.join(' · ') || x.why, ...(x.better && plainOf(x.better) === plainOf(fixed) ? { better: undefined } : {}) } : x)));
+        const from = changed ? fixed : base;
+        return aiBetter({ kind: 'better', text: from, question: C.lines[i]?.[0] ?? '', keywords: [], stepId: 'scene-talk', ...lang }).then((r) => ({ r, from }));
+      })
+      .then(({ r, from }) => {
         const b = r.better.trim();
-        const plain = (x: string) => nrm(x).toLowerCase().replace(/[.!?。．？！\s]+$/, '').trim();
-        if (!b || plain(b) === plain(base) || plain(b) === plain(v)) return;
-        setLog((l) => l.map((x) => (x.who === 'me' && x.en === v && x.k === me.k ? { ...x, better: b } : x)));
-      });
+        if (!b || plainOf(b) === plainOf(from) || plainOf(b) === plainOf(v) || shownNat.current.has(plainOf(b))) return;
+        shownNat.current.add(plainOf(b));
+        setLog((l) => l.map((x) => (mine(x) ? { ...x, better: b } : x)));
+      })
+      .catch(() => {});
     sfx('tap');
     setDraft('');
     setEx(false);
@@ -484,7 +506,8 @@ function TalkEnd({ X, C, log, dict, used, scene, L }: { X: Flow; C: { lines: [st
         {pairs.map((m, k) => {
           const r = marked(fixParts(m.en, dict), X.mis);
           // 내 답은 바른 문장으로 고친 판 (고친 낱말 초록) · 자연스럽게 말하기가 있으면 아래에 (대화 중 칸과 같아요 · 2026-12-03)
-          const shown = r.fixed ? r.text : m.en;
+          // 대화 중에 AI 가 고친 바른 문장(m.fixed)이 있으면 그걸로 — 끝 화면과 대화 칸이 같게 (검토 반영 2026-12-07)
+          const shown = m.fixed ?? (r.fixed ? r.text : m.en);
           const nat = m.better && !onlyContractions(shown, m.better) ? m.better : null;
           return (
             <View key={k} style={styles.it}>
@@ -498,8 +521,8 @@ function TalkEnd({ X, C, log, dict, used, scene, L }: { X: Flow; C: { lines: [st
               </View>
               {/* 저장 버튼은 칸 안 오른쪽 · 세로 가운데 (놓친 미션 줄과 같은 안쪽 여백 · 2026-12-04 칸 밖으로 삐져나오던 것 고침) */}
               <View style={styles.itA}>
-                <View style={styles.flex}>{r.fixed ? <FixText text={shown} from={m.en} style={styles.itText} /> : <PText style={styles.itText}>{shown}</PText>}</View>
-                <SaveMine original={m.en} text={r.text} fixed={r.fixed} source={`${scene.title} · AI 미션 대화`} />
+                <View style={styles.flex}>{m.fixed || r.fixed ? <FixText text={shown} from={m.en} style={styles.itText} /> : <PText style={styles.itText}>{shown}</PText>}</View>
+                <SaveMine original={m.en} text={shown} fixed={!!m.fixed || r.fixed} source={`${scene.title} · AI 미션 대화`} />
               </View>
               {nat ? (
                 <View style={styles.itNat}>

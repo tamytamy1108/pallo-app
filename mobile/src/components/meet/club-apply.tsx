@@ -193,14 +193,14 @@ export function ClubApplySheet({ c, open, onClose, onClosed }: { c: Club; open: 
         <FieldLabel>진행 상황</FieldLabel>
         <View style={[styles.status, bad && styles.statusBad]}>
           {c.at ? <Row k="보낸 날" v={dayLabel(c.at)} /> : null}
-          {c.editedAt && wait ? <Row k="고친 날" v={`${dayLabel(c.editedAt)} · 고친 내용으로 검토해요`} /> : null}
+          {c.editedAt && wait ? <Row k="수정한 날" v={`${dayLabel(c.editedAt)} · 수정한 내용으로 검토해요`} /> : null}
           <Row k="상태" v={bad ? '거절됐어요' : wait ? '매니저 검토 중' : '승인됐어요 · 내가 호스트예요'} color={bad ? RED : Colors.purple} />
           {bad ? <Row k="이유" v={c.rejected!.reason} /> : null}
           <PText style={[styles.stNote, keepAll]}>
             {bad
-              ? '이유를 확인하고 다시 신청할 수 있어요. 내용을 고치려면 지우고 새로 만들어 주세요.'
+              ? '이유를 확인하고 다시 신청할 수 있어요. 내용을 수정하려면 지우고 새로 만들어 주세요.'
               : wait
-                ? `매니저가 확인하고 ${CLUB_RULE.reviewDays} 안에 알림으로 알려 드려요. 승인 전까지 내용을 고칠 수 있어요. 승인되면 지도에 보이고, 나는 이 동아리의 호스트가 돼요.`
+                ? `매니저가 확인하고 ${CLUB_RULE.reviewDays} 안에 알림으로 알려 드려요. 승인 전까지 내용을 수정할 수 있어요. 승인되면 지도에 보이고, 나는 이 동아리의 호스트가 돼요.`
                 : '이 동아리의 호스트예요. 관리에서 멤버에게 호스트를 넘길 수 있어요.'}
           </PText>
         </View>

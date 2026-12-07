@@ -11045,16 +11045,14 @@ paths:
 
         이동형 · 상세형 (2026-12-07, 추가만): 줄마다 display 'LINK' | 'DETAIL' 이 와요 (백엔드 NotificationDisplay — MemberNotificationType 마다 생성자 인자로 정해요). LINK = 누르면 meta 가 가리키는 화면으로(지금 동작). DETAIL = 본문(body)에 사유 · 적용일 · 바뀐 내용 · 제재 내용 · 관리자 메시지가 있어 누르면 알림 상세 화면(/notifications/{id} · GET /me/notifications/{id})에서 본문 전체 + 갈 곳이 있으면 '○○ 보러 가기'. 공지 게시(meta NOTICE) · 버그 보고 답변(meta BUG_REPORT) · 받은 '같이 갈래요?'(meta SESSION_INVITE)는 늘 LINK. 칸이 없는 옛 서버 응답이면 앱은 LINK 로 봐요. 상세 내용은 단순 텍스트로 body(= member_notifications.content) 에 써요 — 따로 구조화된 칸은 없어요.
 
-        이벤트 변경 알림 EVENT_PLAN_CHANGED (DETAIL, 2026-12-07): 지점이 이벤트의 날짜 · 시간(시작 · 끝) · 장소(이름 · 주소 · 상세 주소) · 참가비 · 입금 계좌(은행 · 계좌번호 · 예금주) 중 하나라도 바꾸면 신청자 + 주최 회원이 받아요 (제목 · 소개 · 정원 · 사진만 바뀌면 안 보내요 · 끝난 이벤트는 안 보내요). title "'{제목}' 이벤트 안내가 바뀌었어요", body 는 바뀐 항목만 줄마다 "항목: 전 → 후" (순서 날짜 · 시간 · 장소 · 참가비 · 입금 계좌, 무료는 '무료', 계좌 없음은 '없음', 주소가 바뀌면 장소 이름 뒤 괄호에 주소). 예: "날짜: 12월 20일(토) → 12월 27일(토)
-참가비: 무료 → 10,000원
-입금 계좌: 없음 → 국민 123-45-678 (홍길동)". 푸시 배너 본문은 바뀐 항목 이름만 한 줄("날짜 · 장소가 바뀌었어요"). meta REFERENCE {EVENT, 이벤트 id} → 상세의 [이벤트 보러 가기].
+        이벤트 변경 알림 EVENT_PLAN_CHANGED (DETAIL, 2026-12-07): 지점이 이벤트의 날짜 · 시간(시작 · 끝) · 장소(이름 · 주소 · 상세 주소) · 참가비 · 입금 계좌(은행 · 계좌번호 · 예금주) 중 하나라도 바꾸면 신청자 + 주최 회원이 받아요 (제목 · 소개 · 정원 · 사진만 바뀌면 안 보내요 · 끝난 이벤트는 안 보내요). title "'{제목}' 이벤트 안내가 바뀌었어요", body 는 바뀐 항목만 줄마다 "항목: 전 → 후" (순서 날짜 · 시간 · 장소 · 참가비 · 입금 계좌, 무료는 '무료', 계좌 없음은 '없음', 주소가 바뀌면 장소 이름 뒤 괄호에 주소). 예: "날짜: 12월 20일(토) → 12월 27일(토) / 참가비: 무료 → 10,000원 / 입금 계좌: 없음 → 국민 123-45-678 (홍길동)" (실제로는 / 자리가 줄바꿈). 푸시 배너 본문은 바뀐 항목 이름만 한 줄("날짜 · 장소가 바뀌었어요"). meta REFERENCE {EVENT, 이벤트 id} → 상세의 [이벤트 보러 가기].
       x-status: change
       x-backend: MobileNotificationV2Controller GET /app/api/v2/me/notifications?category=&cursor=&limit= →
         NotificationFeedResponse {items[NotificationItemResponse {id, type, category, title, body, read, createdAt,
         meta, actor, display}], nextCursor, unreadCount} (v1 MobileNotificationController GET ?page=&pageSize=&read=&keyword= →
         {rows, totalCount, unreadCount} 도 남아 있음)
       x-gap: v2 category 는 지금 NOTICE 하나뿐 — 학습 · 라운지 · 이벤트 탭 값을 늘려 주세요(category 없는 알림은 '전체'에만).
-        행에 actor(MemberSummary, 사람이 보낸 알림이면 얼굴) 를 추가해 주세요. type 에 학습
+        (actor 는 2026-12-07 들어옴 — NotificationActorResponse {code, name, avatarPath}.) type 에 학습
         알림(내일 세션 · 예습 남음) · 라운지 반응(댓글 · 챌린지 인증) · 이벤트 마감 · 공지 새 글 이 없어요 → 값 추가
         필요. 비회원이 회원 전용 화면 알림(/me/notes ·
         /me/pass · /me/study · /me/change)을 누르면 앱이 체험 안내 시트로 막아요 — 서버는 그대로 내려 줘도
@@ -11119,7 +11117,7 @@ paths:
         화면: app/notifications/[id].tsx (상세형 알림 줄을 누르거나 상세형 푸시를 열 때)
         v2 (2026-12-07): 목록 한 줄(NotificationFeedV2 items)과 같은 모양 — display · meta 포함. 내 회원 알림만 — 남의 알림 · 없는 알림 · 공지 게시 알림 id 면 404 (공지는 /notices/{id}).
         읽음은 바꾸지 않아요 — 상세를 연 앱이 PATCH /me/notifications/{id}/read 를 불러요 (목록과 같은 관례).
-      x-status: new
+      x-status: existing
       x-backend: MobileNotificationV2Controller GET /app/api/v2/me/notifications/{id} → NotificationFeedReadService.one → NotificationItemResponse
       x-screens:
         - app/notifications/[id].tsx
@@ -13219,7 +13217,7 @@ paths:
       x-status: existing
       x-backend: MobileProsNoteV2Controller GET /app/api/v2/me/pros-notes?box&courseId&cursor&limit →
         ProsNotePageV2Response (items[] = note(ProsNoteSummaryResponse) · unread, nextCursor)
-      x-gap: 오늘 준비 중 노트(PN_WAIT) · 고마워요 수 — 서버에 없어 앱이 안 그려요
+      x-gap: 고마워요 수 — 서버에 없어 앱이 안 그려요 (오늘 준비 중 노트는 GET /me/pros-notes/preparing, 2026-12-07)
       x-inventory: "#44"
       x-screens:
         - app/me/notes/index.tsx
@@ -14425,32 +14423,36 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
       x-domain: my
-  /pros-notes/incoming:
+  /me/pros-notes/preparing:
     get:
       tags:
         - 프로 노트
-      operationId: getIncomingProsNote
+      operationId: listPreparingProsNotes
       summary: 오늘 준비 중인 노트
       description: >
-        화면: notes/index.tsx · pro-note-card.tsx '오늘 5팀 노트 준비 중 · 22:20에 수업이 끝나면
+        화면: app/me/notes/index.tsx 맨 위 · components/account/pro-note-card.tsx '오늘 5팀 노트 준비 중 · 22:20에 수업이 끝나면
         Sunny 프로님이 보내 줘요'
 
-        오늘 내가 출석한 회차가 있고 아직 노트가 안 왔으면 그 회차, 없으면 204.
-      x-status: new
+        규칙 (2026-12-07): 오늘 회차에 리더가 아닌 자리로 체크인했고, 같은 테이블 리더의 노트가 아직 초안이면 한 건씩 와요
+        (리더가 출석하면 초안이 바로 생겨요). 회차 시각순, 없으면 빈 목록. noteId 는 목록 키로만 — 보내기 전엔 열 수 없어요(GET /me/pros-notes/{id} 404).
+        course.endTime 이 '보내 줘요' 시각. 리더가 보내면 받은 노트 목록(GET /me/pros-notes)으로 옮겨 가요.
+      x-status: existing
+      x-backend: MobileProsNoteV2Controller GET /app/api/v2/me/pros-notes/preparing → List<ProsNotePreparingV2Response {noteId,
+        course(ProsNoteCourseResponse), leaderName}>
       x-inventory: "#44"
       x-screens:
         - app/me/notes/index.tsx
         - components/account/pro-note-card.tsx
-      x-app-code: data/account.ts PN_WAIT
+      x-app-code: api/pros-notes.ts fetchProsNotesPreparing · api/use-pros-note.ts useNoteWait (가짜 서버 = PN_WAIT)
       responses:
         "200":
-          description: OK
+          description: OK — 없으면 빈 목록
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProsNoteCourse"
-        "204":
-          $ref: "#/components/responses/NoContent"
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProsNotePreparing"
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
@@ -14754,7 +14756,7 @@ paths:
         화면: 프로가 출석 체크하면 바로 열리는 노트 쓰기 (check-in 응답의 prosNoteId) · 홈 카드 '프로스 노트 이어 쓰기'.
         회원이 받는 노트 화면(app/me/notes/[id].tsx)과 같은 모양에 아래 버튼만 [항목 더하기] · [반에 보내기].
 
-        규칙: 그 노트를 만든 프로(또는 hq)만. 보내기 전에는 회원 화면에 '오늘 준비 중'(GET /pros-notes/incoming).
+        규칙: 그 노트를 만든 프로(또는 hq)만. 보내기 전에는 회원 화면에 '오늘 준비 중'(GET /me/pros-notes/preparing).
       x-status: new
       x-roles:
         - pro
@@ -28891,6 +28893,20 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/MyPayment"
+    ProsNotePreparing:
+      type: object
+      description: 백엔드 ProsNotePreparingV2Response — 오늘 받게 될, 리더가 아직 쓰는 중인 노트 한 건 (2026-12-07)
+      required: [noteId, course, leaderName]
+      properties:
+        noteId:
+          type: string
+          format: uuid
+          description: 그 초안의 id — 목록 키로만 써요 (보내기 전엔 열 수 없음)
+        course:
+          $ref: "#/components/schemas/ProsNoteCourse"
+        leaderName:
+          type: string
+          description: 쓰는 리더의 앱 표시명 (앱 미연동 리더면 회원 이름)
     ProsNoteCourse:
       type: object
       description: 백엔드 ProsNoteCourseResponse (+ (추가) teamName · proName)

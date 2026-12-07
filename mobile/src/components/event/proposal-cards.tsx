@@ -157,7 +157,7 @@ function statusNote(q: Proposal) {
     case 'APPROVED':
       return '매니저가 확정했어요. 확정된 날짜 · 시간 · 장소로 이벤트 탭에 올라갔어요. 이벤트가 끝나면 이 카드는 저절로 사라져요.';
     case 'REJECTED':
-      return `${q.rejectionReason ? `매니저 메모 · ${q.rejectionReason}\n` : '이번에는 열기 어려워요. '}고쳐서 다시 제안하거나, 확인했으면 목록에서 지워 주세요.`;
+      return `${q.rejectionReason ? `매니저 메모 · ${q.rejectionReason}\n` : '이번에는 열기 어려워요. '}수정해서 다시 제안하거나, 확인했으면 목록에서 지워 주세요.`;
     default:
       return '지점 매니저가 확인하고 있어요. 확정되면 이벤트 탭에 올라가요.';
   }

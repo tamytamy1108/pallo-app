@@ -15,9 +15,9 @@ import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 
 import { Body, Foot, useRunner } from '../frame';
-import { BetterBox, TopPart, UpgradeCard } from '../parts';
-import { aiBetter } from '@/api/ai';
-import { aiFix, junkWith, phraseRe, upgradeOf, words } from '../text';
+import { BetterBox, jaOf, TopPart, UpgradeCard } from '../parts';
+import { coach, pickNatural, samePlain, useShown, type CoachResult } from '@/lib/ai-coach';
+import { aiFix, junkWith, naturalOf, phraseRe, upgradeOf, words } from '../text';
 import type { ExprsTask } from '../types';
 import { CardHead, EndNote, FootRow, GoBtn, Msg, Spk, SUB } from '../ui';
 import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
@@ -53,8 +53,11 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
   };
   // 다 쓰면 검수 화면: 칸마다 교정 · 더 좋은 문장 · 지문 예문
   const [review, setReview] = useState(false);
-  // AI 교정 (경험 말하기 · Before/After · 팔로로 대화와 같은 /ai/feedback · 2026-12-02): 칸 번호 → AI 가 고친 문장
-  const [aiB, setAiB] = useState<Record<number, string>>({});
+  // AI 교정 (경험 말하기 · Before/After · 팔로로 대화와 같은 /ai/feedback · 2026-12-02): 칸 번호 → AI 바른 문장 · 자연스럽게 말하기
+  // (전엔 kind better 결과를 바른 문장으로 써서 키워드 예문을 덧붙인 문장이 '바른 문장'에 떴어요 — 바른 문장은 kind fix, 자연스럽게 말하기는 kind better · 2026-12-07)
+  const [aiB, setAiB] = useState<Record<number, CoachResult>>({});
+  // 이 화면에서 이미 보여 준 자연스럽게 말하기 — 칸마다 같은 문장이 또 나오지 않게
+  const shown = useShown();
   // 켜지는 카드: 표현이 들어가고 · 4단어 이상 · 엉터리(dodge asdf qwer)가 아닌 영어 문장 (2026-12-02)
   const good = (i: number, x: string) => phraseRe(t.items[i][0]).test(x) && words(x) >= 4 && !junkWith(x, t.items[i][0]);
   const ok = (i: number) => good(i, v[i] ?? '');
@@ -112,16 +115,20 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
     t.items.forEach(([w, m, ex], i) => {
       const mine = (v[i] ?? '').trim();
       if (!mine || junkWith(mine, w)) return;
-      void aiBetter({ kind: 'better', text: mine, question: `Make a sentence with “${w}”.`, keywords: [[w, m, ex]], stepId: 'exprs' }).then((r) => {
-        const b = r.better.trim();
-        if (b && b.toLowerCase().replace(/[.!?]$/, '') !== mine.toLowerCase().replace(/[.!?]$/, '')) setAiB((a) => ({ ...a, [i]: b }));
+      // 규칙 교정을 먼저 → 그 위에서 AI 교정 → 바른 문장에서 AI 자연스럽게 말하기 (없으면 규칙으로 다듬은 문장 · 지문 예문 · 내 말 · 이미 보여 준 문장은 빼요)
+      const F = aiFix(mine, []);
+      const ja = jaOf(w);
+      void coach({ text: F.changed ? F.text : mine, ja, question: `Make a sentence with “${w}”.`, keywords: [[w, m, ex]], stepId: 'exprs' }).then((c) => {
+        const fixed = c.fixed && !samePlain(c.fixed, mine) ? c.fixed : F.changed ? F.text : null;
+        const better = pickNatural([c.better, ja ? null : naturalOf(fixed ?? mine)?.text], shown, [mine, fixed, ex]);
+        setAiB((a) => ({ ...a, [i]: { fixed, why: c.fixed ? c.why : F.why, better } }));
       });
     });
   };
   if (review) {
     const rows = t.items.map(([w, m, ex], i) => ({ i, w, m, ex, mine: (v[i] ?? '').trim() })).filter((r) => r.mine);
     // 고칠 문장: AI 가 고쳤거나(없으면 규칙 교정) 엉터리 문장
-    const fixOf = (r: (typeof rows)[number]) => (junkWith(r.mine, r.w) ? null : aiB[r.i] ?? (aiFix(r.mine, []).changed ? aiFix(r.mine, []).text : null));
+    const fixOf = (r: (typeof rows)[number]) => (junkWith(r.mine, r.w) ? null : aiB[r.i] ? aiB[r.i].fixed : aiFix(r.mine, []).changed ? aiFix(r.mine, []).text : null);
     const fixN = rows.filter((r) => fixOf(r) || junkWith(r.mine, r.w)).length;
     return (
       <>
@@ -134,6 +141,7 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
             const junk = junkWith(r.mine, r.w);
             const up = junk ? null : upgradeOf(fx ?? F.text);
             const used = phraseRe(r.w).test(r.mine);
+            const nat = junk ? null : aiB[r.i]?.better;
             return (
               <Appear key={r.w} kind="tkRise" delay={k * 90}>
                 <View style={styles.rv}>
@@ -154,10 +162,12 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
                   {junk ? (
                     <Note k="다시 써 봐요" color="#C2416B" bg="#FBE1E8" text="알아볼 수 없는 말이 섞여 있어요" />
                   ) : fx ? (
-                    <BetterBox r={{ kind: 'better', better: fx, why: aiB[r.i] ? [] : F.why }} soundOff={rt.soundOff} from={r.mine} />
+                    <BetterBox kind="fix" r={{ kind: 'better', better: fx, why: aiB[r.i]?.why ?? F.why }} soundOff={rt.soundOff} from={r.mine} />
                   ) : used ? (
                     <Note k="좋아요" color="#2F6B2A" bg="#EAF6E7" text="고칠 곳이 없어요" />
                   ) : null}
+                  {/* 자연스럽게 말하기: 바른 문장에서 AI 가 다듬은 문장 (바른 문장과 따로 · 2026-12-07) */}
+                  {nat ? <BetterBox kind="nat" r={{ kind: 'better', better: nat, why: [] }} soundOff={rt.soundOff} from={fx ?? r.mine} /> : null}
                   {up ? <UpgradeCard from={up.from} to={up.to} ko={up.ko} soundOff={rt.soundOff} source={rt.source} /> : null}
                   {r.ex ? <Note k="지문에서는" color={SUB} bg={Colors.cream} text={r.ex} soundOff={rt.soundOff} /> : null}
                 </View>

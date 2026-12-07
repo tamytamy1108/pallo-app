@@ -201,7 +201,7 @@ function LinkSheet({ r, retryable, onClose, onRetry }: { r: LinkRequestRow | nul
         : !retryable
           ? '이미 연동된 지점이 있어서 다시 요청하지 않아도 돼요.'
           : r.canRetry
-            ? '지점에 등록한 이름 · 번호와 같게 고쳐서 다시 요청해 보세요.'
+            ? '지점에 등록한 이름 · 번호와 같게 수정해서 다시 요청해 보세요.'
             : '이 지점에는 이 뒤에 다시 보낸 요청이 있어요.';
   return (
     <Sheet

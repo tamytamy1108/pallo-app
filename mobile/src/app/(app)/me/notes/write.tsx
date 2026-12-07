@@ -351,7 +351,7 @@ function Writer({ note }: { note: WriteNote }) {
         title="이 질문을 등록할까요?"
         message={pending?.kind === 'ask' ? `"${pending.text}"\n등록하면 AI가 바로 답을 달아요` : ''}
         confirmLabel="등록"
-        cancelLabel="고칠게요"
+        cancelLabel="수정할게요"
         onConfirm={() => pending?.kind === 'ask' && confirmAsk(pending.text)}
         onCancel={() => setPending(null)}
       />
@@ -485,10 +485,11 @@ export default function ProNoteWriteGate() {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingTop: 8, gap: 10 },
+  // 제목 줄 아래 첫 칸까지 16 (안 보낸 노트 띠든 날짜 줄이든 · 화면 공통 — 날짜 줄은 위 여백 0)
+  body: { paddingTop: 16, gap: 10 },
   right: { alignSelf: 'center', paddingHorizontal: 4 },
   dock: { flex: 1, gap: 10 },
-  dh: { gap: 2, paddingVertical: 2, paddingHorizontal: 2 },
+  dh: { gap: 2, paddingBottom: 2, paddingHorizontal: 2 },
   dhRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   dhB: { fontFamily: Font.display, fontSize: 22, lineHeight: 28 },
   moveBtn: { height: 30, paddingHorizontal: 12, borderRadius: 15, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center' },

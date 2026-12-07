@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useIsFocused, type Href } from 'expo-router';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { apiErrorMessage } from '@/api/errors';
@@ -17,8 +18,10 @@ import { LibraryWorld, noteLibTouch, type LibWorld } from '@/components/library/
 import { islandFor, libStore, markMapSeen, myIslandBooks, nextLessonNo, nextSceneNo, pickIsland, recentSitMap, sceneDone, sceneResume, setLib, useProgressVersion } from '@/components/library/library-state';
 import { ToTop } from '@/components/library/to-top';
 import { FLAT_MAPS } from '@/components/library/world/flat-maps';
+import { RevealAboveTabsContext, revealOffset } from '@/components/library/world/reveal';
 import { MAP_PRESETS } from '@/components/library/world/presets';
 import type { WorldSC } from '@/components/library/world/scenes';
+import { TAB_BAR, tabBarBottom } from '@/components/tab-bar';
 import { Raised } from '@/components/ui/raised';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { showToast } from '@/components/ui/toast';
@@ -70,6 +73,20 @@ export default function LibraryScreen() {
   const [jump, setJump] = useState<{ lv: number; at: number } | null>(null);
   // 탭을 다시 누르면 맨 위로 · 다른 탭에 다녀오면 보던 자리 그대로 (lib/tab-reselect)
   const keepY = useTabScrollMemory('library', scroll);
+  /** 지금 스크롤 자리 (지도 아래 카드를 탭 바 위로 올릴 때 · onScroll 이 적어요) */
+  const scrollY = useRef(0);
+  const { height: winH } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // 지도 아래 카드(퀘스트 초급 · 중급 · 고급 / 교재 보기)가 떠 있는 탭 바에 가리면 그만큼 화면을 올려요 (사용자 요청 2026-12-07)
+  //  (함수는 한 번만 만들어요 — 바뀌면 열린 카드가 다시 재고, 화면 크기가 바뀔 때 사용자가 내린 화면을 도로 올려요)
+  const barTop = useRef(0);
+  useEffect(() => {
+    barTop.current = winH - tabBarBottom(insets.bottom) - TAB_BAR.height;
+  }, [winH, insets.bottom]);
+  const revealAboveTabs = useCallback((bottom: number) => {
+    const up = revealOffset(bottom, barTop.current);
+    if (up) scroll.current?.scrollTo({ y: scrollY.current + up, animated: true });
+  }, []);
   const [showTop, setShowTop] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   // 지도가 화면 위로 다 올라가면 3D 그리기를 멈춰요 (폰 배터리)
@@ -228,11 +245,15 @@ export default function LibraryScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       {/* 만지거나 스크롤하는 동안은 지도 미리 만들기(화면이 잠깐 멈춤)를 미뤄요 */}
-      <ScrollView refreshControl={pull.refreshControl} onScrollBeginDrag={pull.onScrollBeginDrag} onScrollEndDrag={pull.onScrollEndDrag} ref={scroll} contentContainerStyle={styles.body} onTouchStart={noteLibTouch} onScroll={(e) => {
+      <ScrollView refreshControl={pull.refreshControl} onScrollBeginDrag={pull.onScrollBeginDrag} onScrollEndDrag={(e) => {
+          scrollY.current = e.nativeEvent.contentOffset.y;
+          pull.onScrollEndDrag();
+        }} onMomentumScrollEnd={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)} ref={scroll} contentContainerStyle={styles.body} onTouchStart={noteLibTouch} onScroll={(e) => {
           pull.onScroll(e);
           keepY(e.nativeEvent.contentOffset.y);
           noteLibTouch();
           const y = e.nativeEvent.contentOffset.y;
+          scrollY.current = y;
           setShowTop(y > 360);
           setWorldSeen(y < worldBottom);
         }} scrollEventThrottle={64}>
@@ -262,7 +283,9 @@ export default function LibraryScreen() {
           <View onLayout={(e) => setWorldBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
             {/* 퀘스트 카드의 난이도 버튼은 이 맵 언어의 난이도 (영어 · 일본어 따로) */}
             <SceneLang.Provider value={sitMap?.lang ?? st.lang}>
-              <LibraryWorld world={world} warm={warm} onOpen={onOpen} visible={worldSeen} hop={hop} onHop={onHop} />
+              <RevealAboveTabsContext.Provider value={revealAboveTabs}>
+                <LibraryWorld world={world} warm={warm} onOpen={onOpen} visible={worldSeen} hop={hop} onHop={onHop} />
+              </RevealAboveTabsContext.Provider>
             </SceneLang.Provider>
           </View>
         ) : (

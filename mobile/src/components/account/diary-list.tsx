@@ -101,7 +101,8 @@ export function DiaryList() {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingTop: 12, paddingBottom: 40, gap: 10 },
+  // 제목 줄 아래 첫 카드까지 16 (화면 공통)
+  body: { paddingTop: 16, paddingBottom: 40, gap: 10 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingLeft: 16, paddingRight: 94, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.purple, overflow: 'hidden' },
   heroTx: { flex: 1, minWidth: 0 },
   heroS: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: '#E3DBF7' },

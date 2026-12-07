@@ -81,7 +81,7 @@ export function ChxSheet({ p, open, onClose, onClosed, write = false }: { p: Cha
       }
       if (mode?.t === 'edit') {
         editEntry(p, mode.e.id, v);
-        showToast('댓글을 고쳤어요');
+        showToast('댓글을 수정했어요');
       } else {
         const key = mode?.t === 'reply' ? repKey(p, mode.e) : undefined;
         if (key) setOpenReps((o) => ({ ...o, [key]: true }));

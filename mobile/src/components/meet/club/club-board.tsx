@@ -183,7 +183,7 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
                     setEditOpen(true);
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel={`${q.ti} 고치기`}
+                  accessibilityLabel={`${q.ti} 수정`}
                   hitSlop={6}>
                   <PText style={styles.ftT}>수정</PText>
                 </Pressable>
@@ -287,7 +287,7 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
               {
                 onSuccess: () => {
                   setEditOpen(false);
-                  showToast('글을 고쳤어요');
+                  showToast('글을 수정했어요');
                 },
                 onError: onErr,
               },
@@ -420,7 +420,7 @@ function BoardWrite({ open, onClose, c, host, canPin, photos: withPhotos = false
     <Sheet
       open={open}
       onClose={onClose}
-      title={initial ? '글 고치기' : '게시판 글쓰기'}
+      title={initial ? '글 수정' : '게시판 글쓰기'}
       onClosed={() => {
         // 고치기는 열 때마다 새로 그려져요(key) — 닫힌 뒤 비우지 않아요
         if (initial) return;
@@ -431,7 +431,7 @@ function BoardWrite({ open, onClose, c, host, canPin, photos: withPhotos = false
       }}
       footer={
         <SheetButton
-          label={busy ? '올리는 중…' : initial ? '고친 내용 저장' : '올리기'}
+          label={busy ? (initial ? '저장하는 중…' : '올리는 중…') : initial ? '수정 내용 저장' : '올리기'}
           size="foot"
           disabled={busy}
           onPress={() => {

@@ -136,7 +136,7 @@ export function SessionNewSheet({
       sfx('save');
       haptic('success');
       onClose();
-      showToast('일정을 고쳤어요');
+      showToast('일정을 수정했어요');
     };
     if (server && q.meetingId != null) {
       if (!place.trim()) return jump.to('place', '모일 장소를 적어 주세요');
@@ -159,10 +159,10 @@ export function SessionNewSheet({
       open={open}
       onClose={onClose}
       onClosed={reset}
-      title={edit ? '일정 고치기' : '일정 만들기'}
-      label={edit ? '정기 모임 일정 고치기' : '정기 모임 일정 만들기'}
+      title={edit ? '일정 수정' : '일정 만들기'}
+      label={edit ? '정기 모임 일정 수정' : '정기 모임 일정 만들기'}
       tall
-      footer={<SheetButton label={edit ? '고친 내용 저장' : '일정 올리기'} size="foot" onPress={save} />}>
+      footer={<SheetButton label={edit ? '수정 내용 저장' : '일정 올리기'} size="foot" onPress={save} />}>
       <SheetDesc>{edit ? '날짜 · 시간 · 장소를 바꾸면 참석하기로 한 멤버에게 알려요.' : '올리면 동아리 홈 일정에 보이고, 멤버 모두에게 알림이 가요. 멤버는 회차마다 참석을 눌러요.'}</SheetDesc>
       <JumpField name="date" jump={jump} style={styles.f}>
         <FieldLabel>날짜 *</FieldLabel>

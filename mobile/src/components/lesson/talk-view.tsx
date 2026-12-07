@@ -29,9 +29,11 @@ import { useSavedExpressions } from '@/state/expressions';
 import { isJaText } from '@/lib/study-lang';
 import { ME } from '@/lib/tts';
 import { rememberMode, startMode } from '@/state/answer-mode';
-import { levelUp } from '@/components/lesson/level-up';
+import { LEVEL_UP_KO, levelUp } from '@/components/lesson/level-up';
 import { fixJa } from '@/lib/ja-fix';
 import { diffWords } from '@/lib/talk';
+import { aiBetter } from '@/api/ai';
+import { coach, pickNatural, plainOf, samePlain, type CoachInput, type CoachResult, type Shown } from '@/lib/ai-coach';
 
 /** 대화 설정: 상대 · 질문들 · 질문마다 예시 답 (프로토타입 chatCfg → D.talk) */
 export type TalkConfig = {
@@ -134,13 +136,18 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
     }
   };
 
-  const timeline: TalkTimelineItem[] = done
-    ? talkAnswers(log).map((m) => {
-        // 일본어도 바른 문장(fixJa) · 자연스럽게 말하기를 받아요 — 예전엔 일본어 대화 끝 화면에 교정이 하나도 없었어요 (2026-12-04)
-        const parts: FixPart[] = ja ? diffWords(m.en, fixJa(m.en)) : fixSentence(m.en, known);
-        return { q: C.lines[m.k ?? 0][0], parts, up: levelUp(m.en, fixedText(parts), C.replies[m.k ?? 0] ?? [], { ja }) };
-      })
-    : [];
+  const answers = done ? talkAnswers(log) : [];
+  // 끝 화면 AI 교정: 답마다 한 번 — 바른 문장(AI fix) → 그 문장에서 자연스럽게 말하기(AI better) (사용자 요청 2026-12-07 · 영어 · 일본어)
+  const coached = useAiCoach(answers.map((m) => ({ text: m.en, ja, question: C.lines[m.k ?? 0]?.[0], model: C.replies[m.k ?? 0]?.[0], stepId: 'lesson-talk' })));
+  // 한 대화에서 같은 자연스럽게 말하기를 두 번 보여 주지 않아요 — 그릴 때마다 처음부터 차례대로 골라요
+  const shown: Shown = new Set();
+  const timeline: TalkTimelineItem[] = answers.map((m, n) => {
+    const k = m.k ?? 0;
+    const ai = coached[n];
+    // 바른 문장: AI 가 다르게 고쳤으면 그걸로, 아니면 규칙 교정 — 일본어도 바른 문장(fixJa) · 자연스럽게 말하기를 받아요 (2026-12-04)
+    const parts: FixPart[] = ai?.fixed ? diffWords(m.en, ai.fixed) : ja ? diffWords(m.en, fixJa(m.en)) : fixSentence(m.en, known);
+    return { q: C.lines[k][0], parts, up: naturalFor(m.en, fixedText(parts), ai?.better, C.replies[k] ?? [], ja, shown) };
+  });
 
   return (
     <TalkScreen
@@ -176,6 +183,49 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
       }}
     />
   );
+}
+
+/**
+ * 끝 화면 AI 교정 (대본 대화 · AI 대화가 같이 써요): 답마다 한 번만 불러요 — 답 글이 바뀔 때만 다시.
+ * betterOnly: 서버가 이미 바른 문장을 줬으면(AI 대화) 자연스럽게 말하기만 받아요. 결과가 오기 전엔 빈 칸(규칙 교정으로 그려요)
+ */
+export function useAiCoach(inputs: CoachInput[], betterOnly = false): (CoachResult | undefined)[] {
+  const key = inputs.map((x) => x.text).join('\n');
+  const latest = useRef(inputs);
+  useEffect(() => {
+    latest.current = inputs;
+  });
+  const [res, setRes] = useState<{ key: string; out: (CoachResult | undefined)[] }>({ key: '', out: [] });
+  useEffect(() => {
+    if (!key) return;
+    let off = false;
+    const one = (x: CoachInput): Promise<CoachResult> =>
+      betterOnly
+        ? aiBetter({ kind: 'better', text: x.text, question: x.question ?? '', keywords: x.keywords ?? [], model: x.model, stepId: x.stepId, ...(x.ja ? { lang: 'ja' } : {}) }).then((b) => ({ fixed: null, why: [], better: b.better?.trim() || null }))
+        : coach(x);
+    void Promise.all(latest.current.map((x) => one(x).catch(() => undefined))).then((out) => {
+      if (!off) setRes({ key, out });
+    });
+    return () => {
+      off = true;
+    };
+  }, [key, betterOnly]);
+  return res.key === key ? res.out : [];
+}
+
+/**
+ * 끝 화면 자연스럽게 말하기 고르기: AI 문장 → 규칙(levelUp) → 아직 안 보여 준 모범 답 순서.
+ * 이미 보여 준 문장(shown) · 내 답 · 바른 문장과 같은 문장 · 줄여 말하기만 다른 문장은 빼요 (사용자 요청 2026-12-07)
+ */
+export function naturalFor(said: string, fixed: string, better: string | null | undefined, models: string[], ja: boolean, shown: Shown): { text: string; ko: string } | null {
+  const fresh = models.filter((r) => !shown.has(plainOf(r)));
+  const lv = levelUp(said, fixed, fresh, { ja });
+  const ai = better ? [{ text: better, ko: LEVEL_UP_KO.natural }] : [];
+  // 알아볼 수 없는 답 · 너무 짧은 답은 모범 답(levelUp model)이 먼저 — AI 가 그 답을 다듬은 문장보다 (검토 반영 2026-12-07)
+  const modelFirst = lv?.ko === LEVEL_UP_KO.model;
+  const cands = [...(modelFirst ? [] : ai), ...(lv ? [lv] : []), ...(modelFirst ? ai : []), ...fresh.map((text) => ({ text, ko: LEVEL_UP_KO.natural }))].filter((c) => !onlyContractions(fixed, c.text));
+  const t = pickNatural(cands.map((c) => c.text), shown, [said, fixed]);
+  return t ? (cands.find((c) => c.text.trim() === t) ?? null) : null;
 }
 
 /**
@@ -489,8 +539,9 @@ export function TalkScreen({
             <View style={styles.tl}>
               <View style={styles.tlLine} />
               {timeline.map((m, k) => {
-                const fixed = m.parts.some((p) => p.fix);
                 const text = fixedText(m.parts);
+                // 대소문자 · 끝 문장부호(일본어는 띄어쓰기도)만 다르면 바른 문장을 안 보여요
+                const fixed = m.parts.some((p) => p.fix) && !samePlain(m.parts.map((p) => p.t).join(''), text);
                 return (
                   <View key={k} style={styles.it}>
                     <View style={StyleSheet.flatten([styles.itDot, fixed && styles.itDotFx])} />

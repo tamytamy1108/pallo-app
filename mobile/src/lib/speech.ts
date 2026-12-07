@@ -1,8 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
-import type { ExpoSpeechRecognitionModuleType } from 'expo-speech-recognition/build/ExpoSpeechRecognitionModule.types';
+import type { ExpoSpeechRecognitionModuleType, SetCategoryOptions } from 'expo-speech-recognition/build/ExpoSpeechRecognitionModule.types';
 import { isJaText, speechLocale } from '@/lib/study-lang';
 import { stopReaction } from '@/lib/tts';
+
+/** 듣는 동안 아이폰 소리 설정: 녹음 + 재생 · 스피커로 · 보통 모드 (measurement 아님) */
+const IOS_MIC_CATEGORY: SetCategoryOptions = { category: 'playAndRecord', categoryOptions: ['defaultToSpeaker', 'allowBluetooth'], mode: 'default' };
+/** 마이크를 끈 뒤: 앱 시작 때 소리 설정으로 돌려요 (app/_layout — 무음 모드에서도 · 다른 앱 소리와 함께) */
+const restorePlayback = () => {
+  if (Platform.OS !== 'ios') return;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { setAudioModeAsync } = require('expo-audio') as typeof import('expo-audio');
+    setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(() => {});
+  } catch {
+    // 소리 설정을 못 돌려도 듣기 · 읽기는 그대로
+  }
+};
+/** 듣기가 끝나고 잠깐 뒤 (곧바로 다시 듣기 시작하면 취소) — 다시 켜는 마이크와 소리 설정이 엇갈리지 않게 */
+let restoreTimer: ReturnType<typeof setTimeout> | null = null;
+const cancelRestore = () => {
+  if (restoreTimer) clearTimeout(restoreTimer);
+  restoreTimer = null;
+};
+const restoreSoon = (idle: () => boolean) => {
+  cancelRestore();
+  restoreTimer = setTimeout(() => {
+    restoreTimer = null;
+    if (idle()) restorePlayback();
+  }, 300);
+};
 
 
 /*
@@ -177,10 +204,12 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
   }, [problem]);
 
   const run = () => {
+    cancelRestore();
     if (!Speech) return;
     committed.current = '';
     // 웹(특히 사파리)은 continuous 가 고장 나기 쉬워서 한 문장씩 듣고, 끝나면 우리가 다시 켜요
-    Speech.start({ lang: lang.current, interimResults: true, continuous: Platform.OS !== 'web', addsPunctuation: false, contextualStrings: hints.current, maxAlternatives: Platform.OS === 'web' ? 1 : 3 });
+    // 아이폰: 마이크 라이브러리 기본값은 'measurement' 모드라 듣는 동안 · 들은 뒤에 앱이 읽어 주는 소리(카드 소리 · 문장 읽기)가 아주 작아져요 → 보통 모드로 (2026-12-07)
+    Speech.start({ lang: lang.current, interimResults: true, continuous: Platform.OS !== 'web', addsPunctuation: false, contextualStrings: hints.current, maxAlternatives: Platform.OS === 'web' ? 1 : 3, iosCategory: IOS_MIC_CATEGORY });
     watch();
   };
 
@@ -255,6 +284,7 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
         active.current = false;
         ended.current?.();
         ended.current = null;
+        if (!want.current) restoreSoon(() => !want.current && !active.current);
         if (want.current) {
           // 사용자가 끄지 않았는데 끝났어요 → 들린 말은 이어 가고 조용히 다시 켜요
           const now = Date.now();
@@ -298,6 +328,8 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
       app?.remove();
       clearTimers();
       Speech?.abort();
+      // 듣는 중에 화면을 나가도 소리 설정을 돌려요 (위에서 듣기 끝 알림을 먼저 떼어서 'end' 로는 못 돌려요)
+      restoreSoon(() => true);
     };
     // run · watch 는 ref 만 써서 처음 한 번만 연결해도 돼요
     // eslint-disable-next-line react-hooks/exhaustive-deps

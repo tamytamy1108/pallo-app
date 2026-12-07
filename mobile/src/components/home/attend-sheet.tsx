@@ -209,11 +209,11 @@ function Stripes() {
 /* ───────── 출석 완료 (프로토타입 .done-view · .dn-*) ───────── */
 
 const SPRING_CSS = cubicBezier(0.2, 0.9, 0.3, 1.3);
-/** stamp .6초: 크게 기울어져 들어와서 쾅 찍혀요 */
+/** stamp .6초: 크게 들어와서 쾅 찍혀요 — 글자가 든 도장이라 기울이지 않아요 (글자는 늘 일자 · 사용자 규칙 2026-12-02) */
 const stampIn = css.keyframes({
-  '0%': { opacity: 0, transform: [{ scale: 2.2 }, { rotate: '-24deg' }] },
-  '60%': { opacity: 1, transform: [{ scale: 0.94 }, { rotate: '-9deg' }] },
-  '100%': { opacity: 1, transform: [{ scale: 1 }, { rotate: '-8deg' }] },
+  '0%': { opacity: 0, transform: [{ scale: 2.2 }] },
+  '60%': { opacity: 1, transform: [{ scale: 0.94 }] },
+  '100%': { opacity: 1, transform: [{ scale: 1 }] },
 });
 /** jump .8초: 노랑 팔로가 아래에서 폴짝 */
 const jumpIn = css.keyframes({
@@ -238,7 +238,7 @@ function DoneView({ done, onClose }: { done: AttendDone | null; onClose: () => v
   return (
     <View style={styles.done} accessibilityLiveRegion="polite">
       <View style={styles.art} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Animated.View style={[styles.stamp, still ? { transform: [{ rotate: '-8deg' }] } : once.stamp]}>
+        <Animated.View style={[styles.stamp, still ? null : once.stamp]}>
           <View style={styles.stampRing} />
           <PText style={styles.stampSmall} color={Colors.purple}>
             PALLO

@@ -6,7 +6,7 @@ import { GrowInput } from '@/components/ui/grow-input';
 import { KeyboardLiftView } from '@/components/ui/keyboard-lift';
 import { editsOnly, FeedbackChip, FixText, normQ, onlyContractions } from '@/components/lesson/fix-text';
 import { ANSWER_FIELD } from '@/components/lesson/lesson-ui';
-import { aiBetter, type AiBetterResult } from '@/api/ai';
+import { coach, pickNatural, samePlain, useShown, type Shown } from '@/lib/ai-coach';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
@@ -21,7 +21,7 @@ import { stopSpeaking } from '@/lib/tts';
 import { Body, Foot, useRunner } from '../frame';
 import { KoReveal } from '../ko-reveal';
 import { KwPills } from '../kw-pills';
-import { AnsCards, ExtraView, FollowBubble, Marked, ModelCard, phraseMarks, TopPart, UpgradeCard } from '../parts';
+import { AnsCards, ExtraView, FollowBubble, jaOf, Marked, ModelCard, phraseMarks, TopPart, UpgradeCard } from '../parts';
 import { capSec } from '@/components/lesson/time-bar';
 import { Ring, RING_PURPLE, useCountdown } from '../ring';
 import { minSentOf, naturalOf, notEnglish, nrm, phraseRe, pickOne, sentN, splitAnswer, upgradeOf, words, type Split } from '../text';
@@ -84,6 +84,10 @@ export function SayBlock({ task }: { task: SayTask }) {
 function SayInner({ task }: { task: SayTask }) {
   const rt = useRunner();
   const { soundOff } = rt;
+  // 이 문제에서 이미 보여 준 자연스럽게 말하기 — [한 번 더]로 다시 답해도 같은 문장이 또 나오지 않게 (사용자 요청 2026-12-07)
+  const shown = useShown();
+  // 일본어 문제면 영어 규칙으로 거르지 않아요 (Lv.3·4 콘텐츠는 지금 영어뿐 · 2026-12-07)
+  const ja = jaOf(task.ask?.en, task.model, task.head?.p);
   const fresh = (keep: Partial<St> = {}): St => {
     const mode = keep.mode ?? startMode(rt.noSpeak);
     const topic = keep.topic;
@@ -132,7 +136,7 @@ function SayInner({ task }: { task: SayTask }) {
     // 꼭 필요한 체크(must)가 꺼져 있으면 무엇이 빠졌는지 띠에 알려요
     for (const l of t.must ?? []) if (!checks.find((c) => c.l === l)?.on) missing.push(`'${l}'을 꼭 넣어요`);
     // 숨은 기준이 없게: 영어가 아니면 · 최소 단어 수가 모자라면 띠에 그대로 알려요 (예전엔 '기준을 다 채우지 못했어요'만 · 2026-12-02)
-    const notEn = !!notEnglish(v);
+    const notEn = ja ? /[가-힣]/.test(v) : !!notEnglish(v);
     const few = t.minWords && words(v) < t.minWords ? t.minWords - words(v) : 0;
     const ok = nOn >= need && !few && !notEn && !missing.length;
     rt.mark(ok);
@@ -333,7 +337,7 @@ function SayInner({ task }: { task: SayTask }) {
   );
 
   // ---- 결과 ----
-  if (st.ph === 'res' && st.res) return <SayResult t={t} st={st} res={st.res} top={top} sIn={sIn} onAgain={reset} />;
+  if (st.ph === 'res' && st.res) return <SayResult t={t} st={st} res={st.res} top={top} sIn={sIn} onAgain={reset} shown={shown} ja={ja} />;
 
   // ---- 즉흥 토픽 (한 장) ----
   if (st.ph === 'spin' && cand)
@@ -464,7 +468,7 @@ function SayInner({ task }: { task: SayTask }) {
 }
 
 /** 결과 (프로토타입 sayResult · 정답형은 sayExactRetry) */
-function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res: Res; top: ReactNode; sIn: number; onAgain: (keep: Partial<St>) => void }) {
+function SayResult({ t, st, res, top, sIn, onAgain, shown, ja }: { t: SayTask; st: St; res: Res; top: ReactNode; sIn: number; onAgain: (keep: Partial<St>) => void; shown: Shown; ja: boolean }) {
   const rt = useRunner();
   const { soundOff, source } = rt;
   const [upg] = useState(() => (t.upgrade ? upgradeOf(res.v) : null));
@@ -472,19 +476,27 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
   const model = st.topic?.model ?? t.model;
   const exact = t.exact && !res.ok && t.model;
   const again = st.tries < 2;
-  // AI가 내 답을 보고 다듬은 더 좋은 답 (정답이 하나인 문제는 빼고)
-  const [better, setBetter] = useState<AiBetterResult | undefined>(undefined);
+  // AI 가 내 답을 고친 바른 문장(kind fix) + 그 문장에서 다듬은 자연스럽게 말하기(kind better) — 정답이 하나인 문제는 빼고 (2026-12-07)
+  const [better, setBetter] = useState<Coached | undefined>(undefined);
+  // 한 답에 한 번만 골라요 — 다시 그려질 때마다 고르면 보여 준 문장으로 적혀 다음 후보로 바뀌어요
+  const picked = useRef<string | null>(null);
   useEffect(() => {
-    if (t.exact) return;
+    if (t.exact || picked.current === res.v) return;
     let alive = true;
     const kws: [string, string][] = (t.use ?? []).map(([w, m]) => [w, m]);
-    void aiBetter({ kind: 'better', text: res.v, question: st.topic?.en ?? t.ask?.en ?? t.head?.p ?? '', keywords: kws, model, stepId: 'say' }).then((r) => {
-      if (alive) setBetter(r);
+    void coach({ text: res.v, ja, question: st.topic?.en ?? t.ask?.en ?? t.head?.p ?? '', keywords: kws, model, stepId: 'say' }).then((c) => {
+      if (!alive || picked.current === res.v) return;
+      picked.current = res.v;
+      const fixed = c.fixed && !samePlain(c.fixed, res.v) ? c.fixed : null;
+      const base = fixed ?? res.v;
+      // 자연스럽게 말하기: AI → 규칙으로 다듬은 문장 · 줄여 말하기만 다르면 빼요 · 아래 모범 답 카드 · 이미 보여 준 문장과 같으면 빼요 (AI 대화와 같은 약속)
+      const cands = [c.better, ja ? null : naturalOf(base)?.text].filter((x): x is string => !!x && !onlyContractions(base, x));
+      setBetter({ fixed, why: c.why, nat: pickNatural(cands, shown, [res.v, fixed, model]) });
     });
     return () => {
       alive = false;
     };
-  }, [res.v, t, model, st.topic]);
+  }, [res.v, t, model, st.topic, ja, shown]);
   const cardsSaid = useRef(false);
   useEffect(() => {
     if (!exact || again || cardsSaid.current || !t.model) return;
@@ -593,8 +605,8 @@ function SayResult({ t, st, res, top, sIn, onAgain }: { t: SayTask; st: St; res:
           {/* 소리 버튼은 모범 답 카드에만 (사용자 결정 2026-12-02 · 내 답변 · 바른 문장은 빼요) */}
           <CardHead mine={res.sec ? `${res.sec}초` : true} />
           {/* 틀린 낱말은 내 답에 분홍 밑줄 · 바로 아래 바른 문장 (2026-12-02 · 따로 있던 바른 문장 칸을 합쳤어요) */}
-          <Marked text={res.v} marks={t.marks} fixed={fixedOf(res.v, better)} />
-          <GrammarNote text={res.v} better={better} soundOff={soundOff} />
+          <Marked text={res.v} marks={t.marks} fixed={fixedOf(res.v, better?.fixed)} />
+          <GrammarNote text={res.v} better={better} ja={ja} />
         </View>
         {/* 칸 나눠 보기 카드는 빼요: 내 답변 · 자연스럽게와 같은 문장을 세 번 보게 돼요. 빠진 칸은 아래 띠가 알려 줘요 (2026-12-02) */}
         {/* 채점 기준 체크 목록은 뺐어요 (사용자 결정 2026-12-01 · 결과 띠 한 줄로 알려 줘요) */}
@@ -678,28 +690,29 @@ const styles = StyleSheet.create({
   spinT: { fontFamily: Font.body900, fontSize: 19, lineHeight: 26.6 },
 });
 
-/** 바른 문장이 내 말과 다를 때만 (문장 끝 마침표 · 따옴표 차이는 같다고 봐요) */
-// 두 낱말 이하 답(Yes · Window please)에 AI 가 주는 건 고친 문장이 아니라 본보기 답이에요 — '바른 문장'으로 보이던 것 (2026-12-04)
-const fixedOf = (text: string, r?: AiBetterResult) => {
-  if (!r?.better || words(text) <= 2) return undefined;
-  const k = (x: string) => normQ(x).trim().replace(/[.!?]+$/, '');
-  return k(r.better) === k(text) && /^[A-Z]/.test(text.trim()) ? undefined : r.better;
-};
+/** AI 결과: 바른 문장(고칠 게 없으면 null) · 고친 이유 · 자연스럽게 말하기(보여 줄 게 없으면 null) */
+type Coached = { fixed: string | null; why: string[]; nat: string | null };
+
+/** 바른 문장이 내 말과 다를 때만 (대소문자 · 문장 끝 마침표 · 따옴표 차이는 같다고 봐요) */
+// 바른 문장은 AI 교정(kind fix)이라 본보기 답이 아니에요 — 전엔 kind better 를 써서 두 낱말 이하 답은 뺐어요 (2026-12-04 → 2026-12-07)
+const fixedOf = (text: string, fixed?: string | null) => (fixed && !samePlain(normQ(fixed), normQ(text)) ? fixed : undefined);
 
 /**
  * 내 답 카드 안 바른 문장 (2026-12-02): 고칠 곳이 있으면 점선 아래 '바른 문장' 알약 + 고친 문장(고친 낱말 초록) + 어떻게 고쳤나,
  * 없으면 '문법 오류 없어요'. 틀린 낱말 표시는 위 내 답에 (분홍 밑줄).
  */
-function GrammarNote({ text, better, soundOff }: { text: string; better?: AiBetterResult; soundOff: boolean }) {
-  const bad = notEnglish(text);
+function GrammarNote({ text, better, ja }: { text: string; better?: Coached; ja: boolean }) {
+  const bad = ja ? (/[가-힣]/.test(text) ? 'ko' : null) : notEnglish(text);
+  // 일본어 문제면 '일본어 문장으로' (2026-12-07)
+  const lang = ja ? '일본어' : '영어';
   if (bad)
     return (
       <View style={styles.gram}>
         <PText style={styles.gramK} color={PINK}>
-          {bad === 'ko' ? '영어 문장이 아니에요' : '알아볼 수 없는 말이에요'}
+          {bad === 'ko' ? `${lang} 문장이 아니에요` : '알아볼 수 없는 말이에요'}
         </PText>
         <PText style={styles.gramW} color={SUB}>
-          영어 문장으로 답해 봐요
+          {`${lang} 문장으로 답해 봐요`}
         </PText>
       </View>
     );
@@ -709,11 +722,9 @@ function GrammarNote({ text, better, soundOff }: { text: string; better?: AiBett
         고치는 중…
       </PText>
     );
-  const fixed = fixedOf(text, better);
-  // 자연스럽게 말하기: 바른 문장(없으면 내 답)보다 나아진 게 있을 때만 · 줄여 말하기만 다르면 빼요 (AI 대화와 같은 약속 · 2026-12-02)
-  const base = fixed ?? text;
-  const N = naturalOf(base);
-  const nat = N && !onlyContractions(base, N.text) ? N.text : null;
+  const fixed = fixedOf(text, better.fixed);
+  // 자연스럽게 말하기: 위 SayResult 가 AI → 규칙 순서로 골라 둔 문장 (바른 문장 · 내 답 · 이미 보여 준 문장과 다른 것 · 2026-12-07)
+  const nat = better.nat;
   const natPart = nat ? (
     <View style={styles.gram}>
       <FeedbackChip kind="nat" />

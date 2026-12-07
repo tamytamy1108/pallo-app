@@ -6,7 +6,7 @@ import { useAiTalk } from '@/api/use-ai-talk';
 import { Avatar, GhostButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { StudyLayout } from '@/components/lesson/study-layout';
 import { StudyTop } from '@/components/lesson/study-top';
-import { TalkScreen, type TalkPattern, type TalkScore } from '@/components/lesson/talk-view';
+import { naturalFor, TalkScreen, useAiCoach, type TalkPattern, type TalkScore } from '@/components/lesson/talk-view';
 import { useSoundToggle } from '@/components/lesson/voice';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
@@ -15,7 +15,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { isJaText } from '@/lib/study-lang';
 import { fixedText } from '@/lib/words';
-import { levelUp } from '@/components/lesson/level-up';
+import type { Shown } from '@/lib/ai-coach';
 
 /**
  * 레슨 AI 프리토킹 (/lesson/talk): 교재 세트(book)에 등록된 첫 질문으로 시작하고, 내가 대답할 때마다 서버 AI 의 반응 ·
@@ -54,6 +54,14 @@ export function AiTalkView({
 }) {
   const ja = isJaText(sampleQuestions[0]);
   const talk = useAiTalk({ book, lessonId, partner: who, language: ja ? 'JA' : 'EN', sampleQuestions, patterns: patterns.map((p) => p.short) });
+  // 끝 화면: 서버가 고친 문장(바른 문장)에서 AI 자연스럽게 말하기를 답마다 한 번 받아요 (사용자 요청 2026-12-07 · 영어 · 일본어)
+  const better = useAiCoach(
+    talk.timeline.map((it) => ({ text: fixedText(it.parts), ja, question: it.q, model: talk.examplesByQ[it.q]?.[0], stepId: 'lesson-ai-talk' })),
+    true,
+  );
+  // 자연스럽게 말하기: AI → 대본 대화와 같은 규칙(lesson/level-up) → 아직 안 보여 준 예시 답 — 한 대화에서 같은 문장은 한 번만 (2026-12-04 · 12-07)
+  const shown: Shown = new Set();
+  const timeline = talk.timeline.map((it, n) => ({ ...it, up: naturalFor(it.parts.map((p) => p.t).join(''), fixedText(it.parts), better[n]?.better, talk.examplesByQ[it.q] ?? [], ja, shown) }));
 
   if (!talk.started) return <AiTalkGate who={who} title={title} talk={talk} onLeave={onLeave} onPractice={onPractice} />;
   return (
@@ -68,8 +76,7 @@ export function AiTalkView({
       busy={talk.busy}
       log={talk.log}
       examples={talk.examples}
-      // 끝 화면 '자연스럽게 말하기': 대본 대화와 같은 규칙(lesson/level-up) — 서버가 고친 문장에서 출발, 알아볼 수 없는 답 · 짧은 답엔 예시 답 (2026-12-04)
-      timeline={talk.timeline.map((it) => ({ ...it, up: it.up ?? levelUp(it.parts.map((p) => p.t).join(''), fixedText(it.parts), talk.examplesByQ[it.q] ?? [], { ja }) }))}
+      timeline={timeline}
       endTitle={ja ? 'いい 会話だったね！' : 'Great talk!'}
       endLine={talk.closing}
       ja={ja}

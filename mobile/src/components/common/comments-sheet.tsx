@@ -178,7 +178,7 @@ export function CommentsSheet({ open, onClose, comments, onSend, title = '댓글
       if (mode?.t === 'edit') {
         commit(L.map((c) => (c.id === mode.id ? { ...c, text: v } : c)));
         onEdit?.(mode.id, v);
-        showToast('댓글을 고쳤어요');
+        showToast('댓글을 수정했어요');
       } else if (mode?.t === 'reply') {
         const reply: Comment = { id: newId(), author: me.name, text: v, time: '방금', mine: true, likes: 0 };
         commit(L.map((c) => (c.id === mode.id ? { ...c, replies: [...(c.replies ?? []), reply] } : c)));

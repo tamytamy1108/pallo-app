@@ -253,7 +253,8 @@ export function ClubManage({
     return (
       <Sheet open={open} onClose={onClose} title="공지 쓰기" label="공지 쓰기" scrollKey="notice">
         <GrowInput value={note} onChangeText={setNote} placeholder="멤버들에게 알릴 내용을 적어요" placeholderTextColor="#9B94A6" maxLength={300} style={styles.input} accessibilityLabel="공지 내용" />
-        <SheetOptions radio items={[opt('pin', server ? '게시판 맨 위에 고정 (필독)' : '채팅방 위에 고정', pin ? '켜짐' : '꺼짐')]} selected={pin ? 'pin' : null} onPick={() => setPin((p) => !p)} />
+        {/* 켜짐 · 꺼짐 글은 빼요 — 고른 표시가 이미 보여 주고, '꺼짐'은 알아보기 어려웠어요 (사용자 2026-11-30) */}
+        <SheetOptions radio items={[opt('pin', server ? '게시판 맨 위에 고정 (필독)' : '채팅방 위에 고정')]} selected={pin ? 'pin' : null} onPick={() => setPin((p) => !p)} />
         <SheetButton
           label="올리기"
           tone="purple"
@@ -403,7 +404,7 @@ export function ClubManage({
         onPick={(k) => {
           const row = menu.find((r) => r.key === k);
           if (k === 'edit') {
-            if (!server) return showToast('예시 동아리는 고칠 수 없어요');
+            if (!server) return showToast('예시 동아리는 수정할 수 없어요');
             onClose();
             runAfterSheetClose(() => router.push(`/club/new?manage=${encodeURIComponent(c.id)}`));
           }

@@ -10,3 +10,5 @@ export function mountWorld(host: Host, id: string, SC: WorldSC, onOpen: (no: num
 export const BUILD: Record<string, unknown>;
 /** 장면 아이콘 SVG 경로 (24×24) — 2D 지도도 같이 써요 */
 export const ICO: Record<string, string>;
+/** 구름 바다 안개 판 그림 (캔버스 대신 픽셀 · 아이폰 사파리 무지개 노이즈 방지) */
+export function fogDiscTex(): import('three').DataTexture;

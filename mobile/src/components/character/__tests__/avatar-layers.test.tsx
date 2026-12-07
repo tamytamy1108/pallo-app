@@ -1,5 +1,6 @@
 /**
- * 캐릭터 그리기 겹침 (components/character/avatar — 서버 카탈로그 레이어를 z 한 줄로 · 앱 번들 그림 없음) 테스트. 실행: npm test
+ * 캐릭터 그리기 겹침 (components/character/avatar — 서버 카탈로그 레이어를 z 한 줄로) 테스트. 실행: npm test
+ * 서버 몸 그림이 없거나 못 불러오면 앱에 든 같은 색 몸 그림('bundle')으로 — 캐릭터는 무조건 보여요 (사용자 2026-12-07)
  */
 import { act, render } from '@testing-library/react-native';
 
@@ -9,7 +10,7 @@ import { avFresh, type Avatar } from '@/data/my';
 import { applyAvatarCatalog, resetAvatarCatalog } from '@/state/av-catalog';
 
 // 그림은 그리는 대신 받은 값을 순서대로 적어 둬요 (그리는 순서 = 겹침 순서)
-type ImgProps = { source: { uri?: string } | number; tintColor?: string };
+type ImgProps = { source: { uri?: string } | number; tintColor?: string; onError?: () => void };
 const mockDrawn: ImgProps[] = [];
 jest.mock('expo-image', () => ({
   Image: (p: ImgProps) => {
@@ -50,7 +51,7 @@ const bare = (eq: Partial<Avatar['eq']>): Avatar => {
   (Object.keys(a.eq) as (keyof Avatar['eq'])[]).forEach((k) => (a.eq[k] = null));
   return { ...a, eq: { ...a.eq, ...eq } };
 };
-/** 그려진 그림 순서 — 서버 그림 주소 (주소 없는 그림이 그려지면 'bundle' — 있으면 안 돼요) */
+/** 그려진 그림 순서 — 서버 그림 주소 (앱에 든 그림이면 'bundle' — 서버 몸 그림이 없을 때 몸만) */
 const draw = async (av: Avatar) => {
   mockDrawn.length = 0;
   await render(<AvatarChar av={av} width={260} blink={false} />);
@@ -61,8 +62,17 @@ const tintOf = (uri: string) => mockDrawn.find((p) => typeof p.source === 'objec
 afterEach(async () => act(async () => resetAvatarCatalog()));
 
 describe('AvatarChar 겹침', () => {
-  it('카탈로그를 받기 전(또는 비었으면)에는 아무것도 그리지 않아요 — 앱 번들 그림 없음', async () => {
-    expect(await draw(bare({ hat: 'h-beanie' }))).toEqual([]);
+  it('카탈로그를 받기 전(또는 비었으면)에도 몸은 앱 몸 그림으로 보여요 — 아이템은 서버 그림만', async () => {
+    expect(await draw(bare({ hat: 'h-beanie' }))).toEqual(['bundle']);
+  });
+
+  it('서버 몸 그림을 못 불러오면 앱 몸 그림으로 바꿔 그려요 (캐릭터가 사라지지 않게)', async () => {
+    await act(async () => applyAvatarCatalog({ ...base, pallolos: [yellow] }));
+    expect(await draw({ ...bare({}), body: 'yellow' })).toEqual([BODY]);
+    const server = mockDrawn.find((p) => typeof p.source === 'object' && p.source.uri === BODY);
+    mockDrawn.length = 0;
+    await act(async () => server?.onError?.());
+    expect(mockDrawn.map((p) => (typeof p.source === 'object' && p.source.uri ? p.source.uri : 'bundle'))).toEqual(['bundle']);
   });
 
   it('서버 레이어는 z 순서로 몸(200) 앞뒤에 서요 — 뒤(100) · 몸 · 옷(300) · 모자(700)', async () => {
@@ -107,8 +117,8 @@ describe('AvatarChar 겹침', () => {
     expect(order).toEqual(['https://cdn/body-g-rainbow.png']);
   });
 
-  it('모르는 몸 code(없어진 몸 색)는 서버 기본 팔로로 그림으로 (비우면 옷만 보였어요 · 2026-12-03) · 팔로로가 하나도 없으면 몸을 안 그려요', async () => {
-    expect(await draw({ ...bare({}), body: 'g-unknown' })).toEqual([]);
+  it('모르는 몸 code(없어진 몸 색)는 서버 기본 팔로로 그림으로 (비우면 옷만 보였어요 · 2026-12-03) · 서버 팔로로가 하나도 없으면 앱 몸 그림(노랑)', async () => {
+    expect(await draw({ ...bare({}), body: 'g-unknown' })).toEqual(['bundle']);
     await act(async () => applyAvatarCatalog({ ...base, pallolos: [yellow] }));
     expect(await draw({ ...bare({}), body: 'g-unknown' })).toEqual([BODY]);
   });

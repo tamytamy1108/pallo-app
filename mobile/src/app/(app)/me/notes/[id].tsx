@@ -36,7 +36,7 @@ import { agoLabel } from '@/lib/when';
  * 값은 GET /me/pros-notes/{id} (api/use-pros-note.ts) — 받은 노트면 열 때 열람을 남겨요(마이 '새 노트 n' · 리더의 읽음 수).
  * 서버 노트 항목 = 리더가 정리한 질문 + AI 답변(종류는 '질문'). 서버에 아직 없는 칸(예문 · 반에 남긴 인사)은 안 그려요 — 가짜 서버는 예시 노트로 채워요.
  * 고마워요 · 감사 인사 · 스터디 일기는 서버(PUT /thanks · POST /messages · PUT /diary). 보낸 마음(누른 사람 · 감사 인사)은 같은 노트를 받은 사람과 리더가 봐요.
- * 감사 인사는 노트당 하나 — 보낼 때 공개 범위(같은 반도 보기 · 프로님만 보기)를 고르고, 보낸 뒤엔 [고치기] · [지우기](확인 창). 지우면 다시 보낼 수 있어요.
+ * 감사 인사는 노트당 하나 — 보낼 때 공개 범위(같은 반도 보기 · 프로님만 보기)를 고르고, 보낸 뒤엔 [수정] · [지우기](확인 창). 지우면 다시 보낼 수 있어요.
  * 다른 멤버 얼굴은 서버가 합성한 이미지(avatarPath), 내 것은 내 캐릭터. 이름은 모두 앱 표시명.
  * 아래 고정(받은 노트): [고마워요] · [감사 인사 보내기](보냈으면 '감사 인사를 보냈어요'로 잠겨요). 알림 · 마이 카드에서 바로 열면 위에 '전체 보기'.
  */
@@ -283,7 +283,7 @@ function NoteItem({ n, i }: { n: NoteView; i: number }) {
   );
 }
 
-/** 감사 인사 한 건 — 프로님만 보기 글엔 표시, 내 글엔 [고치기] · [지우기] */
+/** 감사 인사 한 건 — 프로님만 보기 글엔 표시, 내 글엔 [수정] · [지우기] */
 function Msg({ m, onEdit, onDelete }: { m: ProsNoteMessage; onEdit?: () => void; onDelete?: () => void }) {
   const me = useMe();
   const who = m.from.me ? me.name : m.from.name;
@@ -294,7 +294,7 @@ function Msg({ m, onEdit, onDelete }: { m: ProsNoteMessage; onEdit?: () => void;
         <View style={styles.mHd}>
           <PText style={styles.mWho}>{who}</PText>
           {m.from.me ? <PText style={styles.mMeTag}>나</PText> : null}
-          <PText style={styles.mTime}>{`${agoLabel(Date.parse(m.sentAt))}${m.editedAt ? ' · 고침' : ''}`}</PText>
+          <PText style={styles.mTime}>{`${agoLabel(Date.parse(m.sentAt))}${m.editedAt ? ' · 수정됨' : ''}`}</PText>
         </View>
         {m.visibility === 'LEADER_ONLY' ? (
           <View style={styles.mScope}>
@@ -305,7 +305,7 @@ function Msg({ m, onEdit, onDelete }: { m: ProsNoteMessage; onEdit?: () => void;
         <PText style={styles.mText}>{m.text}</PText>
         {onEdit || onDelete ? (
           <View style={styles.mAct}>
-            {onEdit ? <TextLink label="고치기" onPress={onEdit} /> : null}
+            {onEdit ? <TextLink label="수정" onPress={onEdit} /> : null}
             {onDelete ? <TextLink label="지우기" color={Colors.inkSub} onPress={onDelete} /> : null}
           </View>
         ) : null}
@@ -358,15 +358,15 @@ function ThanksSheet({ n, open, editing, onClose }: { n: ProNote; open: boolean;
       showWarnToast(apiErrorMessage(e));
       onClose();
     };
-    if (editing) edit.mutate({ messageId: editing.id, text: t, visibility: scope }, { onSuccess: () => done('감사 인사를 고쳤어요'), onError: fail });
+    if (editing) edit.mutate({ messageId: editing.id, text: t, visibility: scope }, { onSuccess: () => done('감사 인사를 수정했어요'), onError: fail });
     else message.mutate({ text: t, visibility: scope }, { onSuccess: () => done('감사 인사를 보냈어요'), onError: fail });
   };
-  const cta = editing ? (busy ? '고치는 중…' : '고친 대로 저장') : busy ? '보내는 중…' : '감사 인사 보내기';
+  const cta = editing ? (busy ? '저장하는 중…' : '수정 내용 저장') : busy ? '보내는 중…' : '감사 인사 보내기';
   return (
     <Sheet
       open={open}
       onClose={onClose}
-      title={editing ? '감사 인사 고치기' : `${n.pro} 프로님께 감사 인사`}
+      title={editing ? '감사 인사 수정' : `${n.pro} 프로님께 감사 인사`}
       footer={
         <View>
           <Button label={cta} wide disabled={busy} onPress={send} />
@@ -424,7 +424,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   missing: { padding: 20 },
   all: { alignSelf: 'center', paddingHorizontal: 4 },
-  body: { paddingTop: 8, gap: 12 },
+  // 제목 줄 아래 첫 줄까지 16 (dh 위 4 포함 · 화면 공통 16)
+  body: { paddingTop: 12, gap: 12 },
   dh: { gap: 2, paddingVertical: 4, paddingHorizontal: 2 },
   dhB: { fontFamily: Font.display, fontSize: 22, lineHeight: 28 },
   dhS: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19, color: Colors.inkSub },

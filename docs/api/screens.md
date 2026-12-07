@@ -149,9 +149,10 @@ Apple · Google 버튼 · '먼저 둘러볼게요'는 없앴어요 (2026-11-24).
 | 알림 설정 (톱니) — 비회원은 흐리게 · 누르면 체험 안내 시트 | my 도메인 (설정 › 알림) | — | /me/settings?section=noti · state/access.ts canUse('settings') |
 | 지점 연동 결과 알림 (연동됨 ✓ → /my · 못 찾음 ? → /link-rejected) | GET /me/notifications (type BRANCH_LINK_APPROVED · BRANCH_LINK_REJECTED · referenceType BRANCH_LINK_REQUEST) | existing (2026-12-01) | state/link-events.ts addNoti · LinkBadge |
 | 승인 · 반려 결과 알림 (동아리 가입 승인 · 수업 변경 · 지점 연동 · 호스트 인증 · 챌린지 · 동아리 · 번개) — 받거나 누르면 바뀐 데이터 다시 받고 그 화면으로 | 푸시 + GET /me/notifications (referenceType CHALLENGE · CLUB · HANGOUT · COURSE_CHANGE_REQUEST · BRANCH_LINK_REQUEST · HOST_CERTIFICATION) | existing (2026-12-01) | api/push-refresh.ts refreshForPush · use-push-open.tsx · use-foreground-push.tsx |
+| 상세형(DETAIL) 줄 · 상세형 푸시 → 알림 상세 (본문 전체 + 갈 곳이 있으면 '○○ 보러 가기') — 연 뒤 읽음은 PATCH …/read | GET /me/notifications/{id} (v2 · 2026-12-07 · 목록 한 줄과 같은 모양) | existing | app/notifications/[id].tsx · api/use-notifications.ts useNotificationDetail |
+| 줄 앞 얼굴 (고마워요 · 감사 인사 · 초대 · 좋아요를 한 사람) | GET /me/notifications 의 actor {code, name, avatarPath} (2026-12-07) | existing | api/use-notifications.ts |
 | 회원 전용 화면 알림(/me/notes · pass · study · change)을 비회원이 누름 | 없음 (앱이 memberGate) | — | MEMBER_HREFS |
 
-참고: GET /me/notifications/{id} (existing) 는 앱이 상세 화면이 없어 안 써요.
 열린 질문: type → category 매핑과 새 type 값(내일 세션 · 예습 남음 · 댓글 · 챌린지 인증 남음 · 이벤트 마감 · 공지 새 글 · 번개 확정 · 동행 수락)을 백엔드가 정해야 해요.
 
 ### 공지 목록 — `app/notice/index.tsx`
@@ -1006,7 +1007,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### PRO'S NOTE 카드 — `components/account/pro-note-card.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| '오늘 노트 준비 중' | GET /pros-notes/incoming | new | PN_WAIT |
+| '오늘 노트 준비 중' | GET /me/pros-notes/preparing | existing | api/use-pros-note.ts useNoteWait (가짜 서버 = PN_WAIT) |
 | 최근 2개 · NEW | GET /pros-notes?role=participant&pageSize=2 | change | PRO_NOTES · read |
 | 누르면 읽음 | POST /pros-notes/{noteId}/read | existing | markNoteRead |
 
@@ -1016,7 +1017,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 받은 노트 전체 · 팀별 탭 (NEW · 첫 질문 + 나머지 n개 · 달마다 머리 · [더 보기]) | GET /me/pros-notes?box=RECEIVED&courseId=&cursor= | existing | api/use-pros-note.ts useProsNotes (가짜 서버 = PRO_NOTES) |
 | 프로: 보낸 노트 탭 (n/m명 읽음 · 고마워요는 서버에 없어 안 그림) | GET /me/pros-notes?box=SENT | existing | useProsNotes('SENT') (가짜 서버 = PRO_SENT_NOTES) |
 | 프로 여부 · 보낸/받은 노트 수 · 팀 탭 이름 | GET /me/mypage (proNote.sent · received.total · study.teams) | existing | api/use-my-page.ts |
-| 오늘 준비 중 (서버에 없어 가짜 서버일 때만) | GET /pros-notes/incoming | new | use-pros-note.ts useNoteWait (PN_WAIT) |
+| 오늘 준비 중 (맨 위 · 없으면 안 그림) | GET /me/pros-notes/preparing (v2 · 2026-12-07) | existing | use-pros-note.ts useNoteWait (가짜 서버 = PN_WAIT) |
 | 리더: '노트 쓰는 중 · 아직 안 보냈어요' 칸 (누르면 회차로 쓰기 화면) | GET /me/pros-notes/drafts (v2 · 2026-12-01) | existing | api/pros-note-write.ts · use-pros-note-write.ts |
 | '저장한 표현' 탭 · 저장 취소 | 학습 도메인 표현함 API | — | state/expressions |
 | 스터디 일기 모아 보기 | GET /me/pros-notes/diaries | existing | api/pros-notes.ts · components/account/diary-list.tsx |

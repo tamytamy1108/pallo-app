@@ -133,7 +133,8 @@ export default function UnsentGate() {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingTop: 8, gap: 12 },
+  // 제목 줄 아래 첫 줄까지 16 (화면 공통)
+  body: { paddingTop: 16, gap: 12 },
   lead: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19, color: Colors.inkSub, paddingHorizontal: 2 },
   card: { gap: 4, paddingTop: 12, paddingBottom: 12, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   t: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
