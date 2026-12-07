@@ -90,8 +90,6 @@ const OUTFIT: Record<Who, readonly Wear[]> = {
 const HAND = W(ITEM.balloon, [0.8462, -0.5321, 0.2615, 0.8715]);
 /** 꾸미기 무대 배경 (벚꽃) */
 const STAGE_BG = require('@/assets/characters/av/bg-cherry.png');
-/** 서현 프로필 무대 배경 (카페) */
-const CAFE_BG = require('@/assets/characters/av/bg-cafe.png');
 /** av/body-*.png 520×332 */
 const BODY_RATIO = 332 / 520;
 
@@ -490,64 +488,31 @@ function InviteMock({ w }: { w: number }) {
 /** 3 · 팔로우한 멤버 프로필의 누적 포인트 달리기 (profile-sheet Race 그대로) */
 function RaceMock({ w }: { w: number }) {
   const { width } = useWindowDimensions();
-  const pageW = Math.min(width, 480);
-  // 프로필 화면 몫 (profile-sheet W = 화면 폭 − 36)
-  const W = pageW - 36;
+  const realW = Math.min(width, 480) - 32;
   const theirs = 2440;
   const mine = 2970;
   return (
     <View style={styles.mFill}>
-      {/* 실제 프로필 화면(components/my/profile-sheet) 그대로 — 조금 내려 본 모습: 무대 아래쪽 · 이름 · 숫자 · [팔로잉] · 누적 포인트 달리기 */}
-      <Scaled w={w} full maxH={MOCK_H + 40}>
-        <View style={styles.pg}>
-          <TopBar title="프로필" />
-          <View style={styles.pfBody}>
-            <Stage who="서현" bg={CAFE_BG} width={W} />
-            <View style={styles.pfId}>
-              <PText style={styles.pfName}>서현</PText>
-              <PText style={styles.pfS}>영어 · 강남점 · 2025년 가입</PText>
+      <Label>서현님 프로필</Label>
+      {/* 실제 프로필 화면(components/my/profile-sheet) 이름 아래부터: 이름 · 언어 · 지점 · 가입 연도 · [팔로잉] · 누적 포인트 달리기 */}
+      <Scaled w={w}>
+        <View style={styles.pf}>
+          <PText style={styles.pfName}>서현</PText>
+          <PText style={styles.pfS}>영어 · 강남점 · 2025년 가입</PText>
+          <Lift radius={25} dx={3} dy={3}>
+            <View style={styles.pfBtn}>
+              <LineIcon d={CHECK_PATH} size={16} width={3} color={Colors.purple} />
+              <PText style={styles.pfBtnT}>팔로잉</PText>
             </View>
-            <View style={styles.pfCnt}>
-              {[
-                ['24', '팔로잉'],
-                ['31', '팔로워'],
-                ['2', '참여 중'],
-              ].map(([n, k]) => (
-                <View key={k} style={styles.pfCntC}>
-                  <PText style={styles.pfCntN}>{n}</PText>
-                  <PText style={styles.pfCntS}>{k}</PText>
-                </View>
-              ))}
-            </View>
-            <Lift radius={25} dx={3} dy={3}>
-              <View style={styles.pfBtn}>
-                <LineIcon d={CHECK_PATH} size={16} width={3} color={Colors.purple} />
-                <PText style={styles.pfBtnT}>팔로잉</PText>
-              </View>
-            </Lift>
-            <View style={styles.pfH2}>
-              <PText style={styles.pfH2T}>누적 포인트 달리기</PText>
-              <PText style={styles.pfH2B}>{`${mine - theirs}P 차이`}</PText>
-            </View>
-            <SampleRace theirs={theirs} mine={mine} width={W} />
-            <PText style={styles.pfTip}>{`내가 ${mine - theirs}P 앞서 있어요 · 오늘도 이어 가요`}</PText>
+          </Lift>
+          <View style={styles.pfH2}>
+            <PText style={styles.pfH2T}>누적 포인트 달리기</PText>
+            <PText style={styles.pfH2B}>{`${mine - theirs}P 차이`}</PText>
           </View>
+          <SampleRace theirs={theirs} mine={mine} width={realW} />
+          <PText style={styles.pfTip}>{`내가 ${mine - theirs}P 앞서 있어요 · 오늘도 이어 가요`}</PText>
         </View>
       </Scaled>
-    </View>
-  );
-}
-
-/** 무대 — 실제 무대(components/character/avatar AvatarStage)와 같은 비율 · 자리: 300×220 · 둥글기 20 · 캐릭터 폭 64% · 왼쪽 18% · 발이 높이 90% */
-function Stage({ who, bg, width, hand = false, children }: { who: Who; bg: number; width: number; hand?: boolean; children?: ReactNode }) {
-  const iw = width - 4;
-  const ih = width * (220 / 300) - 4;
-  const cw = iw * 0.64;
-  return (
-    <View style={[styles.stageReal, { width, height: width * (220 / 300) }]}>
-      <Image cachePolicy="memory-disk" source={bg} style={{ position: 'absolute', left: 0, top: 0, width: iw, height: ih }} contentFit="fill" accessible={false} />
-      <Dressed who={who} width={cw} flag={hand} style={{ position: 'absolute', left: iw * 0.18, top: ih * 0.9 - cw * BODY_RATIO }} />
-      {children}
     </View>
   );
 }
@@ -878,22 +843,16 @@ const styles = StyleSheet.create({
   ifoot: { flexDirection: 'row', gap: 10, paddingTop: 12, paddingBottom: 14, paddingHorizontal: 18, borderTopWidth: 1.5, borderColor: Colors.line },
 
   // 3 프로필 (profile-sheet 와 같은 값)
-  pg: { backgroundColor: Colors.cream, borderWidth: 2, borderBottomWidth: 0, borderColor: Colors.ink, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' },
-  pfBody: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18, gap: 10 },
-  stageReal: { position: 'relative', overflow: 'hidden', borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.cream },
-  pfId: { gap: 8, marginTop: 6, marginBottom: 8 },
+  pf: { gap: 8 },
   pfName: { fontFamily: Font.display, fontSize: 22, lineHeight: 26, color: Colors.ink },
-  pfS: { fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
-  pfCnt: { flexDirection: 'row', paddingVertical: 6 },
-  pfCntC: { flex: 1, alignItems: 'center' },
-  pfCntN: { fontFamily: Font.display, fontSize: 19, lineHeight: 23, color: Colors.ink },
-  pfCntS: { marginTop: 3, fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
+  pfS: { fontFamily: Font.body800, fontSize: 13, lineHeight: 19, color: Colors.inkSub, marginBottom: 6 },
   pfBtn: { height: 50, borderRadius: 25, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   pfBtnT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.purple },
-  pfH2: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  pfH2: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
   pfH2T: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19, color: Colors.inkSub },
   pfH2B: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.ink },
-  pfTip: { marginTop: -4, fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
+  pfTip: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
+  pg: { backgroundColor: Colors.cream, borderWidth: 2, borderBottomWidth: 0, borderColor: Colors.ink, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' },
 
   // 5 노트 (notes/[id] 와 같은 값)
   nBody: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16, gap: 12 },
