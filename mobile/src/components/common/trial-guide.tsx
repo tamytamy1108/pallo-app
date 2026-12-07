@@ -119,7 +119,8 @@ function TrialIntroSheet({ open, why, onClose, onBook, onClosed }: { open: boole
       <View style={styles.trial}>
         <PText style={styles.trialHead}>{'체험 상담 한 번이면\n바로 시작할 수 있어요'}</PText>
         <View style={styles.ul}>
-          {['가까운 지점에서 회화 체험 1회', '프로님과 상담하고 내 레벨 확인', '회원이 되면 오프라인 스터디 · 글쓰기 · 동아리까지'].map((t) => (
+          {/* 한 줄씩 · 좁은 폰에서 넘치면 붙은 말(\u00A0)은 같이 넘어가요 — '·' 앞뒤에서 끊기지 않게 (2026-12-07 사용자: 줄바꿈 자연스럽게) */}
+          {['가까운 지점에서 회화\u00A0체험\u00A01회', '프로님과 상담하고 내\u00A0레벨\u00A0확인', '회원이 되면 스터디\u00A0·\u00A0동아리까지'].map((t) => (
             <View key={t} style={styles.li}>
               <PText style={styles.liDot}>•</PText>
               <PText style={styles.liText}>{t}</PText>
@@ -128,7 +129,7 @@ function TrialIntroSheet({ open, why, onClose, onBook, onClosed }: { open: boole
         </View>
         <Image source={require('@/assets/characters/c-upright-yellow.png')} style={styles.trialImg} contentFit="contain" accessible={false} />
       </View>
-      <SheetDesc>지금은 둘러보기만 할 수 있어요. 신청은 1분이면 돼요.</SheetDesc>
+      <SheetDesc>{'지금은 둘러보기만 할 수 있어요. 신청은\u00A01분이면\u00A0돼요.'}</SheetDesc>
       <SheetButtons>
         <SheetButton label="나중에 할게요" tone="white" sound="back" style={styles.flex} onPress={onClose} />
         <SheetButton label="체험 상담 신청" style={styles.flex} onPress={onBook} />
@@ -145,7 +146,7 @@ const styles = StyleSheet.create({
   ul: { marginTop: 8 },
   li: { flexDirection: 'row' },
   liDot: { width: 17, fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.7 },
-  liText: { flex: 1, fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.7 },
+  liText: { flex: 1, fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.7, ...keepAll },
   // 팔로는 카드 테두리 안쪽에 (프로토타입은 right -4 · bottom -18 로 테두리에 잘렸어요 → 잘리거나 선을 넘지 않게 · 글 칸 오른쪽 120 안에 · 2026-12-07)
   trialImg: { position: 'absolute', right: 10, bottom: 10, width: 104, height: 104 * (306 / 480) },
 });

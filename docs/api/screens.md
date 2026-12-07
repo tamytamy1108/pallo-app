@@ -305,7 +305,7 @@ PATCH /me (닉네임 · 소개) 는 v2 에 생겼어요 (2026-12-01 · my patchM
 | 회원 전용을 누르면 체험 안내 시트 · 토스트 | 없음 (앱) — 서버도 회원 전용 API 에서 403 member_only | — | trial-guide.tsx guardMember · memberGate |
 | 체험 예약 내용 시트 (지점 · 날짜 · 시간 · 언어 · 전달 사항 · 지점 전화) | GET /me/branch-summary upcomingTrials (전달 사항은 아직 없음 · 지점 전화는 늘 null) | change | api/use-branch-progress.ts trial(tel = branchPhone · null 이면 번호 줄 · 전화 단추 없음) · state/onboarding.ts note |
 
-기기에만 저장 (API 없음): 스크롤로 잠김 칸을 본 수(3 · 6 · 9 … 번째면 '체험해 보시겠어요?' 권유 시트 · 앱을 켠 동안만) · 시트 한 번에 하나(state/lock-hits.ts) · 가입 중 고른 값(state/onboarding.ts — 끝나면 서버로) · 방금 한 체험 예약(state/trial-booking.ts — 확정 화면용) · 연동 결과 '톡 튀어나오는 순간'을 봤는지(state/link-events.ts homeMoment · myMoment).
+기기에만 저장 (API 없음): 스크롤로 잠김 칸을 본 수(2 · 4 · 6 … 번째면 '체험해 보시겠어요?' 권유 시트 · 앱을 켠 동안만) · 시트 한 번에 하나(state/lock-hits.ts) · 가입 중 고른 값(state/onboarding.ts — 끝나면 서버로) · 방금 한 체험 예약(state/trial-booking.ts — 확정 화면용) · 연동 결과 '톡 튀어나오는 순간'을 봤는지(state/link-events.ts homeMoment · myMoment).
 열린 질문: 비회원(role guest)에게 로그아웃 · 탈퇴 입구를 어디에 둘지 (설정이 잠겨 있어요). 체험 예약 변경 · 취소 API — 지금은 '지점에 전화'뿐. 요청 취소(A23 DELETE /me/branch-link-requests/{id}) 는 앱 버튼이 없어 넣지 않았어요.
 
 <a id="learn"></a>

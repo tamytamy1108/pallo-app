@@ -34,23 +34,20 @@ describe('lockView', () => {
     expect(mockToast).not.toHaveBeenCalled();
   });
 
-  it('비회원은 3번째마다 권유 시트, 그 밖엔 토스트', () => {
+  it('비회원은 2번째마다 권유 시트, 그 밖엔 토스트', () => {
     guest();
     expect(lockView('a')).toBe(false);
-    expect(lockView('b')).toBe(false);
-    expect(lockView('c')).toBe(true);
-    expect(mockToast).toHaveBeenCalledTimes(2);
+    expect(lockView('b')).toBe(true);
+    expect(mockToast).toHaveBeenCalledTimes(1);
     expect(guideBusy()).toBe(true);
     closeUpsell();
     lockView();
-    lockView();
     expect(lockView()).toBe(true);
-    expect(getLockHits()).toBe(6);
+    expect(getLockHits()).toBe(4);
   });
 
   it('다른 시트가 떠 있으면 겹쳐 띄우지 않아요', () => {
     guest();
-    lockView();
     lockView();
     setIntroOpen(true);
     expect(lockView()).toBe(false);
