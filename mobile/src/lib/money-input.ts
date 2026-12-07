@@ -25,6 +25,18 @@ export const moneyDigits = (shown: string, typed: string) => {
 export const limitChars = (prev: string, next: string, max: number) => {
   const n = [...next];
   if (n.length <= max) return next;
+  // 일본어를 끝에 이어 치는 중(가나 · 로마자 읽기)은 잠깐 넘어도 받아요 — 읽기(あさごはん)가 변환한 글(朝ご飯)보다 길어서
+  // 자르면 '…あさご' 로 변환을 못 했어요 (2026-12-07 점검). 칸을 떠날 때 clipChars 로 맞춰요
+  const run = next.match(READING_END);
+  const base = run ? next.slice(0, run.index) : next;
+  if (run && KANA.test(run[0]) && [...base].length <= max && prev.startsWith(base)) return next;
   if (next.startsWith(prev) && [...prev].length <= max) return n.slice(0, max).join('');
   return prev;
 };
+
+/** 줄 끝의 가나 · 장음 · 로마자 (일본어 자판 읽기일 수 있어요 — 가나가 하나는 있어야 해요) */
+const READING_END = /[ぁ-ゖァ-ヺーa-zA-Z']+$/;
+const KANA = /[ぁ-ゖァ-ヺ]/;
+
+/** 칸을 떠날 때: 한도까지 (이모지도 한 글자) */
+export const clipChars = (v: string, max: number) => ([...v].length > max ? [...v].slice(0, max).join('') : v);
