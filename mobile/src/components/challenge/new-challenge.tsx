@@ -39,7 +39,7 @@ import {
 } from '@/data/challenge';
 import { haptic, sfx } from '@/lib/feedback';
 import { bulletClean, bulletFocus, bulletTyped } from '@/lib/bullet-lines';
-import { limitChars } from '@/lib/money-input';
+import { clipChars, limitChars } from '@/lib/money-input';
 import { CHALLENGE_DESCRIPTION_MAX, CHALLENGE_TITLE_MAX, type ChallengeCreateBody } from '@/api/challenges';
 import { apiErrorMessage } from '@/api/errors';
 import { useChallengeCategories, useCreateChallenge } from '@/api/use-challenge-lounge';
@@ -335,7 +335,7 @@ export function NewChallengeSheet({
               value={guide}
               onFocus={() => setGuide((g) => bulletFocus(g))}
               onChangeText={(t) => setGuide((g) => limitChars(g, bulletTyped(g, t), CHALLENGE_DESCRIPTION_MAX))}
-              onBlur={() => setGuide((g) => bulletClean(g))}
+              onBlur={() => setGuide((g) => clipChars(bulletClean(g), CHALLENGE_DESCRIPTION_MAX))}
               placeholder={CH_GD[look]}
               accessibilityLabel="챌린지 소개"
             />

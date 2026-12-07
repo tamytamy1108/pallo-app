@@ -11,6 +11,11 @@ import { CARD_COLORS, CARD_DESIGNS, cardDark, fitWordSize, newCard, resolveDesig
 
 import { CardArt } from './card-art';
 
+/** 줄 끝의 일본어 자판 읽기 (가나 · 장음 · 로마자) — 변환 중일 수 있어요 */
+const JA_READING_END = /[ぁ-ゖァ-ヺーa-zA-Z']+$/;
+/** 일본어(가나 · 한자)가 들어 있는 줄 */
+const JA_ANY = /[ぁ-ゖァ-ヺ一-鿿]/;
+
 /**
  * 고친 자리: 앞 글(prev)이 새 글(next)의 앞쪽에 그대로 남은 글자 수(head) · 뒤쪽에 그대로 남은 글자 수(tail).
  * tail > 0 이면 고친 자리 뒤에 앞 글이 남아 있어요 = 가운데를 고쳤어요 (넣기 · 골라 바꾸기 모두).
@@ -91,7 +96,14 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
     if (!card) return;
     const prev = card.words[i] ?? '';
     let next = clean(t);
-    if (cardLineUnits(next) > maxLength) {
+    // 일본어를 끝에 이어 치는 중(로마자 → 가나 읽기)이면 잠깐 한도를 넘어도 받아요 — 읽기(あさごはん)가 변환한 한자(朝ご飯)보다 넓어서,
+    // 자르면 'ありがとうあさご' 처럼 변환을 못 했어요 (2026-12-07 점검). 칸을 떠날 때 한도까지 맞춰요 (fitWord)
+    // 줄 끝을 고치는 중(뒤에 앞 글이 안 남음)이고, 끝의 가나 · 로마자 읽기를 뺀 앞부분은 한도 안일 때
+    const run = next.match(JA_READING_END);
+    const base = run ? next.slice(0, run.index) : next;
+    const span = editSpan(prev, next);
+    const reading = !!run && JA_ANY.test(next) && (span.append || span.tail === 0) && cardLineUnits(base) <= maxLength;
+    if (cardLineUnits(next) > maxLength && !reading) {
       const { head, tail, append } = editSpan(prev, next);
       // 가운데 고침 = 고친 자리 앞뒤로 앞 글이 남아 있어요 (맨 앞에 넣기는 앞 글이 통째로 뒤에 남아요).
       // 앞이 안 남고 끝 한두 글자만 같으면(좋아요 → …모여요) 우연이라 전체 바꾸기로 봐요 (세 번째 리뷰 2026-12-07)
@@ -107,6 +119,14 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
     // 늘 두 칸 이상으로 — 서버가 한 줄 카드(['WALK'])를 돌려주면 둘째 줄에 칠 수 없었어요 (동아리 수정 · 이벤트 제안)
     const words = Array.from({ length: Math.max(2, card.words.length) }, (_, k) => card.words[k] ?? '');
     words[i] = next;
+    onChange({ ...card, words });
+  };
+  // 칸을 떠날 때: 일본어 변환 중에 잠깐 넘긴 줄을 한도까지 (변환이 끝났으면 대개 이미 맞아요)
+  const fitWord = (i: number) => {
+    const w = card?.words[i] ?? '';
+    if (!card || cardLineUnits(w) <= maxLength || !JA_ANY.test(w)) return;
+    const words = Array.from({ length: Math.max(2, card.words.length) }, (_, k) => card.words[k] ?? '');
+    words[i] = trimCardLine(w, maxLength);
     onChange({ ...card, words });
   };
   const pickDesign = (design: CardDesign) => {
@@ -157,6 +177,7 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
                   key={i}
                   value={card.words[i] ?? ''}
                   onChangeText={(t) => setWord(i, t)}
+                  onBlur={() => fitWord(i)}
                   maxLength={maxLength}
                   autoCorrect={false}
                   placeholder={i ? `${example[i] ?? ''} (선택)` : `${example[i] ?? ''} *`}

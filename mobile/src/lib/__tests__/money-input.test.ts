@@ -1,4 +1,4 @@
-import { limitChars, moneyDigits } from '../money-input';
+import { clipChars, limitChars, moneyDigits } from '../money-input';
 import { phoneDigits, phoneTyped } from '@/data/trial';
 
 /* 입력 칸 점검 (2026-12-07): 가운데 넣기 · 쉼표 지우기 · 자동 채우기 */
@@ -24,6 +24,10 @@ describe('글자 수 한도 칸 (limitChars)', () => {
     ['끝에 붙여 넣으면 한도까지', '같이', '같이 말해요 오늘도 함께', 10, '같이 말해요 오늘도'],
     ['줄이기는 늘 받아요', '가나다라마바사아자차', '가나다라마바사아자', 10, '가나다라마바사아자'],
     ['이모지도 한 글자', '😀😀😀', '😀😀😀😀', 3, '😀😀😀'],
+    // 일본어 변환 중(가나 읽기)은 잠깐 넘어도 받아요 — 'あさご' 에서 끊겨 朝ご飯 으로 못 바꿨어요 (2026-12-07)
+    ['일본어 읽기는 변환할 때까지', '가나다라마바사', '가나다라마바사あさごh', 10, '가나다라마바사あさごh'],
+    ['읽기 → 한자로 바뀌면 한도 안', '가나다라마바사あさごはん', '가나다라마바사朝ご飯', 10, '가나다라마바사朝ご飯'],
+    ['가나 없는 영문은 읽기가 아니에요', 'ABCDEFGHI', 'ABCDEFGHIJK', 10, 'ABCDEFGHIJ'],
   ])('%s', (_, prev, next, max, want) => {
     expect(limitChars(prev, next, max)).toBe(want);
   });
@@ -45,4 +49,9 @@ describe('휴대폰 번호 (자동 채우기 +82)', () => {
   ])('%s 숫자 → %s', (v, want) => {
     expect(phoneDigits(v)).toBe(want);
   });
+});
+
+describe('칸을 떠날 때 한도까지 (clipChars)', () => {
+  it('넘긴 채 남은 읽기는 한도까지', () => expect(clipChars('가나다라마바사あさごh', 10)).toBe('가나다라마바사あさご'));
+  it('한도 안은 그대로', () => expect(clipChars('朝ご飯', 10)).toBe('朝ご飯'));
 });

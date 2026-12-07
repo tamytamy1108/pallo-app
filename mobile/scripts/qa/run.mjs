@@ -58,6 +58,45 @@ const jamoSteps = (ch) => {
   return t ? [CHO[l], open, ch] : [CHO[l], open];
 };
 
+/**
+ * 일본어 자판 (로마자 입력): 'asagohan' → あ · あs · あさ · … · あさごはん → (스페이스) 朝ご飯 → 확정.
+ * 쓸 수 있는 글: JA_READ 에 읽기(로마자 단계)가 있는 것만
+ */
+const JA_READ = {
+  朝ご飯: ['あ', 'あs', 'あさ', 'あさg', 'あさご', 'あさごh', 'あさごは', 'あさごはn', 'あさごはん'],
+  こんにちは: ['k', 'こ', 'こn', 'こんn', 'こん', 'こんc', 'こんch', 'こんち', 'こんちn', 'こんちに', 'こんちにh', 'こんちには'],
+};
+/** 한 칸에 조합 입력: 한글은 음절마다 자모 → 확정, 일본어는 읽기 단계 → 변환 → 확정 */
+async function imeType(page, text, ja) {
+  const comp = async (t) => {
+    await page.send('Input.imeSetComposition', { text: t, selectionStart: t.length, selectionEnd: t.length });
+    await sleep(50);
+  };
+  if (ja) {
+    for (const line of text.split('\n')) {
+      if (line) {
+        const read = JA_READ[line];
+        if (!read) throw new Error(`일본어 읽기 단계가 없어요: ${line}`);
+        for (const r of read) await comp(r);
+        await comp(line);
+        await page.send('Input.insertText', { text: line });
+        await sleep(70);
+      }
+      if (line !== text.split('\n').at(-1) || text.endsWith('\n')) await page.send('Input.insertText', { text: '\n' });
+    }
+    return;
+  }
+  for (const ch of text) {
+    if (ch === '\n') {
+      await page.send('Input.insertText', { text: '\n' });
+      continue;
+    }
+    for (const part of jamoSteps(ch)) await comp(part);
+    await page.send('Input.insertText', { text: ch });
+    await sleep(70);
+  }
+}
+
 /** 홈을 열면 (조금 늦게) 뜨는 공지 · 안내 팝업을 닫아요 — 2.5초 동안 아무 팝업도 없으면 끝 (없으면 그냥 지나가요) */
 async function dismissPopups(page, quietMs = 2500, maxMs = 12000) {
   const end = Date.now() + maxMs;
@@ -83,7 +122,7 @@ async function tapBy(page, find, what, wait = 900) {
   await sleep(wait);
 }
 
-async function step(page, s, [kind, a, b], shots, w) {
+async function step(page, s, [kind, a, b, c], shots, w) {
   await inject(page);
   switch (kind) {
     case 'go':
@@ -118,7 +157,9 @@ async function step(page, s, [kind, a, b], shots, w) {
     case 'imeAll': {
       // 화면에 보이는 글 칸 전부에 한글(b, 기본 '아침')을 자판처럼 조합해서 쳐 보고, '앞 글 + 아침' 이 아니면 실패 (2026-12-07 점검).
       // 숫자 · 전화 · 이메일 · 비밀번호 칸은 빼요. 한글을 아예 안 받는 칸(영문만 · 챌린지 카드 문구)은 a.allowFilter 에 이름을 적어요
-      const text = b ?? '아침';
+      // a.lang 'ja' 면 일본어 자판(로마자 → 가나 → 한자 변환)으로 '朝ご飯'
+      const ja = a?.lang === 'ja';
+      const text = b ?? (ja ? '朝ご飯' : '아침');
       const allow = new Set(a?.allowFilter ?? []);
       const fields = await page.eval(`(() => {
         const out = [];
@@ -145,44 +186,29 @@ async function step(page, s, [kind, a, b], shots, w) {
         await sleep(200);
         // 칸을 누르면 글을 미리 넣는 칸(챌린지 소개 '• ')도 있어요 — 누른 뒤 글을 앞 글로
         const start = await page.eval(`document.querySelector('${sel}')?.value ?? ''`);
-        for (const ch of text) {
-          for (const part of jamoSteps(ch)) {
-            await page.send('Input.imeSetComposition', { text: part, selectionStart: part.length, selectionEnd: part.length });
-            await sleep(50);
-          }
-          await page.send('Input.insertText', { text: ch });
-          await sleep(70);
-        }
+        await imeType(page, text, ja);
         await sleep(150);
         const after = await page.eval(`document.querySelector('${sel}')?.value ?? ''`);
         if (after === start + text) continue;
-        const stray = /[ㄱ-ㅣ]/.test(after.replace(start, ''));
-        const noKo = !/[가-힣]/.test(after.replace(start, ''));
-        if (noKo && allow.has(f.label)) continue;
-        bad.push(`${f.label}: ${JSON.stringify(start)} → ${JSON.stringify(after)}${stray ? ' (자모가 따로 남음)' : noKo ? ' (한글을 안 받아요)' : ''}`);
+        const added = after.replace(start, '');
+        const stray = ja ? /[a-z]/i.test(added) : /[ㄱ-ㅣ]/.test(added);
+        const none = ja ? !/[぀-ヿ㐀-鿿]/.test(added) : !/[가-힣]/.test(added);
+        if (none && allow.has(f.label)) continue;
+        bad.push(`${f.label}: ${JSON.stringify(start)} → ${JSON.stringify(after)}${stray ? (ja ? ' (로마자가 남음)' : ' (자모가 따로 남음)') : none ? ' (이 글자를 안 받아요)' : ''}`);
       }
       // 어느 칸을 쳐 봤는지 남겨요 (QA_IME_LOG=1)
       if (process.env.QA_IME_LOG) console.log(`  · ime ${w}: ${fields.map((f) => f.label).join(' · ')}`);
-      if (bad.length) throw new Error(`한글 조합 입력이 달라요 ${bad.length}칸 — ${bad.join(' · ')}`);
+      if (bad.length) throw new Error(`${ja ? '일본어' : '한글'} 조합 입력이 달라요 ${bad.length}칸 — ${bad.join(' · ')}`);
       return;
     }
     case 'ime': {
       // 한글 자판처럼 조합 입력: a = 칸 이름(aria-label) · b = 한 줄 글 (예: '아침') — 음절마다 자모를 조합하다 확정해요.
       // Chrome IME 명령(Input.imeSetComposition = 조합 중 · Input.insertText = 확정). '\n' 은 줄 바꿈으로 확정
-      const ok = await page.eval(`(() => { const el = document.querySelector('[aria-label="${a}"]'); if (!el) return false; el.scrollIntoView({ block: 'center' }); el.focus(); return true; })()`);
+      const ok = await page.eval(`(() => { const el = document.querySelector('[aria-label="${a}"]'); if (!el) return false; el.scrollIntoView({ block: 'center' }); el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch {} return true; })()`);
       if (!ok) throw new Error(`'${a}' 칸이 없어요`);
       await sleep(250);
-      for (const ch of b) {
-        if (ch === '\n') await page.send('Input.insertText', { text: '\n' });
-        else {
-          for (const part of jamoSteps(ch)) {
-            await page.send('Input.imeSetComposition', { text: part, selectionStart: part.length, selectionEnd: part.length });
-            await sleep(60);
-          }
-          await page.send('Input.insertText', { text: ch });
-        }
-        await sleep(80);
-      }
+      // c.lang 'ja' 면 일본어 자판 (로마자 → 가나 → 변환)
+      await imeType(page, b, c?.lang === 'ja');
       return;
     }
     case 'assertUrl': {

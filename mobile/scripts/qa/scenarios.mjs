@@ -890,3 +890,88 @@ SCENARIOS.push({
   ],
   expect: [['js', `(() => { const v = document.querySelector('[aria-label="글 내용"]').value; return v === '오늘 아침 영어 공부했어요\\n같이 할 사람 구해요' ? true : '글 내용: ' + JSON.stringify(v); })()`], ['noErrors']],
 });
+
+// ---- 일본어 조합 입력 (2026-12-07): 로마자 자판처럼 asagohan → あさごはん → (변환) 朝ご飯 → 확정. 글 칸에 '앞 글 + 朝ご飯' 인지 ----
+// 앱 화면 (한글 점검과 같은 화면) — 챌린지 카드 문구는 영어만 받아요
+for (const [key, who, path, open = [], allowFilter = []] of IME_SCREENS)
+  SCENARIOS.push({
+    id: `imeja-${key}`,
+    title: `일본어 조합 입력 · ${path} (${who}): 보이는 글 칸마다 '朝ご飯' 이 그대로 (로마자가 안 남아요)`,
+    who,
+    path,
+    widths: [390],
+    steps: [['wait', 1800], ...open, ['imeAll', { allowFilter, lang: 'ja' }], ['shot', 'imeja']],
+    expect: [['noErrors']],
+  });
+SCENARIOS.push(
+  {
+    id: 'imeja-onboarding-nickname',
+    title: "(스토리) 일본어 조합 입력 · 온보딩 닉네임: '朝ご飯' 이 그대로",
+    story: 'pages-onboarding-nickname--default',
+    widths: [390],
+    steps: [['wait', 1200], ['imeAll', { lang: 'ja' }]],
+    expect: [['noErrors']],
+  },
+  {
+    id: 'imeja-compose',
+    title: "일본어 조합 입력 · 커뮤니티 글쓰기 (사진 고른 뒤): '朝ご飯' 이 그대로",
+    who: 'linked',
+    path: '/lounge',
+    widths: [390],
+    steps: [['wait', 1500], ['tap', '만들기'], ['wait', 900], ['tapId', 'create-tile-photo'], ['wait', 1500], ['pickFile', '앨범에서 고르기'], ['tap', '다음'], ['wait', 1200], ['imeAll', { lang: 'ja' }]],
+    expect: [['noErrors']],
+  },
+  // 일본어 학습: 상황 맵 AI 미션 대화 쓰기 칸
+  {
+    id: 'imeja-scene-talk',
+    title: "일본어 조합 입력 · 상황 맵(일본어) AI 미션 대화 › 쓰기: '朝ご飯' 이 그대로",
+    who: 'linked',
+    path: '/scene/ja-travel-2/talk',
+    widths: [390],
+    steps: [['wait', 2500], ['tap', '쓰기'], ['wait', 1000], ['imeAll', { lang: 'ja' }], ['shot', 'imeja']],
+    expect: [['noErrors']],
+  },
+);
+// 학습 화면 답 칸 (스토리 · 영어 문제지만 같은 칸이 일본어 레슨에서도 쓰여요)
+for (const story of ['lesson-answertask--write', 'lesson-talkview--write', 'lesson-chalview--typing', 'lesson-storyview--partial', 'lesson34-sayblock--no-speak-write'])
+  SCENARIOS.push({
+    id: `imeja-${story}`,
+    title: `(스토리) 일본어 조합 입력 · 학습 답 칸 ${story}: '朝ご飯' 이 그대로`,
+    story,
+    widths: [390],
+    steps: [['wait', 1500], ['imeAll', { lang: 'ja' }]],
+    expect: [['noErrors']],
+  });
+// 카드 문구 한도 끝에서 일본어: 'ありがとう'(7.5칸) 뒤에 '朝ご飯'(4.5칸 → 딱 12칸). 치는 중 읽기 'あさごはん'(7.5칸)은 한도를 넘어도 변환하면 맞아요
+SCENARIOS.push({
+  id: 'imeja-card-limit',
+  title: "일본어 조합 입력 · 카드 문구 한도 끝: 'ありがとう' + 朝ご飯 → 'ありがとう朝ご飯' (읽기가 길어도 변환할 수 있어요)",
+  who: 'linked',
+  path: '/club/new',
+  widths: [390],
+  steps: [['wait', 1500], typeCard('ありがとう', ''), ['wait', 400], ['js', `(() => { const el = document.querySelector('input[aria-label="카드 문구 첫 줄"]'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); })()`], ['ime', '카드 문구 첫 줄', '朝ご飯', { lang: 'ja' }], ['wait', 400]],
+  expect: [cardValues('ありがとう朝ご飯', '')],
+});
+// 글자 수 한도 끝에서 일본어: 읽기(あさごはん 5자)가 변환한 글(朝ご飯 3자)보다 길어도 변환할 수 있어요
+const fillField = (label, v) => ['js', `(() => { const el = document.querySelector('[aria-label="${label}"]'); const set = Object.getOwnPropertyDescriptor(el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value').set; el.focus(); set.call(el, ${JSON.stringify(v)}); el.dispatchEvent(new Event('input', { bubbles: true })); })()`];
+const fieldIs = (label, want) => ['js', `(() => { const v = document.querySelector('[aria-label="${label}"]').value; return v === ${JSON.stringify(want)} ? true : '${label}: ' + JSON.stringify(v); })()`];
+SCENARIOS.push(
+  {
+    id: 'imeja-limit-say',
+    title: "일본어 조합 입력 · 팔로로 말풍선 10자 끝: '가나다라마바사' + 朝ご飯 → 10자 그대로",
+    who: 'linked',
+    path: '/me/customize?tab=say',
+    widths: [390],
+    steps: [['wait', 2000], fillField('팔로로 옆 말풍선', '가나다라마바사'), ['wait', 300], ['ime', '팔로로 옆 말풍선', '朝ご飯', { lang: 'ja' }], ['wait', 300]],
+    expect: [fieldIs('팔로로 옆 말풍선', '가나다라마바사朝ご飯')],
+  },
+  {
+    id: 'imeja-limit-bio',
+    title: "일본어 조합 입력 · 한 줄 소개 40자 끝: 37자 + 朝ご飯 → 40자 그대로",
+    who: 'linked',
+    path: '/me/settings',
+    widths: [390],
+    steps: [['wait', 1800], ['tap', '닉네임 · 한 줄 소개'], ['wait', 900], fillField('한 줄 소개 (프로필에 보여요)', 'あ'.repeat(37)), ['wait', 300], ['ime', '한 줄 소개 (프로필에 보여요)', '朝ご飯', { lang: 'ja' }], ['wait', 300]],
+    expect: [fieldIs('한 줄 소개 (프로필에 보여요)', 'あ'.repeat(37) + '朝ご飯')],
+  },
+);
