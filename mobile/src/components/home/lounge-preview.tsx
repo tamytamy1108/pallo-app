@@ -277,7 +277,8 @@ function PosterArt({ poster }: { poster: Poster }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 10, marginTop: 6 },
+  // 위 지도 카드와의 간격은 홈 칸 사이(14)만 (전엔 +6 · 간격 점검 2026-12-07)
+  wrap: { gap: 10 },
   head: { minHeight: 58, paddingLeft: 18, paddingRight: 9, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.ink, flexDirection: 'row', alignItems: 'center', gap: 10 },
   headT: { fontFamily: Font.display, fontSize: 18, lineHeight: 23, letterSpacing: -0.3 },
   headS: { flex: 1, minWidth: 0, fontFamily: Font.body700, fontSize: 12, lineHeight: 16 },

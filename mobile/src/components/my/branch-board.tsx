@@ -569,7 +569,8 @@ function PosterBig({ src, box, label }: { src: PartnerPoster; box: PhotoBox; lab
 }
 
 const styles = StyleSheet.create({
-  boardWrap: { marginTop: 12 },
+  // 위 칸과의 간격은 마이 탭 칸 사이(14)가 줘요 — 따로 더하지 않아요 (전엔 +12 로 내 스터디 → 지점 안내 26 · 간격 점검 2026-12-07)
+  boardWrap: {},
   board: { padding: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: Radius.card, backgroundColor: Colors.white },
   hd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   hdT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },

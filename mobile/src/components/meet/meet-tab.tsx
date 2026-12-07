@@ -288,10 +288,12 @@ const styles = StyleSheet.create({
   chipT: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17, color: Colors.inkSub },
   chipN: { fontFamily: Font.display, fontSize: 11, lineHeight: 14, color: Colors.inkSub },
   feed: { paddingTop: 12, paddingHorizontal: 16, gap: 22 },
-  sec: { marginTop: 4 },
+  // 구획 머리(번개 · 동아리)도 피드 칸 사이 22 만 — 따로 위 4 를 더하지 않아요 (전엔 26 · 간격 점검 2026-12-07)
+  sec: {},
   secT: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
   clubs: { gap: 22 },
-  hs: { marginHorizontal: -16, marginTop: 8, flexGrow: 0 },
+  // 카드 그림자 자리(아래 14) 때문에 다음 구획(동아리)이 멀어지지 않게 -10 — 라운지 챌린지 줄과 같게 (전엔 32 · 간격 점검 2026-12-07)
+  hs: { marginHorizontal: -16, marginTop: 8, marginBottom: -10, flexGrow: 0 },
   hsIn: { gap: 12, paddingTop: 6, paddingBottom: 14, paddingHorizontal: 16 },
   // 지난 카드는 흐리게 (grayscale 필터는 iOS 에서 안 먹어서 투명도만)
   dim: { opacity: 0.85 },

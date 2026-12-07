@@ -53,7 +53,7 @@ export function EventBanner({ list }: { list: EventItem[] }) {
   };
 
   return (
-    <Shadowed radius={22} offset={3}>
+    <Shadowed radius={22} offset={3} style={styles.raise}>
       <View style={styles.box} onLayout={(e) => setW(e.nativeEvent.layout.width - 4)} accessibilityLabel="이벤트 소식">
         {w ? (
           <ScrollView ref={ref} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={32} onTouchStart={touch} onScrollBeginDrag={touch}>
@@ -92,6 +92,8 @@ export function EventBanner({ list }: { list: EventItem[] }) {
 }
 
 const styles = StyleSheet.create({
+  // 그림자 자리(오른쪽 · 아래 3)를 칸 안에 — 오른쪽 그림자가 화면 여백 16 안에 (간격 점검 2026-12-07)
+  raise: { marginRight: 3, marginBottom: 3 },
   box: { height: 192, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, overflow: 'hidden', backgroundColor: Colors.ink },
   pw: { top: 34, bottom: undefined },
   ov: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 14, paddingHorizontal: 16, paddingBottom: 14, gap: 2, zIndex: 3 },

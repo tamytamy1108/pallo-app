@@ -166,7 +166,8 @@ const styles = StyleSheet.create({
   tabN: { fontFamily: Font.display, fontSize: 11, lineHeight: 14 },
   tabLine: { position: 'absolute', left: 0, right: 0, bottom: -1, height: 3, borderRadius: 2, backgroundColor: Colors.ink },
   sort: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 19, color: Colors.inkSub, marginHorizontal: 2, marginBottom: -8 },
-  list: { gap: 10 },
+  // 이벤트 줄 사이도 피드 칸 사이 22 (라운지 챌린지 목록과 같게 · 전엔 10 · 간격 점검 2026-12-07)
+  list: { gap: 22 },
   empty: { textAlign: 'center', paddingVertical: 30, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
   fabAt: { position: 'absolute', right: 16 },
   fab: { height: 44, borderRadius: 22, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 13, paddingRight: 15, boxShadow: '0px 4px 0px #1E1A2B' },

@@ -676,7 +676,8 @@ export function Field({ label, value, big, divider, narrow, flex, color }: { lab
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: 4, paddingTop: 35 },
+  // 위 칸(공지 줄)과의 간격은 홈 칸 사이(14)만 — 따로 위 4 를 더하지 않아요 (간격 점검 2026-12-07)
+  wrap: { paddingTop: 35 },
   // 팔 자리: 아래 카드(shadowBox · 오른쪽 4 비움)와 같은 폭
   armBox: { position: 'absolute', left: 0, right: 4, top: 0, height: ARM_H },
   // 오른쪽 끝에만 보여요 — 아래로는 내리지 않아 팔과 카드 사이 크림 틈은 그대로
