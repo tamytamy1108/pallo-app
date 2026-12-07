@@ -20,7 +20,7 @@ import { Face } from './face';
 import { sfx } from '@/lib/feedback';
 import { seeAt, SEE } from '@/lib/see';
 
-import { PlainPoster } from './cover';
+import { PlainPoster, smallCardWords } from './cover';
 import { ChIcon } from './icons';
 import { CapBar, CountLine, IconLine, LgBtn, SUB } from './parts';
 
@@ -112,10 +112,11 @@ export function Thumb({ c, size, style }: { c: ThumbOf; size: number; style?: ob
     if (design) {
       return (
         <View style={[styles.thumb, { width: size }, style]}>
-          <CardArt design={design} color={card.color} words={card.words} />
+          <CardArt design={design} color={card.color} words={smallCardWords(card.words, size)} />
         </View>
       );
     }
+    // 디자인 없는 카드(분류 기본 포스터 MY / CHAL / LENGE 등)는 줄을 다 그려요 — 첫 줄만이면 'MY' 만 남아요
     return <PlainPoster bg={card.color} words={card.words.join('\n')} size={size} style={[styles.thumb, { width: size }, style]} />;
   }
   if (src) {

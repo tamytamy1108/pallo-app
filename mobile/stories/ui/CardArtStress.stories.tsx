@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import { StyleSheet, View } from 'react-native';
 
-import { PlainPoster } from '@/components/challenge/cover';
+import { PlainPoster, smallCardWords } from '@/components/challenge/cover';
 import { CardArt } from '@/components/ui/card-art';
 import { PText } from '@/components/ui/text';
 import { CARD_DESIGNS } from '@/data/poster-colors';
@@ -125,6 +125,31 @@ function KoLimitGrid() {
   );
 }
 export const KoLimit: Story = { render: () => <KoLimitGrid /> };
+
+/** 작은 칸(60 이하)은 만든 카드 첫 줄만 전후 (2026-12-07 · 동아리 썸네일과 같게): 순위 · 찜 · 마이 42 · 상세 58 · 동아리 60 */
+function SmallFirstLineGrid() {
+  const words = [['WALK', '30 MIN'], ['¡VAMOS!', 'AÑO ÉXITO'], ['MY', 'CHALLENGE'], ['영어', '스터디']];
+  const designs = ['stripe', 'neon', 'polaroid', 'bubble'] as const;
+  return (
+    <View style={styles.page}>
+      {(['전 · 두 줄', '후 · 첫 줄만'] as const).map((label, after) => (
+        <View key={label} style={styles.group}>
+          <PText style={styles.label}>{label}</PText>
+          {[42, 58].map((size) => (
+            <View key={size} style={styles.row}>
+              {designs.map((key, i) => (
+                <View key={key} testID={`stress-first-${after}-${size}-${key}`} style={[styles.box, { width: size, height: size }]}>
+                  <CardArt design={key} color="#E7DDF7" words={after ? smallCardWords(words[i], size) : words[i]} />
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+export const SmallFirstLine: Story = { render: () => <SmallFirstLineGrid /> };
 
 const styles = StyleSheet.create({
   page: { padding: 12, gap: 18 },
