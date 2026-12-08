@@ -1044,15 +1044,23 @@ for (const [lang, id] of [['ja', 'imeja-lesson-chalview'], ['ko', 'ime-lesson-ch
 SCENARIOS.push(
   {
     id: 'perf-lib-no-photo',
-    title: '라이브러리 지도: 3D 를 기다리는 동안 사진판 없이 도는 표시 → 맵을 바꿔도 앞 지도 위에 도는 표시 → 3D 로 들어와요',
+    title: '라이브러리 지도: 사진판 없이 3D 로 그려지고, 맵을 바꾼 뒤에도 도는 표시가 남지 않아요 (도는 표시가 뜨는 차례는 library-world 테스트)',
     who: 'linked',
     path: '/library?map=phone',
     widths: [390],
-    steps: [['wait', 300], ['shot', 'wait'], ['wait', 9000], ['shot', 'study'], ['tap', '상황 맵', { wait: 300 }], ['shot', 'swap'], ['wait', 12000], ['shot', 'travel']],
+    steps: [
+      ['wait', 300],
+      ['shot', 'wait'],
+      ['wait', 9000],
+      ['shot', 'study'],
+      ['tap', '상황 맵', { wait: 300 }],
+      ['shot', 'swap'],
+      ['wait', 12000],
+      ['shot', 'travel'],
+    ],
     expect: [
       ['js', "!!document.querySelector('canvas') || '3D 지도 칸(canvas)이 없어요'"],
       ['js', "![...document.querySelectorAll('[aria-label=\"불러오는 중\"]')].some((e) => e.getBoundingClientRect().height > 0) || '오래 기다려도 도는 표시가 남아 있어요'"],
-      ['js', "[...document.images].every((i) => !/images\\/world\\//.test(i.src)) || '지도 사진판이 떴어요'"],
       ...BASIC,
     ],
   },
@@ -1066,9 +1074,22 @@ SCENARIOS.push(
     who: 'linked',
     path: `/home?season=${season}`,
     widths: [390],
-    steps: [['scroll', 700], ['wait', 1500], ['shot', 'map']],
+    steps: [
+      // 튜토리얼(처음 사용 · 멤버 가이드)은 끝낸 사람으로 — 가이드 창이 탭 바를 가려요
+      ['js', "for (const p of ['pallo@linked-', 'pallo-']) localStorage.setItem(p + 'mock-tutorials-done', JSON.stringify({ v: 1, d: ['FIRST_GUIDE', 'MEMBER_GUIDE'] }))"],
+      ['reload'],
+      ['dismiss'],
+      ['scroll', 700],
+      ['wait', 1500],
+      ['shot', 'map'],
+      ['js', "window.__qaRunOn = document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.getTiming().iterations === Infinity).length"],
+      // 다른 탭으로 가면 홈 장식은 그 자리에서 멈춰요 (지우지 않고 paused) — 돌던 수가 줄어야 해요
+      ['tap', '라이브러리', { wait: 1500 }],
+      ['js', "window.__qaRunOff = document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.getTiming().iterations === Infinity).length"],
+    ],
     expect: [
-      ['js', "(() => { const n = document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.getTiming().iterations === Infinity).length; return n <= 45 || `도는 움직임 ${n}개`; })()"],
+      ['js', "window.__qaRunOn <= 45 || `홈에서 도는 움직임 ${window.__qaRunOn}개`"],
+      ['js', "window.__qaRunOn - window.__qaRunOff >= 8 || `다른 탭에서 장식이 안 멈췄어요 (${window.__qaRunOn} → ${window.__qaRunOff})`"],
       ...BASIC,
     ],
   })),

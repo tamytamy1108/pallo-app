@@ -88,6 +88,8 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
   const [warming, setWarming] = useState<string | null>(null);
   /** 맨 위 지도가 돌며 들어오기 시작했어요 → 아래 지도는 그리기를 멈춰요 */
   const [topIn, setTopIn] = useState(true);
+  /** topIn 을 바로 읽는 값 (지도를 빠르게 두 번 바꿀 때 — 화면이 다시 그려지기 전에도) */
+  const topInNow = useRef(true);
   const [lite] = useState(liteWorld);
   const last = useRef({ key, order: world.order, id: world.id });
   const want = lite ? warm.slice(0, LITE_WARM) : warm;
@@ -117,7 +119,10 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
     let raf = 0;
     // 바꿀 때 앞 지도 · 지금 미리 만들 목록에 없는 숨은 지도(다른 언어 · 진도가 바뀐 옛 지도)는 바로 치워요.
     // 언어를 바꾸면 그 언어 지도 다섯 장이 한꺼번에 남아서 브라우저 WebGL 칸이 모자라 새 지도가 'Context Lost' 로 안 그려졌어요 (일본어 스터디 맵이 영어 놀이공원 섬 그대로)
-    const keep = new Set([prev.key, key, ...warmNow.current.map(keyOf)]);
+    // 앞 지도가 아직 안 들어왔으면(그려지길 기다리는 중 · 안 보여요) 화면에 보이는 건 그 아래 지도예요 → 그걸 계속 아래에 둬요.
+    // 안 보이는 앞 지도를 아래로 두면 보이던 지도가 치워져서 빈 판에 도는 표시만 남았어요 (빠르게 두 번 바꿀 때 · 2026-12-08)
+    const shownUnder = !topInNow.current && showing.current.under ? showing.current.under : prev.key;
+    const keep = new Set([prev.key, shownUnder, key, ...warmNow.current.map(keyOf)]);
     const add = () => {
       setLayers((ls) => {
         if (__DEV__) console.log(`[lib] 맵 바꾸기 → ${world.slot} · ${ls.some((l) => l.key === key) ? '미리 만든 지도' : '새로 만들어요'} · 지도 ${ls.length}장`);
@@ -129,9 +134,10 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
     raf = requestAnimationFrame(() => {
       raf = requestAnimationFrame(add);
     });
-    showing.current = { top: key, under: prev.key };
-    setUnder(prev.key);
+    showing.current = { top: key, under: shownUnder };
+    setUnder(shownUnder);
     setTop(key);
+    topInNow.current = false;
     setTopIn(false);
     setTurn((t) => t + 1);
     return () => cancelAnimationFrame(raf);
@@ -210,7 +216,18 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
     setWarming((w) => (w === k ? null : w));
   };
   const onEnter = (k: string) => {
-    if (k === top) setTopIn(true);
+    if (k !== top) return;
+    topInNow.current = true;
+    setTopIn(true);
+  };
+  /** 그렸던 지도가 다시 안 그려진 상태 (치워짐 · 안드로이드에서 앱으로 돌아와 판을 새로) → 다시 그려질 때까지 도는 표시 */
+  const onUndrawn = (k: string) => {
+    setDrawn((d) => {
+      if (!d.has(k)) return d;
+      const next = new Set(d);
+      next.delete(k);
+      return next;
+    });
   };
   // 새 지도가 다 떴어요: 아래 지도는 숨기고, 같은 자리의 옛 지도(진도가 바뀌어 새로 만든 경우)는 치워요
   const onShown = (k: string) => {
@@ -246,6 +263,7 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
               onHop={onHop}
               instant={role === 'top' && !!hop}
               onDrawn={onDrawn}
+              onUndrawn={onUndrawn}
               onEnter={onEnter}
               onShown={onShown}
             />
@@ -294,6 +312,8 @@ type LayerProps = {
   visible: boolean;
   onOpen: (no: number, lv?: QuizLevel) => void;
   onDrawn: (key: string) => void;
+  /** 그렸던 지도가 다시 안 그려진 상태예요 (치워질 때도) */
+  onUndrawn: (key: string) => void;
   /** 돌며 들어오기 시작했어요 */
   onEnter: (key: string) => void;
   onShown: (key: string) => void;
@@ -306,16 +326,16 @@ type LayerProps = {
  * 그려져 있으면 바로 인트로를 다시 하며 서서히 떠요. 아직이면 앞 지도를 그대로 두고 기다렸다가 그려지는 순간 돌며 떠요 (사진판 없이).
  * 숨은 지도(idle)는 안 보이고 그리기도 멈춰요. 움직임 줄이기면 돌기 · 서서히 없이 바로 바꿔요.
  */
-function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, onDrawn, onEnter, onShown, instant = false }: LayerProps) {
+function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, onDrawn, onUndrawn, onEnter, onShown, instant = false }: LayerProps) {
   const still = useReducedMotion();
   const ctl = useRef<WorldCtl | null>(null);
   const o = useSharedValue(role === 'top' && turn === 0 ? 1 : 0);
   /** 들어오라고 했는데 아직 안 그려져서 기다리는 중 */
   const waiting = useRef(false);
   const shownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cb = useRef({ onDrawn, onEnter, onShown, dir, key: layer.key, instant, still });
+  const cb = useRef({ onDrawn, onUndrawn, onEnter, onShown, dir, key: layer.key, instant, still });
   useEffect(() => {
-    cb.current = { onDrawn, onEnter, onShown, dir, key: layer.key, instant, still };
+    cb.current = { onDrawn, onUndrawn, onEnter, onShown, dir, key: layer.key, instant, still };
   });
   // 아래 함수들은 ref · 공유 값만 써요
   const [act] = useState(() => {
@@ -366,6 +386,8 @@ function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, o
   useEffect(
     () => () => {
       if (shownTimer.current) clearTimeout(shownTimer.current);
+      // 치워지면 '그린 지도' 표시도 지워요 — 같은 지도를 다시 만들면(영어 → 일본어 → 영어) 그려질 때까지 도는 표시가 떠요
+      cb.current.onUndrawn(cb.current.key);
     },
     [],
   );
@@ -380,7 +402,7 @@ function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, o
   const style = useAnimatedStyle(() => ({ opacity: o.value }));
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { zIndex: role === 'top' ? 3 : role === 'under' ? 2 : 1 }, style]} pointerEvents={role === 'top' ? 'auto' : 'none'}>
-      <WorldView id={layer.id} sc={layer.sc} onOpen={onOpen} visible={visible} active={live} ctlRef={ctl} onDrawn={drawnHere} hop={hop} onHop={onHop} />
+      <WorldView id={layer.id} sc={layer.sc} onOpen={onOpen} visible={visible} active={live} ctlRef={ctl} onDrawn={drawnHere} onUndrawn={() => cb.current.onUndrawn(layer.key)} hop={hop} onHop={onHop} />
     </Animated.View>
   );
 }

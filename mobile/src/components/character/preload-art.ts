@@ -11,9 +11,9 @@ import type { Avatar } from '@/data/my';
 import { prefetchImages } from '@/lib/prefetch-images';
 import { avatarImageUrls, catalogImageUrls } from '@/state/av-catalog';
 
-/** 내 캐릭터 그림(+ also: 첫 화면에 바로 보여야 하는 다른 그림)을 읽어요. ms 안에 안 끝나도 기다리지 않아요 (스플래시를 오래 잡지 않게) */
-export function preloadMyAvatar(a: Avatar, ms = 1500, also: number[] = []): Promise<void> {
-  const done = prefetchImages([...avatarImageUrls(a), ...also]).then(() => undefined);
+/** 내 캐릭터 그림을 읽어요. ms 안에 안 끝나도 기다리지 않아요 (스플래시를 오래 잡지 않게) */
+export function preloadMyAvatar(a: Avatar, ms = 1500): Promise<void> {
+  const done = prefetchImages(avatarImageUrls(a)).then(() => undefined);
   return Promise.race([done, new Promise<void>((r) => setTimeout(r, ms))]);
 }
 

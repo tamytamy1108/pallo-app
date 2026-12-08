@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { css, useReducedMotion } from 'react-native-reanimated';
+import Animated, { css } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Pattern, Rect, Stop } from 'react-native-svg';
 
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { NEWYEAR, zodiacOf } from '@/constants/season';
-import { useStill } from '@/lib/motion';
 
 import { StarShape } from './christmas';
-import { useDecoOnScreen } from './deco-on-screen';
+import { spreadLeft, useDecoMotion } from './deco-on-screen';
 
 /*
  * 새해 스터디 맵 장식 (1월 1일 ~ 31일) — 밝은 파티 (시안 A 파티 컨페티 + D 팝 불꽃놀이, 사용자 결정 2026-12-02).
@@ -371,15 +370,12 @@ const STILL_WORDS: { word: (typeof WORDS)[number]; left: number; top: number }[]
 /** 맵 내용 뒤: 바탕 · 반짝이 · 불꽃 · 풍선 · 색종이 · 언덕 */
 export function NewYearBackLayer() {
   // 움직임 줄이기면 떨어지는 것 대신 제자리 단어 · 다른 화면 · 카드가 스크롤로 화면 밖이면 그 자리에서 멈춰요
-  const still = useReducedMotion();
-  const onScreen = useDecoOnScreen();
-  const paused = useStill() || !onScreen;
+  const { reduced: still, paused } = useDecoMotion();
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const [bits] = useState<Falling[]>(() =>
     Array.from({ length: BITS_N }, (_, k) => {
       const dur = rnd(10000, 16000);
-      // 수가 적어서 한쪽에 몰리지 않게 칸을 나눠 칸마다 하나씩
-      return { bit: BITS[Math.floor(Math.random() * BITS.length)], left: 2 + ((k + rnd(0.15, 0.85)) / BITS_N) * 90, size: Math.round(rnd(14, 22)), dur, phase: Math.random(), spin: rnd(800, 1600), spinDelay: rnd(0, 1200) };
+      return { bit: BITS[Math.floor(Math.random() * BITS.length)], left: spreadLeft(k, BITS_N), size: Math.round(rnd(14, 22)), dur, phase: Math.random(), spin: rnd(800, 1600), spinDelay: rnd(0, 1200) };
     }),
   );
   const [balloons] = useState<Balloon[]>(() =>

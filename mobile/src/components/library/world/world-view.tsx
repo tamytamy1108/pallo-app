@@ -22,9 +22,14 @@ import type { QuizLevel } from '@/data/situation';
 
 /**
  * 그리기 판이 이만큼(ms) 안 오면 판을 새로 만들어 다시 (두 번까지). 그래도 안 오면 계속 기다려요 —
- * 늦어도 사진 · 2D 지도로 바꾸지 않고 3D 를 기다려요 (사용자 요청 2026-12-08)
+ * 늦어도 사진판으로 바꾸지 않고 3D 를 기다려요 (사용자 요청 2026-12-08)
  */
 const GL_RETRY_MS = 800;
+/**
+ * 그래도 판이 끝내 안 오면(GL 이 아예 안 되는 기기) 이만큼(ms · 앱이 움직일 수 있던 시간만) 기다린 뒤 그린 2D 지도로 —
+ * 도는 표시가 영영 남아 아무것도 못 누르지 않게 (사진판이 아니라 그린 지도예요)
+ */
+const GL_GIVE_UP_MS = 30_000;
 /**
  * 첫 그림 준비(텍스처 칠하기 · GPU 올리기 · 셰이더)를 한 프레임에 이만큼(ms)까지만 하고 다음 프레임으로 넘겨요.
  * 한 번에 하면 폰에서 지도 한 장에 JS 가 1~3초 멈췄어요 (앞 지도 · 누르기가 다 멈춤)
@@ -74,6 +79,8 @@ type Props = {
   active?: boolean;
   /** 첫 장면을 그렸어요 (GL 판을 새로 붙여 다시 그렸을 때도) */
   onDrawn?: () => void;
+  /** 그렸던 지도가 다시 안 그려진 상태예요 (안드로이드: 앱으로 돌아와 GL 판을 새로 만드는 중) — 다시 onDrawn 이 올 때까지 */
+  onUndrawn?: () => void;
   ctlRef?: { current: WorldCtl | null };
   /** 다음 장면으로 점프할 차례 (장면 연습을 다 끝내고 '다음 장면하러 가볼까요?') — 지도가 그려지면 from → to 로 뛰고 onHop(to) */
   hop?: { from: number; to: number; at: number } | null;
@@ -149,7 +156,7 @@ class GLBoundary extends Component<{ onFail: () => void; children: ReactNode }, 
  * 3D 섬 지도 (프로토타입 .m3-layer): GL 그림 + 이름표 · 내 캐릭터 · 확대 카드(.m3-zp).
  * 크기는 부모가 정해요. 화면을 떠나면(탭 이동 · 앱 내려감) 그리기를 멈춰요.
  */
-function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, ctlRef, onFail, hop, onHop }: Props & { onFail: () => void }) {
+function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUndrawn, ctlRef, onFail, hop, onHop }: Props & { onFail: () => void }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [lite] = useState(liteWorld);
   const fail = useRef(onFail);
@@ -169,7 +176,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, ctlRe
   const xy = useSharedValue<number[]>([]);
   const rider = useSharedValue<number[]>([]);
   const zoomedNow = useRef(false);
-  // 첫 장면을 그렸어요 (그 전엔 사진판이 같은 구도로 덮어 둬요)
+  // 첫 장면을 그렸어요 (그 전엔 이름표 · 팔로로를 숨기고, 바깥 library-world 가 도는 표시를 띄워요)
   const [drawn, setDrawn] = useState(false);
   const drawnNow = useRef(false);
   const building = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -180,13 +187,14 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, ctlRe
   const left = useRef(false);
   /** 앱이 내려갔었어요 (안드로이드: 돌아오면 GL 판을 새로) */
   const gone = useRef(false);
-  /** GL 판이 한 번이라도 붙었어요 (시간 초과 2D 판단용) */
+  /** GL 판이 한 번이라도 붙었어요 (판을 다시 만들기 · 끝내 안 오면 2D 판단용) */
   const glStarted = useRef(false);
   /** 판을 기다린 시간(앱이 움직일 수 있던 시간만) · 판을 새로 만든 횟수 */
   const glWaited = useRef(0);
   const glTries = useRef(0);
   const [glKey, setGlKey] = useState(0);
   const drawnCb = useRef(onDrawn);
+  const undrawnCb = useRef(onUndrawn);
   const hopCb = useRef(onHop);
   const hopNow = useRef(hop);
   /** 마지막으로 뛴 점프 (같은 점프를 두 번 하지 않게) · 점프 타이머 (화면을 떠날 때만 지워요) */
@@ -203,6 +211,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, ctlRe
     open.current = onOpen;
     fail.current = onFail;
     drawnCb.current = onDrawn;
+    undrawnCb.current = onUndrawn;
   });
   useEffect(() => {
     if (!ctlRef) return;
@@ -220,19 +229,24 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, ctlRe
   // 그리기 판이 안 오면 판을 새로 만들어 다시 (GL_RETRY_MS 마다 · 두 번까지) — 지도를 바꾸는 0.4초 동안은 두 지도가 GPU 를 같이 써서
   // 에뮬레이터 · 느린 폰에서 새 판이 안 만들어질 때가 있어요. 아래 지도가 치워진 뒤 다시 만들면 붙어요. 탭에 돌아와 판을 새로 만들 때(glKey)도 같아요.
   // 앱이 움직일 수 있던 시간만 세요: 다른 지도를 만드느라 JS 가 멈춘 동안(프레임 사이는 최대 0.1초만) · 다른 탭에 가 있던 동안은 빼요.
-  // 두 번 다시 만든 뒤에는 2D 로 바꾸지 않고 판이 올 때까지 기다려요 (사용자 요청 2026-12-08: 늦어도 사진으로 보이지 않게)
+  // 두 번 다시 만든 뒤에는 판이 올 때까지 기다려요 (사용자 요청 2026-12-08: 늦어도 사진으로 보이지 않게) — GL_GIVE_UP_MS 가 지나도 안 오면 그린 2D 지도로
   useEffect(() => {
     if (!size) return;
     let raf = 0;
     let last = Date.now();
     const tick = () => {
-      if (glStarted.current || left.current || glTries.current >= 2) return;
+      if (glStarted.current || left.current) return;
       const now = Date.now();
       if (!gone.current) glWaited.current += Math.min(now - last, 100);
       last = now;
-      if (glWaited.current >= (glTries.current + 1) * GL_RETRY_MS) {
+      if (glTries.current < 2 && glWaited.current >= (glTries.current + 1) * GL_RETRY_MS) {
         glTries.current += 1;
         setGlKey((k) => k + 1);
+        return;
+      }
+      if (glWaited.current >= GL_GIVE_UP_MS) {
+        console.warn('3D 지도 판이 끝내 오지 않아서 그린 2D 지도로 바꿔요');
+        fail.current();
         return;
       }
       raf = requestAnimationFrame(tick);
@@ -252,6 +266,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, ctlRe
         if (host.current) host.current.paused = true;
         drawnNow.current = false;
         setDrawn(false);
+        undrawnCb.current?.();
         glStarted.current = false;
         glWaited.current = 0;
         glTries.current = 0;
@@ -470,7 +485,8 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, ctlRe
     <Animated.View style={[styles.fill, thumpStyle]} onLayout={(e) => !size && e.nativeEvent.layout.width > 0 && e.nativeEvent.layout.height > 0 && setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {size && <SafeGLView key={glKey} style={styles.fill} onContextCreate={onContextCreate} msaaSamples={lite ? 0 : 2} />}
       <View style={styles.fill} {...pan.panHandlers} accessible={false} />
-      <View style={styles.fill} pointerEvents="none">
+      {/* 이름표 · 팔로로는 3D 가 그려진 뒤에 (그 전엔 빈 판 위에 떠 보여요) */}
+      <View style={[styles.fill, !drawn && styles.hidden]} pointerEvents="none">
         {labels.map((spec, i) => (
           <WorldLabel key={i} i={i} spec={spec} xy={xy} zoomed={zoomed} frameW={size?.w ?? 0} />
         ))}
@@ -573,6 +589,7 @@ function RiderView({ rider }: { rider: SharedValue<number[]> }) {
 
 const styles = StyleSheet.create({
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+  hidden: { opacity: 0 },
   labelBox: { position: 'absolute', left: 0, top: 0, width: BOX, alignItems: 'center' },
   burst: { position: 'absolute', width: 0, height: 0, alignItems: 'center', justifyContent: 'center' },
   ring: { position: 'absolute', width: 70, height: 70, marginLeft: -35, marginTop: -35, left: 0, top: 0, borderRadius: 35, borderWidth: 3, borderColor: Colors.yellow },

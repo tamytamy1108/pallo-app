@@ -143,7 +143,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
   const home = tgt.clone();
   const ray = new THREE.Raycaster();
   let tw: { a: THREE.Vector3; b: THREE.Vector3; za: number; zb: number; t: number; speed: number } | null = null;
-  // 도는 인트로(프로토타입: 옆으로 0.42 라디안 돌며 0.78 → 1 배)는 replay 로만 시작해요 — 처음 그림은 늘 끝 자세 (지도 사진판과 같은 구도)
+  // 도는 인트로(프로토타입: 옆으로 0.42 라디안 돌며 0.78 → 1 배)는 replay 로만 시작해요 — 처음 그림은 늘 끝 자세
   let intro: { t: number; a: number; at?: number; base?: THREE.Vector3 } | null = null;
   /** speed: 한 프레임에 나아가는 몫 (0.045 ≈ 0.4초 · 점프 따라갈 땐 천천히) */
   const fly = (to: THREE.Vector3, z: number, speed = 0.045) => {
@@ -356,7 +356,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
   };
   /**
    * 첫 그림 전에 나눠서 할 일 — 텍스처 하나씩(폰: 이때 soft-canvas 가 칠해요) GPU 에 올리고, 마지막에 셰이더 준비.
-   * 한 번에 하면 폰에서 JS 가 1~3초 멈춰요 → world-view 가 프레임 사이사이 하나씩 불러요 (그동안 앞 지도 · 사진판 · 누르기가 살아 있어요)
+   * 한 번에 하면 폰에서 JS 가 1~3초 멈춰요 → world-view 가 프레임 사이사이 하나씩 불러요 (그동안 앞 지도 · 도는 표시 · 누르기가 살아 있어요)
    */
   const prepSteps = (): (() => void)[] => {
     const texs = new Set<THREE.Texture>();
