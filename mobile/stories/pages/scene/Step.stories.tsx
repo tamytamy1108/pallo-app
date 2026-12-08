@@ -50,6 +50,10 @@ export const Quiz: Story = { parameters: at('exq') };
 export const QuizFirstVisit: Story = { parameters: at('exq'), beforeEach: freshDevice() };
 /** 상황 퀴즈 — 난이도 상 (직원 말 듣고 대답) */
 export const QuizHigh: Story = { parameters: at('exq'), beforeEach: () => setQuizLevel(0, 3) };
+/** 상황 퀴즈 · 중급 (상황 줄 + 직원 말풍선 · 흰 칸 없이) */
+export const QuizLevel2: Story = { parameters: at('exq'), beforeEach: () => setQuizLevel(0, 2) };
+/** 상황 퀴즈 · 일본어 중급 */
+export const QuizJaLevel2: Story = { parameters: at('exq', 'ja-travel-1'), beforeEach: () => setQuizLevel(1, 2) };
 /** 상황 퀴즈 — 멈춘 곳(7번째)부터 */
 export const QuizResumed: Story = {
   parameters: at('exq'),

@@ -1113,3 +1113,27 @@ SCENARIOS.push(
     expect: [['text', sit], ['noText', mission], ...BASIC],
   })),
 );
+
+// ---- 상황 퀴즈 직원 말풍선은 흰 칸 없이 (2026-12-09 사용자 결정 · 어느 레벨이든) ----
+const BUBBLE_NO_WHITE_BOX = `(() => {
+  const bubs = [...document.querySelectorAll('div')].filter((e) => getComputedStyle(e).backgroundColor === 'rgb(243, 238, 255)');
+  if (!bubs.length) return '직원 말풍선이 안 보여요';
+  for (const b of bubs) {
+    let p = b.parentElement;
+    for (let k = 0; k < 3 && p; k++, p = p.parentElement) if (getComputedStyle(p).backgroundColor === 'rgb(255, 255, 255)') return '직원 말풍선이 흰 칸 안에 있어요';
+  }
+  return true;
+})()`;
+SCENARIOS.push(
+  ...[
+    ['pages-scene-step--quiz-level-2', 'en-l2'],
+    ['pages-scene-step--quiz-ja-level-2', 'ja-l2'],
+    ['pages-scene-step--quiz-high', 'en-l3'],
+  ].map(([story, lv]) => ({
+    id: `story-sitmap-quiz-bubble-${lv}`,
+    title: `(스토리) 상황 퀴즈 ${lv}: 직원 말풍선이 흰 칸 없이 바로 놓여요`,
+    story,
+    widths: PHONES,
+    expect: [['js', BUBBLE_NO_WHITE_BOX], ...BASIC],
+  })),
+);
