@@ -73,7 +73,8 @@ export default function NewMeet() {
   // 적거나 고른 게 있으면 닫기 전에 한 번 물어요 (뒤로 · 안드로이드 뒤로 · 바깥 누르기 — ui/leave-guard)
   const guard = useRouteLeaveGuard(useEdited([branchCode, title, day, time, endTime, place, addr2, cap, pics, card]));
   const d = addDays(day);
-  const when = `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]}) ${timeLabel(time)} ~ ${timeLabel(endTime)}에 만나요 · ${day === 0 ? '오늘' : day === 1 ? '내일' : day + '일 뒤'}`;
+  // 날짜 · 시간만 (2026-12-08 사용자: '· 3일 뒤' 같은 말 빼기)
+  const when = `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]}) ${timeLabel(time)} ~ ${timeLabel(endTime)}에 만나요`;
 
   // 올릴 모양 (목록 미리보기도 같이 써요)
   const draft = (): Meet => ({

@@ -6,7 +6,7 @@ import Animated, { useAnimatedProps, useAnimatedStyle, useReducedMotion, useShar
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { preloadLibraryNow, TAB_BAR, TAB_COUNT, tabBarBottom } from '@/components/tab-bar';
+import { IND_EASE, preloadLibraryNow, TAB_BAR, TAB_COUNT, TAB_IND_MS, tabBarBottom } from '@/components/tab-bar';
 import { Pressable } from '@/components/ui/pressable';
 import { LayerModal } from '@/components/ui/sheet-stack';
 import { StudyButton } from '@/components/ui/study-button';
@@ -35,7 +35,6 @@ const STEPS = [
 /** 홈이 올라오는 움직임이 끝난 뒤 떠요. 연동 · 공지 · 배지 팝업은 가이드가 끝날 때까지 기다려요 (./state useTutorialShowing) */
 const OPEN_DELAY_MS = 600;
 /** 밝힌 칸이 옆 탭으로 옮겨 가는 시간 */
-const MOVE_MS = 320;
 /** 밝힌 칸을 탭 칸보다 이만큼 넓게 */
 const HOLE_PAD = 3;
 
@@ -73,7 +72,19 @@ export function FirstGuide({ onClose }: { onClose: () => void }) {
   // 창 하나에 내용만 바꿔요 — 창을 닫고 바로 새로 열면 아이폰에서 새 창이 안 뜰 수 있어요
   return (
     <GuideModal onClose={tour ? finish : onClose}>
-      {tour ? <TourLayer step={step} onNext={() => setStep(step + 1)} onSkip={finish} /> : <StartCard onStart={onClose} onAgain={() => setStep(0)} />}
+      {tour ? (
+        <TourLayer
+          step={step}
+          onNext={() => {
+            // 누른 그 순간 탭도 넘겨요 (다음 그리기를 기다리지 않게) — 마지막 카드는 홈 위에서
+            router.navigate(STEPS[step + 1]?.href ?? '/home');
+            setStep(step + 1);
+          }}
+          onSkip={finish}
+        />
+      ) : (
+        <StartCard onStart={onClose} onAgain={() => setStep(0)} />
+      )}
     </GuideModal>
   );
 }
@@ -115,7 +126,8 @@ function TourLayer({ step, onNext, onSkip }: { step: number; onNext: () => void;
   const x = useSharedValue(xOf(step));
   useEffect(() => {
     const to = TAB_BAR.side + TAB_BAR.pad + step * slotW - HOLE_PAD;
-    x.set(still ? to : withTiming(to, { duration: MOVE_MS }));
+    // 탭 바의 탭 표시와 같은 시간 · 곡선 — 누르면 고리와 탭 표시가 함께 출발해 함께 도착해요 (2026-12-09 사용자: 다음과 실제 넘어가는 속도가 달라요)
+    x.set(still ? to : withTiming(to, { duration: TAB_IND_MS, easing: IND_EASE }));
   }, [step, slotW, still, x]);
 
   // 화면 전체를 덮고 밝힌 칸만 둥글게 뚫어요 (evenodd)

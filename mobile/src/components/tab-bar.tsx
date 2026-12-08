@@ -139,7 +139,9 @@ function renderTab(descriptor: TabsDescriptor, { isFocused, loaded }: TabsSlotRe
 }
 
 /** 프로토타입 --spring: cubic-bezier(.2,.9,.3,1.3) — 끝에서 살짝 지나쳤다 돌아와요 */
-const IND_EASE = Easing.bezier(0.2, 0.9, 0.3, 1.3);
+/** 탭 표시가 옮겨 가는 시간 · 곡선 — 처음 사용 가이드의 노란 고리도 같은 값으로 같이 움직여요 */
+export const TAB_IND_MS = 280;
+export const IND_EASE = Easing.bezier(0.2, 0.9, 0.3, 1.3);
 
 /**
  * 고른 탭 알약. 지나쳤다 돌아오는 건 그대로지만, 맨 왼쪽(홈) · 맨 오른쪽(마이) 탭으로 갈 때
@@ -156,7 +158,7 @@ function TabIndicator({ at, slotW }: { at: number; slotW: number }) {
     // 처음 자리 잡기 · 탭 칸 크기가 바뀐 때는 미끄러지지 않고 바로
     if (still || lastW.current !== slotW) x.set(to);
     else {
-      x.set(withTiming(to, { duration: 280, easing: IND_EASE }));
+      x.set(withTiming(to, { duration: TAB_IND_MS, easing: IND_EASE }));
       squish.set(withSequence(withTiming(1, { duration: 120, easing: Easing.out(Easing.quad) }), withSpring(0, JELLY)));
     }
     lastW.current = slotW;
