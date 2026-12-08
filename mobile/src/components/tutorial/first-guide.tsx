@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router, useIsFocused, usePathname, type Href } from 'expo-router';
+import { router, usePathname, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -13,13 +13,14 @@ import { StudyButton } from '@/components/ui/study-button';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { closeFirstGuide, useFirstGuideDue } from '@/state/first-guide';
+
+import { isTabPath } from './tab-paths';
 
 /*
  * 처음 사용 가이드 (시안 A · '팔로 첫 사용 가이드' 페이지).
  * 가입을 막 끝내고 홈에 처음 들어오면 한 번 떠요: 화면을 어둡게 덮고 아래 탭 5개를 하나씩 밝혀 팔로가 한 줄씩 알려 줘요.
  * 다 보면(또는 건너뛰기) '이제 시작해 볼까요?' 카드 → [시작하기] 로 닫혀요.
- * 보여 줄 차례인지는 state/first-guide. 다시 보기: 마이 › 설정 › 도움 '앱 사용 가이드'.
+ * 띄울 차례인지는 서버 /me 의 tutorials.firstGuide — 띄우고 닫는 건 TutorialHost(./tutorial-host). 다시 보기: 마이 › 설정 › 도움 '앱 사용 가이드'.
  * 단계마다 그 탭으로 실제로 옮겨 가서, 어두운 막 뒤로 설명하는 화면이 보여요. 마지막 카드에서 홈으로 돌아와요.
  */
 
@@ -31,7 +32,7 @@ const STEPS = [
   { title: '마이', desc: '배지를 보고 나의 팔로로를 꾸며요', href: '/my' },
 ] as const satisfies readonly { title: string; desc: string; href: Href }[];
 
-/** 홈이 올라오는 움직임이 끝난 뒤 떠요. 연동 · 공지 · 배지 팝업은 가이드가 끝날 때까지 기다려요 (useFirstGuideDue) */
+/** 홈이 올라오는 움직임이 끝난 뒤 떠요. 연동 · 공지 · 배지 팝업은 가이드가 끝날 때까지 기다려요 (./state useTutorialShowing) */
 const OPEN_DELAY_MS = 600;
 /** 밝힌 칸이 옆 탭으로 옮겨 가는 시간 */
 const MOVE_MS = 320;
@@ -41,23 +42,23 @@ const HOLE_PAD = 3;
 const PALLO = require('@/assets/characters/c-upright-yellow.png');
 const PALLO_JUMP = require('@/assets/characters/c-purple-jump-3d.png');
 
-/** 탭 묶음(app/(app)/(tabs)/_layout)에 한 번만 있어요 */
-export function FirstGuideHost() {
-  const due = useFirstGuideDue();
+/** 띄울 차례일 때만 TutorialHost(./tutorial-host)가 그려요. onClose: [시작하기] 로 끝냈어요 */
+export function FirstGuide({ onClose }: { onClose: () => void }) {
   // 탭 화면이 맨 앞일 때만 — 알림 · 링크로 레슨 같은 화면이 위에 열리면 가이드를 내려 두고, 돌아오면 보던 단계부터
-  const front = useIsFocused();
-  const onHome = usePathname() === '/home';
+  const pathname = usePathname();
+  const front = isTabPath(pathname);
+  const onHome = pathname === '/home';
   const [step, setStep] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!due || !front || !onHome || step !== null) return;
+    if (!front || !onHome || step !== null) return;
     const t = setTimeout(() => {
       // 라이브러리 3D 지도는 만드는 데 시간이 걸려서, 홈 단계를 보는 동안 미리 만들어 둬요
       preloadLibraryNow();
       setStep(0);
     }, OPEN_DELAY_MS);
     return () => clearTimeout(t);
-  }, [due, front, onHome, step]);
+  }, [front, onHome, step]);
 
   // 단계마다 그 탭을 뒤에 띄워요 · 마지막 카드는 홈 위에서
   useEffect(() => {
@@ -65,20 +66,14 @@ export function FirstGuideHost() {
     router.navigate(STEPS[step]?.href ?? '/home');
   }, [step, front]);
 
-  // 닫히면 단계를 지워요 — 설정에서 다시 볼 때 처음부터
-  const [wasDue, setWasDue] = useState(due);
-  if (due !== wasDue) {
-    setWasDue(due);
-    if (!due) setStep(null);
-  }
-
-  if (!due || step === null || !front) return null;
+  // 닫히면 TutorialHost 가 이 컴포넌트를 내려서 단계도 함께 지워져요 — 설정에서 다시 볼 때 처음부터
+  if (step === null || !front) return null;
   const tour = step < STEPS.length;
   const finish = () => setStep(STEPS.length);
   // 창 하나에 내용만 바꿔요 — 창을 닫고 바로 새로 열면 아이폰에서 새 창이 안 뜰 수 있어요
   return (
-    <GuideModal onClose={tour ? finish : closeFirstGuide}>
-      {tour ? <TourLayer step={step} onNext={() => setStep(step + 1)} onSkip={finish} /> : <StartCard onStart={closeFirstGuide} onAgain={() => setStep(0)} />}
+    <GuideModal onClose={tour ? finish : onClose}>
+      {tour ? <TourLayer step={step} onNext={() => setStep(step + 1)} onSkip={finish} /> : <StartCard onStart={onClose} onAgain={() => setStep(0)} />}
     </GuideModal>
   );
 }

@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router, useIsFocused, usePathname } from 'expo-router';
+import { usePathname } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -23,75 +23,18 @@ import { PN_TAG_COLOR } from '@/data/account';
 import { AV_RARE_C } from '@/data/my';
 import { haptic, sfx } from '@/lib/feedback';
 import { prefetchImages } from '@/lib/prefetch-images';
-import { useFirstGuideDue } from '@/state/first-guide';
+import { useLinkEvents } from '@/state/link-events';
 import { useMe } from '@/state/me';
-import { closeMemberGuide, putOffMemberGuide, setMemberGuideOnScreen, useMemberGuideShowing } from '@/state/member-guide';
+
+import { BODY, BODY_RATIO, HAND, OUTFIT, SAMPLE, SAMPLE_NAME, STAGE_BG, type Who } from './member-guide-samples';
+import { isTabPath } from './tab-paths';
 
 /*
- * 멤버 가이드 — 지점 연동이 승인된 뒤 처음 홈에 오면 떠요 (승인 팝업 대신 · 시안 '팔로 멤버 가이드' 페이지).
- * 첫 장: '○○점 회원이 됐어요!' [보러 가기] · [나중에] → 예시 화면 6장 → '준비 끝! 이제 함께해요' [나의 팔로로 꾸미러 가기] · [홈으로].
- * 막 멤버가 된 사람은 팔로우 · 기록이 비어 있어서, 예시 화면은 Tammy 의 가짜 데이터로 그려요 (화면마다 '예시' 표시).
- * 보여 줄 차례인지는 state/member-guide. 다시 보기: 마이 › 설정 › 도움 '멤버 가이드'.
+ * 멤버 가이드 — 지점 회원이 되면(연동 승인) 다음에 홈에 올 때 떠요 (승인 팝업 대신 · 시안 '팔로 멤버 가이드' 페이지).
+ * 첫 장: '○○점 회원이 됐어요!' [보러 가기] → 예시 화면 6장 → '준비 끝! 이제 함께해요' [나의 팔로로 꾸미러 가기] · [홈으로].
+ * 막 멤버가 된 사람은 팔로우 · 기록이 비어 있어서, 예시 화면은 Tammy 의 샘플 데이터(./member-guide-samples)로 그려요 (화면마다 '예시' 표시).
+ * 띄울 차례인지는 서버 /me 의 tutorials.memberGuide — 띄우고 닫는 건 TutorialHost(./tutorial-host). 다시 보기: 마이 › 설정 › 도움 '멤버 가이드'.
  */
-
-/** 예시 화면의 내 닉네임 (멤버 가이드 안에서만) */
-const SAMPLE_NAME = 'Tammy';
-
-/*
- * 예시 화면의 팔로로는 앱에 들어 있는 그림으로 그려요 — 꾸미기 그림(서버 카탈로그)은 아직 못 받았을 수 있어서
- * (막 멤버가 된 사람 · 가짜 서버) 비어 보이지 않게. 사람마다 색이 달라요.
- */
-const BODY = {
-  Tammy: require('@/assets/characters/av/body-yellow.png'),
-  민준: require('@/assets/characters/av/body-purple.png'),
-  서현: require('@/assets/characters/av/body-pink.png'),
-  하나: require('@/assets/characters/av/body-sky.png'),
-} as const;
-type Who = keyof typeof BODY;
-const ITEM = {
-  bunny: require('@/assets/characters/av/h-bunny.png'),
-  balloon: require('@/assets/characters/av/d-balloon.png'),
-} as const;
-
-/*
- * 예시 화면 팔로로 옷 — 앱에 든 아이템 그림을 몸 그림(520×332) 위 자리에 얹어요.
- * r = [왼쪽, 위, 너비, 높이] (몸 그림 크기에 대한 비율 · scripts/av-art/geo.json 그대로 · 모자는 위로 나가요)
- * 순서대로 그려요: 신발 → 옷 → 얼굴 → 액세서리 → 모자 → 손
- */
-type Wear = { src: number; r: readonly [number, number, number, number] };
-const W = (src: number, r: readonly [number, number, number, number]): Wear => ({ src, r });
-const OUTFIT: Record<Who, readonly Wear[]> = {
-  Tammy: [
-    W(require('@/assets/characters/av/s-maryjane.png'), [0.1974, 0.7068, 0.5923, 0.2631]),
-    W(require('@/assets/characters/av/w-overall.png'), [0.1974, 0.1506, 0.5923, 0.7912]),
-    W(ITEM.bunny, [0.3949, -0.4739, 0.3641, 0.5843]),
-  ],
-  민준: [
-    W(require('@/assets/characters/av/s-hightop.png'), [0.1974, 0.6988, 0.5923, 0.2711]),
-    W(require('@/assets/characters/av/w-hoodie.png'), [0.0872, 0.0261, 0.791, 0.6867]),
-    W(require('@/assets/characters/av/f-glasses.png'), [0.3474, -0.004, 0.4551, 0.4096]),
-    W(require('@/assets/characters/av/h-cap.png'), [0.3526, -0.3333, 0.4487, 0.4618]),
-  ],
-  서현: [
-    W(require('@/assets/characters/av/s-stripe.png'), [0.1974, 0.6566, 0.5923, 0.3133]),
-    W(require('@/assets/characters/av/w-sweater.png'), [0.0923, 0.0261, 0.7808, 0.6747]),
-    W(require('@/assets/characters/av/f-cheek.png'), [0.3821, 0.3614, 0.3936, 0.1145]),
-    W(require('@/assets/characters/av/a-scarf.png'), [0.3433, 0.3396, 0.3872, 0.4639]),
-    W(require('@/assets/characters/av/h-beret.png'), [0.3859, -0.2329, 0.4282, 0.3835]),
-  ],
-  하나: [
-    W(require('@/assets/characters/av/w-college.png'), [0.0872, 0.0261, 0.791, 0.6928]),
-    W(require('@/assets/characters/av/f-freck.png'), [0.4013, 0.3574, 0.3513, 0.0843]),
-    W(require('@/assets/characters/av/a-lei.png'), [0.3731, 0.3273, 0.4154, 0.2972]),
-    W(require('@/assets/characters/av/h-straw.png'), [0.2718, -0.2129, 0.6103, 0.3896]),
-  ],
-};
-/** 꾸미기 무대에서 손에 드는 하트 풍선 */
-const HAND = W(ITEM.balloon, [0.8462, -0.5321, 0.2615, 0.8715]);
-/** 꾸미기 무대 배경 (벚꽃) */
-const STAGE_BG = require('@/assets/characters/av/bg-cherry.png');
-/** av/body-*.png 520×332 */
-const BODY_RATIO = 332 / 520;
 
 const JUMP = require('@/assets/characters/c-purple-jump-3d.png');
 /** 홈 출석 카드의 보라 팔로 (session-card HeroChar 'standard' 와 같은 그림) */
@@ -114,46 +57,27 @@ const OPEN_DELAY_MS = 500;
 /** 예시 화면 칸 높이 — 장마다 똑같아서 아래 제목 · 설명 자리가 같아요. 실제 화면 조각은 이 안에 맞게 줄여 넣어요 (Scaled) */
 const MOCK_H = 336;
 
-/** 탭 묶음(app/(app)/(tabs)/_layout)에 한 번만 있어요 */
-export function MemberGuideHost() {
-  const showing = useMemberGuideShowing();
-  // 처음 사용 가이드가 남아 있으면 그게 끝난 뒤에
-  const firstGuide = useFirstGuideDue();
-  const front = useIsFocused();
-  const onHome = usePathname() === '/home';
+/**
+ * 띄울 차례일 때만 TutorialHost(./tutorial-host)가 그려요 — 닫히면 내려서 단계도 함께 지워져요(다시 열면 처음부터).
+ * onDone: 끝까지 봤거나 건너뛰었어요 (to: 다음에 갈 탭) · onLater: 첫 장에서 뒤로 키 (이번 실행에서만 내려 둬요)
+ */
+export function MemberGuide({ onDone, onLater }: { onDone: (to: 'my' | 'home') => void; onLater: () => void }) {
+  // 탭 화면이 맨 앞일 때만 — 위에 레슨 같은 화면이 열리면 내려 두고, 돌아오면 보던 장부터
+  const pathname = usePathname();
+  const front = isTabPath(pathname);
+  const onHome = pathname === '/home';
+  // 앱을 켜 둔 채 승인되면 홈 카드가 풀리는 순간(components/home/link-unlock)이 끝난 뒤에
+  const moment = useLinkEvents((s) => s.homeMoment);
   const [step, setStep] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!showing || firstGuide || !front || !onHome || step !== null) return;
+    if (!front || !onHome || moment || step !== null) return;
     const t = setTimeout(() => setStep(-1), OPEN_DELAY_MS);
     return () => clearTimeout(t);
-  }, [showing, firstGuide, front, onHome, step]);
+  }, [front, onHome, moment, step]);
 
-  // 닫히면 단계를 지워요 — 다시 열 때 처음부터
-  const [wasShowing, setWasShowing] = useState(showing);
-  if (showing !== wasShowing) {
-    setWasShowing(showing);
-    if (!showing) setStep(null);
-  }
-
-  // 위에 레슨 같은 화면이 열리면 내려 두고, 돌아오면 보던 장부터
-  const onScreen = showing && step !== null && front;
-  useEffect(() => {
-    setMemberGuideOnScreen(onScreen);
-    return () => setMemberGuideOnScreen(false);
-  }, [onScreen]);
-  if (!onScreen || step === null) return null;
-  return (
-    <GuideScreen
-      step={step}
-      setStep={setStep}
-      onLater={putOffMemberGuide}
-      onDone={(to) => {
-        closeMemberGuide();
-        if (to === 'my') router.navigate('/my');
-      }}
-    />
-  );
+  if (!front || step === null) return null;
+  return <GuideScreen step={step} setStep={setStep} onLater={onLater} onDone={onDone} />;
 }
 
 /* ───────── 화면 ───────── */
@@ -380,7 +304,7 @@ function AttendMock({ w }: { w: number }) {
     <View style={styles.mFill}>
       <Label>홈 · 오늘 스터디</Label>
       <Scaled w={w}>
-        <SampleStudyCard name="영어 월수 8시" left="02:07" date="12.08" />
+        <SampleStudyCard name={SAMPLE.study.name} left={SAMPLE.study.left} date={SAMPLE.study.date} />
       </Scaled>
       {/* 출석하면 뜨는 '출석 완료!' 의 보상 줄 (components/home/attend-sheet DoneView 와 같은 모양) */}
       <View style={styles.doneBox}>
@@ -428,11 +352,8 @@ function Check({ on }: { on: boolean }) {
 
 /** 2 · '함께 가자고 할까요?' 시트 — 사전 출석하면 뜨는 실제 시트(components/home/invite-sheet)와 같은 모양 */
 function InviteMock({ w }: { w: number }) {
-  const rows: { name: Who; on: boolean }[] = [
-    { name: '민준', on: true },
-    { name: '서현', on: true },
-    { name: '하나', on: false },
-  ];
+  const rows = SAMPLE.invitees;
+  const picked = rows.filter((r) => r.on).length;
   return (
     <View style={styles.mFill}>
       <Label>사전 출석체크 뒤</Label>
@@ -442,14 +363,14 @@ function InviteMock({ w }: { w: number }) {
           <View style={styles.ibody}>
             <PText variant="title">함께 가자고 할까요?</PText>
             <PText style={styles.isub} color={Colors.inkSub}>
-              영어 월수 8시 세션에 간다고 팔로우한 멤버에게 알려요.
+              {`${SAMPLE.study.name} 세션에 간다고 팔로우한 멤버에게 알려요.`}
             </PText>
             <View style={styles.icard}>
               <View style={styles.iall}>
                 <Check on={false} />
                 <PText style={styles.iallT}>모두 선택</PText>
                 <PText style={styles.icount} color={Colors.inkSub}>
-                  2/3
+                  {`${picked}/${rows.length}`}
                 </PText>
               </View>
               {rows.map((r) => (
@@ -458,7 +379,7 @@ function InviteMock({ w }: { w: number }) {
                   <View style={styles.flex}>
                     <PText style={styles.iname}>{r.name}</PText>
                     <PText style={styles.ibranch} color={Colors.inkSub}>
-                      강남점
+                      {SAMPLE.branch}
                     </PText>
                   </View>
                   <Check on={r.on} />
@@ -471,7 +392,7 @@ function InviteMock({ w }: { w: number }) {
               <Button label="다음에" variant="secondary" wide onPress={() => undefined} />
             </View>
             <View style={styles.flex}>
-              <Button label="2명에게 보내기" wide onPress={() => undefined} />
+              <Button label={`${picked}명에게 보내기`} wide onPress={() => undefined} />
             </View>
           </View>
         </View>
@@ -484,16 +405,15 @@ function InviteMock({ w }: { w: number }) {
 function RaceMock({ w }: { w: number }) {
   const { width } = useWindowDimensions();
   const realW = Math.min(width, 480) - 32;
-  const theirs = 2440;
-  const mine = 2970;
+  const { rival, rivalMeta, theirs, mine } = SAMPLE.race;
   return (
     <View style={styles.mFill}>
-      <Label>서현님 프로필</Label>
+      <Label>{`${rival}님 프로필`}</Label>
       {/* 실제 프로필 화면(components/my/profile-sheet) 이름 아래부터: 이름 · 언어 · 지점 · 가입 연도 · [팔로잉] · 누적 포인트 달리기 */}
       <Scaled w={w}>
         <View style={styles.pf}>
-          <PText style={styles.pfName}>서현</PText>
-          <PText style={styles.pfS}>영어 · 강남점 · 2025년 가입</PText>
+          <PText style={styles.pfName}>{rival}</PText>
+          <PText style={styles.pfS}>{rivalMeta}</PText>
           <Lift radius={25} dx={3} dy={3}>
             <View style={styles.pfBtn}>
               <LineIcon d={CHECK_PATH} size={16} width={3} color={Colors.purple} />
@@ -504,7 +424,7 @@ function RaceMock({ w }: { w: number }) {
             <PText style={styles.pfH2T}>누적 포인트 달리기</PText>
             <PText style={styles.pfH2B}>{`${mine - theirs}P 차이`}</PText>
           </View>
-          <SampleRace theirs={theirs} mine={mine} width={realW} />
+          <SampleRace rival={rival} theirs={theirs} mine={mine} width={realW} />
           <PText style={styles.pfTip}>{`내가 ${mine - theirs}P 앞서 있어요 · 오늘도 이어 가요`}</PText>
         </View>
       </Scaled>
@@ -514,10 +434,7 @@ function RaceMock({ w }: { w: number }) {
 
 /** 4 · 꾸미기 무대 + 아이템 값 */
 function DressMock({ w }: { w: number }) {
-  const items = [
-    ['토끼 머리띠', 300, '레어', ITEM.bunny],
-    ['하트 풍선', 180, '일반', ITEM.balloon],
-  ] as const;
+  const items = SAMPLE.shop;
   return (
     <View style={styles.mFill}>
       <View style={styles.dressHead}>
@@ -525,7 +442,7 @@ function DressMock({ w }: { w: number }) {
         {/* 꾸미기 화면 위 줄 오른쪽 스파크 칸과 같은 모양 */}
         <View style={styles.sparkRow}>
           <SparkIcon />
-          <PText style={styles.sparkT}>1,240 스파크</PText>
+          <PText style={styles.sparkT}>{`${SAMPLE.sparks} 스파크`}</PText>
         </View>
       </View>
       <View style={[styles.stage, { height: Math.min(w * 0.54, 150) }]}>
@@ -553,18 +470,16 @@ function DressMock({ w }: { w: number }) {
 
 /** 5 · 받은 PRO'S NOTE 한 장 — 실제 노트 화면(app/(app)/me/notes/[id])을 그대로: 제목 줄 · 날짜 · 항목 카드 · 아래 줄 [고마워요] [감사 인사 보내기] · 내용은 앱 예시 노트(data/account) */
 function NoteMock({ w }: { w: number }) {
-  const items = [
-    { tag: '표현' as const, title: "I'm running late", body: '약속에 늦을 것 같을 때 미리 알리는 말이에요. 이미 늦었으면 I\'m late.', ex: ["Sorry, I'm running late. I'll be there in 10 minutes."], saved: true },
-  ];
+  const { items } = SAMPLE.note;
   return (
     <View style={styles.mFill}>
       <Scaled w={w} full>
         <View style={styles.pg}>
-          <TopBar title="11/8(토) PRO'S NOTE" />
+          <TopBar title={SAMPLE.note.title} />
           <View style={styles.nBody}>
             <View style={styles.dh}>
-              <PText style={styles.dhB}>11월 8일 토요일</PText>
-              <PText style={styles.dhS}>강남점 · Karl 프로 · 정리 4개</PText>
+              <PText style={styles.dhB}>{SAMPLE.note.date}</PText>
+              <PText style={styles.dhS}>{SAMPLE.note.meta}</PText>
             </View>
             {items.map((it, i) => (
               <Box key={it.title} style={styles.nit}>
@@ -622,9 +537,9 @@ function TeamMock() {
             <PText style={styles.mName}>{SAMPLE_NAME}</PText>
           </View>
           <View style={styles.flex}>
-            <PText style={styles.plan}>PREMIUM</PText>
-            <Kv k="연기 · 변경" v="3회" />
-            <Kv k="팀" v="1팀 · 주 2회" />
+            <PText style={styles.plan}>{SAMPLE.team.plan}</PText>
+            <Kv k="연기 · 변경" v={SAMPLE.team.changes} />
+            <Kv k="팀" v={SAMPLE.team.team} />
           </View>
         </View>
         {/* 팀 시간표 — 내 스터디 카드(components/account/my-study-card Timeline)와 같은 줄: 언어 점 · 시각 · 요일 · 팀 · 지점 */}
@@ -632,12 +547,12 @@ function TeamMock() {
           <View style={styles.tlRow}>
             <View style={styles.tlDot} />
             <View style={styles.tlTm}>
-              <PText style={styles.tlTime}>8:00</PText>
-              <PText style={styles.tlSub}>월 · 수 저녁</PText>
+              <PText style={styles.tlTime}>{SAMPLE.study.time}</PText>
+              <PText style={styles.tlSub}>{SAMPLE.study.days}</PText>
             </View>
             <View style={styles.flex}>
-              <PText style={styles.tlTeam}>영어 월수 8시</PText>
-              <PText style={styles.tlSub}>강남점</PText>
+              <PText style={styles.tlTeam}>{SAMPLE.study.name}</PText>
+              <PText style={styles.tlSub}>{SAMPLE.branch}</PText>
             </View>
           </View>
         </View>
@@ -688,7 +603,7 @@ function Dressed({ who, width, flag = false, style }: { who: Who; width: number;
  * 누적 포인트 달리기 예시 — 마이 프로필 시트(components/my/profile-sheet Race)와 같은 트랙 · 같은 자리 계산.
  * 달리는 팔로로만 앱에 들어 있는 그림으로 (Race 는 서버 꾸미기 그림을 써요).
  */
-function SampleRace({ theirs, mine, width }: { theirs: number; mine: number; width: number }) {
+function SampleRace({ rival, theirs, mine, width }: { rival: Who; theirs: number; mine: number; width: number }) {
   const mx = Math.max(theirs, mine, 1) * 1.15;
   const rr = (v: number) => Math.max(0, Math.min(1, v / mx));
   const inner = width - 4;
@@ -719,7 +634,7 @@ function SampleRace({ theirs, mine, width }: { theirs: number; mine: number; wid
           })}
         </Svg>
       </View>
-      {lane('서현', theirs, 24, `서현 ${theirs}P`)}
+      {lane(rival, theirs, 24, `${rival} ${theirs}P`)}
       {lane(SAMPLE_NAME, mine, 104, `나 ${mine}P`)}
     </View>
   );

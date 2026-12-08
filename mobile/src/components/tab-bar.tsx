@@ -26,7 +26,7 @@ const TABS = [
 ] as const;
 
 export const TAB_COUNT = TABS.length;
-/** 떠 있는 탭 바 크기 — 처음 사용 가이드(common/first-guide)가 탭 칸 자리를 같은 값으로 계산해요 */
+/** 떠 있는 탭 바 크기 — 처음 사용 가이드(tutorial/first-guide)가 탭 칸 자리를 같은 값으로 계산해요 */
 export const TAB_BAR = { side: 14, pad: 6, height: 62 } as const;
 /** 화면 아래에서 탭 바까지 */
 export const tabBarBottom = (insetBottom: number) => Math.max(insetBottom, 12);

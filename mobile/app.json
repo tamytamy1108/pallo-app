@@ -83,7 +83,11 @@
         },
         "mock": true,
         "mockDelayMs": 0
+      },
+      "eas": {
+        "projectId": "6e0fe45b-9396-4a51-a9eb-c92b37757a9d"
       }
-    }
+    },
+    "owner": "pallo-app"
   }
 }

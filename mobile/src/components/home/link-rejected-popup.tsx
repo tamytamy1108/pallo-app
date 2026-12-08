@@ -15,7 +15,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic } from '@/lib/feedback';
 import { createStore } from '@/lib/store';
-import { useFirstGuideDue } from '@/state/first-guide';
+import { useTutorialShowing } from '@/components/tutorial/state';
 
 /*
  * 지점 연동 반려 팝업 — 홈에 들어오면 가운데에 떠요. '○○점에서 연동 승인이 반려됐어요.' · 지점에서 남긴 말(반려 사유)만 보여 주고 [확인]을 누르면
@@ -40,8 +40,8 @@ export function LinkRejectedPopup() {
   // 이번 홈 방문에서 뒤로 키로 닫았어요 (확인은 안 함)
   const [skipped, setSkipped] = useState(false);
   const [ready, setReady] = useState(false);
-  // 처음 사용 가이드가 끝날 때까지 기다려요
-  const guideDue = useFirstGuideDue();
+  // 튜토리얼이 끝날 때까지 기다려요
+  const guideDue = useTutorialShowing();
 
   const current = !skipped && data && data.length > 0 ? data[0] : null;
 

@@ -18,7 +18,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 
 import { showToast } from '@/components/ui/toast';
-import { openFirstGuide } from '@/state/first-guide';
 import { updateMe } from '@/state/me';
 import { useOnboarding } from '@/state/onboarding';
 
@@ -122,9 +121,8 @@ export function useCompleteOnboarding() {
     mutationFn: completeOnboarding,
     onSuccess: () => {
       queryClient.setQueryData(meQuery().queryKey, (old) => (old ? { ...old, needsOnboarding: false } : old));
+      // 다시 받은 /me 의 tutorials.firstGuide 로 홈에 처음 들어가면 앱 사용 가이드가 떠요 (components/tutorial)
       void queryClient.invalidateQueries({ queryKey: queryKeys.me });
-      // 홈에 처음 들어가면 앱 사용 가이드가 떠요
-      openFirstGuide();
     },
     onError: (e) => showToast(apiErrorMessage(e)),
   });
