@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { FramedImage } from '@/components/ui/photo-frame';
 import { Pressable } from '@/components/ui/pressable';
+import { useEdited, useLeaveGuard } from '@/components/ui/leave-guard';
 import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
@@ -49,6 +50,9 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: CheckT
   const [square, setSquare] = useState(true);
   const [step, setStep] = useState<1 | 2>(1);
   const verify = useVerifyChallenge();
+  // 사진 · 글을 넣었으면 닫기 전에 한 번 물어요 (바깥 누르기 · 끌어내리기 · 안드로이드 뒤로 — ui/leave-guard). 열 때 값이 처음 값
+  const guard = useLeaveGuard(useEdited([text.trim(), drafts.length], !!challenge));
+  const hold = () => guard.hold(onClose);
 
   const reset = () => {
     setText('');
@@ -118,7 +122,8 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: CheckT
   // 사진 방식 2단계: 고른 사진 + 한 줄 소감
   if (photo && step === 2) {
     return (
-      <Sheet open={!!challenge} onClose={onClose} onClosed={reset} label="오늘 인증 · 소감" footer={footBtn('인증하기', done)}>
+      <>
+      <Sheet open={!!challenge} onClose={onClose} onClosed={reset} beforeClose={hold} label="오늘 인증 · 소감" footer={footBtn('인증하기', done)}>
         <View style={styles.shd}>
           <Pressable onPress={() => setStep(1)} accessibilityRole="button" accessibilityLabel="사진 다시 고르기" hitSlop={8} style={styles.back}>
             <ChIcon name="back" size={22} width={2.6} />
@@ -133,16 +138,20 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: CheckT
         </View>
         <Field multiline value={text} onChangeText={setText} maxLength={CHALLENGE_VERIFY_MAX_LEN} placeholder="한 줄 소감 (선택) · 예) 오늘은 오트밀이랑 바나나!" accessibilityLabel="한 줄 소감" />
       </Sheet>
+      {guard.dialog}
+      </>
     );
   }
 
   if (photo) {
     const d = drafts[0];
     return (
+      <>
       <Sheet
         open={!!challenge}
         onClose={onClose}
         onClosed={reset}
+        beforeClose={hold}
         title="오늘 인증하기"
         label="오늘 인증 · 사진"
         footer={footBtn(drafts.length ? '다음' : '인증 사진을 골라 주세요', () => (drafts.length ? setStep(2) : showToast('인증 사진을 골라 주세요')))}>
@@ -173,17 +182,22 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: CheckT
           </View>
         )}
       </Sheet>
+      {guard.dialog}
+      </>
     );
   }
 
   return (
-    <Sheet open={!!challenge} onClose={onClose} onClosed={reset} title="오늘 인증하기" label="오늘 인증" footer={footBtn('인증하기', done)}>
+    <>
+    <Sheet open={!!challenge} onClose={onClose} onClosed={reset} beforeClose={hold} title="오늘 인증하기" label="오늘 인증" footer={footBtn('인증하기', done)}>
       <PText style={styles.ds}>{`${p.title}\n${p.guideText || ''}`}</PText>
       <View style={styles.fl}>
         <FieldLabel>댓글로 인증</FieldLabel>
         <Field multiline value={text} onChangeText={setText} maxLength={CHALLENGE_VERIFY_MAX_LEN} placeholder="예) 오늘은 오트밀이랑 바나나!" accessibilityLabel="인증 댓글" />
       </View>
     </Sheet>
+    {guard.dialog}
+    </>
   );
 }
 

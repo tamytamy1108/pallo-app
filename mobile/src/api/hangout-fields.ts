@@ -39,7 +39,7 @@ export const capToServer = (max: number) => (max === NO_LIMIT ? SERVER_NO_LIMIT 
 /** 화면 끝 시간 'HH:mm' → 서버 'HH:mm' (자정 '24:00' → '00:00') */
 export const endToServer = (t: string) => (t === '24:00' ? '00:00' : t);
 /** 서버 끝 시간 'HH:mm:ss' → 화면 'HH:mm' (자정 '00:00' → '24:00') */
-const endOfServer = (t: string) => (t.startsWith('00:00') ? '24:00' : t.slice(0, 5));
+export const endOfServer = (t: string) => (t.startsWith('00:00') ? '24:00' : t.slice(0, 5));
 
 export const cardToServer = (c: MadeCard | undefined): HangoutCardValue | null => (c ? { color: c.color, words: c.words, design: c.design ?? null } : null);
 const cardOfServer = (c: HangoutCardValue): MadeCard => ({ color: c.color, words: cardWordsOf(c.words), design: knownDesign(c.design) });

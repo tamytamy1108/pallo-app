@@ -6,7 +6,7 @@
 import { router } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import type { UnsentNote, WriteAttendee, WriteQuestion } from '@/api/pro-note-write';
+import { QUESTION_MAX, type UnsentNote, type WriteAttendee, type WriteQuestion } from '@/api/pro-note-write';
 import { splitAnswer } from '@/api/use-pro-note-write';
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
@@ -172,7 +172,7 @@ export function AskInput({ value, onChange, onSubmit, disabled }: { value: strin
         submitBehavior="submit"
         returnKeyType="done"
         maxLines={4}
-        maxLength={500}
+        maxLength={QUESTION_MAX}
         placeholder="질문이나 표현을 하나씩 적어요"
         placeholderTextColor="#8C8597"
         style={styles.input}

@@ -36,6 +36,20 @@ export const engineLanguageOf = (code: string, os: string = Platform.OS) => (os 
 
 const baseOf = (code: string) => code.split(/[-_]/)[0].toLowerCase();
 
+const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]+/g;
+/** 읽을 글자 (영어 · 숫자 · 가나 · 한자) */
+const SPEAKABLE = /[A-Za-z0-9\u3005\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/;
+
+/**
+ * 이 언어 목소리로 읽을 글. 한국어(리스닝 룸 뜻)가 아니면 한글은 빼요 — 영어 · 일본어 목소리가 한글을 읽으면 엉뚱한 소리가 나요
+ * (두 번 틀린 뒤 정답 보기 '명사' · 한국어 뜻 보기를 영어 목소리로 읽던 것 · 점검 2026-12-09). 빼고 나서 읽을 글자가 없으면 '' — 읽지 않아요.
+ */
+export function speakableOf(text: string, language: string) {
+  if (baseOf(language) === 'ko') return text;
+  const t = text.replace(HANGUL, ' ').replace(/[(\uff08]\s*[)\uff09]/g, ' ').replace(/\s+/g, ' ').replace(/\s+([.,!?\u3002\u3001\uff01\uff1f])/g, '$1').trim();
+  return SPEAKABLE.test(t) ? t : '';
+}
+
 export type SpeakEnd = 'done' | 'cancelled' | 'replaced' | 'stopped' | 'error';
 /** 목소리 높이(pitch)는 안 바꿔요 — 아이폰은 높이를 바꾸면 소리가 지직거리며 깨져요. 인물마다 기기 목소리(voice)만 달리 해요 */
 export type SpeakOpts = {
@@ -62,14 +76,27 @@ export const isSpeaking = () => current != null;
 /** 지금 읽는 글 (같은 듣기 버튼을 다시 누르면 멈추게) */
 let currentText = '';
 export const speakingText = () => (current != null ? currentText : '');
+/** 듣기 단추 = 재생 · 멈춤: 이 글을 읽는 중이면 멈추고 true (같은 단추를 다시 누르면 처음부터 다시 읽지 않고 멈춰요) */
+export function stopIfSaying(text: string) {
+  if (speakingText() !== text) return false;
+  stopSpeaking();
+  return true;
+}
 
 /** 멈춘 바로 뒤 새 줄을 보내기 전 잠깐 (아이폰이 멈춤을 다 끝내고 새 줄을 받게) */
 const AFTER_STOP_MS = 80;
+/** 멈추거나 새 줄을 읽을 때마다 늘어요 — 미뤄 둔 읽기(speakLater)가 그사이 바뀐 게 있는지 봐요 */
+let soundEpoch = 0;
 
 /** 읽어 주기. 읽던 게 있으면 멈추고 이것부터 */
 /** 언어는 글자로 골라요 (가나 · 한자가 있으면 늘 ja-JP · speechLanguageOf). 기기에 그 언어 목소리가 없으면 읽지 않고 한 번 알려요 (onEnd 'error') */
 export function speak(text: string, opts: SpeakOpts = {}) {
   const language = speechLanguageOf(text, opts.language);
+  // 한국어만 있는 글(한국어 뜻 보기 등)은 영어 · 일본어 목소리로 읽지 않아요 — 다 읽은 것처럼 끝내요 (이어 읽기 · 다음 줄이 멈추지 않게)
+  if (!speakableOf(text, language)) {
+    opts.onEnd?.('done');
+    return;
+  }
   if (voiceMissing(language)) {
     tellVoiceMissing(language);
     opts.onEnd?.('error');
@@ -105,7 +132,9 @@ export function speak(text: string, opts: SpeakOpts = {}) {
 }
 
 function speakNow(text: string, { language: asked, rate = 0.92, voice, onEnd, reaction = false }: SpeakOpts) {
-  const language = engineLanguageOf(speechLanguageOf(text, asked));
+  const spoken = speechLanguageOf(text, asked);
+  const language = engineLanguageOf(spoken);
+  soundEpoch += 1;
   const busy = current != null;
   if (busy) {
     current?.('replaced');
@@ -132,22 +161,38 @@ function speakNow(text: string, { language: asked, rate = 0.92, voice, onEnd, re
   currentText = text;
   const send = () => {
     if (ended) return; // 기다리는 사이 멈췄거나 다른 줄이 끼어들었어요
-    Tts.speak(voiceTextOf(text), { language, rate, voice, onDone: () => end('done'), onStopped: () => end('stopped'), onError: () => end('error') });
+    Tts.speak(voiceTextOf(speakableOf(text, spoken)), { language, rate, voice, onDone: () => end('done'), onStopped: () => end('stopped'), onError: () => end('error') });
   };
   if (busy) setTimeout(send, AFTER_STOP_MS);
   else send();
 }
 
+/** 낱말 카드 앞면의 괄호 읽기 '食べる (たべる)' (data/ja/tasks faceOf) — 그대로 보내면 기기 음성이 같은 말을 두 번 읽어요 */
+const PAREN_READING = /([\u3005\u3400-\u9fff\u30a0-\u30ff][\u3005\u3040-\u30ff\u3400-\u9fff]*)\s*[(\uff08][\u3040-\u30ff\s]+[)\uff09]/g;
+
 /**
- * 기기 음성에 보낼 글: 《읽기》 · 일본어 띄어쓰기를 빼고, 기기 음성이 다른 말로 읽는 일본어 글은 가나로 (data/ja/say-fix · '暇' 를 'か' 로 읽던 것)
+ * 기기 음성에 보낼 글: 《읽기》 · 괄호 읽기 · 일본어 띄어쓰기를 빼고, 기기 음성이 다른 말로 읽는 일본어 글은 가나로 (data/ja/say-fix · '暇' 를 'か' 로 읽던 것)
  */
 export function voiceTextOf(text: string) {
-  const t = forVoice(text.replace(/《[^》]*》/g, ''));
+  const t = forVoice(text.replace(/《[^》]*》/g, '').replace(PAREN_READING, '$1'));
   return (JA_SAY[t] ?? t).replace(/[’‘]/g, "'");
+}
+
+/**
+ * ms 뒤에 읽어요 — 그사이 멈췄거나(stopSpeaking: 다음 문제로 · 그만하기 · 마이크 켜기) 다른 줄을 읽기 시작했으면(듣기 단추) 읽지 않아요.
+ * 틀린 뒤 정답 문장을 조금 늦게 읽는 곳이 써요: 바로 [다음]을 누르면 앞 문제 문장이 새 문제 위에서 읽혔고,
+ * 그사이 [정답 듣기]를 누르면 늦게 온 읽기가 같은 글 = 멈춤으로 그 소리를 끊었어요 (점검 2026-12-09).
+ */
+export function speakLater(run: () => void, ms: number) {
+  const at = soundEpoch;
+  return setTimeout(() => {
+    if (soundEpoch === at) run();
+  }, ms);
 }
 
 /** 읽던 것 멈추기 (읽는 게 없으면 아무것도 안 보내요) */
 export function stopSpeaking() {
+  soundEpoch += 1;
   queued?.drop('cancelled');
   if (!current) return;
   current('cancelled');
@@ -165,10 +210,11 @@ export function stopReaction(text?: string) {
  * 여러 줄을 차례로 읽어요. onLine(i): 이제 i 번째 줄 · onFinish(): 다 읽었거나 멈췄을 때 (한 번만).
  * 돌려주는 함수를 부르면 멈춰요. 저절로 끊긴 줄은 한 번 더 읽고, 오류 난 줄은 건너뛰어요.
  * 다른 소리가 끼어들거나(듣기 단추 등) stopSpeaking() 이 불리면 거기서 끝나요.
+ * voice(줄): 줄마다 읽을 기기 목소리 — 줄마다 누르는 듣기 단추와 같은 목소리로 (전엔 기기 기본 목소리라 전체 듣기만 목소리가 달랐어요 · 2026-12-09)
  */
 export function readLines(
   lines: string[],
-  { rate = 0.92, gapMs = 250, onLine, onFinish }: { rate?: number | (() => number); gapMs?: number; onLine?: (i: number) => void; onFinish?: () => void },
+  { rate = 0.92, gapMs = 250, voice, onLine, onFinish }: { rate?: number | (() => number); gapMs?: number; voice?: (line: string) => string | undefined; onLine?: (i: number) => void; onFinish?: () => void },
 ) {
   let alive = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -187,6 +233,7 @@ export function readLines(
     onLine?.(i);
     speak(lines[i], {
       rate: typeof rate === 'function' ? rate() : rate,
+      voice: voice?.(lines[i]),
       onEnd: (why) => {
         if (!alive) return;
         if (why === 'cancelled' || why === 'replaced') return finish();

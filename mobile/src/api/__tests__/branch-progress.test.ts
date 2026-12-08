@@ -42,6 +42,17 @@ describe('toBranchProgress', () => {
     expect(p.trial).toEqual({ branch: '하남점', day: '2026-12-03', time: '19:30', lang: 'ja', tel: null });
   });
 
+  it('서버 학습 언어 마스터데이터 code(JAPANESE · ENGLISH)도 앱 언어로 바꿔요', () => {
+    const lang = (languageCode: string) =>
+      toBranchProgress({
+        ...EMPTY_BRANCH_SUMMARY,
+        upcomingTrials: [{ id: 't1', branchCode: 'H', branchName: 'H점', branchPhone: null, languageCode, languageLabel: '', date: '2026-12-03', time: '19:30' }],
+      }).trial?.lang;
+    expect(lang('JAPANESE')).toBe('ja');
+    expect(lang('ENGLISH')).toBe('en');
+    expect(lang('japanese')).toBe('ja');
+  });
+
   it('앱이 모르는 언어 code 면 영어로 보여요', () => {
     const p = toBranchProgress({
       ...EMPTY_BRANCH_SUMMARY,

@@ -10,6 +10,7 @@ import type { Comment } from '@/components/common/comments-sheet';
 import { giveTalkSpark } from '@/lib/talk-spark';
 import { agoLabel } from '@/lib/when';
 
+import { liveThread } from './community';
 import {
   deleteHangoutReview,
   editHangoutReview,
@@ -57,29 +58,41 @@ export function useSetVacancyAlert(id: string) {
 
 /* ───────── 후기 ───────── */
 
-/** 서버 후기 → 댓글 창 모양. 창은 '다른 사람 하트 수 + 내 하트'로 세니까 내 하트를 빼서 넘겨요 */
+/**
+ * 서버 후기 → 댓글 창 모양. 창은 '다른 사람 하트 수 + 내 하트'로 세니까 내 하트를 빼서 넘겨요.
+ * 지운 후기(답글이 남아 자리만 지키는 줄 — liveThread)는 안내 문구만: 내 것 · 하트로 다루지 않아요
+ */
 function toSheetComment(r: HangoutReview, replies: HangoutReview[] = []): Comment {
+  const live = !r.isDeleted;
   return {
     id: r.id,
     author: r.authorNickname,
+    authorCode: r.authorCode,
     avatar: r.authorAvatarPath,
     text: r.content,
     time: agoLabel(Date.parse(r.createdAt)),
-    mine: r.isMine,
-    likes: Math.max(0, r.likeCount - (r.viewerLiked ? 1 : 0)),
-    liked: r.viewerLiked,
+    mine: live && r.isMine,
+    likes: live ? Math.max(0, r.likeCount - (r.viewerLiked ? 1 : 0)) : 0,
+    liked: live && r.viewerLiked,
     replies: replies.length ? replies.map((x) => toSheetComment(x)) : undefined,
   };
 }
 
-/** 후기 목록 — open = 후기 창이 열렸을 때만 받아요 */
+/** 후기 목록 — open = 후기 창이 열렸을 때만 받아요. 지운 후기는 liveThread 로 정리해요 */
 export function useHangoutReviews(id: string, open: boolean) {
   const q = useQuery({
     queryKey: hangoutExtrasKeys.reviews(id),
     queryFn: ({ signal }) => fetchHangoutReviews(id, { signal }),
     enabled: open,
   });
-  const comments = useMemo(() => (q.data?.rows ?? []).map((t) => toSheetComment(t.review, t.replies)), [q.data]);
+  const comments = useMemo(
+    () =>
+      (q.data?.rows ?? []).flatMap((t) => {
+        const thread = liveThread(t.review, t.replies);
+        return thread ? [toSheetComment(thread.head, thread.replies)] : [];
+      }),
+    [q.data],
+  );
   return { comments, isError: q.isError };
 }
 

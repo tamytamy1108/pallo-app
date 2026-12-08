@@ -75,9 +75,27 @@ export function fetchAiTalkQuota(lessonId: string, book: AiTalkBook | null, { si
   return http.get('/ai-talks/quota', { query: { lessonId, textbookId: book?.textbookId, setNumber: book?.setNumber }, signal });
 }
 
+/**
+ * 서버가 받는 크기(AiTalkStartRequest)로 맞춰요 — 상대 이름 30자 · 예시 질문 8개(200자) · 패턴 6개(60자), 빈 글은 빼요.
+ * 콘솔 교재는 패턴 8개 · 화자 이름 40자까지 적을 수 있어서 그대로 보내면 400 으로 대화를 못 열어요.
+ */
+const clip = (list: string[], count: number, length: number) =>
+  list
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, count)
+    .map((s) => s.slice(0, length));
+
 export function startAiTalk({ book, ...rest }: AiTalkStartBody): Promise<AiTalkStart> {
   if (apiConfig.useMock) return mock('aiTalkStart', () => mockStart({ book, ...rest }));
-  return http.post('/ai-talks', { ...rest, textbookId: book?.textbookId ?? null, setNumber: book?.setNumber ?? null });
+  return http.post('/ai-talks', {
+    ...rest,
+    partner: rest.partner.trim().slice(0, 30),
+    sampleQuestions: clip(rest.sampleQuestions, 8, 200),
+    patterns: clip(rest.patterns, 6, 60),
+    textbookId: book?.textbookId ?? null,
+    setNumber: book?.setNumber ?? null,
+  });
 }
 
 export function replyAiTalk({ id, text }: { id: string; text: string }): Promise<AiTalkReply> {

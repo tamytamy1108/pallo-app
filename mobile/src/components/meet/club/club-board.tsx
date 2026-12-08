@@ -11,11 +11,13 @@ import { StyleSheet, View } from 'react-native';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { ProfileTap } from '@/components/common/profile-tap';
+import { openProfile, ProfileTap } from '@/components/common/profile-tap';
 import { CommentsSheet, type Comment } from '@/components/common/comments-sheet';
 import { FieldLabel, keepAll, SheetButton, SheetButtons, SheetDesc, SheetPills } from '@/components/common/sheet-parts';
 import { TextField } from '@/components/ui/field';
+import { useEdited, useLeaveGuard } from '@/components/ui/leave-guard';
 import { Sheet } from '@/components/ui/sheet';
+import { ConfirmDialog } from '@/components/ui/dialog';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
@@ -96,6 +98,8 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
   const [editOpen, setEditOpen] = useState(false);
   // 크게 보는 글 사진 (글 · 몇 번째)
   const [shot, setShot] = useState<{ photos: string[]; at: number } | null>(null);
+  // 지울지 묻는 글 (서버 글은 지우면 되돌릴 수 없어서 한 번 물어요 · 기기 글은 토스트 [되돌리기])
+  const [askDel, setAskDel] = useState<ServerBoardPost | null>(null);
   const all: BoardPost[] = server ? srv.posts : deviceAll;
   const sp = (q: BoardPost) => q as ServerBoardPost;
   const isLiked = (q: BoardPost) => (server ? sp(q).liked : !!liked[q.id]);
@@ -136,7 +140,7 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
     return (
       <View key={q.id} style={[styles.bp, i > 0 && styles.line]}>
         <View style={styles.hd}>
-          <ProfileTap name={q.w}>
+          <ProfileTap name={q.w} onPress={server ? () => openProfile(sp(q).code) : undefined}>
             <CrownFace name={q.w} uri={server ? sp(q).face : undefined} size={26} me={q.w === myName} role={role} />
           </ProfileTap>
           <PText style={styles.hdB}>{q.w}</PText>
@@ -190,12 +194,13 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
               ) : null}
               <Pressable
                 onPress={() => {
-                  if (server) return deletePost.mutate(sp(q).postId, { onSuccess: () => showToast('글을 지웠어요'), onError: onErr });
+                  if (server) return setAskDel(sp(q));
                   const i0 = all.findIndex((x) => x.id === q.id);
                   setBoard(c.id, all.filter((x) => x.id !== q.id));
                   showToast('글을 지웠어요', { label: '되돌리기', onPress: () => setBoard(c.id, [...all.slice(0, i0), q, ...all.slice(i0)]) });
                 }}
                 accessibilityRole="button"
+                accessibilityLabel={`${q.ti} 삭제`}
                 hitSlop={6}>
                 <PText style={styles.ftT}>삭제</PText>
               </Pressable>
@@ -211,7 +216,7 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
   const hidden = L.length - peekPosts.length;
   const cq = all.find((q) => q.id === cm);
   const rq = all.find((q) => q.id === readId && q.pin);
-  const srvComments = useClubPostComments(c.id, server && cq ? sp(cq).postId : null, myName);
+  const srvComments = useClubPostComments(c.id, server && cq ? sp(cq).postId : null);
   const comments: Comment[] = server ? srvComments.comments : cq ? cq.cm.map(([w, t], i) => ({ id: cq.id + i, author: w, text: t, time: cq.t, mine: w === myName })) : [];
 
   return (
@@ -337,6 +342,21 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
           return shot ? <Image source={{ uri: shot.photos[j] }} style={[styles.big, { width: size, height: size }]} contentFit="contain" /> : null;
         }}
       />
+      <ConfirmDialog
+        variant="card"
+        destructive
+        open={!!askDel}
+        title="글을 지울까요?"
+        message="지우면 사진 · 댓글도 함께 사라지고 되돌릴 수 없어요"
+        confirmLabel="지우기"
+        cancelLabel="그냥 둘게요"
+        onConfirm={() => {
+          const q = askDel;
+          setAskDel(null);
+          if (q) deletePost.mutate(q.postId, { onSuccess: () => showToast('글을 지웠어요'), onError: onErr });
+        }}
+        onCancel={() => setAskDel(null)}
+      />
     </View>
   );
 }
@@ -368,7 +388,7 @@ function PinnedPostSheet({ q, role, me, onClose, onUnpin }: { q: BoardPost | nul
           <PText style={styles.pk}>필독 · {KIND[shown.k]}</PText>
           <PText style={[styles.ti, keepAll]}>{shown.ti}</PText>
           <View style={[styles.hd, { marginTop: 10 }]}>
-            <ProfileTap name={shown.w}>
+            <ProfileTap name={shown.w} onPress={'code' in shown ? () => openProfile((shown as ServerBoardPost).code) : undefined}>
               <CrownFace name={shown.w} uri={'face' in shown ? (shown as ServerBoardPost).face : undefined} size={26} me={me} role={role} />
             </ProfileTap>
             <PText style={styles.hdB}>{shown.w}</PText>
@@ -419,10 +439,14 @@ function BoardWrite({ open, onClose, c, host, canPin, photos: withPhotos = false
   const [bd, setBd] = useState(initial?.bd ?? '');
   const [pin, setPin] = useState<string>(PIN_NO);
   const [pics, setPics] = useState<string[]>(initial?.photos ?? []);
+  // 적거나 바꾼 게 있으면 닫기 전에 한 번 물어요 (바깥 누르기 · 끌어내리기 · 안드로이드 뒤로 — ui/leave-guard). 열 때 값이 처음 값
+  const guard = useLeaveGuard(useEdited([k, ti, bd, pin, pics], open));
   return (
+    <>
     <Sheet
       open={open}
       onClose={onClose}
+      beforeClose={() => guard.hold(onClose)}
       title={initial ? '글 수정' : '게시판 글쓰기'}
       onClosed={() => {
         // 고치기는 열 때마다 새로 그려져요(key) — 닫힌 뒤 비우지 않아요
@@ -456,10 +480,10 @@ function BoardWrite({ open, onClose, c, host, canPin, photos: withPhotos = false
         </View>
       ) : null}
       <JumpField name="title" jump={jump}>
-        <TextField label="제목" value={ti} onChangeText={setTi} placeholder="예) 토요일 러닝 후기" />
+        <TextField label="제목" value={ti} onChangeText={setTi} maxLength={BOARD_TITLE_MAX} placeholder="예) 토요일 러닝 후기" />
       </JumpField>
       <JumpField name="body" jump={jump}>
-        <GrowInput value={bd} onChangeText={setBd} multiline placeholder="예) 오늘은 5km를 뛰고 카페에서 영어로 20분 이야기했어요!" placeholderTextColor="#8C8597" style={styles.ta} accessibilityLabel="글 내용" />
+        <GrowInput value={bd} onChangeText={setBd} multiline maxLength={BOARD_BODY_MAX} placeholder="예) 오늘은 5km를 뛰고 카페에서 영어로 20분 이야기했어요!" placeholderTextColor="#8C8597" style={styles.ta} accessibilityLabel="글 내용" />
       </JumpField>
       {withPhotos ? (
         <View style={{ gap: 6 }}>
@@ -468,11 +492,16 @@ function BoardWrite({ open, onClose, c, host, canPin, photos: withPhotos = false
         </View>
       ) : null}
     </Sheet>
+    {guard.dialog}
+    </>
   );
 }
 
 const PIN_NO = '일반 글';
 const PIN_YES = '필독으로 올리기';
+/** 게시판 글 제목 · 본문 최대 글자 (서버 ClubBoardPostV2Request 50 · 2000) — 넘기면 사진을 다 올린 뒤 400 으로 막혀요 */
+const BOARD_TITLE_MAX = 50;
+const BOARD_BODY_MAX = 2000;
 
 const styles = StyleSheet.create({
   bar: { alignItems: 'center' },

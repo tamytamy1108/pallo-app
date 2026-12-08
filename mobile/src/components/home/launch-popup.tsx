@@ -97,18 +97,17 @@ function PopupHost({ popups }: { popups: Popup[] }) {
     const t = setTimeout(() => {
       shownOnce = true;
       setOpen(true);
-      fade.set(withTiming(1, { duration: still ? 0 : 200 }));
     }, 900);
     return () => clearTimeout(t);
-  }, [list.length, still, fade, rejectionOpen, tutorial, front]);
+  }, [list.length, rejectionOpen, tutorial, front]);
 
-  // 떠 있는 동안 다른 화면이 홈 위로 열리면(알림 · 링크로 레슨에 바로 들어감) 창을 내려 두고, 홈으로 돌아오면 다시 띄워요 — 레슨 위에 공지 창이 남던 것 (실기기 2026-12-02)
+  // 떠 있는 동안 다른 화면이 홈 위로 열리면(알림 · 링크로 레슨에 바로 들어감) 창을 내려 두고(안 그려요), 홈으로 돌아오면 다시 떠요 — 레슨 위에 공지 창이 남던 것 (실기기 2026-12-02)
+  // 반려 알림 창 · 가이드가 떠 있으면 그게 먼저 — 그동안은 내려 두고, 닫힌 뒤에 다시 떠요 (두 창이 겹치지 않게)
+  const shown = front && !rejectionOpen && !tutorial;
   useEffect(() => {
-    if (front || !open) return;
-    fade.set(0);
-    setOpen(false);
-    shownOnce = false;
-  }, [front, open, fade]);
+    if (!open) return;
+    fade.set(shown ? withTiming(1, { duration: still ? 0 : 200 }) : 0);
+  }, [open, shown, fade, still]);
 
   const close = () => {
     fade.set(withTiming(0, { duration: still ? 0 : 180 }));
@@ -116,7 +115,7 @@ function PopupHost({ popups }: { popups: Popup[] }) {
   };
   const dim = useAnimatedStyle(() => ({ opacity: fade.get() }));
 
-  if (!open || !list.length) return null;
+  if (!open || !shown || !list.length) return null;
   const p = list[i];
 
   return (

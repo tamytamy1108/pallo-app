@@ -6,6 +6,7 @@ import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { ASK_EXTRA, SpeakerButton, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say } from '@/components/lesson/voice';
+import { speakLater } from '@/lib/tts';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { AnswerCards, makeWordBank, WordBank, wordBankText } from '@/components/lesson/word-bank';
 import { Font } from '@/constants/fonts';
@@ -56,7 +57,8 @@ export function BuildTask({ task }: { task: Task }) {
     haptic(ok ? 'success' : 'error');
     const n = task.en.split(/\s+/).length;
     if (ok) say(task.en);
-    else setTimeout(() => say(task.en), n * 110 + 450);
+    // 정답 카드가 다 날아온 뒤 읽어요 — 그사이 [다음] · [정답 듣기]를 누르면 읽지 않아요
+    else speakLater(() => say(task.en), n * 110 + 450);
   };
 
   const foot = result ? (

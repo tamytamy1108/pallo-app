@@ -8,6 +8,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import type { StudyLang } from '@/state/me';
+import { toStudyLang } from '@/state/onboarding';
 
 import { Pop, useEntranceDelay } from './fx-motion';
 import { FieldShell } from './parts';
@@ -34,7 +35,9 @@ export type LangLook = { code: string; key: StudyLang | null; ko: string; hello:
 
 /** 서버 언어 code(+ 이름) → 그릴 모양. code 가 en · ja · zh · es (대소문자 무시) 이면 ONB_LANGS, 이름은 서버 이름을 써요 */
 export function langLook(code: string, label?: string): LangLook {
-  const known = ONB_LANGS.find((l) => l.key === code.toLowerCase());
+  // 실서버 code 는 ENGLISH · JAPANESE (가짜 서버는 en · ja) — 같은 바꾸기(toStudyLang)로 앱 언어 키를 찾아요
+  const key = toStudyLang(code);
+  const known = ONB_LANGS.find((l) => l.key === key);
   if (known) return { ...known, code, ko: label ?? known.ko };
   const name = label ?? code;
   return { code, key: null, ko: name, hello: name, helloFont: { fontFamily: Font.body900 }, color: Colors.lavender, tag: code.slice(0, 2).toUpperCase(), tagInk: Colors.ink };

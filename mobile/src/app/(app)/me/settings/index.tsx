@@ -319,6 +319,15 @@ function ToggleRow({ title, sub, value, onPress, silent }: { title: string; sub?
 function NickSheet({ open, onClose, name, bio }: { open: boolean; onClose: () => void; name: string; bio: string }) {
   const [nick, setNick] = useState(name);
   const [line, setLine] = useState(bio);
+  // 열 때마다 지금 닉네임 · 소개에서 시작해요 — 적다 닫은 글이 남아 저장된 것처럼 보이지 않게 (한 줄 소개 시트 BioSheet 와 같게)
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setNick(name);
+      setLine(bio);
+    }
+  }
   // 저장 = PATCH /me (닉네임 · 한 줄 소개). 받은 값이 곧바로 마이 카드 · 내 프로필에 보여요
   const save = usePatchMe();
   return (

@@ -71,15 +71,24 @@ export function say(text: string, rate = 0.92, who?: string, onDone?: () => void
   }
   // 말하는 사람(인물 · 나)마다 다른 기기 목소리 · 인물이 없으면 기본 읽기 목소리
   afterVoices(() => {
-    const voice = who ? voiceFor(who, voiceCodeOf(text), genderOf(who, voiceCodeOf(text)), preferOf(who, voiceCodeOf(text))) : baseVoice(text);
-    speak(text, { rate: Math.min(1.25, rate * SPEED), voice, onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
+    speak(text, { rate: Math.min(1.25, rate * SPEED), voice: voiceOf(who, text), onEnd: (why) => why !== 'cancelled' && why !== 'replaced' && onDone?.() });
   });
 }
 
 export const stopSay = () => stopSpeaking();
 
+/**
+ * 이 사람이 이 글을 읽을 기기 목소리. 나(ME)는 기본 읽기 목소리와 같은 목소리예요 (둘 다 Karen · 사용자 결정 2026-12-03) —
+ * Karen 이 없는 기기(안드로이드)에선 나와 기본 읽기가 서로 다른 목소리를 골라서, 상황 롤플레이에서 내 정답(나)과 내가 누른 보기(기본)가 다른 목소리였어요 (점검 2026-12-09)
+ */
+const voiceOf = (who: string | undefined, text: string) => {
+  if (!who || who === ME) return baseVoice(text);
+  const code = voiceCodeOf(text);
+  return voiceFor(who, code, genderOf(who, code), preferOf(who, code));
+};
+
 /** 인물 목소리 (Lv.3·4 읽어 주기도 같은 목소리): 기기 음성 id · 높낮이 */
-export const castOf = (who: string, text: string) => ({ voice: voiceFor(who, voiceCodeOf(text), genderOf(who, voiceCodeOf(text)), preferOf(who, voiceCodeOf(text))) });
+export const castOf = (who: string, text: string) => ({ voice: voiceOf(who, text) });
 
 /** 목소리 고를 성별: 일본어는 늘 여자 (Kyoko 가 없는 기기에서도 남자 목소리로 가지 않게) */
 const genderOf = (who: string, code: string) => (code.startsWith('ja') ? 'f' : GENDER[who]);

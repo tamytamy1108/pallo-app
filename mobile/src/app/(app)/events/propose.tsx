@@ -207,7 +207,7 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
       <Field label="장소 · 검색해서 골라요">
         <PlacePicker region={region} value={place} onChange={setPlace} />
       </Field>
-      <TextField label="상세 주소 · 직접 적어요 (선택)" value={addr} onChangeText={setAddr} placeholder="예) 3층 세미나실 · 입구에서 오른쪽" />
+      <TextField label="상세 주소 · 직접 적어요 (선택)" value={addr} onChangeText={setAddr} maxLength={200} placeholder="예) 3층 세미나실 · 입구에서 오른쪽" />
       <JumpField name="date" jump={jump}>
         <Field label="희망 날짜" req>
           <MonthCalendar value={date} onChange={setDate} minDays={7} maxDays={90} hint="1주 뒤부터 3달 안에서 골라요" pick={(d) => `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]}) 희망`} />
@@ -235,7 +235,7 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
         </Field>
       </JumpField>
       <JumpField name="title" jump={jump}>
-        <TextField label="이벤트 제목 *" value={title} onChangeText={setTitle} placeholder="예) 한강 영어 피크닉" />
+        <TextField label="이벤트 제목 *" value={title} onChangeText={setTitle} maxLength={100} placeholder="예) 한강 영어 피크닉" />
       </JumpField>
       <JumpField name="body" jump={jump}>
         <Field label="어떤 이벤트인가요?" req>

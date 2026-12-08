@@ -566,7 +566,8 @@ function Flash({ n, children }: { n: number; children: React.ReactNode }) {
   }, [n, v, still]);
   const a = useAnimatedStyle(() => {
     const k = v.get();
-    if (k <= 0.01) return { boxShadow: undefined, borderRadius: 22 };
+    // 꺼진 상태도 같은 모양의 투명 그림자로 — undefined 를 넘기면 웹(Reanimated processBoxShadowWeb)이 멈춰서 My Story 단계가 깨졌어요 (점검 2026-12-09)
+    if (k <= 0.01) return { boxShadow: '0 0 0 0px rgba(156,139,219,0)', borderRadius: 22 };
     return { boxShadow: still ? '0 0 0 3px #9C8BDB' : `0 0 0 ${4 * k}px rgba(156,139,219,${0.9 * k})`, borderRadius: 22 };
   });
   return <Animated.View style={a}>{children}</Animated.View>;

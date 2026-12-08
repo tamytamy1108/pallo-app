@@ -508,6 +508,8 @@ export function TalkScreen({
           placeholderTextColor="#A39C8E"
           style={styles.f}
           maxLines={6}
+          // 서버 AI 대화 대답 한도 (AiTalkReplyRequest 500자) — 넘기면 400 으로 못 보내요
+          maxLength={500}
           accessibilityLabel="내 대답"
         />
         {mode === 'voice' ? (

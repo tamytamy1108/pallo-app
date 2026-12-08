@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { BackHandler, Keyboard, StyleSheet, TextInput, View } from 'react-native';
+import { BackHandler, Keyboard, Platform, StyleSheet, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -76,6 +76,8 @@ export function StoryEditor({ img, onFraming, cat, branch, text, onText, spot, o
     else onRetake();
   });
   useEffect(() => {
+    // 뒤로 키는 안드로이드만 (웹에서 BackHandler 는 콘솔 오류)
+    if (Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       onBack();
       return true;

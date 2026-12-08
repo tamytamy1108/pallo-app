@@ -109,6 +109,15 @@ export type CommunityCommentList = {
   commentCount: number;
 };
 
+/**
+ * 서버(공용 댓글 · 번개 후기)는 지운 댓글도 스레드를 지키려고 목록에 남겨 보내요 (isDeleted · 본문은 '삭제된 댓글입니다.' 같은 안내 문구).
+ * 지운 답글은 빼고, 살아 있는 답글이 없는 지운 댓글은 통째로 빼요(null). 답글이 남은 지운 댓글만 자리로 둬요.
+ */
+export function liveThread<T extends { isDeleted: boolean }>(head: T, replies: T[]): { head: T; replies: T[] } | null {
+  const live = replies.filter((r) => !r.isDeleted);
+  return head.isDeleted && !live.length ? null : { head, replies: live };
+}
+
 /** 글쓰기 본문 (POST /community/posts) — 사진은 먼저 올려 받은 path 로 */
 export type CommunityPostWriteBody = {
   topic: CommunityTopic;

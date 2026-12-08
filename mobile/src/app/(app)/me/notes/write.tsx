@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { Keyboard, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance, type ViewInstance } from 'react-native';
 
 import { apiErrorMessage } from '@/api/errors';
-import { FAREWELL_MAX, type WriteNote, type WriteQuestion } from '@/api/pro-note-write';
+import { FAREWELL_MAX, QUESTION_MAX, type WriteNote, type WriteQuestion } from '@/api/pro-note-write';
 import {
   isPendingQuestion,
   newQuestionRequestId,
@@ -477,7 +477,7 @@ function EditForm({ note, item, onDone }: { note: WriteNote; item: WriteQuestion
   return (
     <>
       <PText style={styles.lb}>질문</PText>
-      <GrowInput value={question} onChangeText={setQuestion} maxLines={4} maxLength={500} style={styles.in} accessibilityLabel="질문" />
+      <GrowInput value={question} onChangeText={setQuestion} maxLines={4} maxLength={QUESTION_MAX} style={styles.in} accessibilityLabel="질문" />
       <PText style={styles.lb}>답</PText>
       <GrowInput
         value={qChanged ? '' : answer}

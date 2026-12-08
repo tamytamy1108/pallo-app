@@ -25,11 +25,11 @@ jest.mock('@/lib/speech', () => ({ useSpeech: () => ({}) }));
 jest.mock('@/lib/feedback', () => ({ sfx: () => {} }));
 
 // eslint-disable-next-line import/first
-import { engineLanguageOf, resetVoicesForTest, speak, speechLanguageOf, stopSpeaking, voiceFor, voiceMissing, warmVoices } from '../tts';
+import { engineLanguageOf, ME, resetVoicesForTest, speak, speechLanguageOf, stopSpeaking, voiceFor, voiceMissing, warmVoices } from '../tts';
 // eslint-disable-next-line import/first
 import { sayExpression } from '../say-expression';
 // eslint-disable-next-line import/first
-import { baseVoice, sayCard } from '@/components/lesson/voice';
+import { baseVoice, castOf, sayCard } from '@/components/lesson/voice';
 
 const v = (identifier: string, language: string, quality = 'Enhanced'): DeviceVoice => ({ identifier, name: identifier, quality, language });
 
@@ -144,6 +144,12 @@ describe('안드로이드', () => {
     expect(last().opts.language).toBe('en');
   });
 
+  test('나(ME)는 기본 읽기 목소리와 같은 목소리 — Karen 이 없어도 내 정답 · 내가 누른 보기가 한 목소리 · 인물은 다른 목소리', async () => {
+    await loadVoices(GOOGLE);
+    expect(castOf(ME, 'I would like a latte.').voice).toBe(baseVoice('Two bags, please.'));
+    expect(castOf('Eric', 'Hi there.').voice).not.toBe(baseVoice('Two bags, please.'));
+  });
+
   test('내 표현함 · 표현 카드: 언어를 안 넘겨도 일본어 표현은 일본어로', async () => {
     await loadVoices(GOOGLE);
     sayExpression('おすすめは何ですか？');
@@ -166,5 +172,22 @@ describe('아이폰', () => {
     await loadVoices(IOS);
     sayExpression('おすすめは何ですか？');
     expect(last().opts).toMatchObject({ language: 'ja-JP', voice: 'com.apple.voice.compact.ja-JP.Kyoko' });
+  });
+
+  test('내 표현함 영어 표현은 레슨 기본 읽기 목소리(Karen) · 같은 표현을 다시 누르면 멈춰요 (재생 · 멈춤)', async () => {
+    await loadVoices(IOS);
+    sayExpression('Could you say that again?');
+    expect(last().opts).toMatchObject({ language: 'en-US', voice: 'com.apple.voice.compact.en-AU.Karen' });
+    expect(last().opts.voice).toBe(baseVoice('Could you say that again?'));
+    const n = mockCalls.length;
+    sayExpression('Could you say that again?');
+    expect(mockCalls).toHaveLength(n);
+  });
+
+  test('한국어 뜻 보기(명사 · 한국어 뜻)는 영어 · 일본어 목소리로 읽지 않아요', async () => {
+    await loadVoices(IOS);
+    speak('명사');
+    sayExpression('그건 아직 결정을 못 하겠어요');
+    expect(mockCalls).toEqual([]);
   });
 });

@@ -25,6 +25,7 @@ import {
   fetchCommunityPosts,
   fetchRecommendedPosts,
   fetchWritableBranches,
+  liveThread,
   setCommunityMock,
   toggleCommunityCommentLike,
   toggleCommunityLike,
@@ -40,6 +41,7 @@ import {
   type RecommendPick,
   type WritableBranch,
 } from './community';
+import { mockBlockedCodes } from './blocks';
 import { apiConfig } from './config';
 import { isNotFound } from './errors';
 import { MY_POSTS_KEY, SAVED_POSTS_KEY, type SavedPostPage } from './my-activity';
@@ -90,19 +92,34 @@ export function toCardPost(d: CommunityPost): Post {
   };
 }
 
-/** 서버 댓글 → 댓글 창 모양. 창은 '다른 사람 하트 수 + 내 하트'로 세니까 내 하트를 빼서 넘겨요 */
+/**
+ * 서버 댓글 → 댓글 창 모양. 창은 '다른 사람 하트 수 + 내 하트'로 세니까 내 하트를 빼서 넘겨요.
+ * 지운 댓글(답글이 남아 자리만 지키는 줄 — liveThread)은 서버 안내 문구만: 내 것 · 하트로 다루지 않아요 (고치기 · 지우기 · 하트는 서버가 404)
+ */
 export function toSheetComment(c: CommunityComment, replies: CommunityComment[] = []): Comment {
+  const live = !c.isDeleted;
   return {
     id: c.id,
     author: c.authorNickname,
+    authorCode: c.authorCode,
     avatar: c.authorAvatarPath,
     text: c.content,
     time: agoLabel(Date.parse(c.createdAt)),
-    mine: c.isMine,
-    likes: Math.max(0, c.likeCount - (c.viewerLiked ? 1 : 0)),
-    liked: c.viewerLiked,
+    mine: live && c.isMine,
+    // '· 작성자' 도 서버 판정 그대로 (닉네임이 같은 다른 사람에게 붙지 않게)
+    isAuthor: live && c.isAuthor,
+    likes: live ? Math.max(0, c.likeCount - (c.viewerLiked ? 1 : 0)) : 0,
+    liked: live && c.viewerLiked,
     replies: replies.length ? replies.map((r) => toSheetComment(r)) : undefined,
   };
+}
+
+/** 서버 댓글 목록(커뮤니티 · 챌린지 인증 · 이벤트 후기) → 댓글 창 목록 — 지운 댓글은 liveThread(api/community) 로 정리해요 */
+export function toSheetComments(rows: CommunityCommentList['rows']): Comment[] {
+  return rows.flatMap((t) => {
+    const thread = liveThread(t.comment, t.replies);
+    return thread ? [toSheetComment(thread.head, thread.replies)] : [];
+  });
 }
 
 /* ───────── 피드 ───────── */
@@ -330,7 +347,7 @@ export function useCommunityComments(postId: string, open: boolean) {
     queryFn: ({ signal }) => fetchCommunityComments(postId, { signal }),
     enabled: open,
   });
-  const comments = useMemo(() => (q.data?.rows ?? []).map((t) => toSheetComment(t.comment, t.replies)), [q.data]);
+  const comments = useMemo(() => toSheetComments(q.data?.rows ?? []), [q.data]);
   return { q, comments };
 }
 
@@ -400,7 +417,8 @@ const MOCK_BRANCHES: WritableBranch[] = [
   { code: 'HANAM', name: '하남점' },
   { code: 'JAMSIL', name: '잠실점' },
 ];
-const MOCK_ME = 'ME';
+/** 가짜 서버의 내 code — 가짜 GET /me 의 code(state/me id)와 같아야 화면이 '내 글'을 알아봐요 (내 글 ⋯ 에 신고 · 차단이 뜨지 않게) */
+const MOCK_ME = 'me';
 
 /** 예시 댓글(창 모양) → 서버 모양 */
 function mockCommentDto(c: Comment, parentId: string | null): CommunityComment {
@@ -427,7 +445,9 @@ function mockCommentDto(c: Comment, parentId: string | null): CommunityComment {
 
 function mockPosts(): Post[] {
   const s = getLounge();
-  return s.feed.flatMap((p) => (p.k === 'post' && !s.hidden[p.who] ? [p] : []));
+  // 차단한 멤버 글은 실서버처럼 빼요 (예시 글의 글쓴이 code 는 이름)
+  const blocked = new Set(mockBlockedCodes());
+  return s.feed.flatMap((p) => (p.k === 'post' && !s.hidden[p.who] && !blocked.has(p.who) ? [p] : []));
 }
 
 function mockPostDto(p: Post): CommunityPost {
@@ -518,9 +538,12 @@ setCommunityMock({
     return { on, count: on ? 1 : 0 };
   },
   comments: (id) => {
-    const list = postComments(getLounge(), mockPost(id));
+    const p = mockPost(id);
+    const list = postComments(getLounge(), p);
+    // 서버처럼 글쓴이가 단 댓글에 isAuthor (내 글이면 내 댓글 · 예시 글은 예시 이름이 겹치지 않아서 이름으로)
+    const dto = (c: Comment, parentId: string | null) => ({ ...mockCommentDto(c, parentId), isAuthor: p.mine ? !!c.mine : c.author === p.who });
     return {
-      rows: list.map((c) => ({ comment: mockCommentDto(c, null), replies: (c.replies ?? []).map((r) => mockCommentDto(r, c.id)) })),
+      rows: list.map((c) => ({ comment: dto(c, null), replies: (c.replies ?? []).map((r) => dto(r, c.id)) })),
       totalCount: list.length,
       commentCount: list.reduce((n, c) => n + 1 + (c.replies?.length ?? 0), 0),
     };
@@ -557,7 +580,8 @@ setCommunityMock({
   writableBranches: () => MOCK_BRANCHES,
   addComment: (id, content, parentId) => {
     const p = mockPost(id);
-    const me = '나';
+    // 실서버처럼 내 닉네임으로 남겨요 (예전엔 '나' 로 남아 보낸 뒤 이름이 바뀌어 보였어요)
+    const me = getMe().name;
     if (!parentId) {
       addPostComment(p, me, content);
       const list = postComments(getLounge(), p);

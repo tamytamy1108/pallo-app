@@ -341,7 +341,7 @@ export function ShadowTask({
     const last = usedRef.current.length + 1 === N;
     if (cardSound) {
       if (!last && !speech.listening) sayCard(w);
-    } else sayTapped(w);
+    } else if (!last) sayTapped(w);
     setUsed([...usedRef.current, i]);
     clearMissBefore(usedRef.current.length);
   }

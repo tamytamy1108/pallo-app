@@ -10,7 +10,7 @@ import { showTabFromTop } from '@/lib/tab-reselect';
 import { createStore } from '@/lib/store';
 import { getSavedPos, isDone, sceneKey, stepKey, useDoneCount, type LastStep } from '@/state/progress';
 import { SCENE_STEPS, sceneStepKey, type QuizLevel, type SceneStepId } from '@/data/situation';
-import { STAGES, stepsOf, sceneId, sceneOpen, type Book, type Lesson, type SituationMap, type StudyLevel } from '@/data/library';
+import { LANGS, STAGES, stepsOf, sceneId, sceneOpen, type Book, type Lesson, type SituationMap, type StudyLevel } from '@/data/library';
 
 /**
  * 장면 연습을 다 끝내고 '다음 장면하러 가볼까요?'를 눌렀어요: 그 상황 맵에서 팔로로가 끝낸 장면(from) → 다음 장면(to)으로 점프하고 다음 장면이 바로 열려요.
@@ -28,12 +28,13 @@ type LibState = { lang: number; /** null = 아직 안 골랐어요 → 비회원
 export const libStore = createStore<LibState>(
   { lang: 0, sitMode: null, map: null, pick: null, pickAt: 0, seen: {}, hop: null },
   // 고른 섬(pick · 예전 이름 bi) · 스터디/상황 맵 · 고른 상황 맵은 저장하지 않아요 — 앱을 다시 켜면 비회원은 상황 맵 · 회원은 스터디 맵부터
+  // 저장된 언어 번호가 목록 밖이면(망가진 저장 값) 버려요 — 라이브러리 · 홈 상황 맵이 LANGS[lang] 을 읽다 멈춰요
   {
     persist: {
       key: 'library',
       save: ({ lang, seen }) => ({ lang, seen }),
       // 예전에 저장한 sitMode · map 은 버려요
-      load: (saved, initial) => (saved && typeof saved === 'object' && !Array.isArray(saved) ? { ...initial, ...('lang' in saved && typeof saved.lang === 'number' ? { lang: saved.lang } : {}), ...('seen' in saved && saved.seen && typeof saved.seen === 'object' ? { seen: saved.seen as Record<string, true> } : {}) } : initial),
+      load: (saved, initial) => (saved && typeof saved === 'object' && !Array.isArray(saved) ? { ...initial, ...('lang' in saved && typeof saved.lang === 'number' && Number.isInteger(saved.lang) && saved.lang >= 0 && saved.lang < LANGS.length ? { lang: saved.lang } : {}), ...('seen' in saved && saved.seen && typeof saved.seen === 'object' ? { seen: saved.seen as Record<string, true> } : {}) } : initial),
     },
   },
 );

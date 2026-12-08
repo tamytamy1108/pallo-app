@@ -27,7 +27,7 @@ import {
 } from './club-create';
 import { planBodyOf } from './club-plan';
 import { apiConfig } from './config';
-import { clubOfDetail } from './meet-lounge';
+import { clubOfDetail, type ClubDetail } from './meet-lounge';
 import { queryKeys } from './queries';
 import { branchCodesOf, withJeom, type LoungeBranch } from './use-lounge-branches';
 
@@ -83,6 +83,12 @@ const regionCode = (r: Club['reg']) => (r === ALL_REGIONS ? null : REGION_CODE[r
 
 /** 서버가 준 사진 주소인지 (고칠 때 그대로 두는 사진 — 다시 올리지 않아요). 기기 사진은 file: · blob: · content: · data: */
 const isServerPhoto = (uri: string) => /^https?:\/\//i.test(uri);
+
+/**
+ * 고칠 때 보낼 포스터에서 배너를 빼요 — 옛 앱 동아리의 배너는 상세가 포스터 맨 앞에 붙여 그려서(meet-lounge clubOfDetail) 고치기 폼에도
+ * 딸려 와요. 배너는 사진(CLUB_PHOTO)이 아니라 photoPaths 로 보내면 서버가 400(invalid_image) 으로 막고, 배너는 고치기와 상관없이 그대로 남아요.
+ */
+const withoutBanner = (uris: string[], banner: string | null | undefined) => (banner ? uris.filter((u) => u !== banner) : uris);
 
 /** 포스터를 화면 순서대로 path 로 (기기 사진만 한 장씩 올려요). 하나라도 실패하면 멈춰요 */
 async function photoPathsOf(uris: string[]) {
@@ -151,8 +157,10 @@ export type EditClubApplicationInput = Omit<CreateClubInput, 'branches'> & {
 export function useEditClubApplication() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, club, category, photoUris }: EditClubApplicationInput) =>
-      updateClubApplication(id, await bodyOf(club, category, photoUris), { mockClub: club }),
+    mutationFn: async ({ id, club, category, photoUris }: EditClubApplicationInput) => {
+      const banner = qc.getQueryData<ClubApplication[]>(myClubApplicationsKey)?.find((a) => a.id === id)?.bannerImagePath;
+      return updateClubApplication(id, await bodyOf(club, category, withoutBanner(photoUris, banner)), { mockClub: club });
+    },
     onSettled: (_r, _e, v) => invalidateClub(qc, v.id),
   });
 }
@@ -166,7 +174,10 @@ export type EditClubInput = { id: string; club: Club; photoUris: string[] };
 export function useEditClub() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, club, photoUris }: EditClubInput) => editClub(id, await editBodyOf(club, photoUris)),
+    mutationFn: async ({ id, club, photoUris }: EditClubInput) => {
+      const banner = qc.getQueryData<ClubDetail>(queryKeys.clubDetail(id))?.bannerImagePath;
+      return editClub(id, await editBodyOf(club, withoutBanner(photoUris, banner)));
+    },
     onSuccess: (d, v) => {
       qc.setQueryData(queryKeys.clubDetail(v.id), d);
       invalidateClub(qc, v.id);

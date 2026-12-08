@@ -42,7 +42,8 @@ export function ErrorState({ message = '불러오지 못했어요', onRetry }: {
   );
 }
 
-function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
+/** 빈 화면 · 오류 칸의 보라 글자 링크 (다시 시도 · 홈으로 …) */
+export function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable
       onPress={() => {

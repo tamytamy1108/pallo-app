@@ -45,7 +45,8 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
   const [cancel, setCancel] = useState(false);
   const [closeAsk, setCloseAsk] = useState(false);
   const [reviews, setReviews] = useState(false);
-  const [rejectFor, setRejectFor] = useState<string | null>(null);
+  // 거절할 신청 줄 (이름은 시트 제목 · rid 로 답해요)
+  const [rejectFor, setRejectFor] = useState<Member | null>(null);
   const [now] = useState(() => Date.now());
 
   const mine = d.viewerRole === 'HOST';
@@ -54,6 +55,9 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
   const rejected = d.viewerRole === 'REJECTED';
   const past = d.past;
   const closed = d.recruitClosed;
+  // 일시 중지(SUSPENDED) · 닫힌(호스트 취소 · 관리자 닫기 CLOSED) 번개는 서버가 신청 · 모집 닫기 · 빈자리 알림을 막아요(409) — 버튼 대신 안내만 (참여 · 신청 취소는 그대로)
+  const inactive = d.status !== 'ACTIVE';
+  const inactiveLabel = d.status === 'SUSPENDED' ? '일시 중지된 번개예요' : '닫힌 번개예요';
   const cur = d.participantCount;
   const full = d.full && !joined && !asked;
   const seeAddr = mine || joined;
@@ -62,14 +66,14 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
   const deadline = d.viewerRequestExpiresAt ? new Date(d.viewerRequestExpiresAt).getTime() : null;
   const dd = dday(m);
   // 빈자리 알림은 꽉 찼고 아직 신청을 받는 번개에서만 — 모집 닫힘 · 더 신청할 수 없음 · 시작 3시간 전부터는 서버도 409
-  const vacOpen = full && !closed && d.viewerCanReapply && !askShut && !past;
+  const vacOpen = full && !closed && !inactive && d.viewerCanReapply && !askShut && !past;
   const vacQ = useVacancyAlert(d.id, vacOpen);
   const vac = vacQ.on;
   const vacM = useSetVacancyAlert(d.id);
 
-  const reqQ = useHangoutJoinRequests(d.id, mine && !past);
+  const reqQ = useHangoutJoinRequests(d.id, mine && !past && !inactive);
   const reqRows = reqQ.data ?? [];
-  const reqs: Member[] = reqRows.map((r, i) => ({ n: r.memberName, c: MEMBER_COLORS[i % MEMBER_COLORS.length], b: d.branchName, t: '참여 신청', hi: '', uri: r.avatarPath }));
+  const reqs: Member[] = reqRows.map((r, i) => ({ n: r.memberName, c: MEMBER_COLORS[i % MEMBER_COLORS.length], b: d.branchName, t: '참여 신청', hi: '', uri: r.avatarPath, rid: r.id, code: r.memberCode }));
   const members = useHangoutMembers(d);
   const myHi = members.find((x) => x.me)?.hi ?? '';
 
@@ -80,12 +84,15 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
   const closeM = useCloseHangoutRecruit(d.id);
   const greetM = useGreetHangout(d.id);
   const fail = (e: unknown) => showToast(apiErrorMessage(e));
-  const reqId = (name: string) => reqRows.find((r) => r.memberName === name)?.id;
 
   const main = past ? (
     <MainBtn label="후기 보기" variant="wh" onPress={() => setReviews(true)} />
   ) : mine ? (
-    <MainBtn label={closed ? '모집 닫음' : '모집 닫기'} variant={closed ? 'off' : 'wh'} grow={false} onPress={() => !closed && setCloseAsk(true)} />
+    inactive ? (
+      <MainBtn label={inactiveLabel} variant="off" />
+    ) : (
+      <MainBtn label={closed ? '모집 닫음' : '모집 닫기'} variant={closed ? 'off' : 'wh'} grow={false} onPress={() => !closed && setCloseAsk(true)} />
+    )
   ) : vacOpen ? (
     <MainBtn
       label={vac ? '알림 받는 중' : '빈자리 알림 받기'}
@@ -99,6 +106,8 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
     />
   ) : joined || asked ? (
     <MainBtn label={joined ? '참여 확정' : '수락 기다리는 중'} variant={joined ? 'done' : 'on'} onPress={() => setCancel(true)} />
+  ) : inactive ? (
+    <MainBtn label={inactiveLabel} variant="off" />
   ) : closed ? (
     <MainBtn label="모집이 닫혔어요" variant="off" />
   ) : rejected && !d.viewerCanReapply ? (
@@ -165,18 +174,17 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
             main={d.maxCapacity > 0 ? `${capText(cur, d.maxCapacity)} ${cur >= d.maxCapacity ? '· 마감' : `· 남은 자리 ${d.maxCapacity - cur}`}` : capText(cur, d.maxCapacity)}
             sub={d.maxCapacity > 0 ? <CapBar cur={cur} max={d.maxCapacity} width={140} /> : '누구나 함께해요'}
           />
-          <HostRow name={mine ? me.name : d.hostNickname} uri={d.hostAvatarPath} branch={d.branchName} me={mine} />
+          <HostRow name={mine ? me.name : d.hostNickname} code={d.hostCode} uri={d.hostAvatarPath} branch={d.branchName} me={mine} />
         </InfoRows>
         <DSec>소개</DSec>
         <Desc text={d.description || `${placeShown}에서 만나요. 영어로 먼저 인사하고, 그다음은 편하게 이야기해요. 처음 오는 분도 환영이에요.`} />
-        {mine && !past ? (
+        {mine && !past && !inactive ? (
           <JoinRequestSection
             members={reqs}
-            onDecide={(n, ok) => {
-              if (!ok) return setRejectFor(n);
-              const pid = reqId(n);
-              if (pid == null) return;
-              approveM.mutate(pid, { onSuccess: () => showToast(`${n}님 참여를 수락했어요 · 장소와 주소가 보여요`), onError: fail });
+            onDecide={(r, ok) => {
+              if (!ok) return setRejectFor(r);
+              if (r.rid == null) return;
+              approveM.mutate(r.rid, { onSuccess: () => showToast(`${r.n}님 참여를 수락했어요 · 장소와 주소가 보여요`), onError: fail });
             }}
           />
         ) : null}
@@ -240,10 +248,10 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
         }}
       />
       <RejectSheet
-        name={rejectFor}
+        name={rejectFor?.n ?? null}
         onClose={() => setRejectFor(null)}
         onReject={(phrase, code, text) => {
-          const pid = rejectFor ? reqId(rejectFor) : undefined;
+          const pid = rejectFor?.rid;
           setRejectFor(null);
           if (pid == null) return;
           rejectM.mutate({ participantId: pid, body: { reasonCode: code, reasonText: text || undefined } }, { onSuccess: () => showToast(`거절했어요 · 신청자에게는 '${phrase}' 로 보여요`), onError: fail });

@@ -555,7 +555,7 @@ export function createChallengeVerification(id: string, body: { content: string 
   if (apiConfig.useMock)
     return mock('challengeVerify', (): ChallengeVerificationPost => {
       const p = mockFind(id);
-      if (getChallengeState().checked[id]) throw new ApiError({ kind: 'client', status: 409, code: 'already_verified', message: '오늘은 이미 인증했어요' });
+      if (getChallengeState().checked[id]) throw new ApiError({ kind: 'client', status: 409, code: 'illegal_operation', message: '오늘은 이미 인증했어요' });
       addCheckin(p, { x: body.content || '오늘 인증!', photos: body.imagePaths.map((uri) => ({ uri, ratio: 1 })) });
       return mockPosts(p)[0];
     });

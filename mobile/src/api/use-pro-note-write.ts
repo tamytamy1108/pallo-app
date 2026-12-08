@@ -25,6 +25,7 @@ import {
   type WriteQuestion,
 } from './pro-note-write';
 import { queryKeys } from './queries';
+import { prosNoteWriteKeys } from './use-pros-note-write';
 import { useTodayCourses } from './use-today-courses';
 
 const POLL_MS = 2000;
@@ -72,11 +73,15 @@ export function useStartDraft() {
     onSuccess: (note) => {
       queryClient.setQueryData(queryKeys.proNoteWrite(note.id), note);
       void queryClient.invalidateQueries({ queryKey: queryKeys.proNoteDraft });
+      void queryClient.invalidateQueries({ queryKey: prosNoteWriteKeys.drafts });
     },
   });
 }
 
-/** 노트 안의 바꾸기 (질문 등록 · 고치기 · 지우기 · 보내기 …) — 끝나면 그 노트 · 띠 · 마이 노트 목록을 다시 받아요 */
+/**
+ * 노트 안의 바꾸기 (질문 등록 · 고치기 · 지우기 · 보내기 …) — 끝나면 그 노트 · 띠 · 마이 노트 목록을 다시 받아요.
+ * 노트 목록 위 '쓰는 중' 칸(GET /me/pros-notes/drafts — 질문 수 · 보냈으면 빠져요)도 같이.
+ */
 function useNoteMutation<A, R>(noteId: string, fn: (noteId: string, a: A) => Promise<R>) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -86,6 +91,7 @@ function useNoteMutation<A, R>(noteId: string, fn: (noteId: string, a: A) => Pro
         queryClient.invalidateQueries({ queryKey: queryKeys.proNoteAll }),
         queryClient.invalidateQueries({ queryKey: queryKeys.prosNotesAll }),
         queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
+        queryClient.invalidateQueries({ queryKey: prosNoteWriteKeys.drafts }),
       ]),
   });
 }
@@ -120,6 +126,7 @@ export function useAddQuestion(noteId: string) {
         queryClient.invalidateQueries({ queryKey: queryKeys.proNoteAll }),
         queryClient.invalidateQueries({ queryKey: queryKeys.prosNotesAll }),
         queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
+        queryClient.invalidateQueries({ queryKey: prosNoteWriteKeys.drafts }),
       ]),
   });
 }
@@ -153,6 +160,7 @@ export function useMoveSeat() {
         queryClient.invalidateQueries({ queryKey: queryKeys.prosNotesAll }),
         queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
         queryClient.invalidateQueries({ queryKey: queryKeys.todayCourses }),
+        queryClient.invalidateQueries({ queryKey: prosNoteWriteKeys.drafts }),
       ]),
   });
 }

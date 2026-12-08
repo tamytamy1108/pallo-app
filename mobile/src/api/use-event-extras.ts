@@ -18,7 +18,7 @@ import {
   type EventVacancyAlert,
 } from './event-extras';
 import { queryKeys } from './queries';
-import { toSheetComment } from './use-community';
+import { toSheetComments } from './use-community';
 import { giveTalkSpark } from '@/lib/talk-spark';
 
 export const eventExtrasKeys = {
@@ -62,7 +62,7 @@ export function useEventReviews(id: string, open: boolean) {
     queryFn: ({ signal }) => fetchEventReviews(id, { signal }),
     enabled: open,
   });
-  const comments = useMemo(() => (q.data?.rows ?? []).map((t) => toSheetComment(t.comment, t.replies)), [q.data]);
+  const comments = useMemo(() => toSheetComments(q.data?.rows ?? []), [q.data]);
   return { comments, isError: q.isError };
 }
 

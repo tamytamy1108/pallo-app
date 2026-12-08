@@ -22,7 +22,12 @@ import { sfx } from '@/lib/feedback';
 import { joinDots } from '@/lib/join-dots';
 import { toggleExpression, useSavedExpressions } from '@/state/expressions';
 import { MemberOnly } from '@/components/common/member-lock';
+import { nowDate } from '@/components/home/attendance';
+import { dayKey } from '@/state/today-goal';
 import { ChipScroll } from '@/components/ui/chip-scroll';
+
+/** 2026-12-08 → 12/8 */
+const md = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
 
 /**
  * PRO'S NOTE 모아 보기 (프로토타입 pnListHTML): 오늘 준비 중 · 나의 스터디 일기 · 저장한 표현 · 전체 / 팀별 / 저장한 표현 탭.
@@ -115,6 +120,9 @@ function NotesList() {
     });
   }, [tab]);
 
+  // 어제 수업 노트를 아직 쓰는 중이면 '오늘' 이 아니라 날짜로 (노트 쓰기 화면과 같은 기기 날짜)
+  const today = dayKey(nowDate().getTime());
+
   return (
     <AccountPage title="PRO'S NOTE" bodyStyle={styles.body} scrollRef={scroll}>
       <PText style={styles.intro}>{'수업이 끝나면 그날 배운 표현을 정리해서 보내 줘요.\n마음에 드는 건 저장해 두고 다시 봐요.'}</PText>
@@ -130,7 +138,7 @@ function NotesList() {
             // 노트 쓰기는 한 화면(me/notes/write)으로 — 같은 노트 id 로 열어요 (2026-12-01 사용자 결정)
             router.push(`/me/notes/write?id=${encodeURIComponent(d.id)}`);
           }}>
-          <PText style={styles.waitB}>{d.closed ? `${Number(d.course.date.slice(5, 7))}/${Number(d.course.date.slice(8))} ${d.course.title} 노트 · 아직 안 보냈어요` : `오늘 ${d.course.title} 노트 쓰는 중`}</PText>
+          <PText style={styles.waitB}>{d.closed ? `${md(d.course.date)} ${d.course.title} 노트 · 아직 안 보냈어요` : `${d.course.date === today ? '오늘' : md(d.course.date)} ${d.course.title} 노트 쓰는 중`}</PText>
           <PText style={styles.waitS}>{`질문 ${d.questionCount}개 · 눌러서 ${d.closed ? '마저 보내기' : '이어 쓰기 · 끝나면 반에 보내기'}`}</PText>
         </Box>
       ))}

@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { ListenItem } from '@/data/library';
 import { getLearnPrefs } from '@/state/learn-prefs';
-import { langNameOf, voiceCodeOf } from '@/lib/study-lang';
+import { useCloseOnBlur } from '@/lib/use-close-on-blur';
+import { isJaText, langNameOf, voiceCodeOf } from '@/lib/study-lang';
 import { afterVoices, speak, stopSpeaking } from '@/lib/tts';
 import { baseVoice, castOf } from '@/components/lesson/voice';
 
@@ -47,6 +48,28 @@ function sayAsync(text: string, lang: 'en-US' | 'ja-JP' | 'ko-KR', rate: number,
     // 소식이 안 오면 넘어가요 (느린 속도 · 긴 문장은 더 기다려요)
     setTimeout(end, Math.max(12000, 3000 + (text.length * 110) / rate));
   });
+}
+
+type MeaningPart = { text: string; lang: 'ko-KR' | 'en-US' };
+/**
+ * 뜻 듣기에서 읽을 조각: 한국어는 한국어 목소리, 영어 문장 조각(Lv.4 '평소 표현: I'm trying …')은 영어 목소리로 읽어요 — 한국어 목소리가 영어 문장을 읽었어요 (점검 2026-12-09).
+ * 일본어 문장 뜻에 영어 글자(로마자)만 있는 조각은 읽지 않아요. 한국어 문장 안의 짧은 영어(QR 코드)는 그 문장과 같이 한국어 목소리로.
+ * ' · ' · ': ' 로 나눈 조각 중 같은 목소리끼리는 다시 한 줄로 이어 읽어요 (한국어 문장이 쪼개져 끊겨 들리지 않게).
+ */
+export function meaningParts(ko: string, en: string): MeaningPart[] {
+  const ja = isJaText(en);
+  // 홀수 칸은 나눈 자리 (' · ' · ': ')
+  const pieces = ko.split(/(\s+·\s+|:\s+)/);
+  const parts: MeaningPart[] = [];
+  for (let i = 0; i < pieces.length; i += 2) {
+    const t = pieces[i].trim();
+    const lang = /[가-힣]/.test(t) ? 'ko-KR' : !ja && /[A-Za-z]/.test(t) ? 'en-US' : null;
+    if (!lang) continue;
+    const last = parts[parts.length - 1];
+    if (last?.lang === lang) last.text += `${pieces[i - 1] ?? ' '}${t}`;
+    else parts.push({ text: t, lang });
+  }
+  return parts;
 }
 
 type State = { i: number; playing: boolean; phase: string; reveal: boolean; heard: Set<string> };
@@ -92,8 +115,10 @@ export function useListenPlayer(list: () => ListenItem[]) {
       const P = listenPrefs.get();
       if (P.order === 'ko-en') {
         set({ phase: '뜻 듣기' });
-        await sayAsync(it.ko, 'ko-KR', 1);
-        if (!alive()) return;
+        for (const m of meaningParts(it.ko, it.en)) {
+          await sayAsync(m.text, m.lang, m.lang === 'ko-KR' ? 1 : P.rate);
+          if (!alive()) return;
+        }
         set({ phase: `${langNameOf(it.en)}로 먼저 말해 보세요` });
         await wait(1800);
         if (!alive()) return;
@@ -111,8 +136,10 @@ export function useListenPlayer(list: () => ListenItem[]) {
       }
       if (P.order === 'en-ko') {
         set({ phase: '뜻 듣기' });
-        await sayAsync(it.ko, 'ko-KR', 1);
-        if (!alive()) return;
+        for (const m of meaningParts(it.ko, it.en)) {
+          await sayAsync(m.text, m.lang, m.lang === 'ko-KR' ? 1 : P.rate);
+          if (!alive()) return;
+        }
       }
       st.current.heard.add(it.en);
       await wait(450);
@@ -136,6 +163,8 @@ export function useListenPlayer(list: () => ListenItem[]) {
     },
     [],
   );
+  // 화면을 떠나는 순간(닫기 · 뒤로 가기) 바로 멈춰요 — 닫히는 움직임 동안 재생이 다음 문장을 읽기 시작해 라이브러리 · 홈에서 소리가 났어요 (점검 2026-12-09)
+  useCloseOnBlur(stop);
 
   return { state: view, play, stop, set };
 }

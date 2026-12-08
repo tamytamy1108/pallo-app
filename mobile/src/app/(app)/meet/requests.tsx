@@ -36,10 +36,9 @@ export default function MeetRequests() {
   const decide = useDecideHangoutJoin();
   // 상세에서 온 번개를 맨 위로
   const list = id ? [...groups.filter((g) => g.hangoutId === id), ...groups.filter((g) => g.hangoutId !== id)] : groups;
-  const [rejectFor, setRejectFor] = useState<{ hangoutId: string; name: string } | null>(null);
+  // 거절할 신청 — rid(신청 id)로 답해요 (닉네임은 겹칠 수 있어서 이름으로 찾지 않아요)
+  const [rejectFor, setRejectFor] = useState<{ hangoutId: string; name: string; rid: number } | null>(null);
   const fail = (e: unknown) => showToast(apiErrorMessage(e));
-  // 같은 번개 안에서 이름으로 참여 행 id 를 찾아요 (번개 상세와 같은 방식)
-  const reqId = (hangoutId: string, name: string) => groups.find((g) => g.hangoutId === hangoutId)?.rows.find((r) => r.memberName === name)?.id;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -82,16 +81,15 @@ export default function MeetRequests() {
               <JoinRequestSection
                 members={g.members}
                 title={false}
-                onDecide={(n, ok) => {
-                  if (!ok) return setRejectFor({ hangoutId: g.hangoutId, name: n });
-                  const pid = reqId(g.hangoutId, n);
-                  if (pid == null) return;
+                onDecide={(r, ok) => {
+                  if (r.rid == null) return;
+                  if (!ok) return setRejectFor({ hangoutId: g.hangoutId, name: r.n, rid: r.rid });
                   decide.mutate(
-                    { hangoutId: g.hangoutId, participantId: pid },
+                    { hangoutId: g.hangoutId, participantId: r.rid },
                     {
                       onSuccess: () => {
                         sfx('save');
-                        showToast(`${n}님 참여를 수락했어요 · 장소와 주소가 보여요`);
+                        showToast(`${r.n}님 참여를 수락했어요 · 장소와 주소가 보여요`);
                       },
                       onError: fail,
                     },
@@ -112,10 +110,9 @@ export default function MeetRequests() {
         onReject={(phrase, code, text) => {
           const target = rejectFor;
           setRejectFor(null);
-          const pid = target ? reqId(target.hangoutId, target.name) : undefined;
-          if (!target || pid == null) return;
+          if (!target) return;
           decide.mutate(
-            { hangoutId: target.hangoutId, participantId: pid, reject: { reasonCode: code, reasonText: text || undefined } },
+            { hangoutId: target.hangoutId, participantId: target.rid, reject: { reasonCode: code, reasonText: text || undefined } },
             { onSuccess: () => showToast(`거절했어요 · 신청자에게는 '${phrase}' 로 보여요`), onError: fail },
           );
         }}

@@ -7,7 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Pressable } from '@/components/ui/pressable';
 import { ResetIcon } from '@/components/lesson/icons';
 import { SpeakerButton } from '@/components/lesson/lesson-ui';
-import { PText } from '@/components/ui/text';
+import { PText, stripRuby } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
@@ -103,7 +103,7 @@ export function WordBank({
               </View>
             );
           return (
-            <Pressable key={tk.id} onPress={() => pick(tk.id)} accessibilityRole="button" accessibilityLabel={tk.w} hitSlop={3}>
+            <Pressable key={tk.id} onPress={() => pick(tk.id)} accessibilityRole="button" accessibilityLabel={stripRuby(tk.w)} hitSlop={3}>
               {({ pressed }) => <Chip w={tk.w} state={tk.id === hintId ? 'hint' : 'pool'} pressed={pressed} shake={shake?.id === tk.id ? shake.n : 0} />}
             </Pressable>
           );

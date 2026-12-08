@@ -54,8 +54,8 @@ export type EventItem = {
   surveyQs?: SurveyQuestion[];
   /** 그 설문이 응답 받는 중인지 — 아니면 참여 확인 시트에 안 나와요(내 답 보기만) */
   surveyOpen?: boolean;
-  /** 내가 신청할 때 보낸 답 (질문 순서 → 고른 보기 순서 · 글) — 서버에서 와요 */
-  myAnswers?: Record<number, number | number[] | string>;
+  /** 내가 신청할 때 보낸 답 (질문 순서 → 고른 보기 순서 · 글 · '기타'를 고른 답 { picks, other }) — 서버에서 와요 */
+  myAnswers?: Record<number, number | number[] | string | { picks: number[]; other: string }>;
   /** 입금 계좌 [은행, 계좌번호, 예금주] — 서버 account(지점이 이벤트마다 등록한 계좌, 유료 이벤트 상세만). 입금 확인 절차는 없어요 */
   acct?: [string, string, string];
   /** 주최 연락처 [이름, 전화번호, 통화 가능 시간('' 이면 안 적음)] — 서버 contact(지점 안내 전화, 지점이 연 이벤트 상세만). 가짜 서버는 예시로 */
@@ -65,7 +65,23 @@ export type EventItem = {
 /**
  * 신청 설문 질문. id · optIds · max 는 서버 설문(참여 전 설문)에서 온 질문만 — 답을 서버 모양(문항 id → 보기 id)으로 바꿀 때 써요.
  */
-export type SurveyQuestion = { q: string; t: 'one' | 'multi' | 'text'; opts: string[]; req: boolean; id?: string; optIds?: string[]; max?: number };
+export type SurveyQuestion = {
+  q: string;
+  t: 'one' | 'multi' | 'text';
+  opts: string[];
+  req: boolean;
+  id?: string;
+  optIds?: string[];
+  /** 글 답 최대 글자 수 */
+  max?: number;
+  /** 글 답을 여러 줄로 (Enter 가 줄 바꿈) */
+  multiline?: boolean;
+  /** 선택형 끝에 '기타(직접 적기)' */
+  other?: boolean;
+  /** 여럿 고르기 최소 · 최대 수 ('기타'도 하나로 세요) */
+  minSel?: number;
+  maxSel?: number;
+};
 
 /** 서브 줄 칩 (프로토타입 LG_SUBS.event) */
 export const EVENT_FILTERS: [EventKind | 'all', string][] = [

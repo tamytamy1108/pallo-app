@@ -8,6 +8,7 @@ import { FramedImage } from '@/components/ui/photo-frame';
 import { Pressable } from '@/components/ui/pressable';
 import type { CommunityPost } from '@/api/community';
 import { apiErrorMessage } from '@/api/errors';
+import { useMyCode } from '@/api/use-my-code';
 import { toCardPost, useAddCommunityComment, useCommunityComments, useCommunityLikers, useDeleteCommunityComment, useEditCommunityComment, useToggleCommunityCommentLike, useToggleCommunityLike, useToggleCommunityScrap } from '@/api/use-community';
 import { type Comment, CommentsSheet } from '@/components/common/comments-sheet';
 import { ReportSheet } from '@/components/common/report-sheet';
@@ -38,10 +39,10 @@ import { PlacedSticker } from './story-sticker';
 const BURST_EASE = Easing.bezierFn(0.2, 0.9, 0.3, 1.3);
 
 /** 글 머리: 프로필 · 이름 · 학습 언어 · 지점 · 시간 · ⋯ (프로토타입 lgWho) */
-export function Who({ who, whoCode, av, face, sub, onMore, dark = false }: { who: string; /** 회원 code — 없으면 이름으로 열어요(예시 글) */ whoCode?: string; av: string; /** 서버 합성 얼굴 이미지 주소 */ face?: string | null; sub: string; onMore?: () => void; dark?: boolean }) {
+export function Who({ who, whoCode, mine, av, face, sub, onMore, dark = false }: { who: string; /** 회원 code — 없으면 이름으로 열어요(예시 글) */ whoCode?: string; /** 내 글인지 (서버 판정 · code) — 모르면(예시 글) 이름으로 */ mine?: boolean; av: string; /** 서버 합성 얼굴 이미지 주소 */ face?: string | null; sub: string; onMore?: () => void; dark?: boolean }) {
   const me = useMe();
-  // 내 글은 이름으로 열어 마이로 가요 (가짜 서버의 내 글 code 는 'ME')
-  const profileHref = `/me/profile/${encodeURIComponent(who === me.name ? who : (whoCode ?? who))}`;
+  // 내 글은 마이로 — 닉네임은 겹칠 수 있어서 내 글인지는 code 로 정해요 (모르는 예시 글만 이름으로 · 점검 2026-12-09)
+  const profileHref = (mine ?? (!whoCode && who === me.name)) ? '/my' : `/me/profile/${encodeURIComponent(whoCode ?? who)}`;
   const langs = memberLangs(who, me.name);
   return (
     <View style={styles.who}>
@@ -255,7 +256,8 @@ export function PostCard({ p }: { p: Post }) {
   const [sheet, setSheet] = useState<null | 'cmt' | 'more' | 'likers'>(null);
   return (
     <View>
-      <Who who={p.who} whoCode={p.whoCode} av={p.av} face={p.face} sub={joinDots(p.br, p.club, whenLabel(p.time, p.at))} onMore={() => setSheet('more')} />
+      {/* ⋯ 메뉴는 신고 · 차단뿐이라 내 글엔 없어요 (나를 신고 · 차단하지 않게) */}
+      <Who who={p.who} whoCode={p.whoCode} mine={p.mine} av={p.av} face={p.face} sub={joinDots(p.br, p.club, whenLabel(p.time, p.at))} onMore={p.mine ? undefined : () => setSheet('more')} />
       <Pic p={p} />
       <Acts id={p.id} likes={p.likes} cmts={cmts.length} onCmt={() => setSheet('cmt')} onLikers={() => setSheet('likers')} />
       {/* 글 없이 올린 사진 · 사진 위 스티커로 글을 보인 글은 캡션을 따로 달지 않아요 */}
@@ -281,6 +283,9 @@ export function CommunityPostCard({ d }: { d: CommunityPost }) {
   const like = useToggleCommunityLike();
   const scrap = useToggleCommunityScrap();
   const [sheet, setSheet] = useState<null | 'cmt' | 'more' | 'likers'>(null);
+  // 내 글: 글쓴이 code 가 내 code (GET /me) — ⋯ 메뉴는 신고 · 차단뿐이라 내 글엔 안 보여요 (나를 신고 · 차단하지 않게)
+  const myCode = useMyCode();
+  const mine = !!myCode && d.author.code === myCode;
   const onSave = () => {
     if (d.scrappedByMe) showToast('저장을 취소했어요');
     else showToast('라운지 저장함에 담았어요', seeAt(SEE.savedPosts));
@@ -288,7 +293,7 @@ export function CommunityPostCard({ d }: { d: CommunityPost }) {
   };
   return (
     <View>
-      <Who who={p.who} whoCode={p.whoCode} av={p.av} face={p.face} sub={joinDots(p.br, p.club, whenLabel(p.time, p.at))} onMore={() => setSheet('more')} />
+      <Who who={p.who} whoCode={p.whoCode} mine={mine} av={p.av} face={p.face} sub={joinDots(p.br, p.club, whenLabel(p.time, p.at))} onMore={mine ? undefined : () => setSheet('more')} />
       <Pic p={p} onDoubleTap={() => (d.likedByMe ? undefined : like.mutate(d.id))} />
       <ActsView liked={d.likedByMe} saved={d.scrappedByMe} likes={d.likeCount} cmts={d.commentCount} onLike={() => like.mutate(d.id)} onSave={onSave} onCmt={() => setSheet('cmt')} onLikers={() => setSheet('likers')} />
       {p.text && !p.lbl ? (
@@ -412,9 +417,10 @@ function CommunityLikersSheet({ open, postId, who, likes, onClose }: { open: boo
   const q = useCommunityLikers(postId, open);
   const rows = q.data?.items ?? [];
   const total = q.data?.total ?? likes;
-  const openProfile = (code: string) => {
+  // 내 줄(나)은 마이로 — 내 프로필 시트를 열면 나에게 팔로우 · 신고 · 차단이 보였어요 (가짜 서버 code 'me' · 점검 2026-12-09)
+  const openProfile = (r: { code: string; me: boolean }) => {
     onClose();
-    go(`/me/profile/${encodeURIComponent(code)}`);
+    go(r.me ? '/my' : `/me/profile/${encodeURIComponent(r.code)}`);
   };
   return (
     <Sheet open={open} onClose={onClose} title={`좋아요 ${total}개`}>
@@ -424,7 +430,7 @@ function CommunityLikersSheet({ open, postId, who, likes, onClose }: { open: boo
           {rows.map((r, i) => (
             <Pressable
               key={r.code}
-              onPress={() => openProfile(r.code)}
+              onPress={() => openProfile(r)}
               accessibilityRole="button"
               accessibilityLabel={`${r.displayName} 프로필`}
               style={[styles.mrow, i > 0 && styles.mrowLine]}>

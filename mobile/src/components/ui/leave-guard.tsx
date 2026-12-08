@@ -40,7 +40,9 @@ export function useLeaveGuard(dirty: boolean) {
   useEffect(() => {
     if (!leaving) return;
     leaving.run();
-    setRan(leaving);
+    // 실행했다는 표시는 한 틱 뒤에 (효과 안에서 바로 바꾸면 한 번 더 그려요 · react-hooks/set-state-in-effect)
+    const t = setTimeout(() => setRan(leaving), 0);
+    return () => clearTimeout(t);
   }, [leaving]);
 
   const hold = (run: () => void) => {

@@ -57,6 +57,8 @@ import {
   type ClubMeetingRow,
   type ClubMemberRow,
 } from './club-detail';
+import { liveThread } from './community';
+import { endOfServer } from './hangout-fields';
 import type { ClubDetail } from './meet-lounge';
 import { queryKeys } from './queries';
 import { useMyCode } from './use-my-code';
@@ -80,7 +82,7 @@ const keys = {
 /** 서버 멤버 → 화면 멤버 줄 (지점은 방장이 볼 때만 서버가 줘요 — 아니면 비워요) */
 export function memberOfRow(r: ClubMemberRow, myCode: string | null): Member {
   const me = !!myCode && r.code === myCode;
-  return { n: r.name, c: me ? C.y : r.host ? C.pk : C.sky, b: r.branchName ?? '', t: r.host ? (me ? '호스트 · 나' : '호스트') : me ? '나' : '', hi: '', me, uri: r.avatarPath };
+  return { n: r.name, c: me ? C.y : r.host ? C.pk : C.sky, b: r.branchName ?? '', t: r.host ? (me ? '호스트 · 나' : '호스트') : me ? '나' : '', hi: '', me, uri: r.avatarPath, code: r.code };
 }
 
 /** 멤버 목록 — 나를 맨 앞에 (기기 멤버 목록과 같은 순서) */
@@ -170,7 +172,7 @@ const KIND_OF: Record<ClubBoardCategory, BoardPost['k']> = { NOTICE: 'note', REV
 export const CATEGORY_OF: Record<BoardPost['k'], ClubBoardCategory> = { note: 'NOTICE', rev: 'REVIEW', hi: 'GREETING' };
 
 /** 서버 글을 그리는 모양 — 기기 글 모양 + 서버가 정한 값 */
-export type ServerBoardPost = BoardPost & { /** 쓴 사람 서버 합성 얼굴 이미지 주소 */ face: string | null; postId: number; liked: boolean; comments: number; canComment: boolean; canEdit: boolean; host: boolean; photos: string[] };
+export type ServerBoardPost = BoardPost & { /** 쓴 사람 회원 code (얼굴을 누르면 프로필) */ code: string; /** 쓴 사람 서버 합성 얼굴 이미지 주소 */ face: string | null; postId: number; liked: boolean; comments: number; canComment: boolean; canEdit: boolean; host: boolean; photos: string[] };
 
 function postOfRow(r: ClubBoardPostRow): ServerBoardPost {
   return {
@@ -178,6 +180,7 @@ function postOfRow(r: ClubBoardPostRow): ServerBoardPost {
     postId: r.id,
     k: KIND_OF[r.category],
     w: r.authorName,
+    code: r.authorCode,
     face: r.authorAvatarPath,
     pin: r.pinned || undefined,
     mine: r.canManage,
@@ -239,24 +242,34 @@ export const useLikeClubPost = (id: string) => useBoardMutation<{ postId: number
 export const useDeleteClubPost = (id: string) => useBoardMutation<number, void>(id, (postId) => deleteClubPost(id, postId));
 
 /** 글 댓글 (댓글 창이 열렸을 때만) — 화면 댓글 모양으로 */
-export function useClubPostComments(id: string, postId: number | null, myName: string) {
+export function useClubPostComments(id: string, postId: number | null) {
   const q = useQuery({
     queryKey: keys.comments(id, postId ?? 0),
     queryFn: ({ signal }) => fetchClubPostComments(id, postId ?? 0, { signal }),
     enabled: postId != null,
   });
+  // 서버는 지운 댓글도 남겨 보내요 — 지운 답글 · 답글 없는 지운 댓글은 빼고, 답글이 남은 지운 댓글은 안내 문구 줄로만 (liveThread)
   const comments = useMemo(
     () =>
-      (q.data?.rows ?? []).map(({ comment: x, replies }) => ({
-        id: x.id,
-        author: x.authorNickname,
-        avatar: x.authorAvatarPath,
-        text: x.isDeleted ? '삭제된 댓글이에요' : x.content,
-        time: agoLabel(Date.parse(x.createdAt)),
-        mine: x.isMine || x.authorNickname === myName,
-        replies: replies.map((y) => ({ id: y.id, author: y.authorNickname, avatar: y.authorAvatarPath, text: y.content, time: agoLabel(Date.parse(y.createdAt)), mine: y.isMine })),
-      })),
-    [q.data, myName],
+      (q.data?.rows ?? []).flatMap(({ comment, replies }) => {
+        const thread = liveThread(comment, replies);
+        if (!thread) return [];
+        const x = thread.head;
+        return [
+          {
+            id: x.id,
+            author: x.authorNickname,
+            authorCode: x.authorCode,
+            avatar: x.authorAvatarPath,
+            text: x.isDeleted ? '삭제된 댓글이에요' : x.content,
+            time: agoLabel(Date.parse(x.createdAt)),
+            // 내 댓글은 서버 판정(isMine)만 — 닉네임은 겹칠 수 있어서 이름이 같다고 남의 댓글에 수정 · 삭제가 뜨면 안 돼요
+            mine: !x.isDeleted && x.isMine,
+            replies: thread.replies.map((y) => ({ id: y.id, author: y.authorNickname, authorCode: y.authorCode, avatar: y.authorAvatarPath, text: y.content, time: agoLabel(Date.parse(y.createdAt)), mine: y.isMine })),
+          },
+        ];
+      }),
+    [q.data],
   );
   return { comments, isPending: postId != null && q.isPending };
 }
@@ -295,7 +308,8 @@ function sessionOfRow(r: ClubMeetingRow, i: number, myCode: string | null): Serv
   const t0 = new Date();
   t0.setHours(0, 0, 0, 0);
   const tm = r.meetTime.slice(0, 5);
-  const end = r.meetEndTime ? r.meetEndTime.slice(0, 5) : undefined;
+  // 자정 끝은 서버 '00:00' → 화면 '24:00' (보낼 때는 club-detail 이 다시 '00:00' 으로)
+  const end = r.meetEndTime ? endOfServer(r.meetEndTime) : undefined;
   return {
     id: 'm' + r.id,
     meetingId: r.id,
@@ -317,7 +331,7 @@ function sessionOfRow(r: ClubMeetingRow, i: number, myCode: string | null): Serv
     end,
     people: r.participants.map((p) => {
       const me = !!myCode && p.code === myCode;
-      return { n: p.name, c: me ? C.y : p.host ? C.pk : C.sky, b: '', t: p.host ? (me ? '호스트 · 나' : '호스트') : me ? '나' : '', hi: p.greeting ?? '', me, uri: p.avatarPath };
+      return { n: p.name, c: me ? C.y : p.host ? C.pk : C.sky, b: '', t: p.host ? (me ? '호스트 · 나' : '호스트') : me ? '나' : '', hi: p.greeting ?? '', me, uri: p.avatarPath, code: p.code };
     }),
     address: r.placeAddress,
     canAttend: r.canAttend,
@@ -383,7 +397,7 @@ function chatOfRows(rows: ClubChatRow[]): ChatMsg[] {
       out.push({ day });
       last = day;
     }
-    out.push({ n: m.authorName, host: m.host, x: m.content, t: hm(d), me: m.mine, at: d.getTime() });
+    out.push({ n: m.authorName, code: m.authorCode, host: m.host, x: m.content, t: hm(d), me: m.mine, at: d.getTime() });
   });
   return out;
 }

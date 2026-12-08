@@ -5,7 +5,7 @@ import { useShakeX } from './shake';
 import Svg, { Path } from 'react-native-svg';
 
 import { Pressable } from '@/components/ui/pressable';
-import { PText } from '@/components/ui/text';
+import { PText, stripRuby } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { SPRING } from '@/lib/motion';
@@ -80,7 +80,7 @@ export function WordCard({ word, state = 'pool', focus = false, shake = 0, wave,
 
   if (!onPress) return body(false);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={word} hitSlop={4}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={stripRuby(word)} hitSlop={4}>
       {({ pressed }) => body(pressed)}
     </Pressable>
   );

@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View, type ScrollViewInstance, type TextInputIn
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { openProfileFromSheet, ProfileTap } from '@/components/common/profile-tap';
+import { whoOf } from '@/components/common/comment-who';
 import { LgIcon } from '@/components/common/icons';
 import { MemberFace } from '@/components/common/member-face';
 import { keepAll, SheetButton, SheetDesc } from '@/components/common/sheet-parts';
@@ -21,12 +22,17 @@ import { HeartPop } from '@/components/ui/heart-pop';
 export type Comment = {
   id: string;
   author: string;
+  /** 쓴 사람 회원 code (서버 댓글) — 얼굴을 누르면 이 code 로 프로필을 열어요. 실서버 프로필은 code 로만 찾아서 이름으로 열면 못 불러와요 (없으면 이름 · 가짜 서버) */
+  authorCode?: string;
   /** 쓴 사람 얼굴 — 서버 합성 아바타 이미지 주소 (없으면 이름으로 지은 모습) */
   avatar?: string | null;
   text: string;
   /** '3시간' · '방금' 처럼 보이는 글 */
   time: string;
+  /** 내 댓글인지 — 수정 · 삭제가 보여요. 서버 댓글은 서버 판정(isMine) 그대로 (닉네임은 겹칠 수 있어서 이름으로 가르지 않아요) */
   mine?: boolean;
+  /** 글쓴이가 단 댓글인지 ('· 작성자') — 서버가 주면 그 값, 없으면(기기 예시 댓글) 이름으로 */
+  isAuthor?: boolean;
   /** 다른 사람이 누른 좋아요 수 (내 좋아요는 liked 로 더해요) */
   likes?: number;
   /** 내가 좋아요를 눌렀는지 */
@@ -122,7 +128,8 @@ export function CommentsSheet({ open, onClose, comments, onSend, title = '댓글
     else setOwn(next);
   };
 
-  const isMine = (c: Comment) => c.mine || c.author === me.name;
+  // 내 것 · 작성자는 댓글이 가진 값으로 (닉네임은 겹칠 수 있어서 이름이 같다고 내 댓글로 치지 않아요)
+  const isMine = (c: Comment) => !!c.mine;
   const authorName = story ? (story.mine ? me.name : story.who) : author;
   const hint = placeholder ?? (story ? (story.mine ? '내 스토리에 댓글 달기' : `${story.who}에게 댓글 달기`) : '대화에 참여하세요…');
 
@@ -222,9 +229,8 @@ export function CommentsSheet({ open, onClose, comments, onSend, title = '댓글
               onWho={(n) => openProfileFromSheet(n, onClose)}
               c={c}
               mine={isMine(c)}
-              isAuthor={c.author === authorName}
+              isAuthor={c.isAuthor ?? c.author === authorName}
               authorName={authorName}
-              meName={me.name}
               open={!!expanded[c.id]}
               onExpand={() => setExpanded((e) => ({ ...e, [c.id]: true }))}
               onLike={toggleLike}
@@ -295,7 +301,6 @@ type RowProps = {
   mine: boolean;
   isAuthor: boolean;
   authorName?: string;
-  meName: string;
   open: boolean;
   onExpand: () => void;
   onLike: (id: string) => void;
@@ -305,11 +310,11 @@ type RowProps = {
 };
 
 /** 댓글 한 줄 (.cr) — 답글은 같은 모양을 작게 (.cr.rp) */
-function CommentRow({ c, mine, isAuthor, authorName, meName, open, onExpand, onLike, onReply, onEdit, onDelete, onWho }: RowProps) {
+function CommentRow({ c, mine, isAuthor, authorName, open, onExpand, onLike, onReply, onEdit, onDelete, onWho }: RowProps) {
   const reps = c.replies ?? [];
   return (
     <View style={styles.cr}>
-      <ProfileTap name={c.author} onPress={() => onWho(c.author)}>
+      <ProfileTap name={c.author} onPress={() => onWho(whoOf(c, mine))}>
         <MemberFace name={c.author} me={mine} uri={c.avatar} size={38} />
       </ProfileTap>
       <View style={styles.cb}>
@@ -322,7 +327,7 @@ function CommentRow({ c, mine, isAuthor, authorName, meName, open, onExpand, onL
         </View>
         {reps.length ? (
           open ? (
-            reps.map((r) => <ReplyRow key={r.id} r={r} mine={r.mine || r.author === meName} isAuthor={r.author === authorName} onLike={onLike} onWho={onWho} />)
+            reps.map((r) => <ReplyRow key={r.id} r={r} mine={!!r.mine} isAuthor={r.isAuthor ?? r.author === authorName} onLike={onLike} onWho={onWho} />)
           ) : (
             <Pressable
               onPress={() => {
@@ -346,7 +351,7 @@ function CommentRow({ c, mine, isAuthor, authorName, meName, open, onExpand, onL
 function ReplyRow({ r, mine, isAuthor, onLike, onWho }: { r: Comment; mine: boolean; isAuthor: boolean; onLike: (id: string) => void; onWho: (name: string) => void }) {
   return (
     <View style={[styles.cr, styles.rp]}>
-      <ProfileTap name={r.author} onPress={() => onWho(r.author)}>
+      <ProfileTap name={r.author} onPress={() => onWho(whoOf(r, mine))}>
         <MemberFace name={r.author} me={mine} uri={r.avatar} size={28} />
       </ProfileTap>
       <View style={styles.cb}>

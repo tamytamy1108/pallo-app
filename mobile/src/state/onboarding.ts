@@ -13,8 +13,11 @@ import { updateMe, type StudyLang } from '@/state/me';
 
 /** 앱 안 4개 언어 키 — 서버 언어 code 가 이 중 하나와 같으면(대소문자 무시) 그 언어 색 · 인사말을 써요 */
 const STUDY_LANGS: StudyLang[] = ['en', 'ja', 'zh', 'es'];
-/** 서버 언어 code → 앱 안 언어 키 (모르는 언어면 undefined) */
-export const toStudyLang = (code: string | undefined): StudyLang | undefined => STUDY_LANGS.find((l) => l === code?.toLowerCase());
+/** 서버 학습 언어 마스터데이터 code (LEARNING_LANGUAGE: ENGLISH · JAPANESE …) → 앱 안 언어 키. 짧은 code(en · ja)는 그대로 */
+const LANG_CODE_ALIAS: Record<string, StudyLang> = { ENGLISH: 'en', JAPANESE: 'ja', CHINESE: 'zh', SPANISH: 'es' };
+/** 서버 언어 code → 앱 안 언어 키 (모르는 언어면 undefined) — 실서버는 ENGLISH · JAPANESE, 가짜 서버는 en · ja 라서 둘 다 알아들어요 */
+export const toStudyLang = (code: string | undefined): StudyLang | undefined =>
+  code ? (LANG_CODE_ALIAS[code.toUpperCase()] ?? STUDY_LANGS.find((l) => l === code.toLowerCase())) : undefined;
 
 /** 지점 회원 · 체험 · 앱으로만 · 일단 구경만 */
 export type OnbPath = 'member' | 'trial' | 'app' | 'browse';

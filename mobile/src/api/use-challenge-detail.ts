@@ -26,7 +26,7 @@ import {
 } from './challenges';
 import type { CommunityCommentList } from './community';
 import { challengeDetailQuery, challengeRankingQuery, queryKeys } from './queries';
-import { toSheetComment } from './use-community';
+import { toSheetComments } from './use-community';
 
 export function useChallengeDetail(id: string) {
   return useQuery(challengeDetailQuery(id));
@@ -111,7 +111,7 @@ export function useChallengeVerificationComments(id: string, postId: number | nu
     queryFn: ({ signal }) => fetchChallengeVerificationComments(id, postId as number, { signal }),
     enabled: postId != null,
   });
-  const comments = useMemo(() => (q.data?.rows ?? []).map((t) => toSheetComment(t.comment, t.replies)), [q.data]);
+  const comments = useMemo(() => toSheetComments(q.data?.rows ?? []), [q.data]);
   return { q, comments };
 }
 
