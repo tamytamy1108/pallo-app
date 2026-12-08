@@ -115,24 +115,26 @@ function make(file: SfxFile) {
 }
 
 /**
- * 첫 화면이 뜬 뒤 미리 만들어 둘 소리 — 누르자마자 나야 하는 버튼 · 정답 · 오답 · 저장 · 축하 팡파르.
- * 나머지(축하 장면 휙 · 화르륵 · 점수 줄 마림바 · 시계 · 새로고침 · 짝 맞추기 '뿌-우')는 그 화면이 뜰 때(warmSfx) 또는 처음 울릴 때 만들어요.
- * 전엔 앱을 켜자마자 44개를 한꺼번에 만들어서 안드로이드에서 켜기가 늦었어요 (소리마다 재생기 하나 · 2026-12-08)
+ * 효과음 플레이어는 앱을 켤 때(스플래시 동안) 만들지 않고, 첫 화면이 뜬 뒤 하나씩 사이를 두고 만들어요.
+ * 전엔 스플래시 동안 44개를 한꺼번에 만들어서 안드로이드에서 켜기가 늦었어요 (소리마다 재생기 하나 · 만들 때마다 화면이 잠깐 멈춰요 · 2026-12-08).
+ * 누르자마자 나야 하는 버튼 · 정답 · 오답 · 저장 · 팡파르(CORE)를 먼저, 그다음 나머지(축하 장면 · 점수 줄 마림바 · 시계 · 새로고침 · '뿌-우')를 —
+ * 다 만들어 두면 처음 울릴 때도 늦지 않고, 결과 화면 점수 줄처럼 빠르게 이어지는 소리 사이에 만들다 멈칫하지 않아요.
  */
 const CORE: SfxFile[] = [
   'tap', 'note-0', 'note-1', 'note-2', 'note-3', 'note-4', 'note-5', 'note-6', 'card-0', 'card-1', 'card-2',
   'correct', 'wrong', 'save', 'pick', 'toggle', 'back', 'soft', 'big', 'send', 'quit', 'tab', 'nav', 'open', 'peek', 'hop', 'fanfare', 'celebrate',
 ];
-/** 미리 만들 때 한 번에 하나씩 이만큼(ms) 사이를 두고 — 한꺼번에 만들면 그 순간 화면이 멈칫해요 */
+/** 하나씩 이만큼(ms) 사이를 두고 — 한꺼번에 만들면 그 순간 화면이 멈칫해요 (44개 ≈ 2.6초) */
 const PRELOAD_GAP_MS = 60;
 
-/** 자주 쓰는 효과음 플레이어를 하나씩 미리 만들어 둬요 (첫 화면이 뜬 뒤 한 번 · 이미 만든 건 건너뛰어요). 안 그러면 버튼을 처음 누를 때 파일을 읽느라 소리가 늦어요 */
+/** 효과음 플레이어를 자주 쓰는 것부터 하나씩 다 만들어 둬요 (첫 화면이 뜬 뒤 한 번 · 이미 만든 건 건너뛰어요) */
 export function preloadSfx() {
-  const todo = CORE.filter((f) => !players.has(f));
+  const order = [...CORE, ...(Object.keys(FILES) as SfxFile[]).filter((f) => !CORE.includes(f))];
+  const todo = order.filter((f) => !players.has(f));
   todo.forEach((f, i) => setTimeout(() => make(f), i * PRELOAD_GAP_MS));
 }
 
-/** 곧 울릴 소리들을 지금 만들어 둬요 (축하 장면처럼 화면이 뜨자마자 정해진 때에 울릴 소리) */
+/** 곧 울릴 소리들을 지금 만들어 둬요 — 미리 만들기가 아직 거기까지 못 갔을 때(앱을 켜자마자 그 화면) 대비 (축하 장면처럼 정해진 때에 울릴 소리) */
 export function warmSfx(names: readonly Sfx[]) {
   for (const n of names) {
     if (n === 'card') (['card-0', 'card-1', 'card-2'] as const).forEach(make);

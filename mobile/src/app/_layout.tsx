@@ -88,8 +88,8 @@ function RootNavigator() {
   useEffect(() => {
     if (!ready) return;
     SplashScreen.hideAsync();
-    // 자주 쓰는 효과음 플레이어는 첫 화면이 뜬 뒤에 하나씩 만들어요 — 버튼을 처음 누를 때도 소리가 바로 나게.
-    // 전엔 스플래시 동안 44개를 한꺼번에 만들어서 켜기가 늦었어요 (나머지는 울릴 때 · lib/feedback)
+    // 효과음 플레이어는 첫 화면이 뜬 뒤에 자주 쓰는 것부터 하나씩 만들어요 — 버튼을 처음 누를 때도 소리가 바로 나게.
+    // 전엔 스플래시 동안 44개를 한꺼번에 만들어서 켜기가 늦었어요 (lib/feedback preloadSfx)
     const t = setTimeout(preloadSfx, 600);
     return () => clearTimeout(t);
   }, [ready]);
