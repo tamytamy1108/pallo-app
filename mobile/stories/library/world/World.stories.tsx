@@ -37,7 +37,7 @@ const studyWorld: LibWorld = { slot: 'study', id: MAP_PRESETS['island-study'].bu
 const travelWorld: LibWorld = { slot: 'sit:travel', id: MAP_PRESETS['island-travel'].build, sc: sitSC('travel', 1), order: 0 };
 
 /**
- * 라이브러리 섬 지도 칸. 웹은 WebGL 이 있으면 3D(three.js)로 그리고, 없으면 2D 사진판(WorldFlat)으로 바뀐다 —
+ * 라이브러리 섬 지도 칸. 웹은 WebGL 이 있으면 3D(three.js)로 그리고, 없으면 그린 2D 지도(WorldFlat)로 바뀐다 (사진판은 2026-12-08 지움) —
  * 헤드리스 · GPU 없는 브라우저에서는 2D 로 보인다. 2D 모양은 아래 Flat* 스토리에서 바로 본다.
  */
 const meta = {
@@ -55,9 +55,9 @@ export const Study3D: Story = {};
 /** 3D 상황 맵 (여행) */
 export const Travel3D: Story = { args: { world: travelWorld } };
 
-/** 2D 스터디 맵 사진판 — 지금 섬(노랑) · 커밍순 섬 */
+/** 그린 2D 스터디 맵 — 지금 섬(노랑) · 커밍순 섬 */
 export const FlatStudy: Story = { decorators: [mapFrame], render: () => <WorldFlat id="study2" sc={studySC()} onOpen={fn()} /> };
-/** 2D 상황 맵 사진판 — 여행 · 장면 1 끝냄, 2 지금 */
+/** 그린 2D 상황 맵 — 여행 · 장면 1 끝냄, 2 지금 */
 export const FlatTravel: Story = { decorators: [mapFrame], render: () => <WorldFlat id="travel" sc={sitSC('travel', 1)} onOpen={fn()} /> };
 /** 2D · 비회원 (둘째 장면부터 흐림) */
 export const FlatTravelGuest: Story = { decorators: [mapFrame], render: () => <WorldFlat id="travel" sc={sitSC('travel', 0, 2)} onOpen={fn()} /> };
@@ -65,7 +65,7 @@ export const FlatTravelGuest: Story = { decorators: [mapFrame], render: () => <W
 export const FlatBiz: Story = { decorators: [mapFrame], render: () => <WorldFlat id="biz" sc={sitSC('biz', 2)} onOpen={fn()} /> };
 export const FlatCafe: Story = { decorators: [mapFrame], render: () => <WorldFlat id="cafe" sc={sitSC('cafe')} onOpen={fn()} /> };
 export const FlatCampus: Story = { decorators: [mapFrame], render: () => <WorldFlat id="campus" sc={sitSC('campus', 3)} onOpen={fn()} /> };
-/** 사진이 없는 맵 · 정류장이 사진보다 많을 때 — 그린 2D 지도(예비) */
+/** 모르는 맵 · 정류장이 많을 때 — 그린 2D 지도 */
 export const FlatDrawnFallback: Story = {
   decorators: [mapFrame],
   render: () => <WorldFlat id="unknown" sc={[['Check-in', 'flag', 'done'], ['Lounge', 'cup', 'cur'], ['Boarding', 'run', 'open'], ['Duty Free', 'heart', 'soon'], ['Arrival', 'book', 'soon']]} onOpen={fn()} />,

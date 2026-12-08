@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { css, useReducedMotion } from 'react-native-reanimated';
+import Animated, { css } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
 import type { Season, SpecialSeason } from '@/constants/season';
-import { useStill } from '@/lib/motion';
 
-import { useDecoOnScreen } from './deco-on-screen';
+import { spreadLeft, useDecoMotion } from './deco-on-screen';
 
 /*
  * 봄 · 여름 · 가을 · 겨울 스터디 맵 장식 (프로토타입 renderSeason · SFXK 'e' 종이 컷아웃 · SFX_STY.e).
@@ -122,15 +121,12 @@ function Falling({ p, height, paused }: { p: Piece; height: number; paused: bool
 /** 맵 카드 뒤에 까는 계절 장식 (8개 · 18~28px · 12~18초에 한 번 떨어져요) */
 export function SeasonLayer({ season }: { season: Plain }) {
   // 움직임 줄이기면 안 보여요 · 다른 화면 · 카드가 스크롤로 화면 밖이면 그 자리에서 멈춰요
-  const reduced = useReducedMotion();
-  const onScreen = useDecoOnScreen();
-  const paused = useStill() || !onScreen;
+  const { reduced, paused } = useDecoMotion();
   const [height, setHeight] = useState(0);
   const [pieces] = useState<Piece[]>(() =>
     Array.from({ length: PIECES }, (_, k) => {
       const list = SHAPES[season];
-      // 수가 적어서 한쪽에 몰리지 않게 칸을 나눠 칸마다 하나씩
-      return { shape: list[Math.floor(Math.random() * list.length)], left: 2 + ((k + rnd(0.15, 0.85)) / PIECES) * 90, size: Math.round(rnd(18, 28)), dur: rnd(12000, 18000), phase: Math.random(), flip: rnd(1800, 3200) };
+      return { shape: list[Math.floor(Math.random() * list.length)], left: spreadLeft(k, PIECES), size: Math.round(rnd(18, 28)), dur: rnd(12000, 18000), phase: Math.random(), flip: rnd(1800, 3200) };
     }),
   );
   // 움직임 줄이기를 켠 사람에게는 떨어지는 장식을 안 보여 줘요

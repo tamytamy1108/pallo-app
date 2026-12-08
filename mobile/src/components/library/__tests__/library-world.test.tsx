@@ -5,7 +5,7 @@ import { LibraryWorld, type LibWorld } from '@/components/library/library-world'
 import type { WorldCtl } from '@/components/library/world/world-view';
 
 // 3D 지도 대신: 그렸는지 · 다시 돌았는지를 테스트가 다뤄요
-type Fake = { id: string; active: boolean; drawn: boolean; replays: number[]; draw: () => void };
+type Fake = { id: string; active: boolean; drawn: boolean; gone: boolean; replays: number[]; draw: () => void };
 const fakes: Fake[] = [];
 jest.mock('@/components/library/world/world-view', () => {
   const { useEffect, useRef } = jest.requireActual<typeof import('react')>('react');
@@ -13,7 +13,7 @@ jest.mock('@/components/library/world/world-view', () => {
     WorldView: ({ id, active = true, onDrawn, ctlRef }: { id: string; active?: boolean; onDrawn?: () => void; ctlRef?: { current: WorldCtl | null } }) => {
       const me = useRef<Fake | null>(null);
       if (!me.current) {
-        me.current = { id, active, drawn: false, replays: [], draw: () => {} };
+        me.current = { id, active, drawn: false, gone: false, replays: [], draw: () => {} };
         fakes.push(me.current);
       }
       me.current.active = active;
@@ -25,6 +25,13 @@ jest.mock('@/components/library/world/world-view', () => {
         };
         if (ctlRef) ctlRef.current = { ready: () => f.drawn, replay: (d) => f.replays.push(d) };
       });
+      // 치워졌는지 (보이던 지도가 사라지면 빈 판이 보여요)
+      useEffect(
+        () => () => {
+          me.current!.gone = true;
+        },
+        [],
+      );
       return null;
     },
   };
@@ -171,6 +178,49 @@ describe('라이브러리 지도 바꾸기', () => {
     expect(of('cafe')[0].replays).toEqual([]);
     await draw('cafe');
     expect(of('cafe')[0].replays).toEqual([1]); // 그려지는 순간 돌며 들어와요
+    expect(r.queryByTestId('map-wait')).toBeNull();
+  });
+
+  it('치웠다가 다시 만든 지도(영어 → 일본어 → 영어)도 그려질 때까지 도는 표시를 띄워요', async () => {
+    const en: LibWorld = { slot: 'study', id: 'study2', sc: [['a', 'b', 'open']], order: -1 };
+    const ja: LibWorld = { slot: 'study', id: 'japan', sc: [['a', 'b', 'open']], order: -1 };
+    const r = await render(<LibraryWorld world={en} onOpen={() => {}} />);
+    await draw('study2');
+    await r.rerender(<LibraryWorld world={ja} onOpen={() => {}} />);
+    await tick(50);
+    await draw('japan');
+    await tick(1000); // 다 떠서 같은 자리의 영어 지도는 치워요
+    expect(of('study2')[0].gone).toBe(true);
+    await r.rerender(<LibraryWorld world={en} onOpen={() => {}} />);
+    await tick(50);
+    expect(of('study2')).toHaveLength(2); // 새로 만들어요
+    expect(r.queryByTestId('map-wait')).not.toBeNull(); // 전에 그렸던 지도라도 다시 만드는 동안은 도는 표시
+    await draw('study2');
+    expect(r.queryByTestId('map-wait')).toBeNull();
+  });
+
+  it('빠르게 두 번 바꿔도(앞 지도가 아직 안 그려짐) 보이던 지도는 그대로 아래에 남아요', async () => {
+    const r = await render(<LibraryWorld world={travel} onOpen={() => {}} />);
+    await draw('travel');
+    await r.rerender(<LibraryWorld world={biz} onOpen={() => {}} />);
+    await tick(50); // biz 를 만드는 중 (안 보여요)
+    await r.rerender(<LibraryWorld world={cafe} onOpen={() => {}} />);
+    await tick(50);
+    expect(of('travel')[0].gone).toBe(false); // 보이던 travel 을 치우지 않아요 (빈 판이 안 보이게)
+    expect(of('travel')[0].active).toBe(true); // 새 지도가 들어올 때까지 계속 그려요
+    expect(r.queryByTestId('map-wait')).not.toBeNull();
+    await draw('cafe');
+    expect(of('cafe')[0].replays).toEqual([1]);
+  });
+
+  it('다음 퀘스트 점프로 안 만든 지도에 오면 그려질 때까지 기다렸다가 돌지 않고 바로 떠요', async () => {
+    const r = await render(<LibraryWorld world={travel} onOpen={() => {}} />);
+    await draw('travel');
+    await r.rerender(<LibraryWorld world={biz} hop={{ from: 1, to: 2, at: 1 }} onHop={() => {}} onOpen={() => {}} />);
+    await tick(50);
+    expect(r.queryByTestId('map-wait')).not.toBeNull();
+    await draw('biz');
+    expect(of('biz')[0].replays).toEqual([]); // 점프하러 온 지도는 돌지 않아요
     expect(r.queryByTestId('map-wait')).toBeNull();
   });
 
