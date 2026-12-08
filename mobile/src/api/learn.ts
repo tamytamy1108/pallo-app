@@ -13,7 +13,7 @@ import { getLesson, type LessonData } from '@/data/lessons';
 import { findUnit34, type Unit34 } from '@/data/lessons34';
 import { BOOKS, type Book, type Lesson, type LessonSummary, type StudyLevel } from '@/data/library';
 import { getMaps, type MapRow } from '@/data/maps';
-import { SCENE_CONTENT, type SceneContent } from '@/data/situation-content';
+import type { SceneContent } from '@/data/situation-content';
 
 import { apiConfig } from './config';
 import { mock, mockNotFound } from './mock';
@@ -128,7 +128,8 @@ export function fetchJaLesson(lv: number, unit: number): Promise<JaLessonContent
 /** 상황 장면 콘텐츠 (표현 · 롤플레이 · Bank · 퀴즈). id = 맵 데이터 장면 줄의 contentId. 맵처럼 늘 앱에 든 값이에요 (fetchSituationMaps) */
 export function fetchSceneContent(contentId: string): Promise<SceneContent> {
   return mock('lesson', () => {
-    const c = SCENE_CONTENT[contentId];
+    // 장면 내용(약 2MB)은 처음 열 때 불러와요 — 이 파일은 앱을 켤 때 거쳐 가서, 위에서 불러오면 첫 화면 전에 다 실행됐어요 (2026-12-08)
+    const c = (require('@/data/situation-content') as typeof import('@/data/situation-content')).SCENE_CONTENT[contentId];
     if (!c) throw mockNotFound();
     return c;
   });

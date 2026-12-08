@@ -6,29 +6,37 @@
  */
 import type { Lesson, LessonSummary, Pdf, StudyLevel } from '@/data/library';
 
-import { JA_LV0 } from './lv0';
-import { JA_LV05 } from './lv05';
-import { JA_LV1A } from './lv1a';
-import { JA_LV1B } from './lv1b';
-import { JA_LV2A } from './lv2a';
-import { JA_LV2B } from './lv2b';
-import { JA_LV3_19, JA_LV4_19 } from './lv34';
 import { jaStepDefs, type JaKind } from './steps';
 import type { JaLessonContent } from './types';
 
 /** 교재 레벨 → 레벨 코드 */
 export const JA_LV = { '0': 10, '1': 11, '2': 12, '3': 13, '4': 14 } as const;
 
-/** Lv.0.5 (Part 2) 를 Lv.0 뒤에 이어요 — 과 번호는 Part 1 (8과) 다음부터 */
-const PART1_UNITS = JA_LV0.length;
-const asPart2 = (D: JaLessonContent): JaLessonContent => ({ ...D, lv: JA_LV['0'], unit: PART1_UNITS + D.unit, titleKo: `Part 2 · ${D.titleKo}` });
 /** 레벨 코드 → 일본어 교재인지 */
 export const isJaLevel = (lv: number) => lv >= 10;
 
-const ALL: JaLessonContent[] = [...JA_LV0, ...JA_LV05.map(asPart2), ...JA_LV1A, ...JA_LV1B, ...JA_LV2A, ...JA_LV2B, JA_LV3_19, JA_LV4_19];
+/**
+ * 과 콘텐츠(약 1.6MB)는 처음 쓸 때 불러와요 — 이 파일은 진도 동기화 · 라이브러리 책장 · 홈이 앱을 켤 때 거쳐 가서,
+ * 위에서 불러오면 숨겨 둔 스터디 맵 일본어 레슨까지 첫 화면 전에 다 실행됐어요 (2026-12-08). 레벨 코드 · 책장 틀은 바로 써요.
+ */
+let allCache: JaLessonContent[] | null = null;
+function all(): JaLessonContent[] {
+  if (allCache) return allCache;
+  const { JA_LV0 } = require('./lv0') as typeof import('./lv0');
+  const { JA_LV05 } = require('./lv05') as typeof import('./lv05');
+  const { JA_LV1A } = require('./lv1a') as typeof import('./lv1a');
+  const { JA_LV1B } = require('./lv1b') as typeof import('./lv1b');
+  const { JA_LV2A } = require('./lv2a') as typeof import('./lv2a');
+  const { JA_LV2B } = require('./lv2b') as typeof import('./lv2b');
+  const { JA_LV3_19, JA_LV4_19 } = require('./lv34') as typeof import('./lv34');
+  /** Lv.0.5 (Part 2) 를 Lv.0 뒤에 이어요 — 과 번호는 Part 1 (8과) 다음부터 */
+  const asPart2 = (D: JaLessonContent): JaLessonContent => ({ ...D, lv: JA_LV['0'], unit: JA_LV0.length + D.unit, titleKo: `Part 2 · ${D.titleKo}` });
+  allCache = [...JA_LV0, ...JA_LV05.map(asPart2), ...JA_LV1A, ...JA_LV1B, ...JA_LV2A, ...JA_LV2B, JA_LV3_19, JA_LV4_19];
+  return allCache;
+}
 
 /** 18 /lessons/:id 일본어 한 과 */
-export const getJaLesson = (lv: number, unit: number) => ALL.find((D) => D.lv === lv && D.unit === unit) ?? null;
+export const getJaLesson = (lv: number, unit: number) => all().find((D) => D.lv === lv && D.unit === unit) ?? null;
 
 /** 과마다 단계 묶음: 히라가나 · 카타카나 과는 레벨과 달라요 */
 export const jaKindOf = (D: JaLessonContent, levelKind: JaKind): JaKind => (D.kind === 'kana' ? 'jaKana' : levelKind);
@@ -82,15 +90,21 @@ const lessonOf = (D: JaLessonContent): Lesson => ({
   data: summaryOf(D),
 });
 
-const lessonsOf = (lv: number) => ALL.filter((D) => D.lv === lv).map(lessonOf);
+const lessonsOf = (lv: number) => all().filter((D) => D.lv === lv).map(lessonOf);
+
+/** 책장 한 권 — 과 목록(lessons)은 처음 읽을 때 만들어 두고 그대로 써요 (콘텐츠를 그때 불러와요) */
+function level(L: Omit<StudyLevel, 'lessons'>): StudyLevel {
+  let lessons: Lesson[] | null = null;
+  return Object.defineProperty({ ...L }, 'lessons', { enumerable: true, get: () => (lessons ??= lessonsOf(L.lv)) }) as StudyLevel;
+}
 
 /** 일본어 교재 5권 (책장 순서 · 섬 5개) · Lv.0 은 Part 2 (Lv.0.5) 까지 한 권이라 이름이 'Lv.0/0.5' */
 export const JA_LEVELS: StudyLevel[] = [
-  { lv: JA_LV['0'], lab: 'Lv.0/0.5', lang: 'ja', series: '日本語の花', c: '#1E73C2', kind: 'jaBasic', about: 'Part 1 히라가나 · 카타카나 · 기본 문장 → Part 2 동사 활용 · こそあど · 의문사', lessons: lessonsOf(JA_LV['0']) },
-  { lv: JA_LV['1'], lab: 'Lv.1', lang: 'ja', series: '日本語の花', c: '#2A7F5A', kind: 'jaPattern', about: '패턴 3개 · 대화문 · 言葉を作ろう · 話してみよう', lessons: lessonsOf(JA_LV['1']) },
-  { lv: JA_LV['2'], lab: 'Lv.2', lang: 'ja', series: '日本語の夢', c: '#7C6CC0', kind: 'jaPattern', about: '패턴 3개 · 漢字 · 実用表現 · 日本語で言ってみよう', lessons: lessonsOf(JA_LV['2']) },
-  { lv: JA_LV['3'], lab: 'Lv.3', lang: 'ja', series: 'フリートーク · ジャーナル', c: '#C2416B', kind: 'jaFree', about: '프리토크 질문 8개 · 저널 읽기 · 내용 확인', lessons: lessonsOf(JA_LV['3']) },
-  { lv: JA_LV['4'], lab: 'Lv.4', lang: 'ja', series: 'フリートーク · ディベート', c: '#B5562B', kind: 'jaDebate', about: '프리토크 · 디베이트 3라운드 · ゆさぶり質問', lessons: lessonsOf(JA_LV['4']) },
+  level({ lv: JA_LV['0'], lab: 'Lv.0/0.5', lang: 'ja', series: '日本語の花', c: '#1E73C2', kind: 'jaBasic', about: 'Part 1 히라가나 · 카타카나 · 기본 문장 → Part 2 동사 활용 · こそあど · 의문사' }),
+  level({ lv: JA_LV['1'], lab: 'Lv.1', lang: 'ja', series: '日本語の花', c: '#2A7F5A', kind: 'jaPattern', about: '패턴 3개 · 대화문 · 言葉を作ろう · 話してみよう' }),
+  level({ lv: JA_LV['2'], lab: 'Lv.2', lang: 'ja', series: '日本語の夢', c: '#7C6CC0', kind: 'jaPattern', about: '패턴 3개 · 漢字 · 実用表現 · 日本語で言ってみよう' }),
+  level({ lv: JA_LV['3'], lab: 'Lv.3', lang: 'ja', series: 'フリートーク · ジャーナル', c: '#C2416B', kind: 'jaFree', about: '프리토크 질문 8개 · 저널 읽기 · 내용 확인' }),
+  level({ lv: JA_LV['4'], lab: 'Lv.4', lang: 'ja', series: 'フリートーク · ディベート', c: '#B5562B', kind: 'jaDebate', about: '프리토크 · 디베이트 3라운드 · ゆさぶり質問' }),
 ];
 
 /** 이 과의 단계 목록 (레슨 화면 · 완료 화면) */

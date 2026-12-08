@@ -132,3 +132,4 @@ if (data.items.length === 0) return <EmptyState title="아직 공지가 없어�
 - 화면 모양은 바꾸지 않아요. 데이터를 받는 곳만 바꿔요 (앱 = 프로토타입)
 - Query 키는 `queries.ts` 에서만 만들어요
 - 오류 문구는 서버 `message` 를 그대로, 화면 분기는 `code` 로
+- 큰 교재 데이터는 쓸 때 불러와요 (2026-12-08 · 앱 켜기가 느려서): 일본어 스터디 맵 과 콘텐츠(`data/ja/levels.ts` 의 `all()` · 책장 `JA_LEVELS[].lessons` 는 처음 읽을 때 만들어요), 상황 맵 장면 콘텐츠(`situation-content` · `situation.ts` · `staff-looks.ts` · `api/learn.ts`), 일본어 뜻 표(`ja-gloss-scenes.json`), 읽기 사전(`scene-yomi`). 이 파일들은 홈 · 진도 동기화가 앱을 켤 때 거쳐 가서, 맨 위에서 `import` 하면 첫 화면 전에 다 실행돼요(켤 때 실행되는 코드 8.6MB → 4.4MB). 새로 쓸 때도 값은 함수 안에서 `require(...) as typeof import(...)` 로, 타입만 필요하면 `import type` 으로 써요

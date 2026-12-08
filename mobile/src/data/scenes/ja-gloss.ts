@@ -6,8 +6,6 @@
  */
 import { autoRuby, kanaRuby } from '@/data/ja/furigana';
 
-import SCENE_GLOSS from './ja-gloss-scenes.json';
-
 export type GlossRole = 'n' | 'p' | 'v';
 export type GlossChunk = { ja: string; ko: string; role: GlossRole };
 type Row = [ja: string, ko: string, role: GlossRole];
@@ -178,14 +176,16 @@ const JA_GLOSS: Record<string, Row[]> = {
  * 모든 난이도 문장 · 빈칸 낱말 (중급 · 고급 · 퀴즈 오답 보기까지) — scripts/gen-ja-gloss.mjs 로 mecab 초안을 만들고 뜻을 채워 넣었어요.
  * 위 손으로 쓴 초급 표가 먼저예요. 빠진 글은 ja-gloss 테스트가 알려 줘요.
  */
-const SCENE_TABLE: Record<string, string[][]> = SCENE_GLOSS;
+let sceneTable: Record<string, string[][]> | null = null;
+/** 큰 표(json 약 0.7MB)는 처음 쓸 때 읽어요 — 앱을 켤 때(홈이 이 파일을 거쳐 가요) 실행하지 않게 (2026-12-08) */
+const scenes = (): Record<string, string[][]> => (sceneTable ??= require('./ja-gloss-scenes.json') as Record<string, string[][]>);
 const isRole = (r: string | undefined): r is GlossRole => r === 'n' || r === 'p' || r === 'v';
 /** json 한 줄 → 조각 (역할이 이상한 줄은 낱말로 — 테스트가 따로 막아요) */
 const chunkOf = ([ja = '', ko = '', role]: string[]): GlossChunk => ({ ja, ko, role: isRole(role) ? role : 'n' });
 
 /** 뜻이 적힌 문장 모두 (테스트용) */
 export const JA_GLOSS_SENTENCES = Object.keys(JA_GLOSS);
-export const SCENE_GLOSS_SENTENCES = Object.keys(SCENE_TABLE);
+export const sceneGlossSentences = () => Object.keys(scenes());
 
 /**
  * 퀴즈 빈칸 낱말은 문장에 따라 뜻이 달라요 — [낱말, 정답 문장에 든 말, 이 문장에서의 뜻] (콘텐츠 검토 2026-12-04).
@@ -210,11 +210,11 @@ export function glossOf(sentence: string, context?: string): GlossChunk[] | unde
   }
   const own = JA_GLOSS[sentence];
   if (own) return own.map(([ja, ko, role]) => ({ ja, ko, role }));
-  return SCENE_TABLE[sentence]?.map(chunkOf);
+  return scenes()[sentence]?.map(chunkOf);
 }
 
 /** 테스트용: json 에 적힌 역할 그대로 */
-export const sceneGlossRoles = (sentence: string) => SCENE_TABLE[sentence]?.map((r) => r[2]);
+export const sceneGlossRoles = (sentence: string) => scenes()[sentence]?.map((r) => r[2]);
 
 /** 화면에 그릴 조각: 로마자 (마디마다 띄어 씀) · 가나 · 뒤 문장부호 */
 /**
