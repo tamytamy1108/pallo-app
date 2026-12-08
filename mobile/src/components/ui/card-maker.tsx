@@ -6,13 +6,12 @@ import { PText, tightLines } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
+import { JA_READING_END } from '@/lib/money-input';
 import { cardLineUnits, trimCardLine } from '@/lib/script-fonts';
 import { CARD_COLORS, CARD_DESIGNS, cardDark, fitWordSize, newCard, resolveDesign, type CardDesign, type MadeCard } from '@/data/poster-colors';
 
 import { CardArt } from './card-art';
 
-/** 줄 끝의 일본어 자판 읽기 (가나 · 장음 · 로마자) — 변환 중일 수 있어요 */
-const JA_READING_END = /[ぁ-ゖァ-ヺーa-zA-Z']+$/;
 /** 일본어(가나 · 한자)가 들어 있는 줄 */
 const JA_ANY = /[ぁ-ゖァ-ヺ一-鿿]/;
 

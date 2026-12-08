@@ -40,19 +40,21 @@ const addBuildProperties = (config, props) => {
 };
 
 const withKakao = (config) => {
+  // 카카오 안드로이드 SDK(com.kakao.sdk:v2-*)는 Maven Central 에 없고 카카오 저장소에만 있어요. 플러그인이 안 붙여 줘서 여기서 붙여요.
+  // 키가 없어도 붙여요 — @react-native-kakao/* 는 키와 상관없이 autolinking 으로 늘 빌드에 들어가서,
+  // 저장소가 없으면 Gradle 이 SDK 를 못 찾고 멈춰요 (2026-12-08 EAS preview 빌드 실패).
+  const withRepo = addBuildProperties(config, {
+    android: { extraMavenRepos: ['https://devrepo.kakao.com/nexus/content/groups/public/'] },
+  });
   const nativeAppKey = process.env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY;
-  if (!nativeAppKey) return config;
-  const withPlugin = {
-    ...config,
+  if (!nativeAppKey) return withRepo;
+  return {
+    ...withRepo,
     plugins: [
-      ...(config.plugins ?? []),
+      ...(withRepo.plugins ?? []),
       ['@react-native-kakao/core', { nativeAppKey, android: { authCodeHandlerActivity: true }, ios: { handleKakaoOpenUrl: true } }],
     ],
   };
-  // 카카오 안드로이드 SDK(com.kakao.sdk:v2-*)는 Maven Central 에 없고 카카오 저장소에만 있어요. 플러그인이 안 붙여 줘서 여기서 붙여요.
-  return addBuildProperties(withPlugin, {
-    android: { extraMavenRepos: ['https://devrepo.kakao.com/nexus/content/groups/public/'] },
-  });
 };
 
 const withFirebase = (config) => {
