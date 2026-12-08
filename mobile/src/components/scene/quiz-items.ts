@@ -92,8 +92,8 @@ export function quizItems(c: SceneContent, lv: QuizLevel): QuizItem[] {
         if (ko) optKo[o] = ko;
       }
       return {
-        kick: lv === 1 ? '빈칸에 들어갈 말을 골라요' : '빈칸을 채워 이 상황에 맞는 문장을 완성해요',
-        top: lv === 1 ? { k: 'prompt', text: k } : ctx(cx),
+        kick: lv <= 1 ? '빈칸에 들어갈 말을 골라요' : '빈칸을 채워 이 상황에 맞는 문장을 완성해요',
+        top: lv <= 1 ? { k: 'prompt', text: k } : ctx(cx),
         q: blankOf(a, b),
         ans: b,
         opts,
@@ -102,7 +102,8 @@ export function quizItems(c: SceneContent, lv: QuizLevel): QuizItem[] {
         mk,
       };
     }
-    if (lv === 1) return { kick: '뜻에 맞는 표현을 골라요', top: { k: 'prompt', text: k }, ans: a, opts: others(i).slice(0, 3), mk };
+    // 0 인데 왕기초 문제(q0)가 없는 장면은 초급으로 (전엔 고급 문제로 넘어갔어요 · 2026-12-09)
+    if (lv <= 1) return { kick: '뜻에 맞는 표현을 골라요', top: { k: 'prompt', text: k }, ans: a, opts: others(i).slice(0, 3), mk };
     if (lv === 2) return { kick: '이 상황에서 뭐라고 할까요?', top: ctx(cx), q: l ? bubble(l) : undefined, ans: a, opts: [near[0], ...others(i).slice(0, 2)], mk };
     // 고급 (상황 맵 난이도는 초급 · 중급 · 고급 셋 — Lv.4 듣기만 하는 문제는 안 써서 뺐어요 · 2026-12-09)
     return l

@@ -108,9 +108,12 @@ describe('optionsOf', () => {
   });
 });
 
-describe('quizItems — 단계에 없는 Lv.4', () => {
+describe('quizItems — 단계에 없는 Lv.0 · Lv.4', () => {
+  const shape = (q: QuizItem) => [q.kick, q.top.k, q.q?.k ?? '-', q.ans];
   it('4 가 들어와도 고급(3)과 같은 문제 (글자 없이 듣기만 하는 문제는 뺐어요 · 2026-12-09)', () => {
-    const shape = (it: QuizItem) => [it.kick, it.top.k, it.q?.k ?? '-', it.ans];
     for (const [, c] of SCENES) expect(quizItems(c, 4).map(shape)).toEqual(quizItems(c, 3).map(shape));
+  });
+  it('0 인데 왕기초 문제(q0)가 없으면 초급(1)과 같은 문제 — 고급으로 넘어가지 않아요', () => {
+    for (const [, c] of SCENES) expect(quizItems({ ...c, q0: [] }, 0).map(shape)).toEqual(quizItems(c, 1).map(shape));
   });
 });
