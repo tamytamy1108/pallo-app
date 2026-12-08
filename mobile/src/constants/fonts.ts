@@ -12,6 +12,9 @@ export const FontAssets: Record<string, number> = {
 
 /**
  * 앱에서는 굵기마다 글꼴 이름이 달라요 (fontWeight 대신 이 이름을 써요).
+ * ⚠ 이 글꼴에 fontWeight · fontStyle 을 같이 주지 마세요 — 안드로이드 앱은 글꼴을 빌드에 넣어 두고 이름으로 찾는데,
+ *   굵기(700 이상)를 주면 '이름_bold.ttf' 를 찾다가 없어서 기본 글꼴로 바뀌어요 (iOS · 웹 · 개발 앱에선 멀쩡해 보여서 늦게 알아요).
+ *   새 글꼴 · 굵기는 font-files.ts · font-files.android.ts · app.json(expo-font) 세 곳에 더해요 (__tests__/font-lists 가 봐요).
  * display: 영문 · 숫자 제목 (Unbounded). Unbounded 에는 한글이 없어서 한글은 body 900 으로 그려요.
  */
 export const Font = {

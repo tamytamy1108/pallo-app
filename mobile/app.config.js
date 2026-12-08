@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { withAppBuildGradle } = require('expo/config-plugins');
 
 /**
  * app.json 을 그대로 쓰고, 키 · 파일이 있을 때만 네이티브 설정 플러그인을 붙여요. 없으면 플러그인이 빌드를 멈추게 해서,
@@ -117,8 +118,26 @@ const assertProductionReady = (env = process.env) => {
   }
 };
 
+/**
+ * 안드로이드 앱 빌드에 넣은 글꼴(app.json expo-font → assets/fonts)을 압축하지 않고 넣어요 (2026-12-08).
+ * 압축해 넣으면 글꼴을 처음 쓸 때마다 파일 전체(한국어 · 일본어 굵기 하나에 약 6MB)를 메모리에 풀어서,
+ * 화면에 쓰는 굵기만큼(약 30~45MB) 메모리를 더 써요. 압축하지 않으면 안드로이드가 파일을 그대로 붙여 읽어요 (앱 파일은 조금 커져요).
+ */
+const withUncompressedFonts = (config) =>
+  withAppBuildGradle(config, (c) => {
+    const src = c.modResults.contents;
+    if (src.includes("noCompress 'ttf'")) return c;
+    const anchor = /androidResources \{\n/;
+    if (!anchor.test(src)) {
+      console.warn('[fonts] android/app/build.gradle 에 androidResources 칸이 없어서 글꼴 압축 끄기를 못 넣었어요');
+      return c;
+    }
+    c.modResults.contents = src.replace(anchor, (m) => `${m}        noCompress 'ttf'\n`);
+    return c;
+  });
+
 module.exports = ({ config }) => {
   assertProductionReady();
-  return withFirebase(withKakao(config));
+  return withUncompressedFonts(withFirebase(withKakao(config)));
 };
 module.exports.productionProblems = productionProblems;
