@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { css } from 'react-native-reanimated';
+import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
 import type { Season, SpecialSeason } from '@/constants/season';
@@ -12,7 +12,11 @@ import { useDecoOnScreen } from './deco-on-screen';
  * 봄 · 여름 · 가을 · 겨울 스터디 맵 장식 (프로토타입 renderSeason · SFXK 'e' 종이 컷아웃 · SFX_STY.e).
  * 맵 내용 뒤에서 위 → 아래로 떨어지며 좌우로 뒤집혀요 (fall + sfFlip). 터치는 막지 않아요.
  * 크리스마스(11.22 ~ 12.31)는 christmas.tsx, 새해(1월)는 new-year.tsx 가 그려요.
+ * 떨어지는 건 8개 (24 → 8 · 2026-12-08 크리스마스 · 새해 맵과 같은 기준 — 홈에 끝없는 움직임이 많아 안드로이드에서 앱 전체가 느렸어요).
  */
+
+/** 떨어지는 장식 수 */
+const PIECES = 8;
 
 type Plain = Exclude<Season, SpecialSeason>;
 
@@ -92,7 +96,9 @@ const flipKf = css.keyframes({
 
 type Piece = { shape: Shape; left: number; size: number; dur: number; phase: number; flip: number };
 
-function Falling({ p, height }: { p: Piece; height: number }) {
+/** paused: 다른 화면 · 카드가 스크롤로 화면 밖이면 그 자리에서 멈춰요 (지웠다 다시 만들지 않아요 — 돌아올 때 멈칫하지 않게) */
+function Falling({ p, height, paused }: { p: Piece; height: number; paused: boolean }) {
+  const playState = paused ? ('paused' as const) : ('running' as const);
   // fall: 카드 위 60px 에서 카드 아래(카드 높이 + 60)까지
   const fall = useMemo(() => css.keyframes({ from: { transform: [{ translateY: -60 }] }, to: { transform: [{ translateY: height + 60 }] } }), [height]);
   return (
@@ -100,12 +106,12 @@ function Falling({ p, height }: { p: Piece; height: number }) {
       style={[
         styles.piece,
         { left: `${p.left}%`, width: p.size, height: p.size },
-        { animationName: fall, animationDuration: `${Math.round(p.dur)}ms`, animationDelay: `-${Math.round(p.dur * p.phase)}ms`, animationIterationCount: 'infinite', animationTimingFunction: 'linear' },
+        { animationName: fall, animationDuration: `${Math.round(p.dur)}ms`, animationDelay: `-${Math.round(p.dur * p.phase)}ms`, animationIterationCount: 'infinite', animationTimingFunction: 'linear', animationPlayState: playState },
       ]}>
       <Animated.View
         style={[
           styles.shadow,
-          { animationName: flipKf, animationDuration: `${Math.round(p.flip)}ms`, animationIterationCount: 'infinite', animationDirection: 'alternate', animationTimingFunction: 'ease-in-out' },
+          { animationName: flipKf, animationDuration: `${Math.round(p.flip)}ms`, animationIterationCount: 'infinite', animationDirection: 'alternate', animationTimingFunction: 'ease-in-out', animationPlayState: playState },
         ]}>
         <PaperShape shape={p.shape} size={p.size} />
       </Animated.View>
@@ -113,23 +119,25 @@ function Falling({ p, height }: { p: Piece; height: number }) {
   );
 }
 
-/** 맵 카드 뒤에 까는 계절 장식 (24개 · 18~28px · 12~18초에 한 번 떨어져요) */
+/** 맵 카드 뒤에 까는 계절 장식 (8개 · 18~28px · 12~18초에 한 번 떨어져요) */
 export function SeasonLayer({ season }: { season: Plain }) {
-  // 움직임 줄이기 · 다른 화면 · 카드가 스크롤로 화면 밖이면 멈춰요
+  // 움직임 줄이기면 안 보여요 · 다른 화면 · 카드가 스크롤로 화면 밖이면 그 자리에서 멈춰요
+  const reduced = useReducedMotion();
   const onScreen = useDecoOnScreen();
-  const still = useStill() || !onScreen;
+  const paused = useStill() || !onScreen;
   const [height, setHeight] = useState(0);
   const [pieces] = useState<Piece[]>(() =>
-    Array.from({ length: 24 }, () => {
+    Array.from({ length: PIECES }, (_, k) => {
       const list = SHAPES[season];
-      return { shape: list[Math.floor(Math.random() * list.length)], left: rnd(2, 92), size: Math.round(rnd(18, 28)), dur: rnd(12000, 18000), phase: Math.random(), flip: rnd(1800, 3200) };
+      // 수가 적어서 한쪽에 몰리지 않게 칸을 나눠 칸마다 하나씩
+      return { shape: list[Math.floor(Math.random() * list.length)], left: 2 + ((k + rnd(0.15, 0.85)) / PIECES) * 90, size: Math.round(rnd(18, 28)), dur: rnd(12000, 18000), phase: Math.random(), flip: rnd(1800, 3200) };
     }),
   );
   // 움직임 줄이기를 켠 사람에게는 떨어지는 장식을 안 보여 줘요
-  if (still) return null;
+  if (reduced) return null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e: LayoutChangeEvent) => setHeight(e.nativeEvent.layout.height)}>
-      {height > 0 && pieces.map((p, k) => <Falling key={k} p={p} height={height} />)}
+      {height > 0 && pieces.map((p, k) => <Falling key={k} p={p} height={height} paused={paused} />)}
     </View>
   );
 }

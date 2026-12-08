@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router, useIsFocused, type Href } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
@@ -17,7 +16,6 @@ import { CurrPanel, EmptyBlock, PanelCard, SitPanel, levelProgress } from '@/com
 import { LibraryWorld, noteLibTouch, type LibWorld } from '@/components/library/library-world';
 import { islandFor, libStore, markMapSeen, myIslandBooks, nextLessonNo, nextSceneNo, pickIsland, recentSitMap, sceneDone, sceneResume, setLib, useProgressVersion } from '@/components/library/library-state';
 import { ToTop } from '@/components/library/to-top';
-import { FLAT_MAPS } from '@/components/library/world/flat-maps';
 import { RevealAboveTabsContext, revealOffset } from '@/components/library/world/reveal';
 import { MAP_PRESETS } from '@/components/library/world/presets';
 import type { WorldSC } from '@/components/library/world/scenes';
@@ -270,9 +268,11 @@ export default function LibraryScreen() {
             <LoadingState />
           </PanelCard>
         ) : q.isPending ? (
-          // 맵 목록을 아직 못 받았어요 (보통은 스플래시 동안 받아 둬요): 도는 표시 대신 같은 자리 · 같은 크기의 지도 판을 먼저
+          // 맵 목록을 아직 못 받았어요 (보통은 스플래시 동안 받아 둬요): 같은 자리 · 같은 크기의 빈 지도 판에 도는 표시 — 지도 사진은 안 써요 (2026-12-08)
           <Raised radius={26}>
-            <View style={styles.flat}>{!sitMode && <Image source={FLAT_MAPS[ja ? 'japan' : 'study2'].img} style={StyleSheet.absoluteFill} contentFit="fill" cachePolicy="memory-disk" transition={0} accessible={false} />}</View>
+            <View style={styles.flat}>
+              <LoadingState />
+            </View>
           </Raised>
         ) : q.isError ? (
           // 못 받았을 때도 빈 화면 대신 다른 안내처럼 카드 안에
@@ -362,5 +362,5 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
   body: { paddingHorizontal: Spacing.gutter, paddingTop: TabHeadTop, paddingBottom: TabScrollEnd, gap: Spacing.stack },
   menuBack: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 5 },
-  flat: { aspectRatio: 340 / 430, borderWidth: 2, borderColor: Colors.ink, borderRadius: 26, overflow: 'hidden', backgroundColor: '#BFE4EC' },
+  flat: { aspectRatio: 340 / 430, borderWidth: 2, borderColor: Colors.ink, borderRadius: 26, overflow: 'hidden', backgroundColor: '#BFE4EC', justifyContent: 'center' },
 });

@@ -20,7 +20,6 @@ import { ForegroundPushBanner } from '@/api/use-foreground-push';
 import { PushOpenNavigator } from '@/api/use-push-open';
 import { useSession } from '@/api/session';
 import { preloadAllAvatarArt, preloadMyAvatar } from '@/components/character/preload-art';
-import { FLAT_MAPS } from '@/components/library/world/flat-maps';
 import { TrialGuideHost } from '@/components/common/trial-guide';
 import { TutorialHost } from '@/components/tutorial/tutorial-host';
 import { DevNotch } from '@/components/dev-notch';
@@ -77,8 +76,7 @@ function RootNavigator() {
   const [artReady, setArtReady] = useState(false);
   useEffect(() => {
     let alive = true;
-    // 라이브러리 지도 사진판도 같이 — 3D 가 그려지기 전에 같은 구도의 사진이 바로 보여야 해요 (빈 하늘색 칸이 안 보이게)
-    void preloadMyAvatar(getMyAvatar(), 1500, Object.values(FLAT_MAPS).map((m) => m.img)).then(() => {
+    void preloadMyAvatar(getMyAvatar(), 1500).then(() => {
       if (alive) setArtReady(true);
       preloadAllAvatarArt();
       void preloadSceneHeroes();

@@ -7,12 +7,10 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 
-import { flatMapOf } from './flat-maps';
 import { FocusCard, type CardInfo } from './focus-card';
 import { mapGlass } from './map-glass';
 import { STUDY_BUILDS, lvKicker } from './presets';
 import { ICO, type WorldSC } from './scenes';
-import { WorldPhoto } from './world-photo';
 import type { QuizLevel } from '@/data/situation';
 
 const ISLE = 54;
@@ -23,17 +21,15 @@ const ZIG_FEW = [0, 1, 0, -1];
 const ZIG_MANY = [-1, 1];
 
 /**
- * 2D 섬 지도 — 3D(WebGL)를 못 그리는 기기에서 대신 보여 줘요 (world-view 가 골라요).
- * 이 맵의 3D 사진(flat-maps)이 있으면 사진판(3D 와 거의 같은 모습), 없거나 정류장이 사진보다 많으면 그린 지도(아래)로.
+ * 2D 섬 지도 — 3D(WebGL)를 못 그리는 기기(웹에 WebGL 이 없음 · 3D 가 오류로 멈춤)에서만 대신 보여 줘요 (world-view 가 골라요).
+ * 3D 를 찍은 사진판은 쓰지 않아요 — 사진은 진짜 지도처럼 보이지만 움직이지 않아서, 늦게 뜨는 3D 대신 보이면 멈춘 것 같았어요 (사용자 요청 2026-12-08).
  */
 export function WorldFlat({ id, sc, onOpen }: { id: string; sc: WorldSC; onOpen: (no: number, lv?: QuizLevel) => void }) {
-  const map = flatMapOf(id);
-  if (map && sc.length <= map.stops.length) return <WorldPhoto id={id} map={map} sc={sc} onOpen={onOpen} />;
   return <WorldSimple id={id} sc={sc} onOpen={onOpen} />;
 }
 
 /**
- * 그린 2D 지도 (사진이 없는 맵용 예비) — 같은 데이터(sc) · 같은 동작: 섬을 누르면 아래 카드.
+ * 그린 2D 지도 — 같은 데이터(sc) · 같은 동작: 섬을 누르면 아래 카드.
  * 지금 섬은 노랑, 곧 열릴 섬은 점선. 아래에서 위로 꼬불꼬불 올라가요 (첫 섬이 맨 아래).
  */
 function WorldSimple({ id, sc, onOpen }: { id: string; sc: WorldSC; onOpen: (no: number, lv?: QuizLevel) => void }) {
