@@ -14,7 +14,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { ICON_PATH, LineIcon } from '@/components/home/icons';
 import { POSTER_RATIO, PopupPoster } from '@/components/home/launch-popup';
 import { markNoticeRead } from '@/components/home/noti-state';
-import { ErrorState, LoadingState } from '@/components/ui/state-view';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -45,7 +45,7 @@ export default function NoticeDetailScreen() {
       ) : isPending ? (
         <LoadingState />
       ) : missing ? (
-        <PText style={styles.missing}>게시물을 찾을 수 없어요.</PText>
+        <EmptyState title="게시물을 찾을 수 없어요." />
       ) : (
         <ErrorState message={apiErrorMessage(error)} onRetry={() => refetch()} />
       )}
@@ -129,7 +129,6 @@ const styles = StyleSheet.create({
   para: { fontFamily: Font.body700, fontSize: 15, lineHeight: 25, marginBottom: 10 },
   image: { width: '100%', aspectRatio: 4 / 3, borderRadius: 16, backgroundColor: Colors.white, marginBottom: 10 },
   all: { alignSelf: 'center', paddingVertical: 10 },
-  missing: { padding: 20 },
   pin: {
     flexDirection: 'row',
     alignItems: 'center',

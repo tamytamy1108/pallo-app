@@ -19,6 +19,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { PN_TAG_COLOR } from '@/data/account';
 import { sfx } from '@/lib/feedback';
+import { joinDots } from '@/lib/join-dots';
 import { toggleExpression, useSavedExpressions } from '@/state/expressions';
 import { MemberOnly } from '@/components/common/member-lock';
 import { ChipScroll } from '@/components/ui/chip-scroll';
@@ -146,7 +147,8 @@ function NotesList() {
           title="나의 스터디 일기"
           n={diaries?.total ?? 0}
           unit="편"
-          preview={last ? `${last.m}.${last.d} · ${(last.diary.t || '').slice(0, 18)}…` : '노트 맨 아래에서 써요'}
+          // 길면 한 줄 끝에서 … (numberOfLines) — 짧은 일기 뒤에 … 를 붙이지 않아요 · 제목이 비면 날짜만
+          preview={last ? joinDots(`${last.m}.${last.d}`, last.diary.t) : '노트 맨 아래에서 써요'}
           onPress={() => {
             sfx('tap');
             router.push({ pathname: '/me/notes', params: { view: 'diary' } });
@@ -158,7 +160,8 @@ function NotesList() {
           title="저장한 표현"
           n={saved.length}
           unit="개"
-          preview={sv ? sv.title.slice(0, 22) : '노트에서 책갈피를 눌러 모아요'}
+          // 작은 폰(360)에서도 한 줄에 다 보이게 짧게 ('노트에서 책갈피를 눌러 …' 로 잘렸어요 · 2026-12-09)
+          preview={sv ? sv.title.slice(0, 22) : '책갈피를 눌러 모아요'}
           onPress={() => {
             sfx('tap');
             setTab('saved');

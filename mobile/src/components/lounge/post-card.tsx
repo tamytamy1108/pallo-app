@@ -255,7 +255,7 @@ export function PostCard({ p }: { p: Post }) {
   const [sheet, setSheet] = useState<null | 'cmt' | 'more' | 'likers'>(null);
   return (
     <View>
-      <Who who={p.who} whoCode={p.whoCode} av={p.av} face={p.face} sub={`${p.br}${p.club ? ` · ${p.club}` : ''} · ${whenLabel(p.time, p.at)}`} onMore={() => setSheet('more')} />
+      <Who who={p.who} whoCode={p.whoCode} av={p.av} face={p.face} sub={joinDots(p.br, p.club, whenLabel(p.time, p.at))} onMore={() => setSheet('more')} />
       <Pic p={p} />
       <Acts id={p.id} likes={p.likes} cmts={cmts.length} onCmt={() => setSheet('cmt')} onLikers={() => setSheet('likers')} />
       {/* 글 없이 올린 사진 · 사진 위 스티커로 글을 보인 글은 캡션을 따로 달지 않아요 */}
@@ -288,7 +288,7 @@ export function CommunityPostCard({ d }: { d: CommunityPost }) {
   };
   return (
     <View>
-      <Who who={p.who} whoCode={p.whoCode} av={p.av} face={p.face} sub={`${p.br ? `${p.br}${p.club ? ` · ${p.club}` : ''} · ` : ''}${whenLabel(p.time, p.at)}`} onMore={() => setSheet('more')} />
+      <Who who={p.who} whoCode={p.whoCode} av={p.av} face={p.face} sub={joinDots(p.br, p.club, whenLabel(p.time, p.at))} onMore={() => setSheet('more')} />
       <Pic p={p} onDoubleTap={() => (d.likedByMe ? undefined : like.mutate(d.id))} />
       <ActsView liked={d.likedByMe} saved={d.scrappedByMe} likes={d.likeCount} cmts={d.commentCount} onLike={() => like.mutate(d.id)} onSave={onSave} onCmt={() => setSheet('cmt')} onLikers={() => setSheet('likers')} />
       {p.text && !p.lbl ? (

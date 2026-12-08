@@ -87,7 +87,7 @@ function LeadSessions({ sessions }: { sessions: MyPageProClass[] }) {
           ))}
         </Box>
       ) : (
-        <PText style={styles.empty}>이번 주에 맡은 세션이 없어요</PText>
+        <EmptyState title="이번 주에 맡은 세션이 없어요" compact />
       )}
     </View>
   );
@@ -132,7 +132,7 @@ function History() {
       ) : q.isError ? (
         <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
       ) : q.data.length === 0 ? (
-        <PText style={styles.empty}>아직 신청한 연기 · 변경이 없어요</PText>
+        <EmptyState title="아직 신청한 연기 · 변경이 없어요" compact />
       ) : (
         <>
           {q.data.slice(0, shown).map((h) => (
@@ -191,7 +191,6 @@ const styles = StyleSheet.create({
   hist: { gap: 10, marginTop: 22 },
   more: { alignSelf: 'center', marginTop: 4 },
   histTitle: { marginHorizontal: 2, fontFamily: Font.display, fontSize: 17, lineHeight: 24 },
-  empty: { marginHorizontal: 2, fontFamily: Font.body700, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
   row: { paddingVertical: 14, paddingHorizontal: 16, gap: 10 },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   kind: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },

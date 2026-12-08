@@ -84,7 +84,8 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
   const required = !hasPhoto;
   // 한 줄 최대 글자 수 (문구 칸 바로 아래 · 폭 기준 한도를 글자 수로): 한글은 1.5칸이라 12칸이면 한글 8자 · 영문 12자.
   // 한글을 못 쓰는 칸(챌린지 영어 대문자)은 그냥 'n자' (사용자 요청 2026-12-08: 최대 글자 수를 입력 칸 쪽에)
-  const limitNote = clean('가') ? `한 줄 최대 영문 ${maxLength}자 · 한글 ${Math.floor(maxLength / 1.5)}자` : `한 줄 최대 ${maxLength}자`;
+  // 2026-12-09 사용자: '한 줄' 빼고 바로 '최대 …'
+  const limitNote = clean('가') ? `최대 영문 ${maxLength}자 · 한글 ${Math.floor(maxLength / 1.5)}자` : `최대 ${maxLength}자`;
   // 사진이 없으면 손대지 않아도 카드가 있어요 (기본 색 · 기본 글자)
   const given = value ?? (required ? newCard(defaultColor) : null);
   // 서버가 문구를 비워(null) 보내도 화면이 멈추지 않게 빈 배열로 (2026-12-07 점검)

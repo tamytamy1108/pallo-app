@@ -504,7 +504,8 @@ const local = StyleSheet.create({
     // 비치는 바탕이라 shadow* · elevation 대신 boxShadow (iOS 는 바탕이 투명하면 글자마다 그림자가 따로 생겨요)
     boxShadow: '0 6px 14px rgba(30,26,43,0.12)',
   },
-  glassFrost: { backgroundColor: 'rgba(255,255,255,0.38)' },
+  // 유리(흐림 없는 안드로이드) 흰 바탕은 앱 전체 40% 이상 (2026-12-09 사용자 · 탭 바와 같게)
+  glassFrost: { backgroundColor: 'rgba(255,255,255,0.40)' },
   glassLiquid: { backgroundColor: 'transparent' },
   glassFill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 18.5 },
   glassDown: { transform: [{ scale: 0.96 }] },

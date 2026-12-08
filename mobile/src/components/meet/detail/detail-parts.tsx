@@ -333,7 +333,8 @@ const styles = StyleSheet.create({
   hiIn: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 14, paddingVertical: 11, lineHeight: 20, includeFontPadding: false, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, fontFamily: Font.body700, fontSize: 14, color: Colors.ink },
   hia: { paddingHorizontal: 4, height: 44, justifyContent: 'center' },
   hiaT: { fontFamily: Font.body800, fontSize: 12.5, color: Colors.inkSub },
-  dnote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 40, opacity: 0.7 },
+  // 위 칸에서 20 · 아래 맨 끝 여백(40)도 20 만큼 당겨서 위아래 20 (2026-12-09 사용자: 위아래 간격이 너무 커)
+  dnote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 20, marginBottom: -20, opacity: 0.7 },
   dnoteT: { flexShrink: 1, fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub, textAlign: 'center' },
   right: { marginLeft: 'auto' },
   fee: { justifyContent: 'center', paddingHorizontal: 2, flexShrink: 0 },

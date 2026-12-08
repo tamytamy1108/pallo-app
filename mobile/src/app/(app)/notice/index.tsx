@@ -27,10 +27,11 @@ export default function NoticeListScreen() {
   const endPad = useScrollEndPad();
   const pull = usePullRefresh();
   const { data, isPending, isError, error, refetch } = useQuery(noticesQuery());
+  const listed = !isPending && !isError && data.items.length > 0;
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <TopBar title="공지사항" />
-      <ScrollView {...pull.scrollProps} contentContainerStyle={[styles.body, { paddingBottom: endPad }]}>
+      <ScrollView {...pull.scrollProps} contentContainerStyle={[styles.body, !listed && styles.bodyState, { paddingBottom: endPad }]}>
         {isPending ? (
           <LoadingState />
         ) : isError ? (
@@ -74,6 +75,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
   // 첫 줄 글이 제목 줄 아래 16 = 2 + 줄 안쪽 14 (전엔 18 · 간격 점검 2026-12-07)
   body: { paddingTop: 2, paddingHorizontal: 16 },
+  // 빈 화면 · 불러오는 중 · 오류는 다른 하위 화면처럼 본문 시작(제목 줄 아래 16)에서 EMPTY_PAD — 목록용 위 2 로는 42 였어요
+  bodyState: { paddingTop: 16 },
   row: { paddingVertical: 14, borderBottomWidth: 1.5, borderColor: Colors.line },
   rowPressed: { opacity: 0.7 },
   tg: { flexDirection: 'row', alignItems: 'center', gap: 3 },

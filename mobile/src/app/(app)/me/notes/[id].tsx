@@ -15,7 +15,7 @@ import { DiaryCard, noteExpression } from '@/components/account/pro-note-parts';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { Sheet } from '@/components/ui/sheet';
-import { ErrorState, LoadingState } from '@/components/ui/state-view';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast, showWarnToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -55,7 +55,7 @@ function ProNoteScreen() {
     return (
       <AccountPage title="PRO'S NOTE">
         {isNotFound(q.error) ? (
-          <PText style={styles.missing}>노트를 찾을 수 없어요.</PText>
+          <EmptyState title="노트를 찾을 수 없어요." />
         ) : (
           <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
         )}
@@ -429,7 +429,6 @@ function ThanksSheet({ n, open, editing, onClose }: { n: ProNote; open: boolean;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  missing: { padding: 20 },
   all: { alignSelf: 'center', paddingHorizontal: 4 },
   // 제목 줄 아래 첫 줄까지 16 (dh 위 4 포함 · 화면 공통 16)
   body: { paddingTop: 12, gap: 12 },

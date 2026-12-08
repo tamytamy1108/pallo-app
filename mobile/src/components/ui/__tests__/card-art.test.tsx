@@ -178,7 +178,7 @@ describe('카드 만들기 안내 (사용자 요청 2026-12-08)', () => {
 
   it('문구 칸 아래 한 줄 최대 글자 수 · 설명에서 "색을 고르고 문구를 적어 주세요" 는 빼요', async () => {
     await render(<CardMaker value={card} onChange={() => {}} hasPhoto={false} example={['NEW', 'MEET']} />);
-    expect(screen.getByText('한 줄 최대 영문 12자 · 한글 8자')).toBeTruthy();
+    expect(screen.getByText('최대 영문 12자 · 한글 8자')).toBeTruthy();
     expect(screen.getByText('포스터 사진이 없으면 이 카드가 대표로 보여요.')).toBeTruthy();
     expect(screen.queryByText(/색을 고르고/)).toBeNull();
     // 번개는 작은 칸이 없어요 — 첫 줄 안내는 동아리 · 챌린지만
@@ -187,7 +187,7 @@ describe('카드 만들기 안내 (사용자 요청 2026-12-08)', () => {
 
   it('챌린지(영어 대문자만): 한 줄 최대 9자 · 작은 칸 첫 줄 안내', async () => {
     await render(<CardMaker value={card} onChange={() => {}} hasPhoto={false} example={['MY', 'CHALLENGE']} square clean={cleanChallengeCardWord} maxLength={9} firstLineOnly />);
-    expect(screen.getByText('한 줄 최대 9자')).toBeTruthy();
+    expect(screen.getByText('최대 9자')).toBeTruthy();
     expect(screen.getByText('작은 칸에는 첫 줄만 보여요')).toBeTruthy();
   });
 

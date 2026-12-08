@@ -63,11 +63,14 @@ function Consultations() {
   const [open, setOpen] = useState<TrialApplication | null>(null);
 
   let body;
+  // 목록일 때만 위 여백을 줄여요(머리 '다가오는 상담' 위 여백이 있어서) — 빈 화면 · 불러오는 중 · 오류는 다른 하위 화면처럼 본문 시작(16) 아래 EMPTY_PAD
+  let listed = false;
   if (q.isPending) body = <LoadingState />;
   else if (q.isError) body = <ErrorState onRetry={() => q.refetch()} />;
   else if (!q.data.upcoming.length && !q.data.past.length)
     body = <EmptyState title={'아직 신청한 체험 상담이 없어요.'} link={{ label: '체험 상담 신청하기 ›', onPress: () => router.push('/trial') }} />;
-  else
+  else {
+    listed = true;
     body = (
       <>
         {q.data.upcoming.length ? (
@@ -88,9 +91,10 @@ function Consultations() {
         ) : null}
       </>
     );
+  }
 
   return (
-    <AccountPage title="상담 신청 내역" bodyStyle={styles.body}>
+    <AccountPage title="상담 신청 내역" bodyStyle={listed ? styles.body : undefined}>
       {body}
       <ConsultSheet a={open} onClose={() => setOpen(null)} />
     </AccountPage>

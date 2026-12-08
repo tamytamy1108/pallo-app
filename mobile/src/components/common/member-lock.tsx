@@ -119,9 +119,12 @@ export function MemberLock({ title = '지점 회원이 되면 열려요', sub = 
       </View>
 
       {pending ? (
-        // 굵은 상태 한 줄 + 보통 굵기 안내 한 줄 · 점은 첫 줄 가운데 · 두 줄 모두 같은 자리에서 시작 (2026-12-08 안드로이드에서 '드려요'만 아래로 떨어지던 것)
-        <View style={styles.wait}>
-          <View style={styles.waitDot} />
+        // 다른 상태의 큰 버튼 자리에 꽉 찬 라벤더 상태 칸 — 시계 · 굵은 보라 '연동 승인 대기중이에요' + 안내 한 줄
+        // (2026-12-09 사용자: 연동 대기중인 게 더 눈에 띄게 · 문구 위치)
+        <View style={styles.wait} accessibilityRole="text">
+          <View style={styles.waitIc}>
+            <LineIcon d={CLOCK_PATH} size={18} width={2.3} color={Colors.white} />
+          </View>
           <View style={styles.waitTx}>
             <PText style={styles.waitText} color={Colors.purple}>
               연동 승인 대기중이에요
@@ -208,6 +211,9 @@ function useGateOnce(locked: boolean, why: string) {
   }, [locked, why]);
 }
 
+/** 시계 (연동 승인 기다리는 중) */
+const CLOCK_PATH = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2';
+
 const styles = StyleSheet.create({
   card: { gap: 14, padding: 16, borderRadius: Radius.card, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -219,11 +225,11 @@ const styles = StyleSheet.create({
   open: { flex: 1, alignItems: 'center', gap: 5 },
   openIc: { width: 34, height: 34, borderRadius: 17, backgroundColor: Colors.lavender, alignItems: 'center', justifyContent: 'center' },
   openLabel: { fontFamily: Font.body800, fontSize: 12, lineHeight: 16 },
-  wait: { flexDirection: 'row', alignItems: 'flex-start', alignSelf: 'center', gap: 8, paddingVertical: 4 },
-  // 첫 줄(줄 높이 18) 가운데: (18 - 8) / 2
-  waitDot: { width: 8, height: 8, borderRadius: 4, marginTop: 5, backgroundColor: Colors.purple },
+  wait: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 2, borderColor: Colors.purple, backgroundColor: Colors.lavender },
+  waitIc: { width: 34, height: 34, borderRadius: 17, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center' },
+  // 굵은 첫 줄 + 작은 둘째 줄 (시계 동그라미 오른쪽)
   waitTx: { flexShrink: 1, gap: 1 },
-  waitText: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
+  waitText: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   waitSub: { fontFamily: Font.body600, fontSize: 12.5, lineHeight: 18 },
   linkWrap: { alignSelf: 'center', minHeight: 32, justifyContent: 'center' },
   link: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, textDecorationLine: 'underline' },
