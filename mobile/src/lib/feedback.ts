@@ -89,17 +89,19 @@ export const setSfxOn = (on: boolean) => {
 /** 서버 값으로 맞춰요 (PreferencesSync 만 — 서버로 다시 보내지 않아요) */
 export const applySfxOn = (on: boolean) => soundStore.set({ on });
 
-// 소리마다 플레이어 하나 (처음 울릴 때 만들어 두고 계속 다시 써요)
+// 소리마다 플레이어 하나 (첫 화면 뒤 preloadSfx 로 만들어 두고 계속 다시 써요 · 그 전에 울리면 그때 만들어요)
+// updateInterval: 재생 상태 알림 간격 — 효과음은 상태를 안 읽어서 길게 둬요. 기본(0.5초)이면 플레이어 44개가 안드로이드에서 0.5초마다 계속 깨어났어요 (2026-12-08)
 // keepAudioSessionActive: 효과음이 끝나도 앱 소리 창구(아이폰 AVAudioSession)를 닫지 않아요.
 // 기본값(false)이면 '톡'이 끝나고 0.1초 뒤 expo-audio 가 창구를 닫는데, 기기 음성 읽기(expo-speech)도 같은 창구를 써서
 // 읽던 문장이 중간에 끊겨요 (듣기 버튼: 두 번째부터 반만 읽힘). 다른 앱 소리와 섞는 모드라 열어 둬도 음악을 끊지 않아요.
 const players = new Map<SfxFile, AudioPlayer>();
+const STATUS_EVERY_MS = 60_000;
 /** 파일마다 소리 크기 (없으면 1) — 열기구 '화르륵' 은 너무 커서 줄여요 (2026-12-01) */
 const VOLUME: Partial<Record<SfxFile, number>> = { burner: 0.35 };
 function player(file: SfxFile) {
   let p = players.get(file);
   if (!p) {
-    p = createAudioPlayer(FILES[file], { keepAudioSessionActive: true });
+    p = createAudioPlayer(FILES[file], { keepAudioSessionActive: true, updateInterval: STATUS_EVERY_MS });
     p.volume = VOLUME[file] ?? 1;
     players.set(file, p);
   }
@@ -116,22 +118,34 @@ function make(file: SfxFile) {
 
 /**
  * 효과음 플레이어는 앱을 켤 때(스플래시 동안) 만들지 않고, 첫 화면이 뜬 뒤 하나씩 사이를 두고 만들어요.
- * 전엔 스플래시 동안 44개를 한꺼번에 만들어서 안드로이드에서 켜기가 늦었어요 (소리마다 재생기 하나 · 만들 때마다 화면이 잠깐 멈춰요 · 2026-12-08).
- * 누르자마자 나야 하는 버튼 · 정답 · 오답 · 저장 · 팡파르(CORE)를 먼저, 그다음 나머지(축하 장면 · 점수 줄 마림바 · 시계 · 새로고침 · '뿌-우')를 —
- * 다 만들어 두면 처음 울릴 때도 늦지 않고, 결과 화면 점수 줄처럼 빠르게 이어지는 소리 사이에 만들다 멈칫하지 않아요.
+ * 전엔 스플래시 동안 44개를 한꺼번에 만들어서 안드로이드에서 켜기가 늦었어요 (소리마다 재생기 하나 · 안드로이드는 만들 때마다 화면이 잠깐 멈춰요 · 2026-12-08).
+ * 1) 홈에서 바로 날 수 있는 소리(버튼 톡 · 도레미 · 탭 바 · 칩 · 당겨서 새로고침 …) → 2) 학습 화면 소리(정답 · 오답 · 단어 카드 · 팡파르 …)는 짧은 사이로,
+ * 3) 나머지(축하 장면 · 점수 줄 마림바 · 시계 · '뿌-우')는 첫 몇 초 안엔 쓸 일이 없어서 넓은 사이로 — 홈이 막 뜬 바쁜 때 덜 끊기게.
+ * 다 만들어 두면 결과 화면 점수 줄처럼 빠르게 이어지는 소리 사이에 만들다 멈칫하지 않아요. 효과음을 꺼 둔 사람은 미리 만들지 않아요 (울릴 때 만들어요).
  */
-const CORE: SfxFile[] = [
-  'tap', 'note-0', 'note-1', 'note-2', 'note-3', 'note-4', 'note-5', 'note-6', 'card-0', 'card-1', 'card-2',
-  'correct', 'wrong', 'save', 'pick', 'toggle', 'back', 'soft', 'big', 'send', 'quit', 'tab', 'nav', 'open', 'peek', 'hop', 'fanfare', 'celebrate',
-];
-/** 하나씩 이만큼(ms) 사이를 두고 — 한꺼번에 만들면 그 순간 화면이 멈칫해요 (44개 ≈ 2.6초) */
+const HOME_FIRST: SfxFile[] = ['tap', 'note-0', 'note-1', 'note-2', 'note-3', 'note-4', 'note-5', 'note-6', 'nav', 'pick', 'soft', 'toggle', 'back', 'open', 'tab', 'pull', 'refresh', 'save', 'big', 'send', 'peek'];
+const STUDY_NEXT: SfxFile[] = ['correct', 'wrong', 'card-0', 'card-1', 'card-2', 'quit', 'hop', 'fanfare', 'celebrate'];
+/** 앞 두 묶음은 하나씩 이만큼(ms) 사이로 (30개 ≈ 1.8초) — 한꺼번에 만들면 그 순간 화면이 멈칫해요 */
 const PRELOAD_GAP_MS = 60;
+/** 나머지 묶음은 이만큼(ms) 사이로 (14개 ≈ 2.8초 더) */
+const PRELOAD_LATE_GAP_MS = 200;
 
 /** 효과음 플레이어를 자주 쓰는 것부터 하나씩 다 만들어 둬요 (첫 화면이 뜬 뒤 한 번 · 이미 만든 건 건너뛰어요) */
 export function preloadSfx() {
-  const order = [...CORE, ...(Object.keys(FILES) as SfxFile[]).filter((f) => !CORE.includes(f))];
-  const todo = order.filter((f) => !players.has(f));
-  todo.forEach((f, i) => setTimeout(() => make(f), i * PRELOAD_GAP_MS));
+  const early = [...HOME_FIRST, ...STUDY_NEXT];
+  const late = (Object.keys(FILES) as SfxFile[]).filter((f) => !early.includes(f));
+  let at = 0;
+  const plan = (list: SfxFile[], gap: number) =>
+    list
+      .filter((f) => !players.has(f))
+      .forEach((f) => {
+        setTimeout(() => {
+          if (isSfxOn()) make(f);
+        }, at);
+        at += gap;
+      });
+  plan(early, PRELOAD_GAP_MS);
+  plan(late, PRELOAD_LATE_GAP_MS);
 }
 
 /** 곧 울릴 소리들을 지금 만들어 둬요 — 미리 만들기가 아직 거기까지 못 갔을 때(앱을 켜자마자 그 화면) 대비 (축하 장면처럼 정해진 때에 울릴 소리) */

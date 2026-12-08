@@ -448,7 +448,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
         const jumpMs = stage.current?.hop(from, to) ?? 0;
         if (jumpMs) {
           sfx('hop');
-          warmSfx(['sparkle']); // 착지 '반짝'은 앱을 켤 때 미리 만들지 않아요 → 뛸 때 만들어 두면 착지에 제때 나요
+          warmSfx(['sparkle']); // 착지 '반짝'은 맨 나중에 미리 만들어요 → 아직이면 뛸 때 만들어 두면 착지에 제때 나요
           // 착지 순간: 반짝이 · 고리가 팡 · 지도가 쿵 · 소리 · 진동 (듀오링고처럼 착지가 확실하게 · 2026-12-03)
           hopTimers.current.push(
             setTimeout(() => {
