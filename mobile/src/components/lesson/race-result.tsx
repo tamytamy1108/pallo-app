@@ -24,7 +24,7 @@ import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { sfx } from '@/lib/feedback';
+import { sfx, warmSfx } from '@/lib/feedback';
 
 /*
  * 짝 맞추기(타임어택) 결과 카드 · 'B 결승선 달리기'
@@ -160,6 +160,7 @@ function Scene({ W, N, nDone, all, timeUp }: { W: number; N: number; nDone: numb
   useEffect(() => {
     if (!timeUp || all) return;
     const at = still ? 0 : RUN_DELAY + runMs;
+    warmSfx(['aww']); // 앱을 켤 때 미리 만들지 않는 소리라 지금 만들어 둬요 (제때 나게)
     const t = setTimeout(() => sfx('aww'), at);
     return () => clearTimeout(t);
   }, [timeUp, all, still, runMs]);
