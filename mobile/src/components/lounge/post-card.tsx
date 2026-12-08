@@ -31,7 +31,7 @@ import { giveTalkSpark } from '@/lib/talk-spark';
 import { Face } from './face';
 import { LgIcon } from './icons';
 import { LgButton } from './lg-button';
-import { go } from './nav';
+import { openProfile, openProfileFromSheet } from '@/components/common/profile-tap';
 import { PIC_BG, PostArt } from './pics';
 import { PlacedSticker } from './story-sticker';
 
@@ -41,15 +41,15 @@ const BURST_EASE = Easing.bezierFn(0.2, 0.9, 0.3, 1.3);
 /** 글 머리: 프로필 · 이름 · 학습 언어 · 지점 · 시간 · ⋯ (프로토타입 lgWho) */
 export function Who({ who, whoCode, mine, av, face, sub, onMore, dark = false }: { who: string; /** 회원 code — 없으면 이름으로 열어요(예시 글) */ whoCode?: string; /** 내 글인지 (서버 판정 · code) — 모르면(예시 글) 이름으로 */ mine?: boolean; av: string; /** 서버 합성 얼굴 이미지 주소 */ face?: string | null; sub: string; onMore?: () => void; dark?: boolean }) {
   const me = useMe();
-  // 내 글은 마이로 — 닉네임은 겹칠 수 있어서 내 글인지는 code 로 정해요 (모르는 예시 글만 이름으로 · 점검 2026-12-09)
-  const profileHref = (mine ?? (!whoCode && who === me.name)) ? '/my' : `/me/profile/${encodeURIComponent(whoCode ?? who)}`;
+  // 내 글은 마이로 — 닉네임은 겹칠 수 있어서 내 글인지는 code · 서버 판정으로 (모르는 예시 글만 이름으로 · profile-tap profileHref)
+  const open = () => openProfile({ name: who, code: whoCode, me: mine });
   const langs = memberLangs(who, me.name);
   return (
     <View style={styles.who}>
-      <Pressable onPress={() => go(profileHref)} accessibilityRole="button" accessibilityLabel={`${who} 프로필`}>
+      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${who} 프로필`}>
         <Face name={who} bg={av} uri={face} />
       </Pressable>
-      <Pressable onPress={() => go(profileHref)} accessibilityRole="button" accessibilityLabel={`${who} 프로필`} style={styles.nm}>
+      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${who} 프로필`} style={styles.nm}>
         <View style={styles.nmRow}>
           <PText style={[styles.name, dark && { color: '#fff' }]} numberOfLines={1}>
             {who}
@@ -417,11 +417,8 @@ function CommunityLikersSheet({ open, postId, who, likes, onClose }: { open: boo
   const q = useCommunityLikers(postId, open);
   const rows = q.data?.items ?? [];
   const total = q.data?.total ?? likes;
-  // 내 줄(나)은 마이로 — 내 프로필 시트를 열면 나에게 팔로우 · 신고 · 차단이 보였어요 (가짜 서버 code 'me' · 점검 2026-12-09)
-  const openProfile = (r: { code: string; me: boolean }) => {
-    onClose();
-    go(r.me ? '/my' : `/me/profile/${encodeURIComponent(r.code)}`);
-  };
+  // 내 줄(나)은 마이로 — 내 프로필 시트를 열면 나에게 팔로우 · 신고 · 차단이 보였어요 (가짜 서버 code 'me' · 점검 2026-12-09) · 시트를 닫고 열어요
+  const openLiker = (r: { code: string; displayName: string; me: boolean }) => openProfileFromSheet({ name: r.displayName, code: r.code, me: r.me }, onClose);
   return (
     <Sheet open={open} onClose={onClose} title={`좋아요 ${total}개`}>
       <PText style={styles.ds}>{who}님의 글</PText>
@@ -430,7 +427,7 @@ function CommunityLikersSheet({ open, postId, who, likes, onClose }: { open: boo
           {rows.map((r, i) => (
             <Pressable
               key={r.code}
-              onPress={() => openProfile(r)}
+              onPress={() => openLiker(r)}
               accessibilityRole="button"
               accessibilityLabel={`${r.displayName} 프로필`}
               style={[styles.mrow, i > 0 && styles.mrowLine]}>

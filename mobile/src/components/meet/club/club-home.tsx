@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { openProfile, ProfileTap } from '@/components/common/profile-tap';
+import { ProfileTap } from '@/components/common/profile-tap';
 import { StyleSheet, View } from 'react-native';
 
 import { keepAll } from '@/components/common/sheet-parts';
@@ -79,7 +79,7 @@ export function ClubHome({ c, inC, block, members, recs, myBranch, onSession, on
       <DSec>호스트 소개</DSec>
       <View style={styles.host}>
         <View style={styles.hd}>
-          <ProfileTap name={host} onPress={c.hostCode ? () => openProfile(c.hostCode ?? '') : undefined}>
+          <ProfileTap name={host} code={c.hostCode}>
             <CrownFace name={host} uri={c.hostFace} size={44} role="호스트" />
           </ProfileTap>
           <View>

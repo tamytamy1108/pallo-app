@@ -125,6 +125,9 @@ function EditLiveClub({ id }: { id: string }) {
   return <ClubForm old={c} live />;
 }
 
+/** 오늘 (한국 시간 'YYYY-MM-DD') — 서버의 '오늘 이후' 판정과 같은 날짜 */
+const kstToday = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+
 /** 만들기 · 고치기 폼 — old 가 있으면 그 값으로 칸을 채운 고치기. live = 운영 중인 동아리 고치기(이름 · 카테고리 · 지점 잠금) */
 function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
   const me = useMe();
@@ -185,8 +188,9 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
     when: old?.when ?? '',
     days: old?.days ?? [],
     time: old?.time,
-    // 시작일은 운영 중인 동아리만 — 신청서(승인 전)는 서버가 지난 시작일을 늘 거절해서(이 폼엔 날짜 칸이 없어 고칠 수도 없어요) 비워 보내요
-    start: live ? old?.start : undefined,
+    // 시작일은 그대로 — 단 승인 전 신청서의 시작일이 이미 지났으면 비워 보내요 (서버가 지난 시작일을 늘 거절하고, 이 폼엔 날짜 칸이 없어 고칠 수도 없어요 ·
+    // 비우면 '승인된 날부터'예요). 아직 안 온 시작일은 지우지 않아요
+    start: live || !old?.start || old.start >= kstToday() ? old?.start : undefined,
     n: 1,
     max: max ?? NO_LIMIT,
     cond: condNow,

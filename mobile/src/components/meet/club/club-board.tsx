@@ -11,7 +11,7 @@ import { StyleSheet, View } from 'react-native';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { openProfile, ProfileTap } from '@/components/common/profile-tap';
+import { ProfileTap } from '@/components/common/profile-tap';
 import { CommentsSheet, type Comment } from '@/components/common/comments-sheet';
 import { FieldLabel, keepAll, SheetButton, SheetButtons, SheetDesc, SheetPills } from '@/components/common/sheet-parts';
 import { TextField } from '@/components/ui/field';
@@ -140,7 +140,7 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
     return (
       <View key={q.id} style={[styles.bp, i > 0 && styles.line]}>
         <View style={styles.hd}>
-          <ProfileTap name={q.w} onPress={server ? () => openProfile(sp(q).code) : undefined}>
+          <ProfileTap name={q.w} code={server ? sp(q).code : undefined}>
             <CrownFace name={q.w} uri={server ? sp(q).face : undefined} size={26} me={q.w === myName} role={role} />
           </ProfileTap>
           <PText style={styles.hdB}>{q.w}</PText>
@@ -388,7 +388,7 @@ function PinnedPostSheet({ q, role, me, onClose, onUnpin }: { q: BoardPost | nul
           <PText style={styles.pk}>필독 · {KIND[shown.k]}</PText>
           <PText style={[styles.ti, keepAll]}>{shown.ti}</PText>
           <View style={[styles.hd, { marginTop: 10 }]}>
-            <ProfileTap name={shown.w} onPress={'code' in shown ? () => openProfile((shown as ServerBoardPost).code) : undefined}>
+            <ProfileTap name={shown.w} code={'code' in shown ? (shown as ServerBoardPost).code : undefined}>
               <CrownFace name={shown.w} uri={'face' in shown ? (shown as ServerBoardPost).face : undefined} size={26} me={me} role={role} />
             </ProfileTap>
             <PText style={styles.hdB}>{shown.w}</PText>

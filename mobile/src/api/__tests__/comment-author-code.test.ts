@@ -6,10 +6,15 @@ import type { CommunityComment } from '../community';
 import { toSheetComment } from '../use-community';
 
 import { whoOf } from '@/components/common/comment-who';
+import { profileHref } from '@/components/common/profile-tap';
 
 jest.mock('@/state/me', () => ({ getMe: () => ({ name: 'Tammy' }), useMe: () => undefined }));
 // 알림 · 말하기 스파크 토스트는 이 테스트와 상관없어요
 jest.mock('@/components/ui/toast', () => ({ showToast: jest.fn(), showWarnToast: jest.fn() }));
+jest.mock('@/components/ui/sheet', () => ({ runAfterSheetClose: (f: () => void) => f() }));
+jest.mock('@/components/ui/pressable', () => ({ Pressable: () => null }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('@/lib/feedback', () => ({ sfx: jest.fn() }));
 
 const row = (over: Partial<CommunityComment> = {}): CommunityComment => ({
   id: 'c1',
@@ -39,11 +44,11 @@ describe('댓글 쓴 사람 프로필', () => {
   });
 
   it('남의 댓글은 code 로 · code 가 없으면(가짜 서버) 이름으로', () => {
-    expect(whoOf(toSheetComment(row()), false)).toBe('7f3a2c1e-0000-4000-8000-000000000001');
-    expect(whoOf({ id: 'x', author: '지우', text: '', time: '방금' }, false)).toBe('지우');
+    expect(profileHref(whoOf(toSheetComment(row()), false))).toBe('/me/profile/7f3a2c1e-0000-4000-8000-000000000001');
+    expect(profileHref(whoOf({ id: 'x', author: '지우', text: '', time: '방금' }, false))).toBe(`/me/profile/${encodeURIComponent('지우')}`);
   });
 
-  it('내 댓글은 마이 (내 이름)', () => {
-    expect(whoOf(toSheetComment(row({ isMine: true })), true)).toBe('Tammy');
+  it('내 댓글은 마이', () => {
+    expect(profileHref(whoOf(toSheetComment(row({ isMine: true })), true))).toBe('/my');
   });
 });

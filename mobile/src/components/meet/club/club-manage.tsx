@@ -138,7 +138,14 @@ export function ClubManage({
     return (
       <Sheet open={open} onClose={onClose} title={`멤버 ${members.length}명`} label="멤버 목록" scrollKey="members">
         <SheetDesc>멤버를 누르면 프로필이 열려요.</SheetDesc>
-        <SheetOptions items={list.map((m) => opt(m.n, m.me ? `${m.n} (나)` : m.n, `${m.b}${tag(m)}`))} onPick={(k) => openProfileFromSheet(k, onClose)} />
+        {/* 줄 key 는 순서 번호 — 닉네임은 겹칠 수 있고, 프로필은 회원 code 로 열어요 (실서버는 이름으로 못 찾아요) */}
+        <SheetOptions
+          items={list.map((m, i) => opt(String(i), m.me ? `${m.n} (나)` : m.n, `${m.b}${tag(m)}`))}
+          onPick={(k) => {
+            const m = list[Number(k)];
+            if (m) openProfileFromSheet({ name: m.n, code: m.code, me: m.me || undefined }, onClose);
+          }}
+        />
         {back()}
       </Sheet>
     );

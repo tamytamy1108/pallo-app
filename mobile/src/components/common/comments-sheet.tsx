@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View, type ScrollViewInstance, type TextInputIn
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { openProfileFromSheet, ProfileTap } from '@/components/common/profile-tap';
+import { openProfileFromSheet, ProfileTap, type ProfileWho } from '@/components/common/profile-tap';
 import { whoOf } from '@/components/common/comment-who';
 import { LgIcon } from '@/components/common/icons';
 import { MemberFace } from '@/components/common/member-face';
@@ -296,7 +296,7 @@ export function CommentsSheet({ open, onClose, comments, onSend, title = '댓글
 
 type RowProps = {
   /** 얼굴을 누르면 시트를 닫고 그 사람 프로필 */
-  onWho: (name: string) => void;
+  onWho: (who: ProfileWho) => void;
   c: Comment;
   mine: boolean;
   isAuthor: boolean;
@@ -348,7 +348,7 @@ function CommentRow({ c, mine, isAuthor, authorName, open, onExpand, onLike, onR
   );
 }
 
-function ReplyRow({ r, mine, isAuthor, onLike, onWho }: { r: Comment; mine: boolean; isAuthor: boolean; onLike: (id: string) => void; onWho: (name: string) => void }) {
+function ReplyRow({ r, mine, isAuthor, onLike, onWho }: { r: Comment; mine: boolean; isAuthor: boolean; onLike: (id: string) => void; onWho: (who: ProfileWho) => void }) {
   return (
     <View style={[styles.cr, styles.rp]}>
       <ProfileTap name={r.author} onPress={() => onWho(whoOf(r, mine))}>

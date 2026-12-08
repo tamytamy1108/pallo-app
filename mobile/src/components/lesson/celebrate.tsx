@@ -267,7 +267,8 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
 
   return (
     <LayerModal visible={visible} animationType="fade" onRequestClose={onHome} statusBarTranslucent>
-      <View style={StyleSheet.flatten([styles.root, { backgroundColor: full ? look.bg : Colors.cream, paddingTop: 16 + insets.top, paddingBottom: FOOT.bottom + insets.bottom }])}>
+      {/* testID: 화면 검사(scripts/qa play-lessons)가 축하 화면을 알아봐요 — 아래 문제 화면(진도 · 개발용 버튼)은 그대로 깔려 있어서 */}
+      <View testID="celebrate" style={StyleSheet.flatten([styles.root, { backgroundColor: full ? look.bg : Colors.cream, paddingTop: 16 + insets.top, paddingBottom: FOOT.bottom + insets.bottom }])}>
         {/* 회차 완료 장면: 화면 전체 뒤에. 위(바 · 제목 · 한 줄)와 아래(보상 · 버튼)는 비워 두고 그 사이에 주인공을 놓아요 */}
         {look.scene ? <SessionScene kind={look.scene} prog={course.prog} zoom={zoomIn} top={insets.top + (where ? 60 : 16) + (titleH ? 18 + titleH + 16 : 92)} bottom={insets.bottom + FOOT.bottom + 59 + 12 + 72} /> : null}
         {/* 장면 아래쪽에 옅은 안개: 보상 숫자 · 버튼 뒤의 마을 · 구름이 흐려져 글자가 또렷해요 (판 대신 · 사용자 요청 2026-12-01) */}

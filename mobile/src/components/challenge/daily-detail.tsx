@@ -1,4 +1,4 @@
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -20,7 +20,7 @@ import {
 import { useJoinChallenge, useSetChallengeSaved } from '@/api/use-challenge-lounge';
 import { BackButton } from '@/components/ui/back-button';
 import { Pressable } from '@/components/ui/pressable';
-import { ProfileTap } from '@/components/common/profile-tap';
+import { openProfile, ProfileTap } from '@/components/common/profile-tap';
 import { BottomBar } from '@/components/bottom-bar';
 import { CommentsSheet, type Comment } from '@/components/common/comments-sheet';
 import { ReportSheet } from '@/components/common/report-sheet';
@@ -55,11 +55,8 @@ const HERO_BG = '#E5DDF6';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/lounge'));
 
-/** 남의 얼굴 · 이름을 누르면 회원 코드로 프로필, 내 것이면 마이 */
-const profileOf = (code: string, me: boolean) => () => {
-  sfx('tap');
-  router.push((me ? '/my' : `/me/profile/${encodeURIComponent(code)}`) as Href);
-};
+/** 남의 얼굴 · 이름을 누르면 회원 코드로 프로필, 내 것이면 마이 (profile-tap profileHref) */
+const profileOf = (code: string, me: boolean) => () => openProfile({ name: '', code, me });
 
 const CTA_LABEL: Record<DetailCta, string> = {
   invite: '멤버 초대',

@@ -32,7 +32,7 @@ export type EventItem = {
    * 멤버가 제안해 열린 이벤트의 주최 멤버 (서버 Event.host — 제안한 회원). 있으면 상세 주최 줄이 지점 연락처 대신 멤버 프로필(얼굴 · 닉네임)이에요.
    * host 에는 같은 닉네임을 넣어요 (함께하는 멤버의 HOST 줄).
    */
-  hostMember?: { name: string; branch: string };
+  hostMember?: { name: string; /** 회원 code (서버) — 누르면 이 code 로 프로필 */ code?: string; branch: string };
   // ---- 서버 이벤트(GET /events)에서 온 줄만 채워요 (components/event/event-model 의 fromServer) ----
   /** 날짜의 해 (없으면 2026 — 예시 이벤트) */
   year?: number;
