@@ -1,7 +1,8 @@
 /**
  * 효과음 플레이어를 언제 만드는지 — 앱을 켤 때 44개를 한꺼번에 만들어서 안드로이드에서 켜기가 늦었어요 (2026-12-08).
- * 불러오기만 해서는 하나도 안 만들고, preloadSfx 는 자주 쓰는 것부터 하나씩 사이를 두고 다 만들어요 (효과음을 꺼 둔 사람은 안 만들어요).
- * 그 전에 울리는 소리는 그때(또는 warmSfx 로 그 화면이 뜰 때) 한 번만 만들어요.
+ * 불러오기만 해서는 하나도 안 만들고, preloadSfx 는 자주 쓰는 것부터 하나씩 사이를 두고 만들어요 (효과음을 꺼 둔 사람은 안 만들어요).
+ * 누르는 소리 18개는 홈에서 안 울려서 앱을 켤 때 안 만들고 라이브러리 · 학습 화면에 처음 들어갈 때 만들어요 (2026-12-09),
+ * 당겨서 새로고침 소리 2개는 안 내서 만들지 않아요. 그 전에 울리는 소리는 그때(또는 warmSfx 로 그 화면이 뜰 때) 한 번만 만들어요.
  */
 const made: number[] = [];
 
@@ -15,9 +16,11 @@ jest.mock('expo-haptics', () => ({}));
 jest.mock('@/state/app-prefs', () => ({ mockOnlyPersist: () => undefined, savePrefs: () => Promise.resolve() }));
 
 // eslint-disable-next-line import/first
-import { applySfxOn, preloadSfx, sfx, warmSfx } from '../feedback';
+import { applySfxOn, preloadSfx, setTapSoundZone, sfx, warmSfx } from '../feedback';
 
-const TOTAL = 44;
+/** 소리 파일 44개 = 앱을 켤 때 24 + 누르는 소리 18 (라이브러리 · 학습 화면에 처음 들어갈 때) + 안 내는 새로고침 소리 2 */
+const AT_LAUNCH = 24;
+const TAP_FILES = 18;
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
@@ -44,7 +47,7 @@ test('효과음을 꺼 두면 미리 만들지 않아요 (울릴 때 만들어�
   applySfxOn(true);
 });
 
-test('preloadSfx 는 하나씩 사이를 두고 나머지를 다 만들고, 이미 만든 건 다시 만들지 않아요', () => {
+test('preloadSfx 는 하나씩 사이를 두고 만들고(누르는 소리 · 새로고침 소리는 빼고), 이미 만든 건 다시 만들지 않아요', () => {
   const before = made.length;
   preloadSfx();
   expect(made).toHaveLength(before); // 한꺼번에 만들지 않아요
@@ -53,9 +56,30 @@ test('preloadSfx 는 하나씩 사이를 두고 나머지를 다 만들고, 이�
   jest.advanceTimersByTime(60);
   expect(made).toHaveLength(before + 2);
   jest.advanceTimersByTime(10_000);
-  // 결과 화면 점수 줄 · 축하 장면 소리도 다 미리 (처음 울릴 때 늦지 않게) · 앞에서 만든 세 개는 다시 안 만들어서 딱 44개
-  expect(made).toHaveLength(TOTAL);
+  // 결과 화면 점수 줄 · 축하 장면 소리도 다 미리 (처음 울릴 때 늦지 않게) · 앞에서 만든 세 개는 다시 안 만들어서 딱 24개
+  expect(made).toHaveLength(AT_LAUNCH);
   preloadSfx();
   jest.advanceTimersByTime(10_000);
-  expect(made).toHaveLength(TOTAL);
+  expect(made).toHaveLength(AT_LAUNCH);
+});
+
+test('효과음을 꺼 둔 채 처음 들어가면 안 만들고, 켜는 순간(그 화면에 있으면) 만들어요', () => {
+  const before = made.length;
+  applySfxOn(false);
+  setTapSoundZone(true);
+  jest.advanceTimersByTime(10_000);
+  expect(made).toHaveLength(before);
+  applySfxOn(true);
+  jest.advanceTimersByTime(10_000);
+  expect(made).toHaveLength(before + TAP_FILES);
+  setTapSoundZone(false);
+});
+
+test('누르는 소리는 한 번만 만들어요 (다시 들어가도 · 다시 켜도)', () => {
+  const before = made.length;
+  setTapSoundZone(false);
+  setTapSoundZone(true);
+  applySfxOn(true);
+  jest.advanceTimersByTime(10_000);
+  expect(made).toHaveLength(before);
 });

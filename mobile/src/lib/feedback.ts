@@ -82,12 +82,16 @@ export const useSfxOn = () => useSoundStore((s) => s.on);
 export const setSfxOn = (on: boolean) => {
   const prev = soundStore.get().on;
   soundStore.set({ on });
+  if (on) warmTapSounds();
   savePrefs({ soundOn: on }).catch(() => {
     if (soundStore.get().on === on) soundStore.set({ on: prev });
   });
 };
 /** 서버 값으로 맞춰요 (PreferencesSync 만 — 서버로 다시 보내지 않아요) */
-export const applySfxOn = (on: boolean) => soundStore.set({ on });
+export const applySfxOn = (on: boolean) => {
+  soundStore.set({ on });
+  if (on) warmTapSounds();
+};
 
 // 소리마다 플레이어 하나 (첫 화면 뒤 preloadSfx 로 만들어 두고 계속 다시 써요 · 그 전에 울리면 그때 만들어요)
 // updateInterval: 재생 상태 알림 간격 — 효과음은 상태를 안 읽어서 길게 둬요. 기본(0.5초)이면 플레이어 44개가 안드로이드에서 0.5초마다 계속 깨어났어요 (2026-12-08)
@@ -119,21 +123,53 @@ function make(file: SfxFile) {
 /**
  * 효과음 플레이어는 앱을 켤 때(스플래시 동안) 만들지 않고, 첫 화면이 뜬 뒤 하나씩 사이를 두고 만들어요.
  * 전엔 스플래시 동안 44개를 한꺼번에 만들어서 안드로이드에서 켜기가 늦었어요 (소리마다 재생기 하나 · 안드로이드는 만들 때마다 화면이 잠깐 멈춰요 · 2026-12-08).
- * 1) 홈에서 바로 날 수 있는 소리(버튼 톡 · 도레미 · 탭 바 · 칩 · 당겨서 새로고침 …) → 2) 학습 화면 소리(정답 · 오답 · 단어 카드 · 팡파르 …)는 짧은 사이로,
- * 3) 나머지(축하 장면 · 점수 줄 마림바 · 시계 · '뿌-우')는 첫 몇 초 안엔 쓸 일이 없어서 넓은 사이로 — 홈이 막 뜬 바쁜 때 덜 끊기게.
+ * 1) 학습 화면 소리(정답 · 오답 · 단어 카드 · 팡파르 · 홈 퀘스트로 뛰는 깡충 …)는 짧은 사이로,
+ * 2) 나머지(축하 장면 · 점수 줄 마림바 · 시계 · '뿌-우')는 첫 몇 초 안엔 쓸 일이 없어서 넓은 사이로 — 홈이 막 뜬 바쁜 때 덜 끊기게.
+ * 누르는 소리(버튼 톡 · 도레미 · 칩 …)는 홈에서 안 울려서 앱을 켤 때 만들지 않고 라이브러리 · 학습 화면에 처음 들어갈 때 만들어요 (setTapSoundZone).
  * 다 만들어 두면 결과 화면 점수 줄처럼 빠르게 이어지는 소리 사이에 만들다 멈칫하지 않아요. 효과음을 꺼 둔 사람은 미리 만들지 않아요 (울릴 때 만들어요).
  */
-const HOME_FIRST: SfxFile[] = ['tap', 'note-0', 'note-1', 'note-2', 'note-3', 'note-4', 'note-5', 'note-6', 'nav', 'pick', 'soft', 'toggle', 'back', 'open', 'tab', 'pull', 'refresh', 'save', 'big', 'send', 'peek'];
-const STUDY_NEXT: SfxFile[] = ['correct', 'wrong', 'card-0', 'card-1', 'card-2', 'quit', 'hop', 'fanfare', 'celebrate'];
-/** 앞 두 묶음은 하나씩 이만큼(ms) 사이로 (30개 ≈ 1.8초) — 한꺼번에 만들면 그 순간 화면이 멈칫해요 */
+const STUDY_FIRST: SfxFile[] = ['correct', 'wrong', 'card-0', 'card-1', 'card-2', 'quit', 'hop', 'peek', 'fanfare', 'celebrate'];
+/** 앞 묶음 · 누르는 소리는 하나씩 이만큼(ms) 사이로 — 한꺼번에 만들면 그 순간 화면이 멈칫해요 */
 const PRELOAD_GAP_MS = 60;
-/** 나머지 묶음은 이만큼(ms) 사이로 (14개 ≈ 2.8초 더) */
+/** 나머지 묶음은 이만큼(ms) 사이로 */
 const PRELOAD_LATE_GAP_MS = 200;
+
+/**
+ * 누르는 소리(버튼 '톡' · 도레미 · 뒤로 · 탭 · 켜고 끄기 · 열기 · 보내기 · 칩 · 글자 링크 · 저장 · 큰 버튼)는
+ * 라이브러리 · 학습 화면(레슨 · 퀘스트 · 과 · 리스닝 룸 · 자료 · 건너뛰기 테스트 · 교재)에서만 울려요 — 홈 · 라운지 · 이벤트 · 마이 · 설정 · 알림 · 시트는 조용히,
+ * 아래 탭 바는 어디서나 조용히 (2026-12-09 사용자). 정답 · 오답 · 깡충(홈 퀘스트로 뛰기) · 축하처럼 누르는 소리가 아닌 건 어디서나 그대로.
+ * 어느 화면인지는 lib/sound-zone 이 화면 주소로 알려 줘요.
+ */
+const TAP_SOUNDS: ReadonlySet<Sfx> = new Set<Sfx>(['tap', 'back', 'tab', 'toggle', 'open', 'send', 'nav', 'pick', 'soft', 'save', 'big']);
+const TAP_FILES: SfxFile[] = ['tap', 'note-0', 'note-1', 'note-2', 'note-3', 'note-4', 'note-5', 'note-6', 'nav', 'pick', 'soft', 'toggle', 'back', 'open', 'tab', 'save', 'big', 'send'];
+/** 당겨서 새로고침 소리는 어디서도 안 내요 (2026-12-09 사용자) */
+const SILENT: ReadonlySet<SfxFile> = new Set<SfxFile>(['pull', 'refresh']);
+/** 라이브러리 · 학습 화면에 처음 들어가고 이만큼 뒤부터 누르는 소리를 만들어요 (들어가는 순간의 그리기와 겹치지 않게) */
+const TAP_WARM_DELAY_MS = 800;
+let tapZone = false;
+let tapWarmed = false;
+
+/** 지금 화면이 누르는 소리를 내는 곳인지 (lib/sound-zone 이 화면이 바뀔 때마다 불러요) — 처음 들어가면 누르는 소리를 만들어 둬요 */
+export function setTapSoundZone(on: boolean) {
+  tapZone = on;
+  warmTapSounds();
+}
+
+/** 누르는 소리를 내는 화면에 있고 효과음이 켜져 있으면 한 번만 만들어 둬요 (효과음을 껐다가 켜도 그때 만들어요) */
+function warmTapSounds() {
+  if (!tapZone || tapWarmed || !isSfxOn()) return;
+  tapWarmed = true;
+  TAP_FILES.forEach((f, k) => {
+    setTimeout(() => {
+      if (isSfxOn()) make(f);
+    }, TAP_WARM_DELAY_MS + k * PRELOAD_GAP_MS);
+  });
+}
 
 /** 효과음 플레이어를 자주 쓰는 것부터 하나씩 다 만들어 둬요 (첫 화면이 뜬 뒤 한 번 · 이미 만든 건 건너뛰어요) */
 export function preloadSfx() {
-  const early = [...HOME_FIRST, ...STUDY_NEXT];
-  const late = (Object.keys(FILES) as SfxFile[]).filter((f) => !early.includes(f));
+  const early = STUDY_FIRST;
+  const late = (Object.keys(FILES) as SfxFile[]).filter((f) => !early.includes(f) && !TAP_FILES.includes(f) && !SILENT.has(f));
   let at = 0;
   const plan = (list: SfxFile[], gap: number) =>
     list
@@ -220,6 +256,8 @@ export const isSfxOn = () => soundStore.get().on;
 
 function play(name: Sfx, noteKey?: string) {
   if (!soundStore.get().on) return;
+  // 누르는 소리는 라이브러리 · 학습 화면에서만 · 당겨서 새로고침 소리는 안 내요 (위 TAP_SOUNDS)
+  if ((TAP_SOUNDS.has(name) && !tapZone) || SILENT.has(name as SfxFile)) return;
   const file: SfxFile = name === 'card' ? (`card-${cardTurn++ % 3}` as SfxFile) : name === 'tap' && noteKey ? noteFor(noteKey) : name;
   holdSfx(LEN_MS[file] ?? 0);
   try {

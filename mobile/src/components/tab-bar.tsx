@@ -218,7 +218,8 @@ function TabButton({ tab, icon, label, isFocused, ref: _ref, onPress, ...props }
         if (isFocused) emitTabReselect(tab);
         onPress?.(e);
       }}
-      sound="nav"
+      // 아래 탭 바는 어디서나 조용히 (2026-12-09 사용자)
+      sound={false}
       accessibilityRole="tab"
       accessibilityLabel={label}
       accessibilityState={{ selected: isFocused }}
