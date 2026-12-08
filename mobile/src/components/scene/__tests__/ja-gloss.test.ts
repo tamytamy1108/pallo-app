@@ -1,5 +1,5 @@
 import { autoRuby, kanaRuby } from '@/data/ja/furigana';
-import { glossOf, JA_GLOSS_SENTENCES, readChunks, SCENE_GLOSS_SENTENCES, sceneGlossRoles } from '@/data/scenes/ja-gloss';
+import { glossOf, JA_GLOSS_SENTENCES, readChunks, sceneGlossSentences, sceneGlossRoles } from '@/data/scenes/ja-gloss';
 import { jaGlossNeeds } from '@/data/scenes/ja-gloss-needs';
 import { SCENE_CONTENT } from '@/data/situation-content';
 
@@ -61,7 +61,7 @@ describe('일본어 모든 난이도 낱말별 뜻 (B-2 통일)', () => {
   });
 
   it('json 표의 글은 모두 지금 콘텐츠에 있어요 (지운 글은 표에서도 빼요)', () => {
-    expect(SCENE_GLOSS_SENTENCES.filter((s) => !ALL.includes(s))).toEqual([]);
+    expect(sceneGlossSentences().filter((s) => !ALL.includes(s))).toEqual([]);
   });
 
   it('조각을 이으면 글과 같고 역할은 셋 중 하나 · 뜻이 있어요', () => {

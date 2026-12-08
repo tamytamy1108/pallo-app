@@ -6,7 +6,6 @@
  * 몸과 옷 빛깔이 비슷하면 옷이 안 보여요 — 남색 옷(정장 · 줄무늬 티 · 대학 후드)엔 보라 · 하늘 팔로로 말고 밝은 팔로로, 보라 후드엔 보라 팔로로 말고.
  */
 import { DEFAULT_HAIR_COLOR, type Avatar } from './my';
-import { SCENE_CONTENT } from './situation-content';
 
 const look = (body: string, bg: string, eq: Partial<Avatar['eq']>): Avatar => ({
   body,
@@ -78,11 +77,16 @@ export const STAFF_LOOKS: Record<string, Avatar> = {
   'ja-campus-8': look('pink', 'class', { hair: 'hr-long', eye: 'e-calm', face: 'f-glasses', wear: 'w-suit', acc: 'a-pearl' }), // 담당 교수님 Noriko
 };
 
-/** 직원(이름 · 직업) → 꾸민 모습. 장면 화면들은 Flow(who · role)만 들고 있어서 이걸로 찾아요 */
-const BY_STAFF: Record<string, Avatar> = Object.fromEntries(
-  Object.entries(STAFF_LOOKS).flatMap(([id, av]) => {
-    const f = SCENE_CONTENT[id]?.flow;
-    return f ? [[`${f.who}|${f.role}`, av]] : [];
-  }),
-);
-export const staffLookOf = (who: string, role: string): Avatar | undefined => BY_STAFF[`${who}|${role}`];
+/**
+ * 직원(이름 · 직업) → 꾸민 모습. 장면 화면들은 Flow(who · role)만 들고 있어서 이걸로 찾아요.
+ * 장면 콘텐츠(약 1.9MB)는 처음 찾을 때 불러와요 — 홈 지도가 이 파일을 거쳐 가서, 위에서 불러오면 앱을 켤 때 다 실행됐어요 (2026-12-08)
+ */
+let byStaff: Record<string, Avatar> | null = null;
+const byStaffOf = () =>
+  (byStaff ??= Object.fromEntries(
+    Object.entries(STAFF_LOOKS).flatMap(([id, av]) => {
+      const f = (require('./situation-content') as typeof import('./situation-content')).SCENE_CONTENT[id]?.flow;
+      return f ? [[`${f.who}|${f.role}`, av]] : [];
+    }),
+  ));
+export const staffLookOf = (who: string, role: string): Avatar | undefined => byStaffOf()[`${who}|${role}`];

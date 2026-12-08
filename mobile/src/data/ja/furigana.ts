@@ -3,7 +3,6 @@
  * 화면은 PText 가 한자 위에 작은 읽기로 그리고, 읽어 주기 · 채점은 표시를 빼고 써요.
  * 앞뒤로 겹치는 가나(送り仮名 · 조사)는 빼고 한자 덩어리에만: 旅行している《りょこうしている》 → 旅行《りょこう》している
  */
-import { SCENE_YOMI } from './scene-yomi';
 import type { JaLine, JaWord } from './types';
 
 const KANJI = /[㐀-鿿々]/;
@@ -165,8 +164,14 @@ export function kanaRuby(text: string) {
 /* ───────────── 읽기 사전으로 요미가나 (읽기 데이터가 없는 상황 맵 장면) ───────────── */
 
 
-const DICT = new Map(Object.entries(SCENE_YOMI));
-const MAX_KEY = Math.max(...[...DICT.keys()].map((k) => k.length));
+/** 읽기 사전(약 0.1MB)은 처음 쓸 때 만들어요 — 홈 지도가 이 파일을 거쳐 가서, 위에서 만들면 앱을 켤 때 실행됐어요 (2026-12-08) */
+let dictCache: { dict: Map<string, string>; maxKey: number } | null = null;
+function yomiDict() {
+  if (dictCache) return dictCache;
+  const dict = new Map(Object.entries((require('./scene-yomi') as typeof import('./scene-yomi')).SCENE_YOMI));
+  dictCache = { dict, maxKey: Math.max(...[...dict.keys()].map((k) => k.length)) };
+  return dictCache;
+}
 const IS_KANJI = /[㐀-鿿々〆ヶ]/;
 const IS_DIGIT = /[0-9０-９]/;
 /** 사전이 문맥을 못 가리는 말 (글 전체에서 고쳐요) */
@@ -208,9 +213,10 @@ const CONTEXT_FIX: [RegExp, string][] = [
 /** 한자 덩어리를 사전 낱말로 빈틈없이 덮어요 (긴 낱말 먼저 · 못 덮으면 null) */
 function cover(tok: string, p: number, end: number, bare = false): [string, string][] | null {
   if (p >= end) return [];
-  for (let L = Math.min(MAX_KEY, tok.length - p); L > 0; L--) {
+  const { dict, maxKey } = yomiDict();
+  for (let L = Math.min(maxKey, tok.length - p); L > 0; L--) {
     const k = tok.slice(p, p + L);
-    const r = DICT.get(k);
+    const r = dict.get(k);
     if (!r || !(IS_KANJI.test(k[0]) || IS_DIGIT.test(k[0]))) continue;
     // 숫자 뒤 조수사는 뒤 가나 문맥 낱말(人です → ひとです)을 안 써요: 3人です 는 にん
     if (bare && !/^[㐀-鿿々〆ヶ]+$/.test(k)) continue;
