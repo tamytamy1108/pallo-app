@@ -7,6 +7,8 @@ import type { ShadowTask } from '../lessons';
 /** 타입 단위로 정확히: sit 이 있는 갈래에선 me · own 이 undefined 뿐 (@ts-expect-error 는 그 줄의 다른 오류도 막을 수 있어서 같이 봐요) */
 type Expect<T extends true> = T;
 type WithSit = Extract<ShadowTask, { sit: object }>;
+/** sit 이름이 바뀌어 WithSit 이 never 가 되면 아래 두 확인이 아무것도 막지 못해요 — 그때 여기서 먼저 실패해요 */
+export type SitBranchExists = Expect<[WithSit] extends [never] ? false : true>;
 export type SitBlocksMe = Expect<[WithSit['me']] extends [undefined] ? true : false>;
 export type SitBlocksOwn = Expect<[WithSit['own']] extends [undefined] ? true : false>;
 
