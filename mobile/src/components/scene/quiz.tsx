@@ -211,12 +211,12 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
     <View style={styles.flex}>
       <ScrollView ref={answerScrollRef} style={styles.flex} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {/* 문제 위 회색 안내 줄은 뺐어요 — 스터디 맵 고르기와 같게 (사용자 결정 2026-12-03) */}
-        {/* 문제는 스터디 맵 고르기처럼 칸 없이 글자로 · 빈칸 문장 · 상황 설명만 흰 문장 칸에 */}
+        {/* 문제는 스터디 맵 고르기처럼 칸 없이 글자로 · 빈칸 문장만 흰 문장 칸에 */}
         <View style={styles.qc}>
           <View style={styles.qcTop}>
-            <Part part={item.top} top revealed={!!done} />
+            <Part part={item.top} revealed={!!done} />
           </View>
-          {/* 직원 말풍선은 흰 칸 없이 그대로 (어느 레벨이든 · 사용자 결정 2026-12-09) — 빈칸 문장 · 상황 설명만 흰 칸 */}
+          {/* 직원 말풍선은 흰 칸 없이 그대로 (어느 레벨이든 · 사용자 결정 2026-12-09) — 흰 칸은 빈칸 문장만 */}
           {item.q?.k === 'bubble' ? (
             <View style={styles.qcTop}>
               <Part part={item.q} revealed={!!done} />
@@ -272,7 +272,7 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
   );
 }
 
-/** 힌트에 쓸 문제 속 일본어: 상대의 말 (Lv.4 는 글자 없이) 또는 빈칸 문장 */
+/** 힌트에 쓸 문제 속 일본어: 상대의 말 또는 빈칸 문장 */
 /** 문제 화면에 이미 보이는 것: 일본어 글(위 칸 → 보기 순서로 그려요)의 한자 읽기가 다 달리는지 · 한국어 글 */
 function shownOf(item: QuizItem, opts: string[], annotate: ReturnType<typeof useJaRuby>) {
   const drawn: string[] = [];
@@ -281,7 +281,6 @@ function shownOf(item: QuizItem, opts: string[], annotate: ReturnType<typeof use
   for (const p of [item.top, item.q]) {
     if (!p) continue;
     if (p.k === 'bubble') {
-      if (p.hide) continue;
       sayReadShown = sayReadShown && (annotate?.allRead?.(p.line, [...drawn]) ?? false);
       drawn.push(p.line);
     } else if (p.k === 'blank') {
@@ -298,14 +297,14 @@ function shownOf(item: QuizItem, opts: string[], annotate: ReturnType<typeof use
 function quizSay(item: QuizItem) {
   const parts = [item.top, item.q];
   const bub = parts.find((p) => p?.k === 'bubble');
-  if (bub?.k === 'bubble') return { say: bub.line, sayShown: !bub.hide };
+  if (bub?.k === 'bubble') return { say: bub.line, sayShown: true };
   const blank = parts.find((p) => p?.k === 'blank');
   if (blank?.k === 'blank') return { say: `${blank.before}＿＿${blank.after}`, sayShown: true, sayIsQuestion: true };
   return {};
 }
 
 /** 문제 칸 하나 (.sq-word · .st-prompt · .sq-ctx · 빈칸 문장 · 말풍선) */
-function Part({ part, top, fill, revealed = false }: { part: QuizPart; top?: boolean; fill?: { word: string; ok: boolean }; revealed?: boolean }) {
+function Part({ part, fill, revealed = false }: { part: QuizPart; fill?: { word: string; ok: boolean }; revealed?: boolean }) {
   const { noListen } = useLearnPrefs();
   const say = useSay();
   const rubyCtx = useJaRuby();
@@ -318,7 +317,7 @@ function Part({ part, top, fill, revealed = false }: { part: QuizPart; top?: boo
       return <PText style={styles.prompt}>{part.text}</PText>;
     case 'ctx':
       return (
-        <PText style={top ? styles.ctx : [styles.ctxSub, styles.center]} color={top ? Colors.ink : SUB}>
+        <PText style={styles.ctx} color={Colors.ink}>
           {part.text}
         </PText>
       );
@@ -362,18 +361,12 @@ function Part({ part, top, fill, revealed = false }: { part: QuizPart; top?: boo
       );
     case 'bubble': {
       const gloss = revealed && isJaText(part.line) ? sceneGloss(part.line) : undefined;
-      // Lv.4: 글자 없이 듣기만 (답한 뒤에도 그대로) — 소리를 끄면 상대의 말을 글로 보여 줘요 (정답이 아니라 질문이라서)
-      const hidden = part.hide && !noListen;
       return (
         <View style={[styles.bub, noListen && styles.bubNoSpk]}>
           <PText style={styles.bubWho} color={SUB}>
             {part.who}
           </PText>
-          {hidden ? (
-            <PText style={styles.bubHid} color={SUB}>
-              듣고 답해요 · 스피커를 눌러 다시 들어요
-            </PText>
-          ) : revealed && gloss ? (
+          {revealed && gloss ? (
             // 대답한 뒤: 일본어는 낱말별 뜻 조각 (롤플레이 · 미션 대화와 같은 규칙 · 사용자 요청 2026-12-05)
             <GlossLine sentence={part.line} chunks={gloss} script={script} size={15} />
           ) : (
@@ -470,7 +463,6 @@ const styles = StyleSheet.create({
   word: { flex: 1, fontFamily: Font.body900, fontSize: 23, lineHeight: 30, letterSpacing: -0.3 },
   prompt: { flex: 1, fontFamily: Font.body900, fontSize: 22, lineHeight: 30, letterSpacing: -0.3 },
   ctx: { flex: 1, ...SIT_LINE },
-  ctxSub: { fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.5 },
   blankLine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 16 * 1.6 },
   blankRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'center', columnGap: 5, rowGap: 2 },
   blk: { width: 64, height: 18, borderBottomWidth: 3, borderColor: Colors.ink },
@@ -481,7 +473,6 @@ const styles = StyleSheet.create({
   bubNoSpk: { paddingRight: 14 },
   bubWho: { fontFamily: Font.display, fontSize: 10, lineHeight: 14, letterSpacing: 0.6 },
   bubLine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 16 * 1.4 },
-  bubHid: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19 },
   // 듣기 버튼: 칸 안 오른쪽 · 세로 가운데 (top '50%' + 음수 margin 은 폰에서 칸 위로 삐져나와서 위아래를 채워 가운데로 · 2026-12-04)
   sqSpk: { position: 'absolute', right: 8, top: 0, bottom: 0, justifyContent: 'center' },
   opts: { gap: 10 },

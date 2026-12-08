@@ -14,6 +14,14 @@ import { pickedAll } from '../../scene/_scene';
  * 말하기(마이크)는 기기 음성 인식이라 웹에선 쓰기/고르기로 본다. 끝내면 축하 화면 → 다음 단계 또는 장면 화면.
  */
 const at = (step: string, id = 'travel-1') => ({ route: { params: { id, step }, pathname: `/scene/${id}/${step}` } });
+/** 문제 순서 · 보기 순서를 늘 같게 (첫 문제 = 직원 말풍선이 있는 문제) — 스크린샷 · QA 가 매번 같은 화면을 봐요 */
+const fixedShuffle = () => {
+  const real = Math.random;
+  Math.random = () => 0;
+  return () => {
+    Math.random = real;
+  };
+};
 const tapFirst = (name: RegExp | string) => async () => {
   await userEvent.click((await within(document.body).findAllByRole('button', { name }))[0]);
 };
@@ -49,11 +57,11 @@ export const Quiz: Story = { parameters: at('exq') };
 /** 상황 퀴즈 — 처음 기기에서도 바로 하 */
 export const QuizFirstVisit: Story = { parameters: at('exq'), beforeEach: freshDevice() };
 /** 상황 퀴즈 — 난이도 상 (직원 말 듣고 대답) */
-export const QuizHigh: Story = { parameters: at('exq'), beforeEach: () => setQuizLevel(0, 3) };
+export const QuizHigh: Story = { parameters: at('exq'), beforeEach: [() => setQuizLevel(0, 3), fixedShuffle] };
 /** 상황 퀴즈 · 중급 (상황 줄 + 직원 말풍선 · 흰 칸 없이) */
-export const QuizLevel2: Story = { parameters: at('exq'), beforeEach: () => setQuizLevel(0, 2) };
+export const QuizLevel2: Story = { parameters: at('exq'), beforeEach: [() => setQuizLevel(0, 2), fixedShuffle] };
 /** 상황 퀴즈 · 일본어 중급 */
-export const QuizJaLevel2: Story = { parameters: at('exq', 'ja-travel-1'), beforeEach: () => setQuizLevel(1, 2) };
+export const QuizJaLevel2: Story = { parameters: at('exq', 'ja-travel-1'), beforeEach: [() => setQuizLevel(1, 2), fixedShuffle] };
 /** 상황 퀴즈 — 멈춘 곳(7번째)부터 */
 export const QuizResumed: Story = {
   parameters: at('exq'),

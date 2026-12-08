@@ -62,7 +62,7 @@ describe('quizItems — 모든 장면 · 하 · 중 · 상', () => {
       quizItems(c, 3).forEach((it, i) => {
         const line = c.quiz[i][1];
         if (line) {
-          expect(it.top).toMatchObject({ k: 'bubble', line, hide: false, voice: c.flow.who });
+          expect(it.top).toMatchObject({ k: 'bubble', line, voice: c.flow.who });
           expect(it.auto).toBe(line);
         } else expect(it.top.k).toBe('ctx');
       });
