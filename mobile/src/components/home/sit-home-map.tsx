@@ -59,8 +59,9 @@ type Point = { x: number; y: number };
 const CHIP_BEIGE = '#F1EBDC';
 /** NEW 글자 색 (라이브러리 상황 맵 칩과 같아요) */
 const NEW_PINK = '#E0486E';
-/** 어두운 계절 카드(크리스마스)의 '새 맵 · 커밍순' 칩: 회색은 초록 위에서 안 보여서 카드 크림(XMAS.cream #FFF8E8)을 흐리게 (2026-12-09 사용자) */
-const SOON_ON_DARK = { text: 'rgba(255,248,232,0.8)', border: 'rgba(255,248,232,0.6)' };
+/** 어두운 계절 카드(크리스마스)의 '새 맵 · 커밍순' 칩: 회색은 초록 위에서 안 보여서 카드 크림(theme.cream)을 흐리게 — 글자 0.8 · 점선 0.6 (2026-12-09 사용자) */
+const SOON_TEXT_ALPHA = 'CC';
+const SOON_BORDER_ALPHA = '99';
 const SIT_LANGS: number[] = [LANG_INDEX.en, ...(LAUNCH.japaneseSituation ? [LANG_INDEX.ja] : [])];
 
 // 첫 정류장 위 팔로로가 진도 막대에 닿지 않게 (캐릭터는 카드 선 안쪽에)
@@ -271,8 +272,8 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                     onPress={() => showToast('다음 상황 맵을 준비하고 있어요')}
                     accessibilityRole="button"
                     accessibilityLabel={`${x.title} · ${x.when}`}
-                    style={({ pressed }) => StyleSheet.flatten([styles.chap, local.chipSoon, theme && { borderColor: SOON_ON_DARK.border }, pressed && local.chipDown])}>
-                    <PText style={styles.chapTextKo} color={theme ? SOON_ON_DARK.text : '#8C8597'}>
+                    style={({ pressed }) => StyleSheet.flatten([styles.chap, local.chipSoon, theme && { borderColor: theme.cream + SOON_BORDER_ALPHA }, pressed && local.chipDown])}>
+                    <PText style={styles.chapTextKo} color={theme ? theme.cream + SOON_TEXT_ALPHA : '#8C8597'}>
                       {x.title} · {x.when}
                     </PText>
                   </Pressable>
