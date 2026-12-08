@@ -1326,3 +1326,20 @@ SCENARIOS.push({
     ...BASIC,
   ],
 });
+
+// ---- 이벤트 목록 줄: 날짜 · 장소가 길면 다음 줄로 (2026-12-09 사용자 '문구 길면 아래줄로 줄바꿈') ----
+SCENARIOS.push({
+  id: 'event-row-place-wraps',
+  title: '이벤트 목록 줄: 긴 장소(제주 애월 게스트하우스 · 김포공항 집결)가 … 없이 두 줄로 · 줄 높이는 썸네일 그대로',
+  who: 'linked',
+  path: '/event',
+  widths: [360, 390],
+  steps: [['untilText', '제주 영어 캠프 1박 2일'], ['wait', 600]],
+  expect: [
+    [
+      'js',
+      "(() => { const e = [...document.querySelectorAll('div,span')].find((d) => d.childElementCount === 0 && d.textContent.includes('김포공항 집결')); if (!e) return '장소 줄이 없어요'; const h = e.getBoundingClientRect().height; if (h < 30) return `장소 줄이 한 줄이에요 (${Math.round(h)})`; return e.scrollHeight <= e.clientHeight + 1 || '장소 줄이 … 로 잘렸어요'; })()",
+    ],
+    ...BASIC,
+  ],
+});

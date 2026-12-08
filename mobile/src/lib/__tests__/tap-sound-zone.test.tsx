@@ -13,7 +13,9 @@ jest.mock('expo-router', () => ({ usePathname: () => mockPath }));
 jest.mock('@/state/app-prefs', () => ({ mockOnlyPersist: () => undefined, savePrefs: () => Promise.resolve() }));
 
 // eslint-disable-next-line import/first
-import { renderHook } from '@testing-library/react-native';
+import { render, renderHook } from '@testing-library/react-native';
+// eslint-disable-next-line import/first
+import { useEffect } from 'react';
 // eslint-disable-next-line import/first
 import { flushTapSound, setTapSoundZone, sfx, tapSound } from '../feedback';
 // eslint-disable-next-line import/first
@@ -76,6 +78,23 @@ test('화면 주소가 바뀌면 (루트 레이아웃 useTapSoundZone) 그 화�
   mockPath = '/me/settings';
   await view.rerender({});
   sfx('tap');
+  expect(played).toHaveLength(1);
+  await view.unmount();
+});
+
+test('새 화면이 열리며 제 effect 에서 내는 누르는 소리도 새 화면 기준이에요 (라이브러리 → 마이: 조용)', async () => {
+  function Screen() {
+    useEffect(() => sfx('pick'), []);
+    return null;
+  }
+  function Root({ path }: { path: string }) {
+    mockPath = path;
+    useTapSoundZone();
+    return <Screen key={path} />;
+  }
+  const view = await render(<Root path="/library" />);
+  expect(played).toHaveLength(1);
+  await view.rerender(<Root path="/me" />);
   expect(played).toHaveLength(1);
   await view.unmount();
 });

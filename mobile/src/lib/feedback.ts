@@ -162,6 +162,8 @@ function warmTapSounds() {
   TAP_FILES.forEach((f, k) => {
     setTimeout(() => {
       if (isSfxOn()) make(f);
+      // 만드는 사이 효과음을 껐으면 다음에 켤 때 다시 만들어요
+      else tapWarmed = false;
     }, TAP_WARM_DELAY_MS + k * PRELOAD_GAP_MS);
   });
 }
