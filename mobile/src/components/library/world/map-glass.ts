@@ -1,4 +1,5 @@
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
+import { Platform, type ViewStyle } from 'react-native';
 
 import { createStore } from '@/lib/store';
 
@@ -19,3 +20,12 @@ export function useGlassDark() {
   const dark = mapGlass.useStore((s) => s.dark);
   return dark && LIQUID;
 }
+
+/**
+ * 지도 위 유리 칸 바탕 — 아래 카드(상황 맵 퀘스트 · 스터디 맵 섬)와 왼쪽 아래 퀘스트 이름 알약이 같이 써요 (2026-12-09 사용자 "글라시로").
+ * 웹은 흐림이 있어서 45%, 폰은 흐림이 없어 글자가 읽히게 62% (유리는 40% 이상 · 디자인 기준).
+ */
+export const MAP_GLASS: ViewStyle =
+  Platform.OS === 'web'
+    ? ({ backgroundColor: 'rgba(255,255,255,0.45)', backdropFilter: 'blur(18px) saturate(1.4)', WebkitBackdropFilter: 'blur(18px) saturate(1.4)' } as ViewStyle)
+    : { backgroundColor: 'rgba(255,255,255,0.62)' };

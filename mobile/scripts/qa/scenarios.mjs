@@ -1343,3 +1343,24 @@ SCENARIOS.push({
     ...BASIC,
   ],
 });
+
+// ---- 이벤트 목록 줄: 제목이 두 줄이면 장소는 한 줄 (2026-12-09 사용자 '카드 아래 흰 여백') ----
+// 글자를 넓혀 제목을 두 줄로 만들어도 줄 높이 = 썸네일 120 + 안쪽 20 + 테두리 4 (글 칸이 썸네일보다 길어져 아래 흰 여백이 생겼어요)
+SCENARIOS.push({
+  id: 'event-row-two-line-title',
+  title: '이벤트 목록 줄: 제목 두 줄이면 날짜 · 장소 한 줄 — 썸네일 아래 흰 여백 없음',
+  who: 'linked',
+  path: '/event',
+  widths: [360, 390],
+  steps: [
+    ['untilText', '제주 영어 캠프 1박 2일'],
+    ['js', "(() => { const s = document.createElement('style'); s.textContent = '[dir=auto]{letter-spacing:6px !important}'; document.head.appendChild(s); return true; })()"],
+    ['wait', 1200],
+  ],
+  expect: [
+    [
+      'js',
+      "(() => { const p = [...document.querySelectorAll('div,span')].find((d) => d.childElementCount === 0 && d.textContent.includes('김포공항 집결')); if (!p) return '장소 줄이 없어요'; let row = p; while (row && !(parseFloat(getComputedStyle(row).borderTopWidth) === 2 && getComputedStyle(row).borderRadius === '18px')) row = row.parentElement; if (!row) return '줄 카드를 못 찾았어요'; const h = Math.round(row.getBoundingClientRect().height); return Math.abs(h - 144) <= 1 || `줄 높이 ${h} (썸네일 기준 144 여야 해요 · 아래 흰 여백)`; })()",
+    ],
+  ],
+});
