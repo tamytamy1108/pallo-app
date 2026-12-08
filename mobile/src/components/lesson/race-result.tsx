@@ -160,7 +160,7 @@ function Scene({ W, N, nDone, all, timeUp }: { W: number; N: number; nDone: numb
   useEffect(() => {
     if (!timeUp || all) return;
     const at = still ? 0 : RUN_DELAY + runMs;
-    warmSfx(['aww']); // 앱을 켤 때 미리 만들지 않는 소리라 지금 만들어 둬요 (제때 나게)
+    warmSfx(['aww']); // 맨 나중에 미리 만드는 소리라 아직이면 지금 만들어 둬요 (제때 나게)
     const t = setTimeout(() => sfx('aww'), at);
     return () => clearTimeout(t);
   }, [timeUp, all, still, runMs]);

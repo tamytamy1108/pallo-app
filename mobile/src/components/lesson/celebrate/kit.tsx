@@ -208,7 +208,7 @@ export function useSceneSound(cues: readonly (readonly [Sfx, number])[]) {
   const key = cues.map(([s, t]) => `${s}@${t}`).join(',');
   useEffect(() => {
     if (!key) return;
-    // 장면 소리(휙 · 화르륵 · 점수 줄 마림바 …)는 앱을 켤 때 미리 만들지 않아요 → 장면이 뜰 때 만들어 두면 제때 나요
+    // 장면 소리(휙 · 화르륵 · 점수 줄 마림바 …)는 첫 화면 뒤 맨 나중에 미리 만들어요 → 앱을 켜자마자 이 장면이면 아직일 수 있어서 지금 만들어 둬요 (제때 나게)
     warmSfx(key.split(',').map((c) => c.split('@')[0] as Sfx));
     const timers = key.split(',').map((c) => {
       const [s, t] = c.split('@');
