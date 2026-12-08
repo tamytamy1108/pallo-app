@@ -101,26 +101,36 @@ export function nextStepAfter<S extends AnyStepDef>(cur: S, isDone: (id: S['id']
 /* ───────────── 레슨 진행기 문제 (프로토타입 TKV.*) ───────────── */
 
 /** 따라 말하기: 한국어 뜻을 보고 섞인 단어 카드를 말로(또는 눌러서) 순서대로 이어요 */
-export type ShadowTask = {
+export type ShadowTask = ShadowBase & ShadowLead;
+/**
+ * 문장 위에 무엇을 그리나: 상황 한 줄(sit · 상황 맵 미션 익히기) 또는 내 역할 말풍선(me) · 내 이야기 문구(own).
+ * sit 이 있으면 me · own 자리를 대신 그려서 같이 쓸 수 없어요 — 타입으로 막아요
+ */
+type ShadowLead =
+  | {
+      /** 위 상황 한 줄 — 머리 대신 상황 퀴즈 문제칸의 상황 줄과 같은 글씨로. label: 화면 읽기용 (미션 n / N · 난이도 + 상황) */
+      sit: { text: string; label: string };
+      me?: never;
+      own?: never;
+    }
+  | {
+      sit?: never;
+      /** My Story 따라 읽기: 내가 쓴 문장이라 뜻이 없어요 — 말하기에선 문장을 보여 주고, 단어 카드에선 답이 보이지 않게 몇 번째 문장인지만 */
+      own?: { no: number; total: number };
+      /** 내 역할 (대화문 역할 연기) — 노랑 말풍선에 뜻, 오른쪽에 내 인물 얼굴 */
+      me?: string;
+    };
+type ShadowBase = {
   type: 'shadow';
   en: string;
   ko: string;
   kick?: string;
   /** 위 머리: 오늘의 패턴 n · 예문 k/3 */
   head?: { kicker: string; pattern: string; short: string; meaning: string };
-  /**
-   * 위 상황 한 줄 (상황 맵 미션 익히기) — 머리 대신 상황 퀴즈 문제칸의 상황 줄과 같은 글씨로.
-   * label: 화면 읽기용 (미션 n / N · 난이도 + 상황). me · own 과 같이 쓰지 않아요 — sit 이 있으면 내 역할 말풍선 · 내 이야기 문구 대신 그려요
-   */
-  sit?: { text: string; label: string };
   /** 패턴 부분 (보라 밑줄) */
   focus?: RegExp | null;
   /** 앞사람 대사 (대화문 역할 연기) */
   ctx?: { who: string; en: string; ko: string } | null;
-  /** My Story 따라 읽기: 내가 쓴 문장이라 뜻이 없어요 — 말하기에선 문장을 보여 주고, 단어 카드에선 답이 보이지 않게 몇 번째 문장인지만 */
-  own?: { no: number; total: number };
-  /** 내 역할 (대화문 역할 연기) — 노랑 말풍선에 뜻, 오른쪽에 내 인물 얼굴 */
-  me?: string;
   /** My Story 따라 읽기: 한 문장씩 · 맞춘 문장만 글자로, 남은 문장은 회색 점선 */
   para?: { ss: string[]; k: number; all: string } | null;
   /** 전구 힌트 (일본어 상황 맵 미션 · 교재): 누를 때마다 하나씩 */

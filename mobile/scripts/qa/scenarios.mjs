@@ -1223,26 +1223,32 @@ SCENARIOS.push(
 // ---- 미션 익히기 위 상황 한 줄 (2026-12-09 사용자 결정) ----
 SCENARIOS.push(
   ...[
-    ['pages-scene-step--mission', 'en', '직원이 원하는 자리를 물어봐요', '창가 자리 받기'],
-    ['pages-scene-step--mission-ja', 'ja', '심사관이 왜 왔는지 물어요', '여행 목적 말하기'],
+    ['pages-scene-step--mission', 'en', '직원이 원하는 자리를 물어봐요', '창가 자리 받기', '초급'],
+    ['pages-scene-step--mission-ja', 'ja', '심사관이 왜 왔는지 물어요', '여행 목적 말하기', '초급'],
     // 중급: 두 문장이라 카드가 많아요 — 엄지 자리 · 넘침도 BASIC 으로 봐요
-    ['pages-scene-step--mission-level-2', 'en-l2', '직원이 원하는 자리를 물어봐요', '창가 자리 받기'],
-    ['pages-scene-step--mission-high', 'en-l3', '직원이 원하는 자리를 물어봐요', '창가 자리 받기'],
-    ['pages-scene-step--mission-ja-level-2', 'ja-l2', '심사관이 왜 왔는지 물어요', '여행 목적 말하기'],
-    ['pages-scene-step--mission-ja-high', 'ja-l3', '심사관이 왜 왔는지 물어요', '여행 목적 말하기'],
-  ].map(([story, lang, sit, mission]) => ({
+    ['pages-scene-step--mission-level-2', 'en-l2', '직원이 원하는 자리를 물어봐요', '창가 자리 받기', '중급'],
+    ['pages-scene-step--mission-high', 'en-l3', '직원이 원하는 자리를 물어봐요', '창가 자리 받기', '고급'],
+    ['pages-scene-step--mission-ja-level-2', 'ja-l2', '심사관이 왜 왔는지 물어요', '여행 목적 말하기', '중급'],
+    ['pages-scene-step--mission-ja-high', 'ja-l3', '심사관이 왜 왔는지 물어요', '여행 목적 말하기', '고급'],
+  ].map(([story, lang, sit, mission, tier]) => ({
     id: `story-sitmap-mission-sit-${lang}`,
     title: `(스토리) 미션 익히기: 미션 이름 '${mission}' 없이 상황 한 줄 '${sit}'로 시작해요`,
     story,
     widths: PHONES,
-    expect: [['text', sit], ['noText', mission], ...BASIC],
+    expect: [
+      ['text', sit],
+      ['noText', mission],
+      // 화면 읽기: 상황 줄이 제목(header)으로 '미션 1 / 3 · 난이도. 상황' 을 읽어요
+      ['js', `[...document.querySelectorAll('[role=heading]')].some((e) => e.getAttribute('aria-label') === ${JSON.stringify(`미션 1 / 3 · ${tier}. ${sit}`)}) || '상황 줄 화면 읽기 라벨이 달라요'`],
+      ...BASIC,
+    ],
   })),
 );
 
 // ---- 상황 퀴즈 직원 말풍선은 흰 칸 없이 (2026-12-09 사용자 결정 · 어느 레벨이든) ----
 const BUBBLE_NO_WHITE_BOX = `(() => {
-  const bubs = [...document.querySelectorAll('div')].filter((e) => getComputedStyle(e).backgroundColor === 'rgb(243, 238, 255)');
-  if (!bubs.length) return '직원 말풍선이 안 보여요';
+  const bubs = [...document.querySelectorAll('[data-testid="quiz-bubble"]')];
+  if (!bubs.length) return '직원 말풍선이 안 보여요 (첫 문제가 말풍선 문제가 아니에요 — 스토리 fixedShuffle · 장면 데이터 순서 확인)';
   for (const b of bubs) {
     let p = b.parentElement;
     for (let k = 0; k < 3 && p; k++, p = p.parentElement) if (getComputedStyle(p).backgroundColor === 'rgb(255, 255, 255)') return '직원 말풍선이 흰 칸 안에 있어요';
@@ -1254,6 +1260,7 @@ SCENARIOS.push(
     ['pages-scene-step--quiz-level-2', 'en-l2'],
     ['pages-scene-step--quiz-ja-level-2', 'ja-l2'],
     ['pages-scene-step--quiz-high', 'en-l3'],
+    ['pages-scene-step--quiz-ja-high', 'ja-l3'],
   ].map(([story, lv]) => ({
     id: `story-sitmap-quiz-bubble-${lv}`,
     title: `(스토리) 상황 퀴즈 ${lv}: 직원 말풍선이 흰 칸 없이 바로 놓여요`,

@@ -217,12 +217,8 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
             <Part part={item.top} revealed={!!done} />
           </View>
           {/* 직원 말풍선은 흰 칸 없이 그대로 (어느 레벨이든 · 사용자 결정 2026-12-09) — 흰 칸은 빈칸 문장만 */}
-          {item.q?.k === 'bubble' ? (
-            <View style={styles.qcTop}>
-              <Part part={item.q} revealed={!!done} />
-            </View>
-          ) : item.q ? (
-            <View style={styles.qcQ}>
+          {item.q ? (
+            <View style={item.q.k === 'bubble' ? styles.qcTop : styles.qcQ}>
               <Part part={item.q} fill={done ? { word: done, ok } : undefined} revealed={!!done} />
             </View>
           ) : null}
@@ -272,7 +268,6 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
   );
 }
 
-/** 힌트에 쓸 문제 속 일본어: 상대의 말 또는 빈칸 문장 */
 /** 문제 화면에 이미 보이는 것: 일본어 글(위 칸 → 보기 순서로 그려요)의 한자 읽기가 다 달리는지 · 한국어 글 */
 function shownOf(item: QuizItem, opts: string[], annotate: ReturnType<typeof useJaRuby>) {
   const drawn: string[] = [];
@@ -294,6 +289,7 @@ function shownOf(item: QuizItem, opts: string[], annotate: ReturnType<typeof use
   return { sayReadShown, optsReadShown, koShown };
 }
 
+/** 힌트에 쓸 문제 속 일본어: 상대의 말 또는 빈칸 문장 */
 function quizSay(item: QuizItem) {
   const parts = [item.top, item.q];
   const bub = parts.find((p) => p?.k === 'bubble');
@@ -362,7 +358,7 @@ function Part({ part, fill, revealed = false }: { part: QuizPart; fill?: { word:
     case 'bubble': {
       const gloss = revealed && isJaText(part.line) ? sceneGloss(part.line) : undefined;
       return (
-        <View style={[styles.bub, noListen && styles.bubNoSpk]}>
+        <View testID="quiz-bubble" style={[styles.bub, noListen && styles.bubNoSpk]}>
           <PText style={styles.bubWho} color={SUB}>
             {part.who}
           </PText>

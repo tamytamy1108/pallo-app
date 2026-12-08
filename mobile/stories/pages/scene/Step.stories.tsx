@@ -14,7 +14,10 @@ import { pickedAll } from '../../scene/_scene';
  * 말하기(마이크)는 기기 음성 인식이라 웹에선 쓰기/고르기로 본다. 끝내면 축하 화면 → 다음 단계 또는 장면 화면.
  */
 const at = (step: string, id = 'travel-1') => ({ route: { params: { id, step }, pathname: `/scene/${id}/${step}` } });
-/** 문제 순서 · 보기 순서를 늘 같게 (첫 문제 = 직원 말풍선이 있는 문제) — 스크린샷 · QA 가 매번 같은 화면을 봐요 */
+/**
+ * 문제 순서 · 보기 순서를 늘 같게 — 스크린샷 · QA 가 매번 같은 화면을 봐요.
+ * 섞는 순서만 고정해요: 첫 문제가 직원 말풍선 문제인 건 지금 장면 데이터 순서 덕이라, 데이터가 바뀌면 QA(story-sitmap-quiz-bubble-*)가 '말풍선이 안 보여요'로 알려 줘요
+ */
 const fixedShuffle = () => {
   const real = Math.random;
   Math.random = () => 0;
@@ -62,6 +65,8 @@ export const QuizHigh: Story = { parameters: at('exq'), beforeEach: [() => setQu
 export const QuizLevel2: Story = { parameters: at('exq'), beforeEach: [() => setQuizLevel(0, 2), fixedShuffle] };
 /** 상황 퀴즈 · 일본어 중급 */
 export const QuizJaLevel2: Story = { parameters: at('exq', 'ja-travel-1'), beforeEach: [() => setQuizLevel(1, 2), fixedShuffle] };
+/** 상황 퀴즈 · 일본어 고급 */
+export const QuizJaHigh: Story = { parameters: at('exq', 'ja-travel-1'), beforeEach: [() => setQuizLevel(1, 3), fixedShuffle] };
 /** 상황 퀴즈 — 멈춘 곳(7번째)부터 */
 export const QuizResumed: Story = {
   parameters: at('exq'),

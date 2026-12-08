@@ -107,3 +107,10 @@ describe('optionsOf', () => {
     expect(optionsOf(item('初めて', ['始めて', '後で', 'まだ']), look)).toEqual(['初めて', '後で', 'まだ']);
   });
 });
+
+describe('quizItems — 단계에 없는 Lv.4', () => {
+  it('4 가 들어와도 고급(3)과 같은 문제 (글자 없이 듣기만 하는 문제는 뺐어요 · 2026-12-09)', () => {
+    const shape = (it: QuizItem) => [it.kick, it.top.k, it.q?.k ?? '-', it.ans];
+    for (const [, c] of SCENES) expect(quizItems(c, 4).map(shape)).toEqual(quizItems(c, 3).map(shape));
+  });
+});
