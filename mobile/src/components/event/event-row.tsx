@@ -45,7 +45,8 @@ export function EventRow({ e, onOpen, feeLabel }: { e: EventItem; onOpen?: () =>
         <PText numberOfLines={2} style={styles.t}>
           {e.title}
         </PText>
-        <PText numberOfLines={1} style={styles.m}>
+        {/* 장소가 길면 다음 줄로 (두 줄까지 · 2026-12-09 사용자) — 줄마다 높이가 달라도 되는 세로 목록이에요 */}
+        <PText numberOfLines={2} style={styles.m}>
           {joinDots(`${monthDay(e)} ${e.wd}`, e.place)}
         </PText>
         <View style={styles.sp} />
