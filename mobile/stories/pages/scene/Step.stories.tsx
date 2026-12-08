@@ -3,6 +3,7 @@ import { userEvent, within } from 'storybook/test';
 
 import SceneStepScreen from '@/app/(app)/scene/[id]/[step]';
 import { saveQuizPos, setQuizLevel } from '@/components/scene/scene-store';
+import type { QuizLevel } from '@/data/situation';
 import { setNoListen, setNoSpeak } from '@/state/learn-prefs';
 
 import { LOADING_FOREVER } from '../../_support/api';
@@ -67,6 +68,21 @@ export const QuizLevel2: Story = { parameters: at('exq'), beforeEach: [() => set
 export const QuizJaLevel2: Story = { parameters: at('exq', 'ja-travel-1'), beforeEach: [() => setQuizLevel(1, 2), fixedShuffle] };
 /** 상황 퀴즈 · 일본어 고급 */
 export const QuizJaHigh: Story = { parameters: at('exq', 'ja-travel-1'), beforeEach: [() => setQuizLevel(1, 3), fixedShuffle] };
+/**
+ * 상황 퀴즈 · 고른 문제부터 (상황 맵 양식 기준 사진 찍기용) — iframe 주소에 &lv=2&first=7 을 붙여요.
+ * &end=1 이면 마지막(15번째) 문제부터 · 앞 14문제 중 처음 두 문제는 틀린 것으로 (결과 화면 찍기)
+ */
+const pickQuiz = (lang: number, sceneId: string) => () => {
+  const q = new URLSearchParams(window.location.search);
+  const lv = Number(q.get('lv') ?? 1) as QuizLevel;
+  const first = Number(q.get('first') ?? 0);
+  const all = Array.from({ length: 15 }, (_, k) => k);
+  setQuizLevel(lang, lv);
+  if (q.get('end') === '1') saveQuizPos(sceneId, { i: 14, right: 12, order: all, res: all.slice(0, 14).map((k) => k >= 2), lv });
+  else saveQuizPos(sceneId, { i: 0, right: 0, order: [first, ...all.filter((k) => k !== first)], res: [], lv });
+};
+export const QuizPick: Story = { parameters: at('exq'), beforeEach: [pickQuiz(0, 'travel-1'), fixedShuffle] };
+export const QuizJaPick: Story = { parameters: at('exq', 'ja-travel-1'), beforeEach: [pickQuiz(1, 'ja-travel-1'), fixedShuffle] };
 /** 상황 퀴즈 — 멈춘 곳(7번째)부터 */
 export const QuizResumed: Story = {
   parameters: at('exq'),
