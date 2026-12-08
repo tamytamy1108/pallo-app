@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { css } from 'react-native-reanimated';
+import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Pattern, Rect, Stop } from 'react-native-svg';
 
 import { XMAS } from '@/constants/season';
@@ -10,8 +10,10 @@ import { useDecoOnScreen } from './deco-on-screen';
 
 /*
  * 크리스마스 스터디 맵 장식 (프로토타입 renderSeason 의 xmas · E 종이 컷아웃).
- * 바탕 → 반짝이는 별 · 떨어지는 장식 → 아래 종이 숲 · 눈 언덕 은 맵 내용 뒤에,
+ * 바탕 → 별 · 떨어지는 장식 → 아래 종이 숲 · 눈 언덕 은 맵 내용 뒤에,
  * 전구 가랜드는 카드 맨 위 내용 앞에 깔려요.
+ * 움직이는 건 떨어지는 장식 8개뿐 — 별 · 전구는 반짝이지 않는 그림이에요. 홈에 끝없는 움직임이 100개쯤 돌아서
+ * 안드로이드에서 앱 전체가 느렸어요 (사용자 결정 2026-12-08: 배경은 그대로, 움직이는 장식만 줄이기).
  */
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -128,7 +130,11 @@ function XmasBackground({ width, height }: { width: number; height: number }) {
 /* ───────── 움직임 ───────── */
 
 type Falling = { shape: Shape; left: number; size: number; dur: number; phase: number; sway: number; swayDelay: number };
-type Star = { x: number; y: number; size: number; dur: number; delay: number; gold: boolean };
+type Star = { x: number; y: number; size: number; gold: boolean };
+/** 떨어지는 장식 수 (30 → 8 · 2026-12-08) */
+const PIECES = 8;
+/** 별 밝기 (반짝임 없이 · 예전 반짝임의 0.25 ~ 1 사이) */
+const STAR_OPACITY = 0.8;
 /** 장식이 피해 갈 자리 (카드 안 좌표 · pt): 퀘스트 동그라미 · 이름 */
 export type DecoBox = { x: number; y: number; w: number; h: number };
 
@@ -174,10 +180,11 @@ const swayKf = css.keyframes({
 
 /**
  * 위에서 아래로 떨어지면서 좌우로 흔들려요 (fall + sway).
- * CSS 애니메이션이라 브라우저 · 화면 스레드가 직접 그려요 (장식이 30개여도 끊기지 않게).
+ * CSS 애니메이션이라 브라우저 · 화면 스레드가 직접 그려요.
  * 처음엔 음수 delay 로 중간부터 시작해서 카드가 이미 장식으로 차 있어요.
+ * paused: 다른 화면 · 카드가 스크롤로 화면 밖이면 그 자리에서 멈춰요 (지웠다 다시 만들지 않아요 — 돌아올 때 멈칫하지 않게)
  */
-function FallingPiece({ p, height, still, hidden }: { p: Falling; height: number; still: boolean; hidden: [number, number][] }) {
+function FallingPiece({ p, height, paused, hidden }: { p: Falling; height: number; paused: boolean; hidden: [number, number][] }) {
   // 퀘스트 동그라미 · 이름 위를 지나는 동안은 스르르 사라져요 (hidden 구간)
   const fall = useMemo(() => {
     // [진행 0~1, 보이기 0|1] — 구간 사이는 FADE*3 보다 멀고, 처음 · 끝 FADE*2 안의 구간은 0 · 1 로 붙여 둬서 순서가 꼬이지 않아요
@@ -190,19 +197,24 @@ function FallingPiece({ p, height, still, hidden }: { p: Falling; height: number
     const at = (t: number) => -FALL_EDGE + t * (height + FALL_EDGE * 2);
     return css.keyframes(Object.fromEntries(stops.map(([t, opacity]) => [`${(t * 100).toFixed(3)}%`, { opacity, transform: [{ translateY: at(t) }] }])));
   }, [height, hidden]);
-  const fallAnim = still
-    ? {}
-    : { animationName: fall, animationDuration: `${Math.round(p.dur)}ms`, animationDelay: `-${Math.round(p.dur * p.phase)}ms`, animationIterationCount: 'infinite' as const, animationTimingFunction: 'linear' as const };
-  const swayAnim = still
-    ? {}
-    : {
-        animationName: swayKf,
-        animationDuration: `${Math.round(p.sway)}ms`,
-        animationDelay: `${Math.round(p.swayDelay)}ms`,
-        animationIterationCount: 'infinite' as const,
-        animationDirection: 'alternate' as const,
-        animationTimingFunction: 'ease-in-out' as const,
-      };
+  const playState = paused ? ('paused' as const) : ('running' as const);
+  const fallAnim = {
+    animationName: fall,
+    animationDuration: `${Math.round(p.dur)}ms`,
+    animationDelay: `-${Math.round(p.dur * p.phase)}ms`,
+    animationIterationCount: 'infinite' as const,
+    animationTimingFunction: 'linear' as const,
+    animationPlayState: playState,
+  };
+  const swayAnim = {
+    animationName: swayKf,
+    animationDuration: `${Math.round(p.sway)}ms`,
+    animationDelay: `${Math.round(p.swayDelay)}ms`,
+    animationIterationCount: 'infinite' as const,
+    animationDirection: 'alternate' as const,
+    animationTimingFunction: 'ease-in-out' as const,
+    animationPlayState: playState,
+  };
   return (
     <Animated.View style={[styles.piece, { left: `${p.left}%`, width: p.size, height: p.size }, fallAnim]}>
       <Animated.View style={swayAnim}>
@@ -210,23 +222,6 @@ function FallingPiece({ p, height, still, hidden }: { p: Falling; height: number
       </Animated.View>
     </Animated.View>
   );
-}
-
-/** 밝아졌다 어두워졌다 하는 반짝이 (CSS 애니메이션) — 새해 맵도 같이 써요 */
-export function Twinkle({ dur, delay, low, children, style, still }: { dur: number; delay: number; low: number; children: React.ReactNode; style: object; still: boolean }) {
-  const kf = useMemo(() => css.keyframes({ from: { opacity: low }, to: { opacity: 1 } }), [low]);
-  const anim = still
-    ? {}
-    : {
-        animationName: kf,
-        animationDuration: `${Math.round(dur / 2)}ms`,
-        animationDelay: `${Math.round(delay)}ms`,
-        animationIterationCount: 'infinite' as const,
-        animationDirection: 'alternate' as const,
-        animationTimingFunction: 'ease-in-out' as const,
-        opacity: low,
-      };
-  return <Animated.View style={[style, anim]}>{children}</Animated.View>;
 }
 
 /** 네 갈래 반짝 별 — 새해 맵도 같이 써요 */
@@ -276,16 +271,18 @@ function SnowForest() {
 
 /** 맵 내용 뒤: 바탕 · 별 · 떨어지는 장식 · 숲 */
 export function XmasBackLayer({ avoid = NO_BOXES }: { avoid?: DecoBox[] }) {
-  // 움직임 줄이기 · 다른 화면 · 카드가 스크롤로 화면 밖이면 멈춰요
+  // 움직임 줄이기면 떨어지는 장식을 안 보여 줘요 · 다른 화면 · 카드가 스크롤로 화면 밖이면 멈춰요
+  const reduced = useReducedMotion();
   const onScreen = useDecoOnScreen();
-  const still = useStill() || !onScreen;
+  const paused = useStill() || !onScreen;
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const [pieces] = useState<Falling[]>(() =>
-    Array.from({ length: 30 }, () => {
+    Array.from({ length: PIECES }, (_, k) => {
       const dur = rnd(12000, 18000);
       return {
         shape: SHAPES[Math.floor(Math.random() * SHAPES.length)],
-        left: rnd(2, 92),
+        // 수가 적어서 한쪽에 몰리지 않게 칸을 나눠 칸마다 하나씩
+        left: 2 + ((k + rnd(0.15, 0.85)) / PIECES) * 90,
         size: Math.round(rnd(18, 28)),
         dur,
         phase: Math.random(),
@@ -294,9 +291,9 @@ export function XmasBackLayer({ avoid = NO_BOXES }: { avoid?: DecoBox[] }) {
       };
     }),
   );
-  // 반짝이 후보를 넉넉히 뽑아 두고, 퀘스트 동그라미 · 이름과 겹치지 않는 것만 16개
+  // 별 후보를 넉넉히 뽑아 두고, 퀘스트 동그라미 · 이름과 겹치지 않는 것만 16개
   const [starPool] = useState<Star[]>(() =>
-    Array.from({ length: 40 }, (_, k) => ({ x: rnd(3, 94), y: rnd(2, 96), size: Math.round(rnd(7, 13)), dur: rnd(1600, 3000), delay: rnd(0, 3000), gold: k % 3 === 0 })),
+    Array.from({ length: 40 }, (_, k) => ({ x: rnd(3, 94), y: rnd(2, 96), size: Math.round(rnd(7, 13)), gold: k % 3 === 0 })),
   );
   const hidden = useMemo(() => pieces.map((p) => hiddenSpans(p, width, height, avoid)), [pieces, width, height, avoid]);
   const stars = (width > 0 ? starPool.filter((s) => !avoid.some((b) => overlaps(b, { x: (s.x / 100) * width - 4, y: (s.y / 100) * height - 4, w: s.size + 8, h: s.size + 8 }))) : starPool).slice(0, 16);
@@ -305,13 +302,13 @@ export function XmasBackLayer({ avoid = NO_BOXES }: { avoid?: DecoBox[] }) {
     <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e: LayoutChangeEvent) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
       {width > 0 && <XmasBackground key={`${width}x${height}`} width={width} height={height} />}
       {stars.map((s, k) => (
-        <Twinkle key={k} dur={s.dur} delay={s.delay} low={0.25} still={still} style={{ position: 'absolute', left: `${s.x}%`, top: `${s.y}%` }}>
+        <View key={k} style={{ position: 'absolute', left: `${s.x}%`, top: `${s.y}%`, opacity: STAR_OPACITY }}>
           <StarShape size={s.size} color={s.gold ? XMAS.gold : '#FFF3C4'} />
-        </Twinkle>
+        </View>
       ))}
       <SnowForest />
       {/* 움직임 줄이기를 켠 사람에게는 떨어지는 장식을 안 보여 줘요 */}
-      {height > 0 && !still && pieces.map((p, k) => <FallingPiece key={k} p={p} height={height} still={still} hidden={hidden[k] ?? NO_SPANS} />)}
+      {height > 0 && !reduced && pieces.map((p, k) => <FallingPiece key={k} p={p} height={height} paused={paused} hidden={hidden[k] ?? NO_SPANS} />)}
     </View>
   );
 }
@@ -323,11 +320,8 @@ const BULB_W = 9;
 const BULB_H = 12;
 const GARLAND_H = 20;
 
-/** 카드 맨 위 전구 가랜드 (깜빡여요) */
+/** 카드 맨 위 전구 가랜드 (켜진 그림 · 깜빡이지 않아요 — 2026-12-08) */
 export function XmasGarland() {
-  // 움직임 줄이기 · 다른 화면 · 카드가 스크롤로 화면 밖이면 멈춰요
-  const onScreen = useDecoOnScreen();
-  const still = useStill() || !onScreen;
   const [width, setWidth] = useState(0);
   const sx = width / 100;
     let wire = 'M0 1';
@@ -347,19 +341,13 @@ export function XmasGarland() {
           {Array.from({ length: BULBS }, (_, k) => {
             const bx = ((k + 0.5) * 100) / BULBS;
             return (
-              <Twinkle
-                key={k}
-                dur={1600}
-                delay={1600 - ((k * 370) % 1600)}
-                low={0.35}
-                still={still}
-                style={{ position: 'absolute', left: bx * sx - BULB_W / 2, top: 3.5, width: BULB_W, height: BULB_H }}>
+              <View key={k} style={{ position: 'absolute', left: bx * sx - BULB_W / 2, top: 3.5, width: BULB_W, height: BULB_H }}>
                 {/* 늘리지 않은 픽셀 좌표로 그려야 전구가 매끈하게 둥글어요 */}
                 <Svg width={BULB_W} height={BULB_H} viewBox={`0 0 ${BULB_W} ${BULB_H}`}>
                   <Rect x={BULB_W / 2 - 1.7} y={0} width={3.4} height={3.2} rx={0.9} fill="#5C5470" />
                   <Ellipse cx={BULB_W / 2} cy={7.4} rx={3.9} ry={4.3} fill={BULB_COLORS[k % BULB_COLORS.length]} stroke={XMAS.paper} strokeWidth={1} />
                 </Svg>
-              </Twinkle>
+              </View>
             );
           })}
         </>

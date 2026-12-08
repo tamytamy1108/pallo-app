@@ -55,6 +55,12 @@ jest.mock('@/components/ui/pressable', () => ({ Pressable: ({ children }: { chil
 // 지금 퀘스트 이름표 (왼쪽 아래) 글자 — 글꼴 불러오기 없이
 jest.mock('@/components/ui/text', () => ({ PText: ({ children }: { children: ReactNode }) => children }));
 jest.mock('@/constants/fonts', () => ({ Font: {} }));
+// 새 지도를 기다리는 동안 도는 표시 (사진판 대신 · 2026-12-08) — 보이는지만 봐요
+jest.mock('@/components/ui/state-view', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { LoadingState: () => createElement(View, { testID: 'map-wait' }) };
+});
 
 const W = (slot: string, order: number): LibWorld => ({ slot, id: slot, sc: [['a', 'b', 'open']], order });
 const study = W('study', -1);
@@ -146,21 +152,26 @@ describe('라이브러리 지도 바꾸기', () => {
     expect(of('travel')[0].replays).toEqual([-1]);
   });
 
-  it('아직 안 만든 지도: 0.12초 안에 그려지면 돌며 들어오고, 넘으면 사진판부터 떠서 같은 구도로 이어져요', async () => {
+  it('아직 안 만든 지도: 늦게 그려져도 사진판 없이 앞 지도에 도는 표시를 띄워 기다렸다가 돌며 들어와요', async () => {
     const r = await render(<LibraryWorld world={travel} onOpen={() => {}} />);
+    expect(r.queryByTestId('map-wait')).not.toBeNull(); // 처음 지도도 그려질 때까지 도는 표시
     await draw('travel');
+    expect(r.queryByTestId('map-wait')).toBeNull();
     await r.rerender(<LibraryWorld world={biz} onOpen={() => {}} />);
     expect(of('biz')).toHaveLength(0); // 탭 · 칩이 먼저 바뀌어 보이게, 새 지도는 두 프레임 뒤에 만들어요
     await tick(50);
     expect(of('biz')[0].replays).toEqual([]);
     await draw('biz');
-    expect(of('biz')[0].replays).toEqual([1]); // 0.12초 안에 그려졌어요 → 맵 누를 때처럼 돌며 들어와요
+    expect(of('biz')[0].replays).toEqual([1]); // 그려지자마자 맵 누를 때처럼 돌며 들어와요
 
     await r.rerender(<LibraryWorld world={cafe} onOpen={() => {}} />);
     await tick(50);
-    await tick(200);
+    await tick(5000); // 오래 걸려도
+    expect(r.queryByTestId('map-wait')).not.toBeNull(); // 앞 지도 위에 도는 표시로 기다려요 (사진판이 뜨지 않아요)
+    expect(of('cafe')[0].replays).toEqual([]);
     await draw('cafe');
-    expect(of('cafe')[0].replays).toEqual([]); // 사진판이 먼저 떴어요 → 같은 구도로 이어져요
+    expect(of('cafe')[0].replays).toEqual([1]); // 그려지는 순간 돌며 들어와요
+    expect(r.queryByTestId('map-wait')).toBeNull();
   });
 
   it('바꾼 직후 화면이 한 번 더 그려져도(같은 지도 · 새 객체) 새 지도가 올라와요', async () => {

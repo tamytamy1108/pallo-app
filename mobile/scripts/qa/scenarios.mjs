@@ -1039,3 +1039,37 @@ for (const [lang, id] of [['ja', 'imeja-lesson-chalview'], ['ko', 'ime-lesson-ch
     // 스토리 자체 play 가 [시작]을 다시 누르려다 콘솔 에러를 남겨서 noErrors 는 빼요 (입력 결과는 imeAll 이 봐요)
     expect: [],
   });
+
+// ---- 느림 줄이기 (2026-12-08 · APK 가 너무 느려요) ----
+SCENARIOS.push(
+  {
+    id: 'perf-lib-no-photo',
+    title: '라이브러리 지도: 3D 를 기다리는 동안 사진판 없이 도는 표시 → 맵을 바꿔도 앞 지도 위에 도는 표시 → 3D 로 들어와요',
+    who: 'linked',
+    path: '/library?map=phone',
+    widths: [390],
+    steps: [['wait', 300], ['shot', 'wait'], ['wait', 9000], ['shot', 'study'], ['tap', '상황 맵', { wait: 300 }], ['shot', 'swap'], ['wait', 12000], ['shot', 'travel']],
+    expect: [
+      ['js', "!!document.querySelector('canvas') || '3D 지도 칸(canvas)이 없어요'"],
+      ['js', "![...document.querySelectorAll('[aria-label=\"불러오는 중\"]')].some((e) => e.getBoundingClientRect().height > 0) || '오래 기다려도 도는 표시가 남아 있어요'"],
+      ['js', "[...document.images].every((i) => !/images\\/world\\//.test(i.src)) || '지도 사진판이 떴어요'"],
+      ...BASIC,
+    ],
+  },
+  ...[
+    ['xmas', '크리스마스 맵: 떨어지는 장식 30 → 8 · 별 · 전구는 멈춘 그림 · 전에는 100개 넘게'],
+    ['newyear', '새해 맵: 색종이 6 · 단어 3 · 풍선 2 · 불꽃 · 반짝이 · 깃발은 멈춘 그림 · 전에는 100개 넘게'],
+    ['winter', '평소 계절 맵(2월 겨울): 떨어지는 장식 24 → 8 · 전에는 60개 넘게'],
+  ].map(([season, what]) => ({
+    id: `perf-home-motion-${season}`,
+    title: `홈: 끝없이 도는 움직임 45개 아래 (${what})`,
+    who: 'linked',
+    path: `/home?season=${season}`,
+    widths: [390],
+    steps: [['scroll', 700], ['wait', 1500], ['shot', 'map']],
+    expect: [
+      ['js', "(() => { const n = document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.getTiming().iterations === Infinity).length; return n <= 45 || `도는 움직임 ${n}개`; })()"],
+      ...BASIC,
+    ],
+  })),
+);

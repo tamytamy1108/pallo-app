@@ -1,19 +1,18 @@
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Pressable } from '@/components/ui/pressable';
 import { Raised } from '@/components/ui/raised';
+import { LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { prefetchImages } from '@/lib/prefetch-images';
 import { noteTouch, quietFor, useTabsFront } from '@/lib/quiet';
 
 import type { WorldSC } from './world/scenes';
 import { INTRO_MS } from './world/stage';
-import { plateImages } from './world/flat-maps';
 import { liteWorld, warmAllInBackground } from './world/world-support';
 import { askFocus, mapGlass } from './world/map-glass';
 import { WorldView, type WorldCtl } from './world/world-view';
@@ -26,16 +25,10 @@ type Role = 'top' | 'under' | 'idle';
 
 const keyOf = (w: LibWorld) => `${w.slot}|${w.id}|${JSON.stringify(w.sc)}|${w.sc.sel ?? ''}`;
 
-/**
- * 아직 안 만든 지도로 바꾸면: 이만큼(ms) 안에 그려지면 돌며 들어오고, 넘으면 그 지도의 사진판부터 띄워요.
- * 1.5초까지 기다렸다가 돌며 들어와요 — 영어 → 일본어처럼 아직 안 만든 지도로 바꿔도 바로 뚝 나타나지 않고 맵 누를 때처럼 살짝 돌며 와요 (웹 · 폰 모두).
- * 폰은 한 장 만드는 데 0.4~1.3초라 그동안 앞 지도가 멈춰 보일 수 있어요. 1.5초를 넘기면 그 지도의 사진판(같은 구도)부터 뜨고, 3D 가 그려지면 이어서 움직여요
+/*
+ * 아직 안 만든 지도로 바꾸면: 앞 지도를 그대로 두고 도는 표시를 띄워 기다렸다가, 3D 가 그려지는 순간 돌며 들어와요.
+ * 늦어도 3D 를 찍은 사진판으로 먼저 보여 주지 않아요 — 사진은 움직이지 않아 멈춘 것 같았어요 (사용자 요청 2026-12-08).
  */
-// 0.12초로 (사용자 요청 2026-12-03 '더 빨랐으면'): 금방 그려지는 지도는 그대로 돌며 들어오고, 아니면 사진판이 바로 떠요 (앞 지도에 머물지 않게)
-const SWAP_WAIT_MS = 120;
-/** 영어 ↔ 일본어로 바꿀 때는 3D 가 그려질 때까지 이만큼 기다려 돌며 들어와요 (사진판이 뚝 뜨지 않게 · 사용자 요청 2026-12-03) */
-const LANG_WAIT_MS = 1500;
-const isJa = (id: string) => id === 'japan' || id.endsWith('-ja');
 /** 아래쪽(이름 칸 · 난이도 띠 자리)이 어두운 지도 — 아이폰 유리 위 글자를 흰색으로 (사용자 요청 2026-12-03) */
 const DARK_MAPS = new Set(['biz', 'cafe-ja']);
 /**
@@ -65,7 +58,7 @@ const FADE = { duration: 200, easing: Easing.out(Easing.ease) };
  * 맵을 바꾸면 새 지도가 위에 0.3초 동안 서서히 뜨면서 3D 인트로(옆으로 돌며 커지기)로 들어오고, 다 뜨면 아래 지도는 숨어요.
  * 바로 바뀌게: 지금 지도가 다 뜬 뒤 warm 의 지도(앞에 둔 것부터 · 스터디 맵 · 다른 상황 맵)를 하나씩 미리 만들어 숨겨 둬요 (그리기는 멈춤).
  * 미리 만든 지도로 바꾸면 만들 것 없이 바로 돌며 들어와요. 아직 안 만든 지도면 그려질 때까지 앞 지도가 그대로 있다가
- * 그려지면 돌며 들어오고, SWAP_WAIT_MS 를 넘으면 사진판부터 떠요. 메모리가 적은 폰(liteWorld)은 LITE_WARM 장만 미리 만들어요.
+ * 그려지면 돌며 들어와요 (기다리는 동안 도는 표시). 메모리가 적은 폰(liteWorld)은 LITE_WARM 장만 미리 만들어요.
  * 폰은 지도가 화면에 보이는 동안엔 미리 만들지 않고, 스크롤해서 지도가 화면 밖일 때 만들어요 (보는 지도가 멈칫거리지 않게).
  * 새 지도가 돌며 들어오는 동안 아래 지도는 그리기를 멈춰요 (한 프레임에 한 장만 그려서 더 매끄럽게).
  * 다른 지도를 만드는 그 순간에만 보이는 지도를 멈춰 둬요 (만드는 동안 JS 가 멈춰서 움직임이 끊겨 보여요).
@@ -97,7 +90,6 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
   const [topIn, setTopIn] = useState(true);
   const [lite] = useState(liteWorld);
   const last = useRef({ key, order: world.order, id: world.id });
-  const [waitMs, setWaitMs] = useState(SWAP_WAIT_MS);
   const want = lite ? warm.slice(0, LITE_WARM) : warm;
   const warmNow = useRef(want);
   useEffect(() => {
@@ -106,8 +98,6 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
   const warmSig = want.map(keyOf).join('\n');
   useEffect(() => {
     if (__DEV__) console.log(`[lib] 지도 칸 · 가벼운 폰 ${lite} · 미리 만들 지도 ${warmNow.current.length}장`);
-    // 안 만든 지도로 바꾸면 바로 그 지도의 사진판이 떠요 → 사진을 미리 읽어 둬요 (열 장 · 1MB 쯤)
-    void prefetchImages(plateImages());
   }, [lite]);
 
   const worldNow = useRef(world);
@@ -123,7 +113,6 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
     const prev = last.current;
     last.current = { key, order: world.order, id: world.id };
     setDir(world.order >= prev.order ? 1 : -1);
-    setWaitMs(isJa(prev.id) !== isJa(world.id) ? LANG_WAIT_MS : SWAP_WAIT_MS);
     // 아직 안 만든 지도면 두 프레임 뒤에 올려요: 탭 · 칩 · 아래 목록이 먼저 바뀌어 보이고, 멈추는 지도 만들기는 그다음에
     let raf = 0;
     // 바꿀 때 앞 지도 · 지금 미리 만들 목록에 없는 숨은 지도(다른 언어 · 진도가 바뀐 옛 지도)는 바로 치워요.
@@ -172,7 +161,7 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
     if (!(focused || (tabsFront && warmAllInBackground())) || under || warming || !drawn.has(top)) return;
     const keys = new Set(warmSig.split('\n'));
     // 폰은 지도가 화면에 보이는 동안 미리 만들지 않아요: 한 장마다 JS 가 멈춰서 보는 지도(캠퍼스 분수 · 배)가 멈췄다 움직였다를 되풀이해요 (버퍼링처럼).
-    // 지도를 스크롤해 내리면 그때 만들어요. 안 만든 지도로 바꾸면 사진판이 바로 뜨고 3D 가 이어 받아요
+    // 지도를 스크롤해 내리면 그때 만들어요. 안 만든 지도로 바꾸면 앞 지도에 도는 표시를 띄우고 3D 가 그려지면 들어와요
     const watching = focused && visible && !warmAllInBackground();
     const next = watching ? undefined : warmNow.current.find((w) => !layers.some((l) => l.key === keyOf(w)));
     const stale = layers.some((l) => l.key !== top && !keys.has(l.key));
@@ -183,7 +172,7 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
     const quiet = quietFor();
     // 첫 장도 조용할 때만 — 지도를 막 바꾼 직후에 만들면 방금 연 지도가 멈췄다 움직여요 (웹도 · 2026-12-03)
     // 라이브러리를 보고 있는 동안(웹)은 다음에 누를 것 같은 한 장만 — 나머지를 줄줄이 만들면 1초마다 지도가 멈칫했어요
-    // (일본어로 바꾸면 다섯 장이 한꺼번에라 5초 동안 끊겼어요 · 2026-12-03). 나머지는 다른 탭에 가 있을 때 만들고, 누르면 사진판 → 3D 로 바로 떠요
+    // (일본어로 바꾸면 다섯 장이 한꺼번에라 5초 동안 끊겼어요 · 2026-12-03). 나머지는 다른 탭에 가 있을 때 만들어요
     // 미리 만들 건 건너뛰어도, 지난 지도(진도가 바뀐 맵 등) 치우기는 해요
     const hold = !!next && !first && focused && warmAllInBackground();
     if (hold && !stale) return;
@@ -249,7 +238,6 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
               layer={l}
               role={role}
               turn={role === 'top' ? turn : -1}
-              waitMs={waitMs}
               live={role === 'top' ? !pending || under != null : role === 'under' && !topIn}
               dir={dir}
               visible={visible}
@@ -263,7 +251,13 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
             />
           );
         })}
-        {/* 이름표는 지금 화면에 보이는 지도 기준 — 새 지도가 들어오기 전엔 앞 지도의 퀘스트 (언어를 바꿔 1.5초 기다리는 동안 이름만 먼저 바뀌지 않게) */}
+        {/* 맨 위 지도가 아직 안 그려졌어요 (처음 열 때 · 안 만든 지도로 바꿀 때): 도는 표시 — 사진판 대신 (2026-12-08) */}
+        {!drawn.has(top) && (
+          <View style={styles.wait} pointerEvents="none">
+            <LoadingState />
+          </View>
+        )}
+        {/* 이름표는 지금 화면에 보이는 지도 기준 — 새 지도가 들어오기 전엔 앞 지도의 퀘스트 (새 지도를 기다리는 동안 이름만 먼저 바뀌지 않게) */}
         <CurQuest world={shownWorld} />
       </View>
     </Raised>
@@ -294,8 +288,6 @@ type LayerProps = {
   role: Role;
   /** 맨 위일 때 맵을 바꾼 횟수 (0 = 처음 연 지도 · 돌기 없이) · 아니면 -1 */
   turn: number;
-  /** 안 그려진 지도를 이만큼(ms) 기다렸다가 사진판부터 */
-  waitMs: number;
   /** 그리기를 계속해요 (맨 위 · 새 지도가 아직 안 들어온 동안의 아래 지도) */
   live: boolean;
   dir: number;
@@ -305,28 +297,27 @@ type LayerProps = {
   /** 돌며 들어오기 시작했어요 */
   onEnter: (key: string) => void;
   onShown: (key: string) => void;
-  /** 다음 퀘스트 점프로 들어오는 지도: 돌기 · 기다림 없이 바로 (안 그려졌으면 같은 구도의 사진판부터) */
+  /** 다음 퀘스트 점프로 들어오는 지도: 돌기 없이 바로 (안 그려졌으면 그려지는 순간) */
   instant?: boolean;
 } & HopProps;
 
 /**
  * 지도 한 장 (프로토타입 .m3-layer). 맨 위(top)로 들어올 때:
- * 그려져 있으면 바로 인트로를 다시 하며 서서히 떠요. 아직이면 그려지는 순간(SWAP_WAIT_MS 안) 돌며 뜨고, 늦으면 사진판부터 떠요.
+ * 그려져 있으면 바로 인트로를 다시 하며 서서히 떠요. 아직이면 앞 지도를 그대로 두고 기다렸다가 그려지는 순간 돌며 떠요 (사진판 없이).
  * 숨은 지도(idle)는 안 보이고 그리기도 멈춰요. 움직임 줄이기면 돌기 · 서서히 없이 바로 바꿔요.
  */
-function MapLayer({ layer, role, turn, waitMs, live, dir, visible, onOpen, hop, onHop, onDrawn, onEnter, onShown, instant = false }: LayerProps) {
+function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, onDrawn, onEnter, onShown, instant = false }: LayerProps) {
   const still = useReducedMotion();
   const ctl = useRef<WorldCtl | null>(null);
   const o = useSharedValue(role === 'top' && turn === 0 ? 1 : 0);
-  /** 들어오라고 한 때 (그려지기를 기다리는 중) */
-  const waitFrom = useRef<number | null>(null);
+  /** 들어오라고 했는데 아직 안 그려져서 기다리는 중 */
+  const waiting = useRef(false);
   const shownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [coverNow, setCoverNow] = useState(false);
-  const cb = useRef({ onDrawn, onEnter, onShown, dir, key: layer.key, instant, wait: waitMs });
+  const cb = useRef({ onDrawn, onEnter, onShown, dir, key: layer.key, instant, still });
   useEffect(() => {
-    cb.current = { onDrawn, onEnter, onShown, dir, key: layer.key, instant, wait: waitMs };
+    cb.current = { onDrawn, onEnter, onShown, dir, key: layer.key, instant, still };
   });
-  // 아래 두 함수는 ref · 공유 값만 써요
+  // 아래 함수들은 ref · 공유 값만 써요
   const [act] = useState(() => {
     const shownAfter = (ms: number) => {
       if (shownTimer.current) clearTimeout(shownTimer.current);
@@ -340,37 +331,38 @@ function MapLayer({ layer, role, turn, waitMs, live, dir, visible, onOpen, hop, 
       // 다 돌고 나서 '다 떴어요' — 그 뒤에야 미리 만들기가 다시 시작돼요 (돌기가 끊기지 않게)
       shownAfter(Math.max(FADE.duration, INTRO_MS) + 30);
     };
-    return { shownAfter, spinIn };
+    /** 그려진 지도를 맨 위로: 점프하러 온 지도 · 움직임 줄이기는 바로, 아니면 돌며 */
+    const enter = () => {
+      const { still, instant } = cb.current;
+      if (!still && !instant) return spinIn();
+      // 점프하러 온 지도는 돌지 않아요 (보던 자세 그대로 바로 뛰어요)
+      if (!instant) ctl.current?.replay(cb.current.dir);
+      o.set(1);
+      cb.current.onEnter(cb.current.key);
+      shownAfter(0);
+    };
+    return { enter };
   });
 
   useEffect(() => {
     // 맨 위가 아니게 되면 기다리던 것은 잊어요 (빠르게 넘김) — 늦게 그려져도 돌며 뜨지 않게
-    if (role !== 'top') waitFrom.current = null;
+    if (role !== 'top') waiting.current = false;
     if (role === 'idle') {
       if (shownTimer.current) clearTimeout(shownTimer.current);
       o.set(0);
       return;
     }
     if (role !== 'top' || turn <= 0) return;
-    // 퀘스트를 끝내고 다음 퀘스트로 점프하러 왔어요: 앞 지도(스터디 맵 등)를 비추지 않고 바로 이 지도 — 안 그려졌으면 사진판이 덮고 있다가 3D 로 이어져요 (2026-12-03)
-    if (still || cb.current.instant) {
-      // 점프하러 온 지도는 돌지 않아요 (보던 자세 그대로 바로 뛰어요)
-      if (!cb.current.instant) ctl.current?.replay(cb.current.dir);
-      o.set(1);
-      act.shownAfter(0);
-      return;
-    }
     if (ctl.current?.ready()) {
-      waitFrom.current = null;
-      act.spinIn();
+      waiting.current = false;
+      act.enter();
       return;
     }
-    // 아직 안 그려졌어요: 앞 지도를 두고 기다려요. 늦으면 사진판째로 떠요 (기다림은 UI 스레드에서 세요 — 만드는 동안 JS 가 멈춰도 제때)
-    waitFrom.current = Date.now();
+    // 아직 안 그려졌어요: 앞 지도를 그대로 두고(위에 도는 표시) 그려지는 순간 들어와요.
+    // 늦어도 3D 를 찍은 사진판으로 먼저 보여 주지 않아요 (사용자 요청 2026-12-08)
+    waiting.current = true;
     o.set(0);
-    o.set(withDelay(cb.current.wait, withTiming(1, FADE)));
-    act.shownAfter(cb.current.wait + FADE.duration + 30);
-  }, [role, turn, still, o, act]);
+  }, [role, turn, o, act]);
   useEffect(
     () => () => {
       if (shownTimer.current) clearTimeout(shownTimer.current);
@@ -380,19 +372,15 @@ function MapLayer({ layer, role, turn, waitMs, live, dir, visible, onOpen, hop, 
 
   const drawnHere = () => {
     cb.current.onDrawn(layer.key);
-    const from = waitFrom.current;
-    if (from == null) return;
-    waitFrom.current = null;
-    // 늦었으면 사진판이 이미 떠 있어요 → 3D 는 같은 구도로 이어지고 사진판만 서서히 사라져요
-    if (Date.now() - from >= cb.current.wait) return;
-    setCoverNow(true);
-    act.spinIn();
+    if (!waiting.current) return;
+    waiting.current = false;
+    act.enter();
   };
 
   const style = useAnimatedStyle(() => ({ opacity: o.value }));
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { zIndex: role === 'top' ? 3 : role === 'under' ? 2 : 1 }, style]} pointerEvents={role === 'top' ? 'auto' : 'none'}>
-      <WorldView id={layer.id} sc={layer.sc} onOpen={onOpen} visible={visible} active={live} coverNow={coverNow} ctlRef={ctl} onDrawn={drawnHere} hop={hop} onHop={onHop} />
+      <WorldView id={layer.id} sc={layer.sc} onOpen={onOpen} visible={visible} active={live} ctlRef={ctl} onDrawn={drawnHere} hop={hop} onHop={onHop} />
     </Animated.View>
   );
 }
@@ -404,5 +392,6 @@ const styles = StyleSheet.create({
   curNo: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   curNoText: { fontFamily: Font.display, fontSize: 10, lineHeight: 12 },
   curText: { flexShrink: 1, fontFamily: Font.body900, fontSize: 12, lineHeight: 15 },
+  wait: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 4, alignItems: 'center', justifyContent: 'center' },
   box: { aspectRatio: 340 / 430, borderWidth: 2, borderColor: Colors.ink, borderRadius: 26, overflow: 'hidden', backgroundColor: '#BFE4EC' },
 });

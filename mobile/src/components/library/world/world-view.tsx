@@ -12,22 +12,22 @@ import { diveInto } from '@/components/ui/start-burst';
 
 import { FocusCard } from './focus-card';
 import { mapGlass } from './map-glass';
-import { flatMapOf, type FlatMap } from './flat-maps';
 import { SafeGLView } from './safe-gl-view';
 import { BOX, HERE_H, LabelBody } from './world-labels';
 import { mountWorld, type WorldSC } from './scenes';
 import { type FocusInfo, type Host, type LabelSpec, type Stage } from './stage';
 import { WorldFlat } from './world-flat';
-import { WorldPhoto } from './world-photo';
-import { canTryWorld3D, devCapture, GL_START_TIMEOUT, liteWorld } from './world-support';
+import { canTryWorld3D, devCapture, liteWorld } from './world-support';
 import type { QuizLevel } from '@/data/situation';
 
-/** 이름표를 가운데 맞추려고 두는 상자 너비 (프로토타입 translate(-50%)) */
-/** 그리기 판이 이만큼(ms) 안 오면 판을 새로 만들어 다시 (두 번까지 · 그래도 안 되면 GL_START_TIMEOUT 에 2D) */
+/**
+ * 그리기 판이 이만큼(ms) 안 오면 판을 새로 만들어 다시 (두 번까지). 그래도 안 오면 계속 기다려요 —
+ * 늦어도 사진 · 2D 지도로 바꾸지 않고 3D 를 기다려요 (사용자 요청 2026-12-08)
+ */
 const GL_RETRY_MS = 800;
 /**
  * 첫 그림 준비(텍스처 칠하기 · GPU 올리기 · 셰이더)를 한 프레임에 이만큼(ms)까지만 하고 다음 프레임으로 넘겨요.
- * 한 번에 하면 폰에서 지도 한 장에 JS 가 1~3초 멈췄어요 (앞 지도 · 사진판 · 누르기가 다 멈춤)
+ * 한 번에 하면 폰에서 지도 한 장에 JS 가 1~3초 멈췄어요 (앞 지도 · 누르기가 다 멈춤)
  */
 const PREP_SLICE_MS = 16;
 /**
@@ -72,8 +72,6 @@ type Props = {
   visible?: boolean;
   /** false 면 미리 만들어 두기만 하는 숨은 지도: 그리기를 멈추고, 탭에 돌아와도 보일 때까지 GL 판을 새로 만들지 않아요 */
   active?: boolean;
-  /** 사진판을 서서히가 아니라 바로 치워요 (3D 가 돌며 들어오는 중) */
-  coverNow?: boolean;
   /** 첫 장면을 그렸어요 (GL 판을 새로 붙여 다시 그렸을 때도) */
   onDrawn?: () => void;
   ctlRef?: { current: WorldCtl | null };
@@ -92,7 +90,7 @@ const LAND_HOLD_MS = 330;
 
 /**
  * 섬 지도 한 장. 3D(WebGL)를 그려 보고, 이 기기에서 안 되면 2D 지도(WorldFlat)로 바꿔요.
- * 2D 로 바꾸는 때: 웹에 WebGL 이 없음 · GL 이 5초 안에 시작 안 함 · 만들다 오류 · 그리다 오류 · GL 화면이 터짐.
+ * 2D 로 바꾸는 때: 웹에 WebGL 이 없음 · 만들다 오류 · 그리다 오류 · GL 화면이 터짐 (늦게 뜨는 건 기다려요 — 사진판은 안 써요).
  * 한 번 바꾸면 이 지도는 2D 로 남아요 (깜빡임 없이). 데이터 · 누르면 아래 카드 동작은 같아요.
  */
 export function WorldView(props: Props) {
@@ -151,7 +149,7 @@ class GLBoundary extends Component<{ onFail: () => void; children: ReactNode }, 
  * 3D 섬 지도 (프로토타입 .m3-layer): GL 그림 + 이름표 · 내 캐릭터 · 확대 카드(.m3-zp).
  * 크기는 부모가 정해요. 화면을 떠나면(탭 이동 · 앱 내려감) 그리기를 멈춰요.
  */
-function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = false, onDrawn, ctlRef, onFail, hop, onHop }: Props & { onFail: () => void }) {
+function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, ctlRef, onFail, hop, onHop }: Props & { onFail: () => void }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [lite] = useState(liteWorld);
   const fail = useRef(onFail);
@@ -188,11 +186,6 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
   const glWaited = useRef(0);
   const glTries = useRef(0);
   const [glKey, setGlKey] = useState(0);
-  /** 만드는 동안 보여 줄 지도 사진판 (2D 사진 지도 · 이름표 · 팔로까지 같은 자리). 없으면 바탕(하늘색)만 */
-  const [cover] = useState<FlatMap | null>(() => {
-    const m = flatMapOf(id);
-    return m && sc.length <= m.stops.length ? m : null;
-  });
   const drawnCb = useRef(onDrawn);
   const hopCb = useRef(onHop);
   const hopNow = useRef(hop);
@@ -221,33 +214,25 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
       ctlRef.current = null;
     };
   }, [ctlRef]);
-  // 사진판 효과(자식)가 먼저 돌고 나서 알려요 → 바깥에서 바로 띄워도 사진판이 겹치지 않아요
   useEffect(() => {
     if (drawn) drawnCb.current?.();
   }, [drawn]);
-  // GL 이 시작하지 않으면 (오래된 폰 · GL 없는 에뮬레이터) 2D 지도로. 탭에 돌아와 판을 새로 만들 때(glKey)도 같아요.
-  // 앱이 움직일 수 있던 시간만 세요: 다른 지도를 만드느라 JS 가 멈춘 동안(프레임 사이는 최대 0.1초만) · 다른 탭에 가 있던 동안은 빼요.
-  // 다 기다렸으면 이미 와 있던 '판 준비됨' 신호를 먼저 받게 두 프레임 더 보고 정해요.
   // 그리기 판이 안 오면 판을 새로 만들어 다시 (GL_RETRY_MS 마다 · 두 번까지) — 지도를 바꾸는 0.4초 동안은 두 지도가 GPU 를 같이 써서
-  // 에뮬레이터 · 느린 폰에서 새 판이 안 만들어질 때가 있어요. 아래 지도가 치워진 뒤 다시 만들면 붙어요.
+  // 에뮬레이터 · 느린 폰에서 새 판이 안 만들어질 때가 있어요. 아래 지도가 치워진 뒤 다시 만들면 붙어요. 탭에 돌아와 판을 새로 만들 때(glKey)도 같아요.
+  // 앱이 움직일 수 있던 시간만 세요: 다른 지도를 만드느라 JS 가 멈춘 동안(프레임 사이는 최대 0.1초만) · 다른 탭에 가 있던 동안은 빼요.
+  // 두 번 다시 만든 뒤에는 2D 로 바꾸지 않고 판이 올 때까지 기다려요 (사용자 요청 2026-12-08: 늦어도 사진으로 보이지 않게)
   useEffect(() => {
     if (!size) return;
     let raf = 0;
     let last = Date.now();
-    let grace = 0;
     const tick = () => {
-      if (glStarted.current || left.current) return;
+      if (glStarted.current || left.current || glTries.current >= 2) return;
       const now = Date.now();
       if (!gone.current) glWaited.current += Math.min(now - last, 100);
       last = now;
-      if (glTries.current < 2 && glWaited.current >= (glTries.current + 1) * GL_RETRY_MS) {
+      if (glWaited.current >= (glTries.current + 1) * GL_RETRY_MS) {
         glTries.current += 1;
         setGlKey((k) => k + 1);
-        return;
-      }
-      if (glWaited.current >= GL_START_TIMEOUT && grace++ >= 2) {
-        console.warn('3D 지도가 시작하지 않아서 2D 지도로 바꿔요');
-        fail.current();
         return;
       }
       raf = requestAnimationFrame(tick);
@@ -354,8 +339,8 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
     }
     host.current = h;
     if (building.current) clearTimeout(building.current);
-    // 지도를 만드는 동안 JS 가 멈춰요 → 지금 화면(버튼 · 사진판)이 먼저 그려지게 다음 차례에 시작해요.
-    // 만들기(장면 짜기)만 한 번에 하고, 첫 그림 준비(텍스처 · 셰이더)는 프레임마다 조금씩 (prepSlices) — 그동안 사진판이 덮고 있어요
+    // 지도를 만드는 동안 JS 가 멈춰요 → 지금 화면(버튼 · 도는 표시)이 먼저 그려지게 다음 차례에 시작해요.
+    // 만들기(장면 짜기)만 한 번에 하고, 첫 그림 준비(텍스처 · 셰이더)는 프레임마다 조금씩 (prepSlices)
     building.current = setTimeout(() => {
       building.current = null;
       if (left.current) return;
@@ -484,7 +469,6 @@ function World3D({ id, sc, onOpen, visible = true, active = true, coverNow = fal
     // 크기 0 은 받지 않아요: 웹은 가려진 화면(위에 퀘스트 화면)의 크기가 0 이라, 그때 만든 지도는 빈 흰 판에 이름표 · 팔로로만 왼쪽 위에 몰려 남았어요 (2026-12-03)
     <Animated.View style={[styles.fill, thumpStyle]} onLayout={(e) => !size && e.nativeEvent.layout.width > 0 && e.nativeEvent.layout.height > 0 && setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {size && <SafeGLView key={glKey} style={styles.fill} onContextCreate={onContextCreate} msaaSamples={lite ? 0 : 2} />}
-      {cover != null && <PhotoCover map={cover} sc={sc} hide={drawn} now={coverNow} />}
       <View style={styles.fill} {...pan.panHandlers} accessible={false} />
       <View style={styles.fill} pointerEvents="none">
         {labels.map((spec, i) => (
@@ -532,23 +516,6 @@ function BurstSpark({ t, a, d, c, s }: { t: SharedValue<number>; a: number; d: n
       <Svg width={s} height={s} viewBox="-12 -12 24 24">
         <Path d={SPARK_PATH} fill={c} stroke={Colors.ink} strokeWidth={1.6} />
       </Svg>
-    </Animated.View>
-  );
-}
-
-/**
- * 지도 사진판: 3D 가 그려질 때까지 덮어 두고(누르기는 3D 로), 그려지면 서서히 사라져요. 탭에 돌아와 판을 새로 만들 때도 다시 덮어요.
- * now: 3D 가 돌며 들어오는 중이라 바로 치워요 (사진은 끝 구도라 겹치면 어긋나 보여요)
- */
-function PhotoCover({ map, sc, hide, now }: { map: FlatMap; sc: WorldSC; hide: boolean; now: boolean }) {
-  const o = useSharedValue(1);
-  useEffect(() => {
-    o.set(!hide ? 1 : now ? 0 : withTiming(0, { duration: 260 }));
-  }, [hide, now, o]);
-  const fade = useAnimatedStyle(() => ({ opacity: o.value }));
-  return (
-    <Animated.View style={[styles.fill, fade]} pointerEvents="none">
-      <WorldPhoto map={map} sc={sc} onOpen={() => {}} />
     </Animated.View>
   );
 }

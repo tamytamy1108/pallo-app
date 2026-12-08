@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { css } from 'react-native-reanimated';
+import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Pattern, Rect, Stop } from 'react-native-svg';
 
 import { PText } from '@/components/ui/text';
@@ -8,7 +8,7 @@ import { Font } from '@/constants/fonts';
 import { NEWYEAR, zodiacOf } from '@/constants/season';
 import { useStill } from '@/lib/motion';
 
-import { StarShape, Twinkle } from './christmas';
+import { StarShape } from './christmas';
 import { useDecoOnScreen } from './deco-on-screen';
 
 /*
@@ -17,7 +17,18 @@ import { useDecoOnScreen } from './deco-on-screen';
  * 아래 분홍 언덕 위 연도 숫자 풍선 · 고깔모자 · 선물상자는 맵 내용 뒤에 깔려요.
  * 맨 위 'HAPPY NEW YEAR' 글자 깃발은 그대로 걸려 있고, 'HAPPY' · 'NEW' · 'YEAR' 단어 오너먼트가 고리에 매달린 채 살랑이며 떨어져요 (움직임 줄이기면 제자리에).
  * 다른 그림처럼 진한 테두리 선 — 밝은 바탕에서도 또렷하게.
+ * 움직이는 건 수를 줄였어요: 색종이 6 · 단어 오너먼트 3 · 풍선 2 · 양. 반짝이 · 불꽃 2 · 글자 깃발은 멈춘 그림이에요 (불꽃은 터지지 않고 걸려 있어요 · 사용자 2026-12-08).
+ * 홈에 끝없는 움직임이 100개쯤 돌아서 안드로이드에서 앱 전체가 느렸어요 (크리스마스 맵과 같은 기준 · 사용자 결정 2026-12-08).
+ * 다른 화면 · 카드가 스크롤로 화면 밖이면 그 자리에서 멈춰요 (지웠다 다시 만들지 않아요). 움직임 줄이기면 떨어지는 것 대신 제자리 단어.
  */
+
+/** 떨어지거나 떠오르는 것 수 (2026-12-08 줄임: 색종이 20 → 6 · 단어 6 → 3 · 풍선 6 → 2) · 불꽃 6 → 2 (멈춘 그림) */
+const BITS_N = 6;
+const WORDS_N = 3;
+const BALLOONS_N = 2;
+const BURSTS_N = 2;
+/** 반짝이 · 깃발 끝 별 밝기 (반짝임 없이) */
+const SPARK_OPACITY = 0.8;
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const INK = { stroke: NEWYEAR.ink, strokeWidth: 1.3, strokeLinejoin: 'round' as const };
@@ -80,8 +91,8 @@ function PartyBackground({ width, height }: { width: number; height: number }) {
 
 type Falling = { bit: Bit; left: number; size: number; dur: number; phase: number; spin: number; spinDelay: number };
 type Balloon = { c: string; left: number; size: number; dur: number; phase: number; sway: number };
-type Burst = { x: number; y: number; size: number; c: string; c2: string; dur: number; delay: number };
-type Spark = { x: number; y: number; size: number; dur: number; delay: number };
+type Burst = { x: number; y: number; size: number; c: string; c2: string };
+type Spark = { x: number; y: number; size: number };
 
 // 색종이는 빙글빙글 뒤집히며 흔들려요
 const flutterKf = css.keyframes({
@@ -91,21 +102,22 @@ const flutterKf = css.keyframes({
 // 풍선은 좌우로 살짝 기울며 떠올라요
 const balloonSwayKf = css.keyframes({ from: { transform: [{ rotate: '-8deg' }] }, to: { transform: [{ rotate: '8deg' }] } });
 
-const loop = (name: unknown, ms: number, delay = 0, alternate = false, ease: 'linear' | 'ease-in-out' | 'ease-out' = 'linear') => ({
+const loop = (name: unknown, ms: number, delay = 0, alternate = false, ease: 'linear' | 'ease-in-out' | 'ease-out' = 'linear', paused = false) => ({
   animationName: name as ReturnType<typeof css.keyframes>,
   animationDuration: `${Math.round(ms)}ms`,
   animationDelay: `${Math.round(delay)}ms`,
   animationIterationCount: 'infinite' as const,
   animationTimingFunction: ease,
+  animationPlayState: paused ? ('paused' as const) : ('running' as const),
   ...(alternate ? { animationDirection: 'alternate' as const } : null),
 });
 
 /** 위에서 아래로 떨어지며 팔랑여요 (CSS 애니메이션 · 처음엔 음수 delay 로 중간부터) */
-function FallingBit({ p, height }: { p: Falling; height: number }) {
+function FallingBit({ p, height, paused }: { p: Falling; height: number; paused: boolean }) {
   const fall = useMemo(() => css.keyframes({ from: { transform: [{ translateY: -60 }] }, to: { transform: [{ translateY: height + 60 }] } }), [height]);
   return (
-    <Animated.View style={[styles.piece, { left: `${p.left}%`, width: p.size, height: p.size }, loop(fall, p.dur, -p.dur * p.phase)]}>
-      <Animated.View style={loop(flutterKf, p.spin, p.spinDelay, true, 'ease-in-out')}>
+    <Animated.View style={[styles.piece, { left: `${p.left}%`, width: p.size, height: p.size }, loop(fall, p.dur, -p.dur * p.phase, false, 'linear', paused)]}>
+      <Animated.View style={loop(flutterKf, p.spin, p.spinDelay, true, 'ease-in-out', paused)}>
         <BitShape bit={p.bit} size={p.size} />
       </Animated.View>
     </Animated.View>
@@ -125,24 +137,19 @@ function BalloonShape({ c, size }: { c: string; size: number }) {
 }
 
 /** 아래에서 위로 둥실 떠올라요 */
-function RisingBalloon({ b, height }: { b: Balloon; height: number }) {
+function RisingBalloon({ b, height, paused }: { b: Balloon; height: number; paused: boolean }) {
   const rise = useMemo(() => css.keyframes({ from: { transform: [{ translateY: height + 20 }] }, to: { transform: [{ translateY: -b.size * 2.2 }] } }), [height, b.size]);
   return (
-    <Animated.View style={[styles.piece, { left: `${b.left}%` }, loop(rise, b.dur, -b.dur * b.phase)]}>
-      <Animated.View style={[{ transformOrigin: '50% 100%' }, loop(balloonSwayKf, b.sway, 0, true, 'ease-in-out')]}>
+    <Animated.View style={[styles.piece, { left: `${b.left}%` }, loop(rise, b.dur, -b.dur * b.phase, false, 'linear', paused)]}>
+      <Animated.View style={[{ transformOrigin: '50% 100%' }, loop(balloonSwayKf, b.sway, 0, true, 'ease-in-out', paused)]}>
         <BalloonShape c={b.c} size={b.size} />
       </Animated.View>
     </Animated.View>
   );
 }
 
-// 팝 불꽃: 작게 시작해 퍼지며 밝아졌다가 사라져요. 맵 글자 뒤에서도 읽히게 가장 밝을 때도 조금 비쳐요
-const burstKf = css.keyframes({
-  '0%': { opacity: 0, transform: [{ scale: 0.2 }] },
-  '15%': { opacity: 0.8, transform: [{ scale: 0.85 }] },
-  '50%': { opacity: 0.75, transform: [{ scale: 1 }] },
-  '75%, 100%': { opacity: 0, transform: [{ scale: 1.1 }] },
-});
+/** 불꽃 밝기 — 맵 글자 뒤에서도 읽히게 조금 비쳐요 (예전 터질 때 가장 밝던 값) */
+const BURST_OPACITY = 0.75;
 const RAYS = 12;
 
 /** 두 겹 불꽃: 바깥 긴 줄 · 짧은 줄이 번갈아 (c) + 안쪽 점 고리 (c2) + 가운데 반짝 */
@@ -165,11 +172,12 @@ function BurstShape({ size, c, c2 }: { size: number; c: string; c2: string }) {
   );
 }
 
+/** 걸려 있는 불꽃 (터지지 않아요 — 사용자 2026-12-08 '얘는 안떨어져도돼') */
 function Firework({ b }: { b: Burst }) {
   return (
-    <Animated.View style={[{ position: 'absolute', left: `${b.x}%`, top: `${b.y}%`, width: b.size, height: b.size, opacity: 0 }, loop(burstKf, b.dur, b.delay, false, 'ease-out')]}>
+    <View style={{ position: 'absolute', left: `${b.x}%`, top: `${b.y}%`, width: b.size, height: b.size, opacity: BURST_OPACITY }}>
       <BurstShape size={b.size} c={b.c} c2={b.c2} />
-    </Animated.View>
+    </View>
   );
 }
 
@@ -241,7 +249,7 @@ function DigitBalloon({ d, c, lift }: { d: string; c: string; lift: number }) {
   );
 }
 
-function PartyHill({ still }: { still: boolean }) {
+function PartyHill({ still, paused }: { still: boolean; paused: boolean }) {
   // 1월이면 그해, 그 전(12월에 미리 보기)이면 다가오는 해
   const now = new Date();
   const year = String(now.getMonth() === 0 ? now.getFullYear() : now.getFullYear() + 1);
@@ -271,7 +279,7 @@ function PartyHill({ still }: { still: boolean }) {
       </View>
       {/* 그해 띠 동물 — 지금은 양(2027 정미년)만 그려 뒀어요. 다른 해는 숫자 풍선만 */}
       {zodiacOf(Number(year)) === 'sheep' && (
-        <Animated.View style={[styles.sheep, still ? null : loop(hopKf, 2600, 400)]}>
+        <Animated.View style={[styles.sheep, still ? null : loop(hopKf, 2600, 400, false, 'linear', paused)]}>
           <Sheep size={SHEEP_W} />
         </Animated.View>
       )}
@@ -340,11 +348,11 @@ function WordOrnament({ word, k }: { word: string; k: number }) {
   );
 }
 
-function FallingWord({ w, height }: { w: WordFall; height: number }) {
+function FallingWord({ w, height, paused }: { w: WordFall; height: number; paused: boolean }) {
   const fall = useMemo(() => css.keyframes({ from: { transform: [{ translateY: -70 }] }, to: { transform: [{ translateY: height + 20 }] } }), [height]);
   return (
-    <Animated.View style={[styles.piece, { left: `${w.left}%` }, loop(fall, w.dur, -w.dur * w.phase)]}>
-      <Animated.View style={loop(wordSwingKf, w.swing, 0, true, 'ease-in-out')}>
+    <Animated.View style={[styles.piece, { left: `${w.left}%` }, loop(fall, w.dur, -w.dur * w.phase, false, 'linear', paused)]}>
+      <Animated.View style={loop(wordSwingKf, w.swing, 0, true, 'ease-in-out', paused)}>
         <WordOrnament word={w.word} k={WORDS.indexOf(w.word)} />
       </Animated.View>
     </Animated.View>
@@ -362,48 +370,50 @@ const STILL_WORDS: { word: (typeof WORDS)[number]; left: number; top: number }[]
 
 /** 맵 내용 뒤: 바탕 · 반짝이 · 불꽃 · 풍선 · 색종이 · 언덕 */
 export function NewYearBackLayer() {
-  // 움직임 줄이기 · 다른 화면 · 카드가 스크롤로 화면 밖이면 멈춰요
+  // 움직임 줄이기면 떨어지는 것 대신 제자리 단어 · 다른 화면 · 카드가 스크롤로 화면 밖이면 그 자리에서 멈춰요
+  const still = useReducedMotion();
   const onScreen = useDecoOnScreen();
-  const still = useStill() || !onScreen;
+  const paused = useStill() || !onScreen;
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const [bits] = useState<Falling[]>(() =>
-    Array.from({ length: 20 }, () => {
+    Array.from({ length: BITS_N }, (_, k) => {
       const dur = rnd(10000, 16000);
-      return { bit: BITS[Math.floor(Math.random() * BITS.length)], left: rnd(2, 92), size: Math.round(rnd(14, 22)), dur, phase: Math.random(), spin: rnd(800, 1600), spinDelay: rnd(0, 1200) };
+      // 수가 적어서 한쪽에 몰리지 않게 칸을 나눠 칸마다 하나씩
+      return { bit: BITS[Math.floor(Math.random() * BITS.length)], left: 2 + ((k + rnd(0.15, 0.85)) / BITS_N) * 90, size: Math.round(rnd(14, 22)), dur, phase: Math.random(), spin: rnd(800, 1600), spinDelay: rnd(0, 1200) };
     }),
   );
   const [balloons] = useState<Balloon[]>(() =>
-    Array.from({ length: 6 }, (_, k) => ({ c: PARTY[k % PARTY.length], left: k % 2 ? rnd(72, 88) : rnd(2, 16), size: Math.round(rnd(22, 30)), dur: rnd(16000, 24000), phase: k / 6, sway: rnd(2200, 3400) })),
+    Array.from({ length: BALLOONS_N }, (_, k) => ({ c: PARTY[k % PARTY.length], left: k % 2 ? rnd(72, 88) : rnd(2, 16), size: Math.round(rnd(22, 30)), dur: rnd(16000, 24000), phase: k / BALLOONS_N, sway: rnd(2200, 3400) })),
   );
   const [bursts] = useState<Burst[]>(() =>
-    Array.from({ length: 6 }, (_, k) => ({ x: rnd(4, 80), y: rnd(16, 66), size: Math.round(rnd(42, 60)), c: PARTY[(k + 2) % PARTY.length], c2: PARTY[(k + 4) % PARTY.length], dur: rnd(2600, 3800), delay: rnd(0, 3000) })),
+    Array.from({ length: BURSTS_N }, (_, k) => ({ x: rnd(4, 80), y: rnd(16, 66), size: Math.round(rnd(42, 60)), c: PARTY[(k + 2) % PARTY.length], c2: PARTY[(k + 4) % PARTY.length] })),
   );
-  // 단어마다 두 번씩, 높이를 나눠 떨어져요 (왼쪽 · 오른쪽 번갈아 · 카드 밖으로 안 나가게)
+  // 단어마다 한 번씩, 높이를 나눠 떨어져요 (왼쪽 · 오른쪽 번갈아 · 카드 밖으로 안 나가게)
   const [words] = useState<WordFall[]>(() =>
-    Array.from({ length: 6 }, (_, k) => ({
+    Array.from({ length: WORDS_N }, (_, k) => ({
       word: WORDS[k % WORDS.length],
       left: k % 2 ? rnd(44, 56) : rnd(4, 16),
       dur: rnd(15000, 19000),
-      phase: k / 6,
+      phase: k / WORDS_N,
       swing: rnd(1600, 2400),
     })),
   );
-  const [sparks] = useState<Spark[]>(() => Array.from({ length: 14 }, () => ({ x: rnd(3, 94), y: rnd(2, 85), size: Math.round(rnd(8, 13)), dur: rnd(1600, 3000), delay: rnd(0, 3000) })));
+  const [sparks] = useState<Spark[]>(() => Array.from({ length: 14 }, () => ({ x: rnd(3, 94), y: rnd(2, 85), size: Math.round(rnd(8, 13)) })));
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e: LayoutChangeEvent) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
       {width > 0 && <PartyBackground key={`${width}x${height}`} width={width} height={height} />}
       {sparks.map((s, k) => (
-        <Twinkle key={k} dur={s.dur} delay={s.delay} low={0.3} still={still} style={{ position: 'absolute', left: `${s.x}%`, top: `${s.y}%` }}>
+        <View key={k} style={{ position: 'absolute', left: `${s.x}%`, top: `${s.y}%`, opacity: SPARK_OPACITY }}>
           <StarShape size={s.size} color={NEWYEAR.gold} />
-        </Twinkle>
+        </View>
       ))}
-      {/* 움직임 줄이기를 켠 사람에게는 불꽃 · 풍선 · 색종이를 안 보여 줘요 */}
-      {!still && bursts.map((b, k) => <Firework key={k} b={b} />)}
-      {height > 0 && !still && balloons.map((b, k) => <RisingBalloon key={k} b={b} height={height} />)}
-      <PartyHill still={still} />
-      {height > 0 && !still && bits.map((p, k) => <FallingBit key={k} p={p} height={height} />)}
-      {height > 0 && !still && words.map((w, k) => <FallingWord key={k} w={w} height={height} />)}
+      {bursts.map((b, k) => <Firework key={k} b={b} />)}
+      {/* 움직임 줄이기를 켠 사람에게는 풍선 · 색종이를 안 보여 줘요 */}
+      {height > 0 && !still && balloons.map((b, k) => <RisingBalloon key={k} b={b} height={height} paused={paused} />)}
+      <PartyHill still={still} paused={paused} />
+      {height > 0 && !still && bits.map((p, k) => <FallingBit key={k} p={p} height={height} paused={paused} />)}
+      {height > 0 && !still && words.map((w, k) => <FallingWord key={k} w={w} height={height} paused={paused} />)}
       {still &&
         STILL_WORDS.map((w, k) => (
           <View key={k} style={[styles.piece, { left: `${w.left}%`, top: `${w.top}%` }]}>
@@ -427,13 +437,8 @@ const FLAG_H = 24;
 /** 줄이 처지는 칸 가운데 높이 (줄 Q 곡선의 가운데) */
 const FLAG_TOP = 3;
 
-// 깃발이 바람에 살랑 — 글자 깃발이라 기울이지 않고 위아래로만 살짝 (글자는 늘 일자 · 사용자 규칙 2026-12-02)
-const swingKf = css.keyframes({ from: { transform: [{ translateY: 0 }] }, to: { transform: [{ translateY: 2 }] } });
-
-/** 카드 맨 위 'HAPPY NEW YEAR' 글자 깃발 (살랑여요 · 버튼에 가리지 않게 자기 자리에) */
+/** 카드 맨 위 'HAPPY NEW YEAR' 글자 깃발 (걸린 그림 · 살랑이지 않아요 — 2026-12-08 · 버튼에 가리지 않게 자기 자리에) */
 export function NewYearBanner() {
-  const onScreen = useDecoOnScreen();
-  const still = useStill() || !onScreen;
   const [width, setWidth] = useState(0);
   // 글자 칸 1 · 단어 사이 칸 WORD_GAP — 칸마다 줄이 한 번씩 처져요
   const total = BANNER.reduce((sum, ch) => sum + (ch === ' ' ? WORD_GAP : 1), 0);
@@ -458,25 +463,24 @@ export function NewYearBanner() {
           {BANNER.map((ch, k) => {
             if (ch === ' ') return null;
             const c = PARTY[letter++ % PARTY.length];
-            const swing = still ? null : loop(swingKf, 1800, (k * 230) % 1800, true, 'ease-in-out');
             return (
-              <Animated.View key={k} style={[{ position: 'absolute', left: (starts[k] + 0.5) * slot - flagW / 2, top: FLAG_TOP, width: flagW, height: FLAG_H }, swing]}>
+              <View key={k} style={{ position: 'absolute', left: (starts[k] + 0.5) * slot - flagW / 2, top: FLAG_TOP, width: flagW, height: FLAG_H }}>
                 <Svg width={flagW} height={FLAG_H} viewBox={`0 0 ${flagW} ${FLAG_H}`} style={StyleSheet.absoluteFill}>
                   <Path d={`M1 1 H${flagW - 1} V${FLAG_H - 6} L${flagW / 2} ${FLAG_H - 1} L1 ${FLAG_H - 6} Z`} fill={c} stroke={NEWYEAR.ink} strokeWidth={1.4} strokeLinejoin="round" />
                   {/* 반짝이는 줄 (종이 광택) */}
                   <Path d={`M4 4 H${flagW - 4}`} stroke="#fff" strokeOpacity={0.6} strokeWidth={1.2} strokeLinecap="round" />
                 </Svg>
                 <PText style={[styles.flagText, { color: c === NEWYEAR.orange ? NEWYEAR.ink : NEWYEAR.paper }]}>{ch}</PText>
-              </Animated.View>
+              </View>
             );
           })}
           {/* 줄 양 끝 금별 */}
-          <Twinkle dur={2200} delay={0} low={0.5} still={still} style={[styles.endStar, { left: -6 }]}>
+          <View style={[styles.endStar, { left: -6, opacity: SPARK_OPACITY }]}>
             <StarShape size={13} color={NEWYEAR.gold} />
-          </Twinkle>
-          <Twinkle dur={2200} delay={1100} low={0.5} still={still} style={[styles.endStar, { right: -6 }]}>
+          </View>
+          <View style={[styles.endStar, { right: -6, opacity: SPARK_OPACITY }]}>
             <StarShape size={13} color={NEWYEAR.gold} />
-          </Twinkle>
+          </View>
         </>
       )}
     </View>
