@@ -9,7 +9,7 @@ import { KeyboardLiftContext } from '@/lib/keyboard';
 /**
  * 아래 고정 버튼 줄 규칙 — 앱 전체 하나예요 (디자인 기준 '아래 고정 버튼' · 2026-12-08 APK 폰 테스트로 정함).
  * - 버튼 아래 → 안전 영역(아이폰 홈 바 · 안드로이드 내비게이션 바) 위 18. 전체 화면 · 시트 · 학습 화면 모두 같아요.
- * - 키보드가 올라와 있으면 버튼 아래 → 키보드 위 10 (키보드와 같은 프레임에 내려와요).
+ * - 키보드가 올라와 있으면 버튼 아래 → 키보드 위 18 (내비게이션 바 위와 같게 · 키보드와 같은 프레임에 내려와요).
  * - 버튼 위: 위 선(화면 2 잉크 · 시트 1.5 연한 선) 아래 12.
  * - 양옆: 그 화면 본문 양옆과 같게 (하위 화면 16 · 시트 18 · 학습 화면 20 · 온보딩 22). 버튼이 여럿이면 칸을 똑같이 나누고 사이 10.
  * - 바탕(크림)이 내비게이션 바 뒤까지 이어져요 — 아래에 다른 색 띠가 생기지 않게 버튼 줄이 화면 맨 아래 끝까지 칠해요.
@@ -21,7 +21,7 @@ export const FOOT = {
   /** 버튼 → 안전 영역 위 */
   bottom: 18,
   /** 키보드가 올라와 있을 때 버튼 → 키보드 위 */
-  keyboard: 10,
+  keyboard: 18,
   /** 버튼 사이 */
   gap: 10,
 } as const;
@@ -34,7 +34,7 @@ export function useFootBottom() {
 
 /**
  * 따로 그리는 아래 칸(학습 화면 · 리액션 띠가 있는 칸)의 아래 여백 — Foot 과 같은 규칙: 안전 영역 위 18,
- * 키보드만큼 올라간 칸 안이면 키보드가 올라오는 만큼 같은 프레임에 접혀 키보드 위 10.
+ * 키보드만큼 올라간 칸 안이면 키보드가 올라오는 만큼 같은 프레임에 접혀 키보드 위 18.
  * lift: 그 칸을 올리는 useKeyboardLift 의 lift (안 주면 KeyboardLiftContext)
  */
 export function useFootPadStyle(lift?: SharedValue<number> | null) {
@@ -63,7 +63,7 @@ type Props = {
 
 /**
  * 아래 고정 버튼 줄. 키보드만큼 올라간 칸(useKeyboardLift · KeyboardLiftView · 시트) 안이면 키보드가 올라오는 만큼
- * 안전 영역 여백을 같은 프레임에 접어서, 버튼이 키보드 위 10 에 붙어 같이 올라가요 (중간에 툭 튀지 않아요).
+ * 안전 영역 여백을 같은 프레임에 접어서, 버튼이 키보드 위 18 에 붙어 같이 올라가요 (중간에 툭 튀지 않아요).
  */
 export function Foot({ children, kind = 'screen', split = true, inset, keyboardUp = false, style, onLayout }: Props) {
   const insets = useSafeAreaInsets();

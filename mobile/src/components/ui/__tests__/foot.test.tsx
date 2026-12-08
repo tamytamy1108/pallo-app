@@ -40,7 +40,7 @@ async function footPad(props: Partial<Parameters<typeof Foot>[0]> = {}, liftValu
 
 describe('아래 버튼 줄 자리', () => {
   it('값은 하나: 위 12 · 안전 영역 위 18 · 키보드 위 10', () => {
-    expect(FOOT).toEqual({ top: 12, bottom: 18, keyboard: 10, gap: 10 });
+    expect(FOOT).toEqual({ top: 12, bottom: 18, keyboard: 18, gap: 10 });
   });
 
   it('키보드가 없으면 내비게이션 바 위 18', async () => {
