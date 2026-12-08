@@ -28,7 +28,7 @@ import { jaTiles, matchSpeech, segmentJa, shuffled, wordKey } from '@/lib/words'
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
-import { ASK_EXTRA, BODY_TOP, MicButton, ModeTabs, SaveButton, SpeakerButton, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
+import { ASK_EXTRA, BODY_TOP, MicButton, SIT_GAP, SIT_LINE, ModeTabs, SaveButton, SpeakerButton, TaskMsg, YellowButton } from '@/components/lesson/lesson-ui';
 import { Prompt } from '@/components/lesson/prompt';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { useHintSteps } from '@/components/lesson/hint-steps';
@@ -404,8 +404,8 @@ export function ShadowTask({
         {task.sit ? (
           // 상황 맵 미션 익히기: 상황 한 줄 → 문장 (상황 퀴즈 문제칸처럼 10 간격)
           <View style={styles.sitBox}>
-            <PText style={styles.sit} color={Colors.ink}>
-              {task.sit}
+            <PText style={styles.sit} color={Colors.ink} accessibilityRole="header" accessibilityLabel={task.sit.label}>
+              {task.sit.text}
             </PText>
             <Prompt text={task.ko} />
           </View>
@@ -609,8 +609,8 @@ const styles = StyleSheet.create({
   measuring: { opacity: 0 },
   koNoHead: { marginTop: 0 },
   // 상황 한 줄 = 상황 퀴즈 문제칸 상황 줄(scene/quiz ctx)과 같은 글씨 · 아래 문장과 10 (quiz qc gap)
-  sitBox: { gap: 10 },
-  sit: { fontFamily: Font.body800, fontSize: 17, lineHeight: 17 * 1.5 },
+  sitBox: { gap: SIT_GAP },
+  sit: SIT_LINE,
   para: { padding: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, gap: 10 },
   paraText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 6 },
   paraOk: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, color: Colors.inkSub },

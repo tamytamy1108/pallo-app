@@ -15,7 +15,7 @@ import { useLearnPrefs } from '@/state/learn-prefs';
 import { clearPos, savePos } from '@/state/progress';
 
 import { useHintSteps } from '@/components/lesson/hint-steps';
-import { ASK_GAP, BODY_TOP, SpeakerButton } from '@/components/lesson/lesson-ui';
+import { ASK_GAP, BODY_TOP, SIT_GAP, SIT_LINE, SpeakerButton } from '@/components/lesson/lesson-ui';
 import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { useRevealAnswer, withMark } from '@/components/ui/reveal-answer';
 import { isJaText } from '@/lib/study-lang';
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 20, paddingTop: BODY_TOP, paddingBottom: ScrollEnd, gap: 10 },
   resBody: { paddingTop: BODY_TOP },
   // 문제는 위 막대 아래 BODY_TOP 에서 바로 — 다른 단계 · 스터디 맵 고르기와 같게 (전엔 14 더 내려와 있었어요 · 간격 점검 2026-12-07)
-  qc: { gap: 10, marginBottom: 4 },
+  qc: { gap: SIT_GAP, marginBottom: 4 },
   qcTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   // 문장 칸: 스터디 맵 예문 카드(lesson/pick-task exCard)와 같은 흰 칸 · 가운데 글자
   qcQ: { paddingVertical: 12, paddingHorizontal: 18, borderRadius: 16, backgroundColor: Colors.white },
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
   // 글자 크기는 스터디 맵과 같게: 낱말 23 · 문제 22 (사용자 결정 2026-12-03)
   word: { flex: 1, fontFamily: Font.body900, fontSize: 23, lineHeight: 30, letterSpacing: -0.3 },
   prompt: { flex: 1, fontFamily: Font.body900, fontSize: 22, lineHeight: 30, letterSpacing: -0.3 },
-  ctx: { flex: 1, fontFamily: Font.body800, fontSize: 17, lineHeight: 17 * 1.5 },
+  ctx: { flex: 1, ...SIT_LINE },
   ctxSub: { fontFamily: Font.body700, fontSize: 13, lineHeight: 13 * 1.5 },
   blankLine: { fontFamily: Font.body800, fontSize: 16, lineHeight: 16 * 1.6 },
   blankRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'center', columnGap: 5, rowGap: 2 },
