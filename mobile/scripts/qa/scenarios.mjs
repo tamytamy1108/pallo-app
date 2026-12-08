@@ -1269,3 +1269,28 @@ SCENARIOS.push(
     expect: [['js', BUBBLE_NO_WHITE_BOX], ...BASIC],
   })),
 );
+
+// ---- 동아리 채팅 날짜 알약 아래 (2026-12-09 사용자 '갭 차이가 너무 심해') ----
+// 줄 사이는 10 인데 다음 줄이 다른 멤버 이름(12 · 줄 17)이면 글자 위 빈 줄 간격 때문에 아래가 넓어 보였어요 → 알약 아래만 4 당겨 6
+SCENARIOS.push({
+  id: 'club-chat-day-pill-gap',
+  title: "동아리 채팅: '오늘' 날짜 알약 아래 → 다른 멤버 이름 줄 6 (위 칸 → 알약 10 과 같아 보이게)",
+  who: 'linked',
+  path: '/club/cl5',
+  widths: [390],
+  steps: [
+    // 모임 안에서 '멤버'로 열어야 채팅이 보여요 (개발용 모임 역할)
+    ['js', "localStorage.setItem('pallo-dev-profile', JSON.stringify({ who: 'linked', club: 'member' }))"],
+    ['reload'],
+    ['tap', '채팅'],
+    ['untilText', '오늘'],
+    ['wait', 800],
+  ],
+  expect: [
+    [
+      'js',
+      "(() => { const pill = [...document.querySelectorAll('div,span')].find((e) => e.childElementCount === 0 && e.textContent === '오늘' && getComputedStyle(e).backgroundColor === 'rgb(227, 220, 203)'); if (!pill) return '날짜 알약이 없어요'; const r = pill.getBoundingClientRect(); const name = [...document.querySelectorAll('div,span')].filter((e) => e.childElementCount === 0 && e.textContent.trim() && e.getBoundingClientRect().top > r.bottom).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]; if (!name) return '알약 아래 줄이 없어요'; const gap = Math.round(name.getBoundingClientRect().top - r.bottom); return Math.abs(gap - 6) <= 1 || `알약 아래 → 이름 줄 ${gap} (6 이어야 해요)`; })()",
+    ],
+    ...BASIC,
+  ],
+});
