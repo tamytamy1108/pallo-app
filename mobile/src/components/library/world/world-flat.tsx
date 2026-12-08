@@ -8,7 +8,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 
 import { FocusCard, type CardInfo } from './focus-card';
-import { mapGlass } from './map-glass';
+import { MAP_GLASS, mapGlass } from './map-glass';
 import { STUDY_BUILDS, lvKicker } from './presets';
 import { ICO, type WorldSC } from './scenes';
 import type { QuizLevel } from '@/data/situation';
@@ -107,7 +107,7 @@ function WorldSimple({ id, sc, onOpen }: { id: string; sc: WorldSC; onOpen: (no:
                     )}
                   </Svg>
                 {/* 이름표도 같은 버튼 안 — 이름을 눌러도 열려요 */}
-                <View style={StyleSheet.flatten([styles.tag, here && styles.tagCur, soon && styles.tagSoon])}>
+                <View style={StyleSheet.flatten([styles.tag, !study && styles.tagGlass, here && styles.tagCur, soon && styles.tagSoon])}>
                   <PText style={StyleSheet.flatten([styles.tagText, soon && { color: SOON_INK }])} numberOfLines={1}>
                     {study ? name : `${i + 1}. ${name}`}
                   </PText>
@@ -134,6 +134,8 @@ const styles = StyleSheet.create({
   stopBtn: { alignItems: 'center' },
   pressed: { transform: [{ scale: 0.95 }] },
   tag: { marginTop: 2, maxWidth: 120, paddingTop: 2, paddingBottom: 3, paddingHorizontal: 8, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center' },
+  // 상황 맵 퀘스트 이름표는 유리 (3D 지도 이름표 · 번호와 같은 바탕 · 2026-12-09 사용자) — 스터디 맵 섬 이름표는 흰색 그대로
+  tagGlass: MAP_GLASS,
   tagCur: { backgroundColor: Colors.yellow, boxShadow: `2px 2px 0 ${Colors.ink}` },
   tagSoon: { borderStyle: 'dashed', borderColor: SOON_LINE, backgroundColor: 'rgba(255,255,255,0.88)' },
   tagText: { fontFamily: Font.body900, fontSize: 11, lineHeight: 14.3 },
