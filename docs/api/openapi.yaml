@@ -8355,7 +8355,7 @@ paths:
         스파크 · 이번 주 포인트 · 연속 학습 · 모임/글 수는 여기 말고 my · learn 도메인 요약 API 몫이에요.
         수정(닉네임 · 소개)은 my 도메인의 PATCH /me/profile 을 써요 (앱 api/me.ts patchMe 의 PATCH /me 는 버려요). 지점 변경은 지점 이동 신청(my 도메인).
       x-status: change
-      x-backend: "MobileMeV2Controller GET /app/api/v2/me (MobileMeResponse: code, host, needsOnboarding, memberAccessLevel, pro, nickname, bio, branches — v1 MobileMeController 와 같은 값, MobileMeReadService) (2026-12-01) pro · nickname · bio 추가 · (2026-12-05) branches[{id, name}] 추가 (활성 멤버십 지점, 이름순 — 앱은 첫 지점을 내 지점으로)"
+      x-backend: "MobileMeV2Controller GET /app/api/v2/me (MobileMeResponse: code, host, needsOnboarding, memberAccessLevel, pro, nickname, bio, branches — v1 MobileMeController 와 같은 값, MobileMeReadService) (2026-12-01) pro · nickname · bio 추가 · (2026-12-05) branches[{id, name}] 추가 (활성 멤버십 지점, 이름순 — 앱은 첫 지점을 내 지점으로) · (2026-12-08) tutorials{firstGuide, memberGuide} 추가 (MobileTutorialReadService 판정 — 앱 튜토리얼은 이 값 하나로 띄워요)"
       x-gap: "role(guest|member|pro|manager|hq), studyLang, linkStatus · linkRequestId · trialBooking 을 추가해 주세요. 앱 프로 판정은 이제 서버 pro(리더 전용 STAFF 멤버십 이용 중, MemberBranchReadService.isPro)만 써요 — role 대신 pro 로 충분한지 정해 주세요. needsOnboarding 은 onboardedAt 없음으로 바꿔 주세요."
       x-inventory: '#3'
       x-screens:
@@ -8899,6 +8899,36 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
+  /me/tutorials/{kind}/complete:
+    post:
+      tags:
+        - 인증 · 시작
+      operationId: completeTutorial
+      summary: 튜토리얼 끝내기
+      description: >
+        화면: 처음 사용 가이드 [시작하기] · 멤버 가이드 끝까지 보기 · 건너뛰기 (components/tutorial/tutorial-host.tsx). 설정 › 도움에서 다시 본 건 부르지 않아요.
+
+        규칙: 멱등 — 이미 끝냈으면 그대로 204. 끝내면 GET /me tutorials 의 그 칸이 false 가 돼요. 기록은 계정에 남아요(기기 · 앱 다시 설치와 상관없이).
+      x-status: existing
+      x-backend: MobileTutorialV2Controller POST /app/api/v2/me/tutorials/{kind}/complete → 204 (2026-12-08, 표 mobile_user_tutorials)
+      x-screens:
+        - components/tutorial/tutorial-host.tsx
+      x-app-code: api/tutorials.ts completeTutorial · api/use-tutorials.ts useCompleteTutorial
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [FIRST_GUIDE, MEMBER_GUIDE]
+      responses:
+        "204":
+          description: 끝냄 (몸통 없음)
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      x-domain: core
   /me/blocks:
     get:
       tags:
@@ -9582,7 +9612,7 @@ paths:
         - COURSE_CHANGE → courseChange (수업 변경 본문 — SWAP 팀 변경 · ADD 팀 추가)
         - BRANCH_TRANSFER → branchTransfer {targetBranchCode, effectiveDate, preMovePlan, targetCourseIds} — 보내는 지점은 서버가 대상 멤버십으로 정해요
         판정(남은 횟수 · 날짜 하한 · 두 지점 승인)은 종류마다 기존 신청 흐름 그대로예요.
-        (2026-12-07) '옮기기 전까지는요?' preMovePlan — KEEP(지금 팀에서 듣다가) · HOLD(쉬다가 · 홀딩). 팀 변경(SWAP) · 지점 이동만, 참고용으로 저장만 해요 (승인해도 자동 홀딩 안 됨 — 직원이 처리).
+        (2026-12-07) '옮기기 전까지는요?' preMovePlan — KEEP(지금 팀에서 듣다가) · HOLD(쉬다가 · 홀딩). 팀 변경(SWAP) · 지점 이동만. 지점 이동 HOLD 는 최종 승인 때 보내는 지점 멤버십을 오늘 ~ 이동일 전날로 자동 홀딩해요(승인된 연기 요청 + 연기 횟수 1, 2026-12-08 BranchTransferRequestService) — 이동일이 오늘 · 이용 중 아님 · 만료 · 연기 불가/한도 · 겹치는 연기면 홀딩 없이 승인만. 이동 실행 때 그 홀딩을 먼저 복귀해요. 팀 변경 HOLD 는 참고용 표시만(직원이 처리).
         지점 이동 targetCourseIds 는 새 지점에서 듣고 싶은 팀(그 지점 수업 id, 10개까지) — 이동 실행 때 새 지점 회원에 배정돼요. 그 지점 수업이 아니면 404.
       x-status: existing
       x-backend: MobileChangeRequestV2Controller POST /app/api/v2/me/change-requests (ChangeRequestV2CreateRequest) → ChangeRequestV2Response (2026-11-30)
@@ -10035,6 +10065,8 @@ paths:
       description: >
         화면: 아직 앱에 없어요 — 로그인 성공 뒤 홈 전(처음 가입이면 가입 단계 끝난 뒤) 슬라이드 5장 · 마이 › 설정 › 도움
         › 사용 가이드(다시 보기)
+
+        (2026-12-08) 앱의 처음 사용 가이드 · 멤버 가이드는 이 API 대신 GET /me tutorials {firstGuide, memberGuide} 로 띄우고 POST /me/tutorials/{kind}/complete 로 끝내요 (내용은 앱에 들어 있음). 관리자가 게시하는 판 가이드가 따로 필요할 때만 이 API 를 써요 — README '정할 것'.
 
         규칙: 대상(all · member · guest · sub) 중 내게 맞는 게시 판, 없으면 all. shouldShow = 그 판을 아직 안 봤거나(끝까지 · 건너뛰기 모두 '봄'), 관리자가 '한 번 더 보여 주기'로 게시한 새 판. 계정마다 서버 기록이라 기기를 바꿔도 같아요.
 
@@ -17413,6 +17445,17 @@ components:
             - INACTIVE_MEMBER
             - UNREGISTERED
           example: ACTIVE_MEMBER
+        tutorials:
+          type: object
+          description: 지금 띄울 튜토리얼 — 서버가 판정해요, 앱은 그대로 띄워요 (components/tutorial). 끝내면 POST /me/tutorials/{kind}/complete (2026-12-08)
+          required: [firstGuide, memberGuide]
+          properties:
+            firstGuide:
+              type: boolean
+              description: 처음 사용 가이드 — 가입을 마쳤고 아직 안 끝냄
+            memberGuide:
+              type: boolean
+              description: 멤버 가이드 — 지점 회원(memberAccessLevel 이 UNREGISTERED 아님)이고 아직 안 끝냄
         nickname:
           type:
             - string
@@ -22424,8 +22467,10 @@ components:
             - "null"
           description: 가게 이름 — 호스트 · 확정 참여자에게만, 그 밖엔 null
         area:
-          type: string
-          description: 대략적인 위치 (시 · 구 · 가까운 역) — 누구에게나
+          type:
+            - string
+            - "null"
+          description: 대략적인 위치 (시 · 구 · 가까운 역) — 누구에게나. 주소에서 못 뽑으면 null — 앱은 장소 칸을 지점 이름으로 채워요 (api/meet-lounge.ts · 2026-12-07)
         region:
           oneOf:
             - $ref: "#/components/schemas/LoungeRegion"
@@ -30388,7 +30433,7 @@ components:
     PreMovePlan:
       type: string
       enum: [KEEP, HOLD]
-      description: 백엔드 PreMovePlan (2026-12-07) — 옮기기 전까지 지금 팀에서 듣다가(KEEP) · 쉬다가(HOLD, 홀딩). 참고용 — 승인해도 자동 홀딩되지 않아요 (직원이 처리)
+      description: 백엔드 PreMovePlan (2026-12-07) — 옮기기 전까지 지금 팀에서 듣다가(KEEP) · 쉬다가(HOLD, 홀딩). 지점 이동 HOLD 는 최종 승인 때 이동일 전날까지 자동 홀딩(2026-12-08) · 팀 변경 HOLD 는 참고용 (직원이 처리)
     MyPassV2:
       type: object
       description: backend MyPassV2Response — 이용 중 멤버십이 없으면 membership null

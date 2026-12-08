@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
-import { closeFirstGuide, useFirstGuideDue } from '@/state/first-guide';
 import { resetOnboarding, updateOnboarding } from '@/state/onboarding';
 
 import { showToast } from '@/components/ui/toast';
@@ -14,6 +13,7 @@ import { showToast } from '@/components/ui/toast';
 import { setMockOptions } from '../mock';
 import { queryKeys } from '../queries';
 import { SessionProvider, useCompleteOnboarding, useSession } from '../session';
+import { useTutorialsDue } from '../use-tutorials';
 import { tokenStorage } from '../token';
 
 jest.mock('../config', () => ({
@@ -32,7 +32,7 @@ function wrapper({ children }: { children: ReactNode }) {
   );
 }
 
-const render = () => renderHook(() => ({ session: useSession(), complete: useCompleteOnboarding(), guideDue: useFirstGuideDue() }), { wrapper });
+const render = () => renderHook(() => ({ session: useSession(), complete: useCompleteOnboarding(), guideDue: useTutorialsDue().firstGuide }), { wrapper });
 
 beforeEach(() => {
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -40,7 +40,6 @@ beforeEach(() => {
   resetOnboarding();
   setMockOptions({ delayMs: 0, fail: [] });
   jest.mocked(showToast).mockClear();
-  closeFirstGuide();
 });
 
 describe('로그인 상태', () => {
@@ -70,8 +69,8 @@ describe('로그인 상태', () => {
     await waitFor(() => expect(result.current.session).toEqual({ status: 'signedIn', needsOnboarding: true }));
     await act(() => result.current.complete.mutateAsync());
     await waitFor(() => expect(result.current.session).toEqual({ status: 'signedIn', needsOnboarding: false }));
-    // 홈에 처음 들어가면 앱 사용 가이드가 떠요
-    expect(result.current.guideDue).toBe(true);
+    // 다시 받은 /me 의 tutorials.firstGuide — 홈에 처음 들어가면 앱 사용 가이드가 떠요 (가입 전에는 false)
+    await waitFor(() => expect(result.current.guideDue).toBe(true));
   });
 
   it('가입 끝내기 뒤 /me 다시 받기가 실패해도 가입 화면에 갇히지 않아요 (needsOnboarding=false)', async () => {

@@ -459,7 +459,7 @@ function ChangeBody({ view }: { view: ChangeFormView }) {
    *  - 팀 바꾸기 → 수업 변경 SWAP · 팀 더하기 → 수업 변경 ADD (적용일 = 새 팀 시작일)
    *  - 지점 옮기기 → 지점 이동 (옮길 지점 code · 이동일 · 새 지점에서 고른 팀)
    * 옮기기 전 '듣다가 · 쉬다가'(gap)는 preMovePlan, 새 지점에서 고른 팀(picks)은 targetCourseIds 로 보내요 — 고른 팀은 지점 이동이
-   * 실행될 때 배정되고, 홀딩은 운영진이 요청관리에서 보고 직접 처리해요.
+   * 실행될 때 배정돼요. 지점 이동 '쉬다가'는 승인되면 그날부터 이동일 전날까지 홀딩되고, 팀 바꾸기 '쉬다가'는 운영진이 처리해요.
    */
   function requestBody(): ChangeRequestBody | string {
     if (!sum.ok) return sum.txt;

@@ -22,14 +22,13 @@ import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
 import { showToast, showWarnToast } from '@/components/ui/toast';
 import { checkNickname } from '@/components/onboarding/start-nickname';
+import { replayTutorial } from '@/components/tutorial/state';
 import { Font } from '@/constants/fonts';
 import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
 import { OSS_LICENSES } from '@/data/account';
 import { setSfxOn, sfx, useSfxOn } from '@/lib/feedback';
 import { isMember } from '@/state/access';
-import { openFirstGuide } from '@/state/first-guide';
-import { openMemberGuide } from '@/state/member-guide';
 import { useMe } from '@/state/me';
 
 /**
@@ -127,7 +126,7 @@ export default function SettingsScreen() {
         <GoRow
           title="앱 사용 가이드"
           onPress={() => {
-            openFirstGuide();
+            replayTutorial('first');
             router.navigate('/home');
           }}
         />
@@ -135,7 +134,7 @@ export default function SettingsScreen() {
           <GoRow
             title="멤버 가이드"
             onPress={() => {
-              openMemberGuide({ manual: true });
+              replayTutorial('member');
               router.navigate('/home');
             }}
           />

@@ -22,7 +22,7 @@ import { changeFormKeys } from './use-change-form';
 export type ChangeRequestKind = 'DEFERRAL' | 'COURSE_CHANGE' | 'BRANCH_TRANSFER';
 export type ChangeRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
 export type CourseChangeType = 'SWAP' | 'ADD' | 'REMOVE';
-/** 옮기기 전까지 — 지금 팀에서 듣다가(KEEP) · 쉬다가(HOLD, 홀딩). 운영진이 보고 처리하는 참고 정보예요 (승인해도 자동으로 홀딩되지 않아요) */
+/** 옮기기 전까지 — 지금 팀에서 듣다가(KEEP) · 쉬다가(HOLD, 홀딩). 지점 이동은 승인되면 그날부터 이동일 전날까지 홀딩돼요 (팀 바꾸기는 운영진이 보고 처리) */
 export type PreMovePlan = 'KEEP' | 'HOLD';
 
 /** 신청 본문 — kind 에 맞는 칸 하나만 (백엔드 ChangeRequestV2CreateRequest) */

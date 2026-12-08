@@ -10,6 +10,7 @@ import type { LoginProvider } from './auth';
 import { http } from './client';
 import { apiConfig } from './config';
 import { mock } from './mock';
+import { mockTutorials, type MeTutorials } from './tutorials';
 
 type Opts = { signal?: AbortSignal };
 
@@ -20,6 +21,7 @@ type Opts = { signal?: AbortSignal };
  * - pro: 프로인지 (서버 판정: 리더 전용 멤버십 이용 중) → state/me 에 넣어 프로(state/access isPro)를 가려요
  * - nickname: 공개 표시명(닉네임 · 없으면 서버가 만든 가명) · bio: 한 줄 소개(없으면 null) → state/me 의 name · bio
  * - branches: 활성 멤버십(시작 전 · 이용 중 · 연기 중)이 있는 지점, 이름순 → state/me 의 branches · branch(첫 지점). 활성이 아니면 빈 목록
+ * - tutorials: 지금 띄울 튜토리얼(서버 판정) → state/me 에 넣지 않고 /me 캐시에서 바로 읽어요 (api/use-tutorials · components/tutorial)
  */
 export type MeResponse = {
   code: string;
@@ -30,6 +32,7 @@ export type MeResponse = {
   nickname: string;
   bio: string | null;
   branches: MeBranch[];
+  tutorials: MeTutorials;
 };
 
 /** /me 의 지점 한 곳 — 백엔드 MemberBranchResponse (id = 지점 UUID) */
@@ -42,7 +45,9 @@ export function fetchMe({ signal }: Opts = {}): Promise<MeResponse> {
     return mock('me', () => {
       const me = readMeStore();
       const branches = me.memberAccessLevel === 'ACTIVE_MEMBER' ? myBranches(me).map((name) => ({ id: `mock-branch-${name}`, name })) : [];
-      return { code: me.id, host: false, needsOnboarding: !devProfile && !getOnboarding().done, memberAccessLevel: me.memberAccessLevel, pro: me.pro, nickname: me.name, bio: me.bio || null, branches };
+      const needsOnboarding = !devProfile && !getOnboarding().done;
+      const tutorials = mockTutorials(!needsOnboarding, me.memberAccessLevel !== 'UNREGISTERED');
+      return { code: me.id, host: false, needsOnboarding, memberAccessLevel: me.memberAccessLevel, pro: me.pro, nickname: me.name, bio: me.bio || null, branches, tutorials };
     });
   return http.get<MeResponse>('/me', { signal });
 }

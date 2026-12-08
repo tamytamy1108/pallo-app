@@ -10,8 +10,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import type { Badge } from '@/data/my';
 import { haptic, sfx } from '@/lib/feedback';
-import { useFirstGuideDue } from '@/state/first-guide';
-import { useMemberGuideOnScreen } from '@/state/member-guide';
+import { useTutorialShowing } from '@/components/tutorial/state';
 import { useRejectionPopupOpen } from '@/components/home/link-rejected-popup';
 
 import { BadgeShine } from './badge-shine';
@@ -33,13 +32,10 @@ export function BadgeCelebrateHost() {
   // 다음에 띄울 배지들 — 지금 시트가 다 닫히면 하나씩 꺼내요
   const [queue, setQueue] = useState<Badge[]>([]);
   const onTab = (useSegments() as string[]).includes('(tabs)');
-  // 처음 사용 가이드가 떠 있는 동안은 줄만 세워 두고, 끝나면 띄워요
-  const guideDue = useFirstGuideDue();
-  // 연동 승인 · 반려 팝업이 떠 있으면 닫힐 때까지 기다려요 (가이드가 끝나며 함께 풀려도 겹치지 않게)
-  // 멤버 가이드가 화면에 떠 있으면 (탭 어디서든) 닫힐 때까지
-  const memberGuide = useMemberGuideOnScreen();
-  const rejectionOpen = useRejectionPopupOpen();
-  const linkPopup = memberGuide || rejectionOpen;
+  // 튜토리얼(처음 사용 · 멤버 가이드)이 떠 있거나 곧 뜰 동안은 줄만 세워 두고, 끝나면 띄워요
+  const guideDue = useTutorialShowing();
+  // 연동 반려 팝업이 떠 있으면 닫힐 때까지 기다려요 (가이드가 끝나며 함께 풀려도 겹치지 않게)
+  const linkPopup = useRejectionPopupOpen();
   // 이번에 띄웠거나 줄 세운 코드 — 본 것으로 보내기 전에 다시 받아도 같은 배지를 또 띄우지 않게
   const handled = useRef(new Set<string>());
   // [배지 보기] — 시트가 다 닫힌 뒤 옮겨요

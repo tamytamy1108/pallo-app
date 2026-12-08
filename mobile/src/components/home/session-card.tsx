@@ -350,7 +350,7 @@ function StudyCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => v
 }
 
 /**
- * 예시 화면용 출석 카드 (멤버 가이드 components/my/member-guide) — 위 StudyCard 와 같은 그림 · 같은 부품으로 그리고 값만 정해 줘요.
+ * 예시 화면용 출석 카드 (멤버 가이드 components/tutorial/member-guide) — 위 StudyCard 와 같은 그림 · 같은 부품으로 그리고 값만 정해 줘요.
  * '출석체크 하기'(ACTION!) 순간을 보여 줘요. 누를 수 없어요 (부르는 쪽에서 pointerEvents 를 꺼요).
  */
 export function SampleStudyCard({ name, left, date }: { name: string; left: string; date: string }) {

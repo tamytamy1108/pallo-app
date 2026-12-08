@@ -7,7 +7,7 @@
 
 | 묶음 (Swagger 태그) | existing | change | new | 합계 |
 |---|---:|---:|---:|---:|
-| 인증 · 시작 | 11 | 4 | 1 | 16 |
+| 인증 · 시작 | 12 | 4 | 1 | 17 |
 | 홈 | 10 | 3 | 2 | 15 |
 | 알림 · 공지 | 10 | 1 | 0 | 11 |
 | 공통 · 설정값 | 7 | 1 | 2 | 10 |
@@ -33,7 +33,7 @@
 | 프로 노트 | 32 | 1 | 0 | 33 |
 | 설정 · 지원 | 11 | 1 | 4 | 16 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **266** | **50** | **98** | **414** |
+| **합계** | **267** | **50** | **98** | **415** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -290,7 +290,16 @@ PATCH /me (닉네임 · 소개) 는 v2 에 생겼어요 (2026-12-01 · my patchM
 | [전화] | (위 응답 phone) | — | lib/open-out openTel |
 | [앱 둘러보기] → 가입 끝 → 홈 (안내를 못 받아도 눌러요) | POST /onboarding (APP) | existing | api/use-onboarding.ts useSubmitOnboarding |
 
-### 사용 가이드 5장 — (앱 화면 아직 없음)
+### 앱 튜토리얼 — 처음 사용 가이드 · 멤버 가이드 (2026-12-08)
+| 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
+|---|---|---|---|
+| 띄울 차례 (처음 사용 가이드 먼저 · 지점 회원이면 멤버 가이드) — 공지 · 반려 팝업 · 배지 시트는 끝날 때까지 기다려요 | GET /me (tutorials {firstGuide, memberGuide} — 서버 판정) | change | api/use-tutorials.ts useTutorialsDue (/me 캐시) · components/tutorial/tutorial-host.tsx |
+| [시작하기] · 멤버 가이드 끝까지 · [건너뛰기] — 끝내면 받아 둔 /me 를 바로 false, 실패면 다음에 다시 떠요 | POST /me/tutorials/{kind}/complete (FIRST_GUIDE · MEMBER_GUIDE · 멱등 204) | existing | api/tutorials.ts completeTutorial · api/use-tutorials.ts useCompleteTutorial |
+| 설정 › 도움에서 다시 보기 · [나중에] | 없음 (앱 — 서버 기록 안 바꿈) | — | components/tutorial/state.ts |
+
+예전 기기 저장(state/first-guide · member-guide · link-waited)과 홈 연동 환영 팝업은 없어졌어요 — 이제 계정에 기록돼서 기기를 바꿔도 같아요.
+
+### 사용 가이드 5장 (관리자 게시 판) — 앱 화면 없음
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 로그인 뒤 홈 전에 (안 본 판일 때만) · 설정 › 도움 › 사용 가이드 다시 보기 | GET /me/guide | new | 없음 |
@@ -932,7 +941,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 신청서 정보 한 번에 (멤버십 · 남은 횟수 · 지금 팀 + 돌아올 후보 · 팀 후보 · 옮길 지점 · 연기 사유) (2026-11-30) | GET /me/change-requests/form | existing | api/change-form.ts · api/use-change-form.ts |
 | 연기 · 팀 변경 · 지점 이동 신청 (kind 하나로) · 취소 | POST /me/change-requests · PUT /me/change-requests/{id}/cancel?kind= | existing | api/change-requests.ts |
-| '옮기기 전까지는요?' (지금 팀에서 듣다가 KEEP · 쉬다가 HOLD) · 지점 이동 때 새 지점에서 듣고 싶은 팀 | 신청 본문 courseChange.preMovePlan(SWAP만) · branchTransfer.preMovePlan · targetCourseIds (2026-12-07 — 계획은 참고용, 희망 팀은 이동 때 배정) | existing | api/change-requests.ts PreMovePlan |
+| '옮기기 전까지는요?' (지금 팀에서 듣다가 KEEP · 쉬다가 HOLD) · 지점 이동 때 새 지점에서 듣고 싶은 팀 | 신청 본문 courseChange.preMovePlan(SWAP만) · branchTransfer.preMovePlan · targetCourseIds (2026-12-07 — 희망 팀은 이동 때 배정 · 지점 이동 HOLD 는 최종 승인 때 이동일 전날까지 자동 홀딩(2026-12-08), 팀 변경 HOLD 는 참고용) | existing | api/change-requests.ts PreMovePlan |
 | (예전) 신청서 정보 (남은 횟수 · 지금 팀 · 같은 지점 옮길 수 있는 팀 · 날짜 범위 · 대기 요청) | GET /me/course-change | change | data/account.ts getMembership · MY_TEAMS · teamsOf · CHANGE_MIN |
 | 잠깐 쉬어가기 신청서 — 내 스터디 · 남은 횟수 · 돌아올 후보(같은 언어) · 날짜 규칙 · 사유 칩(마스터데이터 DEFERRAL_REASON) · 대기 건 | GET /me/deferral-requests/form | new | data/account.ts getMembership · MY_TEAMS · sameLevelTeams · REST_* · CLOSED_WEEKDAY |
 | 잠깐 쉬어가기 — 시작일 → 돌아올 스터디(그대로 · 같은 언어 다른 수업) → 복귀일 → 사유(코드 + 5자) (2026-11-28) | POST /me/deferral-requests (returnDate · reasonCode · reason · returnChanges) | change | store.ts submitChangeRequest |
