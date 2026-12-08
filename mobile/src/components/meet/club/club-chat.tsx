@@ -111,7 +111,12 @@ export function ClubChat({ c, inC, joined = inC, myName, docked = false, server 
   );
   const role = (h?: boolean) => (h ? '호스트' : '');
   const msg = (m: ChatMsg, i: number, peek = false) => {
-    if (m.day) return <PText key={i} style={styles.day}>{m.day}</PText>;
+    if (m.day) {
+      // 아래가 다른 멤버 말(이름 줄)이면 이름 글자 위 줄 간격만큼 4 당겨요 — 날짜 알약 위 · 아래가 같아 보이게 (2026-12-09 사용자)
+      const next = M[i + 1];
+      const nameNext = !peek && i + 1 !== firstNew && !!next && !next.day && !next.sys && !next.me;
+      return <PText key={i} style={[styles.day, nameNext && styles.dayToName]}>{m.day}</PText>;
+    }
     if (m.sys) return <PText key={i} style={styles.sys}>{m.sys}</PText>;
     if (m.me)
       return (
@@ -244,6 +249,8 @@ const styles = StyleSheet.create({
   pinT: { flex: 1, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18.75 },
   pinB: { fontFamily: Font.body900, fontSize: 12.5, color: Colors.purple },
   day: { alignSelf: 'center', fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub, backgroundColor: Colors.line, borderRadius: 10, paddingVertical: 3, paddingHorizontal: 10, overflow: 'hidden' },
+  // 이름 줄(12 · 줄 17)은 글자 위에 빈 줄 간격이 있어서 채팅 줄 사이 10 에서 4 를 빼요
+  dayToName: { marginBottom: -4 },
   sys: { alignSelf: 'center', fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub },
   msg: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, maxWidth: '86%' },
   me: { alignSelf: 'flex-end' },
