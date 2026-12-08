@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { type ChallengeSummary, type ChallengeVerifyCycle } from '@/api/challenges';
+import { openProfile } from '@/components/common/profile-tap';
 import { CardArt } from '@/components/ui/card-art';
 import { CH_PW, chCatOfCode, chPbgOf } from '@/data/challenge';
 import { cardWordsOf, knownDesign } from '@/data/poster-colors';
@@ -74,9 +75,8 @@ function ServerSaveHeart({ c }: { c: ChallengeSummary }) {
 
 /** 연 사람 프로필 — 상세 호스트 줄과 같아요: 내가 연 챌린지면 마이, 아니면 회원 코드로 프로필 */
 const openHost = (c: ChallengeSummary) => {
-  sfx('tap');
-  if (c.viewerRole === 'HOST') return router.push('/my');
-  if (c.hostCode) router.push({ pathname: '/me/profile/[id]', params: { id: c.hostCode } });
+  if (c.viewerRole !== 'HOST' && !c.hostCode) return;
+  openProfile({ name: c.hostName ?? '', code: c.hostCode, me: c.viewerRole === 'HOST' });
 };
 
 export const CYCLE: Record<ChallengeVerifyCycle, string> = { DAILY: '매일', THREE_PER_WEEK: '주 3회', WEEKLY: '주 1회', PER_WEEK: '주 몇 회' };

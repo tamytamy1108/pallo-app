@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { openProfile } from '@/components/common/profile-tap';
 import { meetRoleKind, RoleTag } from '@/components/common/role-tag';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -52,7 +52,7 @@ export function HostRow({ name, code, branch, sub, me = false, uri }: { name: st
   return (
     <Pressable
       disabled={me}
-      onPress={() => router.push(`/me/profile/${encodeURIComponent(code ?? name)}`)}
+      onPress={() => openProfile({ name, code })}
       accessibilityRole={me ? undefined : 'button'}
       accessibilityLabel={me ? `호스트 ${name} · 나` : `호스트 ${name} 프로필 보기`}
       style={({ pressed }) => [styles.row, styles.rowLine, styles.hostRow, pressed && styles.hostPressed]}>
@@ -121,7 +121,7 @@ export function MemberRow({ m, first, tail }: { m: Member; first?: boolean; tail
   const rest = kind ? (m.t?.includes('나') ? '나' : '') : m.t;
   const profile = {
     disabled: m.me,
-    onPress: () => router.push(`/me/profile/${encodeURIComponent(m.code ?? m.n)}`),
+    onPress: () => openProfile({ name: m.n, code: m.code }),
     accessibilityRole: m.me ? undefined : ('button' as const),
     accessibilityLabel: m.me ? undefined : `${m.n} 프로필`,
   };

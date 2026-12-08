@@ -64,6 +64,8 @@ async function playStep(name) {
   const start = await evalSafe('location.href');
   let lastSig = '';
   let stuck = 0;
+  /** '이 단계 끝내기'로 끝냈으면 그때 문제 번호 */
+  let forced;
   for (let q = 0; q < 60; q++) {
     await inject();
     const sig = await evalSafe(`(document.body.innerText || '').replace(/\\s+/g, ' ').slice(0, 4000)`);
@@ -79,10 +81,12 @@ async function playStep(name) {
     if (here !== start && !/\/lesson|\/scene|\/lesson0|\/lesson34|\/lessonja/.test(here)) return { end: 'left', q, to: here };
     const ls = (await labels()) ?? [];
     // 축하 화면 (이어서 하기 · 다음 과 보기 · 라이브러리로 · 계속하기)
-    const counter = /(^|\s)\d{1,2}\/\d{1,2}(\s|$)/.test(sig ?? '');
-    if (ls.some((l) => /이어서 하기|다음 과 보기|다음 회차 보기|라이브러리로/.test(l)) && (!ls.some((l) => /개발용 · 다음 문제로/.test(l)) || !counter)) {
+    // 축하 화면은 문제 화면 위에 덮여요 (아래 진도 'n/n' · 개발용 버튼은 그대로 깔려 있어요) — 축하 층(testID celebrate)으로 알아봐요
+    const celebrating = await evalSafe(`(() => { const c = document.querySelector('[data-testid="celebrate"]'); if (!c) return false; const r = c.getBoundingClientRect(); return r.width > 1 && r.height > 1; })()`);
+    if (celebrating || (ls.some((l) => /이어서 하기|다음 과 보기|다음 회차 보기|라이브러리로/.test(l)) && !ls.some((l) => /개발용 · 다음 문제로/.test(l)))) {
       await shot(`${name}-end`);
-      return { end: 'celebrate', q };
+      // forced: 문제를 다 넘기지 못해 '이 단계 끝내기'로 끝냈어요 (다음 문제로가 중간에 멈췄을 수 있어요 — 이상 목록에 남겨요)
+      return { end: 'celebrate', q, ...(forced ? { forced } : null) };
     }
     if (sig === lastSig) {
       if (++stuck >= 4) {
@@ -91,8 +95,11 @@ async function playStep(name) {
       }
     } else stuck = 0;
     lastSig = sig;
-    // 두 번 눌러도 그대로면(마지막 문제 · 다음 문제로가 안 듣는 단계) 단계를 끝내 봐요
-    if (stuck >= 2 && (await tap('개발용 · 이 단계 끝내기'))) await sleep(1800);
+    // 두 번 눌러도 그대로면(마지막 문제 · 다음 문제로가 안 듣는 단계) 단계를 끝내 봐요 — 몇 번째 문제에서 끝냈는지 남겨요
+    if (stuck >= 2 && (await tap('개발용 · 이 단계 끝내기'))) {
+      forced = forced ?? `문제 ${q}에서 끝내기`;
+      await sleep(1800);
+    }
     else if (await tap('개발용 · 다음 문제로')) await sleep(1100);
     else if (await tap('개발용 · 이 단계 끝내기')) await sleep(1500);
     else if (await tap('다음')) await sleep(1100);
@@ -168,6 +175,6 @@ for (const lang of LANGS) {
 }
 await chrome.close();
 fs.writeFileSync(path.join(OUT, 'play.json'), rows.map((r) => JSON.stringify(r)).join('\n'));
-const odd = rows.filter((r) => r.bad || r.errs?.length || r.overflowX?.length || r.brokenImg?.length || r.note || (r.end && r.end !== 'celebrate'));
+const odd = rows.filter((r) => r.bad || r.errs?.length || r.overflowX?.length || r.brokenImg?.length || r.note || r.forced || (r.end && r.end !== 'celebrate'));
 log(`\n레슨 ${rows.filter((r) => r.end).length}단계 · 이상 ${odd.length}개 → ${path.join(OUT, 'play.json')}`);
 for (const r of odd) log(' -', JSON.stringify(r).slice(0, 300));

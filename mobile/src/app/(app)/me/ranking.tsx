@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -11,6 +11,7 @@ import { apiErrorMessage } from '@/api/errors';
 import type { RankingPeriod } from '@/api/ranking';
 import { useMyExpressions } from '@/api/use-my-activity';
 import { useBranchRanking, useMemberRanking, type BranchRankingView, type MemberRankingView, type RankingRow } from '@/api/use-ranking';
+import { openProfile } from '@/components/common/profile-tap';
 import { Pressable } from '@/components/ui/pressable';
 import { TopBar } from '@/components/ui/top-bar';
 import { SCREEN } from '@/lib/transitions';
@@ -103,17 +104,14 @@ export default function RankingScreen() {
   const q = view === 'me' ? members : branches;
   const perLabel = per === 'WEEK' ? '이번 주' : '이번 달';
 
-  // 프로필은 회원 code 로 열어요 — code 가 없는 줄(가짜 서버 예시 값)은 이름으로 (가짜 서버만 찾아요)
-  const openProfile = (p: RankingRow) => {
-    sfx('tap');
-    router.push((p.me ? '/my' : `/me/profile/${encodeURIComponent(p.code ?? p.n)}`) as Href);
-  };
+  // 프로필은 회원 code 로 열어요 — code 가 없는 줄(가짜 서버 예시 값)은 이름으로 (가짜 서버만 찾아요 · profile-tap profileHref)
+  const openRow = (p: RankingRow) => openProfile({ name: p.n, code: p.code, me: p.me });
 
   const row = (p: RankingRow, k: number) => (
     <Animated.View key={`${p.no}-${p.n}`} style={still ? undefined : { animationName: rise, animationDuration: '500ms', animationDelay: `${50 * k}ms`, animationFillMode: 'both', animationTimingFunction: SPRING }}>
       <View style={[styles.rkRow, p.me && styles.rkMe]}>
         <PText style={styles.no}>{p.no}</PText>
-        <Pressable onPress={() => openProfile(p)} accessibilityRole="button" accessibilityLabel={`${p.n} 프로필`}>
+        <Pressable onPress={() => openRow(p)} accessibilityRole="button" accessibilityLabel={`${p.n} 프로필`}>
           <MemberFace name={p.n} uri={p.uri} size={34} bg={p.c} />
         </Pressable>
         <View style={styles.nm}>
@@ -172,7 +170,7 @@ export default function RankingScreen() {
               if (!p) return <View key={i} style={styles.pod} />;
               return (
                 <View key={i} style={styles.pod}>
-                  <Pressable onPress={() => openProfile(p)} accessibilityRole="button" accessibilityLabel={`${i + 1}위 ${p.n} 프로필`} style={styles.podAv}>
+                  <Pressable onPress={() => openRow(p)} accessibilityRole="button" accessibilityLabel={`${i + 1}위 ${p.n} 프로필`} style={styles.podAv}>
                     <MemberFace name={p.n} uri={p.uri} size={52} bg={p.c} />
                     <View style={styles.medal} pointerEvents="none">
                       <Medal n={i + 1} />

@@ -8,7 +8,7 @@ import { useDeleteProsNoteMessage, useEditProsNoteMessage, useProsNote, useSendP
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { openProfile, ProfileTap } from '@/components/common/profile-tap';
+import { ProfileTap } from '@/components/common/profile-tap';
 import { MemberFace } from '@/components/character/avatar';
 import { AccountPage, Bar, Box, Icon, Lift, TextLink } from '@/components/account/parts';
 import { DiaryCard, noteExpression } from '@/components/account/pro-note-parts';
@@ -220,7 +220,7 @@ function Face({ m, size }: { m: ProsNoteMember; size: number }) {
   const me = useMe();
   const name = m.me ? me.name : m.name;
   return (
-    <ProfileTap name={name} onPress={() => openProfile(m.me ? me.name : (m.code ?? m.name))}>
+    <ProfileTap name={name} code={m.code} me={m.me || undefined}>
       <MemberFace name={name} uri={m.me ? null : m.avatarPath} size={size} />
     </ProfileTap>
   );

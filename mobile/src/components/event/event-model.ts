@@ -41,7 +41,7 @@ export function fromServer(r: ServerEvent): EventItem {
     addr,
     desc: r.description,
     host: r.host?.nickname ?? r.branchName,
-    hostMember: r.host ? { name: r.host.nickname, branch: r.branchName } : undefined,
+    hostMember: r.host ? { name: r.host.nickname, code: r.host.code, branch: r.branchName } : undefined,
     mine: r.mine,
     cur: r.participantCount,
     applied: r.applied,

@@ -168,7 +168,7 @@ export default function EventDetail() {
           {joinQ.length && !joined && !past ? <InfoRow icon="check" main={`신청 설문 ${joinQ.length}개`} sub="신청할 때 주최가 준비한 질문에 답해요" /> : null}
           {/* 멤버가 제안해 열린 이벤트는 주최가 멤버 — 라운지 모임 상세와 같은 호스트 줄(얼굴 · 닉네임 · HOST · 프로필). 지점 · 본사 주최만 연락처 · 운영 시간 · 문자 문의 */}
           {e.hostMember ? (
-            <HostRow name={e.hostMember.name} branch={e.hostMember.branch} me={e.hostMember.name === me.name} />
+            <HostRow name={e.hostMember.name} code={e.hostMember.code} branch={e.hostMember.branch} me={e.mine ?? e.hostMember.name === me.name} />
           ) : !tel ? (
             // 지점이 지점 안내에 전화번호를 안 적었어요 — 주최 이름만
             <InfoRow icon="crown" main={`주최 ${e.host}`} />

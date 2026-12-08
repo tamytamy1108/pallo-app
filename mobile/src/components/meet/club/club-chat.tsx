@@ -9,7 +9,7 @@ import { StyleSheet, View, type StyleProp, type ViewInstance, type ViewStyle } f
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { openProfile, ProfileTap } from '@/components/common/profile-tap';
+import { ProfileTap } from '@/components/common/profile-tap';
 import { keepAll } from '@/components/common/sheet-parts';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -133,7 +133,7 @@ export function ClubChat({ c, inC, joined = inC, myName, docked = false, server 
     const kind = meetRoleKind(r);
     return (
       <View key={i} style={styles.msg}>
-        <ProfileTap name={m.n ?? ''} onPress={m.code && !m.me ? () => openProfile(m.code ?? '') : undefined}>
+        <ProfileTap name={m.n ?? ''} code={m.code} me={m.me || undefined}>
           <CrownFace name={m.n ?? ''} size={32} role={peek ? '' : r} />
         </ProfileTap>
         <View style={{ flexShrink: 1 }}>
