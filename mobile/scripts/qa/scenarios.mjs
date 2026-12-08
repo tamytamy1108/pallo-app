@@ -1124,6 +1124,36 @@ SCENARIOS.push(
   })),
 );
 
+// ---- 홈 상황 맵 '새 맵 · 커밍순' 칩 (2026-12-09 사용자) ----
+// 어두운 크리스마스 카드에선 회색 글자가 초록 위에서 안 보여서 크림(흐리게), 평소 흰 카드에선 회색 그대로
+SCENARIOS.push(
+  ...[
+    ['xmas', 'rgba(255, 248, 232, 0.8)', '크림'],
+    ['winter', 'rgb(140, 133, 151)', '회색'],
+  ].map(([season, color, name]) => ({
+    id: `home-soon-chip-${season}`,
+    title: `홈 상황 맵 '새 맵 · 커밍순' 칩 글자: ${name} (${season})`,
+    who: 'linked',
+    path: `/home?season=${season}`,
+    widths: [390],
+    steps: [
+      // 튜토리얼(처음 사용 · 멤버 가이드)은 끝낸 사람으로 — 가이드 창이 홈을 가려요
+      ['js', "for (const p of ['pallo@linked-', 'pallo-']) localStorage.setItem(p + 'mock-tutorials-done', JSON.stringify({ v: 1, d: ['FIRST_GUIDE', 'MEMBER_GUIDE'] }))"],
+      ['reload'],
+      ['dismiss'],
+      ['untilText', '커밍순'],
+      ['shot', 'chips'],
+    ],
+    expect: [
+      [
+        'js',
+        `(() => { const t = [...document.querySelectorAll('div,span')].find((e) => e.childElementCount === 0 && /커밍순/.test(e.textContent)); if (!t) return '커밍순 칩이 없어요'; const c = getComputedStyle(t).color; return c === '${color}' || \`커밍순 칩 글자 색이 \${c} 예요 (${name} ${color} 이어야 해요)\`; })()`,
+      ],
+      ...BASIC,
+    ],
+  })),
+);
+
 // ---- 미션 익히기 위 상황 한 줄 (2026-12-09 사용자 결정) ----
 SCENARIOS.push(
   ...[
