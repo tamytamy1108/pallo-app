@@ -58,6 +58,8 @@ export const StepPopupResume: Story = { beforeEach: () => savePos(key(3), 6), pl
 /** 단계 팝업 — 끝낸 단계 [다시 하기] */
 export const StepPopupDone: Story = { beforeEach: () => void markDone(key(4)), play: tap(/^5\. AI 미션 대화/) };
 /** 다른 맵의 장면 (비즈니스 1) */
+/** 일본어 퀘스트 화면 (입국 심사) */
+export const Japanese: Story = { parameters: at('ja-travel-1') };
 export const OtherMap: Story = { parameters: at('biz-1') };
 /** 새로 연 장면 (여행 4 택시 타기) */
 export const NewScene: Story = { parameters: at('travel-4') };

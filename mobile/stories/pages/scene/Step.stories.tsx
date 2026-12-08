@@ -4,6 +4,7 @@ import { userEvent, within } from 'storybook/test';
 import SceneStepScreen from '@/app/(app)/scene/[id]/[step]';
 import { saveQuizPos, setQuizLevel } from '@/components/scene/scene-store';
 import type { QuizLevel } from '@/data/situation';
+import { SCENE_CONTENT } from '@/data/situation-content';
 import { setNoListen, setNoSpeak } from '@/state/learn-prefs';
 
 import { LOADING_FOREVER } from '../../_support/api';
@@ -68,21 +69,36 @@ export const QuizLevel2: Story = { parameters: at('exq'), beforeEach: [() => set
 export const QuizJaLevel2: Story = { parameters: at('exq', 'ja-travel-1'), beforeEach: [() => setQuizLevel(1, 2), fixedShuffle] };
 /** 상황 퀴즈 · 일본어 고급 */
 export const QuizJaHigh: Story = { parameters: at('exq', 'ja-travel-1'), beforeEach: [() => setQuizLevel(1, 3), fixedShuffle] };
+/** 난이도를 iframe 주소 &lv=1|2|3 으로 (상황 맵 양식 기준 사진 찍기용 · 섞는 순서도 고정) */
+const urlLv = () => Number(new URLSearchParams(window.location.search).get('lv') ?? 1) as QuizLevel;
+const lvFromUrl = (lang: number) => () => {
+  setQuizLevel(lang, urlLv());
+};
 /**
  * 상황 퀴즈 · 고른 문제부터 (상황 맵 양식 기준 사진 찍기용) — iframe 주소에 &lv=2&first=7 을 붙여요.
- * &end=1 이면 마지막(15번째) 문제부터 · 앞 14문제 중 처음 두 문제는 틀린 것으로 (결과 화면 찍기)
+ * &end=1 이면 마지막 문제부터 · 앞 문제 중 처음 두 문제는 틀린 것으로 (결과 화면 찍기).
+ * 이어 하기 자리로 열어서 '1번 문제부터 이어서 해요' 알림이 잠깐 떠요 — 찍을 땐 알림이 사라진 뒤에 (약 3초)
  */
 const pickQuiz = (lang: number, sceneId: string) => () => {
   const q = new URLSearchParams(window.location.search);
-  const lv = Number(q.get('lv') ?? 1) as QuizLevel;
-  const first = Number(q.get('first') ?? 0);
-  const all = Array.from({ length: 15 }, (_, k) => k);
+  const lv = urlLv();
   setQuizLevel(lang, lv);
-  if (q.get('end') === '1') saveQuizPos(sceneId, { i: 14, right: 12, order: all, res: all.slice(0, 14).map((k) => k >= 2), lv });
+  const first = Number(q.get('first') ?? 0);
+  const all = SCENE_CONTENT[sceneId].quiz.map((_, k) => k);
+  const last = all.length - 1;
+  // right 는 앱이 res 로 다시 세요 (quiz.tsx 이어 하기)
+  if (q.get('end') === '1') saveQuizPos(sceneId, { i: last, right: 0, order: all, res: all.slice(0, last).map((k) => k >= 2), lv });
   else saveQuizPos(sceneId, { i: 0, right: 0, order: [first, ...all.filter((k) => k !== first)], res: [], lv });
 };
 export const QuizPick: Story = { parameters: at('exq'), beforeEach: [pickQuiz(0, 'travel-1'), fixedShuffle] };
 export const QuizJaPick: Story = { parameters: at('exq', 'ja-travel-1'), beforeEach: [pickQuiz(1, 'ja-travel-1'), fixedShuffle] };
+export const FlowLv: Story = { parameters: at('flow'), beforeEach: [lvFromUrl(0), fixedShuffle] };
+export const FlowJaLv: Story = { parameters: at('flow', 'ja-travel-1'), beforeEach: [lvFromUrl(1), fixedShuffle] };
+// Word Bank 은 섞는 순서를 고정하지 않아요 — 고정하면 단어와 뜻이 같은 줄에 나란히 서서 다 맞춘 판처럼 보여요
+export const BankLv: Story = { parameters: at('bank'), beforeEach: lvFromUrl(0) };
+export const BankJaLv: Story = { parameters: at('bank', 'ja-travel-1'), beforeEach: lvFromUrl(1) };
+export const TalkLv: Story = { parameters: at('talk'), beforeEach: [lvFromUrl(0), fixedShuffle] };
+export const TalkJaLv: Story = { parameters: at('talk', 'ja-travel-1'), beforeEach: [lvFromUrl(1), fixedShuffle] };
 /** 상황 퀴즈 — 멈춘 곳(7번째)부터 */
 export const QuizResumed: Story = {
   parameters: at('exq'),
