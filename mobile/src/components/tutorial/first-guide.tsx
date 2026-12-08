@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
 import { router, usePathname, type Href } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { IND_EASE, preloadLibraryNow, TAB_BAR, TAB_COUNT, TAB_IND_MS, tabBarBottom } from '@/components/tab-bar';
+import { GUIDE_EASE, GUIDE_IND_MS, preloadLibraryNow, TAB_BAR, TAB_COUNT, tabBarBottom } from '@/components/tab-bar';
 import { Pressable } from '@/components/ui/pressable';
 import { LayerModal } from '@/components/ui/sheet-stack';
 import { StudyButton } from '@/components/ui/study-button';
@@ -59,11 +60,20 @@ export function FirstGuide({ onClose }: { onClose: () => void }) {
     return () => clearTimeout(t);
   }, [front, onHome, step]);
 
-  // 단계마다 그 탭을 뒤에 띄워요 · 마지막 카드는 홈 위에서
+  // 단계마다 그 탭을 뒤에 띄워요 · 마지막 카드는 홈 위에서.
+  // [다음]으로 넘길 때는 노란 고리가 누른 순간 먼저 옮겨 가고, 다 옮겨 간 뒤(onArrive) 탭을 바꿔요 —
+  // 탭 화면(라이브러리 3D 지도 등)을 그리는 동안 고리가 멈췄다 튀지 않게 (2026-12-09 사용자: 거의 동시에 따라와야).
+  // 처음 열 때 · 다시 보기는 바로 그 탭으로.
+  const byPress = useRef(false);
   useEffect(() => {
     if (step === null || !front) return;
+    if (byPress.current) {
+      byPress.current = false;
+      return;
+    }
     router.navigate(STEPS[step]?.href ?? '/home');
   }, [step, front]);
+  const goTab = (k: number) => router.navigate(STEPS[k]?.href ?? '/home');
 
   // 닫히면 TutorialHost 가 이 컴포넌트를 내려서 단계도 함께 지워져요 — 설정에서 다시 볼 때 처음부터
   if (step === null || !front) return null;
@@ -76,10 +86,10 @@ export function FirstGuide({ onClose }: { onClose: () => void }) {
         <TourLayer
           step={step}
           onNext={() => {
-            // 누른 그 순간 탭도 넘겨요 (다음 그리기를 기다리지 않게) — 마지막 카드는 홈 위에서
-            router.navigate(STEPS[step + 1]?.href ?? '/home');
+            byPress.current = true;
             setStep(step + 1);
           }}
+          onArrive={goTab}
           onSkip={finish}
         />
       ) : (
@@ -109,7 +119,7 @@ function GuideModal({ onClose, children }: { onClose: () => void; children: Reac
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
-function TourLayer({ step, onNext, onSkip }: { step: number; onNext: () => void; onSkip: () => void }) {
+function TourLayer({ step, onNext, onArrive, onSkip }: { step: number; onNext: () => void; onArrive: (k: number) => void; onSkip: () => void }) {
   const { width: W, height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const still = useReducedMotion();
@@ -124,11 +134,40 @@ function TourLayer({ step, onNext, onSkip }: { step: number; onNext: () => void;
   const xOf = (i: number) => TAB_BAR.side + TAB_BAR.pad + i * slotW - HOLE_PAD;
 
   const x = useSharedValue(xOf(step));
+  // 고리가 가고 있는(간) 단계 — 누를 때 이미 보낸 단계면 그리기 뒤에 다시 보내지 않아요
+  const aim = useRef(step);
+  // 화면 크기가 바뀌거나 다시 보기처럼 누르지 않고 단계가 바뀌면 그 자리로 바로 (누를 때 보낸 단계면 그대로 둬요)
+  const lastW = useRef(slotW);
   useEffect(() => {
-    const to = TAB_BAR.side + TAB_BAR.pad + step * slotW - HOLE_PAD;
-    // 탭 바의 탭 표시와 같은 시간 · 곡선 — 누르면 고리와 탭 표시가 함께 출발해 함께 도착해요 (2026-12-09 사용자: 다음과 실제 넘어가는 속도가 달라요)
-    x.set(still ? to : withTiming(to, { duration: TAB_IND_MS, easing: IND_EASE }));
-  }, [step, slotW, still, x]);
+    const resized = lastW.current !== slotW;
+    lastW.current = slotW;
+    if (aim.current === step && !resized) return;
+    aim.current = step;
+    x.set(TAB_BAR.side + TAB_BAR.pad + step * slotW - HOLE_PAD);
+  }, [step, slotW, x]);
+  // [다음]: 누른 그 순간 고리를 옮기기 시작해요 (그리기를 기다리지 않아요) — 다 옮겨 가면 그 탭으로
+  const next = () => {
+    const k = step + 1;
+    aim.current = k;
+    if (k >= STEPS.length) {
+      onNext();
+      onArrive(k);
+      return;
+    }
+    const to = xOf(k);
+    if (still) {
+      x.set(to);
+      onNext();
+      onArrive(k);
+      return;
+    }
+    x.set(
+      withTiming(to, { duration: GUIDE_IND_MS, easing: GUIDE_EASE }, (done) => {
+        if (done) scheduleOnRN(onArrive, k);
+      }),
+    );
+    onNext();
+  };
 
   // 화면 전체를 덮고 밝힌 칸만 둥글게 뚫어요 (evenodd)
   const dimProps = useAnimatedProps(() => {
@@ -175,7 +214,7 @@ function TourLayer({ step, onNext, onSkip }: { step: number; onNext: () => void;
                     <PText style={styles.skipText}>건너뛰기</PText>
                   </Pressable>
                 )}
-                <Pressable onPress={onNext} sound={last ? 'big' : 'tap'} accessibilityRole="button" accessibilityLabel={last ? '완료' : '다음'}>
+                <Pressable onPress={next} sound={last ? 'big' : 'tap'} accessibilityRole="button" accessibilityLabel={last ? '완료' : '다음'}>
                   {({ pressed }) => (
                     <View style={[styles.next, pressed && styles.nextPressed]}>
                       <PText style={styles.nextText}>{last ? '완료' : '다음'}</PText>
