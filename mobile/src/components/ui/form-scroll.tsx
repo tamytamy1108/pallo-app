@@ -128,7 +128,8 @@ export function useShowFocusedOnKeyboard(box: RefObject<ViewInstance | null>, sh
           return;
         }
         clear();
-        // 안드로이드: 키보드가 다 올라온 뒤에도 시트(KeyboardAvoidingView)가 줄어드는 데 시간이 조금 걸려요.
+        // 안드로이드: 키보드 알림은 다 올라온 뒤(Did)에만 와요. 앱 화면은 그때 이미 키보드만큼 줄어 있지만(useKeyboardLift · 같은 프레임),
+        // 시트(Modal · KeyboardAvoidingView)는 알림을 받고 나서 줄어드는 데 시간이 조금 걸려요.
         // 바로 재면 아직 큰 칸 기준이라 '안 가려짐'으로 보고 그냥 지나가서, 맨 아래 칸이 버튼 뒤에 가려졌어요 → 자리 잡은 뒤 한 번 더 (이미 보이면 그대로)
         timers.push(setTimeout(check, 60), setTimeout(check, 320));
       }),

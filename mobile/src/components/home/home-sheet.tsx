@@ -7,9 +7,14 @@ import { Pressable } from '@/components/ui/pressable';
 import { Raised } from '@/components/ui/raised';
 import { Colors } from '@/constants/theme';
 import { EASE } from '@/lib/motion';
+import { createStore } from '@/lib/store';
 import { LayerModal } from '@/components/ui/sheet-stack';
 
 import { CLOSE_PATH, LineIcon } from './icons';
+
+/** 열린 홈 시트 수 — 출석 카드가 시트 뒤에서 '출석 완료 → 자리 이동'을 세지 않게 (session-card AttendedPill) */
+const openSheets = createStore(0);
+export const useHomeSheetOpen = () => openSheets.useStore((n) => n > 0);
 
 /**
  * 홈 출석 · 건너뛰기 시트 (프로토타입 #sheet · .sheet · .dim).
@@ -25,6 +30,12 @@ export function HomeSheet({ open, onClose, label, children }: { open: boolean; o
 
   // 열리면 바로 그려요 (닫힐 때는 내려가는 움직임이 끝난 뒤 지워요)
   if (open && !mounted) setMounted(true);
+
+  useEffect(() => {
+    if (!open) return;
+    openSheets.set((n) => n + 1);
+    return () => openSheets.set((n) => n - 1);
+  }, [open]);
 
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { css, cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FOOT } from '@/components/ui/foot';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { Pressable } from '@/components/ui/pressable';
@@ -188,7 +189,7 @@ export function ChestCelebrate({
         </View>
 
         {/* 행동 버튼: 아래 고정 */}
-        <View style={StyleSheet.flatten([styles.foot, { paddingBottom: 26 + insets.bottom }])} onLayout={(e) => setFootY(e.nativeEvent.layout.y)}>
+        <View style={StyleSheet.flatten([styles.foot, { paddingBottom: FOOT.bottom + insets.bottom }])} onLayout={(e) => setFootY(e.nativeEvent.layout.y)}>
           {onNext && <NextButton ready={ready} still={reduced} onPress={onNext} />}
           <Pressable onPress={onHome} accessibilityRole="button" accessibilityLabel="홈으로" sound="back">
             {({ pressed }) => (

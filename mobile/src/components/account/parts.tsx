@@ -14,12 +14,13 @@ import { KeepVisibleContext, useFormScroll, useShowFocusedOnKeyboard } from '@/c
 import { Pressable } from '@/components/ui/pressable';
 import { TopBar } from '@/components/ui/top-bar';
 import { BottomBar } from '@/components/bottom-bar';
+import { Foot } from '@/components/ui/foot';
 import { Sink } from '@/components/ui/raised';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors, ScrollEnd } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
-import { useKeyboardShown } from '@/lib/keyboard';
+import { KeyboardLiftContext } from '@/lib/keyboard';
 
 /** 프로토타입 LG_IC 중 마이 B 가 쓰는 것 (24 칸 선 아이콘) */
 const IC = {
@@ -76,12 +77,14 @@ export function AccountPage({ title, onBack, right, children, footer, bottom, bo
   const insets = useSafeAreaInsets();
   const endPad = (footer || bottom ? 0 : insets.bottom) + ScrollEnd;
   // 키보드가 오르내리면 아래 바 · 입력 줄이 키보드와 같은 프레임에 따라가요 (UI 스레드 · KeyboardAvoidingView 는 늦게 따라왔어요 · 2026-12-04)
+  // 아래 바(Foot)는 키보드가 올라오는 만큼 안전 영역 여백을 같은 프레임에 접어요 (KeyboardLiftContext)
   const kbBox = useRef<ViewInstance>(null);
   const kb = useKeyboardLift(kbBox);
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <TopBar title={title} onBack={onBack} right={right} fallback="/my" />
       {head}
+      <KeyboardLiftContext.Provider value={kb.lift}>
       <View ref={kbBox} onLayout={kb.onLayout} style={styles.flex}>
       <Animated.View style={[styles.flex, kb.style]}>
         {plain ? (
@@ -97,15 +100,18 @@ export function AccountPage({ title, onBack, right, children, footer, bottom, bo
         {footer ? <BottomBar>{footer}</BottomBar> : null}
       </Animated.View>
       </View>
+      </KeyboardLiftContext.Provider>
     </SafeAreaView>
   );
 }
 
-/** 아래 고정 바 (BottomBar 와 같은 모양) — 칸을 똑같이 나누지 않고 안을 직접 배치할 때 (프로토타입 .lg-dcta) */
+/** 아래 고정 바 (BottomBar 와 같은 모양 · 같은 자리) — 칸을 똑같이 나누지 않고 안을 직접 배치할 때 (프로토타입 .lg-dcta) */
 export function Bar({ children, style }: { children: ReactNode; style?: ViewStyle }) {
-  const insets = useSafeAreaInsets();
-  const kb = useKeyboardShown();
-  return <View style={[styles.bar, { paddingBottom: 18 + (kb ? 0 : insets.bottom) }, style]}>{children}</View>;
+  return (
+    <Foot split={false} style={[styles.bar, style]}>
+      {children}
+    </Foot>
+  );
 }
 
 /** 하드 섀도 (프로토타입 box-shadow: dx dy 0 ink) — Raised 는 4·4 만 있어서 0·4 같은 아래 그림자용 */
@@ -222,7 +228,7 @@ export const S = StyleSheet.create({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
   flex: { flex: 1 },
-  bar: { flexDirection: 'row', gap: 10, paddingTop: 12, paddingHorizontal: 16, backgroundColor: Colors.cream, borderTopWidth: 2, borderColor: Colors.ink },
+  bar: { flexDirection: 'row', gap: 10 },
   pressed: { transform: [{ scale: 0.96 }] },
   // 위 줄(제목 아래 선) ↔ 첫 칸 간격 16 — 마이 하위 화면 모두 같게 (랭킹 · 배지 · 내 리워드 · 2026-12-04)
   body: { paddingHorizontal: 16, paddingTop: 16 },

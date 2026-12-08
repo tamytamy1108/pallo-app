@@ -14,6 +14,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FOOT } from '@/components/ui/foot';
 import Svg, { Defs, Ellipse, LinearGradient, Polygon, Rect, Stop } from 'react-native-svg';
 
 import { Pressable } from '@/components/ui/pressable';
@@ -266,11 +267,11 @@ export function Celebrate({ visible, result, onHome, onNext, onNextUnit, sub: su
 
   return (
     <LayerModal visible={visible} animationType="fade" onRequestClose={onHome} statusBarTranslucent>
-      <View style={StyleSheet.flatten([styles.root, { backgroundColor: full ? look.bg : Colors.cream, paddingTop: 16 + insets.top, paddingBottom: 22 + insets.bottom }])}>
+      <View style={StyleSheet.flatten([styles.root, { backgroundColor: full ? look.bg : Colors.cream, paddingTop: 16 + insets.top, paddingBottom: FOOT.bottom + insets.bottom }])}>
         {/* 회차 완료 장면: 화면 전체 뒤에. 위(바 · 제목 · 한 줄)와 아래(보상 · 버튼)는 비워 두고 그 사이에 주인공을 놓아요 */}
-        {look.scene ? <SessionScene kind={look.scene} prog={course.prog} zoom={zoomIn} top={insets.top + (where ? 60 : 16) + (titleH ? 18 + titleH + 16 : 92)} bottom={insets.bottom + 22 + 59 + 12 + 72} /> : null}
+        {look.scene ? <SessionScene kind={look.scene} prog={course.prog} zoom={zoomIn} top={insets.top + (where ? 60 : 16) + (titleH ? 18 + titleH + 16 : 92)} bottom={insets.bottom + FOOT.bottom + 59 + 12 + 72} /> : null}
         {/* 장면 아래쪽에 옅은 안개: 보상 숫자 · 버튼 뒤의 마을 · 구름이 흐려져 글자가 또렷해요 (판 대신 · 사용자 요청 2026-12-01) */}
-        {look.scene ? <BottomVeil dark={look.dark} height={insets.bottom + 22 + 59 + 12 + 72 + 70} /> : null}
+        {look.scene ? <BottomVeil dark={look.dark} height={insets.bottom + FOOT.bottom + 59 + 12 + 72 + 70} /> : null}
         {/* 회차 완료 위 진도 바는 반투명 (장면이 주인공이에요) */}
         {where ? (
           <View style={look.scene ? styles.whereFaint : undefined}>

@@ -91,8 +91,7 @@ export function DailyDetail({ id, autoVerify = false }: { id: string; autoVerify
   if (q.isError)
     return (
       <Frame>
-        <Empty>{isNotFound(q.error) ? '챌린지를 찾을 수 없어요.' : apiErrorMessage(q.error)}</Empty>
-        {isNotFound(q.error) ? null : <LgLink label="다시 불러오기" onPress={() => void q.refetch()} color={Colors.purple} />}
+        <Empty link={isNotFound(q.error) ? undefined : { label: '다시 불러오기', onPress: () => void q.refetch() }}>{isNotFound(q.error) ? '챌린지를 찾을 수 없어요.' : apiErrorMessage(q.error)}</Empty>
       </Frame>
     );
   return <DetailBody c={q.data.challenge} card={q.data.card ?? null} recent={q.data.recentVerifications} times={q.data.verifyTimesPerWeek ?? null} autoVerify={autoVerify} />;
@@ -468,10 +467,7 @@ function FeedTab({
   if (feed.isPending) return <ActivityIndicator style={styles.spin} color={Colors.purple} accessibilityLabel="불러오는 중" />;
   if (feed.isError)
     return (
-      <>
-        <Empty>{apiErrorMessage(feed.error)}</Empty>
-        <LgLink label="다시 불러오기" onPress={() => void feed.refetch()} color={Colors.purple} />
-      </>
+      <Empty link={{ label: '다시 불러오기', onPress: () => void feed.refetch() }}>{apiErrorMessage(feed.error)}</Empty>
     );
   if (!feed.posts.length) return <Empty>{c.progress === 'UPCOMING' ? `${md(c.startDate)} 시작하면 여기에 인증이 모여요.` : '아직 인증이 없어요.'}</Empty>;
   return (
@@ -604,10 +600,7 @@ function RankTab({ c }: { c: ChallengeDetail }) {
   if (q.isPending) return <ActivityIndicator style={styles.spin} color={Colors.purple} accessibilityLabel="불러오는 중" />;
   if (q.isError)
     return (
-      <>
-        <Empty>{apiErrorMessage(q.error)}</Empty>
-        <LgLink label="다시 불러오기" onPress={() => void q.refetch()} color={Colors.purple} />
-      </>
+      <Empty link={{ label: '다시 불러오기', onPress: () => void q.refetch() }}>{apiErrorMessage(q.error)}</Empty>
     );
   const { top, me, memberCount } = q.data;
   if (c.progress === 'UPCOMING' || !top.length) return <Empty>시작하면 순위가 생겨요.</Empty>;

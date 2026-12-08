@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
 import { BottomBar } from '@/components/bottom-bar';
+import { KeyboardLiftView } from '@/components/ui/keyboard-lift';
 import { openChallenge, sayEn, useUnsaveExpression } from '@/components/my/expr-rows';
 import { LgIcon, type IcName } from '@/components/my/icons';
 import { Lift } from '@/components/my/lift';
@@ -14,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { LAUNCH } from '@/constants/launch';
-import { Colors, ScrollEnd, Spacing } from '@/constants/theme';
+import { Colors, ScrollEnd, Spacing, EMPTY_PAD } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { exprCard, exprFrom, type ExpressionFrom, type SavedExpression } from '@/state/expressions';
 import { apiErrorMessage } from '@/api/errors';
@@ -103,69 +104,72 @@ export default function ExpressionsScreen() {
     <View style={styles.screen}>
       <Stack.Screen options={SCREEN.push} />
       <PageTop title="내 표현함" />
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.body, { paddingBottom: ScrollEnd }]} keyboardShouldPersistTaps="handled">
-        {tools && (
-          <>
-            <View style={styles.find}>
-              <LgIcon name="search" size={16} />
-              <TextInput
-                value={q}
-                onChangeText={(t) => {
-                  setQ(t);
-                  setMore(false);
-                }}
-                placeholder="표현 · 뜻으로 찾기"
-                placeholderTextColor="#9A93A6"
-                autoComplete="off"
-                accessibilityLabel="내 표현함에서 찾기"
-                style={styles.findIn}
-              />
-            </View>
-            <ChipScroll horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-              {(['all', ...kinds] as const).map((k) => {
-                const on = chip === k;
-                const n = k === 'all' ? all.length : all.filter((x) => exprFrom(x) === k).length;
-                return (
-                  <Pressable
-                    key={k}
-                    onPress={() => {
-                      setChip(k);
-                      setMore(false);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    style={[styles.chip, on && styles.chipOn]}>
-                    <PText style={[styles.chipT, on && styles.chipTOn]}>
-                      {k === 'all' ? '전체' : SRC[k][0]} {n}
-                    </PText>
-                  </Pressable>
-                );
-              })}
-            </ChipScroll>
-          </>
-        )}
+      {/* 키보드: 아이폰은 ScrollView 자동 여백, 안드로이드는 이 칸이 키보드만큼 줄여요 (앱 공통 KeyboardLiftView · 2026-12-08) */}
+      <KeyboardLiftView iosScrollInsets>
+        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.body, { paddingBottom: ScrollEnd }]} keyboardShouldPersistTaps="handled">
+          {tools && (
+            <>
+              <View style={styles.find}>
+                <LgIcon name="search" size={16} />
+                <TextInput
+                  value={q}
+                  onChangeText={(t) => {
+                    setQ(t);
+                    setMore(false);
+                  }}
+                  placeholder="표현 · 뜻으로 찾기"
+                  placeholderTextColor="#9A93A6"
+                  autoComplete="off"
+                  accessibilityLabel="내 표현함에서 찾기"
+                  style={styles.findIn}
+                />
+              </View>
+              <ChipScroll horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                {(['all', ...kinds] as const).map((k) => {
+                  const on = chip === k;
+                  const n = k === 'all' ? all.length : all.filter((x) => exprFrom(x) === k).length;
+                  return (
+                    <Pressable
+                      key={k}
+                      onPress={() => {
+                        setChip(k);
+                        setMore(false);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      style={[styles.chip, on && styles.chipOn]}>
+                      <PText style={[styles.chipT, on && styles.chipTOn]}>
+                        {k === 'all' ? '전체' : SRC[k][0]} {n}
+                      </PText>
+                    </Pressable>
+                  );
+                })}
+              </ChipScroll>
+            </>
+          )}
 
-        {exprs.isPending ? (
-          <LoadingState />
-        ) : exprs.isError ? (
-          <ErrorState message={apiErrorMessage(exprs.error)} onRetry={() => exprs.refetch()} />
-        ) : !all.length ? (
-          <PText style={styles.empty}>{'아직 저장한 표현이 없어요.\n학습 중에 저장 버튼을 누르면\n여기서 불러올 수 있어요.'}</PText>
-        ) : !list.length ? (
-          <PText style={styles.empty}>‘{q}’에 맞는 표현이 없어요.</PText>
-        ) : (
-          <View style={styles.list}>
-            {list.slice(0, lim).map((x) => (
-              <ExprCard key={x.id} x={x} on={picked.includes(x.id)} onToggle={() => toggle(x.id)} onUnsave={() => unsave(x, all)} />
-            ))}
-          </View>
-        )}
-        {list.length > lim && (
-          <Pressable onPress={() => setMore(true)} accessibilityRole="button" style={styles.more}>
-            <PText style={styles.moreT}>{list.length - lim}개 더 보기</PText>
-          </Pressable>
-        )}
-      </ScrollView>
+          {exprs.isPending ? (
+            <LoadingState />
+          ) : exprs.isError ? (
+            <ErrorState message={apiErrorMessage(exprs.error)} onRetry={() => exprs.refetch()} />
+          ) : !all.length ? (
+            <PText style={styles.empty}>{'아직 저장한 표현이 없어요.\n학습 중에 저장 버튼을 누르면\n여기서 불러올 수 있어요.'}</PText>
+          ) : !list.length ? (
+            <PText style={styles.empty}>‘{q}’에 맞는 표현이 없어요.</PText>
+          ) : (
+            <View style={styles.list}>
+              {list.slice(0, lim).map((x) => (
+                <ExprCard key={x.id} x={x} on={picked.includes(x.id)} onToggle={() => toggle(x.id)} onUnsave={() => unsave(x, all)} />
+              ))}
+            </View>
+          )}
+          {list.length > lim && (
+            <Pressable onPress={() => setMore(true)} accessibilityRole="button" style={styles.more}>
+              <PText style={styles.moreT}>{list.length - lim}개 더 보기</PText>
+            </Pressable>
+          )}
+        </ScrollView>
+      </KeyboardLiftView>
       {LAUNCH.exprChallenge ? (
         <BottomBar>
           <Button
@@ -211,5 +215,5 @@ const styles = StyleSheet.create({
   tool: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
   more: { height: 44, marginTop: 8, borderWidth: 2, borderStyle: 'dashed', borderColor: Colors.line, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   moreT: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19, color: Colors.inkSub },
-  empty: { padding: 14, textAlign: 'center', fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
+  empty: { paddingVertical: EMPTY_PAD, paddingHorizontal: 14, textAlign: 'center', fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
 });

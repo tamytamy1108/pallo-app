@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { joinDots } from '@/lib/join-dots';
 import { router, type Href } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
@@ -37,7 +38,7 @@ export default function NoticeListScreen() {
         ) : data.items.length === 0 ? (
           <EmptyState title="아직 공지가 없어요." />
         ) : (
-          data.items.map((n) => <Row key={n.id} id={n.id} tag={NOTICE_TAG[n.type]} pinned={n.pinned} title={n.title} meta={`${noticeDate(n.publishAt)} · ${n.author}`} />)
+          data.items.map((n) => <Row key={n.id} id={n.id} tag={NOTICE_TAG[n.type]} pinned={n.pinned} title={n.title} meta={joinDots(noticeDate(n.publishAt), n.author)} />)
         )}
       </ScrollView>
     </SafeAreaView>

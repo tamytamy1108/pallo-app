@@ -1,9 +1,9 @@
 import { Image } from 'expo-image';
 import { rememberMode, startMode } from '@/state/answer-mode';
 import { BandFade } from '@/components/lesson/band-fade';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useEndOnKeyboard, useKeyboardLift, useKeyboardPinEnd } from '@/components/ui/end-on-keyboard';
+import { useFootPadStyle } from '@/components/ui/foot';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
@@ -60,8 +60,6 @@ function talkCfg(X: Flow, more: MoreQ[], L: number) {
  */
 
 export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWithContent }) {
-  // 아래 입력 칸 · 완료 칸이 홈 바(아이폰 아래 막대)에 걸리지 않게 (점검 2026-12-05)
-  const insets = useSafeAreaInsets();
   // 직원 다음 말 타이머: 화면을 떠나면(그만하기 · 대화 마치기) 지워요 — 떠난 뒤 말이 끼어들지 않게 (점검 2026-12-05)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -94,6 +92,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   // 키보드가 오르내리면 아래 입력 줄이 같은 프레임에 따라가고(useKeyboardLift), 맨 아래를 보고 있었으면 대화도 같이 붙어 올라가요 (2026-12-04)
   const kbBox = useRef<ComponentRef<typeof View>>(null);
   const kb = useKeyboardLift(kbBox);
+  const footPad = useFootPadStyle(kb.lift);
   const { ref: scroll, onContentSizeChange: onKbContent } = useKeyboardPinEnd(kb.lift);
   useEndOnKeyboard(scroll);
   // 전구 · '대화 마치기' 줄은 대화 위에 떠 있어요 — 그 높이만큼 대화 아래를 비워 마지막 말이 가리지 않게
@@ -280,12 +279,13 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
           </View>
 
           {done ? (
-            <View style={[styles.endFoot, { paddingBottom: Math.max(18, insets.bottom + 8) }]}>
+            // 아래 칸 자리: 앱 전체 아래 버튼 줄 규칙 (ui/foot) — 안전 영역 위 18 · 키보드가 올라오면 같은 프레임에 접혀 키보드 위 10
+            <Animated.View style={[styles.endFoot, footPad]}>
               <BandFade />
               <BigBtn label={doneLabel} onPress={() => finish({ right: used.filter(Boolean).length, total: X.mis.length })} />
-            </View>
+            </Animated.View>
           ) : (
-            <View style={[styles.bar, { paddingBottom: Math.max(18, insets.bottom + 8) }]} onLayout={(e) => setBarH(e.nativeEvent.layout.height)}>
+            <Animated.View style={[styles.bar, footPad]} onLayout={(e) => setBarH(e.nativeEvent.layout.height)}>
               <BandFade />
               <ModeTabs
                 // 앱 전체와 같은 순서: 단어 카드 → 말하기 → 쓰기 (12-05 에 쓰기 | 말하기로 바꿨다가 이 화면만 달라서 되돌렸어요 · 사용자 결정 2026-12-07)
@@ -337,7 +337,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
                   <YellowButton label="보내기" onPress={() => send(draft)} />
                 </View>
               )}
-            </View>
+            </Animated.View>
           )}
           {/* 바탕 없이 대화 위에 떠요 — 버튼만 보이고 뒤로 대화가 비쳐요 (2026-12-03).
             아래 입력 칸 다음에 그려서 입력 칸 위 흐림(BandFade)이 전구 · 예시를 덮지 않아요 (2026-12-06 — 전구 아래가 하얗게 흐려졌어요) */}
@@ -678,7 +678,7 @@ const styles = StyleSheet.create({
   waitBub: { flexDirection: 'row', gap: 6, alignItems: 'center', height: 40, paddingHorizontal: 15, borderRadius: 20, borderBottomRightRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: '#FFF6BF', boxShadow: '0 3px 0 #1E1A2B' },
   waitDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.ink },
   waitImg: { width: 58, height: 52, marginBottom: -6 },
-  bar: { paddingTop: 10, paddingHorizontal: 20, paddingBottom: 18, gap: 10, backgroundColor: Colors.cream },
+  bar: { paddingTop: 10, paddingHorizontal: 20, gap: 10, backgroundColor: Colors.cream },
   // 예시 칸: 다른 힌트 칸과 같은 간격 — 칸 사이 8 · 전구 위 14 (2026-12-06)
   exs: { gap: 8 },
   // 힌트(예시 답) 칸: 다른 힌트와 같은 연노랑 · 테두리 없음 (사용자 결정 2026-12-03)
@@ -690,7 +690,7 @@ const styles = StyleSheet.create({
   problem: { textAlign: 'center', fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
   inp: { gap: 10 },
   field: ANSWER_FIELD,
-  endFoot: { paddingHorizontal: 20, paddingBottom: 18, paddingTop: 10, gap: 10 },
+  endFoot: { paddingHorizontal: 20, paddingTop: 10, gap: 10 },
   end: { marginTop: 14, marginBottom: 22 },
   hl: { backgroundColor: Colors.yellow },
   missed: { marginTop: 18, gap: 8 },

@@ -248,8 +248,8 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   /** 유리 대신: 비치는 흰색 + 가장자리 흰 빛 한 줄 */
-  // 유리가 없는 폰(Expo Go · 예전 iOS · 안드로이드)도 뒤가 비쳐 보이게 옅은 흰색 (0.55 → 0.34 · 사용자 요청 2026-12-04)
-  barFrost: { backgroundColor: 'rgba(255,255,255,0.34)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' },
+  // 유리가 없는 폰(Expo Go · 예전 iOS · 안드로이드)도 뒤가 비쳐 보이게 옅은 흰색 (0.55 → 0.34 · 사용자 요청 2026-12-04 → 0.40 · 안드로이드에서 너무 안 보여서 2026-12-08)
+  barFrost: { backgroundColor: 'rgba(255,255,255,0.40)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' },
   barLiquid: { backgroundColor: 'transparent' },
   glass: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 30 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 24 },

@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
-import { Platform, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FOOT } from '@/components/ui/foot';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
+import { KEYBOARD_COVERS } from '@/lib/keyboard';
 
 import { FootFade } from '../frame';
 import { SUB } from '../ui';
@@ -25,12 +27,12 @@ export const Intro = ({ text }: { text: string }) => (
 /** 흰 카드 .card (잉크 테두리 · 4px 그림자) */
 export const PCard = ({ children, style, onLayout }: { children: ReactNode; style?: StyleProp<ViewStyle>; onLayout?: ViewProps['onLayout'] }) => <View style={StyleSheet.flatten([s.card, style])} onLayout={onLayout}>{children}</View>;
 
-/** 아래 고정 칸 .st-foot */
+/** 아래 고정 칸 .st-foot — 자리는 앱 전체 아래 버튼 줄 규칙 (ui/foot): 안전 영역 위 18 · 키보드 위 10 */
 export function PFoot({ children, keyboard = false }: { children: ReactNode; keyboard?: boolean }) {
   const insets = useSafeAreaInsets();
-  if (keyboard && Platform.OS === 'ios') return <PFootKeyboard bottom={16 + insets.bottom}>{children}</PFootKeyboard>;
+  if (keyboard && KEYBOARD_COVERS) return <PFootKeyboard bottom={FOOT.bottom + insets.bottom}>{children}</PFootKeyboard>;
   return (
-    <View style={StyleSheet.flatten([s.foot, { paddingBottom: 16 + insets.bottom }])}>
+    <View style={StyleSheet.flatten([s.foot, { paddingBottom: FOOT.bottom + insets.bottom }])}>
       <FootFade />
       {children}
     </View>
@@ -38,12 +40,13 @@ export function PFoot({ children, keyboard = false }: { children: ReactNode; key
 }
 
 /**
- * 키보드 바로 위에 붙는 아래 칸 (아이폰): 키보드가 올라오는 움직임과 같은 프레임에 따라 올라가요 (UI 스레드).
- * 내려가 있을 땐 홈 바 여백(bottom), 올라오면 키보드 위 12 — 두 값 중 큰 쪽이라 중간에 툭 튀지 않아요.
+ * 키보드 바로 위에 붙는 아래 칸 (아이폰 · 안드로이드): 키보드가 올라오는 움직임과 같은 프레임에 따라 올라가요 (UI 스레드).
+ * 내려가 있을 땐 홈 바 여백(bottom), 올라오면 키보드 위 10 — 두 값 중 큰 쪽이라 중간에 툭 튀지 않아요.
+ * 안드로이드도 창이 줄지 않아서 (화면 끝까지 그리는 앱) 아이폰과 똑같이 올려요 — 전엔 안드로이드에서 쓰기 칸이 키보드에 가렸어요 (2026-12-08).
  */
 function PFootKeyboard({ bottom, children }: { bottom: number; children: ReactNode }) {
   const kb = useAnimatedKeyboard();
-  const st = useAnimatedStyle(() => ({ paddingBottom: Math.max(bottom, kb.height.value + 12) }));
+  const st = useAnimatedStyle(() => ({ paddingBottom: Math.max(bottom, kb.height.value + FOOT.keyboard) }));
   return (
     <Animated.View style={[s.foot, st]}>
       <FootFade />

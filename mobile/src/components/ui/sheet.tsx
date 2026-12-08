@@ -1,15 +1,16 @@
-import { Children, createContext, Fragment, isValidElement, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedKeyboard, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius } from '@/constants/theme';
-import { dismissKeyboardBehind, useKeyboardFillStyle, useKeyboardLiftStyle, useKeyboardShown } from '@/lib/keyboard';
+import { dismissKeyboardBehind, KEYBOARD_COVERS, KeyboardLiftContext, useKeyboardFillStyle, useKeyboardShown } from '@/lib/keyboard';
 import { EASE } from '@/lib/motion';
 
 import { ScrollHostContext } from './field-jump';
+import { FOOT, Foot } from './foot';
 import { FormScrollContext, KeepVisibleContext, useFormScroll, useShowFocusedOnKeyboard } from './form-scroll';
 import { NestedSheets, useSheetLayer } from './sheet-stack';
 import { PText } from './text';
@@ -38,6 +39,8 @@ export type SheetProps = {
   contentStyle?: StyleProp<ViewStyle>;
   /** 이 값이 바뀌면 내용을 맨 위로 (같은 시트에서 단계를 넘길 때 — 체험 신청) */
   scrollKey?: string | number;
+  /** 바깥 누르기 · 끌어내리기 · 뒤로 가기로 닫기 전에 — false 면 안 닫고 제자리로 (적던 폼 확인 창 · ui/leave-guard hold) */
+  beforeClose?: () => boolean;
 };
 
 const CLOSE_DRAG = 110;
@@ -64,7 +67,7 @@ function flushAfterClose() {
   afterClose.splice(0).forEach((fn) => fn());
 }
 
-export function Sheet({ open, onClose, title, children, footer, tall = false, scroll = true, gap = 12, onClosed, label, dismissible = true, contentStyle, scrollKey }: SheetProps) {
+export function Sheet({ open, onClose, title, children, footer, tall = false, scroll = true, gap = 12, onClosed, label, dismissible = true, contentStyle, scrollKey, beforeClose }: SheetProps) {
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
   const still = useReducedMotion();
@@ -180,8 +183,12 @@ export function Sheet({ open, onClose, title, children, footer, tall = false, sc
   const requestClose = useCallback(() => {
     if (!dismissible) return;
     Keyboard.dismiss();
+    if (beforeClose && !beforeClose()) {
+      drag.set(withTiming(0, { duration: 250, easing: EASE }));
+      return;
+    }
     onClose();
-  }, [dismissible, onClose]);
+  }, [dismissible, onClose, beforeClose, drag]);
 
   // 손잡이를 아래로 끌면 따라 내려오고, 충분히 끌었거나 빨리 튕기면 닫아요
   const pan = Gesture.Pan()
@@ -265,14 +272,10 @@ export function Sheet({ open, onClose, title, children, footer, tall = false, sc
                     )}
                     {footer ? (
                       <SheetFooterContext.Provider value>
-                        {/* 키보드가 올라오면 버튼을 키보드 바로 위에 (아래 빈 틈 없이) */}
-                        <View style={[styles.footer, { paddingBottom: kb ? KB_FOOT_PAD : 22 + bottom }]}>
-                          {footerItems(footer).map((child, i) => (
-                            <View key={i} style={styles.slot}>
-                              {child}
-                            </View>
-                          ))}
-                        </View>
+                        {/* 앱 전체 아래 버튼 줄 규칙 (ui/foot): 안전 영역 위 18 · 키보드가 올라오면 키보드 위 10 */}
+                        <Foot kind="sheet" inset={Math.max(insets.bottom, modalInsets?.bottom ?? 0)} keyboardUp={kb}>
+                          {footer}
+                        </Foot>
                       </SheetFooterContext.Provider>
                     ) : null}
                   </Animated.View>
@@ -296,27 +299,38 @@ export function Sheet({ open, onClose, title, children, footer, tall = false, sc
 
 /**
  * 시트 안 맨 아래 칸(댓글 입력 줄 등)의 아래 여백: base + 홈 바 · 내비게이션 바 자리.
- * 시트 창 안에서 재야 맞아서 (안드로이드는 앱 화면 값이 0일 수 있어요) 이 칸을 시트 안에 그려요. 키보드가 올라오면 base 만.
+ * 시트 창 안에서 재야 맞아서 (안드로이드는 앱 화면 값이 0일 수 있어요) 이 칸을 시트 안에 그려요.
+ * 키보드가 올라오면 base 만 — 키보드만큼 올라간 칸(KeyboardLift) 안이면 안전 영역 여백을 키보드와 같은 프레임에 접어요.
  */
 export function SheetBottom({ base, style, children }: { base: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const insets = useSafeAreaInsets();
-  const kb = useKeyboardShown();
-  return <View style={[style, { paddingBottom: base + (kb ? 0 : insets.bottom) }]}>{children}</View>;
+  const lift = useContext(KeyboardLiftContext);
+  const kb = useKeyboardShown(!lift);
+  const inset = insets.bottom;
+  const pad = useAnimatedStyle(() => ({ paddingBottom: base + (lift ? Math.max(0, inset - lift.value) : kb ? 0 : inset) }));
+  return <Animated.View style={[style, pad]}>{children}</Animated.View>;
 }
 
-/** 키보드가 떠 있을 때 아래 버튼 밑 여백 */
-export const KB_FOOT_PAD = 10;
+/** 키보드가 떠 있을 때 아래 버튼 밑 여백 (앱 전체 아래 버튼 줄 규칙 ui/foot FOOT.keyboard) */
+export const KB_FOOT_PAD = FOOT.keyboard;
 
 /**
- * 아이폰: 키보드 뒤(둥근 모서리 · 옆 틈)까지 시트 크림 바탕이 이어지게 — 시트 아래 끝과 키보드가 따로 떠 보이지 않게.
- * 시트(KeyboardAvoidingView) 바로 앞에 그려요. 안드로이드는 키보드만큼 화면이 줄어서 필요 없어요.
+ * 키보드가 올라오는 동안을 키보드와 같은 프레임에 움직일 수 있는지 (reanimated useAnimatedKeyboard).
+ * 아이폰: 어디서나. 안드로이드: 앱 화면에서만 — 시트(네이티브 Modal)는 따로 뜬 창이라 움직임이 안 오고 키보드 알림만 와요.
+ */
+const animatedHere = (screen: boolean) => IOS || (Platform.OS === 'android' && screen);
+
+/**
+ * 키보드 뒤(둥근 모서리 · 옆 틈)까지 시트 크림 바탕이 이어지게 — 시트 아래 끝과 키보드가 따로 떠 보이지 않게.
+ * 시트(KeyboardLift) 바로 앞에 그려요. screen: 시트 모양 화면(SheetPage — 네이티브 Modal 이 아닌 앱 화면).
+ * 안드로이드 시트(Modal)는 키보드 알림 뒤에 한 번에 올라가서 (KeyboardAvoidingView) 틈이 안 생겨요.
  */
 const KB_FILL_OVERLAP = 48;
-export function KeyboardFill() {
-  if (!IOS) return null;
-  return <KeyboardFillIos />;
+export function KeyboardFill({ screen = false }: { screen?: boolean }) {
+  if (!animatedHere(screen)) return null;
+  return <KeyboardFillAnimated />;
 }
-function KeyboardFillIos() {
+function KeyboardFillAnimated() {
   // 키보드 위끝보다 조금 더 올려 시트 뒤로 겹쳐 둬요 — 키보드 둥근 모서리 · 시트 아래 끝 사이에 1px 틈도 안 생기게 (겹친 부분은 시트가 덮어요)
   // 키보드와 같은 프레임에 움직여요 (UI 스레드)
   const st = useKeyboardFillStyle(KB_FILL_OVERLAP);
@@ -324,31 +338,29 @@ function KeyboardFillIos() {
 }
 
 /**
- * 키보드만큼 아래 여백을 줘서 시트를 키보드 위로 올려요.
- * 아이폰: 키보드 움직임과 같은 프레임에 (UI 스레드) — KeyboardAvoidingView 는 JS 알림을 기다려서 늦게 따라왔어요.
- * 안드로이드: 그대로 KeyboardAvoidingView (androidPad=false 면 아무것도 안 해요 — 창이 이미 줄어드는 화면) · 웹: 그냥 칸.
+ * 키보드만큼 아래 여백을 줘서 시트를 키보드 위로 올려요 (화면 아래 끝에 붙은 맨 바깥 칸).
+ * 아이폰 · 안드로이드 앱 화면(screen — SheetPage): 키보드 움직임과 같은 프레임에 (UI 스레드) — KeyboardAvoidingView 는 JS 알림을 기다려서 늦게 따라왔어요.
+ *   올라간 만큼을 KeyboardLiftContext 로 넘겨서, 아래 버튼 줄(Foot)이 안전 영역 여백을 같은 프레임에 접어요.
+ * 안드로이드 시트(Modal): KeyboardAvoidingView(padding) — 키보드 알림이 오면 한 번에 올려요 · 웹: 그냥 칸.
+ * 전엔 안드로이드 앱 화면(SheetPage)이 '창이 줄어요'로 보고 안 올려서 번개 열기 · 이벤트 제안 칸이 키보드에 가렸어요 (2026-12-08).
  */
-export function KeyboardLift({ style, androidPad = true, children }: { style: StyleProp<ViewStyle>; androidPad?: boolean; children: ReactNode }) {
-  if (IOS) return <KeyboardLiftIos style={style}>{children}</KeyboardLiftIos>;
+export function KeyboardLift({ style, screen = false, children }: { style: StyleProp<ViewStyle>; screen?: boolean; children: ReactNode }) {
+  if (animatedHere(screen)) return <KeyboardLiftAnimated style={style}>{children}</KeyboardLiftAnimated>;
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'android' && androidPad ? 'padding' : undefined} style={style} pointerEvents="box-none">
-      {children}
+    <KeyboardAvoidingView behavior={Platform.OS === 'android' ? 'padding' : undefined} style={style} pointerEvents="box-none">
+      {/* 바깥 화면이 키보드만큼 올라간 값은 이 창 안에선 안 써요 */}
+      <KeyboardLiftContext.Provider value={null}>{children}</KeyboardLiftContext.Provider>
     </KeyboardAvoidingView>
   );
 }
-function KeyboardLiftIos({ style, children }: { style: StyleProp<ViewStyle>; children: ReactNode }) {
-  const lift = useKeyboardLiftStyle();
+function KeyboardLiftAnimated({ style, children }: { style: StyleProp<ViewStyle>; children: ReactNode }) {
+  const kb = useAnimatedKeyboard();
+  const lift = useDerivedValue(() => (KEYBOARD_COVERS ? Math.max(0, kb.height.value) : 0));
+  const st = useAnimatedStyle(() => ({ paddingBottom: lift.value }));
   return (
-    <Animated.View style={[style, lift]} pointerEvents="box-none">
-      {children}
+    <Animated.View style={[style, st]} pointerEvents="box-none">
+      <KeyboardLiftContext.Provider value={lift}>{children}</KeyboardLiftContext.Provider>
     </Animated.View>
-  );
-}
-
-/** 버튼 칸: <>…</> 로 묶어 넘겨도 버튼마다 한 칸씩 */
-function footerItems(footer: ReactNode): ReactNode[] {
-  return Children.toArray(footer).flatMap((child) =>
-    isValidElement(child) && child.type === Fragment ? Children.toArray((child as ReactElement<{ children?: ReactNode }>).props.children) : [child],
   );
 }
 
@@ -371,7 +383,5 @@ const styles = StyleSheet.create({
   // 손잡이: 위 12px + 막대 5px + 아래 4px(+ 내용 간격) — 이 칸 전체를 끌 수 있어요
   grabZone: { paddingTop: 12, alignItems: 'center' },
   grab: { width: 44, height: 5, borderRadius: 3, backgroundColor: '#CFC6B4' },
-  footer: { flexDirection: 'row', gap: 10, paddingTop: 12, paddingHorizontal: 18, backgroundColor: Colors.cream, borderTopWidth: 1.5, borderColor: Colors.line },
-  slot: { flex: 1 },
   kbFill: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: Colors.cream, borderLeftWidth: 2, borderRightWidth: 2, borderColor: Colors.ink },
 });

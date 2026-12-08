@@ -14,6 +14,7 @@ import { useMe } from '@/state/me';
 import { ClubRow } from '../club-list';
 import { DSec, HostRow, InfoRow, InfoRows, MemberSection } from '../detail/detail-parts';
 import { setText, useMeetStore } from '../meet-store';
+import { joinDots } from '@/lib/join-dots';
 import { seeSparks } from '@/lib/see';
 import { sparkMonthTalk, sparkNote } from '@/state/sparks';
 import { CrownFace } from '../member-face';
@@ -53,7 +54,7 @@ export function ClubHome({ c, inC, block, members, recs, myBranch, onSession, on
       <PText style={[styles.desc, keepAll]}>{clubDesc(c)}</PText>
       <InfoRows>
         <InfoRow first icon="cal" main={whenMain} sub={whenSub} />
-        <InfoRow icon="pin" main={`${c.br}${c.reg ? ' · ' + c.reg : ''}`} sub={clubLangLine(c)} />
+        <InfoRow icon="pin" main={joinDots(c.br, c.reg)} sub={clubLangLine(c)} />
         <InfoRow icon="users" main={`멤버 ${members.length}명`} sub={clubCapLine(c)} />
         <HostRow name={c.mine ? me.name : host} uri={c.hostFace} branch={c.br} me={!!c.mine} sub={c.br} />
         <InfoRow icon="check" main={`가입 조건 · ${c.cond}`} sub={block ?? '신청하면 호스트가 확인하고 가입돼요'} />

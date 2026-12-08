@@ -17,8 +17,16 @@ const EMPTY: TodayCourse[] = [];
 
 const refreshToday = () => queryClient.invalidateQueries({ queryKey: queryKeys.todayCourses });
 
-export function useTodayCourses() {
-  const q = useQuery(todayCoursesQuery());
+/**
+ * 아직 안 끝난 수업이 있는 동안 다시 받는 주기 — 전산(관리자 · 리더)이 수업을 열면(OPEN · STANDBY → ACTION!)
+ * · 끝내면(ENDED) 홈 카드가 1분 안에 따라와요. 오늘 수업이 다 끝났거나 없으면 안 받아요.
+ */
+export const TODAY_LIVE_POLL_MS = 60_000;
+export const liveTodayInterval = (courses: readonly TodayCourse[] | undefined) => (courses?.some((c) => c.status !== 'ENDED') ? TODAY_LIVE_POLL_MS : false);
+
+/** live: 홈 출석 카드처럼 회차가 열리고 닫히는 걸 바로 보여야 하는 곳만 (안 끝난 수업이 있을 때만 1분마다 다시 받아요) */
+export function useTodayCourses({ live = false }: { live?: boolean } = {}) {
+  const q = useQuery({ ...todayCoursesQuery(), refetchInterval: live ? (query) => liveTodayInterval(query.state.data?.courses) : false });
   const courses = q.data?.courses ?? EMPTY;
   return {
     /** 서버가 정한 오늘 (KST 'YYYY-MM-DD') — 받기 전엔 null */

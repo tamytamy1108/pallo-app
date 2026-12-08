@@ -8,9 +8,33 @@
  * 담당: 공통. 레슨 · 리스닝 룸이 같이 써요.
  */
 import * as Tts from 'expo-speech';
+import { AppState, Linking, Platform } from 'react-native';
 
-import { forVoice, voiceCodeOf } from '@/lib/study-lang';
+import { forVoice, isJaText } from '@/lib/study-lang';
 import { JA_SAY } from '@/data/ja/say-fix';
+
+/* ───────── 이 글을 무슨 말(언어)로 읽을지 ───────── */
+
+/**
+ * 이 글을 읽을 언어 (ja-JP · en-US · ko-KR). 글자가 정해요 — 가나 · 한자가 있으면 무엇을 넘기든 ja-JP.
+ * 화면이 언어를 잘못 넘겨도(내 표현함이 일본어 표현에 en-US 를 넘기던 것) 일본어를 영어 · 한국어 목소리로 읽지 않게요.
+ * 한국어(ko) 요청은 그대로 (리스닝 룸 한국어 뜻). 그 밖엔 넘긴 언어 · 없으면 en-US.
+ */
+export function speechLanguageOf(text: string, requested?: string) {
+  if (requested && baseOf(requested) === 'ko') return requested;
+  if (isJaText(text)) return 'ja-JP';
+  return requested && baseOf(requested) !== 'ja' ? requested : 'en-US';
+}
+
+/**
+ * expo-speech 에 넘길 언어 값. 안드로이드는 'ja' 처럼 언어만 넘겨요.
+ * expo-speech 안드로이드(SpeechModule.kt speakOut)는 Locale.Builder().setLanguage('ja-JP') 를 부르는데,
+ * 'ja-JP' 는 거기서 오류(IllformedLocaleException)라 조용히 폰 기본 언어로 읽어요 — 한국어 폰에서 일본어를 한국어 목소리로 읽던 까닭 (2026-12-08).
+ * 아이폰 · 웹은 ja-JP 그대로 (잘 돼요).
+ */
+export const engineLanguageOf = (code: string, os: string = Platform.OS) => (os === 'android' ? baseOf(code) : code);
+
+const baseOf = (code: string) => code.split(/[-_]/)[0].toLowerCase();
 
 export type SpeakEnd = 'done' | 'cancelled' | 'replaced' | 'stopped' | 'error';
 /** 목소리 높이(pitch)는 안 바꿔요 — 아이폰은 높이를 바꾸면 소리가 지직거리며 깨져요. 인물마다 기기 목소리(voice)만 달리 해요 */
@@ -43,8 +67,14 @@ export const speakingText = () => (current != null ? currentText : '');
 const AFTER_STOP_MS = 80;
 
 /** 읽어 주기. 읽던 게 있으면 멈추고 이것부터 */
-/** language 를 안 주면 문장 글자로 골라요 (가나 · 한자가 있으면 ja-JP, 그 밖 → en-US) */
+/** 언어는 글자로 골라요 (가나 · 한자가 있으면 늘 ja-JP · speechLanguageOf). 기기에 그 언어 목소리가 없으면 읽지 않고 한 번 알려요 (onEnd 'error') */
 export function speak(text: string, opts: SpeakOpts = {}) {
+  const language = speechLanguageOf(text, opts.language);
+  if (voiceMissing(language)) {
+    tellVoiceMissing(language);
+    opts.onEnd?.('error');
+    return;
+  }
   // 리액션을 읽는 중이면 끊지 않고 그 뒤에 (화면이 바로 읽는 문장이 리액션을 자르거나 리액션이 문장을 자르지 않게)
   if (reacting && !opts.reaction) {
     queued?.drop('replaced');
@@ -74,7 +104,8 @@ export function speak(text: string, opts: SpeakOpts = {}) {
   speakNow(text, opts);
 }
 
-function speakNow(text: string, { language = voiceCodeOf(text), rate = 0.92, voice, onEnd, reaction = false }: SpeakOpts) {
+function speakNow(text: string, { language: asked, rate = 0.92, voice, onEnd, reaction = false }: SpeakOpts) {
+  const language = engineLanguageOf(speechLanguageOf(text, asked));
   const busy = current != null;
   if (busy) {
     current?.('replaced');
@@ -180,32 +211,92 @@ export const ME = '@me';
 type Voice = { id: string; name: string; lang: string; enhanced: boolean };
 /** 사람마다 정해 둔 기기 목소리 (이름 · 나라 말) — 기기에 없으면 성별로 골라요 */
 export type VoicePick = { name: string; lang: string };
+/** 사람 이름(성별)을 아는 목소리 — 인물마다 고를 때 먼저 써요 */
 let voices: Voice[] | null = null;
+/**
+ * 기기의 모든 목소리. 그 언어 목소리가 기기에 있는지 보고(voiceMissing),
+ * 사람 이름 목소리가 없는 언어(안드로이드 구글 'ja-jp-x-…' · 삼성 엔진 목소리 등)는 여기서 골라요.
+ */
+let allVoices: Voice[] | null = null;
 let loading = false;
 /** 음성 목록을 받는 중이면 그 약속 (다 받으면 끝나요) */
 let pending: Promise<void> | null = null;
 
 /**
  * 기기 음성 목록을 한 번 받아 둬요 (웹은 처음엔 비어 있을 때가 있어서, 비었으면 다음에 다시 받아요).
- * 사람 목소리 이름만 써요 — 맥 · 아이폰의 장난 목소리(Bells · Zarvox …)는 빼요.
+ * 인물 목소리는 사람 이름 목소리부터 — 맥 · 아이폰의 장난 목소리(Bells · Zarvox …)는 빼요.
  */
 export function warmVoices() {
-  if (voices || loading) return;
+  if (allVoices || loading) return;
   // 테스트 · 음성 목록을 못 주는 환경에선 건너뛰어요 (기본 음성 + 높낮이로 구분)
   if (typeof Tts.getAvailableVoicesAsync !== 'function') return;
   loading = true;
   pending = Tts.getAvailableVoicesAsync()
     .then((list) => {
-      const got = list
-        .map((v) => ({ id: v.identifier, name: v.name, lang: v.language.replace('_', '-'), enhanced: v.quality === Tts.VoiceQuality.Enhanced }))
-        .filter((v) => FEMALE.test(v.name) || MALE.test(v.name));
-      voices = got.length ? got : null;
+      const all = list
+        .filter((v) => v.identifier && v.language)
+        .map((v) => ({ id: v.identifier, name: v.name, lang: v.language.replace('_', '-'), enhanced: v.quality === Tts.VoiceQuality.Enhanced }));
+      allVoices = all.length ? all : null;
+      const named = all.filter((v) => FEMALE.test(v.name) || MALE.test(v.name));
+      voices = named.length ? named : null;
     })
     .catch(() => undefined)
     .finally(() => {
       loading = false;
       pending = null;
     });
+}
+
+/**
+ * 기기 음성 목록을 받았는데 이 언어 목소리가 하나도 없으면 true.
+ * 그대로 읽으면 기기가 폰 기본 언어(한국어) 목소리로 읽어요. 목록을 아직 못 받았거나 못 주는 기기는 false (그냥 읽어요).
+ */
+export function voiceMissing(language: string) {
+  if (!allVoices) return false;
+  const base = baseOf(language);
+  return !allVoices.some((v) => baseOf(v.lang) === base);
+}
+
+const LANG_KO: Record<string, string> = { ja: '일본어', en: '영어', ko: '한국어' };
+/** 없다고 알린 언어 (앱을 켠 동안 한 번만 알려요) */
+const toldMissing = new Set<string>();
+
+/** '이 폰에 일본어 음성이 없어요' — 안드로이드는 [설정] 으로 텍스트 음성 변환(엔진 · 언어 받기)을 열어요 */
+function tellVoiceMissing(language: string) {
+  const base = baseOf(language);
+  if (toldMissing.has(base)) return;
+  toldMissing.add(base);
+  try {
+    // 토스트(화면 부품)는 쓸 때 불러와요 — 읽어 주기 테스트 · 앱 켜기에 화면 부품을 끌어오지 않게
+    const { showWarnToast } = require('@/components/ui/toast') as typeof import('@/components/ui/toast');
+    showWarnToast(`이 폰에 ${LANG_KO[base] ?? '이 언어'} 음성이 없어요`, Platform.OS === 'android' ? { label: '설정', onPress: openVoiceSettings } : undefined);
+  } catch {
+    // 알림을 못 띄워도 읽기는 건너뛰어요 (다른 언어 목소리로 읽지 않게)
+  }
+}
+
+/** 안드로이드 '텍스트 음성 변환' 설정 — 못 열면 앱 설정 */
+const openVoiceSettings = () => {
+  Linking.sendIntent('com.android.settings.TTS_SETTINGS').catch(() => Linking.openSettings().catch(() => undefined));
+};
+
+// 설정에서 음성을 받고 돌아오면 목록을 다시 받아요 (없다고 알린 적이 있을 때만)
+AppState.addEventListener?.('change', (state) => {
+  if (state !== 'active' || !toldMissing.size || loading) return;
+  toldMissing.clear();
+  allVoices = null;
+  voices = null;
+  warmVoices();
+});
+
+/** 테스트에서만: 음성 목록 · 정한 목소리 · 알림 기록을 지워요 */
+export function resetVoicesForTest() {
+  allVoices = null;
+  voices = null;
+  loading = false;
+  pending = null;
+  cast.clear();
+  toldMissing.clear();
 }
 
 /** 음성 목록을 기다리는 최대 시간 (ms) — 이보다 늦으면 기본 음성으로 읽어요 */
@@ -217,7 +308,7 @@ const VOICES_WAIT_MS = 800;
  */
 export function afterVoices(run: () => void) {
   warmVoices();
-  if (voices || !pending) {
+  if (allVoices || !pending) {
     run();
     return;
   }
@@ -231,8 +322,11 @@ export function afterVoices(run: () => void) {
   setTimeout(go, VOICES_WAIT_MS);
 }
 
-const FEMALE = /samantha|karen|moira|tessa|victoria|allison|ava\b|susan|zoe|nicky|serena|fiona|kate|\bflo\b|shelley|sandy|martha|stephanie|catherine|female|google us english|kyoko|o-ren|yuna|sora|-x-(iob|iog|sfg|tpc|tpf|gba|gbc|gbg|aua|auc)-/i;
-const MALE = /\balex\b|daniel|fred|\btom\b|aaron|arthur|evan|nathan|oliver|rishi|gordon|\breed\b|\beddy\b|rocko|\bmale\b|otoya|hattori|minsu|-x-(iol|iom|tpd|gbb|gbd|rjs|aub|aud)-/i;
+/** 안드로이드 구글 목소리는 'en-us-x-iob-local' 처럼 부호 이름 — 일본어는 htm · jab 여자, jac · jad 남자 */
+const FEMALE = /samantha|karen|moira|tessa|victoria|allison|ava\b|susan|zoe|nicky|serena|fiona|kate|\bflo\b|shelley|sandy|martha|stephanie|catherine|female|google us english|kyoko|o-ren|yuna|sora|-x-(iob|iog|sfg|tpc|tpf|gba|gbc|gbg|aua|auc|htm|jab)-/i;
+const MALE = /\balex\b|daniel|fred|\btom\b|aaron|arthur|evan|nathan|oliver|rishi|gordon|\breed\b|\beddy\b|rocko|\bmale\b|otoya|hattori|minsu|-x-(iol|iom|tpd|gbb|gbd|rjs|aub|aud|jac|jad)-/i;
+/** 인터넷이 있어야 읽는 안드로이드 목소리 — 기기 안 목소리(-local)가 있으면 안 써요 (인터넷이 없으면 소리가 안 나요) */
+const NETWORK = /-network$/i;
 /** 애플 Eloquence 목소리 이름 */
 /** 남자 일본어 목소리 이름 (iOS · Android · 웹) */
 const JA_MALE = /^(Otoya|Hattori|Ichiro|Keita)\b/i;
@@ -248,26 +342,32 @@ const cast = new Map<string, string>();
  */
 export function voiceFor(who: string, language: string, gender?: 'f' | 'm', prefer?: VoicePick) {
   warmVoices();
-  if (!voices) return undefined;
+  if (!allVoices) return undefined;
   const key = `${language}:${who}`;
   const had = cast.get(key);
   if (had) return had;
-  const base = language.slice(0, 2);
+  const base = baseOf(language);
+  const named = voices ?? [];
   // 정해 둔 목소리가 기기에 있으면 그걸로 (다른 사람과 같은 목소리여도 높낮이로 구분해요)
-  if (prefer && prefer.lang.startsWith(base)) {
+  if (prefer && baseOf(prefer.lang) === base) {
     const name = prefer.name.toLowerCase();
-    const hits = voices.filter((v) => v.name.toLowerCase().startsWith(name) && v.lang.startsWith(base));
+    const hits = named.filter((v) => v.name.toLowerCase().startsWith(name) && v.lang.startsWith(base));
     const pick = hits.find((v) => v.lang === prefer.lang && v.enhanced) ?? hits.find((v) => v.lang === prefer.lang) ?? hits[0];
     if (pick) {
       cast.set(key, pick.id);
       return pick.id;
     }
   }
+  // 일본어는 Eloquence 목소리(Eddy · Flo · Reed …)를 빼요 — 일본어를 읽으면 소리가 깨져요 (사용자 2026-12-03)
+  const inLang = (v: Voice) => v.lang.startsWith(base) && !(base === 'ja' && ELOQUENCE.test(v.name));
+  // 사람 이름 목소리가 없는 언어는 그 언어의 기기 목소리 아무거나 (안드로이드 일본어 · 삼성 엔진) — 전엔 목소리 없이 보내서 폰 기본 언어(한국어)로 읽었어요 (2026-12-08)
+  const namedPool = named.filter(inLang);
+  const langPool = namedPool.length ? namedPool : allVoices.filter(inLang);
+  const local = langPool.filter((v) => !NETWORK.test(v.name));
   // 같은 언어 · 고음질 · 그 나라 말(en-US) 먼저
-  const pool = voices
-    // 일본어는 Eloquence 목소리(Eddy · Flo · Reed …)를 빼요 — 일본어를 읽으면 소리가 깨져요 (사용자 2026-12-03)
-    .filter((v) => v.lang.startsWith(base) && !(base === 'ja' && ELOQUENCE.test(v.name)))
-    .sort((a, b) => Number(b.enhanced) - Number(a.enhanced) || Number(b.lang === language) - Number(a.lang === language) || a.name.localeCompare(b.name));
+  const pool = (local.length ? local : langPool).sort(
+    (a, b) => Number(b.enhanced) - Number(a.enhanced) || Number(b.lang === language) - Number(a.lang === language) || a.name.localeCompare(b.name),
+  );
   if (!pool.length) return undefined;
   const used = new Set([...cast].filter(([k]) => k.startsWith(`${language}:`)).map(([, id]) => id));
   const free = pool.filter((v) => !used.has(v.id));

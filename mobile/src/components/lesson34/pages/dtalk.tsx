@@ -298,7 +298,7 @@ export function DailyTalk({
   const nAns = Object.keys(ans).length;
   useEffect(() => progress(done ? 3 : Math.min(nAns, 3), 3), [progress, done, nAns]);
   const speech = useSpeech({ onText: (text) => setDraft(text), onProblem: (p) => showToast(SPEECH_PROBLEM_TEXT[p], speechProblemAction(p)) });
-  // 키보드가 올라오면 아래 입력 줄을 키보드 바로 위로 올려요 (아이폰만 · 안드로이드는 화면이 줄어요)
+  // 키보드가 떠 있는지 (떠 있으면 아래 칸엔 입력 줄만 남겨요) — 입력 줄은 PFoot keyboard 가 키보드 위로 올려요 (아이폰 · 안드로이드)
   const kbH = useKeyboardHeight();
 
   useEffect(() => () => stopSpeaking(), []);

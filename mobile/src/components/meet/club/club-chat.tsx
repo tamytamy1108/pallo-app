@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { useIsFocused } from 'expo-router';
 
 import { apiErrorMessage } from '@/api/errors';
 import { useClubChatServer, useSendClubChat } from '@/api/use-club-detail';
 import { showToast } from '@/components/ui/toast';
 import { meetRoleKind, RoleTag } from '@/components/common/role-tag';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
@@ -16,10 +17,15 @@ import { Colors } from '@/constants/theme';
 import { NOTE, type Club } from '@/data/meet';
 
 import { Icon } from '../icons';
+import { useDetailScrollTo } from '../detail/detail-frame';
 import { CrownFace } from '../member-face';
 import { setChat, useMeetStore, type ChatMsg } from '../meet-store';
 import { clubContent } from '../model';
+import { clubChatReadAt, isUnread, markClubChatRead, unreadCount, useClubChatReadAt } from './chat-read';
 import { Peek } from './club-parts';
+
+/** '여기까지 읽었어요' 줄로 내려가기 전에 기다리는 시간 (탭을 바꿀 때 상세 틀의 스크롤이 끝나게) */
+const READ_LINE_SCROLL_DELAY = 350;
 
 // 예시 메시지 시각 (프로토타입 lgChat)
 const TM = ['오후 8:12', '오후 8:20', '오후 8:21', '오후 8:40', '오후 8:41', '오후 9:02', '오후 9:05', '오후 10:11', '오후 10:15', '오전 6:41', '오전 6:43', '오전 6:44', '오전 6:50', '오전 6:52', '오전 6:58', '오전 7:01', '오전 7:03', '오전 7:10'];
@@ -51,11 +57,47 @@ export function useClubChat(c: Club, joinedOnce: boolean, myName: string) {
  * docked: 입력 줄을 여기 말고 화면 맨 아래(동아리 상세 틀의 dock)에 ClubChatInput 으로 따로 붙여요 — 키보드를 바로 위로 따라가요.
  * server(서버 동아리): GET · POST /clubs/{id}/chat-messages — 멤버 · 호스트만 읽어요(가입 전엔 서버가 안 줘서 잠금 칸만).
  *   실시간 연결은 아직 없어서 live(채팅 탭이 열려 있을 때) 동안 몇 초마다 다시 받아요 (api/use-club-detail CHAT_POLL_MS).
+ * 안 읽은 메시지: 지난번에 본 뒤 다른 멤버가 보낸 첫 메시지 위에 '여기까지 읽었어요' 줄 · 열면 그 줄이 보이게 내려가요 (chat-read · 2026-12-08).
  */
 export function ClubChat({ c, inC, joined = inC, myName, docked = false, server = false, live = false }: { c: Club; inC: boolean; joined?: boolean; myName: string; docked?: boolean; server?: boolean; live?: boolean }) {
   const device = useClubChat(c, joined, myName);
   const srv = useClubChatServer(c.id, server && inC, live);
   const M = server ? srv.msgs : device;
+  const scrollTo = useDetailScrollTo();
+  // 채팅 탭을 연 때 마지막으로 본 시각 — 보는 동안엔 그대로 둬서 '여기까지 읽었어요' 줄이 바로 사라지지 않아요
+  const [readAt0] = useState(() => clubChatReadAt(c.id));
+  // 보고 있는 동안 받은 메시지는 읽은 걸로 (다음에 열 때 줄 · 채팅 탭 옆 숫자의 기준) — 다른 화면(프로필 등)이 위에 열려 있으면 세지 않아요
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (inC && live && focused) markClubChatRead(c.id, M);
+  }, [c.id, inC, live, focused, M]);
+  const firstNew = inC && readAt0 != null ? M.findIndex((m) => isUnread(m, readAt0)) : -1;
+  const lineRef = useRef<ViewInstance>(null);
+  const lineShown = useRef(false);
+  const scrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (scrollTimer.current) clearTimeout(scrollTimer.current);
+    },
+    [],
+  );
+  const readLine = (
+    <View
+      ref={lineRef}
+      collapsable={false}
+      onLayout={() => {
+        if (lineShown.current) return;
+        lineShown.current = true;
+        // 탭을 바꾸면 상세 틀이 탭 줄을 위에 붙이며 스크롤해요 — 그게 끝난 뒤 이 줄이 붙은 탭 줄 바로 아래 오게
+        scrollTimer.current = setTimeout(() => scrollTo(lineRef.current), READ_LINE_SCROLL_DELAY);
+      }}
+      accessibilityLabel="여기까지 읽었어요"
+      style={styles.readLine}>
+      <View style={styles.readRule} />
+      <PText style={styles.readT}>여기까지 읽었어요</PText>
+      <View style={styles.readRule} />
+    </View>
+  );
   const role = (h?: boolean) => (h ? '호스트' : '');
   const msg = (m: ChatMsg, i: number, peek = false) => {
     if (m.day) return <PText key={i} style={styles.day}>{m.day}</PText>;
@@ -91,16 +133,16 @@ export function ClubChat({ c, inC, joined = inC, myName, docked = false, server 
   };
   if (!inC && server)
     return (
-      <Peek icon="cmt" title="멤버끼리 대화하는 곳이에요" desc="가입하면 정기 모임 공지 · 지각 연락 · 수다를 같이 나눠요.">
-        <View style={{ height: 60 }} />
-      </Peek>
+      <Peek icon="cmt" title="멤버끼리 대화하는 곳이에요" desc="가입하면 정기 모임 공지 · 지각 연락 · 수다를 같이 나눠요." />
     );
-  if (!inC)
+  if (!inC) {
+    const peekMsgs = M.filter((m) => !m.day && !m.sys && !m.me).slice(-4);
     return (
       <Peek icon="cmt" title={`오늘도 대화 중이에요 · 메시지 ${M.filter((m) => !m.day).length}개`} desc="가입하면 정기 모임 공지 · 지각 연락 · 수다를 같이 나눠요.">
-        <View style={[styles.chat, { paddingTop: 6 }]}>{M.filter((m) => !m.day && !m.sys && !m.me).slice(-4).map((m, i) => msg(m, i, true))}</View>
+        {peekMsgs.length ? <View style={styles.chat}>{peekMsgs.map((m, i) => msg(m, i, true))}</View> : null}
       </Peek>
     );
+  }
   return (
     <View style={{ marginTop: 14 }}>
       <View style={styles.chat}>
@@ -120,9 +162,33 @@ export function ClubChat({ c, inC, joined = inC, myName, docked = false, server 
         ) : null}
         {server && srv.isPending ? <PText style={styles.sys}>메시지를 불러오고 있어요</PText> : null}
         {server && !srv.isPending && !M.length ? <PText style={styles.sys}>아직 메시지가 없어요 · 먼저 인사해 보세요</PText> : null}
-        {M.map((m, i) => msg(m, i))}
+        {M.map((m, i) =>
+          i === firstNew ? (
+            <Fragment key={i}>
+              {readLine}
+              {msg(m, i)}
+            </Fragment>
+          ) : (
+            msg(m, i)
+          ),
+        )}
       </View>
       {docked ? null : <ClubChatInput c={c} joined={joined} myName={myName} server={server} style={{ marginTop: 14 }} />}
+    </View>
+  );
+}
+
+/**
+ * 동아리 탭 줄 '채팅' 옆 숫자 — 지난번에 본 뒤 다른 멤버가 보낸 메시지 수 (라운지 탭 새 글 배지와 같은 모양: 글자 오른쪽 위 작은 노랑 동그라미).
+ * 서버 동아리를 멤버 · 호스트로 보고, 채팅 탭이 아닐 때만 그려요 (동아리 상세 탭 줄).
+ */
+export function ChatUnreadBadge({ clubId }: { clubId: string }) {
+  const { msgs } = useClubChatServer(clubId, true, false);
+  const n = unreadCount(msgs, useClubChatReadAt(clubId));
+  if (!n) return null;
+  return (
+    <View pointerEvents="none" style={styles.badge} accessibilityLabel={`안 읽은 메시지 ${n}개`}>
+      <PText style={styles.badgeT}>{n > 9 ? '9+' : String(n)}</PText>
     </View>
   );
 }
@@ -180,5 +246,12 @@ const styles = StyleSheet.create({
   in: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: { flex: 1, minWidth: 0, minHeight: 46, borderWidth: 1.5, borderColor: Colors.line, borderRadius: 23, paddingHorizontal: 16, paddingVertical: 11, includeFontPadding: false, fontFamily: Font.body700, fontSize: 14, lineHeight: 20, backgroundColor: Colors.white, color: Colors.ink },
   older: { alignSelf: 'center', paddingVertical: 4 },
+  // 안 읽은 메시지 위 줄: 양옆 보라 선 + 가운데 작은 글 (링크 · 새 소식과 같은 보라)
+  readLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  // 라운지 탭 새 글 배지와 같아요 ((tabs)/lounge styles.badge)
+  badge: { position: 'absolute', top: -3, left: '100%', marginLeft: 2, minWidth: 14, height: 14, borderRadius: 7, paddingHorizontal: 3, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
+  badgeT: { fontFamily: Font.body900, fontSize: 8.5, lineHeight: 10.5, color: Colors.ink, fontVariant: ['tabular-nums'] },
+  readRule: { flex: 1, height: 1.5, backgroundColor: Colors.purple },
+  readT: { fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: Colors.purple },
   send: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
 });

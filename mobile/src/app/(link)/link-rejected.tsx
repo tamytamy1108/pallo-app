@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
+import { FOOT } from '@/components/ui/foot';
 
 import { Appear } from '@/components/ui/appear';
 import { Button } from '@/components/ui/button';
@@ -80,7 +81,8 @@ const styles = StyleSheet.create({
   note: { marginTop: 18, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   noteLabel: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15 },
   noteText: { marginTop: 4, fontFamily: Font.body800, fontSize: 13.5, lineHeight: 20 },
-  foot: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 12, gap: 12 },
+  // 아래 버튼 줄 자리는 앱 전체 규칙 (ui/foot): 위 12 · 안전 영역 위 18
+  foot: { paddingHorizontal: 18, paddingTop: FOOT.top, paddingBottom: FOOT.bottom, gap: 12 },
   linkWrap: { alignSelf: 'center', minHeight: 40, justifyContent: 'center' },
   link: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18, textDecorationLine: 'underline' },
   linkPressed: { opacity: 0.6 },

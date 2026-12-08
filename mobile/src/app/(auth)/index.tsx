@@ -15,6 +15,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FOOT } from '@/components/ui/foot';
 import Svg, { Defs, Ellipse, Path, Polygon, RadialGradient, Stop } from 'react-native-svg';
 
 import { useKakaoLogin } from '@/api/use-kakao-login';
@@ -190,7 +191,8 @@ export default function WelcomeScreen() {
       </View>
 
       {/* 카카오로 시작하기 · 회원가입 (처음부터 바로 누를 수 있어요) */}
-      <View style={[styles.btns, { paddingBottom: insets.bottom + 16 }]}>
+      {/* 아래 버튼 자리: 앱 전체 아래 버튼 줄 규칙 (ui/foot) — 안전 영역 위 18 */}
+      <View style={[styles.btns, { paddingBottom: insets.bottom + FOOT.bottom }]}>
         <Pressable
           onPress={() => {
             sfx('tap');

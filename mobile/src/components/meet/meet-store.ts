@@ -20,7 +20,7 @@ export type SurveyAnswers = Record<number, number | number[] | string>;
 /** 이벤트 제안 카드 모양 (서버 제안을 components/event/proposal-cards toProposal 로 바꿔요 — 기기에 남기지 않아요) */
 export type Proposal = { id: string; title: string; br: string; date: string; cat: string; cover?: string; /** 만든 카드 (있으면 대표) */ card?: MadeCard; /** 예상 인원 (0 = 무관) */ cap?: number; /** 희망 시간 [시작, 끝] ('19:00', '21:00') */ time?: [string, string]; body?: string; /** 1인 참가비 (원 · 0 = 무료) */ fee?: number; /** 서버 처리 상태 (없으면 검토 중) */ status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'; /** 반려 사유 */ rejectionReason?: string | null; /** 승인으로 열린 이벤트 id */ eventId?: string | null; /** 보낸 시각 (ISO) */ sentAt?: string };
 
-export type ChatMsg = { day?: string; sys?: string; n?: string; host?: boolean; x?: string; t?: string; me?: boolean };
+export type ChatMsg = { day?: string; sys?: string; n?: string; host?: boolean; x?: string; t?: string; me?: boolean; /** 보낸 때 (ms · 서버 메시지만) — 안 읽은 메시지 셈 · '여기까지 읽었어요' 줄 (components/meet/club/chat-read) */ at?: number };
 
 export type BoardPost = { id: string; k: 'note' | 'rev' | 'hi'; w: string; pin?: boolean; mine?: boolean; ti: string; bd: string; t: string; lk: number; cm: [string, string][] };
 

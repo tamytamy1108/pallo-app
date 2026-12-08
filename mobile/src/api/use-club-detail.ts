@@ -383,7 +383,7 @@ function chatOfRows(rows: ClubChatRow[]): ChatMsg[] {
       out.push({ day });
       last = day;
     }
-    out.push({ n: m.authorName, host: m.host, x: m.content, t: hm(d), me: m.mine });
+    out.push({ n: m.authorName, host: m.host, x: m.content, t: hm(d), me: m.mine, at: d.getTime() });
   });
   return out;
 }

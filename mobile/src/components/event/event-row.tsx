@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { joinDots } from '@/lib/join-dots';
 import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
@@ -28,9 +29,9 @@ export function EventRow({ e, onOpen, feeLabel }: { e: EventItem; onOpen?: () =>
   return (
     <Pressable onPress={onOpen ?? (() => router.push(`/events/${e.id}`))} accessibilityRole="button" accessibilityLabel={`${e.title} 자세히 보기`} style={({ pressed }) => [styles.row, past && styles.past, pressed && { transform: [{ scale: 0.98 }] }]}>
       <View style={styles.th}>
-        {/* 270px 포스터를 0.3556배로 줄여요 (프로토타입 .lg-evr .th .lg-pst) */}
+        {/* 상세 맨 위와 같은 4:5 포스터(390 폭)를 썸네일 폭으로 줄여요 — 세로 포스터가 잘리지 않게 (2026-12-08 사용자) */}
         <View style={styles.thIn}>
-          <Poster id={e.id} slide={posterSlides(e.id, false, e.posters, e.card)[0]} height={270} />
+          <Poster id={e.id} slide={posterSlides(e.id, false, e.posters, e.card)[0]} height={POSTER_W * 1.25} wordSize={54} wordStyle={styles.pw} />
         </View>
       </View>
       <View style={styles.tx}>
@@ -45,7 +46,7 @@ export function EventRow({ e, onOpen, feeLabel }: { e: EventItem; onOpen?: () =>
           {e.title}
         </PText>
         <PText numberOfLines={1} style={styles.m}>
-          {monthDay(e)} {e.wd} · {e.place}
+          {joinDots(`${monthDay(e)} ${e.wd}`, e.place)}
         </PText>
         <View style={styles.sp} />
         <View style={styles.f}>
@@ -58,11 +59,17 @@ export function EventRow({ e, onOpen, feeLabel }: { e: EventItem; onOpen?: () =>
   );
 }
 
+/** 상세 포스터를 그리는 폭 (detail-frame · 4:5) — 썸네일은 이걸 줄여서 같은 모양으로 */
+const POSTER_W = 390;
+const TH_W = 96;
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12, padding: 10, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, minHeight: 120 },
   past: { opacity: 0.6 },
-  th: { width: 96, height: 96, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, overflow: 'hidden' },
-  thIn: { position: 'absolute', left: 0, top: 0, width: 270, height: 270, transform: [{ scale: 0.3556 }], transformOrigin: 'left top' },
+  // 포스터 썸네일 4:5 (96 × 120) — 테두리 2 안쪽에 상세 포스터를 그대로 줄여 넣어요
+  th: { width: TH_W, height: TH_W * 1.25, borderWidth: 2, borderColor: Colors.ink, borderRadius: 14, overflow: 'hidden' },
+  thIn: { position: 'absolute', left: 0, top: 0, width: POSTER_W, height: POSTER_W * 1.25, transform: [{ scale: (TH_W - 4) / POSTER_W }], transformOrigin: 'left top' },
+  pw: { left: 20, bottom: 22 },
   tx: { flex: 1, minWidth: 0, gap: 2 },
   k: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   kT: { flexShrink: 1, fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16, color: Colors.purple },

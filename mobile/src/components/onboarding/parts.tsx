@@ -8,6 +8,8 @@ import Svg, { Path } from 'react-native-svg';
 import { BackButton } from '@/components/ui/back-button';
 import { Appear } from '@/components/ui/appear';
 import { Button } from '@/components/ui/button';
+import { useKeyboardLift } from '@/components/ui/end-on-keyboard';
+import { Foot, InsetBottom } from '@/components/ui/foot';
 import { CARET_ROOM, KeepVisibleContext, keepInView, useFormScroll, type KeepVisible } from '@/components/ui/form-scroll';
 import { GrowInput, useFocusRing } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
@@ -15,6 +17,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors, ScrollEnd } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
+import { KeyboardLiftContext } from '@/lib/keyboard';
 import { kf, kfc } from '@/lib/motion';
 
 import { EntranceDelay, OUT, usePulse } from './fx-motion';
@@ -165,6 +168,10 @@ export function OnbScreen({
 }) {
   // 양식 확인(form)이 없는 화면도 길게 쓰는 칸이 늘면 쓰는 줄을 따라 내려가요
   const own = useFormScroll(CARET_HIDDEN);
+  // 키보드가 올라오면 내용 칸이 키보드 위끝까지 줄고 아래 버튼이 키보드 위에 붙어 같이 올라가요 (아이폰 · 안드로이드 · 앱 공통 useKeyboardLift).
+  // 전엔 화면마다 KeyboardAvoidingView 를 아이폰에만 감싸서 안드로이드에선 입력칸 · '다음'이 키보드에 가렸어요 (2026-12-08)
+  const kbBox = useRef<HostView>(null);
+  const kb = useKeyboardLift(kbBox);
   // 제목 줄 → 설명 → 내용 칸 차례로 올라와요 (처음 나타날 때 한 번)
   const lines = typeof title === 'string' ? title.split('\n') : title ? [title] : [];
   const descAt = TITLE_START + lines.length * LINE_STEP;
@@ -194,7 +201,7 @@ export function OnbScreen({
   });
   return (
     <FormContext.Provider value={form ?? null}>
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <SafeAreaView style={styles.safe} edges={['top']}>
         <View style={styles.top}>
           <BackButton onPress={onBack} fallback="/onboarding/terms" style={styles.back} />
           {step && total ? (
@@ -206,6 +213,9 @@ export function OnbScreen({
             </>
           ) : null}
         </View>
+        <KeyboardLiftContext.Provider value={kb.lift}>
+        <View ref={kbBox} onLayout={kb.onLayout} style={styles.flex}>
+        <Animated.View style={[styles.flex, kb.style]}>
         {scroll ? (
           <View ref={form?.frameRef ?? own[1]} style={styles.flex}>
             <ScrollView
@@ -228,7 +238,17 @@ export function OnbScreen({
             {items}
           </View>
         )}
-        {footer ? <View style={styles.footer}>{footer}</View> : null}
+        {/* 아래 버튼 줄: 앱 전체 규칙 (ui/foot) — 안전 영역 위 18 · 키보드가 올라오면 키보드 위 10 · 양옆 22 (온보딩 본문과 같게) · 위 선 없음 */}
+        {footer ? (
+          <Foot split={false} style={styles.footer}>
+            {footer}
+          </Foot>
+        ) : (
+          <InsetBottom />
+        )}
+        </Animated.View>
+        </View>
+        </KeyboardLiftContext.Provider>
       </SafeAreaView>
     </FormContext.Provider>
   );
@@ -420,7 +440,7 @@ const styles = StyleSheet.create({
   ring: { position: 'absolute', top: 0, left: 0, right: 4, bottom: 4, borderRadius: 30, borderWidth: 4, borderColor: Colors.yellow },
   title: { fontFamily: Font.body900, fontSize: 26, lineHeight: 34, letterSpacing: -0.8 },
   desc: { marginTop: 6, fontFamily: Font.body600, fontSize: 14, lineHeight: 21, color: Colors.inkSub },
-  footer: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 12, gap: 10 },
+  footer: { paddingHorizontal: 22, borderTopWidth: 0, gap: 10 },
   field: { marginTop: 18 },
   labelRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4, marginBottom: 6 },
   label: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 18 },

@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { css, cubicBezier, useReducedMotion } from 'react-native-reanimated';
-import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
+import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
@@ -103,7 +103,7 @@ function FormView({
   courses: TodayCourse[];
   course: TodayCourse | null;
   onPick: (c: TodayCourse) => void;
-  /** 사전 출석: 이미 알린 수업('참석을 알렸어요!')을 누르면 바로 취소 */
+  /** 사전 출석: 이미 알린 수업('사전 출석 완료')을 누르면 바로 취소 */
   onCancelNow: (c: TodayCourse) => void;
   onClose: () => void;
   onConfirm: () => void;
@@ -191,18 +191,49 @@ function FormView({
   );
 }
 
-/** 못 고르는 시간 칩의 빗금 (repeating-linear-gradient(-45deg, #EFEAE0 0 6px, #F7F3EA 6px 12px)) */
+/**
+ * 못 고르는 수업 줄의 빗금 (repeating-linear-gradient(-45deg, #EFEAE0 0 6px, #F7F3EA 6px 12px) · 줄 폭 그대로 '/' 방향).
+ * 줄 크기를 재서 숫자로 그려요 — 무늬(Pattern) 회전 · 100% 크기로 그리면 안드로이드에서 줄의 일부만 칠해지고 끊겼어요 (사용자 2026-12-08).
+ * 둥근 모서리도 그림 안에서 잘라요 (안쪽 반지름 = 줄 18 - 테두리 2).
+ */
+const OFF_BG = '#F7F3EA';
+const OFF_STRIPE = '#EFEAE0';
+/** 가로로 잰 한 주기 · 진한 줄 폭 (45° 줄이라 세로로 잰 폭 × √2) */
+const STRIPE_STEP = 24;
+const STRIPE_BAND = 12;
+const OFF_RADIUS = 16;
+function stripePath(w: number, h: number) {
+  let d = '';
+  // 줄마다 아래 왼쪽(x, h)에서 위 오른쪽(x + h, 0)으로 — 왼쪽 밖(-h)부터 시작해야 왼쪽 아래 귀퉁이까지 채워져요
+  for (let x = -h; x < w; x += STRIPE_STEP) d += `M${x} ${h}L${x + STRIPE_BAND} ${h}L${x + STRIPE_BAND + h} 0L${x + h} 0Z`;
+  return d;
+}
 function Stripes() {
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const clip = `off-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const { w, h } = box;
   return (
-    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Defs>
-        <Pattern id="slotOff" width={12 * Math.SQRT2} height={12 * Math.SQRT2} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <Rect width={6 * Math.SQRT2} height={12 * Math.SQRT2} fill="#EFEAE0" />
-          <Rect x={6 * Math.SQRT2} width={6 * Math.SQRT2} height={12 * Math.SQRT2} fill="#F7F3EA" />
-        </Pattern>
-      </Defs>
-      <Rect width="100%" height="100%" fill="url(#slotOff)" />
-    </Svg>
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+      onLayout={(e) => {
+        const l = e.nativeEvent.layout;
+        if (Math.abs(l.width - w) > 0.5 || Math.abs(l.height - h) > 0.5) setBox({ w: l.width, h: l.height });
+      }}>
+      {w > 0 && h > 0 ? (
+        <Svg width={w} height={h}>
+          <Defs>
+            <ClipPath id={clip}>
+              <Rect x={0} y={0} width={w} height={h} rx={OFF_RADIUS} ry={OFF_RADIUS} />
+            </ClipPath>
+          </Defs>
+          <G clipPath={`url(#${clip})`}>
+            <Rect x={0} y={0} width={w} height={h} fill={OFF_BG} />
+            <Path d={stripePath(w, h)} fill={OFF_STRIPE} />
+          </G>
+        </Svg>
+      ) : null}
+    </View>
   );
 }
 
@@ -313,7 +344,7 @@ const styles = StyleSheet.create({
   pick: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   pickText: { fontFamily: Font.body900, fontSize: 13, lineHeight: 17 },
   timeOn: { backgroundColor: Colors.yellow, transform: [{ translateX: 3 }, { translateY: 3 }] },
-  timeOff: { borderColor: '#C9C2B3' },
+  timeOff: { borderColor: '#C9C2B3', backgroundColor: OFF_BG },
   timeSub: { marginTop: 2, fontFamily: Font.body700, fontSize: 12, lineHeight: 16 },
   glyph: { width: 32, height: 32, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, alignItems: 'center', justifyContent: 'center' },
   glyphOff: { borderColor: '#C9C2B3' },

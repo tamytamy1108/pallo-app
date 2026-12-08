@@ -7,6 +7,7 @@ import { BigBtn } from '@/components/scene/parts';
 import { Pressable } from '@/components/ui/pressable';
 import { Raised } from '@/components/ui/raised';
 import { SafeAreaView } from '@/components/ui/safe-area';
+import { FOOT } from '@/components/ui/foot';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -50,5 +51,6 @@ const styles = StyleSheet.create({
   art: { aspectRatio: 340 / 300, borderWidth: 2, borderColor: Colors.ink, borderRadius: 26, overflow: 'hidden', backgroundColor: '#BFE4EC' },
   title: { marginTop: 18, textAlign: 'center', fontFamily: Font.body900, fontSize: 22, lineHeight: 30, color: Colors.ink },
   sub: { textAlign: 'center', fontFamily: Font.body700, fontSize: 14, lineHeight: 20, color: Colors.inkSub },
-  foot: { paddingHorizontal: 20, paddingBottom: 12 },
+  // 아래 버튼 자리는 앱 전체 규칙 (ui/foot): 안전 영역 위 18
+  foot: { paddingHorizontal: 20, paddingBottom: FOOT.bottom },
 });

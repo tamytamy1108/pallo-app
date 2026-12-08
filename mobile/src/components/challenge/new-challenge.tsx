@@ -5,10 +5,11 @@ import { Pressable } from '@/components/ui/pressable';
 import { useBlockedNames } from '@/components/common/report-sheet';
 import { guardMember } from '@/components/common/trial-guide';
 import { Sheet } from '@/components/ui/sheet';
+import { useEdited, useLeaveGuard } from '@/components/ui/leave-guard';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_PAD } from '@/constants/theme';
 import {
   cardOfSaved,
   CH_CATS,
@@ -157,6 +158,8 @@ export function NewChallengeSheet({
   const [more, setMore] = useState(false);
   const [xdur, setXdur] = useState(7);
   const [first, setFirst] = useState('');
+  // 적거나 고른 게 있으면 닫기 전에 한 번 물어요 (바깥 누르기 · 끌어내리기 · 안드로이드 뒤로 — ui/leave-guard). 찾기 · 필터 칸은 빼요
+  const guard = useLeaveGuard(useEdited([catPick, name, start, startDay, rules, dur, weekly, n, photo, covers, guide, card, sel, xdur, first], open));
 
   const study = cat === STUDY;
   // 카드 예시 글자 (안 적으면 이대로 올라가요)
@@ -243,10 +246,12 @@ export function NewChallengeSheet({
 
 
   return (
+    <>
     <Sheet
       open={open}
       onClose={onClose}
       onClosed={onClosed}
+      beforeClose={() => guard.hold(onClose)}
       title="챌린지 열기"
       footer={<LgBtn label={study ? '표현 챌린지 열기' : create.isPending ? '신청하는 중…' : '챌린지 열기'} onPress={submit} off={(study && !!dup) || create.isPending} height={52} fontSize={15.5} wide />}>
       <View style={styles.fl}>
@@ -343,7 +348,7 @@ export function NewChallengeSheet({
           <View style={styles.fl}>
             <FieldLabel req>대표 이미지 · 사진 또는 카드</FieldLabel>
             <PosterPicker uris={covers} onChange={setCovers} emptyLabel="사진 넣기" max={1} />
-            <CardMaker value={card} onChange={setCard} hasPhoto={covers.length > 0} defaultColor={chPbgOf(look)} example={pwDef} square clean={cleanPw} maxLength={9} onNote="사진을 넣어도 네모 칸에는 카드가 보여요."
+            <CardMaker value={card} onChange={setCard} hasPhoto={covers.length > 0} defaultColor={chPbgOf(look)} example={pwDef} square clean={cleanPw} maxLength={9} firstLineOnly onNote="사진을 넣어도 네모 칸에는 카드가 보여요."
               listPreview={{
                 // 순위 · 찜 · 마이 · 상세의 작은 칸(60 이하)은 카드 첫 줄만 (components/challenge/cover smallCardWords · 동아리 목록과 같게)
                 label: '라운지에서는 이렇게 보여요 · 누르기 전 모습 (작은 칸은 카드 첫 줄만)',
@@ -361,6 +366,8 @@ export function NewChallengeSheet({
       )}
       <HostRulesBox title="챌린지 운영 규칙" lines={challengeRuleLines()} checked={rules} onChange={setRules} />
     </Sheet>
+    {guard.dialog}
+    </>
   );
 }
 
@@ -529,7 +536,7 @@ const styles = StyleSheet.create({
   mine: { position: 'absolute', right: 10, top: 10, paddingVertical: 2, paddingHorizontal: 7, borderRadius: 8, overflow: 'hidden', backgroundColor: '#E3F5EA', fontFamily: Font.body900, fontSize: 10.5, lineHeight: 15, color: '#2E8B57' },
   more: { height: 44, marginTop: 8, borderRadius: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: Colors.line, alignItems: 'center', justifyContent: 'center' },
   moreT: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19, color: SUB },
-  empty: { textAlign: 'center', paddingVertical: 30, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: SUB },
+  empty: { textAlign: 'center', paddingVertical: EMPTY_PAD, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: SUB },
   dupShadow: { position: 'absolute', top: 3, left: 3, right: -3, bottom: -3, borderRadius: 16, backgroundColor: Colors.ink },
   dup: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   dupIc: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },

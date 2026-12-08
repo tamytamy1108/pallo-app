@@ -4,7 +4,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { CalArrow } from '@/components/ui/cal-arrow';
 import { calendar } from '@/components/ui/calendar';
-import { isSameDay, todayMark } from '@/components/ui/today-mark';
+import { isSameDay, TodayMark } from '@/components/ui/today-mark';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { DOW } from '@/data/account';
@@ -88,11 +88,10 @@ export function ChangeCalendar({ mon, minMon, maxMon, min, max, start, end, onMo
                       accessibilityRole="button"
                       accessibilityLabel={`${m + 1}월 ${d.getDate()}일${today ? ' · 오늘' : ''}${on ? ' · 시작' : isEnd ? ` · ${endLabel}` : ''}`}
                       accessibilityState={{ disabled: off, selected: on || isEnd }}
-                      style={[calendar.day, off && calendar.dayOff, today && todayMark.cell, inR && styles.in, picked && calendar.dayOn]}>
-                      <PText
-                        style={[calendar.num, !off && wd === 0 && calendar.sun, !off && wd === 6 && calendar.sat, off && calendar.numOff, today && todayMark.text, picked && calendar.numOn]}>
-                        {d.getDate()}
-                      </PText>
+                      style={[calendar.day, off && calendar.dayOff, inR && styles.in, picked && calendar.dayOn]}>
+                      <TodayMark show={today} on={picked}>
+                        <PText style={[calendar.num, !off && wd === 0 && calendar.sun, !off && wd === 6 && calendar.sat, off && calendar.numOff, picked && calendar.numOn]}>{d.getDate()}</PText>
+                      </TodayMark>
                     </Pressable>
                   </View>
                 );

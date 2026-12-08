@@ -21,7 +21,7 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { JumpField, useFieldJump } from '@/components/ui/field-jump';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_PAD } from '@/constants/theme';
 import { C, hashId, type Club } from '@/data/meet';
 import { sfx } from '@/lib/feedback';
 import { HeartPop } from '@/components/ui/heart-pop';
@@ -206,6 +206,9 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
     );
   };
 
+  // 가입 전: 필독 아닌 글 2개만 흐리게 · 나머지(필독 포함) 수. 가려진 글이 없으면 숫자 없는 제목 ('글 0개 더' 가 뜨지 않게)
+  const peekPosts = inC ? [] : L.filter((q) => !q.pin).slice(0, 2);
+  const hidden = L.length - peekPosts.length;
   const cq = all.find((q) => q.id === cm);
   const rq = all.find((q) => q.id === readId && q.pin);
   const srvComments = useClubPostComments(c.id, server && cq ? sp(cq).postId : null, myName);
@@ -234,8 +237,8 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
           <View style={{ marginTop: 6 }}>{server && srv.isPending ? <LoadingState /> : server && srv.isError ? <ErrorState onRetry={srv.refetch} /> : L.length ? L.map(post) : <PText style={styles.empty}>아직 글이 없어요.</PText>}</View>
         </>
       ) : (
-        <Peek icon="shield" title={`글 ${Math.max(0, L.length - 2)}개 더 있어요`} desc="가입하면 공지 · 모임 후기 · 가입 인사를 모두 보고, 좋아요 · 댓글도 남길 수 있어요.">
-          <View>{L.filter((q) => !q.pin).slice(0, 2).map(post)}</View>
+        <Peek icon="shield" title={hidden > 0 ? `글 ${hidden}개 더 있어요` : '멤버끼리 쓰는 게시판이에요'} desc="가입하면 공지 · 모임 후기 · 가입 인사를 모두 보고, 좋아요 · 댓글도 남길 수 있어요.">
+          {peekPosts.length ? <View>{peekPosts.map(post)}</View> : null}
         </Peek>
       )}
       <BoardWrite
@@ -499,6 +502,6 @@ const styles = StyleSheet.create({
   picMore: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)' },
   picMoreT: { fontFamily: Font.body900, fontSize: 18, lineHeight: 24, color: Colors.white },
   big: { borderRadius: 18 },
-  empty: { textAlign: 'center', paddingVertical: 30, fontFamily: Font.body700, fontSize: 14, color: Colors.inkSub },
+  empty: { textAlign: 'center', paddingVertical: EMPTY_PAD, fontFamily: Font.body700, fontSize: 14, color: Colors.inkSub },
   ta: { minHeight: 110, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, fontFamily: Font.body600, fontSize: 14, lineHeight: 22.4, color: Colors.ink, textAlignVertical: 'top' },
 });

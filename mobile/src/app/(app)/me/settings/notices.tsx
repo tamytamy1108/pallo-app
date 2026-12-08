@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { joinDots } from '@/lib/join-dots';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
@@ -48,7 +49,7 @@ export default function NoticesScreen() {
             <PText style={styles.b}>{n.title}</PText>
             {read[n.id] ? null : <View style={styles.dot} accessibilityLabel="새 글" />}
           </View>
-          <PText style={styles.s}>{`${noticeDate(n.publishAt)} · ${n.author}`}</PText>
+          <PText style={styles.s}>{joinDots(noticeDate(n.publishAt), n.author)}</PText>
         </Pressable>
         ))
       )}

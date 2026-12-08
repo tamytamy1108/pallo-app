@@ -18,6 +18,7 @@ import { CountPicker } from '@/components/ui/count-picker';
 import { PText } from '@/components/ui/text';
 import { showToast, showWarnToast } from '@/components/ui/toast';
 import { JumpField, useFieldJump } from '@/components/ui/field-jump';
+import { useEdited, useRouteLeaveGuard } from '@/components/ui/leave-guard';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { WEEK } from '@/data/meet';
@@ -108,6 +109,8 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
   const priceN = Number(price) || 0;
   // 장소 검색 예시 글자의 권역 — 서버 지점의 지역 (지점을 고르기 전 · 지역이 없으면 권역 없이)
   const region = branch?.region ?? undefined;
+  // 적거나 고른 게 있으면 닫기 전에 한 번 물어요 (뒤로 · 안드로이드 뒤로 · 바깥 누르기 — ui/leave-guard)
+  const guard = useRouteLeaveGuard(useEdited([pics, card, picked?.code, place, addr, date, time, endTime, cat, title, body, cap, fee, price]));
 
   // 빠진 칸이 있으면 그 칸으로 데려가요
   const jump = useFieldJump();
@@ -146,7 +149,7 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
     const done = {
       onSuccess: () => {
         sfx('save');
-        router.back();
+        guard.leave(() => router.back());
         showToast(editing ? '제안을 수정했어요' : again ? '다시 제안했어요' : '제안을 보냈어요');
       },
       onError: (e: unknown) => showToast(apiErrorMessage(e)),
@@ -159,6 +162,7 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
     <SheetPage
       title={editing ? '이벤트 제안 수정' : '이벤트 제안하기'}
       label={editing ? '이벤트 제안 수정' : '이벤트 제안하기'}
+      beforeClose={guard.hold}
       footer={<SheetButton label={busy ? '보내는 중…' : editing ? '수정 내용 보내기' : '제안 보내기'} size="foot" disabled={busy} onPress={send} />}>
       <View style={styles.note}>
         <View style={{ marginTop: 2 }}>
@@ -273,6 +277,7 @@ function ProposeForm({ editing, again }: { editing?: EventProposal; /** 반려�
           setPicked(b);
         }}
       />
+      {guard.dialog}
     </SheetPage>
   );
 }

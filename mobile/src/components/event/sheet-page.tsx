@@ -7,11 +7,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
-import { KB_FOOT_PAD, KeyboardFill, KeyboardLift, SheetFooterContext } from '@/components/ui/sheet';
+import { Foot } from '@/components/ui/foot';
+import { KeyboardFill, KeyboardLift, SheetFooterContext } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
 import { EASE } from '@/lib/motion';
-import { useKeyboardShown } from '@/lib/keyboard';
 import { FormScrollContext, KeepVisibleContext, useFormScroll, useShowFocusedOnKeyboard } from '@/components/ui/form-scroll';
 import { ScrollHostContext } from '@/components/ui/field-jump';
 
@@ -19,9 +19,21 @@ import { ScrollHostContext } from '@/components/ui/field-jump';
  * 시트 모양 화면 (프로토타입 #lgSheet.tall — 이벤트 제안 · 번개 열기 · 동아리 만들기 같은 긴 폼).
  * 주소가 있는 화면(/events/propose 등)이라 공통 Sheet 대신 같은 모양을 화면으로 그려요: 어두운 바탕 · 크림 · 잉크 2px · 위 모서리 28 · 아래 고정 버튼.
  */
-export function SheetPage({ title, label, children, footer }: { title: string; label: string; children: ReactNode; footer: ReactNode }) {
+export function SheetPage({
+  title,
+  label,
+  children,
+  footer,
+  beforeClose,
+}: {
+  title: string;
+  label: string;
+  children: ReactNode;
+  footer: ReactNode;
+  /** 바깥을 눌러 닫기 전에 — false 면 안 닫아요 (적던 폼 확인 창 · ui/leave-guard hold). 확인 뒤 close 를 불러 닫아요 */
+  beforeClose?: (close: () => void) => boolean;
+}) {
   const insets = useSafeAreaInsets();
-  const kb = useKeyboardShown();
   // keepCaret: 길게 쓰는 칸이 늘어나도 쓰는 줄이 아래 버튼 · 키보드에 가리지 않게
   const [formScroll, formBox, onFormScroll, revealNext, keepCaret, showFocused] = useFormScroll();
   // 칸(상세 주소 등)을 눌러 키보드가 올라오면 그 칸이 키보드 · 아래 버튼 위로 다 보이게
@@ -49,13 +61,18 @@ export function SheetPage({ title, label, children, footer }: { title: string; l
       }),
     );
   };
+  // 바깥을 누르면: 적던 폼이면 먼저 물어요 (beforeClose)
+  const tryClose = () => {
+    if (!beforeClose || beforeClose(close)) close();
+  };
   return (
     <View style={styles.root}>
       <Stack.Screen options={SCREEN.overlayFade} />
-      <Pressable style={styles.dim} onPress={close} accessibilityRole="button" accessibilityLabel="닫기" />
+      <Pressable style={styles.dim} onPress={tryClose} accessibilityRole="button" accessibilityLabel="닫기" />
       {/* 키보드 뒤까지 시트 바탕이 이어지게 (시트와 키보드가 따로 떠 보이지 않게) */}
-      <KeyboardFill />
-      <KeyboardLift style={styles.kav} androidPad={false}>
+      <KeyboardFill screen />
+      {/* 앱 화면이라 아이폰 · 안드로이드 모두 키보드와 같은 프레임에 올라가요 (안드로이드도 창이 줄지 않아요) */}
+      <KeyboardLift style={styles.kav} screen>
         <Animated.View style={[styles.sheet, { marginTop: insets.top + 72 }, st]} accessibilityLabel={label} accessibilityViewIsModal>
           <View style={styles.grab} />
           {/* 하나 고르면 다음 칸이 보이게 올려 줘요 (ui/form-scroll) */}
@@ -73,10 +90,9 @@ export function SheetPage({ title, label, children, footer }: { title: string; l
               </ScrollHostContext.Provider>
             </ScrollView>
           </View>
+          {/* 앱 전체 아래 버튼 줄 규칙 (ui/foot): 안전 영역 위 18 · 키보드가 올라오면 키보드 위 10 (같은 프레임에) */}
           <SheetFooterContext.Provider value>
-            <View style={[styles.foot, { paddingBottom: kb ? KB_FOOT_PAD : 22 + insets.bottom }]}>
-              <View style={{ flex: 1 }}>{footer}</View>
-            </View>
+            <Foot kind="sheet">{footer}</Foot>
           </SheetFooterContext.Provider>
         </Animated.View>
       </KeyboardLift>
@@ -93,5 +109,4 @@ const styles = StyleSheet.create({
   grab: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#CFC6B4', marginTop: 12, marginBottom: 4 },
   // 공통 Sheet 와 같게: 손잡이 아래 4 + 12 = 16 뒤 제목 · 마지막 칸 → 아래 버튼 줄 12 · 버튼 줄 위 선 1.5 (전엔 8 · 20 · 1 — 간격 점검 2026-12-07)
   body: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12, gap: 12 },
-  foot: { flexDirection: 'row', paddingTop: 12, paddingHorizontal: 18, borderTopWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.cream },
 });

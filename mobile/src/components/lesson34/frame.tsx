@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { BODY_GAP, BODY_TOP } from '@/components/lesson/lesson-ui';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { BandFade } from '@/components/lesson/band-fade';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFootPadStyle } from '@/components/ui/foot';
 
 import { Colors, ScrollEnd } from '@/constants/theme';
 
@@ -72,12 +73,13 @@ export function Body({ children, toEnd, center, scrollRef }: { children: ReactNo
 
 /** 아래 고정 칸 (프로토타입 #lsFoot): 말하기가 어려워요 · 답하는 방식 · 행동 단추 */
 export function Foot({ children }: { children: ReactNode }) {
-  const insets = useSafeAreaInsets();
+  // 자리: 앱 전체 아래 버튼 줄 규칙 (ui/foot) — 안전 영역 위 18 · 키보드만큼 올라간 칸(KeyboardLiftView) 안이면 같은 프레임에 접혀 키보드 위 10
+  const pad = useFootPadStyle();
   return (
-    <View style={StyleSheet.flatten([styles.foot, { paddingBottom: 16 + insets.bottom }])}>
+    <Animated.View style={[styles.foot, pad]}>
       <FootFade />
       {children}
-    </View>
+    </Animated.View>
   );
 }
 

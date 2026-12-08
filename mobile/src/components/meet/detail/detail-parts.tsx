@@ -260,15 +260,12 @@ export function JoinRequestSection({ members, onDecide, title = true, onManage }
   );
 }
 
-/** 안전 안내 (번개만) */
+/** 안전 안내 (번개만) — 맨 아래 작게 가운데 한 줄 (2026-12-08 사용자: 짧게 · 눈에 덜 띄게 · 가운데 · 더 아래로) */
 export function SafetyNote() {
   return (
     <View style={styles.dnote}>
-      {/* 방패를 첫 줄 가운데에 (줄 높이만큼 칸을 잡고 가운데) */}
-      <View style={styles.dnoteIc}>
-        <Icon name="shield" size={15} color={Colors.inkSub} />
-      </View>
-      <PText style={[styles.dnoteT, keepAll]}>연락처 · 개인 정보는 천천히 나눠요. 불편한 일이 생기면 언제든 신고해 주세요.</PText>
+      <Icon name="shield" size={12} color={Colors.inkSub} />
+      <PText style={[styles.dnoteT, keepAll]}>연락처는 천천히 나눠요 · 불편하면 신고해 주세요</PText>
     </View>
   );
 }
@@ -336,9 +333,8 @@ const styles = StyleSheet.create({
   hiIn: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 14, paddingVertical: 11, lineHeight: 20, includeFontPadding: false, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, fontFamily: Font.body700, fontSize: 14, color: Colors.ink },
   hia: { paddingHorizontal: 4, height: 44, justifyContent: 'center' },
   hiaT: { fontFamily: Font.body800, fontSize: 12.5, color: Colors.inkSub },
-  dnote: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 24 },
-  dnoteIc: { height: 19, justifyContent: 'center' },
-  dnoteT: { flex: 1, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 19, color: Colors.inkSub },
+  dnote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 40, opacity: 0.7 },
+  dnoteT: { flexShrink: 1, fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub, textAlign: 'center' },
   right: { marginLeft: 'auto' },
   fee: { justifyContent: 'center', paddingHorizontal: 2, flexShrink: 0 },
   feeS: { fontFamily: Font.body700, fontSize: 11.5, lineHeight: 13.8, color: Colors.inkSub },

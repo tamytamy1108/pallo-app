@@ -11,6 +11,7 @@ import { TextField } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { showToast } from '@/components/ui/toast';
 import { JumpField, useFieldJump } from '@/components/ui/field-jump';
+import { useEdited, useLeaveGuard } from '@/components/ui/leave-guard';
 import { catKey, SESSION_THEME, WEEK, type Club } from '@/data/meet';
 import { haptic, sfx } from '@/lib/feedback';
 
@@ -86,6 +87,8 @@ export function SessionNewSheet({
   const [place, setPlace] = useState(() => edit?.place ?? clubSpot(c)[0]);
   const [memo, setMemo] = useState(edit?.memo ?? '');
   const ex = (SESSION_THEME[catKey(c)] || SESSION_THEME.study)[0];
+  // 적거나 고른 게 있으면 닫기 전에 한 번 물어요 (바깥 누르기 · 끌어내리기 · 안드로이드 뒤로 — ui/leave-guard). 열 때 값이 처음 값
+  const guard = useLeaveGuard(useEdited([date, time, end, title, cap, place, memo], open));
 
   const reset = () => {
     onClosed?.();
@@ -155,10 +158,12 @@ export function SessionNewSheet({
   };
 
   return (
+    <>
     <Sheet
       open={open}
       onClose={onClose}
       onClosed={reset}
+      beforeClose={() => guard.hold(onClose)}
       title={edit ? '일정 수정' : '일정 만들기'}
       label={edit ? '정기 모임 일정 수정' : '정기 모임 일정 만들기'}
       tall
@@ -191,6 +196,8 @@ export function SessionNewSheet({
       </JumpField>
       <TextField label="한마디 · 선택" multiline value={memo} onChangeText={setMemo} placeholder="예) 이번엔 2장까지 읽어 와요." maxLength={200} />
     </Sheet>
+    {guard.dialog}
+    </>
   );
 }
 

@@ -6,9 +6,12 @@ import path from 'path';
 
 import appConfigModule from '../../app.config.js';
 
+type StyleItem = { $: { name: string; 'tools:targetApi'?: string }; _: string };
+type Styles = { resources: { style?: { $: { name: string; parent?: string }; item: StyleItem[] }[] } };
 type AppConfig = {
   (ctx: { config: Record<string, unknown> }): { plugins?: unknown[] };
   productionProblems: (env: Record<string, string | undefined>, files: { android: string | null; ios: string | null }) => string[];
+  setNavigationBarLikeApp: (styles: Styles) => Styles;
 };
 const appConfig = appConfigModule as unknown as AppConfig;
 
@@ -106,5 +109,19 @@ describe('productionProblems', () => {
 
   it('다 맞으면 문제가 없어요', () => {
     expect(appConfig.productionProblems(READY, files)).toEqual([]);
+  });
+});
+
+/**
+ * 안드로이드 세 버튼 내비게이션 바 뒤 반투명 흰 막(대비 막)을 끄고 버튼을 어둡게 — 앱 바탕(크림)이 바 뒤까지 한 몸으로 이어지게 (2026-12-08 APK).
+ * 막이 켜져 있으면 아래에 다른 색 띠가 생긴 것처럼 보였어요. 시트(Modal) 창도 이 테마를 물려받아요.
+ */
+describe('안드로이드 내비게이션 바 테마', () => {
+  it('앱 테마에 대비 막 끄기 · 어두운 버튼을 넣어요', () => {
+    const styles = appConfig.setNavigationBarLikeApp({ resources: { style: [{ $: { name: 'AppTheme', parent: 'Theme.AppCompat.Light.NoActionBar' }, item: [] }] } });
+    const items = styles.resources.style?.find((x) => x.$.name === 'AppTheme')?.item ?? [];
+    const value = (name: string) => items.find((i) => i.$.name === name);
+    expect(value('android:enforceNavigationBarContrast')).toMatchObject({ _: 'false', $: { 'tools:targetApi': '29' } });
+    expect(value('android:windowLightNavigationBar')).toMatchObject({ _: 'true', $: { 'tools:targetApi': '27' } });
   });
 });

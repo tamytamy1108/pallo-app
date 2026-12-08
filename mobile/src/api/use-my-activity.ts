@@ -10,6 +10,7 @@
  * 끝나면(성공 · 실패 모두) 목록과 마이 탭 개수를 다시 받아요. 챌린지 찜은 api/use-challenge-lounge(useSetChallengeSaved) 를 그대로 써요.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { joinDots } from '@/lib/join-dots';
 import type { Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -247,9 +248,9 @@ const md = (it: { mon: string; day: string }) => `${MONTHS.indexOf(it.mon) + 1}�
 /** 찜한 모임 · 내 모임 목록을 한 줄 목록으로 (동아리 → 번개 → 이벤트, 같은 종류 안에서는 받은 순서) */
 export function meetLines(v: MyMeetsView): MeetLine[] {
   return [
-    ...v.clubs.map(({ c }): MeetLine => ({ id: c.id, tag: '동아리', title: c.name, sub: c.br ? `${c.when} · ${c.br}` : c.when, href: { pathname: '/club/[id]', params: { id: c.id } } })),
-    ...v.meetups.map((m): MeetLine => ({ id: m.id, tag: '번개', title: m.title, sub: `${md(m)} ${m.wd} · ${m.br}`, href: { pathname: '/meet/[id]', params: { id: m.id } } })),
-    ...v.events.map((e): MeetLine => ({ id: e.id, tag: `이벤트 · ${e.kind}`, title: e.title, sub: `${md(e)} ${e.wd} · ${e.br}`, href: { pathname: '/events/[id]', params: { id: e.id } } })),
+    ...v.clubs.map(({ c }): MeetLine => ({ id: c.id, tag: '동아리', title: c.name, sub: joinDots(c.when, c.br), href: { pathname: '/club/[id]', params: { id: c.id } } })),
+    ...v.meetups.map((m): MeetLine => ({ id: m.id, tag: '번개', title: m.title, sub: joinDots(`${md(m)} ${m.wd}`, m.br), href: { pathname: '/meet/[id]', params: { id: m.id } } })),
+    ...v.events.map((e): MeetLine => ({ id: e.id, tag: `이벤트 · ${e.kind}`, title: e.title, sub: joinDots(`${md(e)} ${e.wd}`, e.br), href: { pathname: '/events/[id]', params: { id: e.id } } })),
   ];
 }
 

@@ -5,9 +5,9 @@ import { type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useShake } from '../lesson/shake';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { offerChallenge } from '@/lib/chal-offer';
+import { useFootPadStyle } from '@/components/ui/foot';
 import { Pressable } from '@/components/ui/pressable';
 import { Appear } from '@/components/ui/appear';
 import { MemberAvatar } from '@/components/character/member-avatar';
@@ -250,12 +250,13 @@ export function BigBtn({ label, onPress, color = Colors.yellow, disabled, icon, 
 
 /** 화면 아래 고정 칸 (.st-foot): 위로 크림색이 번지며 본문을 덮어요 (모든 문제 같은 BandFade) */
 export function Foot({ children }: { children: ReactNode }) {
-  const insets = useSafeAreaInsets();
+  // 자리: 앱 전체 아래 버튼 줄 규칙 (ui/foot) — 안전 영역 위 18 · 키보드만큼 올라간 칸 안이면 같은 프레임에 접혀 키보드 위 10
+  const pad = useFootPadStyle();
   return (
-    <View style={[styles.foot, { paddingBottom: 16 + insets.bottom }]}>
+    <Animated.View style={[styles.foot, pad]}>
       <BandFade />
       {children}
-    </View>
+    </Animated.View>
   );
 }
 

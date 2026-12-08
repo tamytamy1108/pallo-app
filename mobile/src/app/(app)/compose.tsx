@@ -14,6 +14,7 @@ import { LgButton } from '@/components/lounge/lg-button';
 import { RouteSheetScreen, useRouteSheet } from '@/components/lounge/route-sheet';
 import { Pills } from '@/components/lounge/trip';
 import { Sheet } from '@/components/ui/sheet';
+import { useEdited, useLeaveGuard } from '@/components/ui/leave-guard';
 import { PText } from '@/components/ui/text';
 import { showToast, showWarnToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -36,10 +37,11 @@ import { talkSparkOf } from '@/lib/talk-spark';
  *    미리 보기를 components/ui/photo-frame 의 PhotoFrame 으로 바꾸고 frames 를 함께 보내요 (그리는 쪽 FramedImage 는 이미 frames 를 받아요).
  * ② 글쓰기: 글 칸 → '어떤 글인가요?'. ‹ 로 돌아가도 사진 · 카테고리 · 글이 남아요.
  * 올리기: 사진을 한 장씩 `/uploads/images/community-post-image` 로 올린 뒤 `POST /community/posts` (api/use-community useWriteCommunityPost).
- *   가짜 서버는 예전처럼 기기 안 주소 그대로 예시 글에 붙여요. 사진 줄여 올리기(긴 변 1080px)는 아직 안 해요 — 원본 그대로 올라가요.
+ *   가짜 서버는 예전처럼 기기 안 주소 그대로 예시 글에 붙여요. 사진은 다른 올리기 화면처럼 quality 0.8 로 줄여 올려요(긴 변 줄이기는 아직 안 해요).
  */
 const MAX_N = 10;
-const MAX_MB = 20;
+/** 서버 한도 (ImageValidation 5MB) — 넘는 사진은 서버가 거절해요 */
+const MAX_MB = 5;
 const NO_BRANCH_TEXT = '이용 중인 멤버십이 있는 지점에서만 글을 올릴 수 있어요';
 
 /** 고른 사진 — framing 은 늘 처음 모양(가운데 · 확대 없음)이고 원본 비율(framing.aspect)로 틀 비율을 정해요 */
@@ -59,6 +61,8 @@ export default function ComposeScreen() {
   const [di, setDi] = useState(0);
   const [cat, setCat] = useState('일상');
   const [text, setText] = useState('');
+  // 사진 · 글을 넣었으면 닫기 전에 한 번 물어요 (바깥 누르기 · 끌어내리기 · 안드로이드 뒤로 — ui/leave-guard)
+  const guard = useLeaveGuard(useEdited([drafts, cat, text, branchCode]));
 
   const addAssets = (assets: ImagePicker.ImagePickerAsset[]) => {
     const room = MAX_N - drafts.length;
@@ -78,7 +82,7 @@ export default function ComposeScreen() {
       mediaTypes: ['images'],
       allowsMultipleSelection: true,
       selectionLimit: MAX_N - drafts.length,
-      quality: 1,
+      quality: 0.8,
     });
     if (!res.canceled) addAssets(res.assets);
   };
@@ -87,7 +91,7 @@ export default function ComposeScreen() {
     if (!perm.granted) return showToast('카메라를 쓸 수 있게 허용해 주세요');
     const res = await ImagePicker.launchCameraAsync({
       mediaTypes: ['images'],
-      quality: 1,
+      quality: 0.8,
     });
     if (!res.canceled) addAssets(res.assets);
   };
@@ -143,6 +147,7 @@ export default function ComposeScreen() {
       <RouteSheetScreen />
       <Sheet
         {...sheetProps}
+        beforeClose={() => guard.hold(sheetProps.onClose)}
         title={step === 1 ? '새 게시물' : undefined}
         label={step === 1 ? '새 게시물 · 사진' : '새 게시물 · 글쓰기'}
         scrollKey={step}
@@ -256,6 +261,7 @@ export default function ComposeScreen() {
           </>
         )}
       </Sheet>
+      {guard.dialog}
     </>
   );
 }

@@ -16,9 +16,10 @@ import { MeetCard } from '@/components/meet/meet-card';
 import { TextField } from '@/components/ui/field';
 import { CountPicker } from '@/components/ui/count-picker';
 import { PText } from '@/components/ui/text';
-import { todayMark } from '@/components/ui/today-mark';
+import { TodayMark } from '@/components/ui/today-mark';
 import { showToast } from '@/components/ui/toast';
 import { JumpField, useFieldJump } from '@/components/ui/field-jump';
+import { useEdited, useRouteLeaveGuard } from '@/components/ui/leave-guard';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { ALL_REGIONS, C, MONTHS, NO_LIMIT, regionOfAddress, WEEK, type Meet } from '@/data/meet';
@@ -69,6 +70,8 @@ export default function NewMeet() {
   const [pics, setPics] = useState<string[]>([]);
   // 카드: 포스터 사진이 없으면 꼭 (안 만지면 기본 색 · 기본 글자) · 사진이 있으면 선택. 카드가 있으면 대표, 사진은 그 뒤에
   const [card, setCard] = useState<MadeCard | null>(null);
+  // 적거나 고른 게 있으면 닫기 전에 한 번 물어요 (뒤로 · 안드로이드 뒤로 · 바깥 누르기 — ui/leave-guard)
+  const guard = useRouteLeaveGuard(useEdited([branchCode, title, day, time, endTime, place, addr2, cap, pics, card]));
   const d = addDays(day);
   const when = `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]}) ${timeLabel(time)} ~ ${timeLabel(endTime)}에 만나요 · ${day === 0 ? '오늘' : day === 1 ? '내일' : day + '일 뒤'}`;
 
@@ -110,7 +113,7 @@ export default function NewMeet() {
       {
         onSuccess: (r) => {
           sfx('save');
-          router.back();
+          guard.leave(() => router.back());
           showToast(r.region ? `번개를 열었어요 · ${r.region} 지도에 표시돼요` : '번개를 열었어요 · 번개 목록에 보여요', seeAt({ pathname: '/meet/[id]', params: { id: r.id } }));
         },
         onError: (e: unknown) => showToast(apiErrorMessage(e)),
@@ -128,7 +131,7 @@ export default function NewMeet() {
   for (const x = new Date(start); x <= end; x.setDate(x.getDate() + 1)) cells.push(new Date(x));
 
   return (
-    <SheetPage title="번개 열기" label="번개 열기" footer={<SheetButton label={create.isPending ? '여는 중…' : '번개 열기 · 지도에 표시'} size="foot" onPress={open} />}>
+    <SheetPage title="번개 열기" label="번개 열기" beforeClose={guard.hold} footer={<SheetButton label={create.isPending ? '여는 중…' : '번개 열기 · 지도에 표시'} size="foot" onPress={open} />}>
       <SheetDesc>지도와 번개 목록에 바로 보여요. 오늘 배운 표현을 쓰는 자리면 더 좋아요.</SheetDesc>
       {form.pickBranch ? (
         <Field label="지점" req>
@@ -163,10 +166,12 @@ export default function NewMeet() {
               const month = x.getDate() === 1;
               return (
                 <View key={x.getTime()} style={calendar.cell}>
-                  <Pressable disabled={!ok} onPress={() => setDay(k)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !ok }} accessibilityLabel={`${x.getMonth() + 1}월 ${x.getDate()}일`} style={[calendar.day, !ok && calendar.dayOff, k === 0 && todayMark.cell, on && calendar.dayOn]}>
-                    <PText numberOfLines={1} style={[calendar.num, month && styles.numMonth, ok && wd === 0 && calendar.sun, ok && wd === 6 && calendar.sat, !ok && calendar.numOff, k === 0 && todayMark.text, on && calendar.numOn]}>
-                      {month ? `${x.getMonth() + 1}/${x.getDate()}` : x.getDate()}
-                    </PText>
+                  <Pressable disabled={!ok} onPress={() => setDay(k)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !ok }} accessibilityLabel={`${x.getMonth() + 1}월 ${x.getDate()}일${k === 0 ? ' · 오늘' : ''}`} style={[calendar.day, !ok && calendar.dayOff, on && calendar.dayOn]}>
+                    <TodayMark show={k === 0} on={on}>
+                      <PText numberOfLines={1} style={[calendar.num, month && styles.numMonth, ok && wd === 0 && calendar.sun, ok && wd === 6 && calendar.sat, !ok && calendar.numOff, on && calendar.numOn]}>
+                        {month ? `${x.getMonth() + 1}/${x.getDate()}` : x.getDate()}
+                      </PText>
+                    </TodayMark>
                   </Pressable>
                 </View>
               );
@@ -206,6 +211,7 @@ export default function NewMeet() {
           }}
         />
       </Field>
+      {guard.dialog}
     </SheetPage>
   );
 }

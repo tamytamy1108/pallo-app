@@ -1,4 +1,5 @@
 import { router, useIsFocused } from 'expo-router';
+import { joinDots } from '@/lib/join-dots';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Mask, Rect } from 'react-native-svg';
@@ -99,7 +100,7 @@ export function MyHero({
             <View style={styles.subRow}>
               {/* 지점(연동된 회원은 등록된 지점 모두 · 아니면 요청 · 체험 예약한 지점) → 언어. 레벨은 보이지 않아요 (2026-11-28).
                   앱 구경(비회원)은 지점이 없어서 언어만 */}
-              <PText style={styles.sub}>{[...(link === 'linked' ? myBranches(me) : branch ? [branch] : []), LANG_NAME[me.lang]].join(' · ')}</PText>
+              <PText style={styles.sub}>{joinDots(...(link === 'linked' ? myBranches(me) : branch ? [branch] : []), LANG_NAME[me.lang])}</PText>
               {/* 연동된 회원은 여기 표시 없음 (지점 · 언어가 곧 회원 표시 · 연동됨은 내 스터디 제목 옆 · 설정 › 내 지점 · 2026-11-28).
                   아직 회원이 아닌 사람만: 연동 승인 대기중 · 연동 신청하기(연동 안 됨 → 다시 신청) · 체험 예약 · 비회원 */}
               {link === 'rejected' ? <LinkRequestChip /> : link === 'linked' ? null : <LinkTag link={link} />}

@@ -148,7 +148,9 @@ function TourLayer({ step, onNext, onSkip }: { step: number; onNext: () => void;
           <Image source={PALLO} style={styles.pallo} contentFit="contain" accessible={false} />
           <View style={styles.bubbleText}>
             <PText style={styles.title}>{s.title}</PText>
-            <PText style={styles.desc}>{s.desc}</PText>
+            <PText style={styles.desc} numberOfLines={2}>
+              {s.desc}
+            </PText>
             <View style={styles.foot}>
               <View style={styles.dots} accessibilityLabel={`${STEPS.length}단계 중 ${step + 1}단계`}>
                 {STEPS.map((d, i) => (
@@ -213,7 +215,8 @@ const styles = StyleSheet.create({
   pallo: { width: 72, height: 72 * (306 / 480) },
   bubbleText: { flex: 1, gap: 2 },
   title: { fontFamily: Font.body900, fontSize: 18, lineHeight: 25, color: Colors.ink },
-  desc: { fontFamily: Font.body700, fontSize: 14, lineHeight: 20, color: Colors.inkSub },
+  // 설명은 늘 두 줄 자리 — 탭마다 한 줄 · 두 줄로 카드 높이가 달라지지 않게 (2026-12-08 사용자: 탭별 크기 통일)
+  desc: { minHeight: 40, fontFamily: Font.body700, fontSize: 14, lineHeight: 20, color: Colors.inkSub },
   foot: { marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dots: { flexDirection: 'row', gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Colors.line },

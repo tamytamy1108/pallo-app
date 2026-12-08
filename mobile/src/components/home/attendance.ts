@@ -72,7 +72,8 @@ export function courseSub(c: TodayCourse, mode: SheetMode) {
   if (c.status === 'ENDED') return `${who}출석 마감`;
   if (mode === 'checkin') return `${who}${c.time}부터 출석`;
   if (c.role === 'LEADER') return '프로 스터디';
-  return c.preChecked ? '참석을 알렸어요!' : '참석을 알려요!';
+  // 사전 출석한 수업은 '사전 출석 완료' (사용자 2026-12-08 · 홈 카드 버튼과 같은 말)
+  return c.preChecked ? '사전 출석 완료' : '참석을 알려요!';
 }
 
 const DOW_KO: Record<DayOfWeekCode, string> = { MONDAY: '월', TUESDAY: '화', WEDNESDAY: '수', THURSDAY: '목', FRIDAY: '금', SATURDAY: '토', SUNDAY: '일' };
@@ -104,7 +105,7 @@ export function rewardAttendance(sessionId: string) {
 
 /* ───────── 카드 상태 (프로토타입 renderHero · renderCount) ───────── */
 
-export type HeroKind = 'ready' | 'rsvp' | 'action' | 'entered' | 'onair';
+export type HeroKind = 'ready' | 'rsvp' | 'action' | 'entered' | 'onair' | 'ended';
 export type Hero = { kind: HeroKind; badge: string; live: 'idle' | 'on' | 'done'; started: boolean };
 
 /**
@@ -125,28 +126,37 @@ export function todayCourse(courses: TodayCourse[]): TodayCourse | null {
 
 export function heroOf(c: TodayCourse | null, courses: TodayCourse[], d: Date): Hero {
   const started = !!c && secondOf(d) >= minuteOfTime(c.time) * 60;
+  // 전산(관리자 · 리더)이 수업을 끝냈어요 (서버 ENDED). 카드에 고른 수업이 끝났으면 오늘 남은 수업도 없어요 (todayCourse 순서)
+  if (c?.status === 'ENDED') return { kind: 'ended', badge: 'CUT · 수업 종료', live: 'done', started };
   if (c?.checkedIn && started) return { kind: 'onair', badge: 'ON AIR · 스터디 중', live: 'on', started };
   if (c?.checkedIn) return { kind: 'entered', badge: 'READY · 출석 완료', live: 'done', started };
   if (courses.some(canCheckIn)) return { kind: 'action', badge: 'ACTION!', live: 'on', started };
-  if (c?.preChecked) return { kind: 'rsvp', badge: 'READY · 참석 예정', live: 'idle', started };
-  return { kind: 'ready', badge: 'READY', live: 'idle', started };
+  // 시작 시각이 지났는데 전산이 아직 수업을 안 열었어요 — 진행 중 시계 옆에 READY 대신 STANDBY (열리면 ACTION!)
+  const cue = started ? 'STANDBY' : 'READY';
+  if (c?.preChecked) return { kind: 'rsvp', badge: `${cue} · 참석 예정`, live: 'idle', started };
+  return { kind: 'ready', badge: cue, live: 'idle', started };
 }
 
-/** 위 칸: 오늘 스터디 이름 · 시작까지(진행 중) 남은 시간 */
+/**
+ * 위 칸: 오늘 스터디 이름 · 시작까지(진행 중) 남은 시간.
+ * big: 시간은 큰 숫자 글꼴(한글이 없어요), 글자 값('종료')은 날짜 칸과 같은 글꼴로 그려요
+ */
 export function countOf(c: TodayCourse | null, d: Date) {
   // 쉬는 날은 시간 대신 빈 값 — 칸(Field)이 달 아이콘 · '쉬어요'를 그려요 (--:-- 는 고장 난 시계처럼 보여요)
-  if (!c) return { name: '스터디 쉬는 날', label: '시작까지', value: '' };
+  if (!c) return { name: '스터디 쉬는 날', label: '시작까지', value: '', big: true };
   const name = courseName(c);
+  // 전산에서 수업을 끝내면 지난 시간이 멈추고 '수업 종료' (사용자 2026-12-08 · 끝난 뒤에도 +시간이 계속 흘렀어요)
+  if (c.status === 'ENDED') return { name, label: '수업', value: '종료', big: false };
   const diff = minuteOfTime(c.time) * 60 - secondOf(d);
   if (diff <= 0) {
     // 스터디가 시작됨: 지난 시간
     const el = -diff;
     const value = '+' + (el >= 3600 ? `${Math.floor(el / 3600)}:${pad(Math.floor((el % 3600) / 60))}` : `${pad(Math.floor(el / 60))}:${pad(el % 60)}`);
-    return { name, label: '진행 중', value };
+    return { name, label: '진행 중', value, big: true };
   }
   // 1시간 넘게 남으면 시:분 (앱에서 다듬은 모양 그대로 · 프로토타입은 'n시간 mm분')
   const value = diff >= 3600 ? `${pad(Math.floor(diff / 3600))}:${pad(Math.floor((diff % 3600) / 60))}` : `${pad(Math.floor(diff / 60))}:${pad(diff % 60)}`;
-  return { name, label: '시작까지', value };
+  return { name, label: '시작까지', value, big: true };
 }
 
 /** 시트를 열 때 처음 골라 둘 수업: 고르라고 준 수업 → 사전 출석한 수업(사전 출석 모드) → 누를 수 있는 첫 수업. 없으면 null */

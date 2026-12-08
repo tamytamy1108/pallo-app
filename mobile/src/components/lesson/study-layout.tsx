@@ -6,6 +6,7 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useKeyboardLift, useKeyboardPinEnd } from '@/components/ui/end-on-keyboard';
+import { useFootPadStyle } from '@/components/ui/foot';
 import { CARET_ROOM, keepInView, useShowFocusedOnKeyboard } from '@/components/ui/form-scroll';
 import { Colors, ScrollEnd } from '@/constants/theme';
 
@@ -34,6 +35,7 @@ export function StudyLayout({
   const kbBox = useRef<ComponentRef<typeof View>>(null);
   const kb = useKeyboardLift(kbBox);
   const pin = useKeyboardPinEnd(kb.lift);
+  const footPad = useFootPadStyle(kb.lift);
   // 화면이 들고 있는 스크롤 ref(맨 아래로 내리기 등)에도 같은 스크롤 칸을 이어 줘요
   const pinRef = pin.ref;
   const setScroll = useCallback(
@@ -63,12 +65,13 @@ export function StudyLayout({
           {children}
         </Animated.ScrollView>
       </View>
+      {/* 아래 칸 자리: 앱 전체 아래 버튼 줄 규칙 (ui/foot) — 안전 영역 위 18 · 키보드가 올라오면 같은 프레임에 접혀 키보드 위 10 */}
       {foot ? (
-        <View style={StyleSheet.flatten([styles.foot, { paddingBottom: 16 + insets.bottom }])} onLayout={(e) => onFootH?.(e.nativeEvent.layout.height)}>
+        <Animated.View style={[styles.foot, footPad]} onLayout={(e) => onFootH?.(e.nativeEvent.layout.height)}>
           {/* 리액션 띠 위 흐림 (모든 문제 같은 BandFade) */}
           <BandFade />
           {foot}
-        </View>
+        </Animated.View>
       ) : null}
     </Animated.View>
     </View>

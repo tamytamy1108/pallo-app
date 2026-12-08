@@ -8,7 +8,7 @@ import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_BTN_GAP, EMPTY_PAD } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { EASE } from '@/lib/motion';
 import { ChipScroll } from '@/components/ui/chip-scroll';
@@ -145,9 +145,17 @@ export function LgLink({ label, onPress, color = Colors.purple }: { label: strin
   );
 }
 
-/** .lg-empty: 가운데 보조색 글 */
-export function Empty({ children }: { children: string }) {
-  return <PText style={styles.empty}>{children}</PText>;
+/** .lg-empty: 가운데 보조색 글. link 를 주면 글 아래 EMPTY_BTN_GAP 에 보라 글자 버튼 ('다시 불러오기') — 앱의 빈 상태와 같은 자리 */
+export function Empty({ children, link }: { children: string; link?: { label: string; onPress: () => void } }) {
+  if (!link) return <PText style={styles.empty}>{children}</PText>;
+  return (
+    <View style={styles.emptyBox}>
+      <PText style={[styles.empty, styles.emptyIn]}>{children}</PText>
+      <View style={styles.emptyLink}>
+        <LgLink label={link.label} onPress={link.onPress} />
+      </View>
+    </View>
+  );
 }
 
 /**
@@ -291,7 +299,11 @@ const styles = StyleSheet.create({
   link: { paddingVertical: 6, paddingHorizontal: 2 },
   linkT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 19 },
   pressed: { opacity: 0.7 },
-  empty: { textAlign: 'center', paddingVertical: 30, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: SUB },
+  empty: { textAlign: 'center', paddingVertical: EMPTY_PAD, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: SUB },
+  // 글 + 링크: 칸 위아래가 EMPTY_PAD · 링크 글자는 글 아래 EMPTY_BTN_GAP (누를 자리 6 빼고)
+  emptyBox: { alignItems: 'center', paddingVertical: EMPTY_PAD },
+  emptyIn: { paddingVertical: 0 },
+  emptyLink: { marginTop: EMPTY_BTN_GAP - 6 },
   pills: { flexDirection: 'row', gap: 7, paddingBottom: 2 },
   pill: { height: 36, paddingHorizontal: 13, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center' },
   pillOn: { backgroundColor: Colors.purple },

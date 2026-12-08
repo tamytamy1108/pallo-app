@@ -10,21 +10,35 @@ import { Colors } from '@/constants/theme';
 import { Icon, type IconName } from '../icons';
 
 /**
- * 가입 전 흐린 미리보기 + 잠금 칸 (프로토타입 .lg-peek · .lg-lock): 내용이 55% 부터 아래로 흐려지고,
- * 점선 칸이 26px 겹쳐 올라와요.
+ * 잠금 칸 위 여백 — 탭 줄 아래(게시판은 칩 줄 아래) 이만큼에서 잠금 칸이 시작해요.
+ * 게시판 · 사진첩 · 채팅 모두 같은 자리예요 (2026-12-08 사용자 '가려진 칸 위치 통일'). 멤버가 보는 탭 첫 줄 위 여백(14)과 같아요.
  */
-export function Peek({ children, icon, title, desc }: { children: ReactNode; icon: IconName; title: string; desc: string }) {
+export const PEEK_TOP = 14;
+/** 잠금 칸 ↔ 아래 흐린 미리보기 */
+const PEEK_PREVIEW_GAP = 12;
+/** 흐린 미리보기는 이만큼까지만 (길면 잘려요) */
+const PEEK_PREVIEW_MAX = 220;
+
+/**
+ * 가입 전 잠금 칸 (점선 칸, 프로토타입 .lg-lock) + 아래 흐린 미리보기.
+ * 잠금 칸은 미리보기가 있든 없든 늘 같은 자리(PEEK_TOP)에 오고, 미리보기는 그 아래에서 점점 흐려져요 —
+ * 전엔 미리보기 위에 26 겹쳐 올라와서 미리보기가 비면 위 칩 줄 · 탭 줄을 덮었어요 (2026-12-08).
+ * children 이 없으면(서버가 미리보기를 안 줬거나 아직 글 · 사진이 없으면) 잠금 칸만.
+ */
+export function Peek({ children, icon, title, desc }: { children?: ReactNode; icon: IconName; title: string; desc: string }) {
   return (
-    <View style={{ marginTop: 14 }}>
-      <View pointerEvents="none">
-        {children}
-        <LinearGradient colors={['rgba(251,246,234,0)', 'rgba(251,246,234,1)']} locations={[0.55, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
-      </View>
+    <View style={styles.peek}>
       <View style={styles.lock}>
         <Icon name={icon} size={26} />
-        <PText style={styles.lockB}>{title}</PText>
+        <PText style={[styles.lockB, keepAll]}>{title}</PText>
         <PText style={[styles.lockS, keepAll]}>{desc}</PText>
       </View>
+      {children ? (
+        <View pointerEvents="none" style={styles.preview}>
+          {children}
+          <LinearGradient colors={['rgba(251,246,234,0)', 'rgba(251,246,234,1)']} locations={[0.2, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -39,7 +53,9 @@ export const chipStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  lock: { marginTop: -26, alignItems: 'center', gap: 6, paddingVertical: 30, paddingHorizontal: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.cream },
+  peek: { marginTop: PEEK_TOP },
+  preview: { marginTop: PEEK_PREVIEW_GAP, maxHeight: PEEK_PREVIEW_MAX, overflow: 'hidden' },
+  lock: { alignItems: 'center', gap: 6, paddingVertical: 30, paddingHorizontal: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.cream },
   lockB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   lockS: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19, color: Colors.inkSub, textAlign: 'center' },
 });

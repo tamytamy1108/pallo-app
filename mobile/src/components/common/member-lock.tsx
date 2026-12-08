@@ -119,11 +119,17 @@ export function MemberLock({ title = '지점 회원이 되면 열려요', sub = 
       </View>
 
       {pending ? (
+        // 굵은 상태 한 줄 + 보통 굵기 안내 한 줄 · 점은 첫 줄 가운데 · 두 줄 모두 같은 자리에서 시작 (2026-12-08 안드로이드에서 '드려요'만 아래로 떨어지던 것)
         <View style={styles.wait}>
           <View style={styles.waitDot} />
-          <PText style={styles.waitText} color={Colors.purple}>
-            연동 승인 대기중이에요 · 승인되면 알림으로 알려 드려요
-          </PText>
+          <View style={styles.waitTx}>
+            <PText style={styles.waitText} color={Colors.purple}>
+              연동 승인 대기중이에요
+            </PText>
+            <PText style={styles.waitSub} color={Colors.inkSub}>
+              승인되면 알림으로 알려 드려요
+            </PText>
+          </View>
         </View>
       ) : rejected ? (
         <Button label="다시 요청하기" wide onPress={() => router.push('/link-rejected')} />
@@ -213,9 +219,12 @@ const styles = StyleSheet.create({
   open: { flex: 1, alignItems: 'center', gap: 5 },
   openIc: { width: 34, height: 34, borderRadius: 17, backgroundColor: Colors.lavender, alignItems: 'center', justifyContent: 'center' },
   openLabel: { fontFamily: Font.body800, fontSize: 12, lineHeight: 16 },
-  wait: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, justifyContent: 'center' },
-  waitDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.purple },
-  waitText: { fontFamily: Font.body800, fontSize: 13, lineHeight: 18 },
+  wait: { flexDirection: 'row', alignItems: 'flex-start', alignSelf: 'center', gap: 8, paddingVertical: 4 },
+  // 첫 줄(줄 높이 18) 가운데: (18 - 8) / 2
+  waitDot: { width: 8, height: 8, borderRadius: 4, marginTop: 5, backgroundColor: Colors.purple },
+  waitTx: { flexShrink: 1, gap: 1 },
+  waitText: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
+  waitSub: { fontFamily: Font.body600, fontSize: 12.5, lineHeight: 18 },
   linkWrap: { alignSelf: 'center', minHeight: 32, justifyContent: 'center' },
   link: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, textDecorationLine: 'underline' },
   linkPressed: { opacity: 0.6 },

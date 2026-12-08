@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
 import { logout } from '@/api/auth';
 import { Field, NextButton, OnbInput, OnbScreen, useRequired } from '@/components/onboarding/parts';
@@ -21,7 +20,6 @@ const HERO = require('@/assets/characters/c-purple-lash-sticker.png');
  * '다음'은 키보드 바로 위.
  */
 export default function NicknameScreen() {
-  const insets = useSafeAreaInsets();
   const path = useOnboarding((s) => s.path);
   // 동의할 약관이 없어 약관 단계를 건너뛰고 왔으면(terms.tsx) 돌아갈 곳이 없으니, 뒤로 = 가입 그만두기 (로그아웃 → 첫 화면)
   const { noTerms } = useLocalSearchParams<{ noTerms?: string }>();
@@ -42,8 +40,8 @@ export default function NicknameScreen() {
     });
 
   return (
-    // iOS: 키보드가 올라오면 '다음'이 키보드 바로 위에 붙어요 (아래 안전 영역만큼은 겹쳐서 빼요)
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={-insets.bottom}>
+    // 키보드가 올라오면 '다음'이 키보드 바로 위에 붙어요 — OnbScreen 이 앱 공통 방식으로 올려요 (아이폰 · 안드로이드)
+    <View style={styles.flex}>
       <OnbScreen step={1} total={stepsFor(path)} form={form} onBack={noTerms === '1' ? () => void logout() : undefined} footer={<NextButton onPress={next} ready={ok} />}>
         <View style={styles.stage}>
           <NameStage kind="nickname" name={name} hero={HERO} cheer={ok} label={`무대 위 팔로로: HELLO, ${name || '닉네임'}!`} />
@@ -80,7 +78,7 @@ export default function NicknameScreen() {
         </Field>
         <NickHelp status={status} count={[...name].length} />
       </OnbScreen>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

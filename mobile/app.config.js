@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { withAppBuildGradle } = require('expo/config-plugins');
+const { AndroidConfig, withAndroidStyles, withAppBuildGradle } = require('expo/config-plugins');
 
 /**
  * app.json 을 그대로 쓰고, 키 · 파일이 있을 때만 네이티브 설정 플러그인을 붙여요. 없으면 플러그인이 빌드를 멈추게 해서,
@@ -138,8 +138,27 @@ const withUncompressedFonts = (config) =>
     return c;
   });
 
+/**
+ * 안드로이드 아래 내비게이션 바(◁ ○ ▢ 세 버튼)를 앱 화면과 한 몸으로 (2026-12-08 APK 폰 테스트).
+ * 앱은 화면 끝까지 그려서(edge-to-edge) 내비게이션 바 뒤에도 앱 바탕(크림)이 깔리는데, 안드로이드가 세 버튼 바 뒤에
+ * 반투명 흰 막(대비 막 · enforceNavigationBarContrast 기본 켜짐)을 덮어서 아래에 다른 색 띠가 생긴 것처럼 보였어요.
+ * → 막을 끄고(투명) 버튼은 어둡게(windowLightNavigationBar · 앱 바탕이 늘 밝은 크림이라). 시트(Modal) 창도 앱 테마를 물려받아 같아요.
+ * 테마 값이라 새 앱 빌드(APK)부터 반영돼요 (앱 업데이트(OTA)로는 안 바뀌어요).
+ */
+const setNavigationBarLikeApp = (styles) => {
+  const { assignStylesValue, getAppThemeGroup } = AndroidConfig.Styles;
+  const withoutScrim = assignStylesValue(styles, { add: true, parent: getAppThemeGroup(), name: 'android:enforceNavigationBarContrast', value: 'false', targetApi: '29' });
+  return assignStylesValue(withoutScrim, { add: true, parent: getAppThemeGroup(), name: 'android:windowLightNavigationBar', value: 'true', targetApi: '27' });
+};
+const withNavigationBarLikeApp = (config) =>
+  withAndroidStyles(config, (c) => {
+    c.modResults = setNavigationBarLikeApp(c.modResults);
+    return c;
+  });
+
 module.exports = ({ config }) => {
   assertProductionReady();
-  return withUncompressedFonts(withFirebase(withKakao(config)));
+  return withNavigationBarLikeApp(withUncompressedFonts(withFirebase(withKakao(config))));
 };
 module.exports.productionProblems = productionProblems;
+module.exports.setNavigationBarLikeApp = setNavigationBarLikeApp;

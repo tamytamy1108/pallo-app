@@ -14,7 +14,7 @@ import { LgLink } from '@/components/meet/parts';
 import { PText } from '@/components/ui/text';
 import { CalArrow } from '@/components/ui/cal-arrow';
 import { calendar } from '@/components/ui/calendar';
-import { todayMark } from '@/components/ui/today-mark';
+import { TodayMark } from '@/components/ui/today-mark';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { C, WEEK } from '@/data/meet';
@@ -227,8 +227,10 @@ export function MonthCalendar({ value, onChange, minDays, maxDays, hint, pick }:
           const today = d.getTime() === t0.getTime();
           return (
             <View key={i} style={calendar.cell}>
-              <Pressable disabled={!ok} onPress={() => onChange(iso(d))} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !ok }} accessibilityLabel={`${m + 1}월 ${d.getDate()}일${today ? ' · 오늘' : ''}`} style={[calendar.day, !ok && calendar.dayOff, today && todayMark.cell, on && calendar.dayOn]}>
-                <PText style={[calendar.num, ok && wd === 0 && calendar.sun, ok && wd === 6 && calendar.sat, !ok && calendar.numOff, today && todayMark.text, on && calendar.numOn]}>{d.getDate()}</PText>
+              <Pressable disabled={!ok} onPress={() => onChange(iso(d))} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !ok }} accessibilityLabel={`${m + 1}월 ${d.getDate()}일${today ? ' · 오늘' : ''}`} style={[calendar.day, !ok && calendar.dayOff, on && calendar.dayOn]}>
+                <TodayMark show={today} on={on}>
+                  <PText style={[calendar.num, ok && wd === 0 && calendar.sun, ok && wd === 6 && calendar.sat, !ok && calendar.numOff, on && calendar.numOn]}>{d.getDate()}</PText>
+                </TodayMark>
               </Pressable>
             </View>
           );

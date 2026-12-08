@@ -10,7 +10,7 @@ import { FitText } from '@/components/ui/fit-text';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_PAD } from '@/constants/theme';
 import { DIARY_STICKERS } from '@/data/account';
 import { sfx } from '@/lib/feedback';
 
@@ -121,5 +121,5 @@ const styles = StyleSheet.create({
   enK: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, color: Colors.purple },
   enP: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 20 },
   enTg: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, color: Colors.inkSub },
-  empty: { paddingVertical: 30, textAlign: 'center', fontFamily: Font.body700, fontSize: 14, lineHeight: 21, color: Colors.inkSub },
+  empty: { paddingVertical: EMPTY_PAD, textAlign: 'center', fontFamily: Font.body700, fontSize: 14, lineHeight: 21, color: Colors.inkSub },
 });

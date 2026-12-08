@@ -5,6 +5,7 @@
  *           · 33 `/me/badges` · 34 `/me/avatar` · 35 `/avatar/items` · 36 `POST /me/avatar`(사고 저장) · 38 `/branches`
  */
 import type { BranchGuide, BranchPartner, PartnerDiscount } from '@/api/branch-guide';
+import { joinDots } from '@/lib/join-dots';
 import type { SavedExpression } from '@/state/expressions';
 
 import { avBgs, avItems, avPalloloCodes } from '@/state/av-catalog';
@@ -359,14 +360,12 @@ function kstMonthDay(iso: string): string {
   return `${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCDate()).padStart(2, '0')}`;
 }
 
-const joinDot = (...parts: (string | null | undefined)[]) => parts.filter((p): p is string => !!p).join(' · ');
-
 /**
  * 서버 지점 안내 → 보드 모양. 지점이 적지 않은 칸은 만들지 않아요 (주소 · 운영 시간 칸만 늘 있어요).
  * 칸 순서: 주차 · 입금 계좌 → 와이파이 → 오시는 길 · 운영 시간 → 지점 문의. 협업 업체는 서버 제휴업체 그대로 (toPartner).
  */
 export function toBranchBoard(g: BranchGuide): BranchBoard {
-  const addr = joinDot(g.address, g.addressDetail);
+  const addr = joinDots(g.address, g.addressDetail);
   const items: BranchItem[] = [];
   const acc = g.bankAccount;
   if (g.parking || acc) {
@@ -377,7 +376,7 @@ export function toBranchBoard(g: BranchGuide): BranchBoard {
       t,
       s: g.parking && acc ? '주차 · 계좌' : undefined,
       d: g.parking ?? '',
-      cp: acc ? [[joinDot('입금 계좌', `예금주 ${acc.holder}`, acc.note), `${acc.bankName} ${acc.accountNumber}`]] : undefined,
+      cp: acc ? [[joinDots('입금 계좌', `예금주 ${acc.holder}`, acc.note), `${acc.bankName} ${acc.accountNumber}`]] : undefined,
       star: true,
     });
   }
@@ -391,9 +390,9 @@ export function toBranchBoard(g: BranchGuide): BranchBoard {
       star: true,
     });
   }
-  items.push({ ic: 'loc', bg: '#F6C9D4', t: '오시는 길 · 운영 시간', d: joinDot(addr, g.openHours), act: ['map', g.address], star: true });
+  items.push({ ic: 'loc', bg: '#F6C9D4', t: '오시는 길 · 운영 시간', d: joinDots(addr, g.openHours), act: ['map', g.address], star: true });
   if (g.phone || g.phoneHours) {
-    items.push({ ic: 'tel', bg: '#FFE7D1', t: '지점 문의', d: joinDot(g.phone, g.phoneHours), act: g.phone ? ['tel', g.phone] : undefined, star: true });
+    items.push({ ic: 'tel', bg: '#FFE7D1', t: '지점 문의', d: joinDots(g.phone, g.phoneHours), act: g.phone ? ['tel', g.phone] : undefined, star: true });
   }
   const n = g.managerNotice;
   return {

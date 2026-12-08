@@ -1,4 +1,5 @@
 import { router, type Href } from 'expo-router';
+import { joinDots } from '@/lib/join-dots';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -7,7 +8,7 @@ import { MemberFace } from '@/components/character/avatar';
 import { runAfterSheetClose, Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_PAD } from '@/constants/theme';
 import { SPARK_EARN } from '@/data/my';
 import { useRewardBook } from '@/api/use-rewards';
 import { apiErrorMessage } from '@/api/errors';
@@ -100,7 +101,7 @@ export function MeetsList({ kind, leave = stay, enabled = true }: { kind: MeetsK
       ) : (
         <View style={styles.mlist}>
           {items.map((it, i) => (
-            <Pressable key={it.id} onPress={() => open(it.href)} accessibilityRole="button" accessibilityLabel={`${it.tag} ${it.title} · ${it.sub}`} style={({ pressed }) => [styles.mitem, i > 0 && styles.line, pressed && styles.mitemOn]}>
+            <Pressable key={it.id} onPress={() => open(it.href)} accessibilityRole="button" accessibilityLabel={joinDots(`${it.tag} ${it.title}`, it.sub)} style={({ pressed }) => [styles.mitem, i > 0 && styles.line, pressed && styles.mitemOn]}>
               <View style={styles.mtx}>
                 <PText style={styles.mtag}>{it.tag}</PText>
                 <PText style={styles.mtitle} numberOfLines={1}>
@@ -259,7 +260,7 @@ const styles = StyleSheet.create({
   mtitle: { marginTop: 1, fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   msub: { marginTop: 1, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   mgo: { fontFamily: Font.body900, fontSize: 20, lineHeight: 22, color: Colors.inkSub },
-  empty: { textAlign: 'center', paddingVertical: 30, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
+  empty: { textAlign: 'center', paddingVertical: EMPTY_PAD, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
   stCard: { paddingHorizontal: 14, paddingVertical: 2, borderWidth: 2, borderColor: Colors.ink, borderRadius: 22, backgroundColor: Colors.white },
   stRow: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 8, gap: 10 },
   stB: { flex: 1, fontFamily: Font.body800, fontSize: 14.5, lineHeight: 21 },
