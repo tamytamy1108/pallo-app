@@ -401,7 +401,15 @@ export function ShadowTask({
       <ScrollView ref={bodyScroll} style={styles.flex} contentContainerStyle={StyleSheet.flatten([styles.body, !task.head && styles.bodyNoHead])} showsVerticalScrollIndicator={false}>
         {task.head && <PatternHead head={task.head} />}
         {task.ctx && <AskBubble who={task.ctx.who} en={task.ctx.en} ko={task.ctx.ko} soundOff={soundOff} onSay={() => task.ctx && say(task.ctx.en, 0.92, task.ctx.who)} />}
-        {task.me ? <MyTurnBubble me={task.me} ko={task.ko} /> : <View style={StyleSheet.flatten([styles.ko, !task.head && styles.koNoHead])}>
+        {task.sit ? (
+          // 상황 맵 미션 익히기: 상황 한 줄 → 문장 (상황 퀴즈 문제칸처럼 10 간격)
+          <View style={styles.sitBox}>
+            <PText style={styles.sit} color={Colors.ink}>
+              {task.sit}
+            </PText>
+            <Prompt text={task.ko} />
+          </View>
+        ) : task.me ? <MyTurnBubble me={task.me} ko={task.ko} /> : <View style={StyleSheet.flatten([styles.ko, !task.head && styles.koNoHead])}>
             {/* My Story 단어 카드: 답 문장이 보이면 그대로 누르게 돼요 → 몇 번째 문장인지만 (말하기는 보고 읽어요) */}
             <Prompt text={task.own && mode === 'card' ? `내 이야기 ${task.own.no}번째 문장을 기억해서 맞춰요` : task.ko} />
           </View>}
@@ -600,6 +608,9 @@ const styles = StyleSheet.create({
   thumbBox: { gap: 14 },
   measuring: { opacity: 0 },
   koNoHead: { marginTop: 0 },
+  // 상황 한 줄 = 상황 퀴즈 문제칸 상황 줄(scene/quiz ctx)과 같은 글씨 · 아래 문장과 10 (quiz qc gap)
+  sitBox: { gap: 10 },
+  sit: { fontFamily: Font.body800, fontSize: 17, lineHeight: 17 * 1.5 },
   para: { padding: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, gap: 10 },
   paraText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 6 },
   paraOk: { fontFamily: Font.body700, fontSize: 15, lineHeight: 22, color: Colors.inkSub },

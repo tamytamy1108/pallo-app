@@ -32,6 +32,8 @@ type Story = StoryObj<typeof meta>;
 export const Mission: Story = {};
 /** 미션 익히기 · Lv.2 문장 */
 export const MissionLevel2: Story = { beforeEach: () => setQuizLevel(0, 2) };
+/** 미션 익히기 · 일본어 (위에 상황 한 줄만 · 미션 이름 없음) */
+export const MissionJa: Story = { parameters: at('mis', 'ja-travel-1') };
 /** 장면 롤플레이 (직원 말에 대답 고르기) */
 export const Flow: Story = { parameters: at('flow') };
 /** Word Bank 30초 타임어택 */

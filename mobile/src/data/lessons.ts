@@ -108,6 +108,8 @@ export type ShadowTask = {
   kick?: string;
   /** 위 머리: 오늘의 패턴 n · 예문 k/3 */
   head?: { kicker: string; pattern: string; short: string; meaning: string };
+  /** 위 상황 한 줄 (상황 맵 미션 익히기) — 머리 대신 상황 퀴즈 문제칸의 상황 줄과 같은 글씨로 */
+  sit?: string;
   /** 패턴 부분 (보라 밑줄) */
   focus?: RegExp | null;
   /** 앞사람 대사 (대화문 역할 연기) */
