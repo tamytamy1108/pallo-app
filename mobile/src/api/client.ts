@@ -5,6 +5,7 @@
  * - 토큰이 있으면 `Authorization: Bearer …` 를 붙여요 (`tokenStorage` · api/token.ts)
  * - 401 이면 `POST /auth/refresh` 를 한 번만(동시에 여러 요청이 받아도 한 번) 보내 새 토큰으로 원 요청을 한 번 다시 보내요.
  *   `/auth/*` 경로와 403 은 갱신하지 않아요. 갱신까지 실패하면 토큰을 지워요 (onAuthFailure).
+ * - 앱을 켜고 첫 요청 때 access 토큰이 이미 끝났으면(JWT exp) 401 을 기다리지 않고 갱신부터 해요 (hasAccessToken · 2026-12-09)
  * - 오류는 늘 공용 ApiError — code 는 서버 몸통 { error, message } 의 error, message 는 서버 message
  * 공용 `createAuthHttpClient` 대신 `createHttpClient` 를 직접 쓰는 이유: 로그아웃 알림이 `window` 이벤트라 폰에서 안 돌아서
  * onAuthFailure 를 이 앱이 정해요.
@@ -13,7 +14,7 @@
 import { createHttpClient, type HttpClient } from '@academy/api-client';
 
 import { apiConfig } from './config';
-import { tokenStorage, type Tokens } from './token';
+import { accessTokenFresh, tokenStorage, type Tokens } from './token';
 
 /**
  * pallo-app API 네임스페이스 — v2. 옛 모바일 앱의 `/app/api/v1`(백엔드 `ApiPathPrefixConfig.APP_PREFIX`)과 따로 가요.
@@ -60,7 +61,11 @@ export const http: HttpClient = createHttpClient({
     const tokens = tokenStorage.get();
     return tokens ? { Authorization: `Bearer ${tokens.accessToken}` } : {};
   },
-  hasAccessToken: () => tokenStorage.get() !== null,
+  // 끝난 access 토큰은 없는 것으로 알려요 → 앱을 켜고 첫 요청 전에 갱신부터 (401 로 한 번 거절되는 왕복을 줄여요 · api/token accessTokenFresh)
+  hasAccessToken: () => {
+    const tokens = tokenStorage.get();
+    return tokens !== null && accessTokenFresh(tokens.accessToken);
+  },
   refresh: refreshSession,
   // 갱신까지 실패 = 로그인이 풀림. 로그인 화면으로 보내기 · 캐시 비우기는 다음 단계(로그인 상태 한 곳 관리)에서
   onAuthFailure: () => tokenStorage.clear(),

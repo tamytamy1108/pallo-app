@@ -122,3 +122,28 @@ export function hydrateTokens(): Promise<void> {
 
 /** 기기 저장에서 토큰을 다 읽어 왔는지 */
 export const isTokensHydrated = () => hydrated;
+
+/** access 토큰이 이만큼도 안 남았으면 끝난 것으로 봐요 (보내는 사이에 끝나지 않게) */
+const EXPIRY_MARGIN_MS = 30_000;
+
+/**
+ * access 토큰(JWT)이 아직 안 끝났는지 (exp). 읽을 수 없는 토큰(가짜 서버 'mock-…' 등)은 쓸 수 있다고 봐요.
+ * 공용 클라이언트(api/client)는 이게 false 면 첫 요청 전에 토큰부터 갱신해요 — 15분 넘게 지나 앱을 켜면
+ * /me 가 401 로 한 번 거절된 뒤에야 갱신하던 서버 왕복 한 번이 줄어요 (2026-12-09 · 앱 켜기)
+ */
+export function accessTokenFresh(accessToken: string, now = Date.now()): boolean {
+  const exp = jwtExp(accessToken);
+  return exp === null || exp * 1000 - EXPIRY_MARGIN_MS > now;
+}
+
+function jwtExp(token: string): number | null {
+  const payload = token.split('.')[1];
+  if (!payload || typeof atob !== 'function') return null;
+  try {
+    const b64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const claims = JSON.parse(atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, '='))) as { exp?: unknown };
+    return typeof claims.exp === 'number' ? claims.exp : null;
+  } catch {
+    return null;
+  }
+}

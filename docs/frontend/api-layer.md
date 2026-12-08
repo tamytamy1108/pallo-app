@@ -133,3 +133,5 @@ if (data.items.length === 0) return <EmptyState title="아직 공지가 없어�
 - Query 키는 `queries.ts` 에서만 만들어요
 - 오류 문구는 서버 `message` 를 그대로, 화면 분기는 `code` 로
 - 큰 교재 데이터는 쓸 때 불러와요 (2026-12-08 · 앱 켜기가 느려서): 일본어 스터디 맵 과 콘텐츠(`data/ja/levels.ts` 의 `all()` · 책장 `JA_LEVELS[].lessons` 는 처음 읽을 때 만들어요), 상황 맵 장면 콘텐츠(`situation-content` · `situation.ts` · `staff-looks.ts` · `api/learn.ts`), 일본어 뜻 표(`ja-gloss-scenes.json`), 읽기 사전(`scene-yomi`). 이 파일들은 홈 · 진도 동기화가 앱을 켤 때 거쳐 가서, 맨 위에서 `import` 하면 첫 화면 전에 다 실행돼요(켤 때 실행되는 코드 8.6MB → 4.4MB). 새로 쓸 때도 값은 함수 안에서 `require(...) as typeof import(...)` 로, 타입만 필요하면 `import type` 으로 써요
+- 앱을 켤 때 서버 왕복을 줄여요 (2026-12-09 · 홈 첫 화면): 학습 진도 `GET /me/progress` 는 로그인 상태(`session.tsx`)가 `/me` 와 같이 미리 받아요(`learnProgressQuery` · 진도 동기화는 받아 둔 값을 써요). `/me` 뒤에 보내면 홈이 뜰 때 한꺼번에 나가는 요청 10여 개와 줄을 서요 — 안드로이드는 한 서버에 동시에 5개까지만 보내요. 홈 첫 화면이 기다리는 요청은 이렇게 앞으로 당기고, 첫 화면 밖(라운지 미리보기 등)은 뒤로 미뤄요
+- 끝난 access 토큰(JWT `exp` · 30초 여유)은 없는 것으로 알려서(`client.ts` `hasAccessToken` · `token.ts` `accessTokenFresh`) 첫 요청 전에 갱신부터 해요 — 15분 넘게 지나 켜면 `/me` 가 401 로 한 번 거절된 뒤에야 갱신하던 왕복이 줄어요. 읽을 수 없는 토큰(가짜 서버)은 그대로 보내요

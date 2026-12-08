@@ -4,6 +4,7 @@
  * 인가 코드(`loginWithKakaoCode`, 콜백 화면). 같은 사람이면 서버에서 같은 계정이에요. 시작은 api/kakao-login.ts.
  * 로그인에 성공하면 토큰만 저장해요. 그다음은 로그인 상태(api/session.tsx)가 /me 를 받아 가입 과정 · 홈으로 보내요.
  * 토큰 갱신(A16 `POST /auth/refresh`)은 공용 클라이언트가 401 때 알아서 해요 (api/client.ts `refreshSession`).
+ * 앱을 켜고 첫 요청 때 access 토큰이 이미 끝났으면 그 요청 전에 먼저 갱신해요 (api/client.ts `hasAccessToken`).
  * `/auth/*` 경로는 401 이 와도 갱신하지 않아요 (자격 증명이 틀렸다는 뜻이라).
  */
 import type { LoginProvider } from '@/data/auth';

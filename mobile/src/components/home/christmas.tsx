@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { css } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Pattern, Rect, Stop } from 'react-native-svg';
@@ -269,7 +269,7 @@ function SnowForest() {
 /* ───────── 카드에 까는 두 겹 ───────── */
 
 /** 맵 내용 뒤: 바탕 · 별 · 떨어지는 장식 · 숲 */
-export function XmasBackLayer({ avoid = NO_BOXES }: { avoid?: DecoBox[] }) {
+function XmasBackLayerView({ avoid = NO_BOXES }: { avoid?: DecoBox[] }) {
   // 움직임 줄이기면 떨어지는 장식을 안 보여 줘요 · 다른 화면 · 카드가 스크롤로 화면 밖이면 멈춰요
   const { reduced, paused } = useDecoMotion();
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
@@ -308,6 +308,15 @@ export function XmasBackLayer({ avoid = NO_BOXES }: { avoid?: DecoBox[] }) {
     </View>
   );
 }
+
+const sameBoxes = (a: DecoBox[], b: DecoBox[]) =>
+  a.length === b.length && a.every((x, i) => x.x === b[i].x && x.y === b[i].y && x.w === b[i].w && x.h === b[i].h);
+
+/**
+ * 피할 자리(avoid)가 값으로 같으면 다시 그리지 않아요 — 상황 맵 카드는 다시 그려질 때마다 새 배열을 줘서,
+ * 홈을 켤 때 별 · 떨어지는 장식 층을 여러 번 헛되이 다시 그렸어요 (2026-12-09 · 홈 첫 화면)
+ */
+export const XmasBackLayer = memo(XmasBackLayerView, (a, b) => sameBoxes(a.avoid ?? NO_BOXES, b.avoid ?? NO_BOXES));
 
 const BULB_COLORS = ['#E5414B', '#FFD23F', '#3FA65A', '#5B8FE0', '#F7A9C0'];
 const BULBS = 13;

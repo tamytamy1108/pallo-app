@@ -29,7 +29,6 @@ import {
   completeSceneStep,
   completeSkipTest,
   completeTextbookStep,
-  fetchLearnProgress,
   openLessonChest,
   saveLastStep,
   saveScenePosition,
@@ -40,12 +39,11 @@ import {
   type LessonRef,
   type ServerTodayGoal,
 } from './learn-progress';
-import { studyMapQuery } from './queries';
+import { learnProgressQuery, queryKeys, studyMapQuery } from './queries';
 import { announceServerReward } from './server-rewards';
 import { FIXED_BOOK_MAX_LEVEL, STUDY_MAP_LANGUAGE } from './study-map';
 import { lessonFor } from './use-study-map';
 
-export const learnProgressKey = ['learn-progress'] as const;
 /** 서버 진도를 두는 가장 높은 레벨 (스터디 맵 레벨 0~4) */
 const MAX_SYNC_LEVEL = 4;
 
@@ -111,7 +109,8 @@ export const chestKeysOf = (p: LearnProgress) =>
 export function useSyncLearnProgress() {
   const queryClient = useQueryClient();
   const enabled = !apiConfig.useMock;
-  const { data } = useQuery({ queryKey: learnProgressKey, queryFn: ({ signal }) => fetchLearnProgress({ signal }), enabled });
+  // 로그인 상태(api/session)가 /me 와 같이 미리 받아 둬서, 여기서는 보통 받아 둔 값을 바로 써요
+  const { data } = useQuery({ ...learnProgressQuery(), enabled });
 
   useEffect(() => {
     if (!enabled || !data) return;
@@ -125,7 +124,7 @@ export function useSyncLearnProgress() {
     // 서버 오늘 개수가 기기와 다르면(다른 기기에서 공부 · 자정) 다시 받아 맞춰요
     // 서버가 준 포인트 · 스파크(단계 포인트 · 오늘 목표 · 연속 학습)는 토스트로 알리고 잔액 · 랭킹을 다시 받아요
     const settle = (res: { today: ServerTodayGoal; points: number; sparks: number }) => {
-      if (res.today.done !== getTodayDone()) void queryClient.invalidateQueries({ queryKey: learnProgressKey });
+      if (res.today.done !== getTodayDone()) void queryClient.invalidateQueries({ queryKey: queryKeys.learnProgress });
       announceServerReward(res);
     };
     const at = (lv: number, unit: number) => lessonAtOf(queryClient, lv, unit);

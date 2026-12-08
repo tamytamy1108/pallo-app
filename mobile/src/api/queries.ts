@@ -10,6 +10,7 @@ import { toSituationMaps, type MapRow } from '@/data/maps';
 import { fetchAiTalkQuota, type AiTalkBook } from './ai-talk';
 import { fetchSignupOptions } from './auth';
 import type { PageParams } from './client';
+import { fetchLearnProgress } from './learn-progress';
 import { fetchBasicLesson, fetchBookShelf, fetchJaLesson, fetchPatternLesson, fetchSceneContent, fetchSituationMaps, fetchUnit34, lessonContentId } from './learn';
 import { fetchStudyMap } from './study-map';
 import { fetchLaunchPopups,fetchLoungeHighlights, fetchNotice, fetchNotices, fetchTodayCourses, fetchUnreadNotificationCount } from './home';
@@ -43,6 +44,8 @@ import { fetchAssetCatalog, fetchBranchOptions, fetchBranchPublicGuide, fetchOnb
 
 export const queryKeys = {
   me: ['me'] as const,
+  /** GET /me/progress — 진도 동기화(use-learn-progress-sync) · 보상 장부(use-reward-ledgers) · 로그인 상태(session — /me 와 같이 미리 받기) */
+  learnProgress: ['learn-progress'] as const,
   linkRequests: ['me', 'branch-link-requests'] as const,
   branchSummary: ['me', 'branch-summary'] as const,
   /** 내 반 진도 (지점 진도 관리 값 · 서버 계산) — 스터디 맵 이번 주 진도 · 전체 진도 달력 */
@@ -387,6 +390,9 @@ export const reportReasonsQuery = () =>
 
 /** 서버 줄 → 화면 모양 (열린 맵 · 곧 열릴 맵). 함수가 늘 같아야 Query 가 결과를 기억해요 */
 const selectSituationMaps = (rows: MapRow[]) => toSituationMaps(rows);
+
+/** GET /me/progress — 내 학습 진도 (실서버만 · 가짜 서버는 기기 가게가 곧 진도) */
+export const learnProgressQuery = () => queryOptions({ queryKey: queryKeys.learnProgress, queryFn: ({ signal }) => fetchLearnProgress({ signal }) });
 
 /** 16 상황 맵 (앱에 든 값) → { maps, soon } */
 export const situationMapsQuery = () =>

@@ -43,6 +43,7 @@ import { useProgressReady } from '@/state/progress';
 import { isMember } from '@/state/access';
 import { useMe } from '@/state/me';
 import { useTabScrollMemory } from '@/lib/tab-reselect';
+import { useAfterReady } from '@/lib/use-after-ready';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 
 const BELL = 'M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0';
@@ -62,6 +63,8 @@ export default function HomeScreen() {
   const pro = useMe((m) => m.pro);
   // 실서버: 서버 학습 진도를 받기 전엔 맵 대신 불러오는 중 (기기에 남은 옛 진도를 먼저 보여 주지 않아요)
   const progressReady = useProgressReady();
+  // 라운지 미리보기는 홈 맨 아래라 첫 화면엔 안 보여요 — 상황 맵이 뜬 뒤에 받아서 그려요 (켤 때 진도 요청 · 지도 그리기와 겹치지 않게 · 2026-12-09)
+  const loungeOn = useAfterReady(progressReady, AFTER_MAP_MS, AFTER_MAP_LATE_MS);
   const unread = useUnreadCount();
   const scroll = useRef<ScrollViewInstance>(null);
   // 탭을 다시 누르면 맨 위로 · 다른 탭에 다녀오면 보던 자리 그대로 (lib/tab-reselect)
@@ -256,9 +259,11 @@ export default function HomeScreen() {
             <SitHomeMap onTop={() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true })} />
           )}
         </Appear>
-        <Appear everyFocus kind="rise" delay={260}>
-          <LoungePreview />
-        </Appear>
+        {loungeOn ? (
+          <Appear everyFocus kind="rise" delay={260}>
+            <LoungePreview />
+          </Appear>
+        ) : null}
       </ScrollView>
 
       <AttendSheet
@@ -287,6 +292,10 @@ export default function HomeScreen() {
     </SafeAreaView>
   );
 }
+
+/** 라운지 미리보기: 상황 맵 진도를 받고 지도를 다 그릴 틈 · 진도를 끝내 못 받아도 이만큼 뒤엔 그려요 */
+const AFTER_MAP_MS = 400;
+const AFTER_MAP_LATE_MS = 3000;
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
