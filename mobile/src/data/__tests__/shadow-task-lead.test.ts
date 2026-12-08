@@ -4,6 +4,12 @@
  */
 import type { ShadowTask } from '../lessons';
 
+/** 타입 단위로 정확히: sit 이 있는 갈래에선 me · own 이 undefined 뿐 (@ts-expect-error 는 그 줄의 다른 오류도 막을 수 있어서 같이 봐요) */
+type Expect<T extends true> = T;
+type WithSit = Extract<ShadowTask, { sit: object }>;
+export type SitBlocksMe = Expect<[WithSit['me']] extends [undefined] ? true : false>;
+export type SitBlocksOwn = Expect<[WithSit['own']] extends [undefined] ? true : false>;
+
 const sit = { text: '직원이 원하는 자리를 물어봐요', label: '미션 1 / 3 · 초급. 직원이 원하는 자리를 물어봐요' };
 
 describe('ShadowTask sit · me · own', () => {

@@ -219,7 +219,7 @@ function Question({ onMiss, scene, item, lv, last, onAnswered, onNext }: { scene
           {/* 직원 말풍선은 흰 칸 없이 그대로 (어느 레벨이든 · 사용자 결정 2026-12-09) — 흰 칸은 빈칸 문장만 */}
           {item.q ? (
             <View style={item.q.k === 'bubble' ? styles.qcTop : styles.qcQ}>
-              <Part part={item.q} fill={done ? { word: done, ok } : undefined} revealed={!!done} />
+              <Part part={item.q} fill={done && item.q.k === 'blank' ? { word: done, ok } : undefined} revealed={!!done} />
             </View>
           ) : null}
         </View>
