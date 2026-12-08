@@ -1,7 +1,7 @@
 /**
  * 지도 아래 카드 바탕 (상황 맵 · 스터디 맵이 같은 카드를 써요):
- * 상황 맵 퀘스트 카드는 흰색 — 유리는 뒤 지도에 글자가 묻혀요 (사용자 수정 메모 3 #65 · 2026-12-04).
- * 스터디 맵 섬 카드(goT 있음)만 반투명 유리 (2026-12-05). 같은 카드라 상황 맵까지 유리가 됐던 일이 다시 생기지 않게 (2026-12-07 점검)
+ * 상황 맵 퀘스트 카드 · 스터디 맵 섬 카드 모두 반투명 유리 (2026-12-09 사용자 "상황 맵도 글라시로 맞춰줘").
+ * (2026-12-04 수정 메모 3 #65 로 상황 맵만 흰색이었다가 다시 맞췄어요)
  */
 import { render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
@@ -47,10 +47,12 @@ async function cardBg(info: CardInfo): Promise<unknown> {
 }
 
 describe('FocusCard 바탕', () => {
-  test('상황 맵 퀘스트 카드는 흰색', async () => {
-    expect(await cardBg({ n: '기내 주문', st: 'cur', no: 2 })).toBe(Colors.white);
+  test('상황 맵 퀘스트 카드도 반투명 유리', async () => {
+    const bg = await cardBg({ n: '기내 주문', st: 'cur', no: 2 });
+    expect(bg).not.toBe(Colors.white);
+    expect(String(bg)).toMatch(/^rgba\(255,\s*255,\s*255,\s*0\.\d+\)$/);
   });
-  test('스터디 맵 섬 카드(goT)만 반투명 유리', async () => {
+  test('스터디 맵 섬 카드(goT)도 반투명 유리', async () => {
     const bg = await cardBg({ n: 'Lv.2 DAILY', st: 'open', no: 3, k: '영어 교재', goT: '교재 보기' });
     expect(bg).not.toBe(Colors.white);
     expect(String(bg)).toMatch(/^rgba\(255,\s*255,\s*255,\s*0\.\d+\)$/);

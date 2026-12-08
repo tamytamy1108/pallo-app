@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { joinDots } from '@/lib/join-dots';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
@@ -26,6 +27,8 @@ export function EventRow({ e, onOpen, feeLabel }: { e: EventItem; onOpen?: () =>
   const cur = server ? e.cur : e.cur + (joined ? 1 : 0);
   const left = e.max - cur;
   const past = isPast(e);
+  // 제목이 두 줄이면 날짜 · 장소는 한 줄 — 글 칸이 썸네일(120)보다 길어져 썸네일 아래 흰 여백이 생기지 않게 (2026-12-09 사용자)
+  const [titleTwo, setTitleTwo] = useState(false);
   return (
     <Pressable onPress={onOpen ?? (() => router.push(`/events/${e.id}`))} accessibilityRole="button" accessibilityLabel={`${e.title} 자세히 보기`} style={({ pressed }) => [styles.row, past && styles.past, pressed && { transform: [{ scale: 0.98 }] }]}>
       <View style={styles.th}>
@@ -42,11 +45,11 @@ export function EventRow({ e, onOpen, feeLabel }: { e: EventItem; onOpen?: () =>
           <View style={styles.sp} />
           <PText style={styles.dd}>{past ? '끝남' : dday(e)}</PText>
         </View>
-        <PText numberOfLines={2} style={styles.t}>
+        <PText numberOfLines={2} style={styles.t} onLayout={(ev) => setTitleTwo(ev.nativeEvent.layout.height > TITLE_LH * 1.5)}>
           {e.title}
         </PText>
-        {/* 장소가 길면 다음 줄로 (두 줄까지 · 2026-12-09 사용자) — 줄마다 높이가 달라도 되는 세로 목록이에요 */}
-        <PText numberOfLines={2} style={styles.m}>
+        {/* 장소가 길면 다음 줄로 (두 줄까지 · 2026-12-09 사용자) — 제목이 두 줄이면 한 줄 (썸네일 높이 안) */}
+        <PText numberOfLines={titleTwo ? 1 : 2} style={styles.m}>
           {joinDots(`${monthDay(e)} ${e.wd}`, e.place)}
         </PText>
         <View style={styles.sp} />
@@ -63,6 +66,8 @@ export function EventRow({ e, onOpen, feeLabel }: { e: EventItem; onOpen?: () =>
 /** 상세 포스터를 그리는 폭 (detail-frame · 4:5) — 썸네일은 이걸 줄여서 같은 모양으로 */
 const POSTER_W = 390;
 const TH_W = 96;
+/** 제목 줄 높이 — 두 줄인지 잴 때도 써요 */
+const TITLE_LH = 19.5;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12, padding: 10, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, minHeight: 120 },
@@ -76,7 +81,7 @@ const styles = StyleSheet.create({
   kT: { flexShrink: 1, fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16, color: Colors.purple },
   dd: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16, color: '#D2477A' },
   sp: { flex: 1 },
-  t: { fontFamily: Font.body900, fontSize: 15, lineHeight: 19.5 },
+  t: { fontFamily: Font.body900, fontSize: 15, lineHeight: TITLE_LH },
   m: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
   f: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   fee: { fontFamily: Font.display, fontSize: 15, lineHeight: 21 },

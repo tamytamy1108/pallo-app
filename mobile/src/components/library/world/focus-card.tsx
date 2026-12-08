@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, View, type ViewInstance, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Pressable } from '@/components/ui/pressable';
@@ -11,7 +11,7 @@ import { TierPick } from '@/components/scene/tier-pick';
 import { QuestStartPopup } from '@/components/scene/quest-start-popup';
 import type { QuizLevel, SceneTier } from '@/data/situation';
 
-import { mapGlass } from './map-glass';
+import { MAP_GLASS, mapGlass } from './map-glass';
 import { useRevealAboveTabs } from './reveal';
 import type { FocusInfo } from './stage';
 
@@ -24,8 +24,8 @@ const EDGE_BELOW = 6;
 export type CardInfo = Pick<FocusInfo, 'n' | 'st' | 'no' | 'k' | 'goT' | 'soonT'>;
 
 /**
- * 카드 바탕: 상황 맵은 흰색 — 유리는 뒤 지도에 글자가 묻혀 잘 안 보였어요 (사용자 요청 2026-12-04 수정 메모 3 #65 "글라시가 아닌 그냥 흰색").
- * 스터디 맵 섬 카드(goT 있음)만 반투명 유리 (2026-12-05 스터디 맵 카드 요청) — 같은 카드를 써서 상황 맵까지 유리가 됐던 것을 되돌렸어요 (2026-12-07 점검)
+ * 카드 바탕: 상황 맵 · 스터디 맵 섬 카드 모두 반투명 유리 (2026-12-09 사용자 "상황 맵도 글라시로 맞춰줘").
+ * (2026-12-04 수정 메모 3 #65 로 상황 맵만 흰색이었다가 다시 유리로 맞췄어요 — 글자가 읽히게 폰 62% · 웹 45% + 흐림)
  */
 
 const ZP_EASE = Easing.bezier(0.2, 0.9, 0.3, 1.2);
@@ -98,7 +98,7 @@ export function FocusCard({ info, onGo }: { info: CardInfo | null; onGo: (no: nu
         setTimeout(() => setAsk(null), 400);
       }}
     />
-    <Animated.View testID="focus-card" style={[styles.zp, shown.goT ? styles.glass : styles.solid, style]} pointerEvents={info ? 'auto' : 'none'}>
+    <Animated.View testID="focus-card" style={[styles.zp, styles.glass, style]} pointerEvents={info ? 'auto' : 'none'}>
       {/* 카드 자리 재기용 (테두리 안쪽 칸 — 아래 끝은 EDGE_BELOW 만큼 더) */}
       <View ref={box} collapsable={false} pointerEvents="none" style={StyleSheet.absoluteFill} />
       <View style={styles.zpRow}>
@@ -127,11 +127,10 @@ export function FocusCard({ info, onGo }: { info: CardInfo | null; onGo: (no: nu
 
 const styles = StyleSheet.create({
   // .m3-zp
-  // 얇게 (위아래 8 · 사용자 요청 2026-12-05) — 바탕은 아래 solid(상황 맵) · glass(스터디 맵 섬) · 닫기 ✕ 는 빼요: 화면 아무 데나 누르면 닫혀요
+  // 얇게 (위아래 8 · 사용자 요청 2026-12-05) — 바탕은 아래 glass · 닫기 ✕ 는 빼요: 화면 아무 데나 누르면 닫혀요
   zp: { position: 'absolute', left: 12, right: 12, bottom: 12, paddingVertical: 8, paddingRight: 8, paddingLeft: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: 'transparent', boxShadow: `3px 4px 0 ${Colors.ink}` },
-  solid: { backgroundColor: Colors.white },
-  // 유리 (스터디 맵 섬 카드만): 뒤 풍경이 비쳐요 — 웹은 흐림(blur)이 있어서 더 투명하게, 폰은 흐림이 없어 글자가 읽히게 조금 덜 투명 (사용자 요청 2026-12-05 · 글라시)
-  glass: Platform.OS === 'web' ? ({ backgroundColor: 'rgba(255,255,255,0.45)', backdropFilter: 'blur(18px) saturate(1.4)', WebkitBackdropFilter: 'blur(18px) saturate(1.4)' } as ViewStyle) : { backgroundColor: 'rgba(255,255,255,0.62)' },
+  // 유리 (상황 맵 · 스터디 맵 섬 카드): 뒤 풍경이 비쳐요 — 왼쪽 아래 이름 알약과 같은 바탕 (map-glass MAP_GLASS)
+  glass: MAP_GLASS,
   zpRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   zpT: { flex: 1, minWidth: 0 },
   zpSmall: { fontFamily: Font.body900, fontSize: 11, lineHeight: 15, color: Colors.purple },

@@ -4,6 +4,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 
+import { MAP_GLASS } from './map-glass';
 import type { LabelSpec } from './stage';
 
 /** 이름표를 가운데 맞추려고 두는 상자 너비 (프로토타입 translate(-50%)) */
@@ -73,7 +74,8 @@ const styles = StyleSheet.create({
   tag: { paddingTop: 2, paddingBottom: 3, paddingHorizontal: 8, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
   tagSoon: { borderStyle: 'dashed', borderColor: SOON_LINE, backgroundColor: 'rgba(255,255,255,0.88)' },
   tagText: { fontFamily: Font.body900, fontSize: 11, lineHeight: 14.3 },
-  min: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
+  // 정류장 번호 동그라미: 유리 (아래 카드 · 이름 알약과 같은 바탕 · 2026-12-09 사용자 "숫자들도 글라시로") — 지금 퀘스트는 노랑(curNo) · 커밍순은 점선 그대로
+  min: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink, ...MAP_GLASS, alignItems: 'center', justifyContent: 'center' },
   minText: { fontFamily: Font.display, fontSize: 10, lineHeight: 12 },
   curNo: { width: 24, height: 24, borderRadius: 12, backgroundColor: Colors.yellow, boxShadow: `1px 2px 0 ${Colors.ink}` },
   here: { height: HERE_H, paddingHorizontal: 9, borderRadius: 10, backgroundColor: Colors.ink, justifyContent: 'center' },

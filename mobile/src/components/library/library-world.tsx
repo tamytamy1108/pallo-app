@@ -14,7 +14,7 @@ import { noteTouch, quietFor, useTabsFront } from '@/lib/quiet';
 import type { WorldSC } from './world/scenes';
 import { INTRO_MS } from './world/stage';
 import { liteWorld, warmAllInBackground } from './world/world-support';
-import { askFocus, mapGlass } from './world/map-glass';
+import { askFocus, MAP_GLASS, mapGlass } from './world/map-glass';
 import { WorldView, type WorldCtl } from './world/world-view';
 import type { QuizLevel } from '@/data/situation';
 
@@ -290,7 +290,7 @@ function CurQuest({ world }: { world: LibWorld }) {
   if (i < 0) return null;
   return (
     // 누르면 섬 번호를 누른 것처럼 아래 카드가 열려요 (전엔 눌러도 반응이 없었어요 · 사용자 결정 2026-12-07)
-    <Pressable testID="sit-pill" onPress={() => askFocus(world.id, i + 1)} accessibilityRole="button" accessibilityLabel={`${i + 1}번 ${world.sc[i][0]} 열기`} hitSlop={6} style={[styles.cur, styles.curSolid]}>
+    <Pressable testID="sit-pill" onPress={() => askFocus(world.id, i + 1)} accessibilityRole="button" accessibilityLabel={`${i + 1}번 ${world.sc[i][0]} 열기`} hitSlop={6} style={[styles.cur, styles.curGlass]}>
       <View style={styles.curNo}>
         <PText style={styles.curNoText}>{i + 1}</PText>
       </View>
@@ -409,8 +409,8 @@ function MapLayer({ layer, role, turn, live, dir, visible, onOpen, hop, onHop, o
 
 const styles = StyleSheet.create({
   cur: { position: 'absolute', zIndex: 10, left: 12, bottom: 12, maxWidth: '70%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 11, height: 30, borderRadius: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)', overflow: 'hidden', boxShadow: '0 4px 14px rgba(30,26,43,0.18)' },
-  // 유리 대신 흰색 — 아래 퀘스트 띠와 같아요 (유리는 뒤 지도에 글자가 묻혔어요 · 2026-12-04)
-  curSolid: { backgroundColor: Colors.white, borderColor: Colors.ink },
+  // 유리 — 아래 카드와 같은 바탕 (2026-12-09 사용자 "글라시로해줘" · 12-04 에 흰색이던 것을 다시 맞춤) · 테두리는 잉크 그대로
+  curGlass: { ...MAP_GLASS, borderColor: Colors.ink },
   curNo: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
   curNoText: { fontFamily: Font.display, fontSize: 10, lineHeight: 12 },
   curText: { flexShrink: 1, fontFamily: Font.body900, fontSize: 12, lineHeight: 15 },
