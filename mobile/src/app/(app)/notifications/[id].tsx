@@ -11,7 +11,7 @@ import { memberGate } from '@/components/common/trial-guide';
 import { Button } from '@/components/ui/button';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
-import { ErrorState, LoadingState } from '@/components/ui/state-view';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { TopBar } from '@/components/ui/top-bar';
 import { Font } from '@/constants/fonts';
@@ -39,9 +39,7 @@ export default function NotificationDetailScreen() {
       ) : q.isPending ? (
         <LoadingState />
       ) : missing ? (
-        <PText style={styles.missing} color={Colors.inkSub}>
-          알림을 찾을 수 없어요.
-        </PText>
+        <EmptyState title="알림을 찾을 수 없어요." />
       ) : (
         <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
       )}
@@ -92,5 +90,4 @@ const styles = StyleSheet.create({
   title: { fontFamily: Font.body900, fontSize: 20, lineHeight: 28, letterSpacing: -0.4 },
   meta: { marginBottom: 12 },
   para: { fontFamily: Font.body700, fontSize: 15, lineHeight: 25 },
-  missing: { padding: 20, fontFamily: Font.body700, fontSize: 14 },
 });

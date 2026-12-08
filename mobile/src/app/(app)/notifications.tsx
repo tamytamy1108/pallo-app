@@ -132,7 +132,7 @@ export default function NotificationsScreen() {
         })}
       </View>
 
-      <ScrollView {...pullRefresh.scrollProps} contentContainerStyle={[styles.body, { paddingBottom: endPad }]}>
+      <ScrollView {...pullRefresh.scrollProps} contentContainerStyle={[styles.body, !rows.length && styles.bodyState, { paddingBottom: endPad }]}>
         {rows.length ? (
           <>
             {rows.map((n) => (
@@ -275,6 +275,8 @@ const styles = StyleSheet.create({
   tabText: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 20 },
   tabBar: { position: 'absolute', left: 0, right: 0, bottom: -1.5, height: 3, borderRadius: 2, backgroundColor: Colors.ink },
   body: { paddingTop: 12, paddingHorizontal: 16 },
+  // 빈 화면 · 불러오는 중 · 오류는 탭 줄 아래 EMPTY_PAD 그대로 (목록용 위 12 가 더해져 52 였어요)
+  bodyState: { paddingTop: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12, paddingHorizontal: 10, marginHorizontal: -10, marginTop: 2, borderRadius: 14 },
   rowNew: { backgroundColor: '#FFF8CC' },
   rowPressed: { opacity: 0.7 },

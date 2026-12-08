@@ -20,6 +20,7 @@ import { branchGuidesQuery } from '@/api/queries';
 import { ErrorState } from '@/components/ui/state-view';
 import { toBranchBoard, type BranchBoard as Board, type BranchItem, type Partner, type PartnerLink, type PartnerLinkKind, type PartnerPoster } from '@/data/my';
 import { sfx } from '@/lib/feedback';
+import { joinDots } from '@/lib/join-dots';
 import { openMap, openTel } from '@/lib/open-out';
 import { CallButton, CopyButton, IconSquare } from '@/components/ui/contact-buttons';
 import { fitPhoto, PhotoViewer, type PhotoBox } from '@/components/ui/photo-viewer';
@@ -223,9 +224,8 @@ function BranchInfoSheet({ open, onClose, boards, B, onSel }: { open: boolean; o
           <View style={styles.pinIc}>
             <BrIc k="pin" size={15} />
           </View>
-          <PText style={styles.pinT}>
-            {B.pin.t} · {B.pin.by}
-          </PText>
+          {/* 매니저 이름이 없는 고정 글은 끝에 ' ·' 가 남지 않게 (joinDots) */}
+          <PText style={styles.pinT}>{joinDots(B.pin.t, B.pin.by)}</PText>
         </View>
       )}
       <Partners list={B.partners} onPick={partner.open} />

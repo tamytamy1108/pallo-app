@@ -4,8 +4,9 @@
  * who: 개발용 사람 (lib/dev-profile) — guest 비회원 · trial 체험 예약 · pending 연동 확인 중 · rejected 연동 안 됨 ·
  *      linked 회원 · two-ms 멤버십 둘 · pro-member 프로+회원 · pro 프로 · supporter 서포터 스텝
  * story: Storybook 스토리 id (서버 응답을 그대로 채운 화면 — 실제 서버처럼 빠진 값이 있는 경우를 재현할 때)
- * steps: ['tap', 글자] · ['tapId', testID] · ['scroll', dy] · ['wait', ms] · ['untilText', 글자] · ['dismiss'] · ['reload'] · ['go', 주소] · ['assertUrl', 정규식] · ['shot', 이름] · ['js', 식]
+ * steps: ['tap', 글자, { optional: true 면 없을 때 건너뜀 }] · ['tapId', testID] · ['scroll', dy] · ['wait', ms] · ['untilText', 글자] · ['dismiss'] · ['reload'] · ['go', 주소] · ['assertUrl', 정규식] · ['shot', 이름] · ['js', 식]
  * autoDismiss: false 면 열자마자 뜨는 공지 팝업을 닫지 않아요 (팝업 자체를 볼 때)
+ * tutorials: true 면 처음 사용 · 멤버 가이드를 끝내지 않은 사람으로 열어요 (기본은 끝낸 사람 — 가이드 막이 화면을 덮어서 · run.mjs)
  * expect: ['noNestedButtons'] · ['sameSize', testID 앞부분, { dim:'wh', tol }] · ['topAligned', idA, idB] · ['visibleId', id, 개수] · ['text', 글자] · ['textExact', 글자] · ['noText', 글자]
  *         · ['noClipped', { allow: [정규식], within: testID 앞부분 }] · ['noTextMatch', 정규식, 이유] · ['url', 경로 정규식] · ['noClippedButtons'] · ['noOverflowX'] · ['noBrokenImages'] · ['noErrors'] · ['js', 식]
  * widths: 폰 폭 (360 작은 안드로이드 · 390 아이폰 기본 · 430 아이폰 Pro Max/Plus)
@@ -251,7 +252,7 @@ const MEMBER_HOME_NOT = ['회원 전용', 'BACKSTAGE', 'TRIAL', 'STANDBY', 'RETA
 const PERSONA_SCREENS = {
   guest: {
     label: '비회원',
-    home: { has: ['Welcome backstage.', '1과 무료로 시작하기', '체험 상담 신청', '연동 요청하기', '회원 전용'], not: ['Take the stage.', '출석'] },
+    home: { has: ['Welcome backstage.', '첫 퀘스트 무료로 하기', '체험 상담 신청', '연동 요청하기', '회원 전용'], not: ['Take the stage.', '출석'] },
     my: { has: ['비회원', NON_MEMBER_LOCK, '체험 신청하기', '이미 회원이에요 · 연동 요청'], not: ["PRO'S NOTE", '연기 · 팀 · 지점 변경'] },
     lounge: { has: ['체험 신청하기', '이미 회원이에요 · 연동 요청'], not: [] },
   },
@@ -447,11 +448,11 @@ SCENARIOS.push(
   })),
   {
     id: 'flow-guest-first-lesson',
-    title: "비회원 홈 '1과 무료로 시작하기' → 1과가 열려요 (홈에 머물지 않음)",
+    title: "비회원 홈 '첫 퀘스트 무료로 하기' → 내 언어 상황 맵 첫 퀘스트가 열려요 (홈에 머물지 않음 · 2026-12-07 '1과 무료로 시작하기' 에서 바뀜)",
     who: 'guest',
     path: '/home',
     widths: [390],
-    steps: [['tap', '1과 무료로 시작하기', { wait: 2500 }], ['shot', 'lesson']],
+    steps: [['tap', '첫 퀘스트 무료로 하기', { wait: 2500 }], ['shot', 'lesson']],
     expect: [['js', "location.pathname !== '/home' || '홈에서 안 넘어갔어요'"], ['noErrors']],
   },
   {
@@ -497,7 +498,8 @@ SCENARIOS.push({
 
 // ---- 분류 칩 · 지역 (2026-12-07 사용자 결정: 미리 받기 + 처음 받는 건 회색 카드 · 다른 분류 목록을 보여 주지 않음) ----
 // 서버 답을 3초 늦춰요: 탭을 열고 바로 누르면 아직 미리 받기 전 → 회색 칸, 기다렸다 누르면 미리 받아 둔 것 → 바로 그 분류 목록
-const NO_SPINNER = ['js', "![...document.querySelectorAll('[role=progressbar]')].some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top < innerHeight && r.bottom > 0; }) || '빙글빙글(빈 칸)이 보여요'"];
+// 숨은 칸(투명하게 붙여 둔 라이브러리 탭 · 안 고른 라운지 탭 — 조상이 opacity 0)의 빙글빙글은 안 보여서 빼요 (2026-12-09: 처음 사용 가이드 막이 없어진 뒤 미리 열린 라이브러리 탭 것이 잡혔어요)
+const NO_SPINNER = ['js', "![...document.querySelectorAll('[role=progressbar]')].some((e) => { const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.top < innerHeight && r.bottom > 0 && r.right > 0 && r.left < innerWidth)) return false; for (let x = e; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0) return false; } return true; }) || '빙글빙글(빈 칸)이 보여요'"];
 const SLOW = '/lounge?mockDelay=3000';
 SCENARIOS.push(
   {
@@ -1028,15 +1030,16 @@ SCENARIOS.push(
   },
 );
 
-// 챌린지 쓰기는 [시작]을 눌러야 칸이 열려요 · 신문(lesson34-newspaper)은 결과 화면이라 글 칸이 없어요
+// 챌린지 쓰기는 [시작]을 눌러야 칸이 열려요 — Typing 스토리의 play 가 [시작]을 먼저 누를 때도 있어서 [시작]은 보이면만 눌러요
+// (전엔 꼭 누르려다 '시작' 을 못 찾아 멈췄어요 · 2026-12-09) · 신문(lesson34-newspaper)은 결과 화면이라 글 칸이 없어요
 for (const [lang, id] of [['ja', 'imeja-lesson-chalview'], ['ko', 'ime-lesson-chalview']])
   SCENARIOS.push({
     id,
     title: `(스토리) ${lang === 'ja' ? '일본어' : '한글'} 조합 입력 · Lv.1·2 챌린지 쓰기 ([시작] 뒤 답 칸): 그대로 들어가요`,
     story: 'lesson-chalview--typing',
     widths: [390],
-    steps: [['wait', 1500], ['tap', '시작'], ['wait', 700], ['imeAll', lang === 'ja' ? { lang: 'ja' } : {}]],
-    // 스토리 자체 play 가 [시작]을 다시 누르려다 콘솔 에러를 남겨서 noErrors 는 빼요 (입력 결과는 imeAll 이 봐요)
+    steps: [['wait', 1500], ['tap', '시작', { optional: true }], ['untilText', '확인'], ['wait', 700], ['imeAll', lang === 'ja' ? { lang: 'ja' } : {}]],
+    // 스토리 자체 play 가 콘솔 에러를 남길 수 있어 noErrors 는 빼요 (입력 결과는 imeAll 이 봐요)
     expect: [],
   });
 
@@ -1093,6 +1096,69 @@ SCENARIOS.push(
       ...BASIC,
     ],
   })),
+);
+
+// ---- 날짜 줄 · 달력 '오늘' 막대 (2026-12-09): 체험 상담 날짜 줄(온보딩 · 홈 체험 신청)에만 오늘 막대가 빠져 있었어요 ----
+SCENARIOS.push(
+  ...[
+    ['no-time', '오늘을 고른 칸(보라) — 흰 막대'],
+    ['other-day', '다른 날을 고른 칸 — 오늘 칸에 잉크 막대'],
+  ].map(([st, what]) => ({
+    id: `today-mark-trial-${st}`,
+    title: `(스토리) 체험 상담 날짜 줄에도 오늘 막대 · ${what}`,
+    story: `onboarding-trialslots--${st}`,
+    widths: [360],
+    expect: [['visibleId', 'today-mark', 1], ['noOverflowX'], ['noClipped']],
+  })),
+);
+
+// ---- 빈 화면 자리 (2026-12-09): '…이 없어요' 글은 바로 위 칸(안내 글 · 본문 시작)에서 EMPTY_PAD 40 — 칸 사이 gap · 목록용 위 여백이 더해지면 안 돼요 ----
+/** 빈 글 상자 위(글에 직접 준 위 여백은 빼고) ↔ above(leaf) 가 돌려준 y 의 간격이 want(±1) 인지 */
+const emptyGap = (text, above, want) => [
+  'js',
+  `(() => { const leaf = (t) => [...document.querySelectorAll('body *')].find((d) => d.childElementCount === 0 && d.textContent === t && d.getBoundingClientRect().height > 0); const e = leaf(${JSON.stringify(text)}); if (!e) return '빈 글이 안 보여요: ' + ${JSON.stringify(text)}; const y = (${above})(leaf, e); const gap = Math.round(e.getBoundingClientRect().top + parseFloat(getComputedStyle(e).paddingTop) - y); return Math.abs(gap - ${want}) <= 1 || '빈 글 위 간격 ' + gap + ' (${want} 이어야 해요)'; })()`,
+];
+/** 바로 위에 보이는 칸 (빈 글 · 그 조상의 앞 형제) 아래 */
+const PREV_BOX = `(leaf, e) => { for (let x = e; x && x !== document.body; x = x.parentElement) for (let s = x.previousElementSibling; s; s = s.previousElementSibling) { const r = s.getBoundingClientRect(); if (r.height > 0) return r.bottom; } return NaN; }`;
+/** 제목 줄 아래 선 */
+const UNDER_TITLE = (title) => `(leaf) => { let e = leaf(${JSON.stringify(title)}); while (e && !(parseFloat(getComputedStyle(e).borderBottomWidth) > 0)) e = e.parentElement; return e ? e.getBoundingClientRect().bottom : NaN; }`;
+SCENARIOS.push(
+  {
+    id: 'empty-pad-meet-requests',
+    title: '참여 신청 관리 · 신청 없음: 빈 글이 안내 글 아래 40 (카드 사이 14 가 더해져 54 였어요)',
+    who: 'linked',
+    path: '/meet/requests',
+    widths: [360, 430],
+    steps: [['untilText', '지금 답할 참여 신청이 없어요']],
+    expect: [emptyGap('지금 답할 참여 신청이 없어요', `(leaf) => leaf('내가 연 번개에 들어온 참여 신청을 여기서 한꺼번에 관리해요.').getBoundingClientRect().bottom`, 40), ...BASIC],
+  },
+  {
+    id: 'empty-pad-consultations',
+    title: '상담 신청 내역 · 신청 없음(비회원): 빈 글이 제목 줄 아래 16 + 40 — 다른 하위 화면(찜한 모임 등)과 같아요 (목록용 위 4 로 44 였어요)',
+    who: 'guest',
+    path: '/me/consultations',
+    widths: [390],
+    steps: [['untilText', '아직 신청한 체험 상담이 없어요.']],
+    expect: [emptyGap('아직 신청한 체험 상담이 없어요.', UNDER_TITLE('상담 신청 내역'), 56), ...BASIC],
+  },
+  {
+    id: 'empty-pad-lounge-meet',
+    title: "라운지 번개 · 동아리 · 다가오는 번개 없음: 빈 글이 '번개' 구획 머리 아래 40 (날짜 줄 대신 둔 4 가 더해져 44 였어요)",
+    who: 'linked',
+    path: '/lounge',
+    widths: [390],
+    steps: [['tap', '번개 · 동아리'], ['untilText', '다가오는 번개가 없어요.']],
+    expect: [emptyGap('다가오는 번개가 없어요.\n첫 번개를 열어 보세요!', PREV_BOX, 40), ...BASIC],
+  },
+  {
+    id: 'empty-pad-saved',
+    title: '찜한 모임 0개: 빈 글이 제목 줄 아래 16 + 40 (하위 화면 빈 화면 기준)',
+    who: 'linked',
+    path: '/me/saved',
+    widths: [390],
+    steps: [['untilText', '상세 화면의 하트를 누르면 여기 모여요.']],
+    expect: [emptyGap('상세 화면의 하트를 누르면 여기 모여요.', UNDER_TITLE('찜한 모임 0개'), 56), ...BASIC],
+  },
 );
 
 // ---- 홈 상황 맵 다음 맵 표지판 NEXT MAP 글자 (2026-12-09 사용자 '다 검정') ----

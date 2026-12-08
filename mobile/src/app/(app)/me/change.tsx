@@ -1529,7 +1529,8 @@ const styles = StyleSheet.create({
   rdOn: { borderWidth: 7, borderColor: Colors.purple },
   rdOff: { borderColor: Colors.line },
   teamB: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 21 },
-  empty: { paddingVertical: 14, textAlign: 'center', fontFamily: Font.body700, fontSize: 14, lineHeight: 21, color: Colors.inkSub },
+  // 고를 칸 자리의 짧은 빈 글: 위아래 12 (EmptyState compact · 구획 안 빈 글과 같게 · 2026-12-09)
+  empty: { paddingVertical: 12, textAlign: 'center', fontFamily: Font.body700, fontSize: 14, lineHeight: 21, color: Colors.inkSub },
   baw: { padding: 16, gap: 2 },
   baS: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   baB: { fontFamily: Font.body900, fontSize: 17, lineHeight: 24 },

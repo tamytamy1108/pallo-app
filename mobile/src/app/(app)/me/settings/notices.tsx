@@ -22,8 +22,10 @@ import { sfx } from '@/lib/feedback';
 export default function NoticesScreen() {
   const read = useNoticeRead();
   const { data, isPending, isError, error, refetch } = useQuery(noticesQuery());
+  // 목록일 때만 위 4 (첫 줄 글이 16 에 오게) — 빈 화면 · 불러오는 중 · 오류는 다른 하위 화면처럼 본문 시작(16) 아래 EMPTY_PAD (44 였어요)
+  const listed = !isPending && !isError && data.items.length > 0;
   return (
-    <AccountPage title="공지사항" bodyStyle={styles.body}>
+    <AccountPage title="공지사항" bodyStyle={listed ? styles.body : undefined}>
       {isPending ? (
         <LoadingState />
       ) : isError ? (

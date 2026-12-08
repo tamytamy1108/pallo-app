@@ -17,7 +17,7 @@ import { Colors } from '@/constants/theme';
 import { NOTE, type Club } from '@/data/meet';
 
 import { Icon } from '../icons';
-import { useDetailScrollTo } from '../detail/detail-frame';
+import { useDetailScrollTo, useDetailScrollToEnd } from '../detail/detail-frame';
 import { CrownFace } from '../member-face';
 import { setChat, useMeetStore, type ChatMsg } from '../meet-store';
 import { clubContent } from '../model';
@@ -64,6 +64,7 @@ export function ClubChat({ c, inC, joined = inC, myName, docked = false, server 
   const srv = useClubChatServer(c.id, server && inC, live);
   const M = server ? srv.msgs : device;
   const scrollTo = useDetailScrollTo();
+  const scrollToEnd = useDetailScrollToEnd();
   // 채팅 탭을 연 때 마지막으로 본 시각 — 보는 동안엔 그대로 둬서 '여기까지 읽었어요' 줄이 바로 사라지지 않아요
   const [readAt0] = useState(() => clubChatReadAt(c.id));
   // 보고 있는 동안 받은 메시지는 읽은 걸로 (다음에 열 때 줄 · 채팅 탭 옆 숫자의 기준) — 다른 화면(프로필 등)이 위에 열려 있으면 세지 않아요
@@ -74,6 +75,8 @@ export function ClubChat({ c, inC, joined = inC, myName, docked = false, server 
   const firstNew = inC && readAt0 != null ? M.findIndex((m) => isUnread(m, readAt0)) : -1;
   const lineRef = useRef<ViewInstance>(null);
   const lineShown = useRef(false);
+  // 안 읽은 줄이 없으면(처음 · 다 읽음) 맨 아래 새 메시지부터 보여요 — 맨 위 옛 메시지에서 열리지 않게 (2026-12-09)
+  const endShown = useRef(false);
   const scrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -81,12 +84,20 @@ export function ClubChat({ c, inC, joined = inC, myName, docked = false, server 
     },
     [],
   );
+  // 안 읽은 줄이 없으면 메시지가 처음 그려진 뒤 한 번 맨 아래로 (칸을 따로 두면 채팅 줄 사이 간격이 하나 더 생겨요)
+  const opensAtEnd = inC && firstNew < 0 && M.length > 0;
+  useEffect(() => {
+    if (!opensAtEnd || endShown.current || lineShown.current) return;
+    endShown.current = true;
+    scrollTimer.current = setTimeout(scrollToEnd, READ_LINE_SCROLL_DELAY);
+  }, [opensAtEnd, scrollToEnd]);
   const readLine = (
     <View
       ref={lineRef}
       collapsable={false}
       onLayout={() => {
-        if (lineShown.current) return;
+        // 맨 아래로 연 뒤 보는 중에 새 메시지가 와서 생긴 줄로는 다시 올라가지 않아요
+        if (lineShown.current || endShown.current) return;
         lineShown.current = true;
         // 탭을 바꾸면 상세 틀이 탭 줄을 위에 붙이며 스크롤해요 — 그게 끝난 뒤 이 줄이 붙은 탭 줄 바로 아래 오게
         scrollTimer.current = setTimeout(() => scrollTo(lineRef.current), READ_LINE_SCROLL_DELAY);

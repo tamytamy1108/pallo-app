@@ -26,7 +26,7 @@ type Story = StoryObj<typeof meta>;
 
 /** READY — 12:00, 아직 아무것도 안 함 → [사전 출석체크] */
 export const Ready: Story = { parameters: { queries: [todayQuery()] }, beforeEach: homeDevice({ time: '12:00' }) };
-/** READY · 참석 예정 — 사전 출석함 → '사전 출석 완료' (꺼짐) + [변경] */
+/** READY · 참석 예정 — 사전 출석함 → '사전 출석 완료' 알약 (누르면 사전 출석 시트 · 변경 · 취소) */
 export const Rsvp: Story = { parameters: { queries: [todayQuery({ preChecked: true })] }, beforeEach: homeDevice({ time: '12:00' }) };
 /** 리더로만 담당하는 날 — 사전 출석 없이 '20:00부터 출석' */
 export const LeaderOnly: Story = { parameters: { queries: [todayQuery({}, [todayCourse({ role: 'LEADER', title: '저녁 리딩' })])] }, beforeEach: homeDevice({ time: '12:00' }) };

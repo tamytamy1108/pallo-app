@@ -134,7 +134,8 @@ export function MeetTab({ branch, header, region }: { branch: string; header?: R
                 sub={`${openN}개${ms.length > 1 ? ' · 옆으로 넘겨 보세요' : ''}`}
                 right={<LgButton label="번개 열기" icon={<Icon name="plus" size={15} strokeWidth={2.8} />} height={34} fontSize={12.5} paddingH={12} shadow={2} onPress={mkMeet} />}
               />
-              {ms.length ? <DateStrip meets={ms} day={day} onDay={setDay} region={reg} /> : <View style={{ height: 4 }} />}
+              {/* 날짜 줄이 없을 때 지난 카드 줄 위 4 — 빈 글('다가오는 번개가 없어요') 위에는 두지 않아요 (구획 머리 아래 EMPTY_PAD 40 그대로 · 44 였어요) */}
+              {ms.length ? <DateStrip meets={ms} day={day} onDay={setDay} region={reg} /> : showPast && past.length > 0 ? <View style={{ height: 4 }} /> : null}
               {msD.length ? (
                 // 지난 번개는 같은 카드 줄 끝에 이어 붙여요 — 점선 카드를 누른 그 자리에서 바로 보이게
                 <CardRow meets={msD} past={day == null ? past : []} open={showPast} onOpen={() => setShowPast(true)} onClose={() => setShowPast(false)} width={cardW} />

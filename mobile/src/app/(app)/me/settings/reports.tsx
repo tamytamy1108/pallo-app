@@ -81,7 +81,7 @@ function PagedRows<T extends { id: string }>({
   if (q.isError) return <ErrorState message={apiErrorMessage(q.error)} onRetry={q.refetch} />;
   if (q.rows.length === 0)
     return (
-      <View style={styles.body}>
+      <View style={styles.side}>
         <EmptyState title={empty} />
       </View>
     );
@@ -133,6 +133,8 @@ const styles = StyleSheet.create({
   b: { fontFamily: Font.body900, fontSize: 15.5, lineHeight: 22 },
   s: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   body: { paddingHorizontal: 16, paddingTop: 4 },
+  // 빈 화면은 불러오는 중 · 오류처럼 탭 줄 아래 EMPTY_PAD 그대로 (목록용 위 4 를 더해 44 였어요)
+  side: { paddingHorizontal: 16 },
   rf: { color: Colors.rosePink },
   rj: { color: Colors.ink },
   note: { marginTop: 14, fontFamily: Font.body700, fontSize: 13, lineHeight: 19, color: Colors.inkSub },

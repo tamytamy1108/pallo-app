@@ -129,6 +129,8 @@ async function step(page, s, [kind, a, b, c], shots, w) {
       await page.goto(new URL(a, urlOf(s)).toString().replace(/\?.*$/, '') + (s.who ? `?who=${s.who}` : ''));
       return;
     case 'tap':
+      // optional: 없으면 건너뛰어요 (스토리 play 가 먼저 눌렀을 수도 있는 버튼)
+      if (b?.optional && !(await page.eval(`__qa.byText(${JSON.stringify(a)}, ${b?.exact ?? true})`))) return;
       return tapBy(page, `__qa.byText(${JSON.stringify(a)}, ${b?.exact ?? true})`, `'${a}'`, b?.wait);
     case 'tapId':
       return tapBy(page, `__qa.byId(${JSON.stringify(a)})`, `testID '${a}'`, b?.wait);
@@ -373,6 +375,14 @@ async function runOne(chrome, s, w, hold = {}) {
   const infos = [];
   try {
     await page.viewport(w, s.height ?? 844);
+    // 튜토리얼(처음 사용 · 멤버 가이드)은 끝낸 사람으로 — 가짜 서버 /me 가 가입을 마친 사람 모두에게 처음 사용 가이드를 띄워서(2026-12-08~)
+    // 어두운 막이 화면을 덮고 [다음]마다 탭을 옮겨요. 문서마다(새로 고침 · localStorage.clear() 뒤에도) 다시 넣어요. 가이드를 볼 시나리오는 tutorials: true
+    if (!s.story && !s.tutorials) {
+      const done = JSON.stringify(JSON.stringify({ v: 1, d: ['FIRST_GUIDE', 'MEMBER_GUIDE'] }));
+      await page.send('Page.addScriptToEvaluateOnNewDocument', {
+        source: `try { for (const p of [${JSON.stringify(`pallo@${s.who ?? 'linked'}-`)}, 'pallo-']) if (!localStorage.getItem(p + 'mock-tutorials-done')) localStorage.setItem(p + 'mock-tutorials-done', ${done}); } catch {}`,
+      });
+    }
     // 스토리는 카드가 스르륵 나타나요 (처음 0.5초쯤 투명) — 다 나타난 뒤 재요
     await page.goto(urlOf(s), s.story ? 3500 : 4000);
     // Storybook 이 코드를 다시 묶는 중이면 빙글빙글만 보여요 — 스토리가 그려질 때까지 (최대 60초)

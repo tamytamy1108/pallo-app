@@ -50,9 +50,13 @@ export default function MeetRequests() {
           {total ? `답할 신청이 ${total}명 있어요. 번개 상세에서 답해도 여기에 같이 반영돼요.` : '내가 연 번개에 들어온 참여 신청을 여기서 한꺼번에 관리해요.'}
         </PText>
         {q.isPending ? (
-          <LoadingState />
+          <View style={styles.state}>
+            <LoadingState />
+          </View>
         ) : q.isError ? (
-          <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
+          <View style={styles.state}>
+            <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
+          </View>
         ) : list.length ? (
           list.map((g) => (
             <View key={g.hangoutId} style={styles.card}>
@@ -97,7 +101,9 @@ export default function MeetRequests() {
             </View>
           ))
         ) : (
-          <EmptyState title="지금 답할 참여 신청이 없어요" link={{ label: '라운지에서 번개 보기', onPress: () => router.push('/lounge') }} />
+          <View style={styles.state}>
+            <EmptyState title="지금 답할 참여 신청이 없어요" link={{ label: '라운지에서 번개 보기', onPress: () => router.push('/lounge') }} />
+          </View>
         )}
       </ScrollView>
       <RejectSheet
@@ -118,10 +124,15 @@ export default function MeetRequests() {
   );
 }
 
+/** 안내 글 · 카드 사이 */
+const BODY_GAP = 14;
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
   // 제목 줄 아래 16 (전엔 12 · 간격 점검 2026-12-07)
-  body: { paddingTop: 16, paddingHorizontal: 16, gap: 14 },
+  body: { paddingTop: 16, paddingHorizontal: 16, gap: BODY_GAP },
+  // 빈 화면 · 불러오는 중 · 오류는 안내 글 아래 EMPTY_PAD(40) 에서 — 카드 사이 gap 이 더해져 54 였어요 (빈 화면 자리 통일 2026-12-08)
+  state: { marginTop: -BODY_GAP },
   lead: { fontFamily: Font.body700, fontSize: 13.5, lineHeight: 19.6 },
   card: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingBottom: 8, borderBottomWidth: 1.5, borderColor: Colors.line },

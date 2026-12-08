@@ -70,6 +70,9 @@ type ScrollToTarget = (target: ViewInstance | null) => void;
 const DetailScrollContext = createContext<ScrollToTarget | null>(null);
 /** 상세 본문 안의 칸을 위 막대 바로 아래로 올려 보여 줘요 (신청 직후 '내 신청' 카드 등). 상세 틀 밖이면 아무것도 안 해요 */
 export const useDetailScrollTo = (): ScrollToTarget => useContext(DetailScrollContext) ?? (() => {});
+const DetailScrollEndContext = createContext<(() => void) | null>(null);
+/** 상세 본문 맨 아래(새 메시지)까지 내려 보여 줘요 (동아리 채팅을 열 때 안 읽은 줄이 없으면). 상세 틀 밖이면 아무것도 안 해요 */
+export const useDetailScrollToEnd = (): (() => void) => useContext(DetailScrollEndContext) ?? (() => {});
 
 /** 비회원이 상세에서 볼 수 있는 본문 높이 (날짜 · 장소 · 참가비 줄쯤까지) — 잠김 칸이 첫 화면에 보이지 않게 ScrollLock 이 화면 높이만큼은 더 보여 줘요 (2026-12-07) */
 const DETAIL_PEEK = 240;
@@ -156,6 +159,7 @@ export function DetailFrame({ id, club, kind, posters, card, title, kicker, head
       scroll.current?.scrollTo({ y: Math.max(0, ty - top - 12), animated: true });
     });
   };
+  const scrollToEnd = () => scroll.current?.scrollToEnd({ animated: true });
   // 탭을 바꾸면: 탭 줄이 위 막대 바로 아래에 붙게 부드럽게 올려요. 이미 붙어 있으면 그대로 두고 새 탭 맨 위부터 보여요
   const dockRef = useRef(dockAt);
   useEffect(() => {
@@ -226,12 +230,14 @@ export function DetailFrame({ id, club, kind, posters, card, title, kicker, head
           ) : null}
           {/* 탭 본문이 짧아도 탭이 위 막대 아래에 붙을 수 있게: 스크롤 칸 높이 - 붙은 막대 - 탭 줄 - 아래 여백(ScrollEnd) 만큼은 둬요 */}
           <DetailScrollContext.Provider value={scrollToTarget}>
+            <DetailScrollEndContext.Provider value={scrollToEnd}>
             <KeepVisibleContext.Provider value={Platform.OS === 'web' ? null : keepGrowing}>
               {/* 비회원은 제목 아래 본문을 위쪽만 보고 '지점 회원이 되면 다 볼 수 있어요' 칸 (이벤트 · 번개 · 동아리 공통) */}
               <ScrollLock screen="detail" peek={DETAIL_PEEK} opens={club ? DETAIL_OPENS.club : kind ? DETAIL_OPENS[kind] : undefined}>
                 {tabs ? <View style={{ minHeight: Math.max(0, (scrollH || winH) - dockH - tabH - ScrollEnd) }}>{tabBody}</View> : children}
               </ScrollLock>
             </KeepVisibleContext.Provider>
+            </DetailScrollEndContext.Provider>
           </DetailScrollContext.Provider>
         </View>
       </ScrollView>

@@ -2,6 +2,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
+import { TodayMark } from '@/components/ui/today-mark';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 
@@ -117,8 +118,11 @@ export function TrialSlots({
 /**
  * 날짜 줄: 서버가 준 날짜(오늘부터 5일)를 옆으로 넘겨 골라요. 첫 칸과 1일에는 달도 같이 보여요.
  * 원격 시안의 '2주 + 달력' 은 서버 시간표가 5일이라 달력 칸은 빼 뒀어요 (GET /trial-slots 가 기간을 늘리면 다시).
+ * 오늘 칸은 숫자 아래 막대 (모든 달력 · 날짜 줄 같은 today-mark · 2026-12-08 디자인 기준).
  */
 function DayStrip({ days, day, onDay }: { days: TrialDayTile[]; day: string; onDay: (key: string) => void }) {
+  const t = new Date();
+  const todayKey = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.days} accessibilityRole="radiogroup" accessibilityLabel="상담 날짜">
       {days.map((d, i) => {
@@ -129,11 +133,13 @@ function DayStrip({ days, day, onDay }: { days: TrialDayTile[]; day: string; onD
             sound="pick"
             onPress={() => onDay(d.key)}
             accessibilityRole="radio"
-            accessibilityLabel={`${d.month}월 ${d.date}일 ${d.week}요일`}
+            accessibilityLabel={`${d.month}월 ${d.date}일 ${d.week}요일${d.key === todayKey ? ' · 오늘' : ''}`}
             accessibilityState={{ selected: on, checked: on }}
             style={({ pressed }) => [styles.day, on && styles.dayOn, pressed && styles.pressed]}>
             <PText style={[styles.dayWeek, on && styles.dayWeekOn]}>{d.date === 1 || i === 0 ? `${d.month}월 ${d.week}` : d.week}</PText>
-            <PText style={[styles.dayNum, on && styles.textOnDark]}>{d.date}</PText>
+            <TodayMark show={d.key === todayKey} on={on}>
+              <PText style={[styles.dayNum, on && styles.textOnDark]}>{d.date}</PText>
+            </TodayMark>
           </Pressable>
         );
       })}

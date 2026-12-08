@@ -430,7 +430,7 @@ function StageLight() {
 }
 
 /** 상태마다 버튼 (프로토타입 #heroActions: .hero-btn · .go · [disabled] · .done · .hero-link) */
-function HeroActions({
+export function HeroActions({
   hero,
   course,
   onOpen,
@@ -459,18 +459,16 @@ function HeroActions({
   // 리더로 담당하는 수업(사전 출석 없이 열리면 출석)은 눌리지 않는 안내만
   if (course && hero.kind === 'ready' && !canRsvp(course)) return <WaitPill label={`${course.time}부터 출석`} />;
   if (hero.kind === 'rsvp' && course) {
-    // 사전 출석했으면 '사전 출석 완료' (사용자 2026-12-08 · 출석 완료처럼 체크) + [변경]
+    // 사전 출석했으면 '사전 출석 완료' (출석 완료처럼 체크) — 따로 [변경] 없이 이 알약을 누르면 사전 출석 시트(변경 · 취소)가 열려요
+    // (2026-12-09 사용자: 변경 말고 사전 출석 완료를 누르면 변경 등 할 수 있게)
     const rsvpDone = '사전 출석 완료';
     return (
       <View style={styles.actions} onLayout={onLayout}>
-        <View style={StyleSheet.flatten([styles.btn, sz?.btn, styles.btnWhite, styles.btnFlat])} accessible accessibilityLabel={rsvpDone} accessibilityState={{ disabled: true }}>
-          <QrBadge d={CHECK_PATH} />
-          <PText style={StyleSheet.flatten([styles.btnText, sz?.text])}>{rsvpDone}</PText>
-        </View>
-        <Pressable onPress={() => onOpen('rsvp')} accessibilityRole="button" accessibilityLabel="사전 출석 변경" hitSlop={4}>
+        <Pressable onPress={() => onOpen('rsvp')} accessibilityRole="button" accessibilityLabel={`${rsvpDone} · 변경하기`}>
           {({ pressed }) => (
-            <View style={StyleSheet.flatten([styles.link, pressed && styles.linkPressed])}>
-              <PText style={styles.linkText}>변경</PText>
+            <View style={StyleSheet.flatten([styles.btn, sz?.btn, styles.btnWhite, pressed && styles.btnPressed])}>
+              <QrBadge d={CHECK_PATH} />
+              <PText style={StyleSheet.flatten([styles.btnText, sz?.text])}>{rsvpDone}</PText>
             </View>
           )}
         </Pressable>
@@ -856,9 +854,6 @@ const styles = StyleSheet.create({
   // 입장 완료 · 출석 전(잠김): 흰 바탕 (.hero-btn.done · [disabled] 는 그림자도 없이)
   btnWhite: { backgroundColor: Colors.white },
   btnFlat: { borderBottomWidth: 2.5 },
-  link: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center', boxShadow: '2px 2px 0 #1E1A2B' },
-  linkPressed: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: '0 0 0 #1E1A2B' },
-  linkText: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 18 },
   qr: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center' },
   // 출석 버튼 글씨는 포스터 글꼴(Black Han Sans) — 카드의 굵은 숫자 · 검은 선과 결을 맞춰요 (2026-11-30 사용자 선택)
   // Black Han Sans 한글은 글자 칸 안에서 1pt 남짓 위에 그려져요 (받침 아래 · 줄 간격 메트릭) → 1 내려 버튼 가운데에 (사용자 2026-12-04 · '글자가 조금 위로')
