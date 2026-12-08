@@ -1194,9 +1194,9 @@ SCENARIOS.push(
 // 어두운 크리스마스 카드에선 회색 글자가 초록 위에서 안 보여서 크림(흐리게), 평소 흰 카드에선 회색 그대로
 SCENARIOS.push(
   ...[
-    ['xmas', 'rgba(255, 248, 232, 0.8)', '크림'],
-    ['winter', 'rgb(140, 133, 151)', '회색'],
-  ].map(([season, color, name]) => ({
+    ['xmas', 'rgba(255, 248, 232, 0.8)', 'rgba(255, 248, 232, 0.6)', '크림'],
+    ['winter', 'rgb(140, 133, 151)', 'rgb(154, 147, 166)', '회색'],
+  ].map(([season, color, border, name]) => ({
     id: `home-soon-chip-${season}`,
     title: `홈 상황 맵 '새 맵 · 커밍순' 칩 글자: ${name} (${season})`,
     who: 'linked',
@@ -1213,7 +1213,7 @@ SCENARIOS.push(
     expect: [
       [
         'js',
-        `(() => { const t = [...document.querySelectorAll('div,span')].find((e) => e.childElementCount === 0 && /커밍순/.test(e.textContent)); if (!t) return '커밍순 칩이 없어요'; const c = getComputedStyle(t).color; return c === '${color}' || \`커밍순 칩 글자 색이 \${c} 예요 (${name} ${color} 이어야 해요)\`; })()`,
+        `(() => { const t = [...document.querySelectorAll('div,span')].find((e) => e.childElementCount === 0 && e.textContent.trim() === '새 맵 · 커밍순'); if (!t) return '커밍순 칩이 없어요'; const c = getComputedStyle(t).color; const b = getComputedStyle(t.closest('[role=button]')).borderTopColor; return (c === '${color}' && b === '${border}') || \`커밍순 칩 글자 \${c} · 점선 \${b} 예요 (${name} ${color} · ${border} 이어야 해요)\`; })()`,
       ],
       ...BASIC,
     ],
