@@ -200,10 +200,11 @@ function DeviceMeetDetail({ m }: { m: Meet }) {
           <JoinRequestSection
             members={reqs}
             onManage={() => router.push({ pathname: '/meet/requests', params: { id: m.id } })}
-            onDecide={(n, ok) => {
-              if (!ok) return setRejectFor(n);
-              decideReq(m.id, n, true);
-              showToast(`${n}님 참여를 수락했어요 · 장소와 주소가 보여요`);
+            onDecide={(r, ok) => {
+              // 기기 예시 신청은 이름이 곧 신청 (서버 신청은 rid — components/meet/detail/hangout-detail)
+              if (!ok) return setRejectFor(r.n);
+              decideReq(m.id, r.n, true);
+              showToast(`${r.n}님 참여를 수락했어요 · 장소와 주소가 보여요`);
             }}
           />
         ) : null}
@@ -299,9 +300,13 @@ function DeviceMeetDetail({ m }: { m: Meet }) {
           showToast('모집을 닫았어요 · 지도에서 빠져요');
         }}
       />
+      {/* 지난 번개 후기 — 서버 번개 후기 창(HangoutReviewsSheet)과 같은 제목 · 안내 (예전엔 '댓글' 창으로 보였어요) */}
       <CommentsSheet
         open={reviews}
         onClose={() => setReviews(false)}
+        title="후기"
+        empty={['아직 후기가 없어요', '함께한 시간을 남겨 보세요.']}
+        placeholder="후기를 남겨 보세요…"
         comments={cmts}
         onSend={(t) => guardMember(() => { setCmts((L) => [...L, { id: 'me' + Date.now(), author: me.name, text: t, time: '방금', mine: true }]); giveTalkSpark(); }, '댓글을 달려면')}
       />

@@ -318,10 +318,12 @@ function StudyCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => v
   // 오늘 내 수업 (서버 GET /me/courses/today) — 회차가 열리고 닫히는 건 서버가 알려 줘요 (화면에 돌아오거나 당겨서 새로고침).
   // 수업이 열려 있는 동안은 홈이 보이면 1분마다 다시 받아요 — 전산에서 수업을 끝내면 카드도 '수업 종료'로 따라와요
   const focused = useIsFocused();
-  const { courses } = useTodayCourses({ live: focused });
+  const { courses, isPending } = useTodayCourses({ live: focused });
   const course = todayCourse(courses);
   const hero = heroOf(course, courses, now);
-  const count = countOf(course, now);
+  // 오늘 수업을 받기 전엔 '스터디 쉬는 날'로 그리지 않아요 — 앱을 켤 때마다 수업 있는 날도 잠깐(느린 망에선 몇 초) 쉬는 날로 보였어요.
+  // 칸 크기는 그대로 두고 글만 비워요 (받으면 바로 채워져요)
+  const count = isPending ? WAITING_COUNT : countOf(course, now);
   // 출석하고 스터디가 시작되면 · 수업이 끝나면 제목이 바뀌어요 (포즈는 그대로)
   const title = hero.kind === 'ended' ? "That's a wrap." : hero.kind === 'onair' ? "You're on stage." : STAGE_LINES[stage];
   // 출석한 수업이 열려 있으면 '자리 이동' (다른 테이블 QR) — 출석 완료 버튼이 3초 뒤 자리 이동 버튼으로 바뀌어요
@@ -346,12 +348,21 @@ function StudyCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => v
               <PText style={styles.liveText}>{hero.badge}</PText>
             </View>
             <SwapTitle text={title} />
-            <HeroActions hero={hero} course={course} onOpen={onOpen} onMove={move} onLayout={heroRoom.onActions} />
+            {isPending ? <ActionsWaiting /> : <HeroActions hero={hero} course={course} onOpen={onOpen} onMove={move} onLayout={heroRoom.onActions} />}
           </View>
         </View>
       </View>
     </View>
   );
+}
+
+/** 오늘 수업을 받는 동안 위 칸 — 빈 글 (NBSP: 줄 높이는 그대로) */
+const WAITING_COUNT = { name: '\u00A0', label: '시작까지', value: '\u00A0', big: true };
+
+/** 오늘 수업을 받는 동안 버튼 자리 — 버튼만큼 비워 둬요 (받은 뒤 버튼이 생기며 카드가 늘지 않게) */
+function ActionsWaiting() {
+  const sz = useBtnScale();
+  return <View style={StyleSheet.flatten([styles.actions, { height: sz?.btn.height ?? styles.btn.height }])} />;
 }
 
 /**

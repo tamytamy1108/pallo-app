@@ -55,7 +55,8 @@ export function MyStudyCard({ study, title = true, head }: { study: MyPageStudy;
   const teams = study.teams
     .filter((t) => branches.length < 2 || brOf(t) === br)
     .sort((p, q) => firstDay(p) - firstDay(q));
-  const period = `${dot(study.startDate)} ~ ${dot(study.endDate)}`;
+  // 서버가 이용 기간을 안 정한 멤버십(날짜 null → '')이면 기간 줄을 통째로 빼요 (' ~ ' 만 남지 않게)
+  const period = study.startDate || study.endDate ? `${dot(study.startDate)} ~ ${dot(study.endDate)}`.trim() : '';
   const weekly = study.teams.reduce((a, t) => a + t.days.length, 0);
 
   return (
@@ -86,7 +87,9 @@ export function MyStudyCard({ study, title = true, head }: { study: MyPageStudy;
               <>
                 <View style={styles.pl}>
                   <PText style={styles.plan}>{study.membershipName}</PText>
-                  <PText style={styles.period} accessibilityLabel={`${dot(study.startDate)}부터`}>{`${dot(study.startDate)} ~`}</PText>
+                  {study.startDate ? (
+                    <PText style={styles.period} accessibilityLabel={`${dot(study.startDate)}부터`}>{`${dot(study.startDate)} ~`}</PText>
+                  ) : null}
                 </View>
                 {study.level ? <KV k="레벨" v={levelShort(study.level)} /> : null}
               </>
@@ -95,10 +98,14 @@ export function MyStudyCard({ study, title = true, head }: { study: MyPageStudy;
                 <View style={styles.pl}>
                   <PText style={styles.plan}>{study.membershipName}</PText>
                   {/* 이 날까지 남은 횟수를 써요 (멤버십마다 사용 가능 기간이 달라요) */}
-                  <PText style={styles.periodK}>잔여 횟수 유효기간</PText>
-                  <PText style={styles.period} accessibilityLabel={`잔여 횟수 유효기간 ${period}, ${dot(study.endDate)}까지`}>
-                    {period}
-                  </PText>
+                  {period ? (
+                    <>
+                      <PText style={styles.periodK}>잔여 횟수 유효기간</PText>
+                      <PText style={styles.period} accessibilityLabel={`잔여 횟수 유효기간 ${period}${study.endDate ? `, ${dot(study.endDate)}까지` : ''}`}>
+                        {period}
+                      </PText>
+                    </>
+                  ) : null}
                 </View>
                 {/* 연기 · 변경은 한 횟수를 같이 써요 — 둘로 나눠 보이지 않고 남은 횟수 하나만 (BFF 는 아직 두 칸이라 연기 칸 값을 써요) */}
                 {/* 남은 횟수만 ('무제한' · '3회') — 사용 가능 기간(study.usablePeriod)은 보여 주지 않아요 (2026-11-28) */}

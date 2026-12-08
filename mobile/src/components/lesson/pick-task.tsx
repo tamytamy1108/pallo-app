@@ -7,8 +7,9 @@ import { ASK_EXTRA, BulbButton, FadeUp, L, SpeakerButton, YellowButton } from '@
 import { Shake } from '@/components/lesson/shake';
 import { TaskLayout, useTask } from '@/components/lesson/task-layout';
 import { say } from '@/components/lesson/voice';
+import { speakLater } from '@/lib/tts';
 import { WordHead } from '@/components/lesson/word-head';
-import { PText } from '@/components/ui/text';
+import { PText, stripRuby } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { GOOD_REACTIONS, pickOne, type PickTask as Task } from '@/data/lessons';
@@ -72,7 +73,8 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
     if (t.ans >= 0) mark(ok && !miss.length);
     sfx(ok ? 'correct' : 'wrong');
     haptic(ok ? 'success' : 'error');
-    if (!ok && t.ans >= 0) setTimeout(() => say(P[t.ans]), P[t.ans].split(/\s+/).length * 110 + 450);
+    // 정답 보기를 읽어요 (그사이 [다음]을 누르면 읽지 않아요 · 한국어 뜻 보기는 lib/tts 가 읽지 않아요)
+    if (!ok && t.ans >= 0) speakLater(() => say(P[t.ans]), P[t.ans].split(/\s+/).length * 110 + 450);
   };
 
   const label = goLabel;
@@ -148,7 +150,7 @@ export function PickTask({ task: t0, fromSpeak = false }: { task: Task; fromSpea
           const isRight = done && (i === t.ans || (t.ans < 0 && i === sel));
           const isWrong = (done && i === sel && !right) || miss.includes(i);
           return (
-            <Pressable key={i} onPress={() => pick(i)} disabled={done || miss.includes(i)} accessibilityRole="button" accessibilityLabel={P[i]} style={t.ox ? styles.flex : undefined}>
+            <Pressable key={i} onPress={() => pick(i)} disabled={done || miss.includes(i)} accessibilityRole="button" accessibilityLabel={stripRuby(P[i])} style={t.ox ? styles.flex : undefined}>
               {({ pressed }) => (
                 <Shake on={isWrong}>
                   <View ref={isRight ? reveal.mark('ans') : done && i === sel ? reveal.mark('pick') : undefined} collapsable={false} style={StyleSheet.flatten([styles.opt, t.ox && styles.optOx, isRight && styles.optRight, isWrong && styles.optWrong, pressed && styles.optDown])}>

@@ -14,7 +14,7 @@ jest.mock('expo-speech', () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { isSpeaking, readLines, speak, stopReaction, stopSpeaking, voiceTextOf } from '../tts';
+import { isSpeaking, readLines, speak, speakLater, stopIfSaying, stopReaction, stopSpeaking, voiceTextOf } from '../tts';
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -151,5 +151,64 @@ describe('리액션 한마디 (reaction) — 다음 줄은 끊지 않고 리액�
     stopReaction();
     expect(stops).toEqual([]);
     expect(isSpeaking()).toBe(true);
+  });
+});
+
+describe('언어 · 때 점검 (2026-12-09)', () => {
+  test('한국어만 있는 글은 영어 · 일본어 목소리로 보내지 않고 다 읽은 것처럼 끝내요 · 섞인 글은 한글만 빼요', () => {
+    const end = jest.fn();
+    speak('명사', { onEnd: end });
+    expect(calls).toEqual([]);
+    expect(end).toHaveBeenCalledWith('done');
+    speak("I'm 서현.");
+    expect(last().text).toBe("I'm.");
+    // 리스닝 룸 한국어 뜻은 그대로 읽어요
+    stopSpeaking();
+    jest.advanceTimersByTime(100);
+    speak('리포트 제출 방법', { language: 'ko-KR' });
+    expect(last().text).toBe('리포트 제출 방법');
+  });
+
+  test('이어 읽기: 한국어 줄은 건너뛰고 다음 줄로', () => {
+    const fin = jest.fn();
+    readLines(['a', '한국어', 'b'], { onFinish: fin });
+    last().opts.onDone?.();
+    jest.advanceTimersByTime(250);
+    jest.advanceTimersByTime(250);
+    expect(calls.map((c) => c.text)).toEqual(['a', 'b']);
+  });
+
+  test('낱말 카드의 괄호 읽기는 한 번만 읽어요 (食べる (たべる) → 食べる)', () => {
+    expect(voiceTextOf('食べる (たべる)')).toBe('食べる');
+    expect(voiceTextOf('お茶（おちゃ）')).toBe('お茶');
+    expect(voiceTextOf('Hello (hi)')).toBe('Hello (hi)');
+  });
+
+  test('줄마다 목소리 (전체 듣기도 줄 듣기와 같은 목소리)', () => {
+    readLines(['a', 'b'], { voice: (l) => `v-${l}` });
+    expect(last().opts).toMatchObject({ voice: 'v-a' });
+  });
+
+  test('speakLater: 그사이 멈추거나(다음 문제) 다른 줄을 읽기 시작하면 읽지 않아요', () => {
+    const run = jest.fn();
+    speakLater(run, 500);
+    stopSpeaking();
+    jest.advanceTimersByTime(600);
+    expect(run).not.toHaveBeenCalled();
+    speakLater(run, 500);
+    speak('tap');
+    jest.advanceTimersByTime(600);
+    expect(run).not.toHaveBeenCalled();
+    speakLater(run, 500);
+    jest.advanceTimersByTime(600);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  test('stopIfSaying: 같은 글을 읽는 중이면 멈추고 true · 다른 글이면 그대로', () => {
+    speak('same');
+    expect(stopIfSaying('other')).toBe(false);
+    expect(isSpeaking()).toBe(true);
+    expect(stopIfSaying('same')).toBe(true);
+    expect(isSpeaking()).toBe(false);
   });
 });

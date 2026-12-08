@@ -79,6 +79,7 @@ export const memberOf = (m: EventMember): Member => ({
   hi: m.greeting ?? '',
   me: m.me,
   uri: m.avatarPath,
+  code: m.code,
 });
 
 /** 함께하는 멤버 — 주최가 맨 앞, 그다음 먼저 신청한 순 (서버 순서) */

@@ -31,6 +31,8 @@ import { seeAt } from '@/lib/see';
 const CARD_EX = ['NEW', 'MEET'];
 
 const MEET_MAX = 7; // 오늘부터 1주 뒤까지 (프로토타입 MEET_MAX)
+/** 상세 주소 최대 글자 (서버 MobileHangoutV2CreateRequest placeDetail) */
+const ADDR2_MAX = 100;
 /** 정원 (나 포함) — 직접 정해요 */
 const CAP_MIN = 2;
 const CAP_MAX = 20;
@@ -189,7 +191,7 @@ export default function NewMeet() {
           <PlacePicker value={place} onChange={setPlace} />
         </Field>
       </JumpField>
-      <TextField label="상세 주소 · 직접 적어요 (선택)" value={addr2} onChangeText={setAddr2} placeholder="예) 3층 창가 긴 테이블 · 입구에서 오른쪽" />
+      <TextField label="상세 주소 · 직접 적어요 (선택)" value={addr2} onChangeText={setAddr2} maxLength={ADDR2_MAX} placeholder="예) 3층 창가 긴 테이블 · 입구에서 오른쪽" />
       <Field label="정원 · 나 포함" req>
         <CountPicker value={cap} presets={[4, 6, 8, 10]} min={CAP_MIN} max={CAP_MAX} typable anyLabel="무관" onChange={setCap} />
       </Field>

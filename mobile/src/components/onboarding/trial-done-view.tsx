@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
 import { useCallback } from 'react';
-import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
 import { FOOT } from '@/components/ui/foot';
 
@@ -32,6 +32,8 @@ export function TrialDoneView({ booking: b, button, onDone }: { booking: TrialDr
 
   useFocusEffect(
     useCallback(() => {
+      // 뒤로 키는 안드로이드만 — 웹에서 BackHandler 를 부르면 콘솔 오류가 나고 개발 화면엔 빨간 오류 창이 확인 버튼을 덮었어요
+      if (Platform.OS !== 'android') return;
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         onDone();
         return true;

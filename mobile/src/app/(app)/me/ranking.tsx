@@ -254,7 +254,7 @@ export default function RankingScreen() {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={SCREEN.push} />
-      <TopBar title="랭킹 · 퀘스트" fallback="/my" backLabel="마이로 돌아가기" safeTop />
+      <TopBar title="랭킹 · 퀘스트" fallback="/my" safeTop />
       <ScrollView {...pull.scrollProps} contentContainerStyle={[styles.body, { paddingTop: 16, paddingBottom: insets.bottom + ScrollEnd }]}>
 
         <Appear kind="rise">

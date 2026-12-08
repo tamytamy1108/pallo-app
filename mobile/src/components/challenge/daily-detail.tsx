@@ -505,7 +505,8 @@ function CheckinRow({
   const like = useLikeChallengeVerification(c.id);
   const photo = v.thumbnailPaths[0] ?? v.imagePaths[0];
   return (
-    <Pressable onLongPress={me ? undefined : () => onReport(v.authorName)} delayLongPress={450} style={[styles.chf, i > 0 && styles.chfLine]}>
+    // 길게 누르기(신고 · 차단)만 받는 줄 — 웹에서 키보드로 가는 칸(tabindex 0)이 되면 안의 좋아요 · 댓글이 '버튼 안 버튼'이 돼요
+    <Pressable onLongPress={me ? undefined : () => onReport(v.authorName)} delayLongPress={450} tabIndex={-1} style={[styles.chf, i > 0 && styles.chfLine]}>
       <View style={styles.chfHd}>
         <ProfileTap name={v.authorName} onPress={profileOf(v.authorCode, me)}>
           <Face name={v.authorName} uri={v.authorAvatarPath} size={34} />

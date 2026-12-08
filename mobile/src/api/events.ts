@@ -78,12 +78,22 @@ export type ServerSurveyQuestion = {
   required: boolean;
   /** TEXT 최대 글자 수 */
   maxLength?: number;
+  /** TEXT 여러 줄로 적는 칸인지 (아니면 한 줄) */
+  multiline?: boolean;
   /** 선택형 보기 */
   options?: { id: string; label: string }[];
+  /** 선택형: '기타(직접 입력)'를 받는지 */
+  allowOther?: boolean;
+  /** MULTIPLE_CHOICE 최소 · 최대 고를 수 ('기타'도 하나로 세요 · null 이면 제한 없음). 넘거나 모자라면 신청이 400 */
+  minSelect?: number | null;
+  maxSelect?: number | null;
 };
 
-/** 답 하나 (문항 id → 값): TEXT=글 · SINGLE_CHOICE=보기 id · MULTIPLE_CHOICE=보기 id 배열. 답하지 않은 문항은 키를 빼요 */
-export type ServerSurveyAnswers = Record<string, string | string[]>;
+/** '기타'를 고른 선택형 답 — 고른 보기 id(하나만 고르는 문항은 빈 목록) + 직접 적은 글 (서버 SurveyAnswers.Choice) */
+export type ServerSurveyOther = { optionIds: string[]; other: string };
+
+/** 답 하나 (문항 id → 값): TEXT=글 · SINGLE_CHOICE=보기 id · MULTIPLE_CHOICE=보기 id 배열 · '기타'를 고르면 ServerSurveyOther. 답하지 않은 문항은 키를 빼요 */
+export type ServerSurveyAnswers = Record<string, string | string[] | ServerSurveyOther>;
 
 /** 백엔드 EventApplicationSurveyResponse — 참여 전 설문. open 이면 신청할 때 답해요. 마감된 설문은 내가 답한 경우에만 와요 */
 export type ServerApplicationSurvey = {

@@ -25,6 +25,7 @@ import { ListenCard, StepCard } from '@/components/library/unit-parts';
 import { Raised } from '@/components/ui/raised';
 
 import { Drop, SUB, useSay } from './parts';
+import { stopIfSaying } from '@/lib/tts';
 import { useQuizLevel, useSetQuizLevel } from './scene-store';
 import { TierPick } from './tier-pick';
 import { autoRuby, kanaRuby, noRuby } from '@/data/ja/furigana';
@@ -178,6 +179,8 @@ export function HubBody({ map, scene, onListen, onStep }: { map: SituationMap; s
                 onPress={() => {
                   if (open) {
                     setOpenMis(null);
+                    // 읽는 중에 접으면 읽기도 멈춰요 (듣기 = 재생 · 멈춤)
+                    stopIfSaying(m.lv[lv]);
                     return;
                   }
                   setOpenMis(i);

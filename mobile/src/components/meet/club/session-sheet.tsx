@@ -41,15 +41,26 @@ export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel
   const vac = server ? server.vacancyAlert : localVac;
   const myHi = server ? (server.people.find((m) => m.me)?.hi ?? '') : localHi;
   const onErr = (e: unknown) => showToast(apiErrorMessage(e));
-  /** 인사말 저장 · 지우기(빈 글) */
+  /** 인사말 저장 · 지우기(빈 글) — 끝나면 다른 인사 칸(번개 · 동아리)처럼 토스트로 알려요 */
   const saveHi = (t: string | null, after?: () => void) => {
     if (!q) return;
+    const said = !t ? '인사말을 지웠어요' : myHi ? '인사말을 수정했어요' : '인사말을 남겼어요';
     if (!server) {
       setText('shi', q.id, t);
       after?.();
+      showToast(said);
       return;
     }
-    greetM.mutate({ meetingId: server.meetingId, greeting: t ?? '' }, { onSuccess: () => after?.(), onError: onErr });
+    greetM.mutate(
+      { meetingId: server.meetingId, greeting: t ?? '' },
+      {
+        onSuccess: () => {
+          after?.();
+          showToast(said);
+        },
+        onError: onErr,
+      },
+    );
   };
   const [edit, setEdit] = useState(false);
   const [done, setDone] = useState(false);

@@ -6,6 +6,7 @@ import { useThumbGap } from '@/components/lesson/use-thumb-gap';
 import { AnswerCards, makeWordBank, WordBank, wordBankText } from '@/components/lesson/word-bank';
 import { GOOD_REACTIONS, pickOne } from '@/data/lessons';
 import { haptic, sfx } from '@/lib/feedback';
+import { speakLater } from '@/lib/tts';
 import { normalize } from '@/lib/words';
 
 import { Body, Foot, useRunner } from '../frame';
@@ -49,7 +50,8 @@ export function BuildBlock({ task: t }: { task: BuildTask34 }) {
     sfx(ok ? 'correct' : 'wrong');
     haptic(ok ? 'success' : 'error');
     const n = t.en.split(/\s+/).length;
-    setTimeout(() => sayEn(t.en, soundOff, 0.92), ok ? 200 : n * 110 + 450);
+    // 그사이 [다음] · [정답 듣기]를 누르면 읽지 않아요 (앞 문제 문장이 새 문제 위에서 읽히지 않게)
+    speakLater(() => sayEn(t.en, soundOff, 0.92), ok ? 200 : n * 110 + 450);
   };
 
   return (

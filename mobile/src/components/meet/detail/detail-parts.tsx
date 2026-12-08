@@ -48,11 +48,11 @@ export function InfoRow({ icon, main, sub, end, first }: { icon: IconName; main:
  * 호스트 줄 (정보 줄 안): 아이콘 자리에 호스트 얼굴(왕관) · 이름 · 지점(또는 sub) · [프로필 ›]. 누르면 그 사람 프로필.
  * 내가 호스트면 누르지 않아요.
  */
-export function HostRow({ name, branch, sub, me = false, uri }: { name: string; branch: string; sub?: string; me?: boolean; /** 서버 합성 얼굴 이미지 주소 */ uri?: string | null }) {
+export function HostRow({ name, code, branch, sub, me = false, uri }: { name: string; /** 호스트 회원 code (서버) — 없으면 이름으로 (기기 예시) */ code?: string; branch: string; sub?: string; me?: boolean; /** 서버 합성 얼굴 이미지 주소 */ uri?: string | null }) {
   return (
     <Pressable
       disabled={me}
-      onPress={() => router.push(`/me/profile/${encodeURIComponent(name)}`)}
+      onPress={() => router.push(`/me/profile/${encodeURIComponent(code ?? name)}`)}
       accessibilityRole={me ? undefined : 'button'}
       accessibilityLabel={me ? `호스트 ${name} · 나` : `호스트 ${name} 프로필 보기`}
       style={({ pressed }) => [styles.row, styles.rowLine, styles.hostRow, pressed && styles.hostPressed]}>
@@ -119,22 +119,38 @@ export function MemberRow({ m, first, tail }: { m: Member; first?: boolean; tail
   const kind = meetRoleKind(m.t);
   // '호스트 · 나' → HOST 태그 + '나'
   const rest = kind ? (m.t?.includes('나') ? '나' : '') : m.t;
-  return (
-    <Pressable
-      disabled={m.me}
-      onPress={() => router.push(`/me/profile/${encodeURIComponent(m.n)}`)}
-      accessibilityRole={m.me ? undefined : 'button'}
-      accessibilityLabel={m.me ? undefined : `${m.n} 프로필`}
-      style={[styles.mrow, !first && styles.rowLine]}>
-      <CrownFace name={m.n} uri={m.uri} me={m.me} role={m.t} />
-      <View style={styles.mi}>
-        <View style={styles.mh}>
-          <PText style={styles.mb}>{m.n}</PText>
-          {kind ? <RoleTag kind={kind} /> : null}
-          {rest ? <PText style={styles.mem}>{rest}</PText> : null}
-          <PText style={styles.ms}>{m.b}</PText>
+  const profile = {
+    disabled: m.me,
+    onPress: () => router.push(`/me/profile/${encodeURIComponent(m.code ?? m.n)}`),
+    accessibilityRole: m.me ? undefined : ('button' as const),
+    accessibilityLabel: m.me ? undefined : `${m.n} 프로필`,
+  };
+  const face = <CrownFace name={m.n} uri={m.uri} me={m.me} role={m.t} />;
+  const head = (
+    <View style={styles.mh}>
+      <PText style={styles.mb}>{m.n}</PText>
+      {kind ? <RoleTag kind={kind} /> : null}
+      {rest ? <PText style={styles.mem}>{rest}</PText> : null}
+      <PText style={styles.ms}>{m.b}</PText>
+    </View>
+  );
+  // 아래 칸(tail)에 누르는 것(수락 · 거절 · 인사 칸)이 있으면 프로필 누르는 곳을 얼굴 · 이름 줄로 나눠요 — 버튼 안에 버튼이면 웹 HTML 오류 · 누르는 곳이 헷갈려요
+  if (tail)
+    return (
+      <View style={[styles.mrow, !first && styles.rowLine]}>
+        <Pressable {...profile}>{face}</Pressable>
+        <View style={styles.mi}>
+          <Pressable {...profile}>{head}</Pressable>
+          {tail}
         </View>
-        {tail ?? (m.hi ? <PText style={[styles.mp, keepAll]}>{m.hi}</PText> : m.me ? <PText style={[styles.mp, styles.nohi]}>아직 인사를 안 남겼어요</PText> : null)}
+      </View>
+    );
+  return (
+    <Pressable {...profile} style={[styles.mrow, !first && styles.rowLine]}>
+      {face}
+      <View style={styles.mi}>
+        {head}
+        {m.hi ? <PText style={[styles.mp, keepAll]}>{m.hi}</PText> : m.me ? <PText style={[styles.mp, styles.nohi]}>아직 인사를 안 남겼어요</PText> : null}
       </View>
     </Pressable>
   );
@@ -229,8 +245,9 @@ export function MemberSection({ title, members, club, ended, onHi, onHiDel }: { 
 /**
  * 참여 신청 (번개 호스트만 · 승인제). 한 줄 = 신청한 사람 + [수락][거절].
  * 수락하면 '함께하는 멤버'로 들어가고 그 사람에게 장소 · 주소가 보여요. 맞는 API: GET · POST /hangouts/{id}/join-requests
+ * onDecide 는 그 줄(Member)을 넘겨요 — 서버 신청은 rid(신청 id)로 답해요 (닉네임은 겹칠 수 있어서 이름으로 찾지 않아요)
  */
-export function JoinRequestSection({ members, onDecide, title = true, onManage }: { members: Member[]; onDecide: (name: string, ok: boolean) => void; title?: boolean; onManage?: () => void }) {
+export function JoinRequestSection({ members, onDecide, title = true, onManage }: { members: Member[]; onDecide: (r: Member, ok: boolean) => void; title?: boolean; onManage?: () => void }) {
   if (!members.length) return null;
   return (
     <>
@@ -244,13 +261,13 @@ export function JoinRequestSection({ members, onDecide, title = true, onManage }
       <View>
         {members.map((m, i) => (
           <MemberRow
-            key={m.n}
+            key={m.rid ?? m.n}
             m={m}
             first={i === 0}
             tail={
               <View style={styles.reqAct}>
-                <LgButton label="수락" height={34} fontSize={13} onPress={() => onDecide(m.n, true)} accessibilityLabel={`${m.n}님 수락`} />
-                <LgButton label="거절" variant="wh" height={34} fontSize={13} onPress={() => onDecide(m.n, false)} accessibilityLabel={`${m.n}님 거절`} />
+                <LgButton label="수락" height={34} fontSize={13} onPress={() => onDecide(m, true)} accessibilityLabel={`${m.n}님 수락`} />
+                <LgButton label="거절" variant="wh" height={34} fontSize={13} onPress={() => onDecide(m, false)} accessibilityLabel={`${m.n}님 거절`} />
               </View>
             }
           />

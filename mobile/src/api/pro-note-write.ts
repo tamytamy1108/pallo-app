@@ -90,6 +90,8 @@ export type WriteNote = {
   farewell?: string | null;
 };
 
+/** 질문 길이 상한 — 백엔드 ProsNoteQuestion.MAX_LENGTH 와 같아요 (넘기면 400) */
+export const QUESTION_MAX = 300;
 /** 반에 남길 인사 길이 상한 — 백엔드 ProsNote.FAREWELL_MAX 와 같아요 */
 export const FAREWELL_MAX = 200;
 
@@ -189,14 +191,24 @@ export function sendNote(noteId: string, opts: { excludeFailed?: boolean; farewe
 }
 
 /**
+ * 카메라가 읽은 테이블 QR → 테이블 코드. 인쇄된 QR 은 코드가 아니라 링크(`{앱 주소}/study/table/{코드}`)예요.
+ * v1 GET /tables/{코드} 는 코드만 받아서(링크를 넣으면 `/` 가 섞여 400 · 404) 링크면 코드만 뽑아요.
+ * 서버 TableQrCodes.fromScanned 와 같은 규칙 — 링크가 아니면 읽은 값 전체가 코드(사람이 옮겨 적은 경우).
+ */
+export const tableCodeOf = (scanned: string) => {
+  const value = scanned.trim();
+  return /\/study\/table\/([A-Za-z0-9]+)\/?$/.exec(value)?.[1] ?? value;
+};
+
+/**
  * 자리 이동 — 이미 출석한 회차에서 다른 테이블 QR 을 찍어요. 이어 쓰기는 없어요(사용자 결정 2026-12-01).
  * 서버(옛 앱 v1 규칙 그대로): 쓰던 노트는 옛 테이블 출석자에게 보내고(AI 답을 못 받은 질문은 빼요), 질문이 없으면 지워요.
  * 새 자리에서 프로면 새 노트를 열어 id 를 줘요.
- * 백엔드를 고치지 않으려고 v1 길을 불러요: GET /tables/{qr} → 테이블 id, PUT /study/sessions/{sessionId}/check-in/seat {tableId, role}.
+ * 백엔드를 고치지 않으려고 v1 길을 불러요: GET /tables/{코드} → 테이블 id, PUT /study/sessions/{sessionId}/check-in/seat {tableId, role}.
  */
 export async function moveSeat(sessionId: string, qr: string, role: 'LEADER' | 'MEMBER'): Promise<SeatMoveResult> {
   if (apiConfig.useMock) return mock('proNoteMoveSeat', () => mockMoveSeat(role));
-  const table = await httpV1.get<{ tableId: number; tableName: string }>(`/tables/${q(qr)}`);
+  const table = await httpV1.get<{ tableId: number; tableName: string }>(`/tables/${q(tableCodeOf(qr))}`);
   const res = await httpV1.put<{ prosNoteId: string | null }>(`/study/sessions/${q(sessionId)}/check-in/seat`, { tableId: table.tableId, role });
   return { tableName: table.tableName, prosNoteId: res.prosNoteId ?? null };
 }

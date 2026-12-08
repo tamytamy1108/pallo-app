@@ -6,7 +6,7 @@
 import { EVENT_ADDR, EVENT_DESC, EVENTS, eventContact, SURVEY_LIB, SURVEY_SETS, type EventItem, type SurveyQuestion } from '@/data/events';
 import { daysUntil, isPast, MONTHS, WEEK, won } from '@/data/meet';
 import type { ServerApplicationSurvey, ServerEvent, ServerSurveyAnswers } from '@/api/events';
-import type { SurveyAnswers } from '@/components/meet/meet-store';
+import type { SurveyAnswers, SurveyOther } from '@/components/meet/meet-store';
 import { cardWordsOf, knownDesign } from '@/data/poster-colors';
 
 export const findEvent = (id: string) => EVENTS.find((e) => e.id === id);
@@ -70,11 +70,18 @@ function surveyFields(s: ServerApplicationSurvey | null | undefined): Pick<Event
       optIds: (q.options ?? []).map((o) => o.id),
       req: q.required,
       max: q.maxLength,
+      multiline: q.multiline || undefined,
+      other: q.allowOther || undefined,
+      minSel: q.minSelect ?? undefined,
+      maxSel: q.maxSelect ?? undefined,
     }));
   return { surveyQs: qs, surveyOpen: s.open, myAnswers: s.myAnswers ? fromServerAnswers(qs, s.myAnswers) : undefined };
 }
 
-/** 앱 답(질문 순서 → 보기 순서 · 글) → 서버 답(문항 id → 보기 id · 글). 빈 답은 빼요 */
+/** '기타'를 고른 답인지 */
+export const isSurveyOther = (a: SurveyAnswers[number] | undefined): a is SurveyOther => typeof a === 'object' && !Array.isArray(a);
+
+/** 앱 답(질문 순서 → 보기 순서 · 글) → 서버 답(문항 id → 보기 id · 글 · '기타'는 { optionIds, other }). 빈 답은 빼요 */
 export function toServerAnswers(Q: SurveyQuestion[], A: SurveyAnswers): ServerSurveyAnswers {
   const out: ServerSurveyAnswers = {};
   Q.forEach((q, i) => {
@@ -82,6 +89,12 @@ export function toServerAnswers(Q: SurveyQuestion[], A: SurveyAnswers): ServerSu
     if (!q.id) return;
     if (q.t === 'text') {
       if (typeof a === 'string' && a.trim()) out[q.id] = a.trim();
+    } else if (isSurveyOther(a)) {
+      // '기타' — 글이 비었으면 고른 보기만 보내요 (서버도 빈 기타는 없는 답으로 쳐요)
+      const ids = q.t === 'multi' ? a.picks.flatMap((j) => (q.optIds?.[j] ? [q.optIds[j]] : [])) : [];
+      const other = a.other.trim();
+      if (other) out[q.id] = { optionIds: ids, other };
+      else if (ids.length) out[q.id] = ids;
     } else if (q.t === 'multi') {
       if (Array.isArray(a) && a.length) out[q.id] = a.map((j) => q.optIds?.[j] ?? '');
     } else if (typeof a === 'number' && q.optIds?.[a]) {
@@ -97,6 +110,12 @@ function fromServerAnswers(Q: SurveyQuestion[], raw: ServerSurveyAnswers): Surve
   Q.forEach((q, i) => {
     const v = q.id ? raw[q.id] : undefined;
     if (v == null) return;
+    // '기타'를 고른 답 { optionIds, other }
+    if (typeof v === 'object' && !Array.isArray(v)) {
+      const picks = q.t === 'multi' ? v.optionIds.map((id) => q.optIds?.indexOf(id) ?? -1).filter((j) => j >= 0) : [];
+      out[i] = { picks, other: v.other };
+      return;
+    }
     if (q.t === 'text') {
       if (typeof v === 'string') out[i] = v;
     } else if (q.t === 'multi') {

@@ -248,7 +248,8 @@ export function useMyHangoutJoinRequests() {
           hangoutId: g.hangoutId,
           title: g.title,
           when: `${MONTHS.indexOf(p.mon) + 1}월 ${Number(p.day)}일 ${p.wd} · ${dday(p)}`,
-          members: g.requests.map((r, i) => ({ n: r.memberName, c: REQ_COLORS[i % REQ_COLORS.length], b: g.branchName, t: '참여 신청', hi: '', uri: r.avatarPath })),
+          // rid: 수락 · 거절은 신청 id 로 (닉네임은 겹칠 수 있어요)
+          members: g.requests.map((r, i) => ({ n: r.memberName, c: REQ_COLORS[i % REQ_COLORS.length], b: g.branchName, t: '참여 신청', hi: '', uri: r.avatarPath, rid: r.id, code: r.memberCode })),
           rows: g.requests,
         };
       }),
@@ -290,6 +291,7 @@ export function useHangoutMembers(d: HangoutDetail): Member[] {
         hi: p.greeting ?? '',
         me: (!!myCode && p.code === myCode) || (d.viewerRole === 'HOST' && p.role === 'HOST') || undefined,
         uri: p.avatarPath,
+        code: p.code,
       })),
     [d.participants, d.branchName, d.viewerRole, myCode],
   );

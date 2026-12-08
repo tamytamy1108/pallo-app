@@ -16,7 +16,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { useStill } from '@/lib/motion';
-import { afterVoices, speak, stopSpeaking } from '@/lib/tts';
+import { afterVoices, speak, stopIfSaying, stopSpeaking } from '@/lib/tts';
 import { baseVoice, castOf } from '@/components/lesson/voice';
 import { useIsSaved, toggleExpression } from '@/state/expressions';
 import { WordHead } from '@/components/lesson/word-head';
@@ -46,6 +46,8 @@ export function sayEn(text: string, soundOff: boolean, rate = 0.92, onDone?: () 
     onDone?.();
     return;
   }
+  // 같은 글을 읽는 중에 다시 누르면 멈춰요 (듣기 단추 = 재생 · 멈춤 · Lv.0~2 · 상황 맵과 같아요)
+  if (stopIfSaying(text)) return;
   // 다 읽었거나 저절로 끊겨도 onDone (그래야 '말 시작까지' 시계가 멈춰 있지 않아요). 우리가 멈추거나 다른 소리가 끼어들면 안 불러요
   // who: 말하는 인물 (Logan · Aiden 은 남자 목소리 …) — 없으면 기본 목소리
   afterVoices(() => {

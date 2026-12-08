@@ -309,6 +309,7 @@ export function clubOfDetail(d: ClubDetail): Club {
     max: d.maxMembers ?? 0,
     cond: '',
     host: d.hostName,
+    hostCode: d.hostCode,
     hostFace: d.hostAvatarPath,
     hostStats: d.hostStats ?? null,
     handover: d.hostHandover ?? null,
@@ -319,7 +320,11 @@ export function clubOfDetail(d: ClubDetail): Club {
     mine: d.viewerRole === 'HOST',
     wait: d.status === 'PENDING',
     rejected: d.status === 'REJECTED' ? { reason: d.rejectionReason ?? '', at: 0 } : undefined,
-    closed: d.status === 'CLOSED' || d.status === 'SUSPENDED' ? { at: 0, by: 'admin', reason: d.statusReason ?? undefined } : undefined,
+    // 방장이 닫으면(POST /clubs/{id}/close) 서버는 사유 없이 CLOSED 만 — 관리자 닫기 · 일시 중지는 사유가 꼭 있어요
+    closed:
+      d.status === 'CLOSED' || d.status === 'SUSPENDED'
+        ? { at: 0, by: d.status === 'SUSPENDED' || d.statusReason ? 'admin' : 'host', reason: d.statusReason ?? undefined }
+        : undefined,
     viewer: d.viewerRole,
     ...planFieldsOf(d, d.branchName ?? ''),
     posters: posters.length ? posters : undefined,

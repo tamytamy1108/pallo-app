@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ProfileTap } from '@/components/common/profile-tap';
+import { openProfile, ProfileTap } from '@/components/common/profile-tap';
 import { StyleSheet, View } from 'react-native';
 
 import { keepAll } from '@/components/common/sheet-parts';
@@ -56,7 +56,7 @@ export function ClubHome({ c, inC, block, members, recs, myBranch, onSession, on
         <InfoRow first icon="cal" main={whenMain} sub={whenSub} />
         <InfoRow icon="pin" main={joinDots(c.br, c.reg)} sub={clubLangLine(c)} />
         <InfoRow icon="users" main={`멤버 ${members.length}명`} sub={clubCapLine(c)} />
-        <HostRow name={c.mine ? me.name : host} uri={c.hostFace} branch={c.br} me={!!c.mine} sub={c.br} />
+        <HostRow name={c.mine ? me.name : host} code={c.hostCode} uri={c.hostFace} branch={c.br} me={!!c.mine} sub={c.br} />
         <InfoRow icon="check" main={`가입 조건 · ${c.cond}`} sub={block ?? '신청하면 호스트가 확인하고 가입돼요'} />
       </InfoRows>
 
@@ -79,7 +79,7 @@ export function ClubHome({ c, inC, block, members, recs, myBranch, onSession, on
       <DSec>호스트 소개</DSec>
       <View style={styles.host}>
         <View style={styles.hd}>
-          <ProfileTap name={host}>
+          <ProfileTap name={host} onPress={c.hostCode ? () => openProfile(c.hostCode ?? '') : undefined}>
             <CrownFace name={host} uri={c.hostFace} size={44} role="호스트" />
           </ProfileTap>
           <View>

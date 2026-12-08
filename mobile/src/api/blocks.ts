@@ -49,6 +49,9 @@ export function setBlocked(member: { code: string; name: string }, on: boolean, 
   return on ? http.put<void>(path, { reason: reason ?? null }) : http.delete<void>(path);
 }
 
+/** 가짜 서버: 차단한 멤버 code — 가짜 커뮤니티 피드도 실서버처럼 그 사람 글을 빼요 (api/use-community) */
+export const mockBlockedCodes = () => mockBlocks.get().map((m) => m.code);
+
 /** 가짜 서버에 차단을 미리 넣어 두기 (스토리북 · 테스트 준비용) — 이름이 code 자리에 들어가요 */
 export function seedMockBlock(name: string) {
   mockBlocks.set((s) => (s.some((m) => m.code === name) ? s : [...s, { code: name, displayName: name, avatarPath: null }]));

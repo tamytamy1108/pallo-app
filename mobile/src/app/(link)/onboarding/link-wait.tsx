@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
 import { FOOT } from '@/components/ui/foot';
 
@@ -46,6 +46,8 @@ export default function LinkWaitScreen() {
   }, [complete, inOnboarding]);
 
   useEffect(() => {
+    // 뒤로 키는 안드로이드만 (웹에서 BackHandler 는 콘솔 오류)
+    if (Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       start();
       return true;

@@ -51,6 +51,9 @@ blockWebInputZoom();
  * 가장 바깥 틀: 글꼴과 로그인 상태가 정해진 뒤 화면을 보여 줘요.
  * 서버 데이터(TanStack Query) · 로그인 상태는 ApiProvider 가 감싸요 (src/api).
  */
+/** 화면을 그리다 오류가 나면 흰 화면 대신 [다시 시도] · [홈으로] 칸 (components/common/screen-error) */
+export { ScreenError as ErrorBoundary } from '@/components/common/screen-error';
+
 export default function RootLayout() {
   return (
     <ApiProvider>

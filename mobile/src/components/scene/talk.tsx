@@ -18,7 +18,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { Appear } from '@/components/ui/appear';
 import { HugView } from '@/components/ui/hug-text';
 import { showToast } from '@/components/ui/toast';
-import { PText } from '@/components/ui/text';
+import { PText, stripRuby } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors, ScrollEnd } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
@@ -353,7 +353,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
                         setMode('write');
                       }}
                       accessibilityRole="button"
-                      accessibilityLabel={x}
+                      accessibilityLabel={stripRuby(x)}
                       style={styles.ex}>
                       <PText style={styles.exText}>{x}</PText>
                     </Pressable>

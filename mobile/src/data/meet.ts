@@ -101,6 +101,8 @@ export type Club = {
   max: number;
   cond: string;
   host: string;
+  /** 호스트 회원 code (서버 동아리만 — 얼굴을 누르면 이 code 로 프로필) */
+  hostCode?: string;
   /** 호스트 서버 합성 얼굴 이미지 주소 (서버 동아리만) */
   hostFace?: string | null;
   /** 호스트 소개 숫자 (서버 동아리만 — 서버가 센 값). 없으면 예시 숫자 */

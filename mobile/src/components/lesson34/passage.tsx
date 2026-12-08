@@ -6,6 +6,7 @@ import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { readLines } from '@/lib/tts';
+import { baseVoice } from '@/components/lesson/voice';
 
 import { PCard, Tool } from './pages/common';
 import { Spk, SUB } from './ui';
@@ -41,6 +42,8 @@ export function Passage({ kicker, title, sub, lines, withKo, soundOff, hl }: { k
       lines.map(([en]) => en),
       {
         rate: () => SPEEDS[speedRef.current][1],
+        // 줄마다 듣기(Spk)와 같은 기본 읽기 목소리
+        voice: baseVoice,
         onLine: setNow,
         onFinish: () => {
           cancel.current = null;

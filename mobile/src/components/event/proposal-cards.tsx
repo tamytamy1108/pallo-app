@@ -282,7 +282,8 @@ export function ProposalCard({
         <PText numberOfLines={1} style={styles.t}>
           {q.title}
         </PText>
-        <PText numberOfLines={1} style={styles.s}>
+        {/* 지점 · 희망 날짜 · 시간 · 분류는 길면 다음 줄로 ('… 희…' 로 잘려 분류가 안 보였어요 · 이벤트 목록 줄과 같은 규칙) */}
+        <PText numberOfLines={2} style={[styles.s, keepAll]}>
           {joinDots(withJeom(q.br), when, q.cat)}
         </PText>
         <PText style={[styles.st, statusOf(q) === 'REJECTED' && { color: Colors.inkSub }]}>

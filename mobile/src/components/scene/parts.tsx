@@ -15,14 +15,14 @@ import { staffLookOf } from '@/data/staff-looks';
 import { BAND_KO, FeedbackBand } from '@/components/lesson/feedback-band';
 import { GhostButton, L, SaveButton, SpeakerButton, YellowButton } from '@/components/lesson/lesson-ui';
 import { StudyButton } from '@/components/ui/study-button';
-import { PText } from '@/components/ui/text';
+import { PText, stripRuby } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { toggleExpression, useIsSaved } from '@/state/expressions';
 import { isJaText } from '@/lib/study-lang';
-import { afterVoices, speak } from '@/lib/tts';
+import { afterVoices, speak, stopIfSaying } from '@/lib/tts';
 import type { GlossChunk, GlossScript } from '@/data/scenes/ja-gloss';
 
 import { GlossLine } from './gloss-line';
@@ -45,6 +45,8 @@ const SAY_SPEED = 1.12;
 export function useSay() {
   const { noListen } = useLearnPrefs();
   return (text: string, rate = 0.95, who?: string, onEnd?: () => void) => {
+    // 같은 글을 읽는 중에 다시 누르면 멈춰요 (듣기 단추 = 재생 · 멈춤 · 레슨 say 와 같아요)
+    if (stopIfSaying(text)) return;
     if (noListen) {
       if (onEnd) setTimeout(onEnd, 300);
       return;
@@ -183,7 +185,7 @@ export function Opt({ label, sub, gloss, script, state, onPress }: { label: stri
   const locked = state !== 'idle';
   return (
     <Animated.View style={moved}>
-      <Pressable onPress={onPress} disabled={locked} accessibilityRole="button" accessibilityLabel={sub ? `${label} ${sub}` : label} accessibilityState={{ disabled: locked, selected: right }}>
+      <Pressable onPress={onPress} disabled={locked} accessibilityRole="button" accessibilityLabel={stripRuby(sub ? `${label} ${sub}` : label)} accessibilityState={{ disabled: locked, selected: right }}>
         {({ pressed }) => (
           <View style={StyleSheet.flatten([styles.opt, pressed && !locked && styles.optDown, right && styles.optRight, wrong && styles.optWrong])}>
             {gloss ? (

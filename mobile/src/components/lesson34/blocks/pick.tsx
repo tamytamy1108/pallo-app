@@ -37,6 +37,7 @@ import {
   SUB,
   sayEn,
 } from "../ui";
+import { stripRuby } from '@/components/ui/text';
 
 /**
  * 고르기 (프로토타입 TKV.pick): 뜻 · O/X · 듣고 고르기 · 빈칸 · 말하기 대신 고르기(alt) · 제한 시간.
@@ -313,7 +314,7 @@ function PickInner({ t, from }: { t: PickTask; from?: SayTask }) {
                   disabled={done || miss.includes(i)}
                   onPress={() => choose(i)}
                   accessibilityRole="button"
-                  accessibilityLabel={t.opts[i]}
+                  accessibilityLabel={stripRuby(t.opts[i])}
                   accessibilityState={{
                     selected: sel === i,
                     disabled: done || miss.includes(i),

@@ -137,7 +137,20 @@ export const clubHost = (c: Club) => c.host.split(' ')[0];
 export const clubSpot = (c: Club): [string, string] => CLUB_SPOT[c.id] ?? [c.when.split(' · ')[1] || `${c.br} 근처`, '자세한 주소는 호스트가 정하면 보여요'];
 export const dayNames = (c: Club) => c.days.map((d) => WEEK[d]).join('·');
 
-export type Member = { n: string; c: string; b: string; t: string; hi: string; me?: boolean; /** 서버 합성 아바타 얼굴 이미지 주소 — 없으면 이름으로 지은 모습 */ uri?: string | null };
+export type Member = {
+  n: string;
+  c: string;
+  b: string;
+  t: string;
+  hi: string;
+  me?: boolean;
+  /** 서버 합성 아바타 얼굴 이미지 주소 — 없으면 이름으로 지은 모습 */
+  uri?: string | null;
+  /** 서버 참여 신청 줄 id — 수락 · 거절은 이 id 로 (닉네임은 겹칠 수 있어요). 기기 예시 신청은 없어요 */
+  rid?: number;
+  /** 회원 code (서버 멤버) — 누르면 이 code 로 프로필. 실서버 프로필은 code 로만 찾아요 (없으면 이름 · 기기 예시) */
+  code?: string;
+};
 
 /** 참여 신청한 사람 이름들 → 신청 줄 (얼굴 색 · 지점은 예시 멤버에서 찾고, 없으면 번개 지점) */
 export const reqMembers = (names: string[], br: string): Member[] =>

@@ -9,7 +9,7 @@ import { StyleSheet, View, type StyleProp, type ViewInstance, type ViewStyle } f
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
-import { ProfileTap } from '@/components/common/profile-tap';
+import { openProfile, ProfileTap } from '@/components/common/profile-tap';
 import { keepAll } from '@/components/common/sheet-parts';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -24,6 +24,8 @@ import { clubContent } from '../model';
 import { clubChatReadAt, isUnread, markClubChatRead, unreadCount, useClubChatReadAt } from './chat-read';
 import { Peek } from './club-parts';
 
+/** 메시지 한 개 최대 글자 (서버 ClubChatMessage.MAX_LENGTH) — 넘기면 서버가 400 으로 막아요 */
+const CHAT_MAX = 1000;
 /** '여기까지 읽었어요' 줄로 내려가기 전에 기다리는 시간 (탭을 바꿀 때 상세 틀의 스크롤이 끝나게) */
 const READ_LINE_SCROLL_DELAY = 350;
 
@@ -131,7 +133,7 @@ export function ClubChat({ c, inC, joined = inC, myName, docked = false, server 
     const kind = meetRoleKind(r);
     return (
       <View key={i} style={styles.msg}>
-        <ProfileTap name={m.n ?? ''}>
+        <ProfileTap name={m.n ?? ''} onPress={m.code && !m.me ? () => openProfile(m.code ?? '') : undefined}>
           <CrownFace name={m.n ?? ''} size={32} role={peek ? '' : r} />
         </ProfileTap>
         <View style={{ flexShrink: 1 }}>
@@ -235,7 +237,7 @@ export function ClubChatInput({ c, joined, myName, onSent, style, server = false
   };
   return (
     <View style={[styles.in, style]}>
-      <GrowInput value={v} onChangeText={setV} onSubmitEditing={send} submitBehavior="submit" maxLines={6} placeholder="멤버들에게 메시지 보내기" placeholderTextColor="#8C8597" style={styles.input} accessibilityLabel="채팅 메시지" returnKeyType="send" />
+      <GrowInput value={v} onChangeText={setV} onSubmitEditing={send} submitBehavior="submit" maxLines={6} maxLength={CHAT_MAX} placeholder="멤버들에게 메시지 보내기" placeholderTextColor="#8C8597" style={styles.input} accessibilityLabel="채팅 메시지" returnKeyType="send" />
       <Pressable onPress={send} accessibilityRole="button" accessibilityLabel="보내기" style={styles.send}>
         <Icon name="send" size={18} />
       </Pressable>

@@ -402,10 +402,19 @@ export function mockMyPage(): MyPage {
   };
 }
 
+/**
+ * 서버 멤버십 이용 기간은 정하지 않으면 null 이에요 (백엔드 UsagePeriod — 날짜 없이 바로 이용 중인 멤버십).
+ * 화면은 늘 날짜 글로 그려서(replaceAll) null 이면 마이 탭이 멈춰요 → 빈 글로 바꿔 받아요.
+ */
+type ServerStudy = Omit<MyPageStudy, 'startDate' | 'endDate'> & { startDate: string | null; endDate: string | null };
+const withDates = (s: ServerStudy): MyPageStudy => ({ ...s, startDate: s.startDate ?? '', endDate: s.endDate ?? '' });
+
 /** GET /me/mypage */
 export function fetchMyPage({ signal }: Opts = {}): Promise<MyPage> {
   if (apiConfig.useMock) return mock('myPage', mockMyPage);
-  return http.get('/me/mypage', { signal });
+  return http
+    .get<Omit<MyPage, 'study' | 'studies'> & { study: ServerStudy | null; studies?: ServerStudy[] | null }>('/me/mypage', { signal })
+    .then((p) => ({ ...p, study: p.study ? withDates(p.study) : null, studies: p.studies ? p.studies.map(withDates) : p.studies }));
 }
 
 /** 내 스터디 칸의 탭 하나 — 리딩 팀(프로) 또는 멤버십 하나 */

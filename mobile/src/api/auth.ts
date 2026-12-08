@@ -118,7 +118,7 @@ export async function signUpWithEmail(input: SignupInput): Promise<LoginResponse
   const res = apiConfig.useMock
     ? await mock('signup', () => {
         // 가짜 서버: 이 주소는 이미 가입한 이메일로 봐요 (409 화면 확인용)
-        if (input.email.toLowerCase() === 'taken@pallo.app') throw new ApiError({ kind: 'client', status: 409, code: 'duplicate', message: '이미 가입한 이메일이에요' });
+        if (input.email.toLowerCase() === 'taken@pallo.app') throw new ApiError({ kind: 'client', status: 409, code: 'duplicate_resource', message: '이미 가입한 이메일이에요' });
         return { accessToken: 'mock-email', refreshToken: 'mock-refresh' };
       })
     : await http.post<LoginResponse>('/auth/signup', input);

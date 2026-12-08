@@ -79,15 +79,13 @@ const STUDY = 'study';
 const DAILY_KEYS: readonly DailyCatKey[] = ['habit', 'health', 'move', 'morning', 'free'];
 /** 서버 분류 code → 예시 문구 · 카드 색을 고를 앱 분류 (같은 이름이 없으면 '자유') */
 const lookOf = (code: string): DailyCatKey => DAILY_KEYS.find((k) => k === code.toLowerCase()) ?? 'free';
-/** 기기 날짜 → 'YYYY-MM-DD' (UTC 로 바꾸지 않아요) */
-const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-/** 오늘부터 off 일 뒤 */
-const dayAfter = (off: number) => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + off);
-  return d;
-};
+/** 한국 시간(KST) — 서버가 시작일을 KST 오늘과 비교해요 */
+const KST_MS = 9 * 60 * 60 * 1000;
+/**
+ * 오늘(KST)부터 off 일 뒤 'YYYY-MM-DD'. 폰 시간대 날짜로 보내면 해외(시간대가 다른 폰)에서 '오늘 시작'이 KST 어제가 되어
+ * 서버가 지난 시작일로 막거나(400) 하루 밀린 기간으로 열렸어요
+ */
+const kstIsoAfter = (off: number) => new Date(Date.now() + KST_MS + off * 864e5).toISOString().slice(0, 10);
 /** 카드 문구 칸: 영어 · 스페인어 대문자 · 숫자 · 몇 가지 기호만 (data/challenge cleanChallengeCardWord) */
 const cleanPw = cleanChallengeCardWord;
 
@@ -209,8 +207,8 @@ export function NewChallengeSheet({
           title: name.trim(),
           category: cat,
           description: bulletClean(guide).trim(),
-          startDate: isoOf(dayAfter(plan.off)),
-          endDate: isoOf(dayAfter(plan.off + plan.D - 1)),
+          startDate: kstIsoAfter(plan.off),
+          endDate: kstIsoAfter(plan.off + plan.D - 1),
           verifyTimesPerWeek: weekly ? n : null,
           verifyMethod: photo ? 'PHOTO_AND_TEXT' : 'TEXT_ONLY',
           card: made ? { color: made.color, words: made.words.map((w) => w.trim()), design: made.design ?? null } : null,

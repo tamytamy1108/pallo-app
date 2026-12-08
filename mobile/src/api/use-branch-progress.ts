@@ -20,12 +20,15 @@ export type BranchProgress = {
   trial: TrialBooking | null;
 };
 
+/** 체험 언어 (ENGLISH · JAPANESE · en · ja 모두 · 모르면 영어) — 바꾸기는 state/onboarding toStudyLang 한 곳 */
+const trialLang = (code: string) => toStudyLang(code) ?? 'en';
+
 export function toBranchProgress(s: BranchSummary): BranchProgress {
   const t = s.upcomingTrials[0];
   return {
     pending: s.pendingLinks[0] ?? null,
     rejected: s.rejectedLinks[0] ?? null,
-    trial: t ? { branch: t.branchName, day: t.date, time: t.time, lang: toStudyLang(t.languageCode) ?? 'en', tel: t.branchPhone } : null,
+    trial: t ? { branch: t.branchName, day: t.date, time: t.time, lang: trialLang(t.languageCode), tel: t.branchPhone } : null,
   };
 }
 

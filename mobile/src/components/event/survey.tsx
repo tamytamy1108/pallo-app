@@ -4,37 +4,71 @@ import Svg, { Path } from 'react-native-svg';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
+import { isSurveyOther } from '@/components/event/event-model';
 import type { SurveyAnswers } from '@/components/meet/meet-store';
 import { Icon } from '@/components/meet/icons';
 import { PText } from '@/components/ui/text';
+import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import type { SurveyQuestion } from '@/data/events';
 import { sfx } from '@/lib/feedback';
 import { useRevealNext } from '@/components/ui/form-scroll';
 
-/** 필수(*) 질문에 다 답했는지 (프로토타입 svDone) */
+/** 선택 '기타' 보기 글 최대 (서버 SurveyDefinition.MAX_OPTION_LABEL) */
+const OTHER_MAX = 100;
+/** 선택형 끝 '기타' 보기 (allowOther 문항만) */
+const OTHER = '기타';
+/** '기타' 줄 key — 주최가 만든 보기 이름이 '기타'여도 겹치지 않게 */
+const OTHER_KEY = '__other__';
+
+const isOther = isSurveyOther;
+/** 고른 보기 번호들 ('기타'는 빼고) */
+const picksOf = (a: SurveyAnswers[number] | undefined): number[] => (isOther(a) ? a.picks : Array.isArray(a) ? a : typeof a === 'number' ? [a] : []);
+/** 고른 수 — 글을 적은 '기타'도 하나로 세요 (서버와 같게 · 빈 기타는 답이 아니에요) */
+const pickCount = (a: SurveyAnswers[number] | undefined) => picksOf(a).length + (isOther(a) && a.other.trim() ? 1 : 0);
+
+/**
+ * 보낼 수 있는지 (프로토타입 svDone): 필수(*) 질문에 다 답했고, 여럿 고르는 질문은 고른 수가 최소 · 최대 안인지
+ * (답했으면 필수가 아니어도 최소 수를 봐요 — 서버가 400 으로 막아요)
+ */
 export const surveyDone = (Q: SurveyQuestion[], A: SurveyAnswers) =>
   Q.every((q, i) => {
     const a = A[i];
-    if (!q.req) return true;
-    if (q.t === 'text') return typeof a === 'string' && !!a.trim();
-    if (q.t === 'multi') return Array.isArray(a) && a.length > 0;
-    return typeof a === 'number';
+    if (q.t === 'text') return !q.req || (typeof a === 'string' && !!a.trim());
+    const n = pickCount(a);
+    if (q.t === 'multi' && n > 0 && ((q.minSel && n < q.minSel) || (q.maxSel && n > q.maxSel))) return false;
+    return !q.req || n > 0;
   });
 
-/** 내가 보낸 답을 [질문, 답] 으로 (프로토타입 svAnsText) */
+/** 내가 보낸 답을 [질문, 답] 으로 (프로토타입 svAnsText) — '기타'는 '기타 · 적은 글' */
 export const surveyAnswerLines = (Q: SurveyQuestion[], A: SurveyAnswers) =>
   Q.map((q, i): [string, string] => {
     const a = A[i];
-    const v = q.t === 'text' ? (typeof a === 'string' ? a.trim() : '') : q.t === 'multi' ? (Array.isArray(a) ? a.map((j) => q.opts[j]).join(', ') : '') : typeof a === 'number' ? q.opts[a] : '';
-    return [q.q, v];
+    if (q.t === 'text') return [q.q, typeof a === 'string' ? a.trim() : ''];
+    const picked = picksOf(a).map((j) => q.opts[j]);
+    if (isOther(a) && a.other.trim()) picked.push(`기타 · ${a.other.trim()}`);
+    return [q.q, picked.join(', ')];
   }).filter(([, v]) => v);
+
+/** 여럿 고르기 안내 — 고를 수 한도가 있으면 그 수를 (없으면 '여러 개 골라도 돼요') */
+const multiHint = (q: SurveyQuestion) =>
+  q.minSel && q.maxSel
+    ? q.minSel === q.maxSel
+      ? `${q.maxSel}개 골라요`
+      : `${q.minSel}~${q.maxSel}개 골라요`
+    : q.maxSel
+      ? `${q.maxSel}개까지 골라요`
+      : q.minSel
+        ? `${q.minSel}개 이상 골라요`
+        : '여러 개 골라도 돼요';
 
 /** 신청 설문 답하기 (프로토타입 svAnsHTML · .sv-ans · .sv-a · .sv-o) */
 export function SurveyForm({ questions, answers, onChange }: { questions: SurveyQuestion[]; answers: SurveyAnswers; onChange: (a: SurveyAnswers) => void }) {
   // 하나만 고르는 질문에 답하면 다음 질문이 보이게 올려 줘요
   const cards = useRef<(ViewInstance | null)[]>([]);
+  // 문항마다 '기타'에 마지막으로 적은 글 — 다른 보기를 골랐다가 '기타'로 돌아와도 그대로 (답에는 고른 것만 보내요)
+  const lastOther = useRef<Record<number, string>>({});
   const revealNext = useRevealNext();
   return (
     <View style={styles.wrap}>
@@ -54,7 +88,7 @@ export function SurveyForm({ questions, answers, onChange }: { questions: Survey
             {q.q}
             {q.req ? <PText style={styles.req}> *</PText> : null}
           </PText>
-          {q.t === 'multi' ? <PText style={styles.small}>여러 개 골라도 돼요</PText> : null}
+          {q.t === 'multi' ? <PText style={styles.small}>{multiHint(q)}</PText> : null}
           {q.t === 'text' ? (
             <GrowInput
               value={typeof answers[i] === 'string' ? (answers[i] as string) : ''}
@@ -62,29 +96,43 @@ export function SurveyForm({ questions, answers, onChange }: { questions: Survey
               placeholder="답을 적어 주세요"
               placeholderTextColor="#8C8597"
               maxLength={q.max ?? 60}
-              // 길게 적어도 옆으로 밀리지 않고 줄이 바뀌어 다 보여요 (GrowInput) · Enter 는 줄 바꿈 대신 닫기
-              submitBehavior="blurAndSubmit"
-              returnKeyType="done"
+              // 길게 적어도 옆으로 밀리지 않고 줄이 바뀌어 다 보여요 (GrowInput) · 한 줄 칸은 Enter 가 닫기, 여러 줄 칸(multiline)은 줄 바꿈
+              submitBehavior={q.multiline ? 'newline' : 'blurAndSubmit'}
+              returnKeyType={q.multiline ? 'default' : 'done'}
               style={styles.in}
               accessibilityLabel={q.q}
             />
           ) : (
             <View accessibilityRole={q.t === 'one' ? 'radiogroup' : undefined}>
-              {q.opts.map((o, j) => {
+              {[...q.opts, ...(q.other ? [OTHER] : [])].map((o, j) => {
                 const cur = answers[i];
-                const on = q.t === 'one' ? cur === j : Array.isArray(cur) && cur.includes(j);
+                const otherRow = j === q.opts.length;
+                const picks = picksOf(cur);
+                const on = otherRow ? isOther(cur) : q.t === 'one' ? cur === j : picks.includes(j);
                 return (
                   <Pressable
-                    key={o}
+                    key={otherRow ? OTHER_KEY : o}
                     onPress={() => {
-                      sfx('pick');
                       if (q.t === 'one') {
-                        onChange({ ...answers, [i]: j });
-                        revealNext(cards.current[i]);
+                        sfx('pick');
+                        // '기타'는 적은 글을 남겨 둬요 (다른 보기를 골랐다 다시 와도)
+                        if (isOther(cur)) lastOther.current[i] = cur.other;
+                        onChange({ ...answers, [i]: otherRow ? { picks: [], other: isOther(cur) ? cur.other : (lastOther.current[i] ?? '') } : j });
+                        if (!otherRow) revealNext(cards.current[i]);
+                        return;
                       }
-                      else {
-                        const L = Array.isArray(cur) ? cur : [];
-                        onChange({ ...answers, [i]: on ? L.filter((x) => x !== j) : [...L, j].sort() });
+                      // 여럿 고르기: 최대 수를 넘으면 더 고르지 않아요 (서버가 400 으로 막아요)
+                      if (!on && q.maxSel && picks.length + (isOther(cur) ? 1 : 0) >= q.maxSel) {
+                        showToast(`${q.maxSel}개까지 고를 수 있어요`);
+                        return;
+                      }
+                      sfx('pick');
+                      if (otherRow) {
+                        if (on && isOther(cur)) lastOther.current[i] = cur.other;
+                        onChange({ ...answers, [i]: on ? picks : { picks, other: lastOther.current[i] ?? '' } });
+                      } else {
+                        const next = on ? picks.filter((x) => x !== j) : [...picks, j].sort();
+                        onChange({ ...answers, [i]: isOther(cur) ? { picks: next, other: cur.other } : next });
                       }
                     }}
                     accessibilityRole={q.t === 'one' ? 'radio' : 'checkbox'}
@@ -101,6 +149,23 @@ export function SurveyForm({ questions, answers, onChange }: { questions: Survey
                   </Pressable>
                 );
               })}
+              {(() => {
+                const cur = answers[i];
+                // '기타'를 고르면 바로 아래에 직접 적는 칸
+                return isOther(cur) ? (
+                  <GrowInput
+                    value={cur.other}
+                    onChangeText={(t) => onChange({ ...answers, [i]: { ...cur, other: t } })}
+                    placeholder="직접 적어 주세요"
+                    placeholderTextColor="#8C8597"
+                    maxLength={OTHER_MAX}
+                    submitBehavior="blurAndSubmit"
+                    returnKeyType="done"
+                    style={styles.in}
+                    accessibilityLabel={`${q.q} · 기타`}
+                  />
+                ) : null;
+              })()}
             </View>
           )}
         </View>

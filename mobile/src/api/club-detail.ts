@@ -15,6 +15,7 @@
 import { uploadClubPhoto } from './club-create';
 import { http } from './client';
 import type { CommunityComment, CommunityCommentList } from './community';
+import { endToServer } from './hangout-fields';
 import type { ClubDetail } from './meet-lounge';
 
 type Opts = { signal?: AbortSignal };
@@ -164,10 +165,12 @@ export const uploadClubBoardPhoto = (uri: string): Promise<string> => uploadClub
 
 /** 다가오는 회차 (이른 일정부터, 최대 30) */
 export const fetchClubMeetings = (id: string, { signal }: Opts = {}): Promise<ClubMeetingRow[]> => http.get(`${clubPath(id)}/meetings`, { signal, query: { upcoming: true, limit: 30 } });
-export const createClubMeeting = (id: string, body: ClubMeetingBody): Promise<ClubMeetingRow> => http.post(`${clubPath(id)}/meetings`, body);
+/** 끝 시간 자정은 화면 '24:00' → 서버 '00:00' (서버 LocalTime 은 24:00 을 못 읽어 400) */
+const meetingBodyToServer = (body: ClubMeetingBody): ClubMeetingBody => ({ ...body, meetEndTime: body.meetEndTime ? endToServer(body.meetEndTime) : null });
+export const createClubMeeting = (id: string, body: ClubMeetingBody): Promise<ClubMeetingRow> => http.post(`${clubPath(id)}/meetings`, meetingBodyToServer(body));
 /** 만든 사람: 한 회차 고치기 — 날짜 · 시간 · 장소가 바뀌면 서버가 참석자에게 알려요. 참석 인원은 이미 참석한 수 아래로 못 줄여요(409) */
 export const updateClubMeeting = (id: string, meetingId: number, body: ClubMeetingEditBody): Promise<ClubMeetingRow> =>
-  http.put(`${clubPath(id)}/meetings/${meetingId}`, body);
+  http.put(`${clubPath(id)}/meetings/${meetingId}`, meetingBodyToServer(body));
 export const deleteClubMeeting = (id: string, meetingId: number): Promise<void> => http.delete(`${clubPath(id)}/meetings/${meetingId}`);
 /** 회차 인사말 남기기 · 고치기 · 지우기(빈 글) — 참석하는 사람만 (아니면 404) */
 export const greetClubMeeting = (id: string, meetingId: number, greeting: string): Promise<ClubMeetingRow> =>

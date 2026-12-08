@@ -42,6 +42,9 @@ const MAX_MAX = 300;
 const MAX_PRESETS = [20, 30, 50, 100];
 /** 한 줄 소개 길이 (서버 clubs.tagline 컬럼과 같아요) */
 const TAGLINE_MAX = 50;
+/** 서버 한도 (ClubV2CreateRequest name · ClubPlanRequest chatNotice) — 넘기면 사진을 다 올린 뒤 400 으로 막혀요 */
+const NAME_MAX = 30;
+const NOTICE_MAX = 1000;
 /** 지점 칸 거르기 — 거르기는 서버가 해요 (GET /clubs/creatable-branches?scope=) */
 const BR_SCOPES: [ClubBranchScope, string][] = [
   ['ALL', '전체 지점'],
@@ -177,13 +180,17 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
     lang: langLine(langs),
     langs,
     br: brNow,
-    // 요일 · 시간은 모임마다 정해요 (동아리에는 없어요)
-    when: '',
+    // 요일 · 시간은 모임마다 정해요 (새 동아리에는 없어요). 고칠 때는 예전 동아리가 가진 요일 · 시간 · 시작일을 그대로 보내요
+    // — 빈 값으로 보내면 서버가 그 동아리의 정기 요일 · 시작일을 지워요 (이 폼엔 그 칸이 없어요)
+    when: old?.when ?? '',
+    days: old?.days ?? [],
+    time: old?.time,
+    // 시작일은 운영 중인 동아리만 — 신청서(승인 전)는 서버가 지난 시작일을 늘 거절해서(이 폼엔 날짜 칸이 없어 고칠 수도 없어요) 비워 보내요
+    start: live ? old?.start : undefined,
     n: 1,
     max: max ?? NO_LIMIT,
     cond: condNow,
     host: me.name,
-    days: [],
     wait: true,
     mine: true,
     intro: intro.trim() || undefined,
@@ -260,7 +267,7 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
       </SheetDesc>
       <JumpField name="name" jump={jump}>
         <View ref={nameBox} collapsable={false}>
-          <TextField label={live ? '동아리 이름 · 바꿀 수 없어요' : '동아리 이름 *'} editable={!live} value={name} onChangeText={setName} onFocus={() => reveal(nameBox.current)} placeholder="예) 미드 쉐도잉 모임" />
+          <TextField label={live ? '동아리 이름 · 바꿀 수 없어요' : '동아리 이름 *'} editable={!live} value={name} onChangeText={setName} onFocus={() => reveal(nameBox.current)} maxLength={NAME_MAX} placeholder="예) 미드 쉐도잉 모임" />
         </View>
       </JumpField>
       <JumpField name="tagline" jump={jump}>
@@ -342,6 +349,7 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
           value={memo}
           onChangeText={setMemo}
           onFocus={() => reveal(memoBox.current)}
+          maxLength={NOTICE_MAX}
           placeholder="예) 첫 모임은 자기소개만 해도 충분해요."
         />
       </View>
