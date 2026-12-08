@@ -121,15 +121,17 @@ const assertProductionReady = (env = process.env) => {
 /**
  * 안드로이드 앱 빌드에 넣은 글꼴(app.json expo-font → assets/fonts)을 압축하지 않고 넣어요 (2026-12-08).
  * 압축해 넣으면 글꼴을 처음 쓸 때마다 파일 전체(한국어 · 일본어 굵기 하나에 약 6MB)를 메모리에 풀어서,
- * 화면에 쓰는 굵기만큼(약 30~45MB) 메모리를 더 써요. 압축하지 않으면 안드로이드가 파일을 그대로 붙여 읽어요 (앱 파일은 조금 커져요).
+ * 화면에 쓰는 굵기만큼(약 30~45MB) 메모리를 더 써요. 압축하지 않으면 안드로이드가 파일을 그대로 붙여 읽어요.
+ * 대신 폰에 설치된 앱이 약 23MB 커져요 (글꼴 12개 · 압축 24MB → 그대로 47MB). 그래도 안 쓰는 굵기를 빼기 전(31개 압축 약 56MB)보다는 작아요.
+ * build.gradle 이 Groovy 일 때만 넣어요 (Kotlin 판이면 문법이 달라서 · 그땐 알려만 줘요).
  */
 const withUncompressedFonts = (config) =>
   withAppBuildGradle(config, (c) => {
     const src = c.modResults.contents;
     if (src.includes("noCompress 'ttf'")) return c;
-    const anchor = /androidResources \{\n/;
-    if (!anchor.test(src)) {
-      console.warn('[fonts] android/app/build.gradle 에 androidResources 칸이 없어서 글꼴 압축 끄기를 못 넣었어요');
+    const anchor = /androidResources\s*\{[ \t]*\r?\n/;
+    if (c.modResults.language !== 'groovy' || !anchor.test(src)) {
+      console.warn('[fonts] android/app/build.gradle 이 Groovy 가 아니거나 androidResources 칸이 없어서 글꼴 압축 끄기를 못 넣었어요 — 글꼴이 압축돼 들어가요');
       return c;
     }
     c.modResults.contents = src.replace(anchor, (m) => `${m}        noCompress 'ttf'\n`);
