@@ -16,6 +16,7 @@ import { passSkipTest } from '@/state/skip-test';
 import { http } from '../client';
 import { ApiError } from '../errors';
 import type { LearnProgress, LessonRef } from '../learn-progress';
+import { queryKeys } from '../queries';
 import { appLessonOf, LearnProgressSync } from '../use-learn-progress-sync';
 
 jest.mock('../config', () => ({
@@ -132,7 +133,7 @@ it('서버에 이을 수 없는 과(일본어 교재)는 보내지 않고, 서�
   });
   expect(http.post).not.toHaveBeenCalled();
   await act(async () => {
-    await queryClient.refetchQueries({ queryKey: ['learn-progress'] });
+    await queryClient.refetchQueries({ queryKey: queryKeys.learnProgress });
   });
   expect(isDone(stepKey(11, 1, 'jpat'))).toBe(true);
   await view.unmount();

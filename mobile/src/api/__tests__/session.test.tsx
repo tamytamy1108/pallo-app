@@ -56,6 +56,14 @@ describe('로그인 상태', () => {
     await waitFor(() => expect(result.current.session).toEqual({ status: 'signedIn', needsOnboarding: true }));
   });
 
+  it('가짜 서버는 학습 진도를 서버에서 미리 받지 않아요 (기기 가게가 곧 진도)', async () => {
+    updateOnboarding({ done: true });
+    tokenStorage.set({ accessToken: 'a', refreshToken: 'r' });
+    const { result } = await render();
+    await waitFor(() => expect(result.current.session.status).toBe('signedIn'));
+    expect(queryClient.getQueryState(queryKeys.learnProgress)).toBeUndefined();
+  });
+
   it('가입을 끝냈으면 needsOnboarding=false', async () => {
     updateOnboarding({ done: true });
     tokenStorage.set({ accessToken: 'a', refreshToken: 'r' });

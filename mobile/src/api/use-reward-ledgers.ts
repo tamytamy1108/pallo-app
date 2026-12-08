@@ -13,9 +13,9 @@ import { myStudyStreak, useStudyDays } from '@/state/progress';
 import { dayKey, useTodayDone } from '@/state/today-goal';
 
 import { apiConfig } from './config';
-import { fetchLearnProgress, type ServerTodayGoal } from './learn-progress';
+import type { ServerTodayGoal } from './learn-progress';
 import type { PointReason } from './points';
-import { myPointsQuery, queryKeys, sparkHistoryQuery } from './queries';
+import { learnProgressQuery, myPointsQuery, queryKeys, sparkHistoryQuery } from './queries';
 import type { SparkEarnReason } from './sparks';
 
 /** 서버 사유 → 스파크 모으는 방법 (프로 출석률 우수는 줄이 없어요) */
@@ -67,9 +67,6 @@ export function useWeekPointWays(): Record<PointReason, number> | null {
   return useMemo(() => (q.data ? (Object.fromEntries(q.data.weekWays.map((w) => [w.reason, w.points])) as Record<PointReason, number>) : null), [q.data]);
 }
 
-/** 학습 진행 쿼리 키 — api/use-learn-progress-sync 의 learnProgressKey 와 같은 값 (그 파일이 기기 store 를 끌어와서 키만 같이 써요) */
-const LEARN_PROGRESS_KEY = ['learn-progress'] as const;
-
 /**
  * 서버가 센 오늘 학습을 오늘 기준으로 — 받은 뒤 자정이 지났으면 오늘은 0개, 연속은 어제까지 이어졌을 때만 남아요.
  * @param today 기기 오늘 'YYYY-MM-DD' (KST 기기)
@@ -84,8 +81,8 @@ export function studyTodayOf(s: ServerTodayGoal, today: string): { done: number;
 /** 오늘 끝낸 단계 수 · 연속 학습 일수 — 실서버는 서버 값, 가짜 서버는 기기 값 */
 export function useStudyToday(): { done: number; streak: number } {
   const server = !apiConfig.useMock;
-  const q = useQuery({ queryKey: LEARN_PROGRESS_KEY, queryFn: ({ signal }) => fetchLearnProgress({ signal }), enabled: server });
-  useFreshOnFocus(LEARN_PROGRESS_KEY);
+  const q = useQuery({ ...learnProgressQuery(), enabled: server });
+  useFreshOnFocus(queryKeys.learnProgress);
   const deviceDone = useTodayDone();
   const days = useStudyDays();
   const today = dayKey();

@@ -21,9 +21,10 @@ import { showToast } from '@/components/ui/toast';
 import { updateMe } from '@/state/me';
 import { useOnboarding } from '@/state/onboarding';
 
+import { apiConfig } from './config';
 import { apiErrorMessage } from './errors';
 import { completeOnboarding, patchMe, type MePatch } from './me';
-import { meQuery, queryKeys } from './queries';
+import { learnProgressQuery, meQuery, queryKeys } from './queries';
 import { hydrateTokens, isTokensHydrated, subscribeTokens, tokenStorage } from './token';
 
 export type Session =
@@ -47,6 +48,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // 토큰이 없으면 /me 를 보내지 않아요
   const me = useQuery({ ...meQuery(), enabled: hydrated && hasTokens });
+  // 학습 진도(GET /me/progress)도 토큰만 있으면 되니 /me 와 같이 보내요 — 홈 상황 맵이 이걸 기다려요 (2026-12-09).
+  // /me 뒤에 보내면 홈이 뜰 때 한꺼번에 나가는 요청 10여 개와 줄을 서요 (안드로이드는 한 서버에 동시에 5개까지).
+  // 받은 값은 LearnProgressSync(api/use-learn-progress-sync)가 그대로 써요. 가입 중인 사람도 받아요 (읽기만 · 가입을 마치면 바로 써요).
+  // 가짜 서버는 진도를 서버에서 받지 않아요
+  const progressEarly = hydrated && hasTokens && !apiConfig.useMock;
+  useEffect(() => {
+    if (progressEarly) void queryClient.prefetchQuery(learnProgressQuery());
+  }, [progressEarly, queryClient]);
 
   // 토큰이 사라지는 순간(있다 → 없다) 받아 둔 서버 데이터를 비워요
   const hadTokens = useRef(hasTokens);

@@ -148,3 +148,83 @@ describe('401 → 토큰 갱신', () => {
     expect(refreshCalls()).toHaveLength(0);
   });
 });
+
+// JWT 모양 토큰 (서명은 보지 않아요) — exp 는 초
+const jwt = (exp: number) => `h.${Buffer.from(JSON.stringify({ sub: 'u1', exp })).toString('base64url')}.s`;
+const nowSec = () => Math.floor(Date.now() / 1000);
+
+describe('끝난 access 토큰은 보내기 전에 갱신 (앱 켜기 — /me 가 401 로 한 번 거절되는 왕복을 줄여요)', () => {
+  it('끝난 토큰이면 /auth/refresh 를 먼저 보내고, 원 요청은 새 토큰으로 한 번만', async () => {
+    tokenStorage.set({ accessToken: jwt(nowSec() - 60), refreshToken: 'r1' });
+    fetchMock.mockResolvedValueOnce(reply(200, { accessToken: 'new', refreshToken: 'r2' })).mockResolvedValueOnce(reply(200, { ok: true }));
+    await expect(http.get('/me')).resolves.toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(urlOf(0)).toBe('https://api.test/app/api/v2/auth/refresh');
+    expect(authOf(1)).toBe('Bearer new');
+  });
+
+  it('30초 안에 끝날 토큰도 먼저 갱신해요 (보내는 사이에 끝나지 않게)', async () => {
+    tokenStorage.set({ accessToken: jwt(nowSec() + 10), refreshToken: 'r1' });
+    fetchMock.mockResolvedValueOnce(reply(200, { accessToken: 'new', refreshToken: 'r2' })).mockResolvedValueOnce(reply(200, { ok: true }));
+    await http.get('/me');
+    expect(urlOf(0)).toBe('https://api.test/app/api/v2/auth/refresh');
+  });
+
+  it('같이 나가는 요청(/me · /me/progress)도 갱신은 한 번 · 둘 다 새 토큰으로', async () => {
+    tokenStorage.set({ accessToken: jwt(nowSec() - 60), refreshToken: 'r1' });
+    fetchMock.mockImplementation(async (url: string) => (url.endsWith('/auth/refresh') ? reply(200, { accessToken: 'new', refreshToken: 'r2' }) : reply(200, { url })));
+    await Promise.all([http.get('/me'), http.get('/me/progress')]);
+    expect(refreshCalls()).toHaveLength(1);
+    const sent = fetchMock.mock.calls.map((_, i) => i).filter((i) => !urlOf(i).endsWith('/auth/refresh'));
+    expect(sent.map(authOf)).toEqual(['Bearer new', 'Bearer new']);
+  });
+
+  it('아직 쓸 수 있는 토큰 · 읽을 수 없는 토큰(JWT 아님)은 갱신 없이 그대로 보내요', async () => {
+    const fresh = jwt(nowSec() + 600);
+    fetchMock.mockResolvedValue(reply(200, { ok: true }));
+    for (const accessToken of [fresh, 'opaque-token', 'a.%%%.b']) {
+      tokenStorage.set({ accessToken, refreshToken: 'r1' });
+      await http.get('/me');
+    }
+    expect(refreshCalls()).toHaveLength(0);
+    expect([0, 1, 2].map(authOf)).toEqual([`Bearer ${fresh}`, 'Bearer opaque-token', 'Bearer a.%%%.b']);
+  });
+
+  it('보내기 전 갱신은 첫 요청 때만 · 그 뒤에 끝난 토큰은 전처럼 401 → 갱신 → 다시 보내기', async () => {
+    tokenStorage.set({ accessToken: jwt(nowSec() - 60), refreshToken: 'r1' });
+    fetchMock.mockResolvedValueOnce(reply(200, { accessToken: jwt(nowSec() - 30), refreshToken: 'r2' })).mockResolvedValueOnce(reply(200, { ok: 1 }));
+    await http.get('/me');
+    // 받은 토큰도 끝나 있어요 (기기 시계가 빨라요) — 다음 요청은 미리 갱신하지 않고 보내요
+    fetchMock
+      .mockResolvedValueOnce(reply(401, { error: 'invalid_token', message: '만료' }))
+      .mockResolvedValueOnce(reply(200, { accessToken: 'new', refreshToken: 'r3' }))
+      .mockResolvedValueOnce(reply(200, { ok: 2 }));
+    await expect(http.get('/notices')).resolves.toEqual({ ok: 2 });
+    expect(urlOf(2)).toBe('https://api.test/app/api/v2/notices');
+    expect(urlOf(3)).toBe('https://api.test/app/api/v2/auth/refresh');
+    expect(authOf(4)).toBe('Bearer new');
+  });
+
+  it('보내기 전 갱신이 실패하면 원 요청은 그대로 보내고, 갱신을 또 하지 않아요 (전과 같은 결과: 401 이면 로그인이 풀려요)', async () => {
+    tokenStorage.set({ accessToken: jwt(nowSec() - 60), refreshToken: 'r1' });
+    fetchMock.mockResolvedValueOnce(reply(401, { error: 'invalid_token', message: '만료' })).mockResolvedValueOnce(reply(401, { error: 'invalid_token', message: '만료' }));
+    await expect(http.get('/me')).rejects.toMatchObject({ status: 401 });
+    expect(refreshCalls()).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(tokenStorage.get()).toBeNull();
+  });
+});
+
+describe('accessTokenFresh', () => {
+  it('exp 가 30초 넘게 남았을 때만 true · exp 가 없거나 숫자가 아니면 읽을 수 없는 토큰으로 보고 true', () => {
+    const { accessTokenFresh } = jest.requireActual<typeof Token>('../token');
+    const now = 1_800_000_000_000;
+    const at = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
+    expect(accessTokenFresh(at({ exp: now / 1000 + 31 }), now)).toBe(true);
+    expect(accessTokenFresh(at({ exp: now / 1000 + 29 }), now)).toBe(false);
+    expect(accessTokenFresh(at({ exp: now / 1000 - 1 }), now)).toBe(false);
+    expect(accessTokenFresh(at({ sub: 'u1' }), now)).toBe(true);
+    expect(accessTokenFresh(at({ exp: 'soon' }), now)).toBe(true);
+    expect(accessTokenFresh('mock-linked', now)).toBe(true);
+  });
+});

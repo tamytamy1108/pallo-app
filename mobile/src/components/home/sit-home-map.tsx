@@ -61,19 +61,25 @@ const CHIP_BEIGE = '#F1EBDC';
 const NEW_PINK = '#E0486E';
 const SIT_LANGS: number[] = [LANG_INDEX.en, ...(LAUNCH.japaneseSituation ? [LANG_INDEX.ja] : [])];
 
+// 첫 정류장 위 팔로로가 진도 막대에 닿지 않게 (캐릭터는 카드 선 안쪽에)
+const FIRST_Y = 104;
+const STEP_Y = 96;
+const END_PAD = 70;
+/** 지도 높이는 정류장 개수로만 정해져요 — 카드 폭을 재기 전에도 이 높이로 두면 카드 크기가 한 번에 정해져요 (장식 층을 다시 그리지 않게) */
+const mapHeight = (count: number) => FIRST_Y + (count - 1) * STEP_Y + END_PAD;
+
 /** 퀘스트 정류장 자리 (스터디 맵 길과 같은 꼬불꼬불 · 구역 알약 · 보상 상자는 없어요) */
 function layout(width: number, count: number) {
   const amp = width / 2 - 52;
-  // 첫 정류장 위 팔로로가 진도 막대에 닿지 않게 (캐릭터는 카드 선 안쪽에)
-  let y = 104;
+  let y = FIRST_Y;
   const nodes: (Point & { i: number })[] = [];
   for (let i = 0; i < count; i++) {
     nodes.push({ x: Math.round(width / 2 + ZIG[i % 4] * amp), y, i });
-    y += 96;
+    y += STEP_Y;
   }
   // 보상 상자는 숨겨 둬요 (2026-12-03 사용자: 보상이 정해지면) — 길은 마지막 퀘스트에서 끝나요
   const last = nodes[nodes.length - 1] ?? { x: width / 2, y: 0 };
-  return { nodes, chest: { x: last.x, y: last.y }, height: last.y + 70 };
+  return { nodes, chest: { x: last.x, y: last.y }, height: mapHeight(count) };
 }
 
 /**
@@ -196,7 +202,13 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
         {season === 'xmas' && <XmasGarland />}
         {newYear && <NewYearBanner />}
 
-        <View style={styles.content} onLayout={(e) => setContentAt({ x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y })}>
+        <View
+          style={styles.content}
+          onLayout={(e) => {
+            // 자리가 그대로면 그대로 둬요 (새 값이면 카드 전체를 한 번 더 그려요)
+            const { x, y } = e.nativeEvent.layout;
+            setContentAt((p) => (p.x === x && p.y === y ? p : { x, y }));
+          }}>
           <View style={styles.head}>
             <View style={styles.headLeft}>
               <Pressable
@@ -275,7 +287,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
               </View>
 
               <View
-                style={StyleSheet.flatten([styles.map, { height: map?.height ?? 900 }])}
+                style={StyleSheet.flatten([styles.map, { height: scenes.length ? mapHeight(scenes.length) : 900 }])}
                 onLayout={(e) => {
                   setWidth(e.nativeEvent.layout.width);
                   setMapTop(e.nativeEvent.layout.y);
