@@ -15,6 +15,7 @@ import { TabFocusContext } from '@/lib/tab-focus';
 import { noteTouch, quietFor, setTabsFront } from '@/lib/quiet';
 import { createStore } from '@/lib/store';
 import { emitTabReselect, restoreTabScroll, type TabName } from '@/lib/tab-reselect';
+import { useTutorialShowing } from '@/components/tutorial/state';
 
 /** 프로토타입(prototype/index.html 의 TABS)과 같은 다섯 탭 · 같은 아이콘이에요. */
 const TABS = [
@@ -139,9 +140,15 @@ function renderTab(descriptor: TabsDescriptor, { isFocused, loaded }: TabsSlotRe
 }
 
 /** 프로토타입 --spring: cubic-bezier(.2,.9,.3,1.3) — 끝에서 살짝 지나쳤다 돌아와요 */
-/** 탭 표시가 옮겨 가는 시간 · 곡선 — 처음 사용 가이드의 노란 고리도 같은 값으로 같이 움직여요 */
+/** 탭 표시가 옮겨 가는 시간 · 곡선 (탭을 누를 때) */
 export const TAB_IND_MS = 280;
 export const IND_EASE = Easing.bezier(0.2, 0.9, 0.3, 1.3);
+/**
+ * 처음 사용 가이드가 떠 있을 때: [다음]과 거의 동시에 — 노란 고리 · 탭 표시가 같은 짧은 시간 · 곡선으로 함께 옮겨 가요
+ * (2026-12-09 사용자: 누르면 가는 게 아니라 거의 동시에)
+ */
+export const GUIDE_IND_MS = 120;
+export const GUIDE_EASE = Easing.out(Easing.cubic);
 
 /**
  * 고른 탭 알약. 지나쳤다 돌아오는 건 그대로지만, 맨 왼쪽(홈) · 맨 오른쪽(마이) 탭으로 갈 때
@@ -149,6 +156,7 @@ export const IND_EASE = Easing.bezier(0.2, 0.9, 0.3, 1.3);
  */
 function TabIndicator({ at, slotW }: { at: number; slotW: number }) {
   const still = useReducedMotion();
+  const guide = useTutorialShowing();
   const x = useSharedValue(at * slotW);
   // 젤리: 움직이기 시작하면 옆으로 늘어나며 납작해졌다가, 멈추면 몇 번 출렁이며 돌아와요
   const squish = useSharedValue(0);
@@ -157,12 +165,14 @@ function TabIndicator({ at, slotW }: { at: number; slotW: number }) {
     const to = at * slotW;
     // 처음 자리 잡기 · 탭 칸 크기가 바뀐 때는 미끄러지지 않고 바로
     if (still || lastW.current !== slotW) x.set(to);
+    // 가이드 중엔 노란 고리가 먼저 옮겨 가 있어서, 탭이 바뀌면 탭 표시는 바로 그 자리에 (미끄러지지 않게)
+    else if (guide) x.set(to);
     else {
       x.set(withTiming(to, { duration: TAB_IND_MS, easing: IND_EASE }));
       squish.set(withSequence(withTiming(1, { duration: 120, easing: Easing.out(Easing.quad) }), withSpring(0, JELLY)));
     }
     lastW.current = slotW;
-  }, [at, slotW, still, x, squish]);
+  }, [at, slotW, still, guide, x, squish]);
   const maxX = (TABS.length - 1) * slotW;
   const slide = useAnimatedStyle(() => ({
     transform: [{ translateX: Math.min(maxX, Math.max(0, x.get())) }, { scaleX: 1 + 0.12 * squish.get() }, { scaleY: 1 - 0.1 * squish.get() }],
