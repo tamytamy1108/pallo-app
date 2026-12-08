@@ -4,8 +4,8 @@
  * - Lv.0 왕기초: 장면 단어 8개(한국어 → 영어 단어) + 기초 문법 7개(빈칸) · 답하면 문법 팁
  * - Lv.1 입문: 한국어 뜻 → 표현 · 쉬운 빈칸 (3문제마다 하나)
  * - Lv.2 기초: 한국어 상황(+상대의 말) → 표현 · 빈칸
- * - Lv.3 중급: 상대의 영어 말을 듣고 답 (한국어 없음) · 말이 없는 상황은 딱 맞는 말 고르기
- * - Lv.4 고급: 글자 없이 듣기만 하고 답 · 가장 자연스러운 말 고르기
+ * - Lv.3 고급 (앱 단계는 초급 1 · 중급 2 · 고급 3): 상대의 말에 답 (한국어 없음) · 말이 없는 상황은 딱 맞는 말 고르기
+ * - Lv.4 (글자 없이 듣기만) 는 상황 맵 단계에 없어서 뺐어요 (2026-12-09) — 4 가 들어와도 고급 문제로 만들어요
  * 한국어식 직역 보기(awkward)는 보기로 쓰지 않아요 — 오답은 그럴듯한 말(near) + 다른 문제의 정답만.
  */
 import type { QuizLevel } from '@/data/situation';
@@ -25,7 +25,7 @@ export type QuizPart =
   | { k: 'prompt'; text: string } // .st-prompt 굵은 글씨 (뜻)
   | { k: 'ctx'; text: string } // .sq-ctx 상황 설명
   | { k: 'blank'; before: string; after: string } // 빈칸 문장 (.st-blk)
-  | { k: 'bubble'; who: string; line: string; hide: boolean; /** 대답한 뒤 보여 줄 한국어 뜻 (data/scenes/quiz-line-ko) */ ko?: string; /** 읽어 주는 목소리 = 이 장면 직원(flow.who · 예: Logan) */ voice?: string }; // .sq-bub 상대의 말 (Lv.4 는 글자 없이)
+  | { k: 'bubble'; who: string; line: string; /** 대답한 뒤 보여 줄 한국어 뜻 (data/scenes/quiz-line-ko) */ ko?: string; /** 읽어 주는 목소리 = 이 장면 직원(flow.who · 예: Logan) */ voice?: string }; // .sq-bub 상대의 말
 
 export type QuizItem = {
   kick: string;
@@ -70,7 +70,7 @@ export function quizItems(c: SceneContent, lv: QuizLevel): QuizItem[] {
   const Q = c.quiz;
   const others = (i: number) => shuffle(Q.filter((_, k) => k !== i).map((q) => q[2]));
   // 영어 직원 말은 대답한 뒤 회색 뜻 줄 (QUIZ_LINE_KO) · 일본어는 화면에서 뜻 조각(sceneGloss)으로 그려요
-  const bubble = (line: string, hide = false): QuizPart => ({ k: 'bubble', who, line, hide, voice: c.flow.who, ko: QUIZ_LINE_KO[line] });
+  const bubble = (line: string): QuizPart => ({ k: 'bubble', who, line, voice: c.flow.who, ko: QUIZ_LINE_KO[line] });
   const ctx = (text: string): QuizPart => ({ k: 'ctx', text });
   const item = (q: QuizRow, i: number): QuizItem => {
     const [cx, l, a, k, b, near, , wb] = q;
@@ -103,13 +103,10 @@ export function quizItems(c: SceneContent, lv: QuizLevel): QuizItem[] {
     }
     if (lv === 1) return { kick: '뜻에 맞는 표현을 골라요', top: { k: 'prompt', text: k }, ans: a, opts: others(i).slice(0, 3), mk };
     if (lv === 2) return { kick: '이 상황에서 뭐라고 할까요?', top: ctx(cx), q: l ? bubble(l) : undefined, ans: a, opts: [near[0], ...others(i).slice(0, 2)], mk };
-    if (lv === 3)
-      return l
-        ? { kick: '상대의 말에 알맞게 답해요', top: bubble(l), ans: a, opts: [...near, others(i)[0]], mk, auto: l }
-        : { kick: '이 상황에 딱 맞는 말을 골라요', top: ctx(cx), ans: a, opts: [...near, others(i)[0]], mk };
+    // 고급 (상황 맵 난이도는 초급 · 중급 · 고급 셋 — Lv.4 듣기만 하는 문제는 안 써서 뺐어요 · 2026-12-09)
     return l
-      ? { kick: '듣고 가장 자연스럽게 답해요', top: bubble(l, true), q: ctx(cx), ans: a, opts: [...near, others(i)[0]], mk: [a, `${who}: ${l} → ${k}`], auto: l }
-      : { kick: '원어민처럼 가장 자연스러운 말을 골라요', top: ctx(cx), ans: a, opts: [...near, others(i)[0]], mk };
+      ? { kick: '상대의 말에 알맞게 답해요', top: bubble(l), ans: a, opts: [...near, others(i)[0]], mk, auto: l }
+      : { kick: '이 상황에 딱 맞는 말을 골라요', top: ctx(cx), ans: a, opts: [...near, others(i)[0]], mk };
   };
   return Q.map((q, i) => withEnKo(c, item(q, i)));
 }
