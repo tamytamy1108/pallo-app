@@ -1102,6 +1102,9 @@ SCENARIOS.push(
     ['pages-scene-step--mission-ja', 'ja', '심사관이 왜 왔는지 물어요', '여행 목적 말하기'],
     // 중급: 두 문장이라 카드가 많아요 — 엄지 자리 · 넘침도 BASIC 으로 봐요
     ['pages-scene-step--mission-level-2', 'en-l2', '직원이 원하는 자리를 물어봐요', '창가 자리 받기'],
+    ['pages-scene-step--mission-high', 'en-l3', '직원이 원하는 자리를 물어봐요', '창가 자리 받기'],
+    ['pages-scene-step--mission-ja-level-2', 'ja-l2', '심사관이 왜 왔는지 물어요', '여행 목적 말하기'],
+    ['pages-scene-step--mission-ja-high', 'ja-l3', '심사관이 왜 왔는지 물어요', '여행 목적 말하기'],
   ].map(([story, lang, sit, mission]) => ({
     id: `story-sitmap-mission-sit-${lang}`,
     title: `(스토리) 미션 익히기: 미션 이름 '${mission}' 없이 상황 한 줄 '${sit}'로 시작해요`,

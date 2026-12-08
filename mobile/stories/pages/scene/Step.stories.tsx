@@ -34,6 +34,12 @@ export const Mission: Story = {};
 export const MissionLevel2: Story = { beforeEach: () => setQuizLevel(0, 2) };
 /** 미션 익히기 · 일본어 (위에 상황 한 줄만 · 미션 이름 없음) */
 export const MissionJa: Story = { parameters: at('mis', 'ja-travel-1') };
+/** 미션 익히기 · 고급 문장 (영어) */
+export const MissionHigh: Story = { beforeEach: () => setQuizLevel(0, 3) };
+/** 미션 익히기 · 일본어 중급 (일본어는 언어 1) */
+export const MissionJaLevel2: Story = { parameters: at('mis', 'ja-travel-1'), beforeEach: () => setQuizLevel(1, 2) };
+/** 미션 익히기 · 일본어 고급 */
+export const MissionJaHigh: Story = { parameters: at('mis', 'ja-travel-1'), beforeEach: () => setQuizLevel(1, 3) };
 /** 장면 롤플레이 (직원 말에 대답 고르기) */
 export const Flow: Story = { parameters: at('flow') };
 /** Word Bank 30초 타임어택 */
