@@ -1,30 +1,11 @@
-import {
-  NotoSansKR_500Medium,
-  NotoSansKR_600SemiBold,
-  NotoSansKR_700Bold,
-  NotoSansKR_800ExtraBold,
-  NotoSansKR_900Black,
-} from '@expo-google-fonts/noto-sans-kr';
-import { Anton_400Regular } from '@expo-google-fonts/anton';
-import { BlackHanSans_400Regular } from '@expo-google-fonts/black-han-sans';
-import { DelaGothicOne_400Regular } from '@expo-google-fonts/dela-gothic-one';
-import { NotoSansJP_700Bold, NotoSansJP_800ExtraBold } from '@expo-google-fonts/noto-sans-jp';
-import { Unbounded_600SemiBold, Unbounded_800ExtraBold } from '@expo-google-fonts/unbounded';
+import { GOOGLE_FONT_FILES } from './font-files';
 
-/** 앱을 켤 때 한 번 불러오는 글꼴 파일 (프로토타입에서 쓰는 굵기만). */
-export const FontAssets = {
-  NotoSansKR_500Medium,
-  NotoSansKR_600SemiBold,
-  NotoSansKR_700Bold,
-  NotoSansKR_800ExtraBold,
-  NotoSansKR_900Black,
-  Unbounded_600SemiBold,
-  Unbounded_800ExtraBold,
-  BlackHanSans_400Regular,
-  DelaGothicOne_400Regular,
-  NotoSansJP_700Bold,
-  NotoSansJP_800ExtraBold,
-  Anton_400Regular,
+/**
+ * 앱을 켤 때 useFonts 로 불러오는 글꼴 파일 (프로토타입에서 쓰는 굵기만).
+ * 구글 글꼴은 font-files.ts (iOS · 웹) · font-files.android.ts (안드로이드는 앱 빌드 안에 넣어서 출시 빌드엔 비어 있어요).
+ */
+export const FontAssets: Record<string, number> = {
+  ...GOOGLE_FONT_FILES,
   // 중국어 인사말 '你好' 두 글자만 잘라 낸 Noto Sans SC 900 (2KB). 다른 한자는 없어요 — 중국어 글이 더 필요하면 전체 글꼴로 바꿔요
   NotoSansSC_900_nihao: require('@/assets/fonts/NotoSansSC-Black-nihao.ttf'),
 };

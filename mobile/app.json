@@ -32,6 +32,27 @@
     "plugins": [
       "expo-router",
       [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              "@expo-google-fonts/noto-sans-kr/500Medium/NotoSansKR_500Medium.ttf",
+              "@expo-google-fonts/noto-sans-kr/600SemiBold/NotoSansKR_600SemiBold.ttf",
+              "@expo-google-fonts/noto-sans-kr/700Bold/NotoSansKR_700Bold.ttf",
+              "@expo-google-fonts/noto-sans-kr/800ExtraBold/NotoSansKR_800ExtraBold.ttf",
+              "@expo-google-fonts/noto-sans-kr/900Black/NotoSansKR_900Black.ttf",
+              "@expo-google-fonts/noto-sans-jp/700Bold/NotoSansJP_700Bold.ttf",
+              "@expo-google-fonts/noto-sans-jp/800ExtraBold/NotoSansJP_800ExtraBold.ttf",
+              "@expo-google-fonts/unbounded/600SemiBold/Unbounded_600SemiBold.ttf",
+              "@expo-google-fonts/unbounded/800ExtraBold/Unbounded_800ExtraBold.ttf",
+              "@expo-google-fonts/anton/400Regular/Anton_400Regular.ttf",
+              "@expo-google-fonts/black-han-sans/400Regular/BlackHanSans_400Regular.ttf",
+              "@expo-google-fonts/dela-gothic-one/400Regular/DelaGothicOne_400Regular.ttf"
+            ]
+          }
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#493087",
