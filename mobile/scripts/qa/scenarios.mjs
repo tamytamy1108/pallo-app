@@ -1220,6 +1220,38 @@ SCENARIOS.push(
   })),
 );
 
+// ---- 홈 상황 맵 NEW 칩: 홈에서 눌러도 꺼지고 다시 열어도 안 떠요 (2026-12-09 사용자) ----
+SCENARIOS.push({
+  id: 'home-new-chip-tap',
+  title: "홈 상황 맵 NEW 칩: 홈에서 누르면 NEW 가 꺼지고, 앱을 다시 열어도 안 떠요 (라이브러리에서 연 것과 같아요)",
+  who: 'linked',
+  path: '/home',
+  widths: [390],
+  steps: [
+    // 튜토리얼은 끝낸 사람 · 새 맵 본 표시는 비운 채로 (처음 보는 사람처럼 NEW 가 떠요). NEW 는 화면 안 맵 칩(이름표 '… · NEW')만 세요 — 뒤에 미리 열어 둔 라이브러리 탭의 '상황 맵 NEW' 는 빼요
+    ['js', "for (const p of ['pallo@linked-', 'pallo-']) { localStorage.setItem(p + 'mock-tutorials-done', JSON.stringify({ v: 1, d: ['FIRST_GUIDE', 'MEMBER_GUIDE'] })); localStorage.removeItem(p + 'library'); } sessionStorage.removeItem('qaNewBefore'); sessionStorage.removeItem('qaNewAfterTap')"],
+    ['reload'],
+    ['dismiss'],
+    ['untilText', 'NEW'],
+    ['js', "sessionStorage.setItem('qaNewBefore', String([...document.querySelectorAll('[role=tab][aria-label$=\\'· NEW\\']')].filter((t) => { const r = t.getBoundingClientRect(); return r.width > 0 && r.left < innerWidth && r.right > 0; }).length))"],
+    ['tap', 'NEW', { wait: 800 }],
+    ['js', "sessionStorage.setItem('qaNewAfterTap', String([...document.querySelectorAll('[role=tab][aria-label$=\\'· NEW\\']')].filter((t) => { const r = t.getBoundingClientRect(); return r.width > 0 && r.left < innerWidth && r.right > 0; }).length))"],
+    ['shot', 'tapped'],
+    // 다시 열어도 (기기에 남아요)
+    ['reload'],
+    ['dismiss'],
+    ['untilText', '커밍순'],
+    ['wait', 800],
+    ['shot', 'reopened'],
+  ],
+  expect: [
+    ['js', "sessionStorage.getItem('qaNewBefore') === '1' || `처음에 NEW 가 ${sessionStorage.getItem('qaNewBefore')}개였어요 (1개여야 해요)`"],
+    ['js', "sessionStorage.getItem('qaNewAfterTap') === '0' || `누른 뒤에도 NEW 가 ${sessionStorage.getItem('qaNewAfterTap')}개 남았어요`"],
+    ['js', "[...document.querySelectorAll('[role=tab][aria-label$=\\'· NEW\\']')].filter((t) => { const r = t.getBoundingClientRect(); return r.width > 0 && r.left < innerWidth && r.right > 0; }).length === 0 || `다시 열었더니 NEW 가 또 떴어요 (${[...document.querySelectorAll('[role=tab][aria-label$=\\'· NEW\\']')].filter((t) => { const r = t.getBoundingClientRect(); return r.width > 0 && r.left < innerWidth && r.right > 0; }).length}개)`"],
+    ...BASIC,
+  ],
+});
+
 // ---- 미션 익히기 위 상황 한 줄 (2026-12-09 사용자 결정) ----
 SCENARIOS.push(
   ...[

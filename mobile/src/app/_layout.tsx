@@ -33,6 +33,7 @@ import { FontAssets } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { SCREEN, STACK_OPTIONS } from '@/lib/transitions';
 import { preloadSfx } from '@/lib/feedback';
+import { useTapSoundZone } from '@/lib/sound-zone';
 import { blockWebImageDrag } from '@/lib/web-no-image-drag';
 import { blockWebInputZoom } from '@/lib/web-no-input-zoom';
 import { getMyAvatar } from '@/state/avatar';
@@ -69,6 +70,8 @@ export default function RootLayout() {
  */
 function RootNavigator() {
   const session = useSession();
+  // 버튼 '톡' 같은 누르는 소리는 라이브러리 · 학습 화면에서만 (lib/sound-zone)
+  useTapSoundZone();
   const [loaded, fontError] = useFonts(FontAssets);
   // 내 캐릭터(프사) 그림을 스플래시 동안 읽어 둬요 — 첫 화면부터 조각조각 뜨지 않게 (최대 1.5초 · components/character/preload-art)
   const [artReady, setArtReady] = useState(false);

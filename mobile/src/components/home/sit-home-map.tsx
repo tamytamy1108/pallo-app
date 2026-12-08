@@ -10,7 +10,7 @@ import { lockedChapter } from '@/components/common/trial-guide';
 import { XmasBackLayer, XmasGarland, type DecoBox } from '@/components/home/christmas';
 import { NewYearBackLayer, NewYearBanner } from '@/components/home/new-year';
 import { CurrentFx, hopPath, LandBounce, NodeHop, Rider, useRiderHop } from '@/components/home/map-current';
-import { libStore, nextSceneNo, recentSitMap, sceneDone, setLib, useProgressVersion } from '@/components/library/library-state';
+import { libStore, markMapSeen, nextSceneNo, recentSitMap, sceneDone, setLib, useProgressVersion } from '@/components/library/library-state';
 import { openScene } from '@/components/library/open-step';
 import { MapCoverMini } from '@/components/scene/hub';
 import { useCenterChip } from '@/lib/center-chip';
@@ -102,7 +102,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
   const [langOpen, setLangOpen] = useState(false);
   const maps = (mapsQ.data?.maps ?? []).filter((m) => mapLang(m) === lang);
   const soons = (mapsQ.data?.soon ?? []).filter((m) => mapLang(m) === lang);
-  // NEW 는 라이브러리 상황 맵 칩과 같아요: 가장 늦게 연(오른쪽 끝) 맵에만 · 라이브러리에서 그 맵을 열어 봤으면 꺼져요
+  // NEW 는 라이브러리 상황 맵 칩과 같아요: 가장 늦게 연(오른쪽 끝) 맵에만 · 라이브러리에서 그 맵을 열거나 홈에서 그 칩을 누르면 꺼져요
   const seen = libStore.useStore().seen;
   const newest = maps.at(-1)?.id;
   const isNew = (m: SituationMap) => m.id === newest && !!m.isNew && !seen[m.id];
@@ -263,6 +263,8 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                       // 이미 고른 칩을 눌러도 가운데로
                       centerChip(m.id);
                       setPickId(m.id);
+                      // NEW 칩은 홈에서 눌러도 꺼져요 — 라이브러리에서 그 맵을 연 것과 같아요 (기기에 남아 다시 안 떠요 · 2026-12-09 사용자)
+                      if (m.isNew) markMapSeen(m.id);
                     }}
                   />
                 ))}
