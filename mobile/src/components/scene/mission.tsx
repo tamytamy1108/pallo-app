@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { ShadowTask } from '@/components/lesson/shadow-task';
-import type { SceneWithContent } from '@/data/situation';
+import { tierOf, type SceneWithContent } from '@/data/situation';
 import type { ShadowTask as Task } from '@/data/lessons';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { stopSpeaking } from '@/lib/tts';
@@ -23,12 +23,12 @@ export function MissionStep({ sceneId, scene }: { sceneId: string; scene: SceneW
   const { noListen } = useLearnPrefs();
   const { finish, celebrate, finished, doneLabel } = useStepFinish(sceneId, 'mis');
   const [tasks] = useState<Task[]>(() =>
-    X.mis.map((m) => ({
+    X.mis.map((m, i) => ({
       type: 'shadow' as const,
       en: m.lv[L],
       ko: m.kos[L] ?? m.ko,
       // 머리(미션 이름 · 점선)는 빼고 상황 한 줄만 — 상황 퀴즈 문제칸의 상황 줄과 같은 글씨 (사용자 결정 2026-12-09)
-      sit: m.sit,
+      sit: { text: m.sit, label: `미션 ${i + 1} / ${X.mis.length} · ${tierOf(L).name}. ${m.sit}` },
       focus: NO_FOCUS,
       // 힌트는 없어요 — 펼치면 카드가 밀려 안 보였어요 (사용자 요청 2026-12-03)
     })),

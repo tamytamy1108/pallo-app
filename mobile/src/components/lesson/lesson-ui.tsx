@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { Pressable } from '@/components/ui/pressable';
@@ -26,6 +26,10 @@ export const BODY_GAP = 14;
  */
 export const ASK_GAP = 28;
 export const ASK_EXTRA = ASK_GAP - BODY_GAP;
+/** 상황 한 줄 글씨 — 상황 퀴즈 문제칸 상황 줄 · 미션 익히기 맨 위가 같아요 (2026-12-09) */
+export const SIT_LINE: TextStyle = { fontFamily: Font.body800, fontSize: 17, lineHeight: 17 * 1.5 };
+/** 상황 줄 → 아래 문장 · 문장 칸 (상황 퀴즈 문제칸 · 미션 익히기) */
+export const SIT_GAP = 10;
 
 export const L = {
   wrong: '#C2416B',
