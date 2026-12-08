@@ -94,3 +94,11 @@ export const TabScrollEnd = TabBarSpace + ScrollEnd;
 export const TabHeadTop = 10;
 /** 머리줄 바로 아래 붙는 탭 줄(동아리 · 챌린지 상세 · 프로스 노트) 한 칸 높이 — 셋이 같아요 */
 export const TAB_ROW_H = 52;
+/**
+ * 빈 상태 칸 ('아직 ○○이 없어요' + 버튼 · 링크) 위아래 여백 — 바로 위 요소(제목 줄 아래 본문 시작 · 탭 줄 · 칩 줄 · 안내 글) 아래 이만큼에서 글이 시작해요.
+ * 앱 전체 같아요 · 불러오는 중 · 오류 칸(LoadingState · ErrorState)과도 같아서 불러온 뒤 글이 튀지 않아요 (2026-12-08 사용자 '빈 상태 위치 통일').
+ * 섹션 · 카드 안의 짧은 빈 줄(EmptyState compact)은 12.
+ */
+export const EMPTY_PAD = 40;
+/** 빈 상태 글 ↔ 아래 버튼 · 링크 (눈에 보이는 글자 · 버튼 테두리 사이) */
+export const EMPTY_BTN_GAP = 14;

@@ -28,7 +28,7 @@ import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_PAD } from '@/constants/theme';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
 import { sfx } from '@/lib/feedback';
 import { canUse } from '@/state/access';
@@ -295,5 +295,5 @@ const styles = StyleSheet.create({
   likeOn: { backgroundColor: '#FCE3EA' },
   dot: { width: 8, height: 8, marginTop: 8, borderRadius: 4, backgroundColor: Colors.rosePink },
   more: { marginTop: 14 },
-  empty: { textAlign: 'center', paddingVertical: 30, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14 },
+  empty: { textAlign: 'center', paddingVertical: EMPTY_PAD, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14 },
 });

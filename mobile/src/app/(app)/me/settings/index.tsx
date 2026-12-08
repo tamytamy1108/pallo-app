@@ -25,7 +25,7 @@ import { checkNickname } from '@/components/onboarding/start-nickname';
 import { replayTutorial } from '@/components/tutorial/state';
 import { Font } from '@/constants/fonts';
 import { LAUNCH } from '@/constants/launch';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_PAD } from '@/constants/theme';
 import { OSS_LICENSES } from '@/data/account';
 import { setSfxOn, sfx, useSfxOn } from '@/lib/feedback';
 import { isMember } from '@/state/access';
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
   brName: { flex: 1, minWidth: 0, fontFamily: Font.body900, fontSize: 14.5, lineHeight: 20 },
   unblock: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   unblockT: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
-  empty: { paddingVertical: 30, textAlign: 'center', fontFamily: Font.body700, fontSize: 14, lineHeight: 21, color: Colors.inkSub },
+  empty: { paddingVertical: EMPTY_PAD, textAlign: 'center', fontFamily: Font.body700, fontSize: 14, lineHeight: 21, color: Colors.inkSub },
   fields: { gap: 14 },
   field: { gap: 6 },
   fieldLabel: { fontFamily: Font.body900, fontSize: 13, lineHeight: 19 },

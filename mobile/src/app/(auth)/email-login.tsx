@@ -7,6 +7,7 @@ import { loginWithEmail } from '@/api/auth';
 import { apiErrorMessage, isApiError } from '@/api/errors';
 import { PasswordField } from '@/components/auth/password-field';
 import { BottomBar } from '@/components/bottom-bar';
+import { KeyboardLiftView } from '@/components/ui/keyboard-lift';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
 import { Pressable } from '@/components/ui/pressable';
@@ -57,58 +58,61 @@ export default function EmailLoginScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <TopBar title="이메일로 로그인" fallback="/" />
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.body, { paddingBottom: endPad }]} keyboardShouldPersistTaps="handled">
-        <View style={styles.field}>
-          <PText style={styles.label}>이메일</PText>
-          <TextField
-            placeholder="example@email.com"
-            value={email}
-            onChangeText={edit(setEmail)}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            textContentType="emailAddress"
-            maxLength={EMAIL_MAX}
-            accessibilityLabel="이메일"
-          />
-        </View>
-        <View style={styles.field}>
-          <PText style={styles.label}>비밀번호</PText>
-          <PasswordField
-            placeholder="비밀번호를 입력해 주세요"
-            value={password}
-            onChangeText={edit(setPassword)}
-            invalid={wrong}
-            autoComplete="current-password"
-            textContentType="password"
-            maxLength={PASSWORD_MAX}
-            accessibilityLabel="비밀번호"
-            onSubmitEditing={() => filled && !login.isPending && login.mutate()}
-          />
-          {wrong ? (
-            <PText style={styles.error} color={ERROR} accessibilityLiveRegion="polite">
-              {WRONG}
-            </PText>
-          ) : null}
-        </View>
+      {/* 키보드: 아이폰은 ScrollView 자동 여백, 안드로이드는 이 칸이 키보드만큼 줄여요 (앱 공통 KeyboardLiftView · 2026-12-08) */}
+      <KeyboardLiftView iosScrollInsets>
+        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.body, { paddingBottom: endPad }]} keyboardShouldPersistTaps="handled">
+          <View style={styles.field}>
+            <PText style={styles.label}>이메일</PText>
+            <TextField
+              placeholder="example@email.com"
+              value={email}
+              onChangeText={edit(setEmail)}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              maxLength={EMAIL_MAX}
+              accessibilityLabel="이메일"
+            />
+          </View>
+          <View style={styles.field}>
+            <PText style={styles.label}>비밀번호</PText>
+            <PasswordField
+              placeholder="비밀번호를 입력해 주세요"
+              value={password}
+              onChangeText={edit(setPassword)}
+              invalid={wrong}
+              autoComplete="current-password"
+              textContentType="password"
+              maxLength={PASSWORD_MAX}
+              accessibilityLabel="비밀번호"
+              onSubmitEditing={() => filled && !login.isPending && login.mutate()}
+            />
+            {wrong ? (
+              <PText style={styles.error} color={ERROR} accessibilityLiveRegion="polite">
+                {WRONG}
+              </PText>
+            ) : null}
+          </View>
 
-        <Pressable
-          onPress={() => {
-            sfx('tap');
-            router.replace('/signup');
-          }}
-          hitSlop={8}
-          accessibilityRole="link"
-          accessibilityLabel="아직 계정이 없어요, 이메일로 회원가입"
-          style={styles.linkWrap}>
-          {({ pressed }) => (
-            <PText style={[styles.link, pressed && styles.linkPressed]}>
-              아직 계정이 없어요 · <PText style={styles.linkStrong}>회원가입</PText>
-            </PText>
-          )}
-        </Pressable>
-      </ScrollView>
+          <Pressable
+            onPress={() => {
+              sfx('tap');
+              router.replace('/signup');
+            }}
+            hitSlop={8}
+            accessibilityRole="link"
+            accessibilityLabel="아직 계정이 없어요, 이메일로 회원가입"
+            style={styles.linkWrap}>
+            {({ pressed }) => (
+              <PText style={[styles.link, pressed && styles.linkPressed]}>
+                아직 계정이 없어요 · <PText style={styles.linkStrong}>회원가입</PText>
+              </PText>
+            )}
+          </Pressable>
+        </ScrollView>
+      </KeyboardLiftView>
       <BottomBar>
         <Button label={login.isPending ? '로그인하는 중…' : '로그인'} wide disabled={!filled || login.isPending} onPress={() => login.mutate()} />
       </BottomBar>

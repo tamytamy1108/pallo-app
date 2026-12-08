@@ -13,7 +13,7 @@ import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { CalArrow } from '@/components/ui/cal-arrow';
 import { calendar } from '@/components/ui/calendar';
-import { todayMark } from '@/components/ui/today-mark';
+import { TodayMark } from '@/components/ui/today-mark';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { isSessionKind, lessonName, levelLabel, STAGES, stepsOf, unitId, type Lesson, type StudyLevel } from '@/data/library';
@@ -250,8 +250,10 @@ function DayCell({ d, cd, L, isToday, onPress }: { d: Date; cd?: ClassDay; L: St
   const label = ls ? `${date} · ${lessonName(L, ls)} · ${steps}단계 중 ${done}단계` : cd?.test ? `${date} · ${cd.off}` : cd?.off ? `${date} · ${cd.off} 휴무` : date;
   return (
     <Pressable onPress={onPress} disabled={!ls} accessibilityRole="button" accessibilityLabel={label} style={[styles.cell7, styles.dayCell]}>
-      <View style={[styles.dateN, isToday && todayMark.cell]}>
-        <PText style={[styles.dateT, isToday && todayMark.text]}>{d.getDate()}</PText>
+      <View style={styles.dateN}>
+        <TodayMark show={isToday}>
+          <PText style={styles.dateT}>{d.getDate()}</PText>
+        </TodayMark>
       </View>
       {ls && (
         <View style={[styles.lsChip, cd?.slot === 1 ? styles.slotB : styles.slotA]}>

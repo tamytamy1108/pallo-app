@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type Scro
 import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
 import { BottomBar } from '@/components/bottom-bar';
+import { KeyboardLiftView } from '@/components/ui/keyboard-lift';
 import { AvatarStage, ItemArt, StageArt } from '@/components/character/avatar';
 import { BodyArt } from '@/components/character/body-art';
 import { CheckIcon } from '@/components/lesson/icons';
@@ -452,9 +453,12 @@ export default function CustomizeScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.grid, { paddingBottom: ScrollEnd }]} keyboardShouldPersistTaps="handled">
-        {grid}
-      </ScrollView>
+      {/* 키보드: 아이폰은 ScrollView 자동 여백, 안드로이드는 이 칸이 키보드만큼 줄여요 (앱 공통 KeyboardLiftView · 2026-12-08) */}
+      <KeyboardLiftView iosScrollInsets>
+        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.grid, { paddingBottom: ScrollEnd }]} keyboardShouldPersistTaps="handled">
+          {grid}
+        </ScrollView>
+      </KeyboardLiftView>
 
       <BottomBar>
         <View style={styles.foot}>

@@ -198,8 +198,8 @@ export const unitChipAt = (lv: number, no: number) => {
   const L = levelOf(lv);
   return L ? unitChip(L, no) : `${no}과`;
 };
-/** 번호 칸 글자: 과는 과 번호 두 자리, 회차는 목록 순서 두 자리 ('01') */
-export const noLabel = (L: StudyLevel, no: number) => String(isSessionKind(L.kind) ? unitOrder(L, no) || no : no).padStart(2, '0');
+/** 번호 칸 글자: 교재 번호 그대로 두 자리 ('03' · 회차 교재는 자료 번호 '101') — 2026-12-08 사용자: 01 대신 자료의 101 · 102 */
+export const noLabel = (_L: StudyLevel, no: number) => String(no).padStart(2, '0');
 /** 과 이름 + 제목 ('1과 Cafe Complaint' · '1회 The Present') */
 export const lessonName = (L: StudyLevel, ls: Lesson) => `${unitChip(L, ls.no)} ${ls.title}`;
 /** 단계 이름 (프로토타입 stepTitle): Bank → 'Word Bank 퀴즈', 상황 활동 → 교재 활동 이름 */

@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { ClubAlbum } from '@/components/meet/club/club-album';
 import { ClubBoard } from '@/components/meet/club/club-board';
-import { ClubChat, ClubChatInput } from '@/components/meet/club/club-chat';
+import { ChatUnreadBadge, ClubChat, ClubChatInput } from '@/components/meet/club/club-chat';
 import { ClubHome } from '@/components/meet/club/club-home';
 import { ClubJoin } from '@/components/meet/club/club-join';
 import { ClubApplySheet } from '@/components/meet/club-apply';
@@ -34,6 +34,7 @@ import { Colors, TAB_ROW_H } from '@/constants/theme';
 import { C } from '@/data/meet';
 import { devClubRole } from '@/lib/dev-profile';
 import { sfx } from '@/lib/feedback';
+import { joinDots } from '@/lib/join-dots';
 import { seeAt, SEE } from '@/lib/see';
 import { useMe } from '@/state/me';
 
@@ -145,7 +146,11 @@ export default function ClubDetail() {
     <View style={styles.tabs} accessibilityRole="tablist">
       {TABS.map(([k, l]) => (
         <Pressable key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} style={[styles.tab, tab === k && styles.tabOn]}>
-          <PText style={[styles.tabT, tab === k && styles.tabTOn]}>{l}</PText>
+          {/* 채팅: 안 읽은 메시지 수를 글자 오른쪽 위에 (탭 너비 · 밑줄 자리는 그대로) */}
+          <View>
+            <PText style={[styles.tabT, tab === k && styles.tabTOn]}>{l}</PText>
+            {k === 'chat' && remote && inC && tab !== 'chat' ? <ChatUnreadBadge clubId={c.id} /> : null}
+          </View>
         </Pressable>
       ))}
     </View>
@@ -176,13 +181,19 @@ export default function ClubDetail() {
         kicker={
           <>
             <Icon name="flag" size={13} color={C.pu} strokeWidth={2.6} />
-            <PText style={styles.kick}>동아리{cat ? ' · ' + cat[1] : ''}</PText>
+            <PText style={styles.kick}>{joinDots('동아리', cat?.[1])}</PText>
           </>
         }
         sub={
           <PText style={styles.meta}>
-            {c.br}
-            {c.reg ? ' · ' + c.reg : ''} · 멤버 {cur}명 · <PText style={styles.metaEm}>{x.act}</PText>
+            {/* 빈 조각은 빼고 이어요 — 최근 대화가 없으면 끝에 ' ·' 가 남았어요 (2026-12-08) */}
+            {joinDots(c.br, c.reg, `멤버 ${cur}명`)}
+            {x.act ? (
+              <>
+                {' · '}
+                <PText style={styles.metaEm}>{x.act}</PText>
+              </>
+            ) : null}
           </PText>
         }
         tabs={tabs}

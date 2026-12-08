@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 
 import { useOnboardingInfo, useTrialSlots } from '@/api/use-onboarding';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
@@ -107,7 +107,8 @@ export function TrialForm({
   const progress = mode === 'onboarding' ? stepsFor('trial') : undefined;
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    // 키보드가 올라오면 아래 버튼도 같이 올라와요 — OnbScreen 이 앱 공통 방식으로 올려요 (아이폰 · 안드로이드)
+    <View style={styles.flex}>
       <OnbScreen
         step={progress}
         total={progress}
@@ -248,7 +249,7 @@ export function TrialForm({
         }}
         purpose="trial"
       />
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { joinDots } from '@/lib/join-dots';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { BulbButton } from '@/components/lesson/lesson-ui';
@@ -34,7 +35,7 @@ export function useHintSteps(hints: HintStep[] | undefined, onCardsLayout?: (e: 
   const next = list[open];
   const bulb = (
     <View style={styles.bulbRow}>
-      <BulbButton on={open > 0} n={all ? undefined : list.length - open} label={all ? '힌트 접기' : `힌트 ${open + 1}/${list.length} · ${next?.k ?? ''}`} onPress={() => setOpen(all ? 0 : open + 1)} />
+      <BulbButton on={open > 0} n={all ? undefined : list.length - open} label={all ? '힌트 접기' : joinDots(`힌트 ${open + 1}/${list.length}`, next?.k)} onPress={() => setOpen(all ? 0 : open + 1)} />
     </View>
   );
   const cards = open ? (

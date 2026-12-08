@@ -13,7 +13,7 @@ import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { LAUNCH } from '@/constants/launch';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_PAD } from '@/constants/theme';
 import { useBadgeColorIndex } from '@/api/use-badges';
 import { apiErrorMessage } from '@/api/errors';
 import { useFollowMutation, useFollowRecommendations } from '@/api/use-follows';
@@ -507,6 +507,6 @@ const styles = StyleSheet.create({
   badBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
   badT: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19, color: '#9A93A6' },
   ds: { fontFamily: Font.body700, fontSize: 14, lineHeight: 21, color: Colors.inkSub },
-  empty: { textAlign: 'center', paddingVertical: 30, fontFamily: Font.body700, fontSize: 14, color: Colors.inkSub },
+  empty: { textAlign: 'center', paddingVertical: EMPTY_PAD, fontFamily: Font.body700, fontSize: 14, color: Colors.inkSub },
   line: { borderTopWidth: 1.5, borderColor: Colors.line },
 });

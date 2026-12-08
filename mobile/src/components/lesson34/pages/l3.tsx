@@ -24,6 +24,7 @@ import { keywordRe, naturalOf, nrm, sentences, words } from '../text';
 import { CmpBox, FootRow, GoBtn, Spk, SUB } from '../ui';
 import { Passage } from '../passage';
 import { KoReveal } from '../ko-reveal';
+import { KeyboardLiftView } from '@/components/ui/keyboard-lift';
 import { VoiceField } from '../voice-field';
 import { Intro, PCard, PFoot, Stats } from './common';
 import type { PageApi } from './study-shell';
@@ -198,75 +199,78 @@ export function BeforeAfter({ ctx, D, api }: P) {
   }, [out]);
   return (
     <>
-      <ScrollView ref={baScroll} style={st.flex} contentContainerStyle={st.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        {noBefore ? (
-          <View style={st.nobefore}>
-            <PText style={st.nobeforeT} color="#B4233A">
-              AI 대화를 안 해서 비교할 답이 없어요
-            </PText>
-            <Pressable onPress={() => { stopSpeaking(); router.replace(lesson34Href(ctx.lv, ctx.unit, 'dtalk')); }} accessibilityRole="button" accessibilityLabel="AI 대화하러 가기" hitSlop={6}>
-              {({ pressed }) => (
-                <View style={[st.nobeforeBtn, pressed && st.nobeforeBtnDown]}>
-                  <PText style={st.nobeforeA} color={Colors.ink}>
-                    AI 대화하기
+      {/* 키보드: 아이폰은 ScrollView 자동 여백, 안드로이드는 이 칸이 키보드만큼 줄여요 (앱 공통 KeyboardLiftView · 2026-12-08) */}
+      <KeyboardLiftView iosScrollInsets>
+        <ScrollView ref={baScroll} style={st.flex} contentContainerStyle={st.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+          {noBefore ? (
+            <View style={st.nobefore}>
+              <PText style={st.nobeforeT} color="#B4233A">
+                AI 대화를 안 해서 비교할 답이 없어요
+              </PText>
+              <Pressable onPress={() => { stopSpeaking(); router.replace(lesson34Href(ctx.lv, ctx.unit, 'dtalk')); }} accessibilityRole="button" accessibilityLabel="AI 대화하러 가기" hitSlop={6}>
+                {({ pressed }) => (
+                  <View style={[st.nobeforeBtn, pressed && st.nobeforeBtnDown]}>
+                    <PText style={st.nobeforeA} color={Colors.ink}>
+                      AI 대화하기
+                    </PText>
+                  </View>
+                )}
+              </Pressable>
+            </View>
+          ) : null}
+          {idx.map((i) => (
+            <PCard key={i} style={st.baQ} onLayout={(e) => (cardY.current[i] = e.nativeEvent.layout.y)}>
+              <View style={st.baH}>
+                <PText style={st.qnBig}>{`Q${i + 1}`}</PText>
+                <Spk text={qs[i].en} soundOff={api.soundOff} />
+              </View>
+              <PText style={st.qb}>{qs[i].en}</PText>
+              <KoReveal text={qs[i].ko} style={st.qe} />
+              {before[i] ? <CmpBox label="BEFORE · 대화 때" text={before[i] ?? ''} /> : null}
+              {out ? (
+                <View style={st.mine} accessibilityLabel={`Q${i + 1} 내 답`}>
+                  <FeedbackChip kind="mine" />
+                  <PText style={st.mineT} color={out.a[i] ? Colors.ink : SUB}>
+                    {out.a[i] || '(답하지 않았어요)'}
                   </PText>
                 </View>
+              ) : (
+                <View onLayout={(e) => (fieldY.current[i] = e.nativeEvent.layout.y)}>
+                  <VoiceField value={after[i] ?? ''} onChangeText={(v) => write(i, v)} onFocus={() => showField(i)} placeholder="지금 다시 답해 보세요" style={st.ta} label={`Q${i + 1} 다시 답하기`} />
+                </View>
               )}
-            </Pressable>
-          </View>
-        ) : null}
-        {idx.map((i) => (
-          <PCard key={i} style={st.baQ} onLayout={(e) => (cardY.current[i] = e.nativeEvent.layout.y)}>
-            <View style={st.baH}>
-              <PText style={st.qnBig}>{`Q${i + 1}`}</PText>
-              <Spk text={qs[i].en} soundOff={api.soundOff} />
-            </View>
-            <PText style={st.qb}>{qs[i].en}</PText>
-            <KoReveal text={qs[i].ko} style={st.qe} />
-            {before[i] ? <CmpBox label="BEFORE · 대화 때" text={before[i] ?? ''} /> : null}
-            {out ? (
-              <View style={st.mine} accessibilityLabel={`Q${i + 1} 내 답`}>
-                <FeedbackChip kind="mine" />
-                <PText style={st.mineT} color={out.a[i] ? Colors.ink : SUB}>
-                  {out.a[i] || '(답하지 않았어요)'}
-                </PText>
-              </View>
-            ) : (
-              <View onLayout={(e) => (fieldY.current[i] = e.nativeEvent.layout.y)}>
-                <VoiceField value={after[i] ?? ''} onChangeText={(v) => write(i, v)} onFocus={() => showField(i)} placeholder="지금 다시 답해 보세요" style={st.ta} label={`Q${i + 1} 다시 답하기`} />
-              </View>
-            )}
-          </PCard>
-        ))}
-        {out && view ? (
-          <>
-            {/* 주간 성장 신문 (2026-12-02): 대화 때 답이 있을 때만 — 숫자 줄은 신문 아래칸에 있어서 신문이 없을 때만 따로 */}
-            {growth ? (
-              <View onLayout={(e) => (newsY.current = e.nativeEvent.layout.y)}>
-                <GrowthPaper g={growth} />
-              </View>
-            ) : (
-              <Stats
-                items={[
-                  [noBefore ? String(words(view.all)) : `${words(view.old)}→${words(view.all)}`, '단어 수'],
-                  [String(view.used.length), '키워드'],
-                  [String(view.sAvg), '문장 / 답'],
-                ]}
-              />
-            )}
-            {view.filled.map((i) => (
-              <View key={i} style={st.cmpOne}>
-                {before[i] ? <CmpBox label="BEFORE" text={before[i] ?? ''} /> : null}
-                <CmpBox label="AFTER" text={out.a[i]} after />
-                {!better[i] ? <BetterBox soundOff={api.soundOff} /> : null}
-                {better[i]?.fixed ? <BetterBox kind="fix" r={{ kind: 'better', better: better[i].fixed ?? '', why: better[i].why }} soundOff={api.soundOff} from={out.a[i]} /> : null}
-                {better[i]?.better ? <BetterBox kind="nat" r={{ kind: 'better', better: better[i].better ?? '', why: [] }} soundOff={api.soundOff} from={better[i].fixed ?? out.a[i]} /> : null}
-              </View>
-            ))}
-            <BaNext longer={!noBefore && words(view.all) > words(view.old)} used={view.used} sAvg={view.sAvg} />
-          </>
-        ) : null}
-      </ScrollView>
+            </PCard>
+          ))}
+          {out && view ? (
+            <>
+              {/* 주간 성장 신문 (2026-12-02): 대화 때 답이 있을 때만 — 숫자 줄은 신문 아래칸에 있어서 신문이 없을 때만 따로 */}
+              {growth ? (
+                <View onLayout={(e) => (newsY.current = e.nativeEvent.layout.y)}>
+                  <GrowthPaper g={growth} />
+                </View>
+              ) : (
+                <Stats
+                  items={[
+                    [noBefore ? String(words(view.all)) : `${words(view.old)}→${words(view.all)}`, '단어 수'],
+                    [String(view.used.length), '키워드'],
+                    [String(view.sAvg), '문장 / 답'],
+                  ]}
+                />
+              )}
+              {view.filled.map((i) => (
+                <View key={i} style={st.cmpOne}>
+                  {before[i] ? <CmpBox label="BEFORE" text={before[i] ?? ''} /> : null}
+                  <CmpBox label="AFTER" text={out.a[i]} after />
+                  {!better[i] ? <BetterBox soundOff={api.soundOff} /> : null}
+                  {better[i]?.fixed ? <BetterBox kind="fix" r={{ kind: 'better', better: better[i].fixed ?? '', why: better[i].why }} soundOff={api.soundOff} from={out.a[i]} /> : null}
+                  {better[i]?.better ? <BetterBox kind="nat" r={{ kind: 'better', better: better[i].better ?? '', why: [] }} soundOff={api.soundOff} from={better[i].fixed ?? out.a[i]} /> : null}
+                </View>
+              ))}
+              <BaNext longer={!noBefore && words(view.all) > words(view.old)} used={view.used} sAvg={view.sAvg} />
+            </>
+          ) : null}
+        </ScrollView>
+      </KeyboardLiftView>
       <PFoot>
         <FootRow>{out ? <GoBtn label={api.doneLabel} onPress={() => api.finish()} /> : <GoBtn label="확인" onPress={compare} />}</FootRow>
       </PFoot>

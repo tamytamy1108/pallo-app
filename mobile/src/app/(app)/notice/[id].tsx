@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { joinDots } from '@/lib/join-dots';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect } from 'react';
@@ -92,11 +93,11 @@ function Detail({ notice }: { notice: NoticeDetail }) {
         </View>
       )}
       <PText variant="label" color={Colors.purple}>
-        {NOTICE_TAG[notice.type]} · {notice.audience}
+        {joinDots(NOTICE_TAG[notice.type], notice.audience)}
       </PText>
       <PText style={styles.title}>{notice.title}</PText>
       <PText variant="small" color={Colors.inkSub} style={styles.meta}>
-        {noticeDate(notice.publishAt)} · {notice.author}
+        {joinDots(noticeDate(notice.publishAt), notice.author)}
       </PText>
       {paragraphs.map((p, i) => (
         <PText key={i} style={styles.para}>

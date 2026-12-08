@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { apiErrorMessage } from '@/api/errors';
 import { refreshForPush } from '@/api/push-refresh';
 import { useNotificationDetail, type NotificationDetailView } from '@/api/use-notifications';
+import { BottomBar } from '@/components/bottom-bar';
 import { memberGate } from '@/components/common/trial-guide';
 import { Button } from '@/components/ui/button';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
@@ -14,7 +15,7 @@ import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { TopBar } from '@/components/ui/top-bar';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, ScrollEnd } from '@/constants/theme';
 import { SCREEN } from '@/lib/transitions';
 import { canUse } from '@/state/access';
 import { getMe } from '@/state/me';
@@ -67,17 +68,19 @@ function Detail({ view }: { view: NotificationDetailView }) {
 
   return (
     <>
-      <ScrollView {...pull.scrollProps} contentContainerStyle={[styles.body, { paddingBottom: link ? 24 : endPad }]}>
+      {/* 맨 아래 여백 40: 아래 버튼 줄이 있으면 그 위로, 없으면 홈 줄 위로 (모든 화면 같게) */}
+      <ScrollView {...pull.scrollProps} contentContainerStyle={[styles.body, { paddingBottom: link ? ScrollEnd : endPad }]}>
         <PText style={styles.title}>{view.title}</PText>
         <PText variant="small" color={Colors.inkSub} style={styles.meta}>
           {view.time}
         </PText>
         {view.body ? <PText style={styles.para}>{view.body}</PText> : null}
       </ScrollView>
+      {/* 아래 버튼 줄은 앱 전체 규칙 (BottomBar · ui/foot): 안전 영역 위 18 — 전엔 40 이라 버튼이 붕 떠 보였어요 (2026-12-08) */}
       {link ? (
-        <View style={[styles.foot, { paddingBottom: endPad }]}>
+        <BottomBar>
           <Button label={link.label} wide onPress={go} />
-        </View>
+        </BottomBar>
       ) : null}
     </>
   );
@@ -89,6 +92,5 @@ const styles = StyleSheet.create({
   title: { fontFamily: Font.body900, fontSize: 20, lineHeight: 28, letterSpacing: -0.4 },
   meta: { marginBottom: 12 },
   para: { fontFamily: Font.body700, fontSize: 15, lineHeight: 25 },
-  foot: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1.5, borderColor: Colors.line, backgroundColor: Colors.cream },
   missing: { padding: 20, fontFamily: Font.body700, fontSize: 14 },
 });

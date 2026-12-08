@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { joinDots } from '@/lib/join-dots';
 import { useBackQuit } from '@/components/lesson/use-back-quit';
 import { useEndOnKeyboard } from '@/components/ui/end-on-keyboard';
 import { Keyboard, StyleSheet, View, type ScrollViewInstance } from 'react-native';
@@ -113,7 +114,7 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
     // 약한 답 · 미션을 빠뜨린 답: 같은 질문에서 한 번은 다시 물어요 (칭찬 없이, 다음 질문으로 안 넘어가요)
     if ((g.k === 'weak' || !hit) && !retried.current[i]) {
       retried.current[i] = true;
-      const why = g.k === 'weak' ? g.why : `미션 · ${m?.t ?? ''}`;
+      const why = g.k === 'weak' ? g.why : joinDots('미션', m?.t);
       setLog((l) => [...l, { who: 0, en: v, k: i, retry: true }, { react: true, g: 'tip', why }]);
       const more = g.k === 'weak' ? (ja ? MORE_JA : MORE)[i % MORE.length] : MISSION_AGAIN;
       later(800, () => setLog((l) => [...l, { who: 1, en: more[0], ko: more[1] }]));
@@ -121,7 +122,7 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
     }
     if (m) setPassed((p) => ({ ...p, [i]: hit }));
     const rx: TalkMsg = !hit
-      ? { react: true, g: 'tip', en: R.ok, why: `미션 · ${m?.t ?? ''}` }
+      ? { react: true, g: 'tip', en: R.ok, why: joinDots('미션', m?.t) }
       : g.k === 'weak'
         ? { react: true, g: 'tip', en: R.weak, why: '다음엔 한 문장으로 말해 봐요' }
         : { react: true, g: m || g.k === 'good' ? 'good' : 'tip', en: m ? R.nice : g.k === 'good' ? (g.pattern ? R.great : g.reason ? R.reason : R.nice) : R.ok, why: m ? '미션 통과' : g.why };

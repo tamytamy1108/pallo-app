@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { joinDots } from '@/lib/join-dots';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
@@ -142,7 +143,7 @@ export function ChxSheet({ p, open, onClose, onClosed, write = false }: { p: Cha
             <DashLine />
             <PText style={styles.hl}>{p.hl}</PText>
             <PText style={styles.ko}>{meaningOf(p)}</PText>
-            <PText style={styles.ex}>{`예문 · ${p.q || ''}`}</PText>
+            <PText style={styles.ex}>{joinDots('예문', p.q)}</PText>
             <View style={styles.src}>
               <ChIcon name={CH_SRC[srcKindOf(p.src)].icon} size={14} />
               <PText style={styles.srcT}>{challengeSrc(p)}</PText>

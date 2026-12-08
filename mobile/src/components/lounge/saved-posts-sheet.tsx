@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { joinDots } from '@/lib/join-dots';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -13,7 +14,7 @@ import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_PAD } from '@/constants/theme';
 import { type Abroad, LG_C, type Post } from '@/data/lounge';
 import { toggleSave, useLounge } from '@/data/lounge-store';
 import { sfx } from '@/lib/feedback';
@@ -84,7 +85,7 @@ function Row({ p, first, onOpen, onUnsave }: { p: Saved; first: boolean; onOpen:
             {p.k === 'abroad' ? p.title : p.text || `${p.who}의 사진`}
           </PText>
           <PText numberOfLines={1} style={styles.sub}>
-            {p.br ? `${p.who} · ${p.br} · ${whenLabel(p.time, p.at)}` : `${p.who} · ${whenLabel(p.time, p.at)}`}
+            {joinDots(p.who, p.br, whenLabel(p.time, p.at))}
           </PText>
         </View>
       </Pressable>
@@ -189,5 +190,5 @@ const styles = StyleSheet.create({
   t: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 20 },
   sub: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
   save: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  empty: { textAlign: 'center', paddingVertical: 30, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
+  empty: { textAlign: 'center', paddingVertical: EMPTY_PAD, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
 });

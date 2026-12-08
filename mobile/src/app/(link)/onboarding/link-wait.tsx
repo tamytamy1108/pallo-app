@@ -3,6 +3,7 @@ import { Stack } from 'expo-router/js-stack';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
+import { FOOT } from '@/components/ui/foot';
 
 import { useCompleteOnboarding, useNeedsOnboarding } from '@/api/session';
 import { LinkTracker, type LinkStep } from '@/components/onboarding/link-tracker';
@@ -88,5 +89,6 @@ const styles = StyleSheet.create({
   // 말풍선은 팔로로 오른쪽 위 (머리 옆)
   title: { marginTop: 10, textAlign: 'center', fontFamily: Font.body900, fontSize: 26, lineHeight: 34, letterSpacing: -0.8 },
   desc: { marginTop: 6, textAlign: 'center', fontFamily: Font.body600, fontSize: 14, lineHeight: 21, color: Colors.inkSub },
-  footer: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 12 },
+  // 아래 버튼 줄 자리는 앱 전체 규칙 (ui/foot): 위 12 · 안전 영역 위 18
+  footer: { paddingHorizontal: 22, paddingTop: FOOT.top, paddingBottom: FOOT.bottom },
 });

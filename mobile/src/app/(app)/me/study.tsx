@@ -1,4 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
+import { joinDots } from '@/lib/join-dots';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -80,7 +81,7 @@ function LeadSessions({ sessions }: { sessions: MyPageProClass[] }) {
               <View style={[styles.dot, { backgroundColor: langColor(c.languageLabel) }]} />
               <View style={styles.lineTx}>
                 <PText style={styles.lineB}>{whenLabel(c.date, c.time)}</PText>
-                <PText style={styles.lineS}>{`${c.courseTitle} · ${c.tableName ?? c.branchName}`}</PText>
+                <PText style={styles.lineS}>{joinDots(c.courseTitle, c.tableName ?? c.branchName)}</PText>
               </View>
             </View>
           ))}

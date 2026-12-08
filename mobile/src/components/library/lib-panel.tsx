@@ -9,7 +9,7 @@ import { Raised } from '@/components/ui/raised';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_BTN_GAP } from '@/constants/theme';
 import { STAGES, STAGE_COLOR, STAGE_KO, isSessionKind, lessonName, lessonsSoon, noLabel, nowStepIndex, stepKick, stepTitle, stepsOf, stepsSoon, sceneId, sceneOpen, unitChip, unitId, type Book, type Lesson, type Scene, type SituationMap, type StudyLevel } from '@/data/library';
 import { SCENE_STEPS, sceneStepKey } from '@/data/situation';
 import { useQuizLevel } from '@/components/scene/scene-store';
@@ -123,7 +123,7 @@ export function EmptyBlock({ title, sub, button, onPress }: { title: string; sub
       <PText style={styles.emptyB}>{title}</PText>
       <PText style={styles.emptyS}>{sub}</PText>
       {button && (
-        <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={button}>
+        <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={button} style={styles.emptyBtnAt}>
           {({ pressed }) => (
             <Raised radius={23} pressed={pressed}>
               <View style={styles.emptyBtn}>
@@ -365,6 +365,8 @@ const styles = StyleSheet.create({
   empty: { paddingTop: 18, paddingHorizontal: 8, paddingBottom: 8, alignItems: 'center', gap: 8 },
   emptyB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   emptyS: { fontFamily: Font.body700, fontSize: 13, lineHeight: 19.5, color: Colors.inkSub, textAlign: 'center' },
+  // 글 ↔ 버튼 EMPTY_BTN_GAP (칸 gap 8 + 6 · 앱의 빈 상태와 같아요 · constants/theme)
+  emptyBtnAt: { marginTop: EMPTY_BTN_GAP - 8 },
   emptyBtn: { height: 46, paddingHorizontal: 22, borderRadius: 23, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   emptyBtnText: { fontFamily: Font.body900, fontSize: 14, lineHeight: 19 },
   pressedLite: { transform: [{ scale: 0.98 }] },

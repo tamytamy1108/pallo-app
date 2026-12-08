@@ -14,7 +14,7 @@ describe('과 이름 규칙 (홈 맵 · 라이브러리 · 완료 화면 · 잠�
   it('회차로 세는 Lv.3 · 4 는 과 번호(101 …)가 아니라 목록 순서로', () => {
     expect(unitChipAt(3, 101)).toBe('1회');
     expect(unitChipAt(4, 102)).toBe('2회');
-    expect(noLabel(lv(3), 101)).toBe('01');
+    expect(noLabel(lv(3), 101)).toBe('101');
     expect(lessonName(lv(4), lv(4).lessons[0])).toBe('1회 The Present');
   });
 });

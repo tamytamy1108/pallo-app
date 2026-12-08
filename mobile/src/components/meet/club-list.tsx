@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { PText, tightLines } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_PAD } from '@/constants/theme';
 import type { ClubCategoryCount, ClubSort } from '@/api/meet-lounge';
 import { C, type Club } from '@/data/meet';
 import { ChipScroll } from '@/components/ui/chip-scroll';
@@ -229,5 +229,5 @@ const styles = StyleSheet.create({
   sbTOn: { fontFamily: Font.body900, color: Colors.ink },
   cmore: { height: 44, marginTop: 2, borderTopWidth: 1, borderColor: Colors.line, alignItems: 'center', justifyContent: 'center' },
   cmoreT: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 19, color: Colors.inkSub },
-  empty: { textAlign: 'center', paddingVertical: 30, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
+  empty: { textAlign: 'center', paddingVertical: EMPTY_PAD, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
 });

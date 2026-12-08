@@ -3,6 +3,7 @@
  * 이름 옆 HOST 표시(운영 중인 동아리 수). 숫자는 받은 목록에서 세요 (숫자와 아래 목록이 늘 같게).
  */
 import { useQuery } from '@tanstack/react-query';
+import { joinDots } from '@/lib/join-dots';
 import type { Href } from 'expo-router';
 
 import { WEEK } from '@/data/meet';
@@ -40,7 +41,7 @@ export function toMemberMeetsView(d: MemberMeets): MemberMeetsView {
     })),
     meet: d.hangouts.map((h) => {
       const [m, day, wd] = md(h.date);
-      return { key: h.id, title: h.title, sub: `${m}.${day} ${wd} ${h.time.slice(0, 5)} · ${h.branchName}`, href: { pathname: '/meet/[id]', params: { id: h.id } }, host: h.host };
+      return { key: h.id, title: h.title, sub: joinDots(`${m}.${day} ${wd} ${h.time.slice(0, 5)}`, h.branchName), href: { pathname: '/meet/[id]', params: { id: h.id } }, host: h.host };
     }),
     challenge: d.challenges.map((c) => {
       const [m, day] = md(c.endDate);

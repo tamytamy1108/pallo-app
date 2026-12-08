@@ -16,7 +16,7 @@ import { BranchSelect, branchList } from '@/components/lounge/branch-select';
 import { Icon } from '@/components/meet/icons';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
-import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
+import { Colors, Spacing, TabHeadTop, TabScrollEnd, EMPTY_PAD } from '@/constants/theme';
 import { EVENT_FILTERS, type EventKind } from '@/data/events';
 import { useEventListParams, usePastEvents, useUpcomingEvents } from '@/api/use-events';
 import { useRefetchProposalsOnFocus } from '@/api/use-event-proposals';
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   sort: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 19, color: Colors.inkSub, marginHorizontal: 2, marginBottom: -8 },
   // 이벤트 줄 사이도 피드 칸 사이 22 (라운지 챌린지 목록과 같게 · 전엔 10 · 간격 점검 2026-12-07)
   list: { gap: 22 },
-  empty: { textAlign: 'center', paddingVertical: 30, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
+  empty: { textAlign: 'center', paddingVertical: EMPTY_PAD, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
   fabAt: { position: 'absolute', right: 16 },
   fab: { height: 44, borderRadius: 22, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 13, paddingRight: 15, boxShadow: '0px 4px 0px #1E1A2B' },
   fabPressed: { transform: [{ translateY: 4 }], boxShadow: '0px 0px 0px #1E1A2B' },

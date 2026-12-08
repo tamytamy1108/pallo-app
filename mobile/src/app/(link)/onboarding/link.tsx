@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
 import { useNeedsOnboarding } from '@/api/session';
 import { useCreateLinkRequest, useSubmitOnboarding } from '@/api/use-onboarding';
@@ -23,7 +22,6 @@ const isRealName = (v: string) => v.trim().length >= 2 && v.trim().length <= 20;
  * 지점 시트는 이미 연동된 · 확인 중인 지점을 막아요. 실패하면 토스트만 띄우고 이 화면에 남아요.
  */
 export default function LinkScreen() {
-  const insets = useSafeAreaInsets();
   const branch = useOnboarding((s) => s.branch);
   const branchCode = useOnboarding((s) => s.branchCode);
   // 가입 중이면 가입 전체를 POST /onboarding (MEMBER) 으로, 가입을 마친 뒤(못 찾음 뒤 고쳐서 다시 등)면 연동 요청만 POST /me/branch-link-requests
@@ -60,8 +58,8 @@ export default function LinkScreen() {
   };
 
   return (
-    // 키보드가 올라오면 아래 버튼도 같이 올라와요. 아래 안전 영역만큼은 키보드가 덮으니 빼 줘요
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? -insets.bottom : 0}>
+    // 키보드가 올라오면 아래 버튼도 같이 올라와요 — OnbScreen 이 앱 공통 방식으로 올려요 (아이폰 · 안드로이드)
+    <View style={styles.flex}>
       <OnbScreen
         // 가입 단계일 때만 진행 바 (가입을 마친 뒤 다시 요청할 땐 안 보여요)
         step={inOnboarding ? stepsFor('member') : undefined}
@@ -128,7 +126,7 @@ export default function LinkScreen() {
           form.reveal('name', 'phone');
         }}
       />
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

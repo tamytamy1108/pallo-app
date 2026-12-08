@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FOOT } from '@/components/ui/foot';
 
 import { logout } from '@/api/auth';
 import type { ConsentDoc, OnboardingInfo } from '@/api/onboarding';
@@ -97,7 +98,7 @@ export default function TermsScreen() {
         <Pressable style={[StyleSheet.absoluteFill, styles.dim]} onPress={close} accessibilityRole="button" accessibilityLabel="닫기" />
       </Animated.View>
 
-      <Animated.View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }, sheetStyle]} accessibilityViewIsModal onAccessibilityEscape={close}>
+      <Animated.View style={[styles.sheet, { paddingBottom: insets.bottom + FOOT.bottom }, sheetStyle]} accessibilityViewIsModal onAccessibilityEscape={close}>
         <View style={styles.handle} />
         <PText style={styles.title} accessibilityRole="header">
           PALLO를 쓰려면{'\n'}동의가 필요해요

@@ -9,7 +9,7 @@ import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_PAD } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { seeAt, SEE } from '@/lib/see';
 import { findChallenge, isExpr, meaningOf, planText, useChallengeState, type Challenge, type ChView } from '@/data/challenge';
@@ -97,5 +97,5 @@ const styles = StyleSheet.create({
   tx: { flex: 1, minWidth: 0, gap: 2 },
   t: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 20 },
   sub: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17, color: SUB },
-  empty: { textAlign: 'center', paddingVertical: 30, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
+  empty: { textAlign: 'center', paddingVertical: EMPTY_PAD, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
 });

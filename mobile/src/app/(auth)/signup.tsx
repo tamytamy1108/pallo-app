@@ -10,6 +10,7 @@ import { apiErrorMessage, isApiError } from '@/api/errors';
 import { signupOptionsQuery } from '@/api/queries';
 import { PasswordField } from '@/components/auth/password-field';
 import { BottomBar } from '@/components/bottom-bar';
+import { KeyboardLiftView } from '@/components/ui/keyboard-lift';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
 import { Chip } from '@/components/ui/pill';
@@ -91,115 +92,118 @@ export default function SignupScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <TopBar title="회원가입" fallback="/" />
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.body, { paddingBottom: endPad }]} keyboardShouldPersistTaps="handled">
-        <Field label="이메일" required error={errorOf('email')}>
-          <TextField
-            placeholder="example@email.com"
-            value={form.email}
-            onChangeText={set('email')}
-            onBlur={blur('email')}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            textContentType="emailAddress"
-            maxLength={EMAIL_MAX}
-            accessibilityLabel="이메일"
-          />
-        </Field>
-        <Field label="비밀번호" required error={errorOf('password')}>
-          <PasswordField
-            placeholder="영문 · 숫자를 섞어 8자 이상"
-            value={form.password}
-            onChangeText={set('password')}
-            onBlur={blur('password')}
-            invalid={!!errorOf('password')}
-            autoComplete="new-password"
-            textContentType="newPassword"
-            maxLength={PASSWORD_MAX}
-            accessibilityLabel="비밀번호"
-          />
-        </Field>
-        <Field label="비밀번호 확인" required error={errorOf('passwordConfirm')}>
-          <PasswordField
-            placeholder="비밀번호를 한 번 더 입력해 주세요"
-            value={form.passwordConfirm}
-            onChangeText={set('passwordConfirm')}
-            onBlur={blur('passwordConfirm')}
-            invalid={!!errorOf('passwordConfirm')}
-            autoComplete="new-password"
-            textContentType="newPassword"
-            maxLength={PASSWORD_MAX}
-            accessibilityLabel="비밀번호 확인"
-          />
-        </Field>
-        <Field label="이름" required error={errorOf('name')} count={`${form.name.length}/${NAME_MAX}`}>
-          <TextField
-            placeholder="이름을 입력해 주세요"
-            value={form.name}
-            onChangeText={set('name')}
-            onBlur={blur('name')}
-            oneLine
-            autoComplete="name"
-            textContentType="name"
-            maxLength={NAME_MAX}
-            accessibilityLabel="이름"
-          />
-        </Field>
-        <Field label="전화번호 (선택)" error={errorOf('phone')}>
-          <TextField
-            placeholder="010-0000-0000"
-            value={form.phone}
-            // 자동 채우기 '+82 10-…' → '010-…' (2026-12-07 점검)
-            onChangeText={(v) => set('phone')(phoneTyped(v))}
-            onBlur={blur('phone')}
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            textContentType="telephoneNumber"
-            maxLength={16}
-            accessibilityLabel="전화번호"
-          />
-        </Field>
+      {/* 키보드: 아이폰은 ScrollView 자동 여백, 안드로이드는 이 칸이 키보드만큼 줄여요 (앱 공통 KeyboardLiftView · 2026-12-08) */}
+      <KeyboardLiftView iosScrollInsets>
+        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.body, { paddingBottom: endPad }]} keyboardShouldPersistTaps="handled">
+          <Field label="이메일" required error={errorOf('email')}>
+            <TextField
+              placeholder="example@email.com"
+              value={form.email}
+              onChangeText={set('email')}
+              onBlur={blur('email')}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              maxLength={EMAIL_MAX}
+              accessibilityLabel="이메일"
+            />
+          </Field>
+          <Field label="비밀번호" required error={errorOf('password')}>
+            <PasswordField
+              placeholder="영문 · 숫자를 섞어 8자 이상"
+              value={form.password}
+              onChangeText={set('password')}
+              onBlur={blur('password')}
+              invalid={!!errorOf('password')}
+              autoComplete="new-password"
+              textContentType="newPassword"
+              maxLength={PASSWORD_MAX}
+              accessibilityLabel="비밀번호"
+            />
+          </Field>
+          <Field label="비밀번호 확인" required error={errorOf('passwordConfirm')}>
+            <PasswordField
+              placeholder="비밀번호를 한 번 더 입력해 주세요"
+              value={form.passwordConfirm}
+              onChangeText={set('passwordConfirm')}
+              onBlur={blur('passwordConfirm')}
+              invalid={!!errorOf('passwordConfirm')}
+              autoComplete="new-password"
+              textContentType="newPassword"
+              maxLength={PASSWORD_MAX}
+              accessibilityLabel="비밀번호 확인"
+            />
+          </Field>
+          <Field label="이름" required error={errorOf('name')} count={`${form.name.length}/${NAME_MAX}`}>
+            <TextField
+              placeholder="이름을 입력해 주세요"
+              value={form.name}
+              onChangeText={set('name')}
+              onBlur={blur('name')}
+              oneLine
+              autoComplete="name"
+              textContentType="name"
+              maxLength={NAME_MAX}
+              accessibilityLabel="이름"
+            />
+          </Field>
+          <Field label="전화번호 (선택)" error={errorOf('phone')}>
+            <TextField
+              placeholder="010-0000-0000"
+              value={form.phone}
+              // 자동 채우기 '+82 10-…' → '010-…' (2026-12-07 점검)
+              onChangeText={(v) => set('phone')(phoneTyped(v))}
+              onBlur={blur('phone')}
+              keyboardType="phone-pad"
+              autoComplete="tel"
+              textContentType="telephoneNumber"
+              maxLength={16}
+              accessibilityLabel="전화번호"
+            />
+          </Field>
 
-        {/* 연령대: 서버 선택지 (못 받으면 이 칸은 숨겨요 · 골라도 안 골라도 돼요) */}
-        {options.data?.ageGroups.length ? (
+          {/* 연령대: 서버 선택지 (못 받으면 이 칸은 숨겨요 · 골라도 안 골라도 돼요) */}
+          {options.data?.ageGroups.length ? (
+            <View style={styles.group}>
+              <PText style={styles.label} accessibilityRole="header">
+                연령대 (선택)
+              </PText>
+              <View style={styles.chips}>
+                {options.data.ageGroups.map((o) => (
+                  <Chip key={o.code} label={o.label} selected={ageGroup === o.code} onPress={() => setAgeGroup((v) => (v === o.code ? null : o.code))} />
+                ))}
+              </View>
+            </View>
+          ) : null}
+
           <View style={styles.group}>
             <PText style={styles.label} accessibilityRole="header">
-              연령대 (선택)
+              성별 (선택)
             </PText>
             <View style={styles.chips}>
-              {options.data.ageGroups.map((o) => (
-                <Chip key={o.code} label={o.label} selected={ageGroup === o.code} onPress={() => setAgeGroup((v) => (v === o.code ? null : o.code))} />
+              {GENDERS.map((o) => (
+                <Chip key={o.code} label={o.label} selected={gender === o.code} onPress={() => setGender((v) => (v === o.code ? null : o.code))} />
               ))}
             </View>
           </View>
-        ) : null}
 
-        <View style={styles.group}>
-          <PText style={styles.label} accessibilityRole="header">
-            성별 (선택)
-          </PText>
-          <View style={styles.chips}>
-            {GENDERS.map((o) => (
-              <Chip key={o.code} label={o.label} selected={gender === o.code} onPress={() => setGender((v) => (v === o.code ? null : o.code))} />
-            ))}
+          {/* 가입 안내 */}
+          <View style={styles.note}>
+            <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={Colors.purple} strokeWidth={2.4} strokeLinecap="round">
+              <Circle cx={12} cy={12} r={10} />
+              <Path d="M12 11v6M12 7.5v.01" />
+            </Svg>
+            <View style={styles.noteText}>
+              <PText style={styles.noteTitle}>가입 안내</PText>
+              <PText style={styles.noteBody}>
+                이메일 · 비밀번호 · 이름은 꼭 입력해야 해요. 전화번호 · 연령대 · 성별은 비워도 가입할 수 있어요. 가입한 이메일과 비밀번호로 다음에 로그인할 수 있어요.
+              </PText>
+            </View>
           </View>
-        </View>
-
-        {/* 가입 안내 */}
-        <View style={styles.note}>
-          <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={Colors.purple} strokeWidth={2.4} strokeLinecap="round">
-            <Circle cx={12} cy={12} r={10} />
-            <Path d="M12 11v6M12 7.5v.01" />
-          </Svg>
-          <View style={styles.noteText}>
-            <PText style={styles.noteTitle}>가입 안내</PText>
-            <PText style={styles.noteBody}>
-              이메일 · 비밀번호 · 이름은 꼭 입력해야 해요. 전화번호 · 연령대 · 성별은 비워도 가입할 수 있어요. 가입한 이메일과 비밀번호로 다음에 로그인할 수 있어요.
-            </PText>
-          </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardLiftView>
       <BottomBar>
         <Button label={signup.isPending ? '가입하는 중…' : '가입하기'} wide disabled={!filled || signup.isPending} onPress={submit} />
       </BottomBar>

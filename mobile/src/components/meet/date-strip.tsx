@@ -5,7 +5,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { calendar } from '@/components/ui/calendar';
 import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
-import { todayMark } from '@/components/ui/today-mark';
+import { TODAY_MARK_ROOM, TodayMark } from '@/components/ui/today-mark';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { WEEK, type Meet } from '@/data/meet';
@@ -54,11 +54,12 @@ export function DateStrip({ meets, day, onDay, region }: { meets: Meet[]; day: n
 }
 
 function DayBtn({ on, no, first, today, label, small, onPress, a11y }: { on: boolean; no?: boolean; first?: boolean; today?: boolean; label: string; small: string; onPress: () => void; a11y: string }) {
-  const mark = today && !on;
   return (
-    <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={a11y} style={[styles.btn, no && !on && styles.no, mark && todayMark.cell, on && styles.on]}>
-      <PText style={[first ? styles.bFirst : styles.b, no && !on && { color: '#A39C8E' }, mark && todayMark.text, on && { color: '#fff' }]}>{label}</PText>
-      <PText style={[styles.small, on && { color: '#E3DCCB' }]}>{small}</PText>
+    <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={a11y} style={[styles.btn, no && !on && styles.no, on && styles.on]}>
+      <TodayMark show={!!today} on={on}>
+        <PText style={[first ? styles.bFirst : styles.b, no && !on && { color: '#A39C8E' }, on && { color: '#fff' }]}>{label}</PText>
+      </TodayMark>
+      <PText style={[styles.small, styles.smallUnderMark, on && { color: '#E3DCCB' }]}>{small}</PText>
     </Pressable>
   );
 }
@@ -106,12 +107,14 @@ function MeetCalendar({ open, onClose, meets, region, day, onDay }: { open: bool
                   accessibilityRole="button"
                   accessibilityState={{ selected: on, disabled: past }}
                   accessibilityLabel={`${d.getMonth() + 1}월 ${d.getDate()}일${k === 0 ? ' · 오늘' : ''}${n ? ` 번개 ${n}개` : ''}`}
-                  style={[calendar.day, styles.dayGap, past && calendar.dayOff, n > 0 && styles.dayHas, k === 0 && todayMark.cell, on && calendar.dayOn]}>
-                  <PText numberOfLines={1} style={[calendar.num, month && styles.numMonth, !past && wd === 0 && calendar.sun, !past && wd === 6 && calendar.sat, past && calendar.numOff, k === 0 && todayMark.text, on && calendar.numOn]}>
-                    {month ? `${d.getMonth() + 1}/${d.getDate()}` : d.getDate()}
-                  </PText>
-                  {/* 번개 · 개수 자리는 늘 비워 둬요 — 번개 있는 날 · 없는 날 숫자 높이가 같게 */}
-                  <View style={styles.cnSlot}>
+                  style={[calendar.day, styles.dayGap, past && calendar.dayOff, n > 0 && styles.dayHas, on && calendar.dayOn]}>
+                  <TodayMark show={k === 0} on={on}>
+                    <PText numberOfLines={1} style={[calendar.num, month && styles.numMonth, !past && wd === 0 && calendar.sun, !past && wd === 6 && calendar.sat, past && calendar.numOff, on && calendar.numOn]}>
+                      {month ? `${d.getMonth() + 1}/${d.getDate()}` : d.getDate()}
+                    </PText>
+                  </TodayMark>
+                  {/* 번개 · 개수 자리는 늘 비워 둬요 — 번개 있는 날 · 없는 날 숫자 높이가 같게. 오늘 막대 자리만큼 모든 칸에서 띄워요 */}
+                  <View style={[styles.cnSlot, styles.cnUnderMark]}>
                     {n ? (
                       <View style={styles.cn}>
                         <Bolt size={11} />
@@ -142,6 +145,8 @@ const styles = StyleSheet.create({
   b: { fontFamily: Font.display, fontSize: 17, lineHeight: 18.7 },
   bFirst: { fontFamily: Font.body900, fontSize: 14, lineHeight: 15.4 },
   small: { fontFamily: Font.body800, fontSize: 11, lineHeight: 16, color: Colors.inkSub },
+  // 날짜 ↔ 요일 사이에 오늘 막대(today-mark) 자리 — 모든 날짜 버튼이 같은 높이에 숫자를 둬요
+  smallUnderMark: { marginTop: TODAY_MARK_ROOM },
   // 설명 → 달력 카드는 시트 칸 사이 12 만 (전엔 아래 12 를 더해 24 — 간격 점검 2026-12-07)
   ds: { fontFamily: Font.body600, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
   // 달력 카드 · 요일 · 칸 · 숫자는 공용 components/ui/calendar (모든 달력 같은 규칙) — 여기는 숫자 ↔ 번개 사이 · 번개 있는 날 칸 · '1/1' 작은 숫자 · 번개 · 개수만
@@ -150,6 +155,8 @@ const styles = StyleSheet.create({
   dayHas: { backgroundColor: '#FFF1A8' },
   numMonth: { fontSize: 12.5 },
   cnSlot: { height: 14, justifyContent: 'center' },
+  // 숫자 ↔ 번개 사이에 오늘 막대(today-mark) 자리
+  cnUnderMark: { marginTop: TODAY_MARK_ROOM },
   cn: { flexDirection: 'row', alignItems: 'center', gap: 1 },
   cnT: { fontFamily: Font.display, fontSize: 10, lineHeight: 12, color: Colors.ink },
 });

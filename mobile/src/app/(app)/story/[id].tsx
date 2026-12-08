@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Platform, StyleSheet, type TextInputInstance, useWindowDimensions, View } from 'react-native';
+import { Keyboard, StyleSheet, type TextInputInstance, useWindowDimensions, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedKeyboard, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -32,7 +32,7 @@ import { isMember } from '@/state/access';
 import { useMe } from '@/state/me';
 import { HeartPop } from '@/components/ui/heart-pop';
 import { FramedImage } from '@/components/ui/photo-frame';
-import { useKeyboardShown } from '@/lib/keyboard';
+import { KEYBOARD_COVERS, useKeyboardShown } from '@/lib/keyboard';
 import { whenLabel } from '@/lib/when';
 
 const DUR = 5000;
@@ -50,7 +50,8 @@ export default function StoryScreen() {
   const kb = useKeyboardShown();
   // 댓글 줄 · 뒤 판은 키보드와 같은 프레임에 움직여요 (아이폰 · UI 스레드). 안드로이드는 창이 줄어서 0
   const kbA = useAnimatedKeyboard();
-  const IOS_KB = Platform.OS === 'ios';
+  // 키보드가 화면을 덮는 폰(아이폰 · 안드로이드 — 안드로이드도 창이 줄지 않아요) 에서 답장 줄을 키보드 위로 (2026-12-08)
+  const IOS_KB = KEYBOARD_COVERS;
   const footLift = useAnimatedStyle(() => ({ bottom: IOS_KB ? kbA.height.value : 0 }));
   const backLift = useAnimatedStyle(() => ({ height: (IOS_KB ? kbA.height.value : 0) + 84 }));
   // 연 순간의 묶음 순서를 그대로 써요 (보는 동안 '본 것'이 바뀌어도 순서가 흔들리지 않게)

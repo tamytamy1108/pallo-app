@@ -264,8 +264,8 @@ const PERSONA_SCREENS = {
   pending: {
     label: '연동 확인 중',
     home: { has: ['Almost on stage.', '승인 대기', '연동되면 출석이 열려요', '회원 전용'], not: ['Take the stage.', 'Welcome backstage.'] },
-    my: { has: ['연동 확인 중', '연동 승인 대기중이에요 · 승인되면 알림으로 알려 드려요'], not: ["PRO'S NOTE", '체험 신청하기'] },
-    lounge: { has: ['연동 승인 대기중이에요 · 승인되면 알림으로 알려 드려요'], not: ['체험 신청하기'] },
+    my: { has: ['연동 확인 중', '연동 승인 대기중이에요', '승인되면 알림으로 알려 드려요'], not: ["PRO'S NOTE", '체험 신청하기'] },
+    lounge: { has: ['연동 승인 대기중이에요', '승인되면 알림으로 알려 드려요'], not: ['체험 신청하기'] },
   },
   rejected: {
     label: '연동 안 됨',

@@ -48,8 +48,8 @@ export function ClubAlbum({ c, inC, server = false }: { c: Club; inC: boolean; s
   );
   if (!inC)
     return (
-      <Peek icon="image" title={`사진 ${album.length}장 중 6장만 보여요`} desc="가입하면 정기 모임 사진을 모두 보고 크게 볼 수 있어요.">
-        {grid(album.slice(0, 6), false)}
+      <Peek icon="image" title={album.length > 6 ? `사진 ${album.length}장 중 6장만 보여요` : '멤버끼리 보는 사진첩이에요'} desc={ALBUM_LOCK_DESC}>
+        {album.length ? grid(album.slice(0, 6), false) : null}
       </Peek>
     );
   return (
@@ -83,11 +83,12 @@ function ServerAlbum({ c, inC }: { c: Club; inC: boolean }) {
   );
   if (!inC)
     return (
-      <Peek icon="image" title={album.total > L.length ? `사진 ${album.total}장 중 ${L.length}장만 보여요` : '가입하면 사진을 크게 볼 수 있어요'} desc="가입하면 멤버들이 올린 사진을 모두 보고 크게 볼 수 있어요.">
-        {grid(false)}
+      <Peek icon="image" title={album.total > L.length ? `사진 ${album.total}장 중 ${L.length}장만 보여요` : '멤버끼리 보는 사진첩이에요'} desc={ALBUM_LOCK_DESC}>
+        {L.length ? grid(false) : null}
       </Peek>
     );
-  if (!L.length) return <EmptyState title="아직 사진이 없어요 · 게시판에 사진을 올리면 여기 모여요" compact />;
+  // 탭 전체가 빈 상태라 compact 아닌 기본 자리 (게시판 '아직 글이 없어요'와 같은 EMPTY_PAD)
+  if (!L.length) return <EmptyState title="아직 사진이 없어요 · 게시판에 사진을 올리면 여기 모여요" />;
   return (
     <View style={{ marginTop: 14 }}>
       {grid(true)}
@@ -134,6 +135,9 @@ function AlbumViewer({ list, who, start, onClose }: { list: ReturnType<typeof cl
     />
   );
 }
+
+/** 가입 전 잠금 칸 설명 (제목과 다른 말 — 제목은 '사진 n장 중 6장만 보여요' · '멤버끼리 보는 사진첩이에요') */
+const ALBUM_LOCK_DESC = '가입하면 멤버들이 올린 사진을 모두 크게 볼 수 있어요.';
 
 /** 사진 아래 캡션 자리 (두 줄 + 간격) */
 const CAP_H = 56;

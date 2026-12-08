@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FOOT } from '@/components/ui/foot';
+
 import { offerChallenge } from '@/lib/chal-offer';
 import { AskBubble, MyTurnBubble } from '@/components/lesson/bubbles';
 import { Peek } from '@/components/lesson/peek';
@@ -462,7 +464,7 @@ export function ShadowTask({
       {/* 아래 고정: 모드 탭 · 말하기 버튼 / 다 이으면 반응 · 다음 */}
       {!done && <Peek n={peek?.n ?? 0} line={peek?.line ?? null} bottom={footH + 12} />}
       <View
-        style={StyleSheet.flatten([styles.foot, { paddingBottom: 16 + insets.bottom }])}
+        style={StyleSheet.flatten([styles.foot, { paddingBottom: FOOT.bottom + insets.bottom }])}
         onLayout={(e) => {
           setFootH(e.nativeEvent.layout.height);
           onFootHeight?.(e.nativeEvent.layout.height);

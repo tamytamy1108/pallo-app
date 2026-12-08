@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { joinDots } from '@/lib/join-dots';
 import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
@@ -336,7 +337,7 @@ export function AbroadCard({ p }: { p: Abroad }) {
   const [sheet, setSheet] = useState<null | 'cmt' | 'more' | 'likers' | 'ask'>(null);
   return (
     <View>
-      <Who who={p.who} av={p.av} sub={`${p.br} · ${whenLabel(p.time, p.at)}`} onMore={() => setSheet('more')} />
+      <Who who={p.who} av={p.av} sub={joinDots(p.br, whenLabel(p.time, p.at))} onMore={() => setSheet('more')} />
       <View style={styles.abShadow}>
         <View style={styles.ab}>
           <View style={styles.abTop}>

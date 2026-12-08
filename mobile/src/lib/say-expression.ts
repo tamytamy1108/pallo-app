@@ -1,4 +1,4 @@
-import { speak, stopSpeaking, voiceFor } from './tts';
+import { speak, speechLanguageOf, stopSpeaking, voiceFor } from './tts';
 
 /**
  * 표현 카드의 듣기 버튼이 읽을 글 — 예문이 있으면 예문 전체, 없으면 표현만.
@@ -11,12 +11,14 @@ export const expressionSpeech = (x: { q?: string; hl?: string }) => (x.q || x.hl
  * iOS 는 멈추자마자 새로 읽으면 앞부분이 잘려 표현만 들릴 때가 있어요 — 멈춤 · 잠깐 쉬기는 lib/tts 가 해요 (읽는 중일 때만).
  * 둥근 따옴표(’)는 곧은 따옴표로 바꿔요 (기기마다 읽는 법이 달라서 · lib/tts).
  */
-export function sayExpression(text: string, { language = 'en-US', rate = 0.95 }: { language?: string; rate?: number } = {}) {
+export function sayExpression(text: string, { language: asked, rate = 0.95 }: { language?: string; rate?: number } = {}) {
   const t = text.trim();
   if (!t) {
     stopSpeaking();
     return;
   }
+  // 언어는 글자로 (내 표현함은 언어를 안 넘겨서 일본어 표현도 en-US 로 읽었어요 · 2026-12-08)
+  const language = speechLanguageOf(t, asked);
   // 일본어는 기기 기본(남자 Otoya 일 수 있어요) 대신 늘 여자 목소리 Kyoko (components/lesson/voice baseVoice 와 같아요)
   speak(t, { language, rate, ...(language.startsWith('ja') ? { voice: voiceFor('@base', language, 'f', { name: 'Kyoko', lang: 'ja-JP' }) } : null) });
 }

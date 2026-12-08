@@ -16,7 +16,7 @@ import { homeDevice, TODAY_NONE, todayCourse, todayQuery } from './_home';
 const meta = {
   title: 'Home/SessionCard',
   component: SessionCard,
-  args: { onOpen: fn() },
+  args: { onOpen: fn(), onMove: fn() },
   decorators: [padded],
   globals: { userKind: 'member' },
 } satisfies Meta<typeof SessionCard>;
@@ -26,7 +26,7 @@ type Story = StoryObj<typeof meta>;
 
 /** READY — 12:00, 아직 아무것도 안 함 → [사전 출석체크] */
 export const Ready: Story = { parameters: { queries: [todayQuery()] }, beforeEach: homeDevice({ time: '12:00' }) };
-/** READY · 참석 예정 — 사전 출석함 → '20:00부터 출석' (꺼짐) + [변경] */
+/** READY · 참석 예정 — 사전 출석함 → '사전 출석 완료' (꺼짐) + [변경] */
 export const Rsvp: Story = { parameters: { queries: [todayQuery({ preChecked: true })] }, beforeEach: homeDevice({ time: '12:00' }) };
 /** 리더로만 담당하는 날 — 사전 출석 없이 '20:00부터 출석' */
 export const LeaderOnly: Story = { parameters: { queries: [todayQuery({}, [todayCourse({ role: 'LEADER', title: '저녁 리딩' })])] }, beforeEach: homeDevice({ time: '12:00' }) };
@@ -34,10 +34,14 @@ export const LeaderOnly: Story = { parameters: { queries: [todayQuery({}, [today
 export const Action: Story = { parameters: { queries: [todayQuery({ status: 'OPEN' })] }, beforeEach: homeDevice({ time: '20:05' }) };
 /** ACTION! + 사전 출석한 상태 — 같은 버튼 */
 export const ActionAfterRsvp: Story = { parameters: { queries: [todayQuery({ status: 'OPEN', preChecked: true })] }, beforeEach: homeDevice({ time: '20:05' }) };
-/** ON AIR — 20:05 출석 후 스터디 진행 중 → 'You're on stage.' · '진행 중 +05:00' */
+/** READY · 출석 완료 — 19:55 시작 전에 출석 → '출석 완료!' 3초 뒤 [자리 이동 →] (누르면 다른 테이블 QR) */
+export const Entered: Story = { parameters: { queries: [todayQuery({ status: 'OPEN', checkedIn: true })] }, beforeEach: homeDevice({ time: '19:55' }) };
+/** ON AIR — 20:05 출석 후 스터디 진행 중 → 'You're on stage.' · '진행 중 +05:00' · '출석 완료 · 무대 위' 3초 뒤 [자리 이동 →] */
 export const OnAir: Story = { parameters: { queries: [todayQuery({ status: 'OPEN', checkedIn: true })] }, beforeEach: homeDevice({ time: '20:05' }) };
-/** 오늘 수업이 모두 끝난 뒤 (22:00 · 출석 안 함) — '오늘 출석 마감' */
-export const AfterAll: Story = { parameters: { queries: [todayQuery({ status: 'ENDED' })] }, beforeEach: homeDevice({ time: '22:00' }) };
+/** 전산에서 수업을 끝낸 뒤 (20:40 · 출석 안 함) — 시간이 멈추고 '수업 종료' · CUT · That's a wrap. · '오늘 출석 마감' */
+export const AfterAll: Story = { parameters: { queries: [todayQuery({ status: 'ENDED' })] }, beforeEach: homeDevice({ time: '20:40' }) };
+/** 전산에서 수업을 끝낸 뒤 · 출석했던 수업 — '수업 종료' · CUT · '출석 완료' (자리 이동 없음) */
+export const AfterAllAttended: Story = { parameters: { queries: [todayQuery({ status: 'ENDED', checkedIn: true })] }, beforeEach: homeDevice({ time: '20:40' }) };
 /** 오늘 수업 없음 — 쉬는 날 */
 export const NoCourse: Story = { parameters: { queries: [TODAY_NONE] }, beforeEach: homeDevice({ time: '12:00' }) };
 

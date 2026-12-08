@@ -14,6 +14,8 @@ import { CardArt } from './card-art';
 
 /** 일본어(가나 · 한자)가 들어 있는 줄 */
 const JA_ANY = /[ぁ-ゖァ-ヺ一-鿿]/;
+/** 미리보기 칸 테두리 두께 */
+const PV_BORDER = 2;
 
 /**
  * 고친 자리: 앞 글(prev)이 새 글(next)의 앞쪽에 그대로 남은 글자 수(head) · 뒤쪽에 그대로 남은 글자 수(tail).
@@ -74,10 +76,15 @@ type Props = {
   defaultColor?: string;
   /** 사진이 있을 때 카드를 켜면 보이는 안내 */
   onNote?: string;
+  /** 작은 칸(동아리 썸네일 · 챌린지 순위 · 찜 등)에는 카드 첫 줄만 보여요 — 문구 칸 아래에 알려요 */
+  firstLineOnly?: boolean;
 };
 
-export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor, example, square = false, renderPreview, clean = (t) => t, maxLength = 12, onNote = '카드가 대표가 되고, 올린 사진은 그 뒤에 보여요.' }: Props) {
+export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor, example, square = false, renderPreview, clean = (t) => t, maxLength = 12, onNote = '카드가 대표가 되고, 올린 사진은 그 뒤에 보여요.', firstLineOnly = false }: Props) {
   const required = !hasPhoto;
+  // 한 줄 최대 글자 수 (문구 칸 바로 아래 · 폭 기준 한도를 글자 수로): 한글은 1.5칸이라 12칸이면 한글 8자 · 영문 12자.
+  // 한글을 못 쓰는 칸(챌린지 영어 대문자)은 그냥 'n자' (사용자 요청 2026-12-08: 최대 글자 수를 입력 칸 쪽에)
+  const limitNote = clean('가') ? `한 줄 최대 영문 ${maxLength}자 · 한글 ${Math.floor(maxLength / 1.5)}자` : `한 줄 최대 ${maxLength}자`;
   // 사진이 없으면 손대지 않아도 카드가 있어요 (기본 색 · 기본 글자)
   const given = value ?? (required ? newCard(defaultColor) : null);
   // 서버가 문구를 비워(null) 보내도 화면이 멈추지 않게 빈 배열로 (2026-12-07 점검)
@@ -151,7 +158,7 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
       {required ? (
         <View style={styles.tHead}>
           <PText style={styles.tB}>대표 카드 만들기</PText>
-          <PText style={styles.tS}>포스터 사진이 없으면 이 카드가 대표로 보여요. 색을 고르고 문구를 적어 주세요.</PText>
+          <PText style={styles.tS}>포스터 사진이 없으면 이 카드가 대표로 보여요.</PText>
         </View>
       ) : (
         <Pressable onPress={toggle} accessibilityRole="switch" accessibilityState={{ checked: !!value }} accessibilityLabel="카드도 만들기" style={styles.tRow}>
@@ -168,9 +175,10 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
         <>
           <View style={styles.row}>
             <View testID="card-maker-pv" style={[styles.pv, { width: pw, height: ph, borderRadius: square ? 16 : 14 }]}>
-              {renderPreview ? renderPreview(card, words, pw, ph) : <CardArt design={resolveDesign(card.design)} color={card.color} words={words} />}
+              {/* 테두리 안쪽 크기로 그려요 — 바깥 크기(108)로 그리면 오른쪽 · 아래 4px 가 테두리 밑으로 잘려 긴 문구가 오른쪽 끝에 닿아 보였어요 (2026-12-08) */}
+              {renderPreview ? renderPreview(card, words, pw - PV_BORDER * 2, ph - PV_BORDER * 2) : <CardArt design={resolveDesign(card.design)} color={card.color} words={words} />}
             </View>
-            <View style={[styles.ins, { height: ph }]}>
+            <View style={[styles.ins, { minHeight: ph }]}>
               {[0, 1].map((i) => (
                 <TextInput
                   key={i}
@@ -186,6 +194,10 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
                   style={styles.in}
                 />
               ))}
+              <View style={styles.limit}>
+                <PText style={styles.limitT}>{limitNote}</PText>
+                {firstLineOnly ? <PText style={styles.limitT}>작은 칸에는 첫 줄만 보여요</PText> : null}
+              </View>
             </View>
           </View>
           <PText style={styles.sub}>디자인</PText>
@@ -242,9 +254,12 @@ const styles = StyleSheet.create({
   knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff', borderWidth: 2, borderColor: Colors.ink },
   knobOn: { transform: [{ translateX: 18 }] },
   row: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  pv: { overflow: 'hidden', borderWidth: 2, borderColor: Colors.ink },
+  pv: { overflow: 'hidden', borderWidth: PV_BORDER, borderColor: Colors.ink },
   // 문구 칸 두 개를 미리보기 카드 높이 안에서 가운데로 (카드와 위아래가 맞게)
   ins: { flex: 1, gap: 8, justifyContent: 'center' },
+  // 한 줄 최대 글자 수 (· 작은 칸 첫 줄) — 문구 칸 바로 아래
+  limit: { marginTop: -2, gap: 1 },
+  limitT: { fontFamily: Font.body700, fontSize: 11.5, lineHeight: 16, color: Colors.inkSub },
   // Android: 기본 위아래 여백 · 글꼴 여백 때문에 40 칸 안에서 글자가 위로 잘려 보여서 0 으로 · 가운데 정렬 (TextField 와 같게)
   in: { height: 40, paddingVertical: 0, includeFontPadding: false, textAlignVertical: 'center', borderWidth: 2, borderColor: Colors.ink, borderRadius: 12, paddingHorizontal: 10, fontFamily: Font.body800, fontSize: 14, color: Colors.ink, backgroundColor: Colors.cream },
   list: { gap: 6, paddingTop: 10, borderTopWidth: 1.5, borderColor: Colors.line },

@@ -325,6 +325,9 @@ function AttendMock({ w }: { w: number }) {
 
 /**
  * 실제 화면 크기(화면 폭 − 32)로 그린 뒤 칸 폭에 맞게 줄여 보여 줘요 — 예시가 실제 화면과 같은 비율 · 같은 글자로 보이게.
+ * 첫 그림부터 칸 폭에 맞춘 크기로 보여요. 잰 높이(h)는 '남은 높이보다 길면 조금 더 줄이기'에만 써요 —
+ * 전에는 잴 때까지 높이 0 인 상자(overflow hidden)에 숨겨 두고 잰 뒤 다시 그려 열었는데, 안드로이드 APK 에선 그 상자가 열리지 않아
+ * 이 틀을 쓰는 예시(1 · 2 · 3 · 5장)가 빈 칸으로 남았어요 (2026-12-08). 이제 다시 그리기가 늦거나 빠져도 예시는 보여요.
  */
 function Scaled({ w, full = false, children }: { w: number; full?: boolean; children: ReactNode }) {
   const { width } = useWindowDimensions();
@@ -336,10 +339,9 @@ function Scaled({ w, full = false, children }: { w: number; full?: boolean; chil
   const k = Math.min(w / realW, h && room ? room / h : w / realW);
   return (
     <View style={styles.scaledRoom} onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
-      <View style={{ width: realW * k, height: h ? h * k : 0, alignSelf: 'center', overflow: 'hidden' }}>
-        <View style={{ width: realW, transform: [{ scale: k }], transformOrigin: 'left top' }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
-          {children}
-        </View>
+      {/* 실제 폭으로 칸 가운데에 두고(양옆으로 넘쳐요) 위 가운데를 기준으로 줄여요 — 줄인 모습은 칸 위쪽 가운데 */}
+      <View style={[styles.scaledReal, { width: realW, transform: [{ scale: k }] }]} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+        {children}
       </View>
     </View>
   );
@@ -698,7 +700,8 @@ const styles = StyleSheet.create({
   // 예시 화면 공통
   mFill: { flex: 1, gap: 10 },
   // 남은 높이를 다 쓰고, 예시 조각은 그 위쪽에
-  scaledRoom: { flex: 1, minHeight: 0 },
+  scaledRoom: { flex: 1, minHeight: 0, overflow: 'hidden' },
+  scaledReal: { alignSelf: 'center', transformOrigin: 'center top' },
   mLabel: { fontFamily: Font.body900, fontSize: 12, lineHeight: 16, color: Colors.inkSub },
   mName: { fontFamily: Font.body900, fontSize: 14, lineHeight: 19, color: Colors.ink },
   box: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },

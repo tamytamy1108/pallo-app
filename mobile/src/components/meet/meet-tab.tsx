@@ -11,7 +11,7 @@ import { branchList } from '@/components/lounge/branch-select';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_PAD, EMPTY_BTN_GAP } from '@/constants/theme';
 import { C, REGIONS, type Meet, type Region } from '@/data/meet';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 
@@ -120,7 +120,7 @@ export function MeetTab({ branch, header, region }: { branch: string; header?: R
           {q.isPlaceholderData ? (
             <MeetSkeleton club={mode !== 'meet'} meet={mode !== 'club'} />
           ) : (
-          <View>
+          <View style={styles.secs}>
           {mode === 'club' ? null : (
             <View>
               <SecHead
@@ -326,6 +326,9 @@ const styles = StyleSheet.create({
   sec: {},
   secT: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
   clubs: { gap: 22 },
+  // 번개 구획 ↔ 동아리 구획도 피드 칸 사이 22 — 회색 칸(MeetSkeleton) 때문에 둘을 한 칸으로 묶으면서 사이가 0 이 돼,
+  // 번개 카드 줄(아래 -10)이 '동아리 만들기' 줄에 겹쳤어요 (사용자 보고 2026-12-08)
+  secs: { gap: 22 },
   // 카드 그림자 자리(아래 14) 때문에 다음 구획(동아리)이 멀어지지 않게 -10 — 라운지 챌린지 줄과 같게 (전엔 32 · 간격 점검 2026-12-07)
   hs: { marginHorizontal: -16, marginTop: 8, marginBottom: -10, flexGrow: 0 },
   hsIn: { gap: 12, paddingTop: 6, paddingBottom: 14, paddingHorizontal: 16 },
@@ -337,6 +340,7 @@ const styles = StyleSheet.create({
   more: { width: 104, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 2, borderStyle: 'dashed', borderColor: Colors.ink, borderRadius: 20, paddingHorizontal: 8 },
   moreB: { fontFamily: Font.body900, fontSize: 14, lineHeight: 20 },
   moreS: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
-  empty: { alignItems: 'center', paddingVertical: 30, paddingHorizontal: 10, gap: 4 },
+  // 빈 상태: 위아래 EMPTY_PAD · 글 ↔ 링크 EMPTY_BTN_GAP (앱 전체 같아요 · constants/theme)
+  empty: { alignItems: 'center', paddingVertical: EMPTY_PAD, paddingHorizontal: 10, gap: EMPTY_BTN_GAP },
   emptyT: { textAlign: 'center', fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
 });

@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_BTN_GAP, EMPTY_PAD } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 
 import { PText } from './text';
@@ -12,6 +12,7 @@ import { PText } from './text';
  * 빈 화면 · 불러오는 중 · 오류. API 를 붙일 때 모든 목록에서 같이 써요.
  * 프로토타입 빈 상태는 캐릭터 없이 글만 있어요 (.lg-empty: 가운데 · 14px · 700 · 보조색, 줄바꿈 + 보라 글자 링크).
  * 예) <EmptyState title={'이날은 번개가 없어요.'} link={{ label: '이날 번개 열기 ›', onPress }} />
+ * 자리: 위아래 EMPTY_PAD(40) · 글 ↔ 링크 · 버튼 EMPTY_BTN_GAP(14) — 앱의 모든 빈 상태가 같아요 (constants/theme · 2026-12-08).
  * 담당: 공통 부품. props 는 바꾸지 않아요(늘리기만).
  */
 export function EmptyState({ title, action, link, compact = false }: { title: string; action?: ReactNode; link?: { label: string; onPress: () => void }; compact?: boolean }) {
@@ -19,7 +20,7 @@ export function EmptyState({ title, action, link, compact = false }: { title: st
     <View style={[styles.empty, compact && styles.compact]}>
       <PText style={styles.emptyText}>{title}</PText>
       {link ? <TextLink label={link.label} onPress={link.onPress} /> : null}
-      {action}
+      {action ? <View style={styles.action}>{action}</View> : null}
     </View>
   );
 }
@@ -58,13 +59,18 @@ function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
+/** 링크 위아래 누를 자리 */
+const LINK_PAD = 6;
+
 const styles = StyleSheet.create({
   // .lg-empty { text-align: center; padding: 30px 10px; font-size: 14px; font-weight: 700; color: var(--sub) }
-  empty: { alignItems: 'center', paddingVertical: 30, paddingHorizontal: 10 },
+  // 위아래 EMPTY_PAD — 프로토타입 .lg-empty 는 30 이었어요 (2026-12-08 40 으로 · 불러오는 중 · 오류 칸과 같게)
+  empty: { alignItems: 'center', paddingVertical: EMPTY_PAD, paddingHorizontal: 10 },
   compact: { paddingVertical: 12, paddingHorizontal: 0 },
   emptyText: { textAlign: 'center', fontFamily: Font.body700, fontSize: 14, lineHeight: 14 * 1.55, color: Colors.inkSub },
-  box: { alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 40 },
-  // .lg-link { padding: 6px 2px; font-size: 13px; font-weight: 900; color: var(--purple) }
-  link: { paddingVertical: 6, paddingHorizontal: 2 },
+  box: { alignItems: 'center', justifyContent: 'center', paddingVertical: EMPTY_PAD },
+  // .lg-link { padding: 6px 2px; font-size: 13px; font-weight: 900; color: var(--purple) } — 글과 링크 글자 사이가 EMPTY_BTN_GAP 이 되게 (누를 자리 6 빼고)
+  link: { marginTop: EMPTY_BTN_GAP - LINK_PAD, paddingVertical: LINK_PAD, paddingHorizontal: 2 },
+  action: { marginTop: EMPTY_BTN_GAP },
   linkText: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18 },
 });

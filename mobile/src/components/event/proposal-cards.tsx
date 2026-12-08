@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { joinDots } from '@/lib/join-dots';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -282,7 +283,7 @@ export function ProposalCard({
           {q.title}
         </PText>
         <PText numberOfLines={1} style={styles.s}>
-          {withJeom(q.br)} · {when} · {q.cat}
+          {joinDots(withJeom(q.br), when, q.cat)}
         </PText>
         <PText style={[styles.st, statusOf(q) === 'REJECTED' && { color: Colors.inkSub }]}>
           {statusOf(q) === 'PENDING' ? '매니저 검토 중' : statusOf(q) === 'APPROVED' ? '확정됐어요 · 눌러서 이벤트 보기' : '이번엔 어려워요 · 눌러서 매니저 메모 보기'}

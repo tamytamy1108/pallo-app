@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ReactNode } from 'react';
-import { StyleSheet, View, type DimensionValue, type ViewStyle } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Image as RNImage, StyleSheet, View, type DimensionValue, type ViewStyle } from 'react-native';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 
 import { PText, tightLines } from '@/components/ui/text';
@@ -49,11 +49,13 @@ type Props = {
   style?: ViewStyle;
   /** 만든 카드: 위에 겹치는 줄이 있으면 그만큼 위쪽 글자를 내려요 (번개 카드 '번개 · D-3') */
   safeTop?: number;
+  /** 올린 사진 채우기: cover(잘라 채움 · 기본) · contain(통째로 · 이벤트 상세) */
+  fit?: 'cover' | 'contain';
   children?: ReactNode;
 };
 
 /** 포스터 한 장 */
-export function Poster({ id, slide, wordSize = 36, wordStyle, height, aspectRatio, style, safeTop, children }: Props) {
+export function Poster({ id, slide, wordSize = 36, wordStyle, height, aspectRatio, style, safeTop, fit = 'cover', children }: Props) {
   const { bg, words } = slide;
   const acc = ACC[bg] ?? cardColor(bg)?.acc ?? C.y;
   const v = (hashId(id) + slide.v) % 4;
@@ -69,7 +71,7 @@ export function Poster({ id, slide, wordSize = 36, wordStyle, height, aspectRati
   if (slide.uri)
     return (
       <View style={StyleSheet.flatten([styles.wrap, { backgroundColor: C.ink, height, aspectRatio }, style])}>
-        <Image source={{ uri: slide.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <Image source={{ uri: slide.uri }} style={StyleSheet.absoluteFill} contentFit={fit} />
         {/* 내가 올린 포스터는 위쪽에 그늘 (프로토타입 .lg-pst.ph::before) */}
         <LinearGradient colors={['rgba(20,17,30,0.45)', 'rgba(20,17,30,0)']} style={styles.shade} pointerEvents="none" />
         {children}
@@ -149,3 +151,29 @@ export function PosterPreview({ card, words, width, realW = PREVIEW_W, realH = P
     </View>
   );
 }
+
+/**
+ * 올린 포스터 사진의 세로/가로 비율 (A4 ≈ 1.414 · 4:5 = 1.25) — 모르면(불러오는 중 · 실패) null.
+ * 이벤트 상세는 올린 모양 그대로 보여요 (2026-12-08 사용자: A4 는 A4, 4:5 는 4:5).
+ */
+export function usePhotoRatio(uri?: string): number | null {
+  const [r, setR] = useState<{ uri: string; r: number } | null>(null);
+  useEffect(() => {
+    if (!uri) return;
+    let live = true;
+    RNImage.getSize(
+      uri,
+      (w, h) => {
+        if (live && w > 0 && h > 0) setR({ uri, r: h / w });
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [uri]);
+  return uri && r?.uri === uri ? r.r : null;
+}
+
+/** 상세에서 쓰는 비율 한도 — 너무 길거나 납작한 사진도 화면이 무너지지 않게 (2:1 가로 ~ 1:1.5 세로 · A4 1.414 는 그대로) */
+export const clampPosterRatio = (r: number) => Math.min(1.5, Math.max(0.5, r));

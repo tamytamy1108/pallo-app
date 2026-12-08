@@ -18,6 +18,7 @@ import { useRevealOnFocus } from '@/components/ui/reveal-on-focus';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { JumpField, useFieldJump } from '@/components/ui/field-jump';
+import { useEdited, useRouteLeaveGuard } from '@/components/ui/leave-guard';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { ALL_REGIONS, branchOnly, CLUB_MEMBERS, NO_LIMIT, REGIONS, type Club, type Region } from '@/data/meet';
@@ -163,7 +164,8 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
   const taglineBox = useRef<ViewInstance>(null);
   const introBox = useRef<ViewInstance>(null);
   const memoBox = useRef<ViewInstance>(null);
-
+  // 적거나 고른 게 있으면 닫기 전에 한 번 물어요 (뒤로 · 안드로이드 뒤로 · 바깥 누르기 — ui/leave-guard)
+  const guard = useRouteLeaveGuard(useEdited([name, tagline, intro, catPick, langs, reg, max, brScope, br, cond, memo, rules, pics, card]));
 
   // 올릴 모양 (목록 미리보기도 같이 써요)
   const draft = (): Club => ({
@@ -207,7 +209,7 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
         {
           onSuccess: () => {
             sfx('save');
-            router.back();
+            guard.leave(() => router.back());
             showToast('동아리 정보를 수정했어요');
           },
           onError: (e: unknown) => showToast(apiErrorMessage(e)),
@@ -222,7 +224,7 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
         {
           onSuccess: () => {
             sfx('save');
-            router.back();
+            guard.leave(() => router.back());
             showToast('신청 내용을 수정했어요');
           },
           onError: (e: unknown) => showToast(apiErrorMessage(e)),
@@ -235,7 +237,7 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
       {
         onSuccess: () => {
           sfx('save');
-          router.back();
+          guard.leave(() => router.back());
           showToast('승인을 요청했어요 · 매니저가 확인하면 알려 드려요');
         },
         onError: (e: unknown) => showToast(apiErrorMessage(e)),
@@ -247,6 +249,7 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
     <SheetPage
       title={live ? '동아리 수정' : old ? '신청 수정' : '동아리 만들기'}
       label={live ? '동아리 수정' : old ? '동아리 신청 수정' : '동아리 만들기'}
+      beforeClose={guard.hold}
       footer={<SheetButton label={busy ? (live ? '저장하는 중…' : '보내는 중…') : live ? '수정 내용 저장' : old ? '수정 내용 보내기' : '승인 요청하기'} size="foot" disabled={busy} onPress={ask} />}>
       <SheetDesc>
         {live
@@ -349,6 +352,7 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
           onChange={setCard}
           hasPhoto={pics.length > 0}
           example={CARD_EX}
+          firstLineOnly
           renderPreview={(c, words, w) => <PosterPreview card={c} words={words} width={w} />}
           listPreview={{
             label: '라운지 동아리 목록에서는 이렇게 보여요 · 누르기 전 모습 (카드는 첫 줄만)',
@@ -363,6 +367,7 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
       <JumpField name="rules" jump={jump}>
         <HostRulesBox title="동아리 운영 규칙" lines={clubRuleLines()} checked={rules} onChange={setRules} />
       </JumpField>
+      {guard.dialog}
     </SheetPage>
   );
 }

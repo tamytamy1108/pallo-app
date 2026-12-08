@@ -11,7 +11,8 @@ import { BackButton } from '@/components/ui/back-button';
 import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
 import { BottomBar } from '@/components/bottom-bar';
-import { useKeyboardShown } from '@/lib/keyboard';
+import { KeyboardLiftContext, useKeyboardShown } from '@/lib/keyboard';
+import { useKeyboardLift } from '@/components/ui/end-on-keyboard';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors, ScrollEnd, TAB_ROW_H } from '@/constants/theme';
@@ -21,7 +22,7 @@ import { KeepVisibleContext, useShowFocusedOnKeyboard } from '@/components/ui/fo
 
 import type { MadeCard } from '@/data/poster-colors';
 
-import { Poster, posterFg, posterSlides, type Slide } from '../poster';
+import { clampPosterRatio, Poster, posterFg, posterSlides, usePhotoRatio, type Slide } from '../poster';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 
 /*
@@ -93,10 +94,15 @@ export function DetailFrame({ id, club, kind, posters, card, title, kicker, head
   const topH = insets.top + BAR + 8;
   // 탭 줄이 붙을 때 위 막대 높이: 아래 여백 8 을 접어 제목 줄 바로 아래에 탭이 붙어요 (챌린지 상세와 같게)
   const dockH = insets.top + BAR;
-  const posterH = w ? (w * 5) / 4 : 0;
+  // 이벤트 상세는 올린 포스터 모양 그대로 (첫 장 사진의 비율 · A4 는 A4) — 번개 · 동아리 · 사진 없는 포스터는 4:5
+  const evPhoto = kind === 'event' || kind === 'eventPast' ? slides[0]?.uri : undefined;
+  const evRatio = usePhotoRatio(evPhoto);
+  const posterH = w ? w * (evPhoto && evRatio ? clampPosterRatio(evRatio) : 5 / 4) : 0;
   const h2Bottom = posterH + h2Rel;
   const tabY = tabRel < 0 ? -1 : posterH + tabRel;
-  const solid = !posterH || y > posterH - topH * 2;
+  // 위 막대가 불투명해지는 자리: 보통은 포스터 끝 두 막대 전 — 가로 포스터처럼 낮으면 한 막대 전 (처음부터 포스터를 덮지 않게)
+  const solidAt = posterH >= topH * 3 ? posterH - topH * 2 : Math.max(0, posterH - topH);
+  const solid = !posterH || y > solidAt;
   const titled = y > h2Bottom - topH;
   const dockAt = tabY - dockH;
   const pinned = tabY >= 0 && y >= dockAt;
@@ -130,6 +136,11 @@ export function DetailFrame({ id, club, kind, posters, card, title, kicker, head
       });
     });
   };
+  // 안드로이드: 스크롤 칸의 키보드 자동 여백(automaticallyAdjustKeyboardInsets)이 아이폰에만 있어서, 화면도 창도 안 줄어
+  // 맨 아래 인사말 칸이 키보드 밑에 숨었어요 (2026-12-08 APK). 앱 공통 방식(useKeyboardLift)으로 본문 칸 아래 여백을 키보드만큼
+  // 키보드와 같은 프레임에 늘려 스크롤 칸을 키보드 위끝까지 줄여요 — 쓰는 칸이 키보드를 따라 같이 올라가요. 아래 입력 줄(dock)은 DockBar 가 따로 올려요
+  const kbLift = useKeyboardLift(root);
+  const liftHere = Platform.OS === 'android' && !dock;
   // 아래 입력 줄(dock)이면: 줄은 키보드를 따라 올라가고, 본문은 맨 아래(새 메시지)를 보여 줘요
   useShowFocusedOnKeyboard(root, (target) => (dock ? scroll.current?.scrollToEnd({ animated: true }) : keepAboveKeyboard(target, true)));
   // 인사 칸이 길어져 한 줄 늘면 그 줄도 키보드 위로 (GrowInput 이 불러요)
@@ -139,7 +150,11 @@ export function DetailFrame({ id, club, kind, posters, card, title, kicker, head
   const scrollToTarget: ScrollToTarget = (target) => {
     const inner = scroll.current?.getInnerViewRef();
     if (!target || !inner) return;
-    target.measureLayout(inner, (_x, ty) => scroll.current?.scrollTo({ y: Math.max(0, ty - topH - 12), animated: true }));
+    // 탭 본문 안의 칸이면 그 자리에선 탭 줄이 위 막대 아래에 붙어 있어요 — 붙은 탭 줄 아래로 보여요 (동아리 채팅 '여기까지 읽었어요' 줄)
+    target.measureLayout(inner, (_x, ty) => {
+      const top = tabs && tabY >= 0 && ty > tabY ? dockH + tabH : topH;
+      scroll.current?.scrollTo({ y: Math.max(0, ty - top - 12), animated: true });
+    });
   };
   // 탭을 바꾸면: 탭 줄이 위 막대 바로 아래에 붙게 부드럽게 올려요. 이미 붙어 있으면 그대로 두고 새 탭 맨 위부터 보여요
   const dockRef = useRef(dockAt);
@@ -159,8 +174,17 @@ export function DetailFrame({ id, club, kind, posters, card, title, kicker, head
   const ink = solid ? Colors.ink : fg;
 
   return (
-    <View ref={root} collapsable={false} style={styles.root} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    <View
+      ref={root}
+      collapsable={false}
+      style={styles.root}
+      onLayout={(e) => {
+        setW(e.nativeEvent.layout.width);
+        kbLift.onLayout();
+      }}>
       <Stack.Screen options={SCREEN.push} />
+      <Animated.View style={[styles.body, liftHere && kbLift.style]}>
+      <KeyboardLiftContext.Provider value={liftHere ? kbLift.lift : null}>
       <ScrollView
         refreshControl={pull.refreshControl} onScrollBeginDrag={pull.onScrollBeginDrag} onScrollEndDrag={pull.onScrollEndDrag}
         ref={scroll}
@@ -178,12 +202,12 @@ export function DetailFrame({ id, club, kind, posters, card, title, kicker, head
         }}
         // 맨 아래 여백 = 본문 아래 24 + 이만큼 = ScrollEnd (모든 화면과 같게 · 아래 신청 바 위로)
         contentContainerStyle={{ paddingBottom: ScrollEnd - DBD_BOTTOM }}
-        // 인사 · 댓글 입력칸을 누르면 키보드 위로 올려 보여요 (iOS) · 끌어내리면 키보드가 내려가요
+        // 인사 · 댓글 입력칸을 누르면 키보드 위로 올려 보여요 (iOS 자동 여백 · 안드로이드는 위 kbLift) · 끌어내리면 키보드가 내려가요
         // 아래 입력 줄(dock)이 있으면 그 줄이 키보드만큼 올라가며 본문 칸을 줄여요 (자동 여백까지 더하면 두 번 올라가요)
         automaticallyAdjustKeyboardInsets={!dock}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive">
-        <PosterStack key={id} id={id} slides={slides} height={posterH} onOpen={(i) => setView(i)} onShow={setShown} />
+        <PosterStack key={id} id={id} slides={slides} height={posterH} fit={evPhoto ? 'contain' : 'cover'} onOpen={(i) => setView(i)} onShow={setShown} />
         <View style={styles.dbd}>
           <View style={styles.dk}>{kicker}</View>
           <PText style={styles.h2} onLayout={(e: LayoutChangeEvent) => setH2Rel(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
@@ -212,15 +236,6 @@ export function DetailFrame({ id, club, kind, posters, card, title, kicker, head
         </View>
       </ScrollView>
 
-      {/* 위 막대: 뒤로 · (모임 이름) */}
-      <View style={[styles.dtop, { paddingTop: insets.top, height: barH, paddingBottom: barH - dockH }, solid && styles.dtopSolid]} pointerEvents="box-none">
-        <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} color={ink} />
-        <FadeTitle show={titled} text={title} />
-        {/* 공유 버튼은 웹 주소가 생기면 다시 (지금은 자리만 맞춰요) */}
-        <View style={styles.ib} />
-      </View>
-      {tabs && pinned ? <View style={[styles.pinTabs, { top: dockH }]}>{tabs}</View> : null}
-
       {/* 인사 · 댓글을 쓰는 동안(키보드가 떠 있는 동안)은 아래 신청 바를 숨겨 입력칸 자리를 넓혀요 */}
       {dock ? (
         <DockBar>{dock}</DockBar>
@@ -234,8 +249,19 @@ export function DetailFrame({ id, club, kind, posters, card, title, kicker, head
           </BottomBar>
         )
       )}
+      </KeyboardLiftContext.Provider>
+      </Animated.View>
 
-      <PosterViewer id={id} slides={slides} start={view} onClose={() => setView(null)} />
+      {/* 위 막대: 뒤로 · (모임 이름) */}
+      <View style={[styles.dtop, { paddingTop: insets.top, height: barH, paddingBottom: barH - dockH }, solid && styles.dtopSolid]} pointerEvents="box-none">
+        <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} color={ink} />
+        <FadeTitle show={titled} text={title} />
+        {/* 공유 버튼은 웹 주소가 생기면 다시 (지금은 자리만 맞춰요) */}
+        <View style={styles.ib} />
+      </View>
+      {tabs && pinned ? <View style={[styles.pinTabs, { top: dockH }]}>{tabs}</View> : null}
+
+      <PosterViewer id={id} slides={slides} start={view} own={!!evPhoto} onClose={() => setView(null)} />
     </View>
   );
 }
@@ -272,7 +298,7 @@ function FadeTitle({ show, text }: { show: boolean; text: string }) {
 }
 
 /** 포스터 여러 장: 3초마다 0.6초 페이드로 넘어가요 (프로토타입 lgPosterAuto · lgPfade) */
-function PosterStack({ id, slides, height, onOpen, onShow }: { id: string; slides: Slide[]; height: number; onOpen: (i: number) => void; onShow: (i: number) => void }) {
+function PosterStack({ id, slides, height, fit, onOpen, onShow }: { id: string; slides: Slide[]; height: number; fit: 'cover' | 'contain'; onOpen: (i: number) => void; onShow: (i: number) => void }) {
   const [k, setI] = useState(0);
   const n = slides.length;
   // 포스터 수가 줄면(호스트가 지움 · 다른 모임으로 바뀜) 넘치는 번호가 남지 않게 — 없는 장을 그리다 멈췄어요 (2026-12-07)
@@ -288,7 +314,7 @@ function PosterStack({ id, slides, height, onOpen, onShow }: { id: string; slide
   return (
     <Pressable onPress={() => onOpen(i)} accessibilityRole="button" accessibilityLabel={`포스터 ${n}장 크게 보기`} style={[styles.poster, { height }]}>
       <FadeIn key={i}>
-        <Poster id={id} slide={slides[i]} height={height} wordSize={54} wordStyle={styles.pw} safeTop={56} />
+        <Poster id={id} slide={slides[i]} height={height} wordSize={54} wordStyle={styles.pw} safeTop={56} fit={fit} />
       </FadeIn>
       {n > 1 ? <PText style={styles.ex}>{`${i + 1} / ${n}`}</PText> : null}
     </Pressable>
@@ -310,7 +336,7 @@ function FadeIn({ children }: { children: ReactNode }) {
  * 포스터 크게 보기 (프로토타입 lgPview): 위 ‹ · '1 / 2' · 옆으로 넘기는 포스터 · 아래 점.
  * 공용 PhotoViewer — 포스터 바깥 어두운 곳을 누르면 닫히고, 점을 누르면 그 장으로 가요.
  */
-function PosterViewer({ id, slides, start, onClose }: { id: string; slides: Slide[]; start: number | null; onClose: () => void }) {
+function PosterViewer({ id, slides, start, own, onClose }: { id: string; slides: Slide[]; start: number | null; own: boolean; onClose: () => void }) {
   return (
     <PhotoViewer
       count={slides.length}
@@ -318,17 +344,25 @@ function PosterViewer({ id, slides, start, onClose }: { id: string; slides: Slid
       onClose={onClose}
       close="back"
       dots
-      renderPhoto={(j, box) => (
-        <View style={[styles.pvArt, { width: Math.min(box.width, box.height * 0.8) }]}>
-          <Poster id={id} slide={slides[j]} aspectRatio={4 / 5} wordSize={54} wordStyle={styles.pw} />
-        </View>
-      )}
+      renderPhoto={(j, box) => <ViewerArt id={id} slide={slides[j]} box={box} own={own} />}
     />
+  );
+}
+
+/** 크게 보기 한 장 — 이벤트 사진은 올린 모양 그대로(own), 나머지는 4:5 */
+function ViewerArt({ id, slide, box, own }: { id: string; slide: Slide; box: { width: number; height: number }; own: boolean }) {
+  const r0 = usePhotoRatio(own ? slide.uri : undefined);
+  const r = own && slide.uri && r0 ? clampPosterRatio(r0) : 5 / 4;
+  return (
+    <View style={[styles.pvArt, { width: Math.min(box.width, box.height / r) }]}>
+      <Poster id={id} slide={slide} aspectRatio={1 / r} wordSize={54} wordStyle={styles.pw} fit={own ? 'contain' : 'cover'} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.cream },
+  body: { flex: 1 },
   poster: { width: '100%', borderBottomWidth: 2, borderColor: Colors.ink, overflow: 'hidden' },
   pw: { left: 20, bottom: 22 },
   ex: { position: 'absolute', right: 12, bottom: 12, zIndex: 3, fontFamily: Font.display, fontSize: 10.5, lineHeight: 14, color: '#fff', backgroundColor: 'rgba(30,26,43,0.55)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },

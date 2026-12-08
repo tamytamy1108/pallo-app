@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { css, cubicBezier, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { css, cubicBezier, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import type { TodayCourse } from '@/api/home';
@@ -25,6 +25,7 @@ import { useMe } from '@/state/me';
 import { updateOnboarding } from '@/state/onboarding';
 
 import { canRsvp, countOf, heroOf, todayCourse, useClock, type Hero } from './attendance';
+import { useHomeSheetOpen } from './home-sheet';
 import { ARROW_PATH, CHECK_PATH, LineIcon, QR_PATH } from './icons';
 import { UnlockStage } from './link-unlock';
 
@@ -314,13 +315,17 @@ function StudyCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => v
     }, []),
   );
   const now = useClock();
-  // 오늘 내 수업 (서버 GET /me/courses/today) — 회차가 열리고 닫히는 건 서버가 알려 줘요 (화면에 돌아오거나 당겨서 새로고침)
-  const { courses } = useTodayCourses();
+  // 오늘 내 수업 (서버 GET /me/courses/today) — 회차가 열리고 닫히는 건 서버가 알려 줘요 (화면에 돌아오거나 당겨서 새로고침).
+  // 수업이 열려 있는 동안은 홈이 보이면 1분마다 다시 받아요 — 전산에서 수업을 끝내면 카드도 '수업 종료'로 따라와요
+  const focused = useIsFocused();
+  const { courses } = useTodayCourses({ live: focused });
   const course = todayCourse(courses);
   const hero = heroOf(course, courses, now);
   const count = countOf(course, now);
-  // 출석하고 스터디가 시작되면 제목이 바뀌어요 (포즈는 그대로)
-  const title = hero.kind === 'onair' ? "You're on stage." : STAGE_LINES[stage];
+  // 출석하고 스터디가 시작되면 · 수업이 끝나면 제목이 바뀌어요 (포즈는 그대로)
+  const title = hero.kind === 'ended' ? "That's a wrap." : hero.kind === 'onair' ? "You're on stage." : STAGE_LINES[stage];
+  // 출석한 수업이 열려 있으면 '자리 이동' (다른 테이블 QR) — 출석 완료 버튼이 3초 뒤 자리 이동 버튼으로 바뀌어요
+  const move = onMove && course?.sessionId && course.checkedIn && course.status === 'OPEN' ? () => onMove(course) : undefined;
 
   return (
     <View style={styles.wrap}>
@@ -329,8 +334,8 @@ function StudyCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => v
         <View style={styles.shadow} />
         <View style={styles.body}>
           <View style={styles.fields}>
-            <StudyField name={count.name} onMove={onMove && course?.sessionId && course.checkedIn && course.status === 'OPEN' ? () => onMove(course) : undefined} />
-            <Field label={count.label} value={count.value} big divider />
+            <StudyField name={count.name} />
+            <Field label={count.label} value={count.value} big={count.big} divider />
             <Field label="DATE" value={`${now.getMonth() + 1}.${pad(now.getDate())}`} divider flex={0.62} />
           </View>
           <View style={styles.main} onLayout={heroRoom.onMain}>
@@ -341,7 +346,7 @@ function StudyCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => v
               <PText style={styles.liveText}>{hero.badge}</PText>
             </View>
             <SwapTitle text={title} />
-            <HeroActions hero={hero} course={course} onOpen={onOpen} onLayout={heroRoom.onActions} />
+            <HeroActions hero={hero} course={course} onOpen={onOpen} onMove={move} onLayout={heroRoom.onActions} />
           </View>
         </View>
       </View>
@@ -425,33 +430,42 @@ function StageLight() {
 }
 
 /** 상태마다 버튼 (프로토타입 #heroActions: .hero-btn · .go · [disabled] · .done · .hero-link) */
-function HeroActions({ hero, course, onOpen, onLayout }: { hero: Hero; course: TodayCourse | null; onOpen: (mode: 'rsvp' | 'checkin') => void; onLayout?: (e: LayoutChangeEvent) => void }) {
+function HeroActions({
+  hero,
+  course,
+  onOpen,
+  onMove,
+  onLayout,
+}: {
+  hero: Hero;
+  course: TodayCourse | null;
+  onOpen: (mode: 'rsvp' | 'checkin') => void;
+  /** 출석한 수업이 열려 있으면 — 출석 완료 버튼이 3초 뒤 '자리 이동'으로 바뀌어요 */
+  onMove?: () => void;
+  onLayout?: (e: LayoutChangeEvent) => void;
+}) {
   const sz = useBtnScale();
   if (hero.kind === 'onair' || hero.kind === 'entered') {
     const label = hero.kind === 'onair' ? '출석 완료 · 무대 위' : '출석 완료!';
-    return (
-      <View style={styles.actions} onLayout={onLayout} accessible accessibilityLabel={label}>
-        <View style={StyleSheet.flatten([styles.btn, sz?.btn, styles.btnWhite])}>
-          <QrBadge d={CHECK_PATH} />
-          <PText style={StyleSheet.flatten([styles.btnText, sz?.text])}>{label}</PText>
-        </View>
-      </View>
-    );
+    return <AttendedPill done={label} sessionId={course?.sessionId ?? null} onMove={onMove} onLayout={onLayout} />;
+  }
+  // 전산에서 끝낸 수업: 출석했으면 출석 완료 (자리 이동 없음) · 안 했으면 출석 마감
+  if (hero.kind === 'ended') {
+    if (course?.checkedIn) return <AttendedPill done="출석 완료" sessionId={course.sessionId} onLayout={onLayout} />;
+    return <WaitPill label="오늘 출석 마감" />;
   }
   // 오늘 수업이 없어요 (내가 참여 · 담당하는 오늘 수업 없음)
   if (!course && hero.kind !== 'action') return <WaitPill label="스터디 쉬는 날" />;
-  if (course && hero.kind === 'ready') {
-    // 끝난 수업 · 리더로 담당하는 수업(사전 출석 없이 열리면 출석)은 눌리지 않는 안내만
-    if (course.status === 'ENDED') return <WaitPill label="오늘 출석 마감" />;
-    if (!canRsvp(course)) return <WaitPill label={`${course.time}부터 출석`} />;
-  }
+  // 리더로 담당하는 수업(사전 출석 없이 열리면 출석)은 눌리지 않는 안내만
+  if (course && hero.kind === 'ready' && !canRsvp(course)) return <WaitPill label={`${course.time}부터 출석`} />;
   if (hero.kind === 'rsvp' && course) {
-    const from = `${course.time}부터 출석`;
+    // 사전 출석했으면 '사전 출석 완료' (사용자 2026-12-08 · 출석 완료처럼 체크) + [변경]
+    const rsvpDone = '사전 출석 완료';
     return (
       <View style={styles.actions} onLayout={onLayout}>
-        <View style={StyleSheet.flatten([styles.btn, sz?.btn, styles.btnWhite, styles.btnFlat])} accessible accessibilityLabel={from} accessibilityState={{ disabled: true }}>
-          <QrBadge d={QR_PATH} />
-          <PText style={StyleSheet.flatten([styles.btnText, sz?.text])}>{from}</PText>
+        <View style={StyleSheet.flatten([styles.btn, sz?.btn, styles.btnWhite, styles.btnFlat])} accessible accessibilityLabel={rsvpDone} accessibilityState={{ disabled: true }}>
+          <QrBadge d={CHECK_PATH} />
+          <PText style={StyleSheet.flatten([styles.btnText, sz?.text])}>{rsvpDone}</PText>
         </View>
         <Pressable onPress={() => onOpen('rsvp')} accessibilityRole="button" accessibilityLabel="사전 출석 변경" hitSlop={4}>
           {({ pressed }) => (
@@ -509,6 +523,63 @@ function WaitPill({ label }: { label: string }) {
         <QrBadge d={QR_PATH} />
         <PText style={StyleSheet.flatten([styles.btnText, sz?.text])}>{label}</PText>
       </View>
+    </View>
+  );
+}
+
+/** 출석 완료가 '자리 이동'으로 바뀌기까지 */
+const MOVE_AFTER_MS = 3000;
+/** 이미 '자리 이동'으로 바뀐 회차 — 카드를 다시 그려도(앱을 켜 둔 동안) 출석 완료로 돌아가지 않아요 */
+const movedSessions = createStore<readonly string[]>([]);
+/** 바뀔 때 새 문구가 살짝 떠올라요 (움직임 줄이기면 바로 바뀌어요) */
+const pillFadeIn = css.keyframes({ '0%': { opacity: 0 }, '100%': { opacity: 1 } });
+
+/**
+ * 출석한 뒤 흰 버튼: 처음엔 출석 완료, 3초 뒤부터는 쭉 '자리 이동' — 누르면 다른 테이블 QR (홈 SeatMove · 위 칸의 작은 '자리 이동 ›'을 옮겨 왔어요 · 사용자 2026-12-08).
+ * onMove(출석한 수업이 열려 있음)가 없으면 출석 완료 그대로예요.
+ * 홈 시트(출석 완료 등)가 떠 있거나 홈이 안 보이는 동안은 세지 않아요 — 시트를 닫고 출석 완료부터 봐요
+ */
+export function AttendedPill({ done, sessionId, onMove, onLayout }: { done: string; sessionId: string | null; onMove?: () => void; onLayout?: (e: LayoutChangeEvent) => void }) {
+  const sz = useBtnScale();
+  const focused = useIsFocused();
+  const sheetOpen = useHomeSheetOpen();
+  const reduced = useReducedMotion();
+  const moved = movedSessions.useStore((ids) => !!sessionId && ids.includes(sessionId));
+  // 이 카드에서 방금 바뀌었을 때만 떠올라요 (이미 바뀐 채로 다시 그리면 그대로)
+  const [fresh, setFresh] = useState(false);
+  const waiting = !!onMove && !!sessionId && !moved;
+  useEffect(() => {
+    if (!waiting || !focused || sheetOpen || !sessionId) return;
+    const t = setTimeout(() => {
+      setFresh(true);
+      movedSessions.set((ids) => [...ids, sessionId]);
+    }, MOVE_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [waiting, focused, sheetOpen, sessionId]);
+  const move = moved ? onMove : undefined;
+  const label = move ? '자리 이동' : done;
+  const content = (pressed: boolean) => (
+    <View style={StyleSheet.flatten([styles.btn, sz?.btn, styles.btnWhite, pressed && styles.btnPressed])}>
+      <Animated.View
+        key={move ? 'move' : 'done'}
+        style={[styles.btnRow, sz && { gap: sz.btn.gap }, fresh && move && !reduced && { animationName: pillFadeIn, animationDuration: '320ms', animationTimingFunction: 'ease-out', animationFillMode: 'both' }]}>
+        <QrBadge d={move ? QR_PATH : CHECK_PATH} />
+        <PText style={StyleSheet.flatten([styles.btnText, sz?.text, move && styles.btnTextMid])}>{label}</PText>
+        {move && <LineIcon d={ARROW_PATH} size={sz?.icon ?? 20} width={2.4} />}
+      </Animated.View>
+    </View>
+  );
+  if (!move)
+    return (
+      <View style={styles.actions} onLayout={onLayout} accessible accessibilityLabel={label}>
+        {content(false)}
+      </View>
+    );
+  return (
+    <View style={styles.actions} onLayout={onLayout}>
+      <Pressable onPress={move} accessibilityRole="button" accessibilityLabel={label}>
+        {({ pressed }) => content(pressed)}
+      </Pressable>
     </View>
   );
 }
@@ -684,10 +755,9 @@ export function HeroChar({ pose, room }: { pose: Pose; room?: number }) {
 
 /**
  * 위 첫 칸: 오늘 스터디 이름 (영어 월수 8시) · 더보기 → 내 스터디(내 팀 전체).
- * onMove 가 있으면(출석한 수업이 열려 있어요) '더보기' 자리에 '자리 이동' (다른 테이블 QR) — 카드가 길어지지 않게.
- * 그동안 내 스터디는 스터디 이름을 눌러 가요
+ * 출석한 뒤 '자리 이동'은 여기 대신 아래 출석 완료 버튼이 맡아요 (잘 안 보였어요 · 사용자 2026-12-08)
  */
-function StudyField({ name, onMove }: { name: string; onMove?: () => void }) {
+function StudyField({ name }: { name: string }) {
   return (
     <View style={StyleSheet.flatten([styles.field, styles.studyField])}>
       <View style={styles.studyHead}>
@@ -697,41 +767,22 @@ function StudyField({ name, onMove }: { name: string; onMove?: () => void }) {
         <Pressable
           onPress={() => {
             sfx('tap');
-            if (onMove) onMove();
-            else router.push('/me/study');
+            router.push('/me/study');
           }}
-          accessibilityRole={onMove ? 'button' : 'link'}
-          accessibilityLabel={onMove ? '자리 이동' : '내 팀 더보기'}
+          accessibilityRole="link"
+          accessibilityLabel="내 팀 더보기"
           hitSlop={10}>
           {({ pressed }) => (
-            <PText style={StyleSheet.flatten([styles.fieldLabel, onMove && styles.moveLabel, pressed && styles.morePressed])} color={onMove ? Colors.ink : Colors.inkSub}>
-              {onMove ? '자리 이동 ›' : '더보기 ›'}
+            <PText style={StyleSheet.flatten([styles.fieldLabel, pressed && styles.morePressed])} color={Colors.inkSub}>
+              더보기 ›
             </PText>
           )}
         </Pressable>
       </View>
-      {onMove ? (
-        // 수업 중엔 '더보기' 자리를 '자리 이동' 이 써요 → 스터디 이름을 누르면 내 스터디로
-        <Pressable
-          onPress={() => {
-            sfx('tap');
-            router.push('/me/study');
-          }}
-          accessibilityRole="link"
-          accessibilityLabel={`${name} · 내 팀 더보기`}
-          hitSlop={6}>
-          {({ pressed }) => (
-            // 좁은 화면에서도 '…'로 끊지 않고 글자를 줄여요 (2026-12-04)
-            <FitText style={StyleSheet.flatten([styles.studyName, pressed && styles.morePressed])} min={0.6}>
-              {name}
-            </FitText>
-          )}
-        </Pressable>
-      ) : (
-        <FitText style={styles.studyName} min={0.6}>
-          {name}
-        </FitText>
-      )}
+      {/* 좁은 화면에서도 '…'로 끊지 않고 글자를 줄여요 (2026-12-04) */}
+      <FitText style={styles.studyName} min={0.6}>
+        {name}
+      </FitText>
     </View>
   );
 }
@@ -806,7 +857,6 @@ const styles = StyleSheet.create({
   btnWhite: { backgroundColor: Colors.white },
   btnFlat: { borderBottomWidth: 2.5 },
   link: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, justifyContent: 'center', boxShadow: '2px 2px 0 #1E1A2B' },
-  moveLabel: { fontFamily: Font.body900 },
   linkPressed: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: '0 0 0 #1E1A2B' },
   linkText: { fontFamily: Font.body800, fontSize: 13.5, lineHeight: 18 },
   qr: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center' },
@@ -815,6 +865,8 @@ const styles = StyleSheet.create({
   btnText: { fontFamily: Font.nameKo, fontSize: 16, lineHeight: 22, transform: [{ translateY: 1 }] },
   // 화살표가 있는 버튼: 왼쪽(여백 6 + 아이콘 40 + 간격 10)과 오른쪽(간격 10 + 화살표 20 + 여백 18) 폭을 맞춰 문구를 버튼 가운데에 둬요
   btnTextMid: { marginRight: 8 },
+  // 출석 완료 ↔ 자리 이동 (AttendedPill): 아이콘 · 글자 · 화살표를 한 줄로 묶어 같이 바꿔요 (간격은 btn 과 같게)
+  btnRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   // 연동 확인 중 (PendingCard): 라벤더 · 조금 낮게 · 점선 버튼
   bodyWait: { backgroundColor: Colors.lavender },
   mainWait: { paddingTop: 10, paddingBottom: 12, minHeight: 0 },

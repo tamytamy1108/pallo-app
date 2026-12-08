@@ -13,7 +13,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_PAD, EMPTY_BTN_GAP } from '@/constants/theme';
 import type { EventItem } from '@/data/events';
 import { openChallenge } from '@/components/challenge/cards';
 import { ChCover } from '@/components/challenge/cover';
@@ -222,10 +222,11 @@ const styles = StyleSheet.create({
   h: { fontFamily: Font.body900, fontSize: 14, lineHeight: 19, paddingHorizontal: 2 },
   sub: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub, paddingHorizontal: 2, marginTop: -6 },
   box: { paddingHorizontal: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white },
-  empty: { alignItems: 'center', paddingVertical: 36, paddingHorizontal: 10, gap: 6 },
+  // 빈 상태: 위아래 EMPTY_PAD · 설명 ↔ 버튼 EMPTY_BTN_GAP (앱 전체 같아요 · constants/theme)
+  empty: { alignItems: 'center', paddingVertical: EMPTY_PAD, paddingHorizontal: 10, gap: 6 },
   emptyT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   emptyS: { textAlign: 'center', fontFamily: Font.body700, fontSize: 13.5, lineHeight: 20, color: Colors.inkSub },
-  emptyBtn: { marginTop: 10 },
+  emptyBtn: { marginTop: EMPTY_BTN_GAP - 6 },
   // 챌린지 한 줄 (찜한 챌린지와 같은 모양)
   chRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
   chLine: { borderTopWidth: 1.5, borderColor: Colors.line },

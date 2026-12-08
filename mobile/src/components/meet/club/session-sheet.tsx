@@ -252,10 +252,12 @@ const styles = StyleSheet.create({
   hiact: { flexDirection: 'row', gap: 10, marginTop: 4 },
   hiactT: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17, color: Colors.inkSub },
   hi0: { marginTop: 4, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 19, color: Colors.inkSub },
-  attW: { flex: 1, height: 55 },
-  attS: { position: 'absolute', top: 3, left: 3, right: -3, height: 52, borderRadius: 16, backgroundColor: Colors.ink },
-  att: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingLeft: 18, paddingRight: 16, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.purple },
+  // '참석 완료' 칸: 아래 고정 칸의 시트 버튼(SheetButton foot)과 같은 모양 · 자리 — 높이 52 · 둥글기 20 · 잉크 2 · 그림자 3 (칸 안에 그려요).
+  // 전엔 flex: 1 이라 폰(네이티브)에서 높이가 0 으로 접혀 버튼이 아래 칸 밖으로 넘쳐 내비게이션 바 뒤에 가렸어요 (2026-12-08 APK · 웹에선 멀쩡해 보였어요)
+  attW: { alignSelf: 'stretch', paddingRight: 3, paddingBottom: 3 },
+  attS: { position: 'absolute', top: 3, left: 3, right: 0, height: 52, borderRadius: 20, backgroundColor: Colors.ink },
+  att: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingLeft: 18, paddingRight: 16, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.purple },
   attL: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
-  attT: { fontFamily: Font.body900, fontSize: 14.5, lineHeight: 20, color: '#fff' },
+  attT: { fontFamily: Font.body900, fontSize: 15.5, lineHeight: 21, color: '#fff' },
   attX: { fontFamily: Font.body900, fontSize: 13, color: '#fff', opacity: 0.85 },
 });

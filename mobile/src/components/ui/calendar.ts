@@ -7,7 +7,7 @@ import { Colors } from '@/constants/theme';
  * 앱 달력 한 모양 (디자인 기준 '달력은 한 모양'): 이벤트 · 동아리 · 챌린지 열기 MonthCalendar(event/form-parts) ·
  * 변경 신청 ChangeCalendar(account/change-calendar) · 번개 열기 1주 달력(app/(app)/meet/new) · 번개 일정(meet/date-strip) 이 같이 써요.
  * 흰 카드 · 일 빨강 · 토 파랑 · 고를 수 있는 날은 베이지 칸 · 못 고르는 날은 칸 없이 흐린 숫자 · 고른 날은 꽉 찬 보라 + 잉크 그림자.
- * 오늘은 today-mark 의 숫자 밑줄. 달력마다 다른 것(달 머리줄 · '오늘/내일' 글자 · 번개 개수 알약 · 쉬는 기간 칠하기)은 그 파일에 둬요.
+ * 오늘은 today-mark 의 TodayMark (숫자 아래 막대 · 글자 밑줄은 안드로이드에서 안 보여서 안 써요). 달력마다 다른 것(달 머리줄 · '오늘/내일' 글자 · 번개 개수 알약 · 쉬는 기간 칠하기)은 그 파일에 둬요.
  */
 export const calendar = StyleSheet.create({
   card: { borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, paddingTop: 12, paddingHorizontal: 10, paddingBottom: 10 },

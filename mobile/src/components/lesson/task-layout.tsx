@@ -3,9 +3,9 @@ import { BODY_GAP, BODY_TOP } from '@/components/lesson/lesson-ui';
 import { createContext, useCallback, useContext, useRef, type ReactNode, type RefObject } from 'react';
 import { StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useKeyboardLift, useKeyboardPinEnd } from '@/components/ui/end-on-keyboard';
+import { useFootPadStyle } from '@/components/ui/foot';
 import { Colors, ScrollEnd } from '@/constants/theme';
 import type { Task } from '@/data/lessons';
 
@@ -47,13 +47,13 @@ export function useTask() {
  * 아래 높이를 진행기에 알려 줘요 → 보라 팔로가 버튼 위 빈 곳에서 나와요.
  */
 export function TaskLayout({ children, foot, scrollRef, onScrollY }: { children: ReactNode; foot?: ReactNode; scrollRef?: RefObject<ScrollViewInstance | null>; onScrollY?: (y: number) => void }) {
-  const insets = useSafeAreaInsets();
   const { setFootH } = useTask();
   // 키보드가 올라오면 아래 조작 묶음(쓰기 칸 · 버튼)이 키보드와 같은 프레임에 따라 올라가요 (UI 스레드 · 2026-12-04)
   // 맨 아래를 보고 있었으면 본문도 같이 붙어 올라가요
   const kbBox = useRef<ViewInstance>(null);
   const kb = useKeyboardLift(kbBox);
   const pin = useKeyboardPinEnd(kb.lift);
+  const footPad = useFootPadStyle(kb.lift);
   const pinRef = pin.ref;
   // 화면이 들고 있는 스크롤 ref(고른 칸 보이게 내리기 등)에도 같은 스크롤 칸을 이어 줘요
   const setScroll = useCallback(
@@ -79,11 +79,12 @@ export function TaskLayout({ children, foot, scrollRef, onScrollY }: { children:
           {children}
         </Animated.ScrollView>
       </View>
-      <View style={StyleSheet.flatten([styles.foot, { paddingBottom: 16 + insets.bottom }])} onLayout={(e) => setFootH(e.nativeEvent.layout.height)}>
+      {/* 아래 칸 자리: 앱 전체 아래 버튼 줄 규칙 (ui/foot) — 안전 영역 위 18 · 키보드가 올라오면 같은 프레임에 접혀 키보드 위 10 */}
+      <Animated.View style={[styles.foot, footPad]} onLayout={(e) => setFootH(e.nativeEvent.layout.height)}>
         {/* 리액션 띠 위 흐림: 위 내용이 띠 앞에서 잘리지 않고 스르르 사라져요 (모든 문제 같은 BandFade) */}
         <BandFade />
         {foot}
-      </View>
+      </Animated.View>
     </Animated.View>
     </View>
   );

@@ -3,6 +3,7 @@ import { Stack } from 'expo-router/js-stack';
 import { useCallback } from 'react';
 import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
+import { FOOT } from '@/components/ui/foot';
 
 import { Button } from '@/components/ui/button';
 import { Colors, ScrollEnd } from '@/constants/theme';
@@ -66,5 +67,6 @@ const styles = StyleSheet.create({
   // 표가 무대 판 아래쪽을 덮어요 (판 위에 올라오게 zIndex)
   ticket: { marginTop: -STAGE_OVERLAP, marginHorizontal: TICKET_INSET, zIndex: 2 },
   notice: { marginTop: 18, marginHorizontal: TICKET_INSET },
-  footer: { paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 12 },
+  // 아래 버튼 줄 자리는 앱 전체 규칙 (ui/foot): 위 12 · 안전 영역 위 18
+  footer: { paddingHorizontal: GUTTER, paddingTop: FOOT.top, paddingBottom: FOOT.bottom },
 });

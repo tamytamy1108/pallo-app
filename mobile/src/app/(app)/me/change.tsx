@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Keyboard, Platform, StyleSheet, View, type ScrollViewInstance } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChipScroll } from '@/components/ui/chip-scroll';
 import { GrowInput } from '@/components/ui/grow-input';
@@ -50,7 +49,7 @@ import {
 } from '@/data/account';
 import { haptic, sfx } from '@/lib/feedback';
 import { MemberOnly } from '@/components/common/member-lock';
-import { useKeyboardShown } from '@/lib/keyboard';
+import { Foot as BottomFoot } from '@/components/ui/foot';
 
 /**
  * 연기 · 팀 · 지점 변경 신청서 (프로토타입 chgHTML · cgSum · CF).
@@ -1412,15 +1411,14 @@ function Opt({ title, sub, on, disabled, small, onPress }: { title: string; sub:
 
 /** 아래 고정 바 + 막힘 · 안내 한 줄 (프로토타입 .lg-dcta.cg-foot) */
 function Foot({ note, label, ok, onPress }: { note: string; label: string; ok: boolean; onPress: () => void }) {
-  const insets = useSafeAreaInsets();
-  const kb = useKeyboardShown();
   return (
     <View>
       {/* 안내 한 줄은 아래 바 선 위에 (바 안에는 버튼만) */}
       {note ? <PText style={styles.footNote}>{note}</PText> : null}
-      <View style={[styles.foot, { paddingBottom: 18 + (kb ? 0 : insets.bottom) }]}>
+      {/* 자리 · 여백은 앱 전체 아래 버튼 줄 규칙 (ui/foot) */}
+      <BottomFoot split={false} style={styles.foot}>
         <Button label={label} wide disabled={!ok} onPress={onPress} />
-      </View>
+      </BottomFoot>
     </View>
   );
 }
@@ -1543,7 +1541,7 @@ const styles = StyleSheet.create({
   rowK: { flexShrink: 1, fontFamily: Font.body700, fontSize: 13.5, lineHeight: 20, color: Colors.inkSub },
   rowV: { flexShrink: 1, textAlign: 'right', fontFamily: Font.body900, fontSize: 13.5, lineHeight: 20 },
   msg: { minHeight: 88, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: Colors.white, fontFamily: Font.body600, fontSize: 14, color: Colors.ink, textAlignVertical: 'top' },
-  foot: { gap: 8, paddingTop: 12, paddingHorizontal: 16, backgroundColor: Colors.cream, borderTopWidth: 2, borderColor: Colors.ink },
+  foot: { gap: 8 },
   footNote: { paddingHorizontal: 16, paddingVertical: 8, backgroundColor: Colors.cream, fontFamily: Font.body700, fontSize: 13, lineHeight: 19, color: Colors.inkSub },
   ds: { fontFamily: Font.body700, fontSize: 15, lineHeight: 23, color: Colors.inkSub },
   ds2: { marginTop: 10 },

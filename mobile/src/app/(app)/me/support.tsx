@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { joinDots } from '@/lib/join-dots';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -17,7 +18,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view
 import { PText } from '@/components/ui/text';
 import { showToast, showWarnToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
+import { Colors, EMPTY_PAD } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 
 /**
@@ -97,7 +98,7 @@ function HelpView({ faqOnly }: { faqOnly: boolean }) {
               <Icon name="phone" size={18} color={Colors.inkSub} />
               <View style={styles.flex}>
                 <PText style={styles.goB}>내 지점 전화</PText>
-                <PText style={styles.goS}>{`${contact.branchName} · ${contact.phone}`}</PText>
+                <PText style={styles.goS}>{joinDots(contact.branchName, contact.phone)}</PText>
               </View>
               <View style={styles.pillRow}>
                 <CopyButton text={contact.phone} label={`${contact.branchName} 번호 복사`} />
@@ -230,7 +231,7 @@ const styles = StyleSheet.create({
   ft: { flexDirection: 'row', gap: 18, marginTop: 6 },
   st: { marginTop: 3, fontFamily: Font.body900, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   stOk: { color: Colors.purple },
-  empty: { paddingVertical: 30, textAlign: 'center', fontFamily: Font.body700, fontSize: 14, lineHeight: 21, color: Colors.inkSub },
+  empty: { paddingVertical: EMPTY_PAD, textAlign: 'center', fontFamily: Font.body700, fontSize: 14, lineHeight: 21, color: Colors.inkSub },
   go: { paddingVertical: 2, paddingHorizontal: 14 },
   goRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 66, paddingVertical: 10 },
   goB: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
