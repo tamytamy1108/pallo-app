@@ -19,6 +19,8 @@ const embedded = (() => {
   return fonts.map((f) => path.basename(f, '.ttf')).sort();
 })();
 const NIHAO = 'NotoSansSC_900_nihao';
+// 안드로이드 판 파일 (테스트는 iOS 판으로 풀려서 이름을 그대로 적어 불러와요)
+const ANDROID_DEV_FONT_FILES = jest.requireActual<typeof import('../font-files')>('../font-files.android').GOOGLE_FONT_FILES;
 
 test('앱이 쓰는 글꼴(Font) = iOS · 웹이 불러올 파일(font-files.ts) + 你好', () => {
   const used = [...new Set(Object.values(Font))].sort();
@@ -28,4 +30,9 @@ test('앱이 쓰는 글꼴(Font) = iOS · 웹이 불러올 파일(font-files.ts)
 
 test('안드로이드 앱 빌드에 넣는 글꼴(app.json expo-font) = font-files.ts 의 글꼴 (파일 이름 = 글꼴 이름)', () => {
   expect(embedded).toEqual(Object.keys(GOOGLE_FONT_FILES).sort());
+});
+
+test('안드로이드 개발 앱이 불러올 글꼴(font-files.android.ts · __DEV__) = font-files.ts 의 글꼴', () => {
+  expect(__DEV__).toBe(true);
+  expect(Object.keys(ANDROID_DEV_FONT_FILES).sort()).toEqual(Object.keys(GOOGLE_FONT_FILES).sort());
 });
