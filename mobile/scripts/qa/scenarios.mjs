@@ -1094,3 +1094,17 @@ SCENARIOS.push(
     ],
   })),
 );
+
+// ---- 미션 익히기 위 상황 한 줄 (2026-12-09 사용자 결정) ----
+SCENARIOS.push(
+  ...[
+    ['pages-scene-step--mission', 'en', '직원이 원하는 자리를 물어봐요', '창가 자리 받기'],
+    ['pages-scene-step--mission-ja', 'ja', '심사관이 왜 왔는지 물어요', '여행 목적 말하기'],
+  ].map(([story, lang, sit, mission]) => ({
+    id: `story-sitmap-mission-sit-${lang}`,
+    title: `(스토리) 미션 익히기: 미션 이름 '${mission}' 없이 상황 한 줄 '${sit}'로 시작해요`,
+    story,
+    widths: PHONES,
+    expect: [['text', sit], ['noText', mission], ...BASIC],
+  })),
+);
