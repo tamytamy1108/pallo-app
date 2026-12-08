@@ -7,7 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { MyCharacter } from '@/components/character/my-character';
 import { Colors } from '@/constants/theme';
-import { haptic, sfx } from '@/lib/feedback';
+import { haptic, sfx, warmSfx } from '@/lib/feedback';
 import { diveInto } from '@/components/ui/start-burst';
 
 import { FocusCard } from './focus-card';
@@ -21,10 +21,13 @@ import { canTryWorld3D, devCapture, liteWorld } from './world-support';
 import type { QuizLevel } from '@/data/situation';
 
 /**
- * 그리기 판이 이만큼(ms) 안 오면 판을 새로 만들어 다시 (두 번까지). 그래도 안 오면 계속 기다려요 —
+ * 그리기 판이 안 오면 판을 새로 만들어 다시: 처음 두 번은 GL_RETRY_MS 마다, 그 뒤로는 GL_RETRY_LATE_MS 마다.
  * 늦어도 사진판으로 바꾸지 않고 3D 를 기다려요 (사용자 요청 2026-12-08)
  */
 const GL_RETRY_MS = 800;
+const GL_RETRY_LATE_MS = 5000;
+/** n 번째 다시 만들기를 할 때 (판을 기다린 ms) */
+const retryAt = (n: number) => (n < 2 ? (n + 1) * GL_RETRY_MS : 2 * GL_RETRY_MS + (n - 1) * GL_RETRY_LATE_MS);
 /**
  * 그래도 판이 끝내 안 오면(GL 이 아예 안 되는 기기) 이만큼(ms · 앱이 움직일 수 있던 시간만) 기다린 뒤 그린 2D 지도로 —
  * 도는 표시가 영영 남아 아무것도 못 누르지 않게 (사진판이 아니라 그린 지도예요)
@@ -97,7 +100,7 @@ const LAND_HOLD_MS = 330;
 
 /**
  * 섬 지도 한 장. 3D(WebGL)를 그려 보고, 이 기기에서 안 되면 2D 지도(WorldFlat)로 바꿔요.
- * 2D 로 바꾸는 때: 웹에 WebGL 이 없음 · 만들다 오류 · 그리다 오류 · GL 화면이 터짐 (늦게 뜨는 건 기다려요 — 사진판은 안 써요).
+ * 2D 로 바꾸는 때: 웹에 WebGL 이 없음 · 만들다 오류 · 그리다 오류 · GL 화면이 터짐 · 그리기 판이 30초 넘게 끝내 안 옴 (늦게 뜨는 건 기다려요 — 사진판은 안 써요).
  * 한 번 바꾸면 이 지도는 2D 로 남아요 (깜빡임 없이). 데이터 · 누르면 아래 카드 동작은 같아요.
  */
 export function WorldView(props: Props) {
@@ -226,10 +229,10 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
   useEffect(() => {
     if (drawn) drawnCb.current?.();
   }, [drawn]);
-  // 그리기 판이 안 오면 판을 새로 만들어 다시 (GL_RETRY_MS 마다 · 두 번까지) — 지도를 바꾸는 0.4초 동안은 두 지도가 GPU 를 같이 써서
-  // 에뮬레이터 · 느린 폰에서 새 판이 안 만들어질 때가 있어요. 아래 지도가 치워진 뒤 다시 만들면 붙어요. 탭에 돌아와 판을 새로 만들 때(glKey)도 같아요.
-  // 앱이 움직일 수 있던 시간만 세요: 다른 지도를 만드느라 JS 가 멈춘 동안(프레임 사이는 최대 0.1초만) · 다른 탭에 가 있던 동안은 빼요.
-  // 두 번 다시 만든 뒤에는 판이 올 때까지 기다려요 (사용자 요청 2026-12-08: 늦어도 사진으로 보이지 않게) — GL_GIVE_UP_MS 가 지나도 안 오면 그린 2D 지도로
+  // 그리기 판이 안 오면 판을 새로 만들어 다시 (retryAt) — 지도를 바꾸는 0.4초 동안은 두 지도가 GPU 를 같이 써서
+  // 에뮬레이터 · 느린 폰에서 새 판이 안 만들어질 때가 있어요. 아래 지도가 치워진 뒤 다시 만들면 붙어요. 앱으로 돌아와 판을 새로 만들 때(glKey)도 같아요.
+  // 앱이 움직일 수 있던 시간만 세요: 다른 지도를 만드느라 JS 가 멈춘 동안(프레임 사이는 최대 0.1초만) · 안드로이드에서 앱이 내려가 있던 동안은 빼요 (다른 탭에 있던 동안은 세요).
+  // 늦어도 사진으로 보이지 않게 기다려요 (사용자 요청 2026-12-08) — GL_GIVE_UP_MS 가 지나도 안 오면 그린 2D 지도로
   useEffect(() => {
     if (!size) return;
     let raf = 0;
@@ -239,7 +242,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
       const now = Date.now();
       if (!gone.current) glWaited.current += Math.min(now - last, 100);
       last = now;
-      if (glTries.current < 2 && glWaited.current >= (glTries.current + 1) * GL_RETRY_MS) {
+      if (glWaited.current >= retryAt(glTries.current)) {
         glTries.current += 1;
         setGlKey((k) => k + 1);
         return;
@@ -273,6 +276,8 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
         setGlKey((k) => k + 1);
         return;
       }
+      // 판이 오기 전에 앱이 내려갔다 돌아왔어요 (안드로이드 · 아직 지도가 없어요): 기다린 시간을 다시 세요 — 안 그러면 다시 만들기 · 2D 로 바꾸기가 영영 안 돼요
+      if (gone.current && appActive && !stage.current) gone.current = false;
       if (host.current) host.current.paused = !(focused && visible && active && appActive);
     };
     set(AppState.currentState === 'active');
@@ -443,6 +448,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
         const jumpMs = stage.current?.hop(from, to) ?? 0;
         if (jumpMs) {
           sfx('hop');
+          warmSfx(['sparkle']); // 착지 '반짝'은 앱을 켤 때 미리 만들지 않아요 → 뛸 때 만들어 두면 착지에 제때 나요
           // 착지 순간: 반짝이 · 고리가 팡 · 지도가 쿵 · 소리 · 진동 (듀오링고처럼 착지가 확실하게 · 2026-12-03)
           hopTimers.current.push(
             setTimeout(() => {

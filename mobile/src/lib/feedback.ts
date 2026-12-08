@@ -106,14 +106,37 @@ function player(file: SfxFile) {
   return p;
 }
 
-/** 효과음 플레이어를 미리 다 만들어 둬요 (앱 켤 때 한 번). 안 그러면 버튼마다 처음 누를 때 파일을 읽느라 소리가 늦어요 */
+function make(file: SfxFile) {
+  try {
+    player(file);
+  } catch {
+    // 못 만들면 처음 울릴 때 다시 만들어요
+  }
+}
+
+/**
+ * 첫 화면이 뜬 뒤 미리 만들어 둘 소리 — 누르자마자 나야 하는 버튼 · 정답 · 오답 · 저장 · 축하 팡파르.
+ * 나머지(축하 장면 휙 · 화르륵 · 점수 줄 마림바 · 시계 · 새로고침 · 짝 맞추기 '뿌-우')는 그 화면이 뜰 때(warmSfx) 또는 처음 울릴 때 만들어요.
+ * 전엔 앱을 켜자마자 44개를 한꺼번에 만들어서 안드로이드에서 켜기가 늦었어요 (소리마다 재생기 하나 · 2026-12-08)
+ */
+const CORE: SfxFile[] = [
+  'tap', 'note-0', 'note-1', 'note-2', 'note-3', 'note-4', 'note-5', 'note-6', 'card-0', 'card-1', 'card-2',
+  'correct', 'wrong', 'save', 'pick', 'toggle', 'back', 'soft', 'big', 'send', 'quit', 'tab', 'nav', 'open', 'peek', 'hop', 'fanfare', 'celebrate',
+];
+/** 미리 만들 때 한 번에 하나씩 이만큼(ms) 사이를 두고 — 한꺼번에 만들면 그 순간 화면이 멈칫해요 */
+const PRELOAD_GAP_MS = 60;
+
+/** 자주 쓰는 효과음 플레이어를 하나씩 미리 만들어 둬요 (첫 화면이 뜬 뒤 한 번 · 이미 만든 건 건너뛰어요). 안 그러면 버튼을 처음 누를 때 파일을 읽느라 소리가 늦어요 */
 export function preloadSfx() {
-  for (const file of Object.keys(FILES) as SfxFile[]) {
-    try {
-      player(file);
-    } catch {
-      // 못 만들면 처음 울릴 때 다시 만들어요
-    }
+  const todo = CORE.filter((f) => !players.has(f));
+  todo.forEach((f, i) => setTimeout(() => make(f), i * PRELOAD_GAP_MS));
+}
+
+/** 곧 울릴 소리들을 지금 만들어 둬요 (축하 장면처럼 화면이 뜨자마자 정해진 때에 울릴 소리) */
+export function warmSfx(names: readonly Sfx[]) {
+  for (const n of names) {
+    if (n === 'card') (['card-0', 'card-1', 'card-2'] as const).forEach(make);
+    else if (n in FILES) make(n as SfxFile);
   }
 }
 

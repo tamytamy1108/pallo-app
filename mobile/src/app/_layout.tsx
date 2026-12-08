@@ -40,8 +40,6 @@ import { getMyAvatar } from '@/state/avatar';
 SplashScreen.preventAutoHideAsync();
 // 아이폰 무음 모드(옆 스위치)에서도 표현 듣기 · 효과음이 나와요 (게임 · 학습 앱처럼). 다른 앱 음악은 끊지 않아요
 setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(() => {});
-// 효과음 플레이어를 미리 만들어 둬요 — 버튼을 처음 누를 때도 소리가 바로 나게
-preloadSfx();
 // 웹: 사진을 마우스로 끌 때 브라우저 '사진 끌어다 놓기'가 사진 순서 바꾸기 · 위치 맞추기를 끊지 않게
 blockWebImageDrag();
 // 웹(아이폰): 작은 글자 입력 칸을 누를 때 화면이 저절로 확대돼 양옆 여백이 잘리지 않게
@@ -88,7 +86,12 @@ function RootNavigator() {
   const ready = (loaded || !!fontError) && artReady && session.status !== 'restoring';
 
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
+    if (!ready) return;
+    SplashScreen.hideAsync();
+    // 자주 쓰는 효과음 플레이어는 첫 화면이 뜬 뒤에 하나씩 만들어요 — 버튼을 처음 누를 때도 소리가 바로 나게.
+    // 전엔 스플래시 동안 44개를 한꺼번에 만들어서 켜기가 늦었어요 (나머지는 울릴 때 · lib/feedback)
+    const t = setTimeout(preloadSfx, 600);
+    return () => clearTimeout(t);
   }, [ready]);
 
   if (!ready) return null;

@@ -6,7 +6,7 @@ import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, 
 import Svg, { Circle, Defs, Ellipse, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { Colors } from '@/constants/theme';
-import { sfx, type Sfx } from '@/lib/feedback';
+import { sfx, warmSfx, type Sfx } from '@/lib/feedback';
 import { kf } from '@/lib/motion';
 
 const BURST_OUT = Easing.bezierFn(0.16, 1, 0.3, 1);
@@ -208,6 +208,8 @@ export function useSceneSound(cues: readonly (readonly [Sfx, number])[]) {
   const key = cues.map(([s, t]) => `${s}@${t}`).join(',');
   useEffect(() => {
     if (!key) return;
+    // 장면 소리(휙 · 화르륵 · 점수 줄 마림바 …)는 앱을 켤 때 미리 만들지 않아요 → 장면이 뜰 때 만들어 두면 제때 나요
+    warmSfx(key.split(',').map((c) => c.split('@')[0] as Sfx));
     const timers = key.split(',').map((c) => {
       const [s, t] = c.split('@');
       return setTimeout(() => sfx(s as Sfx), Number(t));
