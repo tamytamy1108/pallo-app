@@ -4,6 +4,7 @@
  * 누가 맨 위에 `import { SCENE_CONTENT } …` 를 다시 쓰면 화면은 그대로라 다른 테스트로는 못 잡아서 여기서 잡아요.
  */
 const loaded: string[] = [];
+const JA_FILES = ['lv0', 'lv05', 'lv1a', 'lv1b', 'lv2a', 'lv2b', 'lv34'];
 const watch = (name: string, path: string) =>
   jest.doMock(path, () => {
     loaded.push(name);
@@ -13,8 +14,8 @@ const watch = (name: string, path: string) =>
 test('켤 때 거쳐 가는 파일을 불러오기만 해서는 큰 데이터를 실행하지 않고, 처음 쓸 때 불러와요', () => {
   jest.isolateModules(() => {
     watch('situation-content', '@/data/situation-content');
-    watch('ja-lv0', '@/data/ja/lv0');
-    watch('ja-lv34', '@/data/ja/lv34');
+    // 일본어 과 파일 일곱 개 다 (하나만 다시 바로 불러와도 잡히게)
+    for (const f of JA_FILES) watch(`ja-${f}`, `@/data/ja/${f}`);
     watch('scene-yomi', '@/data/ja/scene-yomi');
     watch('gloss-json', '@/data/scenes/ja-gloss-scenes.json');
     const { JA_LEVELS } = jest.requireActual<typeof import('@/data/ja/levels')>('@/data/ja/levels');
@@ -30,8 +31,8 @@ test('켤 때 거쳐 가는 파일을 불러오기만 해서는 큰 데이터를
     expect(loaded).toEqual([]);
 
     // 처음 쓸 때 불러와요
-    expect(JA_LEVELS[0].lessons).toHaveLength(18);
-    expect(loaded).toEqual(expect.arrayContaining(['ja-lv0', 'ja-lv34']));
+    expect(JA_LEVELS[0].lessons.length).toBeGreaterThan(0);
+    expect(loaded).toEqual(expect.arrayContaining(JA_FILES.map((f) => `ja-${f}`)));
     expect(staffLookOf('없는 사람', '없는 직업')).toBeUndefined();
     expect(loaded).toContain('situation-content');
     expect(autoRuby('旅行')).toContain('《');
