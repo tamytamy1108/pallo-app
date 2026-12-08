@@ -71,7 +71,8 @@ const styles = StyleSheet.create({
   lvSoon: { borderStyle: 'dashed', borderColor: SOON_LINE, backgroundColor: 'rgba(255,255,255,0.9)', boxShadow: 'none' },
   lvTitle: { fontFamily: Font.display, fontSize: 10, lineHeight: 11.5 },   // 11 → 10 (교재 이름이 커 보였어요 · 2026-12-03)
   lvSub: { fontFamily: Font.body800, fontSize: 10, lineHeight: 11.5, color: SUB },
-  tag: { paddingTop: 2, paddingBottom: 3, paddingHorizontal: 8, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white },
+  // 확대했을 때 퀘스트 이름표: 유리 (번호 동그라미와 같은 바탕 · 2026-12-09 사용자 "글라시로") — 커밍순은 점선 그대로
+  tag: { paddingTop: 2, paddingBottom: 3, paddingHorizontal: 8, borderRadius: 11, borderWidth: 2, borderColor: Colors.ink, ...MAP_GLASS },
   tagSoon: { borderStyle: 'dashed', borderColor: SOON_LINE, backgroundColor: 'rgba(255,255,255,0.88)' },
   tagText: { fontFamily: Font.body900, fontSize: 11, lineHeight: 14.3 },
   // 정류장 번호 동그라미: 유리 (아래 카드 · 이름 알약과 같은 바탕 · 2026-12-09 사용자 "숫자들도 글라시로") — 지금 퀘스트는 노랑(curNo) · 커밍순은 점선 그대로
