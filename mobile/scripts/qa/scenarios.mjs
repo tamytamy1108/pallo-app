@@ -1095,6 +1095,35 @@ SCENARIOS.push(
   })),
 );
 
+// ---- 홈 상황 맵 다음 맵 표지판 NEXT MAP 글자 (2026-12-09 사용자 '다 검정') ----
+// 반투명 유리 위 회색(#8C8597)이 크리스마스 초록 카드에서 거의 안 보였어요 (대비 1:1). 계절과 상관없이 맵 이름과 같은 검정
+SCENARIOS.push(
+  ...['xmas', 'newyear', 'winter'].map((season) => ({
+    id: `home-next-map-ink-${season}`,
+    title: `홈 상황 맵 다음 맵 표지판: NEXT MAP 글자가 맵 이름과 같은 검정 (${season})`,
+    who: 'linked',
+    path: `/home?season=${season}`,
+    widths: [390],
+    steps: [
+      // 튜토리얼(처음 사용 · 멤버 가이드)은 끝낸 사람으로 — 가이드 창이 홈을 가려요
+      ['js', "for (const p of ['pallo@linked-', 'pallo-']) localStorage.setItem(p + 'mock-tutorials-done', JSON.stringify({ v: 1, d: ['FIRST_GUIDE', 'MEMBER_GUIDE'] }))"],
+      ['reload'],
+      ['dismiss'],
+      ['untilText', 'NEXT MAP'],
+      ['scroll', 1400],
+      ['wait', 800],
+      ['shot', 'next'],
+    ],
+    expect: [
+      [
+        'js',
+        "(() => { const t = [...document.querySelectorAll('div,span')].find((e) => e.childElementCount === 0 && e.textContent.trim() === 'NEXT MAP'); if (!t) return 'NEXT MAP 글자가 없어요'; const c = getComputedStyle(t).color; return c === 'rgb(30, 26, 43)' || `NEXT MAP 글자 색이 ${c} 예요 (검정 #1E1A2B 이어야 해요)`; })()",
+      ],
+      ...BASIC,
+    ],
+  })),
+);
+
 // ---- 미션 익히기 위 상황 한 줄 (2026-12-09 사용자 결정) ----
 SCENARIOS.push(
   ...[

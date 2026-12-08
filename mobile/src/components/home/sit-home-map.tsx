@@ -375,7 +375,8 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                   {LIQUID ? <GlassView pointerEvents="none" glassEffectStyle="regular" style={local.glassFill} /> : null}
                   <MapCoverMini map={next} width={30} />
                   <View style={local.nextTx}>
-                    <PText style={local.nextKick} color="#8C8597" numberOfLines={1}>
+                    {/* NEXT MAP 도 맵 이름과 같은 검정 (반투명 유리라 회색은 크리스마스 초록 카드에서 안 보였어요 · 2026-12-09 사용자 '다 검정') */}
+                    <PText style={local.nextKick} color={Colors.ink} numberOfLines={1}>
                       NEXT MAP
                     </PText>
                     <PText style={local.nextName} numberOfLines={1}>
