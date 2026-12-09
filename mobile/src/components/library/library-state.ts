@@ -5,6 +5,7 @@
  */
 import { router, type Href } from 'expo-router';
 
+import { useHeldWhileHidden } from '@/lib/held-while-hidden';
 import { tabsShownYet } from '@/lib/quiet';
 import { showTabFromTop } from '@/lib/tab-reselect';
 import { createStore } from '@/lib/store';
@@ -103,6 +104,16 @@ export function recentSitMap<M extends { id: string }>(maps: M[], done: Record<s
     if (m) best = { m, at };
   }
   return best?.m ?? maps[0];
+}
+/**
+ * 라이브러리 상황 맵 탭의 첫 맵 (recentSitMap) — shown 일 때만 바꿔요. 가려진 동안(퀘스트 · 문제 화면이 위) 다른 맵 퀘스트를 열거나
+ * 끝내서 첫 맵이 바뀌면 가려진 3D 지도를 새로 만드느라 위 화면이 멈춰요 (2026-12-09 리뷰). 들고 있던 맵이 지금 목록(다른 언어)에 없으면 지금 값.
+ * ready: 맵 목록 · 진도를 받았는지 — 받기 전에 고른 맵은 들고 있지 않아요 (가려진 채 먼저 그려 둘 때 받은 진도의 맵으로)
+ */
+export function useSitStart<M extends { id: string }>(maps: M[], done: Record<string, number>, opened: LastQuest | null, shown: boolean, ready: boolean): M | undefined {
+  const now = recentSitMap(maps, done, opened);
+  const heldId = useHeldWhileHidden(now?.id, shown, ready);
+  return maps.find((m) => m.id === heldId) ?? now;
 }
 /** 새 맵 점: 그 맵을 한 번 열면 꺼져요 (프로토타입 MAPSEEN) */
 export const markMapSeen = (id: string) => libStore.set((s) => (s.seen[id] ? s : { ...s, seen: { ...s.seen, [id]: true } }));
