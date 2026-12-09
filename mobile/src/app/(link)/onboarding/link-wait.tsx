@@ -33,17 +33,19 @@ const nowHHMM = () => {
 export default function LinkWaitScreen() {
   const branch = useOnboarding((s) => s.branch) || '지점';
   const [sentAt] = useState(nowHHMM);
-  const { mutate: complete } = useCompleteOnboarding();
+  const { mutate: complete, isPending: busy } = useCompleteOnboarding();
   const inOnboarding = useNeedsOnboarding();
   // 가입을 끝냈다고 표시하고 홈으로. 이 화면은 (link) 묶음이라 가입이 끝나도 저절로 닫히지 않아서 직접 홈으로 가요
+  // 보내는 동안 또 누르거나 뒤로 키를 눌러도 두 번 보내지 않아요
   const start = useCallback(() => {
+    if (busy) return;
     const home = () => {
       if (router.canDismiss()) router.dismissAll();
       router.replace('/home');
     };
     if (inOnboarding) complete(undefined, { onSuccess: home });
     else home();
-  }, [complete, inOnboarding]);
+  }, [complete, inOnboarding, busy]);
 
   useEffect(() => {
     // 뒤로 키는 안드로이드만 (웹에서 BackHandler 는 콘솔 오류)
@@ -76,7 +78,7 @@ export default function LinkWaitScreen() {
         <LinkTracker steps={steps} />
       </ScrollView>
       <View style={styles.footer}>
-        <NextButton label="시작하기" onPress={start} />
+        <NextButton label={busy ? '들어가는 중…' : '시작하기'} disabled={busy} onPress={start} />
       </View>
     </SafeAreaView>
   );

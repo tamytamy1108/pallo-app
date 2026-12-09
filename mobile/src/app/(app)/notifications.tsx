@@ -24,7 +24,8 @@ import {
 } from '@/api/use-notifications';
 import { refreshForPush } from '@/api/push-refresh';
 import { Button } from '@/components/ui/button';
-import { ErrorState, LoadingState } from '@/components/ui/state-view';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
+import { ErrorState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -129,7 +130,7 @@ export default function NotificationsScreen() {
         })}
       </View>
 
-      <ScrollView {...pullRefresh.scrollProps} contentContainerStyle={[styles.body, !rows.length && styles.bodyState, { paddingBottom: endPad }]}>
+      <ScrollView {...pullRefresh.scrollProps} contentContainerStyle={[styles.body, !rows.length && !q.isPending && styles.bodyState, { paddingBottom: endPad }]}>
         {rows.length ? (
           <>
             {rows.map((n) => (
@@ -142,7 +143,19 @@ export default function NotificationsScreen() {
             ) : null}
           </>
         ) : q.isPending ? (
-          <LoadingState />
+          // 처음 · 탭을 바꿔 처음 받는 동안 회색 줄 (줄과 같은 자리 · 높이)
+          <SkeletonGroup testID="skeleton-notifications">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <View key={i} style={styles.row}>
+                <Bone style={styles.skelIc} />
+                <View style={styles.tx}>
+                  <Bone style={styles.skelB} />
+                  <Bone style={styles.skelBody} />
+                  <Bone style={styles.skelS} />
+                </View>
+              </View>
+            ))}
+          </SkeletonGroup>
         ) : q.isError ? (
           <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
         ) : (
@@ -276,6 +289,11 @@ const styles = StyleSheet.create({
   bodyState: { paddingTop: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12, paddingHorizontal: 10, marginHorizontal: -10, marginTop: 2, borderRadius: 14 },
   rowNew: { backgroundColor: '#FFF8CC' },
+  // 회색 줄 — 동그라미 38 · 제목(20) · 본문(18.5) · 시각(17) 자리
+  skelIc: { width: 38, height: 38, borderRadius: 19 },
+  skelB: { width: '60%', height: 14, marginVertical: 3 },
+  skelBody: { width: '85%', height: 12, marginTop: 5 },
+  skelS: { width: '20%', height: 11, marginTop: 7 },
   rowPressed: { opacity: 0.7 },
   ic: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   icOk: { backgroundColor: Colors.purple, borderColor: Colors.purple },

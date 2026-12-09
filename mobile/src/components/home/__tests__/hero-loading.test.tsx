@@ -5,7 +5,8 @@
 import { render } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
-const today = { courses: [] as unknown[], isPending: true };
+const mockToday = { courses: [] as unknown[], isPending: true, isError: false, date: null as string | null, refetch: jest.fn() };
+const mockBusy = { checkingIn: false, moving: false };
 
 jest.mock('@/components/ui/text', () => ({ PText: jest.requireActual('react-native').Text }));
 jest.mock('@/components/ui/pressable', () => ({ Pressable: jest.requireActual('react-native').Pressable }));
@@ -35,7 +36,7 @@ jest.mock('react-native-reanimated', () => {
 });
 jest.mock('@/api/use-branch-progress', () => ({ useBranchProgress: () => ({}) }));
 jest.mock('@/api/use-pass', () => ({ useDeferral: () => ({ data: null }) }));
-jest.mock('@/api/use-today-courses', () => ({ useTodayCourses: () => today }));
+jest.mock('@/api/use-today-courses', () => ({ useTodayCourses: () => mockToday, useAttendBusy: () => mockBusy }));
 jest.mock('@/components/common/trial-guide', () => ({ memberGate: jest.fn() }));
 jest.mock('@/components/ui/toast', () => ({ showToast: jest.fn() }));
 jest.mock('@/lib/feedback', () => ({ sfx: jest.fn() }));
@@ -53,8 +54,13 @@ describe('홈 출석 카드 · 오늘 수업 받는 중', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
+  afterEach(() => {
+    Object.assign(mockToday, { isPending: true, isError: false, date: null });
+    Object.assign(mockBusy, { checkingIn: false, moving: false });
+  });
+
   it('받기 전엔 쉬는 날 · 쉬어요 · 쉬는 날 버튼을 그리지 않아요', async () => {
-    today.isPending = true;
+    mockToday.isPending = true;
     const { queryByText, queryByLabelText } = await render(<SessionCard onOpen={jest.fn()} />);
     expect(queryByText('스터디 쉬는 날')).toBeNull();
     expect(queryByText('쉬어요')).toBeNull();
@@ -62,9 +68,28 @@ describe('홈 출석 카드 · 오늘 수업 받는 중', () => {
   });
 
   it('받았는데 오늘 수업이 없으면 그때 쉬는 날', async () => {
-    today.isPending = false;
+    mockToday.isPending = false;
     const { getAllByText, getByText } = await render(<SessionCard onOpen={jest.fn()} />);
     expect(getAllByText('스터디 쉬는 날').length).toBeGreaterThan(0);
     expect(getByText('쉬어요')).toBeTruthy();
+  });
+
+  it('못 받았으면(받아 둔 값 없음) 쉬는 날 대신 같은 모양 + 다시 시도', async () => {
+    Object.assign(mockToday, { isPending: false, isError: true, date: null });
+    const { queryByText, getByText } = await render(<SessionCard onOpen={jest.fn()} />);
+    expect(queryByText('스터디 쉬는 날')).toBeNull();
+    expect(queryByText('쉬어요')).toBeNull();
+    expect(getByText('다시 시도')).toBeTruthy();
+  });
+
+  it('QR 출석 · 자리 이동을 보내는 동안 버튼 자리에 진행 중 글', async () => {
+    Object.assign(mockToday, { isPending: false, date: '2026-12-09' });
+    mockBusy.checkingIn = true;
+    const first = await render(<SessionCard onOpen={jest.fn()} />);
+    expect(first.getByText('출석하는 중…')).toBeTruthy();
+    first.unmount();
+    Object.assign(mockBusy, { checkingIn: false, moving: true });
+    const second = await render(<SessionCard onOpen={jest.fn()} />);
+    expect(second.getByText('옮기는 중…')).toBeTruthy();
   });
 });

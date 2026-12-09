@@ -1,12 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { apiErrorMessage } from '@/api/errors';
 import { useDeleteCommunityPost } from '@/api/use-community';
 import { SheetButton, SheetOptions, type SheetOption } from '@/components/common/sheet-parts';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { runAfterSheetClose, Sheet } from '@/components/ui/sheet';
-import { showToast } from '@/components/ui/toast';
 
 const MY_POST_ROWS: SheetOption[] = [
   { key: 'edit', label: '글 고치기', sub: '글과 어떤 글인지를 바꿀 수 있어요' },
@@ -35,7 +33,7 @@ export function MyPostMenu({ open, id, onClose, onDeleted }: { open: boolean; id
   );
 }
 
-/** '글을 지울까요?' 확인 창 — [지우기] 면 지우고 '글을 지웠어요', 실패하면 서버 문구 */
+/** '글을 지울까요?' 확인 창 — [지우기] 면 지우고 '글을 지웠어요', 실패하면 서버 문구 (알림은 훅 useDeleteCommunityPost) */
 export function DeletePostConfirm({ open, id, onClose, onDeleted }: { open: boolean; id: string; onClose: () => void; onDeleted?: () => void }) {
   const del = useDeleteCommunityPost();
   return (
@@ -49,13 +47,8 @@ export function DeletePostConfirm({ open, id, onClose, onDeleted }: { open: bool
       onConfirm={() => {
         onClose();
         if (del.isPending) return;
-        del.mutate(id, {
-          onSuccess: () => {
-            showToast('글을 지웠어요');
-            onDeleted?.();
-          },
-          onError: (e: unknown) => showToast(apiErrorMessage(e)),
-        });
+        // '글을 지웠어요' · 실패 알림은 훅이 띄워요 (피드 카드는 누르자마자 빠져서 여기 onSuccess 가 안 불려요)
+        del.mutate(id, { onSuccess: () => onDeleted?.() });
       }}
       onCancel={onClose}
     />

@@ -2,7 +2,7 @@ import { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { SPARK_PATH } from '@/data/lounge-maps';
+import { SPARK_PATH } from './spark-path';
 
 /**
  * 지도 표시 = PALLO 스파크 심볼 (프로토타입 lgBub). 많을수록 조금 커지고, 개수는 하얀 동그라미.

@@ -7,6 +7,7 @@ import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 
+import { quietFor } from '@/lib/quiet';
 import { createStore } from '@/lib/store';
 import { mockOnlyPersist, savePrefs } from '@/state/app-prefs';
 
@@ -169,6 +170,18 @@ function warmTapSounds() {
 }
 
 /** 효과음 플레이어를 자주 쓰는 것부터 하나씩 다 만들어 둬요 (첫 화면이 뜬 뒤 한 번 · 이미 만든 건 건너뛰어요) */
+/** 화면을 만지는 중이면 조금 뒤에 — 안드로이드는 플레이어를 만들 때마다 화면이 잠깐 멈춰서, 스크롤 · 누르기 중에 만들면 끊겨 보여요 */
+const SFX_QUIET_MS = 400;
+const SFX_RETRY_MS = 300;
+function makeWhenQuiet(f: SfxFile) {
+  if (!isSfxOn() || players.has(f)) return;
+  if (quietFor() < SFX_QUIET_MS) {
+    setTimeout(() => makeWhenQuiet(f), SFX_RETRY_MS);
+    return;
+  }
+  make(f);
+}
+
 export function preloadSfx() {
   const early = STUDY_FIRST;
   const late = (Object.keys(FILES) as SfxFile[]).filter((f) => !early.includes(f) && !TAP_FILES.includes(f) && !SILENT.has(f));
@@ -177,9 +190,7 @@ export function preloadSfx() {
     list
       .filter((f) => !players.has(f))
       .forEach((f) => {
-        setTimeout(() => {
-          if (isSfxOn()) make(f);
-        }, at);
+        setTimeout(() => makeWhenQuiet(f), at);
         at += gap;
       });
   plan(early, PRELOAD_GAP_MS);

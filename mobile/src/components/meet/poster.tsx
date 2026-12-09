@@ -71,7 +71,7 @@ export function Poster({ id, slide, wordSize = 36, wordStyle, height, aspectRati
   if (slide.uri)
     return (
       <View style={StyleSheet.flatten([styles.wrap, { backgroundColor: C.ink, height, aspectRatio }, style])}>
-        <Image source={{ uri: slide.uri }} style={StyleSheet.absoluteFill} contentFit={fit} />
+        <Image source={{ uri: slide.uri }} style={StyleSheet.absoluteFill} contentFit={fit} cachePolicy="memory-disk" transition={120} />
         {/* 내가 올린 포스터는 위쪽에 그늘 (프로토타입 .lg-pst.ph::before) */}
         <LinearGradient colors={['rgba(20,17,30,0.45)', 'rgba(20,17,30,0)']} style={styles.shade} pointerEvents="none" />
         {children}

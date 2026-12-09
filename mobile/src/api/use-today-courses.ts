@@ -3,14 +3,14 @@
  * 판정(오늘 오는지 · 멤버/리더 · 회차 상태)은 서버가 하고, 화면은 받은 값만 그려요.
  * 사전 출석 · 취소 · QR 출석도 여기서 — 성공하면 오늘 스터디를 다시 받아요.
  */
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
 
 import { rewardAttendance } from '@/components/home/attendance';
 
 import { apiConfig } from './config';
-import { cancelPreCheckIn, sendCheckIn, sendPreCheckIn, type TodayCourse } from './home';
+import { cancelPreCheckIn, sendCheckIn, sendPreCheckIn, type TodayCourse, type TodayCourses } from './home';
 import { queryKeys, todayCoursesQuery } from './queries';
-import { queryClient } from './query-client';
+import { queryClient, loadedOnly } from './query-client';
 import { announceServerReward } from './server-rewards';
 
 const EMPTY: TodayCourse[] = [];
@@ -40,17 +40,47 @@ export function useTodayCourses({ live = false }: { live?: boolean } = {}) {
   };
 }
 
-/** 사전 출석 알리기 · 이미 알린 수업이면 취소 — canceled 로 어느 쪽이었는지 알려 줘요 */
+/**
+ * 사전 출석 알리기(on=true) · 취소(on=false) — 화면이 본 값으로 on 을 정해 넘겨요 (받아 둔 preChecked 가 옛 값이어도 누른 대로).
+ * 카드 · 시트가 바로 바뀌게 오늘 스터디 캐시의 그 수업 preChecked 를 먼저 바꾸고, 실패하면 되돌려요. canceled 로 어느 쪽이었는지 알려 줘요.
+ */
 export function useToggleRsvp() {
   return useMutation({
-    mutationFn: async ({ course, date }: { course: TodayCourse; date: string }) => {
+    mutationFn: async ({ course, date, on }: RsvpVars) => {
       const v = { courseId: course.courseId, date };
-      if (course.preChecked) await cancelPreCheckIn(v);
-      else await sendPreCheckIn(v);
-      return { canceled: course.preChecked };
+      if (on) await sendPreCheckIn(v);
+      else await cancelPreCheckIn(v);
+      return { canceled: !on };
+    },
+    onMutate: async ({ course, on }: RsvpVars) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.todayCourses, ...loadedOnly });
+      const prev = queryClient.getQueryData<TodayCourses>(queryKeys.todayCourses);
+      if (prev) {
+        queryClient.setQueryData<TodayCourses>(queryKeys.todayCourses, {
+          ...prev,
+          courses: prev.courses.map((c) => (c.courseId === course.courseId ? { ...c, preChecked: on } : c)),
+        });
+      }
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(queryKeys.todayCourses, ctx.prev);
     },
     onSettled: refreshToday,
   });
+}
+
+type RsvpVars = { course: TodayCourse; date: string; on: boolean };
+
+/** QR 출석 · 자리 이동(api/use-pro-note-write useMoveSeat)의 mutation 이름 — 도는 동안 홈 출석 카드가 진행 중 글을 보여요 */
+export const CHECK_IN_KEY = ['me', 'check-in'] as const;
+export const MOVE_SEAT_KEY = ['me', 'move-seat'] as const;
+
+/** QR 출석 · 자리 이동을 보내는 중인지 — 스캐너가 닫힌 뒤 응답까지 카드 버튼 자리에 '출석하는 중…' · '옮기는 중…' */
+export function useAttendBusy() {
+  const checkingIn = useIsMutating({ mutationKey: CHECK_IN_KEY }) > 0;
+  const moving = useIsMutating({ mutationKey: MOVE_SEAT_KEY }) > 0;
+  return { checkingIn, moving };
 }
 
 /**
@@ -59,6 +89,7 @@ export function useToggleRsvp() {
  */
 export function useCheckIn() {
   return useMutation({
+    mutationKey: CHECK_IN_KEY,
     mutationFn: async ({ sessionId, qr }: { sessionId: string; qr: string }) => {
       const res = await sendCheckIn({ sessionId, qr });
       if (apiConfig.useMock) return { ...res, ...rewardAttendance(res.sessionId) };

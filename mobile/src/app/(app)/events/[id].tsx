@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { guardMember } from '@/components/common/trial-guide';
@@ -13,11 +13,14 @@ import { AskSheet, JoinSheet } from '@/components/meet/detail/sheets';
 import { setAnswers, useMeetStore } from '@/components/meet/meet-store';
 import { CapBar } from '@/components/meet/parts';
 import { CallButton, CopyButton, SmsButton } from '@/components/ui/contact-buttons';
-import { EmptyState, LoadingState } from '@/components/ui/state-view';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
+import { SafeAreaView } from '@/components/ui/safe-area';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
+import { TopBar } from '@/components/ui/top-bar';
 import { apiConfig } from '@/api/config';
 import { useEventApplication, useEventGreeting, useEventMembers, useServerEvent } from '@/api/use-events';
 import { useEventVacancyAlert, useSetEventVacancyAlert } from '@/api/use-event-extras';
-import { apiErrorMessage } from '@/api/errors';
+import { apiErrorMessage, isNotFound } from '@/api/errors';
 import { useMeetSave } from '@/api/use-my-activity';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
@@ -53,7 +56,8 @@ export default function EventDetail() {
   const joined = !!e?.applied;
   const app = useEventApplication(key);
   const greet = useEventGreeting(key);
-  const memberQ = useEventMembers(key, !!e);
+  // 함께하는 멤버는 id 만 있으면 돼요 — 상세를 기다리지 않고 같이 받아요
+  const memberQ = useEventMembers(key, !!key);
   // 빈자리 알림 — 정원이 찬(내가 신청 안 한 · 주최 아닌 · 안 지난 · 모집 중) 이벤트에서만 서버에 물어요
   const vacOpen = !!e && !e.mine && !joined && !e.closed && !isPast(e) && !e.noCap && e.cur >= e.max;
   const vac = useEventVacancyAlert(key, vacOpen).on;
@@ -67,7 +71,21 @@ export default function EventDetail() {
   // 방금 신청했으면 '내 신청' 카드로 화면을 옮겨요 (이미 신청한 채로 들어온 경우는 그대로)
   const [justJoined, setJustJoined] = useState(false);
 
-  if (!e) return server.isPending ? <LoadingState /> : <EmptyState title="이벤트를 찾을 수 없어요" />;
+  // 받는 중 · 못 찾음 · 실패: 뒤로 버튼이 있는 빈 화면 (전엔 상태 바 아래 빙글빙글만 · 네트워크 오류도 '찾을 수 없어요'였어요)
+  if (!e)
+    return (
+      <StateFrame>
+        {server.isPending ? (
+          <LoadingState />
+        ) : server.isError && !isNotFound(server.error) ? (
+          <ErrorState message={apiErrorMessage(server.error)} onRetry={() => void server.refetch()} />
+        ) : (
+          <EmptyState title="이벤트를 찾을 수 없어요" />
+        )}
+      </StateFrame>
+    );
+  // 목록에서 받아 둔 줄을 먼저 보여 주는 중 — 신청 설문 · 계좌가 아직 없어서 신청은 상세가 온 뒤에 받아요
+  const loadingDetail = server.isPlaceholderData;
   const past = isPast(e);
   // 서버 인원 = 주최 1명 + 신청(나 포함)
   const cur = e.cur;
@@ -107,8 +125,20 @@ export default function EventDetail() {
         }, '빈자리 알림을 받으려면')
       }
     />
+  ) : app.busy ? (
+    // 신청 · 취소를 보내는 동안은 버튼을 끄고 하는 중으로 (두 번 보내지 않게 · 확인 시트도 열지 않아요)
+    <MainBtn label={app.cancel.isPending ? '취소하는 중…' : '신청하는 중…'} variant="off" />
   ) : (
-    <MainBtn label={joined ? '참여 완료' : '참여하기'} variant={joined ? 'done' : 'y'} onPress={() => (joined ? setCancel(true) : guardMember(() => setJoin(true), '파티에 가려면'))} />
+    <MainBtn
+      label={joined ? '참여 완료' : '참여하기'}
+      // 목록 줄로 먼저 보이는 동안(설문 · 계좌가 아직 없음)은 흐리게 — 눌러도 반응이 없는 이유가 보이게
+      variant={joined ? 'done' : loadingDetail ? 'off' : 'y'}
+      onPress={() => {
+        if (loadingDetail) return;
+        if (joined) setCancel(true);
+        else guardMember(() => setJoin(true), '파티에 가려면');
+      }}
+    />
   );
 
   return (
@@ -189,20 +219,29 @@ export default function EventDetail() {
         </InfoRows>
         <DSec>소개</DSec>
         <Desc text={eventDesc(e)} />
-        <MemberSection
-          title={past ? '함께한 멤버' : '함께하는 멤버'}
-          // 주최는 신청 행이 없어 인사 칸이 없어요 (서버에 주최 인사 자리가 없어요)
-          ended={past || !!e.mine}
-          members={members}
-          onHi={(t) => greet.mutate(t, { onSuccess: () => showToast('인사를 남겼어요'), onError: fail })}
-          onHiDel={() => {
-            const keep = myHi;
-            greet.mutate('', {
-              onSuccess: () => showToast('인사를 지웠어요', { label: '되돌리기', onPress: () => greet.mutate(keep, { onError: fail }) }),
-              onError: fail,
-            });
-          }}
-        />
+        {memberQ.isPending ? (
+          <MembersSkeleton title={past ? '함께한 멤버' : '함께하는 멤버'} />
+        ) : memberQ.isError && !memberQ.data ? (
+          <>
+            <DSec>{past ? '함께한 멤버' : '함께하는 멤버'}</DSec>
+            <ErrorState onRetry={() => void memberQ.refetch()} />
+          </>
+        ) : (
+          <MemberSection
+            title={past ? '함께한 멤버' : '함께하는 멤버'}
+            // 주최는 신청 행이 없어 인사 칸이 없어요 (서버에 주최 인사 자리가 없어요)
+            ended={past || !!e.mine}
+            members={members}
+            onHi={(t) => greet.mutate(t, { onSuccess: () => showToast('인사를 남겼어요'), onError: fail })}
+            onHiDel={() => {
+              const keep = myHi;
+              greet.mutate('', {
+                onSuccess: () => showToast('인사를 지웠어요', { label: '되돌리기', onPress: () => greet.mutate(keep, { onError: fail }) }),
+                onError: fail,
+              });
+            }}
+          />
+        )}
       </DetailFrame>
 
       <JoinSheet
@@ -251,7 +290,46 @@ export default function EventDetail() {
   );
 }
 
+/** 받는 중 · 못 찾음 · 실패일 때의 빈 화면 — 위 줄(뒤로)만 (챌린지 상세 Frame 과 같아요) */
+function StateFrame({ children }: { children: ReactNode }) {
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <TopBar fallback="/event" />
+      <View style={styles.frameBody}>{children}</View>
+    </SafeAreaView>
+  );
+}
+
+/** 함께하는 멤버를 받는 동안: 제목 + 멤버 줄 모양 회색 칸 3줄 (멤버 0명 · 빈 목록이 잠깐 보이지 않게) */
+function MembersSkeleton({ title }: { title: string }) {
+  return (
+    <>
+      <DSec>{title}</DSec>
+      <SkeletonGroup testID="skeleton-event-members">
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={styles.skRow}>
+            <Bone style={styles.skFace} />
+            <View style={styles.skText}>
+              <Bone style={styles.skName} />
+              <Bone style={[styles.skLine, i === 1 && styles.skLineShort]} />
+            </View>
+          </View>
+        ))}
+      </SkeletonGroup>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.cream },
+  frameBody: { flex: 1 },
+  // 멤버 줄(detail-parts mrow)과 같은 높이 — 얼굴 36 · 위아래 10
+  skRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 10 },
+  skFace: { width: 36, height: 36, borderRadius: 18 },
+  skText: { flex: 1, gap: 8, paddingTop: 3 },
+  skName: { width: 120, height: 14 },
+  skLine: { width: '80%', height: 12 },
+  skLineShort: { width: '55%' },
   kick: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 19, color: Colors.purple },
   ctBtns: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

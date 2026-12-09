@@ -11,7 +11,7 @@ import { showToast } from '@/components/ui/toast';
  * 번개 후기 창(meet/detail/hangout-reviews-sheet)과 같은 모양이에요.
  */
 export function EventReviewsSheet({ open, eventId, canWrite, onClose }: { open: boolean; eventId: string; canWrite: boolean; onClose: () => void }) {
-  const { comments } = useEventReviews(eventId, open);
+  const { comments, isPending, isError, refetch } = useEventReviews(eventId, open);
   const write = useWriteEventReview(eventId);
   const edit = useEditEventReview(eventId);
   const del = useDeleteEventReview(eventId);
@@ -27,6 +27,8 @@ export function EventReviewsSheet({ open, eventId, canWrite, onClose }: { open: 
       onClose={onClose}
       title="후기"
       comments={list}
+      loading={isPending}
+      onRetry={isError ? () => void refetch() : undefined}
       empty={['아직 후기가 없어요', canWrite ? '첫 후기를 남겨 보세요.' : '함께한 멤버가 남긴 후기가 여기 보여요.']}
       placeholder={canWrite ? '함께한 이벤트 후기를 남겨 주세요' : '함께한 멤버만 후기를 남길 수 있어요'}
       onChange={(next) => {

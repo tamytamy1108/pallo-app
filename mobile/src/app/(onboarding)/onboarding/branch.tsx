@@ -115,7 +115,7 @@ function Photos({ photos, branch }: { photos: string[]; branch: string }) {
               onMomentumScrollEnd={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / (w - 4)))}
               accessibilityLabel={`${branch} 사진 ${photos.length}장`}>
               {photos.map((p, k) => (
-                <Image key={k} source={{ uri: p }} style={{ width: w - 4, height: PHOTO_H - 4 }} contentFit="cover" accessibilityIgnoresInvertColors />
+                <Image key={k} source={{ uri: p }} cachePolicy="memory-disk" transition={120} style={{ width: w - 4, height: PHOTO_H - 4 }} contentFit="cover" accessibilityIgnoresInvertColors />
               ))}
             </ScrollView>
           ) : (

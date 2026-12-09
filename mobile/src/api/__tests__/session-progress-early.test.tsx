@@ -47,11 +47,14 @@ it('토큰이 있으면 /me 를 기다리지 않고 /me/progress 도 같이 보�
   // /me 는 아직 안 와요 (스플래시 중) — 끝에 보내 줘요
   let meReply: (r: Response) => void = () => undefined;
   fetchMock.mockImplementation((url: string) =>
-    String(url).endsWith('/me/progress') ? Promise.resolve(ok(progress)) : new Promise<Response>((resolve) => (meReply = resolve)),
+    String(url).endsWith('/me')
+      ? new Promise<Response>((resolve) => (meReply = resolve))
+      : Promise.resolve(ok(String(url).endsWith('/me/progress') ? progress : {})),
   );
   tokenStorage.set({ accessToken: 'a', refreshToken: 'r' });
   const { result } = await renderHook(() => useSession(), { wrapper });
-  await waitFor(() => expect(paths()).toEqual(expect.arrayContaining(['/me', '/me/progress'])));
+  // 홈 첫 화면이 기다리는 내 캐릭터 · 오늘 수업도 같이 (2026-12-09 속도 점검)
+  await waitFor(() => expect(paths()).toEqual(expect.arrayContaining(['/me', '/me/progress', '/me/avatar', '/me/courses/today'])));
   expect(result.current.status).toBe('restoring');
   await waitFor(() => expect(queryClient.getQueryData(queryKeys.learnProgress)).toEqual(progress));
   meReply(ok({ nickname: 'Tammy', needsOnboarding: false }));

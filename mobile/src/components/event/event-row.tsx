@@ -3,6 +3,7 @@ import { joinDots } from '@/lib/join-dots';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { usePrefetchEvent } from '@/api/use-events';
 import { Pressable } from '@/components/ui/pressable';
 import { Poster, posterSlides } from '@/components/meet/poster';
 import { useMeetStore } from '@/components/meet/meet-store';
@@ -29,8 +30,11 @@ export function EventRow({ e, onOpen, feeLabel }: { e: EventItem; onOpen?: () =>
   const past = isPast(e);
   // 제목이 두 줄이면 날짜 · 장소는 한 줄 — 글 칸이 썸네일(120)보다 길어져 썸네일 아래 흰 여백이 생기지 않게 (2026-12-09 사용자)
   const [titleTwo, setTitleTwo] = useState(false);
+  // 서버 이벤트를 바로 상세로 열 때만: 누르기 시작하면 상세를 미리 받아요 (번개 · 예시 줄은 서버 이벤트가 아니에요)
+  const prefetch = usePrefetchEvent();
+  const onPressIn = !onOpen && server ? () => prefetch(e.id) : undefined;
   return (
-    <Pressable onPress={onOpen ?? (() => router.push(`/events/${e.id}`))} accessibilityRole="button" accessibilityLabel={`${e.title} 자세히 보기`} style={({ pressed }) => [styles.row, past && styles.past, pressed && { transform: [{ scale: 0.98 }] }]}>
+    <Pressable onPress={onOpen ?? (() => router.push(`/events/${e.id}`))} onPressIn={onPressIn} accessibilityRole="button" accessibilityLabel={`${e.title} 자세히 보기`} style={({ pressed }) => [styles.row, past && styles.past, pressed && { transform: [{ scale: 0.98 }] }]}>
       <View style={styles.th}>
         {/* 상세 맨 위와 같은 4:5 포스터(390 폭)를 썸네일 폭으로 줄여요 — 세로 포스터가 잘리지 않게 (2026-12-08 사용자) */}
         <View style={styles.thIn}>

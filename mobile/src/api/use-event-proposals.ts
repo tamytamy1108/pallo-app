@@ -16,6 +16,8 @@ import {
   type EventProposalBody,
 } from './event-proposals';
 import { eventCategoriesQuery, eventProposalsQuery, queryKeys } from './queries';
+import { uploadNewPhotos } from './upload-many';
+import { loadedOnly } from './query-client';
 
 /** 이벤트 탭에 보여 줄 내 제안 — 내가 취소한 건 빼요 (최근 보낸 순은 서버 그대로) */
 export const visibleProposals = (rows: EventProposal[]): EventProposal[] => rows.filter((r) => r.status !== 'CANCELED');
@@ -53,15 +55,13 @@ export type SubmitEventProposalInput = {
   replaces?: string;
 };
 
-/** 사진을 한 장씩 올려 path 로 (순서 유지). 이미 서버에 있는 사진(keep)은 그대로 써요 */
-async function photoPathsOf(uris: string[], keep: readonly string[] = []) {
-  const paths: string[] = [];
-  for (const uri of uris) paths.push(keep.includes(uri) ? uri : await uploadEventPhoto(uri));
-  return paths;
+/** 사진을 두 장씩 함께 올려 path 로 (순서 유지 · api/upload-many). 이미 서버에 있는 사진(keep)은 그대로 써요 */
+function photoPathsOf(uris: string[], keep: readonly string[] = []) {
+  return uploadNewPhotos(uris, uploadEventPhoto, (uri) => keep.includes(uri));
 }
 
 /**
- * 제안 보내기 — 사진을 한 장씩 올린 뒤(순서 유지) 그 path 로 제안을 보내요. 다시 제안(replaces)이면 서버가 반려 제안을 같이 지워요.
+ * 제안 보내기 — 사진을 올린 뒤(순서 유지) 그 path 로 제안을 보내요. 다시 제안(replaces)이면 서버가 반려 제안을 같이 지워요.
  * 사진 하나라도 실패하면 제안은 보내지 않아요 (이미 올라간 사진은 서버에 쓰이지 않은 채 PENDING 으로 남아요).
  */
 export function useSubmitEventProposal() {
@@ -97,20 +97,26 @@ export function useEditEventProposal() {
   });
 }
 
-/** 대기 중인 내 제안 취소 */
-export function useCancelEventProposal() {
+/** 카드를 누르자마자 내 제안 목록에서 빼고, 실패하면 되돌려요 — 끝나면 서버 목록으로 맞춰요 */
+function useDropProposal(send: (id: string) => Promise<unknown>) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => cancelEventProposal(id),
+    mutationFn: send,
+    onMutate: async (id: string) => {
+      await qc.cancelQueries({ queryKey: queryKeys.eventProposals, ...loadedOnly });
+      const prev = qc.getQueryData<EventProposal[]>(queryKeys.eventProposals);
+      if (prev) qc.setQueryData<EventProposal[]>(queryKeys.eventProposals, prev.filter((r) => r.id !== id));
+      return { prev };
+    },
+    onError: (_e, _id, ctx) => {
+      if (ctx?.prev) qc.setQueryData(queryKeys.eventProposals, ctx.prev);
+    },
     onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.eventProposals }),
   });
 }
 
+/** 대기 중인 내 제안 취소 */
+export const useCancelEventProposal = () => useDropProposal(cancelEventProposal);
+
 /** 확정 · 반려된 내 제안을 '내가 제안한 이벤트'에서 지우기 (서버 기록은 남아요) */
-export function useHideEventProposal() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => hideEventProposal(id),
-    onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.eventProposals }),
-  });
-}
+export const useHideEventProposal = () => useDropProposal(hideEventProposal);

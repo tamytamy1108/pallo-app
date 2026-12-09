@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
+import { usePrefetchMeetDetail } from '@/api/use-meet-lounge';
 import { Pressable } from '@/components/ui/pressable';
 import { guardMember } from '@/components/common/trial-guide';
 import { PText } from '@/components/ui/text';
@@ -30,6 +31,7 @@ export function MeetCard({ m, width }: { m: Meet; width: number }) {
   const slide = posterSlides(m.id, false, m.posters, m.card)[0];
   const fg = posterFg(slide.bg);
   const open = () => router.push(`/meet/${m.id}`);
+  const prefetch = usePrefetchMeetDetail();
   const full = meetFull(m, joined);
 
   const btn = past ? (
@@ -56,7 +58,7 @@ export function MeetCard({ m, width }: { m: Meet; width: number }) {
   return (
     <Shadowed radius={16} style={{ width, opacity: m.closed ? 0.75 : past ? 0.8 : 1 }}>
       <View testID={`meet-card-${m.id}`} style={styles.card}>
-        <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${m.title} 자세히 보기`}>
+        <Pressable onPress={open} onPressIn={() => prefetch(m.id)} accessibilityRole="button" accessibilityLabel={`${m.title} 자세히 보기`}>
           <Poster id={m.id} slide={slide} height={150} wordSize={28} safeTop={34} />
           <View style={styles.tbar} pointerEvents="none">
             <Icon name="bolt" size={15} color={fg} fill={fg} strokeWidth={1.6} />
@@ -71,7 +73,7 @@ export function MeetCard({ m, width }: { m: Meet; width: number }) {
         <View style={styles.body}>
           <View style={[styles.notch, { left: -15 }]} />
           <View style={[styles.notch, { right: -15 }]} />
-          <Pressable onPress={open} accessibilityRole="link">
+          <Pressable onPress={open} onPressIn={() => prefetch(m.id)} accessibilityRole="link">
             <PText numberOfLines={1} style={styles.t}>
               {m.title}
             </PText>

@@ -9,6 +9,8 @@ import { MemberFace } from '@/components/character/avatar';
 import { Button } from '@/components/ui/button';
 import { Pressable } from '@/components/ui/pressable';
 import { Sheet } from '@/components/ui/sheet';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
+import { ErrorState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -61,43 +63,70 @@ export function InviteSheet({ at, onClose }: { at: { course: TodayCourse; date: 
       footer={
         <>
           <Button label="다음에" variant="secondary" wide onPress={onClose} />
-          <Button label={codes.length ? `${codes.length}명에게 보내기` : '멤버를 골라요'} wide disabled={!codes.length || send.isPending} onPress={() => at && send.mutate({ courseId: at.course.courseId, date: at.date, codes })} />
+          <Button
+            label={send.isPending ? '보내는 중…' : codes.length ? `${codes.length}명에게 보내기` : '멤버를 골라요'}
+            wide
+            disabled={!codes.length || send.isPending}
+            onPress={() => at && !send.isPending && send.mutate({ courseId: at.course.courseId, date: at.date, codes })}
+          />
         </>
       }>
       <PText style={styles.sub} color={Colors.inkSub}>
         {at ? `${courseName(at.course)} 세션에 간다고 팔로우한 멤버에게 알려요.` : ''}
       </PText>
 
-      <View style={styles.card}>
-        <Pressable onPress={toggleAll} accessibilityRole="checkbox" accessibilityState={{ checked: all }} accessibilityLabel="모두 선택" style={styles.allRow}>
-          <Check on={all} />
-          <PText style={styles.allText}>모두 선택</PText>
-          <PText style={styles.count} color={Colors.inkSub}>
-            {codes.length}/{people.length}
-          </PText>
-        </Pressable>
-        {people.map((p) => {
-          const on = !!picked[p.code];
-          return (
-            <Pressable
-              key={p.code}
-              onPress={() => toggle(p.code)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
-              accessibilityLabel={p.branch ? `${p.name}, ${p.branch}` : p.name}
-              style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
-              <MemberFace name={p.name} uri={p.uri} size={38} />
+      {/* 처음 받는 동안은 회색 줄 ('모두 선택 0/0' 빈 카드 대신) · 못 받으면 다시 시도 */}
+      {q.isPending ? (
+        <SkeletonGroup testID="skeleton-invite" style={styles.card}>
+          <View style={styles.allRow}>
+            <Bone style={styles.skelBox} />
+            <Bone style={styles.skelAll} />
+          </View>
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={styles.row}>
+              <Bone style={styles.skelFace} />
               <View style={styles.who}>
-                <PText style={styles.name}>{p.name}</PText>
-                <PText style={styles.branch} color={Colors.inkSub} numberOfLines={1}>
-                  {p.branch}
-                </PText>
+                <Bone style={styles.skelName} />
+                <Bone style={styles.skelBranch} />
               </View>
-              <Check on={on} />
-            </Pressable>
-          );
-        })}
-      </View>
+              <Bone style={styles.skelBox} />
+            </View>
+          ))}
+        </SkeletonGroup>
+      ) : q.isError ? (
+        <ErrorState onRetry={() => q.refetch()} />
+      ) : (
+        <View style={styles.card}>
+          <Pressable onPress={toggleAll} accessibilityRole="checkbox" accessibilityState={{ checked: all }} accessibilityLabel="모두 선택" style={styles.allRow}>
+            <Check on={all} />
+            <PText style={styles.allText}>모두 선택</PText>
+            <PText style={styles.count} color={Colors.inkSub}>
+              {codes.length}/{people.length}
+            </PText>
+          </Pressable>
+          {people.map((p) => {
+            const on = !!picked[p.code];
+            return (
+              <Pressable
+                key={p.code}
+                onPress={() => toggle(p.code)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={p.branch ? `${p.name}, ${p.branch}` : p.name}
+                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
+                <MemberFace name={p.name} uri={p.uri} size={38} />
+                <View style={styles.who}>
+                  <PText style={styles.name}>{p.name}</PText>
+                  <PText style={styles.branch} color={Colors.inkSub} numberOfLines={1}>
+                    {p.branch}
+                  </PText>
+                </View>
+                <Check on={on} />
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
 
       <Pressable
         onPress={() => {
@@ -138,6 +167,12 @@ const styles = StyleSheet.create({
   branch: { fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: Colors.yellow },
+  // 회색 줄 — 실제 줄(얼굴 38 · 이름 · 지점 · 고르기 네모)과 같은 자리
+  skelBox: { width: 24, height: 24, borderRadius: 7 },
+  skelAll: { width: 72, height: 14 },
+  skelFace: { width: 38, height: 38, borderRadius: 19 },
+  skelName: { width: '45%', height: 14 },
+  skelBranch: { width: '30%', height: 11, marginTop: 6 },
   snooze: { alignSelf: 'center', minHeight: 32, justifyContent: 'center' },
   snoozeText: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, textDecorationLine: 'underline' },
   snoozePressed: { opacity: 0.6 },

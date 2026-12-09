@@ -124,7 +124,7 @@ export function Thumb({ c, size, style }: { c: ThumbOf; size: number; style?: ob
   if (src) {
     return (
       <View style={[styles.thumb, { width: size }, style]}>
-        <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={`${c.title} 대표 사진`} />
+        <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={120} accessibilityLabel={`${c.title} 대표 사진`} />
       </View>
     );
   }

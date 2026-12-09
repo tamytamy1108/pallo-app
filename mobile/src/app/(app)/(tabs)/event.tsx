@@ -11,6 +11,7 @@ import { checkScrollLock, ScrollLock } from '@/components/common/scroll-lock';
 import { guardMember } from '@/components/common/trial-guide';
 import { EventBanner } from '@/components/event/event-banner';
 import { EventRow } from '@/components/event/event-row';
+import { EventBannerSkeleton, EventRowsSkeleton } from '@/components/event/event-skeletons';
 import { ProposalCards } from '@/components/event/proposal-cards';
 import { BranchSelect, branchList } from '@/components/lounge/branch-select';
 import { Icon } from '@/components/meet/icons';
@@ -20,7 +21,7 @@ import { Colors, Spacing, TabHeadTop, TabScrollEnd, EMPTY_PAD } from '@/constant
 import { EVENT_FILTERS, type EventKind } from '@/data/events';
 import { useEventListParams, usePastEvents, useUpcomingEvents } from '@/api/use-events';
 import { useRefetchProposalsOnFocus } from '@/api/use-event-proposals';
-import { ErrorState, LoadingState } from '@/components/ui/state-view';
+import { ErrorState } from '@/components/ui/state-view';
 import { useTabScrollMemory } from '@/lib/tab-reselect';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
@@ -54,6 +55,8 @@ export default function EventScreen() {
   const upQ = useUpcomingEvents(params, ready);
   const pastQ = usePastEvents(params, ready && isPastTab);
   const up = upQ.data ?? [];
+  // 칩 · 지점을 바꿔 새로 받는 중 — 배너 · 줄 자리는 회색 칸으로 지키고 '다가오는 이벤트' 수는 받은 뒤에 (0 이 잠깐 보이지 않게)
+  const upLoading = !ready || upQ.isPending;
   const cur = isPastTab ? pastQ : upQ;
   const L = (isPastTab ? pastQ.data?.rows : upQ.data) ?? [];
 
@@ -94,16 +97,16 @@ export default function EventScreen() {
             <View style={styles.feed}>
               <ProposalCards />
               {/* 칩 · 지점을 바꾸면 배너를 처음(1 / n)부터 */}
-              <EventBanner key={up.slice(0, 5).map((e) => e.id).join()} list={up.slice(0, 5)} />
+              {upLoading ? <EventBannerSkeleton /> : <EventBanner key={up.slice(0, 5).map((e) => e.id).join()} list={up.slice(0, 5)} />}
               <View style={styles.tabs} accessibilityRole="tablist">
-                <TabBtn on={!isPastTab} label="다가오는 이벤트" n={up.length} onPress={() => setTab('up')} />
+                <TabBtn on={!isPastTab} label="다가오는 이벤트" n={upLoading ? undefined : up.length} onPress={() => setTab('up')} />
                 <TabBtn on={isPastTab} label="지난 이벤트" onPress={() => setTab('past')} />
               </View>
               <PText style={styles.sort}>{isPastTab ? '최근에 끝난 순 · 누르면 후기와 사진을 볼 수 있어요' : '가까운 날짜순'}</PText>
               {cur.isError ? (
                 <ErrorState onRetry={() => cur.refetch()} />
               ) : !ready || cur.isPending ? (
-                <LoadingState />
+                <EventRowsSkeleton />
               ) : L.length ? (
                 <View style={styles.list}>
                   {L.map((e) => (

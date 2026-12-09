@@ -324,6 +324,8 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
         onClose={() => setCm(null)}
         title="게시판 댓글"
         comments={comments}
+        loading={server && srvComments.isPending}
+        onRetry={server && srvComments.isError ? srvComments.refetch : undefined}
         onSend={(t) => {
           if (!cq) return;
           if (server) return addComment.mutate({ postId: sp(cq).postId, content: t }, { onError: onErr });
@@ -341,7 +343,7 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
         onClose={() => setShot(null)}
         renderPhoto={(j, box) => {
           const size = Math.max(0, Math.min(box.width, box.height));
-          return shot ? <Image source={{ uri: shot.photos[j] }} style={[styles.big, { width: size, height: size }]} contentFit="contain" /> : null;
+          return shot ? <Image source={{ uri: shot.photos[j] }} style={[styles.big, { width: size, height: size }]} contentFit="contain" cachePolicy="memory-disk" transition={120} /> : null;
         }}
       />
       <ConfirmDialog
@@ -413,7 +415,7 @@ function PostPhotos({ photos, title, onOpen }: { photos: string[]; title: string
     <View style={styles.pics}>
       {shown.map((u, i) => (
         <Pressable key={u + i} onPress={() => onOpen(i)} accessibilityRole="button" accessibilityLabel={`${title} 사진 ${i + 1}번째 크게 보기`} style={styles.pic}>
-          <Image source={{ uri: u }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Image source={{ uri: u }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={120} />
           {more > 0 && i === shown.length - 1 ? (
             <View style={styles.picMore}>
               <PText style={styles.picMoreT}>+{more}</PText>

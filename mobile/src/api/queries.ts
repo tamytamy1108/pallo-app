@@ -148,7 +148,8 @@ export const queryKeys = {
   /** 라운지 목록 전체(모든 분류) — 찜 하트를 캐시에서 바로 고칠 때 */
   challengeLoungeAll: ['challenges', 'lounge'] as const,
   challengeLounge: (category: string | null) => ['challenges', 'lounge', category ?? 'all'] as const,
-  challengeCategories: ['challenges', 'categories'] as const,
+  /** 챌린지 분류 칩 — challengesAll(['challenges']) 밖에 둬요: 참여 · 인증 뒤 목록을 다시 받을 때 안 바뀌는 분류까지 다시 받지 않게 */
+  challengeCategories: ['challenge-categories'] as const,
   /** 챌린지 상세 첫머리 (BFF) */
   challengeDetail: (id: string) => ['challenges', 'detail', id] as const,
   /** 상세 › 인증 탭 (쪽 단위) */
@@ -183,15 +184,29 @@ export const queryKeys = {
   places: (query: string) => ['places', query] as const,
 };
 
-/** 교재 · 맵 · 과 콘텐츠는 자주 안 바뀌어요: 10분 안에는 받아 둔 값을 그대로 */
-const CONTENT_STALE_MS = 10 * 60_000;
+/**
+ * 교재 · 맵 · 과 · 선택지 같은 콘텐츠는 자주 안 바뀌어요: 30분 안에는 받아 둔 값을 그대로 쓰고,
+ * 화면을 닫아도 1시간 동안 캐시에 남겨요 (기본은 5분 뒤 버려서 다시 열면 '불러오는 중'부터 다시 봤어요 · 2026-12-09 속도 점검).
+ */
+const CONTENT_STALE_MS = 30 * 60_000;
+const CONTENT_GC_MS = 60 * 60_000;
+/** 앱 안에 든 콘텐츠(상황 맵 · 일본어 교재 · Lv.3·4 · 장면) — 앱을 새로 깔아야만 바뀌어서 다시 받을 일이 없어요 */
+const BUNDLED = { staleTime: Infinity, gcTime: Infinity } as const;
+/** 콘텐츠 캐시 한 벌 (30분 그대로 · 닫아도 1시간 남김) */
+const CONTENT = { staleTime: CONTENT_STALE_MS, gcTime: CONTENT_GC_MS } as const;
+/**
+ * 가끔만 바뀌는 값 (10분 안에는 받아 둔 값) — 내 설정(이 기기에서 바꾸면 캐시를 바로 고쳐요 · 다른 기기에서 바꾼 건 10분 안에) ·
+ * 운영 팝업 · 만들기 화면의 지점 · 분류 목록. 앱으로 돌아올 때마다 다시 받지 않게
+ */
+export const SLOW_CHANGING_STALE_MS = 10 * 60_000;
+const SETTINGS_STALE_MS = SLOW_CHANGING_STALE_MS;
 
 /** /auth/signup/options — 가입 화면 연령대 (자주 안 바뀌어요) */
 export const signupOptionsQuery = () =>
-  queryOptions({ queryKey: queryKeys.signupOptions, queryFn: ({ signal }) => fetchSignupOptions({ signal }), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.signupOptions, queryFn: ({ signal }) => fetchSignupOptions({ signal }), ...CONTENT });
 
-/** 3 /me */
-export const meQuery = () => queryOptions({ queryKey: queryKeys.me, queryFn: ({ signal }) => fetchMe({ signal }) });
+/** 3 /me — 앱 맨 바깥(session)이 들고 있어서 탭 순서(tab-queries)를 안 타요: 앱으로 돌아올 때마다 다시 받지 않게 2분 */
+export const meQuery = () => queryOptions({ queryKey: queryKeys.me, queryFn: ({ signal }) => fetchMe({ signal }), staleTime: 2 * 60_000 });
 
 /** GET /me/branch-link-requests — 내 지점 연동 요청 이력 전체 (최신 순) */
 export const linkRequestsQuery = () => queryOptions({ queryKey: queryKeys.linkRequests, queryFn: ({ signal }) => fetchMyLinkRequests({ signal }) });
@@ -216,22 +231,27 @@ export const myRewardsQuery = () => queryOptions({ queryKey: queryKeys.myRewards
 export const myBadgesQuery = () => queryOptions({ queryKey: queryKeys.myBadges, queryFn: ({ signal }) => fetchMyBadges({ signal }) });
 /** GET /me/badges/unseen — 축하 시트를 띄울 배지. 앱이 앞으로 돌아오면 다시 받아요(query-client focusManager) */
 export const unseenBadgesQuery = () => queryOptions({ queryKey: queryKeys.unseenBadges, queryFn: ({ signal }) => fetchUnseenBadges({ signal }), staleTime: 0 });
+/** PALLO 랭킹 — 내 포인트가 바뀌면 server-rewards 가 ranking 을 다시 받게 해요. 남의 순위 변화는 5분 안에 */
+const RANKING_LIST_STALE_MS = 5 * 60_000;
 /** GET /ranking/members — 개인 랭킹 (api/ranking.ts) */
 export const memberRankingQuery = (period: RankingPeriod) =>
-  queryOptions({ queryKey: queryKeys.memberRanking(period), queryFn: ({ signal }) => fetchMemberRanking(period, { signal }) });
+  queryOptions({ queryKey: queryKeys.memberRanking(period), queryFn: ({ signal }) => fetchMemberRanking(period, { signal }), staleTime: RANKING_LIST_STALE_MS });
 /** GET /ranking/branches — 지점 대항전 (api/ranking.ts) */
 export const branchRankingQuery = (period: RankingPeriod) =>
-  queryOptions({ queryKey: queryKeys.branchRanking(period), queryFn: ({ signal }) => fetchBranchRanking(period, { signal }) });
+  queryOptions({ queryKey: queryKeys.branchRanking(period), queryFn: ({ signal }) => fetchBranchRanking(period, { signal }), staleTime: RANKING_LIST_STALE_MS });
 /** GET /members/{code}/profile — 남의 프로필 시트 한 장 (api/member-profile.ts) */
 export const memberProfileQuery = (code: string) => queryOptions({ queryKey: queryKeys.memberProfile(code), queryFn: ({ signal }) => fetchMemberProfile(code, { signal }) });
 /** 34 GET /me/avatar — 내 캐릭터 (api/use-my-avatar) */
-export const myAvatarQuery = () => queryOptions({ queryKey: queryKeys.myAvatar, queryFn: ({ signal }) => fetchMyAvatar({ signal }) });
-/** GET /me/notification-settings — 설정 화면을 열 때마다 새로 받아요 (다른 기기에서 바꿨을 수 있어요) */
+export const myAvatarQuery = () => queryOptions({ queryKey: queryKeys.myAvatar, queryFn: ({ signal }) => fetchMyAvatar({ signal }), staleTime: SETTINGS_STALE_MS });
+/**
+ * GET /me/notification-settings — 앱 맨 바깥 동기화는 10분 동안 받아 둔 값을 써요 (앱으로 돌아올 때마다 다시 받지 않게).
+ * 설정 화면은 열 때마다 새로 받아요 (다른 기기에서 바꿨을 수 있어요 — api/use-notification-settings 가 refetchOnMount 'always')
+ */
 export const notificationSettingsQuery = () =>
-  queryOptions({ queryKey: queryKeys.notificationSettings, queryFn: ({ signal }) => fetchNotificationSettings({ signal }), staleTime: 0 });
+  queryOptions({ queryKey: queryKeys.notificationSettings, queryFn: ({ signal }) => fetchNotificationSettings({ signal }), staleTime: SETTINGS_STALE_MS });
 /** GET /me/preferences — 로그인 뒤 PreferencesSync 가 받아 가게에 넣어요 (api/use-preferences) */
 export const preferencesQuery = () =>
-  queryOptions({ queryKey: queryKeys.preferences, queryFn: ({ signal }) => fetchPreferences({ signal }) });
+  queryOptions({ queryKey: queryKeys.preferences, queryFn: ({ signal }) => fetchPreferences({ signal }), staleTime: SETTINGS_STALE_MS });
 /** 마이 › 내 모임 · 찜한 모임 (api/my-activity) */
 export const myMeetsQuery = (box: MyMeetBox) => queryOptions({ queryKey: queryKeys.myMeets(box), queryFn: ({ signal }) => fetchMyMeets(box, { signal }) });
 /** GET /challenges/lounge — 라운지 챌린지 탭 (api/challenges.ts) */
@@ -249,7 +269,7 @@ export const myHangoutJoinRequestsQuery = () => queryOptions({ queryKey: queryKe
 export const clubDetailQuery = (id: string) => queryOptions({ queryKey: queryKeys.clubDetail(id), queryFn: ({ signal }) => fetchClubDetail(id, { signal }) });
 /** GET /challenges/categories — 챌린지 분류 칩 (자주 안 바뀌어요) */
 export const challengeCategoriesQuery = () =>
-  queryOptions({ queryKey: queryKeys.challengeCategories, queryFn: ({ signal }) => fetchChallengeCategories({ signal }), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.challengeCategories, queryFn: ({ signal }) => fetchChallengeCategories({ signal }), ...CONTENT });
 /** GET /challenges/{id} — 챌린지 상세 첫머리 (챌린지 정보 + 최근 인증) */
 export const challengeDetailQuery = (id: string) =>
   queryOptions({ queryKey: queryKeys.challengeDetail(id), queryFn: ({ signal }) => fetchChallengeDetail(id, { signal }) });
@@ -265,7 +285,7 @@ export const challengeRankingQuery = (id: string) =>
 /** 마이 › 찜한 챌린지 */
 export const savedChallengesQuery = () => queryOptions({ queryKey: queryKeys.savedChallenges, queryFn: ({ signal }) => fetchSavedChallenges({ signal }) });
 /** 마이 › 내 표현함 (첫 쪽 100개 — 찾기 · 나온 곳 거르기를 서버로 옮기면 쪽 넘기기로 바꿔요) */
-export const myExpressionsQuery = () => queryOptions({ queryKey: queryKeys.myExpressions, queryFn: ({ signal }) => fetchMyExpressions({ signal }) });
+export const myExpressionsQuery = () => queryOptions({ queryKey: queryKeys.myExpressions, queryFn: ({ signal }) => fetchMyExpressions({ signal }), staleTime: SETTINGS_STALE_MS });
 
 /** GET /me/pros-notes/{id} — PRO'S NOTE 한 장 (api/pros-notes.ts) */
 export const prosNoteQuery = (id: string) => queryOptions({ queryKey: queryKeys.prosNote(id), queryFn: ({ signal }) => fetchProsNote(id, { signal }) });
@@ -276,24 +296,28 @@ export const trialApplicationsQuery = () => queryOptions({ queryKey: queryKeys.t
 /* ───────── 가입 단계 · 체험 예약 (api/onboarding) ───────── */
 
 /** GET /onboarding — 약관 · 미리 채울 값 · 닉네임 규칙 · 언어 · 이유 (가입 중엔 안 바뀌어요) */
-export const onboardingInfoQuery = () => queryOptions({ queryKey: queryKeys.onboardingInfo, queryFn: ({ signal }) => fetchOnboardingInfo({ signal }), staleTime: CONTENT_STALE_MS });
+export const onboardingInfoQuery = () => queryOptions({ queryKey: queryKeys.onboardingInfo, queryFn: ({ signal }) => fetchOnboardingInfo({ signal }), ...CONTENT });
 
-/** GET /branches — 지점 시트 (연동 상태가 바뀌니 시트를 열 때마다 새로). 내 위치는 보내지 않아요 — 거리 · 방위는 useBranchOptions 가 붙여요 */
-export const branchOptionsQuery = () => queryOptions({ queryKey: queryKeys.branchOptions, queryFn: ({ signal }) => fetchBranchOptions({ signal }) });
+/**
+ * GET /branches — 지점 목록 (라운지 · 커뮤니티 · 이벤트가 지점 코드를 이걸로 찾아서, 늦게 오면 그 목록들도 늦어요) — 30분 · 1시간 캐시.
+ * 지점 시트는 연동 상태가 바뀌니 열 때마다 새로 받아요 (화면 쪽 refetchOnMount). 내 위치는 보내지 않아요 — 거리 · 방위는 useBranchOptions 가 붙여요
+ */
+export const branchOptionsQuery = () =>
+  queryOptions({ queryKey: queryKeys.branchOptions, queryFn: ({ signal }) => fetchBranchOptions({ signal }), ...CONTENT });
 
 /** GET /branches/{code}/guide — 고른 지점 안내 (지점이 콘솔에서 고칠 때만 바뀌어요) */
 export const branchPublicGuideQuery = (branchCode: string) =>
-  queryOptions({ queryKey: queryKeys.branchPublicGuide(branchCode), queryFn: ({ signal }) => fetchBranchPublicGuide(branchCode, { signal }), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.branchPublicGuide(branchCode), queryFn: ({ signal }) => fetchBranchPublicGuide(branchCode, { signal }), ...CONTENT });
 
 /** GET /trial-slots?branchCode= — 체험 상담 희망 시간표 */
 export const trialSlotsQuery = (branchCode: string) => queryOptions({ queryKey: queryKeys.trialSlots(branchCode), queryFn: ({ signal }) => fetchTrialSlots(branchCode, { signal }) });
 
 /** GET /asset-catalog — 고를 수 있는 팔로로 */
-export const assetCatalogQuery = () => queryOptions({ queryKey: queryKeys.assetCatalog, queryFn: ({ signal }) => fetchAssetCatalog({ signal }), staleTime: CONTENT_STALE_MS });
+export const assetCatalogQuery = () => queryOptions({ queryKey: queryKeys.assetCatalog, queryFn: ({ signal }) => fetchAssetCatalog({ signal }), ...CONTENT });
 
 /** GET /me/branch-guides — 연동된 지점마다 지점 안내 (마이 › 지점 안내 보드). 자주 안 바뀌어요 */
 export const branchGuidesQuery = () =>
-  queryOptions({ queryKey: queryKeys.branchGuides, queryFn: ({ signal }) => fetchBranchGuides({ signal }), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.branchGuides, queryFn: ({ signal }) => fetchBranchGuides({ signal }), ...CONTENT });
 
 /** GET /me/courses/today — 오늘 내 수업 (멤버 참여 · 리더 담당, api/use-today-courses.ts) */
 export const todayCoursesQuery = () => queryOptions({ queryKey: queryKeys.todayCourses, queryFn: ({ signal }) => fetchTodayCourses({ signal }) });
@@ -330,13 +354,13 @@ export const noticeQuery = (id: string) => queryOptions({ queryKey: queryKeys.no
 /** 15 /lounge/highlights */
 export const loungeHighlightsQuery = () => queryOptions({ queryKey: queryKeys.loungeHighlights, queryFn: ({ signal }) => fetchLoungeHighlights({ signal }) });
 
-/** A1 /popups */
-export const popupsQuery = () => queryOptions({ queryKey: queryKeys.popups, queryFn: ({ signal }) => fetchLaunchPopups({ signal }) });
+/** A1 /popups — 운영이 가끔 바꿔요: 10분 */
+export const popupsQuery = () => queryOptions({ queryKey: queryKeys.popups, queryFn: ({ signal }) => fetchLaunchPopups({ signal }), staleTime: SLOW_CHANGING_STALE_MS });
 
 /* ───────── 고객센터 (93 · 94) ───────── */
 
 /** 93 /faq — 자주 안 바뀌어요 */
-export const faqQuery = () => queryOptions({ queryKey: queryKeys.faq, queryFn: ({ signal }) => fetchFaq({ signal }), staleTime: CONTENT_STALE_MS });
+export const faqQuery = () => queryOptions({ queryKey: queryKeys.faq, queryFn: ({ signal }) => fetchFaq({ signal }), ...CONTENT });
 
 /** 94 GET /me/inquiries?kind= — 내 1:1 문의 또는 버그 보고 (최신 순) */
 export const myInquiriesQuery = (kind: InquiryKind) =>
@@ -380,11 +404,11 @@ export const eventMembersQuery = (id: string) => queryOptions({ queryKey: queryK
 
 /** GET /event-proposals/categories — 이벤트 분류 선택지 (자주 안 바뀌어요) */
 export const eventCategoriesQuery = () =>
-  queryOptions({ queryKey: queryKeys.eventCategories, queryFn: ({ signal }) => fetchEventCategories({ signal }), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.eventCategories, queryFn: ({ signal }) => fetchEventCategories({ signal }), ...CONTENT });
 
 /** GET /reports/reasons — 신고 사유 선택지 (자주 안 바뀌어요) */
 export const reportReasonsQuery = () =>
-  queryOptions({ queryKey: queryKeys.reportReasons, queryFn: ({ signal }) => fetchReportReasons({ signal }), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.reportReasons, queryFn: ({ signal }) => fetchReportReasons({ signal }), ...CONTENT });
 
 /* ───────── 학습 (16 · 17 · 18) ───────── */
 
@@ -396,34 +420,34 @@ export const learnProgressQuery = () => queryOptions({ queryKey: queryKeys.learn
 
 /** 16 상황 맵 (앱에 든 값) → { maps, soon } */
 export const situationMapsQuery = () =>
-  queryOptions({ queryKey: queryKeys.situationMaps, queryFn: () => fetchSituationMaps(), select: selectSituationMaps, staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.situationMaps, queryFn: () => fetchSituationMaps(), select: selectSituationMaps, ...BUNDLED });
 
 /** 17 /library/books — 언어별 책장 */
-export const bookShelfQuery = () => queryOptions({ queryKey: queryKeys.bookShelf, queryFn: ({ signal }) => fetchBookShelf({ signal }), staleTime: CONTENT_STALE_MS });
+export const bookShelfQuery = () => queryOptions({ queryKey: queryKeys.bookShelf, queryFn: ({ signal }) => fetchBookShelf({ signal }), ...CONTENT });
 
 /** GET /study-map — 홈 스터디 맵 한 레벨의 과 목록 (레벨 3 · 4 는 최근 교재 10권) */
 export const studyMapQuery = (level: number) =>
-  queryOptions({ queryKey: queryKeys.studyMap(level), queryFn: ({ signal }) => fetchStudyMap(level, { signal }), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.studyMap(level), queryFn: ({ signal }) => fetchStudyMap(level, { signal }), ...CONTENT });
 
 /** 18 /lessons/:id — Lv.0 한 과 */
 export const basicLessonQuery = (unit: number) =>
-  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(0, unit)), queryFn: ({ signal }) => fetchBasicLesson(unit, { signal }), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(0, unit)), queryFn: ({ signal }) => fetchBasicLesson(unit, { signal }), ...CONTENT });
 
 /** 18 /lessons/:id — Lv.1 · 2 한 과 */
 export const patternLessonQuery = (lv: number, unit: number) =>
-  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, unit)), queryFn: ({ signal }) => fetchPatternLesson(lv, unit, { signal }), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, unit)), queryFn: ({ signal }) => fetchPatternLesson(lv, unit, { signal }), ...CONTENT });
 
 /** 18 /lessons/:id — 일본어 교재 한 과 (레벨 코드 10 ~) */
 export const jaLessonQuery = (lv: number, unit: number) =>
-  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, unit)), queryFn: () => fetchJaLesson(lv, unit), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, unit)), queryFn: () => fetchJaLesson(lv, unit), ...BUNDLED });
 
 /** 18 /lessons/:id — Lv.3 · 4 한 회차 */
 export const unit34Query = (lv: 3 | 4, no: number) =>
-  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, no)), queryFn: () => fetchUnit34(lv, no), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.lesson(lessonContentId(lv, no)), queryFn: () => fetchUnit34(lv, no), ...BUNDLED });
 
-/** 상황 장면 콘텐츠 (앱에 든 값) */
+/** 상황 장면 콘텐츠 (앱에 든 값) — 다시 받을 일은 없지만 한 장면이 커서(전부 약 2MB) 닫고 30분 지나면 캐시에서 내려요 */
 export const sceneContentQuery = (contentId: string) =>
-  queryOptions({ queryKey: queryKeys.lesson(contentId), queryFn: () => fetchSceneContent(contentId), staleTime: CONTENT_STALE_MS });
+  queryOptions({ queryKey: queryKeys.lesson(contentId), queryFn: () => fetchSceneContent(contentId), staleTime: Infinity, gcTime: 30 * 60_000 });
 
 /** GET /ai-talks/quota — 오늘 이 과의 AI 프리토킹 횟수 · 그 교재 세트로 시작할 수 있는지. 날이 바뀌면 달라지니 늘 새로 받아요 */
 export const aiTalkQuotaQuery = (lessonId: string, book: AiTalkBook | null) =>

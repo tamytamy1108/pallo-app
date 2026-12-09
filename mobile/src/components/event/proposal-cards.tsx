@@ -24,6 +24,7 @@ import { SumCard } from '@/components/meet/detail/sheets';
 import { Pressable } from '@/components/ui/pressable';
 import { runAfterSheetClose, Sheet } from '@/components/ui/sheet';
 
+
 /** 서버 제안 → 카드 모양 (지점 · 분류는 서버가 붙인 이름, 대표 사진 = 0번) */
 export function toProposal(r: EventProposal): Proposal {
   return {
@@ -76,19 +77,24 @@ export function useShownProposals() {
  */
 /** head: '내가 제안한 이벤트' 제목을 그릴지 (마이 › 내 모임은 자기 구획 제목을 써요) */
 export function ProposalCards({ head = true }: { head?: boolean }) {
-  const { props } = useShownProposals();
+  const { props, ready } = useShownProposals();
   const cancel = useCancelEventProposal();
   const hide = useHideEventProposal();
-  const remove = (q: Proposal) =>
+  // 카드는 누르자마자 빠지지만(훅이 목록에서 빼요) 시트 · 카드를 빠르게 두 번 눌러도 한 번만 보내요
+  const remove = (q: Proposal) => {
+    if (hide.isPending && hide.variables === q.id) return;
     hide.mutate(q.id, {
       onSuccess: () => showToast('목록에서 지웠어요'),
       onError: (e) => showToast(apiErrorMessage(e)),
     });
+  };
   // 누른 제안 (시트가 내려가는 동안에도 내용이 남게 따로 둬요)
   const [openId, setOpenId] = useState<string | null>(null);
   const [shown, setShown] = useState<Proposal | null>(null);
   // 취소 확인 — 서버에서 바로 취소돼 되돌릴 수 없어서 한 번 물어요
   const [canceling, setCanceling] = useState<Proposal | null>(null);
+  // 처음 받는 동안은 비워 둬요 — 제안이 없는 사람이 대부분이라 회색 카드를 깔면 오히려 거의 모두에게 깜빡여요 (2026-12-09 리뷰)
+  if (!ready) return null;
   if (!props.length && !shown) return null;
   return (
     <View style={styles.wrap}>
@@ -128,7 +134,7 @@ export function ProposalCards({ head = true }: { head?: boolean }) {
         onConfirm={() => {
           const target = canceling;
           setCanceling(null);
-          if (!target) return;
+          if (!target || (cancel.isPending && cancel.variables === target.id)) return;
           cancel.mutate(target.id, {
             onSuccess: () => showToast('제안을 취소했어요'),
             onError: (e) => showToast(apiErrorMessage(e)),
@@ -251,7 +257,7 @@ function ProposalSheet({ q, open, onClose, onClosed, onRemove }: { q: Proposal; 
 function Cover({ q, size }: { q: Proposal; size: number }) {
   const box = [styles.th, { width: size, height: size }];
   if (q.card) return <ColorCard design={resolveDesign(q.card.design)} color={q.card.color} words={cardWords(q.card.words, ['NEW', 'EVENT'])} size={(12 * size) / 58} width={size} center style={box} />;
-  if (q.cover) return <Image source={{ uri: q.cover }} style={box} contentFit="cover" />;
+  if (q.cover) return <Image source={{ uri: q.cover }} style={box} contentFit="cover" cachePolicy="memory-disk" transition={120} />;
   return <View style={[box, { backgroundColor: Colors.lavender }]} />;
 }
 

@@ -167,7 +167,7 @@ export function SessionNewSheet({
       title={edit ? '일정 수정' : '일정 만들기'}
       label={edit ? '정기 모임 일정 수정' : '정기 모임 일정 만들기'}
       tall
-      footer={<SheetButton label={edit ? '수정 내용 저장' : '일정 올리기'} size="foot" onPress={save} />}>
+      footer={<SheetButton label={edit ? (update.isPending ? '저장하는 중…' : '수정 내용 저장') : create.isPending ? '올리는 중…' : '일정 올리기'} size="foot" disabled={create.isPending || update.isPending} onPress={save} />}>
       <SheetDesc>{edit ? '날짜 · 시간 · 장소를 바꾸면 참석하기로 한 멤버에게 알려요.' : '올리면 동아리 홈 일정에 보이고, 멤버 모두에게 알림이 가요. 멤버는 회차마다 참석을 눌러요.'}</SheetDesc>
       <JumpField name="date" jump={jump} style={styles.f}>
         <FieldLabel>날짜 *</FieldLabel>

@@ -99,7 +99,8 @@ describe('튜토리얼 차례 (/me tutorials)', () => {
     await act(() => {
       queryClient.setQueryData(meQuery().queryKey, (old) => (old ? { ...old, tutorials: undefined as never } : old));
     });
-    expect(result.current.due).toEqual({ firstGuide: false, memberGuide: false });
+    // 캐시를 고친 값은 다음 차례에 화면에 와요 (/me 는 2분 동안 다시 받지 않아서 열 때 다시 받기에 묻어오지 않아요)
+    await waitFor(() => expect(result.current.due).toEqual({ firstGuide: false, memberGuide: false }));
     expect(result.current.active).toBeNull();
   });
 

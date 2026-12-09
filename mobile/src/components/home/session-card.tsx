@@ -8,10 +8,11 @@ import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, 
 import type { TodayCourse } from '@/api/home';
 import { useBranchProgress } from '@/api/use-branch-progress';
 import { useDeferral } from '@/api/use-pass';
-import { useTodayCourses } from '@/api/use-today-courses';
+import { useAttendBusy, useTodayCourses } from '@/api/use-today-courses';
 import { memberGate } from '@/components/common/trial-guide';
 import { FitText } from '@/components/ui/fit-text';
 import { Pressable } from '@/components/ui/pressable';
+import { TextLink } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -318,12 +319,16 @@ function StudyCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => v
   // 오늘 내 수업 (서버 GET /me/courses/today) — 회차가 열리고 닫히는 건 서버가 알려 줘요 (화면에 돌아오거나 당겨서 새로고침).
   // 수업이 열려 있는 동안은 홈이 보이면 1분마다 다시 받아요 — 전산에서 수업을 끝내면 카드도 '수업 종료'로 따라와요
   const focused = useIsFocused();
-  const { courses, isPending } = useTodayCourses({ live: focused });
+  const { courses, date, isPending, isError, refetch } = useTodayCourses({ live: focused });
   const course = todayCourse(courses);
   const hero = heroOf(course, courses, now);
   // 오늘 수업을 받기 전엔 '스터디 쉬는 날'로 그리지 않아요 — 앱을 켤 때마다 수업 있는 날도 잠깐(느린 망에선 몇 초) 쉬는 날로 보였어요.
-  // 칸 크기는 그대로 두고 글만 비워요 (받으면 바로 채워져요)
-  const count = isPending ? WAITING_COUNT : countOf(course, now);
+  // 칸 크기는 그대로 두고 글만 비워요 (받으면 바로 채워져요). 못 받았을 때도(받아 둔 값 없음) 쉬는 날 대신 같은 모양 + 다시 시도
+  const failed = isError && !date;
+  const waiting = isPending || failed;
+  const count = waiting ? WAITING_COUNT : countOf(course, now);
+  // QR 출석 · 자리 이동을 보내는 동안 버튼 자리에 진행 중 글 (스캐너가 닫힌 뒤 응답까지 아무것도 안 보였어요)
+  const { checkingIn, moving } = useAttendBusy();
   // 출석하고 스터디가 시작되면 · 수업이 끝나면 제목이 바뀌어요 (포즈는 그대로)
   const title = hero.kind === 'ended' ? "That's a wrap." : hero.kind === 'onair' ? "You're on stage." : STAGE_LINES[stage];
   // 출석한 수업이 열려 있으면 '자리 이동' (다른 테이블 QR) — 출석 완료 버튼이 3초 뒤 자리 이동 버튼으로 바뀌어요
@@ -348,7 +353,17 @@ function StudyCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => v
               <PText style={styles.liveText}>{hero.badge}</PText>
             </View>
             <SwapTitle text={title} />
-            {isPending ? <ActionsWaiting /> : <HeroActions hero={hero} course={course} onOpen={onOpen} onMove={move} onLayout={heroRoom.onActions} />}
+            {failed ? (
+              <ActionsRetry onRetry={() => void refetch()} />
+            ) : waiting ? (
+              <ActionsWaiting />
+            ) : checkingIn ? (
+              <WaitPill label="출석하는 중…" />
+            ) : moving ? (
+              <WaitPill label="옮기는 중…" />
+            ) : (
+              <HeroActions hero={hero} course={course} onOpen={onOpen} onMove={move} onLayout={heroRoom.onActions} />
+            )}
           </View>
         </View>
       </View>
@@ -363,6 +378,16 @@ const WAITING_COUNT = { name: '\u00A0', label: '시작까지', value: '\u00A0', 
 function ActionsWaiting() {
   const sz = useBtnScale();
   return <View style={StyleSheet.flatten([styles.actions, { height: sz?.btn.height ?? styles.btn.height }])} />;
+}
+
+/** 오늘 수업을 못 받았을 때 버튼 자리 — 같은 높이에 '다시 시도' 링크만 */
+function ActionsRetry({ onRetry }: { onRetry: () => void }) {
+  const sz = useBtnScale();
+  return (
+    <View style={StyleSheet.flatten([styles.actions, styles.retry, { height: sz?.btn.height ?? styles.btn.height }])}>
+      <TextLink label="다시 시도" onPress={onRetry} />
+    </View>
+  );
 }
 
 /**
@@ -864,6 +889,8 @@ const styles = StyleSheet.create({
   btnPressed: { transform: [{ translateY: 4 }], borderBottomWidth: 2.5 },
   // 입장 완료 · 출석 전(잠김): 흰 바탕 (.hero-btn.done · [disabled] 는 그림자도 없이)
   btnWhite: { backgroundColor: Colors.white },
+  // 다시 시도 링크 — 버튼 자리 높이 그대로 세로 가운데
+  retry: { alignItems: 'center' },
   btnFlat: { borderBottomWidth: 2.5 },
   qr: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center' },
   // 출석 버튼 글씨는 포스터 글꼴(Black Han Sans) — 카드의 굵은 숫자 · 검은 선과 결을 맞춰요 (2026-11-30 사용자 선택)

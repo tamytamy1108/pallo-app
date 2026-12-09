@@ -5,7 +5,7 @@
  * 탭마다 보이는 행동(버튼 등)은 탭 기능을 붙일 때 meta 모양을 늘려 여기서 정해요. 지금 탭은 전체 · 공지 둘이에요.
  */
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 import type { Noti, NotiIcon } from '@/data/home';
 import type { Feature } from '@/state/access';
@@ -22,8 +22,10 @@ import {
   type NotificationFeed,
   type NotificationItem,
 } from './notifications';
+import type { UnreadNotificationCount } from './home';
 import { bugReportHref, hrefOf, notificationDetailHref } from './push-to-banner';
 import { notificationQuery, queryKeys } from './queries';
+import { loadedOnly } from './query-client';
 
 /** 알림함 탭 (서버 category) — null = 전체 */
 export const NOTIFICATION_TABS: { key: NotificationCategory | null; label: string }[] = [
@@ -137,9 +139,15 @@ export function toNotiRow(item: NotificationItem): NotiRowView {
  * 가짜 서버는 기기 알림(개발용 흉내 · 예시)을 응답에 섞어 줘요 (api/notifications mockFeed).
  */
 export function useNotificationFeed(category: NotificationCategory | null) {
+  const queryClient = useQueryClient();
   const q = useInfiniteQuery({
     queryKey: queryKeys.notifications(category),
-    queryFn: ({ pageParam, signal }) => fetchNotifications({ category, cursor: pageParam }, { signal }),
+    queryFn: async ({ pageParam, signal }) => {
+      const feed = await fetchNotifications({ category, cursor: pageParam }, { signal });
+      // 목록이 탭과 상관없는 전체 안 읽은 수를 같이 줘요 — 종 배지 수를 따로 다시 받지 않고 이 값으로 맞춰요
+      queryClient.setQueryData<UnreadNotificationCount>(queryKeys.unreadNotifications, { count: feed.unreadCount });
+      return feed;
+    },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
   });
@@ -167,13 +175,69 @@ const refreshAll = (queryClient: ReturnType<typeof useQueryClient>) =>
 /** 알림 상세 캐시 전부 (queryKeys.notification(id) 의 앞부분) */
 const NOTIFICATION_DETAILS = ['me', 'notifications', 'detail'] as const;
 
-/** 한 줄 읽음. 실패하면 다시 받아서 원래대로 보여요 */
+/** 읽음을 바꾸기 전 캐시 — 실패하면 이대로 되돌려요 */
+type ReadSnapshot = {
+  lists: [readonly unknown[], FeedCache | undefined][];
+  details: [readonly unknown[], NotificationItem | undefined][];
+  count: UnreadNotificationCount | undefined;
+};
+
+/**
+ * 읽음 낙관 반영 — 목록 줄 · 알림 상세 · 종 배지 수를 먼저 바꿔요. 받는 중인 목록 · 수가 옛 값으로 덮지 않게 먼저 멈춰요.
+ * count: 새 안 읽은 수 (지금 수 → 새 수)
+ */
+async function applyRead(queryClient: ReturnType<typeof useQueryClient>, match: (id: string) => boolean, count: (n: number) => number): Promise<ReadSnapshot> {
+  // 이미 받은 것만 멈춰요 (처음 받는 중인 탭은 그대로 — query-client loadedOnly)
+  await Promise.all([
+    queryClient.cancelQueries({ queryKey: queryKeys.notificationsAll, ...loadedOnly }),
+    queryClient.cancelQueries({ queryKey: queryKeys.unreadNotifications, ...loadedOnly }),
+  ]);
+  const snap: ReadSnapshot = {
+    lists: queryClient.getQueriesData<FeedCache>({ queryKey: queryKeys.notificationsAll }),
+    details: queryClient.getQueriesData<NotificationItem>({ queryKey: NOTIFICATION_DETAILS }),
+    count: queryClient.getQueryData<UnreadNotificationCount>(queryKeys.unreadNotifications),
+  };
+  markCachedRead(queryClient, match);
+  queryClient.setQueriesData<NotificationItem>({ queryKey: NOTIFICATION_DETAILS }, (d) => (d && match(d.id) && !d.read ? { ...d, read: true } : d));
+  if (snap.count) queryClient.setQueryData<UnreadNotificationCount>(queryKeys.unreadNotifications, { count: Math.max(0, count(snap.count.count)) });
+  return snap;
+}
+
+function restoreRead(queryClient: ReturnType<typeof useQueryClient>, snap: ReadSnapshot | undefined) {
+  if (!snap) return;
+  for (const [key, d] of snap.lists) queryClient.setQueryData(key, d);
+  for (const [key, d] of snap.details) queryClient.setQueryData(key, d);
+  if (snap.count) queryClient.setQueryData(queryKeys.unreadNotifications, snap.count);
+}
+
+/** 캐시(목록 · 상세)에 그 알림이 안 읽음으로 남아 있는지 — 이미 읽은 줄이면 종 배지 수를 빼지 않아요 */
+function cachedUnread(queryClient: ReturnType<typeof useQueryClient>, id: string): boolean {
+  const detail = queryClient.getQueryData<NotificationItem>(queryKeys.notification(id));
+  if (detail) return !detail.read;
+  for (const [, d] of queryClient.getQueriesData<FeedCache>({ queryKey: queryKeys.notificationsAll })) {
+    const hit = d?.pages.flatMap((p) => p.items).find((i) => i.id === id);
+    if (hit) return !hit.read;
+  }
+  return false;
+}
+
+/**
+ * 한 줄 읽음 — 줄 점 · 상세 · 종 배지 수(-1)를 먼저 바꾸고, 실패하면 되돌린 뒤 다시 받아요.
+ * 성공하면 종 배지 수만 다시 받아요 (목록 · 상세는 이미 맞게 바꿨어요 — 탭마다 · 상세마다 다시 받지 않게)
+ */
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (row: Pick<NotiRowView, 'id'>) => markNotificationRead(row.id),
-    onMutate: (row) => markCachedRead(queryClient, (id) => id === row.id),
-    onSettled: () => refreshAll(queryClient),
+    onMutate: (row) => {
+      const was = cachedUnread(queryClient, row.id);
+      return applyRead(queryClient, (id) => id === row.id, (n) => (was ? n - 1 : n));
+    },
+    onError: (_e, _row, snap) => {
+      restoreRead(queryClient, snap);
+      void refreshAll(queryClient);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.unreadNotifications }),
   });
 }
 
@@ -210,7 +274,8 @@ export function useMarkAllNotificationsRead() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => markAllNotificationsRead(),
-    onMutate: () => markCachedRead(queryClient, () => true),
+    onMutate: () => applyRead(queryClient, () => true, () => 0),
+    onError: (_e, _v, snap) => restoreRead(queryClient, snap),
     onSettled: () => refreshAll(queryClient),
   });
 }
@@ -290,13 +355,30 @@ export function toNotificationDetail(item: NotificationItem): NotificationDetail
  * missing = 없는 알림 · 남의 알림(404).
  */
 export function useNotificationDetail(id: string) {
-  const q = useQuery(notificationQuery(id));
+  const queryClient = useQueryClient();
+  const q = useQuery({
+    ...notificationQuery(id),
+    // 알림함 줄을 눌러 왔으면 받아 둔 그 줄로 먼저 그려요 (상세를 받는 동안 빈 화면 대신)
+    placeholderData: () => {
+      for (const [, d] of queryClient.getQueriesData<FeedCache>({ queryKey: queryKeys.notificationsAll })) {
+        const hit = d?.pages.flatMap((p) => p.items).find((i) => i.id === id);
+        if (hit) return hit;
+      }
+      return undefined;
+    },
+  });
   const markRead = useMarkNotificationRead();
   const item = q.data;
   const { mutate } = markRead;
+  // 받은 상세로 한 번만 읽음을 남겨요 — 먼저 그린 알림함 줄(placeholder)로 보내면 상세가 와서 또 보내고,
+  // 실패해 되돌린 상세(새 객체)로 또 보내면 끝없이 돌아요 (다음에 열 때 다시 남겨요)
+  const marked = useRef<string | null>(null);
+  const unread = !!item && !item.read && !q.isPlaceholderData;
   useEffect(() => {
-    if (item && !item.read) mutate({ id: item.id });
-  }, [item, mutate]);
+    if (!unread || marked.current === id) return;
+    marked.current = id;
+    mutate({ id });
+  }, [unread, id, mutate]);
   const view = useMemo(() => (item ? toNotificationDetail(item) : null), [item]);
   return { q, view, missing: isNotFound(q.error) };
 }

@@ -5,11 +5,14 @@
 import { Platform } from 'react-native';
 import * as THREE from 'three';
 
-import { SoftCanvas, SoftPath2D } from './soft-canvas';
+import type { SoftCanvas } from './soft-canvas';
 import { devPhone } from './world-support';
 
 // 개발용 ?map=phone 이면 웹도 폰처럼 soft-canvas 로 칠해요 (폰 시간 재기)
 const WEB = Platform.OS === 'web' && typeof document !== 'undefined' && !devPhone();
+
+/** soft-canvas(44K) · glyph-data.json(301K)은 폰에서만 써요 — 웹은 진짜 <canvas> 라 불러오지 않게 (2026-12-09) */
+const soft = () => require('./soft-canvas') as typeof import('./soft-canvas');
 
 export function makeCanvas(w = 300, h = 150) {
   if (WEB) {
@@ -18,17 +21,17 @@ export function makeCanvas(w = 300, h = 150) {
     c.height = h;
     return c;
   }
-  return new SoftCanvas(w, h);
+  return new (soft().SoftCanvas)(w, h);
 }
 
 export function canvasTexture(c: HTMLCanvasElement | SoftCanvas): THREE.Texture {
-  if (c instanceof SoftCanvas) return c.toTexture();
+  if ('toTexture' in c) return c.toTexture();
   return new THREE.CanvasTexture(c);
 }
 
 export function makePath2D(d: string) {
   if (WEB && typeof Path2D !== 'undefined') return new Path2D(d);
-  return new SoftPath2D(d);
+  return new (soft().SoftPath2D)(d);
 }
 
 /** 웹 글꼴 불러오기를 기다렸다가 다시 그리기 (폰은 글자를 안 그려서 건너뛰어요) */

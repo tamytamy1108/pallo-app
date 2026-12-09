@@ -2,11 +2,11 @@
  * 앱으로 돌아올 때 다시 받기 차례 (api/tab-queries) — 보고 있는 탭 것은 바로, 숨은 탭 것은 그다음에 하나씩 (또는 그 탭을 열 때).
  * 예전엔 돌아올 때마다 가 본 탭의 목록 23개를 한꺼번에 다시 받아서, 보고 있는 화면의 받기가 그 뒤에 줄 섰어요 (2026-12-09).
  */
-import { focusManager, QueryClientProvider, QueryObserver, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { focusManager, onlineManager, QueryClientProvider, QueryObserver, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { render } from '@testing-library/react-native';
 
 import { queryClient } from '../query-client';
-import { noteTabShown, tabQueryClient } from '../tab-queries';
+import { noteTabShown, refetchShown, tabQueryClient } from '../tab-queries';
 
 jest.mock('../query-client', () => {
   const { QueryClient } = jest.requireActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
@@ -208,4 +208,56 @@ it('탭 화면처럼 QueryClientProvider · useQuery · useMutation · useQueryC
   await jest.advanceTimersByTimeAsync(10);
   expect(send).toHaveBeenCalledTimes(1);
   await r.unmount();
+});
+
+it('끌어 내려 새로고침은 보이는 탭 · 탭 밖 것만 바로, 숨은 탭 것은 그 탭을 열 때 받아요', async () => {
+  noteTabShown('k-home');
+  const home = watch('k-home', 'k1');
+  const lounge = watch('k-lounge', 'k2');
+  const off = watch('k-home', 'k4', { enabled: false });
+  const rootFetch = jest.fn(async () => 'root');
+  const root = new QueryObserver(queryClient, { queryKey: ['k3'], queryFn: rootFetch });
+  unsubs.push(root.subscribe(() => {}));
+  await jest.advanceTimersByTimeAsync(0);
+
+  mockQuiet.ms = 100; // 화면을 만지는 중 — 숨은 탭은 아직
+  await refetchShown();
+  expect(home).toHaveBeenCalledTimes(2);
+  expect(rootFetch).toHaveBeenCalledTimes(2);
+  expect(lounge).toHaveBeenCalledTimes(1);
+  expect(off).toHaveBeenCalledTimes(0);
+  expect(queryClient.getQueryState(['k2'])?.isInvalidated).toBe(true);
+
+  noteTabShown('k-lounge');
+  await jest.advanceTimersByTimeAsync(10);
+  expect(lounge).toHaveBeenCalledTimes(2);
+  mockQuiet.ms = 10_000;
+  await jest.advanceTimersByTimeAsync(3000);
+  expect(lounge).toHaveBeenCalledTimes(2);
+});
+
+it('끌어 내려 새로고침 뒤 숨은 탭은 화면을 안 만질 때 하나씩 받아요', async () => {
+  noteTabShown('l-home');
+  watch('l-home', 'l1');
+  const my = watch('l-my', 'l2');
+  await jest.advanceTimersByTimeAsync(0);
+  await refetchShown();
+  expect(my).toHaveBeenCalledTimes(1);
+  await jest.advanceTimersByTimeAsync(3000);
+  expect(my).toHaveBeenCalledTimes(2);
+});
+
+it('인터넷이 끊겨 멈춘 받기는 기다리지 않아요 (새로고침 표시가 계속 돌지 않게)', async () => {
+  noteTabShown('m-home');
+  watch('m-home', 'm1');
+  await jest.advanceTimersByTimeAsync(0);
+  onlineManager.setOnline(false);
+  try {
+    let done = false;
+    void refetchShown().then(() => (done = true));
+    await jest.advanceTimersByTimeAsync(10);
+    expect(done).toBe(true);
+  } finally {
+    onlineManager.setOnline(true);
+  }
 });

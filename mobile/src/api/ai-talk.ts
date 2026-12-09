@@ -15,11 +15,8 @@
  * 가짜 서버는 교재 대본(data/lessons talk)이 있는 과(또는 교재 id 를 보낸 과)를 등록된 것으로 보고 대본 첫 줄을 첫 질문으로,
  * 앱에 든 과의 패턴으로 등급을 매겨요(lib/words gradeTalk). 대본이 없는 과는 MOCK_OPENING 으로 시작해요.
  */
-import { getLesson } from '@/data/lessons';
 import { dayKey } from '@/state/today-goal';
-import { fixJa, notJapanese } from '@/lib/ja-fix';
 import { isJaText } from '@/lib/study-lang';
-import { fixedText, fixSentence, gradeTalk, notEnglish } from '@/lib/words';
 
 import { http } from './client';
 import { apiConfig } from './config';
@@ -27,6 +24,11 @@ import { ApiError } from './errors';
 import { mock, mockNotFound } from './mock';
 
 type Opts = { signal?: AbortSignal };
+
+/** 가짜 서버만 쓰는 과 데이터 · 채점 · 교정 (lib/words 40K 등) — api/queries 를 거쳐 앱을 켤 때 실행되지 않게 쓸 때 불러와요 */
+const lessons = () => require('@/data/lessons') as typeof import('@/data/lessons');
+const words = () => require('@/lib/words') as typeof import('@/lib/words');
+const jaFix = () => require('@/lib/ja-fix') as typeof import('@/lib/ja-fix');
 
 /** 백엔드 AiTalkQuotaResponse */
 export type AiTalkQuota = { limit: number; used: number; remaining: number; ready: boolean };
@@ -89,7 +91,7 @@ const quotaOf = (used: number, ready: boolean): AiTalkQuota => ({ limit: AI_TALK
 
 const lessonOf = (lessonId: string) => {
   const [lv, unit] = lessonId.split('-').map(Number);
-  return getLesson(lv, unit) ?? null;
+  return lessons().getLesson(lv, unit) ?? null;
 };
 const scriptOf = (lessonId: string) => lessonOf(lessonId)?.talk ?? null;
 /** 대본이 없는 과의 가짜 첫 질문 */
@@ -135,7 +137,11 @@ const END: [string, string] = ['Thanks for sharing! That was a great talk.', '�
 
 /** 가짜 서버 교정: 일본어는 fixJa, 영어는 대본 대화(TalkView)와 같은 fixSentence — 알아볼 수 없는 답은 고치지 않아요 */
 function mockCorrect(t: MockTalk, a: string) {
-  if (/[\u3040-\u30ff\u3400-\u9fff]/.test(a) || t.lines.some(([q]) => isJaText(q))) return notJapanese(a) ? a : fixJa(a);
+  if (/[\u3040-\u30ff\u3400-\u9fff]/.test(a) || t.lines.some(([q]) => isJaText(q))) {
+    const { fixJa, notJapanese } = jaFix();
+    return notJapanese(a) ? a : fixJa(a);
+  }
+  const { fixedText, fixSentence, notEnglish } = words();
   if (notEnglish(a)) return a;
   return fixedText(fixSentence(a, [...t.lines.map((l) => l[0]), ...t.replies.flat(), ...t.patterns]));
 }
@@ -145,7 +151,7 @@ function mockReply(id: string, text: string): AiTalkReply {
   if (!t) throw mockNotFound();
   if (t.answered >= t.turns) throw new ApiError({ kind: 'client', status: 409, code: 'illegal_operation', message: '이미 끝난 대화예요.' });
   // 가짜 서버는 칩 이름으로 패턴을 찾아요 (실제 서버는 AI 가 봐요)
-  const g = gradeTalk(text, t.patterns.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), t.lines.some(([q]) => isJaText(q)));
+  const g = words().gradeTalk(text, t.patterns.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), t.lines.some(([q]) => isJaText(q)));
   const grade: AiTalkGrade = g.k === 'weak' ? 'WEAK' : g.k === 'good' ? 'GOOD' : 'OK';
   const q = t.lines[t.answered]?.[0] ?? '';
   if (grade === 'WEAK' && !t.retried) {

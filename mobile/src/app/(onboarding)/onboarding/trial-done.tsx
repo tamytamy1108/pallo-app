@@ -8,6 +8,7 @@ import { useOnboarding } from '@/state/onboarding';
  */
 export default function OnboardingTrialDone() {
   const onb = useOnboarding();
-  const { mutate: complete } = useCompleteOnboarding();
-  return <TrialDoneView booking={onb} button="앱 둘러보기" onDone={() => complete()} />;
+  const { mutate: complete, isPending } = useCompleteOnboarding();
+  // 보내는 동안 또 누르거나 뒤로 키를 눌러도 두 번 보내지 않아요
+  return <TrialDoneView booking={onb} button={isPending ? '들어가는 중…' : '앱 둘러보기'} busy={isPending} onDone={() => !isPending && complete()} />;
 }

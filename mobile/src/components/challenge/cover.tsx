@@ -31,7 +31,7 @@ export function ChCover({ p, size, style, words = true }: { p: Challenge; size: 
   if (p.cover != null) {
     return (
       <View style={[styles.box, style]}>
-        <Image source={typeof p.cover === 'string' ? { uri: p.cover } : p.cover} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={`${p.name} 대표 사진`} />
+        <Image source={typeof p.cover === 'string' ? { uri: p.cover } : p.cover} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={120} accessibilityLabel={`${p.name} 대표 사진`} />
       </View>
     );
   }

@@ -19,6 +19,7 @@ import { apiErrorMessage } from '@/api/errors';
 import { useFollowMutation, useFollowRecommendations } from '@/api/use-follows';
 import { useMemberMeets, type MeetKind } from '@/api/use-member-meets';
 import { useMemberProfile, type MemberProfileView } from '@/api/use-member-profile';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { AccountPage } from '@/components/account/parts';
 import { meQuery } from '@/api/queries';
@@ -111,6 +112,8 @@ type ProfilePageProps = {
 
 export function ProfilePage({ id, onGo, onOpen, onLeave }: ProfilePageProps) {
   const q = useMemberProfile(id);
+  // '참여 중' 목록도 프로필과 같이 받기 시작해요 (주소 id 가 회원 code — 프로필을 받은 뒤에 받으면 칸이 늦게 채워져요)
+  useMemberMeets(id);
   if (q.data) return <ProfileBody p={q.data} onGo={onGo} onOpen={onOpen} onLeave={onLeave} />;
   return <AccountPage title="프로필">{q.isError ? <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} /> : <LoadingState />}</AccountPage>;
 }
@@ -159,7 +162,9 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
   // 칸 색은 배지 모두 보기와 같게 (모든 배지 목록 순서 — 누구에게나 같아요)
   const badgeColor = useBadgeColorIndex(badges.length > 0);
   const theirWk = p.stats.totalPoints;
+  // 내 점수를 받기 전엔 0 으로 달리기를 그리지 않아요 (틀린 차이가 잠깐 보였어요)
   const myWk = myProfile.data?.stats.totalPoints ?? 0;
+  const raceReady = !!myProfile.data;
   const diff = Math.abs(theirWk - myWk);
   // 이런 멤버도 있어요 — 서버 추천(내 팔로잉이 팔로우하는 사람 중 임의). 팔로우했거나 [×]로 숨긴 사람은 빼요
   // TODO(고도화) 추천 기준이 임시예요 — 순위 · 숨김 서버 저장은 백엔드 MobileFollowListReadService.recommendations
@@ -284,7 +289,7 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
           </>
         )}
 
-        {fol && (
+        {fol && raceReady && (
           <>
             <H2 title="누적 포인트 달리기" right={<PText style={styles.h2B}>{diff === 0 ? `동점 · ${myWk}P` : `${diff}P 차이`}</PText>} />
             <Race name={name} av={p.av} theirs={theirWk} mine={myWk} width={W} />
@@ -383,8 +388,22 @@ function ProfileBody({ p, onGo, onOpen, onLeave }: Omit<ProfilePageProps, 'id'> 
           <Pressable onPress={() => meetsQ.refetch()} accessibilityRole="button">
             <PText style={styles.mgEmpty}>{`${apiErrorMessage(meetsQ.error)} · 눌러서 다시 불러와요`}</PText>
           </Pressable>
+        ) : meetList ? (
+          <PText style={styles.mgEmpty}>{`참여 중인 ${meetLabel}가 없어요.`}</PText>
         ) : (
-          <PText style={styles.mgEmpty}>{meetList ? `참여 중인 ${meetLabel}가 없어요.` : '불러오는 중…'}</PText>
+          // 받는 동안 회색 줄 두 개 (글로 '불러오는 중…' 대신 — 받은 뒤 높이가 덜 바뀌게)
+          <View style={styles.mgBox}>
+            <SkeletonGroup testID="skeleton-profile-meets">
+              {[0, 1].map((i) => (
+                <View key={i} style={[styles.mr, i > 0 && styles.line]}>
+                  <View style={styles.mrTx}>
+                    <Bone style={styles.skelT} />
+                    <Bone style={styles.skelS} />
+                  </View>
+                </View>
+              ))}
+            </SkeletonGroup>
+          </View>
         )}
 
         {badges.length > 0 && (
@@ -455,6 +474,9 @@ const styles = StyleSheet.create({
   mrT: { flexShrink: 1, fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },
   mrS: { marginTop: 1, fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   mrChev: { fontFamily: Font.body900, fontSize: 18, lineHeight: 22, color: Colors.inkSub },
+  // 회색 줄 — 제목(21) · 아랫줄(18) 자리
+  skelT: { width: '55%', height: 15, marginVertical: 3 },
+  skelS: { width: '35%', height: 12, marginTop: 4 },
   mgEmpty: { paddingVertical: 14, textAlign: 'center', fontFamily: Font.body700, fontSize: 13.5, lineHeight: 20, color: Colors.inkSub },
   name: { fontFamily: Font.display, fontSize: 22, lineHeight: 26 },
   nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', rowGap: 4 },

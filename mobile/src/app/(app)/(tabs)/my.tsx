@@ -27,6 +27,7 @@ import { Appear } from '@/components/ui/appear';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { Raised, SHADOW_OFFSET } from '@/components/ui/raised';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
 import { PText } from '@/components/ui/text';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { showToast } from '@/components/ui/toast';
@@ -86,10 +87,11 @@ export default function MyScreen() {
   const page = useMyPage();
   const my = page.data;
   // 배지 칸: 마이 BFF 미리보기엔 받는 조건이 없어서 아이콘이 다 하트로 떠요 → 배지 목록(GET /me/badges)의 같은 배지로 그려요 (없으면 미리보기 그대로)
-  const allBadges = useMyBadges(!!my?.badges?.length).data?.list;
+  // 마이 BFF 를 기다리지 않고 같이 받아요 — 기다리면 하트 아이콘이 먼저 떴다가 바뀌었어요
+  const allBadges = useMyBadges(true).data?.list;
   const badgeRow = my?.badges?.map((b) => allBadges?.find((x) => x.code === b.code) ?? b) ?? null;
   // 칸 색은 배지 모두 보기와 같게 (모든 배지 목록 순서)
-  const badgeColor = useBadgeColorIndex(!!my?.badges?.length);
+  const badgeColor = useBadgeColorIndex(true);
   // 참여중 칸 (모두): 운영 중인 동아리가 있으면 아이콘 자리에 HOST · CO-HOST (0개가 되거나 관리자가 떼면 다시 아이콘)
   const joined = { ic: 'users' as const, v: num(my?.stats.joinedMeetCount, '개'), l: '참여 중', onPress: goBox('joined'), tag: me.roleBadgeOff ? null : clubRole };
   // 지점 회원인지 = 마이 BFF branchMember (받기 전엔 GET /me 판정으로 — 회원에게 잠김 칸이 잠깐 비치지 않게)
@@ -192,6 +194,13 @@ export default function MyScreen() {
             <ProNoteCard note={my.proNote} />
           </Appear>
         ) : null}
+        {page.isPending && member ? (
+          // 마이 BFF 를 받는 동안 회원은 내 스터디 칸 자리에 회색 카드 (받은 뒤 칸이 쑥 끼어들어 아래를 밀지 않게)
+          <SkeletonGroup testID="skeleton-my-study" style={styles.skelStudy}>
+            <Bone style={styles.skelHead} />
+            <Bone style={styles.skelCard} />
+          </SkeletonGroup>
+        ) : null}
         {studyTabs.length ? (
           // 자리 재기는 Appear 바깥에서 — 안에서 재면 Appear 안 기준(≈0)이라 맨 위로 가 버려요
           <View
@@ -232,7 +241,20 @@ export default function MyScreen() {
               )}
             </Appear>
 
-            {/* 배지: 서버가 칸을 안 주면(null) 안 그려요 · 받은 게 하나도 없으면(빈 목록) 칸은 두고 빈 상태 문구 */}
+            {/* 배지: 서버가 칸을 안 주면(null) 안 그려요 · 받은 게 하나도 없으면(빈 목록) 칸은 두고 빈 상태 문구 · 받는 동안은 회색 칸 한 줄 */}
+            {page.isPending && (
+              <>
+                <SecHead title="배지" />
+                <SkeletonGroup testID="skeleton-my-badges" style={styles.skelBadges}>
+                  {[0, 1, 2, 3].map((i) => (
+                    <View key={i} style={styles.skelBadge}>
+                      <Bone style={styles.skelBadgeArt} />
+                      <Bone style={styles.skelBadgeName} />
+                    </View>
+                  ))}
+                </SkeletonGroup>
+              </>
+            )}
             {my?.badges && (
               <>
                 <SecHead title="배지" more="모두 보기 ›" onMore={go('/me/badges')} />
@@ -314,4 +336,12 @@ const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44, borderRadius: 14, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, alignItems: 'center', justifyContent: 'center' },
   dev: { marginTop: 10, gap: 10 },
   stack: { gap: Spacing.stack },
+  // 회색 칸 — 내 스터디(머리줄 + 카드) · 배지 한 줄(칸 4개: 동그라미 52 + 이름)
+  skelStudy: { gap: 10 },
+  skelHead: { width: 110, height: 22, marginTop: 6, marginHorizontal: 2 },
+  skelCard: { height: 180, borderRadius: 22 },
+  skelBadges: { flexDirection: 'row' },
+  skelBadge: { width: '25%', alignItems: 'center', gap: 4 },
+  skelBadgeArt: { width: 52, height: 52, borderRadius: 26 },
+  skelBadgeName: { width: 44, height: 12, marginTop: 2 },
 });

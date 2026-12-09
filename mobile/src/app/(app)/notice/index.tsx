@@ -1,11 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { joinDots } from '@/lib/join-dots';
 import { router, type Href } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
 import { apiErrorMessage } from '@/api/errors';
-import { noticesQuery } from '@/api/queries';
+import { noticeQuery, noticesQuery } from '@/api/queries';
 import { TopBar } from '@/components/ui/top-bar';
 import { Pressable } from '@/components/ui/pressable';
 import { ICON_PATH, LineIcon } from '@/components/home/icons';
@@ -48,8 +48,11 @@ export default function NoticeListScreen() {
 
 function Row({ id, tag, pinned, title, meta }: { id: string; tag: string; pinned: boolean; title: string; meta: string }) {
   const read = useNoticeRead(id);
+  const queryClient = useQueryClient();
   return (
     <Pressable
+      // 손가락이 닿자마자 상세를 받기 시작해요 (화면이 열릴 때 이미 와 있게)
+      onPressIn={() => void queryClient.prefetchQuery(noticeQuery(id))}
       onPress={() => router.push(`/notice/${id}` as Href)}
       accessibilityRole="button"
       accessibilityLabel={`${pinned ? '고정 ' : ''}${tag} ${title}, ${meta}${read ? '' : ', 새 글'}`}

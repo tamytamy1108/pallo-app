@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { apiErrorMessage, isNotFound } from '@/api/errors';
 import { PROS_NOTE_MESSAGE_MAX, type ProsNoteMember, type ProsNoteMessage, type ProsNoteMessageVisibility } from '@/api/pros-notes';
-import { useDeleteProsNoteMessage, useEditProsNoteMessage, useProsNote, useSendProsNoteMessage, useThankProsNote, type NoteView } from '@/api/use-pros-note';
+import { useDeleteProsNoteMessage, useEditProsNoteMessage, useProsNote, useProsNoteDiary, useSendProsNoteMessage, useThankProsNote, type NoteView } from '@/api/use-pros-note';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
@@ -44,6 +44,8 @@ import { agoLabel } from '@/lib/when';
 function ProNoteScreen() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const q = useProsNote(id);
+  // 아래 스터디 일기도 노트와 같이 받기 시작해요 (노트를 받은 뒤에 받으면 일기 칸이 늦게 끼어들어요)
+  useProsNoteDiary(id);
   if (q.isPending) {
     return (
       <AccountPage title="PRO'S NOTE">

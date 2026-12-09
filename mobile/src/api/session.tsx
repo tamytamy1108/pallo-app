@@ -24,7 +24,7 @@ import { useOnboarding } from '@/state/onboarding';
 import { apiConfig } from './config';
 import { apiErrorMessage } from './errors';
 import { completeOnboarding, patchMe, type MePatch } from './me';
-import { learnProgressQuery, meQuery, queryKeys } from './queries';
+import { learnProgressQuery, meQuery, myAvatarQuery, queryKeys, todayCoursesQuery } from './queries';
 import { hydrateTokens, isTokensHydrated, subscribeTokens, tokenStorage } from './token';
 
 export type Session =
@@ -53,8 +53,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // 받은 값은 LearnProgressSync(api/use-learn-progress-sync)가 그대로 써요. 가입 중인 사람도 받아요 (읽기만 · 가입을 마치면 바로 써요).
   // 가짜 서버는 진도를 서버에서 받지 않아요
   const progressEarly = hydrated && hasTokens && !apiConfig.useMock;
+  // 홈 첫 화면이 기다리는 내 캐릭터 · 오늘 수업 카드도 같이 (예전엔 /me 가 온 뒤에야 보내서 한 번 더 기다렸어요 · 2026-12-09 속도 점검).
+  // /me · 앱 버전 확인 · 진도까지 다섯 개 — 안드로이드가 한 번에 보내는 수라 더 늘리지 않아요
   useEffect(() => {
-    if (progressEarly) void queryClient.prefetchQuery(learnProgressQuery());
+    if (!progressEarly) return;
+    void queryClient.prefetchQuery(learnProgressQuery());
+    void queryClient.prefetchQuery(myAvatarQuery());
+    void queryClient.prefetchQuery(todayCoursesQuery());
   }, [progressEarly, queryClient]);
 
   // 토큰이 사라지는 순간(있다 → 없다) 받아 둔 서버 데이터를 비워요
@@ -149,7 +154,13 @@ export function usePatchMe() {
       // 고친 칸만 서버가 돌려준 값으로 (서버가 앞뒤 빈칸을 다듬었을 수 있어요)
       const keys = Object.keys(patch) as (keyof MePatch)[];
       updateMe(Object.fromEntries(keys.map((k) => [k, saved[k]])) as MePatch);
-      return queryClient.invalidateQueries({ queryKey: queryKeys.me });
+      // 닉네임 · 소개가 보이는 곳만: /me · 마이 · 내 프로필 시트 (예전엔 ['me'] 아래 30여 개를 통째로 다시 받았어요)
+      const code = queryClient.getQueryData(meQuery().queryKey)?.code;
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.me, exact: true }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
+        code ? queryClient.invalidateQueries({ queryKey: queryKeys.memberProfile(code) }) : null,
+      ]);
     },
   });
 }

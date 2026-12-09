@@ -10,6 +10,7 @@ import { Linking, Platform, Share } from 'react-native';
 import { showToast } from '@/components/ui/toast';
 import type { Pdf } from '@/data/library';
 import { sfx } from '@/lib/feedback';
+import { createStore } from '@/lib/store';
 
 type PdfFile = { file: number; pages: number[] };
 
@@ -47,6 +48,11 @@ export const pdfPages = (path: string) => PDF_FILES[path]?.pages ?? [];
 /** 쪽 그림 한 장의 가로 : 세로 (A4 · 1400 × 1979) */
 export const PAGE_RATIO = 1400 / 1979;
 
+/** 지금 내려받는 중인지 — 두 번째 누름은 무시해요 (처음부터 다시 받지 않게) · 버튼은 usePdfDownloading 으로 '내려받는 중…' */
+const downloading = createStore(false);
+/** 자료 버튼이 '내려받는 중…'을 보일 때 */
+export const usePdfDownloading = () => downloading.useStore();
+
 /** 폴더 고르기 · 공유 창을 그냥 닫은 것 (알리지 않아요) */
 const isCancel = (e: unknown) => /cancel/i.test(e instanceof Error ? `${e.message} ${(e as { code?: string }).code ?? ''}` : String(e));
 
@@ -58,9 +64,11 @@ const isCancel = (e: unknown) => /cancel/i.test(e instanceof Error ? `${e.messag
  * - 웹: 새 탭으로 열어요 (예전 그대로)
  */
 export async function downloadPdf(pdf: Pdf) {
+  if (downloading.get()) return;
   sfx('tap');
   const f = PDF_FILES[pdf.path];
   if (!f) return;
+  downloading.set(true);
   try {
     const a = Asset.fromModule(f.file);
     await a.downloadAsync();
@@ -82,5 +90,7 @@ export async function downloadPdf(pdf: Pdf) {
   } catch (e) {
     if (isCancel(e)) return;
     showToast('잠시 뒤 다시 눌러 주세요');
+  } finally {
+    downloading.set(false);
   }
 }

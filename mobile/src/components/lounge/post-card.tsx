@@ -314,7 +314,7 @@ export function CommunityPostCard({ d, onDeleted }: { d: CommunityPost; /** 내 
 
 /** 커뮤니티 글 댓글 창 — 서버 목록을 보여주고, 보내기 · 답글 · 고치기 · 지우기 · 하트를 서버로 */
 function CommunityCommentsSheet({ open, postId, author, onClose }: { open: boolean; postId: string; author: string; onClose: () => void }) {
-  const { comments } = useCommunityComments(postId, open);
+  const { q, comments } = useCommunityComments(postId, open);
   const add = useAddCommunityComment(postId);
   const edit = useEditCommunityComment(postId);
   const del = useDeleteCommunityComment(postId);
@@ -322,17 +322,21 @@ function CommunityCommentsSheet({ open, postId, author, onClose }: { open: boole
   // 창이 먼저 바꿔 보인 목록 — 서버 목록이 새로 오면 그걸로 바꿔요
   const [local, setLocal] = useState<{ base: Comment[]; list: Comment[] } | null>(null);
   const list = local && local.base === comments ? local.list : comments;
+  // 못 보냈으면 알려요 — 창이 먼저 붙인 댓글이 목록을 다시 받으며 말없이 사라지지 않게 (번개 후기 창과 같아요)
+  const fail = (e: unknown) => showToast(apiErrorMessage(e));
   return (
     <CommentsSheet
       open={open}
       onClose={onClose}
       comments={list}
       author={author}
+      loading={q.isPending}
+      onRetry={q.isError ? () => void q.refetch() : undefined}
       onChange={(next) => setLocal({ base: comments, list: next })}
-      onSend={(t) => add.mutate({ content: t })}
-      onReply={(parentId, t) => add.mutate({ content: t, parentId })}
-      onEdit={(commentId, t) => edit.mutate({ commentId, content: t })}
-      onDelete={(commentId) => del.mutate(commentId)}
+      onSend={(t) => add.mutate({ content: t }, { onError: fail })}
+      onReply={(parentId, t) => add.mutate({ content: t, parentId }, { onError: fail })}
+      onEdit={(commentId, t) => edit.mutate({ commentId, content: t }, { onError: fail })}
+      onDelete={(commentId) => del.mutate(commentId, { onError: fail })}
       onLike={(commentId) => likeC.mutate(commentId)}
     />
   );

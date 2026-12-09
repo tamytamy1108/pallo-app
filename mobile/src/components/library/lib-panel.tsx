@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { sceneContentQuery } from '@/api/queries';
+import { queryClient } from '@/api/query-client';
 import { lockedChapter } from '@/components/common/trial-guide';
 import { Pressable } from '@/components/ui/pressable';
 import { Raised } from '@/components/ui/raised';
@@ -228,7 +230,15 @@ function SceneRow({ map, s, next }: { map: SituationMap; s: Scene; next: boolean
   const done = sceneDone(map, s.no);
   const tag = done ? '완료' : next ? '다음' : '';
   return (
-    <Pressable onPress={() => openScene(id)} accessibilityRole="button" accessibilityLabel={`${s.no} ${s.title}${tag ? ` · ${tag}` : ''}`}>
+    <Pressable
+      // 손가락이 닿을 때 그 맵 장면 콘텐츠를 불러 둬요 (맵 하나 · data/scene-content) — 퀘스트 화면이 뜨자마자 그려요
+      // (스크롤하다 닿아도 불러요 — 한 맵 장면은 한 파일 묶음이라 맵마다 한 번이에요)
+      onPressIn={() => {
+        if (s.contentId) void queryClient.prefetchQuery(sceneContentQuery(s.contentId));
+      }}
+      onPress={() => openScene(id)}
+      accessibilityRole="button"
+      accessibilityLabel={`${s.no} ${s.title}${tag ? ` · ${tag}` : ''}`}>
       {({ pressed }) => (
         <View style={[styles.row, next && styles.rowNext, pressed && styles.rowPressed]}>
           <View style={styles.no}>

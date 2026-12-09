@@ -3,10 +3,11 @@
  * · `/me/notifications/unread-count`. 홈 종의 빨간 점은 안 읽은 알림이 있을 때만 보여요. 읽음은 기기에 남아요.
  */
 import { useQuery } from '@tanstack/react-query';
+import { useIsFocused } from 'expo-router';
 import { useMemo } from 'react';
 
 import { apiConfig } from '@/api/config';
-import { unreadNotificationsQuery } from '@/api/queries';
+import { UNREAD_POLL_MS, unreadNotificationsQuery } from '@/api/queries';
 import { NOTIS, type Noti } from '@/data/home';
 import { createStore } from '@/lib/store';
 import { isMember, isPro } from '@/state/access';
@@ -48,7 +49,7 @@ export const countDeviceUnread = () => unreadOf([...arrived.get(), ...NOTIS], st
 
 /**
  * 홈 종 배지 · 알림함의 안 읽은 수.
- * 실제 서버: GET /me/notifications/unread-count (1분마다).
+ * 실제 서버: GET /me/notifications/unread-count (이 화면이 보일 때만 1분마다 — 홈이 다른 탭 뒤에 있는 동안은 쉬어요).
  * 가짜 서버: 기기 읽음 상태로 바로 세요 (누르자마자 점이 꺼지게).
  */
 export function useUnreadCount() {
@@ -57,7 +58,8 @@ export function useUnreadCount() {
   const pro = useMe(isPro);
   const freshUnread = store.useStore((s) => unreadOf(fresh.filter(forViewer(member, pro)), s));
   const sampleUnread = store.useStore((s) => unreadOf(NOTIS.filter(forViewer(member, pro)), s));
-  const server = useQuery({ ...unreadNotificationsQuery(), enabled: !apiConfig.useMock });
+  const focused = useIsFocused();
+  const server = useQuery({ ...unreadNotificationsQuery(), enabled: !apiConfig.useMock, refetchInterval: focused ? UNREAD_POLL_MS : false });
   if (apiConfig.useMock) return sampleUnread + freshUnread;
   return server.data?.count ?? 0;
 }

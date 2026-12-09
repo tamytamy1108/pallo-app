@@ -1,11 +1,12 @@
 /**
  * 라운지 커뮤니티 탭 훅 — 피드(쪽 넘김) · 글 하나 · 하트 · 스크랩 · 댓글 목록 · 댓글 달기(답글) · 댓글 하트 (api/community).
  *
- * 글쓰기는 사진을 한 장씩 올린 뒤 그 path 로 글을 보내고, 다 되면 피드를 다시 받아요.
- * 하트 · 스크랩 · 댓글 하트는 누르자마자 캐시(피드 · 글 하나 · 저장함)를 바꿔 보이고(서버를 기다리지 않게), 서버 응답 수로 맞춰요. 실패하면 다시 받아요.
+ * 글쓰기는 사진을 두 장씩 함께 올린 뒤(순서 유지) 그 path 로 글을 보내고, 다 되면 피드를 다시 받아요.
+ * 하트 · 스크랩은 누르자마자 캐시(피드 · 글 하나 · 저장함)를 바꿔 보이고(서버를 기다리지 않게), 서버 응답 수로 맞춰요. 실패하면 누르기 전으로 되돌려요.
+ * 댓글 하트는 서버 응답으로 바꾸고, 실패하면 다시 받아요.
  * 가짜 서버는 기기 안 라운지 예시 데이터(data/lounge-store)를 그대로 써요 — 서버가 없을 때도 지금과 같은 글 · 하트 · 댓글이 보여요.
  */
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type Query, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import type { Comment } from '@/components/common/comments-sheet';
@@ -14,6 +15,7 @@ import { addPost, addPostComment, editPost, findItem, getLounge, postComments, r
 import type { PhotoFraming } from '@/lib/photo-framing';
 import { agoLabel, parseAgo, whenLabel } from '@/lib/when';
 import { getMe } from '@/state/me';
+import { showToast } from '@/components/ui/toast';
 
 import {
   addCommunityComment,
@@ -45,9 +47,10 @@ import {
 } from './community';
 import { mockBlockedCodes } from './blocks';
 import { apiConfig } from './config';
-import { isNotFound } from './errors';
+import { apiErrorMessage, isNotFound } from './errors';
 import { MY_POSTS_KEY, SAVED_POSTS_KEY, type SavedPostPage } from './my-activity';
-import { queryKeys } from './queries';
+import { queryKeys, SLOW_CHANGING_STALE_MS } from './queries';
+import { uploadInOrder } from './upload-many';
 import { branchCodesOf, sameBranch, useLoungeBranches } from './use-lounge-branches';
 import { giveTalkSpark } from '@/lib/talk-spark';
 
@@ -230,8 +233,8 @@ export function useCommunityPost(id: string, enabled = true) {
   };
 }
 
-/** 캐시에 있는 이 글을 모두 바꿔요 — 피드 · 글 하나 · 저장함 · 내가 쓴 글 */
-function patchCachedPost(queryClient: QueryClient, id: string, fn: (p: CommunityPost) => CommunityPost) {
+/** 캐시에 있는 이 글을 모두 바꿔요 — 피드 · 글 하나 · 저장함 · 내가 쓴 글 (마이 저장함 빼기도 같이 써요 · use-my-activity) */
+export function patchCachedPost(queryClient: QueryClient, id: string, fn: (p: CommunityPost) => CommunityPost) {
   queryClient.setQueriesData<FeedCache>({ queryKey: ['community', 'posts'] }, (data) =>
     data ? { ...data, pages: data.pages.map((pg) => ({ ...pg, items: pg.items.map((p) => (p.id === id ? fn(p) : p)) })) } : data,
   );
@@ -241,17 +244,63 @@ function patchCachedPost(queryClient: QueryClient, id: string, fn: (p: Community
   }
 }
 
-/** 하트 — 누르자마자 켜고 수를 맞춘 뒤, 서버가 준 수로 바꿔요 */
+/** 글 카드가 든 캐시 — 피드 · 글 하나 · 저장함 · 내가 쓴 글 */
+const isPostCache = (key: QueryKey) =>
+  (key[0] === 'community' && (key[1] === 'posts' || key[1] === 'post')) ||
+  (key.length === 2 && key[0] === SAVED_POSTS_KEY[0] && (key[1] === SAVED_POSTS_KEY[1] || key[1] === MY_POSTS_KEY[1]));
+
+/** 이 캐시 값에 이 글이 들었나요 (피드 쪽 · 저장함 줄 · 글 하나) */
+function hasPost(data: unknown, id: string): boolean {
+  if (!data || typeof data !== 'object') return false;
+  if ('pages' in data) return (data as FeedCache).pages.some((pg) => pg.items.some((p) => p.id === id));
+  if ('rows' in data) return (data as SavedPostPage).rows.some((p) => p.id === id);
+  return (data as CommunityPost).id === id;
+}
+
+/** 이 글이 든 캐시 — 아직 못 받은(비어 있는) 목록은 빼요. 받는 중인 걸 멈추면 다시 받지 않고 회색 칸에 머물러요 */
+const postFilters = (id: string) => ({ predicate: (q: Query) => isPostCache(q.queryKey) && hasPost(q.state.data, id) });
+
+type PostSnapshot = [QueryKey, unknown][];
+
+/** 바꾸기 전에: 이 글이 든 캐시를 받는 중이면 멈추고(늦게 온 값이 누른 값을 덮지 않게) 지금 값을 남겨 둬요 */
+async function holdPost(queryClient: QueryClient, id: string): Promise<PostSnapshot> {
+  await queryClient.cancelQueries(postFilters(id));
+  return queryClient.getQueriesData(postFilters(id));
+}
+
+const restorePosts = (queryClient: QueryClient, snap: PostSnapshot | undefined) => {
+  for (const [key, data] of snap ?? []) queryClient.setQueryData(key, data);
+};
+
+/** 같은 글에 같은 일(하트 · 스크랩)이 아직 가는 중인 수 — 이 mutation 도 끝나기 전엔 하나로 세요 */
+const pendingFor = (queryClient: QueryClient, mutationKey: QueryKey, postId: string) =>
+  queryClient.isMutating({ mutationKey, predicate: (m) => m.state.variables === postId });
+
+const LIKE_KEY = ['community', 'like'] as const;
+const SCRAP_KEY = ['community', 'scrap'] as const;
+
+/**
+ * 하트 — 누르자마자 켜고 수를 맞춘 뒤, 서버가 준 수로 바꿔요. 실패하면 누르기 전으로 되돌려요.
+ * 빠르게 여러 번 누르면 마지막 응답만 서버 값으로 맞춰요 — 앞 응답이 뒤에 누른 하트를 거꾸로 깜빡이게 하지 않게.
+ */
 export function useToggleCommunityLike() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: LIKE_KEY,
     mutationFn: (postId: string) => toggleCommunityLike(postId),
-    onMutate: (postId) => patchCachedPost(queryClient, postId, (p) => ({ ...p, likedByMe: !p.likedByMe, likeCount: p.likeCount + (p.likedByMe ? -1 : 1) })),
+    onMutate: async (postId) => {
+      const snap = await holdPost(queryClient, postId);
+      patchCachedPost(queryClient, postId, (p) => ({ ...p, likedByMe: !p.likedByMe, likeCount: p.likeCount + (p.likedByMe ? -1 : 1) }));
+      return { snap };
+    },
     onSuccess: (r, postId) => {
-      patchCachedPost(queryClient, postId, (p) => ({ ...p, likedByMe: r.on, likeCount: r.count }));
+      if (pendingFor(queryClient, LIKE_KEY, postId) <= 1) patchCachedPost(queryClient, postId, (p) => ({ ...p, likedByMe: r.on, likeCount: r.count }));
       void queryClient.invalidateQueries({ queryKey: queryKeys.communityLikers(postId) });
     },
-    onError: () => queryClient.invalidateQueries({ queryKey: queryKeys.communityAll }),
+    // 뒤에 누른 하트가 아직 가는 중이면 그쪽 응답이 맞춰요
+    onError: (_e, postId, ctx) => {
+      if (pendingFor(queryClient, LIKE_KEY, postId) <= 1) restorePosts(queryClient, ctx?.snap);
+    },
   });
 }
 
@@ -264,20 +313,30 @@ export function useCommunityLikers(postId: string, open: boolean) {
   });
 }
 
-/** 스크랩(라운지 저장함) — 돌려주는 값: 담았으면 true */
+/** 스크랩(라운지 저장함) — 돌려주는 값: 담았으면 true. 하트와 같이 실패하면 되돌리고, 마지막 응답만 서버 값으로 맞춰요 */
 export function useToggleCommunityScrap() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: SCRAP_KEY,
     mutationFn: (postId: string) => toggleCommunityScrap(postId),
-    onMutate: (postId) => patchCachedPost(queryClient, postId, (p) => ({ ...p, scrappedByMe: !p.scrappedByMe })),
-    onSuccess: (r, postId) => patchCachedPost(queryClient, postId, (p) => ({ ...p, scrappedByMe: r.on })),
-    onError: () => queryClient.invalidateQueries({ queryKey: queryKeys.communityAll }),
+    onMutate: async (postId) => {
+      const snap = await holdPost(queryClient, postId);
+      patchCachedPost(queryClient, postId, (p) => ({ ...p, scrappedByMe: !p.scrappedByMe }));
+      return { snap };
+    },
+    onSuccess: (r, postId) => {
+      if (pendingFor(queryClient, SCRAP_KEY, postId) <= 1) patchCachedPost(queryClient, postId, (p) => ({ ...p, scrappedByMe: r.on }));
+    },
+    onError: (_e, postId, ctx) => {
+      if (pendingFor(queryClient, SCRAP_KEY, postId) <= 1) restorePosts(queryClient, ctx?.snap);
+    },
   });
 }
 
 /* ───────── 글쓰기 ───────── */
 
 const WRITABLE_BRANCHES_KEY = ['community', 'writable-branches'] as const;
+const WRITABLE_BRANCHES_STALE_MS = SLOW_CHANGING_STALE_MS;
 const NO_BRANCHES: WritableBranch[] = [];
 
 /**
@@ -285,7 +344,8 @@ const NO_BRANCHES: WritableBranch[] = [];
  * myBranch: 내 지점 이름(me.branch) — 같은 이름 지점이 있으면 그걸, 없으면 첫 지점을 기본으로 골라 둬요.
  */
 export function useCommunityWriteForm(myBranch: string) {
-  const q = useQuery({ queryKey: WRITABLE_BRANCHES_KEY, queryFn: ({ signal }) => fetchWritableBranches({ signal }) });
+  // 내 활성 멤버십 지점은 자주 안 바뀌어요 — 글쓰기를 열 때마다 다시 받지 않게 10분
+  const q = useQuery({ queryKey: WRITABLE_BRANCHES_KEY, queryFn: ({ signal }) => fetchWritableBranches({ signal }), staleTime: WRITABLE_BRANCHES_STALE_MS });
   const branches = q.data ?? NO_BRANCHES;
   const defaultBranchCode = useMemo(() => branches.find((b) => sameBranch(b.name, myBranch))?.code ?? branches[0]?.code ?? null, [branches, myBranch]);
   return {
@@ -315,7 +375,7 @@ export type WriteCommunityPostInput = {
 };
 
 /**
- * 커뮤니티 글쓰기 — 사진을 한 장씩 올려(순서 유지) 받은 path 로 글을 보내요. 다 되면 커뮤니티 · 추천 피드와 마이(내 글 수)를 다시 받아요.
+ * 커뮤니티 글쓰기 — 사진을 두 장씩 함께 올려(순서 유지 · api/upload-many) 받은 path 로 글을 보내요. 다 되면 커뮤니티 · 추천 피드와 마이(내 글 수)를 다시 받아요.
  * 사진 하나라도 실패하면 글은 보내지 않아요 (이미 올라간 사진은 서버에 쓰이지 않은 채 PENDING 으로 남아요).
  * 사진은 틀 가운데로 꽉 채워 그려요 — 장마다 확대 · 위치 맞추기(frames)는 TODO(고도화) (app/(app)/compose.tsx 참고).
  * 이달의 소통 스파크는 실서버가 커밋 뒤 주고 알림(푸시 SPARK)으로 알려요 — 응답에 sparks 는 없어요.
@@ -324,8 +384,7 @@ export function useWriteCommunityPost() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ cat, text, photos, ratio, branchCode, who }: WriteCommunityPostInput) => {
-      const imageUrls: string[] = [];
-      for (const p of photos) imageUrls.push(await uploadCommunityPostImage(p.uri));
+      const imageUrls = await uploadInOrder(photos, (p) => uploadCommunityPostImage(p.uri));
       return writeCommunityPost(
         { topic: TOPIC_OF[cat], body: text, imageUrls, ratio: imageUrls.length ? Math.round(ratio * 1000) / 1000 : null, branchCode },
         { who, frames: photos.length ? photos.map((p) => p.framing) : undefined },
@@ -356,14 +415,33 @@ export function useEditCommunityPost() {
 }
 
 /**
- * 내 글 지우기 — 다 되면 그 글 하나는 캐시에서 빼고, 피드 · 저장함 · 내가 쓴 글 · 마이(내 글 수)를 다시 받아요.
+ * 내 글 지우기 — 누르자마자 피드 · 저장함 · 내가 쓴 글에서 빼고(실패하면 되돌려요), 다 되면 그 글 하나는 캐시에서 빼고
+ * 피드 · 저장함 · 내가 쓴 글 · 마이(내 글 수)를 다시 받아요.
  * 글 하나 화면에서 지웠으면 화면이 먼저 뒤로 가요 (components/lounge/post-card · onDeleted).
  */
 export function useDeleteCommunityPost() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteCommunityPost(id),
+    onMutate: async (id) => {
+      const snap = await holdPost(queryClient, id);
+      queryClient.setQueriesData<FeedCache>({ queryKey: ['community', 'posts'] }, (data) =>
+        data ? { ...data, pages: data.pages.map((pg) => ({ ...pg, items: pg.items.filter((p) => p.id !== id) })) } : data,
+      );
+      for (const key of [SAVED_POSTS_KEY, MY_POSTS_KEY]) {
+        queryClient.setQueryData<SavedPostPage>(key, (data) =>
+          data && data.rows.some((p) => p.id === id) ? { rows: data.rows.filter((p) => p.id !== id), totalCount: Math.max(0, data.totalCount - 1) } : data,
+        );
+      }
+      return { snap };
+    },
+    // 알림은 훅에서 — 피드에서 지우면 카드(확인 창을 연 곳)가 바로 빠져서 부른 쪽 mutate 의 onSuccess · onError 가 안 불려요
+    onError: (e, _id, ctx) => {
+      restorePosts(queryClient, ctx?.snap);
+      showToast(apiErrorMessage(e));
+    },
     onSuccess: (_, id) => {
+      showToast('글을 지웠어요');
       queryClient.removeQueries({ queryKey: communityPostKey(id) });
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: ['community', 'posts'] }),

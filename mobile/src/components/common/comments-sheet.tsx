@@ -18,6 +18,8 @@ import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { useMe } from '@/state/me';
 import { HeartPop } from '@/components/ui/heart-pop';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
+import { ErrorState } from '@/components/ui/state-view';
 
 export type Comment = {
   id: string;
@@ -75,6 +77,10 @@ export type CommentsSheetProps = {
   onReply?: (parentId: string, text: string) => void;
   onEdit?: (id: string, text: string) => void;
   onDelete?: (id: string) => void;
+  /** 서버 댓글을 처음 받는 중 — 빈 안내('아직 댓글이 없어요') 대신 댓글 모양 회색 칸 3줄 */
+  loading?: boolean;
+  /** 서버 댓글을 못 받았을 때 — 빈 안내 대신 '불러오지 못했어요' + 다시 시도 */
+  onRetry?: () => void;
 };
 
 type Mode = { t: 'reply' | 'edit'; id: string } | null;
@@ -88,7 +94,7 @@ const newId = () => `c-new-${Date.now()}-${++seq}`;
  * 내 댓글 수정 · 삭제(되돌리기) · 아래 고정 입력칸. 비회원은 답글 · 보내기에서 체험 안내 시트가 떠요 (좋아요는 그대로).
  * 담당: 공통 부품. props 는 바꾸지 않아요(늘리기만).
  */
-export function CommentsSheet({ open, onClose, comments, onSend, title = '댓글', author, placeholder, head, onChange, story, empty = ['아직 댓글이 없어요', '첫 댓글을 남겨 보세요.'], onLike, onReply, onEdit, onDelete }: CommentsSheetProps) {
+export function CommentsSheet({ open, onClose, comments, onSend, title = '댓글', author, placeholder, head, onChange, story, empty = ['아직 댓글이 없어요', '첫 댓글을 남겨 보세요.'], onLike, onReply, onEdit, onDelete, loading = false, onRetry }: CommentsSheetProps) {
   const me = useMe();
   const [own, setOwn] = useState<Comment[]>(comments);
   const [wasOpen, setWasOpen] = useState(open);
@@ -240,7 +246,21 @@ export function CommentsSheet({ open, onClose, comments, onSend, title = '댓글
             />
             </View>
           ))
-        ) : head ? null : (
+        ) : head ? null : loading ? (
+          <SkeletonGroup testID="skeleton-comments">
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={styles.cr}>
+                <Bone style={styles.skFace} />
+                <View style={styles.cb}>
+                  <Bone style={styles.skName} />
+                  <Bone style={[styles.skText, i === 1 && styles.skTextShort]} />
+                </View>
+              </View>
+            ))}
+          </SkeletonGroup>
+        ) : onRetry ? (
+          <ErrorState onRetry={onRetry} />
+        ) : (
           <View style={styles.cs0}>
             <PText style={styles.cs0b}>{empty[0]}</PText>
             <PText style={styles.cs0s}>{empty[1]}</PText>
@@ -448,6 +468,11 @@ const styles = StyleSheet.create({
   cslEmpty: { flexGrow: 1 },
   cs0: { flex: 1, minHeight: 220, alignItems: 'center', justifyContent: 'center', gap: 4 },
   cs0b: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
+  // 불러오는 중 줄 — 얼굴 38 · 이름 · 글 한 줄 (CommentRow 와 같은 자리)
+  skFace: { width: 38, height: 38, borderRadius: 19 },
+  skName: { width: 72, height: 13, marginTop: 3 },
+  skText: { width: '86%', height: 14, marginTop: 9 },
+  skTextShort: { width: '58%' },
   cs0s: { fontFamily: Font.body700, fontSize: 13, lineHeight: 18, color: Colors.inkSub },
   cr: { flexDirection: 'row', alignItems: 'flex-start', gap: ROW_GAP, paddingVertical: 10 },
   // 답글은 윗댓글 글 칸 안에 들어가요 → 하트 칸(+ 사이) 만큼 오른쪽으로 늘려 윗댓글 하트와 같은 줄에 맞춰요

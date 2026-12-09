@@ -218,8 +218,9 @@ function Writer({ note }: { note: WriteNote }) {
   const removeQ = (item: WriteQuestion, no: number) => {
     sfx('tap');
     newest.stop();
+    // 카드는 바로 빠지고(실패하면 돌아와요), 되돌리기는 지운 카드를 원래 자리에 다시 끼워요
     remove.mutate(item.id, {
-      onSuccess: () => showToast(`${no}번 질문을 지웠어요`, { label: '되돌리기', onPress: () => restore.mutate(item.id, { onError: fail }) }),
+      onSuccess: () => showToast(`${no}번 질문을 지웠어요`, { label: '되돌리기', onPress: () => restore.mutate({ item, index: no - 1 }, { onError: fail }) }),
       onError: fail,
     });
   };
@@ -335,7 +336,11 @@ function Writer({ note }: { note: WriteNote }) {
                   setEditing(item);
                 }}
                 onRemove={() => removeQ(item, i + 1)}
-                onRetry={() => retry.mutate(item.id, { onError: fail })}
+                onRetry={() => {
+                  // 두 번 누르면 AI 답 쓰기가 두 번 돌아요 — 이 카드가 다시 받는 중이면 무시
+                  if (retry.isPending && retry.variables === item.id) return;
+                  retry.mutate(item.id, { onError: fail });
+                }}
               />
             </View>
           );

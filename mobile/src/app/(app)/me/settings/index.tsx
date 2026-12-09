@@ -50,7 +50,8 @@ export default function SettingsScreen() {
   const member = isMember(me);
   const set = useSettings();
   // 알림 · 안전 토글 = GET · PUT /me/notification-settings. 받은 값 · 저장한 값은 기기 설정(set)에 들어와요
-  const noti = useSyncNotificationSettings();
+  // 루트는 10분 안엔 다시 받지 않아요 — 이 화면은 열 때마다 새로 받아요 (다른 기기에서 바꾼 값)
+  const noti = useSyncNotificationSettings(true, { fresh: true });
   const notiOk = !!noti.data;
   const prefs = usePreferencesStatus();
   const saveNoti = useSaveNotificationSettings();
