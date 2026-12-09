@@ -682,7 +682,20 @@ export function fixSentence(text: string, known: string[]): FixPart[] {
       p.spelling = true;
     }
   });
+  capFirstWhenFixed(W);
   return parts;
+}
+
+/**
+ * 고칠 곳이 있으면 첫 글자도 대문자로 — 바른 문장이 'can I have …' 처럼 소문자로 시작하던 일 (2026-12-09).
+ * 대문자만 다른 답(yes)엔 바른 문장을 따로 띄우지 않아요. W = 빈칸을 뺀 낱말 조각 (조각을 그대로 고쳐요)
+ */
+export function capFirstWhenFixed(W: { t: string; fix?: string }[]) {
+  const first = W[0];
+  if (!first || !W.some((p) => p.fix != null)) return;
+  const t = first.fix ?? first.t;
+  const k = t.search(/[A-Za-z]/);
+  if (k >= 0 && /[a-z]/.test(t[k])) first.fix = t.slice(0, k) + t[k].toUpperCase() + t.slice(k + 1);
 }
 
 /** 고친 문장 한 줄 (저장용) */

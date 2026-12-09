@@ -85,11 +85,13 @@ export function TryAnswer({ text, from, note, right }: { text: string; from?: st
   );
 }
 
+/** 낱말 앞뒤 문장부호는 빼고 (seet? → seat? 가 아니라 seet → seat · 2026-12-09) */
+const bare = (t: string) => t.trim().replace(/^[.,!?"…。、！？「」]+|[.,!?"…。、！？「」]+$/g, '');
 /** 고친 조각(FixPart)에서 '어떻게 고쳤나' 줄 (cuz → because) — 대문자 · 문장부호만 바뀐 건 빼요 */
 export const editsOfParts = (parts: { t: string; fix?: string }[]) =>
   parts
     .filter((p) => p.fix != null && p.t.trim() && normQ(p.fix).trim().toLowerCase().replace(/[.,!?"]/g, '') !== normQ(p.t).trim().toLowerCase().replace(/[.,!?"]/g, ''))
-    .map((p) => `${p.t.trim()} → ${(p.fix ?? '').trim()}`);
+    .map((p) => `${bare(p.t)} → ${bare(p.fix ?? '')}`);
 const chip = StyleSheet.create({
   box: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999, borderWidth: 1.5, borderColor: Colors.ink, boxShadow: `1.5px 1.5px 0 ${Colors.ink}`, marginBottom: 3 },
   t: { fontFamily: Font.body900, fontSize: 11.5, lineHeight: 16, color: Colors.ink },

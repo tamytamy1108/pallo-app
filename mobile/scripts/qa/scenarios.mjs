@@ -1320,6 +1320,24 @@ SCENARIOS.push(
   })),
 );
 
+// ---- AI 미션 대화 바른 문장 (2026-12-09): 대문자로 시작 · 고친 줄에 문장부호 없이 · Could 부탁은 첫 문장만 물음표 ----
+SCENARIOS.push({
+  id: 'story-sitmap-talk-fix-en',
+  title: '(스토리) AI 미션 대화: 틀린 답 → 바른 문장이 대문자로 시작 · 고친 줄은 seet → seat · 자연스럽게 말하기 뒤 문장은 마침표',
+  story: 'pages-scene-step--talk-lv',
+  widths: PHONES,
+  steps: [
+    ['wait', 3500],
+    ['tap', '쓰기', { wait: 600 }],
+    ['type', 'can i have a windo seet? i like to look outside.'],
+    ['tap', '보내기', { wait: 1500 }],
+    ['untilText', '바른 문장', 20000],
+    ['wait', 1500],
+    ['shot', 'fix'],
+  ],
+  expect: [['text', 'Can I have a window seat?'], ['text', 'windo → window'], ['noText', 'seet? → seat?'], ['noText', 'look outside?'], ...BASIC],
+});
+
 // ---- 동아리 채팅 날짜 알약 아래 (2026-12-09 사용자 '갭 차이가 너무 심해') ----
 // 줄 사이는 10 인데 다음 줄이 다른 멤버 이름(12 · 줄 17)이면 글자 위 빈 줄 간격 때문에 아래가 넓어 보였어요 → 알약 아래만 4 당겨 6
 SCENARIOS.push({

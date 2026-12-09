@@ -10640,6 +10640,18 @@ paths:
                         type: integer
                       savedExpressionCount:
                         type: integer
+                  study:
+                    description: 내 스터디 (이용권 · 듣는 팀) — 이용 중인 멤버십이 없으면 null. 멤버십이 여럿이면 studies 의 첫 번째
+                    oneOf:
+                      - $ref: '#/components/schemas/MyPageStudy'
+                      - type: 'null'
+                  studies:
+                    description: 지점마다 따로 가진 멤버십 모두 (예 하남점 PRO · 잠실점 PLUS) — 둘 이상이면 카드 위 지점 탭. null · 빠짐이면 study 하나
+                    type:
+                      - array
+                      - 'null'
+                    items:
+                      $ref: '#/components/schemas/MyPageStudy'
         '401':
           $ref: '#/components/responses/Unauthorized'
       x-domain: my
@@ -15734,6 +15746,7 @@ paths:
         규칙: 오늘(KST) 내가 멤버로 참여하거나 리더로 맡는 수업만 (지점 수업 전체가 아니라 내 배정 기준), 시작 시각순.
         없으면 빈 목록 = 쉬는 날. date 는 서버가 정한 오늘 — 앱은 기기 날짜 대신 이 값을 사전출석에 그대로 보내요.
         role 은 그 수업에서 나의 자리(MEMBER · LEADER) · status 는 오늘 회차 예정(세션 없음) · 오픈 · 종료.
+        (2026-12-09) 홈 출석 카드는 안 끝난(ENDED 아닌) 수업이 있는 동안 1분마다 다시 받아요 — 전산이 회차를 열고 닫는 걸 따라가려고 (푸시 없음 · api/use-today-courses.ts liveTodayInterval).
       x-status: existing
       x-backend: MobileTodayCourseV2Controller GET /app/api/v2/me/courses/today → TodayCoursesResponse (2026-12-01)
       x-screens:
@@ -16110,6 +16123,9 @@ paths:
         규칙: QR 코드는 전역 유니크. 받은 branchCode 로 GET /study/courses?branchCode= 와 맞춰 열린 회차(sessionId)를 고르고 check-in 을 불러요.
 
         앱 문구는 '입구의 PALLO QR' — 실제로는 테이블 QR 이에요(문구 바꿀지 결정).
+
+        (2026-12-09) 인쇄된 QR 은 코드가 아니라 링크(`{앱 주소}/study/table/{코드}`)예요. 경로에는 코드만 넣어요 — 링크를 그대로 넣으면 `/` 가 섞여 400 · 404.
+        앱은 찍은 값이 링크면 코드만 뽑고, 아니면 읽은 값 전체를 코드로 써요 (서버 TableQrCodes.fromScanned 와 같은 규칙 · api/pro-note-write.ts tableCodeOf).
       x-status: existing
       x-backend: TableScanController GET /tables/{qrCode} (TableScanResponse)
       x-inventory: "#10"
@@ -23359,7 +23375,7 @@ components:
             - "null"
         isAuthor:
           type: boolean
-          description: 글쓴이 댓글 ('· 작성자')
+          description: "글쓴이 댓글 ('· 작성자') — 서버 판정 그대로 써요 (닉네임은 겹칠 수 있어서 이름으로 맞추지 않아요). 지운 댓글은 답글이 남았을 때만 자리를 지키고(안내 문구 줄), 고치기 · 지우기 · 하트는 404 (2026-12-09)"
         createdAt:
           type: string
           format: date-time
@@ -24134,6 +24150,9 @@ components:
           type:
             - string
             - "null"
+          description: >
+            닫힌 사유. 방장이 닫으면(POST /clubs/{id}/close) 사유 없이 CLOSED · null — 관리자 닫기 · SUSPENDED 는 사유가 꼭 있어요.
+            앱은 이걸로 누가 닫았는지(host · admin) 갈라 안내해요 (api/meet-lounge.ts clubOfDetail, 2026-12-09)
         categoryCode:
           type: string
           description: 추가
@@ -26927,6 +26946,49 @@ components:
         fee: { type: [integer, 'null'], description: 1인 참가비(원) — null 이면 무료 · 각자 계산 }
         imageUrl: { type: [string, 'null'] }
         hostedByMe: { type: boolean }
+    MyPageStudyTeam:
+      type: object
+      description: 마이 내 스터디 카드의 팀 한 줄 (api/my-page.ts MyPageStudyTeam)
+      required: [courseId, courseTitle, languageLabel, days, time, leaderName]
+      properties:
+        courseId: { type: string }
+        courseTitle: { type: string }
+        languageLabel: { type: string }
+        days:
+          type: array
+          description: 내가 오는 요일 (월요일부터)
+          items: { type: string, enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY] }
+        time: { type: string, description: "'HH:mm'" }
+        leaderName: { type: [string, "null"], description: 맡은 리더 — 없으면 null }
+        branchName: { type: [string, "null"], description: 이 팀의 지점 (두 지점을 다니는 멤버십) — 없으면 study.branchName }
+    MyPageStudy:
+      type: object
+      description: >
+        마이 내 스터디 카드 (GET /me/mypage study · studies). startDate · endDate 는 이용 기간을 정하지 않은 멤버십(백엔드 UsagePeriod 날짜 없음)이면 null —
+        앱은 null 을 빈 글로 바꿔 받아요 (api/my-page.ts withDates, 2026-12-09).
+      required: [membershipId, membershipName, branchName, startDate, endDate, remainingHoldingCount, remainingCourseChangeCount, teams]
+      properties:
+        kind: { type: string, enum: [MEMBERSHIP, PRO_BENEFIT, SUPPORTER], description: 없으면 MEMBERSHIP. 프로 혜택 · 서포터 스텝은 앱에서 연기 · 팀 · 지점 이동을 신청하지 않아요 }
+        heldMembership:
+          type: [object, "null"]
+          description: 프로 혜택 — 멤버였다가 프로가 된 사람의 원래 멤버십 (무한 홀딩)
+          properties:
+            name: { type: string }
+            since: { type: string }
+            leftText: { type: string }
+        level: { type: [string, "null"], description: 프로 혜택 · 서포터 스텝 본인 레벨 }
+        membershipId: { type: integer, format: int64 }
+        membershipName: { type: string }
+        branchName: { type: string }
+        startDate: { type: [string, "null"], format: date, description: 이용 기간을 정하지 않았으면 null }
+        endDate: { type: [string, "null"], format: date, description: 이용 기간을 정하지 않았으면 null }
+        remainingHoldingCount: { type: [integer, "null"], description: null 이면 제한 없음 }
+        remainingCourseChangeCount: { type: [integer, "null"], description: null 이면 제한 없음 }
+        usablePeriod: { type: [string, "null"], description: "사용 가능 기간 글 ('3년' · '7.5개월')" }
+        planRule: { type: [string, "null"], description: "멤버십 정책 한 줄 (예 '최대 3팀 · 주 4회')" }
+        teams:
+          type: array
+          items: { $ref: '#/components/schemas/MyPageStudyTeam' }
     MyPage:
       type: object
       description: 마이 BFF (GET /me/mypage · 예전 /me/mypage/{code} — 남의 프로필은 이제 GET /members/{code}/profile). profile · joinedClubs
@@ -30545,7 +30607,7 @@ components:
         tagline: { type: string, maxLength: 50 }
         description: { type: string, maxLength: 1000 }
         maxMembers: { type: [integer, "null"], minimum: 2 }
-        photoPaths: { type: array, maxItems: 10, items: { type: string } }
+        photoPaths: { type: array, maxItems: 10, items: { type: string }, description: "club-photo 로 올린 사진만 — 옛 동아리 배너(bannerImagePath)를 넣으면 400 invalid_image. 배너는 고치기와 상관없이 그대로 남아서 앱이 빼고 보내요 (api/use-create-club.ts withoutBanner, 2026-12-09)" }
         region: { type: [string, "null"], description: LoungeRegion — 비우면 전체 }
         plan: { $ref: "#/components/schemas/ClubPlanFields" }
     ClubV2Write:
@@ -30558,7 +30620,7 @@ components:
         tagline: { type: string, maxLength: 50, description: 한 줄 소개 }
         description: { type: string, maxLength: 1000 }
         maxMembers: { type: [integer, "null"], minimum: 2 }
-        photoPaths: { type: array, maxItems: 10, items: { type: string } }
+        photoPaths: { type: array, maxItems: 10, items: { type: string }, description: "club-photo 로 올린 사진만 — 옛 동아리 배너(bannerImagePath)를 넣으면 400 invalid_image. 배너는 고치기와 상관없이 그대로 남아서 앱이 빼고 보내요 (api/use-create-club.ts withoutBanner, 2026-12-09)" }
         branchCode: { type: string, description: 만들기만 — GET /clubs/creatable-branches 중 하나 }
         region: { type: [string, "null"], description: LoungeRegion — 비우면 전체 }
         plan: { $ref: "#/components/schemas/ClubPlanFields" }

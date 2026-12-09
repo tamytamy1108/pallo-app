@@ -5,16 +5,16 @@
 /* 팔로 앱 색: 크림 바탕 · 잉크 선 · 노랑 강조 · 보라 글자. 영어 | 일본어를 늘 나란히 — 새 언어는 세 번째 칸으로 맞춰 보는 기준표 */
 :root {
   --bg: #FBF6EA; --card: #FFFFFF; --ink: #1E1A2B; --sub: #5A5366; --line: #E6DDC9;
-  --yellow: #FFE200; --purple: #493087; --lav: #E5DDF6; --pink: #F6D3DC; --sky: #D6ECFA;
+  --yellow: #FFE200; --purple: #493087; --lav: #E5DDF6; --pink: #F6D3DC; --sky: #D6ECFA; --mint: #D3F0DC;
   --display: 'Unbounded', 'Noto Sans KR', system-ui, sans-serif;
   --body: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #17141F; --card: #221E2C; --ink: #F3EEE2; --sub: #B9B2C7; --line: #3A3447;
-  --yellow: #FFE200; --purple: #C9B6FF; --lav: #2E2840; --pink: #4A2A35; --sky: #1F3442; color-scheme: dark } }
+  --yellow: #FFE200; --purple: #C9B6FF; --lav: #2E2840; --pink: #4A2A35; --sky: #1F3442; --mint: #1F3A2A; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #17141F; --card: #221E2C; --ink: #F3EEE2; --sub: #B9B2C7; --line: #3A3447;
-  --yellow: #FFE200; --purple: #C9B6FF; --lav: #2E2840; --pink: #4A2A35; --sky: #1F3442; color-scheme: dark }
+  --yellow: #FFE200; --purple: #C9B6FF; --lav: #2E2840; --pink: #4A2A35; --sky: #1F3442; --mint: #1F3A2A; color-scheme: dark }
 * { box-sizing: border-box }
 body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.6;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px }
@@ -65,7 +65,7 @@ th.nw { background: var(--yellow); color: #1E1A2B }
 .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px }
 .shot { display: grid; gap: 6px; align-content: start; min-width: 0; margin: 0 }
 .tag { justify-self: start; font-size: 12px; font-weight: 900; padding: 1px 9px; border-radius: 8px; border: 2px solid var(--ink); background: var(--card) }
-.tag.before { background: var(--lav) } .tag.after, .tag.end { background: var(--yellow); color: #1E1A2B } .tag.wrong { background: var(--pink) } .tag.hint, .tag.select { background: var(--sky) }
+.tag.before { background: var(--lav) } .tag.after, .tag.end { background: var(--yellow); color: #1E1A2B } .tag.wrong { background: var(--pink) } .tag.hint, .tag.select { background: var(--sky) } .tag.fix { background: var(--mint) }
 .kind { font-size: 13px; font-weight: 900; color: var(--purple); margin: 0 }
 .wide img { width: 100%; max-width: 760px; border: 2px solid var(--ink); border-radius: 16px; cursor: zoom-in; display: block; margin-top: 10px }
 @media (max-width: 760px) { .duo { grid-template-columns: 1fr } }
@@ -137,7 +137,7 @@ th.nw { background: var(--yellow); color: #1E1A2B }
 
 <script>
 const LV_NAME = { l1: '초급', l2: '중급', l3: '고급' };
-const STATE = { before: '문제 화면', select: '하나 고른 상태', hint: '힌트 연 화면', wrong: '틀렸을 때', after: '대답한 뒤' };
+const STATE = { before: '문제 화면', select: '하나 고른 상태', hint: '힌트 연 화면', wrong: '틀렸을 때', fix: '틀린 답 · 바른 문장', after: '대답한 뒤' };
 const KIND = { choice: '뜻 고르기', blank: '빈칸', ctx: '상황만', ctxbubble: '상황 + 직원 말', listen: '듣고 대답' };
 const LANG = { en: '영어', ja: '일본어' };
 let lv = 'l1';
@@ -151,7 +151,7 @@ const ul = (arr) => (arr && arr.length ? `<ul>${li(arr)}</ul>` : '');
 function shotsFor(step, lang) {
   const out = {};
   for (const [k, f] of Object.entries(step.shots)) {
-    const m = k.match(/^(en|ja)-(l\d)-(?:(\w+)-)?(before|after|wrong|hint|select)$/);
+    const m = k.match(/^(en|ja)-(l\d)-(?:(\w+)-)?(before|after|wrong|hint|select|fix)$/);
     if (!m || m[1] !== lang || m[2] !== lv) continue;
     (out[m[3] || ''] ||= {})[m[4]] = f;
   }
@@ -162,7 +162,7 @@ const shot = (file, state, label) => (file ? `<figure class="shot"><span class="
 function side(step, lang) {
   const g = shotsFor(step, lang);
   const kinds = Object.keys(g).sort();
-  const rows = kinds.map((k) => `${k ? `<p class="kind">${esc(KIND[k] || k)} 문제</p>` : ''}<div class="shots">${['before', 'select', 'hint', 'wrong', 'after'].map((st) => shot(g[k][st], st)).join('')}</div>`).join('');
+  const rows = kinds.map((k) => `${k ? `<p class="kind">${esc(KIND[k] || k)} 문제</p>` : ''}<div class="shots">${['before', 'select', 'hint', 'wrong', 'fix', 'after'].map((st) => shot(g[k][st], st)).join('')}</div>`).join('');
   const end = step.shots[`${lang}-end`];
   return `<div class="side ${lang}"><b>${LANG[lang]} · ${LV_NAME[lv]}</b>${rows || '<p class="note">이 레벨 화면이 없어요.</p>'}${end ? `<div class="shots">${shot(end, 'end', '끝 화면')}</div>` : ''}</div>`;
 }
