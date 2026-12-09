@@ -6,7 +6,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { apiErrorMessage } from '@/api/errors';
 import { faqQuery, myInquiriesQuery } from '@/api/queries';
-import { bugReportDiagnostics, INQUIRY_MAX, INQUIRY_STATUS_LABEL, inquiryChoices, inquiryContentOk, inquiryDate, type CrashContext } from '@/api/support';
+import { crashSourceOf, INQUIRY_MAX, INQUIRY_STATUS_LABEL, inquiryChoices, inquiryContentOk, inquiryDate, type BugReportCrashSource } from '@/api/support';
+import { useBugReportDiagnostics } from '@/api/use-bug-report-diagnostics';
 import { useMyBranchContact } from '@/api/use-branch-guide';
 import { useCreateInquiry } from '@/api/use-create-inquiry';
 import { CallButton, CopyButton } from '@/components/ui/contact-buttons';
@@ -33,7 +34,7 @@ import { sfx } from '@/lib/feedback';
  *   종류(kind=BUG_REPORT)로 보내서 본사 app-hub 'FAQ 관리 › 버그 보고 확인' 에 따로 쌓여요 (2026-11-30)
  *   보낸 사람은 보낸 내용과 본사 답변만 봐요 — 본사 확인 여부 · 직원 댓글은 보여 주지 않아요. 답변이 오기 전엔 상태 줄도 없어요
  * - ?view=bug&tab=list&open={id}: 내 보고 탭에서 그 보고를 펼친 채로 — 버그 보고 답변 알림(BUG_REPORT)을 누르면 여기로 와요
- * - ?view=bug&from={화면 주소}&error={오류}: 크래시 화면의 '버그 보고하기' 로 — 죽은 화면 · 오류를 진단 정보에 실어요 (components/ui/crash-view)
+ * - ?view=bug&from={화면 주소}&error={오류}(&event={Sentry 이벤트 id}): 크래시 화면의 '버그 보고하기' 로 — 죽은 화면 · 오류 · 크래시 이벤트를 진단 정보에 실어요 (components/ui/crash-view)
  *   버그 보고는 늘 앱 버전 · 기기 정보를 진단 정보로 같이 보내요 (직원만 봐요 · 2026-12-08)
  * 데이터: 93 GET `/faq` · 94 GET · POST `/me/inquiries` (api/support — FAQ 내용 · 분류는 app-hub FAQ 관리에서 본사가 정해요)
  */
@@ -41,9 +42,9 @@ import { sfx } from '@/lib/feedback';
 const BUG_CATEGORY = 'APP_ERROR';
 
 export default function SupportScreen() {
-  const { view, type, tab, open, from, error } = useLocalSearchParams<{ view?: string; type?: string; tab?: string; open?: string; from?: string; error?: string }>();
+  const { view, type, tab, open, from, error, event } = useLocalSearchParams<{ view?: string; type?: string; tab?: string; open?: string; from?: string; error?: string; event?: string }>();
   if (view === 'ask') return <AskView type={type} startOnList={tab === 'list'} />;
-  if (view === 'bug') return <AskView type={BUG_CATEGORY} startOnList={tab === 'list'} openId={open} bug crash={from ? { route: from, error: error ?? null } : null} />;
+  if (view === 'bug') return <AskView type={BUG_CATEGORY} startOnList={tab === 'list'} openId={open} bug crash={crashSourceOf(from, error, event)} />;
   return <HelpView faqOnly={view === 'faq'} />;
 }
 
@@ -121,7 +122,7 @@ function HelpView({ faqOnly }: { faqOnly: boolean }) {
  * openId: 처음부터 펼쳐 둘 문의 (알림에서 들어올 때)
  * crash: 크래시 화면에서 들어왔으면 죽은 화면 · 오류 — 처음 보내는 보고에만 실어요 (보낸 뒤 또 쓰는 보고는 그 크래시와 상관없을 수 있어서)
  */
-function AskView({ type, startOnList, openId, bug = false, crash = null }: { type?: string; startOnList: boolean; openId?: string; bug?: boolean; crash?: CrashContext | null }) {
+function AskView({ type, startOnList, openId, bug = false, crash = null }: { type?: string; startOnList: boolean; openId?: string; bug?: boolean; crash?: BugReportCrashSource | null }) {
   const faq = useQuery(faqQuery());
   const kind = bug ? 'BUG_REPORT' : 'INQUIRY';
   const inquiries = useQuery(myInquiriesQuery(kind));
@@ -131,7 +132,7 @@ function AskView({ type, startOnList, openId, bug = false, crash = null }: { typ
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const [text, setText] = useState('');
   const [openA, setOpenA] = useState<string | null>(openId ?? null);
-  const [crashCtx, setCrashCtx] = useState(crash);
+  const diag = useBugReportDiagnostics(bug, crash);
   const choices = inquiryChoices(faq.data?.categories ?? []);
   // 버그 보고는 '앱 오류' 분류가 없으면 기타(null)로
   const aty = picked !== undefined ? picked : (choices.find((c) => c.code === type) ?? (bug ? { code: null } : choices[0])).code;
@@ -142,11 +143,11 @@ function AskView({ type, startOnList, openId, bug = false, crash = null }: { typ
       return;
     }
     create.mutate(
-      { categoryCode: aty, content: text.trim(), kind, diagnostics: bug ? bugReportDiagnostics(crashCtx) : undefined },
+      { categoryCode: aty, content: text.trim(), kind, diagnostics: diag.diagnostics() },
       {
         onSuccess: () => {
           setText('');
-          setCrashCtx(null);
+          diag.markSent();
           setTab('list');
           sfx('save');
           showToast(bug ? '알려 줘서 고마워요' : '문의를 보냈어요 · 답이 오면 알림으로 알려 드려요');
@@ -184,7 +185,7 @@ function AskView({ type, startOnList, openId, bug = false, crash = null }: { typ
           <PText style={[styles.lb, !bug && styles.lb2]}>{bug ? '어떤 문제가 있었나요?' : '내용'}</PText>
           <GrowInput value={text} onChangeText={setText} multiline maxLength={INQUIRY_MAX} placeholder="언제, 어떤 화면에서, 무엇이 문제였는지 적어 주세요" placeholderTextColor="#9B94A6" accessibilityLabel="내용" style={styles.ta} />
           {bug ? (
-            <PText style={styles.diagNote}>{crashCtx ? '방금 문제가 난 화면 정보와 앱 버전 · 기기 정보가 함께 보내져요.' : '앱 버전 · 기기 정보가 함께 보내져요.'}</PText>
+            <PText style={styles.diagNote}>{diag.fromCrash ? '방금 문제가 난 화면 정보와 앱 버전 · 기기 정보가 함께 보내져요.' : '앱 버전 · 기기 정보가 함께 보내져요.'}</PText>
           ) : null}
         </>
       ) : inquiries.isPending ? (

@@ -11,6 +11,9 @@ const { AndroidConfig, withAndroidStyles, withAppBuildGradle } = require('expo/c
  * - Firebase(앱 푸시 · FCM): google-services.json(Android) · GoogleService-Info.plist(iOS) 가 있을 때
  *   @react-native-firebase/app. 파일은 Firebase 콘솔에서 kr.co.pallo 앱으로 받아 이 폴더에 두거나,
  *   EAS 빌드에선 파일 환경변수(GOOGLE_SERVICES_JSON · GOOGLE_SERVICE_INFO_PLIST)로 경로를 넘겨요. 저장소엔 올리지 않아요.
+ * - Sentry(크래시 수집): SENTRY_AUTH_TOKEN · SENTRY_ORG · SENTRY_PROJECT 가 다 있을 때 @sentry/react-native/expo
+ *   (릴리스 빌드가 소스맵 · 네이티브 디버그 파일을 Sentry 에 올려요 — 없으면 크래시는 모여도 스택이 압축된 코드 줄로 보여요).
+ *   크래시를 보내는 건 이 플러그인과 상관없이 EXPO_PUBLIC_SENTRY_DSN 이 정해요 (src/lib/sentry).
  */
 const resolveFile = (envName, fallback) => {
   const p = process.env[envName] ?? path.resolve(process.cwd(), fallback);
@@ -77,6 +80,17 @@ const withKakao = (config) => {
   };
 };
 
+const withSentry = (config) => {
+  const organization = process.env.SENTRY_ORG;
+  const project = process.env.SENTRY_PROJECT;
+  if (!process.env.SENTRY_AUTH_TOKEN || !organization || !project) return config;
+  // 토큰은 플러그인 설정에 적지 않아요 — 빌드가 환경변수 SENTRY_AUTH_TOKEN 을 직접 읽어요
+  return {
+    ...config,
+    plugins: [...(config.plugins ?? []), ['@sentry/react-native/expo', { organization, project, url: process.env.SENTRY_URL || 'https://sentry.io/' }]],
+  };
+};
+
 const withFirebase = (config) => {
   const androidFile = resolveFile('GOOGLE_SERVICES_JSON', 'google-services.json');
   const iosFile = resolveFile('GOOGLE_SERVICE_INFO_PLIST', 'GoogleService-Info.plist');
@@ -113,7 +127,7 @@ const withFirebase = (config) => {
 
 /**
  * 스토어에 올릴 빌드(EAS production 프로필)는 설정이 하나라도 빠지면 멈춰요 (2026-12-03).
- * 빠져도 빌드는 되는데 앱이 조용히 망가지는 것들 — 가짜 데이터(mock)로 뜨는 앱 · 빈 서버 주소 · 카카오 로그인 없는 앱 · 푸시 없는 앱.
+ * 빠져도 빌드는 되는데 앱이 조용히 망가지는 것들 — 가짜 데이터(mock)로 뜨는 앱 · 빈 서버 주소 · 카카오 로그인 없는 앱 · 푸시 없는 앱 · 크래시를 못 모으는 앱.
  * 값은 EAS 'production' 환경변수에 넣어요 (파일은 파일 변수). 개발 · 미리보기 · 웹은 그대로예요.
  */
 const productionProblems = (env, files) => {
@@ -123,6 +137,8 @@ const productionProblems = (env, files) => {
   if (!env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY) problems.push('EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY 가 없어요 (카카오 로그인이 안 돼요)');
   if (!files.android) problems.push('google-services.json 이 없어요 (파일 변수 GOOGLE_SERVICES_JSON)');
   if (!files.ios) problems.push('GoogleService-Info.plist 가 없어요 (파일 변수 GOOGLE_SERVICE_INFO_PLIST)');
+  if (!env.EXPO_PUBLIC_SENTRY_DSN) problems.push('EXPO_PUBLIC_SENTRY_DSN 이 없어요 (스토어 앱의 크래시를 못 모아요)');
+  if (!env.SENTRY_AUTH_TOKEN || !env.SENTRY_ORG || !env.SENTRY_PROJECT) problems.push('SENTRY_AUTH_TOKEN · SENTRY_ORG · SENTRY_PROJECT 가 다 있어야 해요 (크래시 스택을 원래 코드로 못 봐요)');
   return problems;
 };
 
@@ -177,7 +193,7 @@ const withNavigationBarLikeApp = (config) =>
 
 module.exports = ({ config }) => {
   assertProductionReady();
-  return withNavigationBarLikeApp(withUncompressedFonts(withFirebase(withKakao(withExpoViewKeepRules(config)))));
+  return withNavigationBarLikeApp(withUncompressedFonts(withSentry(withFirebase(withKakao(withExpoViewKeepRules(config))))));
 };
 module.exports.productionProblems = productionProblems;
 module.exports.setNavigationBarLikeApp = setNavigationBarLikeApp;

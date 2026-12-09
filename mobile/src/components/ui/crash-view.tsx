@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Pressable } from '@/components/ui/pressable';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { reportCrash } from '@/lib/crash-report';
+import { crashEventIdOf, reportCrash } from '@/lib/crash-report';
 
 import { PText } from './text';
 
@@ -24,7 +24,7 @@ import { PText } from './text';
 export function ScreenCrash({ error, retry }: ErrorBoundaryProps) {
   const pathname = usePathname();
   const session = useSession();
-  useEffect(() => reportCrash(error, { boundary: 'screen', route: pathname }), [error, pathname]);
+  useEffect(() => void reportCrash(error, { boundary: 'screen', route: pathname }), [error, pathname]);
 
   // 버그 보고 · 홈은 가입까지 끝난 사람만 열 수 있어요 (그 밖엔 막힌 화면이라 되돌아와요)
   const inApp = session.status === 'signedIn' && !session.needsOnboarding;
@@ -36,16 +36,25 @@ export function ScreenCrash({ error, retry }: ErrorBoundaryProps) {
       exit={exit}
       onRetry={() => void retry()}
       onExit={exit === 'back' ? () => router.back() : () => router.replace('/home')}
-      // 버그 보고에 죽은 화면 · 오류를 진단 정보로 실어요 (직원만 봐요 · api/support bugReportDiagnostics)
-      onReport={canReport ? () => router.push({ pathname: '/me/support', params: { view: 'bug', from: pathname, error: crashErrorParam(error) } }) : undefined}
+      // 버그 보고에 죽은 화면 · 오류 · Sentry 이벤트 id 를 진단 정보로 실어요 (직원만 봐요 · api/support bugReportDiagnostics)
+      onReport={canReport ? () => router.push({ pathname: '/me/support', params: crashReportParams(pathname, error) }) : undefined}
     />
   );
 }
 
-/** 버그 보고로 넘기는 오류 한 줄 — 'TypeError: …' 모양, 주소에 실리니 짧게 */
+/** 크래시 화면 → 버그 보고 화면 주소 파라미터 (app/(app)/me/support · ?view=bug&from=&error=&event=). Sentry 가 꺼져 있으면 event 없음 */
+export function crashReportParams(pathname: string, error: unknown): { view: 'bug'; from: string; error: string; event?: string } {
+  const event = crashEventIdOf(error);
+  return { view: 'bug', from: pathname, error: crashErrorParam(error), ...(event ? { event } : {}) };
+}
+
+/** 버그 보고로 넘기는 오류 한 줄 — 'TypeError: …' 모양, 주소에 실리니 짧게. 끝이 이모지 가운데면 한 글자 덜 잘라요(깨진 글자 X) */
 export function crashErrorParam(error: unknown): string {
   const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-  return text.slice(0, CRASH_ERROR_PARAM_MAX);
+  if (text.length <= CRASH_ERROR_PARAM_MAX) return text;
+  const last = text.charCodeAt(CRASH_ERROR_PARAM_MAX - 1);
+  const highSurrogate = last >= 0xd800 && last <= 0xdbff;
+  return text.slice(0, highSurrogate ? CRASH_ERROR_PARAM_MAX - 1 : CRASH_ERROR_PARAM_MAX);
 }
 
 /** 크래시 화면에서 나가는 길 — back: 뒤로 가기 · home: 홈으로 · none: 갈 곳 없음(로그인 전 · 가입 중이고 뒤 화면도 없음) */
@@ -81,7 +90,7 @@ export function CrashScreen({ exit, onRetry, onExit, onReport }: { exit: CrashEx
 }
 
 export function AppCrash({ error, retry }: ErrorBoundaryProps) {
-  useEffect(() => reportCrash(error, { boundary: 'app' }), [error]);
+  useEffect(() => void reportCrash(error, { boundary: 'app' }), [error]);
   // 글꼴을 못 읽었을 수도 있어서 기본 글꼴(Text)로 그려요
   return (
     <View style={styles.screen}>

@@ -72,7 +72,13 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: CheckT
     setDrafts(next);
   };
   const pickAlbum = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: false, quality: 0.85 });
+    // 아이폰 HEIC 도 JPEG 로 받아요 (서버는 JPEG · PNG 만 읽어요)
+    const r = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: false,
+      quality: 0.85,
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+    });
     if (!r.canceled) add(r.assets);
   };
   const shoot = async () => {

@@ -19,7 +19,7 @@ const OUT = path.resolve(process.env.PLAY_OUT ?? 'qa-play');
 const WIDTH = Number(process.env.PLAY_WIDTH ?? 390);
 const LANGS = process.argv[2] ? [process.argv[2]] : ['en', 'ja'];
 const WHO = 'linked';
-const BAD_TEXT = /Unmatched Route|This screen doesn.t exist|\bundefined\b|\bNaN\b|\[object Object\]|Something went wrong|TypeError|Cannot read prop|화면을 여는 중에 문제가 생겼어요/;
+const BAD_TEXT = /Unmatched Route|This screen doesn.t exist|\bundefined\b|\bNaN\b|\[object Object\]|Something went wrong|TypeError|Cannot read prop|화면을 여는 중에 문제가 생겼어요|화면을 보여 주지 못했어요|앱을 여는 중에 문제가 생겼어요/;
 const NOISE = /Warning: |Download the React DevTools|BackHandler is not supported|deprecated|speechSynthesis|NotAllowedError/i;
 
 const rows = [];

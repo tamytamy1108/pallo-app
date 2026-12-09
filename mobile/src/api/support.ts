@@ -60,15 +60,20 @@ export type BugReportDiagnostics = {
   crashEventId: string | null;
 };
 
-/** 크래시 화면에서 버그 보고로 들어올 때 넘기는 값 — 죽은 화면 주소와 오류 메시지 (components/ui/crash-view) */
-export type CrashContext = { route: string; error: string | null };
+/** 크래시 화면에서 버그 보고로 들어올 때 넘기는 값 — 죽은 화면 주소 · 오류 메시지 · Sentry 이벤트 id (components/ui/crash-view) */
+export type BugReportCrashSource = { route: string; error: string | null; eventId: string | null };
+
+/** 버그 보고 화면 주소의 ?from= · ?error= · ?event= → 크래시 출처. from 이 없으면(마이 › 버그 보고로 바로 옴) null */
+export function crashSourceOf(from: string | undefined, error: string | undefined, event?: string): BugReportCrashSource | null {
+  return from ? { route: from, error: error || null, eventId: event || null } : null;
+}
 
 /** 크래시 화면 → 버그 보고로 넘기는 오류 메시지 길이 — 화면 주소(쿼리)에 실려서 짧게. 서버 칸은 500자 */
 export const CRASH_ERROR_PARAM_MAX = 300;
 
 /** 버그 보고에 실을 진단 정보 — 이 기기 · 앱 값 + 크래시 화면에서 왔으면 그 화면 · 오류 */
-export function bugReportDiagnostics(crash: CrashContext | null): BugReportDiagnostics {
-  return { ...deviceDiagnostics(), sourceRoute: crash?.route ?? null, errorMessage: crash?.error ?? null, crashEventId: null };
+export function bugReportDiagnostics(crash: BugReportCrashSource | null): BugReportDiagnostics {
+  return { ...deviceDiagnostics(), sourceRoute: crash?.route ?? null, errorMessage: crash?.error ?? null, crashEventId: crash?.eventId ?? null };
 }
 
 export type InquiryCreate = { categoryCode: string | null; content: string; kind: InquiryKind; diagnostics?: BugReportDiagnostics };

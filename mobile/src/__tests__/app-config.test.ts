@@ -25,6 +25,10 @@ const READY = {
   EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY: 'kakao-key',
   GOOGLE_SERVICES_JSON: EXISTING,
   GOOGLE_SERVICE_INFO_PLIST: EXISTING,
+  EXPO_PUBLIC_SENTRY_DSN: 'https://key@o1.ingest.sentry.io/2',
+  SENTRY_AUTH_TOKEN: 'sntrys_token',
+  SENTRY_ORG: 'pallo',
+  SENTRY_PROJECT: 'pallo-app',
 };
 const KEYS = Object.keys(READY);
 
@@ -61,17 +65,22 @@ describe('production 프로필이 아니면', () => {
 });
 
 describe('production 프로필', () => {
-  it('다 있으면 읽히고 카카오 · Firebase 플러그인이 붙어요', () => {
+  it('다 있으면 읽히고 카카오 · Firebase · Sentry 플러그인이 붙어요', () => {
     setEnv(READY);
     const names = pluginNames(load());
     expect(names).toContain('@react-native-kakao/core');
     expect(names).toContain('@react-native-firebase/app');
+    expect(names).toContain('@sentry/react-native/expo');
   });
 
   it.each([
     ['EXPO_PUBLIC_API_MOCK', 'EXPO_PUBLIC_API_MOCK=0'],
     ['EXPO_PUBLIC_API_BASE_URL', 'EXPO_PUBLIC_API_BASE_URL'],
     ['EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY', 'EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY'],
+    ['EXPO_PUBLIC_SENTRY_DSN', 'EXPO_PUBLIC_SENTRY_DSN'],
+    ['SENTRY_AUTH_TOKEN', 'SENTRY_AUTH_TOKEN'],
+    ['SENTRY_ORG', 'SENTRY_ORG'],
+    ['SENTRY_PROJECT', 'SENTRY_PROJECT'],
   ])('%s 가 없으면 멈추고 그 이름을 알려요', (key, said) => {
     setEnv({ ...READY, [key]: undefined });
     expect(() => load()).toThrow(said);
@@ -88,7 +97,21 @@ describe('production 프로필', () => {
   it('여럿 빠지면 한 번에 모두 알려요', () => {
     setEnv({ EAS_BUILD_PROFILE: 'production', GOOGLE_SERVICES_JSON: MISSING, GOOGLE_SERVICE_INFO_PLIST: MISSING });
     expect(() => load()).toThrow('[production 빌드 멈춤]');
-    expect(appConfig.productionProblems({}, { android: null, ios: null })).toHaveLength(5);
+    expect(appConfig.productionProblems({}, { android: null, ios: null })).toHaveLength(7);
+  });
+});
+
+/** 소스맵 올리기(Sentry 플러그인)는 토큰 · 조직 · 프로젝트가 다 있을 때만 — 하나라도 없으면 플러그인 없이 빌드돼요(올리다 멈추지 않게) */
+describe('Sentry 플러그인', () => {
+  it('토큰 · 조직 · 프로젝트가 다 있으면 붙고, 토큰은 플러그인 설정에 적지 않아요', () => {
+    setEnv({ ...READY, EAS_BUILD_PROFILE: 'preview' });
+    const entry = (load().plugins ?? []).find((p) => Array.isArray(p) && p[0] === '@sentry/react-native/expo') as [string, Record<string, unknown>];
+    expect(entry[1]).toEqual({ organization: 'pallo', project: 'pallo-app', url: 'https://sentry.io/' });
+  });
+
+  it.each(['SENTRY_AUTH_TOKEN', 'SENTRY_ORG', 'SENTRY_PROJECT'])('%s 가 없으면 안 붙어요 (production 이 아니면 그대로 빌드)', (key) => {
+    setEnv({ ...READY, EAS_BUILD_PROFILE: 'preview', [key]: undefined });
+    expect(pluginNames(load())).not.toContain('@sentry/react-native/expo');
   });
 });
 

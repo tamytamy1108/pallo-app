@@ -4,13 +4,12 @@
  * 활성 멤버십이 있는 회원은 지점 · 공개범위와 상관없이 모든 글을 봐요. 하트 · 스크랩 · 댓글 · 댓글 하트도 같은 기준이에요
  * (멤버십이 끝났거나 없으면 403). 지점 거르기를 주면 그 지점 글 + 지점 없는 글만 와요.
  */
-import { Platform } from 'react-native';
-
 import type { PhotoFraming } from '@/lib/photo-framing';
 
 import { http } from './client';
 import { apiConfig } from './config';
 import { mock } from './mock';
+import { uploadImage } from './upload-image';
 
 type Opts = { signal?: AbortSignal };
 
@@ -235,23 +234,12 @@ export function fetchCommunityPost(postId: string, { signal }: Opts = {}): Promi
 }
 
 /**
- * POST /uploads/images/community-post-image — 고른 사진(기기 uri) 한 장을 올리고 서버 path 를 돌려줘요.
- * 폰은 { uri, name, type } 를 그대로 FormData 에 넣고, 웹은 uri(blob:) 를 Blob 으로 읽어 넣어요.
+ * POST /uploads/images/community-post-image — 고른 사진(기기 uri) 한 장을 JPEG · PNG 로 바꿔 올리고 서버 path 를 돌려줘요 (api/upload-image).
  * 가짜 서버는 uri 를 그대로 path 로 돌려줘요(기기 안 글에 바로 보이게).
  */
-export async function uploadCommunityPostImage(uri: string): Promise<string> {
+export function uploadCommunityPostImage(uri: string): Promise<string> {
   if (apiConfig.useMock) return mock('uploadCommunityPostImage', () => uri);
-  const form = new FormData();
-  if (Platform.OS === 'web') {
-    const blob = await (await fetch(uri)).blob();
-    form.append('file', blob, `post.${blob.type === 'image/png' ? 'png' : 'jpg'}`);
-  } else {
-    const png = uri.toLowerCase().endsWith('.png');
-    // RN FormData 는 파일을 { uri, name, type } 로 받아요 (DOM 타입에는 없는 모양이라 넓혀 넣어요)
-    form.append('file', { uri, name: png ? 'post.png' : 'post.jpg', type: png ? 'image/png' : 'image/jpeg' } as unknown as Blob);
-  }
-  const res = await http.post<{ path: string }>('/uploads/images/community-post-image', form);
-  return res.path;
+  return uploadImage('community-post-image', uri, 'post');
 }
 
 /** GET /community/posts/writable-branches — 글을 올릴 수 있는 지점 (내 활성 멤버십 지점, 이름순) */

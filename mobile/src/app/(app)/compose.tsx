@@ -37,11 +37,10 @@ import { talkSparkOf } from '@/lib/talk-spark';
  *    미리 보기를 components/ui/photo-frame 의 PhotoFrame 으로 바꾸고 frames 를 함께 보내요 (그리는 쪽 FramedImage 는 이미 frames 를 받아요).
  * ② 글쓰기: 글 칸 → '어떤 글인가요?'. ‹ 로 돌아가도 사진 · 카테고리 · 글이 남아요.
  * 올리기: 사진을 한 장씩 `/uploads/images/community-post-image` 로 올린 뒤 `POST /community/posts` (api/use-community useWriteCommunityPost).
- *   가짜 서버는 예전처럼 기기 안 주소 그대로 예시 글에 붙여요. 사진은 다른 올리기 화면처럼 quality 0.8 로 줄여 올려요(긴 변 줄이기는 아직 안 해요).
+ *   가짜 서버는 예전처럼 기기 안 주소 그대로 예시 글에 붙여요. 사진은 올릴 때 api/upload-image 가 진짜 JPEG(PNG 는 PNG)로 바꾸고
+ *   가로 1600 · 서버 한도 5MB 안으로 줄여요 — 그래서 고를 때는 크기로 빼지 않아요.
  */
 const MAX_N = 10;
-/** 서버 한도 (ImageValidation 5MB) — 넘는 사진은 서버가 거절해요 */
-const MAX_MB = 5;
 const NO_BRANCH_TEXT = '이용 중인 멤버십이 있는 지점에서만 글을 올릴 수 있어요';
 
 /** 고른 사진 — framing 은 늘 처음 모양(가운데 · 확대 없음)이고 원본 비율(framing.aspect)로 틀 비율을 정해요 */
@@ -66,11 +65,9 @@ export default function ComposeScreen() {
 
   const addAssets = (assets: ImagePicker.ImagePickerAsset[]) => {
     const room = MAX_N - drafts.length;
-    const okAll = assets.filter((a) => !a.fileSize || a.fileSize <= MAX_MB * 1024 * 1024);
     const notes: string[] = [];
-    if (okAll.length < assets.length) notes.push(`${assets.length - okAll.length}장은 빼고 넣었어요 (사진 파일 · ${MAX_MB}MB 이하만)`);
-    if (okAll.length > room) notes.push(`최대 ${MAX_N}장까지라 ${okAll.length - room}장은 빼고 넣었어요`);
-    const got = okAll.slice(0, Math.max(0, room)).map((a): Draft => ({ uri: a.uri, framing: plainFraming(a.width, a.height) }));
+    if (assets.length > room) notes.push(`최대 ${MAX_N}장까지라 ${assets.length - room}장은 빼고 넣었어요`);
+    const got = assets.slice(0, Math.max(0, room)).map((a): Draft => ({ uri: a.uri, framing: plainFraming(a.width, a.height) }));
     if (!got.length) return showToast(notes[0] ?? `사진은 ${MAX_N}장까지 넣을 수 있어요`);
     // 새로 넣은 첫 장을 바로 크게 보여 줘요
     setDi(drafts.length);
@@ -83,6 +80,8 @@ export default function ComposeScreen() {
       allowsMultipleSelection: true,
       selectionLimit: MAX_N - drafts.length,
       quality: 0.8,
+      // 아이폰 HEIC 도 JPEG 로 받아요 (서버는 JPEG · PNG 만 읽어요)
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     });
     if (!res.canceled) addAssets(res.assets);
   };

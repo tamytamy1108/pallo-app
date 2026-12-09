@@ -8,8 +8,6 @@
  * 가짜 서버는 지금처럼 기기 상태(meet-store addMyMeet)에 남겨요.
  * 화면 컴포넌트는 불러오지 않아요 (jest 가 깨지지 않게).
  */
-import { Platform } from 'react-native';
-
 import { addMyMeet } from '@/components/meet/meet-store';
 import type { Meet } from '@/data/meet';
 
@@ -17,6 +15,7 @@ import { http } from './client';
 import type { HangoutCardValue } from './hangout-fields';
 import type { HangoutDetail } from './meet-lounge';
 import { mock } from './mock';
+import { uploadImage } from './upload-image';
 
 type Opts = { signal?: AbortSignal };
 
@@ -56,21 +55,10 @@ export function fetchCreatableBranches({ signal }: Opts = {}): Promise<Creatable
 }
 
 /**
- * POST /uploads/images/hangout-photo — 고른 사진(기기 uri) 한 장을 올리고 서버 path 를 돌려줘요.
- * 폰은 { uri, name, type } 를 그대로 FormData 에 넣고, 웹은 uri(blob:) 를 Blob 으로 읽어 넣어요.
+ * POST /uploads/images/hangout-photo — 고른 사진(기기 uri) 한 장을 JPEG · PNG 로 바꿔 올리고 서버 path 를 돌려줘요 (api/upload-image).
  */
-export async function uploadHangoutPhoto(uri: string): Promise<string> {
-  const form = new FormData();
-  if (Platform.OS === 'web') {
-    const blob = await (await fetch(uri)).blob();
-    form.append('file', blob, `hangout.${blob.type === 'image/png' ? 'png' : 'jpg'}`);
-  } else {
-    const png = uri.toLowerCase().endsWith('.png');
-    // RN FormData 는 파일을 { uri, name, type } 로 받아요 (DOM 타입에는 없는 모양이라 넓혀 넣어요)
-    form.append('file', { uri, name: png ? 'hangout.png' : 'hangout.jpg', type: png ? 'image/png' : 'image/jpeg' } as unknown as Blob);
-  }
-  const res = await http.post<{ path: string }>('/uploads/images/hangout-photo', form);
-  return res.path;
+export function uploadHangoutPhoto(uri: string): Promise<string> {
+  return uploadImage('hangout-photo', uri, 'hangout');
 }
 
 /** POST /hangouts — 번개 열기 */

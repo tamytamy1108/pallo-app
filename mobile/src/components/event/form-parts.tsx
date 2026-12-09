@@ -34,7 +34,14 @@ export function PosterPicker({ uris, onChange, emptyLabel = '포스터 넣기', 
   const noun = photo ? '사진' : '포스터';
   const cover = !coverTaken && !photo;
   const add = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: max > 1, selectionLimit: max - uris.length, quality: 0.8 });
+    // 아이폰 HEIC 도 JPEG 로 받아요 (서버는 JPEG · PNG 만 읽어요)
+    const r = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: max > 1,
+      selectionLimit: max - uris.length,
+      quality: 0.8,
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+    });
     if (r.canceled) return;
     onChange([...uris, ...r.assets.map((a) => a.uri)].slice(0, max));
   };
