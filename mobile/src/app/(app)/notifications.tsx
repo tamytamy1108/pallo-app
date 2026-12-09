@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
 import { useState } from 'react';
@@ -23,6 +24,7 @@ import {
   type NotiRowView,
 } from '@/api/use-notifications';
 import { refreshForPush } from '@/api/push-refresh';
+import { situationMapsQuery } from '@/api/queries';
 import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
@@ -34,8 +36,7 @@ import { sfx } from '@/lib/feedback';
 import { canUse } from '@/state/access';
 import { memberGate } from '@/components/common/trial-guide';
 import { getMe } from '@/state/me';
-import { getLastStep } from '@/state/progress';
-import { lessonBase } from '@/components/library/open-step';
+import { openLastStudy } from '@/components/library/open-step';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 import type { NotiIcon } from '@/data/home';
 import { LgIcon } from '@/components/common/icons';
@@ -58,13 +59,6 @@ const ICON_BG: Record<NotiIcon, string> = {
   plane: '#B8E6EF', // 해외 동행
 };
 
-/** 내가 마지막으로 연 단계 (없으면 홈 스터디 맵) — 친구 퀘스트 알림의 [나도 이어서 하기] */
-function myLastHref() {
-  const l = getLastStep();
-  if (!l) return '/home';
-  return `${lessonBase(l.lv)}/${l.step}?lv=${l.lv}&unit=${l.unit}`;
-}
-
 export default function NotificationsScreen() {
   const endPad = useScrollEndPad();
   const pullRefresh = usePullRefresh();
@@ -74,6 +68,8 @@ export default function NotificationsScreen() {
   const { q, rows } = useNotificationFeed(tab);
   const markRead = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
+  // [나도 이어서 하기] 가 상황 맵을 그 맵 언어로 열 때 써요
+  const maps = useQuery(situationMapsQuery()).data?.maps;
 
   const open = (n: NotiRowView) => {
     if (!n.read) markRead.mutate(n);
@@ -87,7 +83,12 @@ export default function NotificationsScreen() {
       memberGate(gate.guide);
       return;
     }
-    router.push((n.toMyLast ? myLastHref() : n.href) as Href);
+    // 친구 퀘스트 알림의 [나도 이어서 하기]: 내가 마지막으로 공부한 곳 (상황 맵 퀘스트 · 스터디 맵 과 — open-step openLastStudy) · 없으면 홈
+    if (n.toMyLast) {
+      if (!openLastStudy(maps)) router.push('/home' as Href);
+      return;
+    }
+    router.push(n.href as Href);
   };
 
   return (

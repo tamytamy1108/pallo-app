@@ -1,15 +1,18 @@
+import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { situationMapsQuery } from '@/api/queries';
 import { setLib } from '@/components/library/library-state';
-import { lessonBase } from '@/components/library/open-step';
+import { openLastStudy } from '@/components/library/open-step';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import { dayKey, myStudyStreak, resumeTarget, studyDaySet, useStudyDays } from '@/state/progress';
+import type { SituationMap } from '@/data/library';
+import { dayKey, myStudyStreak, studyDaySet, useStudyDays } from '@/state/progress';
 
 const DOW = ['월', '화', '수', '목', '금', '토', '일'];
 /** 불꽃 (마이 숫자 칸 '연속 학습'과 같은 모양) */
@@ -21,13 +24,12 @@ function twoWeeks(now = new Date()) {
   return [0, 1].map((w) => Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 7 + w * 7 + i)));
 }
 
-/** [이어서 공부하기]: 마지막으로 공부한 단계 안에서 멈춘 곳으로 (state/progress resumeTarget) · 갈 곳이 없으면 라이브러리 스터디 맵(상황 맵 말고) */
-function goStudy() {
-  const t = resumeTarget();
-  if (t) {
-    router.push(`${lessonBase(t.lv)}/${t.step}?lv=${t.lv}&unit=${t.unit}${t.resume ? '&resume=resume' : ''}` as Href);
-    return;
-  }
+/**
+ * [이어서 공부하기]: 마지막으로 공부한 곳 — 상황 맵 퀘스트면 라이브러리의 그 상황 맵 · 스터디 맵 과면 멈춘 단계 (open-step openLastStudy).
+ * 공부한 적이 없으면 라이브러리 스터디 맵 (예전 그대로)
+ */
+function goStudy(maps: readonly SituationMap[] | undefined) {
+  if (openLastStudy(maps)) return;
   setLib({ sitMode: false });
   router.push('/library' as Href);
 }
@@ -38,6 +40,8 @@ function goStudy() {
  */
 export function StreakSheet({ open, onClose, streakDays }: { open: boolean; onClose: () => void; streakDays?: number | null }) {
   const done = useStudyDays();
+  // [이어서 공부하기] 가 상황 맵을 그 맵 언어로 열 때 써요
+  const maps = useQuery(situationMapsQuery()).data?.maps;
   const days = studyDaySet(done);
   // 며칠째는 마이 숫자 칸과 같은 값(서버 GET /me/my-page stats.streakDays) — 없으면 기기 기록으로 세요
   const streak = streakDays ?? myStudyStreak(done);
@@ -107,7 +111,7 @@ export function StreakSheet({ open, onClose, streakDays }: { open: boolean; onCl
         wide
         onPress={() => {
           onClose();
-          goStudy();
+          goStudy(maps);
         }}
       />
     </Sheet>

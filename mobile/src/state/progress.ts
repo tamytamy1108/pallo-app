@@ -36,9 +36,12 @@ type Progress = {
   best: Record<string, number>;
   /** 마지막으로 연 단계 — 홈 스터디 맵이 여기서 시작해요 (프로토타입 ST.last) */
   last: LastStep | null;
+  /** 마지막으로 연 상황 맵 퀘스트 단계의 맵 — 마이 '이어서 공부하기'가 상황 맵으로 갈지 정해요 (기기에만 · 서버는 끝낸 단계만 알아요) */
+  lastQuest: LastQuest | null;
 };
 export type LastStep = { lv: number; unit: number; step: string; at: number };
-const store = createStore<Progress>({ done: {}, pos: {}, posOf: {}, best: {}, last: null }, { persist: { key: 'progress' } });
+export type LastQuest = { map: string; at: number };
+const store = createStore<Progress>({ done: {}, pos: {}, posOf: {}, best: {}, last: null, lastQuest: null }, { persist: { key: 'progress' } });
 
 export const useIsDone = (key: string) => store.useStore((s) => key in s.done);
 /** 키 앞부분이 같은 것 중 끝낸 개수 (예: '1:1:' → 1과에서 끝낸 단계 수) */
@@ -114,6 +117,11 @@ export function setLastStep(lv: number, unit: number, step: string) {
 }
 export const useLastStep = () => store.useStore((s) => s.last);
 export const getLastStep = () => store.get().last;
+
+/** 퀘스트 단계를 열 때 남겨요 (레슨의 setLastStep 처럼) → 마이 '이어서 공부하기' · 알림 '나도 이어서 하기' (lastStudyPlace) */
+export function setLastQuest(map: string) {
+  store.set((s) => ({ ...s, lastQuest: { map, at: Date.now() } }));
+}
 
 export const getBest = (key: string): number | undefined => store.get().best[key];
 export const setBest = (key: string, v: number) => store.set((s) => ({ ...s, best: { ...s.best, [key]: v } }));
@@ -225,6 +233,37 @@ export function resumeTarget(): { lv: number; unit: number; step: string; resume
   const key = stepKey(EXAMPLE_LAST.lv, EXAMPLE_LAST.unit, EXAMPLE_LAST.step);
   if (s.pos[key] == null) savePos(key, EXAMPLE_LAST.pos);
   return { lv: EXAMPLE_LAST.lv, unit: EXAMPLE_LAST.unit, step: EXAMPLE_LAST.step, resume: true };
+}
+
+/** 마지막으로 공부한 곳 — 스터디 맵 과의 단계 (멈춘 곳이 있으면 resume) · 상황 맵 퀘스트 (맵) */
+export type StudyPlace = { kind: 'lesson'; lv: number; unit: number; step: string; resume: boolean } | { kind: 'quest'; map: string };
+
+/**
+ * 마이 '이어서 공부하기' · 알림 '나도 이어서 하기'가 갈 곳: 스터디 맵 과(마지막으로 연 단계 — resumeTarget)와
+ * 상황 맵 퀘스트(마지막으로 열거나 끝낸 퀘스트 단계) 중 더 늦게 한 쪽 (2026-12-09 사용자: 마지막으로 공부한 곳이 상황 맵이면 상황 맵이 보이게).
+ * lessonOpen: 그 레벨 과를 지금 열 수 있는지 — 커밍순 과는 빼요. 둘 다 없으면 null
+ */
+export function lastStudyPlace(lessonOpen: (lv: number) => boolean): StudyPlace | null {
+  const t = resumeTarget();
+  const lesson = t && lessonOpen(t.lv) ? t : null;
+  const s = store.get();
+  const quest = latestQuest(s);
+  // 가짜 서버의 예시 자리(기록이 없을 때)는 연 때가 없어요 — 퀘스트를 한 번이라도 했으면 퀘스트가 이겨요
+  if (quest && (!lesson || quest.at >= (s.last?.at ?? 0))) return { kind: 'quest', map: quest.map };
+  return lesson ? { kind: 'lesson', ...lesson } : null;
+}
+
+/** 퀘스트 단계 키: '맵 id:퀘스트 번호:단계' · 초급이 아니면 끝에 '@난이도' (data/situation sceneStepKey) — 맵 id 를 읽어요 */
+const QUEST_STEP_KEY = /^([a-z][a-z0-9]*(?:-[a-z0-9]+)*):[1-9]\d{0,2}:[a-z0-9_]{1,30}(?:@\d{1,2})?$/;
+
+/** 가장 늦게 한 퀘스트: 마지막으로 연 퀘스트 단계(lastQuest) · 끝낸 퀘스트 단계(처음 끝낸 때) 중 늦은 것 */
+function latestQuest(s: Progress): LastQuest | null {
+  let best = s.lastQuest;
+  for (const [k, at] of Object.entries(s.done)) {
+    const m = QUEST_STEP_KEY.exec(k);
+    if (m && (!best || at > best.at)) best = { map: m[1], at };
+  }
+  return best;
 }
 
 /* ---- 서버 동기화 (실서버만 · api/use-learn-progress-sync) ---- */
@@ -398,7 +437,7 @@ export function connectProgressRemote(r: ProgressRemote) {
     posTimers.forEach((t) => clearTimeout(t));
     posTimers.clear();
     if (!real) return;
-    store.set((s) => ({ ...s, done: pickKeys(s.done, keepLocal), pos: pickKeys(s.pos, keepLocal), posOf: pickKeys(s.posOf, keepLocal), last: null }));
+    store.set((s) => ({ ...s, done: pickKeys(s.done, keepLocal), pos: pickKeys(s.pos, keepLocal), posOf: pickKeys(s.posOf, keepLocal), last: null, lastQuest: null }));
     ready.set(false);
   };
 }

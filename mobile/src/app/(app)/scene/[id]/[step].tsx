@@ -20,6 +20,7 @@ import { Colors } from '@/constants/theme';
 import { isSceneStep, sceneIdOf, sceneNoOf, type SceneStepId, type SceneWithContent } from '@/data/situation';
 import { ChapterGate } from '@/components/common/member-lock';
 import { isFreeChapter } from '@/state/access';
+import { setLastQuest } from '@/state/progress';
 
 const STEP_VIEW: Record<SceneStepId, (p: { sceneId: string; scene: SceneWithContent }) => ReactElement> = { mis: MissionStep, flow: FlowStep, bank: BankStep, exq: QuizStep, talk: TalkStep };
 
@@ -39,6 +40,11 @@ function SceneStepScreen() {
   const load = useScene(id);
   // 일본어 장면: 초급 요미가나 모두 · 중급 처음 나온 한자만 · 고급 없음 (빠진 읽기는 힌트에서)
   const lv = useQuizLevel(JA_LANG);
+  // 퀘스트 단계를 열면 남겨요 → 마이 '이어서 공부하기' · 알림 '나도 이어서 하기'가 이 상황 맵으로 (state/progress lastStudyPlace)
+  const openMap = load.state === 'ready' && isSceneStep(step) ? load.map.id : null;
+  useEffect(() => {
+    if (openMap) setLastQuest(openMap);
+  }, [openMap]);
   if (load.state !== 'ready' || !isSceneStep(step)) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>

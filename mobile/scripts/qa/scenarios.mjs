@@ -653,6 +653,50 @@ for (const m of SIT_MAPS) {
       }),
     );
 }
+// 마이 '연속 학습' [이어서 공부하기] · 알림 [나도 이어서 하기]: 마지막으로 공부한 곳으로 (2026-12-09 사용자: 상황 맵이면 상황 맵이 보이게).
+// 기기 진도를 심어요 — 과 단계(Lv.1 1과 대화문)와 일본어 여행 퀘스트 단계 중 하나는 1분 전 · 다른 하나는 1시간 전. 라이브러리는 처음(영어 · 스터디 맵)부터
+const CONTINUE_MAP = SIT_MAPS.find((m) => m.id === 'ja-travel');
+const seedLastStudy = (questLast) => [
+  'js',
+  `(() => { const now = Date.now(); const lessonAt = now - ${questLast ? 3600e3 : 60e3}; const questAt = now - ${questLast ? 60e3 : 3600e3};
+    const d = { done: { '1:1:pat': lessonAt - 60e3, '${CONTINUE_MAP.id}:1:mis': questAt }, pos: {}, posOf: {}, best: {}, last: { lv: 1, unit: 1, step: 'dlg', at: lessonAt }, lastQuest: null };
+    for (const p of ['pallo@linked-', 'pallo-']) { localStorage.setItem(p + 'progress', JSON.stringify({ v: 1, d })); localStorage.removeItem(p + 'library'); localStorage.setItem(p + 'mock-tutorials-done', JSON.stringify({ v: 1, d: ['FIRST_GUIDE', 'MEMBER_GUIDE'] })); }
+    return true; })()`,
+];
+/** 라이브러리 언어가 그 맵 언어(일본어) — 영어 · 일본어 여행 맵은 이름이 같아요 */
+const CONTINUE_LANG_ON = ['js', `!!document.querySelector('[aria-label="공부하는 언어 ${langKo(CONTINUE_MAP)}"]') || '라이브러리 언어가 ${langKo(CONTINUE_MAP)}가 아니에요'`];
+// '여행 맵 · 퀘스트' 머리줄은 상황 맵 탭에서 그 맵을 펼쳤을 때만 보여요 (스터디 맵 탭은 과 목록 · 웹은 탭의 aria-selected 를 안 그려요)
+const CONTINUE_SIT_EXPECT = [['url', '^/library$'], CONTINUE_LANG_ON, ['text', `${CONTINUE_MAP.title} 맵 · 퀘스트`], SIT_RAW, ...BASIC];
+SCENARIOS.push(
+  {
+    id: 'flow-streak-continue-sitmap',
+    title: `마이 '연속 학습' › 이어서 공부하기: 마지막으로 공부한 곳이 상황 맵(${langKo(CONTINUE_MAP)} ${CONTINUE_MAP.title})이면 라이브러리 상황 맵 탭에 그 맵`,
+    who: 'linked',
+    path: '/my',
+    widths: [390],
+    steps: [seedLastStudy(true), ['reload'], ['dismiss'], ['tap', '연속 학습', { wait: 1500 }], ['untilText', '이어서 공부하기'], ['shot', 'sheet'], ['tap', '이어서 공부하기', { wait: 3500 }], ['assertUrl', '^/library$'], ['shot', 'library']],
+    expect: CONTINUE_SIT_EXPECT,
+  },
+  {
+    id: 'flow-streak-continue-lesson',
+    title: "마이 '연속 학습' › 이어서 공부하기: 과 단계를 더 늦게 했으면 그 과 단계 (과가 열린 dev 빌드 · 스토어 빌드는 커밍순 과를 빼요)",
+    who: 'linked',
+    path: '/my',
+    widths: [390],
+    steps: [seedLastStudy(false), ['reload'], ['dismiss'], ['tap', '연속 학습', { wait: 1500 }], ['untilText', '이어서 공부하기'], ['tap', '이어서 공부하기', { wait: 3500 }], ['assertUrl', '^/lesson/dlg$'], ['shot', 'lesson']],
+    expect: [['url', '^/lesson/dlg$'], ['noErrors']],
+  },
+  {
+    id: 'flow-noti-continue-sitmap',
+    title: `알림 '나도 이어서 하기': 마지막으로 공부한 곳이 상황 맵(${langKo(CONTINUE_MAP)} ${CONTINUE_MAP.title})이면 라이브러리 상황 맵 탭에 그 맵`,
+    who: 'linked',
+    path: '/notifications',
+    widths: [390],
+    // 버튼 글은 '나도 이어서 하기 ›' 라서 글 일부로 눌러요
+    steps: [seedLastStudy(true), ['reload'], ['untilText', '나도 이어서 하기'], ['tap', '나도 이어서 하기', { exact: false, wait: 3500 }], ['assertUrl', '^/library$'], ['shot', 'library']],
+    expect: CONTINUE_SIT_EXPECT,
+  },
+);
 // AI 미션 대화에서 짧게 답하면 내 말 아래 피드백 칸('자연스럽게 말하기' 알약)이 칸 테두리 안에 있어요
 // (칸이 알약보다 좁아져 알약이 삐져나왔어요 · 아이폰 사파리 2026-12-07) — 영어 · 일본어 맵마다 2번 퀘스트 × 초급 · 중급 · 고급
 for (const lang of ['en', 'ja']) {
