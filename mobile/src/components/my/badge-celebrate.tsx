@@ -10,7 +10,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import type { Badge } from '@/data/my';
 import { haptic, sfx } from '@/lib/feedback';
-import { dropPopups, requestPopup } from '@/state/popup-engine';
+import { usePopups } from '@/state/popup-engine';
 
 import { BadgeShine } from './badge-shine';
 import { badgeBg } from './my-blocks';
@@ -24,14 +24,16 @@ import { badgeBg } from './my-blocks';
  */
 export function useBadgePopups() {
   const unseen = useUnseenBadges(true);
+  const popups = usePopups();
   useEffect(() => {
-    unseen.data?.forEach((b) => requestPopup({ id: `badge:${b.code}`, kind: 'badge', payload: b }));
-  }, [unseen.data]);
+    unseen.data?.forEach((b) => popups.request({ id: `badge:${b.code}`, kind: 'badge', payload: b }));
+  }, [unseen.data, popups]);
 }
 
 /** 배지 한 장 (엔진이 그려요 · 스토리도 이걸 써요). done: 다 닫힌 뒤 */
 export function BadgePopup({ payload: badge, done }: { payload: Badge; done: () => void }) {
   const markSeen = useMarkBadgesSeen();
+  const popups = usePopups();
   const [open, setOpen] = useState(true);
   // [배지 보기] — 시트가 다 닫힌 뒤 옮겨요
   const [goAll, setGoAll] = useState(false);
@@ -50,7 +52,7 @@ export function BadgePopup({ payload: badge, done }: { payload: Badge; done: () 
   const close = (toAll: boolean) => {
     if (!open) return;
     // [배지 보기] — 남은 배지는 모두 보기에서 보니 따로 띄우지 않아요
-    const rest = toAll ? dropPopups('badge').map((r) => r.payload.code) : [];
+    const rest = toAll ? popups.drop('badge').map((r) => r.payload.code) : [];
     markSeen.mutate([badge.code, ...rest]);
     setGoAll(toAll);
     setOpen(false);

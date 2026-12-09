@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
-import { fetchAiTalkQuota, replyAiTalk, startAiTalk, type AiTalkBook, type AiTalkStartBody } from '../ai-talk';
+import { fetchAiTalkQuota, MOCK_OPENING, replyAiTalk, startAiTalk, type AiTalkBook, type AiTalkStartBody } from '../ai-talk';
 import { setMockOptions } from '../mock';
 import { useAiTalk } from '../use-ai-talk';
 
@@ -19,7 +19,7 @@ afterEach(() => setMockOptions({ delayMs: 0, fail: [] }));
 let lessonNo = 0;
 /** 테스트마다 다른 과 (가짜 서버 횟수는 과마다 세요) — 대본은 Lv.1 1과 것을 쓰도록 lessonId 만 바꿔요 */
 const BOOK: AiTalkBook = { textbookId: '00000000-0000-0000-0000-000000000001', setNumber: 1 };
-const body = (lessonId = `1-1`, book: AiTalkBook | null = BOOK): AiTalkStartBody => ({ book, lessonId, partner: 'Lily', language: 'EN', sampleQuestions: ['What do you want in a good hotel room?'], patterns: ["I'd like to"] });
+const body = (lessonId = `1-1`, book: AiTalkBook | null = BOOK): AiTalkStartBody => ({ book, lessonId });
 
 describe('AI 프리토킹 API (가짜 서버)', () => {
   it('한 과에서 하루 3번까지 시작하고, 4번째는 409 예요 (다른 과는 따로 세요)', async () => {
@@ -79,14 +79,14 @@ describe('useAiTalk', () => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   });
 
-  it('시작하면 첫 질문이 대화에 들어가고 오늘 횟수가 바로 줄어요', async () => {
+  it('시작하면 첫 질문이 대화에 들어가고 오늘 횟수가 바로 줄어요 (대본 없는 과는 가짜 첫 질문)', async () => {
     const id = `91-${++lessonNo}`;
-    const hook = await renderHook(() => useAiTalk({ ...body(id), sampleQuestions: ['Q?'] }), { wrapper });
+    const hook = await renderHook(() => useAiTalk(body(id)), { wrapper });
     await waitFor(() => expect(hook.result.current.quota.data?.remaining).toBe(3));
 
     await act(async () => hook.result.current.start());
     await waitFor(() => expect(hook.result.current.started).toBe(true));
-    expect(hook.result.current.log).toEqual([{ who: 1, en: 'Q?', ko: undefined }]);
+    expect(hook.result.current.log).toEqual([{ who: 1, en: MOCK_OPENING[0], ko: MOCK_OPENING[1] }]);
     expect(hook.result.current.quota.data?.remaining).toBe(2);
   });
 

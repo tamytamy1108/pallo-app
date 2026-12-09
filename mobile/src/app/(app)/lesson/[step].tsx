@@ -117,14 +117,12 @@ function StepScreen({ D, step, resume }: { D: LessonData; step: StepDef; resume?
     const close = D.talk.lines.find((l) => !/[?？]\s*$/.test(l[0])) ?? null;
     body = <TalkView patterns={D.patterns} C={{ who: D.talk.who, lines: qs, replies: D.talk.replies, turns: 3, close }} title={stepTitle(step, D)} source={source} onFinish={(s) => finish(s)} onLeave={leaveLesson} doneLabel={doneLabel} />;
   } else if (step.id === 'talk') {
-    // AI 프리토킹: 서버 AI 와 대화 (한 과 하루 3번). 첫 질문 · 지시는 교재 세트(D.book)에 등록된 것, 교재 대본은 주제 참고용 예시 질문
+    // AI 프리토킹: 서버 AI 와 대화 (한 과 하루 3번). 첫 질문 · 지시 · 상대 이름 · 오늘의 패턴은 서버가 교재 세트(D.book)에서 읽어요
     body = (
       <AiTalkView
         book={D.book ?? null}
         lessonId={lessonContentId(D.lv, D.unit)}
         who={D.talk.who}
-        // 예시 질문은 물음표로 끝나는 줄만 (마무리 인사가 질문으로 섞이지 않게)
-        sampleQuestions={D.talk.lines.map((l) => l[0]).filter((q) => /[?？]\s*$/.test(q)).slice(0, 8)}
         patterns={D.patterns}
         title={stepTitle(step, D)}
         source={source}

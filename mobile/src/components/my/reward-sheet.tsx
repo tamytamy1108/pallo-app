@@ -14,7 +14,7 @@ import { haptic, sfx } from '@/lib/feedback';
 import { cloneAvatar, useMyAvatar } from '@/state/avatar';
 import { useMarkRewardSeen, useRewardBook } from '@/api/use-rewards';
 import { eul } from '@/state/rewards';
-import { requestPopup } from '@/state/popup-engine';
+import { usePopups } from '@/state/popup-engine';
 
 /** 보상 아이템을 입혀 본 모습 (배경은 'bg:' 키) */
 export function wearReward(a: Avatar, keys: readonly string[]): Avatar {
@@ -34,9 +34,10 @@ export function wearReward(a: Avatar, keys: readonly string[]): Avatar {
  */
 export function useRewardPopups() {
   const unseen = useRewardBook().unseen;
+  const popups = usePopups();
   useEffect(() => {
-    if (unseen) requestPopup({ id: `reward:${unseen}`, kind: 'reward', payload: unseen });
-  }, [unseen]);
+    if (unseen) popups.request({ id: `reward:${unseen}`, kind: 'reward', payload: unseen });
+  }, [unseen, popups]);
 }
 
 /**

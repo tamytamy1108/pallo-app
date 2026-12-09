@@ -372,10 +372,10 @@ paths:
       description: >
         화면: Lv.1 · 2 레슨 AI 프리토킹 — components/lesson/talk-view.tsx (api/ai-talk.ts · use-ai-talk.ts)
 
-        규칙: 한 과(lessonId '레벨-과', 예 1-1)에서 KST 하루 3번까지. ready = 그 교재 세트에 'AI 프리토킹' 첫 질문이 등록돼 있어 시작할 수 있는지
+        규칙: 한 교재 세트(textbookId · setNumber)에서 KST 하루 3번까지 — 서버가 세트로 세요(2026-12-09 · lessonId 는 보내도 쓰지 않아요). ready = 그 교재 세트에 'AI 프리토킹' 첫 질문이 등록돼 있어 시작할 수 있는지
         (app-hub 교재 퀴즈 세트 'AI 프리토킹' 탭에서 등록).
       x-status: existing
-      x-backend: MobileAiTalkController GET /app/api/v2/ai-talks/quota?lessonId=&textbookId=&setNumber= → AiTalkQuotaResponse (2026-12-01)
+      x-backend: MobileAiTalkController GET /app/api/v2/ai-talks/quota?textbookId=&setNumber= → AiTalkQuotaResponse (2026-12-01 · 세트로 세기 2026-12-09)
       x-screens:
         - components/lesson/talk-view.tsx
       x-app-code: api/ai-talk.ts · api/use-ai-talk.ts
@@ -414,10 +414,12 @@ paths:
       operationId: startAiTalk
       summary: AI 프리토킹 시작 (첫 질문)
       description: >
-        화면: components/lesson/talk-view.tsx (Lily · Logan 등 상대 이름은 앱이 보내요)
+        화면: components/lesson/talk-view.tsx
 
         규칙: 교재 퀴즈 세트(textbookId · setNumber)에 등록한 첫 질문 · 사용자 정의 프롬프트를 써요. 대화 한 번에 3번 주고받아요.
-        다 했거나 세트에 첫 질문이 없으면 409 (횟수 안 씀). sampleQuestions(0~8) · patterns(0~6)는 주제 참고용.
+        다 했거나 세트에 첫 질문이 없으면 409 (횟수 안 씀).
+        상대 이름(Lv.2 역할극 상대 화자, 없으면 첫 화자) · 언어(교재 언어) · 오늘의 패턴(세트 문형, 6개)은 서버가 세트에서 읽어요
+        (2026-12-09 — 전엔 앱이 partner · language · sampleQuestions · patterns 를 보냈어요. 옛 앱이 보내도 무시해요).
       x-status: existing
       x-backend: MobileAiTalkController POST /app/api/v2/ai-talks (AiTalkStartRequest → 201 AiTalkStartResponse{id, turns, partner, quota}) — 서버 AI(OpenAiTalkPartner) (2026-12-01)
       x-screens:
@@ -4477,6 +4479,75 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
       x-domain: lounge
+    put:
+      tags:
+        - 라운지 피드
+      operationId: editCommunityPost
+      summary: 내 글 고치기 (주제 · 글만)
+      description: >
+        화면: 글 ⋯ 메뉴(내 글) '글 고치기' → app/post/edit/[id].tsx (글쓰기 2단계와 같은 칸 components/lounge/post-text-fields)
+
+        규칙: 주제 · 글만 바꿔요 — 사진 · 사진 비율 · 지점은 그대로(바꾸려면 지우고 다시 올려요, 2026-12-09 결정).
+        제목은 서버가 글 첫 줄로 다시 채워요. 쓴 사람만 · 멤버십이 끝났으면 · 지운 글이면 409, 없는 글 404, 빈 글 · 주제 없음 · 10,000자 넘김 400.
+        응답은 고친 카드 한 장(피드 카드와 같은 모양 · 내 하트 · 스크랩 포함) — 앱은 캐시의 같은 글을 이걸로 바꿔요.
+      x-status: new
+      x-backend: "MobileCommunityPostController PUT /app/api/v2/community/posts/{id} {topic, body} → CommunityPostResponse (PostService.editTopicPost) (2026-12-09)"
+      x-screens:
+        - app/post/edit/[id].tsx
+        - components/lounge/post-card.tsx
+      x-app-code: api/community.ts editCommunityPost · api/use-community.ts useEditCommunityPost
+      parameters:
+        - $ref: "#/components/parameters/CommunityPostId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [topic, body]
+              properties:
+                topic: { type: string, enum: [DAILY, STUDY, EVENT, TRAVEL, CLUB, MEETUP] }
+                body: { type: string, maxLength: 10000 }
+      responses:
+        "200":
+          description: 고친 카드 한 장
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityPostDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: 쓴 사람이 아님("쓴 사람만 고칠 수 있어요.") · 지운 글 · 멤버십이 끝남
+      x-domain: lounge
+    delete:
+      tags:
+        - 라운지 피드
+      operationId: deleteCommunityPost
+      summary: 내 글 지우기
+      description: >
+        화면: 글 ⋯ 메뉴(내 글) '지우기' → '글을 지울까요?' 확인 → '글을 지웠어요'. 글 하나 화면에서 지우면 뒤로 가요.
+
+        규칙: 쓴 사람만(멤버십이 끝났어도 지울 수 있어요). 소프트 삭제 — 피드 · 상세에서 사라지고 상세는 404. 남의 글 · 이미 지운 글 409, 없는 글 404.
+        앱은 피드 · 저장함 · 내가 쓴 글 · 마이(내 글 수)를 다시 받아요.
+      x-status: new
+      x-backend: "MobileCommunityPostController DELETE /app/api/v2/community/posts/{id} → 204 (PostService.delete, 예전 앱과 같은 규칙) (2026-12-09)"
+      x-screens:
+        - components/lounge/post-card.tsx
+        - app/post/[id].tsx
+      x-app-code: api/community.ts deleteCommunityPost · api/use-community.ts useDeleteCommunityPost
+      parameters:
+        - $ref: "#/components/parameters/CommunityPostId"
+      responses:
+        "204":
+          description: 지웠어요
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: 남의 글 · 이미 지운 글("이미 삭제된 글이에요.")
+      x-domain: lounge
   "/community/posts/{postId}/scrap":
     post:
       tags:
@@ -7311,6 +7382,52 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: core
+  /client-version:
+    get:
+      tags:
+        - 홈
+      operationId: checkClientVersion
+      summary: 앱 버전 확인 — 업데이트 안내 · 강제 (로그인 전)
+      description: |
+        앱이 켜질 때 로그인보다 먼저 불러요. 판정은 서버가 하고 앱은 status 대로 그려요.
+        - NONE: 안내 없음
+        - OPTIONAL: 새 버전이 있어요 (닫을 수 있는 안내 · [업데이트] → storeUrl)
+        - REQUIRED: 이 버전으로는 쓸 수 없어요 (닫을 수 없는 화면 · [업데이트] → storeUrl)
+        규칙: 최소 버전 미만 = REQUIRED · 최신 미만 = 강제 업데이트 켜짐이면 REQUIRED, 아니면 OPTIONAL.
+        기준은 app-hub '시스템 점검 › 클라이언트 버전'에서 플랫폼마다 정해요(정하기 전엔 config 기본값 0.0.0 = 막지 않음).
+        버전은 앞의 숫자 세 칸만 봐요(1.2 = 1.2.0, '1.0.3-beta (45)' = 1.0.3). 알 수 없는 platform 은 web 기준. (2026-12-09)
+      x-status: new
+      x-backend: MobileClientVersionV2Controller GET /app/api/v2/client-version?platform=&version= → ClientVersionCheckV2Response {status, latestVersion, storeUrl} (2026-12-09)
+      x-screens:
+        - app/_layout.tsx
+        - components/common/update-gate.tsx
+      x-app-code: "api/client-version.ts checkClientVersion · api/use-client-version.ts useClientVersionCheck — 켤 때 한 번(폰만, 웹은 안 물어요), 스플래시 동안 최대 2초 기다리고 실패하면 막지 않아요. REQUIRED 는 앱 대신 UpdateRequiredScreen, OPTIONAL 은 켤 때 한 번 '새 버전이 나왔어요'(나중에 = 이번에 켠 동안 다시 안 물음), storeUrl 이 비었으면 REQUIRED 는 스토어에서 찾으라는 글만 · OPTIONAL 은 안 물어요 (2026-12-09)"
+      security: []
+      parameters:
+        - name: platform
+          in: query
+          required: true
+          schema: { type: string, enum: [android, ios, web] }
+          description: expo Platform.OS 그대로
+        - name: version
+          in: query
+          required: true
+          schema: { type: string, example: 1.0.3 }
+          description: 앱 버전 (expo-application nativeApplicationVersion 등)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, latestVersion, storeUrl]
+                properties:
+                  status: { type: string, enum: [NONE, OPTIONAL, REQUIRED] }
+                  latestVersion: { type: string, description: 스토어 최신 버전 — 안내 문구용 }
+                  storeUrl: { type: string, description: "업데이트 버튼이 여는 스토어 주소 — 서버 설정(SSM). 설정 전 · web 이면 빈 문자열이라 앱은 버튼을 숨겨요" }
+        '400':
+          description: 버전을 읽을 수 없거나 platform · version 이 빠짐 — message "앱 버전을 읽을 수 없어요."
   /popups:
     get:
       tags:
@@ -17959,7 +18076,7 @@ components:
             type: string
     AiTalkStartRequest:
       type: object
-      required: [textbookId, setNumber, lessonId, partner, language, patterns]
+      required: [textbookId, setNumber]
       properties:
         textbookId:
           type: string
@@ -17970,25 +18087,8 @@ components:
           maximum: 99
         lessonId:
           type: string
-          description: 과 콘텐츠 id '레벨-과' — 하루 횟수 제한의 단위
+          description: 과 콘텐츠 id '레벨-과' — 옛 칸, 서버는 쓰지 않아요(하루 횟수는 세트로 세요)
           example: 1-1
-        partner:
-          type: string
-          maxLength: 30
-          example: Lily
-        language:
-          type: string
-          enum: [EN, JA]
-        sampleQuestions:
-          type: array
-          maxItems: 8
-          items:
-            type: string
-        patterns:
-          type: array
-          maxItems: 6
-          items:
-            type: string
     AiTalkStart:
       type: object
       required: [id, turns, partner, quota]

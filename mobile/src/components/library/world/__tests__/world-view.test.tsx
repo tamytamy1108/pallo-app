@@ -4,7 +4,7 @@
  * 돌아올 때 이 지도가 맨 앞이 아니면 다시 붙이기를 미뤄서, 전엔 그동안 그려진 걸로 남아 죽은 판 위에서 카드가 열리고 지도가 돌았어요.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AppState, Platform, type AppStateStatus } from 'react-native';
+import { AppState, Platform, StyleSheet, type AppStateStatus } from 'react-native';
 
 import { askFocus, mapGlass } from '../map-glass';
 import type { Host } from '../stage';
@@ -135,17 +135,33 @@ it('그려지기 전엔 누르기 · 알약을 받지 않고, 그려지면 기�
   expect(s.tap).toHaveBeenCalledWith(120, 80);
 });
 
-it('안드로이드: 앱이 내려가면 안 그려진 걸로 — 맨 앞이 아닌 채 돌아와도 누르기 · 알약은 판을 다시 붙여 그린 뒤에', async () => {
+/** 끌기 (움직임 40px) */
+const dragMap = () =>
+  act(async () => {
+    const pan = screen.getByTestId('world-pan');
+    const at = (x: number) => ({ ...touch, nativeEvent: { ...touch.nativeEvent, pageX: x }, touchHistory: { ...touch.touchHistory, touchBank: [{ ...touch.touchHistory.touchBank[0], currentPageX: x, currentTimeStamp: 2, previousPageX: 120 }] } });
+    fireEvent(pan, 'responderGrant', touch);
+    fireEvent(pan, 'responderMove', at(160));
+    fireEvent(pan, 'responderRelease', at(160));
+  });
+const labelsShown = () => StyleSheet.flatten(screen.getByTestId('world-labels').props.style).opacity !== 0;
+
+it('안드로이드: 앱이 내려가도 이름표 · 팔로로는 그대로 (권한 창 · 공유 창 뒤 지도) · 맨 앞이 아닌 채 돌아오면 판을 다시 붙여 그릴 때까지 누르기 · 끌기 · 알약을 미뤄요', async () => {
   jest.replaceProperty(Platform, 'OS', 'android');
   const { show, ask } = await mount('wv-android-back');
   await tick();
   const s = mockStages[0];
   expect(s.draw).toHaveBeenCalled();
   await act(async () => appState?.('background'));
-  // 돌아올 때 이 지도는 맨 앞이 아니에요 (다른 지도를 미리 만드는 중) → 판을 다시 붙이지 않아요
+  expect(labelsShown()).toBe(true);
+  // 돌아올 때 이 지도는 맨 앞이 아니에요 (다른 지도를 미리 만드는 중) → 판을 다시 붙이지 않아요 (사라진 판 그대로)
   await show(false);
   await act(async () => appState?.('active'));
+  await tapMap();
+  await dragMap();
   await ask(3);
+  expect(s.tap).not.toHaveBeenCalled();
+  expect(s.drag).not.toHaveBeenCalled();
   expect(s.focusNo).not.toHaveBeenCalled();
   await show(true);
   await tick();
@@ -153,14 +169,31 @@ it('안드로이드: 앱이 내려가면 안 그려진 걸로 — 맨 앞이 아
   expect(s.rebind).toHaveBeenCalledTimes(1);
   expect(s.focusNo.mock.calls).toEqual([[3]]);
   expect(s.focusNo.mock.invocationCallOrder[0]).toBeGreaterThan(s.rebind.mock.invocationCallOrder[0]);
+  await tapMap();
+  await dragMap();
+  expect(s.tap).toHaveBeenCalledTimes(1);
+  expect(s.drag).toHaveBeenCalled();
 });
 
-it('안드로이드: 판이 사라진 동안 누른 지도는 아무것도 안 해요', async () => {
+it('안드로이드: 만드는 중에 앱이 내려가고 맨 앞이 아닌 채 돌아와 그 사이 다 그려져도, 판을 다시 붙여 그리기 전엔 누르기 · 알약을 미뤄요', async () => {
   jest.replaceProperty(Platform, 'OS', 'android');
-  await mount('wv-android-gone');
-  await tick();
+  const { show, ask } = await mount('wv-android-building');
+  await act(async () => jest.advanceTimersByTime(0));
   const s = mockStages[0];
+  expect(s.draw).not.toHaveBeenCalled();
   await act(async () => appState?.('background'));
+  await show(false);
+  await act(async () => appState?.('active'));
+  await tick();
+  // 준비가 끝나 첫 그림을 그렸지만 판은 사라진 그대로예요
+  expect(s.draw).toHaveBeenCalled();
   await tapMap();
+  await ask(5);
   expect(s.tap).not.toHaveBeenCalled();
+  expect(s.focusNo).not.toHaveBeenCalled();
+  await show(true);
+  await tick();
+  expect(s.rebind).toHaveBeenCalledTimes(1);
+  expect(s.focusNo.mock.calls).toEqual([[5]]);
+  expect(s.focusNo.mock.invocationCallOrder[0]).toBeGreaterThan(s.rebind.mock.invocationCallOrder[0]);
 });

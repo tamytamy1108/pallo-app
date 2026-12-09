@@ -37,6 +37,16 @@ it('여는 함수가 그릴 때마다 새로 와도(화면에 바로 쓴 함수)
   expect(open.mock.calls).toEqual([[6, 0]]);
 });
 
+it('지금은 못 연다고(false) 하면 요청을 남겨 두었다가 열 수 있을 때 한 번 열어요', async () => {
+  const open = jest.fn();
+  const { rerender } = await renderHook(({ can }: { can: boolean }) => useMapAsk('travel', true, (no) => (can ? open(no) : false)), { initialProps: { can: false } });
+  await act(async () => askFocus('travel', 7));
+  expect(open).not.toHaveBeenCalled();
+  await rerender({ can: true });
+  await rerender({ can: true });
+  expect(open.mock.calls).toEqual([[7]]);
+});
+
 it('누를 때마다 한 번씩 · 이 지도가 생기기 전에 누른 알약 · 다른 지도 알약은 열지 않아요', async () => {
   askFocus('travel', 2);
   const open = jest.fn();

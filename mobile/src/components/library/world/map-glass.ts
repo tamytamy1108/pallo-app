@@ -19,15 +19,14 @@ export const askFocus = (id: string, no: number) => mapGlass.set((s) => ({ ...s,
 /**
  * 왼쪽 아래 이름 알약 요청을 이 지도(id)에서 받아요 — 누를 때마다 한 번만, 이 지도가 생긴 뒤 누른 것만 (3D · 2D 지도 같아요).
  * ready 가 아니면(지도가 아직 안 그려짐 · 안 보임) 기다렸다가 ready 가 되면 열어요. 요청은 지도에 남아 있어서, 전엔 지도가 다시 보일 때마다
- * 닫은 카드가 또 열렸어요 (리뷰 2026-12-09)
+ * 닫은 카드가 또 열렸어요 (리뷰 2026-12-09). open 이 false 를 돌려주면(지금은 못 열어요) 요청을 남겨 두고 다음 그리기 때 다시 해요
  */
-export function useMapAsk(id: string, ready: boolean, open: (no: number) => void) {
+export function useMapAsk(id: string, ready: boolean, open: (no: number) => boolean | void) {
   const ask = mapGlass.useStore((s) => s.ask);
   const done = useRef(ask?.at ?? 0);
   useEffect(() => {
     if (!ready || !ask || ask.id !== id || ask.at === done.current) return;
-    done.current = ask.at;
-    open(ask.no);
+    if (open(ask.no) !== false) done.current = ask.at;
   }, [ask, id, ready, open]);
 }
 

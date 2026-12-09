@@ -129,6 +129,9 @@ export type CommunityPostWriteBody = {
   branchCode: string;
 };
 
+/** 글 고치기 본문 (PUT /community/posts/{id}) — 주제와 글만. 사진 · 사진 비율 · 지점은 고치지 않아요 (바꾸려면 지우고 다시 써요) */
+export type CommunityPostEditBody = { topic: CommunityTopic; body: string };
+
 /** 글을 올릴 수 있는 지점 (내 활성 멤버십 지점) */
 export type WritableBranch = { code: string; name: string };
 
@@ -156,6 +159,8 @@ export type CommunityMockServer = {
   likers: (postId: string) => CommunityLikers;
   comments: (postId: string) => CommunityCommentList;
   write: (body: CommunityPostWriteBody, local: CommunityPostWriteLocal) => CommunityPost;
+  edit: (postId: string, body: CommunityPostEditBody) => CommunityPost;
+  remove: (postId: string) => void;
   writableBranches: () => WritableBranch[];
   addComment: (postId: string, content: string, parentId: string | null) => CommunityComment;
   likeComment: (postId: string, commentId: string) => CommunityComment;
@@ -175,6 +180,10 @@ const empty: CommunityMockServer = {
   write: () => {
     throw new Error('가짜 서버가 아직 없어요');
   },
+  edit: () => {
+    throw new Error('가짜 서버가 아직 없어요');
+  },
+  remove: () => undefined,
   writableBranches: () => [],
   addComment: () => {
     throw new Error('가짜 서버가 아직 없어요');
@@ -252,6 +261,18 @@ export function fetchWritableBranches({ signal }: Opts = {}): Promise<WritableBr
 export function writeCommunityPost(body: CommunityPostWriteBody, local: CommunityPostWriteLocal): Promise<CommunityPost> {
   if (apiConfig.useMock) return mock('communityWritePost', () => mockServer.write(body, local));
   return http.post('/community/posts', body);
+}
+
+/** PUT /community/posts/{id} — 내 글 고치기(주제 · 글만). 고친 카드 한 장을 돌려줘요. 남의 글 · 지운 글 · 멤버십이 끝났으면 409 */
+export function editCommunityPost(postId: string, body: CommunityPostEditBody): Promise<CommunityPost> {
+  if (apiConfig.useMock) return mock('communityEditPost', () => mockServer.edit(postId, body));
+  return http.put(postPath(postId), body);
+}
+
+/** DELETE /community/posts/{id} — 내 글 지우기. 204, 남의 글 · 이미 지운 글이면 409 */
+export function deleteCommunityPost(postId: string): Promise<void> {
+  if (apiConfig.useMock) return mock('communityDeletePost', () => mockServer.remove(postId));
+  return http.delete(postPath(postId));
 }
 
 /** POST /community/posts/{id}/like — 누를 때마다 켜고 꺼요 */

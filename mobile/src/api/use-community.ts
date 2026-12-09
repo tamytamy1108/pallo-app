@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import type { Comment } from '@/components/common/comments-sheet';
 import { LG_C, LG_LIKERS, nameHash, type AllSub, type ComSub, type Post, type PostCat } from '@/data/lounge';
-import { addPost, addPostComment, findItem, getLounge, postComments, setPostComments, toggleLike, toggleSave, useLounge } from '@/data/lounge-store';
+import { addPost, addPostComment, editPost, findItem, getLounge, postComments, removePost, setPostComments, toggleLike, toggleSave, useLounge } from '@/data/lounge-store';
 import type { PhotoFraming } from '@/lib/photo-framing';
 import { agoLabel, parseAgo, whenLabel } from '@/lib/when';
 import { getMe } from '@/state/me';
@@ -18,7 +18,9 @@ import { getMe } from '@/state/me';
 import {
   addCommunityComment,
   deleteCommunityComment,
+  deleteCommunityPost,
   editCommunityComment,
+  editCommunityPost,
   fetchCommunityComments,
   fetchCommunityLikers,
   fetchCommunityPost,
@@ -338,6 +340,41 @@ export function useWriteCommunityPost() {
   });
 }
 
+/**
+ * 내 글 고치기 — 주제 · 글만 (사진 · 지점은 그대로). 서버가 준 고친 카드로 피드 · 글 하나 · 저장함 · 내가 쓴 글 캐시를 바로 바꾸고,
+ * 주제가 바뀌면 주제 탭 목록이 달라지니 커뮤니티 · 추천 피드를 다시 받아요.
+ */
+export function useEditCommunityPost() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, cat, text }: { id: string; cat: PostCat; text: string }) => editCommunityPost(id, { topic: TOPIC_OF[cat], body: text }),
+    onSuccess: (post) => {
+      patchCachedPost(queryClient, post.id, () => post);
+      return queryClient.invalidateQueries({ queryKey: ['community', 'posts'] });
+    },
+  });
+}
+
+/**
+ * 내 글 지우기 — 다 되면 그 글 하나는 캐시에서 빼고, 피드 · 저장함 · 내가 쓴 글 · 마이(내 글 수)를 다시 받아요.
+ * 글 하나 화면에서 지웠으면 화면이 먼저 뒤로 가요 (components/lounge/post-card · onDeleted).
+ */
+export function useDeleteCommunityPost() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteCommunityPost(id),
+    onSuccess: (_, id) => {
+      queryClient.removeQueries({ queryKey: communityPostKey(id) });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['community', 'posts'] }),
+        queryClient.invalidateQueries({ queryKey: SAVED_POSTS_KEY }),
+        queryClient.invalidateQueries({ queryKey: MY_POSTS_KEY }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
+      ]);
+    },
+  });
+}
+
 /* ───────── 댓글 ───────── */
 
 /** 댓글 창 목록 — 창을 열었을 때만 받아요 */
@@ -576,6 +613,16 @@ setCommunityMock({
     };
     addPost(post);
     return mockPostDto(post);
+  },
+  edit: (id, body) => {
+    // 실서버처럼 내 글만 · 주제와 글만 바꿔요
+    if (!mockPost(id).mine) throw new Error('쓴 사람만 고칠 수 있어요.');
+    editPost(id, CAT_OF[body.topic], body.body);
+    return mockPostDto(mockPost(id));
+  },
+  remove: (id) => {
+    if (!mockPost(id).mine) throw new Error('작성자만 삭제할 수 있습니다.');
+    removePost(id);
   },
   writableBranches: () => MOCK_BRANCHES,
   addComment: (id, content, parentId) => {

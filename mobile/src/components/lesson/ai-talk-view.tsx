@@ -21,14 +21,14 @@ import type { Shown } from '@/lib/ai-coach';
  * 레슨 AI 프리토킹 (/lesson/talk): 교재 세트(book)에 등록된 첫 질문으로 시작하고, 내가 대답할 때마다 서버 AI 의 반응 ·
  * 피드백 · 다음 질문을 받아요 (api/use-ai-talk). 3번 주고받으면 끝나고, 끝 화면에 AI 가 고친 문장이 보여요.
  * 한 과에서 하루 3번까지 — 시작 전 화면에서 남은 횟수를 보여 주고, 다 했으면 시작할 수 없어요.
- * 세트에 첫 질문이 없으면(quota.ready=false) '준비 중'이라 시작할 수 없어요. 교재 대본은 주제 참고용 예시 질문으로만 보내요.
+ * 세트에 첫 질문이 없으면(quota.ready=false) '준비 중'이라 시작할 수 없어요. 상대 이름 · 언어 · 오늘의 패턴은 서버가 세트에서 읽어요 —
+ * who · patterns 는 화면에 보여 주기만 해요. 일본어 대화인지는 서버가 준 첫 질문으로 알아요.
  * 준비 중이거나 오늘 횟수를 다 썼으면 [대본 대화로 연습하기](onPractice)로 교재 대본 대화를 해서 이 단계를 끝낼 수 있어요 — 본학습 · 과 완료가 막히지 않게.
  */
 export function AiTalkView({
   book,
   lessonId,
   who,
-  sampleQuestions,
   patterns,
   title,
   source,
@@ -44,7 +44,6 @@ export function AiTalkView({
   /** 과 콘텐츠 id '레벨-과' — 하루 횟수의 단위 */
   lessonId: string;
   who: string;
-  sampleQuestions: string[];
   patterns: TalkPattern[];
   title: string;
   source: string;
@@ -52,8 +51,8 @@ export function AiTalkView({
   onFinish: (s: TalkScore) => void;
   onLeave: () => void;
 }) {
-  const ja = isJaText(sampleQuestions[0]);
-  const talk = useAiTalk({ book, lessonId, partner: who, language: ja ? 'JA' : 'EN', sampleQuestions, patterns: patterns.map((p) => p.short) });
+  const talk = useAiTalk({ book, lessonId });
+  const ja = isJaText(talk.log[0]?.en);
   // 끝 화면: 서버가 고친 문장(바른 문장)에서 AI 자연스럽게 말하기를 답마다 한 번 받아요 (사용자 요청 2026-12-07 · 영어 · 일본어)
   const better = useAiCoach(
     talk.timeline.map((it) => ({ text: fixedText(it.parts), ja, question: it.q, model: talk.examplesByQ[it.q]?.[0], stepId: 'lesson-ai-talk' })),
