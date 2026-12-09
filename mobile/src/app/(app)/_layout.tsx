@@ -31,6 +31,7 @@ export default function AppLayout() {
       <Stack.Screen name="me/profile/[id]" options={SCREEN.overlay} />
       <Stack.Screen name="challenge/new" options={SCREEN.overlay} />
       <Stack.Screen name="compose" options={SCREEN.overlay} />
+      <Stack.Screen name="post/edit/[id]" options={SCREEN.overlay} />
       <Stack.Screen name="club/new" options={SCREEN.overlayFade} />
       <Stack.Screen name="meet/new" options={SCREEN.overlayFade} />
       <Stack.Screen name="trip/[id]" options={SCREEN.overlay} />

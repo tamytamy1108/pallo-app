@@ -48,7 +48,7 @@ export const ManyComments: Story = {
     for (let i = 0; i < 12; i++) addPostComment(p1, getMe().name, `댓글 ${i + 1}번째 — 저도 다음 세션에 써 볼게요!`);
   }),
 };
-/** 내가 올린 글 (내 이름 · 내가 꾸민 얼굴 · 올린 사진 2장 · 세로 비율) */
+/** 내가 올린 글 (내 이름 · 내가 꾸민 얼굴 · 올린 사진 2장 · 세로 비율) — ⋯ 를 누르면 신고 · 차단 대신 글 고치기 · 지우기 */
 export const OwnPost: Story = {
   render: (args) => (
     <PostCard

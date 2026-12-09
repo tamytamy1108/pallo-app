@@ -20,8 +20,10 @@ import { MyAvatarSync } from '@/api/use-my-avatar';
 import { ForegroundPushBanner } from '@/api/use-foreground-push';
 import { PushOpenNavigator } from '@/api/use-push-open';
 import { useSession } from '@/api/session';
+import { useClientVersionCheck } from '@/api/use-client-version';
 import { preloadAllAvatarArt, preloadMyAvatar } from '@/components/character/preload-art';
 import { TrialGuideHost } from '@/components/common/trial-guide';
+import { UpdateAvailablePrompt, UpdateRequiredScreen } from '@/components/common/update-gate';
 import { TutorialHost } from '@/components/tutorial/tutorial-host';
 import { DevNotch } from '@/components/dev-notch';
 import { AppCrash, ScreenCrash } from '@/components/ui/crash-view';
@@ -97,7 +99,9 @@ function RootNavigator() {
       alive = false;
     };
   }, []);
-  const ready = (loaded || !!fontError) && artReady && session.status !== 'restoring';
+  // 앱 버전 확인 (GET /client-version, 판정은 서버) — 스플래시 동안 최대 2초 기다려요. 실패하면 막지 않아요 (api/use-client-version)
+  const version = useClientVersionCheck();
+  const ready = (loaded || !!fontError) && artReady && session.status !== 'restoring' && version.settled;
 
   useEffect(() => {
     if (!ready) return;
@@ -109,6 +113,16 @@ function RootNavigator() {
   }, [ready]);
 
   if (!ready) return null;
+
+  // 업데이트해야 쓸 수 있는 버전이면 앱 대신 업데이트 화면만 (components/common/update-gate)
+  if (version.check?.status === 'REQUIRED') {
+    return (
+      <GestureHandlerRootView style={styles.root}>
+        <StatusBar style="dark" />
+        <UpdateRequiredScreen check={version.check} />
+      </GestureHandlerRootView>
+    );
+  }
 
   const signedIn = session.status === 'signedIn';
   const onboarding = signedIn && session.needsOnboarding;
@@ -147,6 +161,8 @@ function RootNavigator() {
         <StartCurtainHost />
         {/* 어디서든 부르는 공통 창: 토스트 · 비회원 체험 안내 */}
         <TrialGuideHost />
+        {/* 새 버전이 있으면(서버 판정 OPTIONAL) 켤 때 한 번 '새 버전이 나왔어요' — 로그인 전에도 */}
+        <UpdateAvailablePrompt check={version.check} />
         <ToastHost />
         {/* 푸시 배너 (지점 연동 결과 · 앱이 켜져 있을 때 온 푸시): 어느 화면에 있어도 위에서 내려와요 */}
         <PushBannerHost />

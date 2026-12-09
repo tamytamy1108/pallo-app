@@ -178,7 +178,11 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
   const [drawn, setDrawn] = useState(false);
   const drawnNow = useRef(false);
   // 왼쪽 아래 이름 알약을 누르면 (보이는 이 지도만) 그 정류장을 열어요 — 누를 때마다 한 번만 · 지도가 그려져 있을 때 (안 그려졌으면 그려진 뒤에)
-  useMapAsk(id, drawn && active && visible, (no) => stage.current?.focusNo(no));
+  // 판이 사라진 동안(안드로이드 · 다시 붙이기 전)은 미뤄 두었다가(false) 다시 그려진 뒤에 열어요
+  useMapAsk(id, drawn && active && visible, (no) => {
+    if (gone.current || !stage.current) return false;
+    stage.current.focusNo(no);
+  });
   const building = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** 첫 그림 준비를 나눠 하는 중 (다음 조각 프레임) */
   const prepping = useRef(0);
@@ -260,13 +264,10 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
   // 숨은 지도(active=false)는 보일 차례가 올 때 붙여요 — 돌아올 때 숨은 지도까지 한꺼번에 붙이면 멈칫해요
   useEffect(() => {
     const set = (appActive: boolean) => {
-      if (!appActive && Platform.OS === 'android') {
-        gone.current = true;
-        // 판이 사라져요 → 다시 붙여 그릴 때까지 안 그려진 걸로: 그 사이 끌기 · 누르기 · 알약을 받지 않아요
-        // (돌아올 때 이 지도가 맨 앞이 아니면 다시 붙이기를 미뤄서, 그동안 그려진 걸로 남아 있었어요 · 리뷰 2026-12-09)
-        drawnNow.current = false;
-        setDrawn(false);
-      } else if (gone.current && appActive && focused && active && stage.current) {
+      // 판이 사라져요 (gone) → 다시 붙여 그릴 때까지 끌기 · 누르기 · 알약 · 점프를 받지 않아요. 이름표 · 팔로로는 그대로 두어요 —
+      // 안드로이드는 권한 창 · 공유 창이 떠도 앱이 내려간 걸로 알려서, 그때 숨기면 창 뒤 지도에서 사라져 보여요 (리뷰 2026-12-09)
+      if (!appActive && Platform.OS === 'android') gone.current = true;
+      else if (gone.current && appActive && focused && active && stage.current) {
         gone.current = false;
         if (host.current) host.current.paused = true;
         drawnNow.current = false;
@@ -425,13 +426,14 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
       onPanResponderGrant: (e) => {
         drag.current = { x: e.nativeEvent.locationX, y: e.nativeEvent.locationY, lastDx: 0 };
       },
-      // 지도가 안 그려진 동안(도는 표시 · 안드로이드에서 판을 다시 붙이는 중)엔 끌기 · 누르기를 받지 않아요 — 그 사이 끈 만큼 다시 그려질 때 훌쩍 돌았어요 (리뷰 2026-12-09)
+      // 지도가 안 그려졌거나(도는 표시) 판이 사라진 동안(안드로이드 · 다시 붙이기 전)엔 끌기 · 누르기를 받지 않아요 —
+      // 그 사이 끈 만큼 다시 그려질 때 훌쩍 돌았어요 (리뷰 2026-12-09)
       onPanResponderMove: (_, g) => {
-        if (drawnNow.current) stage.current?.drag(g.dx - drag.current.lastDx);
+        if (drawnNow.current && !gone.current) stage.current?.drag(g.dx - drag.current.lastDx);
         drag.current.lastDx = g.dx;
       },
       onPanResponderRelease: (_, g) => {
-        if (!drawnNow.current) return;
+        if (!drawnNow.current || gone.current) return;
         if (Math.hypot(g.dx, g.dy) <= 6) stage.current?.tap(drag.current.x, drag.current.y);
         stage.current?.release();
       },
@@ -445,7 +447,8 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
   // hop 은 at 으로만 구분해요 (같은 점프인데 객체만 새것이면 다시 뛰지 않게) — 내용은 ref 로 읽어요
   useEffect(() => {
     const h = hopNow.current;
-    if (!h || !hopReady || hopDone.current === hopAt) return;
+    // 판이 사라진 동안은 미뤄요 — 다시 붙여 그리면(drawn 이 꺼졌다 켜짐) 이 효과가 다시 돌아요
+    if (!h || !hopReady || hopDone.current === hopAt || gone.current) return;
     hopDone.current = hopAt;
     const { from, to } = h;
     hopTimers.current.push(
@@ -498,7 +501,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
       {size && <SafeGLView key={glKey} style={styles.fill} onContextCreate={onContextCreate} msaaSamples={lite ? 0 : 2} />}
       <View testID="world-pan" style={styles.fill} {...pan.panHandlers} accessible={false} />
       {/* 이름표 · 팔로로는 3D 가 그려진 뒤에 (그 전엔 빈 판 위에 떠 보여요) */}
-      <View style={[styles.fill, !drawn && styles.hidden]} pointerEvents="none">
+      <View testID="world-labels" style={[styles.fill, !drawn && styles.hidden]} pointerEvents="none">
         {labels.map((spec, i) => (
           <WorldLabel key={i} i={i} spec={spec} xy={xy} zoomed={zoomed} frameW={size?.w ?? 0} />
         ))}

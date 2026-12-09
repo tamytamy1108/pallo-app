@@ -1,17 +1,19 @@
 /**
  * 레슨 AI 프리토킹 API — 백엔드 `MobileAiTalkController` (`/app/api/v2/ai-talks`).
  * - GET  /ai-talks/quota?lessonId=1-1&textbookId=&setNumber=
- *                                       오늘 이 과의 횟수 { limit, used, remaining, ready } — 한 과에서 KST 하루 3번.
+ *                                       오늘 이 과의 횟수 { limit, used, remaining, ready } — 한 과(교재 세트)에서 KST 하루 3번.
+ *                                       서버는 교재 세트로 세고 lessonId 는 쓰지 않아요(2026-12-09). 옛 서버와 맞추려고 계속 보내요.
  *                                       ready = 그 교재 세트에 'AI 프리토킹' 첫 질문이 등록돼 있어 시작할 수 있는지
- * - POST /ai-talks                      대화 시작 { textbookId, setNumber, lessonId, partner, language, sampleQuestions, patterns }
+ * - POST /ai-talks                      대화 시작 { textbookId, setNumber, lessonId }
  *                                       → 201 { id, turns, partner(교재에 등록된 첫 질문 + AI 번역 · 예시 답), quota }.
  *                                       다 했거나 세트에 첫 질문이 없으면 409(횟수 안 써요)
  * - POST /ai-talks/:id/replies          대답 하나 { text } → 반응 · 피드백 · 다음 말(다시 묻기 · 다음 질문 · 끝나면 마무리 인사)
  *                                       · 끝나면 교정. 끝났거나 앞 답을 처리 중이면 409, AI 실패면 503(같은 대답을 다시 보내면 돼요)
  * 첫 질문 · AI 지시(프롬프트)는 콘솔 교재 퀴즈 세트의 'AI 프리토킹'에 등록한 것을 서버가 써요 — 과마다 어느 세트인지는
- * 과 데이터의 book(교재 id · 세트 번호)이에요. 레슨 콘텐츠가 아직 서버에 없어서 상대 이름 · 예시 질문 · 오늘의 패턴은 앱이 보내요.
- * 가짜 서버는 교재 대본(data/lessons talk)이 있는 과(또는 교재 id 를 보낸 과)를 등록된 것으로 보고 대본 첫 줄을 첫 질문으로 써요.
- * 등급은 규칙(lib/words gradeTalk)으로 매겨요.
+ * 과 데이터의 book(교재 id · 세트 번호)이에요. 상대 이름 · 언어 · 오늘의 패턴도 서버가 그 세트와 교재에서 읽어요(2026-12-09 —
+ * 전엔 앱이 보냈어요). 앱은 어느 세트 · 어느 과인지만 보내요.
+ * 가짜 서버는 교재 대본(data/lessons talk)이 있는 과(또는 교재 id 를 보낸 과)를 등록된 것으로 보고 대본 첫 줄을 첫 질문으로,
+ * 앱에 든 과의 패턴으로 등급을 매겨요(lib/words gradeTalk). 대본이 없는 과는 MOCK_OPENING 으로 시작해요.
  */
 import { getLesson } from '@/data/lessons';
 import { dayKey } from '@/state/today-goal';
@@ -40,10 +42,6 @@ export type AiTalkStartBody = {
   book: AiTalkBook | null;
   /** 과 콘텐츠 id '레벨-과' (api/learn lessonContentId) */
   lessonId: string;
-  partner: string;
-  language: 'EN' | 'JA';
-  sampleQuestions: string[];
-  patterns: string[];
 };
 
 /** 백엔드 AiTalkStartResponse */
@@ -75,27 +73,9 @@ export function fetchAiTalkQuota(lessonId: string, book: AiTalkBook | null, { si
   return http.get('/ai-talks/quota', { query: { lessonId, textbookId: book?.textbookId, setNumber: book?.setNumber }, signal });
 }
 
-/**
- * 서버가 받는 크기(AiTalkStartRequest)로 맞춰요 — 상대 이름 30자 · 예시 질문 8개(200자) · 패턴 6개(60자), 빈 글은 빼요.
- * 콘솔 교재는 패턴 8개 · 화자 이름 40자까지 적을 수 있어서 그대로 보내면 400 으로 대화를 못 열어요.
- */
-const clip = (list: string[], count: number, length: number) =>
-  list
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, count)
-    .map((s) => s.slice(0, length));
-
-export function startAiTalk({ book, ...rest }: AiTalkStartBody): Promise<AiTalkStart> {
-  if (apiConfig.useMock) return mock('aiTalkStart', () => mockStart({ book, ...rest }));
-  return http.post('/ai-talks', {
-    ...rest,
-    partner: rest.partner.trim().slice(0, 30),
-    sampleQuestions: clip(rest.sampleQuestions, 8, 200),
-    patterns: clip(rest.patterns, 6, 60),
-    textbookId: book?.textbookId ?? null,
-    setNumber: book?.setNumber ?? null,
-  });
+export function startAiTalk({ book, lessonId }: AiTalkStartBody): Promise<AiTalkStart> {
+  if (apiConfig.useMock) return mock('aiTalkStart', () => mockStart({ book, lessonId }));
+  return http.post('/ai-talks', { textbookId: book?.textbookId ?? null, setNumber: book?.setNumber ?? null, lessonId });
 }
 
 export function replyAiTalk({ id, text }: { id: string; text: string }): Promise<AiTalkReply> {
@@ -107,10 +87,13 @@ export function replyAiTalk({ id, text }: { id: string; text: string }): Promise
 
 const quotaOf = (used: number, ready: boolean): AiTalkQuota => ({ limit: AI_TALK_DAILY_LIMIT, used, remaining: Math.max(0, AI_TALK_DAILY_LIMIT - used), ready });
 
-const scriptOf = (lessonId: string) => {
+const lessonOf = (lessonId: string) => {
   const [lv, unit] = lessonId.split('-').map(Number);
-  return getLesson(lv, unit)?.talk ?? null;
+  return getLesson(lv, unit) ?? null;
 };
+const scriptOf = (lessonId: string) => lessonOf(lessonId)?.talk ?? null;
+/** 대본이 없는 과의 가짜 첫 질문 */
+export const MOCK_OPENING: [string, string] = ['What did you do today?', '오늘 뭐 했어요?'];
 /** 가짜 서버의 '세트에 첫 질문이 등록돼 있음' — 대본이 있는 과이거나 교재 id 를 보냈으면 */
 const mockReady = (lessonId: string, book: AiTalkBook | null) => scriptOf(lessonId) != null || book != null;
 
@@ -136,8 +119,9 @@ function mockStart(body: AiTalkStartBody): AiTalkStart {
   if (used >= AI_TALK_DAILY_LIMIT)
     throw new ApiError({ kind: 'client', status: 409, code: 'illegal_operation', message: `오늘은 이 과의 AI 대화를 ${AI_TALK_DAILY_LIMIT}번 다 했어요. 내일 다시 이야기해요!` });
   const talk = scriptOf(body.lessonId);
-  const lines: [string, string][] = talk?.lines ?? body.sampleQuestions.map((q) => [q, '']);
-  const t: MockTalk = { lines, replies: talk?.replies ?? [], patterns: body.patterns, turns: 3, answered: 0, retried: false, answers: [] };
+  const lines: [string, string][] = talk?.lines.length ? talk.lines : [MOCK_OPENING];
+  const patterns = (lessonOf(body.lessonId)?.patterns ?? []).map((p) => p.short);
+  const t: MockTalk = { lines, replies: talk?.replies ?? [], patterns, turns: 3, answered: 0, retried: false, answers: [] };
   const id = `mock-talk-${Date.now()}-${mockTalks.size}`;
   mockTalks.set(id, t);
   mockStarts.set(`${dayKey()}:${body.lessonId}`, used + 1);

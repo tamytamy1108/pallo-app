@@ -13,9 +13,8 @@ import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import type { PopupBackground, LaunchPopup as Popup } from '@/data/home';
-import { createStore } from '@/lib/store';
 import { Popup as PopupFrame } from '@/components/ui/popup';
-import { requestPopup } from '@/state/popup-engine';
+import { usePopups, type PopupHide } from '@/state/popup-engine';
 
 import { nowDate } from './attendance';
 import { LineIcon } from './icons';
@@ -48,38 +47,29 @@ function hrefOf(p: Popup): Href {
   }
 }
 
-const today = () => {
-  const d = nowDate();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-// '오늘은 그만 보기': 팝업 id → 누른 날짜. 기기에 남아서 앱을 다시 켜도 오늘은 안 떠요 (프로토타입 `pallo-pop`)
-const hiddenStore = createStore<Record<string, string>>({}, { persist: { key: 'popup-hidden' } });
-function hideToday(ids: string[]) {
-  const day = today();
-  hiddenStore.set((h) => {
-    // 지난 날짜는 지워요 (계속 쌓이지 않게)
-    const keep = Object.fromEntries(Object.entries(h).filter(([, d]) => d === day));
-    ids.forEach((id) => (keep[id] = day));
-    return keep;
-  });
-}
-/** 지금 띄울 공지를 엔진에 맡겨요 — 앱을 켠 뒤 한 번만 (이번 실행 동안만 기억 · '오늘은 그만 보기'는 위 hiddenStore) */
+/**
+ * 지금 띄울 공지를 엔진에 맡겨요 — 앱을 켤 때마다 한 번 (hide 'session'). '오늘은 그만 보기'는 닫을 때 done('today') — 숨김은 엔진이 적어요.
+ * id 는 공지 묶음(공지 id 들)이라, 그날 새 공지가 올라오면 다시 떠요.
+ */
 export function useNoticePopups() {
   const { data } = useQuery(popupsQuery());
+  const popups = usePopups();
   useEffect(() => {
     if (!data) return;
     // 기간은 서버가 이미 걸렀지만, 앱을 켜 둔 채 기간이 지난 경우(·가짜 서버)를 위해 한 번 더 봐요
-    const list = data.filter((p) => Date.parse(p.publishUntil) > nowDate().getTime() && hiddenStore.get()[p.id] !== today());
-    if (list.length) requestPopup({ id: 'notice', kind: 'notice', payload: list, remember: 'session' });
-  }, [data]);
+    const list = data.filter((p) => Date.parse(p.publishUntil) > nowDate().getTime());
+    if (list.length) popups.request({ id: `notice:${list.map((p) => p.id).join(',')}`, kind: 'notice', payload: list, hide: 'session' });
+  }, [data, popups]);
 }
 
 /**
  * 공지 창 (엔진이 그려요 · 스토리도 이걸 써요). 받은 목록 그대로 — 보는 중에 '오늘은 그만 보기'를 눌러도 목록이 줄지 않아요.
  * done: 다 닫힌 뒤
  */
-export function NoticePopup({ payload: list, done }: { payload: Popup[]; done: () => void }) {
+export function NoticePopup({ payload: list, done }: { payload: Popup[]; done: (hide?: PopupHide) => void }) {
   const still = useReducedMotion();
+  // '오늘은 그만 보기'로 닫는 중 — 다 닫힌 뒤 엔진에 오늘 숨김으로 알려요
+  const hideAs = useRef<PopupHide | undefined>(undefined);
   const [i, setI] = useState(0);
   /** 공지 카드 전체 높이 (포스터 · 버튼 · 아래 줄) — 넘김 화살표를 카드 한가운데 높이에 둬요 */
   const [cardH, setCardH] = useState(0);
@@ -87,7 +77,7 @@ export function NoticePopup({ payload: list, done }: { payload: Popup[]; done: (
   if (!p) return null;
 
   return (
-    <PopupFrame look="notice" label="공지 팝업" onClose={done} cardStyle={styles.card} onCardLayout={setCardH}>
+    <PopupFrame look="notice" label="공지 팝업" onClose={() => done(hideAs.current)} cardStyle={styles.card} onCardLayout={setCardH}>
       {(close) => (
         <>
             {/* 카드 테두리(2) 안쪽 기준이라 2 를 빼요 */}
@@ -111,7 +101,7 @@ export function NoticePopup({ payload: list, done }: { payload: Popup[]; done: (
             <View style={styles.ft}>
               <Pressable
                 onPress={() => {
-                  hideToday(list.map((x) => x.id));
+                  hideAs.current = 'today';
                   close();
                   showToast('오늘은 다시 안 보여요');
                 }}

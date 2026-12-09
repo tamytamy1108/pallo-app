@@ -18,6 +18,7 @@ import {
   LG_CTIME,
   LG_PEOPLE,
   type LoungeTab,
+  type PostCat,
   nameHash,
   type Post,
   STORIES,
@@ -156,6 +157,11 @@ export const setPostComments = (id: string, list: Comment[]) => patch((s) => ({ 
 
 // ---- 글 · 동행 · 해외 카드 올리기 ----
 export const addPost = (p: Post) => patch((s) => ({ feed: [{ ...p, at: p.at ?? Date.now() }, ...s.feed], sub: { ...s.sub, com: 'all' } }));
+/** 가짜 서버 글 고치기 — 주제 · 글만 (사진 · 지점은 그대로, 실서버와 같게) */
+export const editPost = (id: string, cat: PostCat, text: string) =>
+  patch((s) => ({ feed: s.feed.map((p) => (p.id === id && p.k === 'post' ? { ...p, cat, club: cat === 'club' ? (p.club ?? '동아리') : undefined, text } : p)) }));
+/** 가짜 서버 글 지우기 */
+export const removePost = (id: string) => patch((s) => ({ feed: s.feed.filter((p) => p.id !== id) }));
 export const addTrip = (t: Trip) => patch((s) => ({ feed: [{ ...t, at: t.at ?? Date.now() }, ...s.feed], sub: { ...s.sub, trip: 'trip' }, cc: t.cc, tab: 'trip' }));
 export const closeTrip = (id: string, closed: boolean) => patch((s) => ({ feed: s.feed.map((p) => (p.id === id && p.k === 'trip' ? { ...p, closed } : p)) }));
 export const setTripState = (id: string, v: 'wait' | 'ok' | null) =>

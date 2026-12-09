@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { apiErrorMessage } from '@/api/errors';
 import { useCommunityWriteForm, useWriteCommunityPost } from '@/api/use-community';
-import { GrowInput } from '@/components/ui/grow-input';
 import { FramedImage } from '@/components/ui/photo-frame';
 import { PhotoReorderRow } from '@/components/ui/photo-reorder-row';
 import { Pressable } from '@/components/ui/pressable';
@@ -13,6 +12,7 @@ import { LgIcon } from '@/components/lounge/icons';
 import { LgButton } from '@/components/lounge/lg-button';
 import { RouteSheetScreen, useRouteSheet } from '@/components/lounge/route-sheet';
 import { Pills } from '@/components/lounge/trip';
+import { PostField, PostTextFields } from '@/components/lounge/post-text-fields';
 import { Sheet } from '@/components/ui/sheet';
 import { useEdited, useLeaveGuard } from '@/components/ui/leave-guard';
 import { PText } from '@/components/ui/text';
@@ -218,45 +218,21 @@ export default function ComposeScreen() {
                 글쓰기
               </PText>
             </View>
-            {drafts.length ? (
-              <View style={styles.pthumb}>
-                <View>
-                  <View style={[styles.pthumbImg, { aspectRatio: r }]}>
-                    <FramedImage uri={drafts[0].uri} framing={drafts[0].framing} />
-                  </View>
-                  {drafts.length > 1 ? (
-                    <View style={styles.pthumbN}>
-                      <PText style={styles.pthumbNText}>{drafts.length}</PText>
-                    </View>
-                  ) : null}
-                </View>
-                <PText style={styles.pthumbText}>
-                  {drafts.length > 1 ? `사진 ${drafts.length}장 · ` : ''}
-                  {form.noBranch ? NO_BRANCH_TEXT : `${pickedName} 이름으로 커뮤니티 탭에 보여요`}
-                </PText>
-              </View>
-            ) : (
-              <PText style={styles.ds}>{form.noBranch ? NO_BRANCH_TEXT : `${pickedName} 이름으로 커뮤니티 탭에 보여요.`}</PText>
-            )}
-            <GrowInput
-              value={text}
-              onChangeText={setText}
-              multiline
-              placeholder="예) 오늘 세션에서 배운 표현, 카페에서 바로 써 봤어요!"
-              placeholderTextColor="#8C8597"
-              style={styles.ta}
-              accessibilityLabel="글 내용"
+            <PostTextFields
+              thumb={drafts.length ? { uri: drafts[0].uri, framing: drafts[0].framing, r, count: drafts.length } : null}
+              note={form.noBranch ? NO_BRANCH_TEXT : `${pickedName} 이름으로 커뮤니티 탭에 보여요${drafts.length ? '' : '.'}`}
+              text={text}
+              onText={setText}
+              cat={cat}
+              onCat={setCat}
+              between={
+                form.pickBranch ? (
+                  <PostField label="어느 지점에 올릴까요?">
+                    <Pills opts={form.branches.map((b) => b.name)} on={[pickedName]} onPick={(n) => setBranchCode(form.branches.find((b) => b.name === n)?.code ?? null)} />
+                  </PostField>
+                ) : null
+              }
             />
-            {form.pickBranch ? (
-              <View style={styles.fl}>
-                <PText style={styles.lb}>어느 지점에 올릴까요?</PText>
-                <Pills opts={form.branches.map((b) => b.name)} on={[pickedName]} onPick={(n) => setBranchCode(form.branches.find((b) => b.name === n)?.code ?? null)} />
-              </View>
-            ) : null}
-            <View style={styles.fl}>
-              <PText style={styles.lb}>어떤 글인가요?</PText>
-              <Pills opts={LG_PCAT.map((x) => x[1])} on={[cat]} onPick={setCat} />
-            </View>
           </>
         )}
       </Sheet>
@@ -373,60 +349,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pthumb: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  pthumbImg: {
-    width: 64,
-    borderWidth: 2,
-    borderColor: Colors.ink,
-    borderRadius: 10,
-    backgroundColor: Colors.ink,
-    overflow: 'hidden',
-  },
-  pthumbN: {
-    position: 'absolute',
-    right: -6,
-    top: -6,
-    minWidth: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: Colors.ink,
-    paddingHorizontal: 5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pthumbNText: {
-    fontFamily: Font.display,
-    fontSize: 11,
-    lineHeight: 14,
-    color: '#fff',
-  },
-  pthumbText: {
-    flex: 1,
-    fontFamily: Font.body700,
-    fontSize: 13,
-    lineHeight: 19.5,
-    color: Colors.inkSub,
-  },
-  ds: {
-    fontFamily: Font.body600,
-    fontSize: 14,
-    lineHeight: 22.4,
-    color: Colors.inkSub,
-  },
-  ta: {
-    minHeight: 110,
-    backgroundColor: '#fff',
-    borderWidth: 2,
-    borderColor: Colors.ink,
-    borderRadius: 18,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    fontFamily: Font.body600,
-    fontSize: 14,
-    lineHeight: 22.4,
-    color: Colors.ink,
-    textAlignVertical: 'top',
-  },
-  fl: { gap: 6 },
-  lb: { fontFamily: Font.body900, fontSize: 12.5, lineHeight: 17 },
 });

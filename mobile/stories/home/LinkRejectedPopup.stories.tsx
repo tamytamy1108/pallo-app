@@ -38,9 +38,9 @@ const withRequests = (rows: LinkRequest[]): Pick<Story, 'parameters' | 'beforeEa
 });
 
 /**
- * 지점 연동 반려 팝업 — 팝업 엔진 차례에 뜬다 (다른 알림 팝업보다 먼저). 반려 사유 · [확인]. 바깥을 눌러도 안 닫힌다.
+ * 지점 연동 반려 팝업 — 팝업 엔진 차례에 뜬다 (다른 알림 팝업보다 먼저). 반려 사유 · [확인]. 뜨는 순간 확인한 것으로 남아 한 번 뜨면 끝.
  * 데이터는 요약의 rejectedLinks (확인 안 한 · 다시 요청 안 한 반려를 서버가 골라 줌).
- * [확인]을 누르면 확인한 것으로 남아 다시 안 뜬다 (여러 건이면 다음 것). 다시 보려면 스토리를 다시 연다.
+ * [확인] · 바깥 · 뒤로 키로 닫으면 다음 반려가 뜬다 (여러 건일 때). 다시 보려면 스토리를 다시 연다.
  */
 const meta = {
   title: 'Home/LinkRejectedPopup',
@@ -56,7 +56,7 @@ type Story = StoryObj<typeof meta>;
 /** 반려 한 건 — 지점에서 남긴 말 */
 export const Single: Story = withRequests([row({})]);
 
-/** 두 지점이 반려 — 1 / 2, 확인하면 다음 것 */
+/** 두 지점이 반려 — 하나씩 차례로 (닫으면 다음 것) */
 export const Many: Story = withRequests([
   row({ id: 'r2', branchCode: 'YDP', branchName: '영등포점', rejectionReason: '같은 이름의 회원이 여럿이라 확인이 어려워요. 지점으로 전화 주세요.', createdAt: '2026-11-21T01:00:00Z', decidedAt: '2026-11-22T03:00:00Z' }),
   row({}),

@@ -1,20 +1,23 @@
 import type { RejectedLink } from '@/api/branch-summary';
 import type { LaunchPopup } from '@/data/home';
 import type { Badge } from '@/data/my';
+import { nowDate } from '@/components/home/attendance';
 import { createStore } from '@/lib/store';
 
 /*
  * 팝업 엔진 — 앱이 알아서 띄우는 알림 팝업(연동 반려 · 시즌 보상 · 새 배지 · 공지)의 차례표.
- * - 런처(훅)는 "이 팝업 띄워 줘"(requestPopup)만 해요. 언제 · 어떤 순서로 띄울지는 엔진이 정해요.
+ * - 팝업을 띄우는 곳(런처 훅 · 그리기 부품)은 usePopups() 하나로만 엔진을 제어해요 — "이 팝업 띄워 줘"(request) · "이 종류 치워 줘"(drop).
+ *   언제 · 어떤 순서로 띄울지는 엔진이 정해요. 엔진 안 함수는 밖으로 내보내지 않아요.
  * - 한 번에 하나만, POPUP_ORDER 차례대로 띄워요 (같은 차례면 먼저 온 것부터).
- * - 띄우는 순간 '처리됨'으로 적어 두고, 같은 id 는 다시 요청해도 안 띄워요.
- *   remember 'device'(기본): 기기에 남아 앱을 다시 켜도 안 떠요 (사용자별) · 'session': 이번 실행 동안만.
+ * - 다시 안 띄우기(숨김)도 엔진이 해요 — 팝업마다 따로 저장하지 않아요. 띄우는 순간 이번 실행에선 다시 안 뜨고,
+ *   얼마나 숨길지(PopupHide)는 요청의 hide(기본) → 닫을 때 done(hide) 로 바꿀 수 있어요 ('오늘은 그만 보기' = done('today')).
+ *   'forever': 이 사용자 · 이 기기에서 다시 안 떠요 · 'today': 오늘 하루 · 'session': 이번 실행 동안만 (다음에 켜면 다시).
  * - 띄우는 자리 · 조건(탭 화면이 맨 앞 · 튜토리얼 없음 · 다른 창 없음)은 components/popups/popup-host.
  */
 
 /** 팝업 종류별로 넘기는 값 */
 export type PopupPayloads = {
-  linkRejected: { link: RejectedLink; total: number };
+  linkRejected: RejectedLink;
   /** 보상 id */
   reward: string;
   badge: Badge;
@@ -32,79 +35,121 @@ export type PopupRequest = {
     id: string;
     kind: K;
     payload: PopupPayloads[K];
-    /** 처리됨을 얼마나 기억할지 (기본 device) */
-    remember?: 'device' | 'session';
+    /** 닫은 뒤 얼마나 숨길지 기본값 (기본 forever — 서버 알림은 한 번 뜨면 끝). 닫을 때 done(hide) 로 바꿀 수 있어요 */
+    hide?: PopupHide;
   };
 }[PopupKind];
+
+/** 다시 안 띄우기: 평생 · 오늘 하루 · 이번 실행 동안만 */
+export type PopupHide = 'forever' | 'today' | 'session';
 
 type State = { queue: PopupRequest[]; current: PopupRequest | null };
 const EMPTY: State = { queue: [], current: null };
 const engine = createStore<State>(EMPTY);
 
-/** 기기에 남기는 처리됨 — `사용자|id`, 오래된 것부터 버려요 */
+/** 기기에 남기는 숨김 — `사용자|id` → 'forever' 또는 숨기는 날(YYYY-MM-DD). 지난 날은 지우고, 오래된 것부터 버려요 */
 const MAX_SAVED = 300;
-const deviceDone = createStore<string[]>([], { persist: { key: 'popup-handled' } });
+const saved = createStore<Record<string, string>>({}, { persist: { key: 'popup-hidden-v2' } });
 const sessionDone = new Set<string>();
 let owner = '';
 
 const keyOf = (id: string) => `${owner}|${id}`;
-const isDone = (id: string) => sessionDone.has(keyOf(id)) || deviceDone.get().includes(keyOf(id));
+const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const isHidden = (id: string) => {
+  const k = keyOf(id);
+  if (sessionDone.has(k)) return true;
+  const until = saved.get()[k];
+  return until === 'forever' || until === dayOf(nowDate());
+};
 
-function markDone(r: PopupRequest) {
-  const k = keyOf(r.id);
+/** 숨김 적기 — 이번 실행은 늘, 기기에는 forever · today 만 (session 이면 기기에 적힌 것도 지워요) */
+function hide(id: string, how: PopupHide) {
+  const k = keyOf(id);
   sessionDone.add(k);
-  if (r.remember !== 'session') deviceDone.set((list) => [...list.filter((x) => x !== k), k].slice(-MAX_SAVED));
+  const today = dayOf(nowDate());
+  saved.set((m) => {
+    const keep = Object.entries(m).filter(([key, until]) => key !== k && (until === 'forever' || until === today));
+    if (how !== 'session') keep.push([k, how === 'forever' ? 'forever' : today]);
+    return Object.fromEntries(keep.slice(-MAX_SAVED));
+  });
 }
 
 /** 지금 사용자 — 바뀌면(다른 계정) 줄을 비워요. 처리됨은 사용자별로 따로 적어요 */
-export function setPopupOwner(userId: string) {
+function setPopupOwner(userId: string) {
   if (owner === userId) return;
   owner = userId;
   engine.set(EMPTY);
 }
 
 /** 팝업 띄워 달라고 줄에 세워요 — 처리했거나 이미 줄에 있으면 아무 일도 없어요 */
-export function requestPopup(r: PopupRequest) {
-  if (isDone(r.id)) return;
+function requestPopup(r: PopupRequest) {
+  if (isHidden(r.id)) return;
   const s = engine.get();
   if (s.current?.id === r.id || s.queue.some((q) => q.id === r.id)) return;
   engine.set({ ...s, queue: [...s.queue, r] });
 }
 
-/** 다음 차례를 꺼내 띄워요 (떠 있는 게 있으면 그대로). 꺼내는 순간 처리됨 */
-export function takeNextPopup(): PopupRequest | null {
+/** 다음 차례를 꺼내 띄워요 (떠 있는 게 있으면 그대로). 꺼내는 순간 기본 숨김(hide)을 적어요 — 닫기 전에 앱이 꺼져도 다시 안 뜨게 */
+function takeNextPopup(): PopupRequest | null {
   const s = engine.get();
   if (s.current || !s.queue.length) return null;
   const rank = (r: PopupRequest) => POPUP_ORDER.indexOf(r.kind);
   const next = s.queue.reduce((a, b) => (rank(b) < rank(a) ? b : a));
-  markDone(next);
+  hide(next.id, next.hide ?? 'forever');
   engine.set({ queue: s.queue.filter((q) => q !== next), current: next });
   return next;
 }
 
-/** 떠 있던 팝업이 다 닫혔어요 → 다음 차례로 */
-export function finishPopup(id: string) {
+/** 떠 있던 팝업이 다 닫혔어요 → 다음 차례로. how: 기본 숨김 대신 ('오늘은 그만 보기' = 'today') */
+function finishPopup(id: string, how?: PopupHide) {
   const s = engine.get();
-  if (s.current?.id === id) engine.set({ ...s, current: null });
+  if (s.current?.id !== id) return;
+  if (how && how !== (s.current.hide ?? 'forever')) hide(id, how);
+  engine.set({ ...s, current: null });
 }
 
 /** 줄에 선 그 종류를 띄우지 않고 처리됨으로 치워요 (배지 [배지 보기] — 남은 배지는 모두 보기에서 봐요). 치운 것을 돌려줘요 */
-export function dropPopups<K extends PopupKind>(kind: K): Extract<PopupRequest, { kind: K }>[] {
+function dropPopups<K extends PopupKind>(kind: K): Extract<PopupRequest, { kind: K }>[] {
   const s = engine.get();
   const gone = s.queue.filter((q): q is Extract<PopupRequest, { kind: K }> => q.kind === kind);
   if (!gone.length) return [];
-  gone.forEach(markDone);
+  gone.forEach((r) => hide(r.id, r.hide ?? 'forever'));
   engine.set({ ...s, queue: s.queue.filter((q) => q.kind !== kind) });
   return gone;
 }
 
-export const usePopupEngine = engine.useStore;
-export const getPopupEngine = engine.get;
+/** 팝업을 띄우는 곳이 쓰는 제어 — 늘 같은 값이라 효과(useEffect) 의존 배열에 넣어도 돼요 */
+const CONTROL = {
+  /** 이 팝업 띄워 줘 — 이미 띄웠거나 줄에 있으면 무시 */
+  request: requestPopup,
+  /** 줄에 선 이 종류를 띄우지 않고 치워 줘 (처리됨으로) — 치운 것을 돌려줘요 */
+  drop: dropPopups,
+} as const;
+export type PopupControl = typeof CONTROL;
 
-/** 테스트 · 스토리: 줄 · 처리됨을 처음으로 */
+/**
+ * 팝업 엔진 제어 훅 — 알림 팝업을 띄우는 곳은 이것만 써요.
+ * @example
+ * const popups = usePopups();
+ * useEffect(() => { data?.forEach((b) => popups.request({ id: `badge:${b.code}`, kind: 'badge', payload: b })); }, [data, popups]);
+ */
+export function usePopups(): PopupControl {
+  return CONTROL;
+}
+
+/** 엔진 자리(components/popups/popup-host) 전용 — 줄 보기 · 꺼내기 · 닫힘 알리기 · 사용자 정하기. 런처는 usePopups() */
+export const popupHost = {
+  useQueue: engine.useStore,
+  get: engine.get,
+  take: takeNextPopup,
+  finish: finishPopup,
+  setOwner: setPopupOwner,
+};
+
+/** 테스트 · 스토리: 줄 · 숨김을 처음으로 */
 export function resetPopupEngine() {
   engine.set(EMPTY);
   sessionDone.clear();
-  deviceDone.set([]);
+  saved.set({});
   owner = '';
 }

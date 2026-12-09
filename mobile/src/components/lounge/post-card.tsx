@@ -31,6 +31,7 @@ import { giveTalkSpark } from '@/lib/talk-spark';
 import { Face } from './face';
 import { LgIcon } from './icons';
 import { LgButton } from './lg-button';
+import { MyPostMenu } from './my-post-menu';
 import { openProfile, openProfileFromSheet } from '@/components/common/profile-tap';
 import { PIC_BG, PostArt } from './pics';
 import { PlacedSticker } from './story-sticker';
@@ -250,14 +251,14 @@ function Pic({ p, onDoubleTap }: { p: Post; onDoubleTap?: () => void }) {
 }
 
 /** 커뮤니티 사진 글 카드 (프로토타입 LG_CARD.post) */
-export function PostCard({ p }: { p: Post }) {
+export function PostCard({ p, onDeleted }: { p: Post; /** 내 글을 지운 뒤 (글 하나 화면은 뒤로) */ onDeleted?: () => void }) {
   const me = useMe();
   const cmts = useLounge((s) => postComments(s, p));
-  const [sheet, setSheet] = useState<null | 'cmt' | 'more' | 'likers'>(null);
+  const [sheet, setSheet] = useState<null | 'cmt' | 'more' | 'mine' | 'likers'>(null);
   return (
     <View>
-      {/* ⋯ 메뉴는 신고 · 차단뿐이라 내 글엔 없어요 (나를 신고 · 차단하지 않게) */}
-      <Who who={p.who} whoCode={p.whoCode} mine={p.mine} av={p.av} face={p.face} sub={joinDots(p.br, p.club, whenLabel(p.time, p.at))} onMore={p.mine ? undefined : () => setSheet('more')} />
+      {/* ⋯ 메뉴: 남의 글은 신고 · 차단, 내 글은 고치기 · 지우기 */}
+      <Who who={p.who} whoCode={p.whoCode} mine={p.mine} av={p.av} face={p.face} sub={joinDots(p.br, p.club, whenLabel(p.time, p.at))} onMore={() => setSheet(p.mine ? 'mine' : 'more')} />
       <Pic p={p} />
       <Acts id={p.id} likes={p.likes} cmts={cmts.length} onCmt={() => setSheet('cmt')} onLikers={() => setSheet('likers')} />
       {/* 글 없이 올린 사진 · 사진 위 스티커로 글을 보인 글은 캡션을 따로 달지 않아요 */}
@@ -269,6 +270,7 @@ export function PostCard({ p }: { p: Post }) {
       ) : null}
       <CommentsSheet open={sheet === 'cmt'} onClose={() => setSheet(null)} comments={cmts} onSend={(t) => guardMember(() => { addPostComment(p, me.name, t); giveTalkSpark(); }, '댓글을 달려면')} />
       <PostMenu open={sheet === 'more'} id={p.id} who={p.who} code={p.whoCode} onClose={() => setSheet(null)} />
+      <MyPostMenu open={sheet === 'mine'} id={p.id} onClose={() => setSheet(null)} onDeleted={onDeleted} />
       <LikersSheet open={sheet === 'likers'} id={p.id} who={p.who} likes={p.likes} onClose={() => setSheet(null)} />
     </View>
   );
@@ -278,12 +280,12 @@ export function PostCard({ p }: { p: Post }) {
  * 커뮤니티 탭 카드 — 서버 글(GET /community/posts) 그대로. PostCard 와 같은 모양에 하트 · 스크랩 · 댓글이 서버로 가요 (api/use-community).
  * 하트 수를 누르면 좋아요 누른 사람 (GET /community/posts/{id}/likers).
  */
-export function CommunityPostCard({ d }: { d: CommunityPost }) {
+export function CommunityPostCard({ d, onDeleted }: { d: CommunityPost; /** 내 글을 지운 뒤 (글 하나 화면은 뒤로) */ onDeleted?: () => void }) {
   const p = useMemo(() => toCardPost(d), [d]);
   const like = useToggleCommunityLike();
   const scrap = useToggleCommunityScrap();
-  const [sheet, setSheet] = useState<null | 'cmt' | 'more' | 'likers'>(null);
-  // 내 글: 글쓴이 code 가 내 code (GET /me) — ⋯ 메뉴는 신고 · 차단뿐이라 내 글엔 안 보여요 (나를 신고 · 차단하지 않게)
+  const [sheet, setSheet] = useState<null | 'cmt' | 'more' | 'mine' | 'likers'>(null);
+  // 내 글: 글쓴이 code 가 내 code (GET /me) — ⋯ 메뉴가 신고 · 차단 대신 고치기 · 지우기 (나를 신고 · 차단하지 않게)
   const myCode = useMyCode();
   const mine = !!myCode && d.author.code === myCode;
   const onSave = () => {
@@ -293,7 +295,7 @@ export function CommunityPostCard({ d }: { d: CommunityPost }) {
   };
   return (
     <View>
-      <Who who={p.who} whoCode={p.whoCode} mine={mine} av={p.av} face={p.face} sub={joinDots(p.br, p.club, whenLabel(p.time, p.at))} onMore={mine ? undefined : () => setSheet('more')} />
+      <Who who={p.who} whoCode={p.whoCode} mine={mine} av={p.av} face={p.face} sub={joinDots(p.br, p.club, whenLabel(p.time, p.at))} onMore={() => setSheet(mine ? 'mine' : 'more')} />
       <Pic p={p} onDoubleTap={() => (d.likedByMe ? undefined : like.mutate(d.id))} />
       <ActsView liked={d.likedByMe} saved={d.scrappedByMe} likes={d.likeCount} cmts={d.commentCount} onLike={() => like.mutate(d.id)} onSave={onSave} onCmt={() => setSheet('cmt')} onLikers={() => setSheet('likers')} />
       {p.text && !p.lbl ? (
@@ -305,6 +307,7 @@ export function CommunityPostCard({ d }: { d: CommunityPost }) {
       <CommunityCommentsSheet open={sheet === 'cmt'} postId={d.id} author={p.who} onClose={() => setSheet(null)} />
       <CommunityLikersSheet open={sheet === 'likers'} postId={d.id} who={p.who} likes={d.likeCount} onClose={() => setSheet(null)} />
       <PostMenu open={sheet === 'more'} id={p.id} who={p.who} code={p.whoCode} onClose={() => setSheet(null)} />
+      <MyPostMenu open={sheet === 'mine'} id={d.id} onClose={() => setSheet(null)} onDeleted={onDeleted} />
     </View>
   );
 }
