@@ -34,6 +34,8 @@ export function showTabFromTop(tab: TabName) {
   topNext.add(tab);
   if (front === tab) restorers.get(tab)?.(0);
 }
+/** 맨 위부터 보여 달라는 부탁이 남아 있는지 — 탭 화면이 그리기 전에(useLayoutEffect) 먼저 올릴 때 봐요 (탭 바의 restoreTabScroll 은 그린 뒤에 돌아요) */
+export const topPending = (tab: TabName) => topNext.has(tab);
 
 /** 탭 화면이 막 보이게 됐을 때 탭 바가 불러요: 마지막으로 보던 자리로 (움직임 없이) */
 export function restoreTabScroll(tab: TabName) {

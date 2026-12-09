@@ -1,17 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
-import { router, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { situationMapsQuery } from '@/api/queries';
-import { setLib } from '@/components/library/library-state';
-import { openLastStudy } from '@/components/library/open-step';
+import { continueStudy } from '@/components/library/open-step';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-import type { SituationMap } from '@/data/library';
 import { dayKey, myStudyStreak, studyDaySet, useStudyDays } from '@/state/progress';
 
 const DOW = ['월', '화', '수', '목', '금', '토', '일'];
@@ -25,23 +20,11 @@ function twoWeeks(now = new Date()) {
 }
 
 /**
- * [이어서 공부하기]: 마지막으로 공부한 곳 — 상황 맵 퀘스트면 라이브러리의 그 상황 맵 · 스터디 맵 과면 멈춘 단계 (open-step openLastStudy).
- * 공부한 적이 없으면 라이브러리 스터디 맵 (예전 그대로)
- */
-function goStudy(maps: readonly SituationMap[] | undefined) {
-  if (openLastStudy(maps)) return;
-  setLib({ sitMode: false });
-  router.push('/library' as Href);
-}
-
-/**
  * 마이 '연속 학습' 칸을 누르면: 며칠째 이어지는지 + 2주 달력(공부한 날 노랑 불꽃 · 오늘 테두리 · 앞날은 빈칸) + 2주 중 며칠 했는지.
  * 공부한 날 = 라이브러리 학습 단계를 1개 이상 끝낸 날 (state/progress studyStreak 과 같은 기준 · 지점 출석과는 따로).
  */
 export function StreakSheet({ open, onClose, streakDays }: { open: boolean; onClose: () => void; streakDays?: number | null }) {
   const done = useStudyDays();
-  // [이어서 공부하기] 가 상황 맵을 그 맵 언어로 열 때 써요
-  const maps = useQuery(situationMapsQuery()).data?.maps;
   const days = studyDaySet(done);
   // 며칠째는 마이 숫자 칸과 같은 값(서버 GET /me/my-page stats.streakDays) — 없으면 기기 기록으로 세요
   const streak = streakDays ?? myStudyStreak(done);
@@ -111,7 +94,8 @@ export function StreakSheet({ open, onClose, streakDays }: { open: boolean; onCl
         wide
         onPress={() => {
           onClose();
-          goStudy(maps);
+          // 마지막으로 공부한 곳 — 상황 맵 퀘스트면 라이브러리의 그 상황 맵 · 스터디 맵 과면 멈춘 단계 · 공부한 적이 없으면 라이브러리 스터디 맵 (open-step)
+          continueStudy();
         }}
       />
     </Sheet>
