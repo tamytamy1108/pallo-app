@@ -7,6 +7,7 @@ import { PText, tightLines } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors, EMPTY_PAD } from '@/constants/theme';
 import type { ClubCategoryCount, ClubSort } from '@/api/meet-lounge';
+import { usePrefetchClubDetail } from '@/api/use-meet-lounge';
 import { C, type Club } from '@/data/meet';
 import { ChipScroll } from '@/components/ui/chip-scroll';
 import { CardArt } from '@/components/ui/card-art';
@@ -35,7 +36,7 @@ export function ClubThumb({ words, bg, uri, design }: { words: string[]; bg: str
     );
   return (
     <View style={[styles.th, { backgroundColor: bg }]}>
-      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={120} /> : null}
       {/* 긴 단어도 칸 안에서 줄여 다 보이게 (오른쪽 테두리에 잘리지 않게) — 웹은 adjustsFontSizeToFit 이 안 돼서 'HAEUNDA…' 로 잘렸어요 → FitText 로 재서 줄여요 (2026-12-07) */}
       {uri ? null : (
         <View style={styles.thText}>
@@ -56,8 +57,9 @@ export function ClubRow({ c, first, onOpen, role }: { c: Club; first?: boolean; 
   const { words, bg, uri, made, design } = posterSlides(c.id, true, c.posters, c.card)[0];
   const x = clubX(c);
   const cat = clubCat(c);
+  const prefetch = usePrefetchClubDetail();
   return (
-    <Pressable onPress={onOpen ?? (() => router.push(`/club/${c.id}`))} accessibilityRole="button" accessibilityLabel={`${c.name} 자세히 보기`} style={({ pressed }) => [styles.row, !first && styles.rowLine, pressed && { opacity: 0.7 }]}>
+    <Pressable onPress={onOpen ?? (() => router.push(`/club/${c.id}`))} onPressIn={() => prefetch(c.id)} accessibilityRole="button" accessibilityLabel={`${c.name} 자세히 보기`} style={({ pressed }) => [styles.row, !first && styles.rowLine, pressed && { opacity: 0.7 }]}>
       <ClubThumb words={words} bg={bg} uri={uri} design={made ? resolveDesign(design) : undefined} />
       <View style={styles.tx}>
         <View style={styles.tRow}>

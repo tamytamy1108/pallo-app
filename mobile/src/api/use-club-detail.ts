@@ -7,7 +7,7 @@
  * 바꾸기(가입 · 나가기 · 글 · 좋아요 · 참석 …) 뒤에는 이 훅이 받은 값으로 캐시를 바꾸거나 다시 받아요.
  * 채팅은 실시간 연결이 아직 없어서, 채팅 탭이 열려 있는 동안 CHAT_POLL_MS 마다 첫 쪽을 다시 받아요.
  */
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { CLUB_REQ_SAMPLE, useMeetStore, type BoardPost, type ChatMsg } from '@/components/meet/meet-store';
@@ -61,7 +61,9 @@ import { liveThread } from './community';
 import { endOfServer } from './hangout-fields';
 import type { ClubDetail } from './meet-lounge';
 import { queryKeys } from './queries';
+import { uploadInOrder, uploadNewPhotos } from './upload-many';
 import { useMyCode } from './use-my-code';
+import { loadedOnly } from './query-client';
 import { giveTalkSpark } from '@/lib/talk-spark';
 
 /** 채팅을 다시 받는 간격 (실시간 연결 대신) */
@@ -93,7 +95,7 @@ export function useClubMembers(id: string, remote: boolean) {
     const L = (q.data ?? []).map((r) => memberOfRow(r, myCode));
     return [...L.filter((m) => m.me), ...L.filter((m) => !m.me)];
   }, [q.data, myCode]);
-  return { members, rows: q.data ?? [], isPending: remote && q.isPending };
+  return { members, rows: q.data ?? [], isPending: remote && q.isPending, isError: remote && q.isError && !q.data, refetch: () => void q.refetch() };
 }
 
 /** 방장: 가입 신청 대기 */
@@ -222,24 +224,58 @@ export const CLUB_BOARD_MAX_PHOTOS = 10;
  */
 export const useCreateClubPost = (id: string) =>
   useBoardMutation<{ k: BoardPost['k']; title: string; content: string; pinned: boolean; photos?: string[] }, ClubBoardPostRow>(id, async (v) => {
-    const imagePaths: string[] = [];
-    for (const uri of v.photos ?? []) imagePaths.push(await uploadClubBoardPhoto(uri));
+    const imagePaths = await uploadInOrder(v.photos ?? [], uploadClubBoardPhoto);
     const row = await createClubPost(id, { category: CATEGORY_OF[v.k], title: v.title, content: v.content, pinned: v.pinned, imagePaths });
     return row;
   });
 /** 서버가 준 사진 주소인지 (고칠 때 그대로 두는 사진 — 다시 올리지 않아요). 기기 사진은 file: · blob: · content: · data: */
-const isServerPhoto = (uri: string) => /^https?:\/\//i.test(uri);
 
 /** 글 고치기 (쓴 사람만) — 새로 고른 사진만 올리고, 그대로 둔 사진은 받은 주소 그대로 보내요. 필독은 그대로 */
 export const useEditClubPost = (id: string) =>
   useBoardMutation<{ postId: number; k: BoardPost['k']; title: string; content: string; photos: string[] }, ClubBoardPostRow>(id, async (v) => {
-    const imagePaths: string[] = [];
-    for (const uri of v.photos) imagePaths.push(isServerPhoto(uri) ? uri : await uploadClubBoardPhoto(uri));
+    const imagePaths = await uploadNewPhotos(v.photos, uploadClubBoardPhoto);
     return updateClubPost(id, v.postId, { category: CATEGORY_OF[v.k], title: v.title, content: v.content, imagePaths });
   });
-export const usePinClubPost = (id: string) => useBoardMutation<{ postId: number; pinned: boolean }, ClubBoardPostRow>(id, (v) => pinClubPost(id, v.postId, v.pinned));
-export const useLikeClubPost = (id: string) => useBoardMutation<{ postId: number; on: boolean }, ClubBoardPostRow>(id, (v) => likeClubPost(id, v.postId, v.on));
-export const useDeleteClubPost = (id: string) => useBoardMutation<number, void>(id, (postId) => deleteClubPost(id, postId));
+
+/**
+ * 게시판 캐시를 먼저 바꾸는 바꾸기 (필독 · 좋아요 · 지우기) — 누르는 순간 화면이 바뀌고, 실패하면 되돌려요 (오류 토스트는 부른 쪽).
+ * 끝나면 게시판을 다시 받아요. album: 사진첩도 바뀌는 것(글 지우기)만 사진첩도 다시 받아요.
+ * 게시판 키 아래에 댓글 키가 있어서 exact — 열린 댓글 창 받기는 건드리지 않아요
+ */
+function useBoardOptimistic<V, R>(id: string, fn: (v: V) => Promise<R>, edit: (rows: ClubBoardPostRow[], v: V) => ClubBoardPostRow[], album = false) {
+  const queryClient = useQueryClient();
+  const key = keys.board(id);
+  return useMutation({
+    mutationFn: fn,
+    onMutate: async (v: V) => {
+      await queryClient.cancelQueries({ queryKey: key, exact: true, ...loadedOnly });
+      const before = queryClient.getQueryData<ClubBoardPostRow[]>(key);
+      if (before) queryClient.setQueryData<ClubBoardPostRow[]>(key, edit(before, v));
+      return { before };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.before) queryClient.setQueryData(key, ctx.before);
+    },
+    onSettled: () =>
+      Promise.all([queryClient.invalidateQueries({ queryKey: key, exact: true }), album ? queryClient.invalidateQueries({ queryKey: keys.album(id) }) : null]),
+  });
+}
+
+/** 필독 글은 맨 위에 (필독끼리는 순서 그대로 — 게시판 화면 pinsFirst 와 같아요) */
+const pinnedFirst = (L: ClubBoardPostRow[]) => [...L.filter((x) => x.pinned), ...L.filter((x) => !x.pinned)];
+
+export const usePinClubPost = (id: string) =>
+  useBoardOptimistic(id, (v: { postId: number; pinned: boolean }) => pinClubPost(id, v.postId, v.pinned), (L, v) => pinnedFirst(L.map((x) => (x.id === v.postId ? { ...x, pinned: v.pinned } : x))));
+/** 좋아요 — 하트 · 수를 바로 바꿔요 (사진첩은 그대로라 게시판만 다시 받아요) */
+export const useLikeClubPost = (id: string) =>
+  useBoardOptimistic(
+    id,
+    (v: { postId: number; on: boolean }) => likeClubPost(id, v.postId, v.on),
+    (L, v) => L.map((x) => (x.id === v.postId && x.liked !== v.on ? { ...x, liked: v.on, likeCount: Math.max(0, x.likeCount + (v.on ? 1 : -1)) } : x)),
+  );
+/** 글 지우기 — 줄을 바로 빼요. 글 사진이 사진첩에서도 빠져서 사진첩도 다시 받아요 */
+export const useDeleteClubPost = (id: string) =>
+  useBoardOptimistic(id, (postId: number) => deleteClubPost(id, postId), (L, postId) => L.filter((x) => x.id !== postId), true);
 
 /** 글 댓글 (댓글 창이 열렸을 때만) — 화면 댓글 모양으로 */
 export function useClubPostComments(id: string, postId: number | null) {
@@ -271,7 +307,7 @@ export function useClubPostComments(id: string, postId: number | null) {
       }),
     [q.data],
   );
-  return { comments, isPending: postId != null && q.isPending };
+  return { comments, isPending: postId != null && q.isPending, isError: postId != null && q.isError, refetch: () => void q.refetch() };
 }
 
 /** 댓글 지우기 — 글의 댓글 수도 바뀌어서 게시판도 다시 받아요 */
@@ -344,10 +380,18 @@ function sessionOfRow(r: ClubMeetingRow, i: number, myCode: string | null): Serv
 export function useClubSessions(id: string, remote: boolean) {
   const myCode = useMyCode();
   const q = useQuery({ queryKey: keys.meetings(id), queryFn: ({ signal }) => fetchClubMeetings(id, { signal }), enabled: remote });
+  const { refetch } = q;
   return useMemo(() => {
     const L = (q.data ?? []).map((r, i) => sessionOfRow(r, i, myCode));
-    return { soon: L.filter((s) => s.k < 29).slice(0, 4), all: L.filter((s) => s.k < 91).slice(0, 12), isPending: remote && q.isPending };
-  }, [q.data, myCode, remote, q.isPending]);
+    return {
+      soon: L.filter((s) => s.k < 29).slice(0, 4),
+      all: L.filter((s) => s.k < 91).slice(0, 12),
+      isPending: remote && q.isPending,
+      // 한 번도 못 받았을 때만 (받아 둔 일정이 있으면 그대로 보여요)
+      isError: remote && q.isError && !q.data,
+      refetch: () => void refetch(),
+    };
+  }, [q.data, myCode, remote, q.isPending, q.isError, refetch]);
 }
 
 function useMeetingMutation<V, R>(id: string, fn: (v: V) => Promise<R>) {
@@ -363,16 +407,65 @@ export const useCreateClubMeeting = (id: string) => useMeetingMutation<ClubMeeti
 /** 만든 사람: 한 회차 고치기 */
 export const useUpdateClubMeeting = (id: string) =>
   useMeetingMutation<{ meetingId: number; body: ClubMeetingEditBody }, ClubMeetingRow>(id, (v) => updateClubMeeting(id, v.meetingId, v.body));
-/** 만든 사람: 일정 취소 (참석자에게 서버가 알려요) */
-export const useDeleteClubMeeting = (id: string) => useMeetingMutation<number, void>(id, (meetingId) => deleteClubMeeting(id, meetingId));
-/** 참석 · 참석 취소 */
-export const useAttendClubMeeting = (id: string) => useMeetingMutation<{ meetingId: number; on: boolean }, ClubMeetingRow>(id, (v) => attendClubMeeting(id, v.meetingId, v.on));
+/** 만든 사람: 일정 취소 (참석자에게 서버가 알려요) — 회차를 바로 빼고, 실패하면 되돌려요 */
+export function useDeleteClubMeeting(id: string) {
+  const queryClient = useQueryClient();
+  const key = keys.meetings(id);
+  return useMutation({
+    mutationFn: (meetingId: number) => deleteClubMeeting(id, meetingId),
+    onMutate: async (meetingId: number) => {
+      await queryClient.cancelQueries({ queryKey: key, ...loadedOnly });
+      const before = queryClient.getQueryData<ClubMeetingRow[]>(key);
+      if (before) queryClient.setQueryData<ClubMeetingRow[]>(key, before.filter((r) => r.id !== meetingId));
+      return { before };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.before) queryClient.setQueryData(key, ctx.before);
+    },
+    onSettled: () => Promise.all([queryClient.invalidateQueries({ queryKey: key }), queryClient.invalidateQueries({ queryKey: ['me', 'meets'] })]),
+  });
+}
+
+/** 서버가 돌려준 회차 한 줄로 목록의 그 줄만 바꿔요 (목록을 다시 받지 않게) */
+const putMeetingRow = (queryClient: QueryClient, id: string, row: ClubMeetingRow) =>
+  queryClient.setQueryData<ClubMeetingRow[]>(keys.meetings(id), (L) => L?.map((r) => (r.id === row.id ? row : r)));
+
+/**
+ * 참석 · 참석 취소 — 참석자 · 인원은 서버가 정해서(정원 · 마감) 미리 바꾸지 않고, 돌려받은 줄을 그 자리에 넣어요.
+ * 내 모임(마이)은 다시 받아요
+ */
+export function useAttendClubMeeting(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { meetingId: number; on: boolean }) => attendClubMeeting(id, v.meetingId, v.on),
+    onSuccess: (row) => {
+      putMeetingRow(queryClient, id, row);
+      return queryClient.invalidateQueries({ queryKey: ['me', 'meets'] });
+    },
+  });
+}
 
 /** 회차 인사말 남기기 · 지우기(빈 글) */
 export const useGreetClubMeeting = (id: string) => useMeetingMutation<{ meetingId: number; greeting: string }, ClubMeetingRow>(id, (v) => greetClubMeeting(id, v.meetingId, v.greeting));
-/** 빈자리 알림 켜기 · 끄기 */
-export const useClubMeetingVacancyAlert = (id: string) =>
-  useMeetingMutation<{ meetingId: number; on: boolean }, ClubMeetingRow>(id, (v) => setClubMeetingVacancyAlert(id, v.meetingId, v.on));
+/** 빈자리 알림 켜기 · 끄기 — 누르는 순간 그 회차 줄의 알림을 바꾸고, 실패하면 되돌려요 */
+export function useClubMeetingVacancyAlert(id: string) {
+  const queryClient = useQueryClient();
+  const key = keys.meetings(id);
+  return useMutation({
+    mutationFn: (v: { meetingId: number; on: boolean }) => setClubMeetingVacancyAlert(id, v.meetingId, v.on),
+    onMutate: async (v: { meetingId: number; on: boolean }) => {
+      await queryClient.cancelQueries({ queryKey: key, ...loadedOnly });
+      const before = queryClient.getQueryData<ClubMeetingRow[]>(key);
+      if (before) queryClient.setQueryData<ClubMeetingRow[]>(key, before.map((r) => (r.id === v.meetingId ? { ...r, vacancyAlert: v.on } : r)));
+      return { before };
+    },
+    onSuccess: (row) => putMeetingRow(queryClient, id, row),
+    onError: (_e, _v, ctx) => {
+      if (ctx?.before) queryClient.setQueryData(key, ctx.before);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  });
+}
 
 /* ───────── 사진첩 ───────── */
 
@@ -413,10 +506,48 @@ export function useClubChatServer(id: string, remote: boolean, live: boolean) {
     refetchInterval: live ? CHAT_POLL_MS : false,
   });
   const msgs = useMemo(() => chatOfRows((q.data?.pages ?? []).flatMap((p) => p.items)), [q.data]);
-  return { msgs, isPending: remote && q.isPending, isError: q.isError, hasOlder: !!q.hasNextPage, loadOlder: () => void q.fetchNextPage() };
+  return {
+    msgs,
+    isPending: remote && q.isPending,
+    isError: q.isError,
+    hasOlder: !!q.hasNextPage,
+    loadingOlder: q.isFetchingNextPage,
+    loadOlder: () => void q.fetchNextPage(),
+    refetch: () => void q.refetch(),
+  };
 }
 
+type ChatData = InfiniteData<ClubChatPage, number | null>;
+
+/** 첫 쪽(최신 쪽) 맨 앞 메시지만 바꿔요 — 서버 쪽은 최신부터라 맨 앞이 가장 새 메시지예요 */
+const editFirstPage = (d: ChatData | undefined, f: (items: ClubChatRow[]) => ClubChatRow[]): ChatData | undefined =>
+  d && d.pages.length ? { ...d, pages: [{ ...d.pages[0], items: f(d.pages[0].items) }, ...d.pages.slice(1)] } : d;
+
+/** 임시 메시지 id — 서버 id 는 양수라 음수로 겹치지 않게 (ClubChatRow.id 가 숫자예요) */
+let tempChatSeq = 0;
+
+/**
+ * 메시지 보내기 — 보내는 순간 내 말풍선을 임시 줄로 먼저 넣고, 답이 오면 서버 줄로 바꾸고, 실패하면 빼요.
+ * 채팅은 몇 초마다 다시 받아서(CHAT_POLL_MS) 먼저 받는 중인 것을 멈춰요 — 안 그러면 늦게 온 답이 임시 줄을 덮어요
+ */
 export function useSendClubChat(id: string) {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn: (content: string) => sendClubChat(id, content), onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.chat(id) }) });
+  const myCode = useMyCode();
+  const key = keys.chat(id);
+  return useMutation({
+    mutationFn: (content: string) => sendClubChat(id, content),
+    onMutate: async (content: string) => {
+      await queryClient.cancelQueries({ queryKey: key, ...loadedOnly });
+      const temp: ClubChatRow = { id: -++tempChatSeq, authorCode: myCode ?? '', authorName: '', host: false, mine: true, content, createdAt: new Date().toISOString() };
+      queryClient.setQueryData<ChatData>(key, (d) => editFirstPage(d, (items) => [temp, ...items]));
+      return { tempId: temp.id };
+    },
+    // 그새 다시 받은 답이 임시 줄을 덮었으면(서버 줄이 아직 없으면) 앞에 넣어요
+    onSuccess: (row, _v, ctx) =>
+      queryClient.setQueryData<ChatData>(key, (d) =>
+        editFirstPage(d, (items) => (items.some((x) => x.id === ctx?.tempId) ? items.map((x) => (x.id === ctx?.tempId ? row : x)) : items.some((x) => x.id === row.id) ? items : [row, ...items])),
+      ),
+    onError: (_e, _v, ctx) => queryClient.setQueryData<ChatData>(key, (d) => editFirstPage(d, (items) => items.filter((x) => x.id !== ctx?.tempId))),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  });
 }

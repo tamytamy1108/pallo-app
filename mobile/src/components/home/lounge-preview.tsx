@@ -11,6 +11,7 @@ import { Face } from '@/components/lounge/face';
 import { PIC_BG, PostArt } from '@/components/lounge/pics';
 import { Pressable } from '@/components/ui/pressable';
 import { Raised } from '@/components/ui/raised';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { LAUNCH } from '@/constants/launch';
@@ -54,10 +55,21 @@ function useOnScreen(box: RefObject<ViewInstance | null>) {
  * 홈 라운지 미리보기 (프로토타입 .azit-feed · afItems · setAzit).
  * 내 지점 · 해외살이 · 동아리 인기 글이 2.5초마다 넘어가는 순환 슬라이드. 가운데 카드 78% · 양옆은 작고 흐리게.
  * 손으로 밀기 · 옆 카드 누르기 · 아래 점 누르기로도 넘어가고, 가운데 카드를 누르면 그 글(상세)로 가요.
- * 데이터: GET /lounge/highlights (커뮤니티 인기 글 · 인기 챌린지 · 모집 중 번개를 서버가 골라 섞어요). 받기 전 · 실패 · 0개면 칸을 그리지 않아요.
+ * 데이터: GET /lounge/highlights (커뮤니티 인기 글 · 인기 챌린지 · 모집 중 번개를 서버가 골라 섞어요). 실패 · 0개면 칸을 그리지 않아요.
+ * 처음 받는 동안은 제목 줄 · 카드 크기의 회색 칸 (받은 뒤 칸이 쑥 생기지 않게).
  */
 export function LoungePreview() {
-  const { data } = useLoungeHighlights();
+  const { data, isPending } = useLoungeHighlights();
+  if (isPending)
+    return (
+      <SkeletonGroup testID="skeleton-lounge-preview" style={styles.wrap}>
+        <Bone style={styles.skelHead} />
+        <View style={styles.skelView}>
+          <Bone style={styles.skelCard} />
+        </View>
+        <View style={styles.dotHit} />
+      </SkeletonGroup>
+    );
   if (!data?.length) return null;
   return <LoungeSlides items={data} />;
 }
@@ -266,7 +278,7 @@ function PosterArt({ poster }: { poster: Poster }) {
   if (poster.kind === 'photo') {
     return (
       <View style={styles.ph}>
-        <Image source={{ uri: poster.uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
+        <Image source={{ uri: poster.uri }} cachePolicy="memory-disk" transition={120} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
       </View>
     );
   }
@@ -309,6 +321,10 @@ function PosterArt({ poster }: { poster: Poster }) {
 const styles = StyleSheet.create({
   // 위 지도 카드와의 간격은 홈 칸 사이(14)만 (전엔 +6 · 간격 점검 2026-12-07)
   wrap: { gap: 10 },
+  // 회색 칸 — 제목 줄(58) · 가운데 카드(받기 전 자리 380 · 폭 78%) · 점 줄
+  skelHead: { height: 58, borderRadius: 20 },
+  skelView: { marginHorizontal: -16, paddingTop: 4, paddingBottom: 12 },
+  skelCard: { alignSelf: 'center', width: '78%', height: 380, borderRadius: 24 },
   head: { minHeight: 58, paddingLeft: 18, paddingRight: 9, borderRadius: 20, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.ink, flexDirection: 'row', alignItems: 'center', gap: 10 },
   headT: { fontFamily: Font.display, fontSize: 18, lineHeight: 23, letterSpacing: -0.3 },
   headS: { flex: 1, minWidth: 0, fontFamily: Font.body700, fontSize: 12, lineHeight: 16 },

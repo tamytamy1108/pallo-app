@@ -17,6 +17,7 @@ import {
   type ChallengeSummary,
 } from './challenges';
 import { challengeCategoriesQuery, challengeLoungeQuery, queryKeys } from './queries';
+import { loadedOnly } from './query-client';
 
 /** category: 분류 코드 (CHALLENGE_CATEGORY 마스터데이터) · null 이면 전 분류 */
 export function useChallengeLounge(category: string | null) {
@@ -82,21 +83,28 @@ export function useJoinChallenge() {
   });
 }
 
-/** 찜 · 찜 취소 — 하트는 누르자마자 바뀌고, 실패하면 서버 값으로 되돌려요 */
+/** 찜 · 찜 취소 — 하트는 누르자마자 바뀌고, 실패하면 누르기 전으로 되돌려요 */
 export function useSetChallengeSaved() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, on }: { id: string; on: boolean }) => setChallengeSaved(id, on),
     onMutate: async ({ id, on }) => {
       await Promise.all([
-        queryClient.cancelQueries({ queryKey: queryKeys.challengeLoungeAll }),
-        queryClient.cancelQueries({ queryKey: queryKeys.challengeDetail(id) }),
+        queryClient.cancelQueries({ queryKey: queryKeys.challengeLoungeAll, ...loadedOnly }),
+        queryClient.cancelQueries({ queryKey: queryKeys.challengeDetail(id), ...loadedOnly }),
       ]);
+      const lounges = queryClient.getQueriesData<ChallengeLounge>({ queryKey: queryKeys.challengeLoungeAll });
+      const detail = queryClient.getQueryData<ChallengeDetailScreen>(queryKeys.challengeDetail(id));
       patchCachedCard(queryClient, id, (c) => ({ ...c, saved: on }));
       // 상세 화면의 하트도 같은 값으로
       queryClient.setQueryData<ChallengeDetailScreen>(queryKeys.challengeDetail(id), (old) => (old ? { ...old, challenge: { ...old.challenge, saved: on } } : old));
+      return { lounges, detail };
     },
-    onError: () => queryClient.invalidateQueries({ queryKey: queryKeys.challengesAll }),
+    // 누르기 전으로 되돌려요 (예전엔 챌린지 목록 · 상세를 모두 다시 받았어요)
+    onError: (_e, { id }, ctx) => {
+      for (const [k, d] of ctx?.lounges ?? []) queryClient.setQueryData(k, d);
+      if (ctx?.detail) queryClient.setQueryData(queryKeys.challengeDetail(id), ctx.detail);
+    },
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.savedChallenges }),

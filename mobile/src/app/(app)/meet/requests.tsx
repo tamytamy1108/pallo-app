@@ -83,6 +83,8 @@ export default function MeetRequests() {
                 title={false}
                 onDecide={(r, ok) => {
                   if (r.rid == null) return;
+                  // 같은 신청에 두 번 답하지 않게 (줄은 누르는 순간 빠지지만 빠지기 전 두 번 눌림)
+                  if (decide.isPending && decide.variables?.participantId === r.rid) return;
                   if (!ok) return setRejectFor({ hangoutId: g.hangoutId, name: r.n, rid: r.rid });
                   decide.mutate(
                     { hangoutId: g.hangoutId, participantId: r.rid },

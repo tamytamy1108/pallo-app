@@ -44,7 +44,7 @@ import { blankOne, dictOf, fixParts, FT_MORE, FT_MORE_JA, grade, isJaMis, marked
 const DRAG_DISMISS = Platform.OS === 'ios' ? 'interactive' : Platform.OS === 'android' ? 'on-drag' : 'none';
 
 /** 대화 기록 한 줄: 직원 말(k = 질문 번호 · say = 다시 묻기) · 내 말 · 반응 */
-type Msg = { who: 'staff'; k: number; say?: [string, string] } | { who: 'me'; en: string; k: number; retry?: boolean; fixed?: string; why?: string; better?: string; /** AI 가 문장 전체를 읽고 바른 문장을 정했어요 (fixed 가 없으면 고칠 게 없다는 판단 · 끝 화면도 규칙 교정으로 되돌리지 않아요) */ aiChecked?: boolean } | { who: 'react'; g: 'good' | 'tip' | 'ok'; en?: string; why?: string };
+type Msg = { who: 'staff'; k: number; say?: [string, string] } | { who: 'me'; en: string; k: number; retry?: boolean; fixed?: string; why?: string; better?: string; /** AI 가 문장 전체를 읽고 바른 문장을 정했어요 (fixed 가 없으면 고칠 게 없다는 판단 · 끝 화면도 규칙 교정으로 되돌리지 않아요) */ aiChecked?: boolean; /** 규칙 교정을 먼저 보여 주고 AI 교정을 기다리는 중 — 말풍선 위 작은 'AI 확인 중' */ checking?: boolean } | { who: 'react'; g: 'good' | 'tip' | 'ok'; en?: string; why?: string };
 
 /** 프로토타입 chatCfg(talk · 상황 맵): 미션 3개 직원 말 → 장면 질문 6개 → 마무리 말. 추천 답 = 내 레벨 문장 근처 */
 function talkCfg(X: Flow, more: MoreQ[], L: number) {
@@ -165,13 +165,16 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     // 규칙으로 다듬을 게 없어도 자연스럽게 말하기는 늘 보여 줘요 — 이 질문의 아직 안 보여 준 모범 답 (AI 가 더 나은 문장을 주면 바꿔요 · 사용자 요청 2026-12-07)
     if (!nat) nat = fresh.find((r) => plainOf(r) !== plainOf(base) && plainOf(r) !== plainOf(v));
     if (nat) shownNat.current.add(plainOf(nat));
-    const me: Extract<Msg, { who: 'me' }> = { who: 'me', en: v, k: i, ...fix, ...(nat ? { better: nat } : {}) };
+    // 규칙 교정이 보이는 동안 AI 가 다시 볼 거라고 작게 알려요 (말없이 바뀌면 왜 바뀌었는지 몰라요)
+    const me: Extract<Msg, { who: 'me' }> = { who: 'me', en: v, k: i, ...fix, ...(nat ? { better: nat } : {}), ...(fixedReal ? { checking: true } : {}) };
     const mine = (x: Msg) => x.who === 'me' && x.en === v && x.k === me.k;
     const lang = ja ? { lang: 'ja' } : {};
     // 바른 문장: AI 교정(kind fix)이 내 문장 전체를 읽고 흐름에 맞게 정해요 — 맞춤법 · 문법 · 어순 · 낱말 (내 말 뜻은 그대로 · 직원 질문도 보내요: 서버가 시제 · 주어 · 가리키는 말을 맞추는 맥락으로 써요 · 2026-12-09).
     // 낱말 하나씩 보는 규칙 교정은 AI 를 기다리는 동안 · AI 를 못 쓸 때만 — AI 가 고칠 게 없다고 하면 규칙 교정을 거둬요 (2026-12-09 사용자: 낱말 하나가 아니라 문장 전체 흐름)
     // 그 바른 문장에서 출발해 AI 가 자연스럽게 말하기를 다듬어요. 일본어도 같은 AI 를 받아요 (가짜 서버는 규칙 교정)
+    const doneChecking = () => setLog((l) => l.map((x) => (mine(x) && x.who === 'me' && x.checking ? { ...x, checking: false } : x)));
     void aiFix({ kind: 'fix', text: v, question: C.lines[i]?.[0], stepId: 'scene-talk', ...lang })
+      .finally(doneChecking)
       .then((f) => {
         const fixed = f.fixed.trim();
         const changed = !!fixed && !samePlain(fixed, v);
@@ -437,6 +440,12 @@ function Bubble({ m, X, lines, lv, answered }: { m: Msg; X: Flow; lines: [string
           {/* 틀린 낱말: 분홍 형광펜 (아래 바른 문장은 초록 · Lv.3·4 대화와 같아요) */}
           <WrongText text={m.en} fixed={m.fixed} style={[styles.meText, { color: Colors.white }]} />
         </HugView>
+        {/* AI 교정을 기다리는 동안 말풍선 오른쪽 위에 작게 (자리를 차지하지 않게 띄워요) */}
+        {m.checking ? (
+          <View style={styles.checking} pointerEvents="none" accessibilityLabel="AI 확인 중">
+            <PText style={styles.checkingT}>AI 확인 중</PText>
+          </View>
+        ) : null}
         {m.fixed || m.better ? <TalkFeedback said={m.en} fixed={m.fixed} why={m.why} better={m.better} /> : null}
       </Appear>
     );
@@ -682,6 +691,8 @@ const styles = StyleSheet.create({
   me: { alignItems: 'flex-end', gap: 6, transformOrigin: 'right' },
   meB: { maxWidth: '90%', paddingVertical: 10, paddingHorizontal: 13, borderRadius: 18, borderBottomRightRadius: 6, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.ink },
   meText: { fontFamily: Font.body700, fontSize: 15, lineHeight: 15 * 1.45 },
+  checking: { position: 'absolute', top: -8, right: 10, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, backgroundColor: '#F3EFFB' },
+  checkingT: { fontFamily: Font.body800, fontSize: 10, lineHeight: 13, color: '#6A5CA6' },
   react: { alignSelf: 'flex-start', marginLeft: 44, gap: 1, paddingVertical: 6, paddingHorizontal: 11, borderRadius: 12, backgroundColor: '#F3EFFB' },
   reactGood: { backgroundColor: '#EAF6E7' },
   reactTip: { backgroundColor: '#F4F0E6' },

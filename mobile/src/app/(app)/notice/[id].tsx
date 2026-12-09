@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { joinDots } from '@/lib/join-dots';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
@@ -6,7 +6,9 @@ import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';
 
+import type { Page } from '@/api/client';
 import { apiErrorMessage, isNotFound } from '@/api/errors';
+import type { LaunchPopup } from '@/data/home';
 import { noticeQuery, popupsQuery } from '@/api/queries';
 import { useNoticePin } from '@/api/use-notice-pin';
 import { TopBar } from '@/components/ui/top-bar';
@@ -20,7 +22,7 @@ import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { useScrollEndPad } from '@/components/ui/scroll-end';
-import { NOTICE_TAG, noticeDate, type NoticeDetail } from '@/data/mock';
+import { NOTICE_TAG, noticeDate, type Notice, type NoticeDetail } from '@/data/mock';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 
 /**
@@ -30,7 +32,20 @@ import { usePullRefresh } from '@/components/ui/pull-refresh';
  */
 export default function NoticeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: notice, isPending, error, refetch } = useQuery(noticeQuery(id));
+  const queryClient = useQueryClient();
+  const { data: notice, isPending, error, refetch } = useQuery({
+    ...noticeQuery(id),
+    // 목록 · 홈 띠에서 왔으면 받아 둔 그 줄(태그 · 제목 · 날짜)로 먼저 그려요 — 본문 · 이미지는 받으면 채워져요
+    placeholderData: () => {
+      for (const [, d] of queryClient.getQueriesData<Page<Notice>>({ queryKey: ['notices', 'list'] })) {
+        const hit = d?.items.find((n) => n.id === id);
+        if (hit) return { ...hit, content: '', images: [] };
+      }
+      return undefined;
+    },
+  });
+  // 팝업 포스터는 공지와 같이 받기 시작해요 (공지를 받은 뒤에 받으면 포스터가 늦게 끼어들어요)
+  const { data: popups } = useQuery(popupsQuery());
   const missing = isNotFound(error);
   useEffect(() => {
     if (notice) markNoticeRead(notice.id);
@@ -41,7 +56,7 @@ export default function NoticeDetailScreen() {
       <TopBar title="공지" fallback="/notice" right={notice ? <PinButton notice={notice} /> : null} />
 
       {notice ? (
-        <Detail notice={notice} />
+        <Detail notice={notice} popups={popups} />
       ) : isPending ? (
         <LoadingState />
       ) : missing ? (
@@ -78,11 +93,10 @@ function PinButton({ notice }: { notice: NoticeDetail }) {
   );
 }
 
-function Detail({ notice }: { notice: NoticeDetail }) {
+function Detail({ notice, popups }: { notice: NoticeDetail; popups: LaunchPopup[] | undefined }) {
   const endPad = useScrollEndPad();
   const pull = usePullRefresh();
   const paragraphs = notice.content.split(/\n+/).filter((p) => p.trim());
-  const { data: popups } = useQuery(popupsQuery());
   const popup = popups?.find((p) => p.resourceType === 'NOTICE' && p.resourceId === notice.id);
   return (
     <ScrollView {...pull.scrollProps} contentContainerStyle={[styles.body, { paddingBottom: endPad }]}>
@@ -105,7 +119,7 @@ function Detail({ notice }: { notice: NoticeDetail }) {
         </PText>
       ))}
       {notice.images.map((src) => (
-        <Image key={src} source={{ uri: src }} style={styles.image} contentFit="contain" accessibilityLabel="공지 이미지" />
+        <Image key={src} source={{ uri: src }} cachePolicy="memory-disk" transition={120} style={styles.image} contentFit="contain" accessibilityLabel="공지 이미지" />
       ))}
       <Pressable onPress={() => router.push('/notice' as Href)} accessibilityRole="link" style={styles.all}>
         <PText variant="bodyStrong" color={Colors.purple}>

@@ -5,12 +5,13 @@ import { apiErrorMessage } from '@/api/errors';
 import { useClubChatServer, useSendClubChat } from '@/api/use-club-detail';
 import { showToast } from '@/components/ui/toast';
 import { meetRoleKind, RoleTag } from '@/components/common/role-tag';
-import { StyleSheet, View, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
 
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { ProfileTap } from '@/components/common/profile-tap';
 import { keepAll } from '@/components/common/sheet-parts';
+import { ErrorState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -174,12 +175,17 @@ export function ClubChat({ c, inC, joined = inC, myName, docked = false, server 
           </PText>
         </View>
         {server && srv.hasOlder ? (
-          <Pressable onPress={srv.loadOlder} accessibilityRole="button" style={styles.older} hitSlop={6}>
-            <PText style={styles.sys}>이전 메시지 더 보기</PText>
-          </Pressable>
+          srv.loadingOlder ? (
+            <ActivityIndicator style={styles.older} size="small" color={Colors.inkSub} accessibilityLabel="이전 메시지 불러오는 중" />
+          ) : (
+            <Pressable onPress={srv.loadOlder} accessibilityRole="button" style={styles.older} hitSlop={6}>
+              <PText style={styles.sys}>이전 메시지 더 보기</PText>
+            </Pressable>
+          )
         ) : null}
         {server && srv.isPending ? <PText style={styles.sys}>메시지를 불러오고 있어요</PText> : null}
-        {server && !srv.isPending && !M.length ? <PText style={styles.sys}>아직 메시지가 없어요 · 먼저 인사해 보세요</PText> : null}
+        {/* 못 받았을 때 빈 채팅 인사가 뜨지 않게 — 받은 메시지가 있으면(다시 받기만 실패) 그대로 보여요 */}
+        {server && !srv.isPending && !M.length ? srv.isError ? <ErrorState message="메시지를 불러오지 못했어요" onRetry={srv.refetch} /> : <PText style={styles.sys}>아직 메시지가 없어요 · 먼저 인사해 보세요</PText> : null}
         {M.map((m, i) =>
           i === firstNew ? (
             <Fragment key={i}>
@@ -221,12 +227,14 @@ export function ClubChatInput({ c, joined, myName, onSent, style, server = false
     if (!t) return;
     if (server) {
       if (sendChat.isPending) return;
+      // 내 말풍선이 바로 채팅에 들어가요(훅이 임시 줄로) — 칸은 바로 비우고, 못 보내면 적은 글을 돌려놔요
+      setV('');
       sendChat.mutate(t, {
-        onSuccess: () => {
-          setV('');
-          onSent?.();
+        onSuccess: () => onSent?.(),
+        onError: (e) => {
+          setV((now) => now || v);
+          showToast(apiErrorMessage(e));
         },
-        onError: (e) => showToast(apiErrorMessage(e)),
       });
       return;
     }
@@ -238,7 +246,7 @@ export function ClubChatInput({ c, joined, myName, onSent, style, server = false
   return (
     <View style={[styles.in, style]}>
       <GrowInput value={v} onChangeText={setV} onSubmitEditing={send} submitBehavior="submit" maxLines={6} maxLength={CHAT_MAX} placeholder="멤버들에게 메시지 보내기" placeholderTextColor="#8C8597" style={styles.input} accessibilityLabel="채팅 메시지" returnKeyType="send" />
-      <Pressable onPress={send} accessibilityRole="button" accessibilityLabel="보내기" style={styles.send}>
+      <Pressable onPress={send} disabled={server && sendChat.isPending} accessibilityRole="button" accessibilityLabel="보내기" accessibilityState={{ disabled: server && sendChat.isPending }} style={[styles.send, server && sendChat.isPending && styles.sendBusy]}>
         <Icon name="send" size={18} />
       </Pressable>
     </View>
@@ -273,5 +281,6 @@ const styles = StyleSheet.create({
   badgeT: { fontFamily: Font.body900, fontSize: 8.5, lineHeight: 10.5, color: Colors.ink, fontVariant: ['tabular-nums'] },
   readRule: { flex: 1, height: 1.5, backgroundColor: Colors.purple },
   readT: { fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: Colors.purple },
+  sendBusy: { opacity: 0.5 },
   send: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center' },
 });

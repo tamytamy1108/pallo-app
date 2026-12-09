@@ -28,14 +28,15 @@ import {
 import { planBodyOf } from './club-plan';
 import { apiConfig } from './config';
 import { clubOfDetail, type ClubDetail } from './meet-lounge';
-import { queryKeys } from './queries';
+import { queryKeys, SLOW_CHANGING_STALE_MS } from './queries';
+import { uploadNewPhotos } from './upload-many';
 import { branchCodesOf, withJeom, type LoungeBranch } from './use-lounge-branches';
 
 const clubCategoriesKey = ['clubs', 'categories'] as const;
 const myClubApplicationsKey = ['me', 'club-applications'] as const;
 
 const clubCategoriesQuery = () =>
-  queryOptions({ queryKey: clubCategoriesKey, queryFn: ({ signal }) => fetchClubCategories({ signal }), staleTime: 10 * 60_000 });
+  queryOptions({ queryKey: clubCategoriesKey, queryFn: ({ signal }) => fetchClubCategories({ signal }), staleTime: SLOW_CHANGING_STALE_MS });
 const myClubApplicationsQuery = () => queryOptions({ queryKey: myClubApplicationsKey, queryFn: ({ signal }) => fetchMyClubApplications({ signal }) });
 
 /** 카테고리 칩 — 서버 CLUB_CATEGORY (가짜 서버는 앱 예시 카테고리) */
@@ -48,7 +49,8 @@ export function useClubCategories() {
  * 받은 목록은 LoungeBranch 모양으로 돌려줘요 (신청할 때 branchCodesOf 로 이름 → 코드). 받기 전 · 실패하면 빈 목록
  */
 export function useClubBranches(scope: ClubBranchScope) {
-  const q = useQuery({ queryKey: ['clubs', 'creatable-branches', scope], queryFn: ({ signal }) => fetchClubBranches(scope, { signal }) });
+  // 만들 수 있는 지점은 멤버십이 바뀔 때만 바뀌어요 — 폼을 다시 열 때마다 받지 않게
+  const q = useQuery({ queryKey: ['clubs', 'creatable-branches', scope], queryFn: ({ signal }) => fetchClubBranches(scope, { signal }), staleTime: SLOW_CHANGING_STALE_MS });
   const list = useMemo<LoungeBranch[]>(
     () => (q.data ?? []).map((b) => ({ key: b.name, code: b.code, name: withJeom(b.name), region: '' })),
     [q.data],
@@ -82,7 +84,6 @@ export function useMyClubApplications() {
 const regionCode = (r: Club['reg']) => (r === ALL_REGIONS ? null : REGION_CODE[r as Region]);
 
 /** 서버가 준 사진 주소인지 (고칠 때 그대로 두는 사진 — 다시 올리지 않아요). 기기 사진은 file: · blob: · content: · data: */
-const isServerPhoto = (uri: string) => /^https?:\/\//i.test(uri);
 
 /**
  * 고칠 때 보낼 포스터에서 배너를 빼요 — 옛 앱 동아리의 배너는 상세가 포스터 맨 앞에 붙여 그려서(meet-lounge clubOfDetail) 고치기 폼에도
@@ -90,11 +91,9 @@ const isServerPhoto = (uri: string) => /^https?:\/\//i.test(uri);
  */
 const withoutBanner = (uris: string[], banner: string | null | undefined) => (banner ? uris.filter((u) => u !== banner) : uris);
 
-/** 포스터를 화면 순서대로 path 로 (기기 사진만 한 장씩 올려요). 하나라도 실패하면 멈춰요 */
-async function photoPathsOf(uris: string[]) {
-  const paths: string[] = [];
-  for (const uri of uris) paths.push(isServerPhoto(uri) ? uri : await uploadClubPhoto(uri));
-  return paths;
+/** 포스터를 화면 순서대로 path 로 (기기 사진만 두 장씩 올려요). 하나라도 실패하면 멈춰요 */
+function photoPathsOf(uris: string[]) {
+  return uploadNewPhotos(uris, uploadClubPhoto);
 }
 
 /** 화면 동아리 → 신청 고치기 본문 (신청은 여기에 지점을 더해요) */

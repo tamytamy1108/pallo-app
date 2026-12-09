@@ -1,6 +1,6 @@
 /**
  * 학습 API (api-inventory 16 · 17 · 18). 가짜 서버 값은 data/library* · data/lessons* 에 있어요.
- * - 상황 맵 · 장면(data/maps · data/situation-content)은 가짜 서버가 아니라 늘 쓰는 앱 데이터예요 — 서버에 묻지 않아요.
+ * - 상황 맵 · 장면(data/maps · data/scene-content)은 가짜 서버가 아니라 늘 쓰는 앱 데이터예요 — 서버에 묻지 않아요.
  * - 스터디 맵 영어 Lv.0 ~ 2 는 서버 콘텐츠예요: 과 목록 · 요약은 GET /study-map, 과 콘텐츠는 GET /study-map/lessons/:n
  *   (콘솔 교재 퀴즈 세트 · api/study-lesson). 책장 틀(교재 이름 · 표지 · 단계 · 차례)은 앱에 든 그대로예요.
  * - Lv.3 · 4 · 일본어 콘텐츠는 서버가 아직 없어 앱에 든 값을 써요 (TODO: 서버 콘텐츠로).
@@ -13,11 +13,12 @@ import { getLesson, type LessonData } from '@/data/lessons';
 import { findUnit34, type Unit34 } from '@/data/lessons34';
 import { BOOKS, type Book, type Lesson, type LessonSummary, type StudyLevel } from '@/data/library';
 import { getMaps, type MapRow } from '@/data/maps';
-import type { SceneContent } from '@/data/situation-content';
+import type { SceneContent } from '@/data/scene-levels';
 
 import { apiConfig } from './config';
 import { mock, mockNotFound } from './mock';
-import { fetchStudyMap, FIXED_BOOK_MAX_LEVEL, type StudyMap, type StudyMapUnit } from './study-map';
+import { queryClient } from './query-client';
+import { FIXED_BOOK_MAX_LEVEL, type StudyMap, type StudyMapUnit } from './study-map';
 import { fetchStudyLesson, patternShort, toLesson0, toLessonData } from './study-lesson';
 
 type Opts = { signal?: AbortSignal };
@@ -67,11 +68,15 @@ export function mergeServerLessons(L: StudyLevel, map: StudyMap): StudyLevel {
 /**
  * 17 언어별 책장 (LANGS 순서 · 영어 · 일본어 · 중국어 · 스페인어). 한 권에 과 목록(study)이 같이 와요.
  * 책장 틀은 앱에 든 값이고, 영어 Lv.0 ~ 2 과 목록 · 요약만 서버(GET /study-map)에서 받아 끼워요 — 레벨 셋을 한 번에 받아요.
+ * 홈 스터디 맵(studyMapQuery)과 같은 캐시(['study-map', lv])로 받아요 — 따로 부르면 앱을 켤 때 같은 /study-map 을 두 번씩 받았어요 (2026-12-09)
  */
-export async function fetchBookShelf({ signal }: Opts = {}): Promise<Book[][]> {
+export async function fetchBookShelf(_opts: Opts = {}): Promise<Book[][]> {
   if (apiConfig.useMock) return mock('books', () => BOOKS.map((shelf) => shelf.map((b) => ({ ...b }))));
+  // queries 가 이 파일을 불러서 위에서 불러오면 서로 부르게 돼요 — 쓸 때 불러와요
+  const { studyMapQuery } = require('./queries') as typeof import('./queries');
   const fixed = BOOKS[0].flatMap((b) => (b.study && b.study.lv <= FIXED_BOOK_MAX_LEVEL ? [b.study.lv] : []));
-  const maps = new Map((await Promise.all(fixed.map((lv) => fetchStudyMap(lv, { signal })))).map((m) => [m.level, m]));
+  // 받아 둔 게 싱싱하면(staleTime 안) 그대로, 아니면 새로 — 같은 레벨을 받는 중이면 그 요청에 붙어요. 책장 요청을 취소해도 같이 쓰는 요청이라 끊지 않아요
+  const maps = new Map((await Promise.all(fixed.map((lv) => queryClient.fetchQuery(studyMapQuery(lv))))).map((m) => [m.level, m]));
   return BOOKS.map((shelf, i) =>
     shelf.map((b) => {
       const m = i === 0 && b.study ? maps.get(b.study.lv) : undefined;
@@ -128,8 +133,8 @@ export function fetchJaLesson(lv: number, unit: number): Promise<JaLessonContent
 /** 상황 장면 콘텐츠 (표현 · 롤플레이 · Bank · 퀴즈). id = 맵 데이터 장면 줄의 contentId. 맵처럼 늘 앱에 든 값이에요 (fetchSituationMaps) */
 export function fetchSceneContent(contentId: string): Promise<SceneContent> {
   return mock('lesson', () => {
-    // 장면 내용(약 2MB)은 처음 열 때 불러와요 — 이 파일은 앱을 켤 때 거쳐 가서, 위에서 불러오면 첫 화면 전에 다 실행됐어요 (2026-12-08)
-    const c = (require('@/data/situation-content') as typeof import('@/data/situation-content')).SCENE_CONTENT[contentId];
+    // 장면 내용은 처음 열 때 그 맵 파일만 불러와요 — 이 파일은 앱을 켤 때 거쳐 가서, 위에서 불러오면 첫 화면 전에 다 실행됐어요 (2026-12-08 · 맵별 2026-12-09)
+    const c = (require('@/data/scene-content') as typeof import('@/data/scene-content')).sceneContent(contentId);
     if (!c) throw mockNotFound();
     return c;
   });

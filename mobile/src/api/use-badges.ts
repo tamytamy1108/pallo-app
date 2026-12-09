@@ -10,6 +10,7 @@ import type { Badge } from '@/data/my';
 import type { MyBadge } from './badges';
 import { markBadgesSeen } from './badges';
 import { myBadgesQuery, queryKeys, unseenBadgesQuery } from './queries';
+import { loadedOnly } from './query-client';
 
 /** 서버 배지 → 배지 칸. 서버 배지는 그림으로 그리니 아이콘은 그림이 없을 때의 대신일 뿐이에요 (조건 유형을 알면 그 아이콘) */
 export function toBadge(
@@ -99,12 +100,24 @@ export function useUnseenBadges(enabled: boolean) {
   return useQuery({ ...unseenBadgesQuery(), enabled, select: (rows) => rows.map(toBadge) });
 }
 
-/** 띄운 배지를 본 것으로 — 끝나면 안 본 배지 · 모두 보기 · 마이 탭을 다시 받아요 */
+/**
+ * 띄운 배지를 본 것으로 — 안 본 배지 캐시에서 바로 빼고(받는 중인 목록이 다시 넣지 않게 먼저 멈춰요), 실패하면 되돌려요.
+ * 끝나면 안 본 배지 · 모두 보기 · 마이 탭을 다시 받아요.
+ */
 export function useMarkBadgesSeen() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: markBadgesSeen,
-    onSuccess: () =>
+    onMutate: async (codes: string[]) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.unseenBadges, ...loadedOnly });
+      const prev = queryClient.getQueryData<MyBadge[]>(queryKeys.unseenBadges);
+      if (prev) queryClient.setQueryData<MyBadge[]>(queryKeys.unseenBadges, prev.filter((b) => !codes.includes(b.code)));
+      return { prev };
+    },
+    onError: (_e, _codes, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(queryKeys.unseenBadges, ctx.prev);
+    },
+    onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.badgesAll }),
         queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),

@@ -290,7 +290,7 @@ export function RaisedCircle({ bg, size, lineW = 2, inner = 0.55 }: { bg: string
  */
 export function BadgeArt({ b, bg, size = 52, iconSize = 22 }: { b: Badge; bg: string; size?: number; iconSize?: number }) {
   if (b.imageUrl) {
-    return <Image source={b.imageUrl} style={[{ width: size, height: size }, !b.on && styles.bdImgOff]} contentFit="contain" accessible={false} />;
+    return <Image source={b.imageUrl} cachePolicy="memory-disk" style={[{ width: size, height: size }, !b.on && styles.bdImgOff]} contentFit="contain" accessible={false} />;
   }
   if (isGrandBadge(b.cond)) return <GrandTrophy on={b.on} size={size} />;
   if (b.on) {

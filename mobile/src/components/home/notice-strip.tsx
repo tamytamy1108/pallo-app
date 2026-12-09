@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 
-import { noticeBoardQuery } from '@/api/queries';
+import { noticeBoardQuery, noticeQuery } from '@/api/queries';
 import { Pressable } from '@/components/ui/pressable';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -16,10 +17,17 @@ const HEIGHT = 48;
 /**
  * 홈 위쪽 Notice board 띠: 공지 · 이벤트 · 새 소식이 3.2초마다 옆으로 넘어가요.
  * 누르면 그때 보이는 게시물 상세로 가요 (프로토타입 v499 와 같아요).
- * 데이터: 12 GET /notices?limit=3. 받기 전 · 실패 · 0개면 띠를 그리지 않아요 (홈의 다른 칸은 그대로).
+ * 데이터: 12 GET /notices?limit=3. 실패 · 0개면 띠를 그리지 않아요 (홈의 다른 칸은 그대로).
+ * 처음 받는 동안은 띠 높이만큼 회색 칸 — 받은 뒤 띠가 끼어들며 아래 카드를 밀어내리지 않게.
  */
 export function NoticeStrip() {
-  const { data } = useQuery(noticeBoardQuery());
+  const { data, isPending } = useQuery(noticeBoardQuery());
+  if (isPending)
+    return (
+      <SkeletonGroup testID="skeleton-notice-strip">
+        <Bone style={styles.skel} />
+      </SkeletonGroup>
+    );
   const notices = data?.items ?? [];
   if (!notices.length) return null;
   return <NoticeTrack notices={notices} />;
@@ -45,9 +53,12 @@ function NoticeTrack({ notices }: { notices: Notice[] }) {
 
   // 목록이 줄어 지금 번호가 사라지면 첫 번째로
   const current = notices[index] ?? notices[0];
+  const queryClient = useQueryClient();
 
   return (
     <Pressable
+      // 손가락이 닿자마자 상세를 받기 시작해요 (화면이 열릴 때 이미 와 있게)
+      onPressIn={() => void queryClient.prefetchQuery(noticeQuery(current.id))}
       onPress={() => router.push(`/notice/${current.id}`)}
       accessibilityRole="button"
       accessibilityLabel={`${NOTICE_TAG[current.type]} · ${current.title} 보기`}
@@ -83,6 +94,7 @@ function NoticeTrack({ notices }: { notices: Notice[] }) {
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', alignItems: 'center', height: HEIGHT, borderRadius: 16, borderWidth: 2, borderColor: Colors.ink, backgroundColor: Colors.white, overflow: 'hidden' },
   pressed: { transform: [{ scale: 0.98 }] },
+  skel: { height: HEIGHT, borderRadius: 16 },
   tag: { alignSelf: 'stretch', minWidth: 62, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: Colors.ink },
   tagText: { fontFamily: Font.display, fontSize: 9.5, lineHeight: 11, letterSpacing: 0.3, textAlign: 'center' },
   view: { flex: 1, height: HEIGHT, overflow: 'hidden' },

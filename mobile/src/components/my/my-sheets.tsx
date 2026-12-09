@@ -14,6 +14,7 @@ import { useRewardBook } from '@/api/use-rewards';
 import { apiErrorMessage } from '@/api/errors';
 import { useFollowList, useFollowMutation, type FollowRowView } from '@/api/use-follows';
 import { meetLines, useMyMeets } from '@/api/use-my-activity';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { sfx } from '@/lib/feedback';
 import { leaveSheet, stay, type Leave } from '@/lib/see';
@@ -227,7 +228,18 @@ export function FollowSheet({ name, code, counts, tab, onTab, onClose, onOpen }:
         })}
       </View>
       {q.isPending ? (
-        <LoadingState />
+        // 탭을 바꿔 처음 받는 동안 회색 줄 (빙글빙글로 시트가 줄었다 늘지 않게)
+        <SkeletonGroup testID="skeleton-follow">
+          {[0, 1, 2, 3].map((i) => (
+            <View key={i} style={[styles.mrow, i > 0 && styles.line]}>
+              <Bone style={styles.skelFace} />
+              <View style={styles.mi}>
+                <Bone style={styles.skelName} />
+                <Bone style={styles.skelBranch} />
+              </View>
+            </View>
+          ))}
+        </SkeletonGroup>
       ) : q.isError ? (
         <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
       ) : rows.length ? (
@@ -267,6 +279,10 @@ const styles = StyleSheet.create({
   stV: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17, color: Colors.purple },
   line: { borderTopWidth: 1.5, borderColor: Colors.line },
   mrow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
+  // 회색 줄 — 얼굴 36 · 이름 · 지점 자리
+  skelFace: { width: 36, height: 36, borderRadius: 18 },
+  skelName: { width: '40%', height: 14 },
+  skelBranch: { width: '25%', height: 11, marginTop: 6 },
   mrowL: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
   mi: { flex: 1, minWidth: 0 },
   mh: { flexDirection: 'row', alignItems: 'center', gap: 6 },

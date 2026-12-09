@@ -31,6 +31,7 @@ import { Font } from '@/constants/fonts';
 import { Colors, TAB_ROW_H, ScrollEnd } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { HeartPop } from '@/components/ui/heart-pop';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
 import { seeAt, SEE } from '@/lib/see';
 import { agoLabel } from '@/lib/when';
 
@@ -461,7 +462,7 @@ function FeedTab({
   onReport: (n: string) => void;
   onComments: (v: ChallengeVerificationPost) => void;
 }) {
-  if (feed.isPending) return <ActivityIndicator style={styles.spin} color={Colors.purple} accessibilityLabel="불러오는 중" />;
+  if (feed.isPending) return <FeedSkeleton />;
   if (feed.isError)
     return (
       <Empty link={{ label: '다시 불러오기', onPress: () => void feed.refetch() }}>{apiErrorMessage(feed.error)}</Empty>
@@ -514,7 +515,7 @@ function CheckinRow({
       <View style={styles.chfB}>
         {photo ? (
           <View style={[styles.pic, styles.picSq]}>
-            <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={`${v.authorName}의 인증 사진`} />
+            <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={120} accessibilityLabel={`${v.authorName}의 인증 사진`} />
             {v.imagePaths.length > 1 ? (
               <View style={styles.picN}>
                 <PText style={styles.picNT}>{`1 / ${v.imagePaths.length}`}</PText>
@@ -560,7 +561,7 @@ function CheckinRow({
  */
 function VerificationCommentsSheet({ c, post, onClose }: { c: ChallengeDetail; post: ChallengeVerificationPost | null; onClose: () => void }) {
   const postId = post?.id ?? null;
-  const { comments } = useChallengeVerificationComments(c.id, postId);
+  const { q, comments } = useChallengeVerificationComments(c.id, postId);
   const act = useChallengeVerificationCommentActions(c.id, postId);
   const joined = c.viewerRole === 'HOST' || c.viewerRole === 'MEMBER';
   // 창이 먼저 바꿔 보인 목록 — 서버 목록이 새로 오면 그걸로 바꿔요
@@ -572,6 +573,8 @@ function VerificationCommentsSheet({ c, post, onClose }: { c: ChallengeDetail; p
     setLocal(null);
     showToast('챌린지에 참여하면 댓글을 달 수 있어요');
   };
+  // 못 보냈으면 알려요 — 창이 먼저 붙인 댓글이 목록을 다시 받으며 말없이 사라지지 않게 (번개 후기 창과 같아요)
+  const fail = (e: unknown) => showToast(apiErrorMessage(e));
   return (
     <CommentsSheet
       open={postId != null}
@@ -583,10 +586,12 @@ function VerificationCommentsSheet({ c, post, onClose }: { c: ChallengeDetail; p
       author={post?.authorName}
       placeholder={joined ? undefined : '참여한 멤버만 댓글을 달 수 있어요'}
       onChange={(next) => setLocal({ base: comments, list: next })}
-      onSend={(t) => write(() => act.add.mutate({ content: t }))}
-      onReply={(parentId, t) => write(() => act.add.mutate({ content: t, parentId }))}
-      onEdit={(commentId, t) => act.edit.mutate({ commentId, content: t })}
-      onDelete={(commentId) => act.remove.mutate(commentId)}
+      loading={q.isPending}
+      onRetry={q.isError ? () => void q.refetch() : undefined}
+      onSend={(t) => write(() => act.add.mutate({ content: t }, { onError: fail }))}
+      onReply={(parentId, t) => write(() => act.add.mutate({ content: t, parentId }, { onError: fail }))}
+      onEdit={(commentId, t) => act.edit.mutate({ commentId, content: t }, { onError: fail })}
+      onDelete={(commentId) => act.remove.mutate(commentId, { onError: fail })}
       onLike={(commentId) => act.like.mutate(commentId)}
     />
   );
@@ -595,7 +600,7 @@ function VerificationCommentsSheet({ c, post, onClose }: { c: ChallengeDetail; p
 // ---- 순위 탭 ----
 function RankTab({ c }: { c: ChallengeDetail }) {
   const q = useChallengeRanking(c.id, true);
-  if (q.isPending) return <ActivityIndicator style={styles.spin} color={Colors.purple} accessibilityLabel="불러오는 중" />;
+  if (q.isPending) return <RankSkeleton />;
   if (q.isError)
     return (
       <Empty link={{ label: '다시 불러오기', onPress: () => void q.refetch() }}>{apiErrorMessage(q.error)}</Empty>
@@ -662,6 +667,43 @@ function RankTab({ c }: { c: ChallengeDetail }) {
         </View>
       ) : null}
     </>
+  );
+}
+
+/**
+ * 인증 탭 · 순위 탭을 처음 받는 동안의 회색 칸 — 빙글빙글 대신 줄 모양을 깔아 둬요 (탭 높이가 그대로라 화면이 덜 튀어요 ·
+ * 2026-12-07 목록은 회색 칸으로 · 2026-12-09 속도 점검)
+ */
+function FeedSkeleton() {
+  return (
+    <SkeletonGroup testID="skeleton-challenge-feed">
+      {[0, 1].map((i) => (
+        <View key={i} style={[styles.chf, i > 0 && styles.chfLine]}>
+          <View style={styles.chfHd}>
+            <Bone style={styles.skFace} />
+            <Bone style={styles.skName} />
+          </View>
+          <Bone style={styles.skPic} />
+          <Bone style={styles.skLine} />
+        </View>
+      ))}
+    </SkeletonGroup>
+  );
+}
+
+function RankSkeleton() {
+  return (
+    <SkeletonGroup testID="skeleton-challenge-rank">
+      <Bone style={styles.skMe} />
+      {[0, 1, 2, 3].map((i) => (
+        <View key={i} style={[styles.skRank, i > 0 && styles.rlLine]}>
+          <Bone style={styles.skRankFace} />
+          <View style={styles.rlNm}>
+            <Bone style={styles.skName} />
+          </View>
+        </View>
+      ))}
+    </SkeletonGroup>
   );
 }
 
@@ -790,6 +832,14 @@ const styles = StyleSheet.create({
   para: { marginTop: 6 },
   mine: { marginTop: 4 },
   picSq: { aspectRatio: 1 },
+  // 회색 칸 (인증 줄 · 순위 줄과 같은 크기)
+  skFace: { width: 34, height: 34, borderRadius: 17 },
+  skName: { width: 110, height: 14 },
+  skPic: { marginTop: 8, width: '100%', aspectRatio: 1, borderRadius: 14 },
+  skLine: { marginTop: 10, width: '70%', height: 14 },
+  skMe: { height: 66, borderRadius: 18, marginBottom: 16 },
+  skRank: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
+  skRankFace: { width: 30, height: 30, borderRadius: 15 },
   note: { marginTop: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: Colors.ink, backgroundColor: Colors.white },
   noteT: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: SUB },
 });

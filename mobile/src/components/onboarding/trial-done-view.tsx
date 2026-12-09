@@ -25,7 +25,8 @@ const TICKET_INSET = 8;
  * 아래: '곧 ○○점에서 연락드릴 거예요' 안내와 버튼 하나.
  * 예약 폼으로 되돌아가지 않게 뒤로 버튼 · 밀어서 뒤로를 두지 않고, 안드로이드 뒤로 키는 아래 버튼과 같아요.
  */
-export function TrialDoneView({ booking: b, button, onDone }: { booking: TrialDraft; button: string; onDone: () => void }) {
+/** busy: 버튼을 누른 뒤 서버 답을 기다리는 중 — 버튼을 막아 두 번 보내지 않게 (글은 부르는 쪽이 '…하는 중…'으로) */
+export function TrialDoneView({ booking: b, button, onDone, busy = false }: { booking: TrialDraft; button: string; onDone: () => void; busy?: boolean }) {
   const { width } = useWindowDimensions();
   const lang = langLook(b.langs[0] ?? '', b.langLabel || undefined);
   const branch = b.branch.trim();
@@ -55,7 +56,7 @@ export function TrialDoneView({ booking: b, button, onDone }: { booking: TrialDr
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <Button label={button} wide onPress={onDone} />
+        <Button label={button} wide onPress={onDone} disabled={busy} />
       </View>
     </SafeAreaView>
   );

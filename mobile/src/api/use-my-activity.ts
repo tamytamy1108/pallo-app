@@ -36,6 +36,7 @@ import {
   restoreMyExpression,
   saveMyExpression,
   setMeetSaved,
+  type ExpressionSourceKind,
   type MeetSaveKind,
   type MyClubItem,
   type MyExpression,
@@ -47,6 +48,8 @@ import {
   type SavedPostPage,
 } from './my-activity';
 import { challengeLoungeQuery, myExpressionsQuery, myMeetsQuery, queryKeys, savedChallengesQuery } from './queries';
+import { patchCachedPost } from './use-community';
+import { loadedOnly } from './query-client';
 
 // ---------- 서버 모양 → 화면 모양 ----------
 
@@ -169,6 +172,21 @@ export const expressionOf = (x: MyExpression): SavedExpression => ({
   correctionRequestId: x.correctionRequestId ?? undefined,
 });
 
+/** 표현 카드 → 표현 한 장 (expressionOf 의 거꾸로) — 되돌리기를 누르자마자 목록에 다시 넣을 때 */
+const sourceKindOf = (from: SavedExpression['from']): ExpressionSourceKind | null =>
+  (Object.keys(EXPRESSION_FROM) as ExpressionSourceKind[]).find((k) => EXPRESSION_FROM[k] === from) ?? null;
+export const expressionRowOf = (x: SavedExpression): MyExpression => ({
+  id: x.id,
+  expression: x.core ?? x.en,
+  meaning: x.coreKo ?? (x.ko || null),
+  example: x.en,
+  fixedSentence: x.fixed ?? null,
+  sourceKind: x.from ? sourceKindOf(x.from) : null,
+  sourceTitle: x.source || null,
+  savedAt: new Date(x.savedAt).toISOString(),
+  correctionRequestId: x.correctionRequestId ?? null,
+});
+
 // ---------- 훅 ----------
 
 /** 가짜 서버만: 첫 그림 뒤 기기 값이 바뀌면 다시 받아요 (진짜 서버는 그 값을 바꾸는 mutation 이 무효화해요) */
@@ -260,12 +278,11 @@ export function meetLines(v: MyMeetsView): MeetLine[] {
  */
 export function useMyJoinedChallenges(open: boolean) {
   const queryClient = useQueryClient();
-  const q = useQuery({ ...challengeLoungeQuery(null), enabled: open });
+  // 열 때마다 새로: 이 화면만 '바로 낡음'(staleTime 0) — 열면(enabled) 한 번만 받아요.
+  // 예전엔 열 때 무효화도 해서, 막 시작한 받기를 멈추고 다시 보냈어요 (2026-12-09 속도 점검)
+  const q = useQuery({ ...challengeLoungeQuery(null), enabled: open, staleTime: 0 });
   const s = useChallengeState();
   const invalidate = useMemo(() => () => void queryClient.invalidateQueries({ queryKey: queryKeys.challengeLounge(null) }), [queryClient]);
-  useEffect(() => {
-    if (open) invalidate();
-  }, [open, invalidate]);
   useMockChanged(s, invalidate);
   const list = useMemo(() => q.data?.joined.map((c) => findChallenge(s, c.id) ?? challengeOf(summaryItem(c))), [q.data, s]);
   return { ...q, list };
@@ -274,12 +291,10 @@ export function useMyJoinedChallenges(open: boolean) {
 /** 찜한 챌린지 (최근 찜한 게 위) */
 export function useSavedChallenges(open: boolean) {
   const queryClient = useQueryClient();
-  const q = useQuery({ ...savedChallengesQuery(), enabled: open });
+  // 열 때마다 새로 — useMyJoinedChallenges 와 같아요 (열면 한 번만 받아요)
+  const q = useQuery({ ...savedChallengesQuery(), enabled: open, staleTime: 0 });
   const s = useChallengeState();
   const invalidate = useMemo(() => () => void queryClient.invalidateQueries({ queryKey: queryKeys.savedChallenges }), [queryClient]);
-  useEffect(() => {
-    if (open) invalidate();
-  }, [open, invalidate]);
   useMockChanged(s.saved, invalidate);
   const list = useMemo(() => q.data?.challenges.map((x) => findChallenge(s, x.id) ?? challengeOf(x)), [q.data, s]);
   return { ...q, list };
@@ -313,7 +328,7 @@ export function useSetMeetSaved() {
   return useMutation({
     mutationFn: ({ kind, id, on }: { kind: MeetSaveKind; id: string; on: boolean }) => setMeetSaved(kind, id, on),
     onMutate: async ({ id, on }) => {
-      await queryClient.cancelQueries({ queryKey: SAVED_MEETS_KEY });
+      await queryClient.cancelQueries({ queryKey: SAVED_MEETS_KEY, ...loadedOnly });
       const prev = queryClient.getQueryData<MyMeets>(SAVED_MEETS_KEY);
       if (!on && prev) queryClient.setQueryData<MyMeets>(SAVED_MEETS_KEY, dropMeet(prev, id));
       return { prev };
@@ -377,7 +392,7 @@ export function useRemoveMyExpression() {
   return useMutation({
     mutationFn: (x: SavedExpression) => removeMyExpression(x.id),
     onMutate: async (x) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.myExpressions });
+      await queryClient.cancelQueries({ queryKey: queryKeys.myExpressions, ...loadedOnly });
       const prev = queryClient.getQueryData<MyExpressionPage>(queryKeys.myExpressions);
       if (prev) queryClient.setQueryData<MyExpressionPage>(queryKeys.myExpressions, { rows: prev.rows.filter((r) => r.id !== x.id), totalCount: Math.max(0, prev.totalCount - 1) });
       return { prev };
@@ -410,6 +425,20 @@ export function useRestoreMyExpression() {
       apiConfig.useMock || x.correctionRequestId
         ? restoreMyExpression({ correctionRequestId: x.correctionRequestId ?? '', expression: x.core ?? x.en }, { card: x, at })
         : saveMyExpression(expressionSaveBody(x)),
+    // 뺀 자리에 바로 다시 넣어요 (서버 id 가 새로 생기면 끝날 때 다시 받는 목록이 맞춰요). 실패하면 되돌려요
+    onMutate: async ({ x, at }) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.myExpressions, ...loadedOnly });
+      const prev = queryClient.getQueryData<MyExpressionPage>(queryKeys.myExpressions);
+      if (prev && !prev.rows.some((r) => r.id === x.id)) {
+        const rows = [...prev.rows];
+        rows.splice(Math.max(0, Math.min(at, rows.length)), 0, expressionRowOf(x));
+        queryClient.setQueryData<MyExpressionPage>(queryKeys.myExpressions, { rows, totalCount: prev.totalCount + 1 });
+      }
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(queryKeys.myExpressions, ctx.prev);
+    },
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.myExpressions }),
@@ -420,24 +449,16 @@ export function useRestoreMyExpression() {
 
 /** 라운지 저장함 (실서버만 — 가짜 서버는 화면이 기기 저장을 그려요). open: 화면이 열려 있는지 (열 때마다 다시 받아요) */
 export function useSavedPosts(open: boolean) {
-  const queryClient = useQueryClient();
   const enabled = open && !apiConfig.useMock;
-  const q = useQuery({ queryKey: SAVED_POSTS_KEY, queryFn: ({ signal }) => fetchSavedPosts({ signal }), enabled });
-  useEffect(() => {
-    if (enabled) void queryClient.invalidateQueries({ queryKey: SAVED_POSTS_KEY });
-  }, [enabled, queryClient]);
-  return q;
+  // 열 때마다 새로 — 바로 낡음(staleTime 0)이라 열면(enabled) 한 번만 받아요 (무효화를 또 하면 받기가 두 번이었어요)
+  return useQuery({ queryKey: SAVED_POSTS_KEY, queryFn: ({ signal }) => fetchSavedPosts({ signal }), enabled, staleTime: 0 });
 }
 
 /** 내가 쓴 글 (실서버만 — 가짜 서버는 화면이 기기 라운지 글을 그려요). open: 화면이 열려 있는지 (열 때마다 다시 받아요) */
 export function useMyPosts(open: boolean) {
-  const queryClient = useQueryClient();
   const enabled = open && !apiConfig.useMock;
-  const q = useQuery({ queryKey: MY_POSTS_KEY, queryFn: ({ signal }) => fetchMyPosts({ signal }), enabled });
-  useEffect(() => {
-    if (enabled) void queryClient.invalidateQueries({ queryKey: MY_POSTS_KEY });
-  }, [enabled, queryClient]);
-  return q;
+  // 열 때마다 새로 — useSavedPosts 와 같아요
+  return useQuery({ queryKey: MY_POSTS_KEY, queryFn: ({ signal }) => fetchMyPosts({ signal }), enabled, staleTime: 0 });
 }
 
 /**
@@ -452,9 +473,11 @@ export function useUnsaveSavedPost() {
       if (r.on) await toggleCommunityScrap(postId);
     },
     onMutate: async (postId) => {
-      await queryClient.cancelQueries({ queryKey: SAVED_POSTS_KEY });
+      await queryClient.cancelQueries({ queryKey: SAVED_POSTS_KEY, ...loadedOnly });
       const prev = queryClient.getQueryData<SavedPostPage>(SAVED_POSTS_KEY);
       if (prev) queryClient.setQueryData<SavedPostPage>(SAVED_POSTS_KEY, { rows: prev.rows.filter((p) => p.id !== postId), totalCount: Math.max(0, prev.totalCount - 1) });
+      // 피드 · 글 하나 카드의 저장 표시도 바로 끄기 (실패하면 끝날 때 다시 받는 피드가 맞춰요)
+      patchCachedPost(queryClient, postId, (p) => ({ ...p, scrappedByMe: false }));
       return { prev };
     },
     onError: (_e, _id, ctx) => {

@@ -250,7 +250,7 @@ function Row({ k, v, color }: { k: string; v: string; color?: string }) {
 /** 대표 그림: 사진 · 만든 카드 · 없으면 연보라 칸 */
 function Cover({ c, size }: { c: Club; size: number }) {
   const box = [styles.th, { width: size, height: size }];
-  if (c.posters?.[0]) return <Image source={{ uri: c.posters[0] }} style={box} contentFit="cover" />;
+  if (c.posters?.[0]) return <Image source={{ uri: c.posters[0] }} style={box} contentFit="cover" cachePolicy="memory-disk" transition={120} />;
   if (c.card) return <ColorCard design={resolveDesign(c.card.design)} color={c.card.color} words={cardWords(c.card.words, ['NEW', 'CLUB'])} size={(12 * size) / 58} width={size} center style={box} />;
   return <View style={[box, { backgroundColor: Colors.lavender }]} />;
 }

@@ -10,7 +10,7 @@ import { Font } from '@/constants/fonts';
 import { Colors, ScrollEnd } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import type { SceneWithContent } from '@/data/situation';
-import { levelWords } from '@/data/situation-content';
+import { levelWords } from '@/data/scene-levels';
 
 import { BigBtn, Foot, shuffle } from './parts';
 import { useQuizLevel } from './scene-store';

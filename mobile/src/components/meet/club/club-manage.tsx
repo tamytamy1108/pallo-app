@@ -9,6 +9,7 @@ import { openProfileFromSheet } from '@/components/common/profile-tap';
 import { SheetButton, SheetButtons, SheetDesc, SheetNote, SheetOptions, type SheetOption } from '@/components/common/sheet-parts';
 import { GrowInput } from '@/components/ui/grow-input';
 import { runAfterSheetClose, Sheet } from '@/components/ui/sheet';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
 import { showToast } from '@/components/ui/toast';
 import { Colors } from '@/constants/theme';
 import { Font } from '@/constants/fonts';
@@ -129,23 +130,35 @@ export function ClubManage({
   const isHost = (m: Member) => !!m.t?.startsWith('호스트') || !!m.me;
   // 걸려 있는 호스트 넘기기 요청 (서버 동아리 · 내가 보낸 것)
   const pendingTo = server && c.handover && !c.handover.toMe ? c.handover : null;
-  const noOthers = <SheetNote>아직 다른 멤버가 없어요. 멤버가 가입하면 여기서 고를 수 있어요.</SheetNote>;
+  // 서버 멤버를 처음 받는 동안은 '멤버 0명' · '다른 멤버가 없어요' 대신 회색 칸
+  const membersLoading = server && srvMembers.isPending;
+  const membersSkeleton = (
+    <SkeletonGroup testID="skeleton-club-members">
+      <Bone style={styles.listBone} />
+    </SkeletonGroup>
+  );
+  const noOthers = membersLoading ? membersSkeleton : <SheetNote>아직 다른 멤버가 없어요. 멤버가 가입하면 여기서 고를 수 있어요.</SheetNote>;
+  const membersSub = membersLoading ? '누르면 프로필' : `멤버 ${members.length}명 · 누르면 프로필`;
 
   if (stage.k === 'members') {
     // 호스트 → 멤버 순서 (나도 넣어요)
     const list = [...members].sort((a, b) => Number(!isHost(a)) - Number(!isHost(b)));
     const tag = (m: Member) => (isHost(m) ? ' · 호스트' : '');
     return (
-      <Sheet open={open} onClose={onClose} title={`멤버 ${members.length}명`} label="멤버 목록" scrollKey="members">
+      <Sheet open={open} onClose={onClose} title={membersLoading ? '멤버' : `멤버 ${members.length}명`} label="멤버 목록" scrollKey="members">
         <SheetDesc>멤버를 누르면 프로필이 열려요.</SheetDesc>
         {/* 줄 key 는 순서 번호 — 닉네임은 겹칠 수 있고, 프로필은 회원 code 로 열어요 (실서버는 이름으로 못 찾아요) */}
-        <SheetOptions
-          items={list.map((m, i) => opt(String(i), m.me ? `${m.n} (나)` : m.n, `${m.b}${tag(m)}`))}
-          onPick={(k) => {
-            const m = list[Number(k)];
-            if (m) openProfileFromSheet({ name: m.n, code: m.code, me: m.me || undefined }, onClose);
-          }}
-        />
+        {membersLoading ? (
+          membersSkeleton
+        ) : (
+          <SheetOptions
+            items={list.map((m, i) => opt(String(i), m.me ? `${m.n} (나)` : m.n, `${m.b}${tag(m)}`))}
+            onPick={(k) => {
+              const m = list[Number(k)];
+              if (m) openProfileFromSheet({ name: m.n, code: m.code, me: m.me || undefined }, onClose);
+            }}
+          />
+        )}
         {back()}
       </Sheet>
     );
@@ -389,7 +402,7 @@ export function ClubManage({
   const handoverSub = pendingTo ? `${pendingTo.toName}님에게 요청 중 · 수락을 기다려요` : '멤버 중 한 명에게 넘겨요 · 여러 번 넘길 수 있어요';
   const menu: (SheetOption & { to: Stage })[] = server
     ? [
-        { ...opt('members', '멤버 목록', `멤버 ${members.length}명 · 누르면 프로필`), to: { k: 'members' } },
+        { ...opt('members', '멤버 목록', membersSub), to: { k: 'members' } },
         { ...opt('requests', '가입 신청', reqs.length ? `${reqs.length}명 기다려요 · 승인하면 바로 멤버` : '기다리는 신청이 없어요'), to: { k: 'requests' } },
         { ...opt('edit', '소개 · 사진 · 장소 · 시간 수정하기', '이름 · 카테고리 · 지점은 그대로예요'), to: { k: 'menu' } },
         { ...opt('meet', '공지 · 정기 모임 · 참석 확인', '공지는 게시판 공지 글로 올라가요'), to: { k: 'meet' } },
@@ -399,7 +412,7 @@ export function ClubManage({
       ]
     : [
         { ...opt('requests', '가입 신청', reqs.length ? `${reqs.length}명 기다려요 · 승인하면 바로 멤버` : '기다리는 신청이 없어요'), to: { k: 'requests' } },
-        { ...opt('members', '멤버 목록', `멤버 ${members.length}명 · 누르면 프로필`), to: { k: 'members' } },
+        { ...opt('members', '멤버 목록', membersSub), to: { k: 'members' } },
         { ...opt('edit', '소개 · 사진 · 장소 · 시간 수정하기', '이름 · 카테고리 · 지점은 그대로예요'), to: { k: 'menu' } },
         { ...opt('meet', '공지 · 정기 모임 · 참석 확인', '참석 확인은 호스트 점수 ★에 쓰여요'), to: { k: 'meet' } },
         { ...opt('close', '동아리 닫기', '모든 멤버에게 알림이 가요', true), to: { k: 'close' } },
@@ -425,6 +438,8 @@ export function ClubManage({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  // 멤버 목록 칸(SheetOptions) 세 줄 크기 — 줄 54 × 3
+  listBone: { height: 162, borderRadius: 18 },
   // 여러 줄 글쓰기 칸은 앱 전체 같아요 (ui/field TextField multiline: 처음 110 · 둥글기 18)
   input: { minHeight: 110, borderWidth: 2, borderColor: Colors.ink, borderRadius: 18, backgroundColor: Colors.white, paddingHorizontal: 14, paddingVertical: 12, fontFamily: Font.body700, fontSize: 14, lineHeight: 21, color: Colors.ink },
 });

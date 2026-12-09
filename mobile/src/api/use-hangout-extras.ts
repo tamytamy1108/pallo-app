@@ -11,6 +11,7 @@ import { giveTalkSpark } from '@/lib/talk-spark';
 import { agoLabel } from '@/lib/when';
 
 import { liveThread } from './community';
+import { loadedOnly } from './query-client';
 import {
   deleteHangoutReview,
   editHangoutReview,
@@ -41,18 +42,24 @@ export function useVacancyAlert(id: string, enabled: boolean) {
   return { on: !!q.data?.on, ready: q.isSuccess };
 }
 
-/** 빈자리 알림 켜기(true) · 끄기(false) */
+/** 빈자리 알림 켜기(true) · 끄기(false) — 누르는 순간 버튼을 바꾸고, 실패하면 되돌려요 */
 export function useSetVacancyAlert(id: string) {
   const queryClient = useQueryClient();
+  const key = hangoutExtrasKeys.vacancyAlert(id);
   return useMutation({
     mutationFn: (on: boolean) => setVacancyAlert(id, on),
-    onSuccess: (v) => queryClient.setQueryData<VacancyAlert>(hangoutExtrasKeys.vacancyAlert(id), v),
+    onMutate: async (on: boolean) => {
+      await queryClient.cancelQueries({ queryKey: key, ...loadedOnly });
+      const before = queryClient.getQueryData<VacancyAlert>(key);
+      queryClient.setQueryData<VacancyAlert>(key, { on });
+      return { before };
+    },
+    onSuccess: (v) => queryClient.setQueryData<VacancyAlert>(key, v),
     // 켤 수 없던 경우(그새 자리가 났거나 모집이 닫힘 · 409)엔 상세도 새로 받아 버튼을 바꿔요
-    onError: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: hangoutExtrasKeys.vacancyAlert(id) }),
-        queryClient.invalidateQueries({ queryKey: ['hangouts', id], exact: true }),
-      ]),
+    onError: (_e, _v, ctx) => {
+      if (ctx?.before) queryClient.setQueryData(key, ctx.before);
+      return Promise.all([queryClient.invalidateQueries({ queryKey: key }), queryClient.invalidateQueries({ queryKey: ['hangouts', id], exact: true })]);
+    },
   });
 }
 
@@ -93,7 +100,7 @@ export function useHangoutReviews(id: string, open: boolean) {
       }),
     [q.data],
   );
-  return { comments, isError: q.isError };
+  return { comments, isPending: open && q.isPending, isError: q.isError, refetch: () => void q.refetch() };
 }
 
 function useReviewMutation<V, R>(id: string, fn: (v: V) => Promise<R>) {

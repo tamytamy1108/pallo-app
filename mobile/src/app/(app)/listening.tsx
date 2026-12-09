@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from '@/components/ui/safe-area';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -73,7 +73,8 @@ function useSource() {
     }
     return { title: '', items: [] as ListenItem[] };
   }, [p.unit, p.level, p.map, p.key, shelf, maps, tierLv]);
-  return { ...src, failed: !!srcQ?.isError, retry: () => srcQ?.refetch() };
+  // 주소로 바로 들어와(알림 · 링크) 맵 · 책장을 아직 못 받았으면 받는 중 — '문장이 없어요'로 보이지 않게
+  return { ...src, loading: !!srcQ?.isPending, failed: !!srcQ?.isError, retry: () => srcQ?.refetch() };
 }
 
 /** 맵 lang 번호: 일본어 (data/library LANGS 순서) */
@@ -115,7 +116,7 @@ export default function ListeningScreen() {
 
 function ListeningRoom() {
   const endPad = useScrollEndPad();
-  const { title, items: all, failed, retry } = useSource();
+  const { title, items: all, loading, failed, retry } = useSource();
   // 일본어 상황 맵 문장이면 '일본어 가리기' 처럼 말 이름을 바꿔요
   const langName = langNameOf(all[0]?.en);
   const P = listenPrefs.useStore();
@@ -262,10 +263,19 @@ function ListeningRoom() {
               </View>
               {/* 문장 · 뜻 · 안내가 고르게 붙어 있게 빈자리를 남기지 않아요 (두 줄 문장이면 카드가 한 줄만큼 커져요) */}
               <View style={styles.npText}>
-                <Pressable onPress={() => blur && player.set({ reveal: true })} disabled={!blur} accessibilityLabel={blur ? `${langName} 보기` : undefined}>
-                  <PText style={[styles.npE, blur && styles.npEBlur]}>{cur ? cur.en : failed ? '불러오지 못했어요' : filter === 'mark' ? '아직 저장한 문장이 없어요' : '문장이 없어요'}</PText>
-                </Pressable>
-                {!cur && failed ? (
+                {!cur && loading ? (
+                  // 문장을 받는 동안: 문장 줄 자리에 흰 도는 표시 (보라 카드라 기본 보라 표시는 안 보여요) · 아래 줄 높이는 그대로
+                  <View style={styles.npLoading} accessibilityLabel="불러오는 중" accessibilityRole="progressbar">
+                    <ActivityIndicator color={Colors.white} />
+                  </View>
+                ) : (
+                  <Pressable onPress={() => blur && player.set({ reveal: true })} disabled={!blur} accessibilityLabel={blur ? `${langName} 보기` : undefined}>
+                    <PText style={[styles.npE, blur && styles.npEBlur]}>{cur ? cur.en : failed ? '불러오지 못했어요' : filter === 'mark' ? '아직 저장한 문장이 없어요' : '문장이 없어요'}</PText>
+                  </Pressable>
+                )}
+                {!cur && loading ? (
+                  <PText style={styles.npK}>{' '}</PText>
+                ) : !cur && failed ? (
                   <Pressable onPress={retry} accessibilityRole="button" hitSlop={8} style={styles.retry}>
                     <PText style={styles.retryText}>다시 시도</PText>
                   </Pressable>
@@ -428,6 +438,8 @@ const styles = StyleSheet.create({
   npH: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   npHText: { fontFamily: Font.body800, fontSize: 11.5, lineHeight: 16, color: 'rgba(255,255,255,0.8)' },
   npText: { gap: 4 },
+  // 문장 한 줄 높이 (npE lineHeight)
+  npLoading: { height: 28.35, alignItems: 'flex-start', justifyContent: 'center' },
   npE: { fontFamily: Font.body900, fontSize: 21, lineHeight: 28.35, letterSpacing: -0.3, color: Colors.white },
   npEBlur: { color: 'transparent', textShadowColor: 'rgba(255,255,255,0.85)', textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } },
   npK: { fontFamily: Font.body600, fontSize: 13.5, lineHeight: 19.6, color: 'rgba(255,255,255,0.8)' },

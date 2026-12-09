@@ -7,19 +7,19 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 
 import { situationMapsQuery } from '@/api/queries';
 import { lockedChapter } from '@/components/common/trial-guide';
-import { XmasBackLayer, XmasGarland, type DecoBox } from '@/components/home/christmas';
-import { NewYearBackLayer, NewYearBanner } from '@/components/home/new-year';
+import type { DecoBox } from '@/components/home/christmas';
 import { CurrentFx, hopPath, LandBounce, NodeHop, Rider, useRiderHop } from '@/components/home/map-current';
 import { libStore, markMapSeen, nextSceneNo, recentSitMap, sceneDone, setLib, useProgressVersion } from '@/components/library/library-state';
 import { openScene } from '@/components/library/open-step';
-import { MapCoverMini } from '@/components/scene/hub';
+import { MapCoverMini } from '@/components/scene/map-cover-mini';
 import { useCenterChip } from '@/lib/center-chip';
 import { showTabFromTop } from '@/lib/tab-reselect';
 import { Pressable } from '@/components/ui/pressable';
 import { diveInto } from '@/components/ui/start-burst';
 import { Raised } from '@/components/ui/raised';
 import { Sheet } from '@/components/ui/sheet';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
+import { EmptyState, ErrorState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { LAUNCH } from '@/constants/launch';
@@ -36,6 +36,12 @@ import { ARROW_PATH, CHECK_PATH, LineIcon } from './icons';
 import { SeasonLayer } from './season-deco';
 import { DotPattern, MapPath, mapStyles as styles } from './study-map';
 import { useSeason } from './use-season';
+
+/*
+ * 크리스마스 · 새해 장식은 그 계절에만 불러요 — 평소엔 홈을 열 때 장식 그림 · 움직임 코드를 읽을 필요가 없어요. 보이는 모습은 같아요.
+ */
+const christmas = () => require('@/components/home/christmas') as typeof import('@/components/home/christmas');
+const newYearDeco = () => require('@/components/home/new-year') as typeof import('@/components/home/new-year');
 
 const NODE = 64;
 const NODE_CUR = 78;
@@ -127,6 +133,8 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
   const season = useSeason();
   const theme = DARK_THEME[season] ?? null;
   const newYear = season === 'newyear';
+  const xmas = season === 'xmas' ? christmas() : null;
+  const ny = newYear ? newYearDeco() : null;
   const onDark = theme ? theme.cream : Colors.ink;
   const labelDark = theme ? StyleSheet.flatten([styles.labelDark, { color: theme.cream, textShadowColor: theme.top }]) : null;
 
@@ -198,13 +206,16 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
   /** 캐릭터가 뛰어가는 정류장 (touched = 발이 닿음 → 납작) */
   const [target, setTarget] = useState<{ no: number; at: number; touched: boolean } | null>(null);
 
+  // 맵 목록을 처음 받는 동안 — 홈 진도를 기다릴 때와 같은 회색 카드 (빙글빙글 둘이 이어지다 큰 카드가 쑥 나오지 않게)
+  if (mapsQ.isPending) return <SitHomeMapSkeleton />;
+
   return (
     <Raised radius={26}>
       <View style={StyleSheet.flatten([styles.card, theme && { backgroundColor: theme.bg }, newYear && styles.cardNewYear])}>
-        {season === 'xmas' ? <XmasBackLayer avoid={decoAvoid} /> : season === 'newyear' ? <NewYearBackLayer /> : <DotPattern />}
+        {xmas ? <xmas.XmasBackLayer avoid={decoAvoid} /> : ny ? <ny.NewYearBackLayer /> : <DotPattern />}
         {!isSpecialSeason(season) && <SeasonLayer season={season} />}
-        {season === 'xmas' && <XmasGarland />}
-        {newYear && <NewYearBanner />}
+        {xmas && <xmas.XmasGarland />}
+        {ny && <ny.NewYearBanner />}
 
         <View
           style={styles.content}
@@ -356,8 +367,6 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
                 )}
               </View>
             </>
-          ) : mapsQ.isPending ? (
-            <LoadingState />
           ) : mapsQ.isError ? (
             <ErrorState message="상황 맵을 불러오지 못했어요" onRetry={() => void mapsQ.refetch()} />
           ) : (
@@ -490,7 +499,44 @@ const LIFT = 4;
 const LIQUID = isLiquidGlassAvailable();
 const webBlur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' } as ViewStyle) : null;
 
+/** 회색 칸에 그릴 지도 길이 — 퀘스트 수를 모를 때의 어림 (보통 맵 하나 8개 안팎) */
+const SKELETON_SCENES = 8;
+
+/**
+ * 홈 상황 맵 회색 카드 — 진도 · 맵 목록을 받는 동안 (홈 · 이 카드가 같이 써요). 같은 카드 테두리 · 머리 줄 · 칩 줄 · 진도 · 지도 자리라
+ * 받은 뒤에도 카드 크기가 거의 그대로예요.
+ */
+export function SitHomeMapSkeleton() {
+  return (
+    <Raised radius={26}>
+      <View style={styles.card}>
+        <SkeletonGroup testID="skeleton-home-map">
+          <View style={styles.head}>
+            <Bone style={local.skelPill} />
+            <Bone style={local.skelAll} />
+          </View>
+          <Bone style={local.skelTitle} />
+          <View style={local.skelChips}>
+            {[0, 1, 2].map((i) => (
+              <Bone key={i} style={local.skelChip} />
+            ))}
+          </View>
+          <Bone style={local.skelProg} />
+          <View style={[styles.map, { height: mapHeight(SKELETON_SCENES) }]} />
+        </SkeletonGroup>
+      </View>
+    </Raised>
+  );
+}
+
 const local = StyleSheet.create({
+  // 회색 칸 — 실제 머리 줄 알약(26) · 전체 보기(32) · 제목(25) · 칩(44 · 위 6+14 아래 6) · 진도 막대(14) 자리
+  skelPill: { width: 110, height: 26, borderRadius: 13 },
+  skelAll: { width: 76, height: 32, borderRadius: 16 },
+  skelTitle: { marginTop: 8, width: '55%', height: 25 },
+  skelChips: { flexDirection: 'row', gap: 8, marginTop: 20, marginBottom: 6 },
+  skelChip: { width: 96, height: 44, borderRadius: 14 },
+  skelProg: { marginTop: 12, height: 14, borderRadius: 7 },
   chipDown: { transform: [{ translateY: 2 }, { scale: 0.93 }], opacity: 0.92 },
   chipLifted: { boxShadow: `0 ${LIFT}px 0 rgba(0,0,0,0.35)` },
   chipRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

@@ -2,7 +2,7 @@
  * 프로스 노트 쓰기 훅 — 화면(app/(app)/me/notes/write.tsx · 홈 띠 · 마이 카드)은 여기서 받은 값만 그려요.
  * 답을 쓰는 중이거나 보내기를 예약해 두면 2초마다 다시 받아 답이 달리는 걸 보여 줘요.
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { apiConfig } from './config';
@@ -26,7 +26,8 @@ import {
 } from './pro-note-write';
 import { queryKeys } from './queries';
 import { prosNoteWriteKeys } from './use-pros-note-write';
-import { useTodayCourses } from './use-today-courses';
+import { MOVE_SEAT_KEY, useTodayCourses } from './use-today-courses';
+import { loadedOnly } from './query-client';
 
 const POLL_MS = 2000;
 
@@ -78,6 +79,15 @@ export function useStartDraft() {
   });
 }
 
+/** 노트 바꾸기 뒤 다시 받는 것 — 그 노트 · 띠 · 마이 노트 목록 · '쓰는 중' 칸 */
+const refreshNotes = (queryClient: QueryClient) =>
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.proNoteAll }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.prosNotesAll }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
+    queryClient.invalidateQueries({ queryKey: prosNoteWriteKeys.drafts }),
+  ]);
+
 /**
  * 노트 안의 바꾸기 (질문 등록 · 고치기 · 지우기 · 보내기 …) — 끝나면 그 노트 · 띠 · 마이 노트 목록을 다시 받아요.
  * 노트 목록 위 '쓰는 중' 칸(GET /me/pros-notes/drafts — 질문 수 · 보냈으면 빠져요)도 같이.
@@ -86,13 +96,29 @@ function useNoteMutation<A, R>(noteId: string, fn: (noteId: string, a: A) => Pro
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (a: A) => fn(noteId, a),
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.proNoteAll }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.prosNotesAll }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
-        queryClient.invalidateQueries({ queryKey: prosNoteWriteKeys.drafts }),
-      ]),
+    onSettled: () => refreshNotes(queryClient),
+  });
+}
+
+/**
+ * 질문 카드를 바로 바꾸는 노트 바꾸기 — edit(노트)로 캐시를 먼저 바꾸고, 실패하면 누르기 전 노트로 되돌려요.
+ * 받는 중인 노트(2초마다 다시 받기)가 옛 값으로 덮지 않게 먼저 멈춰요.
+ */
+function useOptimisticNoteMutation<A, R>(noteId: string, fn: (noteId: string, a: A) => Promise<R>, edit: (n: WriteNote, a: A) => WriteNote) {
+  const queryClient = useQueryClient();
+  const key = queryKeys.proNoteWrite(noteId);
+  return useMutation({
+    mutationFn: (a: A) => fn(noteId, a),
+    onMutate: async (a: A) => {
+      await queryClient.cancelQueries({ queryKey: key, ...loadedOnly });
+      const prev = queryClient.getQueryData<WriteNote>(key);
+      if (prev) queryClient.setQueryData<WriteNote>(key, edit(prev, a));
+      return { prev };
+    },
+    onError: (_e, _a, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(key, ctx.prev);
+    },
+    onSettled: () => refreshNotes(queryClient),
   });
 }
 
@@ -114,28 +140,43 @@ export function useAddQuestion(noteId: string) {
   return useMutation({
     mutationFn: ({ question, requestId }: { question: string; requestId: string }) => addQuestion(noteId, question, requestId),
     onMutate: async ({ question, requestId }) => {
-      await queryClient.cancelQueries({ queryKey: key });
+      await queryClient.cancelQueries({ queryKey: key, ...loadedOnly });
       const temp: WriteQuestion = { id: `tmp-${requestId}`, question, answer: null, status: 'ANSWERING', askedAt: new Date().toISOString() };
       queryClient.setQueryData<WriteNote>(key, (n) => (n ? { ...n, questions: [...n.questions, temp] } : n));
       return { tempId: temp.id };
     },
     onSuccess: (item, _v, ctx) => queryClient.setQueryData<WriteNote>(key, (n) => (n ? { ...n, questions: n.questions.map((x) => (x.id === ctx?.tempId ? item : x)) } : n)),
     onError: (_e, _v, ctx) => queryClient.setQueryData<WriteNote>(key, (n) => (n ? { ...n, questions: n.questions.filter((x) => x.id !== ctx?.tempId) } : n)),
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.proNoteAll }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.prosNotesAll }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
-        queryClient.invalidateQueries({ queryKey: prosNoteWriteKeys.drafts }),
-      ]),
+    onSettled: () => refreshNotes(queryClient),
   });
 }
 
 export const useEditQuestion = (noteId: string) => useNoteMutation(noteId, (id, v: { questionId: string; question: string }) => editQuestion(id, v.questionId, v.question));
 export const useEditAnswer = (noteId: string) => useNoteMutation(noteId, (id, v: { questionId: string; answer: string }) => editAnswer(id, v.questionId, v.answer));
-export const useRetryQuestion = (noteId: string) => useNoteMutation(noteId, (id, questionId: string) => retryQuestion(id, questionId));
-export const useRemoveQuestion = (noteId: string) => useNoteMutation(noteId, (id, questionId: string) => removeQuestion(id, questionId));
-export const useRestoreQuestion = (noteId: string) => useNoteMutation(noteId, (id, questionId: string) => restoreQuestion(id, questionId));
+/** 다시 답 받기 — 누르자마자 그 카드를 '답을 쓰고 있어요'로 (답이 오면 2초 다시 받기가 채워요) */
+export const useRetryQuestion = (noteId: string) =>
+  useOptimisticNoteMutation(
+    noteId,
+    (id, questionId: string) => retryQuestion(id, questionId),
+    (n, questionId) => ({ ...n, questions: n.questions.map((x) => (x.id === questionId ? { ...x, status: 'ANSWERING', answer: null } : x)) }),
+  );
+/** 질문 지우기 — 카드를 바로 빼요 */
+export const useRemoveQuestion = (noteId: string) =>
+  useOptimisticNoteMutation(
+    noteId,
+    (id, questionId: string) => removeQuestion(id, questionId),
+    (n, questionId) => ({ ...n, questions: n.questions.filter((x) => x.id !== questionId) }),
+  );
+/** 지운 질문 되돌리기 — 지운 카드(item)를 원래 자리(index)에 바로 다시 끼워요 */
+export const useRestoreQuestion = (noteId: string) =>
+  useOptimisticNoteMutation(
+    noteId,
+    (id, { item }: { item: WriteQuestion; index: number }) => restoreQuestion(id, item.id),
+    (n, { item, index }) =>
+      n.questions.some((x) => x.id === item.id)
+        ? n
+        : { ...n, questions: [...n.questions.slice(0, index), item, ...n.questions.slice(index)] },
+  );
 export const useSendNote = (noteId: string) => useNoteMutation(noteId, (id, opts: { excludeFailed?: boolean; farewell?: string }) => sendNote(id, opts));
 export const useDiscardNote = (noteId: string) => useNoteMutation(noteId, (id, _: void) => discardNote(id));
 
@@ -153,6 +194,7 @@ export function useNoteSessionId(note: WriteNote) {
 export function useMoveSeat() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: MOVE_SEAT_KEY,
     mutationFn: ({ sessionId, qr, role = 'LEADER' }: { sessionId: string; qr: string; role?: 'LEADER' | 'MEMBER' }) => moveSeat(sessionId, qr, role),
     onSettled: () =>
       Promise.all([

@@ -23,7 +23,6 @@ import { AbroadCard, CommunityPostCard } from '@/components/lounge/post-card';
 import { Section } from '@/components/lounge/section';
 import { StoryRow } from '@/components/lounge/story-row';
 import { LAUNCH } from '@/constants/launch';
-import { AbroadRegSheet, PeopleRow, PersonSheet, TripCard, TripMakeSheet, WorldMapCard } from '@/components/lounge/trip';
 import { MeetTab } from '@/components/meet/meet-tab';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -38,6 +37,14 @@ import { useTabScrollMemory } from '@/lib/tab-reselect';
 import { useCenterChip } from '@/lib/center-chip';
 import { useHideOnScroll } from '@/components/ui/hide-on-scroll';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
+import { ErrorState } from '@/components/ui/state-view';
+
+/*
+ * 해외 동행(LAUNCH.trip)은 출시 때 닫혀 있어요 — 그 탭 · 시트를 열 때만 불러요.
+ * 세계 지도 · 동행 화면(24K + 지도 경로)을 라운지를 열 때마다 읽지 않게 (2026-12-09 속도 점검 · tutorial-host 와 같은 방식)
+ */
+const trip = () => require('@/components/lounge/trip') as typeof import('@/components/lounge/trip');
 
 /**
  * 라운지 (docs/pages/04-lounge.md · 프로토타입 renderLounge · bindLounge, 탭 id azit).
@@ -150,6 +157,8 @@ export default function LoungeScreen() {
   };
 
   const fabBottom = Math.max(insets.bottom, 12) + 62 + 26;
+  // 동행 · 해외 시트를 열 때만 동행 화면을 불러요
+  const T = kept ? trip() : null;
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       {/* 카드 안 댓글 창(Modal)도 이 스크롤 안에 그려져요 — 'handled' 가 없으면 키보드가 떠 있을 때 보내기 버튼을 처음 누르면 키보드만 내려가요 */}
@@ -191,8 +200,8 @@ export default function LoungeScreen() {
       </Animated.View>
 
       <CreateSheet open={sheet === 'create'} tab={tab} onClose={() => setSheet(null)} onPick={onCreate} onClosed={afterCreateClosed} />
-      {kept === 'trip' ? <TripMakeSheet open={sheet === 'trip'} onClose={() => setSheet(null)} onClosed={() => setKept(null)} /> : null}
-      {kept === 'abroad' ? <AbroadRegSheet open={sheet === 'abroad'} onClose={() => setSheet(null)} onClosed={() => setKept(null)} /> : null}
+      {T && kept === 'trip' ? <T.TripMakeSheet open={sheet === 'trip'} onClose={() => setSheet(null)} onClosed={() => setKept(null)} /> : null}
+      {T && kept === 'abroad' ? <T.AbroadRegSheet open={sheet === 'abroad'} onClose={() => setSheet(null)} onClosed={() => setKept(null)} /> : null}
     </SafeAreaView>
   );
 }
@@ -398,6 +407,7 @@ function Feed({ tab, brs, onMakeTrip, onRegAbroad }: { tab: LoungeTab; brs: stri
   const F = feed.filter((p) => vis(p) && (tab === 'trip' || branchOk(brs, 'br' in p ? p.br : undefined)));
 
   if (tab === 'trip') {
+    const { PeopleRow, PersonSheet, TripCard, WorldMapCard } = trip();
     const inCc = (p: { cc: string }) => !cc || p.cc === cc;
     if (sub.trip === 'trip') {
       const ts = F.flatMap((p) => (p.k === 'trip' && inCc(p) ? [p] : []));
@@ -482,8 +492,9 @@ function PostFeed({ feed, active, empty }: { feed: ReturnType<typeof useCommunit
     };
   }, [active, loadMore]);
   const shown = posts.filter((d) => !hidden[d.author.nickname]);
-  if (q.isPending) return <View style={styles.feed}><ActivityIndicator style={styles.spin} color={Colors.inkSub} /></View>;
-  if (q.isError && !posts.length) return <View style={styles.feed}><Empty text={'글을 불러오지 못했어요.\n아래로 당겨 다시 시도해 주세요.'} /></View>;
+  // 처음 받는 중 · 칩을 바꿔 새로 받는 중: 글 카드 모양 회색 칸 (빙글빙글이면 높이가 줄었다 늘어요)
+  if (q.isPending) return <View style={styles.feed}><PostsSkeleton /></View>;
+  if (q.isError && !posts.length) return <View style={styles.feed}><ErrorState message="글을 불러오지 못했어요" onRetry={() => void q.refetch()} /></View>;
   if (!shown.length) return <View style={styles.feed}><Empty text={empty} /></View>;
   return (
     <View style={styles.feed}>
@@ -494,6 +505,27 @@ function PostFeed({ feed, active, empty }: { feed: ReturnType<typeof useCommunit
       ))}
       {q.isFetchingNextPage ? <ActivityIndicator style={styles.spin} color={Colors.inkSub} /> : null}
     </View>
+  );
+}
+
+/** 글 카드 두 장 모양 (얼굴 · 이름 줄 → 사진 → 하트 줄 · 테두리 없이) */
+function PostsSkeleton() {
+  return (
+    <SkeletonGroup testID="skeleton-lounge-posts" style={styles.skPosts}>
+      {[0, 1].map((i) => (
+        <View key={i}>
+          <View style={styles.skWho}>
+            <Bone style={styles.skFace} />
+            <View style={styles.skWhoTx}>
+              <Bone style={styles.skName} />
+              <Bone style={styles.skSub} />
+            </View>
+          </View>
+          <Bone style={styles.skPic} />
+          <Bone style={styles.skActs} />
+        </View>
+      ))}
+    </SkeletonGroup>
   );
 }
 
@@ -548,6 +580,15 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 17, color: Colors.inkSub },
   feed: { paddingTop: 12, paddingHorizontal: 16, gap: 22 },
   spin: { paddingVertical: 30 },
+  // 글 카드 회색 칸 (post-card who · pic · acts 와 같은 크기 · 카드 사이 22)
+  skPosts: { gap: 22 },
+  skWho: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingBottom: 9 },
+  skFace: { width: 36, height: 36, borderRadius: 18 },
+  skWhoTx: { gap: 6 },
+  skName: { width: 96, height: 13 },
+  skSub: { width: 140, height: 11 },
+  skPic: { width: '100%', aspectRatio: 1, borderRadius: 20 },
+  skActs: { marginTop: 16, width: 120, height: 22 },
   empty: { textAlign: 'center', paddingVertical: EMPTY_PAD, paddingHorizontal: 10, fontFamily: Font.body700, fontSize: 14, lineHeight: 22, color: Colors.inkSub },
   fabHit: { position: 'absolute', right: 16 },
   fab: { width: 60, height: 60, borderRadius: 30, borderWidth: 2.5, borderColor: Colors.ink, backgroundColor: Colors.yellow, alignItems: 'center', justifyContent: 'center', boxShadow: `0px 5px 0px ${Colors.ink}` },

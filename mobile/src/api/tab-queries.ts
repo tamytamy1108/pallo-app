@@ -115,6 +115,36 @@ function stepBehind() {
   if (behind.size) timer = setTimeout(stepBehind, n ? BEHIND_STEP_MS : 0);
 }
 
+/**
+ * 끌어 내려 새로고침 (components/ui/pull-refresh) — 지금 보이는 화면 것만 바로 다시 받아요.
+ * 숨은 탭에만 쓰이는 쿼리는 '오래됨'으로만 표시해 두고, 그 탭을 열 때(또는 화면을 안 만질 때 하나씩) 받아요.
+ * 예전엔 다섯 탭 것을 한꺼번에 다시 받아서(20~30개) 보이는 화면 것이 안드로이드 줄 뒤에 섰어요 (2026-12-09 속도 점검).
+ */
+export function refetchShown(): Promise<unknown> {
+  const now: Promise<unknown>[] = [];
+  const later = new Set<string>();
+  for (const q of queryClient.getQueryCache().getAll()) {
+    const on = q.observers.filter((x) => (typeof x.options.enabled === 'function' ? x.options.enabled(q) : x.options.enabled) !== false);
+    if (!on.length) continue;
+    const tabs = on.map((x) => (x.options as TabOptions)._tab);
+    // 탭 밖(앱 맨 바깥 · 탭 위에 열린 화면)이거나 보이는 탭이 쓰면 지금
+    if (tabs.some((t) => t == null || t === shown)) {
+      const p = q.fetch(undefined, { cancelRefetch: true }).catch(() => undefined);
+      // 인터넷이 끊겨 멈춘(paused) 받기는 다시 이어질 때까지 안 끝나요 — 기다리면 새로고침 표시가 계속 돌아요 (refetchQueries 와 같게)
+      now.push(q.state.fetchStatus === 'paused' ? Promise.resolve() : p);
+      continue;
+    }
+    q.invalidate();
+    for (const t of tabs) if (t) later.add(t);
+  }
+  if (later.size) {
+    for (const t of later) behind.add(t);
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(stepBehind, BEHIND_AFTER_MS);
+  }
+  return Promise.all(now);
+}
+
 /** 아래 탭이 보여요 (components/tab-bar) — 앱으로 돌아온 뒤 아직 못 받은 탭이면 지금 받아요 */
 export function noteTabShown(tab: string) {
   shown = tab;

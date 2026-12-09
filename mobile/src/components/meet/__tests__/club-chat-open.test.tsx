@@ -10,10 +10,11 @@ import type { ChatMsg } from '../meet-store';
 const mockScrollTo = jest.fn();
 const mockScrollToEnd = jest.fn();
 let mockServerMsgs: ChatMsg[] = [];
+let mockServerError = false;
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
 jest.mock('../detail/detail-frame', () => ({ useDetailScrollTo: () => mockScrollTo, useDetailScrollToEnd: () => mockScrollToEnd }));
 jest.mock('@/api/use-club-detail', () => ({
-  useClubChatServer: () => ({ msgs: mockServerMsgs, hasOlder: false, isPending: false, loadOlder: jest.fn() }),
+  useClubChatServer: () => ({ msgs: mockServerMsgs, hasOlder: false, isPending: false, isError: mockServerError, loadOlder: jest.fn(), refetch: jest.fn() }),
   useSendClubChat: () => ({ mutate: jest.fn(), isPending: false }),
 }));
 jest.mock('@/components/ui/text', () => ({ PText: jest.requireActual('react-native').Text }));
@@ -28,12 +29,30 @@ jest.mock('../icons', () => ({ Icon: () => null }));
 jest.mock('../model', () => ({ clubContent: () => ({ chat: [], name: () => '', fill: (t: string) => t }) }));
 jest.mock('../member-face', () => ({ CrownFace: () => null }));
 jest.mock('../club/club-parts', () => ({ Peek: () => null }));
+jest.mock('@/components/ui/state-view', () => {
+  const { Text } = jest.requireActual('react-native');
+  return { ErrorState: ({ message }: { message: string }) => <Text accessibilityLabel={message}>{message}</Text> };
+});
 
 
 const at = (min: number) => Date.UTC(2026, 11, 9, 10, min);
 const club = (id: string) => ({ ...CLUBS[0], id });
 const open = (id: string) => <ClubChat c={club(id)} inC myName="Tammy" docked server live />;
 const READ_LINE = '여기까지 읽었어요';
+
+describe('동아리 채팅을 못 받았을 때 (2026-12-09 속도 점검)', () => {
+  afterEach(() => {
+    mockServerError = false;
+  });
+
+  it('빈 채팅 인사 대신 다시 불러오기 칸', async () => {
+    mockServerMsgs = [];
+    mockServerError = true;
+    const view = await render(open('club-open-error'));
+    expect(view.getByLabelText('메시지를 불러오지 못했어요')).toBeTruthy();
+    expect(JSON.stringify(view.toJSON())).not.toContain('아직 메시지가 없어요');
+  });
+});
 
 describe('동아리 채팅을 열면 보이는 자리 (2026-12-09)', () => {
   beforeEach(() => {

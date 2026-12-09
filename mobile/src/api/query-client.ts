@@ -1,7 +1,7 @@
 /**
  * 앱 하나에 하나뿐인 QueryClient (서버 데이터 캐시). 로그아웃하면 api/session.tsx 가 비워요.
  */
-import { focusManager, QueryClient } from '@tanstack/react-query';
+import { focusManager, QueryClient, type Query } from '@tanstack/react-query';
 import { AppState, Platform } from 'react-native';
 
 import { isApiError } from './errors';
@@ -25,3 +25,10 @@ if (Platform.OS !== 'web') {
     return () => sub.remove();
   });
 }
+
+/**
+ * 낙관 반영 전에 멈출 쿼리 고르기 — 이미 받은 것만. 처음 받는 중인 쿼리를 멈추면 (v5) 받기 전 상태로 멈춘 채
+ * 다시 받지 않아서 그 화면이 회색 칸 · 불러오는 중에 갇혀요 (2026-12-09 리뷰).
+ * 예) await queryClient.cancelQueries({ queryKey, ...loadedOnly })
+ */
+export const loadedOnly = { predicate: (q: Query) => q.state.data !== undefined };

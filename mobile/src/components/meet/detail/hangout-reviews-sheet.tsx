@@ -10,7 +10,8 @@ import { showToast } from '@/components/ui/toast';
  * canWrite = 호스트 · 참여 확정 멤버이고 지난 번개일 때. 아니면 읽기 · 하트만 돼요 (서버도 403 으로 막아요).
  */
 export function HangoutReviewsSheet({ open, hangoutId, canWrite, onClose }: { open: boolean; hangoutId: string; canWrite: boolean; onClose: () => void }) {
-  const { comments } = useHangoutReviews(hangoutId, open);
+  const reviews = useHangoutReviews(hangoutId, open);
+  const { comments } = reviews;
   const write = useWriteHangoutReview(hangoutId);
   const edit = useEditHangoutReview(hangoutId);
   const del = useDeleteHangoutReview(hangoutId);
@@ -26,6 +27,8 @@ export function HangoutReviewsSheet({ open, hangoutId, canWrite, onClose }: { op
       onClose={onClose}
       title="후기"
       comments={list}
+      loading={reviews.isPending}
+      onRetry={reviews.isError ? reviews.refetch : undefined}
       empty={['아직 후기가 없어요', canWrite ? '함께한 시간을 남겨 보세요.' : '함께한 멤버가 남긴 후기가 여기 보여요.']}
       placeholder={canWrite ? '후기를 남겨 보세요…' : '함께한 멤버만 후기를 남길 수 있어요'}
       onChange={(next) => {

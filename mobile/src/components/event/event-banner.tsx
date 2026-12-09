@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
+import { usePrefetchEvent } from '@/api/use-events';
 import { Pressable } from '@/components/ui/pressable';
 import { Poster, posterSlides } from '@/components/meet/poster';
 import { Shadowed } from '@/components/meet/parts';
@@ -27,6 +28,8 @@ export function EventBanner({ list }: { list: EventItem[] }) {
   const ref = useRef<ScrollViewInstance>(null);
   const hold = useRef(0);
   const still = useReducedMotion();
+  // 누르기 시작하면 상세를 미리 받아요 — 손을 떼고 화면이 열릴 때쯤 와 있게
+  const prefetch = usePrefetchEvent();
   const n = list.length;
   // 카드 폭: 화면 안쪽 폭의 60% (360 → 196 · 390 → 214 · 430 → 238) · 다음 카드가 옆에 보여요
   const cw = Math.min(240, Math.floor((screenW - SIDE * 2) * 0.6));
@@ -79,7 +82,7 @@ export function EventBanner({ list }: { list: EventItem[] }) {
       accessibilityLabel="이벤트 소식">
       {list.map((e, k) => (
         <Shadowed key={e.id} radius={18} offset={3} style={{ width: cw }}>
-          <Pressable onPress={() => router.push(`/events/${e.id}`)} accessibilityRole="button" accessibilityLabel={`${k + 1} / ${n} ${e.title}`} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+          <Pressable onPress={() => router.push(`/events/${e.id}`)} onPressIn={() => prefetch(e.id)} accessibilityRole="button" accessibilityLabel={`${k + 1} / ${n} ${e.title}`} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
             <View style={{ width: inner, height: inner * 1.25, overflow: 'hidden' }}>
               <View style={[styles.pIn, { transform: [{ scale: inner / POSTER_W }] }]}>
                 <Poster id={e.id} slide={posterSlides(e.id, false, e.posters, e.card)[0]} height={POSTER_W * 1.25} wordSize={54} wordStyle={styles.pw} />

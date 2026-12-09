@@ -19,6 +19,7 @@ import {
 } from './event-extras';
 import { queryKeys } from './queries';
 import { toSheetComments } from './use-community';
+import { loadedOnly } from './query-client';
 import { giveTalkSpark } from '@/lib/talk-spark';
 
 export const eventExtrasKeys = {
@@ -38,18 +39,27 @@ export function useEventVacancyAlert(id: string, enabled: boolean) {
   return { on: !!q.data?.on, ready: q.isSuccess };
 }
 
-/** 빈자리 알림 켜기(true) · 끄기(false) */
+/** 빈자리 알림 켜기(true) · 끄기(false) — 버튼은 누르자마자 바뀌고, 실패하면 되돌려요 */
 export function useSetEventVacancyAlert(id: string) {
   const queryClient = useQueryClient();
+  const key = eventExtrasKeys.vacancyAlert(id);
   return useMutation({
     mutationFn: (on: boolean) => setEventVacancyAlert(id, on),
-    onSuccess: (v) => queryClient.setQueryData<EventVacancyAlert>(eventExtrasKeys.vacancyAlert(id), v),
+    onMutate: async (on) => {
+      await queryClient.cancelQueries({ queryKey: key, ...loadedOnly });
+      const prev = queryClient.getQueryData<EventVacancyAlert>(key);
+      queryClient.setQueryData<EventVacancyAlert>(key, { on });
+      return { prev };
+    },
+    onSuccess: (v) => queryClient.setQueryData<EventVacancyAlert>(key, v),
     // 켤 수 없던 경우(그새 자리가 났거나 마감 · 409)엔 상세도 새로 받아 버튼을 바꿔요
-    onError: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: eventExtrasKeys.vacancyAlert(id) }),
+    onError: (_e, _on, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(key, ctx.prev);
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: key }),
         queryClient.invalidateQueries({ queryKey: queryKeys.event(id), exact: true }),
-      ]),
+      ]);
+    },
   });
 }
 
@@ -63,7 +73,7 @@ export function useEventReviews(id: string, open: boolean) {
     enabled: open,
   });
   const comments = useMemo(() => toSheetComments(q.data?.rows ?? []), [q.data]);
-  return { comments, isError: q.isError };
+  return { comments, isError: q.isError, isPending: q.isPending, refetch: q.refetch };
 }
 
 function useReviewMutation<V, R>(id: string, fn: (v: V) => Promise<R>) {

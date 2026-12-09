@@ -93,6 +93,9 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
     ) : (
       <MainBtn label={closed ? '모집 닫음' : '모집 닫기'} variant={closed ? 'off' : 'wh'} grow={false} onPress={() => !closed && setCloseAsk(true)} />
     )
+  ) : joinM.isPending || leaveM.isPending ? (
+    // 신청 · 취소를 보내는 동안은 버튼을 끄고 하는 중으로 (두 번 보내지 않게)
+    <MainBtn label="보내는 중…" variant="off" />
   ) : vacOpen ? (
     <MainBtn
       label={vac ? '알림 받는 중' : '빈자리 알림 받기'}
@@ -183,7 +186,8 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
             members={reqs}
             onDecide={(r, ok) => {
               if (!ok) return setRejectFor(r);
-              if (r.rid == null) return;
+              // 같은 신청을 두 번 수락하지 않게 (줄은 누르는 순간 빠지지만 빠지기 전 두 번 눌림)
+              if (r.rid == null || (approveM.isPending && approveM.variables === r.rid)) return;
               approveM.mutate(r.rid, { onSuccess: () => showToast(`${r.n}님 참여를 수락했어요 · 장소와 주소가 보여요`), onError: fail });
             }}
           />
@@ -212,6 +216,7 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
         ask
         onJoin={() => {
           setJoin(false);
+          if (joinM.isPending) return;
           joinM.mutate(undefined, {
             onSuccess: () => {
               sfx('save');
@@ -244,6 +249,7 @@ export function HangoutDetailView({ d }: { d: HangoutDetail }) {
         button={asked ? '신청 취소' : '참여 취소'}
         onConfirm={() => {
           setCancel(false);
+          if (leaveM.isPending) return;
           leaveM.mutate(undefined, { onSuccess: () => showToast(asked ? '신청을 취소했어요' : '참여를 취소했어요'), onError: fail });
         }}
       />

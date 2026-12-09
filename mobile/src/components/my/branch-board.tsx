@@ -17,6 +17,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { BranchGuide } from '@/api/branch-guide';
 import { apiErrorMessage } from '@/api/errors';
 import { branchGuidesQuery } from '@/api/queries';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/state-view';
 import { toBranchBoard, type BranchBoard as Board, type BranchItem, type Partner, type PartnerLink, type PartnerLinkKind, type PartnerPoster } from '@/data/my';
 import { sfx } from '@/lib/feedback';
@@ -83,11 +84,17 @@ const selectBoards = (rows: BranchGuide[]) => rows.map(toBranchBoard);
 /**
  * 마이 › 지점 안내 보드 (프로토타입 #brBoard .brb): 지점 고르기 · 자주 찾는 4칸 + 교재 전체 진도 칸 · 매니저 고정 글.
  * [전체 보기 ›] · 칸 · 고정 글을 누르면 지점 안내 전체 (프로토타입은 겹쳐 뜨는 화면 — 앱은 키 큰 시트).
- * 지점 목록 · 내용은 GET /me/branch-guides (연동된 지점만). 불러오는 중이거나 연동된 지점이 없으면 보드를 그리지 않아요.
+ * 지점 목록 · 내용은 GET /me/branch-guides (연동된 지점만). 연동된 지점이 없으면 보드를 그리지 않아요.
+ * 처음 받는 동안은 보드 크기의 회색 카드 (받은 뒤 보드가 쑥 끼어들어 아래를 밀지 않게).
  */
 export function BranchBoard() {
   const q = useQuery({ ...branchGuidesQuery(), select: selectBoards });
-  if (q.isPending) return null;
+  if (q.isPending)
+    return (
+      <SkeletonGroup testID="skeleton-branch-board">
+        <Bone style={styles.skel} />
+      </SkeletonGroup>
+    );
   if (q.isError) {
     return (
       <Raised radius={Radius.card} style={styles.boardWrap}>
@@ -572,6 +579,8 @@ function PosterBig({ src, box, label }: { src: PartnerPoster; box: PhotoBox; lab
 const styles = StyleSheet.create({
   // 위 칸과의 간격은 마이 탭 칸 사이(14)가 줘요 — 따로 더하지 않아요 (전엔 +12 로 내 스터디 → 지점 안내 26 · 간격 점검 2026-12-07)
   boardWrap: {},
+  // 회색 카드 — 보드(머리줄 · 4칸 · 진도 칸 · 고정 글) 어림 높이
+  skel: { height: 300, borderRadius: Radius.card },
   board: { padding: 14, borderWidth: 2, borderColor: Colors.ink, borderRadius: Radius.card, backgroundColor: Colors.white },
   hd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   hdT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },

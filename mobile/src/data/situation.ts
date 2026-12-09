@@ -5,13 +5,13 @@
  * 장면 id = '맵 id-장면 번호' (예: 'travel-1') — 라이브러리 지도 · 리스닝 룸과 같은 키예요.
  */
 import type { Scene, SituationMap, SoonMap } from './maps';
-import type { SceneContent } from './situation-content';
+import { levelWords, type SceneContent } from './scene-levels';
 
 /**
- * 장면 내용(대화문 · 문장 · 퀴즈 · 약 2MB)은 처음 쓸 때 불러와요 — 이 파일은 홈 · 라이브러리가 앱을 켤 때 거쳐 가서,
- * 위에서 불러오면 첫 화면 전에 상황 맵 대화문 전체가 실행됐어요 (2026-12-08)
+ * 장면 내용(대화문 · 문장 · 퀴즈)은 처음 쓸 때 그 맵 파일만 불러와요 — 이 파일은 홈 · 라이브러리가 앱을 켤 때 거쳐 가서,
+ * 위에서 불러오면 첫 화면 전에 상황 맵 대화문 전체가 실행됐어요 (2026-12-08 · 맵별 2026-12-09)
  */
-const content = () => require('./situation-content') as typeof import('./situation-content');
+const content = () => require('./scene-content') as typeof import('./scene-content');
 
 export type { Scene, SituationMap, SoonMap };
 
@@ -89,7 +89,7 @@ export function sceneListenItems(scene: Scene, c: SceneContent | null | undefine
   if (!c) return [];
   const mis = lv == null ? [] : c.flow.mis.flatMap((m) => (m.lv[lv] ? [{ en: m.lv[lv], ko: m.kos[lv] ?? m.ko, tag: `${scene.title} 미션` }] : []));
   // KEY 표현도 고른 난이도의 것 (초급 쉬운 표현 · 고급 원어민 표현)
-  const expr = lv == null ? c.expr : content().levelWords(c, lv).expr;
+  const expr = lv == null ? c.expr : levelWords(c, lv).expr;
   return [...mis, ...expr.map(([, ko, ex]) => ({ en: ex, ko, tag: `${scene.title} 표현` })), ...c.rp.lines.map(([en, ko]) => ({ en, ko, tag: `${scene.title} 대화`, who: c.flow.who }))];
 }
 
@@ -97,4 +97,4 @@ export function sceneListenItems(scene: Scene, c: SceneContent | null | undefine
  * 리스닝 룸이 쓰는 장면 문장 — 24 `/lessons/:id/listen-items` 를 옮기기 전까지 앱에 든 콘텐츠를 바로 읽어요.
  * 장면 화면 · 단계 화면은 이걸 쓰지 않고 18 `/lessons/:id` 로 받아요.
  */
-export const localSceneListenItems = (scene: Scene, lv?: QuizLevel) => sceneListenItems(scene, scene.contentId ? content().SCENE_CONTENT[scene.contentId] : null, lv);
+export const localSceneListenItems = (scene: Scene, lv?: QuizLevel) => sceneListenItems(scene, scene.contentId ? content().sceneContent(scene.contentId) : null, lv);

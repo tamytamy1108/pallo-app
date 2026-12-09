@@ -11,7 +11,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { apiErrorMessage } from '@/api/errors';
 import { ApiProvider } from '@/api/provider';
-import { AvatarCatalogSync } from '@/api/use-avatar-catalog';
+import { AvatarCatalogSync, preloadAvatarArtWhenQuiet } from '@/api/use-avatar-catalog';
 import { ExpressionsSync } from '@/api/use-expression-sync';
 import { LearnProgressSync } from '@/api/use-learn-progress-sync';
 import { NotificationSettingsSync } from '@/api/use-notification-settings';
@@ -21,7 +21,7 @@ import { ForegroundPushBanner } from '@/api/use-foreground-push';
 import { PushOpenNavigator } from '@/api/use-push-open';
 import { useSession } from '@/api/session';
 import { useClientVersionCheck } from '@/api/use-client-version';
-import { preloadAllAvatarArt, preloadMyAvatar } from '@/components/character/preload-art';
+import { preloadMyAvatar } from '@/components/character/preload-art';
 import { TrialGuideHost } from '@/components/common/trial-guide';
 import { UpdateAvailablePrompt, UpdateRequiredScreen } from '@/components/common/update-gate';
 import { TutorialHost } from '@/components/tutorial/tutorial-host';
@@ -37,6 +37,7 @@ import { FontAssets } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { SCREEN, STACK_OPTIONS } from '@/lib/transitions';
 import { preloadSfx } from '@/lib/feedback';
+import { quietFor } from '@/lib/quiet';
 import { useTapSoundZone } from '@/lib/sound-zone';
 import { blockWebImageDrag } from '@/lib/web-no-image-drag';
 import { blockWebInputZoom } from '@/lib/web-no-input-zoom';
@@ -53,6 +54,9 @@ blockWebImageDrag();
 // 웹(아이폰): 작은 글자 입력 칸을 누를 때 화면이 저절로 확대돼 양옆 여백이 잘리지 않게
 blockWebInputZoom();
 
+
+/** 효과음 플레이어 만들기를 시작하기 전 화면을 안 만진 시간 */
+const SFX_QUIET_MS = 800;
 
 /** 바깥 틀(이 파일) 자체가 그리다 죽으면 — 화면 하나가 죽는 건 아래 Stack 의 unstable_screenErrorBoundary(ScreenCrash) 가 받아요 */
 export const ErrorBoundary = AppCrash;
@@ -92,7 +96,8 @@ function RootNavigator() {
     let alive = true;
     void preloadMyAvatar(getMyAvatar(), 1500).then(() => {
       if (alive) setArtReady(true);
-      preloadAllAvatarArt();
+      // 나머지 카탈로그 그림은 첫 화면 요청이 끝나고 화면을 안 만질 때 (api/use-avatar-catalog)
+      preloadAvatarArtWhenQuiet();
       void preloadSceneHeroes();
     });
     return () => {
@@ -108,7 +113,14 @@ function RootNavigator() {
     SplashScreen.hideAsync();
     // 효과음 플레이어는 첫 화면이 뜬 뒤에 자주 쓰는 것부터 하나씩 만들어요 — 버튼을 처음 누를 때도 소리가 바로 나게.
     // 전엔 스플래시 동안 44개를 한꺼번에 만들어서 켜기가 늦었어요 (lib/feedback preloadSfx)
-    const t = setTimeout(preloadSfx, 600);
+    // 화면을 만지는 중이면(안드로이드는 만들 때마다 잠깐 멈춰요) 손을 뗀 뒤에 시작해요 (components/tab-bar 라이브러리 미리 열기처럼)
+    let t: ReturnType<typeof setTimeout>;
+    const start = () => {
+      const quiet = quietFor();
+      if (quiet >= SFX_QUIET_MS) preloadSfx();
+      else t = setTimeout(start, SFX_QUIET_MS - quiet + 30);
+    };
+    t = setTimeout(start, 600);
     return () => clearTimeout(t);
   }, [ready]);
 

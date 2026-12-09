@@ -23,7 +23,8 @@ import { useFreshMyAvatar, useSaveAvatar } from '@/api/use-my-avatar';
 import { useMySparks } from '@/api/use-sparks';
 import { apiErrorMessage, isApiError } from '@/api/errors';
 import { ConfirmDialog } from '@/components/ui/dialog';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
+import { EmptyState, ErrorState } from '@/components/ui/state-view';
 import { showToast, showWarnToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors, ScrollEnd } from '@/constants/theme';
@@ -251,7 +252,12 @@ export default function CustomizeScreen() {
     // 몸이 칸 아래 끝에 가로로 잘린 띠처럼 보였어요
     const imgW = Math.min(artW - 8, (ART_H - 8) / BODY_RATIO);
     grid = catalog.isPending ? (
-      <LoadingState />
+      // 처음 받는 동안 회색 칸 (실제 칸과 같은 크기 두 줄 — 받은 뒤 높이가 튀지 않게)
+      <SkeletonGroup testID="skeleton-customize" style={styles.tiles}>
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <Bone key={i} style={[styles.skelTile, { width: tileW }]} />
+        ))}
+      </SkeletonGroup>
     ) : catalog.isError ? (
       <ErrorState onRetry={() => catalog.refetch()} />
     ) : pallolos.length ? (
@@ -491,6 +497,8 @@ export default function CustomizeScreen() {
         onCancel={() => setAsk(false)}
         onConfirm={() => {
           setAsk(false);
+          // 사는 중에 또 누르면 두 번 사지 않게
+          if (keep.isPending) return;
           keep.mutate({ look: d, expectedCost: cost });
         }}
       />
@@ -539,6 +547,8 @@ const styles = StyleSheet.create({
   sub: { fontFamily: Font.body900, fontSize: 13, lineHeight: 18, color: Colors.inkSub, marginTop: 6, marginHorizontal: 2, marginBottom: -2 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: { alignItems: 'center', gap: 4, paddingTop: 8, paddingHorizontal: 6, paddingBottom: 10, borderWidth: 2, borderColor: Colors.line, borderRadius: 16, backgroundColor: Colors.white },
+  // 칸 높이: 위 8 + 그림 64 + 4 + 이름 18 + 4 + 값 15 + 아래 10 + 테두리 4
+  skelTile: { height: 127, borderRadius: 16 },
   tileOn: { borderWidth: 2.5, borderColor: Colors.purple, backgroundColor: Colors.lavender },
   onMark: { position: 'absolute', top: 5, right: 5, width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: Colors.white, backgroundColor: Colors.purple, alignItems: 'center', justifyContent: 'center' },
   art: { width: '100%', height: 64, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 10 },

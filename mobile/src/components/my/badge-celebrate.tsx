@@ -10,6 +10,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import type { Badge } from '@/data/my';
 import { haptic, sfx } from '@/lib/feedback';
+import { prefetchImages } from '@/lib/prefetch-images';
 import { usePopups } from '@/state/popup-engine';
 
 import { BadgeShine } from './badge-shine';
@@ -26,7 +27,10 @@ export function useBadgePopups() {
   const unseen = useUnseenBadges(true);
   const popups = usePopups();
   useEffect(() => {
-    unseen.data?.forEach((b) => popups.request({ id: `badge:${b.code}`, kind: 'badge', payload: b }));
+    if (!unseen.data?.length) return;
+    // 배지 그림을 먼저 읽어 둬요 — 시트가 올라올 때 빈 칸으로 뜨지 않게 (실패해도 그냥 띄워요)
+    void prefetchImages(unseen.data.map((b) => b.imageUrl ?? undefined));
+    unseen.data.forEach((b) => popups.request({ id: `badge:${b.code}`, kind: 'badge', payload: b }));
   }, [unseen.data, popups]);
 }
 

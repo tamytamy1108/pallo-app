@@ -20,6 +20,7 @@ import { ExprRows, useUnsaveExpression } from '@/components/my/expr-rows';
 import { Lift } from '@/components/my/lift';
 import { Appear } from '@/components/ui/appear';
 import { Raised } from '@/components/ui/raised';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -289,7 +290,8 @@ export default function RankingScreen() {
               </View>
 
               {q.isPending ? (
-                <LoadingState />
+                // 기간 · 보기를 바꿔 처음 받는 동안 같은 자리의 회색 칸 (빙글빙글로 카드가 줄었다 늘지 않게)
+                <RankingSkeleton podium={view === 'me'} />
               ) : q.isError ? (
                 <ErrorState message={apiErrorMessage(q.error)} onRetry={() => q.refetch()} />
               ) : view === 'me' ? (
@@ -352,6 +354,30 @@ export default function RankingScreen() {
   );
 }
 
+/** 랭킹 회색 칸 — 내 순위 띠 · (개인) 시상대 세 칸 · 줄 네 개. 실제와 같은 크기 */
+function RankingSkeleton({ podium }: { podium: boolean }) {
+  return (
+    <SkeletonGroup testID="skeleton-ranking" style={styles.skel}>
+      <Bone style={styles.skelMine} />
+      {podium ? (
+        <View style={styles.podium}>
+          {[1, 0, 2].map((i) => (
+            <View key={i} style={styles.pod}>
+              <Bone style={styles.skelAv} />
+              <Bone style={styles.skelNm} />
+              <Bone style={styles.skelPt} />
+              <Bone style={[styles.skelBlk, { height: POD[i].h }]} />
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {[0, 1, 2, 3].map((i) => (
+        <Bone key={i} style={styles.skelRow} />
+      ))}
+    </SkeletonGroup>
+  );
+}
+
 const styles = StyleSheet.create({
   minePressed: { opacity: 0.7 },
   screen: { flex: 1, backgroundColor: Colors.cream },
@@ -377,6 +403,14 @@ const styles = StyleSheet.create({
   mineB: { fontFamily: Font.display, fontSize: 20, lineHeight: 26 },
   minePt: { marginLeft: 'auto', fontFamily: Font.display, fontSize: 14, lineHeight: 20 },
   podium: { flexDirection: 'row', gap: 8, alignItems: 'flex-end', marginTop: 8 },
+  // 회색 칸 — 내 순위 띠(54) · 얼굴 52 · 이름 · 점수 · 시상대 · 줄(50)
+  skel: { gap: 4 },
+  skelMine: { height: 54, borderRadius: 16, marginBottom: 4 },
+  skelAv: { width: 52, height: 52, borderRadius: 26 },
+  skelNm: { width: '60%', height: 13, marginVertical: 2 },
+  skelPt: { width: '40%', height: 11, marginVertical: 2 },
+  skelBlk: { width: '100%', borderTopLeftRadius: 14, borderTopRightRadius: 14, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  skelRow: { height: 50, borderRadius: 14 },
   pod: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6 },
   podAv: { width: 52, height: 52 },
   medal: { position: 'absolute', top: -20, right: -20 },

@@ -64,7 +64,8 @@ export function useBranchOptions(near: LatLng | null = null) {
     (rows: BranchOptionRow[]) => selectBranchOptions(withDistances(rows, lat != null && lng != null ? { lat, lng } : null)),
     [lat, lng],
   );
-  return useQuery({ ...branchOptionsQuery(), select });
+  // 지점 목록은 라운지 · 이벤트가 오래 들고 있어요(branchOptionsQuery 30분) — 지점 시트 · 제안 화면은 연동 상태가 바뀌었을 수 있어 열 때마다 새로 받아요
+  return useQuery({ ...branchOptionsQuery(), select, refetchOnMount: 'always' });
 }
 
 /** 지금 온보딩 값으로 POST /onboarding 본문을 만들어요 (고른 길의 블록 하나만) */

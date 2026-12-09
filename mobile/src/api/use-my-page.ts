@@ -42,7 +42,8 @@ export function useMyPage() {
   useFocusEffect(
     useCallback(() => {
       // 가짜 서버는 기기 값(표현 저장 · 모임 참여 등)이 mutation 없이 바뀌어서, 돌아올 때마다 다시 받아요
-      void queryClient.refetchQueries({ queryKey: queryKeys.myPage, stale: apiConfig.useMock ? undefined : true });
+      // 처음 열 때 이미 받는 중이면 그걸 끊고 새로 보내지 않아요 (cancelRefetch false)
+      void queryClient.refetchQueries({ queryKey: queryKeys.myPage, stale: apiConfig.useMock ? undefined : true }, { cancelRefetch: false });
     }, [queryClient]),
   );
   useMockDeviceRefetch();

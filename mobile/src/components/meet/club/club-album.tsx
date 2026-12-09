@@ -75,7 +75,7 @@ function ServerAlbum({ c, inC }: { c: Club; inC: boolean }) {
       {cell
         ? L.map((p, i) => (
             <Pressable key={p.path + i} disabled={!tap} onPress={() => setView(i)} accessibilityRole={tap ? 'button' : undefined} accessibilityLabel={`${p.postTitle} 사진 크게 보기`} style={styles.ap}>
-              <Image source={{ uri: p.path }} style={{ width: cell - 2, height: cell - 2 }} contentFit="cover" />
+              <Image source={{ uri: p.path }} style={{ width: cell - 2, height: cell - 2 }} contentFit="cover" cachePolicy="memory-disk" transition={120} />
             </Pressable>
           ))
         : null}
@@ -101,7 +101,7 @@ function ServerAlbum({ c, inC }: { c: Club; inC: boolean }) {
           const size = Math.max(0, Math.min(box.width, box.height - CAP_H));
           return (
             <View style={{ width: size, gap: 12 }}>
-              <Image source={{ uri: L[j].path }} style={[styles.big, { width: size, height: size }]} contentFit="cover" />
+              <Image source={{ uri: L[j].path }} style={[styles.big, { width: size, height: size }]} contentFit="cover" cachePolicy="memory-disk" transition={120} />
               <PText style={styles.cap}>
                 <PText style={styles.capB}>{L[j].authorName}</PText> {L[j].postTitle}
               </PText>

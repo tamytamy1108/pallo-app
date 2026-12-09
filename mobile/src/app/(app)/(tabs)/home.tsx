@@ -26,16 +26,15 @@ import { QrScanner } from '@/components/home/qr-scanner';
 import { HomeCard } from '@/components/home/home-card';
 import { ProNoteHome } from '@/components/home/pro-note-home';
 import { SeatMove } from '@/components/home/seat-move';
-import { SitHomeMap } from '@/components/home/sit-home-map';
-import { StudyMap } from '@/components/home/study-map';
+import { SitHomeMap, SitHomeMapSkeleton } from '@/components/home/sit-home-map';
 import { LAUNCH } from '@/constants/launch';
 import { Logo } from '@/components/logo';
 import { Appear } from '@/components/ui/appear';
 import { Raised } from '@/components/ui/raised';
-import { LoadingState } from '@/components/ui/state-view';
 import { showToast } from '@/components/ui/toast';
 import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
+import { warmVoices } from '@/lib/tts';
 import { shouldAskInvite } from '@/state/invite-prompt';
 import { useProgressReady } from '@/state/progress';
 import { isMember } from '@/state/access';
@@ -45,6 +44,13 @@ import { useAfterReady } from '@/lib/use-after-ready';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 
 const BELL = 'M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0';
+
+/** 스터디 맵은 1차 출시엔 꺼져 있어요 (LAUNCH.homeStudyMap) — 켤 때만 불러요 (레슨 · 축하 · 상자 코드를 홈이 늘 읽지 않게) */
+const studyMap = () => require('@/components/home/study-map') as typeof import('@/components/home/study-map');
+function HomeStudyMap({ onTop }: { onTop: () => void }) {
+  const { StudyMap } = studyMap();
+  return <StudyMap onTop={onTop} />;
+}
 
 /** 홈: 로고 · 알림 → 인사 → 공지 띠 → 오늘 스터디 카드 → 스터디 맵 → 라운지 미리보기. */
 export default function HomeScreen() {
@@ -63,6 +69,10 @@ export default function HomeScreen() {
   const progressReady = useProgressReady();
   // 라운지 미리보기는 홈 맨 아래라 첫 화면엔 안 보여요 — 상황 맵이 뜬 뒤에 받아서 그려요 (켤 때 진도 요청 · 지도 그리기와 겹치지 않게 · 2026-12-09)
   const loungeOn = useAfterReady(progressReady, AFTER_MAP_MS, AFTER_MAP_LATE_MS);
+  // 기기 목소리 목록도 지도가 뜬 뒤에 받아 둬요 — 예전엔 홈 상황 맵이 퀘스트 화면 코드를 같이 읽으며 받아 뒀어요 (첫 퀘스트 듣기가 늦지 않게)
+  useEffect(() => {
+    if (loungeOn) warmVoices();
+  }, [loungeOn]);
   const unread = useUnreadCount();
   const scroll = useRef<ScrollViewInstance>(null);
   // 탭을 다시 누르면 맨 위로 · 다른 탭에 다녀오면 보던 자리 그대로 (lib/tab-reselect)
@@ -150,10 +160,12 @@ export default function HomeScreen() {
   const confirm = (mode: SheetMode, course: TodayCourse) => {
     setSheet(null);
     if (mode === 'rsvp') {
-      if (!today.date) return;
+      // 알리기 · 취소가 도는 동안 또 누르면 두 번 가지 않게
+      if (!today.date || rsvp.isPending) return;
       const date = today.date;
       rsvp.mutate(
-        { course, date },
+        // 시트가 보여 준 값대로: 이미 알린 수업이면 취소, 아니면 알리기
+        { course, date, on: !course.preChecked },
         {
           onSuccess: ({ canceled }) => {
             if (canceled) {
@@ -262,10 +274,11 @@ export default function HomeScreen() {
           }}>
           {/* 다음 과로 넘어가면 카드 맨 위(제목 · 칩 줄)가 보이게 올려요 */}
           {/* 1차 출시: 스터디 맵이 커밍순이라 그 자리에 상황 맵 (constants/launch) */}
+          {/* 진도를 받는 동안은 상황 맵과 같은 회색 카드 (맵 목록을 받는 동안도 같은 카드라 한 번에 바뀌어요) */}
           {!progressReady ? (
-            <LoadingState />
+            <SitHomeMapSkeleton />
           ) : LAUNCH.homeStudyMap ? (
-            <StudyMap onTop={() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true })} />
+            <HomeStudyMap onTop={() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true })} />
           ) : (
             <SitHomeMap onTop={() => scroll.current?.scrollTo({ y: Math.max(0, mapY.current - 12), animated: true })} />
           )}

@@ -31,6 +31,7 @@ import { TierPick } from './tier-pick';
 import { autoRuby, kanaRuby, noRuby } from '@/data/ja/furigana';
 import { isJaText } from '@/lib/study-lang';
 import { Logo } from '@/components/logo';
+import { coverToneOf } from './map-cover-mini';
 
 /** 미션 미리보기: 일본어 초급은 단계 화면처럼 한자 없이 히라가나로 (로마자는 빼고 한 줄로) */
 const previewOf = (s: string, lv: number) => (lv <= 1 && isJaText(s) ? noRuby(kanaRuby(autoRuby(s))) : s);
@@ -43,37 +44,8 @@ const STAGE_PINK = Colors.rosePink; // 본학습 색 (STAGE_COL.main)
 /** 상황 맵 표지 언어 알약 (그 언어로) */
 const LANG_TAG = ['ENGLISH', '日本語', '中文', 'ESPAÑOL'];
 
-/**
- * 상황 맵 교재 표지 아래 색 조합 (사용자 요청 2026-12-04: 아래 흰색 대신 두 색 조합).
- * 위 띠는 맵 색(map.c) 그대로, 아래 바탕 · 시리즈 글자 · 언어 알약만 시리즈별로 정해요.
- * 시리즈 이름으로 찾아서 같은 맵의 일본어 교재도 같은 조합이에요 (언어는 알약 글자로만 달라요).
- * 시리즈 글자 대비는 모두 4.5:1 이상 — 밝은 바탕엔 잉크 글자 · 어두운 바탕엔 크림 글자.
- */
-type CoverTone = { body: string; ink: string; pill: string; pillInk: string };
-const COVER_TONES: Record<string, CoverTone> = {
-  TRAVEL: { body: Colors.sky, ink: Colors.ink, pill: Colors.ink, pillInk: Colors.white }, // 로즈 핑크 + 하늘 (노을 바다) · 7.0:1
-  BUSINESS: { body: Colors.pastelPink, ink: Colors.ink, pill: Colors.ink, pillInk: Colors.white }, // 보라 + 핑크 · 8.1:1
-  CAFÉ: { body: Colors.cocoa, ink: Colors.cream, pill: Colors.cream, pillInk: Colors.ink }, // 청록 + 커피 갈색 · 7.8:1
-  CAMPUS: { body: Colors.pastelGold, ink: Colors.ink, pill: Colors.ink, pillInk: Colors.white }, // 초록 + 금빛 노랑 · 9.1:1
-};
-/** 표에 없는 새 시리즈는 예전처럼 흰 바탕 */
-const COVER_TONE_DEFAULT: CoverTone = { body: Colors.white, ink: Colors.ink, pill: Colors.ink, pillInk: Colors.white };
-export const coverToneOf = (series: string) => COVER_TONES[series] ?? COVER_TONE_DEFAULT;
-
-/** 작은 상황 맵 표지 (홈 '다음 맵' 표지판 · 위 표지와 같은 두 색 · 글자 없이 위 띠 + 알약 자리만) */
-export function MapCoverMini({ map, width = 30 }: { map: Pick<SituationMap, 'c' | 'series'>; width?: number }) {
-  const tone = coverToneOf(map.series);
-  const h = Math.round(width * (102 / 76));
-  return (
-    <View style={[styles.mini, { width, height: h, backgroundColor: tone.body }]}>
-      <View style={[styles.miniBand, { height: Math.round(h * (36 / 102)), backgroundColor: map.c }]} />
-      <View style={styles.miniMid}>
-        <View style={[styles.miniLine, { backgroundColor: tone.ink, width: width * 0.5 }]} />
-        <View style={[styles.miniPill, { backgroundColor: tone.pill, width: width * 0.36 }]} />
-      </View>
-    </View>
-  );
-}
+// 표지 색 조합 · 작은 표지는 홈도 써서 따로 뒀어요 (홈이 퀘스트 화면 전체를 끌어오지 않게)
+export { coverToneOf, MapCoverMini } from './map-cover-mini';
 
 export function HubTop({ map, onBack, onList }: { map: SituationMap; onBack: () => void; onList: () => void }) {
   return (
@@ -481,11 +453,6 @@ const styles = StyleSheet.create({
   coverS: { fontFamily: Font.display, fontSize: 9.4, lineHeight: 12, letterSpacing: 0.3 },
   coverLang: { borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   coverLangText: { fontFamily: Font.display, fontSize: 6.3, lineHeight: 9 },
-  mini: { borderRadius: 5, borderWidth: 2, borderColor: Colors.ink, overflow: 'hidden' },
-  miniBand: { borderBottomWidth: 2, borderColor: Colors.ink },
-  miniMid: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  miniLine: { height: 3, borderRadius: 2 },
-  miniPill: { height: 4, borderRadius: 2 },
   heroKick: { fontFamily: Font.display, fontSize: 11, lineHeight: 15, letterSpacing: 0.3 },
   h1: { marginTop: 4, fontFamily: Font.display, fontSize: 24, lineHeight: 24 * 1.15, letterSpacing: -0.8 },
   heroSub: { marginTop: 5, fontFamily: Font.body600, fontSize: 13, lineHeight: 13 * 1.4 },

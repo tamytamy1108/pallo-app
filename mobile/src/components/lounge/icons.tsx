@@ -1,7 +1,7 @@
 import Svg, { Path } from 'react-native-svg';
 
 import { Colors } from '@/constants/theme';
-import { SPARK_PATH } from '@/data/lounge-maps';
+import { SPARK_PATH } from './spark-path';
 
 /** 라운지 아이콘 선 (프로토타입 LG_IC 그대로 · 24 × 24) */
 export const LG_IC = {

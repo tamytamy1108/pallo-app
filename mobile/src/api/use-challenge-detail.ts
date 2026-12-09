@@ -27,6 +27,7 @@ import {
 import type { CommunityCommentList } from './community';
 import { challengeDetailQuery, challengeRankingQuery, queryKeys } from './queries';
 import { toSheetComments } from './use-community';
+import { loadedOnly } from './query-client';
 
 export function useChallengeDetail(id: string) {
   return useQuery(challengeDetailQuery(id));
@@ -88,19 +89,29 @@ function patchCachedVerification(queryClient: QueryClient, id: string, postId: n
   queryClient.setQueryData<ChallengeDetailScreen>(queryKeys.challengeDetail(id), (d) => (d ? { ...d, recentVerifications: d.recentVerifications.map(one) } : d));
 }
 
-/** 인증 좋아요 켜기 · 끄기 — 먼저 켜 보이고, 서버가 준 수로 맞춰요. 실패하면 다시 받아요 */
+/**
+ * 인증 좋아요 켜기 · 끄기 — 먼저 켜 보이고, 서버가 준 수로 맞춰요. 실패하면 누르기 전으로 되돌려요
+ * (예전엔 인증 탭 · 상세를 통째로 다시 받아서 하트 하나 실패에 목록이 깜빡였어요)
+ */
 export function useLikeChallengeVerification(id: string) {
   const queryClient = useQueryClient();
+  const feedKey = queryKeys.challengeVerifications(id);
+  const detailKey = queryKeys.challengeDetail(id);
   return useMutation({
     mutationFn: ({ postId, on }: { postId: number; on: boolean }) => setChallengeVerificationLiked(id, postId, on),
-    onMutate: ({ postId, on }) =>
-      patchCachedVerification(queryClient, id, postId, (v) => (v.viewerLiked === on ? v : { ...v, viewerLiked: on, likeCount: Math.max(0, v.likeCount + (on ? 1 : -1)) })),
+    onMutate: async ({ postId, on }) => {
+      // 받는 중인 목록이 늦게 와서 누른 하트를 덮지 않게 — 이미 받은 것만 멈춰요 (처음 받는 중인 인증 탭은 그대로 — query-client loadedOnly)
+      await Promise.all([queryClient.cancelQueries({ queryKey: feedKey, ...loadedOnly }), queryClient.cancelQueries({ queryKey: detailKey, ...loadedOnly })]);
+      const feed = queryClient.getQueryData<InfiniteData<ChallengeVerificationPost[]>>(feedKey);
+      const detail = queryClient.getQueryData<ChallengeDetailScreen>(detailKey);
+      patchCachedVerification(queryClient, id, postId, (v) => (v.viewerLiked === on ? v : { ...v, viewerLiked: on, likeCount: Math.max(0, v.likeCount + (on ? 1 : -1)) }));
+      return { feed, detail };
+    },
     onSuccess: (post) => patchCachedVerification(queryClient, id, post.id, (v) => ({ ...v, likeCount: post.likeCount, viewerLiked: post.viewerLiked })),
-    onError: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.challengeVerifications(id) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.challengeDetail(id) }),
-      ]),
+    onError: (_e, _v, ctx) => {
+      if (ctx?.feed) queryClient.setQueryData(feedKey, ctx.feed);
+      if (ctx?.detail) queryClient.setQueryData(detailKey, ctx.detail);
+    },
   });
 }
 

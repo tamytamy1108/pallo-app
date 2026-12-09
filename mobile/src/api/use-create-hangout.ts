@@ -1,7 +1,7 @@
 /**
  * 번개 열기 훅 (api/hangout-open.ts — v2 POST /hangouts · GET /hangouts/creatable-branches).
  * - 폼 준비(useHangoutOpenForm): 열 수 있는 지점 · 고를 기본 지점(내 지점이 있으면 그것).
- * - 열기(useCreateHangout): 서버면 포스터를 한 장씩 올린 뒤(순서 유지) POST — 끝 시간 · 상세 주소 · 카드 · 정원 무관(-1)까지 보내요.
+ * - 열기(useCreateHangout): 서버면 포스터를 두 장씩 올린 뒤(순서 유지) POST — 끝 시간 · 상세 주소 · 카드 · 정원 무관(-1)까지 보내요.
  *   만든 상세를 캐시에 넣고 탭 · 마이 › 내 모임을 다시 받아요. 사진 하나라도 실패하면 번개는 열지 않아요.
  *   가짜 서버면 지금처럼 기기 상태(meet-store)에 남겨요.
  */
@@ -15,16 +15,19 @@ import { ApiError } from './errors';
 import { capToServer, cardToServer, endToServer } from './hangout-fields';
 import { fetchCreatableBranches, openHangout, openHangoutMock, uploadHangoutPhoto, type CreatableBranch } from './hangout-open';
 import type { HangoutDetail } from './meet-lounge';
-import { queryKeys } from './queries';
+import { queryKeys, SLOW_CHANGING_STALE_MS } from './queries';
+import { uploadInOrder } from './upload-many';
 import { sameBranch } from './use-lounge-branches';
 
 const CREATABLE_BRANCHES_KEY = ['hangout-open', 'creatable-branches'] as const;
 const NO_BRANCHES: CreatableBranch[] = [];
+const CREATABLE_STALE_MS = SLOW_CHANGING_STALE_MS;
 
 /** 번개 열기 폼 준비 — myBranch: 내 지점 이름(me.branch). 서버 지점 중 같은 이름이 있으면 그걸 기본으로 */
 export function useHangoutOpenForm(myBranch: string) {
   const server = !apiConfig.useMock;
-  const q = useQuery({ queryKey: CREATABLE_BRANCHES_KEY, queryFn: ({ signal }) => fetchCreatableBranches({ signal }), enabled: server });
+  // 열 수 있는 지점은 멤버십이 바뀔 때만 바뀌어요 — 폼을 다시 열 때마다 받지 않게
+  const q = useQuery({ queryKey: CREATABLE_BRANCHES_KEY, queryFn: ({ signal }) => fetchCreatableBranches({ signal }), enabled: server, staleTime: CREATABLE_STALE_MS });
   const branches = server ? (q.data ?? NO_BRANCHES) : NO_BRANCHES;
   const defaultBranchCode = useMemo(() => branches.find((b) => sameBranch(b.name, myBranch))?.code ?? branches[0]?.code ?? null, [branches, myBranch]);
   return {
@@ -71,9 +74,8 @@ async function create({ draft, on, time, endTime, branchCode, coords }: CreateHa
   }
   if (!branchCode) throw refuse('번개를 열 수 있는 지점이 없어요 · 이용 중인 멤버십이 있는 지점에서 열 수 있어요');
   if (!draft.addr) throw refuse('장소를 검색해서 골라 주세요');
-  // 사진은 한 장씩 올려 path 로 (순서 유지)
-  const photoPaths: string[] = [];
-  for (const uri of draft.posters ?? []) photoPaths.push(await uploadHangoutPhoto(uri));
+  // 사진은 두 장씩 함께 올려 path 로 (순서 유지)
+  const photoPaths = await uploadInOrder(draft.posters ?? [], uploadHangoutPhoto);
   const r = await openHangout({
     branchCode,
     title: draft.title,

@@ -7,12 +7,12 @@
  * 가짜 서버일 때는 기기 상태(meet-store)가 바뀌면 탭을 다시 받아요 (가짜 응답이 그 상태로 만들어져서).
  */
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient, keepPreviousData } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { PREFETCH_AFTER_MS } from './use-challenge-lounge';
 
 import { findClub, findMeet } from '@/components/meet/club-roles';
-import { useMeetStore } from '@/components/meet/meet-store';
+import { getMeetStore, useMeetStore } from '@/components/meet/meet-store';
 import type { Member } from '@/components/meet/model';
 import { C, daysUntil, dday, MONTHS, REGION_CODE, REGIONS, type Club, type Meet, type Region } from '@/data/meet';
 
@@ -39,10 +39,12 @@ import {
   type HangoutRejectBody,
   type MeetLoungeParams,
   type MeetLoungeResponse,
+  type MyHangoutJoinRequests,
 } from './meet-lounge';
 import { clubDetailQuery, hangoutDetailQuery, hangoutJoinRequestsQuery, meetLoungeQuery, myHangoutJoinRequestsQuery, queryKeys } from './queries';
-import { branchCodesOf, useLoungeBranches } from './use-lounge-branches';
+import { branchCodesOf, useLoungeBranchesQuery } from './use-lounge-branches';
 import { useMyCode } from './use-my-code';
+import { loadedOnly } from './query-client';
 
 /** 화면이 그리는 모양 — 서버 카드를 화면 번개 · 동아리로 바꾼 것 */
 export type MeetLoungeView = {
@@ -73,14 +75,18 @@ function toView(r: MeetLoungeResponse): MeetLoungeView {
   };
 }
 
-/** 고른 지점 이름들 + 지역 → 요청 값 (지점 이름은 서버 코드로 바꿔요) */
-export function useMeetLoungeParams(branchNames: string[], region: Region | null): MeetLoungeParams {
-  const branches = useLoungeBranches();
+/**
+ * 고른 지점 이름들 + 지역 → 요청 값 (지점 이름은 서버 코드로 바꿔요).
+ * ready: 지점을 골랐는데 지점 목록(GET /branches)을 아직 못 받았으면 false — 그사이 전 지점으로 받았다가 다시 받지 않게 (useEventListParams 와 같아요)
+ */
+export function useMeetLoungeParams(branchNames: string[], region: Region | null): { params: MeetLoungeParams; ready: boolean } {
+  // 지점 목록을 못 받으면(실패) 기다리지 않고 전 지점으로 받아요 — 기다리면 다시 시도할 곳 없이 회색 칸에 갇혀요
+  const { branches, isError: branchesFailed } = useLoungeBranchesQuery();
   const key = branchNames.join(',');
   return useMemo(() => {
     const names = key ? key.split(',') : [];
-    return { branchCodes: branchCodesOf(branches, names), branchNames: names, region };
-  }, [branches, key, region]);
+    return { params: { branchCodes: branchCodesOf(branches, names), branchNames: names, region }, ready: !names.length || branches.length > 0 || branchesFailed };
+  }, [branches, key, region, branchesFailed]);
 }
 
 /** 가짜 서버: 기기 상태가 바뀌면(번개 열기 · 참여 · 동아리 가입 …) 탭을 다시 받아요 */
@@ -94,11 +100,11 @@ function useMockRefresh() {
   }, [state, queryClient]);
 }
 
-/** 라운지 번개 · 동아리 탭 첫 화면 */
-export function useMeetLounge(p: MeetLoungeParams) {
+/** 라운지 번개 · 동아리 탭 첫 화면 — enabled = useMeetLoungeParams 의 ready */
+export function useMeetLounge(p: MeetLoungeParams, enabled = true) {
   useMockRefresh();
   // 지점 · 지역을 바꾸면 새 답이 올 때까지 지도는 그대로 둬요 (isPlaceholderData 면 지도 아래는 회색 칸) · 2026-12-07
-  return useQuery({ ...meetLoungeQuery(p), select: toView, placeholderData: keepPreviousData });
+  return useQuery({ ...meetLoungeQuery(p), select: toView, placeholderData: keepPreviousData, enabled });
 }
 
 /** 고른 날(오늘부터 n일 뒤)의 번개만 — null 이면 전부 */
@@ -189,6 +195,32 @@ export function useMeetDetail(id: string) {
   return { meet, server, isPending: !device && q.isPending, notFound: !device && isNotFound(q.error), refetch: () => void q.refetch() };
 }
 
+/**
+ * 카드를 누르기 시작할 때(onPressIn) 상세를 미리 받아요 — 손을 떼고 화면이 열리는 동안 받아서 빙글빙글이 짧아져요.
+ * 기기에 있는 번개 · 동아리(예시 · 내가 연 것)는 서버에 없어서 받지 않아요 (useMeetDetail · useClubDetail 의 device 와 같아요)
+ */
+export function usePrefetchMeetDetail() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (id: string) => {
+      if (findMeet(id, getMeetStore().myMeets)) return;
+      void queryClient.prefetchQuery(hangoutDetailQuery(id));
+    },
+    [queryClient],
+  );
+}
+
+export function usePrefetchClubDetail() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (id: string) => {
+      if (findClub(id, getMeetStore().myClubs)) return;
+      void queryClient.prefetchQuery(clubDetailQuery(id));
+    },
+    [queryClient],
+  );
+}
+
 /** 호스트: 내 번개에 들어온 참여 신청 (서버 번개 · 내가 호스트일 때만) */
 export function useHangoutJoinRequests(id: string, enabled: boolean) {
   return useQuery({ ...hangoutJoinRequestsQuery(id), enabled });
@@ -214,10 +246,50 @@ function useHangoutMutation<V>(id: string, fn: (v: V) => Promise<HangoutDetail>)
 export const useJoinHangout = (id: string) => useHangoutMutation<void>(id, () => joinHangout(id));
 /** 신청 취소 · 참여 취소 */
 export const useLeaveHangout = (id: string) => useHangoutMutation<void>(id, () => leaveHangout(id));
+/**
+ * 수락 · 거절한 신청을 두 신청 목록(번개 상세 · 마이 신청 관리)에서 바로 빼요 — 같은 줄을 두 번 누르지 않게. 빈 번개 묶음도 빼요.
+ * 되돌릴 때 쓰는 앞 값을 돌려줘요
+ */
+async function dropJoinRequest(queryClient: QueryClient, hangoutId: string, participantId: number) {
+  const one = queryKeys.hangoutJoinRequests(hangoutId);
+  const mine = queryKeys.myHangoutJoinRequests;
+  await Promise.all([queryClient.cancelQueries({ queryKey: one, ...loadedOnly }), queryClient.cancelQueries({ queryKey: mine, ...loadedOnly })]);
+  const ctx = { one: queryClient.getQueryData<HangoutJoinRequest[]>(one), mine: queryClient.getQueryData<MyHangoutJoinRequests[]>(mine) };
+  if (ctx.one) queryClient.setQueryData<HangoutJoinRequest[]>(one, ctx.one.filter((r) => r.id !== participantId));
+  if (ctx.mine)
+    queryClient.setQueryData<MyHangoutJoinRequests[]>(
+      mine,
+      ctx.mine
+        .map((g) => (g.hangoutId === hangoutId ? { ...g, requests: g.requests.filter((r) => r.id !== participantId) } : g))
+        .filter((g) => g.requests.length > 0),
+    );
+  return ctx;
+}
+
+function restoreJoinRequests(queryClient: QueryClient, hangoutId: string, ctx: Awaited<ReturnType<typeof dropJoinRequest>> | undefined) {
+  if (ctx?.one) queryClient.setQueryData(queryKeys.hangoutJoinRequests(hangoutId), ctx.one);
+  if (ctx?.mine) queryClient.setQueryData(queryKeys.myHangoutJoinRequests, ctx.mine);
+  // 되돌린 앞 값에는 그사이 답한 다른 줄도 들어 있어요 (A 다음 B 를 눌렀는데 A 만 실패) — 서버 값으로 다시 맞춰요
+  void queryClient.invalidateQueries({ queryKey: queryKeys.hangoutJoinRequests(hangoutId) });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.myHangoutJoinRequests });
+}
+
+/** 수락 · 거절 — 신청 줄을 먼저 빼고, 실패하면 되돌려요 (오류 토스트는 부른 쪽). 끝나면 상세는 돌려받은 값으로 */
+function useAnswerJoinMutation<V>(id: string, pidOf: (v: V) => number, fn: (v: V) => Promise<HangoutDetail>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onMutate: (v: V) => dropJoinRequest(queryClient, id, pidOf(v)),
+    onSuccess: (d) => afterHangoutChange(queryClient, id, d),
+    onError: (_e, _v, ctx) => restoreJoinRequests(queryClient, id, ctx),
+  });
+}
+
 /** 호스트: 참여 신청 수락 (participantId = 참여 행 id) */
-export const useApproveHangoutJoin = (id: string) => useHangoutMutation<number>(id, (pid) => approveHangoutJoin(id, pid));
+export const useApproveHangoutJoin = (id: string) => useAnswerJoinMutation<number>(id, (pid) => pid, (pid) => approveHangoutJoin(id, pid));
 /** 호스트: 참여 신청 거절 (사유 코드 필수) */
-export const useRejectHangoutJoin = (id: string) => useHangoutMutation<{ participantId: number; body: HangoutRejectBody }>(id, ({ participantId, body }) => rejectHangoutJoin(id, participantId, body));
+export const useRejectHangoutJoin = (id: string) =>
+  useAnswerJoinMutation<{ participantId: number; body: HangoutRejectBody }>(id, (v) => v.participantId, ({ participantId, body }) => rejectHangoutJoin(id, participantId, body));
 /* ───────── 마이 › 번개 참여 신청 관리 ───────── */
 
 /** 신청자 얼굴 바탕 (번개 상세 참여 신청 줄과 같은 색 차례) */
@@ -258,13 +330,15 @@ export function useMyHangoutJoinRequests() {
   return { ...q, groups, total: groups.reduce((n, g) => n + g.rows.length, 0) };
 }
 
-/** 신청 관리 화면: 여러 번개의 신청에 답해요 — reject 가 있으면 거절(사유 코드 필수), 없으면 수락 */
+/** 신청 관리 화면: 여러 번개의 신청에 답해요 — reject 가 있으면 거절(사유 코드 필수), 없으면 수락. 줄을 먼저 빼고 실패하면 되돌려요 */
 export function useDecideHangoutJoin() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (v: { hangoutId: string; participantId: number; reject?: HangoutRejectBody }) =>
       v.reject ? rejectHangoutJoin(v.hangoutId, v.participantId, v.reject) : approveHangoutJoin(v.hangoutId, v.participantId),
+    onMutate: (v) => dropJoinRequest(queryClient, v.hangoutId, v.participantId),
     onSuccess: (d, v) => afterHangoutChange(queryClient, v.hangoutId, d),
+    onError: (_e, v, ctx) => restoreJoinRequests(queryClient, v.hangoutId, ctx),
   });
 }
 

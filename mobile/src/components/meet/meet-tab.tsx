@@ -8,7 +8,7 @@ import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
 import { Pressable } from '@/components/ui/pressable';
 import { guardMember } from '@/components/common/trial-guide';
 import { branchList } from '@/components/lounge/branch-select';
-import { ErrorState, LoadingState } from '@/components/ui/state-view';
+import { ErrorState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors, EMPTY_PAD, EMPTY_BTN_GAP } from '@/constants/theme';
@@ -54,8 +54,8 @@ export function MeetTab({ branch, header, region }: { branch: string; header?: R
     setReg(toRegion(region));
   }
 
-  const params = useMeetLoungeParams(branchList(branch), reg);
-  const q = useMeetLounge(params);
+  const { params, ready } = useMeetLoungeParams(branchList(branch), reg);
+  const q = useMeetLounge(params, ready);
   const v = q.data;
   const clubList = useClubLoungeList(params, v?.clubs, cat, sort, more);
   // 동아리 분류 · 지역을 쉬는 틈에 미리 받아 둬요 (앞 지역 답을 보여 주는 중엔 하지 않아요)
@@ -103,14 +103,27 @@ export function MeetTab({ branch, header, region }: { branch: string; header?: R
               style={[styles.chip, on && styles.chipOn]}>
               {k === 'meet' ? <Bolt /> : null}
               <PText style={[styles.chipT, on && { color: C.pu }]}>{l}</PText>
-              <PText style={[styles.chipN, on && { color: C.pu }]}>{n}</PText>
+              {/* 받기 전엔 숫자를 빼요 — '0' 이 떴다가 바뀌지 않게 */}
+              {v ? <PText style={[styles.chipN, on && { color: C.pu }]}>{n}</PText> : null}
             </Pressable>
           );
         })}
       </ChipScroll>
 
       {!v ? (
-        <View style={styles.feed}>{q.isError ? <ErrorState message="번개 · 동아리를 불러오지 못했어요" onRetry={() => void q.refetch()} /> : <LoadingState />}</View>
+        // 처음 받는 동안은 지도 크기 회색 칸 + 지도 아래 회색 칸 (지역을 바꿀 때와 같은 모양 · 빙글빙글 한 개 대신)
+        <View style={styles.feed}>
+          {q.isError ? (
+            <ErrorState message="번개 · 동아리를 불러오지 못했어요" onRetry={() => void q.refetch()} />
+          ) : (
+            <>
+              <SkeletonGroup testID="skeleton-meet-map">
+                <Bone style={styles.skelMap} />
+              </SkeletonGroup>
+              <MeetSkeleton club={mode !== 'meet'} meet={mode !== 'club'} />
+            </>
+          )}
+        </View>
       ) : (
         // 지점 · 지역을 바꾸면 새 답이 올 때까지 지금 지도 · 목록을 그대로 둬요 (빈 칸 · 빙글빙글 대신 · use-meet-lounge keepPreviousData)
         <View style={styles.feed}>
@@ -313,6 +326,8 @@ function EndCard({ title, sub, expanded, onPress }: { title: string; sub: string
 
 const styles = StyleSheet.create({
   skel: { gap: 22, paddingTop: 22 },
+  // 지도 카드(korea-map) 크기 — 폭 대 높이가 거의 0.87 · 그림자 자리(오른쪽 · 아래 4)도 같게
+  skelMap: { aspectRatio: 0.87, borderRadius: 20, marginRight: 4, marginBottom: 4 },
   skelHead: { width: '40%', height: 18 },
   skelMeet: { height: 296, borderRadius: 16 },
   subs: { flexGrow: 0 },

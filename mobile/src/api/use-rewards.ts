@@ -13,6 +13,7 @@ import { markRewardSeen as markDeviceSeen, useRewards as useDeviceRewards } from
 import { apiConfig } from './config';
 import { myRewardsQuery, queryKeys } from './queries';
 import { postRewardsSeen, toRewardRule, type MyReward } from './rewards';
+import { loadedOnly } from './query-client';
 
 export type RewardBook = {
   /** 보여 줄 보상 (콘솔 순서) */
@@ -63,8 +64,16 @@ export function useMarkRewardSeen() {
   const queryClient = useQueryClient();
   const m = useMutation({
     mutationFn: (code: string) => postRewardsSeen([code]),
-    onMutate: (code) => {
+    onMutate: async (code: string) => {
+      // 받는 중인 장부가 본 것을 다시 안 본 것으로 덮지 않게 먼저 멈춰요
+      await queryClient.cancelQueries({ queryKey: queryKeys.myRewards, ...loadedOnly });
+      const prev = queryClient.getQueryData<MyReward[]>(queryKeys.myRewards);
       queryClient.setQueryData<MyReward[]>(queryKeys.myRewards, (rows) => rows?.map((r) => (r.code === code ? { ...r, seen: true } : r)));
+      return { prev };
+    },
+    // 못 보냈으면 되돌려요 — 다음에 받은 창이 다시 떠서 다시 보내요
+    onError: (_e, _code, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(queryKeys.myRewards, ctx.prev);
     },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: queryKeys.myRewards }),
   });

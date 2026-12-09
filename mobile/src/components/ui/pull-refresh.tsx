@@ -1,7 +1,7 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { RefreshControl, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
+import { refetchShown } from '@/api/tab-queries';
 import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 
@@ -13,7 +13,7 @@ const PULL_SOUND_PT = 10;
 type ScrollEvent = NativeSyntheticEvent<NativeScrollEvent>;
 
 /**
- * 화면을 아래로 끌어 내렸다 놓으면 새로고침해요: 지금 화면에 쓰이는 서버 데이터를 다시 받아요.
+ * 화면을 아래로 끌어 내렸다 놓으면 새로고침해요: 지금 화면에 쓰이는 서버 데이터를 다시 받아요 (숨은 탭 것은 그 탭을 열 때 · api/tab-queries refetchShown).
  * 끌어 내리기 시작하면 '뽀옹', 새로고침이 시작되면 '뾱' 효과음이 나요 (설정 › 효과음을 끄면 조용히).
  * '뽀옹'은 맨 위보다 더 끌려 내려가는 걸 스크롤 위치로 알아채요 — 아이폰만 (안드로이드는 화면이 늘어나지 않아 '뾱'만).
  *
@@ -21,7 +21,6 @@ type ScrollEvent = NativeSyntheticEvent<NativeScrollEvent>;
  * 화면에 자기 onScroll 이 따로 있으면 refreshControl · onScrollBeginDrag · onScrollEndDrag 를 넘기고, 자기 onScroll 안에서 pull.onScroll(e) 를 불러요.
  */
 export function usePullRefresh() {
-  const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
   // 손가락으로 끌고 있는 동안만 — 놓은 뒤 튕겨 올라오는 건 소리 안 내요. 한 번 끌 때 한 번만
   const drag = useRef({ on: false, startY: 0, played: false, refreshing: false });
@@ -32,14 +31,14 @@ export function usePullRefresh() {
     sfx('refresh');
     const minSpin = new Promise((done) => setTimeout(done, MIN_SPIN_MS));
     try {
-      await Promise.all([queryClient.refetchQueries({ type: 'active' }), minSpin]);
+      await Promise.all([refetchShown(), minSpin]);
     } catch {
       // 실패한 칸은 각 화면의 오류 표시가 맡아요 — 여기선 도는 표시만 멈춰요
     } finally {
       setRefreshing(false);
       drag.current.refreshing = false;
     }
-  }, [queryClient]);
+  }, []);
 
   return useMemo(() => {
     const onScrollBeginDrag = (e: ScrollEvent) => {

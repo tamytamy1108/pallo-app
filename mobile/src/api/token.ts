@@ -93,9 +93,9 @@ function readWeb(): Tokens | null {
 
 async function readNative(): Promise<Tokens | null> {
   try {
-    const accessToken = await SecureStore.getItemAsync(ACCESS_KEY);
-    const refreshToken = (await SecureStore.getItemAsync(REFRESH_KEY)) ?? undefined;
-    return accessToken ? { accessToken, refreshToken } : null;
+    // 둘을 함께 읽어요 — 앱을 켤 때 /me 를 보내기 전에 기다리는 시간이라 (안드로이드 키 저장소는 한 번에 수십 ms)
+    const [accessToken, refresh] = await Promise.all([SecureStore.getItemAsync(ACCESS_KEY), SecureStore.getItemAsync(REFRESH_KEY)]);
+    return accessToken ? { accessToken, refreshToken: refresh ?? undefined } : null;
   } catch (e) {
     console.warn('[token] 기기 저장 읽기 실패', e);
     return null;

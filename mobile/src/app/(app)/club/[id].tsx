@@ -14,6 +14,7 @@ import { ClubManage, type ManageRole } from '@/components/meet/club/club-manage'
 import { SessionNewSheet } from '@/components/meet/club/session-new';
 import { SessionSheet } from '@/components/meet/club/session-sheet';
 import { DetailFrame } from '@/components/meet/detail/detail-frame';
+import { DetailStateFrame } from '@/components/meet/detail/state-frame';
 import { MainBtn, SaveBtn } from '@/components/meet/detail/detail-parts';
 import { AskSheet } from '@/components/meet/detail/sheets';
 import { guardMember } from '@/components/common/trial-guide';
@@ -93,7 +94,7 @@ export default function ClubDetail() {
   const devHost = __DEV__ && !remote && (as === 'host' || devClubRole === 'host');
   const pendingJoins = usePendingJoins(key, !!c && (!!c.mine || devHost) && clubLive(c), remote);
 
-  if (!c) return detail.isPending ? <LoadingState /> : detail.notFound ? <EmptyState title="동아리를 찾을 수 없어요" /> : <ErrorState onRetry={detail.refetch} />;
+  if (!c) return <DetailStateFrame>{detail.isPending ? <LoadingState /> : detail.notFound ? <EmptyState title="동아리를 찾을 수 없어요" /> : <ErrorState onRetry={detail.refetch} />}</DetailStateFrame>;
   // 가입한 멤버인지 (서버 동아리는 서버 관계 · 기기 동아리는 호스트가 승인하면 'in' · 개발용 동아리 역할을 골랐으면 가입한 사람으로 봐요)
   const joined = st === 'in' || c.viewer === 'MEMBER' || (__DEV__ && devClubRole !== 'auto');
   // 서버 동아리 멤버 수는 서버 값 그대로
@@ -132,6 +133,9 @@ export default function ClubDetail() {
     <MainBtn label={c.rejected ? '거절됐어요 · 이유 보기' : '매니저 검토 중 · 신청 보기'} variant="wh" onPress={() => setApply(true)} />
   ) : askedHost ? (
     <MainBtn label="호스트 요청 확인" variant="pu" onPress={() => setAnswer(true)} />
+  ) : leaveClub.isPending ? (
+    // 나가기 · 신청 취소를 보내는 동안은 버튼을 끄고 하는 중으로 (두 번 보내지 않게)
+    <MainBtn label={pending ? '취소하는 중…' : '나가는 중…'} variant="off" />
   ) : pending ? (
     <MainBtn label="가입 신청 중" variant="on" onPress={() => setLeave(true)} />
   ) : joined ? (
@@ -158,7 +162,7 @@ export default function ClubDetail() {
 
   const body =
     tab === 'home' ? (
-      <ClubHome c={c} inC={inC} block={block} sessions={remote ? srvSessions : undefined} onNewSession={role ? () => setNewSess(true) : undefined} members={members} recs={recs} myBranch={me.branch} onSession={(s) => setSid(s.id)} />
+      <ClubHome c={c} inC={inC} block={block} sessions={remote ? srvSessions : undefined} membersPending={remote && srvMembers.isPending} onNewSession={role ? () => setNewSess(true) : undefined} members={members} recs={recs} myBranch={me.branch} onSession={(s) => setSid(s.id)} />
     ) : tab === 'board' ? (
       <ClubBoard c={c} inC={inC} myName={me.name} isHost={role === 'host'} server={remote} />
     ) : tab === 'photo' ? (
@@ -281,6 +285,7 @@ export default function ClubDetail() {
         button={pending ? '신청 취소' : '나가기'}
         onConfirm={() => {
           setLeave(false);
+          if (leaveClub.isPending) return;
           if (!remote) {
             setClubState(c.id, null);
             showToast(pending ? '가입 신청을 취소했어요' : '동아리에서 나왔어요');
@@ -315,6 +320,7 @@ export default function ClubDetail() {
             ? () => {
                 const id = q.id;
                 setSid(null);
+                if (delMeeting.isPending) return;
                 if (!remote) {
                   removeSched(c.id, id);
                   showToast('일정을 취소했어요 · 참석하기로 한 멤버에게 알렸어요');

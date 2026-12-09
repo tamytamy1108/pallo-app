@@ -4,11 +4,12 @@
  * extras(가짜 서버)가 없으면 비워 두고 화면이 그리지 않아요.
  * 받은 사람의 반응(고마워요 · 감사 인사 · 스터디 일기)도 여기 — 바꾸는 훅이 성공하면 그 노트 · 일기 목록을 다시 받아요.
  */
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 
 import type { Diary, ProNote, ProNoteTag } from '@/data/account';
 
+import type { Page } from './client';
 import { ApiError } from './errors';
 import type {
   ProsNoteBox,
@@ -37,6 +38,7 @@ import {
   unthankProsNote,
 } from './pros-notes';
 import { prosNoteQuery, queryKeys } from './queries';
+import { loadedOnly } from './query-client';
 
 const WD = '일월화수목금토';
 
@@ -169,25 +171,58 @@ export function useNoteWait(): NoteWaitView[] {
   return q.data ?? [];
 }
 
-/** 노트 한 장 — 받은 노트를 처음 받아 오면 열람을 남기고 마이 '새 노트 n' 을 다시 받아요 */
+type NoteListCache = InfiniteData<Page<ProsNoteListItem>, string | null>;
+
+/** 받아 둔 노트 목록에서 그 노트 줄 — 아직 안 연 노트면 unread. 목록을 안 받았으면 undefined */
+function cachedNoteRow(queryClient: QueryClient, id: string): ProsNoteListItem | undefined {
+  for (const [, d] of queryClient.getQueriesData<NoteListCache>({ queryKey: queryKeys.prosNotesAll })) {
+    const hit = d?.pages.flatMap((p) => p.items).find((r) => r.note.id === id);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+/**
+ * 노트 한 장 — 받은 노트를 처음 받아 오면 열람을 남기고 마이 '새 노트 n' 을 다시 받아요.
+ * 목록 줄이 이미 읽음(unread false)이면 다시 남기지 않아요 (열 때마다 POST · 목록 다시 받기가 돌지 않게). 줄이 없으면 남겨요.
+ */
 export function useProsNote(id: string) {
+  const queryClient = useQueryClient();
   const q = useQuery({ ...prosNoteQuery(id), select: toNoteView });
   const read = useMarkProsNoteRead();
-  const shouldMark = q.data != null && !q.data.sent;
+  const shouldMark = q.data != null && !q.data.sent && cachedNoteRow(queryClient, id)?.unread !== false;
   const { mutate } = read;
+  // 이 화면에서 노트 하나에 한 번만 — 실패하면 목록 줄이 되돌아가 shouldMark 가 다시 true 가 되는데, 그때 또 보내면 끝없이 돌아요 (다음에 열 때 다시 남겨요)
+  const marked = useRef<string | null>(null);
   useEffect(() => {
-    if (shouldMark) mutate(id);
+    if (!shouldMark || marked.current === id) return;
+    marked.current = id;
+    mutate(id);
   }, [shouldMark, id, mutate]);
   return q;
 }
 
-/** 받은 노트 열람 기록 — 마이 카드의 '새 노트 n' · 목록 NEW 가 바뀌니 마이 집계 · 노트 목록을 무효화해요 */
+/**
+ * 받은 노트 열람 기록 — 목록 줄 NEW 를 바로 끄고(실패하면 되돌려 다음에 열 때 다시 남겨요),
+ * 끝나면 마이 카드의 '새 노트 n' · 노트 목록을 다시 받아요.
+ */
 export function useMarkProsNoteRead() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: markProsNoteRead,
-    // 열람 기록이 실패해도 노트는 그대로 보여요 — 다음에 열 때 다시 남겨요(멱등)
-    onSuccess: () =>
+    onMutate: async (id: string) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.prosNotesAll, ...loadedOnly });
+      const lists = queryClient.getQueriesData<NoteListCache>({ queryKey: queryKeys.prosNotesAll });
+      queryClient.setQueriesData<NoteListCache>({ queryKey: queryKeys.prosNotesAll }, (d) =>
+        d ? { ...d, pages: d.pages.map((p) => ({ ...p, items: p.items.map((r) => (r.note.id === id && r.unread ? { ...r, unread: false } : r)) })) } : d,
+      );
+      return { lists };
+    },
+    // 열람 기록이 실패해도 노트는 그대로 보여요 — 줄은 되돌려 두고, 다음에 열 때 다시 남겨요(멱등)
+    onError: (_e, _id, ctx) => {
+      for (const [key, d] of ctx?.lists ?? []) queryClient.setQueryData(key, d);
+    },
+    onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.myPage }),
         queryClient.invalidateQueries({ queryKey: queryKeys.prosNotesAll }),

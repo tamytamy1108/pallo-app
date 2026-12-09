@@ -79,7 +79,7 @@ export const STAFF_LOOKS: Record<string, Avatar> = {
 
 /**
  * 직원(이름 · 직업) → 꾸민 모습. 장면 화면들은 Flow(who · role)만 들고 있어서 이걸로 찾아요.
- * 장면 콘텐츠(약 1.9MB)는 처음 찾을 때 불러와요 — 홈 지도가 이 파일을 거쳐 가서, 위에서 불러오면 앱을 켤 때 다 실행됐어요 (2026-12-08)
+ * 장면 콘텐츠(약 1.4MB)는 처음 찾을 때 불러와요 — 홈 지도가 이 파일을 거쳐 가서, 위에서 불러오면 앱을 켤 때 다 실행됐어요 (2026-12-08)
  */
 let byStaff: Record<string, Avatar> | null = null;
 const byStaffOf = () =>
@@ -89,4 +89,21 @@ const byStaffOf = () =>
       return f ? [[`${f.who}|${f.role}`, av]] : [];
     }),
   ));
-export const staffLookOf = (who: string, role: string): Avatar | undefined => byStaffOf()[`${who}|${role}`];
+
+/**
+ * 장면 화면의 직원은 그 장면 맵이 이미 불러와져 있어서 거기서 먼저 찾아요 — 장면 하나 열 때 64장면 전부를 실행하지 않게 (2026-12-09).
+ * 같은 이름 · 직업이 여럿이면 전체 표처럼 뒤의 것 (지금은 biz-2 · biz-5 Jenny, 같은 맵). 불러온 맵에 없을 때만 전체 표.
+ */
+const loadedLookOf = (key: string): Avatar | undefined => {
+  const { loadedSceneContent } = require('./scene-content') as typeof import('./scene-content');
+  let hit: Avatar | undefined;
+  for (const [id, av] of Object.entries(STAFF_LOOKS)) {
+    const f = loadedSceneContent(id)?.flow;
+    if (f && `${f.who}|${f.role}` === key) hit = av;
+  }
+  return hit;
+};
+export const staffLookOf = (who: string, role: string): Avatar | undefined => {
+  const key = `${who}|${role}`;
+  return byStaff ? byStaff[key] : (loadedLookOf(key) ?? byStaffOf()[key]);
+};

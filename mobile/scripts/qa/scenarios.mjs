@@ -681,6 +681,36 @@ SCENARIOS.push(
     expect: [NO_SPINNER, ['visibleId', 'skeleton-meet', 0], ['visibleId', 'kmap-map'], ['text', '서울 번개']],
   },
 );
+// ---- 처음 받는 동안 회색 칸 (2026-12-09 속도 점검): 빙글빙글 · '0개' · 다른 분류 목록 대신 내용 모양 그대로 ----
+SCENARIOS.push(
+  {
+    id: 'flow-event-category-skeleton',
+    title: "이벤트 탭 분류('파티')를 바꾸면 받는 동안 배너 · 줄 회색 칸 (앞 분류 목록 · '다가오는 이벤트 0' 없이)",
+    who: 'linked',
+    path: '/event?mockDelay=4000',
+    widths: [390],
+    steps: [['untilText', '제주 영어 캠프 1박 2일', 60000], ['tap', '파티', { wait: 300 }], ['shot', 'skeleton']],
+    expect: [NO_SPINNER, ['visibleId', 'skeleton-event-banner'], ['visibleId', 'skeleton-event-rows'], ['noText', '제주 영어 캠프 1박 2일'], ['noText', '다가오는 이벤트 0']],
+  },
+  {
+    id: 'flow-lounge-feed-skeleton',
+    title: '라운지 추천 글을 처음 받는 동안 글 카드 모양 회색 칸 (빙글빙글 없이)',
+    who: 'linked',
+    path: '/lounge?mockDelay=6000',
+    widths: [390],
+    steps: [['untilText', '커뮤니티', 60000], ['wait', 300], ['shot', 'skeleton']],
+    expect: [NO_SPINNER, ['visibleId', 'skeleton-lounge-posts']],
+  },
+  {
+    id: 'flow-my-skeleton',
+    title: '마이 탭을 처음 받는 동안 스터디 카드 · 배지 줄 회색 칸 (받은 뒤 아래가 쑥 밀리지 않게)',
+    who: 'linked',
+    path: '/my?mockDelay=6000',
+    widths: [390],
+    steps: [['untilText', '연속 학습', 60000], ['wait', 300], ['shot', 'skeleton']],
+    expect: [['visibleId', 'skeleton-my-study'], ['noOverflowX']],
+  },
+);
 SCENARIOS.push({
   id: 'flow-club-thumb-word-fit',
   title: "동아리 '북클럽' 썸네일 BOOK 이 'BO…' 로 잘리지 않고 칸에 맞게 줄어요 (칸에 거의 딱 맞는 글 · FitText 반올림)",

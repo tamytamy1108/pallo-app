@@ -37,7 +37,8 @@ function useFreshOnFocus(queryKey: readonly unknown[]) {
   const events = useLedger();
   useFocusEffect(
     useCallback(() => {
-      void queryClient.refetchQueries({ queryKey, stale: true });
+      // 처음 열 때 이미 받는 중이면 그걸 끊고 새로 보내지 않아요 (cancelRefetch false)
+      void queryClient.refetchQueries({ queryKey, stale: true }, { cancelRefetch: false });
     }, [queryClient, queryKey]),
   );
   useEffect(() => {

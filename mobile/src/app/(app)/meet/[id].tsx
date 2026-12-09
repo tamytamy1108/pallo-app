@@ -5,6 +5,7 @@ import { CommentsSheet, type Comment } from '@/components/common/comments-sheet'
 import { guardMember } from '@/components/common/trial-guide';
 import { areaLine } from '@/components/meet/area';
 import { DetailFrame } from '@/components/meet/detail/detail-frame';
+import { DetailStateFrame } from '@/components/meet/detail/state-frame';
 import { CopyBtn, Desc, DSec, HostRow, InfoRow, InfoRows, infoStyles, JoinRequestSection, MainBtn, MemberSection, SafetyNote, SaveBtn } from '@/components/meet/detail/detail-parts';
 import { AskSheet, DoneSheet, JoinSheet } from '@/components/meet/detail/sheets';
 import { notifyAskResult } from '@/components/meet/ask-noti';
@@ -41,9 +42,7 @@ export default function MeetDetail() {
   const d = useMeetDetail(id);
   if (d.server) return <HangoutDetailView d={d.server} />;
   if (d.meet) return <DeviceMeetDetail m={d.meet} />;
-  if (d.isPending) return <LoadingState />;
-  if (d.notFound) return <EmptyState title="모임을 찾을 수 없어요" />;
-  return <ErrorState onRetry={d.refetch} />;
+  return <DetailStateFrame>{d.isPending ? <LoadingState /> : d.notFound ? <EmptyState title="모임을 찾을 수 없어요" /> : <ErrorState onRetry={d.refetch} />}</DetailStateFrame>;
 }
 
 /** 기기에 있는 번개 (예시 · 내가 연 번개) — 참여 · 신청 · 거절은 기기 상태(meet-store)로 */

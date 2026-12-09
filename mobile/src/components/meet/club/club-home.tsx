@@ -4,6 +4,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { keepAll } from '@/components/common/sheet-parts';
 import { Sheet } from '@/components/ui/sheet';
+import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
+import { ErrorState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
@@ -25,7 +27,31 @@ import { SessionRow } from './schedule';
 /**
  * 동아리 홈 탭 (프로토타입 lgClubDetail tab 'home'): 소개 · 모임 정보 · 다가오는 정기 모임 · 호스트 소개 · 멤버 · 같은 카테고리 추천.
  */
-export function ClubHome({ c, inC, block, members, recs, myBranch, onSession, onNewSession, sessions }: { c: Club; inC: boolean; block?: string | null; members: Member[]; recs: Club[]; myBranch: string; onSession: (q: Session) => void; /** 호스트만: 일정 만들기 */ onNewSession?: () => void; /** 서버 동아리: 서버 일정 (soon = 4주 안 4개 · all = 12주 안 12개, api/use-club-detail useClubSessions) */ sessions?: { soon: Session[]; all: Session[] } }) {
+export function ClubHome({
+  c,
+  inC,
+  block,
+  members,
+  membersPending = false,
+  recs,
+  myBranch,
+  onSession,
+  onNewSession,
+  sessions,
+}: {
+  c: Club;
+  inC: boolean;
+  block?: string | null;
+  members: Member[];
+  /** 서버 멤버를 처음 받는 중 — '멤버 0명' 대신 회색 칸 */
+  membersPending?: boolean;
+  recs: Club[];
+  myBranch: string;
+  onSession: (q: Session) => void;
+  /** 호스트만: 일정 만들기 */ onNewSession?: () => void;
+  /** 서버 동아리: 서버 일정 (soon = 4주 안 4개 · all = 12주 안 12개, api/use-club-detail useClubSessions) · 받는 중 · 실패 */
+  sessions?: { soon: Session[]; all: Session[]; isPending?: boolean; isError?: boolean; refetch?: () => void };
+}) {
   const att = useMeetStore((s) => s.att);
   const made = useMeetStore((s) => s.sched[c.id]);
   const me = useMe();
@@ -55,19 +81,24 @@ export function ClubHome({ c, inC, block, members, recs, myBranch, onSession, on
       <InfoRows>
         <InfoRow first icon="cal" main={whenMain} sub={whenSub} />
         <InfoRow icon="pin" main={joinDots(c.br, c.reg)} sub={clubLangLine(c)} />
-        <InfoRow icon="users" main={`멤버 ${members.length}명`} sub={clubCapLine(c)} />
+        <InfoRow icon="users" main={membersPending ? <SkeletonGroup testID="skeleton-club-members"><Bone style={styles.countBone} /></SkeletonGroup> : `멤버 ${members.length}명`} sub={clubCapLine(c)} />
         <HostRow name={c.mine ? me.name : host} code={c.hostCode} uri={c.hostFace} branch={c.br} me={!!c.mine} sub={c.br} />
         <InfoRow icon="check" main={`가입 조건 · ${c.cond}`} sub={block ?? '신청하면 호스트가 확인하고 가입돼요'} />
       </InfoRows>
 
       <View style={styles.schhd}>
         <PText style={styles.schT}>일정</PText>
-        <PText style={styles.schN}>{S12.length}</PText>
+        {sessions?.isPending || sessions?.isError ? null : <PText style={styles.schN}>{S12.length}</PText>}
         <View style={{ flex: 1 }} />
         {onNewSession ? <LgLink label="+ 일정 만들기" onPress={onNewSession} /> : null}
         {S12.length ? <LgLink label="더보기 ›" color={Colors.inkSub} onPress={() => setAll(true)} /> : null}
       </View>
-      {SS.length ? (
+      {/* 처음 받는 동안 · 못 받았을 때 '잡힌 모임이 없어요' 가 뜨지 않게 */}
+      {sessions?.isPending ? (
+        <SessionSkeleton />
+      ) : sessions?.isError ? (
+        <ErrorState message="일정을 불러오지 못했어요" onRetry={sessions.refetch} />
+      ) : SS.length ? (
         <>
           <View style={styles.sch}>{SS.map(row)}</View>
           {inC ? null : <PText style={styles.hi0}>가입하면 회차마다 참석할 수 있어요.</PText>}
@@ -156,7 +187,32 @@ export function ClubHome({ c, inC, block, members, recs, myBranch, onSession, on
   );
 }
 
+/** 일정을 처음 받는 동안 — 회차 줄 두 개 모양 (날짜 칸 · 글 세 줄 · schedule SessionRow 크기) */
+function SessionSkeleton() {
+  return (
+    <SkeletonGroup testID="skeleton-club-sessions" style={styles.sch}>
+      {[0, 1].map((k) => (
+        <View key={k} style={styles.skRow}>
+          <Bone style={styles.skDate} />
+          <View style={styles.skTx}>
+            <Bone style={styles.skT} />
+            <Bone style={styles.skM} />
+            <Bone style={styles.skS} />
+          </View>
+        </View>
+      ))}
+    </SkeletonGroup>
+  );
+}
+
 const styles = StyleSheet.create({
+  countBone: { width: 72, height: 16, marginVertical: 2 },
+  skRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  skDate: { width: 52, height: 78, borderRadius: 14 },
+  skTx: { flex: 1, gap: 8 },
+  skT: { width: '70%', height: 17 },
+  skM: { width: '45%', height: 15 },
+  skS: { width: '30%', height: 13 },
   desc: { fontFamily: Font.body600, fontSize: 14.5, lineHeight: 24.65 },
   schhd: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 20, marginBottom: 8, minHeight: 31 },
   schT: { fontFamily: Font.body900, fontSize: 15, lineHeight: 21 },

@@ -72,7 +72,8 @@ export function MyMeetsList({ start = 'club' }: { start?: MyMeetTab }) {
     <>
       <View style={styles.seg} accessibilityRole="tablist">
         {MY_MEET_ORDER.map(([k, l]) => (
-          <SegItem key={k} on={tab === k} label={l} n={n[k]} onPress={() => setTab(k)} />
+          // 개수는 그 탭 목록을 받은 뒤에만 (받기 전 '0'이 잠깐 보였어요)
+          <SegItem key={k} on={tab === k} label={l} n={(k === 'chal' ? !chalQ.isPending : !!mine.view) ? n[k] : null} onPress={() => setTab(k)} />
         ))}
       </View>
 
@@ -187,12 +188,13 @@ function Section({ title, sub, children }: { title: string; sub?: string; childr
   );
 }
 
-function SegItem({ on, label, n, onPress }: { on: boolean; label: string; n: number; onPress: () => void }) {
+/** n: 개수 — 아직 못 받았으면 null (숫자 없이 이름만) */
+function SegItem({ on, label, n, onPress }: { on: boolean; label: string; n: number | null; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${label} ${n}개`} style={[styles.segItem, on && styles.segOn]}>
+    <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={n == null ? label : `${label} ${n}개`} style={[styles.segItem, on && styles.segOn]}>
       <PText style={[styles.segText, on && styles.segTextOn]}>
         {label}
-        <PText style={[styles.segCount, on && styles.segTextOn]}> {n}</PText>
+        {n == null ? null : <PText style={[styles.segCount, on && styles.segTextOn]}> {n}</PText>}
       </PText>
     </Pressable>
   );

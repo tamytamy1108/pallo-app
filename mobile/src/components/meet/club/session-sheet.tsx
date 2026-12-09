@@ -117,8 +117,8 @@ export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel
           <Icon name="check" size={18} color="#fff" strokeWidth={3} />
           <PText style={styles.attT}>참석 완료</PText>
         </View>
-        <Pressable onPress={attend} accessibilityRole="button" hitSlop={10}>
-          <PText style={styles.attX}>취소</PText>
+        <Pressable onPress={attend} disabled={attendM.isPending} accessibilityRole="button" accessibilityState={{ disabled: attendM.isPending }} hitSlop={10}>
+          <PText style={styles.attX}>{attendM.isPending ? '취소하는 중…' : '취소'}</PText>
         </Pressable>
       </View>
     </View>
@@ -127,6 +127,8 @@ export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel
       label={vac ? '빈자리 알림 받는 중' : '빈자리 알림 받기'}
       tone="white"
       size="foot"
+      // 알림 표시는 누르는 순간 바뀌어요 (낙관적) — 보내는 동안은 다시 못 누르게만
+      disabled={vacM.isPending}
       onPress={() => {
         const done = () => showToast(vac ? '빈자리 알림을 껐어요' : '자리가 나면 한 번 알려 드릴게요');
         if (server) {
@@ -140,7 +142,7 @@ export function SessionSheet({ c, q, inC, all, me, onClose, onJoinClub, onCancel
     />
   ) : (
     // 남은 자리는 위 정보 줄에 있어요 — 버튼은 할 일만 (버튼 글자 잘림 규칙 2026-12-07)
-    <SheetButton label="참석하기" size="foot" onPress={attend} />
+    <SheetButton label={attendM.isPending ? '참석하는 중…' : '참석하기'} size="foot" disabled={attendM.isPending} onPress={attend} />
   );
 
   return (
