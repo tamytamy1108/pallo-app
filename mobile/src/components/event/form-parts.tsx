@@ -21,6 +21,7 @@ import { C, WEEK } from '@/data/meet';
 import { useCenterChip } from '@/lib/center-chip';
 import { useRevealNext } from '@/components/ui/form-scroll';
 import { sfx } from '@/lib/feedback';
+import { UPLOAD_PICK_OPTIONS } from '@/lib/photo-pick';
 import { Wheel } from '@/components/ui/time-wheel';
 
 /*
@@ -34,14 +35,7 @@ export function PosterPicker({ uris, onChange, emptyLabel = '포스터 넣기', 
   const noun = photo ? '사진' : '포스터';
   const cover = !coverTaken && !photo;
   const add = async () => {
-    // 아이폰 HEIC 도 JPEG 로 받아요 (서버는 JPEG · PNG 만 읽어요)
-    const r = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: max > 1,
-      selectionLimit: max - uris.length,
-      quality: 0.8,
-      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
-    });
+    const r = await ImagePicker.launchImageLibraryAsync({ ...UPLOAD_PICK_OPTIONS, mediaTypes: ['images'], allowsMultipleSelection: max > 1, selectionLimit: max - uris.length, quality: 0.8 });
     if (r.canceled) return;
     onChange([...uris, ...r.assets.map((a) => a.uri)].slice(0, max));
   };

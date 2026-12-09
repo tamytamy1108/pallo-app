@@ -15,6 +15,7 @@ import { apiErrorMessage } from '@/api/errors';
 import { useVerifyChallenge } from '@/api/use-challenge-detail';
 import { haptic, sfx } from '@/lib/feedback';
 import { plainFraming, type PhotoFraming } from '@/lib/photo-framing';
+import { UPLOAD_PICK_OPTIONS } from '@/lib/photo-pick';
 
 import { ChIcon } from './icons';
 import { Field, FieldLabel, LgBtn, SUB } from './parts';
@@ -72,13 +73,7 @@ export function CheckSheet({ challenge, onClose, onPosted }: { challenge: CheckT
     setDrafts(next);
   };
   const pickAlbum = async () => {
-    // 아이폰 HEIC 도 JPEG 로 받아요 (서버는 JPEG · PNG 만 읽어요)
-    const r = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: false,
-      quality: 0.85,
-      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
-    });
+    const r = await ImagePicker.launchImageLibraryAsync({ ...UPLOAD_PICK_OPTIONS, mediaTypes: ['images'], allowsMultipleSelection: false, quality: 0.85 });
     if (!r.canceled) add(r.assets);
   };
   const shoot = async () => {

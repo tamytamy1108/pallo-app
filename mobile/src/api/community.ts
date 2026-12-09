@@ -239,7 +239,7 @@ export function fetchCommunityPost(postId: string, { signal }: Opts = {}): Promi
  */
 export function uploadCommunityPostImage(uri: string): Promise<string> {
   if (apiConfig.useMock) return mock('uploadCommunityPostImage', () => uri);
-  return uploadImage('community-post-image', uri, 'post');
+  return uploadImage('community-post-image', uri);
 }
 
 /** GET /community/posts/writable-branches — 글을 올릴 수 있는 지점 (내 활성 멤버십 지점, 이름순) */

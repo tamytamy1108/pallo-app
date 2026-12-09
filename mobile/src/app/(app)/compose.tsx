@@ -22,6 +22,7 @@ import { Colors } from '@/constants/theme';
 import { LG_PCAT } from '@/data/lounge';
 import { getLounge, setLoungeTab } from '@/data/lounge-store';
 import { clampPostRatio, plainFraming, type PhotoFraming } from '@/lib/photo-framing';
+import { UPLOAD_PICK_OPTIONS } from '@/lib/photo-pick';
 import { useMe } from '@/state/me';
 import { seeSparks } from '@/lib/see';
 import { sparkNote } from '@/state/sparks';
@@ -76,12 +77,11 @@ export default function ComposeScreen() {
   };
   const pickAlbum = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({
+      ...UPLOAD_PICK_OPTIONS,
       mediaTypes: ['images'],
       allowsMultipleSelection: true,
       selectionLimit: MAX_N - drafts.length,
       quality: 0.8,
-      // 아이폰 HEIC 도 JPEG 로 받아요 (서버는 JPEG · PNG 만 읽어요)
-      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     });
     if (!res.canceled) addAssets(res.assets);
   };

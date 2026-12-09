@@ -58,7 +58,7 @@ export function fetchCreatableBranches({ signal }: Opts = {}): Promise<Creatable
  * POST /uploads/images/hangout-photo — 고른 사진(기기 uri) 한 장을 JPEG · PNG 로 바꿔 올리고 서버 path 를 돌려줘요 (api/upload-image).
  */
 export function uploadHangoutPhoto(uri: string): Promise<string> {
-  return uploadImage('hangout-photo', uri, 'hangout');
+  return uploadImage('hangout-photo', uri);
 }
 
 /** POST /hangouts — 번개 열기 */

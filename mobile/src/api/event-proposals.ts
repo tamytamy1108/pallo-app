@@ -246,5 +246,5 @@ seedDemo();
  */
 export function uploadEventPhoto(uri: string): Promise<string> {
   if (apiConfig.useMock) return mock('uploadEventPhoto', () => uri);
-  return uploadImage('event-photo', uri, 'event');
+  return uploadImage('event-photo', uri);
 }
