@@ -66,8 +66,8 @@ type Props = {
   square?: boolean;
   /** 미리보기 그리기 (번개 · 동아리: 기본 포스터 모양) — 없으면 단색 카드 */
   renderPreview?: (card: MadeCard, words: string[], w: number, h: number) => ReactNode;
-  /** 글자 다듬기 (예: 챌린지는 영어 대문자만) */
-  clean?: (t: string) => string;
+  /** 글자 다듬기 (예: 챌린지는 영문을 대문자로 · 이모지 빼기) — done: 칸을 떠날 때 (치는 중 일본어 읽기까지 다듬어요) */
+  clean?: (t: string, done?: boolean) => string;
   /** 한 줄 한도 (칸 수: 한글 · 일본어 · 중국어 1.5칸 · 그 밖 1칸) — 입력 칸 글자 수 한도도 같은 값 */
   maxLength?: number;
   /** 목록에서 보이는 모양 미리보기 (번개 목록 카드 · 동아리 썸네일) — width: 칸 안쪽 폭 */
@@ -83,7 +83,7 @@ type Props = {
 export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor, example, square = false, renderPreview, clean = (t) => t, maxLength = 12, onNote = '카드가 대표가 되고, 올린 사진은 그 뒤에 보여요.', firstLineOnly = false }: Props) {
   const required = !hasPhoto;
   // 한 줄 최대 글자 수 (문구 칸 바로 아래 · 폭 기준 한도를 글자 수로): 한글은 1.5칸이라 12칸이면 한글 8자 · 영문 12자.
-  // 한글을 못 쓰는 칸(챌린지 영어 대문자)은 그냥 'n자' (사용자 요청 2026-12-08: 최대 글자 수를 입력 칸 쪽에)
+  // 한글을 못 쓰는 칸(clean 이 한글을 빼는 칸)은 그냥 'n자' (사용자 요청 2026-12-08: 최대 글자 수를 입력 칸 쪽에)
   // 2026-12-09 사용자: '한 줄' 빼고 바로 '최대 …'
   const limitNote = clean('가') ? `최대 영문 ${maxLength}자 · 한글 ${Math.floor(maxLength / 1.5)}자` : `최대 ${maxLength}자`;
   // 사진이 없으면 손대지 않아도 카드가 있어요 (기본 색 · 기본 글자)
@@ -128,12 +128,16 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
     words[i] = next;
     onChange({ ...card, words });
   };
-  // 칸을 떠날 때: 일본어 변환 중에 잠깐 넘긴 줄을 한도까지 (변환이 끝났으면 대개 이미 맞아요)
+  // 칸을 떠날 때: 치는 중이라 남겨 둔 일본어 읽기까지 다듬고(clean done — 챌린지는 남은 로마자를 대문자로),
+  // 일본어 변환 중에 잠깐 넘긴 줄을 한도까지 (변환이 끝났으면 대개 이미 맞아요)
   const fitWord = (i: number) => {
-    const w = card?.words[i] ?? '';
-    if (!card || cardLineUnits(w) <= maxLength || !JA_ANY.test(w)) return;
+    if (!card) return;
+    const w = card.words[i] ?? '';
+    let next = clean(w, true);
+    if (cardLineUnits(next) > maxLength && JA_ANY.test(next)) next = trimCardLine(next, maxLength);
+    if (next === w) return;
     const words = Array.from({ length: Math.max(2, card.words.length) }, (_, k) => card.words[k] ?? '');
-    words[i] = trimCardLine(w, maxLength);
+    words[i] = next;
     onChange({ ...card, words });
   };
   const pickDesign = (design: CardDesign) => {

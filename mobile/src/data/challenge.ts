@@ -10,6 +10,7 @@ import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
 import { createStore } from '@/lib/store';
 import { posterLineWidth } from '@/lib/glyph-widths';
+import { JA_READING_END } from '@/lib/money-input';
 import { exprCard, exprFrom, type SavedExpression } from '@/state/expressions';
 import { getMe } from '@/state/me';
 import { dayKey } from '@/state/today-goal';
@@ -283,10 +284,21 @@ export const challengeSrc = (p: Challenge) => srcText(p.src, p.ls ?? 0);
 /** chPbg: 카드 왼쪽 색 */
 export const posterBg = (p: Challenge) => p.pbg ?? (p.bg === 'sk' ? CH_C.sky : CH_PBG[p.cat ?? 'study'] || CH_C.y);
 /**
- * 챌린지 카드 문구 칸: 영어 · 스페인어 대문자(Á É Í Ó Ú Ü Ñ) · 숫자 · 몇 가지 기호(¡ ¿ ! ? & : ' . -)만.
+ * 챌린지 카드 문구 칸: 영어 · 스페인어 대문자(Á É Í Ó Ú Ü Ñ) · 숫자 · 몇 가지 기호(¡ ¿ ! ? & : ' . -) · 한글 · 일본어 · 한자.
  * 스페인어는 'AÑO' 가 'AO' 로 바뀌었어요 → 스페인어 글자도 받아요 (사용자 결정 2026-12-07). 카드 글꼴(Anton · Unbounded)에 다 있어요.
+ * 한글이 안 쳐졌어요 → 한글 · 일본어도 받아요 (사용자 요청 2026-12-09). 만든 카드(card-art)는 한글 · 일본어를 글자 종류별 글꼴로 그려요 (lib/script-fonts).
+ * 한글은 치는 동안의 낱자(ㄱ · ㅏ — 호환 자모 · 첫가끝 자모)도 받아야 조합이 돼요.
  */
-export const cleanChallengeCardWord = (t: string) => t.toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÜÑ ¡¿&:!?'’.-]/g, '');
+const cardKeep = (t: string) => t.toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÜÑ ¡¿&:!?'’.\-ᄀ-ᇿㄱ-ㆎ가-힣぀-ヿ㐀-鿿ｦ-ﾟ]/g, '');
+/**
+ * 일본어 자판으로 치는 중: 줄 끝 가나 읽기 + 로마자(あさごはn · 안드로이드는 전각 あさごはんｄ)는 그대로 둬요 —
+ * 대문자로 바꾸면 'あS' 가 되어 변환이 안 됐어요 (2026-12-09 imeja 점검). 칸을 떠날 때(done) 전부 다듬어요.
+ */
+export const cleanChallengeCardWord = (t: string, done = false) => {
+  const run = done ? null : t.match(JA_READING_END);
+  if (!run || !/[ぁ-ゖァ-ヺ]/.test(run[0])) return cardKeep(t);
+  return cardKeep(t.slice(0, run.index)) + run[0];
+};
 /** chPw: 카드 문구 */
 export function posterWords(p: Challenge) {
   if (p.pw) return p.pw;
