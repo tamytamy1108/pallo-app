@@ -1197,7 +1197,8 @@ const styles = StyleSheet.create({
   words: { position: 'absolute', left: 20, right: 20, top: 18, gap: 4, zIndex: 3, userSelect: 'none' },
   title: { fontFamily: Font.body900, fontSize: 32, lineHeight: 40, letterSpacing: -1.2 },
   titleRow: { flexDirection: 'row', flexWrap: 'wrap' },
-  word: { marginRight: 8 },
+  // 띄어쓰기 없는 일본어 제목('Tammyさん、やったね！')은 통째로 한 낱말이라, 줄보다 길면 화면 밖으로 나갔어요 — 줄 폭까지만 넓어지고 안에서 줄을 바꿔요 (점검 2026-12-09)
+  word: { marginRight: 8, maxWidth: '100%', flexShrink: 1 },
   // Anton 은 원래 줄 높이가 글자의 1.5배라 34 로 줄이면 아이폰에서 윗부분이 잘렸어요 → 45 로 그리고 늘어난 만큼 위아래를 당겨 자리는 그대로 (2026-12-03)
   kicker: { fontFamily: Font.poster, fontSize: 30, lineHeight: 45, marginTop: -6, marginBottom: -5, letterSpacing: 0.2 },
   // 스티커처럼 잉크 그림자 — 하늘색이 바뀌어도 읽혀요
