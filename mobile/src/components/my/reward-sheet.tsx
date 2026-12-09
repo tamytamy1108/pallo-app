@@ -12,9 +12,8 @@ import { type Avatar } from '@/data/my';
 import { avBgs, avItem } from '@/state/av-catalog';
 import { haptic, sfx } from '@/lib/feedback';
 import { cloneAvatar, useMyAvatar } from '@/state/avatar';
-import { useMarkRewardSeen, useRewardBook } from '@/api/use-rewards';
+import { useRewardBook } from '@/api/use-rewards';
 import { eul } from '@/state/rewards';
-import { usePopups } from '@/state/popup-engine';
 
 /** 보상 아이템을 입혀 본 모습 (배경은 'bg:' 키) */
 export function wearReward(a: Avatar, keys: readonly string[]): Avatar {
@@ -28,25 +27,11 @@ export function wearReward(a: Avatar, keys: readonly string[]): Avatar {
 }
 
 /**
- * 시즌 보상을 받았을 때 한 번 뜨는 창 — 팝업 엔진(state/popup-engine)에 맡겨요 (언제 · 차례 · 두 번 안 띄우기는 엔진).
- * 서버가 조건(예: 12월 출석 7일)을 채운 걸 보고 밤 정산에서 넣어 주면(인앱 알림 + 푸시 REWARD), 다음에 앱을 열 때 이 창이 떠요
- * (GET /me/rewards 에서 받았지만 seen=false 인 보상 · 닫으면 POST /me/rewards/seen).
- */
-export function useRewardPopups() {
-  const unseen = useRewardBook().unseen;
-  const popups = usePopups();
-  useEffect(() => {
-    if (unseen) popups.request({ id: `reward:${unseen}`, kind: 'reward', payload: unseen });
-  }, [unseen, popups]);
-}
-
-/**
- * 보상 한 장 (엔진이 그려요): 내 캐릭터가 받은 아이템을 입은 모습 · 무엇을 채워서 받았는지 · [나중에] [입어 보기](꾸미기에 입혀서 열려요 · 저장은 직접).
+ * 보상 한 장 (엔진이 그려요 — 띄울지 · 본 것으로 남기기는 서버 GET /me/popups · 엔진): 내 캐릭터가 받은 아이템을 입은 모습 · 무엇을 채워서 받았는지 · [나중에] [입어 보기](꾸미기에 입혀서 열려요 · 저장은 직접).
  * done: 다 닫힌 뒤
  */
 export function RewardPopup({ payload: id, done }: { payload: string; done: () => void }) {
   const book = useRewardBook();
-  const markRewardSeen = useMarkRewardSeen();
   const av = useMyAvatar();
   const [open, setOpen] = useState(true);
   const [go, setGo] = useState<Href | null>(null);
@@ -59,7 +44,6 @@ export function RewardPopup({ payload: id, done }: { payload: string; done: () =
   const close = (to?: Href) => {
     setGo(to ?? null);
     setOpen(false);
-    markRewardSeen(id);
   };
   const names = r.items.map((k) => (k.startsWith('bg:') ? `${avBgs().find((b) => b.id === k.slice(3))?.name ?? ''} 배경` : (avItem(k)?.name ?? k))).join(' · ');
   return (

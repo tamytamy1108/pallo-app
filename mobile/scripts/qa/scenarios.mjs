@@ -175,6 +175,18 @@ export const SCENARIOS = [
     widths: PHONES,
     expect: [['noClipped', { allow: ['^30일 영어 일기 3줄$'] }], ['text', 'MOVE'], ['visibleId', 'ch-host-', 3], ...BASIC],
   },
+  // 첫 스터디 전 D-N 카드 (2026-12-09): 날마다 같은 제목 한 줄 · 팔로 포즈만 바뀌어요(기본 · 기울이기 · 점프) — 어느 포즈도 버튼 · 카드 테에 안 닿고 글자 안 잘림
+  ...[
+    ['d-7', 'D-7'],
+    ['d-3', 'D-3'],
+    ['d-1', 'D-1'],
+  ].map(([s, d]) => ({
+    id: `story-upcoming-card-${s}`,
+    title: `(스토리) 첫 스터디 전 카드 ${d}: 'Your debut is coming.' · 첫 출석 알약이 잘리지 않고 팔로가 카드 안에`,
+    story: `home-upcomingcard--${s}`,
+    widths: PHONES,
+    expect: [['text', d], ['text', 'Your debut is coming.'], ['text', 'COMING SOON'], ['noClipped'], ...BASIC],
+  })),
   {
     id: 'lounge-challenge-tab',
     title: '챌린지 탭: 카드 포스터 · 연 사람 프로필이 보이고 글자 안 잘림',

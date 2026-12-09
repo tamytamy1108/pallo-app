@@ -16,12 +16,12 @@ const refresh = (...keys: readonly (readonly unknown[])[]) => keys.forEach((quer
 
 export function refreshForPush(type: unknown) {
   switch (type) {
-    // 배지 받음 — 안 본 배지(축하 시트) · 마이 탭 배지 칸 · 개수
+    // 배지 받음 — 알림 팝업(축하 시트) · 마이 탭 배지 칸 · 개수
     case 'BADGE':
-      return refresh(queryKeys.badgesAll, queryKeys.myPage);
-    // 보상 아이템 받음 — 받은 창(RewardHost) · 내 리워드 보상 칸 · 가진 것(꾸미기)
+      return refresh(queryKeys.myPopups, queryKeys.badgesAll, queryKeys.myPage);
+    // 보상 아이템 받음 — 알림 팝업(받은 창) · 내 리워드 보상 칸 · 가진 것(꾸미기)
     case 'REWARD':
-      return refresh(queryKeys.myRewards, queryKeys.myAvatar);
+      return refresh(queryKeys.myPopups, queryKeys.myRewards, queryKeys.myAvatar);
     // 포인트 · 스파크 받음(번개 · 정기 모임 참여) — 스파크 잔액 · 모으기 내역 · 마이 숫자 · 이번 주 포인트
     case 'SPARK':
       return refresh(queryKeys.mySparks, queryKeys.myPage, queryKeys.myPoints);
@@ -46,7 +46,7 @@ export function refreshForPush(type: unknown) {
     case 'COURSE_CHANGE_REQUEST':
     case 'BRANCH_TRANSFER_REQUEST':
       return refresh(queryKeys.me);
-    // 지점 연동 요청 결과 — /me(회원 등급) · 연동 요약(대기 · 반려) · 내 연동 요청 (모두 ['me'] 아래)
+    // 지점 연동 요청 결과 — /me(회원 등급) · 연동 요약(대기 · 반려) · 내 연동 요청 · 알림 팝업(반려) (모두 ['me'] 아래)
     case 'BRANCH_LINK_REQUEST':
       return refresh(queryKeys.me);
     // 호스트 인증 결과 — /me(호스트 여부) · 라운지 번개 · 동아리 탭

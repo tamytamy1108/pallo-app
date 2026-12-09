@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useBadgeColorIndex, useMarkBadgesSeen, useMyBadges, useUnseenBadges } from '@/api/use-badges';
+import { useBadgeColorIndex, useMyBadges } from '@/api/use-badges';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
@@ -10,33 +10,20 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import type { Badge } from '@/data/my';
 import { haptic, sfx } from '@/lib/feedback';
-import { prefetchImages } from '@/lib/prefetch-images';
 import { usePopups } from '@/state/popup-engine';
 
 import { BadgeShine } from './badge-shine';
 import { badgeBg } from './my-blocks';
 
-/**
- * 새 배지 축하 시트 — 서버가 준 '안 본 배지'(GET /me/badges/unseen)를 팝업 엔진(state/popup-engine)에 하나씩 맡겨요.
- * 언제 띄울지(탭 화면이 맨 앞 · 튜토리얼 · 다른 창이 없을 때 · 차례)와 같은 배지를 두 번 띄우지 않는 건 엔진이 해요.
- * 앱을 열 때 · 앞으로 돌아올 때 · 배지 푸시가 왔을 때 다시 받아요 (푸시는 꺼 두었을 수 있어서 이 시트가 확실한 길이에요).
- * 여러 개면 하나씩 — [좋아요] 로 닫으면 다음 배지가 또 팡파레와 함께 올라와요. 닫을 때마다 그 배지만 본 것으로 보내요.
- * [배지 보기] 를 누르면 줄에 남은 배지도 본 것으로 보내고, 닫힌 뒤 배지 모두 보기로 가요 (거기서 다 보여요).
+/*
+ * 새 배지 축하 시트 — 서버가 준 '안 본 배지'(GET /me/popups 의 BADGE)를 팝업 엔진이 하나씩 띄워요.
+ * 언제 띄울지 · 차례 · 두 번 안 띄우기 · 본 것으로 남기기(띄우는 순간 POST /me/popups/dismiss)는 엔진이 해요.
+ * 여러 개면 하나씩 — [좋아요] 로 닫으면 다음 배지가 또 팡파레와 함께 올라와요.
+ * [배지 보기] 를 누르면 줄에 남은 배지는 띄우지 않고 치우고(엔진이 본 것으로 남겨요), 닫힌 뒤 배지 모두 보기로 가요 (거기서 다 보여요).
  */
-export function useBadgePopups() {
-  const unseen = useUnseenBadges(true);
-  const popups = usePopups();
-  useEffect(() => {
-    if (!unseen.data?.length) return;
-    // 배지 그림을 먼저 읽어 둬요 — 시트가 올라올 때 빈 칸으로 뜨지 않게 (실패해도 그냥 띄워요)
-    void prefetchImages(unseen.data.map((b) => b.imageUrl ?? undefined));
-    unseen.data.forEach((b) => popups.request({ id: `badge:${b.code}`, kind: 'badge', payload: b }));
-  }, [unseen.data, popups]);
-}
 
 /** 배지 한 장 (엔진이 그려요 · 스토리도 이걸 써요). done: 다 닫힌 뒤 */
 export function BadgePopup({ payload: badge, done }: { payload: Badge; done: () => void }) {
-  const markSeen = useMarkBadgesSeen();
   const popups = usePopups();
   const [open, setOpen] = useState(true);
   // [배지 보기] — 시트가 다 닫힌 뒤 옮겨요
@@ -56,8 +43,7 @@ export function BadgePopup({ payload: badge, done }: { payload: Badge; done: () 
   const close = (toAll: boolean) => {
     if (!open) return;
     // [배지 보기] — 남은 배지는 모두 보기에서 보니 따로 띄우지 않아요
-    const rest = toAll ? popups.drop('badge').map((r) => r.payload.code) : [];
-    markSeen.mutate([badge.code, ...rest]);
+    if (toAll) popups.drop('badge');
     setGoAll(toAll);
     setOpen(false);
   };

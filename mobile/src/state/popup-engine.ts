@@ -62,6 +62,15 @@ const isHidden = (id: string) => {
   return until === 'forever' || until === dayOf(nowDate());
 };
 
+/**
+ * '평생 숨김'을 서버에도 남기는 곳 — 엔진 자리(popup-host)가 정해요 (POST /me/popups/dismiss). 엔진은 서버를 몰라요.
+ * 부르는 때: 평생 숨김으로 띄울 때 · 치울 때 · 닫으며 평생으로 바꿀 때, 그리고 기기엔 평생 숨김인데 서버가 또 줄 때(전에 보내다 실패) — 여러 번 보내도 같아요.
+ */
+let persistForever: (r: PopupRequest) => void = () => {};
+/** 요청의 기본 숨김 */
+const hideOf = (r: PopupRequest): PopupHide => r.hide ?? 'forever';
+const isForever = (id: string) => saved.get()[keyOf(id)] === 'forever';
+
 /** 숨김 적기 — 이번 실행은 늘, 기기에는 forever · today 만 (session 이면 기기에 적힌 것도 지워요) */
 function hide(id: string, how: PopupHide) {
   const k = keyOf(id);
@@ -83,7 +92,10 @@ function setPopupOwner(userId: string) {
 
 /** 팝업 띄워 달라고 줄에 세워요 — 처리했거나 이미 줄에 있으면 아무 일도 없어요 */
 function requestPopup(r: PopupRequest) {
-  if (isHidden(r.id)) return;
+  if (isHidden(r.id)) {
+    if (isForever(r.id)) persistForever(r);
+    return;
+  }
   const s = engine.get();
   if (s.current?.id === r.id || s.queue.some((q) => q.id === r.id)) return;
   engine.set({ ...s, queue: [...s.queue, r] });
@@ -95,7 +107,8 @@ function takeNextPopup(): PopupRequest | null {
   if (s.current || !s.queue.length) return null;
   const rank = (r: PopupRequest) => POPUP_ORDER.indexOf(r.kind);
   const next = s.queue.reduce((a, b) => (rank(b) < rank(a) ? b : a));
-  hide(next.id, next.hide ?? 'forever');
+  hide(next.id, hideOf(next));
+  if (hideOf(next) === 'forever') persistForever(next);
   engine.set({ queue: s.queue.filter((q) => q !== next), current: next });
   return next;
 }
@@ -104,7 +117,10 @@ function takeNextPopup(): PopupRequest | null {
 function finishPopup(id: string, how?: PopupHide) {
   const s = engine.get();
   if (s.current?.id !== id) return;
-  if (how && how !== (s.current.hide ?? 'forever')) hide(id, how);
+  if (how && how !== hideOf(s.current)) {
+    hide(id, how);
+    if (how === 'forever') persistForever(s.current);
+  }
   engine.set({ ...s, current: null });
 }
 
@@ -113,7 +129,10 @@ function dropPopups<K extends PopupKind>(kind: K): Extract<PopupRequest, { kind:
   const s = engine.get();
   const gone = s.queue.filter((q): q is Extract<PopupRequest, { kind: K }> => q.kind === kind);
   if (!gone.length) return [];
-  gone.forEach((r) => hide(r.id, r.hide ?? 'forever'));
+  gone.forEach((r) => {
+    hide(r.id, hideOf(r));
+    if (hideOf(r) === 'forever') persistForever(r);
+  });
   engine.set({ ...s, queue: s.queue.filter((q) => q.kind !== kind) });
   return gone;
 }
@@ -137,13 +156,17 @@ export function usePopups(): PopupControl {
   return CONTROL;
 }
 
-/** 엔진 자리(components/popups/popup-host) 전용 — 줄 보기 · 꺼내기 · 닫힘 알리기 · 사용자 정하기. 런처는 usePopups() */
+/** 엔진 자리(components/popups/popup-host) 전용 — 줄 보기 · 꺼내기 · 닫힘 알리기 · 사용자 정하기 · 서버에 남기기. 런처는 usePopups() */
 export const popupHost = {
   useQueue: engine.useStore,
   get: engine.get,
   take: takeNextPopup,
   finish: finishPopup,
   setOwner: setPopupOwner,
+  /** '평생 숨김'을 서버에 남기는 함수를 정해요 (한 번) */
+  setPersist: (fn: (r: PopupRequest) => void) => {
+    persistForever = fn;
+  },
 };
 
 /** 테스트 · 스토리: 줄 · 숨김을 처음으로 */
@@ -151,5 +174,6 @@ export function resetPopupEngine() {
   engine.set(EMPTY);
   sessionDone.clear();
   saved.set({});
+  persistForever = () => {};
   owner = '';
 }

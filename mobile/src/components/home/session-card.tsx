@@ -25,7 +25,7 @@ import { isMember } from '@/state/access';
 import { useMe } from '@/state/me';
 import { updateOnboarding } from '@/state/onboarding';
 
-import { canRsvp, countOf, heroOf, todayCourse, useClock, type Hero } from './attendance';
+import { canRsvp, countOf, heroOf, todayCourse, upcomingOf, useClock, type Hero } from './attendance';
 import { useHomeSheetOpen } from './home-sheet';
 import { ARROW_PATH, CHECK_PATH, LineIcon, QR_PATH } from './icons';
 import { UnlockStage } from './link-unlock';
@@ -282,6 +282,45 @@ function DeferredCard({ returnShort }: { returnShort: string | null }) {
   );
 }
 
+/**
+ * 시안 A — 등록했지만 첫 스터디 전인 멤버의 홈 출석 카드. 원래 분홍 무대 그대로 D-N 으로 첫날을 기다리게 해요.
+ * 문구: 배지 COMING SOON · 제목은 날마다 같은 'Your debut is coming.' (사용자 2026-12-09) · 포즈만 기본 → 기울이기(D-3~2) → 점프(D-1).
+ * 버튼 자리는 누를 수 없는 흰 알약 '12.16 수 첫 출석'. 값 계산은 attendance upcomingOf (첫날 당일은 D-DAY — 홈은 그날 일반 카드를 그려요)
+ */
+export function UpcomingCard({ name, first }: { name: string; first: string }) {
+  const now = useClock();
+  const heroRoom = useHeroRoom();
+  const { dday, short, wd, pose } = upcomingOf(first, now);
+  const fields = (
+    <View style={styles.fields}>
+      <StudyField name={name} />
+      <Field label="첫 스터디" value={dday} big divider />
+      <Field label="첫날" value={short} divider flex={0.62} />
+    </View>
+  );
+  return (
+    <View style={styles.wrap}>
+      <ClapperArm />
+      <View style={styles.shadowBox}>
+        <View style={styles.shadow} />
+        <View style={styles.body}>
+          {fields}
+          <View style={styles.main} onLayout={heroRoom.onMain}>
+            <StageLight />
+            <HeroChar pose={pose} room={heroRoom.room} />
+            <View style={styles.live}>
+              <View style={StyleSheet.flatten([styles.liveDot, styles.comingLive])} />
+              <PText style={styles.liveText}>COMING SOON</PText>
+            </View>
+            <SwapTitle text="Your debut is coming." />
+            <WaitPill label={`${short} ${wd} 첫 출석`} onLayout={heroRoom.onActions} />
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 /** 못 찾음 표시 글자색 (로즈 핑크를 진하게 — 라벤더 위에서 읽히게) */
 const FAIL_INK = '#A8485F';
 const RETRY_PATH = 'M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4';
@@ -358,9 +397,9 @@ function StudyCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => v
             ) : waiting ? (
               <ActionsWaiting />
             ) : checkingIn ? (
-              <WaitPill label="출석하는 중…" />
+              <WaitPill label="출석하는 중…" onLayout={heroRoom.onActions} />
             ) : moving ? (
-              <WaitPill label="옮기는 중…" />
+              <WaitPill label="옮기는 중…" onLayout={heroRoom.onActions} />
             ) : (
               <HeroActions hero={hero} course={course} onOpen={onOpen} onMove={move} onLayout={heroRoom.onActions} />
             )}
@@ -488,12 +527,12 @@ export function HeroActions({
   // 전산에서 끝낸 수업: 출석했으면 출석 완료 (자리 이동 없음) · 안 했으면 출석 마감
   if (hero.kind === 'ended') {
     if (course?.checkedIn) return <AttendedPill done="출석 완료" sessionId={course.sessionId} onLayout={onLayout} />;
-    return <WaitPill label="오늘 출석 마감" />;
+    return <WaitPill label="오늘 출석 마감" onLayout={onLayout} />;
   }
   // 오늘 수업이 없어요 (내가 참여 · 담당하는 오늘 수업 없음)
-  if (!course && hero.kind !== 'action') return <WaitPill label="스터디 쉬는 날" />;
+  if (!course && hero.kind !== 'action') return <WaitPill label="스터디 쉬는 날" onLayout={onLayout} />;
   // 리더로 담당하는 수업(사전 출석 없이 열리면 출석)은 눌리지 않는 안내만
-  if (course && hero.kind === 'ready' && !canRsvp(course)) return <WaitPill label={`${course.time}부터 출석`} />;
+  if (course && hero.kind === 'ready' && !canRsvp(course)) return <WaitPill label={`${course.time}부터 출석`} onLayout={onLayout} />;
   if (hero.kind === 'rsvp' && course) {
     // 사전 출석했으면 '사전 출석 완료' (출석 완료처럼 체크) — 따로 [변경] 없이 이 알약을 누르면 사전 출석 시트(변경 · 취소)가 열려요
     // (2026-12-09 사용자: 변경 말고 사전 출석 완료를 누르면 변경 등 할 수 있게)
@@ -549,10 +588,10 @@ function useBtnScale() {
   }, [k]);
 }
 
-function WaitPill({ label }: { label: string }) {
+function WaitPill({ label, onLayout }: { label: string; onLayout?: (e: LayoutChangeEvent) => void }) {
   const sz = useBtnScale();
   return (
-    <View style={styles.actions}>
+    <View style={styles.actions} onLayout={onLayout}>
       <View style={StyleSheet.flatten([styles.btn, sz?.btn, styles.btnWhite, styles.btnFlat])} accessible accessibilityLabel={label} accessibilityState={{ disabled: true }}>
         <QrBadge d={QR_PATH} />
         <PText style={StyleSheet.flatten([styles.btnText, sz?.text])}>{label}</PText>
@@ -912,6 +951,8 @@ const styles = StyleSheet.create({
   // 반려됨 (RejectedCard): 분홍 점 · 누를 수 있는 '다시 신청하기' (그림자 있음) · 안내 끝 '사유 확인하기 ›'
   failDot: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: Colors.rosePink, borderWidth: 1.5, borderColor: Colors.ink },
   failLive: { backgroundColor: Colors.rosePink },
+  // 시안 · 첫 스터디 전: 노란 점 (곧 켜질 무대 불)
+  comingLive: { backgroundColor: Colors.yellow },
   // 연기 중: 꺼진 무대 불 (흰 점)
   restLive: { backgroundColor: Colors.white },
   btnAgain: { height: 42, paddingLeft: 5, paddingRight: 14, gap: 8, borderBottomWidth: 5, backgroundColor: Colors.white },

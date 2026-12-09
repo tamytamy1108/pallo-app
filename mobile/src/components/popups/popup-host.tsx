@@ -1,25 +1,26 @@
 import { useSegments } from 'expo-router';
 import { useEffect, useLayoutEffect, useRef, type ComponentType } from 'react';
 
-import { useRefreshPopupSources } from '@/api/use-popup-sources';
-import { LinkRejectedPopup, useLinkRejectedPopups } from '@/components/home/link-rejected-popup';
-import { NoticePopup, useNoticePopups } from '@/components/home/launch-popup';
-import { BadgePopup, useBadgePopups } from '@/components/my/badge-celebrate';
-import { RewardPopup, useRewardPopups } from '@/components/my/reward-sheet';
+import { persistPopupDismiss, useMyPopupRequests, useRefreshPopupSources } from '@/api/use-my-popups';
+import { LinkRejectedPopup } from '@/components/home/link-rejected-popup';
+import { NoticePopup } from '@/components/home/launch-popup';
+import { BadgePopup } from '@/components/my/badge-celebrate';
+import { RewardPopup } from '@/components/my/reward-sheet';
 import { useTutorialShowing } from '@/components/tutorial/state';
 import { useOpenLayerCount } from '@/components/ui/sheet-stack';
 import { useMe } from '@/state/me';
-import { popupHost, type PopupHide, type PopupKind, type PopupPayloads } from '@/state/popup-engine';
+import { popupHost, usePopups, type PopupHide, type PopupKind, type PopupPayloads } from '@/state/popup-engine';
 
 /*
  * 앱이 알아서 띄우는 알림 팝업을 한 곳에서 (app/_layout · 로그인 · 가입을 마친 뒤).
  * 사용자가 눌러서 여는 시트 · 팝업은 여기를 거치지 않아요 — 그 화면이 바로 열어요.
  *
- * 새 알림 팝업을 더하려면:
+ * 무엇을 띄울지는 서버가 GET /me/popups 하나로 정해요 (종류별 판정 = 백엔드 MyPopupProvider). 앱은 받은 대로 엔진에 넣어요.
+ * 새 알림 팝업을 더하려면: 서버에 provider 하나 → 앱은
  *   1) state/popup-engine 의 PopupPayloads · POPUP_ORDER 에 종류를 넣고
- *   2) 런처 훅(데이터를 보고 usePopups().request)을 아래 InfoPopups 에서 부르고
+ *   2) api/use-my-popups 의 종류 이름 · toPopupRequest 에 한 줄
  *   3) 그리기 부품({ payload, done })을 RENDERERS 에 넣어요.
- * 다시 안 띄우기도 엔진이 해요 — 요청의 hide(기본 forever)로 정하고, '오늘은 그만 보기'처럼 닫을 때 고르면 done('today').
+ * 다시 안 띄우기도 엔진이 해요 — 서버가 준 hide(FOREVER 면 띄우는 순간 서버에도 남김), '오늘은 그만 보기'처럼 닫을 때 고르면 done('today').
  */
 
 /** 그리기 부품이 받는 것 — done: 다 닫힌 뒤 불러요 (다음 차례로). hide 를 넘기면 요청의 기본 숨김 대신 그걸로 */
@@ -39,13 +40,22 @@ export const POPUP_SHOW_DELAY_MS = 600;
 export function InfoPopups() {
   // 처리됨은 사용자별로 적어요 — 런처(useEffect)보다 먼저 정해요
   const userId = useMe().id;
-  useLayoutEffect(() => popupHost.setOwner(userId), [userId]);
-  useLinkRejectedPopups();
-  useRewardPopups();
-  useBadgePopups();
-  useNoticePopups();
+  useLayoutEffect(() => {
+    popupHost.setOwner(userId);
+    popupHost.setPersist(persistPopupDismiss);
+  }, [userId]);
+  useServerPopups();
   useRefreshOnTabSwitch();
   return <PopupHost />;
+}
+
+/** 서버가 준 알림 팝업을 엔진에 맡겨요 — 이미 띄웠거나 숨긴 것은 엔진이 걸러요 */
+function useServerPopups() {
+  const requests = useMyPopupRequests();
+  const popups = usePopups();
+  useEffect(() => {
+    requests?.forEach(popups.request);
+  }, [requests, popups]);
 }
 
 /** 지금 탭 이름 ((tabs) 바로 아래 · 그룹 첫 화면이면 home) — 탭이 아닌 화면(쌓인 화면 · 레슨 등)이면 null */

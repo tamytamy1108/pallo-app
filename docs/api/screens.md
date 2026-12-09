@@ -8,16 +8,16 @@
 | 묶음 (Swagger 태그) | existing | change | new | 합계 |
 |---|---:|---:|---:|---:|
 | 인증 · 시작 | 12 | 4 | 1 | 17 |
-| 홈 | 10 | 3 | 2 | 15 |
+| 홈 | 11 | 3 | 2 | 16 |
 | 알림 · 공지 | 10 | 1 | 0 | 11 |
-| 공통 · 설정값 | 7 | 1 | 2 | 10 |
+| 공통 · 설정값 | 7 | 1 | 1 | 9 |
 | 가입 · 온보딩 | 5 | 0 | 4 | 9 |
 | 라이브러리 | 1 | 0 | 3 | 4 |
 | 학습 · 레슨 | 1 | 0 | 3 | 4 |
 | 진도 · 보상 | 12 | 0 | 2 | 14 |
 | 음성 · AI | 3 | 1 | 2 | 6 |
 | 표현함 | 2 | 2 | 0 | 4 |
-| 라운지 피드 | 13 | 3 | 6 | 22 |
+| 라운지 피드 | 15 | 3 | 6 | 24 |
 | 스토리 | 0 | 0 | 15 | 15 |
 | 번개 | 25 | 4 | 1 | 30 |
 | 동아리 | 38 | 11 | 1 | 50 |
@@ -33,7 +33,7 @@
 | 프로 노트 | 32 | 1 | 0 | 33 |
 | 설정 · 지원 | 11 | 1 | 4 | 16 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **267** | **50** | **92** | **409** |
+| **합계** | **270** | **50** | **91** | **411** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -48,7 +48,7 @@
 | 스플래시 동안 내 정보 받기 · state/me 에 넣기 (MeSync) | GET /me | change | api/me.ts fetchMe · state/me.ts ME0 |
 | 연동 대기 카드 · 반려 팝업 · 다가오는 체험 (회원 · 비회원 두 가지만, 나머지는 이 요약으로) | GET /me/branch-summary · 반려 확인 POST /me/branch-link-requests/{id}/acknowledge | existing | api/branch-summary.ts · use-branch-progress.ts |
 | 부팅 설정값 (카카오 키 · 운영 규칙 숫자) | GET /config | change | data/home.ts QR_BEFORE · QR_AFTER · ATTEND_POINTS · TODAY_GOAL 상수 |
-| 앱 버전 확인 (강제/권장 업데이트) | GET /config/app-version | new | 없음 |
+| 앱 버전 확인 (켤 때 한 번 · 필수면 앱 대신 업데이트 화면 · 권고면 '새 버전이 나왔어요' 한 번 · 실패하면 막지 않음) | GET /client-version?platform=&version= (로그인 전) | existing (2026-12-09) | api/client-version.ts · use-client-version.ts · components/common/update-gate.tsx |
 | 푸시 토큰 등록 (로그인 뒤 · Firebase FCM) | PUT /me/push-tokens | existing | api/push-registration.ts · push-tokens.ts |
 | 로그아웃 · 푸시 끔 → 해제 | DELETE /me/push-tokens?token= | existing | api/push-tokens.ts unregisterPushToken |
 | 폰 알림을 눌러 앱 열기 → 그 알림 화면 (갈 곳 없으면 알림함) | 푸시 data.type · referenceId (API 없음) | existing | api/use-push-open.tsx · push-to-banner.ts hrefOfOpenedPush |
@@ -539,6 +539,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 글 불러오기 (알림 · 저장함 · 공유 링크로 열 때 · 볼 수 없으면 404 '글을 볼 수 없어요' · 열 때마다 조회수 +1) | GET /community/posts/{postId} (v2 · 피드 카드와 같은 모양) | existing (2026-12-01) | api/community.ts · use-community.ts |
 | 조회수 기록 (처음 한 번) | POST /community/posts/{postId}/view | existing | 없음 |
+| ⋯ 내 글 고치기 (쓴 사람만 · 주제 · 글만, 사진은 그대로) · 지우기 | PUT /community/posts/{postId} {topic, body} → 글 카드 모양 · DELETE /community/posts/{postId} → 204 (v2) | existing (2026-12-09) | api/community.ts · use-community.ts · components/lounge/my-post-menu.tsx · app/post/edit/[id].tsx |
 | 좋아요 · 댓글 · 신고 · 차단 | 글 카드와 같아요 | — | — |
 
 ### 글쓰기 — `app/compose.tsx`
@@ -1124,7 +1125,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 [이전 버전] 단추는 뺐어요 (2026-11-30). GET /public/api/v1/consents · /consents/{code} · /consents/{code}/versions 는 지금 앱이 안 불러요 (문서에는 남김).
 
 ### 앱 버전 — `app/me/settings/version.tsx` (없앤 화면 · 2026-11-30)
-설정 맨 아래 한 줄로 바뀌었어요. GET /app-version 은 지금 부르는 곳이 없어요 (강제 · 권장 업데이트는 GET /config/app-version).
+설정 맨 아래 한 줄로 바뀌었어요. GET /app-version 은 지금 부르는 곳이 없어요 (강제 · 권장 업데이트는 GET /client-version).
 
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
 |---|---|---|---|

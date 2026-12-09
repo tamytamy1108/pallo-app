@@ -7,7 +7,7 @@ import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import type { DayOfWeekCode, TodayCourse } from '@/api/home';
-import { hourLabel } from '@/data/account';
+import { DOW, hourLabel } from '@/data/account';
 import { ATTEND_POINTS } from '@/data/home';
 import { SPARK_ATTEND } from '@/data/my';
 import { createStore } from '@/lib/store';
@@ -122,6 +122,29 @@ export function todayCourse(courses: TodayCourse[]): TodayCourse | null {
     courses[courses.length - 1] ??
     null
   );
+}
+
+/* ───────── 첫 스터디 전 카드 (UpcomingCard) ───────── */
+
+/** 'YYYY-MM-DD' 또는 날짜+시각 → 그날 기기 0시 */
+const dayOf = (s: string) => {
+  const [y, m, d] = s.slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+/** 그날까지 남은 날 — 기기 날짜 0시끼리 (오늘 0 · 지난 날은 음수) */
+const daysBetween = (day: Date, now: Date) => Math.round((day.getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000);
+
+export type UpcomingView = { d: number; dday: string; short: string; wd: string; pose: 'standard' | 'tilt' | 'jump' };
+
+/**
+ * 첫 스터디 전 카드 값: D-N · 첫날 M.DD · 요일 · 팔로 포즈 (D-4 이상 기본 → D-3~2 기울이기 → D-1 점프).
+ * 오늘(또는 지난 날)이면 D-DAY — 그날은 홈이 일반 출석 카드를 그려야 해요 (서버가 늦게 줘도 D-1 로 보이지 않게)
+ */
+export function upcomingOf(first: string, now: Date): UpcomingView {
+  const day = dayOf(first);
+  const d = daysBetween(day, now);
+  const pose = d <= 1 ? 'jump' : d <= 3 ? 'tilt' : 'standard';
+  return { d, dday: d <= 0 ? 'D-DAY' : `D-${d}`, short: `${day.getMonth() + 1}.${pad(day.getDate())}`, wd: DOW[day.getDay()], pose };
 }
 
 export function heroOf(c: TodayCourse | null, courses: TodayCourse[], d: Date): Hero {

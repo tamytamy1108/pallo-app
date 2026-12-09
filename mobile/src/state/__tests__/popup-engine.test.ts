@@ -127,7 +127,7 @@ describe('팝업 엔진', () => {
 
   it('팝업을 띄우는 곳은 usePopups() 로만 — 엔진은 요청 · 치우기 함수를 따로 내보내지 않아요', () => {
     expect(Object.keys(engine).sort()).toEqual(['POPUP_ORDER', 'popupHost', 'resetPopupEngine', 'usePopups']);
-    expect(Object.keys(popupHost).sort()).toEqual(['finish', 'get', 'setOwner', 'take', 'useQueue']);
+    expect(Object.keys(popupHost).sort()).toEqual(['finish', 'get', 'setOwner', 'setPersist', 'take', 'useQueue']);
   });
 
   describe('다시 안 띄우기 (숨김) — 팝업마다 따로 저장하지 않고 엔진이', () => {
@@ -170,6 +170,56 @@ describe('팝업 엔진', () => {
       const app = await restartApp();
       app.popups.request(notice);
       expect(app.host.take()).toBeNull();
+    });
+  });
+
+  describe("'평생 숨김'은 서버에도 — 엔진 자리가 정한 setPersist 로 (엔진은 서버를 몰라요)", () => {
+    let persisted: string[];
+    beforeEach(() => {
+      persisted = [];
+      popupHost.setPersist((r) => persisted.push(r.id));
+    });
+
+    it('평생 숨김 팝업은 띄우는 순간 한 번 남기고, 이번 실행만 숨기는 것(공지)은 안 남겨요', () => {
+      popups.request(badge('streak-7'));
+      popups.request(notice);
+      showAndClose();
+      showAndClose();
+      expect(persisted).toEqual(['badge:streak-7']);
+    });
+
+    it('줄에서 치운 것도 남겨요 ([배지 보기])', () => {
+      popups.request(badge('a'));
+      popups.request(badge('b'));
+      popups.drop('badge');
+      expect(persisted).toEqual(['badge:a', 'badge:b']);
+    });
+
+    it("닫을 때 done('forever') 로 바꾸면 그때 남겨요 · 'today' 는 기기에만", () => {
+      popups.request(notice);
+      popupHost.finish(popupHost.take()!.id, 'today');
+      expect(persisted).toEqual([]);
+      resetPopupEngine();
+      popupHost.setOwner('u1');
+      popupHost.setPersist((r) => persisted.push(r.id));
+      popups.request(notice);
+      popupHost.finish(popupHost.take()!.id, 'forever');
+      expect(persisted).toEqual(['notice']);
+    });
+
+    it('기기엔 평생 숨김인데 서버가 또 주면(전에 보내다 실패) 띄우지 않고 다시 남겨요', () => {
+      popups.request(badge('streak-7'));
+      showAndClose();
+      popups.request(badge('streak-7'));
+      expect(popupHost.take()).toBeNull();
+      expect(persisted).toEqual(['badge:streak-7', 'badge:streak-7']);
+    });
+
+    it('이번 실행만 숨긴 것을 서버가 또 주면 아무것도 안 남겨요', () => {
+      popups.request(notice);
+      showAndClose();
+      popups.request(notice);
+      expect(persisted).toEqual([]);
     });
   });
 });

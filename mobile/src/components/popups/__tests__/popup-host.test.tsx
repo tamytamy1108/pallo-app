@@ -5,6 +5,7 @@
 import { act, render, renderHook } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
+import { persistPopupDismiss } from '@/api/use-my-popups';
 import { popupHost, resetPopupEngine, usePopups, type PopupControl } from '@/state/popup-engine';
 
 import { InfoPopups, POPUP_SHOW_DELAY_MS, PopupHost, tabOf } from '../popup-host';
@@ -17,17 +18,22 @@ jest.mock('@/components/ui/sheet-stack', () => ({ useOpenLayerCount: () => mockE
 jest.mock('@/lib/device-storage', () => ({ readRaw: () => null, removeAllSaved: jest.fn(), writeLater: jest.fn() }));
 jest.mock('@/state/me', () => ({ useMe: () => ({ id: 'u1' }) }));
 const mockRefresh = jest.fn();
-jest.mock('@/api/use-popup-sources', () => ({ useRefreshPopupSources: () => mockRefresh }));
+const mockServer: { requests: unknown[] | undefined } = { requests: undefined };
+jest.mock('@/api/use-my-popups', () => ({
+  useRefreshPopupSources: () => mockRefresh,
+  useMyPopupRequests: () => mockServer.requests,
+  persistPopupDismiss: jest.fn(),
+}));
 // 그리기 부품은 이름만 (어느 팝업이 떴는지)
 function mockShown(name: string) {
   return function Shown({ payload }: { payload: unknown }) {
     return <Text>{`${name}:${JSON.stringify(payload)}`}</Text>;
   };
 }
-jest.mock('@/components/home/link-rejected-popup', () => ({ LinkRejectedPopup: mockShown('rejected'), useLinkRejectedPopups: () => undefined }));
-jest.mock('@/components/home/launch-popup', () => ({ NoticePopup: mockShown('notice'), useNoticePopups: () => undefined }));
-jest.mock('@/components/my/badge-celebrate', () => ({ BadgePopup: mockShown('badge'), useBadgePopups: () => undefined }));
-jest.mock('@/components/my/reward-sheet', () => ({ RewardPopup: mockShown('reward'), useRewardPopups: () => undefined }));
+jest.mock('@/components/home/link-rejected-popup', () => ({ LinkRejectedPopup: mockShown('rejected') }));
+jest.mock('@/components/home/launch-popup', () => ({ NoticePopup: mockShown('notice') }));
+jest.mock('@/components/my/badge-celebrate', () => ({ BadgePopup: mockShown('badge') }));
+jest.mock('@/components/my/reward-sheet', () => ({ RewardPopup: mockShown('reward') }));
 
 const tick = (ms = POPUP_SHOW_DELAY_MS) =>
   act(async () => {
@@ -154,5 +160,36 @@ describe('탭을 옮기면 팝업 원천을 다시 받아요 (같은 탭 안에�
     await go(ui, ['(app)', 'notifications']);
     await go(ui, ['(app)', '(tabs)', 'my']);
     expect(mockRefresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('서버 알림 팝업(GET /me/popups)을 엔진에 맡겨요', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    resetPopupEngine();
+    mockEnv.segments = ['(app)', '(tabs)', 'home'];
+    (persistPopupDismiss as jest.Mock).mockClear();
+  });
+  afterEach(() => {
+    mockServer.requests = undefined;
+    jest.useRealTimers();
+  });
+
+  it('받은 차례대로 하나씩 띄우고, 평생 숨김은 띄우는 순간 서버에 남겨요', async () => {
+    mockServer.requests = [
+      { id: 'linkRejected:r1', kind: 'linkRejected', payload: { id: 'r1' }, hide: 'forever' },
+      { id: 'notice:p1', kind: 'notice', payload: [], hide: 'session' },
+    ];
+    const ui = await render(<InfoPopups />);
+    await tick();
+    expect(ui.getByText(/^rejected:/)).toBeTruthy();
+    expect(persistPopupDismiss).toHaveBeenCalledTimes(1);
+    expect((persistPopupDismiss as jest.Mock).mock.calls[0][0].id).toBe('linkRejected:r1');
+  });
+
+  it('받기 전이면 아무것도 안 띄워요', async () => {
+    const ui = await render(<InfoPopups />);
+    await tick();
+    expect(ui.queryByText(/:/)).toBeNull();
   });
 });

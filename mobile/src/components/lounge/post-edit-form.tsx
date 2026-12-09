@@ -53,7 +53,7 @@ export function PostEditForm({ d, sheetProps, close }: { d: CommunityPost; sheet
         footer={<LgButton label={edit.isPending ? '저장하는 중…' : '저장'} wide height={52} fontSize={15.5} disabled={edit.isPending || !changed} onPress={save} />}>
         <PostTextFields
           thumb={d.images.length ? { uri: d.images[0], r: clampPostRatio(d.ratio), count: d.images.length } : null}
-          note="사진 · 지점은 바꿀 수 없어요 · 바꾸려면 지우고 다시 올려 주세요"
+          note="사진 · 지점은 바꿀 수 없어요"
           text={text}
           onText={setText}
           cat={cat}
