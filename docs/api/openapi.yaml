@@ -54,7 +54,7 @@ info:
 
     | `member` | 지점에 연동된 회원 | 전부 |
 
-    | `pro` | 세션을 맡는 강사 (예전 이름 리더 · STAFF 멤버십) | 회원 앱 그대로 (프로도 공부해요) + 프로 일 (오늘 내 세션 · 출석 명단 · 프로스 노트 쓰기 · 반 공지) |
+    | `pro` | 세션을 맡는 강사 (수업 하나라도 리더로 배정된 멤버 — 2026-12-09 부터 STAFF 멤버십만으로는 프로 아님) | 회원 앱 그대로 (프로도 공부해요) + 프로 일 (오늘 내 세션 · 출석 명단 · 프로스 노트 쓰기 · 반 공지) |
 
     | `manager` | 지점 하나를 맡은 지점 관리자 (`primaryBranch` = 그 지점) | 회원 앱 그대로 + 오늘 지점 현황 · 라운지 관리 |
 
@@ -2786,7 +2786,7 @@ paths:
 
         규칙: PENDING · REJECTED 는 만든 사람만(백엔드 그대로). viewerRole 로 [가입하기 / 가입 신청 / 신청 중 · 취소 / 가입 완료 / 승인 대기] 를 골라요.
       x-status: change
-      x-backend: MobileClubDetailV2Controller GET /app/api/v2/clubs/{id} → ClubV2DetailResponse (2026-11-30 photoPaths · languages · meetDays · meetStartTime · meetEndTime · startsOn · joinScope · chatNotice · card · appliedAt · updatedAt 추가 · 2026-12-02 hostAvatarPath · hostStats · hostHandover)
+      x-backend: MobileClubDetailV2Controller GET /app/api/v2/clubs/{id} → ClubV2DetailResponse (2026-11-30 photoPaths · languages · meetDays · meetStartTime · meetEndTime · startsOn · joinScope · chatNotice · card · appliedAt · updatedAt 추가 · 2026-12-02 hostAvatarPath · hostStats · hostHandover · 2026-12-09 boardPostCount)
         (2026-11-28 categoryCode · branchCode · branchName · region 추가 — v1 도 같은 몸통)
       x-gap: >
         추가(아직 없음):
@@ -2866,7 +2866,7 @@ paths:
 
         규칙: 고정 먼저 → 최신순(백엔드 그대로). 가입 전엔 글 2개 흐리게 + '글 n개 더 · 가입하면 모두'.
 
-        (2026-12-01) v2 응답은 배열 하나 — 행마다 authorHost · liked · canManage(지울 수 있는지) · canComment(멤버 · 방장) · imagePaths. 비멤버 미리보기(totalCount · locked)는 아직 없어 앱이 거릅니다 (열린 질문). (2026-12-03) ?category= 로 한 종류만 거를 수 있고, 가입 인사 GREETING 이 생겼어요 — 그 전 앱이 '가입 인사'로 올린 글은 FREE 로 남아 있어 앱은 FREE 도 '가입 인사' 칸에 그려요. (2026-12-09) 가입 전(방장 · 승인 멤버 아님)이면 서버가 필독이 아닌 최신 글 2개만 줘요(?category= 는 그 2개 안에서만) — 가린 글의 댓글 목록은 404. 전체 글 수는 동아리 상세 boardPostCount 로 받아 '글 N개 더 있어요'를 그려요.
+        (2026-12-01) v2 응답은 배열 하나 — 행마다 authorHost · liked · canManage(지울 수 있는지) · canComment(멤버 · 방장) · imagePaths. 비멤버 미리보기는 (2026-12-09) 서버가 줘요 — 아래. (2026-12-03) ?category= 로 한 종류만 거를 수 있고, 가입 인사 GREETING 이 생겼어요 — 그 전 앱이 '가입 인사'로 올린 글은 FREE 로 남아 있어 앱은 FREE 도 '가입 인사' 칸에 그려요. (2026-12-09) 가입 전(방장 · 승인 멤버 아님)이면 서버가 필독이 아닌 최신 글 2개만 줘요(?category= 는 그 2개 안에서만) — 가린 글의 댓글 목록은 404. 전체 글 수는 동아리 상세 boardPostCount 로 받아 '글 N개 더 있어요'를 그려요.
       x-status: existing
       x-backend: "MobileClubBoardV2Controller GET /app/api/v2/clubs/{id}/board-posts?category=&limit= → List<ClubBoardPostV2Response> (필독 먼저 · 최신순) (2026-12-01 · 2026-12-03 category 거르기)"
       x-inventory: "#67"
@@ -8356,7 +8356,7 @@ paths:
         수정(닉네임 · 소개)은 my 도메인의 PATCH /me/profile 을 써요 (앱 api/me.ts patchMe 의 PATCH /me 는 버려요). 지점 변경은 지점 이동 신청(my 도메인).
       x-status: change
       x-backend: "MobileMeV2Controller GET /app/api/v2/me (MobileMeResponse: code, host, needsOnboarding, memberAccessLevel, pro, nickname, bio, branches — v1 MobileMeController 와 같은 값, MobileMeReadService) (2026-12-01) pro · nickname · bio 추가 · (2026-12-05) branches[{id, name}] 추가 (활성 멤버십 지점, 이름순 — 앱은 첫 지점을 내 지점으로) · (2026-12-08) tutorials{firstGuide, memberGuide} 추가 (MobileTutorialReadService 판정 — 앱 튜토리얼은 이 값 하나로 띄워요)"
-      x-gap: "role(guest|member|pro|manager|hq), studyLang, linkStatus · linkRequestId · trialBooking 을 추가해 주세요. 앱 프로 판정은 이제 서버 pro(리더 전용 STAFF 멤버십 이용 중, MemberBranchReadService.isPro)만 써요 — role 대신 pro 로 충분한지 정해 주세요. needsOnboarding 은 onboardedAt 없음으로 바꿔 주세요."
+      x-gap: "role(guest|member|pro|manager|hq), studyLang, linkStatus · linkRequestId · trialBooking 을 추가해 주세요. 앱 프로 판정은 이제 서버 pro(수업 하나라도 리더로 배정, 2026-12-09 — 스태프 멤버십만으로는 아님)만 써요 — role 대신 pro 로 충분한지 정해 주세요. needsOnboarding 은 onboardedAt 없음으로 바꿔 주세요."
       x-inventory: '#3'
       x-screens:
         - app/_layout.tsx
@@ -11320,7 +11320,7 @@ paths:
         - langs: 앱 구경은 여러 개(고른 순서 · 맨 앞이 홈 첫 언어 · 고른 언어마다 오늘의 목표 · 레슨), 체험은 하나, 회원은 비움(지점 전산에서 읽어 옴). 실력은 묻지 않아요(첫 AI 대화에서 맞춰요).
         - reasons: 앱 구경은 첫 주제 고를 때, 체험은 상담 때 프로님 참고. 마이에서 바꿀 수 있어요.
         - 스파크 +50 환영 보상은 Q-O9 (환영 화면을 어디에 끼울지) 정해지면.
-        이미 끝낸 계정이 또 보내면 값만 덮어써요 (200).
+        이미 끝낸 계정이 또 보내면(앱이 15초에 끊고 다시 누름) 아무것도 다시 만들지 않고 처음 결과(가장 최근 연동 요청 · 상담 신청, 앱 구경은 빈 결과)를 그대로 201 로 돌려줘요. 다른 길로 가입을 마쳐 돌려줄 결과가 없을 때만 409 (2026-12-09).
 
         규칙(백엔드): path 에 맞는 블록(member · trial · app) 하나만 보내요 — 아니면 400.
       x-status: existing
@@ -16479,13 +16479,15 @@ paths:
         화면: 프로필 사진 · 글/동아리/챌린지/행아웃 사진 (각 도메인)
 
         규칙: multipart file 하나. 받은 path(와 renditions)를 다른 API 본문에 넣어요. purpose 가 이미지 종류가 아니면 400.
+        앱은 HEIC · 큰 사진을 진짜 JPEG(PNG 는 PNG)로 바꾸고 가로 1600 · 5MB 안으로 줄여, 파일 이름 확장자도 실제 형식으로 붙여 보내요 (api/upload-image · lib/upload-photo, 2026-12-09).
+        WAF upload_uri_regex 는 /app/api/v2/uploads/ 도 본문 검사에서 빼요(v[12]) — 사진 여러 장 글쓰기가 403 이던 문제 (terraform apply 필요).
       x-status: existing
       x-backend: MobileImageUploadV2Controller POST /app/api/v2/uploads/images/{purpose} (새 앱 — v1
         MobileImageUploadController 와 같은 동작, UploadedAssetResponse). purpose 는 slug(소문자 · '-')로도 받아요 (예
         event-photo). 올린 것은 PENDING 으로 남고, 그 path 를 받은 도메인 요청(예 이벤트 제안)이 확정해요
       x-screens:
         - app/events/propose.tsx
-      x-app-code: api/event-proposals.ts uploadEventPhoto (event-photo)
+      x-app-code: api/upload-image.ts uploadImage (공용 — community-post-image · challenge-verification-photo · challenge-cover · hangout-photo · club-photo · club-board-photo · event-photo) · lib/upload-photo.ts toUploadPhoto
       parameters:
         - name: purpose
           in: path
@@ -16999,7 +17001,7 @@ components:
           example: invalid_request
         message:
           type: string
-          description: 화면에 띄울 한국어 한 줄
+          description: 화면에 띄울 한국어 한 줄. 입력 검사 400(validation_failed)은 요청 DTO 에 직접 적은 문구 중 첫 번째, 없으면 '입력한 내용을 다시 확인해 주세요.' — 어노테이션 기본 영어 문구는 내보내지 않아요 (details 는 그대로) (2026-12-09)
           example: 잠시 후 다시 시도해 주세요
     CursorPage:
       type: object
@@ -17292,7 +17294,7 @@ components:
         role:
           type: string
           description: (추가) guest 비회원 권한(지점 연동 전 · 연동 대기 · 못 찾음 · 체험 예약 · 앱 구경 모두) ·
-            member 회원 · pro 프로(세션을 맡는 강사 · STAFF 멤버십 · 예전 leader) · manager 지점 관리자(지점 하나 =
+            member 회원 · pro 프로(세션을 맡는 강사 · 수업 리더로 배정 · 예전 leader) · manager 지점 관리자(지점 하나 =
             primaryBranch) · hq 본사 운영자. 무엇을 할 수 있는지는 맨 위 '누가 부를 수 있나'
           enum:
             - guest
@@ -17351,7 +17353,7 @@ components:
           $ref: "#/components/schemas/Lang"
         pro:
           type: boolean
-          description: "프로인지 — 리더 전용 멤버십(STAFF)을 이용 중인 멤버. 앱은 이 값으로만 프로를 판정해요 (프로면 memberAccessLevel 도 ACTIVE_MEMBER) (2026-12-01)"
+          description: "프로인지 — 수업 하나라도 리더로 배정된 멤버(member_courses.participant_role = LEADER, 열린 회원 행 · 삭제 안 된 수업, BranchMemberRepository.existsLeadingCourseByMobileUser). 스태프 멤버십(STAFF)만 있는 워킹 · 기타 스텝은 프로 아님 (2026-12-09). 앱은 이 값으로만 프로를 판정해요 (프로면 memberAccessLevel 도 ACTIVE_MEMBER) (2026-12-01)"
         bio:
           type:
             - string
@@ -21937,7 +21939,7 @@ components:
           type:
             - string
             - 'null'
-          description: 크래시 수집 도구(Sentry) 이벤트 id — 지금은 늘 null
+          description: 크래시 수집 도구(Sentry) 이벤트 id — 크래시 화면에서 버그 보고로 왔을 때 그 이벤트 id(?event=). Sentry 가 꺼져 있거나 마이 › 버그 보고로 바로 오면 null (2026-12-09)
     AiFeedbackRequest:
       type: object
       required:

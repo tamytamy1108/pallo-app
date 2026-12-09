@@ -101,9 +101,10 @@ function withStop() {
   return { ...made, info, shown, ran };
 }
 
-it('첫 그림 전엔 누르기 · 점프 · 다가가기 · 끌기를 받지 않아요 (준비 중 합치기가 ticks 를 돌려 봐요 · 도는 표시 위에서 끈 만큼 지도가 돌았어요)', () => {
+it('첫 그림 전엔 누르기 · 열기 · 점프 · 다가가기 · 끌기를 받지 않아요 (준비 중 합치기가 ticks 를 돌려 봐요 · 도는 표시 위에서 끈 만큼 지도가 돌았어요)', () => {
   const { s, shown, ran } = withStop();
   s.tap(195, 422);
+  s.focusNo(2);
   expect(s.hop(1, 2)).toBe(0);
   s.dive(2);
   s.drag(120);
@@ -115,32 +116,28 @@ it('첫 그림 전엔 누르기 · 점프 · 다가가기 · 끌기를 받지 �
   expect(ran).not.toHaveBeenCalled();
   expect(s.cam.zoom).toBe(1);
   expect(s.cam.position.distanceTo(at)).toBeLessThan(1e-9);
-});
-
-it('첫 그림 전에 누른 이름 알약은 첫 그림을 그린 뒤 한 번 열어요', () => {
-  const { s, info, shown, ran } = withStop();
+  // 그린 뒤엔 바로 열어요 (알약은 world-view 가 그려진 뒤에 넘겨요 — useMapAsk)
   s.focusNo(2);
-  expect(shown).not.toHaveBeenCalled();
-  s.draw();
-  expect(shown).toHaveBeenCalledWith(info);
-  expect(ran).toHaveBeenCalledTimes(1);
-  expect(ran).toHaveBeenCalledWith(info);
-  for (let k = 0; k < 5; k++) tick();
   expect(ran).toHaveBeenCalledTimes(1);
 });
 
-it('준비 중에 새 판에 붙여 그려도(rebind) 기다리던 열기를 하고, 나중에 다시 붙일 땐(resume) 또 열지 않아요', () => {
-  const { s, info, shown, ran } = withStop();
-  s.focusNo(2);
+it('준비 중에 판이 바뀌어 새 판에서 첫 장을 그려도(rebind) draw 처럼 0초 자리 · 이름표를 알리고 돌아요 (전엔 이름표 없이 떴어요)', () => {
+  const { s, host, info, ran } = withStop();
+  const onLabels = jest.fn();
+  host.onLabels = onLabels;
+  s.label(new THREE.Vector3(1, 0, 1), { kind: 'tag', text: '카페', no: 2 });
+  const at = jest.fn();
+  s.ticks.push(at);
   s.rebind(fakeGl());
-  expect(shown).toHaveBeenCalledWith(info);
-  expect(ran).toHaveBeenCalledTimes(1);
-  s.park();
-  s.resume(fakeGl());
-  // 다시 붙일 땐 카드를 닫고(null) 처음 자리로 — 정류장은 또 열지 않아요
-  expect(shown).toHaveBeenLastCalledWith(null);
-  expect(shown.mock.calls.filter(([x]) => x === info)).toHaveLength(1);
-  expect(ran).toHaveBeenCalledTimes(1);
+  expect(at).toHaveBeenCalledWith(0);
+  expect(onLabels).toHaveBeenCalledWith([{ spec: { kind: 'tag', text: '카페', no: 2 } }]);
+  expect(pending()).toBe(1);
+  s.focusNo(2);
+  expect(ran).toHaveBeenCalledWith(info);
+  // 다 그린 뒤 다시 붙일 땐(안드로이드 앱 복귀) 0초 자리로 되돌리지 않아요 — 움직이던 자리 그대로
+  at.mockClear();
+  s.rebind(fakeGl());
+  expect(at).not.toHaveBeenCalledWith(0);
 });
 
 it('내려놓으면 그만 · 새 판에 다시 붙이면 이어서 돌아요', () => {

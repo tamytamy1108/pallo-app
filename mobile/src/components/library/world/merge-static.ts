@@ -815,7 +815,7 @@ function planGroups(job: Job) {
       items.push({ member: { mesh: o, material, rel, range }, anchor, tap, base, share: share && !range ? `${base}|inst:${refOf(o.geometry)}` : null });
     }
   }
-  // 같은 꼭짓점 묶음이 한 묶음 안에 INSTANCE_MIN 넘게 있을 때만 InstancedMesh — 나머지 묶기 · 순서는 전과 같아요
+  // 같은 꼭짓점 묶음이 한 묶음 안에 INSTANCE_MIN 이상 있을 때만 InstancedMesh — 나머지 묶기 · 순서는 전과 같아요
   const shared = new Map<string, number>();
   for (const { share } of items) if (share) shared.set(share, (shared.get(share) ?? 0) + 1);
   for (const { member, anchor, tap, base, share } of items) {

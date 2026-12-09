@@ -1,4 +1,5 @@
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
+import { useEffect, useRef } from 'react';
 import { Platform, type ViewStyle } from 'react-native';
 
 import { createStore } from '@/lib/store';
@@ -14,6 +15,21 @@ export const mapGlass = createStore({ open: false, dark: false, ask: null as { i
 
 /** 왼쪽 아래 퀘스트 이름 알약을 눌렀어요 → 그 지도(id)가 그 정류장(no)을 섬 번호를 누른 것처럼 열어요 (아래 카드 · 사용자 결정 2026-12-07) */
 export const askFocus = (id: string, no: number) => mapGlass.set((s) => ({ ...s, ask: { id, no, at: Date.now() } }));
+
+/**
+ * 왼쪽 아래 이름 알약 요청을 이 지도(id)에서 받아요 — 누를 때마다 한 번만, 이 지도가 생긴 뒤 누른 것만 (3D · 2D 지도 같아요).
+ * ready 가 아니면(지도가 아직 안 그려짐 · 안 보임) 기다렸다가 ready 가 되면 열어요. 요청은 지도에 남아 있어서, 전엔 지도가 다시 보일 때마다
+ * 닫은 카드가 또 열렸어요 (리뷰 2026-12-09)
+ */
+export function useMapAsk(id: string, ready: boolean, open: (no: number) => void) {
+  const ask = mapGlass.useStore((s) => s.ask);
+  const done = useRef(ask?.at ?? 0);
+  useEffect(() => {
+    if (!ready || !ask || ask.id !== id || ask.at === done.current) return;
+    done.current = ask.at;
+    open(ask.no);
+  }, [ask, id, ready, open]);
+}
 
 /** 유리 위 글자가 흰색이어야 하나요 */
 export function useGlassDark() {

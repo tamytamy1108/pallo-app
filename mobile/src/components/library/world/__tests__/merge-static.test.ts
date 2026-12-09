@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 import { mergeStatic, mergeSteps } from '../merge-static';
-import { inkMat } from '../stage';
+import { inkMat, tapOwner } from '../stage';
 
 type Tick = (t: number) => void;
 
@@ -190,6 +190,23 @@ describe('mergeStatic', () => {
     expect(flag.parent?.type).toBe('Object3D');
     flag.updateMatrixWorld(true);
     expect(new THREE.Vector3().setFromMatrixPosition(flag.matrixWorld).toArray()).toEqual([-2, 1, 0]);
+  });
+
+  test('정류장 메시를 합쳐 빼도 그 안의 움직이는 자식을 누르면 그 정류장이 열려요 (빈 물체가 정류장 정보를 이어받아요)', () => {
+    const sc = new THREE.Scene();
+    const info = { no: 7 };
+    // 정류장 정보를 메시마다 단 섬 (같은 정류장 · 같은 재질이라 하나로 합쳐요)
+    const shop = box(0xff0000, -2);
+    shop.userData.info = info;
+    const wall = box(0xff0000, 2);
+    wall.userData.info = info;
+    const flag = box(0x0000ff, 0, 1);
+    shop.add(flag);
+    sc.add(shop, wall);
+    mergeStatic(stageOf(sc, [(t) => (flag.rotation.y = t)]));
+    expect(shop.parent).toBeNull();
+    expect(flag.parent).not.toBe(shop);
+    expect(tapOwner(flag)?.userData.info).toBe(info);
   });
 
   test('mergeSteps: 마지막 단계 전까지 장면은 그대로 · ticks 가 오류를 내면 합치지 않아요', () => {

@@ -25,7 +25,7 @@
 | 신고 · 차단 | 4 | 0 | 0 | 4 |
 | 챌린지 | 18 | 3 | 6 | 27 |
 | 이벤트 | 22 | 4 | 5 | 31 |
-| 마이 | 11 | 1 | 7 | 19 |
+| 마이 | 11 | 1 | 1 | 13 |
 | 프로필 · 팔로우 | 8 | 1 | 0 | 9 |
 | 랭킹 · 배지 | 4 | 1 | 0 | 5 |
 | 캐릭터 · 상점 | 3 | 1 | 1 | 5 |
@@ -33,7 +33,7 @@
 | 프로 노트 | 32 | 1 | 0 | 33 |
 | 설정 · 지원 | 11 | 1 | 4 | 16 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **267** | **50** | **98** | **415** |
+| **합계** | **267** | **50** | **92** | **409** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -635,7 +635,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 관리 › 호스트 넘기기 (멤버 고르기 → 받는 사람 수락 · 거절 · 방장 취소 · 7일 만료) | POST · DELETE /clubs/{id}/host-handover · POST …/host-handover/accept · /decline (상세 hostHandover) | existing (2026-12-02) | api/club-detail.ts · club-handover.tsx · club-home.tsx |
 | 관리 › 동아리 닫기 (방장 · 멤버 알림) | POST /clubs/{id}/close | existing (2026-12-02) | api/club-detail.ts closeClub · club-manage.tsx |
 | 호스트 소개 숫자 (운영 개월 · 정기 모임 수 · 이번 달 참석) | GET /clubs/{id} hostStats | existing (2026-12-02) | club-home.tsx |
-| 게시판 (필독 먼저 · 최신순 — 비멤버 미리보기는 앱이 거름) | GET /clubs/{id}/board-posts?category= (v2 · 배열 · 2026-12-03 한 종류 거르기 · GREETING) | existing (2026-12-01) | api/club-detail.ts · use-club-detail.ts |
+| 게시판 (필독 먼저 · 최신순 — 가입 전엔 서버가 최신 글 2개만 · 글 N개 더는 상세 boardPostCount) | GET /clubs/{id}/board-posts?category= (v2 · 배열 · 2026-12-03 한 종류 거르기 · GREETING · 2026-12-09 가입 전 미리보기 2개) | existing (2026-12-01) | api/club-detail.ts · use-club-detail.ts |
 | 필독 올리기 · 풀기 (방장) | PUT /clubs/{id}/board-posts/{postId}/pin | existing (2026-12-01) | api/use-club-detail.ts |
 | 게시판 글쓰기 (공지 · 필독은 방장 · 사진 club-board-photo) | POST /clubs/{id}/board-posts (v2 · 가입 인사 GREETING · 응답 sparks = 이달의 소통 +30 토스트에 붙임) | change (2026-12-05 — 스파크 규칙) | api/use-club-detail.ts |
 | 내 글 고치기 (쓴 사람만 · canEdit · 공지로 바꾸기는 방장만) | PUT /clubs/{id}/board-posts/{postId} | existing (2026-12-02) | api/use-club-detail.ts useEditClubPost |
