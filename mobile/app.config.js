@@ -40,6 +40,25 @@ const addBuildProperties = (config, props) => {
   };
 };
 
+/**
+ * 릴리스 빌드(R8 코드 압축)에서 Expo 네이티브 뷰의 (Context, AppContext) 생성자를 지켜요.
+ * Expo 는 이 생성자를 리플렉션으로 찾아 뷰를 만드는데, expo-modules-core 의 보존 규칙은 ExpoView 를 상속한 뷰만 지켜 줘요.
+ * expo-gl 의 GLView 처럼 TextureView 를 바로 상속한 뷰는 생성자가 지워져서, 그 뷰가 화면에 뜨는 순간 앱이 꺼져요
+ * ("Didn't find a correct constructor", 2026-12-08 preview APK 홈 지도 · 탭바). 개발 빌드 · 웹은 압축을 안 해서 안 드러나요.
+ *
+ * expo-gl 은 보존 규칙 파일이 아예 없어요. 네이티브(C++)가 GLContext.flush() 를 이름으로 찾아 부르는데(JNI GetMethodID),
+ * R8 이 이름을 바꾸면 "JNI DETECTED ERROR: mid == null" 로 앱이 꺼져요(생성자를 지킨 뒤 같은 날 두 번째 크래시).
+ * 하나씩 막으면 다음 곳에서 또 터지니 expo-gl 패키지는 통째로 지켜요.
+ */
+const EXPO_VIEW_KEEP_RULES = [
+  '-keepclassmembers class * extends android.view.View {',
+  '  public <init>(android.content.Context, expo.modules.kotlin.AppContext);',
+  '}',
+  '-keep class expo.modules.gl.** { *; }',
+].join('\n');
+
+const withExpoViewKeepRules = (config) => addBuildProperties(config, { android: { extraProguardRules: EXPO_VIEW_KEEP_RULES } });
+
 const withKakao = (config) => {
   // 카카오 안드로이드 SDK(com.kakao.sdk:v2-*)는 Maven Central 에 없고 카카오 저장소에만 있어요. 플러그인이 안 붙여 줘서 여기서 붙여요.
   // 키가 없어도 붙여요 — @react-native-kakao/* 는 키와 상관없이 autolinking 으로 늘 빌드에 들어가서,
@@ -158,7 +177,7 @@ const withNavigationBarLikeApp = (config) =>
 
 module.exports = ({ config }) => {
   assertProductionReady();
-  return withNavigationBarLikeApp(withUncompressedFonts(withFirebase(withKakao(config))));
+  return withNavigationBarLikeApp(withUncompressedFonts(withFirebase(withKakao(withExpoViewKeepRules(config))));
 };
 module.exports.productionProblems = productionProblems;
 module.exports.setNavigationBarLikeApp = setNavigationBarLikeApp;

@@ -14,7 +14,7 @@ import { mock } from './mock';
 
 /**
  * text: 내 말 그대로 — AI 가 낱말 하나가 아니라 문장 전체 흐름을 보고 고쳐요 (2026-12-09).
- * question: 이 글이 답한 질문 (서버가 fix 에서 질문을 아직 안 써요 — 서버 프롬프트를 바꾸면 질문까지 봐요).
+ * question: 이 글이 답한 질문 (서버가 그 질문에 대한 답으로 자연스럽게 읽히게 고쳐요 · 2026-12-09).
  * fallback: AI 를 못 쓸 때(가짜 서버 · 실패 · 하루 한도) 규칙 교정을 시작할 글 — 화면이 이미 규칙으로 고친 판. 서버로는 안 보내요
  */
 export type AiFixRequest = { kind: 'fix'; text: string; question?: string; fallback?: string; lessonId?: string; stepId?: string; lang?: string };

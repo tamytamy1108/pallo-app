@@ -316,8 +316,9 @@ paths:
         내부적으로 CorrectionService · AIConnection 을 써도 돼요. 다만 그 API 는 첨삭 기록에 남고 두 번 불러야 해서 레슨 중 실시간 교정엔 그대로 못 써요 → 새 API.
 
         지금 서버 (2026-12-05): kind fix · better 만 받아요. 한 사람이 KST 하루 50번까지 — 넘으면 429, AI 실패면 503 (그 번은 세지 않아요). 앱은 둘 다 규칙 교정으로 넘어가요.
+        (2026-12-09) fix 도 question(답한 질문)을 보내요 — 서버가 낱말 하나씩이 아니라 글 전체 흐름으로, 질문이 있으면 그 질문에 대한 답으로 읽히게 고쳐요. text 는 앱이 규칙으로 고치기 전 내 말 그대로예요.
       x-status: change
-      x-backend: "MobileAiFeedbackController POST /app/api/v2/ai/feedback (AiFeedbackRequest {kind fix|better, text ≤1000, question ≤300, keywords ≤10줄 [표현, 뜻, 예문?, 더 좋은 말?], model ≤500, lessonId, stepId, lang} → AiFeedbackResponse {kind, fixed | better, why[0~3]}) — OpenAiLessonCoach · 하루 50번 AiFeedbackDailyUsage (2026-12-05)"
+      x-backend: "MobileAiFeedbackController POST /app/api/v2/ai/feedback (AiFeedbackRequest {kind fix|better, text ≤1000, question ≤300, keywords ≤10줄 [표현, 뜻, 예문?, 더 좋은 말?], model ≤500, lessonId, stepId, lang} → AiFeedbackResponse {kind, fixed | better, why[0~3]}) — OpenAiLessonCoach (fix 도 question 사용 · 2026-12-09) · 하루 50번 AiFeedbackDailyUsage (2026-12-05)"
       x-gap: "kind split · upgrade · debate-score · sharpness · journal · chal 은 아직 없어요 (지금은 400) — 앱은 규칙으로 흉내 내요. fix 는 고친 문장 전체(fixed)만 와요 — 조각별 fix[] · notEnglish 는 아직 없어요. text 최대 길이가 서버 1000 · 문서 2000 으로 달라요 (토론 점수 라운드 이어 붙이기)."
       x-inventory: "#28"
       x-screens:
