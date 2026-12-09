@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '@/components/ui/pressable';
 import { SCREEN } from '@/lib/transitions';
 import { Foot } from '@/components/ui/foot';
-import { KeyboardFill, KeyboardLift, SheetFooterContext } from '@/components/ui/sheet';
+import { KeyboardFill, KeyboardLift, SHEET_MOTION, SheetFooterContext, SheetGrab, type SheetMotion } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
 import { Colors, Radius } from '@/constants/theme';
 import { EASE } from '@/lib/motion';
@@ -25,6 +25,7 @@ export function SheetPage({
   children,
   footer,
   beforeClose,
+  motion,
 }: {
   title: string;
   label: string;
@@ -32,6 +33,8 @@ export function SheetPage({
   footer: ReactNode;
   /** 바깥을 눌러 닫기 전에 — false 면 안 닫아요 (적던 폼 확인 창 · ui/leave-guard hold). 확인 뒤 close 를 불러 닫아요 */
   beforeClose?: (close: () => void) => boolean;
+  /** 올라오기 · 내려가기 시간 바꾸기 — 안 넘긴 값은 SHEET_MOTION 그대로 (바탕은 화면 전환이 어둡게 해요) */
+  motion?: Partial<Pick<SheetMotion, 'enterMs' | 'exitMs'>>;
 }) {
   const insets = useSafeAreaInsets();
   // keepCaret: 길게 쓰는 칸이 늘어나도 쓰는 줄이 아래 버튼 · 키보드에 가리지 않게
@@ -46,17 +49,19 @@ export function SheetPage({
     scrollY.current = e.nativeEvent.contentOffset.y;
   };
   const still = useReducedMotion();
+  const enterMs = still ? 0 : (motion?.enterMs ?? SHEET_MOTION.enterMs);
+  const exitMs = still ? 0 : (motion?.exitMs ?? SHEET_MOTION.exitMs);
   const y = useSharedValue(still ? 0 : 1);
   useEffect(() => {
-    y.set(withTiming(0, { duration: still ? 0 : 380, easing: EASE }));
-  }, [still, y]);
+    y.set(withTiming(0, { duration: enterMs, easing: EASE }));
+  }, [enterMs, y]);
   const st = useAnimatedStyle(() => ({ transform: [{ translateY: `${y.value * 100}%` }] }));
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/event'));
-  // 닫을 때도 시트가 아래로 내려간 뒤 화면을 닫아요 (.sheet { transition: transform .55s var(--ease) })
+  // 닫을 때도 시트가 아래로 내려간 뒤 화면을 닫아요 (공통 Sheet 와 같은 시간 · SHEET_MOTION)
   const close = () => {
     if (still) return leave();
     y.set(
-      withTiming(1, { duration: still ? 0 : 280, easing: EASE }, (done) => {
+      withTiming(1, { duration: exitMs, easing: EASE }, (done) => {
         if (done) runOnJS(leave)();
       }),
     );
@@ -74,7 +79,7 @@ export function SheetPage({
       {/* 앱 화면이라 아이폰 · 안드로이드 모두 키보드와 같은 프레임에 올라가요 (안드로이드도 창이 줄지 않아요) */}
       <KeyboardLift style={styles.kav} screen>
         <Animated.View style={[styles.sheet, { marginTop: insets.top + 72 }, st]} accessibilityLabel={label} accessibilityViewIsModal>
-          <View style={styles.grab} />
+          <SheetGrab style={styles.grab} />
           {/* 하나 고르면 다음 칸이 보이게 올려 줘요 (ui/form-scroll) */}
           <View ref={formBox} collapsable={false} style={styles.scrollBox}>
             <ScrollView ref={formScroll} onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
@@ -106,7 +111,7 @@ const styles = StyleSheet.create({
   dim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(30,26,43,0.45)' },
   kav: { flex: 1, justifyContent: 'flex-end' },
   sheet: { flex: 1, backgroundColor: Colors.cream, borderWidth: 2, borderBottomWidth: 0, borderColor: Colors.ink, borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet, overflow: 'hidden' },
-  grab: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#CFC6B4', marginTop: 12, marginBottom: 4 },
+  grab: { alignSelf: 'center', marginTop: 12, marginBottom: 4 },
   // 공통 Sheet 와 같게: 손잡이 아래 4 + 12 = 16 뒤 제목 · 마지막 칸 → 아래 버튼 줄 12 · 버튼 줄 위 선 1.5 (전엔 8 · 20 · 1 — 간격 점검 2026-12-07)
   body: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12, gap: 12 },
 });

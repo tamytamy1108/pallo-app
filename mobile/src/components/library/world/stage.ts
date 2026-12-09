@@ -72,6 +72,34 @@ const LABEL_H = 20;
 const LABEL_PAD = 8;
 const LABEL_HALF_W = 44;
 const LABEL_MIN_HALF_W = 16;
+/** 누른 광선이 이만큼(월드 단위) 안에서 여러 면에 맞으면 같은 자리(겹친 면)로 봐요 */
+const HIT_TIE = 1e-4;
+
+/** 누르면 하는 일: 정류장 열기(2) > 배경이라 돌아가기(1) > 그 자리로 다가가기(0) — tap 이 위로 올라가며 처음 만나는 info · bg (bg 가 먼저) */
+const tapRank = (o: THREE.Object3D) => {
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.userData.info || p.userData.bg) return p.userData.bg ? 1 : 2;
+  return 0;
+};
+
+/**
+ * 누른 자리의 물체: 가장 가까운 것 — 같은 거리(겹친 면)면 누르면 하는 일이 있는 것(정류장 > 배경)을 먼저.
+ * 겹친 면은 그림에선 한쪽만 보이는데 광선은 꼭짓점 값의 마지막 자리 차이로 아무 쪽이나 먼저 맞아서, 같은 자리가 합치기 전후로
+ * 달리 눌렸어요 (카페 강둑 띠 · 강 건너 둑 · 리뷰 2026-12-09)
+ */
+export function pickHit(hits: THREE.Intersection[]): THREE.Intersection | undefined {
+  const first = hits[0];
+  if (!first) return undefined;
+  let best = first;
+  let rank = tapRank(first.object);
+  for (let i = 1; i < hits.length && hits[i].distance - first.distance <= HIT_TIE; i++) {
+    const r = tapRank(hits[i].object);
+    if (r > rank) {
+      best = hits[i];
+      rank = r;
+    }
+  }
+  return best;
+}
 
 export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts) {
   const { width: w, height: h } = host;
@@ -167,10 +195,26 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     });
     return found as FocusInfo | null;
   };
+  /**
+   * 첫 그림 전(지도 준비 중 · 도는 표시)에 받은 열기 — 첫 그림을 그린 뒤에 열어요 (openWanted).
+   * 준비 중엔 합치기가 움직이는 것을 찾느라 ticks 를 여러 시각으로 돌려 봐서, 그때 시작한 팔로로 달리기가 엉뚱한 자리에 남았어요
+   * (리뷰 2026-12-09). 그래서 첫 그림 전엔 누르기 · 점프도 받지 않아요 (안 보이는 이름표 · 섬이 눌리지 않게)
+   */
+  let wantNo: number | null = null;
   /** 번호로 열기 — 섬 번호를 누른 것과 같아요 (왼쪽 아래 이름 알약) */
   const focusNo = (no: number) => {
+    if (!started) {
+      wantNo = no;
+      return;
+    }
     const it = infoOf(no);
     if (it) focus(it);
+  };
+  const openWanted = () => {
+    if (wantNo === null) return;
+    const no = wantNo;
+    wantNo = null;
+    focusNo(no);
   };
   /**
    * 다음 장면으로 점프 (장면 연습을 다 끝내고 '다음 장면하러 가볼까요?'): 팔로로를 끝낸 장면(from) 옆에 놓고 다음 장면(to)으로 포물선 점프 · 카메라가 따라가요.
@@ -178,6 +222,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
    * 점프는 천천히 · 카메라도 천천히 따라가요 (다 빠르면 무슨 일이 일어났는지 안 보여요 · 2026-12-03)
    */
   const hop = (from: number, to: number) => {
+    if (!started) return 0;
     const a = infoOf(from);
     const b = infoOf(to);
     if (!b) return 0;
@@ -189,6 +234,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
   };
   /** 다음 퀘스트로 들어갈 때: 그 정류장으로 카메라가 천천히 더 다가가요 */
   const dive = (no: number) => {
+    if (!started) return;
     const b = infoOf(no);
     if (b) fly(b.at, 3.6, 0.06); // 약 0.3초
   };
@@ -214,10 +260,11 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
   };
   /** 화면 좌표(CSS px)를 눌렀을 때 */
   const tap = (x: number, y: number) => {
+    if (!started) return;
     const near = labelAt(x, y);
     if (near) return focus(near);
     ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, -(y / h) * 2 + 1), cam);
-    const hit = ray.intersectObjects(sc.children, true).find((q) => (q.object as THREE.Mesh).isMesh && (q.object as THREE.Mesh).material !== inkMat);
+    const hit = pickHit(ray.intersectObjects(sc.children, true).filter((q) => (q.object as THREE.Mesh).isMesh && (q.object as THREE.Mesh).material !== inkMat));
     let o: THREE.Object3D | null = hit ? hit.object : null;
     while (o && !o.userData.info && !o.userData.bg) o = o.parent;
     if (!hit || (o && o.userData.bg)) return reset();
@@ -375,6 +422,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     started = true;
     report();
     wake();
+    openWanted();
   };
   /**
    * 첫 그림 전에 나눠서 할 일 — 텍스처 하나씩(폰: 이때 soft-canvas 가 칠해요) GPU 에 올리고, 마지막에 셰이더 준비.
@@ -416,6 +464,8 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     started = true;
     report();
     wake();
+    // 준비 중에 판이 바뀌면 world-view 가 남은 준비를 그만두고 여기서 첫 그림을 그려요 → 기다리던 열기도 이제
+    openWanted();
   };
   /**
    * 화면에서 내려놓기 (언어를 바꿔 치운 지도 등): 그리기를 멈추고 GL 판만 놓아요. 장면 · 텍스처 그림은 그대로 —

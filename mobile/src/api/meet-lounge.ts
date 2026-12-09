@@ -178,6 +178,8 @@ export type ClubDetail = ClubPlanFields & {
   hostStats?: ClubHostStats | null;
   /** 걸려 있는 호스트 넘기기 요청(v2 상세만) — 방장 · 받는 사람에게만, 그 밖엔 null */
   hostHandover?: ClubHostHandover | null;
+  /** 게시판 전체 글 수(v2 상세만, 차단한 사람 글 제외) — 가입 전엔 게시판 목록이 미리보기 2개만 와서 '글 N개 더 있어요'를 이 값으로 */
+  boardPostCount?: number;
 };
 
 /** 걸려 있는 호스트 넘기기 요청 — 서버 ClubHostHandoverV2Response */
@@ -313,6 +315,7 @@ export function clubOfDetail(d: ClubDetail): Club {
     hostFace: d.hostAvatarPath,
     hostStats: d.hostStats ?? null,
     handover: d.hostHandover ?? null,
+    boardPosts: d.boardPostCount,
     days: NO_DAYS,
     intro: d.description || d.tagline || undefined,
     tagline: d.tagline ?? undefined,

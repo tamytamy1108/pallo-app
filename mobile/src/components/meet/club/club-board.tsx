@@ -212,8 +212,10 @@ export function ClubBoard({ c, inC, myName, isHost = false, server = false }: { 
   };
 
   // 가입 전: 필독 아닌 글 2개만 흐리게 · 나머지(필독 포함) 수. 가려진 글이 없으면 숫자 없는 제목 ('글 0개 더' 가 뜨지 않게)
+  // 서버 동아리는 가입 전엔 미리보기 글만 오므로 전체 글 수는 상세의 boardPostCount(c.boardPosts)로 세요
   const peekPosts = inC ? [] : L.filter((q) => !q.pin).slice(0, 2);
-  const hidden = L.length - peekPosts.length;
+  const total = server && c.boardPosts != null ? c.boardPosts : L.length;
+  const hidden = Math.max(0, total - peekPosts.length);
   const cq = all.find((q) => q.id === cm);
   const rq = all.find((q) => q.id === readId && q.pin);
   const srvComments = useClubPostComments(c.id, server && cq ? sp(cq).postId : null);

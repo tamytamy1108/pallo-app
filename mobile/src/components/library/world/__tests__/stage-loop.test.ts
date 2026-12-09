@@ -87,6 +87,28 @@ it('멈춘 채로 첫 그림을 그리면 한 번 보고 쉬어요', () => {
   expect(pending()).toBe(0);
 });
 
+it('첫 그림 전엔 누르기 · 점프를 받지 않고, 이름 알약 열기는 첫 그림 뒤에 열어요 (준비 중 합치기가 ticks 를 돌려 봐요)', () => {
+  const { s, host } = makeStage(false);
+  const stop = new THREE.Object3D();
+  const info = { n: '카페', st: 'cur', no: 2, at: new THREE.Vector3(1, 0, 1) };
+  stop.userData.info = info;
+  s.sc.add(stop);
+  const shown = jest.fn();
+  const ran = jest.fn();
+  host.onFocus = shown;
+  s.onFocus = ran;
+  s.tap(195, 422);
+  expect(s.hop(1, 2)).toBe(0);
+  s.dive(2);
+  s.focusNo(2);
+  expect(shown).not.toHaveBeenCalled();
+  expect(ran).not.toHaveBeenCalled();
+  s.draw();
+  expect(shown).toHaveBeenCalledWith(info);
+  expect(ran).toHaveBeenCalledTimes(1);
+  expect(ran).toHaveBeenCalledWith(info);
+});
+
 it('내려놓으면 그만 · 새 판에 다시 붙이면 이어서 돌아요', () => {
   const { s } = makeStage(false);
   s.draw();
