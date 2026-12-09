@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/react-native';
 import { setAudioModeAsync } from 'expo-audio';
 import { preloadSceneHeroes } from '@/components/lesson/celebrate/kit';
 import { useFonts } from 'expo-font';
@@ -37,8 +38,11 @@ import { preloadSfx } from '@/lib/feedback';
 import { useTapSoundZone } from '@/lib/sound-zone';
 import { blockWebImageDrag } from '@/lib/web-no-image-drag';
 import { blockWebInputZoom } from '@/lib/web-no-input-zoom';
+import { initSentry } from '@/lib/sentry';
 import { getMyAvatar } from '@/state/avatar';
 
+// 크래시 수집(Sentry)은 맨 먼저 — 아래 준비 중에 나는 예외도 모이게 (DSN 이 없으면 꺼져 있어요 · lib/sentry)
+initSentry();
 SplashScreen.preventAutoHideAsync();
 // 아이폰 무음 모드(옆 스위치)에서도 표현 듣기 · 효과음이 나와요 (게임 · 학습 앱처럼). 다른 앱 음악은 끊지 않아요
 setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(() => {});
@@ -55,16 +59,16 @@ export const ErrorBoundary = AppCrash;
  * 가장 바깥 틀: 글꼴과 로그인 상태가 정해진 뒤 화면을 보여 줘요.
  * 서버 데이터(TanStack Query) · 로그인 상태는 ApiProvider 가 감싸요 (src/api).
  */
-/** 화면을 그리다 오류가 나면 흰 화면 대신 [다시 시도] · [홈으로] 칸 (components/common/screen-error) */
-export { ScreenError as ErrorBoundary } from '@/components/common/screen-error';
-
-export default function RootLayout() {
+function RootLayout() {
   return (
     <ApiProvider>
       <RootNavigator />
     </ApiProvider>
   );
 }
+
+// Sentry 가 누르기 · 화면 흔적(breadcrumb)을 크래시 이벤트에 붙여요 — 꺼져 있으면 그대로 그려요
+export default Sentry.wrap(RootLayout);
 
 /**
  * 로그인 상태(api/session.tsx)에 따라 열리는 화면 묶음 (그룹 폴더 — 주소에는 안 나와요).

@@ -89,7 +89,7 @@ enum `MODIFY` 는 `schema.sql` 기준 전체 값 목록이에요. 그사이 다�
 
 - 오류: `{ "error": "snake_case", "message": "화면에 띄울 한국어" }` (`GlobalExceptionHandler`). 앱은 `error` 로만 분기
 - 새 목록 API: `?cursor=&size=` → `{ rows, nextCursor }`. 있는 API는 지금 모양 그대로
-- 시간 UTC ISO 8601 · 사진은 `POST /uploads/images/{purpose}` 먼저 (새 purpose 필요한 것은 설명에 적었어요)
+- 시간 UTC ISO 8601 · 사진은 `POST /uploads/images/{purpose}` 먼저 (새 purpose 필요한 것은 설명에 적었어요). 앱은 HEIC 등 고른 사진을 진짜 JPEG(PNG 는 PNG)로 바꾸고 가로 1600 · 5MB 안으로 줄여 보내요 (`lib/upload-photo`)
 - 포인트 · 스파크 · 랭킹 · 연속 학습 · 정원 · 자격은 **서버가 계산**. 앱이 지금 기기에서 하는 규칙을 각 API 설명에 옮겨 적었어요
 - 공개 API(약관 · 체험 접수 · 첫 화면, `/public/api/v1`)는 그 API에만 `servers` 를 따로 달았어요. 체험 접수는 로그인 토큰이 있으면 같이 보내 계정과 이어요
 

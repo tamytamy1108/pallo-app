@@ -43,13 +43,12 @@ import {
 import { knownDesign } from '@/data/poster-colors';
 import { getMe } from '@/state/me';
 
-import { Platform } from 'react-native';
-
 import { http } from './client';
 import type { CommunityComment, CommunityCommentList } from './community';
 import { ApiError } from './errors';
 import { apiConfig } from './config';
 import { mock } from './mock';
+import { uploadImage } from './upload-image';
 
 type Opts = { signal?: AbortSignal };
 
@@ -524,27 +523,12 @@ export const CHALLENGE_VERIFY_MAX_PHOTOS = 1;
 export const CHALLENGE_VERIFY_MAX_LEN = 500;
 
 /**
- * POST /uploads/images/{purpose} — 고른 사진(기기 uri) 한 장을 올리고 서버 path 를 돌려줘요(주소는 서버가 준 그대로 써요).
- * 폰은 { uri, name, type } 를 그대로 FormData 에 넣고, 웹은 uri(blob:) 를 Blob 으로 읽어 넣어요.
+ * 인증 사진 한 장 올리기 (POST /uploads/images/challenge-verification-photo — JPEG · PNG 로 바꿔 올려요, api/upload-image).
+ * 가짜 서버는 uri 를 그대로 돌려줘요
  */
-async function uploadImage(purpose: 'challenge-verification-photo' | 'challenge-cover', uri: string): Promise<string> {
-  const form = new FormData();
-  if (Platform.OS === 'web') {
-    const blob = await (await fetch(uri)).blob();
-    form.append('file', blob, `photo.${blob.type === 'image/png' ? 'png' : 'jpg'}`);
-  } else {
-    const png = uri.toLowerCase().endsWith('.png');
-    // RN FormData 는 파일을 { uri, name, type } 로 받아요 (DOM 타입에는 없는 모양이라 넓혀 넣어요)
-    form.append('file', { uri, name: png ? 'photo.png' : 'photo.jpg', type: png ? 'image/png' : 'image/jpeg' } as unknown as Blob);
-  }
-  const res = await http.post<{ path: string }>(`/uploads/images/${purpose}`, form);
-  return res.path;
-}
-
-/** 인증 사진 한 장 올리기 (POST /uploads/images/challenge-verification-photo). 가짜 서버는 uri 를 그대로 돌려줘요 */
 export function uploadChallengePhoto(uri: string): Promise<string> {
   if (apiConfig.useMock) return mock('uploadChallengePhoto', () => uri);
-  return uploadImage('challenge-verification-photo', uri);
+  return uploadImage('challenge-verification-photo', uri, 'photo');
 }
 
 /**
@@ -589,10 +573,10 @@ export type ChallengeApplication = { id: string; status: string };
 export const CHALLENGE_TITLE_MAX = 30;
 export const CHALLENGE_DESCRIPTION_MAX = 200;
 
-/** 대표 사진 한 장 올리기 (POST /uploads/images/challenge-cover). 가짜 서버는 uri 를 그대로 돌려줘요 */
+/** 대표 사진 한 장 올리기 (POST /uploads/images/challenge-cover — JPEG · PNG 로 바꿔 올려요). 가짜 서버는 uri 를 그대로 돌려줘요 */
 export function uploadChallengeCover(uri: string): Promise<string> {
   if (apiConfig.useMock) return mock('uploadChallengeCover', () => uri);
-  return uploadImage('challenge-cover', uri);
+  return uploadImage('challenge-cover', uri, 'photo');
 }
 
 const DAY_MS_LOCAL = (iso: string) => new Date(iso + 'T00:00').getTime();

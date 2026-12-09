@@ -544,7 +544,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 ### 글쓰기 — `app/compose.tsx`
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
-| 사진 올리기 (최대 10장 · 원본 20MB · 긴 변 1080px JPEG) | POST /uploads/images/community-post-image (공통) | existing | 기기 uri 그대로 |
+| 사진 올리기 (최대 10장 · 원본 20MB · 긴 변 1080px JPEG) | POST /uploads/images/community-post-image (공통) | existing | 기기 uri → JPEG · PNG(가로 1600 · 5MB 안, lib/upload-photo) |
 | [올리기] (주제 · 본문 · 사진 · 비율) | POST /community/posts (응답 sparks = 이달의 소통 +30 — 2026-12-05, 서버는 아직 첫 글 +20) | change | addPost |
 
 기기에만 저장 (API 없음): 사진 자르기(확대 · 위치)는 올리기 전에 앱이 잘라요 → 서버엔 잘린 사진만.

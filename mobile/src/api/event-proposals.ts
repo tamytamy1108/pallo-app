@@ -22,6 +22,7 @@ import { ME } from '@/data/mock';
 
 import { openMockEventFrom } from './events';
 import { mock, mockNotFound } from './mock';
+import { uploadImage } from './upload-image';
 
 type Opts = { signal?: AbortSignal };
 
@@ -240,21 +241,10 @@ function seedDemo() {
 seedDemo();
 
 /**
- * POST /uploads/images/event-photo — 고른 사진(기기 uri) 한 장을 올리고 서버 path 를 돌려줘요.
- * 폰은 { uri, name, type } 를 그대로 FormData 에 넣고, 웹은 uri(blob:) 를 Blob 으로 읽어 넣어요.
+ * POST /uploads/images/event-photo — 고른 사진(기기 uri) 한 장을 JPEG · PNG 로 바꿔 올리고 서버 path 를 돌려줘요 (api/upload-image).
  * 가짜 서버는 uri 를 그대로 path 로 돌려줘요(화면에 바로 보이게).
  */
-export async function uploadEventPhoto(uri: string): Promise<string> {
+export function uploadEventPhoto(uri: string): Promise<string> {
   if (apiConfig.useMock) return mock('uploadEventPhoto', () => uri);
-  const form = new FormData();
-  if (Platform.OS === 'web') {
-    const blob = await (await fetch(uri)).blob();
-    form.append('file', blob, `event.${blob.type === 'image/png' ? 'png' : 'jpg'}`);
-  } else {
-    const png = uri.toLowerCase().endsWith('.png');
-    // RN FormData 는 파일을 { uri, name, type } 로 받아요 (DOM 타입에는 없는 모양이라 넓혀 넣어요)
-    form.append('file', { uri, name: png ? 'event.png' : 'event.jpg', type: png ? 'image/png' : 'image/jpeg' } as unknown as Blob);
-  }
-  const res = await http.post<{ path: string }>('/uploads/images/event-photo', form);
-  return res.path;
+  return uploadImage('event-photo', uri, 'event');
 }

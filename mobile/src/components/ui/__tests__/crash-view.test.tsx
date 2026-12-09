@@ -7,7 +7,7 @@ import type { ReactElement } from 'react';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { useSession } from '@/api/session';
-import { reportCrash } from '@/lib/crash-report';
+import { crashEventIdOf, reportCrash } from '@/lib/crash-report';
 
 import { AppCrash, crashErrorParam, ScreenCrash } from '../crash-view';
 
@@ -17,7 +17,7 @@ jest.mock('expo-router', () => ({
   usePathname: () => mockPathname,
 }));
 jest.mock('@/api/session', () => ({ useSession: jest.fn() }));
-jest.mock('@/lib/crash-report', () => ({ reportCrash: jest.fn() }));
+jest.mock('@/lib/crash-report', () => ({ reportCrash: jest.fn(), crashEventIdOf: jest.fn(() => null) }));
 jest.mock('@/constants/fonts', () => ({ Font: new Proxy({}, { get: () => 'System' }) }));
 // 버튼 생김새(reanimated)는 여기서 보는 게 아니라 글자 · 누르기만 남겨요
 jest.mock('@/components/ui/button', () => {
@@ -71,6 +71,14 @@ describe('화면 하나가 죽었을 때 (ScreenCrash)', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/me/support', params: { view: 'bug', from: '/club/c1', error: 'TypeError: x is undefined' } });
   });
 
+  it('Sentry 로 보낸 크래시면 그 이벤트 id 도 같이 넘겨요', async () => {
+    mockPathname = '/club/c1';
+    jest.mocked(crashEventIdOf).mockReturnValueOnce('evt-123');
+    const { getByText } = await show(<ScreenCrash error={new TypeError('x is undefined')} retry={jest.fn()} />);
+    fireEvent.press(getByText('버그 보고하기 ›'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/me/support', params: { view: 'bug', from: '/club/c1', error: 'TypeError: x is undefined', event: 'evt-123' } });
+  });
+
   it('버그 보고 화면 자체가 죽었으면 버그 보고 링크를 안 보여요', async () => {
     mockPathname = '/me/support';
     const { queryByText } = await show(<ScreenCrash error={new Error('d')} retry={jest.fn()} />);
@@ -98,9 +106,19 @@ describe('앱 틀이 죽었을 때 (AppCrash)', () => {
 });
 
 describe('버그 보고로 넘기는 오류 한 줄 (crashErrorParam)', () => {
-  it("Error 면 '이름: 메시지', 아니면 글자로 · 300자까지만", () => {
+  it("Error 면 '이름: 메시지', 아니면 글자로", () => {
     expect(crashErrorParam(new RangeError('too far'))).toBe('RangeError: too far');
     expect(crashErrorParam('boom')).toBe('boom');
-    expect(crashErrorParam(new Error('a'.repeat(400)))).toHaveLength(300);
+  });
+
+  it('경계 — 정확히 300자는 그대로, 301자는 300자로', () => {
+    expect(crashErrorParam('a'.repeat(300))).toBe('a'.repeat(300));
+    expect(crashErrorParam('a'.repeat(301))).toBe('a'.repeat(300));
+  });
+
+  it('300번째 자리가 이모지 앞 절반이면 이모지째 빼요 — 깨진 글자를 넘기지 않게', () => {
+    expect(crashErrorParam('a'.repeat(299) + '😀' + 'b')).toBe('a'.repeat(299));
+    // 이모지가 299~300번째에 딱 들어가면 그대로
+    expect(crashErrorParam('a'.repeat(298) + '😀' + 'b')).toBe('a'.repeat(298) + '😀');
   });
 });

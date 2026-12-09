@@ -15,8 +15,6 @@
  * 가짜 서버는 앱 예시 카테고리(data/meet CLUB_CATS)와 기기 상태(meet-store myClubs)로 지금처럼 동작해요.
  * 화면 컴포넌트는 불러오지 않아요 (jest 가 깨지지 않게).
  */
-import { Platform } from 'react-native';
-
 import { addMyClub, editMyClub, removeMyClub, resubmitMyClub } from '@/components/meet/meet-store';
 import { CLUB_CATS, type Club } from '@/data/meet';
 import { getMe } from '@/state/me';
@@ -27,6 +25,7 @@ import { apiConfig } from './config';
 import type { ClubDetail } from './meet-lounge';
 import { mock } from './mock';
 import { mockBranchOptions } from './onboarding';
+import { uploadImage } from './upload-image';
 import { sameBranch } from './use-lounge-branches';
 
 type Opts = { signal?: AbortSignal };
@@ -87,23 +86,13 @@ export function fetchClubBranches(scope: ClubBranchScope, { signal }: Opts = {})
 }
 
 /**
- * POST /uploads/images/{purpose} — 고른 사진(기기 uri) 한 장을 올리고 서버 path 를 돌려줘요.
+ * POST /uploads/images/{purpose} — 고른 사진(기기 uri) 한 장을 JPEG · PNG 로 바꿔 올리고 서버 path 를 돌려줘요 (api/upload-image).
  * purpose: club-photo(동아리 포스터, 기본) · club-board-photo(게시판 글 사진 — api/club-detail uploadClubBoardPhoto).
- * 폰은 { uri, name, type } 를 그대로 FormData 에 넣고, 웹은 uri(blob:) 를 Blob 으로 읽어 넣어요. 가짜 서버는 uri 를 그대로 돌려줘요.
+ * 가짜 서버는 uri 를 그대로 돌려줘요.
  */
-export async function uploadClubPhoto(uri: string, purpose: 'club-photo' | 'club-board-photo' = 'club-photo'): Promise<string> {
+export function uploadClubPhoto(uri: string, purpose: 'club-photo' | 'club-board-photo' = 'club-photo'): Promise<string> {
   if (apiConfig.useMock) return mock('uploadClubPhoto', () => uri);
-  const form = new FormData();
-  if (Platform.OS === 'web') {
-    const blob = await (await fetch(uri)).blob();
-    form.append('file', blob, `club.${blob.type === 'image/png' ? 'png' : 'jpg'}`);
-  } else {
-    const png = uri.toLowerCase().endsWith('.png');
-    // RN FormData 는 파일을 { uri, name, type } 로 받아요 (DOM 타입에는 없는 모양이라 넓혀 넣어요)
-    form.append('file', { uri, name: png ? 'club.png' : 'club.jpg', type: png ? 'image/png' : 'image/jpeg' } as unknown as Blob);
-  }
-  const res = await http.post<{ path: string }>(`/uploads/images/${purpose}`, form);
-  return res.path;
+  return uploadImage(purpose, uri, 'club');
 }
 
 /**

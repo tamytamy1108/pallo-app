@@ -62,7 +62,7 @@ const SKIP = /로그아웃|탈퇴|계정 삭제|기록 지우기|개발 · 사�
 /** 아래 탭 바 (탭 화면은 따로 시작해요) */
 const TAB_LABELS = new Set(['홈', '라이브러리', '라운지', '이벤트', '마이']);
 /** 화면에 보이면 이상한 글 */
-const BAD_TEXT = /Unmatched Route|This screen doesn.t exist|\bundefined\b|\bNaN\b|\[object Object\]|Something went wrong|TypeError|Cannot read prop/;
+const BAD_TEXT = /Unmatched Route|This screen doesn.t exist|\bundefined\b|\bNaN\b|\[object Object\]|Something went wrong|TypeError|Cannot read prop|화면을 보여 주지 못했어요|앱을 여는 중에 문제가 생겼어요/;
 
 const IN_PAGE = String.raw`
 (() => {
