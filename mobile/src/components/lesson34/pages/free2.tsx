@@ -254,9 +254,10 @@ export function FreeTalk1({
     const lang = ja ? { lang: "ja" } : {};
     // AI 교정 (/ai/feedback): 규칙 교정 위에서 AI 가 더 고치면(kind fix) 바른 문장을 바꾸고 → 그 바른 문장에서 자연스럽게 말하기(kind better)
     // → 다듬은 답에 그 표현을 넣은 예시 (서버가 없으면 규칙: 다듬은 답 + 표현 · 2026-12-07)
-    void coach({ text: msg.fixed ?? v, ja, question: q, stepId: "free2" }, shown)
+    // 바른 문장은 AI 가 내 말 그대로를 질문과 함께 읽어 문장 전체 흐름으로 정해요 — 고칠 게 없다고 하면 낱말 규칙 교정을 거둬요 (2026-12-09)
+    void coach({ text: v, ja, question: q, stepId: "free2" }, shown)
       .then(async (c) => {
-        const fixed = c.fixed && !samePlain(c.fixed, v) ? c.fixed : msg.fixed;
+        const fixed = c.fixed && !samePlain(c.fixed, v) ? c.fixed : c.byAi ? undefined : msg.fixed;
         const better = (c.better && !samePlain(c.better, v) ? c.better : null) ?? (msg.better && !samePlain(msg.better, fixed) ? msg.better : undefined);
         // 이미 보여 준 문장은 AI 문장으로 바뀌어도 다시 쓰지 않아요 (한 번 본 예시는 또 안 나오게 · 검토 반영 2026-12-07)
         let example: string | undefined;
@@ -272,7 +273,7 @@ export function FreeTalk1({
         setLog((l) =>
           l.map((m) =>
             m === msg
-              ? { ...m, ...(fixed !== msg.fixed ? { fixed, why: c.why.join(" · ") || m.why || "문장 다듬기" } : {}), better, ...(example ? { example } : {}) }
+              ? { ...m, ...(fixed !== msg.fixed ? { fixed, why: fixed ? c.why.join(" · ") || m.why || "문장 다듬기" : undefined } : {}), better, ...(example ? { example } : {}) }
               : m,
           ),
         );

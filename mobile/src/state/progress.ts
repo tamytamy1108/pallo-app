@@ -257,16 +257,12 @@ export function lastStudyPlace(lessonOpen: (lv: number) => boolean, mapOpen: (ma
   return t && lessonOpen(t.lv) ? { kind: 'lesson', ...t } : null;
 }
 
-/**
- * 가장 늦게 한 퀘스트 (열 수 있는 맵만): 마지막으로 연 퀘스트 단계(lastQuest) · 끝낸 퀘스트 단계(처음 끝낸 때) 중 늦은 것.
- * 끝낸 단계는 서버로 가는 키(SCENE_STEP_KEY · 초급)만 봐요 — 중급 · 고급 키('…@2')는 서버로 안 가서 로그아웃해도 기기에 남아요.
- * 다른 계정으로 들어온 사람이 그 맵으로 가지 않게 (그 난이도로 한 퀘스트도 열 때 lastQuest 로 남아요)
- */
+/** 가장 늦게 한 퀘스트 (열 수 있는 맵만): 마지막으로 연 퀘스트 단계(lastQuest) · 끝낸 퀘스트 단계(처음 끝낸 때 · questMapOf) 중 늦은 것 */
 function latestQuest(s: Progress, mapOpen: (map: string) => boolean): LastQuest | null {
   let best = s.lastQuest && mapOpen(s.lastQuest.map) ? s.lastQuest : null;
   for (const [k, at] of Object.entries(s.done)) {
-    const m = SCENE_STEP_KEY.exec(k);
-    if (m && (!best || at > best.at) && mapOpen(m[1])) best = { map: m[1], at };
+    const map = questMapOf(k);
+    if (map && (!best || at > best.at) && mapOpen(map)) best = { map, at };
   }
   return best;
 }
@@ -282,6 +278,13 @@ export type ProgressTarget =
 const BOOK_KEY = /^(\d{1,3}):(\d{1,4}):([a-z0-9_]{1,30})$/;
 const SCENE_STEP_KEY = /^([a-z][a-z0-9]*(?:-[a-z0-9]+)*):([1-9]\d{0,2}):([a-z0-9_]{1,30})$/;
 const STAMP_KEY = /^scene:([a-z0-9]+(?:-[a-z0-9]+)*-[1-9]\d{0,2})$/;
+
+/**
+ * 끝낸 퀘스트 단계 키의 맵 id — '마지막으로 공부한 곳' · 상황 맵 첫 맵(library-state recentSitMap)이 같이 써요.
+ * 서버로 가는 키('맵 id:퀘스트 번호:단계' · 초급)만 — 중급 · 고급('…@2')은 서버로 안 가서 로그아웃해도 기기에 남아요.
+ * 다른 계정으로 들어온 사람이 그 맵으로 가지 않게 빼요 (그 난이도로 한 퀘스트도 열 때 lastQuest 로 남아요). 도장 · 과 키도 null
+ */
+export const questMapOf = (key: string) => SCENE_STEP_KEY.exec(key)?.[1] ?? null;
 
 /**
  * 키 → 서버 자리. 교재 '레벨:과:단계' · 장면 단계 '맵 id:장면 번호:단계' (장면 id = '맵 id-번호') · 장면 도장 'scene:장면 id'.

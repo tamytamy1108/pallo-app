@@ -124,7 +124,8 @@ export function AnswerTask({ task }: { task: Task }) {
     if (!ok) return;
     // shown 은 넘기지 않아요 — AI 문장을 화면이 쓸지 정한 다음에 적어요 (안 쓴 문장이 '보여 준 것'으로 막히지 않게 · 검토 반영 2026-12-07)
     void coach({ text: v, ja, question: q.en, stepId: 'answer' }).then((r) => {
-      const fx = r.fixed ?? fixed;
+      // AI 가 문장 전체를 읽고 정했으면 그 판단대로 (고칠 게 없으면 바른 문장 없이 · 낱말 규칙으로 되돌리지 않아요 · 2026-12-09)
+      const fx = r.byAi ? r.fixed : (r.fixed ?? fixed);
       const better = r.better && !samePlain(r.better, fx) && fresh(r.better, fx) && !shown.has(plainOf(r.better)) ? r.better : null;
       if (better) shown.add(plainOf(better));
       setNote({ fixed: fx, nat: better ?? (nat && !samePlain(nat, fx) ? nat : natOf(fx)) });

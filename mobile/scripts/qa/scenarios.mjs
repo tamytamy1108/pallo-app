@@ -676,11 +676,18 @@ const sitExpect = (m) => [['url', '^/library$'], langOn(m), ['text', `${m.title}
 SCENARIOS.push(
   {
     id: 'flow-streak-continue-sitmap',
-    title: `마이 '연속 학습' › 이어서 공부하기: 마지막으로 공부한 곳이 상황 맵(${langKo(CONTINUE_MAP)} ${CONTINUE_MAP.title} · 열기만 함)이면 라이브러리 상황 맵 탭에 그 맵 · 내려 두었던 라이브러리도 맨 위부터`,
+    title: `마이 '연속 학습' › 이어서 공부하기: 마지막으로 공부한 곳이 상황 맵(${langKo(CONTINUE_MAP)} ${CONTINUE_MAP.title} · 열기만 함)이면 라이브러리 상황 맵 탭에 그 맵 · 다른 맵을 골라 내려 두었던 라이브러리도 그 맵 맨 위부터`,
     who: 'linked',
     path: '/library',
     widths: [390],
-    steps: [SEED_SIT_LAST, ['reload'], ['dismiss'], ['scroll', 900], ['tap', '마이', { wait: 2000 }], ['tap', '연속 학습', { wait: 1500 }], ['untilText', '이어서 공부하기'], ['shot', 'sheet'], ['tap', '이어서 공부하기', { wait: 3500 }], ['assertUrl', '^/library$'], ['shot', 'library']],
+    // 라이브러리에서 일본어 여행을 직접 골라 두고 아래로 내려요 — 첫 맵(저절로 고르는 맵)이 아니라 버튼이 카페를 골라야 통과해요
+    steps: [
+      SEED_SIT_LAST, ['reload'], ['dismiss'],
+      ['tap', '상황 맵', { wait: 1500 }], ['tap', '공부하는 언어 영어', { wait: 700 }], ['tap', '일본어', { wait: 2500 }], ['tap', '여행', { wait: 2500 }],
+      ['untilText', '여행 맵 · 퀘스트'], ['scroll', 900],
+      ['tap', '마이', { wait: 2000 }], ['tap', '연속 학습', { wait: 1500 }], ['untilText', '이어서 공부하기'], ['shot', 'sheet'],
+      ['tap', '이어서 공부하기', { wait: 3500 }], ['assertUrl', '^/library$'], ['shot', 'library'],
+    ],
     expect: sitExpect(CONTINUE_MAP),
   },
   {

@@ -628,6 +628,53 @@ export const swapped = (typed: string, word: string) => {
   return d.length === 2 && d[1] === d[0] + 1 && typed[d[0]] === word[d[1]] && typed[d[1]] === word[d[0]];
 };
 
+/**
+ * 문장 흐름 (2026-12-09 사용자: 바른 문장은 낱말 하나가 아니라 문장 전체 흐름을 봐요).
+ * 실제 앱은 AI 가 질문과 함께 문장 전체를 읽고 고쳐요 — 아래는 AI 를 못 쓸 때 · AI 를 기다리는 동안의 규칙 교정이 앞뒤 낱말을 보게 하는 것.
+ */
+/** 이 화면 문장들에서 나란히 나오는 두 낱말 ('a window' · 'window seat') */
+export function pairsOf(texts: readonly string[]): Set<string> {
+  const out = new Set<string>();
+  for (const t of texts) {
+    const w = String(t || '')
+      .toLowerCase()
+      .replace(/[’]/g, "'")
+      .split(/[^a-z'-]+/)
+      .filter(Boolean);
+    for (let i = 1; i < w.length; i++) out.add(`${w[i - 1]} ${w[i]}`);
+  }
+  return out;
+}
+/** 오타 고칠 후보가 앞 낱말(고친 판) · 뒤 낱말과 이 화면 문장에서 나란히 나오는지 — 'windo seet' 는 window 다음이라 seat (set · sweet 아님) */
+export const fitsFlow = (pairs: ReadonlySet<string> | undefined, prev: string, cand: string, next: string) =>
+  !!pairs && ((!!prev && pairs.has(`${prev} ${cand}`)) || (!!next && pairs.has(`${cand} ${next}`)));
+
+/** want · need 뒤에 바로 오면 to 가 빠진 동사 (I want check → I want to check) */
+const TO_VERBS = new Set('ask book buy change check drink eat find get go have know leave make order pay see sit stay take try use visit wait'.split(' '));
+/** 숫자 뒤 복수로 쓰는 셀 수 있는 낱말 (two bag → two bags) */
+const COUNT_NOUNS = new Set('bag ticket night day week hour minute seat room bottle cup glass kilo piece friend box bus coffee sandwich key'.split(' '));
+const NUMS = /^(two|three|four|five|six|seven|eight|nine|ten|[2-9]|10)$/i;
+const pluralOf = (w: string) => (/(s|x|ch|sh)$/i.test(w) ? `${w}es` : /[^aeiou]y$/i.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`);
+
+/**
+ * 앞뒤 낱말을 보고 고치는 규칙 — 낱말 하나만 봐서는 안 보이는 것: want · need 뒤 빠진 to, 숫자 뒤 단수 낱말.
+ * W = 빈칸을 뺀 낱말 조각 (오타를 고친 뒤에 불러요 · 조각을 그대로 고쳐요)
+ */
+export function fixFlow(W: { t: string; fix?: string }[]) {
+  const word = (p: { t: string; fix?: string }) => (p.fix ?? p.t).replace(/^[^A-Za-z0-9']+|[^A-Za-z0-9']+$/g, '');
+  W.forEach((p, k) => {
+    const w = word(p).toLowerCase();
+    const next = W[k + 1] ? word(W[k + 1]).toLowerCase() : '';
+    const prev = W[k - 1] ? word(W[k - 1]).toLowerCase() : '';
+    const cur = p.fix ?? p.t;
+    if (/^(want|wants|need|needs)$/.test(w) && TO_VERBS.has(next)) {
+      p.fix = cur.replace(word(p), `${word(p)} to`);
+      return;
+    }
+    if (NUMS.test(prev) && COUNT_NOUNS.has(w)) p.fix = cur.replace(word(p), pluralOf(word(p)));
+  });
+}
+
 export function fixSentence(text: string, known: string[]): FixPart[] {
   const dict = new Set([...FT_WORDS, ...REAL_WORDS, ...COMMON_WORDS]);
   known.forEach((x) =>
@@ -642,6 +689,8 @@ export function fixSentence(text: string, known: string[]): FixPart[] {
     .split(/(\s+)/)
     .map((t) => ({ t }));
   const W = parts.filter((p) => p.t.trim());
+  // 이 과 문장에서 나란한 두 낱말 — 오타 후보를 앞뒤 낱말과 이어지는 것으로 골라요
+  const pairs = pairsOf(known);
   const core = (p: FixPart) => p.t.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, '');
   const setFix = (p: FixPart, word: string) => {
     const c = core(p);
@@ -664,16 +713,22 @@ export function fixSentence(text: string, known: string[]): FixPart[] {
     const stemKnown = [/s$/, /es$/, /ed$/, /d$/, /ing$/, /ly$/].some((re) => re.test(lc) && dict.has(lc.replace(re, ''))) || dict.has(lc.replace(/ing$/, 'e')) || dict.has(lc.replace(/ies$/, 'y'));
     if (lc.length < 3 || dict.has(lc) || stemKnown || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
     const lim = lc.length > 6 ? 2 : 1;
+    const prevW = W[k - 1] ? (W[k - 1].fix ?? W[k - 1].t).replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, '').toLowerCase() : '';
+    const nextW = W[k + 1] ? core(W[k + 1]).toLowerCase() : '';
     let best = '';
     let bd = 9;
+    let bestFit = false;
     for (const d of dict) {
       if (Math.abs(d.length - lc.length) > lim) continue;
       // 두 글자 뒤바뀜(wnat → want)은 한 번 틀린 것 — 0.5 로 쳐서 자판 이웃 글자 바꿈(wnat → what)보다 먼저 골라요 (상황 맵 · 레슨 교정이 다르게 고치던 것 · 2026-12-04)
       const v = swapped(lc, d) ? 0.5 : editDistance(d, lc);
-      // 같은 거리면 첫 글자가 같은 것 → 글자가 빠진 것(lke → like)을 먼저 골라요
-      if (v <= lim && slipLike(lc, d) && (v < bd || (v === bd && d[0] === lc[0] && (best[0] !== lc[0] || d.length > best.length)))) {
+      if (v > lim || !slipLike(lc, d)) continue;
+      // 앞뒤 낱말과 이어지는 후보가 먼저 (문장 흐름 · 2026-12-09) → 같으면 거리 → 첫 글자가 같은 것 → 글자가 빠진 것(lke → like)
+      const fit = fitsFlow(pairs, prevW, d, nextW);
+      if (fit !== bestFit ? fit : v < bd || (v === bd && d[0] === lc[0] && (best[0] !== lc[0] || d.length > best.length))) {
         bd = v;
         best = d;
+        bestFit = fit;
       }
     }
     const b = best;
@@ -682,6 +737,7 @@ export function fixSentence(text: string, known: string[]): FixPart[] {
       p.spelling = true;
     }
   });
+  fixFlow(W);
   capFirstWhenFixed(W);
   return parts;
 }

@@ -115,13 +115,14 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
     t.items.forEach(([w, m, ex], i) => {
       const mine = (v[i] ?? '').trim();
       if (!mine || junkWith(mine, w)) return;
-      // 규칙 교정을 먼저 → 그 위에서 AI 교정 → 바른 문장에서 AI 자연스럽게 말하기 (없으면 규칙으로 다듬은 문장 · 지문 예문 · 내 말 · 이미 보여 준 문장은 빼요)
+      // 바른 문장은 AI 가 내 문장 전체를 읽고 정해요 (내 말 그대로 보내요 · 고칠 게 없다면 그대로) → 바른 문장에서 AI 자연스럽게 말하기.
+      // AI 를 못 쓸 때만 규칙 교정 (없으면 규칙으로 다듬은 문장 · 지문 예문 · 내 말 · 이미 보여 준 문장은 빼요 · 2026-12-09 문장 전체 흐름)
       const F = aiFix(mine, []);
       const ja = jaOf(w);
-      void coach({ text: F.changed ? F.text : mine, ja, question: `Make a sentence with “${w}”.`, keywords: [[w, m, ex]], stepId: 'exprs' }).then((c) => {
-        const fixed = c.fixed && !samePlain(c.fixed, mine) ? c.fixed : F.changed ? F.text : null;
+      void coach({ text: mine, ja, question: `Make a sentence with “${w}”.`, keywords: [[w, m, ex]], stepId: 'exprs' }).then((c) => {
+        const fixed = c.byAi ? (c.fixed && !samePlain(c.fixed, mine) ? c.fixed : null) : c.fixed && !samePlain(c.fixed, mine) ? c.fixed : F.changed ? F.text : null;
         const better = pickNatural([c.better, ja ? null : naturalOf(fixed ?? mine)?.text], shown, [mine, fixed, ex]);
-        setAiB((a) => ({ ...a, [i]: { fixed, why: c.fixed ? c.why : F.why, better } }));
+        setAiB((a) => ({ ...a, [i]: { byAi: c.byAi, fixed, why: c.fixed ? c.why : c.byAi ? [] : F.why, better } }));
       });
     });
   };

@@ -52,6 +52,11 @@ export type CoachInput = {
 };
 
 export type CoachResult = {
+  /**
+   * AI 가 문장 전체를 읽고 바른 문장을 정했는지 — true 면 fixed 가 null 이어도 '고칠 게 없음'이 답이에요.
+   * 화면은 낱말 하나씩 보는 규칙 교정으로 되돌리지 않아요 (2026-12-09 사용자: 낱말 하나가 아니라 문장 전체 흐름을 봐요)
+   */
+  byAi: boolean;
   /** 바른 문장 — 고칠 게 없으면 null */
   fixed: string | null;
   /** 바른 문장 고친 이유 */
@@ -69,8 +74,11 @@ export async function coach(input: CoachInput, shown?: Shown): Promise<CoachResu
   const lang = input.ja ? { lang: 'ja' } : {};
   let fixed: string | null = null;
   let why: string[] = [];
+  let byAi = false;
   try {
-    const f = await aiFix({ kind: 'fix', text, stepId: input.stepId, ...lang });
+    // 질문도 같이 보내요 — 답이 질문에 맞게 문장 전체를 보고 고쳐요
+    const f = await aiFix({ kind: 'fix', text, question: input.question, stepId: input.stepId, ...lang });
+    byAi = f.byAi === true;
     const t = f.fixed?.trim();
     if (t && !samePlain(t, text)) {
       fixed = t;
@@ -89,5 +97,5 @@ export async function coach(input: CoachInput, shown?: Shown): Promise<CoachResu
     // 자연스럽게 말하기는 화면이 모범 답으로 채워요
   }
   if (better) shown?.add(plainOf(better));
-  return { fixed, why, better };
+  return { byAi, fixed, why, better };
 }

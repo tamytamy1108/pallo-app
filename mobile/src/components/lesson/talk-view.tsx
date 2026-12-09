@@ -145,8 +145,9 @@ export function TalkView({ doneLabel = '완료하기', patterns, C, title, sourc
   const timeline: TalkTimelineItem[] = answers.map((m, n) => {
     const k = m.k ?? 0;
     const ai = coached[n];
-    // 바른 문장: AI 가 다르게 고쳤으면 그걸로, 아니면 규칙 교정 — 일본어도 바른 문장(fixJa) · 자연스럽게 말하기를 받아요 (2026-12-04)
-    const parts: FixPart[] = ai?.fixed ? diffWords(m.en, ai.fixed) : ja ? diffWords(m.en, fixJa(m.en)) : fixSentence(m.en, known);
+    // 바른 문장: AI 가 문장 전체를 읽고 정해요 — 고쳤으면 그걸로, 고칠 게 없다면 그대로 (낱말 규칙으로 되돌리지 않아요 · 2026-12-09).
+    // AI 를 못 쓸 때만 규칙 교정 — 일본어도 바른 문장(fixJa) · 자연스럽게 말하기를 받아요 (2026-12-04)
+    const parts: FixPart[] = ai?.fixed ? diffWords(m.en, ai.fixed) : ai?.byAi ? [{ t: m.en }] : ja ? diffWords(m.en, fixJa(m.en)) : fixSentence(m.en, known);
     return { q: C.lines[k][0], parts, up: naturalFor(m.en, fixedText(parts), ai?.better, C.replies[k] ?? [], ja, shown) };
   });
 
@@ -202,7 +203,7 @@ export function useAiCoach(inputs: CoachInput[], betterOnly = false): (CoachResu
     let off = false;
     const one = (x: CoachInput): Promise<CoachResult> =>
       betterOnly
-        ? aiBetter({ kind: 'better', text: x.text, question: x.question ?? '', keywords: x.keywords ?? [], model: x.model, stepId: x.stepId, ...(x.ja ? { lang: 'ja' } : {}) }).then((b) => ({ fixed: null, why: [], better: b.better?.trim() || null }))
+        ? aiBetter({ kind: 'better', text: x.text, question: x.question ?? '', keywords: x.keywords ?? [], model: x.model, stepId: x.stepId, ...(x.ja ? { lang: 'ja' } : {}) }).then((b) => ({ byAi: false, fixed: null, why: [], better: b.better?.trim() || null }))
         : coach(x);
     void Promise.all(latest.current.map((x) => one(x).catch(() => undefined))).then((out) => {
       if (!off) setRes({ key, out });

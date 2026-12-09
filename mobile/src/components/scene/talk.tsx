@@ -19,6 +19,7 @@ import { Appear } from '@/components/ui/appear';
 import { HugView } from '@/components/ui/hug-text';
 import { showToast } from '@/components/ui/toast';
 import { PText, stripRuby } from '@/components/ui/text';
+import { pairsOf } from '@/lib/words';
 import { Font } from '@/constants/fonts';
 import { Colors, ScrollEnd } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
@@ -43,7 +44,7 @@ import { blankOne, dictOf, fixParts, FT_MORE, FT_MORE_JA, grade, isJaMis, marked
 const DRAG_DISMISS = Platform.OS === 'ios' ? 'interactive' : Platform.OS === 'android' ? 'on-drag' : 'none';
 
 /** 대화 기록 한 줄: 직원 말(k = 질문 번호 · say = 다시 묻기) · 내 말 · 반응 */
-type Msg = { who: 'staff'; k: number; say?: [string, string] } | { who: 'me'; en: string; k: number; retry?: boolean; fixed?: string; why?: string; better?: string } | { who: 'react'; g: 'good' | 'tip' | 'ok'; en?: string; why?: string };
+type Msg = { who: 'staff'; k: number; say?: [string, string] } | { who: 'me'; en: string; k: number; retry?: boolean; fixed?: string; why?: string; better?: string; /** AI 가 문장 전체를 읽고 바른 문장을 정했어요 (fixed 가 없으면 고칠 게 없다는 판단 · 끝 화면도 규칙 교정으로 되돌리지 않아요) */ aiChecked?: boolean } | { who: 'react'; g: 'good' | 'tip' | 'ok'; en?: string; why?: string };
 
 /** 프로토타입 chatCfg(talk · 상황 맵): 미션 3개 직원 말 → 장면 질문 6개 → 마무리 말. 추천 답 = 내 레벨 문장 근처 */
 function talkCfg(X: Flow, more: MoreQ[], L: number) {
@@ -74,6 +75,8 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
   const { finish, celebrate, finished, doneLabel } = useStepFinish(sceneId, 'talk');
   const [C] = useState(() => talkCfg(X, c.more, L));
   const [dict] = useState(() => dictOf(C.lines.map((l) => l[0]), C.replies, X.mis));
+  // 이 대화 문장(직원 말 · 추천 답 · 미션 문장)에서 나란한 두 낱말 — 규칙 교정이 앞뒤 낱말을 보고 고쳐요 (문장 흐름 · 2026-12-09)
+  const [pairs] = useState(() => pairsOf([...C.lines.map((l) => l[0]), ...C.replies.flat(), ...X.mis.flatMap((m) => m.lv)]));
   const N = C.replies.length;
   const NM = X.mis.length;
   // 일본어 상황 맵이면 안내 · 되묻기도 일본어로
@@ -147,7 +150,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     }
     const g = grade(v, X.mis);
     // 틀린 곳 고치기 (Lv.3·4 대화와 같은 칸: 내 말 분홍 형광펜 + 아래 '바른 문장')
-    const fx = marked(fixParts(v, dict), X.mis);
+    const fx = marked(fixParts(v, dict, pairs), X.mis);
     // 대문자 · 문장부호만 다르면(can i go → Can I go) 바른 문장 칸 없이 — 레슨 대화(talk-view samePlain)와 같아요 (2026-12-09)
     const fixedReal = fx.fixed && !samePlain(fx.text, v);
     const fix = fixedReal ? { fixed: fx.text, why: editsOfParts(fx.pieces).join(' · ') } : {};
@@ -165,15 +168,17 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     const me: Extract<Msg, { who: 'me' }> = { who: 'me', en: v, k: i, ...fix, ...(nat ? { better: nat } : {}) };
     const mine = (x: Msg) => x.who === 'me' && x.en === v && x.k === me.k;
     const lang = ja ? { lang: 'ja' } : {};
-    // 바른 문장: AI 교정(kind fix — 맞춤법 · 문법 · 어순 · 낱말만 고치고 내 말은 그대로)이 다르게 고치면 그걸로 (전엔 앱 안 규칙 사전에 있는 실수만 고쳐서 대부분 안 떴어요 · 2026-12-07)
+    // 바른 문장: AI 교정(kind fix)이 직원 질문과 함께 내 문장 전체를 읽고 흐름에 맞게 정해요 — 맞춤법 · 문법 · 어순 · 낱말 (내 말 뜻은 그대로).
+    // 낱말 하나씩 보는 규칙 교정은 AI 를 기다리는 동안 · AI 를 못 쓸 때만 — AI 가 고칠 게 없다고 하면 규칙 교정을 거둬요 (2026-12-09 사용자: 낱말 하나가 아니라 문장 전체 흐름)
     // 그 바른 문장에서 출발해 AI 가 자연스럽게 말하기를 다듬어요. 일본어도 같은 AI 를 받아요 (가짜 서버는 규칙 교정)
-    void aiFix({ kind: 'fix', text: v, stepId: 'scene-talk', ...lang })
+    void aiFix({ kind: 'fix', text: v, question: C.lines[i]?.[0], stepId: 'scene-talk', ...lang })
       .then((f) => {
         const fixed = f.fixed.trim();
-        const changed = !!fixed && plainOf(fixed) !== plainOf(v);
+        const changed = !!fixed && !samePlain(fixed, v);
         if (changed)
-          setLog((l) => l.map((x) => (mine(x) && x.who === 'me' ? { ...x, fixed, why: f.why.join(' · ') || x.why, ...(x.better && plainOf(x.better) === plainOf(fixed) ? { better: undefined } : {}) } : x)));
-        const from = changed ? fixed : base;
+          setLog((l) => l.map((x) => (mine(x) && x.who === 'me' ? { ...x, fixed, why: f.byAi ? f.why.join(' · ') || undefined : f.why.join(' · ') || x.why, aiChecked: f.byAi, ...(x.better && plainOf(x.better) === plainOf(fixed) ? { better: undefined } : {}) } : x)));
+        else if (f.byAi) setLog((l) => l.map((x) => (mine(x) && x.who === 'me' ? { ...x, fixed: undefined, why: undefined, aiChecked: true } : x)));
+        const from = changed ? fixed : f.byAi ? v : base;
         return aiBetter({ kind: 'better', text: from, question: C.lines[i]?.[0] ?? '', keywords: [], stepId: 'scene-talk', ...lang }).then((r) => ({ r, from }));
       })
       .then(({ r, from }) => {
@@ -265,7 +270,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
               </View>
 
               {done ? (
-                <TalkEnd X={X} C={C} log={log} dict={dict} used={used} scene={scene} L={L} />
+                <TalkEnd X={X} C={C} log={log} dict={dict} near={pairs} used={used} scene={scene} L={L} />
               ) : (
                 <>
                   <Chips X={X} used={used} />
@@ -502,7 +507,7 @@ function Wait() {
 }
 
 /** 끝: Great talk! — 질문과 내 답(고친 곳 표시) · 저장 */
-function TalkEnd({ X, C, log, dict, used, scene, L }: { X: Flow; C: { lines: [string, string][] }; log: Msg[]; dict: Set<string>; used: boolean[]; scene: SceneWithContent; L: number }) {
+function TalkEnd({ X, C, log, dict, near, used, scene, L }: { X: Flow; C: { lines: [string, string][] }; log: Msg[]; dict: Set<string>; near: ReadonlySet<string>; used: boolean[]; scene: SceneWithContent; L: number }) {
   const pairs = log.filter((m): m is Extract<Msg, { who: 'me' }> => m.who === 'me' && !m.retry);
   return (
     <View style={styles.end}>
@@ -510,11 +515,11 @@ function TalkEnd({ X, C, log, dict, used, scene, L }: { X: Flow; C: { lines: [st
       <View style={styles.tl}>
         <View style={styles.tlLine} />
         {pairs.map((m, k) => {
-          const r = marked(fixParts(m.en, dict), X.mis);
+          const r = marked(fixParts(m.en, dict, near), X.mis);
           // 내 답은 바른 문장으로 고친 판 (고친 낱말 초록) · 자연스럽게 말하기가 있으면 아래에 (대화 중 칸과 같아요 · 2026-12-03)
           // 대화 중에 AI 가 고친 바른 문장(m.fixed)이 있으면 그걸로 — 끝 화면과 대화 칸이 같게 (검토 반영 2026-12-07)
           // 대문자 · 문장부호만 다르면 고친 판 없이 (대화 칸과 같아요)
-          const rFixed = r.fixed && !samePlain(r.text, m.en);
+          const rFixed = !m.aiChecked && r.fixed && !samePlain(r.text, m.en);
           const shown = m.fixed ?? (rFixed ? r.text : m.en);
           const nat = m.better && !onlyContractions(shown, m.better) ? m.better : null;
           return (

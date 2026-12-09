@@ -1,7 +1,7 @@
 /**
  * AI 프리토킹 끝 화면 교정 (lib/talk diffWords) — 내 대답 · 고친 문장을 낱말 단위로 비교해 고친 조각으로.
  */
-import { capFirstWhenFixed, fixedText, fixSentence } from '@/lib/words';
+import { capFirstWhenFixed, fitsFlow, fixedText, fixFlow, fixSentence, pairsOf } from '@/lib/words';
 
 import { diffWords } from '../talk';
 
@@ -72,5 +72,29 @@ describe('capFirstWhenFixed · 낱말 첫 글자만 (2026-12-09 리뷰)', () => 
     const W = [{ t: 'éclair' }, { t: 'windw', fix: 'window' }];
     capFirstWhenFixed(W);
     expect(W[0].fix).toBe('Éclair');
+  });
+});
+describe('문장 흐름 — 낱말 하나가 아니라 앞뒤 낱말을 보고 고쳐요 (2026-12-09 사용자)', () => {
+  it('pairsOf · fitsFlow: 이 화면 문장에서 나란한 두 낱말', () => {
+    const pairs = pairsOf(['Can I have a window seat?']);
+    expect(pairs.has('window seat')).toBe(true);
+    expect(fitsFlow(pairs, 'window', 'seat', '')).toBe(true);
+    expect(fitsFlow(pairs, 'window', 'set', '')).toBe(false);
+    expect(fitsFlow(pairs, '', 'window', 'seat')).toBe(true);
+  });
+  it('want · need 뒤 빠진 to (I want check → I want to check)', () => {
+    expect(fixedText(fixSentence('I want check this bag', []))).toBe('I want to check this bag');
+    expect(fixedText(fixSentence('I need go now', []))).toBe('I need to go now');
+    expect(fixedText(fixSentence('I want to check this bag', []))).toBe('I want to check this bag');
+  });
+  it('숫자 뒤 단수 낱말은 복수로 (two bag → two bags · 3 night → 3 nights)', () => {
+    expect(fixedText(fixSentence('I have two bag', []))).toBe('I have two bags');
+    const W = [{ t: '3' }, { t: 'night' }];
+    fixFlow(W);
+    expect(W[1]).toEqual({ t: 'night', fix: 'nights' });
+  });
+  it('오타 후보는 앞뒤 낱말과 이어지는 것 먼저 — 거리만 보면 shot, 앞이 bed 라 sheet', () => {
+    expect(fixedText(fixSentence('a bed shet', []))).not.toBe('A bed sheet');
+    expect(fixedText(fixSentence('a bed shet', ['I need a bed sheet']))).toBe('A bed sheet');
   });
 });

@@ -59,6 +59,16 @@ describe('lastStudyPlace — 마지막으로 공부한 곳', () => {
     expect(p.lastStudyPlace(open, open)).toEqual({ kind: 'quest', map: 'travel' });
   });
 
+  it('questMapOf: 서버로 가는 퀘스트 단계 키만 맵 id — 중급 · 고급(@) · 도장 · 과 · 레벨 테스트 키는 null', () => {
+    const p = loadWith({});
+    expect(p.questMapOf('cafe:1:mis')).toBe('cafe');
+    expect(p.questMapOf('ja-travel:2:exq')).toBe('ja-travel');
+    expect(p.questMapOf('ja-travel:2:exq@3')).toBeNull();
+    expect(p.questMapOf('scene:cafe-1')).toBeNull();
+    expect(p.questMapOf('1:1:pat')).toBeNull();
+    expect(p.questMapOf('skiptest:1:2:0')).toBeNull();
+  });
+
   it('열 수 없는 맵(숨긴 · 곧 열릴 맵)은 빼고 그다음으로 늦은 퀘스트', () => {
     const p = loadWith({ done: { 'travel:1:mis': at(2), 'airport:1:mis': at(5) }, lastQuest: { map: 'next', at: at(7) } });
     expect(p.lastStudyPlace(open, (map) => map === 'travel')).toEqual({ kind: 'quest', map: 'travel' });

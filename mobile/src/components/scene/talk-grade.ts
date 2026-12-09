@@ -6,7 +6,7 @@ import type { Mission } from '@/data/situation-content';
 import { fixJa, jaNatural } from '@/lib/ja-fix';
 import { isJaText } from '@/lib/study-lang';
 import { diffWords } from '@/lib/talk';
-import { capFirstWhenFixed, COMMON_WORDS, REAL_WORDS, unreadable, unreadableWhy } from '@/lib/words';
+import { capFirstWhenFixed, COMMON_WORDS, fitsFlow, fixFlow, REAL_WORDS, unreadable, unreadableWhy } from '@/lib/words';
 
 const FT_FILLER = new Set(['haha', 'hahaha', 'hah', 'lol', 'lmao', 'hehe', 'ok', 'okay', 'yes', 'yeah', 'yep', 'no', 'nope', 'hmm', 'hm', 'um', 'uh', 'idk', 'sure', 'maybe', 'thanks', 'thank', 'wow', 'oh', 'cool', 'nice', 'good', 'fine']);
 
@@ -102,7 +102,8 @@ export function dictOf(lines: string[], replies: string[][], mis: Mission[]) {
 export type Piece = { t: string; fix?: string };
 
 /** 고치기: 스펠링(아는 단어와 한두 글자 차이) + 자주 틀리는 문법 몇 가지 */
-export function fixParts(text: string, dict: Set<string>): Piece[] {
+/** pairs: 이 대화 문장에서 나란한 두 낱말 (pairsOf) — 오타 후보를 앞뒤 낱말과 이어지는 것으로 골라요 (문장 흐름 · 2026-12-09) */
+export function fixParts(text: string, dict: Set<string>, pairs?: ReadonlySet<string>): Piece[] {
   // 일본어: 자주 틀리는 것만 규칙으로 고쳐 글자 단위로 비교해요 (ja-fix · 2026-12-03)
   if (isJaText(text)) {
     const fixed = fixJa(text);
@@ -135,22 +136,30 @@ export function fixParts(text: string, dict: Set<string>): Piece[] {
     // 세 글자 낱말은 고치지 않아요 — sky → say 처럼 맞는 낱말을 틀리게 바꾸던 일 (2026-12-03)
     if (lc.length < 4 || dict.has(lc) || REAL_WORDS.has(lc) || stemKnown || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
     const lim = lc.length > 6 ? 2 : 1;
-    // 거리가 같으면: 길이가 같은 낱말(한 글자 바뀜 — 흔한 오타) → 첫 글자가 같은 낱말 순 (seet → seat, set 아님 · 2026-12-07)
+    const prevW = W[k - 1] ? (W[k - 1].fix ?? W[k - 1].t).replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, '').toLowerCase() : '';
+    const nextW = W[k + 1] ? core(W[k + 1]).toLowerCase() : '';
+    // 앞뒤 낱말과 이어지는 후보가 먼저 (window 다음 seat · 문장 흐름 2026-12-09)
+    // → 거리가 같으면: 길이가 같은 낱말(한 글자 바뀜 — 흔한 오타) → 첫 글자가 같은 낱말 순 (seet → seat, set 아님 · 2026-12-07)
     let best: string | null = null;
     let bs = [9, 9, 9];
+    let bestFit = false;
     for (const d of dict) {
       if (Math.abs(d.length - lc.length) > lim) continue;
       const v = lev(d, lc);
       if (v > lim) continue;
+      const fit = fitsFlow(pairs, prevW, d, nextW);
       const sc = [v, Math.abs(d.length - lc.length), d[0] === lc[0] ? 0 : 1];
       // 완전히 같으면 예전처럼 첫 글자가 같은 뒤쪽 낱말로 (wnat → want)
-      if (sc[0] < bs[0] || (sc[0] === bs[0] && (sc[1] < bs[1] || (sc[1] === bs[1] && sc[2] <= bs[2] && sc[2] === 0) || (sc[1] === bs[1] && sc[2] < bs[2])))) {
+      const closer = sc[0] < bs[0] || (sc[0] === bs[0] && (sc[1] < bs[1] || (sc[1] === bs[1] && sc[2] <= bs[2] && sc[2] === 0) || (sc[1] === bs[1] && sc[2] < bs[2])));
+      if (fit !== bestFit ? fit : closer) {
         bs = sc;
         best = d;
+        bestFit = fit;
       }
     }
     if (best) setFix(p, c[0] === c[0].toUpperCase() ? best[0].toUpperCase() + best.slice(1) : best);
   });
+  fixFlow(W);
   capFirstWhenFixed(W);
   return parts;
 }
