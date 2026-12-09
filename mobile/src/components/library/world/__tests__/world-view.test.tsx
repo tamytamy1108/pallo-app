@@ -11,8 +11,12 @@ import type { Host } from '../stage';
 import type { WorldSC } from '../scenes';
 import { WorldView } from '../world-view';
 
-type FakeStage = Record<'focusNo' | 'tap' | 'drag' | 'release' | 'draw' | 'rebind', jest.Mock> & { host: Host };
+type FakeStage = Record<'focusNo' | 'tap' | 'drag' | 'release' | 'draw' | 'rebind' | 'hop', jest.Mock> & { host: Host };
 const mockStages: FakeStage[] = [];
+/** 이 화면이 보이는지 (퀘스트 화면이 위에 열리면 false) */
+let mockFocused = true;
+/** 그리기 판이 늦게 와요 (판을 붙여도 판을 넘기지 않아요 → world-view 가 판을 새로 만들어 다시) */
+let mockGlHold = false;
 // 지도 만들기 대신: 그리면(draw · rebind) 첫 프레임을 알려요 (host.onFrame → world-view 가 '그려졌어요')
 jest.mock('../scenes', () => ({
   mountWorld: (host: Host) => {
@@ -45,7 +49,9 @@ jest.mock('../safe-gl-view', () => {
   return {
     SafeGLView: ({ onContextCreate }: { onContextCreate: (gl: object) => void }) => {
       const made = useRef(onContextCreate);
-      useEffect(() => made.current({}), []);
+      useEffect(() => {
+        if (!mockGlHold) made.current({});
+      }, []);
       return null;
     },
   };
@@ -57,7 +63,7 @@ jest.mock('../world-labels', () => ({ BOX: 240, HERE_H: 20, LabelBody: () => nul
 jest.mock('@/components/character/my-character', () => ({ MyCharacter: () => null }));
 jest.mock('@/components/ui/start-burst', () => ({ diveInto: jest.fn() }));
 jest.mock('@/lib/feedback', () => ({ haptic: jest.fn(), sfx: jest.fn(), warmSfx: jest.fn() }));
-jest.mock('expo-router', () => ({ useIsFocused: () => true }));
+jest.mock('expo-router', () => ({ useIsFocused: () => mockFocused }));
 jest.mock('react-native-svg', () => ({ __esModule: true, default: () => null, Path: () => null }));
 jest.mock('react-native-reanimated', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -81,6 +87,8 @@ let now = 1_000;
 beforeEach(() => {
   jest.useFakeTimers();
   mockStages.length = 0;
+  mockFocused = true;
+  mockGlHold = false;
   appState = null;
   mapGlass.set((s) => ({ ...s, ask: null }));
   jest.spyOn(Date, 'now').mockImplementation(() => (now += 10));
@@ -103,11 +111,12 @@ const tick = (ms = 50) => act(async () => jest.advanceTimersByTime(ms));
  * 지도 칸 크기를 주면 판이 붙고 지도를 만들어요 (만들기는 다음 차례 · 그리기는 그다음 프레임).
  * 테스트마다 지도 이름을 달리 해요 — 다 그린 지도는 닫힐 때 내려놓았다가(park) 같은 이름이 오면 붙이기만 해요
  */
+type Hop = { from: number; to: number; at: number } | null;
 async function mount(id: string) {
-  const view = (active: boolean) => <WorldView id={id} sc={SC} onOpen={() => {}} visible active={active} />;
+  const view = (active: boolean, hop: Hop = null) => <WorldView id={id} sc={SC} onOpen={() => {}} visible active={active} hop={hop} onHop={() => {}} />;
   const r = await render(view(true));
   await act(async () => fireEvent(screen.getByTestId('world-3d'), 'layout', { nativeEvent: { layout: { width: 390, height: 448 } } }));
-  return { show: (active: boolean) => r.rerender(view(active)), ask: (no: number) => act(async () => askFocus(id, no)) };
+  return { show: (active: boolean, hop: Hop = null) => r.rerender(view(active, hop)), ask: (no: number) => act(async () => askFocus(id, no)) };
 }
 /** 손가락으로 한 번 톡 (움직임 없이) */
 const touch = { nativeEvent: { locationX: 120, locationY: 80, pageX: 120, pageY: 80, timestamp: 1 }, touchHistory: { numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: 1, touchBank: [{ touchActive: true, startPageX: 120, startPageY: 80, startTimeStamp: 1, currentPageX: 120, currentPageY: 80, currentTimeStamp: 1, previousPageX: 120, previousPageY: 80, previousTimeStamp: 1 }] } };
@@ -196,4 +205,29 @@ it('안드로이드: 만드는 중에 앱이 내려가고 맨 앞이 아닌 채 
   expect(s.rebind).toHaveBeenCalledTimes(1);
   expect(s.focusNo.mock.calls).toEqual([[5]]);
   expect(s.focusNo.mock.invocationCallOrder[0]).toBeGreaterThan(s.rebind.mock.invocationCallOrder[0]);
+});
+
+it('안드로이드: 퀘스트 중에 앱이 내려갔다 돌아와 다음 장면 점프가 오면, 판을 다시 붙여 그린 뒤에 한 번 뛰어요 (판이 늦게 와도)', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const { show } = await mount('wv-android-hop');
+  await tick();
+  const s = mockStages[0];
+  // 퀘스트 화면이 위에 열린 채 폰을 잠갔다 켜요 (지도는 안 보여서 판을 다시 붙이지 않아요)
+  mockFocused = false;
+  await show(true);
+  await act(async () => appState?.('background'));
+  await act(async () => appState?.('active'));
+  // 퀘스트를 끝내고 돌아와요 → 다음 장면 점프 · 새 판은 늦게 와요
+  mockGlHold = true;
+  mockFocused = true;
+  await show(true, { from: 1, to: 2, at: 77 });
+  await tick(400);
+  expect(s.rebind).not.toHaveBeenCalled();
+  expect(s.hop).not.toHaveBeenCalled();
+  // 판을 새로 만들어 다시 붙이면 (world-view 가 판을 기다리다 다시 만들어요) 그린 뒤에 한 번
+  mockGlHold = false;
+  for (let k = 0; k < 40; k++) await tick(50);
+  expect(s.rebind).toHaveBeenCalledTimes(1);
+  expect(s.hop).toHaveBeenCalledTimes(1);
+  expect(s.hop.mock.invocationCallOrder[0]).toBeGreaterThan(s.rebind.mock.invocationCallOrder[0]);
 });
