@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Ellipse, G, Path } from 'react-native-svg';
 
@@ -8,7 +8,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 
 import { FocusCard, type CardInfo } from './focus-card';
-import { MAP_GLASS, mapGlass } from './map-glass';
+import { MAP_GLASS, useMapAsk } from './map-glass';
 import { STUDY_BUILDS, lvKicker } from './presets';
 import { ICO, type WorldSC } from './scenes';
 import type { QuizLevel } from '@/data/situation';
@@ -57,16 +57,10 @@ function WorldSimple({ id, sc, onOpen }: { id: string; sc: WorldSC; onOpen: (no:
     },
     [sc, study],
   );
-  // 왼쪽 아래 이름 알약을 누르면 그 섬을 열어요 (3D 지도와 같아요) — 누른 뒤 들어온 요청만
-  useEffect(() => {
-    let last = mapGlass.get().ask?.at ?? 0;
-    return mapGlass.subscribe(() => {
-      const a = mapGlass.get().ask;
-      if (!a || a.at === last || a.id !== id || !sc[a.no - 1]) return;
-      last = a.at;
-      setFocus(info(a.no - 1));
-    });
-  }, [id, sc, info]);
+  // 왼쪽 아래 이름 알약을 누르면 그 섬을 열어요 (3D 지도와 같아요 · 누를 때마다 한 번만 · 이 지도가 생긴 뒤 누른 것만)
+  useMapAsk(id, true, (no) => {
+    if (sc[no - 1]) setFocus(info(no - 1));
+  });
 
   return (
     <View style={styles.fill} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>

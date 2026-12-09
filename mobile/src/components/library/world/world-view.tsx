@@ -11,7 +11,7 @@ import { haptic, sfx, warmSfx } from '@/lib/feedback';
 import { diveInto } from '@/components/ui/start-burst';
 
 import { FocusCard } from './focus-card';
-import { mapGlass } from './map-glass';
+import { useMapAsk } from './map-glass';
 import { SafeGLView } from './safe-gl-view';
 import { BOX, HERE_H, LabelBody } from './world-labels';
 import { mountWorld, type WorldSC } from './scenes';
@@ -177,17 +177,8 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
   // 첫 장면을 그렸어요 (그 전엔 이름표 · 팔로로를 숨기고, 바깥 library-world 가 도는 표시를 띄워요)
   const [drawn, setDrawn] = useState(false);
   const drawnNow = useRef(false);
-  // 왼쪽 아래 이름 알약을 누르면 (보이는 이 지도만) 그 정류장을 열어요 — 누를 때마다 한 번만, 이 지도가 생긴 뒤 누른 것만 (2D 지도와 같아요).
-  // 전엔 알약 요청이 남아 있어서 스크롤로 지도가 다시 보이거나 탭을 오갈 때마다 닫은 카드가 또 열렸어요 (리뷰 2026-12-09).
-  // 지도를 아직 만들기 전이면 기다렸다가 그려지면(drawn) 열어요 · 그리기 전이면 stage 가 첫 그림 뒤에 열어요 (focusNo)
-  const ask = mapGlass.useStore((s) => s.ask);
-  const askDone = useRef(mapGlass.get().ask?.at ?? 0);
-  useEffect(() => {
-    const s = stage.current;
-    if (!s || !ask || ask.id !== id || !active || !visible || ask.at === askDone.current) return;
-    askDone.current = ask.at;
-    s.focusNo(ask.no);
-  }, [ask, id, active, visible, drawn]);
+  // 왼쪽 아래 이름 알약을 누르면 (보이는 이 지도만) 그 정류장을 열어요 — 누를 때마다 한 번만 · 지도가 그려져 있을 때 (안 그려졌으면 그려진 뒤에)
+  useMapAsk(id, drawn && active && visible, (no) => stage.current?.focusNo(no));
   const building = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** 첫 그림 준비를 나눠 하는 중 (다음 조각 프레임) */
   const prepping = useRef(0);
@@ -429,11 +420,13 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
       onPanResponderGrant: (e) => {
         drag.current = { x: e.nativeEvent.locationX, y: e.nativeEvent.locationY, lastDx: 0 };
       },
+      // 지도가 안 그려진 동안(도는 표시 · 안드로이드에서 판을 다시 붙이는 중)엔 끌기 · 누르기를 받지 않아요 — 그 사이 끈 만큼 다시 그려질 때 훌쩍 돌았어요 (리뷰 2026-12-09)
       onPanResponderMove: (_, g) => {
-        stage.current?.drag(g.dx - drag.current.lastDx);
+        if (drawnNow.current) stage.current?.drag(g.dx - drag.current.lastDx);
         drag.current.lastDx = g.dx;
       },
       onPanResponderRelease: (_, g) => {
+        if (!drawnNow.current) return;
         if (Math.hypot(g.dx, g.dy) <= 6) stage.current?.tap(drag.current.x, drag.current.y);
         stage.current?.release();
       },

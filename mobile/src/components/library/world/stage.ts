@@ -205,25 +205,14 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     return found as FocusInfo | null;
   };
   /**
-   * 첫 그림 전(지도 준비 중 · 도는 표시)에 받은 열기 — 첫 그림을 그린 뒤에 열어요 (openWanted).
-   * 준비 중엔 합치기가 움직이는 것을 찾느라 ticks 를 여러 시각으로 돌려 봐서, 그때 시작한 팔로로 달리기가 엉뚱한 자리에 남았어요
-   * (리뷰 2026-12-09). 그래서 첫 그림 전엔 누르기 · 점프도 받지 않아요 (안 보이는 이름표 · 섬이 눌리지 않게)
+   * 번호로 열기 — 섬 번호를 누른 것과 같아요 (왼쪽 아래 이름 알약 · world-view 가 지도가 그려진 뒤에 불러요).
+   * 첫 그림 전엔 열기 · 누르기 · 점프 · 끌기를 받지 않아요: 준비 중엔 합치기가 움직이는 것을 찾느라 ticks 를 여러 시각으로 돌려 봐서,
+   * 그때 시작한 팔로로 달리기가 엉뚱한 자리에 남았어요 (리뷰 2026-12-09)
    */
-  let wantNo: number | null = null;
-  /** 번호로 열기 — 섬 번호를 누른 것과 같아요 (왼쪽 아래 이름 알약) */
   const focusNo = (no: number) => {
-    if (!started) {
-      wantNo = no;
-      return;
-    }
+    if (!started) return;
     const it = infoOf(no);
     if (it) focus(it);
-  };
-  const openWanted = () => {
-    if (wantNo === null) return;
-    const no = wantNo;
-    wantNo = null;
-    focusNo(no);
   };
   /**
    * 다음 장면으로 점프 (장면 연습을 다 끝내고 '다음 장면하러 가볼까요?'): 팔로로를 끝낸 장면(from) 옆에 놓고 다음 장면(to)으로 포물선 점프 · 카메라가 따라가요.
@@ -289,7 +278,6 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     spin = -(dx / w) * Math.PI;
   };
   const release = () => {
-    if (!started) return;
     spin *= 0.9;
   };
 
@@ -427,17 +415,20 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
   };
   // 첫 장면 바로 그리기 — 다음 프레임까지 빈 화면이 보이지 않게 (셰이더 · 텍스처도 이때 GPU 에 올라가요)
   const draw = () => {
-    ticks.forEach((f) => f(0));
-    host.onLabels?.(labels.map(({ spec }) => ({ spec })));
+    firstPose();
     if (!render()) return;
     shown();
   };
-  /** 그렸어요 (첫 그림 · 새 판에 붙인 첫 장): 그리기 고리를 돌리고, 첫 그림 전에 받은 열기를 해요 */
+  /** 첫 장 준비: 움직임을 0초 자리로 · 이름표를 world-view 에 알려요 (draw · 준비 중에 판이 바뀌어 rebind 가 첫 장을 그릴 때) */
+  const firstPose = () => {
+    ticks.forEach((f) => f(0));
+    host.onLabels?.(labels.map(({ spec }) => ({ spec })));
+  };
+  /** 그렸어요 (첫 그림 · 새 판에 붙인 첫 장): 그리기 고리를 돌려요 · 이제 누르기 · 열기를 받아요 */
   const shown = () => {
     started = true;
     report();
     wake();
-    openWanted();
   };
   /**
    * 첫 그림 전에 나눠서 할 일 — 텍스처 하나씩(폰: 이때 soft-canvas 가 칠해요) GPU 에 올리고, 마지막에 셰이더 준비.
@@ -475,8 +466,10 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     host.gl = next;
     r = makeRenderer(next);
     alive = true;
+    // 준비 중에 판이 바뀌면 world-view 가 남은 준비를 그만두고 여기서 첫 그림을 그려요 → draw 처럼 0초 자리 · 이름표도
+    // (전엔 이름표 없이 떴어요 · 안드로이드에서 준비 중에 앱을 내렸다 오면 · 리뷰 2026-12-09)
+    if (!started) firstPose();
     if (!render()) return;
-    // 준비 중에 판이 바뀌면 world-view 가 남은 준비를 그만두고 여기서 첫 그림을 그려요 → 기다리던 열기도 이제
     shown();
   };
   /**
