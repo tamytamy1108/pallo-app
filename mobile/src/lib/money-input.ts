@@ -39,7 +39,8 @@ export const limitChars = (prev: string, next: string, max: number) => {
  * 로마자는 반각(아이폰: あさごはn)과 전각(안드로이드 Gboard: あさごはんｄ) 둘 다 — 전각을 빼먹어 'です' 가 'えう' 로 쳐졌어요 (2026-12-08 안드로이드 에뮬레이터).
  */
 export const JA_READING_END = /[ぁ-ゖァ-ヺーa-zA-Z'ａ-ｚＡ-Ｚ＇]+$/;
-const KANA = /[ぁ-ゖァ-ヺ]/;
+/** 가나 한 글자 (히라가나 · 가타카나) */
+export const KANA = /[ぁ-ゖァ-ヺ]/;
 
 /** 칸을 떠날 때: 한도까지 (이모지도 한 글자) */
 export const clipChars = (v: string, max: number) => ([...v].length > max ? [...v].slice(0, max).join('') : v);

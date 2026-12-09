@@ -65,6 +65,11 @@ describe('챌린지 카드 문구 칸 (cleanChallengeCardWord)', () => {
     expect(cleanChallengeCardWord('ごはんwalk', true)).toBe('ごはんWALK');
     expect(cleanChallengeCardWord('あさごはんｄ', true)).toBe('あさごはん');
   });
+
+  it('일본어 반복 부호 · 문장부호도 받아요 (日々 가 日 로 바뀌었어요 · 리뷰 2026-12-09)', () => {
+    expect(cleanChallengeCardWord('日々、人々。', true)).toBe('日々、人々。');
+    expect(cleanChallengeCardWord('〆切')).toBe('〆切');
+  });
 });
 
 describe('작은 칸은 만든 카드 첫 줄만 (smallCardWords · 2026-12-07)', () => {

@@ -10,7 +10,7 @@ import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
 import { createStore } from '@/lib/store';
 import { posterLineWidth } from '@/lib/glyph-widths';
-import { JA_READING_END } from '@/lib/money-input';
+import { JA_READING_END, KANA } from '@/lib/money-input';
 import { exprCard, exprFrom, type SavedExpression } from '@/state/expressions';
 import { getMe } from '@/state/me';
 import { dayKey } from '@/state/today-goal';
@@ -289,14 +289,15 @@ export const posterBg = (p: Challenge) => p.pbg ?? (p.bg === 'sk' ? CH_C.sky : C
  * 한글이 안 쳐졌어요 → 한글 · 일본어도 받아요 (사용자 요청 2026-12-09). 만든 카드(card-art)는 한글 · 일본어를 글자 종류별 글꼴로 그려요 (lib/script-fonts).
  * 한글은 치는 동안의 낱자(ㄱ · ㅏ — 호환 자모 · 첫가끝 자모)도 받아야 조합이 돼요.
  */
-const cardKeep = (t: string) => t.toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÜÑ ¡¿&:!?'’.\-ᄀ-ᇿㄱ-ㆎ가-힣぀-ヿ㐀-鿿ｦ-ﾟ]/g, '');
+// 한글 · 일본어 범위는 lib/glyph-widths HANGUL · JAPANESE 와 같게 + 일본어 문장부호 、。 · 반복 부호 々 〆 (日々 가 日 로 바뀌었어요 · 리뷰 2026-12-09)
+const cardKeep = (t: string) => t.toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÜÑ ¡¿&:!?'’.\-ᄀ-ᇿㄱ-ㆎ가-힣぀-ヿ㐀-鿿ｦ-ﾟ、-〆]/g, '');
 /**
  * 일본어 자판으로 치는 중: 줄 끝 가나 읽기 + 로마자(あさごはn · 안드로이드는 전각 あさごはんｄ)는 그대로 둬요 —
  * 대문자로 바꾸면 'あS' 가 되어 변환이 안 됐어요 (2026-12-09 imeja 점검). 칸을 떠날 때(done) 전부 다듬어요.
  */
 export const cleanChallengeCardWord = (t: string, done = false) => {
   const run = done ? null : t.match(JA_READING_END);
-  if (!run || !/[ぁ-ゖァ-ヺ]/.test(run[0])) return cardKeep(t);
+  if (!run || !KANA.test(run[0])) return cardKeep(t);
   return cardKeep(t.slice(0, run.index)) + run[0];
 };
 /** chPw: 카드 문구 */
