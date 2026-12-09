@@ -1,25 +1,29 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 
 import { popupsQuery } from '@/api/queries';
-import { LaunchPopup } from '@/components/home/launch-popup';
+import { useNoticePopups } from '@/components/home/launch-popup';
 import { LAUNCH_POPUPS } from '@/data/home';
 
+import { engineStory } from '../_support/popup-engine';
 import { behindSheet, homeDevice, withNote } from './_home';
 
 const KEY = popupsQuery().queryKey;
 // 가짜 팝업은 노출 종료(publishUntil)가 지나면 안 떠서, 스토리는 먼 날짜로 고정
 const FAR = LAUNCH_POPUPS.map((p) => ({ ...p, publishUntil: '2099-12-31T00:00:00Z' }));
 
+const engine = engineStory(useNoticePopups);
+
 /**
- * 앱 시작 팝업 — 0.9초 뒤 뜬다. 여러 개면 ‹ › · 점, '오늘은 그만 보기'.
- * 주의: 앱을 켠 뒤 한 번만 뜨는 값(모듈 변수 shownOnce)이 있어, 이 카탈로그 탭에서 팝업을 한 번 본 뒤 다른 팝업 스토리로 옮기면 안 뜬다 — 새로고침하면 다시 뜬다.
+ * 앱 시작 팝업 — 팝업 엔진 차례에 뜬다 (앱을 켠 뒤 한 번). 여러 개면 ‹ › · 점, '오늘은 그만 보기'.
+ * 스토리마다 엔진의 '한 번 띄움' 기록을 비워서, 다른 스토리로 옮겨도 다시 뜬다.
  */
 const meta = {
   title: 'Home/LaunchPopup',
-  component: LaunchPopup,
+  component: engine.component,
+  parameters: engine.parameters,
   decorators: [behindSheet],
-  beforeEach: homeDevice(),
-} satisfies Meta<typeof LaunchPopup>;
+  beforeEach: [engine.beforeEach, homeDevice()],
+} satisfies Meta<typeof engine.component>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

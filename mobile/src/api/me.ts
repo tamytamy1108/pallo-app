@@ -6,7 +6,6 @@ import { devProfile } from '@/lib/dev-profile';
 import { getMe as readMeStore, myBranches, updateMe as writeMeStore, type Me } from '@/state/me';
 import { finishOnboarding, getOnboarding } from '@/state/onboarding';
 
-import type { LoginProvider } from './auth';
 import { http } from './client';
 import { apiConfig } from './config';
 import { mock } from './mock';
@@ -75,18 +74,6 @@ export function patchMe(patch: MePatch): Promise<Pick<Me, 'name' | 'bio'>> {
   return http
     .patch<MeResponse>('/me', { nickname: patch.name, bio: patch.bio })
     .then((r) => ({ name: r.nickname, bio: r.bio ?? '' }));
-}
-
-/** 5 POST /me/auth-providers/:provider — 연결 */
-export function linkProvider(provider: LoginProvider, providerToken = ''): Promise<void> {
-  if (apiConfig.useMock) return mock('linkProvider', () => undefined);
-  return http.post(`/me/auth-providers/${provider}`, { providerToken });
-}
-
-/** 5 DELETE /me/auth-providers/:provider — 해제 (마지막 하나면 서버가 last_provider 로 거절) */
-export function unlinkProvider(provider: LoginProvider): Promise<void> {
-  if (apiConfig.useMock) return mock('unlinkProvider', () => undefined);
-  return http.delete(`/me/auth-providers/${provider}`);
 }
 
 /**

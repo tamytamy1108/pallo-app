@@ -171,17 +171,23 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
   const [labels, setLabels] = useState<LabelSpec[]>([]);
   const [zoomed, setZoomed] = useState(false);
   const [focus, setFocus] = useState<FocusInfo | null>(null);
-  // 왼쪽 아래 이름 알약을 누르면 (보이는 이 지도만) 그 정류장을 열어요
-  const ask = mapGlass.useStore((s) => s.ask);
-  useEffect(() => {
-    if (ask && ask.id === id && active && visible) stage.current?.focusNo(ask.no);
-  }, [ask, id, active, visible]);
   const xy = useSharedValue<number[]>([]);
   const rider = useSharedValue<number[]>([]);
   const zoomedNow = useRef(false);
   // 첫 장면을 그렸어요 (그 전엔 이름표 · 팔로로를 숨기고, 바깥 library-world 가 도는 표시를 띄워요)
   const [drawn, setDrawn] = useState(false);
   const drawnNow = useRef(false);
+  // 왼쪽 아래 이름 알약을 누르면 (보이는 이 지도만) 그 정류장을 열어요 — 누를 때마다 한 번만, 이 지도가 생긴 뒤 누른 것만 (2D 지도와 같아요).
+  // 전엔 알약 요청이 남아 있어서 스크롤로 지도가 다시 보이거나 탭을 오갈 때마다 닫은 카드가 또 열렸어요 (리뷰 2026-12-09).
+  // 지도를 아직 만들기 전이면 기다렸다가 그려지면(drawn) 열어요 · 그리기 전이면 stage 가 첫 그림 뒤에 열어요 (focusNo)
+  const ask = mapGlass.useStore((s) => s.ask);
+  const askDone = useRef(mapGlass.get().ask?.at ?? 0);
+  useEffect(() => {
+    const s = stage.current;
+    if (!s || !ask || ask.id !== id || !active || !visible || ask.at === askDone.current) return;
+    askDone.current = ask.at;
+    s.focusNo(ask.no);
+  }, [ask, id, active, visible, drawn]);
   const building = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** 첫 그림 준비를 나눠 하는 중 (다음 조각 프레임) */
   const prepping = useRef(0);

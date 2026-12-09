@@ -1,14 +1,14 @@
 import { Image } from 'expo-image';
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
-import Animated, { css, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { useIsDone, useSavedPos } from '@/state/progress';
-import { LayerModal } from '@/components/ui/sheet-stack';
+import { Popup } from '@/components/ui/popup';
 import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 
 import { CLOSE_PATH, LineIcon } from './icons';
@@ -40,8 +40,6 @@ export function StopPopup({
   onGo: (mode: StartMode) => boolean | void;
 }) {
   const still = useReducedMotion();
-  const [shown, setShown] = useState<Step | null>(step);
-  const p = useSharedValue(0);
   const burst = useStartBurst();
   const goRef = useRef<ViewInstance>(null);
   const restartRef = useRef<ViewInstance>(null);
@@ -50,36 +48,13 @@ export function StopPopup({
   const pos = useSavedPos(stepKeyText);
   const resume = pos !== undefined;
 
-  // 팝업에 보일 단계: 닫히는 동안에도 그대로 남겨요
-  if (step && step !== shown) setShown(step);
-
-  useEffect(() => {
-    if (step) {
-      p.set(0);
-      p.set(withTiming(1, { duration: still ? 0 : 250 }));
-    }
-  }, [step, still, p]);
-
-  const close = () => {
-    p.set(withTiming(0, { duration: still ? 0 : 200 }));
-    setTimeout(onClose, still ? 0 : 200);
-  };
-
-  // .np-m: 바탕 .2초 · .np-c: cubic-bezier(.3, 1.4, .5, 1) .25초로 톡 커지며 (투명도는 .15초)
-  const dim = useAnimatedStyle(() => ({ opacity: p.get() }));
-  const card = useAnimatedStyle(() => ({ opacity: Math.min(p.get() * 1.7, 1), transform: [{ scale: 0.9 + 0.1 * POP(p.get()) }] }));
-
-  if (!shown) return null;
+  // 바탕 · 카드 틀 · 톡 커지는 움직임 · 닫힘 움직임은 공통 Popup (프로토타입 .np-m · .np-c)
+  if (!step) return null;
+  const shown = step;
   return (
-    <LayerModal visible={!!step} transparent animationType="none" onRequestClose={close} statusBarTranslucent>
-      <View style={styles.root}>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.dim, dim]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="닫기" />
-        </Animated.View>
-        <Animated.View style={[styles.cardWrap, burst.cardStyle]}>
-        <Animated.View style={[styles.cardWrap, card]} accessibilityViewIsModal accessibilityLabel={shown.title}>
-          <View style={styles.shadow} />
-          <View style={styles.card}>
+    <Popup look="start" label={shown.title} onClose={onClose} cardStyle={styles.card} outerStyle={burst.cardStyle} overlay={burst.layer}>
+      {(close) => (
+          <>
             <Animated.View ref={charRef} style={[styles.charWrap, burst.charStyle]}>
               <Image
                 source={done && !resume ? require('@/assets/characters/c-tilted-yellow.png') : require('@/assets/characters/c-upright-yellow.png')}
@@ -124,16 +99,11 @@ export function StopPopup({
                 {step ? <StartShine /> : null}
               </View>
             )}
-          </View>
-        </Animated.View>
-        </Animated.View>
-        {burst.layer}
-      </View>
-    </LayerModal>
+          </>
+      )}
+    </Popup>
   );
 }
-
-const POP = Easing.bezierFn(0.3, 1.4, 0.5, 1);
 
 /** npPt 1.8초: 포인트가 살짝 위아래로 */
 const bob = css.keyframes({ '0%, 100%': { transform: [{ translateY: 0 }] }, '50%': { transform: [{ translateY: -2 }] } });
@@ -149,11 +119,8 @@ function PointBob({ xp, still }: { xp: number; still: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  dim: { backgroundColor: 'rgba(30,26,43,0.5)' },
-  cardWrap: { width: '100%', maxWidth: 320 },
-  shadow: { position: 'absolute', left: 0, right: 0, top: 6, bottom: -6, borderRadius: 28, backgroundColor: Colors.ink },
-  card: { alignItems: 'stretch', gap: 6, paddingHorizontal: 20, paddingBottom: 16, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 28, backgroundColor: Colors.white },
+  // 틀(테두리 · 모서리 · 그림자 · 바탕)은 공통 Popup look='start'
+  card: { alignItems: 'stretch', gap: 6, paddingHorizontal: 20, paddingBottom: 16 },
   charWrap: { alignSelf: 'center', marginTop: -54, marginBottom: 2 },
   char: { width: 112, height: (112 * 306) / 480 },
   charTilted: { width: 112, height: (112 * 350) / 480 },

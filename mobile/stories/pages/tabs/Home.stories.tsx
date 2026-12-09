@@ -1,11 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import { userEvent, within } from 'storybook/test';
 
-import { popupsQuery } from '@/api/queries';
 import HomeScreen from '@/app/(app)/(tabs)/home';
 import { applyDevMe } from '@/components/home/dev';
 import { markAllNotiRead } from '@/components/home/noti-state';
-import { LAUNCH_POPUPS } from '@/data/home';
 import { receiveLinkResult } from '@/state/link-events';
 import { updateMe } from '@/state/me';
 import { markDone } from '@/state/progress';
@@ -18,7 +16,7 @@ import { homeDevice, NO_POPUPS, todayQuery, unitStepKeys } from '../../home/_hom
 /**
  * 홈 탭 (/) — 로고 · 알림 종 → 인사 → 공지 띠 → 오늘 스터디 카드 → 스터디 맵 → 라운지 미리보기.
  * 오늘 스터디 카드 자리는 회원 유형에 따라 다르고(회원 · 연동 대기 · 연동 안 됨 = 출석 카드, 체험 = 체험 카드, 비회원 = 둘러보기),
- * 회원 출석 카드는 시각 · 출석 상태에 따라 다르다. 시작 팝업은 LaunchPopup 스토리에서만 띄운다.
+ * 회원 출석 카드는 시각 · 출석 상태에 따라 다르다. 시작 팝업은 팝업 엔진(앱 루트)이 띄워서 Home/LaunchPopup 스토리에서 본다.
  */
 const meta = {
   title: 'Pages/Tabs/Home',
@@ -75,10 +73,6 @@ export const TrialAfter: Story = { globals: { userKind: 'trial' }, parameters: {
 /** 둘러보는 비회원 — 둘러보기 카드 · 맵 둘째 챕터부터 잠김 */
 export const Guest: Story = { globals: { userKind: 'guest' } };
 
-/** 앱을 켰을 때 시작 팝업 (0.9초 뒤 · 두 개) */
-export const LaunchPopup: Story = {
-  parameters: { queries: [[popupsQuery().queryKey, LAUNCH_POPUPS.map((p) => ({ ...p, publishUntil: '2099-12-31T00:00:00Z' }))]] },
-};
 /** 불러오는 중 — 공지 띠 · 라운지 칸은 아직 없음 (나머지는 그대로) */
 export const Loading: Story = { parameters: { queries: [], api: { delayMs: LOADING_FOREVER } } };
 /** 오류 — 공지 띠 · 라운지 칸 · 팝업이 빠짐 (나머지는 그대로) */

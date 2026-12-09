@@ -87,26 +87,60 @@ it('멈춘 채로 첫 그림을 그리면 한 번 보고 쉬어요', () => {
   expect(pending()).toBe(0);
 });
 
-it('첫 그림 전엔 누르기 · 점프를 받지 않고, 이름 알약 열기는 첫 그림 뒤에 열어요 (준비 중 합치기가 ticks 를 돌려 봐요)', () => {
-  const { s, host } = makeStage(false);
+/** 정류장 하나 (2번 · 카메라 앞) — 열면 host.onFocus(info) · 팔로로 달리기는 s.onFocus(info) */
+function withStop() {
+  const made = makeStage(false);
   const stop = new THREE.Object3D();
   const info = { n: '카페', st: 'cur', no: 2, at: new THREE.Vector3(1, 0, 1) };
   stop.userData.info = info;
-  s.sc.add(stop);
+  made.s.sc.add(stop);
   const shown = jest.fn();
   const ran = jest.fn();
-  host.onFocus = shown;
-  s.onFocus = ran;
+  made.host.onFocus = shown;
+  made.s.onFocus = ran;
+  return { ...made, info, shown, ran };
+}
+
+it('첫 그림 전엔 누르기 · 점프 · 다가가기 · 끌기를 받지 않아요 (준비 중 합치기가 ticks 를 돌려 봐요 · 도는 표시 위에서 끈 만큼 지도가 돌았어요)', () => {
+  const { s, shown, ran } = withStop();
   s.tap(195, 422);
   expect(s.hop(1, 2)).toBe(0);
   s.dive(2);
-  s.focusNo(2);
+  s.drag(120);
+  s.release();
+  s.draw();
+  const at = s.cam.position.clone();
+  for (let k = 0; k < 30; k++) tick();
   expect(shown).not.toHaveBeenCalled();
   expect(ran).not.toHaveBeenCalled();
+  expect(s.cam.zoom).toBe(1);
+  expect(s.cam.position.distanceTo(at)).toBeLessThan(1e-9);
+});
+
+it('첫 그림 전에 누른 이름 알약은 첫 그림을 그린 뒤 한 번 열어요', () => {
+  const { s, info, shown, ran } = withStop();
+  s.focusNo(2);
+  expect(shown).not.toHaveBeenCalled();
   s.draw();
   expect(shown).toHaveBeenCalledWith(info);
   expect(ran).toHaveBeenCalledTimes(1);
   expect(ran).toHaveBeenCalledWith(info);
+  for (let k = 0; k < 5; k++) tick();
+  expect(ran).toHaveBeenCalledTimes(1);
+});
+
+it('준비 중에 새 판에 붙여 그려도(rebind) 기다리던 열기를 하고, 나중에 다시 붙일 땐(resume) 또 열지 않아요', () => {
+  const { s, info, shown, ran } = withStop();
+  s.focusNo(2);
+  s.rebind(fakeGl());
+  expect(shown).toHaveBeenCalledWith(info);
+  expect(ran).toHaveBeenCalledTimes(1);
+  s.park();
+  s.resume(fakeGl());
+  // 다시 붙일 땐 카드를 닫고(null) 처음 자리로 — 정류장은 또 열지 않아요
+  expect(shown).toHaveBeenLastCalledWith(null);
+  expect(shown.mock.calls.filter(([x]) => x === info)).toHaveLength(1);
+  expect(ran).toHaveBeenCalledTimes(1);
 });
 
 it('내려놓으면 그만 · 새 판에 다시 붙이면 이어서 돌아요', () => {

@@ -711,6 +711,35 @@ const SIT_RAW = ['noTextMatch', '\\bundefined\\b|\\bNaN\\b|\\[object Object\\]',
 const SIT_BAND_VISIBLE = ['js', "(() => { const c = document.querySelector('[data-testid=focus-card]'); if (!c) return '아래 카드가 없어요'; const r = c.getBoundingClientRect(); const bar = innerHeight - 12 - 62; return r.bottom + 4 <= bar || '아래 카드 끝 ' + Math.round(r.bottom) + ' 이 탭 바 위 끝 ' + bar + ' 에 가려요'; })()"];
 const langKo = (m) => (m.lang === 'ja' ? '일본어' : '영어');
 
+// 이름 알약으로 연 카드를 닫은 뒤 지도를 스크롤로 내렸다 올려도 카드가 다시 열리지 않아요
+// (리뷰 2026-12-09 — 전엔 알약 요청이 남아서 지도가 다시 보일 때마다 닫은 카드가 또 열렸어요 · world-view askDone)
+{
+  const m = SIT_MAPS[0];
+  const pillGone = (why) => ['js', `(() => { if (document.querySelector('[data-testid=sit-pill]')) throw new Error(${JSON.stringify(why)}); })()`];
+  const pillBack = (why) => ['js', `(() => { if (!document.querySelector('[data-testid=sit-pill]')) throw new Error(${JSON.stringify(why)}); })()`];
+  SCENARIOS.push({
+    id: 'sitmap-pill-once',
+    title: `${langKo(m)} ${m.title}: 이름 알약 → 카드 → 바다를 눌러 닫기 → 지도 아래로 내렸다 올려도 카드가 다시 안 열려요`,
+    who: 'linked',
+    path: '/library',
+    widths: [390],
+    steps: [
+      ...sitOpen(m),
+      ['tapId', 'sit-pill', { wait: 2000 }],
+      pillGone('이름 알약을 눌러도 카드가 안 열렸어요'),
+      // 알약을 누르면 그 정류장으로 다가가요 — 왼쪽 위는 바다 (누르면 처음 자리로 · 카드 닫힘)
+      ['tapIn', 'lib-world', { fx: 0.12, fy: 0.1, wait: 1500 }],
+      pillBack('지도 빈 곳(바다)을 눌러도 카드가 안 닫혔어요'),
+      ['scroll', 900],
+      ['wait', 1200],
+      ['scroll', -900],
+      ['wait', 1500],
+      ['shot', 'after'],
+    ],
+    expect: [['visibleId', 'sit-pill'], SIT_RAW, ...BASIC],
+  });
+}
+
 for (const m of SIT_MAPS) {
   SCENARIOS.push(
     {

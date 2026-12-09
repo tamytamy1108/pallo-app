@@ -397,9 +397,6 @@ export const SETTINGS_DEFAULT = {
 export type Settings = typeof SETTINGS_DEFAULT;
 export const PROFILE_SCOPES = ['전체 공개', '같은 지점만', '함께한 모임 멤버만'];
 
-/** 간편 로그인 연결 (프로토타입 LOGINS) */
-export const LOGINS_DEFAULT: Record<string, boolean> = { 카카오: true, 애플: false, 구글: false };
-
 export const OSS_LICENSES: [string, string][] = [['Noto Sans KR', 'SIL Open Font License 1.1'], ['Unbounded', 'SIL Open Font License 1.1'], ['React Native', 'MIT'], ['Lottie', 'Apache 2.0']];
 
 // ---------- 이용권 사용 내역 ----------

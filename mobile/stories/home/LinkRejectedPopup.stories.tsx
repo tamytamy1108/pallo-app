@@ -3,11 +3,13 @@ import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import { setMockLinkRequests, type LinkRequest } from '@/api/branch-link';
 import { mockBranchSummary } from '@/api/branch-summary';
 import { branchSummaryQuery } from '@/api/queries';
-import { LinkRejectedPopup } from '@/components/home/link-rejected-popup';
+import { useLinkRejectedPopups } from '@/components/home/link-rejected-popup';
 
+import { engineStory } from '../_support/popup-engine';
 import { behindSheet, homeDevice, withNote } from './_home';
 
 const KEY = branchSummaryQuery().queryKey;
+const engine = engineStory(useLinkRejectedPopups);
 
 const row = (over: Partial<LinkRequest>): LinkRequest => ({
   id: 'r1',
@@ -36,16 +38,17 @@ const withRequests = (rows: LinkRequest[]): Pick<Story, 'parameters' | 'beforeEa
 });
 
 /**
- * 지점 연동 반려 팝업 — 홈에 들어오고 0.5초 뒤 뜬다. 반려 사유 · [확인]. 바깥을 눌러도 안 닫힌다.
+ * 지점 연동 반려 팝업 — 팝업 엔진 차례에 뜬다 (다른 알림 팝업보다 먼저). 반려 사유 · [확인]. 바깥을 눌러도 안 닫힌다.
  * 데이터는 요약의 rejectedLinks (확인 안 한 · 다시 요청 안 한 반려를 서버가 골라 줌).
  * [확인]을 누르면 확인한 것으로 남아 다시 안 뜬다 (여러 건이면 다음 것). 다시 보려면 스토리를 다시 연다.
  */
 const meta = {
   title: 'Home/LinkRejectedPopup',
-  component: LinkRejectedPopup,
+  component: engine.component,
+  parameters: engine.parameters,
   decorators: [behindSheet],
-  beforeEach: homeDevice(),
-} satisfies Meta<typeof LinkRejectedPopup>;
+  beforeEach: [engine.beforeEach, homeDevice()],
+} satisfies Meta<typeof engine.component>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

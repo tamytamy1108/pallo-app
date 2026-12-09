@@ -246,7 +246,7 @@ export function LibraryWorld({ world, warm = [], onOpen, visible = true, hop, on
 
   return (
     <Raised radius={26}>
-      <View style={styles.box}>
+      <View testID="lib-world" style={styles.box}>
         {layers.map((l) => {
           const role: Role = l.key === top ? 'top' : l.key === under ? 'under' : 'idle';
           return (

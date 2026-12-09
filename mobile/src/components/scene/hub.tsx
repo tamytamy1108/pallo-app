@@ -15,7 +15,7 @@ import { SCENE_STEPS, SCENE_TIERS, sceneIdOf, sceneListenItems, sceneStepKey, sc
 import { isDone, useDoneCount, useIsDone, useSavedPos } from '@/state/progress';
 import { useLearnPrefs } from '@/state/learn-prefs';
 import { Sheet } from '@/components/ui/sheet';
-import { LayerModal } from '@/components/ui/sheet-stack';
+import { Popup } from '@/components/ui/popup';
 import { NoJaRuby } from '@/components/ui/ja-ruby';
 import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 
@@ -407,13 +407,10 @@ export function StepPopup({
   if (!step) return null;
   const resume = pos != null;
   return (
-    <LayerModal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.npDim}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="닫기" />
-        <Animated.View style={[styles.npWrap, burst.cardStyle]}>
-        <Drop dy={6} radius={28} style={styles.npWrap}>
-          <View style={styles.np} accessibilityLabel={stepTitle(step)}>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" style={styles.npX} hitSlop={6}>
+    <Popup look="start" label={stepTitle(step)} onClose={onClose} cardStyle={styles.np} outerStyle={burst.cardStyle} overlay={burst.layer}>
+      {(close) => (
+          <>
+            <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="닫기" style={styles.npX} hitSlop={6}>
               <XMark size={18} w={2.8} />
             </Pressable>
             <Animated.View ref={charRef} style={[styles.npImgWrap, burst.charStyle]}>
@@ -462,12 +459,9 @@ export function StepPopup({
                 </Pressable>
               </View>
             ) : null}
-          </View>
-        </Drop>
-        </Animated.View>
-        {burst.layer}
-      </View>
-    </LayerModal>
+          </>
+      )}
+    </Popup>
   );
 }
 
@@ -524,10 +518,9 @@ const styles = StyleSheet.create({
   dotOn: { backgroundColor: STAGE_PINK },
   txS: { marginTop: 2, fontFamily: Font.body700, fontSize: 12, lineHeight: 17 },
   st: { fontFamily: Font.body900, fontSize: 12, lineHeight: 17 },
-  npDim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: 'rgba(30,26,43,0.5)' },
-  npWrap: { width: '100%', maxWidth: 320 },
   // 안쪽 여백: 양옆 20 · 버튼 몸통 → 카드 끝 20 (노랑 버튼 그림자 4는 이 안에 그려져 그림자 → 끝 16) · 위는 팔로 발끝 아래 16 — 위아래 · 좌우가 같은 결로 (사용자 요청 2026-12-05)
-  np: { alignItems: 'stretch', gap: 6, paddingHorizontal: 20, paddingBottom: 20, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 28, backgroundColor: Colors.white },
+  // 틀(테두리 · 모서리 · 그림자 · 바탕)은 공통 Popup look='start'
+  np: { alignItems: 'stretch', gap: 6, paddingHorizontal: 20, paddingBottom: 20 },
   npX: { position: 'absolute', top: 12, right: 12, width: 34, height: 34, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   // 팔로는 카드 위 선 위에 서요 (발끝이 선에 닿기만 · 선을 넘거나 선에 잘리지 않게 — 캐릭터는 테두리 안/밖 한쪽에만 · 점검 2026-12-05)
   npImgWrap: { alignSelf: 'center', marginTop: -92, marginBottom: 2 },

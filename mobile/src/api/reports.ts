@@ -30,7 +30,7 @@ export type ReportCreate = {
   targetId?: string | null;
   /** 앱에 보이던 대상 이름 */
   targetName: string;
-  /** 대상 사용자 코드를 알면 (라운지 피드는 아직 목업이라 모름) */
+  /** 대상 사용자 코드를 알면 (서버 글 · 댓글 · 프로필은 알아요. 기기에만 있는 예시 글 — 스토리 · 해외 동행 — 은 몰라서 비워요) */
   targetUserCode?: string | null;
   detail?: string | null;
 };

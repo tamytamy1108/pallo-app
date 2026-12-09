@@ -244,7 +244,7 @@ describe('mergeStatic', () => {
     expect(Object.getOwnPropertyDescriptor(sign, 'visible')).toMatchObject({ value: true, writable: true });
   });
 
-  describe('한 덩어리 안에서 같은 꼭짓점 묶음을 12번 넘게 쓰는 큰 메시(구름 공)', () => {
+  describe('한 덩어리 안에서 같은 꼭짓점 묶음을 12번 이상 쓰는 큰 메시(구름 공)', () => {
     const BALL = new THREE.SphereGeometry(1, 16, 12); // 꼭짓점 221
     const cloud = (n: number, place: (m: THREE.Mesh, i: number) => void = () => {}) => {
       const sc = new THREE.Scene();
@@ -313,5 +313,110 @@ describe('mergeStatic', () => {
       expect(m).not.toBeInstanceOf(THREE.InstancedMesh);
       expect(other.parent).toBeNull();
     });
+
+    test('그리기 값(그림자 · 순서 · 잘라내기 · 레이어) · 배경 누르기를 원래 메시대로 옮겨요', () => {
+      const { sc } = cloud(12, (m) => {
+        m.castShadow = true;
+        m.receiveShadow = false;
+        m.renderOrder = 3;
+        m.frustumCulled = false;
+        m.layers.set(2);
+      });
+      const g = sc.children[0];
+      delete g.userData.info;
+      g.userData.bg = 1;
+      mergeStatic(stageOf(sc));
+      const [m] = meshesIn(sc) as THREE.InstancedMesh[];
+      expect(m).toBeInstanceOf(THREE.InstancedMesh);
+      expect([m.castShadow, m.receiveShadow, m.renderOrder, m.frustumCulled, m.layers.mask]).toEqual([true, false, 3, false, 1 << 2]);
+      expect(m.userData.bg).toBe(1);
+      expect(m.userData.info).toBeUndefined();
+    });
+
+    test('외곽선 있는 구름이 움직이는 섬 안에 있으면 몸 · 외곽선 InstancedMesh 둘을 섬 자식으로 · 둘레 공이 공을 다 덮고 누르는 거리도 그대로', () => {
+      const sc = new THREE.Scene();
+      const island = new THREE.Group();
+      island.position.set(1, 2, 3);
+      island.userData.info = { no: 4 };
+      const mat = toon(0xffffff);
+      const balls = Array.from({ length: 12 }, (_, i) => {
+        const m = new THREE.Mesh(BALL, mat);
+        m.position.set(i * 3, 0, 0);
+        m.rotation.set(0.3 * i, 0.2, 0.1);
+        m.scale.set(1.5, 0.55, 1.05); // 돌리고 늘이기만 (기울임 없음)
+        const ink = new THREE.Mesh(BALL, inkMat);
+        ink.scale.setScalar(1.05);
+        m.add(ink);
+        island.add(m);
+        return m;
+      });
+      sc.add(island);
+      sc.updateMatrixWorld(true);
+      const ray = () => new THREE.Raycaster(new THREE.Vector3(1 + 33, 2.1, 20), new THREE.Vector3(0, 0, -1));
+      const first = () => ray().intersectObjects(sc.children, true).filter((q) => (q.object as THREE.Mesh).material !== inkMat)[0];
+      const before = first();
+      mergeStatic(stageOf(sc, [(t) => (island.position.y = 2 + Math.sin(t) * 0.1)]));
+      const inst = meshesIn(sc).filter((m): m is THREE.InstancedMesh => m instanceof THREE.InstancedMesh);
+      expect(inst).toHaveLength(2);
+      expect(inst.every((m) => m.parent === island)).toBe(true);
+      expect(inst.filter((m) => m.material === inkMat)).toHaveLength(1);
+      sc.updateMatrixWorld(true);
+      expect(first().distance).toBeCloseTo(before.distance, 5);
+      const bs = inst[0].boundingSphere as THREE.Sphere;
+      balls.forEach((b) => expect(bs.containsPoint(b.position)).toBe(true));
+    });
+
+    test('꼭짓점이 적은 묶음(상자 24개 < 120)은 여러 번 써도 그냥 옮겨 담기로', () => {
+      const sc = new THREE.Scene();
+      const geo = new THREE.BoxGeometry();
+      const mat = toon(0xffffff);
+      for (let i = 0; i < 14; i++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.x = i * 2;
+        sc.add(m);
+      }
+      mergeStatic(stageOf(sc));
+      const out = meshesIn(sc);
+      expect(out).toHaveLength(1);
+      expect(out[0]).not.toBeInstanceOf(THREE.InstancedMesh);
+    });
+  });
+
+  test('visible 을 찾다가 틱이 오류를 내도 모든 visible 을 처음대로 · 숨은 메시는 숨은 채로 (합치지 않아요)', () => {
+    const sc = new THREE.Scene();
+    const mat = toon(0xff0000);
+    const hidden = new THREE.Mesh(new THREE.BoxGeometry(), mat);
+    hidden.visible = false;
+    const a = new THREE.Mesh(new THREE.BoxGeometry(), mat);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(), mat);
+    b.position.x = 3;
+    sc.add(hidden, a, b);
+    let calls = 0;
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    // 두 번째 틱 = 첫 시각에 visible 을 거꾸로 해 두고 다시 돌리는 차례
+    const report = mergeStatic(
+      stageOf(sc, [
+        () => {
+          calls += 1;
+          if (calls === 2) throw new Error('tick');
+        },
+      ]),
+    );
+    warn.mockRestore();
+    expect(report).toBeNull();
+    expect(hidden.visible).toBe(false);
+    expect(a.visible && b.visible && sc.visible).toBe(true);
+    expect(meshesIn(sc)).toHaveLength(3);
+  });
+
+  test('숨은 메시는 합친 뒤에도 숨은 채로 그 자리에 (합치지 않아요)', () => {
+    const sc = new THREE.Scene();
+    const mat = toon(0xff0000);
+    const hidden = new THREE.Mesh(new THREE.BoxGeometry(), mat);
+    hidden.visible = false;
+    sc.add(hidden, box(0xff0000, -2), box(0xff0000, 2));
+    mergeStatic(stageOf(sc));
+    expect(hidden.visible).toBe(false);
+    expect(hidden.parent).toBe(sc);
   });
 });

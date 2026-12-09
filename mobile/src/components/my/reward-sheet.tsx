@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { AvatarStage } from '@/components/character/avatar';
@@ -14,6 +14,7 @@ import { haptic, sfx } from '@/lib/feedback';
 import { cloneAvatar, useMyAvatar } from '@/state/avatar';
 import { useMarkRewardSeen, useRewardBook } from '@/api/use-rewards';
 import { eul } from '@/state/rewards';
+import { requestPopup } from '@/state/popup-engine';
 
 /** 보상 아이템을 입혀 본 모습 (배경은 'bg:' 키) */
 export function wearReward(a: Avatar, keys: readonly string[]): Avatar {
@@ -27,26 +28,33 @@ export function wearReward(a: Avatar, keys: readonly string[]): Avatar {
 }
 
 /**
- * 시즌 보상을 받았을 때 한 번 뜨는 창 (앱 어디서든 · app/_layout 에 붙어 있어요).
+ * 시즌 보상을 받았을 때 한 번 뜨는 창 — 팝업 엔진(state/popup-engine)에 맡겨요 (언제 · 차례 · 두 번 안 띄우기는 엔진).
  * 서버가 조건(예: 12월 출석 7일)을 채운 걸 보고 밤 정산에서 넣어 주면(인앱 알림 + 푸시 REWARD), 다음에 앱을 열 때 이 창이 떠요
  * (GET /me/rewards 에서 받았지만 seen=false 인 보상 · 닫으면 POST /me/rewards/seen).
- * 내 캐릭터가 받은 아이템을 입은 모습 · 무엇을 채워서 받았는지 · [나중에] [입어 보기](꾸미기에 입혀서 열려요 · 저장은 직접).
  */
-export function RewardHost() {
+export function useRewardPopups() {
+  const unseen = useRewardBook().unseen;
+  useEffect(() => {
+    if (unseen) requestPopup({ id: `reward:${unseen}`, kind: 'reward', payload: unseen });
+  }, [unseen]);
+}
+
+/**
+ * 보상 한 장 (엔진이 그려요): 내 캐릭터가 받은 아이템을 입은 모습 · 무엇을 채워서 받았는지 · [나중에] [입어 보기](꾸미기에 입혀서 열려요 · 저장은 직접).
+ * done: 다 닫힌 뒤
+ */
+export function RewardPopup({ payload: id, done }: { payload: string; done: () => void }) {
   const book = useRewardBook();
-  const unseen = book.unseen;
   const markRewardSeen = useMarkRewardSeen();
   const av = useMyAvatar();
-  // 띄운 보상은 닫히는 움직임이 끝날 때까지 붙잡아 둬요 (본 걸로 바꿔도 창이 바로 사라지지 않게)
-  const [id, setId] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [go, setGo] = useState<Href | null>(null);
-  if (unseen && !id) {
-    setId(unseen);
-    setOpen(true);
-  }
-  const r = id ? book.byId[id] : null;
-  if (!r || !id) return null;
+  const r = book.byId[id];
+  // 장부에 없는 보상(그새 목록이 바뀜)이면 띄우지 않고 넘겨요
+  useEffect(() => {
+    if (!r) done();
+  }, [r, done]);
+  if (!r) return null;
   const close = (to?: Href) => {
     setGo(to ?? null);
     setOpen(false);
@@ -58,7 +66,7 @@ export function RewardHost() {
       open={open}
       onClose={() => close()}
       onClosed={() => {
-        setId(null);
+        done();
         if (go) router.push(go);
       }}
       label={`${r.name} 받음`}

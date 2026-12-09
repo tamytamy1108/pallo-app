@@ -134,6 +134,16 @@ async function step(page, s, [kind, a, b, c], shots, w) {
       return tapBy(page, `__qa.byText(${JSON.stringify(a)}, ${b?.exact ?? true})`, `'${a}'`, b?.wait);
     case 'tapId':
       return tapBy(page, `__qa.byId(${JSON.stringify(a)})`, `testID '${a}'`, b?.wait);
+    case 'tapIn': {
+      // testID 칸 안의 한 자리 (fx · fy = 칸 폭 · 높이에 곱하는 몫) — 글자가 없는 곳(3D 지도 바다 · 하늘)을 누를 때
+      if (!(await page.eval(`__qa.byId(${JSON.stringify(a)})`))) throw new Error(`testID '${a}' 를 못 찾았어요`);
+      await sleep(250);
+      const at = await page.eval(`__qa.byId(${JSON.stringify(a)})`);
+      if (!at) throw new Error(`testID '${a}' 가 사라졌어요`);
+      await page.tapAt(at.x + at.w * b.fx, at.y + at.h * b.fy);
+      await sleep(b.wait ?? 900);
+      return;
+    }
     case 'untilText':
       if (!(await page.until(`(${PAGE_CHECKS}) && __qa.hasText(${JSON.stringify(a)})`, b ?? 15000))) throw new Error(`'${a}' 가 안 나타났어요`);
       return;
