@@ -178,9 +178,9 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
   const [drawn, setDrawn] = useState(false);
   const drawnNow = useRef(false);
   // 왼쪽 아래 이름 알약을 누르면 (보이는 이 지도만) 그 정류장을 열어요 — 누를 때마다 한 번만 · 지도가 그려져 있을 때 (안 그려졌으면 그려진 뒤에)
-  // 판이 사라진 동안(안드로이드 · 다시 붙이기 전)은 미뤄 두었다가(false) 다시 그려진 뒤에 열어요
+  // 판이 사라졌거나(안드로이드) 다시 붙이는 중이면(drawnNow 꺼짐) 미뤄 두었다가(false) 다시 그려진 뒤에 열어요
   useMapAsk(id, drawn && active && visible, (no) => {
-    if (gone.current || !stage.current) return false;
+    if (gone.current || !drawnNow.current || !stage.current) return false;
     stage.current.focusNo(no);
   });
   const building = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -447,8 +447,9 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
   // hop 은 at 으로만 구분해요 (같은 점프인데 객체만 새것이면 다시 뛰지 않게) — 내용은 ref 로 읽어요
   useEffect(() => {
     const h = hopNow.current;
-    // 판이 사라진 동안은 미뤄요 — 다시 붙여 그리면(drawn 이 꺼졌다 켜짐) 이 효과가 다시 돌아요
-    if (!h || !hopReady || hopDone.current === hopAt || gone.current) return;
+    // 판이 사라졌거나 다시 붙이는 중이면 미뤄요 — 돌아오는 그 순간엔 AppState 효과가 gone 을 끄고 drawn 끄기는 다음 그리기라,
+    // hopReady 는 아직 켜져 있어요 (drawnNow 는 바로 꺼져요 · 리뷰 2026-12-09). 다시 붙여 그리면 drawn 이 켜지며 이 효과가 다시 돌아요
+    if (!h || !hopReady || hopDone.current === hopAt || gone.current || !drawnNow.current) return;
     hopDone.current = hopAt;
     const { from, to } = h;
     hopTimers.current.push(
