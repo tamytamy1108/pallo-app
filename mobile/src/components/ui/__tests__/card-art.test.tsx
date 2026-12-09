@@ -143,6 +143,22 @@ describe('카드 문구 한 줄 한도 (폭 기준 · 2026-12-07)', () => {
     expect((onChange.mock.calls[0][0] as MadeCard).words[0]).toBe('ありがとうござい');
   });
 
+  it('챌린지 칸: 치는 중 남긴 일본어 읽기 로마자는 칸을 떠날 때 대문자로 (clean done · 2026-12-09)', async () => {
+    const onChange = jest.fn();
+    const card: MadeCard = { color: CARD_COLORS[0].hex, words: ['ごはんwalk', ''], design: 'stripe' };
+    await render(<CardMaker value={card} onChange={onChange} hasPhoto={false} example={['MY', 'CHALLENGE']} square clean={cleanChallengeCardWord} maxLength={9} />);
+    await fireEvent(screen.getByLabelText('카드 문구 첫 줄'), 'blur');
+    expect((onChange.mock.calls[0][0] as MadeCard).words[0]).toBe('ごはんWALK');
+  });
+
+  it('한도 안 글을 두고 칸을 떠나면 아무것도 안 바꿔요 (기본 clean)', async () => {
+    const onChange = jest.fn();
+    const card: MadeCard = { color: CARD_COLORS[0].hex, words: ['hello', ''], design: 'stripe' };
+    await render(<CardMaker value={card} onChange={onChange} hasPhoto={false} example={['NEW', 'EVENT']} />);
+    await fireEvent(screen.getByLabelText('카드 문구 첫 줄'), 'blur');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('줄을 다 지우면 빈 줄로 받아요', async () => {
     expect(await typeFirst('WALK', '')).toBe('');
   });

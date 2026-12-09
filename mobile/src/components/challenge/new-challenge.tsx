@@ -40,6 +40,7 @@ import {
 } from '@/data/challenge';
 import { haptic, sfx } from '@/lib/feedback';
 import { bulletClean, bulletFocus, bulletTyped } from '@/lib/bullet-lines';
+import { trimCardLine } from '@/lib/glyph-widths';
 import { clipChars, limitChars } from '@/lib/money-input';
 import { CHALLENGE_DESCRIPTION_MAX, CHALLENGE_TITLE_MAX, type ChallengeCreateBody } from '@/api/challenges';
 import { apiErrorMessage } from '@/api/errors';
@@ -88,6 +89,8 @@ const KST_MS = 9 * 60 * 60 * 1000;
 const kstIsoAfter = (off: number) => new Date(Date.now() + KST_MS + off * 864e5).toISOString().slice(0, 10);
 /** 카드 문구 칸: 영어 · 스페인어 대문자 · 숫자 · 몇 가지 기호 · 한글 · 일본어 (data/challenge cleanChallengeCardWord) */
 const cleanPw = cleanChallengeCardWord;
+/** 카드 문구 한 줄 한도 (칸: 한글 1.5 · 영문 1 — 한글 6자 · 영문 9자) */
+const CARD_MAX = 9;
 
 /**
  * 챌린지 열기 시트 (프로토타입 lgMkChal · chCatUp · chSumUp · lgChalList · chDupHTML · do-chal).
@@ -211,7 +214,8 @@ export function NewChallengeSheet({
           endDate: kstIsoAfter(plan.off + plan.D - 1),
           verifyTimesPerWeek: weekly ? n : null,
           verifyMethod: photo ? 'PHOTO_AND_TEXT' : 'TEXT_ONLY',
-          card: made ? { color: made.color, words: made.words.map((w) => w.trim()), design: made.design ?? null } : null,
+          // 칸을 떠나지 않고 바로 열기를 눌러도 다듬어 보내요 (치는 중 남긴 일본어 로마자 · 한도 · 리뷰 2026-12-09)
+          card: made ? { color: made.color, words: made.words.map((w) => trimCardLine(cleanPw(w, true), CARD_MAX).trim()), design: made.design ?? null } : null,
         };
         create.mutate(
           { body, cover: covers[0] ?? null },
@@ -346,7 +350,7 @@ export function NewChallengeSheet({
           <View style={styles.fl}>
             <FieldLabel req>대표 이미지 · 사진 또는 카드</FieldLabel>
             <PosterPicker uris={covers} onChange={setCovers} emptyLabel="사진 넣기" max={1} />
-            <CardMaker value={card} onChange={setCard} hasPhoto={covers.length > 0} defaultColor={chPbgOf(look)} example={pwDef} square clean={cleanPw} maxLength={9} firstLineOnly onNote="사진을 넣어도 네모 칸에는 카드가 보여요."
+            <CardMaker value={card} onChange={setCard} hasPhoto={covers.length > 0} defaultColor={chPbgOf(look)} example={pwDef} square clean={cleanPw} maxLength={CARD_MAX} firstLineOnly onNote="사진을 넣어도 네모 칸에는 카드가 보여요."
               listPreview={{
                 // 순위 · 찜 · 마이 · 상세의 작은 칸(60 이하)은 카드 첫 줄만 (components/challenge/cover smallCardWords · 동아리 목록과 같게)
                 label: '라운지에서는 이렇게 보여요 · 누르기 전 모습 (작은 칸은 카드 첫 줄만)',

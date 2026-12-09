@@ -2,7 +2,8 @@
  * 글자 폭 계산 (글꼴 파일 없이) — 카드 · 포스터 글자 크기 맞추기 · 카드 문구 한도.
  * 데이터(data/challenge)에서도 써서 글꼴 파일을 불러오지 않게 따로 둬요 (script-fonts 가 불러오면 jest 에서 expo-font 가 없어 32개 테스트가 멈췄어요 · 2026-12-07).
  */
-export const HANGUL = /[ㄱ-ㆎ가-힣]/;
+/** 한글 (완성형 · 치는 중 낱자 — 호환 자모 ㄱ-ㆎ · 첫가끝 자모 ᄀ-ᇿ) */
+export const HANGUL = /[ᄀ-ᇿㄱ-ㆎ가-힣]/;
 export const JAPANESE = /[぀-ヿ㐀-鿿ｦ-ﾟ]/;
 
 /*
