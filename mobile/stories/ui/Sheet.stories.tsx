@@ -1,16 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { fn } from 'storybook/test';
 
 import { SheetButton, SheetDesc, SheetOptions } from '@/components/common/sheet-parts';
-import { Sheet, SheetBottom } from '@/components/ui/sheet';
+import { Sheet, SheetBottom, type SheetProps } from '@/components/ui/sheet';
 import { TextField } from '@/components/ui/field';
 import { PText } from '@/components/ui/text';
 import { Colors, Spacing } from '@/constants/theme';
 
 import { behindSheet } from './_overlay';
 
-const styles = StyleSheet.create({ flex: { flex: 1 } });
+const styles = StyleSheet.create({ flex: { flex: 1 }, replay: { position: 'absolute', left: Spacing.gutter, right: Spacing.gutter, top: 120 } });
 
 const OPTIONS = [
   { key: 'a', label: '이번 주 금요일 20:00', sub: '하남점 · 3자리 남음' },
@@ -91,3 +92,20 @@ export const TallNoScroll: Story = {
 export const NotDismissible: Story = { args: { dismissible: false, footer: <SheetButton label="확인" size="foot" onPress={fn()} /> } };
 /** 내용 간격 넓게 (gap 24) */
 export const WideGap: Story = { args: { gap: Spacing.feed + 2 } };
+
+/** 닫으면 뒤 화면의 [다시 열기]로 또 올려요 — 움직임 비교용 */
+function Replay(props: SheetProps) {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <View style={styles.replay}>
+        <SheetButton label="다시 열기" onPress={() => setOpen(true)} />
+      </View>
+      <Sheet {...props} open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+/** 기본 움직임 (SHEET_MOTION — 올라오기 .38초 · 내려가기 .28초 · 바탕 .22초). 닫고 [다시 열기]로 비교해요 */
+export const MotionDefault: Story = { render: (args) => <Replay {...args} /> };
+/** 움직임 바꾸기 (motion) — 넘긴 값만 바뀌어요. 예: 올라오기 .55초 · 내려가기 .35초 (옛 홈 시트) */
+export const MotionCustom: Story = { args: { motion: { enterMs: 550, exitMs: 350 } }, render: (args) => <Replay {...args} /> };

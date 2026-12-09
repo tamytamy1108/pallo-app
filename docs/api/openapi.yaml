@@ -2867,7 +2867,7 @@ paths:
 
         규칙: 고정 먼저 → 최신순(백엔드 그대로). 가입 전엔 글 2개 흐리게 + '글 n개 더 · 가입하면 모두'.
 
-        (2026-12-01) v2 응답은 배열 하나 — 행마다 authorHost · liked · canManage(지울 수 있는지) · canComment(멤버 · 방장) · imagePaths. 비멤버 미리보기(totalCount · locked)는 아직 없어 앱이 거릅니다 (열린 질문). (2026-12-03) ?category= 로 한 종류만 거를 수 있고, 가입 인사 GREETING 이 생겼어요 — 그 전 앱이 '가입 인사'로 올린 글은 FREE 로 남아 있어 앱은 FREE 도 '가입 인사' 칸에 그려요.
+        (2026-12-01) v2 응답은 배열 하나 — 행마다 authorHost · liked · canManage(지울 수 있는지) · canComment(멤버 · 방장) · imagePaths. 비멤버 미리보기(totalCount · locked)는 아직 없어 앱이 거릅니다 (열린 질문). (2026-12-03) ?category= 로 한 종류만 거를 수 있고, 가입 인사 GREETING 이 생겼어요 — 그 전 앱이 '가입 인사'로 올린 글은 FREE 로 남아 있어 앱은 FREE 도 '가입 인사' 칸에 그려요. (2026-12-09) 가입 전(방장 · 승인 멤버 아님)이면 서버가 필독이 아닌 최신 글 2개만 줘요(?category= 는 그 2개 안에서만) — 가린 글의 댓글 목록은 404. 전체 글 수는 동아리 상세 boardPostCount 로 받아 '글 N개 더 있어요'를 그려요.
       x-status: existing
       x-backend: "MobileClubBoardV2Controller GET /app/api/v2/clubs/{id}/board-posts?category=&limit= → List<ClubBoardPostV2Response> (필독 먼저 · 최신순) (2026-12-01 · 2026-12-03 category 거르기)"
       x-inventory: "#67"
@@ -30705,6 +30705,7 @@ components:
               oneOf:
                 - $ref: "#/components/schemas/ClubHostHandover"
                 - type: "null"
+            boardPostCount: { type: integer, description: "게시판 전체 글 수(차단한 사람 글 제외) — 가입 전엔 게시판 목록이 미리보기 2개만 와서 '글 N개 더 있어요'를 이 값으로 (2026-12-09)" }
     ClubHostHandover:
       type: object
       description: 호스트 넘기기 요청 (요청 + 7일이 지나면 끝나요)

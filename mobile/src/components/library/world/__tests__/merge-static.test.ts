@@ -216,4 +216,102 @@ describe('mergeStatic', () => {
     warn.mockRestore();
     expect(meshesIn(sc2)).toHaveLength(2);
   });
+
+  test('mergeSteps: 움직이는 것 찾기는 한 단계 안에서 끝나요 — 단계 사이에 돌려 본 자리가 남지 않아요 (그 사이 누르기 · 새 판 그리기)', () => {
+    const sc = new THREE.Scene();
+    const moving = box(0xff0000, 0);
+    sc.add(box(0xff0000, -2), box(0xff0000, 2), moving);
+    const steps = mergeSteps(stageOf(sc, [(t) => (moving.position.y = Math.sin(t) + 1)]));
+    for (const f of steps) {
+      f();
+      expect(moving.position.y).toBe(0);
+    }
+    expect(moving.parent).toBe(sc);
+  });
+
+  test('돌려 보는 시각에 안 걸리는 짧은 깜빡임도 따로 — ticks 가 visible 에 값을 넣으면 움직이는 걸로 봐요 (물체 속성은 그대로)', () => {
+    const sc = new THREE.Scene();
+    const sign = box(0xff0000, 0);
+    sc.add(box(0xff0000, -2), box(0xff0000, 2), sign);
+    const keys = Object.keys(sign);
+    // 9.1초마다 4.49 ~ 4.51초에만 숨어요 — 돌려 보는 어느 시각에도 안 걸려서 값만 견주면 늘 보여요
+    mergeStatic(stageOf(sc, [(t) => (sign.visible = Math.abs((t % 9.1) - 4.5) > 0.01)]));
+    expect(sign.parent).toBe(sc);
+    expect(meshesIn(sc)).toHaveLength(2);
+    expect(sign.visible).toBe(true);
+    // 접근자를 달았다 떼지 않아요 (그러면 엔진이 그 물체를 느린 모드로 바꿔요)
+    expect(Object.keys(sign)).toEqual(keys);
+    expect(Object.getOwnPropertyDescriptor(sign, 'visible')).toMatchObject({ value: true, writable: true });
+  });
+
+  describe('한 덩어리 안에서 같은 꼭짓점 묶음을 12번 넘게 쓰는 큰 메시(구름 공)', () => {
+    const BALL = new THREE.SphereGeometry(1, 16, 12); // 꼭짓점 221
+    const cloud = (n: number, place: (m: THREE.Mesh, i: number) => void = () => {}) => {
+      const sc = new THREE.Scene();
+      const info = { no: 3 };
+      const g = new THREE.Group();
+      g.userData.info = info;
+      const mat = toon(0xffffff);
+      const balls = Array.from({ length: n }, (_, i) => {
+        const m = new THREE.Mesh(BALL, mat);
+        m.position.set(i * 3, 0, 0);
+        m.scale.setScalar(1 + i * 0.1);
+        place(m, i);
+        g.add(m);
+        return m;
+      });
+      sc.add(g);
+      return { sc, balls, info };
+    };
+    const hitAt = (sc: THREE.Scene, x: number) => {
+      sc.updateMatrixWorld(true);
+      return new THREE.Raycaster(new THREE.Vector3(x, 0.1, 10), new THREE.Vector3(0, 0, -1)).intersectObjects(sc.children, true)[0];
+    };
+
+    test('꼭짓점을 옮겨 담지 않고 InstancedMesh 하나로 (그리기 하나 · 꼭짓점은 원래 하나를 같이) · 누르기도 그대로', () => {
+      const { sc, balls, info } = cloud(12);
+      const before = hitAt(sc, 18);
+      mergeStatic(stageOf(sc));
+      const [m, ...rest] = meshesIn(sc);
+      expect(rest).toHaveLength(0);
+      expect(m).toBeInstanceOf(THREE.InstancedMesh);
+      expect(m.geometry).toBe(BALL);
+      expect((m as THREE.InstancedMesh).count).toBe(12);
+      expect(balls.every((b) => b.parent === null)).toBe(true);
+      const after = hitAt(sc, 18);
+      expect(after.object).toBe(m);
+      expect(after.object.userData.info).toBe(info);
+      expect(after.distance).toBeCloseTo(before.distance, 6);
+    });
+
+    test('뒤집힌 자리(scale.x = -1)는 그것만 빼고 묶어요', () => {
+      const { sc, balls } = cloud(13, (m, i) => i === 12 && (m.scale.x = -1));
+      mergeStatic(stageOf(sc));
+      const out = meshesIn(sc);
+      expect(out).toHaveLength(2);
+      expect((out.find((m) => m instanceof THREE.InstancedMesh) as THREE.InstancedMesh).count).toBe(12);
+      expect(balls[12].parent).not.toBeNull();
+    });
+
+    test('기울인 자리(늘인 부모 안에서 돌린 메시)는 InstancedMesh 대신 꼭짓점 옮겨 담기로', () => {
+      const { sc } = cloud(12, (m) => m.rotation.set(0, 0, Math.PI / 4));
+      sc.children[0].scale.set(2, 1, 1);
+      mergeStatic(stageOf(sc));
+      const [m, ...rest] = meshesIn(sc);
+      expect(rest).toHaveLength(0);
+      expect(m).not.toBeInstanceOf(THREE.InstancedMesh);
+      expect(m.name).toBe('merged-static');
+    });
+
+    test('작은 묶음(11개)은 그리기가 늘지 않게 그냥 꼭짓점 옮겨 담기로 — 같은 재질의 다른 메시와 한 번에', () => {
+      const { sc } = cloud(11);
+      const other = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), (sc.children[0].children[0] as THREE.Mesh).material);
+      sc.children[0].add(other);
+      mergeStatic(stageOf(sc));
+      const [m, ...rest] = meshesIn(sc);
+      expect(rest).toHaveLength(0);
+      expect(m).not.toBeInstanceOf(THREE.InstancedMesh);
+      expect(other.parent).toBeNull();
+    });
+  });
 });

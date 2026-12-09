@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 
+import type { ClubBoardPostRow } from '@/api/club-detail';
 import { ClubBoard } from '@/components/meet/club/club-board';
 import { setBoard, setText, toggleIn } from '@/components/meet/meet-store';
 
@@ -18,12 +19,43 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** 서버 게시판 글 한 줄 — 가입 전이라 좋아요 · 댓글 · 고치기 · 지우기는 막혀 있어요 */
+const serverRow = (id: number, title: string): ClubBoardPostRow => ({
+  id,
+  category: 'REVIEW',
+  title,
+  content: '영화 한 장면을 골라 대사를 따라 하고 서로 발음을 봐 줬어요.',
+  pinned: false,
+  authorCode: 'M' + id,
+  authorName: '민준',
+  authorAvatarPath: null,
+  authorHost: false,
+  likeCount: 3,
+  commentCount: 1,
+  liked: false,
+  canManage: false,
+  canEdit: false,
+  canComment: false,
+  createdAt: '2026-12-08T10:00:00Z',
+  imagePaths: [],
+});
+
 /** 멤버 — 글쓰기 + 전체 글 */
 export const Member: Story = {};
 /** 호스트 — 글 아래 '필독으로' · 필독 글을 누르면 '필독 풀기' · 글쓰기에 '필독으로 올리기' */
 export const Host: Story = { args: { isHost: true } };
 /** 비멤버 — 흐린 미리보기 */
 export const NotMember: Story = { args: { inC: false } };
+/** 서버 동아리 비멤버 — 서버가 미리보기 2개만 주고, 상세의 boardPostCount(7) 로 '글 5개 더 있어요' */
+export const NotMemberServer: Story = {
+  args: { c: { ...CLUB_FREE, boardPosts: 7 }, inC: false, server: true },
+  parameters: { queries: [[['clubs', CLUB_FREE.id, 'board'], [serverRow(11, '지난주 모임 후기'), serverRow(10, '다음 주제 정해요')]]] },
+};
+/** 서버 동아리 비멤버 · 글이 미리보기뿐 — 숫자 없는 '멤버끼리 쓰는 게시판이에요' */
+export const NotMemberServerNoMore: Story = {
+  args: { c: { ...CLUB_FREE, boardPosts: 2 }, inC: false, server: true },
+  parameters: { queries: [[['clubs', CLUB_FREE.id, 'board'], [serverRow(11, '지난주 모임 후기'), serverRow(10, '다음 주제 정해요')]]] },
+};
 /** 가입 인사를 남김 — '가입 인사' 글이 내 글로 올라감(삭제 가능) · 좋아요 누른 글 */
 export const WithMyGreeting: Story = {
   beforeEach: meetState(() => {

@@ -38,9 +38,18 @@ export type MergeReport = {
 
 /**
  * 움직임을 찾으려고 ticks 를 돌려 보는 시각(초). 0.3초 남짓 주기부터 30초 넘는 주기까지 걸리도록 서로 어긋난 값이에요
- * (깜빡이는 불빛 · 출렁이는 배 · 한 바퀴 26초 도는 고래상어 · 16초마다 오는 불꽃 피날레 …)
+ * (깜빡이는 불빛 · 출렁이는 배 · 한 바퀴 26초 도는 고래상어 · 16초마다 오는 불꽃 피날레 …) · 정수 · 반 초 근처도 (1 · 2 · 4.35)
+ * 시각에 안 걸리는 짧은 깜빡임도 놓치지 않게 visible 에 값을 넣는 물체는 따로 찾아요 (probeVisibleWrites)
  */
-const PROBE_T = [0, 0.29, 0.83, 1.71, 2.6, 3.97, 5.53, 7.9, 10.7, 14.3, 19.1, 25.6, 33.7];
+const PROBE_T = [0, 0.29, 0.83, 1, 1.71, 2, 2.6, 3.97, 4.35, 5.53, 7.9, 10.7, 14.3, 19.1, 25.6, 33.7];
+
+/**
+ * 한 덩어리 안에서 같은 재질 · 같은 꼭짓점 묶음을 이만큼 넘게 쓰고 꼭짓점이 이만큼 넘는 것(구름 공)은 꼭짓점을 옮겨 담지 않고
+ * InstancedMesh 로 (buildInstanced) — 옮겨 담으면 스터디 맵 꼭짓점이 4.8 → 12.8MB 로 늘었어요 (리뷰 2026-12-09).
+ * 대신 꼭짓점 묶음마다 그리기가 하나씩이라(옮겨 담으면 재질마다 하나) 작은 묶음은 그냥 옮겨 담아요
+ */
+const INSTANCE_MIN = 12;
+const INSTANCE_VERTS = 120;
 
 /** 합친 메시 만들기를 이만큼 단계로 나눠요 (꼭짓점 수가 비슷하게) */
 const BAKE_STEPS = 12;
@@ -371,7 +380,7 @@ function piecesOf(m: THREE.Mesh, moving: Moving): Piece[] | null {
 // ---------- 합친 메시 만들기 ----------
 
 type Member = { mesh: THREE.Mesh; material: THREE.Material; rel: THREE.Matrix4; range: Range | null };
-type Group = { anchor: THREE.Object3D; tap: Tap | null; members: Member[] };
+type Group = { anchor: THREE.Object3D; tap: Tap | null; members: Member[]; /** 모두 같은 꼭짓점 묶음 → InstancedMesh */ instanced: boolean };
 
 /**
  * 이 재질의 셰이더가 읽는 꼭짓점 속성인지 (three r160 기본 재질): 안 읽는 속성은 합친 메시에 안 담아요 — 그림은 같고 메모리 · 시간만 줄어요.
@@ -550,6 +559,41 @@ function buildMerged(group: Group): THREE.Mesh {
   return mesh;
 }
 
+/**
+ * 자리 행렬의 세 축이 서로 직각인지 (돌리기 · 늘이기만): three 의 InstancedMesh 는 자리마다 법선 행렬 대신 축 길이로 나눠 계산해서
+ * 기울인 자리면 빛이 원래와 달라져요 (three r160 defaultnormal_vertex: shear transforms in the instance matrix are not supported)
+ */
+function noShear(m: THREE.Matrix4) {
+  const e = m.elements;
+  const dot = (a: number, b: number) => e[a] * e[b] + e[a + 1] * e[b + 1] + e[a + 2] * e[b + 2];
+  const square = [dot(0, 0), dot(4, 4), dot(8, 8)];
+  const right = (a: number, b: number) => dot(a, b) ** 2 <= 1e-10 * square[a / 4] * square[b / 4];
+  return right(0, 4) && right(0, 8) && right(4, 8);
+}
+
+/**
+ * 같은 꼭짓점 묶음을 쓰는 묶음(구름 공)은 꼭짓점을 옮겨 담지 않고 InstancedMesh 하나로: 메시마다의 자리(덩어리 기준)를 instanceMatrix 로 —
+ * 그리기 수는 합친 메시와 같고 꼭짓점은 원래 하나를 같이 써요. 누르기는 three 가 자리마다 원래 꼭짓점으로 광선을 쏴요
+ */
+function buildInstanced(group: Group): THREE.InstancedMesh {
+  const { members } = group;
+  const first = members[0].mesh;
+  const mesh = new THREE.InstancedMesh(first.geometry, members[0].material, members.length);
+  members.forEach(({ rel }, i) => mesh.setMatrixAt(i, rel));
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.name = 'merged-instanced';
+  mesh.castShadow = first.castShadow;
+  mesh.receiveShadow = first.receiveShadow;
+  mesh.renderOrder = first.renderOrder;
+  mesh.frustumCulled = first.frustumCulled;
+  mesh.layers.mask = first.layers.mask;
+  mesh.matrixAutoUpdate = false;
+  if (group.tap?.info) mesh.userData.info = group.tap.info;
+  if (group.tap?.bg) mesh.userData.bg = group.tap.bg;
+  mesh.computeBoundingSphere();
+  return mesh;
+}
+
 /** 합친 메시를 장면에서 빼요. 안 합친 자손(움직이는 것 · 반투명 …)이 있으면 같은 자리의 빈 물체에 달아 둬요 */
 function detach(m: THREE.Mesh, merged: Set<THREE.Object3D>) {
   const parent = m.parent;
@@ -681,12 +725,50 @@ function probeAt(job: Job, t: number) {
   });
 }
 
+/**
+ * ticks 가 visible 에 값을 넣는 물체(같은 값이어도)는 움직이는 걸로 봐요: visible 을 거꾸로 해 두고 ticks(t) 를 한 번 더 돌리면
+ * 값을 넣는 물체만 거꾸로 해 둔 값이 바뀌어요. 시각마다 값만 견주면 2.5초 중 0.5초만 숨는 간판(일본어 스터디 맵 네온)이
+ * 돌려 보는 시각에 안 걸릴 수 있었어요 (리뷰 2026-12-09). 값만 잠깐 바꿔요 — visible 을 접근자로 바꾸면 엔진이 그 물체를
+ * 느린 모드(사전 모드)로 바꿔서, 장면에 남는 물체를 프레임마다 읽는 three 가 느려져요
+ */
+function probeVisibleWrites(job: Job, t: number) {
+  const { objs, watched, moving } = job;
+  const was = watched.map((i) => objs[i].visible);
+  watched.forEach((i, k) => {
+    objs[i].visible = !was[k];
+  });
+  job.S.ticks.forEach((f) => f(t));
+  watched.forEach((i, k) => {
+    const o = objs[i];
+    if (o.visible === was[k]) moving.objs.add(o);
+    o.visible = was[k];
+  });
+}
+
+/**
+ * 한 시각 돌려 보기 = 한 단계: 돌려 보고 바로 처음 자리로 되돌려요. 단계 사이(다음 프레임 · 새 GL 판에 붙여 바로 그리기)엔
+ * 늘 처음 자리예요 — 전엔 끝에 한 번 되돌려서, 사이에 그리면 돌려 본 자리로 한 장이 그려졌어요 (리뷰 2026-12-09).
+ * 모두 한 단계로 하면 일본어 여행 맵에서 한 번에 38ms(PC) 라 폰에서 멈칫해요
+ */
+function probeStep(job: Job, t: number, first: boolean) {
+  try {
+    probeAt(job, t);
+    if (first) probeVisibleWrites(job, t);
+  } finally {
+    restorePoses(job);
+  }
+}
+
+function restorePoses(job: Job) {
+  job.objs.forEach((o, i) => restorePose(o, job.poses, i));
+  if (job.rider && job.riderPose) restorePose(job.rider, job.riderPose, 0);
+}
+
 /** 물체 자리를 ticks 돌려 보기 전으로 (첫 그림은 원래대로 draw 가 ticks(0) 으로 맞춰요) */
 function endProbe(job: Job) {
   if (!job.probing) return;
   job.probing = false;
-  job.objs.forEach((o, i) => restorePose(o, job.poses, i));
-  if (job.rider && job.riderPose) restorePose(job.rider, job.riderPose, 0);
+  restorePoses(job);
 }
 
 /** 묶기: 같은 덩어리 · 같은 재질 값 · 같은 그림자 · 그리는 순서 · 꼭짓점 모양 · 누르는 대상. 합칠 묶음을 단계마다 비슷한 꼭짓점 수로 나눠요 */
@@ -712,6 +794,7 @@ function planGroups(job: Job) {
   };
   const layouts = new Map<string, number>();
   const groups = new Map<string, Group>();
+  const items: { member: Member; anchor: THREE.Object3D; tap: Tap | null; base: string; share: string | null }[] = [];
   for (const o of job.meshes) {
     if (moving.objs.has(o) || moving.meshes.has(o) || !plainMesh(o)) continue;
     const pieces = piecesOf(o, moving);
@@ -723,10 +806,12 @@ function planGroups(job: Job) {
     if (!anchor || order !== groupOrderOf(anchor)) continue;
     if (!layouts.has(layout)) layouts.set(layout, layouts.size);
     const rel = relMatrix(o, anchor);
+    // 뒤집힌 자리는 three 가 메시마다 앞면 방향을 바꿔 그리고, 기울인(shear) 자리는 InstancedMesh 의 법선 계산이 달라서 못 묶어요 (꼭짓점 옮겨 담기로)
+    const share = o.geometry.attributes.position.count >= INSTANCE_VERTS && rel.determinant() > 0 && noShear(rel);
     for (const { material, range } of pieces) {
       const ink = material === inkMat;
       const tap = ink ? null : tapOf(o);
-      const key = [
+      const base = [
         refOf(anchor),
         keyOfMaterial(material),
         o.castShadow ? 1 : 0,
@@ -738,17 +823,25 @@ function planGroups(job: Job) {
         layouts.get(layout),
         ink ? 'ink' : tap ? `${tap.info ? refOf(tap.info as object) : 0}|${String(tap.bg)}` : '-',
       ].join('|');
-      let g = groups.get(key);
-      if (!g) {
-        g = { anchor, tap, members: [] };
-        groups.set(key, g);
-      }
-      g.members.push({ mesh: o, material, rel, range });
+      items.push({ member: { mesh: o, material, rel, range }, anchor, tap, base, share: share && !range ? `${base}|inst:${refOf(o.geometry)}` : null });
     }
+  }
+  // 같은 꼭짓점 묶음이 한 묶음 안에 INSTANCE_MIN 넘게 있을 때만 InstancedMesh — 나머지 묶기 · 순서는 전과 같아요
+  const shared = new Map<string, number>();
+  for (const { share } of items) if (share) shared.set(share, (shared.get(share) ?? 0) + 1);
+  for (const { member, anchor, tap, base, share } of items) {
+    const instanced = !!share && (shared.get(share) ?? 0) >= INSTANCE_MIN;
+    const key = instanced && share ? share : base;
+    let g = groups.get(key);
+    if (!g) {
+      g = { anchor, tap, members: [], instanced };
+      groups.set(key, g);
+    }
+    g.members.push(member);
   }
   // 재질 하나짜리 메시는 둘 이상일 때만 · 재질 배열 메시의 조각은 혼자여도 옮겨요 (원래 메시를 통째로 빼니까)
   job.groups = [...groups.values()].filter((g) => g.members.length > 1 || g.members.some((m) => m.range));
-  const size = (g: Group) => g.members.reduce((n, m) => n + (m.range ? m.range.count : m.mesh.geometry.attributes.position.count), 0);
+  const size = (g: Group) => (g.instanced ? g.members.length : g.members.reduce((n, m) => n + (m.range ? m.range.count : m.mesh.geometry.attributes.position.count), 0));
   const load = new Array<number>(BAKE_STEPS).fill(0);
   job.bins = Array.from({ length: BAKE_STEPS }, () => []);
   job.groups
@@ -763,7 +856,7 @@ function planGroups(job: Job) {
 }
 
 function bakeBin(job: Job, k: number) {
-  for (const i of job.bins[k] ?? []) job.meshesOut[i] = buildMerged(job.groups[i]);
+  for (const i of job.bins[k] ?? []) job.meshesOut[i] = job.groups[i].instanced ? buildInstanced(job.groups[i]) : buildMerged(job.groups[i]);
 }
 
 /** 장면 바꾸기: 덩어리에 합친 메시를 달고 원래 메시는 빼요 (위에서부터 — 부모가 빈 물체로 바뀌어도 자식이 따라가요) */
@@ -790,8 +883,8 @@ function applyJob(job: Job): MergeReport {
 }
 
 /**
- * 합치기를 단계로 나눠 돌려줘요 (world-view 가 첫 그림 준비처럼 프레임 사이사이 하나씩 불러요): 처음 값 읽기 → 시각마다 ticks 돌려 보기 →
- * 물체 자리 되돌리기 → 묶기 → 합친 메시 만들기(나눠서) → 장면 바꾸기. 장면은 마지막 단계에서만 바뀌어요.
+ * 합치기를 단계로 나눠 돌려줘요 (world-view 가 첫 그림 준비처럼 프레임 사이사이 하나씩 불러요): 처음 값 읽기 → 움직이는 것 찾기
+ * (시각마다 한 단계 · 돌려 보고 바로 되돌리기) → 묶기 → 합친 메시 만들기(나눠서) → 장면 바꾸기. 장면은 마지막 단계에서만 바뀌어요.
  * 어느 단계든 오류가 나면 물체 자리를 되돌리고 남은 단계는 건너뛰어요 (장면은 그대로). done: 끝나면 결과 · 못 합치면 null
  */
 export function mergeSteps(S: MergeStage, done?: (report: MergeReport | null) => void): (() => void)[] {
@@ -831,7 +924,7 @@ export function mergeSteps(S: MergeStage, done?: (report: MergeReport | null) =>
         finish(null);
       }
     },
-    ...PROBE_T.map((t) => step((j) => probeAt(j, t))),
+    ...PROBE_T.map((t, k) => step((j) => probeStep(j, t, k === 0))),
     step(endProbe),
     step(planGroups),
     ...Array.from({ length: BAKE_STEPS }, (_, k) => step((j) => bakeBin(j, k))),

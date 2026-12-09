@@ -41,7 +41,29 @@ export type SheetProps = {
   scrollKey?: string | number;
   /** 바깥 누르기 · 끌어내리기 · 뒤로 가기로 닫기 전에 — false 면 안 닫고 제자리로 (적던 폼 확인 창 · ui/leave-guard hold) */
   beforeClose?: () => boolean;
+  /** 움직임 시간 바꾸기 — 안 넘긴 값은 SHEET_MOTION 그대로 (움직임 줄이기 설정이면 모두 0) */
+  motion?: Partial<SheetMotion>;
 };
+
+/** 시트 움직임 시간(ms) */
+export type SheetMotion = {
+  /** 시트가 올라오는 시간 */
+  enterMs: number;
+  /** 시트가 내려가는 시간 */
+  exitMs: number;
+  /** 바탕이 어두워지는 시간 */
+  dimInMs: number;
+  /** 바탕이 밝아지는 시간 */
+  dimOutMs: number;
+};
+
+/** 시트 움직임 기본값 — 프로토타입 .55초는 폰에서 느려서 짧게 (2026-11-26) */
+export const SHEET_MOTION: SheetMotion = { enterMs: 380, exitMs: 280, dimInMs: 220, dimOutMs: 220 };
+
+/** 시트 손잡이 막대 — 공통 Sheet 와 시트 모양 화면(event/sheet-page)이 같이 써요 */
+export function SheetGrab({ style }: { style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.grab, style]} />;
+}
 
 const CLOSE_DRAG = 110;
 
@@ -50,7 +72,7 @@ export const SheetFooterContext = createContext(false);
 
 /**
  * 아래에서 올라오는 시트 (프로토타입 .sheet + #lgSheet: 크림 · 잉크 2px · 위 모서리 28px · 연한 손잡이 · 최대 92%).
- * 움직임: 바탕이 .3초 어두워지고, 시트는 .55초 --ease 로 올라와요. 손잡이를 아래로 끌면 닫혀요.
+ * 움직임: 바탕은 제자리에서 어두워지고, 시트만 --ease 로 올라와요 (시간은 SHEET_MOTION · motion 으로 바꿔요). 손잡이를 아래로 끌면 닫혀요.
  * 시트가 떠 있는 동안 토스트는 시트 안에 그려요 (네이티브 Modal 위로 보이게).
  * 담당: 공통 부품. props 는 바꾸지 않아요(늘리기만).
  */
@@ -67,10 +89,16 @@ function flushAfterClose() {
   afterClose.splice(0).forEach((fn) => fn());
 }
 
-export function Sheet({ open, onClose, title, children, footer, tall = false, scroll = true, gap = 12, onClosed, label, dismissible = true, contentStyle, scrollKey, beforeClose }: SheetProps) {
+export function Sheet({ open, onClose, title, children, footer, tall = false, scroll = true, gap = 12, onClosed, label, dismissible = true, contentStyle, scrollKey, beforeClose, motion }: SheetProps) {
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
   const still = useReducedMotion();
+  // 움직임 시간 — 넘긴 값만 기본값 위에 (움직임 줄이기면 0)
+  const ms = (k: keyof SheetMotion) => (still ? 0 : (motion?.[k] ?? SHEET_MOTION[k]));
+  const enterMs = ms('enterMs');
+  const exitMs = ms('exitMs');
+  const dimInMs = ms('dimInMs');
+  const dimOutMs = ms('dimOutMs');
   // 닫히는 움직임 동안에도 Modal 을 남겨 둬요 (열릴 땐 그리는 중에 바로 켜요).
   // 아이폰: 처음부터 열린 채로 그려지는 시트(챌린지 열기 등 겹쳐 뜨는 화면)는 화면이 자리 잡은 다음 프레임에 Modal 을 띄워요.
   // 같은 커밋에 띄우면 아이폰이 Modal 을 못 띄우고, 투명한 겹친 화면만 남아 화면이 멈춘 것처럼 돼요
@@ -124,10 +152,9 @@ export function Sheet({ open, onClose, title, children, footer, tall = false, sc
   // 올라오는 움직임: 아이폰은 Modal 이 실제로 뜬 뒤(onShow)에 시작해요 (뜨기 전에 움직이면 시트가 화면 밖에 남을 수 있어요)
   const enter = useCallback(() => {
     drag.set(0);
-    // 프로토타입 .55s 는 폰에서 느려서 짧게 (2026-11-26): 올라오기 .38초 · 흐림 .22초
-    shown.set(withTiming(1, { duration: still ? 0 : 380, easing: EASE }));
-    dim.set(withTiming(1, { duration: still ? 0 : 220 }));
-  }, [drag, shown, dim, still]);
+    shown.set(withTiming(1, { duration: enterMs, easing: EASE }));
+    dim.set(withTiming(1, { duration: dimInMs }));
+  }, [drag, shown, dim, enterMs, dimInMs]);
   const onShow = useCallback(() => {
     presented.current = true;
     if (openRef.current) enter();
@@ -153,14 +180,14 @@ export function Sheet({ open, onClose, title, children, footer, tall = false, sc
       // 키보드도 지금 같이 내려요 — 전에는 시트가 다 내려가 Modal 이 사라진 뒤에야 입력칸이 없어져 키보드가 따로 내려갔어요.
       // 시트를 키보드 위로 올려 둔 여백(KeyboardLift)은 키보드와 같은 프레임에 줄어서, 시트 · 키보드가 함께 내려가요 (2026-11-26)
       if (Keyboard.isVisible()) Keyboard.dismiss();
-      dim.set(withTiming(0, { duration: still ? 0 : 220 }));
+      dim.set(withTiming(0, { duration: dimOutMs }));
       shown.set(
-        withTiming(0, { duration: still ? 0 : 280, easing: EASE }, (done) => {
+        withTiming(0, { duration: exitMs, easing: EASE }, (done) => {
           if (done) runOnJS(finishClose)();
         }),
       );
     }
-  }, [open, still, shown, dim, enter, finishClose]);
+  }, [open, shown, dim, enter, finishClose, exitMs, dimOutMs]);
 
   // 하나 고르면 다음 칸이 보이게 올려 줘요 (ui/form-scroll)
   // 길게 쓰는 칸이 늘어나면 쓰는 줄이 아래 버튼 · 키보드에 가리지 않게 따라 내려가요 (keepCaret)
@@ -246,7 +273,7 @@ export function Sheet({ open, onClose, title, children, footer, tall = false, sc
                     style={[styles.sheet, tall ? styles.tall : styles.auto, { maxHeight: tall ? '84%' : '100%', paddingBottom: padBottom }, sheetAnim]}>
                     <GestureDetector gesture={pan}>
                       <View style={[styles.grabZone, { paddingBottom: 4 + gap }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                        <View style={styles.grab} />
+                        <SheetGrab />
                       </View>
                     </GestureDetector>
                     {scroll ? (

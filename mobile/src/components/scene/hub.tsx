@@ -3,7 +3,6 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/ui/back-button';
 import { Pressable } from '@/components/ui/pressable';
@@ -15,6 +14,7 @@ import { sfx } from '@/lib/feedback';
 import { SCENE_STEPS, SCENE_TIERS, sceneIdOf, sceneListenItems, sceneStepKey, sceneTierSteps, stepTitle, type QuizLevel, type Scene, type SceneStep, type SceneWithContent, type SceneStepId, type SituationMap } from '@/data/situation';
 import { isDone, useDoneCount, useIsDone, useSavedPos } from '@/state/progress';
 import { useLearnPrefs } from '@/state/learn-prefs';
+import { Sheet } from '@/components/ui/sheet';
 import { LayerModal } from '@/components/ui/sheet-stack';
 import { NoJaRuby } from '@/components/ui/ja-ruby';
 import { StartShine, useStartBurst } from '@/components/ui/start-burst';
@@ -316,7 +316,6 @@ function SceneStepCard({ sceneId, lv, step, index, done, next, onPress }: { scen
 
 /** 장면 목록 시트 (프로토타입 stLessonSheet · .stc-sh) */
 export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, onClose }: { open: boolean; map: SituationMap; current: number; doneOf: (no: number) => boolean; lockedOf?: (no: number) => boolean; onPick: (s: Scene) => void; onClose: () => void }) {
-  const insets = useSafeAreaInsets();
   // 단계 진도가 바뀌면 다시 그려요 (줄마다 단계 점 · 지금 고른 난이도의 진도)
   useDoneCount(`${map.id}:`);
   const lv = useQuizLevel();
@@ -324,62 +323,54 @@ export function SceneListSheet({ open, map, current, doneOf, lockedOf, onPick, o
   // 다음에 할 퀘스트 (라이브러리 목록의 '다음'과 같아요): 열린 퀘스트 중 아직 안 끝낸 첫 퀘스트
   const nextNo = map.scenes.find((x) => x.contentId && !doneOf(x.no) && !lockedOf?.(x.no))?.no;
   return (
-    <LayerModal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.shRoot}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="닫기" />
-        <View style={styles.pn} accessibilityRole="none" accessibilityLabel="퀘스트 고르기">
-          <View style={styles.grab} />
-          <View style={styles.hd}>
-            <PText style={styles.hdB}>{map.title} 맵</PText>
-            <PText style={styles.hdS} color={SUB}>
-              퀘스트 {doneN}/{map.scenes.length} 완료
+    <Sheet open={open} onClose={onClose} label="퀘스트 고르기" gap={8}>
+      <View style={styles.hd}>
+        <PText style={styles.hdB}>{map.title} 맵</PText>
+        <PText style={styles.hdS} color={SUB}>
+          퀘스트 {doneN}/{map.scenes.length} 완료
+        </PText>
+      </View>
+      {map.scenes.map((x) => {
+        const cur = x.no === current;
+        const off = !x.contentId;
+        const dn = !off && doneOf(x.no);
+        const member = !off && !!lockedOf?.(x.no);
+        // 단계 진도 (라이브러리 퀘스트 줄과 같은 점 5개)
+        const steps = sceneTierSteps(sceneIdOf(map.id, x.no), lv, isDone);
+        const stepN = steps.filter(Boolean).length;
+        const row = (
+          <View style={[styles.r, cur && styles.rCur, off && styles.rOff]}>
+            <View style={[styles.no, off && styles.dim]}>
+              <PText style={styles.noText}>{x.no}</PText>
+            </View>
+            <View style={[styles.flex, off && styles.dim]}>
+              <PText style={styles.txB} numberOfLines={1}>
+                {x.title}
+              </PText>
+              <PText style={styles.txS} color={SUB} numberOfLines={1}>
+                {x.sub}
+              </PText>
+              {off ? null : (
+                <View style={styles.prog}>
+                  <PText style={styles.progText}>진행</PText>
+                  {steps.map((on, k) => (
+                    <View key={k} style={[styles.dot, on && styles.dotOn]} />
+                  ))}
+                </View>
+              )}
+            </View>
+            <PText style={styles.st} color={cur ? Colors.ink : SUB}>
+              {cur ? '지금' : dn ? '완료' : off ? '커밍순' : member ? '회원 전용' : x.no === nextNo ? '다음' : ''}
             </PText>
           </View>
-          <ScrollView contentContainerStyle={[styles.ls, { paddingBottom: 24 + insets.bottom }]}>
-            {map.scenes.map((x) => {
-              const cur = x.no === current;
-              const off = !x.contentId;
-              const dn = !off && doneOf(x.no);
-              const member = !off && !!lockedOf?.(x.no);
-              // 단계 진도 (라이브러리 퀘스트 줄과 같은 점 5개)
-              const steps = sceneTierSteps(sceneIdOf(map.id, x.no), lv, isDone);
-              const stepN = steps.filter(Boolean).length;
-              const row = (
-                <View style={[styles.r, cur && styles.rCur, off && styles.rOff]}>
-                  <View style={[styles.no, off && styles.dim]}>
-                    <PText style={styles.noText}>{x.no}</PText>
-                  </View>
-                  <View style={[styles.flex, off && styles.dim]}>
-                    <PText style={styles.txB} numberOfLines={1}>
-                      {x.title}
-                    </PText>
-                    <PText style={styles.txS} color={SUB} numberOfLines={1}>
-                      {x.sub}
-                    </PText>
-                    {off ? null : (
-                      <View style={styles.prog}>
-                        <PText style={styles.progText}>진행</PText>
-                        {steps.map((on, k) => (
-                          <View key={k} style={[styles.dot, on && styles.dotOn]} />
-                        ))}
-                      </View>
-                    )}
-                  </View>
-                  <PText style={styles.st} color={cur ? Colors.ink : SUB}>
-                    {cur ? '지금' : dn ? '완료' : off ? '커밍순' : member ? '회원 전용' : x.no === nextNo ? '다음' : ''}
-                  </PText>
-                </View>
-              );
-              return (
-                <Pressable key={x.no} onPress={() => onPick(x)} accessibilityRole="button" accessibilityLabel={`${x.no}. ${x.title}${off ? ' 커밍순' : member ? ', 지점 회원 전용' : `, 진행 ${stepN}/${SCENE_STEPS.length}`}`}>
-                  {cur ? <Drop dy={3} radius={16}>{row}</Drop> : row}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-      </View>
-    </LayerModal>
+        );
+        return (
+          <Pressable key={x.no} onPress={() => onPick(x)} accessibilityRole="button" accessibilityLabel={`${x.no}. ${x.title}${off ? ' 커밍순' : member ? ', 지점 회원 전용' : `, 진행 ${stepN}/${SCENE_STEPS.length}`}`}>
+            {cur ? <Drop dy={3} radius={16}>{row}</Drop> : row}
+          </Pressable>
+        );
+      })}
+    </Sheet>
   );
 }
 
@@ -518,13 +509,9 @@ const styles = StyleSheet.create({
   steps: { gap: 10 },
   // 그림자는 간격 안으로 (과 화면 카드와 같아요)
   tight: { marginBottom: 0 },
-  shRoot: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(30,26,43,0.45)' },
-  pn: { maxHeight: '72%', borderWidth: 2, borderBottomWidth: 0, borderColor: Colors.ink, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: Colors.cream },
-  grab: { width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(30,26,43,0.2)', alignSelf: 'center', marginTop: 10, marginBottom: 4 },
-  hd: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingTop: 6, paddingHorizontal: 20, paddingBottom: 10 },
+  hd: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingBottom: 2 },
   hdB: { fontFamily: Font.body900, fontSize: 16, lineHeight: 22 },
   hdS: { fontFamily: Font.body800, fontSize: 12, lineHeight: 17 },
-  ls: { paddingHorizontal: 16, gap: 8 },
   r: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderWidth: 2, borderColor: Colors.ink, borderRadius: 16, backgroundColor: Colors.white },
   rCur: { backgroundColor: Colors.yellow },
   rOff: { borderColor: 'rgba(30,26,43,0.14)', backgroundColor: 'transparent' },

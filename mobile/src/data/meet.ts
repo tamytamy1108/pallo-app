@@ -109,6 +109,8 @@ export type Club = {
   hostStats?: { runningMonths: number | null; meetingCount: number; attendeesThisMonth: number } | null;
   /** 걸려 있는 호스트 넘기기 요청 (서버 동아리 · 방장 · 받는 사람에게만). toMe = 내가 받는 사람 */
   handover?: { toCode: string; toName: string; fromName: string; expiresAt: string; toMe: boolean } | null;
+  /** 게시판 전체 글 수 (서버 동아리만 — 가입 전엔 서버가 미리보기 글만 줘서 가려진 글 수를 이 값으로 세요) */
+  boardPosts?: number;
   days: number[];
   mine?: boolean;
   /** 매니저 검토 중 (동아리 만들기 신청 뒤 · 승인 전) */
