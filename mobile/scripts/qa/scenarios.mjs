@@ -15,6 +15,9 @@ import fs from 'node:fs';
 
 const PHONES = [360, 390, 430];
 
+/** 멤버 가이드 예시 화면 장 순서 (components/tutorial/member-guide SLIDES) */
+const MEMBER_GUIDE_SLIDES = ['attend', 'invite', 'race', 'dress', 'note', 'team'];
+
 /** 화면마다 늘 보는 것: 버튼 글자 안 잘림 · 화면 밖으로 안 삐짐 · 그림 다 뜸 · 버튼 안 버튼 없음 · 빨간 에러 없음 */
 const BASIC = [['noClippedButtons'], ['noOverflowX'], ['noOutlineCross'], ['noPctSqueeze'], ['noLooseBubble'], ['noBrokenImages'], ['noNestedButtons'], ['noErrors']];
 
@@ -45,6 +48,28 @@ const COUNT_MAP_FRAMES = `(() => {
 })()`;
 
 export const SCENARIOS = [
+  // ---- 멤버 가이드: 예시 화면이 빈 칸으로 남던 것 → 캡처 그림으로 (2026-12-09) ----
+  {
+    id: 'tutorial-member-guide-shots',
+    title: '멤버 가이드 예시 화면 6장이 모두 그림으로 보여요 (빈 칸 없이 · 4배 캡처 그대로)',
+    who: 'linked',
+    path: '/home',
+    tutorials: true,
+    widths: PHONES,
+    steps: [
+      ['js', "for (const p of ['pallo@linked-', 'pallo-']) localStorage.setItem(p + 'mock-tutorials-done', JSON.stringify({ v: 1, d: ['FIRST_GUIDE'] }))"],
+      ['reload'],
+      ['tap', '보러 가기'],
+      // 장마다 예시 칸 안 그림이 읽혔고(가로 1000px 이상 = 4배 캡처) 칸 높이만큼 크게 보였는지 적어 두고, 끝에 한 번에 봐요
+      ...MEMBER_GUIDE_SLIDES.flatMap((k, i) => [
+        ...(i ? [['tap', '다음']] : []),
+        ['wait', 900],
+        ['js', `(window.qaShots = window.qaShots ?? []).push([...document.querySelectorAll('[aria-label^="예시 화면"] img')].some((i) => i.complete && i.naturalWidth >= 1000 && i.getBoundingClientRect().height >= 240))`],
+        ['shot', `${i + 1}-${k}`],
+      ]),
+    ],
+    expect: [['js', `(window.qaShots?.length === ${MEMBER_GUIDE_SLIDES.length} && window.qaShots.every(Boolean)) || '빈 예시 화면: ' + JSON.stringify(window.qaShots)`], ['noBrokenImages'], ['noOverflowX'], ['noErrors']],
+  },
   // ---- 속도 (2026-12-09): 빨라져도 사라지는 것 · 달라 보이는 것 없이 ----
   {
     id: 'speed-lounge-subtabs',
