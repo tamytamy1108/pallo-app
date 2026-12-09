@@ -129,3 +129,16 @@ describe('fixFlow · 확실할 때만 (2026-12-09 리뷰)', () => {
   ])('%s → %s', (t, out) => expect(fx(t)).toBe(out));
 });
 
+describe('규칙 교정은 맞는 낱말을 바꾸지 않아요 (2026-12-09 사용자 · 예시 10개)', () => {
+  const fx = (t: string, known: string[] = []) => fixedText(fixSentence(t, known));
+  it('near · station 은 그대로 (hear · situation 으로 바꾸던 일)', () => {
+    expect(fx('I am staying at a hotel near Shinjuku station.', ['Where are you staying?'])).toBe('I am staying at a hotel near Shinjuku station.');
+  });
+  it('바뀐 꼴도 그대로 (stations · checked · nearly · tickets)', () => {
+    expect(fx('we checked the stations and our tickets nearly twice')).toBe('we checked the stations and our tickets nearly twice');
+  });
+  it('오타는 여전히 고쳐요 — 모음 하나만 바뀐 seet 는 seat (sweet 아님)', () => {
+    expect(fx('i want sit window seet near the front.', ['Do you have a seat preference?'])).toBe('I want to sit window seat near the front.');
+    expect(fx('I go to the beach with my freind')).toBe('I go to the beach with my friend');
+  });
+});

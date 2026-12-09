@@ -2,6 +2,7 @@
  * 영어 문장 채점 도우미 (프로토타입 normS · shKey · shLinked 와 같은 규칙).
  * 일본어 문장(상황 맵 일본어 버전)도 같은 길로 채점해요: 카드 = 띄어 쓴 구절, 들린 말은 카드에 맞춰 조각으로 나눠요 (segmentJa).
  */
+import { isKnownWord } from '@/lib/en-words';
 import { notJapanese } from './ja-fix';
 import { isJaText } from './study-lang';
 
@@ -498,13 +499,13 @@ export const hasKnownWord = (v: string) =>
     .replace(/[’‘]/g, "'")
     .toLowerCase()
     .split(/[^a-z']+/)
-    .some((w) => w === 'i' || w === "i'm" || w === 'my' || w === 'a' || COMMON_WORDS.has(w) || COMMON_WORDS.has(w.replace(/(s|ed|ing)$/, '')));
+    .some((w) => w === 'i' || w === "i'm" || w === 'my' || w === 'a' || COMMON_WORDS.has(w) || COMMON_WORDS.has(w.replace(/(s|ed|ing)$/, '')) || isKnownWord(w));
 
 /** 한 낱말짜리 자판 두드리기 (ejfhajhdjkahdjk · sdkfjsldkfj): 모르는 긴 낱말인데 글자 대부분이 가운데 줄(asdfghjkl)이에요 */
 const HOME_ROW = new Set('asdfghjkl');
 const mashWord = (w: string) => {
   const x = w.toLowerCase().replace(/[^a-z]/g, '');
-  if (x.length < 7 || COMMON_WORDS.has(x) || REAL_WORDS.has(x)) return false;
+  if (x.length < 7 || COMMON_WORDS.has(x) || REAL_WORDS.has(x) || isKnownWord(x)) return false;
   return [...x].filter((c) => HOME_ROW.has(c)).length / x.length >= 0.7;
 };
 
@@ -613,9 +614,16 @@ const keyNear = (a: string, b: string) => {
  * 오타처럼 보이는 차이만 고쳐요: 같은 길이에서 바뀐 글자는 자판 이웃 글자이거나 두 글자 뒤바뀜이어야 해요
  * (short → sport · shirt 처럼 사전에 없는 진짜 낱말을 바꾸던 것 · 실기기 2026-12-02). 길이가 다르면(빠짐 · 더함) 그대로 오타로 봐요.
  */
+/** 모음 하나만 다른 모음으로 (seet → seat · frend → friend 가 아니라 같은 길이) — 철자 실수예요 (2026-12-09) */
+const vowelSwap = (typed: string, word: string) => {
+  if (typed.length !== word.length) return false;
+  const d = [...typed].map((c, i) => (c !== word[i] ? i : -1)).filter((i) => i >= 0);
+  return d.length === 1 && /[aeiou]/.test(typed[d[0]]) && /[aeiou]/.test(word[d[0]]);
+};
 const slipLike = (typed: string, word: string) => {
   // 길이가 다르면 첫 글자는 같아야 해요 (beach → each 처럼 첫 글자를 떼면 다른 낱말이에요)
   if (typed.length !== word.length) return typed[0] === word[0];
+  if (vowelSwap(typed, word)) return true;
   const d = [...typed].map((c, i) => (c !== word[i] ? i : -1)).filter((i) => i >= 0);
   if (d.length === 2 && d[1] === d[0] + 1 && typed[d[0]] === word[d[1]] && typed[d[1]] === word[d[0]]) return true;
   return d.every((i) => keyNear(typed[i], word[i]));
@@ -742,12 +750,14 @@ export function fixSentence(text: string, known: string[]): FixPart[] {
     if (g) return setFix(p, g);
     // 아는 낱말의 -s · -es · -ed · -ing · -ly 꼴도 맞는 낱말이에요 (makes → make 로 잘못 고치던 버그 · 2026-12-02)
     const stemKnown = [/s$/, /es$/, /ed$/, /d$/, /ing$/, /ly$/].some((re) => re.test(lc) && dict.has(lc.replace(re, ''))) || dict.has(lc.replace(/ing$/, 'e')) || dict.has(lc.replace(/ies$/, 'y'));
-    if (lc.length < 3 || dict.has(lc) || stemKnown || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
+    // 흔한 영어 낱말(isKnownWord)은 사전에 없어도 맞는 낱말 — near → hear · station → situation 으로 바꾸던 일 (2026-12-09)
+    if (lc.length < 3 || dict.has(lc) || stemKnown || isKnownWord(lc) || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
     const lim = lc.length > 6 ? 2 : 1;
     const nb = neighbours(W, k);
     let best = '';
     let bd = 9;
     let bestFit = false;
+    let bestVs = false;
     for (const d of dict) {
       if (Math.abs(d.length - lc.length) > lim) continue;
       // 두 글자 뒤바뀜(wnat → want)은 한 번 틀린 것 — 0.5 로 쳐서 자판 이웃 글자 바꿈(wnat → what)보다 먼저 골라요 (상황 맵 · 레슨 교정이 다르게 고치던 것 · 2026-12-04)
@@ -755,12 +765,14 @@ export function fixSentence(text: string, known: string[]): FixPart[] {
       // 자판 실수 같지 않아도 앞뒤 낱말과 이어지면 후보예요 (window 다음 seet → seat · 문장 흐름 2026-12-09)
       const fit = fitsFlow(pairs, nb.prev, d, nb.next);
       if (v > lim || !(slipLike(lc, d) || fit)) continue;
-      // 거리 → 같은 거리면 앞뒤 낱말과 이어지는 것 → 첫 글자가 같은 것 → 글자가 빠진 것(lke → like)
-      const tie = fit !== bestFit ? fit : d[0] === lc[0] && (best[0] !== lc[0] || d.length > best.length);
+      // 거리 → 같은 거리면 앞뒤 낱말과 이어지는 것 → 모음 하나만 바뀐 것(seet → seat, sweet 아님) → 첫 글자가 같은 것 → 글자가 빠진 것(lke → like)
+      const vs = vowelSwap(lc, d);
+      const tie = fit !== bestFit ? fit : vs !== bestVs ? vs : d[0] === lc[0] && (best[0] !== lc[0] || d.length > best.length);
       if (v < bd || (v === bd && tie)) {
         bd = v;
         best = d;
         bestFit = fit;
+        bestVs = vs;
       }
     }
     const b = best;

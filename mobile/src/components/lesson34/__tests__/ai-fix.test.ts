@@ -45,3 +45,9 @@ describe('aiFix · 진짜 낱말은 그대로', () => {
     expect(fix('my freinds love it')).toContain('friends');
   });
 });
+
+describe('aiFix · 흔한 낱말은 오타로 안 봐요 (2026-12-09)', () => {
+  test('near · station · front 는 그대로', () => {
+    expect(fix('my hotel is near the station')).toBe('My hotel is near the station.');
+  });
+});

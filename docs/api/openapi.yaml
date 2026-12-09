@@ -10196,14 +10196,16 @@ paths:
       description: |
         화면: support.tsx '문의하기' (유형 · 내용). (결제 내역 [환불 문의] 가 type=payment 를 미리 고르던 화면은 2026-11-30 없앴어요.)
         답이 달리면 알림. 받는 곳(본사 · 내 지점)은 유형으로 서버가 정해요.
+        버그 보고(kind=BUG_REPORT)면 앱이 진단 정보(diagnostics — 앱 버전 · 기기 · 크래시 난 화면 · 오류)를 자동으로 실어 보내요.
+        크래시 화면(components/ui/crash-view)의 '버그 보고하기' 로 들어오면 sourceRoute · errorMessage 가 채워져요. 응답에는 안 내려오고 app-hub 직원만 봐요 (2026-12-09).
         error: invalid_request (내용이 너무 짧음 · 앱 문구 '내용을 조금 더 적어 주세요')
       x-status: existing
-      x-backend: MobileUserInquiryController POST /app/api/v2/me/inquiries (MobileUserInquiryCreateRequest) · 첫 답변이 · 본문 kind(INQUIRY 기본 · BUG_REPORT) (2026-11-30 — 버그 보고 답변이 달리면 보낸 사람에게 알림)
+      x-backend: MobileUserInquiryController POST /app/api/v2/me/inquiries (MobileUserInquiryCreateRequest {categoryCode, content, kind, diagnostics?} — diagnostics 는 MobileBugReportDiagnosticsRequest, INQUIRY 면 저장 안 함 · 긴 값은 서버가 잘라요 · app-hub BugReportResponse.diagnostics, 2026-12-09) · 첫 답변이 · 본문 kind(INQUIRY 기본 · BUG_REPORT) (2026-11-30 — 버그 보고 답변이 달리면 보낸 사람에게 알림)
         달리면 알림
       x-inventory: '#94'
       x-screens:
         - app/me/support.tsx
-      x-app-code: api/support.ts createInquiry · api/use-create-inquiry.ts
+      x-app-code: api/support.ts createInquiry · bugReportDiagnostics · lib/device-info.ts · api/use-create-inquiry.ts
       requestBody:
         required: true
         content:
@@ -10223,6 +10225,17 @@ paths:
                   type: string
                   minLength: 5
                   maxLength: 2000
+                kind:
+                  type:
+                    - string
+                    - 'null'
+                  enum:
+                    - INQUIRY
+                    - BUG_REPORT
+                    - null
+                  description: 비우면 INQUIRY(1:1 문의) · 마이 › 버그 보고는 BUG_REPORT
+                diagnostics:
+                  $ref: "#/components/schemas/BugReportDiagnostics"
       responses:
         '200':
           description: OK
@@ -22088,6 +22101,46 @@ components:
         - chal
         - better
       example: fix
+    BugReportDiagnostics:
+      type: object
+      description: |
+        버그 보고 진단 정보 — 앱이 자동으로 실어 보내요(모두 선택 · 길이로 거절 안 함, 긴 값은 서버가 칸에 맞춰 잘라요).
+        1:1 문의(INQUIRY)면 저장하지 않아요. 보낸 사람 응답에는 안 내려오고 app-hub 버그 보고 확인(BugReportResponse.diagnostics)에서만 보여요 (2026-12-09).
+      x-backend: MobileBugReportDiagnosticsRequest → BugReportDiagnostics (migration-bug-report-diagnostics.sql)
+      x-app-code: api/support.ts BugReportDiagnostics · bugReportDiagnostics · lib/device-info.ts deviceDiagnostics
+      properties:
+        sourceRoute:
+          type:
+            - string
+            - 'null'
+          description: 크래시 난 화면 주소 — 크래시 화면 '버그 보고하기' 로 왔을 때만
+        errorMessage:
+          type:
+            - string
+            - 'null'
+          description: 크래시 오류 메시지 — 위와 같음 (앱은 300자로 잘라 넘겨요 · 서버 칸 500자)
+        appVersion:
+          type:
+            - string
+            - 'null'
+        platform:
+          type:
+            - string
+            - 'null'
+          description: ios · android · web
+        osVersion:
+          type:
+            - string
+            - 'null'
+        deviceModel:
+          type:
+            - string
+            - 'null'
+        crashEventId:
+          type:
+            - string
+            - 'null'
+          description: 크래시 수집 도구(Sentry) 이벤트 id — 지금은 늘 null
     AiFeedbackRequest:
       type: object
       required:
@@ -22132,7 +22185,8 @@ components:
           description: debate-score — 라운드별 내 발언
         question:
           type: string
-          description: better — 받은 질문 (영어 · 일본어)
+          maxLength: 300
+          description: better — 받은 질문 (영어 · 일본어) · fix — 답한 질문 · 상황 · 안내 (시제 · 주어 · 가리키는 말을 맞추는 맥락으로만, 2026-12-09)
         keywords:
           type: array
           description: better — 넣으면 좋은 표현 [표현, 뜻, 예문?, 업그레이드?] (없으면 빈 배열)
