@@ -119,7 +119,7 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
       // AI 를 못 쓸 때만 규칙 교정 (없으면 규칙으로 다듬은 문장 · 지문 예문 · 내 말 · 이미 보여 준 문장은 빼요 · 2026-12-09 문장 전체 흐름)
       const F = aiFix(mine, []);
       const ja = jaOf(w);
-      void coach({ text: mine, ja, question: `Make a sentence with “${w}”.`, keywords: [[w, m, ex]], stepId: 'exprs' }).then((c) => {
+      void coach({ text: mine, fallback: F.changed ? F.text : undefined, ja, question: `Make a sentence with “${w}”.`, keywords: [[w, m, ex]], stepId: 'exprs' }).then((c) => {
         const fixed = c.byAi ? (c.fixed && !samePlain(c.fixed, mine) ? c.fixed : null) : c.fixed && !samePlain(c.fixed, mine) ? c.fixed : F.changed ? F.text : null;
         const better = pickNatural([c.better, ja ? null : naturalOf(fixed ?? mine)?.text], shown, [mine, fixed, ex]);
         setAiB((a) => ({ ...a, [i]: { byAi: c.byAi, fixed, why: c.fixed ? c.why : c.byAi ? [] : F.why, better } }));
@@ -140,7 +140,8 @@ export function ExprsBlock({ task: t }: { task: ExprsTask }) {
             const F = aiFix(r.mine, []);
             const fx = fixOf(r);
             const junk = junkWith(r.mine, r.w);
-            const up = junk ? null : upgradeOf(fx ?? F.text);
+            // AI 가 고칠 게 없다고 하면 규칙 교정한 판이 아니라 내 말에서 (2026-12-09)
+            const up = junk ? null : upgradeOf(fx ?? (aiB[r.i]?.byAi ? r.mine : F.text));
             const used = phraseRe(r.w).test(r.mine);
             const nat = junk ? null : aiB[r.i]?.better;
             return (

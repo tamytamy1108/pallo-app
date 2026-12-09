@@ -366,8 +366,9 @@ function ChalNote({ text, model, sit, known, shown }: { text: string; model: str
       const fx = r.byAi ? r.fixed : (r.fixed ?? note.fixed);
       if (r.byAi || r.fixed) setAiFixed(fx);
       if (r.better && !samePlain(r.better, fx) && (ja || !onlyContractions(fx ?? text, r.better))) setNat(r.better);
-      // AI 바른 문장이 지금 자연스럽게 말하기와 같아지면(또는 아직 없으면) 다음 후보로
-      else if (!natNow.current || samePlain(natNow.current, fx)) setNat(natOf([note.nat?.text, model], fx, shown));
+      // AI 바른 문장이 지금 자연스럽게 말하기와 같아지면(또는 아직 없으면) 다음 후보로 —
+      // AI 가 문장 전체를 읽고 정했으면 규칙 교정에서 나온 자연스럽게 말하기(note.nat)는 빼요 (2026-12-09)
+      else if (!natNow.current || samePlain(natNow.current, fx) || (r.byAi && samePlain(natNow.current, note.nat?.text))) setNat(natOf(r.byAi ? [model] : [note.nat?.text, model], fx, shown));
     });
     return () => {
       live = false;

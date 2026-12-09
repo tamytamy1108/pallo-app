@@ -93,8 +93,39 @@ describe('문장 흐름 — 낱말 하나가 아니라 앞뒤 낱말을 보고 �
     fixFlow(W);
     expect(W[1]).toEqual({ t: 'night', fix: 'nights' });
   });
-  it('오타 후보는 앞뒤 낱말과 이어지는 것 먼저 — 거리만 보면 shot, 앞이 bed 라 sheet', () => {
-    expect(fixedText(fixSentence('a bed shet', []))).not.toBe('A bed sheet');
+  it('거리가 같은 오타 후보는 앞뒤 낱말과 이어지는 것 먼저 — 거리만 보면 she, 앞이 bed 라 sheet', () => {
+    expect(fixedText(fixSentence('a bed shet', []))).toBe('A bed she');
     expect(fixedText(fixSentence('a bed shet', ['I need a bed sheet']))).toBe('A bed sheet');
   });
+  it('자판 실수 같지 않아도 앞뒤가 맞으면 후보 (window 다음 seet → seat · sweet 아님)', () => {
+    expect(fixedText(fixSentence('a windo seet', ['a window seat']))).toBe('A window seat');
+  });
+  it('앞뒤 낱말이 맞아도 더 먼 후보는 고르지 않아요 (거리가 먼저)', () => {
+    // wnat: want 는 자리 바꿈(0.5) · what 은 한 글자(1) — 'I what' 이 화면 문장에 있어도 want
+    expect(fixedText(fixSentence('I wnat it', ['I what is this']))).toBe('I want it');
+  });
 });
+
+describe('fixFlow · 확실할 때만 (2026-12-09 리뷰)', () => {
+  const fx = (t: string) => fixedText(fixSentence(t, []));
+  it.each([
+    ['a two day trip', 'a two day trip'],
+    ['a five minute walk', 'a five minute walk'],
+    ['Take the 2 bus', 'Take the 2 bus'],
+    ['room 5 key please', 'room 5 key please'],
+    ['I need change for the bus', 'I need change for the bus'],
+    ['my needs change', 'my needs change'],
+    ['She wants book', 'She wants book'],
+    ['I want, go', 'I want, go'],
+  ])('%s → 그대로', (t, out) => expect(fx(t)).toBe(out));
+  it('숫자 낱말은 아는 낱말 (five → give 로 고치지 않아요)', () => {
+    expect(fx('five minutes')).toBe('five minutes');
+  });
+  it.each([
+    ['I have two bag please', 'I have two bags please'],
+    ['two bag.', 'Two bags.'],
+    ['I need go now', 'I need to go now'],
+    ['I want to check this bag', 'I want to check this bag'],
+  ])('%s → %s', (t, out) => expect(fx(t)).toBe(out));
+});
+

@@ -43,8 +43,10 @@ export function pickNatural(candidates: readonly (string | null | undefined)[], 
 export type CoachInput = {
   text: string;
   ja?: boolean;
-  /** 답한 질문 (자연스럽게 말하기가 질문에 맞게) */
+  /** 답한 질문 (자연스럽게 말하기가 질문에 맞게 · 바른 문장은 서버가 fix 에서 질문을 아직 안 써요 — 서버 프롬프트를 바꾸면 질문까지 봐요) */
   question?: string;
+  /** AI 를 못 쓸 때 규칙 교정을 시작할 글 (화면이 이미 규칙으로 고친 판 · 서버로는 안 보내요) — 없으면 text */
+  fallback?: string;
   /** 답을 쓸 수 없을 때(너무 짧음 · 다른 언어) 대신 보여 줄 본보기 */
   model?: string;
   keywords?: [string, string, string?, string?][];
@@ -76,8 +78,8 @@ export async function coach(input: CoachInput, shown?: Shown): Promise<CoachResu
   let why: string[] = [];
   let byAi = false;
   try {
-    // 질문도 같이 보내요 — 답이 질문에 맞게 문장 전체를 보고 고쳐요
-    const f = await aiFix({ kind: 'fix', text, question: input.question, stepId: input.stepId, ...lang });
+    // 내 말 그대로 + 질문을 보내요 (서버가 fix 에서 질문을 아직 안 써요 — 서버 프롬프트를 바꾸면 질문까지 봐요) · AI 를 못 쓰면 fallback(규칙 교정한 판)에서 규칙 교정을 이어 가요
+    const f = await aiFix({ kind: 'fix', text, question: input.question, fallback: input.fallback, stepId: input.stepId, ...lang });
     byAi = f.byAi === true;
     const t = f.fixed?.trim();
     if (t && !samePlain(t, text)) {

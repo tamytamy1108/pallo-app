@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { rememberMode, startModeWithCard } from '@/state/answer-mode';
 import { StyleSheet, View } from 'react-native';
 
@@ -111,6 +111,8 @@ export function AnswerTask({ task }: { task: Task }) {
    * 쓴 답을 바르게 고친 모양 (맞춤법 · 문법 · 일본어는 fixJa) — 대소문자 · 끝 문장부호만 다르면 안 보여 줘요 (마침표만 붙인 바른 문장 없이).
    * 자연스럽게 말하기는 늘: AI → 규칙(levelUp) → 예시 답 순서로, 바른 문장 · 내 답 · 이미 보여 준 문장은 빼요.
    */
+  /** 지금 AI 교정을 기다리는 답 */
+  const coachFor = useRef('');
   const coachAnswer = (v: string, ok: boolean) => {
     const ja = getStudyLang() === 'ja';
     const tidy = tidyAnswer(v, [q.en, q.hint], ja);
@@ -123,7 +125,10 @@ export function AnswerTask({ task }: { task: Task }) {
     // 알아볼 수 없는 답은 AI 에 보내지 않아요 (예시 답을 보여 줘요)
     if (!ok) return;
     // shown 은 넘기지 않아요 — AI 문장을 화면이 쓸지 정한 다음에 적어요 (안 쓴 문장이 '보여 준 것'으로 막히지 않게 · 검토 반영 2026-12-07)
+    coachFor.current = v;
     void coach({ text: v, ja, question: q.en, stepId: 'answer' }).then((r) => {
+      // 그 사이 다른 답을 냈으면 늦게 온 결과는 버려요
+      if (coachFor.current !== v) return;
       // AI 가 문장 전체를 읽고 정했으면 그 판단대로 (고칠 게 없으면 바른 문장 없이 · 낱말 규칙으로 되돌리지 않아요 · 2026-12-09)
       const fx = r.byAi ? r.fixed : (r.fixed ?? fixed);
       const better = r.better && !samePlain(r.better, fx) && fresh(r.better, fx) && !shown.has(plainOf(r.better)) ? r.better : null;

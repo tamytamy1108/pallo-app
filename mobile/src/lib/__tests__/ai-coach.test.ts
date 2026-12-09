@@ -69,4 +69,12 @@ describe('coach', () => {
     expect(r).toMatchObject({ byAi: true, fixed: null });
     expect(api.aiFix.mock.calls[0][0]).toMatchObject({ text: 'I have a window seat.', question: 'Do you have a seat preference?' });
   });
+  test('fallback 은 aiFix 로 넘겨요 (AI 를 못 쓸 때 규칙 교정한 판에서 · 2026-12-09)', async () => {
+    api.aiFix.mockResolvedValue({ kind: 'fix', fixed: "I don't like it.", why: [], byAi: false });
+    api.aiBetter.mockResolvedValue({ kind: 'better', better: '', why: [] });
+    const r = await coach({ text: 'i dont like it', fallback: "i don't like it" });
+    expect(api.aiFix.mock.calls[0][0]).toMatchObject({ text: 'i dont like it', fallback: "i don't like it" });
+    expect(r).toMatchObject({ byAi: false, fixed: "I don't like it." });
+    expect(api.aiBetter.mock.calls[0][0].text).toBe("I don't like it.");
+  });
 });

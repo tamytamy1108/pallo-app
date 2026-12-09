@@ -168,7 +168,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     const me: Extract<Msg, { who: 'me' }> = { who: 'me', en: v, k: i, ...fix, ...(nat ? { better: nat } : {}) };
     const mine = (x: Msg) => x.who === 'me' && x.en === v && x.k === me.k;
     const lang = ja ? { lang: 'ja' } : {};
-    // 바른 문장: AI 교정(kind fix)이 직원 질문과 함께 내 문장 전체를 읽고 흐름에 맞게 정해요 — 맞춤법 · 문법 · 어순 · 낱말 (내 말 뜻은 그대로).
+    // 바른 문장: AI 교정(kind fix)이 내 문장 전체를 읽고 흐름에 맞게 정해요 — 맞춤법 · 문법 · 어순 · 낱말 (내 말 뜻은 그대로 · 직원 질문도 보내요: 서버가 fix 에서 질문을 아직 안 써요 — 서버 프롬프트를 바꾸면 질문까지 봐요).
     // 낱말 하나씩 보는 규칙 교정은 AI 를 기다리는 동안 · AI 를 못 쓸 때만 — AI 가 고칠 게 없다고 하면 규칙 교정을 거둬요 (2026-12-09 사용자: 낱말 하나가 아니라 문장 전체 흐름)
     // 그 바른 문장에서 출발해 AI 가 자연스럽게 말하기를 다듬어요. 일본어도 같은 AI 를 받아요 (가짜 서버는 규칙 교정)
     void aiFix({ kind: 'fix', text: v, question: C.lines[i]?.[0], stepId: 'scene-talk', ...lang })
@@ -177,7 +177,11 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
         const changed = !!fixed && !samePlain(fixed, v);
         if (changed)
           setLog((l) => l.map((x) => (mine(x) && x.who === 'me' ? { ...x, fixed, why: f.byAi ? f.why.join(' · ') || undefined : f.why.join(' · ') || x.why, aiChecked: f.byAi, ...(x.better && plainOf(x.better) === plainOf(fixed) ? { better: undefined } : {}) } : x)));
-        else if (f.byAi) setLog((l) => l.map((x) => (mine(x) && x.who === 'me' ? { ...x, fixed: undefined, why: undefined, aiChecked: true } : x)));
+        else if (f.byAi) {
+          // 거둘 때 규칙 교정한 판(base)에서 나온 자연스럽게 말하기도 내 말에서 다시 (AI 자연스럽게 말하기가 오면 아래에서 바꿔요)
+          const natV = base !== v ? levelUp(v, v, fresh, { ja, natural: sceneNatural })?.text : undefined;
+          setLog((l) => l.map((x) => (mine(x) && x.who === 'me' ? { ...x, fixed: undefined, why: undefined, aiChecked: true, ...(natV && natV !== x.better ? { better: natV } : {}) } : x)));
+        }
         const from = changed ? fixed : f.byAi ? v : base;
         return aiBetter({ kind: 'better', text: from, question: C.lines[i]?.[0] ?? '', keywords: [], stepId: 'scene-talk', ...lang }).then((r) => ({ r, from }));
       })
