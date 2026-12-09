@@ -589,7 +589,7 @@ const FT_WORDS = (
  * 비슷하게 생긴 진짜 낱말 짝(than · then, lose · loose …)과 생활 낱말(음식 · 취미 · 일상)을 넣었어요.
  */
 /** 자주 쓰는 낱말 (Lv.0~4 규칙 교정이 같이 써요 · 이 낱말은 오타로 고치지 않아요 · love → live 로 바꾸던 것 2026-12-02) */
-export const COMMON_WORDS = new Set<string>('a about actually after again all also always am an and annoying any anything are around as ask at away back bad be beach because been before being best better big book bored boring both busy but buy by call came can car care cat change cheap child city class close coffee cold come cook cool could country crazy cute dad day days definitely different do does dog done door down drama drink drive during each early easy eat else end enjoy enough especially even evening ever every everyone everything exactly example family famous far fast favorite feel few find fine first food for free friend friends from fun funny game get give go going good got great had happy hard has have he health hear help her here him his hobby home hope hot hour house how hungry husband idea if important in interesting into is it just keep kind know language last late later learn least leave less let life like little live long look lot love lunch make many maybe me mean meet might mind money more morning most mother movie much music must my name need never new next nice night no not nothing now of off often old on once one only or other our out over own parents party people person phone picture place plan play please popular pretty probably problem quite rain read ready really reason relax remember rest right run same say school see seem should show since sister sleep slow small so some someone something sometimes song soon sorry special spend sport start stay still stop story study such summer sure take talk teacher tell than thank that the their them then there these they thing things think this those though time tired to today together tomorrow too travel tried trip true try understand until up us use usually very visit wait walk want was watch water way we weather week weekend weekends well went were what when where which while who why will winter with without work worry would write wrong year years yes yesterday yet you young your yourself'.split(' '));
+export const COMMON_WORDS = new Set<string>('two three four five six seven eight nine ten eleven twelve twenty thirty hundred second third a about actually after again all also always am an and annoying any anything are around as ask at away back bad be beach because been before being best better big book bored boring both busy but buy by call came can car care cat change cheap child city class close coffee cold come cook cool could country crazy cute dad day days definitely different do does dog done door down drama drink drive during each early easy eat else end enjoy enough especially even evening ever every everyone everything exactly example family famous far fast favorite feel few find fine first food for free friend friends from fun funny game get give go going good got great had happy hard has have he health hear help her here him his hobby home hope hot hour house how hungry husband idea if important in interesting into is it just keep kind know language last late later learn least leave less let life like little live long look lot love lunch make many maybe me mean meet might mind money more morning most mother movie much music must my name need never new next nice night no not nothing now of off often old on once one only or other our out over own parents party people person phone picture place plan play please popular pretty probably problem quite rain read ready really reason relax remember rest right run same say school see seem should show since sister sleep slow small so some someone something sometimes song soon sorry special spend sport start stay still stop story study such summer sure take talk teacher tell than thank that the their them then there these they thing things think this those though time tired to today together tomorrow too travel tried trip true try understand until up us use usually very visit wait walk want was watch water way we weather week weekend weekends well went were what when where which while who why will winter with without work worry would write wrong year years yes yesterday yet you young your yourself'.split(' '));
 
 export const REAL_WORDS = new Set<string>(
   'accept advice advise affect alive almond angel angle band bands bean beans beer bike biking bitter board bored boss bread breakfast bus cake calm cat cats cheese close clothes cloths cold commute cookie cookies cool coworker coworkers dairy desert dessert diary dog dogs drama dramas effect except farm for fore form four freezing from full game games gym hike hiking hole honey hot hour hungry ice iced idol idols its juice kpop latte lay lie life live loose lose loud mail male matcha meal meat meet meeting meetings milk mocha movie movies noisy oat oats office one our pair peace pear pepper pet pets piece plain plane queue quiet quit quite relaxed relaxing rice right run running salt salty sea see series show shows sleepy snack snacks soda some son song songs sour soy spicy stressed stressful subway sugar sum sun sweet swim swimming tail tale taxi tea than their then there though thought threw through throw tired to too tough train two waist wait ware warm waste weak wear weather week weight were where whether whole wine won write yoga'.split(' '),
@@ -630,7 +630,7 @@ export const swapped = (typed: string, word: string) => {
 
 /**
  * 문장 흐름 (2026-12-09 사용자: 바른 문장은 낱말 하나가 아니라 문장 전체 흐름을 봐요).
- * 실제 앱은 AI 가 질문과 함께 문장 전체를 읽고 고쳐요 — 아래는 AI 를 못 쓸 때 · AI 를 기다리는 동안의 규칙 교정이 앞뒤 낱말을 보게 하는 것.
+ * 실제 앱은 AI 가 문장 전체를 읽고 고쳐요 — 아래는 AI 를 못 쓸 때 · AI 를 기다리는 동안의 규칙 교정이 앞뒤 낱말을 보게 하는 것.
  */
 /** 이 화면 문장들에서 나란히 나오는 두 낱말 ('a window' · 'window seat') */
 export function pairsOf(texts: readonly string[]): Set<string> {
@@ -645,34 +645,70 @@ export function pairsOf(texts: readonly string[]): Set<string> {
   }
   return out;
 }
-/** 오타 고칠 후보가 앞 낱말(고친 판) · 뒤 낱말과 이 화면 문장에서 나란히 나오는지 — 'windo seet' 는 window 다음이라 seat (set · sweet 아님) */
+/**
+ * 오타 고칠 후보가 앞 낱말(고친 판) · 뒤 낱말과 이 화면 문장에서 나란히 나오는지 — 'windo seet' 는 window 다음이라 seat (sweet 아님).
+ * 거리가 같은 후보 사이에서만 써요 (더 먼 후보를 앞뒤 낱말 때문에 고르지 않아요 · the · a · I 뒤 낱말은 너무 흔해서)
+ */
 export const fitsFlow = (pairs: ReadonlySet<string> | undefined, prev: string, cand: string, next: string) =>
   !!pairs && ((!!prev && pairs.has(`${prev} ${cand}`)) || (!!next && pairs.has(`${cand} ${next}`)));
 
-/** want · need 뒤에 바로 오면 to 가 빠진 동사 (I want check → I want to check) */
-const TO_VERBS = new Set('ask book buy change check drink eat find get go have know leave make order pay see sit stay take try use visit wait'.split(' '));
+/** want · need 뒤에 바로 오면 to 가 빠진 동사 (I want check → I want to check) — 명사로도 쓰는 낱말(book · change · drink · order)은 빼요 */
+const TO_VERBS = new Set('ask buy check eat find get go have know leave make pay see sit stay take try use visit wait'.split(' '));
 /** 숫자 뒤 복수로 쓰는 셀 수 있는 낱말 (two bag → two bags) */
 const COUNT_NOUNS = new Set('bag ticket night day week hour minute seat room bottle cup glass kilo piece friend box bus coffee sandwich key'.split(' '));
 const NUMS = /^(two|three|four|five|six|seven|eight|nine|ten|[2-9]|10)$/i;
+/** 숫자 뒤 낱말 다음에 와도 '숫자 + 복수'로 보는 말 — 그 밖의 낱말이 오면 'two day trip' · 'five minute walk' 처럼 꾸미는 말이라 그대로 */
+const AFTER_COUNT = new Set('please and or for to in at on with of from left today tonight now here there total each'.split(' '));
+/** 이 말 뒤 숫자는 번호 (the 2 bus · room 5 key · gate 3) */
+const NUMBER_LABEL = /^(a|the|room|bus|gate|platform|number|no|seat|line|exit|floor)$/i;
+/** 이 말 뒤 want · need 는 명사 (my needs · the need) */
+const DETERMINER = /^(a|an|the|my|your|his|her|our|their|its|this|that|these|those)$/i;
+const ENDS_PUNCT = /[.,!?;:…]$/;
 const pluralOf = (w: string) => (/(s|x|ch|sh)$/i.test(w) ? `${w}es` : /[^aeiou]y$/i.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`);
 
 /**
  * 앞뒤 낱말을 보고 고치는 규칙 — 낱말 하나만 봐서는 안 보이는 것: want · need 뒤 빠진 to, 숫자 뒤 단수 낱말.
+ * 확실할 때만 고쳐요: 사이에 문장부호가 있으면(want, go) · 명사 want/need(my needs) · 번호 숫자(the 2 bus) · 꾸미는 말(two day trip)은 그대로.
  * W = 빈칸을 뺀 낱말 조각 (오타를 고친 뒤에 불러요 · 조각을 그대로 고쳐요)
  */
 export function fixFlow(W: { t: string; fix?: string }[]) {
-  const word = (p: { t: string; fix?: string }) => (p.fix ?? p.t).replace(/^[^A-Za-z0-9']+|[^A-Za-z0-9']+$/g, '');
+  const raw = (p?: { t: string; fix?: string }) => (p ? (p.fix ?? p.t).trim() : '');
+  const word = (p?: { t: string; fix?: string }) => raw(p).replace(/^[^A-Za-z0-9']+|[^A-Za-z0-9']+$/g, '');
   W.forEach((p, k) => {
     const w = word(p).toLowerCase();
-    const next = W[k + 1] ? word(W[k + 1]).toLowerCase() : '';
-    const prev = W[k - 1] ? word(W[k - 1]).toLowerCase() : '';
-    const cur = p.fix ?? p.t;
-    if (/^(want|wants|need|needs)$/.test(w) && TO_VERBS.has(next)) {
-      p.fix = cur.replace(word(p), `${word(p)} to`);
+    const next = word(W[k + 1]).toLowerCase();
+    const prev = word(W[k - 1]).toLowerCase();
+    const prev2 = word(W[k - 2]).toLowerCase();
+    const cur = raw(p);
+    const lead = (p.fix ?? p.t).slice(0, (p.fix ?? p.t).indexOf(cur));
+    if (/^(want|wants|need|needs)$/.test(w) && TO_VERBS.has(next) && !ENDS_PUNCT.test(cur) && !DETERMINER.test(prev)) {
+      p.fix = lead + cur.replace(word(p), `${word(p)} to`);
       return;
     }
-    if (NUMS.test(prev) && COUNT_NOUNS.has(w)) p.fix = cur.replace(word(p), pluralOf(word(p)));
+    const countEnds = !W[k + 1] || ENDS_PUNCT.test(cur) || AFTER_COUNT.has(next);
+    if (NUMS.test(prev) && !ENDS_PUNCT.test(raw(W[k - 1])) && !NUMBER_LABEL.test(prev2) && COUNT_NOUNS.has(w) && countEnds) p.fix = lead + cur.replace(word(p), pluralOf(word(p)));
   });
+}
+
+/**
+ * 낱말 하나를 앞 낱말과 함께 보는 문법 규칙 (레슨 fixSentence · 상황 맵 fixParts 같아요) — 고칠 낱말이 없으면 null.
+ * c = 문장부호를 뗀 낱말 · prev / prev2 = 앞 낱말 둘 · next = 뒤 낱말 (모두 문장부호 뗀 원래 글)
+ */
+export function grammarFix(c: string, prev: string, prev2: string, next: string): string | null {
+  const lc = c.toLowerCase();
+  if (lc === 'i' && c === 'i') return 'I';
+  if (lc === "don't" && (/^(it|he|she|this|that)$/.test(prev) || /^(the|my|your|his|her|our|this|that)$/.test(prev2))) return "doesn't";
+  if (lc === "doesn't" && /^(i|you|we|they)$/.test(prev)) return "don't";
+  if (lc === 'have' && /^(he|she|it)$/.test(prev)) return 'has';
+  if (lc === 'has' && /^(i|you|we|they)$/.test(prev)) return 'have';
+  if (lc === 'a' && next && /^[aeiou]/i.test(next) && !/^(uni|use|one|eu)/i.test(next)) return 'an';
+  return null;
+}
+
+/** 오타 후보를 고를 때 볼 앞 낱말(이미 고친 판) · 뒤 낱말 — 소문자 · 문장부호 없이 */
+export function neighbours(W: { t: string; fix?: string }[], k: number) {
+  const bare = (s?: string) => (s ?? '').replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, '').toLowerCase();
+  return { prev: bare(W[k - 1] && (W[k - 1].fix ?? W[k - 1].t)), next: bare(W[k + 1]?.t) };
 }
 
 export function fixSentence(text: string, known: string[]): FixPart[] {
@@ -702,19 +738,13 @@ export function fixSentence(text: string, known: string[]): FixPart[] {
     const prev = W[k - 1] ? core(W[k - 1]).toLowerCase() : '';
     const prev2 = W[k - 2] ? core(W[k - 2]).toLowerCase() : '';
     if (!c) return;
-    if (lc === 'i' && c === 'i') return setFix(p, 'I');
-    if (lc === "don't" && (/^(it|he|she|this|that)$/.test(prev) || /^(the|my|your|his|her|our|this|that)$/.test(prev2))) return setFix(p, "doesn't");
-    if (lc === "doesn't" && /^(i|you|we|they)$/.test(prev)) return setFix(p, "don't");
-    if (lc === 'have' && /^(he|she|it)$/.test(prev)) return setFix(p, 'has');
-    if (lc === 'has' && /^(i|you|we|they)$/.test(prev)) return setFix(p, 'have');
-    const nx = W[k + 1] ? core(W[k + 1]) : '';
-    if (lc === 'a' && nx && /^[aeiou]/i.test(nx) && !/^(uni|use|one|eu)/i.test(nx)) return setFix(p, 'an');
+    const g = grammarFix(c, prev, prev2, W[k + 1] ? core(W[k + 1]) : '');
+    if (g) return setFix(p, g);
     // 아는 낱말의 -s · -es · -ed · -ing · -ly 꼴도 맞는 낱말이에요 (makes → make 로 잘못 고치던 버그 · 2026-12-02)
     const stemKnown = [/s$/, /es$/, /ed$/, /d$/, /ing$/, /ly$/].some((re) => re.test(lc) && dict.has(lc.replace(re, ''))) || dict.has(lc.replace(/ing$/, 'e')) || dict.has(lc.replace(/ies$/, 'y'));
     if (lc.length < 3 || dict.has(lc) || stemKnown || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
     const lim = lc.length > 6 ? 2 : 1;
-    const prevW = W[k - 1] ? (W[k - 1].fix ?? W[k - 1].t).replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, '').toLowerCase() : '';
-    const nextW = W[k + 1] ? core(W[k + 1]).toLowerCase() : '';
+    const nb = neighbours(W, k);
     let best = '';
     let bd = 9;
     let bestFit = false;
@@ -722,10 +752,12 @@ export function fixSentence(text: string, known: string[]): FixPart[] {
       if (Math.abs(d.length - lc.length) > lim) continue;
       // 두 글자 뒤바뀜(wnat → want)은 한 번 틀린 것 — 0.5 로 쳐서 자판 이웃 글자 바꿈(wnat → what)보다 먼저 골라요 (상황 맵 · 레슨 교정이 다르게 고치던 것 · 2026-12-04)
       const v = swapped(lc, d) ? 0.5 : editDistance(d, lc);
-      if (v > lim || !slipLike(lc, d)) continue;
-      // 앞뒤 낱말과 이어지는 후보가 먼저 (문장 흐름 · 2026-12-09) → 같으면 거리 → 첫 글자가 같은 것 → 글자가 빠진 것(lke → like)
-      const fit = fitsFlow(pairs, prevW, d, nextW);
-      if (fit !== bestFit ? fit : v < bd || (v === bd && d[0] === lc[0] && (best[0] !== lc[0] || d.length > best.length))) {
+      // 자판 실수 같지 않아도 앞뒤 낱말과 이어지면 후보예요 (window 다음 seet → seat · 문장 흐름 2026-12-09)
+      const fit = fitsFlow(pairs, nb.prev, d, nb.next);
+      if (v > lim || !(slipLike(lc, d) || fit)) continue;
+      // 거리 → 같은 거리면 앞뒤 낱말과 이어지는 것 → 첫 글자가 같은 것 → 글자가 빠진 것(lke → like)
+      const tie = fit !== bestFit ? fit : d[0] === lc[0] && (best[0] !== lc[0] || d.length > best.length);
+      if (v < bd || (v === bd && tie)) {
         bd = v;
         best = d;
         bestFit = fit;

@@ -6,7 +6,7 @@ import type { Mission } from '@/data/situation-content';
 import { fixJa, jaNatural } from '@/lib/ja-fix';
 import { isJaText } from '@/lib/study-lang';
 import { diffWords } from '@/lib/talk';
-import { capFirstWhenFixed, COMMON_WORDS, fitsFlow, fixFlow, REAL_WORDS, unreadable, unreadableWhy } from '@/lib/words';
+import { capFirstWhenFixed, COMMON_WORDS, fitsFlow, fixFlow, grammarFix, neighbours, REAL_WORDS, unreadable, unreadableWhy } from '@/lib/words';
 
 const FT_FILLER = new Set(['haha', 'hahaha', 'hah', 'lol', 'lmao', 'hehe', 'ok', 'okay', 'yes', 'yeah', 'yep', 'no', 'nope', 'hmm', 'hm', 'um', 'uh', 'idk', 'sure', 'maybe', 'thanks', 'thank', 'wow', 'oh', 'cool', 'nice', 'good', 'fine']);
 
@@ -101,8 +101,11 @@ export function dictOf(lines: string[], replies: string[][], mis: Mission[]) {
 
 export type Piece = { t: string; fix?: string };
 
-/** 고치기: 스펠링(아는 단어와 한두 글자 차이) + 자주 틀리는 문법 몇 가지 */
-/** pairs: 이 대화 문장에서 나란한 두 낱말 (pairsOf) — 오타 후보를 앞뒤 낱말과 이어지는 것으로 골라요 (문장 흐름 · 2026-12-09) */
+/**
+ * 고치기 (AI 를 못 쓸 때 · AI 를 기다리는 동안의 규칙 교정): 스펠링(아는 단어와 한두 글자 차이) + 자주 틀리는 문법 몇 가지(grammarFix) + 앞뒤 낱말 규칙(fixFlow).
+ * pairs: 이 대화 문장에서 나란한 두 낱말 (pairsOf) — 거리가 같은 오타 후보 중 앞뒤 낱말과 이어지는 것을 골라요 (문장 흐름 · 2026-12-09).
+ * 레슨 fixSentence 와 문법 · 앞뒤 낱말 규칙은 같고, 오타 후보 고르기만 달라요 — 여기는 글자 거리만 (세 글자 이하 · 진짜 낱말은 안 고침), 레슨은 자판 실수(slipLike)도 봐요
+ */
 export function fixParts(text: string, dict: Set<string>, pairs?: ReadonlySet<string>): Piece[] {
   // 일본어: 자주 틀리는 것만 규칙으로 고쳐 글자 단위로 비교해요 (ja-fix · 2026-12-03)
   if (isJaText(text)) {
@@ -125,21 +128,16 @@ export function fixParts(text: string, dict: Set<string>, pairs?: ReadonlySet<st
     const prev = W[k - 1] ? core(W[k - 1]).toLowerCase() : '';
     const prev2 = W[k - 2] ? core(W[k - 2]).toLowerCase() : '';
     if (!c) return;
-    if (lc === 'i' && c === 'i') return setFix(p, 'I');
-    if (lc === "don't" && (/^(it|he|she|this|that)$/.test(prev) || /^(the|my|your|his|her|our|this|that)$/.test(prev2))) return setFix(p, "doesn't");
-    if (lc === "doesn't" && /^(i|you|we|they)$/.test(prev)) return setFix(p, "don't");
-    if (lc === 'have' && /^(he|she|it)$/.test(prev)) return setFix(p, 'has');
-    if (lc === 'has' && /^(i|you|we|they)$/.test(prev)) return setFix(p, 'have');
-    if (lc === 'a' && W[k + 1] && /^[aeiou]/i.test(core(W[k + 1])) && !/^(uni|use|one|eu)/i.test(core(W[k + 1]))) return setFix(p, 'an');
+    const g = grammarFix(c, prev, prev2, W[k + 1] ? core(W[k + 1]) : '');
+    if (g) return setFix(p, g);
     // 진짜 낱말(REAL_WORDS: oat · quiet …)은 오타로 고치지 않아요
     const stemKnown = [/s$/, /es$/, /ed$/, /d$/, /ing$/, /ly$/].some((re) => re.test(lc) && dict.has(lc.replace(re, ''))) || dict.has(lc.replace(/ing$/, 'e')) || dict.has(lc.replace(/ies$/, 'y'));
     // 세 글자 낱말은 고치지 않아요 — sky → say 처럼 맞는 낱말을 틀리게 바꾸던 일 (2026-12-03)
     if (lc.length < 4 || dict.has(lc) || REAL_WORDS.has(lc) || stemKnown || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
     const lim = lc.length > 6 ? 2 : 1;
-    const prevW = W[k - 1] ? (W[k - 1].fix ?? W[k - 1].t).replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, '').toLowerCase() : '';
-    const nextW = W[k + 1] ? core(W[k + 1]).toLowerCase() : '';
-    // 앞뒤 낱말과 이어지는 후보가 먼저 (window 다음 seat · 문장 흐름 2026-12-09)
-    // → 거리가 같으면: 길이가 같은 낱말(한 글자 바뀜 — 흔한 오타) → 첫 글자가 같은 낱말 순 (seet → seat, set 아님 · 2026-12-07)
+    const nb = neighbours(W, k);
+    // 거리 → 같은 거리면 앞뒤 낱말과 이어지는 것 (window 다음 seat · 문장 흐름 2026-12-09)
+    // → 길이가 같은 낱말(한 글자 바뀜 — 흔한 오타) → 첫 글자가 같은 낱말 순 (seet → seat, set 아님 · 2026-12-07)
     let best: string | null = null;
     let bs = [9, 9, 9];
     let bestFit = false;
@@ -147,11 +145,11 @@ export function fixParts(text: string, dict: Set<string>, pairs?: ReadonlySet<st
       if (Math.abs(d.length - lc.length) > lim) continue;
       const v = lev(d, lc);
       if (v > lim) continue;
-      const fit = fitsFlow(pairs, prevW, d, nextW);
+      const fit = fitsFlow(pairs, nb.prev, d, nb.next);
       const sc = [v, Math.abs(d.length - lc.length), d[0] === lc[0] ? 0 : 1];
       // 완전히 같으면 예전처럼 첫 글자가 같은 뒤쪽 낱말로 (wnat → want)
-      const closer = sc[0] < bs[0] || (sc[0] === bs[0] && (sc[1] < bs[1] || (sc[1] === bs[1] && sc[2] <= bs[2] && sc[2] === 0) || (sc[1] === bs[1] && sc[2] < bs[2])));
-      if (fit !== bestFit ? fit : closer) {
+      const tie = fit !== bestFit ? fit : sc[1] < bs[1] || (sc[1] === bs[1] && sc[2] <= bs[2] && sc[2] === 0) || (sc[1] === bs[1] && sc[2] < bs[2]);
+      if (sc[0] < bs[0] || (sc[0] === bs[0] && tie)) {
         bs = sc;
         best = d;
         bestFit = fit;

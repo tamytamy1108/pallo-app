@@ -585,13 +585,13 @@ export function DailyTalk({
     if (nat) msg.better = nat;
     setUsed(nextUsed);
     setLog((l) => [...l, msg]);
-    // AI 교정 (/ai/feedback): 규칙 교정을 먼저 보여 주고, AI 가 내 말 그대로를 질문과 함께 읽어 문장 전체 흐름으로 바른 문장을 정해요(kind fix) —
+    // AI 교정 (/ai/feedback): 규칙 교정을 먼저 보여 주고, AI 가 내 말 그대로를 읽어 문장 전체 흐름으로 바른 문장을 정해요(kind fix · AI 를 못 쓰면 규칙 교정한 판에서 이어 가요) —
     // 고치면 바른 문장을 바꾸고, 고칠 게 없다고 하면 낱말 규칙 교정을 거둬요 (2026-12-09 사용자: 낱말 하나가 아니라 문장 전체).
     // 그 바른 문장에서 AI 가 자연스럽게 말하기(kind better)를 주면 바꿔요 (서버가 없으면 규칙 교정 그대로 · 2026-12-07)
     // 키워드는 안 보내요 — 대화 중엔 고친 문장만 (키워드 예문 붙이기는 대화 끝 '이렇게 해 봐요'에서)
     // 자연스럽게 말하기는 AI 바른 문장에서 출발해요 (coach 가 fix → better 순서 · 오타 enought 가 다시 나오지 않게 2026-12-03)
     const at = (ans[qi] ?? []).length;
-    void coach({ text: v, ja, question: q.en, stepId: "dtalk" }, shown).then((c) => {
+    void coach({ text: v, fallback: msg.fixed, ja, question: q.en, stepId: "dtalk" }, shown).then((c) => {
       const fixed = c.fixed && !samePlain(c.fixed, v) ? c.fixed : null;
       const better = c.better && !samePlain(c.better, v) ? c.better : null;
       const drop = c.byAi && !fixed && !!msg.fixed;
@@ -613,7 +613,8 @@ export function DailyTalk({
       setLog((l) =>
         l.map((x) => {
           if (x !== msg) return x;
-          if (drop) return { ...x, fixed: undefined, why: undefined, edits: undefined, better: better ?? x.better };
+          // 거둘 때 규칙 교정한 판에서 나온 자연스럽게 말하기도 내 말에서 다시 (일본어는 그대로)
+          if (drop) return { ...x, fixed: undefined, why: undefined, edits: undefined, better: better ?? (ja ? x.better : (naturalOf(v)?.text ?? x.better)) };
           const f = fixed ?? x.fixed;
           // 새 바른 문장과 같아진 규칙 자연스럽게 말하기는 빼요
           const b = better ?? (x.better && !samePlain(x.better, f) ? x.better : undefined);
