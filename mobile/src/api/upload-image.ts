@@ -5,7 +5,7 @@
  */
 import { Platform } from 'react-native';
 
-import { toUploadPhoto } from '@/lib/upload-photo';
+import { blobOf, discardSavedPhoto, toUploadPhoto } from '@/lib/upload-photo';
 
 import { http } from './client';
 
@@ -19,17 +19,28 @@ export type UploadImagePurpose =
   | 'club-board-photo'
   | 'event-photo';
 
-/** baseName: 올릴 파일 이름 앞부분 (post · photo · hangout · club · event) — 확장자는 실제 형식으로 붙어요 */
-export async function uploadImage(purpose: UploadImagePurpose, uri: string, baseName: string): Promise<string> {
-  const photo = await toUploadPhoto(uri, baseName);
-  const form = new FormData();
-  if (Platform.OS === 'web') {
-    const blob = await (await fetch(photo.uri)).blob();
-    form.append('file', blob, photo.name);
-  } else {
+/** 목적마다 올릴 파일 이름 앞부분 (서버는 확장자만 봐요 — 확장자는 실제 형식으로 붙어요) */
+const FILE_BASE_NAME: Record<UploadImagePurpose, string> = {
+  'community-post-image': 'post',
+  'challenge-verification-photo': 'photo',
+  'challenge-cover': 'photo',
+  'hangout-photo': 'hangout',
+  'club-photo': 'club',
+  'club-board-photo': 'club',
+  'event-photo': 'event',
+};
+
+export async function uploadImage(purpose: UploadImagePurpose, uri: string): Promise<string> {
+  const photo = await toUploadPhoto(uri, FILE_BASE_NAME[purpose]);
+  try {
+    const form = new FormData();
+    if (Platform.OS === 'web') form.append('file', await blobOf(photo.uri), photo.name);
     // RN FormData 는 파일을 { uri, name, type } 로 받아요 (DOM 타입에는 없는 모양이라 넓혀 넣어요)
-    form.append('file', { uri: photo.uri, name: photo.name, type: photo.type } as unknown as Blob);
+    else form.append('file', { uri: photo.uri, name: photo.name, type: photo.type } as unknown as Blob);
+    const res = await http.post<{ path: string }>(`/uploads/images/${purpose}`, form);
+    return res.path;
+  } finally {
+    // 바꾸며 만든 파일은 올린 뒤(실패해도) 지워요 — 고른 원본은 화면이 아직 보여 줘서 그대로 둬요
+    if (photo.uri !== uri) discardSavedPhoto(photo.uri);
   }
-  const res = await http.post<{ path: string }>(`/uploads/images/${purpose}`, form);
-  return res.path;
 }

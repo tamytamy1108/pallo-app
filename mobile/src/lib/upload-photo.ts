@@ -3,13 +3,15 @@
  *
  * 서버(ImageValidation)는 JPEG · PNG 만 5MB 까지 받고 JDK ImageIO 로 읽어요. 아이폰 HEIC · 갤럭시 고효율(HEIF) 사진을
  * 이름만 jpg 로 붙여 보내면 서버가 읽지 못해 실패해요. 그래서 고른 사진을 expo-image-manipulator 로 다시 그려 진짜 JPEG 로
- * 저장해요. PNG 는 PNG 그대로 둬요 (동아리 로고 같은 투명 배경을 지켜요).
+ * 저장해요. PNG 는 PNG 그대로 둬요 — 기기가 투명 배경을 JPEG 로 바꾸면 검게 칠해지는데, 서버는 흰색으로 채우거나(사진 목적)
+ * 투명하게 지켜요(동아리 로고).
  * 가로는 UPLOAD_MAX_WIDTH 까지 줄여요 — 서버도 목적마다 가로 1200 · 1600 으로 줄여 남겨서 더 크게 보낼 까닭이 없어요.
- * 그래도 5MB 를 넘으면 nextEncodeStep 대로 다시 저장해요.
- * 바꾸지 못하면(모듈이 없는 옛 네이티브 빌드 · 브라우저가 못 읽는 HEIC 등) 원본을 예전처럼 그대로 보내요.
+ * 그래도 5MB 를 넘으면 같은 형식으로 가로를 더 줄여 다시 저장해요 (한 번 읽은 그림을 줄여요 — 원본을 다시 읽지 않아요).
+ * 다시 저장하며 버린 파일은 바로 지우고, 올린 파일은 api/upload-image 가 올린 뒤 지워요.
+ * expo-image-manipulator 가 없는 옛 네이티브 빌드면 원본을 예전처럼 보내요. 바꾸다 실패해도 원본을 보내고 경고를 남겨요.
  */
-import { File } from 'expo-file-system';
-import { Platform } from 'react-native';
+import { File as DeviceFile } from 'expo-file-system';
+import type { ImageRef } from 'expo-image-manipulator';
 
 /** 서버 한도 (ImageValidation.MAX_BYTES) */
 export const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
@@ -18,18 +20,24 @@ export const UPLOAD_MAX_WIDTH = 1600;
 /** 다시 줄여도 이보다 좁게는 줄이지 않아요 */
 export const UPLOAD_MIN_WIDTH = 320;
 /** JPEG 저장 품질 (사진 고르기 화면들이 쓰는 0.8 ~ 0.86 과 같은 정도) */
-const JPEG_QUALITY = 0.85;
+export const UPLOAD_JPEG_QUALITY = 0.85;
 /** 한도를 넘어 다시 저장하는 것까지 합친 최대 저장 횟수 */
 const MAX_TRIES = 4;
 
 export type UploadPhotoFormat = 'jpeg' | 'png';
 /** FormData 에 넣을 파일 — name · type 은 실제로 저장한 형식 그대로 */
 export type UploadPhoto = { uri: string; name: string; type: 'image/jpeg' | 'image/png' };
-/** 한 번 저장할 모양 — 가로 maxWidth 안으로 줄여 읽고 format 으로 저장해요 */
+/** 한 번 저장할 모양 — 가로 maxWidth 안으로 줄여 format 으로 저장해요 */
 export type EncodeStep = { maxWidth: number; format: UploadPhotoFormat };
 
-/** expo-image-manipulator 에서 쓰는 부분 (테스트가 가짜를 넣어요) */
+/** expo-image-manipulator 에서 쓰는 부분 */
 export type ManipulatorModule = Pick<typeof import('expo-image-manipulator'), 'ImageManipulator' | 'SaveFormat'>;
+/** 바꾸는 데 쓰는 것 (테스트가 가짜를 넣어요) — load: expo-image-manipulator 불러오기 · byteSize · discard: 저장한 파일 재기 · 지우기 */
+export type PhotoConverter = {
+  load: () => Promise<ManipulatorModule>;
+  byteSize: (uri: string) => Promise<number>;
+  discard: (uri: string) => void;
+};
 
 /** 처음 저장: 가로 UPLOAD_MAX_WIDTH 까지. PNG 는 PNG, 나머지(HEIC · HEIF · WebP · GIF · JPEG …)는 JPEG */
 export function firstEncodeStep(png: boolean): EncodeStep {
@@ -38,14 +46,13 @@ export function firstEncodeStep(png: boolean): EncodeStep {
 
 /**
  * 저장해 보니 가로 width · 크기 bytes 였을 때 다음 저장. 한도 안이면 null 이라 그대로 올려요.
- * PNG 가 넘치면 같은 가로의 JPEG 로, JPEG 가 넘치면 넘친 만큼 가로를 줄여요 (크기는 픽셀 수, 곧 가로² 에 비례해요).
+ * 넘치면 형식은 그대로 두고 넘친 만큼 가로를 줄여요 (크기는 픽셀 수, 곧 가로² 에 비례해요 · 10% 여유).
  * 더 줄일 수 없으면 null — 그대로 보내고 한도는 서버가 알려 줘요.
  */
 export function nextEncodeStep(step: EncodeStep, width: number, bytes: number): EncodeStep | null {
   if (bytes <= UPLOAD_MAX_BYTES) return null;
-  if (step.format === 'png') return { maxWidth: step.maxWidth, format: 'jpeg' };
   const maxWidth = Math.max(UPLOAD_MIN_WIDTH, Math.floor(width * Math.sqrt(UPLOAD_MAX_BYTES / bytes) * 0.9));
-  return maxWidth < width ? { maxWidth, format: 'jpeg' } : null;
+  return maxWidth < width ? { maxWidth, format: step.format } : null;
 }
 
 /** 올릴 파일 이름 · 형식 — baseName 에 저장한 형식의 확장자를 붙여요 */
@@ -53,12 +60,19 @@ export function uploadPhotoFile(uri: string, baseName: string, format: UploadPho
   return format === 'png' ? { uri, name: `${baseName}.png`, type: 'image/png' } : { uri, name: `${baseName}.jpg`, type: 'image/jpeg' };
 }
 
-/** 고른 사진이 PNG 인지 — 폰은 파일 이름(.png)으로, 웹(blob: · data:)은 들어 있는 형식으로 알아요 */
+/** 웹 주소(blob: · data:)의 내용 */
+export async function blobOf(uri: string): Promise<Blob> {
+  return (await fetch(uri)).blob();
+}
+
+const isWebUri = (uri: string) => uri.startsWith('blob:') || uri.startsWith('data:');
+
+/** 고른 사진이 PNG 인지 — 폰은 파일 이름(.png)으로, 웹(blob: · data:)은 들어 있는 형식으로 알아요. 못 읽으면 아니라고 봐요 */
 export async function isPngSource(uri: string): Promise<boolean> {
   if (uri.startsWith('data:')) return uri.toLowerCase().startsWith('data:image/png');
   if (uri.startsWith('blob:')) {
     try {
-      return (await (await fetch(uri)).blob()).type === 'image/png';
+      return (await blobOf(uri)).type === 'image/png';
     } catch {
       return false;
     }
@@ -66,13 +80,41 @@ export async function isPngSource(uri: string): Promise<boolean> {
   return /\.png(?:$|[?#])/i.test(uri);
 }
 
-/** step 대로 한 번 그려 저장해요 (다 쓰면 원본 · 그림을 바로 놓아 메모리를 돌려줘요) */
-async function encode(M: ManipulatorModule, uri: string, step: EncodeStep) {
-  const context = M.ImageManipulator.manipulate(uri, { maxWidth: step.maxWidth });
+/** 저장한 파일 크기 — 웹은 blob 으로, 폰은 파일에서 재요. 못 재면 0 (한도 안으로 봐요) */
+export async function savedByteSize(uri: string): Promise<number> {
+  try {
+    if (isWebUri(uri)) return (await blobOf(uri)).size;
+    return new DeviceFile(uri).size;
+  } catch {
+    return 0;
+  }
+}
+
+/** 바꾸며 만든 파일을 지워요 — 웹은 blob 주소를 놓고, 폰은 캐시 파일을 지워요 */
+export function discardSavedPhoto(uri: string): void {
+  try {
+    if (uri.startsWith('blob:')) URL.revokeObjectURL(uri);
+    else if (!uri.startsWith('data:')) new DeviceFile(uri).delete();
+  } catch {
+    // 이미 지워졌으면 그만 — 못 지운 파일은 캐시 폴더라 OS 가 비워요
+  }
+}
+
+const deviceConverter: PhotoConverter = {
+  load: () => import('expo-image-manipulator'),
+  byteSize: savedByteSize,
+  discard: discardSavedPhoto,
+};
+
+/** 한 번 그린 그림(base)을 step 대로 저장해요 — step 이 base 보다 좁으면 줄여 그려 저장하고, 줄인 그림은 바로 놓아요 */
+async function saveStep(M: ManipulatorModule, base: ImageRef, step: EncodeStep) {
+  const options = { format: step.format === 'png' ? M.SaveFormat.PNG : M.SaveFormat.JPEG, compress: UPLOAD_JPEG_QUALITY };
+  if (base.width <= step.maxWidth) return base.saveAsync(options);
+  const context = M.ImageManipulator.manipulate(base, { maxWidth: step.maxWidth });
   try {
     const image = await context.renderAsync();
     try {
-      return await image.saveAsync({ format: step.format === 'png' ? M.SaveFormat.PNG : M.SaveFormat.JPEG, compress: JPEG_QUALITY });
+      return await image.saveAsync(options);
     } finally {
       image.release();
     }
@@ -81,39 +123,46 @@ async function encode(M: ManipulatorModule, uri: string, step: EncodeStep) {
   }
 }
 
-/**
- * uri 사진을 올릴 파일로 저장해요. byteSize: 저장한 파일 크기 (모르면 0 — 한도 안으로 봐요).
- * 그리기 · 저장에 실패하면 던져요 (toUploadPhoto 가 원본으로 돌아가요).
- */
-export async function toUploadPhotoWith(M: ManipulatorModule, uri: string, baseName: string, byteSize: (uri: string) => Promise<number>): Promise<UploadPhoto> {
-  let step = firstEncodeStep(await isPngSource(uri));
-  for (let tries = 1; ; tries++) {
-    const saved = await encode(M, uri, step);
-    const next = tries < MAX_TRIES ? nextEncodeStep(step, saved.width, await byteSize(saved.uri)) : null;
-    if (!next) return uploadPhotoFile(saved.uri, baseName, step.format);
-    step = next;
-  }
-}
-
-/** 저장한 파일 크기 — 폰은 파일에서, 웹은 blob 으로 재요. 못 재면 0 */
-async function savedByteSize(uri: string): Promise<number> {
+/** uri 사진을 올릴 형식 · 가로로 저장해요. 5MB 를 넘으면 가로를 줄여 다시 저장하고 버린 파일은 지워요 */
+async function encodeForUpload(M: ManipulatorModule, converter: PhotoConverter, uri: string, png: boolean) {
+  let step = firstEncodeStep(png);
+  const context = M.ImageManipulator.manipulate(uri, { maxWidth: step.maxWidth });
   try {
-    if (Platform.OS === 'web') return (await (await fetch(uri)).blob()).size;
-    return new File(uri).size;
-  } catch {
-    return 0;
+    const base = await context.renderAsync();
+    try {
+      for (let tries = 1; ; tries++) {
+        const saved = await saveStep(M, base, step);
+        const next = tries < MAX_TRIES ? nextEncodeStep(step, saved.width, await converter.byteSize(saved.uri)) : null;
+        if (!next) return { uri: saved.uri, format: step.format };
+        converter.discard(saved.uri);
+        step = next;
+      }
+    } finally {
+      base.release();
+    }
+  } finally {
+    context.release();
   }
 }
 
 /**
- * 올릴 사진 파일 (api/upload-image). 바꾸지 못하면 원본에 예전처럼 이름 · 형식만 붙여 돌려줘요
- * (expo-image-manipulator 가 없는 옛 네이티브 빌드면 불러오기에서, 못 읽는 사진이면 그리기에서 실패해요).
+ * 올릴 사진 파일 (api/upload-image). 바꾸지 못하면 원본에 예전처럼 이름 · 형식만 붙여 돌려줘요 —
+ * 옛 네이티브 빌드(모듈 없음)는 조용히, 그리기 · 저장 실패는 경고를 남기고요.
  */
-export async function toUploadPhoto(uri: string, baseName: string): Promise<UploadPhoto> {
+export async function toUploadPhoto(uri: string, baseName: string, converter: PhotoConverter = deviceConverter): Promise<UploadPhoto> {
+  const png = await isPngSource(uri);
+  const original = uploadPhotoFile(uri, baseName, png ? 'png' : 'jpeg');
+  let M: ManipulatorModule;
   try {
-    const M = await import('expo-image-manipulator');
-    return await toUploadPhotoWith(M, uri, baseName, savedByteSize);
+    M = await converter.load();
   } catch {
-    return uploadPhotoFile(uri, baseName, (await isPngSource(uri)) ? 'png' : 'jpeg');
+    return original;
+  }
+  try {
+    const saved = await encodeForUpload(M, converter, uri, png);
+    return uploadPhotoFile(saved.uri, baseName, saved.format);
+  } catch (e) {
+    console.warn('사진을 JPEG · PNG 로 바꾸지 못해서 원본을 올려요', e);
+    return original;
   }
 }

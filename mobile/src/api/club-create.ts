@@ -92,7 +92,7 @@ export function fetchClubBranches(scope: ClubBranchScope, { signal }: Opts = {})
  */
 export function uploadClubPhoto(uri: string, purpose: 'club-photo' | 'club-board-photo' = 'club-photo'): Promise<string> {
   if (apiConfig.useMock) return mock('uploadClubPhoto', () => uri);
-  return uploadImage(purpose, uri, 'club');
+  return uploadImage(purpose, uri);
 }
 
 /**

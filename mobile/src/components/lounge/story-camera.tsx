@@ -13,6 +13,7 @@ import { showToast } from '@/components/ui/toast';
 import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { LG_C, LG_SCAT, type StoryCat } from '@/data/lounge';
+import { UPLOAD_PICK_OPTIONS } from '@/lib/photo-pick';
 
 /** 찍거나 고른 사진 (원본 크기는 맞추기 틀의 비율로 써요) */
 export type StoryShot = { uri: string; width: number; height: number };
@@ -66,7 +67,7 @@ export function StoryCamera({ cats, cat, onCat, onShot, onClose }: Props) {
   }, [askNow, requestPerm]);
 
   const pickAlbum = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.86 });
+    const r = await ImagePicker.launchImageLibraryAsync({ ...UPLOAD_PICK_OPTIONS, mediaTypes: ['images'], quality: 0.86 });
     const a = r.canceled ? undefined : r.assets[0];
     if (!a) return;
     rememberPick(a.uri);

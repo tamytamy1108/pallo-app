@@ -528,7 +528,7 @@ export const CHALLENGE_VERIFY_MAX_LEN = 500;
  */
 export function uploadChallengePhoto(uri: string): Promise<string> {
   if (apiConfig.useMock) return mock('uploadChallengePhoto', () => uri);
-  return uploadImage('challenge-verification-photo', uri, 'photo');
+  return uploadImage('challenge-verification-photo', uri);
 }
 
 /**
@@ -576,7 +576,7 @@ export const CHALLENGE_DESCRIPTION_MAX = 200;
 /** 대표 사진 한 장 올리기 (POST /uploads/images/challenge-cover — JPEG · PNG 로 바꿔 올려요). 가짜 서버는 uri 를 그대로 돌려줘요 */
 export function uploadChallengeCover(uri: string): Promise<string> {
   if (apiConfig.useMock) return mock('uploadChallengeCover', () => uri);
-  return uploadImage('challenge-cover', uri, 'photo');
+  return uploadImage('challenge-cover', uri);
 }
 
 const DAY_MS_LOCAL = (iso: string) => new Date(iso + 'T00:00').getTime();
