@@ -11,7 +11,7 @@ import { editsOfParts, FeedbackChip, FixText, onlyContractions, WrongText } from
 import { levelUp } from '@/components/lesson/level-up';
 import { TalkFeedback } from '@/components/lesson/chat';
 import { aiBetter, aiFix } from '@/api/ai';
-import { plainOf } from '@/lib/ai-coach';
+import { plainOf, samePlain } from '@/lib/ai-coach';
 import { GrowInput } from '@/components/ui/grow-input';
 import { offerChallenge } from '@/lib/chal-offer';
 import { Pressable } from '@/components/ui/pressable';
@@ -148,7 +148,9 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     const g = grade(v, X.mis);
     // 틀린 곳 고치기 (Lv.3·4 대화와 같은 칸: 내 말 분홍 형광펜 + 아래 '바른 문장')
     const fx = marked(fixParts(v, dict), X.mis);
-    const fix = fx.fixed ? { fixed: fx.text, why: editsOfParts(fx.pieces).join(' · ') } : {};
+    // 대문자 · 문장부호만 다르면(can i go → Can I go) 바른 문장 칸 없이 — 레슨 대화(talk-view samePlain)와 같아요 (2026-12-09)
+    const fixedReal = fx.fixed && !samePlain(fx.text, v);
+    const fix = fixedReal ? { fixed: fx.text, why: editsOfParts(fx.pieces).join(' · ') } : {};
     // 자연스럽게 말하기 (Lv.3·4 대화와 같아요): 바른 문장에서 출발 — 규칙으로 먼저, AI 가 더 나은 문장을 주면 바꿔요
     const base = fx.fixed ? fx.text : v;
     // 레슨 대화와 같은 규칙(lesson/level-up): 알아볼 수 없는 답 · 짧은 답도 모범 답으로 '자연스럽게 말하기' — 장면 표현 규칙(sceneNatural)을 먼저 봐요
@@ -511,7 +513,9 @@ function TalkEnd({ X, C, log, dict, used, scene, L }: { X: Flow; C: { lines: [st
           const r = marked(fixParts(m.en, dict), X.mis);
           // 내 답은 바른 문장으로 고친 판 (고친 낱말 초록) · 자연스럽게 말하기가 있으면 아래에 (대화 중 칸과 같아요 · 2026-12-03)
           // 대화 중에 AI 가 고친 바른 문장(m.fixed)이 있으면 그걸로 — 끝 화면과 대화 칸이 같게 (검토 반영 2026-12-07)
-          const shown = m.fixed ?? (r.fixed ? r.text : m.en);
+          // 대문자 · 문장부호만 다르면 고친 판 없이 (대화 칸과 같아요)
+          const rFixed = r.fixed && !samePlain(r.text, m.en);
+          const shown = m.fixed ?? (rFixed ? r.text : m.en);
           const nat = m.better && !onlyContractions(shown, m.better) ? m.better : null;
           return (
             <View key={k} style={styles.it}>
@@ -525,8 +529,8 @@ function TalkEnd({ X, C, log, dict, used, scene, L }: { X: Flow; C: { lines: [st
               </View>
               {/* 저장 버튼은 칸 안 오른쪽 · 세로 가운데 (놓친 미션 줄과 같은 안쪽 여백 · 2026-12-04 칸 밖으로 삐져나오던 것 고침) */}
               <View style={styles.itA}>
-                <View style={styles.flex}>{m.fixed || r.fixed ? <FixText text={shown} from={m.en} style={styles.itText} /> : <PText style={styles.itText}>{shown}</PText>}</View>
-                <SaveMine original={m.en} text={shown} fixed={!!m.fixed || r.fixed} source={`${scene.title} · AI 미션 대화`} />
+                <View style={styles.flex}>{m.fixed || rFixed ? <FixText text={shown} from={m.en} style={styles.itText} /> : <PText style={styles.itText}>{shown}</PText>}</View>
+                <SaveMine original={m.en} text={shown} fixed={!!m.fixed || rFixed} source={`${scene.title} · AI 미션 대화`} />
               </View>
               {nat ? (
                 <View style={styles.itNat}>

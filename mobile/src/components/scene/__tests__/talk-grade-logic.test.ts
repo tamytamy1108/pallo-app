@@ -123,6 +123,11 @@ describe('sceneNatural (가게 · 공항에서 더 공손하게)', () => {
     expect(sceneNatural('Can I have a window seat? I like to look outside.')).toBe('Could I have a window seat? I like to look outside.');
     expect(sceneNatural('Can I get a receipt. Thanks')).toBe('Could I get a receipt? Thanks.');
   });
+  it('Could … 첫 문장 끝은 . ! ? 뒤가 빈칸일 때만 — 2.5 · Mr. · 말줄임은 문장 끝 아님 (2026-12-09 리뷰)', () => {
+    expect(sceneNatural('Can you call Mr. Kim')).toBe('Could you call Mr. Kim?');
+    expect(sceneNatural('Can I get 2.5 kg of rice')).toBe('Could I get 2.5 kg of rice?');
+    expect(sceneNatural('Can I have a window seat... I like the view')).toBe('Could I have a window seat... I like the view?');
+  });
   it('How much 만 → How much is it?', () => {
     expect(sceneNatural('how much')).toBe('How much is it?');
   });
