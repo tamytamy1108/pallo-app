@@ -8862,72 +8862,109 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
-  /me/badges/unseen:
+  /me/popups:
     get:
       tags:
         - 랭킹 · 배지
-      operationId: listUnseenBadges
-      summary: 아직 축하 화면을 안 본 배지
+      operationId: listMyPopups
+      summary: 지금 띄울 알림 팝업 (반려 · 보상 · 배지 · 공지)
       description: >
-        화면: components/my/badge-celebrate.tsx — 탭 화면 위 축하 시트 (배지 그림 · 이름 · 설명 · [배지 보기] → /me/badges · [좋아요]).
+        화면: components/popups/popup-host.tsx — 앱이 알아서 띄우는 알림 팝업을 팝업 엔진(state/popup-engine)이 한 번에 하나씩 띄워요.
 
-        언제: 앱이 열릴 때 · 앞으로 돌아올 때 · 배지 푸시를 받았을 때. 푸시를 꺼 둔 사람도 축하 화면을 보게 하려고 따로 물어요.
+        무엇을 띄울지 · 차례(반려 → 보상 → 배지 → 공지) · id · 기본 숨김(hide)은 서버가 종류별로 정해요(백엔드 MyPopupProvider).
+        종류에 맞는 칸 하나만 채워지고 나머지는 null. 앱이 모르는 type 은 건너뛰어요.
 
-        받은 순, 없으면 빈 목록. 띄운 배지는 POST /me/badges/seen 으로 표시해요.
+        언제: 앱을 켤 때 · 앞으로 돌아올 때 · 탭을 옮길 때(같은 탭 안에서 화면이 쌓이면 X) · 배지 · 보상 · 연동 푸시를 받았을 때. 폴링 없음.
+
+        종류별로 따로 묻고 표시하던 API(/me/badges/unseen · /me/badges/seen · /me/rewards/seen · /me/branch-link-requests/{id}/acknowledge)는 이걸로 합치며 지웠어요(2026-12-09).
       x-status: existing
-      x-backend: MobileBadgeV2Controller GET /app/api/v2/me/badges/unseen → List<MyBadgeV2Response>
+      x-backend: MobileMyPopupV2Controller GET /app/api/v2/me/popups → List<MyPopupV2Response>
       x-screens:
-        - app/(tabs)/_layout.tsx
-        - components/my/badge-celebrate.tsx
-      x-app-code: api/badges.ts fetchUnseenBadges · api/use-badges.ts
+        - components/popups/popup-host.tsx
+      x-app-code: api/my-popups.ts fetchMyPopups · api/use-my-popups.ts
       responses:
         "200":
-          description: OK
+          description: OK — 띄우는 차례대로, 없으면 빈 목록
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/MyBadge"
+                  type: object
+                  required: [id, type, hide]
+                  properties:
+                    id:
+                      type: string
+                      description: 같은 팝업인지 가리는 이름 — `linkRejected:{요청 id}` · `reward:{코드}` · `badge:{코드}` · `notice:{공지 id,…}`
+                    type:
+                      type: string
+                      enum: [LINK_REJECTED, REWARD, BADGE, NOTICE]
+                    hide:
+                      type: string
+                      enum: [FOREVER, SESSION]
+                      description: 띄운 뒤 기본 숨김 — FOREVER 면 앱이 띄우는 순간 POST /me/popups/dismiss · SESSION 은 이번 실행 동안만(공지). '오늘은 그만 보기'는 앱 기기에만
+                    rejectedLink:
+                      type: [object, "null"]
+                      description: LINK_REJECTED — /me/branch-summary 의 rejectedLinks 한 건과 같은 모양
+                    reward:
+                      oneOf:
+                        - $ref: "#/components/schemas/MyReward"
+                        - type: "null"
+                      description: REWARD — 내 리워드 보상 카드
+                    badge:
+                      oneOf:
+                        - $ref: "#/components/schemas/MyBadge"
+                        - type: "null"
+                      description: BADGE — 받은 배지
+                    notices:
+                      type: [array, "null"]
+                      description: NOTICE — 시작 공지들(GET /popups 와 같은 모양, 노출 순서)
+                      items:
+                        $ref: "#/components/schemas/LaunchPopup"
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my
-  /me/badges/seen:
+  /me/popups/dismiss:
     post:
       tags:
         - 랭킹 · 배지
-      operationId: markBadgesSeen
-      summary: 축하 화면을 본 배지 표시
+      operationId: dismissMyPopup
+      summary: 띄운 알림 팝업을 다시 안 띄우게
       description: >
-        화면: 축하 시트를 닫을 때. 앱이 띄운 배지 코드만 보내요(그 사이 새로 받은 배지는 다음에 또 떠요).
+        화면: 없음 — 팝업 엔진이 hide FOREVER 팝업을 띄우는 순간(· [배지 보기]로 남은 배지를 치울 때) 보내요. 받은 type · id 그대로.
 
-        규칙: 멱등 — 받지 않은 코드 · 이미 본 배지는 건너뛰어요. codes 는 1~100개(비면 400).
+        서버가 type 으로 종류별 판정에 보내요 — 반려: 확인 표시 · 보상: 본 것으로 · 배지: 본 것으로 · 공지: 남길 것 없음.
+
+        규칙: 멱등(이미 처리한 것도 204). id 가 type 과 안 맞거나 열쇠가 없으면 400 · 모르는 type 400 · 남의 반려면 404 · 반려가 아닌 연동 요청이면 409.
+        보내다 실패해도 앱은 기기에 숨김으로 적어 다시 안 띄우고, 다음에 서버가 또 주면 다시 보내요.
       x-status: existing
-      x-backend: MobileBadgeV2Controller POST /app/api/v2/me/badges/seen (MyBadgeSeenRequest{codes}) → 204
+      x-backend: MobileMyPopupV2Controller POST /app/api/v2/me/popups/dismiss (MyPopupDismissRequest{type, id}) → 204
       x-screens:
-        - components/my/badge-celebrate.tsx
-      x-app-code: api/badges.ts markBadgesSeen · api/use-badges.ts
+        - components/popups/popup-host.tsx
+      x-app-code: api/my-popups.ts dismissMyPopup · api/use-my-popups.ts persistPopupDismiss
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [codes]
+              required: [type, id]
               properties:
-                codes:
-                  type: array
-                  minItems: 1
-                  maxItems: 100
-                  items:
-                    type: string
+                type:
+                  type: string
+                  enum: [LINK_REJECTED, REWARD, BADGE, NOTICE]
+                id:
+                  type: string
+                  maxLength: 2000
       responses:
         "204":
-          description: 표시함 (몸통 없음)
+          description: 남김 (몸통 없음)
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
       x-domain: my
   /me/tutorials/{kind}/complete:
     post:
@@ -9199,30 +9236,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '409':
           $ref: '#/components/responses/Conflict'
-      x-domain: my
-  /me/branch-link-requests/{id}/acknowledge:
-    post:
-      tags:
-        - 수강 · 결제
-      operationId: acknowledgeBranchLinkRequest
-      summary: 못 찾음(반려) 확인했어요 — 홈 반려 팝업 다시 안 띄우기
-      description: |-
-        화면: components/home/link-rejected-popup.tsx [확인] · app/link-rejected.tsx
-        반려(REJECTED)된 내 요청을 확인했다고 표시해요. 그 뒤로 GET /me/branch-summary rejectedLinks 에서 빠져요.
-      x-status: existing
-      x-backend: MobileBranchLinkRequestV2Controller POST /app/api/v2/me/branch-link-requests/{id}/acknowledge (204)
-      x-screens:
-        - components/home/link-rejected-popup.tsx
-      x-app-code: api/branch-link.ts acknowledgeLinkRequest · api/use-acknowledge-link-request.ts
-      parameters:
-        - $ref: '#/components/parameters/PathId'
-      responses:
-        '204':
-          $ref: '#/components/responses/NoContent'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
       x-domain: my
   /me/branch-summary:
     get:
@@ -12280,7 +12293,7 @@ paths:
         화면: 마이 › 내 리워드(app/me/rewards.tsx) 보상 카드 가로 줄 · 자세히 보기 창(components/rewards/detail-sheet.tsx) · 꾸미기 잠긴 시즌 아이템 · '보상을 받았어요' 창.
         규칙(2026-12-06 백엔드): 보상 규칙은 app-hub 보상 관리에서 정해요(이름 · 조건 · 기준 · 기간 · 아이템). 노출 중 보상(프로 보상은 프로에게만) + 내가 받은 보상, 콘솔 순서 → 코드 순.
         지급은 서버가 해요 — 밤 00:30 정산(조건을 채운 회원) · 운영자 수동 지급. 받으면 인앱 알림 + 푸시(REWARD) → /me/rewards?tab=rewards. 받은 아이템은 GET /asset-catalog 의 그 항목이 owned=true 가 돼요.
-        phase 는 서버가 오늘(KST)로 정해요 — 받음이 먼저(기간이 끝났어도 받았으면 GOT). 앱은 grantedAt 이 있고 seen=false 인 보상으로 받은 창을 띄우고 POST /me/rewards/seen 으로 표시해요.
+        phase 는 서버가 오늘(KST)로 정해요 — 받음이 먼저(기간이 끝났어도 받았으면 GOT). 받은 창 · 본 것으로는 알림 팝업(GET /me/popups · POST /me/popups/dismiss)이 해요.
         (예전 제안 GET /me/rewards 장부 · GET /me/rewards/status 는 이것과 GET /me/sparks/history · GET /me/points weekWays 로 바뀌어 뺐어요 · 2026-12-07)
       x-status: existing
       x-backend: "MobileRewardV2Controller GET /app/api/v2/me/rewards → List<MyRewardV2Response> (MyRewardReadService · 2026-12-06)"
@@ -12298,42 +12311,6 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/MyReward"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-      x-domain: my
-  /me/rewards/seen:
-    post:
-      tags:
-        - 진도 · 보상
-      operationId: markMyRewardsSeen
-      summary: "'보상을 받았어요' 창을 본 보상 표시"
-      description: |
-        화면: 내 리워드 · 앱 어디서든 뜨는 '보상을 받았어요' 창을 닫을 때 띄운 보상 코드만 보내요.
-        멱등 — 받지 않은 코드 · 이미 본 보상은 건너뛰어요. codes 1 ~ 100개.
-      x-status: existing
-      x-backend: "MobileRewardV2Controller POST /app/api/v2/me/rewards/seen (MyRewardSeenRequest {codes}) → 204 (MyRewardService.markSeen · 2026-12-06)"
-      x-screens:
-        - app/me/rewards.tsx
-      x-app-code: api/rewards.ts markRewardsSeen · api/use-rewards.ts
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [codes]
-              properties:
-                codes:
-                  type: array
-                  minItems: 1
-                  maxItems: 100
-                  items: { type: string }
-                  example: [SANTA_2026]
-      responses:
-        "204":
-          $ref: "#/components/responses/NoContent"
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: my

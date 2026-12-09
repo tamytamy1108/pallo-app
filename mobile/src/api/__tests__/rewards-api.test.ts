@@ -38,7 +38,7 @@ describe('toRewardRule', () => {
 });
 
 describe('serverBook', () => {
-  it('진행 · 받은 때 · 아직 안 본 보상 하나 · 아이템으로 보상 찾기', () => {
+  it('진행 · 받은 때 · 아이템으로 보상 찾기', () => {
     const book = serverBook([
       row({}),
       row({ code: 'crown', conditionType: 'WEEKLY_RANK_TOP', items: ['h-crown'], progress: 1, need: 1, grantedAt: '2026-12-07T00:30:00+09:00', seen: true }),
@@ -48,12 +48,8 @@ describe('serverBook', () => {
     expect(book.progress).toEqual({ santa: 4, crown: 1, medal: 1 });
     expect(Object.keys(book.got)).toEqual(['crown', 'medal']);
     expect(book.got.crown).toBe(Date.parse('2026-12-07T00:30:00+09:00'));
-    expect(book.unseen).toBe('medal');
     expect(book.ofItem('bg:snow')?.id).toBe('santa');
     expect(book.byId.crown.items).toEqual(['h-crown']);
-  });
-  it('받은 게 다 본 것이면 띄울 보상 없음', () => {
-    expect(serverBook([row({ grantedAt: '2026-12-08T00:30:00+09:00', seen: true })]).unseen).toBeNull();
   });
 });
 

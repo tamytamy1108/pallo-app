@@ -26,6 +26,8 @@ const fresh = (): RewardState => ({ progress: { ...Object.fromEntries(REWARDS.ma
 const store = createStore<RewardState>(fresh(), { persist: { key: 'rewards' } });
 
 export const useRewards = store.useStore;
+/** 지금 값 (가짜 서버 알림 팝업 api/my-popups) */
+export const getRewards = store.get;
 
 /** 받침 있으면 '을', 없으면 '를' (황금 왕관을 · 산타 세트를) */
 const eul = (w: string) => {

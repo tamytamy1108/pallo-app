@@ -3,7 +3,7 @@
  */
 import { MY_BADGES } from '@/data/my';
 
-import { fetchMyBadges, fetchUnseenBadges, markBadgesSeen } from '../badges';
+import { fetchMyBadges } from '../badges';
 import { setMockOptions } from '../mock';
 import { badgeProgress, toBadge } from '../use-badges';
 
@@ -18,11 +18,6 @@ describe('내 배지 API (가짜 서버)', () => {
     const rows = await fetchMyBadges();
     expect(rows.map((b) => b.code)).toEqual(MY_BADGES.map((b) => b.code));
     expect(rows.filter((b) => b.earned).map((b) => b.code)).toEqual(MY_BADGES.filter((b) => b.on).map((b) => b.code));
-  });
-
-  it('안 본 배지는 없고, 본 것으로 보내기는 그대로 끝나요', async () => {
-    await expect(fetchUnseenBadges()).resolves.toEqual([]);
-    await expect(markBadgesSeen(['first-hangout'])).resolves.toBeUndefined();
   });
 
   it('서버가 실패하면 오류로 받아요', async () => {

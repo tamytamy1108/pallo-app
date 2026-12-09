@@ -1,12 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
-import { popupsQuery } from '@/api/queries';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
@@ -14,10 +12,8 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import type { PopupBackground, LaunchPopup as Popup } from '@/data/home';
 import { Popup as PopupFrame } from '@/components/ui/popup';
-import { prefetchImages } from '@/lib/prefetch-images';
-import { usePopups, type PopupHide } from '@/state/popup-engine';
+import type { PopupHide } from '@/state/popup-engine';
 
-import { nowDate } from './attendance';
 import { LineIcon } from './icons';
 
 /** 포스터 양옆 넘김 화살표 — 글자(‹ ›)는 글꼴에 따라 끝이 뭉툭해서 선으로 그려요 (끝 · 꺾임 둥글게) */
@@ -46,23 +42,6 @@ function hrefOf(p: Popup): Href {
     case 'NOTICE':
       return `/notice/${p.resourceId}`;
   }
-}
-
-/**
- * 지금 띄울 공지를 엔진에 맡겨요 — 앱을 켤 때마다 한 번 (hide 'session'). '오늘은 그만 보기'는 닫을 때 done('today') — 숨김은 엔진이 적어요.
- * id 는 공지 묶음(공지 id 들)이라, 그날 새 공지가 올라오면 다시 떠요.
- */
-export function useNoticePopups() {
-  const { data } = useQuery(popupsQuery());
-  const popups = usePopups();
-  useEffect(() => {
-    if (!data) return;
-    // 기간은 서버가 이미 걸렀지만, 앱을 켜 둔 채 기간이 지난 경우(·가짜 서버)를 위해 한 번 더 봐요
-    const list = data.filter((p) => Date.parse(p.publishUntil) > nowDate().getTime());
-    // 배너 이미지를 먼저 읽어 둬요 — 창이 뜰 때 그라데이션만 보이다 이미지가 늦게 덮지 않게
-    void prefetchImages(list.map((p) => (p.design === 'IMAGE' ? (p.imageUrl ?? undefined) : undefined)));
-    if (list.length) popups.request({ id: `notice:${list.map((p) => p.id).join(',')}`, kind: 'notice', payload: list, hide: 'session' });
-  }, [data, popups]);
 }
 
 /**
@@ -212,7 +191,7 @@ export function PopupPoster({ p, style, charInside }: { p: Popup; style?: StyleP
     <LinearGradient colors={GRADIENTS[p.background]} start={{ x: 0.33, y: 0 }} end={{ x: 0.67, y: 1 }} style={[styles.poster, style]}>
       {p.design === 'IMAGE' && p.imageUrl ? (
         // 배경 그라데이션은 이미지를 불러오는 동안만 보여요
-        <Image source={{ uri: p.imageUrl }} cachePolicy="memory-disk" transition={120} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={p.ctaLabel} />
+        <Image source={{ uri: p.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={p.ctaLabel} />
       ) : (
         <>
           <PText style={styles.k} color={Colors.yellow}>

@@ -2,14 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 
 import { setMockLinkRequests, type LinkRequest } from '@/api/branch-link';
 import { mockBranchSummary } from '@/api/branch-summary';
-import { branchSummaryQuery } from '@/api/queries';
-import { useLinkRejectedPopups } from '@/components/home/link-rejected-popup';
 
-import { engineStory } from '../_support/popup-engine';
+import { engine, serverPopup, withPopups } from '../_support/popup-engine';
 import { behindSheet, homeDevice, withNote } from './_home';
 
-const KEY = branchSummaryQuery().queryKey;
-const engine = engineStory(useLinkRejectedPopups);
 
 const row = (over: Partial<LinkRequest>): LinkRequest => ({
   id: 'r1',
@@ -26,11 +22,11 @@ const row = (over: Partial<LinkRequest>): LinkRequest => ({
 });
 
 /**
- * 내 연동 요청을 가짜 서버에 넣고, 그걸로 만든 요약(GET /me/branch-summary)을 캐시에 채워요
- * — [확인]이 가짜 서버까지 가서 요약을 다시 받아도 같은 데이터에서 나오게.
+ * 내 연동 요청을 가짜 서버에 넣고, 그 반려(확인 안 한 것)를 서버 알림 팝업(GET /me/popups)으로 채워요
+ * — 뜨는 순간 엔진이 보내는 확인(다시 안 띄우기)이 가짜 서버의 같은 요청에 닿게.
  */
 const withRequests = (rows: LinkRequest[]): Pick<Story, 'parameters' | 'beforeEach'> => ({
-  parameters: { queries: [[KEY, mockBranchSummary(rows)]] },
+  parameters: { queries: [withPopups(mockBranchSummary(rows).rejectedLinks.map(serverPopup.rejected))] },
   beforeEach: () => {
     setMockLinkRequests(rows);
     return () => setMockLinkRequests([]);
@@ -39,7 +35,7 @@ const withRequests = (rows: LinkRequest[]): Pick<Story, 'parameters' | 'beforeEa
 
 /**
  * 지점 연동 반려 팝업 — 팝업 엔진 차례에 뜬다 (다른 알림 팝업보다 먼저). 반려 사유 · [확인]. 뜨는 순간 확인한 것으로 남아 한 번 뜨면 끝.
- * 데이터는 요약의 rejectedLinks (확인 안 한 · 다시 요청 안 한 반려를 서버가 골라 줌).
+ * 데이터는 GET /me/popups 의 LINK_REJECTED (확인 안 한 · 다시 요청 안 한 반려를 서버가 골라 줌).
  * [확인] · 바깥 · 뒤로 키로 닫으면 다음 반려가 뜬다 (여러 건일 때). 다시 보려면 스토리를 다시 연다.
  */
 const meta = {
@@ -79,5 +75,5 @@ export const None: Story = {
   decorators: [withNote('띄울 반려가 없어요 — 뜨지 않아요')],
 };
 
-/** 요약을 못 받음 — 뜨지 않아요 */
+/** 알림 팝업을 못 받음 — 뜨지 않아요 */
 export const Error: Story = { decorators: [withNote('실패 — 뜨지 않아요')], parameters: { api: { fail: ['branchSummary'] } } };

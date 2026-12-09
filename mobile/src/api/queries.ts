@@ -15,11 +15,12 @@ import { fetchBasicLesson, fetchBookShelf, fetchJaLesson, fetchPatternLesson, fe
 import { fetchStudyMap } from './study-map';
 import { fetchLaunchPopups,fetchLoungeHighlights, fetchNotice, fetchNotices, fetchTodayCourses, fetchUnreadNotificationCount } from './home';
 import { fetchMyAvatar } from './avatar';
-import { fetchMyBadges, fetchUnseenBadges } from './badges';
+import { fetchMyBadges } from './badges';
 import { fetchMe } from './me';
 import { fetchNotification, type NotificationCategory } from './notifications';
 import { fetchMyLinkRequests } from './branch-link';
 import { fetchBranchSummary } from './branch-summary';
+import { fetchMyPopups } from './my-popups';
 import { fetchClassProgress } from './class-progress';
 import { fetchChallengeCategories, fetchChallengeDetail, fetchChallengeLounge, fetchChallengeRanking } from './challenges';
 import { fetchMyExpressions, fetchMyMeets, fetchSavedChallenges, type MyMeetBox } from './my-activity';
@@ -62,7 +63,6 @@ export const queryKeys = {
   /** 내 배지 — 모두 보기 · 안 본 배지(축하 시트). badgesAll 로 둘 다 다시 받아요 */
   badgesAll: ['me', 'badges'] as const,
   myBadges: ['me', 'badges', 'list'] as const,
-  unseenBadges: ['me', 'badges', 'unseen'] as const,
   /** 남의 프로필 시트 (회원 code) */
   memberProfile: (code: string) => ['members', code, 'profile'] as const,
   /** 남의 프로필 '참여 중' 동아리 · 번개 · 챌린지 (회원 code) — 팔로우하면 ['members'] 로 같이 다시 받아요 */
@@ -115,6 +115,8 @@ export const queryKeys = {
   notice: (id: string) => ['notices', 'detail', id] as const,
   loungeHighlights: ['lounge', 'highlights'] as const,
   popups: ['popups'] as const,
+  /** 알림 팝업 — ['me'] 아래라 /me 를 다시 받을 때(연동 · 신청 결과 푸시 등) 같이 받아요 */
+  myPopups: ['me', 'popups'] as const,
   faq: ['faq'] as const,
   /** 종류별 키(myInquiriesOf)의 앞부분 — 보내고 나면 이걸로 두 종류를 함께 다시 받아요 */
   myInquiries: ['me', 'inquiries'] as const,
@@ -229,8 +231,6 @@ export const myPointsQuery = () => queryOptions({ queryKey: queryKeys.myPoints, 
 export const myRewardsQuery = () => queryOptions({ queryKey: queryKeys.myRewards, queryFn: ({ signal }) => fetchMyRewards({ signal }) });
 /** GET /me/badges — 배지 모두 보기 (api/badges.ts) */
 export const myBadgesQuery = () => queryOptions({ queryKey: queryKeys.myBadges, queryFn: ({ signal }) => fetchMyBadges({ signal }) });
-/** GET /me/badges/unseen — 축하 시트를 띄울 배지. 앱이 앞으로 돌아오면 다시 받아요(query-client focusManager) */
-export const unseenBadgesQuery = () => queryOptions({ queryKey: queryKeys.unseenBadges, queryFn: ({ signal }) => fetchUnseenBadges({ signal }), staleTime: 0 });
 /** PALLO 랭킹 — 내 포인트가 바뀌면 server-rewards 가 ranking 을 다시 받게 해요. 남의 순위 변화는 5분 안에 */
 const RANKING_LIST_STALE_MS = 5 * 60_000;
 /** GET /ranking/members — 개인 랭킹 (api/ranking.ts) */
@@ -354,8 +354,10 @@ export const noticeQuery = (id: string) => queryOptions({ queryKey: queryKeys.no
 /** 15 /lounge/highlights */
 export const loungeHighlightsQuery = () => queryOptions({ queryKey: queryKeys.loungeHighlights, queryFn: ({ signal }) => fetchLoungeHighlights({ signal }) });
 
-/** A1 /popups — 운영이 가끔 바꿔요: 10분 */
-export const popupsQuery = () => queryOptions({ queryKey: queryKeys.popups, queryFn: ({ signal }) => fetchLaunchPopups({ signal }), staleTime: SLOW_CHANGING_STALE_MS });
+/** A1 /popups */
+export const popupsQuery = () => queryOptions({ queryKey: queryKeys.popups, queryFn: ({ signal }) => fetchLaunchPopups({ signal }) });
+/** GET /me/popups — 알림 팝업, 띄우는 차례대로 (api/my-popups.ts). 켤 때 · 앞으로 올 때 · 탭을 옮길 때 · 푸시에 다시 받아요 (api/use-my-popups) */
+export const myPopupsQuery = () => queryOptions({ queryKey: queryKeys.myPopups, queryFn: ({ signal }) => fetchMyPopups({ signal }) });
 
 /* ───────── 고객센터 (93 · 94) ───────── */
 

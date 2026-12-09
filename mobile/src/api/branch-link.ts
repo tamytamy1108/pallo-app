@@ -2,9 +2,8 @@
  * 내 지점 연동 요청 API — 백엔드 `MobileBranchLinkRequestV2Controller` (`/app/api/v2/me/branch-link-requests`).
  * - GET  /me/branch-link-requests                    내 요청 (최신 순)
  * - POST /me/branch-link-requests                    가입을 마친 뒤 보내는 요청 (못 찾음 뒤 고쳐서 다시 등). 가입 단계 안의 요청은 POST /onboarding 이 받아요
- * - POST /me/branch-link-requests/:id/acknowledge    반려 확인 (내 요청만 404 · REJECTED 아니면 409 · 다시 눌러도 204)
  *
- * 홈 반려 팝업 · 연동 대기 표시는 이 목록이 아니라 요약(api/branch-summary)을 봐요 — 이 목록은 이력 전체가 필요한 화면용.
+ * 반려 팝업 · 반려 확인은 알림 팝업(api/my-popups — GET /me/popups · POST /me/popups/dismiss)이, 연동 대기 표시는 요약(api/branch-summary)이 해요 — 이 목록은 이력 전체가 필요한 화면용.
  * 가짜 서버는 이 파일의 목록(mockRequests)을 읽고 써요. 개발용 '지점 처리 흉내'(state/link-events)가 못 찾음으로 보내면 반려 한 건이 쌓여요.
  */
 import { http } from './client';
@@ -81,13 +80,11 @@ export function createLinkRequest(body: LinkRequestBody, branchName: string): Pr
   return http.post('/me/branch-link-requests', body);
 }
 
-/** POST /me/branch-link-requests/:id/acknowledge — 반려 확인 (홈 반려 팝업 [확인]) */
-export function acknowledgeLinkRequest(id: string): Promise<void> {
-  if (apiConfig.useMock)
-    return mock('acknowledgeLinkRequest', () => {
-      const found = mockRequests.find((r) => r.id === id);
-      if (!found) throw mockNotFound();
-      if (!found.acknowledgedAt) mockRequests = mockRequests.map((r) => (r.id === id ? { ...r, acknowledgedAt: new Date().toISOString() } : r));
-    });
-  return http.post(`/me/branch-link-requests/${encodeURIComponent(id)}/acknowledge`);
+/** 가짜 서버: 반려 확인 (알림 팝업 다시 안 띄우기 — api/my-popups) — 내 요청이 아니면 404, 다시 해도 그대로 */
+export function mockAcknowledgeLinkRequest(id: string): Promise<void> {
+  return mock('acknowledgeLinkRequest', () => {
+    const found = mockRequests.find((r) => r.id === id);
+    if (!found) throw mockNotFound();
+    if (!found.acknowledgedAt) mockRequests = mockRequests.map((r) => (r.id === id ? { ...r, acknowledgedAt: new Date().toISOString() } : r));
+  });
 }

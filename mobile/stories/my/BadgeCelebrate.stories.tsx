@@ -2,10 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 
 import type { MyBadge } from '@/api/badges';
 import { queryKeys } from '@/api/queries';
-import { useBadgePopups } from '@/components/my/badge-celebrate';
 import { MY_BADGES } from '@/data/my';
 
-import { engineStory } from '../_support/popup-engine';
+import { engine, serverPopup, withPopups } from '../_support/popup-engine';
 import { fresh } from './_state';
 
 const earned = (code: string, name: string, description: string, conditionType: MyBadge['conditionType'], threshold: number): MyBadge => ({
@@ -32,16 +31,14 @@ const ALL: MyBadge[] = MY_BADGES.map((b) => ({
   threshold: b.cond?.threshold ?? null,
   progress: b.cond?.progress ?? null,
 }));
-const withAll = (unseen: MyBadge[]) => [[queryKeys.myBadges, ALL], [queryKeys.unseenBadges, unseen]] as const;
+const withAll = (unseen: MyBadge[]) => [[queryKeys.myBadges, ALL], withPopups(unseen.map(serverPopup.badge))] as const;
 
 const STREAK = earned('streak-7', '7일 연속', '7일 연속 학습', 'STUDY_STREAK_DAYS', 7);
 const HANGOUT = earned('first-hangout', '첫 번개', '번개 첫 참여', 'HANGOUT_JOIN_COUNT', 1);
 
 /**
- * 새 배지 축하 시트 — 안 본 배지(GET /me/badges/unseen)를 팝업 엔진이 하나씩 탭 화면 위에 띄워요.
+ * 새 배지 축하 시트 — 안 본 배지(GET /me/popups 의 BADGE)를 팝업 엔진이 하나씩 탭 화면 위에 띄워요.
  */
-const engine = engineStory(useBadgePopups);
-
 const meta = {
   title: 'My/BadgeCelebrate',
   component: engine.component,
