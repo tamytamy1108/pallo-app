@@ -10529,9 +10529,14 @@ paths:
         언제: 마이 탭 진입 · 꾸미기 · 랭킹 · 표현함에서 돌아올 때
         규칙: branchMember 가 false 면 앱이 랭킹 윗부분 아래를 '지점 회원이 되면 열려요' 칸으로 가려요 (GET /me memberAccessLevel 과 같은 판정 — UNREGISTERED 만 비회원).
         숫자는 모두 서버가 계산 — 연속 학습(오늘 퀘스트 1개 이상이면 이어짐) · 이번 주 랭킹(월요일 0시 KST 기준) · 참여 중인 모임(번개 + 동아리) · 받은 배지 수.
+        프로 칸(proStats · myClasses · leading)은 GET /me pro 와 같은 기준 — 수업에 요일 단위로 리더 배정(leader_partition_assignments)이 하나라도 있으면 (2026-12-09).
+        leading = 리딩 팀 {since(첫 배정 KST) · branchName · teams[](맡은 요일 · leaderName 늘 null · branchName)}.
+        study.kind: MEMBERSHIP(보통) · PRO_BENEFIT(리더 · 직원의 스태프 멤버십, 이름 '프로 혜택') · SUPPORTER(워킹 · 기타 스텝, '서포터 스텝') —
+        스태프 멤버십은 endDate · 남은 횟수가 null 이라 '2126년까지 · 0팀'이 안 보이고, 앱은 연기 · 변경 버튼 대신 매니저 안내를 보여요.
+        proNote.sent 는 프로이거나 보낸 노트가 있으면. 아직 없는 칸: studies[](지점 두 곳) · heldMembership · level · planRule · usablePeriod.
       x-status: existing
       x-backend: MobileMyPageV2Controller GET /app/api/v2/me/mypage → MyPageV2Response {avatar, sparks, follow, stats,
-        ranking, badges, activity} (서버 집계 · 2026-12-02 ranking 행에 avatarPath)
+        ranking, badges, activity, study{kind, …, teams[].branchName}, leading} (서버 집계 · 2026-12-02 ranking 행에 avatarPath · 2026-12-09 study.kind · leading)
       x-inventory: '#32'
       x-screens:
         - app/(tabs)/my.tsx

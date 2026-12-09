@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { memo, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/meet/icons';
@@ -7,6 +7,7 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { haptic, sfx } from '@/lib/feedback';
 import { JA_READING_END } from '@/lib/money-input';
+import { useSettled } from '@/lib/use-settled';
 import { cardLineUnits, trimCardLine } from '@/lib/script-fonts';
 import { CARD_COLORS, CARD_DESIGNS, cardDark, fitWordSize, newCard, resolveDesign, type CardDesign, type MadeCard } from '@/data/poster-colors';
 
@@ -16,6 +17,32 @@ import { CardArt } from './card-art';
 const JA_ANY = /[ぁ-ゖァ-ヺ一-鿿]/;
 /** 미리보기 칸 테두리 두께 */
 const PV_BORDER = 2;
+/** 디자인 고르기 칸 글자는 치기를 멈추고 이만큼 뒤에 바뀌어요 (ms) */
+const DESIGN_TEXT_DELAY = 300;
+
+/**
+ * 디자인 고르기 칸 20개 (카드 만들기). 한 글자 칠 때마다 20장을 다시 그려 한 글자에 약 80ms 가 더 들었어요 (폰 속도 · 2026-12-09 측정).
+ * 그래서 글자(wordsKey)는 치기를 멈춘 뒤에 받고(useSettled), 고른 디자인 · 색이 그대로면 다시 그리지 않아요 (memo · onPick 은 늘 같은 함수).
+ * 큰 미리보기는 치는 대로 바로 바뀌어요.
+ */
+const DesignStrip = memo(function DesignStrip({ selected, color, wordsKey, onPick }: { selected: CardDesign; color: string; wordsKey: string; onPick: (d: CardDesign) => void }) {
+  const words = wordsKey.split('\n');
+  return (
+    <ScrollView testID="card-maker-designs" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.designs}>
+      {CARD_DESIGNS.map((d) => {
+        const sel = d.key === selected;
+        return (
+          <Pressable key={d.key} onPress={() => onPick(d.key)} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={`카드 디자인 ${d.name}`} style={styles.des}>
+            <View testID={`card-maker-des-${d.key}`} style={[styles.desCard, sel && styles.desOn]}>
+              <CardArt design={d.key} color={color} words={words} />
+            </View>
+            <PText numberOfLines={1} style={[styles.desT, sel && styles.desTOn]}>{d.name}</PText>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+});
 
 /**
  * 고친 자리: 앞 글(prev)이 새 글(next)의 앞쪽에 그대로 남은 글자 수(head) · 뒤쪽에 그대로 남은 글자 수(tail).
@@ -146,6 +173,12 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
     haptic('select');
     onChange({ ...card, design });
   };
+  // 디자인 칸에 넘길 고르기 함수는 늘 같은 것 (DesignStrip memo) — 부르면 지금 카드로 골라요
+  const pickDesignRef = useRef(pickDesign);
+  useLayoutEffect(() => {
+    pickDesignRef.current = pickDesign;
+  });
+  const onPickDesign = useCallback((d: CardDesign) => pickDesignRef.current(d), []);
   const pick = (color: string) => {
     if (!card || card.color === color) return;
     sfx('pick');
@@ -158,6 +191,7 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
   // 아직 안 적었으면 예시 글자 — 그대로 올라가요 (data/poster-colors fillWords)
   const typed = card ? card.words.map((w) => (w ?? '').trim()).filter(Boolean) : [];
   const words = typed.length ? typed : example;
+  const designWordsKey = useSettled(words.join('\n'), DESIGN_TEXT_DELAY);
   return (
     <View style={styles.maker} onLayout={(e) => setInW(e.nativeEvent.layout.width - 28)}>
       {required ? (
@@ -206,19 +240,7 @@ export function CardMaker({ value, onChange, hasPhoto, listPreview, defaultColor
             </View>
           </View>
           <PText style={styles.sub}>디자인</PText>
-          <ScrollView testID="card-maker-designs" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.designs}>
-            {CARD_DESIGNS.map((d) => {
-              const sel = d.key === resolveDesign(card.design);
-              return (
-                <Pressable key={d.key} onPress={() => pickDesign(d.key)} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={`카드 디자인 ${d.name}`} style={styles.des}>
-                  <View testID={`card-maker-des-${d.key}`} style={[styles.desCard, sel && styles.desOn]}>
-                    <CardArt design={d.key} color={card.color} words={words} />
-                  </View>
-                  <PText numberOfLines={1} style={[styles.desT, sel && styles.desTOn]}>{d.name}</PText>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <DesignStrip selected={resolveDesign(card.design)} color={card.color} wordsKey={designWordsKey} onPick={onPickDesign} />
           <PText style={styles.sub}>색</PText>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
             {CARD_COLORS.map((c) => {
