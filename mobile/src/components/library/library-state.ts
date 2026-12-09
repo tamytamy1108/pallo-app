@@ -8,7 +8,7 @@ import { router, type Href } from 'expo-router';
 import { tabsShownYet } from '@/lib/quiet';
 import { showTabFromTop } from '@/lib/tab-reselect';
 import { createStore } from '@/lib/store';
-import { getSavedPos, isDone, sceneKey, stepKey, useDoneCount, type LastStep } from '@/state/progress';
+import { getSavedPos, isDone, sceneKey, stepKey, useDoneCount, type LastQuest, type LastStep } from '@/state/progress';
 import { SCENE_STEPS, sceneStepKey, type QuizLevel, type SceneStepId } from '@/data/situation';
 import { LANGS, STAGES, stepsOf, sceneId, sceneOpen, type Book, type Lesson, type SituationMap, type StudyLevel } from '@/data/library';
 
@@ -55,6 +55,13 @@ export function leaveToLibrary(patch: Partial<LibState>) {
     router.back();
     return;
   }
+  openLibrary(patch);
+}
+/**
+ * 라이브러리 탭으로 (patch 로 맵 · 탭을 골라 두고) — 위에 쌓인 화면(알림 · 퀘스트 …)은 닫고 탭을 바꿔요.
+ * 쌓인 화면에서 router.push('/library') 하면 탭 묶음이 하나 더 쌓여서 라이브러리가 둘이 돼요
+ */
+export function openLibrary(patch: Partial<LibState>) {
   setLib(patch);
   if (router.canDismiss()) router.dismissAll();
   router.navigate('/library' as Href);
@@ -83,10 +90,12 @@ export function myIslandBooks(books: Book[], last: LastStep | null): number[] {
 }
 /**
  * 상황 맵 탭에서 처음 보여 줄 맵: 이번에 고른 맵이 없으면 가장 최근에 퀘스트 단계를 한 맵 (스터디 맵이 최근 공부한 섬에서 시작하는 것과 같아요).
- * 한 적이 없으면 첫 맵. done = 끝낸 단계 키 → 끝낸 때 (state/progress)
+ * 한 적이 없으면 첫 맵. done = 끝낸 단계 키 → 끝낸 때 · opened = 마지막으로 연 퀘스트 단계 (state/progress) —
+ * 열기만 하고 아직 못 끝낸 퀘스트도 쳐서 마이 '이어서 공부하기'가 여는 맵과 같아요
  */
-export function recentSitMap<M extends { id: string }>(maps: M[], done: Record<string, number>): M | undefined {
-  let best: { m: M; at: number } | null = null;
+export function recentSitMap<M extends { id: string }>(maps: M[], done: Record<string, number>, opened: LastQuest | null = null): M | undefined {
+  const openedMap = opened ? maps.find((m) => m.id === opened.map) : undefined;
+  let best: { m: M; at: number } | null = openedMap && opened ? { m: openedMap, at: opened.at } : null;
   for (const m of maps) {
     const pre = `${m.id}:`;
     for (const [k, at] of Object.entries(done)) if (k.startsWith(pre) && (!best || at > best.at)) best = { m, at };

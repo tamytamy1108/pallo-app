@@ -23,23 +23,17 @@ import { TAB_BAR, tabBarBottom } from '@/components/tab-bar';
 import { Raised } from '@/components/ui/raised';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { showToast } from '@/components/ui/toast';
-import { LAUNCH } from '@/constants/launch';
 import { Colors, Spacing, TabHeadTop, TabScrollEnd } from '@/constants/theme';
 import { JaRubyProvider } from '@/components/ui/ja-ruby';
 import { rubyModeOfTier } from '@/data/ja/furigana';
-import { LANGS, bookTag, islandBook, isSessionKind, studyIslands, mapLang, sceneId, sceneOpen, type Book, type SituationMap } from '@/data/library';
+import { LANGS, LANG_INDEX, bookTag, islandBook, isSessionKind, langLaunched, studyIslands, studyLaunched, mapLang, sceneId, sceneOpen, type Book, type SituationMap } from '@/data/library';
 import type { QuizLevel } from '@/data/situation';
 import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
-import { useLastStep, useProgressReady, useStudyDays } from '@/state/progress';
-import { useTabScrollMemory } from '@/lib/tab-reselect';
+import { useLastQuest, useLastStep, useProgressReady, useStudyDays } from '@/state/progress';
+import { topPending, useTabScrollMemory } from '@/lib/tab-reselect';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 
-const LANG_INDEX = { en: 0, ja: 1, zh: 2, es: 3 } as const;
-/** 출시 때 라이브러리에서 아직 안 여는 언어 (constants/launch) — 메뉴에서 흐리게, 저장된 언어였으면 영어로 */
-const langLaunched = (i: number) => i !== LANG_INDEX.ja || LAUNCH.japanese || LAUNCH.japaneseSituation;
-/** 일본어 스터디 맵(교재 섬)은 LAUNCH.japanese 가 켜질 때까지 커밍순 — 상황 맵만 열려요 (2026-12-03) */
-const studyLaunched = (i: number) => i !== LANG_INDEX.ja || LAUNCH.japanese;
 const NO_BOOKS: Book[] = [];
 const NO_MAPS: SituationMap[] = [];
 
@@ -59,6 +53,7 @@ export default function LibraryScreen() {
   const progressReady = useProgressReady();
   const lastStep = useLastStep();
   const doneAt = useStudyDays();
+  const lastQuest = useLastQuest();
   const shelfQ = useQuery(bookShelfQuery());
   const mapsQ = useQuery(situationMapsQuery());
   // 비회원은 맵마다 첫 챕터만 (state/access)
@@ -110,8 +105,8 @@ export default function LibraryScreen() {
   // NEW 는 가장 오른쪽(가장 늦게 연) 맵에만 — 맵은 연 순서대로 왼쪽 → 오른쪽 (2026-11-29)
   const newest = sits.at(-1)?.id;
   const isNew = (m: SituationMap) => m.id === newest && !!m.isNew && !st.seen[m.id];
-  // 고른 맵이 없으면(앱을 다시 켬) 가장 최근에 퀘스트를 한 맵부터
-  const sitStart = recentSitMap(sits, doneAt);
+  // 고른 맵이 없으면(앱을 다시 켬) 가장 최근에 퀘스트를 한 맵부터 (마이 '이어서 공부하기'가 여는 맵과 같아요)
+  const sitStart = recentSitMap(sits, doneAt, lastQuest);
   const sitMap = sitMode ? (sits.find((m) => m.id === st.map) ?? sitStart) : undefined;
   // 상황 맵을 한 번 열면 NEW 가 꺼져요
   useEffect(() => {
@@ -165,9 +160,10 @@ export default function LibraryScreen() {
   // 문제 화면이 덮으면(가려짐) 점프 붙잡기는 끝 — 그다음부터는 가려져 있어서 붙잡혀요
   if (!focused && hopHold) setHopHold(false);
   const world = useHeldWorld(liveWorld, !focused || !!hop || hopHold);
-  // 점프하러 돌아온 순간: 그리기 전에 맨 위(지도)로 — 아래로 내려 두었으면 아래가 먼저 보였다가 올라갔어요 (2026-12-03)
+  // 점프하러 돌아온 순간 · 다른 탭에서 '맨 위부터' 보여 달라고 하고 온 순간(마이 '이어서 공부하기' — showTabFromTop):
+  // 그리기 전에 맨 위(지도)로 — 아래로 내려 두었으면 아래가 먼저 보였다가 올라갔어요 (2026-12-03). 탭 바의 맨 위로는 그린 뒤에 돌아요
   useLayoutEffect(() => {
-    if (focused && hop) scroll.current?.scrollTo({ y: 0, animated: false });
+    if (focused && (hop || topPending('library'))) scroll.current?.scrollTo({ y: 0, animated: false });
   }, [focused, hop]);
   // 한 번에 갈 수 있는 지도를 미리 만들어 둬요 (바로 바뀌게) — 다음에 누를 것 같은 지도부터:
   // 스터디 맵에서는 상황 맵 탭을 누르면 뜰 맵 → 다른 상황 맵 · 상황 맵에서는 옆 상황 맵 → 스터디 맵 → 나머지

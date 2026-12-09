@@ -654,37 +654,52 @@ for (const m of SIT_MAPS) {
     );
 }
 // 마이 '연속 학습' [이어서 공부하기] · 알림 [나도 이어서 하기]: 마지막으로 공부한 곳으로 (2026-12-09 사용자: 상황 맵이면 상황 맵이 보이게).
-// 기기 진도를 심어요 — 과 단계(Lv.1 1과 대화문)와 일본어 여행 퀘스트 단계 중 하나는 1분 전 · 다른 하나는 1시간 전. 라이브러리는 처음(영어 · 스터디 맵)부터
-const CONTINUE_MAP = SIT_MAPS.find((m) => m.id === 'ja-travel');
-const seedLastStudy = (questLast) => [
+// 기기 진도를 심어요 (지금부터 몇 분 전): 마지막으로 연 과 단계 · 끝낸 퀘스트 단계 · 마지막으로 연 퀘스트. 라이브러리는 처음(영어 · 스터디 맵)부터
+const seedStudy = ({ lesson = null, done = {}, opened = null }) => [
   'js',
-  `(() => { const now = Date.now(); const lessonAt = now - ${questLast ? 3600e3 : 60e3}; const questAt = now - ${questLast ? 60e3 : 3600e3};
-    const d = { done: { '1:1:pat': lessonAt - 60e3, '${CONTINUE_MAP.id}:1:mis': questAt }, pos: {}, posOf: {}, best: {}, last: { lv: 1, unit: 1, step: 'dlg', at: lessonAt }, lastQuest: null };
+  `(() => { const ago = (m) => Date.now() - m * 60e3; const lesson = ${JSON.stringify(lesson)}; const opened = ${JSON.stringify(opened)};
+    const d = { done: Object.fromEntries(Object.entries(${JSON.stringify(done)}).map(([k, m]) => [k, ago(m)])), pos: {}, posOf: {}, best: {},
+      last: lesson && { lv: lesson.lv, unit: lesson.unit, step: lesson.step, at: ago(lesson.ago) }, lastQuest: opened && { map: opened.map, at: ago(opened.ago) } };
     for (const p of ['pallo@linked-', 'pallo-']) { localStorage.setItem(p + 'progress', JSON.stringify({ v: 1, d })); localStorage.removeItem(p + 'library'); localStorage.setItem(p + 'mock-tutorials-done', JSON.stringify({ v: 1, d: ['FIRST_GUIDE', 'MEMBER_GUIDE'] })); }
     return true; })()`,
 ];
-/** 라이브러리 언어가 그 맵 언어(일본어) — 영어 · 일본어 여행 맵은 이름이 같아요 */
-const CONTINUE_LANG_ON = ['js', `!!document.querySelector('[aria-label="공부하는 언어 ${langKo(CONTINUE_MAP)}"]') || '라이브러리 언어가 ${langKo(CONTINUE_MAP)}가 아니에요'`];
-// '여행 맵 · 퀘스트' 머리줄은 상황 맵 탭에서 그 맵을 펼쳤을 때만 보여요 (스터디 맵 탭은 과 목록 · 웹은 탭의 aria-selected 를 안 그려요)
-const CONTINUE_SIT_EXPECT = [['url', '^/library$'], CONTINUE_LANG_ON, ['text', `${CONTINUE_MAP.title} 맵 · 퀘스트`], SIT_RAW, ...BASIC];
+// 일본어 카페 퀘스트를 1분 전에 열었어요 (못 끝냄) — 일본어 여행(일본어 첫 맵 · 라이브러리가 저절로 펼치는 맵)은 2시간 전에 끝냈고, 과는 1시간 전에 열었어요.
+// 여행이 아니라 카페가 떠야 '마지막으로 공부한 곳'을 고른 거예요
+const CONTINUE_MAP = SIT_MAPS.find((m) => m.id === 'ja-cafe');
+const SEED_SIT_LAST = seedStudy({ lesson: { lv: 1, unit: 1, step: 'pat', ago: 60 }, done: { 'ja-travel:1:mis': 120 }, opened: { map: CONTINUE_MAP.id, ago: 1 } });
+/** 라이브러리 언어가 그 맵 언어(일본어) — 영어 · 일본어 맵은 이름이 같아요 */
+const langOn = (m) => ['js', `!!document.querySelector('[aria-label="공부하는 언어 ${langKo(m)}"]') || '라이브러리 언어가 ${langKo(m)}가 아니에요'`];
+/** 라이브러리가 맨 위(지도)부터 보여요 — 언어 칩이 화면 위쪽에 */
+const LIB_AT_TOP = ['js', "(() => { const c = document.querySelector('[aria-label^=\"공부하는 언어\"]'); if (!c) return '언어 칩이 없어요'; const t = c.getBoundingClientRect().top; return (t >= 0 && t < 200) || '라이브러리가 맨 위가 아니에요 (언어 칩 ' + Math.round(t) + ')'; })()"];
+// '카페 맵 · 퀘스트' 머리줄은 상황 맵 탭에서 그 맵을 펼쳤을 때만 보여요 (스터디 맵 탭은 과 목록 · 웹은 탭의 aria-selected 를 안 그려요)
+const sitExpect = (m) => [['url', '^/library$'], langOn(m), ['text', `${m.title} 맵 · 퀘스트`], LIB_AT_TOP, SIT_RAW, ...BASIC];
 SCENARIOS.push(
   {
     id: 'flow-streak-continue-sitmap',
-    title: `마이 '연속 학습' › 이어서 공부하기: 마지막으로 공부한 곳이 상황 맵(${langKo(CONTINUE_MAP)} ${CONTINUE_MAP.title})이면 라이브러리 상황 맵 탭에 그 맵`,
+    title: `마이 '연속 학습' › 이어서 공부하기: 마지막으로 공부한 곳이 상황 맵(${langKo(CONTINUE_MAP)} ${CONTINUE_MAP.title} · 열기만 함)이면 라이브러리 상황 맵 탭에 그 맵 · 내려 두었던 라이브러리도 맨 위부터`,
     who: 'linked',
-    path: '/my',
+    path: '/library',
     widths: [390],
-    steps: [seedLastStudy(true), ['reload'], ['dismiss'], ['tap', '연속 학습', { wait: 1500 }], ['untilText', '이어서 공부하기'], ['shot', 'sheet'], ['tap', '이어서 공부하기', { wait: 3500 }], ['assertUrl', '^/library$'], ['shot', 'library']],
-    expect: CONTINUE_SIT_EXPECT,
+    steps: [SEED_SIT_LAST, ['reload'], ['dismiss'], ['scroll', 900], ['tap', '마이', { wait: 2000 }], ['tap', '연속 학습', { wait: 1500 }], ['untilText', '이어서 공부하기'], ['shot', 'sheet'], ['tap', '이어서 공부하기', { wait: 3500 }], ['assertUrl', '^/library$'], ['shot', 'library']],
+    expect: sitExpect(CONTINUE_MAP),
   },
   {
     id: 'flow-streak-continue-lesson',
-    title: "마이 '연속 학습' › 이어서 공부하기: 과 단계를 더 늦게 했으면 그 과 단계 (과가 열린 dev 빌드 · 스토어 빌드는 커밍순 과를 빼요)",
+    title: "마이 '연속 학습' › 이어서 공부하기: 과 단계를 더 늦게 했으면 그 과 단계 (예시 과가 아닌 Lv.2 3과 · 과가 열린 dev 빌드 — 스토어 빌드는 커밍순 과를 빼요)",
     who: 'linked',
     path: '/my',
     widths: [390],
-    steps: [seedLastStudy(false), ['reload'], ['dismiss'], ['tap', '연속 학습', { wait: 1500 }], ['untilText', '이어서 공부하기'], ['tap', '이어서 공부하기', { wait: 3500 }], ['assertUrl', '^/lesson/dlg$'], ['shot', 'lesson']],
-    expect: [['url', '^/lesson/dlg$'], ['noErrors']],
+    steps: [seedStudy({ lesson: { lv: 2, unit: 3, step: 'dlg', ago: 1 }, done: { 'ja-travel:1:mis': 60 } }), ['reload'], ['dismiss'], ['tap', '연속 학습', { wait: 1500 }], ['untilText', '이어서 공부하기'], ['tap', '이어서 공부하기', { wait: 3500 }], ['assertUrl', '^/lesson/dlg$'], ['shot', 'lesson']],
+    expect: [['url', '^/lesson/dlg$'], ['js', "(() => { const q = new URLSearchParams(location.search); return (q.get('lv') === '2' && q.get('unit') === '3') || '다른 과가 열렸어요: ' + location.search; })()"], ['noErrors']],
+  },
+  {
+    id: 'flow-streak-continue-opened-quest',
+    title: "마이 '연속 학습' › 이어서 공부하기: 과보다 늦게 퀘스트 단계를 열기만 하고 나와도(영어 카페 2번) 그 상황 맵",
+    who: 'linked',
+    path: '/my',
+    widths: [390],
+    steps: [seedStudy({ lesson: { lv: 1, unit: 1, step: 'pat', ago: 1 } }), ['reload'], ['go', '/scene/cafe-2/mis'], ['wait', 4000], ['go', '/my'], ['wait', 2500], ['dismiss'], ['tap', '연속 학습', { wait: 1500 }], ['untilText', '이어서 공부하기'], ['tap', '이어서 공부하기', { wait: 3500 }], ['assertUrl', '^/library$'], ['shot', 'library']],
+    expect: sitExpect(SIT_MAPS.find((m) => m.id === 'cafe')),
   },
   {
     id: 'flow-noti-continue-sitmap',
@@ -693,8 +708,8 @@ SCENARIOS.push(
     path: '/notifications',
     widths: [390],
     // 버튼 글은 '나도 이어서 하기 ›' 라서 글 일부로 눌러요
-    steps: [seedLastStudy(true), ['reload'], ['untilText', '나도 이어서 하기'], ['tap', '나도 이어서 하기', { exact: false, wait: 3500 }], ['assertUrl', '^/library$'], ['shot', 'library']],
-    expect: CONTINUE_SIT_EXPECT,
+    steps: [SEED_SIT_LAST, ['reload'], ['untilText', '나도 이어서 하기'], ['tap', '나도 이어서 하기', { exact: false, wait: 3500 }], ['assertUrl', '^/library$'], ['shot', 'library']],
+    expect: sitExpect(CONTINUE_MAP),
   },
 );
 // AI 미션 대화에서 짧게 답하면 내 말 아래 피드백 칸('자연스럽게 말하기' 알약)이 칸 테두리 안에 있어요

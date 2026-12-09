@@ -60,6 +60,12 @@ export const LANGS = [
   { ko: '중국어', g: '中', color: Colors.langZh, ink: Colors.white },
   { ko: '스페인어', g: 'ES', color: Colors.langEs, ink: Colors.ink },
 ] as const;
+/** LANGS 순서 번호 (라이브러리 언어 · 상황 맵 lang) */
+export const LANG_INDEX = { en: 0, ja: 1, zh: 2, es: 3 } as const;
+/** 출시 때 라이브러리에서 아직 안 여는 언어 (constants/launch) — 메뉴에서 흐리게, 저장된 언어였으면 영어로. 일본어는 스터디 맵 · 상황 맵 중 하나라도 열렸으면 열려요 */
+export const langLaunched = (i: number) => i !== LANG_INDEX.ja || LAUNCH.japanese || LAUNCH.japaneseSituation;
+/** 일본어 스터디 맵(교재 섬)은 LAUNCH.japanese 가 켜질 때까지 커밍순 — 상황 맵만 열려요 (2026-12-03) */
+export const studyLaunched = (i: number) => i !== LANG_INDEX.ja || LAUNCH.japanese;
 
 /** 가짜 서버 값: 언어별 책장 (프로토타입 LIB). 영어는 교재 5권 (Lv.0 ~ 4), 일본어는 교재 5권 (Lv.0 (0.5 포함) · 1 · 2 · 3 · 4), 중국어 · 스페인어는 아직 없어요 */
 export const BOOKS: Book[][] = [

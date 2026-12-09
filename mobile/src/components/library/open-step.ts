@@ -4,10 +4,11 @@
  */
 import { router, type Href } from 'expo-router';
 
-import { setLib } from '@/components/library/library-state';
+import { openLibrary } from '@/components/library/library-state';
 import { prefetchLessonPhotos } from '@/components/lesson/lesson-photos';
 import { isJaLevel } from '@/data/ja/levels';
-import { levelOf, mapLang, stepsSoon, type SituationMap } from '@/data/library';
+import { LANG_INDEX, langLaunched, levelOf, mapLang, stepsSoon, studyLaunched } from '@/data/library';
+import { getMaps, toSituationMaps } from '@/data/maps';
 import { showTabFromTop } from '@/lib/tab-reselect';
 import { clearPos, lastStudyPlace, stepKey } from '@/state/progress';
 
@@ -45,27 +46,42 @@ export function openStep(lv: number, unit: number, step: string, mode: 'start' |
 
 export const openScene = (id: string) => router.push(`/scene/${id}` as Href);
 
-/** 그 레벨 과를 지금 열 수 있는지 — 1차 출시 커밍순 과(constants/launch)는 '이어서'로도 열지 않아요 */
-const lessonOpen = (lv: number) => {
+/** 그 레벨 과를 지금 열 수 있는지 — 1차 출시 커밍순 과 · 아직 안 연 언어의 교재(constants/launch)는 '이어서'로도 열지 않아요 */
+export const lessonOpen = (lv: number) => {
   const L = levelOf(lv);
-  return !!L && !stepsSoon(L);
+  return !!L && !stepsSoon(L) && studyLaunched(L.lang === 'ja' ? LANG_INDEX.ja : LANG_INDEX.en);
 };
 
+/** 지금 열 수 있는 상황 맵 — 앱에 든 맵 목록(맵은 늘 앱에 든 값 · api/learn)에서 숨긴 · 곧 열릴 맵은 빼고, 라이브러리에서 아직 안 여는 언어도 빼요 */
+const openMapOf = (id: string) => toSituationMaps(getMaps()).maps.find((m) => m.id === id && langLaunched(mapLang(m)));
+export const mapOpen = (id: string) => !!openMapOf(id);
+
 /**
- * 마지막으로 공부한 곳 열기 (state/progress lastStudyPlace) — 마이 '연속 학습' [이어서 공부하기] · 알림 [나도 이어서 하기].
- * 상황 맵 퀘스트 → 라이브러리 상황 맵 탭의 그 맵 (지도가 보이게 맨 위부터) · 스터디 맵 과 → 그 단계 (멈춘 곳이 있으면 이어서).
- * maps: 열린 상황 맵 — 그 맵의 언어로 라이브러리를 열어요. 갈 곳이 없으면(공부한 적 없음) false
+ * 마지막으로 공부한 곳 열기 (state/progress lastStudyPlace).
+ * 상황 맵 퀘스트 → 라이브러리 상황 맵 탭의 그 맵 (그 맵 언어 · 지도가 보이게 맨 위부터) · 스터디 맵 과 → 그 단계 (멈춘 곳이 있으면 이어서).
+ * 갈 곳이 없으면(공부한 적 없음) false
  */
-export function openLastStudy(maps: readonly SituationMap[] | undefined): boolean {
-  const at = lastStudyPlace(lessonOpen);
+export function openLastStudy(): boolean {
+  const at = lastStudyPlace(lessonOpen, mapOpen);
   if (!at) return false;
   if (at.kind === 'lesson') {
     openStep(at.lv, at.unit, at.step, at.resume ? 'resume' : 'start');
     return true;
   }
-  const m = maps?.find((x) => x.id === at.map);
+  const m = openMapOf(at.map);
   showTabFromTop('library');
-  setLib({ sitMode: true, map: at.map, ...(m ? { lang: mapLang(m) } : null) });
-  router.push('/library' as Href);
+  openLibrary({ sitMode: true, map: at.map, ...(m ? { lang: mapLang(m) } : null) });
   return true;
+}
+
+/** 마이 '연속 학습' [이어서 공부하기]: 마지막으로 공부한 곳 · 공부한 적이 없으면 라이브러리 스터디 맵 (예전 그대로) */
+export function continueStudy() {
+  if (!openLastStudy()) openLibrary({ sitMode: false });
+}
+
+/** 알림 [나도 이어서 하기] (친구 퀘스트 성공): 친구가 한 곳이 아니라 내가 마지막으로 공부한 곳 · 없으면 홈 (알림 화면은 닫고 탭으로) */
+export function continueFromNotification() {
+  if (openLastStudy()) return;
+  if (router.canDismiss()) router.dismissAll();
+  router.navigate('/home' as Href);
 }

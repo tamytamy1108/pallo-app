@@ -30,7 +30,7 @@ import { LANGS, mapLang, sceneId, sceneOpen, type SituationMap } from '@/data/li
 import { haptic, sfx } from '@/lib/feedback';
 import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
-import { useStudyDays } from '@/state/progress';
+import { useLastQuest, useStudyDays } from '@/state/progress';
 
 import { ARROW_PATH, CHECK_PATH, LineIcon } from './icons';
 import { SeasonLayer } from './season-deco';
@@ -94,6 +94,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
   const myLang = useMe((m) => m.lang);
   const allOpen = useMe((m) => canUse(m, 'allChapters'));
   const doneAt = useStudyDays();
+  const lastQuest = useLastQuest();
   const mapsQ = useQuery(situationMapsQuery());
   const myIdx: number = LANG_INDEX[myLang as keyof typeof LANG_INDEX] ?? LANG_INDEX.en;
   /** 고른 언어 (없으면 내 수강 언어 · 못 여는 언어면 영어) */
@@ -107,7 +108,7 @@ export function SitHomeMap({ onTop }: { onTop?: () => void }) {
   const newest = maps.at(-1)?.id;
   const isNew = (m: SituationMap) => m.id === newest && !!m.isNew && !seen[m.id];
   const [pickId, setPickId] = useState<string | null>(null);
-  const cur = maps.find((m) => m.id === pickId) ?? recentSitMap(maps, doneAt);
+  const cur = maps.find((m) => m.id === pickId) ?? recentSitMap(maps, doneAt, lastQuest);
   // 고른 칩이 칩 줄 가운데로 따라와요 (끝에 반쯤 잘린 비즈니스 칩을 눌러도 다 보이게 · 사용자 요청 2026-12-04)
   // 처음 보일 때는 움직임 없이 바로 · 그다음(칩을 누르거나 언어를 바꿔 고른 맵이 바뀔 때)은 스르르
   const [chipRowRef, onChipRow, onChip, centerChip] = useCenterChip();

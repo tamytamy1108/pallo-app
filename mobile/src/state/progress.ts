@@ -118,10 +118,11 @@ export function setLastStep(lv: number, unit: number, step: string) {
 export const useLastStep = () => store.useStore((s) => s.last);
 export const getLastStep = () => store.get().last;
 
-/** 퀘스트 단계를 열 때 남겨요 (레슨의 setLastStep 처럼) → 마이 '이어서 공부하기' · 알림 '나도 이어서 하기' (lastStudyPlace) */
+/** 퀘스트 단계를 열 때 남겨요 (레슨의 setLastStep 처럼) → 마이 '이어서 공부하기' · 알림 '나도 이어서 하기' (lastStudyPlace) · 상황 맵 첫 맵 (library-state recentSitMap) */
 export function setLastQuest(map: string) {
   store.set((s) => ({ ...s, lastQuest: { map, at: Date.now() } }));
 }
+export const useLastQuest = () => store.useStore((s) => s.lastQuest);
 
 export const getBest = (key: string): number | undefined => store.get().best[key];
 export const setBest = (key: string, v: number) => store.set((s) => ({ ...s, best: { ...s.best, [key]: v } }));
@@ -239,29 +240,33 @@ export function resumeTarget(): { lv: number; unit: number; step: string; resume
 export type StudyPlace = { kind: 'lesson'; lv: number; unit: number; step: string; resume: boolean } | { kind: 'quest'; map: string };
 
 /**
- * 마이 '이어서 공부하기' · 알림 '나도 이어서 하기'가 갈 곳: 스터디 맵 과(마지막으로 연 단계 — resumeTarget)와
+ * 마이 '이어서 공부하기' · 알림 '나도 이어서 하기'가 갈 곳: 스터디 맵 과(마지막으로 연 단계)와
  * 상황 맵 퀘스트(마지막으로 열거나 끝낸 퀘스트 단계) 중 더 늦게 한 쪽 (2026-12-09 사용자: 마지막으로 공부한 곳이 상황 맵이면 상황 맵이 보이게).
- * lessonOpen: 그 레벨 과를 지금 열 수 있는지 — 커밍순 과는 빼요. 둘 다 없으면 null
+ * lessonOpen: 그 레벨 과를 지금 열 수 있는지 · mapOpen: 그 상황 맵을 지금 열 수 있는지 — 커밍순 과 · 숨긴 맵은 빼요.
+ * 과 · 퀘스트 기록이 하나도 없으면 예전처럼 resumeTarget (가짜 서버는 예시 과 · 실서버는 null)
  */
-export function lastStudyPlace(lessonOpen: (lv: number) => boolean): StudyPlace | null {
-  const t = resumeTarget();
-  const lesson = t && lessonOpen(t.lv) ? t : null;
+export function lastStudyPlace(lessonOpen: (lv: number) => boolean, mapOpen: (map: string) => boolean): StudyPlace | null {
   const s = store.get();
-  const quest = latestQuest(s);
-  // 가짜 서버의 예시 자리(기록이 없을 때)는 연 때가 없어요 — 퀘스트를 한 번이라도 했으면 퀘스트가 이겨요
-  if (quest && (!lesson || quest.at >= (s.last?.at ?? 0))) return { kind: 'quest', map: quest.map };
-  return lesson ? { kind: 'lesson', ...lesson } : null;
+  const quest = latestQuest(s, mapOpen);
+  const last = s.last && lessonOpen(s.last.lv) ? s.last : null;
+  if (quest && (!last || quest.at >= last.at)) return { kind: 'quest', map: quest.map };
+  if (last) return { kind: 'lesson', lv: last.lv, unit: last.unit, step: last.step, resume: s.pos[stepKey(last.lv, last.unit, last.step)] != null };
+  // 마지막으로 연 과가 커밍순이고 갈 퀘스트도 없어요
+  if (s.last) return null;
+  const t = resumeTarget();
+  return t && lessonOpen(t.lv) ? { kind: 'lesson', ...t } : null;
 }
 
-/** 퀘스트 단계 키: '맵 id:퀘스트 번호:단계' · 초급이 아니면 끝에 '@난이도' (data/situation sceneStepKey) — 맵 id 를 읽어요 */
-const QUEST_STEP_KEY = /^([a-z][a-z0-9]*(?:-[a-z0-9]+)*):[1-9]\d{0,2}:[a-z0-9_]{1,30}(?:@\d{1,2})?$/;
-
-/** 가장 늦게 한 퀘스트: 마지막으로 연 퀘스트 단계(lastQuest) · 끝낸 퀘스트 단계(처음 끝낸 때) 중 늦은 것 */
-function latestQuest(s: Progress): LastQuest | null {
-  let best = s.lastQuest;
+/**
+ * 가장 늦게 한 퀘스트 (열 수 있는 맵만): 마지막으로 연 퀘스트 단계(lastQuest) · 끝낸 퀘스트 단계(처음 끝낸 때) 중 늦은 것.
+ * 끝낸 단계는 서버로 가는 키(SCENE_STEP_KEY · 초급)만 봐요 — 중급 · 고급 키('…@2')는 서버로 안 가서 로그아웃해도 기기에 남아요.
+ * 다른 계정으로 들어온 사람이 그 맵으로 가지 않게 (그 난이도로 한 퀘스트도 열 때 lastQuest 로 남아요)
+ */
+function latestQuest(s: Progress, mapOpen: (map: string) => boolean): LastQuest | null {
+  let best = s.lastQuest && mapOpen(s.lastQuest.map) ? s.lastQuest : null;
   for (const [k, at] of Object.entries(s.done)) {
-    const m = QUEST_STEP_KEY.exec(k);
-    if (m && (!best || at > best.at)) best = { map: m[1], at };
+    const m = SCENE_STEP_KEY.exec(k);
+    if (m && (!best || at > best.at) && mapOpen(m[1])) best = { map: m[1], at };
   }
   return best;
 }
