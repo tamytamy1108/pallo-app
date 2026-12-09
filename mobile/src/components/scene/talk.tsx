@@ -168,7 +168,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     const me: Extract<Msg, { who: 'me' }> = { who: 'me', en: v, k: i, ...fix, ...(nat ? { better: nat } : {}) };
     const mine = (x: Msg) => x.who === 'me' && x.en === v && x.k === me.k;
     const lang = ja ? { lang: 'ja' } : {};
-    // 바른 문장: AI 교정(kind fix)이 내 문장 전체를 읽고 흐름에 맞게 정해요 — 맞춤법 · 문법 · 어순 · 낱말 (내 말 뜻은 그대로 · 직원 질문도 보내요: 서버가 그 질문에 대한 답으로 자연스럽게 읽히게 고쳐요 · 2026-12-09).
+    // 바른 문장: AI 교정(kind fix)이 내 문장 전체를 읽고 흐름에 맞게 정해요 — 맞춤법 · 문법 · 어순 · 낱말 (내 말 뜻은 그대로 · 직원 질문도 보내요: 서버가 시제 · 주어 · 가리키는 말을 맞추는 맥락으로 써요 · 2026-12-09).
     // 낱말 하나씩 보는 규칙 교정은 AI 를 기다리는 동안 · AI 를 못 쓸 때만 — AI 가 고칠 게 없다고 하면 규칙 교정을 거둬요 (2026-12-09 사용자: 낱말 하나가 아니라 문장 전체 흐름)
     // 그 바른 문장에서 출발해 AI 가 자연스럽게 말하기를 다듬어요. 일본어도 같은 AI 를 받아요 (가짜 서버는 규칙 교정)
     void aiFix({ kind: 'fix', text: v, question: C.lines[i]?.[0], stepId: 'scene-talk', ...lang })
