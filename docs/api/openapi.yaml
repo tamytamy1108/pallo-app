@@ -418,7 +418,7 @@ paths:
 
         규칙: 교재 퀴즈 세트(textbookId · setNumber)에 등록한 첫 질문 · 사용자 정의 프롬프트를 써요. 대화 한 번에 3번 주고받아요.
         다 했거나 세트에 첫 질문이 없으면 409 (횟수 안 씀).
-        상대 이름(Lv.2 역할극 상대 화자, 없으면 첫 화자) · 언어(교재 언어) · 오늘의 패턴(세트 문형, 6개)은 서버가 세트에서 읽어요
+        상대 이름(Lv.2 역할극 상대 화자, 없으면 첫 화자) · 언어(교재 언어) · 오늘의 패턴(세트 문형, 등록된 것 모두)은 서버가 세트에서 읽어요
         (2026-12-09 — 전엔 앱이 partner · language · sampleQuestions · patterns 를 보냈어요. 옛 앱이 보내도 무시해요).
       x-status: existing
       x-backend: MobileAiTalkController POST /app/api/v2/ai-talks (AiTalkStartRequest → 201 AiTalkStartResponse{id, turns, partner, quota}) — 서버 AI(OpenAiTalkPartner) (2026-12-01)

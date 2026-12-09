@@ -17,6 +17,8 @@ const mockStages: FakeStage[] = [];
 let mockFocused = true;
 /** 그리기 판이 늦게 와요 (판을 붙여도 판을 넘기지 않아요 → world-view 가 판을 새로 만들어 다시) */
 let mockGlHold = false;
+/** 붙은 판마다 판 넘기기 (옛 판이 한 번 더 넘기는 경우를 흉내 내요) */
+const mockCreates: ((gl: object) => void)[] = [];
 // 지도 만들기 대신: 그리면(draw · rebind) 첫 프레임을 알려요 (host.onFrame → world-view 가 '그려졌어요')
 jest.mock('../scenes', () => ({
   mountWorld: (host: Host) => {
@@ -50,6 +52,7 @@ jest.mock('../safe-gl-view', () => {
     SafeGLView: ({ onContextCreate }: { onContextCreate: (gl: object) => void }) => {
       const made = useRef(onContextCreate);
       useEffect(() => {
+        mockCreates.push(made.current);
         if (!mockGlHold) made.current({});
       }, []);
       return null;
@@ -89,6 +92,7 @@ beforeEach(() => {
   mockStages.length = 0;
   mockFocused = true;
   mockGlHold = false;
+  mockCreates.length = 0;
   appState = null;
   mapGlass.set((s) => ({ ...s, ask: null }));
   jest.spyOn(Date, 'now').mockImplementation(() => (now += 10));
@@ -113,10 +117,12 @@ const tick = (ms = 50) => act(async () => jest.advanceTimersByTime(ms));
  */
 type Hop = { from: number; to: number; at: number } | null;
 async function mount(id: string) {
-  const view = (active: boolean, hop: Hop = null) => <WorldView id={id} sc={SC} onOpen={() => {}} visible active={active} hop={hop} onHop={() => {}} />;
+  // 그려졌어요 · 다시 안 그려진 걸로 (library-world 가 도는 표시를 켜고 꺼요)
+  const drawnSpy = jest.fn();
+  const view = (active: boolean, hop: Hop = null) => <WorldView id={id} sc={SC} onOpen={() => {}} visible active={active} hop={hop} onHop={() => {}} onDrawn={drawnSpy} onUndrawn={() => {}} />;
   const r = await render(view(true));
   await act(async () => fireEvent(screen.getByTestId('world-3d'), 'layout', { nativeEvent: { layout: { width: 390, height: 448 } } }));
-  return { show: (active: boolean, hop: Hop = null) => r.rerender(view(active, hop)), ask: (no: number) => act(async () => askFocus(id, no)) };
+  return { show: (active: boolean, hop: Hop = null) => r.rerender(view(active, hop)), ask: (no: number) => act(async () => askFocus(id, no)), drawnSpy };
 }
 /** 손가락으로 한 번 톡 (움직임 없이) */
 const touch = { nativeEvent: { locationX: 120, locationY: 80, pageX: 120, pageY: 80, timestamp: 1 }, touchHistory: { numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: 1, touchBank: [{ touchActive: true, startPageX: 120, startPageY: 80, startTimeStamp: 1, currentPageX: 120, currentPageY: 80, currentTimeStamp: 1, previousPageX: 120, previousPageY: 80, previousTimeStamp: 1 }] } };
@@ -230,4 +236,28 @@ it('안드로이드: 퀘스트 중에 앱이 내려갔다 돌아와 다음 장�
   expect(s.rebind).toHaveBeenCalledTimes(1);
   expect(s.hop).toHaveBeenCalledTimes(1);
   expect(s.hop.mock.invocationCallOrder[0]).toBeGreaterThan(s.rebind.mock.invocationCallOrder[0]);
+});
+
+it('안드로이드: 판을 다시 붙이는 그 순간 옛 판이 한 번 더 그려도(그려짐이 끊기지 않음) 점프 · 도는 표시 끄기를 다시 해요', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const { show, drawnSpy } = await mount('wv-android-race');
+  await tick();
+  const s = mockStages[0];
+  expect(drawnSpy).toHaveBeenCalledTimes(1);
+  await act(async () => appState?.('background'));
+  // 점프가 왔지만 판이 사라져서 미뤄요
+  await show(true, { from: 1, to: 2, at: 88 });
+  await tick(400);
+  expect(s.hop).not.toHaveBeenCalled();
+  // 앱으로 돌아와 판을 다시 붙이는 그 순간, 새 판은 늦고 옛 판이 한 번 더 그려요 → drawn 끄기 · 켜기가 한 번에 묶여요
+  mockGlHold = true;
+  const old = mockCreates[mockCreates.length - 1];
+  await act(async () => {
+    appState?.('active');
+    old({});
+  });
+  await tick(400);
+  expect(s.rebind).toHaveBeenCalledTimes(1);
+  expect(s.hop).toHaveBeenCalledTimes(1);
+  expect(drawnSpy).toHaveBeenCalledTimes(2);
 });

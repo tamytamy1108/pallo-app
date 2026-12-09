@@ -177,6 +177,11 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
   // 첫 장면을 그렸어요 (그 전엔 이름표 · 팔로로를 숨기고, 바깥 library-world 가 도는 표시를 띄워요)
   const [drawn, setDrawn] = useState(false);
   const drawnNow = useRef(false);
+  /**
+   * 몇 번째로 그려졌는지 (판을 다시 붙여 그릴 때마다 +1). 다시 붙이는 그 순간 옛 판이 한 번 더 그리면(안드로이드 expo-gl)
+   * drawn 끄기 · 켜기가 한 번에 묶여 drawn 이 그대로라, 그걸 보는 점프 · 도는 표시 끄기가 다시 돌지 않았어요 (리뷰 2026-12-09)
+   */
+  const [drawnAt, setDrawnAt] = useState(0);
   // 왼쪽 아래 이름 알약을 누르면 (보이는 이 지도만) 그 정류장을 열어요 — 누를 때마다 한 번만 · 지도가 그려져 있을 때 (안 그려졌으면 그려진 뒤에)
   // 판이 사라졌거나(안드로이드) 다시 붙이는 중이면(drawnNow 꺼짐) 미뤄 두었다가(false) 다시 그려진 뒤에 열어요
   useMapAsk(id, drawn && active && visible, (no) => {
@@ -229,7 +234,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
   }, [ctlRef]);
   useEffect(() => {
     if (drawn) drawnCb.current?.();
-  }, [drawn]);
+  }, [drawn, drawnAt]);
   // 그리기 판이 안 오면 판을 새로 만들어 다시 (retryAt) — 지도를 바꾸는 0.4초 동안은 두 지도가 GPU 를 같이 써서
   // 에뮬레이터 · 느린 폰에서 새 판이 안 만들어질 때가 있어요. 아래 지도가 치워진 뒤 다시 만들면 붙어요. 앱으로 돌아와 판을 새로 만들 때(glKey)도 같아요.
   // 앱이 움직일 수 있던 시간만 세요: 다른 지도를 만드느라 JS 가 멈춘 동안(프레임 사이는 최대 0.1초만) · 안드로이드에서 앱이 내려가 있던 동안은 빼요 (다른 탭에 있던 동안은 세요).
@@ -332,6 +337,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
         if (!drawnNow.current) {
           drawnNow.current = true;
           setDrawn(true);
+          setDrawnAt((n) => n + 1);
         }
         if (lxy.length) xy.set(lxy);
         if (r) rider.set(r);
@@ -487,7 +493,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
         );
       }, HOP_WAIT_MS),
     );
-  }, [hopAt, hopReady, rider, thump]);
+  }, [hopAt, hopReady, rider, thump, drawnAt]);
   useEffect(
     () => () => {
       hopTimers.current.forEach(clearTimeout);
