@@ -260,8 +260,13 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
   // 숨은 지도(active=false)는 보일 차례가 올 때 붙여요 — 돌아올 때 숨은 지도까지 한꺼번에 붙이면 멈칫해요
   useEffect(() => {
     const set = (appActive: boolean) => {
-      if (!appActive && Platform.OS === 'android') gone.current = true;
-      else if (gone.current && appActive && focused && active && stage.current) {
+      if (!appActive && Platform.OS === 'android') {
+        gone.current = true;
+        // 판이 사라져요 → 다시 붙여 그릴 때까지 안 그려진 걸로: 그 사이 끌기 · 누르기 · 알약을 받지 않아요
+        // (돌아올 때 이 지도가 맨 앞이 아니면 다시 붙이기를 미뤄서, 그동안 그려진 걸로 남아 있었어요 · 리뷰 2026-12-09)
+        drawnNow.current = false;
+        setDrawn(false);
+      } else if (gone.current && appActive && focused && active && stage.current) {
         gone.current = false;
         if (host.current) host.current.paused = true;
         drawnNow.current = false;
@@ -489,9 +494,9 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
   const thumpStyle = useAnimatedStyle(() => ({ transform: [{ translateY: thump.get() }] }));
   return (
     // 크기 0 은 받지 않아요: 웹은 가려진 화면(위에 퀘스트 화면)의 크기가 0 이라, 그때 만든 지도는 빈 흰 판에 이름표 · 팔로로만 왼쪽 위에 몰려 남았어요 (2026-12-03)
-    <Animated.View style={[styles.fill, thumpStyle]} onLayout={(e) => !size && e.nativeEvent.layout.width > 0 && e.nativeEvent.layout.height > 0 && setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+    <Animated.View testID="world-3d" style={[styles.fill, thumpStyle]} onLayout={(e) => !size && e.nativeEvent.layout.width > 0 && e.nativeEvent.layout.height > 0 && setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {size && <SafeGLView key={glKey} style={styles.fill} onContextCreate={onContextCreate} msaaSamples={lite ? 0 : 2} />}
-      <View style={styles.fill} {...pan.panHandlers} accessible={false} />
+      <View testID="world-pan" style={styles.fill} {...pan.panHandlers} accessible={false} />
       {/* 이름표 · 팔로로는 3D 가 그려진 뒤에 (그 전엔 빈 판 위에 떠 보여요) */}
       <View style={[styles.fill, !drawn && styles.hidden]} pointerEvents="none">
         {labels.map((spec, i) => (

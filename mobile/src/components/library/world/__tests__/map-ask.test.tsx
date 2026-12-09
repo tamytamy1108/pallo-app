@@ -28,6 +28,15 @@ it('안 그려진 동안 누른 알약은 그려진 뒤 한 번 열어요 · 다
   expect(open).toHaveBeenCalledTimes(1);
 });
 
+it('여는 함수가 그릴 때마다 새로 와도(화면에 바로 쓴 함수) 한 요청은 한 번만 열어요', async () => {
+  const open = jest.fn();
+  const { rerender } = await renderHook(({ k }: { k: number }) => useMapAsk('travel', true, (no) => open(no, k)), { initialProps: { k: 0 } });
+  await act(async () => askFocus('travel', 6));
+  await rerender({ k: 1 });
+  await rerender({ k: 2 });
+  expect(open.mock.calls).toEqual([[6, 0]]);
+});
+
 it('누를 때마다 한 번씩 · 이 지도가 생기기 전에 누른 알약 · 다른 지도 알약은 열지 않아요', async () => {
   askFocus('travel', 2);
   const open = jest.fn();
