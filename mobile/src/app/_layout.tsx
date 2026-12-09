@@ -30,7 +30,7 @@ import { ErrorState } from '@/components/ui/state-view';
 import { TightTopInsets } from '@/components/ui/safe-area';
 import { PushBannerHost } from '@/components/ui/push-banner';
 import { ToastHost } from '@/components/ui/toast';
-import { RewardHost } from '@/components/my/reward-sheet';
+import { InfoPopups } from '@/components/popups/popup-host';
 import { FontAssets } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { SCREEN, STACK_OPTIONS } from '@/lib/transitions';
@@ -153,8 +153,8 @@ function RootNavigator() {
         <ForegroundPushBanner />
         {/* 폰 알림을 눌러 앱을 열면 그 알림의 화면으로 (가입까지 끝났을 때 · 아니면 기다렸다가) */}
         <PushOpenNavigator ready={signedIn && !onboarding} />
-        {/* 시즌 보상을 자동으로 받았으면 한 번 뜨는 창 (로그인 · 온보딩 뒤에만) */}
-        {signedIn && !onboarding ? <RewardHost /> : null}
+        {/* 앱이 알아서 띄우는 알림 팝업(연동 반려 · 시즌 보상 · 새 배지 · 공지) — 팝업 엔진이 차례대로 하나씩, 탭 화면일 때만 (로그인 · 온보딩 뒤에만) */}
+        {signedIn && !onboarding ? <InfoPopups /> : null}
         {/* 튜토리얼 (처음 사용 가이드 · 멤버 가이드) — 띄울 차례는 서버 /me 의 tutorials (components/tutorial) */}
         {signedIn && !onboarding ? <TutorialHost /> : null}
         {/* 팔로로 · 꾸미기 아이템 · 배경 목록과 그림을 서버 카탈로그로 맞춰요 (state/av-catalog) — 가입 중에도 (캐릭터 고르기 · 무대의 팔로로 그림) */}

@@ -2,9 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 
 import type { MyBadge } from '@/api/badges';
 import { queryKeys } from '@/api/queries';
-import { BadgeCelebrateHost } from '@/components/my/badge-celebrate';
+import { useBadgePopups } from '@/components/my/badge-celebrate';
 import { MY_BADGES } from '@/data/my';
 
+import { engineStory } from '../_support/popup-engine';
 import { fresh } from './_state';
 
 const earned = (code: string, name: string, description: string, conditionType: MyBadge['conditionType'], threshold: number): MyBadge => ({
@@ -37,14 +38,16 @@ const STREAK = earned('streak-7', '7일 연속', '7일 연속 학습', 'STUDY_ST
 const HANGOUT = earned('first-hangout', '첫 번개', '번개 첫 참여', 'HANGOUT_JOIN_COUNT', 1);
 
 /**
- * 새 배지 축하 시트 — 안 본 배지(GET /me/badges/unseen)가 있으면 탭 화면 위에 떠요.
+ * 새 배지 축하 시트 — 안 본 배지(GET /me/badges/unseen)를 팝업 엔진이 하나씩 탭 화면 위에 띄워요.
  */
+const engine = engineStory(useBadgePopups);
+
 const meta = {
   title: 'My/BadgeCelebrate',
-  component: BadgeCelebrateHost,
+  component: engine.component,
   parameters: { route: { pathname: '/(tabs)/my' } },
-  beforeEach: fresh(),
-} satisfies Meta<typeof BadgeCelebrateHost>;
+  beforeEach: [engine.beforeEach, fresh()],
+} satisfies Meta<typeof engine.component>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

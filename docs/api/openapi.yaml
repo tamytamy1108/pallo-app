@@ -218,10 +218,9 @@ tags:
       백엔드에 이벤트 도메인이 없어요 (api/app 전체에 event 없음) — 모두 새로 필요해요.
   - name: 마이
     description: >
-      화면 app/(tabs)/my.tsx (캐릭터 룸 · 숫자 4칸 · 내 활동) · app/me/delete.tsx ·
-      app/me/settings/login.tsx.
+      화면 app/(tabs)/my.tsx (캐릭터 룸 · 숫자 4칸 · 내 활동) · app/me/delete.tsx.
 
-      내 정보(GET /me) · 마이 집계(BFF) · 내 정보 수정 · 로그인 연결 · 탈퇴.
+      내 정보(GET /me) · 마이 집계(BFF) · 내 정보 수정 · 탈퇴.
   - name: 프로필 · 팔로우
     description: 화면 app/me/profile/[id].tsx · components/my/profile-sheet.tsx ·
       components/my/my-sheets.tsx (FollowSheet) — 멤버 프로필 · 팔로우 (A6)
@@ -8599,93 +8598,6 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
       x-domain: learn
-  /me/auth-providers:
-    get:
-      tags:
-        - 마이
-      operationId: listMyAuthProviders
-      summary: 연결된 로그인 계정 · 휴대폰 · 이메일
-      description: |
-        화면: app/me/settings/login.tsx · 설정 '로그인 계정' 줄 값
-        지금 백엔드 로그인은 카카오(authCode) 하나뿐이에요.
-      x-status: new
-      x-inventory: "#5"
-      x-screens:
-        - app/me/settings/login.tsx
-        - app/me/settings/index.tsx
-      x-app-code: components/account/store.ts useLogins · data/account.ts LOGINS_DEFAULT
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MyLoginAccounts"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-      x-domain: my
-  "/me/auth-providers/{provider}":
-    parameters:
-      - name: provider
-        in: path
-        required: true
-        schema:
-          $ref: "#/components/schemas/LoginProvider"
-    post:
-      tags:
-        - 마이
-      operationId: linkAuthProvider
-      summary: 로그인 계정 연결
-      description: |
-        화면: app/me/settings/login.tsx (카카오 · 애플 · 구글)
-        error: provider_already_linked (그 소셜 계정이 다른 회원에 연결됨)
-      x-status: new
-      x-inventory: "#5"
-      x-screens:
-        - app/me/settings/login.tsx
-      x-app-code: api/me.ts linkProvider · store.ts toggleLogin
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - providerToken
-              properties:
-                providerToken:
-                  type: string
-                  description: 소셜 SDK 에서 받은 인증 코드 · 토큰
-      responses:
-        "204":
-          $ref: "#/components/responses/NoContent"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "409":
-          $ref: "#/components/responses/Conflict"
-      x-domain: my
-    delete:
-      tags:
-        - 마이
-      operationId: unlinkAuthProvider
-      summary: 로그인 계정 해제
-      description: >
-        규칙: 마지막 하나는 해제 못 해요 → 409 error last_provider (앱 문구 '로그인 방법이 하나는 있어야 해요')
-      x-status: new
-      x-inventory: "#5"
-      x-screens:
-        - app/me/settings/login.tsx
-      x-app-code: api/me.ts unlinkProvider · store.ts toggleLogin
-      responses:
-        "204":
-          $ref: "#/components/responses/NoContent"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "409":
-          $ref: "#/components/responses/Conflict"
-      x-domain: my
   /me/avatar:
     get:
       tags:
@@ -9917,41 +9829,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      x-domain: my
-  /me/email:
-    put:
-      tags:
-        - 마이
-      operationId: registerMyEmail
-      summary: 이메일 등록 (인증 메일 보내기)
-      description: >
-        화면: app/me/settings/login.tsx (이메일 등록 시트). 영수증 이메일(POST
-        /me/payments/{id}/receipt-email — 결제 내역 화면은 2026-11-30 없앴어요)이 이 주소로 가요.
-
-        메일의 링크를 누르면 verified=true 가 돼요.
-      x-status: new
-      x-screens:
-        - app/me/settings/login.tsx
-      x-app-code: login.tsx 시트 (토스트만)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - email
-              properties:
-                email:
-                  type: string
-                  format: email
-      responses:
-        "204":
-          $ref: "#/components/responses/NoContent"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
       x-domain: my
   /me/follow-recommendations:
     get:
@@ -11650,8 +11527,8 @@ paths:
       summary: 영수증 이메일로 받기
       description: |
         출시 앱엔 화면이 없어요 (2026-11-30 결제 내역 화면을 없앴어요 — GET /me/payments 와 같이 출시 뒤 다시 열 때).
-        예전 화면: payments.tsx 영수증 시트 [이메일로 받기]. 등록한 이메일(PUT /me/email)로 보내요.
-        error: email_not_registered (앱 문구 '설정 > 로그인 계정에서 이메일을 등록해요')
+        예전 화면: payments.tsx 영수증 시트 [이메일로 받기]. 회원 이메일로 보내요 — 이메일 등록(설정 › 로그인 계정 · PUT /me/email)은 2026-12-09 없앴어요. 다시 열 때 등록 방법을 같이 정해요.
+        error: email_not_registered (앱 문구는 이메일 등록 방법과 같이 정해요)
         [환불 문의] 는 1:1 문의(POST /me/support-inquiries type=payment)로.
       x-status: new
       x-inventory: "#43"
@@ -11673,86 +11550,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      x-domain: my
-  /me/phone:
-    put:
-      tags:
-        - 마이
-      operationId: changeMyPhone
-      summary: 휴대폰 번호 변경 — 인증번호 확인 후 바꾸기
-      description: "error: invalid_code · code_expired · duplicate_resource (다른 회원 번호)"
-      x-status: new
-      x-screens:
-        - app/me/settings/login.tsx
-      x-app-code: login.tsx 시트
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - phone
-                - code
-              properties:
-                phone:
-                  type: string
-                  example: "01012345678"
-                code:
-                  type: string
-                  example: "123456"
-      responses:
-        "204":
-          $ref: "#/components/responses/NoContent"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "409":
-          $ref: "#/components/responses/Conflict"
-      x-domain: my
-  /me/phone/verification-code:
-    post:
-      tags:
-        - 마이
-      operationId: sendPhoneChangeCode
-      summary: 휴대폰 번호 변경 — 인증번호 보내기
-      description: |
-        화면: app/me/settings/login.tsx (휴대폰 번호 변경 시트 · 3분 안에 입력)
-        error: invalid_request (번호 형식 01X-XXXX-XXXX) · too_many_requests
-      x-status: new
-      x-screens:
-        - app/me/settings/login.tsx
-      x-app-code: login.tsx 시트 (토스트만)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - phone
-              properties:
-                phone:
-                  type: string
-                  example: "01012345678"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - expiresInSeconds
-                properties:
-                  expiresInSeconds:
-                    type: integer
-                    example: 180
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
       x-domain: my
   /me/profile:
     patch:
@@ -27219,41 +27016,6 @@ components:
               createdAt:
                 type: string
                 format: date-time
-    MyLoginAccounts:
-      type: object
-      required:
-        - providers
-      properties:
-        providers:
-          type: array
-          items:
-            type: object
-            required:
-              - provider
-              - linked
-            properties:
-              provider:
-                $ref: "#/components/schemas/LoginProvider"
-              linked:
-                type: boolean
-              linkedAt:
-                type:
-                  - string
-                  - "null"
-                format: date-time
-        phone:
-          type:
-            - string
-            - "null"
-          description: 가린 번호
-          example: 010-****-5678
-        email:
-          type:
-            - string
-            - "null"
-          format: email
-        emailVerified:
-          type: boolean
     FollowState:
       type: object
       required:

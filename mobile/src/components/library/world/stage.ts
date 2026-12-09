@@ -75,10 +75,19 @@ const LABEL_MIN_HALF_W = 16;
 /** 누른 광선이 이만큼(월드 단위) 안에서 여러 면에 맞으면 같은 자리(겹친 면)로 봐요 */
 const HIT_TIE = 1e-4;
 
-/** 누르면 하는 일: 정류장 열기(2) > 배경이라 돌아가기(1) > 그 자리로 다가가기(0) — tap 이 위로 올라가며 처음 만나는 info · bg (bg 가 먼저) */
+/**
+ * 누르면 무엇을 할지 정하는 물체: 위로 올라가며 처음 만나는 userData.info(정류장) · bg(배경) — 없으면 null.
+ * tap · pickHit · 합치기(merge-static tapOf)가 이 하나를 같이 써요 (합친 메시가 원래 메시와 같게 눌리려면 셋이 같아야 해요)
+ */
+export function tapOwner(o: THREE.Object3D | null): THREE.Object3D | null {
+  for (let p = o; p; p = p.parent) if (p.userData.info || p.userData.bg) return p;
+  return null;
+}
+
+/** 누르면 하는 일: 정류장 열기(2) > 배경이라 돌아가기(1) > 그 자리로 다가가기(0) — 한 물체에 둘 다 있으면 배경 (tap 이 bg 를 먼저 봐요) */
 const tapRank = (o: THREE.Object3D) => {
-  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.userData.info || p.userData.bg) return p.userData.bg ? 1 : 2;
-  return 0;
+  const t = tapOwner(o);
+  return !t ? 0 : t.userData.bg ? 1 : 2;
 };
 
 /**
@@ -265,8 +274,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     if (near) return focus(near);
     ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, -(y / h) * 2 + 1), cam);
     const hit = pickHit(ray.intersectObjects(sc.children, true).filter((q) => (q.object as THREE.Mesh).isMesh && (q.object as THREE.Mesh).material !== inkMat));
-    let o: THREE.Object3D | null = hit ? hit.object : null;
-    while (o && !o.userData.info && !o.userData.bg) o = o.parent;
+    const o = hit ? tapOwner(hit.object) : null;
     if (!hit || (o && o.userData.bg)) return reset();
     if (o && o.userData.info) return focus(o.userData.info as FocusInfo);
     if (cam.zoom > 1.3) return reset();
@@ -275,10 +283,13 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
   };
   /** 옆으로 끌기: dx(px) 만큼 돌려요 */
   const drag = (dx: number) => {
+    // 첫 그림 전 끌기는 받지 않아요 — 도는 표시 위에서 끈 만큼 지도가 두 번째 프레임에 훌쩍 돌았어요 (리뷰 2026-12-09)
+    if (!started) return;
     sph.theta = Math.min(azMax, Math.max(azMin, sph.theta - (dx / w) * Math.PI));
     spin = -(dx / w) * Math.PI;
   };
   const release = () => {
+    if (!started) return;
     spin *= 0.9;
   };
 
@@ -419,6 +430,10 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     ticks.forEach((f) => f(0));
     host.onLabels?.(labels.map(({ spec }) => ({ spec })));
     if (!render()) return;
+    shown();
+  };
+  /** 그렸어요 (첫 그림 · 새 판에 붙인 첫 장): 그리기 고리를 돌리고, 첫 그림 전에 받은 열기를 해요 */
+  const shown = () => {
     started = true;
     report();
     wake();
@@ -461,11 +476,8 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     r = makeRenderer(next);
     alive = true;
     if (!render()) return;
-    started = true;
-    report();
-    wake();
     // 준비 중에 판이 바뀌면 world-view 가 남은 준비를 그만두고 여기서 첫 그림을 그려요 → 기다리던 열기도 이제
-    openWanted();
+    shown();
   };
   /**
    * 화면에서 내려놓기 (언어를 바꿔 치운 지도 등): 그리기를 멈추고 GL 판만 놓아요. 장면 · 텍스처 그림은 그대로 —

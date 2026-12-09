@@ -28,6 +28,19 @@ const subscribe = (l: () => void) => {
   };
 };
 
+/** 열린 창 수가 바뀌면 알려 줄 곳 (팝업 엔진이 '사용자가 연 창'이 다 닫힐 때까지 기다려요) */
+const countListeners = new Set<() => void>();
+const subscribeCount = (l: () => void) => {
+  countListeners.add(l);
+  return () => {
+    countListeners.delete(l);
+  };
+};
+const openCount = () => open.length;
+
+/** 지금 열려 있는 창(시트 · 팝업 · 확인 창 · LayerModal) 수 */
+export const useOpenLayerCount = () => useSyncExternalStore(subscribeCount, openCount, openCount);
+
 /**
  * 이 시트를 어디에 그릴지. mounted 동안 열린 시트 목록에 올리고, 열릴 때 맨 위였던 시트를 부모로 기억해요.
  * 반환: 부모 시트 안에 그려야 하면 place(그릴 것) 를 부르고 null 을 그려요.
@@ -42,9 +55,11 @@ export function useSheetLayer(id: string, mounted: boolean, isOpen: boolean, nod
   useLayoutEffect(() => {
     if (!isOpen) return;
     open.push(id);
+    countListeners.forEach((l) => l());
     return () => {
       const i = open.lastIndexOf(id);
       if (i >= 0) open.splice(i, 1);
+      countListeners.forEach((l) => l());
     };
   }, [id, isOpen]);
 

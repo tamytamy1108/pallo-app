@@ -1081,7 +1081,6 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 줄 누르기 → 요청 내용 시트 (지점 · 이름 · 번호 · 반려 이유 — 옛 앱 요청은 이름 · 번호 숨김) | (목록 응답 그대로) | existing | |
 | 그 지점의 가장 최근 반려면 [다시 요청하기] (보냈던 값 채움) | POST /me/branch-link-requests | existing | |
 | 학습 언어 · 레벨 값 | GET /me/study-level (또는 /me) | new | set.lang · me.level |
-| 로그인 계정 값 (출시 땐 줄을 숨겨요 — LAUNCH.loginAccount, 2026-12-01) | GET /me/auth-providers | new | useLogins |
 | 알림 7개 · 광고 동의(날짜 기록) · 프로필 공개 · 랭킹 이름 · 지점 보이기 · 하루 목표 | GET · PATCH /me/settings | new | SETTINGS_DEFAULT · updateSettings · setMarketing |
 | 효과음 · '함께 가자' 시트 쉬기 (기기를 바꿔도 따라옴) | GET · PATCH /me/preferences | existing (2026-12-03) | api/preferences.ts · state/app-prefs.ts · state/invite-prompt.ts |
 | 차단한 멤버 n명 시트 · [차단 해제] | GET /me/blocks · DELETE /members/{code}/block | existing | api/blocks.ts · api/use-blocks.ts |
@@ -1100,17 +1099,6 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 지금 언어 · 레벨 · 시작일 · 주차 · '요청됨' · 다른 언어 | GET /me/study-level | new | MY_LEVEL · OTHER_LANGS · useLevelRequest |
 | 레벨 변경 요청 (방향 · 이유) | POST /me/level-change-requests | new | requestLevelChange |
 | 다른 언어 [체험 신청] → /trial | (체험 도메인 몫) | — | — |
-
-### 로그인 계정 — `app/me/settings/login.tsx`
-| 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
-|---|---|---|---|
-| 카카오 · 애플 · 구글 연결 상태 · 휴대폰 · 이메일 | GET /me/auth-providers | new | LOGINS_DEFAULT |
-| 연결 | POST /me/auth-providers/{provider} | new | api/me.ts linkProvider |
-| 해제 (마지막 하나는 409 last_provider) | DELETE /me/auth-providers/{provider} | new | api/me.ts unlinkProvider |
-| 휴대폰 번호 변경 (인증번호 → 확인) | POST /me/phone/verification-code · PUT /me/phone | new | 토스트만 |
-| 이메일 등록 (인증 메일) | PUT /me/email | new | 토스트만 |
-
-열린 질문: 지금 백엔드 로그인은 카카오 authCode 하나뿐 — 애플 · 구글 로그인을 열지 (애플 심사상 소셜 로그인이 있으면 애플 로그인 필요).
 
 ### 공지사항 — `app/me/settings/notices.tsx`
 공지 목록 · 상세(`/notice/[id]`)는 홈 · 공통 도메인의 공지 API 를 그대로 써요 (여기서 정의 안 함). 안 읽은 표시(분홍 점)는 기기에만 저장(store.ts noticeRead) — 서버 읽음이 필요하면 공지 도메인에서.

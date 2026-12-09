@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useIsFocused, type Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { popupsQuery } from '@/api/queries';
 import { Pressable } from '@/components/ui/pressable';
@@ -14,12 +14,11 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import type { PopupBackground, LaunchPopup as Popup } from '@/data/home';
 import { createStore } from '@/lib/store';
-import { LayerModal } from '@/components/ui/sheet-stack';
-import { useTutorialShowing } from '@/components/tutorial/state';
+import { Popup as PopupFrame } from '@/components/ui/popup';
+import { requestPopup } from '@/state/popup-engine';
 
 import { nowDate } from './attendance';
 import { LineIcon } from './icons';
-import { useRejectionPopupOpen } from './link-rejected-popup';
 
 /** 포스터 양옆 넘김 화살표 — 글자(‹ ›)는 글꼴에 따라 끝이 뭉툭해서 선으로 그려요 (끝 · 꺾임 둥글게) */
 const CHEVRON_L = 'M15 5l-7 7 7 7';
@@ -27,7 +26,7 @@ const CHEVRON_R = 'M9 5l7 7-7 7';
 
 /*
  * 앱을 열 때 팝업 (프로토타입 POPS · popShow · .pop-wrap · .pop-c).
- * 본사 관리자가 app-hub '앱 팝업'에서 올린 팝업을 0.9초 뒤 보여 줘요. 여러 개면 옆으로 밀거나 포스터 양옆 ‹ › 로 넘겨요. '오늘은 그만 보기'를 누르면 오늘은 다시 안 떠요.
+ * 본사 관리자가 app-hub '앱 팝업'에서 올린 팝업을 팝업 엔진(state/popup-engine) 차례에 보여 줘요. 여러 개면 옆으로 밀거나 포스터 양옆 ‹ › 로 넘겨요. '오늘은 그만 보기'를 누르면 오늘은 다시 안 떠요.
  * 데이터: GET /popups — 지금 띄울 것만 노출 순서대로 와요(받기 전 · 실패면 안 떠요). 배경은 키만 오고 색은 여기서 정해요.
  */
 
@@ -64,67 +63,33 @@ function hideToday(ids: string[]) {
     return keep;
   });
 }
-// 앱을 켠 뒤 한 번만 떠요
-let shownOnce = false;
-
-export function LaunchPopup() {
+/** 지금 띄울 공지를 엔진에 맡겨요 — 앱을 켠 뒤 한 번만 (이번 실행 동안만 기억 · '오늘은 그만 보기'는 위 hiddenStore) */
+export function useNoticePopups() {
   const { data } = useQuery(popupsQuery());
-  if (!data) return null;
-  return <PopupHost popups={data} />;
+  useEffect(() => {
+    if (!data) return;
+    // 기간은 서버가 이미 걸렀지만, 앱을 켜 둔 채 기간이 지난 경우(·가짜 서버)를 위해 한 번 더 봐요
+    const list = data.filter((p) => Date.parse(p.publishUntil) > nowDate().getTime() && hiddenStore.get()[p.id] !== today());
+    if (list.length) requestPopup({ id: 'notice', kind: 'notice', payload: list, remember: 'session' });
+  }, [data]);
 }
 
-function PopupHost({ popups }: { popups: Popup[] }) {
+/**
+ * 공지 창 (엔진이 그려요 · 스토리도 이걸 써요). 받은 목록 그대로 — 보는 중에 '오늘은 그만 보기'를 눌러도 목록이 줄지 않아요.
+ * done: 다 닫힌 뒤
+ */
+export function NoticePopup({ payload: list, done }: { payload: Popup[]; done: () => void }) {
   const still = useReducedMotion();
-  // 처음 받은 목록으로 한 번 정해요 (보는 중에 '오늘은 그만 보기'를 눌러도 목록이 줄지 않게).
-  // 기간은 서버가 이미 걸렀지만, 앱을 켜 둔 채 기간이 지난 경우(·가짜 서버)를 위해 한 번 더 봐요.
-  const [list] = useState(() =>
-    popups.filter((p) => Date.parse(p.publishUntil) > nowDate().getTime() && hiddenStore.get()[p.id] !== today()),
-  );
-  const [open, setOpen] = useState(false);
   const [i, setI] = useState(0);
   /** 공지 카드 전체 높이 (포스터 · 버튼 · 아래 줄) — 넘김 화살표를 카드 한가운데 높이에 둬요 */
   const [cardH, setCardH] = useState(0);
-  const fade = useSharedValue(0);
-  // 연동 반려 팝업이 떠 있으면 닫힐 때까지 기다렸다가 떠요 (두 장이 겹치지 않게)
-  const rejectionOpen = useRejectionPopupOpen();
-  // 튜토리얼(처음 사용 · 멤버 가이드)이 끝날 때까지도 기다려요
-  const tutorial = useTutorialShowing();
-  // 홈이 맨 앞일 때만 떠요 — 레슨 같은 화면이 위에 열려 있으면(바로 레슨으로 들어간 경우) 문제 시계 위에 뜨지 않게, 홈으로 돌아오면 그때
-  const front = useIsFocused();
-
-  useEffect(() => {
-    if (shownOnce || !list.length || rejectionOpen || tutorial || !front) return;
-    const t = setTimeout(() => {
-      shownOnce = true;
-      setOpen(true);
-    }, 900);
-    return () => clearTimeout(t);
-  }, [list.length, rejectionOpen, tutorial, front]);
-
-  // 떠 있는 동안 다른 화면이 홈 위로 열리면(알림 · 링크로 레슨에 바로 들어감) 창을 내려 두고(안 그려요), 홈으로 돌아오면 다시 떠요 — 레슨 위에 공지 창이 남던 것 (실기기 2026-12-02)
-  // 반려 알림 창 · 가이드가 떠 있으면 그게 먼저 — 그동안은 내려 두고, 닫힌 뒤에 다시 떠요 (두 창이 겹치지 않게)
-  const shown = front && !rejectionOpen && !tutorial;
-  useEffect(() => {
-    if (!open) return;
-    fade.set(shown ? withTiming(1, { duration: still ? 0 : 200 }) : 0);
-  }, [open, shown, fade, still]);
-
-  const close = () => {
-    fade.set(withTiming(0, { duration: still ? 0 : 180 }));
-    setTimeout(() => setOpen(false), still ? 0 : 180);
-  };
-  const dim = useAnimatedStyle(() => ({ opacity: fade.get() }));
-
-  if (!open || !shown || !list.length) return null;
   const p = list[i];
+  if (!p) return null;
 
   return (
-    <LayerModal visible transparent animationType="none" onRequestClose={close} statusBarTranslucent>
-      <Animated.View style={[styles.wrap, dim]} accessibilityViewIsModal accessibilityLabel="공지 팝업">
-        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="닫기" />
-        <View style={styles.cardBox}>
-          <View style={styles.cardShadow} />
-          <View style={styles.card} onLayout={(e) => setCardH(e.nativeEvent.layout.height)}>
+    <PopupFrame look="notice" label="공지 팝업" onClose={done} cardStyle={styles.card} onCardLayout={setCardH}>
+      {(close) => (
+        <>
             {/* 카드 테두리(2) 안쪽 기준이라 2 를 빼요 */}
             <Pager list={list} i={i} setI={setI} still={still} arrowY={cardH ? cardH / 2 - 2 : POSTER_H / 2} />
             <Pressable
@@ -160,10 +125,9 @@ function PopupHost({ popups }: { popups: Popup[] }) {
                 <PText style={styles.ftCloseText}>닫기</PText>
               </Pressable>
             </View>
-          </View>
-        </View>
-      </Animated.View>
-    </LayerModal>
+        </>
+      )}
+    </PopupFrame>
   );
 }
 
@@ -275,10 +239,8 @@ export function PopupPoster({ p, style, charInside }: { p: Popup; style?: StyleP
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: 'rgba(30,26,43,0.55)', alignItems: 'center', justifyContent: 'center', padding: 28 },
-  cardBox: { width: '100%', maxWidth: 330 },
-  cardShadow: { position: 'absolute', left: 5, top: 5, right: -5, bottom: -5, borderRadius: 24, backgroundColor: Colors.ink },
-  card: { backgroundColor: Colors.white, borderWidth: 2, borderColor: Colors.ink, borderRadius: 24, overflow: 'hidden' },
+  // 틀(테두리 · 모서리 · 그림자 · 바탕)은 공통 Popup look='notice' — 포스터가 둥근 모서리 밖으로 나가지 않게만
+  card: { overflow: 'hidden' },
   im: { height: POSTER_H, overflow: 'hidden' },
   row: { flexDirection: 'row', height: '100%' },
   poster: { paddingVertical: 22, paddingHorizontal: 20, overflow: 'hidden' },

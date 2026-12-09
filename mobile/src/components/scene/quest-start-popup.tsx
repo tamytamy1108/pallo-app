@@ -8,32 +8,29 @@ import { StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { WideButton } from '@/components/home/parts';
-import { LayerModal } from '@/components/ui/sheet-stack';
+import { Popup } from '@/components/ui/popup';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
-import { Colors } from '@/constants/theme';
 import { sfx } from '@/lib/feedback';
 import { StartShine, useStartBurst } from '@/components/ui/start-burst';
 
 import { XMark } from './icons';
 import { TierPick } from './tier-pick';
 import type { QuizLevel, SceneTier } from '@/data/situation';
-import { Drop, SUB } from './parts';
+import { SUB } from './parts';
 
 export function QuestStartPopup({ open, kicker, title, level, onLevel, onGo, onClose }: { open: boolean; kicker: string; title: string; /** 고른 난이도 — 초급 · 중급 · 고급 세 칸 중 고른 칸에 노랑 형광펜 (창 안에서 바꿀 수도 있어요) */ level: QuizLevel; onLevel: (t: SceneTier) => void; onGo: () => void; onClose: () => void }) {
   // 시작 효과: 스터디 맵 · 퀘스트 단계 창과 같은 burst (팔로 콩 · 반짝 · 노랑이 화면을 덮으며 시작 · 사용자 요청 2026-12-05)
   const burst = useStartBurst();
   const goRef = useRef<ViewInstance>(null);
   const charRef = useRef<ViewInstance>(null);
+  if (!open) return null;
   return (
-    <LayerModal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.dim}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="닫기" />
-        <Animated.View style={[styles.wrap, burst.cardStyle]}>
-        <Drop dy={6} radius={28} style={styles.wrap}>
-          <View style={styles.card} accessibilityLabel={`${title} 시작`}>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" style={styles.x} hitSlop={6}>
+    <Popup look="start" label={`${title} 시작`} onClose={onClose} cardStyle={styles.card} outerStyle={burst.cardStyle} overlay={burst.layer}>
+      {(close) => (
+          <>
+            <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="닫기" style={styles.x} hitSlop={6}>
               <XMark size={18} w={2.8} />
             </Pressable>
             <Animated.View ref={charRef} style={[styles.imgWrap, burst.charStyle]}>
@@ -59,20 +56,16 @@ export function QuestStartPopup({ open, kicker, title, level, onLevel, onGo, onC
               />
               <StartShine />
             </View>
-          </View>
-        </Drop>
-        </Animated.View>
-        {burst.layer}
-      </View>
-    </LayerModal>
+          </>
+      )}
+    </Popup>
   );
 }
 
 // 퀘스트 화면 단계 창(hub np*)과 같은 값
 const styles = StyleSheet.create({
-  dim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: 'rgba(30,26,43,0.5)' },
-  wrap: { width: '100%', maxWidth: 320 },
-  card: { alignItems: 'stretch', gap: 6, paddingHorizontal: 20, paddingBottom: 20, borderWidth: 2.5, borderColor: Colors.ink, borderRadius: 28, backgroundColor: Colors.white },
+  // 틀(테두리 · 모서리 · 그림자 · 바탕)은 공통 Popup look='start'
+  card: { alignItems: 'stretch', gap: 6, paddingHorizontal: 20, paddingBottom: 20 },
   x: { position: 'absolute', top: 12, right: 12, width: 34, height: 34, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   imgWrap: { alignSelf: 'center', marginTop: -92, marginBottom: 2 },
   img: { width: 112, height: 100 },

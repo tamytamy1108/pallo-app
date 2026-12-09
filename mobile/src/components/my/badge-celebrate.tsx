@@ -1,5 +1,5 @@
-import { router, useSegments } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useBadgeColorIndex, useMarkBadgesSeen, useMyBadges, useUnseenBadges } from '@/api/use-badges';
@@ -10,112 +10,75 @@ import { Font } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import type { Badge } from '@/data/my';
 import { haptic, sfx } from '@/lib/feedback';
-import { useTutorialShowing } from '@/components/tutorial/state';
-import { useRejectionPopupOpen } from '@/components/home/link-rejected-popup';
+import { dropPopups, requestPopup } from '@/state/popup-engine';
 
 import { BadgeShine } from './badge-shine';
 import { badgeBg } from './my-blocks';
 
 /**
- * 새 배지 축하 시트 — 서버가 준 '안 본 배지'(GET /me/badges/unseen)가 있으면 탭 화면 위에 띄워요.
- * 앱을 열 때 · 앞으로 돌아올 때 · 배지 푸시가 왔을 때 다시 물어요 (푸시는 꺼 두었을 수 있어서 이 시트가 확실한 길이에요).
- * 탭 화면을 보고 있을 때만 띄워요 — 레슨 · 글쓰기처럼 위에 겹친 화면 도중이면 그 화면을 닫고 탭으로 돌아왔을 때 떠요.
- * 여러 개를 한 번에 받으면 하나씩 따로 띄워요 — [좋아요] 로 닫으면 다음 배지가 또 팡파레와 함께 올라와요.
- * 닫을 때마다 그 배지만 본 것으로 보내요 — 그 사이 새로 받은 배지는 다음에 또 떠요.
- * [배지 보기] 를 누르면 남은 배지도 본 것으로 보내고, 닫힌 뒤 배지 모두 보기로 가요 (거기서 다 보여요).
- * 본 것으로 보내기가 실패해도 이번에는 다시 띄우지 않고, 다음에 앱을 열 때 다시 떠요.
+ * 새 배지 축하 시트 — 서버가 준 '안 본 배지'(GET /me/badges/unseen)를 팝업 엔진(state/popup-engine)에 하나씩 맡겨요.
+ * 언제 띄울지(탭 화면이 맨 앞 · 튜토리얼 · 다른 창이 없을 때 · 차례)와 같은 배지를 두 번 띄우지 않는 건 엔진이 해요.
+ * 앱을 열 때 · 앞으로 돌아올 때 · 배지 푸시가 왔을 때 다시 받아요 (푸시는 꺼 두었을 수 있어서 이 시트가 확실한 길이에요).
+ * 여러 개면 하나씩 — [좋아요] 로 닫으면 다음 배지가 또 팡파레와 함께 올라와요. 닫을 때마다 그 배지만 본 것으로 보내요.
+ * [배지 보기] 를 누르면 줄에 남은 배지도 본 것으로 보내고, 닫힌 뒤 배지 모두 보기로 가요 (거기서 다 보여요).
  */
-export function BadgeCelebrateHost() {
+export function useBadgePopups() {
   const unseen = useUnseenBadges(true);
-  const markSeen = useMarkBadgesSeen();
-  const [shown, setShown] = useState<Badge | null>(null);
-  // 다음에 띄울 배지들 — 지금 시트가 다 닫히면 하나씩 꺼내요
-  const [queue, setQueue] = useState<Badge[]>([]);
-  const onTab = (useSegments() as string[]).includes('(tabs)');
-  // 튜토리얼(처음 사용 · 멤버 가이드)이 떠 있거나 곧 뜰 동안은 줄만 세워 두고, 끝나면 띄워요
-  const guideDue = useTutorialShowing();
-  // 연동 반려 팝업이 떠 있으면 닫힐 때까지 기다려요 (가이드가 끝나며 함께 풀려도 겹치지 않게)
-  const linkPopup = useRejectionPopupOpen();
-  // 이번에 띄웠거나 줄 세운 코드 — 본 것으로 보내기 전에 다시 받아도 같은 배지를 또 띄우지 않게
-  const handled = useRef(new Set<string>());
-  // [배지 보기] — 시트가 다 닫힌 뒤 옮겨요
-  const goAll = useRef(false);
-  // 시트가 닫히는 중 — 다 내려간 뒤에 다음 배지를 올려요
-  const [closing, setClosing] = useState(false);
-
-  // 새로 받은 배지를 줄 끝에 세워요
   useEffect(() => {
-    if (!unseen.data) return;
-    const fresh = unseen.data.filter((b) => !handled.current.has(b.code));
-    if (!fresh.length) return;
-    fresh.forEach((b) => handled.current.add(b.code));
-    setQueue((q) => [...q, ...fresh]);
+    unseen.data?.forEach((b) => requestPopup({ id: `badge:${b.code}`, kind: 'badge', payload: b }));
   }, [unseen.data]);
+}
 
+/** 배지 한 장 (엔진이 그려요 · 스토리도 이걸 써요). done: 다 닫힌 뒤 */
+export function BadgePopup({ payload: badge, done }: { payload: Badge; done: () => void }) {
+  const markSeen = useMarkBadgesSeen();
+  const [open, setOpen] = useState(true);
+  // [배지 보기] — 시트가 다 닫힌 뒤 옮겨요
+  const [goAll, setGoAll] = useState(false);
   // 배지 색은 배지 모두 보기 칸과 같게 — 전체 목록 순서로 정해져서, 목록을 받은 뒤에 띄워요 (못 받으면 노랑)
-  const all = useMyBadges(!!shown || queue.length > 0);
-  const badgeColor = useBadgeColorIndex(!!shown || queue.length > 0);
+  const all = useMyBadges(true);
+  const badgeColor = useBadgeColorIndex(true);
+  const ready = !all.isPending;
 
-  // 탭 화면이고 아무 시트도 없으면 줄 맨 앞 배지를 띄워요 (그리는 중에 바로 — 효과에서 상태를 바꾸면 한 번 더 그려져요)
-  if (!shown && !closing && onTab && !guideDue && !linkPopup && queue.length && !all.isPending) {
-    const [next, ...rest] = queue;
-    setQueue(rest);
-    setShown(next);
-  }
-  // 배지가 올라올 때마다 팡파레 · 진동
+  // 배지가 올라올 때 팡파레 · 진동
   useEffect(() => {
-    if (!shown) return;
+    if (!ready) return;
     sfx('fanfare');
     haptic('success');
-  }, [shown]);
+  }, [ready]);
 
-  const close = () => {
-    if (!shown) return;
-    const codes = [shown.code];
+  const close = (toAll: boolean) => {
+    if (!open) return;
     // [배지 보기] — 남은 배지는 모두 보기에서 보니 따로 띄우지 않아요
-    if (goAll.current) {
-      codes.push(...queue.map((b) => b.code));
-      setQueue([]);
-    }
-    markSeen.mutate(codes);
-    setClosing(true);
-    setShown(null);
+    const rest = toAll ? dropPopups('badge').map((r) => r.payload.code) : [];
+    markSeen.mutate([badge.code, ...rest]);
+    setGoAll(toAll);
+    setOpen(false);
   };
 
   return (
     <Sheet
-      open={!!shown}
-      onClose={close}
+      open={open && ready}
+      onClose={() => close(false)}
       onClosed={() => {
-        setClosing(false);
-        if (goAll.current) router.push('/me/badges');
-        goAll.current = false;
+        done();
+        if (goAll) router.push('/me/badges');
       }}
       title="새 배지를 받았어요"
       label="새 배지"
       footer={
         <>
-          <Button
-            label="배지 보기"
-            variant="secondary"
-            wide
-            onPress={() => {
-              goAll.current = true;
-              close();
-            }}
-          />
-          <Button label="좋아요" wide onPress={close} />
+          <Button label="배지 보기" variant="secondary" wide onPress={() => close(true)} />
+          <Button label="좋아요" wide onPress={() => close(false)} />
         </>
       }>
       <View style={styles.list}>
-        {(shown ? [shown] : []).map((b) => (
-          <View key={b.code} style={styles.row} accessible accessibilityLabel={`${b.name} 배지 · ${b.desc}`}>
-            {/* 칸 · 상세와 같은 배지 그림에 광 (톡 튀어나온 뒤 빛줄기가 지나가요) */}
-            <BadgeShine b={b} bg={badgeBg(badgeColor(b, 0))} size={128} iconSize={54} />
-            <PText style={styles.name}>{b.name}</PText>
-            <PText style={styles.desc}>{b.desc}</PText>
-          </View>
-        ))}
+        <View style={styles.row} accessible accessibilityLabel={`${badge.name} 배지 · ${badge.desc}`}>
+          {/* 칸 · 상세와 같은 배지 그림에 광 (톡 튀어나온 뒤 빛줄기가 지나가요) */}
+          <BadgeShine b={badge} bg={badgeBg(badgeColor(badge, 0))} size={128} iconSize={54} />
+          <PText style={styles.name}>{badge.name}</PText>
+          <PText style={styles.desc}>{badge.desc}</PText>
+        </View>
       </View>
     </Sheet>
   );

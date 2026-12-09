@@ -14,7 +14,7 @@
  */
 import * as THREE from 'three';
 
-import { inkMat } from './stage';
+import { inkMat, tapOwner } from './stage';
 
 type Tick = (t: number) => void;
 
@@ -44,7 +44,7 @@ export type MergeReport = {
 const PROBE_T = [0, 0.29, 0.83, 1, 1.71, 2, 2.6, 3.97, 4.35, 5.53, 7.9, 10.7, 14.3, 19.1, 25.6, 33.7];
 
 /**
- * 한 덩어리 안에서 같은 재질 · 같은 꼭짓점 묶음을 이만큼 넘게 쓰고 꼭짓점이 이만큼 넘는 것(구름 공)은 꼭짓점을 옮겨 담지 않고
+ * 한 덩어리 안에서 같은 재질 · 같은 꼭짓점 묶음을 이만큼 이상 쓰고 꼭짓점이 이만큼 이상인 것(구름 공)은 꼭짓점을 옮겨 담지 않고
  * InstancedMesh 로 (buildInstanced) — 옮겨 담으면 스터디 맵 꼭짓점이 4.8 → 12.8MB 로 늘었어요 (리뷰 2026-12-09).
  * 대신 꼭짓점 묶음마다 그리기가 하나씩이라(옮겨 담으면 재질마다 하나) 작은 묶음은 그냥 옮겨 담아요
  */
@@ -318,13 +318,16 @@ function plainMesh(m: THREE.Mesh): boolean {
 
 type Tap = { info?: unknown; bg?: unknown };
 
-/** 누르면 어디로 가는지 (stage.tap: 위로 올라가며 처음 만나는 userData.info · bg) */
+/** 누르면 어디로 가는지 — stage.tap 과 같은 물체 (tapOwner) */
 function tapOf(o: THREE.Object3D): Tap | null {
-  for (let p: THREE.Object3D | null = o; p; p = p.parent) {
-    const u = p.userData;
-    if (u.info || u.bg) return { info: u.info, bg: u.bg };
-  }
-  return null;
+  const p = tapOwner(o);
+  return p ? { info: p.userData.info, bg: p.userData.bg } : null;
+}
+
+/** 누르는 대상(정류장 · 배경)을 옮겨 달아요 */
+function copyTap(to: THREE.Object3D, tap: Tap | null) {
+  if (tap?.info) to.userData.info = tap.info;
+  if (tap?.bg) to.userData.bg = tap.bg;
 }
 
 /** three 의 그리는 순서 묶음 (가장 가까운 Group 의 renderOrder) */
@@ -544,18 +547,22 @@ function buildMerged(group: Group): THREE.Mesh {
     geo.setAttribute(name, c);
   });
   if (index) geo.setIndex(new THREE.BufferAttribute(index, 1));
-  const first = members[0].mesh;
-  const mesh = new THREE.Mesh(geo, members[0].material);
-  mesh.name = 'merged-static';
+  const mesh = dress(new THREE.Mesh(geo, members[0].material), group, 'merged-static');
+  mesh.raycast = partRaycast(parts);
+  return mesh;
+}
+
+/** 합친 메시에 원래 메시의 그리기 값(그림자 · 순서 · 잘라내기 · 레이어)과 누르는 대상을 옮겨요 — 덩어리 자식이라 자리는 고정 */
+function dress<M extends THREE.Mesh>(mesh: M, group: Group, name: string): M {
+  const first = group.members[0].mesh;
+  mesh.name = name;
   mesh.castShadow = first.castShadow;
   mesh.receiveShadow = first.receiveShadow;
   mesh.renderOrder = first.renderOrder;
   mesh.frustumCulled = first.frustumCulled;
   mesh.layers.mask = first.layers.mask;
   mesh.matrixAutoUpdate = false;
-  if (group.tap?.info) mesh.userData.info = group.tap.info;
-  if (group.tap?.bg) mesh.userData.bg = group.tap.bg;
-  mesh.raycast = partRaycast(parts);
+  copyTap(mesh, group.tap);
   return mesh;
 }
 
@@ -577,19 +584,9 @@ function noShear(m: THREE.Matrix4) {
  */
 function buildInstanced(group: Group): THREE.InstancedMesh {
   const { members } = group;
-  const first = members[0].mesh;
-  const mesh = new THREE.InstancedMesh(first.geometry, members[0].material, members.length);
+  const mesh = dress(new THREE.InstancedMesh(members[0].mesh.geometry, members[0].material, members.length), group, 'merged-instanced');
   members.forEach(({ rel }, i) => mesh.setMatrixAt(i, rel));
   mesh.instanceMatrix.needsUpdate = true;
-  mesh.name = 'merged-instanced';
-  mesh.castShadow = first.castShadow;
-  mesh.receiveShadow = first.receiveShadow;
-  mesh.renderOrder = first.renderOrder;
-  mesh.frustumCulled = first.frustumCulled;
-  mesh.layers.mask = first.layers.mask;
-  mesh.matrixAutoUpdate = false;
-  if (group.tap?.info) mesh.userData.info = group.tap.info;
-  if (group.tap?.bg) mesh.userData.bg = group.tap.bg;
   mesh.computeBoundingSphere();
   return mesh;
 }
@@ -615,8 +612,7 @@ function detach(m: THREE.Mesh, merged: Set<THREE.Object3D>) {
   ph.matrixAutoUpdate = m.matrixAutoUpdate;
   ph.matrix.copy(m.matrix);
   ph.layers.mask = m.layers.mask;
-  if (m.userData.info) ph.userData.info = m.userData.info;
-  if (m.userData.bg) ph.userData.bg = m.userData.bg;
+  copyTap(ph, m.userData);
   parent.children[parent.children.indexOf(m)] = ph;
   ph.parent = parent;
   m.parent = null;
@@ -639,8 +635,6 @@ type Job = {
   rider: THREE.Object3D | null;
   riderPose: Poses | null;
   moving: Moving;
-  /** ticks 를 돌려 보는 중 (물체 자리가 처음과 달라요) */
-  probing: boolean;
   failed: boolean;
   groups: Group[];
   bins: number[][];
@@ -697,7 +691,6 @@ function startJob(S: MergeStage): Job {
     rider,
     riderPose: rider ? posesOf([rider]) : null,
     moving: { objs: new Set(), mats: new Set(), meshes: new Set() },
-    probing: true,
     failed: false,
     groups: [],
     bins: [],
@@ -729,7 +722,9 @@ function probeAt(job: Job, t: number) {
  * ticks 가 visible 에 값을 넣는 물체(같은 값이어도)는 움직이는 걸로 봐요: visible 을 거꾸로 해 두고 ticks(t) 를 한 번 더 돌리면
  * 값을 넣는 물체만 거꾸로 해 둔 값이 바뀌어요. 시각마다 값만 견주면 2.5초 중 0.5초만 숨는 간판(일본어 스터디 맵 네온)이
  * 돌려 보는 시각에 안 걸릴 수 있었어요 (리뷰 2026-12-09). 값만 잠깐 바꿔요 — visible 을 접근자로 바꾸면 엔진이 그 물체를
- * 느린 모드(사전 모드)로 바꿔서, 장면에 남는 물체를 프레임마다 읽는 three 가 느려져요
+ * 느린 모드(사전 모드)로 바꿔서, 장면에 남는 물체를 프레임마다 읽는 three 가 느려져요.
+ * 첫 시각(0초)에 한 번만 해요: 늘 값을 넣는 틱(scenes.js 의 visible = … 는 모두 그래요)을 찾아요. 어떤 시각에만 넣거나
+ * 다른 물체 값을 옮겨 넣는(a.visible = b.visible) 틱은 시각마다 값 견주기로만 찾아요
  */
 function probeVisibleWrites(job: Job, t: number) {
   const { objs, watched, moving } = job;
@@ -759,16 +754,10 @@ function probeStep(job: Job, t: number, first: boolean) {
   }
 }
 
+/** 물체 자리를 ticks 돌려 보기 전으로 (첫 그림은 원래대로 draw 가 ticks(0) 으로 맞춰요) */
 function restorePoses(job: Job) {
   job.objs.forEach((o, i) => restorePose(o, job.poses, i));
   if (job.rider && job.riderPose) restorePose(job.rider, job.riderPose, 0);
-}
-
-/** 물체 자리를 ticks 돌려 보기 전으로 (첫 그림은 원래대로 draw 가 ticks(0) 으로 맞춰요) */
-function endProbe(job: Job) {
-  if (!job.probing) return;
-  job.probing = false;
-  restorePoses(job);
 }
 
 /** 묶기: 같은 덩어리 · 같은 재질 값 · 같은 그림자 · 그리는 순서 · 꼭짓점 모양 · 누르는 대상. 합칠 묶음을 단계마다 비슷한 꼭짓점 수로 나눠요 */
@@ -899,12 +888,8 @@ export function mergeSteps(S: MergeStage, done?: (report: MergeReport | null) =>
     try {
       run(job);
     } catch (e) {
+      // 돌려 본 자리는 probeStep 이 바로 되돌려요 · 다른 단계는 장면을 안 바꿔요 (마지막 단계 전까지)
       if (__DEV__) console.warn('[gl] 합치기: 오류가 나서 장면을 그대로 그려요', e);
-      try {
-        endProbe(job);
-      } catch {
-        // 되돌리기마저 안 되면 ticks 가 첫 그림에서 다시 맞춰요
-      }
       finish(null);
       return;
     }
@@ -925,7 +910,6 @@ export function mergeSteps(S: MergeStage, done?: (report: MergeReport | null) =>
       }
     },
     ...PROBE_T.map((t, k) => step((j) => probeStep(j, t, k === 0))),
-    step(endProbe),
     step(planGroups),
     ...Array.from({ length: BAKE_STEPS }, (_, k) => step((j) => bakeBin(j, k))),
     step((j) => {

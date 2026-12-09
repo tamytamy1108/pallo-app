@@ -16,7 +16,7 @@ import { MemberFace } from '@/components/character/avatar';
 import { GrowInput } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { AccountPage, Box, Toggle } from '@/components/account/parts';
-import { useLogins, useSettings } from '@/components/account/store';
+import { useSettings } from '@/components/account/store';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { PText } from '@/components/ui/text';
@@ -58,12 +58,10 @@ export default function SettingsScreen() {
     saveNoti.mutate(patch, { onSuccess: done, onError: (e) => showWarnToast(apiErrorMessage(e)) });
   // 폰 알림 권한이 꺼져 있으면 알림 칸 맨 위에 '켜기' 줄 (웹 미리보기엔 없어요)
   const push = usePushPermission();
-  const logins = useLogins();
   const sound = useSfxOn();
   // 알림함의 '알림 설정'처럼 ?section=noti 로 오면 그 칸까지 내려가요 · 마이 '한 줄 소개를 남겨 보세요'는 ?sheet=nick 으로 소개 창부터
   const { section, sheet: openSheet } = useLocalSearchParams<{ section?: string; sheet?: string }>();
   const [sheet, setSheet] = useState<null | 'nick' | 'block' | 'oss'>(openSheet === 'nick' ? 'nick' : null);
-  const loginName = Object.keys(logins).find((k) => logins[k]);
   const links = useMyLinkRequests();
   // 설정 › 차단한 멤버 숫자 (GET /me/blocks — 출시 때 차단을 켰을 때만 받아요)
   const blocks = useBlockList(LAUNCH.block);
@@ -79,7 +77,6 @@ export default function SettingsScreen() {
         <GoRow title="닉네임 · 한 줄 소개" value={me.name} onPress={() => setSheet('nick')} />
         {/* 연동됨은 마이 카드가 아니라 여기서 봐요 (2026-11-28) — 확인 중인 요청이 있으면 그게 먼저 */}
         <GoRow title="내 지점" value={pendingLinks ? `확인 중 ${pendingLinks}` : member ? '연동됨' : ''} onPress={() => go('/me/settings/branch')} />
-        {LAUNCH.loginAccount ? <GoRow title="로그인 계정" value={loginName ? `${loginName} 연결됨` : ''} onPress={() => go('/me/settings/login')} /> : null}
       </Sec>
       <Sec title="알림" onLayout={onNotiLayout}>
         {/* 폰 알림 권한이 없으면 아래 토글을 켜 둬도 폰에 안 떠요 — 다시 물어보거나, 막혀 있으면 설정 앱으로 (2026-12-01) */}

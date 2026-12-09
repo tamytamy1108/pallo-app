@@ -2,10 +2,10 @@
  * 마이 B 화면들이 같이 쓰는 작은 상태 (가짜 서버 모드 · 기기 상태). 실서버 값은 각 api 훅이 서버에서 받아요.
  * - 변경 신청: 내 스터디 카드 · 신청서가 같이 봐요 (프로토타입 CHG · `pallo-chg`) — API 39 `/me/change-requests`
  * - PRO'S NOTE: 읽음 · 고마워요 · 보낸 인사 · 스터디 일기 (프로토타입 PNR · PNT · PNM · PND) — 가짜 서버(api/pros-notes.ts)만 써요, 실서버는 /me/pros-notes
- * - 설정 · 로그인 연결 (프로토타입 SET · LOGINS) — API 30 · 46 (1:1 문의는 서버: api/support). 설정은 실서버면 기기에 안 남아요 (아래 설정 칸)
+ * - 설정 (프로토타입 SET) — API 30 · 46 (1:1 문의는 서버: api/support). 설정은 실서버면 기기에 안 남아요 (아래 설정 칸)
  * 모두 기기에 남아요 (프로토타입 `pallo-chg` · `pallo-pn` · `pallo-set` 과 같은 일).
  */
-import { LOGINS_DEFAULT, SETTINGS_DEFAULT, type Diary, type Settings } from '@/data/account';
+import { SETTINGS_DEFAULT, type Diary, type Settings } from '@/data/account';
 import { createStore } from '@/lib/store';
 import { mockOnlyPersist } from '@/state/app-prefs';
 
@@ -70,17 +70,6 @@ export const setMarketing = (on: boolean) => {
   const t = new Date();
   settingsStore.set((s) => ({ ...s, nMkt: on, mktAt: on ? `${t.getFullYear()}.${t.getMonth() + 1}.${t.getDate()}` : '' }));
 };
-
-const loginStore = createStore<Record<string, boolean>>({ ...LOGINS_DEFAULT }, { persist: { key: 'logins' } });
-export const useLogins = () => loginStore.useStore();
-/** 연결 ↔ 해제. 마지막 하나는 해제 못 해요 → false */
-export function toggleLogin(name: string) {
-  const L = loginStore.get();
-  const on = Object.values(L).filter(Boolean).length;
-  if (L[name] && on === 1) return false;
-  loginStore.set({ ...L, [name]: !L[name] });
-  return true;
-}
 
 /** 공지 읽음 (프로토타입 NREAD — 안 읽은 공지는 제목 옆 분홍 점) */
 const noticeReadStore = createStore<Record<string, boolean>>({}, { persist: { key: 'notice-read' } });
