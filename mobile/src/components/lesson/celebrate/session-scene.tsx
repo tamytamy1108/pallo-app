@@ -5,12 +5,13 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { Colors } from '@/constants/theme';
 
 import { preloadSceneHeroes, type SceneBox, type SceneProgress } from './kit';
-import { BalloonScene } from './scene-balloon';
-import { CoasterScene } from './scene-coaster';
-import { PlaneScene } from './scene-plane';
-import { SKY_NIGHT_AT, SkyScene } from './scene-sky';
-import { SpaceScene } from './scene-space';
-import { WheelScene } from './scene-wheel';
+import { SKY_NIGHT_AT } from './sky-night';
+
+/*
+ * 장면 그림(scene-*.tsx)은 그 장면을 띄울 때 그것만 불러요 — 예전엔 앱을 켤 때 여섯 장면을 다 불러오느라
+ * 첫 화면이 늦었어요 (모든 화면 파일이 앱을 켤 때 함께 읽혀요). 불러오는 건 처음 한 번이고 그리는 모습은 같아요.
+ */
+const skyScene = () => require('./scene-sky') as typeof import('./scene-sky');
 
 /** 회차(과) 완료 장면: 레벨마다 하나 + 장면 연습(지도)은 종이비행기 */
 export type SessionKind = 'sky' | 'balloon' | 'wheel' | 'coaster' | 'space' | 'plane';
@@ -122,11 +123,27 @@ const FOCUS: Record<SessionKind, [number, number]> = {
 };
 
 function Scene({ kind, box, prog }: { kind: SessionKind; box: SceneBox; prog: SceneProgress }) {
-  if (kind === 'balloon') return <BalloonScene box={box} prog={prog} />;
-  if (kind === 'wheel') return <WheelScene box={box} prog={prog} />;
-  if (kind === 'coaster') return <CoasterScene box={box} prog={prog} />;
-  if (kind === 'space') return <SpaceScene box={box} prog={prog} />;
+  if (kind === 'balloon') {
+    const { BalloonScene } = require('./scene-balloon') as typeof import('./scene-balloon');
+    return <BalloonScene box={box} prog={prog} />;
+  }
+  if (kind === 'wheel') {
+    const { WheelScene } = require('./scene-wheel') as typeof import('./scene-wheel');
+    return <WheelScene box={box} prog={prog} />;
+  }
+  if (kind === 'coaster') {
+    const { CoasterScene } = require('./scene-coaster') as typeof import('./scene-coaster');
+    return <CoasterScene box={box} prog={prog} />;
+  }
+  if (kind === 'space') {
+    const { SpaceScene } = require('./scene-space') as typeof import('./scene-space');
+    return <SpaceScene box={box} prog={prog} />;
+  }
   // 장면 연습 종이비행기는 진도와 상관없이 같아요
-  if (kind === 'plane') return <PlaneScene box={box} />;
+  if (kind === 'plane') {
+    const { PlaneScene } = require('./scene-plane') as typeof import('./scene-plane');
+    return <PlaneScene box={box} />;
+  }
+  const { SkyScene } = skyScene();
   return <SkyScene box={box} prog={prog} />;
 }

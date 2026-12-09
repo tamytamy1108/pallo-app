@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 
 import { canvasTexture, makeCanvas, makePath2D, whenFont } from './canvas2d';
+import { mergeStatic, mergeSteps } from './merge-static';
 import { INK, inkMat, stage } from './stage';
 
 const TAU = Math.PI * 2;
@@ -2266,14 +2267,22 @@ export function mountWorld(host, id, SC, onOpen, firstDraw = true) {
   const t0 = Date.now();
   const S = f(host, SC);
   const t1 = Date.now();
-  // firstDraw = false: 첫 그림은 부르는 쪽이 나눠서 (prepSteps → draw · world-view)
+  // 움직이지 않는 메시를 같은 재질끼리 하나로 합쳐 그리기 수를 줄여요 — 그림 · 움직임 · 누르기는 그대로 (merge-static.ts)
+  // firstDraw = false: 첫 그림은 부르는 쪽이 나눠서 (prepSteps → draw · world-view). 합치기도 그 앞에 붙여 프레임 사이사이 나눠서 해요 (한 번에 하면 폰에서 JS 가 오래 멈춰요)
   if (!firstDraw) {
+    const merge = mergeSteps(S, (m) => {
+      if (__DEV__ && m) console.log(`[gl] ${id} 합치기 메시 ${m.before} → ${m.after} · ${m.ms}ms (가장 긴 단계 ${m.longest}ms)`);
+    });
+    const prep = S.prepSteps;
+    S.prepSteps = () => [...merge.splice(0), ...prep()];
     if (__DEV__) console.log(`[gl] ${id} 지도 만들기 ${t1 - t0}ms`);
     return S;
   }
+  const m = mergeStatic(S);
+  const t2 = Date.now();
   S.draw();
-  // 바꾼 지도가 늦게 뜨면 어디가 오래 걸리는지 보려고 (만들기 · 첫 그림 = 셰이더 준비 포함)
-  if (__DEV__) console.log(`[gl] ${id} 지도 만들기 ${t1 - t0}ms · 첫 그림 ${Date.now() - t1}ms`);
+  // 바꾼 지도가 늦게 뜨면 어디가 오래 걸리는지 보려고 (만들기 · 합치기 · 첫 그림 = 셰이더 준비 포함)
+  if (__DEV__) console.log(`[gl] ${id} 지도 만들기 ${t1 - t0}ms${m ? ` · 합치기 메시 ${m.before} → ${m.after} ${m.ms}ms` : ''} · 첫 그림 ${Date.now() - t2}ms`);
   return S;
 }
 export { BUILD, ICO, fogDiscTex };

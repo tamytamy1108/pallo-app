@@ -18,7 +18,96 @@ const PHONES = [360, 390, 430];
 /** 화면마다 늘 보는 것: 버튼 글자 안 잘림 · 화면 밖으로 안 삐짐 · 그림 다 뜸 · 버튼 안 버튼 없음 · 빨간 에러 없음 */
 const BASIC = [['noClippedButtons'], ['noOverflowX'], ['noOutlineCross'], ['noPctSqueeze'], ['noLooseBubble'], ['noBrokenImages'], ['noNestedButtons'], ['noErrors']];
 
+/** 속도 점검용 (2026-12-09) — 라운지 숨은 탭(투명 · 높이 0) 안에서 도는 캐릭터 깜빡임 수 */
+const HIDDEN_BLINKS = `(() => {
+  const inHidden = (el) => { for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.opacity === '0' && s.height === '0px' && s.overflow === 'hidden') return true; } return false; };
+  const isBlink = (el) => { const k = Object.keys(el).find((x) => x.startsWith('__reactFiber$')); let f = k ? el[k] : null; for (let i = 0; f && i < 14; i++, f = f.return) { const t = f.type; if (typeof t === 'function' && (t.displayName || t.name) === 'Blink') return true; } return false; };
+  return document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target && inHidden(a.effect.target) && isBlink(a.effect.target)).length;
+})()`;
+/** 라운지 숨은 탭 칸 수 (미리 그려 둔 탭) */
+const HIDDEN_SUBTABS = `[...document.querySelectorAll('div')].filter((d) => { const s = getComputedStyle(d); return s.opacity === '0' && s.height === '0px' && s.overflow === 'hidden' && s.position === 'absolute' && d.childElementCount > 0; }).length`;
+/** 홈 라운지 미리보기의 가운데 카드 — 화면 가운데에 가장 가까운 카드 (양옆 카드는 옆으로 비켜 있어요) */
+const PREVIEW_CARD = `(() => { const c = [...document.querySelectorAll('[aria-label*="게시물:"]')].map((el) => { const r = el.getBoundingClientRect(); return [Math.abs(r.left + r.width / 2 - innerWidth / 2), el.getAttribute('aria-label')]; }).sort((a, b) => a[0] - b[0])[0]; return c ? c[1] : null; })()`;
+/** 3D 지도 그리기 고리(stage loop)가 프레임을 부탁한 수 · 그린 수를 세요 */
+const COUNT_MAP_FRAMES = `(() => {
+  if (!window.__qaRafWrapped) {
+    const r = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => { if (cb && cb.name === 'loop') window.__loopRaf = (window.__loopRaf || 0) + 1; return r(cb); };
+    for (const P of [window.WebGL2RenderingContext?.prototype, window.WebGLRenderingContext?.prototype].filter(Boolean)) {
+      const f = P.drawElements;
+      P.drawElements = function (...a) { window.__draws = (window.__draws || 0) + 1; return f.apply(this, a); };
+    }
+    window.__qaRafWrapped = true;
+  }
+  window.__loopRaf = 0;
+  window.__draws = 0;
+  return true;
+})()`;
+
 export const SCENARIOS = [
+  // ---- 속도 (2026-12-09): 빨라져도 사라지는 것 · 달라 보이는 것 없이 ----
+  {
+    id: 'speed-lounge-subtabs',
+    // 숨은 탭은 화면을 잠깐 안 만질 때 하나씩 미리 그려 둬요 · 숨은 탭 캐릭터는 안 깜빡이고, 눌러 보면 내용이 그대로 떠요
+    title: '라운지: 숨은 탭을 쉴 때 미리 그려 두고, 숨은 탭 깜빡임은 쉬어요 — 눌러 보면 내용 그대로',
+    who: 'linked',
+    path: '/lounge',
+    widths: [390],
+    steps: [
+      ['wait', 9000],
+      ['js', `(() => { const n = ${HIDDEN_SUBTABS}; if (n < 2) throw new Error('숨은 탭을 미리 안 그렸어요: ' + n); const b = ${HIDDEN_BLINKS}; if (b) throw new Error('숨은 탭에서 깜빡임 ' + b + '개가 돌아요'); return true; })()`],
+      ['tap', '커뮤니티', { wait: 900 }],
+      ['shot', 'com'],
+      ['tap', '챌린지', { wait: 900 }],
+      ['shot', 'chal'],
+      ['tap', '번개 · 동아리', { wait: 900 }],
+      ['shot', 'meet'],
+    ],
+    expect: [['js', `(() => { const b = ${HIDDEN_BLINKS}; return b ? '숨은 탭에서 깜빡임 ' + b + '개' : true; })()`], ...BASIC],
+  },
+  {
+    id: 'speed-home-preview-offscreen',
+    // 미리보기가 스크롤로 화면 밖이면 카드 넘기기를 쉬고, 보이면 2.5초마다 넘어가요
+    title: '홈 라운지 미리보기: 화면 밖에선 쉬고, 보이면 넘어가요',
+    who: 'linked',
+    path: '/home',
+    widths: [390],
+    steps: [
+      ['wait', 3500],
+      ['js', `(() => { window.__pv = ${PREVIEW_CARD}; if (!window.__pv) throw new Error('미리보기 카드가 없어요'); return true; })()`],
+      ['wait', 3200],
+      ['js', `(() => { const now = ${PREVIEW_CARD}; if (now !== window.__pv) throw new Error('화면 밖인데 넘어갔어요'); return true; })()`],
+      ['js', `(() => { document.querySelector('[aria-label*="게시물:"]').scrollIntoView({ block: 'center' }); return true; })()`],
+      ['wait', 3600],
+      ['shot', 'preview'],
+    ],
+    expect: [['js', `(() => (${PREVIEW_CARD} !== window.__pv ? true : '보이는데 카드가 안 넘어가요'))()`], ...BASIC],
+  },
+  {
+    id: 'speed-library-map-pause',
+    // 다른 탭에 가 있으면 숨은 3D 지도는 프레임을 부탁하지 않고, 돌아오면 다시 움직여요
+    title: '라이브러리 3D 지도: 다른 탭에선 그리기를 쉬고, 돌아오면 다시 움직여요',
+    who: 'linked',
+    path: '/library',
+    widths: [390],
+    steps: [
+      ['wait', 7000],
+      ['js', COUNT_MAP_FRAMES],
+      ['wait', 1000],
+      ['js', `(() => { if (!(window.__loopRaf > 0 && window.__draws > 0)) throw new Error('라이브러리에서 지도가 안 움직여요'); return true; })()`],
+      ['tap', '홈', { wait: 1500 }],
+      // 홈에 처음 오면 공지 팝업이 떠서 아래 탭 바를 가려요
+      ['dismiss'],
+      ['js', COUNT_MAP_FRAMES],
+      ['wait', 1200],
+      ['js', `(() => { if (window.__loopRaf || window.__draws) throw new Error('홈에 있는데 숨은 지도가 프레임을 돌려요: ' + window.__loopRaf); return true; })()`],
+      ['tap', '라이브러리', { wait: 1500 }],
+      ['js', COUNT_MAP_FRAMES],
+      ['wait', 1200],
+      ['shot', 'back'],
+    ],
+    expect: [['js', `(window.__loopRaf > 0 && window.__draws > 0) ? true : '돌아왔는데 지도가 멈춰 있어요'`], ...BASIC],
+  },
   // ---- 라운지: 폰에서 찾은 것 (2026-12-07) ----
   {
     id: 'lounge-create-sheet',

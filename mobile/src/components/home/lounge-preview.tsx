@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { PanResponder, StyleSheet, View } from 'react-native';
+import { type RefObject, useEffect, useRef, useState } from 'react';
+import { PanResponder, Platform, StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -17,11 +17,38 @@ import { LAUNCH } from '@/constants/launch';
 import { Colors } from '@/constants/theme';
 import { LANG_CHIP, type LoungeHighlight, type Poster } from '@/data/home';
 import { EASE, useStill } from '@/lib/motion';
+import { createStore } from '@/lib/store';
 
 import { ARROW_PATH, LineIcon } from './icons';
 
 const GAP = 12;
 const ROTATE_MS = 2500;
+
+/** 미리보기가 지금 홈 화면 안에 보이는지 (홈 스크롤이 알려요) — 스크롤로 화면 밖에 있는 동안은 넘기지 않아요 */
+const onScreenStore = createStore(true);
+export const setLoungePreviewOnScreen = (v: boolean) => {
+  if (onScreenStore.get() !== v) onScreenStore.set(v);
+};
+
+/** 웹에서 화면과 겹치는지 직접 볼 수 있어요 (IntersectionObserver · 테스트 환경엔 없어요) */
+const canObserve = () => Platform.OS === 'web' && typeof IntersectionObserver !== 'undefined';
+
+/**
+ * 미리보기가 지금 화면 안에 보이는지. 폰은 홈 스크롤이 알려 줘요 (setLoungePreviewOnScreen — 자리가 바뀌면 onLayout 이 다시 불려요).
+ * 웹은 onLayout 이 크기가 바뀔 때만 불려서, 위 칸이 늦게 뜨거나 닫혀 자리만 옮기면 홈이 아는 자리가 낡아요 → 화면과 겹치는지를 직접 봐요
+ */
+function useOnScreen(box: RefObject<ViewInstance | null>) {
+  const fromHome = onScreenStore.useStore();
+  const [seen, setSeen] = useState(true);
+  useEffect(() => {
+    const el = box.current as unknown as Element | null;
+    if (!canObserve() || !el) return;
+    const io = new IntersectionObserver(([e]) => setSeen(!!e?.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [box]);
+  return canObserve() ? seen : fromHome;
+}
 
 /**
  * 홈 라운지 미리보기 (프로토타입 .azit-feed · afItems · setAzit).
@@ -38,17 +65,20 @@ export function LoungePreview() {
 function LoungeSlides({ items }: { items: LoungeHighlight[] }) {
   const n = items.length;
   const still = useStill();
+  const box = useRef<ViewInstance>(null);
+  const onScreen = useOnScreen(box);
   const [idx, setIdx] = useState(0);
   const [w, setW] = useState(0);
   const [heights, setHeights] = useState<Record<string, number>>({});
   const trackH = Math.max(0, ...Object.values(heights));
 
-  // 2.5초마다 다음 카드 (넘길 때마다 다시 2.5초 · 움직임 줄이기면 멈춰요)
+  // 2.5초마다 다음 카드 (넘길 때마다 다시 2.5초 · 움직임 줄이기면 멈춰요).
+  // 스크롤로 화면 밖에 있는 동안은 쉬어요 — 안 보이는 카드를 넘기느라 홈 스크롤이 버벅였어요. 다시 보이면 그 카드부터 이어서
   useEffect(() => {
-    if (still) return;
+    if (still || !onScreen) return;
     const t = setInterval(() => setIdx((i) => (i + 1) % n), ROTATE_MS);
     return () => clearInterval(t);
-  }, [idx, n, still]);
+  }, [idx, n, still, onScreen]);
 
   // 좌우로 밀어서 넘기기 (30px 넘게 밀면) · 민 직후의 누름은 카드 열기로 치지 않아요
   const [swipe] = useState(() => {
@@ -69,7 +99,7 @@ function LoungeSlides({ items }: { items: LoungeHighlight[] }) {
   const cardW = w * 0.78;
 
   return (
-    <View style={styles.wrap} accessibilityLabel="라운지 새 소식">
+    <View ref={box} style={styles.wrap} accessibilityLabel="라운지 새 소식">
       <Pressable onPress={() => router.push('/lounge')} accessibilityRole="button" accessibilityLabel="라운지 입장하기">
         {({ pressed }) => (
           <Raised radius={20} pressed={pressed}>

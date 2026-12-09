@@ -238,6 +238,13 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
   // ---- 그리기 ----
   let raf = 0;
   let alive = true;
+  /** 다음 프레임을 부탁해 둔 상태 — 멈춘 동안엔 부탁하지 않고, 다시 보이면 wake 가 이어서 돌려요 */
+  let looping = false;
+  /**
+   * 첫 그림을 그렸어요 (draw · rebind). 그 전엔 wake 해도 돌지 않아요 — 첫 그림 준비(텍스처 · 셰이더)를 프레임 사이사이
+   * 나눠 하는 중에 고리가 먼저 돌면 남은 준비를 한 프레임에 몰아 해서 멈칫하고, 이름표보다 지도가 먼저 떠요
+   */
+  let started = false;
   /** 움직임 시계 (ms) · 지난 프레임 시각 (0 = 멈췄다 다시 시작) */
   let clock = 0;
   let lastAt = 0;
@@ -284,8 +291,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
       return true;
     } catch (e) {
       if (alive) {
-        alive = false;
-        cancelAnimationFrame(raf);
+        stopLoop();
         if (__DEV__) console.log('[gl] 3D 지도 그리기를 멈췄어요', e);
         host.onError?.(e); // 화면은 2D 지도로 바꿔요
       }
@@ -324,12 +330,16 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     }
   };
   const loop = () => {
+    looping = false;
     if (!alive) return;
-    raf = requestAnimationFrame(loop);
+    // 멈춘 동안(다른 탭 · 화면 밖 · 앱이 내려감)은 다음 프레임을 부탁하지 않아요 — 미리 만들어 둔 숨은 지도 여러 장이
+    // 1초에 수백 번씩 빈 프레임을 돌았어요. 다시 보이면 world-view 가 wake 로 이어서 돌려요 (그리는 모습은 그대로)
     if (host.paused) {
       lastAt = 0;
       return;
     }
+    raf = requestAnimationFrame(loop);
+    looping = true;
     const now = Date.now();
     clock += lastAt ? Math.min(now - lastAt, STEP_MAX_MS) : 16;
     lastAt = now;
@@ -339,20 +349,32 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
       ticks.forEach((f) => f(t));
     } catch (e) {
       // 폰에서 프레임 오류가 그대로 올라가면 앱이 꺼져요 → 여기서 멈추고 화면에 알려요 (2D 지도로)
-      alive = false;
-      cancelAnimationFrame(raf);
+      stopLoop();
       host.onError?.(e);
       return;
     }
     if (render()) report();
+  };
+  /** 그리기 고리를 다시 돌려요 (멈췄다 다시 보일 때 · 이미 돌고 있으면 그대로 · 첫 그림 전이면 첫 그림이 돌려요) */
+  const wake = () => {
+    if (!alive || looping || !started) return;
+    looping = true;
+    raf = requestAnimationFrame(loop);
+  };
+  /** 그리기 그만 (GL 이 끊김 · 내려놓기 · 닫기) */
+  const stopLoop = () => {
+    alive = false;
+    cancelAnimationFrame(raf);
+    looping = false;
   };
   // 첫 장면 바로 그리기 — 다음 프레임까지 빈 화면이 보이지 않게 (셰이더 · 텍스처도 이때 GPU 에 올라가요)
   const draw = () => {
     ticks.forEach((f) => f(0));
     host.onLabels?.(labels.map(({ spec }) => ({ spec })));
     if (!render()) return;
+    started = true;
     report();
-    raf = requestAnimationFrame(loop);
+    wake();
   };
   /**
    * 첫 그림 전에 나눠서 할 일 — 텍스처 하나씩(폰: 이때 soft-canvas 가 칠해요) GPU 에 올리고, 마지막에 셰이더 준비.
@@ -380,6 +402,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
    */
   const rebind = (next: ExpoWebGLRenderingContext) => {
     cancelAnimationFrame(raf);
+    looping = false;
     try {
       r.dispose();
     } catch {
@@ -390,16 +413,16 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     r = makeRenderer(next);
     alive = true;
     if (!render()) return;
+    started = true;
     report();
-    raf = requestAnimationFrame(loop);
+    wake();
   };
   /**
    * 화면에서 내려놓기 (언어를 바꿔 치운 지도 등): 그리기를 멈추고 GL 판만 놓아요. 장면 · 텍스처 그림은 그대로 —
    * 다시 오면 resume 으로 새 판에 붙이기만 해요 (다시 만들지 않아요 · world-view 의 parked)
    */
   const park = () => {
-    alive = false;
-    cancelAnimationFrame(raf);
+    stopLoop();
     try {
       r.dispose();
       // 웹: 놓은 판의 WebGL 자리를 바로 돌려줘요 (브라우저는 한 번에 띄울 수 있는 WebGL 판 수가 정해져 있어요)
@@ -451,8 +474,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
   };
   /** 닫을 때: 루프 멈추고 GPU 자원 정리 */
   const dispose = () => {
-    alive = false;
-    cancelAnimationFrame(raf);
+    stopLoop();
     // GL 이 이미 끊겼으면 정리 중에도 오류가 나요 — 닫는 길이라 그냥 넘어가요
     try {
       freeGpu();
@@ -520,6 +542,7 @@ export function stage(host: Host, { half, pos, target, bg, az, fog }: StageOpts)
     replay,
     prepSteps,
     rebind,
+    wake,
     park,
     resume,
     dispose,

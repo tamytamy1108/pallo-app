@@ -279,6 +279,8 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
       // 판이 오기 전에 앱이 내려갔다 돌아왔어요 (안드로이드 · 아직 지도가 없어요): 기다린 시간을 다시 세요 — 안 그러면 다시 만들기 · 2D 로 바꾸기가 영영 안 돼요
       if (gone.current && appActive && !stage.current) gone.current = false;
       if (host.current) host.current.paused = !(focused && visible && active && appActive);
+      // 멈춘 지도는 프레임을 더 부탁하지 않아요 (stage loop) — 다시 보이면 여기서 이어서 돌려요
+      if (host.current && !host.current.paused) stage.current?.wake();
     };
     set(AppState.currentState === 'active');
     const sub = AppState.addEventListener('change', (st) => set(st === 'active'));

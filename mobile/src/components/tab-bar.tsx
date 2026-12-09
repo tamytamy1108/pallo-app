@@ -1,13 +1,16 @@
 import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps, type TabsDescriptor, type TabsSlotRenderOptions } from 'expo-router/ui';
 import { router, useIsFocused, usePathname } from 'expo-router';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { memo, type ReactNode, useEffect, useRef, useState } from 'react';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { QueryClientProvider } from '@tanstack/react-query';
 
+import { noteTabShown, tabQueryClient } from '@/api/tab-queries';
 import { canPreloadWorld } from '@/components/library/world/world-support';
+import { sameTab } from '@/components/tab-same';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors } from '@/constants/theme';
 import { SPRING } from '@/lib/motion';
@@ -130,14 +133,36 @@ function renderTab(descriptor: TabsDescriptor, { isFocused, loaded }: TabsSlotRe
       accessibilityElementsHidden={hidden}
       importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
       aria-hidden={hidden}>
-      <TabFocusContext value={isFocused}>
-        <TabPage focused={isFocused} tab={tabNameOf(descriptor.route.name)}>
-          {descriptor.render()}
-        </TabPage>
-      </TabFocusContext>
+      <TabContent descriptor={descriptor} focused={isFocused} />
     </View>
   );
 }
+
+/**
+ * 탭 하나의 화면 — 그 탭이 보이거나 숨을 때 · 그 탭의 길(주소 · 안쪽 화면)이 바뀔 때만 다시 그려요 (sameTab).
+ * 예전엔 탭을 옮길 때마다 가 본 탭이 모두 다시 그려졌어요 (느린 폰에서 한 번에 0.1~0.4초).
+ * 탭 안의 데이터 · 상태가 바뀌면 그 화면은 여느 때처럼 스스로 다시 그려요.
+ */
+const TabContent = memo(
+  function TabContent({ descriptor, focused }: { descriptor: TabsDescriptor; focused: boolean }) {
+    const tab = tabNameOf(descriptor.route.name);
+    const name = tab ?? descriptor.route.name;
+    // 앱으로 돌아오면 보이는 탭 것부터 다시 받고 숨은 탭 것은 그다음에 (api/tab-queries) — 이 탭 화면의 useQuery 는 탭용 QueryClient(같은 캐시)를 써요
+    useEffect(() => {
+      if (focused) noteTabShown(name);
+    }, [focused, name]);
+    return (
+      <QueryClientProvider client={tabQueryClient(name)}>
+        <TabFocusContext value={focused}>
+          <TabPage focused={focused} tab={tab}>
+            {descriptor.render()}
+          </TabPage>
+        </TabFocusContext>
+      </QueryClientProvider>
+    );
+  },
+  sameTab,
+);
 
 /** 프로토타입 --spring: cubic-bezier(.2,.9,.3,1.3) — 끝에서 살짝 지나쳤다 돌아와요 */
 /** 탭 표시가 옮겨 가는 시간 · 곡선 (탭을 누를 때) */

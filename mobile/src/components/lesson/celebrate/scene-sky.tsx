@@ -36,8 +36,7 @@ const HAZE = [
   ['#F2B8B0', '#FCCFB0', '#FFE6C8', '#FFD9B4'],
   ['#6C56B4', '#9A6CC2', '#D58DC0', '#F2A9C2'],
 ];
-/** 이 진도부터 밤 (글자를 밝게 · 별 · 달) */
-export const SKY_NIGHT_AT = 0.72;
+// 밤이 되는 진도(SKY_NIGHT_AT)는 글자 색(session-scene)도 같이 써서 작은 파일 ./sky-night 에 있어요
 
 /** 구름 색을 그 시간에 맞게: 한낮까지는 그대로 → 노을빛 → 밤엔 푸른 보랏빛 (잉크 윤곽은 그대로) */
 function tintTone(base: CloudTone, p: number): CloudTone {
