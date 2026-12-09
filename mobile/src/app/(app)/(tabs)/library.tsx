@@ -14,7 +14,7 @@ import { EmptyIsland } from '@/components/library/empty-island';
 import { LibHead, MapTabs, SitChips } from '@/components/library/lib-head';
 import { CurrPanel, EmptyBlock, PanelCard, SitPanel, levelProgress } from '@/components/library/lib-panel';
 import { LibraryWorld, noteLibTouch, type LibWorld } from '@/components/library/library-world';
-import { islandFor, libStore, markMapSeen, myIslandBooks, nextLessonNo, nextSceneNo, pickIsland, recentSitMap, sceneDone, sceneResume, setLib, useProgressVersion } from '@/components/library/library-state';
+import { islandFor, libStore, markMapSeen, myIslandBooks, nextLessonNo, nextSceneNo, pickIsland, sceneDone, sceneResume, setLib, useProgressVersion, useSitStart } from '@/components/library/library-state';
 import { ToTop } from '@/components/library/to-top';
 import { RevealAboveTabsContext, revealOffset } from '@/components/library/world/reveal';
 import { MAP_PRESETS } from '@/components/library/world/presets';
@@ -31,7 +31,6 @@ import type { QuizLevel } from '@/data/situation';
 import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
 import { useLastQuest, useLastStep, useProgressReady, useStudyDays } from '@/state/progress';
-import { useHeldWhileHidden } from '@/lib/held-while-hidden';
 import { useTabScrollMemory, useTopOnShow } from '@/lib/tab-reselect';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 
@@ -109,11 +108,9 @@ export default function LibraryScreen() {
   const newest = sits.at(-1)?.id;
   const isNew = (m: SituationMap) => m.id === newest && !!m.isNew && !st.seen[m.id];
   // 고른 맵이 없으면(앱을 다시 켬) 가장 최근에 퀘스트를 한 맵부터 (마이 '이어서 공부하기'가 여는 맵과 같아요).
-  // 그 맵은 라이브러리가 보일 때만 바꿔요 — 덮인 채(퀘스트 · 문제 화면이 위) 다른 맵 퀘스트를 열거나 끝내서 첫 맵이 바뀌면
-  // 가려진 3D 지도를 새로 만드느라 위 화면이 멈춰요 (2026-12-09 리뷰)
-  const startNow = recentSitMap(sits, doneAt, opened);
-  const startId = useHeldWhileHidden(startNow?.id, focused);
-  const sitStart = sits.find((m) => m.id === startId) ?? startNow;
+  // 그 맵은 라이브러리가 보일 때만 바꿔요 (library-state useSitStart) — 맵 목록 · 진도를 받기 전에 고른 맵은 들고 있지 않아요
+  // (받기 전 맵을 가려진 채 그려 두었다가 처음 볼 때 다시 만들지 않게)
+  const sitStart = useSitStart(sits, doneAt, opened, focused, progressReady && !mapsQ.isPending);
   const sitMap = sitMode ? (sits.find((m) => m.id === st.map) ?? sitStart) : undefined;
   // 상황 맵을 한 번 열면 NEW 가 꺼져요
   useEffect(() => {
