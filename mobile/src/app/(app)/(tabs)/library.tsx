@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useIsFocused, type Href } from 'expo-router';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from '@/components/ui/safe-area';
@@ -31,7 +31,8 @@ import type { QuizLevel } from '@/data/situation';
 import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
 import { useLastQuest, useLastStep, useProgressReady, useStudyDays } from '@/state/progress';
-import { takeTopPending, useTabScrollMemory } from '@/lib/tab-reselect';
+import { useHeldWhileHidden } from '@/lib/held-while-hidden';
+import { useTabScrollMemory, useTopOnShow } from '@/lib/tab-reselect';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 
 const NO_BOOKS: Book[] = [];
@@ -53,13 +54,9 @@ export default function LibraryScreen() {
   const progressReady = useProgressReady();
   const lastStep = useLastStep();
   const doneAt = useStudyDays();
-  // 라이브러리가 보이는지 — 가려져 있는 동안(퀘스트 · 문제 화면이 위)은 지도를 새로 만들지 않아요 (아래 useHeldWorld)
+  // 라이브러리가 보이는지 — 가려져 있는 동안(퀘스트 · 문제 화면이 위)은 지도를 새로 만들지 않아요 (아래 첫 맵 · useHeldWorld)
   const focused = useIsFocused();
-  // 마지막으로 연 퀘스트(첫 맵 고르기)는 라이브러리가 보일 때만 따라가요 — 퀘스트를 열자마자 덮인 라이브러리의 첫 맵이 바뀌면
-  // 가려진 채 새 지도를 만드느라 퀘스트 화면이 멈춰요 (2026-12-09 리뷰)
-  const openedNow = useLastQuest();
-  const [opened, setOpened] = useState(openedNow);
-  if (focused && opened !== openedNow) setOpened(openedNow);
+  const opened = useLastQuest();
   const shelfQ = useQuery(bookShelfQuery());
   const mapsQ = useQuery(situationMapsQuery());
   // 비회원은 맵마다 첫 챕터만 (state/access)
@@ -111,8 +108,12 @@ export default function LibraryScreen() {
   // NEW 는 가장 오른쪽(가장 늦게 연) 맵에만 — 맵은 연 순서대로 왼쪽 → 오른쪽 (2026-11-29)
   const newest = sits.at(-1)?.id;
   const isNew = (m: SituationMap) => m.id === newest && !!m.isNew && !st.seen[m.id];
-  // 고른 맵이 없으면(앱을 다시 켬) 가장 최근에 퀘스트를 한 맵부터 (마이 '이어서 공부하기'가 여는 맵과 같아요)
-  const sitStart = recentSitMap(sits, doneAt, opened);
+  // 고른 맵이 없으면(앱을 다시 켬) 가장 최근에 퀘스트를 한 맵부터 (마이 '이어서 공부하기'가 여는 맵과 같아요).
+  // 그 맵은 라이브러리가 보일 때만 바꿔요 — 덮인 채(퀘스트 · 문제 화면이 위) 다른 맵 퀘스트를 열거나 끝내서 첫 맵이 바뀌면
+  // 가려진 3D 지도를 새로 만드느라 위 화면이 멈춰요 (2026-12-09 리뷰)
+  const startNow = recentSitMap(sits, doneAt, opened);
+  const startId = useHeldWhileHidden(startNow?.id, focused);
+  const sitStart = sits.find((m) => m.id === startId) ?? startNow;
   const sitMap = sitMode ? (sits.find((m) => m.id === st.map) ?? sitStart) : undefined;
   // 상황 맵을 한 번 열면 NEW 가 꺼져요
   useEffect(() => {
@@ -166,13 +167,8 @@ export default function LibraryScreen() {
   if (!focused && hopHold) setHopHold(false);
   const world = useHeldWorld(liveWorld, !focused || !!hop || hopHold);
   // 점프하러 돌아온 순간 · '맨 위부터' 보여 달라고 하고 온 순간(마이 '이어서 공부하기' · 알림 '나도 이어서 하기' — showTabFromTop):
-  // 그리기 전에 맨 위(지도)로 — 아래로 내려 두었으면 아래가 먼저 보였다가 올라갔어요 (2026-12-03). 탭 바의 맨 위로는 그린 뒤에 돌아요.
-  // 부탁은 여기서 받아 가요 (남겨 두면 퀘스트에서 돌아올 때마다 또 올라가요)
-  useLayoutEffect(() => {
-    if (!focused) return;
-    const top = takeTopPending('library');
-    if (hop || top) scroll.current?.scrollTo({ y: 0, animated: false });
-  }, [focused, hop]);
+  // 그리기 전에 맨 위(지도)로 — 아래로 내려 두었으면 아래가 먼저 보였다가 올라갔어요 (2026-12-03 · lib/tab-reselect)
+  useTopOnShow('library', focused, !!hop, scroll);
   // 한 번에 갈 수 있는 지도를 미리 만들어 둬요 (바로 바뀌게) — 다음에 누를 것 같은 지도부터:
   // 스터디 맵에서는 상황 맵 탭을 누르면 뜰 맵 → 다른 상황 맵 · 상황 맵에서는 옆 상황 맵 → 스터디 맵 → 나머지
   const tabSit = sits.find((m) => m.id === st.map) ?? sitStart;
