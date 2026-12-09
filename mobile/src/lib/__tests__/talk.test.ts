@@ -52,3 +52,11 @@ describe('fixSentence · 아는 낱말의 활용형은 그대로', () => {
     expect(fixedText(fixSentence('it makes me happy', []))).toContain('makes');
   });
 });
+describe('fixSentence · 고칠 곳이 있으면 첫 글자도 대문자 (2026-12-09)', () => {
+  it('can i … → Can I …', () => {
+    expect(fixedText(fixSentence('can i have a windw seat?', ['window seat']))).toBe('Can I have a window seat?');
+  });
+  it('고칠 곳이 없으면 소문자 시작도 그대로 (대문자만으로 바른 문장을 띄우지 않아요)', () => {
+    expect(fixSentence('yes please', []).some((p) => p.fix)).toBe(false);
+  });
+});

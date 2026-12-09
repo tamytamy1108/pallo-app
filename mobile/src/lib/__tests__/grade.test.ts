@@ -63,6 +63,6 @@ describe('프리토킹 고치기 (스펠링 · 문법 몇 가지)', () => {
   });
   test("it don't → doesn't, he have → has, a + 모음 → an", () => {
     expect(fixedText(fixSentence("It don't work", []))).toBe("It doesn't work");
-    expect(fixedText(fixSentence('he have a apple', []))).toBe('he has an apple');
+    expect(fixedText(fixSentence('he have a apple', []))).toBe('He has an apple');
   });
 });

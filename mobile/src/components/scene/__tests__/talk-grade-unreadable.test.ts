@@ -28,7 +28,7 @@ describe('상황 맵 AI 대화 피드백', () => {
   });
   test('거리가 같으면 길이가 같은 낱말로 (seet → seat, set 아님)', () => {
     const dict = new Set(['set', 'seat', 'window']);
-    expect(marked(fixParts('a window seet please', dict), EN).text).toBe('a window seat please');
+    expect(marked(fixParts('a window seet please', dict), EN).text).toBe('A window seat please');
   });
   test.each(['はは', 'ははははは', '하남데스 하남데스'])('일본어 %s → 약한 답 + 모범 답', (v) => {
     expect(feedback(v, true)).toMatchObject({ grade: 'weak', better: REPL_JA[0] });

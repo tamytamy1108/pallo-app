@@ -125,7 +125,7 @@ Apple · Google 버튼 · '먼저 둘러볼게요'는 없앴어요 (2026-11-24).
 | 시간대 × 언어 고르기 (사전 출석 · 출석 모드) | GET /study/courses?date= (time 으로 묶기 · languageCode) | change | slotSelectable · slotSub · firstSelectable |
 | 참석 알리기 | POST /me/courses/{courseId}/pre-check-in {date} (v2 · 2026-12-01) | existing | api/home.ts sendRsvp |
 | 사전 출석 변경 · 취소 | DELETE /me/courses/{courseId}/pre-check-in?date= → POST 새 courseId | existing | attendance.ts sendRsvp (덮어쓰기) |
-| QR 인식 → 어느 지점 · 테이블 | GET /tables/{qrCode} | existing | qr-scanner.tsx onScanned |
+| QR 인식 → 어느 지점 · 테이블 (인쇄 QR 은 `…/study/table/{코드}` 링크 — 앱이 코드만 뽑아 보내요, 2026-12-09) | GET /tables/{qrCode} | existing | qr-scanner.tsx onScanned · api/pro-note-write.ts tableCodeOf |
 | (QR 안 읽힐 때 직접 고르기 · 앱에 없음) | GET /tables?branchId= | existing | 없음 |
 | 리더로 출석 완료 → [PRO'S NOTE 쓰기] (노트 쓰기 화면) | POST /pros-notes/draft (v2 · 2026-12-01) | existing | attend-sheet.tsx → app/me/notes/write.tsx (옛 회차 화면 write/[sessionId].tsx 는 2026-12-07 삭제) |
 | 홈 출석 카드 '노트 이어 쓰기' (수업 중) · '지난 노트 보내기' (끝났는데 안 보냄) | GET /pros-notes/draft (204 = 없음) · GET /pros-notes/unsent | existing (2026-12-01) | components/home/pro-note-home.tsx · api/use-pro-note-write.ts |
@@ -858,7 +858,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 찜한 챌린지 시트 (하트 = PUT · DELETE /challenges/{id}/save) | GET /me/saved-challenges (v2 SavedChallengesV2Response) | existing (찜 도메인 생김 2026-11-28) | useSavedChallenges (가짜 서버 = data/challenge saved) |
 | 내가 쓴 글 목록 → 글 상세 | GET /me/posts (개수는 GET /me/mypage activity.postCount) | existing | api/my-activity.ts · /me/saved?box=mine |
 | 내 표현함 목록 (`app/me/expressions.tsx` — 찾기 · 나온 곳 칩은 받은 첫 쪽 100개 안에서) · 개수는 GET /me/mypage activity.savedExpressionCount | GET /me/expressions?page=&size= (PageResponse<MyExpressionV2Response>) | existing (표현 노트 · 나온 곳 · 고친 문장은 null) | useMyExpressions (가짜 서버 = state/expressions) |
-| PRO'S NOTE 카드(새 노트 n · 최근 받은/보낸 노트 · n/m명 읽음) · 내 수업(프로, 이번 주 맡은 세션) · 내 스터디(이용권 · 듣는 팀 · 리더) — 서버가 준 칸만 | GET /me/mypage (proNote · myClasses · study) | existing | components/account/pro-note-card.tsx · my-class-card.tsx · my-study-card.tsx |
+| PRO'S NOTE 카드(새 노트 n · 최근 받은/보낸 노트 · n/m명 읽음) · 내 수업(프로, 이번 주 맡은 세션) · 내 스터디(이용권 · 듣는 팀 · 리더) — 서버가 준 칸만 | GET /me/mypage (proNote · myClasses · study · studies — 이용 기간 없는 멤버십은 startDate · endDate null, 2026-12-09) | existing | components/account/pro-note-card.tsx · my-class-card.tsx · my-study-card.tsx |
 | 스텝 숫자 칸 참여한 세션 → 참여한 세션 시트 (전체 · 이번 달 · 달마다 기록 · 대타/참여 · +스파크) | GET /me/pro-sessions (A34) | new | api/pro-sessions.ts · components/account/pro-sessions-sheet.tsx |
 | 지점 안내 (회원만 보여요) | 아래 컴포넌트 | | |
 | 비회원: 랭킹 · 배지 아래 '지점 회원이 되면 열려요' 칸 · 메뉴 '이용권 · 결제 내역' · 지점 안내는 회원만 | GET /me/mypage (branchMember · 받기 전엔 GET /me memberAccessLevel) · GET /me/branch-summary | existing | state/access.ts isMember · canUse · components/common/member-lock.tsx · scroll-lock.tsx |

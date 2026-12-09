@@ -64,17 +64,17 @@ describe('fixParts (영어 고치기)', () => {
     expect(fixedText(fixParts('i like it', dict))).toBe('I like it');
   });
   it('he have → has · she don’t → doesn’t · they has → have', () => {
-    expect(fixedText(fixParts('he have a bag', dict))).toBe('he has a bag');
-    expect(fixedText(fixParts("she don't like it", dict))).toBe("she doesn't like it");
-    expect(fixedText(fixParts('they has a car', dict))).toBe('they have a car');
+    expect(fixedText(fixParts('he have a bag', dict))).toBe('He has a bag');
+    expect(fixedText(fixParts("she don't like it", dict))).toBe("She doesn't like it");
+    expect(fixedText(fixParts('they has a car', dict))).toBe('They have a car');
   });
   it('a + 모음 → an (university · one 은 그대로)', () => {
     expect(fixedText(fixParts('I want a apple', dict))).toBe('I want an apple');
     expect(fixedText(fixParts('a university', dict))).toBe('a university');
   });
   it('철자: 아는 낱말과 한두 글자 차이 · 두 글자 자리 바꿈도 한 번', () => {
-    expect(fixedText(fixParts('my freind', dict))).toBe('my friend');
-    expect(fixedText(fixParts('windw seat', dict))).toBe('window seat');
+    expect(fixedText(fixParts('my freind', dict))).toBe('My friend');
+    expect(fixedText(fixParts('windw seat', dict))).toBe('Window seat');
   });
   it('세 글자 이하 · 문장 가운데 대문자(이름) · 숫자는 그대로', () => {
     expect(fixParts('sky', dict).some((p) => p.fix)).toBe(false);
@@ -83,6 +83,10 @@ describe('fixParts (영어 고치기)', () => {
   });
   it('띄어쓰기 · 문장부호는 그대로 남아요', () => {
     expect(fixedText(fixParts('i  like it!', dict))).toBe('I  like it!');
+  });
+  it('고칠 곳이 있으면 첫 글자도 대문자 · 대문자만 다른 답은 그대로 (2026-12-09)', () => {
+    expect(fixedText(fixParts('can i have a windw seat?', dict))).toBe('Can I have a window seat?');
+    expect(fixParts('yes', dict).some((p) => p.fix)).toBe(false);
   });
 });
 
@@ -114,6 +118,10 @@ describe('sceneNatural (가게 · 공항에서 더 공손하게)', () => {
   it('부탁(can you · can I get)은 Could … ? 로', () => {
     expect(sceneNatural('can you help me')).toBe('Could you help me?');
     expect(sceneNatural('Can I get a receipt.')).toBe('Could I get a receipt?');
+  });
+  it('Could … 는 첫 문장만 물음표 · 뒤 문장 끝은 그대로 (2026-12-09)', () => {
+    expect(sceneNatural('Can I have a window seat? I like to look outside.')).toBe('Could I have a window seat? I like to look outside.');
+    expect(sceneNatural('Can I get a receipt. Thanks')).toBe('Could I get a receipt? Thanks.');
   });
   it('How much 만 → How much is it?', () => {
     expect(sceneNatural('how much')).toBe('How much is it?');

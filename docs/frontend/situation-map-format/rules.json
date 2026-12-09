@@ -530,6 +530,8 @@
     "머리: 직원 얼굴 · \"이름 · 미션 대화\"(미션 뒤엔 계속 대화해요) · 점 3개 / 자유 대화 N",
     "미션 칩 3개 (그 미션 표현을 쓰면 노랑 + 체크)",
     "대화: 직원 말풍선(듣기 · 자동 읽기) · 내 말(검정) · 고친 곳/자연스럽게 말하기 칸 · 반응(초록/회색) · 내 말 줄은 대화 폭 그대로, 말풍선 · 피드백 칸만 90% — 짧은 답에도 알약이 칸 안 · 말풍선 · 피드백 칸 · 직원 말풍선은 가장 긴 줄에 맞춰 양옆 간격 같게 · 일본어(요미가나)는 띄어쓰기 없이 길어도 칸 안에서 줄바꿈 (2026-12-08)",
+    "바른 문장 (초록 알약): 틀린 답을 고친 문장 · 고칠 곳이 있으면 첫 글자도 대문자 (can i → Can I) · 아래 '어떻게 고쳤나' 줄은 낱말만 (seet → seat, 문장부호 없이) · 대문자만 다른 답엔 안 떠요 (2026-12-09)",
+    "자연스럽게 말하기 (보라 알약): 부탁(Could …)은 그 첫 문장만 물음표 — 뒤 문장은 마침표 그대로 (… I like to look outside. · 2026-12-09)",
     "전구 [예시 보기]: 추천 답 2개를 핵심 낱말 빈칸으로 (누르면 쓰기 칸에 넣음)",
     "미션 3개 뒤: [대화 마치기] 알약",
     "아래: 탭 [말하기 | 쓰기] + 입력 칸 + [보내기]/마이크",
@@ -620,32 +622,38 @@
     }
    },
    "shots": {
+    "en-end": "en-talk-end.png",
     "en-l1-after": "en-l1-talk-after.png",
     "en-l1-before": "en-l1-talk-before.png",
+    "en-l1-fix": "en-l1-talk-fix.png",
     "en-l1-hint": "en-l1-talk-hint.png",
     "en-l1-wrong": "en-l1-talk-wrong.png",
     "en-l2-after": "en-l2-talk-after.png",
     "en-l2-before": "en-l2-talk-before.png",
+    "en-l2-fix": "en-l2-talk-fix.png",
     "en-l2-hint": "en-l2-talk-hint.png",
     "en-l2-wrong": "en-l2-talk-wrong.png",
     "en-l3-after": "en-l3-talk-after.png",
     "en-l3-before": "en-l3-talk-before.png",
+    "en-l3-fix": "en-l3-talk-fix.png",
     "en-l3-hint": "en-l3-talk-hint.png",
     "en-l3-wrong": "en-l3-talk-wrong.png",
-    "en-end": "en-talk-end.png",
+    "ja-end": "ja-talk-end.png",
     "ja-l1-after": "ja-l1-talk-after.png",
     "ja-l1-before": "ja-l1-talk-before.png",
+    "ja-l1-fix": "ja-l1-talk-fix.png",
     "ja-l1-hint": "ja-l1-talk-hint.png",
     "ja-l1-wrong": "ja-l1-talk-wrong.png",
     "ja-l2-after": "ja-l2-talk-after.png",
     "ja-l2-before": "ja-l2-talk-before.png",
+    "ja-l2-fix": "ja-l2-talk-fix.png",
     "ja-l2-hint": "ja-l2-talk-hint.png",
     "ja-l2-wrong": "ja-l2-talk-wrong.png",
     "ja-l3-after": "ja-l3-talk-after.png",
     "ja-l3-before": "ja-l3-talk-before.png",
+    "ja-l3-fix": "ja-l3-talk-fix.png",
     "ja-l3-hint": "ja-l3-talk-hint.png",
-    "ja-l3-wrong": "ja-l3-talk-wrong.png",
-    "ja-end": "ja-talk-end.png"
+    "ja-l3-wrong": "ja-l3-talk-wrong.png"
    }
   }
  ],
@@ -832,7 +840,7 @@
   "스크린샷: 공항 체크인 travel-1 (영어) · 입국 심사 ja-travel-1 (일본어), 390x844 @2x 를 780px 높이로 줄임",
   "-after 화면은 먼저 한 번 틀린 뒤 맞힌 것 (오답 빨강 + 정답 노랑이 함께 보임)",
   "bank -wrong 화면에 맞은 짝(연노랑)도 같이 보임 · -select = 왼쪽 고른 상태",
-  "talk -wrong = 약한 답(yes/はい)에 되묻기 · -hint = 예시 보기 연 상태",
+  "talk -wrong = 약한 답(yes/はい)에 되묻기 · -hint = 예시 보기 연 상태 · -fix = 틀린 답(can i have a windo seet? i like to look outside. / 私わ 観光で 来ました。)에 바른 문장 + 자연스럽게 말하기",
   "-end 화면: 미션 익히기 끝 = 축하 카드 · 영어 끝 화면은 초급, 일본어 끝 화면은 초급"
  ]
 }

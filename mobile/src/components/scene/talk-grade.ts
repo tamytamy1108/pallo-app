@@ -6,7 +6,7 @@ import type { Mission } from '@/data/situation-content';
 import { fixJa, jaNatural } from '@/lib/ja-fix';
 import { isJaText } from '@/lib/study-lang';
 import { diffWords } from '@/lib/talk';
-import { COMMON_WORDS, REAL_WORDS, unreadable, unreadableWhy } from '@/lib/words';
+import { capFirstWhenFixed, COMMON_WORDS, REAL_WORDS, unreadable, unreadableWhy } from '@/lib/words';
 
 const FT_FILLER = new Set(['haha', 'hahaha', 'hah', 'lol', 'lmao', 'hehe', 'ok', 'okay', 'yes', 'yeah', 'yep', 'no', 'nope', 'hmm', 'hm', 'um', 'uh', 'idk', 'sure', 'maybe', 'thanks', 'thank', 'wow', 'oh', 'cool', 'nice', 'good', 'fine']);
 
@@ -151,6 +151,7 @@ export function fixParts(text: string, dict: Set<string>): Piece[] {
     }
     if (best) setFix(p, c[0] === c[0].toUpperCase() ? best[0].toUpperCase() + best.slice(1) : best);
   });
+  capFirstWhenFixed(W);
   return parts;
 }
 
@@ -242,9 +243,12 @@ export function sceneNatural(text: string): string | null {
   }
   if (!changed) return null;
   out = out.charAt(0).toUpperCase() + out.slice(1);
-  // 부탁하는 말(Could …)은 물음표로
-  if (/^could\b/i.test(out)) out = out.replace(/[.!]?$/, '?').replace(/\?\?$/, '?');
-  else if (!/[.!?]$/.test(out)) out += '.';
+  // 부탁하는 말(Could …)은 그 첫 문장만 물음표로 — 뒤 문장까지 '… look outside?' 가 되던 일 (2026-12-09)
+  if (/^could\b/i.test(out)) {
+    const ask = out.match(/^[^.!?]*[.!?]?/)?.[0] ?? out;
+    out = ask.replace(/[.!]?$/, '?').replace(/\?\?$/, '?') + out.slice(ask.length);
+  }
+  if (!/[.!?]$/.test(out)) out += '.';
   return out;
 }
 
