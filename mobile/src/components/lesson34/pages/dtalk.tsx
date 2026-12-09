@@ -585,15 +585,21 @@ export function DailyTalk({
     if (nat) msg.better = nat;
     setUsed(nextUsed);
     setLog((l) => [...l, msg]);
-    // AI 교정 (/ai/feedback): 규칙 교정을 먼저 보여 주고, AI 가 규칙 교정 위에서 더 고치면(kind fix) 바른 문장을 바꾸고,
+    // AI 교정 (/ai/feedback): 규칙 교정을 먼저 보여 주고, AI 가 내 말 그대로를 질문과 함께 읽어 문장 전체 흐름으로 바른 문장을 정해요(kind fix) —
+    // 고치면 바른 문장을 바꾸고, 고칠 게 없다고 하면 낱말 규칙 교정을 거둬요 (2026-12-09 사용자: 낱말 하나가 아니라 문장 전체).
     // 그 바른 문장에서 AI 가 자연스럽게 말하기(kind better)를 주면 바꿔요 (서버가 없으면 규칙 교정 그대로 · 2026-12-07)
     // 키워드는 안 보내요 — 대화 중엔 고친 문장만 (키워드 예문 붙이기는 대화 끝 '이렇게 해 봐요'에서)
-    // 고친 문장에서 출발해요 — 내 말 그대로 보내면 오타(enought)가 자연스럽게 말하기에 다시 나왔어요 (2026-12-03)
+    // 자연스럽게 말하기는 AI 바른 문장에서 출발해요 (coach 가 fix → better 순서 · 오타 enought 가 다시 나오지 않게 2026-12-03)
     const at = (ans[qi] ?? []).length;
-    void coach({ text: msg.fixed ?? v, ja, question: q.en, stepId: "dtalk" }, shown).then((c) => {
+    void coach({ text: v, ja, question: q.en, stepId: "dtalk" }, shown).then((c) => {
       const fixed = c.fixed && !samePlain(c.fixed, v) ? c.fixed : null;
       const better = c.better && !samePlain(c.better, v) ? c.better : null;
-      if (!fixed && !better) return;
+      const drop = c.byAi && !fixed && !!msg.fixed;
+      if (!fixed && !better && !drop) return;
+      if (drop) {
+        setFixes((f) => f.filter(([u]) => u !== v));
+        setFxAns((a) => ({ ...a, [qi]: (a[qi] ?? []).map((s, j) => (j === at ? v : s)) }));
+      }
       // 이미 보여 준 문장은 AI 문장으로 바뀌어도 다시 쓰지 않아요 (한 번 본 예시는 또 안 나오게 · 검토 반영 2026-12-07)
       if (fixed) {
         const why = c.why.join(" · ");
@@ -607,10 +613,12 @@ export function DailyTalk({
       setLog((l) =>
         l.map((x) => {
           if (x !== msg) return x;
+          if (drop) return { ...x, fixed: undefined, why: undefined, edits: undefined, better: better ?? x.better };
           const f = fixed ?? x.fixed;
           // 새 바른 문장과 같아진 규칙 자연스럽게 말하기는 빼요
           const b = better ?? (x.better && !samePlain(x.better, f) ? x.better : undefined);
-          return { ...x, ...(fixed ? { fixed, why: c.why.join(" · ") || x.why || "문장 다듬기" } : {}), better: b };
+          // AI 가 고쳤으면 규칙 교정의 '어떻게 고쳤나'(edits)는 빼요 — AI 이유(why)만
+          return { ...x, ...(fixed ? { fixed, why: c.why.join(" · ") || x.why || "문장 다듬기", edits: c.byAi ? undefined : x.edits } : {}), better: b };
         }),
       );
     });

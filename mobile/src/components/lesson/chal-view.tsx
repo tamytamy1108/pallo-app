@@ -341,9 +341,9 @@ export function ChalView({ D, title, onShadow, onFinish, onLeave }: { D: LessonD
 function ChalNote({ text, model, sit, known, shown }: { text: string; model: string; sit: string; known: string[]; shown: Shown }) {
   const ja = isJaText(model);
   const note = answerNote(text, [model], known, ja);
-  // AI 바른 문장 (규칙 교정과 다를 때만 바꿔요)
-  const [aiFixed, setAiFixed] = useState<string | null>(null);
-  const fixed = aiFixed ?? note.fixed;
+  // AI 바른 문장 — AI 가 문장 전체를 읽고 정하면 그걸로 (null = 고칠 게 없음 · 아직 없으면 undefined → 규칙 교정 · 2026-12-09)
+  const [aiFixed, setAiFixed] = useState<string | null | undefined>(undefined);
+  const fixed = aiFixed !== undefined ? aiFixed : note.fixed;
   // 줄여 말하기(I would → I'd)만 다르면 빼요 (대화 · 말하기 블록과 같은 약속 · 영어만 — 일본어는 samePlain 으로 비교)
   const natOf = (cands: (string | null | undefined)[], fx: string | null, done: Shown) =>
     pickNatural(
@@ -363,8 +363,8 @@ function ChalNote({ text, model, sit, known, shown }: { text: string; model: str
     let live = true;
     void coach({ text, ja, question: sit, stepId: 'chal' }, shown).then((r) => {
       if (!live) return;
-      const fx = r.fixed ?? note.fixed;
-      if (r.fixed) setAiFixed(r.fixed);
+      const fx = r.byAi ? r.fixed : (r.fixed ?? note.fixed);
+      if (r.byAi || r.fixed) setAiFixed(fx);
       if (r.better && !samePlain(r.better, fx) && (ja || !onlyContractions(fx ?? text, r.better))) setNat(r.better);
       // AI 바른 문장이 지금 자연스럽게 말하기와 같아지면(또는 아직 없으면) 다음 후보로
       else if (!natNow.current || samePlain(natNow.current, fx)) setNat(natOf([note.nat?.text, model], fx, shown));

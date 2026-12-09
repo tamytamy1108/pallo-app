@@ -31,7 +31,7 @@ import type { QuizLevel } from '@/data/situation';
 import { canUse, FREE_CHAPTER, isFreeChapter } from '@/state/access';
 import { useMe } from '@/state/me';
 import { useLastQuest, useLastStep, useProgressReady, useStudyDays } from '@/state/progress';
-import { topPending, useTabScrollMemory } from '@/lib/tab-reselect';
+import { takeTopPending, useTabScrollMemory } from '@/lib/tab-reselect';
 import { usePullRefresh } from '@/components/ui/pull-refresh';
 
 const NO_BOOKS: Book[] = [];
@@ -53,7 +53,13 @@ export default function LibraryScreen() {
   const progressReady = useProgressReady();
   const lastStep = useLastStep();
   const doneAt = useStudyDays();
-  const lastQuest = useLastQuest();
+  // 라이브러리가 보이는지 — 가려져 있는 동안(퀘스트 · 문제 화면이 위)은 지도를 새로 만들지 않아요 (아래 useHeldWorld)
+  const focused = useIsFocused();
+  // 마지막으로 연 퀘스트(첫 맵 고르기)는 라이브러리가 보일 때만 따라가요 — 퀘스트를 열자마자 덮인 라이브러리의 첫 맵이 바뀌면
+  // 가려진 채 새 지도를 만드느라 퀘스트 화면이 멈춰요 (2026-12-09 리뷰)
+  const openedNow = useLastQuest();
+  const [opened, setOpened] = useState(openedNow);
+  if (focused && opened !== openedNow) setOpened(openedNow);
   const shelfQ = useQuery(bookShelfQuery());
   const mapsQ = useQuery(situationMapsQuery());
   // 비회원은 맵마다 첫 챕터만 (state/access)
@@ -106,7 +112,7 @@ export default function LibraryScreen() {
   const newest = sits.at(-1)?.id;
   const isNew = (m: SituationMap) => m.id === newest && !!m.isNew && !st.seen[m.id];
   // 고른 맵이 없으면(앱을 다시 켬) 가장 최근에 퀘스트를 한 맵부터 (마이 '이어서 공부하기'가 여는 맵과 같아요)
-  const sitStart = recentSitMap(sits, doneAt, lastQuest);
+  const sitStart = recentSitMap(sits, doneAt, opened);
   const sitMap = sitMode ? (sits.find((m) => m.id === st.map) ?? sitStart) : undefined;
   // 상황 맵을 한 번 열면 NEW 가 꺼져요
   useEffect(() => {
@@ -155,15 +161,17 @@ export default function LibraryScreen() {
   };
   // 라이브러리가 가려져 있는 동안(퀘스트 · 문제 화면이 위) · 점프하는 동안엔 지도를 새 진도로 다시 만들지 않아요.
   // 다시 만드는 동안 JS 가 0.4~1.3초 멈춰서, 퀘스트를 끝내고 돌아오면 지도가 멈췄다가 점프했어요 (버퍼링처럼 · 2026-12-03).
-  // 웹은 가려진 화면의 크기가 0 이라 그때 만든 지도는 빈 판으로 남았어요. 돌아와서 보일 때 새 진도로 바꿔요
-  const focused = useIsFocused();
+  // 웹은 가려진 화면의 크기가 0 이라 그때 만든 지도는 빈 판으로 남았어요. 돌아와서 보일 때 새 진도로 바꿔요 (focused 는 위에서)
   // 문제 화면이 덮으면(가려짐) 점프 붙잡기는 끝 — 그다음부터는 가려져 있어서 붙잡혀요
   if (!focused && hopHold) setHopHold(false);
   const world = useHeldWorld(liveWorld, !focused || !!hop || hopHold);
-  // 점프하러 돌아온 순간 · 다른 탭에서 '맨 위부터' 보여 달라고 하고 온 순간(마이 '이어서 공부하기' — showTabFromTop):
-  // 그리기 전에 맨 위(지도)로 — 아래로 내려 두었으면 아래가 먼저 보였다가 올라갔어요 (2026-12-03). 탭 바의 맨 위로는 그린 뒤에 돌아요
+  // 점프하러 돌아온 순간 · '맨 위부터' 보여 달라고 하고 온 순간(마이 '이어서 공부하기' · 알림 '나도 이어서 하기' — showTabFromTop):
+  // 그리기 전에 맨 위(지도)로 — 아래로 내려 두었으면 아래가 먼저 보였다가 올라갔어요 (2026-12-03). 탭 바의 맨 위로는 그린 뒤에 돌아요.
+  // 부탁은 여기서 받아 가요 (남겨 두면 퀘스트에서 돌아올 때마다 또 올라가요)
   useLayoutEffect(() => {
-    if (focused && (hop || topPending('library'))) scroll.current?.scrollTo({ y: 0, animated: false });
+    if (!focused) return;
+    const top = takeTopPending('library');
+    if (hop || top) scroll.current?.scrollTo({ y: 0, animated: false });
   }, [focused, hop]);
   // 한 번에 갈 수 있는 지도를 미리 만들어 둬요 (바로 바뀌게) — 다음에 누를 것 같은 지도부터:
   // 스터디 맵에서는 상황 맵 탭을 누르면 뜰 맵 → 다른 상황 맵 · 상황 맵에서는 옆 상황 맵 → 스터디 맵 → 나머지

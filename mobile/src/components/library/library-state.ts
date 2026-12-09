@@ -8,7 +8,7 @@ import { router, type Href } from 'expo-router';
 import { tabsShownYet } from '@/lib/quiet';
 import { showTabFromTop } from '@/lib/tab-reselect';
 import { createStore } from '@/lib/store';
-import { getSavedPos, isDone, sceneKey, stepKey, useDoneCount, type LastQuest, type LastStep } from '@/state/progress';
+import { getSavedPos, isDone, questMapOf, sceneKey, stepKey, useDoneCount, type LastQuest, type LastStep } from '@/state/progress';
 import { SCENE_STEPS, sceneStepKey, type QuizLevel, type SceneStepId } from '@/data/situation';
 import { LANGS, STAGES, stepsOf, sceneId, sceneOpen, type Book, type Lesson, type SituationMap, type StudyLevel } from '@/data/library';
 
@@ -91,14 +91,16 @@ export function myIslandBooks(books: Book[], last: LastStep | null): number[] {
 /**
  * 상황 맵 탭에서 처음 보여 줄 맵: 이번에 고른 맵이 없으면 가장 최근에 퀘스트 단계를 한 맵 (스터디 맵이 최근 공부한 섬에서 시작하는 것과 같아요).
  * 한 적이 없으면 첫 맵. done = 끝낸 단계 키 → 끝낸 때 · opened = 마지막으로 연 퀘스트 단계 (state/progress) —
- * 열기만 하고 아직 못 끝낸 퀘스트도 쳐서 마이 '이어서 공부하기'가 여는 맵과 같아요
+ * 열기만 하고 아직 못 끝낸 퀘스트도 치고 끝낸 단계는 questMapOf 로 읽어서, 마이 '이어서 공부하기'가 여는 맵과 같아요
  */
 export function recentSitMap<M extends { id: string }>(maps: M[], done: Record<string, number>, opened: LastQuest | null = null): M | undefined {
-  const openedMap = opened ? maps.find((m) => m.id === opened.map) : undefined;
+  const here = (id: string | null) => (id ? maps.find((m) => m.id === id) : undefined);
+  const openedMap = here(opened?.map ?? null);
   let best: { m: M; at: number } | null = openedMap && opened ? { m: openedMap, at: opened.at } : null;
-  for (const m of maps) {
-    const pre = `${m.id}:`;
-    for (const [k, at] of Object.entries(done)) if (k.startsWith(pre) && (!best || at > best.at)) best = { m, at };
+  for (const [k, at] of Object.entries(done)) {
+    if (best && at <= best.at) continue;
+    const m = here(questMapOf(k));
+    if (m) best = { m, at };
   }
   return best?.m ?? maps[0];
 }

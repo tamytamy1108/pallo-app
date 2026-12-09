@@ -36,16 +36,16 @@ describe('coach', () => {
     api.aiBetter.mockReset();
   });
   test('고친 게 있으면 바른 문장, 그 문장에서 자연스럽게 말하기를 받아요', async () => {
-    api.aiFix.mockResolvedValue({ kind: 'fix', fixed: 'I want to go to the window seat.', why: ['to 를 넣었어요'] });
+    api.aiFix.mockResolvedValue({ kind: 'fix', fixed: 'I want to go to the window seat.', why: ['to 를 넣었어요'], byAi: true });
     api.aiBetter.mockResolvedValue({ kind: 'better', better: "I'd like a window seat, please.", why: [] });
     const r = await coach({ text: 'i want go to window seat' });
-    expect(r).toEqual({ fixed: 'I want to go to the window seat.', why: ['to 를 넣었어요'], better: "I'd like a window seat, please." });
+    expect(r).toEqual({ byAi: true, fixed: 'I want to go to the window seat.', why: ['to 를 넣었어요'], better: "I'd like a window seat, please." });
     expect(api.aiBetter.mock.calls[0][0].text).toBe('I want to go to the window seat.');
   });
   test('끝 문장부호만 다르면 바른 문장 없음 · 자연스럽게 말하기가 내 답과 같으면 없음', async () => {
     api.aiFix.mockResolvedValue({ kind: 'fix', fixed: 'I want a window seat.', why: [] });
     api.aiBetter.mockResolvedValue({ kind: 'better', better: 'I want a window seat', why: [] });
-    expect(await coach({ text: 'I want a window seat' })).toEqual({ fixed: null, why: [], better: null });
+    expect(await coach({ text: 'I want a window seat' })).toEqual({ byAi: false, fixed: null, why: [], better: null });
   });
   test('이미 보여 준 자연스럽게 말하기는 다시 안 줘요 · 일본어는 lang ja 로 물어요', async () => {
     api.aiFix.mockResolvedValue({ kind: 'fix', fixed: 'わたしは がくせいです', why: [] });
@@ -60,6 +60,13 @@ describe('coach', () => {
   test('서버가 실패해도 결과는 늘 돌려줘요', async () => {
     api.aiFix.mockRejectedValue(new Error('503'));
     api.aiBetter.mockRejectedValue(new Error('503'));
-    expect(await coach({ text: 'Hello there' })).toEqual({ fixed: null, why: [], better: null });
+    expect(await coach({ text: 'Hello there' })).toEqual({ byAi: false, fixed: null, why: [], better: null });
+  });
+  test('질문과 함께 문장 전체를 보내요 · AI 가 고칠 게 없다고 하면 byAi 로 알려요 (화면은 낱말 규칙으로 되돌리지 않아요 · 2026-12-09)', async () => {
+    api.aiFix.mockResolvedValue({ kind: 'fix', fixed: 'I have a window seat.', why: [], byAi: true });
+    api.aiBetter.mockResolvedValue({ kind: 'better', better: 'I have a window seat.', why: [] });
+    const r = await coach({ text: 'I have a window seat.', question: 'Do you have a seat preference?' });
+    expect(r).toMatchObject({ byAi: true, fixed: null });
+    expect(api.aiFix.mock.calls[0][0]).toMatchObject({ text: 'I have a window seat.', question: 'Do you have a seat preference?' });
   });
 });

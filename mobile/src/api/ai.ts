@@ -12,16 +12,21 @@ import { http } from './client';
 import { apiConfig } from './config';
 import { mock } from './mock';
 
-export type AiFixRequest = { kind: 'fix'; text: string; lessonId?: string; stepId?: string; lang?: string };
-export type AiFixResult = { kind: 'fix'; fixed: string; why: string[] };
+/** question: 이 글이 답한 질문 — AI 가 낱말 하나가 아니라 질문에 맞는 문장 전체의 흐름을 보고 고쳐요 (2026-12-09) */
+export type AiFixRequest = { kind: 'fix'; text: string; question?: string; lessonId?: string; stepId?: string; lang?: string };
+/**
+ * byAi: AI 가 문장 전체를 읽고 낸 결과인지 — true 면 바뀐 게 없을 때도 그 판단이 맞아요 (화면은 낱말 규칙 교정을 덮어써요).
+ * false 면 규칙 교정(가짜 서버 · AI 실패)이라 화면의 규칙 교정과 함께 써요
+ */
+export type AiFixResult = { kind: 'fix'; fixed: string; why: string[]; byAi: boolean };
 
-const local = (text: string): AiFixResult => ({ kind: 'fix', ...fixStoryParagraph(text) });
+const local = (text: string): AiFixResult => ({ kind: 'fix', ...fixStoryParagraph(text), byAi: false });
 
 export async function aiFix(req: AiFixRequest): Promise<AiFixResult> {
   if (apiConfig.useMock) return mock('aiFeedback', () => local(req.text));
   try {
     const r = await http.post<{ kind: 'fix'; fixed?: string; why?: string[] }>('/ai/feedback', req);
-    return { kind: 'fix', fixed: r.fixed ?? req.text, why: r.why ?? [] };
+    return { kind: 'fix', fixed: r.fixed ?? req.text, why: r.why ?? [], byAi: true };
   } catch {
     return local(req.text);
   }

@@ -163,7 +163,7 @@ export function StoryView({ D, skey, onParagraph, onLeave }: { D: LessonData; sk
     // 키워드를 빈칸에 그대로 넣으면 문법이 어긋날 수 있어요 (afraid of dark room · because ghost) → AI 교정을 한 번 거쳐요
     setFixing(true);
     const lang = ja ? { lang: 'ja' } : {};
-    void aiFix({ kind: 'fix', text: raw, stepId: 'story', ...lang })
+    void aiFix({ kind: 'fix', text: raw, question: St.ask, stepId: 'story', ...lang })
       .then((r) => {
         setSv((s) => ({ ...s, para: r.fixed }));
         setAiWhy(r.why);

@@ -5,6 +5,7 @@
 import type { Mission } from '@/data/situation-content';
 
 import { blankOne, dictOf, fixParts, grade, isJaMis, missionHits, sceneNatural, type Piece } from '../talk-grade';
+import { pairsOf } from '@/lib/words';
 
 const mis = (re: string, lv: string, t = 't'): Mission => ({ t, sit: '', ko: '', re, staff: ['', ''], lv: ['', lv, lv, lv, lv], kos: [] });
 const EN = [mis('window', 'Can I have a window seat?'), mis("I'd like to check", "I'd like to check this bag.")];
@@ -83,6 +84,14 @@ describe('fixParts (영어 고치기)', () => {
   });
   it('띄어쓰기 · 문장부호는 그대로 남아요', () => {
     expect(fixedText(fixParts('i  like it!', dict))).toBe('I  like it!');
+  });
+  it('오타 후보는 앞뒤 낱말과 이어지는 것 먼저 (문장 흐름 · 2026-12-09) — shet: 거리만 보면 shot, 앞이 bed 라 sheet', () => {
+    const d = new Set(['a', 'bed', 'shot', 'sheet']);
+    expect(fixedText(fixParts('a bed shet', d))).toBe('A bed shot');
+    expect(fixedText(fixParts('a bed shet', d, pairsOf(['a bed sheet'])))).toBe('A bed sheet');
+  });
+  it('want 뒤 빠진 to · 숫자 뒤 복수 (문장 흐름)', () => {
+    expect(fixedText(fixParts('i want check two bag', dict))).toBe('I want to check two bags');
   });
   it('고칠 곳이 있으면 첫 글자도 대문자 · 대문자만 다른 답은 그대로 (2026-12-09)', () => {
     expect(fixedText(fixParts('can i have a windw seat?', dict))).toBe('Can I have a window seat?');
