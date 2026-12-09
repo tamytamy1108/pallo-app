@@ -1,7 +1,7 @@
 /**
  * AI 프리토킹 끝 화면 교정 (lib/talk diffWords) — 내 대답 · 고친 문장을 낱말 단위로 비교해 고친 조각으로.
  */
-import { fixedText, fixSentence } from '@/lib/words';
+import { capFirstWhenFixed, fixedText, fixSentence } from '@/lib/words';
 
 import { diffWords } from '../talk';
 
@@ -58,5 +58,19 @@ describe('fixSentence · 고칠 곳이 있으면 첫 글자도 대문자 (2026-1
   });
   it('고칠 곳이 없으면 소문자 시작도 그대로 (대문자만으로 바른 문장을 띄우지 않아요)', () => {
     expect(fixSentence('yes please', []).some((p) => p.fix)).toBe(false);
+  });
+});
+describe('capFirstWhenFixed · 낱말 첫 글자만 (2026-12-09 리뷰)', () => {
+  it('숫자로 시작하는 낱말은 그대로 (3Pm · 2Nd 가 되지 않아요)', () => {
+    expect(fixedText(fixSentence('3pm is godo', ['good']))).toBe('3pm is good');
+    expect(fixedText(fixSentence('2nd windw seat', ['window seat']))).toBe('2nd window seat');
+  });
+  it('문장부호만 있는 앞 조각은 건너뛰어요', () => {
+    expect(fixedText(fixSentence('... windw seat', ['window seat']))).toBe('... Window seat');
+  });
+  it('로마자 악센트 글자도 첫 글자만', () => {
+    const W = [{ t: 'éclair' }, { t: 'windw', fix: 'window' }];
+    capFirstWhenFixed(W);
+    expect(W[0].fix).toBe('Éclair');
   });
 });

@@ -85,12 +85,18 @@ export function TryAnswer({ text, from, note, right }: { text: string; from?: st
   );
 }
 
+/** '어떻게 고쳤나' 줄에서 문장부호로 보는 글자 — 거르기와 보여 주기가 같은 묶음을 써요 (2026-12-09) */
+const EDIT_PUNCT = '.,!?;:"…。、！？「」';
+const EDGE_PUNCT = new RegExp(`^[${EDIT_PUNCT}]+|[${EDIT_PUNCT}]+$`, 'g');
+const ALL_PUNCT = new RegExp(`[${EDIT_PUNCT}]`, 'g');
 /** 낱말 앞뒤 문장부호는 빼고 (seet? → seat? 가 아니라 seet → seat · 2026-12-09) */
-const bare = (t: string) => t.trim().replace(/^[.,!?"…。、！？「」]+|[.,!?"…。、！？「」]+$/g, '');
-/** 고친 조각(FixPart)에서 '어떻게 고쳤나' 줄 (cuz → because) — 대문자 · 문장부호만 바뀐 건 빼요 */
+const bare = (t: string) => normQ(t).trim().replace(EDGE_PUNCT, '');
+/** 대문자 · 문장부호를 빼고 비교할 글 */
+const editKey = (t: string) => normQ(t).trim().toLowerCase().replace(ALL_PUNCT, '');
+/** 고친 조각(FixPart)에서 '어떻게 고쳤나' 줄 (cuz → because) — 대문자 · 문장부호만 바뀐 건 빼요 (Really… → Really? · 。→ ？ 도) */
 export const editsOfParts = (parts: { t: string; fix?: string }[]) =>
   parts
-    .filter((p) => p.fix != null && p.t.trim() && normQ(p.fix).trim().toLowerCase().replace(/[.,!?"]/g, '') !== normQ(p.t).trim().toLowerCase().replace(/[.,!?"]/g, ''))
+    .filter((p) => p.fix != null && bare(p.t) && bare(p.fix) && editKey(p.t) !== editKey(p.fix))
     .map((p) => `${bare(p.t)} → ${bare(p.fix ?? '')}`);
 const chip = StyleSheet.create({
   box: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999, borderWidth: 1.5, borderColor: Colors.ink, boxShadow: `1.5px 1.5px 0 ${Colors.ink}`, marginBottom: 3 },

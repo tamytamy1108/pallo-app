@@ -12,6 +12,9 @@ describe('editsOfParts', () => {
   it('대문자 · 문장부호만 바뀐 건 빼요 · 줄임말 \' 는 남겨요', () => {
     expect(editsOfParts([{ t: 'can', fix: 'Can' }, { t: 'dont', fix: "don't" }])).toEqual(["dont → don't"]);
   });
+  it('문장부호만 바뀐 조각은 줄을 만들지 않아요 (Really… → Really? · 。 → ？ · 2026-12-09 리뷰)', () => {
+    expect(editsOfParts([{ t: 'Really…', fix: 'Really?' }, { t: '。', fix: '？' }, { t: 'ok;', fix: 'ok:' }])).toEqual([]);
+  });
   it('일본어 문장부호도 빼요', () => {
     expect(editsOfParts([{ t: 'わ', fix: 'は' }, { t: 'です。', fix: 'ですか？' }])).toEqual(['わ → は', 'です → ですか']);
   });

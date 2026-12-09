@@ -232,6 +232,20 @@ const SCENE_NAT: [RegExp, string][] = [
   [/\bcan you\b/i, 'Could you'],
   [/^\s*how much\?*$/i, 'How much is it?'],
 ];
+/**
+ * 첫 문장이 끝나는 자리 — . ! ? 뒤가 빈칸이거나 글 끝일 때만 (2.5 kg · Mr. Kim · 말줄임 ... 은 문장 끝이 아니에요).
+ * 없으면 글 끝
+ */
+const ABBR = /\b(?:mr|mrs|ms|dr|st|no|vs|etc)$/i;
+export function firstSentenceEnd(s: string) {
+  const re = /[.!?]+(?=\s|$)/g;
+  for (let m = re.exec(s); m; m = re.exec(s)) {
+    if (/\.\./.test(m[0])) continue;
+    if (m[0] === '.' && ABBR.test(s.slice(0, m.index))) continue;
+    return m.index + m[0].length;
+  }
+  return s.length;
+}
 export function sceneNatural(text: string): string | null {
   if (isJaText(text)) return jaNatural(text);
   let out = text.replace(/[’]/g, "'").trim();
@@ -245,7 +259,7 @@ export function sceneNatural(text: string): string | null {
   out = out.charAt(0).toUpperCase() + out.slice(1);
   // 부탁하는 말(Could …)은 그 첫 문장만 물음표로 — 뒤 문장까지 '… look outside?' 가 되던 일 (2026-12-09)
   if (/^could\b/i.test(out)) {
-    const ask = out.match(/^[^.!?]*[.!?]?/)?.[0] ?? out;
+    const ask = out.slice(0, firstSentenceEnd(out));
     out = ask.replace(/[.!]?$/, '?').replace(/\?\?$/, '?') + out.slice(ask.length);
   }
   if (!/[.!?]$/.test(out)) out += '.';

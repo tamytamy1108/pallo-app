@@ -1379,7 +1379,24 @@ SCENARIOS.push({
     ['wait', 1500],
     ['shot', 'fix'],
   ],
-  expect: [['text', 'Can I have a window seat?'], ['text', 'windo → window'], ['noText', 'seet? → seat?'], ['noText', 'look outside?'], ...BASIC],
+  expect: [['text', 'Can I have a window seat?'], ['text', 'windo → window'], ['text', 'seet → seat'], ['noText', 'seet? → seat?'], ['noText', 'look outside?'], ...BASIC],
+});
+// 대문자만 다른 답(can i go)엔 바른 문장 칸 없이 — 레슨 대화(samePlain)와 같아요 (2026-12-09 리뷰)
+SCENARIOS.push({
+  id: 'story-sitmap-talk-caseonly-en',
+  title: '(스토리) AI 미션 대화: 대문자만 다른 답엔 바른 문장 칸이 안 떠요',
+  story: 'pages-scene-step--talk-lv',
+  widths: [390],
+  steps: [
+    ['wait', 3500],
+    ['tap', '쓰기', { wait: 600 }],
+    ['type', 'can i have a window seat please'],
+    ['tap', '보내기', { wait: 1500 }],
+    ['untilText', '자연스럽게 말하기', 20000],
+    ['wait', 1500],
+    ['shot', 'caseonly'],
+  ],
+  expect: [['noText', '바른 문장'], ...BASIC],
 });
 
 // ---- 동아리 채팅 날짜 알약 아래 (2026-12-09 사용자 '갭 차이가 너무 심해') ----

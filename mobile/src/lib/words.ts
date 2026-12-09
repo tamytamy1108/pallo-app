@@ -687,15 +687,17 @@ export function fixSentence(text: string, known: string[]): FixPart[] {
 }
 
 /**
- * 고칠 곳이 있으면 첫 글자도 대문자로 — 바른 문장이 'can I have …' 처럼 소문자로 시작하던 일 (2026-12-09).
- * 대문자만 다른 답(yes)엔 바른 문장을 따로 띄우지 않아요. W = 빈칸을 뺀 낱말 조각 (조각을 그대로 고쳐요)
+ * 고칠 곳이 있으면 첫 낱말 첫 글자도 대문자로 — 바른 문장이 'can I have …' 처럼 소문자로 시작하던 일 (2026-12-09).
+ * 다른 고칠 곳이 없으면 그대로예요 (대문자만으로 고칠 곳을 만들지 않아요). W = 빈칸을 뺀 낱말 조각 (조각을 그대로 고쳐요).
+ * 문장부호만 있는 앞 조각(...)은 건너뛰고, 숫자로 시작하는 낱말(3pm · 2nd)은 그대로 — 낱말 가운데 글자를 올리지 않아요
  */
 export function capFirstWhenFixed(W: { t: string; fix?: string }[]) {
-  const first = W[0];
-  if (!first || !W.some((p) => p.fix != null)) return;
+  if (!W.some((p) => p.fix != null)) return;
+  const first = W.find((p) => /[A-Za-z0-9\u00C0-\u024F]/.test(p.fix ?? p.t));
+  if (!first) return;
   const t = first.fix ?? first.t;
-  const k = t.search(/[A-Za-z]/);
-  if (k >= 0 && /[a-z]/.test(t[k])) first.fix = t.slice(0, k) + t[k].toUpperCase() + t.slice(k + 1);
+  const m = t.match(/^([^A-Za-z0-9\u00C0-\u024F]*)([a-z\u00DF-\u00FF])/);
+  if (m) first.fix = m[1] + m[2].toUpperCase() + t.slice(m[0].length);
 }
 
 /** 고친 문장 한 줄 (저장용) */
