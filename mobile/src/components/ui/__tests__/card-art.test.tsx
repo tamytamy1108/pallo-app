@@ -171,6 +171,16 @@ describe('카드 문구 한 줄 한도 (폭 기준 · 2026-12-07)', () => {
     await fireEvent.changeText(screen.getByLabelText('카드 문구 첫 줄'), 'WALKING da');
     expect((onChange.mock.calls[0][0] as MadeCard).words[0]).toBe('WALKING D');
   });
+
+  it('챌린지 칸: 한글도 쳐져요 (사용자 2026-12-09 — 한글이 다 빠져 안 쳐졌어요)', async () => {
+    const onChange = jest.fn();
+    const card: MadeCard = { color: CARD_COLORS[0].hex, words: ['', ''], design: 'stripe' };
+    await render(<CardMaker value={card} onChange={onChange} hasPhoto={false} example={['MY', 'CHALLENGE']} square clean={cleanChallengeCardWord} maxLength={9} />);
+    await fireEvent.changeText(screen.getByLabelText('카드 문구 첫 줄'), 'ㄱ');
+    expect((onChange.mock.calls[0][0] as MadeCard).words[0]).toBe('ㄱ');
+    await fireEvent.changeText(screen.getByLabelText('카드 문구 첫 줄'), '매일 걷기');
+    expect((onChange.mock.calls[1][0] as MadeCard).words[0]).toBe('매일 걷기');
+  });
 });
 
 describe('카드 만들기 안내 (사용자 요청 2026-12-08)', () => {
@@ -185,9 +195,9 @@ describe('카드 만들기 안내 (사용자 요청 2026-12-08)', () => {
     expect(screen.queryByText('작은 칸에는 첫 줄만 보여요')).toBeNull();
   });
 
-  it('챌린지(영어 대문자만): 한 줄 최대 9자 · 작은 칸 첫 줄 안내', async () => {
+  it('챌린지: 한 줄 최대 영문 9자 · 한글 6자 · 작은 칸 첫 줄 안내', async () => {
     await render(<CardMaker value={card} onChange={() => {}} hasPhoto={false} example={['MY', 'CHALLENGE']} square clean={cleanChallengeCardWord} maxLength={9} firstLineOnly />);
-    expect(screen.getByText('최대 9자')).toBeTruthy();
+    expect(screen.getByText('최대 영문 9자 · 한글 6자')).toBeTruthy();
     expect(screen.getByText('작은 칸에는 첫 줄만 보여요')).toBeTruthy();
   });
 

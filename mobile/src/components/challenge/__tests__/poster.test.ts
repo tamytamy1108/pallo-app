@@ -51,9 +51,19 @@ describe('챌린지 카드 문구 칸 (cleanChallengeCardWord)', () => {
     ['스페인어 글자도 받아요 (소문자는 대문자로)', '¡vamos! año éxito', '¡VAMOS! AÑO ÉXITO'],
     ['물음표 짝', '¿listos?', '¿LISTOS?'],
     ['영어 · 숫자는 그대로', 'walk 30 min', 'WALK 30 MIN'],
-    ['한글 · 일본어 · 이모지는 빼요', '영어ABC日本🔥', 'ABC'],
+    ['한글 · 일본어 · 한자도 받아요 (2026-12-09)', '매일 walk 日本ごはん', '매일 WALK 日本ごはん'],
+    ['한글 치는 중 낱자도 받아요 (조합이 되게)', 'ㄱㅏ각', 'ㄱㅏ각'],
+    ['이모지는 빼요', '걷기🔥', '걷기'],
+    ['일본어 자판으로 치는 중: 줄 끝 읽기 로마자는 그대로 (あS 가 되면 변환이 안 돼요)', 'go 朝ごはn', 'GO 朝ごはn'],
+    ['안드로이드 전각 로마자 읽기도 그대로', 'あさごはんｄ', 'あさごはんｄ'],
+    ['가나가 없는 줄 끝 로마자는 대문자로', 'ごはん walk', 'ごはん WALK'],
   ])('%s', (_, input, want) => {
     expect(cleanChallengeCardWord(input)).toBe(want);
+  });
+
+  it('칸을 떠날 때(done)는 남은 읽기 로마자도 대문자로 · 전각은 빼요', () => {
+    expect(cleanChallengeCardWord('ごはんwalk', true)).toBe('ごはんWALK');
+    expect(cleanChallengeCardWord('あさごはんｄ', true)).toBe('あさごはん');
   });
 });
 

@@ -86,7 +86,7 @@ const KST_MS = 9 * 60 * 60 * 1000;
  * 서버가 지난 시작일로 막거나(400) 하루 밀린 기간으로 열렸어요
  */
 const kstIsoAfter = (off: number) => new Date(Date.now() + KST_MS + off * 864e5).toISOString().slice(0, 10);
-/** 카드 문구 칸: 영어 · 스페인어 대문자 · 숫자 · 몇 가지 기호만 (data/challenge cleanChallengeCardWord) */
+/** 카드 문구 칸: 영어 · 스페인어 대문자 · 숫자 · 몇 가지 기호 · 한글 · 일본어 (data/challenge cleanChallengeCardWord) */
 const cleanPw = cleanChallengeCardWord;
 
 /**

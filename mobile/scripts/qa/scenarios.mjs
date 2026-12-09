@@ -1093,11 +1093,23 @@ SCENARIOS.push({
   expect: [['js', `(() => { const v = document.querySelector('[aria-label="챌린지 이름"]').value; return v === '아침 운동' ? true : '이름 칸: ' + JSON.stringify(v); })()`]],
 });
 
+// ---- 챌린지 카드 문구에 한글 (사용자 2026-12-09: 한글이 하나도 안 쳐졌어요 — 영문만 받던 칸) ----
+SCENARIOS.push({
+  id: 'flow-ime-challenge-card',
+  title: '챌린지 열기 · 대표 카드 문구에 한글(매일 걷기 / 30분)을 자판처럼 조합해서 치면 그대로 · 미리보기 칸 안',
+  who: 'linked',
+  path: '/challenge/new',
+  widths: [390],
+  steps: [['wait', 1500], ['ime', '카드 문구 첫 줄', '매일 걷기'], ['ime', '카드 문구 둘째 줄', '30분'], ['wait', 600], ['js', `document.querySelector('[data-testid="card-maker-pv"]')?.scrollIntoView({ block: 'center' })`], ['wait', 400], ['shot', 'card']],
+  expect: [cardValues('매일 걷기', '30분'), ['text', '최대 영문 9자 · 한글 6자'], ['textInside', 'card-maker-pv', { border: 2 }], ['noClipped', { within: 'card-maker-' }], ...BASIC],
+});
+
 // ---- 한글 조합 입력 둘러보기 (2026-12-07): 화면마다 보이는 글 칸 전부에 '아침' 을 자판처럼 쳐서 '앞 글 + 아침' 인지 ----
 // 한글을 안 받는 칸(영문만)은 allowFilter 에 칸 이름을 적어요
 // [이름, 사람, 주소, 칸이 보일 때까지 누를 것, 한글 안 받는 칸] — 글쓰기(/compose)는 사진을 고른 뒤에야 글 칸이 나와 빼요 · 자주 묻는 질문은 글 칸이 없어요
 const IME_SCREENS = [
-  ['challenge-new', 'linked', '/challenge/new', [], ['카드 문구 첫 줄', '카드 문구 둘째 줄']],
+  // 챌린지 카드 문구도 한글을 받아요 (사용자 2026-12-09 — 전엔 영문만이라 한글이 안 쳐졌어요)
+  ['challenge-new', 'linked', '/challenge/new', [], []],
   ['club-new', 'linked', '/club/new'],
   ['meet-new', 'linked', '/meet/new'],
   ['event-propose', 'linked', '/events/propose'],
