@@ -177,7 +177,7 @@ const withNavigationBarLikeApp = (config) =>
 
 module.exports = ({ config }) => {
   assertProductionReady();
-  return withNavigationBarLikeApp(withUncompressedFonts(withFirebase(withKakao(withExpoViewKeepRules(config))));
+  return withNavigationBarLikeApp(withUncompressedFonts(withFirebase(withKakao(withExpoViewKeepRules(config)))));
 };
 module.exports.productionProblems = productionProblems;
 module.exports.setNavigationBarLikeApp = setNavigationBarLikeApp;

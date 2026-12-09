@@ -4,6 +4,7 @@
  */
 import type { Mission } from '@/data/situation-content';
 import { fixJa, jaNatural } from '@/lib/ja-fix';
+import { isKnownWord } from '@/lib/en-words';
 import { isJaText } from '@/lib/study-lang';
 import { diffWords } from '@/lib/talk';
 import { capFirstWhenFixed, COMMON_WORDS, fitsFlow, fixFlow, grammarFix, neighbours, REAL_WORDS, unreadable, unreadableWhy } from '@/lib/words';
@@ -133,7 +134,8 @@ export function fixParts(text: string, dict: Set<string>, pairs?: ReadonlySet<st
     // 진짜 낱말(REAL_WORDS: oat · quiet …)은 오타로 고치지 않아요
     const stemKnown = [/s$/, /es$/, /ed$/, /d$/, /ing$/, /ly$/].some((re) => re.test(lc) && dict.has(lc.replace(re, ''))) || dict.has(lc.replace(/ing$/, 'e')) || dict.has(lc.replace(/ies$/, 'y'));
     // 세 글자 낱말은 고치지 않아요 — sky → say 처럼 맞는 낱말을 틀리게 바꾸던 일 (2026-12-03)
-    if (lc.length < 4 || dict.has(lc) || REAL_WORDS.has(lc) || stemKnown || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
+    // 흔한 영어 낱말(isKnownWord)도 그대로 — near → hear · station → situation 으로 바꾸던 일 (2026-12-09)
+    if (lc.length < 4 || dict.has(lc) || REAL_WORDS.has(lc) || stemKnown || isKnownWord(lc) || (/^[A-Z]/.test(c) && k > 0) || /\d/.test(c)) return;
     const lim = lc.length > 6 ? 2 : 1;
     const nb = neighbours(W, k);
     // 거리 → 같은 거리면 앞뒤 낱말과 이어지는 것 (window 다음 seat · 문장 흐름 2026-12-09)

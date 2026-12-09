@@ -90,6 +90,9 @@ describe('fixParts (영어 고치기)', () => {
     expect(fixedText(fixParts('a bed shet', d))).toBe('A bed shot');
     expect(fixedText(fixParts('a bed shet', d, pairsOf(['a bed sheet'])))).toBe('A bed sheet');
   });
+  it('흔한 낱말은 사전에 없어도 그대로 (near → hear · station → situation 이 되던 일 · 2026-12-09)', () => {
+    expect(fixedText(fixParts('a hotel near the station', dict))).toBe('a hotel near the station');
+  });
   it('want 뒤 빠진 to · 숫자 뒤 복수 (문장 흐름)', () => {
     expect(fixedText(fixParts('i want check two bag', dict))).toBe('I want to check two bags');
   });

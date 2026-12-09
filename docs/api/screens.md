@@ -1150,6 +1150,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 자주 묻는 질문 (찾기 · 칩 · 펼침) | GET /faq {categories, items} | existing | api/support.ts fetchFaq |
 | 내 지점 전화 (내 지점 먼저, 없으면 번호 적은 첫 지점 · 번호가 없으면 줄 없음) | GET /me/branch-guides (phone) | existing | api/use-branch-guide.ts useMyBranchContact |
 | 1:1 문의하기 (분류 · 내용 5~2000자) | POST /me/inquiries | existing | api/support.ts createInquiry |
+| 버그 보고 보내기 (?view=bug) — 진단 정보 자동 첨부 (앱 버전 · 기기 · 크래시 난 화면 · 오류). 크래시 화면 '버그 보고하기' 에서 오면 그 화면 · 오류도 (2026-12-09) | POST /me/inquiries (kind=BUG_REPORT · diagnostics) | existing | api/support.ts createInquiry · bugReportDiagnostics |
 | 내 문의 (답변 대기 · 완료) — 버그 보고(?view=bug)는 보낸 내용만 보여요: 답변 상태 · 관리자 답변은 안 그려요 (2026-11-28) | GET /me/inquiries | existing | api/support.ts fetchMyInquiries |
 
 기기에만 저장 (API 없음): [도움이 됐어요] (지금 토스트만) · 카카오톡 상담(채널 링크).
