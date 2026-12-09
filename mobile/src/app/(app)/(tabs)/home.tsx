@@ -21,7 +21,7 @@ import { InviteSheet } from '@/components/home/invite-sheet';
 import { LaunchPopup } from '@/components/home/launch-popup';
 import { LinkAdminDev } from '@/components/home/link-admin-dev';
 import { LinkRejectedPopup } from '@/components/home/link-rejected-popup';
-import { LoungePreview } from '@/components/home/lounge-preview';
+import { LoungePreview, setLoungePreviewOnScreen } from '@/components/home/lounge-preview';
 import { useUnreadCount } from '@/components/home/noti-state';
 import { NoticeStrip } from '@/components/home/notice-strip';
 import { QrScanner } from '@/components/home/qr-scanner';
@@ -72,6 +72,14 @@ export default function HomeScreen() {
   const mapY = useRef(0);
   const mapH = useRef(0);
   const viewH = useRef(0);
+  /** 라운지 미리보기 자리 · 지금 스크롤 자리 — 미리보기가 화면 밖이면 카드 넘기기를 쉬어요 (lounge-preview) */
+  const previewY = useRef(0);
+  const previewH = useRef(0);
+  const scrollY = useRef(0);
+  const showPreviewOnScreen = () => {
+    const y = scrollY.current;
+    setLoungePreviewOnScreen(y + viewH.current > previewY.current && y < previewY.current + previewH.current);
+  };
 
   // 출석: 시트(사전 출석 · 출석 · 완료) → QR 스캐너 (프로토타입 openSheet · openScanner). 오늘 내 수업은 서버 GET /me/courses/today
   const today = useTodayCourses();
@@ -197,13 +205,18 @@ export default function HomeScreen() {
         refreshControl={pull.refreshControl} onScrollBeginDrag={pull.onScrollBeginDrag} onScrollEndDrag={pull.onScrollEndDrag}
         ref={scroll}
         contentContainerStyle={styles.body}
-        onLayout={(e) => (viewH.current = e.nativeEvent.layout.height)}
-        // 스터디 맵 카드가 화면 밖으로 나가면 카드 장식 움직임을 멈춰요 (스크롤이 부드럽게)
+        onLayout={(e) => {
+          viewH.current = e.nativeEvent.layout.height;
+          showPreviewOnScreen();
+        }}
+        // 스터디 맵 카드 · 라운지 미리보기가 화면 밖으로 나가면 그 움직임을 멈춰요 (스크롤이 부드럽게)
         onScroll={(e) => {
           pull.onScroll(e);
           keepY(e.nativeEvent.contentOffset.y);
           const y = e.nativeEvent.contentOffset.y;
+          scrollY.current = y;
           setDecoOnScreen(y + viewH.current > mapY.current && y < mapY.current + mapH.current);
+          showPreviewOnScreen();
         }}
         scrollEventThrottle={64}>
         {/* 칸마다 조금씩 늦게 아래에서 올라와요 (프로토타입 .rise · 0 / .04 / .06 / .1 / .14 / .26초) */}
@@ -260,7 +273,15 @@ export default function HomeScreen() {
           )}
         </Appear>
         {loungeOn ? (
-          <Appear everyFocus kind="rise" delay={260}>
+          <Appear
+            everyFocus
+            kind="rise"
+            delay={260}
+            onLayout={(e) => {
+              previewY.current = e.nativeEvent.layout.y;
+              previewH.current = e.nativeEvent.layout.height;
+              showPreviewOnScreen();
+            }}>
             <LoungePreview />
           </Appear>
         ) : null}

@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { memo, type ReactNode, startTransition, useCallback, useEffect, useMemo, useRef, useState, useDeferredValue } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, ActivityIndicator, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -31,6 +31,9 @@ import { Colors, Spacing, TabHeadTop, TabScrollEnd, EMPTY_PAD } from '@/constant
 import { ALL_SUBS, type AbroadPerson, branchOk, COM_SUBS, type FeedItem, LG_TABS, type LoungeTab, TRIP_SUBS } from '@/data/lounge';
 import { setAllSub, setBranches, setComSub, setLoungeTab, setTripMode, useLounge } from '@/data/lounge-store';
 import { EASE } from '@/lib/motion';
+import { noteTouch } from '@/lib/quiet';
+import { useQuietStep } from '@/lib/quiet-step';
+import { TabFocusContext, useTabVisible } from '@/lib/tab-focus';
 import { useTabScrollMemory } from '@/lib/tab-reselect';
 import { useCenterChip } from '@/lib/center-chip';
 import { useHideOnScroll } from '@/components/ui/hide-on-scroll';
@@ -43,9 +46,12 @@ import { usePullRefresh } from '@/components/ui/pull-refresh';
  */
 /** 비회원이 볼 수 있는 탭 아래 높이 — 글 3~4개쯤 충분히 구경한 뒤에 잠겨요 (2026-12-07 사용자: 더 내려가서 막기 · 전에는 720) */
 const LOUNGE_PEEK = 2000;
-/** 라운지가 뜬 뒤 다른 탭을 미리 그리기 시작하는 때 · 탭 사이 간격 (한꺼번에 그리면 스크롤이 잠깐 멈춰요) */
-const PREWARM_MS = 900;
-const PREWARM_STEP_MS = 350;
+/**
+ * 다른 탭 미리 그리기: 앞 탭을 그린 뒤 이만큼 지나고, 화면을 이만큼 안 만졌을 때 하나씩.
+ * 한꺼번에 그리면(예전: 라운지가 뜨고 2초 안에 다) 숨은 탭의 목록 받기 · 그리기가 누르기 · 스크롤과 겹쳐 버벅였어요 (2026-12-09)
+ */
+const PREWARM_STEP_MS = 1200;
+const PREWARM_QUIET_MS = 1200;
 
 export default function LoungeScreen() {
   const pull = usePullRefresh();
@@ -95,17 +101,14 @@ export default function LoungeScreen() {
   const onMakeTrip = useCallback(() => guardMember(() => setSheet('trip'), '동행을 구하려면'), [setSheet]);
   const onRegAbroad = useCallback(() => guardMember(() => setSheet('abroad'), '내 카드를 올리려면'), [setSheet]);
 
-  // 그려 둔 탭: 지금 탭 + 한 번 연 탭. 라운지가 뜬 뒤 나머지 탭도 하나씩 미리 그려 둬요 (처음 누를 때도 바로 바뀌게)
+  // 그려 둔 탭: 지금 탭 + 한 번 연 탭. 라운지를 보는 동안 화면을 잠깐 안 만질 때 나머지 탭도 하나씩 미리 그려 둬요 (처음 누를 때도 바로 바뀌게)
   const [mountedTabs, setMountedTabs] = useState<LoungeTab[]>(() => [tab]);
   if (!mountedTabs.includes(shownTab)) setMountedTabs([...mountedTabs, shownTab]);
-  useEffect(() => {
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    LG_TABS.forEach(([k], i) => {
-      // 미리 그리기는 급하지 않은 일로 — 그리는 중에 탭을 누르면 누른 쪽이 먼저예요
-      timers.push(setTimeout(() => startTransition(() => setMountedTabs((m) => (m.includes(k) ? m : [...m, k]))), PREWARM_MS + i * PREWARM_STEP_MS));
-    });
-    return () => timers.forEach(clearTimeout);
-  }, []);
+  const focused = useIsFocused();
+  const toWarm = LG_TABS.find(([k]) => !mountedTabs.includes(k))?.[0];
+  // 다른 아래 탭에 가 있는 동안은 쉬어요 (그 탭을 그리는 일과 겹치지 않게) — 돌아오면 이어서.
+  // 미리 그리기는 급하지 않은 일로 — 그리는 중에 탭을 누르면 누른 쪽이 먼저예요
+  useQuietStep(focused, toWarm, (k) => startTransition(() => setMountedTabs((m) => (m.includes(k) ? m : [...m, k]))), { stepMs: PREWARM_STEP_MS, quietMs: PREWARM_QUIET_MS });
 
   // 탭을 바꾸면 새 내용이 그 방향(오른쪽 탭이면 오른쪽에서)으로 살짝 밀려 들어와요
   const [slideDir, setSlideDir] = useState(0);
@@ -123,6 +126,8 @@ export default function LoungeScreen() {
     pull.onScroll(e);
     keepY(e.nativeEvent.contentOffset.y);
     const y = e.nativeEvent.contentOffset.y;
+    // 손을 뗀 뒤 미끄러지는 동안도 '만지는 중' — 그동안은 숨은 탭을 미리 그리지 않아요
+    noteTouch();
     fab.onScroll(e.nativeEvent);
     if (y > 360 !== scrolled) setScrolled(y > 360);
     checkScrollLock('lounge');
@@ -332,12 +337,16 @@ function TabSwap({ dir, active, children }: { dir: number; active: boolean; chil
     was.current = active;
   }, [active, still, dir, p]);
   const st = useAnimatedStyle(() => ({ opacity: p.get(), transform: [{ translateX: (1 - p.get()) * 20 * dir }] }));
+  // 숨은 탭 안의 반복 움직임(캐릭터 깜빡임 등)은 쉬어요 — 아래 탭과 같은 TabFocusContext (보이면 그 자리에서 이어서)
+  const tabVisible = useTabVisible();
   // 숨은 탭은 겹쳐서 투명하게만 둬요 (자리 차지 X · 누름 X · 화면 읽기 X).
   // display: none 으로 숨기면 새 구조(Fabric)는 숨긴 탭의 화면 조각을 통째로 내렸다가 보일 때 다시 만들어요 —
   // 탭을 바꿀 때마다 카드 · 사진 · 지도를 처음부터 다시 띄우고, 너비 0 → 진짜 너비로 onLayout 이 다시 돌아서 버퍼링처럼 멈췄어요 (2026-11-26)
   return (
     <View style={!active && styles.hiddenTab} pointerEvents={active ? 'auto' : 'none'} accessibilityElementsHidden={!active} importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}>
-      <Animated.View style={st}>{children}</Animated.View>
+      <TabFocusContext value={active && tabVisible}>
+        <Animated.View style={st}>{children}</Animated.View>
+      </TabFocusContext>
     </View>
   );
 }
