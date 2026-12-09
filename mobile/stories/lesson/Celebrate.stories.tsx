@@ -60,6 +60,8 @@ const sessionAt = (lv: number, unit: number, courseNo: number, courseTotal: numb
   onNext: undefined,
   result: { correct: 0, total: 0, points: 10, goalDone: 2, goalTotal: 2, tier: 'session' as const, lv, title: `${unit}과 완료!`, sub: '10단계를 다 했어요', courseNo, courseTotal, where: lv3Where('dddd', 'ddd', 'ddn', '복습 3/3', 'Before / After') },
 });
+/** 일본어 과 완료 — 제목이 일본어 응원('Tammyさん、おつかれさま！' …)이에요. 띄어쓰기가 없어 한 낱말이라, 길면 줄 안에서 두 줄로 (화면 밖으로 안 나가요 · 검사 story-celebrate-ja-title) */
+export const SessionJaTitle: Story = { args: sessionAt(10, 1, 1, 18) };
 /** Lv.0 하늘 · 첫 과 (아침 · 짧은 장면) */
 export const SessionSkyFirst: Story = { args: sessionAt(0, 1, 1, 16) };
 /** Lv.0 하늘 · 10과 (노을 무렵 · 큰 장면) */

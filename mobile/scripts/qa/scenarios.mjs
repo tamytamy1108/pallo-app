@@ -2015,3 +2015,23 @@ if (ATTEND_TODAY) {
     },
   );
 }
+
+// ---- 일본어 과 완료 축하 제목 (2026-12-09 전체 점검: 'Tammyさん、やったね！' 가 화면 오른쪽 끝을 넘었어요) ----
+SCENARIOS.push({
+  id: 'story-celebrate-ja-title',
+  title: "(스토리) 일본어 과 완료 축하: 띄어쓰기 없는 긴 제목('Tammyさん、おつかれさま！')도 화면 밖으로 안 나가고 줄 안에서 두 줄로",
+  story: 'lesson-celebrate--session-ja-title',
+  widths: [360, 390, 430],
+  steps: [['wait', 2500]],
+  // 장면(구름 · 종이비행기)은 일부러 화면 밖까지 그려서 noOverflowX 대신 제목 글자만 재요: 오른쪽 끝이 화면 여백(16) 안
+  expect: [
+    ['text', 'AMAZING,'],
+    [
+      'js',
+      `(() => { const c = document.querySelector('[data-testid="celebrate"]'); if (!c) return '축하 화면이 없어요'; const t = [...c.querySelectorAll('div,span')].filter((e) => e.childElementCount === 0 && /さん|かんぺき/.test(e.innerText || '')); if (!t.length) return '일본어 제목을 못 찾았어요'; const bad = t.map((e) => e.getBoundingClientRect()).filter((r) => r.right > innerWidth - 16 || r.left < 0); return bad.length ? '제목이 화면 끝을 넘어요: ' + bad.map((r) => Math.round(r.right)).join(',') + '/' + innerWidth : true; })()`,
+    ],
+    ['noClippedButtons'],
+    ['noBrokenImages'],
+    ['noErrors'],
+  ],
+});
