@@ -1048,6 +1048,31 @@ for (const [key, path] of [['club', '/club/new'], ['meet', '/meet/new'], ['event
     expect: [cardValues('가나다라마바사아', 'MAÑANA ÉXITO'), ['textInside', 'card-maker-pv', { border: 2 }], ['noClipped', { within: 'card-maker-' }]],
   });
 
+// ---- 디자인 고르기 칸 20개는 치기를 멈춘 뒤에 글자가 바뀌어요 (사용자 2026-12-09: 한 글자마다 20장을 다시 그려 느렸어요) ----
+// 큰 미리보기는 치는 대로 바로 · 디자인 칸은 0.3초 쉰 뒤에
+const desWords = (key) => `[...document.querySelectorAll('[data-testid="card-maker-des-${key}"] [data-testid="card-words"]')].map((e) => e.textContent).join('|')`;
+const pvWords = `[...document.querySelectorAll('[data-testid="card-maker-pv"] [data-testid="card-words"]')].map((e) => e.textContent).join('|')`;
+SCENARIOS.push({
+  id: 'flow-card-maker-design-settled',
+  title: '챌린지 열기 · 카드 문구를 치면 큰 미리보기는 바로, 디자인 칸 20개는 멈춘 뒤에 같은 글자로',
+  who: 'linked',
+  path: '/challenge/new',
+  widths: [390],
+  steps: [
+    ['wait', 1500],
+    // 쳐 놓은 글 → 바꾸자마자 큰 미리보기만 새 글, 디자인 칸은 앞 글 그대로
+    typeCard('GO', ''),
+    ['wait', 700],
+    ['js', `(() => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; const el = document.querySelector('input[aria-label="카드 문구 첫 줄"]'); set.call(el, 'RUN'); el.dispatchEvent(new Event('input', { bubbles: true })); })()`],
+    ['wait', 60],
+    ['js', `(() => { const pv = ${pvWords}; const des = ${desWords('stripe')}; return pv.includes('RUN') && des.includes('GO') && !des.includes('RUN') ? true : '치는 중 — 미리보기 ' + pv + ' · 디자인 칸 ' + des; })()`],
+    ['wait', 700],
+    ['js', `document.querySelector('[data-testid="card-maker-pv"]')?.scrollIntoView({ block: 'center' })`],
+    ['shot', 'settled'],
+  ],
+  expect: [['js', `(() => { const des = ${desWords('stripe')}; return des.includes('RUN') ? true : '멈춘 뒤 디자인 칸: ' + des; })()`], ['textInside', 'card-maker-des-', { border: 1.5 }], ...BASIC],
+});
+
 // ---- 챌린지 작은 칸(60 이하)은 만든 카드 첫 줄만 (사용자 결정 2026-12-07 · 동아리 목록 썸네일과 같게) + 카드 만들기에 안내 ----
 SCENARIOS.push({
   id: 'card-small-first-line-challenge',
