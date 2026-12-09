@@ -23,6 +23,7 @@ import { preloadAllAvatarArt, preloadMyAvatar } from '@/components/character/pre
 import { TrialGuideHost } from '@/components/common/trial-guide';
 import { TutorialHost } from '@/components/tutorial/tutorial-host';
 import { DevNotch } from '@/components/dev-notch';
+import { AppCrash, ScreenCrash } from '@/components/ui/crash-view';
 import { StartCurtainHost } from '@/components/ui/start-burst';
 import { ErrorState } from '@/components/ui/state-view';
 import { TightTopInsets } from '@/components/ui/safe-area';
@@ -46,6 +47,9 @@ blockWebImageDrag();
 // 웹(아이폰): 작은 글자 입력 칸을 누를 때 화면이 저절로 확대돼 양옆 여백이 잘리지 않게
 blockWebInputZoom();
 
+
+/** 바깥 틀(이 파일) 자체가 그리다 죽으면 — 화면 하나가 죽는 건 아래 Stack 의 unstable_screenErrorBoundary(ScreenCrash) 가 받아요 */
+export const ErrorBoundary = AppCrash;
 
 /**
  * 가장 바깥 틀: 글꼴과 로그인 상태가 정해진 뒤 화면을 보여 줘요.
@@ -119,7 +123,8 @@ function RootNavigator() {
             <ErrorState message={apiErrorMessage(session.error)} onRetry={session.retry} />
           </View>
         ) : (
-          <Stack screenOptions={STACK_OPTIONS}>
+          // 화면을 그리다 예외가 나면 그 화면 자리에만 ScreenCrash 를 보여 줘요 — 안쪽 Stack · 탭의 화면까지 전부 (components/ui/crash-view)
+          <Stack screenOptions={STACK_OPTIONS} unstable_screenErrorBoundary={ScreenCrash}>
             <Stack.Protected guard={session.status === 'signedOut'} redirectTo={entry}>
               <Stack.Screen name="(auth)" options={SCREEN.fade} />
             </Stack.Protected>

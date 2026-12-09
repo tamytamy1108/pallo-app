@@ -2,12 +2,13 @@
  * 고객센터 API (api-inventory 93 · 94) — 백엔드 `MobileFaqController` · `MobileUserInquiryController` (`/app/api/v2`).
  * - GET  /faq            자주 묻는 질문 (노출 중인 분류 칩 + FAQ 전부) — 찾기 · 분류 거르기는 앱이 해요 (수십 건이라 한 번에)
  * - GET  /me/inquiries?kind=   내 1:1 문의 · 버그 보고 (최신 순) — 화면마다 자기 종류만 받아요
- * - POST /me/inquiries   보내기 { categoryCode | null(기타), content 5~2000자, kind } → 201 + 만든 문의. 고를 수 없는 분류면 400
+ * - POST /me/inquiries   보내기 { categoryCode | null(기타), content 5~2000자, kind, diagnostics?(버그 보고만) } → 201 + 만든 문의. 고를 수 없는 분류면 400
  * 1:1 문의 답변은 본사가 app-hub 'FAQ 관리 › 사용자 문의 확인' 에서 달아요. 버그 보고는 'FAQ 관리 › 버그 보고 확인' 에서
  * 본사가 확인하고 직원끼리 댓글을 남겨요 — 보낸 사람에겐 확인 여부 · 댓글이 내려오지 않아요.
  * 가짜 서버는 data/account 의 MOCK_FAQ · 이 파일의 mockInquiries 를 읽고 써요.
  */
 import { MOCK_FAQ, MOCK_FAQ_CATEGORIES } from '@/data/account';
+import { deviceDiagnostics } from '@/lib/device-info';
 
 import { http } from './client';
 import { apiConfig } from './config';
@@ -45,7 +46,32 @@ export type Inquiry = {
   answeredAt: string | null;
 };
 
-export type InquiryCreate = { categoryCode: string | null; content: string; kind: InquiryKind };
+/**
+ * 버그 보고 진단 정보 — 앱이 자동으로 실어 보내요(직원만 봐요 · 응답에는 안 내려와요). 긴 값은 서버가 잘라요(거절 안 함).
+ * sourceRoute · errorMessage 는 크래시 화면의 '버그 보고하기' 로 들어왔을 때만, crashEventId 는 크래시 수집 도구(Sentry)를 붙인 뒤에.
+ */
+export type BugReportDiagnostics = {
+  sourceRoute: string | null;
+  errorMessage: string | null;
+  appVersion: string | null;
+  platform: string;
+  osVersion: string | null;
+  deviceModel: string | null;
+  crashEventId: string | null;
+};
+
+/** 크래시 화면에서 버그 보고로 들어올 때 넘기는 값 — 죽은 화면 주소와 오류 메시지 (components/ui/crash-view) */
+export type CrashContext = { route: string; error: string | null };
+
+/** 크래시 화면 → 버그 보고로 넘기는 오류 메시지 길이 — 화면 주소(쿼리)에 실려서 짧게. 서버 칸은 500자 */
+export const CRASH_ERROR_PARAM_MAX = 300;
+
+/** 버그 보고에 실을 진단 정보 — 이 기기 · 앱 값 + 크래시 화면에서 왔으면 그 화면 · 오류 */
+export function bugReportDiagnostics(crash: CrashContext | null): BugReportDiagnostics {
+  return { ...deviceDiagnostics(), sourceRoute: crash?.route ?? null, errorMessage: crash?.error ?? null, crashEventId: null };
+}
+
+export type InquiryCreate = { categoryCode: string | null; content: string; kind: InquiryKind; diagnostics?: BugReportDiagnostics };
 
 /* ───────── 가짜 서버 ───────── */
 
