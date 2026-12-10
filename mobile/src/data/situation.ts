@@ -90,7 +90,8 @@ export function sceneListenItems(scene: Scene, c: SceneContent | null | undefine
   const mis = lv == null ? [] : c.flow.mis.flatMap((m) => (m.lv[lv] ? [{ en: m.lv[lv], ko: m.kos[lv] ?? m.ko, tag: `${scene.title} 미션` }] : []));
   // KEY 표현도 고른 난이도의 것 (초급 쉬운 표현 · 고급 원어민 표현)
   const expr = lv == null ? c.expr : levelWords(c, lv).expr;
-  return [...mis, ...expr.map(([, ko, ex]) => ({ en: ex, ko, tag: `${scene.title} 표현` })), ...c.rp.lines.map(([en, ko]) => ({ en, ko, tag: `${scene.title} 대화`, who: c.flow.who }))];
+  // 표현 뜻(ko)은 짧은 표현의 뜻이라 긴 예문(ex)과 안 맞아요 — 리스닝 룸은 표현 그대로 읽고 그 뜻을 보여요 (점검 2026-12-11)
+  return [...mis, ...expr.map(([en, ko]) => ({ en, ko, tag: `${scene.title} 표현` })), ...c.rp.lines.map(([en, ko]) => ({ en, ko, tag: `${scene.title} 대화`, who: c.flow.who }))];
 }
 
 /**
