@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Keyboard, Platform, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 

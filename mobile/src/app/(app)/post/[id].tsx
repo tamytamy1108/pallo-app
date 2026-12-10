@@ -1,4 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { router } from '@/lib/router';
 import { Stack } from 'expo-router/js-stack';
 import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';

@@ -1,4 +1,5 @@
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
+import { router } from '@/lib/router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from '@/components/ui/safe-area';

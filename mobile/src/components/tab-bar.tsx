@@ -1,5 +1,6 @@
 import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps, type TabsDescriptor, type TabsSlotRenderOptions } from 'expo-router/ui';
-import { router, useIsFocused, usePathname } from 'expo-router';
+import { useIsFocused, usePathname } from 'expo-router';
+import { router } from '@/lib/router';
 import { memo, type ReactNode, useEffect, useRef, useState } from 'react';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native';

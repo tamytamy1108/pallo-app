@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { router } from '@/lib/router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 

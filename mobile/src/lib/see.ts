@@ -7,7 +7,8 @@
  * 찜한 모임 · 내 모임 · 찜한 챌린지 · 라운지 저장함은 저장함 화면(/me/saved?box=)이에요 — 마이의 같은 줄도 이 화면을 열어요.
  * (예전에는 보던 화면 위에 목록 시트를 띄웠어요)
  */
-import { router, useFocusEffect, type Href } from 'expo-router';
+import { useFocusEffect, type Href } from 'expo-router';
+import { router } from '@/lib/router';
 import { useCallback } from 'react';
 
 import type { ToastAction } from '@/components/ui/toast';

@@ -43,6 +43,7 @@ import { blockWebImageDrag } from '@/lib/web-no-image-drag';
 import { blockWebInputZoom } from '@/lib/web-no-input-zoom';
 import { initSentry } from '@/lib/sentry';
 import { getMyAvatar } from '@/state/avatar';
+import { useLiveRouter } from '@/lib/router';
 
 // 크래시 수집(Sentry)은 맨 먼저 — 아래 준비 중에 나는 예외도 모이게 (DSN 이 없으면 꺼져 있어요 · lib/sentry)
 initSentry();
@@ -87,6 +88,8 @@ export default Sentry.wrap(RootLayout);
  */
 function RootNavigator() {
   const session = useSession();
+  // 전역 router 가 비어도(안드로이드 화면이 새로 만들어질 때) 화면 이동이 되게 지금 뿌리의 router 를 알려 둬요 (lib/router)
+  useLiveRouter();
   // 버튼 '톡' 같은 누르는 소리는 라이브러리 · 학습 화면에서만 (lib/sound-zone)
   useTapSoundZone();
   const [loaded, fontError] = useFonts(FontAssets);

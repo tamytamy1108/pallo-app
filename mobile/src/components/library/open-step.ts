@@ -2,7 +2,8 @@
  * 단계 · 장면 열기 (주소 규칙 한 곳에).
  * Lv.0 → /lesson0/[단계]?lv=0&unit= (왕기초) · Lv.1 · 2 → /lesson/[단계]?lv=&unit= (레슨 A) · Lv.3 · 4 → /lesson34/[단계]?lv=&unit= (레슨 B) · 상황 장면 → /scene/[장면 id] (상황 담당)
  */
-import { router, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
+import { router } from '@/lib/router';
 
 import { openLibrary } from '@/components/library/library-state';
 import { prefetchLessonPhotos } from '@/components/lesson/lesson-photos';

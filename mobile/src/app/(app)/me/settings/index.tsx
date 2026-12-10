@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { ImeTextInput } from '@/components/ui/ime-text-input';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
+import { router } from '@/lib/router';
 import { useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 

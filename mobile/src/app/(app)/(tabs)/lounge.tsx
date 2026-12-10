@@ -1,5 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { router } from '@/lib/router';
 import { memo, type ReactNode, startTransition, useCallback, useEffect, useMemo, useRef, useState, useDeferredValue } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, ActivityIndicator, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';

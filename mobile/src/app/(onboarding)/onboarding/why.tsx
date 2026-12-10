@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 
 import { useOnboardingInfo } from '@/api/use-onboarding';
 import { CardGrid, ReasonCard } from '@/components/onboarding/app-parts';

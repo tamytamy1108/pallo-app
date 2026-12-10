@@ -1,4 +1,5 @@
-import { router, useIsFocused } from 'expo-router';
+import { useIsFocused } from 'expo-router';
+import { router } from '@/lib/router';
 import { joinDots } from '@/lib/join-dots';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';

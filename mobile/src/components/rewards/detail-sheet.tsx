@@ -4,7 +4,8 @@
  * → 진행(칸 · 순위 막대) → 들어오는 아이템 → [닫기] [입어 보기 · 출석하러 가기 · 학습하러 가기].
  * 값은 state/rewards-overview rewardDetail 이 만들고, 여기는 그리기만 해요.
  */
-import { router, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
+import { router } from '@/lib/router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 

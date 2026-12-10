@@ -1,4 +1,5 @@
-import { router, usePathname, type ErrorBoundaryProps } from 'expo-router';
+import { usePathname, type ErrorBoundaryProps } from 'expo-router';
+import { router } from '@/lib/router';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

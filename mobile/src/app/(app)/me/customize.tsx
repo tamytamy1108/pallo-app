@@ -1,4 +1,5 @@
-import { router, useLocalSearchParams, usePreventRemove, useNavigation } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove, useNavigation } from 'expo-router';
+import { router } from '@/lib/router';
 import { Stack } from 'expo-router/js-stack';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
@@ -71,9 +72,9 @@ export default function CustomizeScreen() {
   const sparks = useMySparks().data?.balance;
   const saved = useMyAvatar();
   const own = useOwned();
-  // 화면을 처음 그릴 때 저장한 모습과 카탈로그(가진 것 owned 포함)를 서버에서 다시 받아 둬요 — 카탈로그를 받기 전에는 저장하지 않아요
+  // 화면을 처음 그릴 때 저장한 모습과 카탈로그(가진 것 owned 포함)를 서버에서 다시 받아 둬요
   useFreshMyAvatar();
-  const ownReady = useSyncAvatarCatalog('always');
+  useSyncAvatarCatalog('always');
   // 고를 수 있는 팔로로 = 가입 때와 같은 목록 (GET /asset-catalog pallolos · 노출 · 무료 · 화면 순서) + 내가 가진 그 밖의 몸(숨김 · 유료가 된 지금 몸, 맨 뒤 — 서버가 붙여 줘요) — 바꿔도 스파크는 안 들어요
   const catalog = useAssetCatalog();
   const pallolos = catalog.data?.pallolos ?? [];
@@ -188,7 +189,9 @@ export default function CustomizeScreen() {
       else showWarnToast(apiErrorMessage(e));
     },
   });
-  const busy = keep.isPending || !ownReady;
+  // 카탈로그(가진 것)를 아직 받는 중이어도 저장은 돼요 — 서버가 값을 다시 매겨, 확인받은 것보다 비싸면 409 price_changed 로 막아요(몰래 스파크가 빠지지 않아요).
+  // 전엔 카탈로그를 받을 때까지(느린 서버에서 재시도까지 1분 넘게) 버튼이 아무 말 없이 안 눌려서 '저장하기가 안 돼요'였어요 (테스트 앱 2026-12-10)
+  const busy = keep.isPending;
 
   // 새로 살 게 있으면 바로 저장하지 않고 한 번 물어요 (모자라면 묻지 않고 바로 알려요)
   // 잔액을 아직 못 받았으면 미리 막지 않고 서버 판정(409 insufficient_sparks)에 맡겨요
@@ -481,7 +484,7 @@ export default function CustomizeScreen() {
             {({ pressed }) => (
               <Lift radius={27} x={3} y={3} pressed={pressed && changed} shadow={changed} style={!changed && styles.dim}>
                 <View style={[styles.main, !changed && styles.mainOff]}>
-                  <PText style={[styles.mainT, !changed && styles.mainTOff]}>{cost ? '사고 저장하기' : '저장하기'}</PText>
+                  <PText style={[styles.mainT, !changed && styles.mainTOff]}>{busy ? '저장 중…' : cost ? '사고 저장하기' : '저장하기'}</PText>
                 </View>
               </Lift>
             )}
