@@ -416,7 +416,7 @@ const JA_MALE = /^(Otoya|Hattori|Ichiro|Keita)\b/i;
  * 발음이 애매한 기계 목소리 — 절대 고르지 않아요 (사용자 결정 2026-12-10).
  * 애플 Eloquence(Eddy · Flo · Grandma · Grandpa · Reed · Rocko · Sandy · Shelley)는 끝 낱말을 늘이거나 끊어 읽어요
  * ('Here's your vegetarian meal.' 이 'meal ai' 로 · 승무원 Aiden 이 Reed 였어요). 맥 · 웹의 옛 장난 목소리(Fred · Albert · Zarvox …)도 같아요.
- * Daniel · Samantha · Karen · Tessa · Rishi · Kyoko 같은 보통 목소리만 써요.
+ * 보통 목소리만 써요 — 영어 인물은 Samantha · Daniel 두 목소리 (components/lesson/voice), 일본어는 Kyoko.
  */
 const ROBOTIC_NAME =
   /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Fred|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Junior|Kathy|Organ|Pipe Organ|Princess|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox)\b/i;
@@ -429,7 +429,7 @@ const genderOf = (v: Voice) => (FEMALE.test(v.name) ? 'f' : 'm');
  * 폰마다 음성 엔진(구글 · 삼성 …)과 받아 둔 목소리가 달라서, 이름으로 고른 목소리는 어떤 폰에선 없거나 받는 중이라 소리가 안 났어요
  * (테스트 앱 2026-12-10). 그래서 언어만 보내고, 남자 인물은 높낮이를 낮춰 구분해요 (안드로이드는 높낮이를 바꿔도 깨지지 않아요).
  * voiceFor 가 돌려주는 '@pitch:0.9' 같은 값은 speakNow 가 높낮이로 바꿔요 — 화면 · 리스닝 룸 · 이어 읽기는 목소리 값 그대로 넘기면 돼요.
- * 아이폰 · 웹은 기기 목록에 설치된 목소리만 나와서 이름으로 골라도 늘 있어요 (Samantha · Daniel · Karen · Kyoko …).
+ * 아이폰 · 웹은 기기 목록에 설치된 목소리만 나와서 이름으로 골라도 늘 있어요 (Samantha · Daniel · Kyoko …).
  */
 const PITCH_TAG = '@pitch:';
 /** 안드로이드 남자 인물 높낮이 (여자 · 나 · 기본 읽기는 기본 1). 많이 낮추면 기계음처럼 들려서 조금만 (0.82 → 0.9 · 2026-12-10 점검) */

@@ -240,3 +240,26 @@ describe('발음이 애매한 기계 목소리는 절대 안 골라요 (사용�
     expect(baseVoice('Hello.')).toBeUndefined();
   });
 });
+
+describe('영어 목소리는 Samantha · Daniel 둘만 (사용자 결정 2026-12-10 · Karen 의 go · beef 발음)', () => {
+  beforeAll(() => setOS('ios'));
+  const iosVoice = (name: string, lang: string) => ({ identifier: `com.apple.voice.compact.${lang}.${name}`, name, quality: 'Default', language: lang });
+  const DEVICE = ['Karen|en-AU', 'Tessa|en-ZA', 'Moira|en-IE', 'Rishi|en-IN', 'Samantha|en-US', 'Daniel|en-GB', 'Kyoko|ja-JP'].map((x) => iosVoice(...(x.split('|') as [string, string])));
+  const SAM = 'com.apple.voice.compact.en-US.Samantha';
+  const DAN = 'com.apple.voice.compact.en-GB.Daniel';
+
+  test('나 · 기본 읽기 · 여자 · 성별 모르는 인물은 Samantha, 남자 인물은 Daniel', async () => {
+    await loadVoices(DEVICE);
+    expect(castOf(ME, "I'll have the beef, please.").voice).toBe(SAM);
+    expect(baseVoice('Here you go.')).toBe(SAM);
+    for (const who of ['Lily', 'Sonya', 'Emma', 'Grace', 'Nobody', 'Barista']) expect(castOf(who, 'Here you go.').voice).toBe(SAM);
+    for (const who of ['Aiden', 'Logan', 'Ben', 'Eric', 'Jun']) expect(castOf(who, 'For dinner, we have chicken or beef.').voice).toBe(DAN);
+    expect(castOf('Sakura', '窓側の席をお願いします').voice).toBe('com.apple.voice.compact.ja-JP.Kyoko');
+  });
+
+  test('내 표현함 영어 표현도 Samantha', async () => {
+    await loadVoices(DEVICE);
+    sayExpression('Here you go.');
+    expect(last().opts.voice).toBe(SAM);
+  });
+});
