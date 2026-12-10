@@ -29,7 +29,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
         ["It’s great to finally meet you in person after all those emails.","메일만 주고받다가 드디어 직접 뵙네요.","Hi Lily! It’s great to finally meet you in person after all those emails."],
         ["I’m in charge of the marketing side of the project.","저는 프로젝트 마케팅 쪽을 맡고 있어요.","I’m in charge of the marketing side of the project."],
         ["Shall we get started? We have quite a lot to cover today.","시작할까요? 오늘 다룰 게 꽤 많아요.","Everyone’s here. Shall we get started? We have quite a lot to cover today."],
-        ["My manager should be here shortly, so let’s begin without her.","매니저가 곧 올 테니 먼저 시작하죠.","My manager should be here shortly, so let’s begin without her."],
+        ["My manager is running a bit late, so let’s begin without her.","매니저가 좀 늦는다고 하니 먼저 시작하죠.","My manager is running a bit late, so let’s begin without her."],
         ["Let’s stay in touch and set up another call next week.","계속 연락하고 다음 주에 통화 한 번 더 잡아요.","Thanks for today. Let’s stay in touch and set up another call next week."],
       ],
       bank: [
