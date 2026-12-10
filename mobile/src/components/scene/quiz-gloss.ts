@@ -339,7 +339,7 @@ export const OPT_GLOSS: [word: string, ko: string][] = [
   ['from', '~에서 (출신)'],
   ['gain', '얻다'],
   ['get back from', '~에서 돌아오다'],
-  ['get that', '그걸 받다'],
+  ['get off', '내리다'],
   ['get to', '~에 도착하다'],
   ['getting', '얻는 · 되는'],
   ['getting back', '돌아오는'],

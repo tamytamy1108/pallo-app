@@ -126,7 +126,7 @@ export const CAMPUS_C_SCENES: Record<string, SceneContent> = {
         { t: "남은 시간 묻기", sit: "시계가 안 보여요", ko: "시간이 얼마나 남았는지 물어요", re: "time|minutes|left|how long", staff: ["Is everything okay over here?","여기 괜찮아요?"], lv: ["Time left?","How much time is left?","Yes, thanks. Excuse me, how much time do we have left?","Yes, I'm fine. I can't see the clock from here, so how many minutes are left?","All good, thanks. The clock's behind me, though, so could you give me a heads-up when there are about ten minutes to go?"], kos: ["남은 시간이요?","시간이 얼마나 남았어요?","네, 감사해요. 실례지만, 시간이 얼마나 남았나요?","네, 괜찮아요. 여기서 시계가 안 보여서요, 몇 분 남았어요?","괜찮아요, 감사해요. 그런데 시계가 제 뒤에 있어서, 10분쯤 남으면 알려 주실 수 있을까요?"] },
       ],
       twist: { k: "돌발 상황! 과제 제출 사이트가 안 돼요", staff: ["Heads up — the upload site for tonight's lab report is down.","참고로, 오늘 밤 실험 보고서 올리는 사이트가 안 돼요."], ko: "메일로 내도 되는지 물어요", lv: ["Email, okay?","Can I email it to you?","Oh no. Can I email my report to you instead?","Oh, I see. Would it be okay if I emailed it to you before midnight instead?","Thanks for letting us know. Just to be safe, should I email you the file tonight and then upload it once the site is back up?"], kos: ["메일로 돼요?","메일로 보내도 돼요?","이런. 대신 보고서를 메일로 보내도 될까요?","아, 그렇군요. 대신 자정 전에 메일로 보내도 괜찮을까요?","알려 주셔서 감사해요. 혹시 모르니 오늘 밤 파일을 메일로 보내고, 사이트가 다시 되면 올려 둘까요?"] },
-      end: ["Sure, email it to me by midnight. Good luck on your other finals!","네, 자정까지 메일로 보내요. 다른 기말고사도 잘 봐요!"],
+      end: ["About twenty minutes left. And sure, email the report to me by midnight.","20분쯤 남았어요. 그리고 보고서는 자정까지 메일로 보내요."],
     },
     more: [
       ["How do you think you did?","시험 잘 본 것 같아요?",["Pretty well, I think.","Not great.","The last part was hard."]],

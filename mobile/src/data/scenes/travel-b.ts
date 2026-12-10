@@ -23,7 +23,7 @@ export const TRAVEL_B_SCENES: Record<string, SceneContent> = {
     bank: [
       ["Where is the fitting room?","fitting room","___은 어디예요?","탈의실"],
       ["Do you have this in a smaller size?","size","이거 더 작은 ___ 있나요?","사이즈"],
-      ["It's a little too tight.","tight","조금 너무 ___.","껴요","꽉 끼는"],
+      ["It's a little too tight.","tight","좀 ___.","껴요","꽉 끼는"],
       ["Is this on sale?","on sale","이거 ___ 중인가요?","할인","할인 중인"],
       ["Can I get a receipt, please?","receipt","___ 좀 주시겠어요?","영수증"],
       ["I'd like a refund, please.","refund","___ 받고 싶어요.","환불"],
@@ -40,7 +40,7 @@ export const TRAVEL_B_SCENES: Record<string, SceneContent> = {
         { t: "카드로 계산하기", sit: "직원이 계산 방법을 물어봐요", ko: "카드로 계산할게요", re: "card", staff: ["That's 45 dollars. How would you like to pay?","45달러예요. 어떻게 계산하시겠어요?"], lv: ["Card, please.","Can I pay by card?","I'll pay by card, please. Here you go.","Do you take credit cards? I don't have much cash on me.","I'd like to pay by card, if that's okay. Will it be charged in dollars or in Korean won?"], kos: ["카드요.","카드로 계산해도 되나요?","카드로 계산할게요. 여기요.","신용카드 받으세요? 현금이 별로 없어서요.","괜찮으면 카드로 계산하고 싶어요. 달러로 결제되나요, 원화로 되나요?"] },
         { t: "교환 되는지 묻기", sit: "영수증을 받았어요", ko: "나중에 교환할 수 있나요?", re: "exchange|return|refund", staff: ["Here's your receipt. Anything else?","영수증 여기 있어요. 더 필요한 거 있으세요?"], lv: ["Exchange okay?","Can I exchange it later?","Thanks. Can I exchange it if it doesn't fit?","Thank you. What's your return policy, just in case?","Thanks a lot. If my friend doesn't like it, could I exchange it at another store, or only here?"], kos: ["교환 돼요?","나중에 교환할 수 있나요?","감사해요. 안 맞으면 교환할 수 있나요?","감사합니다. 혹시 몰라서요, 반품 규정이 어떻게 돼요?","정말 감사해요. 친구가 마음에 안 들어 하면 다른 매장에서도 교환할 수 있어요, 아니면 여기서만 돼요?"] },
       ],
-      twist: { k: "돌발 상황! 원하는 사이즈가 다 팔렸어요", staff: ["Sorry, we're sold out of mediums in this color.","죄송해요, 이 색은 M 사이즈가 다 팔렸어요."], ko: "다른 색이나 사이즈를 물어봐요", lv: ["Other color?","Do you have it in another color?","Oh, that's too bad. Do you have it in another color?","Could you check if you have a medium in the back, or in a different color?","That's a shame. Is there any chance another branch has it, or could you order one for me?"], kos: ["다른 색이요?","다른 색으로 있나요?","아, 아쉽네요. 다른 색으로 있나요?","창고에 M 사이즈가 있는지, 아니면 다른 색으로 있는지 확인해 주실 수 있나요?","아쉽네요. 혹시 다른 지점에 있을까요, 아니면 하나 주문해 주실 수 있나요?"] },
+      twist: { k: "돌발 상황! 산 옷에 얼룩이 있어요", staff: ["Oh, I'm sorry. There's a small stain on this one.","어머, 죄송해요. 이 옷에 작은 얼룩이 있네요."], ko: "새 걸로 달라고 해요", lv: ["New one, please.","Can I get a new one?","Oh no. Could I get a new one, please?","Could you check if you have a clean one in the back?","That's a shame. Do you have another one in my size, or could I get a discount?"], kos: ["새 거로 주세요.","새 거로 받을 수 있나요?","이런. 새 거로 주실 수 있나요?","창고에 깨끗한 거 있는지 확인해 주실 수 있나요?","아쉽네요. 제 사이즈로 다른 거 있나요, 아니면 할인받을 수 있나요?"] },
       end: ["Of course. You can exchange it within 30 days with the receipt. Enjoy!","물론이죠. 영수증이 있으면 30일 안에 교환하실 수 있어요. 잘 입으세요!"],
     },
     more: [
@@ -69,7 +69,7 @@ export const TRAVEL_B_SCENES: Record<string, SceneContent> = {
       ["직원이 봉투가 필요하냐고 물어요. 가방이 있어서 필요 없어요.","Do you need a bag?","No, thanks. I have one.","아니요, 괜찮아요. 있어요.",null,["No, thanks. I need one.","Yes, I have one."],"No, my bag exist.",[]],
     ],
     q0: [
-      ["w","입어 보다","Can I try on this jacket?","try on",["put on","take off","wear out"]],
+      ["w","입어 보다","Can I try on this jacket?","try on",["take on","take off","wear out"]],
       ["w","탈의실","Where's the fitting room?","fitting room",["restroom","bedroom","waiting room"]],
       ["w","사이즈","Do you have a smaller size?","size",["color","price","style"]],
       ["w","영수증","Here's your receipt.","receipt",["recipe","ticket","card"]],
@@ -118,13 +118,13 @@ export const TRAVEL_B_SCENES: Record<string, SceneContent> = {
     ],
     flow: {
       who: "Jun", role: "지나가던 현지인", c: "#2E6B6B",
-      arrive: { staff: ["Hi, you look a little lost. Can I help?","안녕하세요, 길을 잃으신 것 같네요. 도와드릴까요?"], ko: "도와 달라고 말해요", lv: ["Yes, please.","Yes, please. I'm lost.","Yes, please. I think I'm lost.","Oh, thank you. I think I took a wrong turn somewhere.","That would be great, thank you. My phone died, so I can't check the map anymore."], kos: ["네, 부탁해요.","네, 부탁해요. 길을 잃었어요.","네, 부탁해요. 길을 잃은 것 같아요.","아, 감사해요. 어디선가 길을 잘못 든 것 같아요.","그럼 정말 좋죠, 감사해요. 휴대폰이 꺼져서 지도를 더 볼 수가 없어요."] },
+      arrive: { staff: ["Hi, you look a little lost. Can I help?","안녕하세요, 길을 잃으신 것 같네요. 도와드릴까요?"], ko: "도와 달라고 말해요", lv: ["Yes, please.","Yes, please. I'm lost.","Yes, please. I think I'm lost.","Oh, thank you. I think I took a wrong turn somewhere.","That would be great, thank you. My map app keeps sending me in circles."], kos: ["네, 부탁해요.","네, 부탁해요. 길을 잃었어요.","네, 부탁해요. 길을 잃은 것 같아요.","아, 감사해요. 어디선가 길을 잘못 든 것 같아요.","그럼 정말 좋죠, 감사해요. 지도 앱이 자꾸 같은 데를 빙빙 돌게 해요."] },
       mis: [
         { t: "역 가는 길 묻기", sit: "현지인이 어디 가냐고 물어봐요", ko: "역에 어떻게 가요?", re: "station", staff: ["Sure. Where are you trying to go?","그럼요. 어디로 가시려고요?"], lv: ["Station?","How do I get to the station?","I'm looking for the station. How do I get there?","Could you tell me how to get to Central Station from here?","I'm trying to get to Central Station. Is there a quick way to get there from here?"], kos: ["역이요?","역에 어떻게 가요?","역을 찾고 있어요. 어떻게 가요?","여기서 센트럴역에 어떻게 가는지 알려 주실 수 있나요?","센트럴역에 가려고 하는데요. 여기서 빨리 가는 길이 있을까요?"] },
         { t: "거리 묻기", sit: "가는 길을 들었어요", ko: "여기서 멀어요?", re: "far|how long|walk|minutes", staff: ["Go straight and turn left at the second corner.","쭉 가다가 두 번째 모퉁이에서 왼쪽으로 도세요."], lv: ["Far?","Is it far from here?","Okay. Is it far from here?","Got it. How long does it take to walk there?","Thanks. Is it within walking distance, or would it be better to take a bus?"], kos: ["멀어요?","여기서 멀어요?","알겠어요. 여기서 멀어요?","알겠어요. 걸어가면 얼마나 걸려요?","감사해요. 걸어갈 만한 거리예요, 아니면 버스를 타는 게 나을까요?"] },
-        { t: "지도로 확인하기", sit: "길이 조금 헷갈려요", ko: "지도에서 보여 주실 수 있나요?", re: "map|show", staff: ["It's about ten minutes on foot.","걸어서 10분쯤이에요."], lv: ["Map?","Could you show me on the map?","Sorry, could you show me on the map?","I'm a bit confused. Could you point it out on this map?","Sorry, I'm terrible with directions. Would you mind showing me the route on my map?"], kos: ["지도요?","지도에서 보여 주실 수 있나요?","죄송한데, 지도에서 보여 주실 수 있나요?","조금 헷갈려요. 이 지도에서 짚어 주실 수 있나요?","죄송해요, 제가 길치라서요. 제 지도에서 가는 길을 보여 주실 수 있을까요?"] },
+        { t: "지도로 확인하기", sit: "길이 조금 헷갈려요", ko: "지도에서 보여 주실 수 있나요?", re: "map|show", staff: ["You can go around by the park. It's still about ten minutes.","공원 쪽으로 돌아가면 돼요. 그래도 10분쯤이에요."], lv: ["Map?","Could you show me on the map?","Sorry, could you show me on the map?","I'm a bit confused. Could you point it out on this map?","Sorry, I'm terrible with directions. Would you mind showing me the route on my map?"], kos: ["지도요?","지도에서 보여 주실 수 있나요?","죄송한데, 지도에서 보여 주실 수 있나요?","조금 헷갈려요. 이 지도에서 짚어 주실 수 있나요?","죄송해요, 제가 길치라서요. 제 지도에서 가는 길을 보여 주실 수 있을까요?"] },
       ],
-      twist: { k: "돌발 상황! 가는 길이 공사로 막혔어요", staff: ["Oh wait, that street is closed for construction today.","아 잠깐, 그 길이 오늘 공사 때문에 막혔어요."], ko: "다른 길을 물어봐요", lv: ["Another way?","Is there another way?","Oh no. Is there another way to get there?","Is there a detour I can take, or should I just take a taxi?","That's annoying. Could you tell me the easiest way around it, or is there a bus that goes there?"], kos: ["다른 길이요?","다른 길 있나요?","이런. 거기 가는 다른 길 있나요?","돌아가는 길이 있을까요, 아니면 그냥 택시를 타는 게 나을까요?","난감하네요. 돌아가는 가장 쉬운 길을 알려 주시겠어요, 아니면 거기 가는 버스가 있나요?"] },
+      twist: { k: "돌발 상황! 가는 길이 공사로 막혔어요", staff: ["It's about ten minutes on foot. Oh wait, that street is closed for construction today.","걸어서 10분쯤이에요. 아 잠깐, 그 길이 오늘 공사 때문에 막혔어요."], ko: "다른 길을 물어봐요", lv: ["Another way?","Is there another way?","Oh no. Is there another way to get there?","Is there a detour I can take, or should I just take a taxi?","That's annoying. Could you tell me the easiest way around it, or is there a bus that goes there?"], kos: ["다른 길이요?","다른 길 있나요?","이런. 거기 가는 다른 길 있나요?","돌아가는 길이 있을까요, 아니면 그냥 택시를 타는 게 나을까요?","난감하네요. 돌아가는 가장 쉬운 길을 알려 주시겠어요, 아니면 거기 가는 버스가 있나요?"] },
       end: ["Sure! You're right here, and the station is just past this park. Enjoy your trip!","그럼요! 지금 여기 계시고, 역은 이 공원 바로 지나서 있어요. 즐거운 여행 되세요!"],
     },
     more: [
@@ -140,7 +140,7 @@ export const TRAVEL_B_SCENES: Record<string, SceneContent> = {
       ["역에 가고 싶은데 가는 길을 몰라요.","Where are you going?","How do I get to the station?","역에 어떻게 가요?","get to",["How do I get off the station?","How do I make the station?"],"Station, how go?",["get on","go at"]],
       ["거리가 얼마나 되는지 궁금해요.","It's down this street.","Is it far from here?","여기서 멀어요?","far",["Is it fast from here?","Is it fun from here?"],"Distance is how much?",["fast","long"]],
       ["걸어서 갈 수 있는 거리인지 알고 싶어요.",null,"Can I walk there?","거기까지 걸어갈 수 있나요?","walk",["Can I work there?","Can I wait there?"],"Is it possible feet going?",["work","run"]],
-      ["설명이 헷갈려요. 지도로 보고 싶어요.","Turn right, then left, then right again.","Could you show me on the map?","지도에서 보여 주실 수 있나요?","show",["Could you draw me a map?","Could you show me your phone?"],"Map, please, teach me.",["see","look"]],
+      ["설명이 헷갈려요. 지도로 보고 싶어요.","Turn right, then left, then right again.","Could you show me on the map?","지도에서 보여 주실 수 있나요?","show",["Could you sell me a map?","Could you show me your phone?"],"Map, please, teach me.",["see","look"]],
       ["말이 너무 빨라서 못 알아들었어요.","Go straight past the light and it's on the left.","Sorry, could you say that again?","죄송한데, 다시 말해 주실 수 있나요?","again",["Sorry, could you say it faster?","Sorry, could you go again?"],"Sorry, one more time speak.",["more","back"]],
       ["현지인이 쭉 가라고 했어요. 맞게 들었는지 확인해요.","Just go straight.","Straight ahead?","쭉 앞으로요?","ahead",["Straight back?","Straight up?"],"Go go front?",["head","above"]],
       ["두 번째 모퉁이에서 왼쪽으로 도는 게 맞는지 확인해요.",null,"So I turn left at the second corner?","그러니까 두 번째 모퉁이에서 왼쪽으로 도는 거죠?","turn left",["So I turn right at the second corner?","So I leave at the second corner?"],"So second corner, left go?",["turn on","turn back"]],
