@@ -73,6 +73,20 @@ describe('fixParts (영어 고치기)', () => {
     expect(fixedText(fixParts('I want a apple', dict))).toBe('I want an apple');
     expect(fixedText(fixParts('a university', dict))).toBe('a university');
   });
+  it('빠진 a / an 은 바른 문장에서 채워요 — 문장 전체가 맞게 (2026-12-10)', () => {
+    expect(fixedText(fixParts('I want window seat', dict))).toBe('I want a window seat');
+    expect(fixedText(fixParts('I want check bag', dict))).toBe('I want to check a bag');
+    expect(fixedText(fixParts('I want aisle seat please', dict))).toBe('I want an aisle seat please');
+    expect(fixedText(fixParts('can i get receipt', dict))).toBe('Can I get a receipt');
+    expect(fixedText(fixParts('I have reservation', dict))).toBe('I have a reservation');
+    expect(fixedText(fixParts('I want early check-in', dict))).toBe('I want an early check-in');
+    expect(fixedText(fixParts('I would like to take taxi to the hotel', dict))).toBe('I would like to take a taxi to the hotel');
+  });
+  it('관사가 없어도 맞는 문장은 그대로', () => {
+    for (const t of ['I want water', 'I have room for dessert', 'I want room service', 'I want to check my bag', 'I want the window seat', 'I like coffee', 'Window seat please'])
+      expect(fixParts(t, dict).some((p) => p.fix)).toBe(false);
+    expect(fixedText(fixParts('I need two ticket', dict))).toBe('I need two tickets');
+  });
   it('철자: 아는 낱말과 한두 글자 차이 · 두 글자 자리 바꿈도 한 번', () => {
     expect(fixedText(fixParts('my freind', dict))).toBe('My friend');
     expect(fixedText(fixParts('windw seat', dict))).toBe('Window seat');

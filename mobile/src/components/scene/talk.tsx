@@ -44,7 +44,10 @@ import { AI_CHECK_MAX_MS, blankOne, dictOf, fixParts, FT_MORE, FT_MORE_JA, grade
 const DRAG_DISMISS = Platform.OS === 'ios' ? 'interactive' : Platform.OS === 'android' ? 'on-drag' : 'none';
 
 /** 대화 기록 한 줄: 직원 말(k = 질문 번호 · say = 다시 묻기) · 내 말 · 반응 */
-type Msg = { who: 'staff'; k: number; say?: [string, string] } | { who: 'me'; en: string; k: number; retry?: boolean; fixed?: string; why?: string; better?: string; /** AI 가 문장 전체를 읽고 바른 문장을 정했어요 (fixed 가 없으면 고칠 게 없다는 판단 · 끝 화면도 규칙 교정으로 되돌리지 않아요) */ aiChecked?: boolean; /** 규칙 교정을 먼저 보여 주고 AI 교정을 기다리는 중 — 말풍선 위 작은 'AI 확인 중' */ checking?: boolean } | { who: 'react'; g: 'good' | 'tip' | 'ok'; en?: string; why?: string };
+type Msg = { who: 'staff'; k: number; say?: [string, string] } | { who: 'me'; en: string; k: number; retry?: boolean; fixed?: string; why?: string; better?: string; /** AI 가 문장 전체를 읽고 바른 문장을 정했어요 (fixed 가 없으면 고칠 게 없다는 판단 · 끝 화면도 규칙 교정으로 되돌리지 않아요) */ aiChecked?: boolean; /** 규칙 교정을 먼저 보여 주고 AI 교정을 기다리는 중 — 말풍선 위 작은 'AI 확인 중' */ checking?: boolean } | { who: 'react'; g: 'good' | 'tip' | 'ok'; en?: string; why?: string; /** 이 반응이 붙은 질문 */ k?: number; /** 고칠 데 없을 때의 칭찬 — 바른 문장이 생기면 '아까워요'로 바꿨다가, AI 가 고칠 게 없다고 하면 되돌려요 */ praise?: { en?: string; why: string } };
+
+/** 고칠 데가 있으면 칭찬 대신 (문장 전체가 맞아야 칭찬 · 사용자 요청 2026-12-10) */
+const fixTip = (ja: boolean) => ({ g: 'tip' as const, en: ja ? 'おしい！' : 'Almost!', why: '바른 문장을 확인해 봐요' });
 
 /** 프로토타입 chatCfg(talk · 상황 맵): 미션 3개 직원 말 → 장면 질문 6개 → 마무리 말. 추천 답 = 내 레벨 문장 근처 */
 function talkCfg(X: Flow, more: MoreQ[], L: number) {
@@ -210,9 +213,13 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
         // 전엔 덜 고친 판이 덮어써서 말풍선 분홍 표시 · 바른 문장 · 고친 까닭이 서로 어긋났어요 (틀린 낱말 두 개 · 2026-12-09 메모)
         // 화면 규칙이 아무것도 못 고쳤을 때(특히 일본어)는 AI 가 아닌 서버 교정도 그대로 써요 — 안 그러면 교정이 하나도 안 나와요
         const changed = (f.byAi || !fixedReal) && !!fixed && !samePlain(fixed, v);
+        // 칭찬은 문장 전체가 맞을 때만: AI 가 고친 데를 찾으면 칭찬을 '아까워요'로, 고칠 게 없다고 하면 칭찬으로 되돌려요
+        const praiseFits = (x: Msg, fine: boolean): Msg =>
+          x.who === 'react' && x.k === me.k && x.praise ? (fine ? { ...x, g: 'good', en: x.praise.en, why: x.praise.why } : { ...x, ...fixTip(ja) }) : x;
         if (changed)
-          setLog((l) => l.map((x) => (mine(x) && x.who === 'me' ? { ...x, fixed, why: f.why.join(' · ') || undefined, aiChecked: true, ...(x.better && plainOf(x.better) === plainOf(fixed) ? { better: undefined } : {}) } : x)));
+          setLog((l) => l.map((x) => praiseFits(mine(x) && x.who === 'me' ? { ...x, fixed, why: f.why.join(' · ') || undefined, aiChecked: true, ...(x.better && plainOf(x.better) === plainOf(fixed) ? { better: undefined } : {}) } : x, false)));
         else if (f.byAi) {
+          setLog((l) => l.map((x) => praiseFits(x, true)));
           // 거둘 때 규칙 교정한 판(base)에서 나온 자연스럽게 말하기도 내 말에서 다시 (AI 자연스럽게 말하기가 오면 아래에서 바꿔요)
           const natV = base !== v ? levelUp(v, v, fresh, { ja, natural })?.text : undefined;
           setLog((l) => l.map((x) => (mine(x) && x.who === 'me' ? { ...x, fixed: undefined, why: undefined, aiChecked: true, ...(natV && natV !== x.better ? { better: natV } : {}) } : x)));
@@ -244,7 +251,14 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     const before = used;
     const now = missionHits(X.mis, v);
     if (now.some((x, k) => x && !before[k])) sfx('save');
-    const rx: Msg = g.k === 'weak' ? { who: 'react', g: 'tip', en: ja ? 'なるほど。' : 'Okay.', why: '다음엔 한 문장으로 말해 봐요' } : { who: 'react', g: g.k === 'good' ? 'good' : 'tip', en: g.en, why: g.why };
+    const praise = g.k === 'good' ? { praise: { en: g.en, why: g.why } } : {};
+    // 바른 문장이 있으면(틀린 데가 있으면) 칭찬하지 않아요 — 'I want window seat' 에 'Great answer!' 가 뜨던 일 (2026-12-10)
+    const rx: Msg =
+      g.k === 'weak'
+        ? { who: 'react', g: 'tip', en: ja ? 'なるほど。' : 'Okay.', why: '다음엔 한 문장으로 말해 봐요' }
+        : g.k === 'good' && fixedReal
+          ? { who: 'react', k: i, ...praise, ...fixTip(ja) }
+          : { who: 'react', k: i, ...praise, g: g.k === 'good' ? 'good' : 'tip', en: g.en, why: g.why };
     const ni = i + 1;
     setI(ni);
     if (ni < N) {

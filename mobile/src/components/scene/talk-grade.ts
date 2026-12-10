@@ -7,7 +7,7 @@ import { fixJa, jaNatural } from '@/lib/ja-fix';
 import { isKnownWord } from '@/lib/en-words';
 import { isJaText } from '@/lib/study-lang';
 import { diffWords } from '@/lib/talk';
-import { capFirstWhenFixed, COMMON_WORDS, fitsFlow, fixFlow, grammarFix, neighbours, REAL_WORDS, unreadable, unreadableWhy } from '@/lib/words';
+import { ARTICLE_NOUNS, capFirstWhenFixed, COMMON_WORDS, fitsFlow, fixFlow, grammarFix, neighbours, REAL_WORDS, unreadable, unreadableWhy } from '@/lib/words';
 
 const FT_FILLER = new Set(['haha', 'hahaha', 'hah', 'lol', 'lmao', 'hehe', 'ok', 'okay', 'yes', 'yeah', 'yep', 'no', 'nope', 'hmm', 'hm', 'um', 'uh', 'idk', 'sure', 'maybe', 'thanks', 'thank', 'wow', 'oh', 'cool', 'nice', 'good', 'fine']);
 
@@ -276,13 +276,11 @@ const ASK_HEAD = /^(I'd like|Could I have|Could I get)\s+/i;
 const HAS_DET = /^(?:a|an|the|some|any|my|your|our|his|her|their|this|that|these|those|one|two|three|four|five|another|more|it|them|to|me|you|\d)\b/i;
 /** 이름 덩어리가 끝나는 낱말 (please · for · with …) */
 const NP_STOP = new Set(['please', 'for', 'with', 'to', 'in', 'on', 'at', 'from', 'and', 'or', 'by', 'near', 'now', 'today', 'tonight', 'here', 'there']);
-/** 상황 맵 장소에서 흔한 '하나 · 둘' 세는 이름 (scene 표현에 없을 때 기대요) — 셀 수 없는 것(water · rice · help …)은 넣지 않아요 */
-const COUNTABLE = new Set(['seat', 'ticket', 'room', 'table', 'taxi', 'receipt', 'bag', 'map', 'menu', 'reservation', 'refund', 'towel', 'blanket', 'pillow', 'bottle', 'cup', 'glass', 'box', 'key', 'card', 'charger', 'umbrella', 'sandwich', 'burger', 'coffee', 'latte', 'tea', 'beer', 'cab', 'car', 'locker', 'cart', 'straw', 'fork', 'spoon', 'knife', 'napkin', 'pen', 'size', 'discount', 'upgrade', 'transfer', 'pass']);
 const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * 부탁하는 말(I'd like to + 동사 뒤도) 뒤 이름에 빠진 a / an 을 채워요 ("I'd like window seat" → "I'd like a window seat", 2026-12-10).
- * 이 장면 표현(models)에 'a window seat' 처럼 관사가 붙어 나오면 그 관사로, 없으면 흔한 세는 이름(COUNTABLE)만.
+ * 이 장면 표현(models)에 'a window seat' 처럼 관사가 붙어 나오면 그 관사로, 없으면 흔한 세는 이름(lib/words ARTICLE_NOUNS — 바른 문장 규칙과 같은 목록)만.
  * 셀 수 없는 이름 · 여럿(-s) · 모르는 낱말은 그대로 둬요 (틀린 관사를 붙이지 않게).
  */
 function fillArticle(out: string, models: readonly string[]): string {
@@ -304,7 +302,7 @@ function fillArticle(out: string, models: readonly string[]): string {
   const phrase = np.join(' ');
   const seen = new RegExp(`\\b(a|an)\\s+${escRe(phrase)}\\b`, 'i').exec(models.join('\n'));
   const last = np[np.length - 1].toLowerCase();
-  const art = seen ? seen[1].toLowerCase() : COUNTABLE.has(last) ? (/^[aeiou]/i.test(phrase) ? 'an' : 'a') : null;
+  const art = seen ? seen[1].toLowerCase() : ARTICLE_NOUNS.has(last) ? (/^[aeiou]/i.test(phrase) ? 'an' : 'a') : null;
   return art ? `${head}${art} ${rest}` : out;
 }
 
