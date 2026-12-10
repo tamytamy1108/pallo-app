@@ -589,7 +589,7 @@ function debateTasks(D: JaDebateUnit, id: string, key: string, prev: PrevAnswers
         frameAns(
           i === 0 ? `${r.t} — ${mine ? `私は${side}の立場です。` : '私は○○の立場です。'}理由は三つあります。${lead[i]}、` : `${r.t} — ${lead[i]}、`,
           `${ko}\n이유 ${i + 1}/3`,
-          `${i === 0 && side ? `私は立場${side}です。理由は三つあります。` : ''}${lead[i]}、${args[i] ?? ''}`,
+          `${i === 0 && side ? `私は${side}の立場です。理由は三つあります。` : ''}${lead[i]}、${args[i] ?? ''}`,
           10 + i,
           `${r.t} · 이유 ${i + 1}/3`,
         ),
@@ -652,6 +652,6 @@ export function jaListenItems(D: JaLessonContent): { en: string; ko: string; tag
     case 'free':
       return [...[...D.warm, ...D.discuss].map((q) => ({ en: q.ex, ko: q.exKo, tag: 'フリートーク 예시 답' })), ...D.journal.lines.map(([en, ko]) => ({ en, ko, tag: 'ジャーナル' }))];
     case 'debate':
-      return [...D.debate.lines.map(([en, ko]) => ({ en, ko, tag: '本文' })), ...[...D.debate.A.args, ...D.debate.B.args].map((en, i) => ({ en, ko: i < D.debate.A.args.length ? D.debate.A.ko : D.debate.B.ko, tag: '立場' }))];
+      return [...D.debate.lines.map(([en, ko]) => ({ en, ko, tag: '本文' })), ...[D.debate.A, D.debate.B].flatMap((side) => side.args.map((en, j) => ({ en, ko: side.argsKo?.[j] ?? side.ko, tag: '立場' })))];
   }
 }

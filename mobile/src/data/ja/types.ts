@@ -119,7 +119,8 @@ export type JaFreeUnit = {
 };
 
 /** 디베이트 입장 하나 */
-export type JaSide = { t: string; ko: string; args: string[] };
+/** argsKo: 근거마다 한국어 뜻 (리스닝 룸이 근거 한 줄 아래 편 요약 대신 이 뜻을 보여요 · 2026-12-11) */
+export type JaSide = { t: string; ko: string; args: string[]; argsKo?: string[] };
 
 /** Lv.4 フリートーク + ディベート */
 export type JaDebateUnit = {
