@@ -29,7 +29,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
         ["It’s great to finally meet you in person after all those emails.","메일만 주고받다가 드디어 직접 뵙네요.","Hi Lily! It’s great to finally meet you in person after all those emails."],
         ["I’m in charge of the marketing side of the project.","저는 프로젝트 마케팅 쪽을 맡고 있어요.","I’m in charge of the marketing side of the project."],
         ["Shall we get started? We have quite a lot to cover today.","시작할까요? 오늘 다룰 게 꽤 많아요.","Everyone’s here. Shall we get started? We have quite a lot to cover today."],
-        ["My manager should be here shortly, so let’s begin without him.","매니저가 곧 올 테니 먼저 시작하죠.","My manager should be here shortly, so let’s begin without him."],
+        ["My manager should be here shortly, so let’s begin without her.","매니저가 곧 올 테니 먼저 시작하죠.","My manager should be here shortly, so let’s begin without her."],
         ["Let’s stay in touch and set up another call next week.","계속 연락하고 다음 주에 통화 한 번 더 잡아요.","Thanks for today. Let’s stay in touch and set up another call next week."],
       ],
       bank: [
@@ -95,7 +95,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
         ["I see where you’re coming from, but social media alone might not be enough.","무슨 말인지 알지만 SNS만으로는 부족할 수 있어요.","I see where you’re coming from, but social media alone might not be enough."],
         ["That’s a fair point. Could we also try some online ads?","좋은 지적이에요. 온라인 광고도 해 볼 수 있을까요?","That’s a fair point. Could we also try some online ads?"],
         ["Sorry, could I just finish my thought before we go on?","죄송한데, 넘어가기 전에 제 말 마저 해도 될까요?","Sorry, could I just finish my thought before we go on?"],
-        ["So, to recap, we’re aiming for May with a two-week buffer.","정리하면, 2주 여유를 두고 5월을 목표로 해요.","So, to recap, we’re aiming for May with a two-week buffer."],
+        ["So, to recap, we’re aiming for April with a two-week buffer.","정리하면, 2주 여유를 두고 4월을 목표로 해요.","So, to recap, we’re aiming for April with a two-week buffer."],
       ],
       bank: [
         ["Is April a realistic launch date?","realistic","4월이 ___ 출시일일까요?","현실적인"],
@@ -116,7 +116,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
         ["I take your point, but I’d be wary of putting all our eggs in one basket.","무슨 말인지 알지만, 한 곳에만 다 거는 건 조심스러워요.","I take your point, but I’d be wary of putting all our eggs in one basket."],
         ["Sorry, if I could just finish my thought before we jump to the next item.","죄송한데, 다음 안건으로 넘어가기 전에 제 생각 마저 말할게요.","Sorry, if I could just finish my thought before we jump to the next item."],
         ["Building on what Jenny said, we could pair social media with a few targeted partnerships.","제니 말에 덧붙이면, SNS에 타깃 제휴 몇 개를 더할 수 있어요.","Building on what Jenny said, we could pair social media with a few targeted partnerships."],
-        ["So just to make sure we’re all aligned, May is the target and testing starts Monday.","다들 같은 생각인지 확인하면, 목표는 5월이고 테스트는 월요일 시작이에요.","So just to make sure we’re all aligned, May is the target and testing starts Monday."],
+        ["So just to make sure we’re all aligned, April is the target and testing starts Monday.","다들 같은 생각인지 확인하면, 목표는 4월이고 테스트는 월요일 시작이에요.","So just to make sure we’re all aligned, April is the target and testing starts Monday."],
       ],
       bank: [
         ["I’d like to push back on that a little.","push back on","그 부분엔 조금 ___ 싶어요.","이의를 제기하고","반대 의견을 내다"],
@@ -294,7 +294,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
       ],
       bank: [
         ["I don’t have the exact figures with me.","figures","정확한 ___는 지금 없어요.","수치"],
-        ["The rollout starts in May.","rollout","___는 5월에 시작해요.","출시"],
+        ["The rollout starts in April.","rollout","___는 4월에 시작해요.","출시"],
         ["Our projection is twenty percent growth.","projection","저희 ___는 20% 성장이에요.","예측치"],
         ["Could you elaborate on that?","elaborate","그 부분 좀 ___ 주시겠어요?","자세히 말해","자세히 설명하다"],
         ["Could you rephrase the question?","rephrase","질문을 ___ 주시겠어요?","바꿔 말해","다른 말로 하다"],
@@ -481,7 +481,7 @@ export const BIZ_LV: Record<string, SceneLevels> = {
     },
     mid: {
       expr: [
-        ["Hi, I have a ten o’clock with Mr. Carter in marketing.","안녕하세요, 마케팅팀 카터 씨와 10시 약속이 있어요.","Hi, I have a ten o’clock with Mr. Carter in marketing."],
+        ["Hi, I have a ten o’clock with Mr. Carter in design.","안녕하세요, 디자인팀 카터 씨와 10시 약속이 있어요.","Hi, I have a ten o’clock with Mr. Carter in design."],
         ["Could you tell me how to get on the Wi-Fi while I wait?","기다리는 동안 와이파이 접속 방법 알려 주시겠어요?","Could you tell me how to get on the Wi-Fi while I wait?"],
         ["Is there a cable I could use to hook up my laptop?","노트북 연결할 케이블 있을까요?","Is there a cable I could use to hook up my laptop?"],
         ["No problem. Is there somewhere quiet I could wait in the meantime?","괜찮아요. 그동안 조용히 기다릴 곳이 있을까요?","No problem. Is there somewhere quiet I could wait in the meantime?"],
