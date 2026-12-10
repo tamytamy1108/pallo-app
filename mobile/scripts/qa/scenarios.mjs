@@ -1367,7 +1367,7 @@ SCENARIOS.push(
       ['wait', 600],
       ['js', "(() => { const y = window.__top(); if (!(y > window.__mid)) throw new Error('칩 줄이 한 번에 펴졌어요 (' + window.__y0 + ' → ' + window.__mid + ' → ' + y + ')'); return true; })()"],
       ['tap', '스터디 맵', { wait: 600 }],
-      ['js', "(() => { const y = window.__top(); if (Math.abs(y - window.__y0) > 1) throw new Error('칩 줄이 다 안 접혔어요'); const h = [...document.querySelectorAll('[aria-hidden=true]')].some((e) => (e.innerText || '').includes('비즈니스')); if (!h) throw new Error('접힌 칩 줄이 화면 읽기에 남아 있어요'); return true; })()"],
+      ['js', "(() => { const y = window.__top(); if (Math.abs(y - window.__y0) > 1) throw new Error('칩 줄이 다 안 접혔어요'); const h = [...document.querySelectorAll('[aria-hidden=true]')].some((e) => (e.innerText || '').includes('비즈니스')); if (!h) throw new Error('접힌 칩 줄이 화면 읽기에 남아 있어요'); const inert = [...document.querySelectorAll('[inert]')].some((e) => (e.innerText || '').includes('비즈니스')); if (!inert) throw new Error('접힌 칩이 Tab 키로 잡혀요 (inert 없음)'); return true; })()"],
     ],
   },
   {

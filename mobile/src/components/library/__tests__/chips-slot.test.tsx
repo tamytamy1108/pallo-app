@@ -56,7 +56,7 @@ const slotOf = (id: string) => {
   // 칩 줄 칸 = 줄(onLayout 을 받는 View) 바로 바깥
   let n = screen.getByTestId(id, { includeHiddenElements: true }).parent;
   while (n && !(n.props as { onLayout?: unknown }).onLayout) n = n.parent;
-  return StyleSheet.flatten(n?.parent?.props.style) as { height?: number; opacity?: number };
+  return StyleSheet.flatten(n?.parent?.props.style) as { height?: number; opacity?: number; paddingBottom?: number };
 };
 const measure = (id: string, height: number) => {
   let n = screen.getByTestId(id, { includeHiddenElements: true }).parent;
@@ -87,6 +87,8 @@ it('펼친 채로 처음 열 때는 줄 높이를 재기 전에도 잘리지 않
     </ChipsSlot>,
   );
   expect(slotOf('chip').height).toBeUndefined();
+  // 아래 간격은 안쪽에 채워 둬요 (지도 판이 첫 그림부터 제자리)
+  expect(slotOf('chip').paddingBottom).toBe(14);
   expect(slotOf('chip').opacity).toBe(1);
 });
 
