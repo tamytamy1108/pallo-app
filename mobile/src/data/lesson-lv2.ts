@@ -108,7 +108,7 @@ export const LV2_01: LessonData = {
       ['Work was crazy. I’m completely drained, and I’m too tired to go somewhere loud.', '일이 정신없었어. 완전 녹초라 시끄러운 데 가기엔 너무 피곤해.'],
       ['Maybe. But I don’t think I’ll feel social tonight.', '그럴 수도. 근데 오늘은 사람 만날 기분이 아닐 것 같아.'],
       ['That sounds nice, as long as we keep it short.', '좋아, 짧게만 한다면.'],
-      ['Deal! Thanks for being so flexible. I really appreciate it.', '좋아! 맞춰 줘서 고마워. 정말 고마워.'],
+      ['Deal! Thanks for being so flexible. I really appreciate it.', '좋아! 맞춰 줘서 정말 고마워.'],
     ],
     turns: [
       // 대소문자 · 둥근 따옴표는 화면에서 무시해요 (talk-view missionHit). '안 돼' 쪽 말(I'm not sure · I don't understand)은 통과시키지 않아요
@@ -156,7 +156,7 @@ export const LV2_01: LessonData = {
     lines: [
       // 대화는 3번 주고받아서, 오늘 패턴을 쓰는 질문(not in the mood · too ~ to · not … until)을 앞 세 개에 둬요
       ['What are you usually not in the mood for when you’re stressed?', '스트레스 받을 때 보통 무엇을 하기 싫어요?'],
-      ['What are you too tired to do after a long day?', '긴 하루 끝에 너무 피곤해서 못 하는 일이 있어요?'],
+      ['What are you too tired to do after a long day?', '긴 하루 끝에 너무 피곤해서 못 하는 일은 뭐예요?'],
       ['Is there something you won’t start until you feel ready?', '준비됐다고 느낄 때까지 시작하지 않을 일이 있어요?'],
       ['What helps you recharge?', '무엇이 다시 힘을 내게 해 줘요?'],
       ['Do you prefer to be alone or talk to someone?', '혼자 있는 게 좋아요, 누군가와 이야기하는 게 좋아요?'],

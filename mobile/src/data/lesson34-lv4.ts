@@ -142,8 +142,8 @@ export const LV4_101: Lv4Unit = {
     askA: ['If a fan’s family needs to reach them, is a phone-free show still fair?', 'Isn’t it the artist’s job to be more interesting than a phone?', 'If fans paid for a ticket, why shouldn’t they take home a keepsake?'],
     askB: ['How often do you actually watch the videos you film at concerts?', 'Should one fan’s souvenir matter more than another fan’s view?', 'If you filmed the whole show, did you really see it?'],
     rebut: {
-      A: 'If everyone films, the artist ends up playing to a wall of screens. That isn’t a real show anymore.',
-      B: 'Fans already share the moment online. A ban only punishes the people who film for a few seconds.',
+      A: 'If everyone films, the artist ends up playing to a wall of screens instead of a real crowd.',
+      B: 'Fans already share the moment online, so a ban only punishes people who film for a few seconds.',
     },
     claimReply: {
       A: [

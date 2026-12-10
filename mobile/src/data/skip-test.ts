@@ -81,7 +81,8 @@ function prePool(D: LessonData, rnd: Rng): Task[][] {
     pick(
       rnd,
       L[i + 1][1],
-      L.filter((_, k) => k !== i && k !== i + 1).map((x) => x[1]),
+      // 같은 사람의 다음 대사(i + 3)도 앞 대사에 어울리는 대답이라 오답에서 빼요 (정답 둘 · 점검 2026-12-11)
+      L.filter((_, k) => k !== i && k !== i + 1 && k !== i + 3).map((x) => x[1]),
       { label: `${D.dialogue.title} · 다음 대사`, q: { en: `${l[0]}: ${l[1]}`, ko: l[2] } },
     ),
   );
@@ -91,7 +92,8 @@ function prePool(D: LessonData, rnd: Rng): Task[][] {
 /** 본학습: 상황 대화 대답 · 프리토킹 대답 · 대답 문장 만들기 */
 function mainPool(D: LessonData, rnd: Rng): Task[][] {
   const wc = D.scene?.talks.flatMap((t) => t.lines.map((l) => ({ who: t.who, l }))) ?? [];
-  const wcReplies = wc.map((x) => x.l[2]);
+  // 오답은 프리토킹 대답에서 — 상황 대화 대답끼리는 사과 · 도와드릴게요가 서로 다 맞는 답이 돼요 (정답 둘 · 점검 2026-12-11)
+  const wcReplies = D.talk.replies.flat();
   const wcQ = wc.map(({ who, l }) => pick(rnd, l[2], wcReplies, { label: '알맞은 대답', q: { en: `${who}: ${l[0]}`, ko: l[1] } }));
   const T = D.talk;
   const asks = T.lines.slice(0, T.replies.length);

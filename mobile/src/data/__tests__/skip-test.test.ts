@@ -238,3 +238,29 @@ describe('Lv.3 · 4 단계마다 내는 방법 (하나씩 · 통째로 · 안 �
     expect(ts.some((t) => t.type === 'pick' && t.q?.en?.startsWith('long'))).toBe(false);
   });
 });
+
+describe('레벨 테스트 고르기 — 정답이 둘 되는 오답을 쓰지 않아요 (점검 2026-12-11)', () => {
+  const lessons = [getLesson(1, 1), getLesson(2, 1)].filter((d): d is NonNullable<typeof d> => d != null);
+  it('다음 대사: 같은 사람의 다음 대사는 오답에 없어요', () => {
+    for (const D of lessons) {
+      const L = D.dialogue.lines;
+      for (let seed = 1; seed < 40; seed++)
+        for (const t of [0, 1, 2].flatMap((st) => skipTestTasks(D, st, seeded(seed + st)))) {
+          if (t.type !== 'pick' || !t.label?.endsWith('다음 대사')) continue;
+          const i = L.findIndex((l) => t.q?.en === `${l[0]}: ${l[1]}`);
+          const later = L[i + 3]?.[1];
+          if (later && later !== t.opts[t.ans]) expect(t.opts).not.toContain(later);
+        }
+    }
+  });
+  it('알맞은 대답: 오답은 상황 대화의 다른 대답(사과 · 도와드릴게요)이 아니에요', () => {
+    for (const D of lessons) {
+      const scene = new Set(D.scene?.talks.flatMap((x) => x.lines.map((l) => l[2])) ?? []);
+      for (let seed = 1; seed < 40; seed++)
+        for (const t of [0, 1, 2].flatMap((st) => skipTestTasks(D, st, seeded(seed + st)))) {
+          if (t.type !== 'pick' || t.label !== '알맞은 대답') continue;
+          t.opts.forEach((o, k) => k !== t.ans && expect(scene.has(o)).toBe(false));
+        }
+    }
+  });
+});
