@@ -15,13 +15,13 @@ import { hasJapanese, voiceCodeOf } from '@/lib/study-lang';
  */
 /**
  * 인물 목소리 (사용자 결정 2026-12-03): 영어 여자 인물은 모두 Samantha · 남자 인물은 모두 Daniel · 나는 Karen.
- * 주인공 넷만 서로 다르게 (그리고 나 Karen 과도 다르게): Lily Samantha · Logan Daniel · Sonya Tessa(남아공 · Moira 는 끊겨 들려서) · Aiden Reed(영국).
+ * 주인공 중 Sonya 만 따로 Tessa(남아공 · Moira 는 끊겨 들려서). Aiden 도 Daniel — Reed(Eloquence)는 발음이 애매해서 뺐어요 ('meal ai' · 사용자 결정 2026-12-10).
+ * 기계 목소리(Eloquence · 장난 목소리)는 lib/tts isRoboticVoice 로 어디서도 안 골라요.
  * 일본어 인물은 모두 여자 · Kyoko (Otoya 는 아이폰에 따로 받아야 해서) — Eloquence(Eddy · Flo …)는 일본어를 읽으면 깨져요.
  * 높낮이는 아이폰에서 소리가 깨져서 안 바꿔요.
  */
 const PREFER: Record<string, VoicePick> = {
   Sonya: { name: 'Tessa', lang: 'en-ZA' },
-  Aiden: { name: 'Reed', lang: 'en-GB' },
   [ME]: { name: 'Karen', lang: 'en-AU' },
 };
 /** 성별로 정한 목소리 (PREFER 에 없는 인물) */
