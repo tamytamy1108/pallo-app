@@ -73,10 +73,13 @@ it('펼친 높이 = 줄 높이 + 아래 간격 14, 접으면 0 (지도 판이 �
   const { rerender } = await render(el(true));
   await measure('chip', 36);
   expect(slotOf('chip').height).toBe(36 + 14);
+  // 처음 그림에 채운 아래 간격은 잰 뒤 0 (남으면 접어도 14 틈이 생겨요)
+  expect(slotOf('chip').paddingBottom).toBe(0);
   await rerender(el(false));
   // (가짜 움직임은 다음 그림에서 값을 읽어요)
   await rerender(el(false));
   expect(slotOf('chip').height).toBe(0);
+  expect(slotOf('chip').paddingBottom).toBe(0);
   expect(slotOf('chip').opacity).toBe(0);
 });
 
