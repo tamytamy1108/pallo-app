@@ -251,10 +251,21 @@ function Pic({ p, onDoubleTap }: { p: Post; onDoubleTap?: () => void }) {
 }
 
 /** 커뮤니티 사진 글 카드 (프로토타입 LG_CARD.post) */
+/**
+ * 한 번이라도 연 시트만 그려요 — 글 카드마다 닫힌 시트(댓글 · 좋아요 · 신고 · 내 글 메뉴) 3~4개를 미리 만들어서,
+ * 라운지를 열 때 카드 수 × 시트만큼 그리느라 멈칫했어요 (2026-12-10 · 느린 폰 라운지 탭 1.8초 멈춤). 연 뒤엔 남겨 둬요 (닫히는 움직임 그대로).
+ */
+function useOpened<K extends string>(sheet: K | null) {
+  const [opened, setOpened] = useState<ReadonlySet<K>>(() => new Set());
+  if (sheet && !opened.has(sheet)) setOpened(new Set(opened).add(sheet));
+  return (k: K) => sheet === k || opened.has(k);
+}
+
 export function PostCard({ p, onDeleted }: { p: Post; /** 내 글을 지운 뒤 (글 하나 화면은 뒤로) */ onDeleted?: () => void }) {
   const me = useMe();
   const cmts = useLounge((s) => postComments(s, p));
   const [sheet, setSheet] = useState<null | 'cmt' | 'more' | 'mine' | 'likers'>(null);
+  const was = useOpened(sheet);
   return (
     <View>
       {/* ⋯ 메뉴: 남의 글은 신고 · 차단, 내 글은 고치기 · 지우기 */}
@@ -268,10 +279,10 @@ export function PostCard({ p, onDeleted }: { p: Post; /** 내 글을 지운 뒤 
           {p.text}
         </PText>
       ) : null}
-      <CommentsSheet open={sheet === 'cmt'} onClose={() => setSheet(null)} comments={cmts} onSend={(t) => guardMember(() => { addPostComment(p, me.name, t); giveTalkSpark(); }, '댓글을 달려면')} />
-      <PostMenu open={sheet === 'more'} id={p.id} who={p.who} code={p.whoCode} onClose={() => setSheet(null)} />
-      <MyPostMenu open={sheet === 'mine'} id={p.id} onClose={() => setSheet(null)} onDeleted={onDeleted} />
-      <LikersSheet open={sheet === 'likers'} id={p.id} who={p.who} likes={p.likes} onClose={() => setSheet(null)} />
+      {was('cmt') ? <CommentsSheet open={sheet === 'cmt'} onClose={() => setSheet(null)} comments={cmts} onSend={(t) => guardMember(() => { addPostComment(p, me.name, t); giveTalkSpark(); }, '댓글을 달려면')} /> : null}
+      {was('more') ? <PostMenu open={sheet === 'more'} id={p.id} who={p.who} code={p.whoCode} onClose={() => setSheet(null)} /> : null}
+      {was('mine') ? <MyPostMenu open={sheet === 'mine'} id={p.id} onClose={() => setSheet(null)} onDeleted={onDeleted} /> : null}
+      {was('likers') ? <LikersSheet open={sheet === 'likers'} id={p.id} who={p.who} likes={p.likes} onClose={() => setSheet(null)} /> : null}
     </View>
   );
 }
@@ -285,6 +296,7 @@ export function CommunityPostCard({ d, onDeleted }: { d: CommunityPost; /** 내 
   const like = useToggleCommunityLike();
   const scrap = useToggleCommunityScrap();
   const [sheet, setSheet] = useState<null | 'cmt' | 'more' | 'mine' | 'likers'>(null);
+  const was = useOpened(sheet);
   // 내 글: 글쓴이 code 가 내 code (GET /me) — ⋯ 메뉴가 신고 · 차단 대신 고치기 · 지우기 (나를 신고 · 차단하지 않게)
   const myCode = useMyCode();
   const mine = !!myCode && d.author.code === myCode;
@@ -304,10 +316,10 @@ export function CommunityPostCard({ d, onDeleted }: { d: CommunityPost; /** 내 
           {p.text}
         </PText>
       ) : null}
-      <CommunityCommentsSheet open={sheet === 'cmt'} postId={d.id} author={p.who} onClose={() => setSheet(null)} />
-      <CommunityLikersSheet open={sheet === 'likers'} postId={d.id} who={p.who} likes={d.likeCount} onClose={() => setSheet(null)} />
-      <PostMenu open={sheet === 'more'} id={p.id} who={p.who} code={p.whoCode} onClose={() => setSheet(null)} />
-      <MyPostMenu open={sheet === 'mine'} id={d.id} onClose={() => setSheet(null)} onDeleted={onDeleted} />
+      {was('cmt') ? <CommunityCommentsSheet open={sheet === 'cmt'} postId={d.id} author={p.who} onClose={() => setSheet(null)} /> : null}
+      {was('likers') ? <CommunityLikersSheet open={sheet === 'likers'} postId={d.id} who={p.who} likes={d.likeCount} onClose={() => setSheet(null)} /> : null}
+      {was('more') ? <PostMenu open={sheet === 'more'} id={p.id} who={p.who} code={p.whoCode} onClose={() => setSheet(null)} /> : null}
+      {was('mine') ? <MyPostMenu open={sheet === 'mine'} id={d.id} onClose={() => setSheet(null)} onDeleted={onDeleted} /> : null}
     </View>
   );
 }
@@ -347,6 +359,7 @@ export function AbroadCard({ p }: { p: Abroad }) {
   const me = useMe();
   const cmts = useLounge((s) => postComments(s, p));
   const [sheet, setSheet] = useState<null | 'cmt' | 'more' | 'likers' | 'ask'>(null);
+  const was = useOpened(sheet);
   return (
     <View>
       <Who who={p.who} av={p.av} sub={joinDots(p.br, whenLabel(p.time, p.at))} onMore={() => setSheet('more')} />
@@ -366,10 +379,10 @@ export function AbroadCard({ p }: { p: Abroad }) {
         </View>
       </View>
       <Acts id={p.id} likes={p.likes} cmts={cmts.length} onCmt={() => setSheet('cmt')} onLikers={() => setSheet('likers')} />
-      <CommentsSheet open={sheet === 'cmt'} onClose={() => setSheet(null)} comments={cmts} onSend={(t) => guardMember(() => { addPostComment(p, me.name, t); giveTalkSpark(); }, '댓글을 달려면')} />
-      <PostMenu open={sheet === 'more'} id={p.id} who={p.who} onClose={() => setSheet(null)} />
-      <LikersSheet open={sheet === 'likers'} id={p.id} who={p.who} likes={p.likes} onClose={() => setSheet(null)} />
-      <AskSheet open={sheet === 'ask'} who={p.who} sub={p.br} onClose={() => setSheet(null)} />
+      {was('cmt') ? <CommentsSheet open={sheet === 'cmt'} onClose={() => setSheet(null)} comments={cmts} onSend={(t) => guardMember(() => { addPostComment(p, me.name, t); giveTalkSpark(); }, '댓글을 달려면')} /> : null}
+      {was('more') ? <PostMenu open={sheet === 'more'} id={p.id} who={p.who} onClose={() => setSheet(null)} /> : null}
+      {was('likers') ? <LikersSheet open={sheet === 'likers'} id={p.id} who={p.who} likes={p.likes} onClose={() => setSheet(null)} /> : null}
+      {was('ask') ? <AskSheet open={sheet === 'ask'} who={p.who} sub={p.br} onClose={() => setSheet(null)} /> : null}
     </View>
   );
 }

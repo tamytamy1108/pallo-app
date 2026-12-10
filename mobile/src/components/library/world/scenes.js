@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { canvasTexture, makeCanvas, makePath2D, whenFont } from './canvas2d';
 import { mergeStatic, mergeSteps } from './merge-static';
 import { INK, inkMat, stage } from './stage';
+import { devCapture } from './world-support';
 
 const TAU = Math.PI * 2;
 /** 텍스처 그림판의 그리는 크기 (폰 그림판은 텍스처 픽셀 크기와 달라요) */
@@ -45,10 +46,12 @@ function textTex(txt, bg, fg, w = 512, h = 160, font = 'Lexend', size = 92) {
 }
 // 배경: 세로 그라데이션 + 맵마다 그림
 // w · h: 배경 그림 크기 (기본 340 × 520 의 2배). 지도 칸 비율에 맞추면 그림이 옆으로 늘어나지 않아요
+// 사진 지도 찍기(?map=capture)에서는 하늘 그림을 3배로 그려요 — 다가간 사진은 하늘을 2.3배 키워 깔아서, 보통 크기면 후지산 · 달 · 별이 흐려져요 (모양은 같고 촘촘하기만)
+const SKY_K = devCapture() ? 3 : 1;
 function bgTex(top, bot, draw, w = 680, h = 1040) {
-  const c = makeCanvas(); c.width = w; c.height = h; const g = c.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 0, c.height); gr.addColorStop(0, top); gr.addColorStop(1, bot); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
-  if (draw) draw(g, c.width, c.height);
+  const c = makeCanvas(); c.width = w * SKY_K; c.height = h * SKY_K; const g = c.getContext('2d'); if (SKY_K !== 1) g.scale(SKY_K, SKY_K);
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, top); gr.addColorStop(1, bot); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  if (draw) draw(g, w, h);
   const t = canvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // 지도를 만들 때마다 같은 씨앗에서 (mountWorld 가 되돌려요) → 같은 지도는 늘 같은 모습 · 텍스처 그림 기억(texture-cache)이 맞아요
@@ -172,9 +175,9 @@ function stops(S, P, TOP, SC, roadCol = 0xF3EBDD, tail = null) {
     const [x, z] = P[i], cur = st === 'cur', soon = st === 'soon', r = cur ? .78 : .58, h = cur ? .7 : .36;
     const col = st === 'done' || cur ? 0xFFE200 : soon ? 0xE4DFD5 : 0xffffff;
     const it = { n, st, no: i + 1, at: new THREE.Vector3(x, TOP + h, z) }; info.push(it);
-    const pil = at(mesh(new THREE.CylinderGeometry(r, r * 1.05, h, 32), col, { line: .05 }), x, TOP + h / 2, z); pil.userData.info = it; sc.add(pil);
+    const pil = at(mesh(new THREE.CylinderGeometry(r, r * 1.05, h, 32), col, { line: .05 }), x, TOP + h / 2, z); pil.userData.info = it; pil.userData.stop = 1; sc.add(pil);
     const top = new THREE.Mesh(new THREE.CircleGeometry(r * .82, 32), new THREE.MeshBasicMaterial({ map: iconTex(ic, { bg: soon ? '#EFEAE0' : '#fff', fg: soon ? '#9A93A6' : '#1E1A2B' }), transparent: true }));
-    top.rotation.x = -Math.PI / 2; top.position.set(x, TOP + h + .01, z); top.userData.info = it; sc.add(top);
+    top.rotation.x = -Math.PI / 2; top.position.set(x, TOP + h + .01, z); top.userData.info = it; top.userData.stop = 1; sc.add(top);
     if (cur) S.label(new THREE.Vector3(x, TOP, z + r + .2), { kind: 'tag', text: n, no: i + 1 }, 2);
     else S.label(new THREE.Vector3(x, TOP, z + r + .05), { kind: 'min', num: i + 1, text: n, soon }, 0);
     if (cur) {
@@ -1539,7 +1542,7 @@ function jaSchool(v, plaque, S) { const g = new THREE.Group(), ROOF = 0x4C525C, 
 BUILD.campus = (EL, SC) => { const ja = JA;
   // 섬은 잔디 위에 놓여요 · 뒤 배경: 기둥 도서관 (uniLibrary)
   const bg = bgTex('#86C6EE', '#F1F7FA', (g, W, H) => { const gl = g.createRadialGradient(W * .18, H * .06, 10, W * .18, H * .06, W * .7); gl.addColorStop(0, 'rgba(255,248,220,.8)'); gl.addColorStop(1, 'rgba(255,248,220,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H); });
-  const S = stage(EL, { half: 9.0, pos: CAM, target: new THREE.Vector3(-.9, 4.86, -.7), bg, az: [.2, 1.2], fog: new THREE.Fog(0xE6F1F8, 34, 80) }), sc = S.sc;
+  const S = stage(EL, { half: 9.0, pos: CAM, target: new THREE.Vector3(-.9, ja ? 4.86 : 6.86, -.7), bg, az: [.2, 1.2], fog: new THREE.Fog(0xE6F1F8, 34, 80) }), sc = S.sc;   // 영어: 도서관 돔 꼭대기까지 보이게 위로 (사용자 2026-12-10 "조금만 더" · 4.86 → 6.86) · 일본어는 그대로
   uniLibrary(S); const V = { ground: true }; if (ja) jaLight(S, { back: .25 });
   // 섬 아래 바위 (뒤집힌 원뿔, 울퉁불퉁)
   const cg = new THREE.ConeGeometry(5.6, 5.2, 11, 4); cg.rotateX(Math.PI); const cp = cg.attributes.position;
@@ -2074,7 +2077,7 @@ function jpSky(g, W, H) { const M = jpMood();
  * 일본 맵 하늘 그림 (680 × 860 · 전엔 bgTex): jpSky 가 처음에 하늘 그라데이션으로 판 전체를 덮어서 bgTex 의 바탕 그라데이션은 안 보여요 → 판 전체 대신
  * 오른쪽 끝 두 줄만 칠해요 (폰 그림판은 판을 줄여 칠해서 맨 오른쪽 한 줄이 반쯤만 덮여요 — 그 줄까지 전과 같은 그림). 폰에서 판 한 장 칠하는 시간을 덜어요
  */
-function jpSkyTex() { const W = 680, H = 860, c = makeCanvas(); c.width = W; c.height = H; const g = c.getContext('2d'), M = jpMood(), gr = g.createLinearGradient(0, 0, 0, H);
+function jpSkyTex() { const W = 680, H = 860, c = makeCanvas(); c.width = W * SKY_K; c.height = H * SKY_K; const g = c.getContext('2d'), M = jpMood(), gr = g.createLinearGradient(0, 0, 0, H); if (SKY_K !== 1) g.scale(SKY_K, SKY_K);
   gr.addColorStop(0, M.sky[0]); gr.addColorStop(1, M.sky[5]); g.fillStyle = gr; g.fillRect(W - 2, 0, 2, H); jpSky(g, W, H);
   const t = canvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 /** 섬 둘레를 도는 고래상어 크기 */
@@ -2269,6 +2272,8 @@ export function mountWorld(host, id, SC, onOpen, firstDraw = true) {
   const t1 = Date.now();
   // 움직이지 않는 메시를 같은 재질끼리 하나로 합쳐 그리기 수를 줄여요 — 그림 · 움직임 · 누르기는 그대로 (merge-static.ts)
   // firstDraw = false: 첫 그림은 부르는 쪽이 나눠서 (prepSteps → draw · world-view). 합치기도 그 앞에 붙여 프레임 사이사이 나눠서 해요 (한 번에 하면 폰에서 JS 가 오래 멈춰요)
+  // 개발용 사진 찍기(host.noMerge): 합치지 않아요 — 정류장 기둥만 숨기거나 보여야 하는데, 합치면 기둥 테두리가 다른 테두리와 한 메시가 돼요
+  if (host.noMerge) return S;
   if (!firstDraw) {
     const merge = mergeSteps(S, (m) => {
       if (__DEV__ && m) console.log(`[gl] ${id} 합치기 메시 ${m.before} → ${m.after} · ${m.ms}ms (가장 긴 단계 ${m.longest}ms)`);

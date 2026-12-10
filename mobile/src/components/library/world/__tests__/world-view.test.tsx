@@ -59,7 +59,8 @@ jest.mock('../safe-gl-view', () => {
     },
   };
 });
-jest.mock('../world-support', () => ({ canTryWorld3D: () => true, devCapture: () => false, liteWorld: () => false }));
+jest.mock('../world-support', () => ({ canTryWorld3D: () => true, devCapture: () => false, devCaptureStatus: () => null, liteWorld: () => false, photoWorld: () => false }));
+jest.mock('../world-photo', () => ({ WorldPhoto: () => null, hasPhotoMap: () => false }));
 jest.mock('../world-flat', () => ({ WorldFlat: () => null }));
 jest.mock('../focus-card', () => ({ FocusCard: () => null }));
 jest.mock('../world-labels', () => ({ BOX: 240, HERE_H: 20, LabelBody: () => null }));
@@ -124,6 +125,10 @@ async function mount(id: string) {
   await act(async () => fireEvent(screen.getByTestId('world-3d'), 'layout', { nativeEvent: { layout: { width: 390, height: 448 } } }));
   return { show: (active: boolean, hop: Hop = null) => r.rerender(view(active, hop)), ask: (no: number) => act(async () => askFocus(id, no)), drawnSpy };
 }
+/** 지도를 만들었지만 아직 첫 그림 전 (만들기는 화면이 한 번 그려진 뒤 · 첫 그림은 그다음 프레임) */
+async function builtNotDrawn() {
+  for (let k = 0; k < 64 && !mockStages.length; k++) await act(async () => jest.advanceTimersByTime(1));
+}
 /** 손가락으로 한 번 톡 (움직임 없이) */
 const touch = { nativeEvent: { locationX: 120, locationY: 80, pageX: 120, pageY: 80, timestamp: 1 }, touchHistory: { numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: 1, touchBank: [{ touchActive: true, startPageX: 120, startPageY: 80, startTimeStamp: 1, currentPageX: 120, currentPageY: 80, currentTimeStamp: 1, previousPageX: 120, previousPageY: 80, previousTimeStamp: 1 }] } };
 const tapMap = () =>
@@ -135,7 +140,7 @@ const tapMap = () =>
 
 it('그려지기 전엔 누르기 · 알약을 받지 않고, 그려지면 기다리던 알약을 한 번 열어요', async () => {
   const { ask } = await mount('wv-first');
-  await act(async () => jest.advanceTimersByTime(0));
+  await builtNotDrawn();
   const s = mockStages[0];
   expect(s).toBeDefined();
   expect(s.draw).not.toHaveBeenCalled();
@@ -193,7 +198,7 @@ it('안드로이드: 앱이 내려가도 이름표 · 팔로로는 그대로 (�
 it('안드로이드: 만드는 중에 앱이 내려가고 맨 앞이 아닌 채 돌아와 그 사이 다 그려져도, 판을 다시 붙여 그리기 전엔 누르기 · 알약을 미뤄요', async () => {
   jest.replaceProperty(Platform, 'OS', 'android');
   const { show, ask } = await mount('wv-android-building');
-  await act(async () => jest.advanceTimersByTime(0));
+  await builtNotDrawn();
   const s = mockStages[0];
   expect(s.draw).not.toHaveBeenCalled();
   await act(async () => appState?.('background'));

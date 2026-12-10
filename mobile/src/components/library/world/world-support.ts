@@ -6,6 +6,7 @@
  * 개발용(웹): 주소 뒤 ?map=flat 이면 2D 지도로, ?map=lite 면 가벼운 그림으로 봐요.
  *   ?map=phone 이면 폰처럼(텍스처를 soft-canvas 로 칠하고 · 다른 탭에서 미리 만들지 않아요) — 느린 CPU 로 폰 시간을 재요.
  *   ?map=capture 면 3D 를 '모두 열림'으로 그리고 window.__world[id].snapshot() 으로 2D 지도 사진을 찍어요.
+ *   ?map=3d 면 사진 지도 대신 3D 지도로 봐요 (사진 지도는 폰 · 웹 기본).
  */
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
@@ -46,6 +47,13 @@ export function liteWorld(): boolean {
 
 /** 개발용(웹): 2D 지도 사진 찍기 모드 */
 export const devCapture = () => devMap() === 'capture';
+/** 개발용 지도 사진 찍기(?map=capture&st=cur): 정류장 상태를 모두 이걸로 (사진 지도 정류장 기둥 그림 · scripts/capture-map-photos) */
+// 처음 읽은 값을 기억해요 (칩을 누르면 주소 뒤 ?st= 가 사라져요 — 그 뒤에 만드는 맵도 같은 상태로)
+let devStAt: string | null | undefined;
+export const devCaptureStatus = () => {
+  if (devStAt === undefined) devStAt = devCapture() && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('st') : null;
+  return devStAt;
+};
 
 /**
  * 라이브러리 탭을 뒤에서(다른 탭에 있을 때) 미리 열어 지도를 만들어 둘지.
@@ -63,3 +71,9 @@ export const warmAllInBackground = () => Platform.OS === 'web' && !devPhone();
 
 /** 개발용(웹): 폰처럼 재기 (?map=phone) */
 export const devPhone = () => devMap() === 'phone';
+
+/**
+ * 사진 지도(world-photo)로 보여 줄지: 폰 · 웹 모두 (찍어 둔 사진이 있는 맵만 · 사용자 결정 2026-12-10 — 폰에서 3D 를 만들면 맵 · 언어 바꾸기가 몇 초~몇 분 멈췄어요 · 웹도 같은 모습으로 "웹에서도 이미지로").
+ * 3D 는 사진을 찍을 때(?map=capture)와 개발용으로 볼 때(?map=3d)만.
+ */
+export const photoWorld = () => devMap() !== 'capture' && devMap() !== '3d';

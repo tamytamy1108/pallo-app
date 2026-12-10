@@ -49,6 +49,7 @@ export default function TabBar() {
   const [barW, setBarW] = useState(0);
   const slotW = barW ? (barW - 12) / TABS.length : 0;
   const libReady = useLibraryPreload();
+  const loungeReady = useLoungePreload(libReady);
   // 레슨 · 장면 같은 화면이 위에 올라와 있으면 라이브러리 지도 미리 만들기를 쉬어요 (lib/quiet)
   const front = useIsFocused();
   useEffect(() => {
@@ -59,7 +60,7 @@ export default function TabBar() {
     <Tabs onTouchStart={noteTouch}>
       {/* 화면 떼기(react-native-screens)는 쓰지 않아요 — 숨은 탭은 display: none, 라이브러리는 붙여 둔 채 투명하게 (renderTab).
           떼기를 켜면 숨은 라이브러리가 창에서 빠져 iOS 에서 GL 판이 안 만들어지거나, 두 화면을 붙여 두면 홈이 안 그려졌어요 */}
-      <TabSlot style={styles.slot} detachInactiveScreens={false} renderFn={(d, o) => renderTab(d, o, libReady)} />
+      <TabSlot style={styles.slot} detachInactiveScreens={false} renderFn={(d, o) => renderTab(d, o, libReady, loungeReady)} />
       <TabList asChild>
         <View style={StyleSheet.flatten([styles.bar, LIQUID ? styles.barLiquid : [styles.barFrost, webBlur], { bottom: tabBarBottom(insets.bottom) }])} onLayout={(e) => setBarW(e.nativeEvent.layout.width)}>
           {/* 고른 탭 알약: 누른 탭으로 스프링처럼 살짝 지나쳤다 돌아오며 미끄러져요 (프로토타입 .tab-ind · transform .45s var(--spring)) */}
@@ -114,6 +115,31 @@ function useLibraryPreload() {
   return ready;
 }
 
+/** 라이브러리를 미리 연 뒤 이만큼(ms) 지나고, 화면을 LIB_QUIET_MS 동안 안 만지면 라운지 탭도 뒤에서 미리 열어 둬요 */
+const LOUNGE_AFTER_MS = 2500;
+
+/**
+ * 라운지 탭을 처음 누르기 전에 뒤에서 미리 열어 둬요 — 처음 누를 때 글 카드 · 챌린지 · 스토리 줄을 한꺼번에 그리느라
+ * 느린 폰에서 0.6초쯤 멈췄어요 (2026-12-10 사용자 "라운지로 넘어가는 것도 너무 느려"). 라이브러리를 연 다음 · 화면을 안 만질 때만.
+ */
+function useLoungePreload(libReady: boolean) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (ready || !libReady || !canPreloadWorld()) return;
+    let t: ReturnType<typeof setTimeout>;
+    const check = () => {
+      const quiet = quietFor();
+      if (quiet >= LIB_QUIET_MS) {
+        router.prefetch('/lounge');
+        setReady(true);
+      } else t = setTimeout(check, LIB_QUIET_MS - quiet + 30);
+    };
+    t = setTimeout(check, LOUNGE_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [ready, libReady]);
+  return ready;
+}
+
 /**
  * 탭 화면 바꾸기 (토스처럼): 누르면 바로 바뀌어요 — 움직임 없이 한 번에.
  * 한 번 가 본 탭은 화면에서 빼지 않고(display: none 대신) 같은 자리 뒤에 투명하게 둬요 —
@@ -121,10 +147,11 @@ function useLibraryPreload() {
  * 보던 자리도 잊어서 맨 위가 보였다가 툭 옮겨졌어요. 라이브러리는 GL 판(3D 지도)을 지키려고 처음부터 이렇게 했어요.
  * 숨은 탭의 반복 움직임은 useStill · useTabVisible 을 보고 쉬어요.
  */
-function renderTab(descriptor: TabsDescriptor, { isFocused, loaded }: TabsSlotRenderOptions, libReady: boolean) {
+function renderTab(descriptor: TabsDescriptor, { isFocused, loaded }: TabsSlotRenderOptions, libReady: boolean, loungeReady: boolean) {
   const { lazy = true } = descriptor.options;
-  const keepAlive = descriptor.route.name === 'library';
-  if (lazy && !loaded && !isFocused && !(keepAlive && libReady)) return null;
+  const name = descriptor.route.name;
+  const early = (name === 'library' && libReady) || (name === 'lounge' && loungeReady);
+  if (lazy && !loaded && !isFocused && !early) return null;
   const hidden = !isFocused;
   return (
     <View

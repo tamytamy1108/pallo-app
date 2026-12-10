@@ -2,22 +2,21 @@ import { type ExpoWebGLRenderingContext } from 'expo-gl';
 import { useIsFocused } from 'expo-router';
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, PanResponder, Platform, StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
-import { MyCharacter } from '@/components/character/my-character';
-import { Colors } from '@/constants/theme';
 import { haptic, sfx, warmSfx } from '@/lib/feedback';
+import { quietFor } from '@/lib/quiet';
 import { diveInto } from '@/components/ui/start-burst';
 
 import { FocusCard } from './focus-card';
 import { useMapAsk } from './map-glass';
 import { SafeGLView } from './safe-gl-view';
-import { BOX, HERE_H, LabelBody } from './world-labels';
+import { HOP_WAIT_MS, LAND_HOLD_MS, LAND_POST_MS, LandBurst, RiderView, WorldLabel } from './world-overlays';
 import { mountWorld, type WorldSC } from './scenes';
 import { type FocusInfo, type Host, type LabelSpec, type Stage } from './stage';
 import { WorldFlat } from './world-flat';
-import { canTryWorld3D, devCapture, liteWorld } from './world-support';
+import { WorldPhoto, hasPhotoMap } from './world-photo';
+import { canTryWorld3D, devCapture, devCaptureStatus, liteWorld, photoWorld } from './world-support';
 import type { QuizLevel } from '@/data/situation';
 
 /**
@@ -38,6 +37,13 @@ const GL_GIVE_UP_MS = 30_000;
  * 한 번에 하면 폰에서 지도 한 장에 JS 가 1~3초 멈췄어요 (앞 지도 · 누르기가 다 멈춤)
  */
 const PREP_SLICE_MS = 16;
+/**
+ * 지도 만들기 · 첫 그림 준비(무거운 일 · 폰에서 JS 가 오래 멈춰요)는 화면을 만진 뒤 이만큼 쉬고, 라이브러리를 보고 있을 때만 해요.
+ * 칩 · 탭 · 언어를 누르면 그 화면(회색 칸)이 먼저 바뀌고, 다른 탭으로 가면 하던 준비를 멈춰요 (사용자 2026-12-10: 탭은 바로 바뀌어야)
+ */
+const WORK_REST_MS = 300;
+/** 기다렸다가 다시 볼 때 */
+const WORK_WAIT_MS = 120;
 /**
  * 내려놓은 지도 (화면에서 치웠지만 장면은 그대로): 언어를 바꿨다 돌아오거나, 미리 만든 지도가 치워졌다 다시 필요하면
  * 다시 만들지 않고 새 GL 판에 붙이기만 해요 (폰에서 한 장 만들기 1~3초 → 붙이기는 텍스처 · 셰이더 올리기만).
@@ -91,12 +97,6 @@ type Props = {
   onHop?: (to: number) => void;
 };
 
-/** 지도가 보인 뒤 점프를 시작하기까지 (화면 바뀜이 끝나고 지도를 한 번 보게) */
-const HOP_WAIT_MS = 250;
-/** 착지 반동(눌림) 시간 — palloRun 의 slow post (착지 순간 = 점프 끝 - 이만큼) */
-const LAND_POST_MS = 220;
-/** 착지 터짐을 보여 주고 정류장 안으로 들어가기까지 */
-const LAND_HOLD_MS = 330;
 
 /**
  * 섬 지도 한 장. 3D(WebGL)를 그려 보고, 이 기기에서 안 되면 2D 지도(WorldFlat)로 바꿔요.
@@ -104,19 +104,25 @@ const LAND_HOLD_MS = 330;
  * 한 번 바꾸면 이 지도는 2D 로 남아요 (깜빡임 없이). 데이터 · 누르면 아래 카드 동작은 같아요.
  */
 export function WorldView(props: Props) {
+  // 폰: 찍어 둔 사진 지도 (3D 를 만들지 않아요) · 3D 를 못 그리는 기기도 사진이 있으면 사진 지도
+  if (hasPhotoMap(props.id) && (photoWorld() || !canTryWorld3D())) return <WorldPhoto {...props} />;
+  return <WorldGL {...props} />;
+}
+
+function WorldGL(props: Props) {
   const [flat, setFlat] = useState(() => !canTryWorld3D());
-  const { onDrawn, ctlRef } = props;
+  const { onDrawn, ctlRef, id } = props;
   const drawnCb = useRef(onDrawn);
   useEffect(() => {
     drawnCb.current = onDrawn;
   });
   // 2D 지도는 만들 것 없이 바로 보여 줄 수 있어요 (돌기 없이)
   useEffect(() => {
-    if (!flat) return;
+    if (!flat || hasPhotoMap(id)) return;
     if (ctlRef) ctlRef.current = { ready: () => true, replay: () => {} };
     drawnCb.current?.();
-  }, [flat, ctlRef]);
-  if (flat) return <FlatWithHop {...props} />;
+  }, [flat, ctlRef, id]);
+  if (flat) return hasPhotoMap(id) ? <WorldPhoto {...props} /> : <FlatWithHop {...props} />;
   return (
     <GLBoundary onFail={() => setFlat(true)}>
       <World3D {...props} onFail={() => setFlat(true)} />
@@ -194,6 +200,12 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
   /** 내려놓을 때 쓸 이름 (만든 지도 · 진도) */
   const parkAs = useRef({ id, sc });
   const left = useRef(false);
+  const focusedNow = useRef(focused);
+  useEffect(() => {
+    focusedNow.current = focused;
+  }, [focused]);
+  /** 지금 무거운 일을 해도 되나요: 라이브러리를 보고 있고 · 앱이 켜져 있고 · 방금 화면을 만지지 않았어요 */
+  const canWork = () => !left.current && focusedNow.current && AppState.currentState === 'active' && quietFor() >= WORK_REST_MS;
   /** 앱이 내려갔었어요 (안드로이드: 돌아오면 GL 판을 새로) */
   const gone = useRef(false);
   /** GL 판이 한 번이라도 붙었어요 (판을 다시 만들기 · 끝내 안 오면 2D 판단용) */
@@ -332,6 +344,7 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
       reduced,
       lite,
       paused: !(focused && active),
+      noMerge: devCapture(),
       onLabels: (l) => setLabels(l.map((x) => x.spec)),
       onFrame: (lxy, r, z) => {
         if (!drawnNow.current) {
@@ -372,9 +385,14 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
     if (building.current) clearTimeout(building.current);
     // 지도를 만드는 동안 JS 가 멈춰요 → 지금 화면(버튼 · 도는 표시)이 먼저 그려지게 다음 차례에 시작해요.
     // 만들기(장면 짜기)만 한 번에 하고, 첫 그림 준비(텍스처 · 셰이더)는 프레임마다 조금씩 (prepSlices)
-    building.current = setTimeout(() => {
+    // 만들기는 화면(누른 칩 · 회색 칸)이 한 번 그려진 뒤 · 할 수 있을 때 (canWork)
+    const build = () => {
       building.current = null;
       if (left.current) return;
+      if (!canWork()) {
+        building.current = setTimeout(build, WORK_WAIT_MS);
+        return;
+      }
       try {
         stage.current = mountWorld(h, id, devCapture() ? openAll(sc) : sc, (no) => open.current(no), false);
         if (devCapture()) (globalThis as { __world?: Record<string, unknown> }).__world = { ...(globalThis as { __world?: Record<string, unknown> }).__world, [id]: stage.current };
@@ -383,7 +401,10 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
         return;
       }
       prepSlices(stage.current);
-    }, 0);
+    };
+    requestAnimationFrame(() => {
+      if (!left.current) building.current = setTimeout(build, 0);
+    });
   };
   // 셰이더 · 확장 기능이 안 되는 기기: 2D 지도로
   const failBuild = (e: unknown) => {
@@ -399,6 +420,11 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
     const slice = () => {
       prepping.current = 0;
       if (left.current || stage.current !== s) return;
+      // 다른 탭 · 화면을 만지는 중이면 쉬었다가 (하던 준비는 그대로 이어서)
+      if (!canWork()) {
+        prepping.current = requestAnimationFrame(slice);
+        return;
+      }
       const from = Date.now();
       try {
         while (steps.length && Date.now() - from < PREP_SLICE_MS) {
@@ -521,107 +547,14 @@ function World3D({ id, sc, onOpen, visible = true, active = true, onDrawn, onUnd
   );
 }
 
-/** 착지 터짐: 고리 하나가 퍼지고 반짝이 10개가 사방으로 (0.6초) */
-const BURST_SPARKS = Array.from({ length: 10 }, (_, i) => ({
-  a: (i / 10) * Math.PI * 2 - Math.PI / 2,
-  d: 46 + (i % 3) * 14,
-  c: i % 3 === 0 ? Colors.white : i % 3 === 1 ? Colors.yellow : '#F28CB1',
-  s: 12 + (i % 2) * 5,
-}));
-const SPARK_PATH = 'M0-11C1.5-3 3-1.5 11 0 3 1.5 1.5 3 0 11-1.5 3-3 1.5-11 0-3-1.5-1.5-3 0-11Z';
-function LandBurst({ x, y }: { x: number; y: number }) {
-  const t = useSharedValue(0);
-  useEffect(() => {
-    t.set(withTiming(1, { duration: 600, easing: Easing.out(Easing.cubic) }));
-  }, [t]);
-  const ring = useAnimatedStyle(() => ({ opacity: 1 - t.get(), transform: [{ scale: 0.3 + t.get() * 1.5 }] }));
-  return (
-    <View pointerEvents="none" style={[styles.burst, { left: x, top: y }]}>
-      <Animated.View style={[styles.ring, ring]} />
-      {BURST_SPARKS.map((p, i) => (
-        <BurstSpark key={i} t={t} {...p} />
-      ))}
-    </View>
-  );
-}
-function BurstSpark({ t, a, d, c, s }: { t: SharedValue<number>; a: number; d: number; c: string; s: number }) {
-  const style = useAnimatedStyle(() => {
-    const k = t.get();
-    return { opacity: k < 0.75 ? 1 : (1 - k) / 0.25, transform: [{ translateX: Math.cos(a) * d * k }, { translateY: Math.sin(a) * d * k }, { scale: 0.4 + k * 0.8 }, { rotate: `${k * 90}deg` }] };
-  });
-  return (
-    <Animated.View style={[styles.spark, style]}>
-      <Svg width={s} height={s} viewBox="-12 -12 24 24">
-        <Path d={SPARK_PATH} fill={c} stroke={Colors.ink} strokeWidth={1.6} />
-      </Svg>
-    </Animated.View>
-  );
-}
-
-/** 이름표가 지도 테두리(2) + 틈 안쪽에 있어야 보여요 · 테두리 쪽으로 이만큼에 걸쳐 흐려져요 */
-const LABEL_EDGE = 3;
-const LABEL_FADE = 8;
-/** 0 → 다 감춤 · 1 → 다 보임 (테두리까지 남은 거리로) */
-const edgeFade = (room: number) => {
-  'worklet';
-  return Math.min(1, Math.max(0, (room - LABEL_EDGE) / LABEL_FADE));
-};
-
-/** 이름표 하나: 3D 점의 화면 좌표를 따라가요.
- * 확대하면 먼 섬 · 옆 퀘스트 이름표가 지도 테두리에 걸려 잘려요 — 위 · 왼쪽 · 오른쪽 테두리에 가까워지면 서서히 감춰요 */
-function WorldLabel({ i, spec, xy, zoomed, frameW }: { i: number; spec: LabelSpec; xy: SharedValue<number[]>; zoomed: boolean; frameW: number }) {
-  const here = spec.kind === 'here';
-  const labelW = useSharedValue(0);
-  const pos = useAnimatedStyle(() => {
-    const x = xy.value[2 * i];
-    const y = xy.value[2 * i + 1];
-    if (x === undefined || y === undefined) return { opacity: 0 };
-    const top = here ? y - HERE_H : y;
-    const half = labelW.value / 2;
-    const opacity = Math.min(edgeFade(top), edgeFade(x - half), edgeFade(frameW - (x + half)));
-    return { opacity, transform: [{ translateX: x - BOX / 2 }, { translateY: top }] };
-  });
-  return (
-    <Animated.View style={[styles.labelBox, pos]}>
-      <View onLayout={(e) => labelW.set(e.nativeEvent.layout.width)}>
-        <LabelBody spec={spec} zoomed={zoomed} />
-      </View>
-    </Animated.View>
-  );
-}
-
-/** 내 캐릭터 (프로토타입 .m3-me): 아래 가운데가 3D 점에 오고, 콩콩 뛸 때 눌림 · 방향 반전을 따라가요.
- * 그림은 정해진 크기(RIDER_W × RIDER_H, 프로토타입 .av-char 520:332)로 그리고 크기는 scale 로 맞춰요 */
-const RIDER_H = 64;
-const RIDER_W = (RIDER_H * 520) / 332;
-function RiderView({ rider }: { rider: SharedValue<number[]> }) {
-  const box = useAnimatedStyle(() => {
-    const r = rider.value;
-    if (r.length < 6) return { opacity: 0 };
-    const [x, y, hh, fl, sx, sy] = r;
-    const k = hh / RIDER_H;
-    return { opacity: 1, transform: [{ translateX: x - RIDER_W / 2 }, { translateY: y - RIDER_H }, { scaleX: k * fl * sx }, { scaleY: k * sy }] };
-  });
-  return (
-    <Animated.View style={[styles.rider, box]}>
-      <MyCharacter style={styles.riderImg} />
-    </Animated.View>
-  );
-}
-
 const styles = StyleSheet.create({
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   hidden: { opacity: 0 },
-  labelBox: { position: 'absolute', left: 0, top: 0, width: BOX, alignItems: 'center' },
-  burst: { position: 'absolute', width: 0, height: 0, alignItems: 'center', justifyContent: 'center' },
-  ring: { position: 'absolute', width: 70, height: 70, marginLeft: -35, marginTop: -35, left: 0, top: 0, borderRadius: 35, borderWidth: 3, borderColor: Colors.yellow },
-  spark: { position: 'absolute', left: -9, top: -9 },
-  rider: { position: 'absolute', left: 0, top: 0, width: RIDER_W, height: RIDER_H, transformOrigin: 'bottom' },
-  riderImg: { width: RIDER_W, height: RIDER_H },
   pressed: { transform: [{ scale: 0.96 }] },
 });
 
 /** 개발용 사진 찍기: 모든 정류장 · 섬을 '열림'으로 (지금 섬 · 곧 열림은 2D 지도가 위에 그려요) */
 function openAll(sc: WorldSC): WorldSC {
-  return sc.map(([a, b]) => [a, b, 'open']) as WorldSC;
+  const st = devCaptureStatus() ?? 'open';
+  return sc.map(([a, b]) => [a, b, st]) as WorldSC;
 }
