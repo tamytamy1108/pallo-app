@@ -31,11 +31,11 @@ export const BGM_CREDITS: readonly { map: string; title: string; by: string; lic
   { map: '카페', title: 'Bossa Antigua', by: 'Kevin MacLeod (incompetech.com)', license: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
   { map: '캠퍼스', title: 'Carefree', by: 'Kevin MacLeod (incompetech.com)', license: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
   { map: '스터디 맵', title: 'Glitter Blast', by: 'Kevin MacLeod (incompetech.com)', license: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
-  { map: '여행 (일본어)', title: 'Hot Springs Town', by: 'Kistol (opengameart.org)', license: 'CC0', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+  { map: '여행 (일본어)', title: 'Life of Riley', by: 'Kevin MacLeod (incompetech.com)', license: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
   { map: '비즈니스 (일본어)', title: 'Kawai Kitsune', by: 'Kevin MacLeod (incompetech.com)', license: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
   { map: '카페 (일본어)', title: 'Ishikari Lore', by: 'Kevin MacLeod (incompetech.com)', license: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
   { map: '캠퍼스 (일본어)', title: 'Rainbows', by: 'Kevin MacLeod (incompetech.com)', license: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
-  { map: '스터디 맵 (일본어)', title: 'Life of Riley', by: 'Kevin MacLeod (incompetech.com)', license: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
+  { map: '스터디 맵 (일본어)', title: 'Hot Springs Town', by: 'Kistol (opengameart.org)', license: 'CC0', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
 ];
 
 /** 소리 크기 (효과음 · 문장 읽기보다 작게) · 서서히 켜고 끄는 시간 */

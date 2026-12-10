@@ -36,7 +36,7 @@ import { useMapAsk } from './map-glass';
 import { PHOTO_MAPS, PHOTO_ZOOM, type PhotoMap, type PhotoStop } from './photo-maps';
 import type { WorldSC } from './scenes';
 import type { LabelSpec } from './stage';
-import { HOP_WAIT_MS, LAND_HOLD_MS, LAND_POST_MS, LandBurst, RiderView, WorldLabel } from './world-overlays';
+import { BLINK_MS, HOP_WAIT_MS, LAND_HOLD_MS, LAND_POST_MS, LandBurst, RiderView, StarBlink, WorldLabel } from './world-overlays';
 
 /** 이 맵을 사진으로 보여 줄 수 있어요 (찍어 둔 사진이 있어요) */
 export const hasPhotoMap = (id: string) => id in PHOTO_MAPS;
@@ -59,8 +59,13 @@ const HOP_FLY_MS = 440;
 const DIVE_FLY_MS = 280;
 const DIVE_ZOOM = 3.6;
 const fly = (ms: number) => ({ duration: ms, easing: Easing.out(Easing.cubic) });
-/** 또렷한 사진으로 바꾸는 시간 · 걷는 시간 */
-const CRISP_MS = 160;
+/**
+ * 또렷한 사진은 다가가는 도중(이만큼 지난 때 · 끝으로 갈수록 느려져서 이때 이미 ×2 쯤)부터 다가가기가 끝날 때까지 떠올라요.
+ * 전엔 다 다가간 뒤에 떠올라서 0.5초쯤 흐릿하다가 또렷해졌어요 (사용자 2026-12-10 "화면이 깜빡 서리는")
+ */
+const CRISP_FROM = 0.4;
+/** 스터디 맵: 또렷한 사진이 다 뜬 뒤 섬 그림을 걷는 시간 (둘이 함께 반투명이면 섬이 뿌옇게 비쳤어요) */
+const ISLE_OUT_MS = 120;
 const CRISP_OUT_MS = 180;
 /** 가만히 있을 때 2.6초마다 제자리에서 콩 (0.5초 · 3D 와 같아요) */
 const IDLE_S = 2.6;
@@ -190,8 +195,15 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
   // ---- 다가간 자리를 또렷하게: 그 정류장을 크게 찍은 사진을 다 다가간 뒤 서서히 (아직 안 읽혔으면 읽히는 대로 — 아래 사진과 같은 그림이라 티가 안 나요) ----
   const [crisp, setCrisp] = useState<number | null>(null);
   const crispO = useSharedValue(0);
-  const crispStyle = useAnimatedStyle(() => ({ opacity: crispO.value }));
-  const fadeOut = useAnimatedStyle(() => ({ opacity: 1 - crispO.value }));
+  // 0 → 1: 또렷한 사진이 떠올라요 · 1 → 2 (스터디 맵): 그 위의 섬 그림을 걷어요 — 아래가 다 덮인 뒤라 비치지 않아요
+  const crispStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, crispO.value) }));
+  const fadeOut = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, Math.max(0, crispO.value - 1)) }));
+  const crispFull = map.study ? 2 : 1;
+  /** 다가가기(ms)와 함께 떠올라 끝날 때 다 떠요 (스터디 맵은 이어서 섬 그림을 걷어요) */
+  const crispIn = (ms: number) => {
+    const into = withDelay(Math.max(0, ms * CRISP_FROM), withTiming(1, { duration: Math.max(80, ms * (1 - CRISP_FROM)) }));
+    return map.study ? withSequence(into, withTiming(2, { duration: ISLE_OUT_MS })) : into;
+  };
   // 또렷한 사진은 키우는 판 안에 있어서 다가가고 물러나는 동안에도 아래 사진과 딱 겹쳐요 — 툭 사라지지 않고 서서히 걷어요
   // (다른 정류장으로 바로 옮길 때 · 물러날 때 · 사용자 2026-12-10 "클릭했을 때랑 줌인 됐을 때랑 더 자연스럽게")
   const crispNow = useRef<number | null>(null);
@@ -208,11 +220,12 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
       crispNow.current = no;
       setCrisp(no);
       crispO.set(0);
-      crispO.set(still ? 1 : withDelay(Math.max(0, wait), withTiming(1, { duration: CRISP_MS })));
+      crispO.set(still ? crispFull : crispIn(wait));
     };
     if (still || crispNow.current == null) return swap(ms);
     if (crispNow.current === no) {
-      crispO.set(withDelay(ms, withTiming(1, { duration: CRISP_MS })));
+      // 걷던 중에 같은 정류장으로 돌아왔어요: 이미 다 떠 있으면 남은 것만 (섬 그림이 다시 비치지 않게)
+      crispO.set(crispO.get() >= 1 ? withTiming(crispFull, { duration: ISLE_OUT_MS }) : crispIn(ms));
       return;
     }
     // 앞 정류장 사진을 서서히 걷은 뒤 새 정류장 사진으로
@@ -406,6 +419,26 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
     };
   }, [ctlRef]);
 
+  // 정류장을 눌러 뛰어 내려앉는 순간 작은 별 셋이 반짝 (UI 스레드 움직임 · 그림 셋이라 가벼워요 · 사용자 2026-12-10)
+  const [blink, setBlink] = useState<{ x: number; y: number; h: number; n: number } | null>(null);
+  const blinkTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const blinkAt = (jumpMs: number) => {
+    blinkTimers.current.forEach(clearTimeout);
+    blinkTimers.current = [];
+    if (!jumpMs) return;
+    blinkTimers.current.push(
+      setTimeout(
+        () => {
+          const r = rider.get();
+          if (r.length >= 3) setBlink({ x: r[0], y: r[1], h: r[2], n: Date.now() });
+          blinkTimers.current.push(setTimeout(() => setBlink(null), BLINK_MS + 50));
+        },
+        Math.max(0, jumpMs - LAND_POST_MS),
+      ),
+    );
+  };
+  useEffect(() => () => blinkTimers.current.forEach(clearTimeout), []);
+
   // ---- 누르기: 이름표 · 기둥 → 그 정류장 / 다가간 상태에서 다른 곳 → 처음 자리 ----
   const [focus, setFocus] = useState<CardInfo | null>(null);
   const focusNo = (no: number) => {
@@ -414,7 +447,7 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
     const st = statusOf(sc, no - 1);
     flyTo(px(s.zc ?? s.at), PHOTO_ZOOM, FLY_MS);
     showCrisp(no, FLY_MS);
-    runTo(no, false);
+    blinkAt(runTo(no, false));
     // 스터디 맵 카드: 윗줄 진도 · 버튼 '교재 보기' / 커밍순 (scenes lvInfo)
     setFocus(map.study ? { n: sc[no - 1][0], st, no, k: sc[no - 1][1], goT: '교재 보기', soonT: '커밍순' } : { n: sc[no - 1][0], st, no });
   };
@@ -584,6 +617,7 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
         ))}
         <RiderView rider={rider} />
         {burst ? <LandBurst key={burst.n} x={burst.x} y={burst.y} /> : null}
+        {blink ? <StarBlink key={blink.n} x={blink.x} y={blink.y} h={blink.h} /> : null}
       </Overlay>
       <FocusCard info={focus} onGo={(no, lv) => open.current(no, lv)} onClose={reset} />
     </Animated.View>
