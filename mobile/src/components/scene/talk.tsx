@@ -160,7 +160,10 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
     // (전에는 장면 표현 규칙에 걸릴 때만 나와서 장난 글자엔 아무 교정이 없었어요 · 2026-12-04)
     // 이미 보여 준 예시는 빼고 골라요 — 같은 질문에 다시 답해도 같은 문장이 또 나오지 않게 (2026-12-07)
     const fresh = (C.replies[i] ?? []).filter((r) => !shownNat.current.has(plainOf(r)));
-    let nat = levelUp(v, base, fresh, { ja, natural: sceneNatural })?.text;
+    // 빠진 a / an 을 채울 때 이 장면 표현 · 모범 답을 봐요 ("I'd like window seat" → "I'd like a window seat" · 2026-12-10)
+    const sceneLines = [...X.mis.flatMap((m) => m.lv), ...C.replies.flat()];
+    const natural = (t: string) => sceneNatural(t, sceneLines);
+    let nat = levelUp(v, base, fresh, { ja, natural })?.text;
     if (nat && shownNat.current.has(plainOf(nat))) nat = undefined;
     // 규칙으로 다듬을 게 없어도 자연스럽게 말하기는 늘 보여 줘요 — 이 질문의 아직 안 보여 준 모범 답 (AI 가 더 나은 문장을 주면 바꿔요 · 사용자 요청 2026-12-07)
     if (!nat) nat = fresh.find((r) => plainOf(r) !== plainOf(base) && plainOf(r) !== plainOf(v));
@@ -182,7 +185,7 @@ export function TalkStep({ sceneId, scene }: { sceneId: string; scene: SceneWith
           setLog((l) => l.map((x) => (mine(x) && x.who === 'me' ? { ...x, fixed, why: f.byAi ? f.why.join(' · ') || undefined : f.why.join(' · ') || x.why, aiChecked: f.byAi, ...(x.better && plainOf(x.better) === plainOf(fixed) ? { better: undefined } : {}) } : x)));
         else if (f.byAi) {
           // 거둘 때 규칙 교정한 판(base)에서 나온 자연스럽게 말하기도 내 말에서 다시 (AI 자연스럽게 말하기가 오면 아래에서 바꿔요)
-          const natV = base !== v ? levelUp(v, v, fresh, { ja, natural: sceneNatural })?.text : undefined;
+          const natV = base !== v ? levelUp(v, v, fresh, { ja, natural })?.text : undefined;
           setLog((l) => l.map((x) => (mine(x) && x.who === 'me' ? { ...x, fixed: undefined, why: undefined, aiChecked: true, ...(natV && natV !== x.better ? { better: natV } : {}) } : x)));
         }
         const from = changed ? fixed : f.byAi ? v : base;

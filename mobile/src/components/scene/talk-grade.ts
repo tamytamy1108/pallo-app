@@ -255,7 +255,42 @@ export function firstSentenceEnd(s: string) {
   }
   return s.length;
 }
-export function sceneNatural(text: string): string | null {
+/** 부탁하는 말 바로 뒤 — 이미 관사 · 가리키는 말 · 수 · to 부정사가 있으면 그대로 */
+const ASK_HEAD = /^(I'd like|Could I have|Could I get)\s+/i;
+const HAS_DET = /^(?:a|an|the|some|any|my|your|our|his|her|their|this|that|these|those|one|two|three|four|five|another|more|it|them|to|me|you|\d)\b/i;
+/** 이름 덩어리가 끝나는 낱말 (please · for · with …) */
+const NP_STOP = new Set(['please', 'for', 'with', 'to', 'in', 'on', 'at', 'from', 'and', 'or', 'by', 'near', 'now', 'today', 'tonight', 'here', 'there']);
+/** 상황 맵 장소에서 흔한 '하나 · 둘' 세는 이름 (scene 표현에 없을 때 기대요) — 셀 수 없는 것(water · rice · help …)은 넣지 않아요 */
+const COUNTABLE = new Set(['seat', 'ticket', 'room', 'table', 'taxi', 'receipt', 'bag', 'map', 'menu', 'reservation', 'refund', 'towel', 'blanket', 'pillow', 'bottle', 'cup', 'glass', 'box', 'key', 'card', 'charger', 'umbrella', 'sandwich', 'burger', 'coffee', 'latte', 'tea', 'beer', 'cab', 'car', 'locker', 'cart', 'straw', 'fork', 'spoon', 'knife', 'napkin', 'pen', 'size', 'discount', 'upgrade', 'transfer', 'pass']);
+const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * 부탁하는 말 뒤 이름에 빠진 a / an 을 채워요 ("I'd like window seat" → "I'd like a window seat", 2026-12-10).
+ * 이 장면 표현(models)에 'a window seat' 처럼 관사가 붙어 나오면 그 관사로, 없으면 흔한 세는 이름(COUNTABLE)만.
+ * 셀 수 없는 이름 · 여럿(-s) · 모르는 낱말은 그대로 둬요 (틀린 관사를 붙이지 않게).
+ */
+function fillArticle(out: string, models: readonly string[]): string {
+  const head = ASK_HEAD.exec(out);
+  if (!head) return out;
+  const rest = out.slice(head[0].length);
+  if (HAS_DET.test(rest)) return out;
+  const np: string[] = [];
+  for (const w of rest.split(/\s+/)) {
+    const bare = w.replace(/[.,!?]+$/, '');
+    if (!/^[a-z][a-z'-]*$/i.test(bare) || NP_STOP.has(bare.toLowerCase())) break;
+    np.push(bare);
+    if (bare !== w) break;
+  }
+  if (!np.length || np.length > 3) return out;
+  const phrase = np.join(' ');
+  const seen = new RegExp(`\\b(a|an)\\s+${escRe(phrase)}\\b`, 'i').exec(models.join('\n'));
+  const last = np[np.length - 1].toLowerCase();
+  const art = seen ? seen[1].toLowerCase() : COUNTABLE.has(last) ? (/^[aeiou]/i.test(phrase) ? 'an' : 'a') : null;
+  return art ? `${head[0]}${art} ${rest}` : out;
+}
+
+/** models: 이 장면의 표현 · 모범 답 (빠진 관사를 채울 때 봐요) */
+export function sceneNatural(text: string, models: readonly string[] = []): string | null {
   if (isJaText(text)) return jaNatural(text);
   let out = text.replace(/[’]/g, "'").trim();
   let changed = false;
@@ -265,6 +300,7 @@ export function sceneNatural(text: string): string | null {
     changed = true;
   }
   if (!changed) return null;
+  out = fillArticle(out, models);
   out = out.charAt(0).toUpperCase() + out.slice(1);
   // 부탁하는 말(Could …)은 그 첫 문장만 물음표로 — 뒤 문장까지 '… look outside?' 가 되던 일 (2026-12-09)
   if (/^could\b/i.test(out)) {

@@ -140,6 +140,20 @@ describe('sceneNatural (가게 · 공항에서 더 공손하게)', () => {
     expect(sceneNatural('Can I get 2.5 kg of rice')).toBe('Could I get 2.5 kg of rice?');
     expect(sceneNatural('Can I have a window seat... I like the view')).toBe('Could I have a window seat... I like the view?');
   });
+  it('빠진 a / an 을 채워요 — "I want window seat" 가 "I\'d like window seat." 로 남던 일 (2026-12-10)', () => {
+    expect(sceneNatural('I want window seat')).toBe("I'd like a window seat.");
+    expect(sceneNatural('I want aisle seat please')).toBe("I'd like an aisle seat please.");
+    expect(sceneNatural('can i get receipt')).toBe('Could I get a receipt?');
+    // 장면 표현에 관사가 붙어 나오면 그 관사로 (흔한 이름 목록에 없어도)
+    expect(sceneNatural('I want early check-in', ['Can I have an early check-in?'])).toBe("I'd like an early check-in.");
+  });
+  it('관사를 모르면 붙이지 않아요 — 셀 수 없는 것 · 여럿 · 이미 있는 것', () => {
+    expect(sceneNatural('I want water')).toBe("I'd like water.");
+    expect(sceneNatural('I want two tickets')).toBe("I'd like two tickets.");
+    expect(sceneNatural('I want the window seat')).toBe("I'd like the window seat.");
+    expect(sceneNatural('I want to check in')).toBe("I'd like to check in.");
+    expect(sceneNatural('I need tickets')).toBe("I'd like tickets.");
+  });
   it('How much 만 → How much is it?', () => {
     expect(sceneNatural('how much')).toBe('How much is it?');
   });
