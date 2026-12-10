@@ -238,16 +238,8 @@ export function useSpeech({ onText, onPause, onEnd, onProblem }: Handlers) {
           // 안드로이드 13+ 계속 듣기는 잠깐 쉴 때마다 조각(segment)을 끝내고 다음 조각은 새로 시작해서 보내요 —
           // 아이폰처럼 '지금까지 전체'로 받으면 앞 조각이 사라져 끝 조각만 채점했어요 (폰마다 점검 2026-12-10)
           const c = committed.current;
-          const lc = c.toLowerCase();
-          const lp = piece.toLowerCase();
-          if (!c || lp.startsWith(lc))
-            session = piece; // 처음부터 다시 보낸 경우
-          else if (lc.endsWith(lp))
-            session = c; // 같은 조각을 되풀이한 경우
-          else {
-            session = `${c} ${piece}`;
-            head = c;
-          }
+          session = joinPiece(c, piece);
+          if (session !== piece && session !== c) head = session.slice(0, session.length - piece.length).trim() || c;
           if (e.isFinal) committed.current = session;
         }
         full.current = `${prefix.current} ${session}`.trim();
@@ -464,3 +456,28 @@ export const speechProblemTexts = (os: typeof Platform.OS): Record<SpeechProblem
   };
 };
 export const SPEECH_PROBLEM_TEXT = speechProblemTexts(Platform.OS);
+
+const words = (t: string) => t.toLowerCase().replace(/[.,!?。、？！]/g, '').split(/\s+/).filter(Boolean);
+
+/**
+ * 안드로이드 · 웹: 끝난 조각(c)에 새 조각(piece)을 이어 붙여요.
+ * - 처음부터 다시 보낸 조각 → 새 조각만 · 같은 조각을 되풀이 → 그대로
+ * - 새 조각이 앞 조각 끝 낱말을 2개 이상 다시 담아 오면 겹친 만큼 빼고 붙여요
+ *   ('I want a' + 'want a window seat' → 'I want a window seat' · 전엔 'I want a want a window seat' 처럼 말이 두 번 들어갔어요 2026-12-10)
+ */
+export function joinPiece(c: string, piece: string): string {
+  if (!c) return piece;
+  const lc = c.toLowerCase();
+  const lp = piece.toLowerCase();
+  if (lp.startsWith(lc)) return piece;
+  if (lc.endsWith(lp)) return c;
+  const a = words(c);
+  const b = words(piece);
+  for (let n = Math.min(a.length, b.length); n >= 2; n--) {
+    if (a.slice(a.length - n).join(' ') === b.slice(0, n).join(' ')) {
+      const rest = piece.split(/\s+/).filter(Boolean).slice(n).join(' ');
+      return rest ? `${c} ${rest}` : c;
+    }
+  }
+  return `${c} ${piece}`;
+}
