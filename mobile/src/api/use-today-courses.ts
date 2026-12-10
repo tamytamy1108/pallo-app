@@ -4,8 +4,9 @@
  * 사전 출석 · 취소 · QR 출석도 여기서 — 성공하면 오늘 스터디를 다시 받아요.
  */
 import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 
-import { rewardAttendance } from '@/components/home/attendance';
+import { minuteOfTime, nowDate, rewardAttendance } from '@/components/home/attendance';
 
 import { apiConfig } from './config';
 import { cancelPreCheckIn, sendCheckIn, sendPreCheckIn, type TodayCourse, type TodayCourses } from './home';
@@ -17,20 +18,64 @@ const EMPTY: TodayCourse[] = [];
 
 const refreshToday = () => queryClient.invalidateQueries({ queryKey: queryKeys.todayCourses });
 
-/**
- * 아직 안 끝난 수업이 있는 동안 다시 받는 주기 — 전산(관리자 · 리더)이 수업을 열면(OPEN · STANDBY → ACTION!)
- * · 끝내면(ENDED) 홈 카드가 1분 안에 따라와요. 오늘 수업이 다 끝났거나 없으면 안 받아요.
- */
-export const TODAY_LIVE_POLL_MS = 60_000;
-export const liveTodayInterval = (courses: readonly TodayCourse[] | undefined) => (courses?.some((c) => c.status !== 'ENDED') ? TODAY_LIVE_POLL_MS : false);
+/** 끝 시각에 맞춰 다시 받을 때 사람마다 0~15초 늦춰요 — 같은 수업 멤버가 같은 초에 한꺼번에 묻지 않게 */
+export const END_CHECK_JITTER_MS = 15_000;
+/** 끝 시각이 지났는데 서버가 아직 안 끝났다고 하면(기기 시계가 빠름) 이만큼 뒤에 다시 · 수업마다 최대 END_CHECK_MAX 번 */
+export const END_CHECK_RETRY_MS = 30_000;
+export const END_CHECK_MAX = 3;
 
-/** live: 홈 출석 카드처럼 회차가 열리고 닫히는 걸 바로 보여야 하는 곳만 (안 끝난 수업이 있을 때만 1분마다 다시 받아요) */
+/** 수업 끝 시각(ms) — scheduledAt(KST, 오프셋 없음 = 기기 시각) + 시작~끝 분. 끝이 자정을 넘으면 다음 날 */
+export function courseEndAt(c: Pick<TodayCourse, 'scheduledAt' | 'time' | 'endTime'>) {
+  const span = (((minuteOfTime(c.endTime) - minuteOfTime(c.time)) % 1440) + 1440) % 1440;
+  return new Date(c.scheduledAt).getTime() + span * 60_000;
+}
+
+/**
+ * 다음에 서버에 물어볼 수업 · 시각: 아직 안 끝난(서버 기준) 수업 중 끝 시각이 가장 빠른 것. 이미 최대 횟수만큼 물어본 수업은 빼요.
+ * 끝 시각 전이면 끝 시각 + jitter (요청이 한 초에 몰리지 않게), 이미 지났으면 처음엔 바로(홈을 늦게 연 경우라 몰리지 않아요)
+ * · 다시 물을 땐 END_CHECK_RETRY_MS + jitter 뒤. 물어볼 게 없으면 null
+ */
+export function nextEndCheck(
+  courses: readonly TodayCourse[],
+  now: number,
+  tries: (courseId: string) => number,
+  jitter: number,
+): { courseId: string; delay: number } | null {
+  const due = courses
+    .filter((c) => c.status !== 'ENDED' && tries(c.courseId) < END_CHECK_MAX)
+    .map((c) => ({ courseId: c.courseId, at: courseEndAt(c) }))
+    .sort((a, b) => a.at - b.at)[0];
+  if (!due) return null;
+  if (due.at > now) return { courseId: due.courseId, delay: due.at - now + jitter };
+  return { courseId: due.courseId, delay: tries(due.courseId) === 0 ? 0 : END_CHECK_RETRY_MS + jitter };
+}
+
+/**
+ * live: 홈 출석 카드처럼 수업이 끝나는 걸 보여야 하는 곳만. 주기적으로 다시 받지 않고(서버 부하),
+ * 앱이 아는 끝 시각(endTime)이 되면 그때 한 번 서버에 물어요 — 끝났는지는 서버가 정해요(끝 시각이 지나면 ENDED).
+ * 관리자 · 리더가 수업을 여는 건(STANDBY → ACTION!) 화면에 돌아오거나 당겨서 새로고침할 때 따라와요.
+ */
 export function useTodayCourses({ live = false }: { live?: boolean } = {}) {
-  const q = useQuery({ ...todayCoursesQuery(), refetchInterval: live ? (query) => liveTodayInterval(query.state.data?.courses) : false });
+  const q = useQuery(todayCoursesQuery());
   const courses = q.data?.courses ?? EMPTY;
+  // 날짜 · 수업마다 끝 시각에 물어본 횟수 (같은 값을 다시 받아도 dataUpdatedAt 으로 다시 계산해요)
+  const tries = useRef(new Map<string, number>());
+  const date = q.data?.date ?? null;
+  useEffect(() => {
+    if (!live || !date) return;
+    const key = (courseId: string) => `${date}:${courseId}`;
+    const next = nextEndCheck(courses, nowDate().getTime(), (id) => tries.current.get(key(id)) ?? 0, Math.random() * END_CHECK_JITTER_MS);
+    if (!next) return;
+    const t = setTimeout(() => {
+      const k = key(next.courseId);
+      tries.current.set(k, (tries.current.get(k) ?? 0) + 1);
+      refreshToday();
+    }, next.delay);
+    return () => clearTimeout(t);
+  }, [live, date, courses, q.dataUpdatedAt]);
   return {
     /** 서버가 정한 오늘 (KST 'YYYY-MM-DD') — 받기 전엔 null */
-    date: q.data?.date ?? null,
+    date,
     courses,
     leading: courses.filter((c) => c.role === 'LEADER'),
     attending: courses.filter((c) => c.role === 'MEMBER'),
@@ -85,6 +130,7 @@ export function useAttendBusy() {
 
 /**
  * QR 출석 — 서버가 QR 로 테이블을, 배정으로 자리(LEADER/MEMBER)를 정해요.
+ * 출석하면 /me 도 다시 받아요 — 첫 출석이면 서버가 firstStudy 를 null 로 줘서 홈이 첫 스터디 카드에서 원래 출석 카드로 바뀌어요.
  * 포인트 · 스파크 · 이번 주 몇 번째: 실서버는 응답 값 그대로 (스파크는 토스트 · 잔액 · 랭킹 다시 받기), 가짜 서버는 기기 장부
  */
 export function useCheckIn() {
@@ -98,6 +144,7 @@ export function useCheckIn() {
       announceServerReward({ points: res.points, sparks: res.sparks }, { points: false });
       return { ...res, ...reward };
     },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.me, exact: true }),
     onSettled: refreshToday,
   });
 }

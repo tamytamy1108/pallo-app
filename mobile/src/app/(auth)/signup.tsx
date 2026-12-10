@@ -10,6 +10,7 @@ import { apiErrorMessage, isApiError } from '@/api/errors';
 import { signupOptionsQuery } from '@/api/queries';
 import { PasswordField } from '@/components/auth/password-field';
 import { BottomBar } from '@/components/bottom-bar';
+import { useFormScroll, useShowFocusedOnKeyboard } from '@/components/ui/form-scroll';
 import { KeyboardLiftView } from '@/components/ui/keyboard-lift';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
@@ -45,6 +46,9 @@ export default function SignupScreen() {
   const [gender, setGender] = useState<Gender | null>(null);
   const [takenEmail, setTakenEmail] = useState<string | null>(null);
   const options = useQuery(signupOptionsQuery());
+  // 칸을 눌러 키보드가 올라오면 그 칸이 키보드 · [가입하기] 위로 보이게 내려요 (계정 화면과 같은 방식 · ui/form-scroll)
+  const [formScroll, formBox, onFormScroll, , , showFocused] = useFormScroll();
+  useShowFocusedOnKeyboard(formBox, showFocused);
 
   const signup = useMutation({
     mutationFn: () =>
@@ -92,9 +96,11 @@ export default function SignupScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <TopBar title="회원가입" fallback="/" />
-      {/* 키보드: 아이폰은 ScrollView 자동 여백, 안드로이드는 이 칸이 키보드만큼 줄여요 (앱 공통 KeyboardLiftView · 2026-12-08) */}
-      <KeyboardLiftView iosScrollInsets>
-        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.body, { paddingBottom: endPad }]} keyboardShouldPersistTaps="handled">
+      {/* 키보드: 스크롤 칸이 키보드 위끝까지 줄고 [가입하기]가 키보드 위에 붙어 같이 올라가요 (아이폰 · 안드로이드 · 앱 공통 KeyboardLiftView).
+          전엔 버튼이 이 칸 밖이라 키보드 밑에 남아서, 키보드를 내려야 가입할 수 있었어요 (2026-12-10) */}
+      <KeyboardLiftView>
+        <View ref={formBox} collapsable={false} style={styles.flex}>
+        <ScrollView ref={formScroll} onScroll={onFormScroll} scrollEventThrottle={32} style={styles.flex} contentContainerStyle={[styles.body, { paddingBottom: endPad }]} keyboardShouldPersistTaps="handled">
           <Field label="이메일" required error={errorOf('email')}>
             <TextField
               placeholder="example@email.com"
@@ -203,10 +209,11 @@ export default function SignupScreen() {
             </View>
           </View>
         </ScrollView>
+        </View>
+        <BottomBar>
+          <Button label={signup.isPending ? '가입하는 중…' : '가입하기'} wide disabled={!filled || signup.isPending} onPress={submit} />
+        </BottomBar>
       </KeyboardLiftView>
-      <BottomBar>
-        <Button label={signup.isPending ? '가입하는 중…' : '가입하기'} wide disabled={!filled || signup.isPending} onPress={submit} />
-      </BottomBar>
     </SafeAreaView>
   );
 }
@@ -234,6 +241,7 @@ function Field({ label, required, error, count, children }: { label: string; req
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
+  flex: { flex: 1 },
   // 옆 여백 16: 아래 버튼(BottomBar)과 칸 끝이 맞게 · 다른 하위 화면과 같게 (전엔 18 · 간격 점검 2026-12-07)
   body: { paddingHorizontal: 16, paddingTop: 16, gap: 18 },
   field: { gap: 6 },

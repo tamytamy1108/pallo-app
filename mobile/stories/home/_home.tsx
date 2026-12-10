@@ -2,7 +2,8 @@ import type { Decorator } from '@storybook/react-native-web-vite';
 import { StyleSheet, View } from 'react-native';
 
 import type { TodayCourse, TodayCourses } from '@/api/home';
-import { popupsQuery, todayCoursesQuery } from '@/api/queries';
+import type { MeFirstStudy, MeResponse } from '@/api/me';
+import { meQuery, popupsQuery, todayCoursesQuery } from '@/api/queries';
 import { setClockOffset } from '@/components/home/attendance';
 import { applyDevParams } from '@/components/home/dev';
 import { PText } from '@/components/ui/text';
@@ -11,6 +12,7 @@ import { Colors } from '@/constants/theme';
 import { STUDY_STEPS } from '@/data/library';
 import { STUDY_LEVELS } from '@/data/library-lessons';
 import { STAGES } from '@/data/mock';
+import { isoDayAfter } from '@/lib/dates';
 import { stepKey } from '@/state/progress';
 
 import { freshDevice } from '../_support/fresh-device';
@@ -119,3 +121,45 @@ export const todayQuery = (main: Partial<TodayCourse> = {}, courses?: TodayCours
   [todayCoursesQuery().queryKey, { date: '2026-01-05', courses: courses ?? [todayCourse({ time: '18:00', endTime: '19:50', role: 'LEADER', title: '저녁 리딩', status: main.status === 'SCHEDULED' || !main.status ? 'SCHEDULED' : 'ENDED' }), todayCourse(main)] } satisfies TodayCourses] as const;
 /** 오늘 수업 없음 */
 export const TODAY_NONE = todayQuery({}, []);
+
+/**
+ * /me 의 첫 스터디 (스토리용) — 기본: n일 뒤 20:00 영어 월수 · 멤버. 첫날(0)이면 courseId 가 todayCourse() 기본 수업과 같아서
+ * todayQuery({ status: 'OPEN' }) 를 같이 주면 그 회차가 열린 걸로 보여요 (QR 출석 버튼).
+ */
+export function firstStudy(inDays: number, over: Partial<MeFirstStudy> = {}): MeFirstStudy {
+  const date = isoDayAfter(inDays);
+  return {
+    date,
+    scheduledAt: `${date}T${over.time ?? '20:00'}:00`,
+    courseId: 'story-20:00',
+    title: '',
+    languageLabel: '영어',
+    days: ['MONDAY', 'WEDNESDAY'],
+    time: '20:00',
+    role: 'MEMBER',
+    branchCode: 'GN1',
+    branchName: '강남점',
+    ...over,
+  };
+}
+
+/**
+ * 홈 /me 쿼리 값 — 서버 GET /me 가 주는 모양 (회원). firstStudy 가 있으면 홈 출석 카드가 첫 스터디 카드로 바뀌어요.
+ * 첫 스터디 카드만 /me 캐시를 읽어요 — 다른 값(이름 · 등급)은 스토리 '보는 사람'(globals.userKind)이 정해요.
+ */
+export const meQueryWith = (first: MeFirstStudy | null) =>
+  [
+    meQuery().queryKey,
+    {
+      code: 'STORY01',
+      host: false,
+      needsOnboarding: false,
+      memberAccessLevel: 'ACTIVE_MEMBER',
+      pro: first?.role === 'LEADER',
+      nickname: '스토리',
+      bio: null,
+      branches: [{ id: 'story-branch', name: '강남점' }],
+      tutorials: { firstGuide: false, memberGuide: false },
+      firstStudy: first,
+    } satisfies MeResponse,
+  ] as const;

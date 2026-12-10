@@ -14,7 +14,7 @@
 | 가입 · 온보딩 | 5 | 0 | 4 | 9 |
 | 라이브러리 | 1 | 0 | 3 | 4 |
 | 학습 · 레슨 | 1 | 0 | 3 | 4 |
-| 진도 · 보상 | 12 | 0 | 2 | 14 |
+| 진도 · 보상 | 11 | 0 | 2 | 13 |
 | 음성 · AI | 3 | 1 | 2 | 6 |
 | 표현함 | 2 | 2 | 0 | 4 |
 | 라운지 피드 | 15 | 3 | 6 | 24 |
@@ -29,11 +29,11 @@
 | 프로필 · 팔로우 | 8 | 1 | 0 | 9 |
 | 랭킹 · 배지 | 4 | 1 | 0 | 5 |
 | 캐릭터 · 상점 | 3 | 1 | 1 | 5 |
-| 수강 · 결제 | 15 | 7 | 5 | 27 |
+| 수강 · 결제 | 14 | 7 | 5 | 26 |
 | 프로 노트 | 32 | 1 | 0 | 33 |
 | 설정 · 지원 | 11 | 1 | 4 | 16 |
 | 프로 · 직원 | 0 | 0 | 14 | 14 |
-| **합계** | **270** | **50** | **91** | **411** |
+| **합계** | **268** | **50** | **91** | **409** |
 
 목차: [인증 · 홈 · 알림 · 공통](#core) · [가입 · 온보딩](#onboarding) · [학습](#learn) · [라운지](#lounge) · [챌린지 · 이벤트](#community2) · [마이](#my) · [프로 · 직원 (역할별)](#staff)
 
@@ -46,7 +46,7 @@
 | 화면에서 하는 일 | API (method path) | 상태 | 지금 앱 데이터 |
 |---|---|---|---|
 | 스플래시 동안 내 정보 받기 · state/me 에 넣기 (MeSync) | GET /me | change | api/me.ts fetchMe · state/me.ts ME0 |
-| 연동 대기 카드 · 반려 팝업 · 다가오는 체험 (회원 · 비회원 두 가지만, 나머지는 이 요약으로) | GET /me/branch-summary · 반려 확인 POST /me/branch-link-requests/{id}/acknowledge | existing | api/branch-summary.ts · use-branch-progress.ts |
+| 연동 대기 카드 · 반려 팝업 · 다가오는 체험 (회원 · 비회원 두 가지만, 나머지는 이 요약으로) | GET /me/branch-summary · 반려 팝업은 GET /me/popups (LINK_REJECTED) · 띄우면 POST /me/popups/dismiss | existing | api/branch-summary.ts · use-branch-progress.ts · api/use-my-popups.ts |
 | 부팅 설정값 (카카오 키 · 운영 규칙 숫자) | GET /config | change | data/home.ts QR_BEFORE · QR_AFTER · ATTEND_POINTS · TODAY_GOAL 상수 |
 | 앱 버전 확인 (켤 때 한 번 · 필수면 앱 대신 업데이트 화면 · 권고면 '새 버전이 나왔어요' 한 번 · 실패하면 막지 않음) | GET /client-version?platform=&version= (로그인 전) | existing (2026-12-09) | api/client-version.ts · use-client-version.ts · components/common/update-gate.tsx |
 | 푸시 토큰 등록 (로그인 뒤 · Firebase FCM) | PUT /me/push-tokens | existing | api/push-registration.ts · push-tokens.ts |
@@ -104,7 +104,9 @@ Apple · Google 버튼 · '먼저 둘러볼게요'는 없앴어요 (2026-11-24).
 | 인사 Hey {이름} | GET /me (nickname · 2026-12-01 v2 에 있음) | existing | state/me.ts name |
 | 종 분홍 점 (1분마다 · 푸시 오면 바로) | GET /me/notifications/unread-count → {count} | existing | noti-state.ts useUnreadCount · api/use-notifications.ts |
 | Notice board 띠 (3개 순환) | GET /notices?limit=3 | existing | data/mock.ts BOARD_NOTICES |
-| 오늘 스터디 카드 (스터디 회원 · 내가 참여 · 리딩하는 수업만) | GET /me/courses/today | existing (2026-12-01) | api/use-today-courses.ts · api/home.ts |
+| 오늘 스터디 카드 (스터디 회원 · 내가 참여 · 리딩하는 수업만 · 끝 시각 지나면 종료, 끝 시각에 한 번 다시 받음) | GET /me/courses/today | existing (2026-12-01) | api/use-today-courses.ts · api/home.ts |
+| 첫 스터디 카드 — 아직 한 번도 출석 안 한 멤버 · 프로: D-N · 'M.DD 요일 첫 출석', 첫날 회차가 열리면 같은 카드에서 QR 출석 → /me 다시 받아 원래 카드로 | GET /me (firstStudy) · GET /me/courses/today | existing (2026-12-10) | api/use-first-study.ts · components/home/session-card.tsx UpcomingCard · attendance.ts firstStudyAction |
+| 첫 스터디 전날 알림 → 누르면 홈 | 푸시 + GET /me/notifications (type FIRST_STUDY_REMINDER · referenceType STUDY) | existing (2026-12-10) | api/push-to-banner.ts hrefOf |
 | 함께 가자 — 사전출석한 수업에 팔로우한 멤버 부르기 (사전 출석 안 한 회차 · 지난 날짜 409) | POST /me/courses/{courseId}/invites → {sent} | existing (2026-12-02) | api/home.ts sendSessionInvite |
 | 오늘 스터디 자리를 누구냐에 따라 (components/home/home-card.tsx): 회원 출석 카드 · 연동 대기 잠긴 라벤더 · 못 찾음 '다시 요청하기' · 체험 D-n · 둘러보기 카드 | GET /me (memberAccessLevel) · GET /me/branch-summary | existing | state/access.ts userKind · api/use-branch-progress.ts |
 | 지점 연동 결과 푸시 배너 · 잠긴 카드가 풀리는 순간 | 푸시 + GET /me/notifications (BRANCH_LINK_*) → GET /me 다시 | change | state/link-events.ts · components/home/link-push.tsx · link-unlock.tsx · link-admin-dev.tsx(개발용 '지점 처리 흉내') |
@@ -874,7 +876,8 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 | 팔로잉 · 팔로워 목록 (내 것) | GET /me/following · /me/followers | existing | api/follows.ts · api/use-follows.ts |
 | 목록에서 팔로우 · 끊기 | PUT · DELETE /members/{code}/follow | existing | api/follows.ts |
 | 마이 배지 칸 (앞 4칸) — 칸을 누르면 배지 상세 시트 · '모두 보기 ›' · '받은 배지' 숫자 칸은 배지 모두 보기 화면으로 | GET /me/mypage (badges) · GET /me/badges | existing | app/(app)/(tabs)/my.tsx · components/my/my-blocks.tsx |
-| 배지 받으면 탭 화면 위 축하 시트 (앱 열 때 · 돌아올 때 · 배지 푸시 때 물어요) → [배지 보기] 는 배지 모두 보기로 · 닫으면 본 것으로 | GET /me/badges/unseen · POST /me/badges/seen | existing | components/my/badge-celebrate.tsx · api/use-badges.ts |
+| 알림 팝업 한 번에 (연동 반려 → 보상 → 배지 → 공지, 한 번에 하나 · 앱 켤 때 · 돌아올 때 · 탭 옮길 때 · 배지 · 보상 · 연동 푸시 때 물어요 · 폴링 없음) | GET /me/popups → [{id, type, hide, …}] | existing (2026-12-09) | components/popups/popup-host.tsx · state/popup-engine.ts · api/my-popups.ts · api/use-my-popups.ts |
+| 배지 받으면 탭 화면 위 축하 시트 → [배지 보기] 는 배지 모두 보기로 · 띄우는 순간 다시 안 띄우기 (hide FOREVER) | GET /me/popups (BADGE) · POST /me/popups/dismiss {type, id} | existing (2026-12-09) | components/my/badge-celebrate.tsx · api/use-my-popups.ts |
 
 ### 배지 모두 보기 — `app/me/badges.tsx` · `components/my/badge-detail-sheet.tsx`
 | 화면에서 하는 일 | API | 상태 | 지금 앱 데이터 |
@@ -921,7 +924,7 @@ Lv.1 상황 활동(그림 속 인물 → 단어 카드 대화)은 대본을 맞�
 |---|---|---|---|
 | 맨 위 세 칸 — 스파크 잔액 · 이번 주 받은 스파크 · 보상 n/전체 받음 | GET /me/sparks · GET /me/sparks/history · GET /me/rewards | existing | api/use-sparks.ts · api/use-reward-ledgers.ts · api/use-rewards.ts |
 | 보상 카드 가로 줄(진행 중 → 받음 → 기간 끝남 — phase 는 서버) · 카드 누르면 자세히 보기 창(조건 · 기간 · 칸 진행 · 들어오는 아이템) | GET /me/rewards (규칙은 app-hub 보상 관리 · 밤 정산이 지급) | existing | api/rewards.ts · state/reward-status.ts (가짜 서버 data/rewards.ts REWARDS) |
-| '보상을 받았어요' 창 닫기 → 본 보상 표시 | POST /me/rewards/seen {codes} | existing | api/rewards.ts · api/use-rewards.ts |
+| '보상을 받았어요' 창 (알림 팝업 REWARD) → 띄우는 순간 본 것으로 | GET /me/popups · POST /me/popups/dismiss {type: REWARD, id} | existing (2026-12-09) | components/my/reward-sheet.tsx · api/use-my-popups.ts |
 | 황금 왕관 진행 — 이번 주 지금 n위 · TOP 3까지 몇 P | GET /me/mypage (stats.weekRank · ranking.myRank · myPoints · podium 3위 pt) | existing | api/use-my-page.ts |
 | 스파크 모으기 줄(오늘 목표 · 연속 학습 · 출석 · 모임 · 이달의 소통 · 랭킹 TOP 3 — 지금 상태 · 다 받음 흐리게) | GET /me/sparks (earnRules) · GET /me/progress (오늘 목표 · 연속 학습) · GET /me/sparks/history | change · existing · existing | state/rewards-overview.ts sparkOverview · data/my.ts SPARK_* |
 | 스파크 줄 누르면 받은 기록 창 — 그 방법으로 받은 날짜 · +스파크 (최근 것부터) · 받은 횟수 · 합 → 아래 [○○ 스파크 모으러 가기] (2026-12-05) | GET /me/sparks/history (최근 180일 · 앱이 reason 으로 거름) | existing | components/rewards/spark-log-sheet.tsx · state/rewards-overview.ts history · goLabel |

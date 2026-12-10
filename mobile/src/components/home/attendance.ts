@@ -138,13 +138,34 @@ export type UpcomingView = { d: number; dday: string; short: string; wd: string;
 
 /**
  * 첫 스터디 전 카드 값: D-N · 첫날 M.DD · 요일 · 팔로 포즈 (D-4 이상 기본 → D-3~2 기울이기 → D-1 점프).
- * 오늘(또는 지난 날)이면 D-DAY — 그날은 홈이 일반 출석 카드를 그려야 해요 (서버가 늦게 줘도 D-1 로 보이지 않게)
+ * 오늘(또는 지난 날)이면 D-DAY (서버가 늦게 줘도 D-1 로 보이지 않게) — 첫날도 이 카드 그대로, 회차가 열리면 QR 출석 버튼이 켜져요 (firstStudyAction)
  */
 export function upcomingOf(first: string, now: Date): UpcomingView {
   const day = dayOf(first);
   const d = daysBetween(day, now);
   const pose = d <= 1 ? 'jump' : d <= 3 ? 'tilt' : 'standard';
   return { d, dday: d <= 0 ? 'D-DAY' : `D-${d}`, short: `${day.getMonth() + 1}.${pad(day.getDate())}`, wd: DOW[day.getDay()], pose };
+}
+
+/** 첫 스터디 카드 버튼 자리 — 열렸으면 QR 출석(go) · 그 밖엔 누를 수 없는 알약 글 */
+export type FirstAction = { kind: 'go' } | { kind: 'wait'; label: string };
+
+/**
+ * 첫 스터디 카드(서버 /me firstStudy)의 버튼 자리 · 배지. 첫날이 오늘이면 오늘 스터디(GET /me/courses/today)에서 그 수업을 찾아
+ * 회차가 열렸으면 QR 출석 버튼을 켜요 — 출석하면 /me 를 다시 받아 firstStudy 가 없어지고 원래 출석 카드로 바뀌어요.
+ * 첫날 전이면 'M.DD 요일 첫 출석' · 첫날인데 아직 안 열렸으면 'HH:mm부터 첫 출석' · 끝났으면 '오늘 출석 마감'.
+ */
+export function firstStudyAction(
+  first: { courseId: string; scheduledAt: string; time: string },
+  courses: readonly TodayCourse[],
+  now: Date,
+): { course: TodayCourse | null; action: FirstAction; badge: string; live: Hero['live'] } {
+  const { d, short, wd } = upcomingOf(first.scheduledAt, now);
+  const course = d <= 0 ? (courses.find((c) => c.courseId === first.courseId) ?? null) : null;
+  if (course && canCheckIn(course)) return { course, action: { kind: 'go' }, badge: 'ACTION!', live: 'on' };
+  if (course?.status === 'ENDED') return { course, action: { kind: 'wait', label: '오늘 출석 마감' }, badge: 'CUT · 수업 종료', live: 'done' };
+  if (d <= 0) return { course, action: { kind: 'wait', label: `${first.time}부터 첫 출석` }, badge: 'COMING SOON', live: 'idle' };
+  return { course, action: { kind: 'wait', label: `${short} ${wd} 첫 출석` }, badge: 'COMING SOON', live: 'idle' };
 }
 
 export function heroOf(c: TodayCourse | null, courses: TodayCourse[], d: Date): Hero {

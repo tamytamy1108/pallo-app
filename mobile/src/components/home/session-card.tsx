@@ -6,7 +6,9 @@ import Animated, { css, cubicBezier, useAnimatedProps, useAnimatedStyle, useRedu
 import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import type { TodayCourse } from '@/api/home';
+import type { MeFirstStudy } from '@/api/me';
 import { useBranchProgress } from '@/api/use-branch-progress';
+import { useFirstStudy } from '@/api/use-first-study';
 import { useDeferral } from '@/api/use-pass';
 import { useAttendBusy, useTodayCourses } from '@/api/use-today-courses';
 import { memberGate } from '@/components/common/trial-guide';
@@ -25,7 +27,7 @@ import { isMember } from '@/state/access';
 import { useMe } from '@/state/me';
 import { updateOnboarding } from '@/state/onboarding';
 
-import { canRsvp, countOf, heroOf, todayCourse, upcomingOf, useClock, type Hero } from './attendance';
+import { canRsvp, countOf, courseName, firstStudyAction, heroOf, todayCourse, upcomingOf, useClock, type Hero } from './attendance';
 import { useHomeSheetOpen } from './home-sheet';
 import { ARROW_PATH, CHECK_PATH, LineIcon, QR_PATH } from './icons';
 import { UnlockStage } from './link-unlock';
@@ -86,9 +88,11 @@ export function SessionCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'check
   const moment = useLinkEvents((s) => s.homeMoment);
   // 연기로 쉬는 중이면 출석 · 사전 출석이 서버에서 막혀요 — 버튼 대신 쉬는 중 카드 (GET /me/pass DEFERRED)
   const deferral = useDeferral(member).data ?? null;
+  // 아직 한 번도 출석하지 않았으면 첫 스터디 카드 (서버 /me firstStudy · 프로도 같아요). 출석하면 /me 를 다시 받아 원래 카드로 바뀌어요
+  const first = useFirstStudy();
   return (
     <UnlockStage play={member && moment} branch={branch} front={<PendingCard />} onDone={finishHomeMoment}>
-      {member ? deferral ? <DeferredCard returnShort={deferral.returnShort} /> : <StudyCard onOpen={onOpen} onMove={onMove} /> : pending ? <PendingCard branch={pending.branchName} /> : rejected ? <PendingCard rejected branch={rejected.branchName} branchCode={rejected.branchCode} /> : <StudyCard onOpen={onOpen} onMove={onMove} />}
+      {member ? deferral ? <DeferredCard returnShort={deferral.returnShort} /> : first ? <FirstStudyCard first={first} onOpen={onOpen} /> : <StudyCard onOpen={onOpen} onMove={onMove} /> : pending ? <PendingCard branch={pending.branchName} /> : rejected ? <PendingCard rejected branch={rejected.branchName} branchCode={rejected.branchCode} /> : <StudyCard onOpen={onOpen} onMove={onMove} />}
     </UnlockStage>
   );
 }
@@ -283,14 +287,34 @@ function DeferredCard({ returnShort }: { returnShort: string | null }) {
 }
 
 /**
- * 시안 A — 등록했지만 첫 스터디 전인 멤버의 홈 출석 카드. 원래 분홍 무대 그대로 D-N 으로 첫날을 기다리게 해요.
+ * 시안 A — 등록했지만 아직 한 번도 출석하지 않은 사람(프로 포함)의 홈 출석 카드. 원래 분홍 무대 그대로 D-N 으로 첫날을 기다리게 해요.
  * 문구: 배지 COMING SOON · 제목은 날마다 같은 'Your debut is coming.' (사용자 2026-12-09) · 포즈만 기본 → 기울이기(D-3~2) → 점프(D-1).
- * 버튼 자리는 누를 수 없는 흰 알약 '12.16 수 첫 출석'. 값 계산은 attendance upcomingOf (첫날 당일은 D-DAY — 홈은 그날 일반 카드를 그려요)
+ * 버튼 자리는 누를 수 없는 흰 알약 '12.16 수 첫 출석'. 첫날(D-DAY)도 이 카드 그대로 — 회차가 열리면 QR 출석 버튼이 켜져요(ACTION!).
+ * 출석하면 /me 를 다시 받아 firstStudy 가 없어지고 원래 출석 카드로 바뀌어요. 값 계산은 attendance upcomingOf · firstStudyAction
  */
-export function UpcomingCard({ name, first }: { name: string; first: string }) {
+export function UpcomingCard({
+  name,
+  first,
+  time = '',
+  courseId = '',
+  courses = NO_COURSES,
+  onOpen,
+}: {
+  name: string;
+  /** 첫 스터디 시작 일시 (또는 날짜) */
+  first: string;
+  /** 시작 'HH:mm' — 첫날 아직 안 열렸을 때 'HH:mm부터 첫 출석' */
+  time?: string;
+  /** 첫 스터디 수업 — 첫날 오늘 스터디에서 이 수업을 찾아 열렸으면 QR 출석 버튼을 켜요 */
+  courseId?: string;
+  courses?: readonly TodayCourse[];
+  onOpen?: (mode: 'rsvp' | 'checkin') => void;
+}) {
   const now = useClock();
   const heroRoom = useHeroRoom();
-  const { dday, short, wd, pose } = upcomingOf(first, now);
+  const { dday, short, pose } = upcomingOf(first, now);
+  const { action, badge, live } = firstStudyAction({ courseId, scheduledAt: first, time }, courses, now);
+  const { checkingIn } = useAttendBusy();
   const fields = (
     <View style={styles.fields}>
       <StudyField name={name} />
@@ -309,16 +333,32 @@ export function UpcomingCard({ name, first }: { name: string; first: string }) {
             <StageLight />
             <HeroChar pose={pose} room={heroRoom.room} />
             <View style={styles.live}>
-              <View style={StyleSheet.flatten([styles.liveDot, styles.comingLive])} />
-              <PText style={styles.liveText}>COMING SOON</PText>
+              {live === 'idle' ? <View style={StyleSheet.flatten([styles.liveDot, styles.comingLive])} /> : <LiveDot live={live} />}
+              <PText style={styles.liveText}>{badge}</PText>
             </View>
             <SwapTitle text="Your debut is coming." />
-            <WaitPill label={`${short} ${wd} 첫 출석`} onLayout={heroRoom.onActions} />
+            {checkingIn ? (
+              <WaitPill label="출석하는 중…" onLayout={heroRoom.onActions} />
+            ) : action.kind === 'go' && onOpen ? (
+              <HeroActions hero={GO_HERO} course={null} onOpen={onOpen} onLayout={heroRoom.onActions} />
+            ) : (
+              <WaitPill label={action.kind === 'wait' ? action.label : `${short} 첫 출석`} onLayout={heroRoom.onActions} />
+            )}
           </View>
         </View>
       </View>
     </View>
   );
+}
+
+const NO_COURSES: readonly TodayCourse[] = [];
+const GO_HERO: Hero = { kind: 'action', badge: 'ACTION!', live: 'on', started: false };
+
+/** 홈의 첫 스터디 카드 — 서버 /me firstStudy + 오늘 스터디(첫날 회차가 열렸는지). 이름은 오늘 스터디 카드와 같은 규칙(courseName) */
+function FirstStudyCard({ first, onOpen }: { first: MeFirstStudy; onOpen: (mode: 'rsvp' | 'checkin') => void }) {
+  const focused = useIsFocused();
+  const { courses } = useTodayCourses({ live: focused });
+  return <UpcomingCard name={courseName(first)} first={first.scheduledAt} time={first.time} courseId={first.courseId} courses={courses} onOpen={onOpen} />;
 }
 
 /** 못 찾음 표시 글자색 (로즈 핑크를 진하게 — 라벤더 위에서 읽히게) */
@@ -356,7 +396,7 @@ function StudyCard({ onOpen, onMove }: { onOpen: (mode: 'rsvp' | 'checkin') => v
   );
   const now = useClock();
   // 오늘 내 수업 (서버 GET /me/courses/today) — 회차가 열리고 닫히는 건 서버가 알려 줘요 (화면에 돌아오거나 당겨서 새로고침).
-  // 수업이 열려 있는 동안은 홈이 보이면 1분마다 다시 받아요 — 전산에서 수업을 끝내면 카드도 '수업 종료'로 따라와요
+  // 홈이 보이는 동안 수업 끝 시각이 되면 한 번 서버에 물어요 — 끝났으면 카드가 '수업 종료'로 바뀌어요 (주기적으로 다시 받진 않아요)
   const focused = useIsFocused();
   const { courses, date, isPending, isError, refetch } = useTodayCourses({ live: focused });
   const course = todayCourse(courses);

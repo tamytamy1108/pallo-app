@@ -73,6 +73,9 @@ export function hrefOf(type: unknown, referenceId: unknown): Href | undefined {
     // 지점 연동 요청 승인 · 반려 — 설정 › 내 지점 (연동된 지점 · 연동 이력 · 반려면 [다시 요청하기])
     case 'BRANCH_LINK_REQUEST':
       return '/me/settings/branch';
+    // 내일 첫 스터디(서버 FIRST_STUDY_REMINDER) — 홈 출석 카드(첫 스터디 카드)
+    case 'STUDY':
+      return '/home';
     // 호스트 인증 승인 · 반려 — 라운지 번개 · 동아리 탭 (호스트가 되면 바로 열 수 있게)
     case 'HOST_CERTIFICATION':
       return '/lounge?tab=meet' as Href;
