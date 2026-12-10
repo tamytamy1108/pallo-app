@@ -30,7 +30,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { diveInto } from '@/components/ui/start-burst';
 import { Colors } from '@/constants/theme';
 import type { QuizLevel } from '@/data/situation';
-import { haptic, sfx } from '@/lib/feedback';
+import { haptic, sfx, warmSfx } from '@/lib/feedback';
 
 import { FocusCard, type CardInfo } from './focus-card';
 import { useMapAsk } from './map-glass';
@@ -453,6 +453,7 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
     // 앞 반짝이 남아 있으면 지워요 (안 지우면 팔로로를 따라 공중으로 날아가요)
     setBlink(null);
     if (!jumpMs) return;
+    warmSfx(['twinkle']); // 앱을 막 연 참이라 아직 안 만들었으면 내려앉기 전에 만들어 둬요
     blinkTimers.current.push(
       setTimeout(
         () => {

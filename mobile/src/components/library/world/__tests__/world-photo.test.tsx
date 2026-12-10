@@ -377,6 +377,25 @@ describe('스터디 맵 (섬)', () => {
     expect(opacityOf('img-603')).toBe(0);
   });
 
+  it('움직임이 있어도: 앞 섬 사진을 걷고 새 섬으로 바꾼 뒤 늦게 온 앞 사진 읽힘은 버려요', async () => {
+    mockStill = false;
+    mockHoldLoad = ['301', '403'];
+    const redraw = await mountStudy();
+    await act(async () => askFocus('test-study', 1));
+    await act(async () => jest.advanceTimersByTime(1000));
+    await act(async () => askFocus('test-study', 3));
+    // 앞 사진을 0.18초 동안 걷은 뒤 새 섬 사진으로 바꿔요
+    await act(async () => jest.advanceTimersByTime(400));
+    expect(screen.getByTestId('img-403')).toBeTruthy();
+    await act(async () => loads()['301']?.());
+    await redraw();
+    expect(opacityOf('img-603')).toBe(1);
+    await act(async () => loads()['403']());
+    await act(async () => jest.advanceTimersByTime(1000));
+    await redraw();
+    expect(opacityOf('img-603')).toBe(0);
+  });
+
   it('또렷한 사진이 다 읽히기 전에는 섬 그림을 걷지 않아요 · 늦게 온 앞 사진의 읽힘은 버려요 (번쩍)', async () => {
     mockHoldLoad = ['301', '403']; // 다가간 사진만 늦게
     const redraw = await mountStudy();
