@@ -27,6 +27,8 @@ jest.mock('../photo-maps', () => {
     PHOTO_ZOOM: 2.3,
     PHOTO_MAPS: {
       'test-map': { img: 1, aspect: 390 / 448, riderH: 0.08, up: 0.05, spot: [1.65, -0.8, 1.0, -0.55], stops: [stop(1, 0.2), stop(2, 0.5), stop(3, 0.8)] },
+      // 웹: require 가 숫자 대신 {uri, width, height} 를 돌려줘요
+      'test-web': { img: 1, aspect: 390 / 448, riderH: 0.08, up: 0.05, spot: [1.65, -0.8, 1.0, -0.55], stops: [1, 2, 3].map((no) => ({ ...stop(no, [0.2, 0.5, 0.8][no - 1]), zoom: { uri: `z${no}.webp`, width: 1050, height: 1332 } })) },
       'test-study': { img: 2, study: true, aspect: 390 / 448, riderH: 0.06, up: 0.05, spot: [0.75, 0.15, 0.75, 0.15], stops: [isle(1, 0.2), isle(2, 0.5), isle(3, 0.8)] },
     },
   };
@@ -36,11 +38,11 @@ jest.mock('expo-image', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   const { View: RNView } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
-    Image: ({ source, onLoad }: { source: number; onLoad?: () => void }) => {
+    Image: ({ source, onLoad }: { source: number | { uri: string }; onLoad?: () => void }) => {
       useEffect(() => {
         onLoad?.();
       }, [onLoad]);
-      return <RNView testID={`img-${source}`} />;
+      return <RNView testID={`img-${typeof source === 'object' ? source.uri : source}`} />;
     },
   };
 });
@@ -118,11 +120,11 @@ afterEach(() => {
 });
 
 type Hop = { from: number; to: number; at: number } | null;
-async function mount() {
+async function mount(id = 'test-map') {
   const onDrawn = jest.fn();
   const onOpen = jest.fn();
   const onHop = jest.fn();
-  const view = (hop: Hop = null) => <WorldPhoto id="test-map" sc={SC} onOpen={onOpen} visible active hop={hop} onHop={onHop} onDrawn={onDrawn} />;
+  const view = (hop: Hop = null) => <WorldPhoto id={id} sc={SC} onOpen={onOpen} visible active hop={hop} onHop={onHop} onDrawn={onDrawn} />;
   const r = await render(view());
   const layout = (width: number, height: number) => act(async () => fireEvent(screen.getByTestId('world-photo'), 'layout', { nativeEvent: { layout: { width, height } } }));
   await layout(W, H);
@@ -295,6 +297,12 @@ it('반짝이 떠 있을 때 다른 곳을 누르면 앞 반짝은 바로 사라
   expect(screen.getByTestId('blink')).toBeTruthy();
   await tapAt(0.2 * W, 0.3 * H);
   expect(screen.queryByTestId('blink')).toBeNull();
+});
+
+it('웹(require 가 {uri} 객체)에서도 다가가면 또렷한 사진이 떠요', async () => {
+  await mount('test-web');
+  await tapAt(0.8 * W, 0.55 * H + 8);
+  expect(screen.getByTestId('img-z3.webp')).toBeTruthy();
 });
 
 it('움직임 줄이기면 착지 반짝이 없어요', async () => {
