@@ -12,6 +12,7 @@ import { AppState, Linking, Platform } from 'react-native';
 
 import { forVoice, isJaText } from '@/lib/study-lang';
 import { JA_SAY } from '@/data/ja/say-fix';
+import { JA_SAY_LV34 } from '@/data/ja/say-lv34';
 import { voiceReading } from '@/data/ja/voice-reading';
 
 /* ───────── 이 글을 무슨 말(언어)로 읽을지 ───────── */
@@ -208,8 +209,24 @@ export function voiceTextOf(text: string) {
   // 손으로 정한 읽기(JA_SAY · 키는 한자 모양)가 먼저 — 그다음 화면 읽기대로 가나로
   const plain = forVoice(text.replace(/《[^》]*》/g, '').replace(PAREN_READING, '$1'));
   if (JA_SAY[plain]) return JA_SAY[plain].replace(/[’‘]/g, "'");
+  const lv34 = lv34Reading(plain);
+  if (lv34) return lv34;
   const t = forVoice(voiceReading(text.replace(PAREN_READING, '$1')).replace(/《[^》]*》/g, ''));
   return (JA_SAY[t] ?? t).replace(/[’‘]/g, "'");
+}
+
+/**
+ * 일본어 Lv.3 · 4 글 (요미가나 없는 교재 고급) → 문장마다 확인한 가나 읽기 (data/ja/say-lv34).
+ * 화면에 읽기가 없어 기기가 한자 읽기를 스스로 골랐어요 — 褐毛和種 · 鍵垢 · 真顔 처럼 잘못 읽기 쉬운 말이 많아요 (사용자 요청 2026-12-11).
+ * 토론 답 칸처럼 앱이 이어 붙인 글('まず、' + 근거)도 있어 글 안의 표 문장을 긴 것부터 바꿔요. 한자가 하나라도 남으면 쓰지 않아요.
+ */
+let lv34Keys: string[] | null = null;
+function lv34Reading(plain: string) {
+  if (!/[㐀-鿿々]/.test(plain)) return null;
+  lv34Keys ??= Object.keys(JA_SAY_LV34).sort((a, b) => b.length - a.length);
+  let out = plain;
+  for (const k of lv34Keys) if (out.includes(k)) out = out.split(k).join(JA_SAY_LV34[k]);
+  return out !== plain && !/[㐀-鿿々]/.test(out) ? out : null;
 }
 
 /**
