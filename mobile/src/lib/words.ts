@@ -3,7 +3,7 @@
  * 일본어 문장(상황 맵 일본어 버전)도 같은 길로 채점해요: 카드 = 띄어 쓴 구절, 들린 말은 카드에 맞춰 조각으로 나눠요 (segmentJa).
  */
 import { isKnownWord } from '@/lib/en-words';
-import { notJapanese } from './ja-fix';
+import { fixJa, notJapanese } from './ja-fix';
 import { isJaText } from './study-lang';
 
 /** 전각 영문 · 숫자 · 문장부호 · 띄어쓰기(１００ · ？ · ！ · 　) — 음성 인식이 전각으로 적어도 같은 말로 봐요 (가나 · 한자는 그대로) */
@@ -691,14 +691,23 @@ const ENDS_PUNCT = /[.,!?;:…]$/;
  * 셀 수 없는 것(water · coffee · rice · help · information …)은 넣지 않아요 — 'I want water' 는 그대로 맞아요.
  */
 export const ARTICLE_NOUNS = new Set(
-  'seat ticket room table taxi cab receipt bag suitcase map menu reservation refund towel blanket pillow bottle cup glass box key card charger adapter umbrella sandwich burger locker cart straw fork spoon knife napkin pen upgrade discount pass car bike check-in boarding-pass bed view'.split(' '),
+  'seat ticket room table taxi cab receipt bag suitcase map menu reservation refund towel blanket pillow bottle cup glass box key card charger adapter umbrella sandwich burger locker cart straw fork spoon knife napkin pen upgrade discount pass car bike check-in boarding-pass bed view game show drama movie film book song app job house apartment dog cat trip phone laptop computer camera question idea problem plan hobby restaurant cafe concert class course hotel city place day weekend friend picture photo'.split(' '),
 );
+/** 부탁할 때 쓰는 이름 (처음 목록) — like 뒤에도 a 를 채워요 (I'd like window seat) */
+const TRAVEL_NOUNS = new Set('seat ticket room table taxi cab receipt bag suitcase map menu reservation refund towel blanket pillow bottle cup glass box key card charger adapter umbrella sandwich burger locker cart straw fork spoon knife napkin pen upgrade discount pass car bike check-in boarding-pass bed view'.split(' '));
 /** 관사와 이름 사이에 올 수 있는 꾸미는 말 (a window seat · an early check-in · a double room) */
-const ARTICLE_MODS = new Set('window aisle middle single double twin king queen big small large extra quiet early late cheap new clean ocean sea city garden hotel boarding carry-on hand paper plastic front back corner non-smoking smoking spare luggage'.split(' '));
+const ARTICLE_MODS = new Set('window aisle middle single double twin king queen big small large extra quiet early late cheap new clean ocean sea city garden hotel boarding carry-on hand paper plastic front back corner non-smoking smoking spare luggage phone video mobile online board good great nice bad fun popular famous interesting funny little long short hard easy beautiful busy old korean japanese english spanish american local free'.split(' '));
+/** 좋아하는 것(게임 · 드라마 …)은 보통 복수 — I like game 에 a 를 붙이지 않아요 (I like games 가 맞아서 · 바른 문장은 AI 몫) */
+/** 문장 첫 이름 덩어리 바로 뒤에 오는 동사 (주어로 보는 때) */
+const SUBJ_VERBS = /^(is|was|pulls|makes|helps|keeps|gets|takes|gives|brings|feels|sounds|looks|seems|can|will|would|costs)$/;
+const NATION = /^(korean|japanese|english|spanish|american)$/i;
+const LIKE_VERBS = /^(like|likes|love|loves|hate|hates|enjoy|enjoys)$/;
+/** 전치사 · be 뒤는 꾸미는 말이 있을 때만 (hooked on new game → on a new game · in bed · at home 은 그대로) */
+const ART_PREP_BE = /^(on|in|at|to|for|with|about|from|of|into|is|was|it's|that's|he's|she's)$/;
 /** 이 동사 바로 뒤 이름 덩어리에 관사가 없으면 채워요 (전치사 뒤는 the 일 때가 많아 건드리지 않아요) */
 const ARTICLE_VERBS = new Set("want wants need needs like have has get got book reserve check order buy take rent bring borrow find use keep".split(' '));
 /** 이름 덩어리 바로 뒤에 와도 '이름이 여기서 끝난다'로 보는 말 — 그 밖의 낱말이 오면(room service · seat preference) 건드리지 않아요 */
-const NP_END = new Set('please and or for to in at on with of from near now today tonight here there by'.split(' '));
+const NP_END = new Set('please and or but so because when if for to in at on with of from near now today tonight tomorrow here there by every this next'.split(' '));
 const anOf = (w: string) => (/^[aeiou]/i.test(w) && !/^(uni|use|one|eu)/i.test(w) ? 'an' : 'a');
 const pluralOf = (w: string) => (/(s|x|ch|sh)$/i.test(w) ? `${w}es` : /[^aeiou]y$/i.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`);
 
@@ -729,20 +738,30 @@ export function fixFlow(W: { t: string; fix?: string }[]) {
     const w = word(p).toLowerCase();
     if (!ARTICLE_NOUNS.has(w)) return;
     const next = word(W[k + 1]).toLowerCase();
-    if (W[k + 1] && !ENDS_PUNCT.test(raw(p)) && !NP_END.has(next)) return;
+    const npEnds = !W[k + 1] || ENDS_PUNCT.test(raw(p)) || NP_END.has(next);
     let s = k;
     while (s > 0 && ARTICLE_MODS.has(word(W[s - 1]).toLowerCase()) && !ENDS_PUNCT.test(raw(W[s - 1]))) s--;
     const before = W[s - 1];
-    if (!before || ENDS_PUNCT.test(raw(before))) return;
-    const verb = word(before).toLowerCase();
-    if (!ARTICLE_VERBS.has(verb)) return;
-    // have room (for …) = 자리가 있다 — 관사 없이 맞아요
-    if (w === 'room' && s === k && /^(have|has)$/.test(verb)) return;
+    const starts = !before || /[.!?]$/.test(raw(before));
+    // 문장 첫머리 주어: Good book pulls me in → A good book pulls me in (꾸미는 말 + 이름 + 동사일 때만 · 나라 말은 복수일 때가 많아 빼요)
+    if (starts) {
+      if (s === k || !SUBJ_VERBS.test(next) || NATION.test(word(W[s]))) return;
+    } else {
+      if (!npEnds || ENDS_PUNCT.test(raw(before))) return;
+      const verb = word(before).toLowerCase();
+      const byVerb = ARTICLE_VERBS.has(verb) && !(LIKE_VERBS.test(verb) && !TRAVEL_NOUNS.has(w));
+      const byPrep = ART_PREP_BE.test(verb) && s < k;
+      if (!byVerb && !byPrep) return;
+      // have room (for …) = 자리가 있다 — 관사 없이 맞아요
+      if (w === 'room' && s === k && /^(have|has)$/.test(verb)) return;
+    }
     const first = W[s];
     const t = first.fix ?? first.t;
     const at = t.search(/[A-Za-z]/);
     if (at < 0) return;
-    first.fix = `${t.slice(0, at)}${anOf(t.slice(at))} ${t.slice(at)}`;
+    const body = t.slice(at);
+    // 첫머리 대문자는 관사로 옮겨요 (Good book → A good book)
+    first.fix = starts && /^[A-Z][a-z]/.test(body) ? `${t.slice(0, at)}${anOf(body) === 'an' ? 'An' : 'A'} ${body[0].toLowerCase()}${body.slice(1)}` : `${t.slice(0, at)}${anOf(body)} ${body}`;
   });
 }
 
@@ -847,6 +866,31 @@ export function capFirstWhenFixed(W: { t: string; fix?: string }[]) {
   const m = t.match(/^([^A-Za-z0-9\u00C0-\u024F]*)([a-z\u00DF-\u00FF])/);
   if (m) first.fix = m[1] + m[2].toUpperCase() + t.slice(m[0].length);
 }
+
+/**
+ * 칭찬은 문장 전체가 맞을 때만 (사용자 요청 2026-12-10) — 규칙 교정이 고칠 데를 찾으면 칭찬 대신 '아까워요' 말을 써요.
+ * 대문자 · 문장부호만 다르면 고칠 데 없는 걸로 봐요 (바른 문장 칸이 안 뜨는 것과 같아요).
+ */
+export function needsFix(text: string, known: string[] = [], ja: boolean = isJaText(text)): boolean {
+  const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}']+/gu, '');
+  const fixed = ja ? fixJa(text) : fixedText(fixSentence(text, known));
+  return plain(fixed) !== plain(text);
+}
+
+/**
+ * 문장 흐름 규칙(fixFlow: want to · 숫자 뒤 복수 · 빠진 a / an)만 글 한 줄에 — 다른 규칙 교정(Lv.3·4 aiFix 등)이 끝낸 글에 덧붙여요.
+ * 돌려주는 edits 는 '낱말 → 고친 낱말' 꼴이에요.
+ */
+export function flowFix(text: string): { text: string; edits: string[] } {
+  const parts: { t: string; fix?: string }[] = text.split(/(\s+)/).map((t) => ({ t }));
+  const W = parts.filter((p) => p.t.trim());
+  fixFlow(W);
+  const edits = W.filter((p) => p.fix != null).map((p) => `${p.t.replace(/[^A-Za-z']+$/, '')} → ${(p.fix ?? '').replace(/[^A-Za-z']+$/, '')}`);
+  return { text: parts.map((p) => p.fix ?? p.t).join(''), edits };
+}
+
+/** 고칠 데가 있을 때 칭찬 자리에 쓰는 말 (모든 대화 같아요) */
+export const almostWord = (ja: boolean) => (ja ? 'おしい！' : 'Almost!');
 
 /** 고친 문장 한 줄 (저장용) */
 export const fixedText = (parts: FixPart[]) =>

@@ -115,7 +115,8 @@ describe('fixFlow · 확실할 때만 (2026-12-09 리뷰)', () => {
     ['room 5 key please', 'room 5 key please'],
     ['I need change for the bus', 'I need change for the bus'],
     ['my needs change', 'my needs change'],
-    ['She wants book', 'She wants book'],
+    // book 은 여기서 이름 — 'want to book' 으로 바꾸지 않고 빠진 a 만 채워요 (2026-12-10)
+    ['She wants book', 'She wants a book'],
     ['I want, go', 'I want, go'],
   ])('%s → 그대로', (t, out) => expect(fx(t)).toBe(out));
   it('숫자 낱말은 아는 낱말 (five → give 로 고치지 않아요)', () => {
