@@ -61,6 +61,12 @@ jest.mock('../safe-gl-view', () => {
 });
 /** true 면 사진 지도 (폰 · 웹 기본) — 아니면 개발용 3D (?map=3d) */
 let mockPhoto = false;
+/** 3D 지도(world-gl · three.js · scenes.js)를 불러왔나요 */
+let mockGlLoaded = false;
+jest.mock('../world-gl', () => {
+  mockGlLoaded = true;
+  return jest.requireActual('../world-gl');
+});
 jest.mock('../world-support', () => ({ canTryWorld3D: () => true, devCapture: () => false, devCaptureStatus: () => null, liteWorld: () => false, photoWorld: () => mockPhoto }));
 jest.mock('../world-photo', () => {
   const { Text: RNText } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -150,6 +156,19 @@ it('찍어 둔 사진이 있는 맵은 사진 지도 — 3D 장면을 만들지 
   expect(screen.getByTestId('photo-map')).toBeTruthy();
   await act(async () => jest.advanceTimersByTime(2000));
   expect(mockStages).toHaveLength(0);
+});
+
+it('사진 지도만 쓰면 3D 지도 코드(three.js · 장면)를 불러오지도 않아요 — ?map=3d 일 때만', () => {
+  jest.isolateModules(() => {
+    mockGlLoaded = false;
+    const { WorldView: View } = require('../world-view') as typeof import('../world-view');
+    mockPhoto = true;
+    View({ id: 'travel', sc: SC, onOpen: () => {} });
+    expect(mockGlLoaded).toBe(false);
+    mockPhoto = false;
+    View({ id: 'travel', sc: SC, onOpen: () => {} });
+    expect(mockGlLoaded).toBe(true);
+  });
 });
 
 it('그려지기 전엔 누르기 · 알약을 받지 않고, 그려지면 기다리던 알약을 한 번 열어요', async () => {

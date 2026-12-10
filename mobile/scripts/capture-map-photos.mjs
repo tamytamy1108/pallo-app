@@ -137,11 +137,13 @@ async function base(page, id) {
     });
     // 지금 그려진 이름표(지금 · 다른 정류장 한 가지씩)와 위에서 셈한 자리가 같은지 — scenes.js 의 이름표 자리를 바꾸면 여기서 멈춰요
     if (${JSON.stringify(kind)} === 'sit') for (const l of snap.labels) {
-      const s = stops.find((q) => q.no === l.spec.no);
+      // 지금 정류장 이름표는 no, 다른 정류장(번호 동그라미)은 num 이에요 (scenes.js stops())
+      const no = l.spec.kind === 'min' ? l.spec.num : l.spec.no;
+      const s = stops.find((q) => q.no === no);
       if (!s) continue;
       const want = l.spec.kind === 'tag' ? s.label.cur : s.label.other;
       const got = [l.xy[0], l.xy[1] + (l.dy ?? 0)];
-      if (Math.hypot(want[0] - got[0], want[1] - got[1]) > 3) throw new Error('이름표 자리가 scenes.js 와 달라요 (정류장 ' + l.spec.no + ' · LABEL_Z 를 맞춰요)');
+      if (Math.hypot(want[0] - got[0], want[1] - got[1]) > 3) throw new Error('이름표 자리가 scenes.js 와 달라요 (정류장 ' + no + ' · LABEL_Z 를 맞춰요)');
     }
     return { w: snap.w, h: snap.h, ppu: snap.ppu, img: snap.img, stops };
   })()`);

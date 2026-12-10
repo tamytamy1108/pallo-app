@@ -486,8 +486,9 @@ function PhotoStage({ id, sc, onOpen, visible = true, active = true, onDrawn, ct
     later(() => {
       const target = stops[to - 1];
       const enter = () => {
-        // 크림색으로 들어가는 사이 지도가 사라졌으면(다른 탭 · 칸 크기 바뀜) 장면을 열지 않아요
-        if (!alive.current) return;
+        // 크림색으로 들어가는 사이 지도가 사라졌거나(다른 탭 · 칸 크기 바뀜) 화면이 점프를 거뒀으면(늦어서 장면을 먼저 열었어요 · HOP_GIVE_UP_MS)
+        // 장면을 열지 않아요 — 안 그러면 같은 퀘스트가 두 번 열렸어요 (리뷰 2026-12-10)
+        if (!alive.current || hopNow.current?.at !== hopAt) return;
         hopCb.current?.(to);
         // 장면이 위에 열린 뒤에 처음 자리로 (돌아오면 늘 보던 지도)
         later(() => {

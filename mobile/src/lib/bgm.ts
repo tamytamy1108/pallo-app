@@ -139,7 +139,11 @@ export const hasBgm = (id: string) => id in TRACKS;
 // 뒤로 가면 바로 멈추고(서서히 끄는 타이머는 뒤에서 멈춰서 늦어져요) 플레이어는 남겨 둬요 → 돌아오면 그 자리에서 이어서
 AppState.addEventListener('change', (st) => {
   const gone = st === 'background';
-  if (gone === away) return;
+  // 잠깐 inactive 에서 돌아와도 한 번 봐요 — 그사이 기기가 소리를 멈추고 다시 안 틀어 줬으면(전화 · 이어폰 뺌) 이어서 (틀고 있으면 그냥 지나가요)
+  if (gone === away) {
+    if (st === 'active') sync();
+    return;
+  }
   away = gone;
   if (gone && now) {
     if (now.fade) clearInterval(now.fade);
