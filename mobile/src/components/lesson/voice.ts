@@ -6,6 +6,7 @@ import { useSpeech } from '@/lib/speech';
 import { getLearnPrefs, setNoListen, setNoSpeak, useLearnPrefs } from '@/state/learn-prefs';
 import { afterVoices, ME, speak, speakingText, stopSpeaking, voiceFor, warmVoices, type VoicePick } from '@/lib/tts';
 import { hasJapanese, voiceCodeOf } from '@/lib/study-lang';
+import { cardSpoken } from '@/lib/card-spoken';
 
 /**
  * 레슨 소리 도우미.
@@ -174,7 +175,7 @@ const HANGUL = /[\u3131-\u318e\uac00-\ud7a3]/;
  * 미션 익히기 · 롤플레이 · Word Bank · 상황 퀴즈가 써요. 교재 레슨은 sayTapped 그대로 (영어 카드 조용).
  */
 export function sayCard(text: string) {
-  const t = text.trim();
+  const t = cardSpoken(text);
   if (!t || HANGUL.test(t) || !(/[A-Za-z]/.test(t) || hasJapanese(t))) return;
   if (getLearnPrefs().noListen) return;
   // say() 는 같은 글을 읽는 중이면 멈춰요(듣기 버튼) — 카드는 누를 때마다 새로 읽어요
