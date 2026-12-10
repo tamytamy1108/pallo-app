@@ -1,7 +1,9 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useState, useRef } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
+import { ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
+
+import { SkeletonRows } from '@/components/ui/skeleton';
 
 import { apiErrorMessage } from '@/api/errors';
 import { PLACE_QUERY_MAX, type PlaceHit } from '@/api/places';
@@ -140,7 +142,7 @@ export function PlacePicker({ region, value, onChange }: { region?: string; valu
         </Pressable>
       </View>
       {!query ? null : s.isPending ? (
-        <ActivityIndicator style={styles.srchMsg} color={Colors.inkSub} />
+        <SkeletonRows rows={2} style={styles.srchSkel} />
       ) : s.isError && !s.places.length ? (
         <PText style={[styles.plcS, styles.srchMsg]}>{apiErrorMessage(s.error)}</PText>
       ) : !s.places.length ? (
@@ -166,9 +168,11 @@ export function PlacePicker({ region, value, onChange }: { region?: string; valu
               </Pressable>
             );
           })}
-          {s.hasNextPage ? (
-            <Pressable onPress={() => s.fetchNextPage()} disabled={s.isFetchingNextPage} accessibilityRole="button" style={styles.more}>
-              {s.isFetchingNextPage ? <ActivityIndicator color={Colors.inkSub} /> : <PText style={styles.plcCh}>더 보기</PText>}
+          {s.isFetchingNextPage ? (
+            <SkeletonRows rows={1} style={styles.srchSkel} />
+          ) : s.hasNextPage ? (
+            <Pressable onPress={() => s.fetchNextPage()} accessibilityRole="button" style={styles.more}>
+              <PText style={styles.plcCh}>더 보기</PText>
             </Pressable>
           ) : null}
         </View>
@@ -269,6 +273,7 @@ const styles = StyleSheet.create({
   srch: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingBottom: 12 },
   srchBtn: { height: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 2, borderColor: Colors.ink, backgroundColor: C.y, alignItems: 'center', justifyContent: 'center' },
   srchBtnT: { fontFamily: Font.body900, fontSize: 13.5, lineHeight: 19, color: Colors.ink },
+  srchSkel: { paddingVertical: 14, paddingHorizontal: 14, borderTopWidth: 1, borderColor: Colors.line },
   srchMsg: { paddingVertical: 20, paddingHorizontal: 14, textAlign: 'center', borderTopWidth: 1, borderColor: Colors.line },
   more: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderColor: Colors.line },
   // 달력 카드 · 요일 · 칸은 공용 components/ui/calendar — 여기는 달 넘기는 머리줄 · 아래 보라 한 줄만

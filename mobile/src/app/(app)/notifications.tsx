@@ -25,7 +25,7 @@ import {
 } from '@/api/use-notifications';
 import { refreshForPush } from '@/api/push-refresh';
 import { Button } from '@/components/ui/button';
-import { Bone, SkeletonGroup } from '@/components/ui/skeleton';
+import { Bone, SkeletonGroup, SkeletonRows } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
@@ -137,9 +137,11 @@ export default function NotificationsScreen() {
             {rows.map((n) => (
               <Row key={n.id} n={n} onPress={() => open(n)} />
             ))}
-            {q.hasNextPage ? (
+            {q.isFetchingNextPage ? (
+              <SkeletonRows rows={2} style={styles.more} />
+            ) : q.hasNextPage ? (
               <View style={styles.more}>
-                <Button label={q.isFetchingNextPage ? '불러오는 중…' : '더 보기'} variant="secondary" wide disabled={q.isFetchingNextPage} onPress={() => q.fetchNextPage()} />
+                <Button label="더 보기" variant="secondary" wide onPress={() => q.fetchNextPage()} />
               </View>
             ) : null}
           </>

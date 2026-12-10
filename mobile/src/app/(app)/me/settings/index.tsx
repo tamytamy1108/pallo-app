@@ -5,6 +5,8 @@ import { router } from '@/lib/router';
 import { useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 
+import { SkeletonLine, SkeletonRows } from '@/components/ui/skeleton';
+
 import { apiErrorMessage } from '@/api/errors';
 import { usePatchMe } from '@/api/session';
 import { useSaveNotificationSettings, useSyncNotificationSettings } from '@/api/use-notification-settings';
@@ -199,7 +201,7 @@ function BlockedSheet({ open, onClose }: { open: boolean; onClose: () => void })
           <Button label="다시 불러오기" wide onPress={() => q.refetch()} />
         </>
       ) : q.isPending ? (
-        <PText style={styles.empty}>불러오는 중이에요…</PText>
+        <SkeletonRows rows={3} />
       ) : items.length ? (
         items.map((m) => (
           <View key={m.code} style={styles.brow}>
@@ -276,7 +278,7 @@ function LoadRow({ title, failed, onRetry }: { title: string; failed: boolean; o
     return (
       <View style={styles.row} accessibilityLabel={`${title} 불러오는 중`}>
         <PText style={styles.rowB}>{title}</PText>
-        <PText style={styles.rowV}>불러오는 중이에요…</PText>
+        <SkeletonLine width={64} />
       </View>
     );
   }

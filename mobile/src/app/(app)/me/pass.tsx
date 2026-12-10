@@ -5,6 +5,7 @@ import { apiErrorMessage } from '@/api/errors';
 import { useMyPass, usePassUsage, type PassView } from '@/api/use-pass';
 import { AccountPage, Box, Head, TextLink } from '@/components/account/parts';
 import { Button } from '@/components/ui/button';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -127,14 +128,10 @@ function UsageLog({ membershipId }: { membershipId: number }) {
           </View>
         ))}
       </Box>
-      {q.hasNextPage ? (
-        <TextLink
-          label={q.isFetchingNextPage ? '불러오는 중…' : '사용 내역 더 보기 ›'}
-          onPress={() => {
-            if (!q.isFetchingNextPage) void q.fetchNextPage();
-          }}
-          style={styles.more}
-        />
+      {q.isFetchingNextPage ? (
+        <SkeletonRows rows={2} style={styles.more} />
+      ) : q.hasNextPage ? (
+        <TextLink label="사용 내역 더 보기 ›" onPress={() => void q.fetchNextPage()} style={styles.more} />
       ) : null}
     </>
   );

@@ -1,12 +1,13 @@
 import { useLocalSearchParams } from 'expo-router';
 import { type ReactElement, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { apiErrorMessage } from '@/api/errors';
 import { useMyReports, type MyReportRow } from '@/api/use-my-reports';
 import { useMySanctions, type MySanctionRow } from '@/api/use-my-sanctions';
 import { AccountPage, UnderTabs } from '@/components/account/parts';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { Font } from '@/constants/fonts';
@@ -96,7 +97,7 @@ function PagedRows<T extends { id: string }>({
       onEndReachedThreshold={0.5}
       contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + ScrollEnd }]}
       ListFooterComponent={
-        q.isFetchingNext ? <ActivityIndicator color={Colors.purple} style={styles.more} /> : <PText style={styles.note}>{footer}</PText>
+        q.isFetchingNext ? <SkeletonRows rows={2} style={styles.more} /> : <PText style={styles.note}>{footer}</PText>
       }
     />
   );

@@ -12,6 +12,7 @@ import { HostRulesBox } from '@/components/common/host-rules-box';
 import { clubRuleLines } from '@/data/host-rules';
 import { fillWords, usedCard, type MadeCard } from '@/data/poster-colors';
 import { SheetPage } from '@/components/event/sheet-page';
+import { SkeletonLine } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/state-view';
 import { TextField } from '@/components/ui/field';
 import { CountPicker } from '@/components/ui/count-picker';
@@ -325,7 +326,9 @@ function ClubForm({ old, live = false }: { old?: Club; live?: boolean }) {
             />
           )}
           {!old && brList.isPending ? (
-            <PText style={styles.hint} color={Colors.inkSub}>지점을 불러오는 중…</PText>
+            <View style={styles.hint} accessibilityLabel="지점을 불러오는 중">
+              <SkeletonLine width="60%" />
+            </View>
           ) : !old && brList.isError ? (
             <SheetLink label="지점을 못 불러왔어요 · 다시 불러오기" onPress={brList.refetch} />
           ) : !old && !brOptions.length ? (

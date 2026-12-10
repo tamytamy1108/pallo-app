@@ -4,7 +4,9 @@
  * (한 화면에 질문이 더 많이 보이게 · 2026-11-30).
  */
 import { router } from '@/lib/router';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { SkeletonLine } from '@/components/ui/skeleton';
 
 import { QUESTION_MAX, type UnsentNote, type WriteAttendee, type WriteQuestion } from '@/api/pro-note-write';
 import { splitAnswer } from '@/api/use-pro-note-write';
@@ -61,9 +63,10 @@ export function QuestionCard({ q, no, readOnly, onEdit, onRemove, onRetry }: { q
           )}
         </View>
         {q.status === 'ANSWERING' && !q.answer ? (
-          <View style={[styles.ans, styles.row]}>
-            <ActivityIndicator size="small" color={Colors.purple} />
+          <View style={[styles.ans, styles.waitBox]}>
             <PText style={styles.wait}>답을 쓰고 있어요…</PText>
+            <SkeletonLine width="85%" />
+            <SkeletonLine width="55%" />
           </View>
         ) : q.status === 'FAILED' ? (
           <View style={[styles.ans, styles.row, styles.fail]}>
@@ -202,6 +205,7 @@ const styles = StyleSheet.create({
   ansT: { fontFamily: Font.body600, fontSize: 12.5, lineHeight: 18 },
   exs: { marginTop: 6, paddingTop: 6, gap: 2, borderTopWidth: 1, borderTopColor: Colors.line },
   ex: { fontFamily: Font.body700, fontSize: 12.5, lineHeight: 18 },
+  waitBox: { gap: 6 },
   wait: { fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: Colors.inkSub },
   fail: { justifyContent: 'space-between', backgroundColor: Colors.matchBad },
   failT: { flexShrink: 1, fontFamily: Font.body800, fontSize: 12.5, lineHeight: 18, color: Colors.matchBadInk },

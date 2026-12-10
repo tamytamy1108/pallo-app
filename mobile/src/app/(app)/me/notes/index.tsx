@@ -13,6 +13,7 @@ import { AccountPage, Box, Icon, Lift } from '@/components/account/parts';
 import { DiaryList } from '@/components/account/diary-list';
 import { NoteRow, savedNoteItems } from '@/components/account/pro-note-parts';
 import { Button } from '@/components/ui/button';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { ErrorState, LoadingState } from '@/components/ui/state-view';
 import { PText } from '@/components/ui/text';
 import { showToast } from '@/components/ui/toast';
@@ -59,7 +60,7 @@ function NoteListBody({ q, empty, children }: { q: ReturnType<typeof useProsNote
           {children(g.rows)}
         </View>
       ))}
-      {q.hasNextPage ? <Button label={q.isFetchingNextPage ? '불러오는 중…' : '더 보기'} variant="secondary" wide disabled={q.isFetchingNextPage} onPress={() => q.fetchNextPage()} /> : null}
+      {q.isFetchingNextPage ? <SkeletonRows rows={2} /> : q.hasNextPage ? <Button label="더 보기" variant="secondary" wide onPress={() => q.fetchNextPage()} /> : null}
     </>
   );
 }
