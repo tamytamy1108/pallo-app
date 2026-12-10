@@ -10,7 +10,7 @@ import { Appear } from '@/components/ui/appear';
 import { Button } from '@/components/ui/button';
 import { useKeyboardLift } from '@/components/ui/end-on-keyboard';
 import { Foot, InsetBottom } from '@/components/ui/foot';
-import { CARET_ROOM, KeepVisibleContext, keepInView, useFormScroll, type KeepVisible } from '@/components/ui/form-scroll';
+import { CARET_ROOM, KeepVisibleContext, keepInView, useFormScroll, useShowFocusedOnKeyboard, type KeepVisible } from '@/components/ui/form-scroll';
 import { GrowInput, useFocusRing } from '@/components/ui/grow-input';
 import { Pressable } from '@/components/ui/pressable';
 import { PText } from '@/components/ui/text';
@@ -122,8 +122,10 @@ export function useRequired(checks: RequiredCheck[]) {
 
   // 길게 쓰는 칸이 늘어나도 쓰는 줄이 버튼 위 흐림 · 키보드에 가리지 않게 (GrowInput 이 불러요)
   const keep: KeepVisible = (target) => keepInView(target, frameRef.current, scrollRef.current, scrollY, CARET_HIDDEN);
+  // 칸을 눌러 키보드가 다 올라온 뒤 한 번: 부드럽게 (OnbScreen 의 useShowFocusedOnKeyboard)
+  const show: KeepVisible = (target) => keepInView(target, frameRef.current, scrollRef.current, scrollY, CARET_HIDDEN, true);
 
-  return { ready, submit, errorOf, shakeOf, register, reveal, keep, scrollRef, frameRef, onScroll };
+  return { ready, submit, errorOf, shakeOf, register, reveal, keep, show, scrollRef, frameRef, onScroll };
 }
 
 /** 스크롤 창 아래쪽에서 가려지는 높이: 버튼 위 흐림 20 + 숨 쉴 틈 8 */
@@ -168,6 +170,9 @@ export function OnbScreen({
 }) {
   // 양식 확인(form)이 없는 화면도 길게 쓰는 칸이 늘면 쓰는 줄을 따라 내려가요
   const own = useFormScroll(CARET_HIDDEN);
+  // 칸을 눌러 키보드가 올라오면 그 칸이 키보드 · 아래 버튼 위로 보이게 내려요 (계정 화면 · 시트와 같은 방식).
+  // 전엔 길게 쓰는 칸이 늘어날 때만 따라가서, 아래쪽 한 줄 칸(이름 · 전화번호)을 누르면 키보드에 가렸어요 (2026-12-10)
+  useShowFocusedOnKeyboard(form?.frameRef ?? own[1], form?.show ?? own[5]);
   // 키보드가 올라오면 내용 칸이 키보드 위끝까지 줄고 아래 버튼이 키보드 위에 붙어 같이 올라가요 (아이폰 · 안드로이드 · 앱 공통 useKeyboardLift).
   // 전엔 화면마다 KeyboardAvoidingView 를 아이폰에만 감싸서 안드로이드에선 입력칸 · '다음'이 키보드에 가렸어요 (2026-12-08)
   const kbBox = useRef<HostView>(null);

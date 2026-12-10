@@ -6,7 +6,7 @@ import { receiveLinkResult } from '@/state/link-events';
 import { updateMe } from '@/state/me';
 
 import { padded } from '../_support/padded';
-import { homeDevice, TODAY_NONE, todayCourse, todayQuery } from './_home';
+import { firstStudy, homeDevice, meQueryWith, TODAY_NONE, todayCourse, todayQuery } from './_home';
 
 /**
  * 홈 오늘 스터디 카드(클래퍼보드) — 회원 · 연동 대기 · 연동 안 됨일 때.
@@ -42,6 +42,17 @@ export const OnAir: Story = { parameters: { queries: [todayQuery({ status: 'OPEN
 export const AfterAll: Story = { parameters: { queries: [todayQuery({ status: 'ENDED' })] }, beforeEach: homeDevice({ time: '20:40' }) };
 /** 전산에서 수업을 끝낸 뒤 · 출석했던 수업 — '수업 종료' · CUT · '출석 완료' (자리 이동 없음) */
 export const AfterAllAttended: Story = { parameters: { queries: [todayQuery({ status: 'ENDED', checkedIn: true })] }, beforeEach: homeDevice({ time: '20:40' }) };
+/** 첫 스터디 전 (서버 /me firstStudy · 5일 뒤) — 원래 카드 대신 첫 스터디 카드 · D-5 · 'M.DD 요일 첫 출석' (누를 수 없어요) */
+export const FirstStudyBefore: Story = { parameters: { queries: [meQueryWith(firstStudy(5)), TODAY_NONE] }, beforeEach: homeDevice({ time: '12:00' }) };
+/** 첫날 · 아직 안 열림 (12:00) — D-DAY · '20:00부터 첫 출석' */
+export const FirstStudyDayWaiting: Story = { parameters: { queries: [meQueryWith(firstStudy(0)), todayQuery()] }, beforeEach: homeDevice({ time: '12:00' }) };
+/** 첫날 · 회차 열림 (20:05) — ACTION! · [출석체크 하기] (QR). 출석하면 /me 를 다시 받아 원래 카드로 바뀌어요 */
+export const FirstStudyDayOpen: Story = { parameters: { queries: [meQueryWith(firstStudy(0)), todayQuery({ status: 'OPEN' })] }, beforeEach: homeDevice({ time: '20:05' }) };
+/** 첫날 · 오지 않고 끝남 (20:40 · 서버가 /me 를 다시 주기 전) — CUT · '오늘 출석 마감' */
+export const FirstStudyDayEnded: Story = { parameters: { queries: [meQueryWith(firstStudy(0)), todayQuery({ status: 'ENDED' })] }, beforeEach: homeDevice({ time: '20:40' }) };
+/** 프로의 첫 리딩 (2일 뒤 · role=LEADER) — 프로도 같은 첫 스터디 카드 */
+export const FirstStudyPro: Story = { parameters: { queries: [meQueryWith(firstStudy(2, { role: 'LEADER', title: '저녁 리딩' })), TODAY_NONE] }, beforeEach: homeDevice({ time: '12:00' }) };
+
 /** 오늘 수업 없음 — 쉬는 날 */
 export const NoCourse: Story = { parameters: { queries: [TODAY_NONE] }, beforeEach: homeDevice({ time: '12:00' }) };
 

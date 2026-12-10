@@ -366,6 +366,8 @@ export default function CustomizeScreen() {
           onBlur={() => edit((x) => void (x.say = clipChars(x.say ?? '', SAY_MAX)))}
           placeholder="예) 같이 말해요"
           placeholderTextColor="#9A93A6"
+          // 키보드 [완료]로 닫으면 아래 [저장하기]가 다시 보여요 (말풍선 칸이 위에 있어 버튼까지 올리면 고르는 칸이 너무 좁아져요 · 2026-12-10)
+          returnKeyType="done"
           autoComplete="off"
           accessibilityLabel="팔로로 옆 말풍선"
           style={styles.sayIn}

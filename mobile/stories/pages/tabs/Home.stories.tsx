@@ -11,7 +11,7 @@ import { recordToday } from '@/state/today-goal';
 
 import { trialSummaryIn } from '../../../.storybook/user-kinds';
 import { LOADING_FOREVER } from '../../_support/api';
-import { homeDevice, NO_POPUPS, todayQuery, unitStepKeys } from '../../home/_home';
+import { firstStudy, homeDevice, meQueryWith, NO_POPUPS, TODAY_NONE, todayQuery, unitStepKeys } from '../../home/_home';
 
 /**
  * 홈 탭 (/) — 로고 · 알림 종 → 인사 → 공지 띠 → 오늘 스터디 카드 → 스터디 맵 → 라운지 미리보기.
@@ -54,6 +54,10 @@ export const RsvpSheet: Story = {
   },
 };
 /** 회원 · 진도 — 1과 3단계 끝냄 */
+/** 첫 스터디 전 회원 (서버 /me firstStudy · 3일 뒤) — 홈 출석 카드가 첫 스터디 카드(D-3) */
+export const MemberFirstStudy: Story = { parameters: { queries: [NO_POPUPS, meQueryWith(firstStudy(3)), TODAY_NONE] } };
+/** 첫날 · 회차 열림 — 첫 스터디 카드에 [출석체크 하기] (QR) */
+export const MemberFirstStudyOpen: Story = { parameters: { queries: [NO_POPUPS, meQueryWith(firstStudy(0)), todayQuery({ status: 'OPEN' })] }, beforeEach: homeDevice({ time: '20:05' }) };
 export const MemberWithProgress: Story = { beforeEach: homeDevice({}, () => unitStepKeys(1, 1).slice(0, 3).forEach((k) => markDone(k))) };
 /** 긴 닉네임 — 인사말 이름이 줄어듦 */
 export const LongName: Story = { beforeEach: homeDevice({}, () => updateMe({ name: '말많은망고말많은망고' })) };
