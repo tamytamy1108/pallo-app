@@ -224,8 +224,9 @@ export function ChipsSlot({ open, children }: { open: boolean; children: ReactNo
   // 펼친 높이 = 줄 높이 + 아래 간격 — 접히면 간격까지 0 이라 지도 판이 칩 줄 자리만큼 정확히 올라가요
   // 줄 높이를 재기 전(첫 그림)에는 높이를 정하지 않아요 — 0 으로 두면 펼친 채 열 때 한 번 잘렸다 툭 커졌어요 (리뷰 2026-12-11)
   const measured = rowH > 0;
-  // 재기 전 펼친 칸은 아래 간격(14)을 안쪽으로 채워 둬요 — 안 그러면 첫 그림에서 지도 판이 14 위로 겹쳤다 내려가요
-  const slot = useAnimatedStyle(() => (measured ? { height: (rowH + Spacing.stack) * t.value, opacity: t.value } : { opacity: t.value, paddingBottom: open ? Spacing.stack : 0 }));
+  // 재기 전 펼친 칸은 아래 간격(14)을 안쪽으로 채워 둬요 — 안 그러면 첫 그림에서 지도 판이 14 위로 겹쳤다 내려가요.
+  // 잰 뒤에는 꼭 0 으로 되돌려요: 움직임 스타일은 처음 값을 붙들고 있어, 빼기만 하면 14 가 남아 접어도 14 틈이 생겼어요 (리뷰 2026-12-11)
+  const slot = useAnimatedStyle(() => (measured ? { height: (rowH + Spacing.stack) * t.value, opacity: t.value, paddingBottom: 0 } : { opacity: t.value, paddingBottom: open ? Spacing.stack : 0 }));
   // 접힌 칩은 웹 Tab 키로도 못 가요 (aria-hidden 만으로는 포커스가 들어가요)
   const webClosed = Platform.OS === 'web' && !open ? ({ inert: true } as object) : null;
   return (
