@@ -262,6 +262,19 @@ it('정류장을 눌러 뛰어 내려앉으면 별이 잠깐 반짝하고 사라
   expect(screen.queryByTestId('blink')).toBeNull();
 });
 
+it('다음 장면 점프가 내려앉기 전에 다른 곳을 누르면 반짝이 아예 안 떠요', async () => {
+  mockStill = false;
+  const { show } = await mount();
+  await show({ from: 2, to: 3, at: 3 });
+  await act(async () => jest.advanceTimersByTime(400)); // 뛰는 중 (내려앉기 전)
+  expect(screen.queryByTestId('blink')).toBeNull();
+  await tapAt(0.2 * W, 0.3 * H);
+  for (let ms = 0; ms < 2000; ms += 50) {
+    await act(async () => jest.advanceTimersByTime(50));
+    expect(screen.queryByTestId('blink')).toBeNull();
+  }
+});
+
 it('다음 장면 점프의 반짝이 떠 있을 때 다른 곳을 누르면 바로 사라져요', async () => {
   mockStill = false;
   const { show } = await mount();
